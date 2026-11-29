@@ -67,6 +67,8 @@ kbd{font:12px ui-monospace,monospace;background:var(--chip);border:1px solid var
     <label><input type="checkbox" id="arm" checked> Arma encima</label>
     <h2>Fotogramas</h2>
     <div class="frames" id="frames"></div>
+    <div class="row"><button id="up" title="Pasarlo antes en su animación">↑ Antes</button><button id="down" title="Pasarlo después en su animación">↓ Después</button></div>
+    <label><input type="checkbox" id="use" checked> Usar en la animación</label>
     <button id="dup">Duplicar este fotograma</button>
   </div>
   <div>
@@ -79,11 +81,14 @@ kbd{font:12px ui-monospace,monospace;background:var(--chip);border:1px solid var
     <div><div class="help" style="margin-bottom:4px">Del calco</div><div class="row" id="palcalco"></div></div>
     <div><div class="help" style="margin-bottom:4px">Paleta del juego</div><div class="row" id="paljuego"></div></div>
     <h2>Vista previa</h2>
+    <div class="row" id="pvposes"></div>
+    <div class="help" id="pvname"></div>
     <div class="row" style="align-items:flex-end;gap:10px">
       <canvas id="pv3" width="40" height="34" style="width:120px;height:102px"></canvas>
       <canvas id="pv1" width="40" height="34"></canvas>
     </div>
-    <label><input type="checkbox" id="anim" checked> Animar los fotogramas</label>
+    <label><input type="checkbox" id="anim" checked> Animar (si no, el fotograma que editas)</label>
+    <div class="row" id="pvspeed"></div>
   </div>
 </div>
 </div>
@@ -100,6 +105,9 @@ const status = (t, cls) => { const s = $('status'); s.textContent = t; s.classNa
 function decode(d){ return d.filas.map(r => [...r].map(ch => ch === '.' ? null : d.paleta[CH.indexOf(ch)] || null)); }
 function encode(g){ const pal = []; const filas = g.map(r => r.map(c => { if (!c) return '.'; let i = pal.indexOf(c); if (i < 0){ pal.push(c); i = pal.length-1; } return CH[i]; }).join('')); return {paleta: pal, filas}; }
 const F = () => frames[cur];
+const grupo = f => (f.id.startsWith('g3-') ? '' : 'h2 ') + (f.pose || 'otros');
+const GNAME = g => g.startsWith('h2 ') ? g.slice(3) + ' (hoja 2)' : g;
+let pvPose = 'andar', pvFps = 8;
 function snapshot(){ const f = F(); hist[f.id] = hist[f.id] || {u:[], r:[]}; const h = hist[f.id]; h.u.push(JSON.stringify({g: f.g, mano: f.mano, cabeza: f.cabeza})); if (h.u.length > 80) h.u.shift(); h.r.length = 0; }
 function restore(s){ const o = JSON.parse(s); F().g = o.g; F().mano = o.mano; F().cabeza = o.cabeza || null; }
 function undo(){ const f = F(), h = f && hist[f.id]; if (!h || !h.u.length) return; h.r.push(JSON.stringify({g: f.g, mano: f.mano, cabeza: f.cabeza})); restore(h.u.pop()); mark(); }
@@ -141,25 +149,42 @@ function render(){
   renderList();
 }
 function renderList(){
+  if (frames.length) $('use').checked = !F().fuera;
   const box = $('frames'); box.textContent = '';
   if (!frames.length){ const p = document.createElement('p'); p.className = 'help'; p.textContent = 'Todavía no hay fotogramas. Claude los carga desde la hoja calcada.'; box.appendChild(p); return; }
   frames.forEach((f, i) => {
+    if (i === 0 || grupo(frames[i-1]) !== grupo(f)){ const h = document.createElement('div'); h.className = 'help'; h.style.marginTop = '6px'; h.textContent = GNAME(grupo(f)); box.appendChild(h); }
     const b = document.createElement('button'); b.className = 'frame'; b.type = 'button'; b.setAttribute('aria-pressed', String(i === cur)); b.id = 'f-' + f.id;
     const c = document.createElement('canvas'); c.width = f.g[0].length; c.height = f.g.length; c.style.width = (c.width*1.5) + 'px'; c.style.height = (c.height*1.5) + 'px';
     drawGrid(c.getContext('2d'), withArm(f), 1);
-    const t = document.createElement('span'); t.textContent = f.nombre;
+    const t = document.createElement('span'); t.textContent = f.nombre + (f.fuera ? ' · fuera' : ''); if (f.fuera) b.style.opacity = '.55';
     b.append(c, t);
     if (dirty.has(f.id)){ const d = document.createElement('span'); d.className = 'd'; d.textContent = '•'; d.title = 'Sin guardar'; b.appendChild(d); }
     b.addEventListener('click', () => { cur = i; render(); });
     box.appendChild(b);
   });
 }
+function seqOf(p){ return frames.filter(f => grupo(f) === p && !f.fuera); }
+function renderPoses(){
+  const box = $('pvposes'); box.textContent = '';
+  const gs = [...new Set(frames.map(grupo))];
+  if (!gs.includes(pvPose) && gs.length) pvPose = gs.includes('andar') ? 'andar' : gs[0];
+  gs.forEach(gname => { const b = document.createElement('button'); b.type = 'button'; b.id = 'pv-' + gname.replace(/\W+/g, '-'); b.textContent = GNAME(gname);
+    b.setAttribute('aria-pressed', String(gname === pvPose)); b.addEventListener('click', () => { pvPose = gname; renderPoses(); }); box.appendChild(b); });
+}
+[['Lento', 4], ['Normal', 8], ['Rápido', 12]].forEach(([l, v]) => { const b = document.createElement('button'); b.type = 'button'; b.id = 'sp-' + v; b.textContent = l;
+  b.addEventListener('click', () => { pvFps = v; document.querySelectorAll('#pvspeed button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }); b.setAttribute('aria-pressed', String(v === pvFps)); $('pvspeed').appendChild(b); });
+function footX(g){ const xs = []; g.slice(-3).forEach(r => r.forEach((v, x) => v && xs.push(x))); return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : g[0].length / 2; }
+function trimG(g){ const rows = g.map((r, y) => r.some(Boolean) ? y : -1).filter(y => y >= 0); if (!rows.length) return g; const cols = []; for (let x = 0; x < g[0].length; x++) if (g.some(r => r[x])) cols.push(x);
+  return g.slice(rows[0], rows[rows.length-1] + 1).map(r => r.slice(cols[0], cols[cols.length-1] + 1)); }
 function preview(t){
   if (frames.length){
-    const f = $('anim').checked ? frames[Math.floor(t/220) % frames.length] : F();
-    const g = withArm(f);
+    const seq = seqOf(pvPose);
+    const f = $('anim').checked && seq.length ? seq[Math.floor(t * pvFps / 1000) % seq.length] : F();
+    $('pvname').textContent = f.nombre + (seq.length ? ' · ' + seq.length + ' fotogramas en ' + GNAME(pvPose) : '');
+    const g = trimG(withArm(f));
     for (const cv of [$('pv1'), $('pv3')]){ const c = cv.getContext('2d'); c.fillStyle = '#e6e0cc'; c.fillRect(0, 0, 40, 34);
-      drawGrid(c, g, 1, Math.round(20 - g[0].length/2), 34 - g.length); }
+      drawGrid(c, g, 1, Math.round(20 - footX(g)), 33 - g.length); }
   }
   requestAnimationFrame(preview);
 }
@@ -210,7 +235,7 @@ async function save(){
     for (const id of [...dirty]){
       const f = frames.find(x => x.id === id); if (!f) continue;
       const e = encode(f.g);
-      await db.collection('marcos').doc(id).set({nombre: f.nombre, pose: f.pose || '', orden: f.orden, w: f.g[0].length, h: f.g.length, paleta: e.paleta, filas: e.filas, mano: f.mano || null, cabeza: f.cabeza || null, editado: new Date().toISOString()});
+      await db.collection('marcos').doc(id).set(Object.assign({}, f.raw || {}, {nombre: f.nombre, pose: f.pose || '', orden: f.orden, w: f.g[0].length, h: f.g.length, paleta: e.paleta, filas: e.filas, mano: f.mano || null, cabeza: f.cabeza || null, fuera: !!f.fuera, editado: new Date().toISOString()}));
       dirty.delete(id);
     }
     status('Guardado: Claude ya puede leerlo', 'ok');
@@ -218,6 +243,15 @@ async function save(){
   $('save').disabled = !dirty.size; renderList();
 }
 $('save').addEventListener('click', save);
+function moveFrame(dir){
+  if (!frames.length) return; const f = F(), gname = grupo(f);
+  const same = frames.filter(x => grupo(x) === gname); const i = same.indexOf(f), j = i + dir;
+  if (j < 0 || j >= same.length) return;
+  const o = same[j]; const t = f.orden; f.orden = o.orden; o.orden = t;
+  frames.sort((a, b) => a.orden - b.orden); cur = frames.indexOf(f); dirty.add(o.id); mark();
+}
+$('up').addEventListener('click', () => moveFrame(-1)); $('down').addEventListener('click', () => moveFrame(1));
+$('use').addEventListener('change', e => { if (!frames.length) return; F().fuera = !e.target.checked; mark(); });
 $('dup').addEventListener('click', () => { if (!frames.length) return; const f = F(); let n = 2, id; do { id = f.id + '_' + n++; } while (frames.some(x => x.id === id));
   frames.splice(cur + 1, 0, {id, nombre: id, pose: f.pose, orden: f.orden + .5, g: f.g.map(r => r.slice()), mano: f.mano ? Object.assign({}, f.mano) : null, cabeza: f.cabeza ? Object.assign({}, f.cabeza) : null}); cur++; mark(); });
 $('png').addEventListener('click', async () => {
@@ -237,7 +271,7 @@ syncTools(); setColor(color); render(); requestAnimationFrame(preview);
   if (!db){ clearTimeout(t); status('Sin conexión a la base: puedes mirar, pero no guardar.', 'dirty'); return; }
   db.collection('marcos').onSnapshot(snap => {
     clearTimeout(t);
-    const got = snap.docs.filter(d => d.exists).map(d => { const v = d.data(); return {id: d.id, nombre: v.nombre || d.id, pose: v.pose, orden: v.orden || 0, g: decode(v), mano: v.mano || null, cabeza: v.cabeza || null}; });
+    const got = snap.docs.filter(d => d.exists).map(d => { const v = d.data(); return {id: d.id, nombre: v.nombre || d.id, pose: v.pose, orden: v.orden || 0, g: decode(v), mano: v.mano || null, cabeza: v.cabeza || null, fuera: !!v.fuera, raw: v}; });
     const local = new Map(frames.filter(f => dirty.has(f.id)).map(f => [f.id, f]));
     const curId = frames[cur] && frames[cur].id;
     frames = got.map(f => local.get(f.id) || f);
@@ -245,7 +279,7 @@ syncTools(); setColor(color); render(); requestAnimationFrame(preview);
     frames.sort((a, b) => a.orden - b.orden);
     cur = Math.max(0, frames.findIndex(f => f.id === curId));
     if (!dirty.size) status(frames.length ? frames.length + ' fotogramas' : 'Sin fotogramas todavía');
-    calcoPalette(); render();
+    calcoPalette(); renderPoses(); render();
   }, err => status('Error leyendo los fotogramas (' + err.code + '). Recarga la página.', 'dirty'));
 })();
 </script>

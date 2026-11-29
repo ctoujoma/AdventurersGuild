@@ -10,6 +10,7 @@ anclas3.SKIN = set(PIEL)
 POSES = {}
 docs = sorted((json.load(open(f)) for f in glob.glob(f'{SRC}/g3-*.json')), key=lambda d: d['orden'])
 for d in docs:
+    if d.get('fuera'): continue  # «Usar en la animación» desmarcado en el taller
     g = [[None if c == '.' else d['paleta'][CH.index(c)] for c in r] for r in d['filas']]
     rows = [y for y, r in enumerate(g) if any(r)]; cols = [x for x in range(len(g[0])) if any(r[x] for r in g)]
     r0, c0 = rows[0], cols[0]
