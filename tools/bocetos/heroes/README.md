@@ -13,3 +13,4 @@ del usuario y no están en git; los guiones las leen de la carpeta que se les pa
 - `dump_otros.ts`: saca contrabandista, saqueador y héroe de hoy a JSON para comparar.
 - `compara.py <carpeta>`: lámina y GIF lado a lado.
 - `capas.py <carpeta>`: prueba de capas sobre el quieto calcado (clase por recolor, piel, pelo, barba, tocados, coraza, capa, escudo, amuleto, botas, armas por nivel; respirar sintético). Lee `bases.json` (de `guerrero2_quieto.py`) y `P.json` (la paleta del juego).
+- `probador-heroes.html`: el probador interactivo (artefacto «Probador de héroes»); datos de `capas.py` incrustados.

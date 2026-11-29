@@ -1,0 +1,252 @@
+<title>Probador de héroes</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Banco de trabajo: el muñeco a la izquierda en su escenario, las fichas de elección a la derecha. */
+:root{
+  --bg:#efe9db; --panel:#f8f4ea; --ink:#2a2220; --muted:#6e625a; --line:#d8cfbd;
+  --accent:#9c2a2a; --accent-ink:#fff7ee; --chip:#ece4d3; --wip:#a89c8c;
+  --display:"Pixelify Sans", "Courier New", monospace; --body:Inter, system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#1c1816; --panel:#26201d; --ink:#f0e8dc; --muted:#b0a395; --line:#3d3430;
+  --accent:#d65a4a; --accent-ink:#1c1816; --chip:#322a26; --wip:#6d625a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#1c1816; --panel:#26201d; --ink:#f0e8dc; --muted:#b0a395; --line:#3d3430;
+  --accent:#d65a4a; --accent-ink:#1c1816; --chip:#322a26; --wip:#6d625a; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:14px}
+.wrap{max-width:1100px;margin:0 auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px;margin-bottom:16px}
+h1{font-family:var(--display);font-weight:700;font-size:28px;margin:0;letter-spacing:.5px}
+header p{margin:0;color:var(--muted);max-width:60ch}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;align-items:start}
+@media (max-width:820px){.grid{grid-template-columns:1fr}}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;position:sticky;top:env(safe-area-inset-top,0px)}
+@media (max-width:820px){.stage{position:static}}
+.scene{border-radius:4px;display:flex;align-items:flex-end;justify-content:center;gap:16px;padding:8px;min-height:260px}
+canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+#big{width:100%;max-width:384px;height:auto;aspect-ratio:48/36}
+.small{display:flex;gap:14px;align-items:flex-end;margin-top:10px;flex-wrap:wrap}
+.small figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:4px}
+.small figcaption,.cap{font-size:12px;color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+.controls{display:flex;flex-direction:column;gap:14px}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+legend{font-family:var(--display);font-size:15px;font-weight:500;margin-bottom:6px;padding:0}
+.group{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:flex;flex-direction:column;gap:12px}
+.group h2{font-family:var(--display);font-size:13px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin:0;font-weight:500}
+button.chip{font:500 13px var(--body);background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 10px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+button.chip:hover{border-color:var(--muted)}
+button.chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button.chip:disabled{cursor:not-allowed;color:var(--wip);background:transparent;border-style:dashed}
+button.chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wip{font-size:10px;letter-spacing:1px;font-weight:600}
+.sw{width:12px;height:12px;border-radius:2px;border:1px solid rgba(0,0,0,.35);display:inline-block}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.note{font-size:12px;color:var(--muted);margin:10px 0 0;max-width:60ch}
+</style>
+<div class="wrap">
+<header>
+  <h1>Probador de héroes</h1>
+  <p>Prueba del rework: el guerrero calcado de la hoja HQ a 24 px, con capas de personalización encima. Lo que eliges se ve al momento.</p>
+</header>
+<div class="grid">
+  <section class="stage" aria-label="Visor">
+    <div class="scene" id="scene"><canvas id="big" width="48" height="36"></canvas></div>
+    <div class="small">
+      <figure><canvas id="x1"></canvas><figcaption>×1 (píxel real)</figcaption></figure>
+      <figure><canvas id="x3"></canvas><figcaption>×3 (como en el móvil)</figcaption></figure>
+    </div>
+    <div class="actions">
+      <button class="chip" id="rand">Al azar</button>
+      <button class="chip" id="reset">Sin nada</button>
+      <button class="chip" id="cmp" aria-pressed="false">Junto al contrabandista</button>
+    </div>
+    <fieldset style="margin-top:12px"><legend>Fondo</legend><div class="row" id="bgs"></div></fieldset>
+    <p class="note">Solo existe el quieto (con respiración). Andar, ataque, herido, caída y celebrar esperan las filas nuevas de la hoja.</p>
+  </section>
+  <div class="controls" id="controls"></div>
+</div>
+</div>
+<script>
+const D = {"base":[[null,null,null,null,null,null,null,null,"#2b0e10","#2b0e10","#2b0e10","#2b0e10","#2b0e10",null,null,null,null],[null,null,null,null,null,null,null,"#2b0e10","#b2755a","#b2755a","#b2755a","#b2755a","#b2755a","#2b0e10",null,null,null],[null,null,null,null,null,null,null,"#2b0e10","#b2755a","#b2755a","#b2755a","#b2755a","#b2755a","#2b0e10",null,null,null],[null,null,null,null,null,null,"#55362f","#7a574b","#b2755a","#7a574b","#2b0e10","#7a574b","#7a574b","#100304",null,null,null],[null,null,null,null,null,null,"#2b0e10","#7a574b","#b2755a","#b2755a","#7a574b","#b2755a","#7a574b","#2b0e10",null,null,null],[null,null,null,null,null,null,null,"#2b0e10","#7a574b","#b2755a","#b2755a","#7a574b","#7a574b","#2b0e10",null,null,null],[null,null,null,null,null,null,"#2b0e10","#480a0c","#55362f","#7a574b","#b2755a","#b2755a","#b2755a","#2b0e10",null,null,null],[null,null,null,null,"#100304","#2b0e10","#a4212b","#811828","#661724","#55362f","#55362f","#55362f","#55362f","#480a0c","#100304",null,null],[null,null,null,"#2b0e10","#a4212b","#b9191e","#b9191e","#b9191e","#a4212b","#811828","#55362f","#7a574b","#661724","#a4212b","#811828","#55362f",null],[null,null,null,"#2b0e10","#b9191e","#b9191e","#b9191e","#b9191e","#b9191e","#b9191e","#a4212b","#811828","#a4212b","#a4212b","#661724","#2b0e10",null],[null,null,"#2b0e10","#a4212b","#b9191e","#b9191e","#811828","#a4212b","#b9191e","#b9191e","#b9191e","#b9191e","#b9191e","#b9191e","#661724","#2b0e10",null],[null,null,"#2b0e10","#b9191e","#b9191e","#a4212b","#661724","#a4212b","#b9191e","#b9191e","#b9191e","#b9191e","#b9191e","#b9191e","#661724","#2b0e10",null],[null,null,"#2b0e10","#b9191e","#b9191e","#480a0c","#661724","#811828","#b9191e","#b9191e","#b9191e","#b9191e","#b9191e","#a4212b","#661724","#811828","#100304"],[null,null,"#2b0e10","#b9191e","#a4212b","#55362f","#2b0e10","#480a0c","#811828","#a4212b","#a4212b","#a4212b","#a4212b","#661724","#480a0c","#811828","#100304"],[null,"#100304","#661724","#a4212b","#811828","#55362f","#2b0e10","#55362f","#55362f","#661724","#55362f","#7a574b","#55362f","#55362f","#2b0e10","#661724","#2b0e10"],["#100304","#55362f","#7a574b","#b2755a","#7a574b","#2b0e10","#55362f","#661724","#661724","#661724","#661724","#811828","#661724","#811828","#480a0c","#7a574b","#2b0e10"],[null,"#55362f","#55362f","#b2755a","#7a574b","#55362f","#100304","#480a0c","#480a0c","#b9191e","#b9191e","#b9191e","#b9191e","#a4212b","#661724","#55362f","#2b0e10"],[null,null,"#55362f","#2b0e10","#55362f","#2b0e10",null,null,null,"#480a0c","#2b0e10","#661724","#661724","#55362f","#55362f","#2b0e10",null],[null,null,null,null,"#2b0e10","#100304",null,null,null,null,null,"#2b0e10","#55362f","#7a574b","#2b0e10",null,null],[null,null,null,null,null,"#2b0e10","#2b0e10",null,null,null,null,null,"#55362f","#55362f","#2b0e10",null,null],[null,null,null,null,null,"#100304","#55362f","#2b0e10","#55362f",null,null,null,null,null,null,null,null],[null,null,null,null,null,"#100304","#55362f","#55362f","#100304",null,null,null,null,null,null,null,null],[null,null,null,null,null,"#2b0e10","#55362f","#55362f","#55362f",null,null,null,"#55362f","#55362f","#2b0e10","#2b0e10",null],[null,null,null,null,null,"#2b0e10","#2b0e10","#2b0e10","#55362f",null,null,null,"#100304","#100304","#100304","#2b0e10",null]],"hand":[5.7069121460812156,17.17204146404325,0.8726421911321052,0.4883601194366289],"fam":{"#100304":null,"#2b0e10":null,"#480a0c":"ropa","#661724":"ropa","#811828":"ropa","#55362f":null,"#a4212b":"ropa","#b9191e":"ropa","#7a574b":"piel","#b2755a":"piel"},"ropa":["#480a0c","#661724","#811828","#a4212b","#b9191e"],"piel":["#7a574b","#b2755a"],"P":{"black":"#181425","navy":"#262b44","slate":"#3a4466","steel":"#5a6988","fog":"#8b9bb4","mist":"#c0cbdc","white":"#ffffff","plum":"#3e2731","rust":"#733e39","clay":"#b86f50","tan":"#e4a672","sand":"#ead4aa","brick":"#be4a2f","amber":"#d77643","skin":"#e8b796","skinS":"#c28569","wine":"#a22633","red":"#e43b44","hot":"#ff0044","grape":"#68386c","rose":"#b55088","coral":"#f6757a","orange":"#f77622","gold":"#feae34","lemon":"#fee761","deep":"#193c3e","forest":"#265c42","leaf":"#3e8948","lime":"#63c74d","ocean":"#124e89","sky":"#0099db","cyan":"#2ce8f5","bark":"#4f2f2d","oak":"#945a3c","umber":"#5c3a2e","cocoa":"#8f5640","ebony":"#2e1f27","mocha":"#6e4232"},"contra":[[null,null,null,null,null,null,null,"#050309","#050309","#050309","#050309","#050309",null,null,null],[null,null,null,null,null,null,"#050309","#2e513a","#4a8049","#4a8049","#4a8049","#4a8049","#050309",null,null],[null,null,null,null,null,"#050309","#4a8049","#4a8049","#4a8049","#4a8049","#4a8049","#4a8049","#4a8049","#050309",null],[null,null,null,null,null,"#050309","#4a8049","#4a8049","#4a8049","#4a8049","#4a8049","#4a8049","#4a8049","#4a8049","#050309"],[null,null,null,null,null,"#050309","#2e513a","#2e513a","#4a8049","#4a8049","#4a8049","#2e513a","#372e33","#4a8049","#050309"],[null,null,null,null,null,"#050309","#2e513a","#2e513a","#4a8049","#4a8049","#2e513a","#4a3532","#18121c","#362526","#050309"],[null,null,"#050309","#050309","#050309","#2e513a","#2e513a","#2e513a","#4a8049","#4a8049","#2e513a","#6e5748","#372e33","#4a3532","#050309"],[null,"#050309","#362526","#5a443c","#251b25","#172c2a","#4a8049","#2e513a","#4a8049","#4a8049","#4a8049","#5a443c","#4a3532","#4a3532","#050309"],[null,"#050309","#4a3532","#6e5748","#4a3532","#251b25","#172c2a","#4a8049","#4a8049","#4a8049","#4a8049","#5a443c","#5a443c","#362526","#050309"],[null,null,"#050309","#4a3532","#362526","#172c2a","#2e513a","#2e513a","#2e513a","#2e513a","#4a8049","#2e513a","#251b25","#050309",null],[null,"#050309","#5a443c","#5a443c","#372e33","#4a8049","#4a8049","#4a8049","#2e513a","#2e513a","#2e513a","#2e513a","#2e513a","#050309",null],[null,"#050309","#6e5748","#362526","#2e513a","#4a8049","#2e513a","#2e513a","#251b25","#251b25","#251b25","#18121c","#362526","#050309",null],["#050309","#5a443c","#5a443c","#18121c","#2e513a","#172c2a","#251b25","#18121c","#5a443c","#5a443c","#4a3532","#362526","#4a3532","#050309",null],["#050309","#6e5748","#5a443c","#18121c","#2e513a","#4a3532","#251b25","#070516","#4a3532","#362526","#362526","#5a443c","#6e5748","#050309",null],["#050309","#4a3532","#4a3532","#18121c","#251b25","#5a443c","#4a3532","#18121c","#251b25","#362526","#372e33","#6e5748","#6e5748","#251b25","#050309"],[null,"#050309","#362526","#2e513a","#172c2a","#251b25","#4a3532","#5a443c","#4a3532","#18121c","#362526","#5f7962","#5a443c","#18121c","#050309"],[null,null,"#050309","#4a8049","#172c2a","#172c2a","#251b25","#372e33","#362526","#4a3532","#5a443c","#6e5748","#5a443c","#18121c","#050309"],[null,null,"#050309","#4a8049","#172c2a","#172c2a","#251b25","#362526","#5a443c","#6e5748","#5a443c","#5a443c","#6e5748","#070516","#050309"],[null,null,"#050309","#4a8049","#172c2a","#172c2a","#18121c","#251b25","#362526","#362526","#18121c","#18121c","#18121c","#050309",null],[null,null,"#050309","#4a8049","#172c2a","#172c2a","#18121c","#251b25","#362526","#251b25","#18121c","#251b25","#050309",null,null],[null,null,"#050309","#2e513a","#050309","#050309","#070516","#251b25","#362526","#18121c","#18121c","#251b25","#050309",null,null],[null,null,null,"#050309",null,null,"#050309","#372e33","#372e33","#18121c","#251b25","#362526","#050309",null,null],[null,null,null,null,null,null,"#050309","#251b25","#372e33","#362526","#251b25","#251b25","#251b25","#050309",null],[null,null,null,null,null,null,"#050309","#050309","#050309","#050309","#050309","#050309","#050309","#050309",null]],"PELO":{"corto":[-1,-1,["..ooooo..",".o22333o.","o222222o.","o21......","o1.......",".o......."]],"largo":[-2,-1,["...ooooo..","..o22333o.",".o222222o.","o221......","o221......","o21.......","o21.......","o21.......","o21.......","o21.......",".oo......."]],"coleta":[-3,-1,["....ooooo..","...o22333o.","..o222222o.","oo221......","o221.......","o21o.......","o1o........",".o........."]],"punta":[-1,-3,["..o.o.o..",".o2o3o3o.",".o232323o",".o22333o.","o222222o.","o21......","o1......."]],"moño":[-2,-3,[".ooo......","o232o.....","o1222ooo..",".o122333o.",".o222222o.",".o21......",".o1......."]],"calvo":[0,0,[]]},"BARBA":[2,5,["1....","12.21","12222",".o22o"]],"TOCADO":{"casco":[-1,-2,{"o":"#181425","1":"#3a4466","2":"#5a6988","3":"#8b9bb4","4":"#c0cbdc"},["..ooooo..",".o23443o.","o2223332o","o1222222o","o1ooooooo","o1o......","o1o......",".o......."]],"capucha":[-2,-2,{"o":"#160c16","1":"#3e2731","2":"#4f2a52","3":"#68386c"},["..oooooo..",".o223332o.","o22223333o","o2221ooo.o","o221o.....","o221o.....","o221o.....","o2221o....",".o2221oo..","..ooooo..."]],"sombrero":[-3,-7,{"o":"#181425","1":"#262b44","2":"#173a66","3":"#124e89","y":"#feae34"},["......oo......",".....o3o......","....o23o......","....o233o.....","...o2233o.....","...o2y23o.....","..o22223o.....",".o2222223oo...","oo111111111oo.",".ooooooooooo.."]],"gorra":[-1,-3,{"o":"#181425","1":"#265c42","2":"#3e8948","3":"#63c74d","r":"#e43b44","R":"#a22633"},["oRr......",".oRr.....","..oooooo.",".o122332o","o12222222o",".oooooooo."]]},"TIER":{"común":[["#181425","#3a4466","#5a6988","#8b9bb4"],["#4f2f2d","#945a3c"]],"raro":[["#181425","#5a6988","#8b9bb4","#c0cbdc"],["#262b44","#3a4466"]],"legendario":[["#4f2f2d","#945a3c","#d77643","#feae34"],["#a22633","#e43b44"]]},"HAIR":{"negro":["#181425","#262b44","#3a4466","#5a6988"],"castaño":["#181425","#3e2731","#733e39","#945a3c"],"pelirrojo":["#3e2731","#733e39","#be4a2f","#d77643"],"rubio":["#733e39","#d77643","#feae34","#fee761"],"canoso":["#3a4466","#5a6988","#8b9bb4","#c0cbdc"]},"SKINS":[["#c28569","#e8b796"],["#b86f50","#e4a672"],["#8f5640","#b86f50"],["#5c3a2e","#6e4232"]],"CLASE":{"guerrero":null,"picaro":["#22121f","#3e2731","#4f2a52","#68386c","#8a4d8e"],"mago":["#262b44","#173a66","#124e89","#1a6bb0","#0099db"],"clerigo":["#3a4466","#5a6988","#8b9bb4","#c0cbdc","#ffffff"],"explorador":["#193c3e","#1f4a35","#265c42","#3e8948","#63c74d"]},"INK":"#3a3038"};
+const P = D.P, TIER = D.TIER, HAIR = D.HAIR, INK = D.INK;
+const BASE = D.base, HAND = D.hand, FAM = D.fam;
+const H = BASE.length;
+const hx = c => [1,3,5].map(j => parseInt(c.slice(j, j+2), 16));
+const lum = c => { const v = hx(c); return v[0]*.3 + v[1]*.59 + v[2]*.11; };
+const pr = x => { const f = Math.floor(x), d = x - f; return d > .5 ? f+1 : d < .5 ? f : (f % 2 === 0 ? f : f+1); };
+function rampMap(src, ramp){ const m = {}; src.forEach((c,i) => m[c] = ramp[Math.min(ramp.length-1, pr(i*(ramp.length-1)/Math.max(1, src.length-1)))]); return m; }
+const ROPA = D.ropa, PIEL = D.piel, CLASE = D.CLASE, SKINS = D.SKINS;
+function paint(g, x0, y0, grid, ink){ grid.forEach((row,y) => [...row].forEach((ch,x) => { if (ch !== '.' && ink[ch]){ const X=x0+x, Y=y0+y; if (Y>=0 && Y<g.length && X>=0 && X<g[0].length) g[Y][X] = ink[ch]; } })); }
+function grow(g, p){ const w = g[0].length + 2*p, e = () => Array(w).fill(null); return [...Array.from({length:p}, e), ...g.map(r => [...Array(p).fill(null), ...r, ...Array(p).fill(null)]), ...Array.from({length:p}, e)]; }
+function trim(g){ g = g.filter(r => r.some(Boolean)); const c = []; for (let x=0; x<g[0].length; x++) if (g.some(r => r[x])) c.push(x); return g.map(r => r.slice(c[0], c[c.length-1]+1)); }
+function head(g){ const top = g.findIndex(r => r.some(Boolean)); const xs = []; g[top+1].forEach((c,x) => c && xs.push(x)); return [xs[0], top, xs[xs.length-1]]; }
+function arma(g, gx, gy, dx, dy, kind, metal){
+  const line = (n0, n1) => { const out = []; for (let k = Math.trunc(n0*4); k <= Math.trunc(n1*4); k++){ const p = [pr(gx+dx*k/4), pr(gy+dy*k/4)]; if (!out.some(q => q[0]===p[0] && q[1]===p[1])) out.push(p); } return out; };
+  let px = -dy, py = dx; if (px < 0){ px = -px; py = -py; }
+  const pts = [];
+  if (kind === 'espada'){
+    line(-1.5, .5).forEach(([x,y]) => pts.push([x,y,P.bark]));
+    [-1,0,1].forEach(s => pts.push([pr(gx+dx*1.2+px*s), pr(gy+dy*1.2+py*s), P.gold]));
+    line(2, 8.5).forEach(([x,y]) => pts.push([x,y,metal[3]]));
+  } else if (kind === 'daga'){
+    line(-1, .5).forEach(([x,y]) => pts.push([x,y,P.bark]));
+    [-1,1].forEach(s => pts.push([pr(gx+dx*1.2+px*s), pr(gy+dy*1.2+py*s), metal[2]]));
+    line(1.5, 3.5).forEach(([x,y]) => pts.push([x,y,metal[3]]));
+  } else if (kind === 'hacha'){
+    line(-1.5, 7.5).forEach(([x,y]) => pts.push([x,y,P.oak]));
+    [1,2].forEach(s => [5.5,6.5,7.5].forEach(t => pts.push([pr(gx+dx*t+px*s), pr(gy+dy*t+py*s), s===1 ? metal[2] : metal[3]])));
+  } else if (kind === 'maza'){
+    line(-1.5, 5.5).forEach(([x,y]) => pts.push([x,y,P.oak]));
+    [-1,0,1].forEach(a => [-1,0,1].forEach(b => pts.push([pr(gx+dx*7+a), pr(gy+dy*7+b), (a+b)%2 ? metal[1] : metal[3]])));
+  }
+  const mine = new Set(pts.map(([x,y]) => x+','+y));
+  pts.forEach(([x,y,c]) => { if (y>=0 && y<g.length && x>=0 && x<g[0].length) g[y][x] = c; });
+  pts.forEach(([x,y]) => [[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b]) => { const X=x+a, Y=y+b; if (!mine.has(X+','+Y) && Y>=0 && Y<g.length && X>=0 && X<g[0].length && g[Y][X] === null) g[Y][X] = INK; }));
+}
+function heroe(o, respira){
+  let g = BASE.map(r => r.slice()); const pad = 10;
+  const m = {};
+  if (CLASE[o.clase]) Object.assign(m, rampMap(ROPA, CLASE[o.clase]));
+  if (o.piel !== null) Object.assign(m, rampMap(PIEL, SKINS[o.piel]));
+  g = g.map(r => r.map(c => c ? (m[c] || c) : null));
+  if (o.coraza){
+    const [tier, tipo] = o.coraza; const [met, tr] = TIER[tier];
+    for (let y = 7; y < 14; y++) g[y].forEach((c,x) => {
+      const src = BASE[y][x]; if (!(src && FAM[src] === 'ropa')) return; if (x <= 4 && y >= 9) return;
+      const l = lum(src); let k = l > 95 ? 3 : l > 60 ? 2 : 1;
+      if (tipo === 'placas' && (y === 9 || y === 12)) k = Math.max(1, k-1);
+      if (tipo === 'escamas' && (x+y) % 2) k = Math.max(1, k-1);
+      if (tipo === 'cota' && x % 2 === 0 && y % 2 === 0) k = Math.max(1, k-1);
+      g[y][x] = met[k];
+    });
+    g[13].forEach((c,x) => { if (BASE[13][x] && FAM[BASE[13][x]] === 'ropa') g[13][x] = tr[1]; });
+    const xs = []; g[8].forEach((c,x) => c && xs.push(x));
+    paint(g, xs[0], 7, ['.oo.','o32o','o21o','.oo.'], {o:INK, 1:met[1], 2:met[2], 3:met[3]});
+    if (tier === 'legendario'){ const f = []; g[10].forEach((c,x) => c && f.push(x)); g[10][f[f.length-1]-4] = P.cyan; }
+  }
+  if (o.botas){ const t = TIER[o.botas][1]; for (let y = H-3; y < H; y++) g[y].forEach((c,x) => { if (c && lum(c) > 40 && !FAM[BASE[y][x]] && lum(BASE[y][x]) < 110) g[y][x] = lum(c) < 70 ? t[0] : t[1]; }); }
+  g = grow(g, pad);
+  const [hl, ht, hf] = head(g);
+  if (o.capa){
+    const back = g.map(r => r.map(() => null));
+    const cl = TIER[o.capa][1];
+    for (let y = ht+7; y < ht+H-2; y++){
+      const xs = []; g[y].forEach((c,x) => c && xs.push(x)); if (!xs.length) continue;
+      const k = 1 + Math.floor((y-ht-7)/5);
+      for (let x = xs[0]-k-1; x < xs[0]+2; x++) back[y][x] = (x === xs[0]-k-1 || y === ht+H-3) ? INK : x < xs[0]-k+1 ? cl[0] : cl[1];
+    }
+    g.forEach((r,y) => r.forEach((c,x) => { if (c === null && back[y][x]) g[y][x] = back[y][x]; }));
+    const y = ht+7, xs = []; g[y].forEach((c,x) => c && xs.push(x));
+    for (let x = xs[0]; x < hf-2; x++) g[y][x] = cl[0];
+    g[y][hf-2] = o.capa === 'legendario' ? P.gold : TIER.raro[0][3]; g[y+1][hf-2] = INK;
+  }
+  if (o.escudo){
+    const [met, cl] = TIER[o.escudo]; const xs = []; g[ht+11].forEach((c,x) => c && xs.push(x));
+    paint(g, xs[xs.length-1]-3, ht+8, ['.oooo.','o2332o','o2cc2o','o2cc3o','o2cc2o','o1221o','.o11o.','..oo..'], {o:INK, 1:met[1], 2:met[2], 3:met[3], c:cl[1]});
+  }
+  if (o.amuleto){ const met = TIER[o.amuleto][0]; g[ht+7][hf-2] = met[3]; g[ht+8][hf-2] = TIER[o.amuleto][1][1]; }
+  if (o.pelo !== 'calvo' && o.tocado !== 'capucha'){ const [ox, oy, grid] = D.PELO[o.pelo]; const hc = HAIR[o.color]; paint(g, hl+ox, ht+oy, grid, {o:hc[0], 1:hc[1], 2:hc[2], 3:hc[3]}); }
+  if (o.barba){ const [ox, oy, grid] = D.BARBA; const hc = HAIR[o.color]; paint(g, hl+ox, ht+oy, grid, {o:hc[0], 1:hc[2], 2:hc[1]}); }
+  if (o.tocado){ const [ox, oy, ink, grid] = D.TOCADO[o.tocado]; paint(g, hl+ox, ht+oy, grid, ink); }
+  if (o.arma){
+    const [k, t] = o.arma, met = TIER[t][0];
+    arma(g, pr(HAND[0]+pad), pr(HAND[1]+pad), HAND[2], HAND[3], k, met);
+    if (k === 'daga'){ const hl2 = g[ht+13].findIndex(Boolean); arma(g, hl2+1, ht+13, -.5, .86, 'daga', met); }
+  }
+  if (respira){ const y = ht+10; g = [Array(g[0].length).fill(null), ...g.slice(0, y), ...g.slice(y+1)]; }
+  return trim(g);
+}
+// --- elecciones ---
+const OPC = [
+  {h:'Héroe', items:[
+    {k:'clase', l:'Clase', o:[['guerrero','Guerrero'],['picaro','Pícaro',1],['mago','Mago',1],['clerigo','Clérigo',1],['explorador','Explorador',1]]},
+    {k:'sexo', l:'Sexo', o:[['m','Hombre'],['f','Mujer',1]]},
+  ]},
+  {h:'Rasgos', items:[
+    {k:'piel', l:'Piel', o:[[null,'Original'],[0,'Clara'],[1,'Media'],[2,'Morena'],[3,'Oscura']], sw:v => v === null ? PIEL[PIEL.length-1] : SKINS[v][1]},
+    {k:'pelo', l:'Pelo', o:[['calvo','Calvo'],['corto','Corto'],['largo','Largo'],['coleta','Coleta'],['punta','En punta'],['moño','Moño']]},
+    {k:'color', l:'Color del pelo', o:[['negro','Negro'],['castaño','Castaño'],['pelirrojo','Pelirrojo'],['rubio','Rubio'],['canoso','Canoso']], sw:v => HAIR[v][2]},
+    {k:'barba', l:'Barba', o:[[false,'Sin barba'],[true,'Con barba']]},
+    {k:'tocado', l:'Tocado (aspecto)', o:[[null,'Ninguno'],['casco','Casco'],['capucha','Capucha'],['sombrero','Sombrero'],['gorra','Gorra con pluma']]},
+  ]},
+  {h:'Equipo', items:[
+    {k:'arma', l:'Arma', o:[['espada:común','Espada'],['espada:raro','Espada rara'],['espada:legendario','Espada legendaria'],['hacha:común','Hacha'],['hacha:raro','Hacha rara'],['maza:común','Maza'],['maza:legendario','Maza legendaria'],['daga:común','Dos dagas']]},
+    {k:'coraza', l:'Coraza', o:[[null,'Sin coraza'],['común:placas','Placas'],['común:cota','Cota de malla'],['raro:escamas','Escamas rara'],['raro:placas','Placas rara'],['legendario:placas','Placas legendaria'],['legendario:escamas','Escamas legendaria']]},
+    {k:'capa', l:'Capa', o:[[null,'Sin capa'],['común','Común'],['raro','Rara'],['legendario','Legendaria']]},
+    {k:'escudo', l:'Escudo', o:[[null,'Sin escudo'],['común','Común'],['raro','Raro'],['legendario','Legendario']]},
+    {k:'amuleto', l:'Amuleto', o:[[null,'Sin amuleto'],['común','Común'],['raro','Raro'],['legendario','Legendario']]},
+    {k:'botas', l:'Botas', o:[[null,'Las de la hoja'],['común','Comunes'],['raro','Raras'],['legendario','Legendarias']]},
+  ]},
+  {h:'Animación', items:[
+    {k:'anim', l:'Pose', o:[['quieto','Quieto'],['andar','Andar',1],['ataque','Ataque',1],['herido','Herido',1],['caida','Caída',1],['celebrar','Celebrar',1]]},
+  ]},
+];
+const DEF = {clase:'guerrero', sexo:'m', piel:null, pelo:'corto', color:'castaño', barba:false, tocado:null, arma:'espada:común', coraza:null, capa:null, escudo:null, amuleto:null, botas:null, anim:'quieto'};
+const st = {...DEF};
+const BGS = [['#e6e0cc','Pergamino'],['#3b2a22','Taberna'],['#1d2333','Noche'],['#56703f','Hierba'],['#7b7f86','Piedra']];
+let bg = BGS[0][0], cmp = false;
+const ctrl = document.getElementById('controls'); const btns = {};
+OPC.forEach(sec => {
+  const box = document.createElement('div'); box.className = 'group';
+  box.innerHTML = '<h2>' + sec.h + '</h2>';
+  sec.items.forEach(it => {
+    const fs = document.createElement('fieldset'); fs.innerHTML = '<legend>' + it.l + '</legend>';
+    const row = document.createElement('div'); row.className = 'row';
+    it.o.forEach(([v, label, wip], i) => {
+      const b = document.createElement('button'); b.className = 'chip'; b.type = 'button'; b.id = 'o-' + it.k + '-' + i;
+      if (it.sw){ const s = document.createElement('span'); s.className = 'sw'; s.style.background = it.sw(v); b.appendChild(s); }
+      b.appendChild(document.createTextNode(label));
+      if (wip){ b.disabled = true; const w = document.createElement('span'); w.className = 'wip'; w.textContent = 'WIP'; b.appendChild(w); }
+      b.addEventListener('click', () => { st[it.k] = v; sync(); });
+      (btns[it.k] ||= []).push([v, b]); row.appendChild(b);
+    });
+    fs.appendChild(row); box.appendChild(fs);
+  });
+  ctrl.appendChild(box);
+});
+const bgRow = document.getElementById('bgs');
+BGS.forEach(([c, l], i) => { const b = document.createElement('button'); b.className = 'chip'; b.type = 'button'; b.id = 'bg-' + i;
+  const s = document.createElement('span'); s.className = 'sw'; s.style.background = c; b.append(s, l);
+  b.addEventListener('click', () => { bg = c; sync(); }); bgRow.appendChild(b); btns['bg'] = btns['bg'] || []; btns['bg'].push([c, b]); });
+document.getElementById('cmp').addEventListener('click', e => { cmp = !cmp; sync(); });
+document.getElementById('reset').addEventListener('click', () => { Object.assign(st, DEF, {pelo:'calvo', arma:null}); sync(); });
+const pick = a => a[Math.floor(Math.random()*a.length)];
+document.getElementById('rand').addEventListener('click', () => {
+  OPC.forEach(sec => sec.items.forEach(it => { if (it.k === 'clase' || it.k === 'sexo' || it.k === 'anim') return; st[it.k] = pick(it.o.filter(x => !x[2]))[0]; }));
+  sync();
+});
+function opts(){
+  return {clase:st.clase, piel:st.piel, pelo:st.pelo, color:st.color, barba:st.barba, tocado:st.tocado,
+    arma: st.arma ? st.arma.split(':') : null, coraza: st.coraza ? st.coraza.split(':') : null,
+    capa:st.capa, escudo:st.escudo, amuleto:st.amuleto, botas:st.botas};
+}
+let frames = [];
+function sync(){
+  for (const [k, list] of Object.entries(btns)) list.forEach(([v, b]) => b.setAttribute('aria-pressed', String((k === 'bg' ? bg : st[k]) === v)));
+  document.getElementById('cmp').setAttribute('aria-pressed', String(cmp));
+  document.getElementById('scene').style.background = bg;
+  const o = opts(); frames = [heroe(o, false), heroe(o, true)];
+}
+const W = 48, HH = 36;
+function draw(cv, g, k, withCmp){
+  const w = withCmp ? 80 : W; cv.width = w; cv.height = HH;
+  const c = cv.getContext('2d'); c.fillStyle = bg; c.fillRect(0, 0, w, HH);
+  const put = (g, cx) => { const h = g.length; const xs = []; g.slice(-3).forEach(r => r.forEach((v,x) => v && xs.push(x)));
+    const foot = xs.reduce((a,b) => a+b, 0)/xs.length; const ox = Math.round(cx - foot), oy = HH - 3 - h;
+    g.forEach((r,y) => r.forEach((v,x) => { if (v){ c.fillStyle = v; c.fillRect(ox+x, oy+y, 1, 1); } })); };
+  if (withCmp){ put(g, 22); put(D.contra, 56); } else put(g, W/2);
+  if (k){ cv.style.width = (cv.width*k) + 'px'; cv.style.height = (HH*k) + 'px'; }
+}
+const big = document.getElementById('big'), x1 = document.getElementById('x1'), x3 = document.getElementById('x3');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function tick(t){
+  const f = reduce ? 0 : Math.floor(t/550) % 2;
+  const g = frames[f];
+  draw(big, g, 0, cmp); big.style.aspectRatio = (big.width) + '/' + HH; big.style.maxWidth = (cmp ? 560 : 384) + 'px';
+  draw(x1, g, 1, cmp); draw(x3, g, 3, cmp);
+  requestAnimationFrame(tick);
+}
+sync(); requestAnimationFrame(tick);
+</script>
