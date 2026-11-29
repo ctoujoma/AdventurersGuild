@@ -31,20 +31,38 @@ import { generateLook } from '../art/heroes/look';
 import { P } from '../art/palette';
 import type { PixelBuffer } from '../art/pixel';
 import { LAND_GROUND, LAND_H, cart, chest, loot, tripLand } from '../art/trip';
-import { BOSS_T, LEGS, RESOLVE_T, type JourneyEvent, type JourneyNow } from '../core/journey';
+import {
+  BOSS_T,
+  LEGS,
+  RESOLVE_T,
+  type Journey,
+  type JourneyEvent,
+  type JourneyNow,
+} from '../core/journey';
 import { Rng } from '../core/rng';
 import { WEAPONS, type WeaponId } from './weapons';
 import { t } from '../textos';
 
 /**
  * Las familias de enemigos de los encargos que ya salen calcadas en la tira (con sus
- * animaciones), como en el visor: las bestias, como los lobos del bosque, y los trasgos, como los
- * de la sierra.
+ * animaciones), como en el visor: las bestias, como los lobos del bosque; los trasgos, como los
+ * de la sierra; los muertos que no descansan, esqueletos de las ruinas o, con agua de por medio,
+ * ahogados de las marismas (usuario, 29 de noviembre).
  */
-const STRIP_CALCO: Partial<Record<FoeKind, () => FoeArt>> = {
+const STRIP_CALCO: Partial<Record<FoeKind, (j: Journey) => FoeArt>> = {
   bestia: () => expFoeArt('bosque', 0).art,
   trasgo: () => expFoeArt('sierra', 1).art,
+  muerto: (j) => (j.wet ? expFoeArt('marismas', 1).art : expFoeArt('ruinas', 0).art),
 };
+
+/**
+ * Las bestias enormes: el trol de piedra es el gigante calcado de la sierra (usuario, 29 de
+ * noviembre); el trol verde sigue con su dibujo hasta que llegue su hoja.
+ */
+function bigOf(j: Journey, i: number): FoeArt {
+  const old = foeArt('grande', `${j.seed}-${i}`);
+  return old.what === 'trol_piedra' ? expFoeArt('sierra', 3).art : old;
+}
 
 /** Alto de la tira (el paisaje y, debajo, la línea del viaje) y margen a los lados. */
 export const STRIP_H = 64;
@@ -564,7 +582,9 @@ export class TripStrip {
     const rng = new Rng(`foes-${j.seed}`);
     const n = j.foe === 'grande' ? 1 : j.foe === 'alimana' ? 3 : rng.int(2, 3);
     const calco = STRIP_CALCO[j.foe];
-    return Array.from({ length: n }, (_, i) => (calco ? calco() : foeArt(j.foe, `${j.seed}-${i}`)));
+    return Array.from({ length: n }, (_, i) =>
+      calco ? calco(j) : j.foe === 'grande' ? bigOf(j, i) : foeArt(j.foe, `${j.seed}-${i}`),
+    );
   }
 
   /** Andando (`left`: hacia la taberna); `hurry`, deprisa; `bag`, con el botín a la espalda. */
