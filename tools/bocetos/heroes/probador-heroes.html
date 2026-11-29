@@ -142,20 +142,29 @@ function heroe(o, respira){
     for (let x = xs[0]; x < hf-2; x++) g[y][x] = cl[0];
     g[y][hf-2] = o.capa === 'legendario' ? P.gold : TIER.raro[0][3]; g[y+1][hf-2] = INK;
   }
-  if (o.escudo){
-    const [met, cl] = TIER[o.escudo]; const xs = []; g[ht+11].forEach((c,x) => c && xs.push(x));
-    paint(g, xs[xs.length-1]-3, ht+8, ['.oooo.','o2332o','o2cc2o','o2cc3o','o2cc2o','o1221o','.o11o.','..oo..'], {o:INK, 1:met[1], 2:met[2], 3:met[3], c:cl[1]});
-  }
   if (o.amuleto){ const met = TIER[o.amuleto][0]; g[ht+7][hf-2] = met[3]; g[ht+8][hf-2] = TIER[o.amuleto][1][1]; }
   if (o.pelo !== 'calvo' && o.tocado !== 'capucha'){ const [ox, oy, grid] = D.PELO[o.pelo]; const hc = HAIR[o.color]; paint(g, hl+ox, ht+oy, grid, {o:hc[0], 1:hc[1], 2:hc[2], 3:hc[3]}); }
   if (o.barba){ const [ox, oy, grid] = D.BARBA; const hc = HAIR[o.color]; paint(g, hl+ox, ht+oy, grid, {o:hc[0], 1:hc[2], 2:hc[1]}); }
   if (o.tocado){ const [ox, oy, ink, grid] = D.TOCADO[o.tocado]; paint(g, hl+ox, ht+oy, grid, ink); }
+  // Respirar: bajan un píxel la cabeza, el pecho y el brazo de delante con su mano.
+  // El escudo y el arma son capas aparte que siguen a su mano (dy), así se mueven con ella.
+  const dy = respira ? 1 : 0;
+  if (respira){
+    const moves = (x, y) => y < ht+10 || (x <= pad+6 && y >= ht+10 && y <= ht+19);
+    const n = g.map(r => r.map(() => null));
+    g.forEach((r,y) => r.forEach((c,x) => { if (c && !moves(x,y)) n[y][x] = c; }));
+    g.forEach((r,y) => r.forEach((c,x) => { if (c && moves(x,y) && y+1 < n.length) n[y+1][x] = c; }));
+    g = n;
+  }
+  if (o.escudo){
+    const [met, cl] = TIER[o.escudo]; const xs = []; g[ht+11+dy].forEach((c,x) => c && xs.push(x));
+    paint(g, xs[xs.length-1]-3, ht+8+dy, ['.oooo.','o2332o','o2cc2o','o2cc3o','o2cc2o','o1221o','.o11o.','..oo..'], {o:INK, 1:met[1], 2:met[2], 3:met[3], c:cl[1]});
+  }
   if (o.arma){
     const [k, t] = o.arma, met = TIER[t][0];
-    arma(g, pr(HAND[0]+pad), pr(HAND[1]+pad), HAND[2], HAND[3], k, met);
+    arma(g, pr(HAND[0]+pad), pr(HAND[1]+pad)+dy, HAND[2], HAND[3], k, met);
     if (k === 'daga'){ const hl2 = g[ht+13].findIndex(Boolean); arma(g, hl2+1, ht+13, -.5, .86, 'daga', met); }
   }
-  if (respira){ const y = ht+10; g = [Array(g[0].length).fill(null), ...g.slice(0, y), ...g.slice(y+1)]; }
   return trim(g);
 }
 // --- elecciones ---
@@ -169,7 +178,7 @@ const OPC = [
     {k:'pelo', l:'Pelo', o:[['calvo','Calvo'],['corto','Corto'],['largo','Largo'],['coleta','Coleta'],['punta','En punta'],['moño','Moño']]},
     {k:'color', l:'Color del pelo', o:[['negro','Negro'],['castaño','Castaño'],['pelirrojo','Pelirrojo'],['rubio','Rubio'],['canoso','Canoso']], sw:v => HAIR[v][2]},
     {k:'barba', l:'Barba', o:[[false,'Sin barba'],[true,'Con barba']]},
-    {k:'tocado', l:'Tocado (aspecto)', o:[[null,'Ninguno'],['casco','Casco'],['capucha','Capucha'],['sombrero','Sombrero'],['gorra','Gorra con pluma']]},
+    {k:'tocado', l:'Tocado (aspecto de su clase)', o:[[null,'Ninguno'],['casco','Casco'],['capucha','Capucha · pícaro',1],['sombrero','Sombrero · mago',1],['gorra','Gorra · explorador',1]]},
   ]},
   {h:'Equipo', items:[
     {k:'arma', l:'Arma', o:[['espada:común','Espada'],['espada:raro','Espada rara'],['espada:legendario','Espada legendaria'],['hacha:común','Hacha'],['hacha:raro','Hacha rara'],['maza:común','Maza'],['maza:legendario','Maza legendaria'],['daga:común','Dos dagas']]},

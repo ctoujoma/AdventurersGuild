@@ -155,3 +155,16 @@ En el quieto basta con borrar la espada y pintar otra en la mano. En el resto ha
 - **Mezclas que no casan:** si en un fotograma el arma pintada choca con la pose (mano abierta,
   puño), descartar ese fotograma antes que forzar.
 - Probarlo con GIF de cada fila y las tres armas (espada, hacha, maza) antes de dar nada por bueno.
+
+## Probador y capas por mano (29 de noviembre)
+
+- Probador interactivo: artefacto «Probador de héroes» (https://claude.ai/artifact/EvV2jYt3g5ejeUgFb4pAgi),
+  copia en `tools/bocetos/heroes/probador-heroes.html`.
+- **Arma y escudo, capas aparte que siguen a su mano:** el cuerpo se anima (respirar baja cabeza,
+  pecho y el brazo de delante con su mano) y después se pintan arma y escudo en el ancla de su
+  mano de ese fotograma. Así cualquier animación mueve el arma con la mano, y se puede animar el
+  arma por su cuenta (balanceo, ángulo) sin tocar el cuerpo. Para las filas nuevas: por fotograma,
+  ancla de la mano de delante (arma) y de la de atrás (escudo), con ángulo.
+- **Tocado = aspecto de su clase** (casco guerrero, capucha pícaro, sombrero mago, gorra
+  explorador). La capucha necesita rehacerse entera (tapa la cara de forma rara): se espera a la
+  hoja del pícaro, igual que sombrero y gorra con las suyas.
