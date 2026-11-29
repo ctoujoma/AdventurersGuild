@@ -16,7 +16,9 @@ def idx(box):
 def fuera(p, box):  # las gotas de agua y, en el barrido y el golpe, la estela pálida
     r, g, b = p
     agua = b > g + 5 and b > r + 35 and (r + g + b) / 3 > 140
-    estela = idx(box) in (7, 8) and b >= r + 8 and (r + g + b) / 3 > 165
+    # La estela es muy clara y verdeazulada (≈ 216, 240, 232); el hueso, más oscuro (≈ 168, 184, 180):
+    # con un umbral más bajo se comía el cráneo y el brazo del barrido y del golpe.
+    estela = idx(box) in (7, 8) and min(r, g, b) >= 200 and g >= r + 15
     return agua or estela
 verdin = lambda p: p[1] > p[0] + 35 and p[1] > p[2] + 20
 fr = C.criatura(I + '19.webp', BOX, 2.875, 14, (226, 219, 192), drop=fuera, minc=0.05, exact=True,
