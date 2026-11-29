@@ -92,3 +92,15 @@ casillas y nombres: `hoja-guia.png` (se rehace con el guion de etiquetas si hace
   se pintan encima a 24 px: así sale espada, hacha o maza de la misma hoja, con el color de su nivel.
   Donde la hoja no trae arma (andar, herido), envainada al cinto. Anclas: automáticas con repaso a mano.
 - Sin armadura ni escudo en la hoja: van como capa del equipo.
+
+## Segunda hoja del guerrero: dirección de estilo (29 de noviembre) — en pausa
+
+- Proporciones robustas (~5 cabezas, hombros anchos): **casan** con el contrabandista (24 px, mismo
+  ancho). Es la dirección de estilo. El usuario: «mucho mejor».
+- Quieto calcado con contorno fino, espada pintada a 24 px y **colores estables** entre fotogramas
+  (11 colores; lo que casi no cambia, igual que en la mayoría de fotogramas).
+- La hoja trae errores de la espada (cambia de mano, se duplica) en otras filas: da igual porque
+  se pinta encima; se marcan a mano empuñadura y ángulo y se descartan los peores fotogramas.
+- Hoja sin fondo transparente (crema): se quita por distancia al color del fondo.
+- Pausa hasta poder generar más hojas. Guiones de la prueba: fuera de git (borrador del agente);
+  al retomarlo, pasarlos a `tools/bocetos/heroes/`.
