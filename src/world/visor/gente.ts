@@ -255,7 +255,9 @@ export class Gente {
     const lead = Math.round(e.w / 2 - dir * 8);
     const heroX = (i: number) => lead - dir * i * (GAP + 2);
     const foeXs: number[] = [];
-    let fx = lead + dir * Math.max(27, 10 + Math.ceil((foes[0]?.span ?? 0) / 2));
+    // Con esbirros detrás, el jefe un poco más allá (asoman por su lado de los héroes).
+    const behind = foes.length - mainFoes(m).length > 1 ? 8 : 0;
+    let fx = lead + dir * (behind + Math.max(27, 10 + Math.ceil((foes[0]?.span ?? 0) / 2)));
     // Los esbirros van al final de la lista (`minionsOf`); el resto, el enemigo de la pelea.
     const main = mainFoes(m).length;
     // Una manada (varios pequeños) va en corrillo, no en fila: más juntos y a distintas
@@ -271,14 +273,21 @@ export class Gente {
       foeXs.push(fx);
       fx += dir * (pack ? Math.round(f.span * 0.5) : f.span + 3);
     }
-    // Al lado del jefe, pegados a su espalda (el de más adelante, medio delante de él).
+    // En corrillo junto al jefe: los de la fila de delante (se pintan encima), pegados a su
+    // espalda; los de la de atrás (los tapa él), asomando por su lado de los héroes, para que se
+    // vea que hay alguien detrás (usuario, 29 de noviembre).
     const boss = foes[0];
+    const half = Math.round((boss?.span ?? 0) * 0.5);
     for (let i = main; i < foes.length; i++) {
       const k = i - main;
-      const half = Math.round((boss?.span ?? 0) * 0.5);
-      const x = (foeXs[0] ?? fx) + dir * (half - 2 + Math.floor(k / 2) * 10 + (k % 2) * 6);
-      // Que no se salgan del cuadro: con un jefe muy grande, se le ponen delante (en corrillo).
-      const room = Math.ceil(foes[i]!.span / 2) + 3;
+      const span = foes[i]!.span;
+      const row = Math.floor(k / 2);
+      const x =
+        depth(i) < 0
+          ? (foeXs[0] ?? fx) - dir * (half - Math.round(span * 0.15) - row * 8)
+          : (foeXs[0] ?? fx) + dir * (half - 2 + row * 10);
+      // Que no se salgan del cuadro: con un jefe muy grande, se le ponen delante.
+      const room = Math.ceil(span / 2) + 3;
       foeXs.push(dir > 0 ? Math.min(x, e.w - room - k * 7) : Math.max(x, room + k * 7));
     }
     // De atrás adelante (y los caídos, debajo).
