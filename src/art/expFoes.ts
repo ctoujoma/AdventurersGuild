@@ -572,13 +572,24 @@ function dragonArt(
 let sierpe: FoeArt | undefined;
 
 /**
+ * El ojo de la Sierpe Blanca (rojo; la hoja solo lo trae al rugir, herida y al morir): en
+ * `dragon_ojos` también en los de pie y con el aliento (`dragones_calco.py`), y cada dragón le da
+ * su color en la rampa.
+ */
+const OJO_DRAGON = '#c8203a';
+
+/**
  * La sierpe de Sierra Parda (jefa de su historia): la Sierpe Blanca solo con otro color (usuario,
  * 29 de noviembre): rojiza, con sombras y alas que tiran a granate.
  */
 export function sierpeArt(): FoeArt {
-  sierpe ??= dragonArt('dragon', (r) =>
+  sierpe ??= dragonArt('dragon_ojos', (r) =>
     r.map((h) =>
-      isBlue(h) ? retone(h, { hue: 14, dark: -10, sat: 0.66, l0: 0.03, l1: 0.76, gamma: 2.1 }) : h,
+      h === OJO_DRAGON
+        ? '#f4d03c'
+        : isBlue(h)
+          ? retone(h, { hue: 14, dark: -10, sat: 0.66, l0: 0.05, l1: 0.86, gamma: 1.9 })
+          : h,
     ),
   );
   return sierpe;
@@ -592,13 +603,17 @@ let dragonaCeniza: FoeArt | undefined;
  * brasas, como el jabalí de ceniza (usuario, 29 de noviembre).
  */
 export function dragonaCenizaArt(): FoeArt {
-  dragonaCeniza ??= dragonArt('dragon', (r) => r.map((h) => (isBlue(h) ? brasa(h) : h)), EMBERS);
+  dragonaCeniza ??= dragonArt(
+    'dragon_ojos',
+    (r) => r.map((h) => (h === OJO_DRAGON ? '#ffc640' : isBlue(h) ? brasa(h) : h)),
+    EMBERS,
+  );
   return dragonaCeniza;
 }
 
 /**
- * Un color de la Sierpe Blanca en ceniza y brasa, por su luz: lo más oscuro (el contorno), carbón;
- * los medios (la membrana de las alas y las sombras hondas), brasa encendida; lo claro, ceniza.
+ * Un color de la Sierpe Blanca en ceniza y brasa, por su luz: el contorno (hasta 0,29), carbón; las
+ * sombras de las alas y del cuerpo, brasa encendida; lo demás, de ceniza oscura a clara.
  */
 function brasa(h: string): string {
   const v = parseInt(h.slice(1), 16);
@@ -613,9 +628,9 @@ function brasa(h: string): string {
           .padStart(2, '0'),
       )
       .join('');
-  if (l < 0.22) return mix([0x14, 0x10, 0x12], [0x2a, 0x20, 0x22], l / 0.22);
-  if (l < 0.42) return mix([0x7a, 0x22, 0x10], [0xe0, 0x6a, 0x22], (l - 0.22) / 0.2);
-  return mix([0x4a, 0x46, 0x48], [0xb4, 0xae, 0xa8], (l - 0.42) / 0.55);
+  if (l < 0.29) return mix([0x10, 0x0c, 0x0e], [0x2c, 0x22, 0x22], l / 0.29);
+  if (l < 0.41) return mix([0x8a, 0x26, 0x10], [0xe8, 0x72, 0x24], (l - 0.29) / 0.12);
+  return mix([0x3c, 0x38, 0x3a], [0xb0, 0xaa, 0xa4], (l - 0.41) / 0.52);
 }
 
 /**
