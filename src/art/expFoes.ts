@@ -486,7 +486,13 @@ const FOES: Record<Heading, readonly (() => ExpFoe)[]> = {
       ),
       count: 1,
     }),
-    () => ({ art: banditOf('contrabandista'), count: 3 }),
+    () => ({
+      // Calcado de su hoja (usuario, 29 de noviembre), a tamaño de héroe: capucha verde y saco a la
+      // espalda. Respira; se agacha, saca la daga, tajo y estocada, y vuelve; herido, se dobla; al
+      // morir suelta el saco y la daga y queda tendido.
+      art: contrabandistaArt(),
+      count: 3,
+    }),
     () => ({ art: snakeArt(), count: 1 }),
     // El enemigo grande de las marismas (usuario, 29 de noviembre): el ahogado a la escala de su hoja.
     () => ({ art: ahogadoGrandeArt(), count: 1 }),
@@ -541,6 +547,51 @@ export function ahogadoGrandeArt(): FoeArt {
     { downAlt: [[15, 19]] },
   );
   return ahogadoGrande;
+}
+
+let contrabandista: FoeArt | undefined;
+
+/** El contrabandista de las marismas; también los bandidos de la tira de los encargos. */
+export function contrabandistaArt(): FoeArt {
+  contrabandista ??= calcoArt(
+    'bandido',
+    'contrabandista',
+    { idle: 0, idle2: 2, walk1: 1, walk2: 3, windup: 6, strike: 8, hurt: 11, down: 20 },
+    false,
+    {
+      idle: [0, 1, 2, 3, 4, 3, 2, 1],
+      windup: [5, 6],
+      strike: [7, 8, 9],
+      hurt: [11, 12, 13, 14],
+      down: [15, 16, 17, 18, 19, 20],
+    },
+  );
+  return contrabandista;
+}
+
+let trol: FoeArt | undefined;
+
+/**
+ * El trol verde con garrote, calcado de su hoja (usuario, 29 de noviembre), del tamaño del
+ * gigante: la otra bestia enorme de la tira de los encargos y, cuando se decida dónde, un enemigo
+ * nuevo de las expediciones. Respira; garrote atrás y arriba, lo estampa en el suelo (polvo) y
+ * barre; herido, se dobla; al morir suelta el garrote y cae de espaldas.
+ */
+export function trolArt(): FoeArt {
+  trol ??= calcoArt(
+    'grande',
+    'trol',
+    { idle: 0, idle2: 2, walk1: 1, walk2: 3, windup: 6, strike: 7, hurt: 10, down: 19 },
+    true,
+    {
+      idle: [0, 1, 2, 3, 4, 3, 2, 1],
+      windup: [5, 6],
+      strike: [7, 7, 8, 9],
+      hurt: [10, 11, 12, 13],
+      down: [14, 15, 16, 17, 18, 19],
+    },
+  );
+  return trol;
 }
 
 const deaths = new WeakMap<FoeArt, FoeArt[]>();

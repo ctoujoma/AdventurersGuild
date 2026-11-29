@@ -5,7 +5,14 @@
 // `node tools/textos/esbuild.mjs tools/glosario-enemigos.ts glosario docs/glosario-enemigos.html`.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { png } from './visor-png';
-import { deathOf, expFoeArt, expGuardianArt, minionArt } from '../src/art/expFoes';
+import {
+  contrabandistaArt,
+  trolArt,
+  deathOf,
+  expFoeArt,
+  expGuardianArt,
+  minionArt,
+} from '../src/art/expFoes';
 import { CALCOS } from '../src/art/expCalcos';
 import { bossArtFor } from '../src/art/bossCalco';
 import { foeArt, type FoeArt } from '../src/art/foes';
@@ -451,25 +458,41 @@ const bosses: Entry[] = (Object.keys(BOSSES) as BossKind[]).map((k) => {
 });
 
 /** Las familias de la tira que salen calcadas (como `STRIP_CALCO` de `world/tripStrip.ts`). */
-const STRIP_FROM: Partial<Record<FoeKind, { art: () => FoeArt; as: string }>> = {
-  bestia: { art: () => expFoeArt('bosque', 0).art, as: 'los lobos del bosque' },
-  trasgo: { art: () => expFoeArt('sierra', 1).art, as: 'los trasgos de la sierra' },
+const STRIP_FROM: Partial<Record<FoeKind, { art: () => FoeArt; as: string }[]>> = {
+  bandido: [{ art: () => contrabandistaArt(), as: 'los contrabandistas de las marismas' }],
+  bestia: [{ art: () => expFoeArt('bosque', 0).art, as: 'los lobos del bosque' }],
+  trasgo: [{ art: () => expFoeArt('sierra', 1).art, as: 'los trasgos de la sierra' }],
+  muerto: [
+    { art: () => expFoeArt('ruinas', 0).art, as: 'los esqueletos de las ruinas' },
+    {
+      art: () => expFoeArt('marismas', 1).art,
+      as: 'los ahogados de las marismas, si hay agua de por medio: río, costa, pantano o el texto',
+    },
+  ],
+  grande: [
+    { art: () => expFoeArt('sierra', 3).art, as: 'el trol de piedra: el gigante de la sierra' },
+    { art: () => trolArt(), as: 'el trol verde, calcado de su hoja' },
+  ],
 };
 const KINDS: FoeKind[] = ['bandido', 'trasgo', 'bestia', 'alimana', 'muerto', 'grande'];
-const strip: Entry[] = KINDS.map((k) => {
-  const from = STRIP_FROM[k];
-  const calco = !!from;
-  const art = from ? from.art() : foeArt(k, 'glosario');
+const strip: Entry[] = KINDS.flatMap((k): Entry[] => {
   const rumbos = HEADINGS.filter((h) => HEADING_FOES[h]?.includes(k)).map(rumbo);
-  return {
-    name: FOE_NAMES[k].replace(/^./, (c) => c.toUpperCase()),
-    calco,
-    where: [
-      `Encargos: enemigos de la tira del viaje${from ? ` (${from.as})` : ''}`,
-      ...(rumbos.length ? [`Familia de: ${rumbos.join(', ')}`] : []),
-    ],
-    anims: foeAnims(art),
-  };
+  const name = FOE_NAMES[k].replace(/^./, (c) => c.toUpperCase());
+  const fam = rumbos.length ? [`Familia de: ${rumbos.join(', ')}`] : [];
+  const calcos = (STRIP_FROM[k] ?? []).map((from): Entry => ({
+    name,
+    calco: true,
+    where: [`Encargos: enemigos de la tira del viaje (${from.as})`, ...fam],
+    anims: foeAnims(from.art()),
+  }));
+  // Lo que aún sale con el dibujo viejo: las familias sin calco.
+  const old = calcos.length
+    ? []
+    : [{ name, where: ['Encargos: enemigos de la tira del viaje', ...fam] }];
+  return [
+    ...calcos,
+    ...old.map((o) => ({ ...o, calco: false, anims: foeAnims(foeArt(k, 'glosario')) })),
+  ];
 });
 
 /** Calcados que aún no salen en el juego (para más adelante). */

@@ -5,6 +5,8 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { png } from './visor-png';
 import {
   ahogadoGrandeArt,
+  contrabandistaArt,
+  trolArt,
   cenizaArt,
   deathOf,
   expFoeArt,
@@ -25,6 +27,8 @@ const ARTS: Record<string, FoeArt> = {
   ahogado_sentado: deathOf(expFoeArt('marismas', 1).art, 1),
   ahogado_grande: ahogadoGrandeArt(),
   esqueleto: expFoeArt('ruinas', 0).art,
+  contrabandista: contrabandistaArt(),
+  trol: trolArt(),
   viejo_jabali: viejoJabaliArt(),
   huargo: expFoeArt('bosque', 3).art,
   oso: expFoeArt('bosque', 2).art,

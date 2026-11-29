@@ -101,6 +101,8 @@ al cambiar un enemigo).
   golpe, el daño y la caída avanzan desde que empieza la pose (`SEQ_POSE`, `SEQ_DOWN`). Los golpes
   y lo que hace en la pelea siguen siendo los de su jefe. Para pasar otro: una línea en `BOSS_CALCO`.
 - **La tira de los encargos** (`world/tripStrip.ts`): `STRIP_CALCO` dice qué familias salen
-  calcadas (hoy, las bestias, como los lobos del bosque), con `foeFrame` como en el visor. El jefe
+  calcadas (las bestias, como los lobos del bosque; los trasgos de la sierra; los muertos,
+  esqueletos o, con agua de por medio —`Journey.wet`—, ahogados; y el trol de piedra, el gigante),
+  con `foeFrame` como en el visor. El jefe
   que espera al final del camino también respira si es calcado.
 

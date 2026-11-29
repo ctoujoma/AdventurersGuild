@@ -280,3 +280,18 @@ con el usuario antes de tocar nada.
 **Hecho (27 de noviembre):** de 1 a 6 iconos sin marco vuelan en arco, con contorno y halo; sale un
 «+N»; las chispas son de píxel; la cifra del marcador espera al primero y cuenta; la burbuja entra
 con un rebote y, llena, tiembla; y cada icono que llega suena un poco más agudo (`ui/CollectMark.tsx`).
+
+## Enemigos: variedad pendiente (usuario, 29 de noviembre)
+
+- **Encargos con ahogados:** los muertos de la tira ya son ahogados si hay agua de por medio (río,
+  costa, pantano o el texto: `wetOf` en `core/journey.ts`); escribir encargos nuevos pensados
+  para ellos (un pozo, un barco hundido, un puerto) y para los esqueletos.
+- **Grifo:** «un grifo joven» cae en la familia de las bestias enormes y se pintaba como un trol;
+  ahora sale con el gigante. Cuando haya hoja del grifo, familia propia en la tira (y quizá en
+  las expediciones).
+- **Trol verde:** calcado (`trolArt`) y ya en la tira de los encargos; falta hacerlo enemigo de
+  las expediciones (¿en la sierra o el bosque?, lo decide el agente de expediciones).
+- **Bandidos de la tira:** todos salen como contrabandistas; cuando lleguen los saqueadores,
+  repartir (los de ruinas o caminos, saqueadores).
+- **Ahogado grande:** ya calcado y sin uso (`ahogadoGrandeArt`); el usuario propone que sea un jefe
+  de las marismas. Lo decide y engancha el agente de expediciones (`data/rivales.ts`).
