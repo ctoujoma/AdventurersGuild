@@ -120,6 +120,7 @@ enemigos:
     - "a wild boar"
     - "a bear"
     - "a huge wolf"
+    - "a troll"
   sierra:
     - "a pack of grey wolves"
     - "a goblin raiding party"
@@ -130,6 +131,8 @@ enemigos:
     - "a drowned one"
     - "some smugglers"
     - "a water snake"
+    - "a giant drowned man"
+    - "a swamp troll"
   ruinas:
     - "some skeletons"
     - "some looters"

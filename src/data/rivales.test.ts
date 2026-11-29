@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { packUnits } from '../core/combat';
 import { BOSSES } from './bosses';
-import { expRival, minionsAt } from './rivales';
+import { expFoes, expRival, minionsAt } from './rivales';
 
 describe('esbirros de cada jefe', () => {
   it('los guardianes y los grandes traen los suyos con la lejanía; los demás, ninguno', () => {
@@ -18,6 +18,16 @@ describe('esbirros de cada jefe', () => {
     expect(rey).toMatchObject({ engine: 'ahogado', minion: 'ahogado' });
     expect(minionsAt(rey, 1)).toBe(2);
     expect(BOSSES.ahogado.minion).toBe('ahogado');
+    // El ahogado gigante, el grande de las marismas, con ahogados desde lejos.
+    expect(expRival('marismas', 4)).toMatchObject({ engine: 'ahogado', minion: 'ahogado' });
+    expect(minionsAt(expRival('marismas', 3), 9)).toBe(0);
+  });
+
+  it('puede haber varios grandes por rumbo: el trol, en el bosque y en las marismas', () => {
+    expect(expFoes('bosque', true)).toEqual([3, 4]);
+    expect(expFoes('marismas', true)).toEqual([4, 5]);
+    expect(expFoes('bosque', false)).toEqual([0, 1, 2]);
+    expect(expRival('bosque', 4).minion).toBe('trasgo');
   });
 
   it('los esbirros son unidades aparte, más flojas, detrás del jefe', () => {

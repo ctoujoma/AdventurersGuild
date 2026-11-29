@@ -17,6 +17,8 @@ export interface Rival {
   minion?: MinionKind;
   /** Si siempre trae estos (el Rey Ahogado, sus dos ahogados), lejos o no. */
   always?: number;
+  /** Uno de los grandes del rumbo (se ve de lejos y espera; trae esbirros). Puede haber varios. */
+  big?: true;
 }
 
 /** Los enemigos de cada rumbo, en el orden de `expediciones.enemigos.<rumbo>`. */
@@ -25,25 +27,31 @@ const FOES: Record<Heading, readonly Rival[]> = {
     { engine: 'bestia' },
     { engine: 'jabali' },
     { engine: 'bestia' },
-    { engine: 'bestia', minion: 'lobo' },
+    { engine: 'bestia', minion: 'lobo', big: true },
+    // El trol verde (usuario, 29 de noviembre: otro grande del bosque), con trasgos.
+    { engine: 'jabali', minion: 'trasgo', big: true },
   ],
   sierra: [
     { engine: 'bestia' },
     { engine: 'bestia' },
     { engine: 'bestia' },
-    { engine: 'jabali', minion: 'trasgo' },
+    { engine: 'jabali', minion: 'trasgo', big: true },
   ],
   marismas: [
     { engine: 'sierpe' },
     { engine: 'ahogado' },
     { engine: 'bestia' },
-    { engine: 'sierpe', minion: 'sanguijuela' },
+    { engine: 'sierpe' },
+    // El ahogado gigante (el grande de las marismas), con ahogados.
+    { engine: 'ahogado', minion: 'ahogado', big: true },
+    // El trol verde, también en las marismas, con trasgos.
+    { engine: 'jabali', minion: 'trasgo', big: true },
   ],
   ruinas: [
     { engine: 'ahogado' },
     { engine: 'bestia' },
     { engine: 'bestia' },
-    { engine: 'jabali', minion: 'esqueleto' },
+    { engine: 'jabali', minion: 'esqueleto', big: true },
   ],
 };
 
@@ -72,6 +80,11 @@ const GUARDIANS: Record<Heading, readonly Rival[]> = {
 export function expRival(heading: Heading, foe: number, guardian: number | null = null): Rival {
   if (guardian !== null) return GUARDIANS[heading][guardian] ?? GUARDIANS[heading][0]!;
   return FOES[heading][foe] ?? { engine: 'bestia' };
+}
+
+/** Los enemigos de un rumbo (sus índices): los grandes (`big`) o los demás. */
+export function expFoes(heading: Heading, big: boolean): number[] {
+  return FOES[heading].flatMap((r, i) => (!!r.big === big ? [i] : []));
 }
 
 /** Si el rumbo tiene segundo guardián. */

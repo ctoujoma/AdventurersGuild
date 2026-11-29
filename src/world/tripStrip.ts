@@ -14,7 +14,7 @@
  * Solo pinta: recibe `JourneyNow` y el reloj de la animación (segundos). Ver `ui/QuestStrip.tsx`.
  */
 import { bossArtFor } from '../art/bossCalco';
-import { expFoeArt } from '../art/expFoes';
+import { contrabandistaArt, expFoeArt, trolArt } from '../art/expFoes';
 import { bufferCanvas } from '../art/canvas';
 import { foeArt, type FoeArt, type FoeKind, type FoePose } from '../art/foes';
 import { foeFrame } from './visor/gente';
@@ -47,21 +47,23 @@ import { t } from '../textos';
  * Las familias de enemigos de los encargos que ya salen calcadas en la tira (con sus
  * animaciones), como en el visor: las bestias, como los lobos del bosque; los trasgos, como los
  * de la sierra; los muertos que no descansan, esqueletos de las ruinas o, con agua de por medio,
- * ahogados de las marismas (usuario, 29 de noviembre).
+ * ahogados de las marismas (usuario, 29 de noviembre); los bandidos, contrabandistas.
  */
 const STRIP_CALCO: Partial<Record<FoeKind, (j: Journey) => FoeArt>> = {
   bestia: () => expFoeArt('bosque', 0).art,
   trasgo: () => expFoeArt('sierra', 1).art,
   muerto: (j) => (j.wet ? expFoeArt('marismas', 1).art : expFoeArt('ruinas', 0).art),
+  // Los bandidos, como los contrabandistas de las marismas (hasta que haya más hojas de bandidos).
+  bandido: () => contrabandistaArt(),
 };
 
 /**
- * Las bestias enormes: el trol de piedra es el gigante calcado de la sierra (usuario, 29 de
- * noviembre); el trol verde sigue con su dibujo hasta que llegue su hoja.
+ * Las bestias enormes (usuario, 29 de noviembre): el trol de piedra es el gigante calcado de la
+ * sierra; el trol verde, el suyo calcado.
  */
 function bigOf(j: Journey, i: number): FoeArt {
   const old = foeArt('grande', `${j.seed}-${i}`);
-  return old.what === 'trol_piedra' ? expFoeArt('sierra', 3).art : old;
+  return old.what === 'trol_piedra' ? expFoeArt('sierra', 3).art : trolArt();
 }
 
 /** Alto de la tira (el paisaje y, debajo, la línea del viaje) y margen a los lados. */

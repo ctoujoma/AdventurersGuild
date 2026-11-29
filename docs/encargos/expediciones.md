@@ -318,7 +318,7 @@ Con la vida que se guarda (`core/health.ts`, #219), las expediciones ya no cuent
 - **Cada jefe, los suyos** (`data/rivales.ts`): aparte del perfil del motor (`engine`, sus
   golpes), qué esbirros trae (`minion`). Bosque: el lobo enorme y el Viejo Colmillo, lobos; el
   Viejo Jabalí, jabatos. Sierra: el gigante, trasgos; la Sierpe Blanca, lobos grises. Marismas: la
-  culebra y la Reina del Juncal, sanguijuelas. Ruinas: el gólem y la Dragona, esqueletos. Los
+  Reina del Juncal, sanguijuelas; el ahogado gigante (el grande, 29 nov: `ahogadoGrandeArt`), ahogados. Ruinas: el gólem y la Dragona, esqueletos. Los
   enemigos normales, ninguno.
 - **Cuándo:** los guardianes y los enemigos grandes, desde 6 días de lejanía 1 y desde 9 días 2
   (`MINIONS_FROM`). El Rey Ahogado, siempre con sus dos ahogados.
@@ -329,6 +329,15 @@ Con la vida que se guarda (`core/health.ts`, #219), las expediciones ya no cuent
   (10 %) por cada uno. Medido con 300 peleas: se gana lo mismo con 0, 1 o 2. Fuera `SOLO_ATK`.
 - **Encargos e historias:** `BossDef.minion` (el Rey, ahogados; la Reina de la Cripta,
   esqueletos…); cuántos, como antes. El dibujo, del agente de arte (visor y `world/battle.ts`).
+
+## Varios grandes por rumbo y el trol (usuario, 29 nov)
+
+- **Puede haber varios enemigos grandes por rumbo** (`big` en `data/rivales.ts`), para que las
+  expediciones no se repitan. Una de cada cuatro peleas del camino es contra uno de ellos
+  (`EXP_BIG_SHARE`, la parte de antes), elegido al azar. El asalto al campamento, nunca.
+- **El trol verde** (`trolArt`) es grande en el bosque («un trol») y en las marismas («un trol del
+  pantano»), con trasgos. En los encargos, la tira ya lo usa en lugar del trol verde antiguo (agente
+  de arte, #279).
 
 ## Depende de otros
 
