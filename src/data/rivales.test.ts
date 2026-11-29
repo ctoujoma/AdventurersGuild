@@ -18,6 +18,9 @@ describe('esbirros de cada jefe', () => {
     expect(rey).toMatchObject({ engine: 'ahogado', minion: 'ahogado' });
     expect(minionsAt(rey, 1)).toBe(2);
     expect(BOSSES.ahogado.minion).toBe('ahogado');
+    // El ahogado gigante, el grande de las marismas, con ahogados desde lejos.
+    expect(expRival('marismas', 4)).toMatchObject({ engine: 'ahogado', minion: 'ahogado' });
+    expect(minionsAt(expRival('marismas', 3), 9)).toBe(0);
   });
 
   it('los esbirros son unidades aparte, más flojas, detrás del jefe', () => {

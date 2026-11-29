@@ -37,7 +37,9 @@ const FOES: Record<Heading, readonly Rival[]> = {
     { engine: 'sierpe' },
     { engine: 'ahogado' },
     { engine: 'bestia' },
-    { engine: 'sierpe', minion: 'sanguijuela' },
+    { engine: 'sierpe' },
+    // El ahogado gigante (el grande de las marismas), con ahogados.
+    { engine: 'ahogado', minion: 'ahogado' },
   ],
   ruinas: [
     { engine: 'ahogado' },

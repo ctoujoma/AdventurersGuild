@@ -139,7 +139,7 @@ export const HEADING_MATS: Record<Heading, readonly Material[]> = {
 export const HEADING_FOES: Partial<Record<Heading, readonly FoeKind[]>> = {
   bosque: ['bestia', 'bestia', 'bandido', 'bestia', 'bandido', 'alimana'],
   sierra: ['bestia', 'trasgo', 'bestia', 'grande'],
-  marismas: ['alimana', 'muerto', 'bandido', 'alimana'],
+  marismas: ['alimana', 'muerto', 'bandido', 'alimana', 'muerto'],
   ruinas: ['muerto', 'bandido', 'alimana', 'grande'],
 };
 
@@ -676,7 +676,7 @@ function fight(s: GameState, e: Expedition, rng: Rng, dist: number, news: DawnEv
 export const EXP_FOE_COUNT: Record<Heading, readonly number[]> = {
   bosque: [3, 1, 1, 1],
   sierra: [3, 3, 1, 1],
-  marismas: [3, 1, 3, 1],
+  marismas: [3, 1, 3, 1, 1],
   ruinas: [3, 3, 3, 1],
 };
 /** El nombre del guardián (`n` 1, el segundo). */

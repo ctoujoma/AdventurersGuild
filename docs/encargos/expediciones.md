@@ -318,7 +318,7 @@ Con la vida que se guarda (`core/health.ts`, #219), las expediciones ya no cuent
 - **Cada jefe, los suyos** (`data/rivales.ts`): aparte del perfil del motor (`engine`, sus
   golpes), qué esbirros trae (`minion`). Bosque: el lobo enorme y el Viejo Colmillo, lobos; el
   Viejo Jabalí, jabatos. Sierra: el gigante, trasgos; la Sierpe Blanca, lobos grises. Marismas: la
-  culebra y la Reina del Juncal, sanguijuelas. Ruinas: el gólem y la Dragona, esqueletos. Los
+  Reina del Juncal, sanguijuelas; el ahogado gigante (el grande, 29 nov: `ahogadoGrandeArt`), ahogados. Ruinas: el gólem y la Dragona, esqueletos. Los
   enemigos normales, ninguno.
 - **Cuándo:** los guardianes y los enemigos grandes, desde 6 días de lejanía 1 y desde 9 días 2
   (`MINIONS_FROM`). El Rey Ahogado, siempre con sus dos ahogados.

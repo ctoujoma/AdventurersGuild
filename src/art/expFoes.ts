@@ -488,6 +488,8 @@ const FOES: Record<Heading, readonly (() => ExpFoe)[]> = {
     }),
     () => ({ art: banditOf('contrabandista'), count: 3 }),
     () => ({ art: snakeArt(), count: 1 }),
+    // El enemigo grande de las marismas (usuario, 29 de noviembre): el ahogado a la escala de su hoja.
+    () => ({ art: ahogadoGrandeArt(), count: 1 }),
   ],
   ruinas: [
     () => ({
