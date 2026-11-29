@@ -55,17 +55,18 @@ PELO = {
    'o21......',
    'o1.......',
    '.o.......']),
- 'largo': (-1, -1, [
-   '..ooooo..',
-   '.o22333o.',
-   'o222222o.',
-   'o221.....',
-   'o221.....',
-   'o221.....',
-   'o221.....',
-   'o221.....',
-   'o221.....',
-   '.oo......']),
+ 'largo': (-2, -1, [
+   '...ooooo..',
+   '..o22333o.',
+   '.o222222o.',
+   'o221......',
+   'o221......',
+   'o21.......',
+   'o21.......',
+   'o21.......',
+   'o21.......',
+   'o21.......',
+   '.oo.......']),
  'coleta': (-3, -1, [
    '....ooooo..',
    '...o22333o.',
@@ -93,21 +94,21 @@ PELO = {
    '.o1.......']),
  'calvo': (0, 0, []),
 }
-BARBA = (2, 4, [  # patilla, bigote y mentón (sin pasar de la frente de la cara)
+BARBA = (2, 5, [  # patilla, bigote y mentón (sin pasar de la frente de la cara)
    '1....',
    '12.21',
    '12222',
    '.o22o'])
 TOCADO = {
  'casco': (-1, -2, {'o': P['black'], '1': P['slate'], '2': P['steel'], '3': P['fog'], '4': P['mist']}, [
-   '...oooo...',
-   '..o3443o..',
-   '.o232332o.',
-   'o22222222o',
-   'oooooooooo',
-   '.......o2o',
-   '.......o1o',
-   '........o.']),
+   '..ooooo..',
+   '.o23443o.',
+   'o2223332o',
+   'o1222222o',
+   'o1ooooooo',
+   'o1o...o2o',
+   'o1o...o1o',
+   '.o.....o.']),
  'capucha': (-2, -2, {'o': '#160c16', '1': P['plum'], '2': '#4f2a52', '3': P['grape']}, [
    '..oooooo..',
    '.o223332o.',
@@ -195,13 +196,28 @@ def heroe(clase='guerrero', piel=None, pelo='calvo', color='castaño', barba=Fal
     if CLASE[clase]: m.update(ramp_map(ROPA, CLASE[clase]))
     if piel is not None: m.update(ramp_map(PIEL, SKINS[piel]))
     g = [[m.get(c, c) if c else None for c in r] for r in g]
-    if coraza:  # el torso (filas 7–13 de la base): la ropa pasa a metal
-        met = TIER[coraza][0]; mm = ramp_map(sorted({c for r in g[7:14] for c in r if c and FAM.get(c) == 'ropa' or c in (CLASE[clase] or [])}, key=lum), met[1:])
-        for y in range(7, 14):
+    if coraza:  # el torso: la ropa pasa a metal, con el dibujo de su tipo
+        tier, tipo = coraza if isinstance(coraza, tuple) else (coraza, 'placas')
+        met, tr = TIER[tier]
+        rows = range(7, 14)
+        for y in rows:
             for x, c in enumerate(g[y]):
                 src = BASE[y][x]
-                if src and FAM.get(src) == 'ropa': g[y][x] = mm.get(c, met[2])
-        g[7] = [met[3] if c and BASE[7][x] and FAM.get(BASE[7][x]) == 'ropa' else c for x, c in enumerate(g[7])]
+                if not (src and FAM.get(src) == 'ropa'): continue
+                l = lum(src)
+                k = 3 if l > 95 else 2 if l > 60 else 1
+                if tipo == 'placas' and y in (9, 12): k = max(1, k - 1)       # juntas de las placas
+                if tipo == 'escamas' and (x + y) % 2: k = max(1, k - 1)       # escamas en damero
+                if tipo == 'cota' and (x % 2 == 0 and y % 2 == 0): k = max(1, k - 1)
+                g[y][x] = met[k]
+        # filo del peto (cuello y cintura) con el color del nivel
+        for x, c in enumerate(g[13]):
+            if BASE[13][x] and FAM.get(BASE[13][x]) == 'ropa': g[13][x] = tr[1]
+        # hombrera sobre el hombro de este lado
+        xs = [x for x, c in enumerate(g[8]) if c]
+        paint(g, xs[0], 7, ['.oo.', 'o32o', 'o21o', '.oo.'], {'o': INK, '1': met[1], '2': met[2], '3': met[3]})
+        if tier == 'legendario':  # gema en el pecho
+            fx = [x for x, c in enumerate(g[10]) if c][-1]; g[10][fx - 4] = P['cyan']
     if botas:
         t = TIER[botas][1]
         for y in range(H - 3, H):
@@ -219,14 +235,19 @@ def heroe(clase='guerrero', piel=None, pelo='calvo', color='castaño', barba=Fal
                 k = 1 + (y - ht - 7) // 5
                 for x in range(xs[0] - k - 1, xs[0] + 2):
                     back[y][x] = INK if x == xs[0] - k - 1 or y == ht + H - 3 else cl[0] if x < xs[0] - k + 1 else cl[1]
-        if escudo:
-            met, cl = TIER[escudo]
-            sh = ['.oooo.', 'o2332o', 'o2cc2o', 'o2cc2o', 'o2cc2o', 'o1221o', '.o11o.', '..oo..']
-            xs = [x for x, c in enumerate(g[ht + 9]) if c]
-            paint(back, xs[0] - 3, ht + 8, sh, {'o': INK, '1': met[1], '2': met[2], '3': met[3], 'c': cl[1]})
         for y in range(len(g)):
             for x in range(len(g[0])):
                 if g[y][x] is None and back[y][x]: g[y][x] = back[y][x]
+        if capa:
+            y = ht + 7; xs = [x for x, c in enumerate(g[y]) if c]
+            for x in range(xs[0], hf - 2): g[y][x] = cl[0]          # la tira por el hombro
+            g[y][hf - 2] = TIER['raro'][0][3] if capa != 'legendario' else P['gold']  # el broche
+            g[y + 1][hf - 2] = INK
+    if escudo:  # en la mano de atrás, por delante del pecho
+        met, cl = TIER[escudo]
+        sh = ['.oooo.', 'o2332o', 'o2cc2o', 'o2cc3o', 'o2cc2o', 'o1221o', '.o11o.', '..oo..']
+        xs = [x for x, c in enumerate(g[ht + 11]) if c]
+        paint(g, xs[-1] - 3, ht + 8, sh, {'o': INK, '1': met[1], '2': met[2], '3': met[3], 'c': cl[1]})
     if amuleto:
         met = TIER[amuleto][0]; g[ht + 7][hf - 2] = met[3]; g[ht + 8][hf - 2] = TIER[amuleto][1][1]
     if pelo != 'calvo' and not (tocado in ('capucha',)):
@@ -234,7 +255,7 @@ def heroe(clase='guerrero', piel=None, pelo='calvo', color='castaño', barba=Fal
         paint(g, hl + ox, ht + oy, grid, {'o': hc[0], '1': hc[1], '2': hc[2], '3': hc[3]})
     if barba:
         hc = HAIR[color]; ox, oy, grid = BARBA
-        paint(g, hl + ox, ht + oy, grid, {'o': hc[0], '1': hc[1], '2': hc[2]})
+        paint(g, hl + ox, ht + oy, grid, {'o': hc[0], '1': hc[2], '2': hc[1]})
     if tocado:
         ox, oy, ink, grid = TOCADO[tocado]
         if tocado == 'capucha' and clase in CLASE and CLASE[clase]:
@@ -275,7 +296,7 @@ pelos += [('barba·corto·castaño', heroe(pelo='corto', color='castaño', barba
           ('gorra', heroe(tocado='gorra', clase='explorador', pelo='largo', color='negro'))]
 lamina(pelos, 6, f'{S}/capas-pelo.png')
 equipo = [('sin equipo', heroe(pelo='corto')),
-          ('coraza común', heroe(pelo='corto', coraza='común')), ('coraza rara', heroe(pelo='corto', coraza='raro')), ('coraza legend.', heroe(pelo='corto', coraza='legendario')),
+          ('placas común', heroe(pelo='corto', coraza=('común', 'placas'))), ('cota común', heroe(pelo='corto', coraza=('común', 'cota'))), ('escamas rara', heroe(pelo='corto', coraza=('raro', 'escamas'))), ('placas legend.', heroe(pelo='corto', coraza=('legendario', 'placas'))),
           ('capa común', heroe(pelo='corto', capa='común')), ('capa legend.', heroe(pelo='corto', capa='legendario')),
           ('escudo común', heroe(pelo='corto', escudo='común')), ('escudo legend.', heroe(pelo='corto', escudo='legendario')),
           ('amuleto legend.', heroe(pelo='corto', amuleto='legendario')), ('botas rara', heroe(pelo='corto', botas='raro')),
