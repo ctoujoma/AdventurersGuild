@@ -62,10 +62,11 @@ for a, bx in ((A, boxes1), (B, boxes2)):
     for k, boxes in bx.items():
         # celebrar empieza con el puño en alto: su primera postura no mide la altura; va a la escala del ataque (misma hoja)
         sc = ESC['ataque'] if k == 'celebrar' else (boxes[0][3] - boxes[0][1]) / 24; ESC[k] = sc
+        if a is B: sc *= float(os.environ.get('FGUIA', 1))
         out[k] = [G['trim'](G['reduce'](a, b, pal, sc)[0]) for b in boxes]
         print(k, round(sc, 2), [f'{len(g[0])}x{len(g)}' for g in out[k]])
 out = {k: out[k] for k in ('quieto', 'andar', 'ataque', 'herido', 'caida', 'celebrar')}
-json.dump(out, open(f'{S}/picaro1.json', 'w')); json.dump(pal, open(f'{S}/picaro1-pal.json', 'w'))
+json.dump(out, open(os.environ.get('OUTJ', f'{S}/picaro1.json'), 'w')); json.dump(pal, open(f'{S}/picaro1-pal.json', 'w'))
 K = 5; CW, CH = 34 * K, 30 * K
 im = Image.new('RGB', (6 * CW, 6 * CH), '#e6e0cc'); d = ImageDraw.Draw(im)
 for r, k in enumerate(out):
@@ -75,5 +76,5 @@ for r, k in enumerate(out):
         for y, row in enumerate(g):
             for x, v in enumerate(row):
                 if v: d.rectangle([ox + x * K, base - (h - y) * K, ox + x * K + K - 1, base - (h - y) * K + K - 1], fill=v)
-im.save(f'{S}/picaro1.png')
+im.save(os.environ.get('OUTP', f'{S}/picaro1.png'))
 print(pal)

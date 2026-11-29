@@ -251,3 +251,6 @@ En el quieto basta con borrar la espada y pintar otra en la mano. En el resto ha
   delgados (15–16 px frente a 18): retocar en el taller.
 - Taller por clases y «Probar» por clase; el equipo elegido en «Probar» se ve encima del lienzo al
   dibujar (usuario).
+- **Celebrar del pícaro más pequeño:** los dibujos de la guía tienen la cabeza y el cuerpo más
+  pequeños a igual altura (cabeza 4–5×6 frente a 5–6×8). Celebrar se recalca un 15 % más grande
+  (`FGUIA=0.85`): cabeza como la del quieto. El ataque, igual, sigue algo menor; pendiente de decidir.
