@@ -1,13 +1,13 @@
 """El contrabandista de las marismas (capucha verde, saco a la espalda y daga) y el trol verde (con
 garrote), calcados de las hojas del usuario con fondo transparente (`23.webp` y `22.webp`).
 Contrabandista: 0–4 quieto, 5–10 ataque (se agacha, saca la daga, tajo, estocada, vuelve, en
-guardia), 11–14 herido, 15–20 muere (suelta el saco y la daga y queda tendido). Trol: 0–4 quieto,
+guardia), 11–14 herido, 15–20 muere (suelta el saco y la daga y queda tendido), 21 respira. Trol: 0–4 quieto,
 5–9 ataque (garrote atrás, arriba, golpe al suelo con polvo, barrido, en guardia), 10–13 herido,
 14–19 muere. Exacto sobre sus píxeles y luego encogido promediando: el contrabandista a tamaño de
 héroe (usuario: «como mucho unos píxeles más de altura»), el trol a tamaño del gigante."""
 import json
 import calco3 as C
-from encoge import encoge, alinea
+from encoge import encoge, alinea, directo
 from PIL import Image
 S = '/tmp/claude-0/-home-user-AdventurersGuild/40ff8843-c43b-5ced-88ab-6b5c5084b85c'
 I = S + '/images/'
@@ -52,7 +52,15 @@ def calca(f, boxes, n, alto, ojo=None, hasta=None, **kw):
 
 # Los ojos amarillos del trol (que no se pierdan al reducir la paleta).
 amarillo = lambda p: p[0] > 180 and p[1] > 160 and p[2] < 110
-out = {'contrabandista': calca('23.webp', CONTRA, 16, 25),
+# El contrabandista, directo de la hoja con la rejilla anclada en los pies (todos los fotogramas en
+# la misma fase: no cambia de ancho al respirar). 166 px de la hoja → 24 de alto (héroe: 22).
+contra = directo(Image.open(I + '23.webp'), pad(CONTRA), 166 / 24, 16, borde=True)
+# Respirar (21): el quieto 1 con una fila menos a la altura del pecho. Los quietos 0, 3 y 4 de la
+# hoja son más anchos o más delgados que el 1 y el 2: el quieto respira con 1, 2 y este.
+_q = contra[1]; _p = len(_q) * 2 // 5
+contra.append([[None] * len(_q[0])] + _q[:_p] + _q[_p + 1:])
+contra = alinea(contra)
+out = {'contrabandista': contra,
        'trol': calca('22.webp', TROL, 22, 40, ojo='#f0d040', hasta=16, split=True,
                      acc=[(amarillo, '#f0d040', 1)])}
 for k, v in out.items(): print(k, [(len(g[0]), len(g)) for g in v])

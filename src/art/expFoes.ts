@@ -20,7 +20,7 @@ import {
   type FoePose,
   type FoeSeq,
 } from './foes';
-import { ratBody, trollPose, TROLL_FOOT, type PoseSpec } from './foeSprites';
+import { ratBody, trollPose, TROLL_FOOT } from './foeSprites';
 import { BOCA, CALCOS } from './expCalcos';
 import { P } from './palette';
 import { PixelBuffer, alpha } from './pixel';
@@ -29,64 +29,8 @@ export interface ExpFoe {
   art: FoeArt;
   /** Cuántos salen (una manada, tres; un oso, uno). */
   count: number;
-}
-
-/** La culebra de agua: cuerpo en ese a ras de suelo, el cuello alzado y la lengua al morder. */
-function snakePose(p: PoseSpec, i: number): PixelBuffer {
-  const b = new PixelBuffer(30, 16);
-  const g = 15;
-  const sway = p.bob ? 1 : 0;
-  const strike = p.legs === 'lunge';
-  const wind = p.legs === 'crouch';
-  const hurt = !!p.hurt;
-  const head: [number, number] = strike
-    ? [26, 9]
-    : wind
-      ? [17, 3]
-      : hurt
-        ? [18, 2]
-        : [21 + sway, 4];
-  // El cuerpo: de la cola (izquierda) al cuello, ondulando.
-  const pts: [number, number][] = [];
-  for (let x = 1; x <= 18; x++)
-    pts.push([x, g - 2 - Math.round(Math.sin((x + i) * 0.55) * 1.5 * (x / 18))]);
-  // El cuello sube hasta la cabeza.
-  const [hx, hy] = head;
-  for (let k = 1; k <= 8; k++) {
-    const u = k / 8;
-    pts.push([
-      Math.round(18 + (hx - 18) * u),
-      Math.round(g - 2 + (hy + 2 - (g - 2)) * Math.sin(u * Math.PI * 0.5)),
-    ]);
-  }
-  pts.forEach(([x, y], k) => {
-    const th = k < 4 ? 1 : 2;
-    for (let d = -th; d <= th - 1; d++) {
-      const col = d === -th ? P.leaf : d === th - 1 ? P.sand : P.forest;
-      b.set(x, y + d, col);
-    }
-    if (k % 3 === 0) b.set(x, y - th + 1, P.deep);
-  });
-  // La cabeza: chata, con el ojo amarillo; al morder, la boca abierta y la lengua.
-  for (let dx = 0; dx < 5; dx++)
-    for (let dy = -2; dy <= 1; dy++)
-      b.set(hx + dx - 1, hy + dy, dy === -2 ? P.leaf : dy === 1 ? P.sand : P.forest);
-  b.set(hx + 1, hy - 1, P.lemon);
-  if (strike) {
-    b.set(hx + 4, hy, P.black);
-    b.set(hx + 5, hy, P.red);
-    b.set(hx + 6, hy - 1, P.red);
-    b.set(hx + 6, hy + 1, P.red);
-  }
-  return b;
-}
-
-function snakeArt(): FoeArt {
-  const poses = posesOf(
-    (p, i) => snakePose(p, i),
-    (idle) => trim(upsideDown(idle)),
-  );
-  return { kind: 'alimana', what: 'culebra', poses, foot: 12, chest: 6, span: 26, big: false };
+  /** Otros colores del mismo dibujo, para que no salgan todos iguales (los contrabandistas). */
+  looks?: readonly FoeArt[];
 }
 
 /** Los trols de cada sitio (el gigante de las nieves, el gólem de las ruinas con sus runas). */
@@ -494,8 +438,28 @@ const FOES: Record<Heading, readonly (() => ExpFoe)[]> = {
       // morir suelta el saco y la daga y queda tendido.
       art: contrabandistaArt(),
       count: 3,
+      looks: CAPAS.map((_, i) => contrabandistaArt(i)),
     }),
-    () => ({ art: snakeArt(), count: 1 }),
+    () => ({
+      // Calcada de su hoja (usuario, 29 de noviembre): respira enroscada; abre la boca, se lanza
+      // fuera del agua y muerde estirada; herida, salpica; dos muertes: se hunde salpicando, o
+      // queda tendida y se va aplanando.
+      art: calcoArt(
+        'alimana',
+        'culebra',
+        { idle: 0, idle2: 2, walk1: 1, walk2: 3, windup: 6, strike: 8, hurt: 11, down: 18 },
+        false,
+        {
+          idle: [0, 1, 2, 3, 4, 3, 2, 1],
+          windup: [5, 6],
+          strike: [7, 8, 9, 10],
+          hurt: [11, 12, 13, 14],
+          down: [15, 16, 18],
+        },
+        { downAlt: [[15, 16, 17, 19, 20]] },
+      ),
+      count: 1,
+    }),
     // El enemigo grande de las marismas (usuario, 29 de noviembre): el ahogado a la escala de su hoja.
     () => ({ art: ahogadoGrandeArt(), count: 1 }),
     // El trol verde, otro grande de las marismas (usuario, 29 de noviembre).
@@ -532,8 +496,8 @@ const cache = new Map<string, ExpFoe>();
 let ahogadoGrande: FoeArt | undefined;
 
 /**
- * El ahogado a la escala de su hoja (~57 px), para un jefe más adelante (usuario, 27 de noviembre):
- * sin usar todavía. Las mismas animaciones y las dos muertes que el de las marismas.
+ * El ahogado a la escala de su hoja (~57 px): el ahogado gigante de las marismas, con ahogados de
+ * esbirros. Las mismas animaciones y las dos muertes que el ahogado.
  */
 export function ahogadoGrandeArt(): FoeArt {
   ahogadoGrande ??= calcoArt(
@@ -553,24 +517,49 @@ export function ahogadoGrandeArt(): FoeArt {
   return ahogadoGrande;
 }
 
-let contrabandista: FoeArt | undefined;
+/**
+ * Los colores de la capa del contrabandista (usuario, 29 de noviembre: «versiones de distintos
+ * colores»): la verde de la hoja y otras, con el tono (grados) y la saturación. Solo cambia lo
+ * verde (la capa y la capucha); el cuero, la piel y el saco, como están.
+ */
+const CAPAS = [null, { hue: 352, sat: 1 }, { hue: 215, sat: 0.9 }, { hue: 32, sat: 0.8 }] as const;
 
-/** El contrabandista de las marismas; también los bandidos de la tira de los encargos. */
-export function contrabandistaArt(): FoeArt {
-  contrabandista ??= calcoArt(
+const contrabandistas: FoeArt[] = [];
+
+/** Lo verde de una rampa (la capa): el verde manda sobre el rojo y el azul. */
+const isGreen = (h: string) => {
+  const v = parseInt(h.slice(1), 16);
+  const [r, g, b] = [v >> 16, (v >> 8) & 255, v & 255];
+  return g > r + 10 && g >= b;
+};
+
+/**
+ * El contrabandista de las marismas (`capa`: su color, de `CAPAS`); también los bandidos de la
+ * tira de los encargos. Respira con los quietos 1 y 2 de la hoja y uno con una fila menos en el
+ * pecho (21): los otros quietos de la hoja cambian de ancho.
+ */
+export function contrabandistaArt(capa = 0): FoeArt {
+  const c = CAPAS[capa % CAPAS.length]!;
+  contrabandistas[capa] ??= calcoArt(
     'bandido',
     'contrabandista',
-    { idle: 0, idle2: 2, walk1: 1, walk2: 3, windup: 6, strike: 8, hurt: 11, down: 20 },
+    { idle: 1, idle2: 21, walk1: 1, walk2: 21, windup: 6, strike: 8, hurt: 11, down: 20 },
     false,
     {
-      idle: [0, 1, 2, 3, 4, 3, 2, 1],
+      idle: [1, 2, 1, 21, 21, 21],
       windup: [5, 6],
       strike: [7, 8, 9],
       hurt: [11, 12, 13, 14],
       down: [15, 16, 17, 18, 19, 20],
     },
+    c
+      ? {
+          ramp: (r) =>
+            r.map((h) => (isGreen(h) ? recolor([h], { hue: c.hue, sat: c.sat, lift: 0 })[0]! : h)),
+        }
+      : {},
   );
-  return contrabandista;
+  return contrabandistas[capa]!;
 }
 
 let trol: FoeArt | undefined;

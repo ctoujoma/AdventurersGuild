@@ -666,10 +666,16 @@ function minionsOf(m: MarchNow): FoeArt[] {
 function mainFoes(m: MarchNow): FoeArt[] {
   if (m.rival?.guardian) return [expGuardianArt(m.rival.heading, m.rival.idx)];
   if (m.rival) {
-    const { art, count } = expFoeArt(m.rival.heading, m.rival.idx);
-    // Con varias muertes dibujadas, cada uno la suya (siempre la misma en la misma pelea).
+    const { art, count, looks } = expFoeArt(m.rival.heading, m.rival.idx);
+    const h = seedNum(`${m.seed}:${m.day ?? 0}:${m.hour}`);
+    // Con varias muertes dibujadas, cada uno la suya, y con varios colores, cada uno el suyo
+    // (siempre los mismos en la misma pelea).
+    const pick = Math.floor(hash(h + 5) * 97);
     return Array.from({ length: count }, (_, j) =>
-      deathOf(art, Math.floor(hash(seedNum(`${m.seed}:${m.day ?? 0}:${m.hour}`) + j * 17) * 97)),
+      deathOf(
+        looks?.length ? looks[(pick + j) % looks.length]! : art,
+        Math.floor(hash(h + j * 17) * 97),
+      ),
     );
   }
   const rng = new Rng(`visor-foes-${m.seed}-${m.foe}`);

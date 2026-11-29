@@ -49,12 +49,13 @@ import { t } from '../textos';
  * de la sierra; los muertos que no descansan, esqueletos de las ruinas o, con agua de por medio,
  * ahogados de las marismas (usuario, 29 de noviembre); los bandidos, contrabandistas.
  */
-const STRIP_CALCO: Partial<Record<FoeKind, (j: Journey) => FoeArt>> = {
+const STRIP_CALCO: Partial<Record<FoeKind, (j: Journey, i: number) => FoeArt>> = {
   bestia: () => expFoeArt('bosque', 0).art,
   trasgo: () => expFoeArt('sierra', 1).art,
   muerto: (j) => (j.wet ? expFoeArt('marismas', 1).art : expFoeArt('ruinas', 0).art),
   // Los bandidos, como los contrabandistas de las marismas (hasta que haya más hojas de bandidos).
-  bandido: () => contrabandistaArt(),
+  // Cada uno con su capa (de colores distintos).
+  bandido: (j, i) => contrabandistaArt(new Rng(`capa-${j.seed}`).int(0, 3) + i),
 };
 
 /**
@@ -585,7 +586,7 @@ export class TripStrip {
     const n = j.foe === 'grande' ? 1 : j.foe === 'alimana' ? 3 : rng.int(2, 3);
     const calco = STRIP_CALCO[j.foe];
     return Array.from({ length: n }, (_, i) =>
-      calco ? calco(j) : j.foe === 'grande' ? bigOf(j, i) : foeArt(j.foe, `${j.seed}-${i}`),
+      calco ? calco(j, i) : j.foe === 'grande' ? bigOf(j, i) : foeArt(j.foe, `${j.seed}-${i}`),
     );
   }
 

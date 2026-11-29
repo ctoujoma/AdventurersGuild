@@ -40,3 +40,66 @@ def igual_alto(fr):
     """Rellena por arriba para que todos midan lo mismo (los pies abajo)."""
     H = max(len(g) for g in fr)
     return [[[None] * len(g[0]) for _ in range(H - len(g))] + g for g in fr]
+
+
+def directo(src, boxes, S, n, keep=(), ojo=None, borde=False, hasta=None):
+    """Reducción directa desde la hoja (RGBA con transparencia) a un píxel por cada `S` de la
+    hoja, promediando con la transparencia premultiplicada. La rejilla se ancla en los pies de
+    cada fotograma (el borde izquierdo de las filas de abajo y la fila más baja), así todos los
+    fotogramas caen en la misma fase y lo que no se mueve sale igual (usuario, 29 de noviembre: el
+    contrabandista «tiene distinto ancho» de un fotograma a otro). Paleta de `n` colores por
+    k-medias de toda la hoja, más `keep` (hex) fijos; cada píxel, al más cercano.
+    ojo: (predicado sobre los canales R, G, B como matrices, hex): un píxel de ese color en el centro del ojo de la hoja (hasta el
+    fotograma `hasta`, ya tendido no). borde: el contorno, del color más oscuro (al promediar se
+    pierde la línea fina de la hoja), salvo lo muy claro (estelas, brillos, agua)."""
+    from calco3 import kmedias, hexc
+    a = np.array(src.convert('RGBA')).astype(float)
+    op = a[..., 3] > 200
+    px = []
+    for x0, y0, x1, y1 in boxes:
+        m = op[y0:y1, x0:x1]
+        px.append(a[y0:y1, x0:x1, :3][m])
+    px = np.vstack(px)
+    sel = px[np.random.default_rng(1).choice(len(px), min(len(px), 20000), replace=False)]
+    pal = [hexc(c) for c in kmedias(sel, n)] + list(keep)
+    P = np.array([[int(c[j:j + 2], 16) for j in (1, 3, 5)] for c in pal], float)
+    pre = a.copy(); pre[..., :3] *= pre[..., 3:4] / 255
+    img = Image.fromarray(pre.astype(np.uint8), 'RGBA')
+    out = []
+    lum = lambda c: sum(int(c[j:j + 2], 16) * w for j, w in ((1, .3), (3, .59), (5, .11)))
+    dark = min(pal, key=lum)
+    for n_, (x0, y0, x1, y1) in enumerate(boxes):
+        m = a[y0:y1, x0:x1, 3] > 128
+        ys = np.nonzero(m.any(1))[0]; bot = y0 + ys[-1] + 1
+        low = m[max(0, ys[-1] - int(3 * S)):ys[-1] + 1]
+        left = x0 + np.nonzero(low.any(0))[0][0]
+        fx0 = left - S * np.ceil((left - x0) / S); fy1 = bot
+        w = int(np.ceil((x1 - fx0) / S)); h = int(np.ceil((fy1 - y0) / S))
+        fy0 = fy1 - h * S
+        r = np.array(img.resize((w, h), Image.BOX, box=(fx0, fy0, fx0 + w * S, fy1))).astype(float)
+        g = [[None] * w for _ in range(h)]
+        for y in range(h):
+            for x in range(w):
+                al = r[y, x, 3]
+                if al < 128: continue
+                g[y][x] = pal[int(np.argmin(((P - r[y, x, :3] * 255 / al) ** 2).sum(1)))]
+        if borde:
+            g0 = [r_[:] for r_ in g]
+            for y in range(h):
+                for x in range(w):
+                    if g0[y][x] and lum(g0[y][x]) < 140 and any(not (0 <= y + dy < h and 0 <= x + dx < w) or not g0[y + dy][x + dx]
+                                        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0))):
+                        g[y][x] = dark
+        if ojo and (hasta is None or n_ < hasta):
+            sub = a[y0:y1, x0:x1]
+            es, col = ojo
+            ys_, xs_ = np.nonzero((sub[..., 3] > 200) & es(sub[..., 0], sub[..., 1], sub[..., 2]))
+            if len(xs_):
+                X = int((x0 + xs_.mean() - fx0) / S); Y = int((y0 + ys_.mean() - fy0) / S)
+                if 0 <= Y < h and 0 <= X < w and g[Y][X]: g[Y][X] = col
+        # fuera filas y columnas vacías
+        while g and not any(g[0]): g.pop(0)
+        cols = [x for x in range(w) if any(r_[x] for r_ in g)]
+        g = [r_[cols[0]:cols[-1] + 1] for r_ in g]
+        out.append(g)
+    return out

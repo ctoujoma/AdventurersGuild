@@ -51,8 +51,18 @@ npm run build`.
       bandidos de la tira; el trol verde, del tamaño del gigante (40 px), un píxel amarillo por ojo,
       la otra bestia enorme de la tira (`trolArt`). Encargos: 5 de 6 familias calcadas (faltan las
       alimañas). El trol en las expediciones, cuando lo decida el agente de expediciones.
-- [ ] **Siguiente:** culebra de agua, Reina del Juncal, saqueadores, ratas, gólem, Dragona, grifo,
-      alimañas de la tira y los jefes viejos de los encargos (sierpe, Reina de la Cripta, dragona).
+- [x] **Culebra de agua y contrabandistas de colores** (usuario, 29 de noviembre; `culebra_calco.py`):
+      la culebra, directa de la hoja (`encoge.directo`: rejilla anclada en los pies, contorno oscuro,
+      un píxel amarillo por ojo), a tamaño de alimaña (20 px), con sus dos muertes. El
+      contrabandista también sale directo (no cambia de ancho al respirar: respira con los quietos 1
+      y 2 y uno sintético) y con cuatro capas (verde, granate, azul, parda), cada uno de los tres la
+      suya (`ExpFoe.looks`), también en la tira.
+- [ ] **Siguiente:** saqueadores, ratas, gólem, Reina del Juncal y Dragona de Ceniza (guardianas de
+      marismas y ruinas, hoy con el lobo enorme), grifo, alimañas de la tira y los jefes viejos de
+      los encargos (sierpe, Reina de la Cripta, dragona).
+- **Tabla de progreso** (usuario: «después de cada avance con enemigos, vuelve a entregarme esa
+  tabla»): por enemigo, dónde se usa y el porcentaje por área. Se entrega en el chat tras cada pieza
+  (sale del glosario: `tools/glosario-enemigos.ts`).
 
 - [x] **Esqueletos de las ruinas** (usuario, 29 de noviembre; hoja con fondo transparente,
       `esqueleto_calco.py`): calco exacto y, a tamaño de enemigo, a dos tercios promediando; un
