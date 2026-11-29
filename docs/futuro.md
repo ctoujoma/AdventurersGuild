@@ -293,5 +293,10 @@ con un rebote y, llena, tiembla; y cada icono que llega suena un poco más agudo
   las expediciones (¿en la sierra o el bosque?, lo decide el agente de expediciones).
 - **Bandidos de la tira:** todos salen como contrabandistas; cuando lleguen los saqueadores,
   repartir (los de ruinas o caminos, saqueadores).
+- **VFX por enemigo** (usuario, 29 de noviembre: después de pasar todos los enemigos a HQ): hay una
+  librería compartida (`world/visor/vfx.ts`: impacto, zarpazo, tajo, flecha y orbe, sangre y pelo,
+  polvo, embestida) que se elige por tipo, y lo que trae dibujado cada hoja. Falta un perfil por
+  enemigo: qué salta al golpearlo (sangre, astillas de hueso, agua, lascas de piedra, ceniza: hoy
+  todos sangran rojo, también esqueletos, ahogados y la culebra), su golpe y su muerte.
 - **Ahogado grande:** ya calcado y sin uso (`ahogadoGrandeArt`); el usuario propone que sea un jefe
   de las marismas. Lo decide y engancha el agente de expediciones (`data/rivales.ts`).

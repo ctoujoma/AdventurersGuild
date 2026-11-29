@@ -632,8 +632,11 @@ export function foeFrame(f: FoeArt, pose: FoePose, u: number, t: number): PixelB
   return s[Math.max(0, Math.min(s.length - 1, Math.floor(u * s.length)))]!;
 }
 
-/** Los que embisten (estelas, se lanzan y choque fuerte): el jabalí y el Viejo Jabalí. */
-const RAMS = new Set(['jabali', 'viejo_jabali']);
+/**
+ * Los que embisten (estelas, se lanzan y choque fuerte): el jabalí, el Viejo Jabalí y la culebra
+ * de agua, que se lanza sobre los héroes (usuario, 29 de noviembre).
+ */
+const RAMS = new Set(['jabali', 'viejo_jabali', 'culebra']);
 
 /** Un número de una cadena (para la semilla de la pelea). */
 function seedNum(s: string): number {
