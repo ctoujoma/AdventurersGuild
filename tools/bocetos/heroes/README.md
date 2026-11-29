@@ -22,3 +22,4 @@ del usuario y no están en git; los guiones las leen de la carpeta que se les pa
   del artefacto (`list` de `marcos`).
 - `marcos/`: copia de lo pintado en el taller (quietos del guerrero con los huecos tapados por el usuario).
 - `guerrero3_calco.py` / `guerrero3_gif.py`: tercera hoja (sin arma, puño cerrado; la buena para animar). Cada fila trae su escala: la primera postura de la fila se lleva a 24 px. Los 32 fotogramas se cargaron en el taller (`g3-<pose>-<n>`).
+- `probador2_datos.py` + `anclas3.py` + `probador2.js`: el probador con las seis poses de la tercera hoja. Por fotograma: cabeza (mayor mancha de piel), puño del arma y del escudo (manchas de piel menores, con reglas por pose), ángulo del arma por pose y cabeza girada en la caída tendida.
