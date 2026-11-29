@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DAY_SECONDS } from './balance';
 import { endDay, newGame, reduce } from './game';
-import { BOSS_T, eventText, foeOf, journey, journeyNow, LEGS, RESOLVE_T } from './journey';
+import { BOSS_T, eventText, foeOf, journey, journeyNow, LEGS, RESOLVE_T, wetOf } from './journey';
 import type { GameState, Mission, QuestType } from './model';
 
 /** Manda el primer encargo del tablón con los primeros héroes libres. */
@@ -28,6 +28,11 @@ describe('contra qué se pelea', () => {
     expect(foeOf(q('Limpiar', 'Hay esqueletos que no se están quietos.'))).toBe('muerto');
     expect(foeOf(q('Cazar', 'Las huellas son de una manada de lobos.'))).toBe('bestia');
     expect(foeOf(q('Escoltar', 'Un peregrino rico quiere ir a rezar.'))).toBe('bandido');
+  });
+  it('con agua de por medio, los muertos son ahogados (el sitio o el texto)', () => {
+    expect(wetOf(q('Investigar', 'Una cripta sellada.'), 'pantano')).toBe(true);
+    expect(wetOf(q('Investigar', 'Los ahogados salen del pozo.'), 'campo')).toBe(true);
+    expect(wetOf(q('Investigar', 'Una cripta sellada.'), 'ruina')).toBe(false);
   });
 });
 

@@ -55,6 +55,12 @@ export interface Journey {
   boss?: BossKind;
   /** Contra qué se pelea (la familia de enemigos que dibuja la tira). */
   foe: FoeKind;
+  /**
+   * Hay agua de por medio (el sitio es río, costa o pantano, o el texto habla de ahogados, pozos,
+   * barcos…): los muertos que no descansan son ahogados en vez de esqueletos (usuario, 29 de
+   * noviembre).
+   */
+  wet?: boolean;
   /** Cuándo se pelea (del total, 0–1): la tira pone ahí a los enemigos. Sin pelea, nada. */
   fight?: { from: number; to: number };
   events: JourneyEvent[];
@@ -104,6 +110,16 @@ const legAt = (leg: LegId, at: number) => {
   const l = LEGS.find((x) => x.id === leg)!;
   return l.from + (l.to - l.from) * at;
 };
+
+/** Lo que dice que hay agua en un encargo (para los muertos: ahogados). */
+const WET =
+  /ahogad|r[ií]o\b|lago|laguna|pantano|ci[eé]naga|marism|pozo|puerto|barco|naufrag|muelle|agua/i;
+
+/** Si el encargo tiene agua de por medio: por el sitio o por lo que dice su texto. */
+export function wetOf(q: Mission['quest'], terrain: Terrain): boolean {
+  if (terrain === 'rio' || terrain === 'costa' || terrain === 'pantano') return true;
+  return WET.test(`${idText(q.title)} ${idText(q.text)}`);
+}
 
 /** Contra qué se pelea en un encargo: lo que diga su texto o, si no, lo propio del tipo. */
 export function foeOf(q: Mission['quest']): FoeKind {
@@ -171,7 +187,19 @@ export function journey(m: Mission): Journey {
     say(l.id, (t - l.from) / (l.to - l.from), 'noche', keys('viaje.acampar', CAMP));
   }
   events.sort((a, b) => a.t - b.t);
-  return { seed, type: q.type, terrain, place: q.place, days, boss, foe, fight, events };
+  const wet = foe === 'muerto' && wetOf(q, terrain);
+  return {
+    seed,
+    type: q.type,
+    terrain,
+    place: q.place,
+    days,
+    boss,
+    foe,
+    ...(wet ? { wet } : {}),
+    fight,
+    events,
+  };
 }
 
 /** Del total del viaje, cuánto lleva ahora (0–1). */
