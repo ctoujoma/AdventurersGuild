@@ -42,7 +42,7 @@ def igual_alto(fr):
     return [[[None] * len(g[0]) for _ in range(H - len(g))] + g for g in fr]
 
 
-def directo(src, boxes, S, n, keep=(), ojo=None, borde=False, hasta=None):
+def directo(src, boxes, S, n, keep=(), ojo=None, borde=False, hasta=None, solo=False, tinte=None):
     """Reducción directa desde la hoja (RGBA con transparencia) a un píxel por cada `S` de la
     hoja, promediando con la transparencia premultiplicada. La rejilla se ancla en los pies de
     cada fotograma (el borde izquierdo de las filas de abajo y la fila más baja), así todos los
@@ -51,7 +51,11 @@ def directo(src, boxes, S, n, keep=(), ojo=None, borde=False, hasta=None):
     k-medias de toda la hoja, más `keep` (hex) fijos; cada píxel, al más cercano.
     ojo: (predicado sobre los canales R, G, B como matrices, hex): un píxel de ese color en el centro del ojo de la hoja (hasta el
     fotograma `hasta`, ya tendido no). borde: el contorno, del color más oscuro (al promediar se
-    pierde la línea fina de la hoja), salvo lo muy claro (estelas, brillos, agua) y el metal (filos)."""
+    pierde la línea fina de la hoja), salvo lo muy claro (estelas, brillos, agua) y el metal (filos).
+    tinte: (predicado sobre el color promediado (r, g, b), hex): lo que lo cumple va a ese color en
+    vez del más cercano (la cola rosa de la rata, que al promediar con su contorno sale parda).
+    solo: cada caja, solo con su figura (la pieza más grande y lo suelto que no toca el borde): fuera
+    lo que asoma del vecino cuando los fotogramas de la hoja se encabalgan (las colas de las ratas)."""
     from calco3 import kmedias, hexc
     a = np.array(src.convert('RGBA')).astype(float)
     op = a[..., 3] > 200
@@ -80,24 +84,60 @@ def directo(src, boxes, S, n, keep=(), ojo=None, borde=False, hasta=None):
         fx0 = left - S * np.ceil((left - x0) / S); fy1 = bot
         w = int(np.ceil((x1 - fx0) / S)); h = int(np.ceil((fy1 - y0) / S))
         fy0 = fy1 - h * S
-        r = np.array(img.resize((w, h), Image.BOX, box=(fx0, fy0, fx0 + w * S, fy1))).astype(float)
+        if solo:
+            from scipy import ndimage
+            M = int(np.ceil(S)) + 2
+            X0, Y0 = int(np.floor(fx0)) - M, int(np.floor(fy0)) - M
+            X1, Y1 = int(np.ceil(fx0 + w * S)) + M, fy1 + M
+            crop = np.zeros((Y1 - Y0, X1 - X0, 4))
+            sy0, sx0 = max(0, Y0), max(0, X0); sy1, sx1 = min(a.shape[0], Y1), min(a.shape[1], X1)
+            crop[sy0 - Y0:sy1 - Y0, sx0 - X0:sx1 - X0] = pre[sy0:sy1, sx0:sx1]
+            # fuera de la caja, nada; dentro, la pieza grande y lo suelto que no toca el borde
+            inb = np.zeros(crop.shape[:2], bool)
+            inb[y0 - Y0:y1 - Y0, x0 - X0:x1 - X0] = True
+            crop[~inb] = 0
+            lab, nl = ndimage.label(ndimage.binary_dilation(crop[..., 3] > 40, iterations=2))
+            if nl > 1:
+                sz = ndimage.sum(crop[..., 3] > 40, lab, range(1, nl + 1))
+                big = int(np.argmax(sz)) + 1
+                edge = set(np.unique(np.concatenate([lab[y0 - Y0, :], lab[y1 - Y0 - 1, :],
+                                                     lab[:, x0 - X0], lab[:, x1 - X0 - 1]])))
+                for i in range(1, nl + 1):
+                    if i != big and i in edge: crop[lab == i] = 0
+            src_i = Image.fromarray(crop.astype(np.uint8), 'RGBA')
+            bx = (fx0 - X0, fy0 - Y0, fx0 - X0 + w * S, fy1 - Y0)
+        else:
+            src_i, bx = img, (fx0, fy0, fx0 + w * S, fy1)
+        r = np.array(src_i.resize((w, h), Image.BOX, box=bx)).astype(float)
         g = [[None] * w for _ in range(h)]
         for y in range(h):
             for x in range(w):
                 al = r[y, x, 3]
                 if al < 128: continue
-                g[y][x] = pal[int(np.argmin(((P - r[y, x, :3] * 255 / al) ** 2).sum(1)))]
+                c = r[y, x, :3] * 255 / al
+                g[y][x] = tinte[1] if tinte and tinte[0](*c) else pal[int(np.argmin(((P - c) ** 2).sum(1)))]
         if borde:
             g0 = [r_[:] for r_ in g]
             for y in range(h):
                 for x in range(w):
-                    if g0[y][x] and not claro(g0[y][x]) and any(not (0 <= y + dy < h and 0 <= x + dx < w) or not g0[y + dy][x + dx]
-                                        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0))):
+                    if not g0[y][x] or claro(g0[y][x]): continue
+                    op = {(dy, dx) for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0))
+                          if 0 <= y + dy < h and 0 <= x + dx < w and g0[y + dy][x + dx]}
+                    # las líneas de un píxel (una cola, un filo) no son borde: se quedan con su color
+                    linea = op <= {(0, 1), (0, -1)} or op <= {(1, 0), (-1, 0)}
+                    if len(op) < 4 and not linea:
                         g[y][x] = dark
         if ojo and (hasta is None or n_ < hasta):
             sub = a[y0:y1, x0:x1]
             es, col = ojo
-            ys_, xs_ = np.nonzero((sub[..., 3] > 200) & es(sub[..., 0], sub[..., 1], sub[..., 2]))
+            hit = (sub[..., 3] > 200) & es(sub[..., 0], sub[..., 1], sub[..., 2])
+            # el ojo es la mancha más grande de ese color (no los píxeles sueltos de la oreja)
+            from scipy import ndimage
+            lab, nl = ndimage.label(ndimage.binary_dilation(hit, iterations=1))
+            if nl > 1:
+                sz = ndimage.sum(hit, lab, range(1, nl + 1))
+                hit &= lab == int(np.argmax(sz)) + 1
+            ys_, xs_ = np.nonzero(hit)
             if len(xs_):
                 X = int((x0 + xs_.mean() - fx0) / S); Y = int((y0 + ys_.mean() - fy0) / S)
                 if 0 <= Y < h and 0 <= X < w and g[Y][X]: g[Y][X] = col

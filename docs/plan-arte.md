@@ -61,7 +61,12 @@ npm run build`.
       directo a tamaño de héroe (24 px), contorno que respeta el metal (los filos) y cuatro ropas
       (morada, verde, roja, gris azulada; `ExpFoe.looks`). En la tira, los bandidos son
       saqueadores y, con agua de por medio (`Journey.wet`), contrabandistas.
-- [ ] **Siguiente:** ratas, gólem, Reina del Juncal y Dragona de Ceniza (guardianas de
+- [x] **Ratas y gólem** (usuario, 29 de noviembre): las ratas, de su hoja (`rata_calco.py`, `27.webp`),
+      a tamaño de alimaña (14 px), con dos muertes, un píxel rojo por ojo (la mancha más grande de
+      ese color: no la oreja) y la cola rosa (`tinte`); los fotogramas del salto se encabalgan en
+      la hoja (`solo`). El contorno ya no se come las líneas de un píxel (colas, filos). El gólem,
+      el gigante de las nieves en piedra (usuario: «cambiándole el color»). Las ruinas, completas.
+- [ ] **Siguiente:** Reina del Juncal y Dragona de Ceniza (guardianas de
       marismas y ruinas, hoy con el lobo enorme), grifo, alimañas de la tira y los jefes viejos de
       los encargos (sierpe, Reina de la Cripta, dragona).
 - **Tabla de progreso y plan por puntos** (usuario: «después de cada avance con enemigos, vuelve a

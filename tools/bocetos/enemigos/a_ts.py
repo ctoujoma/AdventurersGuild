@@ -10,6 +10,7 @@ d.update(json.load(open('esqueleto_calco.json')))
 d.update(json.load(open('contrabandista_trol_calco.json')))
 d.update(json.load(open('culebra_calco.json')))
 d.update(json.load(open('saqueador_calco.json')))
+d.update(json.load(open('rata_calco.json')))
 import os
 if os.path.exists('huargo_muerte.json'): d['huargo'] = d['huargo'][:8] + json.load(open('huargo_muerte.json'))
 IDX='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'

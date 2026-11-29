@@ -7,21 +7,8 @@
  */
 import type { Heading } from '../core/model';
 import type { MinionKind } from '../data/rivales';
-import { Rng } from '../core/rng';
-import {
-  posesOf,
-  quadArt,
-  trim,
-  trimAll,
-  upsideDown,
-  rotated,
-  type FoeArt,
-  type FoePose,
-  type FoeSeq,
-} from './foes';
-import { ratBody, trollPose, TROLL_FOOT } from './foeSprites';
+import { trim, upsideDown, type FoeArt, type FoePose, type FoeSeq } from './foes';
 import { BOCA, CALCOS } from './expCalcos';
-import { P } from './palette';
 import { PixelBuffer, alpha } from './pixel';
 
 export interface ExpFoe {
@@ -30,28 +17,6 @@ export interface ExpFoe {
   count: number;
   /** Otros colores del mismo dibujo, para que no salgan todos iguales (los contrabandistas). */
   looks?: readonly FoeArt[];
-}
-
-/** Los trols de cada sitio (el gigante de las nieves, el gólem de las ruinas con sus runas). */
-function giant(what: string, skin: Record<string, string>, cloth: string, runes = false): FoeArt {
-  const { poses, shift } = trimAll(
-    posesOf(
-      (p) => {
-        const b = trollPose(skin, cloth, p);
-        if (!runes) return b;
-        // Runas que brillan en el pecho y los brazos.
-        const r = new Rng(`runas-${what}`);
-        for (let k = 0; k < 14; k++) {
-          const x = r.int(TROLL_FOOT - 14, TROLL_FOOT + 6);
-          const y = r.int(Math.round(b.h * 0.25), Math.round(b.h * 0.6));
-          if (alpha(b.get(x, y))) b.set(x, y, k % 3 ? P.cyan : P.white);
-        }
-        return b;
-      },
-      (idle) => trim(rotated(idle)),
-    ),
-  );
-  return { kind: 'grande', what, poses, foot: TROLL_FOOT - shift, chest: 30, span: 36, big: true };
 }
 
 /**
@@ -379,23 +344,7 @@ const FOES: Record<Heading, readonly (() => ExpFoe)[]> = {
       ),
       count: 1,
     }),
-    () => ({
-      art: calcoArt(
-        'grande',
-        'gigante',
-        { idle: 0, idle2: 12, walk1: 0, walk2: 1, windup: 3, strike: 4, hurt: 7, down: 11 },
-        true,
-        // Respira; guardia y garrote arriba y lo estampa (el de recogerlo bailaba: fuera); herido, se dobla; al morir cae.
-        {
-          idle: [0, 0, 12, 12],
-          windup: [1, 2, 3],
-          strike: [4, 5, 5, 5],
-          hurt: [7, 8],
-          down: [9, 10, 11],
-        },
-      ),
-      count: 1,
-    }),
+    () => ({ art: giganteArt(), count: 1 }),
   ],
   marismas: [
     () => ({
@@ -490,8 +439,33 @@ const FOES: Record<Heading, readonly (() => ExpFoe)[]> = {
       count: 3,
       looks: ROPAS.map((_, i) => saqueadorArt(i)),
     }),
-    () => ({ art: quadArt('alimana', 'rata', ratBody(P.cocoa, P.umber)), count: 3 }),
-    () => ({ art: giant('golem', { h: P.sand, s: P.tan, S: P.clay }, P.slate, true), count: 1 }),
+    () => ({
+      // Calcadas de su hoja (usuario, 29 de noviembre): respira; se encoge, se alza, salta y
+      // muerde; herida, se encoge; dos muertes: patas arriba, o tendida de lado.
+      art: calcoArt(
+        'alimana',
+        'rata',
+        { idle: 0, idle2: 2, walk1: 1, walk2: 3, windup: 6, strike: 7, hurt: 11, down: 18 },
+        false,
+        {
+          idle: [0, 1, 2, 3, 4, 3, 2, 1],
+          windup: [5, 6],
+          strike: [7, 8, 9],
+          hurt: [11, 12, 13, 14, 15],
+          down: [16, 17, 18],
+        },
+        { downAlt: [[16, 19, 20, 21]] },
+      ),
+      count: 3,
+    }),
+    () => ({
+      // El gigante de las nieves en piedra (usuario, 29 de noviembre: «usar gigante de las nieves
+      // cambiándole el color»): lo azul y blanco del cuerpo pasa a piedra; el garrote, igual.
+      art: giganteArt((r) =>
+        r.map((h) => (isBlue(h) ? recolor([h], { hue: 34, sat: 0.28, lift: 0.04 })[0]! : h)),
+      ),
+      count: 1,
+    }),
   ],
 };
 
@@ -564,6 +538,35 @@ export function contrabandistaArt(capa = 0): FoeArt {
       : {},
   );
   return contrabandistas[capa % CAPAS.length]!;
+}
+
+/** Lo azul de una rampa (el cuerpo del gigante de las nieves): el azul manda sobre el rojo. */
+const isBlue = (h: string) => {
+  const v = parseInt(h.slice(1), 16);
+  const [r, , b] = [v >> 16, (v >> 8) & 255, v & 255];
+  return b > r + 6;
+};
+
+/**
+ * El gigante de las nieves (la sierra) y, con otra rampa, el gólem de piedra de las ruinas.
+ * Respira; guardia y garrote arriba y lo estampa (el de recogerlo bailaba: fuera); herido, se
+ * dobla; al morir cae.
+ */
+function giganteArt(ramp?: (r: readonly string[]) => readonly string[]): FoeArt {
+  return calcoArt(
+    'grande',
+    'gigante',
+    { idle: 0, idle2: 12, walk1: 0, walk2: 1, windup: 3, strike: 4, hurt: 7, down: 11 },
+    true,
+    {
+      idle: [0, 0, 12, 12],
+      windup: [1, 2, 3],
+      strike: [4, 5, 5, 5],
+      hurt: [7, 8],
+      down: [9, 10, 11],
+    },
+    ramp ? { ramp } : {},
+  );
 }
 
 /** Lo morado de una rampa (la ropa del saqueador): el azul y el rojo mandan sobre el verde. */
