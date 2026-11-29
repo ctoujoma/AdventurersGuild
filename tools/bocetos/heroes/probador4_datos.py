@@ -20,7 +20,7 @@ for d in docs:
     cb = d.get('cabeza') or {}; cab = [cb['x'] - c0, cb['y'] - r0, cb.get('ang', 0)]
     back = [f for f in inf['fists'] if not hand or (f[0] - hand[0]) ** 2 + (f[1] - hand[1]) ** 2 > 9]
     back = max(back, key=lambda f: f[2]) if back else None
-    POSES.setdefault(d['pose'], []).append({'g': g, 'head': inf['head'], 'cab': cab, 'hand': hand, 'back': [back[0], back[1]] if back else None, 'nombre': d['nombre']})
+    POSES.setdefault(d['pose'], []).append({'g': g, 'head': inf['head'], 'cab': cab, 'hand': hand, 'back': [back[0], back[1]] if back else None, 'anclas': d.get('anclas'), 'nombre': d['nombre']})
 PAL = sorted({c for k in POSES for fr in POSES[k] for r in fr['g'] for c in r if c})
 for k in POSES:
     for fr in POSES[k]: fr['g'] = [''.join('.' if not c else CH[PAL.index(c)] for c in r) for r in fr['g']]

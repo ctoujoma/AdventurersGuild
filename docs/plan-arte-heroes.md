@@ -233,3 +233,12 @@ En el quieto basta con borrar la espada y pintar otra en la mano. En el resto ha
 - **Hombrera:** un píxel más arriba en todas las armaduras (usuario).
 - El orden de cada animación lo da el taller (y los fotogramas «fuera» no se usan); las secuencias
   del probador se adaptan a cuántos fotogramas tenga cada animación.
+
+## Guerrero terminado y encargo del pícaro (29 de noviembre)
+
+- Guerrero cerrado en el taller por el usuario: quieto 4, andar 4 (el andar nuevo sin su quinto),
+  ataque 6, herido 4, caída 6, celebrar 4; retoques a mano, mano del arma, cabeza y anclas.
+  Copia en `tools/bocetos/heroes/marcos/`.
+- Encargo del pícaro a la IA de imagen: hoja HQ del guerrero (estilo y tamaño), guerrero terminado
+  a 24 px ×8 (cómo debe quedar), hoja guía con los mismos fotogramas. Cuerpo propio (más delgado y
+  ágil), sin arma y con los dos puños cerrados (dos dagas), calvo y sin capucha (va como capa).
