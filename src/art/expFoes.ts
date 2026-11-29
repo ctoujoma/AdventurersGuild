@@ -10,7 +10,6 @@ import type { MinionKind } from '../data/rivales';
 import { Rng } from '../core/rng';
 import {
   bandit,
-  bipedArt,
   posesOf,
   quadArt,
   trim,
@@ -21,7 +20,7 @@ import {
   type FoePose,
   type FoeSeq,
 } from './foes';
-import { ratBody, skeletonBody, trollPose, TROLL_FOOT, type PoseSpec } from './foeSprites';
+import { ratBody, trollPose, TROLL_FOOT, type PoseSpec } from './foeSprites';
 import { BOCA, CALCOS } from './expCalcos';
 import { P } from './palette';
 import { PixelBuffer, alpha } from './pixel';
@@ -492,7 +491,22 @@ const FOES: Record<Heading, readonly (() => ExpFoe)[]> = {
   ],
   ruinas: [
     () => ({
-      art: bipedArt('muerto', 'esqueleto', skeletonBody(P.red, true, 'oxidada', true)),
+      // Calcado de su hoja (usuario, 29 de noviembre): con casco, escudo y garrote. Respira; carga
+      // el garrote atrás y arriba, lo lanza en estocada, barre abajo y vuelve; herido, se dobla;
+      // al morir pierde el casco, se desarma y queda tendido (con los ojos ya apagados).
+      art: calcoArt(
+        'muerto',
+        'esqueleto',
+        { idle: 0, idle2: 2, walk1: 1, walk2: 3, windup: 7, strike: 8, hurt: 12, down: 21 },
+        false,
+        {
+          idle: [0, 1, 2, 3, 4, 5, 4, 3, 2, 1],
+          windup: [6, 7],
+          strike: [8, 9, 10],
+          hurt: [12, 13, 14, 15],
+          down: [16, 17, 18, 19, 20, 21],
+        },
+      ),
       count: 3,
     }),
     () => ({ art: banditOf('saqueador'), count: 3 }),

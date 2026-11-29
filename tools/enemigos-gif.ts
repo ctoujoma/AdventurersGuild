@@ -24,6 +24,7 @@ const ARTS: Record<string, FoeArt> = {
   ahogado: expFoeArt('marismas', 1).art,
   ahogado_sentado: deathOf(expFoeArt('marismas', 1).art, 1),
   ahogado_grande: ahogadoGrandeArt(),
+  esqueleto: expFoeArt('ruinas', 0).art,
   viejo_jabali: viejoJabaliArt(),
   huargo: expFoeArt('bosque', 3).art,
   oso: expFoeArt('bosque', 2).art,

@@ -77,8 +77,8 @@ al cambiar un enemigo).
   - Vale para cualquier enemigo y rumbo.
   - Solo hay animación de caída si el enemigo trae `seq.down`; si no, pasa de golpe a `down`. Hoy
     la traen todos los calcados (bosque, sierra, el ahogado y los guardianes calcados); sin ella
-    quedan los de dibujo viejo de marismas y ruinas (sanguijuelas, arqueros, culebra, esqueletos,
-    incendiarios, ratas, gólem), hasta que lleguen sus hojas.
+    quedan los de dibujo viejo de marismas y ruinas (arqueros, culebra, incendiarios, ratas,
+    gólem), hasta que lleguen sus hojas.
   - Al perder no hay ni caída ni celebración.
 - **Esbirros** (usuario, 28 de noviembre): los jefes y guardianes traen los suyos, que se ven y
   pelean (cada uno su unidad `esbirro-N` en el motor; qué criatura, en `data/rivales.ts`). El
