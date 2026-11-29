@@ -7,6 +7,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { png } from './visor-png';
 import {
   ahogadoGrandeArt,
+  contrabandistaArt,
+  trolArt,
   deathOf,
   expFoeArt,
   expGuardianArt,
@@ -458,6 +460,7 @@ const bosses: Entry[] = (Object.keys(BOSSES) as BossKind[]).map((k) => {
 
 /** Las familias de la tira que salen calcadas (como `STRIP_CALCO` de `world/tripStrip.ts`). */
 const STRIP_FROM: Partial<Record<FoeKind, { art: () => FoeArt; as: string }[]>> = {
+  bandido: [{ art: () => contrabandistaArt(), as: 'los contrabandistas de las marismas' }],
   bestia: [{ art: () => expFoeArt('bosque', 0).art, as: 'los lobos del bosque' }],
   trasgo: [{ art: () => expFoeArt('sierra', 1).art, as: 'los trasgos de la sierra' }],
   muerto: [
@@ -469,6 +472,7 @@ const STRIP_FROM: Partial<Record<FoeKind, { art: () => FoeArt; as: string }[]>> 
   ],
   grande: [
     { art: () => expFoeArt('sierra', 3).art, as: 'el trol de piedra: el gigante de la sierra' },
+    { art: () => trolArt(), as: 'el trol verde, calcado de su hoja' },
   ],
 };
 const KINDS: FoeKind[] = ['bandido', 'trasgo', 'bestia', 'alimana', 'muerto', 'grande'];
@@ -482,26 +486,14 @@ const strip: Entry[] = KINDS.flatMap((k): Entry[] => {
     where: [`Encargos: enemigos de la tira del viaje (${from.as})`, ...fam],
     anims: foeAnims(from.art()),
   }));
-  // Lo que aún sale con el dibujo viejo: las familias sin calco y el trol verde (su hoja, en camino).
-  const old =
-    k === 'grande'
-      ? [
-          {
-            name: 'Trol verde',
-            where: ['Encargos: la otra bestia enorme de la tira (hoja en camino)'],
-          },
-        ]
-      : calcos.length
-        ? []
-        : [{ name, where: ['Encargos: enemigos de la tira del viaje', ...fam] }];
-  const oldArt = (): FoeArt => {
-    for (let i = 0; i < 40; i++) {
-      const a = foeArt(k, `glosario-${i}`);
-      if (k !== 'grande' || a.what === 'trol') return a;
-    }
-    return foeArt(k, 'glosario');
-  };
-  return [...calcos, ...old.map((o) => ({ ...o, calco: false, anims: foeAnims(oldArt()) }))];
+  // Lo que aún sale con el dibujo viejo: las familias sin calco.
+  const old = calcos.length
+    ? []
+    : [{ name, where: ['Encargos: enemigos de la tira del viaje', ...fam] }];
+  return [
+    ...calcos,
+    ...old.map((o) => ({ ...o, calco: false, anims: foeAnims(foeArt(k, 'glosario')) })),
+  ];
 });
 
 /** Calcados que aún no salen en el juego (para más adelante). */

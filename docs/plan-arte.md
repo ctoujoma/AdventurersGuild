@@ -45,10 +45,14 @@ npm run build`.
 - [x] **La tira de los encargos con calcos** (usuario, 29 de noviembre): los muertos que no
       descansan, esqueletos o, con agua de por medio, ahogados (`Journey.wet`); el trol de piedra
       de las bestias enormes, el gigante de la sierra. Encargos: 4 de 6 familias calcadas.
-- [ ] **Siguiente hoja (usuario):** contrabandistas (bandidos de marismas y, en la tira, los
-      bandidos) y el trol verde (bestia enorme de la tira y enemigo nuevo de expediciones), con
-      fondo transparente. Luego: culebra de agua, Reina del Juncal, saqueadores, ratas, gólem,
-      Dragona, grifo y los jefes viejos de los encargos (sierpe, Reina de la Cripta, dragona).
+- [x] **Contrabandistas y trol verde** (usuario, 29 de noviembre; hojas con fondo transparente,
+      `contrabandista_trol_calco.py`, que encoge promediando con `encoge.py`): el contrabandista a
+      tamaño de héroe (25 px; usuario: «como mucho unos píxeles más»), en las marismas y como los
+      bandidos de la tira; el trol verde, del tamaño del gigante (40 px), un píxel amarillo por ojo,
+      la otra bestia enorme de la tira (`trolArt`). Encargos: 5 de 6 familias calcadas (faltan las
+      alimañas). El trol en las expediciones, cuando lo decida el agente de expediciones.
+- [ ] **Siguiente:** culebra de agua, Reina del Juncal, saqueadores, ratas, gólem, Dragona, grifo,
+      alimañas de la tira y los jefes viejos de los encargos (sierpe, Reina de la Cripta, dragona).
 
 - [x] **Esqueletos de las ruinas** (usuario, 29 de noviembre; hoja con fondo transparente,
       `esqueleto_calco.py`): calco exacto y, a tamaño de enemigo, a dos tercios promediando; un
@@ -62,7 +66,7 @@ npm run build`.
       calcados (`drawBeast`) en vez de bandidos fantasma. Bestiario del juego: el segundo
       guardián de cada rumbo (el Rey Ahogado en marismas). Glosario: línea de esbirros por jefe.
       Pendiente, uno a uno: hojas de sanguijuelas, esqueletos, culebra, Reina del Juncal,
-      Dragona, gólem, contrabandistas, saqueadores, ratas y los jefes viejos de los encargos.
+      Dragona, gólem, saqueadores, ratas y los jefes viejos de los encargos.
 
 - [ ] **El clima** ([`encargos/arte-clima.md`](encargos/arte-clima.md)). Pruebas de dirección en
       `capturas/clima/pruebas/` (el usuario: «se ve genial»).

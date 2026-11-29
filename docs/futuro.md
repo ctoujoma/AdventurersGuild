@@ -289,7 +289,9 @@ con un rebote y, llena, tiembla; y cada icono que llega suena un poco más agudo
 - **Grifo:** «un grifo joven» cae en la familia de las bestias enormes y se pintaba como un trol;
   ahora sale con el gigante. Cuando haya hoja del grifo, familia propia en la tira (y quizá en
   las expediciones).
-- **Trol verde:** hoja en camino (usuario); será la otra bestia enorme de la tira y un enemigo
-  nuevo para las expediciones.
+- **Trol verde:** calcado (`trolArt`) y ya en la tira de los encargos; falta hacerlo enemigo de
+  las expediciones (¿en la sierra o el bosque?, lo decide el agente de expediciones).
+- **Bandidos de la tira:** todos salen como contrabandistas; cuando lleguen los saqueadores,
+  repartir (los de ruinas o caminos, saqueadores).
 - **Ahogado grande:** ya calcado y sin uso (`ahogadoGrandeArt`); el usuario propone que sea un jefe
   de las marismas. Lo decide y engancha el agente de expediciones (`data/rivales.ts`).
