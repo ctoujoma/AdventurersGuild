@@ -69,11 +69,29 @@ kbd{font:12px ui-monospace,monospace;background:var(--chip);border:1px solid var
 #probar .sw{width:12px;height:12px;border-radius:2px;border:1px solid rgba(0,0,0,.35);display:inline-block}
 #probar .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 #probar .note{font-size:12px;color:var(--muted);margin:10px 0 0;max-width:60ch}
+
+/* Barra de herramientas encima del lienzo: botones grandes con su tecla. */
+.toolbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px;margin-bottom:8px}
+.toolbar button{min-height:40px;padding:8px 12px;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.toolbar button kbd{font-size:11px;opacity:.75}
+.toolbar button[aria-pressed="true"] kbd{background:transparent;color:inherit;border-color:currentColor}
+[hidden]{display:none!important}
+.toolbar .sep{width:1px;align-self:stretch;background:var(--line);margin:0 4px}
+#ancsel{margin-bottom:8px}
+#ancsel button{min-height:36px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-height:36px;padding:6px 14px;font-size:14px}
+.seg button + button{border-left:1px solid var(--line)}
+#duo .duobox{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end}
+#duo figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:4px}
+#duo figcaption{font-size:12px;color:var(--muted)}
+#duo canvas{background:#e6e0cc;border-radius:4px}
 </style>
 <div class="wrap">
 <header>
   <h1>Taller de píxeles</h1>
   <div id="views"><button id="v-edit" type="button" aria-pressed="true">Editar</button><button id="v-probar" type="button" aria-pressed="false">Probar con capas</button></div>
+  <div class="seg" id="clases" role="group" aria-label="Clase"></div>
   <span id="status">Cargando…</span>
   <span style="flex:1"></span>
   <button id="save" class="primary" disabled>Guardar</button>
@@ -82,10 +100,6 @@ kbd{font:12px ui-monospace,monospace;background:var(--chip);border:1px solid var
 <div id="editar">
 <div class="grid">
   <div class="panel">
-    <h2>Herramienta</h2>
-    <div class="row" id="tools"></div>
-    <div class="row" id="ancsel" hidden></div>
-    <div class="row"><button id="undo" title="Deshacer (Ctrl+Z)">Deshacer</button><button id="redo" title="Rehacer (Ctrl+Y)">Rehacer</button></div>
     <h2>Ver</h2>
     <label><input type="checkbox" id="onion" checked> Fotograma anterior en transparente</label>
     <label><input type="checkbox" id="gridl" checked> Rejilla</label>
@@ -97,8 +111,19 @@ kbd{font:12px ui-monospace,monospace;background:var(--chip);border:1px solid var
     <button id="dup">Duplicar este fotograma</button>
   </div>
   <div>
+    <div class="toolbar"><span class="row" id="tools"></span><span class="sep"></span><button id="undo" type="button" title="Deshacer (Ctrl+Z)">Deshacer <kbd>Ctrl+Z</kbd></button><button id="redo" type="button" title="Rehacer (Ctrl+Y)">Rehacer <kbd>Ctrl+Y</kbd></button></div>
+    <div class="row" id="ancsel" hidden></div>
     <div class="canvasbox"><canvas id="ed" width="512" height="512"></canvas></div>
     <p class="help" style="margin-top:8px">Pinta píxel a píxel. <b>Lápiz</b> <kbd>B</kbd>, <b>goma</b> <kbd>E</kbd>, <b>cuentagotas</b> <kbd>I</kbd> (o clic derecho), <b>cubo</b> <kbd>G</kbd>, <b>mano del arma</b> <kbd>H</kbd>: clic en la empuñadura y arrastra hacia donde apunta la hoja. <b>Cabeza</b> <kbd>K</kbd>: clic en el centro de la cabeza (se ajusta cada medio píxel: centros o aristas) y arrastra hacia la coronilla (el ángulo va de 15 en 15°; recta es 0°). <b>Anclas</b> <kbd>A</kbd>: elige escudo, hombrera, cuello (amuleto y broche) o capa y haz clic donde va; las de trazo discontinuo son las automáticas. <b>Seleccionar</b> <kbd>M</kbd>: arrastra para marcar un recuadro y arrástralo (o muévelo con las flechas) para desplazar los píxeles; <kbd>Supr</kbd> los borra, <kbd>Ctrl+C</kbd> / <kbd>Ctrl+V</kbd> copian y pegan (también entre fotogramas), <kbd>Esc</kbd> o <kbd>Intro</kbd> los fijan. Cambia de fotograma con <kbd>←</kbd> <kbd>→</kbd>. Guarda con <kbd>Ctrl+S</kbd>: Claude lee lo guardado.</p>
+    <section class="panel" id="duo" style="margin-top:12px" aria-label="Las dos clases">
+      <h2>Las dos clases, con el equipo de «Probar»</h2>
+      <div class="row" id="duoposes"></div>
+      <div class="duobox">
+        <figure><canvas id="duo1" width="40" height="34" style="width:160px;height:136px"></canvas><figcaption>Guerrero</figcaption></figure>
+        <figure><canvas id="duo2" width="40" height="34" style="width:160px;height:136px"></canvas><figcaption>Pícaro</figcaption></figure>
+        <figure><canvas id="duo3" width="80" height="34"></canvas><figcaption>Los dos a ×1</figcaption></figure>
+      </div>
+    </section>
   </div>
   <div class="panel">
     <h2>Color</h2>
@@ -139,7 +164,7 @@ kbd{font:12px ui-monospace,monospace;background:var(--chip);border:1px solid var
 </div>
 <script>
 (function(){
-const D = {"P":{"black":"#181425","navy":"#262b44","slate":"#3a4466","steel":"#5a6988","fog":"#8b9bb4","mist":"#c0cbdc","white":"#ffffff","plum":"#3e2731","rust":"#733e39","clay":"#b86f50","tan":"#e4a672","sand":"#ead4aa","brick":"#be4a2f","amber":"#d77643","skin":"#e8b796","skinS":"#c28569","wine":"#a22633","red":"#e43b44","hot":"#ff0044","grape":"#68386c","rose":"#b55088","coral":"#f6757a","orange":"#f77622","gold":"#feae34","lemon":"#fee761","deep":"#193c3e","forest":"#265c42","leaf":"#3e8948","lime":"#63c74d","ocean":"#124e89","sky":"#0099db","cyan":"#2ce8f5","bark":"#4f2f2d","oak":"#945a3c","umber":"#5c3a2e","cocoa":"#8f5640","ebony":"#2e1f27","mocha":"#6e4232"},"PELO":{"corto":[-1,-1,["..ooooo..",".o22333o.","o222222o.","o21......","o1.......",".o......."]],"largo":[-2,-1,["...ooooo..","..o22333o.",".o222222o.","o221......","o221......","o21.......","o21.......","o21.......","o21.......","o21.......",".oo......."]],"coleta":[-3,-1,["....ooooo..","...o22333o.","..o222222o.","oo221......","o221.......","o21o.......","o1o........",".o........."]],"punta":[-1,-3,["..o.o.o..",".o2o3o3o.",".o232323o",".o22333o.","o222222o.","o21......","o1......."]],"moño":[-2,-3,[".ooo......","o232o.....","o1222ooo..",".o122333o.",".o222222o.",".o21......",".o1......."]],"calvo":[0,0,[]]},"BARBA":[2,5,["1....","12.21","12222",".o22o"]],"TOCADO":{"casco":[-1,-2,{"o":"#181425","1":"#3a4466","2":"#5a6988","3":"#8b9bb4","4":"#c0cbdc"},["..ooooo..",".o23443o.","o2223332o","o1222222o","o1ooooooo","o1o......","o1o......",".o......."]],"capucha":[-2,-2,{"o":"#160c16","1":"#3e2731","2":"#4f2a52","3":"#68386c"},["..oooooo..",".o223332o.","o22223333o","o2221ooo.o","o221o.....","o221o.....","o221o.....","o2221o....",".o2221oo..","..ooooo..."]],"sombrero":[-3,-7,{"o":"#181425","1":"#262b44","2":"#173a66","3":"#124e89","y":"#feae34"},["......oo......",".....o3o......","....o23o......","....o233o.....","...o2233o.....","...o2y23o.....","..o22223o.....",".o2222223oo...","oo111111111oo.",".ooooooooooo.."]],"gorra":[-1,-3,{"o":"#181425","1":"#265c42","2":"#3e8948","3":"#63c74d","r":"#e43b44","R":"#a22633"},["oRr......",".oRr.....","..oooooo.",".o122332o","o12222222o",".oooooooo."]]},"TIER":{"común":[["#181425","#3a4466","#5a6988","#8b9bb4"],["#4f2f2d","#945a3c"]],"raro":[["#181425","#5a6988","#8b9bb4","#c0cbdc"],["#262b44","#3a4466"]],"legendario":[["#4f2f2d","#945a3c","#d77643","#feae34"],["#a22633","#e43b44"]]},"HAIR":{"negro":["#181425","#262b44","#3a4466","#5a6988"],"castaño":["#181425","#3e2731","#733e39","#945a3c"],"pelirrojo":["#3e2731","#733e39","#be4a2f","#d77643"],"rubio":["#733e39","#d77643","#feae34","#fee761"],"canoso":["#3a4466","#5a6988","#8b9bb4","#c0cbdc"]},"SKINS":[["#c28569","#e8b796"],["#b86f50","#e4a672"],["#8f5640","#b86f50"],["#5c3a2e","#6e4232"]],"CLASE":{"guerrero":null,"picaro":["#22121f","#3e2731","#4f2a52","#68386c","#8a4d8e"],"mago":["#262b44","#173a66","#124e89","#1a6bb0","#0099db"],"clerigo":["#3a4466","#5a6988","#8b9bb4","#c0cbdc","#ffffff"],"explorador":["#193c3e","#1f4a35","#265c42","#3e8948","#63c74d"]},"INK":"#3a3038","contra":[[null,null,null,null,null,null,null,"#050309","#050309","#050309","#050309","#050309",null,null,null],[null,null,null,null,null,null,"#050309","#2e513a","#4a8049","#4a8049","#4a8049","#4a8049","#050309",null,null],[null,null,null,null,null,"#050309","#4a8049","#4a8049","#4a8049","#4a8049","#4a8049","#4a8049","#4a8049","#050309",null],[null,null,null,null,null,"#050309","#4a8049","#4a8049","#4a8049","#4a8049","#4a8049","#4a8049","#4a8049","#4a8049","#050309"],[null,null,null,null,null,"#050309","#2e513a","#2e513a","#4a8049","#4a8049","#4a8049","#2e513a","#372e33","#4a8049","#050309"],[null,null,null,null,null,"#050309","#2e513a","#2e513a","#4a8049","#4a8049","#2e513a","#4a3532","#18121c","#362526","#050309"],[null,null,"#050309","#050309","#050309","#2e513a","#2e513a","#2e513a","#4a8049","#4a8049","#2e513a","#6e5748","#372e33","#4a3532","#050309"],[null,"#050309","#362526","#5a443c","#251b25","#172c2a","#4a8049","#2e513a","#4a8049","#4a8049","#4a8049","#5a443c","#4a3532","#4a3532","#050309"],[null,"#050309","#4a3532","#6e5748","#4a3532","#251b25","#172c2a","#4a8049","#4a8049","#4a8049","#4a8049","#5a443c","#5a443c","#362526","#050309"],[null,null,"#050309","#4a3532","#362526","#172c2a","#2e513a","#2e513a","#2e513a","#2e513a","#4a8049","#2e513a","#251b25","#050309",null],[null,"#050309","#5a443c","#5a443c","#372e33","#4a8049","#4a8049","#4a8049","#2e513a","#2e513a","#2e513a","#2e513a","#2e513a","#050309",null],[null,"#050309","#6e5748","#362526","#2e513a","#4a8049","#2e513a","#2e513a","#251b25","#251b25","#251b25","#18121c","#362526","#050309",null],["#050309","#5a443c","#5a443c","#18121c","#2e513a","#172c2a","#251b25","#18121c","#5a443c","#5a443c","#4a3532","#362526","#4a3532","#050309",null],["#050309","#6e5748","#5a443c","#18121c","#2e513a","#4a3532","#251b25","#070516","#4a3532","#362526","#362526","#5a443c","#6e5748","#050309",null],["#050309","#4a3532","#4a3532","#18121c","#251b25","#5a443c","#4a3532","#18121c","#251b25","#362526","#372e33","#6e5748","#6e5748","#251b25","#050309"],[null,"#050309","#362526","#2e513a","#172c2a","#251b25","#4a3532","#5a443c","#4a3532","#18121c","#362526","#5f7962","#5a443c","#18121c","#050309"],[null,null,"#050309","#4a8049","#172c2a","#172c2a","#251b25","#372e33","#362526","#4a3532","#5a443c","#6e5748","#5a443c","#18121c","#050309"],[null,null,"#050309","#4a8049","#172c2a","#172c2a","#251b25","#362526","#5a443c","#6e5748","#5a443c","#5a443c","#6e5748","#070516","#050309"],[null,null,"#050309","#4a8049","#172c2a","#172c2a","#18121c","#251b25","#362526","#362526","#18121c","#18121c","#18121c","#050309",null],[null,null,"#050309","#4a8049","#172c2a","#172c2a","#18121c","#251b25","#362526","#251b25","#18121c","#251b25","#050309",null,null],[null,null,"#050309","#2e513a","#050309","#050309","#070516","#251b25","#362526","#18121c","#18121c","#251b25","#050309",null,null],[null,null,null,"#050309",null,null,"#050309","#372e33","#372e33","#18121c","#251b25","#362526","#050309",null,null],[null,null,null,null,null,null,"#050309","#251b25","#372e33","#362526","#251b25","#251b25","#251b25","#050309",null],[null,null,null,null,null,null,"#050309","#050309","#050309","#050309","#050309","#050309","#050309","#050309",null]],"ropa":["#490d0c","#651516","#851c1d","#a21a1b","#2a1a29","#3a283a","#56305d"],"piel":["#985740","#c07254"],"bota":["#3d2015","#502b1b","#6b412e","#311911","#482a1f","#6d4032"],"pal":[],"poses":{}};
+const D = {"P":{"black":"#181425","navy":"#262b44","slate":"#3a4466","steel":"#5a6988","fog":"#8b9bb4","mist":"#c0cbdc","white":"#ffffff","plum":"#3e2731","rust":"#733e39","clay":"#b86f50","tan":"#e4a672","sand":"#ead4aa","brick":"#be4a2f","amber":"#d77643","skin":"#e8b796","skinS":"#c28569","wine":"#a22633","red":"#e43b44","hot":"#ff0044","grape":"#68386c","rose":"#b55088","coral":"#f6757a","orange":"#f77622","gold":"#feae34","lemon":"#fee761","deep":"#193c3e","forest":"#265c42","leaf":"#3e8948","lime":"#63c74d","ocean":"#124e89","sky":"#0099db","cyan":"#2ce8f5","bark":"#4f2f2d","oak":"#945a3c","umber":"#5c3a2e","cocoa":"#8f5640","ebony":"#2e1f27","mocha":"#6e4232"},"PELO":{"corto":[-1,-1,["..ooooo..",".o22333o.","o222222o.","o21......","o1.......",".o......."]],"largo":[-2,-1,["...ooooo..","..o22333o.",".o222222o.","o221......","o221......","o21.......","o21.......","o21.......","o21.......","o21.......",".oo......."]],"coleta":[-3,-1,["....ooooo..","...o22333o.","..o222222o.","oo221......","o221.......","o21o.......","o1o........",".o........."]],"punta":[-1,-3,["..o.o.o..",".o2o3o3o.",".o232323o",".o22333o.","o222222o.","o21......","o1......."]],"moño":[-2,-3,[".ooo......","o232o.....","o1222ooo..",".o122333o.",".o222222o.",".o21......",".o1......."]],"calvo":[0,0,[]]},"BARBA":[2,5,["1....","12.21","12222",".o22o"]],"TOCADO":{"casco":[-1,-2,{"o":"#181425","1":"#3a4466","2":"#5a6988","3":"#8b9bb4","4":"#c0cbdc"},["..ooooo..",".o23443o.","o2223332o","o1222222o","o1ooooooo","o1o......","o1o......",".o......."]],"capucha":[-4,-2,{"o":"#150913","1":"#2a1a29","2":"#56305d","3":"#68386c"},["....ooooo...","...o22223o..","..o2222233o.",".o12222223o.",".o121....3o.",".o121....3o.",".o121....3o.",".o121....3o.",".o1221...o..","o1122221o...","o11222221o..",".oo11111o..."]],"sombrero":[-3,-7,{"o":"#181425","1":"#262b44","2":"#173a66","3":"#124e89","y":"#feae34"},["......oo......",".....o3o......","....o23o......","....o233o.....","...o2233o.....","...o2y23o.....","..o22223o.....",".o2222223oo...","oo111111111oo.",".ooooooooooo.."]],"gorra":[-1,-3,{"o":"#181425","1":"#265c42","2":"#3e8948","3":"#63c74d","r":"#e43b44","R":"#a22633"},["oRr......",".oRr.....","..oooooo.",".o122332o","o12222222o",".oooooooo."]]},"TIER":{"común":[["#181425","#3a4466","#5a6988","#8b9bb4"],["#4f2f2d","#945a3c"]],"raro":[["#181425","#5a6988","#8b9bb4","#c0cbdc"],["#262b44","#3a4466"]],"legendario":[["#4f2f2d","#945a3c","#d77643","#feae34"],["#a22633","#e43b44"]]},"HAIR":{"negro":["#181425","#262b44","#3a4466","#5a6988"],"castaño":["#181425","#3e2731","#733e39","#945a3c"],"pelirrojo":["#3e2731","#733e39","#be4a2f","#d77643"],"rubio":["#733e39","#d77643","#feae34","#fee761"],"canoso":["#3a4466","#5a6988","#8b9bb4","#c0cbdc"]},"SKINS":[["#c28569","#e8b796"],["#b86f50","#e4a672"],["#8f5640","#b86f50"],["#5c3a2e","#6e4232"]],"CLASE":{"guerrero":null,"picaro":["#22121f","#3e2731","#4f2a52","#68386c","#8a4d8e"],"mago":["#262b44","#173a66","#124e89","#1a6bb0","#0099db"],"clerigo":["#3a4466","#5a6988","#8b9bb4","#c0cbdc","#ffffff"],"explorador":["#193c3e","#1f4a35","#265c42","#3e8948","#63c74d"]},"INK":"#3a3038","contra":[[null,null,null,null,null,null,null,"#050309","#050309","#050309","#050309","#050309",null,null,null],[null,null,null,null,null,null,"#050309","#2e513a","#4a8049","#4a8049","#4a8049","#4a8049","#050309",null,null],[null,null,null,null,null,"#050309","#4a8049","#4a8049","#4a8049","#4a8049","#4a8049","#4a8049","#4a8049","#050309",null],[null,null,null,null,null,"#050309","#4a8049","#4a8049","#4a8049","#4a8049","#4a8049","#4a8049","#4a8049","#4a8049","#050309"],[null,null,null,null,null,"#050309","#2e513a","#2e513a","#4a8049","#4a8049","#4a8049","#2e513a","#372e33","#4a8049","#050309"],[null,null,null,null,null,"#050309","#2e513a","#2e513a","#4a8049","#4a8049","#2e513a","#4a3532","#18121c","#362526","#050309"],[null,null,"#050309","#050309","#050309","#2e513a","#2e513a","#2e513a","#4a8049","#4a8049","#2e513a","#6e5748","#372e33","#4a3532","#050309"],[null,"#050309","#362526","#5a443c","#251b25","#172c2a","#4a8049","#2e513a","#4a8049","#4a8049","#4a8049","#5a443c","#4a3532","#4a3532","#050309"],[null,"#050309","#4a3532","#6e5748","#4a3532","#251b25","#172c2a","#4a8049","#4a8049","#4a8049","#4a8049","#5a443c","#5a443c","#362526","#050309"],[null,null,"#050309","#4a3532","#362526","#172c2a","#2e513a","#2e513a","#2e513a","#2e513a","#4a8049","#2e513a","#251b25","#050309",null],[null,"#050309","#5a443c","#5a443c","#372e33","#4a8049","#4a8049","#4a8049","#2e513a","#2e513a","#2e513a","#2e513a","#2e513a","#050309",null],[null,"#050309","#6e5748","#362526","#2e513a","#4a8049","#2e513a","#2e513a","#251b25","#251b25","#251b25","#18121c","#362526","#050309",null],["#050309","#5a443c","#5a443c","#18121c","#2e513a","#172c2a","#251b25","#18121c","#5a443c","#5a443c","#4a3532","#362526","#4a3532","#050309",null],["#050309","#6e5748","#5a443c","#18121c","#2e513a","#4a3532","#251b25","#070516","#4a3532","#362526","#362526","#5a443c","#6e5748","#050309",null],["#050309","#4a3532","#4a3532","#18121c","#251b25","#5a443c","#4a3532","#18121c","#251b25","#362526","#372e33","#6e5748","#6e5748","#251b25","#050309"],[null,"#050309","#362526","#2e513a","#172c2a","#251b25","#4a3532","#5a443c","#4a3532","#18121c","#362526","#5f7962","#5a443c","#18121c","#050309"],[null,null,"#050309","#4a8049","#172c2a","#172c2a","#251b25","#372e33","#362526","#4a3532","#5a443c","#6e5748","#5a443c","#18121c","#050309"],[null,null,"#050309","#4a8049","#172c2a","#172c2a","#251b25","#362526","#5a443c","#6e5748","#5a443c","#5a443c","#6e5748","#070516","#050309"],[null,null,"#050309","#4a8049","#172c2a","#172c2a","#18121c","#251b25","#362526","#362526","#18121c","#18121c","#18121c","#050309",null],[null,null,"#050309","#4a8049","#172c2a","#172c2a","#18121c","#251b25","#362526","#251b25","#18121c","#251b25","#050309",null,null],[null,null,"#050309","#2e513a","#050309","#050309","#070516","#251b25","#362526","#18121c","#18121c","#251b25","#050309",null,null],[null,null,null,"#050309",null,null,"#050309","#372e33","#372e33","#18121c","#251b25","#362526","#050309",null,null],[null,null,null,null,null,null,"#050309","#251b25","#372e33","#362526","#251b25","#251b25","#251b25","#050309",null],[null,null,null,null,null,null,"#050309","#050309","#050309","#050309","#050309","#050309","#050309","#050309",null]],"ropa":["#490d0c","#651516","#851c1d","#a21a1b","#2a1a29","#3a283a","#56305d"],"piel":["#985740","#c07254"],"bota":["#3d2015","#502b1b","#6b412e","#311911","#482a1f","#6d4032"],"pal":[],"poses":{}};
 const P = D.P, TIER = D.TIER, HAIR = D.HAIR, INK = D.INK, SKINS = D.SKINS, CLASE = D.CLASE;
 const CH = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 for (const k in D.poses) D.poses[k].forEach(f => { f.g = f.g.map(r => typeof r === 'string' ? [...r].map(c => c === '.' ? null : D.pal[CH.indexOf(c)]) : r); });
@@ -315,7 +340,7 @@ const OPC = [
     {k:'pelo', l:'Pelo', o:[['calvo','Calvo'],['corto','Corto'],['largo','Largo'],['coleta','Coleta'],['punta','En punta'],['moño','Moño']]},
     {k:'color', l:'Color del pelo', o:[['negro','Negro'],['castaño','Castaño'],['pelirrojo','Pelirrojo'],['rubio','Rubio'],['canoso','Canoso']], sw:v => HAIR[v][2]},
     {k:'barba', l:'Barba', o:[[false,'Sin barba'],[true,'Con barba']]},
-    {k:'tocado', l:'Tocado (aspecto de su clase)', o:[[null,'Ninguno'],['casco','Casco'],['capucha','Capucha · pícaro',1],['sombrero','Sombrero · mago',1],['gorra','Gorra · explorador',1]]},
+    {k:'tocado', l:'Tocado (aspecto de su clase)', o:[[null,'Ninguno'],['casco','Casco'],['capucha','Capucha · pícaro'],['sombrero','Sombrero · mago',1],['gorra','Gorra · explorador',1]]},
   ]},
   {h:'Equipo', items:[
     {k:'arma', l:'Arma', o:[[null,'Sin arma'],['espada:común','Espada'],['espada:raro','Espada rara'],['espada:legendario','Espada legendaria'],['hacha:común','Hacha'],['hacha:raro','Hacha rara'],['maza:común','Maza'],['maza:legendario','Maza legendaria'],['daga:común','Dos dagas']]},
@@ -403,7 +428,9 @@ function tick(t){
   draw(x1, list, 1); draw(x3, list, 3);
   requestAnimationFrame(tick);
 }
-window.PROBADOR = {setPoses(p, base){ D.poses = p; D.baseClase = base || null; sync(); }, frameInfo, defaults, compose: fr => heroe(opts(), fr, true), getClase: () => st.clase, onClase: null, onChange: null};
+window.PROBADOR = {setPoses(p, base){ D.poses = p; D.baseClase = base || null; sync(); }, frameInfo, defaults, compose: fr => heroe(opts(), fr, true),
+  // Como compose, pero para una clase concreta con su propia hoja (sin recolorear su ropa): la vista de las dos clases.
+  composeAs(fr, clase){ const o = Object.assign(opts(), {clase}), prev = D.baseClase; D.baseClase = clase; try { return heroe(o, fr, true); } finally { D.baseClase = prev; } }, getClase: () => st.clase, onClase: null, onChange: null};
 sync(); requestAnimationFrame(tick);
 
 })();
@@ -427,6 +454,9 @@ const grupo = f => claseDe(f) + ' ' + (f.pose || 'otros');
 const CNAME = {guerrero: '', h2: '', picaro: 'pícaro · '};
 const GNAME = g => { const [c, ...r] = g.split(' '), p = r.join(' '); return (CNAME[c] !== undefined ? CNAME[c] : c + ' · ') + p + (c === 'h2' ? ' (hoja 2)' : ''); };
 let pvPose = 'guerrero andar', pvFps = 8;
+let claseSel = 'guerrero', duoPose = 'andar', duoVer = 0;
+const enClase = f => claseSel === 'todas' || claseDe(f) === claseSel || (claseSel === 'guerrero' && claseDe(f) === 'h2');
+const duoCache = new Map();
 const ANC = [['escudo', 'Escudo', '#b5651d'], ['hombro', 'Hombrera', '#7048e8'], ['cuello', 'Cuello', '#d6336c'], ['capa', 'Capa', '#1098ad']];
 let ancKind = 'escudo';
 // Selección: un recuadro que se puede arrastrar. Al moverla, los píxeles «flotan» (buf) hasta fijarlos.
@@ -451,7 +481,7 @@ function snapshot(){ const f = F(); hist[f.id] = hist[f.id] || {u:[], r:[]}; con
 function restore(s){ const o = JSON.parse(s); F().g = o.g; F().mano = o.mano; F().cabeza = o.cabeza || null; F().anclas = o.anclas || null; }
 function undo(){ sel = null; const f = F(), h = f && hist[f.id]; if (!h || !h.u.length) return; h.r.push(JSON.stringify({g: f.g, mano: f.mano, cabeza: f.cabeza, anclas: f.anclas})); restore(h.u.pop()); mark(); }
 function redo(){ sel = null; const f = F(), h = f && hist[f.id]; if (!h || !h.r.length) return; h.u.push(JSON.stringify({g: f.g, mano: f.mano, cabeza: f.cabeza, anclas: f.anclas})); restore(h.r.pop()); mark(); }
-function mark(){ dirty.add(F().id); status('Cambios sin guardar', 'dirty'); $('save').disabled = !db; render(); }
+function mark(){ duoVer++; dirty.add(F().id); status('Cambios sin guardar', 'dirty'); $('save').disabled = !db; render(); }
 const pr = x => { const f = Math.floor(x), d = x - f; return d > .5 ? f+1 : d < .5 ? f : (f % 2 === 0 ? f : f+1); };
 function arma(g, gx, gy, ang){
   const dx = Math.cos(ang*Math.PI/180), dy = Math.sin(ang*Math.PI/180);
@@ -500,12 +530,21 @@ function render(){
   }
   renderList();
 }
+function stepFrame(dir){ const vis = frames.map((f, i) => i).filter(i => enClase(frames[i])); if (!vis.length) return; const j = vis.indexOf(cur); cur = vis[((j < 0 ? 0 : j + dir) + vis.length) % vis.length]; render(); }
+function renderClases(){
+  const box = $('clases'); box.textContent = '';
+  [['guerrero', 'Guerrero'], ['picaro', 'Pícaro'], ['todas', 'Todas']].forEach(([c, l]) => { const b = document.createElement('button'); b.type = 'button'; b.id = 'c-' + c; b.textContent = l; b.setAttribute('aria-pressed', String(c === claseSel));
+    b.addEventListener('click', () => { dropSel(); claseSel = c; const i = frames.findIndex(enClase); if (i >= 0 && !enClase(frames[cur])) cur = i;
+      if (c !== 'todas') pvPose = c + ' andar'; renderClases(); renderPoses(); render(); }); box.appendChild(b); });
+}
 function renderList(){
   if (frames.length) $('use').checked = !F().fuera;
   const box = $('frames'); box.textContent = '';
   if (!frames.length){ const p = document.createElement('p'); p.className = 'help'; p.textContent = 'Todavía no hay fotogramas. Claude los carga desde la hoja calcada.'; box.appendChild(p); return; }
+  let prevG = null;
   frames.forEach((f, i) => {
-    if (i === 0 || grupo(frames[i-1]) !== grupo(f)){ const h = document.createElement('div'); h.className = 'help'; h.style.marginTop = '6px'; h.textContent = GNAME(grupo(f)); box.appendChild(h); }
+    if (!enClase(f)) return;
+    if (grupo(f) !== prevG){ prevG = grupo(f); const h = document.createElement('div'); h.className = 'help'; h.style.marginTop = '6px'; h.textContent = GNAME(grupo(f)); box.appendChild(h); }
     const b = document.createElement('button'); b.className = 'frame'; b.type = 'button'; b.setAttribute('aria-pressed', String(i === cur)); b.id = 'f-' + f.id;
     const c = document.createElement('canvas'); c.width = f.g[0].length; c.height = f.g.length; c.style.width = (c.width*1.5) + 'px'; c.style.height = (c.height*1.5) + 'px';
     drawGrid(c.getContext('2d'), f.g, 1);
@@ -519,7 +558,7 @@ function renderList(){
 function seqOf(p){ return frames.filter(f => grupo(f) === p && !f.fuera); }
 function renderPoses(){
   const box = $('pvposes'); box.textContent = '';
-  const gs = [...new Set(frames.map(grupo))];
+  const gs = [...new Set(frames.filter(enClase).map(grupo))];
   if (!gs.includes(pvPose) && gs.length) pvPose = gs.includes('andar') ? 'andar' : gs[0];
   gs.forEach(gname => { const b = document.createElement('button'); b.type = 'button'; b.id = 'pv-' + gname.replace(/\W+/g, '-'); b.textContent = GNAME(gname);
     b.setAttribute('aria-pressed', String(gname === pvPose)); b.addEventListener('click', () => { pvPose = gname; renderPoses(); }); box.appendChild(b); });
@@ -538,10 +577,30 @@ function preview(t){
     for (const cv of [$('pv1'), $('pv3')]){ const c = cv.getContext('2d'); c.fillStyle = '#e6e0cc'; c.fillRect(0, 0, 40, 34);
       drawGrid(c, g, 1, Math.round(20 - footX(g)), 33 - g.length); }
   }
+  drawDuo(t);
   requestAnimationFrame(preview);
 }
+function duoFrame(clase, t){
+  const seq = frames.filter(f => claseDe(f) === clase && f.pose === duoPose && !f.fuera);
+  if (!seq.length) return null;
+  const f = seq[Math.floor(t * pvFps / 1000) % seq.length], key = f.id + '|' + duoVer;
+  if (!duoCache.has(key)){ let g = f.g;
+    if (window.PROBADOR && $('arm').checked){ try { g = PROBADOR.composeAs(toFr(f), clase).g; } catch (e) {} }
+    if (duoCache.size > 400) duoCache.clear(); duoCache.set(key, trimG(g)); }
+  return duoCache.get(key);
+}
+function drawDuo(t){
+  const gs = ['guerrero', 'picaro'].map(c => duoFrame(c, t));
+  [['duo1', [gs[0]]], ['duo2', [gs[1]]], ['duo3', gs]].forEach(([id, list]) => { const cv = $(id), c = cv.getContext('2d'); c.fillStyle = '#e6e0cc'; c.fillRect(0, 0, cv.width, cv.height);
+    list.forEach((g, i) => { if (g) drawGrid(c, g, 1, Math.round((i + .5) * cv.width / list.length - footX(g)), 33 - g.length); }); });
+}
+function renderDuo(){
+  const box = $('duoposes'); box.textContent = '';
+  [['quieto', 'Quieto'], ['andar', 'Andar'], ['ataque', 'Ataque'], ['herido', 'Herido'], ['caida', 'Caída'], ['celebrar', 'Celebrar']].forEach(([p, l]) => { const b = document.createElement('button'); b.type = 'button'; b.id = 'duo-' + p; b.textContent = l;
+    b.setAttribute('aria-pressed', String(p === duoPose)); b.addEventListener('click', () => { duoPose = p; renderDuo(); }); box.appendChild(b); });
+}
 const TOOLS = [['pen','Lápiz','b'],['eraser','Goma','e'],['picker','Cuentagotas','i'],['fill','Cubo','g'],['hand','Mano del arma','h'],['head','Cabeza','k'],['anc','Anclas','a'],['select','Seleccionar','m']];
-TOOLS.forEach(([id, l]) => { const b = document.createElement('button'); b.type = 'button'; b.id = 't-' + id; b.textContent = l; b.addEventListener('click', () => { tool = id; syncTools(); }); $('tools').appendChild(b); });
+TOOLS.forEach(([id, l, key]) => { const b = document.createElement('button'); b.type = 'button'; b.id = 't-' + id; b.title = l + ' (' + key.toUpperCase() + ')'; b.append(l + ' '); const kb = document.createElement('kbd'); kb.textContent = key.toUpperCase(); b.appendChild(kb); b.addEventListener('click', () => { tool = id; syncTools(); }); $('tools').appendChild(b); });
 function syncTools(){ if (tool !== 'select' && typeof dropSel === 'function') dropSel(); TOOLS.forEach(([id]) => $('t-' + id).setAttribute('aria-pressed', String(id === tool))); $('ancsel').hidden = tool !== 'anc'; if (typeof render === 'function' && frames.length) render(); }
 function setColor(c){ color = c; $('curc').style.background = c; $('curhex').textContent = c; document.querySelectorAll('.sw').forEach(s => s.setAttribute('aria-pressed', String(s.dataset.c === c))); }
 function swatch(c, parent){ const b = document.createElement('button'); b.className = 'sw'; b.type = 'button'; b.dataset.c = c; b.title = c; b.style.background = c; b.addEventListener('click', () => { setColor(c); if (tool !== 'pen' && tool !== 'fill'){ tool = 'pen'; syncTools(); } }); parent.appendChild(b); }
@@ -599,8 +658,8 @@ document.addEventListener('keydown', e => {
     if (e.key === 'Escape' || e.key === 'Enter'){ dropSel(); render(); return; }
     if (e.key === 'Delete' || e.key === 'Backspace'){ e.preventDefault(); liftSel(); sel.buf = null; sel = null; mark(); return; }
   }
-  if (e.key === 'ArrowRight' && frames.length){ dropSel(); cur = (cur + 1) % frames.length; render(); }
-  if (e.key === 'ArrowLeft' && frames.length){ dropSel(); cur = (cur - 1 + frames.length) % frames.length; render(); }
+  if (e.key === 'ArrowRight' && frames.length){ dropSel(); stepFrame(1); }
+  if (e.key === 'ArrowLeft' && frames.length){ dropSel(); stepFrame(-1); }
 });
 ['onion','gridl','arm'].forEach(id => $(id).addEventListener('change', render));
 $('undo').addEventListener('click', undo); $('redo').addEventListener('click', redo);
@@ -661,9 +720,9 @@ function view(v){
   if (v === 'edit') render();
 }
 PROBADOR.onClase = () => setTimeout(buildPoses, 0);
-let repinta = 0; PROBADOR.onChange = () => { if (!$('editar').hidden && frames.length){ cancelAnimationFrame(repinta); repinta = requestAnimationFrame(render); } };
+let repinta = 0; PROBADOR.onChange = () => { duoVer++; if (!$('editar').hidden && frames.length){ cancelAnimationFrame(repinta); repinta = requestAnimationFrame(render); } };
 $('v-edit').addEventListener('click', () => view('edit')); $('v-probar').addEventListener('click', () => view('probar'));
-syncTools(); setColor(color); render(); requestAnimationFrame(preview);
+renderClases(); renderDuo(); syncTools(); setColor(color); render(); requestAnimationFrame(preview);
 (async () => {
   const t = setTimeout(() => { if (!frames.length) status('No llegan los fotogramas. Recarga la página.', 'dirty'); }, 10000);
   db = window.claude ? await claude.use('db') : null;
@@ -678,7 +737,7 @@ syncTools(); setColor(color); render(); requestAnimationFrame(preview);
     frames.sort((a, b) => a.orden - b.orden);
     cur = Math.max(0, frames.findIndex(f => f.id === curId));
     if (!dirty.size) status(frames.length ? frames.length + ' fotogramas' : 'Sin fotogramas todavía');
-    calcoPalette(); renderPoses(); render();
+    duoVer++; calcoPalette(); renderPoses(); render();
   }, err => status('Error leyendo los fotogramas (' + err.code + '). Recarga la página.', 'dirty'));
 })();
 </script>

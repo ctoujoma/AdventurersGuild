@@ -175,7 +175,7 @@ const OPC = [
     {k:'pelo', l:'Pelo', o:[['calvo','Calvo'],['corto','Corto'],['largo','Largo'],['coleta','Coleta'],['punta','En punta'],['moño','Moño']]},
     {k:'color', l:'Color del pelo', o:[['negro','Negro'],['castaño','Castaño'],['pelirrojo','Pelirrojo'],['rubio','Rubio'],['canoso','Canoso']], sw:v => HAIR[v][2]},
     {k:'barba', l:'Barba', o:[[false,'Sin barba'],[true,'Con barba']]},
-    {k:'tocado', l:'Tocado (aspecto de su clase)', o:[[null,'Ninguno'],['casco','Casco'],['capucha','Capucha · pícaro',1],['sombrero','Sombrero · mago',1],['gorra','Gorra · explorador',1]]},
+    {k:'tocado', l:'Tocado (aspecto de su clase)', o:[[null,'Ninguno'],['casco','Casco'],['capucha','Capucha · pícaro'],['sombrero','Sombrero · mago',1],['gorra','Gorra · explorador',1]]},
   ]},
   {h:'Equipo', items:[
     {k:'arma', l:'Arma', o:[[null,'Sin arma'],['espada:común','Espada'],['espada:raro','Espada rara'],['espada:legendario','Espada legendaria'],['hacha:común','Hacha'],['hacha:raro','Hacha rara'],['maza:común','Maza'],['maza:legendario','Maza legendaria'],['daga:común','Dos dagas']]},
@@ -263,7 +263,9 @@ function tick(t){
   draw(x1, list, 1); draw(x3, list, 3);
   requestAnimationFrame(tick);
 }
-window.PROBADOR = {setPoses(p, base){ D.poses = p; D.baseClase = base || null; sync(); }, frameInfo, defaults, compose: fr => heroe(opts(), fr, true), getClase: () => st.clase, onClase: null, onChange: null};
+window.PROBADOR = {setPoses(p, base){ D.poses = p; D.baseClase = base || null; sync(); }, frameInfo, defaults, compose: fr => heroe(opts(), fr, true),
+  // Como compose, pero para una clase concreta con su propia hoja (sin recolorear su ropa): la vista de las dos clases.
+  composeAs(fr, clase){ const o = Object.assign(opts(), {clase}), prev = D.baseClase; D.baseClase = clase; try { return heroe(o, fr, true); } finally { D.baseClase = prev; } }, getClase: () => st.clase, onClase: null, onChange: null};
 sync(); requestAnimationFrame(tick);
 
 })();

@@ -254,3 +254,13 @@ En el quieto basta con borrar la espada y pintar otra en la mano. En el resto ha
 - **Celebrar del pícaro más pequeño:** los dibujos de la guía tienen la cabeza y el cuerpo más
   pequeños a igual altura (cabeza 4–5×6 frente a 5–6×8). Celebrar se recalca un 15 % más grande
   (`FGUIA=0.85`): cabeza como la del quieto. El ataque, igual, sigue algo menor; pendiente de decidir.
+
+## Capucha del pícaro y taller más cómodo (29 de noviembre)
+
+- **Capucha en 3/4** (ni de frente ni de perfil; `tools/bocetos/heroes/capucha.json`): lado cercano
+  ancho (nuca y oreja) a la izquierda, solo una tira estrecha del lado lejano a la derecha de la
+  cara, ala baja sobre la frente, abertura que deja ver ojo, nariz y boca, y caída sobre los
+  hombros. Se gira con la cabeza (RotSprite) como el resto de tocados. Ya no está en WIP.
+- **Taller:** barra de herramientas grande encima del lienzo (con su tecla), selector de clase
+  (Guerrero, Pícaro, Todas) que filtra lista, flechas y vista previa, y «Las dos clases»: guerrero y
+  pícaro haciendo la misma animación con el equipo elegido en «Probar».
