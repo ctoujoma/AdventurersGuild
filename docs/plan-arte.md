@@ -42,6 +42,14 @@ npm run build`.
 
 ## En curso
 
+- [x] **La tira de los encargos con calcos** (usuario, 29 de noviembre): los muertos que no
+      descansan, esqueletos o, con agua de por medio, ahogados (`Journey.wet`); el trol de piedra
+      de las bestias enormes, el gigante de la sierra. Encargos: 4 de 6 familias calcadas.
+- [ ] **Siguiente hoja (usuario):** contrabandistas (bandidos de marismas y, en la tira, los
+      bandidos) y el trol verde (bestia enorme de la tira y enemigo nuevo de expediciones), con
+      fondo transparente. Luego: culebra de agua, Reina del Juncal, saqueadores, ratas, gólem,
+      Dragona, grifo y los jefes viejos de los encargos (sierpe, Reina de la Cripta, dragona).
+
 - [x] **Esqueletos de las ruinas** (usuario, 29 de noviembre; hoja con fondo transparente,
       `esqueleto_calco.py`): calco exacto y, a tamaño de enemigo, a dos tercios promediando; un
       píxel rojo por ojo, siempre en su sitio, que se apaga al quedar tendido. También son los
