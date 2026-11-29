@@ -75,9 +75,18 @@ al cambiar un enemigo).
 - **Al ganar:** los enemigos que quedan en pie caen y el grupo lo celebra (`cheer` y saltitos) durante
   unos 3,6 s, con el paisaje parado, y luego sigue andando.
   - Vale para cualquier enemigo y rumbo.
-  - Solo hay animación de caída si el enemigo trae `seq.down`. Si no, pasa de golpe a `down`; hoy
-    ocurre con el bosque, que tiene la caída panza arriba.
+  - Solo hay animación de caída si el enemigo trae `seq.down`; si no, pasa de golpe a `down`. Hoy
+    la traen todos los calcados (bosque, sierra, el ahogado y los guardianes calcados); sin ella
+    quedan los de dibujo viejo de marismas y ruinas (sanguijuelas, arqueros, culebra, esqueletos,
+    incendiarios, ratas, gólem), hasta que lleguen sus hojas.
   - Al perder no hay ni caída ni celebración.
+- **Esbirros** (usuario, 28 de noviembre): los jefes y guardianes traen los suyos, que se ven y
+  pelean (cada uno su unidad `esbirro-N` en el motor; qué criatura, en `data/rivales.ts`). El
+  dibujo es el calco del enemigo de su rumbo (`minionArt`): lobos, lobos grises, jabalíes, trasgos,
+  sanguijuelas, ahogados, esqueletos. En el visor van en corrillo pegados al jefe (uno algo más
+  adelante, otro más atrás; con un jefe muy grande, medio delante de él para no salirse del
+  cuadro). En la pelea de jefe de los encargos (`world/battle.ts`), los esbirros del jefe salen con
+  su calco (`Fighter.beast`, `drawBeast`) en vez de los bandidos fantasma.
 - **Guardián:** la pelea sale con su dibujo (`expGuardianArt`, `rival.guardian`). El modo pelea busca
   la línea de pelea de esa hora del diario, no la última, porque detrás puede venir el botín.
 - **Grandes:** los de más de 50 px de ancho no se separan los 10 px extra, para que no se corten en

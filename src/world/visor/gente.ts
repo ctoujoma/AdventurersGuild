@@ -4,7 +4,8 @@
  * con estocada, destello y retroceso del que lo recibe, cifras de daño que suben y, de vez en
  * cuando, uno que cae. Los muñecos son los de verdad (`heroSprites`, `fightSprites`, `foeArt`).
  */
-import { deathOf, expFoeArt, expGuardianArt } from '../../art/expFoes';
+import { deathOf, expFoeArt, expGuardianArt, minionArt } from '../../art/expFoes';
+import { expRival } from '../../data/rivales';
 import { foeArt, type FoeArt, type FoePose } from '../../art/foes';
 import type { Dress } from '../../data/custom';
 import {
@@ -254,17 +255,40 @@ export class Gente {
     const lead = Math.round(e.w / 2 - dir * 8);
     const heroX = (i: number) => lead - dir * i * (GAP + 2);
     const foeXs: number[] = [];
-    let fx = lead + dir * Math.max(27, 10 + Math.ceil((foes[0]?.span ?? 0) / 2));
+    // Con esbirros detrás, el jefe un poco más allá (asoman por su lado de los héroes).
+    const behind = foes.length - mainFoes(m).length > 1 ? 8 : 0;
+    let fx = lead + dir * (behind + Math.max(27, 10 + Math.ceil((foes[0]?.span ?? 0) / 2)));
+    // Los esbirros van al final de la lista (`minionsOf`); el resto, el enemigo de la pelea.
+    const main = mainFoes(m).length;
     // Una manada (varios pequeños) va en corrillo, no en fila: más juntos y a distintas
     // profundidades (unos más atrás, otros más adelante).
-    const pack = foes.length > 1 && !foes.some((f) => f.big);
+    const pack = main > 1 && !foes.slice(0, main).some((f) => f.big);
     const DEPTH = [0, -4, 3];
-    const depth = (j: number) => (pack ? DEPTH[j % 3]! : 0);
-    for (const f of foes) {
+    // Los esbirros, en corrillo junto a su jefe: uno algo más adelante y otro más atrás.
+    const SIDE = [3, -5, 5, -3];
+    const depth = (j: number) => (j >= main ? SIDE[(j - main) % 4]! : pack ? DEPTH[j % 3]! : 0);
+    for (const f of foes.slice(0, main)) {
       // Los grandes, un poco más allá (el dragón ya ocupa media pantalla: no, que se cortaría).
       if (f.big && f.span < 50) fx += dir * 10;
       foeXs.push(fx);
       fx += dir * (pack ? Math.round(f.span * 0.5) : f.span + 3);
+    }
+    // En corrillo junto al jefe: los de la fila de delante (se pintan encima), pegados a su
+    // espalda; los de la de atrás (los tapa él), asomando por su lado de los héroes, para que se
+    // vea que hay alguien detrás (usuario, 29 de noviembre).
+    const boss = foes[0];
+    const half = Math.round((boss?.span ?? 0) * 0.5);
+    for (let i = main; i < foes.length; i++) {
+      const k = i - main;
+      const span = foes[i]!.span;
+      const row = Math.floor(k / 2);
+      const x =
+        depth(i) < 0
+          ? (foeXs[0] ?? fx) - dir * (half - Math.round(span * 0.15) - row * 8)
+          : (foeXs[0] ?? fx) + dir * (half - 2 + row * 10);
+      // Que no se salgan del cuadro: con un jefe muy grande, se le ponen delante.
+      const room = Math.ceil(span / 2) + 3;
+      foeXs.push(dir > 0 ? Math.min(x, e.w - room - k * 7) : Math.max(x, room + k * 7));
     }
     // De atrás adelante (y los caídos, debajo).
     const order = foes
@@ -620,6 +644,26 @@ function seedNum(s: string): number {
 
 /** Los enemigos de una pelea del visor (siempre los mismos para la misma pelea). */
 function foesOf(m: MarchNow): FoeArt[] {
+  return [...mainFoes(m), ...minionsOf(m)];
+}
+
+/**
+ * Los esbirros que trae (usuario, 28 de noviembre: se ven junto a su jefe y pelean): tantos como
+ * unidades `esbirro` tiene la pelea de verdad, con el dibujo de su criatura (`data/rivales.ts`).
+ */
+function minionsOf(m: MarchNow): FoeArt[] {
+  if (!m.rival || !m.sim) return [];
+  const n = m.sim.units.filter((u) => u.side === 'e' && u.kind === 'esbirro').length;
+  const r = expRival(m.rival.heading, m.rival.idx, m.rival.guardian ? m.rival.idx : null);
+  if (!n || !r.minion) return [];
+  const art = minionArt(r.minion);
+  return Array.from({ length: n }, (_, j) =>
+    deathOf(art, Math.floor(hash(seedNum(`${m.seed}:esbirro:${m.hour}`) + j * 23) * 97)),
+  );
+}
+
+/** El enemigo de la pelea (el jefe, el guardián o la manada), sin sus esbirros. */
+function mainFoes(m: MarchNow): FoeArt[] {
   if (m.rival?.guardian) return [expGuardianArt(m.rival.heading, m.rival.idx)];
   if (m.rival) {
     const { art, count } = expFoeArt(m.rival.heading, m.rival.idx);

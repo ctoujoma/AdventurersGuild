@@ -130,5 +130,8 @@ def pie(g):
 an = [pie(g) for g in fr]; m = max(an)
 out = {'rey': [[[None] * (m - p) + r for r in g] for g, p in zip(fr, an)]}
 print([(len(g[0]), len(g)) for g in out['rey']])
+# Sin el halo del fondo de la hoja en el contorno (usuario, 29 de noviembre).
+from sin_halo import sin_halo
+out = {k: [sin_halo(g) for g in v] for k, v in out.items()}
 json.dump(out, open('rey_calco.json', 'w'))
 C.hoja(out, S + '/scratchpad/rey.png', esc=3)
