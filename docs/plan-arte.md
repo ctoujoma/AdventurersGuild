@@ -60,9 +60,14 @@ npm run build`.
 - [ ] **Siguiente:** saqueadores, ratas, gólem, Reina del Juncal y Dragona de Ceniza (guardianas de
       marismas y ruinas, hoy con el lobo enorme), grifo, alimañas de la tira y los jefes viejos de
       los encargos (sierpe, Reina de la Cripta, dragona).
-- **Tabla de progreso** (usuario: «después de cada avance con enemigos, vuelve a entregarme esa
-  tabla»): por enemigo, dónde se usa y el porcentaje por área. Se entrega en el chat tras cada pieza
-  (sale del glosario: `tools/glosario-enemigos.ts`).
+- **Tabla de progreso y plan por puntos** (usuario: «después de cada avance con enemigos, vuelve a
+  entregarme esa tabla»; «añade la tabla al bestiario y la vamos actualizando ahí»): sección
+  «Progreso de la conversión» del Bestiario del Jarro. Sale sola de las fichas al regenerar
+  (`tools/glosario-enemigos.ts`: por área, el plan con su estado y la tabla por enemigo). Tras cada
+  pieza: regenerar, republicar el artefacto y dar el resumen en el chat. El plan (`PLAN`): bosque,
+  sierra y marismas hechos; ruinas (saqueadores, ratas, gólem), guardianas sin dibujo (Reina del
+  Juncal, Dragona de Ceniza), jefes de las historias, alimañas de la tira, VFX por enemigo y el
+  rework HQ de los héroes (otro agente).
 
 - [x] **Esqueletos de las ruinas** (usuario, 29 de noviembre; hoja con fondo transparente,
       `esqueleto_calco.py`): calco exacto y, a tamaño de enemigo, a dos tercios promediando; un
