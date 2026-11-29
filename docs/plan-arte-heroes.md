@@ -242,3 +242,12 @@ En el quieto basta con borrar la espada y pintar otra en la mano. En el resto ha
 - Encargo del pícaro a la IA de imagen: hoja HQ del guerrero (estilo y tamaño), guerrero terminado
   a 24 px ×8 (cómo debe quedar), hoja guía con los mismos fotogramas. Cuerpo propio (más delgado y
   ágil), sin arma y con los dos puños cerrados (dos dagas), calvo y sin capucha (va como capa).
+
+## Pícaro (29 de noviembre)
+
+- La IA devolvió dos hojas: una ya pixelada (a ~24 px) y la hoja guía rellena en alta. El usuario se
+  queda con **ataque y celebrar de la guía** y el resto de la pixelada. Calcado con la piel del
+  guerrero (mismas familias para cabeza, puños y recolor). Ojo: los de la guía salen algo más
+  delgados (15–16 px frente a 18): retocar en el taller.
+- Taller por clases y «Probar» por clase; el equipo elegido en «Probar» se ve encima del lienzo al
+  dibujar (usuario).

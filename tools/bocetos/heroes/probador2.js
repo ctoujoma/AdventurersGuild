@@ -99,11 +99,11 @@ function pasteHead(g, L, fr, pad, key){
     const c = big[yy][xx]; if (c) g[Y][X] = c;
   }
 }
-function heroe(o, fr){
+function heroe(o, fr, keep){
   const pad = 12;
   let g = fr.g.map(r => r.slice());
   const m = {};
-  if (CLASE[o.clase]) Object.assign(m, rampMap(D.ropa, CLASE[o.clase]));
+  if (CLASE[o.clase] && o.clase !== D.baseClase) Object.assign(m, rampMap(D.ropa, CLASE[o.clase])); // la clase con su propia hoja no se recolorea
   if (o.piel !== null) Object.assign(m, rampMap(D.piel, SKINS[o.piel]));
   const [x0, y0, x1, y1] = fr.head, up = Math.abs(fr.cab[2]) < 60;
   if (o.coraza){
@@ -151,7 +151,7 @@ function heroe(o, fr){
     arma(g, pr(fr.hand[0])+pad, pr(fr.hand[1])+pad, fr.hand[2], k, met);
     if (k === 'daga' && ea) arma(g, pr(ea.x), pr(ea.y), fr.hand[2], 'daga', met);
   }
-  return trim(g);
+  return keep ? {g, pad} : trim(g);
 }
 // --- secuencias (en tics de 90 ms) ---
 const SEQ = {
@@ -164,7 +164,7 @@ const SEQ = {
 };
 const OPC = [
   {h:'Héroe', items:[
-    {k:'clase', l:'Clase', o:[['guerrero','Guerrero'],['picaro','Pícaro',1],['mago','Mago',1],['clerigo','Clérigo',1],['explorador','Explorador',1]]},
+    {k:'clase', l:'Clase', o:[['guerrero','Guerrero'],['picaro','Pícaro'],['mago','Mago',1],['clerigo','Clérigo',1],['explorador','Explorador',1]]},
     {k:'sexo', l:'Sexo', o:[['m','Hombre'],['f','Mujer',1]]},
   ]},
   {h:'Animación', items:[
@@ -202,7 +202,7 @@ OPC.forEach(sec => {
       if (it.sw){ const s = document.createElement('span'); s.className = 'sw'; s.style.background = it.sw(v); b.appendChild(s); }
       b.appendChild(document.createTextNode(label));
       if (wip){ b.disabled = true; const w = document.createElement('span'); w.className = 'wip'; w.textContent = 'WIP'; b.appendChild(w); }
-      b.addEventListener('click', () => { st[it.k] = v; sync(); });
+      b.addEventListener('click', () => { st[it.k] = v; if (it.k === 'clase' && window.PROBADOR && PROBADOR.onClase) PROBADOR.onClase(v); sync(); });
       (btns[it.k] = btns[it.k] || []).push([v, b]); row.appendChild(b);
     });
     fs.appendChild(row); box.appendChild(fs);
@@ -229,6 +229,7 @@ function sync(){
   document.getElementById('scene').style.background = bg;
   const o = opts(); cache = {};
   for (const k in D.poses) cache[k] = D.poses[k].map(fr => heroe(o, fr));
+  if (window.PROBADOR && PROBADOR.onChange) PROBADOR.onChange();
 }
 function seqFor(k, n){
   const r = [...Array(n).keys()];
@@ -262,7 +263,7 @@ function tick(t){
   draw(x1, list, 1); draw(x3, list, 3);
   requestAnimationFrame(tick);
 }
-window.PROBADOR = {setPoses(p){ D.poses = p; sync(); }, frameInfo, defaults};
+window.PROBADOR = {setPoses(p, base){ D.poses = p; D.baseClase = base || null; sync(); }, frameInfo, defaults, compose: fr => heroe(opts(), fr, true), getClase: () => st.clase, onClase: null, onChange: null};
 sync(); requestAnimationFrame(tick);
 
 })();
