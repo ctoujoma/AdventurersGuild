@@ -98,7 +98,7 @@ kbd{font:12px ui-monospace,monospace;background:var(--chip);border:1px solid var
   </div>
   <div>
     <div class="canvasbox"><canvas id="ed" width="512" height="512"></canvas></div>
-    <p class="help" style="margin-top:8px">Pinta píxel a píxel. <b>Lápiz</b> <kbd>B</kbd>, <b>goma</b> <kbd>E</kbd>, <b>cuentagotas</b> <kbd>I</kbd> (o clic derecho), <b>cubo</b> <kbd>G</kbd>, <b>mano del arma</b> <kbd>H</kbd>: clic en la empuñadura y arrastra hacia donde apunta la hoja. <b>Cabeza</b> <kbd>K</kbd>: clic en el centro de la cabeza y arrastra hacia la coronilla (el ángulo va de 15 en 15°; recta es 0°). <b>Anclas</b> <kbd>A</kbd>: elige escudo, hombrera, cuello (amuleto y broche) o capa y haz clic donde va; las de trazo discontinuo son las automáticas. Cambia de fotograma con <kbd>←</kbd> <kbd>→</kbd>. Guarda con <kbd>Ctrl+S</kbd>: Claude lee lo guardado.</p>
+    <p class="help" style="margin-top:8px">Pinta píxel a píxel. <b>Lápiz</b> <kbd>B</kbd>, <b>goma</b> <kbd>E</kbd>, <b>cuentagotas</b> <kbd>I</kbd> (o clic derecho), <b>cubo</b> <kbd>G</kbd>, <b>mano del arma</b> <kbd>H</kbd>: clic en la empuñadura y arrastra hacia donde apunta la hoja. <b>Cabeza</b> <kbd>K</kbd>: clic en el centro de la cabeza y arrastra hacia la coronilla (el ángulo va de 15 en 15°; recta es 0°). <b>Anclas</b> <kbd>A</kbd>: elige escudo, hombrera, cuello (amuleto y broche) o capa y haz clic donde va; las de trazo discontinuo son las automáticas. <b>Seleccionar</b> <kbd>M</kbd>: arrastra para marcar un recuadro y arrástralo (o muévelo con las flechas) para desplazar los píxeles; <kbd>Supr</kbd> los borra, <kbd>Ctrl+C</kbd> / <kbd>Ctrl+V</kbd> copian y pegan (también entre fotogramas), <kbd>Esc</kbd> o <kbd>Intro</kbd> los fijan. Cambia de fotograma con <kbd>←</kbd> <kbd>→</kbd>. Guarda con <kbd>Ctrl+S</kbd>: Claude lee lo guardado.</p>
   </div>
   <div class="panel">
     <h2>Color</h2>
@@ -425,6 +425,15 @@ const GNAME = g => g.startsWith('h2 ') ? g.slice(3) + ' (hoja 2)' : g;
 let pvPose = 'andar', pvFps = 8;
 const ANC = [['escudo', 'Escudo', '#b5651d'], ['hombro', 'Hombrera', '#7048e8'], ['cuello', 'Cuello', '#d6336c'], ['capa', 'Capa', '#1098ad']];
 let ancKind = 'escudo';
+// Selección: un recuadro que se puede arrastrar. Al moverla, los píxeles «flotan» (buf) hasta fijarlos.
+let sel = null, clip = null;
+const inSel = (x, y) => sel && x >= sel.x && x < sel.x + sel.w && y >= sel.y && y < sel.y + sel.h;
+function liftSel(){ if (!sel || sel.buf) return; const f = F(); snapshot();
+  sel.buf = Array.from({length: sel.h}, (_, j) => Array.from({length: sel.w}, (_, i) => { const r = f.g[sel.y + j]; const c = r ? r[sel.x + i] : null; if (r && sel.x + i >= 0 && sel.x + i < r.length) r[sel.x + i] = null; return c === undefined ? null : c; })); }
+function commitSel(){ if (!sel || !sel.buf) return; const f = F();
+  sel.buf.forEach((r, j) => r.forEach((c, i) => { const Y = sel.y + j, X = sel.x + i; if (c && f.g[Y] && X >= 0 && X < f.g[0].length) f.g[Y][X] = c; }));
+  sel.buf = null; mark(); }
+function dropSel(){ commitSel(); sel = null; }
 // Un fotograma del taller tal como lo usa el motor de capas (mismas coordenadas que el lienzo).
 function toFr(f){
   const inf = PROBADOR.frameInfo(f.g), m = f.mano;
@@ -436,8 +445,8 @@ function toFr(f){
 }
 function snapshot(){ const f = F(); hist[f.id] = hist[f.id] || {u:[], r:[]}; const h = hist[f.id]; h.u.push(JSON.stringify({g: f.g, mano: f.mano, cabeza: f.cabeza, anclas: f.anclas})); if (h.u.length > 80) h.u.shift(); h.r.length = 0; }
 function restore(s){ const o = JSON.parse(s); F().g = o.g; F().mano = o.mano; F().cabeza = o.cabeza || null; F().anclas = o.anclas || null; }
-function undo(){ const f = F(), h = f && hist[f.id]; if (!h || !h.u.length) return; h.r.push(JSON.stringify({g: f.g, mano: f.mano, cabeza: f.cabeza, anclas: f.anclas})); restore(h.u.pop()); mark(); }
-function redo(){ const f = F(), h = f && hist[f.id]; if (!h || !h.r.length) return; h.u.push(JSON.stringify({g: f.g, mano: f.mano, cabeza: f.cabeza, anclas: f.anclas})); restore(h.r.pop()); mark(); }
+function undo(){ sel = null; const f = F(), h = f && hist[f.id]; if (!h || !h.u.length) return; h.r.push(JSON.stringify({g: f.g, mano: f.mano, cabeza: f.cabeza, anclas: f.anclas})); restore(h.u.pop()); mark(); }
+function redo(){ sel = null; const f = F(), h = f && hist[f.id]; if (!h || !h.r.length) return; h.u.push(JSON.stringify({g: f.g, mano: f.mano, cabeza: f.cabeza, anclas: f.anclas})); restore(h.r.pop()); mark(); }
 function mark(){ dirty.add(F().id); status('Cambios sin guardar', 'dirty'); $('save').disabled = !db; render(); }
 const pr = x => { const f = Math.floor(x), d = x - f; return d > .5 ? f+1 : d < .5 ? f : (f % 2 === 0 ? f : f+1); };
 function arma(g, gx, gy, ang){
@@ -463,6 +472,9 @@ function render(){
   ctx.fillStyle = '#ddd6c1'; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if ((x+y) % 2) ctx.fillRect(x*Z, y*Z, Z, Z);
   if ($('onion').checked && cur > 0){ ctx.globalAlpha = .28; drawGrid(ctx, frames[cur-1].g, Z); ctx.globalAlpha = 1; }
   drawGrid(ctx, f.g, Z);
+  if (sel && sel.buf) drawGrid(ctx, sel.buf, Z, sel.x * Z, sel.y * Z);
+  if (sel){ ctx.save(); ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.strokeRect(sel.x * Z + 1, sel.y * Z + 1, sel.w * Z - 2, sel.h * Z - 2);
+    ctx.strokeStyle = '#fff'; ctx.lineDashOffset = 4.5; ctx.strokeRect(sel.x * Z + 1, sel.y * Z + 1, sel.w * Z - 2, sel.h * Z - 2); ctx.restore(); }
   if ($('arm').checked && f.mano){ const ga = f.g.map(r => r.map(() => null)); arma(ga, pr(f.mano.x), pr(f.mano.y), f.mano.ang); ctx.globalAlpha = .85; drawGrid(ctx, ga, Z); ctx.globalAlpha = 1; }
   if ($('gridl').checked){ ctx.strokeStyle = 'rgba(0,0,0,.08)'; ctx.lineWidth = 1; ctx.beginPath();
     for (let x = 0; x <= W; x++){ ctx.moveTo(x*Z+.5, 0); ctx.lineTo(x*Z+.5, H*Z); }
@@ -493,7 +505,7 @@ function renderList(){
     const t = document.createElement('span'); t.textContent = f.nombre + (f.fuera ? ' · fuera' : ''); if (f.fuera) b.style.opacity = '.55';
     b.append(c, t);
     if (dirty.has(f.id)){ const d = document.createElement('span'); d.className = 'd'; d.textContent = '•'; d.title = 'Sin guardar'; b.appendChild(d); }
-    b.addEventListener('click', () => { cur = i; render(); });
+    b.addEventListener('click', () => { dropSel(); cur = i; render(); });
     box.appendChild(b);
   });
 }
@@ -521,9 +533,9 @@ function preview(t){
   }
   requestAnimationFrame(preview);
 }
-const TOOLS = [['pen','Lápiz','b'],['eraser','Goma','e'],['picker','Cuentagotas','i'],['fill','Cubo','g'],['hand','Mano del arma','h'],['head','Cabeza','k'],['anc','Anclas','a']];
+const TOOLS = [['pen','Lápiz','b'],['eraser','Goma','e'],['picker','Cuentagotas','i'],['fill','Cubo','g'],['hand','Mano del arma','h'],['head','Cabeza','k'],['anc','Anclas','a'],['select','Seleccionar','m']];
 TOOLS.forEach(([id, l]) => { const b = document.createElement('button'); b.type = 'button'; b.id = 't-' + id; b.textContent = l; b.addEventListener('click', () => { tool = id; syncTools(); }); $('tools').appendChild(b); });
-function syncTools(){ TOOLS.forEach(([id]) => $('t-' + id).setAttribute('aria-pressed', String(id === tool))); $('ancsel').hidden = tool !== 'anc'; if (typeof render === 'function' && frames.length) render(); }
+function syncTools(){ if (tool !== 'select' && typeof dropSel === 'function') dropSel(); TOOLS.forEach(([id]) => $('t-' + id).setAttribute('aria-pressed', String(id === tool))); $('ancsel').hidden = tool !== 'anc'; if (typeof render === 'function' && frames.length) render(); }
 function setColor(c){ color = c; $('curc').style.background = c; $('curhex').textContent = c; document.querySelectorAll('.sw').forEach(s => s.setAttribute('aria-pressed', String(s.dataset.c === c))); }
 function swatch(c, parent){ const b = document.createElement('button'); b.className = 'sw'; b.type = 'button'; b.dataset.c = c; b.title = c; b.style.background = c; b.addEventListener('click', () => { setColor(c); if (tool !== 'pen' && tool !== 'fill'){ tool = 'pen'; syncTools(); } }); parent.appendChild(b); }
 Object.values(GAME).forEach(c => swatch(c, $('paljuego')));
@@ -535,6 +547,10 @@ ed.addEventListener('contextmenu', e => e.preventDefault());
 ed.addEventListener('pointerdown', e => {
   if (!frames.length) return; ed.setPointerCapture(e.pointerId); down = true; changed = false;
   const [x, y] = cell(e), f = F(); if (!f.g[y] || x < 0 || x >= f.g[0].length){ down = false; return; }
+  if (tool === 'select' && e.button !== 2){
+    if (inSel(x, y)){ liftSel(); sel.drag = {sx: x, sy: y, ox: sel.x, oy: sel.y}; render(); return; }
+    dropSel(); sel = {x, y, w: 1, h: 1, buf: null, start: [x, y]}; render(); return;
+  }
   if (e.button === 2 || tool === 'picker'){ if (f.g[y][x]) setColor(f.g[y][x]); down = false; return; }
   snapshot();
   if (tool === 'fill'){ fill(f.g, x, y, color); mark(); down = false; return; }
@@ -544,11 +560,17 @@ ed.addEventListener('pointerdown', e => {
   paintAt(x, y);
 });
 ed.addEventListener('pointermove', e => { if (!down) return; const [x, y] = cell(e), f = F();
+  if (tool === 'select' && sel){
+    if (sel.drag){ const nx = sel.drag.ox + x - sel.drag.sx, ny = sel.drag.oy + y - sel.drag.sy; if (nx !== sel.x || ny !== sel.y){ sel.x = nx; sel.y = ny; render(); } return; }
+    if (sel.start){ const W = f.g[0].length, H = f.g.length, cx = Math.max(0, Math.min(W - 1, x)), cy = Math.max(0, Math.min(H - 1, y));
+      sel.x = Math.min(sel.start[0], cx); sel.y = Math.min(sel.start[1], cy); sel.w = Math.abs(cx - sel.start[0]) + 1; sel.h = Math.abs(cy - sel.start[1]) + 1; render(); }
+    return;
+  }
   if (tool === 'head'){ if (!f.cabeza) return; const dx = x + .5 - f.cabeza.x, dy = y + .5 - f.cabeza.y; if (Math.hypot(dx, dy) < 1) return;
     f.cabeza.ang = Math.round(Math.atan2(dx, -dy)*180/Math.PI/15)*15; render(); return; }
   if (tool === 'hand'){ if (!f.mano || (x === f.mano.x && y === f.mano.y)) return; f.mano.ang = Math.round(Math.atan2(y - f.mano.y, x - f.mano.x)*180/Math.PI); render(); return; }
   if (f.g[y] && x >= 0 && x < f.g[0].length) paintAt(x, y); });
-ed.addEventListener('pointerup', () => { if (down && changed) mark(); down = false; });
+ed.addEventListener('pointerup', () => { if (sel){ sel.drag = null; sel.start = null; } if (down && changed) mark(); down = false; });
 function paintAt(x, y){ const f = F(), v = tool === 'eraser' ? null : color; if (f.g[y][x] !== v){ f.g[y][x] = v; changed = true; render(); } }
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;
@@ -556,13 +578,25 @@ document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && k === 'z'){ e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
   if ((e.ctrlKey || e.metaKey) && k === 'y'){ e.preventDefault(); redo(); return; }
   if ((e.ctrlKey || e.metaKey) && k === 's'){ e.preventDefault(); save(); return; }
+  if ((e.ctrlKey || e.metaKey) && k === 'c' && sel){ e.preventDefault(); const f = F();
+    clip = {x: sel.x, y: sel.y, buf: sel.buf ? sel.buf.map(r => r.slice()) : Array.from({length: sel.h}, (_, j) => Array.from({length: sel.w}, (_, i) => (f.g[sel.y + j] || [])[sel.x + i] || null))};
+    status('Copiado: Ctrl+V lo pega (también en otro fotograma)'); return; }
+  if ((e.ctrlKey || e.metaKey) && k === 'v' && clip && frames.length){ e.preventDefault(); dropSel(); snapshot();
+    sel = {x: clip.x, y: clip.y, w: clip.buf[0].length, h: clip.buf.length, buf: clip.buf.map(r => r.slice())}; tool = 'select'; syncTools(); mark(); return; }
   const t = TOOLS.find(x => x[2] === k); if (t && !e.ctrlKey && !e.metaKey){ tool = t[0]; syncTools(); return; }
-  if (e.key === 'ArrowRight' && frames.length){ cur = (cur + 1) % frames.length; render(); }
-  if (e.key === 'ArrowLeft' && frames.length){ cur = (cur - 1 + frames.length) % frames.length; render(); }
+  if (sel && tool === 'select'){
+    const mv = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.key];
+    if (mv){ e.preventDefault(); liftSel(); sel.x += mv[0]; sel.y += mv[1]; render(); return; }
+    if (e.key === 'Escape' || e.key === 'Enter'){ dropSel(); render(); return; }
+    if (e.key === 'Delete' || e.key === 'Backspace'){ e.preventDefault(); liftSel(); sel.buf = null; sel = null; mark(); return; }
+  }
+  if (e.key === 'ArrowRight' && frames.length){ dropSel(); cur = (cur + 1) % frames.length; render(); }
+  if (e.key === 'ArrowLeft' && frames.length){ dropSel(); cur = (cur - 1 + frames.length) % frames.length; render(); }
 });
 ['onion','gridl','arm'].forEach(id => $(id).addEventListener('change', render));
 $('undo').addEventListener('click', undo); $('redo').addEventListener('click', redo);
 async function save(){
+  commitSel();
   if (!db || !dirty.size) return;
   $('save').disabled = true; status('Guardando…');
   try {
@@ -610,6 +644,7 @@ function buildPoses(){
   PROBADOR.setPoses(poses);
 }
 function view(v){
+  dropSel();
   $('editar').hidden = v !== 'edit'; $('probar').hidden = v !== 'probar';
   $('v-edit').setAttribute('aria-pressed', String(v === 'edit')); $('v-probar').setAttribute('aria-pressed', String(v === 'probar'));
   if (v === 'probar' && frames.length) buildPoses();
