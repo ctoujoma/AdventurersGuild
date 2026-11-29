@@ -20,3 +20,4 @@ del usuario y no están en git; los guiones las leen de la carpeta que se les pa
   filas: [texto], mano: {x, y, ang} | null}`; en `filas`, `.` es vacío y cada carácter de
   `0-9a-zA-Z` es el índice en `paleta`. El agente los lee y escribe con la herramienta de datos
   del artefacto (`list` de `marcos`).
+- `marcos/`: copia de lo pintado en el taller (quietos del guerrero con los huecos tapados por el usuario).
