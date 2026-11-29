@@ -102,5 +102,56 @@ casillas y nombres: `hoja-guia.png` (se rehace con el guion de etiquetas si hace
 - La hoja trae errores de la espada (cambia de mano, se duplica) en otras filas: da igual porque
   se pinta encima; se marcan a mano empuñadura y ángulo y se descartan los peores fotogramas.
 - Hoja sin fondo transparente (crema): se quita por distancia al color del fondo.
-- Pausa hasta poder generar más hojas. Guiones de la prueba: fuera de git (borrador del agente);
-  al retomarlo, pasarlos a `tools/bocetos/heroes/`.
+- Pausa hasta poder generar más hojas. Guiones de la prueba en `tools/bocetos/heroes/` (ver su
+  README).
+- Las filas de esta hoja (salvo el quieto) quedan casi estáticas, sin respirar: se pulirán con
+  hojas nuevas.
+
+## Capas de personalización (29 de noviembre): lo aprendido
+
+Prueba sobre el quieto del guerrero (`tools/bocetos/heroes/capas.py`). El usuario: «mucho mejor».
+
+- **Cada clase con su cuerpo:** el pícaro sacado del guerrero no vale (el guerrero es mucho más
+  corpulento). Cada clase, su hoja; de momento no se hacen más clases.
+- **Recolor por familias** (de la paleta del calco): túnica → color de clase; piel → los tonos del
+  juego. Funciona y da mucha variedad.
+- **Ancla de la cabeza:** la primera fila con color y la siguiente dan nuca, coronilla y frente;
+  todas las capas de la cabeza se ponen desde ahí (así siguen la cabeza en otras poses).
+- **La cara es de tres cuartos:** se ve la cara entera y la nuca a la izquierda. Nada de lo que
+  se pinte en la cabeza puede tapar la cara:
+  - pelo largo: cae por detrás de la oreja, no por la mejilla;
+  - barba: un píxel más abajo de lo que parece (bajo la boca) y en los tonos oscuros del pelo, o
+    se funde con las sombras de la piel;
+  - casco: cúpula, ala sobre la frente y nuca; **sin** pieza delante de la cara.
+- **El casco (y los demás tocados) son aspecto, no equipo** (usuario).
+- **Coraza:** la ropa del pecho pasa a metal del nivel, con dibujo por tipo (placas con juntas,
+  cota en puntos, escamas en damero), hombrera, filo del color del nivel y gema si es legendaria;
+  así dos corazas de la misma rareza con otro nombre se distinguen. **La manga del brazo de
+  delante sigue de tela** o el brazo se pierde. El dorado legendario, apagado (oro viejo: `bark`,
+  `oak`, `amber`, `gold`), nunca el amarillo chillón.
+- **Capa:** por detrás, solo en huecos vacíos, ensanchando hacia abajo; con broche junto al cuello
+  y tira por encima del hombro.
+- **Escudo:** en la otra mano, delante del pecho (brazo de atrás adelantado), no a la espalda.
+- **Respirar sintético:** una fila menos a la altura del pecho cada medio segundo.
+
+## Pendiente: cambiar el arma en las animaciones sin que quede mal
+
+En el quieto basta con borrar la espada y pintar otra en la mano. En el resto hay que pensarlo:
+
+- **Datos por fotograma:** empuñadura (x, y), ángulo y, si hace falta, si el arma va por delante o
+  por detrás del cuerpo (en la carga suele quedar detrás de la cabeza). Automático desde la hoja
+  con repaso a mano en lámina con nombres; donde la hoja falla (espada en la otra mano, duplicada),
+  a mano.
+- **Borrar bien la espada de la hoja:** sin dejar la cruz, la empuñadura vieja ni huecos en la
+  mano o el cuerpo que tapaba (rellenar con el color vecino si queda un agujero).
+- **Cada arma con su largo y su forma**, desde la empuñadura: espada, hacha (mango largo y hoja al
+  final, el filo hacia delante), maza (cabeza al final), dagas (cortas). Comprobar que en el
+  golpe el arma larga no se sale del cuadro ni atraviesa la cabeza.
+- **Estelas del golpe:** si la hoja trae estela, quitarla y pintarla según el arma (más ancha para
+  el hacha) o no pintarla.
+- **Sin arma en la hoja** (andar, herido): envainada o colgada al cinto según el arma (la espada
+  envainada, el hacha y la maza colgadas). En la caída: suelta en el suelo junto al cuerpo.
+- **Al celebrar:** el arma en alto con la mano levantada (ancla de la mano en alto).
+- **Mezclas que no casan:** si en un fotograma el arma pintada choca con la pose (mano abierta,
+  puño), descartar ese fotograma antes que forzar.
+- Probarlo con GIF de cada fila y las tres armas (espada, hacha, maza) antes de dar nada por bueno.
