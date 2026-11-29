@@ -1,7 +1,38 @@
+(function(){
 const D = __DATA__;
 const P = D.P, TIER = D.TIER, HAIR = D.HAIR, INK = D.INK, SKINS = D.SKINS, CLASE = D.CLASE;
 const CH = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
-for (const k in D.poses) D.poses[k].forEach(f => { f.g = f.g.map(r => [...r].map(c => c === '.' ? null : D.pal[CH.indexOf(c)])); });
+for (const k in D.poses) D.poses[k].forEach(f => { f.g = f.g.map(r => typeof r === 'string' ? [...r].map(c => c === '.' ? null : D.pal[CH.indexOf(c)]) : r); });
+// --- anclas por defecto (si el taller no trae las suyas): cabeza = mayor mancha de piel; puños = las otras ---
+function skinComps(g){
+  const PI = new Set(D.piel), h = g.length, w = g[0].length, seen = new Set(), out = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){
+    if (!PI.has(g[y][x]) || seen.has(x+','+y)) continue;
+    const st = [[x,y]], pts = []; seen.add(x+','+y);
+    while (st.length){ const [a,b] = st.pop(); pts.push([a,b]);
+      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++){ const X = a+dx, Y = b+dy;
+        if (X >= 0 && X < w && Y >= 0 && Y < h && !seen.has(X+','+Y) && PI.has(g[Y][X])){ seen.add(X+','+Y); st.push([X,Y]); } } }
+    out.push(pts);
+  }
+  return out.sort((a, b) => b.length - a.length);
+}
+function frameInfo(g){
+  const cs = skinComps(g); if (!cs.length) return {head: [0,0,1,1], fists: []};
+  const hd = cs[0], xs = hd.map(p => p[0]), ys = hd.map(p => p[1]);
+  const fists = cs.slice(1).filter(c => c.length >= 2).map(c => [c.reduce((a,p) => a+p[0], 0)/c.length, c.reduce((a,p) => a+p[1], 0)/c.length, c.length]);
+  return {head: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], fists};
+}
+const leftAt = (g, y) => { const r = g[y]; if (!r) return null; const i = r.findIndex(Boolean); return i < 0 ? null : i; };
+// Dónde van escudo, hombrera, cuello (amuleto y broche) y capa si nadie lo ha dicho.
+function defaults(fr){
+  const [x0, y0, x1, y1] = fr.head, out = {};
+  if (fr.back) out.escudo = {x: fr.back[0], y: fr.back[1]};
+  const hy = y1 + 2, hx = leftAt(fr.g, hy); if (hx !== null) out.hombro = {x: hx + 1.5, y: hy - .5}; // un píxel más arriba que antes (usuario)
+  out.cuello = {x: x1 - 2, y: y1 + 1};
+  const cx = leftAt(fr.g, y1 + 1); if (cx !== null) out.capa = {x: cx, y: y1 + 1};
+  return out;
+}
+const anc = (fr, k) => (fr.anclas && fr.anclas[k]) || defaults(fr)[k];
 const ROPA = new Set(D.ropa), PIEL = new Set(D.piel), BOTA = new Set(D.bota);
 const hx = c => [1,3,5].map(j => parseInt(c.slice(j, j+2), 16));
 const lum = c => { const v = hx(c); return v[0]*.3 + v[1]*.59 + v[2]*.11; };
@@ -93,30 +124,32 @@ function heroe(o, fr){
   if (o.botas && up){ const t = TIER[o.botas][1]; for (let y = g.length-3; y < g.length; y++) g[y].forEach((c,x) => { if (BOTA.has(fr.g[y][x])) g[y][x] = lum(c) < 40 ? t[0] : t[1]; }); }
   g = grow(g, pad);
   const H = {x0: x0+pad, y0: y0+pad, x1: x1+pad, y1: y1+pad};
-  if (o.coraza && up){ // hombrera en el hombro del brazo de delante
-    const y = H.y1 + 2, xs = []; g[y].forEach((c,x) => c && xs.push(x));
-    const met = o._met; if (xs.length) [['.oo.','o32o','o21o','.oo.']].forEach(sh => sh.forEach((row, r) => [...row].forEach((ch, c) => { const X = xs[0]+c, Y = y-1+r; if (ch !== '.' && inside(g,X,Y)) g[Y][X] = {o:INK, 1:met[1], 2:met[2], 3:met[3]}[ch]; })));
+  const A = k => { const a = anc(fr, k); return a ? {x: a.x + pad, y: a.y + pad} : null; };
+  if (o.coraza && up){ // hombrera en el hombro del brazo de delante (ancla: su centro)
+    const a = A('hombro'), met = o._met;
+    if (a){ const bx = pr(a.x - 1.5), by = pr(a.y - 1.5); ['.oo.','o32o','o21o','.oo.'].forEach((row, r) => [...row].forEach((ch, c) => { const X = bx+c, Y = by+r; if (ch !== '.' && inside(g,X,Y)) g[Y][X] = {o:INK, 1:met[1], 2:met[2], 3:met[3]}[ch]; })); }
   }
   if (o.capa && up){
     const back = g.map(r => r.map(() => null)), cl = TIER[o.capa][1];
-    const top = H.y1 + 1, bot = g.findLastIndex(r => r.some(Boolean)) - 2;
+    const ca = A('capa'), top = ca ? pr(ca.y) : H.y1 + 1, bot = g.findLastIndex(r => r.some(Boolean)) - 2;
     for (let y = top; y < bot; y++){ const xs = []; g[y].forEach((c,x) => c && xs.push(x)); if (!xs.length) continue;
       const k = 1 + Math.floor((y-top)/5);
       for (let x = xs[0]-k-1; x < xs[0]+2; x++) back[y][x] = (x === xs[0]-k-1 || y === bot-1) ? INK : x < xs[0]-k+1 ? cl[0] : cl[1]; }
     g.forEach((r,y) => r.forEach((c,x) => { if (c === null && back[y][x]) g[y][x] = back[y][x]; }));
-    g[H.y1+1][H.x1-1] = o.capa === 'legendario' ? P.gold : TIER.raro[0][3];
+    const cu = A('cuello'); if (cu && inside(g, pr(cu.x)+1, pr(cu.y))) g[pr(cu.y)][pr(cu.x)+1] = o.capa === 'legendario' ? P.gold : TIER.raro[0][3];
   }
-  if (o.escudo && fr.back){ // en el puño de atrás, por detrás del cuerpo
-    const [met, cl] = TIER[o.escudo]; const bx = pr(fr.back[0]) + pad - 3, by = pr(fr.back[1]) + pad - 4;
+  const ea = A('escudo');
+  if (o.escudo && ea){ // en el puño de atrás (su ancla), por detrás del cuerpo
+    const [met, cl] = TIER[o.escudo]; const bx = pr(ea.x) - 3, by = pr(ea.y) - 4;
     ['.oooo.','o2332o','o2cc2o','o2cc3o','o2cc2o','o1221o','.o11o.','..oo..'].forEach((row, r) => [...row].forEach((ch, c) => { const X = bx+c, Y = by+r; if (ch !== '.' && inside(g,X,Y) && g[Y][X] === null) g[Y][X] = {o:INK, 1:met[1], 2:met[2], 3:met[3], c:cl[1]}[ch]; }));
   }
-  if (o.amuleto && up){ const met = TIER[o.amuleto][0]; g[H.y1+1][H.x1-2] = met[3]; g[H.y1+2][H.x1-2] = TIER[o.amuleto][1][1]; }
+  if (o.amuleto && up){ const cu = A('cuello'); if (cu){ const met = TIER[o.amuleto][0], X = pr(cu.x), Y = pr(cu.y); if (inside(g, X, Y+1)){ g[Y][X] = met[3]; g[Y+1][X] = TIER[o.amuleto][1][1]; } } }
   if (!o._head){ o._head = headLayer(o); o._key = [o.pelo, o.color, o.barba, o.tocado].join('|'); }
   pasteHead(g, o._head, fr, pad, o._key);
   if (o.arma && fr.hand){
     const [k, t] = o.arma, met = TIER[t][0];
     arma(g, pr(fr.hand[0])+pad, pr(fr.hand[1])+pad, fr.hand[2], k, met);
-    if (k === 'daga' && fr.back) arma(g, pr(fr.back[0])+pad, pr(fr.back[1])+pad, fr.hand[2], 'daga', met);
+    if (k === 'daga' && ea) arma(g, pr(ea.x), pr(ea.y), fr.hand[2], 'daga', met);
   }
   return trim(g);
 }
@@ -197,7 +230,16 @@ function sync(){
   const o = opts(); cache = {};
   for (const k in D.poses) cache[k] = D.poses[k].map(fr => heroe(o, fr));
 }
-function frameAt(k, tick){ const s = SEQ[k], tot = s.reduce((a, b) => a + b[1], 0); let t = tick % tot; for (const [i, d] of s){ if (t < d) return cache[k][i]; t -= d; } return cache[k][0]; }
+function seqFor(k, n){
+  const r = [...Array(n).keys()];
+  if (k === 'quieto') return [...r, ...r.slice(1, -1).reverse()].map(i => [i, 4]);
+  if (k === 'andar') return r.map(i => [i, 1]);
+  if (k === 'ataque') return [[0, 6], ...r.slice(1).map(i => [i, 4]), [0, 6]];
+  if (k === 'herido') return [[0, 8], ...r.slice(1).map(i => [i, 4]), [0, 10]];
+  if (k === 'caida') return [[0, 5], ...r.slice(1, -1).map(i => [i, 3]), [n - 1, 16]];
+  return [[0, 4], ...r.slice(1).map(i => [i, 4]), ...r.slice(-2).map(i => [i, 3])];
+}
+function frameAt(k, tick){ if (!cache[k] || !cache[k].length) return null; const s = seqFor(k, cache[k].length), tot = s.reduce((a, b) => a + b[1], 0); let t = tick % tot; for (const [i, d] of s){ if (t < d) return cache[k][i]; t -= d; } return cache[k][0]; }
 const HH = 34;
 function put(c, g, cx){ const h = g.length; const xs = []; g.slice(-3).forEach(r => r.forEach((v,x) => v && xs.push(x)));
   const foot = xs.reduce((a,b) => a+b, 0)/xs.length; const ox = Math.round(cx - foot), oy = HH - 3 - h;
@@ -213,10 +255,14 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const KINDS = ['quieto','andar','ataque','herido','caida','celebrar'];
 function tick(t){
   const n = reduceMotion ? 0 : Math.floor(t / 90);
-  let list = st.anim === 'todas' ? KINDS.map(k => frameAt(k, n)) : [frameAt(st.anim, n)];
+  let list = (st.anim === 'todas' ? KINDS.map(k => frameAt(k, n)) : [frameAt(st.anim, n)]).filter(Boolean);
+  if (!list.length){ requestAnimationFrame(tick); return; }
   if (cmp) list = [...list, D.contra];
   draw(big, list, 0); big.style.aspectRatio = big.width + '/' + HH; big.style.maxWidth = Math.min(1100, big.width * 8) + 'px';
   draw(x1, list, 1); draw(x3, list, 3);
   requestAnimationFrame(tick);
 }
+window.PROBADOR = {setPoses(p){ D.poses = p; sync(); }, frameInfo, defaults};
 sync(); requestAnimationFrame(tick);
+
+})();

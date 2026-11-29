@@ -47,19 +47,44 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges}
 .help{font-size:12px;color:var(--muted);margin:0;line-height:1.45}
 label{font-size:13px;display:flex;align-items:center;gap:6px}
 kbd{font:12px ui-monospace,monospace;background:var(--chip);border:1px solid var(--line);border-radius:3px;padding:0 4px}
+
+/* Probar con capas: el probador dentro del taller, leyendo los fotogramas tal cual están. */
+#views{display:flex;gap:6px}
+#probar .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;align-items:start}
+@media (max-width:820px){#probar .grid{grid-template-columns:1fr}}
+#probar .stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;position:sticky;top:env(safe-area-inset-top,0px)}
+@media (max-width:820px){#probar .stage{position:static}}
+#probar .scene{border-radius:4px;display:flex;align-items:flex-end;justify-content:center;padding:8px;min-height:240px}
+#probar #big{width:100%;height:auto;aspect-ratio:48/34}
+#probar .small{display:flex;gap:14px;align-items:flex-end;margin-top:10px;flex-wrap:wrap;overflow-x:auto}
+#probar .small figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:4px}
+#probar .small figcaption{font-size:12px;color:var(--muted)}
+#probar .controls{display:flex;flex-direction:column;gap:14px}
+#probar fieldset{border:0;margin:0;padding:0;min-width:0}
+#probar legend{font-family:var(--display);font-size:15px;font-weight:500;margin-bottom:6px;padding:0}
+#probar .group{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:flex;flex-direction:column;gap:12px}
+#probar button.chip{display:inline-flex;align-items:center;gap:6px}
+#probar button.chip:disabled{cursor:not-allowed;color:var(--muted);background:transparent;border-style:dashed;opacity:.7}
+#probar .wip{font-size:10px;letter-spacing:1px;font-weight:600}
+#probar .sw{width:12px;height:12px;border-radius:2px;border:1px solid rgba(0,0,0,.35);display:inline-block}
+#probar .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#probar .note{font-size:12px;color:var(--muted);margin:10px 0 0;max-width:60ch}
 </style>
 <div class="wrap">
 <header>
   <h1>Taller de píxeles</h1>
+  <div id="views"><button id="v-edit" type="button" aria-pressed="true">Editar</button><button id="v-probar" type="button" aria-pressed="false">Probar con capas</button></div>
   <span id="status">Cargando…</span>
   <span style="flex:1"></span>
   <button id="save" class="primary" disabled>Guardar</button>
   <button id="png">Descargar PNG</button>
 </header>
+<div id="editar">
 <div class="grid">
   <div class="panel">
     <h2>Herramienta</h2>
     <div class="row" id="tools"></div>
+    <div class="row" id="ancsel" hidden></div>
     <div class="row"><button id="undo" title="Deshacer (Ctrl+Z)">Deshacer</button><button id="redo" title="Rehacer (Ctrl+Y)">Rehacer</button></div>
     <h2>Ver</h2>
     <label><input type="checkbox" id="onion" checked> Fotograma anterior en transparente</label>
@@ -73,7 +98,7 @@ kbd{font:12px ui-monospace,monospace;background:var(--chip);border:1px solid var
   </div>
   <div>
     <div class="canvasbox"><canvas id="ed" width="512" height="512"></canvas></div>
-    <p class="help" style="margin-top:8px">Pinta píxel a píxel. <b>Lápiz</b> <kbd>B</kbd>, <b>goma</b> <kbd>E</kbd>, <b>cuentagotas</b> <kbd>I</kbd> (o clic derecho), <b>cubo</b> <kbd>G</kbd>, <b>mano del arma</b> <kbd>H</kbd>: clic en la empuñadura y arrastra hacia donde apunta la hoja. <b>Cabeza</b> <kbd>K</kbd>: clic en el centro de la cabeza y arrastra hacia la coronilla (el ángulo va de 15 en 15°; recta es 0°). Cambia de fotograma con <kbd>←</kbd> <kbd>→</kbd>. Guarda con <kbd>Ctrl+S</kbd>: Claude lee lo guardado.</p>
+    <p class="help" style="margin-top:8px">Pinta píxel a píxel. <b>Lápiz</b> <kbd>B</kbd>, <b>goma</b> <kbd>E</kbd>, <b>cuentagotas</b> <kbd>I</kbd> (o clic derecho), <b>cubo</b> <kbd>G</kbd>, <b>mano del arma</b> <kbd>H</kbd>: clic en la empuñadura y arrastra hacia donde apunta la hoja. <b>Cabeza</b> <kbd>K</kbd>: clic en el centro de la cabeza y arrastra hacia la coronilla (el ángulo va de 15 en 15°; recta es 0°). <b>Anclas</b> <kbd>A</kbd>: elige escudo, hombrera, cuello (amuleto y broche) o capa y haz clic donde va; las de trazo discontinuo son las automáticas. Cambia de fotograma con <kbd>←</kbd> <kbd>→</kbd>. Guarda con <kbd>Ctrl+S</kbd>: Claude lee lo guardado.</p>
   </div>
   <div class="panel">
     <h2>Color</h2>
@@ -92,6 +117,296 @@ kbd{font:12px ui-monospace,monospace;background:var(--chip);border:1px solid var
   </div>
 </div>
 </div>
+<section id="probar" hidden>
+<div class="grid">
+  <section class="stage" aria-label="Visor">
+    <div class="scene" id="scene"><canvas id="big" width="48" height="34"></canvas></div>
+    <div class="small">
+      <figure><canvas id="x1"></canvas><figcaption>×1 (píxel real)</figcaption></figure>
+      <figure><canvas id="x3"></canvas><figcaption>×3 (como en el móvil)</figcaption></figure>
+    </div>
+    <div class="actions">
+      <button class="chip" id="rand">Al azar</button>
+      <button class="chip" id="reset">Sin nada</button>
+      <button class="chip" id="cmp" aria-pressed="false">Junto al contrabandista</button>
+    </div>
+    <fieldset style="margin-top:12px"><legend>Fondo</legend><div class="row" id="bgs"></div></fieldset>
+    <p class="note">Lo que ves es lo que hay ahora en el taller, guardado o no: fotogramas, orden, los que dejas fuera, mano del arma, cabeza y anclas del equipo.</p>
+  </section>
+  <div class="controls" id="controls"></div>
+</div>
+</section>
+</div>
+<script>
+(function(){
+const D = {"P":{"black":"#181425","navy":"#262b44","slate":"#3a4466","steel":"#5a6988","fog":"#8b9bb4","mist":"#c0cbdc","white":"#ffffff","plum":"#3e2731","rust":"#733e39","clay":"#b86f50","tan":"#e4a672","sand":"#ead4aa","brick":"#be4a2f","amber":"#d77643","skin":"#e8b796","skinS":"#c28569","wine":"#a22633","red":"#e43b44","hot":"#ff0044","grape":"#68386c","rose":"#b55088","coral":"#f6757a","orange":"#f77622","gold":"#feae34","lemon":"#fee761","deep":"#193c3e","forest":"#265c42","leaf":"#3e8948","lime":"#63c74d","ocean":"#124e89","sky":"#0099db","cyan":"#2ce8f5","bark":"#4f2f2d","oak":"#945a3c","umber":"#5c3a2e","cocoa":"#8f5640","ebony":"#2e1f27","mocha":"#6e4232"},"PELO":{"corto":[-1,-1,["..ooooo..",".o22333o.","o222222o.","o21......","o1.......",".o......."]],"largo":[-2,-1,["...ooooo..","..o22333o.",".o222222o.","o221......","o221......","o21.......","o21.......","o21.......","o21.......","o21.......",".oo......."]],"coleta":[-3,-1,["....ooooo..","...o22333o.","..o222222o.","oo221......","o221.......","o21o.......","o1o........",".o........."]],"punta":[-1,-3,["..o.o.o..",".o2o3o3o.",".o232323o",".o22333o.","o222222o.","o21......","o1......."]],"moño":[-2,-3,[".ooo......","o232o.....","o1222ooo..",".o122333o.",".o222222o.",".o21......",".o1......."]],"calvo":[0,0,[]]},"BARBA":[2,5,["1....","12.21","12222",".o22o"]],"TOCADO":{"casco":[-1,-2,{"o":"#181425","1":"#3a4466","2":"#5a6988","3":"#8b9bb4","4":"#c0cbdc"},["..ooooo..",".o23443o.","o2223332o","o1222222o","o1ooooooo","o1o......","o1o......",".o......."]],"capucha":[-2,-2,{"o":"#160c16","1":"#3e2731","2":"#4f2a52","3":"#68386c"},["..oooooo..",".o223332o.","o22223333o","o2221ooo.o","o221o.....","o221o.....","o221o.....","o2221o....",".o2221oo..","..ooooo..."]],"sombrero":[-3,-7,{"o":"#181425","1":"#262b44","2":"#173a66","3":"#124e89","y":"#feae34"},["......oo......",".....o3o......","....o23o......","....o233o.....","...o2233o.....","...o2y23o.....","..o22223o.....",".o2222223oo...","oo111111111oo.",".ooooooooooo.."]],"gorra":[-1,-3,{"o":"#181425","1":"#265c42","2":"#3e8948","3":"#63c74d","r":"#e43b44","R":"#a22633"},["oRr......",".oRr.....","..oooooo.",".o122332o","o12222222o",".oooooooo."]]},"TIER":{"común":[["#181425","#3a4466","#5a6988","#8b9bb4"],["#4f2f2d","#945a3c"]],"raro":[["#181425","#5a6988","#8b9bb4","#c0cbdc"],["#262b44","#3a4466"]],"legendario":[["#4f2f2d","#945a3c","#d77643","#feae34"],["#a22633","#e43b44"]]},"HAIR":{"negro":["#181425","#262b44","#3a4466","#5a6988"],"castaño":["#181425","#3e2731","#733e39","#945a3c"],"pelirrojo":["#3e2731","#733e39","#be4a2f","#d77643"],"rubio":["#733e39","#d77643","#feae34","#fee761"],"canoso":["#3a4466","#5a6988","#8b9bb4","#c0cbdc"]},"SKINS":[["#c28569","#e8b796"],["#b86f50","#e4a672"],["#8f5640","#b86f50"],["#5c3a2e","#6e4232"]],"CLASE":{"guerrero":null,"picaro":["#22121f","#3e2731","#4f2a52","#68386c","#8a4d8e"],"mago":["#262b44","#173a66","#124e89","#1a6bb0","#0099db"],"clerigo":["#3a4466","#5a6988","#8b9bb4","#c0cbdc","#ffffff"],"explorador":["#193c3e","#1f4a35","#265c42","#3e8948","#63c74d"]},"INK":"#3a3038","contra":[[null,null,null,null,null,null,null,"#050309","#050309","#050309","#050309","#050309",null,null,null],[null,null,null,null,null,null,"#050309","#2e513a","#4a8049","#4a8049","#4a8049","#4a8049","#050309",null,null],[null,null,null,null,null,"#050309","#4a8049","#4a8049","#4a8049","#4a8049","#4a8049","#4a8049","#4a8049","#050309",null],[null,null,null,null,null,"#050309","#4a8049","#4a8049","#4a8049","#4a8049","#4a8049","#4a8049","#4a8049","#4a8049","#050309"],[null,null,null,null,null,"#050309","#2e513a","#2e513a","#4a8049","#4a8049","#4a8049","#2e513a","#372e33","#4a8049","#050309"],[null,null,null,null,null,"#050309","#2e513a","#2e513a","#4a8049","#4a8049","#2e513a","#4a3532","#18121c","#362526","#050309"],[null,null,"#050309","#050309","#050309","#2e513a","#2e513a","#2e513a","#4a8049","#4a8049","#2e513a","#6e5748","#372e33","#4a3532","#050309"],[null,"#050309","#362526","#5a443c","#251b25","#172c2a","#4a8049","#2e513a","#4a8049","#4a8049","#4a8049","#5a443c","#4a3532","#4a3532","#050309"],[null,"#050309","#4a3532","#6e5748","#4a3532","#251b25","#172c2a","#4a8049","#4a8049","#4a8049","#4a8049","#5a443c","#5a443c","#362526","#050309"],[null,null,"#050309","#4a3532","#362526","#172c2a","#2e513a","#2e513a","#2e513a","#2e513a","#4a8049","#2e513a","#251b25","#050309",null],[null,"#050309","#5a443c","#5a443c","#372e33","#4a8049","#4a8049","#4a8049","#2e513a","#2e513a","#2e513a","#2e513a","#2e513a","#050309",null],[null,"#050309","#6e5748","#362526","#2e513a","#4a8049","#2e513a","#2e513a","#251b25","#251b25","#251b25","#18121c","#362526","#050309",null],["#050309","#5a443c","#5a443c","#18121c","#2e513a","#172c2a","#251b25","#18121c","#5a443c","#5a443c","#4a3532","#362526","#4a3532","#050309",null],["#050309","#6e5748","#5a443c","#18121c","#2e513a","#4a3532","#251b25","#070516","#4a3532","#362526","#362526","#5a443c","#6e5748","#050309",null],["#050309","#4a3532","#4a3532","#18121c","#251b25","#5a443c","#4a3532","#18121c","#251b25","#362526","#372e33","#6e5748","#6e5748","#251b25","#050309"],[null,"#050309","#362526","#2e513a","#172c2a","#251b25","#4a3532","#5a443c","#4a3532","#18121c","#362526","#5f7962","#5a443c","#18121c","#050309"],[null,null,"#050309","#4a8049","#172c2a","#172c2a","#251b25","#372e33","#362526","#4a3532","#5a443c","#6e5748","#5a443c","#18121c","#050309"],[null,null,"#050309","#4a8049","#172c2a","#172c2a","#251b25","#362526","#5a443c","#6e5748","#5a443c","#5a443c","#6e5748","#070516","#050309"],[null,null,"#050309","#4a8049","#172c2a","#172c2a","#18121c","#251b25","#362526","#362526","#18121c","#18121c","#18121c","#050309",null],[null,null,"#050309","#4a8049","#172c2a","#172c2a","#18121c","#251b25","#362526","#251b25","#18121c","#251b25","#050309",null,null],[null,null,"#050309","#2e513a","#050309","#050309","#070516","#251b25","#362526","#18121c","#18121c","#251b25","#050309",null,null],[null,null,null,"#050309",null,null,"#050309","#372e33","#372e33","#18121c","#251b25","#362526","#050309",null,null],[null,null,null,null,null,null,"#050309","#251b25","#372e33","#362526","#251b25","#251b25","#251b25","#050309",null],[null,null,null,null,null,null,"#050309","#050309","#050309","#050309","#050309","#050309","#050309","#050309",null]],"ropa":["#490d0c","#651516","#851c1d","#a21a1b"],"piel":["#985740","#c07254"],"bota":["#3d2015","#502b1b","#6b412e"],"pal":[],"poses":{}};
+const P = D.P, TIER = D.TIER, HAIR = D.HAIR, INK = D.INK, SKINS = D.SKINS, CLASE = D.CLASE;
+const CH = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+for (const k in D.poses) D.poses[k].forEach(f => { f.g = f.g.map(r => typeof r === 'string' ? [...r].map(c => c === '.' ? null : D.pal[CH.indexOf(c)]) : r); });
+// --- anclas por defecto (si el taller no trae las suyas): cabeza = mayor mancha de piel; puños = las otras ---
+function skinComps(g){
+  const PI = new Set(D.piel), h = g.length, w = g[0].length, seen = new Set(), out = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){
+    if (!PI.has(g[y][x]) || seen.has(x+','+y)) continue;
+    const st = [[x,y]], pts = []; seen.add(x+','+y);
+    while (st.length){ const [a,b] = st.pop(); pts.push([a,b]);
+      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++){ const X = a+dx, Y = b+dy;
+        if (X >= 0 && X < w && Y >= 0 && Y < h && !seen.has(X+','+Y) && PI.has(g[Y][X])){ seen.add(X+','+Y); st.push([X,Y]); } } }
+    out.push(pts);
+  }
+  return out.sort((a, b) => b.length - a.length);
+}
+function frameInfo(g){
+  const cs = skinComps(g); if (!cs.length) return {head: [0,0,1,1], fists: []};
+  const hd = cs[0], xs = hd.map(p => p[0]), ys = hd.map(p => p[1]);
+  const fists = cs.slice(1).filter(c => c.length >= 2).map(c => [c.reduce((a,p) => a+p[0], 0)/c.length, c.reduce((a,p) => a+p[1], 0)/c.length, c.length]);
+  return {head: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], fists};
+}
+const leftAt = (g, y) => { const r = g[y]; if (!r) return null; const i = r.findIndex(Boolean); return i < 0 ? null : i; };
+// Dónde van escudo, hombrera, cuello (amuleto y broche) y capa si nadie lo ha dicho.
+function defaults(fr){
+  const [x0, y0, x1, y1] = fr.head, out = {};
+  if (fr.back) out.escudo = {x: fr.back[0], y: fr.back[1]};
+  const hy = y1 + 2, hx = leftAt(fr.g, hy); if (hx !== null) out.hombro = {x: hx + 1.5, y: hy - .5}; // un píxel más arriba que antes (usuario)
+  out.cuello = {x: x1 - 2, y: y1 + 1};
+  const cx = leftAt(fr.g, y1 + 1); if (cx !== null) out.capa = {x: cx, y: y1 + 1};
+  return out;
+}
+const anc = (fr, k) => (fr.anclas && fr.anclas[k]) || defaults(fr)[k];
+const ROPA = new Set(D.ropa), PIEL = new Set(D.piel), BOTA = new Set(D.bota);
+const hx = c => [1,3,5].map(j => parseInt(c.slice(j, j+2), 16));
+const lum = c => { const v = hx(c); return v[0]*.3 + v[1]*.59 + v[2]*.11; };
+const pr = x => { const f = Math.floor(x), d = x - f; return d > .5 ? f+1 : d < .5 ? f : (f % 2 === 0 ? f : f+1); };
+function rampMap(src, ramp){ const m = {}; src.forEach((c,i) => m[c] = ramp[Math.min(ramp.length-1, pr(i*(ramp.length-1)/Math.max(1, src.length-1)))]); return m; }
+function grow(g, p){ const w = g[0].length + 2*p, e = () => Array(w).fill(null); return [...Array.from({length:p}, e), ...g.map(r => [...Array(p).fill(null), ...r, ...Array(p).fill(null)]), ...Array.from({length:p}, e)]; }
+function trim(g){ g = g.filter(r => r.some(Boolean)); const c = []; for (let x=0; x<g[0].length; x++) if (g.some(r => r[x])) c.push(x); return g.map(r => r.slice(c[0], c[c.length-1]+1)); }
+const inside = (g, x, y) => y >= 0 && y < g.length && x >= 0 && x < g[0].length;
+function arma(g, gx, gy, ang, kind, metal){
+  const dx = Math.cos(ang*Math.PI/180), dy = Math.sin(ang*Math.PI/180);
+  const line = (n0, n1) => { const out = []; for (let k = Math.trunc(n0*4); k <= Math.trunc(n1*4); k++){ const p = [pr(gx+dx*k/4), pr(gy+dy*k/4)]; if (!out.some(q => q[0]===p[0] && q[1]===p[1])) out.push(p); } return out; };
+  let px = -dy, py = dx; if (px < 0 || (Math.abs(px) < .2 && py > 0)){ px = -px; py = -py; }
+  const pts = [];
+  if (kind === 'espada'){ line(-1.5,.5).forEach(([x,y]) => pts.push([x,y,P.bark])); [-1,0,1].forEach(s => pts.push([pr(gx+dx*1.2+px*s), pr(gy+dy*1.2+py*s), P.gold])); line(2,8.5).forEach(([x,y]) => pts.push([x,y,metal[3]])); }
+  else if (kind === 'daga'){ line(-1,.5).forEach(([x,y]) => pts.push([x,y,P.bark])); [-1,1].forEach(s => pts.push([pr(gx+dx*1.2+px*s), pr(gy+dy*1.2+py*s), metal[2]])); line(1.5,3.5).forEach(([x,y]) => pts.push([x,y,metal[3]])); }
+  else if (kind === 'hacha'){ line(-1.5,7.5).forEach(([x,y]) => pts.push([x,y,P.oak])); [1,2].forEach(s => [5.5,6.5,7.5].forEach(t => pts.push([pr(gx+dx*t+px*s), pr(gy+dy*t+py*s), s===1 ? metal[2] : metal[3]]))); }
+  else if (kind === 'maza'){ line(-1.5,5.5).forEach(([x,y]) => pts.push([x,y,P.oak])); [-1,0,1].forEach(a => [-1,0,1].forEach(b => pts.push([pr(gx+dx*7+a), pr(gy+dy*7+b), (a+b)%2 ? metal[1] : metal[3]]))); }
+  const mine = new Set(pts.map(([x,y]) => x+','+y));
+  pts.forEach(([x,y,c]) => { if (inside(g,x,y)) g[y][x] = c; });
+  pts.forEach(([x,y]) => [[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b]) => { const X=x+a, Y=y+b; if (!mine.has(X+','+Y) && inside(g,X,Y) && g[Y][X] === null) g[Y][X] = INK; }));
+}
+// --- capas de la cabeza: se pintan en una cabeza derecha y se giran con RotSprite al ángulo de la cabeza ---
+const LH = {x0: 12, y0: 12, x1: 17, y1: 18}; // cabeza virtual derecha (la piel del quieto mide 6×7)
+function paintHead(g, H, ox, oy, grid, ink){
+  grid.forEach((row, r) => [...row].forEach((ch, c) => {
+    if (ch === '.' || !ink[ch]) return;
+    const X = H.x0 - 1 + ox + c, Y = H.y0 - 1 + oy + r;
+    if (inside(g, X, Y)) g[Y][X] = ink[ch];
+  }));
+}
+function scale2x(a){
+  const h = a.length, w = a[0].length, o = Array.from({length: h*2}, () => Array(w*2).fill(null));
+  const at = (x, y) => a[Math.min(h-1, Math.max(0, y))][Math.min(w-1, Math.max(0, x))];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){
+    const P0 = a[y][x], A = at(x, y-1), B = at(x+1, y), C = at(x-1, y), Dd = at(x, y+1);
+    let e0 = P0, e1 = P0, e2 = P0, e3 = P0;
+    if (C !== B && A !== Dd){ e0 = C === A ? A : P0; e1 = A === B ? B : P0; e2 = Dd === C ? C : P0; e3 = B === Dd ? Dd : P0; }
+    o[2*y][2*x] = e0; o[2*y][2*x+1] = e1; o[2*y+1][2*x] = e2; o[2*y+1][2*x+1] = e3;
+  }
+  return o;
+}
+const rotCache = new Map();
+function headLayer(o){
+  const L = Array.from({length: 30}, () => Array(30).fill(null));
+  if (o.pelo !== 'calvo' && o.tocado !== 'capucha'){ const [ox, oy, grid] = D.PELO[o.pelo]; const hc = HAIR[o.color]; paintHead(L, LH, ox, oy, grid, {o:hc[0], 1:hc[1], 2:hc[2], 3:hc[3]}); }
+  if (o.barba){ const [ox, oy, grid] = D.BARBA; const hc = HAIR[o.color]; paintHead(L, LH, ox, oy, grid, {o:hc[0], 1:hc[2], 2:hc[1]}); }
+  if (o.tocado){ const [ox, oy, ink, grid] = D.TOCADO[o.tocado]; paintHead(L, LH, ox, oy, grid, ink); }
+  return L;
+}
+// Pega la capa de la cabeza en el fotograma: derecha, tal cual; girada, muestreando la versión ×8 (RotSprite).
+function pasteHead(g, L, fr, pad, key){
+  // El ancla de la cabeza (cab: x, y, ángulo) cae en el centro de la cabeza virtual.
+  const [ax, ay, ang] = fr.cab, lcx = (LH.x0 + LH.x1 + 1) / 2, lcy = (LH.y0 + LH.y1 + 1) / 2;
+  if (!ang){ const dx = Math.floor(ax + pad - lcx + .5), dy = Math.floor(ay + pad - lcy + .5);
+    L.forEach((r, y) => r.forEach((c, x) => { if (c && inside(g, x+dx, y+dy)) g[y+dy][x+dx] = c; })); return; }
+  let big = rotCache.get(key); if (!big){ big = scale2x(scale2x(scale2x(L))); rotCache.set(key, big); }
+  const a = ang * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), fcx = ax + pad, fcy = ay + pad;
+  for (let Y = Math.floor(fcy - 15); Y <= fcy + 15; Y++) for (let X = Math.floor(fcx - 15); X <= fcx + 15; X++){
+    if (!inside(g, X, Y)) continue;
+    const ox = X + .5 - fcx, oy = Y + .5 - fcy;
+    const sx = (lcx + ox*ca + oy*sa) * 8, sy = (lcy - ox*sa + oy*ca) * 8;  // giro inverso
+    const yy = Math.floor(sy), xx = Math.floor(sx);
+    if (yy < 0 || xx < 0 || yy >= big.length || xx >= big[0].length) continue;
+    const c = big[yy][xx]; if (c) g[Y][X] = c;
+  }
+}
+function heroe(o, fr){
+  const pad = 12;
+  let g = fr.g.map(r => r.slice());
+  const m = {};
+  if (CLASE[o.clase]) Object.assign(m, rampMap(D.ropa, CLASE[o.clase]));
+  if (o.piel !== null) Object.assign(m, rampMap(D.piel, SKINS[o.piel]));
+  const [x0, y0, x1, y1] = fr.head, up = Math.abs(fr.cab[2]) < 60;
+  if (o.coraza){
+    const [tier, tipo] = o.coraza; const [met, tr] = TIER[tier];
+    g.forEach((r, y) => r.forEach((c, x) => {
+      if (!ROPA.has(c)) return;
+      if (up && (y < y1 || y > y1 + 7 || x < x0 - 3 || x > x1 + 2)) return; // el peto: bajo la cabeza, sin las mangas
+      let k = lum(c) > 70 ? 3 : lum(c) > 40 ? 2 : 1;
+      if (tipo === 'placas' && (y - y1) % 3 === 2) k = Math.max(1, k-1);
+      if (tipo === 'escamas' && (x + y) % 2) k = Math.max(1, k-1);
+      if (tipo === 'cota' && x % 2 === 0 && y % 2 === 0) k = Math.max(1, k-1);
+      g[y][x] = met[k];
+    }));
+    if (tier === 'legendario' && up){ const y = y1 + 3, xs = []; g[y].forEach((c,x) => c && x >= x0-3 && x <= x1+2 && xs.push(x)); if (xs.length) g[y][xs[xs.length-1]-2] = P.cyan; }
+    o._met = met;
+  }
+  g = g.map(r => r.map(c => c ? (m[c] || c) : null));
+  if (o.botas && up){ const t = TIER[o.botas][1]; for (let y = g.length-3; y < g.length; y++) g[y].forEach((c,x) => { if (BOTA.has(fr.g[y][x])) g[y][x] = lum(c) < 40 ? t[0] : t[1]; }); }
+  g = grow(g, pad);
+  const H = {x0: x0+pad, y0: y0+pad, x1: x1+pad, y1: y1+pad};
+  const A = k => { const a = anc(fr, k); return a ? {x: a.x + pad, y: a.y + pad} : null; };
+  if (o.coraza && up){ // hombrera en el hombro del brazo de delante (ancla: su centro)
+    const a = A('hombro'), met = o._met;
+    if (a){ const bx = pr(a.x - 1.5), by = pr(a.y - 1.5); ['.oo.','o32o','o21o','.oo.'].forEach((row, r) => [...row].forEach((ch, c) => { const X = bx+c, Y = by+r; if (ch !== '.' && inside(g,X,Y)) g[Y][X] = {o:INK, 1:met[1], 2:met[2], 3:met[3]}[ch]; })); }
+  }
+  if (o.capa && up){
+    const back = g.map(r => r.map(() => null)), cl = TIER[o.capa][1];
+    const ca = A('capa'), top = ca ? pr(ca.y) : H.y1 + 1, bot = g.findLastIndex(r => r.some(Boolean)) - 2;
+    for (let y = top; y < bot; y++){ const xs = []; g[y].forEach((c,x) => c && xs.push(x)); if (!xs.length) continue;
+      const k = 1 + Math.floor((y-top)/5);
+      for (let x = xs[0]-k-1; x < xs[0]+2; x++) back[y][x] = (x === xs[0]-k-1 || y === bot-1) ? INK : x < xs[0]-k+1 ? cl[0] : cl[1]; }
+    g.forEach((r,y) => r.forEach((c,x) => { if (c === null && back[y][x]) g[y][x] = back[y][x]; }));
+    const cu = A('cuello'); if (cu && inside(g, pr(cu.x)+1, pr(cu.y))) g[pr(cu.y)][pr(cu.x)+1] = o.capa === 'legendario' ? P.gold : TIER.raro[0][3];
+  }
+  const ea = A('escudo');
+  if (o.escudo && ea){ // en el puño de atrás (su ancla), por detrás del cuerpo
+    const [met, cl] = TIER[o.escudo]; const bx = pr(ea.x) - 3, by = pr(ea.y) - 4;
+    ['.oooo.','o2332o','o2cc2o','o2cc3o','o2cc2o','o1221o','.o11o.','..oo..'].forEach((row, r) => [...row].forEach((ch, c) => { const X = bx+c, Y = by+r; if (ch !== '.' && inside(g,X,Y) && g[Y][X] === null) g[Y][X] = {o:INK, 1:met[1], 2:met[2], 3:met[3], c:cl[1]}[ch]; }));
+  }
+  if (o.amuleto && up){ const cu = A('cuello'); if (cu){ const met = TIER[o.amuleto][0], X = pr(cu.x), Y = pr(cu.y); if (inside(g, X, Y+1)){ g[Y][X] = met[3]; g[Y+1][X] = TIER[o.amuleto][1][1]; } } }
+  if (!o._head){ o._head = headLayer(o); o._key = [o.pelo, o.color, o.barba, o.tocado].join('|'); }
+  pasteHead(g, o._head, fr, pad, o._key);
+  if (o.arma && fr.hand){
+    const [k, t] = o.arma, met = TIER[t][0];
+    arma(g, pr(fr.hand[0])+pad, pr(fr.hand[1])+pad, fr.hand[2], k, met);
+    if (k === 'daga' && ea) arma(g, pr(ea.x), pr(ea.y), fr.hand[2], 'daga', met);
+  }
+  return trim(g);
+}
+// --- secuencias (en tics de 90 ms) ---
+const SEQ = {
+  quieto: [[0,4],[1,4],[2,4],[3,4],[2,4],[1,4]],
+  andar: [[0,1],[1,1],[2,1],[3,1],[4,1],[5,1],[6,1],[7,1]],
+  ataque: [[0,6],[1,3],[2,4],[3,3],[4,5],[5,4],[0,6]],
+  herido: [[0,8],[1,3],[2,5],[3,4],[0,10]],
+  caida: [[0,5],[1,3],[2,3],[3,3],[4,3],[5,16]],
+  celebrar: [[0,4],[1,4],[2,3],[3,4],[2,3],[3,4]],
+};
+const OPC = [
+  {h:'Héroe', items:[
+    {k:'clase', l:'Clase', o:[['guerrero','Guerrero'],['picaro','Pícaro',1],['mago','Mago',1],['clerigo','Clérigo',1],['explorador','Explorador',1]]},
+    {k:'sexo', l:'Sexo', o:[['m','Hombre'],['f','Mujer',1]]},
+  ]},
+  {h:'Animación', items:[
+    {k:'anim', l:'Pose', o:[['quieto','Quieto'],['andar','Andar'],['ataque','Ataque'],['herido','Herido'],['caida','Caída'],['celebrar','Celebrar'],['todas','Todas en fila']]},
+  ]},
+  {h:'Rasgos', items:[
+    {k:'piel', l:'Piel', o:[[null,'Original'],[0,'Clara'],[1,'Media'],[2,'Morena'],[3,'Oscura']], sw:v => v === null ? D.piel[2] : SKINS[v][1]},
+    {k:'pelo', l:'Pelo', o:[['calvo','Calvo'],['corto','Corto'],['largo','Largo'],['coleta','Coleta'],['punta','En punta'],['moño','Moño']]},
+    {k:'color', l:'Color del pelo', o:[['negro','Negro'],['castaño','Castaño'],['pelirrojo','Pelirrojo'],['rubio','Rubio'],['canoso','Canoso']], sw:v => HAIR[v][2]},
+    {k:'barba', l:'Barba', o:[[false,'Sin barba'],[true,'Con barba']]},
+    {k:'tocado', l:'Tocado (aspecto de su clase)', o:[[null,'Ninguno'],['casco','Casco'],['capucha','Capucha · pícaro',1],['sombrero','Sombrero · mago',1],['gorra','Gorra · explorador',1]]},
+  ]},
+  {h:'Equipo', items:[
+    {k:'arma', l:'Arma', o:[[null,'Sin arma'],['espada:común','Espada'],['espada:raro','Espada rara'],['espada:legendario','Espada legendaria'],['hacha:común','Hacha'],['hacha:raro','Hacha rara'],['maza:común','Maza'],['maza:legendario','Maza legendaria'],['daga:común','Dos dagas']]},
+    {k:'coraza', l:'Coraza', o:[[null,'Sin coraza'],['común:placas','Placas'],['común:cota','Cota de malla'],['raro:escamas','Escamas rara'],['raro:placas','Placas rara'],['legendario:placas','Placas legendaria'],['legendario:escamas','Escamas legendaria']]},
+    {k:'capa', l:'Capa', o:[[null,'Sin capa'],['común','Común'],['raro','Rara'],['legendario','Legendaria']]},
+    {k:'escudo', l:'Escudo', o:[[null,'Sin escudo'],['común','Común'],['raro','Raro'],['legendario','Legendario']]},
+    {k:'amuleto', l:'Amuleto', o:[[null,'Sin amuleto'],['común','Común'],['raro','Raro'],['legendario','Legendario']]},
+    {k:'botas', l:'Botas', o:[[null,'Las de la hoja'],['común','Comunes'],['raro','Raras'],['legendario','Legendarias']]},
+  ]},
+];
+const DEF = {clase:'guerrero', sexo:'m', piel:null, pelo:'corto', color:'castaño', barba:false, tocado:null, arma:'espada:común', coraza:null, capa:null, escudo:null, amuleto:null, botas:null, anim:'andar'};
+const st = {...DEF};
+const BGS = [['#e6e0cc','Pergamino'],['#3b2a22','Taberna'],['#1d2333','Noche'],['#56703f','Hierba'],['#7b7f86','Piedra']];
+let bg = BGS[0][0], cmp = false;
+const ctrl = document.getElementById('controls'); const btns = {};
+OPC.forEach(sec => {
+  const box = document.createElement('div'); box.className = 'group';
+  const h2 = document.createElement('h2'); h2.textContent = sec.h; box.appendChild(h2);
+  sec.items.forEach(it => {
+    const fs = document.createElement('fieldset'); const lg = document.createElement('legend'); lg.textContent = it.l; fs.appendChild(lg);
+    const row = document.createElement('div'); row.className = 'row';
+    it.o.forEach(([v, label, wip], i) => {
+      const b = document.createElement('button'); b.className = 'chip'; b.type = 'button'; b.id = 'o-' + it.k + '-' + i;
+      if (it.sw){ const s = document.createElement('span'); s.className = 'sw'; s.style.background = it.sw(v); b.appendChild(s); }
+      b.appendChild(document.createTextNode(label));
+      if (wip){ b.disabled = true; const w = document.createElement('span'); w.className = 'wip'; w.textContent = 'WIP'; b.appendChild(w); }
+      b.addEventListener('click', () => { st[it.k] = v; sync(); });
+      (btns[it.k] = btns[it.k] || []).push([v, b]); row.appendChild(b);
+    });
+    fs.appendChild(row); box.appendChild(fs);
+  });
+  ctrl.appendChild(box);
+});
+const bgRow = document.getElementById('bgs');
+BGS.forEach(([c, l], i) => { const b = document.createElement('button'); b.className = 'chip'; b.type = 'button'; b.id = 'bg-' + i;
+  const s = document.createElement('span'); s.className = 'sw'; s.style.background = c; b.append(s, l);
+  b.addEventListener('click', () => { bg = c; sync(); }); bgRow.appendChild(b); (btns.bg = btns.bg || []).push([c, b]); });
+document.getElementById('cmp').addEventListener('click', () => { cmp = !cmp; sync(); });
+document.getElementById('reset').addEventListener('click', () => { Object.assign(st, DEF, {pelo:'calvo', arma:null, anim: st.anim}); sync(); });
+const pick = a => a[Math.floor(Math.random()*a.length)];
+document.getElementById('rand').addEventListener('click', () => {
+  OPC.forEach(sec => sec.items.forEach(it => { if (['clase','sexo','anim'].includes(it.k)) return; st[it.k] = pick(it.o.filter(x => !x[2]))[0]; }));
+  sync();
+});
+function opts(){ return {clase:st.clase, piel:st.piel, pelo:st.pelo, color:st.color, barba:st.barba, tocado:st.tocado,
+  arma: st.arma ? st.arma.split(':') : null, coraza: st.coraza ? st.coraza.split(':') : null, capa:st.capa, escudo:st.escudo, amuleto:st.amuleto, botas:st.botas}; }
+let cache = {};
+function sync(){
+  for (const [k, list] of Object.entries(btns)) list.forEach(([v, b]) => b.setAttribute('aria-pressed', String((k === 'bg' ? bg : st[k]) === v)));
+  document.getElementById('cmp').setAttribute('aria-pressed', String(cmp));
+  document.getElementById('scene').style.background = bg;
+  const o = opts(); cache = {};
+  for (const k in D.poses) cache[k] = D.poses[k].map(fr => heroe(o, fr));
+}
+function seqFor(k, n){
+  const r = [...Array(n).keys()];
+  if (k === 'quieto') return [...r, ...r.slice(1, -1).reverse()].map(i => [i, 4]);
+  if (k === 'andar') return r.map(i => [i, 1]);
+  if (k === 'ataque') return [[0, 6], ...r.slice(1).map(i => [i, 4]), [0, 6]];
+  if (k === 'herido') return [[0, 8], ...r.slice(1).map(i => [i, 4]), [0, 10]];
+  if (k === 'caida') return [[0, 5], ...r.slice(1, -1).map(i => [i, 3]), [n - 1, 16]];
+  return [[0, 4], ...r.slice(1).map(i => [i, 4]), ...r.slice(-2).map(i => [i, 3])];
+}
+function frameAt(k, tick){ if (!cache[k] || !cache[k].length) return null; const s = seqFor(k, cache[k].length), tot = s.reduce((a, b) => a + b[1], 0); let t = tick % tot; for (const [i, d] of s){ if (t < d) return cache[k][i]; t -= d; } return cache[k][0]; }
+const HH = 34;
+function put(c, g, cx){ const h = g.length; const xs = []; g.slice(-3).forEach(r => r.forEach((v,x) => v && xs.push(x)));
+  const foot = xs.reduce((a,b) => a+b, 0)/xs.length; const ox = Math.round(cx - foot), oy = HH - 3 - h;
+  g.forEach((r,y) => r.forEach((v,x) => { if (v){ c.fillStyle = v; c.fillRect(ox+x, oy+y, 1, 1); } })); }
+function draw(cv, list, k){
+  const w = Math.max(48, list.length * 40); cv.width = w; cv.height = HH;
+  const c = cv.getContext('2d'); c.fillStyle = bg; c.fillRect(0, 0, w, HH);
+  list.forEach((g, i) => put(c, g, (i + .5) * w / list.length));
+  if (k){ cv.style.width = (w*k) + 'px'; cv.style.height = (HH*k) + 'px'; }
+}
+const big = document.getElementById('big'), x1 = document.getElementById('x1'), x3 = document.getElementById('x3');
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const KINDS = ['quieto','andar','ataque','herido','caida','celebrar'];
+function tick(t){
+  const n = reduceMotion ? 0 : Math.floor(t / 90);
+  let list = (st.anim === 'todas' ? KINDS.map(k => frameAt(k, n)) : [frameAt(st.anim, n)]).filter(Boolean);
+  if (!list.length){ requestAnimationFrame(tick); return; }
+  if (cmp) list = [...list, D.contra];
+  draw(big, list, 0); big.style.aspectRatio = big.width + '/' + HH; big.style.maxWidth = Math.min(1100, big.width * 8) + 'px';
+  draw(x1, list, 1); draw(x3, list, 3);
+  requestAnimationFrame(tick);
+}
+window.PROBADOR = {setPoses(p){ D.poses = p; sync(); }, frameInfo, defaults};
+sync(); requestAnimationFrame(tick);
+
+})();
+</script>
 <script>
 const GAME = {"black": "#181425", "navy": "#262b44", "slate": "#3a4466", "steel": "#5a6988", "fog": "#8b9bb4", "mist": "#c0cbdc", "white": "#ffffff", "plum": "#3e2731", "rust": "#733e39", "clay": "#b86f50", "tan": "#e4a672", "sand": "#ead4aa", "brick": "#be4a2f", "amber": "#d77643", "skin": "#e8b796", "skinS": "#c28569", "wine": "#a22633", "red": "#e43b44", "hot": "#ff0044", "grape": "#68386c", "rose": "#b55088", "coral": "#f6757a", "orange": "#f77622", "gold": "#feae34", "lemon": "#fee761", "deep": "#193c3e", "forest": "#265c42", "leaf": "#3e8948", "lime": "#63c74d", "ocean": "#124e89", "sky": "#0099db", "cyan": "#2ce8f5", "bark": "#4f2f2d", "oak": "#945a3c", "umber": "#5c3a2e", "cocoa": "#8f5640", "ebony": "#2e1f27", "mocha": "#6e4232"};
 const CH = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -108,10 +423,21 @@ const F = () => frames[cur];
 const grupo = f => (f.id.startsWith('g3-') ? '' : 'h2 ') + (f.pose || 'otros');
 const GNAME = g => g.startsWith('h2 ') ? g.slice(3) + ' (hoja 2)' : g;
 let pvPose = 'andar', pvFps = 8;
-function snapshot(){ const f = F(); hist[f.id] = hist[f.id] || {u:[], r:[]}; const h = hist[f.id]; h.u.push(JSON.stringify({g: f.g, mano: f.mano, cabeza: f.cabeza})); if (h.u.length > 80) h.u.shift(); h.r.length = 0; }
-function restore(s){ const o = JSON.parse(s); F().g = o.g; F().mano = o.mano; F().cabeza = o.cabeza || null; }
-function undo(){ const f = F(), h = f && hist[f.id]; if (!h || !h.u.length) return; h.r.push(JSON.stringify({g: f.g, mano: f.mano, cabeza: f.cabeza})); restore(h.u.pop()); mark(); }
-function redo(){ const f = F(), h = f && hist[f.id]; if (!h || !h.r.length) return; h.u.push(JSON.stringify({g: f.g, mano: f.mano, cabeza: f.cabeza})); restore(h.r.pop()); mark(); }
+const ANC = [['escudo', 'Escudo', '#b5651d'], ['hombro', 'Hombrera', '#7048e8'], ['cuello', 'Cuello', '#d6336c'], ['capa', 'Capa', '#1098ad']];
+let ancKind = 'escudo';
+// Un fotograma del taller tal como lo usa el motor de capas (mismas coordenadas que el lienzo).
+function toFr(f){
+  const inf = PROBADOR.frameInfo(f.g), m = f.mano;
+  const hand = m ? [m.x, m.y, m.ang] : null;
+  const fists = inf.fists.filter(q => !hand || (q[0] - hand[0]) ** 2 + (q[1] - hand[1]) ** 2 > 9);
+  const back = fists.length ? fists.reduce((a, b) => b[2] > a[2] ? b : a) : null;
+  const h = inf.head, c = f.cabeza;
+  return {g: f.g, head: h, cab: c ? [c.x, c.y, c.ang || 0] : [h[0] + 4, h[1] + 3.5, 0], hand, back: back ? [back[0], back[1]] : null, anclas: f.anclas || null, nombre: f.nombre};
+}
+function snapshot(){ const f = F(); hist[f.id] = hist[f.id] || {u:[], r:[]}; const h = hist[f.id]; h.u.push(JSON.stringify({g: f.g, mano: f.mano, cabeza: f.cabeza, anclas: f.anclas})); if (h.u.length > 80) h.u.shift(); h.r.length = 0; }
+function restore(s){ const o = JSON.parse(s); F().g = o.g; F().mano = o.mano; F().cabeza = o.cabeza || null; F().anclas = o.anclas || null; }
+function undo(){ const f = F(), h = f && hist[f.id]; if (!h || !h.u.length) return; h.r.push(JSON.stringify({g: f.g, mano: f.mano, cabeza: f.cabeza, anclas: f.anclas})); restore(h.u.pop()); mark(); }
+function redo(){ const f = F(), h = f && hist[f.id]; if (!h || !h.r.length) return; h.u.push(JSON.stringify({g: f.g, mano: f.mano, cabeza: f.cabeza, anclas: f.anclas})); restore(h.r.pop()); mark(); }
 function mark(){ dirty.add(F().id); status('Cambios sin guardar', 'dirty'); $('save').disabled = !db; render(); }
 const pr = x => { const f = Math.floor(x), d = x - f; return d > .5 ? f+1 : d < .5 ? f : (f % 2 === 0 ? f : f+1); };
 function arma(g, gx, gy, ang){
@@ -146,6 +472,13 @@ function render(){
   if (f.cabeza){ const cx = f.cabeza.x*Z, cy = f.cabeza.y*Z, a = f.cabeza.ang*Math.PI/180;
     ctx.strokeStyle = '#2f9e44'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, Z*3.2, 0, Math.PI*2); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.sin(a)*Z*5, cy - Math.cos(a)*Z*5); ctx.stroke();
     ctx.fillStyle = '#2f9e44'; ctx.font = '600 13px Inter, sans-serif'; ctx.fillText(f.cabeza.ang + '°', cx + Z*3.6, cy - Z*2.5); }
+  if (tool === 'anc' && window.PROBADOR){
+    const fr = toFr(f), def = PROBADOR.defaults(fr);
+    ANC.forEach(([k, l, col]) => { const own = f.anclas && f.anclas[k], a = own || def[k]; if (!a) return;
+      const cx = (a.x + (k === 'hombro' ? 0 : .5))*Z, cy = (a.y + (k === 'hombro' ? 0 : .5))*Z;
+      ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.setLineDash(own ? [] : [4, 3]); ctx.beginPath(); ctx.rect(cx - Z*.45, cy - Z*.45, Z*.9, Z*.9); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = col; ctx.font = '600 12px Inter, sans-serif'; ctx.fillText(l, cx + Z*.6, cy - Z*.5); });
+  }
   renderList();
 }
 function renderList(){
@@ -188,9 +521,9 @@ function preview(t){
   }
   requestAnimationFrame(preview);
 }
-const TOOLS = [['pen','Lápiz','b'],['eraser','Goma','e'],['picker','Cuentagotas','i'],['fill','Cubo','g'],['hand','Mano del arma','h'],['head','Cabeza','k']];
+const TOOLS = [['pen','Lápiz','b'],['eraser','Goma','e'],['picker','Cuentagotas','i'],['fill','Cubo','g'],['hand','Mano del arma','h'],['head','Cabeza','k'],['anc','Anclas','a']];
 TOOLS.forEach(([id, l]) => { const b = document.createElement('button'); b.type = 'button'; b.id = 't-' + id; b.textContent = l; b.addEventListener('click', () => { tool = id; syncTools(); }); $('tools').appendChild(b); });
-function syncTools(){ TOOLS.forEach(([id]) => $('t-' + id).setAttribute('aria-pressed', String(id === tool))); }
+function syncTools(){ TOOLS.forEach(([id]) => $('t-' + id).setAttribute('aria-pressed', String(id === tool))); $('ancsel').hidden = tool !== 'anc'; if (typeof render === 'function' && frames.length) render(); }
 function setColor(c){ color = c; $('curc').style.background = c; $('curhex').textContent = c; document.querySelectorAll('.sw').forEach(s => s.setAttribute('aria-pressed', String(s.dataset.c === c))); }
 function swatch(c, parent){ const b = document.createElement('button'); b.className = 'sw'; b.type = 'button'; b.dataset.c = c; b.title = c; b.style.background = c; b.addEventListener('click', () => { setColor(c); if (tool !== 'pen' && tool !== 'fill'){ tool = 'pen'; syncTools(); } }); parent.appendChild(b); }
 Object.values(GAME).forEach(c => swatch(c, $('paljuego')));
@@ -207,6 +540,7 @@ ed.addEventListener('pointerdown', e => {
   if (tool === 'fill'){ fill(f.g, x, y, color); mark(); down = false; return; }
   if (tool === 'hand'){ f.mano = {x, y, ang: f.mano ? f.mano.ang : 30}; changed = true; render(); return; }
   if (tool === 'head'){ f.cabeza = {x: x + .5, y: y + .5, ang: f.cabeza ? f.cabeza.ang : 0}; changed = true; render(); return; }
+  if (tool === 'anc'){ const half = ancKind === 'hombro' ? .5 : 0; f.anclas = Object.assign({}, f.anclas || {}, {[ancKind]: {x: x + half, y: y + half}}); changed = true; render(); return; }
   paintAt(x, y);
 });
 ed.addEventListener('pointermove', e => { if (!down) return; const [x, y] = cell(e), f = F();
@@ -235,7 +569,7 @@ async function save(){
     for (const id of [...dirty]){
       const f = frames.find(x => x.id === id); if (!f) continue;
       const e = encode(f.g);
-      await db.collection('marcos').doc(id).set(Object.assign({}, f.raw || {}, {nombre: f.nombre, pose: f.pose || '', orden: f.orden, w: f.g[0].length, h: f.g.length, paleta: e.paleta, filas: e.filas, mano: f.mano || null, cabeza: f.cabeza || null, fuera: !!f.fuera, editado: new Date().toISOString()}));
+      await db.collection('marcos').doc(id).set(Object.assign({}, f.raw || {}, {nombre: f.nombre, pose: f.pose || '', orden: f.orden, w: f.g[0].length, h: f.g.length, paleta: e.paleta, filas: e.filas, mano: f.mano || null, cabeza: f.cabeza || null, anclas: f.anclas || null, fuera: !!f.fuera, editado: new Date().toISOString()}));
       dirty.delete(id);
     }
     status('Guardado: Claude ya puede leerlo', 'ok');
@@ -253,7 +587,7 @@ function moveFrame(dir){
 $('up').addEventListener('click', () => moveFrame(-1)); $('down').addEventListener('click', () => moveFrame(1));
 $('use').addEventListener('change', e => { if (!frames.length) return; F().fuera = !e.target.checked; mark(); });
 $('dup').addEventListener('click', () => { if (!frames.length) return; const f = F(); let n = 2, id; do { id = f.id + '_' + n++; } while (frames.some(x => x.id === id));
-  frames.splice(cur + 1, 0, {id, nombre: id, pose: f.pose, orden: f.orden + .5, g: f.g.map(r => r.slice()), mano: f.mano ? Object.assign({}, f.mano) : null, cabeza: f.cabeza ? Object.assign({}, f.cabeza) : null}); cur++; mark(); });
+  frames.splice(cur + 1, 0, {id, nombre: id, pose: f.pose, orden: f.orden + .5, g: f.g.map(r => r.slice()), mano: f.mano ? Object.assign({}, f.mano) : null, cabeza: f.cabeza ? Object.assign({}, f.cabeza) : null, anclas: f.anclas ? JSON.parse(JSON.stringify(f.anclas)) : null}); cur++; mark(); });
 $('png').addEventListener('click', async () => {
   if (!frames.length) return;
   const W = Math.max(...frames.map(f => f.g[0].length)), H = Math.max(...frames.map(f => f.g.length));
@@ -264,6 +598,23 @@ $('png').addEventListener('click', async () => {
   if (!dl){ status('Descargar no está disponible aquí; lo guardado ya me llega igual.', 'dirty'); return; }
   try { await dl.save({filename: 'fotogramas.png', data: blob}); } catch (e){ if (e && e.code !== 'declined') status('No se pudo descargar (' + e.code + ').', 'dirty'); }
 });
+ANC.forEach(([k, l]) => { const b = document.createElement('button'); b.type = 'button'; b.id = 'anc-' + k; b.textContent = l;
+  b.addEventListener('click', () => { ancKind = k; document.querySelectorAll('#ancsel button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); render(); });
+  b.setAttribute('aria-pressed', String(k === ancKind)); $('ancsel').appendChild(b); });
+const borrarAncla = document.createElement('button'); borrarAncla.type = 'button'; borrarAncla.id = 'anc-borrar'; borrarAncla.textContent = 'Volver a la automática';
+borrarAncla.addEventListener('click', () => { const f = F(); if (!f || !f.anclas || !f.anclas[ancKind]) return; snapshot(); const a = Object.assign({}, f.anclas); delete a[ancKind]; f.anclas = Object.keys(a).length ? a : null; mark(); });
+$('ancsel').appendChild(borrarAncla);
+function buildPoses(){
+  const poses = {};
+  frames.filter(f => f.id.startsWith('g3-') && !f.fuera).forEach(f => { (poses[f.pose] = poses[f.pose] || []).push(toFr(f)); });
+  PROBADOR.setPoses(poses);
+}
+function view(v){
+  $('editar').hidden = v !== 'edit'; $('probar').hidden = v !== 'probar';
+  $('v-edit').setAttribute('aria-pressed', String(v === 'edit')); $('v-probar').setAttribute('aria-pressed', String(v === 'probar'));
+  if (v === 'probar' && frames.length) buildPoses();
+}
+$('v-edit').addEventListener('click', () => view('edit')); $('v-probar').addEventListener('click', () => view('probar'));
 syncTools(); setColor(color); render(); requestAnimationFrame(preview);
 (async () => {
   const t = setTimeout(() => { if (!frames.length) status('No llegan los fotogramas. Recarga la página.', 'dirty'); }, 10000);
@@ -271,7 +622,7 @@ syncTools(); setColor(color); render(); requestAnimationFrame(preview);
   if (!db){ clearTimeout(t); status('Sin conexión a la base: puedes mirar, pero no guardar.', 'dirty'); return; }
   db.collection('marcos').onSnapshot(snap => {
     clearTimeout(t);
-    const got = snap.docs.filter(d => d.exists).map(d => { const v = d.data(); return {id: d.id, nombre: v.nombre || d.id, pose: v.pose, orden: v.orden || 0, g: decode(v), mano: v.mano || null, cabeza: v.cabeza || null, fuera: !!v.fuera, raw: v}; });
+    const got = snap.docs.filter(d => d.exists).map(d => { const v = d.data(); return {id: d.id, nombre: v.nombre || d.id, pose: v.pose, orden: v.orden || 0, g: decode(v), mano: v.mano || null, cabeza: v.cabeza || null, anclas: v.anclas || null, fuera: !!v.fuera, raw: v}; });
     const local = new Map(frames.filter(f => dirty.has(f.id)).map(f => [f.id, f]));
     const curId = frames[cur] && frames[cur].id;
     frames = got.map(f => local.get(f.id) || f);

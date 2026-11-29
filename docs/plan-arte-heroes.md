@@ -221,3 +221,15 @@ En el quieto basta con borrar la espada y pintar otra en la mano. En el resto ha
   el centro de la piel con el mismo desfase girado.
 - **Taller:** herramienta «Cabeza» (K): centro de la cabeza y ángulo de 15 en 15°. Los 32 fotogramas
   `g3-…` llevan ya `mano` y `cabeza` automáticos para corregir; el probador se regenera con lo guardado.
+
+## Taller con probador dentro y anclas del equipo (29 de noviembre)
+
+- **«Probar con capas» dentro del taller:** el probador lee los fotogramas del taller al momento
+  (guardados o no), así que el usuario ve sus cambios sin avisar al agente. El probador suelto queda
+  como foto fija.
+- **Anclas del equipo movibles** (herramienta «Anclas», A): escudo, hombrera, cuello (amuleto y
+  broche de la capa) y capa (dónde empieza). Las automáticas se ven con trazo discontinuo; «Volver
+  a la automática» quita la propia. Se guardan en `anclas`.
+- **Hombrera:** un píxel más arriba en todas las armaduras (usuario).
+- El orden de cada animación lo da el taller (y los fotogramas «fuera» no se usan); las secuencias
+  del probador se adaptan a cuántos fotogramas tenga cada animación.
