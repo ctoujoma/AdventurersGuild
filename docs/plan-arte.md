@@ -57,7 +57,11 @@ npm run build`.
       contrabandista también sale directo (no cambia de ancho al respirar: respira con los quietos 1
       y 2 y uno sintético) y con cuatro capas (verde, granate, azul, parda), cada uno de los tres la
       suya (`ExpFoe.looks`), también en la tira.
-- [ ] **Siguiente:** saqueadores, ratas, gólem, Reina del Juncal y Dragona de Ceniza (guardianas de
+- [x] **Saqueadores** (usuario, 29 de noviembre; `saqueador_calco.py`, hoja sin fondo `26.webp`):
+      directo a tamaño de héroe (24 px), contorno que respeta el metal (los filos) y cuatro ropas
+      (morada, verde, roja, gris azulada; `ExpFoe.looks`). En la tira, los bandidos son
+      saqueadores y, con agua de por medio (`Journey.wet`), contrabandistas.
+- [ ] **Siguiente:** ratas, gólem, Reina del Juncal y Dragona de Ceniza (guardianas de
       marismas y ruinas, hoy con el lobo enorme), grifo, alimañas de la tira y los jefes viejos de
       los encargos (sierpe, Reina de la Cripta, dragona).
 - **Tabla de progreso y plan por puntos** (usuario: «después de cada avance con enemigos, vuelve a

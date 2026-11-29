@@ -7,6 +7,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { png } from './visor-png';
 import {
   contrabandistaArt,
+  saqueadorArt,
   trolArt,
   deathOf,
   expFoeArt,
@@ -469,7 +470,13 @@ const bosses: Entry[] = (Object.keys(BOSSES) as BossKind[]).map((k) => {
 
 /** Las familias de la tira que salen calcadas (como `STRIP_CALCO` de `world/tripStrip.ts`). */
 const STRIP_FROM: Partial<Record<FoeKind, { art: () => FoeArt; as: string }[]>> = {
-  bandido: [{ art: () => contrabandistaArt(), as: 'los contrabandistas de las marismas' }],
+  bandido: [
+    { art: () => saqueadorArt(), as: 'los saqueadores de las ruinas' },
+    {
+      art: () => contrabandistaArt(),
+      as: 'los contrabandistas de las marismas, si hay agua de por medio: río, costa, pantano o el texto',
+    },
+  ],
   bestia: [{ art: () => expFoeArt('bosque', 0).art, as: 'los lobos del bosque' }],
   trasgo: [{ art: () => expFoeArt('sierra', 1).art, as: 'los trasgos de la sierra' }],
   muerto: [
