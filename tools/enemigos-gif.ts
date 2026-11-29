@@ -38,6 +38,7 @@ const ARTS: Record<string, FoeArt> = {
   saqueador_rojo: saqueadorArt(2),
   saqueador_gris: saqueadorArt(3),
   sierpe: sierpeArt(),
+  dragona_ceniza: expGuardianArt('ruinas'),
   rata: expFoeArt('ruinas', 2).art,
   rata_tendida: deathOf(expFoeArt('ruinas', 2).art, 1),
   golem: expFoeArt('ruinas', 3).art,

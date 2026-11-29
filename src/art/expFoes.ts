@@ -546,7 +546,12 @@ export function contrabandistaArt(capa = 0): FoeArt {
  * distinto en la cabeza»). Respira, abre las alas y ruge, echa el aliento; herido; al morir se
  * encabrita, se dobla, se desploma y se deshace.
  */
-function dragonArt(what = 'dragon', ramp?: (r: readonly string[]) => readonly string[]): FoeArt {
+function dragonArt(
+  what = 'dragon',
+  ramp?: (r: readonly string[]) => readonly string[],
+  /** Al morir, en ceniza con estas motas (como el jabalí de ceniza) en vez de deshacerse. */
+  motes?: readonly string[],
+): FoeArt {
   return calcoArt(
     'grande',
     what,
@@ -560,33 +565,78 @@ function dragonArt(what = 'dragon', ramp?: (r: readonly string[]) => readonly st
       hurt: [23],
       down: [19, 20, 21, 22, 24, 24],
     },
-    { fade: 4, ...(ramp ? { ramp } : {}) },
+    { ...(motes ? { ash: 7, motes } : { fade: 4 }), ...(ramp ? { ramp } : {}) },
   );
 }
 
 let sierpe: FoeArt | undefined;
 
 /**
- * La sierpe de Sierra Parda (jefa de su historia): la Sierpe Blanca en pardo, solo con otro color
- * (usuario, 29 de noviembre), con sombras y alas que tiran a granate (reflejos rojizos).
+ * La sierpe de Sierra Parda (jefa de su historia): la Sierpe Blanca solo con otro color (usuario,
+ * 29 de noviembre): rojiza, con sombras y alas que tiran a granate.
  */
 export function sierpeArt(): FoeArt {
   sierpe ??= dragonArt('dragon', (r) =>
     r.map((h) =>
-      isBlue(h) ? retone(h, { hue: 30, dark: -12, sat: 0.55, l0: 0.03, l1: 0.78, gamma: 2.2 }) : h,
+      isBlue(h) ? retone(h, { hue: 14, dark: -10, sat: 0.66, l0: 0.03, l1: 0.76, gamma: 2.1 }) : h,
     ),
   );
   return sierpe;
 }
 
+let dragonaCeniza: FoeArt | undefined;
+
+/**
+ * La Dragona de Ceniza (guardiana de las ruinas): la Sierpe Blanca en gris carbón con las sombras
+ * y las alas encendidas como brasas, y al morir se vuelve ceniza que se lleva el viento, con
+ * brasas, como el jabalí de ceniza (usuario, 29 de noviembre).
+ */
+export function dragonaCenizaArt(): FoeArt {
+  dragonaCeniza ??= dragonArt('dragon', (r) => r.map((h) => (isBlue(h) ? brasa(h) : h)), EMBERS);
+  return dragonaCeniza;
+}
+
+/**
+ * Un color de la Sierpe Blanca en ceniza y brasa, por su luz: lo más oscuro (el contorno), carbón;
+ * los medios (la membrana de las alas y las sombras hondas), brasa encendida; lo claro, ceniza.
+ */
+function brasa(h: string): string {
+  const v = parseInt(h.slice(1), 16);
+  const [r, g, b] = [(v >> 16) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255];
+  const l = (Math.max(r, g, b) + Math.min(r, g, b)) / 2;
+  const mix = (c0: number[], c1: number[], u: number) =>
+    '#' +
+    c0
+      .map((c, i) =>
+        Math.round(c + (c1[i]! - c) * Math.max(0, Math.min(1, u)))
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join('');
+  if (l < 0.22) return mix([0x14, 0x10, 0x12], [0x2a, 0x20, 0x22], l / 0.22);
+  if (l < 0.42) return mix([0x7a, 0x22, 0x10], [0xe0, 0x6a, 0x22], (l - 0.22) / 0.2);
+  return mix([0x4a, 0x46, 0x48], [0xb4, 0xae, 0xa8], (l - 0.42) / 0.55);
+}
+
 /**
  * Un color con otro tono y saturación y la luz llevada a [l0, l1], con una curva (`gamma` > 1
  * oscurece los medios sin aplastar los claros): para oscurecer un dibujo claro, como la Sierpe
- * Blanca (`recolor` solo aclara). `dark`: el tono de las sombras (reflejos de otro color).
+ * Blanca (`recolor` solo aclara). `dark`: el tono de las sombras (reflejos de otro color), con
+ * `darkSat` de saturación.
  */
 function retone(
   h: string,
-  o: { hue: number; sat: number; l0: number; l1: number; gamma?: number; dark?: number },
+  o: {
+    hue: number;
+    sat: number;
+    l0: number;
+    l1: number;
+    gamma?: number;
+    dark?: number;
+    darkSat?: number;
+    /** Desde qué luz (0–1) empieza a pasar del tono de las sombras al de las luces. */
+    split?: number;
+  },
 ): string {
   const v = parseInt(h.slice(1), 16);
   const [r, g, b] = [(v >> 16) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255];
@@ -596,9 +646,13 @@ function retone(
   const l = o.l0 + l0 ** (o.gamma ?? 1) * (o.l1 - o.l0);
   // Con `dark`, los medios y las sombras van hacia ese tono, más saturado, y las luces hacia `hue`
   // (reflejos de otro color).
-  const w = o.dark === undefined ? 1 : Math.max(0, Math.min(1, (l0 - 0.5) / 0.35));
-  const c = (1 - Math.abs(2 * l - 1)) * Math.min(1, o.sat * (1 + 0.35 * (1 - w)));
-  const hue = o.dark === undefined ? o.hue : o.dark + (o.hue - o.dark) * w;
+  const w = o.dark === undefined ? 1 : Math.max(0, Math.min(1, (l0 - (o.split ?? 0.5)) / 0.35));
+  const sat =
+    o.darkSat === undefined ? o.sat * (1 + 0.35 * (1 - w)) : o.darkSat + (o.sat - o.darkSat) * w;
+  const c = (1 - Math.abs(2 * l - 1)) * Math.min(1, sat);
+  // Por el camino corto del círculo de tonos (si no, del naranja al azul pasa por el verde).
+  const hue =
+    o.dark === undefined ? o.hue : o.dark + (((((o.hue - o.dark) % 360) + 540) % 360) - 180) * w;
   const hh = (((hue % 360) + 360) % 360) / 60;
   const x = c * (1 - Math.abs((hh % 2) - 1));
   const [r1, g1, b1] =
@@ -895,12 +949,14 @@ export function expGuardianArt(heading: Heading, n = 0): FoeArt {
   let f = cache.get(key);
   if (!f) {
     f =
-      heading === 'sierra'
-        ? {
-            art: dragonArt(),
-            count: 1,
-          }
-        : expFoeArt('bosque', 3);
+      heading === 'ruinas'
+        ? { art: dragonaCenizaArt(), count: 1 }
+        : heading === 'sierra'
+          ? {
+              art: dragonArt(),
+              count: 1,
+            }
+          : expFoeArt('bosque', 3);
     cache.set(key, f);
   }
   return f.art;
