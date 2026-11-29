@@ -37,6 +37,7 @@ def estable(fr, tol=70):
                 if c and c != m and np.abs(rgb(c) - rgb(m)).sum() < tol:
                     out[k][y][foot[k] + dx] = m
     return out
+BASES = []
 out = {}
 for MODE in ('fino',):
     G['MODE'] = MODE; G['INK'] = '#1c1820' if MODE == 'negro' else '#3a3038'
@@ -51,6 +52,11 @@ for MODE in ('fino',):
         if inf:
             gy, gx, dn, L = inf; G['arma'](g, round((gx - fx0) / G['SC'] + 12), round((gy - fy0) / G['SC'] + 12), dn[1], dn[0], 'espada')
         fr.append(G['trim'](g))
+        # sin arma, con la mano (en coordenadas del recorte)
+        g2, fx0, fy0 = G['reduce'](A1, b, pal1); g2 = G['grow'](g2, 12)
+        rows = [y for y in range(len(g2)) if any(g2[y])]; cs = [x for x in range(len(g2[0])) if any(r[x] for r in g2)]
+        hand = [(gx - fx0) / G['SC'] + 12 - cs[0], (gy - fy0) / G['SC'] + 12 - rows[0], dn[1], dn[0]] if inf else None
+        BASES.append({'g': [r[cs[0]:cs[-1] + 1] for r in g2[rows[0]:rows[-1] + 1]], 'hand': hand})
     out[f'pintada·{MODE}'] = fr
     out['estable·fino'] = estable(fr)
 O = json.load(open(f'{S}/otros.json'))
@@ -87,3 +93,5 @@ for r, key in enumerate(('pintada·fino', 'estable·fino')):
         d.rectangle([k * PW + 2, base + 6, (k + 1) * PW - 2, base + LAB + 4], fill='#3b3326')
         d.text((k * PW + 5, base + 8), f'{key} quieto_{k+1}', font=Fn, fill='#f4efe0')
 st.save(f'{S}/tira.png')
+json.dump({k: v for k, v in out.items()}, open(f'{S}/quieto2.json', 'w'))
+json.dump(BASES, open(f'{S}/bases.json', 'w'))
