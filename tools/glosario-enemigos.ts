@@ -84,7 +84,7 @@ interface Actor {
 }
 
 function foeActor(f: FoeArt): Actor {
-  const ram = f.what === 'jabali' || f.what === 'ceniza' || f.what === 'viejo_jabali';
+  const ram = ['jabali', 'ceniza', 'viejo_jabali', 'culebra'].includes(f.what);
   return {
     frame: (pose, u, t) => ({ img: foeFrame(f, pose, u, t), foot: f.foot }),
     all: [...Object.values(f.poses), ...Object.values(f.seq ?? {}).flat()],

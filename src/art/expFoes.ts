@@ -452,7 +452,7 @@ const FOES: Record<Heading, readonly (() => ExpFoe)[]> = {
         {
           idle: [0, 1, 2, 3, 4, 3, 2, 1],
           windup: [5, 6],
-          strike: [7, 8, 9, 10],
+          strike: [7, 8, 8, 8, 9],
           hurt: [11, 12, 13, 14],
           down: [15, 16, 18],
         },
