@@ -20,6 +20,19 @@ al cambiar un enemigo).
    visor (`tools/visor-pelea.ts <carpeta> <rumbo>`, que también saca el guardián y el final al ganar).
    El usuario ve los GIF antes de fusionar.
 
+## Calco directo de hojas con transparencia (`encoge.py`)
+
+- **`directo`** (contrabandista, culebra): de la hoja al tamaño del juego sin pasar por el calco
+  grande, promediando con la transparencia premultiplicada. La rejilla se ancla en los pies de cada
+  fotograma, así lo que no se mueve sale igual en todos (si no, un fotograma sale un píxel más
+  delgado que otro). `borde`: contorno con el tono más oscuro (al promediar se pierde la línea fina),
+  salvo lo muy claro (estelas, agua). `ojo`: un píxel de color en el centro del ojo de la hoja.
+- **`encoge`**: lo mismo desde un calco grande (ahogado, esqueleto, trol).
+- **Quietos que cambian de ancho en la hoja:** respirar con los que casan y uno sintético (una fila
+  menos en el pecho), no con todos.
+- **Colores de un mismo dibujo:** `calcoArt(..., { ramp })` cambiando solo una familia de color (la
+  capa del contrabandista) y `ExpFoe.looks` para que cada uno del grupo lleve uno.
+
 ## Calco (`calco3.py`)
 
 - **`k`:** cuántos píxeles de la referencia caben en un píxel del juego. Se elige por el tamaño final;

@@ -632,8 +632,11 @@ export function foeFrame(f: FoeArt, pose: FoePose, u: number, t: number): PixelB
   return s[Math.max(0, Math.min(s.length - 1, Math.floor(u * s.length)))]!;
 }
 
-/** Los que embisten (estelas, se lanzan y choque fuerte): el jabalí y el Viejo Jabalí. */
-const RAMS = new Set(['jabali', 'viejo_jabali']);
+/**
+ * Los que embisten (estelas, se lanzan y choque fuerte): el jabalí, el Viejo Jabalí y la culebra
+ * de agua, que se lanza sobre los héroes (usuario, 29 de noviembre).
+ */
+const RAMS = new Set(['jabali', 'viejo_jabali', 'culebra']);
 
 /** Un número de una cadena (para la semilla de la pelea). */
 function seedNum(s: string): number {
@@ -666,10 +669,16 @@ function minionsOf(m: MarchNow): FoeArt[] {
 function mainFoes(m: MarchNow): FoeArt[] {
   if (m.rival?.guardian) return [expGuardianArt(m.rival.heading, m.rival.idx)];
   if (m.rival) {
-    const { art, count } = expFoeArt(m.rival.heading, m.rival.idx);
-    // Con varias muertes dibujadas, cada uno la suya (siempre la misma en la misma pelea).
+    const { art, count, looks } = expFoeArt(m.rival.heading, m.rival.idx);
+    const h = seedNum(`${m.seed}:${m.day ?? 0}:${m.hour}`);
+    // Con varias muertes dibujadas, cada uno la suya, y con varios colores, cada uno el suyo
+    // (siempre los mismos en la misma pelea).
+    const pick = Math.floor(hash(h + 5) * 97);
     return Array.from({ length: count }, (_, j) =>
-      deathOf(art, Math.floor(hash(seedNum(`${m.seed}:${m.day ?? 0}:${m.hour}`) + j * 17) * 97)),
+      deathOf(
+        looks?.length ? looks[(pick + j) % looks.length]! : art,
+        Math.floor(hash(h + j * 17) * 97),
+      ),
     );
   }
   const rng = new Rng(`visor-foes-${m.seed}-${m.foe}`);
