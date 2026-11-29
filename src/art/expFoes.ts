@@ -568,12 +568,12 @@ let sierpe: FoeArt | undefined;
 
 /**
  * La sierpe de Sierra Parda (jefa de su historia): la Sierpe Blanca en pardo, solo con otro color
- * (usuario, 29 de noviembre). El aliento, del mismo tono.
+ * (usuario, 29 de noviembre), con sombras y alas que tiran a granate (reflejos rojizos).
  */
 export function sierpeArt(): FoeArt {
   sierpe ??= dragonArt('dragon', (r) =>
     r.map((h) =>
-      isBlue(h) ? retone(h, { hue: 26, sat: 0.5, l0: 0.03, l1: 0.78, gamma: 2.2 }) : h,
+      isBlue(h) ? retone(h, { hue: 30, dark: -12, sat: 0.55, l0: 0.03, l1: 0.78, gamma: 2.2 }) : h,
     ),
   );
   return sierpe;
@@ -582,21 +582,37 @@ export function sierpeArt(): FoeArt {
 /**
  * Un color con otro tono y saturación y la luz llevada a [l0, l1], con una curva (`gamma` > 1
  * oscurece los medios sin aplastar los claros): para oscurecer un dibujo claro, como la Sierpe
- * Blanca (`recolor` solo aclara).
+ * Blanca (`recolor` solo aclara). `dark`: el tono de las sombras (reflejos de otro color).
  */
 function retone(
   h: string,
-  o: { hue: number; sat: number; l0: number; l1: number; gamma?: number },
+  o: { hue: number; sat: number; l0: number; l1: number; gamma?: number; dark?: number },
 ): string {
   const v = parseInt(h.slice(1), 16);
   const [r, g, b] = [(v >> 16) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255];
   const mx = Math.max(r, g, b);
   const mn = Math.min(r, g, b);
-  const l = o.l0 + ((mx + mn) / 2) ** (o.gamma ?? 1) * (o.l1 - o.l0);
-  const c = (1 - Math.abs(2 * l - 1)) * o.sat;
-  const hh = (o.hue / 60) % 6;
+  const l0 = (mx + mn) / 2;
+  const l = o.l0 + l0 ** (o.gamma ?? 1) * (o.l1 - o.l0);
+  // Con `dark`, los medios y las sombras van hacia ese tono, más saturado, y las luces hacia `hue`
+  // (reflejos de otro color).
+  const w = o.dark === undefined ? 1 : Math.max(0, Math.min(1, (l0 - 0.5) / 0.35));
+  const c = (1 - Math.abs(2 * l - 1)) * Math.min(1, o.sat * (1 + 0.35 * (1 - w)));
+  const hue = o.dark === undefined ? o.hue : o.dark + (o.hue - o.dark) * w;
+  const hh = (((hue % 360) + 360) % 360) / 60;
   const x = c * (1 - Math.abs((hh % 2) - 1));
-  const [r1, g1, b1] = hh < 1 ? [c, x, 0] : hh < 2 ? [x, c, 0] : [0, c, x];
+  const [r1, g1, b1] =
+    hh < 1
+      ? [c, x, 0]
+      : hh < 2
+        ? [x, c, 0]
+        : hh < 3
+          ? [0, c, x]
+          : hh < 4
+            ? [0, x, c]
+            : hh < 5
+              ? [x, 0, c]
+              : [c, 0, x];
   const m = l - c / 2;
   const to = (u: number) =>
     Math.round(Math.max(0, Math.min(1, u + m)) * 255)
