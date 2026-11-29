@@ -23,7 +23,7 @@ import { Rng } from '../../core/rng';
 import { WEAPONS, type WeaponId } from '../weapons';
 import type { Ctx } from './ctx';
 import { pack, tintColor, unpack } from './luz';
-import { BLOOD, drawFxGlow, drawFxScene, furOf, type Fx } from './vfx';
+import { BLOOD, WATER, drawFxGlow, drawFxScene, furOf, type Fx } from './vfx';
 import type { MarchNow } from './marcha';
 import { digits, put, putRot, tinted } from './pintar';
 import { hash } from './tonos';
@@ -412,8 +412,22 @@ export class Gente {
           back: dir,
           a: (p - 0.22) / 0.44,
           seed: Math.round(act!.a.at * 10),
+          water: SPLASH.has(f.what),
         });
-        this.fx.push({ k: 'dust', x: x + dir * 6, y: feet, a: (p - 0.26) / 0.4, w: 7 });
+        // Lo que sale de los pies: polvo o, del agua (la culebra), salpicaduras que saltan.
+        if (SPLASH.has(f.what))
+          this.fx.push({
+            k: 'bits',
+            x: x + dir * 4,
+            y: feet - 2,
+            floor: feet + 1,
+            dir,
+            a: (p - 0.24) / 0.5,
+            seed: Math.round(act!.a.at * 10) * 3 + j,
+            cols: WATER,
+            n: 12,
+          });
+        else this.fx.push({ k: 'dust', x: x + dir * 6, y: feet, a: (p - 0.26) / 0.4, w: 7 });
       }
       // El golpe de un grande (y el golpe fuerte de cualquiera): tiembla todo y levanta polvo.
       if (act && (f.big || act.a.kind === 'fuerte') && p > 0.32 && p < 0.7) {
@@ -637,6 +651,8 @@ export function foeFrame(f: FoeArt, pose: FoePose, u: number, t: number): PixelB
  * de agua, que se lanza sobre los héroes (usuario, 29 de noviembre).
  */
 const RAMS = new Set(['jabali', 'viejo_jabali', 'culebra']);
+/** Los que embisten desde el agua: estelas de agua y salpicaduras en vez de polvo. */
+const SPLASH = new Set(['culebra']);
 
 /** Un número de una cadena (para la semilla de la pelea). */
 function seedNum(s: string): number {

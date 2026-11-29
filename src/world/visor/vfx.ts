@@ -15,7 +15,17 @@ export type Fx =
   /** Zarpazo de una bestia: tres rayas que se abren sobre el golpeado. */
   | { k: 'claw'; x: number; y: number; dir: number; a: number }
   /** Embestida: estelas de velocidad detrás de quien carga (`back`: su lado de atrás, ±1). */
-  | { k: 'rush'; x: number; top: number; bottom: number; back: number; a: number; seed: number }
+  | {
+      k: 'rush';
+      x: number;
+      top: number;
+      bottom: number;
+      back: number;
+      a: number;
+      seed: number;
+      /** Estelas de agua (la culebra, que sale del agua), en vez de las de aire. */
+      water?: boolean;
+    }
   /** El mago carga el orbe en la punta del bastón: chispas que se juntan. */
   | { k: 'charge'; x: number; y: number; a: number }
   /** Estela del arma al dar un tajo (arco delante de quien golpea). */
@@ -46,6 +56,8 @@ const GOLD = rgba('#feae34');
 const WOOD = rgba('#8a4836');
 const STEEL = rgba('#c0cbdc');
 const SHADE = rgba('#8b9bb4');
+/** El agua que salpica (gotas y estelas de la culebra): espuma, agua clara y agua honda. */
+export const WATER = [rgba('#e8fbff'), rgba('#9fdde0'), rgba('#5aa8b4')];
 /** La sangre de las bestias (oscura, que no chille). */
 export const BLOOD = [rgba('#a22633'), rgba('#6b1a26')];
 
@@ -250,7 +262,8 @@ function rush(b: PixelBuffer, f: Extract<Fx, { k: 'rush' }>): void {
       // La cola, en tramado; al final se apagan.
       if (v > 0.5 && (d + y) % 2) continue;
       if (u > 0.6 && hash(i * 7 + d) < (u - 0.6) / 0.4) continue;
-      dot(b, start + back * d, y, v < 0.3 && u < 0.5 ? WHITE : v < 0.6 ? STEEL : SHADE);
+      const [c0, c1, c2] = f.water ? WATER : [WHITE, STEEL, SHADE];
+      dot(b, start + back * d, y, v < 0.3 && u < 0.5 ? c0! : v < 0.6 ? c1! : c2!);
     }
   }
 }
