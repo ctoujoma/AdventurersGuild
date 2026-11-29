@@ -42,6 +42,11 @@ npm run build`.
 
 ## En curso
 
+- [x] **Esqueletos de las ruinas** (usuario, 29 de noviembre; hoja con fondo transparente,
+      `esqueleto_calco.py`): calco exacto y, a tamaño de enemigo, a dos tercios promediando; un
+      píxel rojo por ojo, siempre en su sitio, que se apaga al quedar tendido. También son los
+      esbirros de la Reina de la Cripta y de la Dragona (en encargos y expediciones).
+
 - [x] **Esbirros que se ven y pelean** (usuario, 28 de noviembre; motor del agente de expediciones,
       #274): cada jefe los suyos (`data/rivales.ts`), con el calco del enemigo de su rumbo
       (`minionArt`). Visor y «Ver la pelea»: en corrillo junto al jefe, cada uno con su unidad
