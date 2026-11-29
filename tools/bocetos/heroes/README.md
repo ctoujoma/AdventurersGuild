@@ -21,3 +21,4 @@ del usuario y no están en git; los guiones las leen de la carpeta que se les pa
   `0-9a-zA-Z` es el índice en `paleta`. El agente los lee y escribe con la herramienta de datos
   del artefacto (`list` de `marcos`).
 - `marcos/`: copia de lo pintado en el taller (quietos del guerrero con los huecos tapados por el usuario).
+- `guerrero3_calco.py` / `guerrero3_gif.py`: tercera hoja (sin arma, puño cerrado; la buena para animar). Cada fila trae su escala: la primera postura de la fila se lleva a 24 px. Los 32 fotogramas se cargaron en el taller (`g3-<pose>-<n>`).

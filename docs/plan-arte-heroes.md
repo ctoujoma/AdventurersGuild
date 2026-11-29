@@ -190,3 +190,12 @@ En el quieto basta con borrar la espada y pintar otra en la mano. En el resto ha
   fotograma. Lo guardado va a su base de datos (colección `marcos`) y el agente lo lee para
   seguir con el calco y las capas. Formato en `tools/bocetos/heroes/README.md`.
 - Primer uso: tapar los huecos que dejó la espada en los 5 quietos y ajustar la mano.
+
+## Tercera hoja del guerrero: animaciones sin arma (29 de noviembre)
+
+- Hecha con otra IA, con la hoja 2 de referencia, el guerrero de 24 px ×8 y la hoja guía: muy
+  coherente (mismo personaje en todo), sin arma y con el puño cerrado. Seis filas: quieto 4,
+  andar 8, ataque 6, herido 4, caída 6, celebrar 4. El usuario: «promete».
+- **Cada fila viene a una escala distinta** (la postura neutra mide 156, 150, 147, 136, 140 y 141
+  px): se calca cada fila con su escala para que la primera postura mida 24 px.
+- Cargada en el taller (32 fotogramas `g3-…`) para retocar y marcar la mano del arma.
