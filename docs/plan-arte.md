@@ -42,6 +42,15 @@ npm run build`.
 
 ## En curso
 
+- [x] **Esbirros que se ven y pelean** (usuario, 28 de noviembre; motor del agente de expediciones,
+      #274): cada jefe los suyos (`data/rivales.ts`), con el calco del enemigo de su rumbo
+      (`minionArt`). Visor y «Ver la pelea»: en corrillo junto al jefe, cada uno con su unidad
+      `esbirro-N` (pega, recibe y cae por su cuenta). Pelea de jefe de los encargos: los esbirros,
+      calcados (`drawBeast`) en vez de bandidos fantasma. Bestiario del juego: el segundo
+      guardián de cada rumbo (el Rey Ahogado en marismas). Glosario: línea de esbirros por jefe.
+      Pendiente, uno a uno: hojas de sanguijuelas, esqueletos, culebra, Reina del Juncal,
+      Dragona, gólem, contrabandistas, saqueadores, ratas y los jefes viejos de los encargos.
+
 - [ ] **El clima** ([`encargos/arte-clima.md`](encargos/arte-clima.md)). Pruebas de dirección en
       `capturas/clima/pruebas/` (el usuario: «se ve genial»).
   - [x] 1. El estado y el cielo: `weatherAt` en `world/weather.ts` (semilla, día y hora; casi

@@ -8,6 +8,7 @@ import type { GameState, Heading } from '../../core/model';
 import { Rng } from '../../core/rng';
 import { BOSSES, type BossKind } from '../../data/bosses';
 import { CHAINS } from '../../data/chains';
+import { hasGuardian2 } from '../../data/rivales';
 import { placeMsg } from '../../data/places';
 import { BufferImage } from '../BufferImage';
 import { msg, t, tl, tx, type Txt } from '../../textos';
@@ -60,17 +61,17 @@ function sections(): Section[] {
       hint: msg('bestiario.pista.guardian', { rumbo: rumbo(h) }),
       art: () => still(expGuardianArt(h)),
     };
-    const second: Entry[] =
-      h === 'bosque'
-        ? [
-            {
-              key: 'guardian:bosque_2',
-              name: msg('expediciones.guardianes.bosque_2'),
-              hint: msg('bestiario.pista.guardian', { rumbo: rumbo(h) }),
-              art: () => still(expGuardianArt('bosque', 1)),
-            },
-          ]
-        : [];
+    // El segundo guardián, donde lo hay (el Viejo Jabalí, el Rey Ahogado).
+    const second: Entry[] = hasGuardian2(h)
+      ? [
+          {
+            key: `guardian:${h}_2`,
+            name: msg(`expediciones.guardianes.${h}_2`),
+            hint: msg('bestiario.pista.guardian', { rumbo: rumbo(h) }),
+            art: () => still(expGuardianArt(h, 1)),
+          },
+        ]
+      : [];
     return { id: h, entries: [...foes, guardian, ...second] };
   });
   const bands: Entry[] = tl<readonly unknown[]>('asaltos.bandas').map((_, i) => ({

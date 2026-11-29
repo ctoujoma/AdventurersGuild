@@ -6,6 +6,7 @@
  * hacen aquí. El orden de cada rumbo es el de `expediciones.enemigos.<rumbo>` en los textos.
  */
 import type { Heading } from '../core/model';
+import type { MinionKind } from '../data/rivales';
 import { Rng } from '../core/rng';
 import {
   bandit,
@@ -658,6 +659,26 @@ function deCeniza(from: readonly string[], to: readonly string[]): readonly stri
     const u = order.length > 1 ? order.indexOf(h) / (order.length - 1) : 0;
     return fur[Math.min(fur.length - 1, Math.round(u * (fur.length - 1)))]!;
   });
+}
+
+/** De qué enemigo de rumbo sale el dibujo de cada esbirro (`data/rivales.ts`). */
+const MINION_FROM: Record<MinionKind, [Heading, number]> = {
+  lobo: ['bosque', 0],
+  lobo_gris: ['sierra', 0],
+  jabato: ['bosque', 1],
+  trasgo: ['sierra', 1],
+  sanguijuela: ['marismas', 0],
+  ahogado: ['marismas', 1],
+  esqueleto: ['ruinas', 0],
+};
+
+/**
+ * El dibujo de un esbirro (usuario, 28 de noviembre: los que se ven junto a su jefe): el mismo
+ * calco que el enemigo de su rumbo, a su tamaño.
+ */
+export function minionArt(kind: MinionKind): FoeArt {
+  const [h, i] = MINION_FROM[kind];
+  return expFoeArt(h, i).art;
 }
 
 /** El enemigo número `idx` del rumbo (siempre el mismo dibujo). */

@@ -5,7 +5,13 @@
 // `node tools/textos/esbuild.mjs tools/glosario-enemigos.ts glosario docs/glosario-enemigos.html`.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { png } from './visor-png';
-import { ahogadoGrandeArt, deathOf, expFoeArt, expGuardianArt } from '../src/art/expFoes';
+import {
+  ahogadoGrandeArt,
+  deathOf,
+  expFoeArt,
+  expGuardianArt,
+  minionArt,
+} from '../src/art/expFoes';
 import { CALCOS } from '../src/art/expCalcos';
 import { bossArtFor } from '../src/art/bossCalco';
 import { foeArt, type FoeArt } from '../src/art/foes';
@@ -22,6 +28,7 @@ import { FOE_NAMES, type FoeKind } from '../src/data/journey';
 import { HEADING_FOES } from '../src/core/expedition';
 import { t, tl, tx } from '../src/textos';
 import type { Heading } from '../src/core/model';
+import { MINIONS_FROM, expRival, type MinionKind, type Rival } from '../src/data/rivales';
 
 // Con `artefacto` detrás, sin la cabecera del documento (la pone quien lo publica).
 const [out, bare] = process.argv.slice(2);
@@ -357,12 +364,33 @@ const MORE_GUARDIANS: Partial<
       name: 'El Rey Ahogado',
       art: () => expGuardianArt('marismas', 1),
       where: [
-        'Expediciones: segundo guardián de las marismas, siempre con dos ahogados',
+        'Expediciones: segundo guardián de las marismas',
         'Encargos: jefe de la historia «El Rey Ahogado»',
       ],
     },
   ],
 };
+
+/** Cómo se llama cada esbirro en el glosario (`data/rivales.ts`). */
+const MINION_NAME: Record<MinionKind, string> = {
+  lobo: 'lobos del bosque',
+  lobo_gris: 'lobos grises',
+  jabato: 'jabalíes del bosque',
+  trasgo: 'trasgos',
+  sanguijuela: 'sanguijuelas',
+  ahogado: 'ahogados',
+  esqueleto: 'esqueletos',
+};
+
+/** La línea de los esbirros que trae en las expediciones (con la lejanía, o siempre). */
+function minionLine(r: Rival): string[] {
+  if (!r.minion) return [];
+  const who = MINION_NAME[r.minion];
+  if (r.always) return [`Esbirros: siempre ${r.always} ${who}, que se ven y pelean`];
+  return [
+    `Esbirros: ${who}, que se ven y pelean (uno desde ${MINIONS_FROM[0]} días de lejanía, dos desde ${MINIONS_FROM[1]})`,
+  ];
+}
 
 const exp: { heading: string; foes: Entry[] }[] = HEADINGS.map((h) => {
   const names = tl<string[]>(`expediciones.enemigos.${h}`);
@@ -374,6 +402,7 @@ const exp: { heading: string; foes: Entry[] }[] = HEADINGS.map((h) => {
       where: [
         `Expediciones: ${rumbo(h)}${count > 1 ? ` (en grupo de ${count})` : ''}`,
         ...(MORE[`${h}:${i}`] ?? []),
+        ...minionLine(expRival(h, i)),
       ],
       anims: foeAnims(art),
     };
@@ -383,11 +412,19 @@ const exp: { heading: string; foes: Entry[] }[] = HEADINGS.map((h) => {
     foes.push({
       name: t(`expediciones.guardianes.${h}`).replace(/^./, (c) => c.toUpperCase()),
       calco: g.what in CALCOS,
-      where: [`Expediciones: guardián de ${rumbo(h)} (raro, espera a la vista)`],
+      where: [
+        `Expediciones: guardián de ${rumbo(h)} (raro, espera a la vista)`,
+        ...minionLine(expRival(h, 0, 0)),
+      ],
       anims: foeAnims(g),
     });
   for (const x of MORE_GUARDIANS[h] ?? [])
-    foes.push({ name: x.name, calco: true, where: x.where, anims: foeAnims(x.art()) });
+    foes.push({
+      name: x.name,
+      calco: true,
+      where: [...x.where, ...minionLine(expRival(h, 0, 1))],
+      anims: foeAnims(x.art()),
+    });
   return { heading: rumbo(h), foes };
 });
 
@@ -408,6 +445,11 @@ const bosses: Entry[] = (Object.keys(BOSSES) as BossKind[]).map((k) => {
         : 'Encargos: sin historia',
       ...(pend
         ? ['Calcado, pendiente de enganchar en la pelea (en el juego sale aún el antiguo)']
+        : []),
+      ...(BOSSES[k].minions
+        ? [
+            `Esbirros: ${BOSSES[k].minions} ${MINION_NAME[BOSSES[k].minion]}${minionArt(BOSSES[k].minion).what in CALCOS ? ' (calcados)' : ' (dibujo viejo, sin calcar)'}, que pelean a su lado`,
+          ]
         : []),
     ],
     anims: pend ? foeAnims(pend()) : bossAnims(b, k),

@@ -14,7 +14,10 @@ import {
 } from '../art/heroes/hero';
 import { generateLook } from '../art/heroes/look';
 import type { PixelBuffer } from '../art/pixel';
-import type { BossKind } from '../data/bosses';
+import { BOSSES, type BossKind } from '../data/bosses';
+import { minionArt } from '../art/expFoes';
+import type { FoeArt, FoePose } from '../art/foes';
+import { foeFrame } from './visor/gente';
 import type { PKind } from './particles';
 import { WEAPONS, type WeaponId } from './weapons';
 import { tinyDigits } from '../art/digits';
@@ -168,6 +171,8 @@ interface Fighter {
   hp: number;
   /** Esbirro de un jefe (ahogado o muerto de la cripta): se pinta teñido y sin antorcha. */
   ghost?: boolean;
+  /** Esbirro calcado (usuario, 28 de noviembre): la criatura de su jefe (`BossDef.minion`). */
+  beast?: FoeArt;
   /** Su tinte: verdoso (ahogados) o pálido como el hueso (los de la Reina). */
   ghostTint?: string;
   /** Cuándo cayó (para la animación de muerte del jefe) y si ya ha tocado el suelo. */
@@ -1056,8 +1061,9 @@ export class Battle {
         dist: i * 5,
         then: 'fight',
       });
-      m.ghost = true;
-      m.ghostTint = a.boss === 'reina' ? P.mist : P.leaf;
+      // Su criatura calcada (el Rey, ahogados; la bestia, lobos…), como en las expediciones.
+      const beast = minionArt(BOSSES[a.boss].minion);
+      Object.assign(m, { beast, chestH: beast.chest });
       minions.push(m);
       this.fighters.push(m);
     }
@@ -1722,10 +1728,56 @@ export class Battle {
       const sunk = f.art?.fall === 'sink' && f.state === 'down';
       if (!sunk) ctx.fillRect(Math.round(f.x + f.knock - half) - cx, feet - 1 - cy, half * 2, 1);
       if (f.art) this.drawBoss(ctx, f, feet, cx, cy);
+      else if (f.beast) this.drawBeast(ctx, f, feet, cx, cy);
       else if (f.state === 'walk' || f.state === 'flee' || f.state === 'loot')
         this.drawWalker(ctx, f, feet, cx, cy);
       else this.drawFighter(ctx, f, feet, cx, cy);
     }
+  }
+
+  /**
+   * Un esbirro calcado: sus fotogramas como en el visor (`foeFrame`): andando, en guardia, la
+   * carga y el golpe de su ataque, herido al recibir y su caída.
+   */
+  private drawBeast(
+    ctx: CanvasRenderingContext2D,
+    f: Fighter,
+    feet: number,
+    cx: number,
+    cy: number,
+  ): void {
+    const a = f.beast!;
+    let pose: FoePose = 'idle';
+    let u = 0;
+    if (f.state === 'down') {
+      pose = 'down';
+      u = clamp01((this.t - (f.downAt ?? this.t)) / SEQ_DOWN);
+    } else if (f.state === 'walk' || f.state === 'flee' || f.state === 'loot')
+      pose = Math.floor(f.dist / 4) % 2 ? 'walk1' : 'walk2';
+    else if (f.flash > 0) {
+      pose = 'hurt';
+      u = 1 - clamp01(f.flash / 0.18);
+    } else if (f.move) {
+      const k = clamp01(f.move.t / f.move.m.dur);
+      const fp = f.move.m.frame(k, f).pose;
+      pose = fp === 'windup' ? 'windup' : fp === 'strike' || fp === 'thrust' ? 'strike' : 'idle';
+      u = pose === 'windup' ? k / 0.4 : (k - 0.4) / 0.6;
+    } else if (Math.floor(this.t * 2 + f.x) % 2) pose = 'idle2';
+    const img = foeFrame(a, pose, clamp01(u), this.t + f.x * 0.03);
+    const flip = (
+      f.state === 'walk' || f.state === 'flee' ? f.target < f.x : f.face < 0
+    ) as boolean;
+    const x = Math.round(f.x + f.knock) - cx;
+    const y = feet - (img.h - 1) - cy;
+    ctx.save();
+    ctx.translate(x, y);
+    if (flip) ctx.scale(-1, 1);
+    ctx.drawImage(bufferCanvas(img), -a.foot, 0);
+    if (f.flash > 0 && f.state !== 'down') {
+      ctx.globalAlpha = 0.7;
+      ctx.drawImage(tintOf(img, f.tint), -a.foot, 0);
+    }
+    ctx.restore();
   }
 
   private drawWalker(
