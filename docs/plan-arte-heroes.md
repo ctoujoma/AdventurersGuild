@@ -168,3 +168,16 @@ En el quieto basta con borrar la espada y pintar otra en la mano. En el resto ha
 - **Tocado = aspecto de su clase** (casco guerrero, capucha pícaro, sombrero mago, gorra
   explorador). La capucha necesita rehacerse entera (tapa la cara de forma rara): se espera a la
   hoja del pícaro, igual que sombrero y gorra con las suyas.
+
+## Capas de verdad: el cuerpo, sin arma (29 de noviembre)
+
+- Borrar la espada de la hoja deja huecos (lo que tapaba: pierna, mano, túnica); al mover el arma
+  se ven. **El cuerpo tiene que venir entero, sin arma**, y el arma ser una capa aparte.
+- Como en otros juegos (muñeco de papel): por fotograma, cuerpo completo; encima pelo, ropa y
+  equipo; el arma como sprite aparte en el ancla de la mano con su ángulo y su orden (delante o
+  detrás del cuerpo); y, si hace falta, la mano de delante otra vez por encima de la empuñadura
+  para que parezca agarrada. Los golpes: el arma girada al ángulo de cada fotograma, o dibujada
+  por ángulo (8 direcciones) para que no se deforme al girar.
+- **Hojas nuevas: sin arma**, con la mano de delante cerrada en puño como si empuñara y la otra
+  vacía (o cerrada si lleva escudo). El ancla y el ángulo del arma se marcan por fotograma (lámina
+  con nombres que revisa el usuario). La hoja con espada sirve de guía para los ángulos.
