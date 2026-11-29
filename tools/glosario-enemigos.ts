@@ -409,6 +409,16 @@ const exp: { heading: string; foes: Entry[] }[] = HEADINGS.map((h) => {
     };
   });
   const g = expGuardianArt(h);
+  const gName = t(`expediciones.guardianes.${h}`).replace(/^./, (c) => c.toUpperCase());
+  // Las guardianas sin hoja todavía (de momento salen con el lobo enorme): en el bosque, el lobo
+  // enorme es su guardián de verdad (el Viejo Colmillo).
+  if (g === expFoeArt('bosque', 3).art && h !== 'bosque')
+    foes.push({
+      name: gName,
+      calco: false,
+      where: [`Expediciones: guardián de ${rumbo(h)} (sin hoja: de momento sale el lobo enorme)`],
+      anims: foeAnims(g),
+    });
   if (g !== expFoeArt('bosque', 3).art)
     foes.push({
       name: t(`expediciones.guardianes.${h}`).replace(/^./, (c) => c.toUpperCase()),
@@ -498,14 +508,152 @@ const strip: Entry[] = KINDS.flatMap((k): Entry[] => {
 /** Calcados que aún no salen en el juego (para más adelante). */
 const reserva: Entry[] = [];
 
+const groups = [
+  ...exp.map((e) => ({ title: `Expediciones · ${e.heading}`, items: e.foes })),
+  { title: 'Encargos · jefes de las historias', items: bosses },
+  { title: 'Encargos · enemigos de la tira', items: strip },
+  ...(reserva.length ? [{ title: 'Reserva · calcados sin usar todavía', items: reserva }] : []),
+];
+
+/*
+ * El progreso de la conversión a calco (usuario, 29 de noviembre: «añade la tabla de conversión al
+ * bestiario y la vamos actualizando ahí»): sale solo de las fichas, así está al día cada vez que
+ * se regenera.
+ */
+const famDone = (items: Entry[]) => {
+  const fams = new Map<string, boolean>();
+  for (const e of items) fams.set(e.name, (fams.get(e.name) ?? false) || e.calco);
+  return { done: [...fams.values()].filter(Boolean).length, total: fams.size };
+};
+const expItems = exp.flatMap((e) => e.foes);
+const minionKinds = Object.keys(MINION_NAME) as MinionKind[];
+const areas = [
+  {
+    name: 'Expediciones (enemigos y guardianes, por rumbo)',
+    done: expItems.filter((e) => e.calco).length,
+    total: expItems.length,
+  },
+  {
+    name: 'Encargos: jefes de las historias',
+    done: bosses.filter((e) => e.calco).length,
+    total: bosses.length,
+  },
+  { name: 'Encargos: familias de la tira', ...famDone(strip) },
+  {
+    name: 'Esbirros (repiten dibujos: no cuentan en el total)',
+    done: minionKinds.filter((k) => minionArt(k).what in CALCOS).length,
+    total: minionKinds.length,
+    aside: true,
+  },
+];
+const counted = areas.filter((a) => !a.aside);
+const total = {
+  done: counted.reduce((n, a) => n + a.done, 0),
+  total: counted.reduce((n, a) => n + a.total, 0),
+};
+
+/** Por enemigo: una fila por nombre, con dónde sale (las secciones) y si ya es calco. */
+const rows = new Map<string, { name: string; where: string[]; calco: boolean }>();
+for (const g of groups)
+  for (const e of g.items) {
+    const r = rows.get(e.name) ?? { name: e.name, where: [], calco: false };
+    if (!r.where.includes(g.title)) r.where.push(g.title);
+    r.calco ||= e.calco;
+    rows.set(e.name, r);
+  }
+
+/**
+ * El plan por puntos (en este orden, salvo que el usuario diga otra cosa). Cada punto con sus
+ * fichas (por el principio del nombre, en minúsculas): está hecho cuando todas son calco; el
+ * primero sin hacer es el siguiente. Los que no son de fichas llevan `done` a mano.
+ */
+const PLAN: { title: string; names?: string[]; done?: boolean; note?: string }[] = [
+  {
+    title: 'El bosque',
+    names: [
+      'una manada de lobos',
+      'un jabalí',
+      'un oso',
+      'un lobo enorme',
+      'un trol',
+      'el viejo jabalí',
+    ],
+  },
+  {
+    title: 'La sierra',
+    names: [
+      'una manada de lobos grises',
+      'una partida de trasgos',
+      'un oso pardo',
+      'un gigante',
+      'la sierpe blanca',
+    ],
+  },
+  {
+    title: 'Las marismas',
+    names: [
+      'sanguijuelas',
+      'un ahogado',
+      'unos contrabandistas',
+      'una culebra',
+      'un ahogado gigante',
+      'un trol del pantano',
+      'el rey ahogado',
+    ],
+  },
+  {
+    title: 'Las ruinas',
+    names: ['unos esqueletos', 'unos saqueadores', 'ratas', 'un gólem'],
+    note: 'saqueadores, ratas y gólem',
+  },
+  {
+    title: 'Las guardianas sin dibujo',
+    names: ['la reina del juncal', 'la dragona de ceniza'],
+    note: 'hoy salen con el lobo enorme',
+  },
+  {
+    title: 'Los jefes de las historias',
+    names: ['la sierpe de sierra parda', 'la reina de la cripta', 'la dragona de la corona blanca'],
+  },
+  { title: 'Las alimañas de la tira', names: ['alimañas'], note: 'arañas y limos' },
+  {
+    title: 'VFX por enemigo (y en el bestiario)',
+    done: false,
+    note: 'cuando todo esté calcado: qué salta al golpear (sangre, hueso, agua, piedra, ceniza), su golpe y su muerte',
+  },
+  {
+    title: 'Rework HQ de los héroes',
+    done: false,
+    note: 'otro agente (sesión aparte), con el mismo proceso de calco',
+  },
+];
+const all = [...rows.values()];
+const plan = PLAN.map((p) => {
+  const items = (p.names ?? []).flatMap((n) =>
+    all.filter((r) => r.name.toLowerCase().startsWith(n)),
+  );
+  const done = p.names ? items.length > 0 && items.every((r) => r.calco) : !!p.done;
+  return {
+    title: p.title,
+    note: p.note,
+    done,
+    left: items.filter((r) => !r.calco).map((r) => r.name),
+  };
+});
+const next = plan.findIndex((p) => !p.done);
+
 const data = {
   pool,
-  groups: [
-    ...exp.map((e) => ({ title: `Expediciones · ${e.heading}`, items: e.foes })),
-    { title: 'Encargos · jefes de las historias', items: bosses },
-    { title: 'Encargos · enemigos de la tira', items: strip },
-    ...(reserva.length ? [{ title: 'Reserva · calcados sin usar todavía', items: reserva }] : []),
-  ],
+  progress: {
+    areas,
+    total,
+    rows: all.sort((a, b) => Number(a.calco) - Number(b.calco)),
+    plan: plan.map((p, i) => ({
+      ...p,
+      state: p.done ? 'hecho' : i === next ? 'siguiente' : 'pendiente',
+    })),
+  },
+  groups,
 };
 const tpl = readFileSync('tools/glosario-enemigos.html', 'utf8');
 const head =

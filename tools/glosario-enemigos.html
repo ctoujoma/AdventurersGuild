@@ -168,6 +168,93 @@
     color: var(--muted);
     text-align: center;
   }
+  .areas {
+    display: grid;
+    gap: 10px;
+  }
+  .area {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+    font-size: 0.9rem;
+  }
+  .area.aside {
+    color: var(--muted);
+  }
+  .area b {
+    font-variant-numeric: tabular-nums;
+  }
+  .bar {
+    grid-column: 1 / -1;
+    height: 8px;
+    border-radius: 99px;
+    background: var(--line);
+    overflow: hidden;
+  }
+  .bar i {
+    display: block;
+    height: 100%;
+    background: var(--ok);
+  }
+  .area.total {
+    font-weight: 600;
+    border-top: 1px solid var(--line);
+    padding-top: 10px;
+  }
+  .plan {
+    margin: 0;
+    padding-left: 22px;
+    display: grid;
+    gap: 6px;
+    font-size: 0.9rem;
+    color: var(--ink);
+  }
+  .plan .note {
+    color: var(--muted);
+  }
+  .chip.next {
+    color: var(--old);
+    font-weight: 600;
+  }
+  .twocol {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+    gap: 24px;
+    align-items: start;
+  }
+  details summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.95rem;
+  }
+  .tbl {
+    overflow-x: auto;
+    margin-top: 10px;
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 0.86rem;
+  }
+  th,
+  td {
+    text-align: left;
+    padding: 5px 8px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  th {
+    font-weight: 600;
+    color: var(--muted);
+  }
+  td.w {
+    color: var(--muted);
+  }
+  h3.sub {
+    margin: 0 0 8px;
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
   @media (max-width: 460px) {
     .anims {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -191,6 +278,34 @@
       >
     </div>
   </header>
+  <section id="progreso">
+    <h2>Progreso de la conversión</h2>
+    <div class="twocol">
+      <div>
+        <h3 class="sub">Por área</h3>
+        <div class="areas"></div>
+      </div>
+      <div>
+        <h3 class="sub">Plan, por puntos</h3>
+        <ol class="plan"></ol>
+      </div>
+    </div>
+    <details>
+      <summary>Por enemigo (dónde sale y estado)</summary>
+      <div class="tbl">
+        <table>
+          <thead>
+            <tr>
+              <th>Enemigo</th>
+              <th>Dónde sale</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </details>
+  </section>
   <div id="groups"></div>
 </main>
 <script>
@@ -207,6 +322,39 @@
     i.src = src;
     return i;
   });
+  // El progreso (sale de las fichas al regenerar).
+  {
+    const P = DATA.progress;
+    const pct = (a) => (a.total ? Math.round((100 * a.done) / a.total) : 0);
+    const areas = document.querySelector('#progreso .areas');
+    for (const a of [...P.areas, { name: 'Total del proyecto', ...P.total, total_: true }]) {
+      const d = document.createElement('div');
+      d.className = `area${a.aside ? ' aside' : ''}${a.total_ ? ' total' : ''}`;
+      d.innerHTML = `<span></span><b>${a.done} / ${a.total} · ${pct(a)} %</b><div class="bar"><i style="width:${pct(a)}%"></i></div>`;
+      d.querySelector('span').textContent = a.name;
+      areas.append(d);
+    }
+    const plan = document.querySelector('#progreso .plan');
+    for (const p of P.plan) {
+      const li = document.createElement('li');
+      const cls = p.state === 'hecho' ? 'ok' : p.state === 'siguiente' ? 'next' : 'unused';
+      li.innerHTML = `<span class="t"></span> <span class="chip ${cls}">${p.state}</span><br><span class="note"></span>`;
+      li.querySelector('.t').textContent = p.title;
+      const bits = [p.note, p.left.length && !p.note ? `falta: ${p.left.join(', ')}` : ''].filter(
+        Boolean,
+      );
+      li.querySelector('.note').textContent = bits.join(' · ');
+      plan.append(li);
+    }
+    const tb = document.querySelector('#progreso tbody');
+    for (const r of P.rows) {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td></td><td class="w"></td><td><span class="chip ${r.calco ? 'ok' : 'old'}">${r.calco ? 'calco' : 'antiguo'}</span></td>`;
+      tr.children[0].textContent = r.name;
+      tr.children[1].textContent = r.where.join(' · ');
+      tb.append(tr);
+    }
+  }
   const players = [];
   const root = document.getElementById('groups');
   root.style.display = 'grid';
