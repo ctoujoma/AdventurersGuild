@@ -52,6 +52,9 @@ def alinea(fr):
     an = [pie(g) for g in fr]; m = max(an)
     return [[[None] * (m - p) + r for r in g] for g, p in zip(fr, an)]
 out = {'ahogado': alinea(fr), 'ahogado_grande': alinea(grande)}
+# Sin el halo del fondo de la hoja en el contorno (usuario, 29 de noviembre).
+from sin_halo import sin_halo
+out = {k: [sin_halo(g) for g in v] for k, v in out.items()}
 print([(len(g[0]), len(g)) for g in out['ahogado']], [(len(g[0]), len(g)) for g in out['ahogado_grande']][:1])
 json.dump(out, open('ahogado_calco.json', 'w'))
 C.hoja(out, S + '/scratchpad/ahogado.png', esc=6)
