@@ -23,14 +23,50 @@ function arma(g, gx, gy, ang, kind, metal){
   pts.forEach(([x,y,c]) => { if (inside(g,x,y)) g[y][x] = c; });
   pts.forEach(([x,y]) => [[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b]) => { const X=x+a, Y=y+b; if (!mine.has(X+','+Y) && inside(g,X,Y) && g[Y][X] === null) g[Y][X] = INK; }));
 }
-// Capa de la cabeza: de pie, desde la nuca y la coronilla; tumbado (rot -90), girada: la coronilla a la izquierda y la cara arriba.
+// --- capas de la cabeza: se pintan en una cabeza derecha y se giran con RotSprite al ángulo de la cabeza ---
+const LH = {x0: 12, y0: 12, x1: 17, y1: 18}; // cabeza virtual derecha (la piel del quieto mide 6×7)
 function paintHead(g, H, ox, oy, grid, ink){
   grid.forEach((row, r) => [...row].forEach((ch, c) => {
     if (ch === '.' || !ink[ch]) return;
-    const u = ox + c, v = oy + r;
-    const X = H.rot ? H.x0 - 1 + v : H.x0 - 1 + u, Y = H.rot ? H.y1 + 1 - u : H.y0 - 1 + v;
+    const X = H.x0 - 1 + ox + c, Y = H.y0 - 1 + oy + r;
     if (inside(g, X, Y)) g[Y][X] = ink[ch];
   }));
+}
+function scale2x(a){
+  const h = a.length, w = a[0].length, o = Array.from({length: h*2}, () => Array(w*2).fill(null));
+  const at = (x, y) => a[Math.min(h-1, Math.max(0, y))][Math.min(w-1, Math.max(0, x))];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){
+    const P0 = a[y][x], A = at(x, y-1), B = at(x+1, y), C = at(x-1, y), Dd = at(x, y+1);
+    let e0 = P0, e1 = P0, e2 = P0, e3 = P0;
+    if (C !== B && A !== Dd){ e0 = C === A ? A : P0; e1 = A === B ? B : P0; e2 = Dd === C ? C : P0; e3 = B === Dd ? Dd : P0; }
+    o[2*y][2*x] = e0; o[2*y][2*x+1] = e1; o[2*y+1][2*x] = e2; o[2*y+1][2*x+1] = e3;
+  }
+  return o;
+}
+const rotCache = new Map();
+function headLayer(o){
+  const L = Array.from({length: 30}, () => Array(30).fill(null));
+  if (o.pelo !== 'calvo' && o.tocado !== 'capucha'){ const [ox, oy, grid] = D.PELO[o.pelo]; const hc = HAIR[o.color]; paintHead(L, LH, ox, oy, grid, {o:hc[0], 1:hc[1], 2:hc[2], 3:hc[3]}); }
+  if (o.barba){ const [ox, oy, grid] = D.BARBA; const hc = HAIR[o.color]; paintHead(L, LH, ox, oy, grid, {o:hc[0], 1:hc[2], 2:hc[1]}); }
+  if (o.tocado){ const [ox, oy, ink, grid] = D.TOCADO[o.tocado]; paintHead(L, LH, ox, oy, grid, ink); }
+  return L;
+}
+// Pega la capa de la cabeza en el fotograma: derecha, tal cual; girada, muestreando la versión ×8 (RotSprite).
+function pasteHead(g, L, fr, pad, key){
+  if (!fr.ang){ const dx = fr.head[0] + pad - LH.x0, dy = fr.head[1] + pad - LH.y0;
+    L.forEach((r, y) => r.forEach((c, x) => { if (c && inside(g, x+dx, y+dy)) g[y+dy][x+dx] = c; })); return; }
+  let big = rotCache.get(key); if (!big){ big = scale2x(scale2x(scale2x(L))); rotCache.set(key, big); }
+  const a = fr.ang * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
+  const lcx = (LH.x0 + LH.x1 + 1) / 2, lcy = (LH.y0 + LH.y1 + 1) / 2;   // centro de la cabeza virtual
+  const fcx = fr.hc[0] + .5 + pad, fcy = fr.hc[1] + .5 + pad;            // centro de la cabeza en el fotograma
+  for (let Y = Math.floor(fcy - 15); Y <= fcy + 15; Y++) for (let X = Math.floor(fcx - 15); X <= fcx + 15; X++){
+    if (!inside(g, X, Y)) continue;
+    const ox = X + .5 - fcx, oy = Y + .5 - fcy;
+    const sx = (lcx + ox*ca + oy*sa) * 8, sy = (lcy - ox*sa + oy*ca) * 8;  // giro inverso
+    const yy = Math.floor(sy), xx = Math.floor(sx);
+    if (yy < 0 || xx < 0 || yy >= big.length || xx >= big[0].length) continue;
+    const c = big[yy][xx]; if (c) g[Y][X] = c;
+  }
 }
 function heroe(o, fr){
   const pad = 12;
@@ -38,7 +74,7 @@ function heroe(o, fr){
   const m = {};
   if (CLASE[o.clase]) Object.assign(m, rampMap(D.ropa, CLASE[o.clase]));
   if (o.piel !== null) Object.assign(m, rampMap(D.piel, SKINS[o.piel]));
-  const [x0, y0, x1, y1] = fr.head, up = !fr.rot;
+  const [x0, y0, x1, y1] = fr.head, up = Math.abs(fr.ang) < 60;
   if (o.coraza){
     const [tier, tipo] = o.coraza; const [met, tr] = TIER[tier];
     g.forEach((r, y) => r.forEach((c, x) => {
@@ -56,7 +92,7 @@ function heroe(o, fr){
   g = g.map(r => r.map(c => c ? (m[c] || c) : null));
   if (o.botas && up){ const t = TIER[o.botas][1]; for (let y = g.length-3; y < g.length; y++) g[y].forEach((c,x) => { if (BOTA.has(fr.g[y][x])) g[y][x] = lum(c) < 40 ? t[0] : t[1]; }); }
   g = grow(g, pad);
-  const H = {x0: x0+pad, y0: y0+pad, x1: x1+pad, y1: y1+pad, rot: fr.rot};
+  const H = {x0: x0+pad, y0: y0+pad, x1: x1+pad, y1: y1+pad};
   if (o.coraza && up){ // hombrera en el hombro del brazo de delante
     const y = H.y1 + 2, xs = []; g[y].forEach((c,x) => c && xs.push(x));
     const met = o._met; if (xs.length) [['.oo.','o32o','o21o','.oo.']].forEach(sh => sh.forEach((row, r) => [...row].forEach((ch, c) => { const X = xs[0]+c, Y = y-1+r; if (ch !== '.' && inside(g,X,Y)) g[Y][X] = {o:INK, 1:met[1], 2:met[2], 3:met[3]}[ch]; })));
@@ -75,9 +111,8 @@ function heroe(o, fr){
     ['.oooo.','o2332o','o2cc2o','o2cc3o','o2cc2o','o1221o','.o11o.','..oo..'].forEach((row, r) => [...row].forEach((ch, c) => { const X = bx+c, Y = by+r; if (ch !== '.' && inside(g,X,Y) && g[Y][X] === null) g[Y][X] = {o:INK, 1:met[1], 2:met[2], 3:met[3], c:cl[1]}[ch]; }));
   }
   if (o.amuleto && up){ const met = TIER[o.amuleto][0]; g[H.y1+1][H.x1-2] = met[3]; g[H.y1+2][H.x1-2] = TIER[o.amuleto][1][1]; }
-  if (o.pelo !== 'calvo' && o.tocado !== 'capucha'){ const [ox, oy, grid] = D.PELO[o.pelo]; const hc = HAIR[o.color]; paintHead(g, H, ox, oy, grid, {o:hc[0], 1:hc[1], 2:hc[2], 3:hc[3]}); }
-  if (o.barba){ const [ox, oy, grid] = D.BARBA; const hc = HAIR[o.color]; paintHead(g, H, ox, oy, grid, {o:hc[0], 1:hc[2], 2:hc[1]}); }
-  if (o.tocado){ const [ox, oy, ink, grid] = D.TOCADO[o.tocado]; paintHead(g, H, ox, oy, grid, ink); }
+  if (!o._head){ o._head = headLayer(o); o._key = [o.pelo, o.color, o.barba, o.tocado].join('|'); }
+  pasteHead(g, o._head, fr, pad, o._key);
   if (o.arma && fr.hand){
     const [k, t] = o.arma, met = TIER[t][0];
     arma(g, pr(fr.hand[0])+pad, pr(fr.hand[1])+pad, fr.hand[2], k, met);

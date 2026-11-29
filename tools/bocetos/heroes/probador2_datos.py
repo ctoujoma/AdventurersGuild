@@ -1,6 +1,18 @@
 import json, os, sys, runpy
 S = os.environ['S']; sys.path.insert(0, S)
-from anclas3 import info
+from anclas3 import info, comps
+import math
+ROPA_S = {'#411713', '#6c1b21', '#a22124'}
+def head_ang(g):
+    head = comps(g)[0]; hx = sum(p[0] for p in head) / len(head); hy = sum(p[1] for p in head) / len(head)
+    t = [(x, y) for y, r in enumerate(g) for x, c in enumerate(r) if c in ROPA_S]
+    tx = sum(p[0] for p in t) / len(t); ty = sum(p[1] for p in t) / len(t)
+    return math.degrees(math.atan2(hx - tx, ty - hy)), hx, hy
+BASE_ANG = head_ang(D_ := __import__('json').load(open(f'{S}/hoja3.json'))['quieto'][0])[0]
+def quant(a, g):
+    if len(g) < 16: return -90
+    if abs(a) < 10: return 0
+    return int(round(a / 15) * 15)
 D = json.load(open(f'{S}/hoja3.json'))
 old = json.load(open(f'{S}/datos-visor.json'))
 ROPA = ['#411713', '#6c1b21', '#a22124']
@@ -29,7 +41,8 @@ for k in ('quieto', 'andar', 'ataque', 'herido', 'caida', 'celebrar'):
         else: hand, ang = pick(f, 'big'), 30
         back = [x for x in f if hand is None or x != hand]
         back = min(back, key=lambda b: -b[2]) if back else None
-        out.append({'g': g, 'head': inf['head'], 'rot': rot,
+        a, hx, hy = head_ang(g)
+        out.append({'g': g, 'head': inf['head'], 'ang': quant(a - BASE_ANG, g), 'hc': [round(hx, 2), round(hy, 2)],
                     'hand': [hand[0], hand[1], ang] if hand else None,
                     'back': [back[0], back[1]] if back else None})
     POSES[k] = out

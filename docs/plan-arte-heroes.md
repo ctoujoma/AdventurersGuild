@@ -199,3 +199,16 @@ En el quieto basta con borrar la espada y pintar otra en la mano. En el resto ha
 - **Cada fila viene a una escala distinta** (la postura neutra mide 156, 150, 147, 136, 140 y 141
   px): se calca cada fila con su escala para que la primera postura mida 24 px.
 - Cargada en el taller (32 fotogramas `g3-…`) para retocar y marcar la mano del arma.
+
+## Ángulo de cabeza y capas giradas (29 de noviembre)
+
+- Girar capas a 24 px: ningún método da diagonales limpias (RotSprite y vectorial pixelado quedan
+  parecidos a 45°; el vectorial además pierde el dibujo a mano y hace bailar los píxeles entre
+  fotogramas). Elegido: **RotSprite** (Scale2x ×3, giro sin suavizar, muestreo del centro).
+- **Ángulo de la cabeza por fotograma:** de la línea del centro del pecho (la ropa) al centro de la
+  cabeza (la mayor mancha de piel), menos el del quieto; en pasos de 15°, recto si es menos de 10°,
+  y tumbado (−90°) si el fotograma mide menos de 16 px. Solo se inclinan unos pocos: ataque 3–5,
+  herido 2–3, caída 2–6, celebrar 3–4.
+- Pelo, barba y tocado se pintan en una cabeza virtual derecha y se pegan girados al ángulo de esa
+  cabeza (derecha, tal cual). Pendiente: herramienta «cabeza» en el taller para corregir el ángulo,
+  y retocar a mano las capas giradas que queden feas (valen para todos).
