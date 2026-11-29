@@ -9,7 +9,6 @@ import type { Heading } from '../core/model';
 import type { MinionKind } from '../data/rivales';
 import { Rng } from '../core/rng';
 import {
-  bandit,
   posesOf,
   quadArt,
   trim,
@@ -254,8 +253,6 @@ function recolor(
   });
 }
 
-const banditOf = (seed: string) => bandit(new Rng(`exp-bandido-${seed}`));
-
 /** Cómo se hace cada enemigo de cada rumbo (en el orden de los textos). */
 const FOES: Record<Heading, readonly (() => ExpFoe)[]> = {
   bosque: [
@@ -485,7 +482,14 @@ const FOES: Record<Heading, readonly (() => ExpFoe)[]> = {
       ),
       count: 3,
     }),
-    () => ({ art: banditOf('saqueador'), count: 3 }),
+    () => ({
+      // Calcado de su hoja (usuario, 29 de noviembre), a tamaño de héroe: sombrero con pluma y
+      // saco. Respira; se agacha, daga arriba, tajo y estocada, y vuelve; herido, se dobla; al
+      // morir pierde el sombrero y la daga y queda tendido. Cada uno con su ropa.
+      art: saqueadorArt(),
+      count: 3,
+      looks: ROPAS.map((_, i) => saqueadorArt(i)),
+    }),
     () => ({ art: quadArt('alimana', 'rata', ratBody(P.cocoa, P.umber)), count: 3 }),
     () => ({ art: giant('golem', { h: P.sand, s: P.tan, S: P.clay }, P.slate, true), count: 1 }),
   ],
@@ -540,7 +544,7 @@ const isGreen = (h: string) => {
  */
 export function contrabandistaArt(capa = 0): FoeArt {
   const c = CAPAS[capa % CAPAS.length]!;
-  contrabandistas[capa] ??= calcoArt(
+  contrabandistas[capa % CAPAS.length] ??= calcoArt(
     'bandido',
     'contrabandista',
     { idle: 1, idle2: 21, walk1: 1, walk2: 21, windup: 6, strike: 8, hurt: 11, down: 20 },
@@ -559,7 +563,48 @@ export function contrabandistaArt(capa = 0): FoeArt {
         }
       : {},
   );
-  return contrabandistas[capa]!;
+  return contrabandistas[capa % CAPAS.length]!;
+}
+
+/** Lo morado de una rampa (la ropa del saqueador): el azul y el rojo mandan sobre el verde. */
+const isPurple = (h: string) => {
+  const v = parseInt(h.slice(1), 16);
+  const [r, g, b] = [v >> 16, (v >> 8) & 255, v & 255];
+  return b > g + 8 && r > g;
+};
+
+/**
+ * Los colores de la ropa del saqueador: el morado de la hoja y otros (tono en grados y
+ * saturación). Solo cambia lo morado (sombrero, jubón y capa); el pelo, la piel, la pluma y el
+ * saco, como están.
+ */
+const ROPAS = [null, { hue: 140, sat: 0.7 }, { hue: 356, sat: 1 }, { hue: 215, sat: 0.5 }] as const;
+
+const saqueadores: FoeArt[] = [];
+
+/** El saqueador de las ruinas (`ropa`: su color, de `ROPAS`); también bandidos de la tira. */
+export function saqueadorArt(ropa = 0): FoeArt {
+  const c = ROPAS[ropa % ROPAS.length]!;
+  saqueadores[ropa % ROPAS.length] ??= calcoArt(
+    'bandido',
+    'saqueador',
+    { idle: 0, idle2: 2, walk1: 1, walk2: 3, windup: 6, strike: 8, hurt: 11, down: 20 },
+    false,
+    {
+      idle: [0, 1, 2, 3, 4, 3, 2, 1],
+      windup: [5, 6],
+      strike: [7, 8, 8, 9],
+      hurt: [11, 12, 13, 14],
+      down: [15, 16, 17, 18, 19, 20],
+    },
+    c
+      ? {
+          ramp: (r) =>
+            r.map((h) => (isPurple(h) ? recolor([h], { hue: c.hue, sat: c.sat, lift: 0 })[0]! : h)),
+        }
+      : {},
+  );
+  return saqueadores[ropa % ROPAS.length]!;
 }
 
 let trol: FoeArt | undefined;

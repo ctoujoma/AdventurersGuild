@@ -29,7 +29,7 @@ describe('contra qué se pelea', () => {
     expect(foeOf(q('Cazar', 'Las huellas son de una manada de lobos.'))).toBe('bestia');
     expect(foeOf(q('Escoltar', 'Un peregrino rico quiere ir a rezar.'))).toBe('bandido');
   });
-  it('con agua de por medio, los muertos son ahogados (el sitio o el texto)', () => {
+  it('con agua de por medio, los muertos son ahogados y los bandidos contrabandistas', () => {
     expect(wetOf(q('Investigar', 'Una cripta sellada.'), 'pantano')).toBe(true);
     expect(wetOf(q('Investigar', 'Los ahogados salen del pozo.'), 'campo')).toBe(true);
     expect(wetOf(q('Investigar', 'Una cripta sellada.'), 'ruina')).toBe(false);

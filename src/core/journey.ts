@@ -57,8 +57,8 @@ export interface Journey {
   foe: FoeKind;
   /**
    * Hay agua de por medio (el sitio es río, costa o pantano, o el texto habla de ahogados, pozos,
-   * barcos…): los muertos que no descansan son ahogados en vez de esqueletos (usuario, 29 de
-   * noviembre).
+   * barcos…): los muertos que no descansan son ahogados en vez de esqueletos, y los bandidos,
+   * contrabandistas en vez de saqueadores (usuario, 29 de noviembre).
    */
   wet?: boolean;
   /** Cuándo se pelea (del total, 0–1): la tira pone ahí a los enemigos. Sin pelea, nada. */
@@ -111,7 +111,7 @@ const legAt = (leg: LegId, at: number) => {
   return l.from + (l.to - l.from) * at;
 };
 
-/** Lo que dice que hay agua en un encargo (para los muertos: ahogados). */
+/** Lo que dice que hay agua en un encargo (muertos: ahogados; bandidos: contrabandistas). */
 const WET =
   /ahogad|r[ií]o\b|lago|laguna|pantano|ci[eé]naga|marism|pozo|puerto|barco|naufrag|muelle|agua/i;
 
@@ -187,7 +187,7 @@ export function journey(m: Mission): Journey {
     say(l.id, (t - l.from) / (l.to - l.from), 'noche', keys('viaje.acampar', CAMP));
   }
   events.sort((a, b) => a.t - b.t);
-  const wet = foe === 'muerto' && wetOf(q, terrain);
+  const wet = (foe === 'muerto' || foe === 'bandido') && wetOf(q, terrain);
   return {
     seed,
     type: q.type,

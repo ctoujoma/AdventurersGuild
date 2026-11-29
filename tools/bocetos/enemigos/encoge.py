@@ -51,7 +51,7 @@ def directo(src, boxes, S, n, keep=(), ojo=None, borde=False, hasta=None):
     k-medias de toda la hoja, más `keep` (hex) fijos; cada píxel, al más cercano.
     ojo: (predicado sobre los canales R, G, B como matrices, hex): un píxel de ese color en el centro del ojo de la hoja (hasta el
     fotograma `hasta`, ya tendido no). borde: el contorno, del color más oscuro (al promediar se
-    pierde la línea fina de la hoja), salvo lo muy claro (estelas, brillos, agua)."""
+    pierde la línea fina de la hoja), salvo lo muy claro (estelas, brillos, agua) y el metal (filos)."""
     from calco3 import kmedias, hexc
     a = np.array(src.convert('RGBA')).astype(float)
     op = a[..., 3] > 200
@@ -68,6 +68,10 @@ def directo(src, boxes, S, n, keep=(), ojo=None, borde=False, hasta=None):
     out = []
     lum = lambda c: sum(int(c[j:j + 2], 16) * w for j, w in ((1, .3), (3, .59), (5, .11)))
     dark = min(pal, key=lum)
+
+    def claro(c):  # lo que no se oscurece al hacer el contorno: lo muy claro y el metal (gris)
+        v = [int(c[j:j + 2], 16) for j in (1, 3, 5)]
+        return lum(c) >= 140 or (max(v) - min(v) < 28 and lum(c) > 85)
     for n_, (x0, y0, x1, y1) in enumerate(boxes):
         m = a[y0:y1, x0:x1, 3] > 128
         ys = np.nonzero(m.any(1))[0]; bot = y0 + ys[-1] + 1
@@ -87,7 +91,7 @@ def directo(src, boxes, S, n, keep=(), ojo=None, borde=False, hasta=None):
             g0 = [r_[:] for r_ in g]
             for y in range(h):
                 for x in range(w):
-                    if g0[y][x] and lum(g0[y][x]) < 140 and any(not (0 <= y + dy < h and 0 <= x + dx < w) or not g0[y + dy][x + dx]
+                    if g0[y][x] and not claro(g0[y][x]) and any(not (0 <= y + dy < h and 0 <= x + dx < w) or not g0[y + dy][x + dx]
                                         for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0))):
                         g[y][x] = dark
         if ojo and (hasta is None or n_ < hasta):

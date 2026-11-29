@@ -14,7 +14,7 @@
  * Solo pinta: recibe `JourneyNow` y el reloj de la animación (segundos). Ver `ui/QuestStrip.tsx`.
  */
 import { bossArtFor } from '../art/bossCalco';
-import { contrabandistaArt, expFoeArt, trolArt } from '../art/expFoes';
+import { contrabandistaArt, expFoeArt, saqueadorArt, trolArt } from '../art/expFoes';
 import { bufferCanvas } from '../art/canvas';
 import { foeArt, type FoeArt, type FoeKind, type FoePose } from '../art/foes';
 import { foeFrame } from './visor/gente';
@@ -47,15 +47,17 @@ import { t } from '../textos';
  * Las familias de enemigos de los encargos que ya salen calcadas en la tira (con sus
  * animaciones), como en el visor: las bestias, como los lobos del bosque; los trasgos, como los
  * de la sierra; los muertos que no descansan, esqueletos de las ruinas o, con agua de por medio,
- * ahogados de las marismas (usuario, 29 de noviembre); los bandidos, contrabandistas.
+ * ahogados de las marismas (usuario, 29 de noviembre); los bandidos, contrabandistas con agua de
+ * por medio y, si no, saqueadores.
  */
 const STRIP_CALCO: Partial<Record<FoeKind, (j: Journey, i: number) => FoeArt>> = {
   bestia: () => expFoeArt('bosque', 0).art,
   trasgo: () => expFoeArt('sierra', 1).art,
   muerto: (j) => (j.wet ? expFoeArt('marismas', 1).art : expFoeArt('ruinas', 0).art),
   // Los bandidos, como los contrabandistas de las marismas (hasta que haya más hojas de bandidos).
-  // Cada uno con su capa (de colores distintos).
-  bandido: (j, i) => contrabandistaArt(new Rng(`capa-${j.seed}`).int(0, 3) + i),
+  // Contrabandistas si hay agua de por medio y, si no, saqueadores; cada uno con su color.
+  bandido: (j, i) =>
+    (j.wet ? contrabandistaArt : saqueadorArt)(new Rng(`capa-${j.seed}`).int(0, 3) + i),
 };
 
 /**
