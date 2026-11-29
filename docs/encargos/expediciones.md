@@ -330,6 +330,15 @@ Con la vida que se guarda (`core/health.ts`, #219), las expediciones ya no cuent
 - **Encargos e historias:** `BossDef.minion` (el Rey, ahogados; la Reina de la Cripta,
   esqueletos…); cuántos, como antes. El dibujo, del agente de arte (visor y `world/battle.ts`).
 
+## Varios grandes por rumbo y el trol (usuario, 29 nov)
+
+- **Puede haber varios enemigos grandes por rumbo** (`big` en `data/rivales.ts`), para que las
+  expediciones no se repitan. Una de cada cuatro peleas del camino es contra uno de ellos
+  (`EXP_BIG_SHARE`, la parte de antes), elegido al azar. El asalto al campamento, nunca.
+- **El trol verde** (`trolArt`) es grande en el bosque («un trol») y en las marismas («un trol del
+  pantano»), con trasgos. En los encargos, la tira ya lo usa en lugar del trol verde antiguo (agente
+  de arte, #279).
+
 ## Depende de otros
 
 - **Agente principal:** las pociones como trabajo de la alquimia (ver «Pendiente: las

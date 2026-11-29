@@ -133,6 +133,7 @@ enemigos:
     - "un jabalí"
     - "un oso"
     - "un lobo enorme"
+    - "un trol"
   sierra:
     - "una manada de lobos grises"
     - "una partida de trasgos"
@@ -144,6 +145,7 @@ enemigos:
     - "unos contrabandistas"
     - "una culebra de agua"
     - "un ahogado gigante"
+    - "un trol del pantano"
   ruinas:
     - "unos esqueletos"
     - "unos saqueadores"

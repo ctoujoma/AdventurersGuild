@@ -380,6 +380,8 @@ const FOES: Record<Heading, readonly (() => ExpFoe)[]> = {
       ),
       count: 1,
     }),
+    // El trol verde, otro grande del bosque (usuario, 29 de noviembre).
+    () => ({ art: trolArt(), count: 1 }),
   ],
   sierra: [
     () => ({
@@ -496,6 +498,8 @@ const FOES: Record<Heading, readonly (() => ExpFoe)[]> = {
     () => ({ art: snakeArt(), count: 1 }),
     // El enemigo grande de las marismas (usuario, 29 de noviembre): el ahogado a la escala de su hoja.
     () => ({ art: ahogadoGrandeArt(), count: 1 }),
+    // El trol verde, otro grande de las marismas (usuario, 29 de noviembre).
+    () => ({ art: trolArt(), count: 1 }),
   ],
   ruinas: [
     () => ({

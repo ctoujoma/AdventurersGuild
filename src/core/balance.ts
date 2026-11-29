@@ -875,6 +875,11 @@ export const EXP_GUARDIAN2_MULT = 1.75;
  * ida). Pelea por `EXP_BOSS_MULT`. Escapar sale mal según la opción: uno pierde `EXP_ESCAPE_HP`.
  */
 export const EXP_BOSS_SEEN = 0.7;
+/**
+ * Qué parte de las peleas del camino son contra uno de los grandes del rumbo (puede haber varios,
+ * `big` en `data/rivales.ts`; usuario, 29 de noviembre): la de antes, con uno entre cuatro.
+ */
+export const EXP_BIG_SHARE = 0.25;
 export const EXP_BOSS_MULT = 1.3;
 export const EXP_ESCAPE_HP = 0.35;
 /** Fardos perdidos que quedan en el mapa a la vez (los más viejos se pierden). */

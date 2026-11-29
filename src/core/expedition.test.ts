@@ -142,7 +142,8 @@ describe('expediciones: sucesos con decisión y peleas', () => {
     const e0 = structuredClone(s.expeditions![0]!);
     s = play(s, 1);
     const e = s.expeditions![0]!;
-    expect(e.pending).toBeUndefined();
+    // (El cofre ya se resolvió; puede haber salido otro suceso después.)
+    expect(e.pending?.kind).not.toBe('cofre');
     expect(e.idle).toBeGreaterThanOrEqual(6);
     expect(e.log.some((l) => tx(l.t).includes('prudencia'))).toBe(true);
     expect(e.log.some((l) => tx(l.t).includes('Mejor no tocar'))).toBe(true);
