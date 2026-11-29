@@ -78,3 +78,17 @@ casillas y nombres: `hoja-guia.png` (se rehace con el guion de etiquetas si hace
   texto y la misma plantilla; descartar fotogramas que no casen y hacer los que falten sintéticos.
 - Anclas de las capas en poses raras (caída): revisar en lámina; hoja extra si hace falta.
 - Contrabandista a 25 px y héroes a 24: los enemigos humanos, «como mucho unos píxeles más».
+
+## Primera hoja del guerrero (29 de noviembre): lo aprendido
+
+- El tamaño y el detalle de la hoja valen (figura de 162 px → 24 px, un píxel por cada 6,75).
+- **Proporciones:** el prompt pedía «7 cabezas» y salió un hombre esbelto que no casa con los
+  enemigos calcados (más robustos, cabeza algo grande, hombros anchos). Se pide otra pasada con las
+  proporciones de la hoja de referencia.
+- **Andar:** los 8 fotogramas salieron casi iguales (piernas siempre abiertas): pedir un ciclo que
+  alterne piernas separadas y juntas, y pantalón de color medio (el oscuro se funde con el contorno).
+- **Contorno:** el negro de `borde=True` pesa; mejor fino, del tono oscuro de cada zona.
+- **Armas:** calcadas a 24 px no se leen. Se borran de la hoja (guardando empuñadura y ángulo) y
+  se pintan encima a 24 px: así sale espada, hacha o maza de la misma hoja, con el color de su nivel.
+  Donde la hoja no trae arma (andar, herido), envainada al cinto. Anclas: automáticas con repaso a mano.
+- Sin armadura ni escudo en la hoja: van como capa del equipo.
