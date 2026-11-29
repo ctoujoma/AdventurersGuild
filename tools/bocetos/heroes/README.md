@@ -14,3 +14,9 @@ del usuario y no están en git; los guiones las leen de la carpeta que se les pa
 - `compara.py <carpeta>`: lámina y GIF lado a lado.
 - `capas.py <carpeta>`: prueba de capas sobre el quieto calcado (clase por recolor, piel, pelo, barba, tocados, coraza, capa, escudo, amuleto, botas, armas por nivel; respirar sintético). Lee `bases.json` (de `guerrero2_quieto.py`) y `P.json` (la paleta del juego).
 - `probador-heroes.html`: el probador interactivo (artefacto «Probador de héroes»); datos de `capas.py` incrustados.
+- `taller-pixeles.html`: el editor de píxeles (artefacto «Taller de píxeles»,
+  https://claude.ai/artifact/PZ8PmPGfD866nrPeT5PUcS). Los fotogramas viven en su base de datos,
+  colección `marcos`, un documento por fotograma: `{nombre, pose, orden, w, h, paleta: [hex],
+  filas: [texto], mano: {x, y, ang} | null}`; en `filas`, `.` es vacío y cada carácter de
+  `0-9a-zA-Z` es el índice en `paleta`. El agente los lee y escribe con la herramienta de datos
+  del artefacto (`list` de `marcos`).

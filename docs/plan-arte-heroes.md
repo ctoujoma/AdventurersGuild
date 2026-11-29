@@ -181,3 +181,12 @@ En el quieto basta con borrar la espada y pintar otra en la mano. En el resto ha
 - **Hojas nuevas: sin arma**, con la mano de delante cerrada en puño como si empuñara y la otra
   vacía (o cerrada si lleva escudo). El ancla y el ángulo del arma se marcan por fotograma (lámina
   con nombres que revisa el usuario). La hoja con espada sirve de guía para los ángulos.
+
+## Taller de píxeles: pintar a mano entre el usuario y el agente
+
+- Artefacto «Taller de píxeles» (https://claude.ai/artifact/PZ8PmPGfD866nrPeT5PUcS): lápiz, goma,
+  cuentagotas, cubo, deshacer, fotograma anterior en transparente, la paleta del calco y la del
+  juego, vista previa animada con el arma, y la **mano del arma** (empuñadura y ángulo) por
+  fotograma. Lo guardado va a su base de datos (colección `marcos`) y el agente lo lee para
+  seguir con el calco y las capas. Formato en `tools/bocetos/heroes/README.md`.
+- Primer uso: tapar los huecos que dejó la espada en los 5 quietos y ajustar la mano.
