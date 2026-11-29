@@ -98,7 +98,7 @@ kbd{font:12px ui-monospace,monospace;background:var(--chip);border:1px solid var
   </div>
   <div>
     <div class="canvasbox"><canvas id="ed" width="512" height="512"></canvas></div>
-    <p class="help" style="margin-top:8px">Pinta píxel a píxel. <b>Lápiz</b> <kbd>B</kbd>, <b>goma</b> <kbd>E</kbd>, <b>cuentagotas</b> <kbd>I</kbd> (o clic derecho), <b>cubo</b> <kbd>G</kbd>, <b>mano del arma</b> <kbd>H</kbd>: clic en la empuñadura y arrastra hacia donde apunta la hoja. <b>Cabeza</b> <kbd>K</kbd>: clic en el centro de la cabeza y arrastra hacia la coronilla (el ángulo va de 15 en 15°; recta es 0°). <b>Anclas</b> <kbd>A</kbd>: elige escudo, hombrera, cuello (amuleto y broche) o capa y haz clic donde va; las de trazo discontinuo son las automáticas. <b>Seleccionar</b> <kbd>M</kbd>: arrastra para marcar un recuadro y arrástralo (o muévelo con las flechas) para desplazar los píxeles; <kbd>Supr</kbd> los borra, <kbd>Ctrl+C</kbd> / <kbd>Ctrl+V</kbd> copian y pegan (también entre fotogramas), <kbd>Esc</kbd> o <kbd>Intro</kbd> los fijan. Cambia de fotograma con <kbd>←</kbd> <kbd>→</kbd>. Guarda con <kbd>Ctrl+S</kbd>: Claude lee lo guardado.</p>
+    <p class="help" style="margin-top:8px">Pinta píxel a píxel. <b>Lápiz</b> <kbd>B</kbd>, <b>goma</b> <kbd>E</kbd>, <b>cuentagotas</b> <kbd>I</kbd> (o clic derecho), <b>cubo</b> <kbd>G</kbd>, <b>mano del arma</b> <kbd>H</kbd>: clic en la empuñadura y arrastra hacia donde apunta la hoja. <b>Cabeza</b> <kbd>K</kbd>: clic en el centro de la cabeza (se ajusta cada medio píxel: centros o aristas) y arrastra hacia la coronilla (el ángulo va de 15 en 15°; recta es 0°). <b>Anclas</b> <kbd>A</kbd>: elige escudo, hombrera, cuello (amuleto y broche) o capa y haz clic donde va; las de trazo discontinuo son las automáticas. <b>Seleccionar</b> <kbd>M</kbd>: arrastra para marcar un recuadro y arrástralo (o muévelo con las flechas) para desplazar los píxeles; <kbd>Supr</kbd> los borra, <kbd>Ctrl+C</kbd> / <kbd>Ctrl+V</kbd> copian y pegan (también entre fotogramas), <kbd>Esc</kbd> o <kbd>Intro</kbd> los fijan. Cambia de fotograma con <kbd>←</kbd> <kbd>→</kbd>. Guarda con <kbd>Ctrl+S</kbd>: Claude lee lo guardado.</p>
   </div>
   <div class="panel">
     <h2>Color</h2>
@@ -541,6 +541,8 @@ function swatch(c, parent){ const b = document.createElement('button'); b.classN
 Object.values(GAME).forEach(c => swatch(c, $('paljuego')));
 function calcoPalette(){ const box = $('palcalco'); box.textContent = ''; const s = new Set(); frames.forEach(f => f.g.forEach(r => r.forEach(c => c && s.add(c)))); [...s].sort().forEach(c => swatch(c, box)); setColor(color); }
 function cell(e){ const r = ed.getBoundingClientRect(); const k = r.width / ed.width * Z; return [Math.floor((e.clientX - r.left)/k), Math.floor((e.clientY - r.top)/k)]; }
+// Posición con medios píxeles (centros y aristas): el ancla de la cabeza puede caer entre dos píxeles, como la automática.
+function halfCell(e){ const r = ed.getBoundingClientRect(); const k = r.width / ed.width * Z; return [Math.round((e.clientX - r.left)/k*2)/2, Math.round((e.clientY - r.top)/k*2)/2]; }
 function fill(g, x, y, c){ const t = g[y][x]; if (t === c) return; const st = [[x,y]]; while (st.length){ const [a,b] = st.pop(); if (b < 0 || b >= g.length || a < 0 || a >= g[0].length || g[b][a] !== t) continue; g[b][a] = c; st.push([a+1,b],[a-1,b],[a,b+1],[a,b-1]); } }
 let down = false, changed = false;
 ed.addEventListener('contextmenu', e => e.preventDefault());
@@ -555,7 +557,7 @@ ed.addEventListener('pointerdown', e => {
   snapshot();
   if (tool === 'fill'){ fill(f.g, x, y, color); mark(); down = false; return; }
   if (tool === 'hand'){ f.mano = {x, y, ang: f.mano ? f.mano.ang : 30}; changed = true; render(); return; }
-  if (tool === 'head'){ f.cabeza = {x: x + .5, y: y + .5, ang: f.cabeza ? f.cabeza.ang : 0}; changed = true; render(); return; }
+  if (tool === 'head'){ const [hx, hy] = halfCell(e); f.cabeza = {x: hx, y: hy, ang: f.cabeza ? f.cabeza.ang : 0}; changed = true; render(); return; }
   if (tool === 'anc'){ const half = ancKind === 'hombro' ? .5 : 0; f.anclas = Object.assign({}, f.anclas || {}, {[ancKind]: {x: x + half, y: y + half}}); changed = true; render(); return; }
   paintAt(x, y);
 });
