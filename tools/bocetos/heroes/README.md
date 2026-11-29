@@ -1,0 +1,14 @@
+# Pruebas del rework de héroes (borrador)
+
+Guiones de las pruebas con las hojas del guerrero (ver `docs/plan-arte-heroes.md`). Las hojas son
+del usuario y no están en git; los guiones las leen de la carpeta que se les pase.
+
+- `hoja_guia.py`: la plantilla de casillas con nombres para pedir hojas.
+- `guerrero1_gifs.py <hoja> <salida.gif>`: primera hoja; armas borradas y pintadas a 24 px
+  (espada, hacha, maza), con `MODE=negro|fino|sin` para el contorno. Lee/define funciones que usa
+  el siguiente.
+- `guerrero2_quieto.py <carpeta>`: segunda hoja (la buena), quieto con contorno fino, espada pintada
+  y colores estables; espera `guerrero1_gifs.py` como `gifs2.py`, `otros.json` y la hoja en
+  `<carpeta>/../images/2.webp`.
+- `dump_otros.ts`: saca contrabandista, saqueador y héroe de hoy a JSON para comparar.
+- `compara.py <carpeta>`: lámina y GIF lado a lado.
