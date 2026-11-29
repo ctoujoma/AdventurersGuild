@@ -53,12 +53,12 @@ function headLayer(o){
 }
 // Pega la capa de la cabeza en el fotograma: derecha, tal cual; girada, muestreando la versión ×8 (RotSprite).
 function pasteHead(g, L, fr, pad, key){
-  if (!fr.ang){ const dx = fr.head[0] + pad - LH.x0, dy = fr.head[1] + pad - LH.y0;
+  // El ancla de la cabeza (cab: x, y, ángulo) cae en el centro de la cabeza virtual.
+  const [ax, ay, ang] = fr.cab, lcx = (LH.x0 + LH.x1 + 1) / 2, lcy = (LH.y0 + LH.y1 + 1) / 2;
+  if (!ang){ const dx = Math.floor(ax + pad - lcx + .5), dy = Math.floor(ay + pad - lcy + .5);
     L.forEach((r, y) => r.forEach((c, x) => { if (c && inside(g, x+dx, y+dy)) g[y+dy][x+dx] = c; })); return; }
   let big = rotCache.get(key); if (!big){ big = scale2x(scale2x(scale2x(L))); rotCache.set(key, big); }
-  const a = fr.ang * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
-  const lcx = (LH.x0 + LH.x1 + 1) / 2, lcy = (LH.y0 + LH.y1 + 1) / 2;   // centro de la cabeza virtual
-  const fcx = fr.hc[0] + .5 + pad, fcy = fr.hc[1] + .5 + pad;            // centro de la cabeza en el fotograma
+  const a = ang * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), fcx = ax + pad, fcy = ay + pad;
   for (let Y = Math.floor(fcy - 15); Y <= fcy + 15; Y++) for (let X = Math.floor(fcx - 15); X <= fcx + 15; X++){
     if (!inside(g, X, Y)) continue;
     const ox = X + .5 - fcx, oy = Y + .5 - fcy;
@@ -74,7 +74,7 @@ function heroe(o, fr){
   const m = {};
   if (CLASE[o.clase]) Object.assign(m, rampMap(D.ropa, CLASE[o.clase]));
   if (o.piel !== null) Object.assign(m, rampMap(D.piel, SKINS[o.piel]));
-  const [x0, y0, x1, y1] = fr.head, up = Math.abs(fr.ang) < 60;
+  const [x0, y0, x1, y1] = fr.head, up = Math.abs(fr.cab[2]) < 60;
   if (o.coraza){
     const [tier, tipo] = o.coraza; const [met, tr] = TIER[tier];
     g.forEach((r, y) => r.forEach((c, x) => {
@@ -123,7 +123,7 @@ function heroe(o, fr){
 // --- secuencias (en tics de 90 ms) ---
 const SEQ = {
   quieto: [[0,4],[1,4],[2,4],[3,4],[2,4],[1,4]],
-  andar: [[0,1],[1,1],[2,1],[3,1],[4,1],[5,1]],
+  andar: [[0,1],[1,1],[2,1],[3,1],[4,1],[5,1],[6,1],[7,1]],
   ataque: [[0,6],[1,3],[2,4],[3,3],[4,5],[5,4],[0,6]],
   herido: [[0,8],[1,3],[2,5],[3,4],[0,10]],
   caida: [[0,5],[1,3],[2,3],[3,3],[4,3],[5,16]],

@@ -212,3 +212,12 @@ En el quieto basta con borrar la espada y pintar otra en la mano. En el resto ha
 - Pelo, barba y tocado se pintan en una cabeza virtual derecha y se pegan girados al ángulo de esa
   cabeza (derecha, tal cual). Pendiente: herramienta «cabeza» en el taller para corregir el ángulo,
   y retocar a mano las capas giradas que queden feas (valen para todos).
+
+## Cuarta hoja (andar corregido), ancla de la cabeza y herramienta «Cabeza» (29 de noviembre)
+
+- La cuarta hoja corrige el andar (8 fotogramas, ya sin quitar ninguno). Calcada igual que la tercera.
+- **Pelo un píxel desplazado:** la caja de la piel incluye la oreja, un píxel a la izquierda de la
+  coronilla. El ancla de la cabeza ya lo compensa: con la cabeza recta, la caja de la piel +1; girada,
+  el centro de la piel con el mismo desfase girado.
+- **Taller:** herramienta «Cabeza» (K): centro de la cabeza y ángulo de 15 en 15°. Los 32 fotogramas
+  `g3-…` llevan ya `mano` y `cabeza` automáticos para corregir; el probador se regenera con lo guardado.

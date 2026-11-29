@@ -71,7 +71,7 @@ kbd{font:12px ui-monospace,monospace;background:var(--chip);border:1px solid var
   </div>
   <div>
     <div class="canvasbox"><canvas id="ed" width="512" height="512"></canvas></div>
-    <p class="help" style="margin-top:8px">Pinta píxel a píxel. <b>Lápiz</b> <kbd>B</kbd>, <b>goma</b> <kbd>E</kbd>, <b>cuentagotas</b> <kbd>I</kbd> (o clic derecho), <b>cubo</b> <kbd>G</kbd>, <b>mano del arma</b> <kbd>H</kbd>: clic en la empuñadura y arrastra hacia donde apunta la hoja. Cambia de fotograma con <kbd>←</kbd> <kbd>→</kbd>. Guarda con <kbd>Ctrl+S</kbd>: Claude lee lo guardado.</p>
+    <p class="help" style="margin-top:8px">Pinta píxel a píxel. <b>Lápiz</b> <kbd>B</kbd>, <b>goma</b> <kbd>E</kbd>, <b>cuentagotas</b> <kbd>I</kbd> (o clic derecho), <b>cubo</b> <kbd>G</kbd>, <b>mano del arma</b> <kbd>H</kbd>: clic en la empuñadura y arrastra hacia donde apunta la hoja. <b>Cabeza</b> <kbd>K</kbd>: clic en el centro de la cabeza y arrastra hacia la coronilla (el ángulo va de 15 en 15°; recta es 0°). Cambia de fotograma con <kbd>←</kbd> <kbd>→</kbd>. Guarda con <kbd>Ctrl+S</kbd>: Claude lee lo guardado.</p>
   </div>
   <div class="panel">
     <h2>Color</h2>
@@ -100,10 +100,10 @@ const status = (t, cls) => { const s = $('status'); s.textContent = t; s.classNa
 function decode(d){ return d.filas.map(r => [...r].map(ch => ch === '.' ? null : d.paleta[CH.indexOf(ch)] || null)); }
 function encode(g){ const pal = []; const filas = g.map(r => r.map(c => { if (!c) return '.'; let i = pal.indexOf(c); if (i < 0){ pal.push(c); i = pal.length-1; } return CH[i]; }).join('')); return {paleta: pal, filas}; }
 const F = () => frames[cur];
-function snapshot(){ const f = F(); hist[f.id] = hist[f.id] || {u:[], r:[]}; const h = hist[f.id]; h.u.push(JSON.stringify({g: f.g, mano: f.mano})); if (h.u.length > 80) h.u.shift(); h.r.length = 0; }
-function restore(s){ const o = JSON.parse(s); F().g = o.g; F().mano = o.mano; }
-function undo(){ const f = F(), h = f && hist[f.id]; if (!h || !h.u.length) return; h.r.push(JSON.stringify({g: f.g, mano: f.mano})); restore(h.u.pop()); mark(); }
-function redo(){ const f = F(), h = f && hist[f.id]; if (!h || !h.r.length) return; h.u.push(JSON.stringify({g: f.g, mano: f.mano})); restore(h.r.pop()); mark(); }
+function snapshot(){ const f = F(); hist[f.id] = hist[f.id] || {u:[], r:[]}; const h = hist[f.id]; h.u.push(JSON.stringify({g: f.g, mano: f.mano, cabeza: f.cabeza})); if (h.u.length > 80) h.u.shift(); h.r.length = 0; }
+function restore(s){ const o = JSON.parse(s); F().g = o.g; F().mano = o.mano; F().cabeza = o.cabeza || null; }
+function undo(){ const f = F(), h = f && hist[f.id]; if (!h || !h.u.length) return; h.r.push(JSON.stringify({g: f.g, mano: f.mano, cabeza: f.cabeza})); restore(h.u.pop()); mark(); }
+function redo(){ const f = F(), h = f && hist[f.id]; if (!h || !h.r.length) return; h.u.push(JSON.stringify({g: f.g, mano: f.mano, cabeza: f.cabeza})); restore(h.r.pop()); mark(); }
 function mark(){ dirty.add(F().id); status('Cambios sin guardar', 'dirty'); $('save').disabled = !db; render(); }
 const pr = x => { const f = Math.floor(x), d = x - f; return d > .5 ? f+1 : d < .5 ? f : (f % 2 === 0 ? f : f+1); };
 function arma(g, gx, gy, ang){
@@ -135,6 +135,9 @@ function render(){
     for (let y = 0; y <= H; y++){ ctx.moveTo(0, y*Z+.5); ctx.lineTo(W*Z, y*Z+.5); } ctx.stroke(); }
   if (f.mano){ const cx = (f.mano.x+.5)*Z, cy = (f.mano.y+.5)*Z, a = f.mano.ang*Math.PI/180;
     ctx.strokeStyle = '#1f7ad6'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, Z*.45, 0, Math.PI*2); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a)*Z*4, cy + Math.sin(a)*Z*4); ctx.stroke(); }
+  if (f.cabeza){ const cx = f.cabeza.x*Z, cy = f.cabeza.y*Z, a = f.cabeza.ang*Math.PI/180;
+    ctx.strokeStyle = '#2f9e44'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, Z*3.2, 0, Math.PI*2); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.sin(a)*Z*5, cy - Math.cos(a)*Z*5); ctx.stroke();
+    ctx.fillStyle = '#2f9e44'; ctx.font = '600 13px Inter, sans-serif'; ctx.fillText(f.cabeza.ang + '°', cx + Z*3.6, cy - Z*2.5); }
   renderList();
 }
 function renderList(){
@@ -160,7 +163,7 @@ function preview(t){
   }
   requestAnimationFrame(preview);
 }
-const TOOLS = [['pen','Lápiz','b'],['eraser','Goma','e'],['picker','Cuentagotas','i'],['fill','Cubo','g'],['hand','Mano del arma','h']];
+const TOOLS = [['pen','Lápiz','b'],['eraser','Goma','e'],['picker','Cuentagotas','i'],['fill','Cubo','g'],['hand','Mano del arma','h'],['head','Cabeza','k']];
 TOOLS.forEach(([id, l]) => { const b = document.createElement('button'); b.type = 'button'; b.id = 't-' + id; b.textContent = l; b.addEventListener('click', () => { tool = id; syncTools(); }); $('tools').appendChild(b); });
 function syncTools(){ TOOLS.forEach(([id]) => $('t-' + id).setAttribute('aria-pressed', String(id === tool))); }
 function setColor(c){ color = c; $('curc').style.background = c; $('curhex').textContent = c; document.querySelectorAll('.sw').forEach(s => s.setAttribute('aria-pressed', String(s.dataset.c === c))); }
@@ -178,9 +181,12 @@ ed.addEventListener('pointerdown', e => {
   snapshot();
   if (tool === 'fill'){ fill(f.g, x, y, color); mark(); down = false; return; }
   if (tool === 'hand'){ f.mano = {x, y, ang: f.mano ? f.mano.ang : 30}; changed = true; render(); return; }
+  if (tool === 'head'){ f.cabeza = {x: x + .5, y: y + .5, ang: f.cabeza ? f.cabeza.ang : 0}; changed = true; render(); return; }
   paintAt(x, y);
 });
 ed.addEventListener('pointermove', e => { if (!down) return; const [x, y] = cell(e), f = F();
+  if (tool === 'head'){ if (!f.cabeza) return; const dx = x + .5 - f.cabeza.x, dy = y + .5 - f.cabeza.y; if (Math.hypot(dx, dy) < 1) return;
+    f.cabeza.ang = Math.round(Math.atan2(dx, -dy)*180/Math.PI/15)*15; render(); return; }
   if (tool === 'hand'){ if (!f.mano || (x === f.mano.x && y === f.mano.y)) return; f.mano.ang = Math.round(Math.atan2(y - f.mano.y, x - f.mano.x)*180/Math.PI); render(); return; }
   if (f.g[y] && x >= 0 && x < f.g[0].length) paintAt(x, y); });
 ed.addEventListener('pointerup', () => { if (down && changed) mark(); down = false; });
@@ -204,7 +210,7 @@ async function save(){
     for (const id of [...dirty]){
       const f = frames.find(x => x.id === id); if (!f) continue;
       const e = encode(f.g);
-      await db.collection('marcos').doc(id).set({nombre: f.nombre, pose: f.pose || '', orden: f.orden, w: f.g[0].length, h: f.g.length, paleta: e.paleta, filas: e.filas, mano: f.mano || null, editado: new Date().toISOString()});
+      await db.collection('marcos').doc(id).set({nombre: f.nombre, pose: f.pose || '', orden: f.orden, w: f.g[0].length, h: f.g.length, paleta: e.paleta, filas: e.filas, mano: f.mano || null, cabeza: f.cabeza || null, editado: new Date().toISOString()});
       dirty.delete(id);
     }
     status('Guardado: Claude ya puede leerlo', 'ok');
@@ -213,7 +219,7 @@ async function save(){
 }
 $('save').addEventListener('click', save);
 $('dup').addEventListener('click', () => { if (!frames.length) return; const f = F(); let n = 2, id; do { id = f.id + '_' + n++; } while (frames.some(x => x.id === id));
-  frames.splice(cur + 1, 0, {id, nombre: id, pose: f.pose, orden: f.orden + .5, g: f.g.map(r => r.slice()), mano: f.mano ? Object.assign({}, f.mano) : null}); cur++; mark(); });
+  frames.splice(cur + 1, 0, {id, nombre: id, pose: f.pose, orden: f.orden + .5, g: f.g.map(r => r.slice()), mano: f.mano ? Object.assign({}, f.mano) : null, cabeza: f.cabeza ? Object.assign({}, f.cabeza) : null}); cur++; mark(); });
 $('png').addEventListener('click', async () => {
   if (!frames.length) return;
   const W = Math.max(...frames.map(f => f.g[0].length)), H = Math.max(...frames.map(f => f.g.length));
@@ -231,7 +237,7 @@ syncTools(); setColor(color); render(); requestAnimationFrame(preview);
   if (!db){ clearTimeout(t); status('Sin conexión a la base: puedes mirar, pero no guardar.', 'dirty'); return; }
   db.collection('marcos').onSnapshot(snap => {
     clearTimeout(t);
-    const got = snap.docs.filter(d => d.exists).map(d => { const v = d.data(); return {id: d.id, nombre: v.nombre || d.id, pose: v.pose, orden: v.orden || 0, g: decode(v), mano: v.mano || null}; });
+    const got = snap.docs.filter(d => d.exists).map(d => { const v = d.data(); return {id: d.id, nombre: v.nombre || d.id, pose: v.pose, orden: v.orden || 0, g: decode(v), mano: v.mano || null, cabeza: v.cabeza || null}; });
     const local = new Map(frames.filter(f => dirty.has(f.id)).map(f => [f.id, f]));
     const curId = frames[cur] && frames[cur].id;
     frames = got.map(f => local.get(f.id) || f);
