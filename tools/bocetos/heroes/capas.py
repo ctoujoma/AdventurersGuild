@@ -106,9 +106,9 @@ TOCADO = {
    'o2223332o',
    'o1222222o',
    'o1ooooooo',
-   'o1o...o2o',
-   'o1o...o1o',
-   '.o.....o.']),
+   'o1o......',
+   'o1o......',
+   '.o.......']),
  'capucha': (-2, -2, {'o': '#160c16', '1': P['plum'], '2': '#4f2a52', '3': P['grape']}, [
    '..oooooo..',
    '.o223332o.',
@@ -143,7 +143,7 @@ TOCADO = {
 TIER = {  # metal (o,1,2,3), tela
     'común': ([P['black'], P['slate'], P['steel'], P['fog']], [P['bark'], P['oak']]),
     'raro': ([P['black'], P['steel'], P['fog'], P['mist']], [P['navy'], P['slate']]),
-    'legendario': ([P['rust'], P['orange'], P['gold'], P['lemon']], [P['wine'], P['red']]),
+    'legendario': ([P['bark'], P['oak'], P['amber'], P['gold']], [P['wine'], P['red']]),
 }
 def paint(g, x0, y0, grid, ink):
     for y, row in enumerate(grid):
@@ -204,6 +204,7 @@ def heroe(clase='guerrero', piel=None, pelo='calvo', color='castaño', barba=Fal
             for x, c in enumerate(g[y]):
                 src = BASE[y][x]
                 if not (src and FAM.get(src) == 'ropa'): continue
+                if x <= 4 and y >= 9: continue  # la manga
                 l = lum(src)
                 k = 3 if l > 95 else 2 if l > 60 else 1
                 if tipo == 'placas' and y in (9, 12): k = max(1, k - 1)       # juntas de las placas
