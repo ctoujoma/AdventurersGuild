@@ -6,6 +6,7 @@ import { png } from './visor-png';
 import {
   ahogadoGrandeArt,
   contrabandistaArt,
+  sierpeArt,
   saqueadorArt,
   trolArt,
   cenizaArt,
@@ -36,6 +37,7 @@ const ARTS: Record<string, FoeArt> = {
   saqueador_verde: saqueadorArt(1),
   saqueador_rojo: saqueadorArt(2),
   saqueador_gris: saqueadorArt(3),
+  sierpe: sierpeArt(),
   rata: expFoeArt('ruinas', 2).art,
   rata_tendida: deathOf(expFoeArt('ruinas', 2).art, 1),
   golem: expFoeArt('ruinas', 3).art,

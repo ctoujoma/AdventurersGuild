@@ -540,6 +540,71 @@ export function contrabandistaArt(capa = 0): FoeArt {
   return contrabandistas[capa % CAPAS.length]!;
 }
 
+/**
+ * La Sierpe Blanca (guardiana de la sierra) y, con otro dibujo de cabeza (`what`) y otra rampa, los
+ * demás dragones (usuario, 29 de noviembre: los tres dragones «con colores» y «algún detalle
+ * distinto en la cabeza»). Respira, abre las alas y ruge, echa el aliento; herido; al morir se
+ * encabrita, se dobla, se desploma y se deshace.
+ */
+function dragonArt(what = 'dragon', ramp?: (r: readonly string[]) => readonly string[]): FoeArt {
+  return calcoArt(
+    'grande',
+    what,
+    { idle: 13, idle2: 14, walk1: 2, walk2: 4, windup: 6, strike: 8, hurt: 23, down: 24 },
+    true,
+    {
+      idle: [13, 14, 15, 16, 17, 16, 15, 14],
+      windup: [18, 6],
+      // Un solo chorro (el otro dibujo va en otro ángulo y parpadeaba), titilando.
+      strike: [7, 8, 25, 8, 25],
+      hurt: [23],
+      down: [19, 20, 21, 22, 24, 24],
+    },
+    { fade: 4, ...(ramp ? { ramp } : {}) },
+  );
+}
+
+let sierpe: FoeArt | undefined;
+
+/**
+ * La sierpe de Sierra Parda (jefa de su historia): la Sierpe Blanca en pardo, solo con otro color
+ * (usuario, 29 de noviembre). El aliento, del mismo tono.
+ */
+export function sierpeArt(): FoeArt {
+  sierpe ??= dragonArt('dragon', (r) =>
+    r.map((h) =>
+      isBlue(h) ? retone(h, { hue: 26, sat: 0.5, l0: 0.03, l1: 0.78, gamma: 2.2 }) : h,
+    ),
+  );
+  return sierpe;
+}
+
+/**
+ * Un color con otro tono y saturación y la luz llevada a [l0, l1], con una curva (`gamma` > 1
+ * oscurece los medios sin aplastar los claros): para oscurecer un dibujo claro, como la Sierpe
+ * Blanca (`recolor` solo aclara).
+ */
+function retone(
+  h: string,
+  o: { hue: number; sat: number; l0: number; l1: number; gamma?: number },
+): string {
+  const v = parseInt(h.slice(1), 16);
+  const [r, g, b] = [(v >> 16) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255];
+  const mx = Math.max(r, g, b);
+  const mn = Math.min(r, g, b);
+  const l = o.l0 + ((mx + mn) / 2) ** (o.gamma ?? 1) * (o.l1 - o.l0);
+  const c = (1 - Math.abs(2 * l - 1)) * o.sat;
+  const hh = (o.hue / 60) % 6;
+  const x = c * (1 - Math.abs((hh % 2) - 1));
+  const [r1, g1, b1] = hh < 1 ? [c, x, 0] : hh < 2 ? [x, c, 0] : [0, c, x];
+  const m = l - c / 2;
+  const to = (u: number) =>
+    Math.round(Math.max(0, Math.min(1, u + m)) * 255)
+      .toString(16)
+      .padStart(2, '0');
+  return '#' + to(r1) + to(g1) + to(b1);
+}
+
 /** Lo azul de una rampa (el cuerpo del gigante de las nieves): el azul manda sobre el rojo. */
 const isBlue = (h: string) => {
   const v = parseInt(h.slice(1), 16);
@@ -816,23 +881,7 @@ export function expGuardianArt(heading: Heading, n = 0): FoeArt {
     f =
       heading === 'sierra'
         ? {
-            art: calcoArt(
-              'grande',
-              'dragon',
-              { idle: 13, idle2: 14, walk1: 2, walk2: 4, windup: 6, strike: 8, hurt: 23, down: 24 },
-              true,
-              // Respira, abre las alas y ruge, echa el aliento de hielo; herido, se escarcha; al morir
-              // se encabrita, se dobla, se desploma, queda helado y se deshace.
-              {
-                idle: [13, 14, 15, 16, 17, 16, 15, 14],
-                windup: [18, 6],
-                // Un solo chorro (el otro dibujo va en otro ángulo y parpadeaba), titilando.
-                strike: [7, 8, 25, 8, 25],
-                hurt: [23],
-                down: [19, 20, 21, 22, 24, 24],
-              },
-              { fade: 4 },
-            ),
+            art: dragonArt(),
             count: 1,
           }
         : expFoeArt('bosque', 3);
