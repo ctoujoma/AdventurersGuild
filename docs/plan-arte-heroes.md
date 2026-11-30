@@ -264,3 +264,5 @@ En el quieto basta con borrar la espada y pintar otra en la mano. En el resto ha
 - **Taller:** barra de herramientas grande encima del lienzo (con su tecla), selector de clase
   (Guerrero, Pícaro, Todas) que filtra lista, flechas y vista previa, y «Las dos clases»: guerrero y
   pícaro haciendo la misma animación con el equipo elegido en «Probar».
+- **Capucha abierta por delante** (usuario): sin la tira del lado lejano junto a la cara, que la
+  tapaba. El ala sigue bajando sobre la frente y la caída sobre los hombros.

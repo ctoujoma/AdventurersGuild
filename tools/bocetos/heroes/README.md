@@ -20,7 +20,7 @@ del usuario y no están en git; los guiones las leen de la carpeta que se les pa
   filas: [texto], mano: {x, y, ang} | null}`; en `filas`, `.` es vacío y cada carácter de
   `0-9a-zA-Z` es el índice en `paleta`. El agente los lee y escribe con la herramienta de datos
   del artefacto (`list` de `marcos`).
-- `marcos/`: copia de lo guardado en el taller (los `g3-…` retocados por el usuario, con mano y cabeza; y los quietos de la hoja 2). `probador4_datos.py <carpeta marcos>` rehace los datos del probador desde ahí.
+- `marcos/`: copia de todo lo guardado en el taller (guerrero `g3-…`, pícaro `p1-…` y los quietos de la hoja 2). `probador4_datos.py <carpeta marcos>` rehace el probador del guerrero desde ahí.
 - `guerrero3_calco.py` / `guerrero3_gif.py`: tercera hoja (sin arma, puño cerrado; la buena para animar). Cada fila trae su escala: la primera postura de la fila se lleva a 24 px. Los 32 fotogramas se cargaron en el taller (`g3-<pose>-<n>`).
 - `probador2_datos.py` + `anclas3.py` + `probador2.js`: el probador con las seis poses de la tercera hoja. Por fotograma: cabeza (mayor mancha de piel), puño del arma y del escudo (manchas de piel menores, con reglas por pose), ángulo del arma por pose y cabeza girada en la caída tendida.
 - `rotar_capas.py`: prueba de girar capas (RotSprite: Scale2x ×3, giro sin suavizar, reducción) frente a vectorial pixelado y giro simple.
