@@ -266,3 +266,5 @@ En el quieto basta con borrar la espada y pintar otra en la mano. En el resto ha
   pícaro haciendo la misma animación con el equipo elegido en «Probar».
 - **Capucha abierta por delante** (usuario): sin la tira del lado lejano junto a la cara, que la
   tapaba. El ala sigue bajando sobre la frente y la caída sobre los hombros.
+- **Capucha un píxel más ancha** (por la nuca) y **con el ala acabada en punta** sobre la frente,
+  que asoma hacia delante (usuario).
