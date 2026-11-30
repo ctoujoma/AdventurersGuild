@@ -562,21 +562,18 @@ function dragonArt(
     {
       idle: [13, 14, 15, 16, 17, 16, 15, 14],
       windup: [18, 6],
-      // Echa la cabeza adelante y se queda echando el aliento (el chorro es un efecto, no viene
-      // en el dibujo: `art/aliento.ts`).
-      strike: [7, 8, 8, 8, 8],
+      // Con la cabeza adelante, echando el aliento (el chorro es un efecto, no viene en el dibujo:
+      // `art/aliento.ts`). Sin el 7, que tiene otra postura y la boca en otro sitio (usuario, 30 de
+      // noviembre).
+      strike: [8],
       hurt: [23],
       down: [19, 20, 21, 22, 24, 24],
     },
     { ...(motes ? { ash: 7, motes } : { fade: 4 }), ...(ramp ? { ramp } : {}) },
   );
-  // La boca en el 7 y en el 8 (`dragones_calco.py`, `BOCAS`), en el dibujo entero (abajo a ras).
+  // La boca en el 8 (`dragones_calco.py`, `BOCAS`), en el dibujo entero (abajo a ras).
   const h = art.poses.idle.h;
-  const at = (i: number, x: number, y: number) => ({
-    x,
-    y: h - CALCOS[what]!.frames[i]!.length + y,
-  });
-  art.breath = { kind: breath, mouths: [at(7, 84, 27), ...Array(4).fill(at(8, 65, 26))] };
+  art.breath = { kind: breath, mouths: [{ x: 65, y: h - CALCOS[what]!.frames[8]!.length + 26 }] };
   return art;
 }
 

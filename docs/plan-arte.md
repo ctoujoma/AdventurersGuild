@@ -85,7 +85,7 @@ npm run build`.
       visor apunta a los pies del héroe al que da; en las historias barre del más cercano al más
       lejano que alcanza. El aliento ya no viene en los fotogramas de la hoja (`dragones_calco.py`
       lo borra delante de la boca; `BOCAS`, la boca de cada uno, va en `FoeArt.breath`), y el
-      dragón se queda con la cabeza adelante mientras lo echa. Capturas: `tools/visor-aliento.ts`
+      dragón se queda con la cabeza adelante mientras lo echa (solo el 8: el 7 tenía otra postura). Capturas: `tools/visor-aliento.ts`
       (visor) y `tools/pelea-aliento.ts` (historias, sin navegador).
 - [ ] **Siguiente:** Reina del Juncal (guardiana de las marismas, hoy con el lobo enorme), Reina de
       la Cripta y dragona de la Corona Blanca (jefas de las historias: el usuario prepara sus hojas;
