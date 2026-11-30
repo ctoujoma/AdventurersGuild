@@ -7,7 +7,7 @@
  */
 import type { BossKind } from '../data/bosses';
 import { bossArt, type BossArt, type BossPose } from './bosses';
-import { cenizaArt, expFoeArt, reyArt, sierpeArt } from './expFoes';
+import { cenizaArt, expFoeArt, reinaArt, reyArt, sierpeArt } from './expFoes';
 import type { FoeArt } from './foes';
 import type { PixelBuffer } from './pixel';
 
@@ -17,7 +17,14 @@ const BOSS_CALCO: Partial<Record<BossKind, () => FoeArt>> = {
   jabali: cenizaArt,
   ahogado: reyArt,
   sierpe: sierpeArt,
+  reina: reinaArt,
 };
+
+/**
+ * Los que alzan algo al lanzar sus conjuros (la pose `up`): la Reina de la Cripta alza el cetro
+ * (su carga) en vez de encogerse como herida.
+ */
+const CALCO_CAST: readonly BossKind[] = ['reina'];
 
 /** La fila del suelo de un dibujo (la de abajo con algo pintado) y su centro. */
 function ground(b: PixelBuffer, x: number): { x: number; y: number } {
@@ -27,7 +34,7 @@ function ground(b: PixelBuffer, x: number): { x: number; y: number } {
 }
 
 /** Un `BossArt` hecho de un calco: sus poses y, en `seq`, los fotogramas de cada una. */
-export function calcoBoss(f: FoeArt): BossArt {
+export function calcoBoss(f: FoeArt, cast = false): BossArt {
   const idle = f.poses.idle;
   const down = f.seq?.down?.at(-1) ?? f.poses.down;
   const reach = Math.max(4, idle.w - f.foot - 1);
@@ -40,7 +47,7 @@ export function calcoBoss(f: FoeArt): BossArt {
     ready: idle,
     windup: f.poses.windup,
     strike: f.poses.strike,
-    up: f.poses.hurt,
+    up: cast ? f.poses.windup : f.poses.hurt,
     thrust: f.poses.strike,
     down,
   };
@@ -48,7 +55,7 @@ export function calcoBoss(f: FoeArt): BossArt {
     ready: f.seq?.idle ?? [idle, f.poses.idle2],
     ...(f.seq?.windup ? { windup: f.seq.windup } : {}),
     ...(f.seq?.strike ? { strike: f.seq.strike, thrust: f.seq.strike } : {}),
-    ...(f.seq?.hurt ? { up: f.seq.hurt } : {}),
+    ...(cast && f.seq?.windup ? { up: f.seq.windup } : f.seq?.hurt ? { up: f.seq.hurt } : {}),
     ...(f.seq?.down ? { down: f.seq.down } : {}),
   };
   return {
@@ -76,7 +83,7 @@ export function bossArtFor(kind: BossKind): BossArt {
   if (!make) return bossArt(kind);
   let a = cache.get(kind);
   if (!a) {
-    a = calcoBoss(make());
+    a = calcoBoss(make(), CALCO_CAST.includes(kind));
     if (CALCO_SINK.includes(kind)) a.fall = 'sink';
     cache.set(kind, a);
   }

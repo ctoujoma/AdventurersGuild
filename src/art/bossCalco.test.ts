@@ -9,13 +9,20 @@ describe('jefes calcados', () => {
     expect(a.seq?.down?.length).toBeGreaterThan(1);
     expect(a.reach).toBeGreaterThan(4);
     expect(a.foot.y).toBeGreaterThan(0);
-    expect(bossArtFor('reina')).toBe(bossArt('reina'));
+    expect(bossArtFor('dragona')).toBe(bossArt('dragona'));
   });
 
-  it('el Rey Ahogado sale del calco, con su caída y luego se hunde; la Reina sigue con el suyo', () => {
+  it('el Rey Ahogado sale del calco, con su caída y luego se hunde; la dragona sigue con el suyo', () => {
     const a = bossArtFor('ahogado');
     expect(a.seq?.down?.length).toBeGreaterThan(1);
     expect(a.fall).toBe('sink');
-    expect(bossArtFor('reina').seq).toBeUndefined();
+    expect(bossArtFor('dragona').seq).toBeUndefined();
+  });
+
+  it('la Reina de la Cripta sale del calco: al conjurar alza el cetro (no se encoge) y no se hunde', () => {
+    const a = bossArtFor('reina');
+    expect(a.seq?.down?.length).toBeGreaterThan(1);
+    expect(a.seq?.up).toBe(a.seq?.windup);
+    expect(a.fall).toBeUndefined();
   });
 });

@@ -1,7 +1,7 @@
-// El aliento en las peleas de las historias (`world/battle.ts`), sin navegador: un lienzo de
-// mentira que pinta en un PixelBuffer. Saca los fotogramas de la sierpe (fuego) y de la dragona de
-// la Corona Blanca (hielo) mientras echan el aliento:
-// `node tools/textos/esbuild.mjs tools/pelea-aliento.ts pelea-aliento <carpeta>`.
+// Las peleas de las historias (`world/battle.ts`) sin navegador: un lienzo de mentira que pinta en
+// un PixelBuffer. Sin más, los fotogramas de la sierpe (fuego) y de la dragona de la Corona Blanca
+// (hielo) mientras echan el aliento; con jefes y `todo`, toda su pelea (uno de cada `cada`):
+// `node tools/textos/esbuild.mjs tools/pelea-aliento.ts pelea-aliento <carpeta> [jefe…] [todo]`.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { png } from './visor-png';
 import { PixelBuffer } from '../src/art/pixel';
@@ -92,7 +92,9 @@ function fakeCtx(out: PixelBuffer) {
   }) as unknown as CanvasRenderingContext2D;
 }
 
-const [dir] = process.argv.slice(2);
+const [dir, ...rest] = process.argv.slice(2);
+const todo = rest.includes('todo');
+const jefes = rest.filter((r) => r !== 'todo') as BossKind[];
 mkdirSync(dir!, { recursive: true });
 const hooks = { feetAt: () => 108, burst: () => {}, coin: () => {}, sound: () => {} };
 const defenders = (['guerrero', 'mago', 'explorador'] as const).map((c, i) => ({
@@ -101,18 +103,18 @@ const defenders = (['guerrero', 'mago', 'explorador'] as const).map((c, i) => ({
   marks: {},
   hurt: false,
 }));
-for (const boss of ['sierpe', 'dragona'] as BossKind[]) {
+for (const boss of jefes.length ? jefes : (['sierpe', 'dragona'] as BossKind[])) {
   const b = new Battle(
     { won: true, bandits: 0, defenders, arena: { boss, minions: 0, width: W } },
     hooks,
   );
   let k = 0;
   let last = -99;
-  for (let i = 0; !b.done && k < 60; i++) {
+  for (let i = 0; !b.done && k < (todo ? 400 : 60); i++) {
     b.update(1 / 30);
     const fx = (b as unknown as { effects: { kind: string }[] }).effects;
     if (fx.some((e) => e.kind === 'breath')) last = i;
-    if (i - last > 8) continue;
+    if (todo ? i % 2 : i - last > 8) continue;
     const out = new PixelBuffer(W, H);
     out.data.fill(0xff504838);
     for (let y = 108; y < H; y++) for (let x = 0; x < W; x++) out.data[y * W + x] = 0xff2c4a5a;
