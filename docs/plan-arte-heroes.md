@@ -341,3 +341,14 @@ fotogramas fuera, mano del arma, cabeza y anclas de cada fotograma) y entra al j
 - Taller: `c1-…` (`clerigo1_semilla.py`), «Clérigo» en clases, en «Las clases juntas» y en «Probar» (ya no WIP).
   Blancos de la túnica añadidos a `ropa` (peto de la coraza). Mano del arma automática (la de atrás, ángulo 30 como
   el guerrero): revisar en el taller.
+
+### Explorador (30 de noviembre)
+
+- Hoja de la IA con fondo transparente, ya pixelada pero reescalada (sin rejilla limpia): se calca a escala 6
+  (`explorador1_calco.py`; las cabezas miden igual en toda la hoja). Andar con 5 fotogramas (la guía pedía 4): se
+  cargan los 5, el usuario elige.
+- **Las filas no medían lo mismo:** misma cabeza, pero el cuerpo de quieto (23 px), andar y ataque (22) más largo que
+  herido, caída y celebrar (21). Usuario: mejor bajar el quieto que estirar el resto. Se quitan filas del cuerpo
+  (tronco y piernas, lejos de la cabeza): **todo a 21 px**, 3 menos que el guerrero (pedía «un poco más bajito»).
+- Taller: `e1-…` (`explorador1_semilla.py`), «Explorador» en clases, «Las clases juntas» y «Probar». Verdes del jubón
+  en `ropa`. Calco algo turbio (la hoja venía suavizada): caras y jubón para retocar.
