@@ -94,10 +94,12 @@ function scale2x(a){
   return o;
 }
 const rotCache = new Map();
+const BARBA_DY = {mago: 1}; // el mago tiene la cara más larga: barba 1 px más abajo
+const cuerpoDe = o => D.baseClase || o.clase; // clase de los marcos del cuerpo
 function headLayer(o){
   const L = Array.from({length: 30}, () => Array(30).fill(null));
   if (o.pelo !== 'calvo' && o.tocado !== 'capucha'){ const [ox, oy, grid] = D.PELO[o.pelo]; const hc = HAIR[o.color]; paintHead(L, LH, ox, oy, grid, {o:hc[0], 1:hc[1], 2:hc[2], 3:hc[3]}); }
-  if (o.barba){ const [ox, oy, grid] = D.BARBA; const hc = HAIR[o.color]; paintHead(L, LH, ox, oy, grid, {o:hc[0], 1:hc[2], 2:hc[1]}); }
+  if (o.barba){ const [ox, oy0, grid] = D.BARBA, oy = oy0 + (BARBA_DY[cuerpoDe(o)] || 0); const hc = HAIR[o.color]; paintHead(L, LH, ox, oy, grid, {o:hc[0], 1:hc[2], 2:hc[1]}); }
   if (o.tocado){ const [ox, oy, ink, grid] = D.TOCADO[o.tocado]; paintHead(L, LH, ox, oy, grid, ink); }
   return L;
 }
@@ -163,7 +165,7 @@ function heroe(o, fr, keep){
     ['.oooo.','o2332o','o2cc2o','o2cc3o','o2cc2o','o1221o','.o11o.','..oo..'].forEach((row, r) => [...row].forEach((ch, c) => { const X = bx+c, Y = by+r; if (ch !== '.' && inside(g,X,Y) && g[Y][X] === null) g[Y][X] = {o:INK, 1:met[1], 2:met[2], 3:met[3], c:cl[1]}[ch]; }));
   }
   if (o.amuleto && up){ const cu = A('cuello'); if (cu){ const met = TIER[o.amuleto][0], X = pr(cu.x), Y = pr(cu.y); if (inside(g, X, Y+1)){ g[Y][X] = met[3]; g[Y+1][X] = TIER[o.amuleto][1][1]; } } }
-  if (!o._head){ o._head = headLayer(o); o._key = [o.pelo, o.color, o.barba, o.tocado].join('|'); }
+  if (!o._head){ o._head = headLayer(o); o._key = [o.pelo, o.color, o.barba, o.tocado, cuerpoDe(o)].join('|'); }
   pasteHead(g, o._head, fr, pad, o._key);
   if (o.arma && fr.hand){
     const [k, t] = o.arma, met = Object.assign([...TIER[t][0]], {t});

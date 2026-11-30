@@ -312,3 +312,5 @@ fotogramas fuera, mano del arma, cabeza y anclas de cada fotograma) y entra al j
 - Bastón: casi vertical (±25° como mucho, sea cual sea el ángulo de la mano), gema por encima de la cabeza y la vara
   por detrás del cuerpo, salvo junto a la mano. Arco: siempre vertical y hacia delante, como en el juego.
 - Pendiente: en andar del mago la mano detectada es la de atrás (dentro de la túnica); se recoloca en el taller.
+- Barba por clase de cuerpo: `BARBA_DY = {mago: 1}` en el motor (cara más larga). Va por la clase de los marcos
+  (`D.baseClase`), no por el aspecto elegido; el guerrero y el pícaro no cambian.
