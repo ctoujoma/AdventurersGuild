@@ -164,7 +164,7 @@ const SEQ = {
 };
 const OPC = [
   {h:'Héroe', items:[
-    {k:'clase', l:'Clase', o:[['guerrero','Guerrero'],['picaro','Pícaro'],['mago','Mago',1],['clerigo','Clérigo',1],['explorador','Explorador',1]]},
+    {k:'clase', l:'Clase', o:[['guerrero','Guerrero'],['picaro','Pícaro'],['mago','Mago'],['clerigo','Clérigo',1],['explorador','Explorador',1]]},
     {k:'sexo', l:'Sexo', o:[['m','Hombre'],['f','Mujer',1]]},
   ]},
   {h:'Animación', items:[

@@ -283,3 +283,12 @@ fotogramas fuera, mano del arma, cabeza y anclas de cada fotograma) y entra al j
 3. Se cambian los dibujos de fuera de casa (visor, pelea de jefe, tira de encargos) por los nuevos,
    por fases y con permiso del usuario. Sin tocar `SAVE_VERSION` ni datos: el aspecto sale de
    `HeroLook` (piel, pelo, barba, tocado) y del equipo que ya lleva cada héroe.
+
+## Capucha como la del contrabandista y mago (30 de noviembre)
+
+- **Capucha ceñida** (usuario: sobresalía mucho por detrás): como la de los contrabandistas, un
+  píxel alrededor de la cabeza, poco vuelo por la nuca y cuello hasta los hombros; se mantiene la
+  punta del ala.
+- **Mago:** hoja ya pixelada de la IA; calcado con la piel del guerrero y cargado en el taller
+  (`m1-…`). Cuerpo delgado y alto, cabeza pequeña. El taller tiene «Mago» en el selector y en «Las
+  clases juntas»; en «Probar», Mago ya no está en WIP. Pendiente: su sombrero como capa.
