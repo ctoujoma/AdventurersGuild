@@ -540,6 +540,156 @@ export function contrabandistaArt(capa = 0): FoeArt {
   return contrabandistas[capa % CAPAS.length]!;
 }
 
+/**
+ * La Sierpe Blanca (guardiana de la sierra) y, con otro dibujo de cabeza (`what`) y otra rampa, los
+ * demás dragones (usuario, 29 de noviembre: los tres dragones «con colores» y «algún detalle
+ * distinto en la cabeza»). Respira, abre las alas y ruge, echa el aliento; herido; al morir se
+ * encabrita, se dobla, se desploma y se deshace.
+ */
+function dragonArt(
+  what = 'dragon',
+  ramp?: (r: readonly string[]) => readonly string[],
+  /** Al morir, en ceniza con estas motas (como el jabalí de ceniza) en vez de deshacerse. */
+  motes?: readonly string[],
+): FoeArt {
+  return calcoArt(
+    'grande',
+    what,
+    { idle: 13, idle2: 14, walk1: 2, walk2: 4, windup: 6, strike: 8, hurt: 23, down: 24 },
+    true,
+    {
+      idle: [13, 14, 15, 16, 17, 16, 15, 14],
+      windup: [18, 6],
+      // Un solo chorro (el otro dibujo va en otro ángulo y parpadeaba), titilando.
+      strike: [7, 8, 25, 8, 25],
+      hurt: [23],
+      down: [19, 20, 21, 22, 24, 24],
+    },
+    { ...(motes ? { ash: 7, motes } : { fade: 4 }), ...(ramp ? { ramp } : {}) },
+  );
+}
+
+let sierpe: FoeArt | undefined;
+
+/**
+ * El ojo de la Sierpe Blanca (rojo; la hoja solo lo trae al rugir, herida y al morir): en
+ * `dragon_ojos` también en los de pie y con el aliento (`dragones_calco.py`), y cada dragón le da
+ * su color en la rampa.
+ */
+const OJO_DRAGON = '#c8203a';
+
+/**
+ * La sierpe de Sierra Parda (jefa de su historia): la Sierpe Blanca solo con otro color (usuario,
+ * 29 de noviembre): rojiza, con sombras y alas que tiran a granate.
+ */
+export function sierpeArt(): FoeArt {
+  sierpe ??= dragonArt('dragon_ojos', (r) =>
+    r.map((h) =>
+      h === OJO_DRAGON
+        ? '#f4d03c'
+        : isBlue(h)
+          ? retone(h, { hue: 14, dark: -10, sat: 0.66, l0: 0.05, l1: 0.86, gamma: 1.9 })
+          : h,
+    ),
+  );
+  return sierpe;
+}
+
+let dragonaCeniza: FoeArt | undefined;
+
+/**
+ * La Dragona de Ceniza (guardiana de las ruinas): la Sierpe Blanca en gris carbón con las sombras
+ * y las alas encendidas como brasas, y al morir se vuelve ceniza que se lleva el viento, con
+ * brasas, como el jabalí de ceniza (usuario, 29 de noviembre).
+ */
+export function dragonaCenizaArt(): FoeArt {
+  dragonaCeniza ??= dragonArt(
+    'dragon_ojos',
+    (r) => r.map((h) => (h === OJO_DRAGON ? '#ffc640' : isBlue(h) ? brasa(h) : h)),
+    EMBERS,
+  );
+  return dragonaCeniza;
+}
+
+/**
+ * Un color de la Sierpe Blanca en ceniza y brasa, por su luz: el contorno (hasta 0,29), carbón; las
+ * sombras de las alas y del cuerpo, brasa encendida; lo demás, de ceniza oscura a clara.
+ */
+function brasa(h: string): string {
+  const v = parseInt(h.slice(1), 16);
+  const [r, g, b] = [(v >> 16) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255];
+  const l = (Math.max(r, g, b) + Math.min(r, g, b)) / 2;
+  const mix = (c0: number[], c1: number[], u: number) =>
+    '#' +
+    c0
+      .map((c, i) =>
+        Math.round(c + (c1[i]! - c) * Math.max(0, Math.min(1, u)))
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join('');
+  if (l < 0.29) return mix([0x10, 0x0c, 0x0e], [0x2c, 0x22, 0x22], l / 0.29);
+  if (l < 0.41) return mix([0x8a, 0x26, 0x10], [0xe8, 0x72, 0x24], (l - 0.29) / 0.12);
+  return mix([0x3c, 0x38, 0x3a], [0xb0, 0xaa, 0xa4], (l - 0.41) / 0.52);
+}
+
+/**
+ * Un color con otro tono y saturación y la luz llevada a [l0, l1], con una curva (`gamma` > 1
+ * oscurece los medios sin aplastar los claros): para oscurecer un dibujo claro, como la Sierpe
+ * Blanca (`recolor` solo aclara). `dark`: el tono de las sombras (reflejos de otro color), con
+ * `darkSat` de saturación.
+ */
+function retone(
+  h: string,
+  o: {
+    hue: number;
+    sat: number;
+    l0: number;
+    l1: number;
+    gamma?: number;
+    dark?: number;
+    darkSat?: number;
+    /** Desde qué luz (0–1) empieza a pasar del tono de las sombras al de las luces. */
+    split?: number;
+  },
+): string {
+  const v = parseInt(h.slice(1), 16);
+  const [r, g, b] = [(v >> 16) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255];
+  const mx = Math.max(r, g, b);
+  const mn = Math.min(r, g, b);
+  const l0 = (mx + mn) / 2;
+  const l = o.l0 + l0 ** (o.gamma ?? 1) * (o.l1 - o.l0);
+  // Con `dark`, los medios y las sombras van hacia ese tono, más saturado, y las luces hacia `hue`
+  // (reflejos de otro color).
+  const w = o.dark === undefined ? 1 : Math.max(0, Math.min(1, (l0 - (o.split ?? 0.5)) / 0.35));
+  const sat =
+    o.darkSat === undefined ? o.sat * (1 + 0.35 * (1 - w)) : o.darkSat + (o.sat - o.darkSat) * w;
+  const c = (1 - Math.abs(2 * l - 1)) * Math.min(1, sat);
+  // Por el camino corto del círculo de tonos (si no, del naranja al azul pasa por el verde).
+  const hue =
+    o.dark === undefined ? o.hue : o.dark + (((((o.hue - o.dark) % 360) + 540) % 360) - 180) * w;
+  const hh = (((hue % 360) + 360) % 360) / 60;
+  const x = c * (1 - Math.abs((hh % 2) - 1));
+  const [r1, g1, b1] =
+    hh < 1
+      ? [c, x, 0]
+      : hh < 2
+        ? [x, c, 0]
+        : hh < 3
+          ? [0, c, x]
+          : hh < 4
+            ? [0, x, c]
+            : hh < 5
+              ? [x, 0, c]
+              : [c, 0, x];
+  const m = l - c / 2;
+  const to = (u: number) =>
+    Math.round(Math.max(0, Math.min(1, u + m)) * 255)
+      .toString(16)
+      .padStart(2, '0');
+  return '#' + to(r1) + to(g1) + to(b1);
+}
+
 /** Lo azul de una rampa (el cuerpo del gigante de las nieves): el azul manda sobre el rojo. */
 const isBlue = (h: string) => {
   const v = parseInt(h.slice(1), 16);
@@ -814,28 +964,14 @@ export function expGuardianArt(heading: Heading, n = 0): FoeArt {
   let f = cache.get(key);
   if (!f) {
     f =
-      heading === 'sierra'
-        ? {
-            art: calcoArt(
-              'grande',
-              'dragon',
-              { idle: 13, idle2: 14, walk1: 2, walk2: 4, windup: 6, strike: 8, hurt: 23, down: 24 },
-              true,
-              // Respira, abre las alas y ruge, echa el aliento de hielo; herido, se escarcha; al morir
-              // se encabrita, se dobla, se desploma, queda helado y se deshace.
-              {
-                idle: [13, 14, 15, 16, 17, 16, 15, 14],
-                windup: [18, 6],
-                // Un solo chorro (el otro dibujo va en otro ángulo y parpadeaba), titilando.
-                strike: [7, 8, 25, 8, 25],
-                hurt: [23],
-                down: [19, 20, 21, 22, 24, 24],
-              },
-              { fade: 4 },
-            ),
-            count: 1,
-          }
-        : expFoeArt('bosque', 3);
+      heading === 'ruinas'
+        ? { art: dragonaCenizaArt(), count: 1 }
+        : heading === 'sierra'
+          ? {
+              art: dragonArt(),
+              count: 1,
+            }
+          : expFoeArt('bosque', 3);
     cache.set(key, f);
   }
   return f.art;

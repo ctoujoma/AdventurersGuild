@@ -66,6 +66,15 @@ npm run build`.
       ese color: no la oreja) y la cola rosa (`tinte`); los fotogramas del salto se encabalgan en
       la hoja (`solo`). El contorno ya no se come las líneas de un píxel (colas, filos). El gólem,
       el gigante de las nieves en piedra (usuario: «cambiándole el color»). Las ruinas, completas.
+- [x] **Sierpe de Sierra Parda y Dragona de Ceniza** (usuario, 29 de noviembre): la Sierpe Blanca
+      calcada, solo con otro color. La sierpe, rojiza con sombras y alas granate (`retone`: oscurece
+      con curva, otro tono en las sombras por el camino corto); jefa de su historia. La Dragona de
+      Ceniza (`brasa`: contorno carbón, medios de brasa, claros de ceniza), guardiana de las ruinas
+      (antes salía el lobo enorme), y al morir se vuelve ceniza con brasas como el jabalí de ceniza.
+      Las dos con el ojo en más fotogramas (`dragon_ojos`, `dragones_calco.py`: donde en el quieto
+      13, medido desde la cabeza), dorado en la roja y ámbar en la de ceniza. Los cuernos añadidos
+      a mano no quedaban bien (usuario: «le pido a arte HQ»). Falta la dragona de la Corona Blanca
+      (hoja HQ).
 - [ ] **Siguiente:** Reina del Juncal y Dragona de Ceniza (guardianas de
       marismas y ruinas, hoy con el lobo enorme), grifo, alimañas de la tira y los jefes viejos de
       los encargos (sierpe, Reina de la Cripta, dragona).

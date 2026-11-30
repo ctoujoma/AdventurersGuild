@@ -7,7 +7,7 @@
  */
 import type { BossKind } from '../data/bosses';
 import { bossArt, type BossArt, type BossPose } from './bosses';
-import { cenizaArt, expFoeArt, reyArt } from './expFoes';
+import { cenizaArt, expFoeArt, reyArt, sierpeArt } from './expFoes';
 import type { FoeArt } from './foes';
 import type { PixelBuffer } from './pixel';
 
@@ -16,6 +16,7 @@ const BOSS_CALCO: Partial<Record<BossKind, () => FoeArt>> = {
   bestia: () => expFoeArt('bosque', 3).art,
   jabali: cenizaArt,
   ahogado: reyArt,
+  sierpe: sierpeArt,
 };
 
 /** La fila del suelo de un dibujo (la de abajo con algo pintado) y su centro. */
