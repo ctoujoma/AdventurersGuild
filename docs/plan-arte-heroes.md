@@ -268,3 +268,18 @@ En el quieto basta con borrar la espada y pintar otra en la mano. En el resto ha
   tapaba. El ala sigue bajando sobre la frente y la caída sobre los hombros.
 - **Capucha un píxel más ancha** (por la nuca) y **con el ala acabada en punta** sobre la frente,
   que asoma hacia delante (usuario).
+- Capucha **otro píxel más ancha** por la nuca (usuario: «perfecto»). Diseño final en
+  `tools/bocetos/heroes/capucha.json`.
+
+## Pasar del taller al juego 1:1 (pendiente)
+
+Todo lo del taller está guardado píxel a píxel (`tools/bocetos/heroes/marcos/`: píxeles, orden,
+fotogramas fuera, mano del arma, cabeza y anclas de cada fotograma) y entra al juego tal cual:
+1. Un guion genera `src/art/heroCalcos.ts` desde `marcos/` (como `a_ts.py` con `expCalcos.ts`): por
+   clase y animación, los fotogramas en uso, en orden, con sus anclas.
+2. El motor de capas del taller (`tools/bocetos/heroes/probador2.js`: recolor, pelo, barba, tocados
+   girados con RotSprite, coraza, capa, escudo, amuleto, botas, armas) se porta a TypeScript en
+   `src/art/heroes/`, con tests, dando `PixelBuffer` como hoy.
+3. Se cambian los dibujos de fuera de casa (visor, pelea de jefe, tira de encargos) por los nuevos,
+   por fases y con permiso del usuario. Sin tocar `SAVE_VERSION` ni datos: el aspecto sale de
+   `HeroLook` (piel, pelo, barba, tocado) y del equipo que ya lleva cada héroe.
