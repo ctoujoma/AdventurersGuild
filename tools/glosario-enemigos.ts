@@ -21,6 +21,7 @@ import type { BossArt } from '../src/art/bosses';
 import { PixelBuffer, alpha, rgba } from '../src/art/pixel';
 import { createHash } from 'node:crypto';
 import { foeFrame } from '../src/world/visor/gente';
+import type { Aliento } from '../src/art/aliento';
 import { BLOOD, drawFxGlow, drawFxScene, furOf, type Fx } from '../src/world/visor/vfx';
 import { luzAt } from '../src/world/visor/luz';
 import { fightSprites, generateLook, heroSprites } from '../src/art/heroes/hero';
@@ -82,6 +83,8 @@ interface Actor {
   /** Araña (las bestias pequeñas). */
   claw: boolean;
   fur: number[];
+  /** Echa aliento (`art/aliento.ts`): de qué y su boca en el golpe (`u`), desde los pies. */
+  breath?: { kind: Aliento; mouth: (u: number) => { x: number; y: number } };
 }
 
 function foeActor(f: FoeArt): Actor {
@@ -95,6 +98,18 @@ function foeActor(f: FoeArt): Actor {
     ram,
     claw: (f.kind === 'bestia' || f.kind === 'alimana') && !f.big && !ram,
     fur: furOf(f.poses.idle),
+    ...(f.breath
+      ? {
+          breath: {
+            kind: f.breath.kind,
+            mouth: (u: number) => {
+              const ms = f.breath!.mouths;
+              const m = ms[Math.max(0, Math.min(ms.length - 1, Math.floor(u * ms.length)))]!;
+              return { x: m.x - f.foot, y: m.y - (f.poses.idle.h - 1) };
+            },
+          },
+        }
+      : {}),
   };
 }
 
@@ -124,6 +139,14 @@ function bossActor(b: BossArt, kind: BossKind): Actor {
     ram: kind === 'jabali',
     claw: false,
     fur: furOf(b.poses.ready),
+    ...(kind === 'sierpe' || kind === 'dragona'
+      ? {
+          breath: {
+            kind: kind === 'dragona' ? 'hielo' : 'fuego',
+            mouth: () => ({ x: b.mouth.thrust.x, y: b.mouth.thrust.y + 1 }),
+          },
+        }
+      : {}),
   };
 }
 
@@ -168,11 +191,13 @@ function scene(a: Actor): Anims {
   const maxW = Math.max(...a.all.map((b) => b.w));
   const maxH = Math.max(...a.all.map((b) => b.h));
   const foot0 = a.frame('idle', 0, 0).foot;
-  const W = 8 + maxW + (a.ram ? 10 : 2) + 26;
+  // Los que echan aliento, con la heroína más lejos (que se vea el cono).
+  const gap = a.ram ? 14 : a.breath ? 30 : 10;
+  const W = 8 + maxW + gap - (a.ram ? 4 : 8) + 26;
   const H = maxH + 20;
   const feet = H - 5;
   const fx = 4 + foot0;
-  const heroX = fx + (maxW - foot0) + (a.ram ? 14 : 10);
+  const heroX = fx + (maxW - foot0) + gap;
   const dir = -1; // de la heroína al enemigo
   const near = fx + Math.round(a.span / 2);
   const draw = (k: 'quieto' | 'ataque' | 'herido' | 'muerte', t: number): PixelBuffer => {
@@ -191,7 +216,21 @@ function scene(a: Actor): Anims {
     const p = t / 1.6;
     if (k === 'ataque' && p < 1) {
       if (p < 0.3) [pose, u] = ['windup', p / 0.3];
-      else if (p < 0.58) [pose, u] = ['strike', (p - 0.3) / 0.28];
+      else if (p < (a.breath ? 0.86 : 0.58)) [pose, u] = ['strike', (p - 0.3) / 0.28];
+      if (a.breath && p >= 0.3) {
+        const m = a.breath.mouth(clamp01((p - 0.3) / 0.28));
+        fxs.push({
+          k: 'breath',
+          kind: a.breath.kind,
+          x: fx + m.x,
+          y: feet + m.y,
+          tx: heroX,
+          ty: feet - 3,
+          floor: feet,
+          a: (p - 0.3) / 0.68,
+          seed: 5,
+        });
+      }
       if (a.ram) {
         dx = Math.round(
           8 *

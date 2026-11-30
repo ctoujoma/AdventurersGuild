@@ -21,6 +21,7 @@ import { foeFrame } from './visor/gente';
 import type { PKind } from './particles';
 import { WEAPONS, type WeaponId } from './weapons';
 import { tinyDigits } from '../art/digits';
+import { alientoMotas } from '../art/aliento';
 import type { FightEvent } from '../core/fight';
 import { CRIT_SOUND, NUMBER_COLOR, numberOf, type NumberKind } from './fightLook';
 
@@ -211,6 +212,8 @@ type FxKind =
   | 'flames'
   /** El aliento de la dragona de hielo: como las llamas, en blanco y azul. */
   | 'frost'
+  /** El aliento de los dragones (`art/aliento.ts`, el mismo del visor): en cono hasta el suelo. */
+  | 'breath'
   | 'slash';
 
 interface Fx {
@@ -224,6 +227,8 @@ interface Fx {
   dir: 1 | -1;
   seed: number;
   follow?: Fighter;
+  /** El aliento: hacia dónde apunta, la fila del suelo y si es de hielo. */
+  aim?: { tx: number; tx2: number; ty: number; floor: number; ice: boolean };
 }
 
 export const BATTLE_TIME = 13;
@@ -464,17 +469,7 @@ const wyrmMoves = (ice: boolean): Move[] => [
           : { pose: 'ready', angle: 0 },
     hit: (b, f, i) => {
       if (i === 0) {
-        const m = f.art!.mouth.thrust;
-        b.fx(
-          ice ? 'frost' : 'flames',
-          f.x + f.face * m.x,
-          b.feet(f) + m.y + 2,
-          1.1,
-          ice ? P.cyan : P.orange,
-          90,
-          undefined,
-          f.face,
-        );
+        b.breath(f, ice);
         b.sound('whoosh');
         b.sound(ice ? 'zap' : 'boom', 0.5);
       }
@@ -1156,6 +1151,29 @@ export class Battle {
     dir: 1 | -1 = 1,
   ): void {
     this.effects.push({ kind, x, y, t: 0, dur, color, r, follow, dir, seed: Math.random() * 1000 });
+  }
+
+  /**
+   * El aliento de un dragón (`art/aliento.ts`): de la boca en cono hasta el suelo, barriendo del
+   * enemigo más cercano al más lejano de los que alcanza (nunca a sus propios pies).
+   */
+  breath(f: Fighter, ice: boolean, radius = 110): void {
+    const m = f.art!.mouth.thrust;
+    const x = f.x + f.face * m.x;
+    const floor = this.feet(f);
+    const ds = this.fighters
+      .filter((e) => e.side !== f.side && e.state === 'fight' && Math.abs(e.x - f.x) <= radius)
+      .map((e) => (e.x - x) * f.face);
+    const near = Math.max(30, Math.min(...ds, 78) - 4);
+    const far = Math.max(near + 10, Math.max(...ds, 0) + 12);
+    this.fx('breath', x, floor + m.y, 1.1, ice ? P.cyan : P.orange, 0, undefined, f.face);
+    this.effects.at(-1)!.aim = {
+      tx: x + f.face * near,
+      tx2: x + f.face * far,
+      ty: floor - 2,
+      floor,
+      ice,
+    };
   }
 
   private alive(f: Fighter | undefined): f is Fighter {
@@ -2315,6 +2333,22 @@ export class Battle {
             }
           }
           break;
+        case 'breath': {
+          if (!e.aim) break;
+          for (const m of alientoMotas({
+            kind: e.aim.ice ? 'hielo' : 'fuego',
+            x,
+            y,
+            tx: e.aim.tx,
+            tx2: e.aim.tx2,
+            ty: e.aim.ty,
+            floor: e.aim.floor,
+            a: k,
+            seed: Math.round(e.seed),
+          }))
+            px(m.x, m.y, m.c);
+          break;
+        }
         case 'flames':
         case 'frost': {
           const ice = e.kind === 'frost';

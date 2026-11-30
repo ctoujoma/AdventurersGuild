@@ -73,6 +73,7 @@ describe('combate con estilo', () => {
             (_, name: string) =>
             (...args: unknown[]) => {
               if (name === 'fx' || name === 'burstAt') calls.push(`${name}:${String(args[0])}`);
+              if (name === 'breath') calls.push(`aliento:${args[1] ? 'hielo' : 'fuego'}`);
               return name === 'feet' ? 108 : name === 'allies' ? [{}, {}] : undefined;
             },
         },
@@ -82,9 +83,9 @@ describe('combate con estilo', () => {
       return calls;
     };
     expect(MOVES.dragona.length).toBe(MOVES.sierpe.length);
-    expect(effects('sierpe')).toContain('fx:flames');
-    expect(effects('dragona')).toContain('fx:frost');
-    expect(effects('dragona')).not.toContain('fx:flames');
+    expect(effects('sierpe')).toContain('aliento:fuego');
+    expect(effects('dragona')).toContain('aliento:hielo');
+    expect(effects('dragona')).not.toContain('aliento:fuego');
     expect(effects('ahogado')).toContain('burstAt:splash');
     expect(effects('reina')).toContain('burstAt:puff');
     expect(effects('reina')).not.toContain('burstAt:splash');

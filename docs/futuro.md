@@ -298,5 +298,6 @@ con un rebote y, llena, tiembla; y cada icono que llega suena un poco más agudo
   polvo, embestida) que se elige por tipo, y lo que trae dibujado cada hoja. Falta un perfil por
   enemigo: qué salta al golpearlo (sangre, astillas de hueso, agua, lascas de piedra, ceniza: hoy
   todos sangran rojo, también esqueletos, ahogados y la culebra), su golpe y su muerte.
+  Hecho ya: el aliento de los dragones (`art/aliento.ts`, en el visor y en las historias).
 - **Ahogado grande:** ya calcado y sin uso (`ahogadoGrandeArt`); el usuario propone que sea un jefe
   de las marismas. Lo decide y engancha el agente de expediciones (`data/rivales.ts`).
