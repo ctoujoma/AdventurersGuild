@@ -328,3 +328,16 @@ fotogramas fuera, mano del arma, cabeza y anclas de cada fotograma) y entra al j
   1) los tres héroes terminados a 24 px ×8 (una columna por clase), 2) guerrero completo (pose de cada fotograma),
   3) hoja guía. Clérigo: túnica blanca, robusto, maza (capa aparte), puños cerrados. Explorador: verde, enjuto, arco
   aparte; en el ataque, puño delantero estirado y el de atrás tensando junto a la mejilla.
+
+### Clérigo (30 de noviembre)
+
+- Hoja de la IA ya pixelada a rejilla de 6 px, con dos andares; el usuario elige el **B** (los 4 últimos: barriga y
+  altura como el resto de la hoja). GIF de los dos para comparar.
+- **Mismo tamaño en todas las animaciones:** las cabezas miden igual en toda la hoja (42 px de alto en la fuente), así
+  que se calca con **una sola escala, la de la rejilla** (`clerigo1_calco.py`), no fila a fila como el mago. Sale de
+  **27 px** como el mago (cabeza del tamaño de la del guerrero). Si se quiere a 24, `ESCALA=6.8`, pero se emborrona.
+- Fondo: solo el blanco unido al borde (la túnica es blanca). Ataque 4 y 5 se tocaban en la hoja: se separan por
+  manchas. La sombra de la cara salía del marrón de botas: pasa a sombra de piel salvo los ojos.
+- Taller: `c1-…` (`clerigo1_semilla.py`), «Clérigo» en clases, en «Las clases juntas» y en «Probar» (ya no WIP).
+  Blancos de la túnica añadidos a `ropa` (peto de la coraza). Mano del arma automática (la de atrás, ángulo 30 como
+  el guerrero): revisar en el taller.
