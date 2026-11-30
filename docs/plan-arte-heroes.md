@@ -352,3 +352,12 @@ fotogramas fuera, mano del arma, cabeza y anclas de cada fotograma) y entra al j
   (tronco y piernas, lejos de la cabeza): **todo a 21 px**, 3 menos que el guerrero (pedía «un poco más bajito»).
 - Taller: `e1-…` (`explorador1_semilla.py`), «Explorador» en clases, «Las clases juntas» y «Probar». Verdes del jubón
   en `ropa`. Calco algo turbio (la hoja venía suavizada): caras y jubón para retocar.
+
+### Escenas con los cinco héroes (30 de noviembre)
+
+- Copiados los retoques del taller (guerrero, pícaro, clérigo, explorador).
+- Recreación en el visor real (320×200): `escena_visor2.ts` pinta los fondos sin el grupo (un `Visor` por escena; si
+  se reutiliza, funde una escena con otra), `escena_heroes_poses.js` compone en el taller cada héroe con su equipo y
+  `escena_heroes.py` los pega donde el juego pone al grupo (andando: hueco 13; peleando: 15). Cuatro situaciones:
+  marismas (cruzan, pelean contra contrabandistas, al clérigo le dan, lo celebran), bosque con lluvia (contra la
+  bestia; al pícaro le dan y cae), sierra con niebla (los cinco en marcha) y ruinas (parados). Capturas en `escena/`.
