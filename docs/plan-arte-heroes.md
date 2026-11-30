@@ -318,3 +318,13 @@ fotogramas fuera, mano del arma, cabeza y anclas de cada fotograma) y entra al j
   margen fuera del marco). Va **por delante del cuerpo y por detrás de la cabeza** (antes, por detrás de todo, se
   escondía en andar, donde la mano está dentro de la túnica). Si la mano queda bajo la cabeza, se inclina hacia la
   espalda (−114°) para que se vea la gema. En el editor el bastón sigue recortado al marco (36×32).
+
+## Retoques del usuario y encargo de clérigo y explorador (30 de noviembre)
+
+- Copiados al repo los marcos del taller con los retoques del usuario (sobre todo el mago: filas, manos, cabeza,
+  orden y fuera; dos marcos nuevos `m1-andar-2_2` y `m1-ataque-3_2`). Mago en uso: quieto 5, andar 4, ataque 6,
+  herido 4, caída 6, celebrar 4.
+- Encargo a la IA de imagen (`tools/bocetos/heroes/encargo-clerigo-explorador/`, sale de `referencias_clase2.py`):
+  1) los tres héroes terminados a 24 px ×8 (una columna por clase), 2) guerrero completo (pose de cada fotograma),
+  3) hoja guía. Clérigo: túnica blanca, robusto, maza (capa aparte), puños cerrados. Explorador: verde, enjuto, arco
+  aparte; en el ataque, puño delantero estirado y el de atrás tensando junto a la mejilla.
