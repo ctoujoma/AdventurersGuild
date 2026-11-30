@@ -859,14 +859,15 @@ export function reinaArt(): FoeArt {
   reina ??= calcoArt(
     'muerto',
     'reina',
-    { idle: 0, idle2: 1, walk1: 0, walk2: 2, windup: 7, strike: 10, hurt: 13, down: 21 },
+    { idle: 0, idle2: 1, walk1: 0, walk2: 2, windup: 7, strike: 10, hurt: 13, down: 18 },
     true,
     {
       idle: [0, 1, 2, 3, 4, 5],
       windup: [6, 7],
       strike: [8, 9, 10, 10, 11],
       hurt: [12, 13, 14],
-      down: [16, 17, 18, 19, 20, 21],
+      // En la hoja, la muerte va 1, 2, 6, 5, 4, 3 (usuario, 30 de noviembre).
+      down: [16, 17, 21, 20, 19, 18],
     },
   );
   return reina;
