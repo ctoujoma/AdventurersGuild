@@ -75,9 +75,21 @@ npm run build`.
       13, medido desde la cabeza), dorado en la roja y ámbar en la de ceniza. Los cuernos añadidos
       a mano no quedaban bien (usuario: «le pido a arte HQ»). Falta la dragona de la Corona Blanca
       (hoja HQ).
-- [ ] **Siguiente:** Reina del Juncal y Dragona de Ceniza (guardianas de
-      marismas y ruinas, hoy con el lobo enorme), grifo, alimañas de la tira y los jefes viejos de
-      los encargos (sierpe, Reina de la Cripta, dragona).
+- [x] **Aliento de los dragones** (usuario, 30 de noviembre: «un vfx bien decente para los
+      alientos»; «revisa bien la dirección y la dispersión en forma de cono»): `art/aliento.ts`,
+      uno para el visor (`vfx.ts`, `breath`) y para las peleas de las historias (`battle.ts`,
+      `breath`). Dos paletas: fuego (sierpe roja y Dragona de Ceniza: «nos ahorramos uno») y hielo
+      (Sierpe Blanca, dragona de la Corona Blanca). De la boca en cono (~14° a cada lado) hasta el
+      suelo: fogonazo, cuerpo relleno que titila y ondula (blanco en el eje, del color fuera),
+      chispas o copos que caen, humo o vaho, lenguas o escarcha donde pega y luz alrededor. En el
+      visor apunta a los pies del héroe al que da; en las historias barre del más cercano al más
+      lejano que alcanza. El aliento ya no viene en los fotogramas de la hoja (`dragones_calco.py`
+      lo borra delante de la boca; `BOCAS`, la boca de cada uno, va en `FoeArt.breath`), y el
+      dragón se queda con la cabeza adelante mientras lo echa. Capturas: `tools/visor-aliento.ts`
+      (visor) y `tools/pelea-aliento.ts` (historias, sin navegador).
+- [ ] **Siguiente:** Reina del Juncal (guardiana de las marismas, hoy con el lobo enorme), Reina de
+      la Cripta y dragona de la Corona Blanca (jefas de las historias: el usuario prepara sus hojas;
+      las antiguas, con `tools/hoja-jefe.ts`) y alimañas de la tira.
 - **Tabla de progreso y plan por puntos** (usuario: «después de cada avance con enemigos, vuelve a
   entregarme esa tabla»; «añade la tabla al bestiario y la vamos actualizando ahí»): sección
   «Progreso de la conversión» del Bestiario del Jarro. Sale sola de las fichas al regenerar

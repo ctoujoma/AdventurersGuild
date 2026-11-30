@@ -31,7 +31,11 @@ export function calcoBoss(f: FoeArt): BossArt {
   const idle = f.poses.idle;
   const down = f.seq?.down?.at(-1) ?? f.poses.down;
   const reach = Math.max(4, idle.w - f.foot - 1);
-  const mouth = { x: reach - 2, y: -(f.chest + 3) };
+  const foot = ground(idle, f.foot);
+  // Los que echan aliento traen su boca (la del golpe, ya con la cabeza adelante); el resto, más o
+  // menos por delante a la altura del pecho.
+  const b = f.breath?.mouths.at(-1);
+  const mouth = b ? { x: b.x - foot.x, y: b.y - foot.y } : { x: reach - 2, y: -(f.chest + 3) };
   const poses: Record<BossPose, PixelBuffer> = {
     ready: idle,
     windup: f.poses.windup,
@@ -50,7 +54,7 @@ export function calcoBoss(f: FoeArt): BossArt {
   return {
     poses,
     seq,
-    foot: ground(idle, f.foot),
+    foot,
     downFoot: ground(down, f.foot),
     chest: f.chest,
     mouth: { ready: mouth, windup: mouth, strike: mouth, up: mouth, thrust: mouth, down: mouth },

@@ -312,7 +312,8 @@ export class Gente {
       let pose: FoePose;
       if (down) pose = 'down';
       else if (struck) pose = 'hurt';
-      else if (act) pose = p < 0.3 ? 'windup' : p < 0.58 ? 'strike' : 'idle';
+      // El que echa aliento se queda echándolo más rato (con la cabeza adelante).
+      else if (act) pose = p < 0.3 ? 'windup' : p < (f.breath ? 0.86 : 0.58) ? 'strike' : 'idle';
       else pose = Math.floor(t * 2 + j) % 2 ? 'idle2' : 'idle';
       // Un respiro en el impacto (el golpe pesa): la carrera de la pose se para un instante.
       const ph = p > 0.32 && p < 0.37 ? 0.32 : p > 0.37 ? p - 0.05 * (1 - (p - 0.37) / 0.63) : p;
@@ -414,6 +415,26 @@ export class Gente {
           seed: Math.round(act!.a.at * 10),
         });
         this.fx.push({ k: 'dust', x: x + dir * 6, y: feet, a: (p - 0.26) / 0.4, w: 7 });
+      }
+      // Los dragones echan el aliento (`art/aliento.ts`): de la boca del fotograma que se ve
+      // hacia el héroe al que da, que pega a sus pies y se abre en cono sobre el grupo.
+      if (f.breath && act && p >= 0.3) {
+        const ms = f.breath.mouths;
+        const si =
+          pose === 'strike' ? Math.max(0, Math.min(ms.length - 1, Math.floor(u * ms.length))) : -1;
+        const mo = ms.at(si)!;
+        const to = act.a.blows[0]?.to ?? 0;
+        this.fx.push({
+          k: 'breath',
+          kind: f.breath.kind,
+          x: x - dir * (mo.x - f.foot),
+          y: feet - (img.h - 1) + mo.y,
+          tx: heroX(Math.min(to, n - 1)),
+          ty: e.feet - 3,
+          floor: e.feet,
+          a: (p - 0.3) / 0.68,
+          seed: Math.round(act.a.at * 10),
+        });
       }
       // El golpe de un grande (y el golpe fuerte de cualquiera): tiembla todo y levanta polvo.
       if (act && (f.big || act.a.kind === 'fuerte') && p > 0.32 && p < 0.7) {

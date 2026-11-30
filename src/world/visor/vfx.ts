@@ -4,6 +4,7 @@
  * del tiempo (`a`, de 0 a 1, lo que lleva cada efecto) y de una semilla: la pelea no guarda
  * estado y así se puede pintar cualquier instante.
  */
+import { alientoMotas, type Aliento } from '../../art/aliento';
 import { bayer, rgba, type PixelBuffer } from '../../art/pixel';
 import type { Luz } from './luz';
 import { pack, tintColor, unpack } from './luz';
@@ -33,6 +34,18 @@ export type Fx =
       seed: number;
       cols: number[];
       n: number;
+    }
+  /** El aliento de un dragón (`art/aliento.ts`): de la boca (`x`, `y`) hacia `tx`, `ty`. */
+  | {
+      k: 'breath';
+      kind: Aliento;
+      x: number;
+      y: number;
+      tx: number;
+      ty: number;
+      floor: number;
+      a: number;
+      seed: number;
     }
   /** Polvo del suelo (un pisotón, un golpe contra el suelo, uno que cae). */
   | { k: 'dust'; x: number; y: number; a: number; w: number };
@@ -83,8 +96,43 @@ export function drawFxGlow(b: PixelBuffer, fx: Fx[], l: Luz): void {
     else if (f.k === 'rush') rush(b, f);
     else if (f.k === 'slash') slash(b, f);
     else if (f.k === 'bolt') bolt(b, f, l);
+    else if (f.k === 'breath') breath(b, f);
   }
 }
+
+/**
+ * El aliento: primero un resplandor que tiñe lo que tiene alrededor (la boca y el chorro dan
+ * luz), luego sus motas.
+ */
+function breath(b: PixelBuffer, f: Extract<Fx, { k: 'breath' }>): void {
+  const { a } = f;
+  if (a < 0 || a >= 1) return;
+  const glow = rgba(f.kind === 'fuego' ? '#f77622' : '#8be9ff');
+  const k = 0.22 * (a < 0.1 ? a / 0.1 : a > 0.8 ? Math.max(0, 1 - (a - 0.8) / 0.15) : 1);
+  if (k > 0) {
+    const L = Math.hypot(f.tx - f.x, f.ty - f.y);
+    const reach = Math.min(1, a / 0.2);
+    for (let s = 0; s <= L * reach; s += 3) {
+      const cx = f.x + ((f.tx - f.x) * s) / L;
+      const cy = f.y + ((f.ty - f.y) * s) / L;
+      const r = 3 + s * 0.22;
+      for (let dy = -r; dy <= r; dy += 1)
+        for (let dx = -r; dx <= r; dx += 1) {
+          const d = (dx * dx + dy * dy) / (r * r);
+          if (d < 1 && bayer(Math.round(cx + dx), Math.round(cy + dy)) < 0.5)
+            blend(b, cx + dx, cy + dy, glow, k * 0.5 * (1 - d));
+        }
+    }
+  }
+  for (const m of alientoMotas({ ...f, travel: 0.12, emit: 0.8 })) dot(b, m.x, m.y, col(m.c));
+}
+
+const cols = new Map<string, number>();
+const col = (h: string) => {
+  let c = cols.get(h);
+  if (c === undefined) cols.set(h, (c = rgba(h)));
+  return c;
+};
 
 /** Cuatro tiempos: estalla en blanco, se abre en anillo, se rompe en chispas y quedan puntos. */
 function impact(b: PixelBuffer, f: Extract<Fx, { k: 'impact' }>): void {

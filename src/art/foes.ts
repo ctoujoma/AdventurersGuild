@@ -9,6 +9,7 @@
  * Todas las poses de un enemigo miden lo mismo (menos la de caído, recortada) y apoyan los pies
  * en la última fila del dibujo (la de debajo es el contorno): se pintan por el centro de abajo.
  */
+import type { Aliento } from './aliento';
 import { Rng } from '../core/rng';
 import type { FoeKind } from '../data/journey';
 import {
@@ -81,6 +82,11 @@ export interface FoeArt {
    * pinta aparte en la mano (`HAND`), como en la pelea.
    */
   hand?: { weapon: WeaponId };
+  /**
+   * Echa aliento (los dragones, `art/aliento.ts`): de qué, y dónde tiene la boca (en el dibujo,
+   * mirando a la derecha) en cada fotograma de `seq.strike`.
+   */
+  breath?: { kind: Aliento; mouths: readonly { x: number; y: number }[] };
 }
 
 /** Recorta lo vacío alrededor (para la pose de caído). */

@@ -8,6 +8,7 @@
 import type { Heading } from '../core/model';
 import type { MinionKind } from '../data/rivales';
 import { trim, upsideDown, type FoeArt, type FoePose, type FoeSeq } from './foes';
+import type { Aliento } from './aliento';
 import { BOCA, CALCOS } from './expCalcos';
 import { PixelBuffer, alpha } from './pixel';
 
@@ -551,8 +552,9 @@ function dragonArt(
   ramp?: (r: readonly string[]) => readonly string[],
   /** Al morir, en ceniza con estas motas (como el jabalí de ceniza) en vez de deshacerse. */
   motes?: readonly string[],
+  breath: Aliento = 'hielo',
 ): FoeArt {
-  return calcoArt(
+  const art = calcoArt(
     'grande',
     what,
     { idle: 13, idle2: 14, walk1: 2, walk2: 4, windup: 6, strike: 8, hurt: 23, down: 24 },
@@ -560,13 +562,22 @@ function dragonArt(
     {
       idle: [13, 14, 15, 16, 17, 16, 15, 14],
       windup: [18, 6],
-      // Un solo chorro (el otro dibujo va en otro ángulo y parpadeaba), titilando.
-      strike: [7, 8, 25, 8, 25],
+      // Echa la cabeza adelante y se queda echando el aliento (el chorro es un efecto, no viene
+      // en el dibujo: `art/aliento.ts`).
+      strike: [7, 8, 8, 8, 8],
       hurt: [23],
       down: [19, 20, 21, 22, 24, 24],
     },
     { ...(motes ? { ash: 7, motes } : { fade: 4 }), ...(ramp ? { ramp } : {}) },
   );
+  // La boca en el 7 y en el 8 (`dragones_calco.py`, `BOCAS`), en el dibujo entero (abajo a ras).
+  const h = art.poses.idle.h;
+  const at = (i: number, x: number, y: number) => ({
+    x,
+    y: h - CALCOS[what]!.frames[i]!.length + y,
+  });
+  art.breath = { kind: breath, mouths: [at(7, 84, 27), ...Array(4).fill(at(8, 65, 26))] };
+  return art;
 }
 
 let sierpe: FoeArt | undefined;
@@ -583,14 +594,18 @@ const OJO_DRAGON = '#c8203a';
  * 29 de noviembre): rojiza, con sombras y alas que tiran a granate.
  */
 export function sierpeArt(): FoeArt {
-  sierpe ??= dragonArt('dragon_ojos', (r) =>
-    r.map((h) =>
-      h === OJO_DRAGON
-        ? '#f4d03c'
-        : isBlue(h)
-          ? retone(h, { hue: 14, dark: -10, sat: 0.66, l0: 0.05, l1: 0.86, gamma: 1.9 })
-          : h,
-    ),
+  sierpe ??= dragonArt(
+    'dragon_ojos',
+    (r) =>
+      r.map((h) =>
+        h === OJO_DRAGON
+          ? '#f4d03c'
+          : isBlue(h)
+            ? retone(h, { hue: 14, dark: -10, sat: 0.66, l0: 0.05, l1: 0.86, gamma: 1.9 })
+            : h,
+      ),
+    undefined,
+    'fuego',
   );
   return sierpe;
 }
@@ -607,6 +622,8 @@ export function dragonaCenizaArt(): FoeArt {
     'dragon_ojos',
     (r) => r.map((h) => (h === OJO_DRAGON ? '#ffc640' : isBlue(h) ? brasa(h) : h)),
     EMBERS,
+    // La de ceniza echa fuego, como la roja (usuario, 30 de noviembre): un aliento menos.
+    'fuego',
   );
   return dragonaCeniza;
 }
