@@ -42,8 +42,9 @@ function grow(g, p){ const w = g[0].length + 2*p, e = () => Array(w).fill(null);
 function trim(g){ g = g.filter(r => r.some(Boolean)); const c = []; for (let x=0; x<g[0].length; x++) if (g.some(r => r[x])) c.push(x); return g.map(r => r.slice(c[0], c[c.length-1]+1)); }
 const inside = (g, x, y) => y >= 0 && y < g.length && x >= 0 && x < g[0].length;
 const GEMA = {'común': ['#0099db','#2ce8f5'], 'raro': ['#68386c','#b55088'], 'legendario': ['#e43b44','#fee761']};
-function arma(g, gx, gy, ang, kind, metal){
-  if (kind === 'baston'){ let a = ((ang + 90) % 360 + 540) % 360 - 180; ang = -90 + Math.max(-25, Math.min(25, a * .35)); } // el bastón va casi vertical
+function arma(g, gx, gy, ang, kind, metal, cab){ // cab: caja de la cabeza [x0,y0,x1,y1] (el bastón pasa por detrás)
+  if (kind === 'baston'){ let a = ((ang + 90) % 360 + 540) % 360 - 180; ang = -90 + Math.max(-25, Math.min(25, a * .35)); // el bastón va casi vertical
+    if (cab && gy > cab[3] && gx >= cab[0]-2 && gx <= cab[2]+1) ang = -114; } // mano bajo la cabeza: se inclina hacia la espalda para que se vea la gema
   const dx = Math.cos(ang*Math.PI/180), dy = Math.sin(ang*Math.PI/180);
   const line = (n0, n1) => { const out = []; for (let k = Math.trunc(n0*4); k <= Math.trunc(n1*4); k++){ const p = [pr(gx+dx*k/4), pr(gy+dy*k/4)]; if (!out.some(q => q[0]===p[0] && q[1]===p[1])) out.push(p); } return out; };
   let px = -dy, py = dx; if (px < 0 || (Math.abs(px) < .2 && py > 0)){ px = -px; py = -py; }
@@ -52,12 +53,13 @@ function arma(g, gx, gy, ang, kind, metal){
   else if (kind === 'daga'){ line(-1,.5).forEach(([x,y]) => pts.push([x,y,P.bark])); [-1,1].forEach(s => pts.push([pr(gx+dx*1.2+px*s), pr(gy+dy*1.2+py*s), metal[2]])); line(1.5,3.5).forEach(([x,y]) => pts.push([x,y,metal[3]])); }
   else if (kind === 'hacha'){ line(-1.5,7.5).forEach(([x,y]) => pts.push([x,y,P.oak])); [1,2].forEach(s => [5.5,6.5,7.5].forEach(t => pts.push([pr(gx+dx*t+px*s), pr(gy+dy*t+py*s), s===1 ? metal[2] : metal[3]]))); }
   else if (kind === 'baston'){ // vara larga con gema entre dos garras, por encima de la cabeza (como el del juego)
-    const gm = GEMA[metal.t] || GEMA['común'], L = 14;
+    const gm = GEMA[metal.t] || GEMA['común'];
+    const L = 14;
     line(-8,L-.5).forEach(([x,y]) => pts.push([x,y,P.oak])); line(-8,-7.5).forEach(([x,y]) => pts.push([x,y,P.bark]));
     [-1,1].forEach(s => pts.push([pr(gx+dx*(L-.5)+px*s), pr(gy+dy*(L-.5)+py*s), metal.t === 'legendario' ? metal[3] : P.oak]));
     pts.push([pr(gx+dx*L), pr(gy+dy*L), gm[0]]); pts.push([pr(gx+dx*(L+1)), pr(gy+dy*(L+1)), gm[1]]);
     pts.push([pr(gx+dx*(L+.5)+px), pr(gy+dy*(L+.5)+py), gm[0]]); pts.push([pr(gx+dx*(L+.5)-px), pr(gy+dy*(L+.5)-py), gm[0]]);
-    detras = (x, y) => Math.hypot(x-gx, y-gy) > 1.6; }
+    if (cab) detras = (x, y) => x >= cab[0]-1 && x <= cab[2]+1 && y >= cab[1]-3 && y <= cab[3]; } // por delante del cuerpo, por detrás de la cabeza
   else if (kind === 'varita'){ // vara corta con la punta encendida
     const gm = GEMA[metal.t] || GEMA['común'];
     line(-1,3.5).forEach(([x,y]) => pts.push([x,y,P.bark])); line(1.5,3.5).forEach(([x,y]) => pts.push([x,y,metal.t === 'legendario' ? metal[3] : P.oak]));
@@ -169,7 +171,8 @@ function heroe(o, fr, keep){
   pasteHead(g, o._head, fr, pad, o._key);
   if (o.arma && fr.hand){
     const [k, t] = o.arma, met = Object.assign([...TIER[t][0]], {t});
-    arma(g, pr(fr.hand[0])+pad, pr(fr.hand[1])+pad, fr.hand[2], k, met);
+    const hb = fr.head && [fr.head[0]+pad, fr.head[1]+pad, fr.head[2]+pad, fr.head[3]+pad];
+    arma(g, pr(fr.hand[0])+pad, pr(fr.hand[1])+pad, fr.hand[2], k, met, hb);
     if (k === 'daga' && ea) arma(g, pr(ea.x), pr(ea.y), fr.hand[2], 'daga', met);
   }
   return keep ? {g, pad} : trim(g);
@@ -262,7 +265,7 @@ function seqFor(k, n){
   return [[0, 4], ...r.slice(1).map(i => [i, 4]), ...r.slice(-2).map(i => [i, 3])];
 }
 function frameAt(k, tick){ if (!cache[k] || !cache[k].length) return null; const s = seqFor(k, cache[k].length), tot = s.reduce((a, b) => a + b[1], 0); let t = tick % tot; for (const [i, d] of s){ if (t < d) return cache[k][i]; t -= d; } return cache[k][0]; }
-const HH = 34;
+const HH = 46; // alto del lienzo: cabe el bastón levantado del mago
 function put(c, g, cx){ const h = g.length; const xs = []; g.slice(-3).forEach(r => r.forEach((v,x) => v && xs.push(x)));
   const foot = xs.reduce((a,b) => a+b, 0)/xs.length; const ox = Math.round(cx - foot), oy = HH - 3 - h;
   g.forEach((r,y) => r.forEach((v,x) => { if (v){ c.fillStyle = v; c.fillRect(ox+x, oy+y, 1, 1); } })); }

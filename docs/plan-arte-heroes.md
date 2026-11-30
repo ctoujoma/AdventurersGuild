@@ -314,3 +314,7 @@ fotogramas fuera, mano del arma, cabeza y anclas de cada fotograma) y entra al j
 - Pendiente: en andar del mago la mano detectada es la de atrás (dentro de la túnica); se recoloca en el taller.
 - Barba por clase de cuerpo: `BARBA_DY = {mago: 1}` en el motor (cara más larga). Va por la clase de los marcos
   (`D.baseClase`), no por el aspecto elegido; el guerrero y el pícaro no cambian.
+- Bastón corregido: los lienzos del taller medían 34 px y lo cortaban (ahora 46; la vista previa deja 12 px de
+  margen fuera del marco). Va **por delante del cuerpo y por detrás de la cabeza** (antes, por detrás de todo, se
+  escondía en andar, donde la mano está dentro de la túnica). Si la mano queda bajo la cabeza, se inclina hacia la
+  espalda (−114°) para que se vea la gema. En el editor el bastón sigue recortado al marco (36×32).
