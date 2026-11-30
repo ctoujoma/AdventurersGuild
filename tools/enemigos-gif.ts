@@ -13,6 +13,7 @@ import {
   deathOf,
   expFoeArt,
   expGuardianArt,
+  reinaArt,
   reyArt,
   viejoJabaliArt,
 } from '../src/art/expFoes';
@@ -25,6 +26,7 @@ const N = 80;
 const ARTS: Record<string, FoeArt> = {
   ceniza: cenizaArt(),
   rey: reyArt(),
+  reina: reinaArt(),
   ahogado: expFoeArt('marismas', 1).art,
   ahogado_sentado: deathOf(expFoeArt('marismas', 1).art, 1),
   ahogado_grande: ahogadoGrandeArt(),

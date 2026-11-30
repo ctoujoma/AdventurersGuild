@@ -87,8 +87,16 @@ npm run build`.
       lo borra delante de la boca; `BOCAS`, la boca de cada uno, va en `FoeArt.breath`), y el
       dragón se queda con la cabeza adelante mientras lo echa (solo el 8: el 7 tenía otra postura). Capturas: `tools/visor-aliento.ts`
       (visor) y `tools/pelea-aliento.ts` (historias, sin navegador).
-- [ ] **Siguiente:** Reina del Juncal (guardiana de las marismas, hoy con el lobo enorme), Reina de
-      la Cripta y dragona de la Corona Blanca (jefas de las historias: el usuario prepara sus hojas;
+- [x] **Reina de la Cripta** (usuario, 30 de noviembre: «tiene detalles muy lindos, podemos hacer
+      el sprite más grande»; `reina_calco.py`, hoja `28.webp` con fondo crema): a su tamaño, un
+      píxel por píxel de la hoja (~2,86 px), sin encoger: unos 62 px de alto. Cada cuadro en su
+      celda de la hoja (cada 228 px, los pies a la misma altura por fila), la fase de la rejilla
+      buscada por cuadro y cada píxel, la mediana del centro de su celda; paleta común de 36. Cada
+      mancha de la hoja va al cuadro donde cae su centro (sin capas ni cabezas de los vecinos; el
+      rayo magenta, del 4). El cetro tirado se sube al suelo de los pies. En la pelea alza el cetro
+      al conjurar (`CALCO_CAST`: su `up` es la carga, no la de herida) y se queda tendida.
+- [ ] **Siguiente:** Reina del Juncal (guardiana de las marismas, hoy con el lobo enorme),
+      dragona de la Corona Blanca (jefa de su historia: el usuario pide la hoja;
       las antiguas, con `tools/hoja-jefe.ts`) y alimañas de la tira.
 - **Tabla de progreso y plan por puntos** (usuario: «después de cada avance con enemigos, vuelve a
   entregarme esa tabla»; «añade la tabla al bestiario y la vamos actualizando ahí»): sección
