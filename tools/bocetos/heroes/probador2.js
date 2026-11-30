@@ -41,18 +41,37 @@ function rampMap(src, ramp){ const m = {}; src.forEach((c,i) => m[c] = ramp[Math
 function grow(g, p){ const w = g[0].length + 2*p, e = () => Array(w).fill(null); return [...Array.from({length:p}, e), ...g.map(r => [...Array(p).fill(null), ...r, ...Array(p).fill(null)]), ...Array.from({length:p}, e)]; }
 function trim(g){ g = g.filter(r => r.some(Boolean)); const c = []; for (let x=0; x<g[0].length; x++) if (g.some(r => r[x])) c.push(x); return g.map(r => r.slice(c[0], c[c.length-1]+1)); }
 const inside = (g, x, y) => y >= 0 && y < g.length && x >= 0 && x < g[0].length;
+const GEMA = {'común': ['#0099db','#2ce8f5'], 'raro': ['#68386c','#b55088'], 'legendario': ['#e43b44','#fee761']};
 function arma(g, gx, gy, ang, kind, metal){
+  if (kind === 'baston'){ let a = ((ang + 90) % 360 + 540) % 360 - 180; ang = -90 + Math.max(-25, Math.min(25, a * .35)); } // el bastón va casi vertical
   const dx = Math.cos(ang*Math.PI/180), dy = Math.sin(ang*Math.PI/180);
   const line = (n0, n1) => { const out = []; for (let k = Math.trunc(n0*4); k <= Math.trunc(n1*4); k++){ const p = [pr(gx+dx*k/4), pr(gy+dy*k/4)]; if (!out.some(q => q[0]===p[0] && q[1]===p[1])) out.push(p); } return out; };
   let px = -dy, py = dx; if (px < 0 || (Math.abs(px) < .2 && py > 0)){ px = -px; py = -py; }
-  const pts = [];
+  const pts = []; let detras = () => false; // detras(x,y): ese punto va por detrás del cuerpo
   if (kind === 'espada'){ line(-1.5,.5).forEach(([x,y]) => pts.push([x,y,P.bark])); [-1,0,1].forEach(s => pts.push([pr(gx+dx*1.2+px*s), pr(gy+dy*1.2+py*s), P.gold])); line(2,8.5).forEach(([x,y]) => pts.push([x,y,metal[3]])); }
   else if (kind === 'daga'){ line(-1,.5).forEach(([x,y]) => pts.push([x,y,P.bark])); [-1,1].forEach(s => pts.push([pr(gx+dx*1.2+px*s), pr(gy+dy*1.2+py*s), metal[2]])); line(1.5,3.5).forEach(([x,y]) => pts.push([x,y,metal[3]])); }
   else if (kind === 'hacha'){ line(-1.5,7.5).forEach(([x,y]) => pts.push([x,y,P.oak])); [1,2].forEach(s => [5.5,6.5,7.5].forEach(t => pts.push([pr(gx+dx*t+px*s), pr(gy+dy*t+py*s), s===1 ? metal[2] : metal[3]]))); }
+  else if (kind === 'baston'){ // vara larga con gema entre dos garras, por encima de la cabeza (como el del juego)
+    const gm = GEMA[metal.t] || GEMA['común'], L = 14;
+    line(-8,L-.5).forEach(([x,y]) => pts.push([x,y,P.oak])); line(-8,-7.5).forEach(([x,y]) => pts.push([x,y,P.bark]));
+    [-1,1].forEach(s => pts.push([pr(gx+dx*(L-.5)+px*s), pr(gy+dy*(L-.5)+py*s), metal.t === 'legendario' ? metal[3] : P.oak]));
+    pts.push([pr(gx+dx*L), pr(gy+dy*L), gm[0]]); pts.push([pr(gx+dx*(L+1)), pr(gy+dy*(L+1)), gm[1]]);
+    pts.push([pr(gx+dx*(L+.5)+px), pr(gy+dy*(L+.5)+py), gm[0]]); pts.push([pr(gx+dx*(L+.5)-px), pr(gy+dy*(L+.5)-py), gm[0]]);
+    detras = (x, y) => Math.hypot(x-gx, y-gy) > 1.6; }
+  else if (kind === 'varita'){ // vara corta con la punta encendida
+    const gm = GEMA[metal.t] || GEMA['común'];
+    line(-1,3.5).forEach(([x,y]) => pts.push([x,y,P.bark])); line(1.5,3.5).forEach(([x,y]) => pts.push([x,y,metal.t === 'legendario' ? metal[3] : P.oak]));
+    pts.push([pr(gx+dx*4.5), pr(gy+dy*4.5), gm[0]]); pts.push([pr(gx+dx*5.5), pr(gy+dy*5.5), gm[1]]); }
+  else if (kind === 'arco'){ // siempre en vertical y hacia delante, como en el juego (no gira con la mano)
+    const madera = metal.t === 'legendario' ? metal[3] : P.oak;
+    for (let s = -5; s <= 5; s += .5){ const f = (s/5)**2; pts.push([pr(gx + 1 - 2.2*f), pr(gy + s), Math.abs(s) > 4 ? P.bark : madera]); }
+    for (let s = -4; s <= 4; s += 1) pts.push([pr(gx - 1.2), pr(gy + s), P.fog || '#c0cbdc']); }
   else if (kind === 'maza'){ line(-1.5,5.5).forEach(([x,y]) => pts.push([x,y,P.oak])); [-1,0,1].forEach(a => [-1,0,1].forEach(b => pts.push([pr(gx+dx*7+a), pr(gy+dy*7+b), (a+b)%2 ? metal[1] : metal[3]]))); }
+  const ocupado = new Set(); pts.forEach(([x,y]) => { if (inside(g,x,y) && g[y][x] !== null && detras(x,y)) ocupado.add(x+','+y); });
+  const vis = pts.filter(([x,y]) => !ocupado.has(x+','+y));
   const mine = new Set(pts.map(([x,y]) => x+','+y));
-  pts.forEach(([x,y,c]) => { if (inside(g,x,y)) g[y][x] = c; });
-  pts.forEach(([x,y]) => [[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b]) => { const X=x+a, Y=y+b; if (!mine.has(X+','+Y) && inside(g,X,Y) && g[Y][X] === null) g[Y][X] = INK; }));
+  vis.forEach(([x,y,c]) => { if (inside(g,x,y)) g[y][x] = c; });
+  vis.forEach(([x,y]) => [[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b]) => { const X=x+a, Y=y+b; if (!mine.has(X+','+Y) && inside(g,X,Y) && g[Y][X] === null) g[Y][X] = INK; }));
 }
 // --- capas de la cabeza: se pintan en una cabeza derecha y se giran con RotSprite al ángulo de la cabeza ---
 const LH = {x0: 12, y0: 12, x1: 17, y1: 18}; // cabeza virtual derecha (la piel del quieto mide 6×7)
@@ -147,7 +166,7 @@ function heroe(o, fr, keep){
   if (!o._head){ o._head = headLayer(o); o._key = [o.pelo, o.color, o.barba, o.tocado].join('|'); }
   pasteHead(g, o._head, fr, pad, o._key);
   if (o.arma && fr.hand){
-    const [k, t] = o.arma, met = TIER[t][0];
+    const [k, t] = o.arma, met = Object.assign([...TIER[t][0]], {t});
     arma(g, pr(fr.hand[0])+pad, pr(fr.hand[1])+pad, fr.hand[2], k, met);
     if (k === 'daga' && ea) arma(g, pr(ea.x), pr(ea.y), fr.hand[2], 'daga', met);
   }
@@ -178,7 +197,7 @@ const OPC = [
     {k:'tocado', l:'Tocado (aspecto de su clase)', o:[[null,'Ninguno'],['casco','Casco'],['capucha','Capucha · pícaro'],['sombrero','Sombrero · mago',1],['gorra','Gorra · explorador',1]]},
   ]},
   {h:'Equipo', items:[
-    {k:'arma', l:'Arma', o:[[null,'Sin arma'],['espada:común','Espada'],['espada:raro','Espada rara'],['espada:legendario','Espada legendaria'],['hacha:común','Hacha'],['hacha:raro','Hacha rara'],['maza:común','Maza'],['maza:legendario','Maza legendaria'],['daga:común','Dos dagas']]},
+    {k:'arma', l:'Arma', o:[[null,'Sin arma'],['espada:común','Espada'],['espada:raro','Espada rara'],['espada:legendario','Espada legendaria'],['hacha:común','Hacha'],['hacha:raro','Hacha rara'],['maza:común','Maza'],['maza:legendario','Maza legendaria'],['daga:común','Dos dagas'],['baston:común','Bastón'],['baston:raro','Bastón raro'],['baston:legendario','Bastón legendario'],['varita:común','Varita'],['varita:raro','Varita rara'],['arco:común','Arco'],['arco:raro','Arco raro']]},
     {k:'coraza', l:'Coraza', o:[[null,'Sin coraza'],['común:placas','Placas'],['común:cota','Cota de malla'],['raro:escamas','Escamas rara'],['raro:placas','Placas rara'],['legendario:placas','Placas legendaria'],['legendario:escamas','Escamas legendaria']]},
     {k:'capa', l:'Capa', o:[[null,'Sin capa'],['común','Común'],['raro','Rara'],['legendario','Legendaria']]},
     {k:'escudo', l:'Escudo', o:[[null,'Sin escudo'],['común','Común'],['raro','Raro'],['legendario','Legendario']]},

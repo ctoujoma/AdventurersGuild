@@ -303,3 +303,12 @@ fotogramas fuera, mano del arma, cabeza y anclas de cada fotograma) y entra al j
 - No rompe nada: cada clase puede tener su altura (como los enemigos); las capas van ancladas por marco y el visor
   alinea por los pies. Ojo: las capas de pelo/barba se pintan para la cabeza del guerrero; en el mago quedan algo
   justas, se retocan en el taller o se hace una variante.
+
+### Armas que faltaban (hecho en el motor)
+
+- El probador solo tenía espada, hacha, maza y dagas. Añadidas las del juego (`src/world/weapons.ts`, kits de
+  `battle.ts` e iconos de `items.ts`): **bastón** (mago; común/raro/legendario), **varita** (icono de objetos del
+  mago) y **arco** (explorador). La gema cambia con la rareza (cian, morado, rojo-oro).
+- Bastón: casi vertical (±25° como mucho, sea cual sea el ángulo de la mano), gema por encima de la cabeza y la vara
+  por detrás del cuerpo, salvo junto a la mano. Arco: siempre vertical y hacia delante, como en el juego.
+- Pendiente: en andar del mago la mano detectada es la de atrás (dentro de la túnica); se recoloca en el taller.
