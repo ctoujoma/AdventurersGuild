@@ -292,3 +292,14 @@ fotogramas fuera, mano del arma, cabeza y anclas de cada fotograma) y entra al j
 - **Mago:** hoja ya pixelada de la IA; calcado con la piel del guerrero y cargado en el taller
   (`m1-…`). Cuerpo delgado y alto, cabeza pequeña. El taller tiene «Mago» en el selector y en «Las
   clases juntas»; en «Probar», Mago ya no está en WIP. Pendiente: su sombrero como capa.
+
+### Mago más alto y ancho (hecho)
+
+- Petición: cabeza estrecha (el pelo sobresalía), mago un par de px más alto que el resto.
+- Recalco `mago2_calco.py` con `ALTO=26 ANCHO=1.15` (ensancha la hoja antes de reducir; margen de 30 px para que
+  las cajas no se salgan). Paleta nueva: ropa `#162240,#233a61,#27344f`, botas `#36211b,#673e2f` (en el motor).
+- `mago2_cabeza.py`: cabeza +1 ancho y +1 alto duplicando la fila y la columna centrales de la cara; crece hacia
+  arriba y hacia la nuca, y el ancla de cabeza se corre (−1 en y, −0,5 en x). Total: **27 px** de alto (héroe normal 24).
+- No rompe nada: cada clase puede tener su altura (como los enemigos); las capas van ancladas por marco y el visor
+  alinea por los pies. Ojo: las capas de pelo/barba se pintan para la cabeza del guerrero; en el mago quedan algo
+  justas, se retocan en el taller o se hace una variante.
