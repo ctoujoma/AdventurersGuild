@@ -361,3 +361,13 @@ fotogramas fuera, mano del arma, cabeza y anclas de cada fotograma) y entra al j
   `escena_heroes.py` los pega donde el juego pone al grupo (andando: hueco 13; peleando: 15). Cuatro situaciones:
   marismas (cruzan, pelean contra contrabandistas, al clérigo le dan, lo celebran), bosque con lluvia (contra la
   bestia; al pícaro le dan y cae), sierra con niebla (los cinco en marcha) y ruinas (parados). Capturas en `escena/`.
+
+### Ajustar capas de la cabeza por clase (30 de noviembre)
+
+- Antes, pelo, barba y tocados solo se movían con el ancla de la cabeza de cada marco (todo junto) o con un ajuste
+  fijo en el código (barba del mago). Ahora el motor tiene `AJ[clase][capa] = {x, y}` (clase del cuerpo; capas: pelo,
+  barba, casco, capucha, sombrero, gorra) y el taller, en «Probar», un panel **«Ajustar capas de la cabeza»**: flechas
+  de un píxel para cada capa que se ve, «A cero» y «Guardar ajustes» (colección `ajustes`, un documento por clase:
+  `{capas: {…}}`). Vale para todos los fotogramas de esa clase.
+- Puestos de inicio: capucha del pícaro 1 px más abajo (usuario) y barba del mago 1 px más abajo (antes `BARBA_DY`).
+  Copia en `tools/bocetos/heroes/ajustes-capas.json`. Al pasar al juego, estos ajustes van con las capas.
