@@ -71,6 +71,7 @@ alerts:
   trabajo_en_la_barra: "{n, plural, one {# trabajador pide} other {# trabajadores piden}} trabajo en la barra."
   ya_no_aprende_mas: "{nombre} ya no aprende más {atributo} en {sala}: {por, select, sala {mejora la sala} other {tiene que subir de nivel}}. Mándale a otra cosa; si no, al amanecer se irá a descansar."
   el_grupo_de_esta: "El grupo de «{titulo}» está ante el jefe: ¿ves la pelea?"
+  expedicion_espera: "Expedición {rumbo, select, bosque {al bosque} sierra {a la sierra} marismas {a las marismas} other {a las ruinas}}: {que}. Esperan tu respuesta · {horas, plural, one {queda # h} other {quedan # h}}."
   el_grupo_de_vuelve: "El grupo de «{titulo}» vuelve esta noche."
   desmontando_han_sacado_como: "Desmontando {objeto} han sacado cómo se hace: ya podéis crear {many}."
   han_desmontado_pero_no: "Han desmontado {objeto}, pero no han sacado nada en claro."

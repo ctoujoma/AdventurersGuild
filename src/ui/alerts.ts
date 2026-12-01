@@ -16,7 +16,7 @@ import { nightmareNow } from '../core/nightmare';
 import { crewAlerts } from './crew';
 import type { IconName } from './icons';
 import { jobRoomName } from './roomName';
-import { t, tx } from '../textos';
+import { msg, t, tx } from '../textos';
 
 /** Adónde lleva tocar el aviso: una sala (con la cámara), Tareas, un encargo o un panel. */
 export type Go =
@@ -26,6 +26,8 @@ export type Go =
   | { barra: true }
   | { quest: string }
   | { trip: string }
+  /** El visor de una expedición (la que espera respuesta). */
+  | { exp: string }
   /** El modo obras con una sala elegida para construir (el almacén). */
   | { build: 'almacen' }
   | { panel: 'tablon' | 'fuera' | 'gremio' }
@@ -150,6 +152,21 @@ export function gatherAlerts(game: GameState, done: string[] = []): Notice[] {
       icon: 'diana',
       go: { crew: h.id },
     });
+
+  // Expediciones que esperan respuesta: mientras dure la espera, con lo que queda.
+  for (const e of game.expeditions ?? [])
+    if (e.pending)
+      out.push({
+        id: `espera:${e.id}:${e.pending.h}`,
+        text: t('barra.alerts.expedicion_espera', {
+          rumbo: e.heading,
+          que: msg(`expediciones.sucesos.${e.pending.kind}.titulo`),
+          horas: Math.max(1, Math.ceil(e.pending.until - e.hours)),
+        }),
+        k: 'warn',
+        icon: 'mapa',
+        go: { exp: e.id },
+      });
 
   // Grupos ante su jefe, esperando a que se diga.
   for (const m of game.missions)

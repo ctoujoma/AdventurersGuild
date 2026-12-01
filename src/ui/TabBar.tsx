@@ -40,6 +40,7 @@ export function TabBar({
   onTab,
   hidden,
   badges,
+  urgent,
   locked,
   onLocked,
 }: {
@@ -47,6 +48,8 @@ export function TabBar({
   onTab: (t: TabId) => void;
   hidden?: boolean;
   badges?: Partial<Record<TabId, number>>;
+  /** Pestañas con algo que espera respuesta: la chapa sale como «!» dorado en vez del número. */
+  urgent?: Partial<Record<TabId, boolean>>;
   /** Con candado (el tutorial): se ve pero no se abre; al tocar, `onLocked` con el porqué. */
   locked?: Partial<Record<TabId, string>>;
   onLocked?: (why: string) => void;
@@ -74,7 +77,11 @@ export function TabBar({
                   <Icon name="candado" size={12} />
                 </span>
               )}
-              {n > 0 && <span class="badge badge-info">{n}</span>}
+              {urgent?.[t.id] ? (
+                <span class="badge badge-urgent">!</span>
+              ) : (
+                n > 0 && <span class="badge badge-info">{n}</span>
+              )}
             </span>
             <span>{t.label}</span>
           </button>

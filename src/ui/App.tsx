@@ -194,6 +194,11 @@ export function App() {
   const [tripId, setTripId] = useState<string | null>(null);
   /** Expediciones: la hoja de preparar una (`'nueva'`) o el visor de una fuera (su id). */
   const [expId, setExpId] = useState<string | null>(null);
+  /** El mapa enseña «Más allá» (los rumbos) en vez de la comarca: cambia el título del panel. */
+  const [mapWorld, setMapWorld] = useState(false);
+  useEffect(() => {
+    if (panel !== 'fuera') setMapWorld(false);
+  }, [panel]);
   /** La despedida de una expedición en la escena (EX13): unos 4 s antes de abrir su visor. */
   const [bye, setBye] = useState<string | null>(null);
   /** El tutorial corto de las expediciones (tras la carta del veterano o al abrir el mapa). */
@@ -1117,7 +1122,14 @@ export function App() {
   const report = game.reports.find((r) => r.id === reportId) ?? null;
   const callReport = bossCall ? game.reports.find((r) => r.id === bossCall) : undefined;
   const unread = game.reports.filter((r) => !r.read).length;
-  const away = game.missions.length + game.heroes.filter((h) => h.status === 'desaparecido').length;
+  // Todo lo que hay fuera de casa: encargos en camino, desaparecidos y expediciones (M1).
+  const away =
+    game.missions.length +
+    game.heroes.filter((h) => h.status === 'desaparecido').length +
+    (game.expeditions?.length ?? 0);
+  // Alguien fuera espera respuesta: la chapa de la pestaña pasa a «!» dorado.
+  const awayWaits =
+    game.missions.some((m) => m.waiting) || (game.expeditions ?? []).some((e) => !!e.pending);
   // El jugador está con algo suyo abierto: lo que llega solo espera (ver `whenFree`).
   const busy =
     !!panel ||
@@ -1335,6 +1347,9 @@ export function App() {
     } else if ('trip' in g) {
       audio.play('open');
       setTripId(g.trip);
+    } else if ('exp' in g) {
+      audio.play('open');
+      setExpId(g.exp);
     } else if ('quest' in g) {
       openPanel('tablon');
       setQuestId(g.quest);
@@ -1956,9 +1971,14 @@ export function App() {
           </Panel>
         )}
         {panel === 'fuera' && (
-          <Panel title={t('pantallas.app.la_comarca')} full onClose={() => openPanel(null)}>
+          <Panel
+            title={t(mapWorld ? 'pantallas.app.mas_alla' : 'pantallas.app.la_comarca')}
+            full
+            onClose={() => openPanel(null)}
+          >
             <MapPanel
               game={game}
+              onWorld={setMapWorld}
               onHero={(id) => setCard(id)}
               onTrip={(id) => {
                 audio.play('open');
@@ -2230,6 +2250,7 @@ export function App() {
         hidden={works.planning}
         tab={tab}
         badges={{ mapa: away }}
+        urgent={{ mapa: awayWaits }}
         locked={tutorialOn(game) ? { mapa: t('tutorial.candado') } : undefined}
         onLocked={(why) => {
           audio.play('thud', 0.4);
