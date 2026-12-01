@@ -14,6 +14,8 @@ d.update(json.load(open('rata_calco.json')))
 d.update(json.load(open('dragones_calco.json')))
 d.update(json.load(open('reina_calco.json')))
 d.update(json.load(open('dragona_calco.json')))
+d.update(json.load(open('juncal_calco.json')))
+d.update(json.load(open('arana_calco.json')))
 import os
 if os.path.exists('huargo_muerte.json'): d['huargo'] = d['huargo'][:8] + json.load(open('huargo_muerte.json'))
 IDX='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'

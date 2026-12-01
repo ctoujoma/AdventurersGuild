@@ -14,9 +14,9 @@
  * Solo pinta: recibe `JourneyNow` y el reloj de la animación (segundos). Ver `ui/QuestStrip.tsx`.
  */
 import { bossArtFor } from '../art/bossCalco';
-import { contrabandistaArt, expFoeArt, saqueadorArt, trolArt } from '../art/expFoes';
+import { aranaArt, contrabandistaArt, expFoeArt, saqueadorArt, trolArt } from '../art/expFoes';
 import { bufferCanvas } from '../art/canvas';
-import { foeArt, type FoeArt, type FoeKind, type FoePose } from '../art/foes';
+import { foeArt, limoArt, type FoeArt, type FoeKind, type FoePose } from '../art/foes';
 import { foeFrame } from './visor/gente';
 import {
   FEET_Y,
@@ -58,6 +58,18 @@ const STRIP_CALCO: Partial<Record<FoeKind, (j: Journey, i: number) => FoeArt>> =
   // Contrabandistas si hay agua de por medio y, si no, saqueadores; cada uno con su color.
   bandido: (j, i) =>
     (j.wet ? contrabandistaArt : saqueadorArt)(new Rng(`capa-${j.seed}`).int(0, 3) + i),
+  // Las alimañas, cada una la suya, como antes (dos de cada cinco ratas, un tercio arañas y el
+  // resto limos): la rata y la araña, calcadas (la araña, de uno de sus tres colores); el limo,
+  // aún el de siempre.
+  alimana: (j, i) => {
+    const rng = new Rng(`alimana-${j.seed}-${i}`);
+    const roll = rng.next();
+    return roll < 0.4
+      ? expFoeArt('ruinas', 2).art
+      : roll < 0.75
+        ? aranaArt(rng.int(0, 2))
+        : limoArt(`${j.seed}-${i}`);
+  },
 };
 
 /**

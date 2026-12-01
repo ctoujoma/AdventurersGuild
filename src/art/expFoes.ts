@@ -883,6 +883,67 @@ export function dragonaArt(): FoeArt {
   return dragona;
 }
 
+const aranas = new Map<number, FoeArt>();
+/** Los colores de la araña: la de la hoja (morada), parda y azulada (los ojos, rojos siempre). */
+const PIELES: ((r: readonly string[]) => readonly string[])[] = [
+  (r) => r,
+  (r) => recolor(r, { hue: 24, sat: 0.9, lift: 0.04 }),
+  (r) => recolor(r, { hue: 214, sat: 0.9, lift: 0.06 }),
+];
+
+/**
+ * La araña de la tira (alimaña; hoja del usuario, 1 de diciembre; `arana_calco.py`, a tamaño de
+ * alimaña, como la rata): respira; se encoge, alza las patas de delante, salta y muerde; herida,
+ * salta atrás patas arriba y se rehace; al morir se le doblan las patas y queda hecha una bola.
+ */
+export function aranaArt(piel = 0): FoeArt {
+  const k = ((piel % PIELES.length) + PIELES.length) % PIELES.length;
+  let a = aranas.get(k);
+  if (!a) {
+    a = calcoArt(
+      'alimana',
+      'arana',
+      { idle: 0, idle2: 1, walk1: 0, walk2: 2, windup: 10, strike: 12, hurt: 17, down: 31 },
+      false,
+      {
+        idle: [0, 1, 2, 3, 4, 5, 6, 7],
+        windup: [9, 10],
+        strike: [11, 12, 13, 14],
+        hurt: [17, 18, 19, 20, 21],
+        down: [25, 26, 27, 28, 29, 30, 31],
+      },
+      k ? { ramp: PIELES[k] } : {},
+    );
+    aranas.set(k, a);
+  }
+  return a;
+}
+
+let juncal: FoeArt | undefined;
+
+/**
+ * La Reina del Juncal, guardiana de las marismas (hoja del usuario, 1 de diciembre;
+ * `juncal_calco.py`, a su tamaño): respira con el cetro de raíz y el manto al viento; alza el
+ * cetro, lo echa atrás y lo clava al frente; herida, se encoge y se rehace; al morir pierde la
+ * corona y el cetro, cae de espaldas y se queda tendida.
+ */
+export function juncalArt(): FoeArt {
+  juncal ??= calcoArt(
+    'muerto',
+    'juncal',
+    { idle: 0, idle2: 1, walk1: 0, walk2: 2, windup: 7, strike: 9, hurt: 13, down: 20 },
+    true,
+    {
+      idle: [0, 1, 2, 3, 4, 5],
+      windup: [6, 7],
+      strike: [8, 9, 9, 10],
+      hurt: [12, 13, 14],
+      down: [16, 17, 18, 19, 20],
+    },
+  );
+  return juncal;
+}
+
 let reina: FoeArt | undefined;
 
 /**
@@ -1028,8 +1089,9 @@ export function expFoeArt(heading: Heading, idx: number): ExpFoe {
 }
 
 /**
- * El guardián del rumbo en las expediciones (el que espera a la vista): el de sierra, el dragón
- * de hielo; los demás, de momento, el huargo del bosque.
+ * El guardián del rumbo en las expediciones (el que espera a la vista): el de la sierra, la Sierpe
+ * Blanca; el de las marismas, la Reina del Juncal; el de las ruinas, la Dragona de Ceniza; el del
+ * bosque, el huargo (el Viejo Colmillo).
  */
 export function expGuardianArt(heading: Heading, n = 0): FoeArt {
   // El segundo guardián del bosque: el Viejo Jabalí (`viejoJabaliArt`).
@@ -1042,12 +1104,14 @@ export function expGuardianArt(heading: Heading, n = 0): FoeArt {
     f =
       heading === 'ruinas'
         ? { art: dragonaCenizaArt(), count: 1 }
-        : heading === 'sierra'
-          ? {
-              art: dragonArt(),
-              count: 1,
-            }
-          : expFoeArt('bosque', 3);
+        : heading === 'marismas'
+          ? { art: juncalArt(), count: 1 }
+          : heading === 'sierra'
+            ? {
+                art: dragonArt(),
+                count: 1,
+              }
+            : expFoeArt('bosque', 3);
     cache.set(key, f);
   }
   return f.art;
