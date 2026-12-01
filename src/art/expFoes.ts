@@ -877,8 +877,8 @@ export function dragonaArt(): FoeArt {
       x,
       y: h - CALCOS.dragona!.frames[i]!.length + y,
     });
-    const m8 = at(8, 100, 15);
-    dragona.breath = { kind: 'hielo', mouths: [at(7, 104, 20), m8, m8, m8] };
+    const m8 = at(8, 100, 18);
+    dragona.breath = { kind: 'hielo', mouths: [at(7, 103, 23), m8, m8, m8] };
   }
   return dragona;
 }

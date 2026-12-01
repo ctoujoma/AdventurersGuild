@@ -118,7 +118,7 @@ for k in (18, 19):
 for k, g in enumerate(fr):
     while g and not any(g[-1]): g.pop()
 # Las bocas al echar el aliento (cuadros 7 y 8), en el cuadro ya alineado (abajo a ras).
-BOCAS = {7: (104, 20), 8: (100, 15)}
+BOCAS = {7: (103, 23), 8: (100, 18)}
 def pie(g):
     # El centro de las tres filas de abajo con algo (abajo puede quedar una vacía: el suelo).
     filas = [r for r in g if any(r)][-3:]
