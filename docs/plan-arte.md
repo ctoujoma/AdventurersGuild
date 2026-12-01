@@ -101,7 +101,8 @@ npm run build`.
       rejilla en la hoja: cada figura por su caja, alineadas por los pies y las tendidas por el
       centro de la que cae; cada cuadro con lo más bajo en el suelo. Fuera la hierba del suelo al
       caer (verde y gris pardo) y las motas sueltas. Aliento de hielo de la boca de los cuadros 7 y
-      8 (`BOCAS`). Ya no queda ningún jefe de las historias con el dibujo antiguo.
+      8 (`BOCAS`, dentro de la boca abierta); en las historias el aliento sigue la boca del
+      fotograma que se ve (`BossArt.mouths`, `Fighter.mouthAt`), aunque retroceda. Ya no queda ningún jefe de las historias con el dibujo antiguo.
 - [ ] **Siguiente:** Reina del Juncal (guardiana de las marismas, hoy con el lobo enorme) y
       alimañas de la tira (arañas y limos).
 - **Tabla de progreso y plan por puntos** (usuario: «después de cada avance con enemigos, vuelve a

@@ -66,6 +66,7 @@ export function calcoBoss(f: FoeArt, cast = false): BossArt {
     downFoot: ground(down, f.foot),
     chest: f.chest,
     mouth: { ready: mouth, windup: mouth, strike: mouth, up: mouth, thrust: mouth, down: mouth },
+    ...(f.breath && f.seq?.strike ? { mouths: { frames: f.seq.strike, at: f.breath.mouths } } : {}),
     reach,
   };
 }

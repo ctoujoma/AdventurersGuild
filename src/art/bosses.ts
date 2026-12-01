@@ -31,6 +31,8 @@ export interface BossArt {
    * la carga, el golpe, el daño y la caída avanzan desde que empieza la pose.
    */
   seq?: Partial<Record<BossPose, readonly PixelBuffer[]>>;
+  /** Los que echan aliento: la boca (en el dibujo) de cada fotograma de su golpe. */
+  mouths?: { frames: readonly PixelBuffer[]; at: readonly { x: number; y: number }[] };
 }
 
 const outline = (b: PixelBuffer) => b.outlined((n) => darker(toHex(n), 3));
