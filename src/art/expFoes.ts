@@ -847,6 +847,42 @@ export function reyArt(): FoeArt {
   return rey;
 }
 
+let dragona: FoeArt | undefined;
+
+/**
+ * La dragona de la Corona Blanca, jefa de su historia (hoja del usuario, 1 de diciembre;
+ * `dragona_calco.py`, a su tamaño): respira con las alas abiertas; se encoge, alza la cabeza y echa
+ * el aliento de hielo (el efecto, `art/aliento.ts`, de la boca de los cuadros 7 y 8); herida, se
+ * encabrita y se encoge; al morir se tambalea, cae de lado y queda tendida, y se deshace.
+ */
+export function dragonaArt(): FoeArt {
+  if (!dragona) {
+    dragona = calcoArt(
+      'grande',
+      'dragona',
+      { idle: 0, idle2: 1, walk1: 0, walk2: 2, windup: 6, strike: 8, hurt: 12, down: 20 },
+      true,
+      {
+        idle: [0, 1, 2, 3, 4],
+        windup: [5, 6],
+        strike: [7, 8, 8, 8],
+        hurt: [11, 12, 13],
+        down: [15, 16, 17, 18, 19, 20],
+      },
+      { fade: 4 },
+    );
+    // Las bocas (`dragona_calco.py`, `BOCAS`), en el dibujo entero (abajo a ras).
+    const h = dragona.poses.idle.h;
+    const at = (i: number, x: number, y: number) => ({
+      x,
+      y: h - CALCOS.dragona!.frames[i]!.length + y,
+    });
+    const m8 = at(8, 100, 18);
+    dragona.breath = { kind: 'hielo', mouths: [at(7, 103, 23), m8, m8, m8] };
+  }
+  return dragona;
+}
+
 let reina: FoeArt | undefined;
 
 /**

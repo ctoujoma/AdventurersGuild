@@ -7,7 +7,7 @@
  */
 import type { BossKind } from '../data/bosses';
 import { bossArt, type BossArt, type BossPose } from './bosses';
-import { cenizaArt, expFoeArt, reinaArt, reyArt, sierpeArt } from './expFoes';
+import { cenizaArt, dragonaArt, expFoeArt, reinaArt, reyArt, sierpeArt } from './expFoes';
 import type { FoeArt } from './foes';
 import type { PixelBuffer } from './pixel';
 
@@ -18,6 +18,7 @@ const BOSS_CALCO: Partial<Record<BossKind, () => FoeArt>> = {
   ahogado: reyArt,
   sierpe: sierpeArt,
   reina: reinaArt,
+  dragona: dragonaArt,
 };
 
 /**
@@ -65,6 +66,7 @@ export function calcoBoss(f: FoeArt, cast = false): BossArt {
     downFoot: ground(down, f.foot),
     chest: f.chest,
     mouth: { ready: mouth, windup: mouth, strike: mouth, up: mouth, thrust: mouth, down: mouth },
+    ...(f.breath && f.seq?.strike ? { mouths: { frames: f.seq.strike, at: f.breath.mouths } } : {}),
     reach,
   };
 }

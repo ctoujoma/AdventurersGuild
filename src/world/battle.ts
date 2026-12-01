@@ -159,6 +159,8 @@ interface Fighter {
   tint: string;
   /** Retroceso visual tras un golpe (px, se amortigua). */
   knock: number;
+  /** Dónde tiene la boca ahora (en pantalla), si echa aliento: el aliento la sigue. */
+  mouthAt?: { x: number; y: number };
   frozen: number;
   bubble: number;
   stun: number;
@@ -227,6 +229,8 @@ interface Fx {
   dir: 1 | -1;
   seed: number;
   follow?: Fighter;
+  /** El aliento: de quién sale (sigue su boca, `mouthAt`). */
+  src?: Fighter;
   /** El aliento: hacia dónde apunta, la fila del suelo y si es de hielo. */
   aim?: { tx: number; tx2: number; ty: number; floor: number; ice: boolean };
 }
@@ -1167,6 +1171,7 @@ export class Battle {
     const near = Math.max(30, Math.min(...ds, 78) - 4);
     const far = Math.max(near + 10, Math.max(...ds, 0) + 12);
     this.fx('breath', x, floor + m.y, 1.1, ice ? P.cyan : P.orange, 0, undefined, f.face);
+    this.effects.at(-1)!.src = f;
     this.effects.at(-1)!.aim = {
       tx: x + f.face * near,
       tx2: x + f.face * far,
@@ -2004,6 +2009,15 @@ export class Battle {
     const x = -foot.x;
     const y = -foot.y;
     ctx.drawImage(bufferCanvas(img), x, y);
+    // La boca del fotograma que se ve (para que el aliento salga de ella aunque retroceda).
+    const mi = art.mouths?.frames.indexOf(img) ?? -1;
+    if (mi >= 0) {
+      const m = art.mouths!.at[mi]!;
+      f.mouthAt = {
+        x: Math.round(f.x + f.knock + (fr?.dx ?? 0) * f.face) + face * (m.x - foot.x),
+        y: Math.round(feet + (fr?.dy ?? 0)) + m.y - foot.y,
+      };
+    }
     const special = f.frozen > 0 ? P.cyan : f.rage > 0 && Math.sin(this.t * 16) > 0 ? P.red : null;
     if (f.flash > 0 || special) {
       ctx.globalAlpha = f.flash > 0 ? 0.55 : 0.4;
@@ -2337,8 +2351,8 @@ export class Battle {
           if (!e.aim) break;
           for (const m of alientoMotas({
             kind: e.aim.ice ? 'hielo' : 'fuego',
-            x,
-            y,
+            x: e.src?.mouthAt?.x ?? x,
+            y: e.src?.mouthAt?.y ?? y,
             tx: e.aim.tx,
             tx2: e.aim.tx2,
             ty: e.aim.ty,
