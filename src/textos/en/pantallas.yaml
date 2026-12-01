@@ -34,6 +34,7 @@ app:
   libro: "Book"
   tablon: "Board"
   la_comarca: "The county"
+  mas_alla: "Beyond the shire"
   esta_de_mision_vuelve: "{nombre} is on a quest. Back {dawn_in}."
   no_esta_en_la: "{nombre} isn't at the tavern."
   amanece_el_dia_ver: "Day {dia} dawns: see the report"

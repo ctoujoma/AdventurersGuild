@@ -262,11 +262,17 @@ expeditionview:
 
 # La lista de grupos fuera, en el mapa (ui/panels/MapPanel.tsx).
 mappanel:
+  cabecera: "Expediciones"
+  cuantas: "{n} de {cap}"
+  sala_llena: "Sala llena · amplíala"
+  nueva_corta: "Nueva"
+  responde: "¡Responde!"
+  chip_vuelta: "de vuelta"
+  chip_dias: "{dias, plural, =0 {cerca} other {a # d}}"
+  espera_quedan: "{que, mayus}: esperan tu respuesta · {horas, plural, one {queda # h} other {quedan # h}}"
+  franja_espera: "Expedición {rumbo, select, bosque {al bosque} sierra {a la sierra} marismas {a las marismas} other {a las ruinas}}: esperan tu respuesta"
   ver: "Expedición {rumbo, select, bosque {al bosque} sierra {a la sierra} marismas {a las marismas} other {a las ruinas}} con {quien}: ver"
   estado: "{vuelta, select, si {De vuelta} other {Adentrándose}} · a {dias, plural, =0 {menos de un día} one {# día} other {# días}} · {raciones, plural, one {# ración} other {# raciones}}"
-  sin_hueco: "Expediciones a la vez: {n} (amplía la sala de mapas)"
-  nueva: "Nueva expedición"
-  espera: "{que, mayus}: esperan a que digas"
 
 # Los sucesos con decisión (data/expEvents.ts). «titulo»: la cabecera de la carta; «texto»: lo
 # que pasa (va al diario); cada opción con su «nombre» (el botón) y lo que sale, «bien» o «mal».
@@ -447,7 +453,7 @@ mapa:
   cerrado: "Cerrado: se abre al llegar a {dias} días en {antes, select, bosque {el bosque} sierra {la sierra} marismas {las marismas} other {las ruinas}} (récord: {record})."
   titulo: "Mapa de rumbos"
   comarca: "Comarca"
-  rumbos: "Rumbos"
+  rumbos: "Más allá"
   paraje: "{que, mayus}"
   donde: "{dias, plural, one {A un día} other {A # días}} por {rumbo, select, bosque {el bosque} sierra {la sierra} marismas {las marismas} other {las ruinas}}"
   explorado: "El gremio entró el día {dia}."
@@ -461,6 +467,11 @@ mapa:
   cerrar: "Cerrar"
   acercar: "Acercar el mapa"
   alejar: "Alejar el mapa"
+  interruptor: "Qué mapa ver"
+  ley_expedicion: "Expedición"
+  ley_espera: "Espera respuesta"
+  ley_paraje: "Paraje"
+  ley_fardo: "Fardo perdido"
 
 # «La mochila»: lo que trae una expedición, en cartas que se dan la vuelta (ui/ExpBag.tsx).
 mochila:

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SCHEDULE, TRAIN_CAP } from '../core/balance';
-import { newGame, salaries } from '../core/game';
+import { newGame, reduce, salaries } from '../core/game';
+import { emptyStats } from '../core/feats';
 import type { GameState, Room } from '../core/model';
 import { finishedWorks, gatherAlerts, pruneHushed, shownAlerts, type Notice } from './alerts';
 import { msg } from '../textos';
@@ -11,6 +12,30 @@ const ids = (s: GameState, done?: string[]) => gatherAlerts(s, done).map((a) => 
 describe('avisos de la campanita', () => {
   it('una partida nueva no tiene nada pendiente', () => {
     expect(gatherAlerts(newGame('tranquila'))).toEqual([]);
+  });
+
+  it('una expedición que espera respuesta: aviso mientras dure, con lo que queda, y abre su visor', () => {
+    let s = newGame('espera');
+    s.stats = { ...emptyStats(), maxLvl: 8 };
+    s.food = 60;
+    for (const h of s.heroes) {
+      h.lvl = 8;
+      h.status = 'ok';
+      delete h.guard;
+      delete h.job;
+    }
+    s.building.rooms.find((r) => r.type === 'mapas')!.level = 3;
+    const ids2 = s.heroes.slice(0, 2).map((h) => h.id);
+    s = reduce(s, { type: 'expedition', heading: 'bosque', heroIds: ids2, rations: 10 });
+    const e = s.expeditions![0]!;
+    expect(gatherAlerts(s).some((a) => a.id.startsWith('espera:'))).toBe(false);
+    e.pending = { kind: 'cofre', h: e.hours, until: e.hours + 6 };
+    const a = gatherAlerts(s).find((x) => x.id.startsWith('espera:'))!;
+    expect(a.k).toBe('warn');
+    expect(a.go).toEqual({ exp: e.id });
+    expect(a.text).toMatch(
+      /^Expedición al bosque: un cofre medio enterrado\. Esperan tu respuesta · quedan 6 h\.$/,
+    );
   });
 
   it('el pago que no llega, solo cuando está cerca, y el primero de la lista', () => {

@@ -109,12 +109,24 @@ export function ExpeditionMap({ game, onExpedition, children }: Props) {
     const fit = () => setSize({ w: el.clientWidth || 1, h: el.clientHeight || 1 });
     const w = el.clientWidth || 1;
     const h = el.clientHeight || 1;
-    const z = Math.max(1, Math.floor(Math.min(w / WORLD_W, h / WORLD_H)) + 1);
-    // Centrado entre la taberna y lo más lejos que se ha llegado (o donde van los de ahora).
-    const far = [...HEADINGS].sort((a, b) => reach(b) - reach(a))[0]!;
-    const tip = expPoint(far, reach(far) + 0.8);
-    const cx = (OX + TAVERN.x + tip.x) / 2;
-    const cy = (OY + TAVERN.y + tip.y) / 2;
+    const fitZ = Math.max(1, Math.floor(Math.min(w / WORLD_W, h / WORLD_H)) + 1);
+    // Con una expedición fuera, centrado en ella (la que espera respuesta, antes) y a ×2 como poco.
+    const lead = [...exps].sort((a, b) => Number(!!b.pending) - Number(!!a.pending))[0];
+    let z = fitZ;
+    let cx: number;
+    let cy: number;
+    if (lead) {
+      const at = expPoint(lead.heading, distAt(lead));
+      z = Math.min(MAX_LEVEL, Math.max(2, fitZ));
+      cx = at.x;
+      cy = at.y;
+    } else {
+      // Si no, entre la taberna y lo más lejos que se ha llegado.
+      const far = [...HEADINGS].sort((a, b) => reach(b) - reach(a))[0]!;
+      const tip = expPoint(far, reach(far) + 0.8);
+      cx = (OX + TAVERN.x + tip.x) / 2;
+      cy = (OY + TAVERN.y + tip.y) / 2;
+    }
     setView(clamp({ z, x: w / 2 - cx * z, y: h / 2 - cy * z }, w, h));
     fit();
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null;

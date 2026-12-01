@@ -67,6 +67,7 @@ alerts:
   trabajo_en_la_barra: "{n, plural, one {# worker is} other {# workers are}} asking for work at the bar."
   ya_no_aprende_mas: "{nombre} can't learn more {atributo} in {sala}: {por, select, sala {upgrade the room} other {they need to level up}}. Give them something else to do; otherwise at dawn they'll go to rest."
   el_grupo_de_esta: "The party on “{titulo}” faces the boss: watch the fight?"
+  expedicion_espera: "Expedition {rumbo, select, bosque {to the forest} sierra {to the sierra} marismas {to the marshes} other {to the ruins}}: {que}. They await your answer · {horas, plural, one {# h left} other {# h left}}."
   el_grupo_de_vuelve: "The party on “{titulo}” returns tonight."
   desmontando_han_sacado_como: "Taking apart {objeto} they figured out how it's made: you can now make {many}."
   han_desmontado_pero_no: "They took apart {objeto}, but learned nothing useful."

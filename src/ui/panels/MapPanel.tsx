@@ -38,6 +38,8 @@ interface Props {
   onTrip: (missionId: string) => void;
   /** Abre el visor de una expedición (o, con null, la hoja de preparar una nueva). */
   onExpedition: (id: string | null) => void;
+  /** Avisa al cambiar entre la comarca y «Más allá» (el título del panel cambia con él). */
+  onWorld?: (world: boolean) => void;
 }
 
 const pct = (x: number, y: number) => ({
@@ -135,7 +137,7 @@ function partyPos(place: string, days: number, left: number) {
  * un grupo abre una ficha flotante dentro del propio mapa. Ocupa el panel entero; debajo, la lista
  * de grupos fuera, plegable. Tocar un grupo (en el mapa o en la lista) abre su «Encargo en curso».
  */
-export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition }: Props) {
+export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld }: Props) {
   const level = game.fac.mapas;
   const explored = game.explored ?? [];
   const knownRadius = KNOWN_RADIUS + (level >= 1 ? 20 : 0);
@@ -183,7 +185,11 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition }: Props)
   );
   const [info, setInfo] = useState<Info | null>(null);
   /** El mapa de rumbos de las expediciones en lugar de la comarca. */
-  const [world, setWorld] = useState(false);
+  const [world, setWorldState] = useState(false);
+  const setWorld = (w: boolean) => {
+    setWorldState(w);
+    onWorld?.(w);
+  };
   /** El resto de la leyenda y la ayuda, plegadas tras el botón «?». */
   const [legend, setLegend] = useState(false);
   /** Qué es la amenaza y qué pasa si sube, al tocarla. */
@@ -547,6 +553,52 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition }: Props)
     };
   }
   const soonest = [...game.missions].sort((a, b) => a.daysLeft - b.daysLeft)[0];
+  // Lo que espera respuesta, arriba (M2); y en la franja plegada, lo más urgente (M3).
+  const sortedExps = [...exps].sort((a, b) => Number(!!b.pending) - Number(!!a.pending));
+  const sortedMissions = [...game.missions].sort(
+    (a, b) => Number(!!b.waiting) - Number(!!a.waiting) || a.daysLeft - b.daysLeft,
+  );
+  const outCount = game.missions.length + exps.length;
+  const waitExp = exps.find((e) => !!e.pending);
+  const waitMission = game.missions.find((m) => m.waiting);
+  const urgentWait = !!waitExp || !!waitMission;
+  const urgentText = waitExp
+    ? t('expediciones.mappanel.franja_espera', { rumbo: waitExp.heading })
+    : waitMission
+      ? t('paneles.map.franja_jefe', { titulo: tx(waitMission.quest.title) })
+      : soonest
+        ? t('paneles.map.en_casa_2', {
+            titulo: tx(soonest.quest.title),
+            dawn_in: dawnIn(soonest.daysLeft),
+          })
+        : null;
+  // Una cara por viaje (quien encabeza), en el mismo orden que la lista; como mucho cinco.
+  const outFaces = [
+    ...sortedExps.map((e) => ({
+      key: e.id,
+      hero: byId(e.heroIds[0]!),
+      exp: true,
+      wait: !!e.pending,
+      label: t('expediciones.mappanel.ver', {
+        rumbo: e.heading,
+        quien: listNames(e.heroIds.map(byId).flatMap((h) => (h ? [h.name] : []))),
+      }),
+      open: () => onExpedition(e.id),
+    })),
+    ...sortedMissions.map((m) => ({
+      key: m.id,
+      hero: party(m)[0],
+      exp: false,
+      wait: !!m.waiting,
+      label: t('paneles.map.con_ver_el_viaje', {
+        titulo: tx(m.quest.title),
+        list_names: listNames(party(m).map((h) => h.name)),
+      }),
+      open: () => onTrip(m.id),
+    })),
+  ]
+    .filter((f): f is typeof f & { hero: Hero } => !!f.hero)
+    .slice(0, 5);
   // La ficha tiene un ancho fijo; se mide su alto para ver si cabe encima o debajo del punto.
   // Si no cabe en ningún lado (mapa bajito), se acopla abajo, a lo ancho del mapa.
   const cardW = Math.round(Math.min(240, size.w * 0.86));
@@ -592,7 +644,12 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition }: Props)
   );
 
   const modes = expeditionsOpen(game) && (
-    <div class="map-mode" role="group" onPointerDown={(e) => e.stopPropagation()}>
+    <div
+      class="map-mode"
+      role="group"
+      aria-label={t('expediciones.mapa.interruptor')}
+      onPointerDown={(e) => e.stopPropagation()}
+    >
       <button
         class={`btn btn-wood ${world ? '' : 'is-on'}`}
         aria-pressed={!world}
@@ -968,65 +1025,189 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition }: Props)
             </div>
           </div>
         )}
-        <ul class="map-key" aria-label={t('paneles.map.leyenda_del_mapa')}>
-          <li>
-            <span class="lg-pin">!</span> {t('paneles.map.encargo')}
-          </li>
-          <li>
-            <span class="lg-party">2</span> {t('paneles.map.grupo_fuera_2')}
-          </li>
-          <li>
-            <span class="lg-step now">1</span> {t('paneles.map.historia')}
-          </li>
-          {missing.length > 0 && (
+        {world && modes ? (
+          <ul class="map-key" aria-label={t('paneles.map.leyenda_del_mapa')}>
             <li>
-              <span class="lg-missing">?</span> {t('paneles.map.desaparecido')}
+              <span class="lg-party">2</span> {t('expediciones.mapa.ley_expedicion')}
             </li>
-          )}
-        </ul>
+            <li>
+              <span class="lg-party is-waiting">!</span> {t('expediciones.mapa.ley_espera')}
+            </li>
+            <li>
+              <Icon name="torre" size={12} /> {t('expediciones.mapa.ley_paraje')}
+            </li>
+            <li>
+              <Icon name="cofre" size={12} /> {t('expediciones.mapa.ley_fardo')}
+            </li>
+          </ul>
+        ) : (
+          <ul class="map-key" aria-label={t('paneles.map.leyenda_del_mapa')}>
+            <li>
+              <span class="lg-pin">!</span> {t('paneles.map.encargo')}
+            </li>
+            <li>
+              <span class="lg-party">2</span> {t('paneles.map.grupo_fuera_2')}
+            </li>
+            <li>
+              <span class="lg-step now">1</span> {t('paneles.map.historia')}
+            </li>
+            {missing.length > 0 && (
+              <li>
+                <span class="lg-missing">?</span> {t('paneles.map.desaparecido')}
+              </li>
+            )}
+          </ul>
+        )}
       </div>
       <section class="map-trips" aria-label={t('paneles.map.grupos_fuera_2')}>
-        <button
-          class="map-trips-toggle"
-          aria-expanded={trips}
-          onClick={() => {
-            audio.play(trips ? 'close' : 'open', 0.6);
-            setTrips(!trips);
-          }}
-        >
-          <Icon name="pasos" size={14} />
-          <b>{t('paneles.map.grupos_fuera_2')}</b>
-          {game.missions.length + exps.length > 0 && (
-            <span class="row-sub">{game.missions.length + exps.length}</span>
-          )}
-          {!trips && soonest && (
-            <span class="map-trips-next">
-              {t('paneles.map.en_casa_2', {
-                titulo: tx(soonest.quest.title),
-                dawn_in: dawnIn(soonest.daysLeft),
-              })}
+        {/* Plegada (M3): las caras de quien está fuera, cada una abre su viaje, y lo más urgente. */}
+        <div class="map-trips-bar">
+          {!trips && outFaces.length > 0 && (
+            <span class="map-trips-faces">
+              {outFaces.map((f) => (
+                <button
+                  key={f.key}
+                  class={`map-trips-face ${f.exp ? 'is-exp' : ''} ${f.wait ? 'is-wait' : ''}`}
+                  aria-label={f.label}
+                  onClick={f.open}
+                >
+                  <Portrait
+                    look={lookOf(f.hero)}
+                    marks={marksOf(f.hero)}
+                    frame={heroFrame(f.hero)}
+                    scale={1}
+                    alive={false}
+                  />
+                  {f.wait && (
+                    <b class="map-trips-face-wait" aria-hidden="true">
+                      !
+                    </b>
+                  )}
+                </button>
+              ))}
             </span>
           )}
-          <span class="map-trips-chev" aria-hidden="true">
-            {trips ? '▾' : '▴'}
-          </span>
-        </button>
+          <button
+            class={`map-trips-toggle ${urgentWait ? 'is-wait' : ''}`}
+            aria-expanded={trips}
+            onClick={() => {
+              audio.play(trips ? 'close' : 'open', 0.6);
+              setTrips(!trips);
+            }}
+          >
+            {(trips || !outFaces.length) && <Icon name="pasos" size={14} />}
+            <span class="map-trips-title">
+              <b>
+                {t('paneles.map.grupos_fuera_2')}
+                {outCount > 0 && <span class="row-sub">{` ${outCount}`}</span>}
+              </b>
+              {!trips && urgentText && <span class="map-trips-next">{urgentText}</span>}
+            </span>
+            <span class="map-trips-chev" aria-hidden="true">
+              {trips ? '▾' : '▴'}
+            </span>
+          </button>
+        </div>
         {trips && (exps.length > 0 || expeditionsOpen(game)) && (
-          <ul class="map-trip-list exp-list">
-            {exps.map((e) => {
-              const crew = e.heroIds.map(byId).filter((h) => !!h);
+          <>
+            {/* M2: dos grupos con cabecera; «+ Nueva» a la derecha, o una línea corta si no cabe. */}
+            <div class="map-trips-h">
+              <b>{t('expediciones.mappanel.cabecera')}</b>
+              <span class="row-sub">
+                {t('expediciones.mappanel.cuantas', { n: exps.length, cap: expSlots(game) })}
+              </span>
+              {expeditionsOpen(game) &&
+                (exps.length >= expSlots(game) ? (
+                  <span class="map-trips-full">{t('expediciones.mappanel.sala_llena')}</span>
+                ) : (
+                  <button class="btn btn-wood exp-new" onClick={() => onExpedition(null)}>
+                    <Icon name="plus" size={12} />
+                    {t('expediciones.mappanel.nueva_corta')}
+                  </button>
+                ))}
+            </div>
+            {exps.length > 0 && (
+              <ul class="map-trip-list exp-list">
+                {sortedExps.map((e) => {
+                  const crew = e.heroIds.map(byId).filter((h) => !!h);
+                  return (
+                    <li key={e.id} class="map-trip">
+                      <button
+                        class="map-trip-main"
+                        aria-label={t('expediciones.mappanel.ver', {
+                          rumbo: e.heading,
+                          quien: listNames(crew.map((h) => h.name)),
+                        })}
+                        onClick={() => onExpedition(e.id)}
+                      >
+                        <span class="map-trip-faces" aria-hidden="true">
+                          {crew.map((h) => (
+                            <span key={h.id} class="map-trip-face">
+                              <Portrait
+                                look={lookOf(h)}
+                                marks={marksOf(h)}
+                                frame={heroFrame(h)}
+                                scale={1}
+                                alive={false}
+                              />
+                            </span>
+                          ))}
+                        </span>
+                        <span class="map-trip-text">
+                          <b>{t('expediciones.expeditionview.titulo', { rumbo: e.heading })}</b>
+                          <span class="row-sub">
+                            {e.pending
+                              ? t('expediciones.mappanel.espera_quedan', {
+                                  que: msg(`expediciones.sucesos.${e.pending.kind}.titulo`),
+                                  horas: Math.max(1, Math.ceil(e.pending.until - e.hours)),
+                                })
+                              : t('expediciones.mappanel.estado', {
+                                  dias: Math.floor(distAt(e)),
+                                  vuelta: !!e.turn,
+                                  raciones: e.rations,
+                                })}
+                          </span>
+                        </span>
+                        <span class={`trip-chip ${e.pending ? 'is-wait' : ''}`}>
+                          {e.pending
+                            ? t('expediciones.mappanel.responde')
+                            : e.turn
+                              ? t('expediciones.mappanel.chip_vuelta')
+                              : t('expediciones.mappanel.chip_dias', {
+                                  dias: Math.floor(distAt(e)),
+                                })}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </>
+        )}
+        {trips && game.missions.length > 0 && (
+          <div class="map-trips-h">
+            <b>{t('paneles.map.encargos_en_camino')}</b>
+            <span class="row-sub">{game.missions.length}</span>
+          </div>
+        )}
+        {!trips ? null : game.missions.length ? (
+          <ul class="map-trip-list">
+            {sortedMissions.map((m) => {
+              const pos = partyPos(m.quest.place, m.quest.days, m.daysLeft);
+              const done = Math.min(1, Math.max(0, (m.quest.days - m.daysLeft) / m.quest.days));
               return (
-                <li key={e.id} class="map-trip">
+                <li key={m.id} class="map-trip">
                   <button
                     class="map-trip-main"
-                    aria-label={t('expediciones.mappanel.ver', {
-                      rumbo: e.heading,
-                      quien: listNames(crew.map((h) => h.name)),
+                    aria-label={t('paneles.map.con_ver_el_viaje', {
+                      titulo: tx(m.quest.title),
+                      list_names: listNames(party(m).map((h) => h.name)),
                     })}
-                    onClick={() => onExpedition(e.id)}
+                    onClick={() => onTrip(m.id)}
                   >
                     <span class="map-trip-faces" aria-hidden="true">
-                      {crew.map((h) => (
+                      {party(m).map((h) => (
                         <span key={h.id} class="map-trip-face">
                           <Portrait
                             look={lookOf(h)}
@@ -1039,95 +1220,25 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition }: Props)
                       ))}
                     </span>
                     <span class="map-trip-text">
-                      <b>
-                        {t('expediciones.expeditionview.titulo', { rumbo: e.heading })}
-                        {e.pending && <span class="exp-alert"> !</span>}
-                      </b>
+                      <b>{tx(m.quest.title)}</b>
                       <span class="row-sub">
-                        {e.pending
-                          ? t('expediciones.mappanel.espera', {
-                              que: msg(`expediciones.sucesos.${e.pending.kind}.titulo`),
-                            })
-                          : t('expediciones.mappanel.estado', {
-                              dias: Math.floor(distAt(e)),
-                              vuelta: !!e.turn,
-                              raciones: e.rations,
-                            })}
+                        {t('paneles.map.en_casa', {
+                          vuelta: pos.back,
+                          lugar: placeName(m.quest.place),
+                          dawn_in: dawnIn(m.daysLeft),
+                        })}
+                      </span>
+                      <span class="train-bar" aria-hidden="true">
+                        <i style={{ width: `${Math.round(done * 100)}%` }} />
                       </span>
                     </span>
-                    <span class="map-trip-go" aria-hidden="true">
-                      <Icon name="bosque" size={12} />
+                    <span class={`trip-chip ${m.waiting ? 'is-wait' : ''}`}>
+                      {m.waiting ? t('paneles.map.responde') : dawnIn(m.daysLeft)}
                     </span>
                   </button>
                 </li>
               );
             })}
-            {expeditionsOpen(game) && (
-              <li class="map-trip">
-                <button
-                  class="btn btn-wood exp-new"
-                  disabled={exps.length >= expSlots(game)}
-                  onClick={() => onExpedition(null)}
-                >
-                  <Icon name="plus" size={12} />
-                  {exps.length >= expSlots(game)
-                    ? t('expediciones.mappanel.sin_hueco', { n: expSlots(game) })
-                    : t('expediciones.mappanel.nueva')}
-                </button>
-              </li>
-            )}
-          </ul>
-        )}
-        {!trips ? null : game.missions.length ? (
-          <ul class="map-trip-list">
-            {[...game.missions]
-              .sort((a, b) => a.daysLeft - b.daysLeft)
-              .map((m) => {
-                const pos = partyPos(m.quest.place, m.quest.days, m.daysLeft);
-                const done = Math.min(1, Math.max(0, (m.quest.days - m.daysLeft) / m.quest.days));
-                return (
-                  <li key={m.id} class="map-trip">
-                    <button
-                      class="map-trip-main"
-                      aria-label={t('paneles.map.con_ver_el_viaje', {
-                        titulo: tx(m.quest.title),
-                        list_names: listNames(party(m).map((h) => h.name)),
-                      })}
-                      onClick={() => onTrip(m.id)}
-                    >
-                      <span class="map-trip-faces" aria-hidden="true">
-                        {party(m).map((h) => (
-                          <span key={h.id} class="map-trip-face">
-                            <Portrait
-                              look={lookOf(h)}
-                              marks={marksOf(h)}
-                              frame={heroFrame(h)}
-                              scale={1}
-                              alive={false}
-                            />
-                          </span>
-                        ))}
-                      </span>
-                      <span class="map-trip-text">
-                        <b>{tx(m.quest.title)}</b>
-                        <span class="row-sub">
-                          {t('paneles.map.en_casa', {
-                            vuelta: pos.back,
-                            lugar: placeName(m.quest.place),
-                            dawn_in: dawnIn(m.daysLeft),
-                          })}
-                        </span>
-                        <span class="train-bar" aria-hidden="true">
-                          <i style={{ width: `${Math.round(done * 100)}%` }} />
-                        </span>
-                      </span>
-                      <span class="map-trip-go" aria-hidden="true">
-                        <Icon name="pasos" size={12} />
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
           </ul>
         ) : exps.length ? null : (
           <p class="tiny">{t('paneles.map.no_hay_ningun_grupo')}</p>

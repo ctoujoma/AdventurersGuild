@@ -234,11 +234,17 @@ expeditionview:
   de_vuelta: "Heading back: home {dias, plural, =0 {within a day} one {in one day} other {in # days}}."
   volver: "Call them home"
 mappanel:
+  cabecera: "Expeditions"
+  cuantas: "{n} of {cap}"
+  sala_llena: "Room full · expand it"
+  nueva_corta: "New"
+  responde: "Answer!"
+  chip_vuelta: "heading back"
+  chip_dias: "{dias, plural, =0 {close} other {# d out}}"
+  espera_quedan: "{que, mayus}: they await your answer · {horas, plural, one {# h left} other {# h left}}"
+  franja_espera: "Expedition {rumbo, select, bosque {to the forest} sierra {to the sierra} marismas {to the marshes} other {to the ruins}}: they await your answer"
   ver: "Expedition to {rumbo, select, bosque {the forest} sierra {the mountains} marismas {the marshes} other {the ruins}} with {quien}: view"
   estado: "{vuelta, select, si {Heading back} other {Pushing deeper}} · {dias, plural, =0 {less than a day} one {# day} other {# days}} out · {raciones, plural, one {# ration} other {# rations}}"
-  sin_hueco: "Expeditions at once: {n} (extend the map room)"
-  nueva: "New expedition"
-  espera: "{que, mayus}: waiting for your call"
 sucesos:
   cofre:
     titulo: "a half-buried chest"
@@ -412,7 +418,7 @@ mapa:
   cerrado: "Locked: opens once you reach {dias} days in {antes, select, bosque {the forest} sierra {the mountains} marismas {the marshes} other {the ruins}} (record: {record})."
   titulo: "Headings map"
   comarca: "Shire"
-  rumbos: "Headings"
+  rumbos: "Beyond"
   paraje: "{que, mayus}"
   donde: "{dias, plural, one {One day} other {# days}} into {rumbo, select, bosque {the forest} sierra {the mountains} marismas {the marshes} other {the ruins}}"
   explorado: "The guild went in on day {dia}."
@@ -426,6 +432,11 @@ mapa:
   cerrar: "Close"
   acercar: "Zoom in"
   alejar: "Zoom out"
+  interruptor: "Which map to show"
+  ley_expedicion: "Expedition"
+  ley_espera: "Awaits your answer"
+  ley_paraje: "Site"
+  ley_fardo: "Lost bundle"
 
 mochila:
   titulo: "The pack"

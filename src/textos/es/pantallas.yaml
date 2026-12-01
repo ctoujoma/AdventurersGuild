@@ -39,6 +39,7 @@ app:
   libro: "Libro"
   tablon: "Tablón"
   la_comarca: "La comarca"
+  mas_alla: "Más allá de la comarca"
   esta_de_mision_vuelve: "{nombre} está de misión. Vuelve {dawn_in}."
   no_esta_en_la: "{nombre} no está en la taberna."
   amanece_el_dia_ver: "Amanece el día {dia}: ver el parte"
