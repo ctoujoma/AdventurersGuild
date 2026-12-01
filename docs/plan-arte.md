@@ -103,8 +103,16 @@ npm run build`.
       caer (verde y gris pardo) y las motas sueltas. Aliento de hielo de la boca de los cuadros 7 y
       8 (`BOCAS`, dentro de la boca abierta); en las historias el aliento sigue la boca del
       fotograma que se ve (`BossArt.mouths`, `Fighter.mouthAt`), aunque retroceda. Ya no queda ningún jefe de las historias con el dibujo antiguo.
-- [ ] **Siguiente:** Reina del Juncal (guardiana de las marismas, hoy con el lobo enorme) y
-      alimañas de la tira (arañas y limos).
+- [x] **Reina del Juncal, araña y rata de la tira** (usuario, 1 de diciembre). La Reina del Juncal
+      (`juncal_calco.py`, hoja `31.webp`), guardiana de las marismas en vez del lobo enorme: a su
+      tamaño (`rejilla.py`, lo común con la dragona: fase por cuadro, mediana de cada celda, paleta
+      común), alineada por el bajo del vestido sin el cetro; al caer, el cetro se sube al suelo de
+      los pies (tendida, va delante como en la hoja); se queda tendida. La araña (`arana_calco.py`,
+      hoja `32.webp` en rejilla de 4 × 8 con bordes y rótulos: solo lo de dentro de cada celda), a
+      tamaño de alimaña (`encoge.directo`, ~35 × 18 px, como la rata), en tres colores (morada,
+      parda, azulada). En la tira, las alimañas: rata calcada (la de las ruinas), araña calcada y
+      el limo de siempre (`limoArt`); el bestiario cuenta la familia hecha solo cuando lo está todo.
+- [ ] **Siguiente:** el limo de la tira (falta su hoja). Luego, VFX por enemigo.
 - **Tabla de progreso y plan por puntos** (usuario: «después de cada avance con enemigos, vuelve a
   entregarme esa tabla»; «añade la tabla al bestiario y la vamos actualizando ahí»): sección
   «Progreso de la conversión» del Bestiario del Jarro. Sale sola de las fichas al regenerar

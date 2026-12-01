@@ -98,7 +98,7 @@ def directo(src, boxes, S, n, keep=(), ojo=None, borde=False, hasta=None, solo=F
             from scipy import ndimage
             M = int(np.ceil(S)) + 2
             X0, Y0 = int(np.floor(fx0)) - M, int(np.floor(fy0)) - M
-            X1, Y1 = int(np.ceil(fx0 + w * S)) + M, fy1 + M
+            X1, Y1 = int(np.ceil(fx0 + w * S)) + M, max(fy1 + M, y1 + 1)
             crop = np.zeros((Y1 - Y0, X1 - X0, 4))
             sy0, sx0 = max(0, Y0), max(0, X0); sy1, sx1 = min(a.shape[0], Y1), min(a.shape[1], X1)
             crop[sy0 - Y0:sy1 - Y0, sx0 - X0:sx1 - X0] = pre[sy0:sy1, sx0:sx1]

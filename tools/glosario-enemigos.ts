@@ -6,6 +6,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { png } from './visor-png';
 import {
+  aranaArt,
   contrabandistaArt,
   saqueadorArt,
   trolArt,
@@ -16,7 +17,7 @@ import {
 } from '../src/art/expFoes';
 import { CALCOS } from '../src/art/expCalcos';
 import { bossArtFor } from '../src/art/bossCalco';
-import { foeArt, type FoeArt } from '../src/art/foes';
+import { foeArt, limoArt, type FoeArt } from '../src/art/foes';
 import type { BossArt } from '../src/art/bosses';
 import { PixelBuffer, alpha, rgba } from '../src/art/pixel';
 import { createHash } from 'node:crypto';
@@ -525,6 +526,10 @@ const STRIP_FROM: Partial<Record<FoeKind, { art: () => FoeArt; as: string }[]>> 
       as: 'los ahogados de las marismas, si hay agua de por medio: río, costa, pantano o el texto',
     },
   ],
+  alimana: [
+    { art: () => expFoeArt('ruinas', 2).art, as: 'las ratas: la rata de las ruinas' },
+    { art: () => aranaArt(), as: 'las arañas, calcadas de su hoja (moradas, pardas o azuladas)' },
+  ],
   grande: [
     { art: () => expFoeArt('sierra', 3).art, as: 'el trol de piedra: el gigante de la sierra' },
     { art: () => trolArt(), as: 'el trol verde, calcado de su hoja' },
@@ -541,12 +546,26 @@ const strip: Entry[] = KINDS.flatMap((k): Entry[] => {
     where: [`Encargos: enemigos de la tira del viaje (${from.as})`, ...fam],
     anims: foeAnims(from.art()),
   }));
-  // Lo que aún sale con el dibujo viejo: las familias sin calco.
+  // Lo que aún sale con el dibujo viejo: las familias sin calco y, de las alimañas, los limos.
   const old = calcos.length
     ? []
     : [{ name, where: ['Encargos: enemigos de la tira del viaje', ...fam] }];
+  const limos: Entry[] =
+    k === 'alimana'
+      ? [
+          {
+            name,
+            calco: false,
+            where: [
+              'Encargos: enemigos de la tira del viaje (los limos: aún el dibujo de siempre)',
+            ],
+            anims: foeAnims(limoArt('glosario')),
+          },
+        ]
+      : [];
   return [
     ...calcos,
+    ...limos,
     ...old.map((o) => ({ ...o, calco: false, anims: foeAnims(foeArt(k, 'glosario')) })),
   ];
 });
@@ -568,7 +587,8 @@ const groups = [
  */
 const famDone = (items: Entry[]) => {
   const fams = new Map<string, boolean>();
-  for (const e of items) fams.set(e.name, (fams.get(e.name) ?? false) || e.calco);
+  // Una familia está hecha cuando lo está todo lo suyo (las alimañas, también los limos).
+  for (const e of items) fams.set(e.name, (fams.get(e.name) ?? true) && e.calco);
   return { done: [...fams.values()].filter(Boolean).length, total: fams.size };
 };
 const expItems = exp.flatMap((e) => e.foes);
