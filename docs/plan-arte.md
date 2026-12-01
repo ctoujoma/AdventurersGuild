@@ -107,7 +107,8 @@ npm run build`.
       (`juncal_calco.py`, hoja `31.webp`), guardiana de las marismas en vez del lobo enorme: a su
       tamaño (`rejilla.py`, lo común con la dragona: fase por cuadro, mediana de cada celda, paleta
       común), alineada por el bajo del vestido sin el cetro; al caer, el cetro se sube al suelo de
-      los pies (tendida, va delante como en la hoja); se queda tendida. La araña (`arana_calco.py`,
+      los pies; se queda tendida. La muerte, de la tira corregida `33.png` (no pierde la corona, la
+      cabeza queda atrás). La araña (`arana_calco.py`,
       hoja `32.webp` en rejilla de 4 × 8 con bordes y rótulos: solo lo de dentro de cada celda), a
       tamaño de alimaña (`encoge.directo`, ~35 × 18 px, como la rata), en tres colores (morada,
       parda, azulada). En la tira, las alimañas: rata calcada (la de las ruinas), araña calcada y
