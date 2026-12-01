@@ -95,9 +95,15 @@ npm run build`.
       mancha de la hoja va al cuadro donde cae su centro (sin capas ni cabezas de los vecinos; el
       rayo magenta, del 4). El cetro tirado se sube al suelo de los pies. En la pelea alza el cetro
       al conjurar (`CALCO_CAST`: su `up` es la carga, no la de herida) y se queda tendida.
-- [ ] **Siguiente:** Reina del Juncal (guardiana de las marismas, hoy con el lobo enorme),
-      dragona de la Corona Blanca (jefa de su historia: el usuario pide la hoja;
-      las antiguas, con `tools/hoja-jefe.ts`) y alimañas de la tira.
+- [x] **Dragona de la Corona Blanca** (usuario, 1 de diciembre; `dragona_calco.py`, hoja `29.webp`
+      con fondo transparente y «mucho ruido»): como la reina, a su tamaño (~2,66 px por píxel,
+      unos 51 px de alto), la mediana del centro de cada celda se lleva el ruido; paleta de 32. Sin
+      rejilla en la hoja: cada figura por su caja, alineadas por los pies y las tendidas por el
+      centro de la que cae; cada cuadro con lo más bajo en el suelo. Fuera la hierba del suelo al
+      caer (verde y gris pardo) y las motas sueltas. Aliento de hielo de la boca de los cuadros 7 y
+      8 (`BOCAS`). Ya no queda ningún jefe de las historias con el dibujo antiguo.
+- [ ] **Siguiente:** Reina del Juncal (guardiana de las marismas, hoy con el lobo enorme) y
+      alimañas de la tira (arañas y limos).
 - **Tabla de progreso y plan por puntos** (usuario: «después de cada avance con enemigos, vuelve a
   entregarme esa tabla»; «añade la tabla al bestiario y la vamos actualizando ahí»): sección
   «Progreso de la conversión» del Bestiario del Jarro. Sale sola de las fichas al regenerar
