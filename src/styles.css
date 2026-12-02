@@ -2154,6 +2154,88 @@ button:focus-visible {
   padding: 2px 12px;
 }
 
+/* «¿Qué hago ahora?» (I5): un consejo encima de la barra del día, con su botón. */
+.next-step {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 66px;
+  z-index: 4;
+  max-width: 520px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 8px;
+  color: var(--plum);
+  background: var(--tex-paper) var(--sand);
+  background-size: 64px;
+  box-shadow:
+    0 0 0 2px var(--bark),
+    0 0 0 4px var(--ink),
+    0 4px 0 4px rgba(24, 20, 37, 0.35);
+  animation: note-in 0.18s ease-out both;
+}
+.next-step.is-empty {
+  grid-template-columns: 1fr auto;
+}
+.next-ic {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  background: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--gold);
+}
+.next-step.is-urgent .next-ic {
+  box-shadow: inset 0 0 0 2px var(--red);
+}
+.next-txt {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.next-txt b {
+  font: var(--t-m) / 1.15 var(--pixel);
+  font-weight: 400;
+}
+.next-txt small {
+  font-size: var(--t-s);
+  line-height: 1.25;
+  color: var(--text-soft);
+}
+.next-go {
+  min-height: 40px;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+.next-x {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+}
+.next-n {
+  position: absolute;
+  top: -12px;
+  left: 10px;
+  padding: 1px 6px;
+  border: 0;
+  font: var(--t-s) / 1.2 var(--pixel);
+  color: var(--lemon);
+  background: var(--ink);
+  cursor: pointer;
+}
+.next-unmute {
+  align-self: flex-start;
+  font-size: var(--t-s);
+}
+.tool-ask {
+  font: var(--t-l) / 1 var(--pixel);
+  color: var(--sand);
+}
+
 /* Tiempo que corre solo: en vez de los botones, cuánto falta para la noche. */
 .tab.is-locked,
 .tile.is-locked {

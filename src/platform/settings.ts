@@ -36,6 +36,8 @@ export interface Settings {
   calm: boolean;
   /** La carta del amanecer, todo de golpe (sin abrir las noticias una a una). */
   dawnAll: boolean;
+  /** «¿Qué hago ahora?»: la franja con el consejo del momento (se silencia desde ella misma). */
+  tips: boolean;
   /** Vibración en los momentos con peso (si el móvil la tiene). */
   vibrate: boolean;
   /** Pocas luces en la escena (solo las más cercanas al centro), para móviles lentos. */
@@ -82,6 +84,7 @@ export const DEFAULT_SETTINGS: Settings = {
   bigText: false,
   calm: false,
   dawnAll: false,
+  tips: true,
   vibrate: true,
   fewLights: false,
   moodLight: true,
@@ -108,6 +111,7 @@ export function parseSettings(raw: unknown): Settings {
     bigText: r.bigText === true,
     calm: r.calm === true,
     dawnAll: r.dawnAll === true,
+    tips: r.tips !== false,
     vibrate: r.vibrate !== false,
     fewLights: r.fewLights === true,
     moodLight: r.moodLight !== false || r.moodLightV !== MOOD_LIGHT_V,

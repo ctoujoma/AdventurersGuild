@@ -51,6 +51,7 @@ import {
   gatherAlerts,
   pruneHushed,
   shownAlerts,
+  type Go,
   type Hushed,
   type Notice,
 } from './alerts';
@@ -86,6 +87,8 @@ import { UncleNote } from './UncleNote';
 import { TripSheet } from './TripSheet';
 import { ExpeditionSheet } from './ExpeditionSheet';
 import { ExpeditionView } from './ExpeditionView';
+import { NextStep } from './NextStep';
+import { nextSteps } from './nextStep';
 import { ExpIntro } from './ExpIntro';
 import { ExpFightReplay } from './ExpFightReplay';
 import { expOf } from './expedition';
@@ -1327,11 +1330,14 @@ export function App() {
     () => shownAlerts(allAlerts, hushed, shown.day),
     [allAlerts, hushed, shown.day],
   );
+  // «¿Qué hago ahora?» (I5): el consejo del momento; silenciado, solo si se pide con el «?».
+  const steps = useMemo(() => nextSteps(shown), [shown]);
+  const [peekTips, setPeekTips] = useState(false);
   const hush = (ids: string[]) =>
     setHushed((h) => ({ ...h, ...Object.fromEntries(ids.map((id) => [id, shown.day])) }));
-  /** Tocar un aviso lleva a donde se arregla. */
-  const goAlert = (n: Notice) => {
-    const g = n.go;
+  /** Tocar un aviso (o un consejo) lleva a donde se arregla. */
+  const goAlert = (n: Notice) => goTo(n.go);
+  const goTo = (g: Go) => {
     if ('room' in g) {
       setRoomId(g.room);
       openPanel('sala');
@@ -1689,6 +1695,18 @@ export function App() {
           >
             <Icon name="home" size={16} />
           </button>
+          {!settings.tips && !works.planning && (
+            <button
+              class={`btn-icon ${peekTips ? 'is-on' : ''}`}
+              aria-label={t('consejos.pedir')}
+              data-help={t('consejos.pedir')}
+              onClick={() => setPeekTips(!peekTips)}
+            >
+              <b class="tool-ask" aria-hidden="true">
+                ?
+              </b>
+            </button>
+          )}
           {roomsLive && (
             <button
               class={`btn-icon ${works.planning ? 'is-on' : ''}`}
@@ -1726,6 +1744,26 @@ export function App() {
           />
         )}
         {!panel && works.planning && <WorksBar works={works} onMore={() => openPanel('gremio')} />}
+        {!panel && !game.over && !works.pick && !works.planning && !passing && (
+          <NextStep
+            steps={steps}
+            muted={!settings.tips}
+            peek={peekTips}
+            onGo={(st) => {
+              setPeekTips(false);
+              goTo(st.go);
+            }}
+            onMute={() => {
+              setSettings({ ...settings, tips: false });
+              toast(t('consejos.silenciados'));
+            }}
+            onUnmute={() => {
+              setPeekTips(false);
+              setSettings({ ...settings, tips: true });
+            }}
+            onClosePeek={() => setPeekTips(false)}
+          />
+        )}
         {!panel && !game.over && !works.pick && !works.planning && (
           <DayBar
             part={clock / DAY_SECONDS}

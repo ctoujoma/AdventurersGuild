@@ -165,6 +165,14 @@ export function SettingsMenu({
           <label class="set-check">
             <input
               type="checkbox"
+              checked={s.tips}
+              onChange={(e) => set({ tips: e.currentTarget.checked })}
+            />
+            <span>{t('pantallas.settingsmenu.consejos')}</span>
+          </label>
+          <label class="set-check">
+            <input
+              type="checkbox"
               checked={s.bigText}
               onChange={(e) => set({ bigText: e.currentTarget.checked })}
             />

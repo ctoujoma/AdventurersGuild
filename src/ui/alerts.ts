@@ -30,7 +30,7 @@ export type Go =
   | { exp: string }
   /** El modo obras con una sala elegida para construir (el almacén). */
   | { build: 'almacen' }
-  | { panel: 'tablon' | 'fuera' | 'gremio' }
+  | { panel: 'tablon' | 'fuera' | 'gremio' | 'heroes' }
   /** La oferta del forastero de la tormenta. */
   | { stranger: true };
 
