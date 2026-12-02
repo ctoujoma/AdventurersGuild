@@ -1,0 +1,32 @@
+# «¿Qué hago ahora?» (ui/nextStep.ts y ui/NextStep.tsx): lo más útil ahora mismo, con su botón.
+decidir: "Decidir"
+siguiente: "Siguiente consejo"
+silenciar: "Silenciar los consejos"
+cerrar: "Cerrar"
+volver: "Volver a avisar"
+pedir: "¿Qué hago ahora? Un consejo"
+silenciados: "Consejos en silencio. El «?» de la derecha te da uno cuando quieras."
+nada: "Nada urgente: todo va su ritmo."
+cuantos: "{i} de {n}"
+expedicion:
+  titulo: "La expedición {rumbo, select, bosque {al bosque} sierra {a la sierra} marismas {a las marismas} other {a las ruinas}} pregunta"
+  sub: "{que, mayus}: {horas, plural, one {queda # h} other {quedan # h}} para decidir"
+jefe:
+  titulo: "Un grupo, ante su jefe"
+  sub: "«{titulo}»: esperan a que digas"
+asalto:
+  titulo: "Asalto {cuando}, sin nadie de guardia"
+  sub: "{banda, mayus} {varios, select, si {vienen} other {viene}} a por la caja."
+  boton: "Guardia"
+pago:
+  titulo: "{dias, plural, =0 {Hoy} other {Mañana}} toca pagar y faltan {faltan}"
+  sub: "Vende algo del arcón o recoge lo que haya."
+  boton: "Ver"
+cola:
+  titulo: "{que, select, food {La cocina} other {La bodega}} está casi llena"
+  sub: "{n} de {cap}: si se llena, para"
+  boton: "Recoger"
+ociosos:
+  titulo: "{n, plural, one {Un héroe en casa sin encargo} other {# héroes en casa sin encargo}}"
+  sub: "{n, plural, one {Hay un encargo que les va} other {Hay # encargos que les van}}"
+  boton: "Tablón"

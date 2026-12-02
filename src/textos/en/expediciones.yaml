@@ -437,6 +437,9 @@ mapa:
   ley_espera: "Awaits your answer"
   ley_paraje: "Site"
   ley_fardo: "Lost bundle"
+  mandar_aqui: "Send here"
+  sala_llena: "Map room full: expand it to send another."
+  nueva: "Expedition"
 
 mochila:
   titulo: "The pack"

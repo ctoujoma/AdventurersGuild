@@ -17,7 +17,7 @@ import {
 import type { PixelBuffer } from '../art/pixel';
 import { ExpeditionFog } from './ExpeditionFog';
 import { TAVERN } from '../data/places';
-import { HEADINGS, bundleMsg, distAt, headingOpen, unlockOf } from '../core/expedition';
+import { HEADINGS, bundleMsg, distAt, expSlots, headingOpen, unlockOf } from '../core/expedition';
 import type { GameState, Heading } from '../core/model';
 import { BufferImage } from './BufferImage';
 import { Icon } from './icons';
@@ -28,6 +28,8 @@ interface Props {
   game: GameState;
   /** Abre el visor de una expedición. */
   onExpedition: (id: string) => void;
+  /** Abre la hoja de una expedición nueva, con el rumbo ya elegido si se manda desde él (M5). */
+  onNew: (heading?: Heading) => void;
   /** El selector «Comarca / Rumbos», encima. */
   children?: preact.ComponentChildren;
 }
@@ -48,7 +50,7 @@ type Info =
  * Se arrastra y se acerca (a escala entera). El dibujo, la estela y las marcas, en
  * `art/expMap.ts`; la niebla, que se mueve, en `ExpeditionFog.tsx`.
  */
-export function ExpeditionMap({ game, onExpedition, children }: Props) {
+export function ExpeditionMap({ game, onExpedition, onNew, children }: Props) {
   const style = mapStyleFor(game.fac.mapas);
   // El dibujo tarda un poco la primera vez: se hace tras pintar la vista (y mientras, el fondo).
   const [buf, setBuf] = useState<PixelBuffer | null>(() => peekWorld(style));
@@ -182,6 +184,8 @@ export function ExpeditionMap({ game, onExpedition, children }: Props) {
   };
 
   const [info, setInfo] = useState<Info | null>(null);
+  /** La sala de mapas no deja más expediciones a la vez. */
+  const full = exps.length >= expSlots(game);
   // Las marcas siguen el tamaño de los píxeles del mapa (y al menos al doble, para tocarlas).
   const mark = Math.max(2, view.z);
   const card = (() => {
@@ -245,6 +249,14 @@ export function ExpeditionMap({ game, onExpedition, children }: Props) {
             n: sites.filter((x) => x.heading === h).length,
           })}
         </span>
+        {headingOpen(game, h) &&
+          (full ? (
+            <span class="exp-map-full">{t('expediciones.mapa.sala_llena')}</span>
+          ) : (
+            <button class="btn btn-gold exp-map-send" onClick={() => onNew(h)}>
+              {t('expediciones.mapa.mandar_aqui')}
+            </button>
+          ))}
       </>
     );
   })();
@@ -354,6 +366,12 @@ export function ExpeditionMap({ game, onExpedition, children }: Props) {
       )}
       {children}
       <div class="map-tools" onPointerDown={(e) => e.stopPropagation()}>
+        {!full && (
+          <button class="btn btn-gold exp-map-new" onClick={() => onNew()}>
+            <Icon name="plus" size={12} />
+            {t('expediciones.mapa.nueva')}
+          </button>
+        )}
         <span class="map-level">×{view.z}</span>
         <button
           class="btn-icon"

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import { fogBuffer, mapBuffer, mapStyleFor } from '../../art/map';
 import { chainDef } from '../../core/chains';
 import { customOf } from '../../core/game';
-import type { GameState, Hero, Quest } from '../../core/model';
+import type { GameState, Heading, Hero, Quest } from '../../core/model';
 import { dangerClass } from '../../data/labels';
 import {
   KNOWN_RADIUS,
@@ -37,7 +37,7 @@ interface Props {
   /** Abre la ficha «Encargo en curso» de un grupo fuera. */
   onTrip: (missionId: string) => void;
   /** Abre el visor de una expedición (o, con null, la hoja de preparar una nueva). */
-  onExpedition: (id: string | null) => void;
+  onExpedition: (id: string | null, heading?: Heading) => void;
   /** Avisa al cambiar entre la comarca y «Más allá» (el título del panel cambia con él). */
   onWorld?: (world: boolean) => void;
 }
@@ -102,7 +102,12 @@ const scaleOf = (level: number) => Math.max(1, Math.round(level * dpr())) / dpr(
 /** Redondeo a píxeles del aparato, para que no se emborrone al mover. */
 const snap = (v: number) => Math.round(v * dpr()) / dpr();
 
-type Info = { kind: 'place'; name: string } | { kind: 'chain'; id: string } | { kind: 'tavern' };
+type Info =
+  | { kind: 'place'; name: string }
+  | { kind: 'chain'; id: string }
+  | { kind: 'tavern' }
+  /** Un grupo fuera, tocado en la lista: su ficha sobre el mapa (M6). */
+  | { kind: 'trip'; id: string };
 
 /** Punta de flecha en mitad de un tramo, apuntando hacia su final. */
 function arrow(a: { x: number; y: number }, b: { x: number; y: number }, inv = 1): string {
@@ -179,10 +184,20 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
   const [size, setSize] = useState({ w: 1, h: 1 });
   /** `l`: nivel de zoom (entero); `z`: su escala; `x`, `y`: dónde cae la esquina del dibujo. */
   const [view, setView] = useState({ l: 1, z: 1, x: 0, y: 0 });
-  /** La lista de grupos fuera, plegada (en vertical empieza plegada: el mapa, grande). */
-  const [trips, setTrips] = useState(
-    () => typeof window !== 'undefined' && window.innerWidth > window.innerHeight,
+  /**
+   * La hoja «Fuera» sobre el mapa (M6): asomada (la franja), a media altura o entera. En vertical
+   * empieza asomada (el mapa, grande); tumbado, la lista va al lado y empieza abierta.
+   */
+  const [sheet, setSheet] = useState<'peek' | 'half' | 'full'>(() =>
+    typeof window !== 'undefined' && window.innerWidth > window.innerHeight ? 'half' : 'peek',
   );
+  const trips = sheet !== 'peek';
+  const setTrips = (open: boolean) => setSheet(open ? 'half' : 'peek');
+  /** El asa de la hoja: tocar sube un escalón (y de entera, vuelve a asomada); arrastrar, sube o baja. */
+  const sheetDrag = useRef<{ y: number } | null>(null);
+  const ORDER = ['peek', 'half', 'full'] as const;
+  const stepSheet = (d: number) =>
+    setSheet((cur) => ORDER[Math.max(0, Math.min(2, ORDER.indexOf(cur) + d))]!);
   const [info, setInfo] = useState<Info | null>(null);
   /** El mapa de rumbos de las expediciones en lugar de la comarca. */
   const [world, setWorldState] = useState(false);
@@ -525,6 +540,42 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
         ),
       };
     }
+  } else if (info?.kind === 'trip') {
+    const m = game.missions.find((x) => x.id === info.id);
+    if (m) {
+      const pos = partyPos(m.quest.place, m.quest.days, m.daysLeft);
+      card = {
+        ...screen(pos.x, pos.y),
+        body: (
+          <>
+            <b class="map-card-title">{tx(m.quest.title)}</b>
+            <span class="row-sub">
+              {t('paneles.map.en_casa', {
+                vuelta: pos.back,
+                lugar: placeName(m.quest.place),
+                dawn_in: dawnIn(m.daysLeft),
+              })}
+            </span>
+            <span class="map-trip-faces mc-faces" aria-hidden="true">
+              {party(m).map((h) => (
+                <span key={h.id} class="map-trip-face">
+                  <Portrait
+                    look={lookOf(h)}
+                    marks={marksOf(h)}
+                    frame={heroFrame(h)}
+                    scale={1}
+                    alive={false}
+                  />
+                </span>
+              ))}
+            </span>
+            <button class="btn btn-gold mc-go" onClick={() => onTrip(m.id)}>
+              {m.waiting ? t('paneles.map.responder') : t('paneles.map.ver_viaje')}
+            </button>
+          </>
+        ),
+      };
+    }
   } else if (info?.kind === 'tavern') {
     const out = game.missions.reduce((n, m) => n + m.heroIds.length, 0);
     card = {
@@ -552,6 +603,20 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
       ),
     };
   }
+  /** Un grupo de la lista: el mapa vuela hasta él (por encima de la hoja) y sale su ficha. */
+  const showTrip = (id: string) => {
+    const m = game.missions.find((x) => x.id === id);
+    if (!m) return;
+    audio.play('select', 0.5);
+    if (world) setWorld(false);
+    const pos = partyPos(m.quest.place, m.quest.days, m.daysLeft);
+    // En vertical, con la hoja a media altura, el grupo queda en la parte de arriba que se ve.
+    const portrait = size.h > size.w;
+    if (portrait && sheet === 'full') setSheet('half');
+    const h = portrait ? size.h * 0.5 : size.h;
+    setView(centerOn(Math.max(view.l, 2), pos.x, pos.y, size.w, h));
+    setInfo({ kind: 'trip', id });
+  };
   const soonest = [...game.missions].sort((a, b) => a.daysLeft - b.daysLeft)[0];
   // Lo que espera respuesta, arriba (M2); y en la franja plegada, lo más urgente (M3).
   const sortedExps = [...exps].sort((a, b) => Number(!!b.pending) - Number(!!a.pending));
@@ -668,11 +733,15 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
   );
 
   return (
-    <div class={`map-wrap ${trips ? 'trips-open' : ''}`}>
+    <div class={`map-wrap ${trips ? 'trips-open' : ''} sheet-${sheet}`}>
       {/* El mapa y su leyenda, juntos: en horizontal, la leyenda va bajo el mapa, no al lado. */}
       <div class="map-main">
         {world && modes ? (
-          <ExpeditionMap game={game} onExpedition={(id) => onExpedition(id)}>
+          <ExpeditionMap
+            game={game}
+            onExpedition={(id) => onExpedition(id)}
+            onNew={(h) => onExpedition(null, h)}
+          >
             {modes}
           </ExpeditionMap>
         ) : (
@@ -1060,6 +1129,24 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
         )}
       </div>
       <section class="map-trips" aria-label={t('paneles.map.grupos_fuera_2')}>
+        {/* El asa de la hoja (en vertical): tocar o arrastrar para subirla o bajarla. */}
+        <button
+          class="map-sheet-handle"
+          aria-label={t(sheet === 'full' ? 'paneles.map.hoja_bajar' : 'paneles.map.hoja_subir')}
+          onPointerDown={(e) => {
+            sheetDrag.current = { y: e.clientY };
+          }}
+          onPointerUp={(e) => {
+            const d = sheetDrag.current;
+            sheetDrag.current = null;
+            if (!d) return;
+            const dy = e.clientY - d.y;
+            if (Math.abs(dy) > 24) stepSheet(dy < 0 ? 1 : -1);
+            else setSheet(sheet === 'full' ? 'peek' : ORDER[ORDER.indexOf(sheet) + 1]!);
+          }}
+        >
+          <i aria-hidden="true" />
+        </button>
         {/* Plegada (M3): las caras de quien está fuera, cada una abre su viaje, y lo más urgente. */}
         <div class="map-trips-bar">
           {!trips && outFaces.length > 0 && (
@@ -1204,7 +1291,7 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
                       titulo: tx(m.quest.title),
                       list_names: listNames(party(m).map((h) => h.name)),
                     })}
-                    onClick={() => onTrip(m.id)}
+                    onClick={() => showTrip(m.id)}
                   >
                     <span class="map-trip-faces" aria-hidden="true">
                       {party(m).map((h) => (

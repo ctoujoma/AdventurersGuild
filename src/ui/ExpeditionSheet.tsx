@@ -30,6 +30,8 @@ import { t } from '../textos';
 
 interface Props {
   game: GameState;
+  /** El rumbo ya elegido (al mandar desde el mapa, M5). */
+  start?: Heading;
   onClose: () => void;
   onSend: (
     heading: Heading,
@@ -53,8 +55,8 @@ const HEADING_ICON: Record<Heading, IconName> = {
  * La hoja de preparar una expedición: el rumbo (los que faltan, «En obras»), quién va (tope por
  * la sala de mapas) y cuántas raciones llevan (de la despensa), con los días de ida que dan.
  */
-export function ExpeditionSheet({ game, onClose, onSend, onDrink }: Props) {
-  const [heading, setHeading] = useState<Heading>('bosque');
+export function ExpeditionSheet({ game, start, onClose, onSend, onDrink }: Props) {
+  const [heading, setHeading] = useState<Heading>(start ?? 'bosque');
   const [sel, setSel] = useState<string[]>([]);
   const cap = partyCap(game);
   const n = Math.max(1, sel.length);

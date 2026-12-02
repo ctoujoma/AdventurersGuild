@@ -1,0 +1,32 @@
+# "What now?" (ui/nextStep.ts and ui/NextStep.tsx): the most useful thing right now, with its button.
+decidir: "Decide"
+siguiente: "Next tip"
+silenciar: "Mute the tips"
+cerrar: "Close"
+volver: "Show tips again"
+pedir: "What now? A tip"
+silenciados: "Tips muted. The “?” on the right gives you one whenever you like."
+nada: "Nothing urgent: all running smoothly."
+cuantos: "{i} of {n}"
+expedicion:
+  titulo: "The expedition {rumbo, select, bosque {to the forest} sierra {to the sierra} marismas {to the marshes} other {to the ruins}} asks"
+  sub: "{que, mayus}: {horas, plural, one {# h left} other {# h left}} to decide"
+jefe:
+  titulo: "A party faces its boss"
+  sub: "“{titulo}”: they await your word"
+asalto:
+  titulo: "Raid {cuando}, nobody on guard"
+  sub: "{banda, mayus} {varios, select, si {are coming} other {is coming}} for the till."
+  boton: "Guard"
+pago:
+  titulo: "{dias, plural, =0 {Payday is today} other {Payday is tomorrow}} and you're {faltan} short"
+  sub: "Sell something from the chest or collect what's ready."
+  boton: "See"
+cola:
+  titulo: "{que, select, food {The kitchen} other {The cellar}} is nearly full"
+  sub: "{n} of {cap}: once full, it stops"
+  boton: "Collect"
+ociosos:
+  titulo: "{n, plural, one {One hero at home with no quest} other {# heroes at home with no quest}}"
+  sub: "{n, plural, one {There's a quest that suits them} other {There are # quests that suit them}}"
+  boton: "Board"
