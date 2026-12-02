@@ -302,7 +302,7 @@ function vermin(rng: Rng): FoeArt {
   return limoOf(rng);
 }
 
-/** El limo (aún con el dibujo de siempre: falta su hoja), de uno de sus tres colores. */
+/** El limo de siempre (el de la tira ya es calco: `limoArt`, `art/expFoes.ts`). */
 function limoOf(rng: Rng): FoeArt {
   const [body, light, deep] = pick(rng, [
     [P.lime, P.lemon, P.leaf],
@@ -320,11 +320,6 @@ function limoOf(rng: Rng): FoeArt {
     },
   );
   return { kind: 'alimana', what: 'limo', poses, foot: 11, chest: 7, span: 18, big: false };
-}
-
-/** Un limo de la tira (la rata y la araña ya son calcos: `world/tripStrip.ts`). */
-export function limoArt(seed: string): FoeArt {
-  return limoOf(new Rng(`limo-${seed}`));
 }
 
 function undead(rng: Rng): FoeArt {

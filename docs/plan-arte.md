@@ -113,7 +113,11 @@ npm run build`.
       tamaño de alimaña (`encoge.directo`, ~35 × 18 px, como la rata), en tres colores (morada,
       parda, azulada). En la tira, las alimañas: rata calcada (la de las ruinas), araña calcada y
       el limo de siempre (`limoArt`); el bestiario cuenta la familia hecha solo cuando lo está todo.
-- [ ] **Siguiente:** el limo de la tira (falta su hoja). Luego, VFX por enemigo.
+- [x] **Limo de la tira** (usuario, 2 de diciembre; `limo_calco.py`, hoja `34.webp` en rejilla con
+      fondo transparente): a tamaño de alimaña (`encoge.directo`, ~25 × 16 px), sin las motas
+      oscuras de los bordes de las celdas; verde (el de la hoja), azul y rosa (`retone`). Con él,
+      la conversión a calco, completa (36 de 36).
+- [ ] **Siguiente:** VFX por enemigo (y en el bestiario).
 - **Tabla de progreso y plan por puntos** (usuario: «después de cada avance con enemigos, vuelve a
   entregarme esa tabla»; «añade la tabla al bestiario y la vamos actualizando ahí»): sección
   «Progreso de la conversión» del Bestiario del Jarro. Sale sola de las fichas al regenerar
