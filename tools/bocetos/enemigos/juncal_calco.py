@@ -1,7 +1,7 @@
 """La Reina del Juncal (guardiana de las marismas), calcada de la hoja del usuario (`31.webp`, fondo
 transparente): fila 1, quieta (6); fila 2, ataque (6: alza el cetro, lo echa atrás, lo clava al
-frente dos veces y vuelve); fila 3, herida (4); fila 4, muere (5: pierde la corona y el cetro, cae
-de espaldas y queda tendida).
+frente dos veces y vuelve); fila 3, herida (4). La muerte (5: suelta el cetro, cae de espaldas y
+queda tendida), de la tira corregida `33.png`.
 
 A su tamaño (`rejilla.py`, ~2,66 px por píxel). Alineada por los pies: el centro del bajo del
 vestido, sin el cetro (que llega al suelo por delante); las tendidas, por el centro de su cuerpo
@@ -19,13 +19,17 @@ BOX = [(30, 11, 197, 195), (258, 11, 425, 195), (487, 11, 654, 195), (716, 11, 8
        (946, 11, 1112, 195), (1174, 11, 1339, 195),
        (34, 197, 220, 384), (235, 197, 436, 384), (456, 197, 694, 384), (701, 197, 948, 384),
        (963, 197, 1130, 384), (1175, 197, 1344, 384),
-       (111, 387, 307, 574), (453, 387, 602, 574), (762, 387, 951, 574), (1115, 387, 1256, 574),
-       (31, 570, 272, 763), (298, 590, 540, 763), (556, 625, 800, 763), (834, 668, 1081, 763),
-       (1101, 668, 1348, 763)]
-SUELO = [196] * 6 + [385] * 6 + [575] * 4 + [764] * 5
+       (111, 387, 307, 574), (453, 387, 602, 574), (762, 387, 951, 574), (1115, 387, 1256, 574)]
+SUELO = [196] * 6 + [385] * 6 + [575] * 4
+# La muerte, de la tira corregida (usuario, 1 de diciembre: `33.png`, «tenía unos fallos»): no
+# pierde la corona y queda tendida con la cabeza atrás. Misma escala que la hoja.
+im2, fg2 = cargar(S + '/images/33.png')
+BOX2 = [(28, 1, 269, 189), (295, 12, 510, 189), (553, 45, 797, 189), (823, 99, 1070, 190),
+        (1092, 99, 1339, 190)]
+SUELO2 = [191] * 5
 CAE, TENDIDA = 17, (18, 19, 20)
 
-fr = paleta(calca(im, fg, BOX, SUELO, P), 36)
+fr = paleta(calca(im, fg, BOX, SUELO, P) + calca(im2, fg2, BOX2, SUELO2, P), 36)
 
 
 def cetro(c):
