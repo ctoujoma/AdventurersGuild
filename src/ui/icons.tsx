@@ -488,6 +488,17 @@ const ICONS = {
     '.oGooGooo.',
     '.kkkkkkkk.',
   ],
+  calendario: [
+    '.k.....k.',
+    'kkkkkkkkk',
+    'kRRRRRRRk',
+    'kRRRRRRRk',
+    'knnnnnnnk',
+    'knbnbnbnk',
+    'knnnnnnnk',
+    'knbnbnRnk',
+    'kkkkkkkkk',
+  ],
   barril: [
     '..kkkkkk..',
     '.kcrccrck.',

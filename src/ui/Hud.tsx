@@ -6,16 +6,23 @@ import { beerCap, dailyYield, foodCap, hungryTonight } from '../core/larder';
 import { goldCap, vaultFull } from '../core/vault';
 import { listNames } from './text';
 import { rankUnlocks } from '../core/ranks';
-import { dawnIn, nightIn, shortDawn } from './when';
+import { dawnIn, shortDawn } from './when';
 import type { GameState, Report } from '../core/model';
 import { Counter } from './Counter';
 import { Icon } from './icons';
 import { AlertBell, type BellView } from './AlertBell';
-import type { Notice } from './alerts';
-import { bandParams } from '../data/raids';
+import type { Go, Notice } from './alerts';
+import { weekOf, nextEvent } from './calendar';
+import { BASIC, MATERIAL_LIST, matCap, matOf, storeLevel } from '../core/materials';
+import { MatIcon } from './mats';
+import { potionCap } from '../core/crafting';
+import { potionIcon } from '../art/items';
+import { BufferImage } from './BufferImage';
 import { t } from '../textos';
 
-type Tip = 'oro' | 'rep' | 'comida' | 'cerveza' | 'pago' | 'asalto';
+type Tip = 'oro' | 'rep';
+/** Lo que se despliega bajo la barra: la despensa, los almacenes o la semana. */
+type Pop = 'despensa' | 'almacen' | 'semana';
 
 /**
  * Barra superior: día, nombre y rango del gremio, oro, reputación, comida, cerveza y próximo pago. Al tocar
@@ -39,6 +46,7 @@ export function Hud({
   onHistory,
   bell,
   onBell,
+  onGo,
 }: {
   game: GameState;
   onSettings: () => void;
@@ -56,7 +64,14 @@ export function Hud({
   onHistory: () => void;
   bell: BellView | null;
   onBell: (v: BellView | null) => void;
+  /** Tocar algo del calendario lleva a lo suyo. */
+  onGo: (g: Go) => void;
 }) {
+  const [pop, setPop] = useState<Pop | null>(null);
+  const flip = (p: Pop) => {
+    audio.play(pop === p ? 'close' : 'open', 0.5);
+    setPop((cur) => (cur === p ? null : p));
+  };
   const [gear, setGear] = useState(false);
   useEffect(() => {
     if (!gear) return;
@@ -93,7 +108,6 @@ export function Hud({
   }, [tip]);
   const toggle = (t: Tip) => setTip((cur) => (cur === t ? null : t));
   const left = pay ? pay.day - game.day : 0;
-  const nights = game.raid ? Math.max(0, game.raid.day - game.day) : 0;
   const when = dawnIn(left);
   const made = dailyYield(game);
   const opens = nr ? rankUnlocks(RANKS.indexOf(nr)) : [];
@@ -113,38 +127,26 @@ export function Hud({
           abre: listNames(opens),
         })
       : t('barra.hud.reputacion_ya_sois_el', { fama: game.rep }),
-    comida: t('barra.hud.raciones_de_que_caben', {
-      raciones: game.food,
-      cabe: foodCap(game.building),
-      hace: made.food,
-      sin_cena: hungry,
-    }),
-    cerveza: t('barra.hud.jarras_de_que_caben', {
-      jarras: game.beer,
-      cabe: beerCap(game.building),
-      saca: made.beer,
-    }),
-    pago: !pay
-      ? ''
-      : pay.amount
-        ? t('barra.hud.proximo_pago_el_dia', {
-            dia: pay.day,
-            when,
-            deuda: pay.amount,
-            salarios: due - pay.amount,
-            total: due,
-            no_llega: short,
-          })
-        : t('barra.hud.salarios_del_dia_monedas', {
-            dia: pay.day,
-            when,
-            total: due,
-            no_llega: short,
-          }),
-    asalto: game.raid
-      ? t('asaltos.aviso_barra', bandParams(game.raid.band, { cuando: nightIn(nights) }))
-      : '',
   };
+  // Despensa y almacenes (F3) y la semana (I4).
+  const foodMax = foodCap(game.building);
+  const beerMax = beerCap(game.building);
+  const potMax = potionCap(game);
+  const mats = MATERIAL_LIST.filter(
+    (m) => BASIC.includes(m) || matOf(game, m) > 0 || matCap(game, m) > 0,
+  );
+  const stores = game.building.rooms.filter((r) => r.type === 'almacen' && r.level > 0).length;
+  const matsFull = mats.some((m) => matCap(game, m) > 0 && matOf(game, m) >= matCap(game, m));
+  const week = weekOf(game);
+  const next = nextEvent(week, game.day);
+  const payBad = close && short;
+  const raidSoon = !!game.raid?.warned;
+  const calCls = raidSoon || payBad ? 'danger' : close || short ? 'warn' : '';
+  const capBar = (v: number) => (
+    <i class="hud-cap" aria-hidden="true">
+      <i style={{ width: `${Math.round(Math.max(0, Math.min(1, v)) * 100)}%` }} />
+    </i>
+  );
   return (
     <header class="hud">
       <div class="hud-day">
@@ -164,8 +166,11 @@ export function Hud({
           aria-expanded={tip === 'oro'}
           onClick={() => toggle('oro')}
         >
-          <Icon name="coin" size={16} />
-          <Counter value={game.gold} />
+          <span class="hud-num">
+            <Icon name="coin" size={16} />
+            <Counter value={game.gold} />
+          </span>
+          {capBar(game.gold / Math.max(1, goldCap(game)))}
         </button>
         <button
           class="hud-stat"
@@ -173,59 +178,47 @@ export function Hud({
           aria-expanded={tip === 'rep'}
           onClick={() => toggle('rep')}
         >
-          <Icon name="star" size={16} />
-          <Counter value={game.rep} />
+          <span class="hud-num">
+            <Icon name="star" size={16} />
+            <Counter value={game.rep} />
+          </span>
+          {capBar(nr ? game.rep / Math.max(1, nr.at) : 1)}
         </button>
         <button
           data-food
-          class={`hud-stat ${hungry ? 'warn' : ''}`}
-          aria-label={tips.comida}
-          aria-expanded={tip === 'comida'}
-          onClick={() => toggle('comida')}
+          data-beer
+          class={`hud-stat hud-pick ${hungry ? 'warn' : ''} ${pop === 'despensa' ? 'is-open' : ''}`}
+          aria-label={t('barra.hud.despensa', { raciones: game.food, jarras: game.beer })}
+          aria-expanded={pop === 'despensa'}
+          onClick={() => flip('despensa')}
         >
           <Icon name="pan" size={16} />
           <Counter value={game.food} />
+          <span class="hud-caret" aria-hidden="true">
+            ▾
+          </span>
         </button>
         <button
-          data-beer
-          class="hud-stat"
-          aria-label={tips.cerveza}
-          aria-expanded={tip === 'cerveza'}
-          onClick={() => toggle('cerveza')}
+          class={`hud-stat hud-pick ${matsFull ? 'warn' : ''} ${pop === 'almacen' ? 'is-open' : ''}`}
+          aria-label={t('barra.hud.almacenes', { n: stores })}
+          aria-expanded={pop === 'almacen'}
+          onClick={() => flip('almacen')}
         >
-          <Icon name="jarra" size={16} />
-          <Counter value={game.beer} />
+          <Icon name="barril" size={16} />
+          <span class="hud-caret" aria-hidden="true">
+            ▾
+          </span>
         </button>
-        {pay && (
-          <button
-            class={`hud-stat ${close && short ? 'danger' : close || short ? 'warn' : ''}`}
-            aria-label={tips.pago}
-            aria-expanded={tip === 'pago'}
-            onClick={() => toggle('pago')}
-          >
-            <Icon name="pergamino" size={16} />
-            <b>{due}</b>
-            <small class="hud-due">{shortDawn(left)}</small>
-          </button>
-        )}
-        {game.raid?.warned && (
-          <button
-            class="hud-stat danger raid-warn"
-            aria-label={tips.asalto}
-            aria-expanded={tip === 'asalto'}
-            onClick={() => toggle('asalto')}
-          >
-            <Icon name="flag" size={16} />
-            {nights <= 1 ? (
-              <b>{t('barra.hud.hoy')}</b>
-            ) : (
-              <>
-                <b>{nights}</b>
-                <small class="hud-due">{t('barra.hud.noches', { n: nights })}</small>
-              </>
-            )}
-          </button>
-        )}
+        <button
+          class={`hud-stat hud-pick hud-cal ${calCls} ${pop === 'semana' ? 'is-open' : ''}`}
+          aria-label={t('barra.hud.semana', { hay: !!next, dias: next?.in ?? 0 })}
+          aria-expanded={pop === 'semana'}
+          onClick={() => flip('semana')}
+        >
+          <Icon name="calendario" size={16} />
+          {next && <small class="hud-due">{shortDawn(next.in)}</small>}
+          {(raidSoon || payBad) && <i class="hud-dot" aria-hidden="true" />}
+        </button>
         <AlertBell
           alerts={alerts}
           onGo={onAlert}
@@ -273,6 +266,106 @@ export function Hud({
           )}
         </div>
       </div>
+      {pop === 'despensa' && (
+        <div class="hud-pop" role="dialog" aria-label={t('barra.hud.despensa_titulo')}>
+          <h5>{t('barra.hud.despensa_titulo')}</h5>
+          <div class="hud-res">
+            <Icon name="pan" size={16} />
+            <span>{t('barra.hud.raciones')}</span>
+            <b>
+              {game.food}/{foodMax}
+            </b>
+            {capBar(game.food / Math.max(1, foodMax))}
+            <small>{t('barra.hud.raciones_dia', { hace: made.food, sin_cena: hungry })}</small>
+          </div>
+          <div class="hud-res">
+            <Icon name="jarra" size={16} />
+            <span>{t('barra.hud.jarras')}</span>
+            <b>
+              {game.beer}/{beerMax}
+            </b>
+            {capBar(game.beer / Math.max(1, beerMax))}
+            <small>{t('barra.hud.jarras_dia', { saca: made.beer })}</small>
+          </div>
+          {(potMax > 0 || (game.potions ?? 0) > 0) && (
+            <div class="hud-res">
+              <BufferImage buf={potionIcon()} scale={1} />
+              <span>{t('barra.hud.pociones')}</span>
+              <b>
+                {game.potions ?? 0}/{potMax}
+              </b>
+            </div>
+          )}
+        </div>
+      )}
+      {pop === 'almacen' && (
+        <div class="hud-pop" role="dialog" aria-label={t('barra.hud.almacenes_titulo')}>
+          <h5>{t('barra.hud.almacenes_titulo')}</h5>
+          <p class="hud-pop-line">
+            {storeLevel(game)
+              ? t('barra.hud.almacenes_hay', { n: stores, cabe: matCap(game, 'hierro') })
+              : t('barra.hud.almacenes_sin', { cabe: matCap(game, 'hierro') })}
+          </p>
+          {mats.map((m) => {
+            const cap = matCap(game, m);
+            const n = matOf(game, m);
+            return (
+              <div key={m} class={`hud-res ${cap > 0 && n >= cap ? 'is-full' : ''}`}>
+                <MatIcon m={m} size={16} />
+                <span>{t(`materiales.${m}.nombre`)}</span>
+                <b>{cap > 0 ? `${n}/${cap}` : n}</b>
+                {cap > 0 && capBar(n / cap)}
+              </div>
+            );
+          })}
+        </div>
+      )}
+      {pop === 'semana' && (
+        <div class="hud-pop hud-week" role="dialog" aria-label={t('barra.hud.semana_titulo')}>
+          <h5>{t('barra.hud.semana_titulo')}</h5>
+          <div class="hud-days">
+            {week.map((d) => (
+              <div key={d.day} class={`hud-day-col ${d.day === game.day ? 'is-today' : ''}`}>
+                <b>{d.day === game.day ? t('barra.calendario.hoy') : d.day}</b>
+                {d.items.map((it, i) => (
+                  <button
+                    key={i}
+                    class={`hud-ev is-${it.k}`}
+                    title={it.detail ? `${it.text}: ${it.detail}` : it.text}
+                    onClick={() => {
+                      setPop(null);
+                      onGo(it.go);
+                    }}
+                  >
+                    <Icon name={it.icon} size={12} />
+                    <span>{it.text}</span>
+                    {it.detail && <small>{it.detail}</small>}
+                  </button>
+                ))}
+              </div>
+            ))}
+          </div>
+          {pay && (
+            <p class="hud-pop-line">
+              {pay.amount
+                ? t('barra.hud.proximo_pago_el_dia', {
+                    dia: pay.day,
+                    when,
+                    deuda: pay.amount,
+                    salarios: due - pay.amount,
+                    total: due,
+                    no_llega: short,
+                  })
+                : t('barra.hud.salarios_del_dia_monedas', {
+                    dia: pay.day,
+                    when,
+                    total: due,
+                    no_llega: short,
+                  })}
+            </p>
+          )}
+        </div>
+      )}
       {tip && tips[tip] && (
         <p class="hud-tip" role="status" onClick={() => setTip(null)}>
           {tips[tip]}

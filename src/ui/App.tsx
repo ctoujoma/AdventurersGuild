@@ -1372,6 +1372,7 @@ export function App() {
   return (
     <div class="game">
       <Hud
+        onGo={goTo}
         game={passing ? sceneGame : game}
         onSettings={() => setSettingsOpen(true)}
         onSaves={() => setSaveMenu(true)}
