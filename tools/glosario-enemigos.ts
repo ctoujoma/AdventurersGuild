@@ -8,6 +8,7 @@ import { png } from './visor-png';
 import {
   aranaArt,
   contrabandistaArt,
+  limoArt,
   saqueadorArt,
   trolArt,
   deathOf,
@@ -17,7 +18,7 @@ import {
 } from '../src/art/expFoes';
 import { CALCOS } from '../src/art/expCalcos';
 import { bossArtFor } from '../src/art/bossCalco';
-import { foeArt, limoArt, type FoeArt } from '../src/art/foes';
+import { foeArt, type FoeArt } from '../src/art/foes';
 import type { BossArt } from '../src/art/bosses';
 import { PixelBuffer, alpha, rgba } from '../src/art/pixel';
 import { createHash } from 'node:crypto';
@@ -529,6 +530,7 @@ const STRIP_FROM: Partial<Record<FoeKind, { art: () => FoeArt; as: string }[]>> 
   alimana: [
     { art: () => expFoeArt('ruinas', 2).art, as: 'las ratas: la rata de las ruinas' },
     { art: () => aranaArt(), as: 'las arañas, calcadas de su hoja (moradas, pardas o azuladas)' },
+    { art: () => limoArt(), as: 'los limos, calcados de su hoja (verdes, azules o rosas)' },
   ],
   grande: [
     { art: () => expFoeArt('sierra', 3).art, as: 'el trol de piedra: el gigante de la sierra' },
@@ -546,26 +548,12 @@ const strip: Entry[] = KINDS.flatMap((k): Entry[] => {
     where: [`Encargos: enemigos de la tira del viaje (${from.as})`, ...fam],
     anims: foeAnims(from.art()),
   }));
-  // Lo que aún sale con el dibujo viejo: las familias sin calco y, de las alimañas, los limos.
+  // Lo que aún sale con el dibujo viejo: las familias sin calco.
   const old = calcos.length
     ? []
     : [{ name, where: ['Encargos: enemigos de la tira del viaje', ...fam] }];
-  const limos: Entry[] =
-    k === 'alimana'
-      ? [
-          {
-            name,
-            calco: false,
-            where: [
-              'Encargos: enemigos de la tira del viaje (los limos: aún el dibujo de siempre)',
-            ],
-            anims: foeAnims(limoArt('glosario')),
-          },
-        ]
-      : [];
   return [
     ...calcos,
-    ...limos,
     ...old.map((o) => ({ ...o, calco: false, anims: foeAnims(foeArt(k, 'glosario')) })),
   ];
 });

@@ -919,6 +919,42 @@ export function aranaArt(piel = 0): FoeArt {
   return a;
 }
 
+const limos = new Map<number, FoeArt>();
+/** Los colores del limo, como los de siempre: verde (el de la hoja), azul y rosa. */
+const BABAS: ((r: readonly string[]) => readonly string[])[] = [
+  (r) => r,
+  (r) => recolor(r, { hue: 192, sat: 1, lift: 0.06 }),
+  (r) => r.map((h) => retone(h, { hue: 348, sat: 0.5, l0: 0.2, l1: 0.97, gamma: 0.62 })),
+];
+
+/**
+ * El limo de la tira (alimaña; hoja del usuario, 2 de diciembre; `limo_calco.py`, a tamaño de
+ * alimaña): respira y se aplasta; se estira, se lanza y cae salpicando; herido, se encoge; al morir
+ * se derrite en un charco que se seca en gotas.
+ */
+export function limoArt(baba = 0): FoeArt {
+  const k = ((baba % BABAS.length) + BABAS.length) % BABAS.length;
+  let a = limos.get(k);
+  if (!a) {
+    a = calcoArt(
+      'alimana',
+      'limo',
+      { idle: 0, idle2: 1, walk1: 0, walk2: 2, windup: 8, strike: 10, hurt: 16, down: 25 },
+      false,
+      {
+        idle: [0, 1, 2, 3, 4, 5, 6],
+        windup: [7, 8],
+        strike: [9, 10, 11, 12],
+        hurt: [14, 15, 16, 17],
+        down: [20, 21, 22, 23, 24, 25],
+      },
+      k ? { ramp: BABAS[k] } : {},
+    );
+    limos.set(k, a);
+  }
+  return a;
+}
+
 let juncal: FoeArt | undefined;
 
 /**
