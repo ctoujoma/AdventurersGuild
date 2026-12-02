@@ -279,6 +279,12 @@ roomcustom:
   ahora: "Now: {nombre}"
   pct: "{pct}%"
 room:
+  col_ahora: "Now"
+  nivel_n: "Level {n}"
+  que_da_mejorar: "What upgrading gives"
+  arreglar_sala: "Repair: {sala}"
+  mejorar_a: "{sala}: up to level {n}"
+  cancelar: "Cancel"
   no_hay_hueco_libre: "there's no free slot next to it."
   tareas: "Tasks"
   tablon: "Board"
@@ -600,3 +606,8 @@ ausente:
   camino: "{n, plural, one {{nombre} is} other {They are}} on the way: work starts as soon as {n, plural, one {they arrive} other {they arrive}}."
   descansa: "Off hours: {n, plural, one {{nombre} rests} other {they rest}} until tomorrow."
   no_esta: "{n, plural, one {{nombre} is not} other {They are not}} in the room right now."
+roomcard:
+  salon: "★ Appeal {atractivo} · {atendidos} of {total} served"
+  cola: "{que, select, food {Rations} other {Jugs}} ready: {n} of {cap}"
+  nivel: "level {n} of {max}"
+  ver: "See the whole room"

@@ -88,6 +88,7 @@ import { TripSheet } from './TripSheet';
 import { ExpeditionSheet } from './ExpeditionSheet';
 import { ExpeditionView } from './ExpeditionView';
 import { NextStep } from './NextStep';
+import { RoomCard } from './RoomCard';
 import { nextSteps } from './nextStep';
 import { ExpIntro } from './ExpIntro';
 import { ExpFightReplay } from './ExpFightReplay';
@@ -197,6 +198,13 @@ export function App() {
   const [tripId, setTripId] = useState<string | null>(null);
   /** Expediciones: la hoja de preparar una (`'nueva'`) o el visor de una fuera (su id). */
   const [expId, setExpId] = useState<string | null>(null);
+  /** La sala tocada en la escena: su tarjeta al lado (I6); y si la ficha abre con «Mejorar». */
+  const [cardRoom, setCardRoom] = useState<string | null>(null);
+  const [askUp, setAskUp] = useState(false);
+  useEffect(() => {
+    if (panel) setCardRoom(null);
+    if (panel !== 'sala') setAskUp(false);
+  }, [panel]);
   /** El rumbo con el que abre la hoja de una expedición nueva (desde su ficha del mapa, M5). */
   const [expStart, setExpStart] = useState<Heading | undefined>(undefined);
   /** El mapa enseña «Más allá» (los rumbos) en vez de la comarca: cambia el título del panel. */
@@ -704,8 +712,11 @@ export function App() {
         works.select(id.slice(5));
         return;
       }
-      setRoomId(id.slice(5));
-      openPanel('sala');
+      // Con el tutorial, la ficha entera (sus pasos la piden); si no, la tarjeta junto a la sala (I6).
+      if (tutorialOn(gameRef.current)) {
+        setRoomId(id.slice(5));
+        openPanel('sala');
+      } else setCardRoom(id.slice(5));
     }
   };
 
@@ -1747,7 +1758,25 @@ export function App() {
           />
         )}
         {!panel && works.planning && <WorksBar works={works} onMore={() => openPanel('gremio')} />}
-        {!panel && !game.over && !works.pick && !works.planning && !passing && (
+        {!panel && !works.planning && cardRoom && scene.current && (
+          <RoomCard
+            scene={scene.current}
+            game={game}
+            roomId={cardRoom}
+            onAct={(a) => {
+              audio.play('coin', 0.6);
+              dispatch(a);
+            }}
+            onOpen={(id, up) => {
+              setCardRoom(null);
+              setAskUp(!!up);
+              setRoomId(id);
+              openPanel('sala');
+            }}
+            onClose={() => setCardRoom(null)}
+          />
+        )}
+        {!panel && !game.over && !works.pick && !works.planning && !passing && !cardRoom && (
           <NextStep
             steps={steps}
             muted={!settings.tips}
@@ -1866,6 +1895,7 @@ export function App() {
             <RoomPanel
               game={works.view}
               roomId={roomId}
+              askUpgrade={askUp}
               onUpgrade={(id) =>
                 works.planning
                   ? works.work({ type: 'upgradeRoom', id }) && openPanel(null)

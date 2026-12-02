@@ -283,6 +283,12 @@ roomcustom:
   ahora: "Ahora: {nombre}"
   pct: "{pct} %"
 room:
+  col_ahora: "Ahora"
+  nivel_n: "Nivel {n}"
+  que_da_mejorar: "Qué da mejorar"
+  arreglar_sala: "Arreglar: {sala}"
+  mejorar_a: "{sala}: subir a nivel {n}"
+  cancelar: "Cancelar"
   no_hay_hueco_libre: "no hay hueco libre al lado."
   tareas: "Tareas"
   tablon: "Tablón"
@@ -605,3 +611,8 @@ ausente:
   camino: "{n, plural, one {{nombre} viene} other {Vienen}} de camino: en cuanto {n, plural, one {llegue} other {lleguen}}, se pone en marcha."
   descansa: "Fuera de la jornada: {n, plural, one {{nombre} descansa} other {descansan}} hasta mañana."
   no_esta: "{n, plural, one {{nombre} no está} other {No están}} ahora en la sala."
+roomcard:
+  salon: "★ Atractivo {atractivo} · {atendidos} de {total} atendidos"
+  cola: "{que, select, food {Raciones} other {Jarras}} hechas: {n} de {cap}"
+  nivel: "nivel {n} de {max}"
+  ver: "Ver la sala entera"

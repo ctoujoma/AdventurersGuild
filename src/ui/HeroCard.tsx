@@ -18,7 +18,6 @@ import { SKILLS, attr, moraleBand, skill, type SkillId } from '../core/party';
 import { CLASS_NAMES, MORALE_INFO, statusLabel } from '../data/labels';
 import { HIDDEN_TRAIT_HINT, TRAIT_INFO, traitLabel } from '../data/traits';
 import { slotIcon } from '../art/materials';
-import { itemIcon } from '../art/items';
 import { RARITY_NAMES, itemEffect, itemName } from '../data/items';
 import { BufferImage } from './BufferImage';
 import { gearHintText, upgradesFor } from './gearHint';
@@ -34,8 +33,8 @@ import { Portrait } from './Portrait';
 import { PotionIcon } from './PotionIcon';
 import { heroFrame, lookOf, marksOf, memberOf } from './view';
 import { GARMENTS, TINTS, TINT_IDS, type Dress, type GarmentId, type TintId } from '../data/custom';
-import { SLOTS, SLOT_NAMES, gearList, shownItem, slotOf, type Slot } from '../core/gear';
-import { idText, t, tx } from '../textos';
+import { SLOTS, SLOT_NAMES, slotOf, type Slot } from '../core/gear';
+import { t, tx } from '../textos';
 
 interface Props {
   game: GameState;
@@ -214,17 +213,20 @@ function GearDoll({
   canGear,
   onEquip,
   onUnequip,
+  start,
 }: {
   game: GameState;
   hero: Hero;
   canGear: boolean;
   onEquip: (itemId: string) => void;
   onUnequip: (slot: Slot) => void;
+  /** En la ventana de equipar (U12): la ranura elegida, sin la fila de ranuras y con el retrato. */
+  start?: Slot;
 }) {
   // Las ranuras con algo mejor en el arcón llevan marca; al abrir, la primera de ellas.
   const better = new Set(upgradesFor(game, h).map((u) => u.slot));
   const [sel, setSel] = useState<Slot | null>(
-    SLOTS.find((x) => better.has(x)) ?? SLOTS.find((x) => !h.worn?.[x]) ?? 'arma',
+    start ?? SLOTS.find((x) => better.has(x)) ?? SLOTS.find((x) => !h.worn?.[x]) ?? 'arma',
   );
   const was = sel ? h.worn?.[sel] : undefined;
   const fits = sel ? gearInStock(game).filter((it) => slotOf(it) === sel) : [];
@@ -251,9 +253,43 @@ function GearDoll({
         {x.k} {x.now} → {x.then}
       </span>
     ));
+  // El retrato ya pinta el equipo: antes y con lo elegido puesto (o sin lo de la ranura).
+  const after = sel ? { ...h.worn, [sel]: picked } : h.worn;
+  if (sel && !picked && after) delete after[sel];
+  const preview = start && sel && (
+    <div class="equip-prev" aria-hidden="true">
+      <span>
+        <Portrait
+          look={lookOf(h)}
+          marks={marksOf(h)}
+          frame={heroFrame(h)}
+          scale={2}
+          alive={false}
+        />
+        <small>{t('ficha.herocard.ahora')}</small>
+      </span>
+      <b class="equip-arrow">→</b>
+      <span class={picked ? 'is-new' : ''}>
+        <Portrait
+          look={lookOf(h)}
+          marks={marksOf(picked ? { ...h, worn: after } : h)}
+          frame={heroFrame(h)}
+          scale={2}
+          alive={false}
+        />
+        <small>{picked ? itemName(picked) : t('ficha.herocard.elige_abajo')}</small>
+      </span>
+    </div>
+  );
   return (
     <div class="doll">
-      <div class="doll-slots" role="radiogroup" aria-label={t('ficha.herocard.equipo')}>
+      {preview}
+      <div
+        class="doll-slots"
+        role="radiogroup"
+        aria-label={t('ficha.herocard.equipo')}
+        hidden={!!start}
+      >
         {SLOTS.map((sl) => {
           const it = h.worn?.[sl];
           return (
@@ -381,6 +417,14 @@ const ATTRS = [
   ['M', t('ficha.herocard.mente')],
 ] as const;
 
+/** El signo de cada rasgo, además del color (V5): * sabe hacer, + le ayuda, − le estorba. */
+const SIGN: Record<string, string> = {
+  'trait-perk': '* ',
+  'trait-pos': '+ ',
+  'trait-neg': '− ',
+  'trait-mix': '± ',
+};
+
 /** Lo que se ha desplegado debajo de los botones: la tarea o el equipo. */
 type Open = 'trabajo' | 'equipo' | null;
 
@@ -410,6 +454,8 @@ export function HeroCard({
   onDrink,
 }: Props) {
   const [open, setOpen] = useState<Open>(null);
+  /** La ventana de equipar, abierta en una ranura (U12). */
+  const [equipSlot, setEquipSlot] = useState<Slot | null>(null);
   /** La ropa que se está mirando en «Ropa y colores» (el retrato la enseña). */
   const [draft, setDraft] = useState<Dress>(h.dress ?? {});
   /** Pestaña: la ficha de siempre o «Ropa y colores». */
@@ -427,8 +473,6 @@ export function HeroCard({
   const [chip, setChip] = useState<string | null>(null);
   const [history, setHistory] = useState(false);
   const [confirm, setConfirm] = useState(false);
-  const worn = gearList(h);
-  const wornShown = shownItem(h);
   const canGear = !candidate && (h.status === 'ok' || h.status === 'herido');
   // Equipo olvidado: lo mejor del arcón para sus ranuras (marca en el botón del equipo).
   const ups = candidate ? [] : upgradesFor(game, h);
@@ -735,75 +779,97 @@ export function HeroCard({
                       <span class="act-label">{task}</span>
                     </button>
                   )}
-                  {!candidate && (
-                    <button
-                      data-tut="equipo"
-                      class={`act ${wornShown ? 'on' : ''}`}
-                      aria-expanded={open === 'equipo'}
-                      aria-label={t('ficha.herocard.equipo_de', {
-                        n: worn.length,
-                        de: SLOTS.length,
-                        objetos: worn.map(itemName),
-                        hay_pista: !!gearHint,
-                        pista: gearHint ?? '',
-                      })}
-                      {...(gearHint ? help(gearHint) : {})}
-                      onClick={() => toggle('equipo')}
-                    >
-                      {gearHint && (
-                        <span class="gear-mark act-mark" aria-hidden="true">
-                          <Icon name="cofre" size={10} />
-                        </span>
-                      )}
-                      <span class="act-slots" aria-hidden="true">
-                        {SLOTS.map((sl) => {
-                          const it = h.worn?.[sl];
-                          return (
-                            <span
-                              key={sl}
-                              class={`act-slot ${it ? `tier-${tierOf(it.rarity)}` : 'is-empty'} ${ups.some((u) => u.slot === sl) ? 'has-better' : ''}`}
-                            >
-                              <BufferImage
-                                buf={
-                                  it
-                                    ? itemIcon(
-                                        it.icon ?? SILHOUETTE[sl],
-                                        it.rarity,
-                                        it.plus,
-                                        idText(it.name),
-                                      )
-                                    : slotIcon(sl, 16)
-                                }
-                                scale={1}
-                              />
-                            </span>
-                          );
-                        })}
-                      </span>
-                      {t('ficha.herocard.equipo')}
-                    </button>
-                  )}
                   <button
                     class="act"
                     onClick={onLocate}
                     {...help(t('ficha.herocard.ver_donde_esta_en'))}
                   >
                     <Icon name="home" size={18} />
-                    {t('ficha.herocard.ver')}
+                    {t('ficha.herocard.buscar')}
                   </button>
+                </div>
+              )}
+              {/* El equipo, a la vista (U12): tres casillas que abren la ventana de equipar. */}
+              {!candidate && !gone && (
+                <div
+                  class="gear-row"
+                  data-tut="equipo"
+                  {...(gearHint ? help(gearHint) : {})}
+                  role="group"
+                  aria-label={t('ficha.herocard.equipo')}
+                >
+                  {SLOTS.map((sl) => {
+                    const it = h.worn?.[sl];
+                    const better = ups.some((u) => u.slot === sl);
+                    return (
+                      <button
+                        key={sl}
+                        class={`doll-slot gear-cell tier-${tierOf(it?.rarity)} ${it ? '' : 'is-empty'} ${better ? 'has-better' : ''}`}
+                        aria-label={t('ficha.herocard.ranura', {
+                          ranura: SLOT_NAMES[sl],
+                          lleva: !!it,
+                          objeto: it ? itemName(it) : '',
+                          mejor: better,
+                        })}
+                        onClick={() => setEquipSlot(sl)}
+                      >
+                        {it ? (
+                          <ItemImage {...itemProps(it, SILHOUETTE[sl])} scale={2} />
+                        ) : (
+                          <BufferImage buf={slotIcon(sl, 16)} scale={2} />
+                        )}
+                        <b>{it ? itemName(it) : SLOT_NAMES[sl]}</b>
+                        <small>{it ? itemEffect(it) : t('ficha.herocard.vacio')}</small>
+                        {better && <span class="gear-better">{t('ficha.herocard.mejor')}</span>}
+                      </button>
+                    );
+                  })}
                 </div>
               )}
               {open === 'trabajo' && canTask && (
                 <TaskSelect game={game} who={h.id} name={h.name} onTask={(_, t) => onTask!(t)} />
               )}
-              {open === 'equipo' && (
-                <GearDoll
-                  game={game}
-                  hero={h}
-                  canGear={canGear}
-                  onEquip={onEquip}
-                  onUnequip={onUnequip}
-                />
+              {equipSlot && (
+                <div class="equip-scrim" onClick={() => setEquipSlot(null)}>
+                  <div
+                    class="equip-pop"
+                    role="dialog"
+                    aria-label={t('ficha.herocard.equipar_ranura', {
+                      ranura: SLOT_NAMES[equipSlot],
+                      nombre: h.name,
+                    })}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <h4>
+                      {t('ficha.herocard.equipar_ranura', {
+                        ranura: SLOT_NAMES[equipSlot],
+                        nombre: h.name.split(' ')[0]!,
+                      })}
+                      <button
+                        class="btn-icon"
+                        aria-label={t('ficha.herocard.cerrar')}
+                        onClick={() => setEquipSlot(null)}
+                      >
+                        <Icon name="close" size={10} />
+                      </button>
+                    </h4>
+                    <GearDoll
+                      key={equipSlot}
+                      game={game}
+                      hero={h}
+                      canGear={canGear}
+                      start={equipSlot}
+                      onEquip={(id) => {
+                        onEquip(id);
+                        setEquipSlot(null);
+                      }}
+                      onUnequip={(sl) => {
+                        onUnequip(sl);
+                        setEquipSlot(null);
+                      }}
+                    />
+                  </div>
+                </div>
               )}
 
               <div class="attrs">
@@ -830,10 +896,14 @@ export function HeroCard({
                     aria-pressed={chip === c.id}
                     onClick={() => setChip(chip === c.id ? null : c.id)}
                   >
+                    {SIGN[c.cls] ?? ''}
                     {c.label}
                   </button>
                 ))}
               </div>
+              {chips.length > 0 && !shown && (
+                <p class="trait-legend">{t('ficha.herocard.leyenda_rasgos')}</p>
+              )}
               {shown && (
                 <p class="chip-desc" role="status">
                   <b>{shown.label}.</b> {shown.desc}
