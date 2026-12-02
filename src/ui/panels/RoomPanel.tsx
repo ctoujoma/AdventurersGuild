@@ -131,6 +131,56 @@ interface Props {
   onDecor?: (id: DecorId, on: boolean) => void;
   /** Montar la fiesta de la comarca (en «Personalizar» del salón). */
   onFeast?: () => void;
+  /** Abrir con la ventana de mejorar ya a la vista (desde la tarjeta de la sala, I6). */
+  askUpgrade?: boolean;
+}
+
+/** Parte una frase de efecto en sus trozos («+2 de Atractivo, +1 encargo y 2 huecos»). */
+function parts(text: string): string[] {
+  const bits = text.split(', ');
+  const last = bits.pop() ?? '';
+  const i = last.lastIndexOf(' y ');
+  return [...bits, ...(i > 0 ? [last.slice(0, i), last.slice(i + 3)] : [last])].filter(Boolean);
+}
+
+/**
+ * Lo que da la sala ahora y lo que daría el siguiente nivel, fila a fila (U9): lo que cambia, en
+ * negrita y con flecha. Si las dos frases no casan trozo a trozo, una fila con cada una entera.
+ */
+function LevelTable({
+  now,
+  next,
+  nextLabel,
+}: {
+  now: string | null;
+  next: string;
+  nextLabel: string;
+}) {
+  const a = now ? parts(now) : [];
+  const b = parts(next);
+  // Trozo a trozo; lo que solo trae el nivel siguiente, en filas de más.
+  const rows: [string, string][] =
+    a.length && Math.abs(a.length - b.length) <= 2
+      ? Array.from({ length: Math.max(a.length, b.length) }, (_, i) => [a[i] ?? '', b[i] ?? ''])
+      : [[now ?? '', next]];
+  return (
+    <table class="room-cmp">
+      <thead>
+        <tr>
+          <th>{t('paneles.room.col_ahora')}</th>
+          <th>{nextLabel}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(([x, y], i) => (
+          <tr key={i}>
+            <td>{x || '—'}</td>
+            <td class={x !== y ? 'up' : ''}>{y}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
 }
 
 /** El salón por dentro: su Atractivo, las plazas y quién viene hoy. */
@@ -609,9 +659,12 @@ export function RoomPanel({
   onPreview,
   onDecor,
   onFeast,
+  askUpgrade,
 }: Props) {
   // La pestaña elegida es de esta sala: al abrir otra, se vuelve a «Sala».
   const [pick, setPick] = useState<{ room: string; tab: RoomTab }>({ room: roomId, tab: 'sala' });
+  /** La ventana de «Mejorar» (U9): qué da, cuánto cuesta y confirmar. */
+  const [asking, setAsking] = useState<string | null>(askUpgrade ? roomId : null);
   const room = game.building.rooms.find((r) => r.id === roomId);
   if (!room) return <p class="panel-note">{t('paneles.room.esa_sala_ya_no')}</p>;
   const def = ROOMS[room.type];
@@ -632,6 +685,19 @@ export function RoomPanel({
       : null;
   const links = LINKS[room.type] ?? [];
   const cells = room.w * room.h;
+  const larder = room.type === 'cocina' || room.type === 'bodega';
+  const dayAction =
+    room.level > 0 &&
+    ((room.type === 'salon' && !!onAct && tillReady(game) > 0) ||
+      (larder && !!onAct && (readyIn(game, room)?.n ?? 0) > 0));
+  const nextLabel =
+    room.level > 0
+      ? t('paneles.room.nivel_n', { n: room.level + 1 })
+      : room.type === 'torre'
+        ? t('paneles.room.levantada')
+        : t('paneles.room.arreglada');
+  const nowText = room.level > 0 ? roomEffect(room.type, room.level, cells) : null;
+  const nextText = cost !== null ? roomEffect(room.type, room.level + 1, cells) : null;
   const look = { onAct, onTint, onPreview, onDecor, onFeast };
   const customizable = canCustomize(room, look);
   const feast = customizable && feastPending(game, room);
@@ -695,7 +761,7 @@ export function RoomPanel({
         </div>
         {cost !== null ? (
           <button
-            class="btn btn-gold room-up"
+            class={`btn ${dayAction ? 'btn-wood' : 'btn-gold'} room-up`}
             data-tut={`mejorar-${room.type}`}
             aria-label={t('paneles.room.mejorar_por', {
               arreglar: room.level === 0,
@@ -704,7 +770,7 @@ export function RoomPanel({
             })}
             disabled={!!why}
             title={why ?? undefined}
-            onClick={() => onUpgrade(room.id)}
+            onClick={() => setAsking(room.id)}
           >
             <Icon name="mejorar" size={14} />{' '}
             {room.level === 0 ? t('paneles.room.arreglar') : t('paneles.room.mejorar')} ·{' '}
@@ -714,37 +780,9 @@ export function RoomPanel({
           <span class="pill pill-ok room-max">{t('paneles.room.al_maximo')}</span>
         )}
       </div>
-      <div class="room-levels">
-        {room.level > 0 && (
-          <p class="room-now">
-            <b>{t('paneles.room.ahora')}</b> {roomEffect(room.type, room.level, cells)}.
-          </p>
-        )}
-        {cost !== null && (
-          <p class="next-level">
-            <b>
-              {room.level > 0
-                ? t('paneles.room.mejora')
-                : room.type === 'torre'
-                  ? t('paneles.room.levantada')
-                  : t('paneles.room.arreglada')}
-            </b>{' '}
-            {roomEffect(room.type, room.level + 1, cells)}.
-          </p>
-        )}
-      </div>
       {why && cost !== null && <p class="qs-warn">{why}</p>}
-      {state && <p class="room-state">{state}</p>}
       <p class="room-desc">{def.desc}</p>
-      {links.length > 0 && (
-        <div class="room-links" role="group" aria-label={t('paneles.room.ir_a')}>
-          {links.map((l) => (
-            <button key={l.to} class="btn btn-wood" onClick={() => onLink(l.to)}>
-              <Icon name={l.icon} size={14} /> {l.label}
-            </button>
-          ))}
-        </div>
-      )}
+      {state && <p class="room-state">{state}</p>}
       {room.type === 'almacen' && room.level > 0 && <MatShelf game={game} room={room} />}
       {room.type === 'salon' && room.level > 0 && <SalonInfo game={game} onAct={onAct} />}
       {(room.type === 'cocina' || room.type === 'despensa' || room.type === 'bodega') &&
@@ -806,7 +844,67 @@ export function RoomPanel({
           <RoomCrew game={game} room={room} onTask={onTask} onOpen={onOpen} />
         )}
       {workshop && <WorkshopInfo key={room.id} game={game} room={room} onAct={onAct} />}
+      {nextText && (
+        <details class="room-next" open>
+          <summary>{t('paneles.room.que_da_mejorar')}</summary>
+          <LevelTable now={nowText} next={nextText} nextLabel={nextLabel} />
+        </details>
+      )}
+      {cost === null && nowText && (
+        <p class="room-now">
+          <b>{t('paneles.room.ahora')}</b> {nowText}.
+        </p>
+      )}
+      {links.length > 0 && (
+        <p class="room-links" role="group" aria-label={t('paneles.room.ir_a')}>
+          <span>{t('paneles.room.ir_a')}:</span>
+          {links.map((l) => (
+            <button key={l.to} class="linklike" onClick={() => onLink(l.to)}>
+              {l.label}
+            </button>
+          ))}
+        </p>
+      )}
       {onWork && <RoomWorks game={game} room={room} onWork={onWork} onMove={onMove} />}
+      {asking === room.id && cost !== null && nextText && (
+        <div class="room-ask-scrim" onClick={() => setAsking(null)}>
+          <div
+            class="room-ask"
+            role="dialog"
+            aria-label={t('paneles.room.mejorar_por', {
+              arreglar: room.level === 0,
+              sala: def.name,
+              coste: cost,
+            })}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h4>
+              {room.level === 0
+                ? t('paneles.room.arreglar_sala', { sala: def.name })
+                : t('paneles.room.mejorar_a', { sala: def.name, n: room.level + 1 })}
+            </h4>
+            <LevelTable now={nowText} next={nextText} nextLabel={nextLabel} />
+            {why && <p class="qs-warn">{why}</p>}
+            <div class="room-ask-btns">
+              <button class="btn btn-wood" onClick={() => setAsking(null)}>
+                {t('paneles.room.cancelar')}
+              </button>
+              <button
+                class="btn btn-gold"
+                disabled={!!why}
+                onClick={() => {
+                  setAsking(null);
+                  onUpgrade(room.id);
+                }}
+              >
+                <Icon name="mejorar" size={14} />{' '}
+                {room.level === 0 ? t('paneles.room.arreglar') : t('paneles.room.mejorar')} ·{' '}
+                <Icon name="coin" size={10} /> {cost}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }

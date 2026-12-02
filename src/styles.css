@@ -2227,7 +2227,78 @@ button:focus-visible {
 .room-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: var(--t-m);
+  color: var(--text-soft);
+}
+.room-links .linklike {
+  font-family: var(--pixel);
+  color: var(--rust);
+}
+/* «Qué da mejorar» (U9): lo de ahora y lo del siguiente nivel, fila a fila. */
+.room-next > summary {
+  font: var(--t-m) / 1.4 var(--pixel);
+  color: var(--plum);
+  cursor: pointer;
+}
+.room-cmp {
+  width: 100%;
+  margin-top: 4px;
+  border-collapse: collapse;
+  font-size: var(--t-m);
+}
+.room-cmp th {
+  font: var(--t-s) / 1.4 var(--pixel);
+  font-weight: 400;
+  color: var(--text-soft);
+  text-align: left;
+}
+.room-cmp td {
+  width: 50%;
+  padding: 3px 6px 3px 0;
+  vertical-align: top;
+  border-top: 2px dashed var(--tan);
+}
+.room-cmp td.up {
+  font-weight: 700;
+  color: var(--text-good);
+}
+.room-cmp td.up::before {
+  content: '↑ ';
+}
+.room-ask-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(24, 20, 37, 0.55);
+}
+.room-ask {
+  width: min(420px, 100%);
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  color: var(--plum);
+  background: var(--tex-paper) var(--sand);
+  background-size: 64px;
+  box-shadow:
+    0 0 0 2px var(--bark),
+    0 0 0 4px var(--ink),
+    0 8px 14px rgba(24, 20, 37, 0.45);
+}
+.room-ask h4 {
+  margin: 0;
+  font: var(--t-l) / 1.2 var(--pixel);
+  font-weight: 400;
+}
+.room-ask-btns {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 8px;
 }
 
 .room-links:empty {
@@ -6000,6 +6071,69 @@ select.crew-free {
 }
 
 /* Menú de obras de la sala elegida, encima de ella en la escena. */
+/* Tocar una sala (I6): su tarjeta, pegada a ella. Mejorar en pequeño; la ficha entera, a lo ancho. */
+.room-card {
+  position: absolute;
+  z-index: 5;
+  width: 250px;
+  transform: translateX(-50%);
+  display: grid;
+  gap: 6px;
+  padding: 4px 6px;
+  color: var(--plum);
+  border-style: solid;
+  border-width: 10px;
+  border-image: var(--frame-parchment) 5 fill / 10px / 0 stretch;
+  animation: pop 0.18s steps(3);
+}
+.room-card.is-above {
+  transform: translate(-50%, -100%);
+}
+.room-card-h {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.room-card-h b {
+  font: var(--t-l) / 1 var(--pixel);
+  font-weight: 400;
+}
+.room-card-h small {
+  font-size: var(--t-s);
+  color: var(--text-soft);
+}
+.room-card-x {
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  margin-left: auto;
+}
+.room-card-line {
+  margin: 0;
+  font-size: var(--t-s);
+  color: var(--text-soft);
+}
+.room-card-acts {
+  display: flex;
+  gap: 6px;
+}
+.room-card-acts .btn-gold {
+  flex: 1;
+  min-height: 38px;
+}
+.room-card-up {
+  min-height: 34px;
+  margin-left: auto;
+  padding: 0 8px;
+  font-size: var(--t-s);
+}
+.room-card-more {
+  min-height: 38px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
 .room-menu {
   position: absolute;
   transform: translate(-50%, calc(-100% - 6px));
