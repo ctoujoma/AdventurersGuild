@@ -121,7 +121,7 @@ const n = await page.evaluate(() => window.__game.get().heroes.length);
 for (let i = 0; i < n; i++) {
   await click('.tab:has-text("Héroes")');
   await click(`:is(.hero-row, .row-main) >> nth=${i}`);
-  await click('button[data-tut="equipo"]');
+  await click('[data-tut="equipo"] .gear-cell');
   await wait(600);
   await page.screenshot({ path: `${out}/ficha-${i}.png` });
   await page.keyboard.press('Escape');

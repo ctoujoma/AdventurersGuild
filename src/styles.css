@@ -1015,16 +1015,32 @@ button:focus-visible {
   white-space: nowrap;
 }
 
+/* V5: los rasgos son etiquetas, no avisos: solo contorno, con su color y su signo. */
+.trait.trait-pos,
+.trait.trait-neg,
+.trait.trait-mix,
+.trait.trait-perk {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px currentColor;
+}
 .trait-pos {
-  background: var(--leaf);
+  color: var(--text-good);
 }
 
 .trait-neg {
-  background: var(--wine);
+  color: var(--wine);
 }
 
 .trait-mix {
-  background: var(--rust);
+  color: var(--rust);
+}
+.trait[aria-pressed='true'] {
+  background: rgba(228, 166, 114, 0.35);
+}
+.trait-legend {
+  margin: 0;
+  font-size: var(--t-s);
+  color: var(--text-soft);
 }
 
 .trait-hidden {
@@ -3068,7 +3084,7 @@ button.trait[aria-pressed='true'] {
 }
 
 .trait-perk {
-  background: var(--slate);
+  color: var(--ocean);
 }
 
 .chip-desc {
@@ -10129,4 +10145,102 @@ div.item-count {
 .debt-pay {
   align-self: stretch;
   margin-top: 6px;
+}
+
+/* U12: el equipo a la vista en la ficha; tocar una casilla abre la ventana de equipar. */
+.doll-slots[hidden] {
+  display: none;
+}
+.gear-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.gear-cell {
+  position: relative;
+  width: 100%;
+  min-height: 96px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  padding: 6px 4px;
+  text-align: center;
+}
+.gear-cell b {
+  font: var(--t-s) / 1.15 var(--pixel);
+  font-weight: 400;
+  color: var(--plum);
+}
+.gear-cell small {
+  font-size: 11px;
+  line-height: 1.15;
+  color: var(--text-soft);
+}
+.gear-better {
+  position: absolute;
+  top: -8px;
+  right: -6px;
+  padding: 0 4px;
+  font: 11px / 1.4 var(--pixel);
+  color: var(--ink);
+  background: var(--lemon);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.equip-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  padding: 8px 8px 84px;
+  background: rgba(24, 20, 37, 0.55);
+}
+.equip-pop {
+  width: min(440px, 100%);
+  max-height: 80vh;
+  overflow-y: auto;
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  color: var(--plum);
+  background: var(--tex-paper) var(--sand);
+  background-size: 64px;
+  box-shadow:
+    0 0 0 2px var(--bark),
+    0 0 0 4px var(--ink),
+    0 8px 14px rgba(24, 20, 37, 0.45);
+}
+.equip-pop h4 {
+  margin: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font: var(--t-l) / 1.2 var(--pixel);
+  font-weight: 400;
+}
+.equip-prev {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+}
+.equip-prev > span {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+.equip-prev small {
+  font-size: var(--t-s);
+  color: var(--text-soft);
+}
+.equip-prev .is-new .portrait-frame {
+  box-shadow: 0 0 0 3px var(--gold);
+}
+.equip-arrow {
+  font: var(--t-xl) / 1 var(--pixel);
+  color: var(--rust);
 }
