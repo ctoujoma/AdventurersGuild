@@ -4106,6 +4106,72 @@ button.trait[aria-pressed='true'] {
   overflow-y: auto;
 }
 
+/* La hoja «Fuera» (M6): en vertical, la lista va encima del mapa, como en los mapas del móvil,
+   con tres alturas (asomada, media y entera) y un asa para subirla o bajarla. */
+.map-sheet-handle {
+  display: none;
+}
+@media (orientation: portrait) {
+  .map-wrap {
+    position: relative;
+  }
+  .map-wrap .map-main {
+    padding-bottom: 66px;
+  }
+  .map-wrap .map-trips,
+  .map-wrap.trips-open .map-trips {
+    position: absolute;
+    left: -4px;
+    right: -4px;
+    bottom: 0;
+    z-index: 6;
+    max-height: none;
+    overflow-y: auto;
+    padding: 0 6px 6px;
+    background: var(--tex-paper) var(--sand);
+    background-size: 64px;
+    box-shadow:
+      0 -2px 0 var(--bark),
+      0 -4px 0 var(--ink),
+      0 -8px 12px rgba(24, 20, 37, 0.3);
+    transition: height 0.18s ease-out;
+  }
+  .map-wrap.sheet-half .map-trips {
+    height: 52%;
+  }
+  .map-wrap.sheet-full .map-trips {
+    height: 94%;
+  }
+  .map-sheet-handle {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    height: 18px;
+    padding: 0;
+    border: 0;
+    background: var(--tex-paper) var(--sand);
+    background-size: 64px;
+    cursor: grab;
+    touch-action: none;
+  }
+  .map-sheet-handle i {
+    display: block;
+    width: 48px;
+    height: 4px;
+    margin: 7px auto 0;
+    background: var(--clay);
+  }
+}
+.mc-faces {
+  margin: 2px 0;
+}
+.mc-go {
+  min-height: 36px;
+  margin-top: 2px;
+}
+
 /* La franja de los grupos fuera (M3): más alta que una línea de leyenda, con las caras de quien
    está fuera (cada una abre su viaje) y lo más urgente; tocar el resto la despliega. */
 .map-trips-bar {
@@ -9210,6 +9276,22 @@ div.item-count {
   background: var(--sand, #ead4aa);
   color: var(--ink);
   font-size: 12px;
+}
+.exp-map-send {
+  align-self: flex-start;
+  min-height: 34px;
+  margin-top: 4px;
+  padding: 0 12px;
+}
+.exp-map-full {
+  margin-top: 2px;
+  font-style: italic;
+  color: var(--text-soft);
+}
+.exp-map-new {
+  min-height: 36px;
+  padding: 0 10px;
+  font-size: 13px;
 }
 .exp-map-x {
   position: absolute;

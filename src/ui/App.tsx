@@ -197,6 +197,8 @@ export function App() {
   const [tripId, setTripId] = useState<string | null>(null);
   /** Expediciones: la hoja de preparar una (`'nueva'`) o el visor de una fuera (su id). */
   const [expId, setExpId] = useState<string | null>(null);
+  /** El rumbo con el que abre la hoja de una expedición nueva (desde su ficha del mapa, M5). */
+  const [expStart, setExpStart] = useState<Heading | undefined>(undefined);
   /** El mapa enseña «Más allá» (los rumbos) en vez de la comarca: cambia el título del panel. */
   const [mapWorld, setMapWorld] = useState(false);
   useEffect(() => {
@@ -2023,8 +2025,9 @@ export function App() {
                 audio.play('open');
                 setTripId(id);
               }}
-              onExpedition={(id) => {
+              onExpedition={(id, heading) => {
                 audio.play('open');
+                setExpStart(heading);
                 setExpId(id ?? 'nueva');
               }}
               onQuest={(id) => {
@@ -2060,6 +2063,7 @@ export function App() {
         {expId === 'nueva' && (
           <ExpeditionSheet
             game={game}
+            start={expStart}
             onClose={() => setExpId(null)}
             onSend={sendExpedition}
             onDrink={(heroId) => {

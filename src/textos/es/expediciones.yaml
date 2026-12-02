@@ -472,6 +472,9 @@ mapa:
   ley_espera: "Espera respuesta"
   ley_paraje: "Paraje"
   ley_fardo: "Fardo perdido"
+  mandar_aqui: "Mandar aquí"
+  sala_llena: "Sala de mapas llena: amplíala para mandar otra."
+  nueva: "Expedición"
 
 # «La mochila»: lo que trae una expedición, en cartas que se dan la vuelta (ui/ExpBag.tsx).
 mochila:
