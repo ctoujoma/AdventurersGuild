@@ -123,6 +123,8 @@ import { RoomMenu } from './RoomMenu';
 import { useWorks } from './works';
 import { LOCKED, worksOpen } from '../core/rooms';
 import { ROOMS } from '../data/rooms';
+import { AwayList } from './AwayList';
+import { useWide } from './useWide';
 import { TabBar, type TabId } from './TabBar';
 import type { BellView } from './AlertBell';
 import { listNames } from './text';
@@ -199,6 +201,7 @@ export function App() {
   /** Expediciones: la hoja de preparar una (`'nueva'`) o el visor de una fuera (su id). */
   const [expId, setExpId] = useState<string | null>(null);
   /** La sala tocada en la escena: su tarjeta al lado (I6); y si la ficha abre con «Mejorar». */
+  const wide = useWide();
   const [cardRoom, setCardRoom] = useState<string | null>(null);
   const [askUp, setAskUp] = useState(false);
   useEffect(() => {
@@ -1382,6 +1385,52 @@ export function App() {
     } else openPanel(g.panel);
   };
 
+  const dayBar = (
+    <DayBar
+      part={clock / DAY_SECONDS}
+      frozen={tutorialFrozen(game)}
+      real={realTime}
+      rush={canRush}
+      canClose={clock >= DUSK * DAY_SECONDS}
+      night={passing}
+      pace={clockSpeed}
+      rushing={nightRush}
+      onRushNight={() => {
+        audio.play('select', 0.5);
+        setNightRush(!nightRush);
+      }}
+      onPace={() => {
+        // Con «Pasar la noche» puesto el reloj va a su ritmo: tocar el reloj lo quita, para
+        // que la velocidad elegida se note.
+        if (nightRush && isNight) setNightRush(false);
+        setSettings({ ...settings, pace: nextPace(clockSpeed, paceMax(settings.tester)) });
+      }}
+      onDusk={() => moveClock(Math.max(clockRef.current, DUSK * DAY_SECONDS), clockRef.current)}
+      onEndDay={() => endDay()}
+    />
+  );
+  const tabBar = (
+    <TabBar
+      hidden={works.planning}
+      tab={tab}
+      badges={{ mapa: away }}
+      urgent={{ mapa: awayWaits }}
+      locked={tutorialOn(game) ? { mapa: t('tutorial.candado') } : undefined}
+      onLocked={(why) => {
+        audio.play('thud', 0.4);
+        toast(why);
+      }}
+      onTab={(t) => {
+        const p = t === 'mapa' ? 'fuera' : t;
+        // Tocar la pestaña abierta vuelve a la taberna.
+        if (panel === p) return openPanel(null);
+        if (t === 'heroes') setHeroFilter('todos');
+        if (t === 'gremio') setFocusFac(null);
+        openPanel(p);
+      }}
+    />
+  );
+
   return (
     <div class="game">
       <Hud
@@ -1796,32 +1845,7 @@ export function App() {
             onClosePeek={() => setPeekTips(false)}
           />
         )}
-        {!panel && !game.over && !works.pick && !works.planning && (
-          <DayBar
-            part={clock / DAY_SECONDS}
-            frozen={tutorialFrozen(game)}
-            real={realTime}
-            rush={canRush}
-            canClose={clock >= DUSK * DAY_SECONDS}
-            night={passing}
-            pace={clockSpeed}
-            rushing={nightRush}
-            onRushNight={() => {
-              audio.play('select', 0.5);
-              setNightRush(!nightRush);
-            }}
-            onPace={() => {
-              // Con «Pasar la noche» puesto el reloj va a su ritmo: tocar el reloj lo quita, para
-              // que la velocidad elegida se note.
-              if (nightRush && isNight) setNightRush(false);
-              setSettings({ ...settings, pace: nextPace(clockSpeed, paceMax(settings.tester)) });
-            }}
-            onDusk={() =>
-              moveClock(Math.max(clockRef.current, DUSK * DAY_SECONDS), clockRef.current)
-            }
-            onEndDay={() => endDay()}
-          />
-        )}
+        {!wide && !panel && !game.over && !works.pick && !works.planning && dayBar}
         {panel === 'tablon' && (
           <Panel
             title={t('pantallas.app.tablon_de_encargos')}
@@ -2319,25 +2343,17 @@ export function App() {
         {game.over && !dawnOpen && screen === 'game' && <GameOver game={game} onNew={restart} />}
       </div>
       {/* En el modo obras, la cinta manda: sin pestañas, más escena. */}
-      <TabBar
-        hidden={works.planning}
-        tab={tab}
-        badges={{ mapa: away }}
-        urgent={{ mapa: awayWaits }}
-        locked={tutorialOn(game) ? { mapa: t('tutorial.candado') } : undefined}
-        onLocked={(why) => {
-          audio.play('thud', 0.4);
-          toast(why);
-        }}
-        onTab={(t) => {
-          const p = t === 'mapa' ? 'fuera' : t;
-          // Tocar la pestaña abierta vuelve a la taberna.
-          if (panel === p) return openPanel(null);
-          if (t === 'heroes') setHeroFilter('todos');
-          if (t === 'gremio') setFocusFac(null);
-          openPanel(p);
-        }}
-      />
+      {!wide
+        ? tabBar
+        : !works.planning && (
+            // En PC (U6), la columna de la izquierda entera: pestañas con su nombre, quién está
+            // fuera y, abajo del todo, el reloj (que así no tapa el sótano).
+            <aside class="side">
+              {tabBar}
+              <AwayList game={game} onGo={goTo} />
+              {!game.over && !works.pick && dayBar}
+            </aside>
+          )}
       {raiding && (
         <div class="raid-banner" role="status">
           <b>{t('pantallas.app.asalto_a_la_taberna')}</b>

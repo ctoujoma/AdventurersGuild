@@ -272,3 +272,13 @@ calendario:
   banda: "{banda, mayus}"
   vuelven: "Vuelven"
   caduca: "Se va"
+
+# La barra lateral de PC (U6): quién está fuera.
+lateral:
+  fuera: "Fuera"
+  nadie: "Nadie fuera de casa"
+  grupo: "{titulo} · {n}"
+  pregunta: "¡Pregunta qué hacer!"
+  jefe: "¡Ante el jefe: decide!"
+  en_casa: "En casa {cuando}"
+  exp_estado: "{vuelta, select, si {De vuelta} other {Adentrándose}} · a {dias, plural, =0 {menos de un día} one {# día} other {# días}}"
