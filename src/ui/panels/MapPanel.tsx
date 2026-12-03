@@ -234,9 +234,17 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
   };
   const clampView = (v: { l: number; z: number; x: number; y: number }) =>
     clampAt(v, size.w, size.h);
+  /**
+   * El nivel más bajo: el que deja el mapa justo encajado en el visor, sin márgenes (puede no ser
+   * entero). Más allá, con las expediciones abiertas, se pasa al mapa de rumbos (M7).
+   */
+  const fitOf = (w: number, h: number) => Math.max(w / buf.w, h / buf.h);
+  const zOf = (l: number, lo: number) => (l <= lo + 1e-6 ? lo : scaleOf(l));
   /** El nivel que deja un punto del dibujo en el centro del visor. */
   const centerOn = (l: number, mx: number, my: number, w: number, h: number) => {
-    const z = scaleOf(l);
+    const lo = fitOf(w, h);
+    l = Math.max(lo, l);
+    const z = zOf(l, lo);
     return clampAt(
       { l, z, x: w / 2 - (mx / MAP_W) * buf.w * z, y: h / 2 - (my / MAP_H) * buf.h * z },
       w,
@@ -250,17 +258,27 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
       const w = el.clientWidth || 1;
       const h = el.clientHeight || 1;
       setSize({ w, h });
-      setView((v) => clampAt(v, w, h));
+      // Si el visor crece, el mapa no se queda más pequeño que él.
+      const lo = fitOf(w, h);
+      setView((v) => {
+        if (v.z >= lo) return clampAt(v, w, h);
+        const k = lo / v.z;
+        return clampAt(
+          { l: lo, z: lo, x: w / 2 - (w / 2 - v.x) * k, y: h / 2 - (h / 2 - v.y) * k },
+          w,
+          h,
+        );
+      });
     };
     // Al abrir: un nivel más que el que cabe entero, centrado en la taberna.
     const w = el.clientWidth || 1;
     const h = el.clientHeight || 1;
-    // Si se vuelve acercando el mapa de rumbos (M7), al nivel más bajo: se sigue acercando.
+    // Si se vuelve acercando el mapa de rumbos (M7), encajado en el visor: se sigue acercando.
     const whole = Math.max(1, Math.floor(Math.min(w / buf.w, h / buf.h)));
     const back = byZoom.current && !world;
     setView(
       back
-        ? centerOn(1, MAP_W / 2, MAP_H / 2, w, h)
+        ? centerOn(fitOf(w, h), MAP_W / 2, MAP_H / 2, w, h)
         : centerOn(Math.min(MAX_LEVEL, Math.max(2, whole + 1)), TAVERN.x, TAVERN.y, w, h),
     );
     fit();
@@ -268,16 +286,24 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
     ro.observe(el);
     return () => ro.disconnect();
   }, [world]);
-  /** Con las expediciones abiertas, alejar la comarca por debajo de ×1 pasa a los rumbos (M7). */
+  /** Con las expediciones abiertas, alejar la comarca ya encajada pasa a los rumbos (M7). */
   const canWorld = expeditionsOpen(game);
+  const lo = fitOf(size.w, size.h);
+  const atFit = view.z <= lo + 1e-6;
   const zoomTo = (level: number, px: number, py: number) => {
-    if (canWorld && level < 0.6 && view.l <= 1) return setWorld(true, true);
+    if (canWorld && level < lo && atFit) return setWorld(true, true);
     setView((v) => {
-      const l = Math.max(1, Math.min(MAX_LEVEL, Math.round(level)));
+      const r = Math.round(level);
+      const l = Math.min(MAX_LEVEL, r <= lo ? lo : r);
       if (l === v.l) return v;
-      const z = scaleOf(l);
+      const z = zOf(l, lo);
       return clampView({ l, z, x: px - ((px - v.x) * z) / v.z, y: py - ((py - v.y) * z) / v.z });
     });
+  };
+  /** Un paso de zoom (botones y rueda): de encajado al entero siguiente, y de entero en entero. */
+  const zoomStep = (dir: 1 | -1, px: number, py: number) => {
+    if (dir > 0) zoomTo(atFit ? Math.floor(lo) + 1 : Math.round(view.l) + 1, px, py);
+    else zoomTo(atFit ? lo - 1 : Math.ceil(view.l) - 1, px, py);
   };
   const local = (e: PointerEvent | WheelEvent) => {
     const r = vp.current!.getBoundingClientRect();
@@ -303,7 +329,12 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
       if (gesture.current.pinch > 0) {
         // El pellizco salta de nivel entero en nivel entero.
         const target = (gesture.current.z * d) / gesture.current.pinch;
-        zoomTo(target, (a!.x + b!.x) / 2, (a!.y + b!.y) / 2);
+        // Hace falta pellizcar con ganas (no un temblor del dedo) para pasar a los rumbos.
+        zoomTo(
+          target < lo && target > lo * 0.8 ? lo : target,
+          (a!.x + b!.x) / 2,
+          (a!.y + b!.y) / 2,
+        );
       }
       gesture.current.moved += 10;
       return;
@@ -332,7 +363,7 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
     wheel.current += e.deltaY;
     if (Math.abs(wheel.current) < 60) return;
     const p = local(e);
-    zoomTo(view.l + (wheel.current < 0 ? 1 : -1), p.x, p.y);
+    zoomStep(wheel.current < 0 ? 1 : -1, p.x, p.y);
     wheel.current = 0;
   };
   // Posición en el visor (px) de un punto del mapa.
@@ -1033,22 +1064,25 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
             {cardEl}
             {modes}
             <div class="map-tools" onPointerDown={(e) => e.stopPropagation()}>
-              <span class="map-level" aria-label={t('paneles.map.zoom', { l: view.l })}>
-                ×{view.l}
+              <span
+                class="map-level"
+                aria-label={t('paneles.map.zoom', { l: Math.max(1, Math.round(view.l)) })}
+              >
+                ×{Math.max(1, Math.round(view.l))}
               </span>
               <button
                 class="btn-icon"
                 aria-label={t('paneles.map.acercar_el_mapa')}
                 disabled={view.l >= MAX_LEVEL}
-                onClick={() => zoomTo(view.l + 1, size.w / 2, size.h / 2)}
+                onClick={() => zoomStep(1, size.w / 2, size.h / 2)}
               >
                 <Icon name="plus" size={14} />
               </button>
               <button
                 class="btn-icon"
                 aria-label={t('paneles.map.alejar_el_mapa')}
-                disabled={view.l <= 1 && !canWorld}
-                onClick={() => zoomTo(view.l - 1, size.w / 2, size.h / 2)}
+                disabled={atFit && !canWorld}
+                onClick={() => zoomStep(-1, size.w / 2, size.h / 2)}
               >
                 <Icon name="minus" size={14} />
               </button>
