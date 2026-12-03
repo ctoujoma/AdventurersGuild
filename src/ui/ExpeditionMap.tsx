@@ -41,9 +41,10 @@ interface Props {
 }
 
 const MAX_LEVEL = 4;
-/** El nivel al que la comarca ocupa más o menos el visor (al que se llega alejándola, M7). */
-const comarcaZ = (w: number, h: number) =>
-  Math.max(1, Math.min(MAX_LEVEL, Math.floor(Math.min(w / MAP_W, h / MAP_H))));
+/** Margen (px del mapa) alrededor de lo visto: el borde de la niebla es blando. */
+const SEEN_PAD = 24;
+/** El zoom al que la comarca llenaría el visor: acercar hasta ahí sobre ella vuelve a ella (M7). */
+const comarcaZ = (w: number, h: number) => Math.max(w / MAP_W, h / MAP_H);
 const pct = (p: { x: number; y: number }) => ({
   left: `${(p.x / WORLD_W) * 100}%`,
   top: `${(p.y / WORLD_H) * 100}%`,
@@ -97,6 +98,35 @@ export function ExpeditionMap({
     for (const s of sites) out.push({ ...expPoint(s.heading, s.dist, s.side), r: 14 });
     return out;
   }, [fogKey]);
+  /**
+   * Lo que se ve del mapa (la comarca, lo recorrido, los parajes y el letrero de cada rumbo), con
+   * su margen. El zoom más bajo lo deja entero en el visor, sin bajar de lo que llena el visor con
+   * el mapa entero (no queda nada fuera del dibujo).
+   */
+  const box = useMemo(() => {
+    let x0 = OX;
+    let y0 = OY;
+    let x1 = OX + MAP_W;
+    let y1 = OY + MAP_H;
+    const pts = [
+      ...clears,
+      ...HEADINGS.map((h) => ({ ...expPoint(h, Math.max(1.6, reach(h) + 0.8)), r: 16 })),
+    ];
+    for (const c of pts) {
+      x0 = Math.min(x0, c.x - c.r);
+      y0 = Math.min(y0, c.y - c.r);
+      x1 = Math.max(x1, c.x + c.r);
+      y1 = Math.max(y1, c.y + c.r);
+    }
+    return {
+      x0: Math.max(0, x0 - SEEN_PAD),
+      y0: Math.max(0, y0 - SEEN_PAD),
+      x1: Math.min(WORLD_W, x1 + SEEN_PAD),
+      y1: Math.min(WORLD_H, y1 + SEEN_PAD),
+    };
+  }, [fogKey]);
+  const fitOf = (w: number, h: number) =>
+    Math.max(w / WORLD_W, h / WORLD_H, Math.min(w / (box.x1 - box.x0), h / (box.y1 - box.y0)));
   // La estela de pasos: la del récord de cada rumbo y la de los grupos de ahora.
   const trails: Trail[] = [
     ...HEADINGS.filter((h) => best[h] !== undefined).map((h) => ({
@@ -125,19 +155,32 @@ export function ExpeditionMap({
   useEffect(() => {
     const el = vp.current;
     if (!el) return;
-    const fit = () => setSize({ w: el.clientWidth || 1, h: el.clientHeight || 1 });
+    const fit = () => {
+      const w = el.clientWidth || 1;
+      const h = el.clientHeight || 1;
+      setSize({ w, h });
+      // Si el visor crece, el mapa no se queda más pequeño que él.
+      const lo = fitOf(w, h);
+      setView((v) => {
+        if (v.z >= lo) return clamp(v, w, h);
+        const k = lo / v.z;
+        return clamp({ z: lo, x: w / 2 - (w / 2 - v.x) * k, y: h / 2 - (h / 2 - v.y) * k }, w, h);
+      });
+    };
     const w = el.clientWidth || 1;
     const h = el.clientHeight || 1;
-    const fitZ = Math.max(1, Math.floor(Math.min(w / WORLD_W, h / WORLD_H)) + 1);
+    const lo = fitOf(w, h);
+    const fitZ = Math.max(lo, Math.floor(lo) + 1);
     // Con una expedición fuera, centrado en ella (la que espera respuesta, antes) y a ×2 como poco.
     const lead = [...exps].sort((a, b) => Number(!!b.pending) - Number(!!a.pending))[0];
     let z = fitZ;
     let cx: number;
     let cy: number;
     if (fromComarca) {
-      z = comarcaZ(w, h);
-      cx = OX + MAP_W / 2;
-      cy = OY + MAP_H / 2;
+      // Alejando la comarca (M7): todo lo visto, encajado en el visor.
+      z = lo;
+      cx = (box.x0 + box.x1) / 2;
+      cy = (box.y0 + box.y1) / 2;
     } else if (lead) {
       const at = expPoint(lead.heading, distAt(lead));
       z = Math.min(MAX_LEVEL, Math.max(2, fitZ));
@@ -156,18 +199,31 @@ export function ExpeditionMap({
     ro?.observe(el);
     return () => ro?.disconnect();
   }, []);
+  const lo = fitOf(size.w, size.h);
+  const atFit = view.z <= lo + 1e-6;
   const zoomTo = (z: number, px = size.w / 2, py = size.h / 2) => {
-    // Acercar sobre la comarca, más allá de lo que ocupa el visor, vuelve a ella (M7).
+    // Acercar sobre la comarca hasta que llenaría el visor vuelve a ella (M7).
     const wx = (px - view.x) / view.z;
     const wy = (py - view.y) / view.z;
     const inComarca = wx >= OX && wx <= OX + MAP_W && wy >= OY && wy <= OY + MAP_H;
-    if (onComarca && z > view.z && z > comarcaZ(size.w, size.h) && inComarca) return onComarca();
+    if (onComarca && z > view.z && z >= comarcaZ(size.w, size.h) && inComarca) return onComarca();
     setView((v) => {
-      const nz = Math.max(1, Math.min(MAX_LEVEL, z));
+      const nz = Math.min(MAX_LEVEL, z <= lo ? lo : z);
       if (nz === v.z) return v;
       return clamp({ z: nz, x: px - ((px - v.x) * nz) / v.z, y: py - ((py - v.y) * nz) / v.z });
     });
   };
+  /** Un paso de zoom (botones y rueda): de encajado al entero siguiente, y de entero en entero. */
+  const zoomStep = (dir: 1 | -1, px = size.w / 2, py = size.h / 2) =>
+    zoomTo(
+      dir > 0
+        ? atFit
+          ? Math.floor(lo) + 1
+          : Math.round(view.z) + 1
+        : Math.max(lo, Math.ceil(view.z) - 1),
+      px,
+      py,
+    );
   /** Lo que se ve del mapa (en sus píxeles, con margen): la niebla solo repinta eso. */
   const seen = useMemo(() => {
     const pad = 24;
@@ -206,7 +262,7 @@ export function ExpeditionMap({
     wheel.current += e.deltaY;
     if (Math.abs(wheel.current) < 60) return;
     const r = vp.current!.getBoundingClientRect();
-    zoomTo(view.z + (wheel.current < 0 ? 1 : -1), e.clientX - r.left, e.clientY - r.top);
+    zoomStep(wheel.current < 0 ? 1 : -1, e.clientX - r.left, e.clientY - r.top);
     wheel.current = 0;
   };
 
@@ -214,7 +270,7 @@ export function ExpeditionMap({
   /** La sala de mapas no deja más expediciones a la vez. */
   const full = exps.length >= expSlots(game);
   // Las marcas siguen el tamaño de los píxeles del mapa (y al menos al doble, para tocarlas).
-  const mark = Math.max(2, view.z);
+  const mark = Math.max(2, Math.round(view.z));
   const card = (() => {
     if (!info) return null;
     if (info.kind === 'site') {
@@ -422,20 +478,20 @@ export function ExpeditionMap({
             {t('expediciones.mapa.nueva')}
           </button>
         )}
-        <span class="map-level">×{view.z}</span>
+        <span class="map-level">×{Math.max(1, Math.round(view.z))}</span>
         <button
           class="btn-icon"
           aria-label={t('expediciones.mapa.acercar')}
           disabled={view.z >= MAX_LEVEL}
-          onClick={() => zoomTo(view.z + 1)}
+          onClick={() => zoomStep(1)}
         >
           <Icon name="plus" size={14} />
         </button>
         <button
           class="btn-icon"
           aria-label={t('expediciones.mapa.alejar')}
-          disabled={view.z <= 1}
-          onClick={() => zoomTo(view.z - 1)}
+          disabled={atFit}
+          onClick={() => zoomStep(-1)}
         >
           <Icon name="minus" size={14} />
         </button>
