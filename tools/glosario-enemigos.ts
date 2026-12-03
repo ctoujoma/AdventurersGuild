@@ -87,6 +87,8 @@ interface Actor {
   fur: number[];
   /** Echa aliento (`art/aliento.ts`): de qué y su boca en el golpe (`u`), desde los pies. */
   breath?: { kind: Aliento; mouth: (u: number) => { x: number; y: number } };
+  /** Salta hacia delante y salpica al caer (el limo). */
+  leap?: { cols: readonly string[] };
 }
 
 function foeActor(f: FoeArt): Actor {
@@ -98,8 +100,10 @@ function foeActor(f: FoeArt): Actor {
     span: f.span,
     big: f.big,
     ram,
-    claw: (f.kind === 'bestia' || f.kind === 'alimana') && !f.big && !ram,
+    // El limo no araña: choca.
+    claw: (f.kind === 'bestia' || f.kind === 'alimana') && !f.big && !ram && !f.leap,
     fur: furOf(f.poses.idle),
+    ...(f.leap ? { leap: f.leap } : {}),
     ...(f.breath
       ? {
           breath: {
@@ -159,6 +163,8 @@ const LOOK = generateLook('glosario-heroe', 'guerrero', 'f');
 const HERO = fightSprites(LOOK);
 const CHEER = heroSprites(LOOK).cheer;
 const FPS = 10;
+/** Lo que avanza el limo en su salto (como en la tira). */
+const LEAP = 12;
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
 /** Pega `img` con los pies (`fx`, fila de abajo) en (`x`, `y`); `flip`, mirando a la izquierda. */
@@ -194,7 +200,7 @@ function scene(a: Actor): Anims {
   const maxH = Math.max(...a.all.map((b) => b.h));
   const foot0 = a.frame('idle', 0, 0).foot;
   // Los que echan aliento, con la heroína más lejos (que se vea el cono).
-  const gap = a.ram ? 14 : a.breath ? 30 : 10;
+  const gap = a.ram ? 14 : a.breath ? 30 : a.leap ? 10 + LEAP : 10;
   const W = 8 + maxW + gap - (a.ram ? 4 : 8) + 26;
   const H = maxH + 20;
   const feet = H - 5;
@@ -209,6 +215,7 @@ function scene(a: Actor): Anims {
     let pose: Pose = 'idle';
     let u = 0;
     let dx = 0;
+    let lift = 0;
     let shake = 0;
     let flash = false;
     let hero = HERO.ready;
@@ -266,6 +273,27 @@ function scene(a: Actor): Anims {
           });
           fxs.push({ k: 'dust', x: fx + dx + dir * 6, y: feet, a: (p - 0.26) / 0.4, w: 7 });
         }
+      }
+      // El limo salta hacia ella (de la carga al golpe), cae salpicando y vuelve.
+      if (a.leap) {
+        const q = clamp01((p - 0.24) / 0.08);
+        dx =
+          p < 0.32
+            ? Math.round(LEAP * q)
+            : p < 0.58
+              ? LEAP
+              : Math.round(LEAP * Math.max(0, 1 - (p - 0.58) / 0.2));
+        lift = p < 0.32 && p > 0.24 ? Math.round(Math.sin(Math.PI * q) * 5) : 0;
+        if (p >= 0.32)
+          fxs.push({
+            k: 'splash',
+            x: fx + LEAP + Math.round(a.span / 4),
+            floor: feet,
+            a: (p - 0.32) / 0.6,
+            seed: 7,
+            cols: a.leap.cols,
+            dir: 1,
+          });
       }
       if (a.big && p > 0.32 && p < 0.7) {
         if (p < 0.42) shake = Math.floor(t * 40) % 2 ? 1 : -1;
@@ -345,7 +373,7 @@ function scene(a: Actor): Anims {
       b,
       img,
       fx + dx,
-      feet + shake + (pose === 'down' ? 1 : 0),
+      feet + shake - lift + (pose === 'down' ? 1 : 0),
       foot,
       false,
       flash ? WHITE : undefined,

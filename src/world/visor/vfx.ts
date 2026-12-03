@@ -5,6 +5,7 @@
  * estado y así se puede pintar cualquier instante.
  */
 import { alientoMotas, type Aliento } from '../../art/aliento';
+import { salpicaMotas } from '../../art/salpica';
 import { bayer, rgba, type PixelBuffer } from '../../art/pixel';
 import type { Luz } from './luz';
 import { pack, tintColor, unpack } from './luz';
@@ -47,6 +48,16 @@ export type Fx =
       a: number;
       seed: number;
     }
+  /** La salpicadura del limo al caer de su salto (`art/salpica.ts`). */
+  | {
+      k: 'splash';
+      x: number;
+      floor: number;
+      a: number;
+      seed: number;
+      cols: readonly string[];
+      dir: number;
+    }
   /** Polvo del suelo (un pisotón, un golpe contra el suelo, uno que cae). */
   | { k: 'dust'; x: number; y: number; a: number; w: number };
 
@@ -84,6 +95,8 @@ export function drawFxScene(b: PixelBuffer, fx: Fx[], l: Luz): void {
   for (const f of fx) {
     if (f.k === 'bits') bits(b, f, l);
     else if (f.k === 'dust') dust(b, f, l);
+    else if (f.k === 'splash')
+      for (const m of salpicaMotas(f)) dot(b, m.x, m.y, tintColor(col(m.c), l));
   }
 }
 
