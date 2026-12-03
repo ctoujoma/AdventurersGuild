@@ -117,6 +117,10 @@ npm run build`.
       fondo transparente): a tamaño de alimaña (`encoge.directo`, ~25 × 16 px), sin las motas
       oscuras de los bordes de las celdas; verde (el de la hoja), azul y rosa (`retone`). Con él,
       la conversión a calco, completa (36 de 36).
+      Su ataque es un salto (usuario, 3 de diciembre): en la tira y en el bestiario se lanza unos
+      12 px hacia los héroes en arco, cae, se queda y vuelve (`leapAt`, `FoeArt.leap`); al caer
+      salpica (`art/salpica.ts`, compartido como el aliento: gotas de su color a los dos lados que
+      caen y se secan, y una mancha que se abre). No araña: choca.
 - [ ] **Siguiente:** VFX por enemigo (y en el bestiario).
 - **Tabla de progreso y plan por puntos** (usuario: «después de cada avance con enemigos, vuelve a
   entregarme esa tabla»; «añade la tabla al bestiario y la vamos actualizando ahí»): sección

@@ -950,6 +950,10 @@ export function limoArt(baba = 0): FoeArt {
       },
       k ? { ramp: BABAS[k] } : {},
     );
+    // Salta hacia delante y cae salpicando, con los verdes (o azules, o rosas) de su cuerpo: sin
+    // el contorno ni el blanco de los ojos.
+    const r = BABAS[k]!(CALCOS.limo!.ramp);
+    a.leap = { cols: [0.3, 0.5, 0.7, 0.85].map((f) => r[Math.floor(f * r.length)]!) };
     limos.set(k, a);
   }
   return a;

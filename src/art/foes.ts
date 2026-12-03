@@ -87,6 +87,11 @@ export interface FoeArt {
    * mirando a la derecha) en cada fotograma de `seq.strike`.
    */
   breath?: { kind: Aliento; mouths: readonly { x: number; y: number }[] };
+  /**
+   * Ataca saltando hacia delante (el limo, `art/salpica.ts`): se lanza, cae salpicando gotas de
+   * estos colores (de oscuro a claro) y vuelve a su sitio.
+   */
+  leap?: { cols: readonly string[] };
 }
 
 /** Recorta lo vacío alrededor (para la pose de caído). */

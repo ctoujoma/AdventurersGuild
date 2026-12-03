@@ -25,6 +25,7 @@ import {
 import { bufferCanvas } from '../art/canvas';
 import { foeArt, type FoeArt, type FoeKind, type FoePose } from '../art/foes';
 import { foeFrame } from './visor/gente';
+import { salpicaMotas } from '../art/salpica';
 import {
   FEET_Y,
   HAND,
@@ -77,6 +78,24 @@ const STRIP_CALCO: Partial<Record<FoeKind, (j: Journey, i: number) => FoeArt>> =
         : limoArt(rng.int(0, 2));
   },
 };
+
+/** El salto del limo en la tira: cuánto avanza, cuándo cae (de la fase del gesto). */
+const LEAP = 12;
+const LEAP_LAND = 0.66;
+
+/**
+ * Dónde va el limo en su salto (fase `p` de su gesto): carga hasta 0,56; salta en arco hasta caer
+ * delante (0,66); se queda mientras salpica y vuelve deslizándose (0,8–0,95).
+ */
+function leapAt(p: number): { dx: number; lift: number } {
+  if (p < 0.56 || p >= 0.95) return { dx: 0, lift: 0 };
+  if (p < LEAP_LAND) {
+    const q = (p - 0.56) / (LEAP_LAND - 0.56);
+    return { dx: Math.round(LEAP * q), lift: Math.round(Math.sin(Math.PI * q) * 5) };
+  }
+  if (p < 0.8) return { dx: LEAP, lift: 0 };
+  return { dx: Math.round(LEAP * (1 - (p - 0.8) / 0.15)), lift: 0 };
+}
 
 /**
  * Las bestias enormes (usuario, 29 de noviembre): el trol de piedra es el gigante calcado de la
@@ -720,9 +739,30 @@ export class TripStrip {
       const u =
         pose === 'windup' ? (p - 0.4) / 0.2 : pose === 'strike' ? (p - 0.6) / 0.2 : (time * 3) % 1;
       const img = foeFrame(f, pose, u, time + i * 0.3);
-      const dx = pose === 'strike' && !f.seq ? -2 : pose === 'hurt' ? 1 : 0;
+      // El limo salta hacia los héroes (al final de la carga), cae, se queda y vuelve.
+      const jump = f.leap && !hurt ? leapAt(p) : { dx: 0, lift: 0 };
+      const dx = (pose === 'strike' && !f.seq ? -2 : pose === 'hurt' ? 1 : 0) - jump.dx;
       const flash = hurt && Math.floor(time * 12) % 2 === 0;
-      put(ctx, flash ? tint(img, P.white) : img, x + dx, G + 1, f.foot, img.h - 1, true);
+      put(
+        ctx,
+        flash ? tint(img, P.white) : img,
+        x + dx,
+        G + 1 - jump.lift,
+        f.foot,
+        img.h - 1,
+        true,
+      );
+      // Al caer, salpica (`art/salpica.ts`): de debajo de donde cae, a los dos lados.
+      if (f.leap && p >= LEAP_LAND)
+        for (const m of salpicaMotas({
+          x: x - LEAP - 3,
+          floor: G,
+          a: (p - LEAP_LAND) / (1 - LEAP_LAND),
+          seed: i * 31 + Math.floor(time / 1.3),
+          cols: f.leap.cols,
+          dir: -1,
+        }))
+          px(ctx, m.x, m.y, m.c);
       // Los bandidos (figuras de héroe), con su arma en la mano, como en la pelea.
       const fp: FightPose =
         pose === 'windup'
