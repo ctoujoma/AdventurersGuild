@@ -30,6 +30,7 @@ import { distAt, expSlots, expeditionsOpen } from '../../core/expedition';
 import { clientLabel } from '../../data/quests';
 import { ExpeditionMap } from '../ExpeditionMap';
 import { useWide } from '../useWide';
+import { PartyFace } from '../PartyFace';
 
 interface Props {
   game: GameState;
@@ -203,7 +204,10 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
   const [info, setInfo] = useState<Info | null>(null);
   /** El mapa de rumbos de las expediciones en lugar de la comarca. */
   const [world, setWorldState] = useState(false);
-  const setWorld = (w: boolean) => {
+  /** Cómo se ha cambiado de mapa: alejando o acercando (M7), y no con el interruptor. */
+  const byZoom = useRef(false);
+  const setWorld = (w: boolean, zoom = false) => {
+    byZoom.current = zoom;
     setWorldState(w);
     onWorld?.(w);
   };
@@ -251,20 +255,30 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
     // Al abrir: un nivel más que el que cabe entero, centrado en la taberna.
     const w = el.clientWidth || 1;
     const h = el.clientHeight || 1;
+    // Si se vuelve acercando el mapa de rumbos (M7), al nivel más bajo: se sigue acercando.
     const whole = Math.max(1, Math.floor(Math.min(w / buf.w, h / buf.h)));
-    setView(centerOn(Math.min(MAX_LEVEL, Math.max(2, whole + 1)), TAVERN.x, TAVERN.y, w, h));
+    const back = byZoom.current && !world;
+    setView(
+      back
+        ? centerOn(1, MAP_W / 2, MAP_H / 2, w, h)
+        : centerOn(Math.min(MAX_LEVEL, Math.max(2, whole + 1)), TAVERN.x, TAVERN.y, w, h),
+    );
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(el);
     return () => ro.disconnect();
   }, [world]);
-  const zoomTo = (level: number, px: number, py: number) =>
+  /** Con las expediciones abiertas, alejar la comarca por debajo de ×1 pasa a los rumbos (M7). */
+  const canWorld = expeditionsOpen(game);
+  const zoomTo = (level: number, px: number, py: number) => {
+    if (canWorld && level < 0.6 && view.l <= 1) return setWorld(true, true);
     setView((v) => {
       const l = Math.max(1, Math.min(MAX_LEVEL, Math.round(level)));
       if (l === v.l) return v;
       const z = scaleOf(l);
       return clampView({ l, z, x: px - ((px - v.x) * z) / v.z, y: py - ((py - v.y) * z) / v.z });
     });
+  };
   const local = (e: PointerEvent | WheelEvent) => {
     const r = vp.current!.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
@@ -749,6 +763,8 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
         {world && modes ? (
           <ExpeditionMap
             game={game}
+            fromComarca={byZoom.current}
+            onComarca={() => setWorld(false, true)}
             onExpedition={(id) => onExpedition(id)}
             onNew={(h) => onExpedition(null, h)}
           >
@@ -960,32 +976,22 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
                     }}
                   >
                     {lead ? (
-                      <>
-                        <span class="map-party-face" aria-hidden="true">
-                          <Portrait
-                            look={lookOf(lead)}
-                            marks={marksOf(lead)}
-                            scale={1}
-                            alive={false}
-                          />
-                        </span>
-                        <b class="map-party-n" aria-hidden="true">
-                          {m.waiting ? '!' : party.length}
-                        </b>
-                        <i class="map-party-bar" aria-hidden="true">
-                          <i style={{ width: `${Math.round(done * 100)}%` }} />
-                        </i>
-                        {wide && (
-                          <small class="map-party-tag" aria-hidden="true">
-                            {m.waiting
+                      <PartyFace
+                        hero={lead}
+                        n={party.length}
+                        wait={!!m.waiting}
+                        done={done}
+                        tag={
+                          !wide
+                            ? undefined
+                            : m.waiting
                               ? t('paneles.map.responde')
                               : t('paneles.map.etiqueta_grupo', {
                                   vuelta: pos.back,
                                   cuando: dawnIn(m.daysLeft),
-                                })}
-                          </small>
-                        )}
-                      </>
+                                })
+                        }
+                      />
                     ) : (
                       party.length
                     )}
@@ -1041,7 +1047,7 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
               <button
                 class="btn-icon"
                 aria-label={t('paneles.map.alejar_el_mapa')}
-                disabled={view.l <= 1}
+                disabled={view.l <= 1 && !canWorld}
                 onClick={() => zoomTo(view.l - 1, size.w / 2, size.h / 2)}
               >
                 <Icon name="minus" size={14} />

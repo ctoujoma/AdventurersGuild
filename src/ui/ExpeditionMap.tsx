@@ -16,13 +16,15 @@ import {
 } from '../art/expMap';
 import type { PixelBuffer } from '../art/pixel';
 import { ExpeditionFog } from './ExpeditionFog';
-import { TAVERN } from '../data/places';
+import { MAP_H, MAP_W, TAVERN } from '../data/places';
 import { HEADINGS, bundleMsg, distAt, expSlots, headingOpen, unlockOf } from '../core/expedition';
 import type { GameState, Heading } from '../core/model';
 import { BufferImage } from './BufferImage';
 import { Icon } from './icons';
 import { listNames } from './text';
 import { msg, t, tx } from '../textos';
+import { PartyFace } from './PartyFace';
+import { useWide } from './useWide';
 
 interface Props {
   game: GameState;
@@ -32,9 +34,16 @@ interface Props {
   onNew: (heading?: Heading) => void;
   /** El selector «Comarca / Rumbos», encima. */
   children?: preact.ComponentChildren;
+  /** Se llega alejando la comarca (M7): se abre centrado en ella, del tamaño del visor. */
+  fromComarca?: boolean;
+  /** Acercar sobre la comarca vuelve a ella (M7). */
+  onComarca?: () => void;
 }
 
 const MAX_LEVEL = 4;
+/** El nivel al que la comarca ocupa más o menos el visor (al que se llega alejándola, M7). */
+const comarcaZ = (w: number, h: number) =>
+  Math.max(1, Math.min(MAX_LEVEL, Math.floor(Math.min(w / MAP_W, h / MAP_H))));
 const pct = (p: { x: number; y: number }) => ({
   left: `${(p.x / WORLD_W) * 100}%`,
   top: `${(p.y / WORLD_H) * 100}%`,
@@ -50,7 +59,15 @@ type Info =
  * Se arrastra y se acerca (a escala entera). El dibujo, la estela y las marcas, en
  * `art/expMap.ts`; la niebla, que se mueve, en `ExpeditionFog.tsx`.
  */
-export function ExpeditionMap({ game, onExpedition, onNew, children }: Props) {
+export function ExpeditionMap({
+  game,
+  onExpedition,
+  onNew,
+  children,
+  fromComarca,
+  onComarca,
+}: Props) {
+  const wide = useWide();
   const style = mapStyleFor(game.fac.mapas);
   // El dibujo tarda un poco la primera vez: se hace tras pintar la vista (y mientras, el fondo).
   const [buf, setBuf] = useState<PixelBuffer | null>(() => peekWorld(style));
@@ -117,7 +134,11 @@ export function ExpeditionMap({ game, onExpedition, onNew, children }: Props) {
     let z = fitZ;
     let cx: number;
     let cy: number;
-    if (lead) {
+    if (fromComarca) {
+      z = comarcaZ(w, h);
+      cx = OX + MAP_W / 2;
+      cy = OY + MAP_H / 2;
+    } else if (lead) {
       const at = expPoint(lead.heading, distAt(lead));
       z = Math.min(MAX_LEVEL, Math.max(2, fitZ));
       cx = at.x;
@@ -135,12 +156,18 @@ export function ExpeditionMap({ game, onExpedition, onNew, children }: Props) {
     ro?.observe(el);
     return () => ro?.disconnect();
   }, []);
-  const zoomTo = (z: number, px = size.w / 2, py = size.h / 2) =>
+  const zoomTo = (z: number, px = size.w / 2, py = size.h / 2) => {
+    // Acercar sobre la comarca, más allá de lo que ocupa el visor, vuelve a ella (M7).
+    const wx = (px - view.x) / view.z;
+    const wy = (py - view.y) / view.z;
+    const inComarca = wx >= OX && wx <= OX + MAP_W && wy >= OY && wy <= OY + MAP_H;
+    if (onComarca && z > view.z && z > comarcaZ(size.w, size.h) && inComarca) return onComarca();
     setView((v) => {
       const nz = Math.max(1, Math.min(MAX_LEVEL, z));
       if (nz === v.z) return v;
       return clamp({ z: nz, x: px - ((px - v.x) * nz) / v.z, y: py - ((py - v.y) * nz) / v.z });
     });
+  };
   /** Lo que se ve del mapa (en sus píxeles, con margen): la niebla solo repinta eso. */
   const seen = useMemo(() => {
     const pad = 24;
@@ -335,22 +362,45 @@ export function ExpeditionMap({ game, onExpedition, onNew, children }: Props) {
         <span class="map-tavern exp-map-home" style={pct({ x: OX + TAVERN.x, y: OY + TAVERN.y })}>
           <Icon name="home" size={12} />
         </span>
-        {exps.map((e) => (
-          <button
-            key={e.id}
-            class={`map-party exp-map-party ${e.pending ? 'is-waiting' : ''}`}
-            style={pct(expPoint(e.heading, distAt(e)))}
-            aria-label={t('expediciones.mappanel.ver', {
-              rumbo: e.heading,
-              quien: listNames(
-                e.heroIds.map((id) => game.heroes.find((h) => h.id === id)?.name ?? ''),
-              ),
-            })}
-            onClick={tap(() => onExpedition(e.id))}
-          >
-            {e.pending ? '!' : e.heroIds.length}
-          </button>
-        ))}
+        {exps.map((e) => {
+          const lead = e.heroIds.map((id) => game.heroes.find((h) => h.id === id)).find((h) => !!h);
+          // M8: la cara de quien va delante, con borde verde (expedición) o dorado si espera.
+          return (
+            <button
+              key={e.id}
+              class={`map-party exp-map-party ${lead ? 'has-face is-exp' : ''} ${e.pending ? (lead ? 'is-wait' : 'is-waiting') : ''}`}
+              style={pct(expPoint(e.heading, distAt(e)))}
+              aria-label={t('expediciones.mappanel.ver', {
+                rumbo: e.heading,
+                quien: listNames(
+                  e.heroIds.map((id) => game.heroes.find((h) => h.id === id)?.name ?? ''),
+                ),
+              })}
+              onClick={tap(() => onExpedition(e.id))}
+            >
+              {lead ? (
+                <PartyFace
+                  hero={lead}
+                  n={e.heroIds.length}
+                  wait={!!e.pending}
+                  tag={
+                    !wide
+                      ? undefined
+                      : e.pending
+                        ? t('expediciones.mappanel.responde')
+                        : e.turn
+                          ? t('expediciones.mappanel.chip_vuelta')
+                          : t('expediciones.mappanel.chip_dias', { dias: Math.floor(distAt(e)) })
+                  }
+                />
+              ) : e.pending ? (
+                '!'
+              ) : (
+                e.heroIds.length
+              )}
+            </button>
+          );
+        })}
       </div>
       {card && (
         <div class="exp-map-card" onPointerDown={(e) => e.stopPropagation()}>
