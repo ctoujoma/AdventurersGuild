@@ -3867,10 +3867,12 @@ button.trait[aria-pressed='true'] {
   transform: translate(-50%, -50%) scale(var(--inv, 1));
 }
 .map-place {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 2px;
+  /* El punto, en su sitio y en medio de una zona de toque de 32 px; el nombre, debajo (U14). */
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
   border: 0;
   background: none;
   font: inherit;
@@ -3912,6 +3914,11 @@ button.trait[aria-pressed='true'] {
 }
 /* El nombre de un sitio, en una etiqueta de pergamino: se lee sobre el bosque o el agua. */
 .map-place small {
+  position: absolute;
+  top: calc(50% + 5px);
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
   padding: 1px 3px;
   color: var(--plum);
   text-shadow: none;
@@ -3957,8 +3964,27 @@ button.trait[aria-pressed='true'] {
   box-shadow: 0 0 0 2px var(--ink);
 }
 .map-pin {
+  /* Encima del punto de su sitio (y al lado si hay más de uno), en píxeles de pantalla. */
+  transform: translate(
+      calc(-50% + var(--dx, 0px) * var(--inv, 1)),
+      calc(-50% - 14px * var(--inv, 1))
+    )
+    scale(var(--inv, 1));
   background: var(--leaf);
   border-radius: 50% 50% 50% 0;
+}
+/* Lo que se ve pequeño se toca grande: 32 px alrededor (U14). */
+.map-pin::after,
+.map-party::after,
+.map-missing::after,
+.map-step::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 32px;
+  height: 32px;
+  transform: translate(-50%, -50%);
 }
 .map-pin.danger-medio {
   background: var(--gold);
@@ -3985,6 +4011,94 @@ button.trait[aria-pressed='true'] {
 .map-party.is-back {
   background: var(--steel);
 }
+/* M8: el grupo, con la cara de quien va delante (del tamaño de un aviso), cuántos van en la
+   esquina y una rayita con lo que llevan de viaje. Sin texto en el móvil. */
+.map-party.has-face {
+  width: 26px;
+  height: 26px;
+  box-sizing: border-box;
+  border: 2px solid var(--sky);
+  border-radius: 0;
+  background: var(--bark);
+}
+.map-party.has-face.is-back {
+  border-color: var(--steel);
+}
+.map-party.has-face.is-wait {
+  border-color: var(--gold);
+}
+.map-party-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  line-height: 0;
+}
+.map-party-face > .portrait-frame {
+  zoom: 0.4;
+}
+.map-party-n {
+  position: absolute;
+  right: -9px;
+  top: -8px;
+  min-width: 12px;
+  height: 12px;
+  padding: 0 2px;
+  display: grid;
+  place-items: center;
+  font: var(--t-s) / 1 var(--pixel);
+  color: var(--sand);
+  background: var(--sky);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.is-back > .map-party-n {
+  background: var(--steel);
+}
+.is-wait > .map-party-n {
+  color: var(--ink);
+  background: var(--gold);
+}
+.map-party-bar {
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  bottom: -6px;
+  height: 3px;
+  background: var(--ink);
+}
+.map-party-bar > i {
+  display: block;
+  height: 100%;
+  background: var(--lime);
+}
+.map-party-tag {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 3px;
+  font-size: var(--t-s);
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--plum);
+  background: rgba(234, 212, 170, 0.92);
+  box-shadow: 0 0 0 1px rgba(79, 47, 45, 0.55);
+}
+.is-wait > .map-party-tag {
+  color: var(--ink);
+  background: var(--gold);
+}
+/* En PC, un poco más grande (y con su etiqueta, que solo se pinta ahí). */
+@media (orientation: landscape) and (min-width: 1100px) and (min-height: 600px) {
+  .map-party.has-face {
+    width: 32px;
+    height: 32px;
+  }
+  .map-party-face > .portrait-frame {
+    zoom: 0.5;
+  }
+}
 .map-missing {
   background: var(--plum);
 }
@@ -3999,11 +4113,6 @@ button.trait[aria-pressed='true'] {
     transform: translate(calc(-50% + var(--dx, 0px) * var(--inv, 1)), -50%) scale(var(--inv, 1))
       translateY(-2px);
   }
-}
-/* El botón «?» del mapa y la amenaza, cuando la leyenda está plegada. */
-.map-help {
-  font-family: var(--pixel);
-  font-size: var(--t-m);
 }
 
 .map-threat-line {
@@ -4091,7 +4200,7 @@ button.trait[aria-pressed='true'] {
   gap: 6px;
 }
 
-/* La leyenda, siempre a la vista bajo el mapa (lo demás, tras «?»). */
+/* La leyenda, siempre a la vista bajo el mapa (y solo ahí). */
 .map-key {
   flex: none;
   display: flex;
@@ -4120,8 +4229,17 @@ button.trait[aria-pressed='true'] {
 .map-key .lg-step {
   border-radius: 50%;
 }
+.map-key .lg-zone {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  box-sizing: border-box;
+  border: 2px dashed rgba(166, 38, 52, 0.85);
+  border-radius: 50%;
+  background: repeating-linear-gradient(-45deg, rgba(190, 38, 51, 0.35) 0 2px, transparent 2px 5px);
+}
 
-/* Encima del mapa, arriba a la izquierda: la amenaza y la leyenda (tras «?»). */
+/* Encima del mapa, arriba a la izquierda: la amenaza. */
 .map-over {
   position: absolute;
   left: 6px;
@@ -4203,7 +4321,8 @@ button.trait[aria-pressed='true'] {
     position: relative;
   }
   .map-wrap .map-main {
-    padding-bottom: 66px;
+    /* Lo que ocupa la hoja asomada (con las caras): la leyenda queda encima, a la vista. */
+    padding-bottom: 88px;
   }
   .map-wrap .map-trips,
   .map-wrap.trips-open .map-trips {
@@ -4311,6 +4430,9 @@ button.trait[aria-pressed='true'] {
 .map-trips-bar .map-trips-toggle {
   flex: 1;
   min-width: 0;
+}
+.map-trips-n {
+  margin-left: 6px;
 }
 .map-trips-title {
   flex: 1;
@@ -4472,35 +4594,6 @@ button.trait[aria-pressed='true'] {
   flex-wrap: wrap;
   gap: 4px;
 }
-.map-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--t-s);
-  color: var(--text-soft);
-}
-.map-legend li {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.map-hint {
-  margin: 0;
-  font-size: var(--t-s);
-  color: var(--text-soft);
-}
-.map-legend span {
-  display: inline-grid;
-  place-items: center;
-  width: 13px;
-  height: 13px;
-  font-family: var(--pixel);
-  font-size: var(--t-s);
-  color: var(--sand);
-}
 .lg-pin {
   background: var(--leaf);
 }
@@ -4510,35 +4603,9 @@ button.trait[aria-pressed='true'] {
 .lg-missing {
   background: var(--plum);
 }
-.map-legend i {
-  display: inline-block;
-  width: 16px;
-}
-.lg-route {
-  border-top: 2px dashed var(--ink);
-  opacity: 0.75;
-}
-.lg-thread {
-  border-top: 2px solid var(--red);
-}
-.lg-thread.next {
-  border-top-style: dashed;
-}
-.map-legend .lg-step {
-  border-radius: 50%;
-}
-.lg-step.past {
-  background: var(--sand);
-  color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--wine);
-  font-size: var(--t-s);
-}
 .lg-step.now {
   background: var(--red);
   color: var(--white);
-}
-.lg-threat {
-  color: var(--wine);
 }
 
 /* ---------- Cadenas de misiones ---------- */
@@ -4599,7 +4666,9 @@ button.trait[aria-pressed='true'] {
 }
 .map-step {
   position: absolute;
-  transform: translate(-50%, -50%) scale(var(--inv, 1));
+  /* A la izquierda del punto del sitio, sin pisar el nombre. */
+  transform: translate(calc(-50% - 14px * var(--inv, 1)), calc(-50% - 3px * var(--inv, 1)))
+    scale(var(--inv, 1));
   display: grid;
   place-items: center;
   padding: 0;
@@ -4791,24 +4860,20 @@ button.trait[aria-pressed='true'] {
   font-style: italic;
 }
 .map-threat {
+  /* La amenaza (U14): una zona rayada con borde, que se ve hasta dónde llega y deja leer lo de
+     dentro. Rayas y borde en píxeles de pantalla: no engordan al acercar. */
+  --px: calc(1px * var(--inv, 1));
   position: absolute;
   transform: translate(-50%, -50%);
+  box-sizing: border-box;
   border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    rgba(255, 0, 68, 0.85) 0%,
-    rgba(228, 59, 68, 0.55) 40%,
-    rgba(62, 39, 49, 0.35) 62%,
-    transparent 70%
+  border: calc(4 * var(--px)) dashed rgba(166, 38, 52, 0.85);
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(190, 38, 51, 0.34) 0 calc(3 * var(--px)),
+    rgba(190, 38, 51, 0.1) calc(3 * var(--px)) calc(10 * var(--px))
   );
   pointer-events: none;
-  animation: threat-pulse 2.4s ease-in-out infinite;
-}
-@keyframes threat-pulse {
-  50% {
-    filter: brightness(1.25);
-    transform: translate(-50%, -50%) scale(1.06);
-  }
 }
 
 /* Adornos (nombre, escudo y adornos de la taberna) */
@@ -10243,4 +10308,155 @@ div.item-count {
 .equip-arrow {
   font: var(--t-xl) / 1 var(--pixel);
   color: var(--rust);
+}
+
+/* ---------- PC (U6) ----------
+   La columna de la izquierda, entera: las pestañas con su nombre al lado, debajo quién está
+   fuera (lo que espera, en dorado) y, abajo del todo, el reloj, que deja de tapar el sótano.
+   La misma consulta que `PC` en `ui/useWide.ts`. */
+@media (orientation: landscape) and (min-width: 1100px) and (min-height: 600px) {
+  .side {
+    grid-area: tabs;
+    width: 200px;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--navy);
+    border-style: solid;
+    border-width: 8px;
+    border-image: var(--frame-dark) 4 / 8px / 0 stretch;
+    position: relative;
+    z-index: 6;
+    image-rendering: pixelated;
+  }
+  .side .tabs {
+    width: auto;
+    display: flex;
+    flex-direction: column;
+    padding: 6px 0;
+    border: 0;
+    background: none;
+  }
+  .side .tab {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 10px 8px;
+    font-size: var(--t-m);
+    text-align: left;
+  }
+  .side .tab-ico .badge {
+    top: -8px;
+    right: -10px;
+  }
+  .away {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 6px 0 8px;
+    border-top: 2px solid rgba(255, 255, 255, 0.06);
+    scrollbar-width: thin;
+  }
+  .away-h {
+    margin: 4px 4px 8px;
+    font: var(--t-s) / 1 var(--pixel);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--steel);
+  }
+  .away-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .away-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px;
+    text-align: left;
+    color: var(--fog);
+    background: rgba(255, 255, 255, 0.04);
+    border: 2px solid rgba(139, 155, 180, 0.45);
+    font: inherit;
+    cursor: pointer;
+  }
+  .away-row:hover {
+    background: rgba(255, 255, 255, 0.08);
+  }
+  .away-row.is-wait {
+    border-color: var(--gold);
+  }
+  .away-face {
+    flex: none;
+    width: 32px;
+    height: 32px;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    line-height: 0;
+    background: var(--bark);
+    box-shadow: 0 0 0 2px var(--ink);
+  }
+  .away-face > .portrait-frame {
+    zoom: 0.55;
+  }
+  .away-text {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .away-text b {
+    font: var(--t-s) / 1.15 var(--pixel);
+    color: var(--white);
+  }
+  .away-text small {
+    font-size: var(--t-s);
+    line-height: 1.2;
+    color: var(--steel);
+  }
+  .away-row.is-wait small {
+    color: var(--lemon);
+  }
+  .away-none {
+    margin: 0 4px;
+    font-size: var(--t-s);
+    color: var(--steel);
+  }
+  /* El reloj, abajo de la columna: en dos filas si no cabe a lo ancho. */
+  .side .daybar {
+    position: static;
+    transform: none;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 8px;
+    background: rgba(0, 0, 0, 0.25);
+  }
+
+  /* El reloj ya no está sobre la escena: la franja de consejos baja a su sitio. */
+  .next-step {
+    bottom: 12px;
+  }
+
+  /* El panel y las fichas de la derecha, más anchos: las caras del encargo y la ficha respiran. */
+  .panel,
+  .as-sheet > .herocard {
+    width: min(480px, 60%);
+  }
+}
+
+/* Los botones pegados a lo suyo (U6): en la columna de la derecha, la hoja del encargo y la ficha
+   del héroe no estiran su interior hasta abajo; los botones van justo debajo y solo se quedan
+   fijos abajo si hay que desplazarse. */
+@media (orientation: landscape) and (min-width: 900px),
+  (orientation: landscape) and (max-height: 520px) {
+  .as-sheet > .questsheet > .qs-scroll,
+  .as-sheet > .herosheet > .qs-scroll {
+    flex: 0 1 auto;
+  }
 }

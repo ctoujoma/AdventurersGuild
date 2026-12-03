@@ -237,7 +237,6 @@ if (await click('.alerts-pop .mail')) await shot('41-carta');
 await esc(2);
 await tab('Mapa');
 await shot('42-mapa');
-if (await click('.map-help')) await shot('43-mapa-leyenda');
 await esc();
 
 // 5. Ficha de sala.

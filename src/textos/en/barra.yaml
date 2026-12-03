@@ -266,3 +266,13 @@ calendario:
   banda: "{banda, mayus}"
   vuelven: "Back"
   caduca: "Leaves"
+
+# La barra lateral de PC (U6): quién está fuera.
+lateral:
+  fuera: "Away"
+  nadie: "Nobody away from home"
+  grupo: "{titulo} · {n}"
+  pregunta: "Asking what to do!"
+  jefe: "Facing the boss: decide!"
+  en_casa: "Home {cuando}"
+  exp_estado: "{vuelta, select, si {Heading back} other {Pushing on}} · {dias, plural, =0 {under a day} one {# day} other {# days}} out"
