@@ -4024,6 +4024,13 @@ button.trait[aria-pressed='true'] {
 .map-party.has-face.is-back {
   border-color: var(--steel);
 }
+.map-party.has-face.is-exp {
+  border-color: var(--lime);
+}
+.is-exp > .map-party-n {
+  color: var(--ink);
+  background: var(--lime);
+}
 .map-party.has-face.is-wait {
   border-color: var(--gold);
 }
