@@ -206,6 +206,7 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
   const [world, setWorldState] = useState(false);
   /** Cómo se ha cambiado de mapa: alejando o acercando (M7), y no con el interruptor. */
   const byZoom = useRef(false);
+  const worldFocus = useRef<{ mx: number; my: number; px: number; py: number } | null>(null);
   const setWorld = (w: boolean, zoom = false) => {
     byZoom.current = zoom;
     setWorldState(w);
@@ -276,10 +277,23 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
     // Si se vuelve acercando el mapa de rumbos (M7), encajado en el visor: se sigue acercando.
     const whole = Math.max(1, Math.floor(Math.min(w / buf.w, h / buf.h)));
     const back = byZoom.current && !world;
+    const f = worldFocus.current;
+    const lo = fitOf(w, h);
     setView(
-      back
-        ? centerOn(fitOf(w, h), MAP_W / 2, MAP_H / 2, w, h)
-        : centerOn(Math.min(MAX_LEVEL, Math.max(2, whole + 1)), TAVERN.x, TAVERN.y, w, h),
+      back && f
+        ? clampAt(
+            {
+              l: lo,
+              z: lo,
+              x: f.px - (f.mx / MAP_W) * buf.w * lo,
+              y: f.py - (f.my / MAP_H) * buf.h * lo,
+            },
+            w,
+            h,
+          )
+        : back
+          ? centerOn(lo, MAP_W / 2, MAP_H / 2, w, h)
+          : centerOn(Math.min(MAX_LEVEL, Math.max(2, whole + 1)), TAVERN.x, TAVERN.y, w, h),
     );
     fit();
     const ro = new ResizeObserver(fit);
@@ -291,7 +305,16 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
   const lo = fitOf(size.w, size.h);
   const atFit = view.z <= lo + 1e-6;
   const zoomTo = (level: number, px: number, py: number) => {
-    if (canWorld && level < lo && atFit) return setWorld(true, true);
+    if (canWorld && level < lo && atFit) {
+      // El punto de la comarca bajo el dedo o el ratón: el mapa grande se abre con él ahí mismo.
+      worldFocus.current = {
+        mx: ((px - view.x) / (buf.w * view.z)) * MAP_W,
+        my: ((py - view.y) / (buf.h * view.z)) * MAP_H,
+        px,
+        py,
+      };
+      return setWorld(true, true);
+    }
     setView((v) => {
       const r = Math.round(level);
       const l = Math.min(MAX_LEVEL, r <= lo ? lo : r);
@@ -794,8 +817,11 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
         {world && modes ? (
           <ExpeditionMap
             game={game}
-            fromComarca={byZoom.current}
-            onComarca={() => setWorld(false, true)}
+            fromComarca={byZoom.current ? worldFocus.current : null}
+            onComarca={(at) => {
+              worldFocus.current = at;
+              setWorld(false, true);
+            }}
             onExpedition={(id) => onExpedition(id)}
             onNew={(h) => onExpedition(null, h)}
           >
