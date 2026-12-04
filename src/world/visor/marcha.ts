@@ -70,4 +70,14 @@ export interface MarchNow {
   cart?: boolean;
   /** El botín a la espalda de los sanos al volver (`rico`: con oro asomando, el de delante). */
   loot?: 'rico' | 'saco';
+  /** En retirada: andan más deprisa. */
+  hurry?: boolean;
+  /** En retirada: de vez en cuando, uno se para un momento a mirar atrás. */
+  glance?: boolean;
+  /** Parados celebrándolo (brazos arriba y saltitos): vencido un jefe o ganada una pelea. */
+  cheer?: boolean;
+  /** Parados mirando alrededor (al llegar al sitio). */
+  look?: boolean;
+  /** Perdida la pelea, los enemigos se quedan en pie viéndolos marchar. */
+  stay?: boolean;
 }

@@ -5,14 +5,16 @@
  * según el punto del viaje:
  *
  * - de camino, andando, y el paisaje pasa; de vuelta, hacia la izquierda, con el botín a la
- *   espalda si fue bien; escoltando, con el carro detrás;
+ *   espalda si fue bien; en retirada, deprisa y mirando atrás de vez en cuando; escoltando, con el
+ *   carro detrás;
  * - de noche por el camino, acampados junto a la hoguera;
- * - al llegar, parados en el sitio; haciendo lo suyo, a ratos trabajan con su arma (con un cofre,
- *   si buscan algo);
+ * - al llegar, mirando alrededor; haciendo lo suyo, a ratos trabajan con su arma (con un cofre, si
+ *   buscan algo);
  * - peleando contra los de su familia mientras dura la pelea (vuelve a empezar mientras no se
- *   sabe cómo acaba); ganada, caen y lo celebran; perdida, se retiran;
+ *   sabe cómo acaba); ganada, caen y lo celebran; perdida, se retiran y los enemigos se quedan en
+ *   pie viéndolos marchar;
  * - ante un jefe, escondidos tras unas matas con el jefe al otro lado y un «!» mientras esperan;
- *   ya vencido, el jefe tendido;
+ *   vencido, el jefe tendido y el grupo celebrándolo;
  * - y los sucesos, como bocadillos en su momento.
  *
  * Solo pinta: recibe `JourneyNow`, la hora de la taberna y el reloj de la animación (segundos).
@@ -125,7 +127,7 @@ export function stripFoes(now: JourneyNow): FoeArt[] {
  */
 export function questMarch(now: JourneyNow, hour: number): MarchNow {
   const j = now.journey;
-  const { back } = homeFrom(now);
+  const { back, fast } = homeFrom(now);
   const homeward = now.t >= back;
   const outcome = now.outcome;
   const bad = !!outcome && BAD.has(outcome);
@@ -134,14 +136,24 @@ export function questMarch(now: JourneyNow, hour: number): MarchNow {
   // Lo lejos que están de casa (0–1): al ir, se alejan; en el sitio, del todo; al volver, se acercan.
   const far =
     now.t < there ? now.t / there : homeward ? 1 - (now.t - back) / Math.max(0.01, 1 - back) : 1;
+  // Ganado: un momento celebrándolo, al vencer al jefe o al acabar la pelea.
+  const cheer =
+    !!outcome &&
+    WIN.has(outcome) &&
+    !homeward &&
+    (bossOn || (!j.boss && !!j.fight && now.t >= j.fight.to)) &&
+    now.t < (j.boss ? BOSS_T : (j.fight?.to ?? 0)) + 0.04;
+  // En retirada: de vuelta deprisa al principio, mirando atrás de vez en cuando.
+  const u = homeward ? (now.t - back) / Math.max(0.01, 1 - back) : 1;
   let mode: MarchMode;
   if (now.fighting) mode = 'fight';
+  else if (cheer) mode = 'wait';
   else if (now.waiting || bossOn) mode = 'wait';
   else if (now.night && (now.leg === 'ida' || homeward)) mode = 'camp';
   else if (homeward || now.leg === 'ida') mode = 'walk';
   else mode = 'wait';
   const hiding = !!j.boss && mode === 'wait' && bossOn && !outcome;
-  const working = !hiding && !now.fighting && now.leg === 'faena' && !homeward;
+  const working = !hiding && !cheer && !now.fighting && now.leg === 'faena' && !homeward;
   const digging = working && (j.type === 'Recuperar' || j.type === 'Explorar');
   return {
     seed: j.seed,
@@ -166,6 +178,13 @@ export function questMarch(now: JourneyNow, hour: number): MarchNow {
     work: working && !(j.fight && now.t >= j.fight.from) && !bossOn,
     cart: j.type === 'Escoltar' && !homeward,
     loot: homeward && !!outcome && WIN.has(outcome) ? 'rico' : undefined,
+    cheer,
+    hurry: fast && homeward && u < 0.4,
+    glance: fast && homeward && u < 0.5,
+    // Al llegar, miran alrededor.
+    look: mode === 'wait' && now.leg === 'llegada' && !cheer && !hiding,
+    // Perdida la pelea, los enemigos se quedan en pie viéndolos marchar (hasta que salen de la vista).
+    stay: !j.boss && !!j.fight && bad && now.t >= j.fight.to && now.t < j.fight.to + 0.08,
   };
 }
 

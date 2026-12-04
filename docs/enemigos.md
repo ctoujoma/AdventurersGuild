@@ -130,7 +130,7 @@ al cambiar un enemigo).
   esqueletos o, con agua de por medio —`Journey.wet`—, ahogados; y el trol de piedra, el gigante),
   con `foeFrame` como en el visor. El jefe
   que espera al final del camino también respira si es calcado.
-- **Pendiente de la tira vieja** (por recrear en el visor): en retirada, ir deprisa y mirar atrás
-  de vez en cuando; tras vencer al jefe, celebrarlo (`cheer` y saltitos); perdida la pelea, los
-  enemigos en pie viéndolos marchar; al llegar al sitio, mirar alrededor.
+- **Lo que hacía la tira vieja, ya en el visor:** en retirada, deprisa (`hurry`) y mirando atrás
+  (`glance`); ganado, celebrándolo (`cheer`); perdida la pelea, los enemigos en pie viéndolos
+  marchar (`stay`); al llegar, mirando alrededor (`look`).
 
