@@ -1,5 +1,7 @@
 # Lo que flota sobre una sala para recogerlo (ui/CollectMark.tsx, core/collect.ts).
 caja: "Recoger la caja del salón: {n} monedas"
+# En la tarjeta de la sala, con la moneda delante (el texto largo va de etiqueta).
+caja_corto: "Recoger {n}"
 caja_hecho: "+{n} monedas de la caja."
 sala: "Recoger {que, select, food {{n, plural, one {# ración} other {# raciones}}} other {{n, plural, one {# jarra} other {# jarras}}}}"
 sala_hecho: "{que, select, food {{n, plural, one {+# ración a la despensa.} other {+# raciones a la despensa.}}} other {{n, plural, one {+# jarra a la bodega.} other {+# jarras a la bodega.}}}}"

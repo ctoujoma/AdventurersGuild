@@ -6166,6 +6166,8 @@ select.crew-free {
   width: 250px;
   transform: translateX(-50%);
   display: grid;
+  /* Una columna que no crece con lo de dentro: nada se sale del marco. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   padding: 4px 6px;
   color: var(--plum);
@@ -6207,6 +6209,7 @@ select.crew-free {
 }
 .room-card-acts .btn-gold {
   flex: 1;
+  min-width: 0;
   min-height: 38px;
 }
 .room-card-up {

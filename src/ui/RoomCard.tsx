@@ -89,8 +89,12 @@ export function RoomCard({ scene, game, roomId, onAct, onOpen, onClose }: Props)
       )}
       <div class="room-card-acts">
         {bag > 0 && (
-          <button class="btn btn-gold" onClick={() => onAct({ type: 'collect', what: 'caja' })}>
-            <Icon name="coin" size={12} /> {t('recoger.caja', { n: bag })}
+          <button
+            class="btn btn-gold"
+            aria-label={t('recoger.caja', { n: bag })}
+            onClick={() => onAct({ type: 'collect', what: 'caja' })}
+          >
+            <Icon name="coin" size={12} /> {t('recoger.caja_corto', { n: bag })}
           </button>
         )}
         {ready && ready.n > 0 && (
