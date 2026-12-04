@@ -1075,7 +1075,7 @@ export class RoomScene {
         d: f.duel,
         now: f.t,
         thief: f,
-        beat: (_x, b) => b && this.incidents.doorBeat(f.id, b),
+        beat: (x, b) => this.incidents.doorBeat(f.id, x, b),
       });
     const keys = new Set(fights.map((f) => f.key));
     for (const key of [...this.duelShown.keys()]) if (!keys.has(key)) this.duelShown.delete(key);

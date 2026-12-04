@@ -134,7 +134,16 @@ interface Actor {
   /** Ya ha avisado al de guardia de que llega. */
   warned?: boolean;
   /** La pelea con el de guardia al llegar al recibidor (`t`: segundos desde que empezó). */
-  door?: { id: string; duel: Duel; t: number };
+  door?: {
+    id: string;
+    duel: Duel;
+    t: number;
+    /** Ya con la figura de pelear; dónde está el de guardia y el último golpe (y su tiempo). */
+    on?: boolean;
+    hero?: number;
+    beat?: 'stab' | 'hurt';
+    bt?: number;
+  };
 }
 
 interface Show {
@@ -306,14 +315,53 @@ export class IncidentArt {
     return out;
   }
 
-  /** Un golpe en la pelea del recibidor: el ladrón se echa encima o recula. */
-  doorBeat(id: string, beat: 'stab' | 'hurt'): void {
+  /** La pelea del recibidor: dónde está el de guardia y, si toca, el golpe nuevo. */
+  doorBeat(id: string, hero: number, beat?: 'stab' | 'hurt'): void {
     for (const s of this.shows.values())
-      for (const a of s.actors)
-        if (a.door?.id === id) {
-          a.x += a.dir * (beat === 'stab' ? 3 : -2);
-          if (beat === 'stab') this.sound?.('swing', 0.5);
-        }
+      for (const a of s.actors) {
+        const d = a.door;
+        if (d?.id !== id) continue;
+        d.hero = hero;
+        if (!beat) continue;
+        d.beat = beat;
+        d.bt = 0;
+        a.x += a.dir * (beat === 'stab' ? 3 : -2);
+        if (beat === 'stab') this.sound?.('swing', 0.5);
+      }
+  }
+
+  /** Cara a cara con el de guardia, meciéndose; con cada golpe, la cuchillada o el encaje. */
+  private doorSway(a: Actor, d: NonNullable<Actor['door']>, dt: number): void {
+    if (d.hero !== undefined) {
+      a.dir = d.hero >= a.x ? 1 : -1;
+      const want = d.hero - a.dir * (DUEL_GAP + Math.sin(d.t * 5.5) * 1.5);
+      const step = 18 * dt;
+      if (Math.abs(want - a.x) > step) a.x += Math.sign(want - a.x) * step;
+    }
+    const hit = d.beat && (d.bt ?? 0) < DUEL_BEAT ? d.beat : null;
+    a.frame =
+      hit === 'stab' ? THIEF_FIGHT.stab : hit === 'hurt' ? THIEF_FIGHT.hurt : THIEF_FIGHT.guard;
+  }
+
+  /** Cambia la figura del ladrón que huye (pelear o correr), sin perder su camino. */
+  private refit(s: Show, a: Actor, fight: boolean): Actor {
+    const night = s.kind === 'nocturno';
+    const c = fight
+      ? night
+        ? this.restrip(s, a, 'nocturno-pelea', nightThiefFightStrip)
+        : this.restrip(s, a, 'ladron-pelea', thiefFightStrip)
+      : night
+        ? this.restrip(s, a, 'nocturno', nightThiefStrip)
+        : this.restrip(s, a, 'ladron', thiefStrip);
+    c.route = a.route;
+    c.level = a.level;
+    c.flee = a.flee;
+    c.drops = a.drops;
+    c.blocked = a.blocked;
+    c.warned = a.warned;
+    c.door = a.door;
+    c.bottom = a.bottom;
+    return c;
   }
 
   /** Dónde está el ladrón de una sala (para la pelea con quien ha llegado), si lo hay. */
@@ -841,13 +889,25 @@ export class IncidentArt {
         // En el recibidor: pelea con el de guardia (la escena enseña los golpes); si pierde el
         // de guardia, sigue corriendo hacia la calle.
         if (a.door) {
-          a.door.t += dt;
-          a.frame = 0;
-          if (a.door.t < a.door.duel.end) continue;
-          if (!a.door.duel.won) {
-            a.door = undefined;
-            a.blocked = false;
-            if (!this.escape(s, a, a.flee)) this.exit(s, a, a.flee);
+          const d = a.door;
+          // Se pone en guardia (la figura de pelear, como en su sala).
+          if (!d.on) {
+            d.on = true;
+            this.refit(s, a, true);
+            continue;
+          }
+          d.t += dt;
+          d.bt = (d.bt ?? 0) + dt;
+          if (d.t < d.duel.end) {
+            this.doorSway(a, d, dt);
+            continue;
+          }
+          if (!d.duel.won) {
+            // Ha ganado él: vuelve a la figura de correr con el saco y sigue hacia la calle.
+            const c = this.refit(s, a, false);
+            c.door = undefined;
+            c.blocked = false;
+            if (!this.escape(s, c, c.flee!)) this.exit(s, c, c.flee!);
             continue;
           }
         }
