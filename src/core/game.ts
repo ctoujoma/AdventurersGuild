@@ -183,6 +183,7 @@ import {
 } from './rooms';
 import { Rng } from './rng';
 import { resolveAt } from './journey';
+import { fightDue, questFight, resolverRng } from './questFight';
 import { missionCombat, runCombat, type Order } from './combat';
 import { stepLarder } from './larder';
 import { stepTraining } from './training';
@@ -1405,7 +1406,9 @@ function settleMission(
   // Contra un jefe, decide la pelea: la del jugador (con sus órdenes) o la que se apañan solos.
   const setup = boss ? missionCombat(s, m, boss) : null;
   const fought = setup ? runCombat(setup, orders) : null;
-  const r = resolveMission(s, m, rng, fought ?? undefined);
+  // Sin jefe, la tirada va con su propio dado: así da lo mismo que cuando se jugó su pelea al
+  // empezar (`core/questFight.ts`).
+  const r = resolveMission(s, m, boss ? rng : resolverRng(m), fought ?? undefined);
   s.reports.unshift(r);
   if (boss && roster) {
     // La pelea contra el jefe queda en el informe para verla ahora o más tarde.
@@ -1467,11 +1470,13 @@ function settleMission(
  */
 export function tickMissions(s: GameState): { next: GameState; news: DawnEvent[] } {
   const part = Math.min(1, (s.clock ?? 0) / DAY_SECONDS);
-  if (!s.missions.some((m) => !m.done && !m.waiting && settleDue(m, part)))
+  if (!s.missions.some((m) => (!m.done && !m.waiting && settleDue(m, part)) || fightDue(m, part)))
     return { next: s, news: [] };
   const next = structuredClone(s);
   const rng = new Rng(next.rng);
   const news: DawnEvent[] = [];
+  // Las peleas que empiezan: se juegan ya, para que la tira las enseñe tal cual.
+  for (const m of next.missions) if (fightDue(m, part)) m.fight = questFight(next, m);
   for (const m of next.missions) {
     if (m.done || m.waiting || !settleDue(m, part)) continue;
     const boss = bossOf(m.quest);

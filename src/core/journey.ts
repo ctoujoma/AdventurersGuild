@@ -66,6 +66,16 @@ export interface Journey {
   events: JourneyEvent[];
 }
 
+/**
+ * Cuántos enemigos salen en la pelea de un encargo (los muñecos de la tira y las unidades de la
+ * pelea de verdad, `core/questFight.ts`): de dos a tres; uno, si es grande; tres alimañas.
+ */
+export function foeCount(j: Pick<Journey, 'seed' | 'foe'>): number {
+  if (j.foe === 'grande') return 1;
+  if (j.foe === 'alimana') return 3;
+  return new Rng(`foes-${j.seed}`).int(2, 3);
+}
+
 /** Dónde va ahora: el viaje y el momento. */
 export interface JourneyNow {
   journey: Journey;
@@ -85,6 +95,10 @@ export interface JourneyNow {
   crew: BossFight['heroes'];
   /** Lo que ya ha pasado, por orden. */
   past: JourneyEvent[];
+  /** La pelea de verdad (ya jugada al empezar, `Mission.fight`): la tira la repite tal cual. */
+  sim?: Mission['fight'];
+  /** Cuánto lleva la pelea (0–1, de su principio a su final en el viaje). */
+  fightU?: number;
 }
 
 /**
@@ -239,6 +253,10 @@ export function journeyNow(s: GameState, m: Mission): JourneyNow {
     legT: Math.max(0, Math.min(1, (t - l.from) / (l.to - l.from))),
     night: (s.clock ?? 0) >= DUSK * DAY_SECONDS,
     fighting: !m.waiting && !j.boss && !!j.fight && t >= j.fight.from && t < j.fight.to,
+    ...(m.fight ? { sim: m.fight } : {}),
+    ...(j.fight && !j.boss
+      ? { fightU: Math.max(0, Math.min(1, (t - j.fight.from) / (j.fight.to - j.fight.from))) }
+      : {}),
     waiting: !!m.waiting,
     outcome: m.done?.outcome,
     crew,

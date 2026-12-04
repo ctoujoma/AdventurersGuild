@@ -251,6 +251,11 @@ export interface Mission {
     outcome: Outcome;
     fates: Record<string, { status: HeroStatus; days: number }>;
   };
+  /**
+   * La pelea de un encargo sin jefe, jugada con el motor al empezar (`core/questFight.ts`): acaba
+   * como acabará la tirada del encargo, y la tira la repite tal cual.
+   */
+  fight?: { setup: CombatSetup; won: boolean };
 }
 
 /** Los cuatro rumbos de las expediciones. */

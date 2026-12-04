@@ -33,6 +33,7 @@ import { P } from '../art/palette';
 import {
   BOSS_T,
   LEGS,
+  foeCount,
   RESOLVE_T,
   type Journey,
   type JourneyEvent,
@@ -111,8 +112,7 @@ export function homeFrom(now: JourneyNow): { back: number; fast: boolean } {
 /** Los enemigos de la pelea de un encargo (de dos a tres; uno, si es grande; tres alimañas). */
 export function stripFoes(now: JourneyNow): FoeArt[] {
   const j = now.journey;
-  const rng = new Rng(`foes-${j.seed}`);
-  const n = j.foe === 'grande' ? 1 : j.foe === 'alimana' ? 3 : rng.int(2, 3);
+  const n = foeCount(j);
   const calco = STRIP_CALCO[j.foe];
   return Array.from({ length: n }, (_, i) =>
     calco ? calco(j, i) : j.foe === 'grande' ? bigOf(j, i) : foeArt(j.foe, `${j.seed}-${i}`),
@@ -165,9 +165,12 @@ export function questMarch(now: JourneyNow, hour: number): MarchNow {
     home: homeward,
     foe: j.foe,
     foes: j.fight ? stripFoes(now) : undefined,
-    // Mientras pelean aún no se sabe cómo acaba: nadie cae y la pelea vuelve a empezar.
-    loop: now.fighting && !outcome,
-    won: now.fighting && !outcome ? false : outcome ? !bad : undefined,
+    // La pelea de verdad (jugada al empezar, `core/questFight.ts`): se repite tal cual, desde
+    // donde va. Las de antes de que se jugaran así: de relleno, sin que caiga nadie hasta saberse.
+    sim: now.sim?.setup,
+    fightU: now.sim ? now.fightU : undefined,
+    loop: now.fighting && !outcome && !now.sim,
+    won: now.sim ? now.sim.won : now.fighting && !outcome ? false : outcome ? !bad : undefined,
     wild: Math.max(0, Math.min(1, far)),
     hour,
     weather: 'claro',
