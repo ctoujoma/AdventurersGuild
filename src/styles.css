@@ -10470,3 +10470,159 @@ div.item-count {
     flex: 0 1 auto;
   }
 }
+
+/*
+ * Estilo cristal (S4, vidrio ahumado; se elige en Ajustes, y es el de por defecto): paneles
+ * oscuros translúcidos con filo dorado y letra Silkscreen en botones y títulos. Los marcos y
+ * botones los pinta `pixelui.ts` (`applyUiStyle`); aquí, colores y letras. El mapa sigue en
+ * pergamino (sus colores vuelven a los de siempre dentro de `.map-main`).
+ */
+:root[data-estilo='cristal'] {
+  --navy: rgb(17 14 28 / 0.86);
+  --slate: rgb(233 228 242 / 0.16);
+  --lemon: #feae34;
+  --sand: rgb(233 228 242 / 0.07);
+  --tan: rgb(233 228 242 / 0.18);
+  --clay: rgb(233 228 242 / 0.18);
+  --plum: #e9e4f2;
+  --text-soft: #a9b3c8;
+  --rust: #feae34;
+  --red: #ff7b7b;
+  --leaf: #49a85a;
+  --text-good: #7fd47f;
+}
+[data-estilo='cristal'] .panel {
+  backdrop-filter: blur(5px) saturate(0.8);
+  -webkit-backdrop-filter: blur(5px) saturate(0.8);
+}
+[data-estilo='cristal'] .panel-paper,
+[data-estilo='cristal'] .panel-cork {
+  background: rgb(17 14 28 / 0.8);
+  color: #e9e4f2;
+}
+[data-estilo='cristal'] .panel-head {
+  box-shadow: 0 1px 0 rgb(254 174 52 / 0.5);
+  background: transparent;
+  min-height: 44px;
+}
+[data-estilo='cristal'] .panel-head h2 {
+  font-family: 'Silkscreen', monospace;
+  font-size: 17px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: #feae34;
+  text-shadow: none;
+}
+[data-estilo='cristal'] .btn,
+[data-estilo='cristal'] .seg,
+[data-estilo='cristal'] .tab span {
+  font-family: 'Silkscreen', monospace;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+[data-estilo='cristal'] .btn-wood,
+[data-estilo='cristal'] .btn-icon,
+[data-estilo='cristal'] .tile,
+[data-estilo='cristal'] .tile *,
+[data-estilo='cristal'] .seg,
+[data-estilo='cristal'] .map-trips-toggle,
+[data-estilo='cristal'] .map-trip-text b,
+[data-estilo='cristal'] .card-paper {
+  color: #e9e4f2;
+}
+[data-estilo='cristal'] .btn-gold,
+[data-estilo='cristal'] .btn-gold *,
+[data-estilo='cristal'] .seg[aria-selected='true'],
+[data-estilo='cristal'] .seg[aria-selected='true'] .seg-n {
+  color: #181425;
+}
+[data-estilo='cristal'] .seg {
+  border-color: rgb(233 228 242 / 0.18);
+}
+[data-estilo='cristal'] .pill {
+  background: transparent !important;
+  padding: 0;
+  color: #e9e4f2;
+}
+[data-estilo='cristal'] .room-bad {
+  color: #ff7b7b;
+}
+[data-estilo='cristal'] .pill-ok {
+  color: #7fd47f;
+}
+[data-estilo='cristal'] .map-main {
+  --sand: #ead4aa;
+  --tan: #e4a672;
+  --clay: #b86f50;
+  --plum: #3e2731;
+  --text-soft: #6e4232;
+  --rust: #733e39;
+  --red: #e43b44;
+  --text-good: #265c42;
+}
+/* La leyenda, debajo del mapa (sobre el vidrio), y la hoja «Fuera», de vidrio y no de papel. */
+[data-estilo='cristal'] .map-key {
+  --plum: #e9e4f2;
+  --text-soft: #a9b3c8;
+  background: transparent;
+}
+[data-estilo='cristal'] .map-wrap .map-trips {
+  background: rgb(17 14 28 / 0.94);
+  box-shadow:
+    0 -1px 0 rgb(254 174 52 / 0.5),
+    0 -8px 12px rgb(24 20 37 / 0.3);
+}
+[data-estilo='cristal'] .map-trips-chev {
+  color: #e9e4f2;
+}
+/* «Elige quién va»: las tarjetas de héroe, de vidrio; el nivel, oscuro sobre claro. */
+[data-estilo='cristal'] .pick {
+  background: rgb(233 228 242 / 0.08);
+}
+[data-estilo='cristal'] .pick-lvl {
+  color: #181425;
+}
+[data-estilo='cristal'] .hud,
+[data-estilo='cristal'] .tabs {
+  background: rgb(17 14 28 / 0.86);
+  backdrop-filter: blur(5px);
+}
+[data-estilo='cristal'] .tab[aria-current='page'] {
+  color: #feae34;
+}
+[data-estilo='cristal'] .herocard,
+[data-estilo='cristal'] .dawn-card,
+[data-estilo='cristal'] .payday-card,
+[data-estilo='cristal'] .item-tip,
+[data-estilo='cristal'] .guide,
+[data-estilo='cristal'] .room-tabs {
+  background: rgb(17 14 28 / 0.97);
+  color: #e9e4f2;
+}
+[data-estilo='cristal'] .fact,
+[data-estilo='cristal'] .note-type,
+[data-estilo='cristal'] .chip-warn,
+[data-estilo='cristal'] .pill-candidato,
+[data-estilo='cristal'] .trait-mix,
+[data-estilo='cristal'] .chal-item {
+  color: #181425;
+}
+[data-estilo='cristal'] .fact {
+  background: rgb(233 228 242 / 0.1);
+  color: #e9e4f2;
+}
+[data-estilo='cristal'] .note-type {
+  background: transparent;
+  color: #feae34;
+  padding-left: 0;
+}
+[data-estilo='cristal'] .btn-icon {
+  --sand: #e9e4f2;
+}
+/* La tarjeta de sala va sobre la escena: vidrio oscuro, para que se lea sobre cualquier sala. */
+[data-estilo='cristal'] .room-card {
+  background: rgb(17 14 28 / 0.88);
+  background-clip: padding-box;
+  backdrop-filter: blur(4px);
+}

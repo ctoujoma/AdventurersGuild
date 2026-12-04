@@ -36,6 +36,9 @@ revisión crítica y propuestas, **sin decidir**: el usuario elige qué entra y 
 
 ## 2. Mejoras apuntadas
 
+- **Estilo S1, cuero y latón (usuario, 4 de diciembre):** tercer estilo en Ajustes › Estilo, junto
+  a Cristal (S4, por defecto) y Madera. Se añade como los otros: sus piezas en `lookOf`
+  (`ui/pixelui.ts`), sus colores bajo `html[data-estilo='cuero']` y el valor en `UI_STYLES`.
 - Escaleras que solo ocupan sitio donde llegan (ver «Mejoras de futuro» en
   [`salas/README.md`](salas/README.md)).
 - Al arrastrar una sala en obras, alejar la cámara para que se vean sus sitios.

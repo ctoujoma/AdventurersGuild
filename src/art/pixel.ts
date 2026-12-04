@@ -7,13 +7,14 @@ export type Color = string | number;
 
 const cache = new Map<string, number>();
 
-/** '#rrggbb' → entero ABGR (orden de ImageData en little-endian). */
+/** '#rrggbb' (o '#rrggbbaa', con alfa) → entero ABGR (orden de ImageData en little-endian). */
 export function rgba(color: Color): number {
   if (typeof color === 'number') return color;
   let n = cache.get(color);
   if (n === undefined) {
     const v = parseInt(color.slice(1, 7), 16);
-    n = ((255 << 24) | ((v & 255) << 16) | (v & 0xff00) | ((v >> 16) & 255)) >>> 0;
+    const a = color.length === 9 ? parseInt(color.slice(7, 9), 16) : 255;
+    n = ((a << 24) | ((v & 255) << 16) | (v & 0xff00) | ((v >> 16) & 255)) >>> 0;
     cache.set(color, n);
   }
   return n;

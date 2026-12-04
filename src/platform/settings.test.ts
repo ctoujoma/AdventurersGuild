@@ -21,6 +21,12 @@ describe('ajustes', () => {
     expect(bad).toEqual({ ...DEFAULT_SETTINGS, music: 1, sfx: 0 });
   });
 
+  it('el estilo es cristal salvo que se elija madera', () => {
+    expect(parseSettings({}).style).toBe('cristal');
+    expect(parseSettings({ style: 'madera' }).style).toBe('madera');
+    expect(parseSettings({ style: 'otro' }).style).toBe('cristal');
+  });
+
   it('la luz con ambiente viene puesta y solo se quita a propósito', () => {
     expect(parseSettings({}).moodLight).toBe(true);
     expect(parseSettings({ moodLight: 'no' }).moodLight).toBe(true);
