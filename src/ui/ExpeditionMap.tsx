@@ -34,10 +34,13 @@ interface Props {
   onNew: (heading?: Heading) => void;
   /** El selector «Comarca / Rumbos», encima. */
   children?: preact.ComponentChildren;
-  /** Se llega alejando la comarca (M7): se abre centrado en ella, del tamaño del visor. */
-  fromComarca?: boolean;
-  /** Acercar sobre la comarca vuelve a ella (M7). */
-  onComarca?: () => void;
+  /**
+   * Se llega alejando la comarca (M7): el punto de la comarca (en sus píxeles) que estaba bajo el
+   * dedo o el ratón (`mx`, `my`) y dónde estaba en el visor (`px`, `py`).
+   */
+  fromComarca?: { mx: number; my: number; px: number; py: number } | null;
+  /** Acercar sobre la comarca vuelve a ella (M7), con el mismo punto bajo el dedo. */
+  onComarca?: (at: { mx: number; my: number; px: number; py: number }) => void;
 }
 
 const MAX_LEVEL = 4;
@@ -177,11 +180,17 @@ export function ExpeditionMap({
     let cx: number;
     let cy: number;
     if (fromComarca) {
-      // Alejando la comarca (M7): todo lo visto, encajado en el visor.
-      z = lo;
-      cx = (box.x0 + box.x1) / 2;
-      cy = (box.y0 + box.y1) / 2;
-    } else if (lead) {
+      // Alejando la comarca (M7): al nivel más cercano, el de justo antes del que vuelve a ella
+      // (así un paso atrás y otro adelante van y vuelven), con el mismo punto bajo el dedo.
+      z = Math.min(MAX_LEVEL, Math.max(lo, Math.ceil(comarcaZ(w, h)) - 1));
+      const f = fromComarca;
+      setView(clamp({ z, x: f.px - (OX + f.mx) * z, y: f.py - (OY + f.my) * z }, w, h));
+      fit();
+      const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null;
+      ro?.observe(el);
+      return () => ro?.disconnect();
+    }
+    if (lead) {
       const at = expPoint(lead.heading, distAt(lead));
       z = Math.min(MAX_LEVEL, Math.max(2, fitZ));
       cx = at.x;
@@ -206,7 +215,8 @@ export function ExpeditionMap({
     const wx = (px - view.x) / view.z;
     const wy = (py - view.y) / view.z;
     const inComarca = wx >= OX && wx <= OX + MAP_W && wy >= OY && wy <= OY + MAP_H;
-    if (onComarca && z > view.z && z >= comarcaZ(size.w, size.h) && inComarca) return onComarca();
+    if (onComarca && z > view.z && z >= comarcaZ(size.w, size.h) && inComarca)
+      return onComarca({ mx: wx - OX, my: wy - OY, px, py });
     setView((v) => {
       const nz = Math.min(MAX_LEVEL, z <= lo ? lo : z);
       if (nz === v.z) return v;
