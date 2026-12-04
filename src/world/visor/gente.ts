@@ -240,6 +240,12 @@ export class Gente {
       shadow(b, x, e.feet, 7);
       put(b, tinted(k, l, lk), x, e.feet + 1, Math.round(k.w / 2), k.h - 1, dir < 0);
     }
+    // Quién lleva saco: los sanos, de delante atrás, hasta `m.sacks`.
+    const carries = new Set<number>();
+    if (m.loot)
+      crew.forEach((h, i) => {
+        if (!h.hurt && carries.size < (m.sacks ?? n)) carries.add(i);
+      });
     // De atrás adelante (el de delante tapa al de detrás).
     for (let i = n - 1; i >= 0; i--) {
       const h = crew[i]!;
@@ -281,8 +287,8 @@ export class Gente {
         const blink = Math.floor(time * 3 + i * 5) % 17 === 0;
         const img = blink ? spr.blink : spr.idle[Math.abs(Math.floor(time * 2 + i)) % 2]!;
         shadow(b, x, e.feet, 5);
-        if (m.loot && !h.hurt) {
-          const sack = loot(m.loot === 'rico' && i === 0);
+        if (carries.has(i)) {
+          const sack = loot(m.loot === 'rico' && i === Math.min(...carries));
           put(b, tinted(sack, l, lk), x - dir * 7, e.feet - 4, 5, sack.h - 1, dir < 0);
         }
         put(b, tinted(img, l, lk), x, e.feet, 9, FEET_Y, turned ? dir > 0 : dir < 0);
@@ -301,8 +307,8 @@ export class Gente {
       shadow(b, x, e.feet, 5);
       // El botín a la espalda de los que van sanos (`m.loot`): detrás del cuerpo, de la cintura a
       // los hombros, y se mece con el paso.
-      if (m.loot && !h.hurt) {
-        const sack = loot(m.loot === 'rico' && i === 0);
+      if (carries.has(i)) {
+        const sack = loot(m.loot === 'rico' && i === Math.min(...carries));
         const bob = c.walking && f % 4 === 0 ? 1 : 0;
         put(b, tinted(sack, l, lk), x - dir * 7, e.feet + dip - 4 + bob, 5, sack.h - 1, dir < 0);
       }

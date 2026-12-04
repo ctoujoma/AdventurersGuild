@@ -70,6 +70,8 @@ export interface MarchNow {
   cart?: boolean;
   /** El botín a la espalda de los sanos al volver (`rico`: con oro asomando, el de delante). */
   loot?: 'rico' | 'saco';
+  /** Cuántos llevan saco (los sanos, de delante atrás); sin poner, todos los sanos. */
+  sacks?: number;
   /** En retirada: andan más deprisa. */
   hurry?: boolean;
   /** En retirada: de vez en cuando, uno se para un momento a mirar atrás. */

@@ -133,4 +133,8 @@ al cambiar un enemigo).
 - **Lo que hacía la tira vieja, ya en el visor:** en retirada, deprisa (`hurry`) y mirando atrás
   (`glance`); ganado, celebrándolo (`cheer`); perdida la pelea, los enemigos en pie viéndolos
   marchar (`stay`); al llegar, mirando alrededor (`look`).
+- **Sacos al volver de las expediciones** (usuario, 4 de diciembre): `expSacks` en
+  `ui/expedition.ts`. Un saco por cada `EXP_SACK` (300) de botín (oro, valor de los objetos y 5 por
+  material), llevados por los sanos de delante atrás (`MarchNow.sacks`); con `EXP_RICH` (800) de
+  oro o un objeto épico o mejor, el del primero lleva oro asomando.
 
