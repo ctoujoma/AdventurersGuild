@@ -3969,6 +3969,8 @@ button.trait[aria-pressed='true'] {
   box-shadow: 0 0 0 2px var(--ink);
 }
 .map-pin {
+  /* Encima de los pasos de la historia (si comparten sitio, el toque es para el encargo). */
+  z-index: 2;
   /* Encima del punto de su sitio (y al lado si hay más de uno), en píxeles de pantalla. */
   transform: translate(
       calc(-50% + var(--dx, 0px) * var(--inv, 1)),
@@ -10730,4 +10732,12 @@ div.item-count {
 /* Fondos tintados de pergamino (casillas de tareas, cintas, selectores): velo claro de vidrio. */
 [data-estilo='cristal'] :is(.crew-slot, .job-select, .ribbon-tab.is-on, .ribbon-room) {
   background: rgb(233 228 242 / 0.1);
+}
+/* Los botones sobre el pergamino del mapa (+, −, casa, cerrar la ficha de un lugar): vidrio
+   oscuro de verdad, que si no el velo claro no se ve sobre el papel. */
+[data-estilo='cristal'] .map-main :is(.btn-icon, .btn-wood) {
+  --text-light: #e9e4f2;
+  background: rgb(17 14 28 / 0.85);
+  background-clip: padding-box;
+  color: #e9e4f2;
 }
