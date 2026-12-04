@@ -44,8 +44,8 @@ export function ExpLogLine({ l, onWatch }: { l: ExpLine; onWatch?: (f: BossFight
           aria-label={t('expediciones.carta.ver_pelea')}
           onClick={() => onWatch(l.fight!)}
         >
-          <Icon name="espadas" size={10} />
-          {t('expediciones.carta.ver_pelea')}
+          <Icon name="avance" size={8} />
+          {t('expediciones.carta.ver_corto')}
         </button>
       ) : (
         <span />

@@ -441,6 +441,7 @@ carta:
   depende: "depende de su {atributo, select, F {Fuerza} D {Destreza} other {Mente}}"
   cuesta: "{n} monedas"
   ver_pelea: "Ver la pelea"
+  ver_corto: "Ver"
 
 # Objetivos de las expediciones (data/goals.ts).
 objetivos:

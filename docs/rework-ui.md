@@ -35,7 +35,10 @@ Rama `claude/compassionate-maxwell-wh6cq2`, un PR. Estado: ☐ por hacer · ◐ 
   El marco común (barra con título y X) queda para U1, en la tanda 2.
 - ☑ **U17** Título limpio: sin barra, reloj ni pestañas detrás; novedades en una cinta pequeña.
   (Apuntado: valorar un paisaje sin taberna detrás.)
-- ☐ **V6** Letra de 12 px como mínimo (`--t-s`); cursiva solo en antetítulos y cartas.
+- ☑ **V6** Letra de 12 px como mínimo (`--t-s`); cursiva solo en antetítulos y cartas.
+  Quedan a propósito por debajo: la flecha de la barra (`.hud-caret`), los avisos de la barra
+  (`.hud-ev`) y las pestañas en cristal (Silkscreen a 11 px es su tamaño de letra pixel).
+  Sin cursiva: la historia del encargo (`.qs-story`) y la descripción de objetos.
 - ☐ **V1** Un color, un significado: tokens `bien / aviso / mal / info`, el oro para acción y
   dinero; «lleno» en ámbar; «Nuevo» en info; probabilidad en tres colores.
 
