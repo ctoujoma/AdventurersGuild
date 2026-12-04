@@ -64,6 +64,7 @@ title:
   el_gremio_de: "El Gremio de"
   aventureros: "Aventureros"
   novedades: "¡Novedades!"
+  novedades_n: "Novedades · {n}"
   entendido: "Entendido"
   menu_principal: "Menú principal"
   continuar_dia: "Continuar · día {dia}"

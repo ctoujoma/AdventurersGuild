@@ -58,6 +58,7 @@ title:
   el_gremio_de: "The"
   aventureros: "Adventurer's Guild"
   novedades: "What's new!"
+  novedades_n: "What’s new · {n}"
   entendido: "Got it"
   menu_principal: "Main menu"
   continuar_dia: "Continue · day {dia}"

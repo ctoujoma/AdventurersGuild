@@ -3574,8 +3574,29 @@ button.trait[aria-pressed='true'] {
   box-shadow: 0 0 0 3px var(--ink);
 }
 .title-news {
-  max-width: 340px;
-  margin: 0 auto 10px;
+  position: absolute;
+  left: 50%;
+  bottom: 64px;
+  transform: translateX(-50%);
+  z-index: 2;
+  width: min(340px, calc(100% - 32px));
+  margin: 0;
+}
+/* U17: la cinta de novedades, pequeña, bajo la versión. */
+.title-news-tag {
+  display: block;
+  margin: 6px auto 0;
+  padding: 2px 8px;
+  font-family: var(--pixel);
+  font-size: var(--t-s);
+  color: var(--ink);
+  background: var(--gold);
+  box-shadow: 0 0 0 2px var(--ink);
+  cursor: pointer;
+}
+/* U17: en el título no asoma nada del juego (barra, reloj, pestañas, botones de la escena). */
+.on-title :is(.hud, .tabs, .daybar, .stage-tools, .side, .next-step) {
+  visibility: hidden;
 }
 .title-news ul {
   margin: 0;

@@ -1436,7 +1436,8 @@ export function App() {
   );
 
   return (
-    <div class="game">
+    // U17: en el título solo la taberna de fondo (sin barra, reloj ni pestañas).
+    <div class={`game ${screen !== 'game' ? 'on-title' : ''}`}>
       <Hud
         onGo={goTo}
         game={passing ? sceneGame : game}
