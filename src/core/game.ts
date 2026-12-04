@@ -183,6 +183,7 @@ import {
 } from './rooms';
 import { Rng } from './rng';
 import { resolveAt } from './journey';
+import { fightDue, questFight, questFightRecord, resolverRng } from './questFight';
 import { missionCombat, runCombat, type Order } from './combat';
 import { stepLarder } from './larder';
 import { stepTraining } from './training';
@@ -1405,7 +1406,9 @@ function settleMission(
   // Contra un jefe, decide la pelea: la del jugador (con sus órdenes) o la que se apañan solos.
   const setup = boss ? missionCombat(s, m, boss) : null;
   const fought = setup ? runCombat(setup, orders) : null;
-  const r = resolveMission(s, m, rng, fought ?? undefined);
+  // Sin jefe, la tirada va con su propio dado: así da lo mismo que cuando se jugó su pelea al
+  // empezar (`core/questFight.ts`).
+  const r = resolveMission(s, m, boss ? rng : resolverRng(m), fought ?? undefined);
   s.reports.unshift(r);
   if (boss && roster) {
     // La pelea contra el jefe queda en el informe para verla ahora o más tarde.
@@ -1423,6 +1426,15 @@ function settleMission(
       defeated(s, `jefe:${boss}`);
     }
   }
+  // La pelea de un encargo sin jefe (jugada al empezar): también se puede ver desde el informe.
+  if (!boss && m.fight)
+    r.fight = questFightRecord(
+      m,
+      fightRoster(s.heroes.filter((h) => m.heroIds.includes(h.id))).map((x) => ({
+        ...x,
+        fate: s.heroes.find((h) => h.id === x.id)?.status ?? 'muerto',
+      })),
+    );
   if (m.quest.chain) advanceChain(s, rng, m.quest, r, events);
   // Un éxito brillante a veces trae los planos de algo que no se sabía hacer.
   if (
@@ -1467,11 +1479,13 @@ function settleMission(
  */
 export function tickMissions(s: GameState): { next: GameState; news: DawnEvent[] } {
   const part = Math.min(1, (s.clock ?? 0) / DAY_SECONDS);
-  if (!s.missions.some((m) => !m.done && !m.waiting && settleDue(m, part)))
+  if (!s.missions.some((m) => (!m.done && !m.waiting && settleDue(m, part)) || fightDue(m, part)))
     return { next: s, news: [] };
   const next = structuredClone(s);
   const rng = new Rng(next.rng);
   const news: DawnEvent[] = [];
+  // Las peleas que empiezan: se juegan ya, para que la tira las enseñe tal cual.
+  for (const m of next.missions) if (fightDue(m, part)) m.fight = questFight(next, m);
   for (const m of next.missions) {
     if (m.done || m.waiting || !settleDue(m, part)) continue;
     const boss = bossOf(m.quest);
@@ -1800,7 +1814,8 @@ export function endDay(state: GameState, away = false): GameState {
   for (const m of s.missions)
     if (!m.done && settleDue(m, 0)) {
       const r = settleMission(s, m, rng, events);
-      if (r.fight) s.lastFight = r.id;
+      // Solo los jefes llaman a verla al amanecer.
+      if (r.fight && !r.fight.quest) s.lastFight = r.id;
     }
   for (const m of s.missions.filter((x) => x.daysLeft <= 0)) {
     const d = m.done!;
@@ -1825,7 +1840,9 @@ export function endDay(state: GameState, away = false): GameState {
     const big =
       !bad &&
       home.length > 0 &&
-      (d.outcome === 'Éxito brillante' || !!fight?.won || (m.quest.item?.rarity ?? 0) >= 2);
+      (d.outcome === 'Éxito brillante' ||
+        (!!fight?.won && !fight.quest) ||
+        (m.quest.item?.rarity ?? 0) >= 2);
     events.push({
       t: home.length
         ? msg('partida.noche.vuelven', { n: home.length, quien: home, titulo: m.quest.title })

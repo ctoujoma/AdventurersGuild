@@ -62,6 +62,11 @@ export interface MarchNow {
    * acaba; al saberse, caen o se retiran).
    */
   loop?: boolean;
+  /**
+   * Cuánto lleva la pelea (0–1) al abrir el visor (los encargos): se repite desde ahí, no desde
+   * el principio.
+   */
+  fightU?: number;
   /** Un jefe de los encargos al otro lado: en pie mirando o, ya vencido, caído. */
   jefe?: { kind: BossKind; down: boolean };
   /** Parados haciendo lo suyo: a ratos trabajan con su arma (los encargos, en la faena). */

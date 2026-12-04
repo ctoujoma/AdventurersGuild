@@ -87,6 +87,8 @@ Por qué: Hoy hay tres bucles de pelea distintos más las tiradas. Las expedicio
 
 Plan: Fase 4 · Un solo motor de pelea. **Hecho** (13 de noviembre): `core/fight.ts`; jefes, asaltos y ladrón dan lo mismo que antes (116 peleas de referencia).
 
+Ampliación (usuario, 4 de diciembre): las peleas de los encargos sueltos se **escenifican** con el motor. La tirada sigue decidiendo, pero se sabe al empezar la pelea y se juega una pelea de verdad que acaba igual (`core/questFight.ts`); la tira la repite con sus cifras. A revisar más adelante: que el motor decida los encargos (habría que recalibrarlos).
+
 ### A7 · Las expediciones, después del tablón y del motor — Aprobada
 
 Orden de trabajo: primero A3 y A6, luego las expediciones (bloque 7).

@@ -132,7 +132,8 @@ export class Gente {
     this.fx = [];
     this.shake = 0;
     if (c.m.mode === 'fight') {
-      if (this.fightFrom < 0) this.fightFrom = c.time;
+      // Al abrir con la pelea empezada (`m.fightU`, los encargos), desde donde va.
+      if (this.fightFrom < 0) this.fightFrom = c.time - (c.m.fightU ?? 0) * fightSpan(c.m);
       this.after = undefined;
       this.fight(c, c.time - this.fightFrom);
     } else {
