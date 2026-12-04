@@ -44,7 +44,7 @@ import {
 } from 'three';
 import { P, darker } from '../../art/palette';
 import { PixelBuffer, bayer, rgba, toHex } from '../../art/pixel';
-import type { Building, Rarity, RaidResult, Room, RoomYield } from '../../core/model';
+import type { Building, Duel, Rarity, RaidResult, Room, RoomYield } from '../../core/model';
 import { ROOMS } from '../../data/rooms';
 import { INCIDENTS } from '../../data/incidents';
 import { TINTS, type GardenEdgeId, type RoofId, type TintId } from '../../data/custom';
@@ -1050,27 +1050,48 @@ export class RoomScene {
    * responde), con la vida de los dos encima y los números de daño.
    */
   private drawDuels(ctx: CanvasRenderingContext2D, px: number, py: number): void {
-    const list = (this.model?.incidents ?? []).filter((i) => i.duel);
-    for (const room of [...this.duelShown.keys()])
-      if (!list.some((i) => i.room === room)) this.duelShown.delete(room);
-    for (const key of [...this.duelSeen])
-      if (!list.some((i) => i.room === key.split('#')[0])) this.duelSeen.delete(key);
-    if (!list.length) return;
     const secs = (this.clockTod ?? 0) * DAY_SECONDS;
-    for (const inc of list) {
-      const d = inc.duel!;
-      const thief = this.incidents.thiefAt(inc.room);
+    type Fight = {
+      key: string;
+      d: Duel;
+      now: number;
+      thief: { x: number; y: number; floor: number } | null;
+      beat: (heroX: number, beat?: 'stab' | 'hurt') => void;
+    };
+    const fights: Fight[] = [];
+    for (const inc of this.model?.incidents ?? [])
+      if (inc.duel)
+        fights.push({
+          key: inc.room,
+          d: inc.duel,
+          now: secs - inc.duel.at,
+          thief: this.incidents.thiefAt(inc.room),
+          beat: (x, b) => this.incidents.duel(inc.room, x, b),
+        });
+    // El ladrón que huye y se topa con el de guardia en el recibidor (gane o pierda este).
+    for (const f of this.incidents.doorFights())
+      fights.push({
+        key: `puerta:${f.id}`,
+        d: f.duel,
+        now: f.t,
+        thief: f,
+        beat: (x, b) => this.incidents.doorBeat(f.id, x, b),
+      });
+    const keys = new Set(fights.map((f) => f.key));
+    for (const key of [...this.duelShown.keys()]) if (!keys.has(key)) this.duelShown.delete(key);
+    for (const key of [...this.duelSeen])
+      if (!keys.has(key.split('#')[0]!)) this.duelSeen.delete(key);
+    for (const { key, d, now, thief, beat: hit } of fights) {
       const hero = this.crowd.where(d.who);
       if (!thief || !hero) continue;
-      const now = secs - d.at;
       // Al empezar, la cámara va a la pelea (si no se está moviendo con el dedo).
-      if (!this.duelSeen.has(inc.room)) {
-        this.duelSeen.add(inc.room);
+      if (!this.duelSeen.has(key)) {
+        this.duelSeen.add(key);
         if (!this.pointers.size && now < 1) this.camera.centerOn(thief.x, thief.y - 20);
-        // El de guardia en la cámara estaba de ronda: se planta delante del ladrón.
+        // El de guardia (en la cámara o en la puerta) se planta delante del ladrón.
         this.crowd.engage(d.who, thief.x, thief.floor);
       }
-      const shown = this.duelShown.get(inc.room) ?? 0;
+      const shown = this.duelShown.get(key) ?? 0;
       const past = duelLog(d).filter((h) => h.t <= now);
       const dir = thief.x >= hero.x ? 1 : -1;
       // Los golpes nuevos: el héroe atiza y el ladrón lo encaja, o el ladrón acuchilla y el
@@ -1095,14 +1116,14 @@ export class RoomScene {
         this.cb.onSound?.('hit', h.crit ? 0.9 : 0.5);
         if (h.crit && h.from === d.who) this.cb.onSound?.(CRIT_SOUND.name, CRIT_SOUND.volume);
       }
-      this.incidents.duel(inc.room, hero.x, beat);
+      hit(hero.x, beat);
       // En guardia mientras el ladrón siga ahí (hasta que el núcleo cierra el incidente).
       this.crowd.guardUp(d.who, dir);
-      this.duelShown.set(inc.room, past.length);
+      this.duelShown.set(key, past.length);
       // Si gana el ladrón: el héroe se queda doblado un momento y él se va corriendo (sin que le
       // persigan, ver `IncidentArt.leave`).
-      if (!d.won && now >= d.end - 0.6 && !this.duelSeen.has(`${inc.room}#fin`)) {
-        this.duelSeen.add(`${inc.room}#fin`);
+      if (!d.won && now >= d.end - 0.6 && !this.duelSeen.has(`${key}#fin`)) {
+        this.duelSeen.add(`${key}#fin`);
         this.crowd.flinch(d.who, dir > 0 ? -1 : 1, 0.9);
       }
       const lost = (id: string) => past.filter((h) => h.to === id).reduce((a, h) => a + h.dealt, 0);
@@ -5446,6 +5467,7 @@ export class RoomScene {
       this.raising.length > 0 ||
       !!this.raid ||
       !!this.model?.incidents?.some((i) => i.duel) ||
+      this.incidents.doorFights().length > 0 ||
       !!this.routePts ||
       (!this.night && !!this.model?.heroes.some((h) => h.train)) ||
       this.crowd.drilling() ||
