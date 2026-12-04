@@ -2395,10 +2395,10 @@ export function App() {
           onLater={() => setBossWait(null)}
         />
       )}
-      {watching && expOf(watching.fight) && !watching.play && (
+      {watching && (expOf(watching.fight) || watching.fight.quest) && !watching.play && (
         <ExpFightReplay game={game} fight={watching.fight} onClose={closeWatch} />
       )}
-      {watching && !(expOf(watching.fight) && !watching.play) && (
+      {watching && !((expOf(watching.fight) || watching.fight.quest) && !watching.play) && (
         <BossFight
           fight={watching.fight}
           onClose={closeWatch}

@@ -33,6 +33,7 @@ import { P } from '../art/palette';
 import {
   BOSS_T,
   LEGS,
+  foeCount,
   RESOLVE_T,
   type Journey,
   type JourneyEvent,
@@ -52,7 +53,10 @@ import { t } from '../textos';
  * ahogados de las marismas (usuario, 29 de noviembre); los bandidos, contrabandistas con agua de
  * por medio y, si no, saqueadores.
  */
-const STRIP_CALCO: Partial<Record<FoeKind, (j: Journey, i: number) => FoeArt>> = {
+/** Lo que hace falta del viaje para escoger los enemigos (también al repetir desde el informe). */
+export type FoesOf = Pick<Journey, 'seed' | 'foe' | 'wet'>;
+
+const STRIP_CALCO: Partial<Record<FoeKind, (j: FoesOf, i: number) => FoeArt>> = {
   bestia: () => expFoeArt('bosque', 0).art,
   trasgo: () => expFoeArt('sierra', 1).art,
   muerto: (j) => (j.wet ? expFoeArt('marismas', 1).art : expFoeArt('ruinas', 0).art),
@@ -77,7 +81,7 @@ const STRIP_CALCO: Partial<Record<FoeKind, (j: Journey, i: number) => FoeArt>> =
  * Las bestias enormes (usuario, 29 de noviembre): el trol de piedra es el gigante calcado de la
  * sierra; el trol verde, el suyo calcado.
  */
-function bigOf(j: Journey, i: number): FoeArt {
+function bigOf(j: FoesOf, i: number): FoeArt {
   const old = foeArt('grande', `${j.seed}-${i}`);
   return old.what === 'trol_piedra' ? expFoeArt('sierra', 3).art : trolArt();
 }
@@ -109,10 +113,8 @@ export function homeFrom(now: JourneyNow): { back: number; fast: boolean } {
 }
 
 /** Los enemigos de la pelea de un encargo (de dos a tres; uno, si es grande; tres alimañas). */
-export function stripFoes(now: JourneyNow): FoeArt[] {
-  const j = now.journey;
-  const rng = new Rng(`foes-${j.seed}`);
-  const n = j.foe === 'grande' ? 1 : j.foe === 'alimana' ? 3 : rng.int(2, 3);
+export function stripFoes(j: FoesOf): FoeArt[] {
+  const n = foeCount(j);
   const calco = STRIP_CALCO[j.foe];
   return Array.from({ length: n }, (_, i) =>
     calco ? calco(j, i) : j.foe === 'grande' ? bigOf(j, i) : foeArt(j.foe, `${j.seed}-${i}`),
@@ -164,10 +166,13 @@ export function questMarch(now: JourneyNow, hour: number): MarchNow {
     night: now.night,
     home: homeward,
     foe: j.foe,
-    foes: j.fight ? stripFoes(now) : undefined,
-    // Mientras pelean aún no se sabe cómo acaba: nadie cae y la pelea vuelve a empezar.
-    loop: now.fighting && !outcome,
-    won: now.fighting && !outcome ? false : outcome ? !bad : undefined,
+    foes: j.fight ? stripFoes(j) : undefined,
+    // La pelea de verdad (jugada al empezar, `core/questFight.ts`): se repite tal cual, desde
+    // donde va. Las de antes de que se jugaran así: de relleno, sin que caiga nadie hasta saberse.
+    sim: now.sim?.setup,
+    fightU: now.sim ? now.fightU : undefined,
+    loop: now.fighting && !outcome && !now.sim,
+    won: now.sim ? now.sim.won : now.fighting && !outcome ? false : outcome ? !bad : undefined,
     wild: Math.max(0, Math.min(1, far)),
     hour,
     weather: 'claro',

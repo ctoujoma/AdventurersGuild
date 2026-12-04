@@ -8,6 +8,7 @@ import { fightRoster } from '../core/chains';
 import { HEADING_FOES, HOUR, distAt, expWeather, gameTime } from '../core/expedition';
 import type { BossFight, Expedition, GameState, Heading, Hero } from '../core/model';
 import type { MarchNow } from '../world/visor/marcha';
+import { stripFoes } from '../world/tripStrip';
 
 /**
  * Días de ida que dan `rations` raciones a `n` héroes, con la regla del núcleo: siguen otro día
@@ -155,6 +156,7 @@ export function expOf(f: BossFight): BossFight['exp'] | null {
  * en directo (rumbo, enemigo, lejanía, hora y tiempo de entonces), en modo pelea.
  */
 export function replayNow(s: GameState, f: BossFight): MarchNow | null {
+  if (f.quest) return questReplayNow(s, f, f.quest);
   const x = expOf(f);
   if (!x) return null;
   const foes = HEADING_FOES[x.heading] ?? ['bestia'];
@@ -186,6 +188,35 @@ export function replayNow(s: GameState, f: BossFight): MarchNow | null {
     hour: hourAt(x.at),
     weather: x.weather,
     day: Math.floor(x.at / DAY_SECONDS) + 1,
+    dress: Object.fromEntries(heroes.filter((h) => h.dress).map((h) => [h.id, h.dress!])),
+  };
+}
+
+/**
+ * «Ver la pelea» de un encargo sin jefe: la pelea de verdad (`core/questFight.ts`) con la escena
+ * de la tira (el terreno, la hora de entonces y los enemigos calcados de su familia).
+ */
+function questReplayNow(s: GameState, f: BossFight, q: NonNullable<BossFight['quest']>): MarchNow {
+  const part = (((q.at % DAY_SECONDS) + DAY_SECONDS) % DAY_SECONDS) / DAY_SECONDS;
+  const heroes = f.heroes
+    .map((c) => s.heroes.find((h) => h.id === c.id))
+    .filter((h): h is Hero => !!h);
+  return {
+    seed: q.seed,
+    terrain: q.terrain,
+    crew: f.heroes,
+    mode: 'fight',
+    night: part >= DUSK || part < 0.04,
+    home: false,
+    foe: q.foe,
+    foes: stripFoes(q),
+    sim: f.sim?.setup,
+    pace: 1,
+    won: f.won,
+    wild: 1,
+    hour: hourAt(q.at),
+    weather: 'claro',
+    day: Math.floor(q.at / DAY_SECONDS) + 1,
     dress: Object.fromEntries(heroes.filter((h) => h.dress).map((h) => [h.id, h.dress!])),
   };
 }
