@@ -56,6 +56,9 @@ const pct = (p: { x: number; y: number }) => ({
 type Info =
   { kind: 'site'; id: string } | { kind: 'bundle'; id: string } | { kind: 'rumbo'; h: Heading };
 
+/** Lo que tiene que moverse el dedo para que sea arrastre y no un toque (en píxeles). */
+const DRAG_PX = 8;
+
 /**
  * El mapa de rumbos (bloque 3; EX16): la comarca en el centro y los cuatro rumbos bajo la niebla,
  * que se despeja hasta donde ha llegado el gremio (el récord de cada rumbo) y por donde van los
@@ -243,9 +246,10 @@ export function ExpeditionMap({
     const y1 = Math.min(WORLD_H, Math.ceil((size.h - view.y) / view.z) + pad);
     return x1 > x0 && y1 > y0 ? { x0, y0, x1, y1 } : { x0: 0, y0: 0, x1: WORLD_W, y1: WORLD_H };
   }, [view.x, view.y, view.z, size.w, size.h]);
-  const drag = useRef<{ x: number; y: number; moved: number } | null>(null);
+  /** El arrastre: `moved`, lo más lejos que ha ido el dedo desde donde tocó (`x0`, `y0`). */
+  const drag = useRef<{ x: number; y: number; x0: number; y0: number; moved: number } | null>(null);
   const onDown = (e: PointerEvent) => {
-    drag.current = { x: e.clientX, y: e.clientY, moved: 0 };
+    drag.current = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: 0 };
   };
   const onMove = (e: PointerEvent) => {
     const d = drag.current;
@@ -254,8 +258,8 @@ export function ExpeditionMap({
     const dy = e.clientY - d.y;
     d.x = e.clientX;
     d.y = e.clientY;
-    d.moved += Math.abs(dx) + Math.abs(dy);
-    if (d.moved > 4) {
+    d.moved = Math.max(d.moved, Math.hypot(e.clientX - d.x0, e.clientY - d.y0));
+    if (d.moved > DRAG_PX) {
       vp.current?.setPointerCapture(e.pointerId);
       setView((v) => clamp({ ...v, x: v.x + dx, y: v.y + dy }));
     }
@@ -263,7 +267,7 @@ export function ExpeditionMap({
   const onUp = () => setTimeout(() => (drag.current = null), 0);
   const tap = (fn: () => void) => (e: Event) => {
     e.stopPropagation();
-    if ((drag.current?.moved ?? 0) > 4) return;
+    if ((drag.current?.moved ?? 0) > DRAG_PX) return;
     fn();
   };
   const wheel = useRef(0);

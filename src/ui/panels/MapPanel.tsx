@@ -138,6 +138,9 @@ function partyPos(place: string, days: number, left: number) {
   return { x: TAVERN.x + (p.x - TAVERN.x) * k, y: TAVERN.y + (p.y - TAVERN.y) * k, back: f > 0.5 };
 }
 
+/** Lo que tiene que moverse el dedo para que sea arrastre y no un toque (en píxeles). */
+const DRAG_PX = 8;
+
 /**
  * Mapa de la comarca: encargos, grupos de viaje, desaparecidos y asaltos que se acercan.
  * Se puede acercar (rueda, pellizco o botones) y arrastrar; tocar un lugar, un encargo o
@@ -222,7 +225,16 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
     if (h !== cardH) setCardH(h);
   });
   const ptrs = useRef(new Map<number, { x: number; y: number }>());
-  const gesture = useRef<{ moved: number; pinch: number; z: number } | null>(null);
+  /**
+   * El gesto en marcha: `moved`, lo más lejos que ha ido el dedo desde donde tocó (un temblor al
+   * tocar no es arrastre); `pinch` y `z`, el pellizco.
+   */
+  const gesture = useRef<{
+    moved: number;
+    pinch: number;
+    z: number;
+    from: { x: number; y: number };
+  } | null>(null);
   /** Centra el dibujo si es más pequeño que el visor; si no, que no se salga. */
   const clampAt = (v: { l: number; z: number; x: number; y: number }, w: number, h: number) => {
     const mw = buf.w * v.z;
@@ -334,7 +346,7 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
   };
   const onDown = (e: PointerEvent) => {
     ptrs.current.set(e.pointerId, local(e));
-    gesture.current ??= { moved: 0, pinch: 0, z: view.l };
+    gesture.current ??= { moved: 0, pinch: 0, z: view.l, from: local(e) };
     if (ptrs.current.size === 2) {
       const [a, b] = [...ptrs.current.values()];
       gesture.current.pinch = Math.hypot(a!.x - b!.x, a!.y - b!.y);
@@ -364,8 +376,9 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
     }
     const dx = p.x - prev.x;
     const dy = p.y - prev.y;
-    gesture.current.moved += Math.abs(dx) + Math.abs(dy);
-    if (gesture.current.moved > 4) {
+    const g = gesture.current;
+    g.moved = Math.max(g.moved, Math.hypot(p.x - g.from.x, p.y - g.from.y));
+    if (g.moved > DRAG_PX) {
       vp.current?.setPointerCapture(e.pointerId);
       setView((v) => clampView({ ...v, x: v.x + dx, y: v.y + dy }));
     }
@@ -376,7 +389,7 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
   };
   /** Un toque que no ha sido arrastre. */
   const tap = (fn: () => void) => () => {
-    if ((gesture.current?.moved ?? 0) > 4) return;
+    if ((gesture.current?.moved ?? 0) > DRAG_PX) return;
     fn();
   };
   /** La rueda suma hasta un «clic» de rueda antes de cambiar de nivel (los paneles táctiles, poco a poco). */
