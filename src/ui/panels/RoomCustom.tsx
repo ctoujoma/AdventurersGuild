@@ -18,6 +18,7 @@ import { help } from '../HoldHelp';
 import { Icon } from '../icons';
 import { Buy } from './TabernaPanel';
 import { t } from '../../textos';
+import { timeLeft } from '../tiempo';
 
 /** Lo que se le puede cambiar a una sala desde «Personalizar». */
 export interface CustomProps {
@@ -130,7 +131,7 @@ function RoomTint({
             {t('paneles.roomcustom.pintandola_de', {
               color: name(job.tint).toLowerCase(),
               estado: js.walking ? 'camino' : js.hoursLeft === null ? 'parado' : 'pintando',
-              horas: Math.max(1, Math.ceil(js.hoursLeft ?? 0)),
+              horas: timeLeft(js.hoursLeft ?? 0),
             })}
           </span>
           <span

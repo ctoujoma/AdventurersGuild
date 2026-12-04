@@ -18,7 +18,7 @@ herocard:
   nada: "Nada"
   va_de_camino_a: "{nombre} va de camino a la sastrería."
   espera_en_la_sastreria: "{nombre} espera en la sastrería: no hay quien cosa."
-  le_estan_cosiendo_acaba: "Le están cosiendo: acaba en {horas} h."
+  le_estan_cosiendo_acaba: "Le están cosiendo: acaba en {horas}."
   encargar_a_la_sastreria: "Encargar a la sastrería · {coste}"
   no_hay_sastre_en: "No hay sastre en la sastrería: no avanzará hasta que pongas a alguien."
   ira_andando_y_el: "{nombre} irá andando y el sastre le vestirá."
