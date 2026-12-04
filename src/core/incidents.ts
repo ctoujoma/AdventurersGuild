@@ -53,6 +53,7 @@ import { active } from './rooms';
 import { onWay } from './workers';
 import { bump } from './feats';
 import { guardsAt } from './guards';
+import { hpOf, setHp } from './health';
 import { type Txt, msg, t } from '../textos';
 
 /** Lo último que ha pasado con los incidentes, para el aviso de la interfaz. */
@@ -297,10 +298,26 @@ function reach(s: GameState, inc: Incident, who: string): IncidentNews | null {
   return null;
 }
 
+/** Lo menos que deja de vida una pelea con el ladrón (grave, en cama; nunca le mata). */
+const DUEL_HP_MIN = 0.05;
+
+/**
+ * Lo que le han quitado al héroe las cuchilladas del ladrón, en su vida (gane o pierda; no le
+ * mata: como poco le deja grave, en cama). Muta.
+ */
+export function duelHurt(s: GameState, d: Duel): void {
+  const h = s.heroes.find((x) => x.id === d.who);
+  if (!h || (h.status !== 'ok' && h.status !== 'herido')) return;
+  const dealt = d.hits.filter((x) => x.by === 'l').reduce((a, x) => a + x.amount, 0);
+  if (dealt <= 0) return;
+  setHp(h, Math.max(DUEL_HP_MIN, hpOf(h) - dealt / Math.max(1, d.hp.h)));
+}
+
 /** Acaba el duelo con el ladrón: le pilla o se escapa con el oro. */
 function settleDuel(s: GameState, inc: Incident): IncidentNews {
   const d = inc.duel!;
   if (INCIDENTS[inc.kind].night) return settleNight(s, inc);
+  duelHurt(s, d);
   if (d.won) {
     done(s, inc, 'bien');
     return win(s, inc, nameOf(s, d.who));
@@ -388,7 +405,7 @@ function fail(s: GameState, inc: Incident): IncidentNews {
   }
   const duel = thiefDuel(s, awake, `${inc.id}-puerta`, s.clock ?? 0);
   if (duel?.won) {
-    done(s, inc, 'puerta', awake);
+    done(s, inc, 'puerta', awake, duel);
     const d = INCIDENTS[inc.kind];
     if (d.rep) s.rep += d.rep;
     bump(s, 'incidents');
@@ -398,7 +415,7 @@ function fail(s: GameState, inc: Incident): IncidentNews {
       k: 'good',
     };
   }
-  done(s, inc, 'mal');
+  done(s, inc, 'mal', duel ? awake : undefined, duel ?? undefined);
   const n = lose(s, inc);
   return { ...n, t: msg('incidentes.ni_guardia', { heroe: nameOf(s, awake), resto: n.t }) };
 }
@@ -482,8 +499,14 @@ function awakeAt(s: GameState, ids: string[], at: number) {
 }
 
 /** Le pillan: la fama y se cuenta (el ladrón de más). Muta `s`. */
-function caughtNight(s: GameState, inc: Incident, how: 'bien' | 'puerta', guard?: string) {
-  done(s, inc, how, guard);
+function caughtNight(
+  s: GameState,
+  inc: Incident,
+  how: 'bien' | 'puerta',
+  guard?: string,
+  door?: Duel,
+) {
+  done(s, inc, how, guard, door);
   const def = INCIDENTS[inc.kind];
   if (def.rep) s.rep += def.rep;
   bump(s, 'incidents');
@@ -521,6 +544,7 @@ function nightLate(s: GameState, inc: Incident, at: number, now: boolean): Incid
 /** Acaba el duelo del nocturno: le pilla o se escapa (y aún puede pararle la puerta). */
 function settleNight(s: GameState, inc: Incident): IncidentNews {
   const d = inc.duel!;
+  duelHurt(s, d);
   if (d.won)
     return {
       t: msg('incidentes.noche.pillado', {
@@ -547,9 +571,9 @@ function slip(s: GameState, inc: Incident, at: number, fought: string[], lead: T
   const ids = guardsOf(s).filter((g) => !fought.includes(g));
   const head = nightHead(lead);
   const where = msg(toVault(s, inc) ? 'incidentes.noche.la_camara' : 'incidentes.noche.la_caja');
-  const take = (how: IncidentEnd['how'], guard?: string) => {
+  const take = (how: IncidentEnd['how'], guard?: string, door?: Duel) => {
     const before = s.gold;
-    done(s, inc, how, guard);
+    done(s, inc, how, guard, door);
     lose(s, inc);
     return before - s.gold;
   };
@@ -562,11 +586,11 @@ function slip(s: GameState, inc: Incident, at: number, fought: string[], lead: T
         t: msg('incidentes.noche.puerta', {
           cabeza: head,
           heroe: nameOf(s, g),
-          rep: caughtNight(s, inc, 'puerta', g),
+          rep: caughtNight(s, inc, 'puerta', g, duel),
         }),
         k: 'good',
       };
-    const n = take('mal');
+    const n = take('mal', duel ? g : undefined, duel ?? undefined);
     return {
       t: msg('incidentes.noche.ni_guardia', { cabeza: head, heroe: nameOf(s, g), n, donde: where }),
       k: 'bad',
@@ -589,10 +613,20 @@ function slip(s: GameState, inc: Incident, at: number, fought: string[], lead: T
 }
 
 /** Se acaba: fuera de la lista y, para la escena, cómo acabó (los últimos). */
-const done = (s: GameState, inc: Incident, how: IncidentEnd['how'] = 'bien', guard?: string) => {
+const done = (
+  s: GameState,
+  inc: Incident,
+  how: IncidentEnd['how'] = 'bien',
+  guard?: string,
+  door?: Duel,
+) => {
   s.incidents = (s.incidents ?? []).filter((i) => i.id !== inc.id);
   const e: IncidentEnd = { id: inc.id, kind: inc.kind, room: inc.room, how };
   if (guard) e.guard = guard;
+  if (door) {
+    e.door = door;
+    duelHurt(s, door);
+  }
   s.incidentLog = [...(s.incidentLog ?? []), e].slice(-6);
 };
 

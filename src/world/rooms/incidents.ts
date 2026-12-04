@@ -37,7 +37,7 @@ import {
 import { isThief } from '../../core/incidents';
 import { ratStrip, type Strip } from '../../art/pets';
 import type { PixelBuffer } from '../../art/pixel';
-import type { Building, IncidentEnd } from '../../core/model';
+import type { Building, Duel, IncidentEnd } from '../../core/model';
 import type { IncidentKind } from '../../data/incidents';
 import type { PKind, Particle } from '../particles';
 import type { SceneIncident, SoundName } from '../scene';
@@ -133,6 +133,8 @@ interface Actor {
   blocked?: boolean;
   /** Ya ha avisado al de guardia de que llega. */
   warned?: boolean;
+  /** La pelea con el de guardia al llegar al recibidor (`t`: segundos desde que empezó). */
+  door?: { id: string; duel: Duel; t: number };
 }
 
 interface Show {
@@ -263,7 +265,7 @@ export class IncidentArt {
           : !!clock &&
             s.until !== undefined &&
             (clock.day !== s.day || clock.secs >= s.until - 0.5);
-      this.leave(s, failed, end?.how === 'puerta');
+      this.leave(s, failed, end?.how === 'puerta' || !!end?.door, end?.door);
       // (Pillado, ya no queda nadie, pero el farol aún se apaga en el suelo.)
       if (s.actors.length || s.lampOut !== undefined)
         this.shows.set(`${key}#fuera${this.out++}`, s);
@@ -285,6 +287,33 @@ export class IncidentArt {
       known.taps = w.inc.taps;
       if (w.inc.duel) known.duelWon = w.inc.duel.won;
     }
+  }
+
+  /** Las peleas en el recibidor con el ladrón que se escapa (para que la escena las enseñe). */
+  doorFights(): { id: string; duel: Duel; t: number; x: number; y: number; floor: number }[] {
+    const out = [];
+    for (const s of this.shows.values())
+      for (const a of s.actors)
+        if (a.door && !a.route?.length)
+          out.push({
+            id: a.door.id,
+            duel: a.door.duel,
+            t: a.door.t,
+            x: a.x,
+            y: a.bottom,
+            floor: a.level ?? s.level,
+          });
+    return out;
+  }
+
+  /** Un golpe en la pelea del recibidor: el ladrón se echa encima o recula. */
+  doorBeat(id: string, beat: 'stab' | 'hurt'): void {
+    for (const s of this.shows.values())
+      for (const a of s.actors)
+        if (a.door?.id === id) {
+          a.x += a.dir * (beat === 'stab' ? 3 : -2);
+          if (beat === 'stab') this.sound?.('swing', 0.5);
+        }
   }
 
   /** Dónde está el ladrón de una sala (para la pelea con quien ha llegado), si lo hay. */
@@ -665,7 +694,7 @@ export class IncidentArt {
    * quemadura, las ratas con un pan, una silla rota, el ladrón corriendo con el saco, el
    * recaudador enfadado, un charco grande o la jarra del noble volcada.
    */
-  private leave(s: Show, failed: boolean, blocked = false): void {
+  private leave(s: Show, failed: boolean, blocked = false, door?: Duel): void {
     s.gone = true;
     s.n = 0;
     const speeds: Partial<Record<IncidentKind, number>> = failed
@@ -718,6 +747,7 @@ export class IncidentArt {
         // El ladrón no se esfuma en la puerta: sale de la casa corriendo (o hasta el recibidor,
         // si le espera el de guardia).
         if (!(isThief(s.kind) && this.escape(s, a, speed, blocked))) this.exit(s, a, speed);
+        else if (door && a.blocked) a.door = { id: s.id ?? s.key, duel: door, t: 0 };
         continue;
       }
       // El fuego que sale mal no se apaga con vapor: se ahoga en humo negro.
@@ -808,6 +838,19 @@ export class IncidentArt {
           this.onBlock?.(q.x, q.level, { x: q.x + 10, floor: q.level });
         }
         if (this.follow(a, a.flee * dt)) continue;
+        // En el recibidor: pelea con el de guardia (la escena enseña los golpes); si pierde el
+        // de guardia, sigue corriendo hacia la calle.
+        if (a.door) {
+          a.door.t += dt;
+          a.frame = 0;
+          if (a.door.t < a.door.duel.end) continue;
+          if (!a.door.duel.won) {
+            a.door = undefined;
+            a.blocked = false;
+            if (!this.escape(s, a, a.flee)) this.exit(s, a, a.flee);
+            continue;
+          }
+        }
         this.poof(a);
         if (a.blocked) this.caught(a);
         this.drop(a);

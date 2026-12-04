@@ -691,6 +691,8 @@ export interface IncidentEnd {
   room: string;
   how: 'bien' | 'mal' | 'puerta' | 'cuela';
   guard?: string;
+  /** La pelea en la puerta con el de guardia (`guard`), gane o pierda, para que se vea. */
+  door?: Duel;
 }
 
 export interface Duel {

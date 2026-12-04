@@ -13,6 +13,7 @@ import {
   NIGHT_THIEF_SHARE,
 } from './balance';
 import { endDay, newGame, reduce } from './game';
+import { hpOf } from './health';
 import {
   catHunts,
   failIncidents,
@@ -98,6 +99,10 @@ describe('incidentes', () => {
     const news = stepIncidents(late, 10, duel!.at + duel!.end);
     expect(late.incidents).toEqual([]);
     expect(news[0]?.k).toBe(duel!.won ? 'good' : 'bad');
+    // Las cuchilladas del ladrón le quitan vida (gane o pierda).
+    const got = duel!.hits.filter((h) => h.by === 'l').reduce((a, h) => a + h.amount, 0);
+    const after = late.heroes.find((h) => h.id === hero.id)!;
+    if (got > 0) expect(hpOf(after)).toBeLessThan(1);
   });
 
   it('el ladrón de la cámara que nadie para se lleva una parte, con tope por rango', () => {
@@ -226,6 +231,8 @@ describe('incidentes', () => {
     expect(s.incidents).toEqual([]);
     expect(s.gold).toBe(500);
     expect(s.incidentLog?.at(-1)).toMatchObject({ how: 'puerta', guard: g.id });
+    // La pelea de la puerta queda para que la escena la enseñe.
+    expect(s.incidentLog?.at(-1)?.door?.who).toBe(g.id);
     expect(news.some((n) => tx(n.t).includes(g.name) && /cierra el paso/.test(tx(n.t)))).toBe(true);
   });
 
