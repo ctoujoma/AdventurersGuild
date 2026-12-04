@@ -3,6 +3,7 @@ import { LifeBar } from './LifeBar';
 import { hurtNote } from './hurtNote';
 import { audio } from '../audio/audio';
 import { canSend } from '../core/game';
+import { restHours } from '../core/infirmary';
 import type { GameState, Quest } from '../core/model';
 import { chainDef } from '../core/chains';
 import { PERKS, partyClasses, tripDays } from '../core/classes';
@@ -28,7 +29,7 @@ import { Portrait } from './Portrait';
 import { gearHintText, upgradesFor } from './gearHint';
 import { listNames } from './text';
 import { lookOf, marksOf, memberOf, heroFrame } from './view';
-import { span } from './when';
+import { dawnIn, span } from './when';
 import { t, tx } from '../textos';
 
 interface Props {
@@ -58,6 +59,16 @@ export function QuestSheet({ game, quest: q, onClose, onSend }: Props) {
   const rank = (h: (typeof heroes)[number]) => (h.status !== 'ok' ? 2 : h.guard ? 1 : 0);
   const ranked = [...heroes].sort((a, b) => rank(a) - rank(b) || fit.get(b.id)! - fit.get(a.id)!);
   const party = sel.map((id) => heroes.find((h) => h.id === id)!).filter(Boolean);
+  // U10: sin nadie libre, un aviso con quién queda libre antes (y no botones apagados sin más).
+  const back = heroes
+    .filter((h) => h.status === 'mision' || h.status === 'herido')
+    .map((h) => ({
+      h,
+      d: h.status === 'mision' ? Math.ceil(h.days) : Math.ceil(restHours(game, h) / 24),
+    }));
+  const soon = Math.min(...back.map((b) => b.d));
+  const nobody = heroes.length > 0 && heroes.every((h) => h.status !== 'ok');
+  const firstBack = back.filter((b) => b.d === soon).map((b) => b.h.name.split(' ')[0]!);
   const members = party.map((h) => memberOf(h, game.fac));
   const est = questEstimate(q, members, game.fac);
   const scale = Math.max(1, ...est.rows.map((r) => Math.max(r.diff, r.power))) * 1.15;
@@ -202,9 +213,7 @@ export function QuestSheet({ game, quest: q, onClose, onSend }: Props) {
 
           <div class={`estimate est-${party.length ? est.level : 'none'}`}>
             <div class="est-head">
-              <b>
-                {party.length ? RISK_LABELS[est.level] : t('paneles.questsheet.elige_quien_va')}
-              </b>
+              <b>{party.length ? RISK_LABELS[est.level] : t('paneles.questsheet.lo_que_pide')}</b>
               {partyClasses(members).map((c) => (
                 <span key={c} class="perk-chip" {...help(`${PERKS[c].name}: ${PERKS[c].desc}`)}>
                   {PERKS[c].name}
@@ -247,19 +256,32 @@ export function QuestSheet({ game, quest: q, onClose, onSend }: Props) {
 
           <div class="qs-who">
             <h4 class="qs-sub">{t('paneles.questsheet.quien_va')}</h4>
-            <button
-              data-tut="sugerir"
-              class={`btn btn-wood qs-suggest ${'why' in suggestion ? 'is-off' : ''}`}
-              aria-disabled={'why' in suggestion}
-              {...help(
-                'why' in suggestion ? suggestion.why : t('paneles.questsheet.elige_el_grupo_que'),
-              )}
-              onClick={suggest}
-            >
-              <Icon name="star" size={12} /> {t('paneles.questsheet.sugerir')}
-            </button>
+            {!nobody && (
+              <button
+                data-tut="sugerir"
+                class={`btn btn-wood qs-suggest ${'why' in suggestion ? 'is-off' : ''}`}
+                aria-disabled={'why' in suggestion}
+                {...help(
+                  'why' in suggestion ? suggestion.why : t('paneles.questsheet.elige_el_grupo_que'),
+                )}
+                onClick={suggest}
+              >
+                <Icon name="star" size={12} /> {t('paneles.questsheet.sugerir')}
+              </button>
+            )}
           </div>
-          {repeat && (
+          {nobody && (
+            <p class="qs-warn qs-nobody" role="status">
+              {firstBack.length
+                ? t('paneles.questsheet.nadie_libre', {
+                    n: firstBack.length,
+                    quien: listNames(firstBack),
+                    cuando: dawnIn(soon),
+                  })
+                : t('paneles.questsheet.nadie_libre_sin_mas')}
+            </p>
+          )}
+          {repeat && !nobody && (
             <button
               class={`btn btn-wood qs-repeat ${repeat.ids.length ? '' : 'is-off'}`}
               aria-disabled={!repeat.ids.length}
@@ -405,8 +427,10 @@ export function QuestSheet({ game, quest: q, onClose, onSend }: Props) {
         >
           <Icon name="espadas" size={16} />
           {party.length
-            ? t('paneles.questsheet.enviar', { length: party.length })
-            : t('paneles.questsheet.elige_quien_va')}
+            ? t('paneles.questsheet.enviar', { length: party.length, dias: span(days) })
+            : nobody
+              ? t('paneles.questsheet.nadie_libre_boton')
+              : t('paneles.questsheet.elige_quien_va')}
         </button>
       </article>
     </div>

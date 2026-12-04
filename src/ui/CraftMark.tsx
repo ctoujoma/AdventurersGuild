@@ -4,6 +4,7 @@ import type { SceneCraft } from '../world/scene';
 import { BufferImage } from './BufferImage';
 import type { GameScene } from './SceneView';
 import { t } from '../textos';
+import { placeMark } from './edgeMark';
 
 interface Props {
   craft: SceneCraft;
@@ -29,8 +30,7 @@ export function CraftMark({ craft, scene, aside, slot = 0 }: Props) {
       const at = s?.roomTop(craft.room);
       if (el && s && at) {
         const p = s.screenOf(at.x, at.y);
-        el.style.left = `${p.x + slot * 46}px`;
-        el.style.top = `${p.y}px`;
+        placeMark(el, p.x + slot * 46, p.y);
       }
       raf = requestAnimationFrame(follow);
     };

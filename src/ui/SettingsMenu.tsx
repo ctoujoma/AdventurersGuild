@@ -100,11 +100,18 @@ export function SettingsMenu({
         <div class="qs-scroll">
           <span class="eyebrow">{t('pantallas.settingsmenu.a_tu_gusto')}</span>
           <h3 onClick={tapTitle}>{t('pantallas.settingsmenu.ajustes')}</h3>
-          <h4 class="qs-sub">{t('pantallas.settingsmenu.sonido')}</h4>
-          <label class="set-check">
-            <input type="checkbox" checked={sound} onChange={() => audio.toggle()} />
-            <span>{t('pantallas.settingsmenu.sonido_activado')}</span>
-          </label>
+          {/* U16: «Silenciar todo» en la cabecera del sonido, en vez de una casilla más. */}
+          <div class="set-head">
+            <h4 class="qs-sub">{t('pantallas.settingsmenu.sonido')}</h4>
+            <button
+              class={`btn ${sound ? 'btn-wood' : 'btn-gold'} set-mute`}
+              aria-pressed={!sound}
+              onClick={() => audio.toggle()}
+            >
+              <Icon name={sound ? 'sound' : 'mute'} size={14} />
+              {t('pantallas.settingsmenu.silenciar_todo')}
+            </button>
+          </div>
           {slider('music', t('pantallas.settingsmenu.musica'))}
           {slider('sfx', t('pantallas.settingsmenu.efectos'))}
           {slider('ambient', t('pantallas.settingsmenu.ambiente'))}

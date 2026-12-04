@@ -22,9 +22,12 @@ interface Props {
 export function Title({ saved, onContinue, onNew, onSaves, onSettings }: Props) {
   const [confirm, setConfirm] = useState(false);
   const [news, setNews] = useState(() => unseenNews(NEWS, loadSeenNews()));
+  // U17: las novedades, en una cinta bajo la versión que se abre al tocar (no encima del logo).
+  const [newsOpen, setNewsOpen] = useState(false);
   const closeNews = () => {
     if (NEWS[0]) saveSeenNews(NEWS[0].pr);
     setNews([]);
+    setNewsOpen(false);
   };
   const custom = saved ? customOf(saved) : null;
   const sign = useMemo(() => {
@@ -48,21 +51,6 @@ export function Title({ saved, onContinue, onNew, onSaves, onSettings }: Props) 
           <h1 class="title-big">{t('pantallas.title.aventureros')}</h1>
           <span class="title-plaque">{custom?.name ?? DEFAULT_NAME}</span>
         </div>
-        {news.length > 0 && (
-          <div class="title-confirm title-news" role="status">
-            <strong>{t('pantallas.title.novedades')}</strong>
-            <ul>
-              {news.map((n) => (
-                <li key={n.pr}>
-                  {n.title} <small>({n.date})</small>
-                </li>
-              ))}
-            </ul>
-            <button class="btn btn-gold" onClick={closeNews}>
-              {t('pantallas.title.entendido')}
-            </button>
-          </div>
-        )}
         <nav class="title-menu" aria-label={t('pantallas.title.menu_principal')}>
           {saved && !confirm && (
             <button class="btn btn-gold" onClick={onContinue}>
@@ -104,7 +92,35 @@ export function Title({ saved, onContinue, onNew, onSaves, onSettings }: Props) 
       <span class="title-foot">
         {t('pantallas.title.toca_un_boton_para')}
         <small class="title-version">{t('pantallas.title.version', { version: VERSION })}</small>
+        {news.length > 0 && (
+          <button
+            class="title-news-tag"
+            aria-expanded={newsOpen}
+            onClick={() => setNewsOpen(!newsOpen)}
+          >
+            {t('pantallas.title.novedades_n', { n: news.length })}
+          </button>
+        )}
       </span>
+      {newsOpen && news.length > 0 && (
+        <div
+          class="title-confirm title-news"
+          role="dialog"
+          aria-label={t('pantallas.title.novedades')}
+        >
+          <strong>{t('pantallas.title.novedades')}</strong>
+          <ul>
+            {news.map((n) => (
+              <li key={n.pr}>
+                {n.title} <small>({n.date})</small>
+              </li>
+            ))}
+          </ul>
+          <button class="btn btn-gold" onClick={closeNews}>
+            {t('pantallas.title.entendido')}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

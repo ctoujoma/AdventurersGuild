@@ -138,8 +138,11 @@ export function SaveMenu({ game, onLoad, onClose }: Props) {
             onInput={(e) => setPaste((e.target as HTMLTextAreaElement).value)}
           />
           <button class="btn btn-wood" disabled={!paste.trim()} onClick={() => load(paste)}>
+            {!paste.trim() && <Icon name="candado" size={12} />}
             {t('pantallas.savemenu.cargar_desde_el_codigo')}
           </button>
+          {/* U16: apagado, y dice por qué. */}
+          {!paste.trim() && <p class="tiny set-why">{t('pantallas.savemenu.pega_primero')}</p>}
           {msg && (
             <p class="qs-warn" role="status">
               {msg}

@@ -51,21 +51,9 @@ export function DayBar(p: Props) {
   const toDawn = ((1 - part) * DAY_SECONDS) / speed;
   return (
     <div class="daybar">
-      {p.real && !p.rush ? (
-        <span
-          class="clock clock-real"
-          aria-label={partName(part, dusk)}
-          {...help(t('barra.daybar.el_reloj_del_dia', { dias: AWAY_MAX_DAYS }))}
-        >
-          <Icon name="reloj" size={14} />
-          <span class="clock-bar" aria-hidden="true">
-            <i style={{ width: `${Math.round(part * 100)}%` }} />
-            <b style={{ left: `${dusk * 100}%` }} />
-          </span>
-        </span>
-      ) : (
+      {(!p.real || p.rush) && (
         <button
-          class="clock"
+          class="clock clock-speed"
           aria-label={t('barra.daybar.velocidad_toca_para_cambiarla', {
             part_name: partName(part, dusk),
             pace_label: paceLabel(p.pace),
@@ -75,14 +63,27 @@ export function DayBar(p: Props) {
           }
           onClick={p.onPace}
         >
-          <Icon name="reloj" size={14} />
-          <span class="clock-bar" aria-hidden="true">
-            <i style={{ width: `${Math.round(part * 100)}%` }} />
-            <b style={{ left: `${dusk * 100}%` }} />
+          {/* U8: la velocidad como botón de avance (▶ ×1, ▶▶ ×2, ▶▶▶ ×4 o más). */}
+          <span class="clock-arrows" aria-hidden="true">
+            {Array.from({ length: p.pace >= 4 ? 3 : p.pace >= 2 ? 2 : 1 }, (_, i) => (
+              <Icon key={i} name="avance" size={10} />
+            ))}
           </span>
           <span class="clock-pace">×{paceLabel(p.pace)}</span>
         </button>
       )}
+      <span
+        class="clock clock-day"
+        aria-label={partName(part, dusk)}
+        {...help(t('barra.daybar.el_reloj_del_dia', { dias: AWAY_MAX_DAYS }))}
+      >
+        {/* El sol hasta el anochecer y la luna después: la hora, no un reloj de arena. */}
+        <Icon name={part < dusk ? 'sol' : 'moon'} size={14} />
+        <span class="clock-bar" aria-hidden="true">
+          <i style={{ width: `${Math.round(part * 100)}%` }} />
+          <b style={{ left: `${dusk * 100}%` }} />
+        </span>
+      </span>
       {p.frozen && !p.night ? (
         <span
           class="daybar-left daybar-frozen"
@@ -110,7 +111,6 @@ export function DayBar(p: Props) {
         </button>
       ) : p.real ? (
         <span class="daybar-left" aria-live="off">
-          <Icon name={part < dusk ? 'reloj' : 'moon'} size={16} />
           <span class="daybar-word">
             {part < dusk ? t('barra.daybar.anochece_en') : t('barra.daybar.noche_en')}
           </span>

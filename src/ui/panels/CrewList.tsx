@@ -296,7 +296,17 @@ export function CrewList({ game, onOpen, onTask, onFire, focus }: Props) {
 }
 
 /** Quien viene a pedir trabajo de cocinero, herrero…: se contrata en la barra. */
-export function SeekerList({ game, onHire }: { game: GameState; onHire: (id: string) => void }) {
+export function SeekerList({
+  game,
+  onHire,
+  onBeds,
+}: {
+  game: GameState;
+  onHire: (id: string) => void;
+  /** Abre las obras con el dormitorio del servicio elegido (U11). */
+  onBeds?: () => void;
+}) {
+  const full = game.seekers.length > 0 && game.workers.length >= workerCap(game);
   return (
     <section class="crew-group" aria-label={t('paneles.crewlist.trabajadores_que_piden_trabajo')}>
       <h3 class="crew-h">
@@ -308,6 +318,18 @@ export function SeekerList({ game, onHire }: { game: GameState; onHire: (id: str
           })}
         </span>
       </h3>
+      {/* U11: sin cama, un aviso para todos (no uno por persona) y adónde ir a arreglarlo. */}
+      {full && (
+        <BedNote
+          text={
+            game.mode === 'libre'
+              ? t('paneles.crewlist.sin_cama_aviso')
+              : t('trabajadores.error.basta')
+          }
+          action={game.mode === 'libre' ? t('paneles.crewlist.ampliar_servicio') : undefined}
+          onAction={onBeds}
+        />
+      )}
       {game.seekers.map((w) => {
         const why = canHireWorker(game, w.id);
         return (
@@ -320,7 +342,7 @@ export function SeekerList({ game, onHire }: { game: GameState; onHire: (id: str
                 <Icon name="coin" size={10} />
                 {t('paneles.crewlist.sem', { salary: w.salary })}
               </span>
-              {why && <small class="crew-off">{why}</small>}
+              {why && !full && <small class="crew-off">{why}</small>}
             </span>
             <button
               class="btn btn-gold"
@@ -332,7 +354,8 @@ export function SeekerList({ game, onHire }: { game: GameState; onHire: (id: str
               })}
               onClick={() => onHire(w.id)}
             >
-              {t('paneles.crewlist.contratar')} <Icon name="coin" size={12} /> {w.fee}
+              {t('paneles.crewlist.contratar')} <Icon name="coin" size={12} />
+              {w.fee}
             </button>
           </article>
         );
@@ -345,5 +368,28 @@ export function SeekerList({ game, onHire }: { game: GameState; onHire: (id: str
         </p>
       )}
     </section>
+  );
+}
+
+/** «No queda cama», una vez arriba de la lista, con el botón que lleva a hacer sitio (U11). */
+export function BedNote({
+  text,
+  action,
+  onAction,
+}: {
+  text: string;
+  action?: string;
+  onAction?: () => void;
+}) {
+  return (
+    <p class="bed-note" role="status">
+      <Icon name="cama" size={14} />
+      <span>{text}</span>
+      {action && onAction && (
+        <button class="btn btn-wood" onClick={onAction}>
+          <Icon name="martillo" size={12} /> {action}
+        </button>
+      )}
+    </p>
   );
 }

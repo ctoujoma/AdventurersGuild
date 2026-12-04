@@ -43,6 +43,13 @@
   /* Texto claro sobre madera u oscuro (en cristal, --sand y --tan son velos: no valen de letra). */
   --text-light: var(--sand);
   --text-tan: var(--tan);
+  /* V1: cuatro colores de estado con nombre, cada uno con un solo significado (fondos de chapa,
+     con letra clara encima); el oro queda para botones y dinero. --text-aviso es su letra. */
+  --bien: var(--leaf);
+  --aviso: #c47d10;
+  --mal: var(--wine);
+  --info: var(--ocean);
+  --text-aviso: #8a5a00;
   /* Cuatro tamaños de letra para toda la interfaz (la pantalla de título usa los suyos):
      etiquetas y chapas, texto de lectura, botones y nombres, y títulos y cifras grandes. */
   --t-s: 12px;
@@ -494,7 +501,8 @@ button:focus-visible {
   background: var(--leaf);
 }
 .hud-res.is-full b {
-  color: var(--text-bad);
+  /* V1: lleno es un aviso, no un error. */
+  color: var(--text-aviso);
 }
 .hud-res small {
   font-size: var(--t-s);
@@ -1134,8 +1142,12 @@ button:focus-visible {
   white-space: nowrap;
 }
 
+/* U13 y V1: el último día, en una chapa de aviso (ámbar) que se ve desde lejos. */
 .note-left.urgent {
-  color: var(--text-bad);
+  padding: 0 4px;
+  color: var(--ink);
+  background: var(--gold);
+  box-shadow: 0 0 0 1px var(--ink);
 }
 
 .note-title {
@@ -1181,9 +1193,6 @@ button:focus-visible {
   line-height: 16px;
   color: var(--white);
   white-space: nowrap;
-}
-.note-chance.est-2 {
-  color: var(--ink);
 }
 .note-chance.est-none {
   color: var(--text-soft);
@@ -1703,7 +1712,6 @@ button:focus-visible {
   min-height: 44px;
   text-align: left;
   font-size: var(--t-m);
-  font-style: italic;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -1789,20 +1797,19 @@ button:focus-visible {
   background: rgba(24, 20, 37, 0.45);
 }
 
-.est-0 {
-  background: var(--leaf);
-}
-
+/* V1: el riesgo en los tres colores de estado: «Pan comido» y «Probable», bien; «Arriesgado»,
+   aviso; «Suicida», mal. */
+.est-0,
 .est-1 {
-  background: #b8860b;
+  background: var(--bien);
 }
 
 .est-2 {
-  background: var(--orange);
+  background: var(--aviso);
 }
 
 .est-3 {
-  background: var(--wine);
+  background: var(--mal);
 }
 
 .cbars {
@@ -2544,8 +2551,14 @@ button:focus-visible {
   white-space: nowrap;
 }
 
-.clock-real {
+.clock-day {
   cursor: default;
+}
+.clock-speed {
+  gap: 4px;
+}
+.clock-arrows {
+  display: inline-flex;
 }
 
 /* ---------- Amanecer y fin de partida ---------- */
@@ -3139,7 +3152,8 @@ button.trait[aria-pressed='true'] {
   font-size: var(--t-s);
   padding: 0 4px;
   color: var(--white);
-  background: var(--red);
+  /* V1: «Nuevo» es información, no peligro: azul, no rojo. */
+  background: var(--ocean);
   margin-right: auto;
 }
 
@@ -3563,8 +3577,29 @@ button.trait[aria-pressed='true'] {
   box-shadow: 0 0 0 3px var(--ink);
 }
 .title-news {
-  max-width: 340px;
-  margin: 0 auto 10px;
+  position: absolute;
+  left: 50%;
+  bottom: 64px;
+  transform: translateX(-50%);
+  z-index: 2;
+  width: min(340px, calc(100% - 32px));
+  margin: 0;
+}
+/* U17: la cinta de novedades, pequeña, bajo la versión. */
+.title-news-tag {
+  display: block;
+  margin: 6px auto 0;
+  padding: 2px 8px;
+  font-family: var(--pixel);
+  font-size: var(--t-s);
+  color: var(--ink);
+  background: var(--gold);
+  box-shadow: 0 0 0 2px var(--ink);
+  cursor: pointer;
+}
+/* U17: en el título no asoma nada del juego (barra, reloj, pestañas, botones de la escena). */
+.on-title :is(.hud, .tabs, .daybar, .stage-tools, .side, .next-step) {
+  visibility: hidden;
 }
 .title-news ul {
   margin: 0;
@@ -5170,7 +5205,34 @@ button.trait[aria-pressed='true'] {
 }
 .set-choices {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
+}
+/* U16: cada sección de Ajustes y Partidas, en su bloque (una raya encima de su título), y nada
+   que se salga de ancho. */
+:is(.settings, .savemenu) .qs-scroll {
+  overflow-x: hidden;
+}
+:is(.settings, .savemenu) .qs-scroll > .qs-sub,
+.set-head {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 2px solid rgba(139, 155, 180, 0.35);
+}
+.set-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.set-head .qs-sub {
+  margin: 0;
+}
+.set-mute {
+  min-height: 36px;
+}
+.set-why {
+  margin: 2px 0 0;
 }
 .set-check {
   display: flex;
@@ -7431,7 +7493,6 @@ select.crew-free {
   margin: 4px 0 6px;
   font-size: calc(var(--t-m) + 3px);
   line-height: 26px;
-  font-style: italic;
 }
 p.notebook-close {
   display: flex;
@@ -7510,7 +7571,6 @@ p.notebook-close {
   margin: 0;
   font-size: calc(var(--t-m) + 2px);
   line-height: 24px;
-  font-style: italic;
   text-align: left;
 }
 .notebook-mini .btn {
@@ -7689,7 +7749,7 @@ p.notebook-close {
 }
 .trip-leg-name {
   overflow: hidden;
-  font-size: 11px;
+  font-size: var(--t-s);
   color: var(--text-soft);
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -8225,14 +8285,14 @@ p.notebook-close {
 .rc-name,
 .rc-note {
   overflow: hidden;
-  font-size: 10px;
+  font-size: var(--t-s);
   line-height: 1.2;
   white-space: nowrap;
   text-overflow: ellipsis;
   text-align: center;
 }
 .rc-note {
-  font-size: 9px;
+  font-size: var(--t-s);
   color: var(--fog);
 }
 /* La habilidad: se va llenando y, lista, se vuelve una cinta dorada que se toca. */
@@ -8242,7 +8302,7 @@ p.notebook-close {
   min-height: 22px;
   padding: 0 2px;
   font: inherit;
-  font-size: 9px;
+  font-size: var(--t-s);
   line-height: 22px;
   color: var(--fog);
   white-space: nowrap;
@@ -8296,7 +8356,7 @@ p.notebook-close {
   bottom: 1px;
   right: 3px;
   font-style: normal;
-  font-size: 11px;
+  font-size: var(--t-s);
   line-height: 1;
   color: var(--lemon);
   text-shadow: 1px 1px 0 var(--ink);
@@ -8314,7 +8374,7 @@ p.notebook-close {
 /* En el móvil, la pista en una línea más corta. */
 @media (max-width: 520px) {
   .raid-crew-hint {
-    font-size: 11px;
+    font-size: var(--t-s);
   }
 }
 /*
@@ -8419,7 +8479,8 @@ p.notebook-close {
   font-size: var(--t-s);
 }
 .mat-jar.is-full b {
-  color: var(--text-bad);
+  /* V1: lleno es un aviso, no un error. */
+  color: var(--text-aviso);
 }
 .mat-jar.is-open {
   box-shadow: inset 0 -3px 0 var(--gold);
@@ -8801,7 +8862,7 @@ div.item-count {
   white-space: nowrap;
   padding: 1px 3px;
   font-family: var(--pixel);
-  font-size: 10px;
+  font-size: var(--t-s);
   font-weight: 400;
   line-height: 1.1;
   color: var(--white);
@@ -8834,7 +8895,7 @@ div.item-count {
   align-items: center;
   justify-content: center;
   font-family: var(--pixel);
-  font-size: 11px;
+  font-size: var(--t-s);
   color: var(--gold);
   background: var(--bark);
   border: 2px solid var(--ink);
@@ -8937,7 +8998,6 @@ div.item-count {
 .item-tip-desc {
   margin: 0;
   font-size: var(--t-s);
-  font-style: italic;
   color: var(--text-soft);
 }
 .item-tip-foot {
@@ -9046,6 +9106,7 @@ div.item-count {
 /* «Urgente»: el rojo de las notas nuevas (lo trajo el mensajero y caduca pronto). */
 .note-new.note-urgent-tag {
   margin-right: 0;
+  background: var(--red);
 }
 /* El mensajero tardío: su recado, como una nota del tablón. */
 .messenger-note {
@@ -9239,7 +9300,7 @@ div.item-count {
   box-shadow: 0 0 0 2px var(--ink);
   color: var(--ink);
   font-family: var(--pixel);
-  font-size: 10px;
+  font-size: var(--t-s);
   white-space: nowrap;
 }
 .exp-heading-desc {
@@ -9290,9 +9351,16 @@ div.item-count {
 }
 .exp-line {
   display: grid;
-  grid-template-columns: 14px auto 1fr;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
   align-items: start;
   gap: 6px;
+}
+/* F1: la línea de una pelea, con fondo propio y su «Ver» siempre a la derecha. */
+.exp-line.has-fight {
+  padding: 3px 4px;
+  margin-inline: -4px;
+  background: rgba(115, 62, 57, 0.12);
+  box-shadow: inset 2px 0 0 var(--rust);
 }
 .exp-line .icon {
   margin-top: 3px;
@@ -9300,7 +9368,7 @@ div.item-count {
 .exp-when {
   color: var(--text-soft);
   font-family: var(--pixel);
-  font-size: 11px;
+  font-size: var(--t-s);
   white-space: nowrap;
 }
 .exp-line.is-bad,
@@ -9396,10 +9464,10 @@ div.item-count {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin-left: 6px;
-  padding: 1px 6px;
-  font-size: 11px;
-  vertical-align: middle;
+  min-height: 32px;
+  padding: 2px 8px;
+  font-size: var(--t-s);
+  white-space: nowrap;
 }
 .exp-alert {
   color: var(--text-bad);
@@ -9447,7 +9515,7 @@ div.item-count {
   cursor: pointer;
 }
 .exp-map-rumbo small {
-  font-size: 10px;
+  font-size: var(--t-s);
   font-weight: normal;
 }
 .exp-map-rumbo.is-works {
@@ -9685,7 +9753,7 @@ div.item-count {
   transform: rotateY(180deg);
 }
 .exp-flip-face small {
-  font-size: 11px;
+  font-size: var(--t-s);
   line-height: 1.1;
 }
 .exp-flip.is-up.glow-1 .exp-flip-face {
@@ -9865,7 +9933,7 @@ div.item-count {
 
 /* Rumbos cerrados (se abren por turnos): candado y lo que falta. */
 .exp-lock {
-  font-size: 10px;
+  font-size: var(--t-s);
   line-height: 1.15;
   color: #6b4a2a;
 }
@@ -9879,7 +9947,7 @@ div.item-count {
   justify-items: stretch;
 }
 .exp-drink {
-  font-size: 11px;
+  font-size: var(--t-s);
   padding: 2px 6px;
   gap: 4px;
 }
@@ -10040,7 +10108,7 @@ div.item-count {
   background: var(--red, #e0533f);
   color: var(--white, #fff);
   border: 2px solid var(--ink);
-  font-size: 11px;
+  font-size: var(--t-s);
   font-weight: bold;
   line-height: 16px;
   text-align: center;
@@ -10204,7 +10272,7 @@ div.item-count {
   padding: 0 4px;
   background: var(--ink);
   color: var(--text-light);
-  font-size: 11px;
+  font-size: var(--t-s);
 }
 .bestiary-card {
   display: flex;
@@ -10255,7 +10323,7 @@ div.item-count {
   color: var(--plum);
 }
 .gear-cell small {
-  font-size: 11px;
+  font-size: var(--t-s);
   line-height: 1.15;
   color: var(--text-soft);
 }
@@ -10497,6 +10565,7 @@ div.item-count {
   --leaf: #49a85a;
   --text-good: #7fd47f;
   --text-bad: #ff8a8a;
+  --text-aviso: #ffc56a;
   --text-light: #e9e4f2;
   --text-tan: #e4a672;
 }
@@ -10567,6 +10636,7 @@ div.item-count {
   --red: #e43b44;
   --text-good: #265c42;
   --text-bad: #a22633;
+  --text-aviso: #8a5a00;
   --text-light: #ead4aa;
   --text-tan: #e4a672;
 }
@@ -10740,4 +10810,73 @@ div.item-count {
   background: rgb(17 14 28 / 0.85);
   background-clip: padding-box;
   color: #e9e4f2;
+}
+[data-estilo='cristal'] .exp-line.has-fight {
+  background: rgba(254, 174, 52, 0.08);
+  box-shadow: inset 2px 0 0 rgba(254, 174, 52, 0.7);
+}
+
+/* U11: «No queda cama», una vez arriba de la lista, con el botón que lleva a hacer sitio. Ámbar:
+   lleno no es un error (V1). */
+.bed-note {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 6px 8px;
+  font-size: var(--t-m);
+  border-left: 4px solid var(--gold);
+  background: rgba(254, 174, 52, 0.16);
+}
+.bed-note > span {
+  flex: 1 1 160px;
+}
+.bed-note .btn {
+  min-height: 36px;
+}
+
+/* F4: una marca cuya sala no se ve se queda pegada al borde, con una flecha dorada hacia la sala;
+   tocarla lleva la cámara allí. Lo que corre prisa (incidentes, el mensajero) late. */
+:is(.incident, .collect-mark, .rumor, .craft-mark):not([data-edge=''])[data-edge]::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  width: 0;
+  height: 0;
+  border: 7px solid transparent;
+  pointer-events: none;
+}
+[data-edge='izq']::before {
+  left: -14px;
+  top: calc(50% - 7px);
+  border-right-color: var(--gold) !important;
+}
+[data-edge='der']::before {
+  right: -14px;
+  top: calc(50% - 7px);
+  border-left-color: var(--gold) !important;
+}
+[data-edge='arriba']::before {
+  top: -14px;
+  left: calc(50% - 7px);
+  border-bottom-color: var(--gold) !important;
+}
+[data-edge='abajo']::before {
+  bottom: -14px;
+  left: calc(50% - 7px);
+  border-top-color: var(--gold) !important;
+}
+.incident:not([data-edge=''])[data-edge] .incident-btn {
+  animation: edge-pulse 1.2s ease-in-out infinite;
+}
+@keyframes edge-pulse {
+  50% {
+    filter: brightness(1.35);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .incident[data-edge] .incident-btn {
+    animation: none;
+  }
 }

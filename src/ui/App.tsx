@@ -1436,7 +1436,8 @@ export function App() {
   );
 
   return (
-    <div class="game">
+    // U17: en el título solo la taberna de fondo (sin barra, reloj ni pestañas).
+    <div class={`game ${screen !== 'game' ? 'on-title' : ''}`}>
       <Hud
         onGo={goTo}
         game={passing ? sceneGame : game}
@@ -1727,8 +1728,8 @@ export function App() {
             }}
           />
         )}
-        {/* La nota del tío ya explica lo mismo: el cartel solo sale sin ella. */}
-        {hint && !notice && !tip && (
+        {/* F6: con una nota del tío o del tutorial, ningún otro cartel. */}
+        {hint && !notice && !tip && !lesson && (
           <div class="hint-toast" role="status">
             {t('pantallas.app.arrastra_para_mirar_toca')}
           </div>
@@ -1738,63 +1739,64 @@ export function App() {
             {notice.text}
           </div>
         )}
-        <div class="stage-tools">
-          {/* En pantallas táctiles se acerca pellizcando: sin − ni +. */}
-          <button
-            class="btn-icon tool-zoom"
-            aria-label={t('pantallas.app.alejar')}
-            onClick={() => scene.current?.zoomBy(-1)}
-          >
-            <Icon name="minus" size={16} />
-          </button>
-          <button
-            class="btn-icon tool-zoom"
-            aria-label={t('pantallas.app.acercar')}
-            onClick={() => scene.current?.zoomBy(1)}
-          >
-            <Icon name="plus" size={16} />
-          </button>
-          <button
-            class="btn-icon"
-            aria-label={t('pantallas.app.volver_a_la_sala')}
-            data-help={t('pantallas.app.vuelve_a_la_sala')}
-            onClick={() => scene.current?.home()}
-          >
-            <Icon name="home" size={16} />
-          </button>
-          {!settings.tips && !works.planning && (
+        {/* U4: en el móvil, con un panel abierto la escena casi no se ve: sin sus botones. */}
+        {(wide || !panel) && (
+          <div class="stage-tools">
+            {/* En pantallas táctiles se acerca pellizcando: sin − ni +. */}
             <button
-              class={`btn-icon ${peekTips ? 'is-on' : ''}`}
-              aria-label={t('consejos.pedir')}
-              data-help={t('consejos.pedir')}
-              onClick={() => setPeekTips(!peekTips)}
+              class="btn-icon tool-zoom"
+              aria-label={t('pantallas.app.alejar')}
+              onClick={() => scene.current?.zoomBy(-1)}
             >
-              <b class="tool-ask" aria-hidden="true">
-                ?
-              </b>
+              <Icon name="minus" size={16} />
             </button>
-          )}
-          {roomsLive && (
             <button
-              class={`btn-icon ${works.planning ? 'is-on' : ''}`}
-              aria-label={t('pantallas.app.modo_obras')}
-              data-tut="martillo"
-              data-help={t('pantallas.app.modo_obras_marca_los')}
-              onClick={() => {
-                if (works.planning && works.steps.length)
-                  toast(t('pantallas.app.tienes_obras_apuntadas_pagalas'));
-                else if (works.planning) works.discard();
-                else if (!worksOpen(works.view)) toast(LOCKED);
-                else {
-                  openPanel(null);
-                  works.startPlan();
-                }
-              }}
+              class="btn-icon tool-zoom"
+              aria-label={t('pantallas.app.acercar')}
+              onClick={() => scene.current?.zoomBy(1)}
             >
-              <Icon name="martillo" size={16} />
+              <Icon name="plus" size={16} />
             </button>
-          )}
-        </div>
+            <button
+              class="btn-icon"
+              aria-label={t('pantallas.app.volver_a_la_sala')}
+              data-help={t('pantallas.app.vuelve_a_la_sala')}
+              onClick={() => scene.current?.home()}
+            >
+              <Icon name="home" size={16} />
+            </button>
+            {!settings.tips && !works.planning && (
+              <button
+                class={`btn-icon ${peekTips ? 'is-on' : ''}`}
+                aria-label={t('consejos.pedir')}
+                data-help={t('consejos.pedir')}
+                onClick={() => setPeekTips(!peekTips)}
+              >
+                <b class="tool-ask" aria-hidden="true">
+                  ?
+                </b>
+              </button>
+            )}
+            {/* En obras manda la cinta (su X cierra): el martillo solo para entrar. */}
+            {roomsLive && !works.planning && (
+              <button
+                class="btn-icon"
+                aria-label={t('pantallas.app.modo_obras')}
+                data-tut="martillo"
+                data-help={t('pantallas.app.modo_obras_marca_los')}
+                onClick={() => {
+                  if (!worksOpen(works.view)) toast(LOCKED);
+                  else {
+                    openPanel(null);
+                    works.startPlan();
+                  }
+                }}
+              >
+                <Icon name="martillo" size={16} />
+              </button>
+            )}
+          </div>
+        )}
         {!panel && works.planning && works.selected && !works.pick && scene.current && (
           <RoomMenu
             scene={scene.current}
@@ -1885,6 +1887,13 @@ export function App() {
                 if (w) toast(t('pantallas.app.recoge_sus_cosas_y_2', { nombre: w.name }));
               }}
               onTask={setTask}
+              onBeds={(type) => {
+                if (!worksOpen(works.view)) return toast(LOCKED);
+                const room = game.building.rooms.find((r) => r.type === type);
+                openPanel(null);
+                works.startPlan();
+                if (room) works.select(room.id);
+              }}
               equipo={
                 <ArconPanel
                   game={game}

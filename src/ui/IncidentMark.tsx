@@ -5,6 +5,7 @@ import { INCIDENTS, type IncidentKind } from '../data/incidents';
 import { Icon, type IconName } from './icons';
 import type { GameScene } from './SceneView';
 import { t } from '../textos';
+import { atEdge, placeMark } from './edgeMark';
 
 const ICON: Record<IncidentKind, IconName> = {
   pelea: 'espadas',
@@ -45,8 +46,7 @@ export function IncidentMark({ game, inc, clock, speed, scene, onAct, onAsk }: P
       const at = s?.roomTop(inc.room);
       if (el && s && at) {
         const p = s.screenOf(at.x, at.y);
-        el.style.left = `${p.x}px`;
-        el.style.top = `${p.y}px`;
+        placeMark(el, p.x, p.y);
       }
       raf = requestAnimationFrame(follow);
     };
@@ -69,6 +69,7 @@ export function IncidentMark({ game, inc, clock, speed, scene, onAct, onAsk }: P
             ? t('barra.incidentmark.arrastra_a_un_heroe')
             : t('barra.incidentmark.arrastra_a_alguien');
   const tap = () => {
+    if (atEdge(ref.current)) return scene.current?.focus(inc.room);
     if (d.how === 'pagar') onAct({ by: 'pagar' });
     else if (d.how === 'tocar') onAct({ by: 'tocar' });
     else if (d.how === 'elegir') setChoose((c) => !c);

@@ -3,12 +3,11 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { audio } from '../audio/audio';
 import type { Material } from '../core/materials';
 import type { BossFight, Custom, Hero, Report } from '../core/model';
-import { EXP_HOURS } from '../core/balance';
 import { CREST_COLORS, sealInitial } from '../data/custom';
 import { OUTCOME_CLASS, outcomeLabel } from '../data/labels';
 import { flyTo } from './coinFlight';
 import { ExpBag } from './ExpBag';
-import { glowClass } from './glow';
+import { ExpLogLine } from './ExpLogLine';
 import { Icon } from './icons';
 import { MatIcon, chipMat } from './mats';
 import { PotionIcon } from './PotionIcon';
@@ -180,25 +179,7 @@ export function Letter({ report: r, heroes, seal, onClose, onWatch, onWatchFight
               <summary>{t('expediciones.mochila.diario')}</summary>
               <ol class="trip-log exp-log">
                 {fights.map((l, i) => (
-                  <li key={`${l.h}-${i}`} class={`exp-line is-${l.k} ${glowClass(l.g)}`}>
-                    <span class="exp-when">
-                      {t('expediciones.expeditionview.cuando', {
-                        dia: Math.floor(l.h / EXP_HOURS) + 1,
-                      })}
-                    </span>
-                    <span>
-                      {tx(l.t)}
-                      {l.fight && onWatchFight && (
-                        <button
-                          class="btn btn-wood exp-watch"
-                          onClick={() => onWatchFight(l.fight!)}
-                        >
-                          <Icon name="espadas" size={10} />
-                          {t('expediciones.carta.ver_pelea')}
-                        </button>
-                      )}
-                    </span>
-                  </li>
+                  <ExpLogLine key={`${l.h}-${i}`} l={l} onWatch={onWatchFight} />
                 ))}
               </ol>
             </details>

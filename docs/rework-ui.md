@@ -1,0 +1,67 @@
+# Rework de la interfaz: lo hecho y lo pendiente
+
+Seguimiento de la auditoría «Auditoría UI del Jarro»
+(https://claude.ai/artifact/JFwNRRts5XKaRDJ69q9AQK; las respuestas del usuario están en su base,
+colección `ui`, un documento por código, y `R-<código>` para la 2ª vuelta). Ponlo al día al acabar
+cada pieza, por si se corta la sesión.
+
+## Tanda 1 · Arreglos rápidos (4 dic, en PR)
+
+Rama `claude/compassionate-maxwell-wh6cq2`, un PR. Estado: ☐ por hacer · ◐ a medias · ☑ hecho.
+
+- ☑ **F1** «Ver la pelea» pegado a su línea del diario: tres columnas fijas (icono · texto ·
+  acción), botón siempre a la derecha, la línea de pelea con fondo propio; la línea en un
+  componente común para el visor (`ExpeditionView.tsx`) y la carta (`Letter.tsx`).
+- ☑ **F4** Avisos de la escena (mensajero, «+4» de recoger, rumor, taller) pegados al borde con
+  flecha cuando su sala no se ve; tocar lleva la cámara. Lo urgente late.
+  En `ui/edgeMark.ts` (`placeMark`, `atEdge`); respeta la barra del día y el consejo de abajo.
+- ◐ **F6** Con nota del tutorial, ningún otro cartel (`hint-toast`); notas cortas, sin cursiva
+  en el texto largo y lo que se pide en negrita.
+  Hecho: cartel fuera con nota del tutorial, sin cursiva, lo que se pide en negrita (`*…*` en
+  `tutorial.yaml`, `marked()` en `TutorialNote.tsx`). Sin hacer: acortar las notas a dos frases
+  (preguntar al usuario: es la voz de Fausto).
+- ☑ **U4** Botones de la escena ocultos en el móvil con un panel abierto; «Volver a la sala» →
+  «Centrar la taberna»; en obras manda la cinta (sin martillo duplicado).
+- ☑ **U8** Reloj: velocidad como botón de avance (▶ ×1, ▶▶ ×2…), cuenta atrás con sol o luna.
+- ☑ **U10** Hoja del encargo: la caja «Lo que pide»; sin nadie libre, un aviso con quién vuelve
+  y cuándo; el botón final dice lo que pasa («Mandar a 2 · 1 día»).
+- ☑ **U11** Contratar: un aviso de cama (con botón a obras) en vez de tres; los botones con verbo
+  («Contratar · 48»).
+- ☑ **U13** Tablón: «Sin grupo» se queda en cada nota (nota del usuario); las que caducan hoy,
+  primero y con chapa de aviso.
+  Hecho también lo de V1 en el tablón: «Nuevo» en azul (info), «Último día» en chapa ámbar,
+  «Urgente» sigue en rojo.
+- ☑ **U16** Ajustes y Partidas: secciones en bloques, sin scroll lateral, «Silenciar todo» en la
+  cabecera del sonido; «Cargar desde el código» apagado como los demás, con el motivo.
+  El marco común (barra con título y X) queda para U1, en la tanda 2.
+- ☑ **U17** Título limpio: sin barra, reloj ni pestañas detrás; novedades en una cinta pequeña.
+  (Apuntado: valorar un paisaje sin taberna detrás.)
+- ☑ **V6** Letra de 12 px como mínimo (`--t-s`); cursiva solo en antetítulos y cartas.
+  Quedan a propósito por debajo: la flecha de la barra (`.hud-caret`), los avisos de la barra
+  (`.hud-ev`) y las pestañas en cristal (Silkscreen a 11 px es su tamaño de letra pixel).
+  Sin cursiva: la historia del encargo (`.qs-story`) y la descripción de objetos.
+- ◐ **V1** Un color, un significado: tokens `bien / aviso / mal / info`, el oro para acción y
+  dinero; «lleno» en ámbar; «Nuevo» en info; probabilidad en tres colores.
+  Hecho: los tokens en `:root` (`--bien`, `--aviso`, `--mal`, `--info`, y `--text-aviso` para la
+  letra), el riesgo en tres colores, «Nuevo» en info, «Último día» y «lleno» en ámbar.
+  Queda para la tanda 4 (V2): repasar los ~100 usos sueltos de rojo y verde (rasgo malo, sala
+  rota, «Mejora:» con flecha en vez de verde…).
+
+## Lo que queda después
+
+- **Tanda 0 · Probar lo grande:** I1 (quién habla, con retrato), I2 (diario por días de
+  expediciones y encargos), I3 (hojas que se arrastran).
+- **Tanda 2 · Marco común:** U1 (un marco; el tablón conserva el corcho), U2 (dos alturas en el
+  móvil), U3 (dos niveles de pestañas), U5 (campana con sentido), U15 (revisión de obras).
+- **Tanda 3 · Fichas y mapa:** M9 (quién está fuera, desde la taberna), U7 (topes en la barra,
+  solo donde haga falta), F2 (repetición: controles y final), I7 (arrastrar héroes, en el juego),
+  I8 (el «juice»).
+- **Tanda 4 · Sistema visual:** V2 (todo de la paleta), V3 (jerarquía de botones y un apagado con
+  motivo), V4 (una barra de progreso), V7 (ángulo recto y dos sombras).
+- **Abierto con el usuario:** qué variante de U9 se queda, flechas de borde de M7, estilo S1,
+  botón de la tarjeta de sala que abre el taller (`futuro.md`).
+
+## Hecho antes
+
+M1–M8, F3, I4, I5, I6, U6, U9, U12, U14, V5; estilo S4 (cristal) por defecto con selector.
+Rechazado: F5, S2, S3.
