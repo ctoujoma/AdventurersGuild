@@ -38,6 +38,11 @@
   /* Texto secundario sobre pergamino, con contraste suficiente (≥ 5:1 sobre --sand). */
   --text-soft: #6e4232;
   --text-good: #265c42;
+  /* Texto de aviso o de algo que va mal (sobre pergamino; en cristal, un rojo claro). */
+  --text-bad: var(--wine);
+  /* Texto claro sobre madera u oscuro (en cristal, --sand y --tan son velos: no valen de letra). */
+  --text-light: var(--sand);
+  --text-tan: var(--tan);
   /* Cuatro tamaños de letra para toda la interfaz (la pantalla de título usa los suyos):
      etiquetas y chapas, texto de lectura, botones y nombres, y títulos y cifras grandes. */
   --t-s: 12px;
@@ -62,7 +67,7 @@ body {
 
 body {
   background: var(--ink);
-  color: var(--sand);
+  color: var(--text-light);
   font-family: var(--body);
   font-size: var(--t-l);
   line-height: 1.35;
@@ -225,7 +230,7 @@ button:focus-visible {
 
 .hud-name b {
   font-size: var(--t-l);
-  color: var(--sand);
+  color: var(--text-light);
 }
 
 .hud-name span {
@@ -322,7 +327,7 @@ button:focus-visible {
 .glossary dt {
   font-family: var(--pixel);
   font-size: var(--t-m);
-  color: var(--wine);
+  color: var(--text-bad);
 }
 .glossary dd {
   margin: 1px 0 0;
@@ -489,7 +494,7 @@ button:focus-visible {
   background: var(--leaf);
 }
 .hud-res.is-full b {
-  color: var(--wine);
+  color: var(--text-bad);
 }
 .hud-res small {
   font-size: var(--t-s);
@@ -549,7 +554,7 @@ button:focus-visible {
   color: var(--text-soft);
 }
 .hud-ev.is-bad {
-  color: var(--wine);
+  color: var(--text-bad);
   font-weight: 700;
 }
 .hud-ev.is-good {
@@ -639,7 +644,7 @@ button:focus-visible {
 
 .btn-wood {
   border-image: var(--btn-wood) 4 fill / 8px / 0 stretch;
-  color: var(--sand);
+  color: var(--text-light);
 }
 
 .btn-wood:active:not(:disabled) {
@@ -659,11 +664,11 @@ button:focus-visible {
   border-style: solid;
   border-width: 8px;
   border-image: var(--btn-wood) 4 fill / 8px / 0 stretch;
-  color: var(--sand);
+  color: var(--text-light);
 }
 
 .btn-icon .icon rect[fill='#181425'] {
-  fill: var(--sand);
+  fill: var(--text-light);
 }
 
 .btn-icon:disabled {
@@ -696,7 +701,7 @@ button:focus-visible {
 .hovertip small {
   display: block;
   font-size: var(--t-s);
-  color: var(--sand);
+  color: var(--text-light);
 }
 
 .hovertip {
@@ -788,7 +793,7 @@ button:focus-visible {
   font-size: var(--t-m);
   text-align: center;
   padding: 4px 10px;
-  color: var(--sand);
+  color: var(--text-light);
   background: rgba(24, 20, 37, 0.85);
   box-shadow:
     0 0 0 2px var(--slate),
@@ -950,7 +955,7 @@ button:focus-visible {
 }
 
 .panel-cork .panel-note {
-  color: var(--sand);
+  color: var(--text-light);
   background: rgba(62, 39, 49, 0.75);
   padding: 4px 8px;
   align-self: flex-start;
@@ -1010,7 +1015,7 @@ button:focus-visible {
   font-size: var(--t-s);
   padding: 1px 6px;
   background: var(--plum);
-  color: var(--sand);
+  color: var(--text-light);
   box-shadow: 0 0 0 2px var(--ink);
   white-space: nowrap;
 }
@@ -1028,7 +1033,7 @@ button:focus-visible {
 }
 
 .trait-neg {
-  color: var(--wine);
+  color: var(--text-bad);
 }
 
 .trait-mix {
@@ -1114,7 +1119,7 @@ button:focus-visible {
   font-family: var(--pixel);
   font-size: var(--t-s);
   padding: 0 4px;
-  color: var(--sand);
+  color: var(--text-light);
   background: var(--rust);
 }
 
@@ -1130,7 +1135,7 @@ button:focus-visible {
 }
 
 .note-left.urgent {
-  color: var(--wine);
+  color: var(--text-bad);
 }
 
 .note-title {
@@ -1689,7 +1694,7 @@ button:focus-visible {
   font-size: var(--t-s);
   padding: 1px 6px;
   background: var(--plum);
-  color: var(--sand);
+  color: var(--text-light);
   box-shadow: 0 0 0 2px var(--ink);
 }
 
@@ -1944,7 +1949,7 @@ button:focus-visible {
   font-family: var(--pixel);
   font-size: var(--t-s);
   line-height: 1.3;
-  color: var(--sand);
+  color: var(--text-light);
   background: var(--plum);
 }
 
@@ -1976,7 +1981,7 @@ button:focus-visible {
   font-family: var(--pixel);
   font-size: var(--t-s);
   white-space: nowrap;
-  color: var(--sand);
+  color: var(--text-light);
   background: var(--slate);
 }
 .pick[aria-pressed='true'] .pick-guard {
@@ -2008,7 +2013,7 @@ button:focus-visible {
 .qs-warn {
   margin: 0;
   font-size: var(--t-m);
-  color: var(--wine);
+  color: var(--text-bad);
 }
 
 .qs-send {
@@ -2066,7 +2071,7 @@ button:focus-visible {
   border-style: solid;
   border-width: 8px;
   border-image: var(--btn-wood) 4 fill / 8px / 0 stretch;
-  color: var(--sand);
+  color: var(--text-light);
   font-family: var(--pixel);
   font-size: var(--t-m);
 }
@@ -2123,7 +2128,7 @@ button:focus-visible {
 }
 
 .sched .next {
-  color: var(--wine);
+  color: var(--text-bad);
 }
 
 .sched-ok {
@@ -2187,7 +2192,7 @@ button:focus-visible {
   margin: 0;
   font-family: var(--pixel);
   font-size: var(--t-m);
-  color: var(--wine);
+  color: var(--text-bad);
 }
 
 .room-desc {
@@ -2497,7 +2502,7 @@ button:focus-visible {
 }
 .tool-ask {
   font: var(--t-l) / 1 var(--pixel);
-  color: var(--sand);
+  color: var(--text-light);
 }
 
 /* Tiempo que corre solo: en vez de los botones, cuánto falta para la noche. */
@@ -2514,7 +2519,7 @@ button:focus-visible {
   width: 16px;
   height: 16px;
   background: var(--ink);
-  color: var(--sand);
+  color: var(--text-light);
 }
 .daybar-frozen {
   opacity: 0.85;
@@ -2535,7 +2540,7 @@ button:focus-visible {
   padding: 2px 12px;
   font-family: var(--pixel);
   font-size: var(--t-m);
-  color: var(--sand);
+  color: var(--text-light);
   white-space: nowrap;
 }
 
@@ -2675,7 +2680,7 @@ button:focus-visible {
 }
 
 .ev-bad {
-  color: var(--wine);
+  color: var(--text-bad);
 }
 
 .ev-bad::before {
@@ -2736,7 +2741,7 @@ button:focus-visible {
 
 .seal-read {
   background: var(--oak);
-  color: var(--sand);
+  color: var(--text-light);
 }
 
 .outcome {
@@ -2755,7 +2760,7 @@ button:focus-visible {
 }
 
 .outcome-lose {
-  color: var(--wine);
+  color: var(--text-bad);
 }
 
 .letter-title {
@@ -3004,7 +3009,7 @@ button:focus-visible {
   border-style: solid;
   border-width: 8px;
   border-image: var(--btn-wood) 4 fill / 8px / 0 stretch;
-  color: var(--sand);
+  color: var(--text-light);
   font-family: var(--pixel);
   font-size: var(--t-s);
 }
@@ -3139,7 +3144,7 @@ button.trait[aria-pressed='true'] {
 }
 
 .urgent {
-  color: var(--wine);
+  color: var(--text-bad);
 }
 
 .danger-letal {
@@ -3210,7 +3215,7 @@ button.trait[aria-pressed='true'] {
   color: var(--text-good);
 }
 .mood.down {
-  color: var(--wine);
+  color: var(--text-bad);
 }
 
 /* ---------- Equipo y trofeos ---------- */
@@ -3497,7 +3502,7 @@ button.trait[aria-pressed='true'] {
   font-size: clamp(16px, 4.4vw, 26px);
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--sand);
+  color: var(--text-light);
   text-shadow: 0 2px 0 var(--ink);
 }
 .title-big {
@@ -3522,7 +3527,7 @@ button.trait[aria-pressed='true'] {
   padding: 4px 14px;
   font-family: var(--pixel);
   font-size: clamp(14px, 3.6vw, 20px);
-  color: var(--sand);
+  color: var(--text-light);
   background: var(--wine);
   box-shadow:
     0 0 0 3px var(--ink),
@@ -3788,7 +3793,7 @@ button.trait[aria-pressed='true'] {
   gap: 12px;
   padding: 6px 10px;
   font-family: var(--pixel);
-  color: var(--sand);
+  color: var(--text-light);
   background: var(--wine);
   box-shadow:
     0 0 0 3px var(--ink),
@@ -3896,7 +3901,7 @@ button.trait[aria-pressed='true'] {
   font-size: var(--t-s);
   font-style: italic;
   letter-spacing: 0.08em;
-  color: var(--wine);
+  color: var(--text-bad);
   opacity: 0.6;
   white-space: nowrap;
   pointer-events: none;
@@ -3942,7 +3947,7 @@ button.trait[aria-pressed='true'] {
 .map-tavern small {
   padding: 1px 3px;
   font-family: var(--pixel);
-  color: var(--wine);
+  color: var(--text-bad);
   text-shadow: none;
   background: rgba(234, 212, 170, 0.92);
   box-shadow: 0 0 0 1px var(--wine);
@@ -3959,11 +3964,13 @@ button.trait[aria-pressed='true'] {
   font-family: var(--pixel);
   font-size: var(--t-s);
   line-height: 1;
-  color: var(--sand);
+  color: var(--text-light);
   cursor: pointer;
   box-shadow: 0 0 0 2px var(--ink);
 }
 .map-pin {
+  /* Encima de los pasos de la historia (si comparten sitio, el toque es para el encargo). */
+  z-index: 2;
   /* Encima del punto de su sitio (y al lado si hay más de uno), en píxeles de pantalla. */
   transform: translate(
       calc(-50% + var(--dx, 0px) * var(--inv, 1)),
@@ -4055,7 +4062,7 @@ button.trait[aria-pressed='true'] {
   display: grid;
   place-items: center;
   font: var(--t-s) / 1 var(--pixel);
-  color: var(--sand);
+  color: var(--text-light);
   background: var(--sky);
   box-shadow: 0 0 0 1px var(--ink);
 }
@@ -4130,7 +4137,7 @@ button.trait[aria-pressed='true'] {
   gap: 4px;
   font-family: var(--pixel);
   font-size: var(--t-s);
-  color: var(--wine);
+  color: var(--text-bad);
   cursor: pointer;
 }
 .map-threat-trend.up {
@@ -4145,7 +4152,7 @@ button.trait[aria-pressed='true'] {
   width: 14px;
   height: 14px;
   margin-left: 2px;
-  color: var(--sand);
+  color: var(--text-light);
   background: var(--wine);
 }
 /* Qué es la amenaza: la barra con sus tramos, lo que pasa en cada uno y hacia dónde va. */
@@ -4173,7 +4180,7 @@ button.trait[aria-pressed='true'] {
   font-weight: 400;
 }
 .map-threat-info li.now {
-  color: var(--wine);
+  color: var(--text-bad);
 }
 .map-threat-info p {
   margin: 0;
@@ -4231,7 +4238,7 @@ button.trait[aria-pressed='true'] {
   height: 13px;
   font-family: var(--pixel);
   font-size: var(--t-s);
-  color: var(--sand);
+  color: var(--text-light);
 }
 .map-key .lg-step {
   border-radius: 50%;
@@ -4276,7 +4283,7 @@ button.trait[aria-pressed='true'] {
   padding: 2px 4px;
   font: var(--t-s) / 1 var(--pixel);
   text-align: center;
-  color: var(--sand);
+  color: var(--text-light);
   background: rgba(24, 20, 37, 0.7);
 }
 .map-tools .btn-icon:disabled {
@@ -4449,7 +4456,7 @@ button.trait[aria-pressed='true'] {
   gap: 2px;
 }
 .map-trips-toggle.is-wait .map-trips-next {
-  color: var(--wine);
+  color: var(--text-bad);
   font-weight: 700;
 }
 /* M2: cada grupo con su cabecera; «+ Nueva» a la derecha, o «Sala llena» en una línea corta. */
@@ -4642,7 +4649,7 @@ button.trait[aria-pressed='true'] {
   white-space: nowrap;
   font-family: var(--pixel);
   font-size: var(--t-s);
-  color: var(--wine);
+  color: var(--text-bad);
 }
 /* Hilo de una historia: tramos hechos continuos con flecha; el que lleva al paso
    siguiente, a trazos que avanzan hacia él. Una historia terminada queda apagada. */
@@ -4847,7 +4854,7 @@ button.trait[aria-pressed='true'] {
   font-size: var(--t-s);
 }
 .stranger-cost.short {
-  color: var(--wine);
+  color: var(--text-bad);
   text-decoration: line-through;
 }
 .stranger-cost-note {
@@ -5400,7 +5407,7 @@ textarea:focus-visible,
   font-style: normal;
   font-family: var(--pixel);
   font-size: var(--t-s);
-  color: var(--sand);
+  color: var(--text-light);
   background: var(--plum);
 }
 
@@ -5492,7 +5499,7 @@ textarea:focus-visible,
   width: 100%;
   max-width: 900px;
   margin: 0 auto;
-  color: var(--sand);
+  color: var(--text-light);
   text-align: center;
 }
 .bossfight-head .eyebrow {
@@ -5548,7 +5555,7 @@ textarea:focus-visible,
   color: var(--mist);
 }
 .bossfight-party .fate-herido {
-  color: var(--tan);
+  color: var(--text-tan);
 }
 .bossfight-party .fate-muerto,
 .bossfight-party .fate-desaparecido {
@@ -5944,7 +5951,7 @@ button.crew-alert {
   color: var(--text-soft);
 }
 small.crew-off {
-  color: var(--wine);
+  color: var(--text-bad);
 }
 .crew-free {
   justify-content: center;
@@ -6033,7 +6040,7 @@ select.crew-free {
   padding: 2px 6px;
   font-family: var(--pixel);
   font-size: var(--t-s);
-  color: var(--tan);
+  color: var(--text-tan);
   background: transparent;
   box-shadow: inset 0 -2px 0 rgba(228, 166, 114, 0.35);
 }
@@ -6123,7 +6130,7 @@ select.crew-free {
   min-height: 44px;
 }
 .room-bad {
-  color: var(--wine);
+  color: var(--text-bad);
 }
 
 /* Sala de entrenamiento: cada héroe con su barra. */
@@ -6166,6 +6173,8 @@ select.crew-free {
   width: 250px;
   transform: translateX(-50%);
   display: grid;
+  /* Una columna que no crece con lo de dentro: nada se sale del marco. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   padding: 4px 6px;
   color: var(--plum);
@@ -6207,6 +6216,7 @@ select.crew-free {
 }
 .room-card-acts .btn-gold {
   flex: 1;
+  min-width: 0;
   min-height: 38px;
 }
 .room-card-up {
@@ -6254,7 +6264,7 @@ select.crew-free {
   min-width: 46px;
   min-height: 46px;
   padding: 3px 4px;
-  color: var(--sand);
+  color: var(--text-light);
   background: var(--bark);
   border: 2px solid #181425;
   box-shadow: inset 0 2px 0 var(--rust);
@@ -6323,7 +6333,7 @@ select.crew-free {
 .incident-text b {
   font-family: var(--pixel);
   font-size: var(--t-m);
-  color: var(--wine);
+  color: var(--text-bad);
 }
 
 .incident-text small {
@@ -6358,7 +6368,7 @@ select.crew-free {
   transform: translate(-50%, -100%);
   margin-top: 8px;
   line-height: 0;
-  color: var(--sand);
+  color: var(--text-light);
   pointer-events: none;
   filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.55));
   animation: helper-bob 0.9s steps(2) infinite;
@@ -7135,7 +7145,7 @@ select.crew-free {
 }
 
 .payday-gold .count-down {
-  color: var(--wine);
+  color: var(--text-bad);
 }
 
 .payday-merlo {
@@ -7248,7 +7258,7 @@ select.crew-free {
   font: 400 26px / 1.1 var(--pixel);
   letter-spacing: 2px;
   text-transform: uppercase;
-  color: var(--wine);
+  color: var(--text-bad);
   border: 3px solid var(--wine);
   background: rgba(234, 212, 170, 0.6);
   transform: translate(-50%, -50%) rotate(-12deg);
@@ -7428,7 +7438,7 @@ p.notebook-close {
   align-items: center;
   gap: 6px;
   margin-top: -2px;
-  color: var(--wine);
+  color: var(--text-bad);
   font-style: normal;
   font-weight: bold;
 }
@@ -7707,7 +7717,7 @@ p.notebook-close {
 }
 .trip-ev-jefe {
   font-weight: bold;
-  color: var(--wine);
+  color: var(--text-bad);
 }
 .trip-note {
   margin-top: 8px;
@@ -8142,7 +8152,7 @@ p.notebook-close {
 .raid-crew-hint {
   margin: 0 0 4px;
   font-size: var(--t-s);
-  color: var(--sand);
+  color: var(--text-light);
   text-align: center;
 }
 .raid-crew-hint.is-end {
@@ -8180,7 +8190,7 @@ p.notebook-close {
   width: 100%;
   padding: 5px 2px 3px;
   font: inherit;
-  color: var(--sand);
+  color: var(--text-light);
   background: var(--navy);
   border: 0;
   box-shadow: 0 0 0 2px var(--slate);
@@ -8409,7 +8419,7 @@ p.notebook-close {
   font-size: var(--t-s);
 }
 .mat-jar.is-full b {
-  color: var(--wine);
+  color: var(--text-bad);
 }
 .mat-jar.is-open {
   box-shadow: inset 0 -3px 0 var(--gold);
@@ -8643,7 +8653,7 @@ p.notebook-close {
   color: var(--text-good);
 }
 .doll-deltas .down {
-  color: var(--wine);
+  color: var(--text-bad);
 }
 
 /* ---------- El equipo en rejilla (Arcón) ---------- */
@@ -8963,7 +8973,7 @@ div.item-count {
   white-space: nowrap;
   font-family: var(--pixel);
   font-size: var(--t-s);
-  color: var(--sand);
+  color: var(--text-light);
   font-weight: 400;
 }
 .item-bar .arcon-picks {
@@ -9295,7 +9305,7 @@ div.item-count {
 }
 .exp-line.is-bad,
 .exp-line.is-herida {
-  color: var(--wine);
+  color: var(--text-bad);
 }
 .exp-line.is-vuelta,
 .exp-line.is-aviso {
@@ -9392,7 +9402,7 @@ div.item-count {
   vertical-align: middle;
 }
 .exp-alert {
-  color: var(--wine);
+  color: var(--text-bad);
 }
 
 /* ---------- Mapa de rumbos (expediciones, bloque 3) ---------- */
@@ -9829,7 +9839,7 @@ div.item-count {
   font-size: var(--t-m);
   padding: 6px 12px;
   max-width: calc(100% - 32px);
-  color: var(--sand);
+  color: var(--text-light);
   background: rgba(24, 20, 37, 0.92);
   border: 0;
   box-shadow:
@@ -10193,7 +10203,7 @@ div.item-count {
   right: 4px;
   padding: 0 4px;
   background: var(--ink);
-  color: var(--sand);
+  color: var(--text-light);
   font-size: 11px;
 }
 .bestiary-card {
@@ -10466,4 +10476,268 @@ div.item-count {
   .as-sheet > .herosheet > .qs-scroll {
     flex: 0 1 auto;
   }
+}
+
+/*
+ * Estilo cristal (S4, vidrio ahumado; se elige en Ajustes, y es el de por defecto): paneles
+ * oscuros translúcidos con filo dorado y letra Silkscreen en botones y títulos. Los marcos y
+ * botones los pinta `pixelui.ts` (`applyUiStyle`); aquí, colores y letras. El mapa sigue en
+ * pergamino (sus colores vuelven a los de siempre dentro de `.map-main`).
+ */
+:root[data-estilo='cristal'] {
+  --navy: rgb(17 14 28 / 0.86);
+  --slate: rgb(233 228 242 / 0.16);
+  --lemon: #feae34;
+  --sand: rgb(233 228 242 / 0.07);
+  --tan: rgb(233 228 242 / 0.18);
+  --clay: rgb(233 228 242 / 0.18);
+  --plum: #e9e4f2;
+  --text-soft: #a9b3c8;
+  --rust: #feae34;
+  --leaf: #49a85a;
+  --text-good: #7fd47f;
+  --text-bad: #ff8a8a;
+  --text-light: #e9e4f2;
+  --text-tan: #e4a672;
+}
+[data-estilo='cristal'] .panel {
+  backdrop-filter: blur(5px) saturate(0.8);
+  -webkit-backdrop-filter: blur(5px) saturate(0.8);
+}
+[data-estilo='cristal'] .panel-paper,
+[data-estilo='cristal'] .panel-cork {
+  background: rgb(17 14 28 / 0.8);
+  color: #e9e4f2;
+}
+[data-estilo='cristal'] .panel-head {
+  box-shadow: 0 1px 0 rgb(254 174 52 / 0.5);
+  background: transparent;
+  min-height: 44px;
+}
+[data-estilo='cristal'] .panel-head h2 {
+  font-family: 'Silkscreen', monospace;
+  font-size: 17px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: #feae34;
+  text-shadow: none;
+}
+[data-estilo='cristal'] .btn,
+[data-estilo='cristal'] .seg,
+[data-estilo='cristal'] .tab span {
+  font-family: 'Silkscreen', monospace;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+[data-estilo='cristal'] .btn-wood,
+[data-estilo='cristal'] .btn-icon,
+[data-estilo='cristal'] .tile,
+[data-estilo='cristal'] .tile *,
+[data-estilo='cristal'] .seg,
+[data-estilo='cristal'] .map-trips-toggle,
+[data-estilo='cristal'] .map-trip-text b,
+[data-estilo='cristal'] .card-paper {
+  color: #e9e4f2;
+}
+[data-estilo='cristal'] .btn-gold,
+[data-estilo='cristal'] .btn-gold *,
+[data-estilo='cristal'] .seg[aria-selected='true'],
+[data-estilo='cristal'] .seg[aria-selected='true'] .seg-n {
+  color: #181425;
+}
+[data-estilo='cristal'] .seg {
+  border-color: rgb(233 228 242 / 0.18);
+}
+[data-estilo='cristal'] .pill {
+  background: transparent !important;
+  padding: 0;
+  color: #e9e4f2;
+}
+[data-estilo='cristal'] .pill-ok {
+  color: #7fd47f;
+}
+[data-estilo='cristal'] .map-main {
+  --sand: #ead4aa;
+  --tan: #e4a672;
+  --clay: #b86f50;
+  --plum: #3e2731;
+  --text-soft: #6e4232;
+  --rust: #733e39;
+  --red: #e43b44;
+  --text-good: #265c42;
+  --text-bad: #a22633;
+  --text-light: #ead4aa;
+  --text-tan: #e4a672;
+}
+/* La leyenda, debajo del mapa (sobre el vidrio), y la hoja «Fuera», de vidrio y no de papel. */
+[data-estilo='cristal'] .map-key {
+  --plum: #e9e4f2;
+  --text-soft: #a9b3c8;
+  background: transparent;
+}
+[data-estilo='cristal'] .map-wrap .map-trips {
+  background: rgb(17 14 28 / 0.94);
+  box-shadow:
+    0 -1px 0 rgb(254 174 52 / 0.5),
+    0 -8px 12px rgb(24 20 37 / 0.3);
+}
+[data-estilo='cristal'] .map-trips-chev {
+  color: #e9e4f2;
+}
+/* «Elige quién va»: las tarjetas de héroe, de vidrio; el nivel, oscuro sobre claro. */
+[data-estilo='cristal'] .pick {
+  background: rgb(233 228 242 / 0.08);
+}
+[data-estilo='cristal'] .pick-lvl {
+  color: #181425;
+}
+[data-estilo='cristal'] .hud,
+[data-estilo='cristal'] .tabs {
+  background: rgb(17 14 28 / 0.86);
+  backdrop-filter: blur(5px);
+}
+[data-estilo='cristal'] .tab[aria-current='page'] {
+  color: #feae34;
+}
+[data-estilo='cristal'] .herocard,
+[data-estilo='cristal'] .dawn-card,
+[data-estilo='cristal'] .payday-card,
+[data-estilo='cristal'] .item-tip,
+[data-estilo='cristal'] .guide,
+[data-estilo='cristal'] .room-tabs {
+  background: rgb(17 14 28 / 0.97);
+  color: #e9e4f2;
+}
+[data-estilo='cristal'] .fact,
+[data-estilo='cristal'] .note-type,
+[data-estilo='cristal'] .chip-warn,
+[data-estilo='cristal'] .pill-candidato,
+[data-estilo='cristal'] .chal-item {
+  color: #181425;
+}
+[data-estilo='cristal'] .fact {
+  background: rgb(233 228 242 / 0.1);
+  color: #e9e4f2;
+}
+[data-estilo='cristal'] .note-type {
+  background: transparent;
+  color: #feae34;
+  padding-left: 0;
+}
+[data-estilo='cristal'] .btn-icon {
+  --sand: #e9e4f2;
+}
+/* La tarjeta de sala va sobre la escena: vidrio oscuro, para que se lea sobre cualquier sala. */
+[data-estilo='cristal'] .room-card {
+  background: rgb(17 14 28 / 0.88);
+  background-clip: padding-box;
+  backdrop-filter: blur(4px);
+}
+
+/* Lo que flota encima de otra cosa (diálogos, avisos, globos, hojas): vidrio casi opaco, para que
+   no se mezclen sus letras con las de detrás (con el «papel» translúcido se transparentaban). */
+[data-estilo='cristal']
+  :is(
+    .hold-help,
+    .hud-tip,
+    .hud-pop,
+    .room-ask,
+    .next-step,
+    .gear-pick,
+    .title-confirm,
+    .save-code,
+    .uncle-note,
+    .incident-bar,
+    .alerts-peek,
+    .alerts-pop,
+    .notebook-mini,
+    .intro-page,
+    .dawn-chip,
+    .item-tip,
+    .collect-chip,
+    .equip-pop
+  ) {
+  background: rgb(17 14 28 / 0.96);
+  color: #e9e4f2;
+}
+[data-estilo='cristal'] :is(.room-ask, .equip-pop, .alerts-pop, .gear-pick) {
+  box-shadow:
+    0 0 0 1px rgb(254 174 52 / 0.6),
+    0 8px 18px rgb(0 0 0 / 0.5);
+}
+/* Detrás de un diálogo, lo de abajo bien desenfocado y apagado: que no se lea. */
+[data-estilo='cristal'] :is(.card-backdrop:not(.replay-backdrop), .room-ask-scrim, .equip-scrim) {
+  background: rgb(12 10 20 / 0.7);
+  backdrop-filter: blur(14px) saturate(0.5);
+  -webkit-backdrop-filter: blur(14px) saturate(0.5);
+}
+/* La chapa de Supervivencia lleva de fondo el verde de texto: en cristal, el verde oscuro. */
+[data-estilo='cristal'] .skill-SUP {
+  background: #265c42;
+}
+
+/*
+ * Textos pensados para pergamino (casi negro, marrón, azul o morado oscuros) que en cristal caen
+ * sobre el vidrio: claros. Los que van sobre un fondo claro propio (oro, limón…) se quedan.
+ */
+[data-estilo='cristal'] {
+  --tier-text-2: #7fbfff;
+  --tier-text-3: #d9a3e6;
+  --tier-text-4: #ff8a8a;
+}
+[data-estilo='cristal'] :is(.rarity-2 em, .facility.rarity-2 .next-level) {
+  color: #d9a3e6;
+}
+[data-estilo='cristal']
+  :is(
+    .gear-pick,
+    .title-confirm,
+    .save-code,
+    .uncle-note,
+    .arrival b,
+    .map-trips-toggle,
+    .map-trips-chev,
+    .map-trip-main,
+    .tav-name input,
+    .job-select,
+    .crew-alert,
+    .crew-slot,
+    .ribbon-tab.is-on,
+    .ribbon-room,
+    .alerts-title,
+    .alerts-go,
+    .alerts-x,
+    .payday-head h2,
+    .notebook,
+    .notebook-mini,
+    .intro-page,
+    .intro-sign,
+    .trip-leg.is-now .trip-leg-name,
+    .dawn-chip,
+    .dawn-page,
+    .exp-lock
+  ) {
+  color: #e9e4f2;
+}
+[data-estilo='cristal'] :is(.trait-perk, .facility.rarity-1 .next-level, .exp-line.glow-2) {
+  color: #7fbfff;
+}
+[data-estilo='cristal'] .swap-arrow {
+  color: #e4a672;
+}
+[data-estilo='cristal'] .life-leve .row-sub {
+  color: #ffc56a;
+}
+/* Fondos tintados de pergamino (casillas de tareas, cintas, selectores): velo claro de vidrio. */
+[data-estilo='cristal'] :is(.crew-slot, .job-select, .ribbon-tab.is-on, .ribbon-room) {
+  background: rgb(233 228 242 / 0.1);
+}
+/* Los botones sobre el pergamino del mapa (+, −, casa, cerrar la ficha de un lugar): vidrio
+   oscuro de verdad, que si no el velo claro no se ve sobre el papel. */
+[data-estilo='cristal'] .map-main :is(.btn-icon, .btn-wood) {
+  --text-light: #e9e4f2;
+  background: rgb(17 14 28 / 0.85);
+  background-clip: padding-box;
+  color: #e9e4f2;
 }

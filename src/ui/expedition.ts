@@ -43,6 +43,27 @@ function hourAt(at: number): number {
   return h % 24;
 }
 
+/** Monedas de botín por saco a la espalda al volver (uno por héroe sano, como mucho). */
+export const EXP_SACK = 300;
+/** Desde cuánto oro el saco del de delante va con oro asomando (o con un objeto épico o mejor). */
+export const EXP_RICH = 800;
+/** Lo que cuenta cada material del botín para los sacos (no tienen precio). */
+const MAT_WORTH = 5;
+
+/**
+ * Los sacos que traen a la espalda al volver: uno por cada `EXP_SACK` de botín (el oro, lo que
+ * valen los objetos y los materiales a `MAT_WORTH`); con mucho oro o algo épico, asoma el oro.
+ */
+export function expSacks(e: Expedition): { sacks: number; rich: boolean } {
+  const items = e.bag.items ?? [];
+  const mats = Object.values(e.bag.mats).reduce((a, n) => a + (n ?? 0), 0);
+  const worth = e.bag.gold + items.reduce((a, it) => a + it.value, 0) + mats * MAT_WORTH;
+  return {
+    sacks: Math.floor(worth / EXP_SACK),
+    rich: e.bag.gold >= EXP_RICH || items.some((it) => (it.rarity ?? 0) >= 3),
+  };
+}
+
 /** Lo que pinta el visor ahora. */
 export function marchNow(s: GameState, e: Expedition): MarchNow {
   const heroes = e.heroIds.map((id) => s.heroes.find((h) => h.id === id)).filter((h) => !!h);
@@ -57,6 +78,7 @@ export function marchNow(s: GameState, e: Expedition): MarchNow {
   const hod = hourOfDay(e);
   const clock = s.clock ?? 0;
   const foes = HEADING_FOES[e.heading] ?? ['bestia'];
+  const bag = expSacks(e);
   return {
     seed: e.seed,
     terrain:
@@ -81,6 +103,9 @@ export function marchNow(s: GameState, e: Expedition): MarchNow {
             : 'walk',
     night: clock >= DUSK * DAY_SECONDS || clock < 0.04 * DAY_SECONDS,
     home: !!e.turn,
+    // De vuelta con mucho botín, los sanos lo llevan en sacos a la espalda.
+    loot: e.turn && bag.sacks > 0 ? (bag.rich ? 'rico' : 'saco') : undefined,
+    sacks: bag.sacks,
     foe: foes[fightLine?.foe ?? 0] ?? 'bestia',
     heading: e.heading,
     won: fightLine?.won,

@@ -157,7 +157,7 @@ export class Visor {
     // Al ganar una pelea se quedan un momento celebrando antes de seguir.
     const walking = m.mode === 'walk' && !this.gente.holds(m, time);
     const hurt = m.crew.some((c) => c.fate === 'herido');
-    const speed = WALK_SPEED * (hurt ? 0.75 : 1);
+    const speed = WALK_SPEED * (hurt ? 0.75 : 1) * (m.hurry ? 1.5 : 1);
     if (walking) this.travel += dt * speed * (m.home ? -1 : 1);
     const travel = f.travel ?? this.travel;
     const l = this.smoothed(this.luz(m, f), dt, !!f.weather);

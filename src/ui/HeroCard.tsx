@@ -35,6 +35,7 @@ import { heroFrame, lookOf, marksOf, memberOf } from './view';
 import { GARMENTS, TINTS, TINT_IDS, type Dress, type GarmentId, type TintId } from '../data/custom';
 import { SLOTS, SLOT_NAMES, slotOf, type Slot } from '../core/gear';
 import { t, tx } from '../textos';
+import { timeLeft } from './tiempo';
 
 interface Props {
   game: GameState;
@@ -152,7 +153,7 @@ function DressMenu({
             : sw.hoursLeft === null
               ? t('ficha.herocard.espera_en_la_sastreria', { nombre: h.name })
               : t('ficha.herocard.le_estan_cosiendo_acaba', {
-                  horas: Math.max(1, Math.ceil(sw.hoursLeft)),
+                  horas: timeLeft(sw.hoursLeft),
                 })}
         </p>
       ) : st.state === 'ok' ? (

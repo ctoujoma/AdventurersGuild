@@ -49,12 +49,15 @@ import { Portrait } from '../Portrait';
 import type { TabItem } from '../Tabs';
 import { heroFrame, lookOf, marksOf } from '../view';
 import { t, tx } from '../../textos';
+import { timeLeft } from '../tiempo';
 
 const pct = (p: number) => `${Math.round(p * 100)} %`;
 
-/** «unas 8 h», «menos de 1 h». */
+/** «unas 8 h», «menos de 1 h» (lo que dura una receta). */
 const hours = (h: number) =>
-  h < 1 ? t('paneles.workshopinfo.menos_de_1_h') : `unas ${Math.round(h)} h`;
+  h < 1
+    ? t('paneles.workshopinfo.menos_de_1_h')
+    : t('paneles.workshopinfo.unas_h', { n: Math.round(h) });
 
 /** «común 45 %, bueno 38 %, raro 17 %» (sin las calidades que no pueden salir). */
 const oddsText = (odds: Record<Quality, number>) =>
@@ -175,7 +178,7 @@ export function WorkshopInfo({
                       ? t('paneles.workshopinfo.listo')
                       : walking && who
                         ? t('paneles.workshopinfo.viene_de_camino', { nombre: who.name })
-                        : t('paneles.workshopinfo.le_quedan', { horas: hours(hoursLeft) })}
+                        : t('paneles.workshopinfo.le_quedan', { horas: timeLeft(hoursLeft) })}
               </span>
             </span>
             {onAct && c.ready && (

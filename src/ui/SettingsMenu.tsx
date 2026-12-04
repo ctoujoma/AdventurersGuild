@@ -5,7 +5,7 @@ import type { BossKind } from '../data/bosses';
 import { BOSSES } from '../data/bosses';
 import { GLOSSARY } from '../data/glossary';
 import { canVibrate } from '../platform/haptics';
-import { saveSettings, type Settings } from '../platform/settings';
+import { UI_STYLES, saveSettings, type Settings } from '../platform/settings';
 import { WEATHER_KINDS, WEATHER_LABEL, type WeatherKind } from '../world/weather';
 import { VERSION } from '../version';
 import { GuideCards } from './GuideCards';
@@ -213,6 +213,28 @@ export function SettingsMenu({
             <span>{t('pantallas.settingsmenu.enviar_mi_partida_a')}</span>
           </label>
           <h4 class="qs-sub">{t('pantallas.settingsmenu.imagen')}</h4>
+          <div class="set-row">
+            <span>{t('pantallas.settingsmenu.estilo')}</span>
+            <div
+              class="set-choices"
+              role="radiogroup"
+              aria-label={t('pantallas.settingsmenu.estilo')}
+            >
+              {UI_STYLES.map((v) => (
+                <button
+                  key={v}
+                  role="radio"
+                  aria-checked={s.style === v}
+                  class={`btn ${s.style === v ? 'btn-gold' : 'btn-wood'}`}
+                  onClick={() => set({ style: v })}
+                >
+                  {v === 'cristal'
+                    ? t('pantallas.settingsmenu.estilo_cristal')
+                    : t('pantallas.settingsmenu.estilo_madera')}
+                </button>
+              ))}
+            </div>
+          </div>
           <label class="set-check">
             <input
               type="checkbox"

@@ -5,6 +5,8 @@ import type { Terrain } from '../../data/places';
 import type { Dress } from '../../data/custom';
 import type { ExpEvent } from '../../data/expEvents';
 import type { CombatSetup } from '../../core/combat';
+import type { FoeArt } from '../../art/foes';
+import type { BossKind } from '../../data/bosses';
 
 /** Lo que hacen ahora. */
 /** Lo que hacen: andar, pelear, acampar o esperar parados (un suceso, un jefe a la vista). */
@@ -50,4 +52,34 @@ export interface MarchNow {
   pace?: number;
   /** El suceso que tienen delante mientras esperan a que elijas (con un jefe, cuál). */
   event?: { kind: ExpEvent; foe?: number };
+  /**
+   * Los muñecos de la pelea ya escogidos (los encargos: los calcados de su familia, como la tira).
+   * Sin rival ni esto, los de dibujo viejo de `foe`.
+   */
+  foes?: FoeArt[];
+  /**
+   * La pelea da vueltas sin que caiga nadie (los encargos: mientras dura, aún no se sabe cómo
+   * acaba; al saberse, caen o se retiran).
+   */
+  loop?: boolean;
+  /** Un jefe de los encargos al otro lado: en pie mirando o, ya vencido, caído. */
+  jefe?: { kind: BossKind; down: boolean };
+  /** Parados haciendo lo suyo: a ratos trabajan con su arma (los encargos, en la faena). */
+  work?: boolean;
+  /** El carro de la escolta, detrás del grupo. */
+  cart?: boolean;
+  /** El botín a la espalda de los sanos al volver (`rico`: con oro asomando, el de delante). */
+  loot?: 'rico' | 'saco';
+  /** Cuántos llevan saco (los sanos, de delante atrás); sin poner, todos los sanos. */
+  sacks?: number;
+  /** En retirada: andan más deprisa. */
+  hurry?: boolean;
+  /** En retirada: de vez en cuando, uno se para un momento a mirar atrás. */
+  glance?: boolean;
+  /** Parados celebrándolo (brazos arriba y saltitos): vencido un jefe o ganada una pelea. */
+  cheer?: boolean;
+  /** Parados mirando alrededor (al llegar al sitio). */
+  look?: boolean;
+  /** Perdida la pelea, los enemigos se quedan en pie viéndolos marchar. */
+  stay?: boolean;
 }

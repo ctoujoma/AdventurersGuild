@@ -6,6 +6,7 @@ import { Icon, type IconName } from './icons';
 import { LifeBar } from './LifeBar';
 import { Portrait } from './Portrait';
 import { QuestStrip } from './QuestStrip';
+import { visorHour } from './expedition';
 import { lookOf, marksOf, heroFrame } from './view';
 import { dawnIn } from './when';
 import { t, tx } from '../textos';
@@ -55,7 +56,7 @@ export function TripSheet({ game, mission: m, onClose, onHero, onReport, onBoss 
           <Icon name="close" size={14} />
         </button>
         <div class="qs-scroll">
-          <QuestStrip now={now} />
+          <QuestStrip now={now} hour={visorHour(game)} />
           <header class="qs-head">
             <span class="eyebrow">
               {q.chain

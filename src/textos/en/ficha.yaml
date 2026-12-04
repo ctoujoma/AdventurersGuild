@@ -15,7 +15,7 @@ herocard:
   nada: "None"
   va_de_camino_a: "{nombre} is on the way to the tailor's."
   espera_en_la_sastreria: "{nombre} is waiting at the tailor's: there's nobody to sew."
-  le_estan_cosiendo_acaba: "Being fitted: done in {horas} h."
+  le_estan_cosiendo_acaba: "Being fitted: done in {horas}."
   encargar_a_la_sastreria: "Order from the tailor's · {coste}"
   no_hay_sastre_en: "There's no tailor at the tailor's: it won't progress until you put someone there."
   ira_andando_y_el: "{nombre} will walk over and the tailor will dress them."

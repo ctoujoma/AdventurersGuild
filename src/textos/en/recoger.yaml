@@ -1,5 +1,6 @@
 # What floats over a room waiting to be collected (ui/CollectMark.tsx, core/collect.ts).
 caja: "Collect the hall's till: {n} coins"
+caja_corto: "Collect {n}"
 caja_hecho: "+{n} coins from the till."
 sala: "Collect {que, select, food {{n, plural, one {# ration} other {# rations}}} other {{n, plural, one {# jug} other {# jugs}}}}"
 sala_hecho: "{que, select, food {{n, plural, one {+# ration to the pantry.} other {+# rations to the pantry.}}} other {{n, plural, one {+# jug to the cellar.} other {+# jugs to the cellar.}}}}"

@@ -1,5 +1,6 @@
 import { P } from '../art/palette';
 import { PixelBuffer, bayer } from '../art/pixel';
+import type { UiStyle } from '../platform/settings';
 
 /**
  * Piezas de interfaz en pixel art generadas al arrancar (marcos 9-slice, texturas y
@@ -194,26 +195,135 @@ function paperTex(): PixelBuffer {
   return b;
 }
 
+/*
+ * Estilo cristal (S4, vidrio ahumado): paneles oscuros translúcidos con un filo dorado de un
+ * píxel, sin texturas; deja el protagonismo al arte de la taberna.
+ */
+const GLASS = '#110e1ccc';
+const GLASS_EDGE = '#e9e4f229';
+
+/** Marco de vidrio con el filo de arriba dorado (24×24, corte 8; el centro, vacío). */
+function glassFrame(): PixelBuffer {
+  const b = new PixelBuffer(24, 24);
+  b.rect(0, 0, 24, 24, GLASS);
+  b.hline(0, 0, 24, P.gold);
+  b.vline(0, 0, 24, '#a8701e');
+  b.vline(23, 0, 24, '#a8701e');
+  b.rect(8, 8, 8, 8, 0);
+  return b;
+}
+
+/** Panel oscuro de vidrio, con una raya clara arriba y abajo (12×12, corte 4). */
+function glassDark(): PixelBuffer {
+  const b = new PixelBuffer(12, 12);
+  b.rect(0, 0, 12, 12, '#110e1cdb');
+  b.hline(0, 0, 12, GLASS_EDGE);
+  b.hline(0, 11, 12, GLASS_EDGE);
+  b.rect(4, 4, 4, 4, 0);
+  return b;
+}
+
+/** Tarjeta de vidrio: un velo claro con el borde fino (16×16, corte 5). */
+function glassCard(): PixelBuffer {
+  const b = new PixelBuffer(16, 16);
+  b.rect(0, 0, 16, 16, '#e9e4f20f');
+  b.hline(0, 0, 16, GLASS_EDGE);
+  b.hline(0, 15, 16, GLASS_EDGE);
+  b.vline(0, 0, 16, GLASS_EDGE);
+  b.vline(15, 0, 16, GLASS_EDGE);
+  return b;
+}
+
+/** Botón de vidrio (el de madera): velo claro con luz arriba y sombra abajo. */
+function glassButton(down: boolean): PixelBuffer {
+  const b = new PixelBuffer(12, 12);
+  b.rect(0, 0, 12, 12, down ? '#e9e4f20a' : '#e9e4f21a');
+  if (down) {
+    b.hline(0, 0, 12, '#00000080');
+    return b;
+  }
+  b.hline(0, 0, 12, '#e9e4f259');
+  b.hline(0, 11, 12, '#00000080');
+  b.vline(0, 0, 12, '#e9e4f233');
+  b.vline(11, 0, 12, '#e9e4f233');
+  return b;
+}
+
+/** Botón dorado con el borde en sombra translúcida (para que no corte el vidrio). */
+function glassGold(down: boolean): PixelBuffer {
+  const b = down
+    ? button(P.orange, P.gold, '#7a4a08', true)
+    : button(P.gold, '#ffd27a', P.orange, false);
+  for (let i = 0; i < 12; i++)
+    for (const [x, y] of [
+      [i, 0],
+      [i, 11],
+      [0, i],
+      [11, i],
+    ] as const)
+      if (b.get(x, y) !== 0) b.set(x, y, '#00000099');
+  return b;
+}
+
+const EMPTY = new PixelBuffer(4, 4);
+
+/** Las piezas que cambian con el estilo, ya en `url(…)` (se pintan una vez por estilo). */
+const looks = new Map<UiStyle, Record<string, string>>();
+function lookOf(style: UiStyle): Record<string, string> {
+  let l = looks.get(style);
+  if (l) return l;
+  const empty = dataUrl(EMPTY);
+  l =
+    style === 'cristal'
+      ? {
+          '--frame-wood': dataUrl(glassFrame()),
+          '--frame-parchment': dataUrl(glassCard()),
+          '--frame-dark': dataUrl(glassDark()),
+          '--btn-gold': dataUrl(glassGold(false)),
+          '--btn-gold-down': dataUrl(glassGold(true)),
+          '--btn-wood': dataUrl(glassButton(false)),
+          '--btn-wood-down': dataUrl(glassButton(true)),
+          '--tex-cork': empty,
+          '--tex-planks': empty,
+          '--tex-paper': empty,
+        }
+      : {
+          '--frame-wood': dataUrl(woodFrame()),
+          '--frame-parchment': dataUrl(parchment()),
+          '--frame-dark': dataUrl(darkPanel()),
+          '--btn-gold': dataUrl(button(P.gold, P.lemon, P.orange, false)),
+          '--btn-gold-down': dataUrl(button(P.orange, P.lemon, P.brick, true)),
+          '--btn-wood': dataUrl(button(P.rust, P.oak, P.plum, false)),
+          '--btn-wood-down': dataUrl(button(P.bark, P.rust, P.black, true)),
+          '--tex-cork': dataUrl(cork()),
+          '--tex-planks': dataUrl(planks()),
+          '--tex-paper': dataUrl(paperTex()),
+        };
+  looks.set(style, l);
+  return l;
+}
+
+/**
+ * Pone el estilo de la interfaz: sus marcos, botones y texturas (aquí) y su CSS (lo que cuelga
+ * de `html[data-estilo]`). Se puede llamar las veces que haga falta.
+ */
+export function applyUiStyle(style: UiStyle): void {
+  const html = document.documentElement;
+  html.dataset.estilo = style;
+  for (const [k, v] of Object.entries(lookOf(style))) html.style.setProperty(k, v);
+}
+
 let installed = false;
 
-export function installPixelUi(): void {
+export function installPixelUi(style: UiStyle): void {
   if (installed) return;
   installed = true;
   const root = document.documentElement.style;
-  root.setProperty('--frame-wood', dataUrl(woodFrame()));
-  root.setProperty('--frame-parchment', dataUrl(parchment()));
-  root.setProperty('--frame-dark', dataUrl(darkPanel()));
+  applyUiStyle(style);
   // Marcos de los objetos, uno por nivel (`art/tiers.ts`): gris, verde, azul, morado y oro.
   root.setProperty('--frame-slot-0', dataUrl(slotFrame(P.slate, P.steel, P.fog)));
   root.setProperty('--frame-slot-t1', dataUrl(slotFrame(P.forest, P.leaf, P.lime)));
   root.setProperty('--frame-slot-1', dataUrl(slotFrame(P.ocean, P.sky, P.mist)));
   root.setProperty('--frame-slot-t3', dataUrl(slotFrame(P.plum, P.grape, P.rose)));
   root.setProperty('--frame-slot-2', dataUrl(slotFrame(P.orange, P.gold, P.lemon)));
-  root.setProperty('--btn-gold', dataUrl(button(P.gold, P.lemon, P.orange, false)));
-  root.setProperty('--btn-gold-down', dataUrl(button(P.orange, P.lemon, P.brick, true)));
-  root.setProperty('--btn-wood', dataUrl(button(P.rust, P.oak, P.plum, false)));
-  root.setProperty('--btn-wood-down', dataUrl(button(P.bark, P.rust, P.black, true)));
-  root.setProperty('--tex-cork', dataUrl(cork()));
-  root.setProperty('--tex-planks', dataUrl(planks()));
-  root.setProperty('--tex-paper', dataUrl(paperTex()));
 }
