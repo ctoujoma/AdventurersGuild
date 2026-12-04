@@ -8,13 +8,15 @@ const AIM_W = 200;
 
 /**
  * La tira animada del encargo en curso, arriba de la ficha (ver `world/tripStrip.ts`): un canvas
- * a escala entera que ocupa todo el ancho. Recibe `now` y nada más.
+ * a escala entera que ocupa todo el ancho. Recibe `now` y la hora del visor (`visorHour`).
  */
-export function QuestStrip({ now }: { now: JourneyNow }) {
+export function QuestStrip({ now, hour }: { now: JourneyNow; hour: number }) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const nowRef = useRef(now);
   nowRef.current = now;
+  const hourRef = useRef(hour);
+  hourRef.current = hour;
 
   useEffect(() => {
     const el = box.current;
@@ -37,16 +39,16 @@ export function QuestStrip({ now }: { now: JourneyNow }) {
     fit();
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null;
     ro?.observe(el);
-    // A unos diez fotogramas por segundo: es pixel art y así gasta poco.
+    // A unos doce fotogramas por segundo, como el visor: es pixel art y así gasta poco.
     let raf = 0;
     let last = -1;
     const start = performance.now();
     const loop = (ms: number) => {
       raf = requestAnimationFrame(loop);
-      const tick = Math.floor((ms - start) / 100);
+      const tick = Math.floor((ms - start) / 83);
       if (tick === last) return;
       last = tick;
-      strip.draw(ctx, nowRef.current, (ms - start) / 1000);
+      strip.draw(ctx, nowRef.current, hourRef.current, (ms - start) / 1000);
     };
     raf = requestAnimationFrame(loop);
     return () => {

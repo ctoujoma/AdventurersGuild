@@ -10,6 +10,8 @@
  * tienda, santuario) va detrás del camino, entre los árboles de cerca y el suelo; lo pequeño (cofre,
  * carro, fuego, matas), en el camino. Medida: un héroe mide unos 22 px.
  */
+import { bossArtFor } from '../../art/bossCalco';
+import type { BossArt } from '../../art/bosses';
 import { expFoeArt, expGuardianArt } from '../../art/expFoes';
 import { FEET_Y, generateLook, heroSprites } from '../../art/heroes/hero';
 import { PixelBuffer } from '../../art/pixel';
@@ -601,6 +603,7 @@ export function drawSucesoFondo(c: Ctx): void {
 
 /** Lo que va en el camino (cofre, carro, brasas, el oso, gente) y el jefe a la vista. */
 export function drawSuceso(c: Ctx): void {
+  if (c.m.jefe) jefe(c, c.m.jefe);
   const ev = c.m.event;
   if (!ev || c.m.mode !== 'wait') return;
   const flip = dirOf(c) < 0;
@@ -639,6 +642,8 @@ export function drawSuceso(c: Ctx): void {
     }
     case 'jefe':
     case 'guardian':
+      // El de los encargos ya está pintado (`jefe`).
+      if (c.m.jefe) break;
       boss(
         c,
         ev.kind === 'guardian' ? undefined : (ev.foe ?? 3),
@@ -658,6 +663,60 @@ function boss(c: Ctx, idx?: number, guard = 0): void {
   shadow(c.b, x, c.e.feet, art.big ? 10 : 6);
   put(c.b, tinted(img, c.l, c.lk), x, c.e.feet, art.foot, img.h - 1, dir > 0);
 }
+
+/**
+ * El jefe de un encargo (`m.jefe`), al otro lado, con su dibujo de la pelea (`bossArtFor`): en
+ * guardia respira; vencido, tendido.
+ */
+function jefe(c: Ctx, j: NonNullable<Ctx['m']['jefe']>): void {
+  const art = bossArtFor(j.kind);
+  const dir = dirOf(c);
+  const x = Math.round(c.e.w / 2 + dir * c.e.w * 0.3);
+  if (j.down) {
+    const fell = fallen(art);
+    if (!fell) return;
+    let y = fell.h - 1;
+    while (y > 0 && !rowOf(fell, y)) y--;
+    put(c.b, tinted(fell, c.l, c.lk), x, c.e.feet + 1, art.downFoot.x, y + 1, dir > 0);
+    return;
+  }
+  const ready = art.seq?.ready;
+  const img = ready ? ready[Math.floor(c.time * 5) % ready.length]! : art.poses.ready;
+  shadow(c.b, x, c.e.feet, Math.min(14, Math.round(img.w / 4)));
+  put(c.b, tinted(img, c.l, c.lk), x, c.e.feet + 1, art.foot.x, art.foot.y, dir > 0);
+}
+
+/**
+ * El jefe tendido: de su caída, el fotograma más bajo que aún conserva el cuerpo (los calcados
+ * acaban deshaciéndose en tramado hasta desaparecer).
+ */
+const fallenCache = new WeakMap<BossArt, PixelBuffer | undefined>();
+function fallen(art: BossArt): PixelBuffer | undefined {
+  if (fallenCache.has(art)) return fallenCache.get(art);
+  const frames = [...(art.seq?.down ?? []), art.poses.down];
+  const stats = frames.map((f) => {
+    let n = 0;
+    let top = f.h;
+    for (let y = 0; y < f.h; y++)
+      for (let x = 0; x < f.w; x++)
+        if (f.get(x, y)) {
+          n++;
+          top = Math.min(top, y);
+        }
+    return { f, n, tall: f.h - top };
+  });
+  const most = Math.max(...stats.map((s) => s.n));
+  let best: (typeof stats)[number] | undefined;
+  for (const s of stats) if (s.n > most * 0.3 && (!best || s.tall <= best.tall)) best = s;
+  fallenCache.set(art, best?.f);
+  return best?.f;
+}
+
+/** Si la fila `y` del dibujo tiene algo pintado. */
+const rowOf = (b: PixelBuffer, y: number) => {
+  for (let x = 0; x < b.w; x++) if (b.get(x, y)) return true;
+  return false;
+};
 
 /** Con un jefe a la vista, el grupo se esconde. */
 export const hiding = (c: Ctx) =>

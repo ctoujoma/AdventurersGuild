@@ -19,6 +19,7 @@ import {
   type HeroMarks,
 } from '../../art/heroes/hero';
 import { PixelBuffer, alpha, rgba } from '../../art/pixel';
+import { cart, loot } from '../../art/tripProps';
 import { Rng } from '../../core/rng';
 import { WEAPONS, type WeaponId } from '../weapons';
 import type { Ctx } from './ctx';
@@ -110,6 +111,8 @@ export class Gente {
   private after?: { from: number; t: number; travel: number };
   /** Los enemigos de la última pelea y dónde estaban (los caídos se quedan en el camino). */
   private last?: { foes: FoeArt[]; xs: number[]; ys: number[] };
+  /** Los enemigos de una pelea perdida que se quedan en pie (`m.stay`) y desde dónde se andaba. */
+  private stay?: { foes: FoeArt[]; xs: number[]; travel: number };
   private pops: Pop[] = [];
   private sparks: { x: number; y: number; big: boolean }[] = [];
   /** Los efectos de este fotograma (`vfx.ts`) y el temblor de los grandes (px, arriba o abajo). */
@@ -133,7 +136,7 @@ export class Gente {
       this.after = undefined;
       this.fight(c, c.time - this.fightFrom);
     } else {
-      if (this.fightFrom >= 0 && c.m.won && c.m.mode === 'walk')
+      if (this.fightFrom >= 0 && c.m.won && (c.m.mode === 'walk' || c.m.mode === 'wait'))
         this.after = { from: c.time, t: c.time - this.fightFrom, travel: c.travel };
       this.fightFrom = -1;
       const end = this.after ? (c.time - this.after.from) / AFTER : 1;
@@ -143,6 +146,9 @@ export class Gente {
       }
       // Luego siguen andando y los caídos se quedan en el camino hasta salir de la vista.
       if (!this.after || !this.corpses(c)) this.after = undefined;
+      // Perdida la pelea (`m.stay`): los enemigos en pie, viéndolos marchar.
+      if (c.m.stay) this.stayers(c);
+      else this.stay = undefined;
       if (hiding(c)) drawEscondidos(c);
       else this.walk(c);
     }
@@ -166,6 +172,56 @@ export class Gente {
     return seen;
   }
 
+  /**
+   * Los enemigos de una pelea perdida, en pie donde se peleó, mirando al grupo que se marcha, hasta
+   * que salen de la vista. Si no se vio la pelea, donde habrían estado (al otro lado del grupo).
+   */
+  private stayers(c: Ctx): void {
+    const { b, e, l, lk, m } = c;
+    if (!this.stay) {
+      const foes = this.last?.foes ?? foesOf(m);
+      // Se peleó mirando hacia el sitio: quedan del lado del que vienen (a la derecha, al volver).
+      const side = m.home ? 1 : -1;
+      let xs = this.last?.xs;
+      if (!xs) {
+        xs = [];
+        let x = Math.round(e.w / 2 + side * 44);
+        for (const f of foes) {
+          xs.push(x);
+          x += side * (f.span + 3);
+        }
+      }
+      this.stay = { foes, xs, travel: c.travel };
+    }
+    const st = this.stay;
+    const shift = c.travel - st.travel;
+    st.foes.forEach((f, j) => {
+      const x = Math.round(st.xs[j]! - shift);
+      if (x < -f.span || x > e.w + f.span) return;
+      // De cara al grupo: si se quedan a la derecha, miran a la izquierda.
+      const left = x > e.w / 2;
+      const img = tinted(foeFrame(f, 'idle', 0, c.time + j * 0.3), l, lk);
+      shadow(b, x, e.feet, f.big ? 10 : 6);
+      put(b, img, x, e.feet, f.foot, img.h - 1, left);
+      if (f.hand) {
+        const wp = WEAPONS[f.hand.weapon];
+        const hd = HAND.ready;
+        const d = left ? -1 : 1;
+        putRot(
+          b,
+          wp.img,
+          x + d * (hd.x - 9),
+          e.feet - FEET_Y + hd.y,
+          wp.px,
+          wp.py,
+          f.hand.weapon === 'arco' ? 0 : SWING.ready,
+          left,
+          (col) => tintColor(col, l),
+        );
+      }
+    });
+  }
+
   /** Andando por el camino. */
   private walk(c: Ctx): void {
     const { b, e, m, l, lk, time } = c;
@@ -175,12 +231,69 @@ export class Gente {
     const lead = Math.round(e.w / 2 + (dir * (n - 1) * GAP) / 2);
     const lame = crew.some((h) => h.hurt);
     // Pasos por segundo: el grupo va al paso del herido.
-    const rate = c.walking ? (lame ? 6 : 8) : 0;
+    // En retirada (`m.hurry`), más deprisa.
+    const rate = c.walking ? (lame ? 6 : 8) * (m.hurry ? 1.5 : 1) : 0;
+    // La escolta: el carro va detrás del último (`m.cart`).
+    if (m.cart && n) {
+      const k = cart();
+      const x = lead - dir * ((n - 1) * GAP + 14);
+      shadow(b, x, e.feet, 7);
+      put(b, tinted(k, l, lk), x, e.feet + 1, Math.round(k.w / 2), k.h - 1, dir < 0);
+    }
+    // Quién lleva saco: los sanos, de delante atrás, hasta `m.sacks`.
+    const carries = new Set<number>();
+    if (m.loot)
+      crew.forEach((h, i) => {
+        if (!h.hurt && carries.size < (m.sacks ?? n)) carries.add(i);
+      });
     // De atrás adelante (el de delante tapa al de detrás).
     for (let i = n - 1; i >= 0; i--) {
       const h = crew[i]!;
       const spr = heroSprites(h.look, h.marks);
       const x = lead - dir * i * GAP;
+      // Haciendo lo suyo (`m.work`): a ratos trabajan (cavan, golpean, buscan) con su arma y a
+      // ratos miran alrededor.
+      if (m.work && !c.walking) {
+        const p = (time / 1.6 + i * 0.29) % 1;
+        shadow(b, x, e.feet, 5);
+        if (p < 0.5) this.gesture(c, h, x, p < 0.25 ? 'windup' : 'strike', dir);
+        else {
+          const img = spr.idle[Math.abs(Math.floor(time * 2 + i)) % 2]!;
+          put(b, tinted(img, l, lk), x, e.feet, 9, FEET_Y, dir < 0);
+        }
+        continue;
+      }
+      // Celebrándolo (`m.cheer`): brazos arriba y saltitos (el herido, quieto).
+      if (m.cheer && !c.walking) {
+        const up = !h.hurt && Math.floor(time * 3 + i) % 2 === 0;
+        shadow(b, x, e.feet, 5);
+        put(
+          b,
+          tinted(up ? spr.cheer : spr.idle[0]!, l, lk),
+          x,
+          e.feet - (up ? 1 : 0),
+          9,
+          FEET_Y,
+          dir < 0,
+        );
+        continue;
+      }
+      // Mirando alrededor (`m.look`, al llegar) o, en retirada, mirando atrás un momento (`m.glance`):
+      // se vuelven hacia el otro lado y parpadean de vez en cuando.
+      const turned =
+        (m.look && !c.walking && Math.floor(time / 1.9 + i * 0.7) % 3 === 0) ||
+        (m.glance && c.walking && !h.hurt && (time / 2.4 + i * 0.37) % 1 < 0.22);
+      if (turned || (m.look && !c.walking)) {
+        const blink = Math.floor(time * 3 + i * 5) % 17 === 0;
+        const img = blink ? spr.blink : spr.idle[Math.abs(Math.floor(time * 2 + i)) % 2]!;
+        shadow(b, x, e.feet, 5);
+        if (carries.has(i)) {
+          const sack = loot(m.loot === 'rico' && i === Math.min(...carries));
+          put(b, tinted(sack, l, lk), x - dir * 7, e.feet - 4, 5, sack.h - 1, dir < 0);
+        }
+        put(b, tinted(img, l, lk), x, e.feet, 9, FEET_Y, turned ? dir > 0 : dir < 0);
+        continue;
+      }
       let f: number;
       let dip = 0;
       if (!c.walking) f = 0;
@@ -192,9 +305,37 @@ export class Gente {
         dip = f === 4 || f === 5 ? 1 : 0;
       } else f = ((Math.floor(time * rate + i * 3) % 8) + 8) % 8;
       shadow(b, x, e.feet, 5);
+      // El botín a la espalda de los que van sanos (`m.loot`): detrás del cuerpo, de la cintura a
+      // los hombros, y se mece con el paso.
+      if (carries.has(i)) {
+        const sack = loot(m.loot === 'rico' && i === Math.min(...carries));
+        const bob = c.walking && f % 4 === 0 ? 1 : 0;
+        put(b, tinted(sack, l, lk), x - dir * 7, e.feet + dip - 4 + bob, 5, sack.h - 1, dir < 0);
+      }
       const img = c.walking ? spr.walk[f]! : spr.idle[Math.abs(Math.floor(time * 2 + i)) % 2]!;
       put(b, tinted(img, l, lk), x, e.feet + dip, 9, FEET_Y, dir < 0);
     }
+  }
+
+  /** Un gesto con el arma, plantado (trabajando): la carga o el golpe. */
+  private gesture(c: Ctx, h: Hero, x: number, pose: FightPose, dir: number): void {
+    const { b, e, l, lk } = c;
+    const img = fightSprites(h.look, h.marks, true)[pose];
+    put(b, tinted(img, l, lk), x, e.feet, 9, FEET_Y, dir < 0);
+    const wid = MAIN[h.crew.cls] ?? 'espada';
+    const wp = WEAPONS[wid];
+    const hd = HAND[pose];
+    putRot(
+      b,
+      wp.img,
+      x + dir * (hd.x - 9),
+      e.feet - FEET_Y + hd.y,
+      wp.px,
+      wp.py,
+      wid === 'arco' ? 0 : SWING[pose],
+      dir < 0,
+      (col) => tintColor(col, l),
+    );
   }
 
   /** Los enemigos de esta pelea (de dos a tres; uno, si es grande; tres, si son alimañas). */
@@ -228,7 +369,8 @@ export class Gente {
     // En directo, la pelea cabe en su hora del camino (más deprisa si hace falta); al repetirla,
     // a su paso (`pace` 1; el botón de acelerar adelanta el reloj).
     const pace = m.pace ?? Math.max(1, sc.T / LIVE);
-    const ct = end !== undefined ? sc.T + 99 : t * pace;
+    // Los encargos, mientras no se sabe cómo acaba: la pelea vuelve a empezar (con un respiro).
+    const ct = end !== undefined ? sc.T + 99 : m.loop ? (t * pace) % (sc.T + 2 * TURN) : t * pace;
     // Lo que dura cada gesto en segundos de la pelea; la fase del gesto que empezó en `at` (el
     // golpe entra en 0,32, como en el resto de peleas).
     const span = TURN * pace;
@@ -702,6 +844,7 @@ function mainFoes(m: MarchNow): FoeArt[] {
       ),
     );
   }
+  if (m.foes?.length) return m.foes;
   const rng = new Rng(`visor-foes-${m.seed}-${m.foe}`);
   const n = m.foe === 'grande' ? 1 : m.foe === 'alimana' ? 3 : rng.int(2, 3);
   return Array.from({ length: n }, (_, i) => foeArt(m.foe, `${m.seed}-${i}`));
