@@ -634,6 +634,20 @@ Del agente de expediciones, en su propia página: **«Expediciones del Jarro»**
 - **Un día cada 24 h** con el juego cerrado (EX7).
 - **Repetir tutoriales** desde Ajustes (obras, expediciones…).
 
+## Estilo de la interfaz (4 de diciembre)
+
+De las cuatro pruebas pintadas sobre el juego (S1 cuero y latón, S2 libro de cuentas, S3 pizarra,
+S4 vidrio ahumado), el usuario duda entre **S1 y S4** y elige probar **S4**:
+
+- **S4 · Vidrio ahumado — Aprobada para probar:** paneles oscuros translúcidos con filo dorado,
+  sin texturas, y letra Silkscreen en botones y títulos; el mapa sigue en pergamino. Va como
+  estilo `cristal`, **por defecto** (para que lo vean los testers), con un selector en Ajustes ›
+  Imagen › Estilo entre Cristal y Madera (el de siempre). Código: `applyUiStyle` en
+  `ui/pixelui.ts` (marcos y botones) y lo que cuelga de `html[data-estilo='cristal']` al final
+  de `styles.css`; el ajuste, `style` en `platform/settings.ts`.
+- **S1 · Cuero y latón — Para más adelante:** añadirlo como tercer estilo del selector (ver
+  [futuro](futuro.md), «Mejoras apuntadas»). Las pruebas siguen en la página de decisiones.
+
 ## Cómo se lleva
 
 - La página lee las decisiones de su base de datos (colecciones `bloques` y `decisiones`, un

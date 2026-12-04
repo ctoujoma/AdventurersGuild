@@ -20,8 +20,17 @@ export function paceLabel(p: number): string {
   return p === 0.5 ? '½' : String(p);
 }
 
+/**
+ * Estilo de la interfaz: `madera` (marcos de madera y pergamino, el de siempre) o `cristal`
+ * (vidrio ahumado: paneles oscuros translúcidos con filo dorado, S4). Pendiente: S1, cuero y latón.
+ */
+export const UI_STYLES = ['cristal', 'madera'] as const;
+export type UiStyle = (typeof UI_STYLES)[number];
+
 /** Ajustes del jugador: se guardan en este navegador, aparte de la partida. */
 export interface Settings {
+  /** Estilo de la interfaz (por defecto, cristal: el que están probando los testers). */
+  style: UiStyle;
   /** Volúmenes de 0 a 1. */
   music: number;
   sfx: number;
@@ -76,6 +85,7 @@ const KEY = 'jarro:ajustes';
 /** Sube esto para volver a encender la luz con ambiente a todos una vez (8 de noviembre: 1). */
 export const MOOD_LIGHT_V = 1;
 export const DEFAULT_SETTINGS: Settings = {
+  style: 'cristal',
   music: 1,
   sfx: 1,
   ambient: 1,
@@ -103,6 +113,7 @@ const clamp01 = (v: unknown, d: number) =>
 export function parseSettings(raw: unknown): Settings {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<Settings>;
   return {
+    style: r.style === 'madera' ? 'madera' : 'cristal',
     music: clamp01(r.music, 1),
     sfx: clamp01(r.sfx, 1),
     ambient: clamp01(r.ambient, 1),

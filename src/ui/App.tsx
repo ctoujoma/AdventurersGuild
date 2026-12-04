@@ -131,6 +131,7 @@ import { listNames } from './text';
 import { sceneModel } from './view';
 import { placeMsg } from '../data/places';
 import { t, tx } from '../textos';
+import { applyUiStyle } from './pixelui';
 
 /** El mapa es la pestaña «Mapa»; el arcón, Héroes › Equipo; el correo, la campana. */
 type PanelId =
@@ -320,6 +321,7 @@ export function App() {
   useEffect(() => {
     audio.setLevels(settings);
     applyLook(settings);
+    applyUiStyle(settings.style);
     setHaptics(settings.vibrate);
     if (scene.current) {
       scene.current.speed = settings.speed;
