@@ -75,7 +75,7 @@ export function crewEffect(game: GameState, room: Room): string {
       // La cuenta del núcleo (`core/infirmary.ts`): la mano de esta sala frente a la que pide.
       return t('ficha.crew.enf_mano', {
         pct: Math.round(staffing(game, room) * 100),
-        dias: healAt(game, room),
+        dias: handText(healAt(game, room)),
       });
     default:
       return '';

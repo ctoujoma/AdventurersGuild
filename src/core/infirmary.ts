@@ -50,13 +50,10 @@ export function staffing(s: GameState, r: Room): number {
 
 /**
  * Lo que se cura cada noche en un catre de esta enfermería: como en una cama sin nadie, y lo del
- * nivel y la mano en proporción a quien trabaja (en días enteros, al menos uno).
+ * nivel y la mano en proporción a quien trabaja (sin redondear: cada mano de más se nota).
  */
 export const healAt = (s: GameState, r: Room) =>
-  Math.max(
-    HEAL_IN_BED,
-    Math.round(HEAL_IN_BED + (healRate(active(r).level) - 1 + NURSE_MAX) * staffing(s, r)),
-  );
+  HEAL_IN_BED + (healRate(active(r).level) - 1 + NURSE_MAX) * staffing(s, r);
 
 /** Las enfermerías en uso, de la que mejor cura a la que peor. */
 export const infirmaries = (s: GameState) =>

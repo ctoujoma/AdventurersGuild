@@ -1196,6 +1196,8 @@ export class Crowd {
   private tints: Readonly<Record<string, TintId>> = {};
   /** Los que se han ido de misión por la puerta: al volver entran desde el patio. */
   private away = new Set<string>();
+  /** El estado de cada héroe la última vez: quien estaba de misión y ya no, vuelve por el camino. */
+  private lastStatus = new Map<string, string>();
   /** De día cada uno va a lo suyo; al atardecer, andando a su cama; de noche, acostados. */
   private time: 'day' | 'dusk' | 'night' = 'day';
   /** Para no repetir decisiones iguales: un generador sencillo con semilla. */
@@ -1306,6 +1308,10 @@ export class Crowd {
       h.guard || h.vault ? 0 : h.status === 'herido' ? 1 : h.status === 'ok' ? 2 : 3;
     const home = heroes.filter((h) => h.status !== 'mision').sort((a, b) => order(a) - order(b));
     const shown = new Set(home.slice(0, MAX_ACTORS).map((h) => h.id));
+    // Vuelven de misión (aunque no se les viera salir: otra sesión, o un grupo grande).
+    for (const h of home)
+      if (this.lastStatus.get(h.id) === 'mision' && !this.actors.has(h.id)) this.away.add(h.id);
+    this.lastStatus = new Map(heroes.map((h) => [h.id, h.status]));
     // Los que se van de la casa (despedidos, o candidatos que se cansan de esperar) salen
     // andando por la puerta; si se van muchos a la vez (otra partida), se quitan sin más.
     const lost = [...this.actors.values()].filter(
@@ -1366,8 +1372,12 @@ export class Crowd {
         a.pose = 'stand';
         this.hired.push(id);
       } else if (was === 'mision') {
-        this.put(a, outside());
-        a.wait = 0;
+        // De noche llega con la mañana, por el camino (como el que no estaba en escena).
+        if (this.time === 'night') this.hide(a);
+        else {
+          this.put(a, outside());
+          a.wait = 0;
+        }
       }
     }
     // Quien llega nuevo con la partida en marcha (un candidato, alguien que se une) entra por la
@@ -2572,9 +2582,13 @@ export class Crowd {
       return;
     }
     if (this.away.delete(h.id) && this.S) {
-      // Vuelve de misión: entra por la puerta desde el patio.
-      this.put(a, outside());
-      a.wait = 0;
+      // Vuelve de misión: entra por la puerta desde el patio (de noche, a oscuras no se le
+      // vería: llega por el camino con la mañana).
+      if (this.time === 'night') this.hide(a);
+      else {
+        this.put(a, outside());
+        a.wait = 0;
+      }
       return;
     }
     // Al aparecer de día ya está en algún sitio de la casa; de noche, en su cama.
