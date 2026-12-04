@@ -121,12 +121,16 @@ al cambiar un enemigo).
   el cofre si buscan algo), pelean con `foes` (los calcados de abajo) y `loop` (la pelea vuelve a
   empezar sin que caiga nadie mientras no se sabe cómo acaba), y ante un jefe se esconden con
   `jefe` al otro lado (`sucesos.ts`; vencido, tendido con el fotograma más bajo de su caída).
-  Debajo, 12 px de línea del viaje al paso del tiempo (`timeline`): taberna, ida, el sitio más
-  ancho, vuelta; un tramo oscuro por noche y una muesca por día; lo andado en oro, los sucesos
-  pasados con su color, la calavera del jefe y la flecha de dónde van. Capturas:
+  Haciendo lo suyo, a ratos trabajan con su arma (`work`, `Gente.gesture`); escoltando, el carro
+  detrás (`cart`); de vuelta tras ganar, los sanos con el saco del botín a la espalda (`loot`;
+  `art/tripProps.ts`). Debajo, 12 px con la línea del viaje de siempre: ida y vuelta por el mismo
+  camino y, al volver, lo andado se va borrando detrás de ellos (usuario: no quitarlo). Capturas:
   `node tools/shots/tira.mjs <carpeta>` (con `npx vite preview` en marcha). `STRIP_CALCO` dice qué familias salen
   calcadas (las bestias, como los lobos del bosque; los trasgos de la sierra; los muertos,
   esqueletos o, con agua de por medio —`Journey.wet`—, ahogados; y el trol de piedra, el gigante),
   con `foeFrame` como en el visor. El jefe
   que espera al final del camino también respira si es calcado.
+- **Pendiente de la tira vieja** (por recrear en el visor): en retirada, ir deprisa y mirar atrás
+  de vez en cuando; tras vencer al jefe, celebrarlo (`cheer` y saltitos); perdida la pelea, los
+  enemigos en pie viéndolos marchar; al llegar al sitio, mirar alrededor.
 

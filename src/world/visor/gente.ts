@@ -19,6 +19,7 @@ import {
   type HeroMarks,
 } from '../../art/heroes/hero';
 import { PixelBuffer, alpha, rgba } from '../../art/pixel';
+import { cart, loot } from '../../art/tripProps';
 import { Rng } from '../../core/rng';
 import { WEAPONS, type WeaponId } from '../weapons';
 import type { Ctx } from './ctx';
@@ -176,11 +177,30 @@ export class Gente {
     const lame = crew.some((h) => h.hurt);
     // Pasos por segundo: el grupo va al paso del herido.
     const rate = c.walking ? (lame ? 6 : 8) : 0;
+    // La escolta: el carro va detrás del último (`m.cart`).
+    if (m.cart && n) {
+      const k = cart();
+      const x = lead - dir * ((n - 1) * GAP + 14);
+      shadow(b, x, e.feet, 7);
+      put(b, tinted(k, l, lk), x, e.feet + 1, Math.round(k.w / 2), k.h - 1, dir < 0);
+    }
     // De atrás adelante (el de delante tapa al de detrás).
     for (let i = n - 1; i >= 0; i--) {
       const h = crew[i]!;
       const spr = heroSprites(h.look, h.marks);
       const x = lead - dir * i * GAP;
+      // Haciendo lo suyo (`m.work`): a ratos trabajan (cavan, golpean, buscan) con su arma y a
+      // ratos miran alrededor.
+      if (m.work && !c.walking) {
+        const p = (time / 1.6 + i * 0.29) % 1;
+        shadow(b, x, e.feet, 5);
+        if (p < 0.5) this.gesture(c, h, x, p < 0.25 ? 'windup' : 'strike', dir);
+        else {
+          const img = spr.idle[Math.abs(Math.floor(time * 2 + i)) % 2]!;
+          put(b, tinted(img, l, lk), x, e.feet, 9, FEET_Y, dir < 0);
+        }
+        continue;
+      }
       let f: number;
       let dip = 0;
       if (!c.walking) f = 0;
@@ -192,9 +212,37 @@ export class Gente {
         dip = f === 4 || f === 5 ? 1 : 0;
       } else f = ((Math.floor(time * rate + i * 3) % 8) + 8) % 8;
       shadow(b, x, e.feet, 5);
+      // El botín a la espalda de los que van sanos (`m.loot`): detrás del cuerpo, de la cintura a
+      // los hombros, y se mece con el paso.
+      if (m.loot && !h.hurt) {
+        const sack = loot(m.loot === 'rico' && i === 0);
+        const bob = c.walking && f % 4 === 0 ? 1 : 0;
+        put(b, tinted(sack, l, lk), x - dir * 7, e.feet + dip - 4 + bob, 5, sack.h - 1, dir < 0);
+      }
       const img = c.walking ? spr.walk[f]! : spr.idle[Math.abs(Math.floor(time * 2 + i)) % 2]!;
       put(b, tinted(img, l, lk), x, e.feet + dip, 9, FEET_Y, dir < 0);
     }
+  }
+
+  /** Un gesto con el arma, plantado (trabajando): la carga o el golpe. */
+  private gesture(c: Ctx, h: Hero, x: number, pose: FightPose, dir: number): void {
+    const { b, e, l, lk } = c;
+    const img = fightSprites(h.look, h.marks, true)[pose];
+    put(b, tinted(img, l, lk), x, e.feet, 9, FEET_Y, dir < 0);
+    const wid = MAIN[h.crew.cls] ?? 'espada';
+    const wp = WEAPONS[wid];
+    const hd = HAND[pose];
+    putRot(
+      b,
+      wp.img,
+      x + dir * (hd.x - 9),
+      e.feet - FEET_Y + hd.y,
+      wp.px,
+      wp.py,
+      wid === 'arco' ? 0 : SWING[pose],
+      dir < 0,
+      (col) => tintColor(col, l),
+    );
   }
 
   /** Los enemigos de esta pelea (de dos a tres; uno, si es grande; tres, si son alimañas). */

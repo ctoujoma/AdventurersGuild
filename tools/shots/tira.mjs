@@ -169,6 +169,14 @@ await trip({
 });
 await shot('faena');
 
+await trip({
+  t: 0.2,
+  type: 'Escoltar',
+  title: 'El carro del molinero',
+  text: 'Escoltar un carro.',
+});
+await shot('escolta');
+
 await trip({ t: 0.65, boss: true, waiting: true });
 await shot('jefe');
 await trip({ t: 0.72, boss: true, outcome: 'Éxito' });

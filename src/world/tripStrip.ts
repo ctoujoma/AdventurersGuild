@@ -1,11 +1,14 @@
 /**
  * La tira del encargo en curso, con el visor de las expediciones (`world/visor/`): el paisaje del
  * terreno con su luz y su tiempo, el grupo y los enemigos calcados de su familia; debajo, la línea
- * del viaje por fases. El grupo, según el punto del viaje:
+ * del viaje, ida y vuelta por el mismo camino (de vuelta, lo andado se va borrando). El grupo,
+ * según el punto del viaje:
  *
- * - de camino (ida y vuelta), andando, y el paisaje pasa; de vuelta, hacia la izquierda;
+ * - de camino, andando, y el paisaje pasa; de vuelta, hacia la izquierda, con el botín a la
+ *   espalda si fue bien; escoltando, con el carro detrás;
  * - de noche por el camino, acampados junto a la hoguera;
- * - al llegar y haciendo lo suyo, parados en el sitio (con un cofre, si buscan algo);
+ * - al llegar, parados en el sitio; haciendo lo suyo, a ratos trabajan con su arma (con un cofre,
+ *   si buscan algo);
  * - peleando contra los de su familia mientras dura la pelea (vuelve a empezar mientras no se
  *   sabe cómo acaba); ganada, caen y lo celebran; perdida, se retiran;
  * - ante un jefe, escondidos tras unas matas con el jefe al otro lado y un «!» mientras esperan;
@@ -25,7 +28,6 @@ import {
 } from '../art/expFoes';
 import { foeArt, type FoeArt, type FoeKind } from '../art/foes';
 import { P } from '../art/palette';
-import { DUSK } from '../core/balance';
 import {
   BOSS_T,
   LEGS,
@@ -82,7 +84,7 @@ function bigOf(j: Journey, i: number): FoeArt {
 export const VISOR_H = 88;
 const LINE_H = 12;
 export const STRIP_H = VISOR_H + LINE_H;
-/** Margen de la línea a los lados. */
+/** Margen de la línea a los lados (la taberna, a la izquierda). */
 const PAD = 10;
 /** Cuánto (del total del viaje) dura un bocadillo después de su suceso. */
 const BUBBLE = 0.03;
@@ -90,7 +92,8 @@ const BUBBLE = 0.03;
 /** El encuadre del visor de la tira: bajo y ancho, con poco cielo y los pies abajo. */
 export const tiraEncuadre = (w: number): Encuadre => encuadre(w, VISOR_H, 0.4, 0.6, 0.86);
 
-/** Cómo fue: mal (en retirada); si no, bien o a medias. */
+/** Cómo fue: bien (con botín), mal (en retirada); `Éxito parcial`, ni lo uno ni lo otro. */
+const WIN = new Set([t('escena.tripstrip.exito_brillante'), t('escena.tripstrip.exito')]);
 const BAD = new Set([t('escena.tripstrip.fracaso'), t('escena.tripstrip.desastre')]);
 /**
  * Desde cuándo vuelven (del total): al acabar lo suyo o, si sale mal, en cuanto se sabe (el grupo
@@ -138,8 +141,8 @@ export function questMarch(now: JourneyNow, hour: number): MarchNow {
   else if (homeward || now.leg === 'ida') mode = 'walk';
   else mode = 'wait';
   const hiding = !!j.boss && mode === 'wait' && bossOn && !outcome;
-  const digging =
-    !hiding && now.leg === 'faena' && (j.type === 'Recuperar' || j.type === 'Explorar');
+  const working = !hiding && !now.fighting && now.leg === 'faena' && !homeward;
+  const digging = working && (j.type === 'Recuperar' || j.type === 'Explorar');
   return {
     seed: j.seed,
     terrain: j.terrain,
@@ -159,6 +162,10 @@ export function questMarch(now: JourneyNow, hour: number): MarchNow {
     day: Math.floor(now.t * j.days) + 1,
     event: hiding ? { kind: 'jefe' } : digging ? { kind: 'cofre' } : undefined,
     jefe: j.boss && bossOn ? { kind: j.boss, down: !!outcome && !bad } : undefined,
+    // Lo suyo, el carro de la escolta hasta el sitio y el botín a la espalda al volver si fue bien.
+    work: working && !(j.fight && now.t >= j.fight.from) && !bossOn,
+    cart: j.type === 'Escoltar' && !homeward,
+    loot: homeward && !!outcome && WIN.has(outcome) ? 'rico' : undefined,
   };
 }
 
@@ -221,70 +228,67 @@ export class TripStrip {
 
 // ---------- La línea del viaje ----------
 
-/** Dónde cae un punto del viaje (0–1) en la línea. */
-const lineX = (w: number, at: number) => PAD + at * (w - PAD * 2);
+/** Cuánto se meten en el sitio mientras están allí (en la línea). */
+const SITE_IN = 22;
+
+/** La taberna (izquierda) y dónde empieza el sitio; el sitio llega hasta la derecha. */
+function ends(w: number): { home: number; site: number } {
+  return { home: PAD, site: Math.round(PAD + 0.5 * (w - PAD * 2)) };
+}
 
 /**
- * La línea del viaje, de izquierda a derecha y al paso del tiempo: la salida de la taberna, la
- * ida, el sitio (más ancho, de la llegada al fin de lo suyo) y la vuelta. Cada día, una muesca
- * debajo; las noches, más oscuras. Lo pasado, en oro; los sucesos ya pasados, marcados con su
- * color; el jefe, si lo hay, con su calavera; y una flecha donde van ahora.
+ * De un punto del viaje (0–1) a la columna de la línea por donde va el grupo: de la taberna al
+ * sitio en la ida, un poco hacia dentro mientras están allí y, desde `back`, de vuelta por el
+ * mismo camino (en retirada, `fast`: más deprisa al principio).
  */
-export function timeline(ctx: CanvasRenderingContext2D, now: JourneyNow, w: number, y0: number) {
-  const j = now.journey;
-  const x = (at: number) => lineX(w, at);
-  px(ctx, 0, y0, P.black, w, LINE_H);
-  const mid = y0 + 6;
-  const xt = x(now.t);
-  const site = [x(LEGS[1].from), x(LEGS[3].from)] as const;
-  // El camino: de día y de noche, por andar (apagado) y andado (oro).
-  const days = Math.max(1, j.days);
-  for (let d = 0; d < days; d++) {
-    for (const [a, b, night] of [
-      [d / days, (d + DUSK) / days, false],
-      [(d + DUSK) / days, (d + 1) / days, true],
-    ] as const) {
-      const xa = x(a);
-      const xb = x(b);
-      // Lo andado y lo que falta de este trozo.
-      const done = Math.max(xa, Math.min(xb, xt));
-      px(ctx, xa, mid, night ? P.amber : P.gold, done - xa, 2);
-      px(ctx, done, mid, night ? P.navy : P.slate, xb - done, 2);
-    }
-    // La muesca del día.
-    if (d > 0) px(ctx, x(d / days), mid + 3, P.steel, 1, 2);
-  }
-  // El sitio, más ancho.
-  px(ctx, site[0], mid - 1, P.steel, site[1] - site[0], 1);
-  px(ctx, site[0], mid + 2, P.steel, site[1] - site[0], 1);
-  if (xt > site[0]) {
-    const to = Math.min(xt, site[1]);
-    px(ctx, site[0], mid - 1, P.amber, to - site[0], 1);
-    px(ctx, site[0], mid + 2, P.amber, to - site[0], 1);
-  }
-  // Las fases: una raya donde cambian.
-  for (const l of LEGS.slice(1)) px(ctx, x(l.from), mid - 2, P.fog, 1, 6);
-  // La taberna a los lados y la bandera del sitio.
-  glyph(ctx, GLYPH.vuelta, 1, mid - 2, now.t > 0 ? P.tan : P.steel);
-  glyph(ctx, GLYPH.vuelta, w - 6, mid - 2, now.t >= 1 ? P.tan : P.steel);
-  const flag = Math.round((site[0] + site[1]) / 2);
-  px(ctx, flag - 3, mid - 3, P.black, 7, 8);
-  glyph(ctx, GLYPH.llegada, flag - 1, mid - 2, now.t >= LEGS[1].from ? P.gold : P.steel);
-  // El jefe que espera (se sabe al aceptar el encargo).
-  if (j.boss) {
-    const bx = Math.round(x(BOSS_T));
-    px(ctx, bx - 3, mid - 3, P.black, 7, 8);
-    glyph(ctx, GLYPH.jefe, bx - 2, mid - 2, now.t >= BOSS_T ? P.hot : P.wine);
-  }
-  // Los sucesos ya pasados.
+function posOf(w: number, t: number, back: number, fast: boolean): number {
+  const { home, site } = ends(w);
+  const there = LEGS[1].from;
+  const inside = (x: number) =>
+    site + SITE_IN * Math.max(0, Math.min(1, (x - there) / (LEGS[3].from - there)));
+  if (t < there) return home + (site - home) * (t / there);
+  if (t < back) return inside(t);
+  const u = Math.min(1, (t - back) / (1 - back));
+  const e = fast ? 1 - (1 - u) * (1 - u) : u;
+  return inside(back) + (home - inside(back)) * e;
+}
+
+/**
+ * La línea, ida y vuelta por el mismo camino: lo andado, en oro, de la taberna hasta el grupo;
+ * de vuelta, lo que dejan atrás se va borrando (punteado). El sitio, a la derecha.
+ */
+export function timeline(ctx: CanvasRenderingContext2D, now: JourneyNow, w: number, y: number) {
+  const { back, fast } = homeFrom(now);
+  const { home, site } = ends(w);
+  px(ctx, 0, y, P.black, w, LINE_H);
+  const end = w - PAD;
+  const xt = posOf(w, now.t, back, fast);
+  const turn = posOf(w, Math.min(now.t, back), back, fast);
+  const mid = y + 6;
+  // El camino por andar y el sitio (más ancho).
+  px(ctx, home, mid, P.slate, site - home, 2);
+  px(ctx, site, mid - 1, P.slate, end - site, 4);
+  px(ctx, site, mid - 2, P.fog, 1, 6);
+  // Lo andado.
+  px(ctx, home, mid, P.gold, Math.min(xt, site) - home, 2);
+  if (turn > site) px(ctx, site, mid - 1, P.amber, turn - site, 4);
+  // De vuelta: detrás de ellos, el camino se borra.
+  if (now.t > back)
+    for (let x = Math.round(xt) + 2; x < turn; x += 3) px(ctx, x, mid, P.black, 2, 2);
+  // La taberna a la izquierda y la bandera del sitio.
+  glyph(ctx, GLYPH.vuelta, home - 7, mid - 2, P.tan);
+  const flag = Math.round((site + end) / 2);
+  glyph(ctx, GLYPH.llegada, flag - 1, mid - 6, now.t >= LEGS[1].from ? P.gold : P.steel);
+  // Los sucesos ya pasados (los de detrás, apagados).
   for (const e of now.past) {
-    if (e.kind === 'llegada' || e.kind === 'vuelta' || (e.kind === 'jefe' && j.boss)) continue;
-    px(ctx, x(e.t) - 1, mid - 1, KIND_COLOR[e.kind], 2, 4);
+    const x = posOf(w, e.t, back, fast);
+    const gone = now.t > back && e.t < back && x > xt + 1;
+    px(ctx, x - 1, mid - 1, gone ? P.steel : KIND_COLOR[e.kind], 2, 4);
   }
   // Dónde van ahora.
-  px(ctx, xt - 2, y0 + 1, P.lemon, 5, 1);
-  px(ctx, xt - 1, y0 + 2, P.lemon, 3, 1);
-  px(ctx, xt, y0 + 3, P.lemon);
+  px(ctx, xt - 2, y + 1, P.lemon, 5, 1);
+  px(ctx, xt - 1, y + 2, P.lemon, 3, 1);
+  px(ctx, xt, y + 3, P.lemon);
 }
 
 // ---------- Los glifos de los bocadillos y la línea ----------

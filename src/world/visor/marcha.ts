@@ -64,4 +64,10 @@ export interface MarchNow {
   loop?: boolean;
   /** Un jefe de los encargos al otro lado: en pie mirando o, ya vencido, caído. */
   jefe?: { kind: BossKind; down: boolean };
+  /** Parados haciendo lo suyo: a ratos trabajan con su arma (los encargos, en la faena). */
+  work?: boolean;
+  /** El carro de la escolta, detrás del grupo. */
+  cart?: boolean;
+  /** El botín a la espalda de los sanos al volver (`rico`: con oro asomando, el de delante). */
+  loot?: 'rico' | 'saco';
 }
