@@ -10,6 +10,7 @@ import type { GameScene } from './SceneView';
 import { shortGold } from './text';
 import { span } from './when';
 import { t, tx } from '../textos';
+import { atEdge, placeMark } from './edgeMark';
 
 interface MarkProps {
   messenger: Messenger;
@@ -35,8 +36,7 @@ export function MessengerMark({ messenger, room, clock, speed, scene, onOpen }: 
       const at = s?.roomTop(room);
       if (el && s && at) {
         const p = s.screenOf(at.x, at.y);
-        el.style.left = `${p.x}px`;
-        el.style.top = `${p.y}px`;
+        placeMark(el, p.x, p.y);
       }
       raf = requestAnimationFrame(follow);
     };
@@ -54,7 +54,7 @@ export function MessengerMark({ messenger, room, clock, speed, scene, onOpen }: 
           a_messenger: aMessenger(messenger.day),
           seg: secs,
         })}
-        onClick={onOpen}
+        onClick={() => (atEdge(ref.current) ? scene.current?.focus(room) : onOpen())}
       >
         <Icon name="letter" size={18} />
         <span class="incident-text">

@@ -12,8 +12,9 @@ Rama `claude/compassionate-maxwell-wh6cq2`, un PR. Estado: ☐ por hacer · ◐ 
 - ☑ **F1** «Ver la pelea» pegado a su línea del diario: tres columnas fijas (icono · texto ·
   acción), botón siempre a la derecha, la línea de pelea con fondo propio; la línea en un
   componente común para el visor (`ExpeditionView.tsx`) y la carta (`Letter.tsx`).
-- ☐ **F4** Avisos de la escena (mensajero, «+4» de recoger, rumor, taller) pegados al borde con
+- ☑ **F4** Avisos de la escena (mensajero, «+4» de recoger, rumor, taller) pegados al borde con
   flecha cuando su sala no se ve; tocar lleva la cámara. Lo urgente late.
+  En `ui/edgeMark.ts` (`placeMark`, `atEdge`); respeta la barra del día y el consejo de abajo.
 - ◐ **F6** Con nota del tutorial, ningún otro cartel (`hint-toast`); notas cortas, sin cursiva
   en el texto largo y lo que se pide en negrita.
   Hecho: cartel fuera con nota del tutorial, sin cursiva, lo que se pide en negrita (`*…*` en

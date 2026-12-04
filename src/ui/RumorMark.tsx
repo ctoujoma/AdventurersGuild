@@ -3,6 +3,7 @@ import type { Rumor } from '../core/model';
 import { Icon } from './icons';
 import type { GameScene } from './SceneView';
 import { t } from '../textos';
+import { atEdge, placeMark } from './edgeMark';
 
 interface Props {
   rumor: Rumor;
@@ -29,8 +30,7 @@ export function RumorMark({ rumor, room, clock, speed, scene, onTake }: Props) {
       if (el && s && at) {
         // Más abajo que el aviso de incidente: a la altura de las mesas.
         const p = s.screenOf(at.x - 30, at.y + 46);
-        el.style.left = `${p.x}px`;
-        el.style.top = `${p.y}px`;
+        placeMark(el, p.x, p.y);
       }
       raf = requestAnimationFrame(follow);
     };
@@ -47,7 +47,7 @@ export function RumorMark({ rumor, room, clock, speed, scene, onTake }: Props) {
       data-tut="rumor"
       style={{ '--left': frac }}
       aria-label={t('barra.rumormark.un_rumor_en_la', { seg: secs })}
-      onClick={onTake}
+      onClick={(e) => (atEdge(e.currentTarget) ? scene.current?.focus(room) : onTake())}
     >
       <Icon name="star" size={14} />
       <span>{t('barra.rumormark.que_se_oye')}</span>

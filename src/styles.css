@@ -10828,3 +10828,48 @@ div.item-count {
 .bed-note .btn {
   min-height: 36px;
 }
+
+/* F4: una marca cuya sala no se ve se queda pegada al borde, con una flecha dorada hacia la sala;
+   tocarla lleva la cámara allí. Lo que corre prisa (incidentes, el mensajero) late. */
+:is(.incident, .collect-mark, .rumor, .craft-mark):not([data-edge=''])[data-edge]::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  width: 0;
+  height: 0;
+  border: 7px solid transparent;
+  pointer-events: none;
+}
+[data-edge='izq']::before {
+  left: -14px;
+  top: calc(50% - 7px);
+  border-right-color: var(--gold) !important;
+}
+[data-edge='der']::before {
+  right: -14px;
+  top: calc(50% - 7px);
+  border-left-color: var(--gold) !important;
+}
+[data-edge='arriba']::before {
+  top: -14px;
+  left: calc(50% - 7px);
+  border-bottom-color: var(--gold) !important;
+}
+[data-edge='abajo']::before {
+  bottom: -14px;
+  left: calc(50% - 7px);
+  border-top-color: var(--gold) !important;
+}
+.incident:not([data-edge=''])[data-edge] .incident-btn {
+  animation: edge-pulse 1.2s ease-in-out infinite;
+}
+@keyframes edge-pulse {
+  50% {
+    filter: brightness(1.35);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .incident[data-edge] .incident-btn {
+    animation: none;
+  }
+}

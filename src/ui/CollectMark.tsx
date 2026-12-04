@@ -2,6 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import type { GameScene } from './SceneView';
 import { audio } from '../audio/audio';
+import { atEdge, placeMark } from './edgeMark';
 
 interface Props {
   /** La sala sobre la que flota (id). */
@@ -49,8 +50,7 @@ export function CollectMark({
       const at = s?.roomTop(room);
       if (el && s && at) {
         const p = s.screenOf(at.x, at.y);
-        el.style.left = `${p.x + slot * 54}px`;
-        el.style.top = `${p.y}px`;
+        placeMark(el, p.x + slot * 54, p.y);
       }
       raf = requestAnimationFrame(follow);
     };
@@ -64,6 +64,7 @@ export function CollectMark({
       aria-label={label}
       onClick={(e) => {
         e.stopPropagation();
+        if (atEdge(e.currentTarget)) return scene.current?.focus(room);
         onTake(e.currentTarget);
       }}
     >
