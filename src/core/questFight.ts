@@ -13,7 +13,9 @@ import { packUnits, runCombat, setupCombat, type CombatSetup } from './combat';
 import { heroUnit } from './fight';
 import { hpOf } from './health';
 import { foeCount, journey, type FoeKind } from './journey';
-import type { GameState, Mission, Outcome } from './model';
+import { DAY_SECONDS } from './balance';
+import type { BossFight, GameState, Mission, Outcome } from './model';
+import { msg } from '../textos';
 import { equip, resolveMission } from './resolve';
 import { Rng } from './rng';
 
@@ -115,7 +117,37 @@ export function fightLike(
   return best ? { setup: best.setup, won: want.won } : { setup: last!, won: runCombat(last!).won };
 }
 
-/** Juega la pelea de un encargo al empezar: acaba como acabará su tirada. */
-export function questFight(s: GameState, m: Mission): { setup: CombatSetup; won: boolean } {
-  return fightLike(s, m, previewOutcome(s, m));
+/** Juega la pelea de un encargo al empezar: acaba como acabará su tirada (`at`: cuándo empezó). */
+export function questFight(s: GameState, m: Mission): NonNullable<Mission['fight']> {
+  return {
+    ...fightLike(s, m, previewOutcome(s, m)),
+    at: (s.day - 1) * DAY_SECONDS + (s.clock ?? 0),
+  };
+}
+
+/**
+ * La pelea de un encargo para el informe («Ver la pelea»): la de verdad, con lo justo para
+ * repetirla con la escena del visor. `roster`: el grupo como quedó.
+ */
+export function questFightRecord(m: Mission, roster: BossFight['heroes']): BossFight | undefined {
+  const f = m.fight;
+  if (!f) return undefined;
+  const j = journey(m);
+  return {
+    boss: f.setup.boss,
+    place: m.quest.place,
+    won: f.won,
+    heroes: roster,
+    sim: { setup: f.setup, orders: [], auto: true },
+    foe: msg('expediciones.pelea.nombre', { enemigos: msg(`viaje.enemigos.${j.foe}`) }),
+    where: m.quest.title,
+    terrain: j.terrain,
+    quest: {
+      seed: j.seed,
+      foe: j.foe,
+      terrain: j.terrain,
+      ...(j.wet ? { wet: true } : {}),
+      at: f.at ?? 0,
+    },
+  };
 }

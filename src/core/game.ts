@@ -183,7 +183,7 @@ import {
 } from './rooms';
 import { Rng } from './rng';
 import { resolveAt } from './journey';
-import { fightDue, questFight, resolverRng } from './questFight';
+import { fightDue, questFight, questFightRecord, resolverRng } from './questFight';
 import { missionCombat, runCombat, type Order } from './combat';
 import { stepLarder } from './larder';
 import { stepTraining } from './training';
@@ -1426,6 +1426,15 @@ function settleMission(
       defeated(s, `jefe:${boss}`);
     }
   }
+  // La pelea de un encargo sin jefe (jugada al empezar): también se puede ver desde el informe.
+  if (!boss && m.fight)
+    r.fight = questFightRecord(
+      m,
+      fightRoster(s.heroes.filter((h) => m.heroIds.includes(h.id))).map((x) => ({
+        ...x,
+        fate: s.heroes.find((h) => h.id === x.id)?.status ?? 'muerto',
+      })),
+    );
   if (m.quest.chain) advanceChain(s, rng, m.quest, r, events);
   // Un éxito brillante a veces trae los planos de algo que no se sabía hacer.
   if (
@@ -1805,7 +1814,8 @@ export function endDay(state: GameState, away = false): GameState {
   for (const m of s.missions)
     if (!m.done && settleDue(m, 0)) {
       const r = settleMission(s, m, rng, events);
-      if (r.fight) s.lastFight = r.id;
+      // Solo los jefes llaman a verla al amanecer.
+      if (r.fight && !r.fight.quest) s.lastFight = r.id;
     }
   for (const m of s.missions.filter((x) => x.daysLeft <= 0)) {
     const d = m.done!;
@@ -1830,7 +1840,9 @@ export function endDay(state: GameState, away = false): GameState {
     const big =
       !bad &&
       home.length > 0 &&
-      (d.outcome === 'Éxito brillante' || !!fight?.won || (m.quest.item?.rarity ?? 0) >= 2);
+      (d.outcome === 'Éxito brillante' ||
+        (!!fight?.won && !fight.quest) ||
+        (m.quest.item?.rarity ?? 0) >= 2);
     events.push({
       t: home.length
         ? msg('partida.noche.vuelven', { n: home.length, quien: home, titulo: m.quest.title })

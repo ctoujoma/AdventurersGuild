@@ -138,7 +138,10 @@ al cambiar un enemigo).
   `foeCount`; se prueban semillas y enemigos más fuertes o flojos, y se prefiere la que tumba a los
   que vuelven heridos). Se guarda en `Mission.fight`; la tira la repite (`MarchNow.sim`, desde donde
   va con `fightU`), con sus cifras y caídas. Las peleas de antes (sin `Mission.fight`) siguen con el
-  guion de relleno. Pendiente: «Ver la pelea» desde el informe; más adelante, quizá, la opción 3
+  guion de relleno. «Ver la pelea» desde el informe (`questFightRecord`, `BossFight.quest`): se
+  abre en la pantalla de las expediciones (`ExpFightReplay`, `replayNow` → `questReplayNow`) con el
+  terreno, la hora de entonces y los enemigos calcados; no llama a verla al amanecer
+  (`lastFight`, solo los jefes). Más adelante, quizá, la opción 3
   (que el motor decida los encargos, reabriendo A6).
 - **Lo que hacía la tira vieja, ya en el visor:** en retirada, deprisa (`hurry`) y mirando atrás
   (`glance`); ganado, celebrándolo (`cheer`); perdida la pelea, los enemigos en pie viéndolos

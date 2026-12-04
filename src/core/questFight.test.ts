@@ -45,6 +45,11 @@ describe('la pelea de los encargos, de verdad', () => {
       expect(fight!.won).toBe(!bad);
       // Y el motor, al repetirla, acaba así de verdad.
       expect(runCombat(fight!.setup).won).toBe(fight!.won);
+      // El informe la trae para verla («Ver la pelea»), con lo justo para la escena del visor.
+      const rf = s.reports.find((r) => r.id === done.report)!.fight!;
+      expect(rf.quest?.foe).toBe(j.foe);
+      expect(rf.sim?.setup).toEqual(fight!.setup);
+      expect(rf.won).toBe(fight!.won);
       checked++;
     }
     expect(checked).toBeGreaterThan(5);

@@ -28,6 +28,7 @@ import type { Mats } from './materials';
 import type { Txt } from '../textos';
 import type { ExpEvent } from '../data/expEvents';
 import type { Terrain } from '../data/places';
+import type { FoeKind } from '../data/journey';
 
 /** 6: los textos se guardan como mensajes (las de la 5 se convierten al cargar: `core/convert.ts`). */
 export const SAVE_VERSION = 7;
@@ -255,7 +256,7 @@ export interface Mission {
    * La pelea de un encargo sin jefe, jugada con el motor al empezar (`core/questFight.ts`): acaba
    * como acabará la tirada del encargo, y la tira la repite tal cual.
    */
-  fight?: { setup: CombatSetup; won: boolean };
+  fight?: { setup: CombatSetup; won: boolean; at?: number };
 }
 
 /** Los cuatro rumbos de las expediciones. */
@@ -480,6 +481,18 @@ export interface BossFight {
     at: number;
     weather: ExpWeather;
     guardian?: boolean;
+  };
+  /**
+   * Pelea de un encargo sin jefe (`core/questFight.ts`): lo justo para repetirla con la escena del
+   * visor, como en la tira (el viaje, la familia de enemigos, el terreno y el momento).
+   */
+  quest?: {
+    seed: string;
+    foe: FoeKind;
+    terrain: Terrain;
+    wet?: boolean;
+    /** El momento de la pelea (segundos de juego), para la luz. */
+    at: number;
   };
 }
 
