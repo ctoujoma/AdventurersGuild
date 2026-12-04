@@ -5,7 +5,7 @@ Seguimiento de la auditoría «Auditoría UI del Jarro»
 colección `ui`, un documento por código, y `R-<código>` para la 2ª vuelta). Ponlo al día al acabar
 cada pieza, por si se corta la sesión.
 
-## Tanda 1 · Arreglos rápidos (en curso, 4 dic)
+## Tanda 1 · Arreglos rápidos (4 dic, en PR)
 
 Rama `claude/compassionate-maxwell-wh6cq2`, un PR. Estado: ☐ por hacer · ◐ a medias · ☑ hecho.
 
@@ -40,8 +40,12 @@ Rama `claude/compassionate-maxwell-wh6cq2`, un PR. Estado: ☐ por hacer · ◐ 
   Quedan a propósito por debajo: la flecha de la barra (`.hud-caret`), los avisos de la barra
   (`.hud-ev`) y las pestañas en cristal (Silkscreen a 11 px es su tamaño de letra pixel).
   Sin cursiva: la historia del encargo (`.qs-story`) y la descripción de objetos.
-- ☐ **V1** Un color, un significado: tokens `bien / aviso / mal / info`, el oro para acción y
+- ◐ **V1** Un color, un significado: tokens `bien / aviso / mal / info`, el oro para acción y
   dinero; «lleno» en ámbar; «Nuevo» en info; probabilidad en tres colores.
+  Hecho: los tokens en `:root` (`--bien`, `--aviso`, `--mal`, `--info`, y `--text-aviso` para la
+  letra), el riesgo en tres colores, «Nuevo» en info, «Último día» y «lleno» en ámbar.
+  Queda para la tanda 4 (V2): repasar los ~100 usos sueltos de rojo y verde (rasgo malo, sala
+  rota, «Mejora:» con flecha en vez de verde…).
 
 ## Lo que queda después
 

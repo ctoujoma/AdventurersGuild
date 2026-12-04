@@ -43,6 +43,13 @@
   /* Texto claro sobre madera u oscuro (en cristal, --sand y --tan son velos: no valen de letra). */
   --text-light: var(--sand);
   --text-tan: var(--tan);
+  /* V1: cuatro colores de estado con nombre, cada uno con un solo significado (fondos de chapa,
+     con letra clara encima); el oro queda para botones y dinero. --text-aviso es su letra. */
+  --bien: var(--leaf);
+  --aviso: #c47d10;
+  --mal: var(--wine);
+  --info: var(--ocean);
+  --text-aviso: #8a5a00;
   /* Cuatro tamaños de letra para toda la interfaz (la pantalla de título usa los suyos):
      etiquetas y chapas, texto de lectura, botones y nombres, y títulos y cifras grandes. */
   --t-s: 12px;
@@ -494,7 +501,8 @@ button:focus-visible {
   background: var(--leaf);
 }
 .hud-res.is-full b {
-  color: var(--text-bad);
+  /* V1: lleno es un aviso, no un error. */
+  color: var(--text-aviso);
 }
 .hud-res small {
   font-size: var(--t-s);
@@ -1186,9 +1194,6 @@ button:focus-visible {
   color: var(--white);
   white-space: nowrap;
 }
-.note-chance.est-2 {
-  color: var(--ink);
-}
 .note-chance.est-none {
   color: var(--text-soft);
   background: none;
@@ -1792,20 +1797,19 @@ button:focus-visible {
   background: rgba(24, 20, 37, 0.45);
 }
 
-.est-0 {
-  background: var(--leaf);
-}
-
+/* V1: el riesgo en los tres colores de estado: «Pan comido» y «Probable», bien; «Arriesgado»,
+   aviso; «Suicida», mal. */
+.est-0,
 .est-1 {
-  background: #b8860b;
+  background: var(--bien);
 }
 
 .est-2 {
-  background: var(--orange);
+  background: var(--aviso);
 }
 
 .est-3 {
-  background: var(--wine);
+  background: var(--mal);
 }
 
 .cbars {
@@ -8475,7 +8479,8 @@ p.notebook-close {
   font-size: var(--t-s);
 }
 .mat-jar.is-full b {
-  color: var(--text-bad);
+  /* V1: lleno es un aviso, no un error. */
+  color: var(--text-aviso);
 }
 .mat-jar.is-open {
   box-shadow: inset 0 -3px 0 var(--gold);
@@ -10560,6 +10565,7 @@ div.item-count {
   --leaf: #49a85a;
   --text-good: #7fd47f;
   --text-bad: #ff8a8a;
+  --text-aviso: #ffc56a;
   --text-light: #e9e4f2;
   --text-tan: #e4a672;
 }
@@ -10630,6 +10636,7 @@ div.item-count {
   --red: #e43b44;
   --text-good: #265c42;
   --text-bad: #a22633;
+  --text-aviso: #8a5a00;
   --text-light: #ead4aa;
   --text-tan: #e4a672;
 }
