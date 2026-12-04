@@ -5181,7 +5181,34 @@ button.trait[aria-pressed='true'] {
 }
 .set-choices {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
+}
+/* U16: cada sección de Ajustes y Partidas, en su bloque (una raya encima de su título), y nada
+   que se salga de ancho. */
+:is(.settings, .savemenu) .qs-scroll {
+  overflow-x: hidden;
+}
+:is(.settings, .savemenu) .qs-scroll > .qs-sub,
+.set-head {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 2px solid rgba(139, 155, 180, 0.35);
+}
+.set-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.set-head .qs-sub {
+  margin: 0;
+}
+.set-mute {
+  min-height: 36px;
+}
+.set-why {
+  margin: 2px 0 0;
 }
 .set-check {
   display: flex;

@@ -196,6 +196,7 @@ savemenu:
   abrir_archivo: "Open file…"
   o_pega_aqui_un: "…or paste a save code here"
   cargar_desde_el_codigo: "Load from code"
+  pega_primero: "Paste a code first."
 settingsmenu:
   pasar_3_dias: "Skip 3 days"
   curar_y_animar: "Heal and cheer up"
@@ -212,7 +213,7 @@ settingsmenu:
   a_tu_gusto: "Your way"
   sonido: "Sound"
   idioma: "Language"
-  sonido_activado: "Sound on"
+  silenciar_todo: "Mute all"
   musica: "Music"
   efectos: "Effects"
   ambiente: "Ambience"

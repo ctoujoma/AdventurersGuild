@@ -202,6 +202,7 @@ savemenu:
   abrir_archivo: "Abrir archivo…"
   o_pega_aqui_un: "…o pega aquí un código de partida"
   cargar_desde_el_codigo: "Cargar desde el código"
+  pega_primero: "Pega primero un código."
 settingsmenu:
   pasar_3_dias: "Pasar 3 días"
   curar_y_animar: "Curar y animar"
@@ -219,7 +220,7 @@ settingsmenu:
   sonido: "Sonido"
   # Título del selector de idioma (cambiarlo recarga el juego).
   idioma: "Idioma"
-  sonido_activado: "Sonido activado"
+  silenciar_todo: "Silenciar todo"
   musica: "Música"
   efectos: "Efectos"
   ambiente: "Ambiente"

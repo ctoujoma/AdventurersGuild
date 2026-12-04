@@ -30,8 +30,9 @@ Rama `claude/compassionate-maxwell-wh6cq2`, un PR. Estado: ☐ por hacer · ◐ 
   primero y con chapa de aviso.
   Hecho también lo de V1 en el tablón: «Nuevo» en azul (info), «Último día» en chapa ámbar,
   «Urgente» sigue en rojo.
-- ☐ **U16** Ajustes y Partidas: secciones en bloques, sin scroll lateral, «Silenciar todo» en la
+- ☑ **U16** Ajustes y Partidas: secciones en bloques, sin scroll lateral, «Silenciar todo» en la
   cabecera del sonido; «Cargar desde el código» apagado como los demás, con el motivo.
+  El marco común (barra con título y X) queda para U1, en la tanda 2.
 - ☐ **U17** Título limpio: sin barra, reloj ni pestañas detrás; novedades en una cinta pequeña.
   (Apuntado: valorar un paisaje sin taberna detrás.)
 - ☐ **V6** Letra de 12 px como mínimo (`--t-s`); cursiva solo en antetítulos y cartas.
