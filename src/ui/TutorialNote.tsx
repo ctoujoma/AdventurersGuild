@@ -31,6 +31,11 @@ const LABEL: Record<'seguir' | TutorialSkip, string> = {
  * pasos libres, «Entendido» la pliega en la esquina (su resumen y el botón); al pasar el ratón
  * o al tocarla se lee entera.
  */
+/** F6: lo que la nota pide hacer va entre asteriscos en el texto y sale en negrita. */
+function marked(text: string) {
+  return text.split('*').map((part, i) => (i % 2 ? <b key={i}>{part}</b> : part));
+}
+
 export function TutorialNote({
   game,
   step,
@@ -81,7 +86,7 @@ export function TutorialNote({
           <Icon name="libro" size={12} />
           <span>{step.short?.(game) ?? t('pantallas.tutorialnote.del_cuaderno')}</span>
         </button>
-        {peek && <p>{step.text(game)}</p>}
+        {peek && <p>{marked(step.text(game))}</p>}
         {action}
       </aside>
     );
@@ -95,7 +100,7 @@ export function TutorialNote({
       <span class="notebook-head">
         <Icon name="libro" size={12} /> {t('pantallas.tutorialnote.del_cuaderno_de_fausto')}
       </span>
-      <p>{step.text(game)}</p>
+      <p>{marked(step.text(game))}</p>
       {closing && (
         <p class="notebook-close">
           <Icon name="close" size={12} /> {t('pantallas.tutorialnote.antes_cierra_lo_que')}

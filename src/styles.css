@@ -2544,8 +2544,14 @@ button:focus-visible {
   white-space: nowrap;
 }
 
-.clock-real {
+.clock-day {
   cursor: default;
+}
+.clock-speed {
+  gap: 4px;
+}
+.clock-arrows {
+  display: inline-flex;
 }
 
 /* ---------- Amanecer y fin de partida ---------- */
@@ -7431,7 +7437,6 @@ select.crew-free {
   margin: 4px 0 6px;
   font-size: calc(var(--t-m) + 3px);
   line-height: 26px;
-  font-style: italic;
 }
 p.notebook-close {
   display: flex;
@@ -7510,7 +7515,6 @@ p.notebook-close {
   margin: 0;
   font-size: calc(var(--t-m) + 2px);
   line-height: 24px;
-  font-style: italic;
   text-align: left;
 }
 .notebook-mini .btn {
@@ -9290,9 +9294,16 @@ div.item-count {
 }
 .exp-line {
   display: grid;
-  grid-template-columns: 14px auto 1fr;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
   align-items: start;
   gap: 6px;
+}
+/* F1: la línea de una pelea, con fondo propio y su «Ver» siempre a la derecha. */
+.exp-line.has-fight {
+  padding: 3px 4px;
+  margin-inline: -4px;
+  background: rgba(115, 62, 57, 0.12);
+  box-shadow: inset 2px 0 0 var(--rust);
 }
 .exp-line .icon {
   margin-top: 3px;
@@ -9396,10 +9407,9 @@ div.item-count {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin-left: 6px;
-  padding: 1px 6px;
-  font-size: 11px;
-  vertical-align: middle;
+  padding: 2px 8px;
+  font-size: var(--t-s);
+  white-space: nowrap;
 }
 .exp-alert {
   color: var(--text-bad);
@@ -10740,4 +10750,8 @@ div.item-count {
   background: rgb(17 14 28 / 0.85);
   background-clip: padding-box;
   color: #e9e4f2;
+}
+[data-estilo='cristal'] .exp-line.has-fight {
+  background: rgba(254, 174, 52, 0.08);
+  box-shadow: inset 2px 0 0 rgba(254, 174, 52, 0.7);
 }

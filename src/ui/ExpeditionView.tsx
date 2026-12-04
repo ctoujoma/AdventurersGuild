@@ -12,14 +12,15 @@ import {
   matGlow,
   riskNow,
 } from '../core/expedition';
-import type { BossFight, ExpKind, Expedition, GameState } from '../core/model';
+import type { BossFight, Expedition, GameState } from '../core/model';
 import { ExpeditionCard } from './ExpeditionCard';
+import { ExpLogLine } from './ExpLogLine';
 import { matsMsg, type Material } from '../core/materials';
 import { dangerClass } from '../data/labels';
 import { ESCRITORIO, MOVIL } from '../world/visor/encuadre';
 import { Visor } from '../world/visor/escena';
 import { GLOW_SFX, glowClass } from './glow';
-import { Icon, type IconName } from './icons';
+import { Icon } from './icons';
 import { ItemImage, itemProps } from './ItemImage';
 import { MatIcon } from './mats';
 import { PotionIcon } from './PotionIcon';
@@ -41,22 +42,6 @@ interface Props {
   /** Darle a alguien una de las pociones que llevan. */
   onDrink: (heroId: string) => void;
 }
-
-const KIND_ICON: Record<ExpKind, IconName> = {
-  salida: 'flag',
-  camino: 'pasos',
-  hallazgo: 'cofre',
-  raciones: 'pan',
-  pelea: 'espadas',
-  herida: 'cruz',
-  cura: 'cruz',
-  noche: 'fogata',
-  aviso: 'banderin',
-  vuelta: 'home',
-  llegada: 'home',
-  suceso: 'star',
-  eleccion: 'check',
-};
 
 /** Desde qué ancho de pantalla el visor va a pantalla entera (320 × 200 a ×3). */
 const DESK = '(min-width: 1000px)';
@@ -273,26 +258,7 @@ export function ExpeditionView({
           <h4 class="qs-sub">{t('expediciones.expeditionview.diario')}</h4>
           <ol class="trip-log exp-log">
             {[...e.log].reverse().map((l, i) => (
-              <li
-                key={`${l.h}-${i}`}
-                class={`exp-line is-${l.k} ${l.won === false ? 'is-bad' : ''} ${glowClass(l.g)}`}
-              >
-                <Icon name={KIND_ICON[l.k]} size={12} />
-                <span class="exp-when">
-                  {t('expediciones.expeditionview.cuando', {
-                    dia: Math.floor(l.h / EXP_HOURS) + 1,
-                  })}
-                </span>
-                <span>
-                  {tx(l.t)}
-                  {l.fight && (
-                    <button class="btn btn-wood exp-watch" onClick={() => onWatch(l.fight!)}>
-                      <Icon name="espadas" size={10} />
-                      {t('expediciones.carta.ver_pelea')}
-                    </button>
-                  )}
-                </span>
-              </li>
+              <ExpLogLine key={`${l.h}-${i}`} l={l} onWatch={onWatch} />
             ))}
           </ol>
         </div>
