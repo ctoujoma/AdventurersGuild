@@ -94,6 +94,9 @@ function Outlook({ q, o, game }: { q: Quest; o: Outlook | undefined; game: GameS
  * y cómo saldría con el mejor grupo de casa, peligro, plazas, días de viaje y paga. El cliente,
  * la historia y el detalle de las pruebas están en su ficha.
  */
+/** El montón de cada nota en el corcho: historias, rumores, urgentes, robos y el resto. */
+const group = (q: Quest) => (q.chain ? 0 : q.rumor ? 1 : q.urgent ? 2 : q.caravan ? 3 : 4);
+
 export function TablonPanel({ game, quests, seeAll, onOpen }: Props) {
   // El grupo sugerido prueba todos los grupos posibles (unos ms por nota): una vez por cambio
   // de quién hay en casa, no en cada vuelta del reloj.
@@ -111,7 +114,10 @@ export function TablonPanel({ game, quests, seeAll, onOpen }: Props) {
         ...quests.filter((q) => q.urgent),
         ...quests.filter((q) => q.caravan),
         ...quests.filter((q) => !q.chain && !q.rumor && !q.urgent && !q.caravan),
-      ].map((q, i) => {
+      ]
+        // U13: dentro de cada montón, las que caducan hoy, primero (el orden es estable).
+        .sort((a, b) => group(a) - group(b) || +(a.expires > 1) - +(b.expires > 1))
+        .map((q, i) => {
         const hidden = q.dangerHidden && !seeAll;
         const chain = q.chain ? chainDef(q.chain.id) : null;
         const o = odds.get(q.id);

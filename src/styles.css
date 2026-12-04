@@ -1134,8 +1134,12 @@ button:focus-visible {
   white-space: nowrap;
 }
 
+/* U13 y V1: el último día, en una chapa de aviso (ámbar) que se ve desde lejos. */
 .note-left.urgent {
-  color: var(--text-bad);
+  padding: 0 4px;
+  color: var(--ink);
+  background: var(--gold);
+  box-shadow: 0 0 0 1px var(--ink);
 }
 
 .note-title {
@@ -3145,7 +3149,8 @@ button.trait[aria-pressed='true'] {
   font-size: var(--t-s);
   padding: 0 4px;
   color: var(--white);
-  background: var(--red);
+  /* V1: «Nuevo» es información, no peligro: azul, no rojo. */
+  background: var(--ocean);
   margin-right: auto;
 }
 
@@ -9050,6 +9055,7 @@ div.item-count {
 /* «Urgente»: el rojo de las notas nuevas (lo trajo el mensajero y caduca pronto). */
 .note-new.note-urgent-tag {
   margin-right: 0;
+  background: var(--red);
 }
 /* El mensajero tardío: su recado, como una nota del tablón. */
 .messenger-note {
@@ -10754,4 +10760,24 @@ div.item-count {
 [data-estilo='cristal'] .exp-line.has-fight {
   background: rgba(254, 174, 52, 0.08);
   box-shadow: inset 2px 0 0 rgba(254, 174, 52, 0.7);
+}
+
+/* U11: «No queda cama», una vez arriba de la lista, con el botón que lleva a hacer sitio. Ámbar:
+   lleno no es un error (V1). */
+.bed-note {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 6px 8px;
+  font-size: var(--t-m);
+  border-left: 4px solid var(--gold);
+  background: rgba(254, 174, 52, 0.16);
+}
+.bed-note > span {
+  flex: 1 1 160px;
+}
+.bed-note .btn {
+  min-height: 36px;
 }

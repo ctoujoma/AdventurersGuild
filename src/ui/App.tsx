@@ -1886,6 +1886,13 @@ export function App() {
                 if (w) toast(t('pantallas.app.recoge_sus_cosas_y_2', { nombre: w.name }));
               }}
               onTask={setTask}
+              onBeds={(type) => {
+                if (!worksOpen(works.view)) return toast(LOCKED);
+                const room = game.building.rooms.find((r) => r.type === type);
+                openPanel(null);
+                works.startPlan();
+                if (room) works.select(room.id);
+              }}
               equipo={
                 <ArconPanel
                   game={game}

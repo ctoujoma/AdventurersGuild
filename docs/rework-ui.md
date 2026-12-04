@@ -16,18 +16,20 @@ Rama `claude/compassionate-maxwell-wh6cq2`, un PR. Estado: ☐ por hacer · ◐ 
   flecha cuando su sala no se ve; tocar lleva la cámara. Lo urgente late.
 - ◐ **F6** Con nota del tutorial, ningún otro cartel (`hint-toast`); notas cortas, sin cursiva
   en el texto largo y lo que se pide en negrita.
+  Hecho: cartel fuera con nota del tutorial, sin cursiva, lo que se pide en negrita (`*…*` en
+  `tutorial.yaml`, `marked()` en `TutorialNote.tsx`). Sin hacer: acortar las notas a dos frases
+  (preguntar al usuario: es la voz de Fausto).
 - ☑ **U4** Botones de la escena ocultos en el móvil con un panel abierto; «Volver a la sala» →
   «Centrar la taberna»; en obras manda la cinta (sin martillo duplicado).
 - ☑ **U8** Reloj: velocidad como botón de avance (▶ ×1, ▶▶ ×2…), cuenta atrás con sol o luna.
 - ☑ **U10** Hoja del encargo: la caja «Lo que pide»; sin nadie libre, un aviso con quién vuelve
   y cuándo; el botón final dice lo que pasa («Mandar a 2 · 1 día»).
-- ☐ **U11** Contratar: un aviso de cama (con botón a obras) en vez de tres; los botones con verbo
+- ☑ **U11** Contratar: un aviso de cama (con botón a obras) en vez de tres; los botones con verbo
   («Contratar · 48»).
-  Hecho: cartel fuera con nota del tutorial, sin cursiva, lo que se pide en negrita (`*…*` en
-  `tutorial.yaml`, `marked()` en `TutorialNote.tsx`). Sin hacer: acortar las notas a dos frases
-  (preguntar al usuario: es la voz de Fausto).
-- ☐ **U13** Tablón: «Sin grupo» se queda en cada nota (nota del usuario); las que caducan hoy,
+- ☑ **U13** Tablón: «Sin grupo» se queda en cada nota (nota del usuario); las que caducan hoy,
   primero y con chapa de aviso.
+  Hecho también lo de V1 en el tablón: «Nuevo» en azul (info), «Último día» en chapa ámbar,
+  «Urgente» sigue en rojo.
 - ☐ **U16** Ajustes y Partidas: secciones en bloques, sin scroll lateral, «Silenciar todo» en la
   cabecera del sonido; «Cargar desde el código» apagado como los demás, con el motivo.
 - ☐ **U17** Título limpio: sin barra, reloj ni pestañas detrás; novedades en una cinta pequeña.

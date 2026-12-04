@@ -3,7 +3,7 @@ import { hpOf, isLight } from '../../core/health';
 import { canHire, roster, salaries } from '../../core/game';
 import type { GameState, Hero } from '../../core/model';
 import type { Task } from '../drop';
-import { CrewList, SeekerList } from './CrewList';
+import { BedNote, CrewList, SeekerList } from './CrewList';
 import { crewAlerts, taskLabel } from '../crew';
 import { moraleBand } from '../../core/party';
 import { beds } from '../../core/rooms';
@@ -28,6 +28,8 @@ interface Props {
   onHireWorker: (id: string) => void;
   onFireWorker: (id: string) => void;
   onTask: (who: string, task: Task) => void;
+  /** Abre las obras con un dormitorio elegido (U11): el de los héroes o el del servicio. */
+  onBeds?: (type: 'dormitorio' | 'servicio') => void;
   /** En Tareas, a quién elegir al abrir. */
   focus?: string | null;
   /** La pestaña Equipo: el arcón (lo monta `App`, con sus acciones). */
@@ -67,12 +69,14 @@ export function HeroesPanel({
   onHireWorker,
   onFireWorker,
   onTask,
+  onBeds,
   focus,
   equipo,
 }: Props) {
   const mine = game.heroes.filter((h) => h.status !== 'muerto');
   const cands = game.candidates;
   const cap = beds(game.building);
+  const full = cands.length > 0 && roster(game).length >= cap;
 
   const row = (h: Hero, candidate: boolean) => {
     const why = candidate ? canHire(game, h.id) : null;
@@ -151,7 +155,8 @@ export function HeroesPanel({
               })}
               onClick={() => onHire(h.id)}
             >
-              <Icon name="coin" size={12} /> {h.fee}
+              {t('paneles.crewlist.contratar')} <Icon name="coin" size={12} />
+              {h.fee}
             </button>
           )}
         </div>
@@ -222,10 +227,21 @@ export function HeroesPanel({
                 {t('paneles.heroes.de_camas_2', { length: roster(game).length, cabe: cap })}
               </span>
             </h3>
+            {full && (
+              <BedNote
+                text={t('partida.error.sin_sitio')}
+                action={t('paneles.heroes.ampliar_dormitorios')}
+                onAction={onBeds && (() => onBeds('dormitorio'))}
+              />
+            )}
             <div class="rows">{cands.map((h) => row(h, true))}</div>
             {!cands.length && <p class="panel-note">{t('paneles.heroes.hoy_no_hay_ningun')}</p>}
           </section>
-          <SeekerList game={game} onHire={onHireWorker} />
+          <SeekerList
+            game={game}
+            onHire={onHireWorker}
+            onBeds={onBeds && (() => onBeds('servicio'))}
+          />
         </>
       )}
     </>

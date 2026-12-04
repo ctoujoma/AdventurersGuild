@@ -30,6 +30,8 @@ arcon:
   sube: "{hab} from {antes} to {despues}"
   sube_corto: "{hab} {antes} → {despues}"
 crewlist:
+  sin_cama_aviso: "No bed left for anyone else in the staff dormitory."
+  ampliar_servicio: "Expand the dormitory"
   tarea_de: "{nombre}'s task"
   ficha: "Sheet"
   despedir: "Dismiss"
@@ -105,6 +107,7 @@ gremio:
   notoriedad_cuanto_mas_famoso: "Notoriety: the more famous and rich the guild, the more it tempts the bandits."
   mejora: "Upgrade: {efecto}"
 heroes:
+  ampliar_dormitorios: "Make room"
   leve: "Lightly wounded · {pct} %"
   pide_cache: "Asks for a fee"
   pide_aumento: "Asks for a raise"
