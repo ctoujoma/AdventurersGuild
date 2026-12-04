@@ -133,7 +133,7 @@ export class Gente {
       this.after = undefined;
       this.fight(c, c.time - this.fightFrom);
     } else {
-      if (this.fightFrom >= 0 && c.m.won && c.m.mode === 'walk')
+      if (this.fightFrom >= 0 && c.m.won && (c.m.mode === 'walk' || c.m.mode === 'wait'))
         this.after = { from: c.time, t: c.time - this.fightFrom, travel: c.travel };
       this.fightFrom = -1;
       const end = this.after ? (c.time - this.after.from) / AFTER : 1;
@@ -228,7 +228,8 @@ export class Gente {
     // En directo, la pelea cabe en su hora del camino (más deprisa si hace falta); al repetirla,
     // a su paso (`pace` 1; el botón de acelerar adelanta el reloj).
     const pace = m.pace ?? Math.max(1, sc.T / LIVE);
-    const ct = end !== undefined ? sc.T + 99 : t * pace;
+    // Los encargos, mientras no se sabe cómo acaba: la pelea vuelve a empezar (con un respiro).
+    const ct = end !== undefined ? sc.T + 99 : m.loop ? (t * pace) % (sc.T + 2 * TURN) : t * pace;
     // Lo que dura cada gesto en segundos de la pelea; la fase del gesto que empezó en `at` (el
     // golpe entra en 0,32, como en el resto de peleas).
     const span = TURN * pace;
@@ -702,6 +703,7 @@ function mainFoes(m: MarchNow): FoeArt[] {
       ),
     );
   }
+  if (m.foes?.length) return m.foes;
   const rng = new Rng(`visor-foes-${m.seed}-${m.foe}`);
   const n = m.foe === 'grande' ? 1 : m.foe === 'alimana' ? 3 : rng.int(2, 3);
   return Array.from({ length: n }, (_, i) => foeArt(m.foe, `${m.seed}-${i}`));

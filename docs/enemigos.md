@@ -113,7 +113,18 @@ al cambiar un enemigo).
   fotogramas; `world/battle.ts` (`bossFrame`) los pasa: en guardia respira a 5 fps, y la carga, el
   golpe, el daño y la caída avanzan desde que empieza la pose (`SEQ_POSE`, `SEQ_DOWN`). Los golpes
   y lo que hace en la pelea siguen siendo los de su jefe. Para pasar otro: una línea en `BOSS_CALCO`.
-- **La tira de los encargos** (`world/tripStrip.ts`): `STRIP_CALCO` dice qué familias salen
+- **La tira de los encargos** (`world/tripStrip.ts`, usuario, 4 de diciembre): se pinta con el
+  visor de las expediciones (`Visor` con un encuadre bajo de 88 px, `tiraEncuadre`), con el
+  paisaje del bioma del terreno (`biomaOf`: monte → sierra, pantano → marismas, ruina → ruinas y
+  el resto, bosque), su luz a la hora de la taberna y lo lejos que van (`wild`). `questMarch` pasa
+  el `JourneyNow` a `MarchNow`: andan de ida y vuelta, acampan de noche, se paran en el sitio (con
+  el cofre si buscan algo), pelean con `foes` (los calcados de abajo) y `loop` (la pelea vuelve a
+  empezar sin que caiga nadie mientras no se sabe cómo acaba), y ante un jefe se esconden con
+  `jefe` al otro lado (`sucesos.ts`; vencido, tendido con el fotograma más bajo de su caída).
+  Debajo, 12 px de línea del viaje al paso del tiempo (`timeline`): taberna, ida, el sitio más
+  ancho, vuelta; un tramo oscuro por noche y una muesca por día; lo andado en oro, los sucesos
+  pasados con su color, la calavera del jefe y la flecha de dónde van. Capturas:
+  `node tools/shots/tira.mjs <carpeta>` (con `npx vite preview` en marcha). `STRIP_CALCO` dice qué familias salen
   calcadas (las bestias, como los lobos del bosque; los trasgos de la sierra; los muertos,
   esqueletos o, con agua de por medio —`Journey.wet`—, ahogados; y el trol de piedra, el gigante),
   con `foeFrame` como en el visor. El jefe

@@ -17,7 +17,7 @@ const out = process.argv[2] ?? 'shots';
 const port = process.argv[3] ?? '4173';
 const vp = { width: 420, height: 860 };
 /** Lo del reloj (ver `core/balance.ts`). */
-const DAY = 300;
+const DAY = 360;
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({
   executablePath: process.env.CHROME ?? '/opt/pw-browsers/chromium',
@@ -134,12 +134,7 @@ async function trip(o) {
 
 async function open() {
   if (await page.locator('[data-strip]').count()) return;
-  await page.getByRole('button', { name: /Fuera del gremio/ }).click();
-  await page.waitForTimeout(600);
-  await page
-    .getByRole('button', { name: /ver el viaje/ })
-    .first()
-    .click();
+  await page.evaluate(() => window.__game.go({ trip: 'm-tira' }));
   await page.waitForTimeout(600);
 }
 

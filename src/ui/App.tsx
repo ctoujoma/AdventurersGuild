@@ -421,6 +421,8 @@ export function App() {
       get: () => gameRef.current,
       dispatch,
       set: (s: GameState) => commit(s),
+      /** Ir a algo, como al tocar un aviso (`{ trip: id }` abre la ficha de un encargo en curso). */
+      go: (g: Go) => goTo(g),
     };
   });
 
