@@ -217,6 +217,15 @@ export function App() {
   useEffect(() => {
     if (panel !== 'fuera') setMapWorld(false);
   }, [panel]);
+  // I8: todo botón vibra un poco al pulsarlo en el móvil (si la vibración está puesta).
+  useEffect(() => {
+    const tap = (e: PointerEvent) => {
+      const b = (e.target as Element | null)?.closest?.('button, [role="button"]');
+      if (b && !(b as HTMLButtonElement).disabled) haptic('select');
+    };
+    window.addEventListener('pointerdown', tap, { passive: true });
+    return () => window.removeEventListener('pointerdown', tap);
+  }, []);
   /** La despedida de una expedición en la escena (EX13): unos 4 s antes de abrir su visor. */
   const [bye, setBye] = useState<string | null>(null);
   /** El tutorial corto de las expediciones (tras la carta del veterano o al abrir el mapa). */

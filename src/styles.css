@@ -11680,3 +11680,19 @@ div.item-count {
     animation: none;
   }
 }
+
+/* I8: pantalla vacía con una línea de Fausto y su cara pequeña (ui/EmptyNote.tsx). */
+.empty-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+}
+.empty-note-face {
+  flex: none;
+  display: grid;
+  box-shadow: 0 0 0 2px var(--bark);
+}
+.empty-note-face canvas {
+  display: block;
+}

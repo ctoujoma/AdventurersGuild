@@ -11,6 +11,7 @@ import { Icon, SKILL_ICON } from '../icons';
 import { listNames, shortGold } from '../text';
 import { span } from '../when';
 import { t, tx } from '../../textos';
+import { EmptyNote } from '../EmptyNote';
 
 interface Props {
   game: GameState;
@@ -105,7 +106,7 @@ export function TablonPanel({ game, quests, seeAll, onOpen }: Props) {
     () => new Map(game.quests.map((q) => [q.id, outlook(game, q.id)] as const)),
     [key],
   );
-  if (!quests.length) return <p class="panel-note">{t('paneles.tablon.el_tablon_esta_vacio')}</p>;
+  if (!quests.length) return <EmptyNote text={t('paneles.tablon.el_tablon_esta_vacio')} />;
   return (
     <div class="notes">
       {[
