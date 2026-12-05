@@ -1,4 +1,4 @@
-import { useMemo } from 'preact/hooks';
+import { useMemo, useState } from 'preact/hooks';
 import { chainDef } from '../../core/chains';
 import type { GameState, Quest } from '../../core/model';
 import { RISK_LABELS, moraleBand } from '../../core/party';
@@ -10,8 +10,20 @@ import { MatIcon } from '../mats';
 import { Icon, SKILL_ICON } from '../icons';
 import { listNames, shortGold } from '../text';
 import { span } from '../when';
+import { audio } from '../../audio/audio';
 import { t, tx } from '../../textos';
 import { EmptyNote } from '../EmptyNote';
+import { Portrait } from '../Portrait';
+import { heroFrame, lookOf, marksOf } from '../view';
+import {
+  draftEstimate,
+  dropHero,
+  liveDrafts,
+  placeHero,
+  trayHeroes,
+  type Drafts,
+} from '../tablonDraft';
+import { TablonTray } from './TablonTray';
 
 interface Props {
   game: GameState;
@@ -19,6 +31,10 @@ interface Props {
   /** Con la sala de mapas a nivel 2 se ve el peligro real. */
   seeAll: boolean;
   onOpen: (id: string) => void;
+  /** I7: manda el grupo formado en la nota (sin cerrar el tablón). */
+  onSend: (questId: string, heroIds: string[]) => void;
+  /** La ficha de un héroe (la «i» de la bandeja). */
+  onHero: (id: string) => void;
 }
 
 /** Lo que cambia la nota: quién hay en casa y cómo está, su equipo y los encargos. */
@@ -98,7 +114,7 @@ function Outlook({ q, o, game }: { q: Quest; o: Outlook | undefined; game: GameS
 /** El montón de cada nota en el corcho: historias, rumores, urgentes, robos y el resto. */
 const group = (q: Quest) => (q.chain ? 0 : q.rumor ? 1 : q.urgent ? 2 : q.caravan ? 3 : 4);
 
-export function TablonPanel({ game, quests, seeAll, onOpen }: Props) {
+export function TablonPanel({ game, quests, seeAll, onOpen, onSend, onHero }: Props) {
   // El grupo sugerido prueba todos los grupos posibles (unos ms por nota): una vez por cambio
   // de quién hay en casa, no en cada vuelta del reloj.
   const key = outlookKey(game);
@@ -106,30 +122,93 @@ export function TablonPanel({ game, quests, seeAll, onOpen }: Props) {
     () => new Map(game.quests.map((q) => [q.id, outlook(game, q.id)] as const)),
     [key],
   );
+  // I7: los grupos a medio formar en cada nota, quién está cogido y la nota que se tiene delante.
+  const [rawDrafts, setDrafts] = useState<Drafts>({});
+  const [sel, setSel] = useState<string | null>(null);
+  const [focusId, setFocus] = useState<string | null>(null);
+  const [tip, setTip] = useState('');
+  const drafts = liveDrafts(game, rawDrafts);
+  const home = trayHeroes(game);
+  // Sin bandeja durante el tutorial del principio (sus pasos van por la hoja del encargo).
+  const tray = home.length > 0 && (!game.tutorial || game.tutorial.track === 'obras');
+  // El orden del corcho: historias, rumores, urgentes, robos y el resto; dentro de cada montón,
+  // las que caducan hoy, primero (U13; el orden es estable).
+  const ordered = [
+    ...quests.filter((q) => q.chain),
+    ...quests.filter((q) => q.rumor),
+    ...quests.filter((q) => q.urgent),
+    ...quests.filter((q) => q.caravan),
+    ...quests.filter((q) => !q.chain && !q.rumor && !q.urgent && !q.caravan),
+  ].sort((a, b) => group(a) - group(b) || +(a.expires > 1) - +(b.expires > 1));
+  const focus = quests.find((q) => q.id === focusId) ?? ordered[0] ?? null;
+  const used = new Set(Object.values(drafts).flat());
+  const nameOf = (id: string) => game.heroes.find((h) => h.id === id)?.name.split(' ')[0] ?? '';
+  const put = (hero: string, qid: string) => {
+    const q = quests.find((x) => x.id === qid);
+    if (!q) return;
+    const r = placeHero(drafts, hero, q);
+    setSel(null);
+    setFocus(qid);
+    if (r.full) {
+      audio.play('close', 0.5);
+      return setTip(t('paneles.tablon.bandeja.no_caben', { n: q.slots }));
+    }
+    audio.play('select');
+    setDrafts(r.drafts);
+    const est = draftEstimate(game, q, r.drafts[qid]!);
+    setTip(
+      t('paneles.tablon.bandeja.puesto', {
+        nombre: nameOf(hero),
+        titulo: tx(q.title),
+        riesgo: RISK_LABELS[est.level],
+        pct: Math.round(est.total * 100),
+      }),
+    );
+  };
+  const suggest = (qid: string) => {
+    const o = odds.get(qid);
+    if (!o || !('ids' in o)) return setTip(o && 'why' in o ? o.why : '');
+    let d = drafts;
+    for (const id of drafts[qid] ?? []) d = dropHero(d, id, qid);
+    for (const id of o.ids)
+      d = placeHero(
+        d,
+        id,
+        quests.find((x) => x.id === qid)!,
+      ).drafts;
+    setDrafts(d);
+    setFocus(qid);
+    setTip(t('paneles.tablon.bandeja.sugerido'));
+  };
   if (!quests.length) return <EmptyNote text={t('paneles.tablon.el_tablon_esta_vacio')} />;
   return (
-    <div class="notes">
-      {[
-        ...quests.filter((q) => q.chain),
-        ...quests.filter((q) => q.rumor),
-        ...quests.filter((q) => q.urgent),
-        ...quests.filter((q) => q.caravan),
-        ...quests.filter((q) => !q.chain && !q.rumor && !q.urgent && !q.caravan),
-      ]
-        // U13: dentro de cada montón, las que caducan hoy, primero (el orden es estable).
-        .sort((a, b) => group(a) - group(b) || +(a.expires > 1) - +(b.expires > 1))
-        .map((q, i) => {
+    <>
+      <div class="notes">
+        {ordered.map((q, i) => {
           const hidden = q.dangerHidden && !seeAll;
           const chain = q.chain ? chainDef(q.chain.id) : null;
-          const o = odds.get(q.id);
+          const draft = drafts[q.id];
+          const o: Outlook | undefined = draft
+            ? { ids: draft, est: draftEstimate(game, q, draft) }
+            : odds.get(q.id);
           const expires = leftWords(q.expires);
+          const tap = () => (sel ? put(sel, q.id) : onOpen(q.id));
           return (
-            <button
+            <div
               key={q.id}
+              role="button"
+              tabIndex={0}
               data-tut={`quest-${q.id}`}
-              class={`note ${q.chain ? 'note-chain' : ''} ${q.rumor ? 'note-rumor' : ''}`}
+              data-note={q.id}
+              class={`note ${q.chain ? 'note-chain' : ''} ${q.rumor ? 'note-rumor' : ''} ${draft ? 'has-draft' : ''} ${sel ? 'is-target' : ''} ${tray && focus?.id === q.id ? 'is-focus' : ''}`}
               style={{ '--tilt': `${(i % 2 ? 1 : -1) * (0.5 + (i % 3) * 0.3)}deg` }}
-              onClick={() => onOpen(q.id)}
+              onClick={tap}
+              onKeyDown={(e) => {
+                if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                  e.preventDefault();
+                  tap();
+                }
+              }}
               aria-label={[
                 tx(q.title),
                 chain
@@ -190,6 +269,56 @@ export function TablonPanel({ game, quests, seeAll, onOpen }: Props) {
               </span>
               <span class="note-title">{tx(q.title)}</span>
               <Outlook q={q} o={o} game={game} />
+              {/* I7: el grupo que se forma en la nota: sus caras (tocar una la devuelve), sugerir y mandar. */}
+              {draft && (
+                <span class="note-draft" onClick={(e) => e.stopPropagation()}>
+                  <span class="note-slots">
+                    {Array.from({ length: q.slots }, (_, k) => {
+                      const h = game.heroes.find((x) => x.id === draft[k]);
+                      return h ? (
+                        <button
+                          key={k}
+                          class="note-slot is-full"
+                          aria-label={t('paneles.tablon.bandeja.quitar', { nombre: h.name })}
+                          onClick={() => {
+                            setDrafts(dropHero(drafts, h.id, q.id));
+                            setTip(t('paneles.tablon.bandeja.vuelve', { nombre: nameOf(h.id) }));
+                          }}
+                        >
+                          <Portrait
+                            look={lookOf(h)}
+                            marks={marksOf(h)}
+                            scale={1}
+                            alive={false}
+                            frame={heroFrame(h)}
+                          />
+                        </button>
+                      ) : (
+                        <span key={k} class="note-slot" aria-hidden="true">
+                          +
+                        </span>
+                      );
+                    })}
+                  </span>
+                  <span class="note-draft-acts">
+                    <button class="linklike" onClick={() => suggest(q.id)}>
+                      {t('paneles.tablon.bandeja.sugerir')}
+                    </button>
+                    <button
+                      class="btn btn-gold note-send"
+                      onClick={() => {
+                        const rest = { ...drafts };
+                        delete rest[q.id];
+                        setDrafts(rest);
+                        setTip('');
+                        onSend(q.id, draft);
+                      }}
+                    >
+                      {t('paneles.tablon.bandeja.mandar', { n: draft.length, dias: q.days })}
+                    </button>
+                  </span>
+                </span>
+              )}
               <span class="note-foot" aria-hidden="true">
                 <span class={`danger danger-${dangerClass(q.danger, hidden)}`}>
                   {dangerLabel(q.danger, hidden)}
@@ -218,9 +347,32 @@ export function TablonPanel({ game, quests, seeAll, onOpen }: Props) {
                   {q.item ? '+' : ''}
                 </b>
               </span>
-            </button>
+            </div>
           );
         })}
-    </div>
+      </div>
+      {tray && (
+        <TablonTray
+          game={game}
+          heroes={home}
+          focus={focus}
+          sel={sel}
+          used={used}
+          tip={
+            tip ||
+            (sel
+              ? t('paneles.tablon.bandeja.ahora_toca', { nombre: nameOf(sel) })
+              : t('paneles.tablon.bandeja.como'))
+          }
+          onSelect={(id) => {
+            setSel(id);
+            setTip('');
+          }}
+          onDrop={(hero, qid) => (qid ? put(hero, qid) : setTip(''))}
+          onOver={setFocus}
+          onInfo={onHero}
+        />
+      )}
+    </>
   );
 }

@@ -771,7 +771,7 @@ export function App() {
   };
 
   /** Manda un grupo: la nota sale del tablón y los héroes cruzan la puerta. */
-  const send = (qid: string, ids: string[], unguard = false) => {
+  const send = (qid: string, ids: string[], unguard = false, stay = false) => {
     const q = game.quests.find((x) => x.id === qid);
     if (!q) return;
     const before = gameRef.current;
@@ -781,8 +781,11 @@ export function App() {
     const names = listNames(ids.map((id) => game.heroes.find((h) => h.id === id)?.name ?? ''));
     audio.play('depart');
     setQuestId(null);
-    setPanel(null);
-    scene.current?.focus('puerta');
+    // I7: desde la bandeja del tablón, el tablón sigue abierto (para mandar a otro grupo).
+    if (!stay) {
+      setPanel(null);
+      scene.current?.focus('puerta');
+    }
     toast(
       t('pantallas.app.hacia_vuelta', {
         names,
@@ -1940,6 +1943,8 @@ export function App() {
                 audio.play('open');
                 setQuestId(id);
               }}
+              onSend={(id, ids) => send(id, ids, false, true)}
+              onHero={(id) => setCard(id)}
             />
           </Panel>
         )}
