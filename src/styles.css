@@ -7800,6 +7800,27 @@ p.notebook-close {
   max-width: 100%;
   text-align: center;
 }
+/* El grupo en la carta de la expedición: sus caras pequeñas juntas (dos por fila), los caídos
+   apagados. */
+.speaker.is-party {
+  width: 96px;
+}
+.party-faces {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: center;
+  gap: 4px;
+  min-height: 100px;
+}
+.party-faces > span {
+  display: inline-grid;
+  flex: 0 0 calc(50% - 2px);
+  justify-items: center;
+}
+.party-faces .is-down {
+  filter: grayscale(1) brightness(0.7);
+}
 /* El de Fausto, a carboncillo y pegado en la página con un trozo de cinta. */
 .speaker.is-charcoal {
   position: relative;

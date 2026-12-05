@@ -107,6 +107,10 @@ Regla para lo que venga: todo botón nuevo que haga falta en un paso del tutoria
   saldría). En la decisión de la expedición, lo que sale al paso enfrente de quien lo cuenta. Si no
   cabe el texto entre las dos (la tarjeta de la taberna y el móvil), las dos arriba, frente a frente,
   y el texto debajo (consulta de contenedor en `.says-box`).
+  En la expedición (nota del usuario): el grupo a la izquierda y lo que se encuentran a la
+  derecha. Sale todo el grupo, no uno solo (deciden juntos): uno, con su retrato entero; dos o
+  más, sus caras pequeñas juntas con «El grupo» en la placa. Los heridos, con su venda (la vida
+  de la expedición, `healthOf`); los caídos, apagados.
 - ☑ **El aviso flotante lleva a la decisión:** el cartel que sale en la escena cuando una
   expedición pide respuesta ahora se toca y abre su visor con la carta (`DawnEvent.exp`; dura
   9 s en vez de 5 y lleva una flecha).

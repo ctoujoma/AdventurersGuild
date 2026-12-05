@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { generateLook, type HeroLook } from '../art/heroes/look';
+import { generateLook, type HeroLook, type HeroMarks } from '../art/heroes/look';
 import { audio } from '../audio/audio';
 import { Portrait } from './Portrait';
 
@@ -73,8 +73,11 @@ export function Speaker({
   charcoal,
   scale = 1,
   facing,
+  marks,
 }: {
   look: HeroLook;
+  /** Lo que se le ve (la venda del herido, el parche…). */
+  marks?: HeroMarks;
   name: string;
   frame?: string;
   charcoal?: boolean;
@@ -84,7 +87,7 @@ export function Speaker({
 }) {
   return (
     <span class={`speaker ${charcoal ? 'is-charcoal' : ''} ${facing ? 'is-facing' : ''}`}>
-      <Portrait look={look} scale={scale} frame={frame} label={name} />
+      <Portrait look={look} marks={marks} scale={scale} frame={frame} label={name} />
       <b class="speaker-name">{name}</b>
     </span>
   );
