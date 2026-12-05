@@ -167,6 +167,7 @@ dawn:
   de: "· {pagina} of {paginas}"
   han_pasado: "{away, plural, one {A day has passed} other {# days have passed}} · day {dia}"
 tutorialnote:
+  fausto: "Fausto"
   seguir: "Continue"
   saltar_hasta_que_vuelvan: "Skip until they're back"
   pasar_la_noche: "Pass the night"

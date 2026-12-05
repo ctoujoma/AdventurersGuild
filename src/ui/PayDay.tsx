@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { generateLook } from '../art/heroes/look';
 import { audio } from '../audio/audio';
 import { DEBT, SCHEDULE } from '../core/balance';
 import { roster } from '../core/game';
@@ -7,6 +6,7 @@ import type { GameState } from '../core/model';
 import { Counter } from './Counter';
 import { Icon } from './icons';
 import { Portrait } from './Portrait';
+import { MERLO, Typed, VOICE } from './Speaker';
 import { lookOf, workerLook } from './view';
 import { t } from '../textos';
 
@@ -25,16 +25,6 @@ const STEPS: Record<'merlo' | 'sueldos', [Phase, number][]> = {
     ['coins', 1000],
     ['stamp', 600],
   ],
-};
-
-/** Merlo: el prestamista, de mercader, con barba y sombrero. */
-const MERLO = {
-  ...generateLook('merlo-prestamista', 'mercader', 'm'),
-  beard: true,
-  headgear: 'sombrero' as const,
-  brow: 'arqueada' as const,
-  mouth: 'sonrisa' as const,
-  hairStyle: 'calvo' as const,
 };
 
 const SAYS = [
@@ -162,7 +152,7 @@ export function PayDay({ game, onClose }: { game: GameState; onClose: () => void
                     <Icon name="cofre" size={18} />
                   </span>
                 </span>
-                <small>{t('pantallas.payday.merlo')}</small>
+                <b class="speaker-name">{t('pantallas.payday.merlo')}</b>
               </>
             ) : (
               <>
@@ -221,9 +211,11 @@ export function PayDay({ game, onClose }: { game: GameState; onClose: () => void
         )}
 
         {reached('stamp') && (
-          <p class="payday-says">
-            {kind === 'merlo' ? says : t('pantallas.payday.cada_uno_con_lo')}
-          </p>
+          <Typed
+            class="payday-says"
+            text={kind === 'merlo' ? says : t('pantallas.payday.cada_uno_con_lo')}
+            voice={kind === 'merlo' ? VOICE.merlo : undefined}
+          />
         )}
         {phase === 'done' && kind === 'merlo' && next && !cleared && (
           <p class="payday-next">

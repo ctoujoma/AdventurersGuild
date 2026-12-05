@@ -28,6 +28,7 @@ import { Portrait } from './Portrait';
 import { marchNow } from './expedition';
 import { lookOf, marksOf, heroFrame } from './view';
 import { t, tx } from '../textos';
+import { SheetGrip } from './SheetGrip';
 
 interface Props {
   game: GameState;
@@ -132,6 +133,7 @@ export function ExpeditionView({
         onClick={(ev) => ev.stopPropagation()}
         aria-label={t('expediciones.expeditionview.titulo', { rumbo: e.heading })}
       >
+        <SheetGrip onDown={onClose} />
         <button
           class="btn-icon herocard-x"
           aria-label={t('expediciones.expeditionview.cerrar')}

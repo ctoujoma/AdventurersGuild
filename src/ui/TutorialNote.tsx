@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import type { GameState } from '../core/model';
 import { payReady, type TutorialSkip, type TutorialStep } from '../core/tutorial';
 import { Icon } from './icons';
+import { faustoLook, moodOf, Speaker, Typed, VOICE } from './Speaker';
 import { t } from '../textos';
 
 interface Props {
@@ -90,17 +91,24 @@ export function TutorialNote({
         {action}
       </aside>
     );
+  const text = step.text(game);
   return (
     <aside
       key={step.id}
-      class={`notebook ${up ? 'up' : ''}`}
+      class={`notebook has-speaker ${up ? 'up' : ''}`}
       role="status"
       aria-label={t('pantallas.tutorialnote.cuaderno_de_fausto')}
     >
+      {/* I1: quien escribe, a carboncillo y pegado en la página. */}
+      <Speaker
+        look={faustoLook(step.id === 'fin' || step.id === 'o-fin' ? 'orgulloso' : moodOf(text))}
+        name={t('pantallas.tutorialnote.fausto')}
+        charcoal
+      />
       <span class="notebook-head">
         <Icon name="libro" size={12} /> {t('pantallas.tutorialnote.del_cuaderno_de_fausto')}
       </span>
-      <p>{marked(step.text(game))}</p>
+      <Typed text={text} voice={VOICE.fausto} render={marked} />
       {closing && (
         <p class="notebook-close">
           <Icon name="close" size={12} /> {t('pantallas.tutorialnote.antes_cierra_lo_que')}

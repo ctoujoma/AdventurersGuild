@@ -11,6 +11,7 @@ import { lookOf, marksOf, heroFrame } from './view';
 import { dawnIn } from './when';
 import { t, tx } from '../textos';
 import { placeName } from '../data/places';
+import { SheetGrip } from './SheetGrip';
 
 interface Props {
   game: GameState;
@@ -60,6 +61,7 @@ export function TripSheet({ game, mission: m, onClose, onHero, onReport, onBoss 
         onClick={(e) => e.stopPropagation()}
         aria-label={t('paneles.tripsheet.encargo_en_curso', { titulo: tx(q.title) })}
       >
+        <SheetGrip onDown={onClose} />
         <button
           class="btn-icon herocard-x"
           data-tut="cerrar"

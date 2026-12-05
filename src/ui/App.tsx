@@ -261,7 +261,7 @@ export function App() {
   const [messengerOpen, setMessengerOpen] = useState(false);
   const [questId, setQuestId] = useState<string | null>(null);
   const [reportId, setReportId] = useState<string | null>(null);
-  const [notice, setNotice] = useState<{ text: string; key: number } | null>(null);
+  const [notice, setNotice] = useState<{ text: string; key: number; go?: Go } | null>(null);
   const [bubble, setBubble] = useState<Bubble | null>(null);
   const [hover, setHover] = useState<{ label: string; at: Point } | null>(null);
   /** Llevando a alguien con el dedo: qué pasaría si se suelta ahí. */
@@ -355,7 +355,7 @@ export function App() {
 
   useEffect(() => {
     if (!notice) return;
-    const t = setTimeout(() => setNotice(null), 5000);
+    const t = setTimeout(() => setNotice(null), notice.go ? 9000 : 5000);
     return () => clearTimeout(t);
   }, [notice]);
 
@@ -384,7 +384,9 @@ export function App() {
     const news = next.incidentNews;
     if (news?.length && news !== before.incidentNews) {
       const last = news.at(-1)!;
-      toast(news.map((n) => tx(n.t)).join(' '));
+      // Si una expedición pide respuesta, el aviso lleva a su visor.
+      const exp = news.find((n) => n.exp && next.expeditions?.some((e) => e.id === n.exp))?.exp;
+      toast(news.map((n) => tx(n.t)).join(' '), exp ? { exp } : undefined);
       // Un hallazgo raro o legendario de una expedición suena con su brillo (EX18).
       const glow = Math.max(0, ...news.map((n) => n.glow ?? 0)) as GlowLevel;
       if (glow) audio.play(GLOW_SFX[glow]);
@@ -426,7 +428,7 @@ export function App() {
     };
   });
 
-  const toast = (text: string) => setNotice({ text, key: Date.now() });
+  const toast = (text: string, go?: Go) => setNotice({ text, key: Date.now(), go });
   // El salón, donde flota la bolsa de la caja.
   const salonId = game.building.rooms.find((r) => r.type === 'salon')?.id;
 
@@ -1734,11 +1736,24 @@ export function App() {
             {t('pantallas.app.arrastra_para_mirar_toca')}
           </div>
         )}
-        {notice && (
-          <div key={notice.key} class="hint-toast notice" role="status">
-            {notice.text}
-          </div>
-        )}
+        {notice &&
+          (notice.go ? (
+            <button
+              key={notice.key}
+              class="hint-toast notice is-go"
+              role="status"
+              onClick={() => {
+                goTo(notice.go!);
+                setNotice(null);
+              }}
+            >
+              {notice.text} <Icon name="avance" size={10} />
+            </button>
+          ) : (
+            <div key={notice.key} class="hint-toast notice" role="status">
+              {notice.text}
+            </div>
+          ))}
         {/* U4: en el móvil, con un panel abierto la escena casi no se ve: sin sus botones. */}
         {(wide || !panel) && (
           <div class="stage-tools">
@@ -1831,26 +1846,34 @@ export function App() {
             onClose={() => setCardRoom(null)}
           />
         )}
-        {!panel && !game.over && !works.pick && !works.planning && !passing && !cardRoom && (
-          <NextStep
-            steps={steps}
-            muted={!settings.tips}
-            peek={peekTips}
-            onGo={(st) => {
-              setPeekTips(false);
-              goTo(st.go);
-            }}
-            onMute={() => {
-              setSettings({ ...settings, tips: false });
-              toast(t('consejos.silenciados'));
-            }}
-            onUnmute={() => {
-              setPeekTips(false);
-              setSettings({ ...settings, tips: true });
-            }}
-            onClosePeek={() => setPeekTips(false)}
-          />
-        )}
+        {/* Con una nota de Fausto abierta, sin consejo debajo (se montaban). */}
+        {!panel &&
+          !game.over &&
+          !works.pick &&
+          !works.planning &&
+          !passing &&
+          !cardRoom &&
+          !tip &&
+          !lesson && (
+            <NextStep
+              steps={steps}
+              muted={!settings.tips}
+              peek={peekTips}
+              onGo={(st) => {
+                setPeekTips(false);
+                goTo(st.go);
+              }}
+              onMute={() => {
+                setSettings({ ...settings, tips: false });
+                toast(t('consejos.silenciados'));
+              }}
+              onUnmute={() => {
+                setPeekTips(false);
+                setSettings({ ...settings, tips: true });
+              }}
+              onClosePeek={() => setPeekTips(false)}
+            />
+          )}
         {!wide && !panel && !game.over && !works.pick && !works.planning && dayBar}
         {panel === 'tablon' && (
           <Panel
@@ -2442,6 +2465,7 @@ export function App() {
       )}
       {pendingEvent && (
         <EventCard
+          game={game}
           event={pendingEvent}
           onChoose={(i) => {
             const next = dispatch({ type: 'choose', index: i });

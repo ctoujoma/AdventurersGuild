@@ -27,6 +27,7 @@ import { daysOut } from './expedition';
 import { listNames } from './text';
 import { lookOf, marksOf, heroFrame } from './view';
 import { t } from '../textos';
+import { SheetGrip } from './SheetGrip';
 
 interface Props {
   game: GameState;
@@ -95,6 +96,7 @@ export function ExpeditionSheet({ game, start, onClose, onSend, onDrink }: Props
         onClick={(e) => e.stopPropagation()}
         aria-label={t('expediciones.expeditionsheet.titulo')}
       >
+        <SheetGrip onDown={onClose} />
         <button
           class="btn-icon herocard-x"
           aria-label={t('expediciones.expeditionsheet.cerrar')}

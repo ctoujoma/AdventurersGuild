@@ -57,8 +57,33 @@ Rama `claude/compassionate-maxwell-wh6cq2`, un PR. Estado: ☐ por hacer · ◐ 
   lo que deciden solos, plegado en «N cosas más». Los encargos (`TripSheet`), agrupados por día.
   Sin hacer de la propuesta: «el momento dibujado» en la tarjeta de pelea (haría falta el visor
   en pequeño) y el sitio (el diario no guarda la lejanía de cada línea).
-- ☐ **I1** Quién habla, con retrato.
-- ☐ **I3** Hojas que se arrastran.
+- ☑ **I1** Quién habla, con su retrato (5 dic): `ui/Speaker.tsx` (`Speaker`: retrato y placa con
+  el nombre; `Typed`: el texto se escribe solo con un golpecito de voz por personaje,
+  `audio.speak`, y un toque lo enseña entero; sin animación si el sistema pide menos movimiento).
+  Fausto en las notas del tutorial y del cuaderno, a carboncillo y pegado con cinta; sus cuatro
+  caras (serio, guiño, preocupado, orgulloso) salen de cejas y boca del mismo generador de retratos,
+  elegidas por las palabras de la nota (`moodOf`). Merlo en el día de pago (con su frase escrita
+  así). En los sucesos de la taberna, el héroe que sale o, si no, el camarero; en las decisiones de
+  la expedición, uno del grupo y «En el bosque · día 3». Sin arte nuevo: si el agente de arte hace
+  a Fausto y Merlo a mano, se cambian en `Speaker.tsx`.
+  De paso: el cuaderno en cristal ya no es transparente (vidrio oscuro opaco) y, con una nota
+  abierta, no sale el consejo de abajo (se montaban).
+- ☑ **I3** Hojas que se arrastran (5 dic): `ui/SheetGrip.tsx`, un asa en el marco de arriba de los
+  paneles y de las fichas que suben desde abajo. Abajo cierra; arriba, el panel se abre entero, y
+  desde entero, abajo vuelve a media. La hoja sigue al dedo. En la columna de la derecha (PC,
+  apaisado) no hay asa. El atrás del sistema ya cerraba lo último (`platform/back.ts`).
+  La X se queda también en el móvil: el tutorial la señala (`data-tut="cerrar"`).
+
+## Apuntado (5 dic, del usuario)
+
+- ☐ **Decisiones de las expediciones:** revisar y mejorar cómo se muestran (`ExpeditionCard.tsx`).
+  Visto al probar I1: la cabecera es aún un marcador (degradado y una estrella, falta la
+  ilustración), las opciones que no se pueden hacer salen tachadas y apagadas con el motivo en
+  mayúsculas, el «Seguro» en chapa verde casi no se lee, y la carta queda arriba del visor sin
+  nada que la una al diario.
+- ☑ **El aviso flotante lleva a la decisión:** el cartel que sale en la escena cuando una
+  expedición pide respuesta ahora se toca y abre su visor con la carta (`DawnEvent.exp`; dura
+  9 s en vez de 5 y lleva una flecha).
 
 ## Lo que queda después
 

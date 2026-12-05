@@ -1689,6 +1689,50 @@ button:focus-visible {
   }
 }
 
+/* I3: el asa de las hojas que suben desde abajo, en el marco de arriba. Arrastrar abajo cierra;
+   arriba, el panel se abre entero (segundo tope). La hoja sigue al dedo (`--drag`). En la
+   columna de la derecha (PC, apaisado) no hay asa. */
+.sheet-grip {
+  position: absolute;
+  top: -16px;
+  left: 50%;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  width: min(160px, 50%);
+  height: 30px;
+  transform: translateX(-50%);
+  touch-action: none;
+  cursor: grab;
+}
+.sheet-grip i {
+  width: 40px;
+  height: 4px;
+  background: rgba(244, 236, 220, 0.75);
+  box-shadow: 0 0 0 1px rgba(24, 20, 37, 0.6);
+}
+.panel,
+.as-sheet > .herocard {
+  translate: 0 0;
+  transition:
+    translate 0.16s ease-out,
+    max-height 0.18s ease-out;
+}
+:is(.panel, .herocard).is-dragging {
+  translate: 0 var(--drag, 0);
+  transition: none;
+}
+.panel.is-tall {
+  max-height: calc(100% - 8px);
+  height: calc(100% - 8px);
+}
+@media (orientation: landscape) and (min-width: 900px),
+  (orientation: landscape) and (max-height: 520px) {
+  .sheet-grip {
+    display: none;
+  }
+}
+
 /* ---------- Encargo: formar grupo ---------- */
 .questsheet {
   padding: 10px 4px 10px 10px;
@@ -5146,6 +5190,14 @@ button.trait[aria-pressed='true'] {
     notice-in 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.3),
     fadeout 5s steps(10) forwards;
 }
+/* El aviso que lleva a algo (una expedición que pide respuesta): se toca. Dura más. */
+.notice.is-go {
+  border: 0;
+  cursor: pointer;
+  animation:
+    notice-in 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.3),
+    fadeout 9s steps(18) forwards;
+}
 @keyframes notice-in {
   from {
     transform: translate(-50%, -24px);
@@ -7503,6 +7555,109 @@ p.notebook-close {
   color: var(--text-bad);
   font-style: normal;
   font-weight: bold;
+}
+/* I1: quien habla, con su cara (como en los RPG de siempre): el retrato a un lado y una placa
+   con su nombre; el texto se escribe solo y ya ocupa su sitio entero (no salta al crecer). */
+.speaker {
+  display: inline-grid;
+  justify-items: center;
+  align-self: start;
+  gap: 2px;
+}
+.speaker-name {
+  padding: 0 6px;
+  font-family: var(--pixel);
+  font-size: var(--t-s);
+  font-weight: normal;
+  color: var(--parchment, #ead4aa);
+  background: var(--bark);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+/* El de Fausto, a carboncillo y pegado en la página con un trozo de cinta. */
+.speaker.is-charcoal {
+  position: relative;
+  transform: rotate(-3deg);
+}
+.speaker.is-charcoal canvas {
+  filter: grayscale(1) sepia(0.35) contrast(1.2) brightness(1.05);
+  box-shadow:
+    0 0 0 2px #f4ecdc,
+    1px 2px 0 2px rgba(24, 20, 37, 0.35);
+}
+.speaker.is-charcoal::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  z-index: 1;
+  width: 26px;
+  height: 9px;
+  transform: translateX(-50%) rotate(4deg);
+  background: rgba(244, 236, 220, 0.75);
+  box-shadow: 0 0 0 1px rgba(24, 20, 37, 0.15);
+}
+.speaker.is-charcoal .speaker-name {
+  color: var(--ink);
+  background: transparent;
+  box-shadow: none;
+  font-family: inherit;
+  font-style: italic;
+}
+.notebook.has-speaker {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 12px;
+}
+.notebook.has-speaker > .speaker {
+  grid-row: 1 / span 4;
+  margin-top: 6px;
+}
+.notebook.has-speaker > :not(.speaker) {
+  grid-column: 2;
+}
+@media (min-width: 700px) {
+  .notebook.has-speaker .speaker canvas {
+    width: 80px !important;
+    height: 96px !important;
+  }
+}
+.says {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+.says-body {
+  display: grid;
+  gap: 2px;
+}
+.says-where {
+  font-size: var(--t-s);
+  color: var(--text-soft);
+  font-family: var(--pixel);
+}
+.typed {
+  cursor: default;
+}
+.typed:not(.is-done) {
+  cursor: pointer;
+}
+.typed-box {
+  display: grid;
+}
+.typed-box > span {
+  grid-area: 1 / 1;
+}
+.typed-ghost {
+  visibility: hidden;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .notebook-actions {
   display: flex;
@@ -10756,6 +10911,15 @@ div.item-count {
 }
 [data-estilo='cristal'] .fact {
   background: rgb(233 228 242 / 0.1);
+  color: #e9e4f2;
+}
+/* El cuaderno de Fausto en cristal: vidrio oscuro opaco como su nota plegada (el velo claro lo
+   dejaba transparente sobre la sala y no se leía). */
+[data-estilo='cristal'] .notebook {
+  background: rgb(17 14 28 / 0.96);
+  background-clip: padding-box;
+}
+[data-estilo='cristal'] .speaker.is-charcoal .speaker-name {
   color: #e9e4f2;
 }
 [data-estilo='cristal'] .note-type {

@@ -11,6 +11,7 @@ import { VERSION } from '../version';
 import { GuideCards } from './GuideCards';
 import { Icon } from './icons';
 import { currentLang, LANGS, langName, t } from '../textos';
+import { SheetGrip } from './SheetGrip';
 
 interface Props {
   settings: Settings;
@@ -89,6 +90,7 @@ export function SettingsMenu({
         onClick={(e) => e.stopPropagation()}
         aria-label={t('pantallas.settingsmenu.ajustes')}
       >
+        <SheetGrip onDown={onClose} />
         <button
           class="btn-icon herocard-x"
           data-tut="cerrar"

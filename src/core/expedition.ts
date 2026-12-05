@@ -1012,6 +1012,7 @@ function raise(
       que: kind === 'jefe' ? enemigos : msg(`expediciones.sucesos.${kind}.titulo`),
     }),
     k: 'warn',
+    exp: e.id,
   });
 }
 

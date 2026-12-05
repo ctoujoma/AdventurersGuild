@@ -1,5 +1,6 @@
 import { Icon } from './icons';
 import type { Tip } from './tips';
+import { faustoLook, moodOf, Speaker, Typed, VOICE } from './Speaker';
 import { t } from '../textos';
 
 interface Props {
@@ -13,14 +14,19 @@ export function UncleNote({ tip, onOk, onOff }: Props) {
   return (
     <aside
       key={tip.id}
-      class="notebook"
+      class="notebook has-speaker"
       role="status"
       aria-label={t('pantallas.unclenote.cuaderno_de_fausto')}
     >
+      <Speaker
+        look={faustoLook(moodOf(tip.text))}
+        name={t('pantallas.tutorialnote.fausto')}
+        charcoal
+      />
       <span class="notebook-head">
         <Icon name="libro" size={12} /> {t('pantallas.unclenote.del_cuaderno_de_fausto')}
       </span>
-      <p>{tip.text}</p>
+      <Typed text={tip.text} voice={VOICE.fausto} />
       <div class="notebook-actions">
         <button class="btn btn-gold" onClick={onOk}>
           {t('pantallas.unclenote.seguir')}

@@ -36,6 +36,7 @@ import { GARMENTS, TINTS, TINT_IDS, type Dress, type GarmentId, type TintId } fr
 import { SLOTS, SLOT_NAMES, slotOf, type Slot } from '../core/gear';
 import { t, tx } from '../textos';
 import { timeLeft } from './tiempo';
+import { SheetGrip } from './SheetGrip';
 
 interface Props {
   game: GameState;
@@ -513,6 +514,7 @@ export function HeroCard({
         onClick={(e) => e.stopPropagation()}
         aria-label={t('ficha.herocard.ficha_de', { nombre: h.name })}
       >
+        <SheetGrip onDown={onClose} />
         <button
           class="btn-icon herocard-x"
           data-tut="cerrar"
