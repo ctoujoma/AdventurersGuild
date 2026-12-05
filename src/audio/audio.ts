@@ -91,6 +91,16 @@ class AudioEngine {
   private rainGain?: GainNode;
   /** El viento de fondo: sube con el que hace. */
   private windGain?: GainNode;
+  /** Su filtro: más abierto (más «soplo») cuanto más sopla; cerrado con nieve o mirando dentro. */
+  private windLp?: BiquadFilterNode;
+  /** Las rachas: suben y bajan el viento de vez en cuando. */
+  private gustGain?: GainNode;
+  /** El silbido del viento fuerte (entre tablas y rendijas). */
+  private whistle?: { gain: GainNode; bp: BiquadFilterNode };
+  /** El tiempo que hace ahora (lo último que dijo la escena). */
+  private wx = { rain: 0, wind: 0.15, storm: 0, snow: 0, fog: 0, outside: 1 };
+  /** Cuánto cantan los grillos con este tiempo (se callan con lluvia, frío, niebla o vendaval). */
+  private cricketWx = 1;
   private rainLp?: BiquadFilterNode;
   private noise!: AudioBuffer;
   private strings = new Map<number, AudioBuffer>();
@@ -167,7 +177,7 @@ class AudioEngine {
     const fire = Math.max(0.04, 1 - d / 200) * 0.55;
     this.fireGain.gain.setTargetAtTime(fire, this.ctx.currentTime, 0.3);
     const outside = p.x < 120 || p.x > 410 || p.y < 120 ? 1 : 0.35;
-    this.crickets.gain.setTargetAtTime(0.05 * outside, this.ctx.currentTime, 0.5);
+    this.crickets.gain.setTargetAtTime(0.05 * outside * this.cricketWx, this.ctx.currentTime, 0.5);
   }
 
   /** Volúmenes de música, efectos y ambiente (0–1). */
@@ -514,19 +524,100 @@ class AudioEngine {
   }
 
   /** El tiempo que hace (lo manda la escena): la lluvia, más o menos fuerte y apagada. */
-  weather(w: { rain: number; wind: number; storm: number; outside: number }): void {
+  weather(w: {
+    rain: number;
+    wind: number;
+    storm: number;
+    outside: number;
+    snow?: number;
+    fog?: number;
+  }): void {
+    this.wx = { snow: 0, fog: 0, ...w };
     if (!this.ctx || !this.rainGain || !this.rainLp) return;
     const now = this.ctx.currentTime;
+    const snow = w.snow ?? 0;
+    const fog = w.fog ?? 0;
     this.rainGain.gain.setTargetAtTime(w.rain * 0.22 * (0.45 + 0.55 * w.outside), now, 0.6);
     this.rainLp.frequency.setTargetAtTime(900 + 4200 * w.outside, now, 0.4);
     // El viento: un susurro con calma; con rachas, un soplo que se oye (menos mirando dentro).
+    // Con nieve, más apagado y quieto; con niebla, casi nada. Con vendaval, además, silba.
+    const hush = (1 - 0.35 * snow) * (1 - 0.7 * fog);
     this.windGain?.gain.setTargetAtTime(
-      0.02 + Math.max(0, w.wind - 0.2) * 0.16 * (0.5 + 0.5 * w.outside),
+      (0.02 + Math.max(0, w.wind - 0.2) * 0.16 * (0.5 + 0.5 * w.outside)) * hush,
       now,
       0.8,
     );
-    // Con lluvia, los grillos se callan.
-    this.crickets.gain.setTargetAtTime(0.02 * (1 - Math.min(1, w.rain * 2)), now, 1);
+    this.windLp?.frequency.setTargetAtTime(
+      (260 + w.wind * 900) * (1 - 0.45 * snow) * (0.6 + 0.4 * w.outside),
+      now,
+      1,
+    );
+    this.whistle?.gain.gain.setTargetAtTime(
+      Math.max(0, w.wind - 0.5) * 0.9 * (1 - 0.6 * snow) * (0.4 + 0.6 * w.outside),
+      now,
+      1,
+    );
+    // Los grillos se callan con lluvia, con nieve (hace frío) y con vendaval; con niebla, menos.
+    this.cricketWx =
+      (1 - Math.min(1, w.rain * 2)) *
+      (1 - Math.min(1, snow * 2)) *
+      (1 - 0.5 * fog) *
+      (1 - Math.max(0, w.wind - 0.5) * 1.6);
+    this.crickets.gain.setTargetAtTime(0.02 * Math.max(0, this.cricketWx), now, 1);
+  }
+
+  /**
+   * Las rachas: cada pocos segundos el viento crece y se va, y el silbido sube y baja de tono
+   * con él. Con calma apenas se notan; con vendaval o tormenta, empujan.
+   */
+  private gustLoop(): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.gustGain || !this.whistle) return;
+    const w = this.wx.wind * (1 - 0.5 * this.wx.snow);
+    const t = ctx.currentTime;
+    const up = 0.5 + Math.random() * 1.2;
+    const down = 1 + Math.random() * 2.5;
+    const peak = 1 + w * (0.6 + Math.random() * 1.1);
+    const g = this.gustGain.gain;
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(g.value, t);
+    g.linearRampToValueAtTime(peak, t + up);
+    g.linearRampToValueAtTime(0.75 + Math.random() * 0.3, t + up + down);
+    const f = this.whistle.bp.frequency;
+    const base = 650 + Math.random() * 500;
+    f.cancelScheduledValues(t);
+    f.setValueAtTime(f.value, t);
+    f.linearRampToValueAtTime(base * (1 + w * 0.6), t + up);
+    f.linearRampToValueAtTime(base * 0.85, t + up + down);
+    // Con más viento, rachas más seguidas.
+    const next = (up + down) * 1000 + (1 - w) * (2000 + Math.random() * 5000);
+    this.timers.push(window.setTimeout(() => this.gustLoop(), next));
+  }
+
+  /** Gotas: con lluvia, golpecitos sueltos en charcos y tejas (más cuanto más llueve). */
+  private dripLoop(): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.rainLp) return;
+    const rain = this.wx.rain;
+    if (rain > 0.05) {
+      const n = 1 + Math.floor(Math.random() * (1 + rain * 3));
+      for (let i = 0; i < n; i++) {
+        const t = ctx.currentTime + Math.random() * 0.2;
+        const f = 1800 + Math.random() * 2600;
+        this.tone(
+          'sine',
+          f,
+          f * 0.55,
+          t,
+          0.025 + Math.random() * 0.03,
+          0.18 + Math.random() * 0.2,
+          this.rainLp,
+        );
+      }
+    }
+    this.timers.push(
+      window.setTimeout(() => this.dripLoop(), rain > 0.05 ? 90 + Math.random() * 260 : 1000),
+    );
   }
 
   /**
@@ -624,15 +715,28 @@ class AudioEngine {
     const wf = ctx.createBiquadFilter();
     wf.type = 'lowpass';
     wf.frequency.value = 420;
+    this.windLp = wf;
     const wg = this.gain(0.025, this.ambientBus);
     this.windGain = wg;
+    this.gustGain = this.gain(1, wg);
     const lfo = ctx.createOscillator();
     lfo.frequency.value = 0.07;
     const lfoAmt = this.gain(0.018);
     lfo.connect(lfoAmt).connect(wg.gain);
     lfo.start();
-    wind.connect(wf).connect(wg);
+    wind.connect(wf).connect(this.gustGain);
     wind.start();
+    // Silbido: el mismo soplo por un filtro estrecho que se mueve con cada racha.
+    const whistle = this.noiseSource(true);
+    const wbp = ctx.createBiquadFilter();
+    wbp.type = 'bandpass';
+    wbp.frequency.value = 900;
+    wbp.Q.value = 9;
+    const wsg = this.gain(0, this.gustGain);
+    whistle.connect(wbp).connect(wsg);
+    whistle.start();
+    this.whistle = { gain: wsg, bp: wbp };
+    this.gustLoop();
 
     // Lluvia: siseo agudo (paso alto) que se apaga con un paso bajo si se mira dentro, y un
     // rumor grave debajo. Callada hasta que llueve (ver `weather`).
@@ -646,6 +750,7 @@ class AudioEngine {
     hp.frequency.value = 700;
     hiss.connect(hp).connect(this.rainLp).connect(this.rainGain);
     hiss.start();
+    this.dripLoop();
     const body = this.noiseSource(true);
     const bp = ctx.createBiquadFilter();
     bp.type = 'bandpass';
