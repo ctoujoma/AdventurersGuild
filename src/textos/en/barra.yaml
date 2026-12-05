@@ -207,6 +207,9 @@ incidentmark:
 rumormark:
   un_rumor_en_la: "A rumour at the bar. Tap it to note it down. {seg} s left."
   que_se_oye: "What's that?"
+expmark:
+  que_hacemos: "What now?"
+  pregunta: "The expedition {rumbo, select, bosque {to the forest} sierra {to the sierra} marismas {to the marshes} other {to the ruins}} asks what to do. Tap to open its view."
 craftmark:
   vistiendo: "Dressing"
   desmontando: "Dismantling"

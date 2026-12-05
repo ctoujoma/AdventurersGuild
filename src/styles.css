@@ -7301,6 +7301,47 @@ select.crew-free {
 .calma .rumor {
   animation: none;
 }
+/* M9: una expedición pregunta: globo dorado sobre la puerta (ui/ExpAskMark.tsx). */
+.exp-ask {
+  position: absolute;
+  z-index: 5;
+  transform: translate(-50%, -100%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  font-family: var(--pixel);
+  font-size: var(--t-m);
+  color: var(--ink);
+  background: var(--gold);
+  border: 0;
+  box-shadow:
+    0 0 0 2px var(--ink),
+    0 3px 0 2px rgba(0, 0, 0, 0.35);
+  animation:
+    pop 0.18s steps(3),
+    exp-ask-bob 1.4s steps(2) infinite;
+  cursor: pointer;
+}
+.exp-ask::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 8px;
+  height: 6px;
+  background: inherit;
+  transform: translateX(-50%);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+@keyframes exp-ask-bob {
+  50% {
+    translate: 0 -3px;
+  }
+}
+.calma .exp-ask {
+  animation: none;
+}
 .note-rumor {
   box-shadow:
     0 0 0 2px var(--gold, #f6c94a),
@@ -11580,7 +11621,9 @@ div.item-count {
 
 /* F4: una marca cuya sala no se ve se queda pegada al borde, con una flecha dorada hacia la sala;
    tocarla lleva la cámara allí. Lo que corre prisa (incidentes, el mensajero) late. */
-:is(.incident, .collect-mark, .rumor, .craft-mark):not([data-edge=''])[data-edge]::before {
+:is(.incident, .collect-mark, .rumor, .craft-mark, .exp-ask):not(
+    [data-edge='']
+  )[data-edge]::before {
   content: '';
   position: absolute;
   z-index: 1;

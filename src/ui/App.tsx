@@ -124,6 +124,7 @@ import { useWorks } from './works';
 import { LOCKED, worksOpen } from '../core/rooms';
 import { ROOMS } from '../data/rooms';
 import { AwayList } from './AwayList';
+import { ExpAskMark } from './ExpAskMark';
 import { useWide } from './useWide';
 import { TabBar, type TabId } from './TabBar';
 import type { BellView } from './AlertBell';
@@ -1154,6 +1155,9 @@ export function App() {
   const openQuest = game.quests.find((q) => q.id === questId) ?? null;
   const openTrip = game.missions.find((m) => m.id === tripId) ?? null;
   const openExp = game.expeditions?.find((x) => x.id === expId) ?? null;
+  // M9: la expedición que espera respuesta, con su globo sobre la puerta (el recibidor).
+  const askExp = game.expeditions?.find((x) => !!x.pending) ?? null;
+  const doorId = game.building.rooms.find((r) => r.type === 'recibidor')?.id;
   const waitMission = bossWait
     ? (game.missions.find((m) => m.id === bossWait && m.waiting) ?? null)
     : null;
@@ -1626,6 +1630,15 @@ export function App() {
           </span>
         )}
         {bubble && <SpeechBubble bubble={bubble} scene={scene} />}
+        {!passing && !dawnOpen && !paying && !expId && askExp && doorId && (
+          <ExpAskMark
+            key={askExp.id}
+            exp={askExp}
+            room={doorId}
+            scene={scene}
+            onOpen={() => goTo({ exp: askExp.id })}
+          />
+        )}
         {!passing &&
           !dawnOpen &&
           !paying &&

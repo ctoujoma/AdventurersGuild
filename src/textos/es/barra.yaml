@@ -211,6 +211,9 @@ incidentmark:
 rumormark:
   un_rumor_en_la: "Un rumor en la barra. Tócalo para apuntarlo. Quedan {seg} s."
   que_se_oye: "¿Qué se oye?"
+expmark:
+  que_hacemos: "¿Qué hacemos?"
+  pregunta: "La expedición {rumbo, select, bosque {al bosque} sierra {a la sierra} marismas {a las marismas} other {a las ruinas}} pregunta qué hacer. Toca para abrir su visor."
 craftmark:
   vistiendo: "Vistiendo"
   desmontando: "Desmontando"
