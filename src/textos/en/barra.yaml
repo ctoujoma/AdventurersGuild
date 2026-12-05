@@ -1,5 +1,9 @@
 hud:
-  reputacion_con_el_gremio: "Reputation: {fama}. At {at} the guild becomes {nombre}: better quests and heroes{hay, select, si {, and {abre} opens up} other {}}."
+  fama: "Fame: {fama}{hay, select, si { of {at} for the next rank} other {}}. Tap to see what opens."
+  fama_titulo: "Fame"
+  fama_hasta: "To become {nombre}"
+  fama_abre: "With {nombre}, besides better jobs and heroes:"
+  fama_como: "It rises with jobs done well; it drops if days pass with nobody out."
   reputacion_ya_sois_el: "Reputation: {fama}. You're already the most famous guild in the county."
   proximo_pago_el_dia: "Next payment, day {dia} ({when}): {deuda} to the moneylender and {salarios} in wages. Total {total}.{no_llega, select, si { Right now it's not enough.} other {}}"
   salarios_del_dia_monedas: "Wages on day {dia} ({when}): {total} gold.{no_llega, select, si { Right now it's not enough.} other {}}"
@@ -12,7 +16,7 @@ hud:
   partidas: "Games"
   ajustes: "Settings"
   menu_principal: "Main menu"
-  oro_de_que_caben: "Gold: {oro} of the {cabe} that fit in the treasure vault.{llena, select, si { It's almost full: whatever doesn't fit will be lost. Spend it, upgrade the vault or make it bigger.} other {}}"
+  oro_de_que_caben: "Gold: {oro} of the {cabe} that fit in the vault.{llena, select, si { Almost full: whatever doesn't fit is lost.} other {}}"
   despensa: "Larder: {raciones} rations and {jarras} jugs. Tap to see what fits and what's made."
   despensa_titulo: "Larder"
   raciones: "Rations"
@@ -207,6 +211,9 @@ incidentmark:
 rumormark:
   un_rumor_en_la: "A rumour at the bar. Tap it to note it down. {seg} s left."
   que_se_oye: "What's that?"
+expmark:
+  que_hacemos: "What now?"
+  pregunta: "The expedition {rumbo, select, bosque {to the forest} sierra {to the sierra} marismas {to the marshes} other {to the ruins}} asks what to do. Tap to open its view."
 craftmark:
   vistiendo: "Dressing"
   desmontando: "Dismantling"

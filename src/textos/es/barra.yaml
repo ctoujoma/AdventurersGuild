@@ -3,7 +3,11 @@
 # componente (el nombre del fichero).
 
 hud:
-  reputacion_con_el_gremio: "Reputación: {fama}. Con {at} el gremio pasa a ser de {nombre}: mejores encargos y héroes{hay, select, si {, y se abre {abre}} other {}}."
+  fama: "Fama: {fama}{hay, select, si { de {at} para el siguiente rango} other {}}. Toca para ver qué se abre."
+  fama_titulo: "Fama"
+  fama_hasta: "Para ser de {nombre}"
+  fama_abre: "Con {nombre}, además de mejores encargos y héroes:"
+  fama_como: "Sube con los encargos bien hechos; baja si pasan días sin nadie fuera."
   reputacion_ya_sois_el: "Reputación: {fama}. Ya sois el gremio más famoso de la comarca."
   proximo_pago_el_dia: "Próximo pago, el día {dia} ({when}): {deuda} al prestamista y {salarios} en salarios. Total {total}.{no_llega, select, si { Ahora mismo no llega.} other {}}"
   salarios_del_dia_monedas: "Salarios del día {dia} ({when}): {total} monedas.{no_llega, select, si { Ahora mismo no llega.} other {}}"
@@ -16,7 +20,7 @@ hud:
   partidas: "Partidas"
   ajustes: "Ajustes"
   menu_principal: "Menú principal"
-  oro_de_que_caben: "Oro: {oro} de {cabe} que caben en la cámara del tesoro.{llena, select, si { Está casi llena: lo que no quepa se perderá. Gasta, mejórala o hazla más grande.} other {}}"
+  oro_de_que_caben: "Oro: {oro} de {cabe} que caben en el tesoro.{llena, select, si { Casi lleno: lo que no quepa se pierde.} other {}}"
   despensa: "Despensa: {raciones} raciones y {jarras} jarras. Toca para ver lo que cabe y lo que se hace."
   despensa_titulo: "Despensa"
   raciones: "Raciones"
@@ -211,6 +215,9 @@ incidentmark:
 rumormark:
   un_rumor_en_la: "Un rumor en la barra. Tócalo para apuntarlo. Quedan {seg} s."
   que_se_oye: "¿Qué se oye?"
+expmark:
+  que_hacemos: "¿Qué hacemos?"
+  pregunta: "La expedición {rumbo, select, bosque {al bosque} sierra {a la sierra} marismas {a las marismas} other {a las ruinas}} pregunta qué hacer. Toca para abrir su visor."
 craftmark:
   vistiendo: "Vistiendo"
   desmontando: "Desmontando"

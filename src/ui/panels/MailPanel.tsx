@@ -2,6 +2,7 @@ import type { Report } from '../../core/model';
 import { OUTCOME_CLASS, outcomeLabel } from '../../data/labels';
 import { Icon, type IconName } from '../icons';
 import { idText, t, tx } from '../../textos';
+import { EmptyNote } from '../EmptyNote';
 
 /** U5: el sello de cada informe dice cómo fue, con su color y su icono. */
 function sealOf(r: Report): { k: string; icon: IconName } {
@@ -29,7 +30,7 @@ export function MailPanel({
   /** El día de hoy (para «Hoy» y «Ayer» en los grupos). */
   today?: number;
 }) {
-  if (!reports.length) return <p class="panel-note">{t('paneles.mail.nadie_ha_vuelto_todavia')}</p>;
+  if (!reports.length) return <EmptyNote text={t('paneles.mail.nadie_ha_vuelto_todavia')} />;
   const unread = reports.filter((r) => !r.read).length;
   const days: { day: number; list: Report[] }[] = [];
   for (const r of reports) {

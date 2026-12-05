@@ -4,7 +4,6 @@ import { DAYS, RANKS } from '../core/balance';
 import { customOf, nextPayment, nextRank, rankOf, salaries } from '../core/game';
 import { beerCap, dailyYield, foodCap, hungryTonight } from '../core/larder';
 import { goldCap, vaultFull } from '../core/vault';
-import { listNames } from './text';
 import { rankUnlocks } from '../core/ranks';
 import { dawnIn, shortDawn } from './when';
 import type { GameState, Report } from '../core/model';
@@ -20,9 +19,9 @@ import { potionIcon } from '../art/items';
 import { BufferImage } from './BufferImage';
 import { t } from '../textos';
 
-type Tip = 'oro' | 'rep';
-/** Lo que se despliega bajo la barra: la despensa, los almacenes o la semana. */
-type Pop = 'despensa' | 'almacen' | 'semana';
+type Tip = 'oro';
+/** Lo que se despliega bajo la barra: la fama, la despensa, los almacenes o la semana. */
+type Pop = 'fama' | 'despensa' | 'almacen' | 'semana';
 
 /**
  * Barra superior: día, nombre y rango del gremio, oro, reputación, comida, cerveza y próximo pago. Al tocar
@@ -118,15 +117,6 @@ export function Hud({
       cabe: goldCap(game),
       llena: vaultFull(game),
     }),
-    rep: nr
-      ? t('barra.hud.reputacion_con_el_gremio', {
-          fama: game.rep,
-          at: nr.at,
-          nombre: nr.name,
-          hay: opens.length > 0,
-          abre: listNames(opens),
-        })
-      : t('barra.hud.reputacion_ya_sois_el', { fama: game.rep }),
   };
   // Despensa y almacenes (F3) y la semana (I4).
   const foodMax = foodCap(game.building);
@@ -173,10 +163,10 @@ export function Hud({
           {capBar(game.gold / Math.max(1, goldCap(game)))}
         </button>
         <button
-          class="hud-stat"
-          aria-label={tips.rep}
-          aria-expanded={tip === 'rep'}
-          onClick={() => toggle('rep')}
+          class={`hud-stat ${pop === 'fama' ? 'is-open' : ''}`}
+          aria-label={t('barra.hud.fama', { fama: game.rep, hay: !!nr, at: nr?.at ?? 0 })}
+          aria-expanded={pop === 'fama'}
+          onClick={() => flip('fama')}
         >
           <span class="hud-num">
             <Icon name="star" size={16} />
@@ -192,11 +182,14 @@ export function Hud({
           aria-expanded={pop === 'despensa'}
           onClick={() => flip('despensa')}
         >
-          <Icon name="pan" size={16} />
-          <Counter value={game.food} />
-          <span class="hud-caret" aria-hidden="true">
-            ▾
+          <span class="hud-num">
+            <Icon name="pan" size={16} />
+            <Counter value={game.food} />
+            <span class="hud-caret" aria-hidden="true">
+              ▾
+            </span>
           </span>
+          {capBar(game.food / Math.max(1, foodMax))}
         </button>
         <button
           class={`hud-stat hud-pick ${matsFull ? 'warn' : ''} ${pop === 'almacen' ? 'is-open' : ''}`}
@@ -267,6 +260,35 @@ export function Hud({
           )}
         </div>
       </div>
+      {/* U7: la fama, con lo que falta para el siguiente rango y lo que abre (antes, una frase larga). */}
+      {pop === 'fama' && (
+        <div class="hud-pop" role="dialog" aria-label={t('barra.hud.fama_titulo')}>
+          <h5>{t('barra.hud.gremio_de', { nombre: rankOf(game).name })}</h5>
+          <div class="hud-res">
+            <Icon name="star" size={16} />
+            <span>
+              {nr ? t('barra.hud.fama_hasta', { nombre: nr.name }) : t('barra.hud.fama_titulo')}
+            </span>
+            <b>{nr ? `${game.rep}/${nr.at}` : game.rep}</b>
+            {capBar(nr ? game.rep / Math.max(1, nr.at) : 1)}
+          </div>
+          {nr ? (
+            opens.length > 0 && (
+              <>
+                <p class="hud-pop-line">{t('barra.hud.fama_abre', { nombre: nr.name })}</p>
+                <ul class="hud-opens">
+                  {opens.map((o) => (
+                    <li key={o}>{o}</li>
+                  ))}
+                </ul>
+              </>
+            )
+          ) : (
+            <p class="hud-pop-line">{t('barra.hud.reputacion_ya_sois_el', { fama: game.rep })}</p>
+          )}
+          <p class="hud-pop-line">{t('barra.hud.fama_como')}</p>
+        </div>
+      )}
       {pop === 'despensa' && (
         <div class="hud-pop" role="dialog" aria-label={t('barra.hud.despensa_titulo')}>
           <h5>{t('barra.hud.despensa_titulo')}</h5>
