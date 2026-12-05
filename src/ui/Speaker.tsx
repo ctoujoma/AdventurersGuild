@@ -82,7 +82,10 @@ export function Speaker({
   frame?: string;
   charcoal?: boolean;
   scale?: number;
-  /** El segundo de una conversación (a la derecha del texto): mira hacia el primero. */
+  /**
+   * Volteado: el de la izquierda de una conversación, para que mire hacia el otro (los retratos
+   * miran de serie a la izquierda).
+   */
   facing?: boolean;
 }) {
   return (

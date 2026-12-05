@@ -67,7 +67,8 @@ function host(game: GameState): Face | null {
 /**
  * Las dos caras del suceso, una a cada lado del texto: los dos que se pelean; o quien viene (el
  * buhonero, el noble, el bardo, el forastero, los aldeanos) y quien le atiende (el héroe que
- * saldría a ayudar o el camarero). Habla el de la izquierda. Sin una de las dos, una sola cara.
+ * saldría a ayudar o el camarero). Habla el de la izquierda, que se voltea para mirar al otro (los
+ * retratos miran de serie a la izquierda). Sin una de las dos, una sola cara.
  */
 export function faces(game: GameState, ev: PendingEvent): Face[] {
   const heroes = ev.who.map((id) => heroFace(game, id)).filter((f) => !!f);
@@ -91,9 +92,9 @@ export function EventCard({ game, event, onChoose }: Props) {
           <span class="eyebrow">{t('barra.eventcard.mientras_tanto_en_la')}</span>
           <div class="says-box">
             <div class={a ? `says ${b ? 'is-duo' : ''}` : ''}>
-              {a && <Speaker look={a.look} name={a.name} frame={a.frame} scale={2} />}
+              {a && <Speaker look={a.look} name={a.name} frame={a.frame} scale={2} facing={!!b} />}
               <Typed class="event-text" text={tx(event.text)} voice={a?.voice} />
-              {b && <Speaker look={b.look} name={b.name} frame={b.frame} scale={2} facing />}
+              {b && <Speaker look={b.look} name={b.name} frame={b.frame} scale={2} />}
             </div>
           </div>
           <div class="event-options">

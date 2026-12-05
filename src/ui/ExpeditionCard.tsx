@@ -29,7 +29,8 @@ interface Props {
 const marksOut = (h: Hero) => ({ ...marksOf(h), injured: healthOf(h) !== 'sano' });
 
 /**
- * El grupo en el marco de quien habla, todos (los heridos con su venda; los caídos, apagados):
+ * El grupo en el marco de quien habla, todos y volteados para mirar a lo que se encuentran (los
+ * heridos con su venda; los caídos, apagados):
  * uno solo, con su retrato entero y su nombre; dos o más, sus caras pequeñas juntas (hasta
  * cuatro) y «El grupo» en la placa.
  */
@@ -43,12 +44,13 @@ function PartyFaces({ heroes }: { heroes: Hero[] }) {
         name={h.name.split(' ')[0]!}
         frame={heroFrame(h)}
         scale={2}
+        facing
       />
     );
   }
   const names = heroes.map((h) => h.name.split(' ')[0]!).join(', ');
   return (
-    <span class="speaker is-party" role="img" aria-label={names}>
+    <span class="speaker is-party is-facing" role="img" aria-label={names}>
       <span class={`party-faces n-${Math.min(4, heroes.length)}`}>
         {heroes.slice(0, 4).map((h) => (
           <span key={h.id} class={hpOf(h) > 0 ? '' : 'is-down'}>

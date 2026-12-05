@@ -7885,7 +7885,8 @@ p.notebook-close {
   font-family: var(--pixel);
 }
 /* Dos caras, una a cada lado del texto (los dos que se pelean, el visitante y quien le atiende,
-   lo que sale al paso y quien lo cuenta): la de la derecha mira a la izquierda. Si no cabe el
+   el grupo y lo que se encuentra): la de la izquierda, volteada, para que se miren (los
+   retratos miran de serie a la izquierda). Si no cabe el
    texto entre las dos (el móvil), las dos arriba, frente a frente, y el texto debajo. */
 .says-box {
   container-type: inline-size;
