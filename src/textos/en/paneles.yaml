@@ -17,7 +17,7 @@ arcon:
   vacio_los_encargos_con: "Empty. Quests with “+ item” bring gear, and the workshops make it."
   nada_de_esta_ranura: "Nothing for this slot."
   equipo: "Gear"
-  toca_para_elegir_manten: "Tap to choose · press and hold to view"
+  toca_para_elegir_manten: "tap one to see it and give it to someone"
   quitar: "Remove"
   dar: "Give"
   vacio_joyas_reliquias_y: "Empty. Jewels, relics and other valuables end up here."
@@ -169,7 +169,8 @@ mail:
   carta: "Letter"
   repelido: "Repelled"
   saqueo: "Plundered"
-  dia: "day {dia}"
+  # U5: la cabecera de cada día del correo ({cuando}: 0 hoy, 1 ayer, otro).
+  dia_grupo: "{cuando, select, 0 {Today} 1 {Yesterday} other {Day {dia}}}"
   nuevo: "New"
   se_guardan_los_ultimos: "The last 50 reports are kept."
 map:

@@ -193,6 +193,8 @@ roomname:
   planta: "floor {n}"
 panel:
   cerrar: "Close"
+  # U1: la flecha de una hoja dentro de otra ({a}: adónde vuelve).
+  volver: "Back: {a}"
 sceneview:
   la_taberna_el_jarro: "The Broken Jug tavern. Drag to explore it and tap whatever you like."
   este_navegador_no_puede: "This browser can't draw the tavern (it lacks WebGL). Try another browser or enable hardware acceleration."

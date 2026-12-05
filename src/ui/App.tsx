@@ -268,6 +268,8 @@ export function App() {
   const [dragTip, setDragTip] = useState<{ text: string; ok: boolean; at: Point } | null>(null);
   const lastDrop = useRef<Drop | null>(null);
   const [focusFac, setFocusFac] = useState<keyof Facilities | null>(null);
+  /** U1: el gremio abierto en sus salas (la hoja de dentro, con «← El gremio»). */
+  const [gremioSalas, setGremioSalas] = useState(false);
   const [heroFilter, setHeroFilter] = useState<HeroFilter>('todos');
   /** Trabajador tocado en la escena: Tareas lo abre elegido. */
   const [crewFocus, setCrewFocus] = useState<string | null>(null);
@@ -677,6 +679,7 @@ export function App() {
     if (p === panel) return;
     audio.play(p ? 'open' : 'close');
     setPanel(p);
+    if (p === 'gremio') setGremioSalas(works.planning);
     // La primera vez que se abre el mapa con las expediciones abiertas, su tutorial corto.
     const g = gameRef.current;
     if (p === 'fuera' && g.expOpened && !g.tips?.includes('expediciones')) setExpIntro(true);
@@ -1202,6 +1205,21 @@ export function App() {
     // El tutorial de obras se lee dentro del modo obras.
     (obrasOn(game) || (!works.pick && !works.planning));
   // El suceso del amanecer también espera a que se cierre lo abierto (no lo tapa).
+  /** U1: el panel abierto debajo de una hoja (su nombre, para «←»); sin panel, la hoja va sola. */
+  const underTitle: string | undefined =
+    panel === 'tablon'
+      ? t('pantallas.app.tablon')
+      : panel === 'heroes'
+        ? t('pantallas.app.heroes_y_personal')
+        : panel === 'fuera'
+          ? t(mapWorld ? 'pantallas.app.mas_alla' : 'pantallas.app.la_comarca')
+          : panel === 'historial'
+            ? t('pantallas.app.historial_de_encargos')
+            : panel === 'sala' && roomId
+              ? ROOMS[works.view.building.rooms.find((r) => r.id === roomId)?.type ?? 'salon'].name
+              : panel === 'gremio'
+                ? t('pantallas.app.el_gremio')
+                : undefined;
   const eventHeld = !!game.event && busy;
   const pendingEvent = calm && !game.over && !busy ? (game.event ?? null) : null;
   // El tutorial guiado va antes que las notas sueltas del tío (y las sustituye mientras dura).
@@ -1960,6 +1978,7 @@ export function App() {
             title={
               ROOMS[works.view.building.rooms.find((r) => r.id === roomId)?.type ?? 'salon'].name
             }
+            half
             onClose={() => openPanel(null)}
           >
             <RoomPanel
@@ -1999,14 +2018,23 @@ export function App() {
           </Panel>
         )}
         {panel === 'gremio' && (
-          <Panel title={t('pantallas.app.el_gremio')} onClose={() => openPanel(null)}>
+          <Panel
+            title={gremioSalas ? t('pantallas.app.las_salas') : t('pantallas.app.el_gremio')}
+            back={
+              gremioSalas
+                ? { label: t('pantallas.app.el_gremio'), onBack: () => setGremioSalas(false) }
+                : undefined
+            }
+            onClose={() => openPanel(null)}
+          >
             <GremioPanel
+              salas={gremioSalas}
+              onSalas={setGremioSalas}
               game={works.view}
               focus={focusFac}
               onUpgrade={(k) =>
                 works.planning ? works.work({ type: 'upgrade', fac: k }) : upgrade(k)
               }
-              obrasFirst={works.planning}
               obras={
                 roomsLive ? (
                   <ObrasPanel
@@ -2047,6 +2075,7 @@ export function App() {
           <Panel
             title={t('pantallas.app.adornos')}
             low={gardenView}
+            back={{ label: t('pantallas.app.el_gremio'), onBack: () => openPanel('gremio') }}
             onClose={() => openPanel(null)}
           >
             <TabernaPanel
@@ -2087,20 +2116,32 @@ export function App() {
           </Panel>
         )}
         {panel === 'libro' && (
-          <Panel title={t('pantallas.app.libro_de_hazanas')} onClose={() => openPanel(null)}>
+          <Panel
+            title={t('pantallas.app.libro_de_hazanas')}
+            back={{ label: t('pantallas.app.el_gremio'), onBack: () => openPanel('gremio') }}
+            onClose={() => openPanel(null)}
+          >
             <LibroPanel game={game} records={records} onHistory={() => openHistory('libro')} />
           </Panel>
         )}
         {panel === 'bestiario' && (
-          <Panel title={t('bestiario.titulo')} onClose={() => openPanel(null)}>
+          <Panel
+            title={t('bestiario.titulo')}
+            back={{ label: t('pantallas.app.el_gremio'), onBack: () => openPanel('gremio') }}
+            onClose={() => openPanel(null)}
+          >
             <BestiaryPanel game={game} />
           </Panel>
         )}
         {panel === 'historial' && (
-          <Panel title={t('pantallas.app.historial_de_encargos')} onClose={() => openPanel(null)}>
-            <button class="back" onClick={() => openPanel(histFrom)}>
-              ← {histFrom === 'libro' ? t('pantallas.app.libro') : t('pantallas.app.tablon')}
-            </button>
+          <Panel
+            title={t('pantallas.app.historial_de_encargos')}
+            back={{
+              label: histFrom === 'libro' ? t('pantallas.app.libro') : t('pantallas.app.tablon'),
+              onBack: () => openPanel(histFrom),
+            }}
+            onClose={() => openPanel(null)}
+          >
             <HistoryPanel
               game={game}
               onTrip={(id) => {
@@ -2143,6 +2184,8 @@ export function App() {
             game={game}
             quest={openQuest}
             onClose={() => setQuestId(null)}
+            from={underTitle}
+            onCloseAll={underTitle ? () => openPanel(null) : undefined}
             onSend={(ids, unguard) => send(openQuest.id, ids, unguard)}
           />
         )}
@@ -2247,6 +2290,8 @@ export function App() {
             hero={cardHero}
             candidate={cardIsCandidate}
             onClose={() => setCard(null)}
+            from={underTitle}
+            onCloseAll={underTitle ? () => openPanel(null) : undefined}
             onHire={() => hire(cardHero.id)}
             onReject={() => {
               audio.play('close');

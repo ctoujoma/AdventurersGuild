@@ -32,11 +32,15 @@ import { lookOf, marksOf, memberOf, heroFrame } from './view';
 import { dawnIn, span } from './when';
 import { t, tx } from '../textos';
 import { SheetGrip } from './SheetGrip';
+import { SheetBar } from './SheetBar';
 
 interface Props {
   game: GameState;
   quest: Quest;
   onClose: () => void;
+  /** U1: el panel de debajo (su nombre): «←» vuelve a él y la X cierra todo (`onCloseAll`). */
+  from?: string;
+  onCloseAll?: () => void;
   /** `unguard`: alguno del grupo está de guardia y la deja para ir. */
   onSend: (ids: string[], unguard: boolean) => void;
 }
@@ -45,7 +49,7 @@ interface Props {
  * Ficha de un encargo, como hoja desde abajo: cifras en chapas, la historia plegada, el riesgo con
  * sus barras y quién va en una rejilla de retratos.
  */
-export function QuestSheet({ game, quest: q, onClose, onSend }: Props) {
+export function QuestSheet({ game, quest: q, onClose, from, onCloseAll, onSend }: Props) {
   const [sel, setSel] = useState<string[]>([]);
   const [warn, setWarn] = useState<string | null>(null);
   /** La historia del encargo, plegada a dos líneas hasta que se toca. */
@@ -152,14 +156,12 @@ export function QuestSheet({ game, quest: q, onClose, onSend }: Props) {
         aria-label={t('paneles.questsheet.encargo', { titulo: tx(q.title) })}
       >
         <SheetGrip onDown={onClose} />
-        <button
-          class="btn-icon herocard-x"
-          data-tut="cerrar"
-          aria-label={t('paneles.questsheet.cerrar')}
-          onClick={onClose}
-        >
-          <Icon name="close" size={14} />
-        </button>
+        <SheetBar
+          title={tx(q.title)}
+          back={from ? { label: from, onBack: onClose } : undefined}
+          onClose={onCloseAll ?? onClose}
+          closeLabel={t('paneles.questsheet.cerrar')}
+        />
         <div class="qs-scroll">
           <header class="qs-head">
             <span class="eyebrow">
@@ -174,7 +176,6 @@ export function QuestSheet({ game, quest: q, onClose, onSend }: Props) {
                     cliente: clientLabel(q.client),
                   })}
             </span>
-            <h3>{tx(q.title)}</h3>
           </header>
           <div class="chips qs-facts">
             <span class="fact" {...help(t('paneles.questsheet.paga_si_sale_bien'))}>

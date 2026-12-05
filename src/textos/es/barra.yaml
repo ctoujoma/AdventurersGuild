@@ -197,6 +197,8 @@ roomname:
   planta: "planta {n}"
 panel:
   cerrar: "Cerrar"
+  # U1: la flecha de una hoja dentro de otra ({a}: adónde vuelve).
+  volver: "Volver: {a}"
 sceneview:
   la_taberna_el_jarro: "La taberna El Jarro Partido. Arrastra para recorrerla y toca lo que quieras."
   este_navegador_no_puede: "Este navegador no puede pintar la taberna (le falta WebGL). Prueba con otro navegador o activa la aceleración por hardware."

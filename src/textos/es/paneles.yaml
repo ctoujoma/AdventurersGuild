@@ -21,7 +21,7 @@ arcon:
   vacio_los_encargos_con: "Vacío. Los encargos con «+ objeto» traen equipo, y los talleres lo hacen."
   nada_de_esta_ranura: "Nada de esta ranura."
   equipo: "Equipo"
-  toca_para_elegir_manten: "Toca para elegir · mantén pulsado para verlo"
+  toca_para_elegir_manten: "toca uno para verlo y dárselo a alguien"
   quitar: "Quitar"
   dar: "Dar"
   vacio_joyas_reliquias_y: "Vacío. Joyas, reliquias y demás cosas de valor acaban aquí."
@@ -173,7 +173,8 @@ mail:
   carta: "Carta"
   repelido: "Repelido"
   saqueo: "Saqueo"
-  dia: "día {dia}"
+  # U5: la cabecera de cada día del correo ({cuando}: 0 hoy, 1 ayer, otro).
+  dia_grupo: "{cuando, select, 0 {Hoy} 1 {Ayer} other {Día {dia}}}"
   nuevo: "Nuevo"
   se_guardan_los_ultimos: "Se guardan los últimos 50 informes."
 map:

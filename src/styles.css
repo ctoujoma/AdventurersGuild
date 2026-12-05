@@ -1731,6 +1731,41 @@ button:focus-visible {
   .sheet-grip {
     display: none;
   }
+  /* La columna de la derecha ya va de arriba abajo. */
+  .panel.is-tall {
+    height: auto;
+    max-height: none;
+  }
+}
+/* U1: la misma barra en las hojas (ficha de héroe, hoja del encargo), pegada arriba. */
+.sheet-bar {
+  flex: none;
+  margin: -10px -10px 8px;
+}
+.sheet-bar h2 {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--t-l);
+  line-height: 1.15;
+}
+.sheet-bar .rename-btn {
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-shadow: inherit;
+  text-align: left;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+/* U1: la flecha de una hoja dentro de otra, a la izquierda del título. */
+.panel-back {
+  margin-right: -4px;
+  font-family: var(--pixel);
+  font-size: var(--t-l);
+}
+.panel-back + h2 {
+  flex: 1;
 }
 
 /* ---------- Encargo: formar grupo ---------- */
@@ -2796,6 +2831,54 @@ button:focus-visible {
   flex: none;
 }
 
+/* U5: el sello dice cómo fue (color e icono): bien, a medias, mal, con bajas, carta. */
+.seal.seal-win {
+  background: var(--bien);
+  color: var(--white);
+}
+.seal.seal-mid {
+  background: var(--aviso);
+  color: var(--ink);
+}
+.seal.seal-lose {
+  background: var(--mal);
+  color: var(--white);
+}
+.seal.seal-baja {
+  background: var(--plum);
+  color: var(--coral, #f6757a);
+  box-shadow:
+    0 0 0 2px var(--mal),
+    0 0 0 4px var(--ink);
+}
+.seal.seal-carta {
+  background: var(--oak);
+  color: var(--sand);
+}
+.seal.seal-read {
+  opacity: 0.7;
+}
+.mail-day {
+  display: grid;
+  gap: 4px;
+}
+.mail-day-head {
+  margin: 4px 0 0;
+  font-family: var(--pixel);
+  font-size: var(--t-s);
+  font-weight: normal;
+  color: var(--text-soft);
+}
+.mail-all {
+  justify-self: end;
+}
+/* U1: la campana abierta, con el título y la X de los paneles. */
+.alerts-head {
+  position: sticky;
+  top: -8px;
+  z-index: 1;
+  margin: -8px -8px 8px;
+}
 .seal-read {
   background: var(--oak);
   color: var(--text-light);
@@ -6556,6 +6639,17 @@ select.crew-free {
   pointer-events: none;
 }
 
+/* U5: los informes nuevos, sin cifra: un punto (la cifra es solo de lo que pide actuar). */
+.alerts-dot {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 10px;
+  height: 10px;
+  background: var(--info);
+  box-shadow: 0 0 0 2px var(--ink);
+  pointer-events: none;
+}
 .alerts-bell.has-bad .alerts-count {
   background: var(--mal);
 }
@@ -9028,6 +9122,30 @@ div.item-count {
 .tier-pips {
   display: flex;
   gap: 4px;
+}
+.slot-pips {
+  display: flex;
+  gap: 2px;
+}
+.slot-pip {
+  display: inline-grid;
+  place-items: center;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 2px 6px;
+  font-family: var(--pixel);
+  font-size: var(--t-s);
+  color: var(--plum);
+  background: none;
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+.slot-pip[aria-pressed='true'] {
+  border-color: var(--gold);
+  background: rgba(254, 174, 52, 0.18);
+}
+.item-bar .item-tip-stats {
+  margin-top: 4px;
 }
 .tier-pip {
   display: inline-flex;
