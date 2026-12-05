@@ -4,19 +4,23 @@ import { matsMsg } from '../core/materials';
 import type { Material } from '../core/materials';
 import type { BossFight, ExpLine, ExpWeather, Heading } from '../core/model';
 import { t, tx, type Msg, type Txt } from '../textos';
+import { choiceOf } from './expChoice';
 import { ExpLogLine } from './ExpLogLine';
 import { glowClass } from './glow';
 import { Icon } from './icons';
 import { MatIcon } from './mats';
 import { PotionIcon } from './PotionIcon';
 
-/** Lo menor del día (el camino, la noche tranquila, lo que deciden solos): plegado. */
+/** Lo menor del día (el camino, la noche tranquila, «nadie dice nada»): plegado. */
 const MINOR = new Set<ExpLine['k']>(['camino', 'noche', 'eleccion']);
+/** Lo que va plegado en «N cosas más»; lo que salió de una decisión, nunca. */
+const minor = (l: ExpLine) => MINOR.has(l.k) && !l.fight && !l.g && !choiceOf(l);
+
 /** La última línea que cuenta algo (lo menor solo si no hay otra): la franja del visor grande. */
 export function lastNotable(log: ExpLine[]): { l: ExpLine; i: number } | null {
   for (let i = log.length - 1; i >= 0; i--) {
     const l = log[i];
-    if (!MINOR.has(l.k) || l.fight || l.g) return { l, i };
+    if (!minor(l)) return { l, i };
   }
   return log.length ? { l: log[log.length - 1], i: log.length - 1 } : null;
 }
@@ -134,12 +138,8 @@ export function ExpDiary({ log, heading, onWatch, now, freshFrom = Infinity }: P
         const fresh = d.lines.some((x) => x.i >= freshFrom);
         const plain = d.lines.map((x) => x.l);
         const found = chips(plain);
-        const main = d.lines.filter(
-          (x) => !found.used.has(x.l) && (!MINOR.has(x.l.k) || x.l.fight || x.l.g),
-        );
-        const minor = d.lines.filter(
-          (x) => !found.used.has(x.l) && MINOR.has(x.l.k) && !x.l.fight && !x.l.g,
-        );
+        const main = d.lines.filter((x) => !found.used.has(x.l) && !minor(x.l));
+        const folded = d.lines.filter((x) => !found.used.has(x.l) && minor(x.l));
         return (
           <section key={d.n} class={`diary-day ${fresh ? 'is-new' : ''}`}>
             <h5 class="diary-head">
@@ -166,11 +166,11 @@ export function ExpDiary({ log, heading, onWatch, now, freshFrom = Infinity }: P
                 ))}
               </div>
             )}
-            {minor.length > 0 && (
+            {folded.length > 0 && (
               <details class="diary-more">
-                <summary>{t('expediciones.diariodias.mas_cosas', { n: minor.length })}</summary>
+                <summary>{t('expediciones.diariodias.mas_cosas', { n: folded.length })}</summary>
                 <ol class="trip-log exp-log">
-                  {[...minor].reverse().map(({ l, i }) => (
+                  {[...folded].reverse().map(({ l, i }) => (
                     <ExpLogLine key={i} l={l} bare fresh={i >= freshFrom} />
                   ))}
                 </ol>

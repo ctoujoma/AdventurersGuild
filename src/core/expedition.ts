@@ -681,7 +681,7 @@ export const EXP_FOE_COUNT: Record<Heading, readonly number[]> = {
   ruinas: [3, 3, 3, 1],
 };
 /** El nombre del guardián (`n` 1, el segundo). */
-const guardName = (e: Expedition, n = 0): Txt =>
+export const guardName = (e: Expedition, n = 0): Txt =>
   msg(n ? `expediciones.guardianes.${e.heading}_2` : `expediciones.guardianes.${e.heading}`);
 
 /** La pelea de una expedición, ya armada: los que están en pie (y el que se les unió). */
