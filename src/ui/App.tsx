@@ -99,6 +99,7 @@ import { TutorialFocus } from './TutorialFocus';
 import { tutorialFocus } from './tutorialFocus';
 import { IntroLetter } from './IntroLetter';
 import {
+  letterDue,
   obrasOn,
   tutorialFrozen,
   tutorialOn,
@@ -236,8 +237,8 @@ export function App() {
   const [arconTab, setArconTab] = useState<ArconTab>('equipo');
   /** Sala tocada en la vista de salas (su ficha). */
   const [roomId, setRoomId] = useState<string | null>(null);
-  // Partida nueva: el día 1 se abre con la carta del tío.
-  const [dawnOpen, setDawnOpen] = useState(!saved);
+  // Partida nueva: el día 1 se abre con la carta del tío (también si se cerró el juego sin leerla).
+  const [dawnOpen, setDawnOpen] = useState(!saved || letterDue(saved));
   /** Con el juego abierto, el amanecer no tapa la pantalla: queda un botón para ver el parte. */
   const [dawnChip, setDawnChip] = useState<number | null>(null);
   /** La carta del amanecer se ha abierto desde ese botón (lo de la escena ya pasó). */
@@ -1136,7 +1137,8 @@ export function App() {
     setSaveMenu(false);
     setPanel(null);
     setCard(null);
-    setDawnOpen(false);
+    // Una partida con la carta del tío sin leer empieza por ella.
+    setDawnOpen(letterDue(s));
     setScreen('game');
     audio.play('open');
     toast(t('pantallas.app.partida_cargada_dia_monedas', { dia: s.day, oro: s.gold }));
@@ -2386,7 +2388,7 @@ export function App() {
             }}
           />
         )}
-        {dawnOpen && screen === 'game' && game.tutorial && !game.tutorial.letter && (
+        {dawnOpen && screen === 'game' && letterDue(game) && (
           <IntroLetter
             onOpen={() => {
               audio.play('open');
@@ -2400,7 +2402,7 @@ export function App() {
             }}
           />
         )}
-        {dawnOpen && screen === 'game' && !(game.tutorial && !game.tutorial.letter) && (
+        {dawnOpen && screen === 'game' && !letterDue(game) && (
           <Dawn
             day={game.day}
             away={awayDays || undefined}
