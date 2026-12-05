@@ -808,6 +808,7 @@ export function HeroCard({
                     return (
                       <button
                         key={sl}
+                        data-tut={`equipo-${sl}`}
                         class={`doll-slot gear-cell tier-${tierOf(it?.rarity)} ${it ? '' : 'is-empty'} ${better ? 'has-better' : ''}`}
                         aria-label={t('ficha.herocard.ranura', {
                           ranura: SLOT_NAMES[sl],
