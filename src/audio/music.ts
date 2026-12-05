@@ -6,7 +6,11 @@ import { t } from '../textos';
  * silencio. El motor (audio.ts) los baraja y cambia el arreglo cada vez que suena uno.
  */
 
-export type Mood = 'taberna' | 'libre' | 'tension' | 'asalto' | 'fiesta';
+/**
+ * Ambientes. `expedicion` (de viaje) y `combate` (pelea en la expedición) aún no se piden desde
+ * la interfaz: están listos para cuando se usen (`audio.setMood('expedicion')`).
+ */
+export type Mood = 'taberna' | 'libre' | 'tension' | 'asalto' | 'fiesta' | 'expedicion' | 'combate';
 export type Voice = 'laud' | 'flauta' | 'violin';
 
 export interface Tune {
@@ -86,6 +90,7 @@ const AEOLIAN_E = [4, 6, 7, 9, 11, 0, 2];
 const MAJOR_F = [5, 7, 9, 10, 0, 2, 4];
 const MIXO_A = [9, 11, 1, 2, 4, 6, 7];
 const MAJOR_C = [0, 2, 4, 5, 7, 9, 11];
+const PHRYGIAN_E = [4, 5, 7, 9, 11, 0, 2];
 
 function tune(
   name: string,
@@ -184,7 +189,7 @@ export const TUNES = {
     voice: 'laud',
     scale: PHRYGIAN_D,
     breath: 0,
-    repeats: 99,
+    repeats: 4,
     drum: 'X.xX.x',
     shaker: '.x.x.x',
     ostinato: 'D2 D3 A2 D3 Bb2 D3',
@@ -346,6 +351,97 @@ export const TUNES = {
     bass: `C3 G2 | G2 D3 | F2 C3 | G2 D3 | C3 G2 | G2 D3 | F2 C3 | C3 C3 |
            C3 G2 | G2 D3 | A2 E3 | G2 D3 | F2 C3 | F2 C3 | G2 D3 | C3 C3`,
   }),
+  // ---------- Expedición: de camino, lejos del gremio ----------
+  botas: tune(t('escena.music.botas_en_el_barro'), {
+    step: 0.22,
+    bar: 8,
+    voice: 'laud',
+    scale: MAJOR_D,
+    breath: 8,
+    repeats: 2,
+    parts: 2,
+    drum: 'X...x.x.',
+    score: `D4 . F#4 A4 D5 . A4 F#4 | G4 . B4 D5 E5 . D5 B4 | A4 . F#4 A4 B4 A4 G4 E4 | D4 . . . D4 . - . |
+            A4 . D5 . F#5 . E5 D5 | C#5 . E5 . A5 . G5 E5 | F#5 E5 D5 C#5 B4 . A4 G4 | F#4 E4 D4 E4 D4 . - .`,
+    bass: 'D3 A2 | G2 D3 | A2 E3 | D3 D3 | D3 A2 | A2 E3 | G2 D3 | D3 D3',
+  }),
+  vado: tune(t('escena.music.mas_alla_del_vado'), {
+    step: 0.36,
+    voice: 'flauta',
+    scale: AEOLIAN_E,
+    breath: 12,
+    repeats: 2,
+    parts: 2,
+    calm: true,
+    drone: true,
+    score: `E5 . . B4 . D5 | E5 . G5 F#5 . D5 | E5 . D5 B4 . A4 | B4 . . . . - |
+            G4 . A4 B4 . D5 | C5 . B4 A4 . G4 | F#4 . G4 A4 . F#4 | E4 . . . . -`,
+    bass: 'E2 B2 | E2 B2 | G2 D3 | B2 F#3 | G2 D3 | A2 E3 | D3 A2 | E2 E2',
+  }),
+  sendero: tune(t('escena.music.sendero_de_los_pinos'), {
+    step: 0.24,
+    voice: 'violin',
+    scale: MIXO_A,
+    breath: 6,
+    repeats: 2,
+    parts: 2,
+    drum: 'X..x..',
+    score: `A4 . C#5 E5 . A5 | G5 . E5 D5 . B4 | C#5 . A4 B4 . G4 | A4 . E4 A4 . - |
+            E5 . . F#5 . G5 | A5 . G5 F#5 . E5 | D5 . B4 G4 . B4 | A4 . . A4 . -`,
+    bass: 'A2 E3 | G2 D3 | A2 E3 | A2 A2 | A2 E3 | D3 A2 | G2 D3 | A2 A2',
+  }),
+  // ---------- Combate y tensión ----------
+  acero: tune(t('escena.music.choque_de_acero'), {
+    step: 0.16,
+    bar: 8,
+    voice: 'laud',
+    scale: PHRYGIAN_E,
+    breath: 0,
+    repeats: 4,
+    drum: 'X.x.X.xx',
+    shaker: '.x.x.x.x',
+    ostinato: 'E2 E3 E2 B2 E2 E3 F2 E3',
+    score: `E5 . B4 E5 F5 E5 D5 B4 | C5 . A4 C5 B4 . G4 . | A4 B4 C5 D5 E5 . F5 . | E5 . . . B4 . . - |
+            G5 . F5 E5 D5 . E5 F5 | E5 . D5 C5 B4 . A4 . | G4 A4 B4 C5 B4 A4 G4 F4 | E4 . . - E4 . - .`,
+    bass: 'E2 B2 | A2 E3 | F2 C3 | E2 B2 | C3 G2 | A2 E3 | D3 A2 | E2 E2',
+  }),
+  colmillos: tune(t('escena.music.colmillos_en_la_maleza'), {
+    step: 0.18,
+    voice: 'violin',
+    scale: DORIAN_D,
+    breath: 0,
+    repeats: 4,
+    drum: 'X.xX.x',
+    shaker: 'x.xx.x',
+    ostinato: 'D2 A2 D3 C3 A2 F2',
+    score: `D5 . F5 E5 D5 C5 | A4 . C5 D5 . A4 | F5 . E5 D5 C5 A4 | G4 . A4 . . - |
+            D5 . A4 D5 F5 G5 | A5 . G5 F5 E5 D5 | C5 A4 G4 E4 F4 G4 | D4 . . - D4 -`,
+    bass: 'D2 A2 | F2 C3 | D2 A2 | C3 G2 | D2 A2 | F2 C3 | C3 G2 | D2 D2',
+  }),
+  niebla: tune(t('escena.music.niebla_en_la_empalizada'), {
+    step: 0.34,
+    voice: 'flauta',
+    scale: AEOLIAN_A,
+    breath: 6,
+    repeats: 3,
+    drum: 'X.....',
+    ostinato: 'A2 E3 A2 F3 A2 E3',
+    score: `A4 . . . . . | C5 . B4 A4 . . | G4 . . E4 . . | A4 . . - . . |
+            F4 . G4 A4 . C5 | B4 . . G4 . . | E4 . F4 E4 . D4 | E4 . . - . .`,
+    bass: 'A2 E3 | F2 C3 | G2 D3 | A2 E3 | F2 C3 | G2 D3 | E2 B2 | E2 E2',
+  }),
+  victoria: tune(t('escena.music.victoria'), {
+    step: 0.16,
+    voice: 'laud',
+    scale: MAJOR_D,
+    breath: 4,
+    repeats: 1,
+    drone: true,
+    drum: 'X..X..',
+    score: `D5 . . A4 . D5 | F#5 . . . . - | E5 . F#5 G5 . E5 | F#5 . . . . - |
+            A5 . G5 F#5 . E5 | D5 . E5 F#5 . D5 | E5 . C#5 A4 . C#5 | D5 . . . . -`,
+    bass: 'D3 A2 | D3 A2 | A2 E3 | D3 A2 | D3 A2 | G2 D3 | A2 E3 | D3 D3',
+  }),
 } satisfies Record<string, Tune>;
 
 export type TuneId = keyof typeof TUNES;
@@ -380,9 +476,11 @@ export const PLAYLISTS: Record<Mood, TuneId[]> = {
     'carreta',
     'luna',
   ],
-  tension: ['antorchas'],
-  asalto: ['armas'],
-  fiesta: ['brindis'],
+  tension: ['antorchas', 'niebla'],
+  asalto: ['armas', 'acero'],
+  fiesta: ['brindis', 'victoria'],
+  expedicion: ['botas', 'vado', 'sendero'],
+  combate: ['acero', 'colmillos', 'armas'],
 };
 
 /** Nota de la escala a `steps` grados de distancia (para adornos y terceras). */

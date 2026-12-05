@@ -66,6 +66,9 @@ const STORAGE_KEY = 'jarro:sonido';
 const MUSIC_LEVEL = 0.55;
 const FIRE = { x: 346, y: 272 };
 
+/** La página no se ve (minimizada, otra pestaña, la app en segundo plano). */
+const hidden = () => typeof document !== 'undefined' && document.visibilityState === 'hidden';
+
 const midi = (n: number) => 440 * Math.pow(2, (n - 69) / 12);
 
 /** El filtro de la cámara lenta: frecuencia de corte abierto y cerrado (Hz). */
@@ -133,8 +136,16 @@ class AudioEngine {
   unlock(): void {
     if (!this.enabled) return;
     if (!this.ctx) this.boot();
-    else if (this.ctx.state === 'suspended') void this.ctx.resume();
+    else if (this.ctx.state === 'suspended' && !hidden()) void this.ctx.resume();
   }
+
+  /** Con el juego minimizado o en segundo plano, todo calla; al volver, sigue donde iba. */
+  private onVisibility = (): void => {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    if (hidden()) void ctx.suspend();
+    else if (this.enabled && ctx.state === 'suspended') void ctx.resume();
+  };
 
   toggle(): void {
     this.enabled = !this.enabled;
@@ -215,7 +226,7 @@ class AudioEngine {
     if (!ctx) return;
     // Fundido: baja, deja un respiro y entra el tema nuevo.
     const now = ctx.currentTime;
-    const gap = mood === 'asalto' || mood === 'fiesta' ? 0.25 : 0.7;
+    const gap = mood === 'asalto' || mood === 'combate' || mood === 'fiesta' ? 0.25 : 0.7;
     this.musicBus.gain.cancelScheduledValues(now);
     this.musicBus.gain.setTargetAtTime(0, now, 0.12);
     this.musicBus.gain.setTargetAtTime(this.musicLevel(), now + gap, 0.25);
@@ -570,6 +581,11 @@ class AudioEngine {
     if (!Ctor) return;
     const ctx = new Ctor();
     this.ctx = ctx;
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', this.onVisibility);
+      window.addEventListener('pagehide', this.onVisibility);
+      window.addEventListener('pageshow', this.onVisibility);
+    }
     this.master = ctx.createGain();
     this.master.gain.value = 0.9;
     const comp = ctx.createDynamicsCompressor();
@@ -693,6 +709,14 @@ class AudioEngine {
       if (this.musicStep >= len + tune.breath) {
         this.musicStep = 0;
         this.cur.rep++;
+        // La última vuelta, a veces, un tono más arriba (como quien remata la canción).
+        if (
+          tune.repeats > 1 &&
+          this.cur.rep === tune.repeats - 1 &&
+          !this.urgent() &&
+          Math.random() < 0.4
+        )
+          this.arr.tr += 2;
         if (this.cur.rep >= tune.repeats) {
           this.nextTune();
           if (this.restUntil > ctx.currentTime) return;
@@ -706,8 +730,8 @@ class AudioEngine {
       this.switchMood(this.returnTo);
       return;
     }
-    // En la taberna, a veces se calla un rato antes del siguiente.
-    const quiet = this.mood === 'taberna' || this.mood === 'libre';
+    // En la taberna (y de camino), a veces se calla un rato antes del siguiente.
+    const quiet = this.mood === 'taberna' || this.mood === 'libre' || this.mood === 'expedicion';
     if (quiet && this.ctx && Math.random() < 0.35)
       this.restUntil = this.nextNote + 8 + Math.random() * 14;
     this.start(this.pick(this.mood));
@@ -720,7 +744,9 @@ class AudioEngine {
   private pick(mood: Mood): TuneId {
     const list = PLAYLISTS[mood];
     if (list.length === 1) return list[0]!;
-    const fresh = list.filter((id) => !this.played.slice(-2).includes(id));
+    // Con pocos temas basta con no repetir el último.
+    const recent = this.played.slice(list.length > 2 ? -2 : -1);
+    const fresh = list.filter((id) => !recent.includes(id));
     const pool = fresh.length ? fresh : list;
     const evening = this.hour > 0.62;
     const weight = (id: TuneId) => (!!TUNES[id].calm === evening ? 3 : 1);
@@ -737,7 +763,7 @@ class AudioEngine {
     const tune = TUNES[id];
     this.cur = { id, rep: 0 };
     this.played = [...this.played.slice(-3), id];
-    const urgent = this.mood === 'asalto' || this.mood === 'tension' || this.mood === 'fiesta';
+    const urgent = this.urgent();
     const pick = <T>(list: T[]) => list[Math.floor(Math.random() * list.length)]!;
     // La mitad de las veces, con su instrumento; si no, otro al frente.
     const others: Voice[] = (['laud', 'flauta', 'violin'] as Voice[]).filter(
@@ -750,6 +776,12 @@ class AudioEngine {
           tempo: 0.94 + Math.random() * 0.12,
           lead: Math.random() < 0.5 ? tune.voice : pick(others),
         };
+  }
+
+  /** Ambientes de prisa: el tema suena siempre en su tono, su tempo y con su instrumento. */
+  private urgent(): boolean {
+    const m = this.mood;
+    return m === 'asalto' || m === 'combate' || m === 'tension' || m === 'fiesta';
   }
 
   /** Corcheas que dura la nota en `s` (hasta la siguiente nota o silencio). */
@@ -818,6 +850,11 @@ class AudioEngine {
     const d = tune.drum?.[inBar];
     if (d === 'X') this.drum(t, 0.16);
     else if (d === 'x') this.drum(t, 0.08);
+    else if (!tune.drum && !tune.calm && rep > 0) {
+      // Temas alegres sin percusión: desde la segunda vuelta entra un pandero suave.
+      if (inBar === 0) this.drum(t, 0.07);
+      else if (inBar === half) this.drum(t, 0.045);
+    }
     if (tune.shaker?.[inBar] === 'x') this.shaker(t, 0.03);
   }
 
