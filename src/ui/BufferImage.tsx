@@ -15,11 +15,18 @@ export function BufferImage({ buf, scale = 2, label, class: cls }: Props) {
   useEffect(() => {
     const c = ref.current;
     if (!c) return;
-    c.width = buf.w;
-    c.height = buf.h;
-    const ctx = c.getContext('2d')!;
-    ctx.clearRect(0, 0, buf.w, buf.h);
-    ctx.drawImage(bufferCanvas(buf), 0, 0);
+    const draw = () => {
+      c.width = buf.w;
+      c.height = buf.h;
+      const ctx = c.getContext('2d');
+      if (!ctx) return;
+      ctx.clearRect(0, 0, buf.w, buf.h);
+      ctx.drawImage(bufferCanvas(buf), 0, 0);
+    };
+    draw();
+    // Con poca memoria el navegador puede vaciar el lienzo; al devolverlo, se vuelve a pintar.
+    c.addEventListener('contextrestored', draw);
+    return () => c.removeEventListener('contextrestored', draw);
   }, [buf]);
   return (
     <canvas
