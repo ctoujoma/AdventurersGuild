@@ -924,15 +924,25 @@ export function App() {
   });
   useBackButton(overlayOpen, closeTop);
 
-  // Música según lo que pasa: la pelea, un asalto anunciado, el modo libre o la taberna.
-  const mood: Mood =
-    raiding || watching
-      ? 'asalto'
+  // Música según lo que pasa: la pelea, un asalto anunciado, el visor de una expedición (de viaje,
+  // o de combate si pelean ahora o se ve una pelea suya), el modo libre o la taberna.
+  const viewing = expId ? game.expeditions?.find((x) => x.id === expId) : undefined;
+  const fightingNow = !!viewing?.log.some((l) => l.k === 'pelea' && l.h === viewing.hours);
+  const mood: Mood = raiding
+    ? 'asalto'
+    : watching
+      ? expOf(watching.fight)
+        ? 'combate'
+        : 'asalto'
       : game.raid?.warned
         ? 'tension'
-        : game.mode === 'libre'
-          ? 'libre'
-          : 'taberna';
+        : viewing
+          ? fightingNow
+            ? 'combate'
+            : 'expedicion'
+          : game.mode === 'libre'
+            ? 'libre'
+            : 'taberna';
   useEffect(() => audio.setMood(mood), [mood]);
 
   /** Deja la pantalla libre: solo para lo que de verdad debe cortar (asalto, cobro, fin de partida). */

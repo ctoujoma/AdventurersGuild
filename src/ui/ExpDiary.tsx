@@ -12,6 +12,15 @@ import { PotionIcon } from './PotionIcon';
 
 /** Lo menor del día (el camino, la noche tranquila, lo que deciden solos): plegado. */
 const MINOR = new Set<ExpLine['k']>(['camino', 'noche', 'eleccion']);
+/** La última línea que cuenta algo (lo menor solo si no hay otra): la franja del visor grande. */
+export function lastNotable(log: ExpLine[]): { l: ExpLine; i: number } | null {
+  for (let i = log.length - 1; i >= 0; i--) {
+    const l = log[i];
+    if (!MINOR.has(l.k) || l.fight || l.g) return { l, i };
+  }
+  return log.length ? { l: log[log.length - 1], i: log.length - 1 } : null;
+}
+
 const SKY_KEY = 'expediciones.diario.tiempo.';
 
 interface Day {
