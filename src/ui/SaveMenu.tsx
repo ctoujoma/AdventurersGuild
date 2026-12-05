@@ -3,6 +3,7 @@ import type { GameState } from '../core/model';
 import { exportSave, parseSave, saveFileName } from '../platform/storage';
 import { Icon } from './icons';
 import { t } from '../textos';
+import { SheetGrip } from './SheetGrip';
 
 /** Lo mínimo del visor de claude.ai para ofrecer un archivo (capacidad `downloads`). */
 interface Host {
@@ -91,6 +92,7 @@ export function SaveMenu({ game, onLoad, onClose }: Props) {
         onClick={(e) => e.stopPropagation()}
         aria-label={t('pantallas.savemenu.guardar_y_cargar_partida')}
       >
+        <SheetGrip onDown={onClose} />
         <button
           class="btn-icon herocard-x"
           data-tut="cerrar"

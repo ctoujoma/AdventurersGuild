@@ -886,11 +886,12 @@ export function RoomPanel({
             <LevelTable now={nowText} next={nextText} nextLabel={nextLabel} />
             {why && <p class="qs-warn">{why}</p>}
             <div class="room-ask-btns">
-              <button class="btn btn-wood" onClick={() => setAsking(null)}>
+              <button class="btn btn-wood" data-tut="cerrar" onClick={() => setAsking(null)}>
                 {t('paneles.room.cancelar')}
               </button>
               <button
                 class="btn btn-gold"
+                data-tut={`mejorar-ok-${room.type}`}
                 disabled={!!why}
                 onClick={() => {
                   setAsking(null);

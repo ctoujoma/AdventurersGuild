@@ -31,6 +31,7 @@ import { listNames } from './text';
 import { lookOf, marksOf, memberOf, heroFrame } from './view';
 import { dawnIn, span } from './when';
 import { t, tx } from '../textos';
+import { SheetGrip } from './SheetGrip';
 
 interface Props {
   game: GameState;
@@ -150,6 +151,7 @@ export function QuestSheet({ game, quest: q, onClose, onSend }: Props) {
         onClick={(e) => e.stopPropagation()}
         aria-label={t('paneles.questsheet.encargo', { titulo: tx(q.title) })}
       >
+        <SheetGrip onDown={onClose} />
         <button
           class="btn-icon herocard-x"
           data-tut="cerrar"

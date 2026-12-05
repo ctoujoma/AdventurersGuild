@@ -410,6 +410,7 @@ sucesos:
       mal: "A branch snaps: {enemigos} is on them, and {herido} takes a heavy blow before they get away."
 carta:
   titulo: "{que, mayus}"
+  donde: "{rumbo, select, bosque {In the forest} sierra {In the mountains} marismas {In the marshes} other {In the ruins}} · day {dia}"
   espera: "{sitio, select, si {They wait at the door until tomorrow} other {They wait until nightfall}}: {horas, plural, one {# hour left} other {# hours left}}."
   espera_guardian: "They hold still, eyes on it, until tomorrow: {horas, plural, one {# hour left} other {# hours left}}. If you say nothing, they fight."
   silenciar: "Mute this expedition"

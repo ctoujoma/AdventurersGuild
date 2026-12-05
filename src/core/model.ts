@@ -733,6 +733,8 @@ export interface DawnEvent {
   big?: boolean;
   /** Un hallazgo de una expedición: su brillo (suena y se ve según la rareza). */
   glow?: Glow;
+  /** La expedición que espera respuesta: tocar el aviso abre su visor. */
+  exp?: string;
 }
 
 export interface Custom {
@@ -1103,7 +1105,7 @@ export interface GameState {
   /** Rumor que se oye ahora en la barra (solo con el juego abierto). */
   rumor?: Rumor;
   /** Lo último que ha pasado con los incidentes, para el aviso de la interfaz (de paso). */
-  incidentNews?: { t: Txt; k: ChipKind; glow?: Glow }[];
+  incidentNews?: { t: Txt; k: ChipKind; glow?: Glow; exp?: string }[];
   /** Rango más alto ya anunciado (para avisar al subir; ver `core/ranks.ts`). */
   rankSeen?: number;
   /** Noches seguidas sin nadie fuera de encargo (la comarca se olvida del gremio). */

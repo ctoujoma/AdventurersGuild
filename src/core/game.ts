@@ -1088,6 +1088,7 @@ function reduceAction(state: GameState, action: Action): GameState {
           t: n.t,
           k: n.k ?? ('good' as const),
           ...('glow' in n && n.glow ? { glow: n.glow as Glow } : {}),
+          ...('exp' in n && n.exp ? { exp: n.exp as string } : {}),
         })),
       ];
       g.next.incidentNews = all.length ? all : undefined;

@@ -277,6 +277,18 @@ class AudioEngine {
     }
   }
 
+  /**
+   * La voz de quien habla (I1): un golpecito corto por cada pocas letras que se escriben, a la
+   * altura de cada uno (Fausto, grave; Merlo, nasal; los héroes, según quién).
+   */
+  speak(pitch: number, volume = 0.5): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.enabled) return;
+    const t = ctx.currentTime + 0.005;
+    const f = pitch * (1 + (Math.random() - 0.5) * 0.12);
+    this.tone('square', f, f * 0.85, t, 0.035, 0.018 * volume);
+  }
+
   /** Cuánto se afinan arriba o abajo los efectos que suenan ahora (ver `play`). */
   private detune = 1;
 

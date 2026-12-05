@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { Icon } from './icons';
+import { SheetGrip } from './SheetGrip';
 import { t } from '../textos';
 
 interface Props {
@@ -18,6 +19,8 @@ interface Props {
 export function Panel({ title, onClose, variant = 'paper', full, low, children }: Props) {
   // Al cerrar, baja antes de desaparecer.
   const [leaving, setLeaving] = useState(false);
+  // I3: en el móvil, arrastrada hacia arriba se abre entera (dos topes: media y entera).
+  const [tall, setTall] = useState(false);
   const close = () => {
     if (leaving) return;
     setLeaving(true);
@@ -25,9 +28,13 @@ export function Panel({ title, onClose, variant = 'paper', full, low, children }
   };
   return (
     <section
-      class={`panel panel-${variant} ${full ? 'panel-full' : ''} ${low ? 'panel-low' : ''} ${leaving ? 'panel-leave' : ''}`}
+      class={`panel panel-${variant} ${full ? 'panel-full' : ''} ${low ? 'panel-low' : ''} ${leaving ? 'panel-leave' : ''} ${tall ? 'is-tall' : ''}`}
       aria-label={title}
     >
+      <SheetGrip
+        onDown={() => (tall ? setTall(false) : close())}
+        onUp={full ? undefined : () => setTall(true)}
+      />
       <header class="panel-head">
         <h2>{title}</h2>
         <button

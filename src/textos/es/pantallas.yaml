@@ -173,6 +173,7 @@ dawn:
   de: "· {pagina} de {paginas}"
   han_pasado: "{away, plural, one {Ha pasado un día} other {Han pasado # días}} · día {dia}"
 tutorialnote:
+  fausto: "Fausto"
   seguir: "Seguir"
   saltar_hasta_que_vuelvan: "Saltar hasta que vuelvan"
   pasar_la_noche: "Pasar la noche"
