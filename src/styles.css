@@ -280,7 +280,7 @@ button:focus-visible {
 }
 
 .hud-stat.danger b {
-  color: var(--red);
+  color: var(--text-bad);
   animation: blink 1s steps(2) infinite;
 }
 
@@ -1063,11 +1063,11 @@ button:focus-visible {
 }
 
 .pill-ok {
-  background: var(--leaf);
+  background: var(--bien);
 }
 
 .pill-herido {
-  background: var(--wine);
+  background: var(--mal);
 }
 
 .pill-mision {
@@ -1179,11 +1179,11 @@ button:focus-visible {
 }
 .note-skill.ok {
   background: rgba(99, 199, 77, 0.35);
-  box-shadow: inset 0 0 0 1px var(--leaf);
+  box-shadow: inset 0 0 0 1px var(--bien);
 }
 .note-skill.low {
   background: rgba(228, 59, 68, 0.25);
-  box-shadow: inset 0 0 0 1px var(--wine);
+  box-shadow: inset 0 0 0 1px var(--mal);
 }
 .note-chance {
   margin-left: auto;
@@ -1264,15 +1264,15 @@ button:focus-visible {
 }
 
 .danger-bajo {
-  background: var(--leaf);
+  background: var(--bien);
 }
 
 .danger-medio {
-  background: var(--orange);
+  background: var(--aviso);
 }
 
 .danger-alto {
-  background: var(--red);
+  background: var(--mal);
 }
 
 .danger-x {
@@ -1890,7 +1890,7 @@ button:focus-visible {
 }
 
 .cbar .track i.ok {
-  background: var(--leaf);
+  background: var(--bien);
 }
 
 .cbar .track i.close {
@@ -1898,7 +1898,7 @@ button:focus-visible {
 }
 
 .cbar .track i.low {
-  background: var(--red);
+  background: var(--mal);
 }
 
 .cbar .track b {
@@ -2100,7 +2100,7 @@ button:focus-visible {
 
 /* La seguridad y la amenaza, en chapas (su explicación, manteniendo pulsado). */
 .fact-alert {
-  background: var(--wine);
+  background: var(--mal);
   color: var(--white);
 }
 
@@ -2722,7 +2722,7 @@ button:focus-visible {
 }
 
 .ev-good::before {
-  background: var(--leaf);
+  background: var(--bien);
 }
 
 /* Encabezado de cada día en la carta de «Mientras no estabas». */
@@ -2741,7 +2741,7 @@ button:focus-visible {
 }
 
 .ev-bad::before {
-  background: var(--red);
+  background: var(--mal);
 }
 
 .ev-warn::before {
@@ -2860,11 +2860,11 @@ button:focus-visible {
 }
 
 .chip-good {
-  background: var(--leaf);
+  background: var(--bien);
 }
 
 .chip-bad {
-  background: var(--wine);
+  background: var(--mal);
 }
 
 .chip-warn {
@@ -2924,7 +2924,7 @@ button:focus-visible {
 }
 
 .outcome-pill.outcome-win {
-  background: var(--leaf);
+  background: var(--bien);
 }
 
 .outcome-pill.outcome-mid {
@@ -2932,7 +2932,7 @@ button:focus-visible {
 }
 
 .outcome-pill.outcome-lose {
-  background: var(--wine);
+  background: var(--mal);
 }
 
 .track {
@@ -2989,7 +2989,7 @@ button:focus-visible {
 }
 
 .meter .track i.ok {
-  background: var(--leaf);
+  background: var(--bien);
 }
 
 .meter .track i.mid {
@@ -2997,7 +2997,7 @@ button:focus-visible {
 }
 
 .meter .track i.low {
-  background: var(--red);
+  background: var(--mal);
 }
 
 .attrs {
@@ -3248,17 +3248,17 @@ button.trait[aria-pressed='true'] {
 
 /* ---------- Fase 3a: habilidades de clase y moral ---------- */
 .pill-request {
-  background: var(--orange);
+  background: var(--aviso);
   color: var(--ink);
 }
 .pill-animado {
-  background: var(--leaf);
+  background: var(--bien);
 }
 .pill-desanimado {
   background: var(--steel);
 }
 .pill-harto {
-  background: var(--wine);
+  background: var(--mal);
 }
 .request {
   display: flex;
@@ -3267,7 +3267,7 @@ button.trait[aria-pressed='true'] {
   padding: 8px;
   font-size: var(--t-m);
   background: rgba(247, 118, 34, 0.14);
-  box-shadow: 0 0 0 2px var(--orange);
+  box-shadow: 0 0 0 2px var(--aviso);
 }
 .mood.up {
   color: var(--text-good);
@@ -4057,7 +4057,7 @@ button.trait[aria-pressed='true'] {
       calc(-50% - 14px * var(--inv, 1))
     )
     scale(var(--inv, 1));
-  background: var(--leaf);
+  background: var(--bien);
   border-radius: 50% 50% 50% 0;
 }
 /* Lo que se ve pequeño se toca grande: 32 px alrededor (U14). */
@@ -4078,11 +4078,11 @@ button.trait[aria-pressed='true'] {
   color: var(--ink);
 }
 .map-pin.danger-alto {
-  background: var(--orange);
+  background: var(--aviso);
   color: var(--ink);
 }
 .map-pin.danger-letal {
-  background: var(--red);
+  background: var(--mal);
 }
 .map-pin.danger-x {
   background: var(--grape, #68386c);
@@ -4221,10 +4221,10 @@ button.trait[aria-pressed='true'] {
   cursor: pointer;
 }
 .map-threat-trend.up {
-  color: var(--red);
+  color: var(--text-bad);
 }
 .map-threat-trend.down {
-  color: var(--leaf);
+  color: var(--text-good);
 }
 .map-threat-more {
   display: inline-grid;
@@ -5222,11 +5222,11 @@ button.trait[aria-pressed='true'] {
 
 /* Oro y reputación que suben o bajan. */
 .count-up {
-  color: var(--lime, #63c74d);
+  color: var(--text-good);
   text-shadow: 0 0 6px rgba(99, 199, 77, 0.6);
 }
 .count-down {
-  color: var(--coral, #f6757a);
+  color: var(--text-bad);
   text-shadow: 0 0 6px rgba(246, 117, 122, 0.6);
 }
 
@@ -5512,7 +5512,7 @@ textarea:focus-visible,
   place-items: center;
   width: 14px;
   height: 14px;
-  background: var(--leaf);
+  background: var(--bien);
 }
 .mc-lost i {
   display: inline-grid;
@@ -5674,7 +5674,7 @@ textarea:focus-visible,
 }
 .bossfight-party .fate-muerto,
 .bossfight-party .fate-desaparecido {
-  color: var(--red);
+  color: var(--text-bad);
   text-decoration: line-through;
 }
 .bossfight-result {
@@ -5686,7 +5686,7 @@ textarea:focus-visible,
   color: var(--lemon);
 }
 .bossfight-result.lost {
-  color: var(--red);
+  color: var(--text-bad);
 }
 @media (orientation: landscape) and (max-height: 500px) {
   /*
@@ -6466,7 +6466,7 @@ select.crew-free {
 .incident-bar i {
   display: block;
   height: 100%;
-  background: var(--red);
+  background: var(--mal);
 }
 
 .incident-choices {
@@ -6557,15 +6557,15 @@ select.crew-free {
 }
 
 .alerts-bell.has-bad .alerts-count {
-  background: var(--red);
+  background: var(--mal);
 }
 
 .alerts-bell.has-warn .alerts-count {
-  background: var(--orange);
+  background: var(--aviso);
 }
 
 .alerts-bell.has-good .alerts-count {
-  background: var(--leaf);
+  background: var(--bien);
 }
 
 .alerts-bell.is-ringing .alerts-count {
@@ -6577,7 +6577,7 @@ select.crew-free {
   content: '';
   position: absolute;
   inset: -2px;
-  box-shadow: 0 0 0 2px var(--red);
+  box-shadow: 0 0 0 2px var(--mal);
   animation: count-ping 1.6s ease-out infinite;
 }
 
@@ -10254,11 +10254,11 @@ div.item-count {
   background: var(--red);
 }
 .life-leve .row-sub {
-  color: #9a5a10;
+  color: var(--text-aviso);
 }
 .life-grave .row-sub,
 .life-suelo .row-sub {
-  color: var(--red);
+  color: var(--text-bad);
 }
 
 /* Versión nueva publicada: aviso fijo arriba (no se apaga) que recarga al tocarlo. */
@@ -10400,7 +10400,7 @@ div.item-count {
   color: #ffd35a;
 }
 .exp-replay-end.is-lost b {
-  color: #ff8a7a;
+  color: var(--text-bad);
 }
 .exp-replay-acts {
   display: flex;

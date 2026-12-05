@@ -15,11 +15,9 @@ Rama `claude/compassionate-maxwell-wh6cq2`, un PR. Estado: ☐ por hacer · ◐ 
 - ☑ **F4** Avisos de la escena (mensajero, «+4» de recoger, rumor, taller) pegados al borde con
   flecha cuando su sala no se ve; tocar lleva la cámara. Lo urgente late.
   En `ui/edgeMark.ts` (`placeMark`, `atEdge`); respeta la barra del día y el consejo de abajo.
-- ◐ **F6** Con nota del tutorial, ningún otro cartel (`hint-toast`); notas cortas, sin cursiva
-  en el texto largo y lo que se pide en negrita.
-  Hecho: cartel fuera con nota del tutorial, sin cursiva, lo que se pide en negrita (`*…*` en
-  `tutorial.yaml`, `marked()` en `TutorialNote.tsx`). Sin hacer: acortar las notas a dos frases
-  (preguntar al usuario: es la voz de Fausto).
+- ☑ **F6** Con nota del tutorial, ningún otro cartel (`hint-toast`); notas cortas, sin cursiva
+  en el texto largo y lo que se pide en negrita (`*…*` en `tutorial.yaml`, `marked()` en
+  `TutorialNote.tsx`). Notas acortadas a dos frases como mucho (5 dic), con la voz de Fausto.
 - ☑ **U4** Botones de la escena ocultos en el móvil con un panel abierto; «Volver a la sala» →
   «Centrar la taberna»; en obras manda la cinta (sin martillo duplicado).
 - ☑ **U8** Reloj: velocidad como botón de avance (▶ ×1, ▶▶ ×2…), cuenta atrás con sol o luna.
@@ -40,12 +38,14 @@ Rama `claude/compassionate-maxwell-wh6cq2`, un PR. Estado: ☐ por hacer · ◐ 
   Quedan a propósito por debajo: la flecha de la barra (`.hud-caret`), los avisos de la barra
   (`.hud-ev`) y las pestañas en cristal (Silkscreen a 11 px es su tamaño de letra pixel).
   Sin cursiva: la historia del encargo (`.qs-story`) y la descripción de objetos.
-- ◐ **V1** Un color, un significado: tokens `bien / aviso / mal / info`, el oro para acción y
+- ☑ **V1** Un color, un significado: tokens `bien / aviso / mal / info`, el oro para acción y
   dinero; «lleno» en ámbar; «Nuevo» en info; probabilidad en tres colores.
-  Hecho: los tokens en `:root` (`--bien`, `--aviso`, `--mal`, `--info`, y `--text-aviso` para la
-  letra), el riesgo en tres colores, «Nuevo» en info, «Último día» y «lleno» en ámbar.
-  Queda para la tanda 4 (V2): repasar los ~100 usos sueltos de rojo y verde (rasgo malo, sala
-  rota, «Mejora:» con flecha en vez de verde…).
+  Tokens en `:root` (`--bien`, `--aviso`, `--mal`, `--info`; letra: `--text-good`,
+  `--text-aviso`, `--text-bad`). Repaso del 5 dic: chapas, píldoras, barras de medida, avisos
+  de la campana, riesgo de mapa y tablón, contadores que suben o bajan, «perdida» de peleas y
+  vida baja, a los tokens. Quedan a propósito con su color: las barras de vida (su escala
+  propia, verde lima), lo decorativo (chinchetas, sellos de cera, hilo rojo del mapa, placa del
+  título) y los avisos de cantidad (globos rojos: piden atención, no dicen «mal»).
 
 ## Tanda 0 · Probar lo grande
 
@@ -89,11 +89,14 @@ Regla para lo que venga: todo botón nuevo que haga falta en un paso del tutoria
 
 ## Apuntado (5 dic, del usuario)
 
-- ☐ **Decisiones de las expediciones:** revisar y mejorar cómo se muestran (`ExpeditionCard.tsx`).
-  Visto al probar I1: la cabecera es aún un marcador (degradado y una estrella, falta la
-  ilustración), las opciones que no se pueden hacer salen tachadas y apagadas con el motivo en
-  mayúsculas, el «Seguro» en chapa verde casi no se lee, y la carta queda arriba del visor sin
-  nada que la una al diario.
+- ☑ **Decisiones de las expediciones** (5 dic, `ExpeditionCard.tsx`): sin el marcador de
+  cabecera (el sitio ya lo dibuja el visor, encima); «Esperan tu respuesta» como antetítulo; las
+  opciones que se pueden, primero; las que no, apagadas con candado y el motivo en letra normal
+  (sin tachar ni mayúsculas); el riesgo en palabras y color (bien, aviso, mal), sin chapa; la
+  barra del plazo en ámbar cuando queda poco. Al contestar, la carta deja «Lo que ha pasado» (en
+  la ficha y en la franja del visor grande) con «Ver el diario»; en el diario, lo que salió de
+  una decisión ya no va plegado y lleva delante la opción elegida (`ui/expChoice.ts`).
+  Si el agente de arte hace ilustraciones de sucesos, tendrían sitio encima del título.
 - ☑ **El aviso flotante lleva a la decisión:** el cartel que sale en la escena cuando una
   expedición pide respuesta ahora se toca y abre su visor con la carta (`DawnEvent.exp`; dura
   9 s en vez de 5 y lleva una flecha).
