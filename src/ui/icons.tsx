@@ -248,6 +248,16 @@ const ICONS = {
     'kgk.....',
     'kk......',
   ],
+  pausa: [
+    'kkk..kkk',
+    'kGk..kGk',
+    'kGk..kGk',
+    'kgk..kgk',
+    'kgk..kgk',
+    'kgk..kgk',
+    'kgk..kgk',
+    'kkk..kkk',
+  ],
   moon: [
     '...kkkk...',
     '..kGGGk...',

@@ -124,6 +124,7 @@ import { useWorks } from './works';
 import { LOCKED, worksOpen } from '../core/rooms';
 import { ROOMS } from '../data/rooms';
 import { AwayList } from './AwayList';
+import { ExpAskMark } from './ExpAskMark';
 import { useWide } from './useWide';
 import { TabBar, type TabId } from './TabBar';
 import type { BellView } from './AlertBell';
@@ -216,6 +217,15 @@ export function App() {
   useEffect(() => {
     if (panel !== 'fuera') setMapWorld(false);
   }, [panel]);
+  // I8: todo botón vibra un poco al pulsarlo en el móvil (si la vibración está puesta).
+  useEffect(() => {
+    const tap = (e: PointerEvent) => {
+      const b = (e.target as Element | null)?.closest?.('button, [role="button"]');
+      if (b && !(b as HTMLButtonElement).disabled) haptic('select');
+    };
+    window.addEventListener('pointerdown', tap, { passive: true });
+    return () => window.removeEventListener('pointerdown', tap);
+  }, []);
   /** La despedida de una expedición en la escena (EX13): unos 4 s antes de abrir su visor. */
   const [bye, setBye] = useState<string | null>(null);
   /** El tutorial corto de las expediciones (tras la carta del veterano o al abrir el mapa). */
@@ -761,7 +771,7 @@ export function App() {
   };
 
   /** Manda un grupo: la nota sale del tablón y los héroes cruzan la puerta. */
-  const send = (qid: string, ids: string[], unguard = false) => {
+  const send = (qid: string, ids: string[], unguard = false, stay = false) => {
     const q = game.quests.find((x) => x.id === qid);
     if (!q) return;
     const before = gameRef.current;
@@ -771,8 +781,11 @@ export function App() {
     const names = listNames(ids.map((id) => game.heroes.find((h) => h.id === id)?.name ?? ''));
     audio.play('depart');
     setQuestId(null);
-    setPanel(null);
-    scene.current?.focus('puerta');
+    // I7: desde la bandeja del tablón, el tablón sigue abierto (para mandar a otro grupo).
+    if (!stay) {
+      setPanel(null);
+      scene.current?.focus('puerta');
+    }
     toast(
       t('pantallas.app.hacia_vuelta', {
         names,
@@ -1154,6 +1167,9 @@ export function App() {
   const openQuest = game.quests.find((q) => q.id === questId) ?? null;
   const openTrip = game.missions.find((m) => m.id === tripId) ?? null;
   const openExp = game.expeditions?.find((x) => x.id === expId) ?? null;
+  // M9: la expedición que espera respuesta, con su globo sobre la puerta (el recibidor).
+  const askExp = game.expeditions?.find((x) => !!x.pending) ?? null;
+  const doorId = game.building.rooms.find((r) => r.type === 'recibidor')?.id;
   const waitMission = bossWait
     ? (game.missions.find((m) => m.id === bossWait && m.waiting) ?? null)
     : null;
@@ -1636,6 +1652,15 @@ export function App() {
           </span>
         )}
         {bubble && <SpeechBubble bubble={bubble} scene={scene} />}
+        {!passing && !dawnOpen && !paying && !expId && askExp && doorId && (
+          <ExpAskMark
+            key={askExp.id}
+            exp={askExp}
+            room={doorId}
+            scene={scene}
+            onOpen={() => goTo({ exp: askExp.id })}
+          />
+        )}
         {!passing &&
           !dawnOpen &&
           !paying &&
@@ -1928,6 +1953,8 @@ export function App() {
                 audio.play('open');
                 setQuestId(id);
               }}
+              onSend={(id, ids) => send(id, ids, false, true)}
+              onHero={(id) => setCard(id)}
             />
           </Panel>
         )}

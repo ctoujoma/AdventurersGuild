@@ -18,6 +18,7 @@ import { lookOf, marksOf, memberOf, heroFrame } from '../view';
 import { SLOTS, SLOT_NAMES, priceOf, slotOf, type Slot } from '../../core/gear';
 import { t, tx } from '../../textos';
 import { placeName } from '../../data/places';
+import { EmptyNote } from '../EmptyNote';
 
 export type ArconTab = 'equipo' | 'tesoros' | 'trofeos';
 
@@ -272,11 +273,13 @@ export function ArconPanel({
             )}
           </div>
           {!entries.length && (
-            <p class="panel-note">
-              {filter === 'todo'
-                ? t('paneles.arcon.vacio_los_encargos_con')
-                : t('paneles.arcon.nada_de_esta_ranura')}
-            </p>
+            <EmptyNote
+              text={
+                filter === 'todo'
+                  ? t('paneles.arcon.vacio_los_encargos_con')
+                  : t('paneles.arcon.nada_de_esta_ranura')
+              }
+            />
           )}
           <ItemGrid
             label={t('paneles.arcon.equipo')}
@@ -365,9 +368,7 @@ export function ArconPanel({
 
       {tab === 'tesoros' && (
         <>
-          {!treasures.length && (
-            <p class="panel-note">{t('paneles.arcon.vacio_joyas_reliquias_y')}</p>
-          )}
+          {!treasures.length && <EmptyNote text={t('paneles.arcon.vacio_joyas_reliquias_y')} />}
           <div class="rows">
             {treasures.map((it) => (
               <article key={it.id} class="row">

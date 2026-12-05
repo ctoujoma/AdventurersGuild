@@ -16,6 +16,7 @@ import { LifeBar } from '../LifeBar';
 import { Tabs } from '../Tabs';
 import { lookOf, marksOf, heroFrame } from '../view';
 import { t, tx } from '../../textos';
+import { EmptyNote } from '../EmptyNote';
 
 export type HeroFilter = 'todos' | 'candidatos' | 'trabajadores' | 'equipo';
 
@@ -208,7 +209,7 @@ export function HeroesPanel({
       ) : filter === 'todos' ? (
         <>
           <div class="rows">{mine.map((h) => row(h, false))}</div>
-          {!mine.length && <p class="panel-note">{t('paneles.heroes.no_te_queda_nadie')}</p>}
+          {!mine.length && <EmptyNote text={t('paneles.heroes.no_te_queda_nadie')} />}
           {mine.length > 0 && (
             <p class="row-foot" {...help(t('paneles.heroes.los_salarios_se_pagan'))}>
               <Icon name="cama" size={10} />{' '}
@@ -235,7 +236,7 @@ export function HeroesPanel({
               />
             )}
             <div class="rows">{cands.map((h) => row(h, true))}</div>
-            {!cands.length && <p class="panel-note">{t('paneles.heroes.hoy_no_hay_ningun')}</p>}
+            {!cands.length && <EmptyNote text={t('paneles.heroes.hoy_no_hay_ningun')} />}
           </section>
           <SeekerList
             game={game}

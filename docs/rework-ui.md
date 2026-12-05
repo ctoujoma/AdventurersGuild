@@ -143,11 +143,38 @@ Regla para lo que venga: todo botón nuevo que haga falta en un paso del tutoria
   apuntado solo sale si hay algo («Apuntado: 1 obra · 220», «Deshacer», «Pagar 220»); «Salas»
   (la lista por plantas) y la salida, siempre. El estilo final de la hoja queda para la tanda 4.
 
+## Tanda 3 · Fichas y mapa (6 dic, rama `claude/compassionate-maxwell-wh6cq2`)
+
+Buena parte de M9, U7, F2 e I8 ya estaba de antes; aquí, solo lo que faltaba.
+
+- ☑ **F2** Repetición de la pelea (`ExpFightReplay.tsx`): ya tenía velocidad y «Al final» (28
+  nov). Nuevo: pausa (y «En pausa» sobre la escena); al acabar, una tarjeta con ganan o pierden,
+  cada uno con su cara y cómo queda (en pie, cae herido…) y el mejor golpe (`ui/fightFacts.ts`,
+  la pelea jugada igual que la repetición); botones «Otra vez» y «Seguir». Sin la X: se sale con
+  «Seguir» o tocando fuera; lugar arriba y título debajo. Sin botín: la pelea no lo guarda.
+- ☑ **M9** Ya estaban la barra lateral de PC (quién está fuera), la chapa «!» de Mapa y el aviso
+  de la campana. Nuevo: el globo «¿Qué hacemos?» sobre la puerta (recibidor) cuando una
+  expedición espera (`ExpAskMark.tsx`); abre su visor y, sin la puerta a la vista, va al borde con
+  flecha. La bandeja junto al reloj no hace falta.
+- ☑ **U7** Ya estaban las rayas de tope del oro y la fama y la despensa y los almacenes con
+  «x/tope». Nuevo: la fama se despliega (como la despensa) con «61/100 para ser de plata», su raya
+  y la lista de lo que abre, en vez de la frase de 50 palabras; raya de tope bajo las raciones;
+  explicación del oro corta. Nota del usuario: en el móvil no se añade la chapa de rango.
+- ☑ **I8** Ya estaban las cifras que cuentan, lo que vuela a la barra, los botones que se hunden
+  y lo grande con sello y sonido (rango, historia, legendario). Nuevo: pantallas vacías con una
+  línea de Fausto y su cara (`EmptyNote.tsx`: tablón, correo, fuera, héroes, arcón) y vibración
+  corta en todos los botones. Sin hacer: deslizar entre pestañas (choca con arrastrar y mover la
+  cámara) y que todo lo tocable de la escena se ilumine igual; preguntar.
+- ☑ **I7** Como el prototipo aprobado: la bandeja del tablón (`TablonTray.tsx`) con los que están
+  en casa y sin guardia; cada ficha con los números que pide la nota que se tiene delante (verde,
+  si llega a su parte) y la «i» a su ficha. Arrastrar a una nota, o tocar y luego tocar la nota;
+  la nota con grupo ocupa la fila: caras (tocar una la devuelve), «Sugerir grupo» y «Mandar a 2 ·
+  1 día» (el tablón sigue abierto). La probabilidad y los requisitos en verde, con la cuenta de
+  la hoja (`ui/tablonDraft.ts`). Tocar la nota sin nadie cogido abre la hoja, como siempre. Sin
+  bandeja en el tutorial del principio.
+
 ## Lo que queda después
 
-- **Tanda 3 · Fichas y mapa:** M9 (quién está fuera, desde la taberna), U7 (topes en la barra,
-  solo donde haga falta), F2 (repetición: controles y final), I7 (arrastrar héroes, en el juego),
-  I8 (el «juice»).
 - **Tanda 4 · Sistema visual:** V2 (todo de la paleta), V3 (jerarquía de botones y un apagado con
   motivo), V4 (una barra de progreso), V7 (ángulo recto y dos sombras).
 - **Abierto con el usuario:** qué variante de U9 se queda, flechas de borde de M7, estilo S1,

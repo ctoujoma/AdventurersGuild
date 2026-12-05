@@ -6,6 +6,7 @@ import { listNames } from '../text';
 import { dawnIn } from '../when';
 import { t, tx } from '../../textos';
 import { placeName } from '../../data/places';
+import { EmptyNote } from '../EmptyNote';
 
 interface Props {
   game: GameState;
@@ -61,7 +62,7 @@ export function HistoryPanel({ game, onTrip, onReport }: Props) {
             ))}
           </div>
         ) : (
-          <p class="panel-note">{t('paneles.history.nadie_esta_fuera_de')}</p>
+          <EmptyNote text={t('paneles.history.nadie_esta_fuera_de')} />
         )}
       </section>
       <section>
