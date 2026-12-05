@@ -1,245 +1,226 @@
 # Propuesta: el combate (auditoría y rediseño)
 
-5 de diciembre. Para decidir con el usuario por partes (decisiones **CB1–CB12**, al final; se contestan en la página
-«Combate del Jarro», https://claude.ai/artifact/LoeKt3gFnYZWtgXrBZhEXT, colección `respuestas`). No se toca código hasta que estén contestadas. Parte de lo ya escrito en
-[`revision-critica.md`](revision-critica.md) §6 (un solo motor, A6),
-[`propuesta-asaltos.md`](propuesta-asaltos.md), [`auditoria-calidad.md`](auditoria-calidad.md)
-(pausa en el golpe y temblor) y [`futuro.md`](futuro.md) §8 (torneos y amigos).
+5 de diciembre. Junta dos auditorías: la del 28 de noviembre (otro agente, artefacto «Combate del
+Jarro» v0, con cifras medidas) y la de hoy (escenas, interfaz, habilidad y asaltos). Las cifras de
+abajo están **vueltas a medir hoy** con el motor de `main`. Para decidir con el usuario por partes
+(**CB1–CB15**, al final), en la página «Combate del Jarro»
+(https://claude.ai/artifact/LoeKt3gFnYZWtgXrBZhEXT, colección `respuestas`). No se toca código del
+juego hasta que estén contestadas.
 
 Objetivo del usuario: un combate **consistente**, **divertido** y, cuando toque, **interactivo con
 algo de habilidad** (pensando en el multijugador); mejor **aspecto**; y repensar los **asaltos** para
 que nuestros héroes puedan también asaltar otros sitios.
 
-## 1. Auditoría: cómo está hoy
+Antecedentes: [`revision-critica.md`](revision-critica.md) §6 (un solo motor, A6),
+[`propuesta-asaltos.md`](propuesta-asaltos.md), [`auditoria-calidad.md`](auditoria-calidad.md)
+(pausa en el golpe y temblor) y [`futuro.md`](futuro.md) §8 (torneos y amigos).
 
-El motor ya es uno (`core/fight.ts`: unidades, golpe con enfriamiento, habilidad por clase con
-recarga, críticos con rombo, golpe fuerte con aviso y «¡Cubríos!», determinista con órdenes). Lo
-que no es uno es todo lo de alrededor.
+## 1. Veredicto
 
-| Pelea | Quién decide | Se juega | Escena |
-| --- | --- | --- | --- |
-| Encargo suelto | La **tirada** (`resolve.ts`); luego se fabrica una pelea que acabe igual (`questFight.ts`: hasta 60 semillas y enemigos ±15 %) | No | Tira de encargos (visor) |
-| Expedición | Motor, sola | No (EX8); «Ver la pelea» | Visor |
-| Guardián / jefe de historia | Motor | Sí: blanco, habilidad, cubrirse, crítico | Arena (`world/battle.ts`, 2.400 líneas) |
-| Asalto a la taberna | Motor por salas (`assault.ts`) | Sí: arrastrar a una sala, tocar bandido, habilidad, crítico | Taberna (`rooms/raid.ts`) |
-| Ladrón de la cámara | Duelo con reloj (`clockDuel`) | No | Taberna |
+El motor común (`core/fight.ts`) es una buena base: determinista, repetible y compartido. Pero:
 
-### Consistencia
+1. **Crítico · El guerrero lo es todo.** Contra el ahogado (dificultad 30, 3 desafíos, nivel 5),
+   tres guerreros ganan el **72 %**; cualquier trío sin dos guerreros, del **0 al 1 %** (dos
+   guerreros y un clérigo, 41 %). La Fuerza da vida y golpe a la vez, y el guerrero suma +16 de vida
+   y la mejor defensa.
+2. **Alto · Las peleas son un precipicio.** Bestia contra guerrero y mago de nivel 5: dificultad
+   18, 96 %; 20, 53 %; 22, 8 %. En cuatro puntos se pasa de ganar siempre a perder siempre: fuera
+   de esa franja ni la táctica ni la suerte cambian nada.
+3. **Alto · Jugar un poco es peor que no jugar.** Si se toca un solo crítico, la IA deja de meter
+   críticos toda la pelea (a dificultad 20: 53 % → **36 %**). Con «¡Cubríos!», igual. Es un fallo
+   (`heroCrit` y `special` en `fight.ts`: `this.orders.some(...)`).
+4. **Alto · La defensa y el equipo no protegen.** La defensa resta fija (`golpe − def × 0,5`):
+   contra un golpe de 12 quita un 8 %. Una coraza da «Combate» (pegar más). Las ventajas del equipo
+   (guardia, suerte, amuleto, emboscada) no entran en el motor.
+5. **Alto · Cinco modos con cinco reglas.** Encargos con dados (y una pelea ajustada luego para
+   que cuadre), expediciones solas, jefes que escalan con los desafíos y expediciones con los
+   héroes, y la muerte tirada aparte de la pelea.
+6. **Alto · Asaltos en escalón y con trampa.** Desde la PR #270 una banda de mitad de partida
+   (fuerza ~28) ya se aguanta, pero sigue siendo un escalón: sin guardias, fuerza 36, 98 %; 44,
+   **18 %**; con dos guardias, 44, 100 %; 52, **3 %**. Poner guardias en la cámara deja más héroes
+   en el suelo (**2,1** frente a 0,2 en la puerta).
+7. **Medio · Poco que decidir y nada que leer.** Dos de las cuatro órdenes son reflejos (rombo,
+   «¡Cubríos!»), la IA lanza las habilidades igual de bien, y los seis jefes tienen el mismo golpe
+   fuerte (bandidos y trasgos pelean como una bestia). Jugar bien suma 6–9 puntos.
+8. **Medio · Se ve pequeño y sin cierre.** Arena en un recuadro en mitad de la pantalla, asalto de
+   pocos píxeles con la tira de retratos tapando media taberna, ninguna pantalla de resultado,
+   sin pausa en el golpe ni temblor. Tres escenas (arena `world/battle.ts`, taberna `rooms/raid.ts`,
+   visor) con tres caras y tres maneras de mandar.
+9. **Medio · Asaltos en un solo sentido**, aunque el asalto por salas (`raidGraph`, puertas,
+   cerraduras, sacos, reloj) vale para cualquier edificio o campamento.
 
-- **C-1 · Lo que se ve no siempre es lo que decide.** En los encargos la pelea se ajusta a la
-  tirada. Las cifras y los golpes son de verdad del motor, pero los enemigos se retocan para cuadrar:
-  quien aprenda mirando, aprende algo que no es.
-- **C-2 · Tres escenas y tres caras.** Arena, taberna y visor dibujan los golpes, la vida y los
-  números cada una a su manera. En la arena, al repetir, no se ve la vida de los héroes; en el
-  asalto, la tira de retratos tapa la mitad de abajo de la taberna.
-- **C-3 · Manos distintas.** Contra el jefe se arrastra al enemigo; en el asalto, a una sala y se
-  toca al bandido; en la expedición y con el ladrón, nada.
-- **C-4 · Enemigos iguales por dentro.** Los seis jefes tienen el mismo golpe fuerte (cada 9 s, a
-  todos) y solo cambian cifras y dibujo; bandidos, trasgos y bestias pelean igual (`FOE_ENGINE`
-  los manda a `bestia`). No hay nada que leer de un enemigo a otro.
+Medido con `tools/_tmp/medir.ts` (no se sube; se convertirá en `npm run combate`, fase F0): héroes
+de `generateHero` subidos a nivel 5, sin equipo; 300 peleas por fila (jefes) y 40–60 (asaltos).
 
-### Diversión y habilidad
+### Cómo pelea cada modo hoy
 
-- **D-1 · Poco que decidir.** Dos de las cuatro órdenes son reflejos (tocar el rombo, «¡Cubríos!»)
-  y la habilidad, si no se toca, la lanza la IA en cuanto está lista. Jugar bien da **6–8 puntos** más de victorias
-  que dejarlo solo (`npm run calib`): no compensa mirar.
-- **D-2 · Nada antes de la pelea.** Ni formación ni plan (se aplazó «hasta arena, torneos o
-  amigos»; si viene el multijugador, toca ahora).
-- **D-3 · Nada que anticipar.** El único aviso es el golpe fuerte; no hay intenciones que leer ni
-  respuestas que guardar.
-- **D-4 · Ritmo plano.** De 20 a 90 s en los que pasa algo de vez en cuando.
+| Modo | Motor | Control | Escala el enemigo | De la pelea a la vida y la muerte |
+| --- | --- | --- | --- | --- |
+| Jefe de historia | `Combat` (todos contra todos) | En directo: blanco, habilidad, crítico, «¡Cubríos!» | Media de los desafíos × nº de desafíos (`FOE_TUNE`) | Quien cae, grave; aparte, `CASUALTY` |
+| Encargo suelto | Dados por desafío; luego `questFight` busca una pelea que cuadre (hasta 60 semillas, ±15 %) | Solo a quién mandas | Tablón (rango y fuerza de casa) | Tablas de rasguño y herida, y `CASUALTY` |
+| Expedición | `runCombat` solo, también los guardianes | Ninguno; «Ver la pelea». Ante un jefe, pelear o huir | Lejanía × héroes en pie × azar ±35 % | Daño × 0,5 (`EXP_FIGHT_WEAR`), golpe extra al perder, poción sola |
+| Asalto a la taberna | `Assault` por salas | En directo: mover, blanco, habilidad, crítico, cubrirse | Fama, rango y riqueza; bandidos = fuerza / 6 | Quien cae, grave; 1 % de muerte. Se gana solo si no escapa nadie |
+| Ladrón | `clockDuel`, 8 s | Ninguno (a quién arrastras) | Rango | Le pillas o se escapa |
 
-### Aspecto e interfaz
+### Lo que ya está bien (y se conserva)
 
-- **U-1 ·** La arena es un recuadro en mitad de una pantalla vacía; nombres en letra mínima.
-- **U-2 ·** En el asalto la pelea son pocos píxeles dentro de toda la taberna, la cámara no se
-  acerca y acaba de golpe en «¡Los habéis echado!».
-- **U-3 ·** Sin cierre: ninguna pantalla de resultado (quién hizo qué, experiencia, heridas).
-- **U-4 ·** Falta el «golpe» que ya pedía la auditoría de calidad: pausa en el impacto, temblor,
-  destello y cámara lenta en el último golpe.
-
-### Asaltos
-
-- **A-1 ·** Solo en un sentido: nos asaltan, al azar por notoriedad.
-- **A-2 ·** El asalto ya sabe de salas, caminos, puertas, cerraduras, sacos y reloj: es justo lo que
-  hace falta para que asaltemos nosotros. Solo hay que poder darle la vuelta (quién es «de casa»).
+Un motor y un registro (`FightEvent`); determinista con semilla y órdenes (sirve para repeticiones,
+torneos y fantasmas); asalto sobre un grafo; calibrado con herramienta (`npm run calib`,
+`peleas.test.ts`); aviso del golpe fuerte; la vida que se guarda entre peleas (`Hero.hp`).
 
 ## 2. Principios
 
-1. **Un motor, una verdad:** lo que se ve es lo que decide.
-2. **Un lenguaje:** la misma cara (vida, números, intenciones) y las mismas manos en todas las
-   peleas.
-3. **Jugar nunca es obligatorio contra la máquina, pero se nota:** sola, como hoy; jugando bien,
-   **15–20 puntos** más en las peleas difíciles y poder ganar alguna que sola no se gana.
-4. **Decidir antes que reaccionar:** leer al enemigo y gastar bien lo que se tiene. Los reflejos,
-   de adorno. Es lo que hace que el multijugador tenga habilidad sin ser un juego de dedos.
-5. **Con un dedo, en el móvil:** pausa táctica y nada que exija precisión.
+1. **Un motor, una verdad:** lo que se ve es lo que decide, y «fuerte» significa lo mismo en todas
+   partes.
+2. **Una rampa, no un escalón:** «a tu medida» ≈ 50–60 % sin tocar, «fácil» ≈ 85 %, «difícil» ≈
+   20 %, con la misma cifra de riesgo en el tablón, el mapa y el asalto.
+3. **Tocar nunca empeora; jugar bien se nota:** la IA lleva cada héroe y cada mecánica mientras el
+   jugador no la toque, y solo esa. Jugando bien, 15–20 puntos más.
+4. **Decidir antes que reaccionar:** leer al enemigo y gastar bien. Es lo que da habilidad al
+   multijugador sin volverlo un juego de dedos.
+5. **Un lenguaje y un dedo:** misma cara y mismas manos en todas las peleas, jugable en el móvil.
 
 ## 3. La propuesta
 
-### 3.1 El núcleo: intención y respuesta
+### 3.1 Una ficha de combate y un daño que escala (C1–C4)
 
-- **Cada enemigo enseña lo que va a hacer** con un icono sobre la cabeza y su cuenta atrás (como el
-  aviso del jefe, pero de todos y distinto según el bicho). Repertorio corto y común:
-  - **Golpe** (lo normal).
-  - **Carga** a uno (fuerte): la para la Guardia del guerrero, o se aparta al marcado a la fila de
-    atrás.
-  - **Barrido / aliento** (a una fila o a todos): «¡Cubríos!» o el Escudo arcano.
-  - **Conjuro** (se puede cortar): la Puñalada o el Tiro certero lo interrumpen.
-  - **Invocar** (llegan esbirros), **Escudo** (solo lo rompe el daño arcano), **Veneno / maldición**
-    (lo quita Purificar) y **Furia** (por debajo del 30 %, más rápido).
-- **Cada jefe con lo suyo** (dos o tres intenciones y una fase a media vida). Ejemplos: la Reina de
-  la Cripta invoca esqueletos y lanza el Lamento (conjuro que baja el ataque); la dragona, aliento
-  en área y vuelo (fuera del alcance de los de cuerpo a cuerpo unos segundos); el jabalí, embestida
-  a uno; el Rey Ahogado, agarre (se suelta a golpes) y marea; la sierpe, veneno y muda (escudo).
-- **Familias de enemigos** que se distinguen: bandidos (cargan al más flojo, huyen al 25 %),
-  trasgos (muchos y flojos, roban), muertos (lentos, aguantan las puñaladas), alimañas (veneno) y
-  grandes (embestida).
-- **Dos habilidades por héroe:** la de hoy (ataque) y una **respuesta** (recarga larga):
+- **`combatStats(héroe, equipo, contexto)`**, una sola función para todos los modos (y para las
+  tiradas que queden). **Fuerza** → vida y golpe cuerpo a cuerpo; **Destreza** → ritmo, esquiva y
+  crítico; **Mente** → habilidades y curas. Vida base por clase menos atada a la Fuerza (el
+  guerrero arriba, pero no al doble).
+- **Equipo por ranura:** arma → golpe; cuerpo → defensa y vida; complemento → su ventaja. Las
+  ventajas entran en el motor: guardia −15 % de daño, suerte +crítico, amuleto −daño del golpe
+  fuerte, emboscada pega primero.
+- **Defensa que multiplica:** `daño = golpe × 20 / (20 + def)` (defensa 5 quita un 20 %, 10 un
+  33 %), un 5–10 % de fallos y esquivas e iniciativa al empezar. La curva pasa a ser una rampa.
+- **IA justa:** arreglar el fallo de los críticos y «¡Cubríos!» (por héroe y por mecánica).
 
-  | Clase | Ataque (hoy) | Respuesta (nueva) |
-  | --- | --- | --- |
-  | Guerrero | Provocar | **Guardia:** se queda con la carga que iba a otro |
-  | Pícaro | Puñalada (además, corta conjuros) | **Esquivar:** anula el próximo golpe y deja un crítico |
-  | Mago | Bola de fuego (rompe escudos) | **Escudo arcano:** el próximo golpe de área a todos hace poco |
-  | Clérigo | Curar | **Purificar:** quita veneno y maldición; una vez, levanta a un caído |
-  | Explorador | Andanada | **Tiro certero:** corta conjuros desde lejos y alcanza a los que vuelan |
+### 3.2 Intención y respuesta (el núcleo de la diversión)
 
-- **«¡Cubríos!»** se queda para todos, pero la buena respuesta es la de la clase.
+- **Cada enemigo enseña lo que va a hacer** con un icono y su cuenta atrás. Repertorio común en
+  datos (`FoeDef`: vida, golpe, defensa, ritmo y 1–2 rasgos): **carga** a uno (la para la Guardia o
+  apartarlo), **barrido / aliento** (cubrirse o Escudo arcano), **conjuro** o **cura** que se corta
+  (Puñalada, Tiro certero), **invocar**, **escudo** (lo rompe el daño arcano), **veneno**
+  (Purificar), **a por el débil**, **huye con botín** y **furia** por debajo del 30 %.
+- **Cada jefe con lo suyo** y una fase a media vida (la Reina invoca y lanza el Lamento; la dragona,
+  aliento en área y vuelo; el jabalí embiste; el Rey Ahogado agarra; la sierpe envenena y muda).
+  **Bandidos con tipos:** matón, arquero (desde el patio), ganzúa (abre antes la cerradura) y
+  cabecilla.
+- **Cada clase en tres capas** (dos botones):
+
+  | Clase | Pasiva (sin tocar) | Ataque (hoy; la IA lo lanza si no) | Respuesta (nueva; la que hay que jugar) |
+  | --- | --- | --- | --- |
+  | Guerrero | Aguanta (menos daño delante) | Provocar | **Guardia:** se queda la carga que iba a otro |
+  | Pícaro | Esquiva | Puñalada (remata y corta conjuros) | **Esquivar:** anula el próximo golpe y deja un crítico |
+  | Mago | Área | Bola de fuego (rompe escudos) | **Escudo arcano / aturdir:** el próximo golpe de área hace poco |
+  | Clérigo | Cura con más peso | Curar | **Purificar:** quita veneno; una vez, levanta a un caído |
+  | Explorador | De lejos | Andanada | **Marcar / Tiro certero:** el marcado recibe más; corta conjuros |
+
 - **Pausa táctica:** tocar a un héroe pone la pelea a cámara lenta (como ya hace el asalto al
-  arrastrar, al 30 %) hasta elegir qué hace.
-- **Crítico como premio a leer bien** (propuesto): responder bien a una intención (cortar, parar
-  la carga) deja abierto un contraataque crítico. El rombo al azar desaparece o se queda de adorno.
-- **Sin jugador**, la IA responde a las intenciones con cierta probabilidad (como hoy `AI_COVER`):
-  calibrado para que sola gane como ahora.
+  arrastrar). **Crítico:** responder bien deja un contraataque crítico (el rombo al azar sobra).
 
-### 3.2 Antes de la pelea: formación ligera y tácticas
+### 3.3 Antes de pelear
 
-- **Dos filas:** delante reciben el cuerpo a cuerpo y las cargas; detrás, solo áreas y tiros. Se
-  elige en la hoja del grupo al salir y se cambia en la pelea arrastrando (tarda un momento). Por
-  defecto, guerreros y clérigos delante.
-- **Tácticas guardadas:** tres o cuatro reglas por héroe, en frases («cura al que baje de la
-  mitad», «guarda la Guardia para las cargas», «corta conjuros», «ve a por los de detrás»), con
-  unas por clase de serie. Mandan cuando no se juega (expediciones, juego cerrado) y son lo que
-  pelea por ti en el multijugador sin conexión: preparar también es habilidad.
+- **Dos filas:** delante, cuerpo a cuerpo y cargas; detrás, solo áreas y tiros. Se cambia
+  arrastrando.
+- **Tácticas guardadas:** tres o cuatro reglas en frases por héroe («cura al que baje de la
+  mitad», «guarda la Guardia para las cargas»), con unas por clase de serie. Mandan cuando no se
+  juega y pelean por ti en el multijugador sin conexión.
+- **En un asalto:** grupo, entrada y un papel por héroe.
 
-### 3.3 Qué pelea se juega (consistencia)
+### 3.4 Unas reglas para todas las peleas (consistencia)
 
-| Pelea | Propuesta |
-| --- | --- |
-| Encargo suelto | **El motor decide** (recalibrado con `npm run calib`); la tira enseña la de verdad. Se resuelve sola con las tácticas. |
-| Expedición | Sola, con las tácticas guardadas; guardianes y emboscadas grandes, en directo si se está (como ya). |
-| Jefe de historia / guardián | En directo con intenciones: el escaparate. |
-| Asalto a la taberna | En directo por salas, con intenciones y mejor lectura (3.5). |
-| Ladrón | Pelea corta en la sala, con la misma cara (o se queda como está: es pequeña). |
-| Golpe de mano (nuevo) | En directo por salas (3.5). |
-| Arena y amigos (nuevo) | 3.6. |
+- **`applyFight(resultado, contexto)`:** quien cae queda grave y **solo puede morir quien cae**,
+  con una probabilidad por contexto (encargo por peligro, casa 1 %, torneo 0 %). El desgaste de las
+  expediciones va en el contexto, no en reglas aparte.
+- **El enemigo escala siempre igual:** con la fuerza que pide la pelea y los héroes que van.
+- **Encargos con el motor** (la tira enseña la de verdad); expediciones con las tácticas.
+- **Asalto por grados:** repelido, se llevaron algo, saqueo; solo roban del arcón si llegan a la
+  cámara. Arreglar el escalón de los bandidos (`BANDIT_SPLIT`) y los guardias de la cámara.
 
-- **Una escena para las peleas a campo abierto:** el visor (con los calcos nuevos, el que ya usan
-  expediciones y tira) pasa a ser también la arena de los jefes; `world/battle.ts` se jubila poco a
-  poco. La taberna sigue para los asaltos. Las dos con la misma cara.
-- **Las mismas manos en todas:** tocar a un héroe, lo eliges (y cámara lenta); tocar a un enemigo
-  con él elegido, su blanco; sus dos habilidades, en su tarjeta; arrastrarlo, de fila (campo) o de
-  sala (asalto).
+### 3.5 Aspecto e interfaz
 
-### 3.4 Aspecto e interfaz
+- **A pantalla completa** y con cámara que se acerca; el visor (calcos nuevos) como arena también
+  de los jefes, jubilando `world/battle.ts`; la taberna para los asaltos.
+- **Una cara:** arriba, enemigos con vida e intención; abajo, tarjetas con vida y dos habilidades;
+  barra fina sobre cada uno. **Las mismas manos:** tocar héroe (elegir y cámara lenta), tocar
+  enemigo (blanco), arrastrar (fila o sala).
+- **Telegrafía en el suelo** (zona roja, línea de carga, círculo de conjuro), **golpe** (pausa
+  60–80 ms, temblor, destello, cámara lenta final) y **pantalla de resultado** (quién destacó,
+  daño y curas, experiencia, heridas, botín, «Ver otra vez»). Siempre ×1/×2, «Saltar» y modo sin
+  prisa.
+- **Asalto:** cámara que sigue la pelea, tira apartada, rutas de los bandidos marcadas.
 
-- **A pantalla completa** (apaisado y vertical) y con cámara que se acerca a la pelea.
-- **Una cara para todas:** arriba, los enemigos con su vida y su intención (icono y cuenta atrás);
-  abajo, las tarjetas de los héroes (vida, dos botones de habilidad, estado); una barra fina de
-  vida sobre cada uno.
-- **Telegrafía en el suelo:** zona roja para las áreas, línea para las cargas y un círculo que se
-  cierra para los conjuros.
-- **Golpe:** pausa en el impacto (60–80 ms), temblor y destello en los fuertes, números con algo de
-  física, cámara lenta en el golpe final, sonido por tipo.
-- **Pantalla de resultado:** quién destacó, daño y curas por héroe, experiencia y subidas de
-  nivel, heridas, botín y «Ver otra vez».
-- **Siempre** ×1/×2, «Saltar» y un modo «sin prisa» (las intenciones duran más).
-- **Asalto:** la cámara sigue la sala donde se pelea, la tira de retratos más baja y apartada, y
-  la ruta de los bandidos marcada.
-- Arte (encargo aparte): iconos de intención, telegrafías y poses de guardia y esquiva.
+### 3.6 Un motor de asedio, en los dos sentidos
 
-### 3.5 Asaltos en los dos sentidos
+- **`Siege` a partir de `Assault`, sin bandos fijos:** atacantes (avanzan a un objetivo, cargan
+  botín, huyen) y defensores (guardan, patrullan, duermen y despiertan). La taberna asaltada pasa a
+  ser un caso; si tú haces de bandido en tu propia casa, el espejo comprueba que es justo.
 
-Un asalto es una pelea en un plano de salas con puertas, cerraduras, botín y reloj. Da igual quién
-ataque: `Assault` se generaliza para que «los de casa» puedan ser los otros.
+| Pieza | Hoy | Falta |
+| --- | --- | --- |
+| Mapa | `raidGraph` de tu edificio | Edificios enemigos con las salas del catálogo; campamentos como grafo de zonas (tiendas, hoguera, cofre, empalizada) |
+| Papeles | Bandos fijos | Avanzar, guardar, patrullar, dormir y despertar, huir con botín |
+| Objetivos | La cámara | Cofre, cabecilla, rescatar a un prisionero, quemar algo, «coger y salir» |
+| Órdenes | Mover, blanco, habilidad, crítico, cubrirse | Retirada, ir en silencio (no despertar), pausa táctica |
+| Antes | Nada | Explorar (niebla en las salas), grupo, entrada (puerta, ventana del pícaro, tejado del explorador), papeles |
+| Después | Cada modo a su manera | `applyFight` más botín, fama y represalia de la facción |
 
-**Defensa (lo de hoy, mejorado):**
+**Primera raid: el campamento de la banda que te asaltó** (recuperar lo robado: la venganza cierra
+el círculo). Después, los parajes de las expediciones (cueva, mina, torre, ruinas), la guarida y
+la taberna rival.
 
-- Con chivatazo, preparar: puestos de guardia (ya hay), una trampa por sala y elegir dónde
-  plantar cara.
-- Intenciones de los bandidos: a qué sala va cada uno (ruta marcada); el cabecilla, con las suyas.
-- Perseguir a los que huyen con sacos (lo que ya pedía la propuesta de asaltos, punto 4).
+### 3.7 Multijugador
 
-**Ataque, nuevo: «Golpe de mano».**
+1. **Fantasma** por código, con tácticas guardadas: sin servidor; la habilidad es preparar.
+2. **Asaltos asíncronos** a tabernas de otros jugadores con su plano y sus defensas: botín con
+   tope, tregua y «Devolver la visita». Defender pasa a ser diseñar la taberna.
+3. **Duelo en directo** (3 contra 3, al mejor de tres, armas romas): las habilidades del rival
+   avisan un segundo antes. Solo viajan las órdenes (motor determinista) y el servidor puede
+   repetir la pelea para comprobarla.
 
-- **Dónde:** la guarida de la banda que nos asaltó (recuperar lo robado: cierra el círculo),
-  campamentos de contrabandistas y los parajes de las expediciones (cueva, mina, torre, ruinas),
-  que ya salen en el mapa. Salen por chivatazo, por espías o al descubrirlos en una expedición.
-- **Cómo se juega:**
-  1. **Explorar** (pícaro, explorador o un espía pagado): sin explorar, las salas están en niebla.
-  2. **Elegir grupo y entrada:** la puerta, la ventana (pícaro) o el tejado (explorador).
-  3. **En directo:** mover a los héroes sala a sala, abrir cerraduras (el pícaro, más rápido),
-     romper puertas (el guerrero), pelear en cada sala con el núcleo de 3.1, coger el botín y salir
-     antes de que la alarma traiga refuerzos. La habilidad está en la ruta y en el tiempo.
-- **Riesgo:** botín de verdad; si sale mal, heridas y sin botín (bajas, solo con la regla de A8).
-- **Sin jugar:** se resuelve con las tácticas guardadas, con más prudencia.
+Qué servicio usar se mira en la conversación de los servicios online.
 
-**Entre jugadores (con servidor):** asaltar la taberna de otro gremio, sin que esté conectado: su
-plano real, sus héroes defendiendo con sus tácticas y sus guardias. Botín con tope (una parte de lo
-que hay en la cámara, sin arruinar a nadie), tregua después de un asalto, y el aviso «te han
-asaltado» con «Ver la pelea» y «Devolver la visita». Defender pasa a ser **diseñar la taberna**
-(salas, cerraduras, guardias): construir gana un sentido nuevo.
+### 3.8 Por dentro
 
-### 3.6 Multijugador y habilidad
-
-1. **Fantasma (sin servidor o casi):** tu grupo contra el de un amigo por código, cada uno con sus
-   tácticas guardadas. Determinista: los dos ven la misma pelea. La habilidad es preparar.
-2. **Asaltos asíncronos** entre tabernas (servidor pequeño que guarda instantáneas).
-3. **Duelo en directo** (3 contra 3, al mejor de tres, armas romas): sin pausa; las habilidades
-   del rival enseñan su intención un segundo antes, así que se juega a leer y responder. La red es
-   barata porque el motor es determinista y las órdenes llevan su paso: se mandan solo órdenes, y
-   el servidor puede repetir la pelea para comprobarla. Opción «justa»: niveles y equipo igualados.
-
-Lo de qué servicios usar (Epic, Cloudflare…) se está mirando en otra conversación; esto solo pide
-guardar instantáneas y pasar órdenes.
-
-### 3.7 Por dentro (lo delicado)
-
-- **Repeticiones viejas:** cambiar el motor cambia cómo se ven las peleas guardadas (`fight.sim`).
-  Guardar la versión del motor en cada pelea y conservar el motor viejo para repetirlas (o guardar
-  el registro ya jugado). Las peleas de referencia (`peleas.test.ts`) pasan a ser por versión.
-- **Calibrado:** `npm run calib` y `npm run sim` con la IA nueva: sola, como hoy; jugando bien, la
-  mejora del principio 3.
-- **Generalizar `Assault`:** quién es «de casa» y el plano de cualquier sitio, no solo nuestra
-  taberna.
+- **Repeticiones viejas:** cada pelea guarda la versión del motor (`engine`); el de hoy se congela
+  como v1 para repetir las guardadas.
+- **Calibrado:** `npm run combate` (F0) con curvas por modo, clase y nivel, y tests de bandas
+  («a tu medida» entre el 45 y el 65 %).
 
 ## 4. Por fases
 
-| Fase | Qué | Cambia reglas |
+| Fase | Qué | Para el jugador |
 | --- | --- | --- |
-| F1 | Cara única, golpe, pantalla de resultado, arena a pantalla completa; asalto con cámara y tira apartada | No |
-| F2 | Intención y respuesta: intenciones, segunda habilidad, jefes y familias con lo suyo; versión del motor; calibrado | Sí |
-| F3 | Formación de dos filas y tácticas guardadas | Sí |
-| F4 | Encargos con el motor; expediciones con tácticas; el visor como arena de los jefes | Sí |
-| F5 | Golpe de mano contra guaridas y parajes | Nuevo |
-| F6 | Multijugador: fantasma, asaltos asíncronos, duelo en directo | Nuevo |
+| F0 | Medir y versionar: `npm run combate`, `engine` en las peleas guardadas, motor v1 congelado | Nada |
+| F1 | Arreglos: IA justa, escalón de los bandidos, guardias de la cámara, robo solo desde la cámara, muerte solo de quien cae. En paralelo, la cara y el golpe (pantalla completa, resultado, cámara del asalto) | Cambia resultados (avisar) |
+| F2 | Ficha de combate, defensa que multiplica, equipo y ventajas en el motor; recalibrar | Grupos variados por fin valen |
+| F3 | Intención y respuesta: `FoeDef` con rasgos, jefes y bandidos con lo suyo, clases en tres capas | La pelea se juega |
+| F4 | `applyFight` para todo, encargos con el motor, formación y tácticas guardadas | Consistencia |
+| F5 | `Siege` y primera raid (campamento de bandidos); luego parajes, guarida y taberna rival | Nuevo |
+| F6 | Multijugador: fantasma, asaltos asíncronos, duelo | Nuevo |
 
 ## 5. Decisiones
 
-- **CB1 · Encargos:** (a) el motor decide; (b) sigue la tirada, sin enseñar una pelea ajustada
-  (solo el resumen); (c) como está.
-- **CB2 · Núcleo:** (a) intención y respuesta; (b) solo pulir lo de hoy.
-- **CB3 · Segunda habilidad (respuesta) por clase:** (a) sí; (b) no, una sola con dos usos.
-- **CB4 · Pausa táctica contra la máquina:** (a) cámara lenta al tocar a un héroe; (b) pausa del
-  todo; (c) como hoy (solo al arrastrar en el asalto).
-- **CB5 · Críticos:** (a) contraataque al responder bien; (b) el rombo de hoy; (c) se quitan.
-- **CB6 · Formación de dos filas:** (a) ahora (F3); (b) con el multijugador; (c) no.
-- **CB7 · Tácticas guardadas:** (a) reglas por héroe; (b) solo modos por grupo («prudente», «al
-  ataque»); (c) no.
-- **CB8 · El visor como arena de los jefes** (jubilar `battle.ts`): (a) sí; (b) no.
-- **CB9 · Golpe de mano contra guaridas y parajes:** (a) sí, tras F2; (b) más adelante.
-- **CB10 · Asaltos entre jugadores:** (a) sí, con tope de botín y tregua; (b) solo contra la
+- **CB1 · Encargos:** (a) el motor decide; (b) sigue la tirada, sin enseñar una pelea ajustada;
+  (c) como está.
+- **CB2 · Ficha y daño:** (a) `combatStats` común, defensa que multiplica y equipo con ventajas en
+  el motor; (b) solo retocar cifras para quitar el dominio del guerrero.
+- **CB3 · Núcleo:** (a) intención y respuesta; (b) solo pulir lo de hoy.
+- **CB4 · Clases:** (a) tres capas: pasiva, ataque y respuesta; (b) pasiva y una activa; (c) una
+  activa como hoy.
+- **CB5 · Muerte:** (a) solo puede morir quien cae, por contexto; (b) como hoy.
+- **CB6 · Pausa táctica:** (a) cámara lenta al tocar a un héroe; (b) pausa del todo; (c) como hoy.
+- **CB7 · Críticos:** (a) contraataque al responder bien; (b) el rombo de hoy, arreglado; (c) se
+  quitan.
+- **CB8 · Formación de dos filas:** (a) sí (F4); (b) con el multijugador; (c) no.
+- **CB9 · Tácticas guardadas:** (a) reglas por héroe; (b) modos por grupo; (c) no.
+- **CB10 · Repeticiones viejas:** (a) congelar el motor de hoy como v1; (b) guardar el registro ya
+  jugado; (c) dejar de poder verlas (solo el resumen).
+- **CB11 · El visor como arena de los jefes** (jubilar `battle.ts`): (a) sí; (b) no.
+- **CB12 · Primera raid:** (a) el campamento de la banda que te asaltó; (b) los parajes de las
+  expediciones.
+- **CB13 · Asaltos entre jugadores:** (a) sí, con tope de botín y tregua; (b) solo contra la
   máquina; (c) no.
-- **CB11 · Duelo en directo:** (a) objetivo a medio plazo; (b) solo fantasma.
-- **CB12 · Por dónde empezar:** (a) F1 (cara y golpe, sin tocar reglas); (b) F2 directamente.
+- **CB14 · Duelo en directo:** (a) objetivo a medio plazo; (b) solo fantasma.
+- **CB15 · Por dónde empezar:** (a) F0 y F1 (medir, arreglos y cara); (b) directamente F2 y F3.
