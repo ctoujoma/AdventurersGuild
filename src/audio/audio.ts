@@ -567,6 +567,44 @@ class AudioEngine {
   }
 
   /**
+   * El repiqueteo de la lluvia: seis segundos (en bucle) de gotas sueltas, cada una un golpecito
+   * de ruido muy corto con su tono, de fuerzas muy distintas (muchas flojas, pocas fuertes),
+   * sobre un fondo suave. Se calcula una vez al arrancar.
+   */
+  private rainBuffer(): AudioBuffer {
+    const ctx = this.ctx!;
+    const sr = ctx.sampleRate;
+    const len = Math.floor(sr * 6);
+    const b = ctx.createBuffer(1, len, sr);
+    const out = b.getChannelData(0);
+    // Fondo: ruido suavizado (sin la parte más aguda, que es la que «chisporrotea»).
+    let lp = 0;
+    for (let i = 0; i < len; i++) {
+      lp += (Math.random() * 2 - 1 - lp) * 0.35;
+      out[i] = lp * 0.18;
+    }
+    // Gotas.
+    const drops = 6 * 900;
+    for (let d = 0; d < drops; d++) {
+      const at = Math.floor(Math.random() * len);
+      const amp = 0.08 + Math.pow(Math.random(), 4) * 0.9;
+      const dur = Math.floor(sr * (0.002 + Math.random() * 0.006));
+      const f = (1200 + Math.random() * 4200) / sr;
+      let n = 0;
+      for (let i = 0; i < dur; i++) {
+        const env = Math.exp((-5 * i) / dur);
+        n += (Math.random() * 2 - 1 - n) * 0.5;
+        const v = (n * 0.7 + Math.sin(2 * Math.PI * f * i) * 0.5) * amp * env;
+        out[(at + i) % len]! += v;
+      }
+    }
+    let peak = 0;
+    for (let i = 0; i < len; i++) peak = Math.max(peak, Math.abs(out[i]!));
+    for (let i = 0; i < len; i++) out[i]! /= peak || 1;
+    return b;
+  }
+
+  /**
    * Las rachas: cada pocos segundos el viento crece y se va, y el silbido sube y baja de tono
    * con él. Con calma apenas se notan; con vendaval o tormenta, empujan.
    */
@@ -630,18 +668,40 @@ class AudioEngine {
     const t0 = ctx.currentTime + Math.max(0, delay);
     const p = Math.max(0.15, Math.min(1, power));
     if (delay < 1.2) {
-      const crack = this.noiseSource();
-      const bp = ctx.createBiquadFilter();
-      bp.type = 'bandpass';
-      bp.frequency.value = 1400;
-      bp.Q.value = 0.7;
-      const g = this.gain(0, this.ambientBus);
-      g.gain.setValueAtTime(0, t0);
-      g.gain.linearRampToValueAtTime(0.5 * p, t0 + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.35);
-      crack.connect(bp).connect(g);
-      crack.start(t0);
-      crack.stop(t0 + 0.4);
+      // Cerca: un restallido que rasga (unos chasquidos agudos muy seguidos, cada vez más flojos)
+      // y enseguida el estampido grave, antes del retumbo.
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 2200;
+      const cg = this.gain(1, this.ambientBus);
+      hp.connect(cg);
+      let at = t0;
+      for (let i = 0; i < 7; i++) {
+        const crack = this.noiseSource();
+        const g = ctx.createGain();
+        const v = 0.55 * p * Math.pow(0.72, i) * (0.7 + Math.random() * 0.3);
+        const d = 0.012 + Math.random() * 0.03;
+        g.gain.setValueAtTime(0, at);
+        g.gain.linearRampToValueAtTime(v, at + 0.002);
+        g.gain.exponentialRampToValueAtTime(0.0005, at + d);
+        crack.connect(g).connect(hp);
+        crack.start(at, Math.random());
+        crack.stop(at + d + 0.02);
+        at += 0.015 + Math.random() * 0.05;
+      }
+      const boom = this.noiseSource();
+      const blp = ctx.createBiquadFilter();
+      blp.type = 'lowpass';
+      blp.frequency.setValueAtTime(260, t0 + 0.06);
+      blp.frequency.exponentialRampToValueAtTime(70, t0 + 1.6);
+      const bg = this.gain(0, this.ambientBus);
+      bg.gain.setValueAtTime(0, t0 + 0.05);
+      bg.gain.linearRampToValueAtTime(1.1 * p, t0 + 0.09);
+      bg.gain.exponentialRampToValueAtTime(0.001, t0 + 1.8);
+      boom.connect(blp).connect(bg);
+      boom.start(t0 + 0.05);
+      boom.stop(t0 + 1.9);
+      this.tone('sine', 70, 32, t0 + 0.05, 1, 0.35 * p, this.ambientBus);
     }
     const rumble = this.noiseSource(true);
     const lp = ctx.createBiquadFilter();
@@ -738,25 +798,29 @@ class AudioEngine {
     this.whistle = { gain: wsg, bp: wbp };
     this.gustLoop();
 
-    // Lluvia: siseo agudo (paso alto) que se apaga con un paso bajo si se mira dentro, y un
-    // rumor grave debajo. Callada hasta que llueve (ver `weather`).
+    // Lluvia: un repiqueteo de miles de gotas (no un siseo, que suena a radio sin sintonizar)
+    // que se apaga con un paso bajo si se mira dentro, y un rumor grave debajo. Callada hasta
+    // que llueve (ver `weather`).
     this.rainGain = this.gain(0, this.ambientBus);
     this.rainLp = ctx.createBiquadFilter();
     this.rainLp.type = 'lowpass';
     this.rainLp.frequency.value = 5000;
-    const hiss = this.noiseSource(true);
-    const hp = ctx.createBiquadFilter();
-    hp.type = 'highpass';
-    hp.frequency.value = 700;
-    hiss.connect(hp).connect(this.rainLp).connect(this.rainGain);
-    hiss.start();
+    const patter = ctx.createBufferSource();
+    patter.buffer = this.rainBuffer();
+    patter.loop = true;
+    const soft = ctx.createBiquadFilter();
+    soft.type = 'lowpass';
+    soft.frequency.value = 6500;
+    // Las gotas dejan huecos: suena más flojo que un siseo continuo, de ahí el refuerzo.
+    patter.connect(soft).connect(this.gain(3.5, this.rainLp));
+    this.rainLp.connect(this.rainGain);
+    patter.start();
     this.dripLoop();
     const body = this.noiseSource(true);
     const bp = ctx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.value = 380;
-    bp.Q.value = 0.6;
-    body.connect(bp).connect(this.gain(0.6, this.rainGain));
+    bp.type = 'lowpass';
+    bp.frequency.value = 320;
+    body.connect(bp).connect(this.gain(0.45, this.rainGain));
     body.start();
 
     // Grillos: dos osciladores con trinos programados.
