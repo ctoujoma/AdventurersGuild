@@ -15,6 +15,13 @@ music:
   manana_en_el_patio: "Morning in the Yard"
   la_carreta_del_molinero: "The Miller's Cart"
   la_luna_sobre_el: "Moon over the Well"
+  botas_en_el_barro: "Boots in the Mud"
+  mas_alla_del_vado: "Beyond the Ford"
+  sendero_de_los_pinos: "The Pine Path"
+  choque_de_acero: "Clash of Steel"
+  colmillos_en_la_maleza: "Fangs in the Brush"
+  niebla_en_la_empalizada: "Mist on the Palisade"
+  victoria: "Victory!"
 parallax:
   bosque_lejano: "distant forest"
   arboleda_cercana: "nearby grove"

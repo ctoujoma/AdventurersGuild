@@ -80,4 +80,27 @@ describe('motor de música', () => {
     expect(silent).toBeGreaterThan(60);
     expect(silent).toBeLessThan(600);
   });
+
+  it('de expedición y en combate suenan sus temas, sin repetir el mismo dos veces', async () => {
+    const { audio } = await import('./audio');
+    const { PLAYLISTS } = await import('./music');
+    const eng = audio as unknown as {
+      ctx: FakeContext;
+      cur: { id: string };
+      scheduleMusic(): void;
+    };
+    for (const mood of ['expedicion', 'combate'] as const) {
+      audio.setMood(mood);
+      const tunes: string[] = [];
+      const t0 = eng.ctx.currentTime;
+      for (let t = t0; t < t0 + 1200; t += 0.12) {
+        eng.ctx.currentTime = t;
+        eng.scheduleMusic();
+        if (tunes.at(-1) !== eng.cur.id) tunes.push(eng.cur.id);
+      }
+      for (const id of tunes) expect(PLAYLISTS[mood], mood).toContain(id);
+      expect(new Set(tunes).size, mood).toBeGreaterThanOrEqual(2);
+      for (let i = 1; i < tunes.length; i++) expect(tunes[i]).not.toBe(tunes[i - 1]);
+    }
+  });
 });
