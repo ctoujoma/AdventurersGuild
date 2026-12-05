@@ -218,6 +218,8 @@ class AudioEngine {
   }
 
   private switchMood(mood: Mood): void {
+    // Abrir o cerrar el visor de una expedición: fundido largo (sin golpe); a la pelea, corto.
+    const soft = (mood === 'expedicion' || this.mood === 'expedicion') && mood !== 'combate';
     this.mood = mood;
     this.restUntil = 0;
     this.start(this.pick(mood));
@@ -226,10 +228,14 @@ class AudioEngine {
     if (!ctx) return;
     // Fundido: baja, deja un respiro y entra el tema nuevo.
     const now = ctx.currentTime;
-    const gap = mood === 'asalto' || mood === 'combate' || mood === 'fiesta' ? 0.25 : 0.7;
+    const gap = soft
+      ? 1.6
+      : mood === 'asalto' || mood === 'combate' || mood === 'fiesta'
+        ? 0.25
+        : 0.7;
     this.musicBus.gain.cancelScheduledValues(now);
-    this.musicBus.gain.setTargetAtTime(0, now, 0.12);
-    this.musicBus.gain.setTargetAtTime(this.musicLevel(), now + gap, 0.25);
+    this.musicBus.gain.setTargetAtTime(0, now, soft ? 0.45 : 0.12);
+    this.musicBus.gain.setTargetAtTime(this.musicLevel(), now + gap, soft ? 0.9 : 0.25);
     this.nextNote = now + gap;
   }
 

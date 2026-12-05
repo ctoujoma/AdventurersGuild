@@ -227,6 +227,9 @@ expeditionsheet:
 
 # El visor de una expedición (ui/ExpeditionView.tsx).
 expeditionview:
+  agrandar: "Ver el visor en grande"
+  achicar: "Volver al visor pequeño"
+  nada_aun: "Aún no ha pasado nada."
   pociones: "{n, plural, one {# poción} other {# pociones}}"
   pociones_ayuda: "{n, plural, one {# poción} other {# pociones}}: toca para darle una al que está peor"
   pocion: "Poción"

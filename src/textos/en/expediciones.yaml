@@ -201,6 +201,9 @@ expeditionsheet:
   salir: "Set out"
   elige_quien: "Choose who goes"
 expeditionview:
+  agrandar: "Show the viewer big"
+  achicar: "Back to the small viewer"
+  nada_aun: "Nothing has happened yet."
   pociones: "{n, plural, one {# potion} other {# potions}}"
   pociones_ayuda: "{n, plural, one {# potion} other {# potions}}: tap to give one to whoever is worst off"
   pocion: "Potion"

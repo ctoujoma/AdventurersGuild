@@ -7877,6 +7877,101 @@ p.notebook-close {
   aspect-ratio: 320 / 200;
   box-shadow: 0 0 0 2px var(--ink);
 }
+/* Botón para agrandar el visor (esquina de arriba a la derecha del paisaje). */
+.exp-grow {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 2;
+  opacity: 0.85;
+}
+.exp-visor.is-frame .exp-grow {
+  top: 24px;
+  right: 24px;
+}
+/* El visor grande: la ventana entera; arriba el grupo, en medio el paisaje (lo más grande que
+   quepa, sin deformarse) y abajo la franja con lo último del diario o la decisión. */
+.exp-big {
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background: #0e0b10;
+  color: var(--text-light);
+}
+.exp-big-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  background: rgb(14 11 16 / 0.85);
+}
+.exp-big-title {
+  display: grid;
+  min-width: 0;
+}
+.exp-big-title b {
+  font-family: var(--pixel);
+  font-size: var(--t-l);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.exp-big-crew {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+}
+.exp-big-member {
+  display: grid;
+  gap: 2px;
+  width: 72px;
+  padding: 2px 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--t-s);
+  cursor: pointer;
+}
+.exp-big-stage {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+}
+.exp-big-stage .exp-visor-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.exp-big-strip {
+  max-height: 45vh;
+  overflow-y: auto;
+  padding: 8px 12px 12px;
+  background: rgb(14 11 16 / 0.85);
+}
+.exp-big-strip > * {
+  max-width: 960px;
+  margin: 0 auto;
+}
+.exp-big-strip .exp-card {
+  margin: 0 auto;
+}
+.exp-big-strip .exp-card-art {
+  display: none;
+}
+.exp-big-strip .exp-card-options {
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+.exp-big-strip .exp-log {
+  margin: 0 auto;
+}
 .trip-crew {
   display: flex;
   flex-wrap: wrap;

@@ -14,7 +14,8 @@ import {
 } from '../core/expedition';
 import type { BossFight, Expedition, GameState } from '../core/model';
 import { ExpeditionCard } from './ExpeditionCard';
-import { ExpDiary } from './ExpDiary';
+import { ExpDiary, lastNotable } from './ExpDiary';
+import { ExpLogLine } from './ExpLogLine';
 import { matsMsg, type Material } from '../core/materials';
 import { dangerClass } from '../data/labels';
 import { ESCRITORIO, MOVIL } from '../world/visor/encuadre';
@@ -46,7 +47,39 @@ interface Props {
 
 /** Desde qué ancho de pantalla el visor va a pantalla entera (320 × 200 a ×3). */
 const DESK = '(min-width: 1000px)';
-const wide = () => typeof matchMedia !== 'undefined' && matchMedia(DESK).matches;
+/** Pantalla más ancha que alta (para el visor grande). */
+const FLAT = '(min-aspect-ratio: 1/1)';
+
+/** Si la pantalla cumple `query` (y lo sigue al girar o cambiar el tamaño). */
+function useMedia(query: string): boolean {
+  const has = () => typeof matchMedia !== 'undefined' && matchMedia(query).matches;
+  const [on, setOn] = useState(has);
+  useEffect(() => {
+    if (typeof matchMedia === 'undefined') return;
+    const mq = matchMedia(query);
+    const change = () => setOn(mq.matches);
+    mq.addEventListener('change', change);
+    return () => mq.removeEventListener('change', change);
+  }, [query]);
+  return on;
+}
+
+/** El visor grande se recuerda en este navegador (si se puede). */
+const BIG_KEY = 'jarro.visorGrande';
+const bigSaved = () => {
+  try {
+    return localStorage.getItem(BIG_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
+const saveBig = (on: boolean) => {
+  try {
+    localStorage.setItem(BIG_KEY, on ? '1' : '0');
+  } catch {
+    // Sin almacenamiento: vale para esta vez.
+  }
+};
 
 /** El visor: el paisaje con el grupo en directo y, debajo, cómo van y su diario. */
 export function ExpeditionView({
@@ -67,19 +100,35 @@ export function ExpeditionView({
 
   // El visor (`world/visor/`): en el móvil, el cuadro de 156 × 140 a ×2; en escritorio, 320 × 200
   // a ×3. Se pinta a unos 12 fotogramas por segundo.
-  const [desk, setDesk] = useState(wide);
+  const desk = useMedia(DESK);
+  // En grande, apaisado: el paisaje de escritorio; de pie (el móvil vertical), el cuadro del móvil.
+  const flat = useMedia(FLAT);
+  // El visor grande: ocupa la ventana entera (el paisaje de escritorio, lo más grande que quepa),
+  // arriba el grupo y abajo una franja con lo último del diario o la decisión que espera.
+  const [big, setBigState] = useState(bigSaved);
+  const setBig = (on: boolean) => {
+    audio.play('select');
+    saveBig(on);
+    setBigState(on);
+  };
   useEffect(() => {
-    if (typeof matchMedia === 'undefined') return;
-    const mq = matchMedia(DESK);
-    const on = () => setDesk(mq.matches);
-    mq.addEventListener('change', on);
-    return () => mq.removeEventListener('change', on);
-  }, []);
+    if (!big) return;
+    // Esc primero achica el visor (antes de que la taberna lo cierre).
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key !== 'Escape') return;
+      ev.stopImmediatePropagation();
+      saveBig(false);
+      setBigState(false);
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [big]);
+  const wideScene = big ? flat : desk;
   useEffect(() => {
     const c = canvas.current;
     const ctx = c?.getContext('2d');
     if (!c || !ctx) return;
-    const enc = desk ? ESCRITORIO : MOVIL;
+    const enc = wideScene ? ESCRITORIO : MOVIL;
     c.width = enc.w;
     c.height = enc.h;
     const visor = new Visor(enc);
@@ -95,7 +144,7 @@ export function ExpeditionView({
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [desk]);
+  }, [wideScene, big]);
 
   // Lo que encuentran con el visor abierto suena y brilla según su rareza (EX18).
   const seen = useRef(e.log.length);
@@ -126,6 +175,80 @@ export function ExpeditionView({
     (m) => (e.bag.mats[m as Material] ?? 0) > 0,
   ) as Material[];
   const day = Math.floor(e.hours / EXP_HOURS) + 1;
+  const scene = (
+    <>
+      <canvas
+        ref={canvas}
+        class="exp-visor-canvas pixel"
+        role="img"
+        aria-label={t(`expediciones.expeditionview.ahora.${now.mode}`, { vuelta: now.home })}
+      />
+      {flash && (
+        <span
+          key={flash.key}
+          class={`exp-flash glow-${flash.g}`}
+          style={{ left: now.home ? '40%' : '60%' }}
+          aria-hidden="true"
+        />
+      )}
+    </>
+  );
+
+  if (big) {
+    const last = lastNotable(e.log);
+    return (
+      <div
+        class="exp-big"
+        role="dialog"
+        aria-label={t('expediciones.expeditionview.titulo', { rumbo: e.heading })}
+      >
+        <header class="exp-big-top">
+          <div class="exp-big-title">
+            <span class="eyebrow">
+              {t('expediciones.expeditionview.dia', { dia: day, vuelta: !!e.turn })}
+            </span>
+            <b>{t('expediciones.expeditionview.titulo', { rumbo: e.heading })}</b>
+          </div>
+          <div class="exp-big-crew">
+            {heroes.map((h) => (
+              <button key={h.id} class="exp-big-member" onClick={() => onHero(h.id)}>
+                <span class="pick-name">{h.name.split(' ')[0]}</span>
+                <LifeBar hero={h} />
+              </button>
+            ))}
+          </div>
+          <button
+            class="btn-icon"
+            aria-label={t('expediciones.expeditionview.achicar')}
+            title={t('expediciones.expeditionview.achicar')}
+            onClick={() => setBig(false)}
+          >
+            <Icon name="chico" size={14} />
+          </button>
+          <button
+            class="btn-icon"
+            aria-label={t('expediciones.expeditionview.cerrar')}
+            onClick={onClose}
+          >
+            <Icon name="close" size={14} />
+          </button>
+        </header>
+        <div class="exp-big-stage">{scene}</div>
+        <footer class="exp-big-strip">
+          {e.pending ? (
+            <ExpeditionCard game={game} exp={e} onChoose={onChoose} />
+          ) : last ? (
+            <ol class="trip-log exp-log">
+              <ExpLogLine key={last.i} l={last.l} onWatch={onWatch} fresh={last.i >= freshFrom} />
+            </ol>
+          ) : (
+            <p class="tiny">{t('expediciones.expeditionview.nada_aun')}</p>
+          )}
+        </footer>
+      </div>
+    );
+  }
+
   return (
     <div class="card-backdrop as-sheet" onClick={onClose}>
       <article
@@ -143,20 +266,15 @@ export function ExpeditionView({
         </button>
         <div class="qs-scroll">
           <div class={`exp-visor ${desk ? 'is-desk' : 'is-frame'}`}>
-            <canvas
-              ref={canvas}
-              class="exp-visor-canvas pixel"
-              role="img"
-              aria-label={t(`expediciones.expeditionview.ahora.${now.mode}`, { vuelta: now.home })}
-            />
-            {flash && (
-              <span
-                key={flash.key}
-                class={`exp-flash glow-${flash.g}`}
-                style={{ left: now.home ? '40%' : '60%' }}
-                aria-hidden="true"
-              />
-            )}
+            {scene}
+            <button
+              class="btn-icon exp-grow"
+              aria-label={t('expediciones.expeditionview.agrandar')}
+              title={t('expediciones.expeditionview.agrandar')}
+              onClick={() => setBig(true)}
+            >
+              <Icon name="grande" size={14} />
+            </button>
           </div>
           <header class="qs-head">
             <span class="eyebrow">
