@@ -72,15 +72,18 @@ export function Speaker({
   frame,
   charcoal,
   scale = 1,
+  facing,
 }: {
   look: HeroLook;
   name: string;
   frame?: string;
   charcoal?: boolean;
   scale?: number;
+  /** El segundo de una conversación (a la derecha del texto): mira hacia el primero. */
+  facing?: boolean;
 }) {
   return (
-    <span class={`speaker ${charcoal ? 'is-charcoal' : ''}`}>
+    <span class={`speaker ${charcoal ? 'is-charcoal' : ''} ${facing ? 'is-facing' : ''}`}>
       <Portrait look={look} scale={scale} frame={frame} label={name} />
       <b class="speaker-name">{name}</b>
     </span>

@@ -217,6 +217,13 @@ portrait:
 eventcard:
   suceso_en_la_taberna: "Event at the tavern"
   mientras_tanto_en_la: "Meanwhile, at the tavern…"
+  # Quien viene de fuera en cada suceso (la placa de su retrato).
+  visita:
+    buhonero: "The pedlar"
+    noble: "The noble"
+    bardo: "The bard"
+    apuesta: "The stranger"
+    lobos: "The villagers"
 messengercard:
   llaman_a_la_puerta: "Someone's knocking: {a_messenger} with a lantern. Tap to open. {seg} s left."
   llaman_a_la_puerta_2: "Someone's knocking"

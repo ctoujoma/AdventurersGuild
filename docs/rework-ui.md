@@ -100,6 +100,13 @@ Regla para lo que venga: todo botón nuevo que haga falta en un paso del tutoria
   santuario, el oso, la atalaya o el jefe, recortado del propio visor con su luz y su tiempo
   (`ui/EventScene.tsx`, `sucesoFocus` en `world/visor/sucesos.ts`; lo pequeño a ×2, lo grande a
   ×1) y su nombre en la placa. Lo cuenta uno del grupo: su voz al escribirse.
+- ☑ **Dos caras en una conversación** (idea del usuario): una a cada lado del texto y la de la
+  derecha mirando a la izquierda (`.says.is-duo`, `Speaker facing`). En la taberna, los dos que
+  se pelean; o el visitante (buhonero, noble, bardo, forastero, aldeanos: caras nuevas cada día con
+  los trajes de la gente de fuera) y quien le atiende (el camarero o, con los lobos, el héroe que
+  saldría). En la decisión de la expedición, lo que sale al paso enfrente de quien lo cuenta. Si no
+  cabe el texto entre las dos (la tarjeta de la taberna y el móvil), las dos arriba, frente a frente,
+  y el texto debajo (consulta de contenedor en `.says-box`).
 - ☑ **El aviso flotante lleva a la decisión:** el cartel que sale en la escena cuando una
   expedición pide respuesta ahora se toca y abre su visor con la carta (`DawnEvent.exp`; dura
   9 s en vez de 5 y lleva una flecha).

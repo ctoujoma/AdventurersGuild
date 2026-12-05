@@ -13,7 +13,8 @@ import {
 import type { Expedition, GameState } from '../core/model';
 import { Icon } from './icons';
 import { EventScene } from './EventScene';
-import { Typed, voiceOf } from './Speaker';
+import { Speaker, Typed, voiceOf } from './Speaker';
+import { heroFrame, lookOf } from './view';
 import { msg, t } from '../textos';
 
 interface Props {
@@ -24,8 +25,8 @@ interface Props {
 
 /**
  * La carta del suceso que espera (EX17): lo que pide la decisión, recortado del visor y con su
- * nombre (el mercader, el santuario, el jefe…), dónde están y lo que pasa (con la voz de uno del
- * grupo), las opciones (las que se pueden, primero; las que no, apagadas con el candado y el
+ * nombre (el mercader, el santuario, el jefe…), enfrente de quien lo cuenta (el primero del grupo
+ * en pie, con su cara y su voz), dónde están y lo que pasa, las opciones (las que se pueden, primero; las que no, apagadas con el candado y el
  * motivo) con su riesgo en palabras y color, y la barra del plazo.
  */
 export function ExpeditionCard({ game, exp: e, onChoose }: Props) {
@@ -54,29 +55,40 @@ export function ExpeditionCard({ game, exp: e, onChoose }: Props) {
       <h4 class="exp-card-title">
         {t('expediciones.carta.titulo', { que: msg(`expediciones.sucesos.${p.kind}.titulo`) })}
       </h4>
-      <div class="says">
-        <span class="speaker is-scene">
-          <EventScene game={game} exp={e} label={subject} />
-          <b class="speaker-name">{subject}</b>
-        </span>
-        <div class="says-body">
-          <span class="says-where">
-            {t('expediciones.carta.donde', {
-              rumbo: e.heading,
-              dia: Math.floor(e.hours / EXP_HOURS) + 1,
-            })}
+      <div class="says-box">
+        <div class={`says ${who ? 'is-duo' : ''}`}>
+          <span class="speaker is-scene">
+            <EventScene game={game} exp={e} label={subject} />
+            <b class="speaker-name">{subject}</b>
           </span>
-          <Typed
-            key={`${e.id}-${p.h}`}
-            class="exp-card-text"
-            voice={who ? voiceOf(who.seed, who.sex) : undefined}
-            text={t(`expediciones.sucesos.${p.kind}.texto`, {
-              rumbo: e.heading,
-              n: e.heroIds.length,
-              enemigos:
-                p.foe === undefined ? '' : msg(`expediciones.enemigos.${e.heading}.${p.foe}`),
-            })}
-          />
+          <div class="says-body">
+            <span class="says-where">
+              {t('expediciones.carta.donde', {
+                rumbo: e.heading,
+                dia: Math.floor(e.hours / EXP_HOURS) + 1,
+              })}
+            </span>
+            <Typed
+              key={`${e.id}-${p.h}`}
+              class="exp-card-text"
+              voice={who ? voiceOf(who.seed, who.sex) : undefined}
+              text={t(`expediciones.sucesos.${p.kind}.texto`, {
+                rumbo: e.heading,
+                n: e.heroIds.length,
+                enemigos:
+                  p.foe === undefined ? '' : msg(`expediciones.enemigos.${e.heading}.${p.foe}`),
+              })}
+            />
+          </div>
+          {who && (
+            <Speaker
+              look={lookOf(who)}
+              name={who.name.split(' ')[0]!}
+              frame={heroFrame(who)}
+              scale={2}
+              facing
+            />
+          )}
         </div>
       </div>
       <div class="exp-card-options">
