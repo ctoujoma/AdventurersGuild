@@ -66,6 +66,9 @@ const STORAGE_KEY = 'jarro:sonido';
 const MUSIC_LEVEL = 0.55;
 const FIRE = { x: 346, y: 272 };
 
+/** La página no se ve (minimizada, otra pestaña, la app en segundo plano). */
+const hidden = () => typeof document !== 'undefined' && document.visibilityState === 'hidden';
+
 const midi = (n: number) => 440 * Math.pow(2, (n - 69) / 12);
 
 /** El filtro de la cámara lenta: frecuencia de corte abierto y cerrado (Hz). */
@@ -133,8 +136,16 @@ class AudioEngine {
   unlock(): void {
     if (!this.enabled) return;
     if (!this.ctx) this.boot();
-    else if (this.ctx.state === 'suspended') void this.ctx.resume();
+    else if (this.ctx.state === 'suspended' && !hidden()) void this.ctx.resume();
   }
+
+  /** Con el juego minimizado o en segundo plano, todo calla; al volver, sigue donde iba. */
+  private onVisibility = (): void => {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    if (hidden()) void ctx.suspend();
+    else if (this.enabled && ctx.state === 'suspended') void ctx.resume();
+  };
 
   toggle(): void {
     this.enabled = !this.enabled;
@@ -570,6 +581,11 @@ class AudioEngine {
     if (!Ctor) return;
     const ctx = new Ctor();
     this.ctx = ctx;
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', this.onVisibility);
+      window.addEventListener('pagehide', this.onVisibility);
+      window.addEventListener('pageshow', this.onVisibility);
+    }
     this.master = ctx.createGain();
     this.master.gain.value = 0.9;
     const comp = ctx.createDynamicsCompressor();
