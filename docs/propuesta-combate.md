@@ -49,7 +49,7 @@ El motor común (`core/fight.ts`) es una buena base: determinista, repetible y c
 9. **Medio · Asaltos en un solo sentido**, aunque el asalto por salas (`raidGraph`, puertas,
    cerraduras, sacos, reloj) vale para cualquier edificio o campamento.
 
-Medido con `tools/_tmp/medir.ts` (no se sube; se convertirá en `npm run combate`, fase F0): héroes
+Medido con `tools/medir-combate.ts` (`node tools/textos/esbuild.mjs tools/medir-combate.ts medir`; se convertirá en `npm run combate`, fase F0): héroes
 de `generateHero` subidos a nivel 5, sin equipo; 300 peleas por fila (jefes) y 40–60 (asaltos).
 
 ### Cómo pelea cada modo hoy
