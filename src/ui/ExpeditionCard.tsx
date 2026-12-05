@@ -3,6 +3,7 @@ import { EXP_EVENTS } from '../data/expEvents';
 import { EXP_HOURS } from '../core/balance';
 import {
   distAt,
+  guardName,
   offering,
   optionIssue,
   optionRisk,
@@ -11,8 +12,8 @@ import {
 } from '../core/expedition';
 import type { Expedition, GameState } from '../core/model';
 import { Icon } from './icons';
-import { Speaker, Typed, voiceOf } from './Speaker';
-import { heroFrame, lookOf } from './view';
+import { EventScene } from './EventScene';
+import { Typed, voiceOf } from './Speaker';
 import { msg, t } from '../textos';
 
 interface Props {
@@ -22,9 +23,10 @@ interface Props {
 }
 
 /**
- * La carta del suceso que espera (EX17): quién lo cuenta y dónde, lo que pasa, las opciones (las
- * que se pueden, primero; las que no, apagadas con el candado y el motivo) con su riesgo en
- * palabras y color, y la barra del plazo. El dibujo del sitio ya está en el visor, encima.
+ * La carta del suceso que espera (EX17): lo que pide la decisión, recortado del visor y con su
+ * nombre (el mercader, el santuario, el jefe…), dónde están y lo que pasa (con la voz de uno del
+ * grupo), las opciones (las que se pueden, primero; las que no, apagadas con el candado y el
+ * motivo) con su riesgo en palabras y color, y la barra del plazo.
  */
 export function ExpeditionCard({ game, exp: e, onChoose }: Props) {
   const p = e.pending;
@@ -33,8 +35,16 @@ export function ExpeditionCard({ game, exp: e, onChoose }: Props) {
   const left = Math.max(0, p.until - e.hours);
   const total = Math.max(1, p.until - p.h);
   const boss = p.kind === 'guardian' || p.kind === 'jefe';
-  // I1: lo cuenta uno del grupo (el primero en pie), con su cara y dónde están.
+  // Lo cuenta uno del grupo (el primero en pie): su voz al escribirse.
   const who = standing(e, game)[0];
+  const subject = t(`expediciones.carta.quien.${p.kind}`, {
+    que:
+      p.kind === 'guardian'
+        ? guardName(e, p.foe)
+        : p.foe === undefined
+          ? ''
+          : msg(`expediciones.enemigos.${e.heading}.${p.foe}`),
+  });
   const options = def.options
     .map((o) => ({ o, issue: optionIssue(game, e, o.id) }))
     .sort((a, b) => Number(!!a.issue) - Number(!!b.issue));
@@ -44,15 +54,11 @@ export function ExpeditionCard({ game, exp: e, onChoose }: Props) {
       <h4 class="exp-card-title">
         {t('expediciones.carta.titulo', { que: msg(`expediciones.sucesos.${p.kind}.titulo`) })}
       </h4>
-      <div class={who ? 'says' : ''}>
-        {who && (
-          <Speaker
-            look={lookOf(who)}
-            name={who.name.split(' ')[0]!}
-            frame={heroFrame(who)}
-            scale={2}
-          />
-        )}
+      <div class="says">
+        <span class="speaker is-scene">
+          <EventScene game={game} exp={e} label={subject} />
+          <b class="speaker-name">{subject}</b>
+        </span>
         <div class="says-body">
           <span class="says-where">
             {t('expediciones.carta.donde', {

@@ -96,7 +96,10 @@ Regla para lo que venga: todo botón nuevo que haga falta en un paso del tutoria
   barra del plazo en ámbar cuando queda poco. Al contestar, la carta deja «Lo que ha pasado» (en
   la ficha y en la franja del visor grande) con «Ver el diario»; en el diario, lo que salió de
   una decisión ya no va plegado y lleva delante la opción elegida (`ui/expChoice.ts`).
-  Si el agente de arte hace ilustraciones de sucesos, tendrían sitio encima del título.
+  En el marco de quien habla, lo que pide la decisión (idea del usuario): el mercader, el
+  santuario, el oso, la atalaya o el jefe, recortado del propio visor con su luz y su tiempo
+  (`ui/EventScene.tsx`, `sucesoFocus` en `world/visor/sucesos.ts`; lo pequeño a ×2, lo grande a
+  ×1) y su nombre en la placa. Lo cuenta uno del grupo: su voz al escribirse.
 - ☑ **El aviso flotante lleva a la decisión:** el cartel que sale en la escena cuando una
   expedición pide respuesta ahora se toca y abre su visor con la carta (`DawnEvent.exp`; dura
   9 s en vez de 5 y lleva una flecha).

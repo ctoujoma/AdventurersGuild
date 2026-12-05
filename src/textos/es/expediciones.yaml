@@ -450,6 +450,18 @@ sucesos:
 
 # La carta del suceso, en el visor (ui/ExpeditionView.tsx).
 carta:
+  quien:
+    cofre: "El cofre"
+    santuario: "El santuario"
+    mercader: "El mercader"
+    viajero: "El viajero"
+    campamento: "El campamento"
+    oso: "El oso"
+    cueva: "La cueva"
+    torre: "La atalaya"
+    ruinas: "Las ruinas"
+    guardian: "{que, mayus}"
+    jefe: "{que, mayus}"
   pregunta: "Esperan tu respuesta"
   respuesta: "Lo que ha pasado"
   ver_diario: "Ver el diario"

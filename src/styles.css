@@ -7583,6 +7583,14 @@ p.notebook-close {
   background: var(--bark);
   box-shadow: 0 0 0 1px var(--ink);
 }
+/* Lo de la decisión: el nombre puede ser largo («Una manada de lobos»); se parte, no ensancha. */
+.speaker.is-scene {
+  width: 96px;
+}
+.speaker.is-scene .speaker-name {
+  max-width: 100%;
+  text-align: center;
+}
 /* El de Fausto, a carboncillo y pegado en la página con un trozo de cinta. */
 .speaker.is-charcoal {
   position: relative;
@@ -9735,6 +9743,13 @@ div.item-count {
   box-shadow:
     inset 0 0 0 3px var(--wine),
     0 2px 0 var(--bark);
+}
+/* Lo que pide la decisión, recortado del visor, en el marco de un retrato (80 × 96). */
+.event-scene {
+  display: block;
+  width: 80px;
+  height: 96px;
+  image-rendering: pixelated;
 }
 /* «Esperan tu respuesta» / «Lo que ha pasado»: lo que une la carta al visor y al diario. */
 .exp-card-ask {

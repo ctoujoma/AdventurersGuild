@@ -4,6 +4,8 @@ import { ESCRITORIO, MOVIL, encuadre } from './encuadre';
 import { Visor } from './escena';
 import type { MarchNow } from './marcha';
 import { biomaOf } from './bioma';
+import { sucesoFocus } from './sucesos';
+import { EXP_EVENTS } from '../../data/expEvents';
 
 const crew: MarchNow['crew'] = [
   { id: 'a', name: 'A', seed: 'a-1', cls: 'guerrero', sex: 'f', fate: 'ok' },
@@ -96,5 +98,19 @@ describe('visor de las expediciones', () => {
     for (let k = 1; k <= 24; k++) v.frame(base, k / 12);
     // Holgado: en un móvil va unas veces más lento que aquí.
     expect((performance.now() - t0) / 24).toBeLessThan(40);
+  });
+
+  it('la carta encuentra en el cuadro lo que pide cada decisión, de ida y de vuelta', () => {
+    for (const home of [false, true])
+      for (const kind of Object.keys(EXP_EVENTS) as (keyof typeof EXP_EVENTS)[]) {
+        const m: MarchNow = { ...base, mode: 'wait', home, event: { kind, foe: 0 } };
+        const at = sucesoFocus(ESCRITORIO, m);
+        expect(at, kind).not.toBeNull();
+        expect(at!.x).toBeGreaterThan(0);
+        expect(at!.x).toBeLessThan(ESCRITORIO.w);
+        expect(at!.y).toBeGreaterThan(0);
+        expect(at!.y).toBeLessThan(ESCRITORIO.h);
+      }
+    expect(sucesoFocus(ESCRITORIO, { ...base, mode: 'walk' })).toBeNull();
   });
 });
