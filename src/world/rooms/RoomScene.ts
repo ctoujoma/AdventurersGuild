@@ -2422,6 +2422,8 @@ export class RoomScene {
         rain: this.wx.rain,
         wind: this.wx.wind,
         storm: this.wx.storm,
+        snow: this.wx.snow,
+        fog: this.wx.fog,
         outside: cy > GROUND ? 0.15 : outside,
       });
     }
