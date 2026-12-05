@@ -10642,13 +10642,13 @@ div.item-count {
   animation: fadein 0.2s both;
 }
 .replay-head {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
+  display: grid;
+  gap: 0;
   width: 100%;
-  padding: 2px 34px 0 4px;
+  padding: 2px 4px 0;
   color: #f7ecd0;
   min-width: 0;
+  text-align: center;
 }
 .replay-head h3 {
   margin: 0;
@@ -10658,12 +10658,9 @@ div.item-count {
 }
 .replay-head .eyebrow {
   color: #e8c9a0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
-}
-.replay-x {
-  position: absolute;
-  top: 8px;
-  right: 8px;
 }
 .replay-stage {
   position: relative;
@@ -10676,27 +10673,85 @@ div.item-count {
   aspect-ratio: var(--replay-ar);
   box-shadow: 0 0 0 2px var(--ink);
 }
+/* F2: la tarjeta del final, encima de la escena: cómo fue, cómo queda cada uno y el mejor golpe. */
 .exp-replay-end {
   position: absolute;
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
   display: grid;
-  gap: 4px;
+  gap: 6px;
   justify-items: center;
-  padding: 8px 14px;
-  background: rgba(24, 20, 37, 0.88);
+  width: max-content;
+  max-width: calc(100% - 16px);
+  padding: 10px 14px;
+  background: rgba(24, 20, 37, 0.9);
   color: #f7ecd0;
   border: 2px solid #000;
   box-shadow: 0 0 0 2px var(--gold);
   text-align: center;
   animation: fadein 0.3s both;
 }
-.exp-replay-end.is-won b {
+.replay-end-head {
+  font-family: var(--pixel);
+  font-size: var(--t-xl);
+}
+.exp-replay-end.is-won .replay-end-head {
   color: #ffd35a;
 }
-.exp-replay-end.is-lost b {
+.exp-replay-end.is-lost {
+  box-shadow: 0 0 0 2px var(--mal);
+}
+.exp-replay-end.is-lost .replay-end-head {
   color: var(--text-bad);
+}
+.replay-crew {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.replay-crew li {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  min-width: 52px;
+  font-size: var(--t-s);
+}
+.replay-crew canvas {
+  display: block;
+  box-shadow: 0 0 0 2px #000;
+}
+.replay-crew small {
+  color: #9be07f;
+  font-size: var(--t-s);
+}
+.replay-crew .is-herido small {
+  color: #ffcf6a;
+}
+.replay-crew :is(.is-muerto, .is-desaparecido) canvas {
+  filter: grayscale(1) brightness(0.7);
+}
+.replay-crew :is(.is-muerto, .is-desaparecido) small {
+  color: #ff8a8a;
+}
+.replay-fact {
+  margin: 0;
+  font-size: var(--t-m);
+}
+.replay-paused {
+  position: absolute;
+  left: 50%;
+  top: 8px;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  background: rgba(24, 20, 37, 0.86);
+  color: #f7ecd0;
+  font-family: var(--pixel);
+  border: 2px solid #000;
 }
 .exp-replay-acts {
   display: flex;
