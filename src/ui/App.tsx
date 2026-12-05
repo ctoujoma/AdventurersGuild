@@ -1302,7 +1302,17 @@ export function App() {
   const isNight = clock >= WORK_END * DAY_SECONDS;
   // Con el tiempo que corre solo, acelerar el día solo se puede mientras dura «La deuda» (y en el
   // modo prueba): luego el reloj es el de verdad. La noche se puede pasar siempre.
-  const clockPace = nightRush && isNight ? NIGHT_RUSH : realTime && !canRush ? 1 : clockSpeed;
+  // Con una decisión a la vista (el mensajero que llama, un robo u otro incidente, un rumor, el
+  // forastero, un grupo ante su jefe), el reloj acelerado
+  // baja a x½ hasta contestar: a x8 no daría tiempo a pensarlo.
+  const deciding =
+    (strangerOpen && !!game.stranger) ||
+    knocking ||
+    (game.incidents ?? []).length > 0 ||
+    !!game.rumor ||
+    (!!waitMission && !!bossOf(waitMission.quest) && !busy);
+  const runPace = nightRush && isNight ? NIGHT_RUSH : realTime && !canRush ? 1 : clockSpeed;
+  const clockPace = deciding && runPace > 1 ? 0.5 : runPace;
   const paceRef = useRef(clockPace);
   paceRef.current = clockPace;
   const ticking =

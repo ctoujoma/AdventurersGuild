@@ -744,6 +744,8 @@ interface Actor {
   seat: SeatSpot | null;
   /** Saliendo de misión: al llegar al patio desaparece. */
   leaving: boolean;
+  /** Sale de misión con su grupo: espera en la puerta a los demás (ver `muster`). */
+  muster?: { group: number; at: number; go?: number };
   /** Trabajador del pueblo: de camino a casa al anochecer y ya fuera (no se ve). */
   homeward: boolean;
   gone: boolean;
@@ -798,6 +800,11 @@ const GAME_CYCLE = 3.4;
  * abrirla: ver `near`), y por delante de las matas del patio (a la profundidad `YARD_FRONT`).
  */
 const MESSENGER_GAP = 9;
+/** El grupo que sale de misión se junta en la puerta: hueco entre ellos y entre salidas. */
+const MUSTER_GAP = 9;
+const MUSTER_STAGGER = 0.45;
+/** Si alguno no llega (atascado), los demás salen igual pasado este rato. */
+const MUSTER_WAIT = 12;
 const NOD_CYCLE = 4.6;
 /** Lo que dura el gesto de encajar un golpe. */
 const HURT_TIME = 0.25;
@@ -1217,6 +1224,7 @@ export class Crowd {
   nappers = new Set<string>();
   /** Ya se ha puesto a la gente una vez: quien aparece después, llega andando. */
   private ready = false;
+  private musterSeq = 0;
   /**
    * Alguien ha llegado andando a la sala de su tarea (una vez por tarea): así lo que depende de
    * que esté allí (vestirle en la sastrería) empieza cuando se le ve llegar y no antes.
@@ -1319,6 +1327,8 @@ export class Crowd {
     );
     const walkOut = lost.length <= 2;
     const redo: Actor[] = [];
+    const group = ++this.musterSeq;
+    let musterN = 0;
     for (const [id, a] of this.actors) {
       if (a.hero.visitor) continue;
       const h = heroes.find((x) => x.id === id);
@@ -1362,9 +1372,16 @@ export class Crowd {
       a.path = [];
       a.seat = null;
       if (h.status === 'mision') {
-        // Coge sus cosas y sale por el recibidor hasta perderse en el patio.
+        // Coge sus cosas y espera a su grupo en la puerta; luego salen juntos al patio.
         a.leaving = true;
-        this.go(a, { place: outside(), pose: 'stand' });
+        const door = this.S?.door;
+        if (door) {
+          a.muster = { group, at: this.now };
+          this.go(a, {
+            place: { x: door.x + MUSTER_GAP * musterN++, floor: door.floor },
+            pose: 'stand',
+          });
+        } else this.go(a, { place: outside(), pose: 'stand' });
       } else if (was === 'candidato') {
         // Contratado: da un salto de alegría en la barra y de ahí va andando a lo suyo.
         a.cheer = this.now + 1.4;
@@ -1840,6 +1857,26 @@ export class Crowd {
     }
   }
 
+  /**
+   * Uno del grupo ya está en la puerta: cuando han llegado todos (o se ha esperado bastante),
+   * salen al patio uno tras otro, con un poco de separación para verlos bien.
+   */
+  private mustered(a: Actor): void {
+    const m = a.muster!;
+    if (m.go !== undefined) {
+      if (this.now < m.go) return;
+      a.muster = undefined;
+      this.go(a, { place: outside(), pose: 'stand' });
+      return;
+    }
+    const team = [...this.actors.values()].filter((x) => x.muster?.group === m.group);
+    if (team.some((x) => x.path.length) && this.now - m.at < MUSTER_WAIT) return;
+    // El más cercano a la calle sale primero.
+    team
+      .sort((x, y) => x.x - y.x)
+      .forEach((x, i) => (x.muster = { ...m, go: this.now + i * MUSTER_STAGGER }));
+  }
+
   update(dt: number, t: number): void {
     this.now = t;
     for (const a of this.actors.values()) {
@@ -1898,6 +1935,7 @@ export class Crowd {
       }
       if (a.chat && !a.path.length) this.talk(a, t);
       if (a.path.length || (a.pose === 'walk' && this.sliding(a))) this.walk(a, dt);
+      else if (a.muster) this.mustered(a);
       else if (a.leaving) {
         if (!a.hero.visitor && !a.quit) this.away.add(a.hero.id);
         this.remove(a.hero.id);
