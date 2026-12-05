@@ -37,12 +37,16 @@ import { SLOTS, SLOT_NAMES, slotOf, type Slot } from '../core/gear';
 import { t, tx } from '../textos';
 import { timeLeft } from './tiempo';
 import { SheetGrip } from './SheetGrip';
+import { SheetBar } from './SheetBar';
 
 interface Props {
   game: GameState;
   hero: Hero;
   candidate: boolean;
   onClose: () => void;
+  /** U1: el panel de debajo (su nombre): «←» vuelve a él y la X cierra todo (`onCloseAll`). */
+  from?: string;
+  onCloseAll?: () => void;
   onHire: () => void;
   /** Candidato: que se vaya (deja sitio a otro). */
   onReject?: () => void;
@@ -441,6 +445,8 @@ export function HeroCard({
   hero: h,
   candidate,
   onClose,
+  from,
+  onCloseAll,
   onHire,
   onReject,
   onFire,
@@ -516,14 +522,25 @@ export function HeroCard({
         aria-label={t('ficha.herocard.ficha_de', { nombre: h.name })}
       >
         <SheetGrip onDown={onClose} />
-        <button
-          class="btn-icon herocard-x"
-          data-tut="cerrar"
-          aria-label={t('ficha.herocard.cerrar')}
-          onClick={onClose}
-        >
-          <Icon name="close" size={14} />
-        </button>
+        <SheetBar
+          title={
+            onRename && !candidate && !naming ? (
+              <button
+                data-tut="nombre"
+                class="linklike rename-btn"
+                aria-label={t('ficha.herocard.cambiar_el_nombre_de', { nombre: h.name })}
+                onClick={() => setNaming(true)}
+              >
+                {h.name}
+              </button>
+            ) : (
+              h.name
+            )
+          }
+          back={from ? { label: from, onBack: onClose } : undefined}
+          onClose={onCloseAll ?? onClose}
+          closeLabel={t('ficha.herocard.cerrar')}
+        />
         <div class="qs-scroll">
           <div class="herocard-top">
             <Portrait
@@ -557,18 +574,7 @@ export function HeroCard({
                     {t('ficha.herocard.vale')}
                   </button>
                 </form>
-              ) : onRename && !candidate ? (
-                <button
-                  data-tut="nombre"
-                  class="linklike rename-btn"
-                  aria-label={t('ficha.herocard.cambiar_el_nombre_de', { nombre: h.name })}
-                  onClick={() => setNaming(true)}
-                >
-                  <h3>{h.name}</h3>
-                </button>
-              ) : (
-                <h3>{h.name}</h3>
-              )}
+              ) : null}
               {h.nick && <span class="nick">{tx(h.nick)}</span>}
               <span class="row-sub">
                 {t('ficha.herocard.nivel', {

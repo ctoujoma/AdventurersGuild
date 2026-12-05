@@ -425,6 +425,8 @@ carta:
     guardian: "{que, mayus}"
     jefe: "{que, mayus}"
   pregunta: "Waiting for your answer"
+  # La placa del grupo cuando son dos o más (sus caras pequeñas juntas).
+  el_grupo: "The party"
   respuesta: "What happened"
   ver_diario: "See the journal"
   titulo: "{que, mayus}"

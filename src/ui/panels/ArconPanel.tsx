@@ -1,12 +1,12 @@
 import { useState } from 'preact/hooks';
 import { trophyIcon } from '../../art/items';
 import { TROPHY_APPEAL, TROPHY_SLOTS } from '../../core/balance';
-import type { GameState, Hero, Item } from '../../core/model';
+import type { GameState, Hero, Item, ItemIcon } from '../../core/model';
 import { RARITY_NAMES, itemName } from '../../data/items';
 import { tierOf, type Tier } from '../../art/tiers';
 import { MatShelf } from '../mats';
 import { ItemImage } from '../ItemImage';
-import { ItemGrid, itemScore, type GridEntry } from '../ItemGrid';
+import { ItemFacts, ItemGrid, itemScore, type GridEntry } from '../ItemGrid';
 import { CLASS_NAMES, skillName } from '../../data/labels';
 import { skill, type SkillId } from '../../core/party';
 import { BufferImage } from '../BufferImage';
@@ -49,12 +49,12 @@ function Sell({ name, value, onSell }: { name: string; value: number; onSell: ()
 }
 
 type Filter = 'todo' | Slot;
-const FILTERS: [Filter, string][] = [
-  ['todo', t('paneles.arcon.todo')],
-  ['arma', 'Arma'],
-  ['cuerpo', t('paneles.arcon.cuerpo')],
-  ['complemento', t('paneles.arcon.complemento')],
-];
+/** U3: el filtro por ranura, iconos pequeños en la fila del recuento (no otra fila de pestañas). */
+const SLOT_ICON: Record<Slot, ItemIcon> = {
+  arma: 'espada',
+  cuerpo: 'coraza',
+  complemento: 'amuleto',
+};
 
 /** A quién se da un objeto: los retratos de los de casa, con lo que gana cada uno. */
 function GivePicks({
@@ -223,19 +223,28 @@ export function ArconPanel({
 
       {tab === 'equipo' && (
         <>
-          <Tabs
-            label={t('paneles.arcon.filtrar_por_ranura')}
-            value={filter}
-            onChange={(f) => {
-              setFilter(f);
-              setTier(null);
-              setSel(null);
-            }}
-            tabs={FILTERS.map(([id, label]) => ({ id, label }))}
-          />
           <div class="item-count">
-            <span class="row-sub">
-              {t('paneles.arcon.lo_mejor_primero', { n: entries.length, puestos: worn.length })}
+            <span class="slot-pips" role="group" aria-label={t('paneles.arcon.filtrar_por_ranura')}>
+              {(['todo', ...SLOTS] as Filter[]).map((f) => (
+                <button
+                  key={f}
+                  class="slot-pip"
+                  aria-pressed={filter === f}
+                  aria-label={f === 'todo' ? t('paneles.arcon.todo') : SLOT_NAMES[f]}
+                  title={f === 'todo' ? t('paneles.arcon.todo') : SLOT_NAMES[f]}
+                  onClick={() => {
+                    setFilter(f);
+                    setTier(null);
+                    setSel(null);
+                  }}
+                >
+                  {f === 'todo' ? (
+                    t('paneles.arcon.todo')
+                  ) : (
+                    <ItemImage icon={SLOT_ICON[f]} name="" scale={1} />
+                  )}
+                </button>
+              ))}
             </span>
             {tierList.length > 1 && (
               <span
@@ -278,7 +287,11 @@ export function ArconPanel({
               setGiving(false);
             }}
           />
-          <p class="row-sub item-hint">{t('paneles.arcon.toca_para_elegir_manten')}</p>
+          <p class="row-sub item-hint">
+            {t('paneles.arcon.lo_mejor_primero', { n: entries.length, puestos: worn.length })}
+            {' · '}
+            {t('paneles.arcon.toca_para_elegir_manten')}
+          </p>
           {chosen && (
             <div class="item-bar">
               {giving && !chosen.who && (
@@ -344,6 +357,7 @@ export function ArconPanel({
                   </>
                 )}
               </div>
+              <ItemFacts it={chosen.it} />
             </div>
           )}
         </>

@@ -31,8 +31,9 @@ interface Props {
   onPayDebt?: () => void;
   /** Vista de salas: la lista de obras sustituye a la de mejoras (el patio sigue igual). */
   obras?: ComponentChildren;
-  /** Abrir directamente en las salas (mientras se planea una reforma). */
-  obrasFirst?: boolean;
+  /** U1: en las salas (la hoja de dentro; el título y la flecha atrás los pone el panel). */
+  salas: boolean;
+  onSalas: (on: boolean) => void;
   /** Los adornos con candado (el tutorial): el porqué, que se dice al tocar. */
   adornosLocked?: string;
   onLocked?: (why: string) => void;
@@ -55,11 +56,11 @@ export function GremioPanel({
   onTaberna,
   onPayDebt,
   obras,
-  obrasFirst,
   adornosLocked,
   onLocked,
+  salas,
+  onSalas: setSalas,
 }: Props) {
-  const [salas, setSalas] = useState(!!focus || !!obrasFirst);
   /** Pagar todo a Merlo: el primer toque pide confirmar. */
   const [sure, setSure] = useState(false);
   useEffect(() => {
@@ -122,9 +123,6 @@ export function GremioPanel({
   if (salas)
     return (
       <>
-        <button class="back" onClick={() => setSalas(false)}>
-          {t('paneles.gremio.gremio')}
-        </button>
         {obras ? (
           <>
             {obras}

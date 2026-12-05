@@ -100,14 +100,51 @@ Regla para lo que venga: todo botón nuevo que haga falta en un paso del tutoria
   santuario, el oso, la atalaya o el jefe, recortado del propio visor con su luz y su tiempo
   (`ui/EventScene.tsx`, `sucesoFocus` en `world/visor/sucesos.ts`; lo pequeño a ×2, lo grande a
   ×1) y su nombre en la placa. Lo cuenta uno del grupo: su voz al escribirse.
+- ☑ **Dos caras en una conversación** (idea del usuario): una a cada lado del texto, frente a
+  frente (la de la izquierda, volteada: los retratos miran de serie a la izquierda) (`.says.is-duo`, `Speaker facing`). En la taberna, los dos que
+  se pelean; o el visitante (buhonero, noble, bardo, forastero, aldeanos: caras nuevas cada día con
+  los trajes de la gente de fuera) y quien le atiende (el camarero o, con los lobos, el héroe que
+  saldría). En la decisión de la expedición, lo que sale al paso enfrente de quien lo cuenta. Si no
+  cabe el texto entre las dos (la tarjeta de la taberna y el móvil), las dos arriba, frente a frente,
+  y el texto debajo (consulta de contenedor en `.says-box`).
+  En la expedición (nota del usuario): el grupo a la izquierda y lo que se encuentran a la
+  derecha. Sale todo el grupo, no uno solo (deciden juntos): uno, con su retrato entero; dos o
+  más, sus caras pequeñas juntas con «El grupo» en la placa. Los heridos, con su venda (la vida
+  de la expedición, `healthOf`); los caídos, apagados.
 - ☑ **El aviso flotante lleva a la decisión:** el cartel que sale en la escena cuando una
   expedición pide respuesta ahora se toca y abre su visor con la carta (`DawnEvent.exp`; dura
   9 s en vez de 5 y lleva una flecha).
 
+## Tanda 2 · Marco común (6 dic, rama `claude/compassionate-maxwell-wh6cq2`, PR #315)
+
+- ☑ **U1** Un marco: la barra de madera con el título y la X en paneles y hojas. «←» a la izquierda
+  si es una hoja dentro de otra (`Panel back`, `SheetBar.tsx`): Gremio › Las salas, Libro,
+  Bestiario y Adornos vuelven al gremio, el historial al tablón o al libro; la ficha de héroe y la
+  hoja del encargo vuelven al panel de debajo (la X cierra todo). El nombre del héroe va en la
+  barra y se cambia tocándolo (`data-tut="nombre"`); el antetítulo, como subtítulo en el papel.
+  Ajustes, Partidas y la campana, con la misma barra. El tablón conserva el corcho (nota del
+  usuario).
+- ☑ **U2** Dos alturas en el móvil: las pestañas suben hasta debajo de la barra (`is-tall` de
+  salida); la ficha de sala (`Panel half`), a media altura con la sala encuadrada arriba, y se
+  puede subir con el asa. En horizontal no cambia (columna a la derecha).
+- ☑ **U3** Equipo: el filtro de ranura, iconos pequeños en la fila del recuento (una fila de
+  pestañas menos); al elegir un objeto, su barra dice lo que sube y su ventaja (`ItemFacts`),
+  y la pulsación larga queda como atajo. «← El gremio» de las salas, en la barra (U1).
+- ☑ **U5** Campana: la cifra solo cuenta avisos; los informes nuevos, un punto azul (y su cifra
+  en la pestaña, sin rojo). Sello con color e icono por resultado (bien, a medias, mal, con
+  bajas, carta, asalto); informes agrupados por día («Hoy», «Ayer», «Día 43»); «Leído todo»,
+  un enlace.
+- ☑ **U15** Obras, en tres momentos (`WorksBar.tsx`, `RoomMenu.tsx`). Construir: una hoja con la
+  lista de salas (qué hace en una línea y su precio), filtros arriba con «Todas» por defecto,
+  «Hace falta» primero (faltan camas, heridos sin enfermería, veteranos sin ala: `needed`) y lo
+  que no se puede, apagado con el candado y el motivo. Colocar: la hoja se baja y queda «Elige
+  dónde construir: …» con «Cancelar». Cambiar una sala: al tocarla se va el catálogo y su tarjeta
+  lleva botones con palabra («Mejorar · 220», «Mover», «Tirar») y «Ver toda la sala ›». Lo
+  apuntado solo sale si hay algo («Apuntado: 1 obra · 220», «Deshacer», «Pagar 220»); «Salas»
+  (la lista por plantas) y la salida, siempre. El estilo final de la hoja queda para la tanda 4.
+
 ## Lo que queda después
 
-- **Tanda 2 · Marco común:** U1 (un marco; el tablón conserva el corcho), U2 (dos alturas en el
-  móvil), U3 (dos niveles de pestañas), U5 (campana con sentido), U15 (revisión de obras).
 - **Tanda 3 · Fichas y mapa:** M9 (quién está fuera, desde la taberna), U7 (topes en la barra,
   solo donde haga falta), F2 (repetición: controles y final), I7 (arrastrar héroes, en el juego),
   I8 (el «juice»).

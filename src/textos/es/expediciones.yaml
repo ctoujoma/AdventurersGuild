@@ -463,6 +463,8 @@ carta:
     guardian: "{que, mayus}"
     jefe: "{que, mayus}"
   pregunta: "Esperan tu respuesta"
+  # La placa del grupo cuando son dos o más (sus caras pequeñas juntas).
+  el_grupo: "El grupo"
   respuesta: "Lo que ha pasado"
   ver_diario: "Ver el diario"
   titulo: "{que, mayus}"

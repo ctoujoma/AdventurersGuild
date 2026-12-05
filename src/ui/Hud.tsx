@@ -232,6 +232,7 @@ export function Hud({
           onHistory={onHistory}
           open={bell}
           onOpen={onBell}
+          today={game.day}
         />
         <button
           class="btn-icon hud-sound"

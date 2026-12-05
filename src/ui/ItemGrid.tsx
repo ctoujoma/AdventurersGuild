@@ -144,10 +144,44 @@ function ItemTile({
 }
 
 /** El recuadro con todo lo de un objeto, pegado a su casilla (debajo o, si no cabe, encima). */
+/** Lo que sube, su ventaja y si se puede mejorar (en el recuadro y en la barra del elegido, U3). */
+export function ItemFacts({ it }: { it: Item }) {
+  const cost = temperCost(it);
+  return (
+    <div class="item-tip-stats">
+      {itemStats(it).map((s) => (
+        <span key={s.k}>
+          <b class={`item-chip skill-${SKILL_SHORT[s.k]}`}>
+            {t(`etiquetas.habilidades_corto.${s.k}`)}
+          </b>{' '}
+          {t('ficha.itemgrid.sube', { n: s.n, hab: skillName(s.k) })}
+          {s.n !== s.base && (
+            <small> {t('ficha.itemgrid.del_taller', { base: s.base, taller: s.n - s.base })}</small>
+          )}
+        </span>
+      ))}
+      {it.perk && (
+        <span>
+          <Icon name="star" size={12} /> {PERK_INFO[it.perk]}
+        </span>
+      )}
+      {cost ? (
+        <small>
+          {t('ficha.itemgrid.se_puede_mejorar_a', {
+            to: cost.to,
+            sala: ROOMS[cost.room].name.toLowerCase(),
+          })}
+        </small>
+      ) : it.plus ? (
+        <small>{t('ficha.itemgrid.mejorado_del_todo_no')}</small>
+      ) : null}
+    </div>
+  );
+}
+
 function ItemTip({ e, at }: { e: GridEntry; at: DOMRect }) {
   const { it, who } = e;
   const slot = slotOf(it);
-  const cost = temperCost(it);
   const W = Math.min(300, innerWidth - 16);
   const left = Math.max(8, Math.min(innerWidth - W - 8, at.left + at.width / 2 - W / 2));
   const below = at.bottom + 260 < innerHeight || at.top < 260;
@@ -171,37 +205,7 @@ function ItemTip({ e, at }: { e: GridEntry; at: DOMRect }) {
           </em>
         </span>
       </div>
-      <div class="item-tip-stats">
-        {itemStats(it).map((s) => (
-          <span key={s.k}>
-            <b class={`item-chip skill-${SKILL_SHORT[s.k]}`}>
-              {t(`etiquetas.habilidades_corto.${s.k}`)}
-            </b>{' '}
-            {t('ficha.itemgrid.sube', { n: s.n, hab: skillName(s.k) })}
-            {s.n !== s.base && (
-              <small>
-                {' '}
-                {t('ficha.itemgrid.del_taller', { base: s.base, taller: s.n - s.base })}
-              </small>
-            )}
-          </span>
-        ))}
-        {it.perk && (
-          <span>
-            <Icon name="star" size={12} /> {PERK_INFO[it.perk]}
-          </span>
-        )}
-        {cost ? (
-          <small>
-            {t('ficha.itemgrid.se_puede_mejorar_a', {
-              to: cost.to,
-              sala: ROOMS[cost.room].name.toLowerCase(),
-            })}
-          </small>
-        ) : it.plus ? (
-          <small>{t('ficha.itemgrid.mejorado_del_todo_no')}</small>
-        ) : null}
-      </div>
+      <ItemFacts it={it} />
       {it.desc && <p class="item-tip-desc">«{tx(it.desc)}»</p>}
       <div class="item-tip-foot">
         <span>

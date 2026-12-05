@@ -4,6 +4,7 @@ import { exportSave, parseSave, saveFileName } from '../platform/storage';
 import { Icon } from './icons';
 import { t } from '../textos';
 import { SheetGrip } from './SheetGrip';
+import { SheetBar } from './SheetBar';
 
 /** Lo mínimo del visor de claude.ai para ofrecer un archivo (capacidad `downloads`). */
 interface Host {
@@ -93,17 +94,13 @@ export function SaveMenu({ game, onLoad, onClose }: Props) {
         aria-label={t('pantallas.savemenu.guardar_y_cargar_partida')}
       >
         <SheetGrip onDown={onClose} />
-        <button
-          class="btn-icon herocard-x"
-          data-tut="cerrar"
-          aria-label={t('pantallas.savemenu.cerrar')}
-          onClick={onClose}
-        >
-          <Icon name="close" size={14} />
-        </button>
+        <SheetBar
+          title={t('pantallas.savemenu.guardar_y_cargar')}
+          onClose={onClose}
+          closeLabel={t('pantallas.savemenu.cerrar')}
+        />
         <div class="qs-scroll">
           <span class="eyebrow">{t('pantallas.savemenu.el_libro_del_gremio')}</span>
-          <h3>{t('pantallas.savemenu.guardar_y_cargar')}</h3>
           <p class="tiny">{t('pantallas.savemenu.la_partida_se_guarda')}</p>
           {game && (
             <>

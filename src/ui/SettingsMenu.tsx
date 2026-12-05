@@ -12,6 +12,7 @@ import { GuideCards } from './GuideCards';
 import { Icon } from './icons';
 import { currentLang, LANGS, langName, t } from '../textos';
 import { SheetGrip } from './SheetGrip';
+import { SheetBar } from './SheetBar';
 
 interface Props {
   settings: Settings;
@@ -91,17 +92,13 @@ export function SettingsMenu({
         aria-label={t('pantallas.settingsmenu.ajustes')}
       >
         <SheetGrip onDown={onClose} />
-        <button
-          class="btn-icon herocard-x"
-          data-tut="cerrar"
-          aria-label={t('pantallas.settingsmenu.cerrar')}
-          onClick={onClose}
-        >
-          <Icon name="close" size={14} />
-        </button>
+        <SheetBar
+          title=<span onClick={tapTitle}>{t('pantallas.settingsmenu.ajustes')}</span>
+          onClose={onClose}
+          closeLabel={t('pantallas.settingsmenu.cerrar')}
+        />
         <div class="qs-scroll">
           <span class="eyebrow">{t('pantallas.settingsmenu.a_tu_gusto')}</span>
-          <h3 onClick={tapTitle}>{t('pantallas.settingsmenu.ajustes')}</h3>
           {/* U16: «Silenciar todo» en la cabecera del sonido, en vez de una casilla más. */}
           <div class="set-head">
             <h4 class="qs-sub">{t('pantallas.settingsmenu.sonido')}</h4>

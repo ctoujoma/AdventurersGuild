@@ -10,10 +10,13 @@ import {
   RATION_PRICE,
   standing,
 } from '../core/expedition';
-import type { Expedition, GameState } from '../core/model';
+import type { Expedition, GameState, Hero } from '../core/model';
 import { Icon } from './icons';
 import { EventScene } from './EventScene';
-import { Typed, voiceOf } from './Speaker';
+import { Speaker, Typed, voiceOf } from './Speaker';
+import { Portrait } from './Portrait';
+import { heroFrame, lookOf, marksOf } from './view';
+import { healthOf, hpOf } from '../core/health';
 import { msg, t } from '../textos';
 
 interface Props {
@@ -22,10 +25,55 @@ interface Props {
   onChoose: (option: string) => void;
 }
 
+/** Lo que se le ve fuera: la venda si va tocado (la vida de la expedición, no su estado). */
+const marksOut = (h: Hero) => ({ ...marksOf(h), injured: healthOf(h) !== 'sano' });
+
+/**
+ * El grupo en el marco de quien habla, todos y volteados para mirar a lo que se encuentran (los
+ * heridos con su venda; los caídos, apagados):
+ * uno solo, con su retrato entero y su nombre; dos o más, sus caras pequeñas juntas (hasta
+ * cuatro) y «El grupo» en la placa.
+ */
+function PartyFaces({ heroes }: { heroes: Hero[] }) {
+  if (heroes.length === 1) {
+    const h = heroes[0]!;
+    return (
+      <Speaker
+        look={lookOf(h)}
+        marks={marksOut(h)}
+        name={h.name.split(' ')[0]!}
+        frame={heroFrame(h)}
+        scale={2}
+        facing
+      />
+    );
+  }
+  const names = heroes.map((h) => h.name.split(' ')[0]!).join(', ');
+  return (
+    <span class="speaker is-party is-facing" role="img" aria-label={names}>
+      <span class={`party-faces n-${Math.min(4, heroes.length)}`}>
+        {heroes.slice(0, 4).map((h) => (
+          <span key={h.id} class={hpOf(h) > 0 ? '' : 'is-down'}>
+            <Portrait
+              look={lookOf(h)}
+              marks={marksOut(h)}
+              frame={heroFrame(h)}
+              scale={1}
+              alive={hpOf(h) > 0}
+              label={h.name}
+            />
+          </span>
+        ))}
+      </span>
+      <b class="speaker-name">{t('expediciones.carta.el_grupo')}</b>
+    </span>
+  );
+}
+
 /**
  * La carta del suceso que espera (EX17): lo que pide la decisión, recortado del visor y con su
- * nombre (el mercader, el santuario, el jefe…), dónde están y lo que pasa (con la voz de uno del
- * grupo), las opciones (las que se pueden, primero; las que no, apagadas con el candado y el
+ * nombre (el mercader, el santuario, el jefe…), a la derecha, frente al grupo (todos los que
+ * siguen en pie, a la izquierda; lo cuenta el primero, con su voz), dónde están y lo que pasa, las opciones (las que se pueden, primero; las que no, apagadas con el candado y el
  * motivo) con su riesgo en palabras y color, y la barra del plazo.
  */
 export function ExpeditionCard({ game, exp: e, onChoose }: Props) {
@@ -35,8 +83,13 @@ export function ExpeditionCard({ game, exp: e, onChoose }: Props) {
   const left = Math.max(0, p.until - e.hours);
   const total = Math.max(1, p.until - p.h);
   const boss = p.kind === 'guardian' || p.kind === 'jefe';
-  // Lo cuenta uno del grupo (el primero en pie): su voz al escribirse.
-  const who = standing(e, game)[0];
+  // El grupo que decide (los que siguen en pie); lo cuenta el primero: su voz al escribirse.
+  const up = standing(e, game);
+  const who = up[0];
+  // En el marco, todo el grupo: también los heridos y los caídos.
+  const party = e.heroIds
+    .map((id) => game.heroes.find((h) => h.id === id))
+    .filter((h): h is Hero => !!h && h.status !== 'muerto');
   const subject = t(`expediciones.carta.quien.${p.kind}`, {
     que:
       p.kind === 'guardian'
@@ -54,29 +107,33 @@ export function ExpeditionCard({ game, exp: e, onChoose }: Props) {
       <h4 class="exp-card-title">
         {t('expediciones.carta.titulo', { que: msg(`expediciones.sucesos.${p.kind}.titulo`) })}
       </h4>
-      <div class="says">
-        <span class="speaker is-scene">
-          <EventScene game={game} exp={e} label={subject} />
-          <b class="speaker-name">{subject}</b>
-        </span>
-        <div class="says-body">
-          <span class="says-where">
-            {t('expediciones.carta.donde', {
-              rumbo: e.heading,
-              dia: Math.floor(e.hours / EXP_HOURS) + 1,
-            })}
+      <div class="says-box">
+        {/* El grupo a la izquierda (todos: deciden juntos) y, enfrente, lo que se encuentran. */}
+        <div class={`says ${party.length ? 'is-duo' : ''}`}>
+          {party.length > 0 && <PartyFaces heroes={party} />}
+          <div class="says-body">
+            <span class="says-where">
+              {t('expediciones.carta.donde', {
+                rumbo: e.heading,
+                dia: Math.floor(e.hours / EXP_HOURS) + 1,
+              })}
+            </span>
+            <Typed
+              key={`${e.id}-${p.h}`}
+              class="exp-card-text"
+              voice={who ? voiceOf(who.seed, who.sex) : undefined}
+              text={t(`expediciones.sucesos.${p.kind}.texto`, {
+                rumbo: e.heading,
+                n: e.heroIds.length,
+                enemigos:
+                  p.foe === undefined ? '' : msg(`expediciones.enemigos.${e.heading}.${p.foe}`),
+              })}
+            />
+          </div>
+          <span class="speaker is-scene">
+            <EventScene game={game} exp={e} label={subject} />
+            <b class="speaker-name">{subject}</b>
           </span>
-          <Typed
-            key={`${e.id}-${p.h}`}
-            class="exp-card-text"
-            voice={who ? voiceOf(who.seed, who.sex) : undefined}
-            text={t(`expediciones.sucesos.${p.kind}.texto`, {
-              rumbo: e.heading,
-              n: e.heroIds.length,
-              enemigos:
-                p.foe === undefined ? '' : msg(`expediciones.enemigos.${e.heading}.${p.foe}`),
-            })}
-          />
         </div>
       </div>
       <div class="exp-card-options">
