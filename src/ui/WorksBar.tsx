@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { ROOM_COST } from '../core/balance';
-import { laxly, stairCost } from '../core/rooms';
+import { beds, laxly, stairCost } from '../core/rooms';
+import { vetsWithoutWing } from '../core/beds';
+import { roster } from '../core/game';
+import type { GameState } from '../core/model';
 import { GARDEN_PIECES, type GardenPieceId } from '../data/custom';
 import { ROOMS, type RoomType } from '../data/rooms';
 import { pickTitle, targetsFor, whyNoSpot } from '../world/rooms/works';
@@ -64,8 +67,8 @@ const ICON: Record<RoomType, IconName> = {
   almacen: 'cofre',
 };
 
-/** La última pestaña de la cinta (la cinta se rehace al volver de elegir sitio). */
-let lastTab = 0;
+/** El último filtro de la hoja (-1: todas); la hoja se rehace al volver de elegir sitio. */
+let lastTab = -1;
 
 /** Las piezas del jardín y el claustro, con su icono (gratis de momento). */
 const GARDEN_TILES: [GardenPieceId | 'claustro', string, IconName][] = [
@@ -75,14 +78,25 @@ const GARDEN_TILES: [GardenPieceId | 'claustro', string, IconName][] = [
   ['claustro', t('barra.worksbar.claustro'), 'claustro'],
 ];
 
+/** U15: lo que pide la partida ahora (faltan camas, hay heridos sin enfermería…). */
+function needed(s: GameState): Set<RoomType> {
+  const out = new Set<RoomType>();
+  if (roster(s).length >= beds(s.building)) out.add('dormitorio');
+  const has = (t: RoomType) => s.building.rooms.some((r) => r.type === t && r.level > 0);
+  if (!has('enfermeria') && s.heroes.some((h) => h.status === 'herido')) out.add('enfermeria');
+  if (vetsWithoutWing(s).length) out.add('veteranos');
+  return out;
+}
+
 /**
- * Cinta del modo obras, como en un refugio: las salas que se pueden construir en una fila que
- * se desliza, la escalera y, debajo, lo que lleva el plano con deshacer, pagar y salir.
+ * U15, construir: una hoja con la lista de salas (no una fila de tarjetas). Cada una dice qué
+ * hace en una línea y su precio; «Hace falta» marca lo que pide la partida; lo que no se puede,
+ * apagado y con el motivo. Filtros arriba, «Todas» por defecto.
  */
-function Ribbon({ works: w, onMore }: Props) {
+function BuildSheet({ works: w }: { works: Works }) {
   const b = w.view.building;
-  // Al volver de elegir sitio, la misma pestaña; si se llega eligiendo algo del jardín (desde
-  // Adornos), la suya.
+  // Al volver de elegir sitio, el mismo filtro; si se llega eligiendo algo del jardín (desde
+  // Adornos), el suyo.
   const [tab, pickTab] = useState(
     w.pick?.kind === 'garden'
       ? TABS.length
@@ -94,12 +108,12 @@ function Ribbon({ works: w, onMore }: Props) {
     lastTab = i;
     pickTab(i);
   };
-  // La pestaña del jardín va la última, solo con el patio trasero pagado.
   const garden = w.gardenOpen && tab === TABS.length;
+  const need = useMemo(() => needed(w.view), [w.view]);
   const items = useMemo(
     () =>
       laxly(() =>
-        (TABS[tab]?.rooms ?? []).map((t) => {
+        (tab === -1 ? TABS.flatMap((x) => x.rooms) : (TABS[tab]?.rooms ?? [])).map((t) => {
           // Las únicas que ya están se amplían desde aquí (a los lados y, el salón, hacia arriba).
           const list = targetsFor(w.view, { kind: 'build', type: t });
           const grow = !!ROOMS[t].unique && b.rooms.some((r) => r.type === t);
@@ -110,161 +124,162 @@ function Ribbon({ works: w, onMore }: Props) {
             grow,
             cost,
             why: list.length ? '' : whyNoSpot(w.view, t),
+            need: need.has(t) && !!list.length,
           };
         }),
-      ),
-    [w.view, tab],
+      )
+        // Lo que hace falta, primero; lo que no se puede, al final.
+        .sort((a, b) => Number(b.need) - Number(a.need) || Number(!a.spots) - Number(!b.spots)),
+    [w.view, tab, need],
   );
   const stairs = useMemo(() => laxly(() => targetsFor(w.view, { kind: 'stair' })).length, [w.view]);
-  const n = w.steps.length;
-  const [leaving, setLeaving] = useState(false);
-  useEffect(() => setLeaving(false), [n]);
+  const filters: { name: string; icon?: IconName }[] = [
+    { name: t('barra.worksbar.todas') },
+    ...TABS,
+    ...(w.gardenOpen ? [{ name: t('barra.worksbar.jardin'), icon: 'arbol' as IconName }] : []),
+  ];
   return (
-    <div class="worksbar ribbon" role="toolbar" aria-label={t('barra.worksbar.modo_obras')}>
-      <div class="ribbon-tabs" role="tablist">
-        {TABS.map((x, i) => (
+    <div class="works-sheet">
+      <div class="works-filters" role="tablist" aria-label={t('barra.worksbar.construir')}>
+        {filters.map((x, i) => (
           <button
             key={x.name}
             role="tab"
-            aria-selected={i === tab}
-            class={`ribbon-tab ${i === tab ? 'is-on' : ''}`}
-            onClick={() => setTab(i)}
+            aria-selected={i - 1 === tab}
+            class={`works-filter ${i - 1 === tab ? 'is-on' : ''}`}
+            onClick={() => setTab(i - 1)}
           >
-            <Icon name={x.icon} size={14} />
+            {x.icon && <Icon name={x.icon} size={12} />}
             {x.name}
           </button>
         ))}
-        {w.gardenOpen && (
-          <button
-            role="tab"
-            aria-selected={garden}
-            class={`ribbon-tab ${garden ? 'is-on' : ''}`}
-            onClick={() => setTab(TABS.length)}
-          >
-            <Icon name="arbol" size={14} />
-            {t('barra.worksbar.jardin')}
-          </button>
-        )}
       </div>
-      <div class="ribbon-rooms">
+      <div class="works-list">
         {garden &&
           GARDEN_TILES.map(([k, name, icon]) => (
             <button
               key={k}
-              class={`ribbon-room ${w.pick?.kind === 'garden' && w.pick.piece === k ? 'is-on' : ''}`}
-              data-help={
-                k === 'claustro'
-                  ? t('barra.worksbar.soportales_con_arcos_pegados')
-                  : t('barra.worksbar.toca_un_trozo_del')
-              }
+              class={`works-row ${w.pick?.kind === 'garden' && w.pick.piece === k ? 'is-on' : ''}`}
               aria-label={t('barra.worksbar.gratis', { nombre: name })}
               onClick={() => {
                 lastTab = TABS.length;
                 w.startPick({ kind: 'garden', piece: k });
               }}
             >
-              <Icon name={icon} size={20} />
-              <b>{name}</b>
-              <span>{t('barra.worksbar.gratis_2')}</span>
+              <Icon name={icon} size={18} />
+              <span class="works-row-main">
+                <b>{name}</b>
+                <small>
+                  {k === 'claustro'
+                    ? t('barra.worksbar.soportales_con_arcos_pegados')
+                    : t('barra.worksbar.toca_un_trozo_del')}
+                </small>
+              </span>
+              <span class="works-row-cost">{t('barra.worksbar.gratis_2')}</span>
             </button>
           ))}
-        {items.map(({ t: type, spots, grow, cost, why }) => (
+        {!garden &&
+          items.map(({ t: type, spots, grow, cost, why, need: wanted }) => (
+            <button
+              key={type}
+              class={`works-row ${spots ? '' : 'is-off'} ${wanted ? 'is-needed' : ''}`}
+              aria-disabled={!spots}
+              aria-label={`${grow ? t('barra.worksbar.ampliar') : t('barra.worksbar.construir')} ${ROOMS[type].name}: ${cost}`}
+              onClick={() => {
+                // Sin sitio, se dice por qué (el rango, falta excavar…).
+                if (!spots) {
+                  w.toast(why);
+                  audio.play('deselect');
+                } else w.startPick({ kind: 'build', type });
+              }}
+            >
+              <Icon name={ICON[type]} size={18} />
+              <span class="works-row-main">
+                <b>
+                  {grow
+                    ? t('barra.worksbar.ampliar_sala', { sala: ROOMS[type].name.toLowerCase() })
+                    : ROOMS[type].name}
+                  {wanted && <em class="works-need">{t('barra.worksbar.hace_falta')}</em>}
+                </b>
+                <small>{spots ? ROOMS[type].desc : why}</small>
+              </span>
+              <span class="works-row-cost">
+                {spots ? (
+                  <>
+                    <Icon name="coin" size={10} /> {cost}
+                  </>
+                ) : (
+                  <Icon name="candado" size={12} />
+                )}
+              </span>
+            </button>
+          ))}
+        {!garden && (tab === -1 || tab === TABS.length - 1) && (
           <button
-            key={type}
-            class={`ribbon-room ${spots ? '' : 'is-off'}`}
-            aria-disabled={!spots}
-            data-help={ROOMS[type].desc}
-            aria-label={`${grow ? t('barra.worksbar.ampliar') : t('barra.worksbar.construir')} ${ROOMS[type].name} por ${cost} monedas`}
-            onClick={() => {
-              // Sin sitio, se dice por qué (el rango, falta excavar…).
-              if (!spots) {
-                w.toast(why);
-                audio.play('deselect');
-              } else w.startPick({ kind: 'build', type });
-            }}
-          >
-            <Icon name={ICON[type]} size={20} />
-            <b>
-              {grow
-                ? t('barra.worksbar.ampliar_sala', { sala: ROOMS[type].name.toLowerCase() })
-                : ROOMS[type].name}
-            </b>
-            <span>
-              <Icon name="coin" size={9} /> {cost}
-            </span>
-          </button>
-        ))}
-        {tab === TABS.length - 1 && (
-          <button
-            class="ribbon-room"
+            class={`works-row ${stairs ? '' : 'is-off'}`}
             disabled={!stairs}
-            data-help={t('barra.worksbar.un_tramo_une_una')}
             aria-label={t('barra.worksbar.tramo_de_escalera_por', { stair_cost: stairCost(b) })}
             onClick={() => w.startPick({ kind: 'stair' })}
           >
-            <Icon name="escalera" size={20} />
-            <b>{t('barra.worksbar.escalera')}</b>
-            <span>
-              <Icon name="coin" size={9} /> {stairCost(b)}
+            <Icon name="escalera" size={18} />
+            <span class="works-row-main">
+              <b>{t('barra.worksbar.escalera')}</b>
+              <small>{t('barra.worksbar.un_tramo_une_una')}</small>
+            </span>
+            <span class="works-row-cost">
+              <Icon name="coin" size={10} /> {stairCost(b)}
             </span>
           </button>
         )}
       </div>
-      <span class="worksbar-text ribbon-text">
-        {n ? (
-          <>
-            {t('barra.worksbar.obras_apuntadas', { n })}
-            {w.planCost < 0 && (
-              <>
-                {' '}
-                {t('barra.worksbar.recuperas')} <Icon name="coin" size={10} /> {-w.planCost}
-              </>
-            )}
-          </>
-        ) : (
-          t('barra.worksbar.elige_una_sala_abajo')
-        )}
-        {w.issue && (
-          <span class="worksbar-issue">
-            {w.issue}
-            {w.issue.startsWith(NO_GOLD) && <> {t('barra.worksbar.guardalo_para_luego_con')}</>}
-          </span>
-        )}
-      </span>
-      <div class="ribbon-foot">
+    </div>
+  );
+}
+
+/**
+ * U15: lo apuntado, solo cuando hay algo («Apuntado: 2 obras · 300», «Deshacer» y «Pagar 300»);
+ * sin nada, qué hacer y la salida. «Salas» abre la lista del gremio por plantas.
+ */
+function WorksFoot({ works: w, onMore }: Props) {
+  const n = w.steps.length;
+  const [leaving, setLeaving] = useState(false);
+  useEffect(() => setLeaving(false), [n]);
+  return (
+    <div class="works-foot">
+      <div class="works-foot-head">
+        <span class="worksbar-text ribbon-text">
+          {n ? (
+            <>
+              {t('barra.worksbar.apuntado', { n })}
+              {' · '}
+              {w.planCost < 0 ? (
+                <>
+                  {t('barra.worksbar.recuperas')} <Icon name="coin" size={10} /> {-w.planCost}
+                </>
+              ) : (
+                <>
+                  <Icon name="coin" size={10} /> {w.planCost}
+                </>
+              )}
+            </>
+          ) : w.selected ? (
+            t('barra.worksbar.cambia_la_sala')
+          ) : (
+            t('barra.worksbar.elige_una_sala_abajo')
+          )}
+          {w.issue && (
+            <span class="worksbar-issue">
+              {w.issue}
+              {w.issue.startsWith(NO_GOLD) && <> {t('barra.worksbar.guardalo_para_luego_con')}</>}
+            </span>
+          )}
+        </span>
         <button
-          class="btn-icon"
-          aria-label={t('barra.worksbar.lista_de_salas')}
+          class="btn btn-wood"
           {...help(t('barra.worksbar.lista_de_salas_todas'))}
           onClick={onMore}
         >
-          <Icon name="lista" size={16} />
-        </button>
-        <button
-          class="btn-icon"
-          aria-label={t('barra.worksbar.deshacer_la_ultima_obra')}
-          {...help(t('barra.worksbar.deshacer_la_ultima_obra_2'))}
-          disabled={!n}
-          onClick={w.undo}
-        >
-          <Icon name="deshacer" size={16} />
-        </button>
-        <button
-          class="btn btn-gold ribbon-pay"
-          data-tut="pagar"
-          disabled={!n || !!w.issue}
-          title={w.issue ?? undefined}
-          aria-label={
-            w.planCost >= 0
-              ? t('barra.worksbar.pagar_las_obras_monedas', { plan_cost: w.planCost })
-              : t('barra.worksbar.pagar_las_obras_recuperas', { oro: -w.planCost })
-          }
-          onClick={w.pay}
-        >
-          <Icon name="coin" size={14} />{' '}
-          {n
-            ? t('barra.worksbar.pagar_oro', { oro: Math.abs(w.planCost) })
-            : t('barra.worksbar.pagar')}
+          <Icon name="lista" size={14} /> {t('barra.worksbar.salas')}
         </button>
         {leaving && (
           <button
@@ -292,6 +307,28 @@ function Ribbon({ works: w, onMore }: Props) {
           {leaving ? t('barra.worksbar.descartar') : <Icon name="close" size={14} />}
         </button>
       </div>
+      {n > 0 && (
+        <div class="works-foot-row">
+          <button class="btn btn-wood" onClick={w.undo}>
+            <Icon name="deshacer" size={14} /> {t('barra.worksbar.deshacer')}
+          </button>
+          <button
+            class="btn btn-gold ribbon-pay"
+            data-tut="pagar"
+            disabled={!!w.issue}
+            title={w.issue ?? undefined}
+            aria-label={
+              w.planCost >= 0
+                ? t('barra.worksbar.pagar_las_obras_monedas', { plan_cost: w.planCost })
+                : t('barra.worksbar.pagar_las_obras_recuperas', { oro: -w.planCost })
+            }
+            onClick={w.pay}
+          >
+            <Icon name="coin" size={14} />{' '}
+            {t('barra.worksbar.pagar_oro', { oro: Math.abs(w.planCost) })}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -302,14 +339,21 @@ function Ribbon({ works: w, onMore }: Props) {
  */
 export function WorksBar({ works: w, onMore }: Props) {
   if (!w.planning) return null;
+  // U15, colocar: la hoja se baja y queda qué se coloca y «Cancelar»; los huecos, en verde.
   if (w.pick)
     return (
-      <div class="daybar worksbar" role="status">
+      <div class="daybar worksbar works-place" role="status">
         <span class="worksbar-text">{pickTitle(w.view, w.pick)}</span>
         <button class="btn btn-wood" onClick={w.cancelPick}>
-          {t('barra.worksbar.volver')}
+          {t('barra.worksbar.cancelar')}
         </button>
       </div>
     );
-  return <Ribbon works={w} onMore={onMore} />;
+  // Con una sala elegida, su tarjeta manda: sin el catálogo debajo (solo lo apuntado).
+  return (
+    <div class="worksbar ribbon" role="toolbar" aria-label={t('barra.worksbar.modo_obras')}>
+      {!w.selected && <BuildSheet works={w} />}
+      <WorksFoot works={w} onMore={onMore} />
+    </div>
+  );
 }

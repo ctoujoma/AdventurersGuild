@@ -130,7 +130,14 @@ Regla para lo que venga: todo botón nuevo que haga falta en un paso del tutoria
   en la pestaña, sin rojo). Sello con color e icono por resultado (bien, a medias, mal, con
   bajas, carta, asalto); informes agrupados por día («Hoy», «Ayer», «Día 43»); «Leído todo»,
   un enlace.
-- ☐ **U15** Obras: construir, colocar y cambiar una sala, por separado.
+- ☑ **U15** Obras, en tres momentos (`WorksBar.tsx`, `RoomMenu.tsx`). Construir: una hoja con la
+  lista de salas (qué hace en una línea y su precio), filtros arriba con «Todas» por defecto,
+  «Hace falta» primero (faltan camas, heridos sin enfermería, veteranos sin ala: `needed`) y lo
+  que no se puede, apagado con el candado y el motivo. Colocar: la hoja se baja y queda «Elige
+  dónde construir: …» con «Cancelar». Cambiar una sala: al tocarla se va el catálogo y su tarjeta
+  lleva botones con palabra («Mejorar · 220», «Mover», «Tirar») y «Ver toda la sala ›». Lo
+  apuntado solo sale si hay algo («Apuntado: 1 obra · 220», «Deshacer», «Pagar 220»); «Salas»
+  (la lista por plantas) y la salida, siempre. El estilo final de la hoja queda para la tanda 4.
 
 ## Lo que queda después
 

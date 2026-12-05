@@ -19,7 +19,8 @@ interface Props {
 
 /**
  * Menú de obras de la sala elegida, pegado encima de ella en la escena (la sigue al mover la
- * cámara): mejorar, mover, tirar e info. Para ampliarla están las casillas «+» de la escena.
+ * cámara): mejorar (con su precio), mover y tirar, con palabra (U15), y «Ver la sala entera ›».
+ * Para ampliarla están las casillas «+» de la escena.
  */
 export function RoomMenu({
   scene,
@@ -53,72 +54,56 @@ export function RoomMenu({
   const cost = upgradeCostOf(room);
   return (
     <div ref={ref} class="room-menu" role="toolbar" aria-label={`Obras: ${def.name}`}>
-      <b class="room-menu-name">
-        {t('barra.roommenu.nivel', { nombre: def.name, nivel: room.level })}
-      </b>
+      <div class="room-menu-head">
+        <b class="room-menu-name">
+          {t('barra.roommenu.nivel', { nombre: def.name, nivel: room.level })}
+        </b>
+        <button
+          class="btn-icon room-menu-x"
+          data-tut="cerrar"
+          aria-label={t('barra.roommenu.cerrar')}
+          onClick={onClose}
+        >
+          <Icon name="close" size={12} />
+        </button>
+      </div>
+      {/* U15: botones con palabra (y el precio en el de mejorar). */}
       <div class="room-menu-row">
         <button
-          class="room-menu-btn"
+          class="btn btn-gold room-menu-btn"
           disabled={cost === null}
-          aria-label={
-            cost === null
-              ? t('barra.roommenu.ya_esta_al_maximo')
-              : `${room.level ? t('barra.roommenu.mejorar') : t('barra.roommenu.arreglar')} por ${cost}`
-          }
           onClick={() => onUpgrade(roomId)}
         >
-          <Icon name="mejorar" size={20} />
-          <span>
-            {cost === null ? (
-              t('barra.roommenu.max')
-            ) : (
-              <>
-                <Icon name="coin" size={8} /> {cost}
-              </>
-            )}
-          </span>
+          <Icon name="mejorar" size={14} />{' '}
+          {cost === null
+            ? t('barra.roommenu.ya_esta_al_maximo')
+            : t('barra.roommenu.mejorar_por', { arreglar: room.level ? 'no' : 'si', oro: cost })}
         </button>
         {!def.fixed && (
           <button
-            class="room-menu-btn"
-            aria-label={t('barra.roommenu.mover')}
+            class="btn btn-wood room-menu-btn"
             data-tut="mover"
             onClick={() => onMove(roomId)}
           >
-            <Icon name="mover" size={20} />
-            <span>{t('barra.roommenu.mover')}</span>
+            <Icon name="mover" size={14} /> {t('barra.roommenu.mover')}
           </button>
         )}
         {!def.fixed && (
           <button
-            class="room-menu-btn"
+            class="btn btn-wood room-menu-btn"
             aria-label={
               def.keep ? t('barra.roommenu.quitar_hay_que_ponerla') : t('barra.roommenu.tirar')
             }
             onClick={() => onDemolish(roomId)}
           >
-            <Icon name="papelera" size={20} />
-            <span>{def.keep ? t('barra.roommenu.quitar') : t('barra.roommenu.tirar')}</span>
+            <Icon name="papelera" size={14} />{' '}
+            {def.keep ? t('barra.roommenu.quitar') : t('barra.roommenu.tirar')}
           </button>
         )}
-        <button
-          class="room-menu-btn"
-          aria-label={t('barra.roommenu.informacion')}
-          onClick={() => onInfo(roomId)}
-        >
-          <Icon name="info" size={20} />
-          <span>{t('barra.roommenu.info')}</span>
-        </button>
-        <button
-          class="room-menu-btn"
-          data-tut="cerrar"
-          aria-label={t('barra.roommenu.cerrar')}
-          onClick={onClose}
-        >
-          <Icon name="close" size={16} />
-          <span>{t('barra.roommenu.cerrar')}</span>
-        </button>
       </div>
+      <button class="linklike room-menu-more" onClick={() => onInfo(roomId)}>
+        {t('barra.roommenu.ver_entera')}
+      </button>
     </div>
   );
 }
