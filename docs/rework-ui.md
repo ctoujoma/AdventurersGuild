@@ -74,6 +74,19 @@ Rama `claude/compassionate-maxwell-wh6cq2`, un PR. Estado: ☐ por hacer · ◐ 
   apaisado) no hay asa. El atrás del sistema ya cerraba lo último (`platform/back.ts`).
   La X se queda también en el móvil: el tutorial la señala (`data-tut="cerrar"`).
 
+## Arreglo urgente del tutorial (5 dic)
+
+Un tester se quedaba atascado en «Arregla la enfermería»: desde I6 el botón abre una
+confirmación cuyo «Arreglar» no estaba señalado y quedaba detrás del velo (ni «Cancelar»). Igual
+en «Equipo» desde U12: la ventana de equipar (casilla equivocada sin salida y «Ponérselo» sin
+señalar). Arreglado: esos botones señalados, la casilla justa del objeto, la X de los cuadros
+cuenta como cerrar y, con un cuadro abierto que no tiene lo señalado, se señala su cierre. Red de
+seguridad en `TutorialFocus.tsx`: lo de la escena tapado no cuenta y, si no hay nada que
+señalar, no se bloquea nada. Comprobado recorriendo el tutorial entero en el móvil, tocando solo
+lo señalado (el paso de arrastrar a la cocina, a mano). Sin recorrer: el tutorial de obras.
+Regla para lo que venga: todo botón nuevo que haga falta en un paso del tutorial lleva su
+`data-tut` y va en `tutorialFocus.ts`.
+
 ## Apuntado (5 dic, del usuario)
 
 - ☐ **Decisiones de las expediciones:** revisar y mejorar cómo se muestran (`ExpeditionCard.tsx`).
