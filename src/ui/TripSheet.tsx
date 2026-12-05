@@ -34,6 +34,19 @@ const KIND_ICON: Record<JourneyNow['past'][number]['kind'], IconName> = {
   vuelta: 'home',
 };
 
+/** Lo que ha pasado, por días (I2): lo último arriba. */
+function byDay(now: JourneyNow): [number, JourneyNow['past']][] {
+  const days = Math.max(1, now.journey.days);
+  const out: [number, JourneyNow['past']][] = [];
+  for (const e of [...now.past].reverse()) {
+    const d = Math.min(days, Math.floor(e.t * days) + 1);
+    const last = out[out.length - 1];
+    if (last && last[0] === d) last[1].push(e);
+    else out.push([d, [e]]);
+  }
+  return out;
+}
+
 /** Ficha «Encargo en curso»: la tira, el encargo, quién va, el viaje por partes y su diario. */
 export function TripSheet({ game, mission: m, onClose, onHero, onReport, onBoss }: Props) {
   const now = journeyNow(game, m);
@@ -127,14 +140,23 @@ export function TripSheet({ game, mission: m, onClose, onHero, onReport, onBoss 
             <span>{t('paneles.tripsheet.lo_que_ha_pasado')}</span>
           </h4>
           {now.past.length ? (
-            <ul class="trip-log">
-              {[...now.past].reverse().map((e, i) => (
-                <li key={`${e.t}-${i}`} class={`trip-ev trip-ev-${e.kind}`}>
-                  <Icon name={KIND_ICON[e.kind]} size={12} />
-                  <span>{eventText(game, e)}</span>
-                </li>
+            <div class="diary">
+              {byDay(now).map(([day, evs]) => (
+                <section key={day} class="diary-day">
+                  <h5 class="diary-head">
+                    <b>{t('expediciones.expeditionview.cuando', { dia: day })}</b>
+                  </h5>
+                  <ul class="trip-log">
+                    {evs.map((e, i) => (
+                      <li key={`${e.t}-${i}`} class={`trip-ev trip-ev-${e.kind}`}>
+                        <Icon name={KIND_ICON[e.kind]} size={12} />
+                        <span>{eventText(game, e)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
               ))}
-            </ul>
+            </div>
           ) : (
             <p class="tiny">{t('paneles.tripsheet.acaban_de_salir_por')}</p>
           )}

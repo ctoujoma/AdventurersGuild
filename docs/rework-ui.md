@@ -5,7 +5,7 @@ Seguimiento de la auditoría «Auditoría UI del Jarro»
 colección `ui`, un documento por código, y `R-<código>` para la 2ª vuelta). Ponlo al día al acabar
 cada pieza, por si se corta la sesión.
 
-## Tanda 1 · Arreglos rápidos (4 dic, en PR)
+## Tanda 1 · Arreglos rápidos (4 dic, en `main`: #308; retoques del cristal en #309)
 
 Rama `claude/compassionate-maxwell-wh6cq2`, un PR. Estado: ☐ por hacer · ◐ a medias · ☑ hecho.
 
@@ -47,10 +47,21 @@ Rama `claude/compassionate-maxwell-wh6cq2`, un PR. Estado: ☐ por hacer · ◐ 
   Queda para la tanda 4 (V2): repasar los ~100 usos sueltos de rojo y verde (rasgo malo, sala
   rota, «Mejora:» con flecha en vez de verde…).
 
+## Tanda 0 · Probar lo grande
+
+- ☑ **I2** Diario por días (5 dic, #309): `ui/ExpDiary.tsx` en el visor y en la carta. Una
+  cabecera por día (día, «de vuelta», el tiempo que hizo y las raciones al acampar, sacados del
+  propio diario; el de hoy, con los de ahora) y «Nuevo» si entró con el visor abierto. Las peleas
+  en tarjeta con «Ganan/Pierden» delante y «Ver» a la derecha; monedas, materiales sueltos,
+  raciones y pociones en chapas (icono y «+N», sumadas por día); el camino, la noche tranquila y
+  lo que deciden solos, plegado en «N cosas más». Los encargos (`TripSheet`), agrupados por día.
+  Sin hacer de la propuesta: «el momento dibujado» en la tarjeta de pelea (haría falta el visor
+  en pequeño) y el sitio (el diario no guarda la lejanía de cada línea).
+- ☐ **I1** Quién habla, con retrato.
+- ☐ **I3** Hojas que se arrastran.
+
 ## Lo que queda después
 
-- **Tanda 0 · Probar lo grande:** I1 (quién habla, con retrato), I2 (diario por días de
-  expediciones y encargos), I3 (hojas que se arrastran).
 - **Tanda 2 · Marco común:** U1 (un marco; el tablón conserva el corcho), U2 (dos alturas en el
   móvil), U3 (dos niveles de pestañas), U5 (campana con sentido), U15 (revisión de obras).
 - **Tanda 3 · Fichas y mapa:** M9 (quién está fuera, desde la taberna), U7 (topes en la barra,
