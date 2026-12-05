@@ -7115,10 +7115,20 @@ select.crew-free {
   display: flex;
   gap: 6px;
   align-items: center;
+  min-width: 0;
 }
-.rename input {
+.rename .btn {
+  flex: none;
+}
+.herocard-id:has(.rename) {
   min-width: 0;
   flex: 1;
+}
+.rename input {
+  /* Que encoja en móviles estrechos: si no, el «Vale» se salía de la ficha por la derecha. */
+  width: 0;
+  min-width: 0;
+  flex: 1 1 0;
   font: inherit;
   padding: 4px 6px;
   border: 2px solid var(--oak);

@@ -43,6 +43,18 @@ function onTop(el: HTMLElement, b: DOMRect): boolean {
 const closer = () => locate([`${CLOSE}:not(.room-menu *)`], null);
 
 /**
+ * Si lo que hay en el centro de un sitio de la escena es la escena (y no un cuadro, un panel o
+ * una ficha abiertos encima): lo tapado no se puede tocar, así que no vale señalarlo.
+ */
+function sceneFree(r: R): boolean {
+  const x = r.x + r.w / 2;
+  const y = r.y + r.h / 2;
+  if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return true;
+  const hit = document.elementsFromPoint(x, y).find((e) => !e.closest('.tut-focus'));
+  return !hit || !hit.closest('[role="dialog"], .room-ask-scrim, .card-backdrop, .panel');
+}
+
+/**
  * Busca el primer sitio de la lista que se vea en pantalla y se pueda tocar (lo tapado no
  * vale). Lo de la escena, con algo abierto encima, es cerrar eso (`close`).
  */
@@ -60,19 +72,35 @@ function locate(targets: string[], scene: GameScene | null): Spot | null {
     }
     if (t.startsWith('sala:')) {
       const r = scene?.roomOnScreen(t.slice(5));
-      if (r && r.w > 0) return r;
+      if (r && r.w > 0 && sceneFree(r)) return r;
       continue;
     }
     if (t.startsWith('obra:')) {
       // Una casilla de obra marcada en la escena (comprar el solar, el «+» de ampliar…).
       const r = scene?.targetOnScreen(t);
-      if (r && r.w > 0 && r.x + r.w > 0 && r.x < innerWidth && r.y + r.h > 0 && r.y < innerHeight)
+      if (
+        r &&
+        r.w > 0 &&
+        r.x + r.w > 0 &&
+        r.x < innerWidth &&
+        r.y + r.h > 0 &&
+        r.y < innerHeight &&
+        sceneFree(r)
+      )
         return r;
       continue;
     }
     if (t.startsWith('cosa:')) {
       const r = scene?.actOnScreen(t.slice(5) as ActId);
-      if (r && r.w > 0 && r.x + r.w > 0 && r.x < innerWidth && r.y + r.h > 0 && r.y < innerHeight)
+      if (
+        r &&
+        r.w > 0 &&
+        r.x + r.w > 0 &&
+        r.x < innerWidth &&
+        r.y + r.h > 0 &&
+        r.y < innerHeight &&
+        sceneFree(r)
+      )
         return r;
       continue;
     }
@@ -128,9 +156,13 @@ export function TutorialFocus({ focus, scene, onSpot }: Props) {
             .filter((x): x is Spot => !!x && !x.close)
         : [];
       const canvas = focus.scene ? document.querySelector('canvas')?.getBoundingClientRect() : null;
+      // Red de seguridad: si no se encuentra nada que tocar (ni que cerrar), no se bloquea nada;
+      // mejor dejar jugar que dejar al jugador atascado detrás del velo.
       const holes: R[] = canvas
         ? [{ x: canvas.left, y: canvas.top, w: canvas.width, h: canvas.height }]
-        : [...(r ? [pad(r)] : []), ...extra.map(pad)];
+        : r
+          ? [pad(r), ...extra.map(pad)]
+          : [{ x: 0, y: 0, w: W, h: H }];
       // Un velo con agujeros (regla par-impar): lo recortado no se ve oscuro ni se bloquea.
       const clip = `path(evenodd, '${box({ x: 0, y: 0, w: W, h: H })}${holes.map(box).join('')}')`;
       if (clip !== lastClip && block.current) {

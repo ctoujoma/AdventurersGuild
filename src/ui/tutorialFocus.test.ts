@@ -1,0 +1,21 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { newGame } from '../core/game';
+import { tutorialFocus } from './tutorialFocus';
+
+/** Los botones con `data-tut` que hay en la interfaz (literales y plantillas). */
+const SRC = ['panels/RoomPanel.tsx']
+  .map((f) => readFileSync(new URL(f, import.meta.url), 'utf8'))
+  .join('\n');
+
+describe('el foco del tutorial', () => {
+  it('en la enfermería señala primero el «Arreglar» de la confirmación (si no, se atascaba)', () => {
+    const s = newGame('tut', { tutorial: true });
+    s.tutorial!.step = 5;
+    const f = tutorialFocus(s, 'sala')!;
+    expect(f.targets[0]).toBe('[data-tut="mejorar-ok-enfermeria"]');
+    expect(f.targets[1]).toBe('[data-tut="mejorar-enfermeria"]');
+    // Y ese botón existe en la confirmación de la ficha de la sala.
+    expect(SRC).toContain('data-tut={`mejorar-ok-${room.type}`}');
+  });
+});

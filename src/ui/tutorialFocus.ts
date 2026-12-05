@@ -132,7 +132,13 @@ export function tutorialFocus(
     }
     case 'enfermeria':
       return {
-        targets: [T('mejorar-enfermeria'), room(s, 'enfermeria')].filter(Boolean) as string[],
+        // El botón de la sala abre la confirmación: su «Arreglar» va primero (si no, se quedaba
+        // bloqueado detrás del velo y no había forma de seguir).
+        targets: [
+          T('mejorar-ok-enfermeria'),
+          T('mejorar-enfermeria'),
+          room(s, 'enfermeria'),
+        ].filter(Boolean) as string[],
       };
     case 'mover':
       return { targets: [room(s, 'cocina')].filter(Boolean) as string[], scene: true };

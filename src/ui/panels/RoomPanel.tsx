@@ -891,6 +891,7 @@ export function RoomPanel({
               </button>
               <button
                 class="btn btn-gold"
+                data-tut={`mejorar-ok-${room.type}`}
                 disabled={!!why}
                 onClick={() => {
                   setAsking(null);
