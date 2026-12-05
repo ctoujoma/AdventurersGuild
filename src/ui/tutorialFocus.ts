@@ -145,7 +145,10 @@ export function tutorialFocus(
     case 'informe':
       return { targets: [T('informe'), T('correo')] };
     case 'equipo':
-      return { targets: [T('equipar'), T('equipo'), ...heroCard(tutorialHero(s))] };
+      // Elegido en el arcón, falta «Ponérselo» (si no se señala, queda detrás del velo).
+      return {
+        targets: [T('ponerselo'), T('equipar'), T('equipo'), ...heroCard(tutorialHero(s))],
+      };
     case 'ratas':
       return { targets: [`escena:${T('incidente')}`] };
     case 'rumor':

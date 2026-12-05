@@ -116,6 +116,30 @@ function locate(targets: string[], scene: GameScene | null): Spot | null {
   return null;
 }
 
+/** El cuadro abierto encima de todo (`role="dialog"` que se ve y no está tapado), si lo hay. */
+function topDialog(): HTMLElement | null {
+  const all = [...document.querySelectorAll<HTMLElement>('[role="dialog"]')].reverse();
+  for (const el of all) {
+    const b = el.getBoundingClientRect();
+    if (b.width > 0 && b.height > 0 && onTop(el, b)) return el;
+  }
+  return null;
+}
+/** Si lo que hay en el centro de un sitio está dentro del cuadro. */
+function inside(dlg: HTMLElement, r: R): boolean {
+  const hit = document
+    .elementsFromPoint(r.x + r.w / 2, r.y + r.h / 2)
+    .find((e) => !e.closest('.tut-focus'));
+  return !!hit && dlg.contains(hit);
+}
+/** El botón de cerrar de un cuadro, como sitio a señalar. */
+function dlgCloser(dlg: HTMLElement): Spot | null {
+  const el = dlg.querySelector<HTMLElement>(CLOSE);
+  if (!el) return null;
+  const b = el.getBoundingClientRect();
+  return b.width > 0 ? { x: b.left, y: b.top, w: b.width, h: b.height, close: true } : null;
+}
+
 const pad = (r: R): R => ({ x: r.x - PAD, y: r.y - PAD, w: r.w + PAD * 2, h: r.h + PAD * 2 });
 const box = (r: R) => `M${r.x} ${r.y}h${r.w}v${r.h}h${-r.w}Z`;
 
@@ -145,8 +169,15 @@ export function TutorialFocus({ focus, scene, onSpot }: Props) {
     const loop = () => {
       const W = innerWidth;
       const H = innerHeight;
-      // Nada a la vista (o tapado): lo que haya abierto se puede cerrar.
-      const r = locate(focus.targets, scene.current) ?? closer();
+      // Nada a la vista (o tapado): lo que haya abierto se puede cerrar. Y si hay un cuadro
+      // abierto encima y lo señalado no está en él (se abrió otro, p. ej. la casilla de equipo
+      // equivocada), se señala su cierre: si no, el cuadro tapaba la salida.
+      const found = locate(focus.targets, scene.current);
+      const dlg = topDialog();
+      const r =
+        found && dlg && !inside(dlg, found)
+          ? (dlgCloser(dlg) ?? found)
+          : (found ?? (dlg ? dlgCloser(dlg) : null) ?? closer());
       const closing = !!r?.close;
       const main = closing ? null : r;
       // Lo que también vale (solo si lo principal está a la vista, sin nada abierto encima).

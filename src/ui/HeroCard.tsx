@@ -379,6 +379,7 @@ function GearDoll({
                 {picked && (
                   <button
                     class="btn btn-gold"
+                    data-tut="ponerselo"
                     onClick={() => {
                       onEquip(picked.id);
                       setPick(null);
@@ -850,6 +851,7 @@ export function HeroCard({
                       })}
                       <button
                         class="btn-icon"
+                        data-tut="cerrar"
                         aria-label={t('ficha.herocard.cerrar')}
                         onClick={() => setEquipSlot(null)}
                       >
