@@ -805,6 +805,9 @@ class AudioEngine {
     const tr = this.arr.tr;
     const lead = this.arr.lead;
     const step = tune.step / this.arr.tempo;
+    // El acompañamiento de cuerda (bajo, rasgueos, segundas voces) va por debajo de la melodía,
+    // y más aún si la lleva la flauta o el violín, que suenan más suaves que el laúd.
+    const acc = (v: number) => v * (lead === 'laud' ? 0.65 : 0.45);
     if (n) {
       const len = this.hold(tune, s);
       const dur = len * step;
@@ -818,15 +821,15 @@ class AudioEngine {
       if (rep % 2 === 1 && len >= 2) {
         // Segunda vuelta: otro instrumento dobla las notas largas.
         if (lead === 'laud') this.flute(n + tr + 12, t, dur * 0.9, 0.025);
-        else this.pluck(scaleStep(n, tune.scale, -2) + tr, t, 0.12, bus);
+        else this.pluck(scaleStep(n, tune.scale, -2) + tr, t, acc(0.12), bus);
       }
-      if (rep >= 2) this.pluck(scaleStep(n, tune.scale, -2) + tr, t + 0.01, 0.12, bus);
+      if (rep >= 2) this.pluck(scaleStep(n, tune.scale, -2) + tr, t + 0.01, acc(0.12), bus);
     } else if (vary && !tune.rests.has(s) && Math.random() < 0.2) {
       // Nota de paso entre dos notas.
       const prev = tune.melody[s - 1];
       const next = tune.melody[s + 1];
       if (prev && next && Math.abs(next - prev) >= 3)
-        this.pluck(scaleStep(prev, tune.scale, Math.sign(next - prev)) + tr, t, 0.14, bus);
+        this.pluck(scaleStep(prev, tune.scale, Math.sign(next - prev)) + tr, t, acc(0.14), bus);
     }
 
     const bass = tune.bass[bar % tune.bass.length]!;
@@ -835,17 +838,17 @@ class AudioEngine {
     if (tune.ostinato) this.pluck(tune.ostinato[inBar % tune.ostinato.length]! + tr, t, 0.13, bus);
     else if (rep % 2 === 1) {
       // Bajo arpegiado.
-      if (inBar === 0) this.pluck(bass[0] + tr, t, 0.3, bus);
-      if (inBar === 2) this.pluck(bass[1] + tr, t, 0.16, bus);
-      if (inBar === 4) this.pluck(bass[0] + tr + 12, t, 0.14, bus);
-      if (inBar === 6) this.pluck(bass[1] + tr, t, 0.12, bus);
+      if (inBar === 0) this.pluck(bass[0] + tr, t, acc(0.3), bus);
+      if (inBar === 2) this.pluck(bass[1] + tr, t, acc(0.16), bus);
+      if (inBar === 4) this.pluck(bass[0] + tr + 12, t, acc(0.14), bus);
+      if (inBar === 6) this.pluck(bass[1] + tr, t, acc(0.12), bus);
     } else {
-      if (inBar === 0) this.pluck(bass[0] + tr, t, 0.32, bus);
-      if (inBar === half) this.pluck(bass[1] + tr, t, 0.2, bus);
+      if (inBar === 0) this.pluck(bass[0] + tr, t, acc(0.32), bus);
+      if (inBar === half) this.pluck(bass[1] + tr, t, acc(0.2), bus);
     }
     if (inBar === 0 && bar % 2 === 0 && !tune.ostinato && lead === 'laud')
       [bass[0] + 12, bass[0] + 15, bass[0] + 19].forEach((m, i) =>
-        this.pluck(m + tr, t + 0.02 + i * 0.03, 0.08, bus),
+        this.pluck(m + tr, t + 0.02 + i * 0.03, acc(0.08), bus),
       );
     const d = tune.drum?.[inBar];
     if (d === 'X') this.drum(t, 0.16);
@@ -879,14 +882,16 @@ class AudioEngine {
     const ring = new Float32Array(period);
     for (let i = 0; i < period; i++) ring[i] = Math.random() * 2 - 1;
     let prev = 0;
+    const soft = note < 55 ? 0.6 : note < 67 ? 0.45 : 0.35;
     for (let i = 0; i < len; i++) {
       const idx = i % period;
       const cur = ring[idx]!;
       const next = ring[(idx + 1) % period]!;
       const v = 0.996 * 0.5 * (cur + next);
       ring[idx] = v;
-      // Paso bajo suave para un timbre de laúd.
-      prev = prev * 0.35 + cur * 0.65;
+      // Paso bajo suave para un timbre de laúd (más apagado en los graves, que si no golpean
+      // como teclas de piano).
+      prev = prev * soft + cur * (1 - soft);
       out[i] = prev;
     }
     this.strings.set(note, b);
