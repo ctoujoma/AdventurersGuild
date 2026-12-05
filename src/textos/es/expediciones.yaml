@@ -260,6 +260,25 @@ expeditionview:
   de_vuelta: "De vuelta: en casa {dias, plural, =0 {antes de un día} one {en un día} other {en # días}}."
   volver: "Que vuelvan a casa"
 
+# El diario por días (ui/ExpDiary.tsx): la cabecera de cada día, las chapas de lo encontrado y lo
+# menor plegado.
+diariodias:
+  tiempo:
+    claro: "Despejado"
+    lluvia: "Lluvia"
+    niebla: "Niebla"
+    nieve: "Nieve"
+    viento: "Viento"
+    polvo: "Polvo"
+    tormenta: "Tormenta seca"
+  nuevo: "Nuevo"
+  monedas: "+{n} monedas"
+  raciones: "{n, plural, one {+# ración} other {+# raciones}}"
+  pociones: "{n, plural, one {+# poción} other {+# pociones}}"
+  mas_cosas: "{n, plural, one {# cosa más} other {# cosas más}}"
+  ganan: "Ganan."
+  pierden: "Pierden."
+
 # La lista de grupos fuera, en el mapa (ui/panels/MapPanel.tsx).
 mappanel:
   cabecera: "Expediciones"
@@ -485,7 +504,7 @@ mochila:
   saltar: "Verlo todo"
   carta: "Leer el informe"
   ver: "La mochila"
-  diario: "Lo más destacado del diario"
+  diario: "El diario, día a día"
 
 # La despedida en la escena al salir una expedición (ui/App.tsx).
 salida:

@@ -233,6 +233,22 @@ expeditionview:
   cuando: "Day {dia}"
   de_vuelta: "Heading back: home {dias, plural, =0 {within a day} one {in one day} other {in # days}}."
   volver: "Call them home"
+diariodias:
+  tiempo:
+    claro: "Clear"
+    lluvia: "Rain"
+    niebla: "Fog"
+    nieve: "Snow"
+    viento: "Wind"
+    polvo: "Dust"
+    tormenta: "Dry storm"
+  nuevo: "New"
+  monedas: "+{n} coins"
+  raciones: "{n, plural, one {+# ration} other {+# rations}}"
+  pociones: "{n, plural, one {+# potion} other {+# potions}}"
+  mas_cosas: "{n, plural, one {# more thing} other {# more things}}"
+  ganan: "Won."
+  pierden: "Lost."
 mappanel:
   cabecera: "Expeditions"
   cuantas: "{n} of {cap}"
@@ -449,7 +465,7 @@ mochila:
   saltar: "Show everything"
   carta: "Read the report"
   ver: "The pack"
-  diario: "Diary highlights"
+  diario: "The diary, day by day"
 
 salida:
   saltar: "Tap to open the viewer"

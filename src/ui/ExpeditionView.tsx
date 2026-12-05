@@ -14,7 +14,7 @@ import {
 } from '../core/expedition';
 import type { BossFight, Expedition, GameState } from '../core/model';
 import { ExpeditionCard } from './ExpeditionCard';
-import { ExpLogLine } from './ExpLogLine';
+import { ExpDiary } from './ExpDiary';
 import { matsMsg, type Material } from '../core/materials';
 import { dangerClass } from '../data/labels';
 import { ESCRITORIO, MOVIL } from '../world/visor/encuadre';
@@ -98,6 +98,8 @@ export function ExpeditionView({
 
   // Lo que encuentran con el visor abierto suena y brilla según su rareza (EX18).
   const seen = useRef(e.log.length);
+  // Lo que pasa con el visor abierto entra en el diario con la marca de nuevo (I2).
+  const [freshFrom] = useState(e.log.length);
   const [flash, setFlash] = useState<{ g: number; key: number } | null>(null);
   useEffect(() => {
     const fresh = e.log.slice(seen.current).filter((l) => l.k === 'hallazgo' || l.g);
@@ -256,11 +258,13 @@ export function ExpeditionView({
             ))}
           </div>
           <h4 class="qs-sub">{t('expediciones.expeditionview.diario')}</h4>
-          <ol class="trip-log exp-log">
-            {[...e.log].reverse().map((l, i) => (
-              <ExpLogLine key={`${l.h}-${i}`} l={l} onWatch={onWatch} />
-            ))}
-          </ol>
+          <ExpDiary
+            log={e.log}
+            heading={e.heading}
+            onWatch={onWatch}
+            now={{ sky, rations: e.rations }}
+            freshFrom={freshFrom}
+          />
         </div>
         {e.turn ? (
           <p class="qs-warn exp-home" role="status">

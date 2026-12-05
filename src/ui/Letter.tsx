@@ -7,7 +7,7 @@ import { CREST_COLORS, sealInitial } from '../data/custom';
 import { OUTCOME_CLASS, outcomeLabel } from '../data/labels';
 import { flyTo } from './coinFlight';
 import { ExpBag } from './ExpBag';
-import { ExpLogLine } from './ExpLogLine';
+import { ExpDiary } from './ExpDiary';
 import { Icon } from './icons';
 import { MatIcon, chipMat } from './mats';
 import { PotionIcon } from './PotionIcon';
@@ -89,7 +89,6 @@ export function Letter({ report: r, heroes, seal, onClose, onWatch, onWatchFight
     };
   }, [bag]);
   if (bag) return <ExpBag report={r} onDone={() => setBag(false)} />;
-  const fights = (r.exp?.log ?? []).filter((l) => l.fight || l.g);
   const close = () => {
     if (leaving) return;
     setLeaving(true);
@@ -174,14 +173,10 @@ export function Letter({ report: r, heroes, seal, onClose, onWatch, onWatchFight
               <Icon name="cofre" size={14} /> {t('expediciones.mochila.ver')}
             </button>
           )}
-          {r.exp && fights.length > 0 && (
+          {r.exp && r.exp.log.length > 0 && (
             <details class="letter-log">
               <summary>{t('expediciones.mochila.diario')}</summary>
-              <ol class="trip-log exp-log">
-                {fights.map((l, i) => (
-                  <ExpLogLine key={`${l.h}-${i}`} l={l} onWatch={onWatchFight} />
-                ))}
-              </ol>
+              <ExpDiary log={r.exp.log} heading={r.exp.heading} onWatch={onWatchFight} />
             </details>
           )}
           {onWatch && (

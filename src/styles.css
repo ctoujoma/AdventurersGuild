@@ -3528,13 +3528,14 @@ button.trait[aria-pressed='true'] {
   /* Si no cabe en una línea (otros idiomas), las dos centradas. */
   text-align: center;
   color: var(--gold);
+  /* Colores fijos: en cristal --rust es dorado y la sombra parecía un segundo título debajo. */
   text-shadow:
-    3px 0 0 var(--ink),
-    -3px 0 0 var(--ink),
-    0 3px 0 var(--ink),
-    0 -3px 0 var(--ink),
-    0 7px 0 var(--rust),
-    0 10px 0 var(--ink);
+    3px 0 0 #181425,
+    -3px 0 0 #181425,
+    0 3px 0 #181425,
+    0 -3px 0 #181425,
+    0 7px 0 #733e39,
+    0 10px 0 #181425;
 }
 .title-plaque {
   margin-top: 14px;
@@ -9371,6 +9372,73 @@ div.item-count {
   font-size: var(--t-s);
   white-space: nowrap;
 }
+/* I2: el diario por días. Cabecera con el día, el tiempo y las raciones; lo encontrado en chapas;
+   lo menor, plegado. La pelea, en tarjeta con su resultado delante. */
+.diary {
+  display: grid;
+  gap: 10px;
+}
+.diary-day {
+  display: grid;
+  gap: 4px;
+}
+.diary-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 0;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--tan);
+  font-size: var(--t-s);
+  font-weight: normal;
+}
+.diary-head > span {
+  color: var(--text-soft);
+}
+.diary-head b {
+  font-family: var(--pixel);
+}
+.diary-head > span + span::before {
+  content: '·';
+  margin-right: 10px;
+}
+.diary-head .diary-new::before {
+  content: none;
+}
+.diary-head > .diary-new {
+  margin-left: auto;
+  padding: 0 6px;
+  background: var(--info);
+  color: #fff;
+  font-family: var(--pixel);
+}
+.diary-finds {
+  margin: 2px 0;
+}
+.diary-more summary {
+  cursor: pointer;
+  font-size: var(--t-s);
+  color: var(--text-soft);
+}
+.exp-line.has-fight {
+  padding: 6px;
+  align-items: center;
+}
+.exp-outcome {
+  font-weight: bold;
+}
+.exp-outcome.is-won {
+  color: var(--text-good);
+}
+.exp-outcome.is-lost {
+  color: var(--text-bad);
+}
+.exp-line.is-new {
+  box-shadow: inset 2px 0 0 var(--info);
+  padding-left: 4px;
+  margin-left: -4px;
+}
 .exp-line.is-bad,
 .exp-line.is-herida {
   color: var(--text-bad);
@@ -10697,6 +10765,20 @@ div.item-count {
 }
 [data-estilo='cristal'] .btn-icon {
   --sand: #e9e4f2;
+}
+/* Los avisos que flotan sobre la escena (incidentes como el ladrón, el mensajero, el globo de
+   quien habla, el menú de obras): fondo oscuro casi opaco bajo el marco de vidrio, que si no se
+   transparentaban y no se leían sobre la sala. */
+[data-estilo='cristal'] :is(.incident-btn, .bubble, .messenger-note, .room-menu) {
+  background: rgb(17 14 28 / 0.94);
+  background-clip: padding-box;
+  color: #e9e4f2;
+}
+/* De noche (el ladrón, el mensajero) el aviso no se apaga ni se transparenta: sobre el vidrio
+   oscuro ya no se leía. */
+[data-estilo='cristal'] .incident-night .incident-btn {
+  filter: none;
+  opacity: 1;
 }
 /* La tarjeta de sala va sobre la escena: vidrio oscuro, para que se lea sobre cualquier sala. */
 [data-estilo='cristal'] .room-card {

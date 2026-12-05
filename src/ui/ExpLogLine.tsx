@@ -25,17 +25,40 @@ const KIND_ICON: Record<ExpKind, IconName> = {
  * fijas (icono · día y texto · acción). «Ver la pelea» va siempre a la derecha, arriba, igual en
  * todas; la línea de una pelea lleva fondo propio.
  */
-export function ExpLogLine({ l, onWatch }: { l: ExpLine; onWatch?: (f: BossFight) => void }) {
+export function ExpLogLine({
+  l,
+  onWatch,
+  bare,
+  fresh,
+}: {
+  l: ExpLine;
+  onWatch?: (f: BossFight) => void;
+  /** Sin «Día N» delante (en el diario por días ya lo dice la cabecera). */
+  bare?: boolean;
+  /** Ha pasado con el visor abierto: lleva la marca de nuevo. */
+  fresh?: boolean;
+}) {
   const watch = l.fight && onWatch;
   return (
     <li
-      class={`exp-line is-${l.k} ${l.fight ? 'has-fight' : ''} ${l.won === false ? 'is-bad' : ''} ${glowClass(l.g)}`}
+      class={`exp-line is-${l.k} ${l.fight ? 'has-fight' : ''} ${l.won === false ? 'is-bad' : ''} ${fresh ? 'is-new' : ''} ${glowClass(l.g)}`}
     >
-      <Icon name={KIND_ICON[l.k]} size={12} />
+      <Icon name={KIND_ICON[l.k]} size={l.fight ? 16 : 12} />
       <span class="exp-text">
-        <span class="exp-when">
-          {t('expediciones.expeditionview.cuando', { dia: Math.floor(l.h / EXP_HOURS) + 1 })}
-        </span>{' '}
+        {!bare && (
+          <>
+            <span class="exp-when">
+              {t('expediciones.expeditionview.cuando', { dia: Math.floor(l.h / EXP_HOURS) + 1 })}
+            </span>{' '}
+          </>
+        )}
+        {l.fight && l.won !== undefined && (
+          <>
+            <span class={`exp-outcome ${l.won ? 'is-won' : 'is-lost'}`}>
+              {t(`expediciones.diariodias.${l.won ? 'ganan' : 'pierden'}`)}
+            </span>{' '}
+          </>
+        )}
         {tx(l.t)}
       </span>
       {watch ? (
