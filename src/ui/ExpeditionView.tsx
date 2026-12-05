@@ -13,7 +13,7 @@ import {
   riskNow,
 } from '../core/expedition';
 import type { BossFight, Expedition, GameState } from '../core/model';
-import { ExpeditionCard } from './ExpeditionCard';
+import { ExpeditionAnswer, ExpeditionCard } from './ExpeditionCard';
 import { ExpDiary, lastNotable } from './ExpDiary';
 import { ExpLogLine } from './ExpLogLine';
 import { matsMsg, type Material } from '../core/materials';
@@ -150,6 +150,32 @@ export function ExpeditionView({
   const seen = useRef(e.log.length);
   // Lo que pasa con el visor abierto entra en el diario con la marca de nuevo (I2).
   const [freshFrom] = useState(e.log.length);
+  // Al contestar, desde qué línea del diario es la respuesta (la carta la enseña en su sitio).
+  const [answered, setAnswered] = useState<number | null>(null);
+  const choose = (option: string) => {
+    setAnswered(e.log.length);
+    onChoose(option);
+  };
+  const diaryRef = useRef<HTMLHeadingElement>(null);
+  const answer =
+    !e.pending && answered !== null && e.log.length > answered ? (
+      <ExpeditionAnswer
+        lines={e.log
+          .slice(answered)
+          .filter((l) => l.h === e.log[answered]!.h)
+          .map((l, j) => (
+            <ExpLogLine key={answered + j} l={l} onWatch={onWatch} bare fresh />
+          ))}
+        onDiary={() => {
+          // En grande no hay diario: se achica el visor y se baja hasta él.
+          if (big) setBig(false);
+          setTimeout(
+            () => diaryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+            60,
+          );
+        }}
+      />
+    ) : null;
   const [flash, setFlash] = useState<{ g: number; key: number } | null>(null);
   useEffect(() => {
     const fresh = e.log.slice(seen.current).filter((l) => l.k === 'hallazgo' || l.g);
@@ -236,7 +262,9 @@ export function ExpeditionView({
         <div class="exp-big-stage">{scene}</div>
         <footer class="exp-big-strip">
           {e.pending ? (
-            <ExpeditionCard game={game} exp={e} onChoose={onChoose} />
+            <ExpeditionCard game={game} exp={e} onChoose={choose} />
+          ) : answer ? (
+            answer
           ) : last ? (
             <ol class="trip-log exp-log">
               <ExpLogLine key={last.i} l={last.l} onWatch={onWatch} fresh={last.i >= freshFrom} />
@@ -291,7 +319,8 @@ export function ExpeditionView({
               {e.mute ? t('expediciones.carta.silenciada') : t('expediciones.carta.silenciar')}
             </label>
           </header>
-          <ExpeditionCard game={game} exp={e} onChoose={onChoose} />
+          <ExpeditionCard game={game} exp={e} onChoose={choose} />
+          {answer}
           <div class="chips qs-facts">
             <span class="fact">
               <Icon name="pasos" size={12} />
@@ -377,7 +406,9 @@ export function ExpeditionView({
               </div>
             ))}
           </div>
-          <h4 class="qs-sub">{t('expediciones.expeditionview.diario')}</h4>
+          <h4 class="qs-sub" ref={diaryRef}>
+            {t('expediciones.expeditionview.diario')}
+          </h4>
           <ExpDiary
             log={e.log}
             heading={e.heading}

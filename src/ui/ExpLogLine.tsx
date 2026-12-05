@@ -1,6 +1,7 @@
 import { EXP_HOURS } from '../core/balance';
 import type { BossFight, ExpKind, ExpLine } from '../core/model';
 import { t, tx } from '../textos';
+import { choiceOf } from './expChoice';
 import { glowClass } from './glow';
 import { Icon, type IconName } from './icons';
 
@@ -39,6 +40,8 @@ export function ExpLogLine({
   fresh?: boolean;
 }) {
   const watch = l.fight && onWatch;
+  // Lo que salió de una decisión lleva delante la opción elegida (la carta deja su rastro).
+  const choice = choiceOf(l);
   return (
     <li
       class={`exp-line is-${l.k} ${l.fight ? 'has-fight' : ''} ${l.won === false ? 'is-bad' : ''} ${fresh ? 'is-new' : ''} ${glowClass(l.g)}`}
@@ -56,6 +59,13 @@ export function ExpLogLine({
           <>
             <span class={`exp-outcome ${l.won ? 'is-won' : 'is-lost'}`}>
               {t(`expediciones.diariodias.${l.won ? 'ganan' : 'pierden'}`)}
+            </span>{' '}
+          </>
+        )}
+        {choice && (
+          <>
+            <span class="exp-choice">
+              {t(`expediciones.sucesos.${choice.kind}.${choice.option}.nombre`)}
             </span>{' '}
           </>
         )}

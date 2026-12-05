@@ -450,6 +450,9 @@ sucesos:
 
 # La carta del suceso, en el visor (ui/ExpeditionView.tsx).
 carta:
+  pregunta: "Esperan tu respuesta"
+  respuesta: "Lo que ha pasado"
+  ver_diario: "Ver el diario"
   titulo: "{que, mayus}"
   donde: "{rumbo, select, bosque {En el bosque} sierra {En la sierra} marismas {En las marismas} other {En las ruinas}} · día {dia}"
   espera: "{sitio, select, si {Esperan a la puerta hasta mañana} other {Esperan hasta la noche}}: {horas, plural, one {queda # hora} other {quedan # horas}}."
