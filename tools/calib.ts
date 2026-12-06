@@ -14,6 +14,7 @@ import {
   roster,
   salaries,
   upgradeCost,
+  settleAuto,
 } from '../src/core/game';
 import type { GameState, Hero } from '../src/core/model';
 import { equip, questEstimate } from '../src/core/resolve';
@@ -170,7 +171,7 @@ function playDay(s: GameState, st: Strategy): GameState {
       if (pick) s = reduce(s, { type: 'send', questId: q.id, heroIds: pick.map((h) => h.id) });
     }
   }
-  return reduce(s, { type: 'endDay' });
+  return settleAuto(reduce(s, { type: 'endDay' }), true);
 }
 
 const value = (h: Hero) => h.attrs.F + h.attrs.D + h.attrs.M + h.lvl * 3;

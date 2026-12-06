@@ -10,11 +10,12 @@ import {
   RANKS,
 } from './balance';
 import { describe, expect, it } from 'vitest';
-import { DEBT, SCHEDULE, capacity } from './balance';
+import { DEBT, KEEPSAKE_VALUE, SCHEDULE, capacity } from './balance';
 import {
   canPayDebt,
   canSend,
   endDay,
+  shortBy,
   newGame,
   reduce,
   roster,
@@ -267,14 +268,89 @@ describe('avance de día', () => {
     expect(s.over).toBeNull();
   });
 
-  it('sin dinero el día de pago se pierde la partida', () => {
-    let s = { ...newGame('ruina'), gold: 0 };
+  it('sin dinero el día de pago, Merlo espera aunque el arcón esté vacío (queda el anuncio)', () => {
+    let s: GameState = { ...newGame('ruina'), gold: 0, inventory: [] };
     s.fac = { ...s.fac, tab: 0 };
-    while (!s.over) s = endDay({ ...s, gold: 0 });
-    expect(s.over!.kind).toBe('derrota');
+    while (!s.short) s = endDay({ ...s, gold: 0, inventory: [] });
+    expect(s.over).toBeNull();
     expect(s.day).toBe(SCHEDULE[0]!.day);
-    // Ya no se puede jugar.
+    // Rendirse es la derrota, y ya no se puede jugar.
+    s = reduce(s, { type: 'giveUp' });
+    expect(s.over!.kind).toBe('derrota');
     expect(endDay(s)).toBe(s);
+  });
+
+  /** El primer día de pago sin oro: Merlo espera (con los abalorios en el arcón). */
+  const broke = (seed: string) => {
+    let s = newGame(seed);
+    while (s.day < SCHEDULE[0]!.day - 1) s = endDay(s);
+    s = endDay({ ...s, gold: 0 });
+    return s;
+  };
+
+  it('toda partida empieza con los abalorios de Fausto en el arcón', () => {
+    const s = newGame('abalorios');
+    const it = s.inventory.find((i) => i.value === KEEPSAKE_VALUE && i.kind === 'tesoro');
+    expect(it).toBeDefined();
+    expect(s.keepsake).toBe(true);
+  });
+
+  it('sin llegar al pago, Merlo espera: el día no sigue hasta pagar', () => {
+    const s = broke('espera');
+    expect(s.over).toBeNull();
+    expect(s.short).toMatchObject({ day: SCHEDULE[0]!.day, debt: SCHEDULE[0]!.amount });
+    expect(shortBy(s)).toBeGreaterThan(0);
+    // Ni el reloj ni la noche corren.
+    expect(endDay(s)).toBe(s);
+    expect(reduce(s, { type: 'tick', to: 100 })).toBe(s);
+    // Sin llegar, pagar no hace nada.
+    expect(reduce(s, { type: 'payShort' })).toBe(s);
+  });
+
+  it('vendiendo del arcón a su precio se llega y se paga como siempre', () => {
+    let s = broke('vender');
+    const total = s.short!.debt + s.short!.wages;
+    // Lo justo para que los abalorios basten.
+    s = { ...s, gold: Math.max(0, total - KEEPSAKE_VALUE) };
+    const it = s.inventory.find((i) => i.value === KEEPSAKE_VALUE)!;
+    s = reduce(s, { type: 'sell', itemId: it.id });
+    expect(shortBy(s)).toBe(0);
+    const before = s.gold;
+    s = reduce(s, { type: 'payShort' });
+    expect(s.short).toBeUndefined();
+    expect(s.paid).toBe(SCHEDULE[0]!.amount);
+    expect(s.payday).toMatchObject({ day: SCHEDULE[0]!.day });
+    expect(s.gold).toBe(before - total);
+    // Y el día sigue.
+    expect(endDay(s).day).toBe(s.day + 1);
+  });
+
+  it('el anuncio cubre lo que falta y paga, uno en cada pago', () => {
+    let s = broke('anuncio');
+    s = reduce(s, { type: 'adPay' });
+    expect(s.short).toBeUndefined();
+    expect(s.gold).toBe(0);
+    expect(s.paid).toBe(SCHEDULE[0]!.amount);
+    // En el siguiente pago sin oro vuelve a estar.
+    const again = reduce({ ...s, short: s.payday, gold: 0 }, { type: 'adPay' });
+    expect(again.short).toBeUndefined();
+    expect(again.paid).toBe(2 * SCHEDULE[0]!.amount);
+  });
+
+  it('rendirse ante Merlo es la derrota', () => {
+    const s = reduce(broke('rendirse'), { type: 'giveUp' });
+    expect(s.short).toBeUndefined();
+    expect(s.over?.kind).toBe('derrota');
+  });
+
+  it('el último pago cubierto con lo vendido salda la deuda y abre el gremio', () => {
+    let s = newGame('ultimo');
+    while (s.day < SCHEDULE.at(-1)!.day - 1 && !s.over) s = endDay({ ...s, gold: s.gold + 1000 });
+    s = endDay({ ...s, gold: 0 });
+    expect(s.short).toBeDefined();
+    s = reduce({ ...s, gold: s.short!.debt + s.short!.wages }, { type: 'payShort' });
+    expect(s.paid).toBe(DEBT);
+    expect(s.mode).toBe('libre');
   });
 
   it('pagando todo, el gremio es tuyo y empieza el modo libre', () => {

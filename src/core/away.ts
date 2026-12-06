@@ -53,7 +53,8 @@ export function awaySeconds(realSeconds: number): number {
 /** Simula `realSeconds` reales fuera: corre el reloj, cae la noche y amanece las veces que toque. */
 export function catchUp(state: GameState, realSeconds: number): Away {
   let left = awaySeconds(realSeconds);
-  if (state.over || left <= 0) return { state, days: [], seconds: 0 };
+  // Con Merlo esperando en la puerta, nada corre hasta que se le pague (o se rinda).
+  if (state.over || state.short || left <= 0) return { state, days: [], seconds: 0 };
   const total = left;
   // Con el juego cerrado no hay escena que diga quién llega a su sala: llegan a su hora.
   let s = state;

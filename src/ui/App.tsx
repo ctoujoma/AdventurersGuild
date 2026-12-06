@@ -98,6 +98,9 @@ import { TutorialNote } from './TutorialNote';
 import { TutorialFocus } from './TutorialFocus';
 import { tutorialFocus } from './tutorialFocus';
 import { IntroLetter } from './IntroLetter';
+import { PayShort } from './PayShort';
+import { FakeAd } from './FakeAd';
+import { realAd } from '../platform/ads';
 import {
   letterDue,
   obrasOn,
@@ -290,6 +293,8 @@ export function App() {
   /** El cobro del día de pago a la vista, y lo que viene después (el jefe o la carta). */
   const [paying, setPaying] = useState(false);
   const payThen = useRef<(() => void) | null>(null);
+  /** El anuncio simulado, a la vista (ver `platform/ads.ts`). */
+  const [adOn, setAdOn] = useState(false);
   /**
    * Lo que llega solo (el cobro, el aviso de un jefe, un suceso…) no corta lo que el jugador
    * tiene abierto: si hay un panel, una ficha o una carta delante, espera a que lo cierre.
@@ -907,6 +912,20 @@ export function App() {
   };
   const sellIt = selling ? game.inventory.find((i) => i.id === selling) : undefined;
 
+  /** Pagado lo que esperaba Merlo: el cobro de siempre y, al cerrarlo, lo que venía después. */
+  const paidShort = (a: Action) => {
+    const next = dispatch(a);
+    if (next.short) return;
+    audio.play('coin');
+    setPaying(true);
+  };
+  /** El anuncio que cubre lo que falta: el de verdad si lo hay (la app), si no, el simulado. */
+  const watchAd = () => {
+    const real = realAd();
+    if (!real) return setAdOn(true);
+    void real.then((seen) => seen && paidShort({ type: 'adPay' }));
+  };
+
   // Escape y el botón «atrás» del móvil cierran lo que esté encima (ajustes, partidas,
   // informe, encargo, ficha, panel).
   const overlayOpen =
@@ -1044,14 +1063,15 @@ export function App() {
         else if (skip || next.over) setDawnOpen(true);
         else quietDawn(next);
       };
-      // El día de pago, antes de todo, el cobro.
-      const payday = next.payday?.day === next.day && !next.over;
+      // El día de pago, antes de todo, el cobro (o Merlo esperando, si no se llega).
+      const payday = (next.payday?.day === next.day || !!next.short) && !next.over;
       const show = () => {
         // Si se ha tenido algo abierto hasta el día siguiente, eso ya pasó (queda en el correo).
         if (gameRef.current.day !== next.day) return;
         if (payday) {
           payThen.current = open;
-          setPaying(true);
+          // Sin llegar, sale `PayShort` (por el estado); el cobro, al pagar.
+          if (!next.short) setPaying(true);
         } else open();
       };
       // El cobro (cada 7 días, un momento importante) corta como el asalto: deja la pantalla libre
@@ -1188,6 +1208,7 @@ export function App() {
     game.missions.some((m) => m.waiting) || (game.expeditions ?? []).some((e) => !!e.pending);
   // El jugador está con algo suyo abierto: lo que llega solo espera (ver `whenFree`).
   const busy =
+    !!game.short ||
     !!panel ||
     !!card ||
     !!questId ||
@@ -1220,6 +1241,8 @@ export function App() {
     !paying &&
     !passing &&
     !(game.opening && !game.opening.seen) &&
+    // Con Merlo esperando en la puerta, nada más.
+    !game.short &&
     // El tutorial de obras se lee dentro del modo obras.
     (obrasOn(game) || (!works.pick && !works.planning));
   // El suceso del amanecer también espera a que se cierre lo abierto (no lo tapa).
@@ -2374,6 +2397,30 @@ export function App() {
                     : t('pantallas.app.no_esta_en_la', { nombre: cardHero.name }),
                   { x: 160, y: 120 },
                 );
+            }}
+          />
+        )}
+        {game.short && screen === 'game' && !passing && !game.over && (
+          <PayShort
+            game={game}
+            onSell={(id) => {
+              dispatch({ type: 'sell', itemId: id });
+              audio.play('coin');
+            }}
+            onPay={() => paidShort({ type: 'payShort' })}
+            onAd={watchAd}
+            onGiveUp={() => {
+              payThen.current = null;
+              dispatch({ type: 'giveUp' });
+              audio.play('thud');
+            }}
+          />
+        )}
+        {adOn && (
+          <FakeAd
+            onDone={() => {
+              setAdOn(false);
+              paidShort({ type: 'adPay' });
             }}
           />
         )}

@@ -453,8 +453,8 @@ en medio, para que los edificios salgan más interesantes (y, más adelante, pas
 
 ## Fase 7 · Lanzamiento
 
-- **Salvarse de perder viendo anuncios:** si no llega para pagar a Merlo, ofrecer ver anuncios para
-  cubrir ese pago y seguir jugando (con la app de Android y sus anuncios opcionales).
+- **Salvarse de perder viendo anuncios:** hecho con el anuncio simulado (6 de diciembre, ver «Merlo
+  espera»); falta conectar el de verdad de la app en `platform/ads.ts` (`setAdProvider`).
 
 - Traducciones.
 - App de Android: guardado nativo, avisos (también el del pago de Merlo el día antes),
@@ -551,6 +551,23 @@ eventos).
 - [x] Pociones en casa: botón en la ficha del héroe y en la enfermería (con un chip de las que hay).
 - [x] Pagar a Merlo todo lo que queda de una vez (Gremio, dos toques): abre ya el modo libre, con el
       cobro de Merlo y la carta de «El gremio es tuyo». Sin cuotas después; salarios cada 7 días.
+
+## Merlo espera (6 de diciembre, pedido del usuario)
+
+Un tester no pasaba de los 28 días: con no llegar a un solo pago se perdía. Ahora:
+
+- Si el día de pago no llega el oro, **Merlo espera** en la puerta (`short` en el estado; el día no
+  sigue): se vende del arcón **a su precio** (sin el tope de la cámara mientras tanto) o se **ve un
+  anuncio que cubre lo que falta** (uno por cada pago; hoy simulado, `ui/FakeAd.tsx`; el de verdad
+  se conecta en `platform/ads.ts`). Con el oro, el cobro de siempre. «No puedo pagar» (con
+  confirmación) es la derrota: con el anuncio siempre a mano, la deuda solo se pierde así.
+- Toda partida empieza con los **Abalorios de Fausto** (200) en el arcón; las partidas en curso
+  que aún deben, al cargarlas (`keepsake`).
+- Decidido con el usuario: la deuda, asequible (un poco de presión, sin condenar a nadie); el
+  anuncio, uno por pago de Merlo (más adelante se verá dónde más). Descartado: avisar la víspera
+  (no da tiempo a nada), vender a mitad de precio y aplazar el pago (lo cubre lo anterior).
+- Pendiente: el tutorial explica el arcón y cómo vender (otro agente, ver
+  [`encargos/tutorial.md`](encargos/tutorial.md)).
 
 ## Pendiente de revisar
 

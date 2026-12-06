@@ -7,6 +7,7 @@ import { pastDusk, stepQueues, takeQueue, takeTill } from './collect';
 import { dormIssue, sleepPlan, isVet } from './beds';
 import { guardIssue, guardsAt, postFull, postIssue, postOf, type Post } from './guards';
 import { FLAVOR } from '../data/stories';
+import { keepsake } from '../data/items';
 import { checkRank, fadeFame } from './ranks';
 import {
   actOnIncident,
@@ -27,6 +28,7 @@ import {
   DELIVERIES,
   DUSK,
   DEBT,
+  KEEPSAKE_VALUE,
   BORED_AFTER,
   BORED_DROP,
   BORED_FLOOR,
@@ -146,6 +148,7 @@ import {
   type Glow,
   type Mission,
   type Facilities,
+  type GameOver,
   type GameState,
   type Hero,
   type Heading,
@@ -305,6 +308,10 @@ export type Action =
   | { type: 'payOwed'; id: string }
   /** Pagar a Merlo lo que queda de la deuda (abre el modo libre). */
   | { type: 'payDebt' }
+  /** Merlo espera (`short`): pagar ya con lo que hay, verlo con el anuncio o rendirse. */
+  | { type: 'payShort' }
+  | { type: 'adPay' }
+  | { type: 'giveUp' }
   | { type: 'equip'; heroId: string; itemId: string }
   | { type: 'unequip'; heroId: string; slot?: Slot }
   | { type: 'sellTrophy'; id: string }
@@ -577,6 +584,9 @@ export function newGame(seed: string, opts: { tutorial?: boolean } = {}): GameSt
     // La carta del tío sustituye a la del día 1.
     s.dawn = [];
   }
+  // Los abalorios del tío, en el arcón: para vender si no se llega a un pago.
+  s.inventory.push(keepsake(`i${s.uid++}`, KEEPSAKE_VALUE));
+  s.keepsake = true;
   checkGoals(s, rng, []);
   s.rng = rng.save();
   return s;
@@ -784,7 +794,10 @@ function reduceAction(state: GameState, action: Action): GameState {
       const it = state.inventory.find((i) => i.id === action.itemId);
       if (!it) return state;
       const s = structuredClone(state);
-      earn(s, priceOf(it));
+      // Con Merlo esperando, lo vendido va a pagarle: no se pierde por el tope de la cámara (lo
+      // que sobre, al pagar).
+      if (s.short) s.gold += priceOf(it);
+      else earn(s, priceOf(it));
       s.inventory = s.inventory.filter((i) => i.id !== it.id);
       return s;
     }
@@ -845,6 +858,25 @@ function reduceAction(state: GameState, action: Action): GameState {
       s.rng = rng.save();
       s.incidentNews = news.map((n) => ({ t: n.t, k: n.k ?? 'good' }));
       return s;
+    }
+    case 'payShort': {
+      if (!state.short || shortBy(state) > 0) return state;
+      const s = structuredClone(state);
+      settleShort(s);
+      return s;
+    }
+    case 'adPay': {
+      // Uno por pago: cubre lo que falta y se paga.
+      if (!state.short) return state;
+      const s = structuredClone(state);
+      s.gold += shortBy(s);
+      settleShort(s);
+      return s;
+    }
+    case 'giveUp': {
+      if (!state.short) return state;
+      const { day, debt, wages } = state.short;
+      return { ...state, short: undefined, over: payDefeat(state, day, debt, wages) };
     }
     case 'payOwed': {
       const h = state.heroes.find((x) => x.id === action.id);
@@ -1035,8 +1067,8 @@ function reduceAction(state: GameState, action: Action): GameState {
     }
     case 'tick': {
       // Mientras dura el tutorial el reloj está parado (salvo en sus pasos libres): solo avanza
-      // con los saltos.
-      if (tutorialFrozen(state)) return state;
+      // con los saltos. Con Merlo esperando en la puerta, también.
+      if (tutorialFrozen(state) || state.short) return state;
       let next = tick(state, action.to);
       if (next === state) return state;
       // La noche: el suceso que toque (una vez por noche) y el forastero que se va a mediodía.
@@ -1664,6 +1696,61 @@ function freeGuild(s: GameState, rng: Rng, events: DawnEvent[], alive: number): 
   });
 }
 
+/** Lo que falta para el pago que espera Merlo (0 si ya llega o no espera). */
+export const shortBy = (s: GameState) =>
+  s.short ? Math.max(0, s.short.debt + s.short.wages - s.gold) : 0;
+
+/** La derrota por no pagar a Merlo. */
+function payDefeat(s: GameState, dia: number, cuota: number, salarios: number): GameOver {
+  return {
+    kind: 'derrota',
+    text: msg('partida.pago.derrota', {
+      dia,
+      total: cuota + salarios,
+      cuota,
+      salarios,
+      oro: s.gold,
+    }),
+    score: 0,
+  };
+}
+
+/** Se paga lo que esperaba Merlo (ya hay oro): como un día de pago, con la deuda saldada si toca. */
+function settleShort(s: GameState): void {
+  const due = s.short!;
+  s.short = undefined;
+  s.gold -= due.debt + due.wages;
+  s.paid += due.debt;
+  s.payday = { ...due };
+  const news: DawnEvent[] = [];
+  if (s.mode !== 'libre' && s.paid >= DEBT) {
+    const rng = new Rng(s.rng);
+    freeGuild(s, rng, news, roster(s).length);
+    s.rng = rng.save();
+  }
+  // Lo vendido de más por encima del tope de la cámara se pierde, como siempre.
+  const kept = spill(s);
+  s.gold = kept.gold;
+  s.spilt = kept.spilt;
+  if (news.length) s.incidentNews = news.map((n) => ({ t: n.t, k: n.k ?? 'good' }));
+}
+
+/**
+ * Para las simulaciones (`tools/`): con Merlo esperando, vende del arcón lo que más vale hasta
+ * llegar y paga; si no llega, el anuncio (con `ad`) y si no, se rinde.
+ */
+export function settleAuto(state: GameState, ad: boolean): GameState {
+  if (!state.short) return state;
+  let s = state;
+  for (const it of [...s.inventory].sort((a, b) => priceOf(b) - priceOf(a))) {
+    if (!shortBy(s)) break;
+    s = reduce(s, { type: 'sell', itemId: it.id });
+  }
+  if (!shortBy(s)) return reduce(s, { type: 'payShort' });
+  if (ad) return reduce(s, { type: 'adPay' });
+  return reduce(s, { type: 'giveUp' });
+}
+
 /** Lo que queda de la deuda con Merlo (0 en el modo libre). */
 export const debtLeft = (s: GameState) => (s.mode === 'libre' ? 0 : Math.max(0, DEBT - s.paid));
 
@@ -1680,7 +1767,7 @@ export function canPayDebt(s: GameState): string | null {
 }
 
 export function endDay(state: GameState, away = false): GameState {
-  if (state.over) return state;
+  if (state.over || state.short) return state;
   const s = structuredClone(state);
   // Al caer la noche, el incidente que quede sin resolver sale mal (va a la carta).
   const pending: DawnEvent[] = [];
@@ -2069,18 +2156,9 @@ export function endDay(state: GameState, away = false): GameState {
         k: 'warn',
       });
     } else {
-      s.over = {
-        kind: 'derrota',
-        text: msg('partida.pago.derrota', {
-          dia: s.day,
-          total,
-          cuota: pay.amount,
-          salarios: wages,
-          oro: s.gold,
-        }),
-        score: 0,
-      };
-      events.push({ t: msg('partida.pago.no_llegas'), k: 'bad' });
+      // No llega: Merlo espera (vender del arcón o el anuncio, que siempre está; o rendirse).
+      s.short = { day: s.day, debt: pay.amount, wages };
+      events.push({ t: msg('partida.pago.espera', { total, falta: total - s.gold }), k: 'bad' });
     }
   }
 

@@ -1,6 +1,7 @@
 /**
  * Simulador de balance sin interfaz: juega muchas partidas de «La deuda» con estrategias
- * sencillas y saca estadísticas. Uso: `npm run sim -- [partidas]`.
+ * sencillas y saca estadísticas. Uso: `npm run sim -- [partidas]`. Sin día de pago se
+ * vende del arcón y, si no basta, el anuncio (con `--sin-anuncio` al final, sin él).
  */
 import { capacity } from '../src/core/balance';
 import {
@@ -13,6 +14,7 @@ import {
   roster,
   salaries,
   upgradeCost,
+  settleAuto,
 } from '../src/core/game';
 import type { GameState, Hero, Outcome } from '../src/core/model';
 import { questEstimate } from '../src/core/resolve';
@@ -154,7 +156,7 @@ function playDay(s: GameState, st: Strategy): GameState {
   // juego cerrado, ver `settleWalks`).
   s = structuredClone(s);
   settleWalks(s);
-  const next = reduce(s, { type: 'endDay' });
+  const next = settleAuto(reduce(s, { type: 'endDay' }), !process.argv.includes('--sin-anuncio'));
   EXP.sites += (next.stats?.expSites ?? 0) - (s.stats?.expSites ?? 0);
   EXP.found += (next.stats?.expBundles ?? 0) - (s.stats?.expBundles ?? 0);
   EXP.lost += Math.max(

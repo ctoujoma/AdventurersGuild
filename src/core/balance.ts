@@ -17,6 +17,13 @@ export const SCHEDULE: readonly { day: number; amount: number }[] = [
   { day: 28, amount: 430 },
 ];
 
+/**
+ * Los abalorios de Fausto: el tesoro con que empieza toda partida (con el oro de salida caben en
+ * la cámara del principio, 400: venderlos el primer día no pierde nada). Son el respiro de quien
+ * no llega a un pago.
+ */
+export const KEEPSAKE_VALUE = 200;
+
 export const START = {
   gold: 160,
   fac: {

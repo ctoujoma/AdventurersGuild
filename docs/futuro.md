@@ -282,6 +282,9 @@ A revisar con cariño: dejar el oro en negativo (una deuda que crece con interes
 enfadado), un aplazamiento con recargo, avisos con más días, o los anuncios de la fase 7. Decidir
 con el usuario antes de tocar nada.
 
+**En parte hecho (6 de diciembre):** al jugar, si no llega, Merlo espera y se puede vender del arcón o
+ver un anuncio (ver «Merlo espera» en `plan.md`). Lo del juego cerrado sigue igual.
+
 ## Pulir el efecto de recoger (nota del usuario, 27 de noviembre)
 
 **Hecho (27 de noviembre):** de 1 a 6 iconos sin marco vuelan en arco, con contorno y halo; sale un

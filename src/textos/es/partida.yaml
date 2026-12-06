@@ -74,7 +74,8 @@ noche:
 pago:
   deuda: "Día de pago: {salarios} en salarios y {cuota} al prestamista."
   derrota: "Día {dia}: debías {total} monedas ({cuota} de deuda y {salarios} de salarios) y solo tenías {oro}. Merlo, el prestamista, se queda con la taberna."
-  no_llegas: "No llegas al pago. El prestamista se queda con la taberna."
+  # Día de pago sin oro bastante, pero con algo que vender o el anuncio: Merlo espera.
+  espera: "No llegas al pago: debes {total} monedas y te faltan {falta}. Merlo espera en la puerta."
   salarios: "Día de pago: {n} monedas en salarios."
   quiebra: "Día {dia}: otra semana sin pagar salarios. Los héroes se marchan, los acreedores se llevan los muebles y {taberna} cierra."
   impago: "No llegas a pagar los salarios ({n}). Los héroes se quejan; si se repite la semana que viene, el gremio quiebra."

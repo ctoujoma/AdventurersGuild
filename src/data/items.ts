@@ -321,6 +321,15 @@ export const GEAR: readonly GearBase[] = [
   },
 ];
 
+/** Los abalorios de Fausto (ver `KEEPSAKE_VALUE`): toda partida empieza con ellos en el arcón. */
+export const keepsake = (id: string, value: number): Item => ({
+  id,
+  name: msg('objetos.tesoros.abalorios_de_fausto.nombre'),
+  desc: msg('objetos.tesoros.abalorios_de_fausto.desc'),
+  value,
+  kind: 'tesoro',
+});
+
 export const TREASURES: readonly GearBase[] = [
   {
     name: msg('objetos.tesoros.colmillos_de_huargo.nombre'),

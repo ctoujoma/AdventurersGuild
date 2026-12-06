@@ -99,6 +99,10 @@ equipo:
     nombre: "Escudo de escama blanca"
     desc: "Una sola escama de la dragona de la Corona Blanca, con asa. Ni el fuego ni el hielo la mellan."
 tesoros:
+  # El tesoro con que empieza toda partida: el respiro de quien no llega a pagar a Merlo.
+  abalorios_de_fausto:
+    nombre: "Abalorios de Fausto"
+    desc: "Los anillos, la cadena y la petaca de plata del tío. Él habría querido que los vendieras antes que perder la taberna."
   colmillos_de_huargo:
     nombre: "Colmillos de huargo"
     desc: "La tienda de pociones los compraría."
