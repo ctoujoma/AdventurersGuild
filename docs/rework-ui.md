@@ -163,8 +163,10 @@ Buena parte de M9, U7, F2 e I8 ya estaba de antes; aquí, solo lo que faltaba.
 - ☑ **I8** Ya estaban las cifras que cuentan, lo que vuela a la barra, los botones que se hunden
   y lo grande con sello y sonido (rango, historia, legendario). Nuevo: pantallas vacías con una
   línea de Fausto y su cara (`EmptyNote.tsx`: tablón, correo, fuera, héroes, arcón) y vibración
-  corta en todos los botones. Sin hacer: deslizar entre pestañas (choca con arrastrar y mover la
-  cámara) y que todo lo tocable de la escena se ilumine igual; preguntar.
+  corta en todos los botones. Deslizar entre pestañas, descartado (choca con arrastrar y mover la
+  cámara; el usuario no lo pide). Lo tocable de la escena (después de la #317): las mismas
+  esquinas doradas para todo, también los animales (antes, solo nombre); en el móvil salen al
+  apoyar el dedo y se van al soltar (`RoomScene.hoverAt`).
 - ☑ **I7** Como el prototipo aprobado: la bandeja del tablón (`TablonTray.tsx`) con los que están
   en casa y sin guardia; cada ficha con los números que pide la nota que se tiene delante (verde,
   si llega a su parte) y la «i» a su ficha. Arrastrar a una nota, o tocar y luego tocar la nota;
