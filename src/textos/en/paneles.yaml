@@ -282,6 +282,8 @@ room:
   col_ahora: "Now"
   nivel_n: "Level {n}"
   que_da_mejorar: "What upgrading gives"
+  al_nivel: "At level {n}:"
+  y_mas: "and {n} more"
   arreglar_sala: "Repair: {sala}"
   mejorar_a: "{sala}: up to level {n}"
   cancelar: "Cancel"
@@ -631,6 +633,7 @@ ausente:
   descansa: "Off hours: {n, plural, one {{nombre} rests} other {they rest}} until tomorrow."
   no_esta: "{n, plural, one {{nombre} is not} other {They are not}} in the room right now."
 roomcard:
+  crear: "Craft"
   salon: "★ Appeal {atractivo} · {atendidos} of {total} served"
   cola: "{que, select, food {Rations} other {Jugs}} ready: {n} of {cap}"
   nivel: "level {n} of {max}"

@@ -209,10 +209,11 @@ export function App() {
   /** La sala tocada en la escena: su tarjeta al lado (I6); y si la ficha abre con «Mejorar». */
   const wide = useWide();
   const [cardRoom, setCardRoom] = useState<string | null>(null);
-  const [askUp, setAskUp] = useState(false);
+  /** Cómo se abre la ficha de sala desde su tarjeta: con la ventana de mejorar o en el taller. */
+  const [askUp, setAskUp] = useState<'mejorar' | 'crear' | null>(null);
   useEffect(() => {
     if (panel) setCardRoom(null);
-    if (panel !== 'sala') setAskUp(false);
+    if (panel !== 'sala') setAskUp(null);
   }, [panel]);
   /** El rumbo con el que abre la hoja de una expedición nueva (desde su ficha del mapa, M5). */
   const [expStart, setExpStart] = useState<Heading | undefined>(undefined);
@@ -1925,9 +1926,9 @@ export function App() {
               audio.play('coin', 0.6);
               dispatch(a);
             }}
-            onOpen={(id, up) => {
+            onOpen={(id, as) => {
               setCardRoom(null);
-              setAskUp(!!up);
+              setAskUp(as ?? null);
               setRoomId(id);
               openPanel('sala');
             }}
@@ -2046,7 +2047,8 @@ export function App() {
             <RoomPanel
               game={works.view}
               roomId={roomId}
-              askUpgrade={askUp}
+              askUpgrade={askUp === 'mejorar'}
+              startTab={askUp === 'crear' ? 'crear' : undefined}
               onUpgrade={(id) =>
                 works.planning
                   ? works.work({ type: 'upgradeRoom', id }) && openPanel(null)

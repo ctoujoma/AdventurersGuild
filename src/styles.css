@@ -2353,6 +2353,48 @@ button:focus-visible {
   margin-left: auto;
 }
 
+/* La tarjeta de nivel (panel de sala): nivel y mejorar en una fila; debajo, en verde, lo que se
+   gana al subir («Al nivel 4: …» y «y 2 más», que abre la ventana con todo). */
+.room-lvl {
+  display: grid;
+  gap: 4px;
+  padding: 6px 8px;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  background: color-mix(in srgb, currentColor 5%, transparent);
+}
+.room-lvl .room-top {
+  flex-wrap: nowrap;
+}
+.room-lvl .room-head {
+  min-width: 0;
+}
+.room-lvl .room-up {
+  flex: none;
+  min-height: 30px;
+  padding: 0 8px;
+}
+.nowrap {
+  white-space: nowrap;
+}
+.room-gain,
+.room-now {
+  margin: 0;
+  font-size: var(--t-m);
+  line-height: 1.3;
+}
+.room-gain {
+  color: var(--text-good);
+}
+.room-gain b,
+.room-now b {
+  font-weight: 400;
+  color: var(--plum);
+}
+.room-more {
+  font-size: var(--t-s);
+  color: var(--text-soft);
+}
+
 .room-state {
   margin: 0;
   font-family: var(--pixel);
@@ -2363,6 +2405,7 @@ button:focus-visible {
 .room-desc {
   margin: 0;
   font-size: var(--t-m);
+  color: var(--text-soft);
 }
 
 /* Qué da el nivel de ahora y qué daría el siguiente, bajo la cabecera (igual en todas las salas). */
@@ -2423,12 +2466,7 @@ button:focus-visible {
   font-family: var(--pixel);
   color: var(--rust);
 }
-/* «Qué da mejorar» (U9): lo de ahora y lo del siguiente nivel, fila a fila. */
-.room-next > summary {
-  font: var(--t-m) / 1.4 var(--pixel);
-  color: var(--plum);
-  cursor: pointer;
-}
+/* «Qué da mejorar» (U9), en la ventana de mejorar: lo de ahora y lo del siguiente nivel, fila a fila. */
 .room-cmp {
   width: 100%;
   margin-top: 4px;
@@ -3630,6 +3668,22 @@ button.trait[aria-pressed='true'] {
   background:
     radial-gradient(ellipse at 50% 38%, var(--sombra), var(--velo-fuerte) 70%), var(--sombra);
   overflow: hidden;
+}
+/* U17: el paisaje de noche detrás (TitleBackdrop.tsx), con un velo que oscurece el centro. */
+.title-backdrop,
+.title-veil {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+}
+.title-backdrop {
+  image-rendering: pixelated;
+  object-fit: cover;
+}
+.title-veil {
+  background: radial-gradient(ellipse at 50% 40%, var(--sombra), transparent 75%);
 }
 .title-flash {
   position: absolute;
@@ -6408,10 +6462,13 @@ select.crew-free {
   background: transparent;
   box-shadow: inset 0 0 0 2px rgba(228, 166, 114, 0.35);
 }
+/* El filtro elegido, como lo elegido en un grupo (V3): hundido, con letra de oro subrayada. */
 .works-filter.is-on {
-  color: var(--ink);
-  background: var(--tan);
-  box-shadow: 0 0 0 2px var(--ink);
+  color: var(--gold);
+  background: var(--sombra);
+  box-shadow: inset 0 0 0 2px var(--gold);
+  text-decoration: underline 2px;
+  text-underline-offset: 4px;
 }
 .works-list {
   display: grid;
@@ -6626,7 +6683,8 @@ select.crew-free {
   display: flex;
   gap: 6px;
 }
-.room-card-acts .btn-gold {
+.room-card-acts .btn-gold,
+.room-card-acts .room-card-craft {
   flex: 1;
   min-width: 0;
   min-height: 38px;
@@ -11803,7 +11861,6 @@ div.item-count {
     .ribbon-tab.is-on,
     .ribbon-room,
     .works-row,
-    .works-filter.is-on,
     .alerts-title,
     .alerts-go,
     .alerts-x,
@@ -11830,8 +11887,7 @@ div.item-count {
   color: var(--letra-aviso);
 }
 /* Fondos tintados de pergamino (casillas de tareas, cintas, selectores): velo claro de vidrio. */
-[data-estilo='cristal']
-  :is(.crew-slot, .job-select, .ribbon-tab.is-on, .ribbon-room, .works-row, .works-filter.is-on) {
+[data-estilo='cristal'] :is(.crew-slot, .job-select, .ribbon-tab.is-on, .ribbon-room, .works-row) {
   background: rgb(233 228 242 / 0.1);
 }
 /* Los botones sobre el pergamino del mapa (+, −, casa, cerrar la ficha de un lugar): vidrio
@@ -11910,6 +11966,49 @@ div.item-count {
 }
 @media (prefers-reduced-motion: reduce) {
   .incident[data-edge] .incident-btn {
+    animation: none;
+  }
+}
+
+/* M7: la expedición que espera respuesta, en una chapa al borde de la comarca con una flecha
+   hacia donde está (en su sitio si se ve). Tocarla abre su visor. */
+.map-edge {
+  position: absolute;
+  z-index: 4;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 3px 8px 3px 3px;
+  color: var(--letra-clara);
+  font: var(--t-s) / 1 var(--pixel);
+  background: var(--madera-negra);
+  border: 2px solid var(--gold);
+  cursor: pointer;
+  animation: edge-pulse 1.2s ease-in-out infinite;
+}
+.map-edge .map-party-face {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  box-shadow: 0 0 0 1px var(--gold);
+}
+.map-edge-bang {
+  padding: 1px 4px;
+  color: var(--ink);
+  background: var(--gold);
+}
+.map-edge-arrow {
+  width: 0;
+  height: 0;
+  border-left: 9px solid var(--gold);
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+}
+@media (prefers-reduced-motion: reduce) {
+  .map-edge {
     animation: none;
   }
 }

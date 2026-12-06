@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'preact/hooks';
 import { queueOf, readyIn, tillReady } from '../core/collect';
 import type { Action } from '../core/game';
 import type { GameState } from '../core/model';
+import { isWorkshop } from '../core/crafting';
 import { upgradeCostOf } from '../core/rooms';
 import { appeal, visitorsOf } from '../core/salon';
 import { roomMax } from '../core/balance';
@@ -16,15 +17,15 @@ interface Props {
   roomId: string;
   /** Lo del día (recoger la caja o la cola). */
   onAct: (a: Action) => void;
-  /** Abrir la ficha entera; `upgrade`: con la ventana de mejorar ya abierta. */
-  onOpen: (id: string, upgrade?: boolean) => void;
+  /** Abrir la ficha entera; con la ventana de mejorar ya abierta, o en la pestaña «Crear». */
+  onOpen: (id: string, as?: 'mejorar' | 'crear') => void;
   onClose: () => void;
 }
 
 /**
  * Tocar una sala (I6): una tarjeta pequeña pegada a ella (la sigue al mover la cámara) con su
- * nivel, cómo va y lo del día. Mejorar, en pequeño (no se hace cada día); la ficha entera, con un
- * botón a lo ancho que dice adónde lleva.
+ * nivel, cómo va y lo del día. En los talleres, «Crear» lleva a esa pestaña. Mejorar, en pequeño
+ * (no se hace cada día); la ficha entera, con un botón a lo ancho que dice adónde lleva.
  */
 export function RoomCard({ scene, game, roomId, onAct, onOpen, onClose }: Props) {
   const ref = useRef<HTMLDivElement>(null);
@@ -56,6 +57,8 @@ export function RoomCard({ scene, game, roomId, onAct, onOpen, onClose }: Props)
   const q = queueOf(game, room);
   const ready = readyIn(game, room);
   const bag = room.type === 'salon' ? tillReady(game) : 0;
+  const workshop = isWorkshop(room.type) && room.level > 0 && !room.works;
+  const dayGold = bag > 0 || (!!ready && ready.n > 0);
   const v = room.type === 'salon' ? visitorsOf(game, game.day) : null;
   const line = v
     ? t('paneles.roomcard.salon', { atractivo: appeal(game), atendidos: v.served, total: v.total })
@@ -105,6 +108,14 @@ export function RoomCard({ scene, game, roomId, onAct, onOpen, onClose }: Props)
             {t('recoger.recoger')}
           </button>
         )}
+        {workshop && (
+          <button
+            class={`btn ${dayGold ? 'btn-wood' : 'btn-gold'} room-card-craft`}
+            onClick={() => onOpen(room.id, 'crear')}
+          >
+            <Icon name="martillo" size={12} /> {t('paneles.roomcard.crear')}
+          </button>
+        )}
         {cost !== null && (
           <button
             class="btn btn-wood room-card-up"
@@ -113,7 +124,7 @@ export function RoomCard({ scene, game, roomId, onAct, onOpen, onClose }: Props)
               sala: def.name,
               coste: cost,
             })}
-            onClick={() => onOpen(room.id, true)}
+            onClick={() => onOpen(room.id, 'mejorar')}
           >
             <Icon name="mejorar" size={12} /> {cost}
           </button>
