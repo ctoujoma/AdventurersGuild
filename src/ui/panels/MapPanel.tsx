@@ -31,6 +31,7 @@ import { clientLabel } from '../../data/quests';
 import { ExpeditionMap } from '../ExpeditionMap';
 import { useWide } from '../useWide';
 import { PartyFace } from '../PartyFace';
+import { OX, OY, expPoint } from '../../art/expGeo';
 
 interface Props {
   game: GameState;
@@ -709,6 +710,20 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
     setInfo({ kind: 'trip', id });
   };
   const soonest = [...game.missions].sort((a, b) => a.daysLeft - b.daysLeft)[0];
+  // M7: la expedición que espera respuesta, en una chapa al borde de la comarca, hacia donde está
+  // (si cae dentro de lo que se ve, en su sitio). Tocarla abre su visor con la carta.
+  const EDGE = { x: 70, y: 22 };
+  const edgeExps = exps.flatMap((e) => {
+    const lead = e.pending ? byId(e.heroIds[0]!) : undefined;
+    if (!lead) return [];
+    const w = expPoint(e.heading, distAt(e));
+    const sx = view.x + (w.x - OX) * view.z;
+    const sy = view.y + (w.y - OY) * view.z;
+    const x = Math.max(EDGE.x, Math.min(size.w - EDGE.x, sx));
+    const y = Math.max(EDGE.y + 40, Math.min(size.h - EDGE.y - 40, sy));
+    const out = x !== sx || y !== sy;
+    return [{ e, lead, x, y, angle: out ? Math.atan2(sy - y, sx - x) : null }];
+  });
   // Lo que espera respuesta, arriba (M2); y en la franja plegada, lo más urgente (M3).
   const sortedExps = [...exps].sort((a, b) => Number(!!b.pending) - Number(!!a.pending));
   const sortedMissions = [...game.missions].sort(
@@ -1101,6 +1116,34 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
               )}
             </div>
             {cardEl}
+            {edgeExps.map(({ e, lead, x, y, angle }) => (
+              <button
+                key={e.id}
+                class="map-edge"
+                style={{ left: `${x}px`, top: `${y}px` }}
+                aria-label={t('expediciones.mappanel.franja_espera', { rumbo: e.heading })}
+                onPointerDown={(ev) => ev.stopPropagation()}
+                onClick={() => {
+                  audio.play('select', 0.5);
+                  onExpedition(e.id);
+                }}
+              >
+                <span class="map-party-face" aria-hidden="true">
+                  <Portrait look={lookOf(lead)} marks={marksOf(lead)} scale={1} alive={false} />
+                </span>
+                <span>{t('expediciones.mappanel.borde', { rumbo: e.heading })}</span>
+                <b class="map-edge-bang" aria-hidden="true">
+                  !
+                </b>
+                {angle !== null && (
+                  <i
+                    class="map-edge-arrow"
+                    aria-hidden="true"
+                    style={{ transform: `rotate(${angle}rad)` }}
+                  />
+                )}
+              </button>
+            ))}
             {modes}
             <div class="map-tools" onPointerDown={(e) => e.stopPropagation()}>
               <span

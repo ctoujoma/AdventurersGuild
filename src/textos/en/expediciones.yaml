@@ -253,6 +253,7 @@ diariodias:
   ganan: "Won."
   pierden: "Lost."
 mappanel:
+  borde: "{rumbo, select, bosque {Forest} sierra {Sierra} marismas {Marshes} other {Ruins}}"
   cabecera: "Expeditions"
   cuantas: "{n} of {cap}"
   sala_llena: "Room full · expand it"

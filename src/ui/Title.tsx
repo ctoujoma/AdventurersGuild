@@ -5,6 +5,7 @@ import { customOf } from '../core/game';
 import { CREST_COLORS, DEFAULT_NAME } from '../data/custom';
 import { crestBoard } from '../world/props';
 import { BufferImage } from './BufferImage';
+import { TitleBackdrop } from './TitleBackdrop';
 import { VERSION } from '../version';
 import { NEWS, loadSeenNews, saveSeenNews, unseenNews } from '../platform/news';
 import { t } from '../textos';
@@ -18,7 +19,7 @@ interface Props {
   onSettings: () => void;
 }
 
-/** Pantalla de título sobre la taberna de noche: el rótulo cae con un golpe seco. */
+/** Pantalla de título sobre un paisaje de noche (sin la taberna): el rótulo cae con un golpe seco. */
 export function Title({ saved, onContinue, onNew, onSaves, onSettings }: Props) {
   const [confirm, setConfirm] = useState(false);
   const [news, setNews] = useState(() => unseenNews(NEWS, loadSeenNews()));
@@ -42,6 +43,7 @@ export function Title({ saved, onContinue, onNew, onSaves, onSettings }: Props) 
 
   return (
     <div class="title-screen">
+      <TitleBackdrop />
       <div class="title-flash" aria-hidden="true" />
       <div class="title-shake">
         <div class="title-logo">

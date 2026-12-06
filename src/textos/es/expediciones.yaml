@@ -284,6 +284,7 @@ diariodias:
 
 # La lista de grupos fuera, en el mapa (ui/panels/MapPanel.tsx).
 mappanel:
+  borde: "{rumbo, select, bosque {Bosque} sierra {Sierra} marismas {Marismas} other {Ruinas}}"
   cabecera: "Expediciones"
   cuantas: "{n} de {cap}"
   sala_llena: "Sala llena · amplíala"
