@@ -4,6 +4,7 @@ import type { GameState } from '../core/model';
 import { fallenHeroes, priceFor, reviveIssue } from '../core/stranger';
 import { CLASS_NAMES } from '../data/labels';
 import { TRAIT_INFO } from '../data/traits';
+import { apagado, Why } from './Why';
 import { Icon, type IconName } from './icons';
 import { Portrait } from './Portrait';
 import { heroFrame, lookOf, marksOf } from './view';
@@ -106,9 +107,9 @@ export function StrangerCard({ game, onAnswer, onClose }: Props) {
                         label="tela"
                       />
                     </span>
-                    {why && <span class="row-sub room-bad">{why}</span>}
+                    <Why why={why} />
                   </div>
-                  <button class="btn btn-gold" disabled={!!why} onClick={() => onAnswer(h.id)}>
+                  <button class="btn btn-gold" {...apagado(why)} onClick={() => onAnswer(h.id)}>
                     {t('barra.strangercard.traer')}
                   </button>
                 </div>

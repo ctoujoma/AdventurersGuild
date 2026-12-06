@@ -16,6 +16,7 @@ import { YARD } from '../../data/rooms';
 import { help } from '../HoldHelp';
 import { nightIn } from '../when';
 import { GoalRow } from './LibroPanel';
+import { apagado, Why } from '../Why';
 import { Icon, type IconName } from '../icons';
 import { capBand } from '../../data/raids';
 import { t } from '../../textos';
@@ -102,13 +103,13 @@ export function GremioPanel({
               {t('paneles.gremio.mejora', { efecto: info.effect(level + 1) })}
             </span>
           )}
+          {cost !== null && <Why why={why} />}
         </div>
         {cost !== null ? (
           <button
             class="btn btn-gold"
             aria-label={t('paneles.gremio.mejorar_por_monedas', { nombre: info.name, coste: cost })}
-            disabled={!!why}
-            title={why ?? undefined}
+            {...apagado(why)}
             onClick={() => onUpgrade(k)}
           >
             <Icon name="coin" size={12} /> {cost}

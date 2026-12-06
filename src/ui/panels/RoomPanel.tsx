@@ -52,6 +52,7 @@ import { listNames } from '../../core/text';
 import { hasPosts, isTrainRoom, staffBeds, workerCap } from '../../core/workers';
 import type { ComponentChildren } from 'preact';
 import { help } from '../HoldHelp';
+import { apagado, Why } from '../Why';
 import { Icon, type IconName } from '../icons';
 import { CrewGroup, Face } from './CrewList';
 import { WorkshopInfo, workshopTabs, type WorkTab } from './WorkshopInfo';
@@ -768,8 +769,7 @@ export function RoomPanel({
               sala: def.name,
               coste: cost,
             })}
-            disabled={!!why}
-            title={why ?? undefined}
+            {...apagado(why)}
             onClick={() => setAsking(room.id)}
           >
             <Icon name="mejorar" size={14} />{' '}
@@ -780,7 +780,7 @@ export function RoomPanel({
           <span class="pill pill-ok room-max">{t('paneles.room.al_maximo')}</span>
         )}
       </div>
-      {why && cost !== null && <p class="qs-warn">{why}</p>}
+      {cost !== null && <Why why={why} />}
       <p class="room-desc">{def.desc}</p>
       {state && <p class="room-state">{state}</p>}
       {room.type === 'almacen' && room.level > 0 && <MatShelf game={game} room={room} />}
@@ -884,7 +884,6 @@ export function RoomPanel({
                 : t('paneles.room.mejorar_a', { sala: def.name, n: room.level + 1 })}
             </h4>
             <LevelTable now={nowText} next={nextText} nextLabel={nextLabel} />
-            {why && <p class="qs-warn">{why}</p>}
             <div class="room-ask-btns">
               <button class="btn btn-wood" data-tut="cerrar" onClick={() => setAsking(null)}>
                 {t('paneles.room.cancelar')}
@@ -892,7 +891,7 @@ export function RoomPanel({
               <button
                 class="btn btn-gold"
                 data-tut={`mejorar-ok-${room.type}`}
-                disabled={!!why}
+                {...apagado(why)}
                 onClick={() => {
                   setAsking(null);
                   onUpgrade(room.id);
@@ -903,6 +902,7 @@ export function RoomPanel({
                 <Icon name="coin" size={10} /> {cost}
               </button>
             </div>
+            <Why why={why} class="room-ask-why" />
           </div>
         </div>
       )}

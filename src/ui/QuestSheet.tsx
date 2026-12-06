@@ -24,6 +24,7 @@ import { clientLabel } from '../data/quests';
 import { MATERIALS, QUEST_MATERIAL } from '../core/materials';
 import { help } from './HoldHelp';
 import { MatIcon } from './mats';
+import { apagado, Why } from './Why';
 import { Icon } from './icons';
 import { Portrait } from './Portrait';
 import { gearHintText, upgradesFor } from './gearHint';
@@ -405,9 +406,9 @@ export function QuestSheet({ game, quest: q, onClose, from, onCloseAll, onSend }
               </button>
             ))}
         </div>
-        {(warn || blocked || guardNote || sewNote) && (
+        {(warn || guardNote || sewNote) && (
           <p class="qs-warn" role="status">
-            {warn ?? blocked ?? guardNote ?? sewNote}
+            {warn ?? guardNote ?? sewNote}
           </p>
         )}
         {hurtNote(game, sel) && (
@@ -418,6 +419,7 @@ export function QuestSheet({ game, quest: q, onClose, from, onCloseAll, onSend }
         <button
           class="btn btn-gold qs-send"
           data-tut="enviar"
+          {...apagado(blocked)}
           disabled={!party.length || !!blocked}
           aria-label={
             party.length
@@ -435,6 +437,7 @@ export function QuestSheet({ game, quest: q, onClose, from, onCloseAll, onSend }
               ? t('paneles.questsheet.nadie_libre_boton')
               : t('paneles.questsheet.elige_quien_va')}
         </button>
+        <Why why={blocked} />
       </article>
     </div>
   );

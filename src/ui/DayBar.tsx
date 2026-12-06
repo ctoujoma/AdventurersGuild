@@ -95,7 +95,7 @@ export function DayBar(p: Props) {
         </span>
       ) : p.night ? null : night && p.onRushNight && (p.real || !p.canClose) ? (
         <button
-          class={`btn ${p.rushing ? 'btn-gold' : 'btn-wood'} endday`}
+          class="btn btn-wood endday"
           aria-pressed={!!p.rushing}
           data-help={t('barra.daybar.pasar_la_noche_el', { night_rush: NIGHT_RUSH })}
           onClick={p.onRushNight}
