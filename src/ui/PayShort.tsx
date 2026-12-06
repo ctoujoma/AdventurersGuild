@@ -8,6 +8,7 @@ import { Icon } from './icons';
 import { ItemImage, itemProps } from './ItemImage';
 import { Portrait } from './Portrait';
 import { MERLO, Typed, VOICE } from './Speaker';
+import { Why, apagado } from './Why';
 import { t, tx } from '../textos';
 
 interface Props {
@@ -131,9 +132,16 @@ export function PayShort({ game, onSell, onPay, onAd, onGiveUp }: Props) {
           </div>
         ) : (
           <div class="payshort-actions">
-            <button class="btn btn-gold" disabled={missing > 0} onClick={onPay}>
-              <Icon name="coin" size={12} /> {t('pantallas.payshort.pagar', { n: total })}
-            </button>
+            <span class="payshort-pay">
+              <button
+                class="btn btn-gold"
+                {...apagado(missing > 0 && t('pantallas.payshort.te_faltan', { n: missing }))}
+                onClick={onPay}
+              >
+                <Icon name="coin" size={12} /> {t('pantallas.payshort.pagar', { n: total })}
+              </button>
+              <Why why={missing > 0 && t('pantallas.payshort.te_faltan', { n: missing })} />
+            </span>
             {missing > 0 && (
               <span class="payshort-ad">
                 <button class="btn btn-wood" onClick={onAd}>
