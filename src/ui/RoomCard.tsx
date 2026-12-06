@@ -99,7 +99,7 @@ export function RoomCard({ scene, game, roomId, onAct, onOpen, onClose }: Props)
         )}
         {ready && ready.n > 0 && (
           <button
-            class="btn btn-gold"
+            class={`btn ${bag > 0 ? 'btn-wood' : 'btn-gold'}`}
             onClick={() => onAct({ type: 'collect', what: 'sala', id: room.id })}
           >
             {t('recoger.recoger')}

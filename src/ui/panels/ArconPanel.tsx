@@ -342,9 +342,10 @@ export function ArconPanel({
                 ) : (
                   <>
                     <button
-                      class={`btn ${giving ? 'btn-gold' : 'btn-wood'}`}
+                      class="btn btn-wood"
                       disabled={!takers.length}
                       aria-expanded={giving}
+                      aria-pressed={giving}
                       onClick={() => setGiving(!giving)}
                     >
                       <Icon name="heroe" size={12} /> {t('paneles.arcon.dar')}

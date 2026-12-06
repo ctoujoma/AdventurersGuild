@@ -175,10 +175,40 @@ Buena parte de M9, U7, F2 e I8 ya estaba de antes; aquí, solo lo que faltaba.
   la hoja (`ui/tablonDraft.ts`). Tocar la nota sin nadie cogido abre la hoja, como siempre. Sin
   bandeja en el tutorial del principio.
 
+## Tanda 4 · Sistema visual (6 dic, rama `claude/compassionate-maxwell-wh6cq2`)
+
+Del usuario: V2 antes, V3 es lo que le interesa; V4 y V7, de momento no. Es la última tanda de la
+auditoría: después solo quedan las preguntas abiertas.
+
+- ☑ **V2** Los colores, de la paleta. En `:root`, colores con nombre de uso que no cambian con
+  el estilo (en cristal, `--sand`, `--tan`, `--rust`… son velos o dorados, y por eso había tonos
+  escritos a mano): `--papel`, `--papel-2`, `--madera`, `--madera-osc`, `--fondo-oscuro`,
+  `--tinta-suave`, `--oro-claro`, `--raro`, `--guardia`, la letra sobre lo oscuro (`--letra-clara`,
+  `--letra-bien`, `--letra-aviso`, `--letra-mal`…) y las sombras y velos de tinta (`--sombra`,
+  `--sombra-fuerte`, `--velo`, `--velo-fuerte`). El bloque del cristal y el del mapa tiran de
+  ellos. Ningún color hexadecimal suelto fuera de una definición (`--algo: #…`), salvo las reglas
+  marcadas «pintura» (el cielo del amanecer, la pantalla de arranque, la moneda, los dorsos de las
+  cartas…); lo vigila `src/ui/paleta.test.ts`, que además no deja crecer las transparencias
+  sueltas (quedan 142, de brillos y filos de oro). Comprobado con los estilos calculados de 24
+  pantallas en los dos estilos: solo cambian 11 sombras y velos, como mucho 0,07 de opacidad. Los
+  seis papeles casi iguales quedan en dos (alguna carta de la expedición, un pelo más clara).
+- ☑ **V3** Jerarquía de botones y un apagado con motivo. Un solo apagado: sea de oro, de madera o
+  rojo, el botón que no se puede usar es madera sin color; si es por algo, lleva un candado
+  delante y el motivo debajo en letra normal (`ui/Why.tsx`: `{...apagado(why)}` y `<Why>`).
+  Así en contratar (héroes, personal y la ficha), mejorar salas e instalaciones del gremio,
+  pociones, recetas, templar, desmontar, vestir, el forastero, pagar las obras y mandar
+  (encargo y expedición; ahí el motivo pasa de arriba en rojo a debajo del botón, y los avisos de
+  verdad, como heridos o guardia, siguen arriba). Los motivos que solo iban en `title` (no se
+  ven en el móvil) ya se leen. Lo elegido en un grupo (velocidad, idioma, estilo, prendas,
+  símbolo del escudo, faroles, silenciar, pasar la noche, dar del arcón) deja de ir en oro:
+  hundido, con letra de oro subrayada. El oro de relleno queda para la acción de cada pantalla
+  (fuera el segundo oro de la tarjeta de sala y de «Partidas»). Rojo solo para lo que no se
+  deshace (despedir, derribar, partida nueva, descartar las obras); los atajos, como enlace.
+
 ## Lo que queda después
 
-- **Tanda 4 · Sistema visual:** V2 (todo de la paleta), V3 (jerarquía de botones y un apagado con
-  motivo), V4 (una barra de progreso), V7 (ángulo recto y dos sombras).
+- **Sin hacer de la tanda 4** (el usuario no lo ve claro): V4 (una barra de progreso), V7 (ángulo
+  recto y dos sombras).
 - **Abierto con el usuario:** qué variante de U9 se queda, flechas de borde de M7, estilo S1,
   botón de la tarjeta de sala que abre el taller (`futuro.md`).
 

@@ -10,6 +10,7 @@ import { beds } from '../../core/rooms';
 import { CLASS_NAMES, MORALE_INFO, statusLabel } from '../../data/labels';
 import { help } from '../HoldHelp';
 import { gearHintText, upgradesFor } from '../gearHint';
+import { apagado, Why } from '../Why';
 import { Icon } from '../icons';
 import { Portrait } from '../Portrait';
 import { LifeBar } from '../LifeBar';
@@ -131,6 +132,7 @@ export function HeroesPanel({
               {CLASS_NAMES[h.cls][h.sex]} · {h.lvl} · <Icon name="coin" size={10} />
               {t('paneles.heroes.sem', { salary: h.salary })}
             </span>
+            {candidate && !full && <Why why={why} />}
           </span>
         </button>
         <div class="row-side">
@@ -148,8 +150,8 @@ export function HeroesPanel({
             <button
               class="btn btn-gold"
               data-tut="contratar"
-              disabled={!!why}
-              title={why ?? t('paneles.heroes.prima_de_fichaje', { paga: h.fee })}
+              {...apagado(why)}
+              title={why ? undefined : t('paneles.heroes.prima_de_fichaje', { paga: h.fee })}
               aria-label={t('paneles.heroes.contratar_a_por_monedas', {
                 nombre: h.name,
                 paga: h.fee,

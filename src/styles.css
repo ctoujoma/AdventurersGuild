@@ -35,9 +35,41 @@
   --sky: #0099db;
   --ocean: #124e89;
   --grape: #68386c;
+  /* V2: colores con nombre de uso que no cambian con el estilo (los de arriba sí: en cristal,
+     --sand, --tan, --rust, --slate, --navy… son velos o dorados). Fuera de una definición
+     (--algo: color) no se escribe ningún color a mano, salvo en las reglas marcadas
+     «pintura» (dibujos con sus propios tonos): lo vigila src/ui/paleta.test.ts. */
+  --papel: #ead4aa; /* pergamino de verdad, y letra de papel sobre lo oscuro */
+  --papel-2: #f7ecd0; /* papel claro: la cara de las cartas, letra sobre madera oscura */
+  --madera: #733e39; /* marcos de madera */
+  --madera-osc: #3e2731;
+  --madera-negra: #2e1f27;
+  --fondo-oscuro: #262b44; /* tiras oscuras iguales en los dos estilos (bandeja del tablón) */
+  --fondo-oscuro-2: #3a4466;
+  --tinta-suave: #6e4232; /* letra secundaria sobre papel */
+  --tinta-bien: #265c42;
+  --oro-claro: #ffd35a; /* el brillo de lo mejor (lo dorado de una expedición) */
+  --oro-letra: #8a5a00; /* letra dorada sobre papel */
+  --raro: #3d7ccf; /* lo raro de una expedición, y su letra sobre papel */
+  --raro-letra: #2a5a9a;
+  --coral: #f6757a; /* el sello de baja */
+  --guardia: #9a7b46; /* el ámbar apagado de los que hacen guardia */
+  /* Letra sobre lo oscuro o el vidrio (es la del cristal): clara, suave, y bien / aviso / mal. */
+  --letra-clara: #e9e4f2;
+  --letra-suave: #a9b3c8;
+  --letra-bien: #7fd47f;
+  --letra-aviso: #ffc56a;
+  --letra-mal: #ff8a8a;
+  --letra-info: #7fbfff;
+  --letra-uva: #d9a3e6;
+  /* Sombras duras y velos: siempre la tinta, con cuatro opacidades. */
+  --sombra: rgb(24 20 37 / 0.35);
+  --sombra-fuerte: rgb(24 20 37 / 0.5);
+  --velo: rgb(24 20 37 / 0.6);
+  --velo-fuerte: rgb(24 20 37 / 0.85);
   /* Texto secundario sobre pergamino, con contraste suficiente (≥ 5:1 sobre --sand). */
-  --text-soft: #6e4232;
-  --text-good: #265c42;
+  --text-soft: var(--tinta-suave);
+  --text-good: var(--tinta-bien);
   /* Texto de aviso o de algo que va mal (sobre pergamino; en cristal, un rojo claro). */
   --text-bad: var(--wine);
   /* Texto claro sobre madera u oscuro (en cristal, --sand y --tan son velos: no valen de letra). */
@@ -49,7 +81,7 @@
   --aviso: #c47d10;
   --mal: var(--wine);
   --info: var(--ocean);
-  --text-aviso: #8a5a00;
+  --text-aviso: var(--oro-letra);
   /* Cuatro tamaños de letra para toda la interfaz (la pantalla de título usa los suyos):
      etiquetas y chapas, texto de lectura, botones y nombres, y títulos y cifras grandes. */
   --t-s: 12px;
@@ -177,8 +209,8 @@ button:focus-visible {
   background: radial-gradient(
     ellipse at center,
     transparent 48%,
-    rgb(24 20 37 / 0.35) 72%,
-    rgb(24 20 37 / 0.78) 100%
+    var(--sombra) 72%,
+    var(--velo-fuerte) 100%
   );
   opacity: 0;
   transition: opacity 0.25s ease-out;
@@ -362,7 +394,7 @@ button:focus-visible {
   box-shadow:
     0 0 0 2px var(--bark),
     0 0 0 4px var(--ink),
-    0 6px 10px rgba(24, 20, 37, 0.35);
+    0 6px 10px var(--sombra);
   transform: translate(-50%, calc(-100% - 10px));
   animation: note-in 0.15s ease-out both;
   pointer-events: none;
@@ -386,7 +418,7 @@ button:focus-visible {
   box-shadow:
     0 0 0 2px var(--bark),
     0 0 0 4px var(--ink),
-    0 6px 10px rgba(24, 20, 37, 0.35);
+    0 6px 10px var(--sombra);
   animation: note-in 0.18s ease-out both;
   cursor: pointer;
 }
@@ -463,7 +495,7 @@ button:focus-visible {
   box-shadow:
     0 0 0 2px var(--bark),
     0 0 0 4px var(--ink),
-    0 6px 10px rgba(24, 20, 37, 0.35);
+    0 6px 10px var(--sombra);
   animation: note-in 0.18s ease-out both;
 }
 .hud-pop h5 {
@@ -674,9 +706,41 @@ button:focus-visible {
   border-image: var(--btn-wood-down) 4 fill / 8px / 0 stretch;
 }
 
-.btn:disabled {
-  filter: grayscale(0.8) brightness(0.75);
+/* V3: un solo apagado. Sea de oro, de madera o rojo, el botón que no se puede usar es madera
+   sin color; si es por algo (`apagado(why)`), lleva un candado delante y el motivo debajo (`.why`). */
+.btn:is(:disabled, [aria-disabled='true']) {
+  border-image: var(--btn-wood) 4 fill / 8px / 0 stretch;
+  color: var(--text-light);
+  background: none;
+  filter: grayscale(1) brightness(0.8);
   cursor: not-allowed;
+}
+.btn[data-why]:is(:disabled, [aria-disabled='true'])::before {
+  content: '';
+  flex: none;
+  width: 10px;
+  height: 10px;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M3 0h4v1H3zM2 1h1v3H2zM7 1h1v3H7zM0 4h10v2H0zM0 6h4v2H0zM6 6h4v2H6zM0 8h10v2H0z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  image-rendering: pixelated;
+}
+/* El motivo de un botón apagado: letra normal, suave, justo debajo. */
+.why {
+  display: block;
+  margin: 4px 0 0;
+  font-size: var(--t-s);
+  line-height: 1.25;
+  color: var(--text-soft);
+  white-space: normal;
+}
+/* V3: en un grupo de elección, lo elegido va hundido y con letra de oro (el oro de relleno queda
+   para la acción principal de cada pantalla). */
+.btn-wood:is([aria-pressed='true'], [aria-checked='true']) {
+  border-image: var(--btn-wood-down) 4 fill / 8px / 0 stretch;
+  color: var(--gold);
+  text-decoration: underline 2px;
+  text-underline-offset: 4px;
 }
 
 .btn-icon {
@@ -817,7 +881,7 @@ button:focus-visible {
   text-align: center;
   padding: 4px 10px;
   color: var(--text-light);
-  background: rgba(24, 20, 37, 0.85);
+  background: var(--velo-fuerte);
   box-shadow:
     0 0 0 2px var(--slate),
     0 0 0 4px var(--ink);
@@ -1114,19 +1178,19 @@ button:focus-visible {
   gap: 4px;
   text-align: left;
   color: var(--plum);
-  box-shadow: 4px 4px 0 rgba(24, 20, 37, 0.45);
+  box-shadow: 4px 4px 0 var(--sombra-fuerte);
   transform: rotate(var(--tilt, 0deg));
   transition: transform 0.12s steps(2);
 }
 
 .note:hover {
   transform: rotate(0deg) translateY(-3px);
-  box-shadow: 6px 8px 0 rgba(24, 20, 37, 0.45);
+  box-shadow: 6px 8px 0 var(--sombra-fuerte);
 }
 
 .note:active {
   transform: rotate(0deg) translateY(1px);
-  box-shadow: 2px 2px 0 rgba(24, 20, 37, 0.45);
+  box-shadow: 2px 2px 0 var(--sombra-fuerte);
 }
 
 .note-top {
@@ -1566,7 +1630,7 @@ button:focus-visible {
      su interior se desplaza en vez de salirse. */
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
-  background: rgba(24, 20, 37, 0.55);
+  background: var(--velo);
   animation: fadein 0.15s steps(3);
 }
 
@@ -1654,7 +1718,7 @@ button:focus-visible {
    a la derecha. El fondo apenas se oscurece. */
 .card-backdrop.as-sheet {
   place-items: end center;
-  background: rgba(24, 20, 37, 0.3);
+  background: var(--sombra);
 }
 
 .as-sheet > .herocard {
@@ -1724,7 +1788,7 @@ button:focus-visible {
   width: 40px;
   height: 4px;
   background: rgba(244, 236, 220, 0.75);
-  box-shadow: 0 0 0 1px rgba(24, 20, 37, 0.6);
+  box-shadow: 0 0 0 1px var(--velo);
 }
 .panel,
 .as-sheet > .herocard {
@@ -1866,7 +1930,7 @@ button:focus-visible {
   background: var(--slate);
   box-shadow:
     0 0 0 2px var(--ink),
-    inset 0 -3px 0 rgba(24, 20, 37, 0.35);
+    inset 0 -3px 0 var(--sombra);
 }
 
 .est-head {
@@ -1888,7 +1952,7 @@ button:focus-visible {
   font-size: var(--t-s);
   padding: 1px 6px;
   color: var(--white);
-  background: rgba(24, 20, 37, 0.45);
+  background: var(--sombra-fuerte);
 }
 
 /* V1: el riesgo en los tres colores de estado: «Pan comido» y «Probable», bien; «Arriesgado»,
@@ -2397,7 +2461,7 @@ button:focus-visible {
   display: grid;
   place-items: center;
   padding: 16px;
-  background: rgba(24, 20, 37, 0.55);
+  background: var(--velo);
 }
 .room-ask {
   width: min(420px, 100%);
@@ -2410,7 +2474,7 @@ button:focus-visible {
   box-shadow:
     0 0 0 2px var(--bark),
     0 0 0 4px var(--ink),
-    0 8px 14px rgba(24, 20, 37, 0.45);
+    0 8px 14px var(--sombra-fuerte);
 }
 .room-ask h4 {
   margin: 0;
@@ -2421,6 +2485,10 @@ button:focus-visible {
   display: grid;
   grid-template-columns: 1fr 2fr;
   gap: 8px;
+}
+/* El motivo de no poder mejorar, debajo del botón de mejorar (la columna ancha). */
+.room-ask-why {
+  margin-left: calc(100% / 3 + 3px);
 }
 
 .room-links:empty {
@@ -2475,8 +2543,8 @@ button:focus-visible {
   align-items: center;
   gap: 8px;
   padding: 4px;
-  background: rgba(24, 20, 37, 0.6);
-  box-shadow: 0 0 0 2px rgba(24, 20, 37, 0.8);
+  background: var(--velo);
+  box-shadow: 0 0 0 2px var(--velo-fuerte);
 }
 
 .daybar-btn {
@@ -2544,7 +2612,7 @@ button:focus-visible {
   box-shadow:
     0 0 0 2px var(--bark),
     0 0 0 4px var(--ink),
-    0 4px 0 4px rgba(24, 20, 37, 0.35);
+    0 4px 0 4px var(--sombra);
   animation: note-in 0.18s ease-out both;
 }
 .next-step.is-empty {
@@ -2667,6 +2735,7 @@ button:focus-visible {
 }
 
 .dawn-sky {
+  /* pintura: el cielo del amanecer */
   position: absolute;
   inset: 0;
   background: linear-gradient(
@@ -2682,7 +2751,13 @@ button:focus-visible {
 }
 
 .dawn-sky.dusk {
-  background: linear-gradient(to bottom, #181425 0%, #262b44 50%, #3e2731 80%, #733e39 100%);
+  background: linear-gradient(
+    to bottom,
+    var(--ink) 0%,
+    var(--fondo-oscuro) 50%,
+    var(--madera-osc) 80%,
+    var(--madera) 100%
+  );
 }
 
 @keyframes dawnrise {
@@ -2830,12 +2905,12 @@ button:focus-visible {
   place-items: center;
   font-family: var(--pixel);
   font-size: var(--t-l);
-  color: var(--coral, #f6757a);
+  color: var(--coral);
   background: var(--wine);
   border-radius: 50%;
   box-shadow:
     0 0 0 2px var(--ink),
-    inset -3px -3px 0 rgba(24, 20, 37, 0.35);
+    inset -3px -3px 0 var(--sombra);
 }
 
 .seal-sm {
@@ -2861,7 +2936,7 @@ button:focus-visible {
 }
 .seal.seal-baja {
   background: var(--plum);
-  color: var(--coral, #f6757a);
+  color: var(--coral);
   box-shadow:
     0 0 0 2px var(--mal),
     0 0 0 4px var(--ink);
@@ -3431,7 +3506,7 @@ button.trait[aria-pressed='true'] {
 }
 .rarity-2 em,
 .facility.rarity-2 .next-level {
-  color: var(--grape, #68386c);
+  color: var(--grape);
 }
 /* El nombre del nivel de un objeto, del color de su marco, oscurecido para leerse sobre el
    pergamino (todos pasan de 5:1): gris, verde, azul, morado y rojo vino el legendario. */
@@ -3474,6 +3549,7 @@ button.trait[aria-pressed='true'] {
 
 /* ---------- Splash del desarrollador ---------- */
 .splash {
+  /* pintura: la pantalla de arranque */
   position: fixed;
   inset: 0;
   z-index: 60;
@@ -3499,9 +3575,11 @@ button.trait[aria-pressed='true'] {
    dinosaurio, a todo el ancho, con los bordes fundidos en un fondo del mismo tono. */
 @media (orientation: portrait) {
   .splash {
+    /* pintura: la pantalla de arranque */
     background: radial-gradient(ellipse at 50% 50%, #1c2838 0%, #141c28 45%, #06080c 100%);
   }
   .splash img {
+    /* pintura: máscara (solo cuenta la opacidad) */
     width: min(100vw, 72vh);
     height: min(100vw, 72vh);
     object-fit: cover;
@@ -3530,6 +3608,7 @@ button.trait[aria-pressed='true'] {
 }
 @keyframes splash-bg {
   70% {
+    /* pintura: la pantalla de arranque */
     background: #000;
   }
   100% {
@@ -3549,14 +3628,13 @@ button.trait[aria-pressed='true'] {
   gap: 18px;
   padding: 16px;
   background:
-    radial-gradient(ellipse at 50% 38%, rgba(24, 20, 37, 0.35), rgba(24, 20, 37, 0.88) 70%),
-    rgba(24, 20, 37, 0.35);
+    radial-gradient(ellipse at 50% 38%, var(--sombra), var(--velo-fuerte) 70%), var(--sombra);
   overflow: hidden;
 }
 .title-flash {
   position: absolute;
   inset: 0;
-  background: #fff;
+  background: var(--white);
   pointer-events: none;
   animation: title-flash 520ms ease-out 330ms both;
 }
@@ -3672,12 +3750,12 @@ button.trait[aria-pressed='true'] {
   color: var(--gold);
   /* Colores fijos: en cristal --rust es dorado y la sombra parecía un segundo título debajo. */
   text-shadow:
-    3px 0 0 #181425,
-    -3px 0 0 #181425,
-    0 3px 0 #181425,
-    0 -3px 0 #181425,
-    0 7px 0 #733e39,
-    0 10px 0 #181425;
+    3px 0 0 var(--ink),
+    -3px 0 0 var(--ink),
+    0 3px 0 var(--ink),
+    0 -3px 0 var(--ink),
+    0 7px 0 var(--madera),
+    0 10px 0 var(--ink);
 }
 .title-plaque {
   margin-top: 14px;
@@ -3815,7 +3893,7 @@ button.trait[aria-pressed='true'] {
   background: var(--sand);
   box-shadow:
     0 0 0 3px var(--ink),
-    0 6px 0 3px rgba(24, 20, 37, 0.6);
+    0 6px 0 3px var(--velo);
   transform: translateX(-50%);
   animation: note-in 260ms cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
 }
@@ -3975,7 +4053,7 @@ button.trait[aria-pressed='true'] {
   background: var(--wine);
   box-shadow:
     0 0 0 3px var(--ink),
-    0 4px 0 3px rgba(24, 20, 37, 0.6);
+    0 4px 0 3px var(--velo);
   transform: translateX(-50%);
   animation: note-in 220ms ease-out both;
 }
@@ -4183,7 +4261,7 @@ button.trait[aria-pressed='true'] {
   background: var(--mal);
 }
 .map-pin.danger-x {
-  background: var(--grape, #68386c);
+  background: var(--grape);
 }
 .map-party {
   /* --dx: a un lado si hay otro grupo en el mismo sitio (en píxeles de pantalla). */
@@ -4531,7 +4609,7 @@ button.trait[aria-pressed='true'] {
     box-shadow:
       0 -2px 0 var(--bark),
       0 -4px 0 var(--ink),
-      0 -8px 12px rgba(24, 20, 37, 0.3);
+      0 -8px 12px var(--sombra);
     transition: height 0.18s ease-out;
   }
   .map-wrap.sheet-half .map-trips {
@@ -4804,7 +4882,7 @@ button.trait[aria-pressed='true'] {
 .note-chain {
   box-shadow:
     0 0 0 2px var(--gold),
-    0 3px 0 2px rgba(24, 20, 37, 0.35);
+    0 3px 0 2px var(--sombra);
 }
 /* El lacre va en la esquina, por fuera de la nota, para no tapar el título. */
 .note-seal {
@@ -4984,6 +5062,7 @@ button.trait[aria-pressed='true'] {
 }
 /* El forastero de la tormenta: su oferta, caído a caído. */
 .portrait-frame.frame-stranger {
+  /* pintura: el marco del forastero */
   box-shadow:
     0 0 0 2px #193c3e,
     0 0 0 4px var(--ink),
@@ -5130,6 +5209,7 @@ button.trait[aria-pressed='true'] {
 }
 /* «De la casa»: los colores de siempre de la sala, a rayas. */
 .room-swatch.house {
+  /* pintura: la sala por construir, a rayas */
   background: repeating-linear-gradient(135deg, #e4a672 0 5px, #945a3c 5px 10px);
 }
 .look-parts {
@@ -5565,7 +5645,7 @@ textarea:focus-visible,
   box-shadow:
     0 0 0 2px var(--bark),
     0 0 0 4px var(--ink),
-    0 6px 10px rgba(24, 20, 37, 0.35);
+    0 6px 10px var(--sombra);
   cursor: default;
   animation: note-in 0.18s ease-out both;
 }
@@ -5941,7 +6021,7 @@ textarea:focus-visible,
   gap: 6px;
   min-height: 44px;
   padding: 3px 8px;
-  background: rgba(24, 20, 37, 0.5);
+  background: var(--sombra-fuerte);
   box-shadow: 0 0 0 2px var(--ink);
   color: var(--white);
   font: inherit;
@@ -6135,7 +6215,7 @@ button.crew-alert {
 /* De guardia: también es su cama, en un ámbar apagado (distinto del gris de los de fuera). */
 .crew-slot.is-guard {
   background: rgba(196, 150, 70, 0.28);
-  box-shadow: 0 0 0 2px #9a7b46;
+  box-shadow: 0 0 0 2px var(--guardia);
   color: var(--text-soft);
 }
 .crew-slot.is-guard .portrait-frame {
@@ -6229,8 +6309,8 @@ select.crew-free {
   max-width: 760px;
   margin: 0 auto;
   padding: 6px;
-  background: rgba(24, 20, 37, 0.9);
-  box-shadow: 0 0 0 2px rgba(24, 20, 37, 0.95);
+  background: var(--velo-fuerte);
+  box-shadow: 0 0 0 2px var(--ink);
 }
 .ribbon > * {
   width: 100%;
@@ -6765,7 +6845,7 @@ select.crew-free {
   background: var(--steel);
   box-shadow:
     0 0 0 2px var(--ink),
-    inset 0 -2px 0 rgba(24, 20, 37, 0.35);
+    inset 0 -2px 0 var(--sombra);
   pointer-events: none;
 }
 
@@ -6870,7 +6950,7 @@ select.crew-free {
   box-shadow:
     0 0 0 2px var(--bark),
     0 0 0 4px var(--ink),
-    0 6px 10px rgba(24, 20, 37, 0.35);
+    0 6px 10px var(--sombra);
   animation:
     peek-in 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) both,
     peek-out 0.3s ease-in 2.9s forwards;
@@ -6932,7 +7012,7 @@ select.crew-free {
   box-shadow:
     0 0 0 2px var(--bark),
     0 0 0 4px var(--ink),
-    0 10px 18px rgba(24, 20, 37, 0.5);
+    0 10px 18px var(--sombra-fuerte);
   transform-origin: 92% 0;
   animation: pop-open 0.22s cubic-bezier(0.2, 1.4, 0.4, 1) both;
   z-index: 2;
@@ -7215,10 +7295,7 @@ select.crew-free {
   color: var(--text-soft);
 }
 
-/* Piezas que aún no se tienen: apagadas y con de dónde se ganan. */
-.btn.locked {
-  opacity: 0.5;
-}
+/* Piezas que aún no se tienen: el apagado de siempre (V3), y al tocar, de dónde se ganan. */
 .lock-why {
   display: block;
   margin-top: 4px;
@@ -7278,7 +7355,7 @@ select.crew-free {
   font-family: var(--pixel);
   font-size: var(--t-m);
   color: var(--plum);
-  background: var(--lemon, #ffe478);
+  background: var(--lemon);
   border: 0;
   box-shadow:
     0 0 0 2px var(--plum),
@@ -7359,7 +7436,7 @@ select.crew-free {
 }
 .note-rumor {
   box-shadow:
-    0 0 0 2px var(--gold, #f6c94a),
+    0 0 0 2px var(--gold),
     0 0 10px 2px rgba(255, 228, 120, 0.6);
 }
 .note-new.note-rumor-tag {
@@ -7879,10 +7956,10 @@ select.crew-free {
   transition: background-color 0.8s ease;
 }
 .tut-focus.is-dim .tut-block {
-  background: rgba(24, 20, 37, 0.55);
+  background: var(--velo);
 }
 .tut-focus.is-dim.tut-scene .tut-block {
-  background: rgba(24, 20, 37, 0.35);
+  background: var(--sombra);
 }
 .tut-focus .tut-ring {
   opacity: 0;
@@ -7898,14 +7975,14 @@ select.crew-free {
   pointer-events: none;
   box-shadow:
     0 0 0 3px var(--lemon),
-    0 0 0 6px rgba(24, 20, 37, 0.8);
+    0 0 0 6px var(--velo-fuerte);
   animation: tut-ring 1.1s steps(4) infinite;
 }
 @keyframes tut-ring {
   50% {
     box-shadow:
       0 0 0 3px var(--lemon),
-      0 0 0 6px rgba(24, 20, 37, 0.8),
+      0 0 0 6px var(--velo-fuerte),
       0 0 18px 8px rgba(254, 231, 97, 0.55);
   }
 }
@@ -7928,7 +8005,7 @@ select.crew-free {
     repeating-linear-gradient(transparent 0 25px, rgba(58, 68, 102, 0.18) 25px 26px), var(--sand);
   box-shadow:
     0 0 0 2px var(--bark),
-    0 6px 0 2px rgba(24, 20, 37, 0.55);
+    0 6px 0 2px var(--velo);
   animation: notebook-in 0.25s steps(4);
 }
 .notebook.up {
@@ -7976,7 +8053,7 @@ p.notebook-close {
   font-family: var(--pixel);
   font-size: var(--t-s);
   font-weight: normal;
-  color: var(--parchment, #ead4aa);
+  color: var(--papel);
   background: var(--bark);
   box-shadow: 0 0 0 1px var(--ink);
 }
@@ -8017,8 +8094,8 @@ p.notebook-close {
 .speaker.is-charcoal canvas {
   filter: grayscale(1) sepia(0.35) contrast(1.2) brightness(1.05);
   box-shadow:
-    0 0 0 2px #f4ecdc,
-    1px 2px 0 2px rgba(24, 20, 37, 0.35);
+    0 0 0 2px var(--papel-2),
+    1px 2px 0 2px var(--sombra);
 }
 .speaker.is-charcoal::before {
   content: '';
@@ -8158,7 +8235,7 @@ p.notebook-close {
   background: var(--sand);
   box-shadow:
     0 0 0 2px var(--ink),
-    0 3px 0 2px rgba(24, 20, 37, 0.5);
+    0 3px 0 2px var(--sombra-fuerte);
   transform: rotate(-0.6deg);
   animation: notebook-mini-in 0.3s ease-out;
 }
@@ -8205,7 +8282,7 @@ p.notebook-close {
   place-items: center;
   padding: 16px;
   max-height: 100dvh;
-  background: radial-gradient(ellipse at 50% 60%, rgba(24, 20, 37, 0.55), rgba(24, 20, 37, 0.92));
+  background: radial-gradient(ellipse at 50% 60%, var(--velo), var(--velo-fuerte));
   animation: intro-fade 0.8s ease-out both;
 }
 @keyframes intro-fade {
@@ -8223,7 +8300,7 @@ p.notebook-close {
   background: var(--sand);
   box-shadow:
     0 0 0 2px var(--bark),
-    0 10px 0 2px rgba(24, 20, 37, 0.6);
+    0 10px 0 2px var(--velo);
   transform: rotate(0.8deg);
 }
 .intro-head {
@@ -8309,12 +8386,12 @@ p.notebook-close {
 }
 .exp-visor.is-frame {
   padding: 20px;
-  background: #4f2f2d;
+  background: var(--bark);
   box-shadow:
-    inset 0 0 0 4px #733e39,
-    inset 0 0 0 8px #3e2731,
-    inset 0 0 0 14px #4f2f2d,
-    inset 0 0 0 16px #2e1f27,
+    inset 0 0 0 4px var(--madera),
+    inset 0 0 0 8px var(--madera-osc),
+    inset 0 0 0 14px var(--bark),
+    inset 0 0 0 16px var(--madera-negra),
     0 4px 0 var(--ink);
 }
 .exp-visor.is-frame .exp-visor-canvas {
@@ -8345,6 +8422,7 @@ p.notebook-close {
 /* El visor grande: la ventana entera; arriba el grupo, en medio el paisaje (lo más grande que
    quepa, sin deformarse) y abajo la franja con lo último del diario o la decisión. */
 .exp-big {
+  /* pintura: el fondo del visor grande */
   position: fixed;
   inset: 0;
   z-index: 7;
@@ -8531,7 +8609,7 @@ p.notebook-close {
   border: 0;
   box-shadow:
     0 0 0 2px var(--bark),
-    0 3px 0 2px rgba(24, 20, 37, 0.5);
+    0 3px 0 2px var(--sombra-fuerte);
   cursor: pointer;
   animation: dawn-chip-in 0.25s steps(4);
 }
@@ -8544,7 +8622,7 @@ p.notebook-close {
 .dawn-chip.is-bad {
   box-shadow:
     0 0 0 2px var(--wine),
-    0 3px 0 2px rgba(24, 20, 37, 0.5);
+    0 3px 0 2px var(--sombra-fuerte);
 }
 .dawn-chip small {
   color: var(--text-soft);
@@ -8727,6 +8805,7 @@ p.notebook-close {
 
 /* Monedas que vuelan de la caja al oro de arriba (`ui/coinFlight.ts`) y el saltito del contador. */
 .coin-fly {
+  /* pintura: la moneda */
   position: fixed;
   z-index: 60;
   width: 12px;
@@ -8841,7 +8920,7 @@ p.notebook-close {
 }
 
 .craft-mark.is-undo .craft-bar i {
-  background: var(--sky, #0099db);
+  background: var(--sky);
 }
 
 .craft-mark.is-stalled {
@@ -8877,6 +8956,7 @@ p.notebook-close {
   cursor: pointer;
 }
 .swatch.is-none {
+  /* pintura: sin color, a rayas */
   background: repeating-linear-gradient(45deg, #f6ead0 0 6px, #e2cfa8 6px 12px);
 }
 .swatch.is-on {
@@ -8897,7 +8977,7 @@ p.notebook-close {
   text-align: left;
   font: inherit;
   color: var(--ink);
-  background: #f6ead0;
+  background: var(--papel-2);
   border: 2px dashed var(--bark);
   cursor: pointer;
 }
@@ -9651,7 +9731,7 @@ div.item-count {
   border-image: var(--frame-wood) 8 / 16px / 0 round;
   background: var(--tex-paper) var(--sand);
   background-size: 64px;
-  filter: drop-shadow(0 6px 0 rgba(24, 20, 37, 0.35));
+  filter: drop-shadow(0 6px 0 var(--sombra));
   pointer-events: none;
   animation: pop 0.18s steps(3);
 }
@@ -9915,7 +9995,7 @@ div.item-count {
 .guide-box {
   position: absolute;
   border: 3px solid var(--lemon);
-  box-shadow: 0 0 0 9999px rgba(24, 20, 37, 0.45);
+  box-shadow: 0 0 0 9999px var(--sombra-fuerte);
   animation: guide-late 1.1s steps(4) infinite;
   pointer-events: none;
 }
@@ -10144,7 +10224,7 @@ div.item-count {
   margin-left: auto;
   padding: 0 6px;
   background: var(--info);
-  color: #fff;
+  color: var(--white);
   font-family: var(--pixel);
 }
 .diary-finds {
@@ -10355,7 +10435,7 @@ div.item-count {
   padding: 1px 6px;
   border: 2px solid var(--ink);
   border-radius: 3px;
-  background: var(--sand, #ead4aa);
+  background: var(--sand);
   color: var(--ink);
   font: inherit;
   font-size: 12px;
@@ -10422,7 +10502,7 @@ div.item-count {
   padding: 6px 40px 6px 8px;
   border: 2px solid var(--ink);
   border-radius: 4px;
-  background: var(--sand, #ead4aa);
+  background: var(--sand);
   color: var(--ink);
   font-size: 12px;
 }
@@ -10459,12 +10539,12 @@ div.item-count {
 }
 .glow-2 {
   box-shadow:
-    0 0 0 2px #3d7ccf,
+    0 0 0 2px var(--raro),
     0 0 8px 2px rgba(61, 124, 207, 0.6);
 }
 .glow-3 {
   box-shadow:
-    0 0 0 2px #ffd35a,
+    0 0 0 2px var(--oro-claro),
     0 0 12px 4px rgba(255, 211, 90, 0.85);
   animation: glow-gold 1.8s ease-in-out infinite;
 }
@@ -10476,10 +10556,10 @@ div.item-count {
   font-weight: 600;
 }
 .exp-line.glow-2 {
-  color: #2a5a9a;
+  color: var(--raro-letra);
 }
 .exp-line.glow-3 {
-  color: #8a5a00;
+  color: var(--oro-letra);
   background: linear-gradient(90deg, rgba(255, 211, 90, 0.35), transparent);
 }
 @keyframes glow-glint {
@@ -10489,13 +10569,13 @@ div.item-count {
     filter: none;
   }
   88% {
-    filter: brightness(1.6) drop-shadow(0 0 3px #fff);
+    filter: brightness(1.6) drop-shadow(0 0 3px var(--white));
   }
 }
 @keyframes glow-gold {
   50% {
     box-shadow:
-      0 0 0 2px #ffd35a,
+      0 0 0 2px var(--oro-claro),
       0 0 20px 8px rgba(255, 211, 90, 1);
   }
 }
@@ -10511,7 +10591,7 @@ div.item-count {
 }
 .exp-flash.glow-1 {
   box-shadow: none;
-  background: radial-gradient(circle at 50% 85%, #fff 0 3px, transparent 6px);
+  background: radial-gradient(circle at 50% 85%, var(--white) 0 3px, transparent 6px);
 }
 .exp-flash.glow-2 {
   box-shadow: none;
@@ -10592,13 +10672,14 @@ div.item-count {
   padding: 4px;
 }
 .exp-flip-back {
+  /* pintura: el dorso de la carta, de madera */
   background: repeating-linear-gradient(45deg, #5a3524 0 6px, #4a2a1e 6px 12px);
-  color: #ffd35a;
+  color: var(--oro-claro);
   font-size: 26px;
 }
 .exp-flip-face {
-  background: #f3e3bc;
-  color: #3a2614;
+  background: var(--papel-2);
+  color: var(--bark);
   transform: rotateY(180deg);
 }
 .exp-flip-face small {
@@ -10610,9 +10691,10 @@ div.item-count {
 }
 .exp-flip.is-up.glow-2 .exp-flip-face {
   box-shadow: 0 0 12px 3px rgba(61, 124, 207, 0.8);
-  border-color: #3d7ccf;
+  border-color: var(--raro);
 }
 .exp-flip.is-up.glow-3 .exp-flip-face {
+  /* pintura: la carta de lo mejor, dorada */
   background: linear-gradient(#fff3c0, #f3d27a);
   border-color: #b8860b;
   box-shadow: 0 0 16px 5px rgba(255, 211, 90, 1);
@@ -10646,8 +10728,8 @@ div.item-count {
 }
 .exp-bye span {
   background: rgba(29, 26, 43, 0.85);
-  color: #f7ecd0;
-  border: 2px solid #000;
+  color: var(--papel-2);
+  border: 2px solid var(--ink);
   padding: 2px 10px;
   font-size: var(--t-s);
   animation: fadein 0.4s 0.6s both;
@@ -10657,12 +10739,13 @@ div.item-count {
   margin: 4px 0;
 }
 .exp-intro-pic {
+  /* pintura: el dorso de la carta, de madera */
   display: grid;
   place-items: center;
   height: 84px;
   margin: 6px 0;
   background: repeating-linear-gradient(45deg, #5a3524 0 6px, #4a2a1e 6px 12px);
-  color: #ffd35a;
+  color: var(--oro-claro);
   border: 3px solid var(--ink);
 }
 .exp-intro-dots {
@@ -10672,15 +10755,18 @@ div.item-count {
   margin: 10px 0;
 }
 .exp-intro-dots i {
+  /* pintura: los puntos de la presentación */
   width: 8px;
   height: 8px;
   background: #b89a6a;
   border: 1px solid var(--ink);
 }
 .exp-intro-dots i.is-on {
+  /* pintura: los puntos de la presentación */
   background: #f2a33a;
 }
 .exp-sky {
+  /* pintura: el cielo de la expedición */
   background: #dfe8f0;
   color: #1d2a3a;
 }
@@ -10710,6 +10796,7 @@ div.item-count {
   width: 100%;
 }
 .life-track {
+  /* pintura: la pista de la vida, de madera */
   position: relative;
   display: block;
   width: 100%;
@@ -10757,7 +10844,7 @@ div.item-count {
   padding: 6px 12px;
   max-width: calc(100% - 32px);
   color: var(--text-light);
-  background: rgba(24, 20, 37, 0.92);
+  background: var(--velo-fuerte);
   border: 0;
   box-shadow:
     0 0 0 2px var(--gold),
@@ -10776,7 +10863,7 @@ div.item-count {
     11px/1.3 ui-monospace,
     monospace;
   color: var(--lime);
-  background: rgba(24, 20, 37, 0.8);
+  background: var(--velo-fuerte);
   pointer-events: none;
 }
 
@@ -10784,7 +10871,7 @@ div.item-count {
 .exp-lock {
   font-size: var(--t-s);
   line-height: 1.15;
-  color: #6b4a2a;
+  color: var(--tinta-suave);
 }
 .exp-heading.is-locked b {
   opacity: 0.7;
@@ -10820,11 +10907,11 @@ div.item-count {
   gap: 8px;
   justify-items: center;
   padding: 10px;
-  background: #4f2f2d;
+  background: var(--bark);
   border: 2px solid var(--ink);
   box-shadow:
-    inset 0 0 0 3px #733e39,
-    inset 0 0 0 6px #3e2731,
+    inset 0 0 0 3px var(--madera),
+    inset 0 0 0 6px var(--madera-osc),
     0 6px 0 var(--ink),
     0 0 40px rgba(0, 0, 0, 0.6);
   animation: fadein 0.2s both;
@@ -10834,7 +10921,7 @@ div.item-count {
   gap: 0;
   width: 100%;
   padding: 2px 4px 0;
-  color: #f7ecd0;
+  color: var(--papel-2);
   min-width: 0;
   text-align: center;
 }
@@ -10845,7 +10932,7 @@ div.item-count {
   white-space: nowrap;
 }
 .replay-head .eyebrow {
-  color: #e8c9a0;
+  color: var(--papel);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -10873,9 +10960,9 @@ div.item-count {
   width: max-content;
   max-width: calc(100% - 16px);
   padding: 10px 14px;
-  background: rgba(24, 20, 37, 0.9);
-  color: #f7ecd0;
-  border: 2px solid #000;
+  background: var(--velo-fuerte);
+  color: var(--papel-2);
+  border: 2px solid var(--ink);
   box-shadow: 0 0 0 2px var(--gold);
   text-align: center;
   animation: fadein 0.3s both;
@@ -10885,7 +10972,7 @@ div.item-count {
   font-size: var(--t-xl);
 }
 .exp-replay-end.is-won .replay-end-head {
-  color: #ffd35a;
+  color: var(--oro-claro);
 }
 .exp-replay-end.is-lost {
   box-shadow: 0 0 0 2px var(--mal);
@@ -10911,20 +10998,20 @@ div.item-count {
 }
 .replay-crew canvas {
   display: block;
-  box-shadow: 0 0 0 2px #000;
+  box-shadow: 0 0 0 2px var(--ink);
 }
 .replay-crew small {
-  color: #9be07f;
+  color: var(--letra-bien);
   font-size: var(--t-s);
 }
 .replay-crew .is-herido small {
-  color: #ffcf6a;
+  color: var(--letra-aviso);
 }
 .replay-crew :is(.is-muerto, .is-desaparecido) canvas {
   filter: grayscale(1) brightness(0.7);
 }
 .replay-crew :is(.is-muerto, .is-desaparecido) small {
-  color: #ff8a8a;
+  color: var(--letra-mal);
 }
 .replay-fact {
   margin: 0;
@@ -10936,10 +11023,10 @@ div.item-count {
   top: 8px;
   transform: translateX(-50%);
   padding: 2px 8px;
-  background: rgba(24, 20, 37, 0.86);
-  color: #f7ecd0;
+  background: var(--velo-fuerte);
+  color: var(--papel-2);
   font-family: var(--pixel);
-  border: 2px solid #000;
+  border: 2px solid var(--ink);
 }
 .exp-replay-acts {
   display: flex;
@@ -11009,8 +11096,8 @@ div.item-count {
   top: -10px;
   min-width: 20px;
   padding: 0 4px;
-  background: var(--red, #e0533f);
-  color: var(--white, #fff);
+  background: var(--red);
+  color: var(--white);
   border: 2px solid var(--ink);
   font-size: var(--t-s);
   font-weight: bold;
@@ -11019,14 +11106,14 @@ div.item-count {
   pointer-events: none;
 }
 .collect-mark:focus-visible {
-  outline: 2px dashed var(--sky, #0099db);
+  outline: 2px dashed var(--sky);
   outline-offset: 8px;
 }
 .collect-spark {
   position: fixed;
   z-index: 60;
   pointer-events: none;
-  box-shadow: 0 0 0 1px rgba(24, 20, 37, 0.5);
+  box-shadow: 0 0 0 1px var(--sombra-fuerte);
 }
 /* Lo que vuela al marcador: el dibujo solo (sin el marco de la burbuja), con un contorno claro
    de un píxel y un halo dorado para que se vea sobre cualquier fondo. */
@@ -11037,8 +11124,9 @@ div.item-count {
   place-items: center;
   pointer-events: none;
   will-change: transform;
-  filter: drop-shadow(1px 0 0 #fff8dc) drop-shadow(-1px 0 0 #fff8dc) drop-shadow(0 1px 0 #fff8dc)
-    drop-shadow(0 -1px 0 #fff8dc) drop-shadow(0 0 5px rgba(255, 205, 64, 0.9));
+  filter: drop-shadow(1px 0 0 var(--papel-2)) drop-shadow(-1px 0 0 var(--papel-2))
+    drop-shadow(0 1px 0 var(--papel-2)) drop-shadow(0 -1px 0 var(--papel-2))
+    drop-shadow(0 0 5px rgba(255, 205, 64, 0.9));
 }
 /* «+6» que sube desde la sala. */
 .collect-plus {
@@ -11048,7 +11136,7 @@ div.item-count {
   font-family: 'Pixelify Sans', monospace;
   font-weight: 700;
   font-size: 20px;
-  color: #ffd35a;
+  color: var(--oro-claro);
   text-shadow:
     2px 0 0 var(--ink),
     -2px 0 0 var(--ink),
@@ -11249,7 +11337,7 @@ div.item-count {
   align-items: end;
   justify-items: center;
   padding: 8px 8px 84px;
-  background: rgba(24, 20, 37, 0.55);
+  background: var(--velo);
 }
 .equip-pop {
   width: min(440px, 100%);
@@ -11264,7 +11352,7 @@ div.item-count {
   box-shadow:
     0 0 0 2px var(--bark),
     0 0 0 4px var(--ink),
-    0 8px 14px rgba(24, 20, 37, 0.45);
+    0 8px 14px var(--sombra-fuerte);
 }
 .equip-pop h4 {
   margin: 0;
@@ -11459,18 +11547,18 @@ div.item-count {
 :root[data-estilo='cristal'] {
   --navy: rgb(17 14 28 / 0.86);
   --slate: rgb(233 228 242 / 0.16);
-  --lemon: #feae34;
+  --lemon: var(--gold);
   --sand: rgb(233 228 242 / 0.07);
   --tan: rgb(233 228 242 / 0.18);
   --clay: rgb(233 228 242 / 0.18);
-  --plum: #e9e4f2;
-  --text-soft: #a9b3c8;
-  --rust: #feae34;
+  --plum: var(--letra-clara);
+  --text-soft: var(--letra-suave);
+  --rust: var(--gold);
   --leaf: #49a85a;
-  --text-good: #7fd47f;
-  --text-bad: #ff8a8a;
-  --text-aviso: #ffc56a;
-  --text-light: #e9e4f2;
+  --text-good: var(--letra-bien);
+  --text-bad: var(--letra-mal);
+  --text-aviso: var(--letra-aviso);
+  --text-light: var(--letra-clara);
   --text-tan: #e4a672;
 }
 [data-estilo='cristal'] .panel {
@@ -11480,7 +11568,7 @@ div.item-count {
 [data-estilo='cristal'] .panel-paper,
 [data-estilo='cristal'] .panel-cork {
   background: rgb(17 14 28 / 0.8);
-  color: #e9e4f2;
+  color: var(--letra-clara);
 }
 [data-estilo='cristal'] .panel-head {
   box-shadow: 0 1px 0 rgb(254 174 52 / 0.5);
@@ -11492,7 +11580,7 @@ div.item-count {
   font-size: 17px;
   text-transform: uppercase;
   letter-spacing: 1px;
-  color: #feae34;
+  color: var(--gold);
   text-shadow: none;
 }
 [data-estilo='cristal'] .btn,
@@ -11511,13 +11599,21 @@ div.item-count {
 [data-estilo='cristal'] .map-trips-toggle,
 [data-estilo='cristal'] .map-trip-text b,
 [data-estilo='cristal'] .card-paper {
-  color: #e9e4f2;
+  color: var(--letra-clara);
 }
 [data-estilo='cristal'] .btn-gold,
 [data-estilo='cristal'] .btn-gold *,
 [data-estilo='cristal'] .seg[aria-selected='true'],
 [data-estilo='cristal'] .seg[aria-selected='true'] .seg-n {
-  color: #181425;
+  color: var(--ink);
+}
+/* V3 en cristal: el apagado, de vidrio con letra clara; lo elegido, con letra de oro. */
+[data-estilo='cristal'] .btn:is(:disabled, [aria-disabled='true']),
+[data-estilo='cristal'] .btn:is(:disabled, [aria-disabled='true']) * {
+  color: var(--letra-clara);
+}
+[data-estilo='cristal'] .btn-wood:is([aria-pressed='true'], [aria-checked='true']) {
+  color: var(--gold);
 }
 [data-estilo='cristal'] .seg {
   border-color: rgb(233 228 242 / 0.18);
@@ -11525,46 +11621,46 @@ div.item-count {
 [data-estilo='cristal'] .pill {
   background: transparent !important;
   padding: 0;
-  color: #e9e4f2;
+  color: var(--letra-clara);
 }
 [data-estilo='cristal'] .pill-ok {
-  color: #7fd47f;
+  color: var(--letra-bien);
 }
 [data-estilo='cristal'] .map-main {
-  --sand: #ead4aa;
+  --sand: var(--papel);
   --tan: #e4a672;
   --clay: #b86f50;
-  --plum: #3e2731;
-  --text-soft: #6e4232;
-  --rust: #733e39;
+  --plum: var(--madera-osc);
+  --text-soft: var(--tinta-suave);
+  --rust: var(--madera);
   --red: #e43b44;
-  --text-good: #265c42;
-  --text-bad: #a22633;
-  --text-aviso: #8a5a00;
-  --text-light: #ead4aa;
+  --text-good: var(--tinta-bien);
+  --text-bad: var(--wine);
+  --text-aviso: var(--oro-letra);
+  --text-light: var(--papel);
   --text-tan: #e4a672;
 }
 /* La leyenda, debajo del mapa (sobre el vidrio), y la hoja «Fuera», de vidrio y no de papel. */
 [data-estilo='cristal'] .map-key {
-  --plum: #e9e4f2;
-  --text-soft: #a9b3c8;
+  --plum: var(--letra-clara);
+  --text-soft: var(--letra-suave);
   background: transparent;
 }
 [data-estilo='cristal'] .map-wrap .map-trips {
   background: rgb(17 14 28 / 0.94);
   box-shadow:
     0 -1px 0 rgb(254 174 52 / 0.5),
-    0 -8px 12px rgb(24 20 37 / 0.3);
+    0 -8px 12px var(--sombra);
 }
 [data-estilo='cristal'] .map-trips-chev {
-  color: #e9e4f2;
+  color: var(--letra-clara);
 }
 /* «Elige quién va»: las tarjetas de héroe, de vidrio; el nivel, oscuro sobre claro. */
 [data-estilo='cristal'] .pick {
   background: rgb(233 228 242 / 0.08);
 }
 [data-estilo='cristal'] .pick-lvl {
-  color: #181425;
+  color: var(--ink);
 }
 [data-estilo='cristal'] .hud,
 [data-estilo='cristal'] .tabs {
@@ -11572,7 +11668,7 @@ div.item-count {
   backdrop-filter: blur(5px);
 }
 [data-estilo='cristal'] .tab[aria-current='page'] {
-  color: #feae34;
+  color: var(--gold);
 }
 [data-estilo='cristal'] .herocard,
 [data-estilo='cristal'] .dawn-card,
@@ -11581,18 +11677,18 @@ div.item-count {
 [data-estilo='cristal'] .guide,
 [data-estilo='cristal'] .room-tabs {
   background: rgb(17 14 28 / 0.97);
-  color: #e9e4f2;
+  color: var(--letra-clara);
 }
 [data-estilo='cristal'] .fact,
 [data-estilo='cristal'] .note-type,
 [data-estilo='cristal'] .chip-warn,
 [data-estilo='cristal'] .pill-candidato,
 [data-estilo='cristal'] .chal-item {
-  color: #181425;
+  color: var(--ink);
 }
 [data-estilo='cristal'] .fact {
   background: rgb(233 228 242 / 0.1);
-  color: #e9e4f2;
+  color: var(--letra-clara);
 }
 /* El cuaderno de Fausto en cristal: vidrio oscuro opaco como su nota plegada (el velo claro lo
    dejaba transparente sobre la sala y no se leía). */
@@ -11601,15 +11697,15 @@ div.item-count {
   background-clip: padding-box;
 }
 [data-estilo='cristal'] .speaker.is-charcoal .speaker-name {
-  color: #e9e4f2;
+  color: var(--letra-clara);
 }
 [data-estilo='cristal'] .note-type {
   background: transparent;
-  color: #feae34;
+  color: var(--gold);
   padding-left: 0;
 }
 [data-estilo='cristal'] .btn-icon {
-  --sand: #e9e4f2;
+  --sand: var(--letra-clara);
 }
 /* Los avisos que flotan sobre la escena (incidentes como el ladrón, el mensajero, el globo de
    quien habla, el menú de obras): fondo oscuro casi opaco bajo el marco de vidrio, que si no se
@@ -11617,7 +11713,7 @@ div.item-count {
 [data-estilo='cristal'] :is(.incident-btn, .bubble, .messenger-note, .room-menu) {
   background: rgb(17 14 28 / 0.94);
   background-clip: padding-box;
-  color: #e9e4f2;
+  color: var(--letra-clara);
 }
 /* De noche (el ladrón, el mensajero) el aviso no se apaga ni se transparenta: sobre el vidrio
    oscuro ya no se leía. */
@@ -11656,7 +11752,7 @@ div.item-count {
     .equip-pop
   ) {
   background: rgb(17 14 28 / 0.96);
-  color: #e9e4f2;
+  color: var(--letra-clara);
 }
 [data-estilo='cristal'] :is(.room-ask, .equip-pop, .alerts-pop, .gear-pick) {
   box-shadow:
@@ -11671,7 +11767,7 @@ div.item-count {
 }
 /* La chapa de Supervivencia lleva de fondo el verde de texto: en cristal, el verde oscuro. */
 [data-estilo='cristal'] .skill-SUP {
-  background: #265c42;
+  background: var(--tinta-bien);
 }
 
 /*
@@ -11684,7 +11780,7 @@ div.item-count {
   --tier-text-4: #ff8a8a;
 }
 [data-estilo='cristal'] :is(.rarity-2 em, .facility.rarity-2 .next-level) {
-  color: #d9a3e6;
+  color: var(--letra-uva);
 }
 [data-estilo='cristal']
   :is(
@@ -11718,16 +11814,16 @@ div.item-count {
     .dawn-page,
     .exp-lock
   ) {
-  color: #e9e4f2;
+  color: var(--letra-clara);
 }
 [data-estilo='cristal'] :is(.trait-perk, .facility.rarity-1 .next-level, .exp-line.glow-2) {
-  color: #7fbfff;
+  color: var(--letra-info);
 }
 [data-estilo='cristal'] .swap-arrow {
-  color: #e4a672;
+  color: var(--text-tan);
 }
 [data-estilo='cristal'] .life-leve .row-sub {
-  color: #ffc56a;
+  color: var(--letra-aviso);
 }
 /* Fondos tintados de pergamino (casillas de tareas, cintas, selectores): velo claro de vidrio. */
 [data-estilo='cristal']
@@ -11737,10 +11833,10 @@ div.item-count {
 /* Los botones sobre el pergamino del mapa (+, −, casa, cerrar la ficha de un lugar): vidrio
    oscuro de verdad, que si no el velo claro no se ve sobre el papel. */
 [data-estilo='cristal'] .map-main :is(.btn-icon, .btn-wood) {
-  --text-light: #e9e4f2;
+  --text-light: var(--letra-clara);
   background: rgb(17 14 28 / 0.85);
   background-clip: padding-box;
-  color: #e9e4f2;
+  color: var(--letra-clara);
 }
 [data-estilo='cristal'] .exp-line.has-fight {
   background: rgba(254, 174, 52, 0.08);
@@ -11893,7 +11989,7 @@ div.item-count {
   height: 15px;
   font: 12px/13px var(--pixel);
   background: var(--ink);
-  color: #ead4aa;
+  color: var(--papel);
 }
 .note-slot canvas {
   display: block;
@@ -11915,9 +12011,9 @@ div.item-count {
   padding: 8px 10px 10px;
   display: grid;
   gap: 6px;
-  background: rgba(24, 20, 37, 0.94);
+  background: var(--ink);
   border-top: 3px solid var(--ink);
-  box-shadow: inset 0 2px 0 #3a4466;
+  box-shadow: inset 0 2px 0 var(--fondo-oscuro-2);
 }
 .tray-head {
   display: flex;
@@ -11925,11 +12021,11 @@ div.item-count {
   gap: 8px;
   font-family: var(--pixel);
   font-size: var(--t-s);
-  color: #8b9bb4;
+  color: var(--fog);
   min-width: 0;
 }
 .tray-head b {
-  color: #ead4aa;
+  color: var(--papel);
   font-weight: 400;
   white-space: nowrap;
 }
@@ -11956,15 +12052,15 @@ div.item-count {
   justify-items: center;
   gap: 2px;
   padding: 4px 2px 5px;
-  background: #3a4466;
+  background: var(--fondo-oscuro-2);
   box-shadow: 0 0 0 2px var(--ink);
-  color: #ead4aa;
+  color: var(--papel);
   touch-action: none;
   user-select: none;
   cursor: grab;
 }
 .tablon-tray .tray-hero b {
-  color: #ead4aa;
+  color: var(--papel);
   font-family: var(--pixel);
   font-weight: 400;
   font-size: var(--t-s);
@@ -11992,7 +12088,7 @@ div.item-count {
   gap: 2px 5px;
   font-family: var(--pixel);
   font-size: var(--t-s);
-  color: #c0cbdc;
+  color: var(--mist);
 }
 .tray-nums span {
   display: inline-flex;
@@ -12000,7 +12096,7 @@ div.item-count {
   gap: 1px;
 }
 .tray-nums .is-hi {
-  color: #7fd47f;
+  color: var(--letra-bien);
 }
 .tray-i {
   position: absolute;
@@ -12011,14 +12107,14 @@ div.item-count {
   font: 11px/16px var(--pixel);
   text-align: center;
   background: var(--ink);
-  color: #8b9bb4;
-  box-shadow: inset 0 0 0 1px #5a6988;
+  color: var(--fog);
+  box-shadow: inset 0 0 0 1px var(--steel);
 }
 .tray-tip {
   margin: 0;
   min-height: 18px;
   font-size: var(--t-s);
-  color: #c0cbdc;
+  color: var(--mist);
   text-align: center;
 }
 .tray-ghost {

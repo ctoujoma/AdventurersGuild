@@ -9,6 +9,7 @@ import { ROOMS, type RoomType } from '../data/rooms';
 import { pickTitle, targetsFor, whyNoSpot } from '../world/rooms/works';
 import { audio } from '../audio/audio';
 import { help } from './HoldHelp';
+import { apagado } from './Why';
 import { Icon, type IconName } from './icons';
 import { NO_GOLD, type Works } from './works';
 import { t } from '../textos';
@@ -315,8 +316,7 @@ function WorksFoot({ works: w, onMore }: Props) {
           <button
             class="btn btn-gold ribbon-pay"
             data-tut="pagar"
-            disabled={!!w.issue}
-            title={w.issue ?? undefined}
+            {...apagado(w.issue)}
             aria-label={
               w.planCost >= 0
                 ? t('barra.worksbar.pagar_las_obras_monedas', { plan_cost: w.planCost })

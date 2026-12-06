@@ -13,6 +13,7 @@ import {
 } from '../crew';
 import type { Task } from '../drop';
 import { help } from '../HoldHelp';
+import { apagado, Why } from '../Why';
 import { Icon } from '../icons';
 import { Portrait } from '../Portrait';
 import { lookOf, marksOf, workerLook, heroFrame, workerFrame } from '../view';
@@ -342,12 +343,11 @@ export function SeekerList({
                 <Icon name="coin" size={10} />
                 {t('paneles.crewlist.sem', { salary: w.salary })}
               </span>
-              {why && !full && <small class="crew-off">{why}</small>}
+              {!full && <Why why={why} />}
             </span>
             <button
               class="btn btn-gold"
-              disabled={!!why}
-              title={why ?? undefined}
+              {...apagado(why)}
               aria-label={t('paneles.crewlist.contratar_a_por_monedas', {
                 nombre: w.name,
                 paga: w.fee,

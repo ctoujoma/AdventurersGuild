@@ -85,10 +85,11 @@ function Choice<K extends string>({
               role="radio"
               aria-checked={value === k}
               aria-disabled={!!from}
+              data-why={from ? '' : undefined}
               aria-label={
                 from ? t('paneles.taberna.se_gana_con_2', { que: names[k], from }) : names[k]
               }
-              class={`btn ${value === k ? 'btn-gold' : 'btn-wood'} ${from ? 'locked' : ''} ${art ? 'look-pick' : ''}`}
+              class={`btn btn-wood ${from ? 'locked' : ''} ${art ? 'look-pick' : ''}`}
               onClick={() => {
                 if (from)
                   return setWhy(t('paneles.taberna.se_gana_con_3', { que: names[k], from }));
@@ -244,7 +245,7 @@ function GardenParts({
         />
       </div>
       <button
-        class={`btn ${look.lamps ? 'btn-gold' : 'btn-wood'} look-toggle`}
+        class={`btn btn-wood look-toggle`}
         aria-pressed={!!look.lamps}
         onClick={() => onLook({ lamps: !look.lamps })}
       >
@@ -393,7 +394,7 @@ export function TabernaPanel({
                 key={k}
                 role="radio"
                 aria-checked={c.symbol === k}
-                class={`btn ${c.symbol === k ? 'btn-gold' : 'btn-wood'}`}
+                class={`btn btn-wood`}
                 onClick={() => onCustom({ symbol: k })}
               >
                 {CREST_SYMBOLS[k]}

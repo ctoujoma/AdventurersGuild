@@ -23,6 +23,7 @@ import { BufferImage } from './BufferImage';
 import { gearHintText, upgradesFor } from './gearHint';
 import { ItemImage, itemProps } from './ItemImage';
 import { help } from './HoldHelp';
+import { apagado, Why } from './Why';
 import { Icon } from './icons';
 import { taskLabel } from './crew';
 import type { Task } from './drop';
@@ -144,7 +145,7 @@ function DressMenu({
             key={g ?? 'nada'}
             role="radio"
             aria-checked={draft.garment === g}
-            class={`btn ${draft.garment === g ? 'btn-gold' : 'btn-wood'}`}
+            class={`btn btn-wood`}
             onClick={() => setDraft({ ...draft, garment: g })}
           >
             {g ? GARMENTS[g].name : t('ficha.herocard.nada')}
@@ -946,7 +947,7 @@ export function HeroCard({
         ) : (
           <div class="herocard-actions">
             {candidate && (
-              <button class="btn btn-gold" disabled={!!why} onClick={onHire}>
+              <button class="btn btn-gold" {...apagado(why)} onClick={onHire}>
                 <Icon name="coin" size={14} /> {t('ficha.herocard.contratar', { paga: h.fee })}
               </button>
             )}
@@ -980,7 +981,7 @@ export function HeroCard({
             )}
           </div>
         )}
-        {why && <p class="qs-warn">{why}</p>}
+        <Why why={why} />
       </article>
     </div>
   );
