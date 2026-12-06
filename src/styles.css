@@ -6462,10 +6462,13 @@ select.crew-free {
   background: transparent;
   box-shadow: inset 0 0 0 2px rgba(228, 166, 114, 0.35);
 }
+/* El filtro elegido, como lo elegido en un grupo (V3): hundido, con letra de oro subrayada. */
 .works-filter.is-on {
-  color: var(--ink);
-  background: var(--tan);
-  box-shadow: 0 0 0 2px var(--ink);
+  color: var(--gold);
+  background: var(--sombra);
+  box-shadow: inset 0 0 0 2px var(--gold);
+  text-decoration: underline 2px;
+  text-underline-offset: 4px;
 }
 .works-list {
   display: grid;
@@ -11858,7 +11861,6 @@ div.item-count {
     .ribbon-tab.is-on,
     .ribbon-room,
     .works-row,
-    .works-filter.is-on,
     .alerts-title,
     .alerts-go,
     .alerts-x,
@@ -11885,8 +11887,7 @@ div.item-count {
   color: var(--letra-aviso);
 }
 /* Fondos tintados de pergamino (casillas de tareas, cintas, selectores): velo claro de vidrio. */
-[data-estilo='cristal']
-  :is(.crew-slot, .job-select, .ribbon-tab.is-on, .ribbon-room, .works-row, .works-filter.is-on) {
+[data-estilo='cristal'] :is(.crew-slot, .job-select, .ribbon-tab.is-on, .ribbon-room, .works-row) {
   background: rgb(233 228 242 / 0.1);
 }
 /* Los botones sobre el pergamino del mapa (+, −, casa, cerrar la ficha de un lugar): vidrio

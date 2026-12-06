@@ -205,12 +205,41 @@ auditoría: después solo quedan las preguntas abiertas.
   (fuera el segundo oro de la tarjeta de sala y de «Partidas»). Rojo solo para lo que no se
   deshace (despedir, derribar, partida nueva, descartar las obras); los atajos, como enlace.
 
+## Lo abierto, decidido (6 dic, página https://claude.ai/artifact/Xj91tNzckFbSX34mZyGjSc)
+
+Respuestas del usuario en la base de esa página, colección `respuestas` (un documento por asunto).
+
+- ☑ **Panel de sala (C, tarjeta de nivel)**: la descripción arriba (letra suave); debajo, una
+  tarjeta con los puntos, «Nivel 3 de 4 · 2 huecos» y «Mejorar · 1050» pequeño (madera; de oro
+  solo «Arreglar» una sala rota); en verde, lo que se gana («Al nivel 4: …», lo dos primero) y
+  «y N más», que abre la ventana. Al máximo, «Ahora: …» en la tarjeta. Fuera la tabla «Qué da
+  mejorar» de abajo. Los huecos se quedan en la tarjeta (ya caben: el botón es pequeño).
+  Arreglado de paso: las frases ya no se cortan dentro de paréntesis; el punto y coma separa
+  más que la coma, un trozo con lista («sale: común 45 %, bueno 38 %») va entero y lo que no
+  lleva cifra antes de una coma va con lo siguiente (`parts` en `RoomPanel.tsx`, con pruebas).
+- ☑ **U9**: se queda la ventana al pulsar Mejorar (confirma el gasto y enseña la tabla).
+- ☑ **Botón del taller (A)**: «Crear» en la tarjeta de las salas con taller (de oro si no hay
+  nada que recoger), que abre la ficha en la pestaña «Crear» (`startTab`).
+- ☑ **M7, flechas solo con aviso**: la expedición que espera respuesta sale en una chapa al
+  borde de la comarca (cara, rumbo, «!» y una flecha hacia donde está; en su sitio si se ve);
+  tocarla abre su visor con la carta (`map-edge` en `MapPanel.tsx`).
+- **S1**: aplazado (cuando la interfaz deje de cambiar).
+
+## Lo que se había quedado atrás (6 dic)
+
+- ☑ **U17, fondo del título**: un paisaje de noche con una hoguera sola en el camino, sin la
+  taberna (antes se veía la partida detrás, como si ya estuviera cargada). Lo pinta el visor de
+  las expediciones a la medida de la pantalla (`TitleBackdrop.tsx`).
+- ☑ **U15, estilo de la hoja de obras**: el filtro elegido, como lo elegido en un grupo (V3;
+  en cristal no se distinguía de los demás).
+- ☑ **Tutorial de obras recorrido** entero en el móvil tocando solo lo señalado: llega al final.
+
 ## Lo que queda después
 
 - **Sin hacer de la tanda 4** (el usuario no lo ve claro): V4 (una barra de progreso), V7 (ángulo
   recto y dos sombras).
-- **Abierto con el usuario:** qué variante de U9 se queda, flechas de borde de M7, estilo S1,
-  botón de la tarjeta de sala que abre el taller (`futuro.md`).
+- **Aplazado:** estilo S1 (cuero y latón).
+- **Sin hacer de I2:** el momento dibujado en la tarjeta de pelea y el sitio de cada línea.
 
 ## Hecho antes
 

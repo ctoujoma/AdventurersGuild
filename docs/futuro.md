@@ -36,11 +36,7 @@ revisión crítica y propuestas, **sin decidir**: el usuario elige qué entra y 
 
 ## 2. Mejoras apuntadas
 
-- **Tarjeta de sala con acceso al taller (usuario, 4 de diciembre):** en la ventana flotante que
-  sale al tocar una sala (`ui/RoomCard.tsx`), si la sala fabrica cosas (forja, alquimia,
-  sastrería…), un botón que abra directamente su panel de crear/templar (la pestaña del taller en
-  la ficha de la sala, `workshopTabs` en `ui/panels/WorkshopInfo.tsx`).
-- **Estilo S1, cuero y latón (usuario, 4 de diciembre):** tercer estilo en Ajustes › Estilo, junto
+- **Estilo S1, cuero y latón (usuario, 4 de diciembre; aplazado el 6):** tercer estilo en Ajustes › Estilo, junto
   a Cristal (S4, por defecto) y Madera. Se añade como los otros: sus piezas en `lookOf`
   (`ui/pixelui.ts`), sus colores bajo `html[data-estilo='cuero']` y el valor en `UI_STYLES`.
 - Escaleras que solo ocupan sitio donde llegan (ver «Mejoras de futuro» en
