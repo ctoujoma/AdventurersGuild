@@ -162,7 +162,7 @@ payshort:
   arcon_vacio: "There's nothing left to sell in the chest."
   pagar: "Pay {n}"
   anuncio: "Watch an ad and pay"
-  anuncio_nota: "Covers what's missing. Once per game."
+  anuncio_nota: "Covers what's missing from this payment."
   rendirse: "I can't pay"
   seguro: "Are you sure? Merlo takes the tavern and the game ends."
   si_se_la_queda: "Yes, let him have it"

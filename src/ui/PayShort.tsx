@@ -23,7 +23,7 @@ const byPrice = (a: Item, b: Item) => priceOf(b) - priceOf(a);
 
 /**
  * El día de pago sin oro bastante: Merlo espera en la puerta (el día no sigue). Se vende del
- * arcón a su precio hasta llegar, o se ve el anuncio (una vez por partida), o se rinde uno.
+ * arcón a su precio hasta llegar, o se ve el anuncio (uno por pago), o se rinde uno.
  */
 export function PayShort({ game, onSell, onPay, onAd, onGiveUp }: Props) {
   const due = game.short!;
@@ -134,7 +134,7 @@ export function PayShort({ game, onSell, onPay, onAd, onGiveUp }: Props) {
             <button class="btn btn-gold" disabled={missing > 0} onClick={onPay}>
               <Icon name="coin" size={12} /> {t('pantallas.payshort.pagar', { n: total })}
             </button>
-            {missing > 0 && !game.adUsed && (
+            {missing > 0 && (
               <span class="payshort-ad">
                 <button class="btn btn-wood" onClick={onAd}>
                   <Icon name="avance" size={12} /> {t('pantallas.payshort.anuncio')}

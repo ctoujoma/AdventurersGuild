@@ -866,10 +866,10 @@ function reduceAction(state: GameState, action: Action): GameState {
       return s;
     }
     case 'adPay': {
-      if (!state.short || state.adUsed) return state;
+      // Uno por pago: cubre lo que falta y se paga.
+      if (!state.short) return state;
       const s = structuredClone(state);
       s.gold += shortBy(s);
-      s.adUsed = true;
       settleShort(s);
       return s;
     }
@@ -1700,12 +1700,6 @@ function freeGuild(s: GameState, rng: Rng, events: DawnEvent[], alive: number): 
 export const shortBy = (s: GameState) =>
   s.short ? Math.max(0, s.short.debt + s.short.wages - s.gold) : 0;
 
-/** Lo que se puede sacar vendiendo todo el arcón. */
-export const arconValue = (s: GameState) => s.inventory.reduce((a, i) => a + priceOf(i), 0);
-
-/** Hay con qué cubrir `total`: el anuncio sin usar, o el oro y lo que se venda del arcón. */
-const canCover = (s: GameState, total: number) => !s.adUsed || s.gold + arconValue(s) >= total;
-
 /** La derrota por no pagar a Merlo. */
 function payDefeat(s: GameState, dia: number, cuota: number, salarios: number): GameOver {
   return {
@@ -1743,7 +1737,7 @@ function settleShort(s: GameState): void {
 
 /**
  * Para las simulaciones (`tools/`): con Merlo esperando, vende del arcón lo que más vale hasta
- * llegar y paga; si no llega, el anuncio (con `ad`, si queda) y si no, se rinde.
+ * llegar y paga; si no llega, el anuncio (con `ad`) y si no, se rinde.
  */
 export function settleAuto(state: GameState, ad: boolean): GameState {
   if (!state.short) return state;
@@ -1753,7 +1747,7 @@ export function settleAuto(state: GameState, ad: boolean): GameState {
     s = reduce(s, { type: 'sell', itemId: it.id });
   }
   if (!shortBy(s)) return reduce(s, { type: 'payShort' });
-  if (ad && !s.adUsed) return reduce(s, { type: 'adPay' });
+  if (ad) return reduce(s, { type: 'adPay' });
   return reduce(s, { type: 'giveUp' });
 }
 
@@ -2161,13 +2155,10 @@ export function endDay(state: GameState, away = false): GameState {
         t: msg('partida.pago.deuda', { salarios: wages, cuota: pay.amount }),
         k: 'warn',
       });
-    } else if (canCover(s, total)) {
-      // No llega, pero hay con qué salir del apuro (vender del arcón o el anuncio): Merlo espera.
+    } else {
+      // No llega: Merlo espera (vender del arcón o el anuncio, que siempre está; o rendirse).
       s.short = { day: s.day, debt: pay.amount, wages };
       events.push({ t: msg('partida.pago.espera', { total, falta: total - s.gold }), k: 'bad' });
-    } else {
-      s.over = payDefeat(s, s.day, pay.amount, wages);
-      events.push({ t: msg('partida.pago.no_llegas'), k: 'bad' });
     }
   }
 

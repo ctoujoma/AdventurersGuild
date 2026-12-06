@@ -268,14 +268,15 @@ describe('avance de día', () => {
     expect(s.over).toBeNull();
   });
 
-  it('sin dinero ni nada con qué salir del apuro, el día de pago se pierde la partida', () => {
-    // Sin el anuncio (ya usado) y con el arcón vacío.
-    let s: GameState = { ...newGame('ruina'), gold: 0, adUsed: true, inventory: [] };
+  it('sin dinero el día de pago, Merlo espera aunque el arcón esté vacío (queda el anuncio)', () => {
+    let s: GameState = { ...newGame('ruina'), gold: 0, inventory: [] };
     s.fac = { ...s.fac, tab: 0 };
-    while (!s.over) s = endDay({ ...s, gold: 0, inventory: [] });
-    expect(s.over!.kind).toBe('derrota');
+    while (!s.short) s = endDay({ ...s, gold: 0, inventory: [] });
+    expect(s.over).toBeNull();
     expect(s.day).toBe(SCHEDULE[0]!.day);
-    // Ya no se puede jugar.
+    // Rendirse es la derrota, y ya no se puede jugar.
+    s = reduce(s, { type: 'giveUp' });
+    expect(s.over!.kind).toBe('derrota');
     expect(endDay(s)).toBe(s);
   });
 
@@ -324,16 +325,16 @@ describe('avance de día', () => {
     expect(endDay(s).day).toBe(s.day + 1);
   });
 
-  it('el anuncio cubre lo que falta y paga, una vez por partida', () => {
+  it('el anuncio cubre lo que falta y paga, uno en cada pago', () => {
     let s = broke('anuncio');
     s = reduce(s, { type: 'adPay' });
     expect(s.short).toBeUndefined();
-    expect(s.adUsed).toBe(true);
     expect(s.gold).toBe(0);
     expect(s.paid).toBe(SCHEDULE[0]!.amount);
-    // El siguiente pago sin oro ya no lo tiene: solo queda el arcón.
-    const again = { ...s, short: s.payday, gold: 0 };
-    expect(reduce(again, { type: 'adPay' })).toBe(again);
+    // En el siguiente pago sin oro vuelve a estar.
+    const again = reduce({ ...s, short: s.payday, gold: 0 }, { type: 'adPay' });
+    expect(again.short).toBeUndefined();
+    expect(again.paid).toBe(2 * SCHEDULE[0]!.amount);
   });
 
   it('rendirse ante Merlo es la derrota', () => {

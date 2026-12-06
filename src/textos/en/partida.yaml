@@ -74,7 +74,6 @@ noche:
 pago:
   deuda: "Payday: {salarios} in wages and {cuota} to the moneylender."
   derrota: "Day {dia}: you owed {total} gold ({cuota} of debt and {salarios} in wages) and had only {oro}. Merlo, the moneylender, takes the tavern."
-  no_llegas: "You can't make the payment. The moneylender takes the tavern."
   espera: "You can't make the payment: you owe {total} coins and are {falta} short. Merlo waits at the door."
   salarios: "Payday: {n} gold in wages."
   quiebra: "Day {dia}: another week without paying wages. The heroes leave, the creditors take the furniture and {taberna} closes."

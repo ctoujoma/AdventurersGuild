@@ -556,17 +556,18 @@ eventos).
 
 Un tester no pasaba de los 28 días: con no llegar a un solo pago se perdía. Ahora:
 
-- Si el día de pago no llega el oro pero hay con qué salir del apuro, **Merlo espera** en la
-  puerta (`short` en el estado; el día no sigue): se vende del arcón **a su precio** (sin el tope
-  de la cámara mientras tanto) o se **ve un anuncio que cubre lo que falta** (una vez por
-  partida; hoy simulado, `ui/FakeAd.tsx`; el de verdad se conecta en `platform/ads.ts`). Con el
-  oro, el cobro de siempre. «No puedo pagar» (con confirmación) es la derrota.
-- Sin anuncio y sin arcón que llegue, se pierde como antes.
-- Toda partida empieza con los **Abalorios de Fausto** (240) en el arcón; las partidas en curso
+- Si el día de pago no llega el oro, **Merlo espera** en la puerta (`short` en el estado; el día no
+  sigue): se vende del arcón **a su precio** (sin el tope de la cámara mientras tanto) o se **ve un
+  anuncio que cubre lo que falta** (uno por cada pago; hoy simulado, `ui/FakeAd.tsx`; el de verdad
+  se conecta en `platform/ads.ts`). Con el oro, el cobro de siempre. «No puedo pagar» (con
+  confirmación) es la derrota: con el anuncio siempre a mano, la deuda solo se pierde así.
+- Toda partida empieza con los **Abalorios de Fausto** (200) en el arcón; las partidas en curso
   que aún deben, al cargarlas (`keepsake`).
-- Descartado por el usuario: avisar la víspera (no da tiempo a nada) y vender a mitad de precio.
-- Pendiente: el paso del tutorial que enseña a vender los abalorios (otro agente, ver
-  [`encargos/tutorial.md`](encargos/tutorial.md)). Por decidir: aplazar el pago sin recargo.
+- Decidido con el usuario: la deuda, asequible (un poco de presión, sin condenar a nadie); el
+  anuncio, uno por pago de Merlo (más adelante se verá dónde más). Descartado: avisar la víspera
+  (no da tiempo a nada), vender a mitad de precio y aplazar el pago (lo cubre lo anterior).
+- Pendiente: el tutorial explica el arcón y cómo vender (otro agente, ver
+  [`encargos/tutorial.md`](encargos/tutorial.md)).
 
 ## Pendiente de revisar
 

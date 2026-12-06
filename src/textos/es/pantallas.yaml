@@ -169,7 +169,7 @@ payshort:
   arcon_vacio: "No queda nada que vender en el arcón."
   pagar: "Pagar {n}"
   anuncio: "Ver un anuncio y pagar"
-  anuncio_nota: "Cubre lo que falta. Una vez por partida."
+  anuncio_nota: "Cubre lo que falta de este pago."
   rendirse: "No puedo pagar"
   seguro: "¿Seguro? Merlo se queda con la taberna y la partida acaba."
   si_se_la_queda: "Sí, que se la quede"

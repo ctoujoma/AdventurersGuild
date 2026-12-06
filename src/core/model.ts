@@ -1066,11 +1066,9 @@ export interface GameState {
   payday?: { day: number; debt: number; wages: number };
   /**
    * El pago de hoy sin cubrir: Merlo espera en la puerta (el día no sigue) mientras se vende del
-   * arcón o se ve el anuncio. Si no se llega, se pierde la taberna (`giveUp`).
+   * arcón o se ve el anuncio (uno por pago). Rendirse (`giveUp`) es perder la taberna.
    */
   short?: { day: number; debt: number; wages: number };
-  /** Ya se ha usado el anuncio que cubre un pago (una vez por partida). */
-  adUsed?: boolean;
   /** Ya se le dieron los abalorios de Fausto (a las partidas de antes, al cargarlas). */
   keepsake?: boolean;
   /** Lugares de la comarca ya visitados (levantan la niebla del mapa). */
