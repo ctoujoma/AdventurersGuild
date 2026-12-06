@@ -730,6 +730,10 @@ export class RoomScene {
   /** Las hojas de las puertas entre salas, que se abren cuando alguien pasa (ver `doorway`). */
   private doors: Door[] = [];
   private hoverProp: PropSpot | null = null;
+  /** El animal bajo el ratón (o bajo el dedo): también lleva sus esquinas. */
+  private hoverPet: PetId | null = null;
+  /** En el móvil, las esquinas de lo tocado se quedan un momento tras soltar (y luego se van). */
+  private pressMarkTimer = 0;
   /**
    * Lo de los que están fuera (ver `fuera.ts`): sus camas hechas y la nota del tablón, en su
    * grupo (con su `Look` y sus anclas a la pared), que se rehace solo si cambia `awayAt`.
@@ -5459,6 +5463,7 @@ export class RoomScene {
       !!this.hover ||
       !!this.hoverProp ||
       !!this.hoverHero ||
+      !!this.hoverPet ||
       !!this.marker ||
       !!this.targets?.length ||
       this.floats.length > 0 ||
@@ -5503,6 +5508,10 @@ export class RoomScene {
       for (const id of [this.hoverHero, this.marker?.id]) {
         const r = id ? this.heroRect(id) : null;
         if (r) this.brackets(r);
+      }
+      if (this.hoverPet) {
+        const r = this.pets.screenRect(this.hoverPet, view);
+        if (r) this.brackets({ x: r.x + view.px, y: r.y + view.py, w: r.w, h: r.h });
       }
       this.topTex.needsUpdate = true;
       this.topLive = live;
@@ -5741,6 +5750,46 @@ export class RoomScene {
       tinyDigits(ctx, text, 10, 0, c);
       ctx.restore();
     }
+  }
+
+  /**
+   * Lo tocable bajo un punto (alguien, un animal, un objeto o una sala) queda marcado con las
+   * esquinas doradas, igual para todo. Con el ratón, además su nombre; con el dedo, solo las
+   * esquinas mientras se apoya (no hay ratón que pase por encima).
+   */
+  private hoverAt(p: { x: number; y: number }, label: boolean): void {
+    const c = this.canvas;
+    const who = this.heroAt(p.x, p.y);
+    const pet = who ? null : this.petAt(p.x, p.y);
+    const prop = who || pet ? null : this.propAt(p.x, p.y);
+    const room = who || pet || prop ? null : this.hit(...this.worldXY(p));
+    this.hoverHero = who;
+    this.hoverPet = pet;
+    this.hoverProp = prop;
+    this.hover = room;
+    if (!label) return;
+    c.style.cursor = who || pet || prop || room ? 'pointer' : 'grab';
+    const text = pet
+      ? this.pets.label(pet)
+      : prop
+        ? (prop.label ?? ACT_LABEL[prop.act!])
+        : who
+          ? this.crowd.hoverOf(who)
+          : (room?.label ?? null);
+    this.cb.onHover?.(text, text ? p : null);
+  }
+
+  private worldXY(p: { x: number; y: number }): [number, number] {
+    const w = this.camera.toWorld(p.x, p.y);
+    return [w.x, w.y];
+  }
+
+  /** Quita las esquinas de lo que se marcaba (y su nombre). */
+  private clearHover(): void {
+    this.hover = null;
+    this.hoverProp = null;
+    this.hoverHero = null;
+    this.hoverPet = null;
   }
 
   private brackets(rc: Rect): void {
@@ -6545,6 +6594,11 @@ export class RoomScene {
       if (this.pointers.size === 1) {
         this.press = { x: p.x, y: p.y, moved: false, time: performance.now() };
         this.camera.stopInertia();
+        // Con el dedo, lo que se va a tocar se marca ya al apoyarlo (como el ratón al pasar).
+        if (e.pointerType !== 'mouse') {
+          clearTimeout(this.pressMarkTimer);
+          this.hoverAt(p, false);
+        }
         // Sobre alguien que se puede coger, el dedo lo lleva; si no, mueve la cámara.
         const live = this.liveRaid;
         const who = this.targets
@@ -6577,6 +6631,7 @@ export class RoomScene {
         else this.camera.dragging = true;
       } else if (this.pointers.size === 2) {
         this.cancelDrag();
+        this.clearHover();
         const [a, b] = [...this.pointers.values()];
         // El pellizco manda: se para el zoom animado que hubiera y se sigue desde donde va.
         this.zoomAnim = null;
@@ -6593,35 +6648,7 @@ export class RoomScene {
       const p = local(e);
       const prev = this.pointers.get(e.pointerId);
       if (!prev) {
-        const who = this.heroAt(p.x, p.y);
-        this.hoverHero = who;
-        const pet = who ? null : this.petAt(p.x, p.y);
-        if (pet) {
-          this.hover = null;
-          this.hoverProp = null;
-          c.style.cursor = 'pointer';
-          this.cb.onHover?.(this.pets.label(pet), p);
-          return;
-        }
-        const prop = who ? null : this.propAt(p.x, p.y);
-        this.hoverProp = prop;
-        if (prop) {
-          this.hover = null;
-          c.style.cursor = 'pointer';
-          this.cb.onHover?.(prop.label ?? ACT_LABEL[prop.act!], p);
-          return;
-        }
-        if (who) {
-          this.hover = null;
-          c.style.cursor = 'pointer';
-          this.cb.onHover?.(this.crowd.hoverOf(who), p);
-          return;
-        }
-        const w = this.camera.toWorld(p.x, p.y);
-        const h = this.hit(w.x, w.y);
-        this.hover = h;
-        c.style.cursor = h ? 'pointer' : 'grab';
-        this.cb.onHover?.(h ? h.label : null, h ? p : null);
+        this.hoverAt(p, true);
         return;
       }
       this.pointers.set(e.pointerId, p);
@@ -6643,6 +6670,7 @@ export class RoomScene {
       }
       if (this.drag) {
         this.moveDrag(p);
+        if (this.drag?.moved) this.clearHover();
         return;
       }
       if (this.roomDrag) {
@@ -6656,7 +6684,7 @@ export class RoomScene {
           this.cb.onSound?.('click', 0.4);
         }
         if (d.moved) {
-          this.hover = null;
+          this.clearHover();
           this.cb.onHover?.(null, null);
         }
         return;
@@ -6670,8 +6698,7 @@ export class RoomScene {
       if (this.press?.moved) {
         c.style.cursor = 'grabbing';
         this.camera.drag(p.x - prev.x, p.y - prev.y, dt);
-        this.hover = null;
-        this.hoverProp = null;
+        this.clearHover();
         this.cb.onHover?.(null, null);
       }
     });
@@ -6696,6 +6723,10 @@ export class RoomScene {
       if (this.pointers.size < 2) this.endPinch();
       if (this.pointers.size === 0) {
         this.camera.release();
+        if (e.pointerType !== 'mouse') {
+          clearTimeout(this.pressMarkTimer);
+          this.pressMarkTimer = window.setTimeout(() => this.clearHover(), 250);
+        }
         if (wasClick) {
           swallowGhostClick(c);
           this.click(p.x, p.y);
@@ -6707,6 +6738,7 @@ export class RoomScene {
     c.addEventListener('pointerup', end);
     c.addEventListener('pointercancel', (e) => {
       this.pointers.delete(e.pointerId);
+      if (e.pointerType !== 'mouse') this.clearHover();
       if (this.pointers.size < 2) this.endPinch();
       this.cancelDrag();
       if (this.roomDrag?.moved) this.cb.onRoomDrop?.();
@@ -6716,9 +6748,7 @@ export class RoomScene {
     });
     c.addEventListener('pointerleave', () => {
       if (!this.pointers.size) {
-        this.hover = null;
-        this.hoverProp = null;
-        this.hoverHero = null;
+        this.clearHover();
         this.cb.onHover?.(null, null);
       }
     });

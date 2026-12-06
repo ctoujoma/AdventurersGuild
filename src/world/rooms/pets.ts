@@ -356,6 +356,12 @@ export class Pets {
     return best?.id ?? null;
   }
 
+  /** Dónde se dibuja un animal en la pantalla (para marcarlo con las esquinas). */
+  screenRect(id: PetId, v: View): { x: number; y: number; w: number; h: number } | null {
+    const p = this.pets.get(id);
+    return p && p.state !== 'away' ? this.rect(p, v) : null;
+  }
+
   label(id: PetId): string {
     return {
       gato: t('escena.pets.bigotes_el_gato'),
