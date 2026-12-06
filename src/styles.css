@@ -706,9 +706,41 @@ button:focus-visible {
   border-image: var(--btn-wood-down) 4 fill / 8px / 0 stretch;
 }
 
-.btn:disabled {
-  filter: grayscale(0.8) brightness(0.75);
+/* V3: un solo apagado. Sea de oro, de madera o rojo, el botón que no se puede usar es madera
+   sin color; si es por algo (`apagado(why)`), lleva un candado delante y el motivo debajo (`.why`). */
+.btn:is(:disabled, [aria-disabled='true']) {
+  border-image: var(--btn-wood) 4 fill / 8px / 0 stretch;
+  color: var(--text-light);
+  background: none;
+  filter: grayscale(1) brightness(0.8);
   cursor: not-allowed;
+}
+.btn[data-why]:is(:disabled, [aria-disabled='true'])::before {
+  content: '';
+  flex: none;
+  width: 10px;
+  height: 10px;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M3 0h4v1H3zM2 1h1v3H2zM7 1h1v3H7zM0 4h10v2H0zM0 6h4v2H0zM6 6h4v2H6zM0 8h10v2H0z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  image-rendering: pixelated;
+}
+/* El motivo de un botón apagado: letra normal, suave, justo debajo. */
+.why {
+  display: block;
+  margin: 4px 0 0;
+  font-size: var(--t-s);
+  line-height: 1.25;
+  color: var(--text-soft);
+  white-space: normal;
+}
+/* V3: en un grupo de elección, lo elegido va hundido y con letra de oro (el oro de relleno queda
+   para la acción principal de cada pantalla). */
+.btn-wood:is([aria-pressed='true'], [aria-checked='true']) {
+  border-image: var(--btn-wood-down) 4 fill / 8px / 0 stretch;
+  color: var(--gold);
+  text-decoration: underline 2px;
+  text-underline-offset: 4px;
 }
 
 .btn-icon {
@@ -2453,6 +2485,10 @@ button:focus-visible {
   display: grid;
   grid-template-columns: 1fr 2fr;
   gap: 8px;
+}
+/* El motivo de no poder mejorar, debajo del botón de mejorar (la columna ancha). */
+.room-ask-why {
+  margin-left: calc(100% / 3 + 3px);
 }
 
 .room-links:empty {
@@ -7259,10 +7295,7 @@ select.crew-free {
   color: var(--text-soft);
 }
 
-/* Piezas que aún no se tienen: apagadas y con de dónde se ganan. */
-.btn.locked {
-  opacity: 0.5;
-}
+/* Piezas que aún no se tienen: el apagado de siempre (V3), y al tocar, de dónde se ganan. */
 .lock-why {
   display: block;
   margin-top: 4px;
@@ -11441,6 +11474,14 @@ div.item-count {
 [data-estilo='cristal'] .seg[aria-selected='true'],
 [data-estilo='cristal'] .seg[aria-selected='true'] .seg-n {
   color: var(--ink);
+}
+/* V3 en cristal: el apagado, de vidrio con letra clara; lo elegido, con letra de oro. */
+[data-estilo='cristal'] .btn:is(:disabled, [aria-disabled='true']),
+[data-estilo='cristal'] .btn:is(:disabled, [aria-disabled='true']) * {
+  color: var(--letra-clara);
+}
+[data-estilo='cristal'] .btn-wood:is([aria-pressed='true'], [aria-checked='true']) {
+  color: var(--gold);
 }
 [data-estilo='cristal'] .seg {
   border-color: rgb(233 228 242 / 0.18);

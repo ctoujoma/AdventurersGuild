@@ -103,7 +103,7 @@ export function SettingsMenu({
           <div class="set-head">
             <h4 class="qs-sub">{t('pantallas.settingsmenu.sonido')}</h4>
             <button
-              class={`btn ${sound ? 'btn-wood' : 'btn-gold'} set-mute`}
+              class={`btn btn-wood set-mute`}
               aria-pressed={!sound}
               onClick={() => audio.toggle()}
             >
@@ -126,7 +126,7 @@ export function SettingsMenu({
                 key={v}
                 role="radio"
                 aria-checked={s.speed === v}
-                class={`btn ${s.speed === v ? 'btn-gold' : 'btn-wood'}`}
+                class={`btn btn-wood`}
                 onClick={() => set({ speed: v })}
               >
                 ×{String(v).replace('.', ',')}
@@ -147,7 +147,7 @@ export function SettingsMenu({
                     role="radio"
                     lang={l}
                     aria-checked={currentLang() === l}
-                    class={`btn ${currentLang() === l ? 'btn-gold' : 'btn-wood'}`}
+                    class={`btn btn-wood`}
                     onClick={() => {
                       if (l === currentLang()) return;
                       // Los textos se eligen al arrancar: se guarda y se recarga (la partida se
@@ -231,7 +231,7 @@ export function SettingsMenu({
                   key={v}
                   role="radio"
                   aria-checked={s.style === v}
-                  class={`btn ${s.style === v ? 'btn-gold' : 'btn-wood'}`}
+                  class={`btn btn-wood`}
                   onClick={() => set({ style: v })}
                 >
                   {v === 'cristal'
@@ -262,7 +262,7 @@ export function SettingsMenu({
                     key={v}
                     role="radio"
                     aria-checked={s.weather === v}
-                    class={`btn ${s.weather === v ? 'btn-gold' : 'btn-wood'}`}
+                    class={`btn btn-wood`}
                     onClick={() => set({ weather: v })}
                   >
                     {v === 'normal'
@@ -336,7 +336,7 @@ export function SettingsMenu({
                     key={String(v)}
                     role="radio"
                     aria-checked={won === v}
-                    class={`btn ${won === v ? 'btn-gold' : 'btn-wood'}`}
+                    class={`btn btn-wood`}
                     onClick={() => setWon(v)}
                   >
                     {v ? t('pantallas.settingsmenu.ganan') : t('pantallas.settingsmenu.pierden')}

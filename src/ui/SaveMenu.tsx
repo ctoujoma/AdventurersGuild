@@ -119,7 +119,7 @@ export function SaveMenu({ game, onLoad, onClose }: Props) {
           )}
           <h4 class="qs-sub">{t('pantallas.savemenu.cargar')}</h4>
           <div class="herocard-actions">
-            <button class="btn btn-gold" onClick={() => file.current?.click()}>
+            <button class="btn btn-wood" onClick={() => file.current?.click()}>
               {t('pantallas.savemenu.abrir_archivo')}
             </button>
             <input

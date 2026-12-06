@@ -44,6 +44,7 @@ import { GARMENTS, TINTS, TINT_IDS, type Dress, type GarmentId } from '../../dat
 import { TRADES, type Trade } from '../../data/workers';
 import { hasUnlock, unlockSource } from '../../core/goals';
 import { listNames } from '../../core/text';
+import { apagado, Why } from '../Why';
 import { Icon } from '../icons';
 import { Portrait } from '../Portrait';
 import type { TabItem } from '../Tabs';
@@ -256,12 +257,12 @@ function PotionRow({
               {t('talleres.pocion.dos', { pct: Math.round(goodChance(game, room.id) * 100) })}
             </span>
             <MatCost game={game} mats={POTION_MATS} />
+            <Why why={onAct && why} />
           </span>
           {onAct && (
             <button
               class="btn btn-gold"
-              disabled={!!why}
-              title={why ?? undefined}
+              {...apagado(why)}
               aria-label={t('talleres.pocion.preparar')}
               onClick={() => onAct({ type: 'potion', room: room.id })}
             >
@@ -270,7 +271,6 @@ function PotionRow({
           )}
         </article>
       </div>
-      {why && <span class="row-sub room-bad">{why}</span>}
     </>
   );
 }
@@ -315,12 +315,12 @@ function CraftList({
                     </span>
                   </span>
                   <MatCost game={game} mats={rc.mats} />
+                  <Why why={onAct && why} />
                 </span>
                 {onAct && (
                   <button
                     class="btn btn-gold"
-                    disabled={!!why}
-                    title={why ?? undefined}
+                    {...apagado(why)}
                     aria-label={t('paneles.workshopinfo.crear_por_monedas', {
                       nombre: tx(rc.common.name),
                       oro: rc.gold,
@@ -399,14 +399,20 @@ function TemperGrid({
                   })
                 : t('paneles.workshopinfo.desmontar_ya_sabes_hacerlo')}
             </span>
+            {onAct && sel.temper && <Why why={canTemper(game, room.id, sel.it.id)} />}
+            {onAct &&
+              sel.unmake &&
+              canUndo(game, room.id, sel.it.id) !==
+                (sel.temper && canTemper(game, room.id, sel.it.id)) && (
+                <Why why={canUndo(game, room.id, sel.it.id)} />
+              )}
           </span>
           {onAct && (
             <span class="forge-acts">
               {sel.temper && (
                 <button
                   class="btn btn-gold"
-                  disabled={!!canTemper(game, room.id, sel.it.id)}
-                  title={canTemper(game, room.id, sel.it.id) ?? undefined}
+                  {...apagado(canTemper(game, room.id, sel.it.id))}
                   aria-label={t('paneles.workshopinfo.mejorar_a_por_monedas', {
                     item_name: itemName(sel.it),
                     to: sel.temper.to,
@@ -424,8 +430,7 @@ function TemperGrid({
               {sel.unmake && (
                 <button
                   class="btn btn-wood"
-                  disabled={!!canUndo(game, room.id, sel.it.id)}
-                  title={canUndo(game, room.id, sel.it.id) ?? undefined}
+                  {...apagado(canUndo(game, room.id, sel.it.id))}
                   onClick={() => {
                     onAct({ type: 'undoItem', room: room.id, itemId: sel.it.id });
                     setPick(null);
@@ -561,7 +566,7 @@ function DressPicker({
                   key={g ?? 'nada'}
                   role="radio"
                   aria-checked={to.garment === g}
-                  class={`btn ${to.garment === g ? 'btn-gold' : 'btn-wood'}`}
+                  class={`btn btn-wood`}
                   onClick={() => setTo({ ...to, garment: g })}
                 >
                   {g ? GARMENTS[g].name : t('paneles.workshopinfo.sin_prenda')}
@@ -574,8 +579,8 @@ function DressPicker({
       {h && onAct && (
         <button
           class="btn btn-gold room-act"
+          {...apagado(why !== t('talleres.ropa.igual') && why)}
           disabled={!!why}
-          title={why ?? undefined}
           onClick={() => {
             onAct({ type: 'dressAt', room: room.id, heroId: h.id, dress: to });
             setWho(null);
@@ -584,7 +589,7 @@ function DressPicker({
           {t('paneles.workshopinfo.vestir_2')} <Icon name="coin" size={10} /> {DRESS_GOLD}
         </button>
       )}
-      {h && why && why !== t('talleres.ropa.igual') && <p class="qs-warn">{why}</p>}
+      {h && onAct && <Why why={why !== t('talleres.ropa.igual') && why} />}
     </div>
   );
 }

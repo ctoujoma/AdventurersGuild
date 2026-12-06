@@ -21,6 +21,7 @@ import { MatIcon } from './mats';
 import { PotionIcon } from './PotionIcon';
 import { LifeBar } from './LifeBar';
 import { hpOf } from '../core/health';
+import { apagado, Why } from './Why';
 import { Icon, type IconName } from './icons';
 import { Portrait } from './Portrait';
 import { daysOut } from './expedition';
@@ -295,11 +296,6 @@ export function ExpeditionSheet({ game, start, onClose, onSend, onDrink }: Props
               : t('expediciones.expeditionsheet.elige')}
           </p>
         </div>
-        {blocked && sel.length > 0 && (
-          <p class="qs-warn" role="status">
-            {blocked}
-          </p>
-        )}
         {!blocked && hurtNote(game, sel) && (
           <p class="qs-warn" role="status">
             {hurtNote(game, sel)}
@@ -307,6 +303,7 @@ export function ExpeditionSheet({ game, start, onClose, onSend, onDrink }: Props
         )}
         <button
           class="btn btn-gold qs-send"
+          {...apagado(sel.length > 0 && blocked)}
           disabled={!sel.length || !!blocked}
           onClick={() => onSend(heading, sel, rations, unguard, potions)}
         >
@@ -315,6 +312,7 @@ export function ExpeditionSheet({ game, start, onClose, onSend, onDrink }: Props
             ? t('expediciones.expeditionsheet.salir', { n: sel.length })
             : t('expediciones.expeditionsheet.elige_quien')}
         </button>
+        <Why why={sel.length > 0 && blocked} />
       </article>
     </div>
   );

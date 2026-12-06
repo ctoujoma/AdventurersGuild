@@ -192,7 +192,18 @@ auditoría: después solo quedan las preguntas abiertas.
   sueltas (quedan 142, de brillos y filos de oro). Comprobado con los estilos calculados de 24
   pantallas en los dos estilos: solo cambian 11 sombras y velos, como mucho 0,07 de opacidad. Los
   seis papeles casi iguales quedan en dos (alguna carta de la expedición, un pelo más clara).
-- ☐ **V3** Jerarquía de botones y un apagado con motivo.
+- ☑ **V3** Jerarquía de botones y un apagado con motivo. Un solo apagado: sea de oro, de madera o
+  rojo, el botón que no se puede usar es madera sin color; si es por algo, lleva un candado
+  delante y el motivo debajo en letra normal (`ui/Why.tsx`: `{...apagado(why)}` y `<Why>`).
+  Así en contratar (héroes, personal y la ficha), mejorar salas e instalaciones del gremio,
+  pociones, recetas, templar, desmontar, vestir, el forastero, pagar las obras y mandar
+  (encargo y expedición; ahí el motivo pasa de arriba en rojo a debajo del botón, y los avisos de
+  verdad, como heridos o guardia, siguen arriba). Los motivos que solo iban en `title` (no se
+  ven en el móvil) ya se leen. Lo elegido en un grupo (velocidad, idioma, estilo, prendas,
+  símbolo del escudo, faroles, silenciar, pasar la noche, dar del arcón) deja de ir en oro:
+  hundido, con letra de oro subrayada. El oro de relleno queda para la acción de cada pantalla
+  (fuera el segundo oro de la tarjeta de sala y de «Partidas»). Rojo solo para lo que no se
+  deshace (despedir, derribar, partida nueva, descartar las obras); los atajos, como enlace.
 
 ## Lo que queda después
 
