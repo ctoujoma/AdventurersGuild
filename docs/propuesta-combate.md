@@ -349,8 +349,9 @@ El orden de las fases.
 
 ## 6. Respuestas (6 de diciembre) y debate
 
-Todas aprobadas en la opción (a), salvo **CB10 (peleas guardadas), sin contestar**. Notas del usuario
-y lo que se propone para cada una (pendiente de cerrar en la conversación):
+**Todas aprobadas en la opción (a)** (CB10 también: se congela el motor de hoy para repetir las peleas
+guardadas). Notas del usuario y lo acordado en la conversación (**cerrado**, el usuario da por buenas
+las propuestas):
 
 - **CB3 · ¿Qué peleas se juegan?** (usuario: ¿encargos en automático y expediciones a elegir?;
   muchos enemigos y más que vendrán: eficiencia y escalabilidad). Propuesta:
