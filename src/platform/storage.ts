@@ -1,4 +1,5 @@
-import { START_BEER, START_FOOD } from '../core/balance';
+import { KEEPSAKE_VALUE, START_BEER, START_FOOD } from '../core/balance';
+import { keepsake } from '../data/items';
 import { emptyStats } from '../core/feats';
 import { SAVE_VERSION, type GameState } from '../core/model';
 import { facOf } from '../core/rooms';
@@ -76,6 +77,10 @@ export function parseSave(raw: string | null): GameState | null {
     s.food ??= START_FOOD;
     s.beer ??= START_BEER;
     for (const h of s.heroes) migrateGear(h);
+    // Partidas de antes de los abalorios de Fausto: se los encuentran en el arcón (si aún deben).
+    if (!s.keepsake && s.mode === 'deuda' && !s.over)
+      s.inventory.push(keepsake(`i${s.uid++}`, KEEPSAKE_VALUE));
+    s.keepsake = true;
     return s;
   } catch {
     return null;

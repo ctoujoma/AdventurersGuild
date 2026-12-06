@@ -96,6 +96,9 @@ equipo:
     nombre: "White Scale Shield"
     desc: "A single scale from the Dragon of the White Crown, with a handle. Neither fire nor ice can notch it."
 tesoros:
+  abalorios_de_fausto:
+    nombre: "Fausto's trinkets"
+    desc: "Your uncle's rings, chain and silver flask. He'd rather you sold them than lost the tavern."
   colmillos_de_huargo:
     nombre: "Warg fangs"
     desc: "The potion shop would buy them."

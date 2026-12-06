@@ -28,6 +28,7 @@ import {
   roster,
   salaries,
   upgradeCost,
+  settleAuto,
 } from '../src/core/game';
 import { catchUp } from '../src/core/away';
 import { settleWalks } from '../src/core/workers';
@@ -547,7 +548,7 @@ function playDay(s: GameState, led: Ledger): GameState {
   const salon = dayIncome(s, s.day);
   const earned0 = s.stats?.goldEarned ?? 0;
   const seen = new Set(s.reports.map((r) => r.id));
-  const next = reduce(s, { type: 'endDay' });
+  const next = settleAuto(reduce(s, { type: 'endDay' }), true);
   let exp = 0;
   let raidIn = 0;
   let raidOut = 0;
@@ -800,7 +801,7 @@ let caravanNeg = 'sin probar';
     if (inc <= 0) continue;
     s.till = inc;
     s.tillTaken = inc;
-    s = reduce(s, { type: 'endDay' });
+    s = settleAuto(reduce(s, { type: 'endDay' }), true);
     if (s.dawn.some((e) => keyOf(e.t) === 'sucesos.amenaza.caravana')) {
       found++;
       if (s.gold < 0) neg++;

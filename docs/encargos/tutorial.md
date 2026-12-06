@@ -88,3 +88,16 @@ Pendiente que ya estaba apuntado:
   al día 7»: revisar con el usuario si basta).
 - Fase 2b, el tutorial de las obras: pasa a otro agente, ver
   [`tutorial-obras.md`](tutorial-obras.md) (ampliar el salón y la cámara abriendo sitio).
+
+## Nuevo (6 de diciembre, pedido del usuario): vender los abalorios de Fausto
+
+Toda partida empieza con un tesoro en el arcón, los **Abalorios de Fausto** (240 monedas,
+`KEEPSAKE_VALUE` en `core/balance.ts`, `keepsake` en `data/items.ts`): el respiro de quien no
+llega a un pago. Si el día de pago no llega el oro, Merlo espera (`short` en el estado,
+`ui/PayShort.tsx`): se vende del arcón a su precio o se ve un anuncio (una vez por partida).
+
+Encargo: un paso del cuaderno que enseñe a **vender objetos** del arcón (Gremio › Arcón ›
+Tesoros) y haga vender los abalorios, como el resto de pasos (foco que bloquea, sin «Seguir»).
+A decidir con el usuario: en qué momento (antes del primer pago, cuando falte dinero, o como
+paso fijo) y si al venderlos el texto explica que guardarlos para un apuro también vale. Ojo:
+el tope de la cámara al empezar es 400; con el oro de salida (160) caben justo.

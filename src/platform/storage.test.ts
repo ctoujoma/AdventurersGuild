@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SAVE_VERSION } from '../core/model';
-import { START_BEER, START_FOOD } from '../core/balance';
+import { KEEPSAKE_VALUE, START_BEER, START_FOOD } from '../core/balance';
 import { endDay, newGame } from '../core/game';
 import type { GameState } from '../core/model';
 import { loadGame, saveGame, type SaveStorage } from './storage';
@@ -37,6 +37,21 @@ describe('guardado', () => {
     delete old.beer;
     mem.write(JSON.stringify(old));
     expect(loadGame(mem)).toMatchObject({ food: START_FOOD, beer: START_BEER });
+  });
+
+  it('una partida de antes de los abalorios se los encuentra en el arcón, una sola vez', () => {
+    const mem = memory();
+    const old: Partial<GameState> = { ...newGame('sin-abalorios'), inventory: [] };
+    delete old.keepsake;
+    mem.write(JSON.stringify(old));
+    const s = loadGame(mem)!;
+    const n = (x: GameState) => x.inventory.filter((i) => i.value === KEEPSAKE_VALUE).length;
+    expect(n(s)).toBe(1);
+    saveGame(s, mem);
+    expect(n(loadGame(mem)!)).toBe(1);
+    // Ya en el modo libre, no.
+    mem.write(JSON.stringify({ ...old, mode: 'libre' }));
+    expect(n(loadGame(mem)!)).toBe(0);
   });
 
   it('saca las instalaciones del edificio guardado', () => {

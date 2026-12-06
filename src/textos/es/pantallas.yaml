@@ -156,6 +156,31 @@ payday:
   proximo_pago_dia_mas: "Próximo pago: día {dia}, {cantidad} más los salarios."
   seguir: "Seguir"
   saltar: "Saltar"
+# Día de pago sin oro bastante: Merlo espera mientras se vende del arcón o se ve el anuncio.
+payshort:
+  no_llegas: "No llegas al pago"
+  dice: "«¿Cómo que no llega? Espero, sobrino. Pero no toda la mañana.»"
+  dice_listo: "«Eso ya es otra cosa. Venga, que cuento.»"
+  en_caja: "En la caja"
+  te_faltan: "Te faltan {n}"
+  ya_llega: "Ya llega"
+  vender: "Vender del arcón"
+  vender_nota: "A su precio. Lo que sobre se queda en la caja."
+  arcon_vacio: "No queda nada que vender en el arcón."
+  pagar: "Pagar {n}"
+  anuncio: "Ver un anuncio y pagar"
+  anuncio_nota: "Cubre lo que falta. Una vez por partida."
+  rendirse: "No puedo pagar"
+  seguro: "¿Seguro? Merlo se queda con la taberna y la partida acaba."
+  si_se_la_queda: "Sí, que se la quede"
+  volver: "Volver"
+# El anuncio con premio. Hoy se simula; en la app de Android irá uno de verdad.
+anuncio:
+  etiqueta: "Anuncio"
+  simulado: "Aquí irá un anuncio"
+  nota: "Mientras tanto, gracias por la paciencia: Merlo cobra igual."
+  queda: "{n, plural, one {Queda # segundo} other {Quedan # segundos}}"
+  seguir: "Seguir"
 dawn:
   y_ademas_mas: "Y además, {n, plural, one {# cosa} other {# cosas}} más"
   amanece_el_dia: "Amanece el día {dia}"
