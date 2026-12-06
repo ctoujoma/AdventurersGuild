@@ -347,3 +347,47 @@ El orden de las fases.
 
 **Por qué la (a):** Medir antes de cambiar evita romper el equilibrio a ciegas; los arreglos son rápidos y la mejora visual se ve desde el principio.
 
+## 6. Respuestas (6 de diciembre) y debate
+
+Todas aprobadas en la opción (a), salvo **CB10 (peleas guardadas), sin contestar**. Notas del usuario
+y lo que se propone para cada una (pendiente de cerrar en la conversación):
+
+- **CB3 · ¿Qué peleas se juegan?** (usuario: ¿encargos en automático y expediciones a elegir?;
+  muchos enemigos y más que vendrán: eficiencia y escalabilidad). Propuesta:
+  - Encargos: siempre solos, con las tácticas; «Ver la pelea» en diferido.
+  - Expediciones: solas, salvo las importantes (guardianes, emboscadas grandes, enemigos de élite),
+    que avisan y esperan con «Jugar» o «Que se las apañen» (como ya los guardianes). Un ajuste para
+    que avisen todas, para quien quiera.
+  - Jefes de historia y asaltos: en directo si estás; si no, solos.
+  - Escalable: un **repertorio de movimientos** en código (10–12: golpe, carga, barrido, conjuro,
+    cura, invocar, escudo, veneno, agarre, huir con botín, furia…) con parámetros (fuerza, recarga,
+    aviso, a quién apunta). Cada enemigo es **solo datos**: cifras, 1–3 movimientos con sus
+    parámetros, a quién prefiere y su perfil de efectos; un jefe, además, sus fases. Un enemigo
+    nuevo es una ficha más y su arte, sin código. La herramienta de medir le saca su dificultad
+    jugando peleas, así que se calibra solo.
+- **CB4 · ¿Solo bloquear?** No: cada héroe sigue teniendo su ataque especial, que se lanza a mano
+  (bola de fuego en área, curar, puñalada…) y la IA solo lo lanza si no tocas a ese héroe. La
+  respuesta es el segundo botón, y varias también hacen daño (la puñalada corta conjuros, el tiro
+  certero alcanza a los que vuelan). Con la cámara lenta no rompe el ritmo.
+- **CB5 · Muerte según el sobredaño** (idea del usuario): el motor apunta cuánto por debajo de 0
+  deja el último golpe. Probabilidad de muerte = la del sitio × un factor que crece con el
+  sobredaño en proporción a su vida (poco por debajo, casi nunca; muy por debajo, bastante).
+  Calibrado para que haya las mismas bajas que hoy. Da manos al jugador: cubrirse, la Guardia o
+  apartarlo a la fila de atrás evitan los golpes que matan; y la pantalla puede decir «cayó de un
+  golpe brutal».
+- **CB7 · La interfaz es la mitad del trabajo:** cada fase lleva su parte de interfaz, maquetas
+  antes de programar y una arena de pruebas en el modo prueba para probar a mano.
+- **CB8 · Un guerrero en la fila de atrás** (idea del usuario: avanza para atacar y pierde ritmo):
+  sale, pega y vuelve. Sus golpes van más espaciados y, mientras está delante, le pueden alcanzar
+  las cargas y el cuerpo a cuerpo. Es un intercambio de verdad (más seguro, menos daño) y se ve.
+- **CB9 · ¿Habilidades elegidas, por clase, fijas o al azar?** Propuesta: por clase, un abanico
+  pequeño (de salida, 1 ataque y 1 respuesta; luego 2–3 de cada) que se abre con el nivel, y el
+  jugador elige cuál lleva cada héroe. Nada al azar en las habilidades (el carácter al azar ya lo
+  ponen los rasgos). Las tácticas, aparte: reglas de una lista (condición y acción), con unas de
+  serie por clase.
+- **CB12:** primero el campamento; más adelante, los parajes de las expediciones (no olvidar).
+- **CB13 · Marcarse PvP o PvE** (idea del usuario): quien es PvE no puede ser asaltado ni asaltar.
+  Propuesta: cambiarlo tiene una espera (unos días) para que nadie asalte y se pase a PvE al
+  momento; los duelos amistosos y el fantasma, para todos.
+- **CB14:** lo coordina el agente del online; desde aquí, lo que el combate necesita de la red:
+  guardar copias de las tabernas y grupos, y pasar solo órdenes (el motor es determinista).
