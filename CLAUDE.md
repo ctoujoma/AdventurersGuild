@@ -12,7 +12,7 @@
   y la página «Decisiones del Jarro» (https://claude.ai/artifact/5MgZx3bgd3pJQay91rDtjk). Léelas antes de empezar algo nuevo.
 - Rework de la interfaz (auditoría, lo hecho y lo pendiente, tanda en curso): [`docs/rework-ui.md`](docs/rework-ui.md).
 - Economía del oro (auditoría, lo hecho y lo pendiente; `npm run auditoria`): [`docs/economia.md`](docs/economia.md).
-- Online con amigos y tablón de renombre (decisiones abiertas): [`docs/online.md`](docs/online.md).
+- Online con amigos y tablón de renombre (decidido; plan por pasos): [`docs/online.md`](docs/online.md).
 - Plan del juego completo (lo decidido, por fases y quién hace qué): [`docs/plan.md`](docs/plan.md).
   Ideas y detalle: [`docs/futuro.md`](docs/futuro.md).
 - **Textos:** todo texto del juego va en `src/textos/<idioma>/*.yaml` y se usa con `t('zona.clave', { huecos })`;
