@@ -564,7 +564,7 @@ export const BANDIT_MAX = 9;
  * todas las bandas de una fuerza eran iguales y el aguante caía de golpe (sin guardias, fuerza 36:
  * 98 %; 44: 18 %); así baja poco a poco. Medido con `npm run combate` (`asalto-aguante`).
  */
-export const BANDIT_SPREAD = 0.3;
+export const BANDIT_SPREAD = 0.25;
 /**
  * El cabecilla (el primero de la banda): más vida y un golpe fuerte a todos los de su sala, con
  * aviso (como el jefe); el primero, a estos segundos de pelea.

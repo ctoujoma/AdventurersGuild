@@ -5,6 +5,8 @@ import {
   YARD,
   assaultSetup,
   banditCount,
+  gradeOf,
+  raidGrade,
   raidGraph,
   raidRoute,
   simulate,
@@ -246,6 +248,9 @@ describe('el asalto sala a sala', () => {
     expect(banditCount(12)).toBe(2);
     expect(banditCount(36)).toBe(6);
     expect(banditCount(50)).toBeGreaterThan(6);
+    // El redondeo, al azar: con 39 vienen 6 o 7.
+    expect(banditCount(39, 0)).toBe(6);
+    expect(banditCount(39, 0.99)).toBe(7);
     const s = newGame('banda');
     const set = assaultSetup(s, 54, new Rng('b'));
     expect(set.bandits.length).toBeGreaterThan(6);
@@ -253,6 +258,71 @@ describe('el asalto sala a sala', () => {
     expect(new Set(set.bandits.map((b) => b.power)).size).toBe(1);
     expect(set.bandits[0]).toMatchObject({ leader: true });
     expect(set.bandits[0]!.hp).toBeGreaterThan(set.bandits[1]!.hp);
+  });
+
+  it('por grados: repelido si no sale nadie de la cámara con lo suyo; saqueo si sale la mayoría', () => {
+    expect(raidGrade(0, 0)).toBe('repelido');
+    expect(raidGrade(4, 0)).toBe('repelido');
+    expect(raidGrade(4, 1)).toBe('algo');
+    expect(raidGrade(4, 2)).toBe('algo');
+    expect(raidGrade(4, 3)).toBe('saqueo');
+    expect(raidGrade(2, 1)).toBe('algo');
+    // Los de antes de los grados: ganado o perdido.
+    expect(gradeOf({ won: true })).toBe('repelido');
+    expect(gradeOf({ won: false })).toBe('saqueo');
+    expect(gradeOf({ escaped: 0 })).toBe('repelido');
+    // Sin nadie en casa, saqueo; con uno fuerte en la cámara, repelido (llegan, pero no salen).
+    const s = newGame('grados');
+    s.gold = 400;
+    const vacia = simulate(setup(s), new Rng('a'));
+    expect(vacia).toMatchObject({ grade: 'saqueo', away: vacia.looted });
+    const vault = roomOf(s, 'tesoro').id;
+    const r = simulate(
+      setup(s, { defenders: [{ id: 'k', power: 80, hp: 200, at: vault, vault: true, wake: 0 }] }),
+      new Rng('d'),
+    );
+    expect(r).toMatchObject({ grade: 'repelido', away: 0, stolen: 0 });
+  });
+
+  it('los que se van sin llegar a la cámara no se llevan nada (se acaba el tiempo)', () => {
+    const s = newGame('tiempo');
+    s.gold = 400;
+    const r = simulate(setup(s, { door: 1000 }), new Rng('t'));
+    expect(r.escaped).toBeGreaterThan(0);
+    expect(r).toMatchObject({ looted: 0, away: 0, stolen: 0, grade: 'repelido' });
+  });
+
+  it('con guardia en la cámara, los que despiertan acuden allí: no caen más que con guardia en la puerta', () => {
+    let door = 0;
+    let vault = 0;
+    for (let k = 0; k < 12; k++)
+      for (const post of [undefined, 'tesoro'] as const) {
+        const s = newGame(`camara-${k}`);
+        s.day = 20;
+        s.heroes.forEach((h, i) => {
+          h.guard = i < 1 || undefined;
+          h.post = i < 1 ? post : undefined;
+        });
+        const rng = new Rng(`r-${k}`);
+        const fell = simulate(assaultSetup(s, 22, rng), rng).fell.length;
+        if (post) vault += fell;
+        else door += fell;
+      }
+    expect(vault).toBeLessThanOrEqual(door + 2);
+  });
+
+  it('el sobredaño de cada héroe que cae queda en el resultado y en el registro (CB5)', () => {
+    const s = newGame('sobredano');
+    const bed = roomOf(s, 'dormitorio').id;
+    const set = setup(s, {
+      defenders: [{ id: 'h', power: 1, hp: 5, full: 50, at: bed, wake: 0 }],
+    });
+    const r = simulate(set, new Rng('o'));
+    expect(r.fell).toEqual(['h']);
+    const down = r.plan.log!.find((e) => e.kind === 'down' && e.to === 'h');
+    expect(down).toMatchObject({ over: expect.any(Number) });
+    // En partes de su vida entera (`full`), no de la que tenía al empezar.
+    expect(r.over!.h).toBeCloseTo((down as { over: number }).over / 50, 2);
   });
 
   it('el cabecilla avisa de su golpe fuerte y, si se cubren, hace mucho menos', () => {

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { canSend, endDay, newGame, reduce } from './game';
 import type { GameState } from './model';
 import { notoriety, raidChance, stepRaids } from './raids';
+import { assaultSetup, raidSeed, simulate } from './assault';
+import type { AssaultOutcome } from './model';
 import { Rng } from './rng';
 import { t, tr } from '../textos';
 import { BANDS, RAID_OPEN, RAID_WON, TIPOFFS, bandParams, bandPlural } from '../data/raids';
@@ -116,5 +118,66 @@ describe('textos de los asaltos', () => {
     // Partidas viejas: la banda viene escrita.
     expect(bandPlural('los Hermanos Cuervo')).toBe(true);
     expect(tr('asaltos.chivatazos.0')).toContain('{banda}');
+  });
+});
+
+describe('asalto por grados', () => {
+  /** El asalto de esta noche, jugado «en directo» con el resultado que se le diga. */
+  function graded(seed: string, edit: Partial<AssaultOutcome>) {
+    const s = underAttack(seed, 20);
+    s.rep = 50;
+    s.inventory.push(
+      { id: 'x', name: 'Cáliz', desc: '', value: 40, kind: 'tesoro' },
+      { id: 'y', name: 'Copa', desc: '', value: 40, kind: 'tesoro' },
+      { id: 'z', name: 'Jarra', desc: '', value: 40, kind: 'tesoro' },
+    );
+    const rng = new Rng(raidSeed(s));
+    const real = simulate(assaultSetup(s, 20, rng), rng);
+    s.raidLive = { day: s.day, result: { ...real, fell: [], ...edit } };
+    const r = stepRaids(s, new Rng('g'), [])!;
+    const mine = () => s.inventory.filter((i) => ['x', 'y', 'z'].includes(i.id));
+    return { s, r, mine };
+  }
+
+  it('si escapan sin llegar a la cámara, repelido: no se llevan nada del arcón', () => {
+    const { s, r, mine } = graded('sin-camara', {
+      escaped: 3,
+      looted: 0,
+      away: 0,
+      stolen: 0,
+      grade: 'repelido',
+    });
+    expect(r.raid).toEqual({ won: true, grade: 'repelido' });
+    expect(mine()).toHaveLength(3);
+    expect(s.lastRaid?.grade).toBe('repelido');
+  });
+
+  it('si salen unos pocos de la cámara, se llevaron algo: su oro y como mucho una cosa', () => {
+    const { s, r, mine } = graded('algo', {
+      escaped: 1,
+      looted: 4,
+      away: 1,
+      stolen: 60,
+      grade: 'algo',
+    });
+    expect(r.raid).toEqual({ won: false, grade: 'algo' });
+    expect(r.outcome).toBe('Fracaso');
+    expect(mine().length).toBeGreaterThanOrEqual(2);
+    expect(s.gold).toBe(1000 - 60);
+    expect(s.rep).toBe(49);
+  });
+
+  it('si sale la mayoría, saqueo', () => {
+    const { s, r, mine } = graded('saqueo', {
+      escaped: 4,
+      looted: 4,
+      away: 4,
+      stolen: 160,
+      grade: 'saqueo',
+    });
+    expect(r.raid).toEqual({ won: false, grade: 'saqueo' });
+    expect(r.outcome).toBe('Desastre');
+    expect(mine().length).toBeLessThan(3);
+    expect(s.rep).toBe(47);
   });
 });

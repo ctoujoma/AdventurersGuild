@@ -3,7 +3,7 @@ import { LOST_SHARE, returnChance } from './balance';
 import { endDay, newGame } from './game';
 import type { GameState, Hero } from './model';
 import type { Challenge } from './party';
-import { resolveMission } from './resolve';
+import { resolveMission, type FightOutcome } from './resolve';
 import { Rng } from './rng';
 
 const s0 = newGame('bajas');
@@ -103,5 +103,40 @@ describe('bajas (A8)', () => {
       return n;
     };
     expect(back(3)).toBeGreaterThan(back(0) + 30);
+  });
+});
+
+describe('muerte por sobredaño contra un jefe (CB5)', () => {
+  /** Como `run`, pero la pelea contra el jefe ya jugada decide (peligro 3, como las historias). */
+  function fought(fight: FightOutcome, n = 400) {
+    const byId: Record<string, number> = {};
+    for (let i = 0; i < n; i++) {
+      const st: GameState = structuredClone(s0);
+      st.heroes = [hero('a', 'guerrero'), hero('b', 'mago'), hero('c', 'picaro')];
+      const q = { ...st.quests[0]!, danger: 3 as const, challenges: [EASY], twist: undefined };
+      resolveMission(
+        st,
+        { id: 'm', quest: q, heroIds: st.heroes.map((h) => h.id), daysLeft: 0 },
+        new Rng(`j${i}`),
+        fight,
+      );
+      for (const h of st.heroes)
+        if (h.status === 'muerto' || h.status === 'desaparecido')
+          byId[h.id] = (byId[h.id] ?? 0) + 1;
+    }
+    return byId;
+  }
+
+  it('solo puede morir quien cae: perder sin caer nadie no se cobra bajas', () => {
+    expect(fought({ won: false, downed: [], over: {} })).toEqual({});
+  });
+
+  it('cae de un golpe brutal: muere más a menudo que si cae por poco', () => {
+    const brutal = fought({ won: false, downed: ['b'], over: { b: 0.5 } });
+    const justo = fought({ won: false, downed: ['b'], over: { b: 0.01 } });
+    expect(Object.keys(brutal)).toEqual(['b']);
+    expect(brutal.b!).toBeGreaterThan(5 * (justo.b ?? 0));
+    // Aunque ganen: quien cae puede no levantarse.
+    expect(fought({ won: true, downed: ['a'], over: { a: 0.5 } }).a).toBeGreaterThan(0);
   });
 });
