@@ -11,7 +11,8 @@
  * amanecer, el Libro, epitafios de los caídos) se queda como frase: `Txt` admite las dos cosas y
  * se sigue leyendo en español. Lo que no se reconoce, también se queda como estaba.
  *
- * Y de la 7 a la 8, `engineV1`: la versión del motor en las peleas guardadas (al final).
+ * Y de la 7 a la 8, `engineV1`: la versión del motor en las peleas guardadas; de la 8 a la 9,
+ * `raidGrades`: el grado de los asaltos (al final).
  */
 import { BANDS } from '../data/raids';
 import { CHAINS } from '../data/chains';
@@ -27,7 +28,17 @@ import { VILLAGE, WORKER_QUOTES } from '../data/workers';
 import { has, idText, msg, tl, type Msg, type Txt } from '../textos';
 import { SLOTS } from './gear';
 import { goalMsg } from './goals';
-import type { BossFight, ExpLine, GameState, Hero, Item, Quest, Trophy, Worker } from './model';
+import type {
+  BossFight,
+  ExpLine,
+  GameState,
+  Hero,
+  Item,
+  Quest,
+  RaidGrade,
+  Trophy,
+  Worker,
+} from './model';
 
 /** Un texto escrito en español → su mensaje, si está en la lista. */
 function catalog(msgs: readonly Msg[]): Map<string, Msg> {
@@ -251,4 +262,19 @@ export function engineV1(s: GameState): void {
   for (const m of s.missions ?? []) mark(m.fight?.setup);
   for (const e of s.expeditions ?? []) diary(e.log);
   mark(s.lastRaid?.plan);
+}
+
+// ---------- De la 8 a la 9: el asalto por grados ----------
+
+/**
+ * Partidas de la 8: los asaltos acababan ganados (no escapaba nadie) o perdidos. Pasan al grado
+ * que les toca: repelido o saqueo (el «se llevaron algo» no existía). En el último asalto y en los
+ * informes de asalto.
+ */
+export function raidGrades(s: GameState): void {
+  const grade = (r: { won: boolean; grade?: RaidGrade } | null | undefined) => {
+    if (r) r.grade ??= r.won ? 'repelido' : 'saqueo';
+  };
+  grade(s.lastRaid);
+  for (const r of s.reports ?? []) grade(r.raid);
 }

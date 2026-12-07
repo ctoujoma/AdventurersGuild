@@ -31,6 +31,8 @@ import {
   EXP_SNOW_EAT,
   EXP_WEATHER_FROM,
   EXP_DOWN_DEATH,
+  EXP_FALL_DEATH,
+  deathOdds,
   EXP_EVENTS,
   EXP_EVENTS_FAR,
   EXP_FIGHT,
@@ -281,6 +283,8 @@ function legacyHurt(s: GameState, e: Expedition): void {
 function wound(e: Expedition, h: Hero, amount: number): void {
   const was = hpOf(h);
   setLife(h, was < HP_GRAVE ? was - amount : Math.max(0.02, was - amount));
+  // Al suelo sin golpe que medir: al volver, la probabilidad del sitio tal cual (CB5).
+  if (hpOf(h) <= 0) delete e.fall?.[h.id];
   warnHurt(e, h);
   if (hpOf(h) < HP_GRAVE && !e.turn) turnBack(e, 'herido', h);
 }
@@ -768,12 +772,15 @@ function battle(
   const downed = up.filter((h) => res.downed.includes(h.id));
   for (const h of up) {
     const was = before.get(h.id)!;
-    if (downed.includes(h))
-      setLife(
-        h,
-        was < HP_GRAVE && rng.chance(EXP_GRAVE_FALL) ? 0 : rng.range(DOWNED_HP[0], DOWNED_HP[1]),
-      );
-    else if (res.hp?.[h.id] !== undefined) setLife(h, was - (was - res.hp[h.id]!) * EXP_FIGHT_WEAR);
+    if (downed.includes(h)) {
+      const floor = was < HP_GRAVE && rng.chance(EXP_GRAVE_FALL);
+      setLife(h, floor ? 0 : rng.range(DOWNED_HP[0], DOWNED_HP[1]));
+      // Al suelo: se apunta lo brutal del golpe (su probabilidad de morir al volver, CB5).
+      const over = res.over?.[h.id];
+      if (floor && over !== undefined) (e.fall ??= {})[h.id] = over;
+      else if (floor) delete e.fall?.[h.id];
+    } else if (res.hp?.[h.id] !== undefined)
+      setLife(h, was - (was - res.hp[h.id]!) * EXP_FIGHT_WEAR);
   }
   if (!res.won && up.length) {
     const h = rng.pick(up);
@@ -1551,7 +1558,7 @@ function arrive(s: GameState, e: Expedition, news: DawnEvent[]): string[] {
     if (
       life <= 0 &&
       !(cleric && cleric !== h && rng.chance(CLERIC_SAVE)) &&
-      rng.chance(EXP_DOWN_DEATH)
+      rng.chance(deathOdds(EXP_FALL_DEATH, e.fall?.[h.id], EXP_DOWN_DEATH))
     ) {
       h.status = 'muerto';
       fallen.push(h);

@@ -123,6 +123,7 @@ letter:
   cerrar: "Close"
   informe_dia: "Report · day {dia}"
   asalto_repelido: "Raid repelled"
+  asalto_algo: "They took something"
   saqueo: "Plundered"
   ver_la_batalla: "Watch the battle"
   anotado_en_el_libro: "— recorded in the guild's book"

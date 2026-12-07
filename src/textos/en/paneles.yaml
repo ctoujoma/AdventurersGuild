@@ -168,6 +168,7 @@ mail:
   leido_todo: "All read ({unread})"
   carta: "Letter"
   repelido: "Repelled"
+  algo: "They took something"
   saqueo: "Plundered"
   # U5: la cabecera de cada día del correo ({cuando}: 0 hoy, 1 ayer, otro).
   dia_grupo: "{cuando, select, 0 {Today} 1 {Yesterday} other {Day {dia}}}"

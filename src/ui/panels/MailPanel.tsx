@@ -1,3 +1,4 @@
+import { gradeOf } from '../../core/assault';
 import type { Report } from '../../core/model';
 import { OUTCOME_CLASS, outcomeLabel } from '../../data/labels';
 import { Icon, type IconName } from '../icons';
@@ -7,7 +8,12 @@ import { EmptyNote } from '../EmptyNote';
 /** U5: el sello de cada informe dice cómo fue, con su color y su icono. */
 function sealOf(r: Report): { k: string; icon: IconName } {
   if (idText(r.heading).startsWith('Carta')) return { k: 'carta', icon: 'letter' };
-  if (r.raid) return r.raid.won ? { k: 'win', icon: 'escudo' } : { k: 'lose', icon: 'calavera' };
+  if (r.raid)
+    return {
+      repelido: { k: 'win', icon: 'escudo' as const },
+      algo: { k: 'mid', icon: 'calavera' as const },
+      saqueo: { k: 'lose', icon: 'calavera' as const },
+    }[gradeOf(r.raid)];
   if (r.outcome === 'Desastre') return { k: 'baja', icon: 'calavera' };
   const k = OUTCOME_CLASS[r.outcome];
   return { k, icon: k === 'win' ? 'check' : k === 'mid' ? 'avance' : 'close' };
@@ -80,9 +86,11 @@ export function MailPanel({
                     {seal.k === 'carta'
                       ? t('paneles.mail.carta')
                       : r.raid
-                        ? r.raid.won
-                          ? t('paneles.mail.repelido')
-                          : t('paneles.mail.saqueo')
+                        ? {
+                            repelido: t('paneles.mail.repelido'),
+                            algo: t('paneles.mail.algo'),
+                            saqueo: t('paneles.mail.saqueo'),
+                          }[gradeOf(r.raid)]
                         : outcomeLabel(r.outcome)}
                   </span>
                   {!r.read && <small class="row-sub">{t('paneles.mail.nuevo')}</small>}

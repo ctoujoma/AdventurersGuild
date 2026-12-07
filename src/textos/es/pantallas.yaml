@@ -129,6 +129,7 @@ letter:
   cerrar: "Cerrar"
   informe_dia: "Informe · día {dia}"
   asalto_repelido: "Asalto repelido"
+  asalto_algo: "Se llevaron algo"
   saqueo: "Saqueo"
   ver_la_batalla: "Ver la batalla"
   anotado_en_el_libro: "— anotado en el libro del gremio"

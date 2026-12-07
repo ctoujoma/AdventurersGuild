@@ -581,11 +581,11 @@ const plain = <T>(v: T): T => JSON.parse(JSON.stringify(v, replacer), reviver) a
  * La vida con la que acaba cada héroe (`hp`, para guardarla: `core/health.ts`) sale de la misma
  * pelea; las grabadas no la traen, así que no se compara (la pelea sí, entera).
  */
-const noHp = <T extends { hp?: unknown }>(r: T): Omit<T, 'hp'> => {
+function noHp<T extends { hp?: unknown }>(r: T): Omit<T, 'hp'> {
   const rest = { ...r };
   delete rest.hp;
   return rest;
-};
+}
 
 describe(`peleas de referencia: jefes (motor en uso, v${ENGINE})`, () => {
   it('hay de todo: sin jugador, con jugador quieto y con cada tipo de orden', () => {
