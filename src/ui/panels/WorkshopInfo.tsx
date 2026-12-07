@@ -16,7 +16,6 @@ import {
   canPotion,
   goodChance,
   POTION_MATS,
-  potionCap,
   canTemper,
   canUndo,
   clockHours,
@@ -51,6 +50,7 @@ import type { TabItem } from '../Tabs';
 import { heroFrame, lookOf, marksOf } from '../view';
 import { t, tx } from '../../textos';
 import { timeLeft } from '../tiempo';
+import { potionStock, StockShelf } from '../StockShelf';
 
 const pct = (p: number) => `${Math.round(p * 100)} %`;
 
@@ -111,6 +111,8 @@ export function WorkshopInfo({
     TRADES[room.type as Trade]?.name.m.toLowerCase() ?? t('paneles.workshopinfo.alguien');
   return (
     <div class="forge">
+      {/* Las pociones guardadas, lo primero que se ve de la alquimia. */}
+      {room.type === 'alquimia' && !tab && <PotionStock game={game} />}
       <h4 class="sec-title">{t('paneles.workshopinfo.en_marcha')}</h4>
       <span class="row-sub">
         {jobs.length
@@ -198,7 +200,6 @@ export function WorkshopInfo({
           </article>
         );
       })}
-      {room.type === 'alquimia' && !tab && <PotionStock game={game} />}
       {tab === 'crear' && room.type === 'alquimia' && (
         <PotionRow game={game} room={room} onAct={onAct} />
       )}
@@ -223,14 +224,9 @@ function forWork(game: GameState, room: Room) {
 }
 
 /** Crear: una fila por receta sabida; las que faltan por aprender, en una línea al final. */
-/** «Pociones: 3 de 6», con lo que hacen. */
+/** Las pociones guardadas, en su estante (las mismas que se ven junto a las raciones). */
 function PotionStock({ game }: { game: GameState }) {
-  return (
-    <span class="row-sub potion-stock" data-help={t('talleres.pocion.ayuda')}>
-      <BufferImage buf={potionIcon()} scale={1} />{' '}
-      <b>{t('talleres.pocion.titulo', { n: game.potions ?? 0, tope: potionCap(game) })}</b>
-    </span>
-  );
+  return <StockShelf items={[potionStock(game)]} />;
 }
 
 /** La poción, la receta de serie de la alquimia: no sale un objeto, suben las pociones. */

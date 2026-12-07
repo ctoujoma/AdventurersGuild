@@ -37,6 +37,8 @@ interface Props {
   onClose: () => void;
   onHero: (id: string) => void;
   onBack: () => void;
+  /** Que sigan explorando (solo tras mandarles volver uno mismo). */
+  onOn: () => void;
   onChoose: (option: string) => void;
   onMute: (on: boolean) => void;
   /** Ver una pelea del diario. */
@@ -88,6 +90,7 @@ export function ExpeditionView({
   onClose,
   onHero,
   onBack,
+  onOn,
   onChoose,
   onMute,
   onWatch,
@@ -418,11 +421,20 @@ export function ExpeditionView({
           />
         </div>
         {e.turn ? (
-          <p class="qs-warn exp-home" role="status">
-            {t('expediciones.expeditionview.de_vuelta', {
-              dias: Math.floor(hoursHome(e) / EXP_HOURS),
-            })}
-          </p>
+          <>
+            <p class="qs-warn exp-home" role="status">
+              {t('expediciones.expeditionview.de_vuelta', {
+                dias: Math.floor(hoursHome(e) / EXP_HOURS),
+              })}
+            </p>
+            {/* Si la vuelta fue cosa tuya (o un toque sin querer), se puede deshacer. */}
+            {e.turn.why === 'jugador' && distAt(e) > 0 && (
+              <button class="btn btn-wood qs-send" onClick={onOn}>
+                <Icon name="pasos" size={16} />
+                {t('expediciones.expeditionview.seguir')}
+              </button>
+            )}
+          </>
         ) : (
           <button class="btn btn-wood qs-send" onClick={onBack}>
             <Icon name="home" size={16} />

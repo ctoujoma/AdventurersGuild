@@ -23,7 +23,7 @@ import type { GameState } from './model';
 import { GEAR } from '../data/items';
 import { tx } from '../textos';
 import { marchNow, replayNow } from '../ui/expedition';
-import { runCombat } from './combat';
+import { replayCombat } from './motor';
 import { Rng } from './rng';
 
 /** Una partida con veterano, comida de sobra y la sala de mapas a nivel 3 (4 por grupo). */
@@ -111,6 +111,30 @@ describe('expediciones', () => {
     expect(s.expeditions ?? []).toHaveLength(0);
   });
 
+  it('tras mandarles volver, pueden seguir explorando desde donde van', () => {
+    let s = ready('seguir');
+    const ids = s.heroes.slice(0, 1).map((h) => h.id);
+    s = reduce(s, { type: 'expedition', heading: 'bosque', heroIds: ids, rations: 20 });
+    s = play(s, 1);
+    const id = s.expeditions![0]!.id;
+    s = reduce(s, { type: 'expBack', id });
+    // Medio día de vuelta y se lo piensan mejor.
+    const half = s.expeditions![0]!;
+    stepExpeditions(s, half.from + (half.hours + 3) * (DAY_SECONDS / 24));
+    const e = s.expeditions![0]!;
+    const far = distAt(e);
+    s = reduce(s, { type: 'expOn', id });
+    const on = s.expeditions![0]!;
+    expect(on.turn).toBeUndefined();
+    expect(distAt(on)).toBeCloseTo(far);
+    expect(tx(on.log.at(-1)!.t)).toMatch(/siguen? adelante/);
+    // Y vuelven a alejarse.
+    stepExpeditions(s, on.from + (on.hours + 2) * (DAY_SECONDS / 24));
+    expect(distAt(s.expeditions![0]!)).toBeGreaterThan(far);
+    // Solo si la vuelta fue por su recado: de nuevo seguir no hace nada.
+    expect(reduce(s, { type: 'expOn', id })).toBe(s);
+  });
+
   it('si cae alguien, dan la vuelta', () => {
     let s = ready('caer');
     const ids = s.heroes.slice(0, 2).map((h) => h.id);
@@ -178,7 +202,7 @@ describe('expediciones: sucesos con decisión y peleas', () => {
       s.expeditions?.[0]?.log.find((l) => l.fight)?.fight ??
       s.reports[0]?.exp?.log.find((l) => l.fight)?.fight;
     expect(f).toBeTruthy();
-    expect(runCombat(f!.sim!.setup).won).toBe(f!.won);
+    expect(replayCombat(f!.sim!.setup).won).toBe(f!.won);
   });
 
   it('el segundo guardián del bosque es el Viejo Jabalí, con su pelea', () => {

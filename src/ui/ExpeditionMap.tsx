@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { mapStyleFor } from '../art/map';
 import {
   OX,
@@ -55,6 +55,11 @@ const pct = (p: { x: number; y: number }) => ({
 
 type Info =
   { kind: 'site'; id: string } | { kind: 'bundle'; id: string } | { kind: 'rumbo'; h: Heading };
+
+/** Ancho de la ficha flotante (en píxeles; en pantallas estrechas, lo que quepa). */
+const CARD_W = 300;
+/** Separación entre la ficha y lo que se tocó, para no taparlo. */
+const CARD_GAP = 22;
 
 /** Lo que tiene que moverse el dedo para que sea arrastre y no un toque (en píxeles). */
 const DRAG_PX = 8;
@@ -285,6 +290,39 @@ export function ExpeditionMap({
   const full = exps.length >= expSlots(game);
   // Las marcas siguen el tamaño de los píxeles del mapa (y al menos al doble, para tocarlas).
   const mark = Math.max(2, Math.round(view.z));
+  /** El punto del mapa (en sus píxeles) de lo que se tocó: la ficha sale junto a él. */
+  const rumboAt = (h: Heading) => expPoint(h, Math.max(1.6, reach(h) + 0.8));
+  const infoAt = (i: Info) => {
+    if (i.kind === 'rumbo') return rumboAt(i.h);
+    const x =
+      i.kind === 'site' ? sites.find((y) => y.id === i.id) : bundles.find((y) => y.id === i.id);
+    return x ? expPoint(x.heading, x.dist, x.side) : null;
+  };
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [cardH, setCardH] = useState(0);
+  // Su alto, para ponerla debajo del punto o, si no cabe, encima.
+  useLayoutEffect(() => {
+    const h = cardRef.current?.offsetHeight ?? 0;
+    if (h && h !== cardH) setCardH(h);
+  });
+  const cardPos = (() => {
+    const p = info && infoAt(info);
+    if (!p) return undefined;
+    const fit = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+    const sx = view.x + p.x * view.z;
+    const sy = view.y + p.y * view.z;
+    const w = Math.min(CARD_W, size.w - 12);
+    const below = sy + CARD_GAP;
+    const above = sy - CARD_GAP - cardH;
+    const top =
+      below + cardH <= size.h - 6 ? below : above >= 6 ? above : fit(below, 6, size.h - cardH - 6);
+    return {
+      left: `${fit(sx - w / 2, 6, size.w - w - 6)}px`,
+      top: `${top}px`,
+      width: `${w}px`,
+      ...(cardH ? {} : { visibility: 'hidden' as const }),
+    };
+  })();
   const card = (() => {
     if (!info) return null;
     if (info.kind === 'site') {
@@ -389,7 +427,7 @@ export function ExpeditionMap({
         <BufferImage buf={steps} scale={1} class="map-layer" />
         <ExpeditionFog clears={clears} style={style} rect={seen} />
         {HEADINGS.map((h) => {
-          const at = expPoint(h, Math.max(1.6, reach(h) + 0.8));
+          const at = rumboAt(h);
           return (
             <button
               key={h}
@@ -473,7 +511,12 @@ export function ExpeditionMap({
         })}
       </div>
       {card && (
-        <div class="exp-map-card" onPointerDown={(e) => e.stopPropagation()}>
+        <div
+          ref={cardRef}
+          class="exp-map-card"
+          style={cardPos}
+          onPointerDown={(e) => e.stopPropagation()}
+        >
           <button
             class="btn-icon exp-map-x"
             aria-label={t('expediciones.mapa.cerrar')}
