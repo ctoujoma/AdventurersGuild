@@ -35,7 +35,9 @@ import {
   THIEF_HP_RANK,
   rankIndex,
 } from './balance';
-import { clockDuel, heroUnit, type FightEvent } from './fight';
+import { clockDuel, type FightEvent } from './fight';
+import { heroUnit } from './ficha';
+import { engineNuevo } from './motor/beta';
 import type {
   Building,
   ChipKind,
@@ -428,7 +430,8 @@ function fail(s: GameState, inc: Incident): IncidentNews {
 export function thiefDuel(s: GameState, who: string, seed: string, at: number): Duel | null {
   const h = s.heroes.find((x) => x.id === who && x.status === 'ok');
   if (!h) return null;
-  const u = heroUnit({ ...equip([h], s.fac)[0]!, id: h.id, name: h.name });
+  const engine = engineNuevo();
+  const u = heroUnit({ ...equip([h], s.fac)[0]!, id: h.id, name: h.name }, { fac: s.fac }, engine);
   const rank = rankIndex(s.rep);
   const hp = THIEF_HP + THIEF_HP_RANK * rank;
   const every = 1.1;
@@ -442,7 +445,7 @@ export function thiefDuel(s: GameState, who: string, seed: string, at: number): 
     every,
     cool: every * 0.8,
   };
-  const d = clockDuel({ ...u, hp: u.max }, thief, `ladron-${seed}`, THIEF_ESCAPE);
+  const d = clockDuel({ ...u, hp: u.max }, thief, `ladron-${seed}`, THIEF_ESCAPE, engine);
   const hits: DuelHit[] = d.hits.map((x) => ({ ...x, by: x.by === 'a' ? 'h' : 'l' }));
   return { who, at, end: d.t + 0.6, won: d.won, hits, hp: { h: u.max, l: hp } };
 }

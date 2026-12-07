@@ -285,8 +285,8 @@ talleres, nombres y marcos). El arte ya está listo para cinco:
 - `core/fight.ts`: `FightUnit`, `FightOrder`, `FightEvent` y la clase `Fight` (golpe, crítico con
   ocasión e IA, habilidades, golpe fuerte con aviso y cubrirse). `Combat` (jefes), `Assault`
   (asaltos) y `clockDuel` (ladrón) la usan; cada una traduce el registro a `CombatEvent`,
-  `RaidStep` o `DuelHit`, así que las escenas no cambiaron. `heroUnit` y `ABILITIES` viven en
-  `fight.ts` (`combat.ts` los reexporta).
+  `RaidStep` o `DuelHit`, así que las escenas no cambiaron. `ABILITIES` vive en `fight.ts`;
+  `heroUnit`, en `core/ficha.ts` (T2.1; `combat.ts` lo reexporta).
 - Tests de referencia: `core/peleas.test.ts` con `core/fixtures/peleas-v1.json` (70 jefes, 31 asaltos,
   15 ladrones, en directo y repetidas con órdenes). Para regrabarlas:
   `GRABAR_PELEAS=1 npx vitest run src/core/peleas.test.ts` y prettier sobre el JSON.
@@ -301,6 +301,12 @@ talleres, nombres y marcos). El arte ya está listo para cinco:
   `assaultSetup`); el asalto de antes está congelado en `core/motor/v1/assault.ts` y `newAssault`
   elige por `AssaultSetup.engine`; grados y CB5 solo si la pelea los trae (`fight.grade`,
   `fight.over`). `sim`/`calib` con `--beta` y `combate` con `--motor 1` miden el otro motor.
+- T2.1 (CB2, ficha de combate): `core/ficha.ts` (`combatStats`, `heroUnit(h, { fac }, engine)`;
+  con la v1, `heroUnitV1`, la cuenta de siempre). En el motor v2 (`fight.ts`): defensa que
+  multiplica (`DEF_SCALE`), fallos (`MISS`) y esquivas, y las ventajas de la ficha (`dodge`,
+  `crit`, `shield`, `brace`, `mind` en `FightUnit`); evento nuevo `miss` (las escenas lo ignoran
+  aún). Perillas de enemigos solo v2: `FOE_TUNE_V2` (`combat.ts`) y `BANDIT_V2` (`balance.ts`).
+  El ladrón (`clockDuel`) juega con las reglas de la versión que le pasan (`engineNuevo()`).
 - `npm run calib` y `npm run sim`, idénticos a antes.
 - Pendiente (paso 4): que `world/battle.ts` y `world/rooms/raid.ts` lean `FightEvent` (los
   informes viejos de asalto guardan `RaidStep`: mantener el adaptador), la barra de habilidades

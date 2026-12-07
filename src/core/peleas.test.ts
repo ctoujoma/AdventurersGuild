@@ -690,6 +690,19 @@ for (const [v, vx] of frozen)
     });
   });
 
+for (const [v, vx] of frozen)
+  describe(`peleas de referencia: el ladrón (motor v${v}, Beta apagada)`, () => {
+    // El duelo no se guarda para repetirlo, pero los nuevos sin Beta se juegan como siempre.
+    it.each(vx.duels.map((d) => [d.name, d] as const))('%s', (_, d) => {
+      setBeta(false);
+      try {
+        expect(plain(duelOf(d))).toEqual(d.expect);
+      } finally {
+        setBeta(true);
+      }
+    });
+  });
+
 describe('versión del motor de las peleas guardadas', () => {
   const v1fx = frozen.find(([v]) => v === 1)![1];
   const played = v1fx.combats.find((c) => c.mode === 'player' && c.expect.orders.length > 3)!;

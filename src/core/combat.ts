@@ -13,13 +13,13 @@ import {
   Fight,
   STEP,
   alive,
-  heroUnit,
   overOf,
   type FightEvent,
   type FightOrder,
   type OrderInput,
   type Unit,
 } from './fight';
+import { heroUnit } from './ficha';
 import { engineNuevo } from './motor/beta';
 import { equip } from './resolve';
 import type { GameState, Mission } from './model';
@@ -37,10 +37,10 @@ export {
   CRIT_OPEN,
   STEP,
   WARN,
-  heroUnit,
   type AbilityId,
   type Unit,
 } from './fight';
+export { combatStats, heroUnit } from './ficha';
 
 /** Si nadie ha caído del todo en este tiempo, el grupo se retira (cuenta como perder). */
 export const MAX_TIME = 90;
@@ -80,6 +80,26 @@ export interface CombatResult {
 
 /** Cuánto pesa el jefe frente a lo que pide el encargo (calibrado con `tools/calib.ts`). */
 export const FOE_TUNE = { hp: 18.4, atk: 0.555, minionHp: 2.26, minionAtk: 0.235 };
+/**
+ * Perillas de los enemigos en las peleas de la v2 (la ficha de combate, CB2): lo que multiplica a
+ * `FOE_TUNE` y su defensa (que desde la v2 quita una parte de cada golpe). De momento, como en la
+ * v1: con la ficha nueva el trío medio aguanta casi lo de antes (`npm run combate`); la
+ * recalibración hasta los objetivos es T2.2.
+ */
+export const FOE_TUNE_V2 = { hp: 1, atk: 1, minionHp: 1, minionAtk: 1, def: 2, minionDef: 1 };
+/** Las cifras de los enemigos con que se montan las peleas nuevas (según Beta). */
+function tune() {
+  const v2 = engineNuevo() >= 2;
+  const k = v2 ? FOE_TUNE_V2 : { hp: 1, atk: 1, minionHp: 1, minionAtk: 1, def: 2, minionDef: 1 };
+  return {
+    hp: FOE_TUNE.hp * k.hp,
+    atk: FOE_TUNE.atk * k.atk,
+    minionHp: FOE_TUNE.minionHp * k.minionHp,
+    minionAtk: FOE_TUNE.minionAtk * k.minionAtk,
+    def: k.def,
+    minionDef: k.minionDef,
+  };
+}
 /** Lo que pega de más una manada (ver `packUnits`). */
 export const PACK_ATK = 1.8;
 /**
@@ -96,6 +116,7 @@ export const MINION_CUT = 0.1;
  */
 export function foeUnits(boss: BossKind, diff: number, n: number): Unit[] {
   const b = BOSSES[boss];
+  const T = tune();
   const k = 0.7 + 0.15 * n;
   const out: Unit[] = [
     {
@@ -103,10 +124,10 @@ export function foeUnits(boss: BossKind, diff: number, n: number): Unit[] {
       side: 'e',
       name: b.name,
       kind: 'jefe',
-      max: Math.round(FOE_TUNE.hp * (diff + 3) * k * (b.minions ? 0.65 : 1)),
+      max: Math.round(T.hp * (diff + 3) * k * (b.minions ? 0.65 : 1)),
       hp: 0,
-      atk: FOE_TUNE.atk * diff * (0.85 + 0.1 * n),
-      def: 2,
+      atk: T.atk * diff * (0.85 + 0.1 * n),
+      def: T.def,
       every: 1.8,
       cool: 1.5,
       special: 8,
@@ -118,10 +139,10 @@ export function foeUnits(boss: BossKind, diff: number, n: number): Unit[] {
       side: 'e',
       name: t('peleas.esbirro'),
       kind: 'esbirro',
-      max: Math.round(FOE_TUNE.minionHp * (diff + 3)),
+      max: Math.round(T.minionHp * (diff + 3)),
       hp: 0,
-      atk: FOE_TUNE.minionAtk * diff,
-      def: 1,
+      atk: T.minionAtk * diff,
+      def: T.minionDef,
       every: 1.6,
       cool: 0.8 + i * 0.3,
     });
@@ -142,8 +163,9 @@ export function packUnits(boss: BossKind, diff: number, count: number, minions =
   const b = BOSSES[boss];
   const n = Math.max(1, Math.round(count));
   const m = Math.max(0, Math.round(minions));
-  const hp = FOE_TUNE.hp * (diff + 3);
-  const atk = FOE_TUNE.atk * diff * 1.05;
+  const T = tune();
+  const hp = T.hp * (diff + 3);
+  const atk = T.atk * diff * 1.05;
   const keep = Math.max(0.2, 1 - MINION_CUT * m);
   const out: Unit[] = Array.from({ length: n }, (_, i) => ({
     id: i ? `jefe-${i}` : 'jefe',
@@ -153,7 +175,7 @@ export function packUnits(boss: BossKind, diff: number, count: number, minions =
     max: Math.max(1, Math.round((hp * keep) / n)),
     hp: 0,
     atk: (atk * keep * (n > 1 ? PACK_ATK : 1)) / n,
-    def: 2,
+    def: T.def,
     every: 1.8,
     // (Que no peguen todos a la vez.)
     cool: 1.5 + i * 0.35,
@@ -168,7 +190,7 @@ export function packUnits(boss: BossKind, diff: number, count: number, minions =
       max: Math.max(1, Math.round(hp * MINION_HP)),
       hp: 0,
       atk: atk * MINION_ATK,
-      def: 1,
+      def: T.minionDef,
       every: 1.5,
       cool: 0.8 + i * 0.4,
     });
@@ -301,7 +323,7 @@ export function missionCombat(s: GameState, m: Mission, boss: BossKind): CombatS
     .map((id) => s.heroes.find((h) => h.id === id))
     .filter((h) => !!h && h.status !== 'muerto' && h.status !== 'desaparecido');
   const heroes = equip(party as NonNullable<(typeof party)[number]>[], s.fac).map((h) =>
-    heroUnit(h),
+    heroUnit(h, { fac: s.fac }),
   );
   const setup = setupCombat(`pelea-${m.id}`, boss, heroes, questFoes(boss, m.quest.challenges));
   // Cada héroe entra con la vida que le queda (la que se guarda entre peleas).

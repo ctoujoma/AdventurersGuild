@@ -209,7 +209,7 @@ for (const k of (args[1] ?? '1').split(',').map(Number)) {
   >();
   for (const b of BOSS_SENDS) {
     const boss = bossOf(b.q)!;
-    const heroes = equip(b.party, b.fac).map((h) => heroUnit(h));
+    const heroes = equip(b.party, b.fac).map((h) => heroUnit(h, { fac: b.fac }));
     let won = 0;
     let sm = 0;
     let id = 0;
