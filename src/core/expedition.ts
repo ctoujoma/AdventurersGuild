@@ -401,6 +401,21 @@ export function callBack(s: GameState, id: string): boolean {
   return true;
 }
 
+/**
+ * Se lo piensa mejor: siguen adelante desde donde van (solo si la vuelta fue por su recado; las
+ * que deciden ellos, por heridas o raciones, no). Las horas ya andadas de vuelta se cuentan como
+ * paradas (`idle`), así que la lejanía sigue en el punto en que están. Muta `s`.
+ */
+export function keepOn(s: GameState, id: string): boolean {
+  const e = s.expeditions?.find((x) => x.id === id);
+  if (!e?.turn || e.turn.why !== 'jugador' || distAt(e) <= 0) return false;
+  const lost = moved(e) - Math.round(distAt(e) * EXP_HOURS);
+  e.idle = (e.idle ?? 0) + lost;
+  delete e.turn;
+  line(e, 'camino', 'expediciones.diario.sigue');
+  return true;
+}
+
 function turnBack(e: Expedition, why: ExpTurn, hero?: Hero): void {
   e.turn = { h: e.hours, dist: distAt(e), why, idle: e.idle ?? 0 };
   line(e, 'vuelta', `expediciones.diario.vuelta.${why}`, {
