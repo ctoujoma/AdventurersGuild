@@ -49,6 +49,8 @@ export const AI_COVER = 0.4;
  */
 export const DEF_SCALE = 20;
 export const MISS = 0.05;
+/** Lo que cura «Curar» (parte de la vida entera de quien la recibe, por la Mente de quien cura). */
+export const HEAL = 0.3;
 
 export type AbilityId = 'provocar' | 'punalada' | 'bola' | 'curar' | 'andanada';
 
@@ -320,7 +322,8 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     const dt = this.dt;
     if (u.taunt) u.taunt = Math.max(0, u.taunt - dt);
     if (u.ability !== undefined) {
-      if ((u.charge ?? 0) > 0) u.charge = Math.max(0, u.charge! - dt);
+      // La Mente (desde la v2) también la recarga antes.
+      if ((u.charge ?? 0) > 0) u.charge = Math.max(0, u.charge! - dt * (u.mind ?? 1));
       else {
         u.readyFor = (u.readyFor ?? 0) + dt;
         if (this.wantsSkill(u)) this.useSkill(u);
@@ -412,7 +415,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     else if (id === 'curar') {
       const low = this.alliesOf(u).sort((a, b) => a.hp / a.max - b.hp / b.max)[0];
       if (low) {
-        const amount = Math.round(low.max * 0.35 * mind);
+        const amount = Math.round(low.max * HEAL * mind);
         const dealt = Math.min(low.max - low.hp, amount);
         low.hp = Math.min(low.max, low.hp + amount);
         this.emit({ kind: 'heal', from: u.id, to: low.id, amount, dealt });

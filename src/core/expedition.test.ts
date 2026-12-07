@@ -23,7 +23,7 @@ import type { GameState } from './model';
 import { GEAR } from '../data/items';
 import { tx } from '../textos';
 import { marchNow, replayNow } from '../ui/expedition';
-import { runCombat } from './combat';
+import { replayCombat } from './motor';
 import { Rng } from './rng';
 
 /** Una partida con veterano, comida de sobra y la sala de mapas a nivel 3 (4 por grupo). */
@@ -178,7 +178,7 @@ describe('expediciones: sucesos con decisión y peleas', () => {
       s.expeditions?.[0]?.log.find((l) => l.fight)?.fight ??
       s.reports[0]?.exp?.log.find((l) => l.fight)?.fight;
     expect(f).toBeTruthy();
-    expect(runCombat(f!.sim!.setup).won).toBe(f!.won);
+    expect(replayCombat(f!.sim!.setup).won).toBe(f!.won);
   });
 
   it('el segundo guardián del bosque es el Viejo Jabalí, con su pelea', () => {

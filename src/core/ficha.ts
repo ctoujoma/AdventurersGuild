@@ -76,7 +76,7 @@ export const FICHA = {
   hpF: 2,
   hpLvl: 4,
   /** Golpe: base por clase, más por punto de su atributo de golpe y por nivel. */
-  atk: { guerrero: 3, clerigo: 5, picaro: 2, explorador: 4, mago: 7 } as Record<ClassId, number>,
+  atk: { guerrero: 3, clerigo: 5, picaro: 2, explorador: 4, mago: 4 } as Record<ClassId, number>,
   atkAttr: 0.8,
   atkLvl: 0.8,
   /** Lo que suma al golpe cada punto de Combate de los rasgos, la moral y la armería. */
@@ -108,10 +108,10 @@ export const FICHA = {
   firstMin: 0.2,
   /** Arma: golpe fijo por llevarla y por cada punto de lo que da (bonos y mejoras). */
   arma: 0,
-  armaPow: 0.7,
+  armaPow: 0.5,
   /** Cuerpo: defensa según la pieza y por punto; vida por punto y fija. */
   cuerpoDef: { coraza: 1.5, escudo: 1.5, capa: 0.5 } as Record<string, number>,
-  cuerpoDefPow: 0.75,
+  cuerpoDefPow: 0.5,
   cuerpoHp: 2,
   cuerpoHpPow: 2,
   /** Complemento sin ventaja: lo poco que da su habilidad (por punto). */
