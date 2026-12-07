@@ -225,11 +225,13 @@ export function FightResult({ data: d, onAgain, onClose }: Props) {
             {d.rows.map((r) => (
               <tr key={r.id}>
                 <td class="fres-who">
-                  <Portrait look={r.look} marks={r.marks} scale={1} alive={false} />
-                  <span>
-                    {r.name}
-                    <small>{r.sub}</small>
-                  </span>
+                  <div>
+                    <Portrait look={r.look} marks={r.marks} scale={1} alive={false} />
+                    <span>
+                      {r.name}
+                      <small>{r.sub}</small>
+                    </span>
+                  </div>
                 </td>
                 <td class="n">
                   <small>{t('paneles.resultado.dano_corto')}</small>
@@ -240,22 +242,24 @@ export function FightResult({ data: d, onAgain, onClose }: Props) {
                   <b>{r.healed || '–'}</b>
                 </td>
                 <td class="fres-xp">
-                  {r.xp !== undefined && (
-                    <>
-                      <b>{t('paneles.resultado.exp', { n: r.xp })}</b>
-                      <small>{t('paneles.resultado.exp_corto', { n: r.xp })}</small>
-                    </>
-                  )}
-                  {r.xpBar !== undefined && (
-                    <span class="fres-bar" aria-hidden="true">
-                      <i style={{ width: `${r.xpBar * 100}%` }} />
-                    </span>
-                  )}
-                  {r.level !== undefined && (
-                    <span class="fres-chip is-bien">
-                      {t('paneles.resultado.nivel', { n: r.level })}
-                    </span>
-                  )}
+                  <div>
+                    {r.xp !== undefined && (
+                      <>
+                        <b>{t('paneles.resultado.exp', { n: r.xp })}</b>
+                        <small>{t('paneles.resultado.exp_corto', { n: r.xp })}</small>
+                      </>
+                    )}
+                    {r.xpBar !== undefined && (
+                      <span class="fres-bar" aria-hidden="true">
+                        <i style={{ width: `${r.xpBar * 100}%` }} />
+                      </span>
+                    )}
+                    {r.level !== undefined && (
+                      <span class="fres-chip is-bien">
+                        {t('paneles.resultado.nivel', { n: r.level })}
+                      </span>
+                    )}
+                  </div>
                 </td>
                 <td class="fres-state">
                   <span class={`fres-chip is-${r.state.k}`}>{r.state.text}</span>

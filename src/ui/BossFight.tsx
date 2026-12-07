@@ -302,7 +302,10 @@ export function BossFight({ fight, game, onClose, onResult }: Props) {
         setPhase('banner');
       } else if (bannerLeft > 0 && !ctl.current.paused) {
         bannerLeft -= real;
-        if (bannerLeft <= 0) setPhase('result');
+        if (bannerLeft <= 0) {
+          bannerLeft = 0;
+          setPhase('result');
+        }
       }
       fit();
       const { oy, k } = camRef.current;

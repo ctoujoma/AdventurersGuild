@@ -444,6 +444,8 @@ export function App() {
       set: (s: GameState) => commit(s),
       /** Ir a algo, como al tocar un aviso (`{ trip: id }` abre la ficha de un encargo en curso). */
       go: (g: Go) => goTo(g),
+      /** Ver una pelea guardada (las capturas de `tools/shots/combate-cara.cjs`). */
+      watch: (fight: BossFightRecord) => setWatching({ fight, dawn: false }),
     };
   });
 

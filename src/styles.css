@@ -12026,6 +12026,8 @@ div.item-count {
   z-index: 12;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: stretch;
   gap: 0;
   padding: 0;
   background: var(--ink);
@@ -12616,7 +12618,7 @@ div.item-count {
 .fres-xp small {
   display: none;
 }
-.fres-who {
+.fres-who > div {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -12626,7 +12628,7 @@ div.item-count {
   font-size: var(--t-s);
   color: var(--letra-suave);
 }
-.fres-xp {
+.fres-xp > div {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
