@@ -31,7 +31,9 @@ Foto al 7 de diciembre, por la noche. **Léelo primero; luego la tabla y el diar
 
 ### Decisiones pendientes del usuario
 
-- U1–U8 de `docs/propuesta-unificar.md` (PR #335); el orquestador recomienda la (a) en todas.
+- U1–U8 de `docs/propuesta-unificar.md` (PR #335); el orquestador recomienda la (a) en todas. El usuario
+  las contesta en la página «Unificar el Jarro» (https://claude.ai/artifact/7T2CZjemkSedQiPtfmbMHk;
+  respuestas en su base de datos, colección `respuestas`, slug `3438e8bc-9c61-4057-8f06-f30b9df8c52b`).
 
 Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
 
