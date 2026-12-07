@@ -14,7 +14,7 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
 | T1.1 · Arreglos de reglas (v2) | agente T1.1 | `claude/combate-t11-arreglos` | #329 | fusionado | Solo con Beta. `motor/v1/assault.ts` congelado; `SAVE_VERSION` 9. Duda abierta: muertes en expedición |
 | T1.2 · Cara y golpe (interfaz) | agente T1.2 | `claude/combate-t12-cara` | #328 | fusionado | Solo con Beta; lo viejo en `*Viejo.tsx`. 7 dudas en el PR |
 | T1.1b · Muertes en expedición (sobredaño) | agente T1.1b | `claude/combate-t11b-muertes` | — | en marcha | Solo con Beta. Objetivo: 1/2–2/3 de las muertes de hoy en `sim` |
-| T2.1 · Ficha de combate | agente T2.1 | `claude/combate-t21-ficha` | — | en marcha | CB2. Solo con Beta; sin interfaz (lista de pantallas para una tarea aparte) |
+| T2.1 · Ficha de combate | agente T2.1 | `claude/combate-t21-ficha` | #332 | PR abierto | CB2. Solo con Beta; `core/ficha.ts`. 8 dudas al usuario; 5 pantallas para una tarea de interfaz |
 | T2.2 · Recalibrar | — | — | — | pendiente | Tras T2.1 |
 | T3.1 · Enemigos en datos | — | — | — | pendiente | CB3 |
 | T3.2 · Clases (pasiva, ataque, respuesta) | — | — | — | pendiente | CB4, CB6, CB7, CB9. Tras T3.1 |
@@ -59,3 +59,4 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
 - 8 dic, decisión del usuario sobre las muertes en expedición con sobredaño: referencia `npm run sim`;
   con Beta, entre la mitad y dos tercios de las muertes de hoy; los que caen por sucesos siguen con la
   regla de antes hasta F4. Lanzadas T1.1b (ese ajuste) y T2.1 (ficha de combate) en paralelo.
+- 7 dic: T2.1 entregada (PR #332), revisada: sin conflictos con `main`, CI verde; sin Beta, sim/calib idénticos. Objetivo de F2 aún lejos (pelea de referencia 10–93 %, objetivo 25–85 %): es T2.2.
