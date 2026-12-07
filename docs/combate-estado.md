@@ -9,7 +9,7 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
 | Tarea | Agente | Rama | PR | Estado | Notas |
 | --- | --- | --- | --- | --- | --- |
 | T0.1 · `npm run combate` | agente T0.1 | `claude/combate-t01-medir` | #324 | PR abierto | `tools/combate.ts` (sustituye a `medir-combate.ts`); cifras en `docs/combate-cifras.md`; las 14 de la auditoría cuadran |
-| T0.2 · Versión del motor (v1 congelado) | agente T0.2 | `claude/combate-t02-version` | — | en marcha | CB10 |
+| T0.2 · Versión del motor (v1 congelado) | agente T0.2 | `claude/combate-t02-version` | #325 | PR abierto | CB10. `core/motor/` (v1 congelado, `ENGINE = 1`, selector); `SAVE_VERSION` 8; calib y sim idénticos |
 | T1.1 · Arreglos de reglas (v2) | — | — | — | pendiente | Tras F0. CB5 |
 | T1.2 · Cara y golpe (interfaz) | — | — | — | pendiente | Tras F0. Maquetas al usuario antes |
 | T2.1 · Ficha de combate | — | — | — | pendiente | CB2 |
@@ -33,3 +33,4 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
   anidar agentes: el orquestador hace de jefe de fase. Lanzadas T0.1 y
   T0.2 en paralelo, cada una desde `main`.
 - 7 dic: T0.1 entregada (PR #324), revisada: la auditoría cuadra exacta (`--modo auditoria`, 4 s). `tools/medir-combate.ts` sale del PR de docs (#323). Dudas anotadas en `docs/combate-cifras.md`.
+- 7 dic: T0.2 entregada (PR #325), revisada. Los tres PR (#323–#325) se fusionan sin conflictos entre sí. F0 hecha a falta de fusionar. Abierta con el usuario: peleas v2 mientras cambie (a: se ven distintas hasta congelar al final; b: una copia por fusión).
