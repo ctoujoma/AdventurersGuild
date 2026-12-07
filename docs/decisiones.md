@@ -704,3 +704,16 @@ Página: https://claude.ai/artifact/WaQtdS7PyuAzdXRLPLxDR5 (agente «Arte de exp
 
 **Pociones (nota del usuario):** que se usen solas (como ahora: de noche, al que está peor) pero
 que se pueda tocar una para dársela a un héroe cuando se quiera. Agente de expediciones.
+
+## 9 · Combate (6 de diciembre)
+
+Auditoría y rework del combate, decisiones **CB1–CB15**, todas **aprobadas en la opción (a)**, con
+las notas del usuario y lo acordado en [`propuesta-combate.md`](propuesta-combate.md) (§5 y §6;
+página «Combate del Jarro», https://claude.ai/artifact/LoeKt3gFnYZWtgXrBZhEXT). En corto: el motor
+decide también los encargos; cuentas nuevas (ficha común, defensa que multiplica, equipo que
+protege); intención y respuesta con clases de pasiva, ataque y respuesta; muerte solo de quien cae,
+según el sobredaño; cámara lenta al tocar; crítico como contraataque; dos filas; tácticas y
+habilidades elegidas por héroe; el motor de hoy congelado para las peleas guardadas; el visor como
+arena; motor de asedio con el campamento de bandidos como primera raid; asaltos entre jugadores con
+marca PvP o PvE; duelo en directo a medio plazo. Empezar por F0 y F1. Encargo:
+[`encargos/combate.md`](encargos/combate.md).
