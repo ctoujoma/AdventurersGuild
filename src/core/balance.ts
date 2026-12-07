@@ -841,9 +841,11 @@ export const EXP_HURT_DOWN = 3;
  * Quien cayó al suelo (vida 0) y vuelve a casa: probabilidad de que no salga adelante (con
  * clérigo, `CLERIC_SAVE`). Si cayó por un golpe en una pelea, por su sobredaño (CB5): con uno de
  * `OVER_REF`, `EXP_FALL_DEATH`; sin golpe que medir (un suceso), `EXP_DOWN_DEATH`, como antes.
+ * `EXP_FALL_DEATH` va calibrada con la partida simulada (T1.1b, decisión del usuario): con Beta,
+ * en expedición muere un ~60 % de los héroes que hoy (`npm run sim` frente a `-- --beta`).
  */
 export const EXP_DOWN_DEATH = 0.3;
-export const EXP_FALL_DEATH = 0.347;
+export const EXP_FALL_DEATH = 0.75;
 /** Si caen todos, vuelve esta parte de la mochila (el resto se queda allí). */
 export const EXP_WIPE_KEEP = 1 / 3;
 /** El clérigo cura al que está peor por la noche con esta probabilidad. */
