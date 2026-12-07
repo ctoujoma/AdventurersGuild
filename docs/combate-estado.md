@@ -11,9 +11,10 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
 | T0.1 · `npm run combate` | agente T0.1 | `claude/combate-t01-medir` | #324 | fusionado | `tools/combate.ts` (sustituye a `medir-combate.ts`); cifras en `docs/combate-cifras.md`; las 14 de la auditoría cuadran |
 | T0.2 · Versión del motor (v1 congelado) | agente T0.2 | `claude/combate-t02-version` | #325 | fusionado | CB10. `core/motor/` (v1 congelado, `ENGINE = 1`, selector); `SAVE_VERSION` 8; calib y sim idénticos |
 | Beta · interruptor del combate nuevo | orquestador | `claude/combate-beta` | #326 | fusionado | Botón en la esquina del título; `core/motor/beta.ts` |
-| T1.1 · Arreglos de reglas (v2) | agente T1.1 | `claude/combate-t11-arreglos` | #329 | PR abierto | Solo con Beta. `motor/v1/assault.ts` congelado; `SAVE_VERSION` 9. Duda abierta: muertes en expedición |
-| T1.2 · Cara y golpe (interfaz) | agente T1.2 | `claude/combate-t12-cara` | #328 | PR abierto | Solo con Beta; lo viejo en `*Viejo.tsx`. 7 dudas en el PR |
-| T2.1 · Ficha de combate | — | — | — | pendiente | CB2 |
+| T1.1 · Arreglos de reglas (v2) | agente T1.1 | `claude/combate-t11-arreglos` | #329 | fusionado | Solo con Beta. `motor/v1/assault.ts` congelado; `SAVE_VERSION` 9. Duda abierta: muertes en expedición |
+| T1.2 · Cara y golpe (interfaz) | agente T1.2 | `claude/combate-t12-cara` | #328 | fusionado | Solo con Beta; lo viejo en `*Viejo.tsx`. 7 dudas en el PR |
+| T1.1b · Muertes en expedición (sobredaño) | agente T1.1b | `claude/combate-t11b-muertes` | — | en marcha | Solo con Beta. Objetivo: 1/2–2/3 de las muertes de hoy en `sim` |
+| T2.1 · Ficha de combate | agente T2.1 | `claude/combate-t21-ficha` | — | en marcha | CB2. Solo con Beta; sin interfaz (lista de pantallas para una tarea aparte) |
 | T2.2 · Recalibrar | — | — | — | pendiente | Tras T2.1 |
 | T3.1 · Enemigos en datos | — | — | — | pendiente | CB3 |
 | T3.2 · Clases (pasiva, ataque, respuesta) | — | — | — | pendiente | CB4, CB6, CB7, CB9. Tras T3.1 |
@@ -54,3 +55,7 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
   `engineNuevo()`; dependen de #326. Al cerrar el rework se quitan el interruptor y lo viejo.
 - 8 dic: T1.2 entregada (PR #328), revisada: las versiones viejas son copia de `main`; lo nuevo en `world/`, tras `isBeta()`.
 - 8 dic: T1.1 entregada (PR #329), revisada. `main` + #328 + #329 juntos: tipos, lint y 1187 tests en verde. Con Beta apagada, sim/calib/combate idénticos a `main`. Pregunta al usuario: muertes en expedición con sobredaño (en partida, ~3 veces menos).
+- 8 dic: #328 y #329 fusionados: **F1 hecha** (todo tras Beta).
+- 8 dic, decisión del usuario sobre las muertes en expedición con sobredaño: referencia `npm run sim`;
+  con Beta, entre la mitad y dos tercios de las muertes de hoy; los que caen por sucesos siguen con la
+  regla de antes hasta F4. Lanzadas T1.1b (ese ajuste) y T2.1 (ficha de combate) en paralelo.
