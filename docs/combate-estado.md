@@ -29,5 +29,6 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
 
 ## Diario
 
-- 7 dic: docs del encargo traídos de `ccr-fd8a3e10-hj8nd5` (no estaban en `main`). Lanzadas T0.1 y
+- 7 dic: docs del encargo traídos de `ccr-fd8a3e10-hj8nd5` (no estaban en `main`). El entorno no deja
+  anidar agentes: el orquestador hace de jefe de fase. Lanzadas T0.1 y
   T0.2 en paralelo, cada una desde `main`.
