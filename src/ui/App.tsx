@@ -2305,6 +2305,10 @@ export function App() {
               audio.play('select');
               dispatch({ type: 'expBack', id: openExp.id });
             }}
+            onOn={() => {
+              audio.play('select');
+              dispatch({ type: 'expOn', id: openExp.id });
+            }}
             onChoose={(option) => {
               audio.play('select');
               const before = gameRef.current;
