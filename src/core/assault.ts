@@ -48,7 +48,6 @@ import {
   Fight,
   WARN,
   alive,
-  heroUnit,
   overOf,
   type AbilityId,
   type FightEvent,
@@ -56,6 +55,7 @@ import {
   type FightUnit,
   type OrderInput,
 } from './fight';
+import { heroUnit } from './ficha';
 import type {
   AssaultOutcome,
   Building,
@@ -217,6 +217,8 @@ export interface Defender {
   every?: number;
   ability?: AbilityId;
   ranged?: boolean;
+  /** Desde la v2, lo de su ficha de combate (`core/ficha.ts`): esquiva, crítico, ventajas, Mente. */
+  fx?: Pick<FightUnit, 'dodge' | 'crit' | 'shield' | 'brace' | 'mind'>;
 }
 
 export interface Bandit {
@@ -281,6 +283,15 @@ export function likelyStrength(s: GameState, notoriety: number): number {
 /** La semilla del asalto de esta noche: la escena en directo y el núcleo arman el mismo. */
 export const raidSeed = (s: GameState) => `asalto-${s.seed}-${s.day}`;
 
+/** Lo de la ficha (v2) que pasa del héroe a su defensor. */
+const fxOf = (u: FightUnit): NonNullable<Defender['fx']> => ({
+  dodge: u.dodge,
+  crit: u.crit,
+  mind: u.mind,
+  ...(u.shield ? { shield: u.shield } : {}),
+  ...(u.brace ? { brace: u.brace } : {}),
+});
+
 /** Prepara el asalto con lo que hay en casa esta noche. */
 export function assaultSetup(s: GameState, strength: number, rng: Rng): AssaultSetup {
   const graph = raidGraph(s.building);
@@ -311,7 +322,7 @@ export function assaultSetup(s: GameState, strength: number, rng: Rng): AssaultS
     const k = sleepers.indexOf(h);
     const bed = beds[Math.floor((k * beds.length) / Math.max(1, sleepers.length))];
     // Las mismas cuentas que contra los jefes; los de guardia, vestidos y armados.
-    const u = heroUnit({ ...armed[i]!, id: h.id, name: h.name });
+    const u = heroUnit({ ...armed[i]!, id: h.id, name: h.name }, { fac: s.fac });
     return {
       id: h.id,
       power: u.atk + (armedUp ? GUARD_BONUS : 0),
@@ -322,6 +333,7 @@ export function assaultSetup(s: GameState, strength: number, rng: Rng): AssaultS
       every: u.every,
       ability: u.ability,
       ranged: u.ranged,
+      ...(u.dodge !== undefined ? { fx: fxOf(u) } : {}),
       at: guard ? door : vault ? vaultRoom! : (bed?.id ?? salon),
       guard,
       ...(vault ? { vault } : {}),
@@ -438,6 +450,7 @@ function fighters(setup: AssaultSetup): Fighter[] {
       ranged: !!d.ranged,
       ability: d.ability,
       charge: d.ability ? ABILITIES[d.ability].every * 0.6 : 0,
+      ...d.fx,
     })),
     ...setup.bandits.map((b, i): Fighter => ({
       ...base,

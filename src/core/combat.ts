@@ -13,13 +13,13 @@ import {
   Fight,
   STEP,
   alive,
-  heroUnit,
   overOf,
   type FightEvent,
   type FightOrder,
   type OrderInput,
   type Unit,
 } from './fight';
+import { heroUnit } from './ficha';
 import { engineNuevo } from './motor/beta';
 import { equip } from './resolve';
 import type { GameState, Mission } from './model';
@@ -37,10 +37,10 @@ export {
   CRIT_OPEN,
   STEP,
   WARN,
-  heroUnit,
   type AbilityId,
   type Unit,
 } from './fight';
+export { combatStats, heroUnit } from './ficha';
 
 /** Si nadie ha caído del todo en este tiempo, el grupo se retira (cuenta como perder). */
 export const MAX_TIME = 90;
@@ -301,7 +301,7 @@ export function missionCombat(s: GameState, m: Mission, boss: BossKind): CombatS
     .map((id) => s.heroes.find((h) => h.id === id))
     .filter((h) => !!h && h.status !== 'muerto' && h.status !== 'desaparecido');
   const heroes = equip(party as NonNullable<(typeof party)[number]>[], s.fac).map((h) =>
-    heroUnit(h),
+    heroUnit(h, { fac: s.fac }),
   );
   const setup = setupCombat(`pelea-${m.id}`, boss, heroes, questFoes(boss, m.quest.challenges));
   // Cada héroe entra con la vida que le queda (la que se guarda entre peleas).

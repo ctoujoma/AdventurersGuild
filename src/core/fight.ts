@@ -18,7 +18,6 @@
  * referencia (`peleas.test.ts`) lo comprueban.
  */
 import type { ClassId } from './party';
-import { attr, skill, type Member } from './party';
 import { Rng } from './rng';
 import { t } from '../textos';
 
@@ -43,6 +42,14 @@ export const COVERED = 0.3;
 /** Si el jugador no se cubre ante un aviso, la IA se cubre a tiempo esta parte de las veces. */
 export const AI_COVER = 0.4;
 
+/**
+ * Desde la v2 (CB2): la defensa quita una parte de cada golpe, `golpe × DEF_SCALE / (DEF_SCALE +
+ * defensa)` (con 5, un 20 %; con 10, un 33 %), y cada golpe puede fallar (`MISS`, todos) o
+ * esquivarse (la esquiva de quien lo recibe, `FightUnit.dodge`, de su Destreza).
+ */
+export const DEF_SCALE = 20;
+export const MISS = 0.05;
+
 export type AbilityId = 'provocar' | 'punalada' | 'bola' | 'curar' | 'andanada';
 
 /** Nombre y texto de una habilidad (`peleas.habilidades.<id>`). */
@@ -60,14 +67,6 @@ export const ABILITIES: Record<
   bola: { cls: 'mago', every: 14, ...ability('bola') },
   curar: { cls: 'clerigo', every: 12, ...ability('curar') },
   andanada: { cls: 'explorador', every: 10, ...ability('andanada') },
-};
-
-const ABILITY_OF: Record<ClassId, AbilityId> = {
-  guerrero: 'provocar',
-  picaro: 'punalada',
-  mago: 'bola',
-  clerigo: 'curar',
-  explorador: 'andanada',
 };
 
 /** Los de casa (héroes y trabajadores) y los de fuera (jefes, esbirros, bandidos, el ladrón). */
@@ -108,6 +107,17 @@ export interface FightUnit {
    * sale la probabilidad de morir de quien cae (`deathOdds`, `core/balance.ts`).
    */
   over?: number;
+  // Desde la v2, de la ficha de combate (`core/ficha.ts`); sin ellas, como en la v1.
+  /** Probabilidad de esquivar un golpe (aparte de `MISS`). */
+  dodge?: number;
+  /** Probabilidad de que tras su golpe quede la ocasión de crítico (sin ella, `CRIT_OPEN`). */
+  crit?: number;
+  /** Parte del daño que se quita (la ventaja de guardia). */
+  shield?: number;
+  /** Parte del daño del golpe fuerte que se quita (amuleto). */
+  brace?: number;
+  /** Lo que multiplica sus habilidades y sus curas (Mente). */
+  mind?: number;
 }
 
 /** Un héroe, un jefe o un esbirro, con nombre (las peleas de jefe se guardan así). */
@@ -130,33 +140,6 @@ export const skillCharge = (u: FightUnit) =>
 /** Tiene abierta la ocasión de crítico y aún no la ha cogido: ¡ahora! */
 export const critReady = (u: FightUnit) => alive(u) && !!u.critOpen && !u.critTaken;
 
-/** Lo que pesa un héroe en la pelea: de sus atributos, su nivel y su clase. */
-export function heroUnit(h: Member & { id: string; name: string }): Unit {
-  const ranged = h.cls === 'mago' || h.cls === 'explorador';
-  const power =
-    h.cls === 'mago' || h.cls === 'clerigo'
-      ? Math.max(skill(h, 'Arcano', true), skill(h, 'Combate', true))
-      : skill(h, 'Combate', true);
-  const extraHp = h.cls === 'guerrero' ? 16 : h.cls === 'clerigo' ? 6 : 0;
-  const every = { guerrero: 1.3, picaro: 1.0, mago: 1.6, clerigo: 1.5, explorador: 1.1 }[h.cls];
-  const ability = ABILITY_OF[h.cls];
-  return {
-    id: h.id,
-    side: 'h',
-    name: h.name,
-    kind: h.cls,
-    max: 30 + 5 * attr(h, 'F', true) + 4 * (h.lvl - 1) + extraHp,
-    hp: 0,
-    atk: 2 + power * 0.8,
-    def: h.cls === 'guerrero' ? 3 : h.cls === 'clerigo' ? 2 : 1,
-    every,
-    cool: every * 0.5,
-    ability,
-    charge: ABILITIES[ability].every * 0.6,
-    ranged,
-  };
-}
-
 /** Órdenes del jugador, con el paso en que se dieron (para repetir la pelea igual). */
 export type FightOrder = { step: number; who: string } & (
   | { kind: 'target'; to: string }
@@ -176,6 +159,8 @@ export type OrderInput<O extends FightOrder> = O extends FightOrder ? Omit<O, 's
 export type FightEvent =
   /** Un golpe: lo que quita (`amount`) y lo que había de vida para quitar (`dealt`). */
   | { kind: 'hit'; from: string; to: string; amount: number; dealt: number; crit: boolean }
+  /** Desde la v2, un golpe que no entra: falla (`dodge` false) o lo esquiva quien lo recibe. */
+  | { kind: 'miss'; from: string; to: string; dodge: boolean }
   /** Cae; `over`: el sobredaño del golpe que le tumbó (puntos por debajo de 0; CB5). */
   | { kind: 'down'; from: string; to: string; over?: number }
   | { kind: 'skill'; from: string; skill: AbilityId }
@@ -211,6 +196,13 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
    * usan en cuanto están listas (sin jugador); si no, las que maneja el jugador se lanzan solas
    * al cabo de `AUTO_SKILL`.
    */
+  /**
+   * Con qué reglas pelea (la versión del motor): desde la 2, defensa que multiplica, fallos,
+   * esquivas y las ventajas de la ficha. Solo el ladrón (`clockDuel`) juega aún las de la 1 con
+   * Beta apagada; el resto de peleas de la v1 van a su copia congelada (`motor/v1/`).
+   */
+  protected rules = 2;
+
   constructor(
     readonly units: U[],
     rng: Rng,
@@ -340,11 +332,19 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     u.cool += u.every;
     const to = this.targetOf(u);
     if (!to) return;
+    if (this.rules >= 2) {
+      // Falla (todos, a veces) o lo esquiva quien lo recibe (su Destreza).
+      const r = this.rng.next();
+      if (r < MISS + (to.dodge ?? 0)) {
+        this.emit({ kind: 'miss', from: u.id, to: to.id, dodge: r >= MISS });
+        return;
+      }
+    }
     const crit = this.crit(u);
     const raw = u.atk * this.boost(u) * (0.85 + this.rng.next() * 0.3) * (crit ? CRIT_MULT : 1);
     this.hit(u, to, raw, crit);
     // Tras su golpe, a veces queda la ocasión de un crítico en el siguiente.
-    if (this.chances(u) && alive(u) && this.rng.chance(CRIT_OPEN)) {
+    if (this.chances(u) && alive(u) && this.rng.chance(u.crit ?? CRIT_OPEN)) {
       u.critOpen = true;
       this.emit({ kind: 'chance', from: u.id });
     }
@@ -365,7 +365,9 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     // se cubre a veces, como sin jugador (haberse cubierto antes no le quita la suya).
     const covered = this.covered || this.aiCover;
     this.emit({ kind: 'special', from: u.id, covered });
-    for (const h of this.foesOf(u)) this.hit(u, h, u.atk * 1.1 * (covered ? COVERED : 1), false);
+    const raw = u.atk * 1.1 * (covered ? COVERED : 1);
+    // El amuleto quita parte del golpe fuerte (`brace`, desde la v2).
+    for (const h of this.foesOf(u)) this.hit(u, h, raw * (1 - (h.brace ?? 0)), false);
     this.covered = false;
   }
 
@@ -398,16 +400,19 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     u.readyFor = 0;
     this.emit({ kind: 'skill', from: u.id, skill: id });
     const to = this.targetOf(u);
+    // La Mente (desde la v2) da más peso a habilidades y curas.
+    const mind = u.mind ?? 1;
     if (id === 'provocar') u.taunt = 6;
-    else if (id === 'punalada' && to) this.hit(u, to, u.atk * 3, false);
+    else if (id === 'punalada' && to) this.hit(u, to, u.atk * 3 * mind, false);
     else if (id === 'andanada' && to) {
-      this.hit(u, to, u.atk * 1.1, false);
-      if (alive(to)) this.hit(u, to, u.atk * 1.1, false);
-    } else if (id === 'bola') for (const f of this.foesOf(u)) this.hit(u, f, u.atk * 1.4, false);
+      this.hit(u, to, u.atk * 1.1 * mind, false);
+      if (alive(to)) this.hit(u, to, u.atk * 1.1 * mind, false);
+    } else if (id === 'bola')
+      for (const f of this.foesOf(u)) this.hit(u, f, u.atk * 1.4 * mind, false);
     else if (id === 'curar') {
       const low = this.alliesOf(u).sort((a, b) => a.hp / a.max - b.hp / b.max)[0];
       if (low) {
-        const amount = Math.round(low.max * 0.35);
+        const amount = Math.round(low.max * 0.35 * mind);
         const dealt = Math.min(low.max - low.hp, amount);
         low.hp = Math.min(low.max, low.hp + amount);
         this.emit({ kind: 'heal', from: u.id, to: low.id, amount, dealt });
@@ -417,7 +422,11 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
 
   protected hit(from: U, to: U, raw: number, crit: boolean): void {
     const def = to.def + (to.taunt ? 3 : 0);
-    const amount = Math.max(1, Math.round(raw - def * 0.5));
+    // v2: la defensa quita una parte (y la guardia, otra); v1 (el ladrón sin Beta): resta fija.
+    const amount =
+      this.rules >= 2
+        ? Math.max(1, Math.round(((raw * DEF_SCALE) / (DEF_SCALE + def)) * (1 - (to.shield ?? 0))))
+        : Math.max(1, Math.round(raw - def * 0.5));
     const dealt = Math.min(to.hp, amount);
     to.hp = Math.max(0, to.hp - amount);
     this.emit({ kind: 'hit', from: from.id, to: to.id, amount, dealt, crit });
@@ -453,18 +462,21 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
 /**
  * Uno contra uno con reloj (el ladrón): si `a` tumba a `b` antes de `limit` segundos, gana; si
  * no, `b` se escapa. Sin habilidades ni ocasiones de crítico; solo `a` mete críticos, a veces.
+ * `engine`: las reglas (la 1 con Beta apagada; desde la 2, defensa que multiplica, fallos y la
+ * ficha: el crítico de `a` sale de su ficha, como el de la IA en las otras peleas).
  */
 export function clockDuel(
   a: FightUnit,
   b: FightUnit,
   seed: string,
   limit: number,
+  engine = 1,
 ): {
   won: boolean;
   t: number;
   hits: { t: number; by: 'a' | 'b'; amount: number; crit?: boolean }[];
 } {
-  const d = new ClockDuel(a, b, seed, limit);
+  const d = new ClockDuel(a, b, seed, limit, engine);
   d.run();
   return { won: d.result!.won, t: d.t, hits: d.hits };
 }
@@ -477,6 +489,7 @@ class ClockDuel extends Fight<FightUnit, never, { won: boolean }> {
     b: FightUnit,
     seed: string,
     private limit: number,
+    engine: number,
   ) {
     super(
       [
@@ -487,6 +500,7 @@ class ClockDuel extends Fight<FightUnit, never, { won: boolean }> {
       [],
       true,
     );
+    this.rules = engine;
   }
 
   /** Segundos, contados en décimas para no arrastrar decimales. */
@@ -517,7 +531,8 @@ class ClockDuel extends Fight<FightUnit, never, { won: boolean }> {
   }
 
   protected crit(u: FightUnit): boolean {
-    return u.side === 'h' && this.rng.chance(CRIT);
+    if (u.side !== 'h') return false;
+    return this.rng.chance(this.rules >= 2 ? (u.crit ?? CRIT_OPEN) * AI_CRIT : CRIT);
   }
 
   protected chances(): boolean {

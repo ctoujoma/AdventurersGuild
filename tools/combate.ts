@@ -168,7 +168,7 @@ function kitOf(cls: ClassId, lvl: number): Gear {
 }
 
 const BASE = newGame('combate');
-const unidad = (h: Hero) => heroUnit(equip([h], BASE.fac)[0]!);
+const unidad = (h: Hero) => heroUnit(equip([h], BASE.fac)[0]!, { fac: BASE.fac });
 const grupo = (t: readonly ClassId[], k: number, lvl: number, kit: boolean, tope = ATTR_MAX) =>
   t.map((c, j) => hero(c, k * 7 + j, lvl, kit, tope));
 

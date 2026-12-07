@@ -159,6 +159,16 @@ export function skill(m: Member, s: SkillId, includeHidden = false): number {
   return Math.max(0, v);
 }
 
+/**
+ * Lo que suman a una habilidad la moral y los rasgos (sin atributos, nivel ni equipo): la ficha de
+ * combate (`core/ficha.ts`) lo lleva aparte al golpe.
+ */
+export function skillMods(m: Member, s: SkillId, includeHidden = false): number {
+  let v = moraleMod(m);
+  for (const t of known(m, includeHidden)) v += TRAIT_EFFECTS[t.id]?.skills?.[s] ?? 0;
+  return v;
+}
+
 /** Probabilidad de superar un desafío con la fuerza sumada del grupo. */
 export function chance(power: number, diff: number): number {
   return clamp(0.5 + (power - diff) * 0.09, 0.05, 0.95);

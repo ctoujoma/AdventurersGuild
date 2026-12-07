@@ -701,7 +701,7 @@ export function battleSetup(
 ): CombatSetup {
   const up = standing(e, s);
   const party = [...up, ...(e.guest ? [e.guest] : [])];
-  const units = equip(party, s.fac).map((h) => heroUnit(h));
+  const units = equip(party, s.fac).map((h) => heroUnit(h, { fac: s.fac }));
   // Lo que pide la pelea, en la escala de los desafíos (suma del grupo); ver `EXP_FOE`.
   const n = Math.max(1, party.length);
   // Cada pelea, su enemigo: más o menos fuerte (`roll`, de 0 a 1), para que no esté decidida.
