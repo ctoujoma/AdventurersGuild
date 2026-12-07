@@ -678,6 +678,8 @@ resultado:
   derrota: "You fall back"
   cae: "{enemigo, mayus} has fallen · {tiempo}"
   sigue: "{enemigo, mayus} still stands ({pct} % left) · {tiempo}"
+  contra: "Against {enemigo} · {tiempo}"
+  contra_queda: "Against {enemigo}, still at {pct} % health · {tiempo}"
   destaco: "Standout"
   # Por qué destacó: más daño o más curas, y si dio el golpe final.
   motivo: "{final, select, si {Final blow · } other {}}{por, select, curas {Most healing} other {Most damage}}"

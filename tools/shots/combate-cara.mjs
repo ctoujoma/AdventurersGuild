@@ -21,15 +21,27 @@ mkdirSync(out, { recursive: true });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Partida nueva; la cara nueva va detrás del interruptor Beta (encendido, salvo `beta=false`). */
-async function fresh(browser, beta = true) {
+async function fresh(browser, beta = true, extra = {}) {
   const page = await browser.newPage({ locale: 'es-ES', viewport: vp, deviceScaleFactor: 1 });
   page.on('pageerror', (e) => console.log('PAGEERROR', e.stack));
-  await page.addInitScript((beta) => {
-    localStorage.setItem(
-      'jarro:ajustes',
-      JSON.stringify({ music: 0, sfx: 0, ambient: 0, speed: 1, pace: 1, tester: true, beta }),
-    );
-  }, beta);
+  await page.addInitScript(
+    ([beta, extra]) => {
+      localStorage.setItem(
+        'jarro:ajustes',
+        JSON.stringify({
+          music: 0,
+          sfx: 0,
+          ambient: 0,
+          speed: 1,
+          pace: 1,
+          tester: true,
+          beta,
+          ...extra,
+        }),
+      );
+    },
+    [beta, extra],
+  );
   await page.goto(`http://localhost:${port}/#debug`);
   await wait(4000);
   await page.mouse.click(vp.width / 2, vp.height / 2);
@@ -53,56 +65,62 @@ async function fresh(browser, beta = true) {
   return page;
 }
 
-/** Cuatro héroes (uno de cada clase), sanos y en casa, al nivel dado. */
-async function party(page, lvl) {
-  await page.evaluate((lvl) => {
-    const g = window.__game;
-    const s = g.get();
-    const CLS = ['guerrero', 'mago', 'clerigo', 'picaro'];
-    const NAMES = ['Telmo', 'Quiteria', 'Casilda', 'Bruno'];
-    const SEX = ['m', 'f', 'f', 'm'];
-    const base = s.heroes[0] ?? s.candidates[0];
-    const heroes = CLS.map((cls, i) => ({
-      ...base,
-      ...(s.heroes[i] ?? {}),
-      id: `prueba${i}`,
-      seed: `prueba-${i}`,
-      name: NAMES[i],
-      sex: SEX[i],
-      cls,
-      lvl,
-      xp: 60,
-      hp: 1,
-      status: 'ok',
-      days: 0,
-      job: undefined,
-      guard: false,
-    }));
-    g.set({ ...s, heroes });
-  }, lvl);
+/** Cuatro héroes (uno de cada clase), en casa, al nivel y con la vida dados. */
+async function party(page, lvl, hp = 1) {
+  await page.evaluate(
+    ([lvl, hp]) => {
+      const g = window.__game;
+      const s = g.get();
+      const CLS = ['guerrero', 'mago', 'clerigo', 'picaro'];
+      const NAMES = ['Telmo', 'Quiteria', 'Casilda', 'Bruno'];
+      const SEX = ['m', 'f', 'f', 'm'];
+      const base = s.heroes[0] ?? s.candidates[0];
+      const heroes = CLS.map((cls, i) => ({
+        ...base,
+        ...(s.heroes[i] ?? {}),
+        id: `prueba${i}`,
+        seed: `prueba-${i}`,
+        name: NAMES[i],
+        sex: SEX[i],
+        cls,
+        lvl,
+        xp: 60,
+        hp,
+        status: 'ok',
+        days: 0,
+        job: undefined,
+        guard: false,
+      }));
+      g.set({ ...s, heroes });
+    },
+    [lvl, hp],
+  );
   await wait(300);
 }
 
 /** Un grupo ante la bestia de Hondogrís, esperando a que el jugador diga (y «Ver la pelea»). */
-async function boss(page, diff) {
-  await page.evaluate((diff) => {
-    const g = window.__game;
-    const s = g.get();
-    const q = s.quests[0];
-    const quest = {
-      ...q,
-      id: 'q-prueba',
-      chain: { id: 'hondogris', step: 3 },
-      place: 'el vado',
-      challenges: q.challenges.map((c) => ({ ...c, diff })),
-    };
-    const heroIds = s.heroes.slice(0, 4).map((h) => h.id);
-    const heroes = s.heroes.map((h) => (heroIds.includes(h.id) ? { ...h, status: 'mision' } : h));
-    const m = { id: 'm-prueba', quest: { ...quest, days: 1 }, heroIds, daysLeft: 1 };
-    g.set({ ...s, heroes, missions: [m], clock: 0 });
-    // Al acabar lo suyo, llegan ante el jefe y esperan (el aviso sale solo).
-    g.dispatch({ type: 'tick', to: 86400 * 0.98 });
-  }, diff);
+async function boss(page, diff, n = 4) {
+  await page.evaluate(
+    ([diff, n]) => {
+      const g = window.__game;
+      const s = g.get();
+      const q = s.quests[0];
+      const quest = {
+        ...q,
+        id: 'q-prueba',
+        chain: { id: 'hondogris', step: 3 },
+        place: 'el vado',
+        challenges: q.challenges.map((c) => ({ ...c, diff })),
+      };
+      const heroIds = s.heroes.slice(0, n).map((h) => h.id);
+      const heroes = s.heroes.map((h) => (heroIds.includes(h.id) ? { ...h, status: 'mision' } : h));
+      const m = { id: 'm-prueba', quest: { ...quest, days: 1 }, heroIds, daysLeft: 1 };
+      g.set({ ...s, heroes, missions: [m], clock: 0 });
+      // Al acabar lo suyo, llegan ante el jefe y esperan (el aviso sale solo).
+      g.dispatch({ type: 'tick', to: 86400 * 0.98 });
+    },
+    [diff, n],
+  );
   await wait(800);
   await page
     .getByRole('button', { name: /Ver la pelea/ })
@@ -171,8 +189,8 @@ async function until(page, fn, ms = 60000) {
 
   if (parts.includes('derrota')) {
     const page = await fresh(browser);
-    await party(page, 2);
-    await boss(page, 9);
+    await party(page, 1, 0.4);
+    await boss(page, 9, 2);
     await until(page, () => (window.__combat?.t ?? 0) > 2);
     await page.keyboard.press('s');
     await until(page, () => !!document.querySelector('.fres'), 20000);
@@ -215,33 +233,35 @@ async function until(page, fn, ms = 60000) {
   }
 
   if (parts.includes('asalto')) {
-    const page = await fresh(browser);
+    // A la antigua (`classicTime`), como `asalto.mjs`: «Anochecer» y luego «Cerrar».
+    const page = await fresh(browser, true, { classicTime: true });
     await party(page, 4);
     await page.evaluate(() => {
       const g = window.__game;
       const s = g.get();
-      g.set({ ...s, raid: { day: s.day, band: 'los Hermanos Cuervo', strength: 9, warned: true } });
+      g.set({
+        ...s,
+        tips: ['*'],
+        truce: 0,
+        raid: { day: s.day, band: 'Los Cuervos', strength: 9, warned: true },
+      });
     });
-    await wait(300);
-    await page.evaluate(() => {
-      const b = [...document.querySelectorAll('button')].find((x) =>
-        /Cerrar el día|Acabar el día|Terminar|Dormir/.test(x.textContent ?? ''),
-      );
-      b?.click();
-    });
-    await until(page, () => !!document.querySelector('.raid-hud .fchip'), 40000);
-    await wait(9000);
-    await shot(page, 'e-asalto');
-    // Arrastrar la vista: la cámara deja de seguir.
-    const c = page.locator('.stage canvas').first();
-    const box = await c.boundingBox();
-    if (box) {
-      await page.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.6);
-      await page.mouse.down();
-      await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.5, { steps: 8 });
-      await page.mouse.up();
+    await wait(600);
+    for (const name of ['Anochecer', 'Cerrar']) {
+      await page
+        .locator(`button.endday:has-text("${name}")`)
+        .first()
+        .click({ timeout: 5000 })
+        .catch(() => console.log('sin botón', name));
+      await wait(600);
     }
-    await wait(700);
+    // La cámara sigue la pelea (con su sala en el aviso de abajo).
+    await until(page, () => !!document.querySelector('.raid-cam span'), 60000);
+    await wait(600);
+    await shot(page, 'e-asalto');
+    // «Mirar libre» (o arrastrar la vista): la cámara deja de seguir y sale «Seguir la pelea».
+    await page.getByRole('button', { name: 'Mirar libre' }).click();
+    await wait(300);
     await shot(page, 'e-asalto-libre');
     await page.close();
   }

@@ -683,6 +683,8 @@ resultado:
   derrota: "Os retiráis"
   cae: "{enemigo, mayus} ha caído · {tiempo}"
   sigue: "{enemigo, mayus} sigue en pie (le queda un {pct} %) · {tiempo}"
+  contra: "Contra {enemigo} · {tiempo}"
+  contra_queda: "Contra {enemigo}, con un {pct} % de vida todavía · {tiempo}"
   destaco: "Quién destacó"
   # Por qué destacó: más daño o más curas, y si dio el golpe final.
   motivo: "{final, select, si {Golpe final · } other {}}{por, select, curas {{sexo, select, f {La que más curó} other {El que más curó}}} other {Más daño}}"

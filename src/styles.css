@@ -13236,6 +13236,22 @@ div.item-count {
     right: 8px;
     bottom: 8px;
   }
+  /* Los mandos, en una fila (la ayuda, pequeña). */
+  .fctl {
+    flex-wrap: nowrap;
+    gap: 5px;
+  }
+  .fctl .btn {
+    padding: 0 8px;
+  }
+  .fctl .fctl-ico {
+    width: 30px;
+    flex: none;
+  }
+  /* El resultado deja ver la escena encima (la pelea se encuadra en lo que queda). */
+  .fight.is-result {
+    padding-bottom: 56vh;
+  }
 }
 /* Móvil tumbado (poca altura): sin notas ni el hueco de F3 para que la escena respire. */
 @media (orientation: landscape) and (max-height: 520px) {

@@ -1971,7 +1971,14 @@ export function App() {
               onClosePeek={() => setPeekTips(false)}
             />
           )}
-        {!wide && !panel && !game.over && !works.pick && !works.planning && dayBar}
+        {!wide &&
+          !panel &&
+          !game.over &&
+          !works.pick &&
+          !works.planning &&
+          // En el asalto en directo con la cara nueva, el aviso de la cámara va ahí.
+          !(raidLive && settings.beta) &&
+          dayBar}
         {panel === 'tablon' && (
           <Panel
             title={t('pantallas.app.tablon_de_encargos')}

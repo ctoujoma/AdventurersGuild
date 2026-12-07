@@ -134,9 +134,14 @@ export function resultOf(x: Input): ResultData {
         }
       : undefined;
   const time = clock(x.seconds);
+  // El jefe es uno; los de una expedición o un encargo pueden ser varios («Alimañas»): sin verbo.
+  const many = !!f.foe;
   const sub = x.won
-    ? t('paneles.resultado.cae', { enemigo: x.foe, tiempo: time })
-    : t('paneles.resultado.sigue', {
+    ? t(many ? 'paneles.resultado.contra' : 'paneles.resultado.cae', {
+        enemigo: x.foe,
+        tiempo: time,
+      })
+    : t(many ? 'paneles.resultado.contra_queda' : 'paneles.resultado.sigue', {
         enemigo: x.foe,
         pct: Math.max(1, Math.round(foesLeft(x.units) * 100)),
         tiempo: time,
@@ -164,7 +169,9 @@ export function resultOf(x: Input): ResultData {
         .filter(
           (c) =>
             typeof c.t === 'string' ||
-            !/^informes\.(sube_nivel|chip_herida|chip_herido|chip_grave)$/.test(c.t.k),
+            !/^informes\.(sube_nivel|chip_herida|chip_herido|chip_grave|chip_desaparecido|chip_caido)$/.test(
+              c.t.k,
+            ),
         )
         .map((c) => ({
           text: tx(c.t),
