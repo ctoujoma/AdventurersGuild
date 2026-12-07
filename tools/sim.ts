@@ -22,6 +22,7 @@ import { vaultFull, vaultOf } from '../src/core/vault';
 import { settleWalks } from '../src/core/workers';
 import { roughNight } from '../src/core/sky';
 import { slotOf } from '../src/core/gear';
+import { setBeta } from '../src/core/motor/beta';
 import { idText } from '../src/textos';
 import {
   canExpedition,
@@ -33,6 +34,11 @@ import {
 } from '../src/core/expedition';
 
 declare const process: { argv: string[] };
+
+// Sin `--beta`, como el juego con Beta apagada (motor v1); con `--beta`, el combate nuevo.
+setBeta(process.argv.includes('--beta'));
+/** Los argumentos sin las opciones (`--…`). */
+const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 
 interface Strategy {
   name: string;
@@ -329,9 +335,9 @@ function tracked(s: GameState, st: Strategy, acc: Rooms): GameState {
   return next;
 }
 
-const N = Number(process.argv[2] ?? 300);
+const N = Number(args[0] ?? 300);
 const pct = (n: number, d: number) => `${((100 * n) / Math.max(1, d)).toFixed(0)} %`;
-const FREE_DAYS = Number(process.argv[3] ?? 40);
+const FREE_DAYS = Number(args[1] ?? 40);
 const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
 
 console.log(`Simulando ${N} partidas por estrategia…\n`);

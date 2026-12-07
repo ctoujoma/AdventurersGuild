@@ -11,7 +11,7 @@
  */
 import { P } from '../../art/palette';
 import { tinyDigits } from '../../art/digits';
-import { raidLog, type Assault } from '../../core/assault';
+import { raidLog, type AssaultRun } from '../../core/assault';
 import type { AbilityId } from '../../core/fight';
 import type { RaidEntry, RaidPlan } from '../../core/model';
 import { BANDIT_TYPES, banditLook } from '../battle';
@@ -23,6 +23,7 @@ import { PATIO_W, floorY, interior, type RoomsLayout } from './layout';
 import type { Place } from './people';
 import { RaidFx, type FxKind } from './raidFx';
 import type { View } from './view3d';
+import { isBeta } from '../../core/motor/beta';
 
 type HitStep = Extract<RaidEntry, { kind: 'hit' }>;
 type FallStep = Extract<RaidEntry, { kind: 'down' }>;
@@ -162,7 +163,7 @@ export class RaidShow {
     private crowd: Crowd,
     private hooks: RaidHooks,
     /** El asalto en marcha, si se juega en directo. */
-    readonly live: Assault | null = null,
+    readonly live: AssaultRun | null = null,
   ) {
     this.fx = new RaidFx((id) => this.crowd.where(id));
     this.log = raidLog(plan);
@@ -291,8 +292,52 @@ export class RaidShow {
     return { x: w.x - dir * 8, y: w.y - 25, floor: w.floor, down: false, seed, dir };
   }
 
-  /** Dónde mirar: el grupo de bandidos que sigue en pie (o null si ya no queda ninguno). */
-  focus(): { x: number; y: number } | null {
+  /**
+   * En directo: las peleas de ahora, una por sala con bandidos y de los nuestros despiertos, la más
+   * cercana a la cámara del tesoro primero (usuario, 7 de diciembre), con dónde mirar.
+   */
+  brawls(): { node: string; x: number; y: number }[] {
+    const live = this.live;
+    if (!live || live.result) return [];
+    const here = (u: {
+      node: string;
+      to: string | null;
+      down: boolean;
+      gone: boolean;
+      hp: number;
+    }) => !u.to && !u.down && !u.gone && u.hp > 0;
+    const out: { node: string; x: number; y: number; rank: number }[] = [];
+    const nodes = new Set(
+      live
+        .bands()
+        .filter(here)
+        .map((b) => b.node),
+    );
+    for (const node of nodes) {
+      if (!live.defs().some((d) => here(d) && d.awake && d.node === node)) continue;
+      const at = live
+        .bands()
+        .filter((b) => here(b) && b.node === node)
+        .map((b) => this.crowd.where(b.id))
+        .filter((w): w is NonNullable<typeof w> => !!w && !w.down);
+      if (!at.length) continue;
+      const x = at.reduce((a, w) => a + w.x, 0) / at.length;
+      const y = at.reduce((a, w) => a + w.y, 0) / at.length;
+      const rank = node === 'fuera' ? -2 : node === 'patio' ? -1 : this.plan.route.indexOf(node);
+      out.push({ node, x, y: y - 20, rank });
+    }
+    return out.sort((a, b) => b.rank - a.rank).map(({ node, x, y }) => ({ node, x, y }));
+  }
+
+  /**
+   * Dónde mirar: la pelea más cercana a la cámara del tesoro (o la que se prefiera, si sigue); si
+   * no hay ninguna, el grupo de bandidos que sigue en pie (o null si ya no queda ninguno).
+   */
+  focus(prefer?: string | null): { x: number; y: number } | null {
+    // Con Beta apagada, como antes: el primer bandido en pie.
+    const fs = isBeta() ? this.brawls() : [];
+    const f = fs.find((x) => x.node === prefer) ?? fs[0];
+    if (f) return f;
     for (const id of this.slot.keys()) {
       if (!isBandit(id)) continue;
       const w = this.crowd.where(id);

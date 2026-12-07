@@ -17,10 +17,13 @@ interface Props {
   onNew: () => void;
   onSaves: () => void;
   onSettings: () => void;
+  /** Beta: el combate nuevo, en pruebas (botón de la esquina). */
+  beta: boolean;
+  onBeta: () => void;
 }
 
 /** Pantalla de título sobre un paisaje de noche (sin la taberna): el rótulo cae con un golpe seco. */
-export function Title({ saved, onContinue, onNew, onSaves, onSettings }: Props) {
+export function Title({ saved, onContinue, onNew, onSaves, onSettings, beta, onBeta }: Props) {
   const [confirm, setConfirm] = useState(false);
   const [news, setNews] = useState(() => unseenNews(NEWS, loadSeenNews()));
   // U17: las novedades, en una cinta bajo la versión que se abre al tocar (no encima del logo).
@@ -44,6 +47,14 @@ export function Title({ saved, onContinue, onNew, onSaves, onSettings }: Props) 
   return (
     <div class="title-screen">
       <TitleBackdrop />
+      <button
+        class={`title-beta${beta ? ' on' : ''}`}
+        aria-pressed={beta}
+        title={t('pantallas.title.beta_ayuda', { on: beta ? 'si' : 'no' })}
+        onClick={onBeta}
+      >
+        {t('pantallas.title.beta', { on: beta ? 'si' : 'no' })}
+      </button>
       <div class="title-flash" aria-hidden="true" />
       <div class="title-shake">
         <div class="title-logo">

@@ -74,6 +74,8 @@ export interface Settings {
   tester: boolean;
   /** Modo prueba: el medidor de rendimiento (fotogramas, milisegundos y lo dibujado). */
   perf: boolean;
+  /** Beta: el combate nuevo, en pruebas (botón de la esquina del título; ver `core/motor/beta.ts`). */
+  beta: boolean;
   /**
    * Idioma de los textos (`src/textos/<idioma>`); sin él, español. Lo lee `src/textos` al
    * arrancar: cambiarlo recarga la página. El selector sale cuando haya más de un idioma.
@@ -104,6 +106,7 @@ export const DEFAULT_SETTINGS: Settings = {
   share: true,
   tester: false,
   perf: false,
+  beta: false,
 };
 
 const clamp01 = (v: unknown, d: number) =>
@@ -132,6 +135,7 @@ export function parseSettings(raw: unknown): Settings {
     share: r.share !== false,
     tester: r.tester === true,
     perf: r.perf === true,
+    beta: r.beta === true,
     ...(typeof r.lang === 'string' && /^[a-z]{2}(-[A-Z]{2})?$/.test(r.lang)
       ? { lang: r.lang }
       : {}),

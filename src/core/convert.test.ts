@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseSave } from '../platform/storage';
-import { engineV1 } from './convert';
+import { engineV1, raidGrades } from './convert';
 import { tx, type Txt } from '../textos';
 import type { GameState } from './model';
 import { SAVE_VERSION } from './model';
@@ -85,5 +85,27 @@ describe('conversor de partidas 7 → 8', () => {
     ];
     expect(marks.map((x) => x.engine)).toEqual([1, 1, 1, 1, 1]);
     expect(kept.engine).toBe(2);
+  });
+});
+
+describe('conversor de partidas 8 → 9', () => {
+  it('los asaltos pasan a su grado: repelido o saqueo (y no toca los que ya lo llevan)', () => {
+    const s = {
+      lastRaid: { won: false },
+      reports: [
+        { raid: { won: true } },
+        { raid: { won: false } },
+        { raid: { won: false, grade: 'algo' } },
+        {},
+      ],
+    };
+    raidGrades(s as unknown as GameState);
+    expect(s.lastRaid).toEqual({ won: false, grade: 'saqueo' });
+    expect(s.reports.map((r) => (r as { raid?: { grade?: string } }).raid?.grade)).toEqual([
+      'repelido',
+      'saqueo',
+      'algo',
+      undefined,
+    ]);
   });
 });

@@ -21,3 +21,20 @@ export function useWide(): boolean {
   }, []);
   return wide;
 }
+
+/** ¿Se cumple esta consulta? Se pone al día al girar o cambiar el tamaño de la ventana. */
+export function useMedia(q: string): boolean {
+  const [on, setOn] = useState(() => typeof matchMedia !== 'undefined' && matchMedia(q).matches);
+  useEffect(() => {
+    if (typeof matchMedia === 'undefined') return;
+    const mq = matchMedia(q);
+    const up = () => setOn(mq.matches);
+    up();
+    mq.addEventListener('change', up);
+    return () => mq.removeEventListener('change', up);
+  }, [q]);
+  return on;
+}
+
+/** Pantalla apaisada con sitio (las peleas ponen los mandos arriba; si no, sobre las tarjetas). */
+export const FIGHT_WIDE = '(orientation: landscape) and (min-width: 700px)';

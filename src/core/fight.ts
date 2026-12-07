@@ -31,15 +31,16 @@ export const CRIT = 0.1;
 export const CRIT_MULT = 1.8;
 /**
  * Críticos de los héroes, con gesto: tras un golpe, a veces queda abierta la ocasión de un
- * crítico en el siguiente; si el jugador lo toca a tiempo (orden `crit`), entra. Sin jugador,
- * la IA acierta esta parte de las veces (en total, como el 10 % de antes).
+ * crítico en el siguiente; si el jugador lo toca a tiempo (orden `crit`), entra. La ocasión que
+ * el jugador no toca la lleva la IA, que acierta esta parte de las veces (en total, como el 10 %
+ * de antes).
  */
 export const CRIT_OPEN = 0.2;
 export const AI_CRIT = 0.5;
 /** Cuánto antes avisa el jefe de su golpe fuerte (s), y lo que hace si se cubren. */
 export const WARN = 2.2;
 export const COVERED = 0.3;
-/** Sin jugador, la IA se cubre a tiempo esta parte de las veces. */
+/** Si el jugador no se cubre ante un aviso, la IA se cubre a tiempo esta parte de las veces. */
 export const AI_COVER = 0.4;
 
 export type AbilityId = 'provocar' | 'punalada' | 'bola' | 'curar' | 'andanada';
@@ -102,6 +103,11 @@ export interface FightUnit {
   worker?: boolean;
   /** Se ha ido (el bandido que se pierde por el camino): ya no pelea. */
   gone?: boolean;
+  /**
+   * Sobredaño (CB5): cuánto por debajo de 0 le dejó el golpe que le tumbó (puntos de vida). De él
+   * sale la probabilidad de morir de quien cae (`deathOdds`, `core/balance.ts`).
+   */
+  over?: number;
 }
 
 /** Un héroe, un jefe o un esbirro, con nombre (las peleas de jefe se guardan así). */
@@ -112,6 +118,10 @@ export interface Unit extends FightUnit {
 }
 
 export const alive = (u: FightUnit) => u.hp > 0 && !u.gone;
+
+/** El sobredaño en partes de la vida entera (CB5), redondeado a milésimas (para guardarlo). */
+export const overOf = (over: number, max: number) =>
+  Math.round((1000 * Math.max(0, over)) / Math.max(1, max)) / 1000;
 
 /** Lo que lleva cargada la habilidad (0–1; 1, lista), para las barras de las interfaces. */
 export const skillCharge = (u: FightUnit) =>
@@ -166,7 +176,8 @@ export type OrderInput<O extends FightOrder> = O extends FightOrder ? Omit<O, 's
 export type FightEvent =
   /** Un golpe: lo que quita (`amount`) y lo que había de vida para quitar (`dealt`). */
   | { kind: 'hit'; from: string; to: string; amount: number; dealt: number; crit: boolean }
-  | { kind: 'down'; from: string; to: string }
+  /** Cae; `over`: el sobredaño del golpe que le tumbó (puntos por debajo de 0; CB5). */
+  | { kind: 'down'; from: string; to: string; over?: number }
   | { kind: 'skill'; from: string; skill: AbilityId }
   /** Una cura: lo que cura (`amount`) y lo que le faltaba para estar entero (`dealt`). */
   | { kind: 'heal'; from: string; to: string; amount: number; dealt: number }
@@ -259,9 +270,9 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     return u.side === 'h' && !u.worker;
   }
 
-  /** Cae: se apunta (y cada pelea hace lo suyo). */
+  /** Cae: se apunta, con su sobredaño (y cada pelea hace lo suyo). */
   protected downed(from: U, to: U): void {
-    this.emit({ kind: 'down', from: from.id, to: to.id });
+    this.emit({ kind: 'down', from: from.id, to: to.id, over: to.over ?? 0 });
   }
 
   /** Orden de ir a una sala: solo donde hay salas. */
@@ -350,23 +361,27 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     }
     if (u.special > 0) return;
     u.special = 9;
-    // Sin que el jugador diga nada, la IA se cubre a veces.
-    const covered = this.covered || (!this.orders.some((o) => o.kind === 'cover') && this.aiCover);
+    // IA justa (principio 3): cada aviso es suyo. Si el jugador se cubre, cubiertos; si no, la IA
+    // se cubre a veces, como sin jugador (haberse cubierto antes no le quita la suya).
+    const covered = this.covered || this.aiCover;
     this.emit({ kind: 'special', from: u.id, covered });
     for (const h of this.foesOf(u)) this.hit(u, h, u.atk * 1.1 * (covered ? COVERED : 1), false);
     this.covered = false;
   }
 
-  /** Si el golpe de un héroe entra crítico: la ocasión cogida (o, sin jugador, la IA a veces). */
+  /**
+   * Si el golpe de un héroe entra crítico: la ocasión cogida por el jugador o, si no la toca, la IA
+   * a veces. IA justa (principio 3): cada ocasión es suya, así que tocar una no apaga las demás
+   * (ni las de ese héroe ni las de los otros). La IA tira siempre, la toque o no el jugador: así
+   * tocarla solo cambia esa ocasión y el resto de la pelea sigue igual.
+   */
   protected heroCrit(u: U): boolean {
     if (!u.critOpen) return false;
-    const taken = u.critTaken;
+    const taken = !!u.critTaken;
     u.critOpen = false;
     u.critTaken = false;
-    if (taken) return true;
-    // Si el jugador nunca toca los críticos, los coge la IA como si no hubiera jugador.
-    const playing = this.orders.some((o) => o.kind === 'crit');
-    return !playing && this.rng.chance(AI_CRIT);
+    const ai = this.rng.chance(AI_CRIT);
+    return taken || ai;
   }
 
   private wantsSkill(u: U): boolean {
@@ -406,7 +421,11 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     const dealt = Math.min(to.hp, amount);
     to.hp = Math.max(0, to.hp - amount);
     this.emit({ kind: 'hit', from: from.id, to: to.id, amount, dealt, crit });
-    if (to.hp <= 0) this.downed(from, to);
+    if (to.hp <= 0) {
+      // Lo que le sobró al golpe por debajo de 0: el sobredaño (CB5).
+      to.over = amount - dealt;
+      this.downed(from, to);
+    }
   }
 
   /** A quién pega: el que provoca; si no, su blanco si sigue delante; si no, otro. */

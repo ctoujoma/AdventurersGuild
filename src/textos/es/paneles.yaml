@@ -172,6 +172,7 @@ mail:
   leido_todo: "Leído todo ({unread})"
   carta: "Carta"
   repelido: "Repelido"
+  algo: "Se llevaron algo"
   saqueo: "Saqueo"
   # U5: la cabecera de cada día del correo ({cuando}: 0 hoy, 1 ayer, otro).
   dia_grupo: "{cuando, select, 0 {Hoy} 1 {Ayer} other {Día {dia}}}"
@@ -643,3 +644,73 @@ roomcard:
   cola: "{que, select, food {Raciones} other {Jarras}} hechas: {n} de {cap}"
   nivel: "nivel {n} de {max}"
   ver: "Ver la sala entera"
+# La cara común de las peleas (T1.2): la barra de enemigos, los mandos y las tarjetas.
+pelea:
+  enemigos: "Enemigos"
+  # Ficha de un enemigo, para quien no ve la barra.
+  vida_de: "{nombre}: {pct} % de vida"
+  # Vida en cifras: la que le queda y la de entera.
+  cifra: "{n}/{max}"
+  mandos: "Mandos de la pelea"
+  pausa: "Pausa"
+  seguir: "Seguir"
+  velocidad: "×{n}"
+  atajo_pausa: "Pausa (Espacio)"
+  atajo_velocidad: "Velocidad ×{n} (tecla {n})"
+  atajo_saltar: "Saltar al final (S)"
+  # En directo, tras «Que se las apañen»: se ve el resto a ×2.
+  se_las_apanan: "Se las apañan"
+  saltar: "Saltar"
+  ayuda: "Cómo se juega"
+  # Sobre las tarjetas en las repeticiones (no se tocan).
+  repeticion: "Repetición · las habilidades las lanzó su IA"
+  # El asalto: la cámara sigue la pelea (y la sala), o se mira libre.
+  asalto: "¡Asalto! {banda, mayus}"
+  camara_sigue: "La cámara sigue la pelea · {sala}"
+  mirar_libre: "Mirar libre"
+  seguir_pelea: "Seguir la pelea"
+  # La otra pelea, a la vez, en otra sala (la ventanita).
+  otra_pelea: "Otra pelea: {sala}"
+  ver_otra: "Ver esa"
+  # La sala de una pelea del asalto cuando no tiene nombre de sala.
+  fuera: "fuera"
+  saco: "saco {n}"
+  cabecilla: "Cabecilla"
+  bandido: "Bandido"
+  patio: "patio"
+# La pantalla de resultado de una pelea (T1.2).
+resultado:
+  victoria: "¡Victoria!"
+  derrota: "Os retiráis"
+  cae: "{enemigo, mayus} ha caído · {tiempo}"
+  sigue: "{enemigo, mayus} sigue en pie (le queda un {pct} %) · {tiempo}"
+  contra: "Contra {enemigo} · {tiempo}"
+  contra_queda: "Contra {enemigo}, con un {pct} % de vida todavía · {tiempo}"
+  destaco: "Quién destacó"
+  # Por qué destacó: más daño o más curas, y si dio el golpe final.
+  motivo: "{final, select, si {Golpe final · } other {}}{por, select, curas {{sexo, select, f {La que más curó} other {El que más curó}}} other {Más daño}}"
+  detalle: "{por, select, curas {{n} de curas} other {{n} de daño}}"
+  el_grupo: "El grupo"
+  quien: "Quién"
+  dano: "Daño"
+  curas: "Curas"
+  experiencia: "Experiencia"
+  como_queda: "Cómo queda"
+  # En el móvil, cada cifra con su nombre delante.
+  dano_corto: "daño"
+  curas_corto: "curó"
+  exp: "+{n}"
+  exp_corto: "+{n} exp"
+  nivel: "¡Nivel {n}!"
+  en_pie: "En pie"
+  tocado: "{sexo, select, f {Tocada} other {Tocado}} · {pct} %"
+  suelo: "Cayó en la pelea"
+  botin: "Botín"
+  sin_botin: "Sin botín"
+  # Al perder, una línea de lo que pasó (sacada de la pelea).
+  paso_fuertes: "Lo que pasó: {n} golpes fuertes sin cubriros."
+  paso_tiempo: "Lo que pasó: se os acabó el tiempo y {enemigo} seguía en pie."
+  paso_primero: "Lo que pasó: {heroe} cayó {sexo, select, f {la primera} other {el primero}} y el resto no aguantó."
+  paso_fuerza: "Lo que pasó: {enemigo} pegaba más fuerte de lo que aguantabais."
+  ver_otra_vez: "Ver otra vez"
+  seguir: "Seguir"

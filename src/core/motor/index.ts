@@ -15,11 +15,10 @@
  * distintas hasta congelarla al final (sin copia, van al motor en uso).
  *
  * Todo lo que repite una pelea guardada (o juega una cuyo resultado se guarda tras jugarla en
- * directo) pasa por aquí: `engineFor(setup)` o `replayCombat`. Las peleas nuevas sin jugador
- * pueden ir directas a `runCombat`: su montaje sale de `setupCombat`, que pone `ENGINE`. Por eso,
- * mientras la versión en uso tenga copia congelada (hoy, la 1), la copia y el motor en uso tienen
- * que dar exactamente lo mismo: lo comprueban las peleas de referencia (`core/peleas.test.ts`).
- * Para cambiar reglas, primero se sube `ENGINE`.
+ * directo) pasa por aquí: `engineFor(setup)` o `replayCombat`, y también las peleas nuevas sin
+ * jugador: su montaje sale de `setupCombat`, que pone `engineNuevo()` (con Beta apagada, la 1, que
+ * juega la copia congelada). Las peleas de referencia (`core/peleas.test.ts`) comprueban que cada
+ * versión congelada se repite igual. Para cambiar reglas, primero se sube `ENGINE`.
  */
 import {
   Combat,

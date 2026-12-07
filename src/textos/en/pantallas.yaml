@@ -71,6 +71,9 @@ title:
   ajustes: "Settings"
   toca_un_boton_para: "Tap a button to enter the tavern"
   version: "Version {version}"
+  # Corner button: turns on the new combat, in testing.
+  beta: "Beta {on, select, si {· on} other {· off}}"
+  beta_ayuda: "{on, select, si {New combat on (in testing). Tap to go back to the usual one.} other {Try the new combat (in testing). Tap to turn it on.}}"
 splash:
   presenta_el_desarrollador: "The developer presents"
 opening:
@@ -123,6 +126,7 @@ letter:
   cerrar: "Close"
   informe_dia: "Report · day {dia}"
   asalto_repelido: "Raid repelled"
+  asalto_algo: "They took something"
   saqueo: "Plundered"
   ver_la_batalla: "Watch the battle"
   anotado_en_el_libro: "— recorded in the guild's book"

@@ -122,7 +122,7 @@ import { RaidShow, isBandit } from './raid';
 import { DAY_SECONDS, WORK_END } from '../../core/balance';
 import { catHunts, duelLog, nappers } from '../../core/incidents';
 import { CRIT_SOUND, NUMBER_COLOR, numberOf } from '../fightLook';
-import type { Assault } from '../../core/assault';
+import type { AssaultRun } from '../../core/assault';
 import { HEARTH_RIGHT, NO_LOOK, type MatsLook, type SalonLook } from './salon';
 import {
   DECK,
@@ -210,6 +210,7 @@ import {
 import { BACK, EYE, LIFT, eyeOf, frustum, pinShift, project, scaleAt, type View } from './view3d';
 import { GAME_TOP, SPOT } from './salas/recibidor';
 import { t } from '../../textos';
+import { isBeta } from '../../core/motor/beta';
 
 /** Duración del día de la escena hasta que anochece (el reloj de verdad llega con el día vivo). */
 const DAY_LENGTH = 720;
@@ -785,13 +786,21 @@ export class RoomScene {
   } | null = null;
   /** El asalto de esta noche: espera a que oscurezca y luego se ve entero (o se salta). */
   private raid: RaidShow | null = null;
+  /**
+   * Asalto (T1.2): la cámara sigue la pelea hasta que el jugador arrastra la vista (luego, «Seguir
+   * la pelea» la vuelve a poner); la sala que prefiere ver (la ventanita de la otra pelea) y la
+   * velocidad (×1/×2).
+   */
+  raidFollow = true;
+  raidPrefer: string | null = null;
+  raidSpeed = 1;
   /** Va a cámara lenta (ver `RAID_SLOW`). */
   private slowed = false;
   private raidPlan: RaidResult['plan'] | null = null;
   /** Si el asalto que se ve acaba bien (en directo se sabe al acabar). */
   private raidWon: boolean | undefined;
   /** El asalto que se juega en directo esta noche (si lo hay). */
-  private raidLive: Assault | null = null;
+  private raidLive: AssaultRun | null = null;
   /** Zoom de antes del asalto (durante la pelea se acerca un poco). */
   private raidZoom: number | null = null;
   /** Por dónde entrarían los bandidos hasta la cámara: puntos del camino (en el mundo). */
@@ -1832,7 +1841,7 @@ export class RoomScene {
   raidNight(
     raid: Pick<RaidResult, 'plan'> & { won?: boolean },
     done: () => void,
-    live?: Assault,
+    live?: AssaultRun,
   ): void {
     if (!raid.plan || !this.layout) {
       live?.run();
@@ -5243,6 +5252,8 @@ export class RoomScene {
       );
       this.raidPlan = null;
       this.raidLive = null;
+      this.raidFollow = true;
+      this.raidPrefer = null;
       // Con asalto no se acuesta a nadie de golpe (ni al acabar): cada uno va a lo suyo andando.
       n.out = true;
       this.raidZoom = this.zoomAnim?.to ?? this.camera.zoom;
@@ -5252,10 +5263,10 @@ export class RoomScene {
     const raid = this.raid;
     if (!raid) return;
     // Sigue corriendo aunque haya acabado: los números y los efectos acaban de subir y apagarse.
-    raid.update(dt);
+    raid.update(dt * this.raidSpeed);
     if (!raid.done) {
-      const f = raid.focus();
-      if (f && !this.pointers.size) this.camera.centerOn(f.x, f.y);
+      const f = raid.focus(this.raidPrefer);
+      if (f && this.raidFollow && !this.pointers.size) this.camera.centerOn(f.x, f.y);
       return;
     }
     // Se acabó: sigue de noche un rato (se ve cómo ha acabado) y luego amanece poco a poco.
@@ -6659,6 +6670,7 @@ export class RoomScene {
         // lo que había entre ellos sigue entre ellos, también si se mueven a la vez.
         const [a, b] = [...this.pointers.values()];
         const mid = this.between(a!, b!);
+        if (this.raid && isBeta()) this.raidFollow = false;
         pin.raw = (pin.z0 * Math.hypot(a!.x - b!.x, a!.y - b!.y)) / pin.d0;
         const z = Math.max(this.minZoom(this.cssW, this.cssH), Math.min(MAX_ZOOM, pin.raw));
         this.camera.zoomAround(z, pin.mid.x, pin.mid.y);
@@ -6697,6 +6709,8 @@ export class RoomScene {
       }
       if (this.press?.moved) {
         c.style.cursor = 'grabbing';
+        // En el asalto, arrastrar la vista deja de seguir la pelea (hasta «Seguir la pelea»).
+        if (this.raid && isBeta()) this.raidFollow = false;
         this.camera.drag(p.x - prev.x, p.y - prev.y, dt);
         this.clearHover();
         this.cb.onHover?.(null, null);

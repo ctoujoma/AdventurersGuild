@@ -4,7 +4,7 @@ import { emptyStats } from '../core/feats';
 import { SAVE_VERSION, type GameState } from '../core/model';
 import { facOf } from '../core/rooms';
 import { migrateGear } from '../core/gear';
-import { cleanTexts, engineV1 } from '../core/convert';
+import { cleanTexts, engineV1, raidGrades } from '../core/convert';
 import { newLadder } from '../core/ladder';
 
 /**
@@ -70,6 +70,11 @@ export function parseSave(raw: string | null): GameState | null {
     if (s.version === 7) {
       engineV1(s);
       s.version = 8;
+    }
+    // De la 8 a la 9: los asaltos acaban por grados (ver `core/convert.ts`).
+    if (s.version === 8) {
+      raidGrades(s);
+      s.version = 9;
     }
     if (s.version !== SAVE_VERSION) return null;
     s.fac = facOf(s.building);

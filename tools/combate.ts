@@ -8,24 +8,19 @@
  *   npm run combate                         todo, en tablas
  *   npm run combate -- --rapido             pocas peleas por punto (para iterar)
  *   npm run combate -- --modo jefe,asalto   solo esos modos (jefe, expedicion, asalto, ladron,
- *                                           encargo, auditoria)
+ *                                           encargo, auditoria, bajas)
  *   npm run combate -- --tabla jefe-nv5 --filtro "sin equipo"   solo esas tablas y filas
  *   npm run combate -- --json salida.json   además, todo en JSON
  *   npm run combate -- --md                 tablas en Markdown (para el PR)
  *   npm run combate -- --resumen            por tabla, dónde se gana la mitad de las veces
+ *   npm run combate -- --motor 1            con el motor v1 (el de Beta apagada); sin la opción,
+ *                                           el en uso (`ENGINE`, el de Beta)
  *   npm run combate -- --comparar antes.json despues.json [--umbral 3] [--md]
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { generateHero } from '../src/core/generate';
 import { Rng } from '../src/core/rng';
-import {
-  Combat,
-  foeUnits,
-  heroUnit,
-  runCombat,
-  setupCombat,
-  type CombatSetup,
-} from '../src/core/combat';
+import { foeUnits, heroUnit, setupCombat, type CombatSetup } from '../src/core/combat';
 import { newGame } from '../src/core/game';
 import { assaultSetup, simulate } from '../src/core/assault';
 import { battleSetup } from '../src/core/expedition';
@@ -35,11 +30,20 @@ import { estimate, type ClassId } from '../src/core/party';
 import { gearValueFor, slotOf, type Gear } from '../src/core/gear';
 import {
   ATTR_MAX,
+  CASUALTY,
   EXP_BOSS_MULT,
+  EXP_DOWN_DEATH,
+  EXP_FALL_DEATH,
   EXP_GUARDIAN2_MULT,
   EXP_GUARDIAN_MULT,
+  FIGHT_DEATH,
+  RAID_DEATH,
+  RAID_FALL_DEATH,
   RANKS,
+  deathOdds,
 } from '../src/core/balance';
+import { ENGINE, engineFor, engineOf, replayCombat } from '../src/core/motor';
+import { isBeta, setBeta } from '../src/core/motor/beta';
 import { GEAR } from '../src/data/items';
 import { TEMPLATES } from '../src/data/quests';
 import { expFoes, hasGuardian2 } from '../src/data/rivales';
@@ -58,8 +62,24 @@ const opt = (k: string) => {
 };
 const list = (k: string) => opt(k)?.split(',').filter(Boolean);
 const MD = flag('--md');
+/**
+ * Con qué motor se mide: el en uso (`ENGINE`, Beta encendida) o, con `--motor 1`, la v1 (Beta
+ * apagada: las peleas se montan con la v1 y el asalto, con su copia congelada).
+ */
+const MOTOR = Number(opt('--motor') ?? ENGINE);
+setBeta(MOTOR >= 2);
+/** Algo medido con otro motor (para las bajas, que comparan los dos en las mismas peleas). */
+function conMotor<T>(v: number, f: () => T): T {
+  const was = isBeta();
+  setBeta(v >= 2);
+  try {
+    return f();
+  } finally {
+    setBeta(was);
+  }
+}
 
-const MODOS = ['auditoria', 'jefe', 'expedicion', 'asalto', 'ladron', 'encargo'] as const;
+const MODOS = ['auditoria', 'jefe', 'expedicion', 'asalto', 'ladron', 'encargo', 'bajas'] as const;
 type Modo = (typeof MODOS)[number];
 
 /** Una curva: una fila de la tabla (lo que sale en cada punto del eje). */
@@ -74,7 +94,8 @@ interface Tabla {
   titulo: string;
   /** Qué es el eje y qué la cifra (`%`: victorias o aguante; `media`: héroes caídos…). */
   eje: string;
-  unidad: '%' | 'media' | 'esperado';
+  /** `reparto`: % sin curva (las partes de un todo, como los grados del asalto). */
+  unidad: '%' | 'media' | 'esperado' | 'reparto';
   /** Peleas por punto (en la tirada de los encargos, grupos: la probabilidad es exacta). */
   n: number;
   xs: number[];
@@ -83,6 +104,8 @@ interface Tabla {
 interface Salida {
   version: 1;
   rapido: boolean;
+  /** Con qué motor (sin él, los de antes de la opción: el en uso). */
+  motor?: number;
   tablas: Tabla[];
 }
 
@@ -155,13 +178,13 @@ type Jugador = 'ia' | 'sabe' | 'crit1';
 const JUGADOR: Record<Jugador, string> = { ia: 'IA', sabe: 'sabe', crit1: '1 crítico' };
 
 /** Sin tocar: la IA lleva a todos. */
-const ia = (set: CombatSetup) => runCombat(set).won;
+const ia = (set: CombatSetup) => replayCombat(set).won;
 /**
  * Uno que sabe (el `smart` de `tools/calib.ts`): se cubre, coge los críticos, cura a tiempo,
  * provoca si alguien flojo sufre, bola con varios enemigos y puñalada y andanada en cuanto puede.
  */
 function sabe(set: CombatSetup): boolean {
-  const c = new Combat(set, [], false);
+  const c = engineFor(set).combat(set, [], false);
   while (!c.result) {
     const first = c.heroes().find((h) => h.hp > 0);
     if (first) c.order({ who: first.id, kind: 'cover' });
@@ -186,7 +209,7 @@ function sabe(set: CombatSetup): boolean {
 }
 /** Toca un solo crítico (el primero que se abre) y luego nada: enseña el fallo de la IA (§1.3). */
 function crit1(set: CombatSetup): boolean {
-  const c = new Combat(set, [], false);
+  const c = engineFor(set).combat(set, [], false);
   let done = false;
   while (!c.result) {
     if (!done)
@@ -290,7 +313,7 @@ function expedicion(
           : pelea === 'guardian2'
             ? EXP_GUARDIAN2_MULT
             : 1;
-    if (runCombat(battleSetup(s, e, dist, foe, mult, guardian, rng.next())).won) w++;
+    if (replayCombat(battleSetup(s, e, dist, foe, mult, guardian, rng.next())).won) w++;
     n++;
   }
   return n ? pct(w, n) : NaN;
@@ -308,9 +331,13 @@ function asalto(
   kit: boolean,
   semilla: (k: number) => [string, string] = (k) => [`a-${k}`, `as-${k}-${str}`],
   tope = ATTR_MAX,
-): { aguanta: number; caidos: number } {
+): { aguanta: number; caidos: number; antes: number; ahora: number; grados: number[] } {
   let held = 0;
   let down = 0;
+  // Bajas esperadas (CB5): con la regla de antes (`RAID_DEATH` a cada caído) y con la de ahora.
+  let antes = 0;
+  let ahora = 0;
+  const grados = [0, 0, 0];
   for (let k = 0; k < N; k++) {
     const [g, r] = semilla(k);
     const s = newGame(g);
@@ -325,10 +352,23 @@ function asalto(
     });
     const rng = new Rng(r);
     const res = simulate(assaultSetup(s, str, rng), rng);
-    if (!res.escaped) held++;
+    if (res.grade ? res.grade === 'repelido' : !res.escaped) held++;
+    grados[
+      res.grade === 'saqueo' || (!res.grade && res.escaped) ? 2 : res.grade === 'algo' ? 1 : 0
+    ]!++;
     down += Object.values(res.hp ?? {}).filter((v) => v <= 0).length;
+    // (Los héroes: los trabajadores no mueren.)
+    const fell = res.fell.filter((id) => s.heroes.some((h) => h.id === id));
+    antes += fell.length * RAID_DEATH;
+    for (const id of fell) ahora += deathOdds(RAID_FALL_DEATH, res.over?.[id], RAID_DEATH);
   }
-  return { aguanta: pct(held, N), caidos: Math.round((10 * down) / N) / 10 };
+  return {
+    aguanta: pct(held, N),
+    caidos: Math.round((10 * down) / N) / 10,
+    antes: (1000 * antes) / N,
+    ahora: (1000 * ahora) / N,
+    grados: grados.map((g) => pct(g, N)),
+  };
 }
 const CUATRO: ClassId[] = ['guerrero', 'picaro', 'mago', 'clerigo'];
 const FUERZA = rango(12, 72, 4);
@@ -586,7 +626,7 @@ function defs(): Def[] {
               lvl,
               kit,
             });
-    const memo = new Map<string, { aguanta: number; caidos: number }>();
+    const memo = new Map<string, ReturnType<typeof asalto>>();
     const run = (c: (typeof casos)[number], x: number) => {
       const key = `${c.clave}|${x}`;
       if (!memo.has(key)) memo.set(key, asalto(CUATRO, c.g, c.p, x, N, c.lvl, c.kit));
@@ -596,7 +636,7 @@ function defs(): Def[] {
     out.push({
       id: 'asalto-aguante',
       modo: 'asalto',
-      titulo: `${titulo}: aguanta (no escapa nadie, %), según guardias`,
+      titulo: `${titulo}: aguanta (repelido: no se llevan nada, %), según guardias`,
       eje: 'fuerza',
       unidad: '%',
       n: N,
@@ -612,6 +652,147 @@ function defs(): Def[] {
       n: N,
       xs: FUERZA,
       filas: casos.map((c) => ({ clave: c.clave, y: (x) => run(c, x).caidos })),
+    });
+    // Por grados (T1.1): repelido es `asalto-aguante`; aquí, se llevaron algo y saqueo.
+    for (const [g, k, que] of [
+      [1, 'algo', 'se llevaron algo'],
+      [2, 'saqueo', 'saqueo'],
+    ] as const)
+      out.push({
+        id: `asalto-${k}`,
+        modo: 'asalto',
+        titulo: `${titulo}: ${que} (%)`,
+        eje: 'fuerza',
+        unidad: 'reparto',
+        n: N,
+        xs: FUERZA,
+        filas: casos.map((c) => ({ clave: c.clave, y: (x) => run(c, x).grados[g]! })),
+      });
+  }
+  // Bajas (CB5): por cada 1.000 peleas, las esperadas (la suma de las probabilidades, sin el
+  // clérigo ni el cobarde, que son iguales con las dos reglas) con la regla de antes y con la de
+  // ahora (sobredaño), en las mismas peleas; y, donde hay copia congelada, con la v1.
+  {
+    const N = nOf(30);
+    const NA = nOf(20);
+    const filas: Def['filas'] = [];
+    const memo = new Map<string, number>();
+    const una = (k: string, f: () => number) => {
+      if (!memo.has(k)) memo.set(k, f());
+      return memo.get(k)!;
+    };
+    // Jefe (peligro 3, como todos los de las historias): los 35 tríos en la rejilla de su nivel.
+    const jefeBajas = (lvl: number, v: 1 | 2, regla: 'antes' | 'ahora') => {
+      const key = `jefe|${lvl}|${v}`;
+      const [a, b] = [una(`${key}|antes`, () => calc()), memo.get(`${key}|ahora`)!];
+      return regla === 'antes' ? a : b;
+      function calc(): number {
+        let antes = 0;
+        let ahora = 0;
+        let n = 0;
+        for (const t of TRIOS)
+          for (const diff of DIF_JEFE[lvl]!)
+            for (let k = 0; k < N; k++) {
+              const hs = grupo(t, k, lvl, false).map(unidad);
+              const set = setupCombat(`b-${k}`, 'ahogado', hs, foeUnits('ahogado', diff, 3));
+              const r = engineOf(v).combat(set, [], true).run();
+              const all = r.downed.length >= hs.length;
+              const outcome = r.won ? 'Éxito' : all ? 'Desastre' : 'Fracaso';
+              antes += CASUALTY[outcome][3];
+              let vive = 1;
+              for (const id of r.downed) vive *= 1 - deathOdds(FIGHT_DEATH[3], r.over?.[id]);
+              ahora += 1 - vive;
+              n++;
+            }
+        memo.set(`${key}|ahora`, (1000 * ahora) / n);
+        return (1000 * antes) / n;
+      }
+    };
+    // Expedición: quien cae al suelo (vida 0) muere al volver con `EXP_DOWN_DEATH` (antes) o por
+    // su sobredaño (ahora). Para medirlo, cada pelea del camino con los héroes ya graves (15 %).
+    const expBajas = (lvl: number, v: 1 | 2, regla: 'antes' | 'ahora') => {
+      const key = `exp|${lvl}|${v}`;
+      const a = una(`${key}|antes`, () => calc());
+      return regla === 'antes' ? a : memo.get(`${key}|ahora`)!;
+      function calc(): number {
+        let antes = 0;
+        let ahora = 0;
+        let n = 0;
+        for (const t of TRIOS)
+          for (const dist of DIST)
+            for (let k = 0; k < Math.ceil(N / 3); k++) {
+              const heading = RUMBOS[k % RUMBOS.length]!;
+              const rng = new Rng(`bajas-${heading}-${k}`);
+              const s = { ...BASE, heroes: grupo(t, k, lvl, false) } as GameState;
+              for (const h of s.heroes) h.hp = 0.15;
+              const e = {
+                id: 'e',
+                heading,
+                heroIds: s.heroes.map((h) => h.id),
+                seed: `bajas-${k}`,
+                hours: k,
+              } as Expedition;
+              const foe = rng.pick(expFoes(heading, false));
+              const set = battleSetup(s, e, dist, foe, 1, false, rng.next());
+              const r = engineOf(v).combat(set, [], true).run();
+              antes += r.downed.length * EXP_DOWN_DEATH;
+              for (const id of r.downed)
+                ahora += deathOdds(EXP_FALL_DEATH, r.over?.[id], EXP_DOWN_DEATH);
+              n++;
+            }
+        memo.set(`${key}|ahora`, (1000 * ahora) / n);
+        return (1000 * antes) / n;
+      }
+    };
+    // Asalto (con la v1, su copia congelada): G+P+M+C con 0/1/2 guardias en la puerta y 1/2 en
+    // la cámara, en toda la rejilla de fuerza.
+    const asaltoBajas = (lvl: number, v: 1 | 2, regla: 'antes' | 'ahora') =>
+      una(`asalto|${lvl}|${v}|${regla}`, () => {
+        let sum = 0;
+        let n = 0;
+        for (const [g, p] of [
+          [0, 'puerta'],
+          [1, 'puerta'],
+          [2, 'puerta'],
+          [1, 'tesoro'],
+          [2, 'tesoro'],
+        ] as const)
+          for (const str of FUERZA) {
+            const r = conMotor(v, () => asalto(CUATRO, g, p, str, NA, lvl, false));
+            sum += regla === 'antes' ? r.antes : r.ahora;
+            n++;
+          }
+        return sum / n;
+      });
+    const r1 = (x: number) => Math.round(x * 10) / 10;
+    for (const v of [1, 2] as const)
+      for (const regla of v === 1 ? (['antes'] as const) : (['antes', 'ahora'] as const))
+        filas.push({
+          clave: `jefe · v${v} · ${regla === 'antes' ? 'regla de antes' : 'sobredaño'}`,
+          y: (lvl) => r1(jefeBajas(lvl, v, regla)),
+        });
+    for (const v of [1, 2] as const)
+      for (const regla of v === 1 ? (['antes'] as const) : (['antes', 'ahora'] as const))
+        filas.push({
+          clave: `expedición (cada 1.000 peleas con los héroes graves) · v${v} · ${regla === 'antes' ? 'regla de antes' : 'sobredaño'}`,
+          y: (lvl) => r1(expBajas(lvl, v, regla)),
+        });
+    for (const v of [1, 2] as const)
+      for (const regla of v === 1 ? (['antes'] as const) : (['antes', 'ahora'] as const))
+        filas.push({
+          clave: `asalto · v${v} · ${regla === 'antes' ? 'regla de antes' : 'sobredaño'}`,
+          y: (lvl) => r1(asaltoBajas(lvl, v, regla)),
+        });
+    out.push({
+      id: 'bajas',
+      modo: 'bajas',
+      titulo:
+        'Bajas esperadas por cada 1.000 peleas (CB5): regla de antes y sobredaño en las mismas peleas, IA, sin equipo',
+      eje: 'nivel',
+      unidad: 'media',
+      n: N,
+      xs: NIVELES,
+      filas,
     });
   }
   // Ladrón: cada clase, nivel y equipo, según el rango.
@@ -677,7 +858,8 @@ function rampa(xs: number[], ys: number[]): string {
   const b = Number(cruce(xs, ys, 20));
   return Number.isFinite(a) && Number.isFinite(b) ? (b - a).toFixed(1) : '';
 }
-const curvaDe = (t: Pick<Tabla, 'unidad' | 'xs'>) => t.unidad !== 'media' && t.xs.length >= 3;
+const curvaDe = (t: Pick<Tabla, 'unidad' | 'xs'>) =>
+  (t.unidad === '%' || t.unidad === 'esperado') && t.xs.length >= 3;
 
 // ---------- Salida ----------
 
@@ -896,7 +1078,7 @@ function json(s: Salida): string {
     const head = JSON.stringify(rest).slice(0, -1);
     return `  ${head},"filas":[\n${filas.map((f) => `   ${JSON.stringify(f)}`).join(',\n')}\n  ]}`;
   });
-  return `{"version":${s.version},"rapido":${s.rapido},"tablas":[\n${tablas.join(',\n')}\n]}\n`;
+  return `{"version":${s.version},"rapido":${s.rapido},"motor":${s.motor ?? ENGINE},"tablas":[\n${tablas.join(',\n')}\n]}\n`;
 }
 
 // ---------- Marcha ----------
@@ -939,7 +1121,7 @@ if (flag('--comparar')) {
   comprueba(tablas);
   const out = opt('--json');
   if (out) {
-    const s: Salida = { version: 1, rapido: RAPIDO, tablas };
+    const s: Salida = { version: 1, rapido: RAPIDO, motor: MOTOR, tablas };
     writeFileSync(out, json(s));
     console.log(`\nJSON en ${out}`);
   }

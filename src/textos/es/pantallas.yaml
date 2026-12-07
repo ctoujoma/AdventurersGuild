@@ -77,6 +77,9 @@ title:
   ajustes: "Ajustes"
   toca_un_boton_para: "Toca un botón para entrar en la taberna"
   version: "Versión {version}"
+  # Botón de la esquina: enciende el combate nuevo, en pruebas.
+  beta: "Beta {on, select, si {· sí} other {· no}}"
+  beta_ayuda: "{on, select, si {Combate nuevo encendido (en pruebas). Toca para volver al de siempre.} other {Probar el combate nuevo (en pruebas). Toca para encenderlo.}}"
 splash:
   presenta_el_desarrollador: "Presenta el desarrollador"
 opening:
@@ -129,6 +132,7 @@ letter:
   cerrar: "Cerrar"
   informe_dia: "Informe · día {dia}"
   asalto_repelido: "Asalto repelido"
+  asalto_algo: "Se llevaron algo"
   saqueo: "Saqueo"
   ver_la_batalla: "Ver la batalla"
   anotado_en_el_libro: "— anotado en el libro del gremio"

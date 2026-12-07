@@ -1,8 +1,9 @@
 /**
  * Asaltos a la taberna: cuanto más famoso y rico es el gremio, más apetece a los bandidos.
  * Se programan con unos días de antelación (a veces llega un chivatazo) y se pelean sala a
- * sala (core/assault.ts): si alguien sale con vida, saqueo; si caen todos, tregua y botín.
- * Todo se aplica sobre el estado ya copiado al terminar el día.
+ * sala (core/assault.ts). Acaban por grados (`RaidGrade`): repelido (no se llevan nada: tregua y
+ * botín), se llevaron algo o saqueo; solo se llevan lo que sacan de la cámara los que llegan a
+ * ella. Todo se aplica sobre el estado ya copiado al terminar el día.
  */
 import { bandKey, defeated } from './bestiary';
 import { healthOf, hpOf, setHp, woundChip } from './health';
@@ -24,16 +25,21 @@ import {
   TOWER_DETER,
   RAID_NOTORIETY,
   RAID_XP,
+  RAID_SACK_REP,
+  RAID_SOME_REP,
   SPY_DAYS,
   SPY_RISK,
   rankIndex,
   DOWNED_HP,
   RAID_DEATH,
+  RAID_FALL_DEATH,
+  deathOdds,
 } from './balance';
 import {
   YARD,
   assaultSetup,
   banditCount,
+  gradeOf,
   holdOdds,
   likelyStrength,
   raidLog,
@@ -135,7 +141,12 @@ function resolveRaid(s: GameState, rng: Rng, events: DawnEvent[]): Report {
   const chips: Report['chips'] = [];
   const chip = (key: string, p: Params, k: 'good' | 'bad' | 'info') =>
     chips.push({ t: msg(`asaltos.${key}`, p), k });
-  const won = fight.escaped === 0;
+  // Por grados: solo se llevan algo los que llegaron a la cámara y salieron con ello. Los grados
+  // salen del motor nuevo (Beta); con la v1, como antes: repelido o saqueo.
+  const graded = fight.grade !== undefined;
+  const grade = gradeOf(fight);
+  const won = grade === 'repelido';
+  const sacked = grade === 'saqueo';
   const key = won ? bandKey(raid.band) : null;
   if (key) defeated(s, key);
   const hurt = s.heroes.filter((h) => fallen.has(h.id));
@@ -171,7 +182,9 @@ function resolveRaid(s: GameState, rng: Rng, events: DawnEvent[]): Report {
     );
   if (!ds.length) body.push(msg('asaltos.asalto_vacio'));
   if (steps.some((x) => x.kind === 'open'))
-    body.push(msg(fight.stolen > 0 ? 'asaltos.camara_saqueo' : 'asaltos.camara_nada'));
+    body.push(
+      msg((graded ? !won : fight.stolen > 0) ? 'asaltos.camara_saqueo' : 'asaltos.camara_nada'),
+    );
   else if (steps.some((x) => x.kind === 'lock')) body.push(msg('asaltos.cerradura'));
 
   if (fight.recovered > 0) chip('chip_recuperado', { n: fight.recovered }, 'good');
@@ -195,29 +208,35 @@ function resolveRaid(s: GameState, rng: Rng, events: DawnEvent[]): Report {
       chips.push(...levelUp(s, h));
     }
   } else {
+    // Se llevaron algo (unos pocos salieron con lo suyo) o saqueo (salió la mayoría).
+    const repLoss = sacked ? RAID_SACK_REP : RAID_SOME_REP;
     s.gold = Math.max(0, s.gold - fight.stolen);
-    s.rep = Math.max(0, s.rep - 3);
+    s.rep = Math.max(0, s.rep - repLoss);
     s.truce = s.day + rng.int(4, 6);
-    body.push(line('asalto_perdido', RAID_LOST, {}));
+    body.push(sacked ? line('asalto_perdido', RAID_LOST, {}) : msg('asaltos.asalto_algo', band));
+    if (graded) chip(sacked ? 'chip_saqueo_grado' : 'chip_algo', {}, 'bad');
     if (fight.stolen > 0) chip('chip_saqueo', { n: fight.stolen }, 'bad');
-    chip('chip_menos_rep', { n: 3 }, 'bad');
-    // Los que salen con vida se llevan algo del arcón (nunca lo que los héroes llevan puesto).
-    for (let i = 0; i < Math.min(2, fight.escaped) && s.inventory.length; i++) {
+    chip('chip_menos_rep', { n: repLoss }, 'bad');
+    // Los que salen de la cámara con vida se llevan algo del arcón (nunca lo que los héroes
+    // llevan puesto): en un saqueo, hasta dos cosas y quizá un trofeo; si no, como mucho una.
+    const away = fight.away ?? fight.escaped;
+    for (let i = 0; i < Math.min(sacked ? 2 : 1, away) && s.inventory.length; i++) {
       if (i > 0 && !rng.chance(0.5)) break;
       const it = s.inventory.splice(rng.int(0, s.inventory.length - 1), 1)[0]!;
       chip('chip_robado', { objeto: it.name }, 'bad');
     }
-    if (s.trophies.length && rng.chance(0.25)) {
+    if (sacked && s.trophies.length && rng.chance(0.25)) {
       const t = s.trophies.splice(rng.int(0, s.trophies.length - 1), 1)[0]!;
       chip('chip_robado_trofeo', { trofeo: t.name }, 'bad');
     }
-    for (const h of ds) h.morale = Math.max(0, h.morale - 10);
+    for (const h of ds) h.morale = Math.max(0, h.morale - (sacked ? 10 : 5));
   }
-  // La vida que le queda a cada uno; quien cayó, grave (y, muy raro, no lo cuenta).
+  // La vida que le queda a cada uno; quien cayó, grave (y, muy raro, no lo cuenta: según lo
+  // brutal del golpe que le tumbó, CB5).
   for (const h of s.heroes) {
     const end = fight.hp?.[h.id];
     if (fallen.has(h.id)) {
-      if (rng.chance(RAID_DEATH)) {
+      if (rng.chance(deathOdds(RAID_FALL_DEATH, fight.over?.[h.id], RAID_DEATH))) {
         h.status = 'muerto';
         delete h.guard;
         delete h.job;
@@ -243,16 +262,17 @@ function resolveRaid(s: GameState, rng: Rng, events: DawnEvent[]): Report {
     t: won
       ? msg('asaltos.aviso_ganado', { ...band, grupo: names, muchos: ds.length > 1 })
       : fight.stolen > 0
-        ? msg('asaltos.aviso_robo', { ...band, n: fight.stolen })
+        ? msg(sacked ? 'asaltos.aviso_robo' : 'asaltos.aviso_algo', { ...band, n: fight.stolen })
         : msg('asaltos.aviso_arcon', band),
     k: won ? 'good' : 'bad',
   });
   s.lastRaid = {
     day: s.day,
     band: raid.band,
-    bandits: banditCount(raid.strength),
+    bandits: graded ? fight.downed + fight.escaped : banditCount(raid.strength),
     defenders: ds.map((h) => h.id),
     won,
+    ...(graded ? { grade } : {}),
     hurt: hurt.map((h) => h.id),
     stolen: fight.stolen,
     recovered: fight.recovered,
@@ -264,11 +284,11 @@ function resolveRaid(s: GameState, rng: Rng, events: DawnEvent[]): Report {
     title: msg('asaltos.titulo', band),
     heroIds: ds.map((h) => h.id),
     who: names,
-    outcome: won ? 'Éxito' : 'Desastre',
+    outcome: won ? 'Éxito' : sacked ? 'Desastre' : 'Fracaso',
     body,
     chips,
     read: false,
-    raid: { won },
+    raid: graded ? { won, grade } : { won },
   };
 }
 

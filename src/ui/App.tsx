@@ -1,3 +1,4 @@
+import { setBeta } from '../core/motor/beta';
 import { easeIssue, nightmareNow } from '../core/nightmare';
 import { CraftMark } from './CraftMark';
 import { CollectMark, collectFx } from './CollectMark';
@@ -24,7 +25,7 @@ import { MessengerCard, MessengerMark } from './MessengerCard';
 import { canClose, canHire, customOf, newGame, reduce, type Action } from '../core/game';
 import { hasUnlock } from '../core/goals';
 import type { UnlockId } from '../data/unlocks';
-import { Assault, assaultSetup, raidRoute, raidSeed } from '../core/assault';
+import { assaultSetup, newAssault, raidRoute, raidSeed } from '../core/assault';
 import { Rng } from '../core/rng';
 import { canHireWorker } from '../core/workers';
 import { DAY_SECONDS, DELIVERIES, DUSK, NIGHT_RUSH, WORK_END } from '../core/balance';
@@ -119,7 +120,10 @@ import { TabernaPanel } from './panels/TabernaPanel';
 import { ArconPanel, type ArconTab } from './panels/ArconPanel';
 import { QuestSheet } from './QuestSheet';
 import { SceneView, type GameScene } from './SceneView';
-import { RaidCrew } from './RaidCrew';
+import { RaidCards, RaidHud } from './RaidCrew';
+import { RaidCrewViejo } from './RaidCrewViejo';
+import { BossFightViejo } from './BossFightViejo';
+import { ExpFightReplayViejo } from './ExpFightReplayViejo';
 import { RoomPanel, type RoomLink } from './panels/RoomPanel';
 import { ObrasPanel } from './panels/ObrasPanel';
 import { WorksBar } from './WorksBar';
@@ -342,6 +346,7 @@ export function App() {
     applyLook(settings);
     applyUiStyle(settings.style);
     setHaptics(settings.vibrate);
+    setBeta(settings.beta);
     if (scene.current) {
       scene.current.speed = settings.speed;
       scene.current.fewLights = settings.fewLights;
@@ -444,6 +449,8 @@ export function App() {
       set: (s: GameState) => commit(s),
       /** Ir a algo, como al tocar un aviso (`{ trip: id }` abre la ficha de un encargo en curso). */
       go: (g: Go) => goTo(g),
+      /** Ver una pelea guardada (las capturas de `tools/shots/combate-cara.mjs`). */
+      watch: (fight: BossFightRecord) => setWatching({ fight, dawn: false }),
     };
   });
 
@@ -1014,7 +1021,7 @@ export function App() {
     if (skip || live) clearScreen();
     if (live) {
       const rng = new Rng(raidSeed(before));
-      const fight = new Assault(assaultSetup(before, before.raid!.strength, rng), rng);
+      const fight = newAssault(assaultSetup(before, before.raid!.strength, rng), rng);
       setPassing(true);
       setRaiding(true);
       setRaidLive(true);
@@ -1543,6 +1550,7 @@ export function App() {
         quiet={passing || paying || dawnOpen || !!bossCall || !!watching || screen !== 'game'}
       />
       <div class="stage" ref={stageRef}>
+        {raidLive && settings.beta && <RaidHud game={game} scene={scene} wide={wide} />}
         <SceneView
           model={model}
           onReady={(s) => {
@@ -1963,7 +1971,14 @@ export function App() {
               onClosePeek={() => setPeekTips(false)}
             />
           )}
-        {!wide && !panel && !game.over && !works.pick && !works.planning && dayBar}
+        {!wide &&
+          !panel &&
+          !game.over &&
+          !works.pick &&
+          !works.planning &&
+          // En el asalto en directo con la cara nueva, el aviso de la cámara va ahí.
+          !(raidLive && settings.beta) &&
+          dayBar}
         {panel === 'tablon' && (
           <Panel
             title={t('pantallas.app.tablon_de_encargos')}
@@ -2522,18 +2537,30 @@ export function App() {
         {game.over && !dawnOpen && screen === 'game' && <GameOver game={game} onNew={restart} />}
       </div>
       {/* En el modo obras, la cinta manda: sin pestañas, más escena. */}
-      {!wide
-        ? tabBar
-        : !works.planning && (
-            // En PC (U6), la columna de la izquierda entera: pestañas con su nombre, quién está
-            // fuera y, abajo del todo, el reloj (que así no tapa el sótano).
-            <aside class="side">
-              {tabBar}
-              <AwayList game={game} onGo={goTo} />
-              {!game.over && !works.pick && dayBar}
-            </aside>
-          )}
-      {raiding && (
+      {!wide ? (
+        raidLive && settings.beta ? (
+          // El asalto en directo: las tarjetas, en una fila baja en lugar de las pestañas.
+          <RaidCards game={game} scene={scene} wide={false} />
+        ) : (
+          tabBar
+        )
+      ) : raidLive && settings.beta ? (
+        // En PC, en la columna de la izquierda (el menú no hace falta durante el asalto).
+        <aside class="side is-raid">
+          <RaidCards game={game} scene={scene} wide />
+        </aside>
+      ) : (
+        !works.planning && (
+          // En PC (U6), la columna de la izquierda entera: pestañas con su nombre, quién está
+          // fuera y, abajo del todo, el reloj (que así no tapa el sótano).
+          <aside class="side">
+            {tabBar}
+            <AwayList game={game} onGo={goTo} />
+            {!game.over && !works.pick && dayBar}
+          </aside>
+        )
+      )}
+      {raiding && !(raidLive && settings.beta) && (
         <div class="raid-banner" role="status">
           <b>{t('pantallas.app.asalto_a_la_taberna')}</b>
           <button class="btn btn-wood" onClick={() => scene.current?.skipRaid()}>
@@ -2541,7 +2568,7 @@ export function App() {
           </button>
         </div>
       )}
-      {raidLive && <RaidCrew game={game} scene={scene} />}
+      {raidLive && !settings.beta && <RaidCrewViejo game={game} scene={scene} />}
       {bossCall && callReport?.fight && (
         <BossCall
           fight={callReport.fight}
@@ -2570,12 +2597,20 @@ export function App() {
           onLater={() => setBossWait(null)}
         />
       )}
-      {watching && (expOf(watching.fight) || watching.fight.quest) && !watching.play && (
-        <ExpFightReplay game={game} fight={watching.fight} onClose={closeWatch} />
-      )}
+      {watching &&
+        (expOf(watching.fight) || watching.fight.quest) &&
+        !watching.play &&
+        // La cara nueva del combate (T1.2), solo con Beta; sin ella, la de antes.
+        (settings.beta ? (
+          <ExpFightReplay game={game} fight={watching.fight} onClose={closeWatch} />
+        ) : (
+          <ExpFightReplayViejo game={game} fight={watching.fight} onClose={closeWatch} />
+        ))}
       {watching && !((expOf(watching.fight) || watching.fight.quest) && !watching.play) && (
-        <BossFight
+        <FightPick
+          beta={settings.beta}
           fight={watching.fight}
+          game={game}
           onClose={closeWatch}
           onResult={
             watching.play
@@ -2666,6 +2701,8 @@ export function App() {
           onNew={restart}
           onSaves={() => setSaveMenu(true)}
           onSettings={() => setSettingsOpen(true)}
+          beta={settings.beta}
+          onBeta={() => setSettings({ ...settings, beta: !settings.beta })}
         />
       )}
       {screen === 'splash' && <Splash onDone={() => setScreen('title')} />}
@@ -2740,4 +2777,9 @@ export function App() {
       />
     </div>
   );
+}
+
+/** La pelea a pantalla completa: la cara nueva (T1.2) con Beta; sin ella, la de antes. */
+function FightPick({ beta, ...p }: { beta: boolean } & Parameters<typeof BossFight>[0]) {
+  return beta ? <BossFight {...p} /> : <BossFightViejo {...p} />;
 }
