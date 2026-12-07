@@ -319,7 +319,7 @@ la cámara: 50 % a fuerza 49,2 y 0,1 caídos a fuerza 28; antes, 36,9 y 2,1).
 | jefe · v2 · sobredaño | 555.6 | 664.2 | 624.6 |
 | expedición (cada 1.000 peleas con los héroes graves) · v1 · regla de antes | 899.4 | 886.3 | 828.7 |
 | expedición (cada 1.000 peleas con los héroes graves) · v2 · regla de antes | 899.4 | 886.3 | 828.7 |
-| expedición (cada 1.000 peleas con los héroes graves) · v2 · sobredaño | 1198 | 840 | 572.7 |
+| expedición (cada 1.000 peleas con los héroes graves) · v2 · sobredaño | 1883.8 | 1498.2 | 1132.5 |
 | asalto · v1 · regla de antes | 31.1 | 23.9 | 13.7 |
 | asalto · v2 · regla de antes | 27.9 | 19.5 | 8.1 |
 | asalto · v2 · sobredaño | 31.6 | 16.8 | 5.9 |
