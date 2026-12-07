@@ -1,3 +1,4 @@
+import { setBeta } from '../core/motor/beta';
 import { easeIssue, nightmareNow } from '../core/nightmare';
 import { CraftMark } from './CraftMark';
 import { CollectMark, collectFx } from './CollectMark';
@@ -342,6 +343,7 @@ export function App() {
     applyLook(settings);
     applyUiStyle(settings.style);
     setHaptics(settings.vibrate);
+    setBeta(settings.beta);
     if (scene.current) {
       scene.current.speed = settings.speed;
       scene.current.fewLights = settings.fewLights;
@@ -2666,6 +2668,8 @@ export function App() {
           onNew={restart}
           onSaves={() => setSaveMenu(true)}
           onSettings={() => setSettingsOpen(true)}
+          beta={settings.beta}
+          onBeta={() => setSettings({ ...settings, beta: !settings.beta })}
         />
       )}
       {screen === 'splash' && <Splash onDone={() => setScreen('title')} />}
