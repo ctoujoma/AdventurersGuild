@@ -11,7 +11,7 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
 | T0.1 · `npm run combate` | agente T0.1 | `claude/combate-t01-medir` | #324 | PR abierto | `tools/combate.ts` (sustituye a `medir-combate.ts`); cifras en `docs/combate-cifras.md`; las 14 de la auditoría cuadran |
 | T0.2 · Versión del motor (v1 congelado) | agente T0.2 | `claude/combate-t02-version` | #325 | PR abierto | CB10. `core/motor/` (v1 congelado, `ENGINE = 1`, selector); `SAVE_VERSION` 8; calib y sim idénticos |
 | T1.1 · Arreglos de reglas (v2) | — | — | — | pendiente | Tras F0. CB5 |
-| T1.2 · Cara y golpe (interfaz) | — | — | — | pendiente | Tras F0. Maquetas al usuario antes |
+| T1.2 · Cara y golpe (interfaz) | agente T1.2 | `claude/combate-t12-cara` | — | en marcha (maquetas) | Maquetas al usuario antes de programar |
 | T2.1 · Ficha de combate | — | — | — | pendiente | CB2 |
 | T2.2 · Recalibrar | — | — | — | pendiente | Tras T2.1 |
 | T3.1 · Enemigos en datos | — | — | — | pendiente | CB3 |
