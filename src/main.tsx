@@ -9,6 +9,7 @@ import './styles.css';
 import { App } from './ui/App';
 import { installPixelUi } from './ui/pixelui';
 import { loadSettings } from './platform/settings';
+import { setBeta } from './core/motor/beta';
 import { currentLang, t } from './textos';
 import { registerSw } from './platform/update';
 import { VERSION } from './version';
@@ -16,6 +17,7 @@ import { VERSION } from './version';
 document.documentElement.lang = currentLang();
 document.title = t('pantallas.title.app');
 installPixelUi(loadSettings().style);
+setBeta(loadSettings().beta);
 render(<App />, document.getElementById('app')!);
 
 // PWA: en la web publicada se guarda para abrirse sin conexión e instalarse como app.
