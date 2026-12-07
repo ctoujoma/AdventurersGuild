@@ -11,7 +11,7 @@ import type { BossKind } from '../data/bosses';
 import { bossOf } from './chains';
 import { packUnits, setupCombat, type CombatSetup } from './combat';
 import { replayCombat } from './motor';
-import { heroUnit } from './fight';
+import { heroUnit } from './ficha';
 import { hpOf } from './health';
 import { foeCount, journey, type FoeKind } from './journey';
 import { DAY_SECONDS } from './balance';
@@ -70,7 +70,7 @@ function setupFor(s: GameState, m: Mission, mult: number, k: number): CombatSetu
     .map((id) => s.heroes.find((h) => h.id === id))
     .filter((h) => !!h && h.status !== 'muerto' && h.status !== 'desaparecido');
   const heroes = equip(party as NonNullable<(typeof party)[number]>[], s.fac).map((h) =>
-    heroUnit(h),
+    heroUnit(h, { fac: s.fac }),
   );
   const j = journey(m);
   const n = Math.max(1, m.quest.challenges.length);

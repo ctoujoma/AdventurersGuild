@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newGame } from '../../core/game';
 import { battleSetup } from '../../core/expedition';
-import { Combat } from '../../core/combat';
+import { engineFor } from '../../core/motor';
 import type { Expedition, Heading } from '../../core/model';
 import { scriptOf } from './replay';
 
@@ -16,7 +16,8 @@ function fight(heading: Heading, foe: number, dist = 3) {
 describe('la repetición del visor es la pelea de verdad', () => {
   it('cada golpe de un héroe sale en el guion, con lo que quitó', () => {
     const { setup, ids } = fight('sierra', 3);
-    const c = new Combat(setup, [], true);
+    // Con el motor de su versión (como el visor).
+    const c = engineFor(setup).combat(setup, [], true);
     c.run();
     const real = c.events.filter((e) => e.kind === 'hit' && ids.includes(e.from));
     const sc = scriptOf(setup, ids, 1);

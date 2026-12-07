@@ -20,6 +20,7 @@ import {
   BANDIT_MAX,
   BANDIT_PER,
   BANDIT_SPREAD,
+  BANDIT_V2,
   GUARD_BONUS,
   GUARD_HP,
   LEADER_HP,
@@ -48,7 +49,6 @@ import {
   Fight,
   WARN,
   alive,
-  heroUnit,
   overOf,
   type AbilityId,
   type FightEvent,
@@ -56,6 +56,7 @@ import {
   type FightUnit,
   type OrderInput,
 } from './fight';
+import { heroUnit } from './ficha';
 import type {
   AssaultOutcome,
   Building,
@@ -217,6 +218,8 @@ export interface Defender {
   every?: number;
   ability?: AbilityId;
   ranged?: boolean;
+  /** Desde la v2, lo de su ficha de combate (`core/ficha.ts`): esquiva, crítico, ventajas, Mente. */
+  fx?: Pick<FightUnit, 'dodge' | 'crit' | 'shield' | 'brace' | 'mind'>;
 }
 
 export interface Bandit {
@@ -281,6 +284,15 @@ export function likelyStrength(s: GameState, notoriety: number): number {
 /** La semilla del asalto de esta noche: la escena en directo y el núcleo arman el mismo. */
 export const raidSeed = (s: GameState) => `asalto-${s.seed}-${s.day}`;
 
+/** Lo de la ficha (v2) que pasa del héroe a su defensor. */
+const fxOf = (u: FightUnit): NonNullable<Defender['fx']> => ({
+  dodge: u.dodge,
+  crit: u.crit,
+  mind: u.mind,
+  ...(u.shield ? { shield: u.shield } : {}),
+  ...(u.brace ? { brace: u.brace } : {}),
+});
+
 /** Prepara el asalto con lo que hay en casa esta noche. */
 export function assaultSetup(s: GameState, strength: number, rng: Rng): AssaultSetup {
   const graph = raidGraph(s.building);
@@ -311,7 +323,7 @@ export function assaultSetup(s: GameState, strength: number, rng: Rng): AssaultS
     const k = sleepers.indexOf(h);
     const bed = beds[Math.floor((k * beds.length) / Math.max(1, sleepers.length))];
     // Las mismas cuentas que contra los jefes; los de guardia, vestidos y armados.
-    const u = heroUnit({ ...armed[i]!, id: h.id, name: h.name });
+    const u = heroUnit({ ...armed[i]!, id: h.id, name: h.name }, { fac: s.fac });
     return {
       id: h.id,
       power: u.atk + (armedUp ? GUARD_BONUS : 0),
@@ -322,6 +334,7 @@ export function assaultSetup(s: GameState, strength: number, rng: Rng): AssaultS
       every: u.every,
       ability: u.ability,
       ranged: u.ranged,
+      ...(u.dodge !== undefined ? { fx: fxOf(u) } : {}),
       at: guard ? door : vault ? vaultRoom! : (bed?.id ?? salon),
       guard,
       ...(vault ? { vault } : {}),
@@ -351,10 +364,11 @@ export function assaultSetup(s: GameState, strength: number, rng: Rng): AssaultS
   const v2 = engine >= 2;
   const n = v2 ? banditCount(strength, rng.next()) : banditCount(strength);
   const temple = v2 ? 1 + BANDIT_SPREAD * (2 * rng.next() - 1) : 1;
+  const k = v2 ? BANDIT_V2 : { hp: 1, hit: 1 };
   const bandits = Array.from({ length: n }, (_, i) => ({
     id: `b${i}`,
-    power: banditHit(strength) * temple,
-    hp: Math.round(BANDIT_HP * banditHpK(strength) * temple * (i ? 1 : LEADER_HP)),
+    power: banditHit(strength) * temple * k.hit,
+    hp: Math.round(BANDIT_HP * banditHpK(strength) * temple * k.hp * (i ? 1 : LEADER_HP)),
     ...(i ? {} : { leader: true }),
   }));
   return {
@@ -438,6 +452,7 @@ function fighters(setup: AssaultSetup): Fighter[] {
       ranged: !!d.ranged,
       ability: d.ability,
       charge: d.ability ? ABILITIES[d.ability].every * 0.6 : 0,
+      ...d.fx,
     })),
     ...setup.bandits.map((b, i): Fighter => ({
       ...base,
@@ -446,7 +461,8 @@ function fighters(setup: AssaultSetup): Fighter[] {
       hp: b.hp,
       max: b.hp,
       atk: b.power,
-      def: 1,
+      // (Este asalto es el de la v2: el de la v1 está en `motor/v1/assault.ts`.)
+      def: BANDIT_V2.def,
       every: BANDIT_EVERY,
       cool: BANDIT_EVERY * (0.5 + 0.15 * (i % 3)),
       node: OUT,

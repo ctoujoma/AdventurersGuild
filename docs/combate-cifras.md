@@ -13,6 +13,14 @@ interruptor Beta** (`core/motor/beta.ts`): con Beta apagada se juega la v1, y su
 F0 (`npm run combate -- --motor 1`, iguales a las de la historia de git de este fichero). Lo que
 cambia, en el PR de T1.1.
 
+**Ficha de combate (T2.1, CB2).** Desde T2.1 las cifras v2 son las de la ficha nueva
+(`core/ficha.ts`, `combatStats`): Fuerza, vida y golpe cuerpo a cuerpo; Destreza, ritmo, esquiva,
+crítico e iniciativa; Mente, habilidades y curas; equipo por ranura y sus ventajas dentro del motor;
+defensa que multiplica (`golpe × 20 / (20 + def)`) y un 5 % de fallos más la esquiva. También solo con
+Beta. Los tríos se acercan (a nivel 5, del 19,6–32,0 de la v1 al 23,3–29,0) y el equipo cuenta (+4–6
+puntos, antes +1–3); la rampa apenas se ensancha (4,6 → 5,0 a nivel 5): la recalibración hasta los
+objetivos es T2.2. Lo que cambia, en el PR de T2.1.
+
 ## Cómo se usa
 
 ```
@@ -71,36 +79,36 @@ estable (±0,5) y es lo que conviene mirar. Entre antes y después el ruido es m
 
 ## Comprobación contra la auditoría (§1 de la propuesta)
 
-Con la v1 (F0) las 14 cifras cuadraban exactas. Con la v2, las de la IA sin tocar siguen exactas
-(sin órdenes del jugador la v2 juega igual que la v1 en jefes y expediciones); las del crítico y
-del asalto cambian a propósito (T1.1). Ojo: la auditoría subía el atributo hasta **10** (no hasta
+Con la v1 (F0) las 14 cifras cuadran exactas (`--motor 1`). Con la v2 de T1.1, las de la IA sin
+tocar seguían exactas y las del crítico y del asalto cambiaban a propósito; desde T2.1 (ficha de
+combate) cambian todas a propósito. Ojo: la auditoría subía el atributo hasta **10** (no hasta
 `ATTR_MAX` = 15, como el juego); sus tablas (`auditoria-*`) lo hacen igual para que salgan, y las
 demás usan el tope del juego.
 
-| cifra | auditoría (v1) | v2 | por qué cambia |
-| --- | ---: | ---: | --- |
-| tres guerreros, ahogado dif 30 | 72 | 72 | |
-| dos guerreros y un clérigo | 41 | 41 | |
-| sin dos guerreros (el mejor) | 1 | 1 | |
-| sin guerrero | 0 | 0 | |
-| bestia dif 18 | 96 | 96 | |
-| bestia dif 20 | 53 | 53 | |
-| bestia dif 22 | 8 | 8 | |
-| bestia dif 20, tocando 1 crítico | 36 | 57 | IA justa: ya no baja de «sin tocar» |
-| asalto 36, sin guardias | 98 | 85 | temple de las bandas (rampa) |
-| asalto 44, sin guardias | 18 | 33 | ídem |
-| asalto 44, dos guardias | 100 | 63 | ídem |
-| asalto 52, dos guardias | 3 | 30 | ídem |
-| caídos, guardias en la puerta | 0.2 | 0.1 | |
-| caídos, guardias en la cámara | 2.1 | 0.2 | los que despiertan acuden a la cámara |
+| cifra | auditoría (v1) | v2 (T1.1) | v2 (T2.1) | por qué cambia |
+| --- | ---: | ---: | ---: | --- |
+| tres guerreros, ahogado dif 30 | 72 | 72 | 8 | T2.1: el guerrero ya no lo es todo (y dif 30 queda lejos de todos) |
+| dos guerreros y un clérigo | 41 | 41 | 14 | ídem |
+| sin dos guerreros (el mejor) | 1 | 1 | 2 | ídem |
+| sin guerrero | 0 | 0 | 1 | ídem |
+| bestia dif 18 | 96 | 96 | 89 | T2.1: ficha nueva (G+M de nivel 5) |
+| bestia dif 20 | 53 | 53 | 40 | ídem |
+| bestia dif 22 | 8 | 8 | 9 | ídem |
+| bestia dif 20, tocando 1 crítico | 36 | 57 | 46 | IA justa (T1.1) y ficha (T2.1) |
+| asalto 36, sin guardias | 98 | 85 | 93 | temple de las bandas (T1.1); ficha (T2.1) |
+| asalto 44, sin guardias | 18 | 33 | 35 | ídem |
+| asalto 44, dos guardias | 100 | 63 | 65 | ídem |
+| asalto 52, dos guardias | 3 | 30 | 35 | ídem |
+| caídos, guardias en la puerta | 0.2 | 0.1 | 0 | |
+| caídos, guardias en la cámara | 2.1 | 0.2 | 0.1 | los que despiertan acuden a la cámara (T1.1) |
 
 ### Auditoría §1.2–1.3 · bestia (2 desafíos) contra G+M de nivel 5, sin equipo [auditoria-bestia; 300 peleas por punto]
 
 | dificultad | 14 | 16 | 18 | 20 | 22 | 24 | 26 | 28 | 30 | 85 % | 50 % | 20 % | rampa |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| G+M · IA | 100 | 100 | 96 | 53 | 8 | 0 | 0 | 0 | 0 | 18.5 | 20.1 | 21.5 | 3.0 |
-| G+M · 1 crítico | 100 | 100 | 96 | 57 | 9 | 0 | 0 | 0 | 0 | 18.6 | 20.3 | 21.5 | 2.9 |
-| G+M · sabe | 100 | 100 | 100 | 92 | 48 | 6 | 0 | 0 | 0 | 20.3 | 21.9 | 23.3 | 3.0 |
+| G+M · IA | 100 | 100 | 89 | 40 | 9 | 0 | 0 | 0 | 0 | 18.2 | 19.6 | 21.3 | 3.1 |
+| G+M · 1 crítico | 100 | 100 | 92 | 46 | 11 | 0 | 0 | 0 | 0 | 18.3 | 19.8 | 21.5 | 3.2 |
+| G+M · sabe | 100 | 100 | 99 | 78 | 31 | 4 | 0 | 0 | 0 | 19.3 | 21.2 | 22.8 | 3.5 |
 
 ## Tabla principal: los 35 tríos contra el ahogado, nivel 5
 
@@ -109,62 +117,64 @@ primera columna. G guerrero, P pícaro, M mago, C clérigo, E explorador.
 
 |  | sin equipo · IA | sin equipo · sabe | con equipo · IA | con equipo · sabe | rampa (sin equipo · IA) |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| G+G+G | 32.0 | 35.5 | 34.5 | 37.7 | 6.3 |
-| G+G+P | 29.5 | 32.8 | 32.5 | 35.6 | 5.8 |
-| G+G+M | 28.1 | 31.0 | 30.0 | 32.6 | 3.6 |
-| G+G+C | 30.7 | 33.5 | 32.3 | 35.2 | 5.8 |
-| G+G+E | 29.5 | 32.6 | 32.2 | 35.3 | 5.7 |
-| G+P+P | 27.5 | 29.4 | 30.1 | 32.5 | 5.0 |
-| G+P+M | 24.9 | 27.4 | 27.4 | 29.0 | 4.7 |
-| G+P+C | 27.8 | 30.3 | 29.7 | 32.4 | 4.8 |
-| G+P+E | 26.2 | 28.4 | 28.6 | 31.3 | 5.3 |
-| G+M+M | 23.4 | 25.1 | 24.5 | 27.3 | 4.9 |
-| G+M+C | 25.4 | 28.1 | 27.2 | 29.1 | 5.1 |
-| G+M+E | 24.4 | 26.8 | 26.6 | 28.5 | 3.9 |
-| G+C+C | 27.7 | 30.3 | 29.4 | 32.2 | 5.2 |
-| G+C+E | 27.4 | 29.3 | 28.8 | 31.5 | 5.2 |
-| G+E+E | 25.3 | 27.7 | 27.4 | 28.8 | 5.4 |
-| P+P+P | 23.9 | 24.8 | 26.3 | 28.2 | 3.4 |
-| P+P+M | 20.9 | 23.1 | 23.8 | 24.9 | 4.6 |
-| P+P+C | 24.1 | 24.9 | 26.3 | 27.9 | 3.5 |
-| P+P+E | 23.3 | 24.3 | 24.7 | 27.0 | 4.9 |
-| P+M+M | 19.7 | 20.8 | 20.8 | 22.8 | 4.0 |
-| P+M+C | 21.1 | 23.7 | 23.7 | 24.8 | 4.9 |
-| P+M+E | 20.5 | 22.5 | 22.5 | 24.0 | 3.9 |
-| P+C+C | 23.7 | 25.2 | 25.2 | 27.6 | 4.4 |
-| P+C+E | 23.3 | 24.5 | 24.6 | 27.1 | 4.9 |
-| P+E+E | 21.3 | 23.3 | 23.9 | 24.8 | 5.1 |
-| M+M+M | 19.6 | 20.3 | 20.3 | 21.7 | 3.6 |
-| M+M+C | 20.0 | 21.0 | 20.8 | 23.0 | 2.9 |
-| M+M+E | 20.2 | 21.6 | 21.4 | 23.5 | 2.9 |
-| M+C+C | 21.3 | 23.8 | 23.5 | 24.6 | 5.0 |
-| M+C+E | 20.6 | 22.8 | 22.8 | 24.0 | 4.0 |
-| M+E+E | 20.5 | 22.6 | 22.8 | 24.1 | 3.5 |
-| C+C+C | 23.7 | 25.6 | 24.7 | 26.9 | 4.2 |
-| C+C+E | 23.7 | 25.1 | 24.9 | 26.9 | 4.1 |
-| C+E+E | 21.1 | 23.3 | 23.5 | 24.4 | 5.0 |
-| E+E+E | 22.0 | 23.9 | 24.0 | 25.4 | 5.3 |
+| G+G+G | 27.5 | 29.8 | 31.7 | 35.0 | 5.5 |
+| G+G+P | 27.3 | 29.6 | 31.6 | 34.9 | 5.4 |
+| G+G+M | 26.2 | 28.5 | 30.9 | 33.3 | 5.9 |
+| G+G+C | 28.3 | 31.5 | 33.4 | 36.6 | 4.2 |
+| G+G+E | 27.2 | 29.1 | 31.3 | 34.8 | 5.6 |
+| G+P+P | 25.5 | 28.2 | 31.4 | 34.0 | 5.6 |
+| G+P+M | 24.9 | 27.6 | 29.5 | 32.4 | 5.0 |
+| G+P+C | 27.7 | 30.3 | 33.1 | 35.6 | 5.0 |
+| G+P+E | 26.2 | 28.4 | 30.9 | 33.1 | 5.7 |
+| G+M+M | 24.8 | 26.3 | 29.3 | 31.9 | 5.0 |
+| G+M+C | 27.2 | 29.4 | 32.5 | 35.3 | 5.7 |
+| G+M+E | 24.8 | 26.7 | 29.1 | 31.9 | 4.7 |
+| G+C+C | 29.0 | 32.0 | 34.7 | 37.6 | 5.2 |
+| G+C+E | 27.7 | 30.2 | 32.7 | 35.9 | 4.4 |
+| G+E+E | 24.4 | 26.8 | 28.5 | 31.3 | 4.5 |
+| P+P+P | 24.1 | 26.5 | 28.8 | 31.7 | 3.8 |
+| P+P+M | 23.3 | 25.4 | 28.3 | 30.7 | 5.7 |
+| P+P+C | 25.0 | 27.6 | 30.1 | 33.1 | 5.2 |
+| P+P+E | 24.7 | 26.8 | 28.9 | 31.7 | 5.3 |
+| P+M+M | 23.7 | 24.7 | 28.2 | 30.3 | 4.9 |
+| P+M+C | 24.4 | 26.8 | 29.6 | 32.5 | 4.1 |
+| P+M+E | 23.8 | 24.9 | 27.9 | 29.8 | 4.9 |
+| P+C+C | 26.3 | 28.6 | 31.9 | 35.0 | 5.5 |
+| P+C+E | 25.0 | 27.2 | 30.2 | 33.2 | 5.3 |
+| P+E+E | 23.5 | 25.0 | 27.4 | 29.7 | 5.2 |
+| M+M+M | 24.6 | 25.4 | 30.9 | 32.3 | 6.3 |
+| M+M+C | 24.6 | 25.8 | 29.8 | 32.3 | 5.2 |
+| M+M+E | 23.9 | 25.2 | 28.5 | 30.1 | 4.8 |
+| M+C+C | 25.7 | 28.3 | 31.7 | 33.7 | 5.5 |
+| M+C+E | 24.4 | 25.9 | 29.5 | 32.0 | 4.5 |
+| M+E+E | 24.5 | 25.7 | 28.7 | 30.6 | 4.0 |
+| C+C+C | 27.7 | 29.7 | 33.4 | 36.0 | 4.5 |
+| C+C+E | 26.7 | 28.6 | 31.7 | 34.6 | 5.9 |
+| C+E+E | 24.0 | 25.9 | 28.5 | 31.2 | 4.3 |
+| E+E+E | 24.2 | 26.1 | 28.9 | 31.2 | 3.9 |
 
-**Lectura:** con dos o tres guerreros se aguanta 6–12 puntos más que sin ninguno (32 frente a
-20–24); el equipo suma 1–3 puntos; jugar bien («sabe»), 0,5–3,5 puntos, que en una curva de 3–6
-puntos de ancho son 20–40 de victorias en el punto justo (bestia: 53 → 92 % a dificultad 20);
-tocar un crítico ya no resta (v2; ver `jefe-jefes`). La rampa es estrecha en todos (3–6 puntos):
-un escalón (lo arregla F2).
+**Lectura (v2, T2.1):** todos los tríos entre 23,3 y 29,0 (con la v1, de 19,6 a 32,0: tres guerreros
+arriba y tres magos abajo). Arriba, los que llevan clérigo y guerrero (G+C+C, G+G+C, C+C+C,
+G+C+E, G+P+C; tres guerreros, 27,5); abajo, los que no tienen quien aguante ni cure (P+P+M, P+E+E,
+P+M+M). El equipo suma 4–6 puntos (antes 1–3): arma, coraza y sus ventajas pegan y protegen de
+verdad. Jugar bien («sabe»), 1–3,5 puntos. A dificultad 26 (la mediana gana el 32 %), el peor trío
+gana el 10 % y el mejor el 93 % (con la v1, a dificultad 22, del 1 al 100 %). La rampa sigue estrecha
+(3–7 puntos, media 5,0): la ensancha T2.2.
 
 ## Cada jefe (nivel 5, sin equipo)
 
 Bestia, sierpe, jabalí y dragona dan lo mismo: hoy pelean igual (solo cambian los esbirros: el
 ahogado 2, la reina 3). Con la v2, «1 crítico» da lo mismo o algo más que la IA (antes, 0,5–1,5
-puntos menos).
+puntos menos). Con la ficha (T2.1), los tres tríos de referencia quedan a 3 puntos (antes a 11).
 
 |  | G+G+G · IA | G+G+G · 1 crítico | G+G+G · sabe | G+C+M · IA | G+C+M · 1 crítico | G+C+M · sabe | P+M+C · IA | P+M+C · 1 crítico | P+M+C · sabe | rampa (G+G+G · IA) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| bestia | 31.7 | 31.8 | 35.3 | 25.8 | 26.0 | 28.4 | 21.2 | 21.3 | 23.9 | 5.7 |
-| ahogado | 32.0 | 32.2 | 35.5 | 25.7 | 25.8 | 27.8 | 21.1 | 21.3 | 23.7 | 6.3 |
-| sierpe | 31.7 | 31.8 | 35.3 | 25.8 | 26.0 | 28.4 | 21.2 | 21.3 | 23.9 | 5.7 |
-| jabali | 31.7 | 31.8 | 35.3 | 25.8 | 26.0 | 28.4 | 21.2 | 21.3 | 23.9 | 5.7 |
-| reina | 29.4 | 29.5 | 32.3 | 23.8 | 23.7 | 25.3 | 19.8 | 19.9 | 20.7 | 5.2 |
-| dragona | 31.7 | 31.8 | 35.3 | 25.8 | 26.0 | 28.4 | 21.2 | 21.3 | 23.9 | 5.7 |
+| bestia | 27.2 | 27.3 | 30.3 | 27.9 | 27.9 | 30.6 | 24.7 | 25.0 | 27.7 | 5.5 |
+| ahogado | 27.5 | 27.5 | 29.8 | 27.6 | 27.4 | 29.5 | 24.4 | 24.3 | 26.8 | 5.5 |
+| sierpe | 27.2 | 27.3 | 30.3 | 27.9 | 27.9 | 30.6 | 24.7 | 25.0 | 27.7 | 5.5 |
+| jabali | 27.2 | 27.3 | 30.3 | 27.9 | 27.9 | 30.6 | 24.7 | 25.0 | 27.7 | 5.5 |
+| reina | 24.5 | 24.6 | 27.1 | 24.4 | 24.6 | 26.8 | 22.9 | 22.9 | 24.1 | 4.2 |
+| dragona | 27.2 | 27.3 | 30.3 | 27.9 | 27.9 | 30.6 | 24.7 | 25.0 | 27.7 | 5.5 |
 
 ## Expedición
 
@@ -172,41 +182,41 @@ Peleas del camino (rumbos mezclados), nivel 5: lejanía a la que se gana la mita
 
 |  | sin equipo | con equipo | rampa (sin equipo) |
 | --- | ---: | ---: | ---: |
-| G+G+G | 7.6 | 8.5 | 4.5 |
-| G+G+P | 6.8 | 8.0 | 3.8 |
-| G+G+M | 6.3 | 6.9 | 3.3 |
-| G+G+C | 6.7 | 7.6 | 3.6 |
-| G+G+E | 6.9 | 7.8 | 4.1 |
-| G+P+P | 5.6 | 6.7 | 3.3 |
-| G+P+M | 5.5 | 5.9 | 3.4 |
-| G+P+C | 6.1 | 6.7 | 3.3 |
-| G+P+E | 5.8 | 6.7 | 3.8 |
-| G+M+M | 4.9 | 5.5 | 3.2 |
-| G+M+C | 5.5 | 6.0 | 3.5 |
-| G+M+E | 5.5 | 6.1 | 3.1 |
-| G+C+C | 6.1 | 6.7 | 3.5 |
-| G+C+E | 6.2 | 6.8 | 3.5 |
-| G+E+E | 5.9 | 6.5 | 3.9 |
-| P+P+P | 4.7 | 5.6 | 3.0 |
-| P+P+M | 4.3 | 5.1 | 2.9 |
-| P+P+C | 4.8 | 5.4 | 2.9 |
-| P+P+E | 4.8 | 5.7 | 2.9 |
-| P+M+M | 3.6 | 4.2 | 2.6 |
-| P+M+C | 4.2 | 4.9 | 2.7 |
-| P+M+E | 4.3 | 4.8 | 2.8 |
-| P+C+C | 4.6 | 5.3 | 2.9 |
-| P+C+E | 4.7 | 5.4 | 3.4 |
-| P+E+E | 4.5 | 5.5 | 2.9 |
-| M+M+M | 3.3 | 3.7 | 2.6 |
-| M+M+C | 3.9 | 4.3 | 2.5 |
-| M+M+E | 3.9 | 4.4 | 3.0 |
-| M+C+C | 4.4 | 4.9 | 2.8 |
-| M+C+E | 4.7 | 5.1 | 3.2 |
-| M+E+E | 4.0 | 4.7 | 2.5 |
-| C+C+C | 4.5 | 5.2 | 3.0 |
-| C+C+E | 5.1 | 5.5 | 3.3 |
-| C+E+E | 4.6 | 5.0 | 3.0 |
-| E+E+E | 4.7 | 5.3 | 3.0 |
+| G+G+G | 5.7 | 7.1 | 3.8 |
+| G+G+P | 5.6 | 7.1 | 3.3 |
+| G+G+M | 5.6 | 6.9 | 3.6 |
+| G+G+C | 6.2 | 7.6 | 4.2 |
+| G+G+E | 6.0 | 7.5 | 3.4 |
+| G+P+P | 5.5 | 6.6 | 3.3 |
+| G+P+M | 5.3 | 6.9 | 3.2 |
+| G+P+C | 6.0 | 7.7 | 3.4 |
+| G+P+E | 5.6 | 7.2 | 3.9 |
+| G+M+M | 5.3 | 6.6 | 3.6 |
+| G+M+C | 6.1 | 7.6 | 3.6 |
+| G+M+E | 5.5 | 7.1 | 3.6 |
+| G+C+C | 6.2 | 7.7 | 4.0 |
+| G+C+E | 6.3 | 8.0 | 3.8 |
+| G+E+E | 5.6 | 7.1 | 3.7 |
+| P+P+P | 4.7 | 6.1 | 3.3 |
+| P+P+M | 4.6 | 6.0 | 3.1 |
+| P+P+C | 5.3 | 6.6 | 3.6 |
+| P+P+E | 4.9 | 7.0 | 3.8 |
+| P+M+M | 5.0 | 6.4 | 3.2 |
+| P+M+C | 5.1 | 7.0 | 3.6 |
+| P+M+E | 5.2 | 6.2 | 3.3 |
+| P+C+C | 5.4 | 7.0 | 3.2 |
+| P+C+E | 5.4 | 6.9 | 3.5 |
+| P+E+E | 5.0 | 6.6 | 3.4 |
+| M+M+M | 4.7 | 6.4 | 3.1 |
+| M+M+C | 5.3 | 7.1 | 3.2 |
+| M+M+E | 5.2 | 6.8 | 3.2 |
+| M+C+C | 5.5 | 7.1 | 3.0 |
+| M+C+E | 5.4 | 7.0 | 3.0 |
+| M+E+E | 5.0 | 6.4 | 3.2 |
+| C+C+C | 5.8 | 7.9 | 3.8 |
+| C+C+E | 6.0 | 7.7 | 4.0 |
+| C+E+E | 5.6 | 6.9 | 3.0 |
+| E+E+E | 5.4 | 6.7 | 3.2 |
 
 Por rumbo y pelea (nivel 5, sin equipo). Los guardianes salen desde el día 4 y un trío de nivel 5
 ya pierde más de la mitad desde el día 1–3: hoy son casi imposibles con tres héroes de nivel 5
@@ -214,10 +224,10 @@ ya pierde más de la mitad desde el día 1–3: hoy son casi imposibles con tres
 
 |  | camino · G+G+G | camino · G+C+M | camino · P+M+C | grande · G+G+G | grande · G+C+M | grande · P+M+C | guardián · G+G+G | guardián · G+C+M | guardián · P+M+C | guardián 2 · G+G+G | guardián 2 · G+C+M | guardián 2 · P+M+C | rampa (camino · G+G+G) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| bosque | 7.8 | 5.9 | 4.3 | 4.4 | 2.8 | 2.1 | 2.6 | 1.5 | <1 | 2.1 | 1.1 | <1 | 5.3 |
-| sierra | 7.4 | 5.7 | 4.3 | 4.8 | 3.5 | 2.2 | 2.5 | 1.5 | <1 |  |  |  | 4.5 |
-| marismas | 7.8 | 5.9 | 4.4 | 4.0 | 3.1 | 2.0 | 2.9 | 1.7 | <1 | 1.6 | <1 | <1 | 4.3 |
-| ruinas | 7.3 | 5.7 | 4.3 | 4.4 | 2.9 | 2.0 | 2.4 | 1.2 | <1 |  |  |  | 5.0 |
+| bosque | 6.4 | 6.4 | 5.5 | 3.6 | 3.6 | 2.8 | 1.6 | 1.8 | 1.1 | 1.3 | 1.2 | <1 | 4.2 |
+| sierra | 5.7 | 6.1 | 5.2 | 4.0 | 3.9 | 3.0 | 1.8 | 1.8 | 1.3 |  |  |  | 4.4 |
+| marismas | 6.3 | 6.2 | 5.4 | 3.1 | 3.0 | 2.6 | 1.7 | 2.1 | 1.4 | <1 | <1 | <1 | 4.2 |
+| ruinas | 5.4 | 5.8 | 4.7 | 3.3 | 3.5 | 2.9 | 1.4 | 1.6 | <1 |  |  |  | 3.9 |
 
 ## Asalto
 
@@ -225,41 +235,41 @@ ya pierde más de la mitad desde el día 1–3: hoy son casi imposibles con tres
 
 | fuerza | 12 | 16 | 20 | 24 | 28 | 32 | 36 | 40 | 44 | 48 | 52 | 56 | 60 | 64 | 68 | 72 | 85 % | 50 % | 20 % | rampa |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 0 en la puerta · nv5 · sin equipo | 100 | 100 | 100 | 100 | 100 | 93 | 85 | 58 | 33 | 18 | 8 | 0 | 0 | 0 | 0 | 0 | 36.0 | 41.3 | 47.5 | 11.5 |
-| 1 en la puerta · nv5 · sin equipo | 100 | 100 | 100 | 100 | 100 | 100 | 88 | 70 | 55 | 33 | 13 | 8 | 8 | 8 | 5 | 0 | 36.7 | 44.9 | 50.6 | 13.9 |
-| 2 en la puerta · nv5 · sin equipo | 100 | 100 | 100 | 100 | 100 | 100 | 98 | 88 | 63 | 48 | 35 | 28 | 8 | 13 | 15 | 8 | 40.5 | 47.5 | 57.6 | 17.1 |
-| 1 en la cámara · nv5 · sin equipo | 100 | 100 | 100 | 100 | 100 | 100 | 95 | 70 | 55 | 43 | 18 | 8 | 20 | 8 | 3 | 3 | 37.6 | 45.7 | 51.7 | 14.1 |
-| 2 en la cámara · nv5 · sin equipo | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 88 | 68 | 55 | 38 | 30 | 13 | 10 | 18 | 8 | 40.6 | 49.2 | 58.4 | 17.8 |
-| 0 en la puerta · nv1 · sin equipo | 100 | 100 | 93 | 80 | 58 | 20 | 5 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 22.5 | 28.8 | 32.0 | 9.5 |
-| 2 en la puerta · nv1 · sin equipo | 100 | 100 | 100 | 100 | 90 | 60 | 48 | 25 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 28.7 | 35.3 | 40.9 | 12.2 |
-| 0 en la puerta · nv1 · con equipo | 100 | 100 | 95 | 90 | 65 | 33 | 15 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 24.8 | 29.9 | 34.9 | 10.1 |
-| 2 en la puerta · nv1 · con equipo | 100 | 100 | 100 | 100 | 98 | 65 | 53 | 33 | 5 | 3 | 0 | 3 | 0 | 0 | 0 | 0 | 29.6 | 36.6 | 41.9 | 12.3 |
-| 0 en la puerta · nv5 · con equipo | 100 | 100 | 100 | 100 | 100 | 98 | 98 | 63 | 40 | 35 | 13 | 8 | 3 | 5 | 0 | 5 | 37.5 | 42.3 | 50.7 | 13.2 |
-| 2 en la puerta · nv5 · con equipo | 100 | 100 | 100 | 100 | 100 | 100 | 98 | 98 | 75 | 58 | 40 | 43 | 18 | 23 | 33 | 13 | 42.3 | 49.8 | 59.7 | 17.4 |
-| 0 en la puerta · nv10 · sin equipo | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 98 | 100 | 90 | 65 | 60 | 45 | 58 | 25 | 38 | 48.8 | 58.7 | >72 |  |
-| 2 en la puerta · nv10 · sin equipo | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 90 | 80 | 90 | 85 | 83 | 68 | 54.0 | >72 | >72 |  |
-| 0 en la puerta · nv10 · con equipo | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 95 | 80 | 68 | 50 | 63 | 40 | 48 | 50.7 | 66.3 | >72 |  |
-| 2 en la puerta · nv10 · con equipo | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 98 | 88 | 93 | 93 | 88 | 78 | 69.2 | >72 | >72 |  |
+| 0 en la puerta · nv5 · sin equipo | 100 | 100 | 100 | 100 | 100 | 100 | 93 | 58 | 40 | 28 | 10 | 3 | 3 | 0 | 3 | 0 | 36.9 | 41.8 | 49.8 | 12.9 |
+| 1 en la puerta · nv5 · sin equipo | 100 | 100 | 100 | 100 | 100 | 98 | 93 | 68 | 58 | 35 | 8 | 8 | 8 | 5 | 3 | 3 | 37.3 | 45.4 | 50.2 | 12.9 |
+| 2 en la puerta · nv5 · sin equipo | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 95 | 65 | 53 | 38 | 28 | 5 | 10 | 13 | 0 | 41.3 | 48.8 | 57.4 | 16.1 |
+| 1 en la cámara · nv5 · sin equipo | 100 | 100 | 100 | 100 | 100 | 100 | 98 | 80 | 58 | 48 | 15 | 8 | 8 | 18 | 5 | 0 | 38.9 | 47.2 | 51.4 | 12.5 |
+| 2 en la cámara · nv5 · sin equipo | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 95 | 73 | 58 | 50 | 30 | 25 | 23 | 23 | 10 | 41.8 | 52.0 | 68.9 | 27.1 |
+| 0 en la puerta · nv1 · sin equipo | 100 | 100 | 98 | 83 | 63 | 28 | 13 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 23.5 | 29.5 | 34.1 | 10.6 |
+| 2 en la puerta · nv1 · sin equipo | 100 | 100 | 100 | 100 | 95 | 63 | 48 | 23 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 29.3 | 35.5 | 40.6 | 11.3 |
+| 0 en la puerta · nv1 · con equipo | 100 | 100 | 100 | 100 | 93 | 70 | 53 | 25 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 29.4 | 36.4 | 41.3 | 11.9 |
+| 2 en la puerta · nv1 · con equipo | 100 | 100 | 100 | 100 | 100 | 98 | 90 | 63 | 33 | 20 | 8 | 0 | 3 | 0 | 0 | 0 | 36.7 | 41.7 | 48.0 | 11.3 |
+| 0 en la puerta · nv5 · con equipo | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 93 | 88 | 68 | 35 | 33 | 25 | 25 | 5 | 15 | 44.6 | 50.2 | 65.0 | 20.4 |
+| 2 en la puerta · nv5 · con equipo | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 98 | 90 | 75 | 50 | 63 | 40 | 48 | 25 | 49.3 | 62.3 | >72 |  |
+| 0 en la puerta · nv10 · sin equipo | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 98 | 100 | 85 | 65 | 70 | 68 | 50 | 50 | 52.0 | >72 | >72 |  |
+| 2 en la puerta · nv10 · sin equipo | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 98 | 95 | 95 | 93 | 83 | 71.2 | >72 | >72 |  |
+| 0 en la puerta · nv10 · con equipo | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 98 | 100 | 98 | 98 | 98 | 93 | >72 | >72 | >72 |  |
+| 2 en la puerta · nv10 · con equipo | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | >72 | >72 | >72 |  |
 
 ### Asalto · G+P+M+C en la taberna de una partida nueva: héroes en el suelo (media de 4) [asalto-caidos; 40 peleas por punto]
 
 | fuerza | 12 | 16 | 20 | 24 | 28 | 32 | 36 | 40 | 44 | 48 | 52 | 56 | 60 | 64 | 68 | 72 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 0 en la puerta · nv5 · sin equipo | 0 | 0 | 0.1 | 0.2 | 0.3 | 0.8 | 1.1 | 2.2 | 3 | 3.6 | 3.9 | 4 | 4 | 4 | 4 | 4 |
-| 1 en la puerta · nv5 · sin equipo | 0 | 0 | 0 | 0.1 | 0.2 | 0.4 | 1.2 | 1.8 | 2.3 | 2.9 | 3.7 | 3.8 | 3.9 | 3.9 | 3.9 | 4 |
-| 2 en la puerta · nv5 · sin equipo | 0 | 0 | 0 | 0 | 0.1 | 0.3 | 0.4 | 1.1 | 2 | 2.4 | 2.9 | 3.2 | 3.8 | 3.7 | 3.6 | 3.8 |
-| 1 en la cámara · nv5 · sin equipo | 0 | 0 | 0.1 | 0.1 | 0.4 | 0.6 | 0.7 | 1.8 | 2.6 | 2.7 | 3.6 | 3.8 | 3.5 | 3.8 | 3.9 | 3.9 |
-| 2 en la cámara · nv5 · sin equipo | 0 | 0 | 0 | 0 | 0.1 | 0.3 | 0.5 | 1.3 | 1.9 | 2.2 | 2.8 | 3.1 | 3.6 | 3.8 | 3.5 | 3.8 |
-| 0 en la puerta · nv1 · sin equipo | 0.2 | 0.3 | 0.7 | 1.3 | 2.2 | 3.4 | 3.8 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 |
-| 2 en la puerta · nv1 · sin equipo | 0 | 0.1 | 0.3 | 0.3 | 0.9 | 2 | 2.5 | 3.2 | 3.9 | 4 | 4 | 4 | 4 | 4 | 4 | 4 |
-| 0 en la puerta · nv1 · con equipo | 0.1 | 0.2 | 0.7 | 0.9 | 1.9 | 3.1 | 3.6 | 3.9 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 |
-| 2 en la puerta · nv1 · con equipo | 0 | 0.1 | 0.3 | 0.2 | 0.6 | 1.9 | 2.2 | 3 | 3.9 | 4 | 4 | 3.9 | 4 | 4 | 4 | 4 |
-| 0 en la puerta · nv5 · con equipo | 0 | 0 | 0.1 | 0.1 | 0.3 | 0.6 | 0.7 | 2.1 | 2.7 | 3.1 | 3.7 | 3.8 | 4 | 3.9 | 4 | 3.9 |
-| 2 en la puerta · nv5 · con equipo | 0 | 0 | 0 | 0 | 0 | 0.3 | 0.4 | 0.7 | 1.6 | 2 | 2.7 | 2.6 | 3.6 | 3.4 | 3.1 | 3.7 |
-| 0 en la puerta · nv10 · sin equipo | 0 | 0 | 0 | 0 | 0 | 0.1 | 0.2 | 0.5 | 0.7 | 1.1 | 2 | 2.1 | 2.5 | 2.1 | 3.3 | 2.8 |
-| 2 en la puerta · nv10 · sin equipo | 0 | 0 | 0 | 0 | 0 | 0.1 | 0.2 | 0.2 | 0.4 | 0.5 | 1.1 | 1.3 | 1.1 | 1.4 | 1.3 | 1.8 |
-| 0 en la puerta · nv10 · con equipo | 0 | 0 | 0 | 0 | 0 | 0.1 | 0.2 | 0.3 | 0.6 | 0.9 | 1.5 | 1.9 | 2.3 | 1.9 | 3 | 2.6 |
-| 2 en la puerta · nv10 · con equipo | 0 | 0 | 0 | 0 | 0 | 0.1 | 0.2 | 0.2 | 0.4 | 0.4 | 0.7 | 1.1 | 0.9 | 1 | 1.1 | 1.5 |
+| 0 en la puerta · nv5 · sin equipo | 0 | 0 | 0 | 0.1 | 0.2 | 0.5 | 0.8 | 2.1 | 2.6 | 3.3 | 3.8 | 3.9 | 4 | 4 | 4 | 4 |
+| 1 en la puerta · nv5 · sin equipo | 0 | 0 | 0.1 | 0 | 0.2 | 0.4 | 1.2 | 2 | 2.3 | 3 | 3.9 | 3.8 | 3.8 | 3.9 | 4 | 4 |
+| 2 en la puerta · nv5 · sin equipo | 0 | 0 | 0 | 0 | 0.1 | 0.1 | 0.2 | 0.9 | 1.7 | 2.4 | 2.9 | 3.2 | 3.9 | 3.8 | 3.6 | 4 |
+| 1 en la cámara · nv5 · sin equipo | 0 | 0 | 0 | 0 | 0.2 | 0.3 | 0.5 | 1.3 | 2.1 | 2.5 | 3.6 | 3.8 | 3.7 | 3.5 | 3.9 | 4 |
+| 2 en la cámara · nv5 · sin equipo | 0 | 0 | 0 | 0 | 0 | 0.1 | 0.1 | 0.7 | 1.8 | 2.1 | 2.3 | 3.2 | 3.2 | 3.4 | 3.5 | 3.8 |
+| 0 en la puerta · nv1 · sin equipo | 0 | 0.1 | 0.5 | 1.1 | 2.2 | 3.2 | 3.6 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 |
+| 2 en la puerta · nv1 · sin equipo | 0 | 0.1 | 0.1 | 0.4 | 0.8 | 1.9 | 2.7 | 3.3 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 |
+| 0 en la puerta · nv1 · con equipo | 0 | 0 | 0.1 | 0.3 | 0.8 | 1.7 | 2.3 | 3.4 | 3.8 | 4 | 4 | 4 | 4 | 4 | 4 | 4 |
+| 2 en la puerta · nv1 · con equipo | 0 | 0 | 0 | 0.1 | 0.2 | 0.5 | 1.1 | 2 | 3.2 | 3.6 | 3.9 | 4 | 4 | 4 | 4 | 4 |
+| 0 en la puerta · nv5 · con equipo | 0 | 0 | 0 | 0 | 0 | 0.1 | 0.2 | 0.8 | 1.1 | 1.9 | 2.9 | 3.1 | 3.4 | 3.3 | 3.9 | 3.6 |
+| 2 en la puerta · nv5 · con equipo | 0 | 0 | 0 | 0 | 0 | 0 | 0.1 | 0.3 | 0.6 | 1 | 1.6 | 2.3 | 2.2 | 2.7 | 2.5 | 3.3 |
+| 0 en la puerta · nv10 · sin equipo | 0 | 0 | 0 | 0 | 0 | 0 | 0.1 | 0.3 | 0.3 | 0.5 | 1.3 | 1.8 | 1.9 | 1.8 | 2.6 | 2.5 |
+| 2 en la puerta · nv10 · sin equipo | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.1 | 0.2 | 0.4 | 0.6 | 0.6 | 0.6 | 0.9 | 1.3 |
+| 0 en la puerta · nv10 · con equipo | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.1 | 0 | 0.1 | 0.2 | 0.4 | 0.3 | 0.3 | 0.7 | 0.8 |
+| 2 en la puerta · nv10 · con equipo | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.1 | 0 | 0.1 | 0.1 | 0.1 | 0.1 | 0 | 0.2 |
 
 ### Asalto · G+P+M+C en la taberna de una partida nueva: se llevaron algo (%) [asalto-algo; 40 peleas por punto]
 
@@ -285,28 +295,30 @@ ya pierde más de la mitad desde el día 1–3: hoy son casi imposibles con tres
 
 | fuerza | 12 | 16 | 20 | 24 | 28 | 32 | 36 | 40 | 44 | 48 | 52 | 56 | 60 | 64 | 68 | 72 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 0 en la puerta · nv5 · sin equipo | 0 | 0 | 0 | 0 | 0 | 8 | 15 | 43 | 68 | 83 | 93 | 100 | 100 | 100 | 100 | 100 |
-| 1 en la puerta · nv5 · sin equipo | 0 | 0 | 0 | 0 | 0 | 0 | 13 | 30 | 45 | 68 | 88 | 93 | 93 | 93 | 95 | 100 |
-| 2 en la puerta · nv5 · sin equipo | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 13 | 38 | 53 | 65 | 73 | 93 | 88 | 85 | 93 |
-| 1 en la cámara · nv5 · sin equipo | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 30 | 45 | 58 | 83 | 93 | 80 | 93 | 98 | 98 |
-| 2 en la cámara · nv5 · sin equipo | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 13 | 33 | 45 | 63 | 70 | 88 | 90 | 83 | 93 |
-| 0 en la puerta · nv1 · sin equipo | 0 | 0 | 8 | 20 | 43 | 80 | 95 | 98 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 |
-| 2 en la puerta · nv1 · sin equipo | 0 | 0 | 0 | 0 | 10 | 40 | 53 | 75 | 98 | 100 | 100 | 100 | 100 | 100 | 100 | 100 |
-| 0 en la puerta · nv1 · con equipo | 0 | 0 | 5 | 10 | 35 | 68 | 85 | 98 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 |
-| 2 en la puerta · nv1 · con equipo | 0 | 0 | 0 | 0 | 3 | 35 | 48 | 68 | 95 | 98 | 100 | 98 | 100 | 100 | 100 | 100 |
-| 0 en la puerta · nv5 · con equipo | 0 | 0 | 0 | 0 | 0 | 3 | 3 | 38 | 60 | 65 | 88 | 93 | 98 | 95 | 100 | 95 |
-| 2 en la puerta · nv5 · con equipo | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 3 | 25 | 43 | 60 | 58 | 83 | 78 | 68 | 88 |
-| 0 en la puerta · nv10 · sin equipo | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 10 | 35 | 40 | 55 | 43 | 75 | 63 |
-| 2 en la puerta · nv10 · sin equipo | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | 20 | 10 | 15 | 18 | 33 |
-| 0 en la puerta · nv10 · con equipo | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 20 | 33 | 50 | 38 | 60 | 53 |
-| 2 en la puerta · nv10 · con equipo | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 13 | 8 | 8 | 13 | 23 |
+| 0 en la puerta · nv5 · sin equipo | 0 | 0 | 0 | 0 | 0 | 0 | 8 | 43 | 60 | 73 | 90 | 98 | 98 | 100 | 98 | 100 |
+| 1 en la puerta · nv5 · sin equipo | 0 | 0 | 0 | 0 | 0 | 3 | 8 | 33 | 43 | 65 | 93 | 93 | 93 | 95 | 98 | 98 |
+| 2 en la puerta · nv5 · sin equipo | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 35 | 48 | 63 | 73 | 95 | 90 | 88 | 100 |
+| 1 en la cámara · nv5 · sin equipo | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 20 | 43 | 53 | 85 | 93 | 93 | 83 | 95 | 100 |
+| 2 en la cámara · nv5 · sin equipo | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 28 | 43 | 50 | 70 | 75 | 78 | 78 | 90 |
+| 0 en la puerta · nv1 · sin equipo | 0 | 0 | 3 | 18 | 38 | 73 | 88 | 98 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 |
+| 2 en la puerta · nv1 · sin equipo | 0 | 0 | 0 | 0 | 5 | 38 | 53 | 78 | 98 | 100 | 100 | 100 | 100 | 100 | 100 | 100 |
+| 0 en la puerta · nv1 · con equipo | 0 | 0 | 0 | 0 | 8 | 30 | 48 | 75 | 90 | 100 | 100 | 100 | 100 | 100 | 100 | 100 |
+| 2 en la puerta · nv1 · con equipo | 0 | 0 | 0 | 0 | 0 | 3 | 10 | 38 | 68 | 80 | 93 | 100 | 98 | 100 | 100 | 100 |
+| 0 en la puerta · nv5 · con equipo | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | 13 | 33 | 65 | 68 | 75 | 75 | 95 | 85 |
+| 2 en la puerta · nv5 · con equipo | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 10 | 25 | 50 | 38 | 60 | 53 | 75 |
+| 0 en la puerta · nv10 · sin equipo | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 15 | 35 | 30 | 33 | 50 | 50 |
+| 2 en la puerta · nv10 · sin equipo | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 5 | 5 | 8 | 18 |
+| 0 en la puerta · nv10 · con equipo | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 3 | 3 | 3 | 8 |
+| 2 en la puerta · nv10 · con equipo | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 
 **Lectura (v2):** «aguanta» es ahora **repelido** (no sale nadie de la cámara con lo suyo). Con el
 temple de cada banda (`BANDIT_SPREAD`) la curva baja en rampa: de 85 % a 20 % en 9–18 puntos de
 fuerza (antes 3–8), con el punto del 50 % casi donde estaba (sin guardias, 39,5 → 41,3; con dos,
 47,6 → 47,5). Una banda de mitad de partida (fuerza ~28) se sigue aguantando siempre a nivel 5. Los
 guardias en la cámara ya no son peores que en la puerta: los que despiertan acuden a su lado (dos en
-la cámara: 50 % a fuerza 49,2 y 0,1 caídos a fuerza 28; antes, 36,9 y 2,1).
+la cámara: 50 % a fuerza 49,2 y 0,1 caídos a fuerza 28; antes, 36,9 y 2,1). Con la ficha (T2.1)
+casi igual sin equipo (sin guardias, 41,3 → 41,8; dos en la puerta, 47,5 → 48,8); con equipo se
+aguanta bastante más (nv5, dos en la puerta: 49,8 → 62,3), porque coraza y ventajas protegen.
 
 ## Bajas (CB5, muerte por sobredaño)
 
@@ -315,14 +327,14 @@ la cámara: 50 % a fuerza 49,2 y 0,1 caídos a fuerza 28; antes, 36,9 y 2,1).
 | nivel | 1 | 5 | 10 |
 | --- | ---: | ---: | ---: |
 | jefe · v1 · regla de antes | 599.8 | 666.7 | 585.5 |
-| jefe · v2 · regla de antes | 599.8 | 666.7 | 585.5 |
-| jefe · v2 · sobredaño | 555.6 | 664.2 | 624.6 |
+| jefe · v2 · regla de antes | 564.9 | 625.7 | 505.4 |
+| jefe · v2 · sobredaño | 514.1 | 617.3 | 546.3 |
 | expedición (cada 1.000 peleas con los héroes graves) · v1 · regla de antes | 899.4 | 886.3 | 828.7 |
-| expedición (cada 1.000 peleas con los héroes graves) · v2 · regla de antes | 899.4 | 886.3 | 828.7 |
-| expedición (cada 1.000 peleas con los héroes graves) · v2 · sobredaño | 1198 | 840 | 572.7 |
+| expedición (cada 1.000 peleas con los héroes graves) · v2 · regla de antes | 899.3 | 887.4 | 822.6 |
+| expedición (cada 1.000 peleas con los héroes graves) · v2 · sobredaño | 1081.1 | 741.2 | 508.8 |
 | asalto · v1 · regla de antes | 31.1 | 23.9 | 13.7 |
-| asalto · v2 · regla de antes | 27.9 | 19.5 | 8.1 |
-| asalto · v2 · sobredaño | 31.6 | 16.8 | 5.9 |
+| asalto · v2 · regla de antes | 27.4 | 18.8 | 5.4 |
+| asalto · v2 · sobredaño | 28.1 | 15.9 | 3.7 |
 
 Por cada 1.000 peleas, la suma de las probabilidades de baja (sin el clérigo ni el cobarde, que son
 iguales con las dos reglas). «Regla de antes»: en el jefe, `CASUALTY` por el resultado (peligro 3,
@@ -335,6 +347,10 @@ contra la rejilla de la expedición) y menos a quien va sobrado. Con la v1 (Beta
 congelada del asalto) el asalto da 68,7 (31,1 / 23,9 / 13,7): con la v2 hay menos bajas porque caen
 menos (guardias de la cámara), no por la regla.
 La expedición se mide con los héroes ya graves (15 %), que es como se cae al suelo en el viaje.
+**Con la ficha (T2.1)** las filas v2 cambian (otras peleas: los héroes y la defensa se cuentan de
+otra manera) y con el sobredaño hay algo menos de bajas que con la v1: jefe 1.852 → 1.678 (−9 %),
+expedición 2.614 → 2.331 (−11 %), asalto 68,7 → 47,7. Igualarlas (`FIGHT_DEATH`, `EXP_FALL_DEATH`,
+`RAID_FALL_DEATH`) queda para la recalibración (T2.2).
 
 ## Ladrón
 
@@ -343,11 +359,11 @@ cualquier héroe le pilla casi siempre.
 
 |  | nv1 · sin equipo | nv1 · con equipo | nv5 · sin equipo | nv5 · con equipo | nv10 · sin equipo | nv10 · con equipo | rampa (nv1 · sin equipo) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| G | >4 | >4 | >4 | >4 | >4 | >4 |  |
-| P | 2.5 | 2.8 | >4 | >4 | >4 | >4 | 1.6 |
-| M | 1.6 | 2.1 | >4 | >4 | >4 | >4 | 1.3 |
-| C | 1.1 | 1.6 | 3.8 | >4 | >4 | >4 | 1.5 |
-| E | 2.7 | 3.3 | >4 | >4 | >4 | >4 | 2.2 |
+| G | 3.2 | 3.4 | >4 | >4 | >4 | >4 |  |
+| P | 1.8 | 2.2 | >4 | >4 | >4 | >4 | 2.1 |
+| M | 2.7 | 3.0 | >4 | >4 | >4 | >4 | 1.8 |
+| C | 2.5 | 2.7 | >4 | >4 | >4 | >4 | 2.0 |
+| E | 3.2 | 3.6 | >4 | >4 | >4 | >4 |  |
 
 ## Encargo (la tirada de hoy)
 
@@ -401,8 +417,9 @@ desafío (Trampas, Arcano…), no la pelea. Es la incoherencia de CB1.
 - **Tope del atributo** (ver arriba): las tablas generales suben hasta `ATTR_MAX`, como `levelUp`;
   la auditoría, hasta 10. Cambiarlo es una línea (`hero` en `tools/combate.ts`).
 - **Equipo de referencia** por nivel (común, bueno o raro; lo mejor para su clase; sin armería):
-  elegido por la herramienta. Las ventajas del equipo (guardia, suerte…) no hacen nada en el motor
-  (§1.4), así que hoy el equipo solo suma por sus bonos de habilidad.
+  elegido por la herramienta con `gearValueFor` (por bonos de habilidad). Con la v1 las ventajas
+  (guardia, suerte…) no hacen nada en el motor (§1.4); con la v2 (T2.1) sí, pero el kit se sigue
+  eligiendo igual (no busca la mejor ficha).
 - **Encargo:** se mide la tirada con un encargo tipo de tres (sin el azar de `generateQuest`, sin
   giros); `questFight` no se mide porque solo adorna.
 - **Expedición:** cada pelea suelta, con los héroes enteros (sin el desgaste del viaje ni pociones)
