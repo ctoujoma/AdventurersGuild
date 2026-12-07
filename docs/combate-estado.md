@@ -8,7 +8,7 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
 
 | Tarea | Agente | Rama | PR | Estado | Notas |
 | --- | --- | --- | --- | --- | --- |
-| T0.1 · `npm run combate` | agente T0.1 | `claude/combate-t01-medir` | — | en marcha | Parte de `tools/medir-combate.ts`; cifras en `docs/combate-cifras.md` |
+| T0.1 · `npm run combate` | agente T0.1 | `claude/combate-t01-medir` | #324 | PR abierto | `tools/combate.ts` (sustituye a `medir-combate.ts`); cifras en `docs/combate-cifras.md`; las 14 de la auditoría cuadran |
 | T0.2 · Versión del motor (v1 congelado) | agente T0.2 | `claude/combate-t02-version` | — | en marcha | CB10 |
 | T1.1 · Arreglos de reglas (v2) | — | — | — | pendiente | Tras F0. CB5 |
 | T1.2 · Cara y golpe (interfaz) | — | — | — | pendiente | Tras F0. Maquetas al usuario antes |
@@ -32,3 +32,4 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
 - 7 dic: docs del encargo traídos de `ccr-fd8a3e10-hj8nd5` (no estaban en `main`). El entorno no deja
   anidar agentes: el orquestador hace de jefe de fase. Lanzadas T0.1 y
   T0.2 en paralelo, cada una desde `main`.
+- 7 dic: T0.1 entregada (PR #324), revisada: la auditoría cuadra exacta (`--modo auditoria`, 4 s). `tools/medir-combate.ts` sale del PR de docs (#323). Dudas anotadas en `docs/combate-cifras.md`.
