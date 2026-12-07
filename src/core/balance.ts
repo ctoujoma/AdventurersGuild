@@ -338,7 +338,8 @@ export const DOWNED_HP = [0.04, 0.15] as const;
  * debajo, bastante. Cubrirse a tiempo o la Guardia evitan los golpes que matan.
  *
  * Las del sitio (`RAID_FALL_DEATH`, `EXP_FALL_DEATH`, `FIGHT_DEATH`) están calibradas para que haya las
- * mismas bajas que con la regla de antes en las mismas peleas (`npm run combate -- --modo bajas`).
+ * mismas bajas que con la regla de antes en las mismas peleas (`npm run combate -- --modo bajas`);
+ * la de la expedición, luego, con la partida simulada (ver `EXP_FALL_DEATH`).
  * Los encargos sueltos siguen con su tirada y `CASUALTY` hasta que pelee el motor (T4.2, CB1).
  */
 export const OVER_REF = 0.15;
@@ -847,9 +848,11 @@ export const EXP_HURT_DOWN = 3;
  * Quien cayó al suelo (vida 0) y vuelve a casa: probabilidad de que no salga adelante (con
  * clérigo, `CLERIC_SAVE`). Si cayó por un golpe en una pelea, por su sobredaño (CB5): con uno de
  * `OVER_REF`, `EXP_FALL_DEATH`; sin golpe que medir (un suceso), `EXP_DOWN_DEATH`, como antes.
+ * `EXP_FALL_DEATH` va calibrada con la partida simulada (T1.1b, decisión del usuario): con Beta,
+ * en expedición mueren un ~60 % de los héroes que hoy (`npm run sim` frente a `-- --beta`).
  */
 export const EXP_DOWN_DEATH = 0.3;
-export const EXP_FALL_DEATH = 0.347;
+export const EXP_FALL_DEATH = 0.8;
 /** Si caen todos, vuelve esta parte de la mochila (el resto se queda allí). */
 export const EXP_WIPE_KEEP = 1 / 3;
 /** El clérigo cura al que está peor por la noche con esta probabilidad. */
