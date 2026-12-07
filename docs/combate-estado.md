@@ -15,6 +15,7 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
 | T1.2 · Cara y golpe (interfaz) | agente T1.2 | `claude/combate-t12-cara` | #328 | fusionado | Solo con Beta; lo viejo en `*Viejo.tsx`. 7 dudas en el PR |
 | T1.1b · Muertes en expedición (sobredaño) | agente T1.1b | `claude/combate-t11b-muertes` | — | en marcha | Solo con Beta. Objetivo: 1/2–2/3 de las muertes de hoy en `sim` |
 | T2.1 · Ficha de combate | agente T2.1 | `claude/combate-t21-ficha` | #332 | PR abierto | CB2. Solo con Beta; `core/ficha.ts`. 8 dudas al usuario; 5 pantallas para una tarea de interfaz |
+| T2.3 · La ficha en la interfaz | agente T2.3 | `claude/combate-t23-ficha-ui` | — | en marcha (maquetas) | Solo con Beta. Maquetas al usuario antes de programar |
 | T2.2 · Recalibrar | — | — | — | pendiente | Tras T2.1 |
 | T3.1 · Enemigos en datos | — | — | — | pendiente | CB3 |
 | T3.2 · Clases (pasiva, ataque, respuesta) | — | — | — | pendiente | CB4, CB6, CB7, CB9. Tras T3.1 |
@@ -60,3 +61,4 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
   con Beta, entre la mitad y dos tercios de las muertes de hoy; los que caen por sucesos siguen con la
   regla de antes hasta F4. Lanzadas T1.1b (ese ajuste) y T2.1 (ficha de combate) en paralelo.
 - 7 dic: T2.1 entregada (PR #332), revisada: sin conflictos con `main`, CI verde; sin Beta, sim/calib idénticos. Objetivo de F2 aún lejos (pelea de referencia 10–93 %, objetivo 25–85 %): es T2.2.
+- 7 dic: el usuario da por buenas las cifras de T2.1 (recomendaciones del orquestador: atributos por clase, vidas, Mente con recarga, ventajas en cualquier ranura, 5 % de fallos, armería solo golpe). Lanzadas las maquetas de T2.3 (5 pantallas).
