@@ -319,7 +319,7 @@ la cámara: 50 % a fuerza 49,2 y 0,1 caídos a fuerza 28; antes, 36,9 y 2,1).
 | jefe · v2 · sobredaño | 555.6 | 664.2 | 624.6 |
 | expedición (cada 1.000 peleas con los héroes graves) · v1 · regla de antes | 899.4 | 886.3 | 828.7 |
 | expedición (cada 1.000 peleas con los héroes graves) · v2 · regla de antes | 899.4 | 886.3 | 828.7 |
-| expedición (cada 1.000 peleas con los héroes graves) · v2 · sobredaño | 1883.8 | 1498.2 | 1132.5 |
+| expedición (cada 1.000 peleas con los héroes graves) · v2 · sobredaño | 1935.4 | 1556.2 | 1188.7 |
 | asalto · v1 · regla de antes | 31.1 | 23.9 | 13.7 |
 | asalto · v2 · regla de antes | 27.9 | 19.5 | 8.1 |
 | asalto · v2 · sobredaño | 31.6 | 16.8 | 5.9 |
@@ -329,12 +329,28 @@ iguales con las dos reglas). «Regla de antes»: en el jefe, `CASUALTY` por el r
 el de todas las historias); en la expedición, `EXP_DOWN_DEATH` a quien cae al suelo; en el asalto,
 `RAID_DEATH` a cada caído. «Sobredaño»: la del sitio (`FIGHT_DEATH`, `EXP_FALL_DEATH`,
 `RAID_FALL_DEATH`) por `overFactor` (cada 15 % de su vida por debajo de 0, una vez; hasta 4). En las
-mismas peleas, la suma de los tres niveles sale igual (jefe 1.852 → 1.844; expedición 2.614 → 2.611;
-asalto 55,5 → 54,3); por nivel, el sobredaño castiga más a quien pelea por encima de lo suyo (nivel 1
+mismas peleas, la suma de los tres niveles sale igual en el jefe (1.852 → 1.844) y el asalto
+(55,5 → 54,3); la expedición, no (2.614 → 4.680; ver abajo); por nivel, el sobredaño castiga más a quien pelea por encima de lo suyo (nivel 1
 contra la rejilla de la expedición) y menos a quien va sobrado. Con la v1 (Beta apagada, su copia
 congelada del asalto) el asalto da 68,7 (31,1 / 23,9 / 13,7): con la v2 hay menos bajas porque caen
 menos (guardias de la cámara), no por la regla.
 La expedición se mide con los héroes ya graves (15 %), que es como se cae al suelo en el viaje.
+
+**Expedición, con la partida (T1.1b).** Con `EXP_FALL_DEATH` = 0,347 (igualada en esta rejilla), en
+partida real morían unas tres veces menos: los grupos van a lejanías de su nivel y el sobredaño es
+pequeño (mediana ~2–4 % de la vida). El usuario fijó la referencia en `npm run sim` y el objetivo en
+**entre la mitad y dos tercios** de las muertes de hoy: `EXP_FALL_DEATH` = 0,8 (la forma de la curva
+no cambia; con sobredaño ≥ 19 %, muerte segura). Por eso aquí la expedición da más que con la regla de
+antes. Muertos en expedición cada 100 héroes (1.000 partidas por estrategia; con 300 el recuento es de
+10–30 muertos y baila mucho):
+
+| estrategia | hoy (sin Beta) | Beta, 0,347 | Beta, 0,8 | % de hoy |
+| --- | ---: | ---: | ---: | ---: |
+| temeraria | 0,88 | 0,3 | 0,56 | 64 % |
+| normal | 1,10 | 0,3 | 0,62 | 56 % |
+| cauta | 0,58 | 0,2 | 0,36 | 62 % |
+
+Los que caen por un suceso del viaje (sin golpe que medir) siguen con `EXP_DOWN_DEATH` hasta F4.
 
 ## Ladrón
 
