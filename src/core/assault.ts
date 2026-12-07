@@ -65,6 +65,8 @@ import type {
   RaidHouse,
   RaidPlan,
 } from './model';
+import { engineNuevo } from './motor/beta';
+import { Assault as AssaultV1 } from './motor/v1/assault';
 import { ENGINE } from './motor/version';
 import { equip } from './resolve';
 import { Rng } from './rng';
@@ -240,6 +242,11 @@ export interface AssaultSetup {
   arrive: number;
   /** Lo que suma la empalizada a quien pelea en el patio (parte de su fuerza). */
   yard: number;
+  /**
+   * Versión del motor con que se juega (`engineNuevo()`: con Beta, la en uso; si no, la 1, con la
+   * copia congelada `motor/v1/assault.ts`). Sin ella, la 1.
+   */
+  engine?: number;
 }
 
 /** Lo que sale: quién cayó (los héroes, heridos), quién peleó, el oro y el grado. */
@@ -336,11 +343,14 @@ export function assaultSetup(s: GameState, strength: number, rng: Rng): AssaultS
       wake: Infinity,
     });
   });
-  // Cada banda es distinta (rampa, no escalón): cuántos son (el redondeo, al azar) y su temple,
-  // que sube o baja su vida y su golpe (`BANDIT_SPREAD`). Así, con la misma fuerza, unas noches se
-  // aguanta y otras no, y el aguante baja poco a poco con la fuerza.
-  const n = banditCount(strength, rng.next());
-  const temple = 1 + BANDIT_SPREAD * (2 * rng.next() - 1);
+  // Desde la v2, cada banda es distinta (rampa, no escalón): cuántos son (el redondeo, al azar) y
+  // su temple, que sube o baja su vida y su golpe (`BANDIT_SPREAD`). Así, con la misma fuerza, unas
+  // noches se aguanta y otras no, y el aguante baja poco a poco con la fuerza. En la v1, todas
+  // iguales (y sin tirar dados de más).
+  const engine = engineNuevo();
+  const v2 = engine >= 2;
+  const n = v2 ? banditCount(strength, rng.next()) : banditCount(strength);
+  const temple = v2 ? 1 + BANDIT_SPREAD * (2 * rng.next() - 1) : 1;
   const bandits = Array.from({ length: n }, (_, i) => ({
     id: `b${i}`,
     power: banditHit(strength) * temple,
@@ -358,6 +368,8 @@ export function assaultSetup(s: GameState, strength: number, rng: Rng): AssaultS
     lock: lockTime(s),
     arrive: RAID_ARRIVE + (guards.size ? RAID_SPOT : 0),
     yard: PALISADE_FIGHT * s.fac.empal,
+    // Solo desde la v2: los montajes de la v1 quedan como antes.
+    ...(v2 ? { engine } : {}),
   };
 }
 
@@ -860,13 +872,44 @@ export function raidLog(plan: Pick<RaidPlan, 'log' | 'steps'>): RaidEntry[] {
   });
 }
 
-/** Juega el asalto entero: sin órdenes (se las apañan) o repitiendo las del jugador. */
+/** Un asalto en marcha, lo juegue el motor que sea (lo que usan la escena y el anochecer). */
+export interface AssaultRun {
+  readonly units: Fighter[];
+  readonly log: RaidEntry[];
+  readonly orders: RaidOrder[];
+  readonly step: number;
+  readonly t: number;
+  readonly result: AssaultResult | null;
+  defs(): Fighter[];
+  bands(): Fighter[];
+  unit(id: string): Fighter | undefined;
+  plan(): RaidPlan;
+  order(o: RaidOrderInput): boolean;
+  tick(): void;
+  run(): AssaultResult;
+}
+
+/**
+ * El asalto de un montaje con el motor de su versión (`setup.engine`): la v1, con su copia
+ * congelada (`motor/v1/assault.ts`: con Beta apagada se juega como antes); la en uso, con
+ * `Assault`. `rng`: la semilla o el generador del montaje (sigue su misma secuencia).
+ */
+export function newAssault(
+  setup: AssaultSetup,
+  rng: Rng | string,
+  orders: readonly RaidOrder[] = [],
+): AssaultRun {
+  if ((setup.engine ?? 1) < 2) return new AssaultV1(setup, rng, orders);
+  return new Assault(setup, rng, orders);
+}
+
+/** Juega el asalto entero (con el motor de su versión): sin órdenes o repitiendo las del jugador. */
 export function simulate(
   setup: AssaultSetup,
   rng: Rng | string,
   orders: readonly RaidOrder[] = [],
 ): AssaultResult {
-  return new Assault(setup, rng, orders).run();
+  return newAssault(setup, rng, orders).run();
 }
 
 /**
@@ -878,7 +921,7 @@ export function holdOdds(s: GameState, strength: number, tries = 10): number {
   for (let i = 0; i < tries; i++) {
     const rng = new Rng(`aguante-${s.day}-${i}`);
     const r = simulate(assaultSetup(s, strength, rng), rng);
-    if (r.grade === 'repelido') held++;
+    if (gradeOf(r) === 'repelido') held++;
   }
   return held / tries;
 }

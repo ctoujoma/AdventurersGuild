@@ -13,19 +13,14 @@
  *   npm run combate -- --json salida.json   además, todo en JSON
  *   npm run combate -- --md                 tablas en Markdown (para el PR)
  *   npm run combate -- --resumen            por tabla, dónde se gana la mitad de las veces
+ *   npm run combate -- --motor 1            con el motor v1 (el de Beta apagada); sin la opción,
+ *                                           el en uso (`ENGINE`, el de Beta)
  *   npm run combate -- --comparar antes.json despues.json [--umbral 3] [--md]
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { generateHero } from '../src/core/generate';
 import { Rng } from '../src/core/rng';
-import {
-  Combat,
-  foeUnits,
-  heroUnit,
-  runCombat,
-  setupCombat,
-  type CombatSetup,
-} from '../src/core/combat';
+import { foeUnits, heroUnit, setupCombat, type CombatSetup } from '../src/core/combat';
 import { newGame } from '../src/core/game';
 import { assaultSetup, simulate } from '../src/core/assault';
 import { battleSetup } from '../src/core/expedition';
@@ -47,7 +42,8 @@ import {
   RANKS,
   deathOdds,
 } from '../src/core/balance';
-import { engineOf } from '../src/core/motor';
+import { ENGINE, engineFor, engineOf, replayCombat } from '../src/core/motor';
+import { isBeta, setBeta } from '../src/core/motor/beta';
 import { GEAR } from '../src/data/items';
 import { TEMPLATES } from '../src/data/quests';
 import { expFoes, hasGuardian2 } from '../src/data/rivales';
@@ -66,6 +62,22 @@ const opt = (k: string) => {
 };
 const list = (k: string) => opt(k)?.split(',').filter(Boolean);
 const MD = flag('--md');
+/**
+ * Con qué motor se mide: el en uso (`ENGINE`, Beta encendida) o, con `--motor 1`, la v1 (Beta
+ * apagada: las peleas se montan con la v1 y el asalto, con su copia congelada).
+ */
+const MOTOR = Number(opt('--motor') ?? ENGINE);
+setBeta(MOTOR >= 2);
+/** Algo medido con otro motor (para las bajas, que comparan los dos en las mismas peleas). */
+function conMotor<T>(v: number, f: () => T): T {
+  const was = isBeta();
+  setBeta(v >= 2);
+  try {
+    return f();
+  } finally {
+    setBeta(was);
+  }
+}
 
 const MODOS = ['auditoria', 'jefe', 'expedicion', 'asalto', 'ladron', 'encargo', 'bajas'] as const;
 type Modo = (typeof MODOS)[number];
@@ -92,6 +104,8 @@ interface Tabla {
 interface Salida {
   version: 1;
   rapido: boolean;
+  /** Con qué motor (sin él, los de antes de la opción: el en uso). */
+  motor?: number;
   tablas: Tabla[];
 }
 
@@ -164,13 +178,13 @@ type Jugador = 'ia' | 'sabe' | 'crit1';
 const JUGADOR: Record<Jugador, string> = { ia: 'IA', sabe: 'sabe', crit1: '1 crítico' };
 
 /** Sin tocar: la IA lleva a todos. */
-const ia = (set: CombatSetup) => runCombat(set).won;
+const ia = (set: CombatSetup) => replayCombat(set).won;
 /**
  * Uno que sabe (el `smart` de `tools/calib.ts`): se cubre, coge los críticos, cura a tiempo,
  * provoca si alguien flojo sufre, bola con varios enemigos y puñalada y andanada en cuanto puede.
  */
 function sabe(set: CombatSetup): boolean {
-  const c = new Combat(set, [], false);
+  const c = engineFor(set).combat(set, [], false);
   while (!c.result) {
     const first = c.heroes().find((h) => h.hp > 0);
     if (first) c.order({ who: first.id, kind: 'cover' });
@@ -195,7 +209,7 @@ function sabe(set: CombatSetup): boolean {
 }
 /** Toca un solo crítico (el primero que se abre) y luego nada: enseña el fallo de la IA (§1.3). */
 function crit1(set: CombatSetup): boolean {
-  const c = new Combat(set, [], false);
+  const c = engineFor(set).combat(set, [], false);
   let done = false;
   while (!c.result) {
     if (!done)
@@ -299,7 +313,7 @@ function expedicion(
           : pelea === 'guardian2'
             ? EXP_GUARDIAN2_MULT
             : 1;
-    if (runCombat(battleSetup(s, e, dist, foe, mult, guardian, rng.next())).won) w++;
+    if (replayCombat(battleSetup(s, e, dist, foe, mult, guardian, rng.next())).won) w++;
     n++;
   }
   return n ? pct(w, n) : NaN;
@@ -730,10 +744,10 @@ function defs(): Def[] {
         return (1000 * antes) / n;
       }
     };
-    // Asalto (solo el motor en uso: no hay copia del asalto): G+P+M+C con 0/1/2 guardias en la
-    // puerta y 1/2 en la cámara, en toda la rejilla de fuerza.
-    const asaltoBajas = (lvl: number, regla: 'antes' | 'ahora') =>
-      una(`asalto|${lvl}|${regla}`, () => {
+    // Asalto (con la v1, su copia congelada): G+P+M+C con 0/1/2 guardias en la puerta y 1/2 en
+    // la cámara, en toda la rejilla de fuerza.
+    const asaltoBajas = (lvl: number, v: 1 | 2, regla: 'antes' | 'ahora') =>
+      una(`asalto|${lvl}|${v}|${regla}`, () => {
         let sum = 0;
         let n = 0;
         for (const [g, p] of [
@@ -744,7 +758,7 @@ function defs(): Def[] {
           [2, 'tesoro'],
         ] as const)
           for (const str of FUERZA) {
-            const r = asalto(CUATRO, g, p, str, NA, lvl, false);
+            const r = conMotor(v, () => asalto(CUATRO, g, p, str, NA, lvl, false));
             sum += regla === 'antes' ? r.antes : r.ahora;
             n++;
           }
@@ -763,11 +777,12 @@ function defs(): Def[] {
           clave: `expedición (cada 1.000 peleas con los héroes graves) · v${v} · ${regla === 'antes' ? 'regla de antes' : 'sobredaño'}`,
           y: (lvl) => r1(expBajas(lvl, v, regla)),
         });
-    for (const regla of ['antes', 'ahora'] as const)
-      filas.push({
-        clave: `asalto · v2 · ${regla === 'antes' ? 'regla de antes' : 'sobredaño'}`,
-        y: (lvl) => r1(asaltoBajas(lvl, regla)),
-      });
+    for (const v of [1, 2] as const)
+      for (const regla of v === 1 ? (['antes'] as const) : (['antes', 'ahora'] as const))
+        filas.push({
+          clave: `asalto · v${v} · ${regla === 'antes' ? 'regla de antes' : 'sobredaño'}`,
+          y: (lvl) => r1(asaltoBajas(lvl, v, regla)),
+        });
     out.push({
       id: 'bajas',
       modo: 'bajas',
@@ -1063,7 +1078,7 @@ function json(s: Salida): string {
     const head = JSON.stringify(rest).slice(0, -1);
     return `  ${head},"filas":[\n${filas.map((f) => `   ${JSON.stringify(f)}`).join(',\n')}\n  ]}`;
   });
-  return `{"version":${s.version},"rapido":${s.rapido},"tablas":[\n${tablas.join(',\n')}\n]}\n`;
+  return `{"version":${s.version},"rapido":${s.rapido},"motor":${s.motor ?? ENGINE},"tablas":[\n${tablas.join(',\n')}\n]}\n`;
 }
 
 // ---------- Marcha ----------
@@ -1106,7 +1121,7 @@ if (flag('--comparar')) {
   comprueba(tablas);
   const out = opt('--json');
   if (out) {
-    const s: Salida = { version: 1, rapido: RAPIDO, tablas };
+    const s: Salida = { version: 1, rapido: RAPIDO, motor: MOTOR, tablas };
     writeFileSync(out, json(s));
     console.log(`\nJSON en ${out}`);
   }

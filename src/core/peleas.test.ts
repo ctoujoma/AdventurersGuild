@@ -7,6 +7,9 @@
  *   exactamente lo grabado con ella, siempre;
  * - el motor en uso (`ENGINE`) da lo grabado en su fichero: jefes, asaltos y el ladrón.
  *
+ * Se graba y se prueba con Beta encendida (las peleas nuevas, con el motor en uso). Los asaltos de
+ * las versiones congeladas se juegan con su copia (`motor/v1/assault.ts`, la de Beta apagada).
+ *
  * Una versión congelada no se vuelve a grabar. Para cambiar reglas: sube `ENGINE`
  * (`motor/version.ts`), cambia el motor y graba las de la versión nueva:
  * `GRABAR_PELEAS=1 npx vitest run src/core/peleas.test.ts` y luego
@@ -18,8 +21,10 @@ import {
   Assault,
   YARD,
   assaultSetup,
+  newAssault,
   raidLog,
   simulate,
+  type AssaultRun,
   type AssaultSetup,
   type RaidOrder,
 } from './assault';
@@ -43,7 +48,9 @@ import {
   replayCombat,
   type CombatRun,
 } from './motor';
+import { engineNuevo, setBeta } from './motor/beta';
 import * as v1 from './motor/v1/combat';
+import { Assault as AssaultV1 } from './motor/v1/assault';
 import { parseSave } from '../platform/storage';
 import { generateHero } from './generate';
 import { thiefDuel } from './incidents';
@@ -61,6 +68,9 @@ import type { ClassId } from './party';
 import { Rng, hashString } from './rng';
 
 declare const process: { env: Record<string, string | undefined> };
+
+// Las peleas nuevas, con el motor en uso.
+setBeta(true);
 
 // ---------- Resumen del registro ----------
 
@@ -230,9 +240,9 @@ interface RaidPlayer {
   cover?: boolean;
 }
 
-function playAssault(setup: AssaultSetup, state: number, p: RaidPlayer): Assault {
+function playAssault(setup: AssaultSetup, state: number, p: RaidPlayer): AssaultRun {
   once.clear();
-  const a = new Assault(setup, new Rng(state));
+  const a = newAssault(setup, new Rng(state));
   while (!a.result) {
     const ds = a.defs().filter((d) => !d.down && !d.worker);
     if (p.move && ds.length) {
@@ -262,7 +272,7 @@ function playAssault(setup: AssaultSetup, state: number, p: RaidPlayer): Assault
   return a;
 }
 
-const assaultSummary = (a: Assault) => {
+const assaultSummary = (a: AssaultRun) => {
   const { plan, ...rest } = a.result!;
   return {
     result: noHp(rest),
@@ -537,10 +547,10 @@ function playCombatCase(cc: Omit<CombatCase, 'expect'>, make: Make = current): C
   return playCombat(cc.setup, cc.player!, make);
 }
 
-function playAssaultCase(ac: Omit<AssaultCase, 'expect'>): Assault {
+function playAssaultCase(ac: Omit<AssaultCase, 'expect'>): AssaultRun {
   const setup = loadSetup(ac.setup);
   if (!ac.player) {
-    const a = new Assault(setup, new Rng(ac.rng));
+    const a = newAssault(setup, new Rng(ac.rng));
     a.run();
     return a;
   }
@@ -625,7 +635,7 @@ describe('peleas de referencia: asaltos', () => {
     const live = playAssaultCase(ac);
     expect(plain({ ...assaultSummary(live), orders: live.orders })).toEqual(ac.expect);
     // Repetido con las órdenes guardadas, igual.
-    const again = new Assault(loadSetup(ac.setup), new Rng(ac.rng), orders);
+    const again = newAssault(loadSetup(ac.setup), new Rng(ac.rng), orders);
     again.run();
     expect(plain(assaultSummary(again))).toEqual(want);
     const r = simulate(loadSetup(ac.setup), new Rng(ac.rng), orders);
@@ -649,6 +659,20 @@ describe('peleas de referencia: el ladrón', () => {
     expect(plain(duelOf(d))).toEqual(d.expect);
   });
 });
+
+for (const [v, vx] of frozen)
+  describe(`peleas de referencia: asaltos (motor v${v}, congelado)`, () => {
+    it.each(vx.assaults.map((c) => [c.name, c] as const))('%s', (_, ac) => {
+      const { orders, ...want } = ac.expect;
+      // Sin versión en el montaje (como los de Beta apagada), con la copia congelada.
+      expect(ac.setup.engine ?? 1).toBe(v);
+      const live = playAssaultCase(ac);
+      expect(live).toBeInstanceOf(AssaultV1);
+      expect(plain({ ...assaultSummary(live), orders: live.orders })).toEqual(ac.expect);
+      const r = simulate(loadSetup(ac.setup), new Rng(ac.rng), orders);
+      expect(digest(r.plan.log!)).toEqual(want.log);
+    });
+  });
 
 for (const [v, vx] of frozen)
   describe(`peleas de referencia: jefes (motor v${v}, congelado)`, () => {
@@ -687,6 +711,26 @@ describe('versión del motor de las peleas guardadas', () => {
     expect(setup.engine).toBe(ENGINE);
     expect(engineFor(setup).version).toBe(ENGINE);
     expect(engineOf(ENGINE + 1).combat(played.setup)).toBeInstanceOf(Combat);
+  });
+
+  it('con Beta apagada, las peleas nuevas se montan con la v1 (y el asalto, con su copia)', () => {
+    setBeta(false);
+    try {
+      expect(engineNuevo()).toBe(1);
+      const setup = setupCombat('nueva', played.setup.boss, [], []);
+      expect(setup.engine).toBe(1);
+      expect(engineFor(setup).combat(setup)).toBeInstanceOf(v1.Combat);
+      const s = newGame('beta-apagada');
+      const rng = new Rng('asalto');
+      const raid = assaultSetup(s, 20, rng);
+      expect(raid.engine).toBeUndefined();
+      expect(newAssault(raid, rng)).toBeInstanceOf(AssaultV1);
+    } finally {
+      setBeta(true);
+    }
+    const raid = assaultSetup(newGame('beta'), 20, new Rng('asalto'));
+    expect(raid.engine).toBe(ENGINE);
+    expect(newAssault(raid, new Rng('x'))).toBeInstanceOf(Assault);
   });
 
   it('una partida vieja (7, sin versión) se convierte y repite sus peleas igual', () => {

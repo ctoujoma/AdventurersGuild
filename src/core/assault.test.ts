@@ -17,6 +17,10 @@ import type { GameState } from './model';
 import { Rng } from './rng';
 import { goldCap, lockTime } from './vault';
 import { tx } from '../textos';
+import { setBeta } from './motor/beta';
+
+// Las reglas nuevas del asalto (grados, guardias de la cámara, rampa, CB5): con Beta.
+setBeta(true);
 
 const roomOf = (s: GameState, type: string) => s.building.rooms.find((r) => r.type === type)!;
 

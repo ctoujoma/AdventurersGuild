@@ -368,13 +368,13 @@ export interface Expedition {
    * vida al seguir; ver `legacyHurt`).
    */
   hurt?: Record<string, number>;
-  /** A quién ya se avisó de que va herido (una vez cada uno). */
   /**
    * Los que están en el suelo (vida 0) por un golpe en una pelea: su sobredaño (CB5, en partes de
    * su vida entera), del que sale su probabilidad de morir al volver (`deathOdds`). Sin él (cayó
-   * por un suceso, o partidas de antes), la del sitio tal cual.
+   * por un suceso, con la v1 o partidas de antes), la del sitio tal cual.
    */
   fall?: Record<string, number>;
+  /** A quién ya se avisó de que va herido (una vez cada uno). */
   hurtWarned?: string[];
   /** Lo que traen. */
   bag: { gold: number; mats: Mats; items?: Item[] };
@@ -799,7 +799,7 @@ export interface RaidResult {
   defenders: string[];
   /** Repelido (lo mismo que `grade === 'repelido'`; las partidas de antes de los grados, solo esto). */
   won: boolean;
-  /** El grado del asalto (desde la partida 9). */
+  /** El grado del asalto (desde la partida 9; con la v1 del motor, no lo trae: `gradeOf`). */
   grade?: RaidGrade;
   /** Defensores que acabaron heridos. */
   hurt: string[];
@@ -869,13 +869,14 @@ export type RaidStep =
   /** Ocasión de crítico de un héroe (hasta su siguiente golpe). */
   | { t: number; k: 'chance'; id: string };
 
-/** Lo que sale de un asalto jugado (core/assault.ts). */
 /**
- * Cómo acaba un asalto (por grados): repelido (no se llevan nada), se llevaron algo o saqueo.
- * Solo se llevan algo los bandidos que llegan a la cámara, cargan y salen con ello.
+ * Cómo acaba un asalto (por grados, desde la v2 del motor): repelido (no se llevan nada), se
+ * llevaron algo o saqueo. Solo se llevan algo los bandidos que llegan a la cámara, cargan y salen
+ * con ello.
  */
 export type RaidGrade = 'repelido' | 'algo' | 'saqueo';
 
+/** Lo que sale de un asalto jugado (core/assault.ts). */
 export interface AssaultOutcome {
   plan: RaidPlan;
   fell: string[];

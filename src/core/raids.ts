@@ -38,6 +38,7 @@ import {
 import {
   YARD,
   assaultSetup,
+  banditCount,
   gradeOf,
   holdOdds,
   likelyStrength,
@@ -140,7 +141,9 @@ function resolveRaid(s: GameState, rng: Rng, events: DawnEvent[]): Report {
   const chips: Report['chips'] = [];
   const chip = (key: string, p: Params, k: 'good' | 'bad' | 'info') =>
     chips.push({ t: msg(`asaltos.${key}`, p), k });
-  // Por grados: solo se llevan algo los que llegaron a la cámara y salieron con ello.
+  // Por grados: solo se llevan algo los que llegaron a la cámara y salieron con ello. Los grados
+  // salen del motor nuevo (Beta); con la v1, como antes: repelido o saqueo.
+  const graded = fight.grade !== undefined;
   const grade = gradeOf(fight);
   const won = grade === 'repelido';
   const sacked = grade === 'saqueo';
@@ -179,7 +182,9 @@ function resolveRaid(s: GameState, rng: Rng, events: DawnEvent[]): Report {
     );
   if (!ds.length) body.push(msg('asaltos.asalto_vacio'));
   if (steps.some((x) => x.kind === 'open'))
-    body.push(msg(won ? 'asaltos.camara_nada' : 'asaltos.camara_saqueo'));
+    body.push(
+      msg((graded ? !won : fight.stolen > 0) ? 'asaltos.camara_saqueo' : 'asaltos.camara_nada'),
+    );
   else if (steps.some((x) => x.kind === 'lock')) body.push(msg('asaltos.cerradura'));
 
   if (fight.recovered > 0) chip('chip_recuperado', { n: fight.recovered }, 'good');
@@ -209,7 +214,7 @@ function resolveRaid(s: GameState, rng: Rng, events: DawnEvent[]): Report {
     s.rep = Math.max(0, s.rep - repLoss);
     s.truce = s.day + rng.int(4, 6);
     body.push(sacked ? line('asalto_perdido', RAID_LOST, {}) : msg('asaltos.asalto_algo', band));
-    chip(sacked ? 'chip_saqueo_grado' : 'chip_algo', {}, 'bad');
+    if (graded) chip(sacked ? 'chip_saqueo_grado' : 'chip_algo', {}, 'bad');
     if (fight.stolen > 0) chip('chip_saqueo', { n: fight.stolen }, 'bad');
     chip('chip_menos_rep', { n: repLoss }, 'bad');
     // Los que salen de la cámara con vida se llevan algo del arcón (nunca lo que los héroes
@@ -264,10 +269,10 @@ function resolveRaid(s: GameState, rng: Rng, events: DawnEvent[]): Report {
   s.lastRaid = {
     day: s.day,
     band: raid.band,
-    bandits: fight.downed + fight.escaped,
+    bandits: graded ? fight.downed + fight.escaped : banditCount(raid.strength),
     defenders: ds.map((h) => h.id),
     won,
-    grade,
+    ...(graded ? { grade } : {}),
     hurt: hurt.map((h) => h.id),
     stolen: fight.stolen,
     recovered: fight.recovered,
@@ -283,7 +288,7 @@ function resolveRaid(s: GameState, rng: Rng, events: DawnEvent[]): Report {
     body,
     chips,
     read: false,
-    raid: { won, grade },
+    raid: graded ? { won, grade } : { won },
   };
 }
 

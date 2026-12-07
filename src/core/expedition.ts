@@ -82,10 +82,11 @@ import {
 } from '../data/expEvents';
 import { GEAR } from '../data/items';
 import type { Terrain } from '../data/places';
-import { heroUnit, packUnits, runCombat, setupCombat, type CombatSetup } from './combat';
+import { heroUnit, packUnits, setupCombat, type CombatSetup } from './combat';
 import { expFoes, expRival, hasGuardian2, minionsAt } from '../data/rivales';
 import { fightRoster } from './chains';
 import { generateHero } from './generate';
+import { replayCombat } from './motor';
 import { expeditionsOpen, gainMats, matsMsg, type Material, type Mats } from './materials';
 import type {
   ChipKind,
@@ -741,7 +742,7 @@ function battle(
   if (!up.length) return false;
   const enemigos = guardian ? guardName(e, foe) : msg(`expediciones.enemigos.${e.heading}.${foe}`);
   const setup = battleSetup(s, e, dist, foe, mult, guardian, rng.next());
-  const res = runCombat(setup);
+  const res = replayCombat(setup);
   const roster = fightRoster([...up, ...(e.guest ? [e.guest] : [])]);
   for (const c of roster) if (res.downed.includes(c.id)) c.fate = 'herido';
   const record: BossFight = {

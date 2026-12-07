@@ -424,10 +424,14 @@ export function resolveMission(
   const healer = party.find((h) => h.cls === 'clerigo');
   let fallen: Hero | null = null;
   let victim: Hero | null = null;
-  // Contra un jefe, solo quien cae (CB5); en los encargos sueltos, la tirada (hasta T4.2).
+  // Contra un jefe del motor nuevo (Beta: trae el sobredaño), solo quien cae (CB5); en los
+  // encargos sueltos y con la v1, la tirada de siempre (de los caídos, si los hay).
   const pCasualty = CASUALTY[outcome][q.danger] ?? 0;
-  if (fight) victim = fightVictim(party, fight, q.danger, rng);
-  else if (pCasualty > 0 && rng.chance(pCasualty)) victim = rng.pick(party);
+  if (fight?.over) victim = fightVictim(party, fight, q.danger, rng);
+  else if (pCasualty > 0 && rng.chance(pCasualty)) {
+    const fallenHere = fight ? party.filter((h) => fight.downed.includes(h.id)) : [];
+    victim = rng.pick(fallenHere.length ? fallenHere : party);
+  }
   if (victim) {
     if (has(victim, 'cobarde') && rng.chance(COWARD_FLEE)) {
       tell('cobarde', { heroe: victim.name });

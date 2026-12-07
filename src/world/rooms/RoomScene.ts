@@ -122,7 +122,7 @@ import { RaidShow, isBandit } from './raid';
 import { DAY_SECONDS, WORK_END } from '../../core/balance';
 import { catHunts, duelLog, nappers } from '../../core/incidents';
 import { CRIT_SOUND, NUMBER_COLOR, numberOf } from '../fightLook';
-import type { Assault } from '../../core/assault';
+import type { AssaultRun } from '../../core/assault';
 import { HEARTH_RIGHT, NO_LOOK, type MatsLook, type SalonLook } from './salon';
 import {
   DECK,
@@ -791,7 +791,7 @@ export class RoomScene {
   /** Si el asalto que se ve acaba bien (en directo se sabe al acabar). */
   private raidWon: boolean | undefined;
   /** El asalto que se juega en directo esta noche (si lo hay). */
-  private raidLive: Assault | null = null;
+  private raidLive: AssaultRun | null = null;
   /** Zoom de antes del asalto (durante la pelea se acerca un poco). */
   private raidZoom: number | null = null;
   /** Por dónde entrarían los bandidos hasta la cámara: puntos del camino (en el mundo). */
@@ -1832,7 +1832,7 @@ export class RoomScene {
   raidNight(
     raid: Pick<RaidResult, 'plan'> & { won?: boolean },
     done: () => void,
-    live?: Assault,
+    live?: AssaultRun,
   ): void {
     if (!raid.plan || !this.layout) {
       live?.run();

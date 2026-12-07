@@ -20,7 +20,7 @@ import {
   type OrderInput,
   type Unit,
 } from './fight';
-import { ENGINE } from './motor/version';
+import { engineNuevo } from './motor/beta';
 import { equip } from './resolve';
 import type { GameState, Mission } from './model';
 import { Rng } from './rng';
@@ -56,7 +56,8 @@ export interface CombatSetup {
   boss: BossKind;
   units: Unit[];
   /**
-   * Versión del motor con que se juega (`ENGINE`): una pelea guardada se repite con la suya
+   * Versión del motor con que se juega (`engineNuevo()`: con Beta, la en uso; si no, la 1): una
+   * pelea guardada se repite con la suya
    * (`motor/index.ts`). Sin ella (las de antes), la 1.
    */
   engine?: number;
@@ -188,7 +189,7 @@ export function setupCombat(
   foes: readonly Unit[],
 ): CombatSetup {
   const units = [...heroes, ...foes].map((u) => ({ ...u, hp: u.max }));
-  return { seed, boss, units, engine: ENGINE };
+  return { seed, boss, units, engine: engineNuevo() };
 }
 
 /**
