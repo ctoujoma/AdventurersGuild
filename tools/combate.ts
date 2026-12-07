@@ -1,0 +1,946 @@
+/**
+ * `npm run combate`: mide el combate con el motor real (fase F0 de `docs/propuesta-combate.md`,
+ * decisión CB15). Curvas de victoria por modo (jefe, expedición, asalto, ladrón y la tirada de los
+ * encargos), por trío de clases, nivel y equipo, según la fuerza del enemigo, con dos jugadores
+ * (la IA sin tocar y uno que sabe) y el «tocando un solo crítico» de la auditoría. Determinista:
+ * semillas fijas. Cifras de hoy y cómo leerlas: `docs/combate-cifras.md`. No se usa en el juego.
+ *
+ *   npm run combate                         todo, en tablas
+ *   npm run combate -- --rapido             pocas peleas por punto (para iterar)
+ *   npm run combate -- --modo jefe,asalto   solo esos modos (jefe, expedicion, asalto, ladron,
+ *                                           encargo, auditoria)
+ *   npm run combate -- --tabla jefe-nv5 --filtro "sin equipo"   solo esas tablas y filas
+ *   npm run combate -- --json salida.json   además, todo en JSON
+ *   npm run combate -- --md                 tablas en Markdown (para el PR)
+ *   npm run combate -- --resumen            por tabla, dónde se gana la mitad de las veces
+ *   npm run combate -- --comparar antes.json despues.json [--umbral 3] [--md]
+ */
+import { readFileSync, writeFileSync } from 'node:fs';
+import { generateHero } from '../src/core/generate';
+import { Rng } from '../src/core/rng';
+import {
+  Combat,
+  foeUnits,
+  heroUnit,
+  runCombat,
+  setupCombat,
+  type CombatSetup,
+} from '../src/core/combat';
+import { newGame } from '../src/core/game';
+import { assaultSetup, simulate } from '../src/core/assault';
+import { battleSetup } from '../src/core/expedition';
+import { thiefDuel } from '../src/core/incidents';
+import { equip, MAIN_ATTR } from '../src/core/resolve';
+import { estimate, type ClassId } from '../src/core/party';
+import { gearValueFor, slotOf, type Gear } from '../src/core/gear';
+import {
+  ATTR_MAX,
+  EXP_BOSS_MULT,
+  EXP_GUARDIAN2_MULT,
+  EXP_GUARDIAN_MULT,
+  RANKS,
+} from '../src/core/balance';
+import { GEAR } from '../src/data/items';
+import { TEMPLATES } from '../src/data/quests';
+import { expFoes, hasGuardian2 } from '../src/data/rivales';
+import type { BossKind } from '../src/data/bosses';
+import type { Expedition, GameState, Heading, Hero, Item, QuestType } from '../src/core/model';
+
+declare const process: { argv: string[]; exit(code: number): never };
+
+// ---------- Opciones ----------
+
+const argv = process.argv.slice(2);
+const flag = (k: string) => argv.includes(k);
+const opt = (k: string) => {
+  const i = argv.indexOf(k);
+  return i >= 0 ? argv[i + 1] : undefined;
+};
+const list = (k: string) => opt(k)?.split(',').filter(Boolean);
+const MD = flag('--md');
+
+const MODOS = ['auditoria', 'jefe', 'expedicion', 'asalto', 'ladron', 'encargo'] as const;
+type Modo = (typeof MODOS)[number];
+
+/** Una curva: una fila de la tabla (lo que sale en cada punto del eje). */
+interface Fila {
+  clave: string;
+  ys: number[];
+}
+/** Una tabla: un eje (la fuerza del enemigo) y sus filas. */
+interface Tabla {
+  id: string;
+  modo: Modo;
+  titulo: string;
+  /** Qué es el eje y qué la cifra (`%`: victorias o aguante; `media`: héroes caídos…). */
+  eje: string;
+  unidad: '%' | 'media' | 'esperado';
+  /** Peleas por punto (en la tirada de los encargos, grupos: la probabilidad es exacta). */
+  n: number;
+  xs: number[];
+  filas: Fila[];
+}
+interface Salida {
+  version: 1;
+  rapido: boolean;
+  tablas: Tabla[];
+}
+
+// ---------- Héroes y equipo ----------
+
+const CLASES: readonly ClassId[] = ['guerrero', 'picaro', 'mago', 'clerigo', 'explorador'];
+const LETRA: Record<ClassId, string> = {
+  guerrero: 'G',
+  picaro: 'P',
+  mago: 'M',
+  clerigo: 'C',
+  explorador: 'E',
+};
+/** Las 35 combinaciones de tres de las cinco clases (con repetición). */
+const TRIOS: ClassId[][] = [];
+for (let a = 0; a < 5; a++)
+  for (let b = a; b < 5; b++)
+    for (let c = b; c < 5; c++) TRIOS.push([CLASES[a]!, CLASES[b]!, CLASES[c]!]);
+const nombre = (t: readonly ClassId[]) => t.map((c) => LETRA[c]).join('+');
+/** Tríos de referencia para las tablas que no van por los 35. */
+const REF: ClassId[][] = [
+  ['guerrero', 'guerrero', 'guerrero'],
+  ['guerrero', 'clerigo', 'mago'],
+  ['picaro', 'mago', 'clerigo'],
+];
+const NIVELES = [1, 5, 10];
+
+/**
+ * Un héroe recién contratado (rango 1) subido a nivel `lvl` como en el juego: un punto de su
+ * atributo principal por nivel (`levelUp`, hasta `tope`). La auditoría del 5 de diciembre subía
+ * solo hasta 10 (`TOPE_AUDITORIA`); el juego deja hasta `ATTR_MAX`. `kit`: con el equipo de su
+ * nivel puesto.
+ */
+function hero(cls: ClassId, i: number, lvl: number, kit = false, tope = ATTR_MAX): Hero {
+  const h = generateHero(new Rng(`h-${cls}-${i}`), `${cls}-${i}`, { rank: 1, tab: 1, cls });
+  const main = MAIN_ATTR[cls];
+  h.attrs[main] = Math.min(tope, h.attrs[main] + Math.max(0, lvl - h.lvl));
+  h.lvl = lvl;
+  if (kit) h.worn = kitOf(cls, lvl);
+  return h;
+}
+/** El tope de la medida de la auditoría (solo en sus tablas, para que salgan sus cifras). */
+const TOPE_AUDITORIA = 10;
+
+/** Rareza del equipo que lleva a cada nivel: común hasta el 4, bueno hasta el 9, raro desde el 10. */
+const rarezaDe = (lvl: number) => (lvl >= 10 ? 2 : lvl >= 5 ? 1 : 0);
+/** El equipo de su nivel: en cada ranura, lo que más le vale a su clase (`gearValueFor`). */
+function kitOf(cls: ClassId, lvl: number): Gear {
+  const out: Gear = {};
+  GEAR.forEach((g, i) => {
+    const slot = slotOf(g);
+    if (!slot || (g.rarity ?? 0) > rarezaDe(lvl)) return;
+    const it: Item = { id: `kit-${i}`, ...g };
+    const now = out[slot];
+    const v = gearValueFor(it, cls);
+    const w = now ? gearValueFor(now, cls) : -1;
+    if (v > w || (v === w && (it.rarity ?? 0) > (now?.rarity ?? 0))) out[slot] = it;
+  });
+  return out;
+}
+
+const BASE = newGame('combate');
+const unidad = (h: Hero) => heroUnit(equip([h], BASE.fac)[0]!);
+const grupo = (t: readonly ClassId[], k: number, lvl: number, kit: boolean, tope = ATTR_MAX) =>
+  t.map((c, j) => hero(c, k * 7 + j, lvl, kit, tope));
+
+// ---------- Jugadores ----------
+
+type Jugador = 'ia' | 'sabe' | 'crit1';
+const JUGADOR: Record<Jugador, string> = { ia: 'IA', sabe: 'sabe', crit1: '1 crítico' };
+
+/** Sin tocar: la IA lleva a todos. */
+const ia = (set: CombatSetup) => runCombat(set).won;
+/**
+ * Uno que sabe (el `smart` de `tools/calib.ts`): se cubre, coge los críticos, cura a tiempo,
+ * provoca si alguien flojo sufre, bola con varios enemigos y puñalada y andanada en cuanto puede.
+ */
+function sabe(set: CombatSetup): boolean {
+  const c = new Combat(set, [], false);
+  while (!c.result) {
+    const first = c.heroes().find((h) => h.hp > 0);
+    if (first) c.order({ who: first.id, kind: 'cover' });
+    for (const u of c.heroes()) if (u.critOpen) c.order({ who: u.id, kind: 'crit' });
+    for (const u of c.heroes()) {
+      if (u.hp <= 0 || u.charge! > 0) continue;
+      const hs = c.heroes().filter((h) => h.hp > 0);
+      const fs = c.foes().filter((f) => f.hp > 0);
+      const low = hs.some((h) => h.hp < h.max * 0.5);
+      if (u.ability === 'curar' && low) c.order({ who: u.id, kind: 'skill' });
+      else if (u.ability === 'provocar' && hs.some((h) => h !== u && h.hp < h.max * 0.6))
+        c.order({ who: u.id, kind: 'skill' });
+      else if (u.ability === 'bola' && fs.length >= 2) c.order({ who: u.id, kind: 'skill' });
+      else if (u.ability === 'bola' && fs.length === 1 && (u.readyFor ?? 0) > 0)
+        c.order({ who: u.id, kind: 'skill' });
+      else if (u.ability === 'punalada' || u.ability === 'andanada')
+        c.order({ who: u.id, kind: 'skill' });
+    }
+    c.tick();
+  }
+  return c.result!.won;
+}
+/** Toca un solo crítico (el primero que se abre) y luego nada: enseña el fallo de la IA (§1.3). */
+function crit1(set: CombatSetup): boolean {
+  const c = new Combat(set, [], false);
+  let done = false;
+  while (!c.result) {
+    if (!done)
+      for (const u of c.heroes())
+        if (u.critOpen && !u.critTaken) {
+          c.order({ who: u.id, kind: 'crit' });
+          done = true;
+          break;
+        }
+    c.tick();
+  }
+  return c.result!.won;
+}
+const JUEGA: Record<Jugador, (set: CombatSetup) => boolean> = { ia, sabe, crit1 };
+
+// ---------- Modos ----------
+
+const pct = (a: number, n: number) => Math.round((100 * a) / n);
+const rango = (a: number, b: number, paso: number) => {
+  const out: number[] = [];
+  for (let x = a; x <= b + 1e-9; x += paso) out.push(Math.round(x * 100) / 100);
+  return out;
+};
+
+/** Jefe de historia: `foeUnits(jefe, dificultad media, desafíos)` contra el grupo, como `missionCombat`. */
+function jefe(
+  t: readonly ClassId[],
+  boss: BossKind,
+  diff: number,
+  n: number,
+  N: number,
+  lvl: number,
+  kit: boolean,
+  j: Jugador,
+  tope = ATTR_MAX,
+): number {
+  let w = 0;
+  for (let k = 0; k < N; k++) {
+    const hs = grupo(t, k, lvl, kit, tope).map(unidad);
+    if (JUEGA[j](setupCombat(`m-${k}`, boss, hs, foeUnits(boss, diff, n)))) w++;
+  }
+  return pct(w, N);
+}
+
+/** Rejilla de dificultad (media de los desafíos) de los jefes para cada nivel. */
+const DIF_JEFE: Record<number, number[]> = {
+  1: rango(6, 30, 3),
+  5: rango(14, 46, 4),
+  10: rango(20, 56, 4),
+};
+
+type Pelea = 'camino' | 'grande' | 'guardian' | 'guardian2';
+const PELEA: Record<Pelea, string> = {
+  camino: 'camino',
+  grande: 'grande',
+  guardian: 'guardián',
+  guardian2: 'guardián 2',
+};
+const RUMBOS: readonly Heading[] = ['bosque', 'sierra', 'marismas', 'ruinas'];
+
+/**
+ * Una pelea de expedición con `battleSetup` (el montaje del juego): a esa lejanía, contra lo que
+ * salga en el rumbo. `camino`: los enemigos normales; `grande`: uno de los grandes, si se pelea
+ * (`EXP_BOSS_MULT`); los guardianes, con su multiplicador. La suerte del enemigo (`roll`) y cuál
+ * sale, con la semilla de cada pelea. Sin rumbo, uno cada vez (todos por igual).
+ */
+function expedicion(
+  t: readonly ClassId[],
+  rumbo: Heading | null,
+  pelea: Pelea,
+  dist: number,
+  N: number,
+  lvl: number,
+  kit: boolean,
+): number {
+  let w = 0;
+  let n = 0;
+  for (let k = 0; k < N; k++) {
+    const heading = rumbo ?? RUMBOS[k % RUMBOS.length]!;
+    if (pelea === 'guardian2' && !hasGuardian2(heading)) continue;
+    const rng = new Rng(`exp-${heading}-${pelea}-${k}`);
+    const s = { ...BASE, heroes: grupo(t, k, lvl, kit) } as GameState;
+    const e = {
+      id: 'e',
+      heading,
+      heroIds: s.heroes.map((h) => h.id),
+      seed: `exp-${k}`,
+      hours: k,
+    } as Expedition;
+    const guardian = pelea === 'guardian' || pelea === 'guardian2';
+    const foe = guardian
+      ? pelea === 'guardian2'
+        ? 1
+        : 0
+      : rng.pick(expFoes(heading, pelea === 'grande'));
+    const mult =
+      pelea === 'grande'
+        ? EXP_BOSS_MULT
+        : pelea === 'guardian'
+          ? EXP_GUARDIAN_MULT
+          : pelea === 'guardian2'
+            ? EXP_GUARDIAN2_MULT
+            : 1;
+    if (runCombat(battleSetup(s, e, dist, foe, mult, guardian, rng.next())).won) w++;
+    n++;
+  }
+  return n ? pct(w, n) : NaN;
+}
+const DIST = rango(1, 14, 1);
+
+/** Asalto a la taberna (la de una partida nueva, día 20): aguante (no escapa nadie) y caídos. */
+function asalto(
+  clases: readonly ClassId[],
+  guards: number,
+  post: 'puerta' | 'tesoro',
+  str: number,
+  N: number,
+  lvl: number,
+  kit: boolean,
+  semilla: (k: number) => [string, string] = (k) => [`a-${k}`, `as-${k}-${str}`],
+  tope = ATTR_MAX,
+): { aguanta: number; caidos: number } {
+  let held = 0;
+  let down = 0;
+  for (let k = 0; k < N; k++) {
+    const [g, r] = semilla(k);
+    const s = newGame(g);
+    s.day = 20;
+    s.heroes = clases.map((c, j) => {
+      const h = hero(c, k * 5 + j, lvl, kit, tope);
+      if (j < guards) {
+        h.guard = true;
+        if (post === 'tesoro') h.post = 'tesoro';
+      }
+      return h;
+    });
+    const rng = new Rng(r);
+    const res = simulate(assaultSetup(s, str, rng), rng);
+    if (!res.escaped) held++;
+    down += Object.values(res.hp ?? {}).filter((v) => v <= 0).length;
+  }
+  return { aguanta: pct(held, N), caidos: Math.round((10 * down) / N) / 10 };
+}
+const CUATRO: ClassId[] = ['guerrero', 'picaro', 'mago', 'clerigo'];
+const FUERZA = rango(12, 72, 4);
+
+/** El ladrón (`thiefDuel`, el de los incidentes): uno contra uno con reloj, según el rango. */
+function ladron(cls: ClassId, rank: number, N: number, lvl: number, kit: boolean): number {
+  let w = 0;
+  for (let k = 0; k < N; k++) {
+    const h = hero(cls, k, lvl, kit);
+    const s = { ...BASE, rep: RANKS[rank]!.at, heroes: [h] } as GameState;
+    if (thiefDuel(s, h.id, `combate-${k}`, 0)?.won) w++;
+  }
+  return pct(w, N);
+}
+
+/**
+ * La tirada de un encargo de tres (hoy no pelea el motor: dados por desafío; `questFight` solo
+ * busca una pelea que cuadre para enseñarla). Probabilidad exacta (`estimate`, con el equipo) de
+ * un encargo de cada tipo: el desafío principal a la dificultad del eje y los dos de más a 0,55 y
+ * 0,45 de ella (como `generateQuest`, sin el azar), de media entre los seis tipos y los N grupos.
+ * Desde F4 los encargos pelearán con el motor y esto pasará a ser una pelea.
+ */
+function encargo(
+  t: readonly ClassId[],
+  diff: number,
+  N: number,
+  lvl: number,
+  kit: boolean,
+): number {
+  const tipos = Object.keys(TEMPLATES) as QuestType[];
+  let p = 0;
+  for (let k = 0; k < N; k++) {
+    const party = equip(grupo(t, k, lvl, kit), BASE.fac);
+    for (const ty of tipos) {
+      const tpl = TEMPLATES[ty];
+      const cs = [
+        { skill: tpl.main, diff },
+        { skill: tpl.extra[0]!, diff: Math.round(diff * 0.55) },
+        { skill: tpl.extra[1]!, diff: Math.round(diff * 0.45) },
+      ];
+      p += estimate(cs, party).total;
+    }
+  }
+  return Math.round((100 * p) / (N * tipos.length));
+}
+const DIF_ENCARGO: Record<number, number[]> = {
+  1: rango(4, 31, 3),
+  5: rango(8, 53, 5),
+  10: rango(16, 70, 6),
+};
+
+// ---------- Las tablas ----------
+
+const RAPIDO = flag('--rapido');
+const nOf = (completo: number) =>
+  Number(opt('--n') ?? 0) || (RAPIDO ? Math.max(10, Math.round(completo / 5)) : completo);
+const EQUIPO = [false, true];
+const eqTxt = (kit: boolean) => (kit ? 'con equipo' : 'sin equipo');
+
+interface Def {
+  id: string;
+  modo: Modo;
+  titulo: string;
+  eje: string;
+  unidad: Tabla['unidad'];
+  n: number;
+  xs: number[];
+  /** Las filas: su clave y cómo sale cada punto. */
+  filas: { clave: string; y: (x: number) => number }[];
+}
+
+function defs(): Def[] {
+  const out: Def[] = [];
+  // Auditoría del 5 de diciembre (§1 de la propuesta): las mismas peleas, para comprobar.
+  {
+    const N = nOf(300);
+    out.push({
+      id: 'auditoria-trios',
+      modo: 'auditoria',
+      titulo: 'Auditoría §1.1 · tríos contra el ahogado (3 desafíos), nivel 5, sin equipo, IA',
+      eje: 'dificultad',
+      unidad: '%',
+      n: N,
+      xs: [30],
+      filas: [
+        ...['G+G+G', 'G+C+M', 'G+P+E', 'P+M+C', 'E+E+E', 'M+M+M', 'C+C+C', 'P+P+P', 'G+G+C'].map(
+          (k) => {
+            const t = k.split('+').map((l) => CLASES.find((c) => LETRA[c] === l)!);
+            return {
+              clave: k,
+              y: (x: number) => jefe(t, 'ahogado', x, 3, N, 5, false, 'ia', TOPE_AUDITORIA),
+            };
+          },
+        ),
+      ],
+    });
+    out.push({
+      id: 'auditoria-bestia',
+      modo: 'auditoria',
+      titulo: 'Auditoría §1.2–1.3 · bestia (2 desafíos) contra G+M de nivel 5, sin equipo',
+      eje: 'dificultad',
+      unidad: '%',
+      n: N,
+      xs: rango(14, 30, 2),
+      filas: (['ia', 'crit1', 'sabe'] as Jugador[]).map((j) => ({
+        clave: `G+M · ${JUGADOR[j]}`,
+        y: (x) => jefe(['guerrero', 'mago'], 'bestia', x, 2, N, 5, false, j, TOPE_AUDITORIA),
+      })),
+    });
+    const NA = nOf(40);
+    out.push({
+      id: 'auditoria-asalto',
+      modo: 'auditoria',
+      titulo: 'Auditoría §1.6 · asalto, G+P+M+C de nivel 5, sin equipo: aguanta (%)',
+      eje: 'fuerza',
+      unidad: '%',
+      n: NA,
+      xs: [12, 20, 28, 36, 44, 52],
+      filas: [0, 2].map((g) => ({
+        clave: `${g} guardias en la puerta`,
+        y: (x) => asalto(CUATRO, g, 'puerta', x, NA, 5, false, undefined, TOPE_AUDITORIA).aguanta,
+      })),
+    });
+    const NB = nOf(60);
+    out.push({
+      id: 'auditoria-camara',
+      modo: 'auditoria',
+      titulo: 'Auditoría §1.6 · asalto de fuerza 28, 2 guardias: héroes en el suelo (media)',
+      eje: 'fuerza',
+      unidad: 'media',
+      n: NB,
+      xs: [28],
+      filas: (['puerta', 'tesoro'] as const).map((p) => ({
+        clave: p === 'puerta' ? 'en la puerta' : 'en la cámara',
+        y: (x) =>
+          asalto(CUATRO, 2, p, x, NB, 5, false, (k) => [`b-${k}`, `bs-${k}`], TOPE_AUDITORIA)
+            .caidos,
+      })),
+    });
+  }
+  // Jefe de historia: los 35 tríos, cada nivel, con y sin equipo, sin tocar y sabiendo.
+  for (const lvl of NIVELES) {
+    const N = nOf(100);
+    out.push({
+      id: `jefe-nv${lvl}`,
+      modo: 'jefe',
+      titulo: `Jefe · el ahogado (2 esbirros, 3 desafíos), tríos de nivel ${lvl}`,
+      eje: 'dificultad',
+      unidad: '%',
+      n: N,
+      xs: DIF_JEFE[lvl]!,
+      filas: TRIOS.flatMap((t) =>
+        EQUIPO.flatMap((kit) =>
+          (['ia', 'sabe'] as Jugador[]).map((j) => ({
+            clave: `${nombre(t)} · ${eqTxt(kit)} · ${JUGADOR[j]}`,
+            y: (x: number) => jefe(t, 'ahogado', x, 3, N, lvl, kit, j),
+          })),
+        ),
+      ),
+    });
+  }
+  {
+    const N = nOf(100);
+    const bosses: BossKind[] = ['bestia', 'ahogado', 'sierpe', 'jabali', 'reina', 'dragona'];
+    out.push({
+      id: 'jefe-jefes',
+      modo: 'jefe',
+      titulo: 'Jefe · cada jefe (3 desafíos), tríos de referencia de nivel 5, sin equipo',
+      eje: 'dificultad',
+      unidad: '%',
+      n: N,
+      xs: DIF_JEFE[5]!,
+      filas: bosses.flatMap((b) =>
+        REF.flatMap((t) =>
+          (['ia', 'crit1', 'sabe'] as Jugador[]).map((j) => ({
+            clave: `${b} · ${nombre(t)} · ${JUGADOR[j]}`,
+            y: (x: number) => jefe(t, b, x, 3, N, 5, false, j),
+          })),
+        ),
+      ),
+    });
+  }
+  // Expedición: los 35 tríos en el camino (rumbos mezclados) y, con los de referencia, cada
+  // rumbo y cada pelea (grandes y guardianes).
+  for (const lvl of NIVELES) {
+    const N = nOf(60);
+    out.push({
+      id: `expedicion-nv${lvl}`,
+      modo: 'expedicion',
+      titulo: `Expedición · peleas del camino (rumbos mezclados), tríos de nivel ${lvl}, IA`,
+      eje: 'lejanía (días)',
+      unidad: '%',
+      n: N,
+      xs: DIST,
+      filas: TRIOS.flatMap((t) =>
+        EQUIPO.map((kit) => ({
+          clave: `${nombre(t)} · ${eqTxt(kit)}`,
+          y: (x: number) => expedicion(t, null, 'camino', x, N, lvl, kit),
+        })),
+      ),
+    });
+  }
+  {
+    const N = nOf(60);
+    out.push({
+      id: 'expedicion-rumbos',
+      modo: 'expedicion',
+      titulo: 'Expedición · cada rumbo y pelea, tríos de referencia de nivel 5, sin equipo, IA',
+      eje: 'lejanía (días)',
+      unidad: '%',
+      n: N,
+      xs: DIST,
+      filas: RUMBOS.flatMap((r) =>
+        (['camino', 'grande', 'guardian', 'guardian2'] as Pelea[])
+          .filter((p) => p !== 'guardian2' || hasGuardian2(r))
+          .flatMap((p) =>
+            REF.map((t) => ({
+              clave: `${r} · ${PELEA[p]} · ${nombre(t)}`,
+              y: (x: number) => expedicion(t, r, p, x, N, 5, false),
+            })),
+          ),
+      ),
+    });
+  }
+  // Asalto: aguante y caídos según la fuerza de la banda, con 0/1/2 guardias, en la puerta o
+  // en la cámara; por nivel y equipo con 0 y 2 en la puerta.
+  {
+    const N = nOf(40);
+    const casos: { clave: string; g: number; p: 'puerta' | 'tesoro'; lvl: number; kit: boolean }[] =
+      [];
+    for (const g of [0, 1, 2])
+      casos.push({
+        clave: `${g} en la puerta · nv5 · sin equipo`,
+        g,
+        p: 'puerta',
+        lvl: 5,
+        kit: false,
+      });
+    for (const g of [1, 2])
+      casos.push({
+        clave: `${g} en la cámara · nv5 · sin equipo`,
+        g,
+        p: 'tesoro',
+        lvl: 5,
+        kit: false,
+      });
+    for (const lvl of NIVELES)
+      for (const kit of EQUIPO)
+        for (const g of [0, 2])
+          if (lvl !== 5 || kit)
+            casos.push({
+              clave: `${g} en la puerta · nv${lvl} · ${eqTxt(kit)}`,
+              g,
+              p: 'puerta',
+              lvl,
+              kit,
+            });
+    const memo = new Map<string, { aguanta: number; caidos: number }>();
+    const run = (c: (typeof casos)[number], x: number) => {
+      const key = `${c.clave}|${x}`;
+      if (!memo.has(key)) memo.set(key, asalto(CUATRO, c.g, c.p, x, N, c.lvl, c.kit));
+      return memo.get(key)!;
+    };
+    const titulo = 'Asalto · G+P+M+C en la taberna de una partida nueva';
+    out.push({
+      id: 'asalto-aguante',
+      modo: 'asalto',
+      titulo: `${titulo}: aguanta (no escapa nadie, %), según guardias`,
+      eje: 'fuerza',
+      unidad: '%',
+      n: N,
+      xs: FUERZA,
+      filas: casos.map((c) => ({ clave: c.clave, y: (x) => run(c, x).aguanta })),
+    });
+    out.push({
+      id: 'asalto-caidos',
+      modo: 'asalto',
+      titulo: `${titulo}: héroes en el suelo (media de 4)`,
+      eje: 'fuerza',
+      unidad: 'media',
+      n: N,
+      xs: FUERZA,
+      filas: casos.map((c) => ({ clave: c.clave, y: (x) => run(c, x).caidos })),
+    });
+  }
+  // Ladrón: cada clase, nivel y equipo, según el rango.
+  {
+    const N = nOf(200);
+    out.push({
+      id: 'ladron',
+      modo: 'ladron',
+      titulo: 'Ladrón · le pilla (%), cada clase sola',
+      eje: 'rango',
+      unidad: '%',
+      n: N,
+      xs: RANKS.map((_, i) => i),
+      filas: CLASES.flatMap((c) =>
+        NIVELES.flatMap((lvl) =>
+          EQUIPO.map((kit) => ({
+            clave: `${LETRA[c]} · nv${lvl} · ${eqTxt(kit)}`,
+            y: (x: number) => ladron(c, x, N, lvl, kit),
+          })),
+        ),
+      ),
+    });
+  }
+  // Encargo: hoy, la tirada (probabilidad exacta, de media).
+  for (const lvl of NIVELES) {
+    const N = nOf(40);
+    out.push({
+      id: `encargo-nv${lvl}`,
+      modo: 'encargo',
+      titulo: `Encargo de tres (la tirada de hoy, media de los 6 tipos), tríos de nivel ${lvl}`,
+      eje: 'dificultad principal',
+      unidad: 'esperado',
+      n: N,
+      xs: DIF_ENCARGO[lvl]!,
+      filas: TRIOS.flatMap((t) =>
+        EQUIPO.map((kit) => ({
+          clave: `${nombre(t)} · ${eqTxt(kit)}`,
+          y: (x: number) => encargo(t, x, N, lvl, kit),
+        })),
+      ),
+    });
+  }
+  return out;
+}
+
+// ---------- Lectura de una curva ----------
+
+/** Dónde cruza la curva (que baja) esa cifra, interpolando; `<x0` o `>xN` si no la cruza. */
+function cruce(xs: number[], ys: number[], p: number): string {
+  const pts = xs.map((x, i) => [x, ys[i]!] as const).filter(([, y]) => !Number.isNaN(y));
+  if (!pts.length) return '';
+  if (pts[0]![1] < p) return `<${pts[0]![0]}`;
+  for (let i = 1; i < pts.length; i++) {
+    const [x0, y0] = pts[i - 1]!;
+    const [x1, y1] = pts[i]!;
+    if (y1 < p) return (x0 + ((y0 - p) * (x1 - x0)) / (y0 - y1)).toFixed(1);
+  }
+  return `>${pts.at(-1)![0]}`;
+}
+/** Ancho de la rampa: de dónde baja del 85 % a dónde baja del 20 % (si cruza las dos). */
+function rampa(xs: number[], ys: number[]): string {
+  const a = Number(cruce(xs, ys, 85));
+  const b = Number(cruce(xs, ys, 20));
+  return Number.isFinite(a) && Number.isFinite(b) ? (b - a).toFixed(1) : '';
+}
+const curvaDe = (t: Pick<Tabla, 'unidad' | 'xs'>) => t.unidad !== 'media' && t.xs.length >= 3;
+
+// ---------- Salida ----------
+
+function tablaTxt(head: string[], rows: string[][]): string {
+  if (MD) {
+    const line = (r: string[]) => `| ${r.join(' | ')} |`;
+    return [line(head), line(head.map((_, i) => (i ? '---:' : '---'))), ...rows.map(line)].join(
+      '\n',
+    );
+  }
+  const w = head.map((h, i) => Math.max(h.length, ...rows.map((r) => r[i]!.length)));
+  const line = (r: string[]) =>
+    r.map((c, i) => (i ? c.padStart(w[i]!) : c.padEnd(w[i]!))).join('  ');
+  return [line(head), ...rows.map(line)].join('\n');
+}
+const fmt = (y: number) => (Number.isNaN(y) ? '·' : String(y));
+
+function imprime(t: Tabla): void {
+  const curva = curvaDe(t);
+  const head = [t.eje, ...t.xs.map(String), ...(curva ? ['85 %', '50 %', '20 %', 'rampa'] : [])];
+  const rows = t.filas.map((f) => [
+    f.clave,
+    ...f.ys.map(fmt),
+    ...(curva
+      ? [cruce(t.xs, f.ys, 85), cruce(t.xs, f.ys, 50), cruce(t.xs, f.ys, 20), rampa(t.xs, f.ys)]
+      : []),
+  ]);
+  const n =
+    t.unidad === 'esperado' ? `${t.n} grupos, probabilidad exacta` : `${t.n} peleas por punto`;
+  console.log(`\n${MD ? '### ' : '== '}${t.titulo} [${t.id}; ${n}]${MD ? '' : ' =='}\n`);
+  console.log(tablaTxt(head, rows));
+}
+
+/**
+ * Resumen de una tabla: cada fila agrupada por su primera parte (el trío, la clase…) y, en
+ * columnas, el resto de la clave, con dónde cruza el 50 % (y la rampa de la primera columna).
+ */
+function resume(t: Tabla): void {
+  if (!curvaDe(t)) return;
+  const parts = t.filas.map((f) => {
+    const [g, ...rest] = f.clave.split(' · ');
+    return { g: g!, c: rest.join(' · ') || '·', f };
+  });
+  const cols = [...new Set(parts.map((p) => p.c))];
+  const groups = [...new Set(parts.map((p) => p.g))];
+  const rows = groups.map((g) => {
+    const of = (c: string) => parts.find((p) => p.g === g && p.c === c)?.f;
+    const first = of(cols[0]!);
+    return [
+      g,
+      ...cols.map((c) => {
+        const f = of(c);
+        return f ? cruce(t.xs, f.ys, 50) : '';
+      }),
+      first ? rampa(t.xs, first.ys) : '',
+    ];
+  });
+  console.log(
+    `\n${MD ? '### ' : '== '}${t.titulo} [${t.id}]: ${t.eje} al 50 %${MD ? '' : ' =='}\n`,
+  );
+  console.log(tablaTxt(['', ...cols, `rampa (${cols[0]})`], rows));
+}
+
+/** Las cifras de la auditoría (§1 de la propuesta) contra las de ahora. */
+const AUDITORIA: { tabla: string; fila: string; x: number; antes: number; que: string }[] = [
+  {
+    tabla: 'auditoria-trios',
+    fila: 'G+G+G',
+    x: 30,
+    antes: 72,
+    que: 'tres guerreros, ahogado dif 30',
+  },
+  { tabla: 'auditoria-trios', fila: 'G+G+C', x: 30, antes: 41, que: 'dos guerreros y un clérigo' },
+  { tabla: 'auditoria-trios', fila: 'G+P+E', x: 30, antes: 1, que: 'sin dos guerreros (el mejor)' },
+  { tabla: 'auditoria-trios', fila: 'P+M+C', x: 30, antes: 0, que: 'sin guerrero' },
+  { tabla: 'auditoria-bestia', fila: 'G+M · IA', x: 18, antes: 96, que: 'bestia dif 18' },
+  { tabla: 'auditoria-bestia', fila: 'G+M · IA', x: 20, antes: 53, que: 'bestia dif 20' },
+  { tabla: 'auditoria-bestia', fila: 'G+M · IA', x: 22, antes: 8, que: 'bestia dif 22' },
+  {
+    tabla: 'auditoria-bestia',
+    fila: 'G+M · 1 crítico',
+    x: 20,
+    antes: 36,
+    que: 'bestia dif 20, tocando 1 crítico',
+  },
+  {
+    tabla: 'auditoria-asalto',
+    fila: '0 guardias en la puerta',
+    x: 36,
+    antes: 98,
+    que: 'asalto 36, sin guardias',
+  },
+  {
+    tabla: 'auditoria-asalto',
+    fila: '0 guardias en la puerta',
+    x: 44,
+    antes: 18,
+    que: 'asalto 44, sin guardias',
+  },
+  {
+    tabla: 'auditoria-asalto',
+    fila: '2 guardias en la puerta',
+    x: 44,
+    antes: 100,
+    que: 'asalto 44, dos guardias',
+  },
+  {
+    tabla: 'auditoria-asalto',
+    fila: '2 guardias en la puerta',
+    x: 52,
+    antes: 3,
+    que: 'asalto 52, dos guardias',
+  },
+  {
+    tabla: 'auditoria-camara',
+    fila: 'en la puerta',
+    x: 28,
+    antes: 0.2,
+    que: 'caídos, guardias en la puerta',
+  },
+  {
+    tabla: 'auditoria-camara',
+    fila: 'en la cámara',
+    x: 28,
+    antes: 2.1,
+    que: 'caídos, guardias en la cámara',
+  },
+];
+function comprueba(tablas: Tabla[]): void {
+  const rows: string[][] = [];
+  for (const a of AUDITORIA) {
+    const t = tablas.find((x) => x.id === a.tabla);
+    const f = t?.filas.find((x) => x.clave === a.fila);
+    const y = t && f ? f.ys[t.xs.indexOf(a.x)] : undefined;
+    if (y === undefined) continue;
+    rows.push([a.que, String(a.antes), String(y), y === a.antes ? 'sí' : 'NO']);
+  }
+  if (!rows.length) return;
+  console.log(
+    `\n${MD ? '### ' : '== '}Comprobación contra la auditoría del 5 de diciembre${MD ? '' : ' =='}\n`,
+  );
+  console.log(tablaTxt(['cifra', 'auditoría', 'ahora', 'cuadra'], rows));
+  if (RAPIDO || opt('--n'))
+    console.log('(con --rapido o --n salen otras peleas: no tienen por qué cuadrar)');
+}
+
+/** Diferencias por fila entre dos salidas en JSON (antes y después de un cambio de reglas). */
+function compara(fa: string, fb: string): void {
+  const a = JSON.parse(readFileSync(fa, 'utf8')) as Salida;
+  const b = JSON.parse(readFileSync(fb, 'utf8')) as Salida;
+  const umbral = Number(opt('--umbral') ?? 1);
+  let iguales = 0;
+  for (const tb of b.tablas) {
+    const ta = a.tablas.find((x) => x.id === tb.id);
+    if (!ta) {
+      console.log(`\nTabla solo en después: ${tb.id}`);
+      continue;
+    }
+    const xs = tb.xs.filter((x) => ta.xs.includes(x));
+    const rows: string[][] = [];
+    for (const f of tb.filas) {
+      const g = ta.filas.find((x) => x.clave === f.clave);
+      if (!g) {
+        rows.push([`${f.clave} (nueva)`, ...xs.map((x) => fmt(f.ys[tb.xs.indexOf(x)]!))]);
+        continue;
+      }
+      const ds = xs.map((x) => {
+        const va = g.ys[ta.xs.indexOf(x)]!;
+        const vb = f.ys[tb.xs.indexOf(x)]!;
+        return { va, vb, d: Math.round((vb - va) * 10) / 10 };
+      });
+      if (!ds.some((d) => Math.abs(d.d) >= umbral)) {
+        iguales++;
+        continue;
+      }
+      const cells = ds.map(({ va, vb, d }) =>
+        Math.abs(d) >= umbral ? `${fmt(va)}→${fmt(vb)}` : fmt(vb),
+      );
+      const extra = curvaDe(tb)
+        ? [
+            `${cruce(
+              xs,
+              ds.map((d) => d.va),
+              50,
+            )}→${cruce(
+              xs,
+              ds.map((d) => d.vb),
+              50,
+            )}`,
+          ]
+        : [];
+      rows.push([f.clave, ...cells, ...extra]);
+    }
+    for (const g of ta.filas)
+      if (!tb.filas.some((f) => f.clave === g.clave)) rows.push([`${g.clave} (quitada)`]);
+    if (!rows.length) continue;
+    const ojo = ta.n !== tb.n ? ` (ojo: ${ta.n} y ${tb.n} peleas por punto)` : '';
+    console.log(`\n${MD ? '### ' : '== '}${tb.titulo} [${tb.id}]${ojo}${MD ? '' : ' =='}\n`);
+    const head = [tb.eje, ...xs.map(String), ...(curvaDe(tb) ? ['50 %'] : [])];
+    console.log(
+      tablaTxt(
+        head,
+        rows.map((r) => [...r, ...Array(head.length - r.length).fill('')]),
+      ),
+    );
+  }
+  for (const ta of a.tablas)
+    if (!b.tablas.some((x) => x.id === ta.id)) console.log(`\nTabla solo en antes: ${ta.id}`);
+  console.log(`\n${iguales} filas sin cambios de ${umbral} o más.`);
+}
+
+/** El JSON con una fila por línea (para que el diff de git se lea). */
+function json(s: Salida): string {
+  const tablas = s.tablas.map((t) => {
+    const { filas, ...rest } = t;
+    const head = JSON.stringify(rest).slice(0, -1);
+    return `  ${head},"filas":[\n${filas.map((f) => `   ${JSON.stringify(f)}`).join(',\n')}\n  ]}`;
+  });
+  return `{"version":${s.version},"rapido":${s.rapido},"tablas":[\n${tablas.join(',\n')}\n]}\n`;
+}
+
+// ---------- Marcha ----------
+
+if (flag('--comparar')) {
+  const i = argv.indexOf('--comparar');
+  const [fa, fb] = [argv[i + 1], argv[i + 2]];
+  if (!fa || !fb) {
+    console.log('Uso: npm run combate -- --comparar antes.json despues.json [--umbral 1] [--md]');
+    process.exit(1);
+  }
+  compara(fa, fb);
+} else {
+  const modos = (list('--modo') ?? MODOS) as Modo[];
+  for (const m of modos)
+    if (!MODOS.includes(m)) {
+      console.log(`Modo desconocido: ${m} (hay ${MODOS.join(', ')})`);
+      process.exit(1);
+    }
+  const ids = list('--tabla');
+  const filtro = opt('--filtro');
+  const tablas: Tabla[] = [];
+  for (const d of defs()) {
+    if (!modos.includes(d.modo) || (ids && !ids.includes(d.id))) continue;
+    const filas = d.filas.filter((f) => !filtro || f.clave.includes(filtro));
+    const t: Tabla = {
+      id: d.id,
+      modo: d.modo,
+      titulo: d.titulo,
+      eje: d.eje,
+      unidad: d.unidad,
+      n: d.n,
+      xs: d.xs,
+      filas: filas.map((f) => ({ clave: f.clave, ys: d.xs.map(f.y) })),
+    };
+    tablas.push(t);
+    if (flag('--resumen')) resume(t);
+    else imprime(t);
+  }
+  comprueba(tablas);
+  const out = opt('--json');
+  if (out) {
+    const s: Salida = { version: 1, rapido: RAPIDO, tablas };
+    writeFileSync(out, json(s));
+    console.log(`\nJSON en ${out}`);
+  }
+}

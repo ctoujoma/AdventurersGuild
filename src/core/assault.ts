@@ -55,6 +55,7 @@ import {
   type OrderInput,
 } from './fight';
 import type { AssaultOutcome, Building, GameState, RaidEntry, RaidHouse, RaidPlan } from './model';
+import { ENGINE } from './motor/version';
 import { equip } from './resolve';
 import { Rng } from './rng';
 import { shafts, stairLinks } from './rooms';
@@ -486,7 +487,14 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
   plan(): RaidPlan {
     const hp: Record<string, number> = {};
     for (const u of this.units) hp[u.id] = u.max;
-    return { route: this.setup.route, start: this.start, log: this.log, end: this.t, hp };
+    return {
+      route: this.setup.route,
+      start: this.start,
+      log: this.log,
+      end: this.t,
+      hp,
+      engine: ENGINE,
+    };
   }
 
   tick(): void {
