@@ -236,7 +236,7 @@ export function RaidCards({ game, scene, wide }: Props) {
   if (!view.crew.length) return null;
   const raid = () => scene.current?.liveRaid;
   return (
-    <div class={`raid-crew ${wide ? 'is-column' : 'is-row'}`}>
+    <div class={`raid-tira ${wide ? 'is-column' : 'is-row'}`}>
       {!wide && !view.end && <RaidControls scene={scene} view={view} />}
       <FightCrew
         crew={view.crew}

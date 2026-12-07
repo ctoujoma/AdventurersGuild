@@ -91,14 +91,14 @@ export function FightCrew({
   tag,
 }: Props) {
   return (
-    <div class={`fc ${column ? 'is-column' : ''}`}>
+    <div class={`tc ${column ? 'is-column' : ''}`}>
       {playing && warn && onCover && (
-        <button class="btn btn-gold fc-cover" onClick={onCover}>
+        <button class="btn btn-gold tc-cover" onClick={onCover}>
           {t('paneles.fightcrew.cubrios')}
         </button>
       )}
-      {tag && <p class="fc-tag">{tag}</p>}
-      <ul class="rc-list" aria-label={label} style={{ '--cols': Math.min(crew.length, 6) }}>
+      {tag && <p class="tc-tag">{tag}</p>}
+      <ul class="tc-list" aria-label={label} style={{ '--cols': Math.min(crew.length, 6) }}>
         {crew.map((h) => {
           const ready = h.charge >= 1 && !h.down;
           const chance = playing && h.chance && !h.down;
@@ -119,10 +119,10 @@ export function FightCrew({
           return (
             <li
               key={h.id}
-              class={`rc-card ${h.down ? 'is-down' : ''} ${chance ? 'is-chance' : ''} ${ready ? 'is-ready' : ''} ${chosen === h.id ? 'is-chosen' : ''} ${h.hp < 0.35 ? 'is-low' : ''}`}
+              class={`tc-card ${h.down ? 'is-down' : ''} ${chance ? 'is-chance' : ''} ${ready ? 'is-ready' : ''} ${chosen === h.id ? 'is-chosen' : ''} ${h.hp < 0.35 ? 'is-low' : ''}`}
             >
               <button
-                class="rc-hit"
+                class="tc-hit"
                 disabled={!playing || h.down}
                 aria-label={label}
                 title={h.name}
@@ -131,7 +131,7 @@ export function FightCrew({
                 }}
                 onClick={() => (chance ? onCrit(h.id) : onPick?.(h.id))}
               >
-                <span class="rc-face">
+                <span class="tc-face">
                   {h.look && (
                     <Portrait
                       look={h.look}
@@ -141,38 +141,38 @@ export function FightCrew({
                       frame={h.frame}
                     />
                   )}
-                  {chance && <b class="rc-now" aria-hidden="true" />}
+                  {chance && <b class="tc-now" aria-hidden="true" />}
                   {h.moving && !h.down && (
-                    <i class="rc-run" aria-hidden="true">
+                    <i class="tc-run" aria-hidden="true">
                       »
                     </i>
                   )}
                 </span>
-                <span class="rc-info" aria-hidden="true">
-                  <span class="rc-top">
-                    <span class="rc-name">
+                <span class="tc-info" aria-hidden="true">
+                  <span class="tc-top">
+                    <span class="tc-name">
                       {h.down
                         ? t('paneles.fightcrew.en_el_suelo')
                         : chance
                           ? t('paneles.fightcrew.ahora')
                           : h.name}
                     </span>
-                    {state && !h.down && <small class="rc-note">{state}</small>}
+                    {state && !h.down && <small class="tc-note">{state}</small>}
                   </span>
-                  <span class="rc-life">
+                  <span class="tc-life">
                     <Life hp={h.hp} low={h.hp < 0.35} />
                     {h.now !== undefined && h.max !== undefined && (
-                      <span class="rc-num">
+                      <span class="tc-num">
                         {t('paneles.pelea.cifra', { n: h.now, max: h.max })}
                       </span>
                     )}
                   </span>
                 </span>
               </button>
-              <span class="rc-acts">
+              <span class="tc-acts">
                 {skill && (
                   <button
-                    class="rc-skill"
+                    class="tc-skill"
                     disabled={!playing || !ready}
                     title={`${skill.name}: ${skill.text}`}
                     aria-label={
@@ -187,7 +187,7 @@ export function FightCrew({
                   </button>
                 )}
                 {/* El hueco del segundo botón (la respuesta, F3): todavía vacío. */}
-                <i class="rc-f3" aria-hidden="true" />
+                <i class="tc-f3" aria-hidden="true" />
               </span>
             </li>
           );

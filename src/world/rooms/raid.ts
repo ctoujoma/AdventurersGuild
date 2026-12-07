@@ -23,6 +23,7 @@ import { PATIO_W, floorY, interior, type RoomsLayout } from './layout';
 import type { Place } from './people';
 import { RaidFx, type FxKind } from './raidFx';
 import type { View } from './view3d';
+import { isBeta } from '../../core/motor/beta';
 
 type HitStep = Extract<RaidEntry, { kind: 'hit' }>;
 type FallStep = Extract<RaidEntry, { kind: 'down' }>;
@@ -333,7 +334,8 @@ export class RaidShow {
    * no hay ninguna, el grupo de bandidos que sigue en pie (o null si ya no queda ninguno).
    */
   focus(prefer?: string | null): { x: number; y: number } | null {
-    const fs = this.brawls();
+    // Con Beta apagada, como antes: el primer bandido en pie.
+    const fs = isBeta() ? this.brawls() : [];
     const f = fs.find((x) => x.node === prefer) ?? fs[0];
     if (f) return f;
     for (const id of this.slot.keys()) {

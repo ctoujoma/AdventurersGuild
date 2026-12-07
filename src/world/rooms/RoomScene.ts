@@ -210,6 +210,7 @@ import {
 import { BACK, EYE, LIFT, eyeOf, frustum, pinShift, project, scaleAt, type View } from './view3d';
 import { GAME_TOP, SPOT } from './salas/recibidor';
 import { t } from '../../textos';
+import { isBeta } from '../../core/motor/beta';
 
 /** Duración del día de la escena hasta que anochece (el reloj de verdad llega con el día vivo). */
 const DAY_LENGTH = 720;
@@ -6669,7 +6670,7 @@ export class RoomScene {
         // lo que había entre ellos sigue entre ellos, también si se mueven a la vez.
         const [a, b] = [...this.pointers.values()];
         const mid = this.between(a!, b!);
-        if (this.raid) this.raidFollow = false;
+        if (this.raid && isBeta()) this.raidFollow = false;
         pin.raw = (pin.z0 * Math.hypot(a!.x - b!.x, a!.y - b!.y)) / pin.d0;
         const z = Math.max(this.minZoom(this.cssW, this.cssH), Math.min(MAX_ZOOM, pin.raw));
         this.camera.zoomAround(z, pin.mid.x, pin.mid.y);
@@ -6709,7 +6710,7 @@ export class RoomScene {
       if (this.press?.moved) {
         c.style.cursor = 'grabbing';
         // En el asalto, arrastrar la vista deja de seguir la pelea (hasta «Seguir la pelea»).
-        if (this.raid) this.raidFollow = false;
+        if (this.raid && isBeta()) this.raidFollow = false;
         this.camera.drag(p.x - prev.x, p.y - prev.y, dt);
         this.clearHover();
         this.cb.onHover?.(null, null);

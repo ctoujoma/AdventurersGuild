@@ -2,33 +2,34 @@
  * Capturas de la cara y el golpe del combate (T1.2). Con `npm run build` y
  * `npx vite preview --port <puerto>` en marcha:
  *
- *   node tools/shots/combate-cara.cjs <carpeta> <ancho> <alto> [puerto=4173] [piezas]
+ *   node tools/shots/combate-cara.mjs <carpeta> <ancho> <alto> [puerto=4173] [piezas]
  *
  * Piezas (por defecto todas): jefe (en directo, el golpe del final, la victoria, los mandos de la
- * repetición), derrota, visor (la pelea de un encargo) y asalto. Prepara cada caso con
+ * repetición), derrota, visor (la pelea de un encargo), asalto y viejo (Beta apagada). Prepara cada caso con
  * `window.__game` (partida nueva, sin tutorial): un grupo ante la bestia de Hondogrís esperando,
  * un encargo con pelea resuelto y un asalto esta noche.
  */
-const { mkdirSync } = require('node:fs');
-const { chromium } = require('playwright');
+import { mkdirSync } from 'node:fs';
+import { chromium } from 'playwright';
 
 const out = process.argv[2] ?? 'shots';
 const vp = { width: Number(process.argv[3] ?? 1280), height: Number(process.argv[4] ?? 760) };
 const port = process.argv[5] ?? '4173';
-const parts = (process.argv[6] ?? 'jefe,derrota,visor,asalto').split(',');
+const parts = (process.argv[6] ?? 'jefe,derrota,visor,asalto,viejo').split(',');
 const tag = vp.width > vp.height ? 'esc' : 'mov';
 mkdirSync(out, { recursive: true });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function fresh(browser) {
+/** Partida nueva; la cara nueva va detrás del interruptor Beta (encendido, salvo `beta=false`). */
+async function fresh(browser, beta = true) {
   const page = await browser.newPage({ locale: 'es-ES', viewport: vp, deviceScaleFactor: 1 });
   page.on('pageerror', (e) => console.log('PAGEERROR', e.stack));
-  await page.addInitScript(() => {
+  await page.addInitScript((beta) => {
     localStorage.setItem(
       'jarro:ajustes',
-      JSON.stringify({ music: 0, sfx: 0, ambient: 0, speed: 1, pace: 1, tester: true }),
+      JSON.stringify({ music: 0, sfx: 0, ambient: 0, speed: 1, pace: 1, tester: true, beta }),
     );
-  });
+  }, beta);
   await page.goto(`http://localhost:${port}/#debug`);
   await wait(4000);
   await page.mouse.click(vp.width / 2, vp.height / 2);
@@ -103,7 +104,10 @@ async function boss(page, diff) {
     g.dispatch({ type: 'tick', to: 86400 * 0.98 });
   }, diff);
   await wait(800);
-  await page.getByRole('button', { name: /Ver la pelea/ }).first().click();
+  await page
+    .getByRole('button', { name: /Ver la pelea/ })
+    .first()
+    .click();
 }
 
 async function shot(page, name) {
@@ -127,13 +131,23 @@ async function until(page, fn, ms = 60000) {
     args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
   });
 
+  if (parts.includes('viejo')) {
+    // Comprobación: con Beta apagada, la pantalla de pelea de antes.
+    const page = await fresh(browser, false);
+    await party(page, 3);
+    await boss(page, 5);
+    await wait(6000);
+    await shot(page, 'z-beta-apagada');
+    await page.close();
+  }
+
   if (parts.includes('jefe')) {
     const page = await fresh(browser);
     await party(page, 3);
     await boss(page, 5);
     // (a) a media pelea: el héroe elegido y una habilidad lista.
     await until(page, () => (window.__combat?.t ?? 0) > 2);
-    const card = page.locator('.rc-card .rc-hit').nth(1);
+    const card = page.locator('.tc-card .tc-hit').nth(1);
     if (await card.count()) await card.click().catch(() => {});
     await wait(500);
     await shot(page, 'a-jefe');

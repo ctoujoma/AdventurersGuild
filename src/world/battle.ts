@@ -24,6 +24,7 @@ import { tinyDigits } from '../art/digits';
 import { alientoMotas } from '../art/aliento';
 import type { FightEvent } from '../core/fight';
 import { CRIT_SOUND, NUMBER_COLOR, numberOf, type NumberKind } from './fightLook';
+import { isBeta } from '../core/motor/beta';
 
 /**
  * Asalto a la taberna en tiempo real: los bandidos bajan por el camino, los defensores salen
@@ -2194,8 +2195,8 @@ export class Battle {
       ctx.globalAlpha = 1;
     }
     // La barra fina de vida (T1.2, usuario): siempre sobre los enemigos y, un momento, sobre el
-    // nuestro que acaba de recibir (con el grupo apiñado, sobre todos se montarían).
-    if (this.spec.live)
+    // nuestro que acaba de recibir (con el grupo apiñado, sobre todos se montarían). Solo con Beta.
+    if (this.spec.live && isBeta())
       for (const f of this.fighters) {
         if (f.state === 'down' || f.state === 'gone' || f.state === 'inside') continue;
         const foe = f.side === 'b';

@@ -115,7 +115,7 @@ export function FoeBar({ foes, thumb, eyebrow, title, banner, children }: BarPro
 export function Life({ hp, foe, low }: { hp: number; foe?: boolean; low?: boolean }) {
   const w = `${Math.max(0, Math.min(1, hp)) * 100}%`;
   return (
-    <span class={`life ${foe ? 'is-foe' : ''} ${low ? 'is-low' : ''}`}>
+    <span class={`fvida ${foe ? 'is-foe' : ''} ${low ? 'is-low' : ''}`}>
       <s style={{ width: w }} />
       <i style={{ width: w }} />
     </span>

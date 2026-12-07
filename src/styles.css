@@ -9072,6 +9072,242 @@ p.notebook-close {
   opacity: 0.8;
 }
 
+/* El asalto en directo: la tira de los que defienden, abajo. */
+.raid-crew {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  z-index: 8;
+  padding: 6px;
+  background: color-mix(in srgb, var(--ink) 86%, transparent);
+  box-shadow: 0 0 0 2px var(--wine);
+}
+.raid-crew-hint {
+  margin: 0 0 4px;
+  font-size: var(--t-s);
+  color: var(--text-light);
+  text-align: center;
+}
+.raid-crew-hint.is-end {
+  font-family: var(--pixel);
+  font-size: var(--t-l);
+  color: var(--gold);
+}
+
+/*
+ * La barra de los nuestros en las peleas (`FightCrew`: el jefe y el asalto): el retrato pequeño
+ * con su marco, la vida, el nombre y, debajo, la habilidad con su recarga (dorada cuando está
+ * lista). Una fila de hasta seis, que en el móvil se aprietan sin pasar a otra línea.
+ */
+.rc-list {
+  /* Las columnas, una por cada uno y hasta seis (cuántas, `--cols`, lo pone FightCrew). */
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 4), minmax(0, var(--card-w, 76px)));
+  justify-content: center;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rc-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.rc-hit {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  width: 100%;
+  padding: 5px 2px 3px;
+  font: inherit;
+  color: var(--text-light);
+  background: var(--navy);
+  border: 0;
+  box-shadow: 0 0 0 2px var(--slate);
+  cursor: pointer;
+  touch-action: none;
+}
+.rc-hit:disabled {
+  cursor: default;
+}
+.rc-face {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  line-height: 0;
+}
+.rc-hp {
+  position: relative;
+  display: block;
+  height: 5px;
+  background: var(--plum);
+}
+.rc-hp i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--lime);
+  transition: width 120ms steps(3);
+}
+/* Con poca vida, la barra en dorado (como sobre la cabeza en la escena). */
+.rc-hp.is-low i {
+  background: var(--gold);
+}
+.rc-name,
+.rc-note {
+  overflow: hidden;
+  font-size: var(--t-s);
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: center;
+}
+.rc-note {
+  font-size: var(--t-s);
+  color: var(--fog);
+}
+/* La habilidad: se va llenando y, lista, se vuelve una cinta dorada que se toca. */
+.rc-skill {
+  position: relative;
+  overflow: hidden;
+  min-height: 22px;
+  padding: 0 2px;
+  font: inherit;
+  font-size: var(--t-s);
+  line-height: 22px;
+  color: var(--fog);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  background: var(--ink);
+  border: 0;
+  box-shadow: 0 0 0 2px var(--slate);
+}
+.rc-skill i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: rgba(254, 174, 52, 0.3);
+  transition: width 120ms steps(3);
+}
+.rc-skill span {
+  position: relative;
+}
+.rc-card.is-ready .rc-skill {
+  color: var(--ink);
+  background: var(--gold);
+  box-shadow: 0 0 0 2px var(--lemon);
+  cursor: pointer;
+}
+.rc-card.is-ready .rc-skill i {
+  display: none;
+}
+/* El elegido para mandarle a por alguien. */
+.rc-card.is-chosen .rc-hit {
+  box-shadow: 0 0 0 2px var(--lemon);
+}
+/* Crítico abierto: el marco late en amarillo y un rombo sobre el retrato. */
+.rc-card.is-chance .rc-hit {
+  box-shadow: 0 0 0 2px var(--lemon);
+  animation: tut-btn 0.5s steps(2) infinite;
+}
+.rc-card.is-chance .rc-name {
+  color: var(--lemon);
+}
+.rc-now {
+  position: absolute;
+  top: -3px;
+  right: 2px;
+  width: 7px;
+  height: 7px;
+  background: var(--lemon);
+  box-shadow: 0 0 0 1px var(--ink);
+  transform: rotate(45deg);
+}
+.rc-run {
+  position: absolute;
+  bottom: 1px;
+  right: 3px;
+  font-style: normal;
+  font-size: var(--t-s);
+  line-height: 1;
+  color: var(--lemon);
+  text-shadow: 1px 1px 0 var(--ink);
+}
+/* En el suelo: en gris y apagado. */
+.rc-card.is-down .rc-face {
+  filter: grayscale(1) brightness(0.6);
+}
+.rc-card.is-down .rc-name {
+  color: var(--fog);
+}
+.rc-card.is-down .rc-skill {
+  opacity: 0.5;
+}
+/* En el móvil, la pista en una línea más corta. */
+@media (max-width: 520px) {
+  .raid-crew-hint {
+    font-size: var(--t-s);
+  }
+}
+/*
+ * Móvil apaisado (poca altura): la barra no puede comerse la escena. Cada tarjeta en una fila,
+ * con la cara recortada a la cabeza a la izquierda y el nombre y la vida a la derecha; sin la
+ * pista (salvo el final) y la habilidad más baja.
+ */
+@media (orientation: landscape) and (max-height: 520px) {
+  .rc-list {
+    --card-w: 132px;
+    gap: 4px 5px;
+  }
+  .rc-card {
+    gap: 2px;
+  }
+  .rc-hit {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: 'face name' 'face hp';
+    align-items: center;
+    gap: 2px 5px;
+    padding: 3px 4px 3px 3px;
+  }
+  .rc-face {
+    grid-area: face;
+    height: 30px;
+    overflow: hidden;
+    align-items: flex-start;
+  }
+  /* De la frente a la barbilla (lo de arriba del retrato es fondo). */
+  .rc-face .portrait-frame {
+    margin-top: -7px;
+    padding: 0;
+    box-shadow: none;
+  }
+  .rc-hp {
+    grid-area: hp;
+  }
+  .rc-name {
+    grid-area: name;
+    text-align: left;
+  }
+  .rc-note {
+    display: none;
+  }
+  .rc-skill {
+    min-height: 18px;
+    line-height: 18px;
+  }
+  /* Sin la barra de abajo del móvil: el panel, pegado al borde inferior (tapa el reloj). */
+  .raid-crew {
+    bottom: max(4px, env(safe-area-inset-bottom, 0px));
+    padding: 4px;
+  }
+  .raid-crew-hint:not(.is-end) {
+    display: none;
+  }
+}
+
 /* ---------- Materiales ---------- */
 /* El estante del Arcón: un tarro por material, sobre una tabla de madera. */
 .mat-shelf {
@@ -12025,7 +12261,7 @@ div.item-count {
    la escena, abajo las tarjetas; el resultado, en un panel. El asalto usa las mismas piezas. */
 .fight,
 .raid-hud,
-.raid-crew,
+.raid-tira,
 .fres {
   --vidrio: rgb(17 14 28 / 0.84);
   --vidrio-fuerte: rgb(17 14 28 / 0.95);
@@ -12212,7 +12448,7 @@ div.item-count {
   align-items: center;
   gap: 8px;
 }
-.fchip-row .life {
+.fchip-row .fvida {
   flex: 1;
 }
 .fchip.is-big {
@@ -12232,7 +12468,7 @@ div.item-count {
   font-size: var(--t-l);
   color: var(--gold);
 }
-.fchip.is-big .life {
+.fchip.is-big .fvida {
   height: 12px;
 }
 .fchip-num {
@@ -12253,7 +12489,7 @@ div.item-count {
   filter: grayscale(1);
 }
 /* Una barra de vida: el trozo recién perdido en blanco, que se apaga detrás. */
-.life {
+.fvida {
   position: relative;
   display: block;
   height: 8px;
@@ -12262,25 +12498,25 @@ div.item-count {
     0 0 0 1px var(--ink),
     0 0 0 2px var(--filo-suave);
 }
-.life s,
-.life i {
+.fvida s,
+.fvida i {
   position: absolute;
   top: 0;
   bottom: 0;
   left: 0;
 }
-.life s {
+.fvida s {
   background: var(--estela);
   transition: width 400ms ease-out 350ms;
 }
-.life i {
+.fvida i {
   background: var(--lime);
   transition: width 100ms steps(2);
 }
-.life.is-foe i {
+.fvida.is-foe i {
   background: var(--red);
 }
-.life.is-low i {
+.fvida.is-low i {
   background: var(--gold);
 }
 
@@ -12323,19 +12559,19 @@ div.item-count {
   box-shadow: 0 0 0 2px var(--filo);
 }
 .fight-bottom .fctl,
-.raid-crew .fctl {
+.raid-tira .fctl {
   justify-content: center;
   margin: 0;
 }
 .fight-bottom .fctl-tip,
-.raid-crew .fctl-tip {
+.raid-tira .fctl-tip {
   top: auto;
   bottom: calc(100% + 6px);
 }
 
 /* Las tarjetas de los nuestros: retrato, nombre, a por quién va, vida con cifra, la habilidad
    con su carga y el hueco del segundo botón (F3). */
-.fc {
+.tc {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -12343,7 +12579,19 @@ div.item-count {
   gap: 6px;
   width: 100%;
 }
-.fc-tag {
+.tc-cover {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: calc(100% + 4px);
+  min-height: 44px;
+  padding: 6px 18px;
+  font-size: var(--t-l);
+  white-space: nowrap;
+  transform: translateX(-50%);
+  animation: tut-btn 0.6s steps(3) infinite;
+}
+.tc-tag {
   margin: 0;
   padding: 2px 8px;
   font-family: var(--silk);
@@ -12354,7 +12602,7 @@ div.item-count {
   background: var(--vidrio);
   box-shadow: 0 0 0 1px var(--filo-suave);
 }
-.rc-list {
+.tc-list {
   display: grid;
   grid-template-columns: repeat(var(--cols, 4), minmax(0, 228px));
   justify-content: center;
@@ -12364,7 +12612,7 @@ div.item-count {
   padding: 0;
   list-style: none;
 }
-.rc-card {
+.tc-card {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -12373,20 +12621,20 @@ div.item-count {
   background: var(--vidrio);
   box-shadow: 0 0 0 2px var(--filo-suave);
 }
-.rc-card.is-chosen {
+.tc-card.is-chosen {
   box-shadow:
     0 0 0 2px var(--gold),
     0 0 0 4px var(--brillo-oro);
 }
-.rc-card.is-chance {
+.tc-card.is-chance {
   box-shadow: 0 0 0 2px var(--lemon);
   animation: tut-btn 0.5s steps(2) infinite;
 }
-.rc-card.is-down {
+.tc-card.is-down {
   opacity: 0.5;
   filter: grayscale(0.9);
 }
-.rc-hit {
+.tc-hit {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
@@ -12400,61 +12648,61 @@ div.item-count {
   cursor: pointer;
   touch-action: none;
 }
-.rc-hit:disabled {
+.tc-hit:disabled {
   color: var(--letra-clara);
   cursor: default;
 }
-.rc-face {
+.tc-face {
   position: relative;
   line-height: 0;
 }
-.rc-info {
+.tc-info {
   display: flex;
   flex-direction: column;
   gap: 5px;
   min-width: 0;
 }
-.rc-top {
+.tc-top {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
   gap: 6px;
   min-width: 0;
 }
-.rc-name {
+.tc-name {
   overflow: hidden;
   font: var(--t-m) / 1.1 var(--pixel);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.rc-card.is-chance .rc-name {
+.tc-card.is-chance .tc-name {
   color: var(--lemon);
 }
-.rc-note {
+.tc-note {
   overflow: hidden;
   font: var(--t-s) / 1.1 var(--body);
   color: var(--letra-suave);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.rc-life {
+.tc-life {
   display: flex;
   align-items: center;
   gap: 6px;
 }
-.rc-life .life {
+.tc-life .fvida {
   flex: 1;
 }
-.rc-num {
+.tc-num {
   font: 13px var(--pixel);
   white-space: nowrap;
 }
-.rc-acts {
+.tc-acts {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px;
 }
-.rc-skill {
+.tc-skill {
   position: relative;
   overflow: hidden;
   height: 30px;
@@ -12469,16 +12717,16 @@ div.item-count {
   background: var(--hueco);
   border: 2px solid var(--filo-suave);
 }
-.rc-skill i {
+.tc-skill i {
   position: absolute;
   inset: 0 auto 0 0;
   background: var(--brillo-oro);
   transition: width 120ms steps(3);
 }
-.rc-skill span {
+.tc-skill span {
   position: relative;
 }
-.rc-card.is-ready .rc-skill {
+.tc-card.is-ready .tc-skill {
   color: var(--gold);
   background: var(--oro-hondo);
   border-color: var(--gold);
@@ -12487,18 +12735,18 @@ div.item-count {
     0 0 12px var(--brillo-oro);
   cursor: pointer;
 }
-.rc-card.is-ready .rc-skill i {
+.tc-card.is-ready .tc-skill i {
   display: none;
 }
-.rc-card.is-down .rc-skill {
+.tc-card.is-down .tc-skill {
   opacity: 0.5;
 }
 /* El hueco del segundo botón (la respuesta, F3). */
-.rc-f3 {
+.tc-f3 {
   border: 2px dashed var(--filo-suave);
   opacity: 0.55;
 }
-.rc-now {
+.tc-now {
   position: absolute;
   top: -3px;
   right: 2px;
@@ -12508,7 +12756,7 @@ div.item-count {
   box-shadow: 0 0 0 1px var(--ink);
   transform: rotate(45deg);
 }
-.rc-run {
+.tc-run {
   position: absolute;
   right: 3px;
   bottom: 1px;
@@ -12519,14 +12767,14 @@ div.item-count {
   text-shadow: 1px 1px 0 var(--ink);
 }
 /* En columna (el asalto en escritorio). */
-.fc.is-column .rc-list {
+.tc.is-column .tc-list {
   grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
-.fc.is-column .rc-acts {
+.tc.is-column .tc-acts {
   grid-template-columns: 1fr;
 }
-.fc.is-column .rc-f3 {
+.tc.is-column .tc-f3 {
   display: none;
 }
 
@@ -12826,7 +13074,7 @@ div.item-count {
 .raid-cam .btn {
   min-height: 30px;
 }
-.raid-crew.is-row {
+.raid-tira.is-row {
   z-index: 8;
   display: flex;
   flex-direction: column;
@@ -12835,7 +13083,7 @@ div.item-count {
   background: var(--vidrio-fuerte);
   box-shadow: 0 -1px 0 var(--filo);
 }
-.raid-crew.is-column {
+.raid-tira.is-column {
   height: 100%;
   overflow: auto;
   padding: 6px 2px;
@@ -12849,44 +13097,44 @@ div.item-count {
     padding-left: 8px;
     padding-right: 8px;
   }
-  .rc-list {
+  .tc-list {
     grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
     gap: 5px;
   }
-  .rc-card {
+  .tc-card {
     gap: 4px;
     padding: 4px;
   }
-  .rc-hit {
+  .tc-hit {
     gap: 4px;
   }
-  .rc-top {
+  .tc-top {
     flex-direction: column;
     align-items: flex-start;
     gap: 2px;
   }
-  .rc-note {
+  .tc-note {
     display: none;
   }
-  .rc-name {
+  .tc-name {
     font-size: var(--t-s);
   }
-  .rc-life {
+  .tc-life {
     flex-direction: column;
     align-items: stretch;
     gap: 2px;
   }
-  .rc-num {
+  .tc-num {
     font-size: var(--t-s);
   }
-  .rc-acts {
+  .tc-acts {
     grid-template-columns: 1fr;
     gap: 4px;
   }
-  .rc-skill {
+  .tc-skill {
     height: 28px;
   }
-  .rc-f3 {
+  .tc-f3 {
     height: 14px;
   }
   .fight-bottom {
@@ -12991,11 +13239,11 @@ div.item-count {
 }
 /* Móvil tumbado (poca altura): sin notas ni el hueco de F3 para que la escena respire. */
 @media (orientation: landscape) and (max-height: 520px) {
-  .rc-f3,
-  .rc-note {
+  .tc-f3,
+  .tc-note {
     display: none;
   }
-  .rc-acts {
+  .tc-acts {
     grid-template-columns: 1fr;
   }
   .fight-bottom {
