@@ -6750,6 +6750,27 @@ select.crew-free {
   font-size: var(--t-s);
 }
 
+/* Beta del combate nuevo: botón pequeño en la esquina del título. */
+.title-beta {
+  position: absolute;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  right: calc(10px + env(safe-area-inset-right, 0px));
+  z-index: 2;
+  padding: 3px 8px;
+  font-family: var(--pixel);
+  font-size: var(--t-s);
+  color: var(--fog);
+  background: var(--velo-fuerte);
+  box-shadow:
+    0 0 0 2px var(--ink),
+    0 0 0 3px var(--fog);
+  cursor: pointer;
+}
+.title-beta.on {
+  color: var(--ink);
+  background: var(--gold);
+}
+
 /* Versión del juego: en el título y al final de Ajustes. */
 .title-version {
   display: block;
