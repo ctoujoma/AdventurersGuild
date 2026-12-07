@@ -18,10 +18,8 @@ Foto al 7 de diciembre, por la noche. **Léelo primero; luego la tabla y el diar
   idéntico a antes: cada PR lo comprueba con `npm run sim`, `npm run calib` y
   `npm run combate -- --motor 1` iguales a `main`. `src/core/motor/v1/` no se toca nunca.
 - **Interfaz:** maquetas al usuario antes de programar (CB7); capturas en el PR (1280×760 y 420×860).
-- **PR abiertos:** #333 (T1.1b, muertes en expedición: una constante, solo con Beta; T2.2 debe repasarla con la ficha).
+- **PR abiertos:** #335 (auditoría U, `docs/propuesta-unificar.md`, decisiones U1–U8 al usuario); #333 (T1.1b, muertes en expedición: una constante, solo con Beta; T2.2 debe repasarla con la ficha).
 - **En marcha:**
-  - U · auditoría para unificar atributos, habilidades, rasgos y equipo (`docs/propuesta-unificar.md`,
-    rama `claude/combate-unificar`): solo documento, con decisiones U1–Un para el usuario.
 - **En espera (por decisión del usuario, hasta cerrar la U):** T2.2 (recalibrar) y T2.3 (programar la
   ficha en la interfaz; maquetas ya aprobadas en `docs/maquetas/combate-ficha/` de la rama
   `claude/combate-t23-ficha-ui`, con las recomendaciones del orquestador a sus 7 dudas; los nombres de
@@ -33,7 +31,7 @@ Foto al 7 de diciembre, por la noche. **Léelo primero; luego la tabla y el diar
 
 ### Decisiones pendientes del usuario
 
-- Las de la auditoría U (cuando llegue).
+- U1–U8 de `docs/propuesta-unificar.md` (PR #335); el orquestador recomienda la (a) en todas.
 
 Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
 
@@ -47,7 +45,7 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
 | T1.1b · Muertes en expedición (sobredaño) | agente T1.1b | `claude/combate-t11b-muertes` | #333 | PR abierto | Solo con Beta. `EXP_FALL_DEATH` 0,347 → 0,8: ~61 % de las muertes de hoy (1.000 partidas, antes de la ficha) |
 | T2.1 · Ficha de combate | agente T2.1 | `claude/combate-t21-ficha` | #332 | fusionado | CB2. Solo con Beta; `core/ficha.ts`. 8 dudas al usuario; 5 pantallas para una tarea de interfaz |
 | T2.3 · La ficha en la interfaz | agente T2.3 | `claude/combate-t23-ficha-ui` | — | en espera | Maquetas aprobadas. Espera a la auditoría U |
-| U · Auditoría: unificar atributos, habilidades, rasgos y equipo | agente U | `claude/combate-unificar` | — | en marcha | Solo documento (`docs/propuesta-unificar.md`) |
+| U · Auditoría: unificar atributos, habilidades, rasgos y equipo | agente U | `claude/combate-unificar` | #335 | PR abierto | Solo documento. U1–U8 al usuario |
 | T2.2 · Recalibrar | — | — | — | en espera | Tras T2.1 y la U |
 | T3.1 · Enemigos en datos | — | — | — | pendiente | CB3 |
 | T3.2 · Clases (pasiva, ataque, respuesta) | — | — | — | pendiente | CB4, CB6, CB7, CB9. Tras T3.1 |
@@ -100,3 +98,4 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
   confunde. Decide: **auditoría para unificar antes de seguir**; T2.2 y T2.3 en espera. Lanzada la U.
   T1.1b, cortada otra vez por el límite y reanudada.
 - 7 dic: #332 (T2.1) fusionado. T1.1b entregada (PR #333): 64/56/62 % de las muertes de hoy por estrategia; con la ficha ya en `main` (300 partidas) la cauta sale al 78 %, sobre todo azar: lo repasa T2.2.
+- 7 dic: auditoría U entregada (PR #335): tres capas (atributos, habilidades para lo que no es pelea, ficha para la pelea), nombres Bloqueo/Suerte/Amparo/Alerta, decisiones U1–U8 al usuario.
