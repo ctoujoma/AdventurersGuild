@@ -79,3 +79,8 @@ para preparar cualquier situación antes de la captura: subir salas de nivel, pr
 15. Guía de obras (Ajustes › «Repetir tutoriales»): `node tools/shots/guia.mjs` juega el tutorial
     de obras y un borrador sin pagar, y deja las capturas y sus marcos (`marcos.json`) en
     `src/assets/guia/`. Míralas en el juego después: si la cámara se movió, se vuelve a lanzar.
+
+16. La cara del combate (T1.2, detrás de Beta): con `vite preview` en marcha,
+    `node tools/shots/combate-cara.mjs <carpeta> <ancho> <alto> [puerto] [piezas]`. Piezas: `jefe`
+    (en directo, el golpe del final, la victoria y la repetición), `derrota`, `visor`, `asalto` y
+    `viejo` (Beta apagada).

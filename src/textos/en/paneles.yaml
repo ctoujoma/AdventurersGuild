@@ -638,3 +638,73 @@ roomcard:
   cola: "{que, select, food {Rations} other {Jugs}} ready: {n} of {cap}"
   nivel: "level {n} of {max}"
   ver: "See the whole room"
+# La cara común de las peleas (T1.2): la barra de enemigos, los mandos y las tarjetas.
+pelea:
+  enemigos: "Enemies"
+  # Ficha de un enemigo, para quien no ve la barra.
+  vida_de: "{nombre}: {pct} % health"
+  # Vida en cifras: la que le queda y la de entera.
+  cifra: "{n}/{max}"
+  mandos: "Fight controls"
+  pausa: "Pause"
+  seguir: "Resume"
+  velocidad: "×{n}"
+  atajo_pausa: "Pause (Space)"
+  atajo_velocidad: "Speed ×{n} (key {n})"
+  atajo_saltar: "Skip to the end (S)"
+  # En directo, tras «Que se las apañen»: se ve el resto a ×2.
+  se_las_apanan: "On their own"
+  saltar: "Skip"
+  ayuda: "How to play"
+  # Sobre las tarjetas en las repeticiones (no se tocan).
+  repeticion: "Replay · their AI used the skills"
+  # El asalto: la cámara sigue la pelea (y la sala), o se mira libre.
+  asalto: "Raid! {banda, mayus}"
+  camara_sigue: "The camera follows the fight · {sala}"
+  mirar_libre: "Look around"
+  seguir_pelea: "Follow the fight"
+  # La otra pelea, a la vez, en otra sala (la ventanita).
+  otra_pelea: "Another fight: {sala}"
+  ver_otra: "Watch it"
+  # La sala de una pelea del asalto cuando no tiene nombre de sala.
+  fuera: "outside"
+  saco: "sack {n}"
+  cabecilla: "Leader"
+  bandido: "Bandit"
+  patio: "yard"
+# La pantalla de resultado de una pelea (T1.2).
+resultado:
+  victoria: "Victory!"
+  derrota: "You fall back"
+  cae: "{enemigo, mayus} has fallen · {tiempo}"
+  sigue: "{enemigo, mayus} still stands ({pct} % left) · {tiempo}"
+  contra: "Against {enemigo} · {tiempo}"
+  contra_queda: "Against {enemigo}, still at {pct} % health · {tiempo}"
+  destaco: "Standout"
+  # Por qué destacó: más daño o más curas, y si dio el golpe final.
+  motivo: "{final, select, si {Final blow · } other {}}{por, select, curas {Most healing} other {Most damage}}"
+  detalle: "{por, select, curas {{n} healed} other {{n} damage}}"
+  el_grupo: "The party"
+  quien: "Who"
+  dano: "Damage"
+  curas: "Healing"
+  experiencia: "Experience"
+  como_queda: "How they are"
+  # En el móvil, cada cifra con su nombre delante.
+  dano_corto: "damage"
+  curas_corto: "healed"
+  exp: "+{n}"
+  exp_corto: "+{n} xp"
+  nivel: "Level {n}!"
+  en_pie: "Standing"
+  tocado: "Hurt · {pct} %"
+  suelo: "Fell in the fight"
+  botin: "Loot"
+  sin_botin: "No loot"
+  # Al perder, una línea de lo que pasó (sacada de la pelea).
+  paso_fuertes: "What happened: {n} heavy blows without taking cover."
+  paso_tiempo: "What happened: you ran out of time and {enemigo} was still standing."
+  paso_primero: "What happened: {heroe} fell first and the rest couldn't hold."
+  paso_fuerza: "What happened: {enemigo} hit harder than you could take."
+  ver_otra_vez: "Watch again"
+  seguir: "Continue"
