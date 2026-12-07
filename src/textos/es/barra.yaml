@@ -286,6 +286,8 @@ calendario:
   banda: "{banda, mayus}"
   vuelven: "Vuelven"
   caduca: "Se va"
+  # Bajo un día con más de tres cosas (la columna se desplaza por dentro).
+  mas: "{n} más"
 
 # La barra lateral de PC (U6): quién está fuera.
 lateral:
