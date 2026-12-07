@@ -234,6 +234,17 @@ Respuestas del usuario en la base de esa página, colección `respuestas` (un do
   en cristal no se distinguía de los demás).
 - ☑ **Tutorial de obras recorrido** entero en el móvil tocando solo lo señalado: llega al final.
 
+## Botones de vidrio y la semana (7 dic, del usuario)
+
+- **Botones de cristal transparentes:** el botón de madera del estilo cristal era un velo claro al
+  10 % y, sobre el arte (el título con la hoguera, la escena), apenas se veía. Ahora es vidrio
+  oscuro casi opaco, un punto más claro que los paneles, con su luz arriba (`pixelui.ts`,
+  `glassButton`); hundido, más oscuro. Se lee igual sobre la escena que dentro de un panel.
+- **La semana de la barra (I4):** en cristal las columnas seguían en pergamino claro con la letra
+  clara encima. Ahora son de vidrio, y el desplegable de la barra va opaco (asomaba el oro de los
+  títulos del panel de detrás). Un día con más de tres cosas no estira la semana: su columna se
+  desplaza por dentro (lo de abajo, difuminado) y debajo pone «N más».
+
 ## Lo que queda después
 
 - **Sin hacer de la tanda 4** (el usuario no lo ve claro): V4 (una barra de progreso), V7 (ángulo

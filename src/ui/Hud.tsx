@@ -350,21 +350,28 @@ export function Hud({
             {week.map((d) => (
               <div key={d.day} class={`hud-day-col ${d.day === game.day ? 'is-today' : ''}`}>
                 <b>{d.day === game.day ? t('barra.calendario.hoy') : d.day}</b>
-                {d.items.map((it, i) => (
-                  <button
-                    key={i}
-                    class={`hud-ev is-${it.k}`}
-                    title={it.detail ? `${it.text}: ${it.detail}` : it.text}
-                    onClick={() => {
-                      setPop(null);
-                      onGo(it.go);
-                    }}
-                  >
-                    <Icon name={it.icon} size={12} />
-                    <span>{it.text}</span>
-                    {it.detail && <small>{it.detail}</small>}
-                  </button>
-                ))}
+                <div class={`hud-day-list ${d.items.length > 3 ? 'is-many' : ''}`}>
+                  {d.items.map((it, i) => (
+                    <button
+                      key={i}
+                      class={`hud-ev is-${it.k}`}
+                      title={it.detail ? `${it.text}: ${it.detail}` : it.text}
+                      onClick={() => {
+                        setPop(null);
+                        onGo(it.go);
+                      }}
+                    >
+                      <Icon name={it.icon} size={12} />
+                      <span>{it.text}</span>
+                      {it.detail && <small>{it.detail}</small>}
+                    </button>
+                  ))}
+                </div>
+                {d.items.length > 3 && (
+                  <small class="hud-day-more">
+                    {t('barra.calendario.mas', { n: d.items.length - 3 })}
+                  </small>
+                )}
               </div>
             ))}
           </div>

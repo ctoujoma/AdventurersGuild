@@ -585,6 +585,31 @@ button:focus-visible {
   font: var(--t-s) / 1 var(--pixel);
   text-align: center;
 }
+.hud-day-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+/* Con más de tres cosas en un día, la columna no estira la semana: se desplaza por dentro, con
+   la de abajo medio difuminada para que se note que hay más. */
+.hud-day-list.is-many {
+  max-height: 180px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to bottom, var(--ink) 80%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, var(--ink) 80%, transparent);
+}
+.hud-day-list.is-many::-webkit-scrollbar {
+  display: none;
+}
+.hud-day-more {
+  margin-top: auto;
+  white-space: nowrap;
+  font: var(--t-s) / 1 var(--pixel);
+  text-align: center;
+  color: var(--text-soft);
+}
 .hud-ev {
   display: grid;
   justify-items: center;
@@ -11906,6 +11931,15 @@ div.item-count {
 }
 [data-estilo='cristal'] .life-leve .row-sub {
   color: var(--letra-aviso);
+}
+/* Lo que se despliega bajo la barra (la semana, la despensa…), opaco: va sobre los paneles y su
+   letra dorada asomaba por detrás. La semana, con columnas de vidrio (con el pergamino, letra
+   clara sobre fondo claro). */
+[data-estilo='cristal'] .hud-pop {
+  background: var(--ink);
+}
+[data-estilo='cristal'] .hud-day-col {
+  background: var(--sand);
 }
 /* Fondos tintados de pergamino (casillas de tareas, cintas, selectores): velo claro de vidrio. */
 [data-estilo='cristal'] :is(.crew-slot, .job-select, .ribbon-tab.is-on, .ribbon-room, .works-row) {
