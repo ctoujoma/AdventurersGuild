@@ -172,6 +172,8 @@ interface Fighter {
   /** Dibujo del jefe (si lo es) y su vida para la barra (0–1). */
   art?: BossArt;
   hp: number;
+  /** Cuándo recibió su último golpe de verdad (la barra fina sobre él, un momento). */
+  hurtAt?: number;
   /** Esbirro de un jefe (ahogado o muerto de la cripta): se pinta teñido y sin antorcha. */
   ghost?: boolean;
   /** Esbirro calcado (usuario, 28 de noviembre): la criatura de su jefe (`BossDef.minion`). */
@@ -257,6 +259,8 @@ const SEQ_POSE = 0.35;
 const SEQ_DOWN = 1.2;
 
 /** Pelea contra un jefe: llegada, golpes, desenlace y final. */
+/** Lo que dura la barra fina sobre uno de los nuestros tras recibir (s de escena). */
+const HURT_BAR = 1.4;
 const ARENA_TIMES = { fight: 3.4, outcome: 15.5, end: 20 };
 /** Altura del pecho sobre los pies, donde se apuntan los golpes. */
 const CHEST = 13;
@@ -1362,6 +1366,7 @@ export class Battle {
     if (!f || f.state === 'down') return;
     f.flash = big ? 0.18 : 0.09;
     f.tint = big ? P.lemon : P.white;
+    f.hurtAt = this.t;
     this.hooks.burst('spark', f.x, this.chest(f), big ? 8 : 3);
   }
 
@@ -1427,6 +1432,12 @@ export class Battle {
     const h = f.art ? f.chestH * 2 : 26;
     const feet = this.hooks.feetAt(f.x);
     return { x: f.x - half, y: feet - h, w: half * 2, h };
+  }
+
+  /** Dónde está una unidad (su pecho), esté como esté: para acercar la cámara al que cae. */
+  where(id: string): { x: number; y: number } | null {
+    const f = this.bySim(id);
+    return f ? { x: f.x, y: this.hooks.feetAt(f.x) - (f.art ? f.chestH : CHEST) } : null;
   }
 
   /** Se acabó: el desenlace se cuenta y la escena dura un poco más. */
@@ -2182,6 +2193,21 @@ export class Battle {
       tinyDigits(ctx, n.text, x, y, n.color);
       ctx.globalAlpha = 1;
     }
+    // La barra fina de vida (T1.2, usuario): siempre sobre los enemigos y, un momento, sobre el
+    // nuestro que acaba de recibir (con el grupo apiñado, sobre todos se montarían).
+    if (this.spec.live)
+      for (const f of this.fighters) {
+        if (f.state === 'down' || f.state === 'gone' || f.state === 'inside') continue;
+        const foe = f.side === 'b';
+        if (!foe && (f.hurtAt === undefined || this.t - f.hurtAt > HURT_BAR)) continue;
+        const w = f.art ? 28 : 12;
+        const x = Math.round(f.x - w / 2);
+        const y = this.hooks.feetAt(f.x) - (f.art ? f.chestH * 2 + 6 : 31);
+        px(x - 1, y - 1, P.black, w + 2, 4);
+        px(x, y, P.plum, w, 2);
+        const k = Math.max(0, Math.min(1, f.hp));
+        if (k > 0) px(x, y, foe ? P.red : k < 0.35 ? P.gold : P.lime, Math.max(1, Math.round(w * k)), 2);
+      }
     // La ocasión de crítico: un rombo amarillo que late sobre la cabeza del héroe.
     const beat = Math.floor(this.t * 6) % 2;
     for (const id of this.chances) {

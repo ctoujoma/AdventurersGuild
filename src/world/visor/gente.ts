@@ -809,8 +809,11 @@ function seedNum(s: string): number {
   return h;
 }
 
-/** Los enemigos de una pelea del visor (siempre los mismos para la misma pelea). */
-function foesOf(m: MarchNow): FoeArt[] {
+/**
+ * Los enemigos de una pelea del visor (siempre los mismos para la misma pelea): primero el
+ * enemigo (o la manada) y detrás sus esbirros. También para las fichas de la barra de arriba.
+ */
+export function foesOf(m: MarchNow): FoeArt[] {
   return [...mainFoes(m), ...minionsOf(m)];
 }
 

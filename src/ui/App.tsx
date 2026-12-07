@@ -2576,6 +2576,7 @@ export function App() {
       {watching && !((expOf(watching.fight) || watching.fight.quest) && !watching.play) && (
         <BossFight
           fight={watching.fight}
+          game={game}
           onClose={closeWatch}
           onResult={
             watching.play
