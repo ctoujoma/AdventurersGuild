@@ -236,10 +236,14 @@ Respuestas del usuario en la base de esa página, colección `respuestas` (un do
 
 ## Botones de vidrio y la semana (7 dic, del usuario)
 
-- **Botones de cristal transparentes:** el botón de madera del estilo cristal era un velo claro al
-  10 % y, sobre el arte (el título con la hoguera, la escena), apenas se veía. Ahora es vidrio
-  oscuro casi opaco, un punto más claro que los paneles, con su luz arriba (`pixelui.ts`,
-  `glassButton`); hundido, más oscuro. Se lee igual sobre la escena que dentro de un panel.
+- **Botones de cristal transparentes:** el botón de madera del estilo cristal es un velo claro al
+  10 % y, sobre el arte (el título con la hoguera, la escena), apenas se veía. Se probó vidrio
+  oscuro opaco y el usuario prefirió conservar el efecto: ahora, fuera de los paneles, el botón
+  desenfoca y apaga lo que tiene detrás (`backdrop-filter: blur(6px) saturate(1.4)
+  brightness(0.65)`), como vidrio esmerilado. Dentro de un panel no (ya es oscuro; y así no hay
+  decenas de desenfoques en una lista). Ojo: una animación que se queda puesta al acabar
+  (`animation-fill-mode: both` con `transform`) corta el desenfoque de lo de dentro; el menú del
+  título pasa a `backwards`.
 - **La semana de la barra (I4):** en cristal las columnas seguían en pergamino claro con la letra
   clara encima. Ahora son de vidrio, y el desplegable de la barra va opaco (asomaba el oro de los
   títulos del panel de detrás). Un día con más de tres cosas no estira la semana: su columna se

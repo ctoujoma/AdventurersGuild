@@ -235,13 +235,12 @@ function glassCard(): PixelBuffer {
 }
 
 /**
- * Botón de vidrio (el de madera): vidrio oscuro casi opaco, un punto más claro que los paneles,
- * con luz arriba y sombra abajo. Antes era un velo claro al 10 % y sobre la escena (el título, la
- * taberna) no se veía; así se lee igual sobre el arte que dentro de un panel. Hundido, más oscuro.
+ * Botón de vidrio (el de madera): velo claro con luz arriba y sombra abajo. Fuera de los paneles,
+ * el CSS desenfoca y apaga lo que tiene detrás (sobre el título o la escena, si no, no se veía).
  */
 function glassButton(down: boolean): PixelBuffer {
   const b = new PixelBuffer(12, 12);
-  b.rect(0, 0, 12, 12, down ? '#120f1ef0' : '#2c2642f0');
+  b.rect(0, 0, 12, 12, down ? '#e9e4f20a' : '#e9e4f21a');
   if (down) {
     b.hline(0, 0, 12, '#00000080');
     return b;
