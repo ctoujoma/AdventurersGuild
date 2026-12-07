@@ -367,7 +367,11 @@ antes. Muertos en expedición cada 100 héroes (1.000 partidas por estrategia; c
 | normal | 1,10 | 0,3 | 0,62 | 56 % |
 | cauta | 0,58 | 0,2 | 0,36 | 62 % |
 
-Los que caen por un suceso del viaje (sin golpe que medir) siguen con `EXP_DOWN_DEATH` hasta F4.
+Medido antes de la ficha (T2.1). Con la ficha, en 300 partidas (`npm run sim -- --beta`, frente a
+`npm run sim`): temeraria 1,30 → 0,67 (52 %), normal 1,25 → 0,74 (59 %), cauta 0,56 → 0,44 (78 %;
+15 muertos frente a 19), sin contratar 2,28 → 1,27 (4 frente a 7). Se repasa con la recalibración
+(T2.2). Los que caen por un suceso del viaje (sin golpe que medir) siguen con `EXP_DOWN_DEATH` hasta
+F4.
 
 ## Ladrón
 
