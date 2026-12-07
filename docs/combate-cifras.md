@@ -8,8 +8,10 @@ siguientes).
 **Motor v2 (T1.1, arreglos de reglas).** Las cifras de abajo y el JSON son ya las de la v2: IA justa
 (tocar un crítico o cubrirse ya no apaga la IA), el temple de cada banda (el aguante del asalto baja
 en rampa), los que despiertan acuden a los guardias de la cámara, el asalto por grados (repelido, se
-llevaron algo, saqueo) y la muerte por sobredaño (CB5, tabla `bajas`). Las de la v1 (F0) siguen en
-la historia de git de este fichero. Lo que cambia, en el PR de T1.1.
+llevaron algo, saqueo) y la muerte por sobredaño (CB5, tabla `bajas`). **Todo eso va detrás del
+interruptor Beta** (`core/motor/beta.ts`): con Beta apagada se juega la v1, y sus cifras son las de
+F0 (`npm run combate -- --motor 1`, iguales a las de la historia de git de este fichero). Lo que
+cambia, en el PR de T1.1.
 
 ## Cómo se usa
 
@@ -21,8 +23,12 @@ npm run combate -- --tabla jefe-nv5 --filtro "sin equipo"
 npm run combate -- --resumen                 # por tabla, dónde se gana el 50 % (como las de abajo)
 npm run combate -- --md                      # en Markdown (para el PR)
 npm run combate -- --json despues.json       # además, en JSON
+npm run combate -- --motor 1                 # con la v1 (Beta apagada); sin la opción, el motor en uso
 npm run combate -- --comparar docs/combate-cifras.json despues.json --umbral 3 --md
 ```
+
+`npm run sim` y `npm run calib` juegan como Beta apagada (la v1, igual que antes de T1.1); con
+`-- --beta`, con el combate nuevo.
 
 **En cada PR de reglas:** `npm run combate -- --json despues.json` y pegar en la descripción la
 salida de `--comparar docs/combate-cifras.json despues.json --md` (solo salen las filas que cambian
@@ -58,7 +64,7 @@ Compara siempre salidas con las mismas opciones (`--rapido` o no): con otro núm
 | Ladrón (`ladron`) | `thiefDuel`, cada clase sola | rango (0 cobre … 4 leyenda) | 200 |
 | Encargo (`encargo-nv1/5/10`) | Hoy no pelea el motor: la **tirada** (`estimate`, con equipo) de un encargo de tres de cada tipo (principal a la dificultad del eje, los otros dos a 0,55 y 0,45), media de los 6 tipos; probabilidad exacta, 40 grupos | dificultad principal | — |
 | Auditoría (`auditoria-*`) | Las peleas exactas de la auditoría del 5 de diciembre (`tools/medir-combate.ts`), para comprobar | — | 300 / 40 / 60 |
-| Bajas (`bajas`) | Las bajas esperadas con la regla de antes y con el sobredaño (CB5), en las mismas peleas: jefe (35 tríos en la rejilla de su nivel, v1 y v2), expedición (35 tríos, graves), asalto (rejilla de arriba) | nivel | 30 / 10 / 20 |
+| Bajas (`bajas`) | Las bajas esperadas con la regla de antes y con el sobredaño (CB5), en las mismas peleas: jefe (35 tríos en la rejilla de su nivel, v1 y v2), expedición (35 tríos, graves), asalto (rejilla de arriba, v1 y v2) | nivel | 30 / 10 / 20 |
 
 Ruido: con 100 peleas, una cifra suelta baila unos ±10 puntos; el punto del 50 % es mucho más
 estable (±0,5) y es lo que conviene mirar. Entre antes y después el ruido es menor (mismas peleas).
@@ -314,6 +320,7 @@ la cámara: 50 % a fuerza 49,2 y 0,1 caídos a fuerza 28; antes, 36,9 y 2,1).
 | expedición (cada 1.000 peleas con los héroes graves) · v1 · regla de antes | 899.4 | 886.3 | 828.7 |
 | expedición (cada 1.000 peleas con los héroes graves) · v2 · regla de antes | 899.4 | 886.3 | 828.7 |
 | expedición (cada 1.000 peleas con los héroes graves) · v2 · sobredaño | 1198 | 840 | 572.7 |
+| asalto · v1 · regla de antes | 31.1 | 23.9 | 13.7 |
 | asalto · v2 · regla de antes | 27.9 | 19.5 | 8.1 |
 | asalto · v2 · sobredaño | 31.6 | 16.8 | 5.9 |
 
@@ -324,8 +331,9 @@ el de todas las historias); en la expedición, `EXP_DOWN_DEATH` a quien cae al s
 `RAID_FALL_DEATH`) por `overFactor` (cada 15 % de su vida por debajo de 0, una vez; hasta 4). En las
 mismas peleas, la suma de los tres niveles sale igual (jefe 1.852 → 1.844; expedición 2.614 → 2.611;
 asalto 55,5 → 54,3); por nivel, el sobredaño castiga más a quien pelea por encima de lo suyo (nivel 1
-contra la rejilla de la expedición) y menos a quien va sobrado. En `main` (v1) el asalto daba 68,7
-(31,1 / 23,9 / 13,7): hay menos bajas porque caen menos (guardias de la cámara), no por la regla.
+contra la rejilla de la expedición) y menos a quien va sobrado. Con la v1 (Beta apagada, su copia
+congelada del asalto) el asalto da 68,7 (31,1 / 23,9 / 13,7): con la v2 hay menos bajas porque caen
+menos (guardias de la cámara), no por la regla.
 La expedición se mide con los héroes ya graves (15 %), que es como se cae al suelo en el viaje.
 
 ## Ladrón
