@@ -693,8 +693,11 @@ function defs(): Def[] {
         for (const t of TRIOS)
           for (const diff of DIF_JEFE[lvl]!)
             for (let k = 0; k < N; k++) {
-              const hs = grupo(t, k, lvl, false).map(unidad);
-              const set = setupCombat(`b-${k}`, 'ahogado', hs, foeUnits('ahogado', diff, 3));
+              // Cada versión, con su ficha (desde T2.1 la v2 cuenta héroes y enemigos a su manera).
+              const hs = conMotor(v, () => grupo(t, k, lvl, false).map(unidad));
+              const set = conMotor(v, () =>
+                setupCombat(`b-${k}`, 'ahogado', hs, foeUnits('ahogado', diff, 3)),
+              );
               const r = engineOf(v).combat(set, [], true).run();
               const all = r.downed.length >= hs.length;
               const outcome = r.won ? 'Éxito' : all ? 'Desastre' : 'Fracaso';
@@ -733,7 +736,8 @@ function defs(): Def[] {
                 hours: k,
               } as Expedition;
               const foe = rng.pick(expFoes(heading, false));
-              const set = battleSetup(s, e, dist, foe, 1, false, rng.next());
+              const roll = rng.next();
+              const set = conMotor(v, () => battleSetup(s, e, dist, foe, 1, false, roll));
               const r = engineOf(v).combat(set, [], true).run();
               antes += r.downed.length * EXP_DOWN_DEATH;
               for (const id of r.downed)
