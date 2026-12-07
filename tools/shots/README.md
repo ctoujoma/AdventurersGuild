@@ -84,3 +84,8 @@ para preparar cualquier situación antes de la captura: subir salas de nivel, pr
     `node tools/shots/combate-cara.mjs <carpeta> <ancho> <alto> [puerto] [piezas]`. Piezas: `jefe`
     (en directo, el golpe del final, la victoria y la repetición), `derrota`, `visor`, `asalto` y
     `viejo` (Beta apagada).
+
+17. La ficha de combate (T2.3, con Beta): con `vite preview` en marcha,
+    `node tools/shots/combate-ficha.mjs <carpeta> <ancho> <alto> [puerto] [piezas]` saca cómo se ven
+    hoy la ficha, el equipar, el arcón, el consejo del arcón y la pelea, con los héroes de
+    `docs/maquetas/combate-ficha/cifras.json`.
