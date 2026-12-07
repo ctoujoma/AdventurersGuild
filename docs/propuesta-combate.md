@@ -392,3 +392,6 @@ las propuestas):
   momento; los duelos amistosos y el fantasma, para todos.
 - **CB14:** lo coordina el agente del online; desde aquí, lo que el combate necesita de la red:
   guardar copias de las tabernas y grupos, y pasar solo órdenes (el motor es determinista).
+- **CB10 · Peleas v2 mientras cambie** (7 de diciembre): opción (a). Hasta cerrar F4, las peleas
+  guardadas con v2 pueden repetirse distintas (su resultado guardado no cambia); al cerrar F4 se
+  congela v2 como v1.
