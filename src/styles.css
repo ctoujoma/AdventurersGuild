@@ -9397,6 +9397,118 @@ p.notebook-close {
   font-size: var(--t-s);
   color: var(--text-soft);
 }
+/* Lo guardado en una sala (StockShelf): raciones, jarras, pociones u oro, sobre la misma balda. */
+.stock-shelf {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 0 0 8px;
+  padding: 4px 8px 12px;
+  background: linear-gradient(
+    transparent calc(100% - 8px),
+    var(--oak) calc(100% - 8px),
+    var(--oak) calc(100% - 3px),
+    var(--bark) calc(100% - 3px)
+  );
+}
+.stock {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 120px;
+}
+.stock-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.stock-icon {
+  display: inline-flex;
+  image-rendering: pixelated;
+}
+.stock-num {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+.stock-num b {
+  font-family: var(--pixel);
+  font-size: var(--t-l);
+}
+.stock-num small {
+  color: var(--text-soft);
+  font-size: var(--t-s);
+}
+.stock-label {
+  color: var(--text-soft);
+  font-size: var(--t-s);
+}
+.stock.is-full .stock-num b {
+  /* Lleno es un aviso, no un error (como los tarros del almacén). */
+  color: var(--text-aviso);
+}
+.stock-bar {
+  position: relative;
+  width: 100%;
+  max-width: 160px;
+  height: 8px;
+  background: var(--slate);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.stock-bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--leaf);
+}
+.stock.is-low .stock-bar i {
+  background: var(--red);
+}
+.stock.is-full .stock-bar i {
+  background: var(--gold);
+}
+/* Un hueco por poción: las que hay, las que se preparan (a medias) y las que faltan (en sombra). */
+.stock-slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  max-width: 240px;
+}
+.stock-slot {
+  display: inline-flex;
+  padding: 1px;
+  border-radius: 3px;
+  background: var(--sombra);
+  opacity: 0.28;
+  filter: grayscale(1);
+}
+.stock-slot.is-on {
+  opacity: 1;
+  filter: none;
+}
+.stock-slot.is-coming {
+  opacity: 0.75;
+  filter: grayscale(0.3);
+  box-shadow: inset 0 0 0 1px var(--lime);
+  animation: stock-brew 1.6s ease-in-out infinite;
+}
+@keyframes stock-brew {
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stock-slot.is-coming {
+    animation: none;
+  }
+}
+.stock-note {
+  max-width: 220px;
+  color: var(--text-soft);
+  font-size: var(--t-s);
+}
+.stock-note.is-warn {
+  color: var(--text-aviso);
+}
 /* Lo que pide una receta o una mejora: verde si lo hay, gris con lo que falta. */
 .mat-cost {
   display: flex;
@@ -10598,12 +10710,12 @@ div.item-count {
 /* La ficha de un rumbo o un paraje: arriba, bajo el interruptor y a lo ancho, para que no se
    corte ni tape el zoom (M4). */
 .exp-map-card {
+  /* Junto a lo que se tocó: su sitio y su ancho los pone ExpeditionMap (cardPos). */
   position: absolute;
   left: 6px;
-  right: 6px;
   top: 46px;
   z-index: 5;
-  max-width: 420px;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 2px;
