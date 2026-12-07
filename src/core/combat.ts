@@ -19,6 +19,7 @@ import {
   type OrderInput,
   type Unit,
 } from './fight';
+import { ENGINE } from './motor/version';
 import { equip } from './resolve';
 import type { GameState, Mission } from './model';
 import { Rng } from './rng';
@@ -53,6 +54,11 @@ export interface CombatSetup {
   seed: string;
   boss: BossKind;
   units: Unit[];
+  /**
+   * Versión del motor con que se juega (`ENGINE`): una pelea guardada se repite con la suya
+   * (`motor/index.ts`). Sin ella (las de antes), la 1.
+   */
+  engine?: number;
 }
 
 export interface CombatResult {
@@ -175,7 +181,7 @@ export function setupCombat(
   foes: readonly Unit[],
 ): CombatSetup {
   const units = [...heroes, ...foes].map((u) => ({ ...u, hp: u.max }));
-  return { seed, boss, units };
+  return { seed, boss, units, engine: ENGINE };
 }
 
 /**
@@ -264,7 +270,11 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
   }
 }
 
-/** Juega una pelea entera: sin órdenes (se las apañan) o repitiendo las del jugador. */
+/**
+ * Juega una pelea entera con el motor en uso: sin órdenes (se las apañan) o repitiendo las del
+ * jugador. Para repetir una pelea guardada, con el motor de su versión: `replayCombat`
+ * (`motor/index.ts`).
+ */
 export function runCombat(setup: CombatSetup, orders?: readonly Order[]): CombatResult {
   return new Combat(setup, orders ?? [], !orders).run();
 }

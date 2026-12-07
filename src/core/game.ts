@@ -187,7 +187,8 @@ import {
 import { Rng } from './rng';
 import { resolveAt } from './journey';
 import { fightDue, questFight, questFightRecord, resolverRng } from './questFight';
-import { missionCombat, runCombat, type Order } from './combat';
+import { missionCombat, type Order } from './combat';
+import { replayCombat } from './motor';
 import { stepLarder } from './larder';
 import { stepTraining } from './training';
 import { customOf } from './custom';
@@ -1438,7 +1439,8 @@ function settleMission(
   const roster = boss ? fightRoster(s.heroes.filter((h) => m.heroIds.includes(h.id))) : null;
   // Contra un jefe, decide la pelea: la del jugador (con sus órdenes) o la que se apañan solos.
   const setup = boss ? missionCombat(s, m, boss) : null;
-  const fought = setup ? runCombat(setup, orders) : null;
+  // (Con el motor de su versión: el mismo con que se jugó en directo.)
+  const fought = setup ? replayCombat(setup, orders) : null;
   // Sin jefe, la tirada va con su propio dado: así da lo mismo que cuando se jugó su pelea al
   // empezar (`core/questFight.ts`).
   const r = resolveMission(s, m, boss ? rng : resolverRng(m), fought ?? undefined);

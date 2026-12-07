@@ -1,11 +1,16 @@
 /**
- * Peleas de referencia: lo que dan jefes, asaltos y el ladrón con semillas fijas, grabado en
- * `fixtures/peleas.json` (la pelea, las órdenes y un resumen del registro). Los informes viejos
- * guardan la pelea para repetirla, así que el motor tiene que seguir dando exactamente lo mismo.
+ * Peleas de referencia, por versión del motor: lo que dan jefes, asaltos y el ladrón con semillas
+ * fijas, grabado en `fixtures/peleas-v<N>.json` (la pelea, las órdenes y un resumen del registro).
+ * Los informes guardan la pelea para repetirla (CB10), así que:
  *
- * Para volver a grabarlas (solo si se cambia la pelea a propósito, y sabiendo que los informes
- * viejos se verán distintos): `GRABAR_PELEAS=1 npx vitest run src/core/peleas.test.ts` y luego
- * `npx prettier --write src/core/fixtures/peleas.json`.
+ * - cada versión congelada (`motor/vN/`) repite sus peleas de jefe (las que se guardan) y da
+ *   exactamente lo grabado con ella, siempre;
+ * - el motor en uso (`ENGINE`) da lo grabado en su fichero: jefes, asaltos y el ladrón.
+ *
+ * Una versión congelada no se vuelve a grabar. Para cambiar reglas: sube `ENGINE`
+ * (`motor/version.ts`), cambia el motor y graba las de la versión nueva:
+ * `GRABAR_PELEAS=1 npx vitest run src/core/peleas.test.ts` y luego
+ * `npx prettier --write src/core/fixtures/peleas-v<N>.json`.
  */
 import { describe, expect, it } from 'vitest';
 import type { BossKind } from '../data/bosses';
@@ -30,9 +35,28 @@ import {
   type Order,
 } from './combat';
 import { newGame } from './game';
+import {
+  ENGINE,
+  FROZEN_VERSIONS,
+  engineFor,
+  engineOf,
+  replayCombat,
+  type CombatRun,
+} from './motor';
+import * as v1 from './motor/v1/combat';
+import { parseSave } from '../platform/storage';
 import { generateHero } from './generate';
 import { thiefDuel } from './incidents';
-import type { Duel, Facilities, GameState, Hero, RaidEntry, RaidStep } from './model';
+import {
+  SAVE_VERSION,
+  type Duel,
+  type Facilities,
+  type GameState,
+  type Hero,
+  type RaidEntry,
+  type RaidStep,
+  type Report,
+} from './model';
 import type { ClassId } from './party';
 import { Rng, hashString } from './rng';
 
@@ -147,10 +171,16 @@ interface Player {
   crit?: boolean;
 }
 
+/** Arma una pelea con un motor (`orders`: las de una ya jugada; `auto`: sin jugador). */
+type Make = (setup: CombatSetup, orders: readonly Order[], auto: boolean) => CombatRun;
+
+/** El motor en uso, tal cual (`core/combat.ts`). */
+const current: Make = (setup, orders, auto) => new Combat(setup, orders, auto);
+
 /** Un jugador de prueba que da órdenes de cada tipo a su ritmo (siempre igual). */
-function playCombat(setup: CombatSetup, p: Player): Combat {
+function playCombat(setup: CombatSetup, p: Player, make: Make): CombatRun {
   once.clear();
-  const c = new Combat(setup, [], false);
+  const c = make(setup, [], false);
   let k = 0;
   while (!c.result) {
     const hs = c.heroes().filter((u) => u.hp > 0);
@@ -175,7 +205,7 @@ function playCombat(setup: CombatSetup, p: Player): Combat {
   return c;
 }
 
-const combatSummary = (c: Combat) => ({
+const combatSummary = (c: CombatRun) => ({
   result: c.result && noHp(c.result),
   hp: c.units.map((u) => u.hp),
   events: digest(c.events.map(oldCombatEvent)),
@@ -325,7 +355,8 @@ const unpack = (s: Saved): Fixtures => ({
   duels: s.duels,
 });
 
-const FILE = new URL('./fixtures/peleas.json', import.meta.url);
+const FIXTURES = new URL('./fixtures/', import.meta.url);
+const fileOf = (v: number) => new URL(`peleas-v${v}.json`, FIXTURES);
 
 async function fs(): Promise<{
   readFileSync(p: URL, enc: 'utf8'): string;
@@ -492,18 +523,18 @@ function duelCases(): Omit<DuelCase, 'expect'>[] {
 
 // ---------- Jugarlas ----------
 
-function playCombatCase(cc: Omit<CombatCase, 'expect'>): Combat {
+function playCombatCase(cc: Omit<CombatCase, 'expect'>, make: Make = current): CombatRun {
   if (cc.mode === 'auto') {
-    const c = new Combat(cc.setup, [], true);
+    const c = make(cc.setup, [], true);
     c.run();
     return c;
   }
   if (cc.mode === 'idle') {
-    const c = new Combat(cc.setup, [], false);
+    const c = make(cc.setup, [], false);
     c.run();
     return c;
   }
-  return playCombat(cc.setup, cc.player!);
+  return playCombat(cc.setup, cc.player!, make);
 }
 
 function playAssaultCase(ac: Omit<AssaultCase, 'expect'>): Assault {
@@ -528,14 +559,21 @@ async function record(): Promise<void> {
     }),
     duels: duelCases().map((d) => ({ ...d, expect: duelOf(d) })),
   };
-  (await fs()).writeFileSync(FILE, `${JSON.stringify(pack(fx), replacer)}\n`);
+  (await fs()).writeFileSync(fileOf(ENGINE), `${JSON.stringify(pack(fx), replacer)}\n`);
 }
 
 // ---------- Los tests ----------
 
 const RECORD = !!process.env.GRABAR_PELEAS;
+if (RECORD && FROZEN_VERSIONS.includes(ENGINE))
+  throw new Error(`El motor v${ENGINE} está congelado: sube ENGINE antes de grabar peleas nuevas.`);
 if (RECORD) await record();
-const fx = unpack(JSON.parse((await fs()).readFileSync(FILE, 'utf8'), reviver) as Saved);
+const load = async (v: number) =>
+  unpack(JSON.parse((await fs()).readFileSync(fileOf(v), 'utf8'), reviver) as Saved);
+/** Las del motor en uso. */
+const fx = await load(ENGINE);
+/** Las de cada versión congelada. */
+const frozen = await Promise.all(FROZEN_VERSIONS.map(async (v) => [v, await load(v)] as const));
 
 /** Lo mismo que se grabó, pasado por el JSON (sin `undefined`, con `Infinity`). */
 const plain = <T>(v: T): T => JSON.parse(JSON.stringify(v, replacer), reviver) as T;
@@ -549,7 +587,7 @@ const noHp = <T extends { hp?: unknown }>(r: T): Omit<T, 'hp'> => {
   return rest;
 };
 
-describe('peleas de referencia: jefes', () => {
+describe(`peleas de referencia: jefes (motor en uso, v${ENGINE})`, () => {
   it('hay de todo: sin jugador, con jugador quieto y con cada tipo de orden', () => {
     expect(fx.combats.length).toBeGreaterThanOrEqual(60);
     const kinds = new Set(fx.combats.flatMap((c) => c.expect.orders.map((o) => o.kind)));
@@ -609,5 +647,105 @@ describe('peleas de referencia: el ladrón', () => {
 
   it.each(fx.duels.map((d) => [d.name, d] as const))('%s', (_, d) => {
     expect(plain(duelOf(d))).toEqual(d.expect);
+  });
+});
+
+for (const [v, vx] of frozen)
+  describe(`peleas de referencia: jefes (motor v${v}, congelado)`, () => {
+    const make: Make = (setup, orders, auto) => engineOf(v).combat(setup, orders, auto);
+
+    it.each(vx.combats.map((c) => [c.name, c] as const))('%s', (_, cc) => {
+      const { orders, ...want } = cc.expect;
+      // Jugada en directo con la copia congelada, sale igual y da las mismas órdenes.
+      const live = playCombatCase(cc, make);
+      expect(plain({ ...combatSummary(live), orders: live.orders })).toEqual(cc.expect);
+      // Repetida como un informe (con sus órdenes; las de sin jugador, solas), también.
+      const again = make(cc.setup, orders, cc.mode === 'auto');
+      again.run();
+      expect(plain(combatSummary(again))).toEqual(want);
+    });
+  });
+
+describe('versión del motor de las peleas guardadas', () => {
+  const v1fx = frozen.find(([v]) => v === 1)![1];
+  const played = v1fx.combats.find((c) => c.mode === 'player' && c.expect.orders.length > 3)!;
+  const auto = v1fx.combats.find((c) => c.mode === 'auto')!;
+
+  it('una pelea guardada sin versión se repite con la v1 congelada', () => {
+    expect(played.setup.engine).toBeUndefined();
+    expect(engineOf(undefined)).toBe(engineOf(1));
+    expect(engineFor(played.setup)).toBe(engineOf(1));
+    expect(engineFor(played.setup).version).toBe(1);
+    expect(engineFor(played.setup).combat(played.setup)).toBeInstanceOf(v1.Combat);
+    const { orders, result } = played.expect;
+    expect(plain(noHp(replayCombat(played.setup, orders)))).toEqual(result);
+    expect(plain(noHp(replayCombat(auto.setup)))).toEqual(auto.expect.result);
+  });
+
+  it('las peleas nuevas llevan la versión en uso; una sin copia congelada, el motor en uso', () => {
+    const setup = setupCombat('nueva', played.setup.boss, [], []);
+    expect(setup.engine).toBe(ENGINE);
+    expect(engineFor(setup).version).toBe(ENGINE);
+    expect(engineOf(ENGINE + 1).combat(played.setup)).toBeInstanceOf(Combat);
+  });
+
+  it('una partida vieja (7, sin versión) se convierte y repite sus peleas igual', () => {
+    const s = newGame('partida-vieja');
+    const fight = (cc: CombatCase): NonNullable<Report['fight']> => ({
+      boss: cc.setup.boss,
+      place: 'aldea',
+      won: cc.expect.result!.won,
+      heroes: [],
+      sim: {
+        setup: cc.setup,
+        orders: cc.mode === 'auto' ? [] : cc.expect.orders,
+        ...(cc.mode === 'auto' ? { auto: true } : {}),
+      },
+    });
+    const report = (id: string, extra: Partial<Report>): Report => ({
+      id,
+      day: 1,
+      title: id,
+      heroIds: [],
+      who: '',
+      outcome: 'Éxito',
+      body: [],
+      chips: [],
+      read: true,
+      ...extra,
+    });
+    s.reports = [
+      report('jefe', { fight: fight(played) }),
+      report('expedicion', { exp: { log: [{ h: 1, k: 'pelea', t: '', fight: fight(auto) }] } }),
+    ];
+    const ac = fx.assaults[0]!;
+    const plan = simulate(loadSetup(ac.setup), new Rng(ac.rng), ac.expect.orders).plan;
+    delete plan.engine;
+    s.lastRaid = {
+      day: 1,
+      band: '',
+      bandits: 0,
+      defenders: [],
+      won: true,
+      hurt: [],
+      stolen: 0,
+      plan,
+    };
+    const raw = JSON.stringify({ ...s, version: 7 }, replacer);
+    expect(raw).not.toContain('"engine"');
+
+    const got = parseSave(raw)!;
+    expect(got.version).toBe(SAVE_VERSION);
+    expect(got.lastRaid!.plan!.engine).toBe(1);
+    const sims = [got.reports[0]!.fight!.sim!, got.reports[1]!.exp!.log[0]!.fight!.sim!];
+    sims.forEach((sim, i) => {
+      const cc = [played, auto][i]!;
+      expect(sim.setup.engine).toBe(1);
+      // Como la repite «Ver la pelea»: el motor de su versión, con sus órdenes.
+      const c = engineFor(sim.setup).combat(sim.setup, sim.orders, !!sim.auto);
+      c.run();
+      const { result, hp, events } = cc.expect;
+      expect(plain(combatSummary(c))).toEqual({ result, hp, events });
+    });
   });
 });

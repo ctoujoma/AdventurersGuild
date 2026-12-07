@@ -30,8 +30,11 @@ import type { ExpEvent } from '../data/expEvents';
 import type { Terrain } from '../data/places';
 import type { FoeKind } from '../data/journey';
 
-/** 6: los textos se guardan como mensajes (las de la 5 se convierten al cargar: `core/convert.ts`). */
-export const SAVE_VERSION = 7;
+/**
+ * 6: los textos se guardan como mensajes (las de la 5 se convierten al cargar: `core/convert.ts`).
+ * 8: las peleas guardadas llevan la versión del motor (`engine`; las de la 7 se marcan con la 1).
+ */
+export const SAVE_VERSION = 8;
 
 export type Sex = 'm' | 'f';
 
@@ -881,6 +884,11 @@ export interface RaidPlan {
   end: number;
   /** Vida de cada uno al empezar (los informes viejos no la traen). */
   hp?: Record<string, number>;
+  /**
+   * Versión del motor con que se jugó (`ENGINE`, sin ella la 1). El registro va entero, así que
+   * no hace falta para verlo: queda apuntada por si una escena tiene que saber cómo leerlo.
+   */
+  engine?: number;
 }
 
 /** Contadores de la partida: hazañas, desafíos y récords. */
