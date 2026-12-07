@@ -233,6 +233,7 @@ import { SLOTS, gearList, priceOf, slotOf, type Slot } from './gear';
 import {
   HOUR,
   callBack,
+  keepOn,
   canExpedition,
   expeditionsOpen,
   chooseOption,
@@ -282,6 +283,8 @@ export type Action =
       potions?: number;
     }
   | { type: 'expBack'; id: string }
+  /** Que sigan explorando (deshace el «que vuelvan» del jugador). */
+  | { type: 'expOn'; id: string }
   /** El suceso que espera en una expedición: elegir una opción; o silenciarla. */
   | { type: 'expChoose'; id: string; option: string }
   | { type: 'expMute'; id: string; on: boolean }
@@ -778,6 +781,10 @@ function reduceAction(state: GameState, action: Action): GameState {
     case 'expBack': {
       const s = structuredClone(state);
       return callBack(s, action.id) ? s : state;
+    }
+    case 'expOn': {
+      const s = structuredClone(state);
+      return keepOn(s, action.id) ? s : state;
     }
     case 'expChoose': {
       const s = structuredClone(state);
