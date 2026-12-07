@@ -119,7 +119,7 @@ import { TabernaPanel } from './panels/TabernaPanel';
 import { ArconPanel, type ArconTab } from './panels/ArconPanel';
 import { QuestSheet } from './QuestSheet';
 import { SceneView, type GameScene } from './SceneView';
-import { RaidCrew } from './RaidCrew';
+import { RaidCards, RaidHud } from './RaidCrew';
 import { RoomPanel, type RoomLink } from './panels/RoomPanel';
 import { ObrasPanel } from './panels/ObrasPanel';
 import { WorksBar } from './WorksBar';
@@ -1543,6 +1543,7 @@ export function App() {
         quiet={passing || paying || dawnOpen || !!bossCall || !!watching || screen !== 'game'}
       />
       <div class="stage" ref={stageRef}>
+        {raidLive && <RaidHud game={game} scene={scene} wide={wide} />}
         <SceneView
           model={model}
           onReady={(s) => {
@@ -2522,18 +2523,30 @@ export function App() {
         {game.over && !dawnOpen && screen === 'game' && <GameOver game={game} onNew={restart} />}
       </div>
       {/* En el modo obras, la cinta manda: sin pestañas, más escena. */}
-      {!wide
-        ? tabBar
-        : !works.planning && (
-            // En PC (U6), la columna de la izquierda entera: pestañas con su nombre, quién está
-            // fuera y, abajo del todo, el reloj (que así no tapa el sótano).
-            <aside class="side">
-              {tabBar}
-              <AwayList game={game} onGo={goTo} />
-              {!game.over && !works.pick && dayBar}
-            </aside>
-          )}
-      {raiding && (
+      {!wide ? (
+        raidLive ? (
+          // El asalto en directo: las tarjetas, en una fila baja en lugar de las pestañas.
+          <RaidCards game={game} scene={scene} wide={false} />
+        ) : (
+          tabBar
+        )
+      ) : raidLive ? (
+        // En PC, en la columna de la izquierda (el menú no hace falta durante el asalto).
+        <aside class="side is-raid">
+          <RaidCards game={game} scene={scene} wide />
+        </aside>
+      ) : (
+        !works.planning && (
+          // En PC (U6), la columna de la izquierda entera: pestañas con su nombre, quién está
+          // fuera y, abajo del todo, el reloj (que así no tapa el sótano).
+          <aside class="side">
+            {tabBar}
+            <AwayList game={game} onGo={goTo} />
+            {!game.over && !works.pick && dayBar}
+          </aside>
+        )
+      )}
+      {raiding && !raidLive && (
         <div class="raid-banner" role="status">
           <b>{t('pantallas.app.asalto_a_la_taberna')}</b>
           <button class="btn btn-wood" onClick={() => scene.current?.skipRaid()}>
@@ -2541,7 +2554,6 @@ export function App() {
           </button>
         </div>
       )}
-      {raidLive && <RaidCrew game={game} scene={scene} />}
       {bossCall && callReport?.fight && (
         <BossCall
           fight={callReport.fight}

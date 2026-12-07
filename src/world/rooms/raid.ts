@@ -298,10 +298,20 @@ export class RaidShow {
   brawls(): { node: string; x: number; y: number }[] {
     const live = this.live;
     if (!live || live.result) return [];
-    const here = (u: { node: string; to: string | null; down: boolean; gone: boolean; hp: number }) =>
-      !u.to && !u.down && !u.gone && u.hp > 0;
+    const here = (u: {
+      node: string;
+      to: string | null;
+      down: boolean;
+      gone: boolean;
+      hp: number;
+    }) => !u.to && !u.down && !u.gone && u.hp > 0;
     const out: { node: string; x: number; y: number; rank: number }[] = [];
-    const nodes = new Set(live.bands().filter(here).map((b) => b.node));
+    const nodes = new Set(
+      live
+        .bands()
+        .filter(here)
+        .map((b) => b.node),
+    );
     for (const node of nodes) {
       if (!live.defs().some((d) => here(d) && d.awake && d.node === node)) continue;
       const at = live

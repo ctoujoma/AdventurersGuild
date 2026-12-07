@@ -9051,242 +9051,6 @@ p.notebook-close {
   opacity: 0.8;
 }
 
-/* El asalto en directo: la tira de los que defienden, abajo. */
-.raid-crew {
-  position: absolute;
-  left: 8px;
-  right: 8px;
-  bottom: calc(76px + env(safe-area-inset-bottom, 0px));
-  z-index: 8;
-  padding: 6px;
-  background: color-mix(in srgb, var(--ink) 86%, transparent);
-  box-shadow: 0 0 0 2px var(--wine);
-}
-.raid-crew-hint {
-  margin: 0 0 4px;
-  font-size: var(--t-s);
-  color: var(--text-light);
-  text-align: center;
-}
-.raid-crew-hint.is-end {
-  font-family: var(--pixel);
-  font-size: var(--t-l);
-  color: var(--gold);
-}
-
-/*
- * La barra de los nuestros en las peleas (`FightCrew`: el jefe y el asalto): el retrato pequeño
- * con su marco, la vida, el nombre y, debajo, la habilidad con su recarga (dorada cuando está
- * lista). Una fila de hasta seis, que en el móvil se aprietan sin pasar a otra línea.
- */
-.rc-list {
-  /* Las columnas, una por cada uno y hasta seis (cuántas, `--cols`, lo pone FightCrew). */
-  display: grid;
-  grid-template-columns: repeat(var(--cols, 4), minmax(0, var(--card-w, 76px)));
-  justify-content: center;
-  gap: 5px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.rc-card {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
-.rc-hit {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 3px;
-  width: 100%;
-  padding: 5px 2px 3px;
-  font: inherit;
-  color: var(--text-light);
-  background: var(--navy);
-  border: 0;
-  box-shadow: 0 0 0 2px var(--slate);
-  cursor: pointer;
-  touch-action: none;
-}
-.rc-hit:disabled {
-  cursor: default;
-}
-.rc-face {
-  position: relative;
-  display: flex;
-  justify-content: center;
-  line-height: 0;
-}
-.rc-hp {
-  position: relative;
-  display: block;
-  height: 5px;
-  background: var(--plum);
-}
-.rc-hp i {
-  position: absolute;
-  inset: 0 auto 0 0;
-  background: var(--lime);
-  transition: width 120ms steps(3);
-}
-/* Con poca vida, la barra en dorado (como sobre la cabeza en la escena). */
-.rc-hp.is-low i {
-  background: var(--gold);
-}
-.rc-name,
-.rc-note {
-  overflow: hidden;
-  font-size: var(--t-s);
-  line-height: 1.2;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  text-align: center;
-}
-.rc-note {
-  font-size: var(--t-s);
-  color: var(--fog);
-}
-/* La habilidad: se va llenando y, lista, se vuelve una cinta dorada que se toca. */
-.rc-skill {
-  position: relative;
-  overflow: hidden;
-  min-height: 22px;
-  padding: 0 2px;
-  font: inherit;
-  font-size: var(--t-s);
-  line-height: 22px;
-  color: var(--fog);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  background: var(--ink);
-  border: 0;
-  box-shadow: 0 0 0 2px var(--slate);
-}
-.rc-skill i {
-  position: absolute;
-  inset: 0 auto 0 0;
-  background: rgba(254, 174, 52, 0.3);
-  transition: width 120ms steps(3);
-}
-.rc-skill span {
-  position: relative;
-}
-.rc-card.is-ready .rc-skill {
-  color: var(--ink);
-  background: var(--gold);
-  box-shadow: 0 0 0 2px var(--lemon);
-  cursor: pointer;
-}
-.rc-card.is-ready .rc-skill i {
-  display: none;
-}
-/* El elegido para mandarle a por alguien. */
-.rc-card.is-chosen .rc-hit {
-  box-shadow: 0 0 0 2px var(--lemon);
-}
-/* Crítico abierto: el marco late en amarillo y un rombo sobre el retrato. */
-.rc-card.is-chance .rc-hit {
-  box-shadow: 0 0 0 2px var(--lemon);
-  animation: tut-btn 0.5s steps(2) infinite;
-}
-.rc-card.is-chance .rc-name {
-  color: var(--lemon);
-}
-.rc-now {
-  position: absolute;
-  top: -3px;
-  right: 2px;
-  width: 7px;
-  height: 7px;
-  background: var(--lemon);
-  box-shadow: 0 0 0 1px var(--ink);
-  transform: rotate(45deg);
-}
-.rc-run {
-  position: absolute;
-  bottom: 1px;
-  right: 3px;
-  font-style: normal;
-  font-size: var(--t-s);
-  line-height: 1;
-  color: var(--lemon);
-  text-shadow: 1px 1px 0 var(--ink);
-}
-/* En el suelo: en gris y apagado. */
-.rc-card.is-down .rc-face {
-  filter: grayscale(1) brightness(0.6);
-}
-.rc-card.is-down .rc-name {
-  color: var(--fog);
-}
-.rc-card.is-down .rc-skill {
-  opacity: 0.5;
-}
-/* En el móvil, la pista en una línea más corta. */
-@media (max-width: 520px) {
-  .raid-crew-hint {
-    font-size: var(--t-s);
-  }
-}
-/*
- * Móvil apaisado (poca altura): la barra no puede comerse la escena. Cada tarjeta en una fila,
- * con la cara recortada a la cabeza a la izquierda y el nombre y la vida a la derecha; sin la
- * pista (salvo el final) y la habilidad más baja.
- */
-@media (orientation: landscape) and (max-height: 520px) {
-  .rc-list {
-    --card-w: 132px;
-    gap: 4px 5px;
-  }
-  .rc-card {
-    gap: 2px;
-  }
-  .rc-hit {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-areas: 'face name' 'face hp';
-    align-items: center;
-    gap: 2px 5px;
-    padding: 3px 4px 3px 3px;
-  }
-  .rc-face {
-    grid-area: face;
-    height: 30px;
-    overflow: hidden;
-    align-items: flex-start;
-  }
-  /* De la frente a la barbilla (lo de arriba del retrato es fondo). */
-  .rc-face .portrait-frame {
-    margin-top: -7px;
-    padding: 0;
-    box-shadow: none;
-  }
-  .rc-hp {
-    grid-area: hp;
-  }
-  .rc-name {
-    grid-area: name;
-    text-align: left;
-  }
-  .rc-note {
-    display: none;
-  }
-  .rc-skill {
-    min-height: 18px;
-    line-height: 18px;
-  }
-  /* Sin la barra de abajo del móvil: el panel, pegado al borde inferior (tapa el reloj). */
-  .raid-crew {
-    bottom: max(4px, env(safe-area-inset-bottom, 0px));
-    padding: 4px;
-  }
-  .raid-crew-hint:not(.is-end) {
-    display: none;
-  }
-}
-
 /* ---------- Materiales ---------- */
 /* El estante del Arcón: un tarro por material, sobre una tabla de madera. */
 .mat-shelf {
@@ -12233,4 +11997,990 @@ div.item-count {
   display: block;
   width: 48px;
   image-rendering: pixelated;
+}
+
+/* ---------- La cara común de las peleas (T1.2) ----------
+   Pelea a pantalla completa (jefe y visor): arriba la barra de enemigos y los mandos, en medio
+   la escena, abajo las tarjetas; el resultado, en un panel. El asalto usa las mismas piezas. */
+.fight,
+.raid-hud,
+.raid-crew,
+.fres {
+  --vidrio: rgb(17 14 28 / 0.84);
+  --vidrio-fuerte: rgb(17 14 28 / 0.95);
+  --filo: rgb(254 174 52 / 0.55);
+  --filo-suave: rgb(233 228 242 / 0.18);
+  --linea: rgb(233 228 242 / 0.1);
+  --hueco: rgb(233 228 242 / 0.06);
+  --barra-fondo: #2b2236;
+  --brillo-oro: rgb(254 174 52 / 0.35);
+  --oro-velo: rgb(254 174 52 / 0.08);
+  --oro-hondo: #5a3a14;
+  --estela: rgb(255 255 255 / 0.7);
+  --negro: #000;
+  --silk: 'Silkscreen', monospace;
+}
+.fight {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 0;
+  padding: 0;
+  background: var(--ink);
+  color: var(--letra-clara);
+  animation: note-in 260ms ease-out both;
+}
+.fight-stage {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+}
+.fight-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  touch-action: none;
+  transform-origin: 50% 72%;
+}
+.fight-canvas.is-aiming {
+  cursor: crosshair;
+}
+.fight-banner {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 40%;
+  margin: 0;
+  padding: 0 12px;
+  font-family: var(--silk);
+  font-size: 26px;
+  letter-spacing: 2px;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--gold);
+  text-shadow: 0 3px 0 var(--ink);
+  animation: note-in 220ms ease-out both;
+}
+.fight-banner.is-lost {
+  color: var(--letra-mal);
+}
+.fight-paused {
+  position: absolute;
+  left: 50%;
+  top: 12px;
+  padding: 4px 10px;
+  font-family: var(--silk);
+  font-size: 11px;
+  text-transform: uppercase;
+  background: var(--vidrio);
+  box-shadow: 0 0 0 1px var(--filo);
+  transform: translateX(-50%);
+}
+.fight-bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px max(12px, env(safe-area-inset-bottom));
+  background: var(--vidrio-fuerte);
+  box-shadow: 0 -1px 0 var(--filo);
+}
+/* Las peleas de antes (sin la de verdad): su pie de siempre, sobre la escena. */
+.fight .bossfight-foot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 12px;
+  background: var(--vidrio-fuerte);
+}
+
+/* La barra de arriba: dónde, los enemigos y los mandos. */
+.fbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: max(8px, env(safe-area-inset-top)) 14px 8px;
+  color: var(--letra-clara);
+  background: var(--vidrio-fuerte);
+  box-shadow: 0 1px 0 var(--filo);
+}
+.fbar-where {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.fbar-where .eyebrow {
+  font-size: var(--t-s);
+  font-style: italic;
+  color: var(--letra-suave);
+}
+.fbar-where b {
+  font-family: var(--silk);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.fbar-banner {
+  padding: 5px 10px;
+  font-family: var(--silk);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--letra-clara);
+  background: var(--wine);
+  box-shadow: 0 0 0 1px var(--red);
+}
+.fbar-foes {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fchip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 3px 8px 3px 3px;
+  background: var(--hueco);
+  box-shadow: 0 0 0 1px var(--filo-suave);
+}
+.fchip-face {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  object-fit: cover;
+  object-position: 50% 0;
+  image-rendering: pixelated;
+  background: var(--negro);
+  box-shadow: 0 0 0 2px var(--wine);
+}
+.fchip-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 84px;
+}
+.fchip-name {
+  overflow: hidden;
+  font: var(--t-s) / 1.1 var(--pixel);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.fchip-name small {
+  font-size: var(--t-s);
+  color: var(--letra-aviso);
+}
+.fchip-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fchip-row .life {
+  flex: 1;
+}
+.fchip.is-big {
+  flex: 1 1 320px;
+  max-width: 560px;
+  gap: 10px;
+  padding: 4px 10px 4px 4px;
+}
+.fchip.is-big .fchip-face {
+  width: 60px;
+  height: 50px;
+}
+.fchip.is-big .fchip-body {
+  flex: 1;
+}
+.fchip.is-big .fchip-name {
+  font-size: var(--t-l);
+  color: var(--gold);
+}
+.fchip.is-big .life {
+  height: 12px;
+}
+.fchip-num {
+  font: 13px var(--pixel);
+  white-space: nowrap;
+}
+/* El hueco de la intención (llega en F3). */
+.fchip-intent {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border: 2px dashed var(--filo-suave);
+  border-radius: 50%;
+  opacity: 0.6;
+}
+.fchip.is-down {
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+/* Una barra de vida: el trozo recién perdido en blanco, que se apaga detrás. */
+.life {
+  position: relative;
+  display: block;
+  height: 8px;
+  background: var(--barra-fondo);
+  box-shadow:
+    0 0 0 1px var(--ink),
+    0 0 0 2px var(--filo-suave);
+}
+.life s,
+.life i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+}
+.life s {
+  background: var(--estela);
+  transition: width 400ms ease-out 350ms;
+}
+.life i {
+  background: var(--lime);
+  transition: width 100ms steps(2);
+}
+.life.is-foe i {
+  background: var(--red);
+}
+.life.is-low i {
+  background: var(--gold);
+}
+
+/* Los mandos: ×1/×2, «Que se las apañen», «Saltar» y la ayuda. */
+.fctl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.fctl .btn {
+  min-height: 34px;
+  padding: 0 12px;
+}
+.fctl-seg {
+  display: inline-flex;
+}
+.fctl-seg .btn + .btn {
+  margin-left: -2px;
+}
+.fctl .fctl-ico {
+  width: 34px;
+  padding: 0;
+}
+.fctl-help {
+  position: relative;
+}
+.fctl-tip {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 5;
+  width: min(320px, 80vw);
+  margin: 0;
+  padding: 8px 10px;
+  font: var(--t-s) / 1.35 var(--body);
+  color: var(--letra-clara);
+  background: var(--vidrio-fuerte);
+  box-shadow: 0 0 0 2px var(--filo);
+}
+.fight-bottom .fctl,
+.raid-crew .fctl {
+  justify-content: center;
+  margin: 0;
+}
+.fight-bottom .fctl-tip,
+.raid-crew .fctl-tip {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+
+/* Las tarjetas de los nuestros: retrato, nombre, a por quién va, vida con cifra, la habilidad
+   con su carga y el hueco del segundo botón (F3). */
+.fc {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+.fc-tag {
+  margin: 0;
+  padding: 2px 8px;
+  font-family: var(--silk);
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--letra-suave);
+  background: var(--vidrio);
+  box-shadow: 0 0 0 1px var(--filo-suave);
+}
+.rc-list {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 4), minmax(0, 228px));
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rc-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 6px;
+  background: var(--vidrio);
+  box-shadow: 0 0 0 2px var(--filo-suave);
+}
+.rc-card.is-chosen {
+  box-shadow:
+    0 0 0 2px var(--gold),
+    0 0 0 4px var(--brillo-oro);
+}
+.rc-card.is-chance {
+  box-shadow: 0 0 0 2px var(--lemon);
+  animation: tut-btn 0.5s steps(2) infinite;
+}
+.rc-card.is-down {
+  opacity: 0.5;
+  filter: grayscale(0.9);
+}
+.rc-hit {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  font: inherit;
+  color: var(--letra-clara);
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  touch-action: none;
+}
+.rc-hit:disabled {
+  color: var(--letra-clara);
+  cursor: default;
+}
+.rc-face {
+  position: relative;
+  line-height: 0;
+}
+.rc-info {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.rc-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+.rc-name {
+  overflow: hidden;
+  font: var(--t-m) / 1.1 var(--pixel);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.rc-card.is-chance .rc-name {
+  color: var(--lemon);
+}
+.rc-note {
+  overflow: hidden;
+  font: var(--t-s) / 1.1 var(--body);
+  color: var(--letra-suave);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.rc-life {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rc-life .life {
+  flex: 1;
+}
+.rc-num {
+  font: 13px var(--pixel);
+  white-space: nowrap;
+}
+.rc-acts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.rc-skill {
+  position: relative;
+  overflow: hidden;
+  height: 30px;
+  padding: 0 4px;
+  font-family: var(--silk);
+  font-size: 11px;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--letra-clara);
+  background: var(--hueco);
+  border: 2px solid var(--filo-suave);
+}
+.rc-skill i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--brillo-oro);
+  transition: width 120ms steps(3);
+}
+.rc-skill span {
+  position: relative;
+}
+.rc-card.is-ready .rc-skill {
+  color: var(--gold);
+  background: var(--oro-hondo);
+  border-color: var(--gold);
+  box-shadow:
+    0 0 0 2px var(--brillo-oro),
+    0 0 12px var(--brillo-oro);
+  cursor: pointer;
+}
+.rc-card.is-ready .rc-skill i {
+  display: none;
+}
+.rc-card.is-down .rc-skill {
+  opacity: 0.5;
+}
+/* El hueco del segundo botón (la respuesta, F3). */
+.rc-f3 {
+  border: 2px dashed var(--filo-suave);
+  opacity: 0.55;
+}
+.rc-now {
+  position: absolute;
+  top: -3px;
+  right: 2px;
+  width: 7px;
+  height: 7px;
+  background: var(--lemon);
+  box-shadow: 0 0 0 1px var(--ink);
+  transform: rotate(45deg);
+}
+.rc-run {
+  position: absolute;
+  right: 3px;
+  bottom: 1px;
+  font-size: var(--t-s);
+  font-style: normal;
+  line-height: 1;
+  color: var(--lemon);
+  text-shadow: 1px 1px 0 var(--ink);
+}
+/* En columna (el asalto en escritorio). */
+.fc.is-column .rc-list {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.fc.is-column .rc-acts {
+  grid-template-columns: 1fr;
+}
+.fc.is-column .rc-f3 {
+  display: none;
+}
+
+/* La pantalla de resultado: un panel a la derecha (escritorio) o una hoja abajo (móvil). */
+.fres {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  width: min(700px, 58vw);
+  max-height: calc(100% - 40px);
+  color: var(--letra-clara);
+  background: var(--vidrio-fuerte);
+  box-shadow: 0 0 0 2px var(--filo);
+  animation: note-in 260ms ease-out both;
+}
+.fres-scroll {
+  min-height: 0;
+  overflow: auto;
+  padding: 18px 22px 6px;
+}
+.fres .eyebrow {
+  font-size: var(--t-s);
+  font-style: italic;
+  color: var(--letra-suave);
+}
+.fres-title {
+  margin: 4px 0 0;
+  font-family: var(--silk);
+  font-size: 26px;
+  font-weight: 400;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.fres.is-lost .fres-title {
+  color: var(--letra-mal);
+}
+.fres-sub {
+  margin: 2px 0 0;
+  font-size: var(--t-m);
+  color: var(--letra-suave);
+}
+.fres-sec {
+  margin: 14px 0 6px;
+  font-family: var(--silk);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--letra-suave);
+}
+.fres-best {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  background: var(--oro-velo);
+  border: 2px solid var(--filo);
+}
+.fres-best > span {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.fres-best small {
+  font-family: var(--silk);
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.fres-best b {
+  font: 20px / 1.1 var(--pixel);
+  font-weight: 400;
+}
+.fres-best span span {
+  font-size: var(--t-s);
+  color: var(--letra-suave);
+}
+.fres-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.fres-table th {
+  padding: 0 6px 6px;
+  font-family: var(--silk);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.5px;
+  text-align: left;
+  text-transform: uppercase;
+  color: var(--letra-suave);
+}
+.fres-table td {
+  padding: 5px 6px;
+  font-size: var(--t-m);
+  vertical-align: middle;
+  border-top: 1px solid var(--linea);
+}
+.fres-table .n {
+  text-align: right;
+}
+.fres-table td.n b {
+  font: 16px var(--pixel);
+}
+.fres-table td.n small,
+.fres-xp small {
+  display: none;
+}
+.fres-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fres-who small {
+  display: block;
+  font-size: var(--t-s);
+  color: var(--letra-suave);
+}
+.fres-xp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.fres-xp b {
+  font: 13px var(--pixel);
+}
+.fres-bar {
+  position: relative;
+  width: 90px;
+  height: 8px;
+  background: var(--barra-fondo);
+  box-shadow: 0 0 0 1px var(--filo-suave);
+}
+.fres-bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--letra-info);
+}
+.fres-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  font-family: var(--silk);
+  font-size: 11px;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--letra-clara);
+  background: var(--hueco);
+  border: 1px solid var(--filo-suave);
+}
+.fres-chip.is-bien {
+  color: var(--letra-bien);
+  border-color: currentColor;
+}
+.fres-chip.is-mal {
+  color: var(--letra-mal);
+  border-color: currentColor;
+}
+.fres-chip.is-aviso {
+  color: var(--letra-aviso);
+  border-color: currentColor;
+}
+.fres-chip.is-oro {
+  color: var(--gold);
+  border-color: var(--filo);
+}
+.fres-chip.is-raro {
+  color: var(--letra-info);
+  border-color: var(--raro);
+}
+.fres-loot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.fres-lesson {
+  flex-basis: 100%;
+  margin: 6px 0 0;
+  font-size: var(--t-m);
+  color: var(--letra-suave);
+}
+.fres-acts {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 12px 22px 18px;
+}
+.fres-acts .btn {
+  min-width: 140px;
+  min-height: 34px;
+}
+.fres-old {
+  padding-top: 18px;
+}
+.fres-old .fres-title {
+  padding: 0 22px;
+}
+
+/* El asalto en directo: la barra de bandidos arriba, la cámara abajo a la derecha y la otra
+   pelea en una ventanita; las tarjetas en la columna de la izquierda (PC) o en una fila baja. */
+.raid-hud {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+}
+.raid-hud > * {
+  pointer-events: auto;
+}
+.raid-hud .fbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+}
+.raid-other {
+  position: absolute;
+  top: 66px;
+  right: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 220px;
+  padding: 8px;
+  background: var(--vidrio);
+  box-shadow: 0 0 0 2px var(--filo);
+}
+.raid-other b {
+  font-family: var(--silk);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+.raid-other-who {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 8px;
+  font-size: var(--t-s);
+}
+.raid-other-who > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.raid-other-who i {
+  position: relative;
+  display: block;
+  height: 4px;
+  background: var(--barra-fondo);
+}
+.raid-other-who s {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--lime);
+}
+.raid-other-who .is-foe s {
+  background: var(--red);
+}
+.raid-cam {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 6px 5px 10px;
+  font-family: var(--silk);
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  background: var(--vidrio);
+  box-shadow: 0 0 0 2px var(--filo);
+}
+.raid-cam span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.raid-cam span i {
+  width: 8px;
+  height: 8px;
+  background: var(--red);
+  border-radius: 50%;
+  animation: glow 1.2s steps(2) infinite;
+}
+.raid-cam .btn {
+  min-height: 30px;
+}
+.raid-crew.is-row {
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 6px max(6px, env(safe-area-inset-bottom));
+  background: var(--vidrio-fuerte);
+  box-shadow: 0 -1px 0 var(--filo);
+}
+.raid-crew.is-column {
+  height: 100%;
+  overflow: auto;
+  padding: 6px 2px;
+}
+
+/* Móvil de pie: tarjetas apretadas en una fila, cada cifra debajo; el resultado, en una hoja
+   abajo que deja ver algo de la escena; la otra pelea, más pequeña. */
+@media (max-width: 699px) {
+  .fbar {
+    gap: 6px 10px;
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .rc-list {
+    grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
+    gap: 5px;
+  }
+  .rc-card {
+    gap: 4px;
+    padding: 4px;
+  }
+  .rc-hit {
+    gap: 4px;
+  }
+  .rc-top {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+  .rc-note {
+    display: none;
+  }
+  .rc-name {
+    font-size: var(--t-s);
+  }
+  .rc-life {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+  }
+  .rc-num {
+    font-size: var(--t-s);
+  }
+  .rc-acts {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .rc-skill {
+    height: 28px;
+  }
+  .rc-f3 {
+    height: 14px;
+  }
+  .fight-bottom {
+    padding: 6px 6px max(8px, env(safe-area-inset-bottom));
+  }
+  .fres {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    max-height: 56%;
+    box-shadow: 0 -2px 0 var(--filo);
+  }
+  .fres-scroll {
+    padding: 12px 14px 4px;
+  }
+  .fres-title {
+    font-size: 20px;
+  }
+  .fres-acts {
+    padding: 8px 14px max(12px, env(safe-area-inset-bottom));
+  }
+  .fres-acts .btn {
+    flex: 1;
+    min-width: 0;
+  }
+  .fres-table thead {
+    display: none;
+  }
+  .fres-table,
+  .fres-table tbody {
+    display: block;
+  }
+  .fres-table tr {
+    display: grid;
+    grid-template-columns: auto auto 1fr auto;
+    grid-template-areas: 'who who who state' 'd h x x';
+    align-items: center;
+    gap: 2px 8px;
+    padding: 5px 0;
+    border-top: 1px solid var(--linea);
+  }
+  .fres-table td {
+    padding: 0;
+    border: 0;
+  }
+  .fres-who {
+    grid-area: who;
+  }
+  .fres-state {
+    grid-area: state;
+  }
+  .fres-table td.n {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    font-size: var(--t-s);
+    text-align: left;
+  }
+  .fres-table td.n:nth-child(2) {
+    grid-area: d;
+    padding-left: 40px;
+  }
+  .fres-table td.n:nth-child(3) {
+    grid-area: h;
+  }
+  .fres-table td.n.is-none {
+    display: none;
+  }
+  .fres-table td.n small,
+  .fres-xp small {
+    display: inline;
+    font-size: var(--t-s);
+    color: var(--letra-suave);
+  }
+  .fres-table td.n b {
+    font-size: 13px;
+  }
+  .fres-xp {
+    grid-area: x;
+  }
+  .fres-xp b,
+  .fres-bar {
+    display: none;
+  }
+  .fres-who .portrait-frame {
+    transform: scale(0.8);
+    transform-origin: 0 50%;
+  }
+  .raid-other {
+    top: auto;
+    bottom: 54px;
+    left: 8px;
+    right: auto;
+    width: 180px;
+  }
+  .raid-cam {
+    right: 8px;
+    bottom: 8px;
+  }
+}
+/* Móvil tumbado (poca altura): sin notas ni el hueco de F3 para que la escena respire. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .rc-f3,
+  .rc-note {
+    display: none;
+  }
+  .rc-acts {
+    grid-template-columns: 1fr;
+  }
+  .fight-bottom {
+    padding: 4px 8px;
+  }
+  .fres {
+    top: 8px;
+    right: 8px;
+    max-height: calc(100% - 16px);
+  }
 }

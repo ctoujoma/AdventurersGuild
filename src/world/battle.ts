@@ -2206,7 +2206,8 @@ export class Battle {
         px(x - 1, y - 1, P.black, w + 2, 4);
         px(x, y, P.plum, w, 2);
         const k = Math.max(0, Math.min(1, f.hp));
-        if (k > 0) px(x, y, foe ? P.red : k < 0.35 ? P.gold : P.lime, Math.max(1, Math.round(w * k)), 2);
+        if (k > 0)
+          px(x, y, foe ? P.red : k < 0.35 ? P.gold : P.lime, Math.max(1, Math.round(w * k)), 2);
       }
     // La ocasión de crítico: un rombo amarillo que late sobre la cabeza del héroe.
     const beat = Math.floor(this.t * 6) % 2;

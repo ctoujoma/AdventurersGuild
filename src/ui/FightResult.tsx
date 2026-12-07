@@ -50,8 +50,7 @@ export function reportOf(game: GameState, f: BossFight): Report | undefined {
   const qs = f.quest?.seed;
   if (!seed && !qs) return undefined;
   return game.reports.find(
-    (r) =>
-      !!r.fight && (seed ? r.fight.sim?.setup.seed === seed : r.fight.quest?.seed === qs),
+    (r) => !!r.fight && (seed ? r.fight.sim?.setup.seed === seed : r.fight.quest?.seed === qs),
   );
 }
 

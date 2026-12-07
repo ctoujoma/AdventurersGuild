@@ -669,6 +669,9 @@ pelea:
   # La sala de una pelea del asalto cuando no tiene nombre de sala.
   fuera: "outside"
   saco: "sack {n}"
+  cabecilla: "Leader"
+  bandido: "Bandit"
+  patio: "yard"
 # La pantalla de resultado de una pelea (T1.2).
 resultado:
   victoria: "Victory!"

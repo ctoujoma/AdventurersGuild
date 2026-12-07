@@ -355,8 +355,7 @@ export function BossFight({ fight, game, onClose, onResult }: Props) {
         if (combat) {
           setParty(crewOf(combat, fight));
           setFoes(foesOf(combat, foeName));
-        } else
-          setFoes([{ id: 'jefe', name: foeName, hp: b.bossHp ?? 1, down: false, big: true }]);
+        } else setFoes([{ id: 'jefe', name: foeName, hp: b.bossHp ?? 1, down: false, big: true }]);
       }
       raf = requestAnimationFrame(frame);
     };
