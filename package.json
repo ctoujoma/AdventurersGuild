@@ -16,6 +16,7 @@
     "sim": "node tools/textos/esbuild.mjs tools/sim.ts sim",
     "oro": "node tools/textos/esbuild.mjs tools/oro.ts oro",
     "calib": "node tools/textos/esbuild.mjs tools/calib.ts calib",
+    "combate": "node tools/textos/esbuild.mjs tools/combate.ts combate",
     "textos:sacar": "node tools/textos/tabla.mjs sacar",
     "textos:meter": "node tools/textos/tabla.mjs meter",
     "textos:sin-tx": "node tools/textos/sin-tx.mjs",

@@ -61,6 +61,7 @@ Para el agente principal (núcleo, tiempo, tutoriales, combate, talleres, amigos
 - El tutorial es de un agente propio: `encargos/tutorial.md`.
 - Pelea interactiva contra jefes: `core/combat.ts` (simulación, `missionCombat`), `ui/BossFight.tsx`
   (en directo con `fight.sim`), `world/battle.ts` (modo `live`), calibrado con `npm run calib`.
+  Curvas de victoria de todos los modos: `npm run combate` ([`combate-cifras.md`](combate-cifras.md)).
   Siguiente: críticos con gesto (el evento `crit` ya existe).
 - Amanecer, decidido: con la app abierta no hay carta (avisos y, solo lo gordo, carta suelta);
   la pila de cartas, al volver tras tenerla cerrada (plan, «Pendiente de revisar» y fase 5).
