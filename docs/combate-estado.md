@@ -4,6 +4,38 @@ Lo lleva el orquestador (encargo: [`encargos/combate.md`](encargos/combate.md); 
 [`propuesta-combate.md`](propuesta-combate.md)). Se pone al día al lanzar y al cerrar cada tarea.
 Nada se fusiona sin el usuario: cada tarea deja su PR abierto contra `main`.
 
+## Cómo retomar (si se pierde el contexto)
+
+Foto al 7 de diciembre, por la noche. **Léelo primero; luego la tabla y el diario.**
+
+- **Forma de trabajar.** El orquestador no anida agentes: lanza uno por tarea (herramienta Agent, en
+  segundo plano) con un encargo que se basta solo, cada uno en su worktree (`/home/user/wt-<tarea>`,
+  rama `claude/combate-<tarea>` desde `main`), y revisa su PR (diff, CI, `git merge-tree` con `main`
+  y con los otros PR abiertos). Si un agente se corta por el límite de uso, su worktree queda: se le
+  reanuda con un mensaje (o, si se perdió, un agente nuevo con el mismo encargo sobre esa rama).
+- **Regla Beta.** Todo lo nuevo del combate va detrás del interruptor Beta (`core/motor/beta.ts`:
+  `isBeta()`, `engineNuevo()`; botón en la esquina del título). Sin Beta (testers), el juego es
+  idéntico a antes: cada PR lo comprueba con `npm run sim`, `npm run calib` y
+  `npm run combate -- --motor 1` iguales a `main`. `src/core/motor/v1/` no se toca nunca.
+- **Interfaz:** maquetas al usuario antes de programar (CB7); capturas en el PR (1280×760 y 420×860).
+- **PR abiertos:** #332 (T2.1, ficha de combate; listo para fusionar, el usuario aprobó sus cifras).
+- **En marcha:**
+  - T1.1b (muertes en expedición): ajuste hecho (base 0,8), confirmando cifras para abrir PR.
+  - U · auditoría para unificar atributos, habilidades, rasgos y equipo (`docs/propuesta-unificar.md`,
+    rama `claude/combate-unificar`): solo documento, con decisiones U1–Un para el usuario.
+- **En espera (por decisión del usuario, hasta cerrar la U):** T2.2 (recalibrar) y T2.3 (programar la
+  ficha en la interfaz; maquetas ya aprobadas en `docs/maquetas/combate-ficha/` de la rama
+  `claude/combate-t23-ficha-ui`, con las recomendaciones del orquestador a sus 7 dudas; los nombres de
+  las ventajas, como «guardia», dependen de la U).
+- **Siguiente:** enseñar la U al usuario → con sus decisiones, lanzar T2.2 y T2.3 (en paralelo; T2.3
+  sale de `main` con #332 fusionado) → cerrar F2 → F3 (T3.1 con las maquetas de T3.3 y T3.4; T3.2
+  tras T3.1).
+- **Lo que preguntar al usuario** se apunta en «Decisiones pendientes»; lo que decide, en el diario.
+
+### Decisiones pendientes del usuario
+
+- Las de la auditoría U (cuando llegue).
+
 Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
 
 | Tarea | Agente | Rama | PR | Estado | Notas |
@@ -15,8 +47,9 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
 | T1.2 · Cara y golpe (interfaz) | agente T1.2 | `claude/combate-t12-cara` | #328 | fusionado | Solo con Beta; lo viejo en `*Viejo.tsx`. 7 dudas en el PR |
 | T1.1b · Muertes en expedición (sobredaño) | agente T1.1b | `claude/combate-t11b-muertes` | — | en marcha | Solo con Beta. Objetivo: 1/2–2/3 de las muertes de hoy en `sim` |
 | T2.1 · Ficha de combate | agente T2.1 | `claude/combate-t21-ficha` | #332 | PR abierto | CB2. Solo con Beta; `core/ficha.ts`. 8 dudas al usuario; 5 pantallas para una tarea de interfaz |
-| T2.3 · La ficha en la interfaz | agente T2.3 | `claude/combate-t23-ficha-ui` | — | maquetas al usuario | Solo con Beta. Maquetas en `docs/maquetas/combate-ficha/` (rama); 7 dudas |
-| T2.2 · Recalibrar | — | — | — | pendiente | Tras T2.1 |
+| T2.3 · La ficha en la interfaz | agente T2.3 | `claude/combate-t23-ficha-ui` | — | en espera | Maquetas aprobadas. Espera a la auditoría U |
+| U · Auditoría: unificar atributos, habilidades, rasgos y equipo | agente U | `claude/combate-unificar` | — | en marcha | Solo documento (`docs/propuesta-unificar.md`) |
+| T2.2 · Recalibrar | — | — | — | en espera | Tras T2.1 y la U |
 | T3.1 · Enemigos en datos | — | — | — | pendiente | CB3 |
 | T3.2 · Clases (pasiva, ataque, respuesta) | — | — | — | pendiente | CB4, CB6, CB7, CB9. Tras T3.1 |
 | T3.3 · Interfaz de intenciones | — | — | — | pendiente | Maquetas al usuario antes. Encargo de arte |
@@ -49,17 +82,21 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
     cámara del tesoro y una ventanita con la otra; arrastrar la vista deja de seguir hasta «Seguir la
     pelea»; atajos Espacio, 1/2 y S.
 - 7 dic: lanzadas T1.1 y T1.2 (programación) en paralelo.
-- 8 dic: T1.1 y T1.2 cortadas por el límite de uso y retomadas (worktrees intactos).
-- 8 dic, decisión del usuario: **interruptor Beta (opción a), botón visible en una esquina del título.**
+- 7 dic: T1.1 y T1.2 cortadas por el límite de uso y retomadas (worktrees intactos).
+- 7 dic, decisión del usuario: **interruptor Beta (opción a), botón visible en una esquina del título.**
   Con Beta apagada (testers) se juega el combate de siempre (motor v1, pantalla de antes); encendida,
   el nuevo. Hecho en #326. T1.1 y T1.2 avisadas: todo lo nuevo, detrás de `isBeta()` /
   `engineNuevo()`; dependen de #326. Al cerrar el rework se quitan el interruptor y lo viejo.
-- 8 dic: T1.2 entregada (PR #328), revisada: las versiones viejas son copia de `main`; lo nuevo en `world/`, tras `isBeta()`.
-- 8 dic: T1.1 entregada (PR #329), revisada. `main` + #328 + #329 juntos: tipos, lint y 1187 tests en verde. Con Beta apagada, sim/calib/combate idénticos a `main`. Pregunta al usuario: muertes en expedición con sobredaño (en partida, ~3 veces menos).
-- 8 dic: #328 y #329 fusionados: **F1 hecha** (todo tras Beta).
-- 8 dic, decisión del usuario sobre las muertes en expedición con sobredaño: referencia `npm run sim`;
+- 7 dic: T1.2 entregada (PR #328), revisada: las versiones viejas son copia de `main`; lo nuevo en `world/`, tras `isBeta()`.
+- 7 dic: T1.1 entregada (PR #329), revisada. `main` + #328 + #329 juntos: tipos, lint y 1187 tests en verde. Con Beta apagada, sim/calib/combate idénticos a `main`. Pregunta al usuario: muertes en expedición con sobredaño (en partida, ~3 veces menos).
+- 7 dic: #328 y #329 fusionados: **F1 hecha** (todo tras Beta).
+- 7 dic, decisión del usuario sobre las muertes en expedición con sobredaño: referencia `npm run sim`;
   con Beta, entre la mitad y dos tercios de las muertes de hoy; los que caen por sucesos siguen con la
   regla de antes hasta F4. Lanzadas T1.1b (ese ajuste) y T2.1 (ficha de combate) en paralelo.
 - 7 dic: T2.1 entregada (PR #332), revisada: sin conflictos con `main`, CI verde; sin Beta, sim/calib idénticos. Objetivo de F2 aún lejos (pelea de referencia 10–93 %, objetivo 25–85 %): es T2.2.
 - 7 dic: el usuario da por buenas las cifras de T2.1 (recomendaciones del orquestador: atributos por clase, vidas, Mente con recarga, ventajas en cualquier ranura, 5 % de fallos, armería solo golpe). Lanzadas las maquetas de T2.3 (5 pantallas).
 - 7 dic: maquetas de T2.3 entregadas y enseñadas al usuario. Notas para T2.2 en su README (el arma pesa poco, complementos con ventaja pierden lo demás, la armadura rinde más en la maga).
+- 7 dic: el usuario aprueba las maquetas de T2.3 (con las recomendaciones a sus dudas) pero ve que
+  atributos, rasgos y equipo cuentan distinto en encargos y en peleas, y que «guardia −15 % de daño»
+  confunde. Decide: **auditoría para unificar antes de seguir**; T2.2 y T2.3 en espera. Lanzada la U.
+  T1.1b, cortada otra vez por el límite y reanudada.
