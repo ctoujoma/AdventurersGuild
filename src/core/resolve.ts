@@ -29,6 +29,8 @@ import {
   ARMORY,
   DISASTER,
   CASUALTY,
+  FIGHT_DEATH,
+  deathOdds,
   CLERIC_SAVE,
   COWARD_FLEE,
   LOST_SHARE,
@@ -170,6 +172,26 @@ export interface FightOutcome {
   downed: readonly string[];
   /** La vida con la que acabó cada héroe (0–1). */
   hp?: Readonly<Record<string, number>>;
+  /** El sobredaño de cada caído (CB5; las peleas de la v1 no lo traen). */
+  over?: Readonly<Record<string, number>>;
+}
+
+/**
+ * La baja de una pelea del motor contra un jefe (CB5): solo puede serlo quien cae. Cada caído, por
+ * orden, con la probabilidad del sitio (`FIGHT_DEATH`, por el peligro) por lo brutal del golpe que
+ * le tumbó (`deathOdds`); el primero al que le toca es la baja (como antes, una como mucho).
+ */
+function fightVictim(
+  party: readonly Hero[],
+  fight: FightOutcome,
+  danger: number,
+  rng: Rng,
+): Hero | null {
+  const base = FIGHT_DEATH[danger] ?? 0;
+  if (base <= 0) return null;
+  for (const h of party)
+    if (fight.downed.includes(h.id) && rng.chance(deathOdds(base, fight.over?.[h.id]))) return h;
+  return null;
 }
 
 export function resolveMission(
@@ -402,10 +424,15 @@ export function resolveMission(
   const healer = party.find((h) => h.cls === 'clerigo');
   let fallen: Hero | null = null;
   let victim: Hero | null = null;
+  // Contra un jefe del motor nuevo (Beta: trae el sobredaño), solo quien cae (CB5); en los
+  // encargos sueltos y con la v1, la tirada de siempre (de los caídos, si los hay).
   const pCasualty = CASUALTY[outcome][q.danger] ?? 0;
-  if (pCasualty > 0 && rng.chance(pCasualty)) {
+  if (fight?.over) victim = fightVictim(party, fight, q.danger, rng);
+  else if (pCasualty > 0 && rng.chance(pCasualty)) {
     const fallenHere = fight ? party.filter((h) => fight.downed.includes(h.id)) : [];
     victim = rng.pick(fallenHere.length ? fallenHere : party);
+  }
+  if (victim) {
     if (has(victim, 'cobarde') && rng.chance(COWARD_FLEE)) {
       tell('cobarde', { heroe: victim.name });
       victim = null;

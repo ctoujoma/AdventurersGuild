@@ -25,7 +25,7 @@ import { MessengerCard, MessengerMark } from './MessengerCard';
 import { canClose, canHire, customOf, newGame, reduce, type Action } from '../core/game';
 import { hasUnlock } from '../core/goals';
 import type { UnlockId } from '../data/unlocks';
-import { Assault, assaultSetup, raidRoute, raidSeed } from '../core/assault';
+import { assaultSetup, newAssault, raidRoute, raidSeed } from '../core/assault';
 import { Rng } from '../core/rng';
 import { canHireWorker } from '../core/workers';
 import { DAY_SECONDS, DELIVERIES, DUSK, NIGHT_RUSH, WORK_END } from '../core/balance';
@@ -1021,7 +1021,7 @@ export function App() {
     if (skip || live) clearScreen();
     if (live) {
       const rng = new Rng(raidSeed(before));
-      const fight = new Assault(assaultSetup(before, before.raid!.strength, rng), rng);
+      const fight = newAssault(assaultSetup(before, before.raid!.strength, rng), rng);
       setPassing(true);
       setRaiding(true);
       setRaidLive(true);

@@ -1,6 +1,7 @@
 import { render } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { audio } from '../audio/audio';
+import { gradeOf } from '../core/assault';
 import type { Material } from '../core/materials';
 import type { BossFight, Custom, Hero, Report } from '../core/model';
 import { CREST_COLORS, sealInitial } from '../data/custom';
@@ -122,9 +123,11 @@ export function Letter({ report: r, heroes, seal, onClose, onWatch, onWatchFight
             {r.heading
               ? tx(r.heading)
               : r.raid
-                ? r.raid.won
-                  ? t('pantallas.letter.asalto_repelido')
-                  : t('pantallas.letter.saqueo')
+                ? {
+                    repelido: t('pantallas.letter.asalto_repelido'),
+                    algo: t('pantallas.letter.asalto_algo'),
+                    saqueo: t('pantallas.letter.saqueo'),
+                  }[gradeOf(r.raid)]
                 : outcomeLabel(r.outcome)}
           </h3>
           <b class="letter-title">{tx(r.title)}</b>

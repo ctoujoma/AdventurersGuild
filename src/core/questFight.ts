@@ -9,7 +9,8 @@
  */
 import type { BossKind } from '../data/bosses';
 import { bossOf } from './chains';
-import { packUnits, runCombat, setupCombat, type CombatSetup } from './combat';
+import { packUnits, setupCombat, type CombatSetup } from './combat';
+import { replayCombat } from './motor';
 import { heroUnit } from './fight';
 import { hpOf } from './health';
 import { foeCount, journey, type FoeKind } from './journey';
@@ -106,7 +107,7 @@ export function fightLike(
     const mult = want.won ? 1 / (1 + STEP_MULT * step) : 1 + STEP_MULT * step;
     const setup = setupFor(s, m, mult, k);
     last = setup;
-    const res = runCombat(setup);
+    const res = replayCombat(setup);
     if (res.won !== want.won) continue;
     const missing = want.hurt.filter((id) => !res.downed.includes(id)).length;
     const extra = res.downed.filter((id) => !want.hurt.includes(id)).length;
@@ -114,7 +115,9 @@ export function fightLike(
     if (!best || score < best.score) best = { setup, score };
     if (score === 0) break;
   }
-  return best ? { setup: best.setup, won: want.won } : { setup: last!, won: runCombat(last!).won };
+  return best
+    ? { setup: best.setup, won: want.won }
+    : { setup: last!, won: replayCombat(last!).won };
 }
 
 /** Juega la pelea de un encargo al empezar: acaba como acabará su tirada (`at`: cuándo empezó). */

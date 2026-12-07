@@ -11,7 +11,7 @@
  */
 import { P } from '../../art/palette';
 import { tinyDigits } from '../../art/digits';
-import { raidLog, type Assault } from '../../core/assault';
+import { raidLog, type AssaultRun } from '../../core/assault';
 import type { AbilityId } from '../../core/fight';
 import type { RaidEntry, RaidPlan } from '../../core/model';
 import { BANDIT_TYPES, banditLook } from '../battle';
@@ -163,7 +163,7 @@ export class RaidShow {
     private crowd: Crowd,
     private hooks: RaidHooks,
     /** El asalto en marcha, si se juega en directo. */
-    readonly live: Assault | null = null,
+    readonly live: AssaultRun | null = null,
   ) {
     this.fx = new RaidFx((id) => this.crowd.where(id));
     this.log = raidLog(plan);

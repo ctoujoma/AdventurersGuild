@@ -33,8 +33,9 @@ import type { FoeKind } from '../data/journey';
 /**
  * 6: los textos se guardan como mensajes (las de la 5 se convierten al cargar: `core/convert.ts`).
  * 8: las peleas guardadas llevan la versión del motor (`engine`; las de la 7 se marcan con la 1).
+ * 9: los asaltos acaban por grados (`RaidGrade`; los de la 8, repelido o saqueo).
  */
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 
 export type Sex = 'm' | 'f';
 
@@ -367,6 +368,12 @@ export interface Expedition {
    * vida al seguir; ver `legacyHurt`).
    */
   hurt?: Record<string, number>;
+  /**
+   * Los que están en el suelo (vida 0) por un golpe en una pelea: su sobredaño (CB5, en partes de
+   * su vida entera), del que sale su probabilidad de morir al volver (`deathOdds`). Sin él (cayó
+   * por un suceso, con la v1 o partidas de antes), la del sitio tal cual.
+   */
+  fall?: Record<string, number>;
   /** A quién ya se avisó de que va herido (una vez cada uno). */
   hurtWarned?: string[];
   /** Lo que traen. */
@@ -430,7 +437,7 @@ export interface Report {
   chips: { t: Txt; k: ChipKind }[];
   read: boolean;
   /** Informe de un asalto a la taberna (con su propio titular). */
-  raid?: { won: boolean };
+  raid?: { won: boolean; grade?: RaidGrade };
   /** Titular propio (cartas de clientes, finales de cadena). */
   heading?: Txt;
   /** Pelea contra un jefe, guardada para verla (y repetirla). */
@@ -790,7 +797,10 @@ export interface RaidResult {
   band: Txt;
   bandits: number;
   defenders: string[];
+  /** Repelido (lo mismo que `grade === 'repelido'`; las partidas de antes de los grados, solo esto). */
   won: boolean;
+  /** El grado del asalto (desde la partida 9; con la v1 del motor, no lo trae: `gradeOf`). */
+  grade?: RaidGrade;
   /** Defensores que acabaron heridos. */
   hurt: string[];
   stolen: number;
@@ -859,6 +869,13 @@ export type RaidStep =
   /** Ocasión de crítico de un héroe (hasta su siguiente golpe). */
   | { t: number; k: 'chance'; id: string };
 
+/**
+ * Cómo acaba un asalto (por grados, desde la v2 del motor): repelido (no se llevan nada), se
+ * llevaron algo o saqueo. Solo se llevan algo los bandidos que llegan a la cámara, cargan y salen
+ * con ello.
+ */
+export type RaidGrade = 'repelido' | 'algo' | 'saqueo';
+
 /** Lo que sale de un asalto jugado (core/assault.ts). */
 export interface AssaultOutcome {
   plan: RaidPlan;
@@ -870,6 +887,13 @@ export interface AssaultOutcome {
   recovered: number;
   /** La vida con la que acabó cada héroe (0–1). */
   hp?: Record<string, number>;
+  /** Bandidos que llegaron a la cámara y cargaron, y cuántos de ellos salieron con lo suyo. */
+  looted?: number;
+  away?: number;
+  /** El grado (`raidGrade`); los de antes de los grados no lo traen (`gradeOf`). */
+  grade?: RaidGrade;
+  /** El sobredaño de cada héroe que cayó (CB5), en partes de su vida entera. */
+  over?: Record<string, number>;
 }
 
 export interface RaidPlan {

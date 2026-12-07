@@ -330,8 +330,42 @@ export const WOUND_HP = [0.3, 0.65] as const;
 export const DANGER_HP = [0.7, 0.9, 1.1, 1.3] as const;
 /** Quien cae en una pelea y no es la baja: grave, con esta vida (entre los dos). */
 export const DOWNED_HP = [0.04, 0.15] as const;
-/** En casa (asaltos) quien cae se salva casi siempre: solo muere así de raro. */
+/**
+ * Muerte por sobredaño (CB5): en las peleas del motor (jefes, expediciones y asaltos) solo puede
+ * morir quien cae, con la probabilidad del sitio por un factor que crece con el sobredaño (cuánto
+ * por debajo de 0 le dejó el golpe que le tumbó, en partes de su vida entera): cada `OVER_REF` por
+ * debajo, una vez la del sitio, hasta `OVER_MAX` veces. Poco por debajo, casi nunca; muy por
+ * debajo, bastante. Cubrirse a tiempo o la Guardia evitan los golpes que matan.
+ *
+ * Las del sitio (`RAID_FALL_DEATH`, `EXP_FALL_DEATH`, `FIGHT_DEATH`) están calibradas para que haya las
+ * mismas bajas que con la regla de antes en las mismas peleas (`npm run combate -- --modo bajas`).
+ * Los encargos sueltos siguen con su tirada y `CASUALTY` hasta que pelee el motor (T4.2, CB1).
+ */
+export const OVER_REF = 0.15;
+export const OVER_MAX = 4;
+export const overFactor = (over: number) => Math.min(OVER_MAX, Math.max(0, over) / OVER_REF);
+/**
+ * Probabilidad de morir de quien cae: la del sitio (`base`) por su sobredaño. Sin sobredaño que
+ * medir (cayó por un suceso, o una pelea de antes de apuntarlo), `plain` (la regla de antes).
+ */
+export const deathOdds = (base: number, over: number | undefined, plain = base) =>
+  over === undefined ? plain : Math.min(1, base * overFactor(over));
+/**
+ * En casa (asaltos) quien cae se salva casi siempre: muere así de raro con un sobredaño de
+ * `OVER_REF` (`RAID_FALL_DEATH`). Antes, `RAID_DEATH` a todo el que caía (y aún sin sobredaño).
+ */
 export const RAID_DEATH = 0.01;
+export const RAID_FALL_DEATH = 0.027;
+/**
+ * Contra un jefe (las peleas del motor de los encargos), según el peligro: cada uno que cae, con
+ * un sobredaño de `OVER_REF`. Antes, la baja salía de `CASUALTY` por el resultado (perder a
+ * peligro 3: 90 %, aunque nadie cayera). Hoy todos los jefes van a peligro 3 (el único medido);
+ * las demás, en la misma proporción que `CASUALTY` en un fracaso.
+ */
+export const FIGHT_DEATH = [0, 0.037, 0.52, 0.67] as const;
+/** Lo que pierde de fama el gremio si se llevan algo o si es un saqueo (asalto por grados). */
+export const RAID_SOME_REP = 1;
+export const RAID_SACK_REP = 3;
 export const MORALE: Record<Outcome, number> = {
   'Éxito brillante': 10,
   Éxito: 6,
@@ -516,17 +550,21 @@ export const BANDIT_HIT = 7;
 export const BANDIT_HIT_MAX = 8;
 export const banditHit = (strength: number) =>
   Math.min(BANDIT_HIT_MAX, BANDIT_HIT * (1 + Math.max(0, strength - BANDIT_HP_FROM) / 300));
-/** Daño de cada golpe de un bandido por punto de fuerza de la banda (repartida), y su ritmo. */
-export const BANDIT_POWER = 1.9;
+/** Segundos entre golpes de un bandido. */
 export const BANDIT_EVERY = 1.4;
 /**
- * Cuántos bandidos trae una banda: uno por cada `BANDIT_PER` de fuerza, entre 2 y `BANDIT_MAX`.
- * La fuerza se reparte entre los primeros `BANDIT_SPLIT`: los que vienen de más (las bandas
- * fuertes, al final de la partida) pegan igual que ellos, así que suman peligro de verdad.
+ * Cuántos bandidos trae una banda: uno por cada `BANDIT_PER` de fuerza, entre 2 y `BANDIT_MAX`
+ * (el redondeo, al azar en cada asalto: `banditCount`).
  */
 export const BANDIT_PER = 6;
 export const BANDIT_MAX = 9;
-export const BANDIT_SPLIT = 6;
+/**
+ * El temple de cada banda (T1.1, el escalón de los bandidos): su vida y su golpe, entre
+ * 1 − `BANDIT_SPREAD` y 1 + `BANDIT_SPREAD` de lo que da su fuerza, al azar en cada asalto. Antes
+ * todas las bandas de una fuerza eran iguales y el aguante caía de golpe (sin guardias, fuerza 36:
+ * 98 %; 44: 18 %); así baja poco a poco. Medido con `npm run combate` (`asalto-aguante`).
+ */
+export const BANDIT_SPREAD = 0.25;
 /**
  * El cabecilla (el primero de la banda): más vida y un golpe fuerte a todos los de su sala, con
  * aviso (como el jefe); el primero, a estos segundos de pelea.
@@ -799,8 +837,13 @@ export const EXP_SLOW_MAX = 0.6;
 /** Partidas de antes (heridas contadas): vida que quita cada una, y las que tumbaban. */
 export const EXP_HURT_HP_LOSS = 0.3;
 export const EXP_HURT_DOWN = 3;
-/** Quien cayó y vuelve a casa: probabilidad de que no salga adelante (con clérigo, `CLERIC_SAVE`). */
+/**
+ * Quien cayó al suelo (vida 0) y vuelve a casa: probabilidad de que no salga adelante (con
+ * clérigo, `CLERIC_SAVE`). Si cayó por un golpe en una pelea, por su sobredaño (CB5): con uno de
+ * `OVER_REF`, `EXP_FALL_DEATH`; sin golpe que medir (un suceso), `EXP_DOWN_DEATH`, como antes.
+ */
 export const EXP_DOWN_DEATH = 0.3;
+export const EXP_FALL_DEATH = 0.347;
 /** Si caen todos, vuelve esta parte de la mochila (el resto se queda allí). */
 export const EXP_WIPE_KEEP = 1 / 3;
 /** El clérigo cura al que está peor por la noche con esta probabilidad. */

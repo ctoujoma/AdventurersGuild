@@ -14,12 +14,13 @@ import {
   STEP,
   alive,
   heroUnit,
+  overOf,
   type FightEvent,
   type FightOrder,
   type OrderInput,
   type Unit,
 } from './fight';
-import { ENGINE } from './motor/version';
+import { engineNuevo } from './motor/beta';
 import { equip } from './resolve';
 import type { GameState, Mission } from './model';
 import { Rng } from './rng';
@@ -55,7 +56,8 @@ export interface CombatSetup {
   boss: BossKind;
   units: Unit[];
   /**
-   * Versión del motor con que se juega (`ENGINE`): una pelea guardada se repite con la suya
+   * Versión del motor con que se juega (`engineNuevo()`: con Beta, la en uso; si no, la 1): una
+   * pelea guardada se repite con la suya
    * (`motor/index.ts`). Sin ella (las de antes), la 1.
    */
   engine?: number;
@@ -68,6 +70,12 @@ export interface CombatResult {
   steps: number;
   /** La vida con la que acabó cada héroe (0–1): se guarda (`core/health.ts`). */
   hp?: Record<string, number>;
+  /**
+   * El sobredaño de cada héroe caído (CB5): cuánto por debajo de 0 le dejó el último golpe, en
+   * partes de su vida entera (0,5: medio cuerpo por debajo). Para su probabilidad de morir
+   * (`deathOdds`). Las peleas de la v1 no lo traen.
+   */
+  over?: Record<string, number>;
 }
 
 /** Cuánto pesa el jefe frente a lo que pide el encargo (calibrado con `tools/calib.ts`). */
@@ -181,7 +189,7 @@ export function setupCombat(
   foes: readonly Unit[],
 ): CombatSetup {
   const units = [...heroes, ...foes].map((u) => ({ ...u, hp: u.max }));
-  return { seed, boss, units, engine: ENGINE };
+  return { seed, boss, units, engine: engineNuevo() };
 }
 
 /**
@@ -231,9 +239,14 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
     const fs = this.foes();
     const downed = hs.filter((h) => !alive(h)).map((h) => h.id);
     const hp = () => Object.fromEntries(hs.map((h) => [h.id, Math.max(0, h.hp) / h.max]));
-    if (!fs.some(alive)) this.result = { won: true, downed, steps: this.step, hp: hp() };
-    else if (!hs.some(alive) || this.t >= MAX_TIME)
-      this.result = { won: false, downed, steps: this.step, hp: hp() };
+    const over = () =>
+      Object.fromEntries(
+        hs.filter((h) => !alive(h)).map((h) => [h.id, overOf(h.over ?? 0, h.max)] as const),
+      );
+    const end = (won: boolean) =>
+      (this.result = { won, downed, steps: this.step, hp: hp(), over: over() });
+    if (!fs.some(alive)) end(true);
+    else if (!hs.some(alive) || this.t >= MAX_TIME) end(false);
   }
 
   protected foesOf(u: Unit): Unit[] {
