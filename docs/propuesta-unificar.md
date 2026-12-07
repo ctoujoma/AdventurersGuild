@@ -13,7 +13,7 @@ maquetas de T2.3 (`docs/maquetas/combate-ficha/` en la rama `claude/combate-t23-
   las **peleas** (jefes, expediciones, asaltos, ladrón) cuentan los **atributos** (Fuerza, Destreza,
   Mente) y, de los rasgos, solo lo que suman a Combate.
 - Por eso la misma cosa hace cosas distintas según el sitio: un **escudo** «con guardia» hace que
-  en un encargo te hieras **una cuarta parte**, y en la pelea (con Beta) recibas **un 15 % menos**;
+  en un encargo pierdas por heridas **una cuarta parte** de lo normal, y en la pelea (con Beta) recibas **un 15 % menos**;
   sin Beta, en la pelea no hace nada. Un objeto con **emboscada** te libra de emboscadas en el
   encargo y en la pelea te hace **emboscar** tú (pegar primero): lo contrario.
 - Muchos **rasgos** no hacen nada en la pelea: el afortunado no tiene suerte, el gafe no gafa, el
