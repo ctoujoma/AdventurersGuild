@@ -294,6 +294,9 @@ talleres, nombres y marcos). El arte ya está listo para cinco:
   `RaidPlan`; sin ella, la 1; partida 8). La v1 está congelada en `core/motor/v1/` (no tocar) y
   `core/motor/index.ts` elige el motor por versión (`engineFor`, `replayCombat`). Para cambiar
   reglas: subir `ENGINE` (`core/motor/version.ts`) y grabar `peleas-v<N>.json`; la v1 no se regraba.
+- T1.1: `ENGINE` = 2 (IA justa, muerte por sobredaño, asalto por grados, temple de las bandas,
+  guardias de la cámara; partida 9). La v2 no tiene copia hasta cerrar F4 (CB10): sus peleas
+  guardadas se repiten con el motor en uso. Bajas: `deathOdds` en `core/balance.ts`.
 - `npm run calib` y `npm run sim`, idénticos a antes.
 - Pendiente (paso 4): que `world/battle.ts` y `world/rooms/raid.ts` lean `FightEvent` (los
   informes viejos de asalto guardan `RaidStep`: mantener el adaptador), la barra de habilidades
