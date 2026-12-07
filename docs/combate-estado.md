@@ -8,10 +8,10 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
 
 | Tarea | Agente | Rama | PR | Estado | Notas |
 | --- | --- | --- | --- | --- | --- |
-| T0.1 · `npm run combate` | agente T0.1 | `claude/combate-t01-medir` | #324 | PR abierto | `tools/combate.ts` (sustituye a `medir-combate.ts`); cifras en `docs/combate-cifras.md`; las 14 de la auditoría cuadran |
-| T0.2 · Versión del motor (v1 congelado) | agente T0.2 | `claude/combate-t02-version` | #325 | PR abierto | CB10. `core/motor/` (v1 congelado, `ENGINE = 1`, selector); `SAVE_VERSION` 8; calib y sim idénticos |
-| T1.1 · Arreglos de reglas (v2) | — | — | — | pendiente | Tras F0. CB5 |
-| T1.2 · Cara y golpe (interfaz) | agente T1.2 | `claude/combate-t12-cara` | — | en marcha (maquetas) | Maquetas al usuario antes de programar |
+| T0.1 · `npm run combate` | agente T0.1 | `claude/combate-t01-medir` | #324 | fusionado | `tools/combate.ts` (sustituye a `medir-combate.ts`); cifras en `docs/combate-cifras.md`; las 14 de la auditoría cuadran |
+| T0.2 · Versión del motor (v1 congelado) | agente T0.2 | `claude/combate-t02-version` | #325 | fusionado | CB10. `core/motor/` (v1 congelado, `ENGINE = 1`, selector); `SAVE_VERSION` 8; calib y sim idénticos |
+| T1.1 · Arreglos de reglas (v2) | agente T1.1 | `claude/combate-t11-arreglos` | — | en marcha | CB5. Sube `ENGINE` a 2 |
+| T1.2 · Cara y golpe (interfaz) | agente T1.2 | `claude/combate-t12-cara` | — | en marcha (programando) | Maquetas aprobadas con las propuestas del orquestador (ver abajo) |
 | T2.1 · Ficha de combate | — | — | — | pendiente | CB2 |
 | T2.2 · Recalibrar | — | — | — | pendiente | Tras T2.1 |
 | T3.1 · Enemigos en datos | — | — | — | pendiente | CB3 |
@@ -34,3 +34,15 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
   T0.2 en paralelo, cada una desde `main`.
 - 7 dic: T0.1 entregada (PR #324), revisada: la auditoría cuadra exacta (`--modo auditoria`, 4 s). `tools/medir-combate.ts` sale del PR de docs (#323). Dudas anotadas en `docs/combate-cifras.md`.
 - 7 dic: T0.2 entregada (PR #325), revisada. Los tres PR (#323–#325) se fusionan sin conflictos entre sí. F0 hecha a falta de fusionar. Abierta con el usuario: peleas v2 mientras cambie (a: se ven distintas hasta congelar al final; b: una copia por fusión).
+- 7 dic: maquetas de T1.2 enseñadas. #323–#325 fusionados: **F0 hecha**.
+- 7 dic, decisiones del usuario:
+  - **Peleas v2 mientras cambie (CB10): (a).** Hasta cerrar F4 se aceptan repeticiones v2 distintas
+    (el resultado guardado no cambia); al cerrar F4 se congela v2 en `motor/v2/`.
+  - **Maquetas de T1.2 aprobadas** con estas respuestas: «Que se las apañen» deja ver el resto a ×2
+    con «Saltar» al lado; ×4 solo en repeticiones; controles abajo en el móvil y arriba en escritorio;
+    barra fina solo sobre el enemigo y quien acaba de recibir; destello solo en quien recibe; destaca
+    quien más daño hace salvo que otro cure más; al perder, una línea de «lo que pasó»; tira del
+    asalto en la columna izquierda en escritorio; con dos peleas, la cámara sigue la más cercana a la
+    cámara del tesoro y una ventanita con la otra; arrastrar la vista deja de seguir hasta «Seguir la
+    pelea»; atajos Espacio, 1/2 y S.
+- 7 dic: lanzadas T1.1 y T1.2 (programación) en paralelo.
