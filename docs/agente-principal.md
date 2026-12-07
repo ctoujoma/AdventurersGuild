@@ -286,9 +286,13 @@ talleres, nombres y marcos). El arte ya está listo para cinco:
   (asaltos) y `clockDuel` (ladrón) la usan; cada una traduce el registro a `CombatEvent`,
   `RaidStep` o `DuelHit`, así que las escenas no cambiaron. `heroUnit` y `ABILITIES` viven en
   `fight.ts` (`combat.ts` los reexporta).
-- Tests de referencia: `core/peleas.test.ts` con `core/fixtures/peleas.json` (70 jefes, 31 asaltos,
+- Tests de referencia: `core/peleas.test.ts` con `core/fixtures/peleas-v1.json` (70 jefes, 31 asaltos,
   15 ladrones, en directo y repetidas con órdenes). Para regrabarlas:
   `GRABAR_PELEAS=1 npx vitest run src/core/peleas.test.ts` y prettier sobre el JSON.
+- Desde T0.2 (CB10) las peleas guardadas llevan la versión del motor (`engine` en `CombatSetup` y en
+  `RaidPlan`; sin ella, la 1; partida 8). La v1 está congelada en `core/motor/v1/` (no tocar) y
+  `core/motor/index.ts` elige el motor por versión (`engineFor`, `replayCombat`). Para cambiar
+  reglas: subir `ENGINE` (`core/motor/version.ts`) y grabar `peleas-v<N>.json`; la v1 no se regraba.
 - `npm run calib` y `npm run sim`, idénticos a antes.
 - Pendiente (paso 4): que `world/battle.ts` y `world/rooms/raid.ts` lean `FightEvent` (los
   informes viejos de asalto guardan `RaidStep`: mantener el adaptador), la barra de habilidades

@@ -11,8 +11,10 @@
  * o su segundo) y el ladrón sus golpes (`DuelHit`, que la escena lee con `duelLog`). Las escenas
  * los enseñan igual (`world/fightLook.ts`) y la barra de los nuestros es una (`ui/FightCrew`).
  *
- * Ojo: los informes viejos guardan la pelea de un jefe (montaje y órdenes) para repetirla, así
- * que el orden de las tiradas no se puede cambiar sin que se vean distintas. Las peleas de
+ * Ojo: los informes guardan la pelea (montaje, semilla y órdenes) para repetirla, con la versión
+ * del motor con que se jugó (CB10). Este es el motor en uso (`ENGINE`, `motor/version.ts`); la v1
+ * está congelada en `motor/v1/` y las peleas guardadas se repiten con el de su versión
+ * (`motor/index.ts`). Para cambiar reglas u orden de tiradas, sube antes `ENGINE`. Las peleas de
  * referencia (`peleas.test.ts`) lo comprueban.
  */
 import type { ClassId } from './party';

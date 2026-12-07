@@ -4,7 +4,8 @@ import { bufferCanvas } from '../art/canvas';
 import { generateLook, type HeroLook } from '../art/heroes/look';
 import { audio } from '../audio/audio';
 import { haptic } from '../platform/haptics';
-import { Combat, STEP, type CombatResult, type Order } from '../core/combat';
+import type { CombatResult, Order } from '../core/combat';
+import { engineFor, type CombatRun } from '../core/motor';
 import { critReady } from '../core/fight';
 import type { BossFight as Fight } from '../core/model';
 import { BOSSES, type BossKind } from '../data/bosses';
@@ -58,7 +59,7 @@ const lookFor = (h: Fight['heroes'][number]) => {
 };
 
 /** La barra del grupo: cada héroe con su retrato y a por quién va. */
-function crewOf(c: Combat, fight: Fight): CrewCard[] {
+function crewOf(c: CombatRun, fight: Fight): CrewCard[] {
   return c.heroes().map((u) => {
     const h = fight.heroes.find((x) => x.id === u.id);
     return crewCard(u, {
@@ -84,7 +85,7 @@ function crewOf(c: Combat, fight: Fight): CrewCard[] {
 export function BossFight({ fight, onClose, onResult }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const skipRef = useRef(() => {});
-  const combatRef = useRef<Combat | null>(null);
+  const combatRef = useRef<CombatRun | null>(null);
   const battleRef = useRef<Battle | null>(null);
   const [hp, setHp] = useState(1);
   const [ended, setEnded] = useState(false);
@@ -122,10 +123,13 @@ export function BossFight({ fight, onClose, onResult }: Props) {
       !!sim,
     );
     battleRef.current = b;
-    // La pelea de verdad: la que se juega (sin órdenes) o la del informe (con las suyas).
-    const combat = sim
-      ? new Combat(sim.setup, playing ? [] : sim.orders, playing ? false : !!sim.auto)
-      : null;
+    // La pelea de verdad: la que se juega (sin órdenes) o la del informe (con las suyas), con el
+    // motor de su versión.
+    const engine = sim ? engineFor(sim.setup) : null;
+    const combat =
+      sim && engine
+        ? engine.combat(sim.setup, playing ? [] : sim.orders, playing ? false : !!sim.auto)
+        : null;
     combatRef.current = combat;
     let seen = 0;
     let acc = 0;
@@ -188,10 +192,10 @@ export function BossFight({ fight, onClose, onResult }: Props) {
       if (b.t + dt < b.duration - 0.05) b.update(dt);
       else setEnded(true);
       // La simulación arranca cuando el grupo llega a la pelea.
-      if (combat && !combat.result && b.t >= b.fightAt) {
+      if (combat && engine && !combat.result && b.t >= b.fightAt) {
         acc += dt;
-        while (acc >= STEP && !combat.result) {
-          acc -= STEP;
+        while (acc >= engine.STEP && !combat.result) {
+          acc -= engine.STEP;
           combat.tick();
         }
       }
@@ -286,7 +290,7 @@ export function BossFight({ fight, onClose, onResult }: Props) {
     }
   };
 
-  const order = (o: Parameters<Combat['order']>[0]) => {
+  const order = (o: Parameters<CombatRun['order']>[0]) => {
     const ok = combatRef.current?.order(o) ?? false;
     if (ok) {
       haptic('select');

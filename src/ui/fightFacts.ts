@@ -1,4 +1,4 @@
-import { Combat } from '../core/combat';
+import { engineFor } from '../core/motor';
 import type { BossFight } from '../core/model';
 
 /** Lo que cuenta la tarjeta del final de una pelea (F2): el mejor golpe y quién más quitó. */
@@ -16,7 +16,7 @@ export interface FightFacts {
 export function fightFacts(f: BossFight): FightFacts {
   if (!f.sim) return {};
   const ids = new Set(f.heroes.map((h) => h.id));
-  const c = new Combat(f.sim.setup, [], true);
+  const c = engineFor(f.sim.setup).combat(f.sim.setup, [], true);
   c.run();
   const out: FightFacts = {};
   const dealt = new Map<string, number>();

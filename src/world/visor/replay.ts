@@ -9,7 +9,8 @@
  * unidad; si no, la vida de todos se reparte a partes iguales entre los muñecos: cada uno cae con
  * el golpe que se lleva su parte, y el último con el que acaba la pelea.
  */
-import { Combat, STEP, type CombatSetup } from '../../core/combat';
+import type { CombatSetup } from '../../core/combat';
+import { engineFor } from '../../core/motor';
 
 /** Un golpe que da alguien (o una cura): a quién (índice de muñeco) y cuánto. */
 export interface Blow {
@@ -60,10 +61,12 @@ const track = (): Track => ({ acts: [], taken: [], downAt: Infinity });
  * muñecos enemigos (`n`, de delante atrás).
  */
 export function scriptOf(setup: CombatSetup, crew: readonly string[], n: number): Script {
-  const key = `${setup.seed}|${setup.boss}|${crew.join(',')}|${n}`;
+  // Con el motor de su versión (las peleas guardadas se repiten con el suyo).
+  const { version, STEP, combat } = engineFor(setup);
+  const key = `${version}|${setup.seed}|${setup.boss}|${crew.join(',')}|${n}`;
   const hit = cache.get(key);
   if (hit) return hit;
-  const c = new Combat(setup, [], true);
+  const c = combat(setup, [], true);
   const res = c.run();
   const foeUnits = c.units.filter((u) => u.side === 'e');
   const heroIx = new Map(crew.map((id, i) => [id, i]));

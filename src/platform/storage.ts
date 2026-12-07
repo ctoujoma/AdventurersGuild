@@ -4,7 +4,7 @@ import { emptyStats } from '../core/feats';
 import { SAVE_VERSION, type GameState } from '../core/model';
 import { facOf } from '../core/rooms';
 import { migrateGear } from '../core/gear';
-import { cleanTexts } from '../core/convert';
+import { cleanTexts, engineV1 } from '../core/convert';
 import { newLadder } from '../core/ladder';
 
 /**
@@ -65,6 +65,11 @@ export function parseSave(raw: string | null): GameState | null {
     if (s.version === 6) {
       newLadder(s);
       s.version = 7;
+    }
+    // De la 7 a la 8: las peleas guardadas llevan la versión del motor (ver `core/motor/`).
+    if (s.version === 7) {
+      engineV1(s);
+      s.version = 8;
     }
     if (s.version !== SAVE_VERSION) return null;
     s.fac = facOf(s.building);
