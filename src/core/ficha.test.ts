@@ -122,6 +122,19 @@ describe('la ficha de combate (CB2, v2)', () => {
     expect(combatStats(g, { cuerpo: coraza }).every).toBe(combatStats(g, {}).every);
   });
 
+  it('los bonos de Supervivencia de un arma dan vida, no golpe (T2.4)', () => {
+    // La espada de soldado (Combate 1, Supervivencia 1) frente a la oxidada (Combate 1).
+    const soldado = item((g) => g.icon === 'espada' && g.rarity === 1);
+    const oxidada = item((g) => g.icon === 'espada' && g.rarity === 0);
+    for (const cls of ['guerrero', 'explorador', 'mago'] as const) {
+      const h = hero(cls);
+      const a = combatStats(h, { arma: oxidada });
+      const b = combatStats(h, { arma: soldado });
+      expect(b.atk).toBe(a.atk);
+      expect(b.max).toBe(a.max + 3);
+    }
+  });
+
   it('un complemento con efecto da también sus bonos (U6)', () => {
     const sombra = item((g) => g.icon === 'ganzua' && g.perk === 'ambush');
     const h = hero('picaro');
