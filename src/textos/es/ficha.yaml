@@ -228,7 +228,7 @@ combate:
     nivel: "{v} por el nivel {n}"
     rasgos: "{v} por sus rasgos y su moral"
     armeria: "{v} por la armería"
-    pieza: "{v} por {objeto}"
+    pieza: "{v} por su {objeto}"
   # Lo que suma una parte, con su unidad (n ya lleva el signo).
   suma:
     max: "{n}"

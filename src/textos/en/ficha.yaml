@@ -215,7 +215,7 @@ combate:
     nivel: "{v} from level {n}"
     rasgos: "{v} from traits and morale"
     armeria: "{v} from the armoury"
-    pieza: "{v} from {objeto}"
+    pieza: "{v} from their {objeto}"
   suma:
     max: "{n}"
     atk: "{n}"

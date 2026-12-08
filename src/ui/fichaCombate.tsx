@@ -117,7 +117,7 @@ export function parteTexto(c: Cifra, p: Parte, h: Pick<Hero, 'cls' | 'sex'>, pri
 /** Las partes que se ven de una cifra, ya escritas y juntas con « · ». */
 export function partesTexto(c: Cifra, partes: Parte[], h: Pick<Hero, 'cls' | 'sex'>): string {
   const vis = partes.filter((p) => seVe(c, p.v));
-  return vis.map((p, i) => parteTexto(c, p, h, i === 0)).join(' · ');
+  return vis.map((p) => parteTexto(c, p, h, p.fuente.k === 'clase')).join(' · ');
 }
 
 /**
