@@ -13653,16 +13653,8 @@ div.item-count {
   color: var(--text-aviso);
 }
 .item-perk.is-repe {
-  opacity: 0.55;
-}
-.item-repe {
-  position: absolute;
-  top: 1px;
-  left: 9px;
-  font-family: var(--pixel);
-  font-size: 9px;
-  line-height: 1;
-  color: var(--text-aviso);
+  opacity: 0.4;
+  filter: grayscale(1);
 }
 .pick-aviso {
   max-width: 100%;

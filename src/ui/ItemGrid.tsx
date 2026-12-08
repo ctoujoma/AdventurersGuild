@@ -130,7 +130,6 @@ function ItemTile({
       {it.perk && (
         <span class={`item-perk ${aviso ? 'is-repe' : ''}`}>
           <Icon name="star" size={10} />
-          {aviso && <b class="item-repe">=</b>}
         </span>
       )}
       <ItemImage icon={it.icon ?? 'espada'} rarity={it.rarity} name={tx(it.name)} scale={3} />
