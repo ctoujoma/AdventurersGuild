@@ -463,17 +463,21 @@ no cambia; con sobredaño ≥ 19 %, muerte segura). Por eso aquí la expedición
 antes. Muertos en expedición cada 100 héroes (1.000 partidas por estrategia; con 300 el recuento es de
 10–30 muertos y baila mucho):
 
-| estrategia | hoy (sin Beta) | Beta, 0,347 | Beta, 0,8 | % de hoy |
-| --- | ---: | ---: | ---: | ---: |
-| temeraria | 0,88 | 0,3 | 0,56 | 64 % |
-| normal | 1,10 | 0,3 | 0,62 | 56 % |
-| cauta | 0,58 | 0,2 | 0,36 | 62 % |
+| estrategia | hoy (sin Beta) | Beta, 0,347 | Beta, 0,8 | % de hoy | **T2.2, 1,1** | % de hoy |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| temeraria | 0,88 | 0,3 | 0,56 | 64 % | 0,82 (42 de 5.106) | 93 % |
+| normal | 1,10 | 0,3 | 0,62 | 56 % | 0,51 (41 de 8.008) | 46 % |
+| cauta | 0,58 | 0,2 | 0,36 | 62 % | 0,33 (37 de 11.230) | 57 % |
+| las tres | | | | | 0,49 (120 de 24.344) | 61 % |
 
-Medido antes de la ficha (T2.1). Con la ficha, en 300 partidas (`npm run sim -- --beta`, frente a
-`npm run sim`): temeraria 1,30 → 0,67 (52 %), normal 1,25 → 0,74 (59 %), cauta 0,56 → 0,44 (78 %;
-15 muertos frente a 19), sin contratar 2,28 → 1,27 (4 frente a 7). Se repasa con la recalibración
-(T2.2). Los que caen por un suceso del viaje (sin golpe que medir) siguen con `EXP_DOWN_DEATH` hasta
-F4.
+Las columnas 0,347 y 0,8, medidas antes de la ficha (T2.1). Con la ficha, en 300 partidas
+(`npm run sim -- --beta`, frente a `npm run sim`): temeraria 1,30 → 0,67 (52 %), normal 1,25 → 0,74
+(59 %), cauta 0,56 → 0,44 (78 %; 15 muertos frente a 19), sin contratar 2,28 → 1,27 (4 frente a 7).
+**T2.2:** con la suerte, el Bloqueo y los rasgos caen menos, así que sube de 0,8 a 1,1 (con
+sobredaño ≥ 14 %, muerte segura): juntando las tres estrategias, el 61 % de las muertes de hoy (el
+«hoy» de cada una, pesado con los héroes de T2.2). Por estrategia bailan: con ~40 muertos cada una,
+el recuento tiene ±15 %. Los que caen por un suceso del viaje (sin golpe que medir) siguen con
+`EXP_DOWN_DEATH` hasta F4.
 
 ## Ladrón
 
