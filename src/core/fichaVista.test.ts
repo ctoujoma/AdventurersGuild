@@ -96,7 +96,8 @@ describe('la ficha que ve el jugador (T2.3)', () => {
       expect.closeTo(3.6, 5),
     ]);
     expect(de('nivel')!.v).toBeCloseTo(3.2, 5);
-    expect(d.atk.find((p) => p.fuente.k === 'pieza')!.v).toBeCloseTo(0.5, 5);
+    // Arma con aptitud (U6): 1 por llevarla y 1 por punto, por lo que usa la clase su habilidad.
+    expect(d.atk.find((p) => p.fuente.k === 'pieza')!.v).toBeCloseTo(2, 5);
   });
 
   it('los rasgos ocultos no se cuentan (no se delatan)', () => {

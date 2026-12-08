@@ -82,6 +82,8 @@ import {
 } from './party';
 import type { Rng } from './rng';
 import { SLOTS, gearList, hasPerk, shownItem, type Gear } from './gear';
+import { engineNuevo } from './motor/beta';
+import { FICHA } from './ficha';
 import { QUEST_MATERIAL, gainMats, matMsg } from './materials';
 
 const has = (h: Hero, id: string) => h.traits.some((t) => t.id === id);
@@ -283,8 +285,14 @@ export function resolveMission(
         ? 'Desastre'
         : 'Fracaso';
   } else {
-    // Desafíos.
-    const lucky = party.filter((h) => has(h, 'afortunado') || hasPerk(h, 'luck'));
+    // Desafíos. Con Beta (U4), el afortunado y la Suerte se suman: cada uno, una tirada.
+    const lucky =
+      engineNuevo() >= 2
+        ? party.flatMap((h) => [
+            ...(has(h, 'afortunado') ? [h] : []),
+            ...(hasPerk(h, 'luck') ? [h] : []),
+          ])
+        : party.filter((h) => has(h, 'afortunado') || hasPerk(h, 'luck'));
     const warded = party.find((h) => hasPerk(h, 'ward'));
     const jinx = party.some((h) => has(h, 'gafe')) && !warded ? 0.05 : 0;
     if (warded && party.some((h) => has(h, 'gafe')))
@@ -325,11 +333,18 @@ export function resolveMission(
     else if (passes > 0) outcome = 'Éxito parcial';
     else {
       const ambush = rng.chance(DISASTER[q.danger]!);
-      const scout =
-        party.find((h) => h.cls === 'explorador') ?? party.find((h) => hasPerk(h, 'ambush'));
-      if (ambush && scout && rng.chance(1 - SCOUT_AMBUSH)) {
+      const explorer = party.find((h) => h.cls === 'explorador');
+      const alert = party.find((h) => hasPerk(h, 'ambush'));
+      const scout = explorer ?? alert;
+      // Con Beta (U4), el explorador y la Alerta se suman: cada uno, su ocasión de verla venir.
+      const spotted =
+        !!ambush &&
+        !!scout &&
+        (rng.chance(1 - SCOUT_AMBUSH) ||
+          (engineNuevo() >= 2 && !!explorer && !!alert && rng.chance(1 - SCOUT_AMBUSH)));
+      if (spotted) {
         outcome = 'Fracaso';
-        tell('emboscada', { heroe: scout.name });
+        tell('emboscada', { heroe: scout!.name });
       } else outcome = ambush ? 'Desastre' : 'Fracaso';
     }
   }
@@ -509,7 +524,11 @@ export function resolveMission(
       h.days = 0;
       const before = healthOf(h);
       const guarded = party.some((o) => o !== h && o.cls === 'guerrero');
-      const armored = hasPerk(h, 'guard') ? 0.5 : 1;
+      // El Bloqueo (`guard`): sin Beta, se hiere la mitad de veces y la mitad; con Beta (U4), como
+      // en la pelea, un 15 % menos de lo que pierde.
+      const block = engineNuevo() >= 2;
+      const armored = hasPerk(h, 'guard') && !block ? 0.5 : 1;
+      const blocked = hasPerk(h, 'guard') && block ? 1 - FICHA.guard : 1;
       const risk =
         INJURY[outcome] * (guarded ? mods.guard : 1) * armored + (has(h, 'valiente') ? 0.08 : 0);
       const dk = DANGER_HP[q.danger] ?? 1;
@@ -520,7 +539,7 @@ export function resolveMission(
       } else {
         // Sin pelea: un rasguño a todos y, a quien le toca, una herida (sin llegar a 0).
         const wound = rng.chance(risk) ? rng.range(WOUND_HP[0], WOUND_HP[1]) * armored : 0;
-        const left = hpOf(h) - (SCRATCH_HP[outcome] + wound) * dk;
+        const left = hpOf(h) - (SCRATCH_HP[outcome] + wound) * dk * blocked;
         setHp(h, Math.max(DOWNED_HP[0], left));
       }
       if (healthOf(h) !== 'sano' && healthOf(h) !== before) {

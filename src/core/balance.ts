@@ -306,7 +306,10 @@ export const REP: Record<Outcome, number> = {
   Fracaso: -3,
   Desastre: -6,
 };
-/** Probabilidad base de herida por héroe según el resultado (un clérigo la reduce a la mitad). */
+/**
+ * Probabilidad base de herida por héroe según el resultado (un guerrero en el grupo la reduce a la
+ * mitad a sus compañeros, `WARRIOR_GUARD`).
+ */
 export const INJURY: Record<Outcome, number> = {
   'Éxito brillante': 0.04,
   Éxito: 0.1,
@@ -354,16 +357,19 @@ export const deathOdds = (base: number, over: number | undefined, plain = base) 
 /**
  * En casa (asaltos) quien cae se salva casi siempre: muere así de raro con un sobredaño de
  * `OVER_REF` (`RAID_FALL_DEATH`). Antes, `RAID_DEATH` a todo el que caía (y aún sin sobredaño).
+ * Recalibrada con la ficha (T2.2) para las mismas bajas que sin Beta en la rejilla de
+ * `npm run combate -- --modo bajas`.
  */
 export const RAID_DEATH = 0.01;
-export const RAID_FALL_DEATH = 0.027;
+export const RAID_FALL_DEATH = 0.033;
 /**
  * Contra un jefe (las peleas del motor de los encargos), según el peligro: cada uno que cae, con
  * un sobredaño de `OVER_REF`. Antes, la baja salía de `CASUALTY` por el resultado (perder a
  * peligro 3: 90 %, aunque nadie cayera). Hoy todos los jefes van a peligro 3 (el único medido);
- * las demás, en la misma proporción que `CASUALTY` en un fracaso.
+ * las demás, en la misma proporción que `CASUALTY` en un fracaso. Recalibrada con la ficha y los
+ * jefes v2 (T2.2) para las mismas bajas que sin Beta en la rejilla de `--modo bajas`.
  */
-export const FIGHT_DEATH = [0, 0.037, 0.52, 0.67] as const;
+export const FIGHT_DEATH = [0, 0.025, 0.355, 0.457] as const;
 /** Lo que pierde de fama el gremio si se llevan algo o si es un saqueo (asalto por grados). */
 export const RAID_SOME_REP = 1;
 export const RAID_SACK_REP = 3;
@@ -862,9 +868,10 @@ export const EXP_HURT_DOWN = 3;
  * `OVER_REF`, `EXP_FALL_DEATH`; sin golpe que medir (un suceso), `EXP_DOWN_DEATH`, como antes.
  * `EXP_FALL_DEATH` va calibrada con la partida simulada (T1.1b, decisión del usuario): con Beta,
  * en expedición mueren un ~60 % de los héroes que hoy (`npm run sim` frente a `-- --beta`).
+ * Repasada con la ficha y la unificación (T2.2: la suerte y el Bloqueo tumban a menos): 0,8 → 1,1.
  */
 export const EXP_DOWN_DEATH = 0.3;
-export const EXP_FALL_DEATH = 0.8;
+export const EXP_FALL_DEATH = 1.1;
 /** Si caen todos, vuelve esta parte de la mochila (el resto se queda allí). */
 export const EXP_WIPE_KEEP = 1 / 3;
 /** El clérigo cura al que está peor por la noche con esta probabilidad. */

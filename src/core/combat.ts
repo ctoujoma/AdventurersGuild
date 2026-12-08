@@ -81,23 +81,62 @@ export interface CombatResult {
 /** Cuánto pesa el jefe frente a lo que pide el encargo (calibrado con `tools/calib.ts`). */
 export const FOE_TUNE = { hp: 18.4, atk: 0.555, minionHp: 2.26, minionAtk: 0.235 };
 /**
- * Perillas de los enemigos en las peleas de la v2 (la ficha de combate, CB2): lo que multiplica a
- * `FOE_TUNE` y su defensa (que desde la v2 quita una parte de cada golpe). De momento, como en la
- * v1: con la ficha nueva el trío medio aguanta casi lo de antes (`npm run combate`); la
- * recalibración hasta los objetivos es T2.2.
+ * Perillas de los enemigos en las peleas de la v2 (la ficha de combate, CB2; T2.2), lo que
+ * multiplica a `FOE_TUNE` y su defensa (que desde la v2 quita una parte de cada golpe):
+ *
+ * - **Jefes** (`foeUnits`): la vida crece con `dificultad + hpAdd` y el golpe con `dificultad +
+ *   atkAdd` (en la v1, `+3` y `+0`). Con esos sumandos el jefe escala menos que al cuadrado: la
+ *   curva por dificultad se abre (rampa) y «a su medida» (lo que pone el tablón, `homePower`)
+ *   cae cerca de la mitad en todos los niveles. Además cada jefe sale con su temple (`spread`):
+ *   entre 1 − spread y 1 + spread de su vida y su golpe, al azar con la semilla de la pelea (como
+ *   las bandas del asalto y los enemigos de la expedición).
+ * - **Expediciones y la pelea de los encargos** (`packUnits`): `packHp` y `packAtk`, con la cuenta
+ *   de la v1.
  */
-export const FOE_TUNE_V2 = { hp: 1, atk: 1, minionHp: 1, minionAtk: 1, def: 2, minionDef: 1 };
+export const FOE_TUNE_V2 = {
+  hp: 0.79,
+  atk: 0.79,
+  hpAdd: 13,
+  atkAdd: 10,
+  minionHp: 1,
+  minionAtk: 1,
+  def: 2,
+  minionDef: 1,
+  spread: 0.27,
+  packHp: 1.02,
+  packAtk: 1.02,
+};
 /** Las cifras de los enemigos con que se montan las peleas nuevas (según Beta). */
 function tune() {
   const v2 = engineNuevo() >= 2;
-  const k = v2 ? FOE_TUNE_V2 : { hp: 1, atk: 1, minionHp: 1, minionAtk: 1, def: 2, minionDef: 1 };
+  const k = v2
+    ? FOE_TUNE_V2
+    : {
+        hp: 1,
+        atk: 1,
+        hpAdd: 3,
+        atkAdd: 0,
+        minionHp: 1,
+        minionAtk: 1,
+        def: 2,
+        minionDef: 1,
+        spread: 0,
+        packHp: 1,
+        packAtk: 1,
+      };
   return {
+    v2,
     hp: FOE_TUNE.hp * k.hp,
     atk: FOE_TUNE.atk * k.atk,
+    hpAdd: k.hpAdd,
+    atkAdd: k.atkAdd,
     minionHp: FOE_TUNE.minionHp * k.minionHp,
     minionAtk: FOE_TUNE.minionAtk * k.minionAtk,
     def: k.def,
     minionDef: k.minionDef,
+    spread: k.spread,
+    packHp: FOE_TUNE.hp * k.packHp,
+    packAtk: FOE_TUNE.atk * k.packAtk,
   };
 }
 /** Lo que pega de más una manada (ver `packUnits`). */
@@ -112,21 +151,23 @@ export const MINION_CUT = 0.1;
 
 /**
  * El jefe y sus esbirros, según lo que pide el encargo: la dificultad media de sus desafíos
- * (`diff`) y cuántos son (`n`). Así un jefe pide lo mismo que pedía la tirada de antes.
+ * (`diff`) y cuántos son (`n`). Así un jefe pide lo mismo que pedía la tirada de antes. `roll`
+ * (0–1): su temple en la v2 (`FOE_TUNE_V2.spread`; 0,5, el de siempre); la v1 no lo usa.
  */
-export function foeUnits(boss: BossKind, diff: number, n: number): Unit[] {
+export function foeUnits(boss: BossKind, diff: number, n: number, roll = 0.5): Unit[] {
   const b = BOSSES[boss];
   const T = tune();
   const k = 0.7 + 0.15 * n;
+  const temple = T.v2 ? 1 + T.spread * (2 * roll - 1) : 1;
   const out: Unit[] = [
     {
       id: 'jefe',
       side: 'e',
       name: b.name,
       kind: 'jefe',
-      max: Math.round(T.hp * (diff + 3) * k * (b.minions ? 0.65 : 1)),
+      max: Math.round(T.hp * (diff + T.hpAdd) * k * (b.minions ? 0.65 : 1) * temple),
       hp: 0,
-      atk: T.atk * diff * (0.85 + 0.1 * n),
+      atk: T.atk * (diff + T.atkAdd) * (0.85 + 0.1 * n) * temple,
       def: T.def,
       every: 1.8,
       cool: 1.5,
@@ -139,9 +180,9 @@ export function foeUnits(boss: BossKind, diff: number, n: number): Unit[] {
       side: 'e',
       name: t('peleas.esbirro'),
       kind: 'esbirro',
-      max: Math.round(T.minionHp * (diff + 3)),
+      max: Math.round(T.minionHp * (diff + T.hpAdd) * temple),
       hp: 0,
-      atk: T.minionAtk * diff,
+      atk: T.minionAtk * (diff + T.atkAdd) * temple,
       def: T.minionDef,
       every: 1.6,
       cool: 0.8 + i * 0.3,
@@ -164,8 +205,8 @@ export function packUnits(boss: BossKind, diff: number, count: number, minions =
   const n = Math.max(1, Math.round(count));
   const m = Math.max(0, Math.round(minions));
   const T = tune();
-  const hp = T.hp * (diff + 3);
-  const atk = T.atk * diff * 1.05;
+  const hp = T.packHp * (diff + 3);
+  const atk = T.packAtk * diff * 1.05;
   const keep = Math.max(0.2, 1 - MINION_CUT * m);
   const out: Unit[] = Array.from({ length: n }, (_, i) => ({
     id: i ? `jefe-${i}` : 'jefe',
@@ -197,12 +238,22 @@ export function packUnits(boss: BossKind, diff: number, count: number, minions =
   return out;
 }
 
-/** El jefe de un encargo (el último paso de una historia). */
-export function questFoes(boss: BossKind, challenges: readonly { diff: number }[]): Unit[] {
+/**
+ * El jefe de un encargo (el último paso de una historia). `seed`: la de la pelea, para su temple
+ * (solo en la v2).
+ */
+export function questFoes(
+  boss: BossKind,
+  challenges: readonly { diff: number }[],
+  seed?: string,
+): Unit[] {
   const n = Math.max(1, challenges.length);
   const diff = challenges.reduce((a, c) => a + c.diff, 0) / n;
-  return foeUnits(boss, diff, n);
+  return foeUnits(boss, diff, n, seed ? templeRoll(seed) : 0.5);
 }
+
+/** El temple de un jefe (0–1), de la semilla de su pelea (aparte de la de la pelea). */
+export const templeRoll = (seed: string) => new Rng(`temple-${seed}`).next();
 
 export function setupCombat(
   seed: string,
@@ -322,10 +373,10 @@ export function missionCombat(s: GameState, m: Mission, boss: BossKind): CombatS
   const party = m.heroIds
     .map((id) => s.heroes.find((h) => h.id === id))
     .filter((h) => !!h && h.status !== 'muerto' && h.status !== 'desaparecido');
-  const heroes = equip(party as NonNullable<(typeof party)[number]>[], s.fac).map((h) =>
-    heroUnit(h, { fac: s.fac }),
-  );
-  const setup = setupCombat(`pelea-${m.id}`, boss, heroes, questFoes(boss, m.quest.challenges));
+  const armed = equip(party as NonNullable<(typeof party)[number]>[], s.fac);
+  const heroes = armed.map((h) => heroUnit(h, { fac: s.fac, party: armed }));
+  const seed = `pelea-${m.id}`;
+  const setup = setupCombat(seed, boss, heroes, questFoes(boss, m.quest.challenges, seed));
   // Cada héroe entra con la vida que le queda (la que se guarda entre peleas).
   for (const u of setup.units) {
     const h = party.find((x) => x?.id === u.id);

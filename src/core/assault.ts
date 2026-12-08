@@ -218,8 +218,11 @@ export interface Defender {
   every?: number;
   ability?: AbilityId;
   ranged?: boolean;
-  /** Desde la v2, lo de su ficha de combate (`core/ficha.ts`): esquiva, crítico, ventajas, Mente. */
-  fx?: Pick<FightUnit, 'dodge' | 'crit' | 'shield' | 'brace' | 'mind'>;
+  /**
+   * Desde la v2, lo de su ficha de combate (`core/ficha.ts`): esquiva, crítico, efectos, Mente,
+   * suerte, el gafe del grupo y la iniciativa (`cool`: su primer golpe).
+   */
+  fx?: Pick<FightUnit, 'dodge' | 'crit' | 'shield' | 'brace' | 'mind' | 'luck' | 'miss' | 'cool'>;
 }
 
 export interface Bandit {
@@ -289,8 +292,11 @@ const fxOf = (u: FightUnit): NonNullable<Defender['fx']> => ({
   dodge: u.dodge,
   crit: u.crit,
   mind: u.mind,
+  cool: u.cool,
   ...(u.shield ? { shield: u.shield } : {}),
   ...(u.brace ? { brace: u.brace } : {}),
+  ...(u.luck ? { luck: u.luck } : {}),
+  ...(u.miss ? { miss: u.miss } : {}),
 });
 
 /** Prepara el asalto con lo que hay en casa esta noche. */
@@ -323,7 +329,10 @@ export function assaultSetup(s: GameState, strength: number, rng: Rng): AssaultS
     const k = sleepers.indexOf(h);
     const bed = beds[Math.floor((k * beds.length) / Math.max(1, sleepers.length))];
     // Las mismas cuentas que contra los jefes; los de guardia, vestidos y armados.
-    const u = heroUnit({ ...armed[i]!, id: h.id, name: h.name }, { fac: s.fac });
+    const u = heroUnit({ ...armed[i]!, id: h.id, name: h.name }, { fac: s.fac, party: armed });
+    const sleepy = armedUp ? 0 : wake + rng.next() * (wake < RAID_WAKE ? 1 : 2);
+    // Alerta (v2, efecto `ambush`): no le pillan dormido, despierta al momento.
+    const alert = u.dodge !== undefined && u.cool === 0;
     return {
       id: h.id,
       power: u.atk + (armedUp ? GUARD_BONUS : 0),
@@ -338,7 +347,7 @@ export function assaultSetup(s: GameState, strength: number, rng: Rng): AssaultS
       at: guard ? door : vault ? vaultRoom! : (bed?.id ?? salon),
       guard,
       ...(vault ? { vault } : {}),
-      wake: armedUp ? 0 : wake + rng.next() * (wake < RAID_WAKE ? 1 : 2),
+      wake: armedUp || alert ? 0 : sleepy,
     };
   });
   // Los trabajadores con cama en el servicio duermen en casa; los del pueblo no están de noche.
