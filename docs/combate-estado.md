@@ -18,16 +18,19 @@ Foto al 7 de diciembre, por la noche. **Léelo primero; luego la tabla y el diar
   idéntico a antes: cada PR lo comprueba con `npm run sim`, `npm run calib` y
   `npm run combate -- --motor 1` iguales a `main`. `src/core/motor/v1/` no se toca nunca.
 - **Interfaz:** maquetas al usuario antes de programar (CB7); capturas en el PR (1280×760 y 420×860).
-- **PR abiertos:** #339 (T2.2). Tras fusionarlo, PR pequeño del orquestador: frase de Suerte/afortunado
-  («una vez por pelea», no «por salida») y lo que decida el usuario de sus 9 preguntas.
-- **En marcha:** nada.
-- **Siguiente:** revisar los PR de T2.2 y T2.3 → cerrar F2 → F3 (T3.1 con las maquetas de T3.3 y T3.4; T3.2
+- **PR abiertos:** ninguno del combate.
+- **En marcha:** T2.4 (retoques) y las maquetas de T3.3 (intenciones).
+- **Siguiente:** T2.4 → F3: maquetas de T3.3 al usuario; T3.1 (enemigos en datos) tras T2.4; luego T3.4 y T3.2. Detalle de F3 (T3.1 con las maquetas de T3.3 y T3.4; T3.2
   tras T3.1).
 - **Lo que preguntar al usuario** se apunta en «Decisiones pendientes»; lo que decide, en el diario.
 
 ### Decisiones pendientes del usuario
 
-- Ninguna abierta. Ideas del usuario para más adelante: rasgos nuevos para dar variedad (propuesta tras
+- Ninguna abierta. **Para T4.2** (aprobado): la Alerta evita también las emboscadas del viaje; el tablón
+  («a su medida») y la pista de riesgo de la expedición con la ficha y contando el equipo
+  (`partyPower`, `homePower`); el Bloqueo de los encargos pasa a ser el de la pelea (las «heridas de
+  encargo» de la tirada desaparecen; quizá también en las pruebas del camino que hieran).
+- Ideas del usuario para más adelante: rasgos nuevos para dar variedad (propuesta tras
   F2); efectos de equipo nuevos o replantear los que sean restos de sistemas viejos (siempre
   preguntándole antes de quitar nada).
 
@@ -44,7 +47,9 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
 | T2.1 · Ficha de combate | agente T2.1 | `claude/combate-t21-ficha` | #332 | fusionado | CB2. Solo con Beta; `core/ficha.ts`. 8 dudas al usuario; 5 pantallas para una tarea de interfaz |
 | T2.3 · La ficha en la interfaz | agente T2.3 | `claude/combate-t23-ficha-ui` | #337 | fusionado | Con Beta la ficha; para todos los nombres (U8). Frases Beta de algunos rasgos y de Suerte, a cuadrar con T2.2 |
 | U · Auditoría: unificar atributos, habilidades, rasgos y equipo | agente U | `claude/combate-unificar` | #335 | fusionado | U1–U8 aprobadas en la (a) |
-| T2.2 · Recalibrar | agente T2.2 | `claude/combate-t22-calibrar` | #339 | PR abierto | Objetivos de F2 cumplidos. 9 preguntas al usuario en el PR |
+| T2.2 · Recalibrar | agente T2.2 | `claude/combate-t22-calibrar` | #339 | fusionado | Objetivos de F2 cumplidos. 9 preguntas al usuario en el PR |
+| T2.4 · Retoques tras T2.2 | agente T2.4 | `claude/combate-t24-retoques` | — | en marcha | Frases de Suerte y rasgos, aviso de efectos repetidos, gafe que se descubre, armas de Supervivencia → vida, sin «odia las criptas» |
+| T3.3a · Maquetas de intenciones | agente T3.3 | `claude/combate-t33-maquetas` | — | en marcha | Maquetas al usuario antes de programar |
 | T3.1 · Enemigos en datos | — | — | — | pendiente | CB3 |
 | T3.2 · Clases (pasiva, ataque, respuesta) | — | — | — | pendiente | CB4, CB6, CB7, CB9. Tras T3.1 |
 | T3.3 · Interfaz de intenciones | — | — | — | pendiente | Maquetas al usuario antes. Encargo de arte |
@@ -107,3 +112,4 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
   - U7: el cobarde no huye en las expediciones; con las dos filas (T4.4) se pone siempre detrás.
 - 8 dic: T2.3 entregada (PR #337), revisada: sin conflictos con `main` ni con la rama de T2.2; sin Beta, sim/calib idénticos; los testers solo ven los nombres nuevos (Bloqueo, Suerte, Amparo, Alerta) con la frase de la regla de hoy.
 - 8 dic: #337 (T2.3) fusionado. T2.2 entregada (PR #339): pelea de referencia 28–69 % (objetivo 25–85 %), rampa 9–19 puntos, «a su medida» 56–60 %, «sabe» +13–14; bajas como hoy en jefes y asaltos, expedición al 61 % de hoy. **F2 hecha a falta de fusionar.** 9 preguntas al usuario.
+- 8 dic: #339 (T2.2) fusionado: **F2 hecha.** El usuario aprueba las propuestas de T2.2 (temple de los jefes, aviso de efectos repetidos, gafe que se descubre, armas de Supervivencia → vida, sin «odia las criptas»); el Bloqueo en encargos no se toca (desaparece en T4.2). Lanzadas T2.4 (retoques) y las maquetas de T3.3.
