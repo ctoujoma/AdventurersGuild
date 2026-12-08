@@ -17,6 +17,8 @@ import { brewAt, cookAt } from '../core/larder';
 import type { GameState, Hero, Room, Worker } from '../core/model';
 import { visitorsOf } from '../core/salon';
 import { ATTR_NAMES, gainText, skillGain, trainState } from '../core/training';
+import { isBeta } from '../core/motor/beta';
+import { entrenoTexto } from './fichaCombate';
 import { crewOf, effortOf, isJobRoom, isTrainRoom, slotsOf } from '../core/workers';
 import { healAt, staffing } from '../core/infirmary';
 import { TRAINS } from '../data/rooms';
@@ -159,7 +161,12 @@ function heroAt(game: GameState, h: Hero, room: Room): Member {
     ...m,
     gives: daysLeft(st.frac, st.perDay),
     progress: st.frac,
-    more: gain ? t('ficha.crew.con_ese_punto', { gain }) : t('ficha.crew.ese_punto_aun_no'),
+    // Con Beta (T2.3), lo que sube en la pelea («+2 de vida y +0,8 de golpe»).
+    more: isBeta()
+      ? entrenoTexto(h, attr, game)
+      : gain
+        ? t('ficha.crew.con_ese_punto', { gain })
+        : t('ficha.crew.ese_punto_aun_no'),
   };
 }
 

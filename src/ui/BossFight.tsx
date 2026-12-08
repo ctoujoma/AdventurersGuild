@@ -18,7 +18,8 @@ import { FightControls, FoeBar, type FoeChip } from './FightHud';
 import { FightResult, reportOf, resultOf } from './FightResult';
 import { Impact, type BlowKind } from './impact';
 import { FIGHT_WIDE, useMedia } from './useWide';
-import { t, tx } from '../textos';
+import { ORDEN_DURA, ordenPrimerGolpe, ordenTexto } from './fichaCombate';
+import { list, t, tx } from '../textos';
 
 interface Props {
   fight: Fight;
@@ -69,11 +70,18 @@ const lookFor = (h: Fight['heroes'][number]) => {
   return l;
 };
 
-/** La barra del grupo: cada héroe con su retrato y a por quién va. */
-function crewOf(c: CombatRun, fight: Fight): CrewCard[] {
+/** La barra del grupo: cada héroe con su retrato y a por quién va (y, al empezar, su orden). */
+function crewOf(
+  c: CombatRun,
+  fight: Fight,
+  orden?: Map<string, { n: number; s: number }>,
+): CrewCard[] {
+  const verOrden = !!orden && c.t < ORDEN_DURA;
   return c.heroes().map((u) => {
     const h = fight.heroes.find((x) => x.id === u.id);
+    const o = verOrden ? orden.get(u.id) : undefined;
     return crewCard(u, {
+      ...(o ? { orden: ordenTexto(o), primero: o.n === 1 } : {}),
       name: u.name.split(' ')[0]!,
       look: h ? lookFor(h) : undefined,
       marks: h ? { eyepatch: h.eyepatch, scar: h.scar, gear: h.gear } : undefined,
@@ -129,6 +137,8 @@ export function BossFight({ fight, game, onClose, onResult }: Props) {
   const [foes, setFoes] = useState<FoeChip[]>([]);
   const [party, setParty] = useState<CrewCard[]>([]);
   const [warn, setWarn] = useState(false);
+  /** Los que llevan Alerta, mientras sale su cartel al empezar (T2.3). */
+  const [alerta, setAlerta] = useState<string[] | null>(null);
   const [chosen, setChosen] = useState<string | null>(null);
   const [won, setWon] = useState(fight.won);
   const [speed, setSpeed] = useState(1);
@@ -191,6 +201,11 @@ export function BossFight({ fight, game, onClose, onResult }: Props) {
             : engine.combat(sim.setup, sim.orders, !!sim.auto)
         : null;
     combatRef.current = combat;
+    // Con el motor nuevo (Beta, T2.3): el orden del primer golpe y quién pega al instante (Alerta).
+    const first =
+      combat && engine && engine.version >= 2 ? ordenPrimerGolpe(combat.heroes()) : null;
+    const alertas = first?.alerta.map((id) => combat!.unit(id)!.name.split(' ')[0]!) ?? [];
+    setAlerta(null);
     let seen = 0;
     let acc = 0;
     let reported = false;
@@ -356,7 +371,9 @@ export function BossFight({ fight, game, onClose, onResult }: Props) {
       if ((ui += real) > 0.1) {
         ui = 0;
         if (combat) {
-          setParty(crewOf(combat, fight));
+          setParty(crewOf(combat, fight, first?.orden));
+          // El cartel de Alerta, solo los primeros segundos de pelea (y solo si alguien la lleva).
+          setAlerta(alertas.length && b.t >= b.fightAt - 0.5 && combat.t < 2.5 ? alertas : null);
           setFoes(foesOf(combat, foeName));
         } else setFoes([{ id: 'jefe', name: foeName, hp: b.bossHp ?? 1, down: false, big: true }]);
       }
@@ -558,6 +575,14 @@ export function BossFight({ fight, game, onClose, onResult }: Props) {
         {phase === 'banner' && (
           <p class={`fight-banner ${won ? 'is-won' : 'is-lost'}`} role="status">
             {banner}
+          </p>
+        )}
+        {alerta && phase === 'fight' && (
+          <p class="fight-alerta" role="status">
+            <b>{t('ficha.combate.alerta_titulo')}</b>
+            <small>
+              {t('ficha.combate.alerta', { nombres: list(alerta), varios: alerta.length > 1 })}
+            </small>
           </p>
         )}
         {paused && phase === 'fight' && (

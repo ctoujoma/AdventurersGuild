@@ -16,7 +16,10 @@ import { canHire, gearInStock, requestAmount } from '../core/game';
 import type { GameState, Hero, Item, ItemIcon } from '../core/model';
 import { SKILLS, attr, moraleBand, skill, type SkillId } from '../core/party';
 import { CLASS_NAMES, MORALE_INFO, statusLabel } from '../data/labels';
-import { HIDDEN_TRAIT_HINT, TRAIT_INFO, traitLabel } from '../data/traits';
+import { HIDDEN_TRAIT_HINT, TRAIT_INFO, traitDesc, traitLabel } from '../data/traits';
+import { isBeta } from '../core/motor/beta';
+import { FICHA } from '../core/ficha';
+import { CombateCompara, CombateFicha, piezaResumen, sirveTexto } from './fichaCombate';
 import { slotIcon } from '../art/materials';
 import { RARITY_NAMES, itemEffect, itemName } from '../data/items';
 import { BufferImage } from './BufferImage';
@@ -35,7 +38,7 @@ import { PotionIcon } from './PotionIcon';
 import { heroFrame, lookOf, marksOf, memberOf } from './view';
 import { GARMENTS, TINTS, TINT_IDS, type Dress, type GarmentId, type TintId } from '../data/custom';
 import { SLOTS, SLOT_NAMES, slotOf, type Slot } from '../core/gear';
-import { t, tx } from '../textos';
+import { numero, t, tx } from '../textos';
 import { timeLeft } from './tiempo';
 import { SheetGrip } from './SheetGrip';
 import { SheetBar } from './SheetBar';
@@ -357,7 +360,17 @@ function GearDoll({
                     <small>
                       <em>{RARITY_NAMES[picked.rarity ?? 0]}</em>
                     </small>
-                    <small class="doll-deltas">{deltaText(deltas(picked))}</small>
+                    {isBeta() ? (
+                      <>
+                        <CombateCompara game={game} hero={h} despues={after ?? {}} />
+                        <small class="doll-deltas combate-encargos">
+                          <span>{t('ficha.combate.en_los_encargos')}</span>
+                          {deltaText(deltas(picked))}
+                        </small>
+                      </>
+                    ) : (
+                      <small class="doll-deltas">{deltaText(deltas(picked))}</small>
+                    )}
                   </>
                 ) : was ? (
                   <>
@@ -464,6 +477,8 @@ export function HeroCard({
   onDrink,
 }: Props) {
   const [open, setOpen] = useState<Open>(null);
+  /** El combate nuevo (Beta): la ficha de combate a la vista (T2.3). */
+  const beta = isBeta();
   /** La ventana de equipar, abierta en una ranura (U12). */
   const [equipSlot, setEquipSlot] = useState<Slot | null>(null);
   /** La ropa que se está mirando en «Ropa y colores» (el retrato la enseña). */
@@ -486,7 +501,7 @@ export function HeroCard({
   const canGear = !candidate && (h.status === 'ok' || h.status === 'herido');
   // Equipo olvidado: lo mejor del arcón para sus ranuras (marca en el botón del equipo).
   const ups = candidate ? [] : upgradesFor(game, h);
-  const gearHint = ups.length ? gearHintText(h.name.split(' ')[0]!, ups) : null;
+  const gearHint = ups.length ? gearHintText(h.name.split(' ')[0]!, ups, h, game) : null;
   const m = memberOf(h, game.fac);
   const why = candidate ? canHire(game, h.id) : null;
   const gone = h.status === 'muerto' || h.status === 'desaparecido';
@@ -510,7 +525,7 @@ export function HeroCard({
       id: t.id,
       label: traitLabel(t, h.sex),
       cls: t.hidden ? 'trait-hidden' : `trait-${TRAIT_INFO[t.id].tone}`,
-      desc: t.hidden ? HIDDEN_TRAIT_HINT : TRAIT_INFO[t.id].desc,
+      desc: t.hidden ? HIDDEN_TRAIT_HINT : traitDesc(t.id),
     })),
   ];
   const shown = chips.find((c) => c.id === chip);
@@ -831,7 +846,13 @@ export function HeroCard({
                           <BufferImage buf={slotIcon(sl, 16)} scale={2} />
                         )}
                         <b>{it ? itemName(it) : SLOT_NAMES[sl]}</b>
-                        <small>{it ? itemEffect(it) : t('ficha.herocard.vacio')}</small>
+                        <small>
+                          {it
+                            ? beta
+                              ? piezaResumen(it)
+                              : itemEffect(it, true)
+                            : t('ficha.herocard.vacio')}
+                        </small>
                         {better && <span class="gear-better">{t('ficha.herocard.mejor')}</span>}
                       </button>
                     );
@@ -890,10 +911,17 @@ export function HeroCard({
                   <div key={k} class="attr">
                     <b>{attr(m, k)}</b>
                     <small>{label}</small>
+                    {beta && <i class="attr-sirve">{sirveTexto(h, k)}</i>}
                   </div>
                 ))}
               </div>
-              <div class="skills">
+              {beta && <CombateFicha game={game} hero={h} />}
+              {beta && (
+                <h4 class="ficha-sec">
+                  {t('ficha.combate.encargos')} <small>· {t('ficha.combate.encargos_sub')}</small>
+                </h4>
+              )}
+              <div class={`skills ${beta ? 'is-small' : ''}`}>
                 {SKILLS.map((s) => (
                   <span key={s} class="skill">
                     <span>{s}</span>
@@ -901,6 +929,16 @@ export function HeroCard({
                   </span>
                 ))}
               </div>
+              {beta && (
+                <p class="trait-legend">
+                  {t('ficha.combate.habilidades_pelea', {
+                    golpe: numero(FICHA.atkSkill),
+                    vida: numero(FICHA.compHp),
+                    mente: numero(FICHA.compMind * 100),
+                    critico: numero(FICHA.compCrit * 100),
+                  })}
+                </p>
+              )}
               <div class="chips">
                 {chips.map((c) => (
                   <button

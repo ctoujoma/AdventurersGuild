@@ -1,6 +1,8 @@
 import type { Sex } from '../art/heroes/look';
 import type { Trait, TraitId } from '../core/party';
-import { t, tr } from '../textos';
+import { FICHA } from '../core/ficha';
+import { isBeta } from '../core/motor/beta';
+import { numero, t, tr } from '../textos';
 
 /** Nombre, tono y descripción de cada rasgo, para mostrarlo en la interfaz. */
 export const TRAIT_INFO: Record<
@@ -92,6 +94,20 @@ export const TRAIT_INFO: Record<
     desc: t('rasgos.rasgos.velo.desc'),
   },
 };
+
+/**
+ * Lo que hace un rasgo, en una frase. Con Beta, la que vale en todas partes (U3, U8: también en la
+ * pelea, con las cifras de la ficha); sin Beta, la de siempre.
+ */
+export function traitDesc(id: TraitId): string {
+  if (!isBeta()) return TRAIT_INFO[id].desc;
+  return t(`rasgos.rasgos.${id}.beta`, {
+    golpe: numero(2 * FICHA.atkSkill),
+    golpe1: numero(FICHA.atkSkill),
+    vida: numero(2 * FICHA.compHp),
+    mente: numero(200 * FICHA.compMind),
+  });
+}
 
 export const HIDDEN_TRAIT_HINT = t('rasgos.pista_oculto');
 

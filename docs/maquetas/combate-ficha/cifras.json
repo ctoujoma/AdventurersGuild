@@ -1,0 +1,4518 @@
+{
+ "heroes": [
+  {
+   "id": "telmo",
+   "name": "Telmo",
+   "cls": "guerrero",
+   "lvl": 5,
+   "attrs": {
+    "F": 10,
+    "D": 4,
+    "M": 2
+   },
+   "traits": [
+    {
+     "id": "valiente"
+    }
+   ],
+   "morale": 70,
+   "worn": {
+    "arma": "Espada de soldado",
+    "cuerpo": "Cota de anillas",
+    "complemento": "Botas remendadas"
+   },
+   "ahora": {
+    "ficha": {
+     "max": 97,
+     "atk": 16.8,
+     "def": 5.5,
+     "every": 1.33,
+     "cool": 1.04,
+     "dodge": 0.024,
+     "crit": 0.168,
+     "guard": 0,
+     "brace": 0,
+     "mind": 0.88,
+     "first": false,
+     "ranged": false,
+     "ability": "provocar"
+    },
+    "quita": 22,
+    "golpesPorSeg": 0.75,
+    "habilidad": {
+     "id": "provocar",
+     "nombre": "Provocar",
+     "recarga": 13.6,
+     "recargaBase": 12
+    },
+    "dps": 12.8,
+    "aguante": 134,
+    "desglose": {
+     "vida": [
+      [
+       "clase",
+       52
+      ],
+      [
+       "Fuerza",
+       20
+      ],
+      [
+       "nivel",
+       16
+      ],
+      [
+       "cuerpo",
+       6
+      ],
+      [
+       "complemento",
+       3
+      ]
+     ],
+     "golpe": [
+      [
+       "clase",
+       3
+      ],
+      [
+       "Fuerza",
+       8
+      ],
+      [
+       "nivel",
+       3.2
+      ],
+      [
+       "rasgos y moral",
+       1.6
+      ],
+      [
+       "arma",
+       1
+      ]
+     ],
+     "defensa": [
+      [
+       "clase",
+       3
+      ],
+      [
+       "cuerpo",
+       2.5
+      ]
+     ],
+     "critico": [
+      [
+       "base",
+       0.12
+      ],
+      [
+       "Destreza",
+       0.048
+      ]
+     ],
+     "atributos": {
+      "F": 10,
+      "D": 4,
+      "M": 2
+     },
+     "ventajas": []
+    }
+   },
+   "sinEquipo": {
+    "ficha": {
+     "max": 88,
+     "atk": 15.8,
+     "def": 3,
+     "every": 1.33,
+     "cool": 1.04,
+     "dodge": 0.024,
+     "crit": 0.168,
+     "guard": 0,
+     "brace": 0,
+     "mind": 0.88,
+     "first": false,
+     "ranged": false,
+     "ability": "provocar"
+    },
+    "quita": 13,
+    "golpesPorSeg": 0.75,
+    "habilidad": {
+     "id": "provocar",
+     "nombre": "Provocar",
+     "recarga": 13.6,
+     "recargaBase": 12
+    },
+    "dps": 12,
+    "aguante": 109,
+    "desglose": {
+     "vida": [
+      [
+       "clase",
+       52
+      ],
+      [
+       "Fuerza",
+       20
+      ],
+      [
+       "nivel",
+       16
+      ]
+     ],
+     "golpe": [
+      [
+       "clase",
+       3
+      ],
+      [
+       "Fuerza",
+       8
+      ],
+      [
+       "nivel",
+       3.2
+      ],
+      [
+       "rasgos y moral",
+       1.6
+      ]
+     ],
+     "defensa": [
+      [
+       "clase",
+       3
+      ]
+     ],
+     "critico": [
+      [
+       "base",
+       0.12
+      ],
+      [
+       "Destreza",
+       0.048
+      ]
+     ],
+     "atributos": {
+      "F": 10,
+      "D": 4,
+      "M": 2
+     },
+     "ventajas": []
+    }
+   },
+   "cambios": [
+    {
+     "item": "Escudo de la torre",
+     "plus": 0,
+     "slot": "cuerpo",
+     "quita": "Cota de anillas",
+     "con": {
+      "ficha": {
+       "max": 99,
+       "atk": 16.8,
+       "def": 6,
+       "every": 1.33,
+       "cool": 1.04,
+       "dodge": 0.024,
+       "crit": 0.168,
+       "guard": 0.15,
+       "brace": 0,
+       "mind": 0.88,
+       "first": false,
+       "ranged": false,
+       "ability": "provocar"
+      },
+      "quita": 23,
+      "golpesPorSeg": 0.75,
+      "habilidad": {
+       "id": "provocar",
+       "nombre": "Provocar",
+       "recarga": 13.6,
+       "recargaBase": 12
+      },
+      "dps": 12.8,
+      "aguante": 164,
+      "desglose": {
+       "vida": [
+        [
+         "clase",
+         52
+        ],
+        [
+         "Fuerza",
+         20
+        ],
+        [
+         "nivel",
+         16
+        ],
+        [
+         "cuerpo",
+         8
+        ],
+        [
+         "complemento",
+         3
+        ]
+       ],
+       "golpe": [
+        [
+         "clase",
+         3
+        ],
+        [
+         "Fuerza",
+         8
+        ],
+        [
+         "nivel",
+         3.2
+        ],
+        [
+         "rasgos y moral",
+         1.6
+        ],
+        [
+         "arma",
+         1
+        ]
+       ],
+       "defensa": [
+        [
+         "clase",
+         3
+        ],
+        [
+         "cuerpo",
+         3
+        ]
+       ],
+       "critico": [
+        [
+         "base",
+         0.12
+        ],
+        [
+         "Destreza",
+         0.048
+        ]
+       ],
+       "atributos": {
+        "F": 10,
+        "D": 4,
+        "M": 2
+       },
+       "ventajas": [
+        {
+         "perk": "guard",
+         "slot": "cuerpo",
+         "item": "Escudo de la torre"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "item": "Hacha de guerra rúnica",
+     "plus": 0,
+     "slot": "arma",
+     "quita": "Espada de soldado",
+     "con": {
+      "ficha": {
+       "max": 97,
+       "atk": 17.3,
+       "def": 5.5,
+       "every": 1.33,
+       "cool": 1.04,
+       "dodge": 0.024,
+       "crit": 0.268,
+       "guard": 0,
+       "brace": 0,
+       "mind": 0.88,
+       "first": false,
+       "ranged": false,
+       "ability": "provocar"
+      },
+      "quita": 22,
+      "golpesPorSeg": 0.75,
+      "habilidad": {
+       "id": "provocar",
+       "nombre": "Provocar",
+       "recarga": 13.6,
+       "recargaBase": 12
+      },
+      "dps": 13.7,
+      "aguante": 134,
+      "desglose": {
+       "vida": [
+        [
+         "clase",
+         52
+        ],
+        [
+         "Fuerza",
+         20
+        ],
+        [
+         "nivel",
+         16
+        ],
+        [
+         "cuerpo",
+         6
+        ],
+        [
+         "complemento",
+         3
+        ]
+       ],
+       "golpe": [
+        [
+         "clase",
+         3
+        ],
+        [
+         "Fuerza",
+         8
+        ],
+        [
+         "nivel",
+         3.2
+        ],
+        [
+         "rasgos y moral",
+         1.6
+        ],
+        [
+         "arma",
+         1.5
+        ]
+       ],
+       "defensa": [
+        [
+         "clase",
+         3
+        ],
+        [
+         "cuerpo",
+         2.5
+        ]
+       ],
+       "critico": [
+        [
+         "base",
+         0.12
+        ],
+        [
+         "Destreza",
+         0.048
+        ],
+        [
+         "suerte",
+         0.1
+        ]
+       ],
+       "atributos": {
+        "F": 10,
+        "D": 4,
+        "M": 2
+       },
+       "ventajas": [
+        {
+         "perk": "luck",
+         "slot": "arma",
+         "item": "Hacha de guerra rúnica"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "item": "Amuleto de hueso",
+     "plus": 0,
+     "slot": "complemento",
+     "quita": "Botas remendadas",
+     "con": {
+      "ficha": {
+       "max": 94,
+       "atk": 16.8,
+       "def": 5.5,
+       "every": 1.33,
+       "cool": 1.04,
+       "dodge": 0.024,
+       "crit": 0.168,
+       "guard": 0,
+       "brace": 0.4,
+       "mind": 0.88,
+       "first": false,
+       "ranged": false,
+       "ability": "provocar"
+      },
+      "quita": 22,
+      "golpesPorSeg": 0.75,
+      "habilidad": {
+       "id": "provocar",
+       "nombre": "Provocar",
+       "recarga": 13.6,
+       "recargaBase": 12
+      },
+      "dps": 12.8,
+      "aguante": 129,
+      "desglose": {
+       "vida": [
+        [
+         "clase",
+         52
+        ],
+        [
+         "Fuerza",
+         20
+        ],
+        [
+         "nivel",
+         16
+        ],
+        [
+         "cuerpo",
+         6
+        ]
+       ],
+       "golpe": [
+        [
+         "clase",
+         3
+        ],
+        [
+         "Fuerza",
+         8
+        ],
+        [
+         "nivel",
+         3.2
+        ],
+        [
+         "rasgos y moral",
+         1.6
+        ],
+        [
+         "arma",
+         1
+        ]
+       ],
+       "defensa": [
+        [
+         "clase",
+         3
+        ],
+        [
+         "cuerpo",
+         2.5
+        ]
+       ],
+       "critico": [
+        [
+         "base",
+         0.12
+        ],
+        [
+         "Destreza",
+         0.048
+        ]
+       ],
+       "atributos": {
+        "F": 10,
+        "D": 4,
+        "M": 2
+       },
+       "ventajas": [
+        {
+         "perk": "ward",
+         "slot": "complemento",
+         "item": "Amuleto de hueso"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "item": "Varita de serbal",
+     "plus": 0,
+     "slot": "arma",
+     "quita": "Espada de soldado",
+     "con": {
+      "ficha": {
+       "max": 97,
+       "atk": 16.8,
+       "def": 5.5,
+       "every": 1.33,
+       "cool": 1.04,
+       "dodge": 0.024,
+       "crit": 0.168,
+       "guard": 0,
+       "brace": 0,
+       "mind": 0.88,
+       "first": false,
+       "ranged": false,
+       "ability": "provocar"
+      },
+      "quita": 22,
+      "golpesPorSeg": 0.75,
+      "habilidad": {
+       "id": "provocar",
+       "nombre": "Provocar",
+       "recarga": 13.6,
+       "recargaBase": 12
+      },
+      "dps": 12.8,
+      "aguante": 134,
+      "desglose": {
+       "vida": [
+        [
+         "clase",
+         52
+        ],
+        [
+         "Fuerza",
+         20
+        ],
+        [
+         "nivel",
+         16
+        ],
+        [
+         "cuerpo",
+         6
+        ],
+        [
+         "complemento",
+         3
+        ]
+       ],
+       "golpe": [
+        [
+         "clase",
+         3
+        ],
+        [
+         "Fuerza",
+         8
+        ],
+        [
+         "nivel",
+         3.2
+        ],
+        [
+         "rasgos y moral",
+         1.6
+        ],
+        [
+         "arma",
+         1
+        ]
+       ],
+       "defensa": [
+        [
+         "clase",
+         3
+        ],
+        [
+         "cuerpo",
+         2.5
+        ]
+       ],
+       "critico": [
+        [
+         "base",
+         0.12
+        ],
+        [
+         "Destreza",
+         0.048
+        ]
+       ],
+       "atributos": {
+        "F": 10,
+        "D": 4,
+        "M": 2
+       },
+       "ventajas": []
+      }
+     }
+    },
+    {
+     "item": "Capa de explorador",
+     "plus": 0,
+     "slot": "cuerpo",
+     "quita": "Cota de anillas",
+     "con": {
+      "ficha": {
+       "max": 95,
+       "atk": 16.8,
+       "def": 4,
+       "every": 1.33,
+       "cool": 0,
+       "dodge": 0.024,
+       "crit": 0.168,
+       "guard": 0,
+       "brace": 0,
+       "mind": 0.88,
+       "first": true,
+       "ranged": false,
+       "ability": "provocar"
+      },
+      "quita": 17,
+      "golpesPorSeg": 0.75,
+      "habilidad": {
+       "id": "provocar",
+       "nombre": "Provocar",
+       "recarga": 13.6,
+       "recargaBase": 12
+      },
+      "dps": 12.8,
+      "aguante": 123,
+      "desglose": {
+       "vida": [
+        [
+         "clase",
+         52
+        ],
+        [
+         "Fuerza",
+         20
+        ],
+        [
+         "nivel",
+         16
+        ],
+        [
+         "cuerpo",
+         4
+        ],
+        [
+         "complemento",
+         3
+        ]
+       ],
+       "golpe": [
+        [
+         "clase",
+         3
+        ],
+        [
+         "Fuerza",
+         8
+        ],
+        [
+         "nivel",
+         3.2
+        ],
+        [
+         "rasgos y moral",
+         1.6
+        ],
+        [
+         "arma",
+         1
+        ]
+       ],
+       "defensa": [
+        [
+         "clase",
+         3
+        ],
+        [
+         "cuerpo",
+         1
+        ]
+       ],
+       "critico": [
+        [
+         "base",
+         0.12
+        ],
+        [
+         "Destreza",
+         0.048
+        ]
+       ],
+       "atributos": {
+        "F": 10,
+        "D": 4,
+        "M": 2
+       },
+       "ventajas": [
+        {
+         "perk": "ambush",
+         "slot": "cuerpo",
+         "item": "Capa de explorador"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "item": "Ganzúas de sombra",
+     "plus": 0,
+     "slot": "complemento",
+     "quita": "Botas remendadas",
+     "con": {
+      "ficha": {
+       "max": 94,
+       "atk": 16.8,
+       "def": 5.5,
+       "every": 1.33,
+       "cool": 0,
+       "dodge": 0.024,
+       "crit": 0.168,
+       "guard": 0,
+       "brace": 0,
+       "mind": 0.88,
+       "first": true,
+       "ranged": false,
+       "ability": "provocar"
+      },
+      "quita": 22,
+      "golpesPorSeg": 0.75,
+      "habilidad": {
+       "id": "provocar",
+       "nombre": "Provocar",
+       "recarga": 13.6,
+       "recargaBase": 12
+      },
+      "dps": 12.8,
+      "aguante": 129,
+      "desglose": {
+       "vida": [
+        [
+         "clase",
+         52
+        ],
+        [
+         "Fuerza",
+         20
+        ],
+        [
+         "nivel",
+         16
+        ],
+        [
+         "cuerpo",
+         6
+        ]
+       ],
+       "golpe": [
+        [
+         "clase",
+         3
+        ],
+        [
+         "Fuerza",
+         8
+        ],
+        [
+         "nivel",
+         3.2
+        ],
+        [
+         "rasgos y moral",
+         1.6
+        ],
+        [
+         "arma",
+         1
+        ]
+       ],
+       "defensa": [
+        [
+         "clase",
+         3
+        ],
+        [
+         "cuerpo",
+         2.5
+        ]
+       ],
+       "critico": [
+        [
+         "base",
+         0.12
+        ],
+        [
+         "Destreza",
+         0.048
+        ]
+       ],
+       "atributos": {
+        "F": 10,
+        "D": 4,
+        "M": 2
+       },
+       "ventajas": [
+        {
+         "perk": "ambush",
+         "slot": "complemento",
+         "item": "Ganzúas de sombra"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "item": "Mandoble de Hierronegro",
+     "plus": 0,
+     "slot": "arma",
+     "quita": "Espada de soldado",
+     "con": {
+      "ficha": {
+       "max": 97,
+       "atk": 17.3,
+       "def": 5.5,
+       "every": 1.33,
+       "cool": 1.04,
+       "dodge": 0.024,
+       "crit": 0.168,
+       "guard": 0,
+       "brace": 0,
+       "mind": 0.88,
+       "first": false,
+       "ranged": false,
+       "ability": "provocar"
+      },
+      "quita": 22,
+      "golpesPorSeg": 0.75,
+      "habilidad": {
+       "id": "provocar",
+       "nombre": "Provocar",
+       "recarga": 13.6,
+       "recargaBase": 12
+      },
+      "dps": 13.2,
+      "aguante": 134,
+      "desglose": {
+       "vida": [
+        [
+         "clase",
+         52
+        ],
+        [
+         "Fuerza",
+         20
+        ],
+        [
+         "nivel",
+         16
+        ],
+        [
+         "cuerpo",
+         6
+        ],
+        [
+         "complemento",
+         3
+        ]
+       ],
+       "golpe": [
+        [
+         "clase",
+         3
+        ],
+        [
+         "Fuerza",
+         8
+        ],
+        [
+         "nivel",
+         3.2
+        ],
+        [
+         "rasgos y moral",
+         1.6
+        ],
+        [
+         "arma",
+         1.5
+        ]
+       ],
+       "defensa": [
+        [
+         "clase",
+         3
+        ],
+        [
+         "cuerpo",
+         2.5
+        ]
+       ],
+       "critico": [
+        [
+         "base",
+         0.12
+        ],
+        [
+         "Destreza",
+         0.048
+        ]
+       ],
+       "atributos": {
+        "F": 10,
+        "D": 4,
+        "M": 2
+       },
+       "ventajas": []
+      }
+     }
+    },
+    {
+     "item": "Coraza abollada",
+     "plus": 1,
+     "slot": "cuerpo",
+     "quita": "Cota de anillas",
+     "con": {
+      "ficha": {
+       "max": 95,
+       "atk": 16.8,
+       "def": 5,
+       "every": 1.33,
+       "cool": 1.04,
+       "dodge": 0.024,
+       "crit": 0.168,
+       "guard": 0.15,
+       "brace": 0,
+       "mind": 0.88,
+       "first": false,
+       "ranged": false,
+       "ability": "provocar"
+      },
+      "quita": 20,
+      "golpesPorSeg": 0.75,
+      "habilidad": {
+       "id": "provocar",
+       "nombre": "Provocar",
+       "recarga": 13.6,
+       "recargaBase": 12
+      },
+      "dps": 12.8,
+      "aguante": 151,
+      "desglose": {
+       "vida": [
+        [
+         "clase",
+         52
+        ],
+        [
+         "Fuerza",
+         20
+        ],
+        [
+         "nivel",
+         16
+        ],
+        [
+         "cuerpo",
+         4
+        ],
+        [
+         "complemento",
+         3
+        ]
+       ],
+       "golpe": [
+        [
+         "clase",
+         3
+        ],
+        [
+         "Fuerza",
+         8
+        ],
+        [
+         "nivel",
+         3.2
+        ],
+        [
+         "rasgos y moral",
+         1.6
+        ],
+        [
+         "arma",
+         1
+        ]
+       ],
+       "defensa": [
+        [
+         "clase",
+         3
+        ],
+        [
+         "cuerpo",
+         2
+        ]
+       ],
+       "critico": [
+        [
+         "base",
+         0.12
+        ],
+        [
+         "Destreza",
+         0.048
+        ]
+       ],
+       "atributos": {
+        "F": 10,
+        "D": 4,
+        "M": 2
+       },
+       "ventajas": [
+        {
+         "perk": "guard",
+         "slot": "cuerpo",
+         "item": "Coraza abollada"
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "quiteria",
+   "name": "Quiteria",
+   "cls": "mago",
+   "lvl": 5,
+   "attrs": {
+    "F": 2,
+    "D": 4,
+    "M": 10
+   },
+   "traits": [
+    {
+     "id": "supersticioso"
+    }
+   ],
+   "morale": 80,
+   "worn": {
+    "arma": "Vara de avellano",
+    "complemento": "Talismán de ajo"
+   },
+   "ahora": {
+    "ficha": {
+     "max": 68,
+     "atk": 17,
+     "def": 1,
+     "every": 1.53,
+     "cool": 1.19,
+     "dodge": 0.024,
+     "crit": 0.168,
+     "guard": 0,
+     "brace": 0,
+     "mind": 1.25,
+     "first": false,
+     "ranged": true,
+     "ability": "bola"
+    },
+    "quita": 5,
+    "golpesPorSeg": 0.65,
+    "habilidad": {
+     "id": "bola",
+     "nombre": "Bola de fuego",
+     "recarga": 11.2,
+     "recargaBase": 14
+    },
+    "dps": 11.3,
+    "aguante": 77,
+    "desglose": {
+     "vida": [
+      [
+       "clase",
+       48
+      ],
+      [
+       "Fuerza",
+       4
+      ],
+      [
+       "nivel",
+       16
+      ]
+     ],
+     "golpe": [
+      [
+       "clase",
+       4
+      ],
+      [
+       "Mente",
+       8
+      ],
+      [
+       "nivel",
+       3.2
+      ],
+      [
+       "rasgos y moral",
+       0.8
+      ],
+      [
+       "arma",
+       1
+      ]
+     ],
+     "defensa": [
+      [
+       "clase",
+       1
+      ]
+     ],
+     "critico": [
+      [
+       "base",
+       0.12
+      ],
+      [
+       "Destreza",
+       0.048
+      ]
+     ],
+     "atributos": {
+      "F": 2,
+      "D": 4,
+      "M": 10
+     },
+     "ventajas": []
+    }
+   },
+   "sinEquipo": {
+    "ficha": {
+     "max": 68,
+     "atk": 16,
+     "def": 1,
+     "every": 1.53,
+     "cool": 1.19,
+     "dodge": 0.024,
+     "crit": 0.168,
+     "guard": 0,
+     "brace": 0,
+     "mind": 1.2,
+     "first": false,
+     "ranged": true,
+     "ability": "bola"
+    },
+    "quita": 5,
+    "golpesPorSeg": 0.65,
+    "habilidad": {
+     "id": "bola",
+     "nombre": "Bola de fuego",
+     "recarga": 11.7,
+     "recargaBase": 14
+    },
+    "dps": 10.6,
+    "aguante": 77,
+    "desglose": {
+     "vida": [
+      [
+       "clase",
+       48
+      ],
+      [
+       "Fuerza",
+       4
+      ],
+      [
+       "nivel",
+       16
+      ]
+     ],
+     "golpe": [
+      [
+       "clase",
+       4
+      ],
+      [
+       "Mente",
+       8
+      ],
+      [
+       "nivel",
+       3.2
+      ],
+      [
+       "rasgos y moral",
+       0.8
+      ]
+     ],
+     "defensa": [
+      [
+       "clase",
+       1
+      ]
+     ],
+     "critico": [
+      [
+       "base",
+       0.12
+      ],
+      [
+       "Destreza",
+       0.048
+      ]
+     ],
+     "atributos": {
+      "F": 2,
+      "D": 4,
+      "M": 10
+     },
+     "ventajas": []
+    }
+   },
+   "cambios": [
+    {
+     "item": "Escudo de la torre",
+     "plus": 0,
+     "slot": "cuerpo",
+     "quita": "",
+     "con": {
+      "ficha": {
+       "max": 76,
+       "atk": 17,
+       "def": 4,
+       "every": 1.53,
+       "cool": 1.19,
+       "dodge": 0.024,
+       "crit": 0.168,
+       "guard": 0.15,
+       "brace": 0,
+       "mind": 1.25,
+       "first": false,
+       "ranged": true,
+       "ability": "bola"
+      },
+      "quita": 17,
+      "golpesPorSeg": 0.65,
+      "habilidad": {
+       "id": "bola",
+       "nombre": "Bola de fuego",
+       "recarga": 11.2,
+       "recargaBase": 14
+      },
+      "dps": 11.3,
+      "aguante": 116,
+      "desglose": {
+       "vida": [
+        [
+         "clase",
+         48
+        ],
+        [
+         "Fuerza",
+         4
+        ],
+        [
+         "nivel",
+         16
+        ],
+        [
+         "cuerpo",
+         8
+        ]
+       ],
+       "golpe": [
+        [
+         "clase",
+         4
+        ],
+        [
+         "Mente",
+         8
+        ],
+        [
+         "nivel",
+         3.2
+        ],
+        [
+         "rasgos y moral",
+         0.8
+        ],
+        [
+         "arma",
+         1
+        ]
+       ],
+       "defensa": [
+        [
+         "clase",
+         1
+        ],
+        [
+         "cuerpo",
+         3
+        ]
+       ],
+       "critico": [
+        [
+         "base",
+         0.12
+        ],
+        [
+         "Destreza",
+         0.048
+        ]
+       ],
+       "atributos": {
+        "F": 2,
+        "D": 4,
+        "M": 10
+       },
+       "ventajas": [
+        {
+         "perk": "guard",
+         "slot": "cuerpo",
+         "item": "Escudo de la torre"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "item": "Hacha de guerra rúnica",
+     "plus": 0,
+     "slot": "arma",
+     "quita": "Vara de avellano",
+     "con": {
+      "ficha": {
+       "max": 68,
+       "atk": 17.5,
+       "def": 1,
+       "every": 1.53,
+       "cool": 1.19,
+       "dodge": 0.024,
+       "crit": 0.268,
+       "guard": 0,
+       "brace": 0,
+       "mind": 1.25,
+       "first": false,
+       "ranged": true,
+       "ability": "bola"
+      },
+      "quita": 5,
+      "golpesPorSeg": 0.65,
+      "habilidad": {
+       "id": "bola",
+       "nombre": "Bola de fuego",
+       "recarga": 11.2,
+       "recargaBase": 14
+      },
+      "dps": 12,
+      "aguante": 77,
+      "desglose": {
+       "vida": [
+        [
+         "clase",
+         48
+        ],
+        [
+         "Fuerza",
+         4
+        ],
+        [
+         "nivel",
+         16
+        ]
+       ],
+       "golpe": [
+        [
+         "clase",
+         4
+        ],
+        [
+         "Mente",
+         8
+        ],
+        [
+         "nivel",
+         3.2
+        ],
+        [
+         "rasgos y moral",
+         0.8
+        ],
+        [
+         "arma",
+         1.5
+        ]
+       ],
+       "defensa": [
+        [
+         "clase",
+         1
+        ]
+       ],
+       "critico": [
+        [
+         "base",
+         0.12
+        ],
+        [
+         "Destreza",
+         0.048
+        ],
+        [
+         "suerte",
+         0.1
+        ]
+       ],
+       "atributos": {
+        "F": 2,
+        "D": 4,
+        "M": 10
+       },
+       "ventajas": [
+        {
+         "perk": "luck",
+         "slot": "arma",
+         "item": "Hacha de guerra rúnica"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "item": "Amuleto de hueso",
+     "plus": 0,
+     "slot": "complemento",
+     "quita": "Talismán de ajo",
+     "con": {
+      "ficha": {
+       "max": 68,
+       "atk": 17,
+       "def": 1,
+       "every": 1.53,
+       "cool": 1.19,
+       "dodge": 0.024,
+       "crit": 0.168,
+       "guard": 0,
+       "brace": 0.4,
+       "mind": 1.2,
+       "first": false,
+       "ranged": true,
+       "ability": "bola"
+      },
+      "quita": 5,
+      "golpesPorSeg": 0.65,
+      "habilidad": {
+       "id": "bola",
+       "nombre": "Bola de fuego",
+       "recarga": 11.7,
+       "recargaBase": 14
+      },
+      "dps": 11.3,
+      "aguante": 77,
+      "desglose": {
+       "vida": [
+        [
+         "clase",
+         48
+        ],
+        [
+         "Fuerza",
+         4
+        ],
+        [
+         "nivel",
+         16
+        ]
+       ],
+       "golpe": [
+        [
+         "clase",
+         4
+        ],
+        [
+         "Mente",
+         8
+        ],
+        [
+         "nivel",
+         3.2
+        ],
+        [
+         "rasgos y moral",
+         0.8
+        ],
+        [
+         "arma",
+         1
+        ]
+       ],
+       "defensa": [
+        [
+         "clase",
+         1
+        ]
+       ],
+       "critico": [
+        [
+         "base",
+         0.12
+        ],
+        [
+         "Destreza",
+         0.048
+        ]
+       ],
+       "atributos": {
+        "F": 2,
+        "D": 4,
+        "M": 10
+       },
+       "ventajas": [
+        {
+         "perk": "ward",
+         "slot": "complemento",
+         "item": "Amuleto de hueso"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "item": "Varita de serbal",
+     "plus": 0,
+     "slot": "arma",
+     "quita": "Vara de avellano",
+     "con": {
+      "ficha": {
+       "max": 68,
+       "atk": 17,
+       "def": 1,
+       "every": 1.53,
+       "cool": 1.19,
+       "dodge": 0.024,
+       "crit": 0.168,
+       "guard": 0,
+       "brace": 0,
+       "mind": 1.25,
+       "first": false,
+       "ranged": true,
+       "ability": "bola"
+      },
+      "quita": 5,
+      "golpesPorSeg": 0.65,
+      "habilidad": {
+       "id": "bola",
+       "nombre": "Bola de fuego",
+       "recarga": 11.2,
+       "recargaBase": 14
+      },
+      "dps": 11.3,
+      "aguante": 77,
+      "desglose": {
+       "vida": [
+        [
+         "clase",
+         48
+        ],
+        [
+         "Fuerza",
+         4
+        ],
+        [
+         "nivel",
+         16
+        ]
+       ],
+       "golpe": [
+        [
+         "clase",
+         4
+        ],
+        [
+         "Mente",
+         8
+        ],
+        [
+         "nivel",
+         3.2
+        ],
+        [
+         "rasgos y moral",
+         0.8
+        ],
+        [
+         "arma",
+         1
+        ]
+       ],
+       "defensa": [
+        [
+         "clase",
+         1
+        ]
+       ],
+       "critico": [
+        [
+         "base",
+         0.12
+        ],
+        [
+         "Destreza",
+         0.048
+        ]
+       ],
+       "atributos": {
+        "F": 2,
+        "D": 4,
+        "M": 10
+       },
+       "ventajas": []
+      }
+     }
+    },
+    {
+     "item": "Capa de explorador",
+     "plus": 0,
+     "slot": "cuerpo",
+     "quita": "",
+     "con": {
+      "ficha": {
+       "max": 72,
+       "atk": 17,
+       "def": 2,
+       "every": 1.53,
+       "cool": 0,
+       "dodge": 0.024,
+       "crit": 0.168,
+       "guard": 0,
+       "brace": 0,
+       "mind": 1.25,
+       "first": true,
+       "ranged": true,
+       "ability": "bola"
+      },
+      "quita": 9,
+      "golpesPorSeg": 0.65,
+      "habilidad": {
+       "id": "bola",
+       "nombre": "Bola de fuego",
+       "recarga": 11.2,
+       "recargaBase": 14
+      },
+      "dps": 11.3,
+      "aguante": 86,
+      "desglose": {
+       "vida": [
+        [
+         "clase",
+         48
+        ],
+        [
+         "Fuerza",
+         4
+        ],
+        [
+         "nivel",
+         16
+        ],
+        [
+         "cuerpo",
+         4
+        ]
+       ],
+       "golpe": [
+        [
+         "clase",
+         4
+        ],
+        [
+         "Mente",
+         8
+        ],
+        [
+         "nivel",
+         3.2
+        ],
+        [
+         "rasgos y moral",
+         0.8
+        ],
+        [
+         "arma",
+         1
+        ]
+       ],
+       "defensa": [
+        [
+         "clase",
+         1
+        ],
+        [
+         "cuerpo",
+         1
+        ]
+       ],
+       "critico": [
+        [
+         "base",
+         0.12
+        ],
+        [
+         "Destreza",
+         0.048
+        ]
+       ],
+       "atributos": {
+        "F": 2,
+        "D": 4,
+        "M": 10
+       },
+       "ventajas": [
+        {
+         "perk": "ambush",
+         "slot": "cuerpo",
+         "item": "Capa de explorador"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "item": "Ganzúas de sombra",
+     "plus": 0,
+     "slot": "complemento",
+     "quita": "Talismán de ajo",
+     "con": {
+      "ficha": {
+       "max": 68,
+       "atk": 17,
+       "def": 1,
+       "every": 1.53,
+       "cool": 0,
+       "dodge": 0.024,
+       "crit": 0.168,
+       "guard": 0,
+       "brace": 0,
+       "mind": 1.2,
+       "first": true,
+       "ranged": true,
+       "ability": "bola"
+      },
+      "quita": 5,
+      "golpesPorSeg": 0.65,
+      "habilidad": {
+       "id": "bola",
+       "nombre": "Bola de fuego",
+       "recarga": 11.7,
+       "recargaBase": 14
+      },
+      "dps": 11.3,
+      "aguante": 77,
+      "desglose": {
+       "vida": [
+        [
+         "clase",
+         48
+        ],
+        [
+         "Fuerza",
+         4
+        ],
+        [
+         "nivel",
+         16
+        ]
+       ],
+       "golpe": [
+        [
+         "clase",
+         4
+        ],
+        [
+         "Mente",
+         8
+        ],
+        [
+         "nivel",
+         3.2
+        ],
+        [
+         "rasgos y moral",
+         0.8
+        ],
+        [
+         "arma",
+         1
+        ]
+       ],
+       "defensa": [
+        [
+         "clase",
+         1
+        ]
+       ],
+       "critico": [
+        [
+         "base",
+         0.12
+        ],
+        [
+         "Destreza",
+         0.048
+        ]
+       ],
+       "atributos": {
+        "F": 2,
+        "D": 4,
+        "M": 10
+       },
+       "ventajas": [
+        {
+         "perk": "ambush",
+         "slot": "complemento",
+         "item": "Ganzúas de sombra"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "item": "Mandoble de Hierronegro",
+     "plus": 0,
+     "slot": "arma",
+     "quita": "Vara de avellano",
+     "con": {
+      "ficha": {
+       "max": 68,
+       "atk": 17.5,
+       "def": 1,
+       "every": 1.53,
+       "cool": 1.19,
+       "dodge": 0.024,
+       "crit": 0.168,
+       "guard": 0,
+       "brace": 0,
+       "mind": 1.25,
+       "first": false,
+       "ranged": true,
+       "ability": "bola"
+      },
+      "quita": 5,
+      "golpesPorSeg": 0.65,
+      "habilidad": {
+       "id": "bola",
+       "nombre": "Bola de fuego",
+       "recarga": 11.2,
+       "recargaBase": 14
+      },
+      "dps": 11.6,
+      "aguante": 77,
+      "desglose": {
+       "vida": [
+        [
+         "clase",
+         48
+        ],
+        [
+         "Fuerza",
+         4
+        ],
+        [
+         "nivel",
+         16
+        ]
+       ],
+       "golpe": [
+        [
+         "clase",
+         4
+        ],
+        [
+         "Mente",
+         8
+        ],
+        [
+         "nivel",
+         3.2
+        ],
+        [
+         "rasgos y moral",
+         0.8
+        ],
+        [
+         "arma",
+         1.5
+        ]
+       ],
+       "defensa": [
+        [
+         "clase",
+         1
+        ]
+       ],
+       "critico": [
+        [
+         "base",
+         0.12
+        ],
+        [
+         "Destreza",
+         0.048
+        ]
+       ],
+       "atributos": {
+        "F": 2,
+        "D": 4,
+        "M": 10
+       },
+       "ventajas": []
+      }
+     }
+    },
+    {
+     "item": "Coraza abollada",
+     "plus": 1,
+     "slot": "cuerpo",
+     "quita": "",
+     "con": {
+      "ficha": {
+       "max": 72,
+       "atk": 17,
+       "def": 3,
+       "every": 1.53,
+       "cool": 1.19,
+       "dodge": 0.024,
+       "crit": 0.168,
+       "guard": 0.15,
+       "brace": 0,
+       "mind": 1.25,
+       "first": false,
+       "ranged": true,
+       "ability": "bola"
+      },
+      "quita": 13,
+      "golpesPorSeg": 0.65,
+      "habilidad": {
+       "id": "bola",
+       "nombre": "Bola de fuego",
+       "recarga": 11.2,
+       "recargaBase": 14
+      },
+      "dps": 11.3,
+      "aguante": 105,
+      "desglose": {
+       "vida": [
+        [
+         "clase",
+         48
+        ],
+        [
+         "Fuerza",
+         4
+        ],
+        [
+         "nivel",
+         16
+        ],
+        [
+         "cuerpo",
+         4
+        ]
+       ],
+       "golpe": [
+        [
+         "clase",
+         4
+        ],
+        [
+         "Mente",
+         8
+        ],
+        [
+         "nivel",
+         3.2
+        ],
+        [
+         "rasgos y moral",
+         0.8
+        ],
+        [
+         "arma",
+         1
+        ]
+       ],
+       "defensa": [
+        [
+         "clase",
+         1
+        ],
+        [
+         "cuerpo",
+         2
+        ]
+       ],
+       "critico": [
+        [
+         "base",
+         0.12
+        ],
+        [
+         "Destreza",
+         0.048
+        ]
+       ],
+       "atributos": {
+        "F": 2,
+        "D": 4,
+        "M": 10
+       },
+       "ventajas": [
+        {
+         "perk": "guard",
+         "slot": "cuerpo",
+         "item": "Coraza abollada"
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "casilda",
+   "name": "Casilda",
+   "cls": "clerigo",
+   "lvl": 5,
+   "attrs": {
+    "F": 6,
+    "D": 3,
+    "M": 9
+   },
+   "traits": [
+    {
+     "id": "leal"
+    }
+   ],
+   "morale": 70,
+   "worn": {
+    "arma": "Espada oxidada",
+    "cuerpo": "Coraza abollada",
+    "complemento": "Colgante de cuarzo"
+   },
+   "ahora": {
+    "ficha": {
+     "max": 83,
+     "atk": 14.7,
+     "def": 3.5,
+     "every": 1.56,
+     "cool": 1.26,
+     "dodge": 0.018,
+     "crit": 0.156,
+     "guard": 0.15,
+     "brace": 0,
+     "mind": 1.21,
+     "first": false,
+     "ranged": false,
+     "ability": "curar"
+    },
+    "quita": 15,
+    "golpesPorSeg": 0.64,
+    "habilidad": {
+     "id": "curar",
+     "nombre": "Curar",
+     "recarga": 9.9,
+     "recargaBase": 12
+    },
+    "dps": 9.5,
+    "aguante": 123,
+    "desglose": {
+     "vida": [
+      [
+       "clase",
+       50
+      ],
+      [
+       "Fuerza",
+       12
+      ],
+      [
+       "nivel",
+       16
+      ],
+      [
+       "cuerpo",
+       2
+      ],
+      [
+       "complemento",
+       3
+      ]
+     ],
+     "golpe": [
+      [
+       "clase",
+       5
+      ],
+      [
+       "Fuerza",
+       2.4
+      ],
+      [
+       "Mente",
+       3.6
+      ],
+      [
+       "nivel",
+       3.2
+      ],
+      [
+       "arma",
+       0.5
+      ]
+     ],
+     "defensa": [
+      [
+       "clase",
+       2
+      ],
+      [
+       "cuerpo",
+       1.5
+      ]
+     ],
+     "critico": [
+      [
+       "base",
+       0.12
+      ],
+      [
+       "Destreza",
+       0.036
+      ]
+     ],
+     "atributos": {
+      "F": 6,
+      "D": 3,
+      "M": 9
+     },
+     "ventajas": [
+      {
+       "perk": "guard",
+       "slot": "cuerpo",
+       "item": "Coraza abollada"
+      }
+     ]
+    }
+   },
+   "sinEquipo": {
+    "ficha": {
+     "max": 78,
+     "atk": 14.2,
+     "def": 2,
+     "every": 1.56,
+     "cool": 1.26,
+     "dodge": 0.018,
+     "crit": 0.156,
+     "guard": 0,
+     "brace": 0,
+     "mind": 1.16,
+     "first": false,
+     "ranged": false,
+     "ability": "curar"
+    },
+    "quita": 9,
+    "golpesPorSeg": 0.64,
+    "habilidad": {
+     "id": "curar",
+     "nombre": "Curar",
+     "recarga": 10.3,
+     "recargaBase": 12
+    },
+    "dps": 9.2,
+    "aguante": 92,
+    "desglose": {
+     "vida": [
+      [
+       "clase",
+       50
+      ],
+      [
+       "Fuerza",
+       12
+      ],
+      [
+       "nivel",
+       16
+      ]
+     ],
+     "golpe": [
+      [
+       "clase",
+       5
+      ],
+      [
+       "Fuerza",
+       2.4
+      ],
+      [
+       "Mente",
+       3.6
+      ],
+      [
+       "nivel",
+       3.2
+      ]
+     ],
+     "defensa": [
+      [
+       "clase",
+       2
+      ]
+     ],
+     "critico": [
+      [
+       "base",
+       0.12
+      ],
+      [
+       "Destreza",
+       0.036
+      ]
+     ],
+     "atributos": {
+      "F": 6,
+      "D": 3,
+      "M": 9
+     },
+     "ventajas": []
+    }
+   },
+   "cambios": [
+    {
+     "item": "Escudo de la torre",
+     "plus": 0,
+     "slot": "cuerpo",
+     "quita": "Coraza abollada",
+     "con": {
+      "ficha": {
+       "max": 89,
+       "atk": 14.7,
+       "def": 5,
+       "every": 1.56,
+       "cool": 1.26,
+       "dodge": 0.018,
+       "crit": 0.156,
+       "guard": 0.15,
+       "brace": 0,
+       "mind": 1.21,
+       "first": false,
+       "ranged": false,
+       "ability": "curar"
+      },
+      "quita": 20,
+      "golpesPorSeg": 0.64,
+      "habilidad": {
+       "id": "curar",
+       "nombre": "Curar",
+       "recarga": 9.9,
+       "recargaBase": 12
+      },
+      "dps": 9.5,
+      "aguante": 140,
+      "desglose": {
+       "vida": [
+        [
+         "clase",
+         50
+        ],
+        [
+         "Fuerza",
+         12
+        ],
+        [
+         "nivel",
+         16
+        ],
+        [
+         "cuerpo",
+         8
+        ],
+        [
+         "complemento",
+         3
+        ]
+       ],
+       "golpe": [
+        [
+         "clase",
+         5
+        ],
+        [
+         "Fuerza",
+         2.4
+        ],
+        [
+         "Mente",
+         3.6
+        ],
+        [
+         "nivel",
+         3.2
+        ],
+        [
+         "arma",
+         0.5
+        ]
+       ],
+       "defensa": [
+        [
+         "clase",
+         2
+        ],
+        [
+         "cuerpo",
+         3
+        ]
+       ],
+       "critico": [
+        [
+         "base",
+         0.12
+        ],
+        [
+         "Destreza",
+         0.036
+        ]
+       ],
+       "atributos": {
+        "F": 6,
+        "D": 3,
+        "M": 9
+       },
+       "ventajas": [
+        {
+         "perk": "guard",
+         "slot": "cuerpo",
+         "item": "Escudo de la torre"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "item": "Hacha de guerra rúnica",
+     "plus": 0,
+     "slot": "arma",
+     "quita": "Espada oxidada",
+     "con": {
+      "ficha": {
+       "max": 83,
+       "atk": 15.7,
+       "def": 3.5,
+       "every": 1.56,
+       "cool": 1.26,
+       "dodge": 0.018,
+       "crit": 0.256,
+       "guard": 0.15,
+       "brace": 0,
+       "mind": 1.21,
+       "first": false,
+       "ranged": false,
+       "ability": "curar"
+      },
+      "quita": 15,
+      "golpesPorSeg": 0.64,
+      "habilidad": {
+       "id": "curar",
+       "nombre": "Curar",
+       "recarga": 9.9,
+       "recargaBase": 12
+      },
+      "dps": 10.5,
+      "aguante": 123,
+      "desglose": {
+       "vida": [
+        [
+         "clase",
+         50
+        ],
+        [
+         "Fuerza",
+         12
+        ],
+        [
+         "nivel",
+         16
+        ],
+        [
+         "cuerpo",
+         2
+        ],
+        [
+         "complemento",
+         3
+        ]
+       ],
+       "golpe": [
+        [
+         "clase",
+         5
+        ],
+        [
+         "Fuerza",
+         2.4
+        ],
+        [
+         "Mente",
+         3.6
+        ],
+        [
+         "nivel",
+         3.2
+        ],
+        [
+         "arma",
+         1.5
+        ]
+       ],
+       "defensa": [
+        [
+         "clase",
+         2
+        ],
+        [
+         "cuerpo",
+         1.5
+        ]
+       ],
+       "critico": [
+        [
+         "base",
+         0.12
+        ],
+        [
+         "Destreza",
+         0.036
+        ],
+        [
+         "suerte",
+         0.1
+        ]
+       ],
+       "atributos": {
+        "F": 6,
+        "D": 3,
+        "M": 9
+       },
+       "ventajas": [
+        {
+         "perk": "luck",
+         "slot": "arma",
+         "item": "Hacha de guerra rúnica"
+        },
+        {
+         "perk": "guard",
+         "slot": "cuerpo",
+         "item": "Coraza abollada"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "item": "Amuleto de hueso",
+     "plus": 0,
+     "slot": "complemento",
+     "quita": "Colgante de cuarzo",
+     "con": {
+      "ficha": {
+       "max": 80,
+       "atk": 14.7,
+       "def": 3.5,
+       "every": 1.56,
+       "cool": 1.26,
+       "dodge": 0.018,
+       "crit": 0.156,
+       "guard": 0.15,
+       "brace": 0.4,
+       "mind": 1.16,
+       "first": false,
+       "ranged": false,
+       "ability": "curar"
+      },
+      "quita": 15,
+      "golpesPorSeg": 0.64,
+      "habilidad": {
+       "id": "curar",
+       "nombre": "Curar",
+       "recarga": 10.3,
+       "recargaBase": 12
+      },
+      "dps": 9.5,
+      "aguante": 119,
+      "desglose": {
+       "vida": [
+        [
+         "clase",
+         50
+        ],
+        [
+         "Fuerza",
+         12
+        ],
+        [
+         "nivel",
+         16
+        ],
+        [
+         "cuerpo",
+         2
+        ]
+       ],
+       "golpe": [
+        [
+         "clase",
+         5
+        ],
+        [
+         "Fuerza",
+         2.4
+        ],
+        [
+         "Mente",
+         3.6
+        ],
+        [
+         "nivel",
+         3.2
+        ],
+        [
+         "arma",
+         0.5
+        ]
+       ],
+       "defensa": [
+        [
+         "clase",
+         2
+        ],
+        [
+         "cuerpo",
+         1.5
+        ]
+       ],
+       "critico": [
+        [
+         "base",
+         0.12
+        ],
+        [
+         "Destreza",
+         0.036
+        ]
+       ],
+       "atributos": {
+        "F": 6,
+        "D": 3,
+        "M": 9
+       },
+       "ventajas": [
+        {
+         "perk": "guard",
+         "slot": "cuerpo",
+         "item": "Coraza abollada"
+        },
+        {
+         "perk": "ward",
+         "slot": "complemento",
+         "item": "Amuleto de hueso"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "item": "Varita de serbal",
+     "plus": 0,
+     "slot": "arma",
+     "quita": "Espada oxidada",
+     "con": {
+      "ficha": {
+       "max": 83,
+       "atk": 15.2,
+       "def": 3.5,
+       "every": 1.56,
+       "cool": 1.26,
+       "dodge": 0.018,
+       "crit": 0.156,
+       "guard": 0.15,
+       "brace": 0,
+       "mind": 1.21,
+       "first": false,
+       "ranged": false,
+       "ability": "curar"
+      },
+      "quita": 15,
+      "golpesPorSeg": 0.64,
+      "habilidad": {
+       "id": "curar",
+       "nombre": "Curar",
+       "recarga": 9.9,
+       "recargaBase": 12
+      },
+      "dps": 9.8,
+      "aguante": 123,
+      "desglose": {
+       "vida": [
+        [
+         "clase",
+         50
+        ],
+        [
+         "Fuerza",
+         12
+        ],
+        [
+         "nivel",
+         16
+        ],
+        [
+         "cuerpo",
+         2
+        ],
+        [
+         "complemento",
+         3
+        ]
+       ],
+       "golpe": [
+        [
+         "clase",
+         5
+        ],
+        [
+         "Fuerza",
+         2.4
+        ],
+        [
+         "Mente",
+         3.6
+        ],
+        [
+         "nivel",
+         3.2
+        ],
+        [
+         "arma",
+         1
+        ]
+       ],
+       "defensa": [
+        [
+         "clase",
+         2
+        ],
+        [
+         "cuerpo",
+         1.5
+        ]
+       ],
+       "critico": [
+        [
+         "base",
+         0.12
+        ],
+        [
+         "Destreza",
+         0.036
+        ]
+       ],
+       "atributos": {
+        "F": 6,
+        "D": 3,
+        "M": 9
+       },
+       "ventajas": [
+        {
+         "perk": "guard",
+         "slot": "cuerpo",
+         "item": "Coraza abollada"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "item": "Capa de explorador",
+     "plus": 0,
+     "slot": "cuerpo",
+     "quita": "Coraza abollada",
+     "con": {
+      "ficha": {
+       "max": 85,
+       "atk": 14.7,
+       "def": 3,
+       "every": 1.56,
+       "cool": 0,
+       "dodge": 0.018,
+       "crit": 0.156,
+       "guard": 0,
+       "brace": 0,
+       "mind": 1.21,
+       "first": true,
+       "ranged": false,
+       "ability": "curar"
+      },
+      "quita": 13,
+      "golpesPorSeg": 0.64,
+      "habilidad": {
+       "id": "curar",
+       "nombre": "Curar",
+       "recarga": 9.9,
+       "recargaBase": 12
+      },
+      "dps": 9.5,
+      "aguante": 105,
+      "desglose": {
+       "vida": [
+        [
+         "clase",
+         50
+        ],
+        [
+         "Fuerza",
+         12
+        ],
+        [
+         "nivel",
+         16
+        ],
+        [
+         "cuerpo",
+         4
+        ],
+        [
+         "complemento",
+         3
+        ]
+       ],
+       "golpe": [
+        [
+         "clase",
+         5
+        ],
+        [
+         "Fuerza",
+         2.4
+        ],
+        [
+         "Mente",
+         3.6
+        ],
+        [
+         "nivel",
+         3.2
+        ],
+        [
+         "arma",
+         0.5
+        ]
+       ],
+       "defensa": [
+        [
+         "clase",
+         2
+        ],
+        [
+         "cuerpo",
+         1
+        ]
+       ],
+       "critico": [
+        [
+         "base",
+         0.12
+        ],
+        [
+         "Destreza",
+         0.036
+        ]
+       ],
+       "atributos": {
+        "F": 6,
+        "D": 3,
+        "M": 9
+       },
+       "ventajas": [
+        {
+         "perk": "ambush",
+         "slot": "cuerpo",
+         "item": "Capa de explorador"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "item": "Ganzúas de sombra",
+     "plus": 0,
+     "slot": "complemento",
+     "quita": "Colgante de cuarzo",
+     "con": {
+      "ficha": {
+       "max": 80,
+       "atk": 14.7,
+       "def": 3.5,
+       "every": 1.56,
+       "cool": 0,
+       "dodge": 0.018,
+       "crit": 0.156,
+       "guard": 0.15,
+       "brace": 0,
+       "mind": 1.16,
+       "first": true,
+       "ranged": false,
+       "ability": "curar"
+      },
+      "quita": 15,
+      "golpesPorSeg": 0.64,
+      "habilidad": {
+       "id": "curar",
+       "nombre": "Curar",
+       "recarga": 10.3,
+       "recargaBase": 12
+      },
+      "dps": 9.5,
+      "aguante": 119,
+      "desglose": {
+       "vida": [
+        [
+         "clase",
+         50
+        ],
+        [
+         "Fuerza",
+         12
+        ],
+        [
+         "nivel",
+         16
+        ],
+        [
+         "cuerpo",
+         2
+        ]
+       ],
+       "golpe": [
+        [
+         "clase",
+         5
+        ],
+        [
+         "Fuerza",
+         2.4
+        ],
+        [
+         "Mente",
+         3.6
+        ],
+        [
+         "nivel",
+         3.2
+        ],
+        [
+         "arma",
+         0.5
+        ]
+       ],
+       "defensa": [
+        [
+         "clase",
+         2
+        ],
+        [
+         "cuerpo",
+         1.5
+        ]
+       ],
+       "critico": [
+        [
+         "base",
+         0.12
+        ],
+        [
+         "Destreza",
+         0.036
+        ]
+       ],
+       "atributos": {
+        "F": 6,
+        "D": 3,
+        "M": 9
+       },
+       "ventajas": [
+        {
+         "perk": "guard",
+         "slot": "cuerpo",
+         "item": "Coraza abollada"
+        },
+        {
+         "perk": "ambush",
+         "slot": "complemento",
+         "item": "Ganzúas de sombra"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "item": "Mandoble de Hierronegro",
+     "plus": 0,
+     "slot": "arma",
+     "quita": "Espada oxidada",
+     "con": {
+      "ficha": {
+       "max": 83,
+       "atk": 15.7,
+       "def": 3.5,
+       "every": 1.56,
+       "cool": 1.26,
+       "dodge": 0.018,
+       "crit": 0.156,
+       "guard": 0.15,
+       "brace": 0,
+       "mind": 1.21,
+       "first": false,
+       "ranged": false,
+       "ability": "curar"
+      },
+      "quita": 15,
+      "golpesPorSeg": 0.64,
+      "habilidad": {
+       "id": "curar",
+       "nombre": "Curar",
+       "recarga": 9.9,
+       "recargaBase": 12
+      },
+      "dps": 10.2,
+      "aguante": 123,
+      "desglose": {
+       "vida": [
+        [
+         "clase",
+         50
+        ],
+        [
+         "Fuerza",
+         12
+        ],
+        [
+         "nivel",
+         16
+        ],
+        [
+         "cuerpo",
+         2
+        ],
+        [
+         "complemento",
+         3
+        ]
+       ],
+       "golpe": [
+        [
+         "clase",
+         5
+        ],
+        [
+         "Fuerza",
+         2.4
+        ],
+        [
+         "Mente",
+         3.6
+        ],
+        [
+         "nivel",
+         3.2
+        ],
+        [
+         "arma",
+         1.5
+        ]
+       ],
+       "defensa": [
+        [
+         "clase",
+         2
+        ],
+        [
+         "cuerpo",
+         1.5
+        ]
+       ],
+       "critico": [
+        [
+         "base",
+         0.12
+        ],
+        [
+         "Destreza",
+         0.036
+        ]
+       ],
+       "atributos": {
+        "F": 6,
+        "D": 3,
+        "M": 9
+       },
+       "ventajas": [
+        {
+         "perk": "guard",
+         "slot": "cuerpo",
+         "item": "Coraza abollada"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "item": "Coraza abollada",
+     "plus": 1,
+     "slot": "cuerpo",
+     "quita": "Coraza abollada",
+     "con": {
+      "ficha": {
+       "max": 85,
+       "atk": 14.7,
+       "def": 4,
+       "every": 1.56,
+       "cool": 1.26,
+       "dodge": 0.018,
+       "crit": 0.156,
+       "guard": 0.15,
+       "brace": 0,
+       "mind": 1.21,
+       "first": false,
+       "ranged": false,
+       "ability": "curar"
+      },
+      "quita": 17,
+      "golpesPorSeg": 0.64,
+      "habilidad": {
+       "id": "curar",
+       "nombre": "Curar",
+       "recarga": 9.9,
+       "recargaBase": 12
+      },
+      "dps": 9.5,
+      "aguante": 129,
+      "desglose": {
+       "vida": [
+        [
+         "clase",
+         50
+        ],
+        [
+         "Fuerza",
+         12
+        ],
+        [
+         "nivel",
+         16
+        ],
+        [
+         "cuerpo",
+         4
+        ],
+        [
+         "complemento",
+         3
+        ]
+       ],
+       "golpe": [
+        [
+         "clase",
+         5
+        ],
+        [
+         "Fuerza",
+         2.4
+        ],
+        [
+         "Mente",
+         3.6
+        ],
+        [
+         "nivel",
+         3.2
+        ],
+        [
+         "arma",
+         0.5
+        ]
+       ],
+       "defensa": [
+        [
+         "clase",
+         2
+        ],
+        [
+         "cuerpo",
+         2
+        ]
+       ],
+       "critico": [
+        [
+         "base",
+         0.12
+        ],
+        [
+         "Destreza",
+         0.036
+        ]
+       ],
+       "atributos": {
+        "F": 6,
+        "D": 3,
+        "M": 9
+       },
+       "ventajas": [
+        {
+         "perk": "guard",
+         "slot": "cuerpo",
+         "item": "Coraza abollada"
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "bruno",
+   "name": "Bruno",
+   "cls": "picaro",
+   "lvl": 5,
+   "attrs": {
+    "F": 4,
+    "D": 10,
+    "M": 3
+   },
+   "traits": [
+    {
+     "id": "afortunado"
+    }
+   ],
+   "morale": 70,
+   "worn": {
+    "arma": "Espada oxidada",
+    "complemento": "Ganzúas de latón"
+   },
+   "ahora": {
+    "ficha": {
+     "max": 70,
+     "atk": 10.2,
+     "def": 1,
+     "every": 0.9,
+     "cool": 0.54,
+     "dodge": 0.06,
+     "crit": 0.27,
+     "guard": 0,
+     "brace": 0,
+     "mind": 0.92,
+     "first": false,
+     "ranged": false,
+     "ability": "punalada"
+    },
+    "quita": 5,
+    "golpesPorSeg": 1.11,
+    "habilidad": {
+     "id": "punalada",
+     "nombre": "Puñalada",
+     "recarga": 10.9,
+     "recargaBase": 10
+    },
+    "dps": 11.9,
+    "aguante": 83,
+    "desglose": {
+     "vida": [
+      [
+       "clase",
+       46
+      ],
+      [
+       "Fuerza",
+       8
+      ],
+      [
+       "nivel",
+       16
+      ]
+     ],
+     "golpe": [
+      [
+       "clase",
+       2
+      ],
+      [
+       "Fuerza",
+       1.6
+      ],
+      [
+       "Destreza",
+       2.4
+      ],
+      [
+       "nivel",
+       3.2
+      ],
+      [
+       "arma",
+       0.5
+      ],
+      [
+       "complemento",
+       0.5
+      ]
+     ],
+     "defensa": [
+      [
+       "clase",
+       1
+      ]
+     ],
+     "critico": [
+      [
+       "base",
+       0.12
+      ],
+      [
+       "Destreza",
+       0.12
+      ],
+      [
+       "complemento",
+       0.03
+      ]
+     ],
+     "atributos": {
+      "F": 4,
+      "D": 10,
+      "M": 3
+     },
+     "ventajas": []
+    }
+   },
+   "sinEquipo": {
+    "ficha": {
+     "max": 70,
+     "atk": 9.2,
+     "def": 1,
+     "every": 0.9,
+     "cool": 0.54,
+     "dodge": 0.06,
+     "crit": 0.24,
+     "guard": 0,
+     "brace": 0,
+     "mind": 0.92,
+     "first": false,
+     "ranged": false,
+     "ability": "punalada"
+    },
+    "quita": 5,
+    "golpesPorSeg": 1.11,
+    "habilidad": {
+     "id": "punalada",
+     "nombre": "Puñalada",
+     "recarga": 10.9,
+     "recargaBase": 10
+    },
+    "dps": 10.6,
+    "aguante": 83,
+    "desglose": {
+     "vida": [
+      [
+       "clase",
+       46
+      ],
+      [
+       "Fuerza",
+       8
+      ],
+      [
+       "nivel",
+       16
+      ]
+     ],
+     "golpe": [
+      [
+       "clase",
+       2
+      ],
+      [
+       "Fuerza",
+       1.6
+      ],
+      [
+       "Destreza",
+       2.4
+      ],
+      [
+       "nivel",
+       3.2
+      ]
+     ],
+     "defensa": [
+      [
+       "clase",
+       1
+      ]
+     ],
+     "critico": [
+      [
+       "base",
+       0.12
+      ],
+      [
+       "Destreza",
+       0.12
+      ]
+     ],
+     "atributos": {
+      "F": 4,
+      "D": 10,
+      "M": 3
+     },
+     "ventajas": []
+    }
+   },
+   "cambios": [
+    {
+     "item": "Escudo de la torre",
+     "plus": 0,
+     "slot": "cuerpo",
+     "quita": "",
+     "con": {
+      "ficha": {
+       "max": 78,
+       "atk": 10.2,
+       "def": 4,
+       "every": 0.9,
+       "cool": 0.54,
+       "dodge": 0.06,
+       "crit": 0.27,
+       "guard": 0.15,
+       "brace": 0,
+       "mind": 0.92,
+       "first": false,
+       "ranged": false,
+       "ability": "punalada"
+      },
+      "quita": 17,
+      "golpesPorSeg": 1.11,
+      "habilidad": {
+       "id": "punalada",
+       "nombre": "Puñalada",
+       "recarga": 10.9,
+       "recargaBase": 10
+      },
+      "dps": 11.9,
+      "aguante": 124,
+      "desglose": {
+       "vida": [
+        [
+         "clase",
+         46
+        ],
+        [
+         "Fuerza",
+         8
+        ],
+        [
+         "nivel",
+         16
+        ],
+        [
+         "cuerpo",
+         8
+        ]
+       ],
+       "golpe": [
+        [
+         "clase",
+         2
+        ],
+        [
+         "Fuerza",
+         1.6
+        ],
+        [
+         "Destreza",
+         2.4
+        ],
+        [
+         "nivel",
+         3.2
+        ],
+        [
+         "arma",
+         0.5
+        ],
+        [
+         "complemento",
+         0.5
+        ]
+       ],
+       "defensa": [
+        [
+         "clase",
+         1
+        ],
+        [
+         "cuerpo",
+         3
+        ]
+       ],
+       "critico": [
+        [
+         "base",
+         0.12
+        ],
+        [
+         "Destreza",
+         0.12
+        ],
+        [
+         "complemento",
+         0.03
+        ]
+       ],
+       "atributos": {
+        "F": 4,
+        "D": 10,
+        "M": 3
+       },
+       "ventajas": [
+        {
+         "perk": "guard",
+         "slot": "cuerpo",
+         "item": "Escudo de la torre"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "item": "Hacha de guerra rúnica",
+     "plus": 0,
+     "slot": "arma",
+     "quita": "Espada oxidada",
+     "con": {
+      "ficha": {
+       "max": 70,
+       "atk": 11.2,
+       "def": 1,
+       "every": 0.9,
+       "cool": 0.54,
+       "dodge": 0.06,
+       "crit": 0.37,
+       "guard": 0,
+       "brace": 0,
+       "mind": 0.92,
+       "first": false,
+       "ranged": false,
+       "ability": "punalada"
+      },
+      "quita": 5,
+      "golpesPorSeg": 1.11,
+      "habilidad": {
+       "id": "punalada",
+       "nombre": "Puñalada",
+       "recarga": 10.9,
+       "recargaBase": 10
+      },
+      "dps": 13.6,
+      "aguante": 83,
+      "desglose": {
+       "vida": [
+        [
+         "clase",
+         46
+        ],
+        [
+         "Fuerza",
+         8
+        ],
+        [
+         "nivel",
+         16
+        ]
+       ],
+       "golpe": [
+        [
+         "clase",
+         2
+        ],
+        [
+         "Fuerza",
+         1.6
+        ],
+        [
+         "Destreza",
+         2.4
+        ],
+        [
+         "nivel",
+         3.2
+        ],
+        [
+         "arma",
+         1.5
+        ],
+        [
+         "complemento",
+         0.5
+        ]
+       ],
+       "defensa": [
+        [
+         "clase",
+         1
+        ]
+       ],
+       "critico": [
+        [
+         "base",
+         0.12
+        ],
+        [
+         "Destreza",
+         0.12
+        ],
+        [
+         "complemento",
+         0.03
+        ],
+        [
+         "suerte",
+         0.1
+        ]
+       ],
+       "atributos": {
+        "F": 4,
+        "D": 10,
+        "M": 3
+       },
+       "ventajas": [
+        {
+         "perk": "luck",
+         "slot": "arma",
+         "item": "Hacha de guerra rúnica"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "item": "Amuleto de hueso",
+     "plus": 0,
+     "slot": "complemento",
+     "quita": "Ganzúas de latón",
+     "con": {
+      "ficha": {
+       "max": 70,
+       "atk": 9.7,
+       "def": 1,
+       "every": 0.9,
+       "cool": 0.54,
+       "dodge": 0.06,
+       "crit": 0.24,
+       "guard": 0,
+       "brace": 0.4,
+       "mind": 0.92,
+       "first": false,
+       "ranged": false,
+       "ability": "punalada"
+      },
+      "quita": 5,
+      "golpesPorSeg": 1.11,
+      "habilidad": {
+       "id": "punalada",
+       "nombre": "Puñalada",
+       "recarga": 10.9,
+       "recargaBase": 10
+      },
+      "dps": 11.2,
+      "aguante": 83,
+      "desglose": {
+       "vida": [
+        [
+         "clase",
+         46
+        ],
+        [
+         "Fuerza",
+         8
+        ],
+        [
+         "nivel",
+         16
+        ]
+       ],
+       "golpe": [
+        [
+         "clase",
+         2
+        ],
+        [
+         "Fuerza",
+         1.6
+        ],
+        [
+         "Destreza",
+         2.4
+        ],
+        [
+         "nivel",
+         3.2
+        ],
+        [
+         "arma",
+         0.5
+        ]
+       ],
+       "defensa": [
+        [
+         "clase",
+         1
+        ]
+       ],
+       "critico": [
+        [
+         "base",
+         0.12
+        ],
+        [
+         "Destreza",
+         0.12
+        ]
+       ],
+       "atributos": {
+        "F": 4,
+        "D": 10,
+        "M": 3
+       },
+       "ventajas": [
+        {
+         "perk": "ward",
+         "slot": "complemento",
+         "item": "Amuleto de hueso"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "item": "Varita de serbal",
+     "plus": 0,
+     "slot": "arma",
+     "quita": "Espada oxidada",
+     "con": {
+      "ficha": {
+       "max": 70,
+       "atk": 10.7,
+       "def": 1,
+       "every": 0.9,
+       "cool": 0.54,
+       "dodge": 0.06,
+       "crit": 0.27,
+       "guard": 0,
+       "brace": 0,
+       "mind": 0.92,
+       "first": false,
+       "ranged": false,
+       "ability": "punalada"
+      },
+      "quita": 5,
+      "golpesPorSeg": 1.11,
+      "habilidad": {
+       "id": "punalada",
+       "nombre": "Puñalada",
+       "recarga": 10.9,
+       "recargaBase": 10
+      },
+      "dps": 12.5,
+      "aguante": 83,
+      "desglose": {
+       "vida": [
+        [
+         "clase",
+         46
+        ],
+        [
+         "Fuerza",
+         8
+        ],
+        [
+         "nivel",
+         16
+        ]
+       ],
+       "golpe": [
+        [
+         "clase",
+         2
+        ],
+        [
+         "Fuerza",
+         1.6
+        ],
+        [
+         "Destreza",
+         2.4
+        ],
+        [
+         "nivel",
+         3.2
+        ],
+        [
+         "arma",
+         1
+        ],
+        [
+         "complemento",
+         0.5
+        ]
+       ],
+       "defensa": [
+        [
+         "clase",
+         1
+        ]
+       ],
+       "critico": [
+        [
+         "base",
+         0.12
+        ],
+        [
+         "Destreza",
+         0.12
+        ],
+        [
+         "complemento",
+         0.03
+        ]
+       ],
+       "atributos": {
+        "F": 4,
+        "D": 10,
+        "M": 3
+       },
+       "ventajas": []
+      }
+     }
+    },
+    {
+     "item": "Capa de explorador",
+     "plus": 0,
+     "slot": "cuerpo",
+     "quita": "",
+     "con": {
+      "ficha": {
+       "max": 74,
+       "atk": 10.2,
+       "def": 2,
+       "every": 0.9,
+       "cool": 0,
+       "dodge": 0.06,
+       "crit": 0.27,
+       "guard": 0,
+       "brace": 0,
+       "mind": 0.92,
+       "first": true,
+       "ranged": false,
+       "ability": "punalada"
+      },
+      "quita": 9,
+      "golpesPorSeg": 1.11,
+      "habilidad": {
+       "id": "punalada",
+       "nombre": "Puñalada",
+       "recarga": 10.9,
+       "recargaBase": 10
+      },
+      "dps": 11.9,
+      "aguante": 91,
+      "desglose": {
+       "vida": [
+        [
+         "clase",
+         46
+        ],
+        [
+         "Fuerza",
+         8
+        ],
+        [
+         "nivel",
+         16
+        ],
+        [
+         "cuerpo",
+         4
+        ]
+       ],
+       "golpe": [
+        [
+         "clase",
+         2
+        ],
+        [
+         "Fuerza",
+         1.6
+        ],
+        [
+         "Destreza",
+         2.4
+        ],
+        [
+         "nivel",
+         3.2
+        ],
+        [
+         "arma",
+         0.5
+        ],
+        [
+         "complemento",
+         0.5
+        ]
+       ],
+       "defensa": [
+        [
+         "clase",
+         1
+        ],
+        [
+         "cuerpo",
+         1
+        ]
+       ],
+       "critico": [
+        [
+         "base",
+         0.12
+        ],
+        [
+         "Destreza",
+         0.12
+        ],
+        [
+         "complemento",
+         0.03
+        ]
+       ],
+       "atributos": {
+        "F": 4,
+        "D": 10,
+        "M": 3
+       },
+       "ventajas": [
+        {
+         "perk": "ambush",
+         "slot": "cuerpo",
+         "item": "Capa de explorador"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "item": "Ganzúas de sombra",
+     "plus": 0,
+     "slot": "complemento",
+     "quita": "Ganzúas de latón",
+     "con": {
+      "ficha": {
+       "max": 70,
+       "atk": 9.7,
+       "def": 1,
+       "every": 0.9,
+       "cool": 0,
+       "dodge": 0.06,
+       "crit": 0.24,
+       "guard": 0,
+       "brace": 0,
+       "mind": 0.92,
+       "first": true,
+       "ranged": false,
+       "ability": "punalada"
+      },
+      "quita": 5,
+      "golpesPorSeg": 1.11,
+      "habilidad": {
+       "id": "punalada",
+       "nombre": "Puñalada",
+       "recarga": 10.9,
+       "recargaBase": 10
+      },
+      "dps": 11.2,
+      "aguante": 83,
+      "desglose": {
+       "vida": [
+        [
+         "clase",
+         46
+        ],
+        [
+         "Fuerza",
+         8
+        ],
+        [
+         "nivel",
+         16
+        ]
+       ],
+       "golpe": [
+        [
+         "clase",
+         2
+        ],
+        [
+         "Fuerza",
+         1.6
+        ],
+        [
+         "Destreza",
+         2.4
+        ],
+        [
+         "nivel",
+         3.2
+        ],
+        [
+         "arma",
+         0.5
+        ]
+       ],
+       "defensa": [
+        [
+         "clase",
+         1
+        ]
+       ],
+       "critico": [
+        [
+         "base",
+         0.12
+        ],
+        [
+         "Destreza",
+         0.12
+        ]
+       ],
+       "atributos": {
+        "F": 4,
+        "D": 10,
+        "M": 3
+       },
+       "ventajas": [
+        {
+         "perk": "ambush",
+         "slot": "complemento",
+         "item": "Ganzúas de sombra"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "item": "Mandoble de Hierronegro",
+     "plus": 0,
+     "slot": "arma",
+     "quita": "Espada oxidada",
+     "con": {
+      "ficha": {
+       "max": 70,
+       "atk": 11.2,
+       "def": 1,
+       "every": 0.9,
+       "cool": 0.54,
+       "dodge": 0.06,
+       "crit": 0.27,
+       "guard": 0,
+       "brace": 0,
+       "mind": 0.92,
+       "first": false,
+       "ranged": false,
+       "ability": "punalada"
+      },
+      "quita": 5,
+      "golpesPorSeg": 1.11,
+      "habilidad": {
+       "id": "punalada",
+       "nombre": "Puñalada",
+       "recarga": 10.9,
+       "recargaBase": 10
+      },
+      "dps": 13.1,
+      "aguante": 83,
+      "desglose": {
+       "vida": [
+        [
+         "clase",
+         46
+        ],
+        [
+         "Fuerza",
+         8
+        ],
+        [
+         "nivel",
+         16
+        ]
+       ],
+       "golpe": [
+        [
+         "clase",
+         2
+        ],
+        [
+         "Fuerza",
+         1.6
+        ],
+        [
+         "Destreza",
+         2.4
+        ],
+        [
+         "nivel",
+         3.2
+        ],
+        [
+         "arma",
+         1.5
+        ],
+        [
+         "complemento",
+         0.5
+        ]
+       ],
+       "defensa": [
+        [
+         "clase",
+         1
+        ]
+       ],
+       "critico": [
+        [
+         "base",
+         0.12
+        ],
+        [
+         "Destreza",
+         0.12
+        ],
+        [
+         "complemento",
+         0.03
+        ]
+       ],
+       "atributos": {
+        "F": 4,
+        "D": 10,
+        "M": 3
+       },
+       "ventajas": []
+      }
+     }
+    },
+    {
+     "item": "Coraza abollada",
+     "plus": 1,
+     "slot": "cuerpo",
+     "quita": "",
+     "con": {
+      "ficha": {
+       "max": 74,
+       "atk": 10.2,
+       "def": 3,
+       "every": 0.9,
+       "cool": 0.54,
+       "dodge": 0.06,
+       "crit": 0.27,
+       "guard": 0.15,
+       "brace": 0,
+       "mind": 0.92,
+       "first": false,
+       "ranged": false,
+       "ability": "punalada"
+      },
+      "quita": 13,
+      "golpesPorSeg": 1.11,
+      "habilidad": {
+       "id": "punalada",
+       "nombre": "Puñalada",
+       "recarga": 10.9,
+       "recargaBase": 10
+      },
+      "dps": 11.9,
+      "aguante": 112,
+      "desglose": {
+       "vida": [
+        [
+         "clase",
+         46
+        ],
+        [
+         "Fuerza",
+         8
+        ],
+        [
+         "nivel",
+         16
+        ],
+        [
+         "cuerpo",
+         4
+        ]
+       ],
+       "golpe": [
+        [
+         "clase",
+         2
+        ],
+        [
+         "Fuerza",
+         1.6
+        ],
+        [
+         "Destreza",
+         2.4
+        ],
+        [
+         "nivel",
+         3.2
+        ],
+        [
+         "arma",
+         0.5
+        ],
+        [
+         "complemento",
+         0.5
+        ]
+       ],
+       "defensa": [
+        [
+         "clase",
+         1
+        ],
+        [
+         "cuerpo",
+         2
+        ]
+       ],
+       "critico": [
+        [
+         "base",
+         0.12
+        ],
+        [
+         "Destreza",
+         0.12
+        ],
+        [
+         "complemento",
+         0.03
+        ]
+       ],
+       "atributos": {
+        "F": 4,
+        "D": 10,
+        "M": 3
+       },
+       "ventajas": [
+        {
+         "perk": "guard",
+         "slot": "cuerpo",
+         "item": "Coraza abollada"
+        }
+       ]
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "piezas": [
+  {
+   "item": "Escudo de la torre",
+   "icon": "escudo",
+   "rarity": 3,
+   "plus": 0,
+   "slot": "cuerpo",
+   "bonus": {
+    "Combate": 2,
+    "Supervivencia": 1
+   },
+   "perk": "guard",
+   "da": {
+    "defensa": 3,
+    "vida": 8
+   }
+  },
+  {
+   "item": "Hacha de guerra rúnica",
+   "icon": "hacha",
+   "rarity": 3,
+   "plus": 0,
+   "slot": "arma",
+   "bonus": {
+    "Combate": 2,
+    "Supervivencia": 1
+   },
+   "perk": "luck",
+   "da": {
+    "golpe": 1.5
+   }
+  },
+  {
+   "item": "Amuleto de hueso",
+   "icon": "amuleto",
+   "rarity": 2,
+   "plus": 0,
+   "slot": "complemento",
+   "bonus": {
+    "Arcano": 1
+   },
+   "perk": "ward",
+   "da": {}
+  },
+  {
+   "item": "Varita de serbal",
+   "icon": "varita",
+   "rarity": 2,
+   "plus": 0,
+   "slot": "arma",
+   "bonus": {
+    "Arcano": 2
+   },
+   "perk": null,
+   "da": {
+    "golpe": 1
+   }
+  },
+  {
+   "item": "Capa de explorador",
+   "icon": "capa",
+   "rarity": 2,
+   "plus": 0,
+   "slot": "cuerpo",
+   "bonus": {
+    "Supervivencia": 1
+   },
+   "perk": "ambush",
+   "da": {
+    "defensa": 1,
+    "vida": 4
+   }
+  },
+  {
+   "item": "Ganzúas de sombra",
+   "icon": "ganzua",
+   "rarity": 3,
+   "plus": 0,
+   "slot": "complemento",
+   "bonus": {
+    "Trampas": 3
+   },
+   "perk": "ambush",
+   "da": {}
+  },
+  {
+   "item": "Mandoble de Hierronegro",
+   "icon": "espada",
+   "rarity": 3,
+   "plus": 0,
+   "slot": "arma",
+   "bonus": {
+    "Combate": 3
+   },
+   "perk": null,
+   "da": {
+    "golpe": 1.5
+   }
+  },
+  {
+   "item": "Coraza abollada",
+   "icon": "coraza",
+   "rarity": 0,
+   "plus": 1,
+   "slot": "cuerpo",
+   "bonus": {},
+   "perk": "guard",
+   "da": {
+    "defensa": 2,
+    "vida": 4
+   }
+  },
+  {
+   "item": "Espada de soldado",
+   "icon": "espada",
+   "rarity": 1,
+   "plus": 0,
+   "slot": "arma",
+   "bonus": {
+    "Combate": 1,
+    "Supervivencia": 1
+   },
+   "perk": null,
+   "da": {
+    "golpe": 1
+   }
+  },
+  {
+   "item": "Cota de anillas",
+   "icon": "coraza",
+   "rarity": 1,
+   "plus": 0,
+   "slot": "cuerpo",
+   "bonus": {
+    "Combate": 1,
+    "Supervivencia": 1
+   },
+   "perk": null,
+   "da": {
+    "defensa": 2.5,
+    "vida": 6
+   }
+  },
+  {
+   "item": "Botas remendadas",
+   "icon": "botas",
+   "rarity": 0,
+   "plus": 0,
+   "slot": "complemento",
+   "bonus": {
+    "Supervivencia": 1
+   },
+   "perk": null,
+   "da": {
+    "vida": 3
+   }
+  },
+  {
+   "item": "Vara de avellano",
+   "icon": "varita",
+   "rarity": 1,
+   "plus": 0,
+   "slot": "arma",
+   "bonus": {
+    "Arcano": 1,
+    "Combate": 1
+   },
+   "perk": null,
+   "da": {
+    "golpe": 1
+   }
+  },
+  {
+   "item": "Talismán de ajo",
+   "icon": "amuleto",
+   "rarity": 0,
+   "plus": 0,
+   "slot": "complemento",
+   "bonus": {
+    "Arcano": 1
+   },
+   "perk": null,
+   "da": {
+    "mente": 0.05
+   }
+  },
+  {
+   "item": "Espada oxidada",
+   "icon": "espada",
+   "rarity": 0,
+   "plus": 0,
+   "slot": "arma",
+   "bonus": {
+    "Combate": 1
+   },
+   "perk": null,
+   "da": {
+    "golpe": 0.5
+   }
+  },
+  {
+   "item": "Coraza abollada",
+   "icon": "coraza",
+   "rarity": 0,
+   "plus": 0,
+   "slot": "cuerpo",
+   "bonus": {},
+   "perk": "guard",
+   "da": {
+    "defensa": 1.5,
+    "vida": 2
+   }
+  },
+  {
+   "item": "Colgante de cuarzo",
+   "icon": "amuleto",
+   "rarity": 1,
+   "plus": 0,
+   "slot": "complemento",
+   "bonus": {
+    "Arcano": 1,
+    "Supervivencia": 1
+   },
+   "perk": null,
+   "da": {
+    "mente": 0.05,
+    "vida": 3
+   }
+  },
+  {
+   "item": "Espada oxidada",
+   "icon": "espada",
+   "rarity": 0,
+   "plus": 0,
+   "slot": "arma",
+   "bonus": {
+    "Combate": 1
+   },
+   "perk": null,
+   "da": {
+    "golpe": 0.5
+   }
+  },
+  {
+   "item": "Ganzúas de latón",
+   "icon": "ganzua",
+   "rarity": 1,
+   "plus": 0,
+   "slot": "complemento",
+   "bonus": {
+    "Trampas": 1,
+    "Combate": 1
+   },
+   "perk": null,
+   "da": {
+    "critico": 0.03,
+    "golpe": 0.5
+   }
+  }
+ ],
+ "constantes": {
+  "MISS": 0.05,
+  "DEF_SCALE": 20,
+  "guard": 0.15,
+  "luck": 0.1,
+  "ward": 0.4
+ }
+}

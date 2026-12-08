@@ -12809,6 +12809,7 @@ div.item-count {
   list-style: none;
 }
 .tc-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -13466,4 +13467,199 @@ div.item-count {
     right: 8px;
     max-height: calc(100% - 16px);
   }
+}
+
+/* ---------- La ficha de combate (T2.3, solo con Beta) ---------- */
+.ficha-sec {
+  margin: 4px 0 0;
+  font: var(--t-m) / 1.2 var(--pixel);
+  font-weight: 400;
+  color: var(--rust);
+}
+.ficha-sec small {
+  font: var(--t-s) var(--body);
+  color: var(--text-soft);
+}
+.attr-sirve {
+  font-style: normal;
+  font-size: var(--t-s);
+  line-height: 1.15;
+  text-align: center;
+  color: var(--text-soft);
+}
+.ficha-combate {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.combate-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.combate-cifra {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-height: 58px;
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  box-shadow: 0 0 0 2px var(--tan);
+  color: inherit;
+  cursor: pointer;
+}
+.combate-cifra.is-sel {
+  box-shadow: 0 0 0 3px var(--gold);
+}
+.combate-cifra b {
+  font-family: var(--pixel);
+  font-size: var(--t-l);
+  font-weight: 400;
+}
+.combate-cifra small {
+  font-size: var(--t-s);
+  color: var(--rust);
+}
+.combate-cifra i {
+  font-style: normal;
+  font-size: var(--t-s);
+  line-height: 1.1;
+  color: var(--text-soft);
+}
+.ficha-ventaja {
+  margin: 0;
+  font-size: var(--t-s);
+  line-height: 1.3;
+}
+.ficha-ventaja b {
+  font-family: var(--pixel);
+  font-weight: 400;
+  color: var(--ocean);
+}
+.ficha-ventaja small {
+  color: var(--text-soft);
+}
+.skills.is-small {
+  opacity: 0.85;
+}
+.combate-cmp {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 2px 0;
+}
+.combate-frase {
+  margin: 0;
+  font-family: var(--pixel);
+  font-size: var(--t-s);
+}
+.combate-frase.up {
+  color: var(--text-good);
+}
+.combate-frase.down {
+  color: var(--text-bad);
+}
+.combate-frase.mix {
+  color: var(--text-aviso);
+}
+.combate-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--t-s);
+}
+.combate-row b {
+  font-family: var(--pixel);
+  font-weight: 400;
+}
+.combate-row.up b {
+  color: var(--text-good);
+}
+.combate-row.down b {
+  color: var(--text-bad);
+}
+.combate-encargos,
+.item-tip-encargos {
+  font-size: var(--t-s);
+  color: var(--text-soft);
+}
+.combate-encargos > span:first-child,
+.item-tip-encargos > span:first-child {
+  color: var(--text-soft);
+}
+.item-tip-encargos {
+  display: block;
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px dashed var(--tan);
+}
+.chapa-atk {
+  background: var(--wine);
+}
+.chapa-def {
+  background: var(--steel);
+}
+.chapa-max {
+  background: var(--leaf);
+}
+.chapa-crit {
+  background: var(--aviso);
+}
+.chapa-mind {
+  background: var(--grape);
+}
+.chapa-dodge,
+.chapa-every,
+.chapa-cool {
+  background: var(--ocean);
+}
+.chapa-perk {
+  background: var(--gold);
+  color: var(--ink);
+}
+/* El orden del primer golpe sobre cada tarjeta, los primeros segundos (T2.3, con Beta). */
+.tc-orden {
+  position: absolute;
+  top: -10px;
+  left: -4px;
+  padding: 1px 4px;
+  font-family: var(--pixel);
+  font-size: var(--t-s);
+  line-height: 1.1;
+  color: var(--ink);
+  background: var(--mist);
+  box-shadow: 0 0 0 1px var(--ink);
+  pointer-events: none;
+}
+.tc-orden.is-first {
+  background: var(--gold);
+}
+/* El cartel de Alerta al empezar (solo si alguien la lleva). */
+.fight-alerta {
+  position: absolute;
+  left: 50%;
+  top: 14%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 6px 14px;
+  text-align: center;
+  background: var(--velo-fuerte);
+  box-shadow: 0 0 0 2px var(--gold);
+  animation: note-in 220ms ease-out both;
+  pointer-events: none;
+}
+.fight-alerta b {
+  display: block;
+  font-family: var(--silk);
+  font-size: 18px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.fight-alerta small {
+  font-size: var(--t-s);
+  color: var(--letra-clara);
 }

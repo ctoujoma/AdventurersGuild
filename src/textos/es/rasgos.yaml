@@ -5,57 +5,72 @@ rasgos:
     m: "Valiente"
     f: "Valiente"
     desc: "+2 Combate. Nunca huye, aunque debería."
+    # Con Beta: la frase que vale en todas partes (U3, U8). Huecos: lo que da en la pelea.
+    beta: "+2 Combate: +{golpe} de golpe en la pelea. Se arriesga más: en los encargos se hiere más a menudo."
   cobarde:
     m: "Cobarde"
     f: "Cobarde"
     desc: "−2 Combate. Cuando todo se tuerce, a veces huye a tiempo… y sobrevive."
+    beta: "−2 Combate: −{golpe} de golpe en la pelea. Si le toca caer en un encargo, a veces huye a tiempo y se salva."
   codicioso:
     m: "Codicioso"
     f: "Codiciosa"
     desc: "Se queda el 10 % del oro. Rinde más si la paga es alta."
+    beta: "Se queda el 10 % del oro de los encargos. Rinde más si la paga es alta."
   afortunado:
     m: "Afortunado"
     f: "Afortunada"
     desc: "Repite una tirada fallida por misión."
+    beta: "Una vez por salida se libra de lo peor: repite una prueba fallida o, en la pelea, el golpe que le tumbaría le deja en pie."
   gafe:
     m: "Gafe"
     f: "Gafe"
     desc: "Empeora un poco todas las tiradas del grupo."
+    beta: "Su grupo falla más: peores tiradas en los encargos y más fallos en la pelea. El Amparo lo anula."
   bebedor:
     m: "Bebedor"
     f: "Bebedora"
     desc: "−1 Destreza. Más moral si la taberna está mejorada."
+    beta: "−1 Destreza (algo menos de ritmo, esquiva y crítico). Más moral si la taberna está mejorada."
   leal:
     m: "Leal"
     f: "Leal"
     desc: "Nunca deserta. Sufre el doble si cae un compañero."
+    beta: "Nunca deserta. Sufre el doble si cae un compañero."
   arrogante:
     m: "Arrogante"
     f: "Arrogante"
     desc: "No acepta ir con héroes de menor nivel."
+    beta: "No acepta ir con héroes de menor nivel."
   supersticioso:
     m: "Supersticioso"
     f: "Supersticiosa"
     desc: "−2 Arcano. Odia las criptas."
+    beta: "−2 Arcano: sus habilidades y curas, un {mente} % más flojas en la pelea."
   tuerto:
     m: "Tuerto"
     f: "Tuerta"
     desc: "Secuela. −1 Destreza, +1 Combate: da más miedo."
+    beta: "Secuela. −1 Destreza, +1 Combate (+{golpe1} de golpe): da más miedo."
   cojo:
     m: "Cojo"
     f: "Coja"
     desc: "Secuela. −2 Supervivencia: los caminos largos se le hacen eternos."
+    beta: "Secuela. −2 Supervivencia: los caminos largos se le hacen eternos y tiene {vida} de vida menos en la pelea."
   curtido:
     m: "Curtido"
     f: "Curtida"
     desc: "Sobrevivió perdido en la comarca. +2 Supervivencia."
+    beta: "Sobrevivió perdido en la comarca. +2 Supervivencia: {vida} de vida más en la pelea."
   cortado:
     m: "Cara cortada"
     f: "Cara cortada"
     desc: "Secuela. +1 Combate: con esa cara, nadie quiere pelea."
+    beta: "Secuela. +1 Combate (+{golpe1} de golpe): con esa cara, nadie quiere pelea."
   velo:
     m: "Vuelto del velo"
     f: "Vuelta del velo"
     desc: "Secuela: murió y volvió. +2 Arcano (ha visto el otro lado), −1 Fuerza (algo se quedó allí)."
+    beta: "Secuela: murió y volvió. +2 Arcano (sus habilidades, un {mente} % más fuertes) y −1 Fuerza (algo se quedó allí)."
 pista_oculto: "Rasgo oculto: se descubre tras su primera misión"
 oculto: "¿?"
