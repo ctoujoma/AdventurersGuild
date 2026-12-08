@@ -303,14 +303,18 @@ const valorDe = (k: Cifra, f: F) => (k === 'mind' ? -recarga(f) : (f[k] as numbe
 /** Las chapas de pelea de una casilla de equipo (c): dos como mucho; sin cifras, su ventaja. */
 export function chapasPelea(it: Item): { k: string; texto: string }[] {
   const da = piezaDa(it);
-  const orden: Cifra[] = ['atk', 'def', 'max', 'crit', 'mind', 'dodge', 'every', 'cool'];
+  // Lo que viene de su ventaja ya lo dice la estrella (o su nombre, si no da nada más).
+  const sin = it.perk ? piezaDa({ ...it, perk: undefined }) : da;
+  const orden: Cifra[] = ['atk', 'def', 'max', 'crit', 'mind', 'dodge', 'every'];
   const out = orden
-    .filter((k) => da[k] !== undefined && seVe(k, da[k]!))
+    .filter((k) => da[k] !== undefined && da[k] === sin[k] && seVe(k, da[k]!))
     .slice(0, 2)
     .map((k) => ({ k, texto: t(`ficha.combate.chapa.${k}`, { n: chapaNum(k, da[k]!) }) }));
   if (!out.length && it.perk) return [{ k: 'perk', texto: perkName(it.perk).toUpperCase() }];
   return out;
 }
+/** Lo que se dice de una pieza (el primer golpe de la Alerta ya lo dice su ventaja). */
+const EN_PIEZA = CIFRAS.filter((k) => k !== 'cool');
 const chapaNum = (k: Cifra, v: number) =>
   PCT[k] || k === 'mind' ? numero(v * 100, 0) : numero(v, k === 'max' ? 0 : 1);
 
@@ -320,7 +324,7 @@ const chapaNum = (k: Cifra, v: number) =>
  */
 export function PiezaPelea({ it }: { it: Item }) {
   const da = piezaDa(it);
-  const filas = CIFRAS.filter((k) => da[k] !== undefined && seVe(k, da[k]!));
+  const filas = EN_PIEZA.filter((k) => da[k] !== undefined && seVe(k, da[k]!));
   return (
     <div class="item-tip-stats pieza-pelea">
       {filas.map((k) => (
@@ -360,7 +364,7 @@ export function entrenoTexto(h: Hero, a: AttrId, game: Pick<GameState, 'fac'>): 
 /** Lo que da una pieza en la pelea, en una línea corta (las casillas de la ficha). */
 export function piezaResumen(it: Item): string {
   const da = piezaDa(it);
-  const partes = CIFRAS.filter((k) => da[k] !== undefined && seVe(k, da[k]!)).map((k) =>
+  const partes = EN_PIEZA.filter((k) => da[k] !== undefined && seVe(k, da[k]!)).map((k) =>
     t(`ficha.combate.pieza.${k}`, {
       n: PCT[k] || k === 'mind' ? numero(da[k]! * 100, 0, true) : numero(da[k]!, 1, true),
     }),

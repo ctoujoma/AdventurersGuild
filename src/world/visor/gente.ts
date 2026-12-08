@@ -97,7 +97,7 @@ interface Pop {
 const missPop = (miss: 'falla' | 'esquiva', x: number, y: number, q: number): Pop => ({
   text: t(`ficha.combate.${miss}`),
   x,
-  y,
+  y: y - 8,
   u: (q - 0.32) / 0.68,
   color: miss === 'esquiva' ? '#2ce8f5' : '#c0cbdc',
   word: true,

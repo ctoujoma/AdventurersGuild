@@ -261,9 +261,9 @@ combate:
     max: "HP {n}"
     atk: "HIT {n}"
     def: "DEF {n}"
-    crit: "CRIT {n} %"
-    mind: "MND {n} %"
-    dodge: "DDG {n} %"
+    crit: "CRIT {n}%"
+    mind: "MND {n}%"
+    dodge: "DDG {n}%"
     every: "PACE {n}"
     cool: "1ST {n}"
   corto:

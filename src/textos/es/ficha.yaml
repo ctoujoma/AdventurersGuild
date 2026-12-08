@@ -278,14 +278,15 @@ combate:
   # El entreno: lo que da el punto en la pelea («+2 de vida y +0,8 de golpe»).
   entreno: "Con ese punto, en la pelea: {gana}."
   entreno_nada: "Ese punto aún no se notará en la pelea."
-  # Las chapas de las casillas de equipo (en el arcón y al equipar).
+  # Las chapas de las casillas de equipo (en el arcón y al equipar): sin espacio antes del %,
+  # porque no caben.
   chapa:
     max: "VID {n}"
     atk: "GOL {n}"
     def: "DEF {n}"
-    crit: "CRÍ {n} %"
-    mind: "MEN {n} %"
-    dodge: "ESQ {n} %"
+    crit: "CRÍ {n}%"
+    mind: "MEN {n}%"
+    dodge: "ESQ {n}%"
     every: "RIT {n}"
     cool: "1º {n}"
   # El nombre corto de cada chapa (en el recuadro de una pieza).

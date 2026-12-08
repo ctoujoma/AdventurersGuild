@@ -2208,8 +2208,7 @@ export class Battle {
       const x = Math.round(n.x - n.text.length * 2) - cx;
       const y = Math.round(n.y - n.t * 14) - cy;
       ctx.globalAlpha = n.t > 0.6 ? (0.9 - n.t) / 0.3 : 1;
-      if (n.word) drawWord(ctx, n.text, Math.round(n.x) - cx, y, n.color);
-      else {
+      if (!n.word) {
         tinyDigits(ctx, n.text, x + 1, y + 1, P.black);
         tinyDigits(ctx, n.text, x, y, n.color);
       }
@@ -2231,6 +2230,13 @@ export class Battle {
         if (k > 0)
           px(x, y, foe ? P.red : k < 0.35 ? P.gold : P.lime, Math.max(1, Math.round(w * k)), 2);
       }
+    // «¡Falla!» y «¡Esquiva!» (T2.3): por encima de las cifras y de la barra (que no se monten).
+    for (const n of this.numbers) {
+      if (!n.word) continue;
+      ctx.globalAlpha = n.t > 0.6 ? (0.9 - n.t) / 0.3 : 1;
+      drawWord(ctx, n.text, Math.round(n.x) - cx, Math.round(n.y - n.t * 14) - cy - 14, n.color);
+      ctx.globalAlpha = 1;
+    }
     // La ocasión de crítico: un rombo amarillo que late sobre la cabeza del héroe.
     const beat = Math.floor(this.t * 6) % 2;
     for (const id of this.chances) {

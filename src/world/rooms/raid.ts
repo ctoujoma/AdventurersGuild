@@ -452,7 +452,7 @@ export class RaidShow {
       const x = Math.round(w.x - px - f.text.length * 2 + f.dx);
       const y = Math.round(w.y - py - 36 - k * 10);
       ctx.globalAlpha = k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1;
-      if (f.word) drawWord(ctx, f.text, Math.round(w.x - px + f.dx), y, f.color);
+      if (f.word) drawWord(ctx, f.text, Math.round(w.x - px + f.dx), y - 8, f.color);
       else {
         tinyDigits(ctx, f.text, x + 1, y + 1, P.black);
         tinyDigits(ctx, f.text, x, y, f.color);

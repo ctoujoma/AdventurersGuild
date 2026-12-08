@@ -13474,7 +13474,7 @@ div.item-count {
   margin: 4px 0 0;
   font: var(--t-m) / 1.2 var(--pixel);
   font-weight: 400;
-  color: var(--oro-letra);
+  color: var(--rust);
 }
 .ficha-sec small {
   font: var(--t-s) var(--body);
@@ -13537,7 +13537,7 @@ div.item-count {
 .ficha-ventaja b {
   font-family: var(--pixel);
   font-weight: 400;
-  color: var(--info);
+  color: var(--ocean);
 }
 .ficha-ventaja small {
   color: var(--text-soft);
