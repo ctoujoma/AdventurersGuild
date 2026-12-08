@@ -36,14 +36,17 @@ export interface Stock {
   calm?: boolean;
   /** Sin tope (los trofeos): solo cuántos hay, sin «/tope» ni barra. */
   open?: boolean;
+  /** Al tocarlo, lleva a donde se ve (la pestaña del arcón). */
+  go?: () => void;
 }
 
 /** Por debajo de esto (en parte de lo que cabe), la barra se pone en rojo. */
 const LOW = 0.15;
 
-export function StockShelf({ items }: { items: Stock[] }) {
+/** `row`: todo en una fila, repartida a partes iguales (las baldas del arcón). */
+export function StockShelf({ items, row }: { items: Stock[]; row?: boolean }) {
   return (
-    <div class="stock-shelf">
+    <div class={`stock-shelf ${row ? 'is-row' : ''}`}>
       {items.map((s) => {
         const f = s.cap > 0 ? Math.min(1, s.n / s.cap) : 0;
         const state = s.open
@@ -54,7 +57,23 @@ export function StockShelf({ items }: { items: Stock[] }) {
               ? 'is-low'
               : '';
         return (
-          <div key={s.key} class={`stock ${state}`} {...(s.info ? help(s.info) : {})}>
+          <div
+            key={s.key}
+            class={`stock ${state} ${s.go ? 'is-link' : ''}`}
+            {...(s.info ? help(s.info) : {})}
+            {...(s.go
+              ? {
+                  role: 'button',
+                  tabIndex: 0,
+                  onClick: s.go,
+                  onKeyDown: (e: KeyboardEvent) => {
+                    if (e.key !== 'Enter' && e.key !== ' ') return;
+                    e.preventDefault();
+                    s.go!();
+                  },
+                }
+              : {})}
+          >
             <span class="stock-top">
               <span class="stock-icon" aria-hidden="true">
                 {s.icon}
@@ -107,11 +126,15 @@ export function potionStock(game: GameState): Stock {
   };
 }
 
+/** Las pestañas del arcón, a las que lleva tocar cada balda. */
+export type ArconShelf = 'equipo' | 'tesoros' | 'trofeos';
+
 /**
  * Las dos baldas del arcón (equipo y tesoros): cuántas cosas hay de cuántas caben. Detrás, los
- * trofeos: sin tope, solo cuántos hay y cuántos lucen en la pared del salón.
+ * trofeos: sin tope, solo cuántos hay y cuántos lucen en la pared del salón. Con `go`, tocar cada
+ * una lleva a su pestaña del arcón.
  */
-export function arconStock(game: GameState): Stock[] {
+export function arconStock(game: GameState, go?: (tab: ArconShelf) => void): Stock[] {
   const n = game.trophies.length;
   const trophies: Stock = {
     key: 'trofeos',
@@ -125,6 +148,7 @@ export function arconStock(game: GameState): Stock[] {
       trophy_appeal: TROPHY_APPEAL,
     }),
     ...(n ? { note: t('paneles.room.estante.en_la_pared', { n: Math.min(n, TROPHY_SLOTS) }) } : {}),
+    ...(go ? { go: () => go('trofeos') } : {}),
   };
   const shelves = SHELVES.map((shelf): Stock => {
     const gear = shelf === 'equipo';
@@ -143,6 +167,7 @@ export function arconStock(game: GameState): Stock[] {
         : n === cap
           ? { note: t('paneles.room.estante.arcon_lleno') }
           : {}),
+      ...(go ? { go: () => go(gear ? 'equipo' : 'tesoros') } : {}),
     };
   });
   return [...shelves, trophies];

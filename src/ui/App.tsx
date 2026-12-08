@@ -902,15 +902,12 @@ export function App() {
 
   const roomLink = (to: RoomLink) => {
     if (to === 'candidatos' || to === 'trabajadores') setHeroFilter(to);
-    if (to === 'equipo' || to === 'tesoros') {
+    const arcon = to === 'equipo' || to === 'tesoros' || to === 'trofeos';
+    if (arcon) {
       setHeroFilter('equipo');
       setArconTab(to);
     }
-    openPanel(
-      to === 'candidatos' || to === 'trabajadores' || to === 'equipo' || to === 'tesoros'
-        ? 'heroes'
-        : to,
-    );
+    openPanel(to === 'candidatos' || to === 'trabajadores' || arcon ? 'heroes' : to);
   };
 
   // Vender pregunta antes (nombre y precio); al confirmar, se vende.

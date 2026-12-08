@@ -193,7 +193,7 @@ export function ArconPanel({
   return (
     <>
       <MatShelf game={game} />
-      <StockShelf items={arconStock(game)} />
+      <StockShelf row items={arconStock(game, onTab)} />
       <Tabs
         label={t('paneles.arcon.arcon')}
         value={tab}

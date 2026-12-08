@@ -68,7 +68,15 @@ import { NO_GOLD } from '../works';
 
 /** A dónde lleva cada sala: los paneles de siempre que tienen que ver con ella. */
 export type RoomLink =
-  'tablon' | 'candidatos' | 'heroes' | 'trabajadores' | 'libro' | 'fuera' | 'equipo' | 'tesoros';
+  | 'tablon'
+  | 'candidatos'
+  | 'heroes'
+  | 'trabajadores'
+  | 'libro'
+  | 'fuera'
+  | 'equipo'
+  | 'tesoros'
+  | 'trofeos';
 
 const WORK = { to: 'trabajadores', label: t('paneles.room.tareas'), icon: 'martillo' } as const;
 
@@ -918,7 +926,7 @@ export function RoomPanel({
         <InfirmaryInfo game={game} room={room} onOpen={onOpen} onAct={onAct} />
       )}
       {room.type === 'tesoro' && <VaultInfo game={game} />}
-      {room.type === 'armeria' && <StockShelf items={arconStock(game)} />}
+      {room.type === 'armeria' && <StockShelf row items={arconStock(game, onLink)} />}
       {room.type === 'recibidor' && <DoorInfo game={game} />}
       {(room.type === 'dormitorio' || room.type === 'veteranos') && room.level > 0 && (
         <div class="chips">
