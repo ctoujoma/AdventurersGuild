@@ -194,8 +194,6 @@ function SpeechBubble({ bubble, scene }: { bubble: Bubble; scene: { current: Gam
 const NAME_BREATH = 18;
 /** Lo que dura la despedida de una expedición en la escena (ms). */
 const BYE_MS = 4200;
-/** Lo más que se espera a que salga el grupo de una expedición antes de abrir su visor. */
-const BYE_MAX_MS = 60000;
 
 export function App() {
   const [saved] = useState(loadGame);
@@ -856,17 +854,14 @@ export function App() {
       return;
     }
     // El visor se abre cuando el último del grupo ha salido de la escena (o al tocar; y, por si
-    // alguno no llega a salir, pasado `BYE_MAX_MS`).
+    // alguno no llega a salir, pasado un rato de la escena: `BYE_MAX` en `RoomScene`).
     s.farewell(
       next.heroes.filter((h) => h.status === 'ok').map((h) => h.id),
       ids,
       () => endBye(id),
     );
     setBye(id);
-    byeTimers.current = [
-      setTimeout(() => audio.play('horn', 0.7), 700),
-      setTimeout(() => endBye(id), BYE_MAX_MS),
-    ];
+    byeTimers.current = [setTimeout(() => audio.play('horn', 0.7), 700)];
   };
 
   const upgrade = (k: keyof Facilities) => {
@@ -1359,12 +1354,34 @@ export function App() {
   // Con una decisión a la vista (el mensajero que llama, un robo u otro incidente, un rumor, el
   // forastero, un grupo ante su jefe), el reloj acelerado
   // baja a x½ hasta contestar: a x8 no daría tiempo a pensarlo.
-  const deciding =
-    (strangerOpen && !!game.stranger) ||
-    knocking ||
-    (game.incidents ?? []).length > 0 ||
-    !!game.rumor ||
-    (!!waitMission && !!bossOf(waitMission.quest) && !busy);
+  // Qué espera respuesta (lo primero que haya), para que la barra lo diga y lleve a ello.
+  const firstInc = (game.incidents ?? [])[0];
+  const decision: { what: string; go: () => void } | null =
+    strangerOpen && !!game.stranger
+      ? { what: 'forastero', go: () => setStrangerOpen(true) }
+      : knocking
+        ? {
+            what: 'puerta',
+            go: () => {
+              const r = messengerRoom(gameRef.current);
+              if (r) scene.current?.focus(r);
+              setMessengerOpen(true);
+            },
+          }
+        : firstInc
+          ? { what: 'incidente', go: () => scene.current?.focus(firstInc.room) }
+          : game.rumor
+            ? {
+                what: 'rumor',
+                go: () => {
+                  const r = rumorRoom(gameRef.current);
+                  if (r) scene.current?.focus(r);
+                },
+              }
+            : !!waitMission && !!bossOf(waitMission.quest) && !busy
+              ? { what: 'jefe', go: () => goTo({ trip: waitMission.id }) }
+              : null;
+  const deciding = !!decision;
   const runPace = nightRush && isNight ? NIGHT_RUSH : realTime && !canRush ? 1 : clockSpeed;
   const clockPace = deciding && runPace > 1 ? 0.5 : runPace;
   const paceRef = useRef(clockPace);
@@ -1494,9 +1511,19 @@ export function App() {
       night={passing}
       pace={clockSpeed}
       rushing={nightRush}
+      held={decision && clockPace < runPace ? decision.what : undefined}
+      onHeld={() => {
+        audio.play('click', 0.5);
+        decision?.go();
+      }}
       onRushNight={() => {
         audio.play('select', 0.5);
         setNightRush(!nightRush);
+        // Con algo por contestar la noche no corre: se dice y se lleva a ello.
+        if (!nightRush && decision) {
+          toast(t('barra.daybar.antes_contesta', { que: decision.what }));
+          decision.go();
+        }
       }}
       onPace={() => {
         // Con «Pasar la noche» puesto el reloj va a su ritmo: tocar el reloj lo quita, para

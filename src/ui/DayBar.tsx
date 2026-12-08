@@ -16,6 +16,12 @@ interface Props {
   /** «Pasar la noche» puesto: de noche el reloj corre a `NIGHT_RUSH`. */
   rushing?: boolean;
   onRushNight?: () => void;
+  /**
+   * Algo espera respuesta (`puerta`, `incidente`, `rumor`, `forastero`, `jefe`) y el reloj va a ×½
+   * hasta contestar: el reloj lo dice y tocarlo lleva a ello (`onHeld`).
+   */
+  held?: string;
+  onHeld?: () => void;
   /** Tiempo que corre solo: sin cerrar; la barra dice cuánto falta para la noche. */
   real?: boolean;
   /** Con el tiempo que corre solo, se puede acelerar (mientras dura «La deuda» y en pruebas). */
@@ -45,32 +51,43 @@ export function DayBar(p: Props) {
   const part = p.night ? 1 : p.part;
   // Con el tiempo que corre solo, cuánto falta para el anochecer o para la noche.
   const night = part >= WORK_END;
-  const speed = night && p.rushing ? NIGHT_RUSH : p.real && !p.rush ? 1 : p.pace;
+  const speed = p.held ? 0.5 : night && p.rushing ? NIGHT_RUSH : p.real && !p.rush ? 1 : p.pace;
   const toDusk = ((dusk - part) * DAY_SECONDS) / speed;
   const toNight = ((WORK_END - part) * DAY_SECONDS) / speed;
   const toDawn = ((1 - part) * DAY_SECONDS) / speed;
   return (
     <div class="daybar">
-      {(!p.real || p.rush) && (
+      {p.held ? (
         <button
-          class="clock clock-speed"
-          aria-label={t('barra.daybar.velocidad_toca_para_cambiarla', {
-            part_name: partName(part, dusk),
-            pace_label: paceLabel(p.pace),
-          })}
-          data-help={
-            p.real ? t('barra.daybar.el_reloj_del_dia_2') : t('barra.daybar.el_reloj_del_dia_3')
-          }
-          onClick={p.onPace}
+          class="clock clock-speed is-held"
+          data-help={t('barra.daybar.a_medio_ayuda', { que: p.held })}
+          onClick={p.onHeld}
         >
-          {/* U8: la velocidad como botón de avance (▶ ×1, ▶▶ ×2, ▶▶▶ ×4 o más). */}
-          <span class="clock-arrows" aria-hidden="true">
-            {Array.from({ length: p.pace >= 4 ? 3 : p.pace >= 2 ? 2 : 1 }, (_, i) => (
-              <Icon key={i} name="avance" size={10} />
-            ))}
-          </span>
-          <span class="clock-pace">×{paceLabel(p.pace)}</span>
+          <Icon name="bell" size={12} />
+          <span class="clock-pace">×½</span>
         </button>
+      ) : (
+        (!p.real || p.rush) && (
+          <button
+            class="clock clock-speed"
+            aria-label={t('barra.daybar.velocidad_toca_para_cambiarla', {
+              part_name: partName(part, dusk),
+              pace_label: paceLabel(p.pace),
+            })}
+            data-help={
+              p.real ? t('barra.daybar.el_reloj_del_dia_2') : t('barra.daybar.el_reloj_del_dia_3')
+            }
+            onClick={p.onPace}
+          >
+            {/* U8: la velocidad como botón de avance (▶ ×1, ▶▶ ×2, ▶▶▶ ×4 o más). */}
+            <span class="clock-arrows" aria-hidden="true">
+              {Array.from({ length: p.pace >= 4 ? 3 : p.pace >= 2 ? 2 : 1 }, (_, i) => (
+                <Icon key={i} name="avance" size={10} />
+              ))}
+            </span>
+            <span class="clock-pace">×{paceLabel(p.pace)}</span>
+          </button>
+        )
       )}
       <span
         class="clock clock-day"
@@ -103,7 +120,7 @@ export function DayBar(p: Props) {
           <Icon name="moon" size={18} />
           {p.rushing ? (
             <>
-              ×{NIGHT_RUSH} · {countdown(toDawn)}
+              ×{p.held ? '½' : NIGHT_RUSH} · {countdown(toDawn)}
             </>
           ) : (
             <>{t('barra.daybar.pasar_la_noche')}</>
