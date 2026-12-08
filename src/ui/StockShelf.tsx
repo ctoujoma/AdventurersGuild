@@ -1,8 +1,7 @@
 /**
  * Lo guardado en una sala, a la vista (raciones, jarras, pociones, oro): sobre una balda como la
- * del almacén, cada cosa con su dibujo grande, cuántas hay de cuántas caben y cómo de llena está.
- * Si caben pocas (las pociones), un hueco por cada una: las que hay, las que se preparan y las que
- * faltan; si caben muchas, una barra. Debajo, una nota corta (cuánto dura, cuánto sube).
+ * del almacén, cada cosa con su dibujo grande, cuántas hay de cuántas caben y una barra de lo
+ * llena que está. Debajo, una nota corta (cuánto dura, cuánto sube, cuántas se preparan).
  */
 import type { ComponentChildren } from 'preact';
 import { help } from './HoldHelp';
@@ -21,12 +20,8 @@ export interface Stock {
   label: string;
   n: number;
   cap: number;
-  /** Su dibujo, en grande (en los huecos se usa el mismo). */
+  /** Su dibujo, en grande. */
   icon: ComponentChildren;
-  /** Un hueco por cada una en lugar de la barra (para lo que cabe poco). */
-  slots?: boolean;
-  /** De las que faltan, cuántas se están haciendo (sus huecos, a medio llenar). */
-  coming?: number;
   /** Lo que se dice al mantener pulsado. */
   info?: string;
   /** La nota de debajo y si es un aviso. */
@@ -86,18 +81,7 @@ export function StockShelf({ items, row }: { items: Stock[]; row?: boolean }) {
                 <span class="stock-label">{s.label}</span>
               </span>
             </span>
-            {s.open ? null : s.slots ? (
-              <span class="stock-slots" aria-hidden="true">
-                {Array.from({ length: s.cap }, (_, i) => (
-                  <span
-                    key={i}
-                    class={`stock-slot ${i < s.n ? 'is-on' : i < s.n + (s.coming ?? 0) ? 'is-coming' : ''}`}
-                  >
-                    {s.icon}
-                  </span>
-                ))}
-              </span>
-            ) : (
+            {!s.open && (
               <span class="stock-bar" aria-hidden="true">
                 <i style={{ width: `${Math.round(f * 100)}%` }} />
               </span>
@@ -110,7 +94,7 @@ export function StockShelf({ items, row }: { items: Stock[]; row?: boolean }) {
   );
 }
 
-/** Las pociones de la alquimia en el estante: un hueco por cada una que cabe. */
+/** Las pociones de la alquimia en el estante: barra como lo demás; las que se preparan, en la nota. */
 export function potionStock(game: GameState): Stock {
   const coming = Math.min(potionsBrewing(game), Math.max(0, potionCap(game) - (game.potions ?? 0)));
   return {
@@ -119,8 +103,6 @@ export function potionStock(game: GameState): Stock {
     n: game.potions ?? 0,
     cap: potionCap(game),
     icon: <BufferImage buf={potionIcon()} scale={2} />,
-    slots: true,
-    coming,
     info: t('talleres.pocion.ayuda'),
     ...(coming ? { note: t('paneles.room.estante.en_marcha', { n: coming }) } : {}),
   };

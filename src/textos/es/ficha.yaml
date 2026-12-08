@@ -183,3 +183,137 @@ drop:
   entrenara_aqui: "{nombre} entrenará {atributo} aquí."
   echara_una_mano_en: "{nombre} echará una mano en {nombre2}."
   ahi_no_hay_ninguna: "Ahí no hay ninguna sala."
+# La ficha de combate en la ficha del héroe, al equipar, en el arcón y en el consejo (T2.3; solo
+# con Beta). Las cifras llegan ya escritas (con su coma decimal) en {n}, {v}, {antes}, {despues}.
+combate:
+  titulo: "En combate"
+  sub: "con lo que lleva puesto"
+  encargos: "En los encargos"
+  encargos_sub: "sus tiradas, como hasta ahora"
+  # Nombre de cada cifra (en su casilla y en la comparación).
+  cifra:
+    max: "Vida"
+    atk: "Golpe"
+    def: "Defensa"
+    every: "Ritmo"
+    dodge: "Esquiva"
+    crit: "Crítico"
+    cool: "Primer golpe"
+  # La cifra grande de cada casilla, con su unidad.
+  valor:
+    max: "{n}"
+    atk: "{n}"
+    def: "{n}"
+    every: "{n} s"
+    dodge: "{n} %"
+    crit: "{n} %"
+    mind: "{n} s"
+    cool: "{n} s"
+  # Lo pequeño de debajo de algunas casillas.
+  nota:
+    def: "−{n} % de daño"
+    every: "entre golpes"
+    cool_alerta: "al instante"
+  # Debajo de la casilla de la habilidad (la cifra grande es su recarga).
+  habilidad_nota:
+    curar: "cura el {n} %"
+    punalada: "pega {n}"
+    bola: "{n} a todos"
+    andanada: "dos de {n}"
+    provocar: "atrae los golpes"
+  # «De dónde sale»: cada parte de una cifra. {v} es lo que suma, ya con su signo y su unidad.
+  fuente:
+    clase: "{v} de {clase}"
+    attr: "{v} por su {atributo} ({n})"
+    nivel: "{v} por el nivel {n}"
+    rasgos: "{v} por sus rasgos y su moral"
+    armeria: "{v} por la armería"
+    pieza: "{v} por su {objeto}"
+  # Lo que suma una parte, con su unidad (n ya lleva el signo).
+  suma:
+    max: "{n}"
+    atk: "{n}"
+    def: "{n}"
+    every: "{n} s"
+    dodge: "{n} %"
+    crit: "{n} %"
+    mind: "{n} %"
+    cool: "{n} s"
+  # La explicación de cada cifra, tras de dónde sale.
+  porque:
+    max: "La vida con que empieza cada pelea (si llega herido, menos)."
+    atk: "Lo que quita cada golpe antes de la defensa del enemigo."
+    def: "Cada golpe que recibe le entra un {n} % menos."
+    every: "Segundos entre golpe y golpe: menos es más rápido."
+    dodge: "Lo que esquiva de los golpes que le tiran (además, todos fallan un {fallo} % de las veces)."
+    crit: "Tras cada golpe, lo que se abre la ocasión de un crítico (pega ×{mult})."
+    cool: "Lo que tarda en dar su primer golpe al empezar la pelea."
+    cool_alerta: "Con Alerta pega el primero, al instante."
+  # La casilla de la habilidad, tocada: qué hace, cada cuánto y lo que la mueve la Mente.
+  habilidad: "{texto} Ahora: {nota}, cada {s} s."
+  habilidad_mente: "{partes}: {mas, select, si {más fuerte y más rápida} other {más floja y más lenta}}."
+  ventaja_de: "({objeto})"
+  # Bajo cada atributo, para qué le sirve en la pelea (la lista de cifras que mueve).
+  sirve:
+    max: "vida"
+    atk: "golpe"
+    def: "defensa"
+    every: "ritmo"
+    dodge: "esquiva"
+    crit: "crítico"
+    mind: "habilidad"
+    mind_curar: "curas"
+    cool: "primer golpe"
+  # Bajo las habilidades de los encargos: lo que valen en la pelea.
+  habilidades_pelea: "En la pelea solo cuenta lo que suman rasgos, moral, armería y complementos: cada punto de Combate, +{golpe} de golpe; de Supervivencia, +{vida} de vida; de Arcano, +{mente} % a habilidades y curas; de Trampas, +{critico} % de crítico."
+  # Al equipar: la frase de lo que gana (a, p: los %; aguanta y pega: mas, menos o igual).
+  frase: "{aguanta, select, mas {Aguanta un {a} % más} menos {Aguanta un {a} % menos} other {Aguanta igual}} · {pega, select, mas {pega un {p} % más} menos {pega un {p} % menos} other {pega igual}}"
+  cambio: "{antes} → {despues}"
+  sin: "—"
+  gana_ventaja: "— → la gana"
+  pierde_ventaja: "la pierde → —"
+  en_los_encargos: "En los encargos:"
+  # El aviso del consejo del arcón, con lo que ganaría en la pelea (a, p: los %).
+  consejo: "Hay {cosas} {varias, select, si {mejores} other {mejor}} en el arcón para {nombre}: {que, select, a {aguantaría un {a} % más} p {pegaría un {p} % más} ap {aguantaría un {a} % más y pegaría un {p} % más} am {aguantaría un {a} % más, aunque pegaría un {p} % menos} pm {pegaría un {p} % más, aunque aguantaría un {a} % menos} other {le iría mejor en la pelea}}."
+  # El entreno: lo que da el punto en la pelea («+2 de vida y +0,8 de golpe»).
+  entreno: "Con ese punto, en la pelea: {gana}."
+  entreno_nada: "Ese punto aún no se notará en la pelea."
+  # Las chapas de las casillas de equipo (en el arcón y al equipar): sin espacio antes del %,
+  # porque no caben.
+  chapa:
+    max: "VID {n}"
+    atk: "GOL {n}"
+    def: "DEF {n}"
+    crit: "CRÍ {n}%"
+    mind: "MEN {n}%"
+    dodge: "ESQ {n}%"
+    every: "RIT {n}"
+    cool: "1º {n}"
+  # El nombre corto de cada chapa (en el recuadro de una pieza).
+  corto:
+    max: "VID"
+    atk: "GOL"
+    def: "DEF"
+    crit: "CRÍ"
+    mind: "MEN"
+    dodge: "ESQ"
+    every: "RIT"
+    cool: "1º"
+  # En el recuadro de una pieza: lo que da en la pelea, por su ranura.
+  pieza:
+    max: "{n} de vida"
+    atk: "{n} de golpe"
+    def: "{n} de defensa"
+    crit: "{n} % de crítico"
+    mind: "{n} % a habilidades y curas"
+    dodge: "{n} % de esquiva"
+    every: "{n} s entre golpes"
+    cool: "{n} s al primer golpe"
+  pieza_nada: "En la pelea no da nada más."
+  pieza_ventaja_sola: "Un complemento con ventaja no da nada más en la pelea."
+  # En la pelea (Beta): lo que sale donde iría el número, y el cartel de Alerta.
+  falla: "¡Falla!"
+  esquiva: "¡Esquiva!"
+  orden: "{n}º {s} s"
+  alerta_titulo: "¡Alerta!"
+  alerta: "{nombres} {varios, select, si {pegan} other {pega}} al instante"

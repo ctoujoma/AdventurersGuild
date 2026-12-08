@@ -288,24 +288,20 @@ function larderNote(n: number, cap: number, net: number): Pick<Stock, 'note' | '
   return { note: t('paneles.room.estante.dura', { dias: Math.floor(n / -net) }), warn: n < -net };
 }
 
-/** Lo guardado y lo que se gasta: raciones en la cocina y la despensa, jarras en la bodega. */
-function LarderInfo({
-  game,
-  room,
-  onAct,
-}: {
-  game: GameState;
-  room: Room;
-  onAct?: (a: Action) => void;
-}) {
+/** Lo que hacen y gastan al día la cocina o la bodega (y cuántos visitantes y de casa comen). */
+function larderFlow(game: GameState, room: Room) {
   const beer = room.type === 'bodega';
-  const q = queueOf(game, room);
-  const ready = readyIn(game, room);
   const v = visitorsOf(game, game.day);
   const e = eatersOf(game);
   const home = e.heroes.length + e.workers.length;
   const made = dailyYield(game)[beer ? 'beer' : 'food'];
   const need = beer ? v.served : v.served + home;
+  return { beer, v, home, made, need };
+}
+
+/** El estante de la cocina, la despensa o la bodega: raciones (y pociones) o jarras. */
+function larderStock(game: GameState, room: Room): Stock[] {
+  const { beer, made, need } = larderFlow(game, room);
   const n = beer ? game.beer : game.food;
   const cap = beer ? beerCap(game.building) : foodCap(game.building);
   // El tope es de todas las salas que guardan lo mismo juntas (no solo de esta): se dice.
@@ -330,9 +326,24 @@ function LarderInfo({
   ];
   // Junto a las raciones, las pociones de la alquimia (las dos se llevan de expedición).
   if (!beer && (potionCap(game) > 0 || (game.potions ?? 0) > 0)) stock.push(potionStock(game));
+  return stock;
+}
+
+/** Lo que se gasta: raciones en la cocina y la despensa, jarras en la bodega (el estante va arriba). */
+function LarderInfo({
+  game,
+  room,
+  onAct,
+}: {
+  game: GameState;
+  room: Room;
+  onAct?: (a: Action) => void;
+}) {
+  const { beer, v, home, made, need } = larderFlow(game, room);
+  const q = queueOf(game, room);
+  const ready = readyIn(game, room);
   return (
     <>
-      <StockShelf items={stock} />
       <div class="chips">
         <Fact info={t('paneles.room.lo_que_se_hace')} warn={made < need}>
           {t('paneles.room.al_dia', { made })}
@@ -371,9 +382,23 @@ function LarderInfo({
   );
 }
 
-/** La cámara del tesoro: cuánto oro cabe, cuánto aguanta la cerradura y por dónde vendrían. */
-function VaultInfo({ game }: { game: GameState }) {
+/** El estante de la cámara del tesoro: el oro y cuánto cabe. */
+function vaultStock(game: GameState): Stock {
   const cap = goldCap(game);
+  return {
+    key: 'oro',
+    label: t('paneles.room.estante.oro'),
+    n: game.gold,
+    cap,
+    icon: <Icon name="coin" size={24} />,
+    info: t('paneles.room.oro_guardado_y_cuanto'),
+    calm: true,
+    ...(game.gold >= cap ? { note: t('paneles.room.estante.lleno'), warn: true } : {}),
+  };
+}
+
+/** La cámara del tesoro: cuánto aguanta la cerradura y por dónde vendrían (el oro, arriba). */
+function VaultInfo({ game }: { game: GameState }) {
   const route = raidRoute(game.building).slice(1, -1);
   const names = route.map((id) => {
     const r = game.building.rooms.find((x) => x.id === id);
@@ -382,20 +407,6 @@ function VaultInfo({ game }: { game: GameState }) {
   const odds = Math.round(defense(game) * 10);
   return (
     <>
-      <StockShelf
-        items={[
-          {
-            key: 'oro',
-            label: t('paneles.room.estante.oro'),
-            n: game.gold,
-            cap,
-            icon: <Icon name="coin" size={24} />,
-            info: t('paneles.room.oro_guardado_y_cuanto'),
-            calm: true,
-            ...(game.gold >= cap ? { note: t('paneles.room.estante.lleno'), warn: true } : {}),
-          },
-        ]}
-      />
       <div class="chips">
         <Fact info={t('paneles.room.cuanto_aguanta_la_cerradura')}>
           {t('paneles.room.cerradura_s', { lock_time: lockTime(game) })}
@@ -843,9 +854,24 @@ export function RoomPanel({
         <WorkshopInfo key={room.id} game={game} room={room} tab={tab} onAct={onAct} />
       </>
     );
+  // Lo guardado, siempre arriba del todo (antes que la descripción y el nivel).
+  const keeps = room.type === 'cocina' || room.type === 'despensa' || room.type === 'bodega';
+  const shelf =
+    room.type === 'tesoro' ? (
+      <StockShelf items={[vaultStock(game)]} />
+    ) : room.type === 'armeria' ? (
+      <StockShelf row items={arconStock(game, onLink)} />
+    ) : room.level === 0 ? null : room.type === 'almacen' ? (
+      <MatShelf game={game} room={room} />
+    ) : keeps ? (
+      <StockShelf items={larderStock(game, room)} />
+    ) : room.type === 'alquimia' && workshop ? (
+      <StockShelf items={[potionStock(game)]} />
+    ) : null;
   return (
     <>
       {bar}
+      {shelf}
       <p class="room-desc">{def.desc}</p>
       {/* La tarjeta de nivel: puntos, nivel, mejorar (pequeño) y, en verde, lo que se gana. */}
       <div class="room-lvl">
@@ -917,7 +943,6 @@ export function RoomPanel({
         {cost !== null && <Why why={why} />}
       </div>
       {state && <p class="room-state">{state}</p>}
-      {room.type === 'almacen' && room.level > 0 && <MatShelf game={game} room={room} />}
       {room.type === 'salon' && room.level > 0 && <SalonInfo game={game} onAct={onAct} />}
       {(room.type === 'cocina' || room.type === 'despensa' || room.type === 'bodega') &&
         room.level > 0 && <LarderInfo game={game} room={room} onAct={onAct} />}
@@ -926,7 +951,6 @@ export function RoomPanel({
         <InfirmaryInfo game={game} room={room} onOpen={onOpen} onAct={onAct} />
       )}
       {room.type === 'tesoro' && <VaultInfo game={game} />}
-      {room.type === 'armeria' && <StockShelf row items={arconStock(game, onLink)} />}
       {room.type === 'recibidor' && <DoorInfo game={game} />}
       {(room.type === 'dormitorio' || room.type === 'veteranos') && room.level > 0 && (
         <div class="chips">

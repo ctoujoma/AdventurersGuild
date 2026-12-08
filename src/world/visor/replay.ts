@@ -35,6 +35,8 @@ export interface Taken {
   heal?: boolean;
   /** El golpe fuerte del jefe (tiembla todo). */
   big?: boolean;
+  /** Desde la v2 (Beta): el golpe no entró (falla o lo esquiva); se ve la palabra, no la cifra. */
+  miss?: 'falla' | 'esquiva';
 }
 
 export interface Track {
@@ -129,6 +131,25 @@ export function scriptOf(setup: CombatSetup, crew: readonly string[], n: number)
       const a = actAt(foes[from]!, at, big ? 'fuerte' : 'golpe');
       a.blows.push({ to, amount: e.amount, crit: e.crit });
       heroes[to]!.taken.push({ at, from, amount: e.amount, crit: e.crit, big });
+    } else if (e.kind === 'miss') {
+      // Un golpe que no entra (v2): sobre quien lo recibía, «¡Falla!» o «¡Esquiva!».
+      const miss = e.dodge ? ('esquiva' as const) : ('falla' as const);
+      if (isHero(e.from) && isFoe(e.to))
+        foes[foeTo(e.to, at)]!.taken.push({
+          at,
+          from: heroIx.get(e.from)!,
+          amount: 0,
+          crit: false,
+          miss,
+        });
+      else if (isFoe(e.from) && isHero(e.to))
+        heroes[heroIx.get(e.to)!]!.taken.push({
+          at,
+          from: foeFrom(e.from, at),
+          amount: 0,
+          crit: false,
+          miss,
+        });
     } else if (e.kind === 'down') {
       if (isHero(e.to)) heroes[heroIx.get(e.to)!]!.downAt = at;
       else if (isFoe(e.to)) {

@@ -78,7 +78,7 @@ export function QuestSheet({ game, quest: q, onClose, from, onCloseAll, onSend }
   // Equipo olvidado: lo mejor del arcón para los que van.
   const gearNotes = party.flatMap((h) => {
     const ups = upgradesFor(game, h);
-    return ups.length ? [gearHintText(h.name.split(' ')[0]!, ups)] : [];
+    return ups.length ? [gearHintText(h.name.split(' ')[0]!, ups, h, game)] : [];
   });
   // Si a alguno le están cosiendo, la sastrería le espera (se puede cancelar desde allí).
   const sewing = party.filter((h) => dressingOf(game, h.id));

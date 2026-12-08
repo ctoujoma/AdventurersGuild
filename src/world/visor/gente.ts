@@ -26,7 +26,8 @@ import type { Ctx } from './ctx';
 import { pack, tintColor, unpack } from './luz';
 import { BLOOD, drawFxGlow, drawFxScene, furOf, type Fx } from './vfx';
 import type { MarchNow } from './marcha';
-import { digits, put, putRot, tinted } from './pintar';
+import { digits, palabra, put, putRot, tinted } from './pintar';
+import { t } from '../../textos';
 import { hash } from './tonos';
 import { drawEscondidos, hiding } from './sucesos';
 import { scriptOf, stubScript, type Act, type Script, type Track } from './replay';
@@ -88,7 +89,19 @@ interface Pop {
   /** 0–1: lo que lleva subido. */
   u: number;
   color: string;
+  /** Una palabra («¡Falla!») en vez de cifras. */
+  word?: boolean;
 }
+
+/** La palabra de un golpe que no entra (como en la arena: gris si falla, azul si se esquiva). */
+const missPop = (miss: 'falla' | 'esquiva', x: number, y: number, q: number): Pop => ({
+  text: t(`ficha.combate.${miss}`),
+  x,
+  y: y - 8,
+  u: (q - 0.32) / 0.68,
+  color: miss === 'esquiva' ? '#2ce8f5' : '#c0cbdc',
+  word: true,
+});
 
 /** La sombra a los pies (oscurece el suelo, tramada en los bordes). */
 export function shadow(b: PixelBuffer, x: number, y: number, w: number): void {
@@ -449,7 +462,7 @@ export class Gente {
       const act = down ? null : actOf(tr);
       const p = act?.p ?? 0;
       const taken = takenOf(tr).filter(({ x }) => !x.heal);
-      const hitNow = taken.find(({ p: q }) => q < 0.62);
+      const hitNow = taken.find(({ x, p: q }) => !x.miss && q < 0.62);
       const struck = !!hitNow && end === undefined;
       const hp = hitNow?.p ?? 0;
       let pose: FoePose;
@@ -599,6 +612,10 @@ export class Gente {
       // Lo que le quitan, de verdad (los críticos, en amarillo).
       if (end === undefined)
         taken.forEach(({ x: hit, p: q }, k) => {
+          if (hit.miss)
+            return this.pops.push(
+              missPop(hit.miss, foeXs[j]!, feet - f.poses.idle.h - 3 - k * 7, q),
+            );
           if (!hit.amount) return;
           this.pops.push({
             text: String(hit.amount),
@@ -642,7 +659,7 @@ export class Gente {
               ? 'strike'
               : 'ready';
       const taken = tr && end === undefined ? takenOf(tr) : [];
-      const hitNow = taken.find(({ x, p: q }) => !x.heal && q < 0.62);
+      const hitNow = taken.find(({ x, p: q }) => !x.heal && !x.miss && q < 0.62);
       const struck = !!hitNow;
       const x = x0 + dir * (act && !heal ? lunge(p) : 0) - (struck ? dir * 2 : 0);
       shadow(b, x, e.feet, 5);
@@ -739,6 +756,7 @@ export class Gente {
       }
       // Lo que le quitan (en rojo) y lo que le curan (en verde, con su +).
       taken.forEach(({ x: hit, p: q }, k) => {
+        if (hit.miss) return this.pops.push(missPop(hit.miss, x0, e.feet - 30 - k * 7, q));
         if (!hit.amount) return;
         this.pops.push({
           text: hit.heal ? `+${hit.amount}` : String(hit.amount),
@@ -779,7 +797,8 @@ export class Gente {
       seen.add(key);
       if (p.u > 0.9 && Math.floor(p.u * 30) % 2) continue;
       const rise = Math.round(10 * (1 - (1 - Math.min(1, p.u)) ** 2));
-      digits(b, p.text, p.x, p.y - rise, p.color, '#181425');
+      if (p.word) palabra(b, p.text, p.x, p.y - rise, p.color, '#181425');
+      else digits(b, p.text, p.x, p.y - rise, p.color, '#181425');
     }
   }
 }
