@@ -1,3 +1,4 @@
+import { createPortal } from 'preact/compat';
 import { MatShelf } from '../mats';
 import { queueOf, readyIn, tillReady } from '../../core/collect';
 import {
@@ -980,46 +981,52 @@ export function RoomPanel({
         </p>
       )}
       {onWork && <RoomWorks game={game} room={room} onWork={onWork} onMove={onMove} />}
-      {asking === room.id && cost !== null && nextText && (
-        <div class="room-ask-scrim" onClick={() => setAsking(null)}>
-          <div
-            class="room-ask"
-            role="dialog"
-            aria-label={t('paneles.room.mejorar_por', {
-              arreglar: room.level === 0,
-              sala: def.name,
-              coste: cost,
-            })}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h4>
-              {room.level === 0
-                ? t('paneles.room.arreglar_sala', { sala: def.name })
-                : t('paneles.room.mejorar_a', { sala: def.name, n: room.level + 1 })}
-            </h4>
-            <LevelTable now={nowText} next={nextText} nextLabel={nextLabel} />
-            <div class="room-ask-btns">
-              <button class="btn btn-wood" data-tut="cerrar" onClick={() => setAsking(null)}>
-                {t('paneles.room.cancelar')}
-              </button>
-              <button
-                class="btn btn-gold"
-                data-tut={`mejorar-ok-${room.type}`}
-                {...apagado(why)}
-                onClick={() => {
-                  setAsking(null);
-                  onUpgrade(room.id);
-                }}
-              >
-                <Icon name="mejorar" size={14} />{' '}
-                {room.level === 0 ? t('paneles.room.arreglar') : t('paneles.room.mejorar')} ·{' '}
-                <Icon name="coin" size={10} /> {cost}
-              </button>
+      {/* Al cuerpo de la página: dentro de la ficha (corta, con su propio recorte) se cortaba y no
+          se veían los botones. */}
+      {asking === room.id &&
+        cost !== null &&
+        nextText &&
+        createPortal(
+          <div class="room-ask-scrim" onClick={() => setAsking(null)}>
+            <div
+              class="room-ask"
+              role="dialog"
+              aria-label={t('paneles.room.mejorar_por', {
+                arreglar: room.level === 0,
+                sala: def.name,
+                coste: cost,
+              })}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h4>
+                {room.level === 0
+                  ? t('paneles.room.arreglar_sala', { sala: def.name })
+                  : t('paneles.room.mejorar_a', { sala: def.name, n: room.level + 1 })}
+              </h4>
+              <LevelTable now={nowText} next={nextText} nextLabel={nextLabel} />
+              <div class="room-ask-btns">
+                <button class="btn btn-wood" data-tut="cerrar" onClick={() => setAsking(null)}>
+                  {t('paneles.room.cancelar')}
+                </button>
+                <button
+                  class="btn btn-gold"
+                  data-tut={`mejorar-ok-${room.type}`}
+                  {...apagado(why)}
+                  onClick={() => {
+                    setAsking(null);
+                    onUpgrade(room.id);
+                  }}
+                >
+                  <Icon name="mejorar" size={14} />{' '}
+                  {room.level === 0 ? t('paneles.room.arreglar') : t('paneles.room.mejorar')} ·{' '}
+                  <Icon name="coin" size={10} /> {cost}
+                </button>
+              </div>
+              <Why why={why} class="room-ask-why" />
             </div>
-            <Why why={why} class="room-ask-why" />
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
     </>
   );
 }
