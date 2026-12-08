@@ -34,6 +34,8 @@ arcon:
   sube: "{hab} de {antes} a {despues}"
   sube_corto: "{hab} {antes} → {despues}"
 crewlist:
+  descartar_a: "Que se vaya {nombre}"
+  descartar_pregunta: "¿Que se vaya {nombre}? Deja la barra y no vuelve; deja sitio a otro que venga a pedir."
   sin_cama_aviso: "No queda cama para nadie más en el dormitorio del servicio."
   ampliar_servicio: "Ampliar el dormitorio"
   tarea_de: "Tarea de {nombre}"

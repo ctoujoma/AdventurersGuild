@@ -263,7 +263,7 @@ export type Action =
   /** La escena: un héroe ha llegado andando a una sala (la sastrería empieza a coser). */
   | { type: 'arrived'; heroId: string; room: string }
   | { type: 'hire'; id: string }
-  /** Rechazar a quien espera en la barra: se va y deja sitio a otro. */
+  /** Rechazar a quien espera en la barra (héroe o trabajador): se va y deja sitio a otro. */
   | { type: 'reject'; id: string }
   | { type: 'fire'; id: string }
   | { type: 'hireWorker'; id: string }
@@ -670,8 +670,12 @@ function reduceAction(state: GameState, action: Action): GameState {
       return s;
     }
     case 'reject': {
-      if (!state.candidates.some((x) => x.id === action.id)) return state;
-      return { ...state, candidates: state.candidates.filter((x) => x.id !== action.id) };
+      // Un héroe que pide entrar o un trabajador que pide trabajo: se va de la barra.
+      if (state.candidates.some((x) => x.id === action.id))
+        return { ...state, candidates: state.candidates.filter((x) => x.id !== action.id) };
+      if (state.seekers.some((x) => x.id === action.id))
+        return { ...state, seekers: state.seekers.filter((x) => x.id !== action.id) };
+      return state;
     }
     case 'fire': {
       const h = state.heroes.find((x) => x.id === action.id);

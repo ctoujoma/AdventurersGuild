@@ -12,6 +12,7 @@ import { help } from '../HoldHelp';
 import { gearHintText, upgradesFor } from '../gearHint';
 import { apagado, Why } from '../Why';
 import { Icon } from '../icons';
+import { RejectAsk } from '../RejectAsk';
 import { Portrait } from '../Portrait';
 import { LifeBar } from '../LifeBar';
 import { Tabs } from '../Tabs';
@@ -28,6 +29,8 @@ interface Props {
   onOpen: (id: string) => void;
   onHire: (id: string) => void;
   onHireWorker: (id: string) => void;
+  /** Que se vaya de la barra quien pide entrar o trabajo (pregunta antes). */
+  onReject?: (id: string) => void;
   onFireWorker: (id: string) => void;
   onTask: (who: string, task: Task) => void;
   /** Abre las obras con un dormitorio elegido (U11): el de los héroes o el del servicio. */
@@ -69,6 +72,7 @@ export function HeroesPanel({
   onOpen,
   onHire,
   onHireWorker,
+  onReject,
   onFireWorker,
   onTask,
   onBeds,
@@ -147,20 +151,23 @@ export function HeroesPanel({
             </span>
           )}
           {candidate && (
-            <button
-              class="btn btn-gold"
-              data-tut="contratar"
-              {...apagado(why)}
-              title={why ? undefined : t('paneles.heroes.prima_de_fichaje', { paga: h.fee })}
-              aria-label={t('paneles.heroes.contratar_a_por_monedas', {
-                nombre: h.name,
-                paga: h.fee,
-              })}
-              onClick={() => onHire(h.id)}
-            >
-              {t('paneles.crewlist.contratar')} <Icon name="coin" size={12} />
-              {h.fee}
-            </button>
+            <span class="hire-pair">
+              <button
+                class="btn btn-gold"
+                data-tut="contratar"
+                {...apagado(why)}
+                title={why ? undefined : t('paneles.heroes.prima_de_fichaje', { paga: h.fee })}
+                aria-label={t('paneles.heroes.contratar_a_por_monedas', {
+                  nombre: h.name,
+                  paga: h.fee,
+                })}
+                onClick={() => onHire(h.id)}
+              >
+                {t('paneles.crewlist.contratar')} <Icon name="coin" size={12} />
+                {h.fee}
+              </button>
+              {onReject && <RejectAsk name={h.name} onReject={() => onReject(h.id)} />}
+            </span>
           )}
         </div>
       </article>
@@ -243,6 +250,7 @@ export function HeroesPanel({
           <SeekerList
             game={game}
             onHire={onHireWorker}
+            onReject={onReject}
             onBeds={onBeds && (() => onBeds('servicio'))}
           />
         </>
