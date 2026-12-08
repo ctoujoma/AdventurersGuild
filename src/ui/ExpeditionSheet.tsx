@@ -14,7 +14,6 @@ import {
   canDrink,
 } from '../core/expedition';
 import type { GameState, Heading } from '../core/model';
-import { CLASS_NAMES } from '../data/labels';
 import { MATERIALS } from '../core/materials';
 import { help } from './HoldHelp';
 import { MatIcon } from './mats';
@@ -227,20 +226,15 @@ export function ExpeditionSheet({ game, start, onClose, onSend, onDrink }: Props
             {t('expediciones.expeditionsheet.quien_va', { n: sel.length, max: cap })}
           </h4>
           <div class="picks">
-            {heroes.map((h) => {
-              const what = CLASS_NAMES[h.cls][h.sex];
-              return (
-                <HeroPick
-                  key={h.id}
-                  game={game}
-                  hero={h}
-                  on={sel.includes(h.id)}
-                  onToggle={() => toggle(h.id)}
-                  line={what}
-                  said={what}
-                />
-              );
-            })}
+            {heroes.map((h) => (
+              <HeroPick
+                key={h.id}
+                game={game}
+                hero={h}
+                on={sel.includes(h.id)}
+                onToggle={() => toggle(h.id)}
+              />
+            ))}
           </div>
           <Unguard heroes={heroes} sel={sel} onToggle={toggle} />
           {party.some((h) => canDrink(game, h.id)) && (

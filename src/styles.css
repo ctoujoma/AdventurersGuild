@@ -2130,6 +2130,17 @@ button:focus-visible {
   font-size: var(--t-s);
 }
 
+/* La clase, bajo el nombre (ui/HeroPick.tsx). */
+.pick-cls {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-top: -2px;
+  font-size: var(--t-s);
+  color: var(--text-soft);
+}
+
 /* El nivel, en la esquina del retrato (al elegir quién va a un encargo). */
 .pick-lvl {
   position: absolute;

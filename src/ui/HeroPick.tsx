@@ -1,7 +1,7 @@
 /**
  * Elegir quién va (encargos y expediciones, la misma tarjeta): su cara, el nombre con el ánimo,
- * el nivel en la esquina, la vida, una línea propia de cada hoja (las habilidades que pide el
- * encargo, la clase en la expedición) y, si está de guardia, la chapa «De guardia»: se le puede
+ * el nivel en la esquina, la clase, la vida (el texto, solo si le falta), una línea propia de
+ * cada hoja (las habilidades que pide el encargo) y, si está de guardia, la chapa «De guardia»: se le puede
  * llevar, y deja su puesto (lo retoma al volver).
  */
 import type { ComponentChildren } from 'preact';
@@ -33,9 +33,9 @@ export function HeroPick({
   on: boolean;
   onToggle: () => void;
   /** La línea de debajo (si está libre; si no, dónde está). */
-  line: ComponentChildren;
+  line?: ComponentChildren;
   /** Lo mismo, en palabras para el lector de pantalla. */
-  said: string;
+  said?: string;
 }) {
   const busy = h.status !== 'ok';
   const guard = !busy && !!h.guard;
@@ -51,7 +51,7 @@ export function HeroPick({
         h.name,
         t('paneles.questsheet.de_nivel', { clase: CLASS_NAMES[h.cls][h.sex], nivel: h.lvl }),
         mood ? t('paneles.questsheet.animo', { animo: mood > 0 ? 'si' : 'no', sexo: h.sex }) : '',
-        state ?? said,
+        state ?? said ?? '',
         guard
           ? on
             ? t('paneles.questsheet.deja_la_guardia_para')
@@ -68,16 +68,22 @@ export function HeroPick({
         {mood > 0 && <span class="mood up"> +</span>}
         {mood < 0 && <span class="mood down"> −</span>}
       </span>
+      {/* La clase, siempre (en los encargos no se veía). */}
+      <span class="pick-cls" aria-hidden="true">
+        {CLASS_NAMES[h.cls][h.sex]}
+      </span>
       {/* Su nivel, en la esquina (usuario, 28 de noviembre). */}
       <span class="pick-lvl" aria-hidden="true">
         {t('paneles.questsheet.nv', { nivel: h.lvl })}
       </span>
       {/* La vida que le queda (los heridos leves pueden ir; los de la cama, para ver cuánto les
           falta). */}
-      {(!busy || h.status === 'herido') && <LifeBar hero={h} />}
-      <span class="pick-skills" aria-hidden="true">
-        {state ?? line}
-      </span>
+      {(!busy || h.status === 'herido') && <LifeBar hero={h} hurtOnly />}
+      {(state ?? line) && (
+        <span class="pick-skills" aria-hidden="true">
+          {state ?? line}
+        </span>
+      )}
       {guard && (
         <span class="pick-guard" aria-hidden="true">
           <Icon name="escudo" size={10} />
