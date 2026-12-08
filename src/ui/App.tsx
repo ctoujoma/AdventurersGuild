@@ -240,6 +240,7 @@ export function App() {
   /** El tutorial corto de las expediciones (tras la carta del veterano o al abrir el mapa). */
   const [expIntro, setExpIntro] = useState(false);
   /** Informes de expediciones que acaban de volver: su «La mochila» sale sola en cuanto se pueda. */
+  /** Informes que se abren solos cuando no hay nada delante: la mochila de una expedición que vuelve y el de un encargo que acaba. */
   const [bagQueue, setBagQueue] = useState<string[]>([]);
   const byeTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const [arconTab, setArconTab] = useState<ArconTab>('equipo');
@@ -422,10 +423,14 @@ export function App() {
     const back = (before.expeditions ?? []).filter(
       (e) => !next.expeditions?.some((x) => x.id === e.id),
     );
-    // Su mochila sale sola, como aviso grande (espera a que no haya nada abierto).
-    if (back.length) {
-      const fresh = next.reports
-        .filter((r) => r.exp?.bag && !before.reports.some((x) => x.id === r.id))
+    // Su mochila sale sola, como aviso grande (espera a que no haya nada abierto). Igual el
+    // informe de un encargo que acaba con el juego abierto.
+    const added = next.reports.filter((r) => !before.reports.some((x) => x.id === r.id));
+    if (added.length) {
+      const fresh = added
+        .filter(
+          (r) => (back.length && r.exp?.bag) || next.missions.some((m) => m.done?.report === r.id),
+        )
         .map((r) => r.id);
       if (fresh.length) setBagQueue((q) => [...q, ...fresh]);
     }
@@ -1238,15 +1243,20 @@ export function App() {
     saveMenu ||
     !!watching;
   busyRef.current = busy;
-  // La mochila de la expedición que ha vuelto: cuando no haya nada abierto, tras verles entrar.
+  // La mochila de la expedición que ha vuelto (tras verles entrar) o el informe de un encargo que
+  // acaba (enseguida): en el centro, cuando no haya nada abierto; el reloj espera a que se cierre.
   useEffect(() => {
     if (!bagQueue.length || busy || bye || expIntro || expId || dawnOpen) return;
-    const id = setTimeout(() => {
-      const [first, ...rest] = bagQueue;
-      setBagQueue(rest);
-      if (first && gameRef.current.reports.some((r) => r.id === first && !r.read))
-        openReport(first);
-    }, BYE_MS);
+    const [first, ...rest] = bagQueue;
+    const bag = gameRef.current.reports.find((r) => r.id === first)?.exp;
+    const id = setTimeout(
+      () => {
+        setBagQueue(rest);
+        if (first && gameRef.current.reports.some((r) => r.id === first && !r.read))
+          openReport(first);
+      },
+      bag ? BYE_MS : 900,
+    );
     return () => clearTimeout(id);
   }, [bagQueue, busy, bye, expIntro, expId, dawnOpen]);
   useEffect(() => {
@@ -1395,9 +1405,11 @@ export function App() {
   const clockPace = deciding && runPace > 1 ? 0.5 : runPace;
   const paceRef = useRef(clockPace);
   paceRef.current = clockPace;
+  // Con un informe abierto (el de un encargo o la mochila de una expedición), el reloj espera.
   const ticking =
     calm &&
     !game.over &&
+    !reportId &&
     !pendingEvent &&
     !tip &&
     !tutorialFrozen(game) &&
