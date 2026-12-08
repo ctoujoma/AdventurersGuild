@@ -127,11 +127,28 @@ rarezas:
   - "Raro"
   - "Épico"
   - "Legendario"
+# Los efectos del equipo (U5 y U8: un nombre y una frase por efecto). Por dentro siguen guard, luck,
+# ward y ambush (están en las partidas).
 efectos:
-  guard: "Quien lo lleva se hiere la mitad"
-  luck: "Repite una tirada fallida por misión"
-  ward: "Anula al gafe del grupo"
-  ambush: "Esquiva la mitad de las emboscadas"
+  nombre:
+    guard: "Bloqueo"
+    luck: "Suerte"
+    ward: "Amparo"
+    ambush: "Alerta"
+  # Lo que hace hoy (sin Beta: las reglas de siempre, que solo valen en los encargos sin jefe).
+  hoy:
+    guard: "en los encargos sin jefe se hiere la mitad de veces, y la mitad de grave"
+    luck: "en los encargos sin jefe, repite una vez un desafío fallido"
+    ward: "en los encargos sin jefe, anula al gafe del grupo"
+    ambush: "si un encargo acaba en emboscada, la evita la mitad de las veces (no se suma al explorador)"
+  # Con Beta: la regla nueva, la misma en todas partes ({n}: el % que quita).
+  beta:
+    guard: "para parte de cada golpe: le entra un {n} % menos de daño en la pelea y se hiere un {n} % menos en los encargos"
+    luck: "una vez por salida se libra de lo peor: repite una prueba fallida o, en la pelea, el golpe que le tumbaría le deja en pie (se suma al afortunado)"
+    ward: "le guarda de lo que no es un golpe normal: anula al gafe del grupo y le quita un {n} % del golpe fuerte"
+    ambush: "no le pillan desprevenido: evita la mitad de las emboscadas, pega el primero y, en un asalto, se despierta al momento"
+  # El efecto en una línea («Bloqueo: …»).
+  linea: "{nombre}: {frase}"
 trofeos:
   Cazar:
     cabeza_de_huargo:

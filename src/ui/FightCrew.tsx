@@ -34,6 +34,10 @@ export interface CrewCard {
   note?: string;
   /** De camino a otra sala. */
   moving?: boolean;
+  /** Al empezar (con Beta, T2.3): su puesto en el primer golpe («1º 0,5 s»). */
+  orden?: string;
+  /** Su puesto es el primero (la chapa, dorada). */
+  primero?: boolean;
 }
 
 /** La tarjeta de una unidad del motor (lo demás, retrato y nota, lo pone cada pelea). */
@@ -121,6 +125,11 @@ export function FightCrew({
               key={h.id}
               class={`tc-card ${h.down ? 'is-down' : ''} ${chance ? 'is-chance' : ''} ${ready ? 'is-ready' : ''} ${chosen === h.id ? 'is-chosen' : ''} ${h.hp < 0.35 ? 'is-low' : ''}`}
             >
+              {h.orden && (
+                <span class={`tc-orden ${h.primero ? 'is-first' : ''}`} aria-hidden="true">
+                  {h.orden}
+                </span>
+              )}
               <button
                 class="tc-hit"
                 disabled={!playing || h.down}

@@ -7,9 +7,18 @@
  * - **Destreza:** ritmo (segundos entre golpes), esquiva, crítico e iniciativa.
  * - **Mente:** habilidades y curas (y el golpe del mago, que es un conjuro).
  * - **Clase:** su base de vida, golpe, defensa y ritmo; el guerrero arriba, pero no al doble.
- * - **Equipo por ranura:** arma, golpe; cuerpo, defensa y vida; complemento, su ventaja. Las
- *   ventajas (`perk`) cuentan en la pelea vayan donde vayan: guardia (−15 % de daño), suerte (más
- *   crítico), amuleto (menos daño del golpe fuerte) y emboscada (pega primero).
+ * - **Lo demás, por una tabla fija** (`FICHA.tabla`; U3 de `docs/propuesta-unificar.md`): lo que
+ *   rasgos, moral, armería y bonos de los complementos suman a una habilidad pasa a la pelea así:
+ *   Combate, golpe; Supervivencia, vida; Arcano, Mente; Trampas, crítico.
+ * - **Equipo por ranura** (U6): arma, golpe según cuánto use la clase la habilidad de sus bonos
+ *   (`skillUse`); cuerpo, defensa y vida (coraza y escudo estorban al pícaro, a la maga y al
+ *   explorador: pegan algo más despacio); complemento, su efecto y sus bonos por la tabla.
+ * - **Efectos del equipo, uno en todas partes** (U4; ids de siempre, que están en las partidas):
+ *   Bloqueo (`guard`, −15 % del daño), Suerte (`luck`, como el afortunado: el golpe que le
+ *   tumbaría le deja en pie una vez por pelea), Amparo (`ward`, menos golpe fuerte y anula al gafe
+ *   del grupo) y Alerta (`ambush`, pega primero y en el asalto despierta al momento).
+ * - **Rasgos con efecto propio** (U3): el afortunado, como la Suerte (se suman); el gafe, su grupo
+ *   falla más (`FICHA.gafe`), salvo que alguien lleve Amparo.
  *
  * Solo para el motor v2 (Beta encendida). Con la v1 (Beta apagada) se monta con la cuenta de
  * siempre, `heroUnitV1`, que no se toca: así las peleas nuevas sin Beta salen como antes.
@@ -18,16 +27,32 @@
  * (`core/fight.ts`); los enemigos, `FOE_TUNE_V2` (`core/combat.ts`) y `BANDIT_V2`
  * (`core/balance.ts`).
  */
-import { gearPower, slotOf, type Gear } from './gear';
+import { gearList, gearPower, slotOf, type Gear } from './gear';
 import type { Facilities, Item } from './model';
 import { engineNuevo } from './motor/beta';
 import { ARMORY } from './balance';
-import { attr, skill, skillMods, type ClassId, type Member, type SkillId } from './party';
+import {
+  attr,
+  skill,
+  skillMods,
+  skillUse,
+  SKILLS,
+  type ClassId,
+  type Member,
+  type SkillId,
+} from './party';
 import { ABILITIES, type AbilityId, type Unit } from './fight';
 
-/** Lo que pone el sitio donde se pelea (de momento, la armería de la casa). */
+/** Uno del grupo, para lo que vale para todos (el gafe y el Amparo). */
+type Companion = Pick<Member, 'traits' | 'perks'> & { worn?: Gear };
+
+/**
+ * Lo que pone el sitio donde se pelea: la armería de la casa y con quién pelea (`party`, todo el
+ * grupo, él incluido: el gafe de uno hace fallar a todos y el Amparo de uno lo anula).
+ */
 export interface FichaCtx {
   fac?: Pick<Facilities, 'arm'>;
+  party?: readonly Companion[];
 }
 
 /** Las cifras de pelea de un héroe (lo que entra en su `Unit`). */
@@ -43,14 +68,18 @@ export interface Ficha {
   dodge: number;
   /** Probabilidad de que tras un golpe quede la ocasión de crítico (`CRIT_OPEN` en la v1). */
   crit: number;
-  /** Parte del daño que se quita (la ventaja de guardia). */
+  /** Parte del daño que se quita (Bloqueo, `guard`). */
   guard: number;
-  /** Parte del daño del golpe fuerte que se quita (el amuleto). */
+  /** Parte del daño del golpe fuerte que se quita (Amparo, `ward`). */
   brace: number;
   /** Lo que multiplica sus habilidades y sus curas (Mente). */
   mind: number;
-  /** Pega el primero (emboscada). */
+  /** Pega el primero (Alerta, `ambush`). */
   first: boolean;
+  /** Veces que se libra de caer en una pelea (afortunado y Suerte, `luck`; se suman). */
+  luck: number;
+  /** Fallos de más en sus golpes (un gafe en el grupo, sin Amparo). */
+  miss: number;
   ranged: boolean;
   ability: AbilityId;
 }
@@ -79,8 +108,12 @@ export const FICHA = {
   atk: { guerrero: 3, clerigo: 5, picaro: 2, explorador: 4, mago: 4 } as Record<ClassId, number>,
   atkAttr: 0.8,
   atkLvl: 0.8,
-  /** Lo que suma al golpe cada punto de Combate de los rasgos, la moral y la armería. */
-  atkSkill: 0.8,
+  /**
+   * La tabla fija (U3): lo que da en la pelea cada punto de habilidad que suman rasgos, moral,
+   * armería y bonos de los complementos. Combate, golpe; Supervivencia, vida; Arcano, Mente
+   * (parte); Trampas, ocasión de crítico (hasta F3, CB7).
+   */
+  tabla: { Combate: 0.8, Supervivencia: 3, Arcano: 0.05, Trampas: 0.03 } as Record<SkillId, number>,
   /** Defensa de la clase (sin equipo). */
   def: { guerrero: 3, clerigo: 2, picaro: 1, explorador: 1, mago: 1 } as Record<ClassId, number>,
   /** Ritmo de la clase (s entre golpes, con Destreza 5) y lo que cambia cada punto de Destreza. */
@@ -106,28 +139,34 @@ export const FICHA = {
   first: 0.75,
   firstD: 0.03,
   firstMin: 0.2,
-  /** Arma: golpe fijo por llevarla y por cada punto de lo que da (bonos y mejoras). */
-  arma: 0,
-  armaPow: 0.5,
+  /**
+   * Arma (U6, con aptitud): golpe fijo por llevarla y por cada punto de lo que da (bonos y
+   * mejoras), los dos por lo que la clase usa la habilidad de cada bono (`skillUse`: el mandoble,
+   * al guerrero; la varita, a la maga).
+   */
+  arma: 1,
+  armaPow: 1,
   /** Cuerpo: defensa según la pieza y por punto; vida por punto y fija. */
   cuerpoDef: { coraza: 1.5, escudo: 1.5, capa: 0.5 } as Record<string, number>,
   cuerpoDefPow: 0.5,
   cuerpoHp: 2,
   cuerpoHpPow: 2,
-  /** Complemento sin ventaja: lo poco que da su habilidad (por punto). */
-  compCrit: 0.03,
-  compHp: 3,
-  compMind: 0.05,
-  compAtk: 0.5,
-  /** Ventajas del equipo. */
+  /**
+   * La armadura pesada (coraza y escudo; la capa no) estorba a quien no es guerrero ni clérigo:
+   * multiplica el tiempo entre sus golpes. Se puede llevar igual: es un intercambio, no un veto.
+   */
+  pesada: 1.1,
+  pesadaCls: ['picaro', 'mago', 'explorador'] as readonly ClassId[],
+  /** Efectos del equipo (U4): Bloqueo y Amparo (partes que quitan). */
   guard: 0.15,
-  luck: 0.1,
   ward: 0.4,
+  /** El gafe (U3): fallos de más de todo su grupo, si nadie lleva Amparo. */
+  gafe: 0.03,
 } as const;
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
-/** Lo que da una pieza (bonos y mejoras, sin contar su ventaja). */
+/** Lo que da una pieza (bonos y mejoras, sin contar su efecto). */
 const powerOf = (it: Item) => gearPower(it) - (it.perk ? 1 : 0);
 
 /**
@@ -158,16 +197,13 @@ export function combatStats(
   const de = attr(h, 'D', true);
   const me = attr(h, 'M', true);
   const lvl = Math.max(0, h.lvl - 1);
-  const armory = ARMORY[ctx.fac?.arm ?? 0]?.Combate ?? 0;
   let max = F.hp[c] + F.hpF * fu + F.hpLvl * lvl;
   let atk =
     F.atk[c] +
     F.atkAttr * (ATK_ATTR[c][0] * fu + ATK_ATTR[c][1] * de + ATK_ATTR[c][2] * me) +
-    F.atkLvl * lvl +
-    F.atkSkill * (skillMods(h, 'Combate', true) + armory);
+    F.atkLvl * lvl;
   let def = F.def[c];
-  const rate = clamp(1 - F.everyD * (de - 5), F.everyMin, F.everyMax);
-  const every = Math.round(F.every[c] * rate * 100) / 100;
+  let rate = clamp(1 - F.everyD * (de - 5), F.everyMin, F.everyMax);
   let dodge = Math.min(F.dodgeMax, F.dodgeD * de);
   let crit = F.crit + F.critD * de;
   let mind = clamp(1 + F.mindM * (me - 5), F.mindMin, F.mindMax);
@@ -175,27 +211,43 @@ export function combatStats(
   let brace = 0;
   let first = false;
 
+  // La tabla (U3): rasgos y moral, la armería y los bonos de los complementos.
+  const pts: Record<SkillId, number> = { Combate: 0, Trampas: 0, Arcano: 0, Supervivencia: 0 };
+  const armory = ARMORY[ctx.fac?.arm ?? 0] ?? {};
+  for (const sk of SKILLS) pts[sk] += skillMods(h, sk, true) + (armory[sk] ?? 0);
+
   const arma = worn?.arma;
-  if (arma) atk += F.arma + F.armaPow * powerOf(arma);
+  if (arma) {
+    // Con aptitud: cada bono, por lo que la clase usa su habilidad (la mejora va con el principal).
+    const entries = Object.entries(arma.bonus ?? {}) as [SkillId, number][];
+    const main = entries[0]?.[0];
+    const fit = main ? skillUse(c, main) : 1;
+    const pow = entries.reduce(
+      (a, [sk, n], i) => a + (n + (i === 0 ? (arma.plus ?? 0) : 0)) * skillUse(c, sk),
+      entries.length ? 0 : (arma.plus ?? 0),
+    );
+    atk += F.arma * fit + F.armaPow * pow;
+  }
   const cuerpo = worn?.cuerpo;
   if (cuerpo) {
     const p = powerOf(cuerpo);
-    def += (F.cuerpoDef[cuerpo.icon ?? 'coraza'] ?? 1) + F.cuerpoDefPow * p;
+    const kind = cuerpo.icon ?? 'coraza';
+    def += (F.cuerpoDef[kind] ?? 1) + F.cuerpoDefPow * p;
     max += F.cuerpoHp + F.cuerpoHpPow * p;
+    if (kind !== 'capa' && F.pesadaCls.includes(c)) rate *= F.pesada;
   }
   const comp = worn?.complemento;
-  if (comp && !comp.perk) {
-    // Sin ventaja, lo poco que da su habilidad (la mejora va con la principal).
+  if (comp) {
+    // Sus bonos por la tabla, lleve efecto o no (la mejora va con la principal).
     const entries = Object.entries(comp.bonus ?? {}) as [SkillId, number][];
-    entries.forEach(([sk, n], i) => {
-      const v = n + (i === 0 ? (comp.plus ?? 0) : 0);
-      if (sk === 'Trampas') crit += F.compCrit * v;
-      else if (sk === 'Supervivencia') max += F.compHp * v;
-      else if (sk === 'Arcano') mind += F.compMind * v;
-      else atk += F.compAtk * v;
-    });
+    entries.forEach(([sk, n], i) => (pts[sk] += n + (i === 0 ? (comp.plus ?? 0) : 0)));
   }
-  // Las ventajas, vayan en la ranura que vayan (una de cada basta).
+  atk += F.tabla.Combate * pts.Combate;
+  max += F.tabla.Supervivencia * pts.Supervivencia;
+  mind += F.tabla.Arcano * pts.Arcano;
+  crit += F.tabla.Trampas * pts.Trampas;
+
+  // Los efectos, vayan en la ranura que vayan (uno de cada basta).
   const perks = new Set(
     (['arma', 'cuerpo', 'complemento'] as const).flatMap((s) => {
       const it = worn?.[s];
@@ -203,10 +255,18 @@ export function combatStats(
     }),
   );
   if (perks.has('guard')) guard = F.guard;
-  if (perks.has('luck')) crit += F.luck;
   if (perks.has('ward')) brace = F.ward;
   if (perks.has('ambush')) first = true;
+  // Afortunado y Suerte: cada uno, una vez (se suman).
+  const luck = (perks.has('luck') ? 1 : 0) + (h.traits.some((t) => t.id === 'afortunado') ? 1 : 0);
+  // El gafe del grupo (él incluido) le hace fallar más, salvo que alguien lleve Amparo.
+  const party = ctx.party ?? [h];
+  const jinxed =
+    party.some((m) => m.traits.some((t) => t.id === 'gafe')) &&
+    !party.some((m) => m.perks?.includes('ward') || gearList(m).some((i) => i.perk === 'ward')) &&
+    !perks.has('ward');
   dodge = Math.max(0, dodge);
+  const every = Math.round(F.every[c] * rate * 100) / 100;
   const startAt = first ? 0 : Math.max(F.firstMin, F.first - F.firstD * (de - 5));
   return {
     max: Math.round(max),
@@ -218,8 +278,10 @@ export function combatStats(
     crit: Math.round(crit * 1000) / 1000,
     guard,
     brace,
-    mind: Math.round(mind * 100) / 100,
+    mind: Math.round(Math.max(F.mindMin, mind) * 100) / 100,
     first,
+    luck,
+    miss: jinxed ? F.gafe : 0,
     ranged: c === 'mago' || c === 'explorador',
     ability: ABILITY_OF[c],
   };
@@ -256,6 +318,8 @@ export function heroUnit(
     mind: f.mind,
     ...(f.guard ? { shield: f.guard } : {}),
     ...(f.brace ? { brace: f.brace } : {}),
+    ...(f.luck ? { luck: f.luck } : {}),
+    ...(f.miss ? { miss: f.miss } : {}),
   };
 }
 

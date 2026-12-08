@@ -16,6 +16,7 @@ import { help } from '../HoldHelp';
 import { apagado, Why } from '../Why';
 import { Icon } from '../icons';
 import { Portrait } from '../Portrait';
+import { RejectAsk } from '../RejectAsk';
 import { lookOf, marksOf, workerLook, heroFrame, workerFrame } from '../view';
 import { t } from '../../textos';
 
@@ -300,10 +301,13 @@ export function CrewList({ game, onOpen, onTask, onFire, focus }: Props) {
 export function SeekerList({
   game,
   onHire,
+  onReject,
   onBeds,
 }: {
   game: GameState;
   onHire: (id: string) => void;
+  /** Que se vaya de la barra (pregunta antes). */
+  onReject?: (id: string) => void;
   /** Abre las obras con el dormitorio del servicio elegido (U11). */
   onBeds?: () => void;
 }) {
@@ -357,6 +361,7 @@ export function SeekerList({
               {t('paneles.crewlist.contratar')} <Icon name="coin" size={12} />
               {w.fee}
             </button>
+            {onReject && <RejectAsk name={w.name} onReject={() => onReject(w.id)} />}
           </article>
         );
       })}

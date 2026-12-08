@@ -11,7 +11,9 @@ import { temperCost } from '../core/crafting';
 import { SLOT_NAMES, priceOf, slotOf } from '../core/gear';
 import type { Item } from '../core/model';
 import type { SkillId } from '../core/party';
-import { RARITY_NAMES, PERK_INFO, itemName } from '../data/items';
+import { RARITY_NAMES, itemName, perkLine, perkName, perkText } from '../data/items';
+import { isBeta } from '../core/motor/beta';
+import { PiezaPelea, chapasPelea } from './fichaCombate';
 import { ROOMS } from '../data/rooms';
 import { haptic } from '../platform/haptics';
 import { ItemImage } from './ItemImage';
@@ -73,7 +75,7 @@ function ItemTile({
     itemName(it),
     RARITY_NAMES[it.rarity ?? 0],
     ...stats.map((s) => `+${s.n} ${s.k}`),
-    it.perk ? PERK_INFO[it.perk] : '',
+    it.perk ? perkLine(it.perk) : '',
     who ? t('ficha.itemgrid.lo_lleva', { quien: who }) : '',
   ]
     .filter(Boolean)
@@ -128,16 +130,27 @@ function ItemTile({
         </span>
       )}
       <ItemImage icon={it.icon ?? 'espada'} rarity={it.rarity} name={tx(it.name)} scale={3} />
-      <span class="item-chips">
-        {chips.map((s, i) => (
-          <span
-            key={s.k}
-            class={`item-chip skill-${SKILL_SHORT[s.k]} ${i || tie ? '' : 'is-main'}`}
-          >
-            {t('ficha.itemgrid.chapa', { hab: t(`etiquetas.habilidades_corto.${s.k}`), n: s.n })}
-          </span>
-        ))}
-      </span>
+      {isBeta() ? (
+        // Con Beta (T2.3): lo que da en la pelea (GOL, DEF, VID…) o, si nada, su ventaja.
+        <span class="item-chips">
+          {chapasPelea(it).map((c, i) => (
+            <span key={c.k} class={`item-chip chapa-${c.k} ${i ? '' : 'is-main'}`}>
+              {c.texto}
+            </span>
+          ))}
+        </span>
+      ) : (
+        <span class="item-chips">
+          {chips.map((s, i) => (
+            <span
+              key={s.k}
+              class={`item-chip skill-${SKILL_SHORT[s.k]} ${i || tie ? '' : 'is-main'}`}
+            >
+              {t('ficha.itemgrid.chapa', { hab: t(`etiquetas.habilidades_corto.${s.k}`), n: s.n })}
+            </span>
+          ))}
+        </span>
+      )}
       {who && <span class="item-who">{who[0]}</span>}
     </button>
   );
@@ -147,6 +160,31 @@ function ItemTile({
 /** Lo que sube, su ventaja y si se puede mejorar (en el recuadro y en la barra del elegido, U3). */
 export function ItemFacts({ it }: { it: Item }) {
   const cost = temperCost(it);
+  if (isBeta()) {
+    // Con Beta (T2.3): lo que da en la pelea por su ranura, su ventaja y, al pie, lo de los encargos.
+    const stats = itemStats(it);
+    return (
+      <>
+        <PiezaPelea it={it} />
+        {cost && (
+          <small class="item-tip-more">
+            {t('ficha.itemgrid.se_puede_mejorar_a', {
+              to: cost.to,
+              sala: ROOMS[cost.room].name.toLowerCase(),
+            })}
+          </small>
+        )}
+        {stats.length > 0 && (
+          <small class="item-tip-encargos">
+            <span>{t('ficha.combate.en_los_encargos')}</span>{' '}
+            {stats
+              .map((s) => t('ficha.itemgrid.sube', { n: s.n, hab: skillName(s.k) }))
+              .join(' · ')}
+          </small>
+        )}
+      </>
+    );
+  }
   return (
     <div class="item-tip-stats">
       {itemStats(it).map((s) => (
@@ -162,7 +200,7 @@ export function ItemFacts({ it }: { it: Item }) {
       ))}
       {it.perk && (
         <span>
-          <Icon name="star" size={12} /> {PERK_INFO[it.perk]}
+          <Icon name="star" size={12} /> <b>{perkName(it.perk)}:</b> {perkText(it.perk)}
         </span>
       )}
       {cost ? (

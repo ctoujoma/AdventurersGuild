@@ -15,7 +15,7 @@ import { raidLog, type AssaultRun } from '../../core/assault';
 import type { AbilityId } from '../../core/fight';
 import type { RaidEntry, RaidPlan } from '../../core/model';
 import { BANDIT_TYPES, banditLook } from '../battle';
-import { CRIT_SOUND, NUMBER_COLOR, numberOf } from '../fightLook';
+import { CRIT_SOUND, NUMBER_COLOR, drawWord, missWord, numberOf } from '../fightLook';
 import type { PKind } from '../particles';
 import type { SoundName } from '../scene';
 import { blowOf, type Blow, type Crowd } from './crowd';
@@ -63,6 +63,8 @@ interface Float {
   t0: number;
   /** Corrimiento a un lado. */
   dx: number;
+  /** Una palabra («¡Falla!») en vez de cifras. */
+  word?: boolean;
 }
 const FLOAT_LIFE = 0.9;
 
@@ -450,8 +452,11 @@ export class RaidShow {
       const x = Math.round(w.x - px - f.text.length * 2 + f.dx);
       const y = Math.round(w.y - py - 36 - k * 10);
       ctx.globalAlpha = k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1;
-      tinyDigits(ctx, f.text, x + 1, y + 1, P.black);
-      tinyDigits(ctx, f.text, x, y, f.color);
+      if (f.word) drawWord(ctx, f.text, Math.round(w.x - px + f.dx), y - 8, f.color);
+      else {
+        tinyDigits(ctx, f.text, x + 1, y + 1, P.black);
+        tinyDigits(ctx, f.text, x, y, f.color);
+      }
       ctx.globalAlpha = 1;
     }
     if (this.door) bar(this.door.x, floorY(0) - 70, (this.t - this.door.t0) / this.door.dur, P.red);
@@ -607,6 +612,13 @@ export class RaidShow {
         this.hooks.sound(s.covered ? 'thud' : 'boom', 0.9);
         break;
       }
+      case 'miss': {
+        // Un golpe que no entra (v2, con Beta): «¡Falla!» o «¡Esquiva!» donde iría el número.
+        if (skip) break;
+        const w = missWord(s)!;
+        this.float(w.id, w.text, w.color, this.t, true);
+        break;
+      }
       case 'chance':
         // Como en la arena del jefe: el rombo solo sale si el jugador lo puede coger.
         if (!skip && this.live) this.chances.add(s.from);
@@ -722,10 +734,10 @@ export class RaidShow {
   }
 
   /** Un número que sube sobre alguien (si ya hay otros, a un lado). */
-  private float(id: string, text: string, color: string, t0 = this.t): void {
+  private float(id: string, text: string, color: string, t0 = this.t, word = false): void {
     const n = this.floats.filter((f) => f.id === id).length;
     const dx = [0, 6, -6, 3, -3][n % 5]!;
-    this.floats.push({ id, text, color, t0, dx });
+    this.floats.push({ id, text, color, t0, dx, ...(word ? { word } : {}) });
   }
 
   /** Cae (un defensor herido o un bandido, que suelta lo que lleva). */

@@ -107,6 +107,16 @@ export function list(items: readonly string[], kind: 'y' | 'o' = 'y'): string {
     : new Intl.ListFormat(code, { type: 'disjunction' }).format(items);
 }
 
+/**
+ * Un número con decimales escrito como en el idioma de ahora («1,6» en español, «1.6» en inglés),
+ * con `dec` decimales como mucho; con `signo`, «+1,6» y «−1,6».
+ */
+export function numero(v: number, dec = 1, signo = false): string {
+  const r = Math.round(v * 10 ** dec) / 10 ** dec;
+  const s = new Intl.NumberFormat(code, { maximumFractionDigits: dec }).format(Math.abs(r));
+  return r < 0 ? `−${s}` : signo && r > 0 ? `+${s}` : s;
+}
+
 /** Claves que faltan (se avisa una vez de cada una). */
 const warned = new Set<string>();
 

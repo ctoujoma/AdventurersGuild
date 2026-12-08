@@ -501,6 +501,12 @@ export function roomLabel(b: Building, id: string): string {
   return t('escena.roomscene.nivel', { nombre: name, nivel: r.level });
 }
 
+/**
+ * Lo más que se espera, en segundos de la escena, a que salga el grupo de una expedición: lo que
+ * se esperan en la puerta (`MUSTER_MAX`) y el camino hasta el borde, con holgura.
+ */
+const BYE_MAX = 130;
+
 export class RoomScene {
   readonly camera = new Camera();
   speed = 1;
@@ -2288,7 +2294,7 @@ export class RoomScene {
   farewell(home: readonly string[], party: readonly string[] = [], done?: () => void): void {
     this.crowd.waveOff(home);
     const lead = party[0];
-    this.bye = done ? { ids: [...party], done } : null;
+    this.bye = done ? { ids: [...party], done, at: this.wt } : null;
     // Más cerca, para que se les vea salir (al acabar, `farewellEnd` vuelve al zoom de antes).
     const cur = this.zoomAnim?.to ?? this.camera.zoom;
     this.byeZoom = cur;
@@ -2302,13 +2308,17 @@ export class RoomScene {
   }
 
   private byeZoom: number | null = null;
-  private bye: { ids: string[]; done: () => void } | null = null;
+  private bye: { ids: string[]; done: () => void; at: number } | null = null;
 
-  /** Mientras salen: la cámara pasa al siguiente que queda y, cuando no queda nadie, `done`. */
+  /**
+   * Mientras salen: la cámara pasa al siguiente que queda y, cuando no queda nadie, `done`. Si
+   * alguno no llega a salir, `done` igual pasado `BYE_MAX` (en tiempo de la escena: a x½ se espera
+   * el doble de tiempo de verdad, como tardan ellos).
+   */
   private stepBye(): void {
     if (!this.bye) return;
     const left = this.bye.ids.filter((id) => this.crowd.present(id));
-    if (!left.length) {
+    if (!left.length || this.wt - this.bye.at > BYE_MAX) {
       const { done } = this.bye;
       this.bye = null;
       done();

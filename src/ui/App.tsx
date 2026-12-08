@@ -194,8 +194,6 @@ function SpeechBubble({ bubble, scene }: { bubble: Bubble; scene: { current: Gam
 const NAME_BREATH = 18;
 /** Lo que dura la despedida de una expedición en la escena (ms). */
 const BYE_MS = 4200;
-/** Lo más que se espera a que salga el grupo de una expedición antes de abrir su visor. */
-const BYE_MAX_MS = 60000;
 
 export function App() {
   const [saved] = useState(loadGame);
@@ -242,6 +240,7 @@ export function App() {
   /** El tutorial corto de las expediciones (tras la carta del veterano o al abrir el mapa). */
   const [expIntro, setExpIntro] = useState(false);
   /** Informes de expediciones que acaban de volver: su «La mochila» sale sola en cuanto se pueda. */
+  /** Informes que se abren solos cuando no hay nada delante: la mochila de una expedición que vuelve y el de un encargo que acaba. */
   const [bagQueue, setBagQueue] = useState<string[]>([]);
   const byeTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const [arconTab, setArconTab] = useState<ArconTab>('equipo');
@@ -424,10 +423,14 @@ export function App() {
     const back = (before.expeditions ?? []).filter(
       (e) => !next.expeditions?.some((x) => x.id === e.id),
     );
-    // Su mochila sale sola, como aviso grande (espera a que no haya nada abierto).
-    if (back.length) {
-      const fresh = next.reports
-        .filter((r) => r.exp?.bag && !before.reports.some((x) => x.id === r.id))
+    // Su mochila sale sola, como aviso grande (espera a que no haya nada abierto). Igual el
+    // informe de un encargo que acaba con el juego abierto.
+    const added = next.reports.filter((r) => !before.reports.some((x) => x.id === r.id));
+    if (added.length) {
+      const fresh = added
+        .filter(
+          (r) => (back.length && r.exp?.bag) || next.missions.some((m) => m.done?.report === r.id),
+        )
         .map((r) => r.id);
       if (fresh.length) setBagQueue((q) => [...q, ...fresh]);
     }
@@ -753,6 +756,15 @@ export function App() {
         works.select(id.slice(5));
         return;
       }
+      // Con la ficha de una sala abierta, tocar otra pasa a la suya.
+      if (panel === 'sala') {
+        if (id.slice(5) === roomId) return;
+        audio.play('open', 0.5);
+        setAskUp(null);
+        setRoomId(id.slice(5));
+        scene.current?.focus(id.slice(5));
+        return;
+      }
       // Con el tutorial, la ficha entera (sus pasos la piden); si no, la tarjeta junto a la sala (I6).
       if (tutorialOn(gameRef.current)) {
         setRoomId(id.slice(5));
@@ -856,17 +868,14 @@ export function App() {
       return;
     }
     // El visor se abre cuando el último del grupo ha salido de la escena (o al tocar; y, por si
-    // alguno no llega a salir, pasado `BYE_MAX_MS`).
+    // alguno no llega a salir, pasado un rato de la escena: `BYE_MAX` en `RoomScene`).
     s.farewell(
       next.heroes.filter((h) => h.status === 'ok').map((h) => h.id),
       ids,
       () => endBye(id),
     );
     setBye(id);
-    byeTimers.current = [
-      setTimeout(() => audio.play('horn', 0.7), 700),
-      setTimeout(() => endBye(id), BYE_MAX_MS),
-    ];
+    byeTimers.current = [setTimeout(() => audio.play('horn', 0.7), 700)];
   };
 
   const upgrade = (k: keyof Facilities) => {
@@ -1234,15 +1243,20 @@ export function App() {
     saveMenu ||
     !!watching;
   busyRef.current = busy;
-  // La mochila de la expedición que ha vuelto: cuando no haya nada abierto, tras verles entrar.
+  // La mochila de la expedición que ha vuelto (tras verles entrar) o el informe de un encargo que
+  // acaba (enseguida): en el centro, cuando no haya nada abierto; el reloj espera a que se cierre.
   useEffect(() => {
     if (!bagQueue.length || busy || bye || expIntro || expId || dawnOpen) return;
-    const id = setTimeout(() => {
-      const [first, ...rest] = bagQueue;
-      setBagQueue(rest);
-      if (first && gameRef.current.reports.some((r) => r.id === first && !r.read))
-        openReport(first);
-    }, BYE_MS);
+    const [first, ...rest] = bagQueue;
+    const bag = gameRef.current.reports.find((r) => r.id === first)?.exp;
+    const id = setTimeout(
+      () => {
+        setBagQueue(rest);
+        if (first && gameRef.current.reports.some((r) => r.id === first && !r.read))
+          openReport(first);
+      },
+      bag ? BYE_MS : 900,
+    );
     return () => clearTimeout(id);
   }, [bagQueue, busy, bye, expIntro, expId, dawnOpen]);
   useEffect(() => {
@@ -1359,19 +1373,43 @@ export function App() {
   // Con una decisión a la vista (el mensajero que llama, un robo u otro incidente, un rumor, el
   // forastero, un grupo ante su jefe), el reloj acelerado
   // baja a x½ hasta contestar: a x8 no daría tiempo a pensarlo.
-  const deciding =
-    (strangerOpen && !!game.stranger) ||
-    knocking ||
-    (game.incidents ?? []).length > 0 ||
-    !!game.rumor ||
-    (!!waitMission && !!bossOf(waitMission.quest) && !busy);
+  // Qué espera respuesta (lo primero que haya), para que la barra lo diga y lleve a ello.
+  const firstInc = (game.incidents ?? [])[0];
+  const decision: { what: string; go: () => void } | null =
+    strangerOpen && !!game.stranger
+      ? { what: 'forastero', go: () => setStrangerOpen(true) }
+      : knocking
+        ? {
+            what: 'puerta',
+            go: () => {
+              const r = messengerRoom(gameRef.current);
+              if (r) scene.current?.focus(r);
+              setMessengerOpen(true);
+            },
+          }
+        : firstInc
+          ? { what: 'incidente', go: () => scene.current?.focus(firstInc.room) }
+          : game.rumor
+            ? {
+                what: 'rumor',
+                go: () => {
+                  const r = rumorRoom(gameRef.current);
+                  if (r) scene.current?.focus(r);
+                },
+              }
+            : !!waitMission && !!bossOf(waitMission.quest) && !busy
+              ? { what: 'jefe', go: () => goTo({ trip: waitMission.id }) }
+              : null;
+  const deciding = !!decision;
   const runPace = nightRush && isNight ? NIGHT_RUSH : realTime && !canRush ? 1 : clockSpeed;
   const clockPace = deciding && runPace > 1 ? 0.5 : runPace;
   const paceRef = useRef(clockPace);
   paceRef.current = clockPace;
+  // Con un informe abierto (el de un encargo o la mochila de una expedición), el reloj espera.
   const ticking =
     calm &&
     !game.over &&
+    !reportId &&
     !pendingEvent &&
     !tip &&
     !tutorialFrozen(game) &&
@@ -1494,9 +1532,19 @@ export function App() {
       night={passing}
       pace={clockSpeed}
       rushing={nightRush}
+      held={decision && clockPace < runPace ? decision.what : undefined}
+      onHeld={() => {
+        audio.play('click', 0.5);
+        decision?.go();
+      }}
       onRushNight={() => {
         audio.play('select', 0.5);
         setNightRush(!nightRush);
+        // Con algo por contestar la noche no corre: se dice y se lleva a ello.
+        if (!nightRush && decision) {
+          toast(t('barra.daybar.antes_contesta', { que: decision.what }));
+          decision.go();
+        }
       }}
       onPace={() => {
         // Con «Pasar la noche» puesto el reloj va a su ritmo: tocar el reloj lo quita, para
@@ -2015,6 +2063,10 @@ export function App() {
               onOpen={(id) => setCard(id)}
               onHire={hire}
               onHireWorker={hireWorker}
+              onReject={(id) => {
+                audio.play('close');
+                dispatch({ type: 'reject', id });
+              }}
               onFireWorker={(id) => {
                 const w = game.workers.find((x) => x.id === id);
                 dispatch({ type: 'fireWorker', id });
@@ -2066,6 +2118,7 @@ export function App() {
             onClose={() => openPanel(null)}
           >
             <RoomPanel
+              key={roomId}
               game={works.view}
               roomId={roomId}
               askUpgrade={askUp === 'mejorar'}

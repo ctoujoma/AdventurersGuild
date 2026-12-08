@@ -30,6 +30,8 @@ arcon:
   sube: "{hab} from {antes} to {despues}"
   sube_corto: "{hab} {antes} → {despues}"
 crewlist:
+  descartar_a: "Send {nombre} away"
+  descartar_pregunta: "Send {nombre} away? They leave the bar for good, making room for someone else to come and ask."
   sin_cama_aviso: "No bed left for anyone else in the staff dormitory."
   ampliar_servicio: "Expand the dormitory"
   tarea_de: "{nombre}'s task"

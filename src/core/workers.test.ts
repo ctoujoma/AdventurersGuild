@@ -34,6 +34,16 @@ function libre(seed: string): GameState {
 }
 
 describe('trabajadores', () => {
+  it('a quien pide trabajo en la barra se le puede decir que se vaya', () => {
+    const s = newGame('fuera');
+    const w = { ...structuredClone(s.workers[0]!), id: 'sk1', name: 'Pepa', fee: 20 };
+    s.seekers = [w];
+    const next = reduce(s, { type: 'reject', id: 'sk1' });
+    expect(next.seekers).toEqual([]);
+    expect(next.workers).toEqual(s.workers);
+    expect(reduce(next, { type: 'reject', id: 'sk1' })).toBe(next);
+  });
+
   it('se empieza con los tres del pueblo, cada uno en la sala de su oficio', () => {
     const s = newGame('pueblo');
     expect(s.workers.map((w) => w.village)).toEqual(['cocinera', 'bardo', 'mozo']);

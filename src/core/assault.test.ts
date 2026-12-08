@@ -13,7 +13,8 @@ import {
   type AssaultSetup,
 } from './assault';
 import { endDay, guardsFull, newGame, reduce } from './game';
-import type { GameState } from './model';
+import type { GameState, Item } from './model';
+import { GEAR } from '../data/items';
 import { Rng } from './rng';
 import { goldCap, lockTime } from './vault';
 import { tx } from '../textos';
@@ -358,5 +359,18 @@ describe('el asalto sala a sala', () => {
     const seed = ['c', 'd', 'e', 'f', 'g'].find((x) => !hurt(x, false).covered)!;
     expect(hurt(seed, true).covered).toBe(true);
     expect(hurt(seed, true).hits).toBeLessThan(hurt(seed, false).hits * 0.6);
+  });
+});
+
+describe('Alerta en el asalto (U4)', () => {
+  it('quien lleva Alerta no duerme: despierta al momento; los demás, con el jaleo', () => {
+    const s = newGame('alerta');
+    const [a, b] = s.heroes.filter((x) => x.status === 'ok');
+    const capa = GEAR.find((g) => g.perk === 'ambush' && g.icon === 'capa')!;
+    a!.worn = { cuerpo: { id: 'capa', ...capa } as Item };
+    const set = assaultSetup(s, 20, new Rng('x'));
+    expect(set.defenders.find((d) => d.id === a!.id)!.wake).toBe(0);
+    expect(set.defenders.find((d) => d.id === a!.id)!.fx?.cool).toBe(0);
+    if (b) expect(set.defenders.find((d) => d.id === b.id)!.wake).toBeGreaterThan(0);
   });
 });
