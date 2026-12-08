@@ -57,7 +57,7 @@ import { CrewGroup, Face } from './CrewList';
 import { WorkshopInfo, workshopTabs, type WorkTab } from './WorkshopInfo';
 import { DormList } from './DormList';
 import { isWorkshop, potionCap } from '../../core/crafting';
-import { potionStock, StockShelf, type Stock } from '../StockShelf';
+import { arconStock, potionStock, StockShelf, type Stock } from '../StockShelf';
 import { crewGroups } from '../crew';
 import { GUARD, GUARD_VAULT, type Task } from '../drop';
 import { dawnIn } from '../when';
@@ -918,6 +918,7 @@ export function RoomPanel({
         <InfirmaryInfo game={game} room={room} onOpen={onOpen} onAct={onAct} />
       )}
       {room.type === 'tesoro' && <VaultInfo game={game} />}
+      {room.type === 'armeria' && <StockShelf items={arconStock(game)} />}
       {room.type === 'recibidor' && <DoorInfo game={game} />}
       {(room.type === 'dormitorio' || room.type === 'veteranos') && room.level > 0 && (
         <div class="chips">

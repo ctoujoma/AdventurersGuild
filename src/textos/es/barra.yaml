@@ -79,6 +79,7 @@ alerts:
   toca_pagar_y_en: "{dias, plural, =0 {Hoy} =1 {Mañana} other {Pasado mañana}} toca pagar {pago} y en la caja hay {oro}: faltan {faltan}."
   y_nadie_trabaja_en: "{n, plural, one {{nombre} está {sexo, select, f {herida} other {herido}}} other {# heridos}} y nadie trabaja en la enfermería: {n, plural, one {cura} other {curan}} más despacio."
   y_la_enfermeria_esta: "{n, plural, one {{nombre} está {sexo, select, f {herida} other {herido}}} other {# heridos}} y la enfermería está rota: arreglada, {n, plural, one {curaría} other {curarían}} antes."
+  arcon_lleno: "No cabe todo en el arcón: esta noche se {n, plural, one {vende una cosa} other {venden # cosas}}, lo que menos vale. Vende o reparte antes, o amplía la armería."
   se_va_del_tablon: "«{titulo}» se va del tablón esta noche y nadie lo ha cogido."
   encargos_se_van_del: "{n} encargos se van del tablón esta noche: {titulos}."
   trabajo_en_la_barra: "{n, plural, one {# trabajador pide} other {# trabajadores piden}} trabajo en la barra."

@@ -1479,7 +1479,8 @@ export function App() {
     } else if ('stranger' in g) {
       audio.play('open');
       setStrangerOpen(true);
-    } else if ('build' in g) {
+    } else if ('arcon' in g) roomLink(g.arcon);
+    else if ('build' in g) {
       openPanel(null);
       works.startPlan();
       works.startPick({ kind: 'build', type: g.build });

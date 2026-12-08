@@ -10,6 +10,8 @@ import { potionIcon } from '../art/items';
 import { potionCap, potionsBrewing } from '../core/crafting';
 import type { GameState } from '../core/model';
 import { BufferImage } from './BufferImage';
+import { arconCap, arconUse, SHELVES } from '../core/arcon';
+import { Icon } from './icons';
 import { t } from '../textos';
 
 export interface Stock {
@@ -94,4 +96,27 @@ export function potionStock(game: GameState): Stock {
     info: t('talleres.pocion.ayuda'),
     ...(coming ? { note: t('paneles.room.estante.en_marcha', { n: coming }) } : {}),
   };
+}
+
+/** Las dos baldas del arcón (equipo y tesoros): cuántas cosas hay de cuántas caben. */
+export function arconStock(game: GameState): Stock[] {
+  return SHELVES.map((shelf) => {
+    const gear = shelf === 'equipo';
+    const n = arconUse(game, shelf);
+    const cap = arconCap(game.building, shelf);
+    return {
+      key: shelf,
+      label: t(gear ? 'paneles.room.estante.equipo' : 'paneles.room.estante.tesoros'),
+      n,
+      cap,
+      icon: <Icon name={gear ? 'espadas' : 'cofre'} size={24} />,
+      info: t(gear ? 'paneles.room.estante.equipo_ayuda' : 'paneles.room.estante.tesoros_ayuda'),
+      calm: true,
+      ...(n > cap
+        ? { note: t('paneles.room.estante.arcon_sobra', { n: n - cap }), warn: true }
+        : n === cap
+          ? { note: t('paneles.room.estante.arcon_lleno') }
+          : {}),
+    };
+  });
 }

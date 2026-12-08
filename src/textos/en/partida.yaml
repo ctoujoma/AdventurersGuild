@@ -62,6 +62,7 @@ noche:
   vuelve_perdido: "{heroe} is back! Hungry, covered in mud and eager to tell everything.{curtido, select, si { Now hardened: +2 Survival.} other {}}"
   capa_epitafio: "Missing. Their cloak was found on day {dia}."
   capa: "{heroe}'s cloak has been found. They won't be coming back."
+  arcon: "The chest couldn't hold it all: {n, plural, one {the least valuable thing was sold} other {# of the least valuable things were sold}} ({oro} coins). Expand the armoury to keep more."
   veterano_sin_cama: "{heroe} is a veteran and there's no bed left in the veterans' wing: sleeping with the rookies, and not happy about it. Expand the wing."
   veterano_sin_ala: "{heroe} is now a veteran and isn't happy to keep sleeping with the rookies: wants a room in the veterans' wing."
   aumento: "{heroe} wants a word with you: asks for {n} more gold in wages."

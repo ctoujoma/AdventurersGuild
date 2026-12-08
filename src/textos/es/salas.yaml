@@ -86,6 +86,7 @@ efecto:
   cocina: "Los cocineros rinden al {ritmo} % y caben {n} raciones"
   bodega_0: "No hace ni guarda cerveza"
   bodega: "Los cerveceros rinden al {ritmo} % y caben {n} jarras"
+  armeria: "{efecto}; en el arcón caben {equipo} piezas y {tesoros} tesoros"
   despensa_0: "No guarda nada"
   despensa: "Caben {n} raciones"
   tesoro: "Caben {n} monedas{colchon, select, si { (bajo el colchón)} other {}} y la cerradura aguanta {s} s"

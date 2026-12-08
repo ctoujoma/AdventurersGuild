@@ -14,6 +14,21 @@ describe('avisos de la campanita', () => {
     expect(gatherAlerts(newGame('tranquila'))).toEqual([]);
   });
 
+  it('el arcón no da para todo: aviso con cuántas se venden esta noche, al arcón', () => {
+    const s = newGame('arcon');
+    s.building.rooms.find((r) => r.type === 'armeria')!.level = 0;
+    s.inventory = Array.from({ length: 11 }, (_, i) => ({
+      id: `t${i}`,
+      name: 'Anillo',
+      desc: 'Un anillo.',
+      value: 10,
+      kind: 'tesoro' as const,
+    }));
+    const a = gatherAlerts(s).find((x) => x.id.startsWith('arcon:'))!;
+    expect(a.go).toEqual({ arcon: 'tesoros' });
+    expect(a.text).toMatch(/se venden 3 cosas/);
+  });
+
   it('una expedición que espera respuesta: aviso mientras dure, con lo que queda, y abre su visor', () => {
     let s = newGame('espera');
     s.stats = { ...emptyStats(), maxLvl: 8 };

@@ -10,6 +10,7 @@ import type { ChipKind, GameState } from '../core/model';
 import { ATTR_NAMES, cappedTrainees } from '../core/training';
 import { infirmaryPlan } from '../core/infirmary';
 import { crewOf } from '../core/workers';
+import { arconExtra, shelfOf } from '../core/arcon';
 import { RECIPES } from '../data/recipes';
 import { storeLevel } from '../core/materials';
 import { sleepPlan } from '../core/beds';
@@ -33,7 +34,9 @@ export type Go =
   | { build: 'almacen' }
   | { panel: 'tablon' | 'fuera' | 'gremio' | 'heroes' }
   /** La oferta del forastero de la tormenta. */
-  | { stranger: true };
+  | { stranger: true }
+  /** El arcón, en una de sus pestañas. */
+  | { arcon: 'equipo' | 'tesoros' };
 
 export interface Notice {
   /** Fijo mientras dure lo mismo: así se sabe qué aviso es nuevo. */
@@ -121,6 +124,17 @@ export function gatherAlerts(game: GameState, done: string[] = []): Notice[] {
       k: 'warn',
       icon: 'tablon',
       go: { panel: 'tablon' },
+    });
+
+  // El arcón no da para todo: lo que sobra se vende esta noche (lo que menos vale).
+  const extra = arconExtra(game);
+  if (extra.length)
+    out.push({
+      id: `arcon:${extra.length}`,
+      text: t('barra.alerts.arcon_lleno', { n: extra.length }),
+      k: 'warn',
+      icon: 'cofre',
+      go: { arcon: extra.some((it) => shelfOf(it) === 'equipo') ? 'equipo' : 'tesoros' },
     });
 
   // Trabajadores que piden trabajo: se contratan en la barra.
