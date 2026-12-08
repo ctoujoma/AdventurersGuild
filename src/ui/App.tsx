@@ -194,6 +194,8 @@ function SpeechBubble({ bubble, scene }: { bubble: Bubble; scene: { current: Gam
 const NAME_BREATH = 18;
 /** Lo que dura la despedida de una expedición en la escena (ms). */
 const BYE_MS = 4200;
+/** Lo más que se espera a que salga el grupo de una expedición antes de abrir su visor. */
+const BYE_MAX_MS = 60000;
 
 export function App() {
   const [saved] = useState(loadGame);
@@ -449,6 +451,9 @@ export function App() {
       set: (s: GameState) => commit(s),
       /** Ir a algo, como al tocar un aviso (`{ trip: id }` abre la ficha de un encargo en curso). */
       go: (g: Go) => goTo(g),
+      /** Mandar una expedición como el botón de la hoja (con su despedida en la escena). */
+      expedition: (heading: Heading, ids: string[], rations: number) =>
+        sendExpedition(heading, ids, rations, false),
       /** Ver una pelea guardada (las capturas de `tools/shots/combate-cara.mjs`). */
       watch: (fight: BossFightRecord) => setWatching({ fight, dawn: false }),
     };
@@ -821,7 +826,7 @@ export function App() {
 
   /**
    * Sale una expedición (EX13): la cámara va a la puerta, los de casa les despiden, suena el
-   * cuerno y la cámara les sigue por el patio; a los ~4 s (o al tocar) se abre su visor.
+   * cuerno y la cámara les sigue por el patio; cuando ha salido el último (o al tocar), su visor.
    */
   const sendExpedition = (
     heading: Heading,
@@ -850,14 +855,17 @@ export function App() {
       s?.focus('puerta');
       return;
     }
+    // El visor se abre cuando el último del grupo ha salido de la escena (o al tocar; y, por si
+    // alguno no llega a salir, pasado `BYE_MAX_MS`).
     s.farewell(
       next.heroes.filter((h) => h.status === 'ok').map((h) => h.id),
-      ids[0],
+      ids,
+      () => endBye(id),
     );
     setBye(id);
     byeTimers.current = [
       setTimeout(() => audio.play('horn', 0.7), 700),
-      setTimeout(() => endBye(id), BYE_MS),
+      setTimeout(() => endBye(id), BYE_MAX_MS),
     ];
   };
 
