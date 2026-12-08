@@ -338,7 +338,8 @@ export const DOWNED_HP = [0.04, 0.15] as const;
  * debajo, bastante. Cubrirse a tiempo o la Guardia evitan los golpes que matan.
  *
  * Las del sitio (`RAID_FALL_DEATH`, `EXP_FALL_DEATH`, `FIGHT_DEATH`) están calibradas para que haya las
- * mismas bajas que con la regla de antes en las mismas peleas (`npm run combate -- --modo bajas`).
+ * mismas bajas que con la regla de antes en las mismas peleas (`npm run combate -- --modo bajas`);
+ * la de la expedición, luego, con la partida simulada (ver `EXP_FALL_DEATH`).
  * Los encargos sueltos siguen con su tirada y `CASUALTY` hasta que pelee el motor (T4.2, CB1).
  */
 export const OVER_REF = 0.15;
@@ -427,6 +428,18 @@ export const chapelRest = (cap: number) => 2 * cap;
 export const RETURN_CHANCE = [0.5, 0.7, 0.85, 0.95] as const;
 export const returnChance = (cap: number) =>
   RETURN_CHANCE[Math.min(cap, RETURN_CHANCE.length - 1)]!;
+
+/**
+ * El arcón (lo que no lleva puesto nadie), por separado el equipo y los tesoros: lo que cabe sin
+ * armería en uso y lo que suma cada hueco de la armería según su nivel (índice = nivel). Más
+ * ancha, más cabe (el usuario, 8 de diciembre: así el tamaño de la armería cuenta). Lo que no
+ * cabe se vende al anochecer, lo que menos vale primero (`core/arcon.ts`).
+ */
+export const ARCON_BASE = { equipo: 10, tesoro: 8 } as const;
+export const ARCON_STORE = {
+  equipo: [0, 10, 15, 20, 25],
+  tesoro: [0, 6, 10, 14, 18],
+} as const;
 
 /** Armería: lo que suma a cada héroe según su nivel. */
 export const ARMORY: readonly Partial<Record<SkillId, number>>[] = [
@@ -847,9 +860,11 @@ export const EXP_HURT_DOWN = 3;
  * Quien cayó al suelo (vida 0) y vuelve a casa: probabilidad de que no salga adelante (con
  * clérigo, `CLERIC_SAVE`). Si cayó por un golpe en una pelea, por su sobredaño (CB5): con uno de
  * `OVER_REF`, `EXP_FALL_DEATH`; sin golpe que medir (un suceso), `EXP_DOWN_DEATH`, como antes.
+ * `EXP_FALL_DEATH` va calibrada con la partida simulada (T1.1b, decisión del usuario): con Beta,
+ * en expedición mueren un ~60 % de los héroes que hoy (`npm run sim` frente a `-- --beta`).
  */
 export const EXP_DOWN_DEATH = 0.3;
-export const EXP_FALL_DEATH = 0.347;
+export const EXP_FALL_DEATH = 0.8;
 /** Si caen todos, vuelve esta parte de la mochila (el resto se queda allí). */
 export const EXP_WIPE_KEEP = 1 / 3;
 /** El clérigo cura al que está peor por la noche con esta probabilidad. */

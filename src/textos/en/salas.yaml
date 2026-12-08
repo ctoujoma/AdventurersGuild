@@ -84,6 +84,7 @@ efecto:
   cocina: "Cooks work at {ritmo}% and {n} rations fit"
   bodega_0: "Neither brews nor stores beer"
   bodega: "Brewers work at {ritmo}% and {n} jugs fit"
+  armeria: "{efecto}; the chest holds {equipo} pieces and {tesoros} treasures"
   despensa_0: "Stores nothing"
   despensa: "{n} rations fit"
   tesoro: "{n} gold fits{colchon, select, si { (under the mattress)} other {}} and the lock holds for {s} s"

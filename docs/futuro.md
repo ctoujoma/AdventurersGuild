@@ -307,3 +307,13 @@ con un rebote y, llena, tiembla; y cada icono que llega suena un poco más agudo
   Hecho ya: el aliento de los dragones (`art/aliento.ts`, en el visor y en las historias).
 - **Ahogado grande:** ya calcado y sin uso (`ahogadoGrandeArt`); el usuario propone que sea un jefe
   de las marismas. Lo decide y engancha el agente de expediciones (`data/rivales.ts`).
+
+## Trofeos en las salas (idea del usuario, 8 de diciembre)
+
+Hoy los trofeos se guardan todos, sin tope (la armería y el arcón dicen cuántos hay), y solo los 4
+primeros lucen en la pared del salón (`TROPHY_SLOTS`, +2 de Atractivo cada uno). Idea: poder
+colgarlos o ponerlos en otras salas (una cabeza de bestia en la armería, un estandarte en el
+recibidor, un ídolo en la capilla…), elegir dónde va cada uno y que cada sala dé algo por los suyos
+(Atractivo en las que ve la clientela, moral en los dormitorios, algo propio en la capilla o la
+torre). A pensar: cuántos caben por sala (¿por hueco y nivel, como el arcón?), si se ven dibujados
+en la escena y cómo se cambian de sitio.

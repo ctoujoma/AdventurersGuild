@@ -2130,6 +2130,17 @@ button:focus-visible {
   font-size: var(--t-s);
 }
 
+/* La clase, bajo el nombre (ui/HeroPick.tsx). */
+.pick-cls {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-top: -2px;
+  font-size: var(--t-s);
+  color: var(--text-soft);
+}
+
 /* El nivel, en la esquina del retrato (al elegir quién va a un encargo). */
 .pick-lvl {
   position: absolute;
@@ -9417,6 +9428,26 @@ p.notebook-close {
   gap: 4px;
   min-width: 120px;
 }
+/* Todo en una fila, a partes iguales (las baldas del arcón). */
+.stock-shelf.is-row {
+  flex-wrap: nowrap;
+  gap: 6px 12px;
+}
+.stock-shelf.is-row .stock {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.stock.is-link {
+  cursor: pointer;
+}
+.stock.is-link:hover .stock-label,
+.stock.is-link:focus-visible .stock-label {
+  text-decoration: underline;
+}
+.stock.is-link:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
 .stock-top {
   display: flex;
   align-items: center;
@@ -12141,6 +12172,18 @@ div.item-count {
 @media (prefers-reduced-motion: reduce) {
   .incident[data-edge] .incident-btn {
     animation: none;
+  }
+}
+
+/* En el móvil en vertical, lo de recoger que se queda al borde (su sala no se ve: raciones, jarras,
+   la caja… salen a menudo) tapaba mucho: más pequeño, sin halo y quieto. En su sala, como siempre. */
+@media (orientation: portrait) and (max-width: 640px) {
+  .collect-mark:not([data-edge=''])[data-edge] {
+    scale: 0.62;
+    animation: none;
+  }
+  .collect-mark:not([data-edge=''])[data-edge] .collect-halo {
+    display: none;
   }
 }
 

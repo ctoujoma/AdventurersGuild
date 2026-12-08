@@ -2281,8 +2281,14 @@ export class RoomScene {
    * La despedida de una expedición (EX13): notas en la puerta y los de casa (`home`) que están de
    * pie dan saltos. La cámara la lleva la interfaz (`focus` y `follow`).
    */
-  farewell(home: readonly string[], lead?: string): void {
+  /**
+   * Despedida de un grupo que sale: los de casa les dicen adiós y la cámara les sigue (al que va
+   * delante y, cuando sale, al siguiente). `done` se llama cuando ya no queda ninguno en la escena.
+   */
+  farewell(home: readonly string[], party: readonly string[] = [], done?: () => void): void {
     this.crowd.waveOff(home);
+    const lead = party[0];
+    this.bye = done ? { ids: [...party], done } : null;
     // Más cerca, para que se les vea salir (al acabar, `farewellEnd` vuelve al zoom de antes).
     const cur = this.zoomAnim?.to ?? this.camera.zoom;
     this.byeZoom = cur;
@@ -2296,9 +2302,24 @@ export class RoomScene {
   }
 
   private byeZoom: number | null = null;
+  private bye: { ids: string[]; done: () => void } | null = null;
+
+  /** Mientras salen: la cámara pasa al siguiente que queda y, cuando no queda nadie, `done`. */
+  private stepBye(): void {
+    if (!this.bye) return;
+    const left = this.bye.ids.filter((id) => this.crowd.present(id));
+    if (!left.length) {
+      const { done } = this.bye;
+      this.bye = null;
+      done();
+      return;
+    }
+    if (this.following && !left.includes(this.following)) this.follow(left[0]!);
+  }
 
   /** Acaba la despedida: deja de seguirles y vuelve el zoom de antes. */
   farewellEnd(): void {
+    this.bye = null;
     this.follow(null);
     if (this.byeZoom !== null) this.zoomTo(this.byeZoom);
     this.byeZoom = null;
@@ -4996,6 +5017,7 @@ export class RoomScene {
     this.stepStorm(dt);
     this.swingSign(dt);
     if (this.marker && this.t > this.marker.until) this.marker = null;
+    this.stepBye();
     this.stepFollow();
     this.camera.update(dt);
     this.puffs(w);

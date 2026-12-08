@@ -331,7 +331,7 @@ aguanta bastante más (nv5, dos en la puerta: 49,8 → 62,3), porque coraza y ve
 | jefe · v2 · sobredaño | 514.1 | 617.3 | 546.3 |
 | expedición (cada 1.000 peleas con los héroes graves) · v1 · regla de antes | 899.4 | 886.3 | 828.7 |
 | expedición (cada 1.000 peleas con los héroes graves) · v2 · regla de antes | 899.3 | 887.4 | 822.6 |
-| expedición (cada 1.000 peleas con los héroes graves) · v2 · sobredaño | 1081.1 | 741.2 | 508.8 |
+| expedición (cada 1.000 peleas con los héroes graves) · v2 · sobredaño | 1882.5 | 1472.2 | 1098.9 |
 | asalto · v1 · regla de antes | 31.1 | 23.9 | 13.7 |
 | asalto · v2 · regla de antes | 27.4 | 18.8 | 5.4 |
 | asalto · v2 · sobredaño | 28.1 | 15.9 | 3.7 |
@@ -349,8 +349,29 @@ menos (guardias de la cámara), no por la regla.
 La expedición se mide con los héroes ya graves (15 %), que es como se cae al suelo en el viaje.
 **Con la ficha (T2.1)** las filas v2 cambian (otras peleas: los héroes y la defensa se cuentan de
 otra manera) y con el sobredaño hay algo menos de bajas que con la v1: jefe 1.852 → 1.678 (−9 %),
-expedición 2.614 → 2.331 (−11 %), asalto 68,7 → 47,7. Igualarlas (`FIGHT_DEATH`, `EXP_FALL_DEATH`,
-`RAID_FALL_DEATH`) queda para la recalibración (T2.2).
+expedición 2.614 → 2.331 (−11 %), asalto 68,7 → 47,7. Igualarlas (`FIGHT_DEATH`,
+`RAID_FALL_DEATH`) queda para la recalibración (T2.2). La expedición ya no se iguala aquí, sino con la
+partida (T1.1b, abajo): en esta rejilla da ahora 4.454 (1.882,5 / 1.472,2 / 1.098,9).
+
+**Expedición, con la partida (T1.1b).** Con `EXP_FALL_DEATH` = 0,347 (igualada en esta rejilla), en
+partida real morían unas tres veces menos: los grupos van a lejanías de su nivel y el sobredaño es
+pequeño (mediana ~2–4 % de la vida). El usuario fijó la referencia en `npm run sim` y el objetivo en
+**entre la mitad y dos tercios** de las muertes de hoy: `EXP_FALL_DEATH` = 0,8 (la forma de la curva
+no cambia; con sobredaño ≥ 19 %, muerte segura). Por eso aquí la expedición da más que con la regla de
+antes. Muertos en expedición cada 100 héroes (1.000 partidas por estrategia; con 300 el recuento es de
+10–30 muertos y baila mucho):
+
+| estrategia | hoy (sin Beta) | Beta, 0,347 | Beta, 0,8 | % de hoy |
+| --- | ---: | ---: | ---: | ---: |
+| temeraria | 0,88 | 0,3 | 0,56 | 64 % |
+| normal | 1,10 | 0,3 | 0,62 | 56 % |
+| cauta | 0,58 | 0,2 | 0,36 | 62 % |
+
+Medido antes de la ficha (T2.1). Con la ficha, en 300 partidas (`npm run sim -- --beta`, frente a
+`npm run sim`): temeraria 1,30 → 0,67 (52 %), normal 1,25 → 0,74 (59 %), cauta 0,56 → 0,44 (78 %;
+15 muertos frente a 19), sin contratar 2,28 → 1,27 (4 frente a 7). Se repasa con la recalibración
+(T2.2). Los que caen por un suceso del viaje (sin golpe que medir) siguen con `EXP_DOWN_DEATH` hasta
+F4.
 
 ## Ladrón
 

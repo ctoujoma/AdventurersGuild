@@ -214,7 +214,6 @@ expeditionsheet:
   a_la_vez: "Fuera ahora: {n} de {max}"
   rumbo: "Rumbo"
   quien_va: "Quién va ({n}/{max})"
-  nivel: "Nv {nivel} · {clase}"
   tope: "La sala de mapas da para {n, plural, one {# héroe} other {# héroes}} por grupo. Mejórala para mandar más."
   raciones: "Raciones"
   menos: "Menos raciones"
