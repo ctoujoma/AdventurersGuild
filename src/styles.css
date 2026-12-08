@@ -12144,6 +12144,18 @@ div.item-count {
   }
 }
 
+/* En el móvil en vertical, lo de recoger que se queda al borde (su sala no se ve: raciones, jarras,
+   la caja… salen a menudo) tapaba mucho: más pequeño, sin halo y quieto. En su sala, como siempre. */
+@media (orientation: portrait) and (max-width: 640px) {
+  .collect-mark:not([data-edge=''])[data-edge] {
+    scale: 0.62;
+    animation: none;
+  }
+  .collect-mark:not([data-edge=''])[data-edge] .collect-halo {
+    display: none;
+  }
+}
+
 /* M7: la expedición que espera respuesta, en una chapa al borde de la comarca con una flecha
    hacia donde está (en su sitio si se ve). Tocarla abre su visor. */
 .map-edge {
