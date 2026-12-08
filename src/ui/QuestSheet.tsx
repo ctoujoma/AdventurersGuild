@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'preact/hooks';
-import { LifeBar } from './LifeBar';
 import { hurtNote } from './hurtNote';
 import { audio } from '../audio/audio';
 import { canSend } from '../core/game';
@@ -7,33 +6,25 @@ import { restHours } from '../core/infirmary';
 import type { GameState, Quest } from '../core/model';
 import { chainDef } from '../core/chains';
 import { PERKS, partyClasses, tripDays } from '../core/classes';
-import { RISK_LABELS, moraleMod, skill } from '../core/party';
+import { RISK_LABELS, skill } from '../core/party';
 import { questEstimate } from '../core/resolve';
 import { dressingOf } from '../core/crafting';
-import { guardsAt, postOf } from '../core/guards';
 import { questFit, repeatParty, suggestParty } from '../core/suggest';
-import {
-  CLASS_NAMES,
-  dangerClass,
-  dangerLabel,
-  questTypeName,
-  skillName,
-  statusLabel,
-} from '../data/labels';
+import { dangerClass, dangerLabel, questTypeName, skillName } from '../data/labels';
 import { clientLabel } from '../data/quests';
 import { MATERIALS, QUEST_MATERIAL } from '../core/materials';
 import { help } from './HoldHelp';
 import { MatIcon } from './mats';
 import { apagado, Why } from './Why';
 import { Icon } from './icons';
-import { Portrait } from './Portrait';
 import { gearHintText, upgradesFor } from './gearHint';
 import { listNames } from './text';
-import { lookOf, marksOf, memberOf, heroFrame } from './view';
+import { memberOf } from './view';
 import { dawnIn, span } from './when';
 import { t, tx } from '../textos';
 import { SheetGrip } from './SheetGrip';
 import { SheetBar } from './SheetBar';
+import { guardNote, HeroPick, pickRank, Unguard } from './HeroPick';
 
 interface Props {
   game: GameState;
@@ -62,8 +53,9 @@ export function QuestSheet({ game, quest: q, onClose, from, onCloseAll, onSend }
     () => new Map(heroes.map((h) => [h.id, questFit(q, memberOf(h, game.fac))])),
     [game, q],
   );
-  const rank = (h: (typeof heroes)[number]) => (h.status !== 'ok' ? 2 : h.guard ? 1 : 0);
-  const ranked = [...heroes].sort((a, b) => rank(a) - rank(b) || fit.get(b.id)! - fit.get(a.id)!);
+  const ranked = [...heroes].sort(
+    (a, b) => pickRank(a) - pickRank(b) || fit.get(b.id)! - fit.get(a.id)!,
+  );
   const party = sel.map((id) => heroes.find((h) => h.id === id)!).filter(Boolean);
   // U10: sin nadie libre, un aviso con quién queda libre antes (y no botones apagados sin más).
   const back = heroes
@@ -82,22 +74,7 @@ export function QuestSheet({ game, quest: q, onClose, from, onCloseAll, onSend }
   const guards = party.filter((h) => h.guard);
   const unguard = guards.length > 0;
   const blocked = party.length ? canSend(game, q.id, sel, unguard) : null;
-  const guardNote = guards.length
-    ? (['puerta', 'tesoro'] as const)
-        .map((post) => {
-          const off = guards.filter((h) => postOf(h) === post);
-          if (!off.length) return null;
-          const left = guardsAt(game, post).length - off.length;
-          return t('paneles.questsheet.la_guardia_se_queda', {
-            quienes: listNames(off.map((h) => h.name.split(' ')[0]!)),
-            n: off.length,
-            puesto: post,
-            quedan: left,
-          });
-        })
-        .filter(Boolean)
-        .join(' ')
-    : null;
+  const guardNote_ = guardNote(game, party);
   // Equipo olvidado: lo mejor del arcón para los que van.
   const gearNotes = party.flatMap((h) => {
     const ups = upgradesFor(game, h);
@@ -312,103 +289,32 @@ export function QuestSheet({ game, quest: q, onClose, from, onCloseAll, onSend }
           ))}
           <div class="picks">
             {ranked.map((h) => {
-              const on = sel.includes(h.id);
-              const busy = h.status !== 'ok';
-              const guard = !busy && !!h.guard;
-              const mood = moraleMod(h);
               const skills = q.challenges.map((c) =>
                 t('paneles.questsheet.habilidad', {
                   habilidad: skillName(c.skill),
                   n: skill(memberOf(h, game.fac), c.skill),
                 }),
               );
-              const state = busy ? statusLabel(h, false, game) : null;
               return (
-                <button
+                <HeroPick
                   key={h.id}
-                  class={`pick ${guard ? 'is-guard' : ''}`}
-                  aria-pressed={on}
-                  disabled={busy}
-                  {...(guard ? help(t('paneles.questsheet.de_guardia_tocalo_para')) : {})}
-                  aria-label={[
-                    h.name,
-                    t('paneles.questsheet.de_nivel', {
-                      clase: CLASS_NAMES[h.cls][h.sex],
-                      nivel: h.lvl,
-                    }),
-                    mood
-                      ? t('paneles.questsheet.animo', {
-                          animo: mood > 0 ? 'si' : 'no',
-                          sexo: h.sex,
-                        })
-                      : '',
-                    state ?? skills.join(', '),
-                    guard
-                      ? on
-                        ? t('paneles.questsheet.deja_la_guardia_para')
-                        : t('paneles.questsheet.de_guardia_quitar_de')
-                      : '',
-                  ]
-                    .filter(Boolean)
-                    .join('. ')}
-                  onClick={() => toggle(h.id)}
-                >
-                  <Portrait
-                    look={lookOf(h)}
-                    marks={marksOf(h)}
-                    frame={heroFrame(h)}
-                    scale={1}
-                    alive={false}
-                  />
-                  <span class="pick-name" aria-hidden="true">
-                    {h.name.split(' ')[0]}
-                    {mood > 0 && <span class="mood up"> +</span>}
-                    {mood < 0 && <span class="mood down"> −</span>}
-                  </span>
-                  {/* Su nivel, en la esquina (usuario, 28 de noviembre). */}
-                  <span class="pick-lvl" aria-hidden="true">
-                    {t('paneles.questsheet.nv', { nivel: h.lvl })}
-                  </span>
-                  {/* La vida que le queda (los heridos leves pueden ir; los de la cama, para ver
-                      cuánto les falta). */}
-                  {(!busy || h.status === 'herido') && <LifeBar hero={h} />}
-                  <span class="pick-skills" aria-hidden="true">
-                    {state ?? skills.map((x) => <span key={x}>{x}</span>)}
-                  </span>
-                  {guard && (
-                    <span class="pick-guard" aria-hidden="true">
-                      <Icon name="escudo" size={10} />
-                      {t('paneles.questsheet.de_guardia')}
-                    </span>
-                  )}
-                  {on && (
-                    <span class="check" aria-hidden="true">
-                      <Icon name="check" size={12} />
-                    </span>
-                  )}
-                </button>
+                  game={game}
+                  hero={h}
+                  on={sel.includes(h.id)}
+                  onToggle={() => toggle(h.id)}
+                  line={skills.map((x) => (
+                    <span key={x}>{x}</span>
+                  ))}
+                  said={skills.join(', ')}
+                />
               );
             })}
           </div>
-          {ranked
-            .filter((h) => h.status === 'ok' && h.guard && !sel.includes(h.id))
-            .map((h) => (
-              <button
-                key={h.id}
-                class="btn btn-wood qs-unguard"
-                {...help(t('paneles.questsheet.deja_la_guardia_para_2'))}
-                onClick={() => toggle(h.id)}
-              >
-                <Icon name="escudo" size={12} />
-                <span>
-                  {t('paneles.questsheet.quitar_de_guardia_y', { nombre: h.name.split(' ')[0] })}
-                </span>
-              </button>
-            ))}
+          <Unguard heroes={ranked} sel={sel} onToggle={toggle} />
         </div>
-        {(warn || guardNote || sewNote) && (
+        {(warn || guardNote_ || sewNote) && (
           <p class="qs-warn" role="status">
-            {warn ?? guardNote ?? sewNote}
+            {warn ?? guardNote_ ?? sewNote}
           </p>
         )}
         {hurtNote(game, sel) && (

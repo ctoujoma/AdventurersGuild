@@ -190,7 +190,6 @@ expeditionsheet:
   a_la_vez: "Out now: {n} of {max}"
   rumbo: "Heading"
   quien_va: "Who goes ({n}/{max})"
-  nivel: "Lv {nivel} · {clase}"
   tope: "The map room allows {n, plural, one {# hero} other {# heroes}} per group. Upgrade it to send more."
   raciones: "Rations"
   menos: "Fewer rations"

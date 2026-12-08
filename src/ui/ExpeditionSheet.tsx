@@ -14,21 +14,19 @@ import {
   canDrink,
 } from '../core/expedition';
 import type { GameState, Heading } from '../core/model';
-import { CLASS_NAMES, statusLabel } from '../data/labels';
+import { CLASS_NAMES } from '../data/labels';
 import { MATERIALS } from '../core/materials';
 import { help } from './HoldHelp';
 import { MatIcon } from './mats';
 import { PotionIcon } from './PotionIcon';
-import { LifeBar } from './LifeBar';
 import { hpOf } from '../core/health';
 import { apagado, Why } from './Why';
 import { Icon, type IconName } from './icons';
-import { Portrait } from './Portrait';
 import { daysOut } from './expedition';
 import { listNames } from './text';
-import { lookOf, marksOf, heroFrame } from './view';
 import { t } from '../textos';
 import { SheetGrip } from './SheetGrip';
+import { guardNote, HeroPick, pickRank, Unguard } from './HeroPick';
 
 interface Props {
   game: GameState;
@@ -69,9 +67,10 @@ export function ExpeditionSheet({ game, start, onClose, onSend, onDrink }: Props
   const [potions, setPotions] = useState(0);
   const blocked = canExpedition(game, heading, sel, rations, unguard, potions);
   const days = daysOut(n, rations);
+  // Como en los encargos: los libres, los de guardia (se les puede llevar) y quien no está.
   const heroes = game.heroes
     .filter((h) => h.status !== 'muerto')
-    .sort((a, b) => Number(a.status !== 'ok') - Number(b.status !== 'ok') || b.lvl - a.lvl);
+    .sort((a, b) => pickRank(a) - pickRank(b) || b.lvl - a.lvl);
   const toggle = (id: string) => {
     if (sel.includes(id)) {
       audio.play('deselect');
@@ -115,123 +114,7 @@ export function ExpeditionSheet({ game, start, onClose, onSend, onDrink }: Props
             </span>
             <h3>{t('expediciones.expeditionsheet.titulo')}</h3>
           </header>
-          <h4 class="qs-sub">{t('expediciones.expeditionsheet.rumbo')}</h4>
-          <div class="exp-headings" role="radiogroup">
-            {HEADINGS.map((h) => {
-              const open = headingOpen(game, h);
-              const need = unlockOf(h);
-              return (
-                <button
-                  key={h}
-                  role="radio"
-                  aria-checked={heading === h}
-                  class={`exp-heading ${open ? '' : 'is-works is-locked'}`}
-                  disabled={!open}
-                  onClick={() => {
-                    audio.play('select');
-                    setHeading(h);
-                  }}
-                >
-                  <Icon name={open ? HEADING_ICON[h] : 'candado'} size={20} />
-                  <b>{t(`expediciones.rumbos.${h}.titulo`)}</b>
-                  <span class="exp-heading-mats">
-                    {HEADING_MATS[h].map((m) => (
-                      <MatIcon key={m} m={m} size={11} />
-                    ))}
-                  </span>
-                  {!open && need && (
-                    <span class="exp-lock">
-                      {t('expediciones.expeditionsheet.cerrado', {
-                        antes: need.after,
-                        dias: need.dias,
-                        record: Math.round((game.expBest?.[need.after] ?? 0) * 10) / 10,
-                      })}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-          <p class="tiny exp-heading-desc">
-            {t(`expediciones.rumbos.${heading}.desc`, {
-              materiales: listNames(
-                HEADING_MATS[heading].map((m) => MATERIALS[m].name.toLowerCase()),
-              ),
-            })}
-          </p>
-
-          <h4 class="qs-sub">
-            {t('expediciones.expeditionsheet.quien_va', { n: sel.length, max: cap })}
-          </h4>
-          <div class="picks">
-            {heroes.map((h) => {
-              const on = sel.includes(h.id);
-              const busy = h.status !== 'ok';
-              return (
-                <button
-                  key={h.id}
-                  class={`pick ${h.guard && !busy ? 'is-guard' : ''}`}
-                  aria-pressed={on}
-                  disabled={busy}
-                  aria-label={[
-                    h.name,
-                    t('paneles.questsheet.de_nivel', {
-                      clase: CLASS_NAMES[h.cls][h.sex],
-                      nivel: h.lvl,
-                    }),
-                    busy ? statusLabel(h, false, game) : '',
-                  ]
-                    .filter(Boolean)
-                    .join('. ')}
-                  onClick={() => toggle(h.id)}
-                >
-                  <Portrait
-                    look={lookOf(h)}
-                    marks={marksOf(h)}
-                    frame={heroFrame(h)}
-                    scale={1}
-                    alive={false}
-                  />
-                  <span class="pick-name" aria-hidden="true">
-                    {h.name.split(' ')[0]}
-                  </span>
-                  <LifeBar hero={h} />
-                  <span class="pick-skills" aria-hidden="true">
-                    {busy
-                      ? statusLabel(h, false, game)
-                      : t('expediciones.expeditionsheet.nivel', {
-                          nivel: h.lvl,
-                          clase: CLASS_NAMES[h.cls][h.sex],
-                        })}
-                  </span>
-                  {on && (
-                    <span class="check" aria-hidden="true">
-                      <Icon name="check" size={12} />
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-          {party.some((h) => canDrink(game, h.id)) && (
-            <div class="chips exp-drinks">
-              {party
-                .filter((h) => canDrink(game, h.id))
-                .map((h) => (
-                  <button key={h.id} class="btn btn-wood exp-drink" onClick={() => onDrink(h.id)}>
-                    <PotionIcon />
-                    {t('expediciones.expeditionsheet.pocion_a', {
-                      heroe: h.name.split(' ')[0],
-                      pct: Math.round(hpOf(h) * 100),
-                    })}
-                  </button>
-                ))}
-            </div>
-          )}
-          {sel.length >= cap && cap < 4 && (
-            <p class="tiny">{t('expediciones.expeditionsheet.tope', { n: cap })}</p>
-          )}
-
+          {/* Las raciones arriba: con muchos héroes, abajo del todo no se veían. */}
           <h4 class="qs-sub">{t('expediciones.expeditionsheet.raciones')}</h4>
           <div class="exp-rations">
             <button
@@ -295,7 +178,95 @@ export function ExpeditionSheet({ game, start, onClose, onSend, onDrink }: Props
               ? t('expediciones.expeditionsheet.dias', { dias: days, n: sel.length })
               : t('expediciones.expeditionsheet.elige')}
           </p>
+          <h4 class="qs-sub">{t('expediciones.expeditionsheet.rumbo')}</h4>
+          <div class="exp-headings" role="radiogroup">
+            {HEADINGS.map((h) => {
+              const open = headingOpen(game, h);
+              const need = unlockOf(h);
+              return (
+                <button
+                  key={h}
+                  role="radio"
+                  aria-checked={heading === h}
+                  class={`exp-heading ${open ? '' : 'is-works is-locked'}`}
+                  disabled={!open}
+                  onClick={() => {
+                    audio.play('select');
+                    setHeading(h);
+                  }}
+                >
+                  <Icon name={open ? HEADING_ICON[h] : 'candado'} size={20} />
+                  <b>{t(`expediciones.rumbos.${h}.titulo`)}</b>
+                  <span class="exp-heading-mats">
+                    {HEADING_MATS[h].map((m) => (
+                      <MatIcon key={m} m={m} size={11} />
+                    ))}
+                  </span>
+                  {!open && need && (
+                    <span class="exp-lock">
+                      {t('expediciones.expeditionsheet.cerrado', {
+                        antes: need.after,
+                        dias: need.dias,
+                        record: Math.round((game.expBest?.[need.after] ?? 0) * 10) / 10,
+                      })}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          <p class="tiny exp-heading-desc">
+            {t(`expediciones.rumbos.${heading}.desc`, {
+              materiales: listNames(
+                HEADING_MATS[heading].map((m) => MATERIALS[m].name.toLowerCase()),
+              ),
+            })}
+          </p>
+
+          <h4 class="qs-sub">
+            {t('expediciones.expeditionsheet.quien_va', { n: sel.length, max: cap })}
+          </h4>
+          <div class="picks">
+            {heroes.map((h) => {
+              const what = CLASS_NAMES[h.cls][h.sex];
+              return (
+                <HeroPick
+                  key={h.id}
+                  game={game}
+                  hero={h}
+                  on={sel.includes(h.id)}
+                  onToggle={() => toggle(h.id)}
+                  line={what}
+                  said={what}
+                />
+              );
+            })}
+          </div>
+          <Unguard heroes={heroes} sel={sel} onToggle={toggle} />
+          {party.some((h) => canDrink(game, h.id)) && (
+            <div class="chips exp-drinks">
+              {party
+                .filter((h) => canDrink(game, h.id))
+                .map((h) => (
+                  <button key={h.id} class="btn btn-wood exp-drink" onClick={() => onDrink(h.id)}>
+                    <PotionIcon />
+                    {t('expediciones.expeditionsheet.pocion_a', {
+                      heroe: h.name.split(' ')[0],
+                      pct: Math.round(hpOf(h) * 100),
+                    })}
+                  </button>
+                ))}
+            </div>
+          )}
+          {sel.length >= cap && cap < 4 && (
+            <p class="tiny">{t('expediciones.expeditionsheet.tope', { n: cap })}</p>
+          )}
         </div>
+        {guardNote(game, party) && (
+          <p class="qs-warn" role="status">
+            {guardNote(game, party)}
+          </p>
+        )}
         {!blocked && hurtNote(game, sel) && (
           <p class="qs-warn" role="status">
             {hurtNote(game, sel)}
