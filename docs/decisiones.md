@@ -717,3 +717,21 @@ habilidades elegidas por héroe; el motor de hoy congelado para las peleas guard
 arena; motor de asedio con el campamento de bandidos como primera raid; asaltos entre jugadores con
 marca PvP o PvE; duelo en directo a medio plazo. Empezar por F0 y F1. Encargo:
 [`encargos/combate.md`](encargos/combate.md).
+
+## 10 · Pulido (8 de diciembre)
+
+### AR1 · Armería: que su tamaño cuente — Pendiente
+
+Hoy solo cuenta su nivel (`ARMORY`: +1 Combate a nivel 1; +Trampas y +Supervivencia a nivel 2;
++2 Combate a nivel 3, a todos los que salen). Ampliarla a 2 o 3 huecos solo añade estantes al
+dibujo. Opciones:
+
+- **(a) Como la sala de mapas (X4): el nivel dice cuánto da; el tamaño, a cuántos llega.** Cada
+  hueco equipa a 4 de los que están fuera a la vez (4, 8, 12): con un grupo basta una; con
+  encargos y expediciones a la vez hace falta ampliarla. Recomendada: regla que ya se conoce, y
+  pide ampliar justo cuando el gremio crece. Ojo: a quien hoy tenga más de 4 fuera con una armería
+  de un hueco le quita algo (se avisaría en la ficha, «equipa a 4 de 6»).
+- **(b) El tamaño defiende la casa:** en los asaltos, los de casa cogen armas de la armería
+  (+1 de Combate en el asalto por hueco). Solo suma; no toca los encargos.
+- **(c) El tamaño suma más de lo mismo:** cada hueco de más, +1 a una habilidad (2 huecos:
+  +1 Supervivencia; 3: +1 Trampas). Lo más simple, pero la armería pasaría a ser casi obligatoria.
