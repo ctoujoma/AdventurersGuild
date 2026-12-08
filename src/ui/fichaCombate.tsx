@@ -320,7 +320,7 @@ const chapaNum = (k: Cifra, v: number) =>
 
 /**
  * Lo que da una pieza en la pelea, en su recuadro del arcón (c): una línea por cifra (con su
- * chapa), su ventaja y, si es un complemento con ventaja, que no da nada más.
+ * chapa), su ventaja y, si no da nada más que su ventaja, que lo diga.
  */
 export function PiezaPelea({ it }: { it: Item }) {
   const da = piezaDa(it);

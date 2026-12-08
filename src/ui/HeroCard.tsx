@@ -932,10 +932,10 @@ export function HeroCard({
               {beta && (
                 <p class="trait-legend">
                   {t('ficha.combate.habilidades_pelea', {
-                    golpe: numero(FICHA.atkSkill),
-                    vida: numero(FICHA.compHp),
-                    mente: numero(FICHA.compMind * 100),
-                    critico: numero(FICHA.compCrit * 100),
+                    golpe: numero(FICHA.tabla.Combate),
+                    vida: numero(FICHA.tabla.Supervivencia),
+                    mente: numero(FICHA.tabla.Arcano * 100),
+                    critico: numero(FICHA.tabla.Trampas * 100),
                   })}
                 </p>
               )}

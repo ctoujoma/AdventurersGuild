@@ -37,7 +37,9 @@ describe('la ficha de combate, escrita (T2.3)', () => {
 
   it('las chapas de las casillas: lo que da en la pelea, y si no, su ventaja', () => {
     expect(chapasPelea(item('Escudo de la torre')).map((c) => c.k)).toEqual(['def', 'max']);
-    expect(chapasPelea(item('Ganzúas de sombra'))).toEqual([{ k: 'perk', texto: 'ALERTA' }]);
+    // Un complemento con ventaja da también sus bonos (U6, T2.2): las ganzúas, crítico.
+    expect(chapasPelea(item('Ganzúas de sombra')).map((c) => c.k)).toEqual(['crit']);
+    expect(chapasPelea(item('Amuleto de hueso')).map((c) => c.k)).toEqual(['mind']);
     // Lo que da la Suerte ya lo dice la estrella.
     expect(chapasPelea(item('Hacha de guerra rúnica')).map((c) => c.k)).toEqual(['atk']);
   });

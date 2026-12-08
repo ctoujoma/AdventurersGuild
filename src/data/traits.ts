@@ -102,10 +102,10 @@ export const TRAIT_INFO: Record<
 export function traitDesc(id: TraitId): string {
   if (!isBeta()) return TRAIT_INFO[id].desc;
   return t(`rasgos.rasgos.${id}.beta`, {
-    golpe: numero(2 * FICHA.atkSkill),
-    golpe1: numero(FICHA.atkSkill),
-    vida: numero(2 * FICHA.compHp),
-    mente: numero(200 * FICHA.compMind),
+    golpe: numero(2 * FICHA.tabla.Combate),
+    golpe1: numero(FICHA.tabla.Combate),
+    vida: numero(2 * FICHA.tabla.Supervivencia),
+    mente: numero(200 * FICHA.tabla.Arcano),
   });
 }
 
