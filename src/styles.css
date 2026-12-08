@@ -9510,7 +9510,6 @@ p.notebook-close {
   display: flex;
   flex-wrap: wrap;
   gap: 2px;
-  max-width: 240px;
 }
 .stock-slot {
   display: inline-flex;

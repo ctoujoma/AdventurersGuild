@@ -751,6 +751,15 @@ export function App() {
         works.select(id.slice(5));
         return;
       }
+      // Con la ficha de una sala abierta, tocar otra pasa a la suya.
+      if (panel === 'sala') {
+        if (id.slice(5) === roomId) return;
+        audio.play('open', 0.5);
+        setAskUp(null);
+        setRoomId(id.slice(5));
+        scene.current?.focus(id.slice(5));
+        return;
+      }
       // Con el tutorial, la ficha entera (sus pasos la piden); si no, la tarjeta junto a la sala (I6).
       if (tutorialOn(gameRef.current)) {
         setRoomId(id.slice(5));
@@ -2093,6 +2102,7 @@ export function App() {
             onClose={() => openPanel(null)}
           >
             <RoomPanel
+              key={roomId}
               game={works.view}
               roomId={roomId}
               askUpgrade={askUp === 'mejorar'}

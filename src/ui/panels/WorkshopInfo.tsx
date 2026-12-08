@@ -112,7 +112,6 @@ export function WorkshopInfo({
   return (
     <div class="forge">
       {/* Las pociones guardadas, lo primero que se ve de la alquimia. */}
-      {room.type === 'alquimia' && !tab && <PotionStock game={game} />}
       <h4 class="sec-title">{t('paneles.workshopinfo.en_marcha')}</h4>
       <span class="row-sub">
         {jobs.length
