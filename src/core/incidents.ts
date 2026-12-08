@@ -36,7 +36,7 @@ import {
   rankIndex,
 } from './balance';
 import { clockDuel, type FightEvent } from './fight';
-import { heroUnit } from './ficha';
+import { descubreGafe, heroUnit } from './ficha';
 import { engineNuevo } from './motor/beta';
 import type {
   Building,
@@ -305,11 +305,13 @@ const DUEL_HP_MIN = 0.05;
 
 /**
  * Lo que le han quitado al héroe las cuchilladas del ladrón, en su vida (gane o pierda; no le
- * mata: como poco le deja grave, en cama). Muta.
+ * mata: como poco le deja grave, en cama), y si es un gafe oculto, se descubre. Muta.
  */
 export function duelHurt(s: GameState, d: Duel): void {
   const h = s.heroes.find((x) => x.id === d.who);
   if (!h || (h.status !== 'ok' && h.status !== 'herido')) return;
+  // El gafe oculto se descubre tras su primera pelea (con Beta, T2.4): se ve en su ficha.
+  descubreGafe([h], engineNuevo());
   const dealt = d.hits.filter((x) => x.by === 'l').reduce((a, x) => a + x.amount, 0);
   if (dealt <= 0) return;
   setHp(h, Math.max(DUEL_HP_MIN, hpOf(h) - dealt / Math.max(1, d.hp.h)));

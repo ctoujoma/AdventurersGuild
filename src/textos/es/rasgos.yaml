@@ -21,12 +21,12 @@ rasgos:
     m: "Afortunado"
     f: "Afortunada"
     desc: "Repite una tirada fallida por misión."
-    beta: "Una vez por salida se libra de lo peor: repite una prueba fallida o, en la pelea, el golpe que le tumbaría le deja en pie."
+    beta: "Se libra de lo peor: en cada pelea, una vez, el golpe que le tumbaría le deja con 1 de vida; en cada encargo, repite una prueba fallida."
   gafe:
     m: "Gafe"
     f: "Gafe"
     desc: "Empeora un poco todas las tiradas del grupo."
-    beta: "Su grupo falla más: peores tiradas en los encargos y más fallos en la pelea. El Amparo lo anula."
+    beta: "Su grupo falla más: peores tiradas en los encargos y un {fallo} % más de fallos en la pelea, a todos (él incluido). El Amparo de cualquiera del grupo lo anula."
   bebedor:
     m: "Bebedor"
     f: "Bebedora"
@@ -46,6 +46,7 @@ rasgos:
     m: "Supersticioso"
     f: "Supersticiosa"
     desc: "−2 Arcano. Odia las criptas."
+    # Con Beta, sin «odia las criptas»: aún no hace nada (las familias de enemigos llegan en F3).
     beta: "−2 Arcano: sus habilidades y curas, un {mente} % más flojas en la pelea."
   tuerto:
     m: "Tuerto"

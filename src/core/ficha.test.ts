@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { combatStats, heroUnit, heroUnitV1 } from './ficha';
+import { combatStats, descubreGafe, heroUnit, heroUnitV1 } from './ficha';
 import { generateHero } from './generate';
 import { Rng } from './rng';
 import { equip } from './resolve';
@@ -133,6 +133,21 @@ describe('la ficha de combate (CB2, v2)', () => {
       expect(b.atk).toBe(a.atk);
       expect(b.max).toBe(a.max + 3);
     }
+  });
+
+  it('el gafe oculto se descubre tras una pelea con el motor nuevo (T2.4)', () => {
+    const mk = () => [
+      { traits: [{ id: 'valiente' as const }, { id: 'gafe' as const, hidden: true }] },
+      { traits: [{ id: 'leal' as const }, { id: 'afortunado' as const, hidden: true }] },
+    ];
+    const v1 = mk();
+    expect(descubreGafe(v1, 1)).toEqual([]);
+    expect(v1[0]!.traits[1]!.hidden).toBe(true);
+    const v2 = mk();
+    expect(descubreGafe(v2, 2)).toEqual([v2[0]]);
+    expect(v2[0]!.traits[1]!.hidden).toBe(false);
+    // Los otros rasgos ocultos, no (esos, al volver de un encargo).
+    expect(v2[1]!.traits[1]!.hidden).toBe(true);
   });
 
   it('un complemento con efecto da también sus bonos (U6)', () => {

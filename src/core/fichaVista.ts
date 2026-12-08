@@ -175,6 +175,32 @@ export function ventajas(worn: Gear | undefined): { perk: ItemPerk; slot: Slot; 
   return out;
 }
 
+/** Una pieza nueva cuyo efecto ya le da otra que lleva (dos del mismo efecto no se suman). */
+export interface Repetido {
+  perk: ItemPerk;
+  /** La pieza nueva. */
+  item: Item;
+  /** La que ya le daba el efecto (en otra ranura). */
+  ya: Item;
+}
+
+/**
+ * Las piezas que entran al pasar de `antes` a `despues` y cuyo efecto ya le da otra pieza de
+ * `despues` (T2.4): uno de cada basta, así que esa pieza no le da su efecto otra vez.
+ */
+export function repetidos(antes: Gear | undefined, despues: Gear | undefined): Repetido[] {
+  const out: Repetido[] = [];
+  for (const slot of SLOTS) {
+    const item = despues?.[slot];
+    if (!item?.perk || antes?.[slot] === item) continue;
+    const ya = SLOTS.filter((s) => s !== slot)
+      .map((s) => despues?.[s])
+      .find((x) => x?.perk === item.perk && !out.some((r) => r.item === x));
+    if (ya) out.push({ perk: item.perk, item, ya });
+  }
+  return out;
+}
+
 /** Lo que cambia en la pelea al pasar de `antes` a `despues` (lo que lleva puesto). */
 export function comparar(
   h: Quien,

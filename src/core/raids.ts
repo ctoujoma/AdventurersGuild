@@ -50,6 +50,7 @@ import { THREAT_RAIDS, threatOf } from './events';
 import { emptyStats } from './feats';
 import type { DawnEvent, GameState, Report } from './model';
 import { levelUp } from './resolve';
+import { descubreGafe } from './ficha';
 import { Rng } from './rng';
 import { priceOf } from './gear';
 
@@ -188,6 +189,8 @@ function resolveRaid(s: GameState, rng: Rng, events: DawnEvent[]): Report {
   else if (steps.some((x) => x.kind === 'lock')) body.push(msg('asaltos.cerradura'));
 
   if (fight.recovered > 0) chip('chip_recuperado', { n: fight.recovered }, 'good');
+  // El gafe oculto se descubre tras su primera pelea (con Beta: los grados son del motor nuevo).
+  for (const h of descubreGafe(ds, graded ? 2 : 1)) chip('chip_gafe', { heroe: h.name }, 'info');
   if (won) {
     const loot = rng.int(15, 45) + fight.downed * 5;
     const truce = rng.int(8, 12);

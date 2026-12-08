@@ -136,7 +136,7 @@ efectos:
     ambush: "if a quest ends in an ambush, avoids it half the time (doesn't add to the scout's)"
   beta:
     guard: "stops part of every blow: takes {n} % less damage in a fight and {n} % fewer wounds on quests"
-    luck: "once per outing escapes the worst: rerolls a failed test or, in a fight, the blow that would drop them leaves them standing (adds to Lucky)"
+    luck: "escapes the worst: in every fight, once, the blow that would drop them leaves them at 1 health; on every quest, rerolls a failed test (adds to Lucky)"
     ward: "guards against what isn't a plain blow: cancels the party's jinx and takes {n} % off the heavy blow"
     ambush: "can't be caught off guard: avoids half the ambushes, strikes first and, in a raid, wakes at once"
   linea: "{nombre}: {frase}"

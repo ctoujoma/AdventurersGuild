@@ -83,6 +83,7 @@ import {
 import { GEAR } from '../data/items';
 import type { Terrain } from '../data/places';
 import { heroUnit, packUnits, setupCombat, type CombatSetup } from './combat';
+import { descubreGafe } from './ficha';
 import { expFoes, expRival, hasGuardian2, minionsAt } from '../data/rivales';
 import { fightRoster } from './chains';
 import { generateHero } from './generate';
@@ -859,6 +860,9 @@ function battle(
   const last = e.log.at(-1)!;
   last.foe = foe;
   last.fight = record;
+  // El gafe oculto se descubre tras su primera pelea (con Beta, T2.4).
+  for (const h of descubreGafe(up, setup.engine ?? 1))
+    line(e, 'aviso', 'expediciones.diario.gafe', { heroe: h.name, sexo: h.sex }, h.id);
   if (!fell.length) {
     if (grave.length && !e.turn) turnBack(e, 'herido', grave[0]);
     return res.won;

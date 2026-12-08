@@ -50,6 +50,8 @@ export interface GridEntry {
   who?: string;
   /** Clave única en la rejilla (un objeto puesto y otro del arcón pueden compartir id). */
   key: string;
+  /** Con Beta, al equipar: su efecto ya se lo da otra pieza que lleva (dos no se suman, T2.4). */
+  aviso?: string;
 }
 
 /** Una casilla. */
@@ -64,7 +66,7 @@ function ItemTile({
   onPick: () => void;
   onTip: (el: HTMLElement | null) => void;
 }) {
-  const { it, who } = e;
+  const { it, who, aviso } = e;
   const stats = itemStats(it);
   // Dos fichas como mucho, la mayor primero; solo se agranda si sube más que la otra.
   const chips = [...stats].sort((a, b) => b.n - a.n).slice(0, 2);
@@ -77,6 +79,7 @@ function ItemTile({
     ...stats.map((s) => `+${s.n} ${s.k}`),
     it.perk ? perkLine(it.perk) : '',
     who ? t('ficha.itemgrid.lo_lleva', { quien: who }) : '',
+    aviso ?? '',
   ]
     .filter(Boolean)
     .join(', ');
@@ -125,8 +128,9 @@ function ItemTile({
     >
       {it.plus ? <b class="item-plus">+{it.plus}</b> : null}
       {it.perk && (
-        <span class="item-perk">
+        <span class={`item-perk ${aviso ? 'is-repe' : ''}`}>
           <Icon name="star" size={10} />
+          {aviso && <b class="item-repe">=</b>}
         </span>
       )}
       <ItemImage icon={it.icon ?? 'espada'} rarity={it.rarity} name={tx(it.name)} scale={3} />
@@ -218,7 +222,7 @@ export function ItemFacts({ it }: { it: Item }) {
 }
 
 function ItemTip({ e, at }: { e: GridEntry; at: DOMRect }) {
-  const { it, who } = e;
+  const { it, who, aviso } = e;
   const slot = slotOf(it);
   const W = Math.min(300, innerWidth - 16);
   const left = Math.max(8, Math.min(innerWidth - W - 8, at.left + at.width / 2 - W / 2));
@@ -244,6 +248,7 @@ function ItemTip({ e, at }: { e: GridEntry; at: DOMRect }) {
         </span>
       </div>
       <ItemFacts it={it} />
+      {aviso && <small class="combate-aviso">{aviso}</small>}
       {it.desc && <p class="item-tip-desc">«{tx(it.desc)}»</p>}
       <div class="item-tip-foot">
         <span>

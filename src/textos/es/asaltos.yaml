@@ -50,6 +50,8 @@ camara_saqueo: "Forzaron la cerradura de la cámara y cargaron los sacos."
 camara_nada: "Forzaron la cerradura de la cámara, pero no llegaron a sacar nada de casa."
 cerradura: "Llegaron a la cámara, pero la cerradura aguantó lo justo."
 chip_recuperado: "Recuperado: {n} monedas que se llevaban"
+# Con Beta (T2.4): el gafe oculto se descubre tras su primera pelea.
+chip_gafe: "Descubierto: {heroe} es gafe"
 chip_repelido: "Asalto repelido"
 chip_botin: "+{n} monedas de los bandidos"
 chip_mas_rep: "+{n} reputación"

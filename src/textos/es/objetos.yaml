@@ -144,7 +144,7 @@ efectos:
   # Con Beta: la regla nueva, la misma en todas partes ({n}: el % que quita).
   beta:
     guard: "para parte de cada golpe: le entra un {n} % menos de daño en la pelea y se hiere un {n} % menos en los encargos"
-    luck: "una vez por salida se libra de lo peor: repite una prueba fallida o, en la pelea, el golpe que le tumbaría le deja en pie (se suma al afortunado)"
+    luck: "se libra de lo peor: en cada pelea, una vez, el golpe que le tumbaría le deja con 1 de vida; en cada encargo, repite una prueba fallida (se suma al afortunado)"
     ward: "le guarda de lo que no es un golpe normal: anula al gafe del grupo y le quita un {n} % del golpe fuerte"
     ambush: "no le pillan desprevenido: evita la mitad de las emboscadas, pega el primero y, en un asalto, se despierta al momento"
   # El efecto en una línea («Bloqueo: …»).

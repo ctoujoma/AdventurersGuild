@@ -4,7 +4,8 @@
  */
 import { gearInStock } from '../core/game';
 import { gearAdvice, type Upgrade } from '../core/gear';
-import { comparar, consejoFicha } from '../core/fichaVista';
+import { comparar, consejoFicha, repetidos } from '../core/fichaVista';
+import { repetidoTexto } from './fichaCombate';
 import { isBeta } from '../core/motor/beta';
 import type { GameState, Hero, Item } from '../core/model';
 import { listNames } from './text';
@@ -40,7 +41,8 @@ const BY_SLOT: Record<Upgrade['slot'], string> = {
 
 /**
  * «Hay una espada mejor en el arcón para Brena», «Hay unas botas y una capa mejores…». Con Beta y
- * el héroe (`h`), con lo que ganaría en la pelea con todo puesto: «…: aguantaría un 22 % más».
+ * el héroe (`h`), con lo que ganaría en la pelea con todo puesto: «…: aguantaría un 22 % más»; y si
+ * una pieza trae un efecto que ya lleva, que no se suma.
  */
 export function gearHintText(
   name: string,
@@ -68,5 +70,10 @@ export function gearHintText(
             : g > 0
               ? 'p'
               : 'nada';
-  return t('ficha.combate.consejo', { ...p, que, a: Math.abs(a), p: Math.abs(g) });
+  // Si alguna trae un efecto que ya lleva, que lo diga (T2.4: dos no se suman).
+  const avisos = repetidos(h.worn, worn).map(repetidoTexto);
+  return [
+    t('ficha.combate.consejo', { ...p, que, a: Math.abs(a), p: Math.abs(g) }),
+    ...avisos,
+  ].join(' ');
 }

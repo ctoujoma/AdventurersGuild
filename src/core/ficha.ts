@@ -297,6 +297,24 @@ export function combatStats(
 }
 
 /**
+ * El gafe oculto se descubre tras su primera pelea con el motor nuevo (T2.4, solo desde la v2: con
+ * Beta): en ella hace fallar a todo su grupo, y un malus que no se ve frustra. Los encargos ya
+ * descubren cualquier rasgo oculto al volver (`core/resolve.ts`). Muta los rasgos; devuelve a
+ * quienes se les ha descubierto.
+ */
+export function descubreGafe<T extends Pick<Member, 'traits'>>(
+  heroes: readonly T[],
+  engine: number,
+): T[] {
+  if (engine < 2) return [];
+  return heroes.filter((h) => {
+    const g = h.traits.find((t) => t.id === 'gafe' && t.hidden);
+    if (g) g.hidden = false;
+    return !!g;
+  });
+}
+
+/**
  * Lo que pesa un héroe en la pelea, con la cuenta del motor con que se va a jugar (`engine`, por
  * defecto el de las peleas nuevas: `engineNuevo()`): la v1 (Beta apagada), la de siempre; desde la
  * v2, su ficha (`combatStats`).

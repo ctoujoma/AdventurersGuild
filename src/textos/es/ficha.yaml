@@ -272,6 +272,9 @@ combate:
   sin: "—"
   gana_ventaja: "— → la gana"
   pierde_ventaja: "la pierde → —"
+  # Con Beta (T2.4): la pieza trae un efecto que ya le da otra (uno de cada basta).
+  no_se_suma: "Ya lleva {efecto} ({objeto}): dos no se suman."
+  no_se_suma_corto: "Ya lleva {efecto}"
   en_los_encargos: "En los encargos:"
   # El aviso del consejo del arcón, con lo que ganaría en la pelea (a, p: los %).
   consejo: "Hay {cosas} {varias, select, si {mejores} other {mejor}} en el arcón para {nombre}: {que, select, a {aguantaría un {a} % más} p {pegaría un {p} % más} ap {aguantaría un {a} % más y pegaría un {p} % más} am {aguantaría un {a} % más, aunque pegaría un {p} % menos} pm {pegaría un {p} % más, aunque aguantaría un {a} % menos} other {le iría mejor en la pelea}}."
