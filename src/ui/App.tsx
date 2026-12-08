@@ -2051,6 +2051,10 @@ export function App() {
               onOpen={(id) => setCard(id)}
               onHire={hire}
               onHireWorker={hireWorker}
+              onReject={(id) => {
+                audio.play('close');
+                dispatch({ type: 'reject', id });
+              }}
               onFireWorker={(id) => {
                 const w = game.workers.find((x) => x.id === id);
                 dispatch({ type: 'fireWorker', id });
