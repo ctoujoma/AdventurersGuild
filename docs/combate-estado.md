@@ -18,9 +18,9 @@ Foto al 7 de diciembre, por la noche. **Léelo primero; luego la tabla y el diar
   idéntico a antes: cada PR lo comprueba con `npm run sim`, `npm run calib` y
   `npm run combate -- --motor 1` iguales a `main`. `src/core/motor/v1/` no se toca nunca.
 - **Interfaz:** maquetas al usuario antes de programar (CB7); capturas en el PR (1280×760 y 420×860).
-- **PR abiertos:** #337 (T2.3). Tras fusionar T2.2, cuadrar las frases Beta de Suerte y de los rasgos
-  (cojo, curtido, supersticioso, velo, gafe, afortunado) con lo que T2.2 programe.
-- **En marcha:** T2.2 (recalibrar con U3, U4 y U6).
+- **PR abiertos:** #339 (T2.2). Tras fusionarlo, PR pequeño del orquestador: frase de Suerte/afortunado
+  («una vez por pelea», no «por salida») y lo que decida el usuario de sus 9 preguntas.
+- **En marcha:** nada.
 - **Siguiente:** revisar los PR de T2.2 y T2.3 → cerrar F2 → F3 (T3.1 con las maquetas de T3.3 y T3.4; T3.2
   tras T3.1).
 - **Lo que preguntar al usuario** se apunta en «Decisiones pendientes»; lo que decide, en el diario.
@@ -42,9 +42,9 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
 | T1.2 · Cara y golpe (interfaz) | agente T1.2 | `claude/combate-t12-cara` | #328 | fusionado | Solo con Beta; lo viejo en `*Viejo.tsx`. 7 dudas en el PR |
 | T1.1b · Muertes en expedición (sobredaño) | agente T1.1b | `claude/combate-t11b-muertes` | #333 | fusionado | Solo con Beta. `EXP_FALL_DEATH` 0,347 → 0,8: ~61 % de las muertes de hoy (1.000 partidas, antes de la ficha) |
 | T2.1 · Ficha de combate | agente T2.1 | `claude/combate-t21-ficha` | #332 | fusionado | CB2. Solo con Beta; `core/ficha.ts`. 8 dudas al usuario; 5 pantallas para una tarea de interfaz |
-| T2.3 · La ficha en la interfaz | agente T2.3 | `claude/combate-t23-ficha-ui` | #337 | PR abierto | Con Beta la ficha; para todos los nombres (U8). Frases Beta de algunos rasgos y de Suerte, a cuadrar con T2.2 |
+| T2.3 · La ficha en la interfaz | agente T2.3 | `claude/combate-t23-ficha-ui` | #337 | fusionado | Con Beta la ficha; para todos los nombres (U8). Frases Beta de algunos rasgos y de Suerte, a cuadrar con T2.2 |
 | U · Auditoría: unificar atributos, habilidades, rasgos y equipo | agente U | `claude/combate-unificar` | #335 | fusionado | U1–U8 aprobadas en la (a) |
-| T2.2 · Recalibrar | agente T2.2 | `claude/combate-t22-calibrar` | — | en marcha | Con U3, U4, U6 (ver `propuesta-unificar.md` §5) |
+| T2.2 · Recalibrar | agente T2.2 | `claude/combate-t22-calibrar` | #339 | PR abierto | Objetivos de F2 cumplidos. 9 preguntas al usuario en el PR |
 | T3.1 · Enemigos en datos | — | — | — | pendiente | CB3 |
 | T3.2 · Clases (pasiva, ataque, respuesta) | — | — | — | pendiente | CB4, CB6, CB7, CB9. Tras T3.1 |
 | T3.3 · Interfaz de intenciones | — | — | — | pendiente | Maquetas al usuario antes. Encargo de arte |
@@ -106,3 +106,4 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
   - U6: no prohibir la armadura a un mago: solo le resta algo de ritmo (es un intercambio, no un veto).
   - U7: el cobarde no huye en las expediciones; con las dos filas (T4.4) se pone siempre detrás.
 - 8 dic: T2.3 entregada (PR #337), revisada: sin conflictos con `main` ni con la rama de T2.2; sin Beta, sim/calib idénticos; los testers solo ven los nombres nuevos (Bloqueo, Suerte, Amparo, Alerta) con la frase de la regla de hoy.
+- 8 dic: #337 (T2.3) fusionado. T2.2 entregada (PR #339): pelea de referencia 28–69 % (objetivo 25–85 %), rampa 9–19 puntos, «a su medida» 56–60 %, «sabe» +13–14; bajas como hoy en jefes y asaltos, expedición al 61 % de hoy. **F2 hecha a falta de fusionar.** 9 preguntas al usuario.
