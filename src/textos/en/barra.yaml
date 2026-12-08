@@ -75,6 +75,7 @@ alerts:
   toca_pagar_y_en: "{dias, plural, =0 {Today} =1 {Tomorrow} other {The day after tomorrow}} {pago} is due and the till holds {oro}: {faltan} short."
   y_nadie_trabaja_en: "{n, plural, one {{nombre} is wounded} other {# are wounded}} and nobody works in the infirmary: {n, plural, one {they heal} other {they heal}} more slowly."
   y_la_enfermeria_esta: "{n, plural, one {{nombre} is wounded} other {# are wounded}} and the infirmary is broken: repaired, they would heal sooner."
+  arcon_lleno: "The chest can't hold it all: tonight {n, plural, one {one thing is} other {# things are}} sold, the least valuable. Sell or hand out first, or expand the armoury."
   se_va_del_tablon: "“{titulo}” leaves the board tonight and nobody has taken it."
   encargos_se_van_del: "{n} quests leave the board tonight: {titulos}."
   trabajo_en_la_barra: "{n, plural, one {# worker is} other {# workers are}} asking for work at the bar."

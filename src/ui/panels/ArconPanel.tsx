@@ -5,6 +5,7 @@ import type { GameState, Hero, Item, ItemIcon } from '../../core/model';
 import { RARITY_NAMES, itemName } from '../../data/items';
 import { tierOf, type Tier } from '../../art/tiers';
 import { MatShelf } from '../mats';
+import { arconStock, StockShelf } from '../StockShelf';
 import { ItemImage } from '../ItemImage';
 import { ItemFacts, ItemGrid, itemScore, type GridEntry } from '../ItemGrid';
 import { CLASS_NAMES, skillName } from '../../data/labels';
@@ -192,6 +193,7 @@ export function ArconPanel({
   return (
     <>
       <MatShelf game={game} />
+      <StockShelf row items={arconStock(game, onTab)} />
       <Tabs
         label={t('paneles.arcon.arcon')}
         value={tab}

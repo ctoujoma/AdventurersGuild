@@ -1,3 +1,4 @@
+import { createPortal } from 'preact/compat';
 import { MatShelf } from '../mats';
 import { queueOf, readyIn, tillReady } from '../../core/collect';
 import {
@@ -21,8 +22,6 @@ import { appeal, neighborsOf, seatsOf, visitorList, visitorsOf } from '../../cor
 import { canWork, roster, type Action } from '../../core/game';
 import type { DecorId, TintId } from '../../data/custom';
 import { beerCap, dailyYield, eatersOf, foodCap } from '../../core/larder';
-import { potionIcon } from '../../art/items';
-import { BufferImage } from '../BufferImage';
 import { ATTR_NAMES, trainCap } from '../../core/training';
 import {
   CLERIC_NURSE,
@@ -58,6 +57,7 @@ import { CrewGroup, Face } from './CrewList';
 import { WorkshopInfo, workshopTabs, type WorkTab } from './WorkshopInfo';
 import { DormList } from './DormList';
 import { isWorkshop, potionCap } from '../../core/crafting';
+import { arconStock, potionStock, StockShelf, type Stock } from '../StockShelf';
 import { crewGroups } from '../crew';
 import { GUARD, GUARD_VAULT, type Task } from '../drop';
 import { dawnIn } from '../when';
@@ -68,7 +68,15 @@ import { NO_GOLD } from '../works';
 
 /** A dónde lleva cada sala: los paneles de siempre que tienen que ver con ella. */
 export type RoomLink =
-  'tablon' | 'candidatos' | 'heroes' | 'trabajadores' | 'libro' | 'fuera' | 'equipo' | 'tesoros';
+  | 'tablon'
+  | 'candidatos'
+  | 'heroes'
+  | 'trabajadores'
+  | 'libro'
+  | 'fuera'
+  | 'equipo'
+  | 'tesoros'
+  | 'trofeos';
 
 const WORK = { to: 'trabajadores', label: t('paneles.room.tareas'), icon: 'martillo' } as const;
 
@@ -269,6 +277,17 @@ function SalonInfo({ game, onAct }: { game: GameState; onAct?: (a: Action) => vo
   );
 }
 
+/** La nota del estante de la cocina o la bodega: lleno, cuánto sobra o para cuántos días da. */
+function larderNote(n: number, cap: number, net: number): Pick<Stock, 'note' | 'warn'> {
+  if (net >= 0)
+    return n >= cap && net > 0
+      ? { note: t('paneles.room.estante.lleno'), warn: true }
+      : net > 0
+        ? { note: t('paneles.room.estante.sube', { n: net }) }
+        : {};
+  return { note: t('paneles.room.estante.dura', { dias: Math.floor(n / -net) }), warn: n < -net };
+}
+
 /** Lo guardado y lo que se gasta: raciones en la cocina y la despensa, jarras en la bodega. */
 function LarderInfo({
   game,
@@ -287,28 +306,37 @@ function LarderInfo({
   const home = e.heroes.length + e.workers.length;
   const made = dailyYield(game)[beer ? 'beer' : 'food'];
   const need = beer ? v.served : v.served + home;
+  const n = beer ? game.beer : game.food;
+  const cap = beer ? beerCap(game.building) : foodCap(game.building);
+  // El tope es de todas las salas que guardan lo mismo juntas (no solo de esta): se dice.
+  const keep = game.building.rooms.filter(
+    (r) =>
+      (beer ? r.type === 'bodega' : r.type === 'cocina' || r.type === 'despensa') && r.level > 0,
+  ).length;
+  const stock: Stock[] = [
+    {
+      key: beer ? 'jarras' : 'raciones',
+      label: t(beer ? 'paneles.room.estante.jarras' : 'paneles.room.estante.raciones', {
+        salas: keep,
+      }),
+      n,
+      cap,
+      icon: <Icon name={beer ? 'jarra' : 'pan'} size={24} />,
+      info: beer
+        ? t('paneles.room.jarras_guardadas_y_cuantas')
+        : t('paneles.room.raciones_guardadas_y_cuantas'),
+      ...larderNote(n, cap, made - need),
+    },
+  ];
+  // Junto a las raciones, las pociones de la alquimia (las dos se llevan de expedición).
+  if (!beer && (potionCap(game) > 0 || (game.potions ?? 0) > 0)) stock.push(potionStock(game));
   return (
     <>
+      <StockShelf items={stock} />
       <div class="chips">
-        <Fact
-          info={
-            beer
-              ? t('paneles.room.jarras_guardadas_y_cuantas')
-              : t('paneles.room.raciones_guardadas_y_cuantas')
-          }
-        >
-          <Icon name={beer ? 'jarra' : 'pan'} size={12} /> {beer ? game.beer : game.food}/
-          {beer ? beerCap(game.building) : foodCap(game.building)}
-        </Fact>
         <Fact info={t('paneles.room.lo_que_se_hace')} warn={made < need}>
           {t('paneles.room.al_dia', { made })}
         </Fact>
-        {/* Junto a las raciones, las pociones de la alquimia (las dos se llevan de expedición). */}
-        {!beer && (potionCap(game) > 0 || (game.potions ?? 0) > 0) && (
-          <Fact info={t('talleres.pocion.ayuda')}>
-            <BufferImage buf={potionIcon()} scale={1} /> {game.potions ?? 0}/{potionCap(game)}
-          </Fact>
-        )}
       </div>
       <span class="row-sub">
         {beer
@@ -354,10 +382,21 @@ function VaultInfo({ game }: { game: GameState }) {
   const odds = Math.round(defense(game) * 10);
   return (
     <>
+      <StockShelf
+        items={[
+          {
+            key: 'oro',
+            label: t('paneles.room.estante.oro'),
+            n: game.gold,
+            cap,
+            icon: <Icon name="coin" size={24} />,
+            info: t('paneles.room.oro_guardado_y_cuanto'),
+            calm: true,
+            ...(game.gold >= cap ? { note: t('paneles.room.estante.lleno'), warn: true } : {}),
+          },
+        ]}
+      />
       <div class="chips">
-        <Fact info={t('paneles.room.oro_guardado_y_cuanto')} warn={game.gold >= cap}>
-          <Icon name="coin" size={12} /> {game.gold}/{cap}
-        </Fact>
         <Fact info={t('paneles.room.cuanto_aguanta_la_cerradura')}>
           {t('paneles.room.cerradura_s', { lock_time: lockTime(game) })}
         </Fact>
@@ -887,6 +926,7 @@ export function RoomPanel({
         <InfirmaryInfo game={game} room={room} onOpen={onOpen} onAct={onAct} />
       )}
       {room.type === 'tesoro' && <VaultInfo game={game} />}
+      {room.type === 'armeria' && <StockShelf row items={arconStock(game, onLink)} />}
       {room.type === 'recibidor' && <DoorInfo game={game} />}
       {(room.type === 'dormitorio' || room.type === 'veteranos') && room.level > 0 && (
         <div class="chips">
@@ -950,46 +990,52 @@ export function RoomPanel({
         </p>
       )}
       {onWork && <RoomWorks game={game} room={room} onWork={onWork} onMove={onMove} />}
-      {asking === room.id && cost !== null && nextText && (
-        <div class="room-ask-scrim" onClick={() => setAsking(null)}>
-          <div
-            class="room-ask"
-            role="dialog"
-            aria-label={t('paneles.room.mejorar_por', {
-              arreglar: room.level === 0,
-              sala: def.name,
-              coste: cost,
-            })}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h4>
-              {room.level === 0
-                ? t('paneles.room.arreglar_sala', { sala: def.name })
-                : t('paneles.room.mejorar_a', { sala: def.name, n: room.level + 1 })}
-            </h4>
-            <LevelTable now={nowText} next={nextText} nextLabel={nextLabel} />
-            <div class="room-ask-btns">
-              <button class="btn btn-wood" data-tut="cerrar" onClick={() => setAsking(null)}>
-                {t('paneles.room.cancelar')}
-              </button>
-              <button
-                class="btn btn-gold"
-                data-tut={`mejorar-ok-${room.type}`}
-                {...apagado(why)}
-                onClick={() => {
-                  setAsking(null);
-                  onUpgrade(room.id);
-                }}
-              >
-                <Icon name="mejorar" size={14} />{' '}
-                {room.level === 0 ? t('paneles.room.arreglar') : t('paneles.room.mejorar')} ·{' '}
-                <Icon name="coin" size={10} /> {cost}
-              </button>
+      {/* Al cuerpo de la página: dentro de la ficha (corta, con su propio recorte) se cortaba y no
+          se veían los botones. */}
+      {asking === room.id &&
+        cost !== null &&
+        nextText &&
+        createPortal(
+          <div class="room-ask-scrim" onClick={() => setAsking(null)}>
+            <div
+              class="room-ask"
+              role="dialog"
+              aria-label={t('paneles.room.mejorar_por', {
+                arreglar: room.level === 0,
+                sala: def.name,
+                coste: cost,
+              })}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h4>
+                {room.level === 0
+                  ? t('paneles.room.arreglar_sala', { sala: def.name })
+                  : t('paneles.room.mejorar_a', { sala: def.name, n: room.level + 1 })}
+              </h4>
+              <LevelTable now={nowText} next={nextText} nextLabel={nextLabel} />
+              <div class="room-ask-btns">
+                <button class="btn btn-wood" data-tut="cerrar" onClick={() => setAsking(null)}>
+                  {t('paneles.room.cancelar')}
+                </button>
+                <button
+                  class="btn btn-gold"
+                  data-tut={`mejorar-ok-${room.type}`}
+                  {...apagado(why)}
+                  onClick={() => {
+                    setAsking(null);
+                    onUpgrade(room.id);
+                  }}
+                >
+                  <Icon name="mejorar" size={14} />{' '}
+                  {room.level === 0 ? t('paneles.room.arreglar') : t('paneles.room.mejorar')} ·{' '}
+                  <Icon name="coin" size={10} /> {cost}
+                </button>
+              </div>
+              <Why why={why} class="room-ask-why" />
             </div>
-            <Why why={why} class="room-ask-why" />
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
     </>
   );
 }

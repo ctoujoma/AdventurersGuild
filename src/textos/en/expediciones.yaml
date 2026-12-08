@@ -62,6 +62,7 @@ diario:
   piel: "{heroe} takes the hide: 2 leather."
   tras_pelea: "After the fight, they find {que}."
   guardian_botin: "In its lair they find {que}. And something else: {objeto}."
+  sigue: "{n, plural, one {On second thought, onward} other {On second thought, they press on}}."
   vuelta:
     raciones: "Just enough rations left to get back ({raciones}): {n, plural, one {turns} other {they turn}} back."
     jugador: "Your message reaches {n, plural, one {them} other {them}}: heading home."
@@ -189,7 +190,6 @@ expeditionsheet:
   a_la_vez: "Out now: {n} of {max}"
   rumbo: "Heading"
   quien_va: "Who goes ({n}/{max})"
-  nivel: "Lv {nivel} · {clase}"
   tope: "The map room allows {n, plural, one {# hero} other {# heroes}} per group. Upgrade it to send more."
   raciones: "Rations"
   menos: "Fewer rations"
@@ -236,6 +236,7 @@ expeditionview:
   cuando: "Day {dia}"
   de_vuelta: "Heading back: home {dias, plural, =0 {within a day} one {in one day} other {in # days}}."
   volver: "Call them home"
+  seguir: "Keep exploring"
 diariodias:
   tiempo:
     claro: "Clear"

@@ -230,9 +230,11 @@ import {
   villageCrew,
 } from './workers';
 import { SLOTS, gearList, priceOf, slotOf, type Slot } from './gear';
+import { stepArcon } from './arcon';
 import {
   HOUR,
   callBack,
+  keepOn,
   canExpedition,
   expeditionsOpen,
   chooseOption,
@@ -282,6 +284,8 @@ export type Action =
       potions?: number;
     }
   | { type: 'expBack'; id: string }
+  /** Que sigan explorando (deshace el «que vuelvan» del jugador). */
+  | { type: 'expOn'; id: string }
   /** El suceso que espera en una expedición: elegir una opción; o silenciarla. */
   | { type: 'expChoose'; id: string; option: string }
   | { type: 'expMute'; id: string; on: boolean }
@@ -778,6 +782,10 @@ function reduceAction(state: GameState, action: Action): GameState {
     case 'expBack': {
       const s = structuredClone(state);
       return callBack(s, action.id) ? s : state;
+    }
+    case 'expOn': {
+      const s = structuredClone(state);
+      return keepOn(s, action.id) ? s : state;
     }
     case 'expChoose': {
       const s = structuredClone(state);
@@ -2000,6 +2008,8 @@ export function endDay(state: GameState, away = false): GameState {
 
   // Comida y cerveza: lo que tomaron los visitantes, lo que han hecho las salas y la cena.
   stepLarder(s, visits, events);
+  // El arcón: lo que no cabe (equipo o tesoros) se vende, lo que menos vale primero.
+  stepArcon(s, events);
   const decorMorale =
     (decor.includes('tarima') ? 2 : 0) +
     (decor.includes('barril') ? 1 : 0) +

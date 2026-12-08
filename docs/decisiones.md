@@ -717,3 +717,30 @@ habilidades elegidas por héroe; el motor de hoy congelado para las peleas guard
 arena; motor de asedio con el campamento de bandidos como primera raid; asaltos entre jugadores con
 marca PvP o PvE; duelo en directo a medio plazo. Empezar por F0 y F1. Encargo:
 [`encargos/combate.md`](encargos/combate.md).
+
+## 10 · Pulido (8 de diciembre)
+
+### AR1 · Armería: que su tamaño cuente — Aprobada con cambios (el arcón); (a) en espera
+
+Hoy solo cuenta su nivel (`ARMORY`: +1 Combate a nivel 1; +Trampas y +Supervivencia a nivel 2;
++2 Combate a nivel 3, a todos los que salen). Ampliarla a 2 o 3 huecos solo añade estantes al
+dibujo. Opciones:
+
+- **(a) Como la sala de mapas (X4): el nivel dice cuánto da; el tamaño, a cuántos llega.** Cada
+  hueco equipa a 4 de los que están fuera a la vez (4, 8, 12): con un grupo basta una; con
+  encargos y expediciones a la vez hace falta ampliarla. Recomendada: regla que ya se conoce, y
+  pide ampliar justo cuando el gremio crece. Ojo: a quien hoy tenga más de 4 fuera con una armería
+  de un hueco le quita algo (se avisaría en la ficha, «equipa a 4 de 6»).
+- **(b) El tamaño defiende la casa:** en los asaltos, los de casa cogen armas de la armería
+  (+1 de Combate en el asalto por hueco). Solo suma; no toca los encargos.
+- **(c) El tamaño suma más de lo mismo:** cada hueco de más, +1 a una habilidad (2 huecos:
+  +1 Supervivencia; 3: +1 Trampas). Lo más simple, pero la armería pasaría a ser casi obligatoria.
+
+**Hecho (PR #336), a propuesta del usuario: el arcón tiene tope y la armería lo amplía.** Dos baldas,
+equipo (lo que no lleva puesto nadie) y tesoros: 10 y 8 sin armería, y cada hueco suma según su
+nivel (`ARCON_STORE`: 10/15/20/25 piezas y 6/10/14/18 tesoros). Lo que no cabe se vende al
+anochecer, lo que menos vale primero (aviso en la campanita durante el día y en la carta del alba).
+Mover o ampliar la armería no le quita sitio. Contadores «Equipo 14/40 · Tesoros 12/30» en la
+ficha de la armería y en el arcón. Ojo: una partida vieja con más de lo que cabe vende lo que sobra
+la primera noche. La opción (a) (cuántos equipa) queda en espera: toca el motor de combate, que
+se está rehaciendo.

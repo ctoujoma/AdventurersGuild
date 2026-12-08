@@ -8,7 +8,9 @@ import { nextPayment, salaries, tiredLine } from '../core/game';
 import { MORALE_LOW } from '../core/party';
 import type { ChipKind, GameState } from '../core/model';
 import { ATTR_NAMES, cappedTrainees } from '../core/training';
-import { infirmaryPlan, staffing } from '../core/infirmary';
+import { infirmaryPlan } from '../core/infirmary';
+import { crewOf } from '../core/workers';
+import { arconExtra, shelfOf } from '../core/arcon';
 import { RECIPES } from '../data/recipes';
 import { storeLevel } from '../core/materials';
 import { sleepPlan } from '../core/beds';
@@ -32,7 +34,9 @@ export type Go =
   | { build: 'almacen' }
   | { panel: 'tablon' | 'fuera' | 'gremio' | 'heroes' }
   /** La oferta del forastero de la tormenta. */
-  | { stranger: true };
+  | { stranger: true }
+  /** El arcón, en una de sus pestañas. */
+  | { arcon: 'equipo' | 'tesoros' };
 
 export interface Notice {
   /** Fijo mientras dure lo mismo: así se sabe qué aviso es nuevo. */
@@ -74,10 +78,16 @@ export function gatherAlerts(game: GameState, done: string[] = []): Notice[] {
   // Heridos sin quien los cure.
   const hurt = game.heroes.filter((h) => h.status === 'herido');
   const inf = rooms.find((r) => r.type === 'enfermeria');
-  // Sin nadie trabajando, sus catres curan como una cama: avisa si alguna con heridos está vacía.
+  // Sin nadie trabajando, sus catres curan como una cama: avisa si alguna con heridos no tiene a
+  // nadie puesto. Se mira quién está apuntado y no la mano de hoy (`staffing`): quien va de camino
+  // o ha salido un momento aún no cuenta en ella, pero sí está.
   const cots = infirmaryPlan(game);
+  const manned = (id: string) => {
+    const c = crewOf(game, id);
+    return c.workers.length > 0 || c.heroes.some((h) => h.status === 'ok' && !h.guard);
+  };
   const idle = rooms.some(
-    (r) => r.type === 'enfermeria' && [...cots.values()].includes(r.id) && staffing(game, r) === 0,
+    (r) => r.type === 'enfermeria' && [...cots.values()].includes(r.id) && !manned(r.id),
   );
   if (hurt.length && inf && (inf.level === 0 || idle)) {
     const n = hurt.length;
@@ -114,6 +124,17 @@ export function gatherAlerts(game: GameState, done: string[] = []): Notice[] {
       k: 'warn',
       icon: 'tablon',
       go: { panel: 'tablon' },
+    });
+
+  // El arcón no da para todo: lo que sobra se vende esta noche (lo que menos vale).
+  const extra = arconExtra(game);
+  if (extra.length)
+    out.push({
+      id: `arcon:${extra.length}`,
+      text: t('barra.alerts.arcon_lleno', { n: extra.length }),
+      k: 'warn',
+      icon: 'cofre',
+      go: { arcon: extra.some((it) => shelfOf(it) === 'equipo') ? 'equipo' : 'tesoros' },
     });
 
   // Trabajadores que piden trabajo: se contratan en la barra.
