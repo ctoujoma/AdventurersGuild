@@ -88,7 +88,7 @@ export function HeroesPanel({
     const pill = h.status === 'ok' ? (h.guard ? 'guard' : 'ok') : h.status;
     // Equipo olvidado: hay algo mejor en el arcón para alguna de sus ranuras.
     const ups = candidate ? [] : upgradesFor(game, h);
-    const gearHint = ups.length ? gearHintText(h.name.split(' ')[0]!, ups) : null;
+    const gearHint = ups.length ? gearHintText(h.name.split(' ')[0]!, ups, h, game) : null;
     return (
       <article key={h.id} class="row">
         <button

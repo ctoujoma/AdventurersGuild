@@ -124,10 +124,22 @@ rarezas:
   - "Epic"
   - "Legendary"
 efectos:
-  guard: "The wearer takes half the wounds"
-  luck: "Rerolls one failed roll per quest"
-  ward: "Cancels the party's jinx"
-  ambush: "Dodges half the ambushes"
+  nombre:
+    guard: "Block"
+    luck: "Luck"
+    ward: "Ward"
+    ambush: "Alert"
+  hoy:
+    guard: "on quests without a boss they get wounded half as often, and half as badly"
+    luck: "on quests without a boss, rerolls one failed challenge once"
+    ward: "on quests without a boss, cancels the party's jinx"
+    ambush: "if a quest ends in an ambush, avoids it half the time (doesn't add to the scout's)"
+  beta:
+    guard: "stops part of every blow: takes {n} % less damage in a fight and {n} % fewer wounds on quests"
+    luck: "once per outing escapes the worst: rerolls a failed test or, in a fight, the blow that would drop them leaves them standing (adds to Lucky)"
+    ward: "guards against what isn't a plain blow: cancels the party's jinx and takes {n} % off the heavy blow"
+    ambush: "can't be caught off guard: avoids half the ambushes, strikes first and, in a raid, wakes at once"
+  linea: "{nombre}: {frase}"
 trofeos:
   Cazar:
     cabeza_de_huargo:

@@ -7,6 +7,8 @@ import {
   desglose,
   fichaVisible,
   piezaDa,
+  atributoSirve,
+  subeEnPelea,
   valorPapel,
 } from './fichaVista';
 import { generateHero } from './generate';
@@ -158,5 +160,15 @@ describe('la ficha que ve el jugador (T2.3)', () => {
     expect(e.max).toBeGreaterThan(0);
     expect(e.atk).toBeUndefined();
     expect(piezaDa(item('Espada de soldado')).atk).toBeGreaterThan(0);
+  });
+
+  it('para qué sirve cada atributo (por clase) y lo que sube un punto en la pelea', () => {
+    expect(atributoSirve('guerrero').F).toEqual(['max', 'atk']);
+    expect(atributoSirve('mago').M).toEqual(expect.arrayContaining(['atk', 'mind']));
+    expect(atributoSirve('picaro').D).toEqual(expect.arrayContaining(['every', 'dodge', 'crit']));
+    const s = subeEnPelea(telmo(), 'F');
+    expect(s.max).toBe(2);
+    expect(s.atk).toBeCloseTo(0.8, 5);
+    expect(s.def).toBeUndefined();
   });
 });

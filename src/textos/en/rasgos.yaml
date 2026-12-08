@@ -3,57 +3,71 @@ rasgos:
     m: "Brave"
     f: "Brave"
     desc: "+2 Combat. Never flees, even when they should."
+    beta: "+2 Combat: +{golpe} hit in a fight. Takes more risks: gets wounded more often on quests."
   cobarde:
     m: "Cowardly"
     f: "Cowardly"
     desc: "−2 Combat. When it all goes wrong, sometimes flees in time… and survives."
+    beta: "−2 Combat: −{golpe} hit in a fight. If they are about to fall on a quest, sometimes flees in time and survives."
   codicioso:
     m: "Greedy"
     f: "Greedy"
     desc: "Keeps 10% of the gold. Performs better when the pay is high."
+    beta: "Keeps 10 % of the quest gold. Works harder if the pay is high."
   afortunado:
     m: "Lucky"
     f: "Lucky"
     desc: "Rerolls one failed roll per quest."
+    beta: "Once per outing escapes the worst: rerolls a failed test or, in a fight, the blow that would drop them leaves them standing."
   gafe:
     m: "Jinxed"
     f: "Jinxed"
     desc: "Slightly worsens every roll of the party."
+    beta: "Their party fails more: worse rolls on quests and more misses in a fight. Ward cancels it."
   bebedor:
     m: "Hard-drinking"
     f: "Hard-drinking"
     desc: "−1 Dexterity. More morale if the tavern is upgraded."
+    beta: "−1 Dexterity (a bit less pace, dodge and critical). More morale if the tavern is upgraded."
   leal:
     m: "Loyal"
     f: "Loyal"
     desc: "Never deserts. Suffers double if a companion falls."
+    beta: "Never deserts. Suffers twice as much if a comrade falls."
   arrogante:
     m: "Arrogant"
     f: "Arrogant"
     desc: "Refuses to go with lower-level heroes."
+    beta: "Won't go with lower-level heroes."
   supersticioso:
     m: "Superstitious"
     f: "Superstitious"
     desc: "−2 Arcana. Hates crypts."
+    beta: "−2 Arcana: their skills and healing {mente} % weaker in a fight."
   tuerto:
     m: "One-eyed"
     f: "One-eyed"
     desc: "Scar. −1 Dexterity, +1 Combat: looks scarier."
+    beta: "Scar. −1 Dexterity, +1 Combat (+{golpe1} hit): looks scarier."
   cojo:
     m: "Lame"
     f: "Lame"
     desc: "Scar. −2 Survival: long roads feel endless."
+    beta: "Scar. −2 Survival: long roads feel endless, and {vida} less health in a fight."
   curtido:
     m: "Hardened"
     f: "Hardened"
     desc: "Survived being lost in the county. +2 Survival."
+    beta: "Survived lost in the shire. +2 Survival: {vida} more health in a fight."
   cortado:
     m: "Scar-faced"
     f: "Scar-faced"
     desc: "Scar. +1 Combat: with that face, nobody wants a fight."
+    beta: "Scar. +1 Combat (+{golpe1} hit): with that face, nobody wants a fight."
   velo:
     m: "Back from the veil"
     f: "Back from the veil"
     desc: "Scar: died and came back. +2 Arcana (has seen the other side), −1 Strength (something stayed there)."
+    beta: "Scar: died and came back. +2 Arcana (skills {mente} % stronger) and −1 Strength (something stayed there)."
 pista_oculto: "Hidden trait: revealed after their first quest"
 oculto: "??"

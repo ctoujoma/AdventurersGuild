@@ -283,3 +283,31 @@ export function piezaDa(it: Item): Partial<Record<Cifra, number>> {
   }
   return out;
 }
+
+/**
+ * Para qué sirve cada atributo en la pelea, según la clase (las cifras que mueve): se pregunta a
+ * la ficha con un héroe de 8 en todo (lejos de la media y de los topes).
+ */
+export function atributoSirve(cls: ClassId): Record<AttrId, Cifra[]> {
+  const d = desglose({ cls, lvl: 1, attrs: { F: 8, D: 8, M: 8 }, traits: [] }, {});
+  const de = (a: AttrId) =>
+    CIFRAS.filter((c) => d[c].some((p) => p.fuente.k === 'attr' && p.fuente.a === a));
+  return { F: de('F'), D: de('D'), M: de('M') };
+}
+
+/** Lo que cambia en la pelea un punto más de un atributo (el entreno). */
+export function subeEnPelea(
+  h: Quien,
+  a: AttrId,
+  ctx: FichaCtx = {},
+): Partial<Record<Cifra, number>> {
+  const antes = fichaVisible(h, h.worn, ctx);
+  const up = { ...h, attrs: { ...h.attrs, [a]: h.attrs[a] + 1 } };
+  const despues = fichaVisible(up, h.worn, ctx);
+  const out: Partial<Record<Cifra, number>> = {};
+  for (const c of CIFRAS) {
+    const v = num(despues, c) - num(antes, c);
+    if (Math.abs(v) >= REDONDEO[c] / 2) out[c] = v;
+  }
+  return out;
+}
