@@ -155,9 +155,9 @@ describe('el motor v2: defensa que multiplica, fallos y esquivas', () => {
     cool: 0,
     crit: 0,
   };
-  const dealt = (def: number) => {
+  const dealt = (def: number, miss = 0) => {
     setBeta(true);
-    const c = new Combat(setupCombat('def', 'bestia', [striker], [foe(def)]));
+    const c = new Combat(setupCombat('def', 'bestia', [{ ...striker, miss }], [foe(def)]));
     for (let i = 0; i < 300; i++) c.tick();
     setBeta(false);
     const hits = c.events.filter((e) => e.kind === 'hit');
@@ -188,5 +188,11 @@ describe('el motor v2: defensa que multiplica, fallos y esquivas', () => {
     const r = dealt(0);
     expect(r.misses).toBeGreaterThan(0);
     expect(r.misses / (r.misses + r.hits)).toBeLessThan(0.12);
+  });
+
+  it('con un gafe en el grupo, se falla más', () => {
+    const a = dealt(0);
+    const b = dealt(0, 0.3);
+    expect(b.misses / (b.misses + b.hits)).toBeGreaterThan(a.misses / (a.misses + a.hits) + 0.15);
   });
 });

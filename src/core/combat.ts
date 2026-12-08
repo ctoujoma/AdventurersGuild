@@ -94,17 +94,17 @@ export const FOE_TUNE = { hp: 18.4, atk: 0.555, minionHp: 2.26, minionAtk: 0.235
  *   de la v1.
  */
 export const FOE_TUNE_V2 = {
-  hp: 0.8,
-  atk: 0.8,
+  hp: 0.79,
+  atk: 0.79,
   hpAdd: 13,
   atkAdd: 10,
   minionHp: 1,
   minionAtk: 1,
   def: 2,
   minionDef: 1,
-  spread: 0.3,
-  packHp: 1,
-  packAtk: 1,
+  spread: 0.27,
+  packHp: 1.02,
+  packAtk: 1.02,
 };
 /** Las cifras de los enemigos con que se montan las peleas nuevas (según Beta). */
 function tune() {

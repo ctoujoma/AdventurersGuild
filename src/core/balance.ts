@@ -357,16 +357,19 @@ export const deathOdds = (base: number, over: number | undefined, plain = base) 
 /**
  * En casa (asaltos) quien cae se salva casi siempre: muere así de raro con un sobredaño de
  * `OVER_REF` (`RAID_FALL_DEATH`). Antes, `RAID_DEATH` a todo el que caía (y aún sin sobredaño).
+ * Recalibrada con la ficha (T2.2) para las mismas bajas que sin Beta en la rejilla de
+ * `npm run combate -- --modo bajas`.
  */
 export const RAID_DEATH = 0.01;
-export const RAID_FALL_DEATH = 0.027;
+export const RAID_FALL_DEATH = 0.033;
 /**
  * Contra un jefe (las peleas del motor de los encargos), según el peligro: cada uno que cae, con
  * un sobredaño de `OVER_REF`. Antes, la baja salía de `CASUALTY` por el resultado (perder a
  * peligro 3: 90 %, aunque nadie cayera). Hoy todos los jefes van a peligro 3 (el único medido);
- * las demás, en la misma proporción que `CASUALTY` en un fracaso.
+ * las demás, en la misma proporción que `CASUALTY` en un fracaso. Recalibrada con la ficha y los
+ * jefes v2 (T2.2) para las mismas bajas que sin Beta en la rejilla de `--modo bajas`.
  */
-export const FIGHT_DEATH = [0, 0.037, 0.52, 0.67] as const;
+export const FIGHT_DEATH = [0, 0.025, 0.355, 0.457] as const;
 /** Lo que pierde de fama el gremio si se llevan algo o si es un saqueo (asalto por grados). */
 export const RAID_SOME_REP = 1;
 export const RAID_SACK_REP = 3;
