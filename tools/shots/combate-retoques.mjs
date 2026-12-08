@@ -142,37 +142,12 @@ async function openHero(page, i) {
   await wait(500);
 }
 
-/** Mantiene pulsado `sel` (sale la ayuda de `HoldHelp`) y saca la captura sin soltar. */
-async function hold(page, sel, name) {
-  const box = await page.locator(sel).first().boundingBox();
-  if (!box) return console.log('NO ESTÁ', sel);
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.down();
-  await wait(700);
-  await shot(page, name);
-  await page.mouse.up();
-}
-
 const close = async (page) => {
   for (let i = 0; i < 3; i++) {
     await page.keyboard.press('Escape');
     await wait(250);
   }
 };
-
-/** Baja la ficha hasta que se vea `sel` arriba. */
-async function scrollTo(page, sel, off = 60) {
-  await page.evaluate(
-    ([sel, off]) => {
-      const box = document.querySelector('.herocard .qs-scroll');
-      const el = document.querySelector(sel);
-      if (box && el)
-        box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - off;
-    },
-    [sel, off],
-  );
-  await wait(300);
-}
 
 (async () => {
   const browser = await chromium.launch({
