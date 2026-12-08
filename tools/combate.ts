@@ -7,8 +7,8 @@
  *
  *   npm run combate                         todo, en tablas
  *   npm run combate -- --rapido             pocas peleas por punto (para iterar)
- *   npm run combate -- --modo jefe,asalto   solo esos modos (jefe, expedicion, asalto, ladron,
- *                                           encargo, auditoria, bajas)
+ *   npm run combate -- --modo jefe,asalto   solo esos modos (jefe, tablon, expedicion, asalto,
+ *                                           ladron, encargo, auditoria, bajas)
  *   npm run combate -- --tabla jefe-nv5 --filtro "sin equipo"   solo esas tablas y filas
  *   npm run combate -- --json salida.json   además, todo en JSON
  *   npm run combate -- --md                 tablas en Markdown (para el PR)
@@ -18,9 +18,9 @@
  *   npm run combate -- --comparar antes.json despues.json [--umbral 3] [--md]
  */
 import { readFileSync, writeFileSync } from 'node:fs';
-import { generateHero } from '../src/core/generate';
+import { generateHero, homePower } from '../src/core/generate';
 import { Rng } from '../src/core/rng';
-import { foeUnits, heroUnit, setupCombat, type CombatSetup } from '../src/core/combat';
+import { foeUnits, heroUnit, setupCombat, templeRoll, type CombatSetup } from '../src/core/combat';
 import { newGame } from '../src/core/game';
 import { assaultSetup, simulate } from '../src/core/assault';
 import { battleSetup } from '../src/core/expedition';
@@ -79,7 +79,16 @@ function conMotor<T>(v: number, f: () => T): T {
   }
 }
 
-const MODOS = ['auditoria', 'jefe', 'expedicion', 'asalto', 'ladron', 'encargo', 'bajas'] as const;
+const MODOS = [
+  'auditoria',
+  'jefe',
+  'tablon',
+  'expedicion',
+  'asalto',
+  'ladron',
+  'encargo',
+  'bajas',
+] as const;
 type Modo = (typeof MODOS)[number];
 
 /** Una curva: una fila de la tabla (lo que sale en cada punto del eje). */
@@ -168,7 +177,11 @@ function kitOf(cls: ClassId, lvl: number): Gear {
 }
 
 const BASE = newGame('combate');
-const unidad = (h: Hero) => heroUnit(equip([h], BASE.fac)[0]!, { fac: BASE.fac });
+/** Las unidades de un grupo, como en el juego (el gafe y el Amparo valen para todo el grupo). */
+const unidades = (hs: readonly Hero[]) => {
+  const armed = equip(hs, BASE.fac);
+  return armed.map((h) => heroUnit(h, { fac: BASE.fac, party: armed }));
+};
 const grupo = (t: readonly ClassId[], k: number, lvl: number, kit: boolean, tope = ATTR_MAX) =>
   t.map((c, j) => hero(c, k * 7 + j, lvl, kit, tope));
 
@@ -248,18 +261,55 @@ function jefe(
 ): number {
   let w = 0;
   for (let k = 0; k < N; k++) {
-    const hs = grupo(t, k, lvl, kit, tope).map(unidad);
-    if (JUEGA[j](setupCombat(`m-${k}`, boss, hs, foeUnits(boss, diff, n)))) w++;
+    const hs = unidades(grupo(t, k, lvl, kit, tope));
+    const foes = foeUnits(boss, diff, n, templeRoll(`m-${k}`));
+    if (JUEGA[j](setupCombat(`m-${k}`, boss, hs, foes))) w++;
   }
   return pct(w, N);
 }
 
-/** Rejilla de dificultad (media de los desafíos) de los jefes para cada nivel. */
+/**
+ * Rejilla de dificultad (media de los desafíos) de los jefes para cada nivel. Desde T2.2 empieza
+ * más abajo (la curva v2 es una rampa ancha y «a su medida» cae ahí); los puntos de antes siguen
+ * dentro, para comparar.
+ */
 const DIF_JEFE: Record<number, number[]> = {
+  1: rango(3, 30, 3),
+  5: rango(6, 46, 4),
+  10: rango(12, 56, 4),
+};
+/** La rejilla de las bajas de los jefes (la de antes de T2.2, para comparar con las mismas peleas). */
+const DIF_BAJAS: Record<number, number[]> = {
   1: rango(6, 30, 3),
   5: rango(14, 46, 4),
   10: rango(20, 56, 4),
 };
+
+/**
+ * El tablón (principio 2): un encargo de tres desafíos con jefe (el ahogado) «a su medida» del
+ * grupo, como `generateQuest`: el principal a `tier × 3 × homePower` y los otros dos a 0,55 y 0,45
+ * de él, así que la media de los desafíos es `2 × tier × homePower` (sin el azar de ±2 ni el
+ * techo del rango). `tier`: 0,75 fácil, 1 a su medida, 1,3 difícil (`BOARD_TIERS`).
+ */
+function tablon(
+  t: readonly ClassId[],
+  tier: number,
+  N: number,
+  lvl: number,
+  kit: boolean,
+  j: Jugador,
+): number {
+  let w = 0;
+  for (let k = 0; k < N; k++) {
+    const hs = grupo(t, k, lvl, kit);
+    const diff = 2 * tier * homePower(hs)!;
+    const foes = foeUnits('ahogado', diff, 3, templeRoll(`t-${k}`));
+    if (JUEGA[j](setupCombat(`t-${k}`, 'ahogado', unidades(hs), foes))) w++;
+  }
+  return pct(w, N);
+}
+/** Lo difícil que es el encargo frente a «a su medida» (el eje del tablón). */
+const TIERS = [0.6, 0.75, 0.9, 1, 1.15, 1.3, 1.5];
 
 type Pelea = 'camino' | 'grande' | 'guardian' | 'guardian2';
 const PELEA: Record<Pelea, string> = {
@@ -551,6 +601,46 @@ function defs(): Def[] {
       ),
     });
   }
+  // El tablón: lo que se gana a su medida (y fácil y difícil), de media entre los 35 tríos, por
+  // nivel; y cada trío a nivel 5.
+  {
+    const N = nOf(40);
+    out.push({
+      id: 'tablon',
+      modo: 'tablon',
+      titulo:
+        'Tablón · jefe (el ahogado, 3 desafíos) a la medida de cada trío: media de los 35 tríos',
+      eje: 'veces «a su medida» (0,75 fácil · 1 a su medida · 1,3 difícil)',
+      unidad: '%',
+      n: N * TRIOS.length,
+      xs: TIERS,
+      filas: NIVELES.flatMap((lvl) =>
+        EQUIPO.flatMap((kit) =>
+          (['ia', 'sabe'] as Jugador[]).map((j) => ({
+            clave: `nv${lvl} · ${eqTxt(kit)} · ${JUGADOR[j]}`,
+            y: (x: number) =>
+              Math.round(
+                TRIOS.reduce((a, t) => a + tablon(t, x, N, lvl, kit, j), 0) / TRIOS.length,
+              ),
+          })),
+        ),
+      ),
+    });
+    const N5 = nOf(100);
+    out.push({
+      id: 'tablon-nv5',
+      modo: 'tablon',
+      titulo: 'Tablón · jefe a la medida de cada trío, tríos de nivel 5, sin equipo, IA',
+      eje: 'veces «a su medida»',
+      unidad: '%',
+      n: N5,
+      xs: TIERS,
+      filas: TRIOS.map((t) => ({
+        clave: nombre(t),
+        y: (x: number) => tablon(t, x, N5, 5, false, 'ia'),
+      })),
+    });
+  }
   // Expedición: los 35 tríos en el camino (rumbos mezclados) y, con los de referencia, cada
   // rumbo y cada pelea (grandes y guardianes).
   for (const lvl of NIVELES) {
@@ -691,12 +781,17 @@ function defs(): Def[] {
         let ahora = 0;
         let n = 0;
         for (const t of TRIOS)
-          for (const diff of DIF_JEFE[lvl]!)
+          for (const diff of DIF_BAJAS[lvl]!)
             for (let k = 0; k < N; k++) {
               // Cada versión, con su ficha (desde T2.1 la v2 cuenta héroes y enemigos a su manera).
-              const hs = conMotor(v, () => grupo(t, k, lvl, false).map(unidad));
+              const hs = conMotor(v, () => unidades(grupo(t, k, lvl, false)));
               const set = conMotor(v, () =>
-                setupCombat(`b-${k}`, 'ahogado', hs, foeUnits('ahogado', diff, 3)),
+                setupCombat(
+                  `b-${k}`,
+                  'ahogado',
+                  hs,
+                  foeUnits('ahogado', diff, 3, templeRoll(`b-${k}`)),
+                ),
               );
               const r = engineOf(v).combat(set, [], true).run();
               const all = r.downed.length >= hs.length;

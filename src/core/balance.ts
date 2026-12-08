@@ -306,7 +306,10 @@ export const REP: Record<Outcome, number> = {
   Fracaso: -3,
   Desastre: -6,
 };
-/** Probabilidad base de herida por héroe según el resultado (un clérigo la reduce a la mitad). */
+/**
+ * Probabilidad base de herida por héroe según el resultado (un guerrero en el grupo la reduce a la
+ * mitad a sus compañeros, `WARRIOR_GUARD`).
+ */
 export const INJURY: Record<Outcome, number> = {
   'Éxito brillante': 0.04,
   Éxito: 0.1,

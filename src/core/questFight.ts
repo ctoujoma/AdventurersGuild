@@ -69,9 +69,8 @@ function setupFor(s: GameState, m: Mission, mult: number, k: number): CombatSetu
   const party = m.heroIds
     .map((id) => s.heroes.find((h) => h.id === id))
     .filter((h) => !!h && h.status !== 'muerto' && h.status !== 'desaparecido');
-  const heroes = equip(party as NonNullable<(typeof party)[number]>[], s.fac).map((h) =>
-    heroUnit(h, { fac: s.fac }),
-  );
+  const armed = equip(party as NonNullable<(typeof party)[number]>[], s.fac);
+  const heroes = armed.map((h) => heroUnit(h, { fac: s.fac, party: armed }));
   const j = journey(m);
   const n = Math.max(1, m.quest.challenges.length);
   const diff = m.quest.challenges.reduce((a, c) => a + c.diff, 0) / n;

@@ -114,12 +114,19 @@ export interface FightUnit {
   dodge?: number;
   /** Probabilidad de que tras su golpe quede la ocasión de crítico (sin ella, `CRIT_OPEN`). */
   crit?: number;
-  /** Parte del daño que se quita (la ventaja de guardia). */
+  /** Parte del daño que se quita (Bloqueo, el efecto `guard`). */
   shield?: number;
-  /** Parte del daño del golpe fuerte que se quita (amuleto). */
+  /** Parte del daño del golpe fuerte que se quita (Amparo, `ward`). */
   brace?: number;
   /** Lo que multiplica sus habilidades y sus curas (Mente). */
   mind?: number;
+  /**
+   * Veces que se libra de caer (afortunado y Suerte, U3/U4): el golpe que le tumbaría le deja en
+   * pie con 1 de vida.
+   */
+  luck?: number;
+  /** Fallos de más en sus golpes (el gafe de su grupo, U3). */
+  miss?: number;
 }
 
 /** Un héroe, un jefe o un esbirro, con nombre (las peleas de jefe se guardan así). */
@@ -159,8 +166,19 @@ export type OrderInput<O extends FightOrder> = O extends FightOrder ? Omit<O, 's
 
 /** Lo que pasa en una pelea, igual en todas; cada una lo apunta a su manera para su escena. */
 export type FightEvent =
-  /** Un golpe: lo que quita (`amount`) y lo que había de vida para quitar (`dealt`). */
-  | { kind: 'hit'; from: string; to: string; amount: number; dealt: number; crit: boolean }
+  /**
+   * Un golpe: lo que quita (`amount`) y lo que había de vida para quitar (`dealt`). `saved`: le
+   * iba a tumbar y su suerte le dejó en pie (desde la v2).
+   */
+  | {
+      kind: 'hit';
+      from: string;
+      to: string;
+      amount: number;
+      dealt: number;
+      crit: boolean;
+      saved?: boolean;
+    }
   /** Desde la v2, un golpe que no entra: falla (`dodge` false) o lo esquiva quien lo recibe. */
   | { kind: 'miss'; from: string; to: string; dodge: boolean }
   /** Cae; `over`: el sobredaño del golpe que le tumbó (puntos por debajo de 0; CB5). */
@@ -336,10 +354,12 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     const to = this.targetOf(u);
     if (!to) return;
     if (this.rules >= 2) {
-      // Falla (todos, a veces) o lo esquiva quien lo recibe (su Destreza).
+      // Falla (todos, a veces; más con un gafe en el grupo) o lo esquiva quien lo recibe (su
+      // Destreza).
       const r = this.rng.next();
-      if (r < MISS + (to.dodge ?? 0)) {
-        this.emit({ kind: 'miss', from: u.id, to: to.id, dodge: r >= MISS });
+      const miss = MISS + (u.miss ?? 0);
+      if (r < miss + (to.dodge ?? 0)) {
+        this.emit({ kind: 'miss', from: u.id, to: to.id, dodge: r >= miss });
         return;
       }
     }
@@ -426,13 +446,27 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
   protected hit(from: U, to: U, raw: number, crit: boolean): void {
     const def = to.def + (to.taunt ? 3 : 0);
     // v2: la defensa quita una parte (y la guardia, otra); v1 (el ladrón sin Beta): resta fija.
-    const amount =
+    let amount =
       this.rules >= 2
         ? Math.max(1, Math.round(((raw * DEF_SCALE) / (DEF_SCALE + def)) * (1 - (to.shield ?? 0))))
         : Math.max(1, Math.round(raw - def * 0.5));
+    // La suerte (v2): el golpe que le tumbaría le deja en pie, con 1 de vida.
+    const saved = this.rules >= 2 && !!to.luck && amount >= to.hp;
+    if (saved) {
+      to.luck = to.luck! - 1;
+      amount = Math.max(0, to.hp - 1);
+    }
     const dealt = Math.min(to.hp, amount);
     to.hp = Math.max(0, to.hp - amount);
-    this.emit({ kind: 'hit', from: from.id, to: to.id, amount, dealt, crit });
+    this.emit({
+      kind: 'hit',
+      from: from.id,
+      to: to.id,
+      amount,
+      dealt,
+      crit,
+      ...(saved ? { saved } : {}),
+    });
     if (to.hp <= 0) {
       // Lo que le sobró al golpe por debajo de 0: el sobredaño (CB5).
       to.over = amount - dealt;
