@@ -19,7 +19,7 @@ Foto al 7 de diciembre, por la noche. **Léelo primero; luego la tabla y el diar
   `npm run combate -- --motor 1` iguales a `main`. `src/core/motor/v1/` no se toca nunca.
 - **Interfaz:** maquetas al usuario antes de programar (CB7); capturas en el PR (1280×760 y 420×860).
 - **PR abiertos:** ninguno del combate.
-- **En marcha:** T2.4 (retoques) y las maquetas de T3.3 (intenciones).
+- **En marcha:** T2.4 (retoques). Maquetas de T3.3 enseñadas al usuario, esperando su visto bueno.
 - **Siguiente:** T2.4 → F3: maquetas de T3.3 al usuario; T3.1 (enemigos en datos) tras T2.4; luego T3.4 y T3.2. Detalle de F3 (T3.1 con las maquetas de T3.3 y T3.4; T3.2
   tras T3.1).
 - **Lo que preguntar al usuario** se apunta en «Decisiones pendientes»; lo que decide, en el diario.
@@ -49,7 +49,7 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
 | U · Auditoría: unificar atributos, habilidades, rasgos y equipo | agente U | `claude/combate-unificar` | #335 | fusionado | U1–U8 aprobadas en la (a) |
 | T2.2 · Recalibrar | agente T2.2 | `claude/combate-t22-calibrar` | #339 | fusionado | Objetivos de F2 cumplidos. 9 preguntas al usuario en el PR |
 | T2.4 · Retoques tras T2.2 | agente T2.4 | `claude/combate-t24-retoques` | — | en marcha | Frases de Suerte y rasgos, aviso de efectos repetidos, gafe que se descubre, armas de Supervivencia → vida, sin «odia las criptas» |
-| T3.3a · Maquetas de intenciones | agente T3.3 | `claude/combate-t33-maquetas` | — | en marcha | Maquetas al usuario antes de programar |
+| T3.3a · Maquetas de intenciones | agente T3.3 | `claude/combate-t33-maquetas` | — | maquetas al usuario | En `docs/maquetas/combate-intenciones/` (rama); borrador `docs/encargos/arte-combate.md`; 7 dudas |
 | T3.1 · Enemigos en datos | — | — | — | pendiente | CB3 |
 | T3.2 · Clases (pasiva, ataque, respuesta) | — | — | — | pendiente | CB4, CB6, CB7, CB9. Tras T3.1 |
 | T3.3 · Interfaz de intenciones | — | — | — | pendiente | Maquetas al usuario antes. Encargo de arte |
@@ -113,3 +113,4 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
 - 8 dic: T2.3 entregada (PR #337), revisada: sin conflictos con `main` ni con la rama de T2.2; sin Beta, sim/calib idénticos; los testers solo ven los nombres nuevos (Bloqueo, Suerte, Amparo, Alerta) con la frase de la regla de hoy.
 - 8 dic: #337 (T2.3) fusionado. T2.2 entregada (PR #339): pelea de referencia 28–69 % (objetivo 25–85 %), rampa 9–19 puntos, «a su medida» 56–60 %, «sabe» +13–14; bajas como hoy en jefes y asaltos, expedición al 61 % de hoy. **F2 hecha a falta de fusionar.** 9 preguntas al usuario.
 - 8 dic: #339 (T2.2) fusionado: **F2 hecha.** El usuario aprueba las propuestas de T2.2 (temple de los jefes, aviso de efectos repetidos, gafe que se descubre, armas de Supervivencia → vida, sin «odia las criptas»); el Bloqueo en encargos no se toca (desaparece en T4.2). Lanzadas T2.4 (retoques) y las maquetas de T3.3.
+- 8 dic: maquetas de T3.3 entregadas y enseñadas (colores de intención = botón que la para; telegrafía tramada; primera vez con pausa y nota de Fausto). Visto de paso: en «Ver la pelea» con Beta el lienzo del visor sale estirado (`ExpFightReplay`, `frameFor`): arreglar en una tarea de interfaz.
