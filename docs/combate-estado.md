@@ -19,7 +19,6 @@ Foto al 7 de diciembre, por la noche. **Léelo primero; luego la tabla y el diar
   `npm run combate -- --motor 1` iguales a `main`. `src/core/motor/v1/` no se toca nunca.
 - **Interfaz:** maquetas al usuario antes de programar (CB7); capturas en el PR (1280×760 y 420×860).
 - **PR abiertos:** ninguno del combate.
-- **En marcha:**
 - **En marcha:** T2.2 (recalibrar con U3, U4 y U6) y T2.3 (programar la ficha en la interfaz, con los
   nombres de U5; maquetas aprobadas en `docs/maquetas/combate-ficha/` de su rama).
 - **Siguiente:** revisar los PR de T2.2 y T2.3 → cerrar F2 → F3 (T3.1 con las maquetas de T3.3 y T3.4; T3.2
