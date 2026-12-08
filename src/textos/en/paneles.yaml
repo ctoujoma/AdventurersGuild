@@ -309,8 +309,8 @@ room:
   hoy_comen_visitantes_y: "Today {served} visitors eat and {home} of the household have supper."
   se_gasta_mas_de: "More is used than is made."
   estante:
-    raciones: "Rations"
-    jarras: "Tankards"
+    raciones: "Rations{salas, plural, =0 {} one {} other { · across # rooms}}"
+    jarras: "Tankards{salas, plural, =0 {} one {} other { · across # rooms}}"
     oro: "Gold"
     pociones: "Potions"
     dura: "{dias, plural, =0 {Won't last until tomorrow} one {Lasts # day} other {Lasts # days}} at this rate."

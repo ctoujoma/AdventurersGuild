@@ -313,8 +313,8 @@ room:
   hoy_comen_visitantes_y: "Hoy comen {served} visitantes y cenan {home} de casa."
   se_gasta_mas_de: "Se gasta más de lo que se hace."
   estante:
-    raciones: "Raciones"
-    jarras: "Jarras"
+    raciones: "Raciones{salas, plural, =0 {} one {} other { · entre # salas}}"
+    jarras: "Jarras{salas, plural, =0 {} one {} other { · entre # salas}}"
     oro: "Oro"
     pociones: "Pociones"
     dura: "{dias, plural, =0 {No llega a mañana} one {Da para # día} other {Da para # días}} a este ritmo."

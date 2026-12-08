@@ -299,10 +299,17 @@ function LarderInfo({
   const need = beer ? v.served : v.served + home;
   const n = beer ? game.beer : game.food;
   const cap = beer ? beerCap(game.building) : foodCap(game.building);
+  // El tope es de todas las salas que guardan lo mismo juntas (no solo de esta): se dice.
+  const keep = game.building.rooms.filter(
+    (r) =>
+      (beer ? r.type === 'bodega' : r.type === 'cocina' || r.type === 'despensa') && r.level > 0,
+  ).length;
   const stock: Stock[] = [
     {
       key: beer ? 'jarras' : 'raciones',
-      label: t(beer ? 'paneles.room.estante.jarras' : 'paneles.room.estante.raciones'),
+      label: t(beer ? 'paneles.room.estante.jarras' : 'paneles.room.estante.raciones', {
+        salas: keep,
+      }),
       n,
       cap,
       icon: <Icon name={beer ? 'jarra' : 'pan'} size={24} />,
