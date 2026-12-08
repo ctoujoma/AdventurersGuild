@@ -62,6 +62,7 @@ noche:
   vuelve_perdido: "¡{heroe} ha vuelto! Con hambre, lleno de barro y con ganas de contarlo todo.{curtido, select, si { Ahora {sexo, select, f {es curtida} other {es curtido}}: +2 Supervivencia.} other {}}"
   capa_epitafio: "{sexo, select, f {Desaparecida} other {Desaparecido}}. Encontraron su capa el día {dia}."
   capa: "Han encontrado la capa de {heroe}. No volverá."
+  arcon: "No cabía todo en el arcón: {n, plural, one {se ha vendido lo que menos valía} other {se han vendido # cosas, lo que menos valía}} ({oro} monedas). Amplía la armería para guardar más."
   veterano_sin_cama: "{heroe} es {sexo, select, f {veterana} other {veterano}} y no le queda cama en el ala de veteranos: duerme con los novatos y no le hace gracia. Amplía el ala."
   veterano_sin_ala: "{heroe} ya es {sexo, select, f {veterana} other {veterano}} y no le hace gracia seguir durmiendo con los novatos: quiere un cuarto en el ala de veteranos."
   aumento: "{heroe} quiere hablar contigo: pide {n} monedas más de sueldo."

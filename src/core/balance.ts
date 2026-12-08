@@ -429,6 +429,18 @@ export const RETURN_CHANCE = [0.5, 0.7, 0.85, 0.95] as const;
 export const returnChance = (cap: number) =>
   RETURN_CHANCE[Math.min(cap, RETURN_CHANCE.length - 1)]!;
 
+/**
+ * El arcón (lo que no lleva puesto nadie), por separado el equipo y los tesoros: lo que cabe sin
+ * armería en uso y lo que suma cada hueco de la armería según su nivel (índice = nivel). Más
+ * ancha, más cabe (el usuario, 8 de diciembre: así el tamaño de la armería cuenta). Lo que no
+ * cabe se vende al anochecer, lo que menos vale primero (`core/arcon.ts`).
+ */
+export const ARCON_BASE = { equipo: 10, tesoro: 8 } as const;
+export const ARCON_STORE = {
+  equipo: [0, 10, 15, 20, 25],
+  tesoro: [0, 6, 10, 14, 18],
+} as const;
+
 /** Armería: lo que suma a cada héroe según su nivel. */
 export const ARMORY: readonly Partial<Record<SkillId, number>>[] = [
   {},

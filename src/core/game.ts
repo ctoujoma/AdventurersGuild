@@ -230,6 +230,7 @@ import {
   villageCrew,
 } from './workers';
 import { SLOTS, gearList, priceOf, slotOf, type Slot } from './gear';
+import { stepArcon } from './arcon';
 import {
   HOUR,
   callBack,
@@ -2007,6 +2008,8 @@ export function endDay(state: GameState, away = false): GameState {
 
   // Comida y cerveza: lo que tomaron los visitantes, lo que han hecho las salas y la cena.
   stepLarder(s, visits, events);
+  // El arcón: lo que no cabe (equipo o tesoros) se vende, lo que menos vale primero.
+  stepArcon(s, events);
   const decorMorale =
     (decor.includes('tarima') ? 2 : 0) +
     (decor.includes('barril') ? 1 : 0) +

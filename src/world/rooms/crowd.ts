@@ -745,7 +745,7 @@ interface Actor {
   /** Saliendo de misión: al llegar al patio desaparece. */
   leaving: boolean;
   /** Sale de misión con su grupo: espera en la puerta a los demás (ver `muster`). */
-  muster?: { group: number; at: number; go?: number };
+  muster?: { group: number; at: number; go?: number; x?: number };
   /** Trabajador del pueblo: de camino a casa al anochecer y ya fuera (no se ve). */
   homeward: boolean;
   gone: boolean;
@@ -803,8 +803,12 @@ const MESSENGER_GAP = 9;
 /** El grupo que sale de misión se junta en la puerta: hueco entre ellos y entre salidas. */
 const MUSTER_GAP = 9;
 const MUSTER_STAGGER = 0.45;
-/** Si alguno no llega (atascado), los demás salen igual pasado este rato. */
+/**
+ * Si alguno no llega (atascado: ni anda ni está en su sitio), los demás salen igual pasado este
+ * rato; mientras alguien siga de camino se le espera, hasta `MUSTER_MAX` (por si acaso).
+ */
 const MUSTER_WAIT = 12;
+const MUSTER_MAX = 90;
 const NOD_CYCLE = 4.6;
 /** Lo que dura el gesto de encajar un golpe. */
 const HURT_TIME = 0.25;
@@ -1376,11 +1380,9 @@ export class Crowd {
         a.leaving = true;
         const door = this.S?.door;
         if (door) {
-          a.muster = { group, at: this.now };
-          this.go(a, {
-            place: { x: door.x + MUSTER_GAP * musterN++, floor: door.floor },
-            pose: 'stand',
-          });
+          const x = door.x + MUSTER_GAP * musterN++;
+          a.muster = { group, at: this.now, x };
+          this.go(a, { place: { x, floor: door.floor }, pose: 'stand' });
         } else this.go(a, { place: outside(), pose: 'stand' });
       } else if (was === 'candidato') {
         // Contratado: da un salto de alegría en la barra y de ahí va andando a lo suyo.
@@ -1869,8 +1871,18 @@ export class Crowd {
       this.go(a, { place: outside(), pose: 'stand' });
       return;
     }
-    const team = [...this.actors.values()].filter((x) => x.muster?.group === m.group);
-    if (team.some((x) => x.path.length) && this.now - m.at < MUSTER_WAIT) return;
+    const team = [...this.actors.values()].filter((x) => x.muster?.group === m.group && !x.gone);
+    // Se espera a que estén todos: antes bastaba con que nadie tuviera camino por delante, y con el
+    // tope contado desde que se les mandó, quien bajaba de lejos se quedaba atrás.
+    const moving = (x: Actor) =>
+      x.path.length > 0 || !!x.seatMove || !!x.edge || !!x.climb || !!x.held;
+    const floor = this.S?.door.floor ?? a.floor;
+    const there = (x: Actor) =>
+      !moving(x) && x.floor === floor && Math.abs(x.x - (x.muster!.x ?? x.x)) < 2;
+    const late = this.now - m.at;
+    if (!team.every(there)) {
+      if (late < MUSTER_MAX && (team.some(moving) || late < MUSTER_WAIT)) return;
+    }
     // El más cercano a la calle sale primero.
     team
       .sort((x, y) => x.x - y.x)
@@ -2648,6 +2660,12 @@ export class Crowd {
     const u = a.mat.uniforms.map!;
     (u.value as { dispose(): void }).dispose();
     u.value = texture(a.img);
+  }
+
+  /** Si alguien se ve en la escena (ni se ha ido por la puerta ni está escondido). */
+  present(id: string): boolean {
+    const a = this.actors.get(id);
+    return !!a && !a.gone;
   }
 
   private remove(id: string): void {
