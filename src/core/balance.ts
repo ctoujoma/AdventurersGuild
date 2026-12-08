@@ -868,9 +868,10 @@ export const EXP_HURT_DOWN = 3;
  * `OVER_REF`, `EXP_FALL_DEATH`; sin golpe que medir (un suceso), `EXP_DOWN_DEATH`, como antes.
  * `EXP_FALL_DEATH` va calibrada con la partida simulada (T1.1b, decisión del usuario): con Beta,
  * en expedición mueren un ~60 % de los héroes que hoy (`npm run sim` frente a `-- --beta`).
+ * Repasada con la ficha y la unificación (T2.2: la suerte y el Bloqueo tumban a menos): 0,8 → 1,1.
  */
 export const EXP_DOWN_DEATH = 0.3;
-export const EXP_FALL_DEATH = 0.8;
+export const EXP_FALL_DEATH = 1.1;
 /** Si caen todos, vuelve esta parte de la mochila (el resto se queda allí). */
 export const EXP_WIPE_KEEP = 1 / 3;
 /** El clérigo cura al que está peor por la noche con esta probabilidad. */
