@@ -103,6 +103,23 @@ describe('avisos de la campanita', () => {
     expect(a.go).toEqual({ room: roomOf(s, 'enfermeria').id });
   });
 
+  it('con alguien puesto en la enfermería no avisa, aunque vaya de camino', () => {
+    const s = newGame('enfermero');
+    const inf = roomOf(s, 'enfermeria');
+    inf.level = 1;
+    delete inf.works;
+    const h = s.heroes[0]!;
+    h.status = 'herido';
+    h.days = 3;
+    h.cot = inf.id;
+    for (const w of s.workers) if (w.room === inf.id) w.room = undefined;
+    expect(gatherAlerts(s).some((x) => x.id === 'heridos')).toBe(true);
+    const w = s.workers[0]!;
+    w.room = inf.id;
+    w.walk = 0;
+    expect(gatherAlerts(s).some((x) => x.id === 'heridos')).toBe(false);
+  });
+
   it('la sala sin nadie lleva a la sala; quien no tiene tarea, a Tareas', () => {
     const s = newGame('casa');
     const cook = s.workers.find((w) => w.trade === 'cocina')!;

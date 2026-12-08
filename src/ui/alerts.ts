@@ -8,7 +8,8 @@ import { nextPayment, salaries, tiredLine } from '../core/game';
 import { MORALE_LOW } from '../core/party';
 import type { ChipKind, GameState } from '../core/model';
 import { ATTR_NAMES, cappedTrainees } from '../core/training';
-import { infirmaryPlan, staffing } from '../core/infirmary';
+import { infirmaryPlan } from '../core/infirmary';
+import { crewOf } from '../core/workers';
 import { RECIPES } from '../data/recipes';
 import { storeLevel } from '../core/materials';
 import { sleepPlan } from '../core/beds';
@@ -74,10 +75,16 @@ export function gatherAlerts(game: GameState, done: string[] = []): Notice[] {
   // Heridos sin quien los cure.
   const hurt = game.heroes.filter((h) => h.status === 'herido');
   const inf = rooms.find((r) => r.type === 'enfermeria');
-  // Sin nadie trabajando, sus catres curan como una cama: avisa si alguna con heridos está vacía.
+  // Sin nadie trabajando, sus catres curan como una cama: avisa si alguna con heridos no tiene a
+  // nadie puesto. Se mira quién está apuntado y no la mano de hoy (`staffing`): quien va de camino
+  // o ha salido un momento aún no cuenta en ella, pero sí está.
   const cots = infirmaryPlan(game);
+  const manned = (id: string) => {
+    const c = crewOf(game, id);
+    return c.workers.length > 0 || c.heroes.some((h) => h.status === 'ok' && !h.guard);
+  };
   const idle = rooms.some(
-    (r) => r.type === 'enfermeria' && [...cots.values()].includes(r.id) && staffing(game, r) === 0,
+    (r) => r.type === 'enfermeria' && [...cots.values()].includes(r.id) && !manned(r.id),
   );
   if (hurt.length && inf && (inf.level === 0 || idle)) {
     const n = hurt.length;
