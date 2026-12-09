@@ -12061,6 +12061,13 @@ div.item-count {
 [data-estilo='cristal'] .swap-arrow {
   color: var(--text-tan);
 }
+/* Las casillas llenas del equipo (ficha, muñeco) llevan el marco de ranura con el hueco de
+   pergamino: dentro, la tinta de papel, que la letra clara de cristal no se leía. */
+[data-estilo='cristal'] .doll-slot:not(.is-empty) {
+  --plum: var(--madera-osc);
+  --text-soft: var(--tinta-suave);
+  color: var(--madera-osc);
+}
 [data-estilo='cristal'] .life-leve .row-sub {
   color: var(--letra-aviso);
 }
