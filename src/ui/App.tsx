@@ -2809,6 +2809,15 @@ export function App() {
             if (r.state !== gameRef.current) {
               commit(r.state);
               setSceneGame(r.state);
+              // Los trucos de noche adelantan el reloj: el de la pantalla (y la escena) también,
+              // o el ladrón entra de día y su pelea, que va por la hora de la partida, no empieza.
+              const c = r.state.clock ?? 0;
+              if (c !== clockRef.current) {
+                clockRef.current = c;
+                setClock(c);
+                scene.current?.setTime(c / DAY_SECONDS);
+                audio.setHour(c / DAY_SECONDS);
+              }
             }
             audio.play('coin');
             return r.note;
