@@ -904,6 +904,7 @@ export class RoomScene {
     };
     this.crowd.onArrive = (id, room) => this.cb.onArrive?.(id, room);
     this.incidents.onBlock = (x, level, to) => this.crowd.chase(x, level, to);
+    this.incidents.onThiefIn = (id) => this.cb.onThiefIn?.(id);
     this.bindInput();
   }
 
@@ -6536,7 +6537,7 @@ export class RoomScene {
    * o lo de la sala.
    */
   private goalIconFor(id: string, room: Room): GoalIcon {
-    const inc = this.model?.incidents?.find((i) => i.room === room.id);
+    const inc = this.model?.incidents?.find((i) => i.room === room.id && !i.entering);
     const how = inc ? INCIDENTS[inc.kind].how : null;
     const worker = !!this.model?.heroes.find((h) => h.id === id)?.staff;
     return goalIcon(room.type, { incident: how === 'heroe' || how === 'alguien', worker });

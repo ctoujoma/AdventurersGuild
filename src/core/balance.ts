@@ -1095,10 +1095,10 @@ export const NIGHT_NAP_TURN = 0.35;
  */
 export const NIGHT_THIEF_SECS = 22;
 /**
- * Cuándo llega a su sala (parte de `NIGHT_THIEF_SECS`; la escena le hace andar lo justo): desde
- * ahí, el de guardia despierto de esa sala le ve y se le echa encima (o al abrir los ojos).
+ * Lo que tarda en cruzar el patio y la casa hasta su sala: el aviso y su plazo empiezan al
+ * llegar (lo dice la escena, acción `thiefIn`); sin escena, a estos segundos de reloj.
  */
-export const NIGHT_THIEF_ARRIVE = 0.5;
+export const NIGHT_THIEF_WALK = 40;
 export const NIGHT_THIEF_RUN = 9;
 export const NIGHT_THIEF_SHARE = 0.08;
 export const NIGHT_THIEF_TOP = 25;

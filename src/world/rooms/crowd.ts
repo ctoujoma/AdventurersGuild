@@ -3529,6 +3529,17 @@ export class Crowd {
       const up = a.ladder ? STEP_UP / k : 0;
       return { frame: i, left: a.x - CELL / 2 / k, bottom: top + TALL / k - up, z };
     }
+    if (a.pose === 'stand' && !a.path.length && this.nappers.has(a.hero.id) && this.inVault(a)) {
+      // De guardia en la cámara, cabeceando de pie: con los ojos cerrados y, de vez en cuando, el
+      // respingo (los abre un momento), al ritmo del de la puerta.
+      const p = ((this.now + (hash(a.hero.id) % 97) / 13) % NOD_CYCLE) / NOD_CYCLE;
+      return {
+        frame: p < 0.85 ? F.blink : F.idle,
+        left: a.x - CELL / 2 / k,
+        bottom: top + TALL / k,
+        z,
+      };
+    }
     if (a.pose === 'stand' && !a.path.length && this.time === 'day' && !this.scripted) {
       const p = (t + (hash(a.hero.id) % 37) / 7) % 6;
       if (a.poi?.kind === 'warm') frame = a.poi.dir > 0 ? F.warm : F.warm + 1;
