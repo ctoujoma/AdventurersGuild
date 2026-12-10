@@ -12,6 +12,7 @@ import {
   INCIDENT_EVERY,
   INCIDENT_FROM_DAY,
   INCIDENT_REACT,
+  GUARD_REACT,
   INCIDENT_RANK_COST,
   CAT_EVERY,
   CAT_FIRST,
@@ -236,7 +237,7 @@ function helpers(s: GameState, inc: Incident, to: number): IncidentNews | null {
   const set = (patch: Partial<Incident>) => {
     s.incidents = s.incidents!.map((i) => (i.id === inc.id ? { ...i, ...patch } : i));
   };
-  if (to < inc.from + INCIDENT_REACT) return null;
+  if (to < inc.from + (inc.kind === 'ladron' ? GUARD_REACT : INCIDENT_REACT)) return null;
   if (inc.kind === 'pelea') {
     const g = awakeGuard(s, to);
     if (!g) return null;
@@ -551,7 +552,7 @@ export function thiefIn(s: GameState, id: string, at: number): boolean {
  * despierto, le ve y empieza el duelo (el que cabecea, en cuanto abre los ojos). Muta `s`.
  */
 function nightSeen(s: GameState, inc: Incident, to: number): void {
-  if (to < inc.from + INCIDENT_REACT) return;
+  if (to < inc.from + GUARD_REACT) return;
   const ids = guardsAt(s, toVault(s, inc) ? 'tesoro' : 'puerta').map((h) => h.id);
   const g = awakeAt(s, ids, to).awake[0];
   const duel = g ? thiefDuel(s, g, inc.id, to) : null;

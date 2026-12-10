@@ -2223,6 +2223,7 @@ export class Crowd {
       a.path = [];
       a.goal = null;
       a.pose = 'stand';
+      a.guard = undefined;
       a.cheer = this.now + 4;
       a.wait = 4 + this.rnd();
     }

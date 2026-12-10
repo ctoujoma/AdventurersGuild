@@ -1137,8 +1137,15 @@ export class RoomScene {
         if (h.crit && h.from === d.who) this.cb.onSound?.(CRIT_SOUND.name, CRIT_SOUND.volume);
       }
       hit(hero.x, beat);
-      // En guardia mientras el ladrón siga ahí (hasta que el núcleo cierra el incidente).
-      this.crowd.guardUp(d.who, dir);
+      // Si gana el héroe: al acabar, lo celebra dando saltos donde está (el ladrón cae en cuanto
+      // el núcleo cierra el incidente). Si no, en guardia mientras el ladrón siga ahí.
+      if (d.won && now >= d.end) {
+        if (!this.duelSeen.has(`${key}#fin`)) {
+          this.duelSeen.add(`${key}#fin`);
+          this.crowd.cheerHere([d.who]);
+          this.cb.onSound?.('cheer', 0.6);
+        }
+      } else this.crowd.guardUp(d.who, dir);
       this.duelShown.set(key, past.length);
       // Si gana el ladrón: el héroe se queda doblado un momento y él se va corriendo (sin que le
       // persigan, ver `IncidentArt.leave`).

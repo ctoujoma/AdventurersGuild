@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DAY_SECONDS,
-  INCIDENT_REACT,
+  GUARD_REACT,
   NIGHT_ROLL,
   NIGHT_THIEF_RUN,
   NIGHT_THIEF_SHARE,
@@ -186,7 +186,7 @@ describe('el ladrón nocturno', () => {
       expect(s.incidents![0]!.duel).toBeUndefined();
       stepIncidents(s, inc.from - 1, inc.from);
       expect(s.incidents![0]!.entering).toBeUndefined();
-      const arrive = inc.from + INCIDENT_REACT;
+      const arrive = inc.from + GUARD_REACT;
       // Desde que llega, segundo a segundo: el primero en que está despierto, al duelo.
       const awake = (at: number) => nappers([g], at / DAY_SECONDS, s.day).length === 0;
       let first: number | null = null;

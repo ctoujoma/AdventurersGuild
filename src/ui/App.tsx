@@ -557,8 +557,11 @@ export function App() {
     audio.setHour(next / DAY_SECONDS);
     const open = DUSK * DAY_SECONDS;
     const delivery = (x: number) => Math.floor((Math.min(x, open) / open) * DELIVERIES);
+    // Con un incidente a la vista, cada segundo (el de guardia reacciona y la pelea acaba a su
+    // hora); si no, cada 5.
+    const every = gameRef.current.incidents?.some((i) => !i.entering) ? 1 : 5;
     if (
-      Math.floor(next / 5) === Math.floor(before / 5) &&
+      Math.floor(next / every) === Math.floor(before / every) &&
       delivery(next) === delivery(before) &&
       next < DAY_SECONDS
     )
