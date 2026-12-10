@@ -1207,6 +1207,11 @@ export class Crowd {
   private tints: Readonly<Record<string, TintId>> = {};
   /** Los que se han ido de misión por la puerta: al volver entran desde el patio. */
   private away = new Set<string>();
+  /**
+   * Los que vuelven de un encargo y esperan fuera a que se cierre su informe (`keepOut`): no
+   * aparecen por el camino con la mañana hasta `letIn`.
+   */
+  private kept = new Set<string>();
   /** El estado de cada héroe la última vez: quien estaba de misión y ya no, vuelve por el camino. */
   private lastStatus = new Map<string, string>();
   /** De día cada uno va a lo suyo; al atardecer, andando a su cama; de noche, acostados. */
@@ -1392,7 +1397,7 @@ export class Crowd {
         this.hired.push(id);
       } else if (was === 'mision') {
         // De noche llega con la mañana, por el camino (como el que no estaba en escena).
-        if (this.time === 'night') this.hide(a);
+        if (this.time === 'night' || this.kept.has(id)) this.hide(a);
         else {
           this.put(a, outside());
           a.wait = 0;
@@ -1409,11 +1414,32 @@ export class Crowd {
     for (const a of redo) this.decide(a);
     // Quien ya tiene cama en el servicio deja de irse al pueblo (si es de noche, viene mañana).
     for (const a of this.actors.values()) {
-      if (!a.gone || this.village(a) || this.time === 'night') continue;
+      if (!a.gone || this.village(a) || this.time === 'night' || this.kept.has(a.hero.id)) continue;
       a.gone = false;
       a.mesh.visible = true;
       this.put(a, outside());
       a.wait = 0;
+    }
+  }
+
+  /** Los que vuelven de un encargo esperan fuera (sin aparecer) hasta `letIn`. */
+  keepOut(ids: readonly string[]): void {
+    for (const id of ids) this.kept.add(id);
+  }
+
+  /** Ya pueden entrar: llegan por el camino, uno tras otro, y cruzan el patio hasta la puerta. */
+  letIn(ids: readonly string[]): void {
+    let i = 0;
+    for (const id of ids) {
+      this.kept.delete(id);
+      const a = this.actors.get(id);
+      if (!a?.gone || this.village(a) || this.time === 'night') continue;
+      a.gone = false;
+      a.mesh.visible = true;
+      a.path = [];
+      a.pose = 'stand';
+      this.put(a, outside());
+      a.wait = 0.5 * i++;
     }
   }
 
@@ -1794,7 +1820,7 @@ export class Crowd {
       // Los del pueblo llegan por la mañana, cada uno a su hora.
       for (const a of this.actors.values()) {
         a.homeward = false;
-        if (a.gone) {
+        if (a.gone && !this.kept.has(a.hero.id)) {
           a.gone = false;
           a.mesh.visible = true;
           a.path = [];
@@ -2633,8 +2659,8 @@ export class Crowd {
     }
     if (this.away.delete(h.id) && this.S) {
       // Vuelve de misión: entra por la puerta desde el patio (de noche, a oscuras no se le
-      // vería: llega por el camino con la mañana).
-      if (this.time === 'night') this.hide(a);
+      // vería: llega por el camino con la mañana; o espera a que se lea su informe).
+      if (this.time === 'night' || this.kept.has(h.id)) this.hide(a);
       else {
         this.put(a, outside());
         a.wait = 0;
