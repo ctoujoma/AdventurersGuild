@@ -4,8 +4,9 @@
  */
 import { CHAINS } from '../data/chains';
 import type { BossKind } from '../data/bosses';
+import { INCIDENTS } from '../data/incidents';
 import { BANDS } from '../data/raids';
-import { DAY_SECONDS, NIGHT_ROLL, rankIndex } from './balance';
+import { DAY_SECONDS, DUSK, NIGHT_ROLL, rankIndex } from './balance';
 import { activeChain, advanceChain, chainDef, fightRoster, offerChain } from './chains';
 import { endDay, tick } from './game';
 import { MESSENGER_EVENT } from './messenger';
@@ -15,7 +16,7 @@ import { Rng } from './rng';
 import { MORALE_LOW } from './party';
 import { huntRooms } from './nightCat';
 import { restless } from './nightmare';
-import { maxOut, syncFac } from './rooms';
+import { active, maxOut, syncFac } from './rooms';
 import { type Txt, msg, t } from '../textos';
 
 export type Cheat =
@@ -27,7 +28,7 @@ export type Cheat =
   | 'historia'
   | 'dias'
   | 'forastero'
-  | 'ladronNoche'
+  | 'ladron'
   | 'mensajero'
   | 'pesadilla'
   | 'gato';
@@ -39,13 +40,27 @@ function toNight(s: GameState): GameState {
   return n;
 }
 
+/** Si el truco del ladrón saca al de día: si aún le da tiempo antes de que anochezca. */
+const dayThief = (s: GameState) => (s.clock ?? 0) + INCIDENTS.ladron.secs < DUSK * DAY_SECONDS;
+
 export function cheat(state: GameState, kind: Cheat): { state: GameState; note: string } {
   if (kind === 'dias') {
     let s = state;
     for (let i = 0; i < 3 && !s.over; i++) s = endDay(s);
     return { state: s, note: t('trucos.dias', { dia: s.day }) };
   }
-  if (kind === 'ladronNoche' || kind === 'mensajero') {
+  if (kind === 'ladron' && dayThief(state)) {
+    // De día (si le da tiempo antes de que anochezca): el ladrón de la cámara, ahora mismo.
+    if (state.incidents?.length) return { state, note: t('trucos.ya_incidente') };
+    const vault = state.building.rooms.find((r) => r.type === 'tesoro' && active(r).level > 0);
+    if (!vault) return { state, note: t('trucos.sin_camara') };
+    const s = structuredClone(state);
+    const from = s.clock ?? 0;
+    const inc = { id: `inc${s.uid++}`, kind: 'ladron' as const, room: vault.id, from };
+    s.incidents = [{ ...inc, until: from + INCIDENTS.ladron.secs }];
+    return { state: s, note: t('trucos.ladron_dia') };
+  }
+  if (kind === 'ladron' || kind === 'mensajero') {
     // Ya de noche (a la hora del suceso, si aún es de día) y el suceso ahora mismo.
     const night = NIGHT_ROLL * DAY_SECONDS;
     const s = structuredClone((state.clock ?? 0) < night ? tick(state, night) : state);

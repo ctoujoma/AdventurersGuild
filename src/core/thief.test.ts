@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DAY_SECONDS,
   NIGHT_ROLL,
+  NIGHT_THIEF_ARRIVE,
   NIGHT_THIEF_RUN,
   NIGHT_THIEF_SHARE,
   NIGHT_THIEF_TOP,
@@ -167,6 +168,41 @@ describe('el ladrón nocturno', () => {
     const h = s.heroes.find((x) => x.id === id)!;
     expect(h.guard).toBe(true);
     expect(napShare(h)).toBeGreaterThan(before);
+  });
+
+  it('el de guardia en la cámara le ve al llegar a ella; si cabecea, al abrir los ojos', () => {
+    let seen = 0;
+    let woke = 0;
+    for (let d = 9; d < 49; d++) {
+      const s = night('camara', d);
+      const g = guard(s, 0, 'tesoro');
+      const inc = startThief(s)!;
+      if (s.building.rooms.find((r) => r.id === inc.room)?.type !== 'tesoro') continue;
+      const arrive = inc.from + (inc.until - inc.from) * NIGHT_THIEF_ARRIVE;
+      // Antes de llegar a la cámara, nada.
+      stepIncidents(s, inc.from, arrive - 1);
+      expect(s.incidents![0]!.duel).toBeUndefined();
+      // Desde que llega, segundo a segundo: el primero en que está despierto, al duelo.
+      const awake = (at: number) => nappers([g], at / DAY_SECONDS, s.day).length === 0;
+      let first: number | null = null;
+      for (let at = Math.ceil(arrive); at < inc.until; at++) {
+        stepIncidents(s, at - 1, at);
+        if (first === null && awake(at)) first = at;
+        if (s.incidents![0]!.duel) break;
+      }
+      const duel = s.incidents![0]!.duel;
+      if (first === null) {
+        expect(duel).toBeUndefined();
+        continue;
+      }
+      expect(duel?.who).toBe(g.id);
+      expect(duel?.at).toBe(first);
+      if (first < arrive + 1) seen++;
+      else woke++;
+    }
+    // Unas veces le ve al llegar y otras, al despertar.
+    expect(seen).toBeGreaterThan(5);
+    expect(woke).toBeGreaterThan(3);
   });
 
   it('arrastrar a un héroe: se despierta, va y pelea con él', () => {
