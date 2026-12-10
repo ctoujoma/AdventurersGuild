@@ -1248,6 +1248,8 @@ export function App() {
     ? (game.missions.find((m) => m.id === bossWait && m.waiting) ?? null)
     : null;
   const report = game.reports.find((r) => r.id === reportId) ?? null;
+  // Los incidentes a la vista (el nocturno que aún cruza el patio no tiene aviso todavía).
+  const incs = (game.incidents ?? []).filter((i) => !i.entering);
   const callReport = bossCall ? game.reports.find((r) => r.id === bossCall) : undefined;
   const unread = game.reports.filter((r) => !r.read).length;
   // Todo lo que hay fuera de casa: encargos en camino, desaparecidos y expediciones (M1).
@@ -1441,7 +1443,7 @@ export function App() {
   // forastero, un grupo ante su jefe), el reloj acelerado
   // baja a x½ hasta contestar: a x8 no daría tiempo a pensarlo.
   // Qué espera respuesta (lo primero que haya), para que la barra lo diga y lleve a ello.
-  const firstInc = (game.incidents ?? [])[0];
+  const firstInc = incs[0];
   const decision: { what: string; go: () => void } | null =
     strangerOpen && !!game.stranger
       ? { what: 'forastero', go: () => setStrangerOpen(true) }
@@ -1767,6 +1769,12 @@ export function App() {
               g.incidents?.some((i) => i.coming?.who === id);
             if (waits) dispatch({ type: 'arrived', heroId: id, room });
           }}
+          onThiefIn={(id) => {
+            // Llega a su sala: con el reloj al día, empieza su plazo (y sale su aviso).
+            if (!gameRef.current.incidents?.some((i) => i.id === id && i.entering)) return;
+            dispatch({ type: 'tick', to: clockRef.current });
+            dispatch({ type: 'thiefIn', id });
+          }}
           onRoomDrag={(id) => works.startPick({ kind: 'move', id })}
           onRoomDrop={() => {
             works.cancelPick();
@@ -1819,13 +1827,13 @@ export function App() {
         {!passing &&
           !dawnOpen &&
           !paying &&
-          (game.incidents ?? []).map((inc) => (
+          incs.map((inc) => (
             <IncidentHelpers key={`h-${inc.id}`} game={game} inc={inc} scene={scene} />
           ))}
         {!passing &&
           !dawnOpen &&
           !paying &&
-          (game.incidents ?? []).map((inc) => (
+          incs.map((inc) => (
             <IncidentMark
               key={inc.id}
               game={game}
@@ -1848,7 +1856,7 @@ export function App() {
           !paying &&
           (model.crafts ?? []).map((c, i, all) => {
             const slot = all.slice(0, i).filter((x) => x.room === c.room).length;
-            const aside = (game.incidents ?? []).some((x) => x.room === c.room);
+            const aside = incs.some((x) => x.room === c.room);
             if (!c.ready)
               return <CraftMark key={c.id} craft={c} slot={slot} scene={scene} aside={aside} />;
             const type = game.building.rooms.find((r) => r.id === c.room)?.type;

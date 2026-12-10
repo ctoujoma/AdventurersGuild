@@ -28,7 +28,6 @@ import {
   NIGHT_NAP_PER_MORALE,
   NIGHT_NAP_SHARE,
   NIGHT_NAP_TURN,
-  NIGHT_THIEF_ARRIVE,
   NIGHT_THIEF_RUN,
   THIEF_ESCAPE,
   WORK_END,
@@ -134,6 +133,13 @@ export function stepIncidents(s: GameState, from: number, to: number): IncidentN
     // El nocturno: al llegar a su sala, el de guardia despierto de allí se le echa encima (el que
     // cabecea, al abrir los ojos); si no, al salir con el oro, el de guardia, si no cabecea.
     if (night) {
+      // Aún entrando: si la escena no dice que ha llegado, se le da por llegado a su hora.
+      if (inc.entering) {
+        if (to < inc.from) continue;
+        s.incidents = s.incidents!.map((i) =>
+          i.id === inc.id ? { ...i, entering: undefined } : i,
+        );
+      }
       if (to < inc.until) {
         nightSeen(s, inc, to);
         continue;
@@ -526,11 +532,26 @@ function caughtNight(
 const nightHead = (lead: Txt) => msg('incidentes.noche.cabeza', { lead, hay: lead !== '' });
 
 /**
+ * El nocturno llega a su sala (lo dice la escena, al reloj `at`): desde ahí, el aviso y su plazo.
+ * Muta `s` (una copia); false si ya estaba (o no es él).
+ */
+export function thiefIn(s: GameState, id: string, at: number): boolean {
+  const inc = s.incidents?.find((i) => i.id === id);
+  if (!inc?.entering) return false;
+  const secs = inc.until - inc.from;
+  const from = Math.min(inc.from, at);
+  s.incidents = s.incidents!.map((i) =>
+    i.id === id ? { ...i, entering: undefined, from, until: from + secs } : i,
+  );
+  return true;
+}
+
+/**
  * El nocturno ya en su sala (reloj `to`): si el de guardia de allí (la cámara o la puerta) está
  * despierto, le ve y empieza el duelo (el que cabecea, en cuanto abre los ojos). Muta `s`.
  */
 function nightSeen(s: GameState, inc: Incident, to: number): void {
-  if (to < inc.from + (inc.until - inc.from) * NIGHT_THIEF_ARRIVE) return;
+  if (to < inc.from + INCIDENT_REACT) return;
   const ids = guardsAt(s, toVault(s, inc) ? 'tesoro' : 'puerta').map((h) => h.id);
   const g = awakeAt(s, ids, to).awake[0];
   const duel = g ? thiefDuel(s, g, inc.id, to) : null;

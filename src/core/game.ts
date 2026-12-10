@@ -12,6 +12,7 @@ import { checkRank, fadeFame } from './ranks';
 import {
   actOnIncident,
   arriveIncident,
+  thiefIn,
   failIncidents,
   incidentIssue,
   stepIncidents,
@@ -262,6 +263,8 @@ export type Action =
   | { type: 'dressAt'; room: string; heroId: string; dress: Dress }
   /** La escena: un héroe ha llegado andando a una sala (la sastrería empieza a coser). */
   | { type: 'arrived'; heroId: string; room: string }
+  /** El ladrón nocturno llega a su sala (lo dice la escena): empieza su plazo. */
+  | { type: 'thiefIn'; id: string }
   | { type: 'hire'; id: string }
   /** Rechazar a quien espera en la barra (héroe o trabajador): se va y deja sitio a otro. */
   | { type: 'reject'; id: string }
@@ -1238,6 +1241,10 @@ function reduceAction(state: GameState, action: Action): GameState {
       const s = structuredClone(state);
       startDress(s, action.room, action.heroId, action.dress);
       return s;
+    }
+    case 'thiefIn': {
+      const s = { ...state };
+      return thiefIn(s, action.id, state.clock ?? 0) ? s : state;
     }
     case 'arrived': {
       const s = { ...state };

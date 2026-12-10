@@ -226,6 +226,8 @@ export class IncidentArt {
    * para que el de guardia salga a por él.
    */
   onBlock?: (x: number, level: number, to: { x: number; floor: number }) => void;
+  /** El nocturno ha llegado a su sala (id del incidente): ahí empieza su plazo (acción `thiefIn`). */
+  onThiefIn?: (id: string) => void;
 
   constructor(
     shared: Shared,
@@ -289,8 +291,14 @@ export class IncidentArt {
       const known = this.shows.get(key);
       if (!known) {
         const fresh = !!clock && w.inc.from !== undefined && clock.secs - w.inc.from < FRESH;
-        // Lo que le queda (s de reloj): el nocturno que entra va de forma que llegue a tiempo.
-        const left = !clock || !fresh ? 0 : (w.inc.until ?? clock.secs + 60) - clock.secs;
+        // El rato que tiene para llegar (s de reloj): si aún entra, antes de que se le dé por
+        // llegado (con margen); si ya cuenta su plazo, en la primera mitad.
+        const left =
+          !clock || !fresh
+            ? 0
+            : w.inc.entering && w.inc.from !== undefined
+              ? (w.inc.from - clock.secs) * 0.6
+              : ((w.inc.until ?? clock.secs + 60) - clock.secs) / 2;
         const s = this.build(key, w.inc.kind, w.r, w.floor, w.level, w.inc.taps, left);
         s.id = w.inc.id;
         s.day = clock?.day;
@@ -302,6 +310,10 @@ export class IncidentArt {
       if (known.kind === 'ratas' && w.inc.taps !== undefined && known.taps !== undefined)
         for (let i = w.inc.taps; i < known.taps; i++) this.scare(known);
       known.taps = w.inc.taps;
+      // Ya se le da por llegado (la escena va lenta) y aún anda: corre a su sala.
+      const a0 = known.actors[0];
+      if (known.kind === 'nocturno' && !w.inc.entering && a0?.route && !a0.flee)
+        a0.sneak = SNEAK_MAX * 1.5;
       if (w.inc.duel) known.duelWon = w.inc.duel.won;
     }
   }
@@ -731,7 +743,7 @@ export class IncidentArt {
       len += Math.hypot(q.x - p.x, q.y - p.y);
       p = q;
     }
-    a.sneak = Math.min(SNEAK_MAX, Math.max(SNEAK_SPEED, len / Math.max(1, secs / 2)));
+    a.sneak = Math.min(SNEAK_MAX, Math.max(SNEAK_SPEED, len / Math.max(1, secs)));
   }
 
   /** Le pillan: estrellas de la pelea y el botín que vuelve (monedas que saltan). */
@@ -1161,6 +1173,7 @@ export class IncidentArt {
             a.route = undefined;
             a.level = undefined;
             a.z = FRONT + 2;
+            if (s.id) this.onThiefIn?.(s.id);
           }
           break;
         }
