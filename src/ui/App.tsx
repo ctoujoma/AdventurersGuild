@@ -240,8 +240,16 @@ export function App() {
   /** El tutorial corto de las expediciones (tras la carta del veterano o al abrir el mapa). */
   const [expIntro, setExpIntro] = useState(false);
   /** Informes de expediciones que acaban de volver: su «La mochila» sale sola en cuanto se pueda. */
-  /** Informes que se abren solos cuando no hay nada delante: la mochila de una expedición que vuelve y el de un encargo que acaba. */
   const [bagQueue, setBagQueue] = useState<string[]>([]);
+  /**
+   * Los que vuelven de un encargo con la mañana: esperan fuera (sin verse) mientras su informe
+   * sale en el centro (`open`, el que está abierto); al cerrarlo, entran por el patio.
+   */
+  const [homecoming, setHomecoming] = useState<{
+    ids: string[];
+    reports: string[];
+    open: string | null;
+  } | null>(null);
   const byeTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const [arconTab, setArconTab] = useState<ArconTab>('equipo');
   /** Sala tocada en la vista de salas (su ficha). */
@@ -423,14 +431,11 @@ export function App() {
     const back = (before.expeditions ?? []).filter(
       (e) => !next.expeditions?.some((x) => x.id === e.id),
     );
-    // Su mochila sale sola, como aviso grande (espera a que no haya nada abierto). Igual el
-    // informe de un encargo que acaba con el juego abierto.
-    const added = next.reports.filter((r) => !before.reports.some((x) => x.id === r.id));
-    if (added.length) {
-      const fresh = added
-        .filter(
-          (r) => (back.length && r.exp?.bag) || next.missions.some((m) => m.done?.report === r.id),
-        )
+    // Su mochila sale sola, como aviso grande (espera a que no haya nada abierto). (El informe de
+    // un encargo, al volver el grupo con la mañana: ver `homeFrom`.)
+    if (back.length) {
+      const fresh = next.reports
+        .filter((r) => r.exp?.bag && !before.reports.some((x) => x.id === r.id))
         .map((r) => r.id);
       if (fresh.length) setBagQueue((q) => [...q, ...fresh]);
     }
@@ -1048,6 +1053,7 @@ export function App() {
           raidLiveRef.current = false;
           dispatch({ type: 'raidFought', result: fight.result ?? fight.run() });
           const next = dispatch({ type: 'endDay' });
+          homeFrom(before, next);
           dawnAfter(before, next, skip)();
         },
         fight,
@@ -1056,6 +1062,7 @@ export function App() {
     }
     const next = dispatch(skip ? { type: 'tutorial', op: skip } : { type: 'endDay' });
     if (next === before) return;
+    homeFrom(before, next);
     // Asalto que se repite (sin directo) o fin de partida: eso sí corta.
     if (next.lastRaid || next.over) clearScreen();
     const sunrise = dawnAfter(before, next, skip);
@@ -1069,6 +1076,29 @@ export function App() {
       audio.play('night');
       scene.current.nightfall(sunrise);
     }
+  };
+
+  /**
+   * Los que vuelven esta noche de un encargo: esperan fuera hasta que, con la mañana, se lea su
+   * informe (sale solo en el centro); al cerrarlo, entran por el patio.
+   */
+  const homeFrom = (before: GameState, next: GameState) => {
+    const gone = before.missions.filter((m) => !next.missions.some((x) => x.id === m.id));
+    if (!gone.length) return;
+    const fresh = next.reports.filter((r) => !before.reports.some((x) => x.id === r.id));
+    const reports = gone.flatMap(
+      (m) =>
+        m.done?.report ??
+        fresh.find((r) => r.heroIds.some((id) => m.heroIds.includes(id)))?.id ??
+        [],
+    );
+    const ids = gone
+      .flatMap((m) => m.heroIds)
+      .filter((id) =>
+        next.heroes.some((h) => h.id === id && (h.status === 'ok' || h.status === 'herido')),
+      );
+    scene.current?.keepOut(ids);
+    setHomecoming({ ids, reports, open: null });
   };
 
   /** Lo que pasa al amanecer, tras la noche (con su asalto o sin él). */
@@ -1243,8 +1273,45 @@ export function App() {
     saveMenu ||
     !!watching;
   busyRef.current = busy;
-  // La mochila de la expedición que ha vuelto (tras verles entrar) o el informe de un encargo que
-  // acaba (enseguida): en el centro, cuando no haya nada abierto; el reloj espera a que se cierre.
+  // Vuelven de un encargo: con la mañana y nada delante, la cámara al patio y su informe en el
+  // centro (el reloj espera); al cerrarlo, el siguiente y, al acabar, entran y se les sigue.
+  useEffect(() => {
+    const h = homecoming;
+    if (!h || h.open || passing || busy || bye || expIntro || expId || dawnOpen || bossCall) return;
+    if (paying || game.short) return;
+    const id = setTimeout(() => {
+      const next = h.reports.find((r) =>
+        gameRef.current.reports.some((x) => x.id === r && !x.read),
+      );
+      if (next) {
+        if (!settings.calm) scene.current?.focus('patio');
+        openReport(next);
+        setHomecoming({ ...h, open: next });
+        return;
+      }
+      setHomecoming(null);
+      scene.current?.letIn(h.ids);
+      welcome(h.ids);
+    }, 900);
+    return () => clearTimeout(id);
+  }, [homecoming, passing, busy, bye, expIntro, expId, dawnOpen, bossCall, paying]);
+  useEffect(() => {
+    if (homecoming?.open && reportId !== homecoming.open)
+      setHomecoming({ ...homecoming, open: null });
+  }, [reportId]);
+  // Si se tiene algo abierto mucho rato, no se les deja fuera: entran y el informe, luego.
+  useEffect(() => {
+    const h = homecoming;
+    if (!h || h.open || passing) return;
+    const id = setTimeout(() => {
+      setHomecoming(null);
+      scene.current?.letIn(h.ids);
+      setBagQueue((q) => [...q, ...h.reports]);
+    }, 30000);
+    return () => clearTimeout(id);
+  }, [homecoming, passing]);
+  // La mochila de la expedición que ha vuelto (tras verles entrar): en el centro, cuando no haya
+  // nada abierto; el reloj espera a que se cierre.
   useEffect(() => {
     if (!bagQueue.length || busy || bye || expIntro || expId || dawnOpen) return;
     const [first, ...rest] = bagQueue;

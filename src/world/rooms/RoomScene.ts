@@ -2271,6 +2271,16 @@ export class RoomScene {
     return p ? this.camera.toScreen(p.x - 30, p.y + 5) : null;
   }
 
+  /** Los que vuelven de un encargo esperan fuera hasta que se lea su informe (ver `letIn`). */
+  keepOut(ids: readonly string[]): void {
+    this.crowd.keepOut(ids);
+  }
+
+  /** Ya entran: por el camino y el patio hasta la puerta. */
+  letIn(ids: readonly string[]): void {
+    this.crowd.letIn(ids);
+  }
+
   /** Ronda en la barra: notas y monedas, y los que se dan (`ids`) lo celebran dando saltos. */
   cheer(room = 'barra', ids: readonly string[] = []): void {
     this.crowd.celebrate(ids);
