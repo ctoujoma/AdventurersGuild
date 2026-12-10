@@ -10,6 +10,7 @@ import {
   INCIDENT_EVERY,
   DAY_THIEF_TOP,
   INCIDENT_REACT,
+  GUARD_REACT,
   NIGHT_THIEF_SHARE,
 } from './balance';
 import { endDay, newGame, reduce } from './game';
@@ -244,9 +245,9 @@ describe('incidentes', () => {
     g.lvl = 8;
     g.attrs = { F: 12, D: 12, M: 8 };
     // Antes de reaccionar, nada.
-    stepIncidents(s, 10, 11);
+    stepIncidents(s, 10, 10.5);
     expect(s.incidents![0]!.duel).toBeUndefined();
-    const at = 10 + INCIDENT_REACT;
+    const at = 10 + GUARD_REACT;
     const news = stepIncidents(s, at - 1, at);
     const duel = s.incidents![0]!.duel!;
     expect(duel.who).toBe(g.id);
