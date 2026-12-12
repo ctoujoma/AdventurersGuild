@@ -81,7 +81,10 @@ Compara siempre salidas con las mismas opciones (`--rapido` o no): con otro núm
   hasta nivel 4, bueno hasta 9, raro a nivel 10. Sin armería.
 - **Jugadores:** «IA» (sin tocar, `runCombat`); «sabe» (el `smart` de `tools/calib.ts`: se cubre,
   coge los críticos, cura a tiempo, provoca, bola con varios, puñalada y andanada en cuanto puede);
-  «1 crítico» (toca el primer crítico y nada más: el fallo de la IA del §1.3). Solo en los jefes:
+  «1 crítico» (toca el primer crítico y nada más: el fallo de la IA del §1.3). Desde T3.2, con el
+  motor nuevo, «sabe» es el de `tools/jugador.ts` (responde a tiempo a cada intención que para,
+  corta con la Puñalada, rompe barreras con la Bola, purifica y levanta) y «1 crítico» ya no toca
+  nada (no hay rombo): da lo mismo que la IA. Solo en los jefes:
   expediciones y ladrón no se mandan, y el asalto se mide sin órdenes.
 - **Columnas de cada curva:** `85 %`, `50 %` y `20 %` son dónde cruza la curva esa cifra
   (interpolada; `<x` o `>x` si no la cruza en la rejilla) y **rampa** = de 85 % a 20 %. Una rampa
