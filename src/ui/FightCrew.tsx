@@ -102,15 +102,17 @@ function ActButton({
   const off = !a.ready && !!a.why && a.why !== 'recarga';
   const lit = a.now || a.counter;
   const color = a.color ?? 'var(--gold)';
-  const label = a.counter ? t('peleas.respuesta.contraataque') : off ? whyText(a.why!) : a.name;
+  // Siempre el nombre (para que se aprenda cuál es); el porqué de apagado, en pequeño y en el title.
+  const label = a.counter ? t('peleas.respuesta.contraataque') : a.name;
+  const why = off ? whyText(a.why!) : undefined;
   const fill = a.ready || lit ? 0 : Math.round(Math.min(1, a.charge) * 100);
   return (
     <button
       class={`tc-act ${resp ? 'is-resp' : ''} ${a.ready ? 'is-ready' : ''} ${a.now ? 'is-now' : ''} ${off ? 'is-off' : ''} ${a.counter ? 'is-counter' : ''}`}
       style={{ '--c': color }}
       disabled={!playing || !a.ready}
-      title={`${a.name}: ${a.text}`}
-      aria-label={a.ready ? `${who}: ${a.name}` : `${who}: ${a.name} (${label})`}
+      title={why ? `${a.name} (${why}): ${a.text}` : `${a.name}: ${a.text}`}
+      aria-label={why ? `${who}: ${a.name} (${why})` : `${who}: ${a.name}`}
       onClick={onClick}
     >
       <i style={{ width: `${fill}%` }} />
@@ -120,8 +122,11 @@ function ActButton({
         size={14}
       />
       <span>{label}</span>
-      {a.secs !== undefined && !a.ready && !off && (
-        <small>{t('peleas.intencion.recarga', { s: a.secs })}</small>
+      {why ? (
+        <small class="tc-act-why">{why}</small>
+      ) : (
+        a.secs !== undefined &&
+        !a.ready && <small>{t('peleas.intencion.recarga', { s: a.secs })}</small>
       )}
       {a.now && <em class="tc-act-now">{t('peleas.intencion.ahora')}</em>}
       {a.auto && <em class="tc-act-auto">{t('peleas.auto.marca')}</em>}
@@ -229,7 +234,7 @@ export function FightCrew({
                   </span>
                 </span>
               </button>
-              <span class="tc-acts">
+              <span class={`tc-acts ${h.acts ? 'is-dual' : ''}`}>
                 {h.acts ? (
                   h.acts.map((a) => (
                     <ActButton

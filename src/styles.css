@@ -12926,7 +12926,12 @@ div.item-count {
   color: var(--lemon);
   text-shadow: 1px 1px 0 var(--ink);
 }
-/* T3.3: los dos botones (ataque y respuesta), con su color, su recarga y su estado. */
+/* T3.3: los dos botones (ataque y respuesta), con su color, su recarga y su estado. En el
+   escritorio, uno sobre otro (ataque arriba, respuesta abajo) para que el nombre quepa entero. */
+.tc-acts.is-dual {
+  grid-template-columns: 1fr;
+  gap: 4px;
+}
 .tc-act {
   position: relative;
   display: flex;
@@ -12934,7 +12939,7 @@ div.item-count {
   justify-content: center;
   gap: 5px;
   overflow: hidden;
-  height: 30px;
+  height: 27px;
   min-width: 0;
   padding: 0 4px 0 7px;
   font-family: var(--silk);
@@ -12957,13 +12962,25 @@ div.item-count {
 .tc-act > small {
   position: relative;
 }
+/* En el escritorio el nombre cabe entero; lo que se corta, si acaso, es el porqué. */
 .tc-act > span {
+  flex: none;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .tc-act > small {
   font: 11px var(--pixel);
   color: var(--letra-suave);
+}
+.tc-act > .pix-ic {
+  flex: none;
+}
+.tc-act > .tc-act-why {
+  min-width: 0;
+  overflow: hidden;
+  font: 10px var(--silk);
+  text-overflow: ellipsis;
+  text-transform: none;
 }
 .tc-act.is-resp {
   border-left: 5px solid var(--c);
@@ -13594,6 +13611,9 @@ div.item-count {
   .tc-act > small {
     display: none;
   }
+  .tc-act > span {
+    flex: 0 1 auto;
+  }
   .tc-list.is-wide {
     grid-template-columns: repeat(var(--colsw, 5), minmax(0, 1fr));
   }
@@ -13737,7 +13757,8 @@ div.item-count {
   .tc-note {
     display: none;
   }
-  .tc-acts {
+  .tc-acts,
+  .tc-acts.is-dual {
     grid-template-columns: 1fr 1fr;
   }
   .fight-bottom {
