@@ -18,6 +18,7 @@ import type { GameState } from '../core/model';
 import { BANDIT_TYPES, banditLook } from '../world/battle';
 import { FightCrew, crewCard, type CrewCard } from './FightCrew';
 import { FightControls, FoeBar, type FoeChip } from './FightHud';
+import { useFightHelp } from './FightHelp';
 import { actsOf, autoNow, brokenNow, intentView, targetedBy, type ActView } from './intenciones';
 import { IntentOverlay, type BadgeAt, type FlagAt } from './IntentOverlay';
 import { FAMILY_HEX } from '../art/intenciones';
@@ -41,6 +42,8 @@ interface RaidView {
   fights: { node: string; ids: string[] }[];
   follow: boolean;
   speed: number;
+  /** Con el motor nuevo (los dos botones, las intenciones y la leyenda «i»). */
+  v2: boolean;
 }
 
 const EMPTY: RaidView = {
@@ -51,6 +54,7 @@ const EMPTY: RaidView = {
   fights: [],
   follow: true,
   speed: 1,
+  v2: false,
 };
 
 function useRaid(game: GameState, scene: SceneRef): RaidView {
@@ -128,6 +132,7 @@ function useRaid(game: GameState, scene: SceneRef): RaidView {
         fights,
         follow: s.raidFollow,
         speed: s.raidSpeed,
+        v2: !!live.choices,
       });
     };
     read();
@@ -171,7 +176,13 @@ interface Props {
   onAuto?: (on: boolean) => void;
 }
 
-/** Los mandos del asalto: ×1/×2, «Auto» (T3.3: sin cámara lenta; se recuerda) y «Saltar». */
+/**
+ * La leyenda «i» del asalto (T3.3): la ayuda vive en `RaidHud` (siempre en pantalla) y los mandos
+ * pueden ir en las tarjetas (en el móvil): por aquí la abren.
+ */
+const raidHelp = { open: () => {} };
+
+/** Los mandos del asalto: ×1/×2, «Auto» (T3.3: sin cámara lenta; se recuerda), «Saltar» y la «i». */
 function RaidControls({ scene, view, auto, onAuto }: { view: RaidView } & Props) {
   return (
     <FightControls
@@ -183,7 +194,7 @@ function RaidControls({ scene, view, auto, onAuto }: { view: RaidView } & Props)
       auto={auto}
       onAuto={onAuto ? () => onAuto(!auto) : undefined}
       onSkip={() => scene.current?.skipRaid()}
-      help={t('paneles.raidcrew.arrastra_a_los_tuyos')}
+      onLegend={view.v2 ? () => raidHelp.open() : undefined}
     />
   );
 }
@@ -197,6 +208,32 @@ export function RaidHud({ game, scene, wide, auto, onAuto }: Props) {
   useEffect(() => {
     if (scene.current) scene.current.raidAuto = !!auto;
   }, [auto, scene]);
+  // La nota de la primera vez de cada intención y la leyenda «i» (T3.3): paran el asalto.
+  const heroName = (id: string) => game.heroes.find((x) => x.id === id)?.name.split(' ')[0] ?? id;
+  const help = useFightHelp({
+    lessons: !auto,
+    heroes: () => scene.current?.liveRaid?.live?.defs().filter((d) => !d.worker) ?? [],
+    nameOf: (id) => {
+      const u = scene.current?.liveRaid?.live?.unit(id);
+      return u?.side === 'e' && u.foe ? t(`peleas.bandidos.${u.foe}`) : heroName(id);
+    },
+    tip: t('paneles.raidcrew.arrastra_a_los_tuyos'),
+  });
+  raidHelp.open = help.open;
+  useEffect(() => {
+    const id = setInterval(() => {
+      const sc = scene.current;
+      const live = sc?.liveRaid?.live;
+      if (!sc) return;
+      if (live?.choices && !live.result) help.check(live.bands());
+      else if (help.busy) help.close();
+      sc.raidHold = help.hold.current;
+    }, 100);
+    return () => {
+      clearInterval(id);
+      if (scene.current) scene.current.raidHold = false;
+    };
+  }, [scene, help.busy]);
   if (!view.foes.length) return null;
   const s = () => scene.current;
   const [now, other] = view.fights;
@@ -204,6 +241,7 @@ export function RaidHud({ game, scene, wide, auto, onAuto }: Props) {
   return (
     <div class="raid-hud">
       <div class="raid-marks" aria-hidden="true" ref={setMarks} />
+      {!view.end && help.view}
       <FoeBar
         foes={view.foes}
         thumb={thumb}

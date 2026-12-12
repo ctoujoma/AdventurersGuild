@@ -674,7 +674,6 @@ pelea:
   atajo_velocidad: "Speed ×{n} (key {n})"
   atajo_saltar: "Skip to the end (S)"
   saltar: "Skip"
-  ayuda: "How to play"
   # Sobre las tarjetas en las repeticiones (no se tocan).
   repeticion: "Replay · their AI used the skills"
   # El asalto: la cámara sigue la pelea (y la sala), o se mira libre.

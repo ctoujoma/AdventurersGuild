@@ -26,6 +26,7 @@ import {
 } from '../world/intenciones';
 import { FightCrew, crewCard, type CrewCard } from './FightCrew';
 import { FightControls, FoeBar, type FoeChip } from './FightHud';
+import { useFightHelp } from './FightHelp';
 import { FightResult, reportOf, resultOf } from './FightResult';
 import {
   actsOf,
@@ -196,8 +197,7 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
   const wide = useMedia(FIGHT_WIDE);
   // Tocar a un héroe (CB6): cámara lenta mientras está elegido, salvo con «Auto».
   const slow = !!chosen && !auto;
-  const ctl = useRef({ speed, paused, auto, chosen, slow, wide });
-  ctl.current = { speed, paused, auto, chosen, slow, wide };
+  const ctl = useRef({ speed, paused, auto, chosen, slow, wide, live: false });
   const boss = BOSSES[fight.boss];
   const terrain = fight.terrain ?? PLACE_INFO[fight.place]?.terrain ?? 'campo';
   // Pelea de expedición: su enemigo y dónde, en vez del jefe y su lugar.
@@ -210,6 +210,17 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
   const live = !!sim && !!onResult && run === 0;
   // Con «Auto» se sigue pudiendo tocar a un héroe (usuario, 12 de diciembre).
   const playing = live;
+  ctl.current = { speed, paused, auto, chosen, slow, wide, live };
+  // La nota de la primera vez de cada intención y la leyenda «i» (T3.3): las dos paran la pelea.
+  const help = useFightHelp({
+    lessons: live && !auto,
+    heroes: () => combatRef.current?.heroes() ?? [],
+    nameOf: (id) => {
+      const u = combatRef.current?.unit(id);
+      return !u ? id : u.kind === 'jefe' ? foeName : u.name.split(' ')[0]!;
+    },
+    tip: live ? t('peleas.elegido.ayuda') : undefined,
+  });
   // En vertical se encuadra más cerca (el escenario recortado por los lados).
   const [viewW] = useState(() => (window.innerWidth < window.innerHeight ? 168 : ARENA.w));
 
@@ -438,7 +449,10 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
       const real = Math.min(0.05, (now - last) / 1000);
       last = now;
       impact.speed = ctl.current.speed * (ctl.current.slow ? SLOW : 1);
-      const dt = ctl.current.paused ? 0 : impact.step(real);
+      // La primera vez de una intención (y con la leyenda abierta), en directo: se busca su nota.
+      if (combat?.choices && !combat.result && ctl.current.live && b.t >= b.fightAt)
+        help.check(combat.foes());
+      const dt = ctl.current.paused || help.hold.current ? 0 : impact.step(real);
       t += dt;
       // Se para justo antes del final para que la escena quede quieta con el desenlace.
       if (b.t + dt < b.duration - 0.05) b.update(dt);
@@ -529,6 +543,7 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
     raf = requestAnimationFrame(frame);
     // Saltar: se adelanta la pelea en silencio hasta el desenlace (sin más órdenes) y al resultado.
     skipRef.current = () => {
+      help.close();
       muted = true;
       if (combat) {
         while (b.t < b.fightAt) b.update(1 / 30);
@@ -681,22 +696,6 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
     });
   }, [phase, game, run]);
 
-  // La línea de qué hacer con el elegido (T3.3).
-  const hint = useMemo(() => {
-    const h = chosen ? party.find((x) => x.id === chosen) : null;
-    const atk = h?.acts?.find((a) => a.kind === 'ataque');
-    const resp = h?.acts?.find((a) => a.kind === 'respuesta');
-    if (!h || !resp) return null;
-    const foe = resp.now && resp.to ? foes.find((f) => f.id === resp.to) : null;
-    return foe
-      ? t('peleas.elegido.para', { nombre: h.name, respuesta: resp.name, enemigo: foe.name })
-      : t('peleas.elegido.linea', {
-          nombre: h.name,
-          respuesta: resp.name,
-          ataque: atk?.name ?? '',
-        });
-  }, [chosen, party, foes]);
-
   const controls = sim && phase === 'fight' && (
     <FightControls
       replay={!live}
@@ -707,7 +706,7 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
       auto={auto}
       onAuto={onAuto ? () => onAuto(!auto) : undefined}
       onSkip={() => skipRef.current()}
-      help={playing ? t('peleas.elegido.ayuda') : undefined}
+      onLegend={help.open}
     />
   );
   const banner = fight.foe
@@ -752,11 +751,6 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
             <span class="fight-slow-tag" aria-hidden="true">
               {t('peleas.elegido.lenta')}
             </span>
-            {hint && (
-              <p class="fight-hint" role="status">
-                {hint}
-              </p>
-            )}
           </>
         )}
         {rotulo && phase === 'fight' && (
@@ -794,6 +788,7 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
           />
         </div>
       )}
+      {phase === 'fight' && help.view}
       {data && <FightResult data={data} onAgain={() => setRun((r) => r + 1)} onClose={onClose} />}
       {!sim && (
         // Las peleas de antes (sin la de verdad guardada): quién estaba y cómo acabó.

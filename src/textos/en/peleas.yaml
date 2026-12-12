@@ -156,6 +156,49 @@ intencion:
   ahora: "now!"
 elegido:
   lenta: "Slow motion ×0.3 · tap outside to resume"
-  linea: "{nombre}: tap {respuesta} or {ataque}, or an enemy to go after them."
-  para: "{nombre}: {respuesta} stops {enemigo}'s move (already marked). Tap an enemy to change who they go after."
-  ayuda: "Tap a hero to slow things down and choose. Each enemy shows what it is about to do, in its colour: the button of the same colour stops it. Drag a hero onto an enemy to send them after it."
+  ayuda: "Tap a hero to slow things down and choose. Drag a hero onto an enemy to send them after it."
+leyenda:
+  titulo: "What stops what"
+  regla: "An enemy's icon has the colour of the button that stops it."
+  abrir: "What stops what (pauses the fight)"
+  pausa: "Paused · What stops what"
+  seguir: "Resume"
+  cerrar: "Close"
+  no_se_para: "Nothing stops it: hold on or finish it off fast."
+  falta: "nobody has it"
+  apagado: "Dimmed: what your party doesn't have."
+  de_clase: "{clase}"
+  como: "How to command"
+  familias:
+    uno:
+      nombre: "At one"
+      texto: "Goes after one of yours: step in front or get out of the way."
+    area:
+      nombre: "Area and barrier"
+      texto: "Arcane shield softens the blow at everyone; Fireball breaks the barrier."
+    corte:
+      nombre: "Can be cut"
+      texto: "Spells, heals and summons: hit before it ends and it fails."
+    veneno:
+      nombre: "Poison"
+      texto: "Drains life little by little; Purify stops and clears it."
+    botin:
+      nombre: "Flees with loot"
+      texto: "Slips away with what it carries: mark it or bring it down first."
+    furia:
+      nombre: "Fury"
+      texto: "Badly hurt, it flies into a rage: hits harder and faster."
+nota:
+  pausa: "Paused · the first time of each intent"
+  uno: "{enemigo} is preparing *{intencion}* against one of yours. *Orange* goes after one: the orange button stops it."
+  area: "{enemigo} is preparing *{intencion}*: a blow at everyone at once. *Blue* is area: the blue button softens it."
+  barrera: "{enemigo} shields itself with *{intencion}*: it soaks up blows for a while. It's *blue* too: Fireball breaks it."
+  corte: "{enemigo} is preparing *{intencion}*. *Purple* can be cut: hit it with the purple button before it ends and it fails."
+  veneno: "{enemigo} is about to poison one of yours (*{intencion}*). *Green* is poison: the green button stops and clears it."
+  botin: "{enemigo} wants to slip away with what it carries (*{intencion}*). *Yellow* flees with loot: mark it with the yellow button or bring it down first."
+  furia: "{enemigo} flies into a rage (*{intencion}*): it will hit harder and faster. *Red* can't be stopped: hold on or finish it off fast."
+  quien: "Here {quien} can stop it: tap their button when it says “now!”."
+  con: "{nombre} with *{boton}*"
+  nadie: "Nobody in this party has anything to stop it: hold on."
+  entendido: "Got it"
+  ver_todas: "See all"

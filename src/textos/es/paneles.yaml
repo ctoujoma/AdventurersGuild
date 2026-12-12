@@ -679,7 +679,6 @@ pelea:
   atajo_velocidad: "Velocidad ×{n} (tecla {n})"
   atajo_saltar: "Saltar al final (S)"
   saltar: "Saltar"
-  ayuda: "Cómo se juega"
   # Sobre las tarjetas en las repeticiones (no se tocan).
   repeticion: "Repetición · las habilidades las lanzó su IA"
   # El asalto: la cámara sigue la pelea (y la sala), o se mira libre.
