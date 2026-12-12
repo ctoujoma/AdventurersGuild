@@ -20,7 +20,7 @@ Foto al 7 de diciembre, por la noche. **Léelo primero; luego la tabla y el diar
 - **Interfaz:** maquetas al usuario antes de programar (CB7); capturas en el PR (1280×760 y 420×860).
 - **PR abiertos:** ninguno del combate.
 - **En marcha:**
-  - Maquetas de T3.4 (agente a1c432fe54c8dcd02, `/home/user/wt-t34`, rama `claude/combate-t34-maquetas`, sin PR). El límite de 5 horas lo cortó y se reanudó a las 15:30 UTC.
+  - Maquetas de T3.4: entregadas (rama `claude/combate-t34-maquetas`, `docs/maquetas/combate-jefes-visor/` y `docs/encargos/arte-jefes-visor.md`, sin PR). Se le dieron al usuario en la página «Maquetas de T3.4» (https://claude.ai/artifact/YaeHsqrpAzoSXZQHh5Tacj, slug ffbdd302-0c5a-4cd7-96bb-754af493fc8c, colección `respuestas`, J0–J7). Esperando su respuesta.
   - T3.2, las clases (agente afc8457233c60390e, `/home/user/wt-t32`, rama `claude/combate-t32-clases`).
 - **Siguiente:** T2.4 → F3: maquetas de T3.3 al usuario; T3.1 (enemigos en datos) tras T2.4; luego T3.4 y T3.2. Detalle de F3 (T3.1 con las maquetas de T3.3 y T3.4; T3.2
   tras T3.1).
@@ -55,7 +55,7 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
 | T3.1 · Enemigos en datos | agente T3.1 | `claude/combate-t31-enemigos` | #349 | hecha (fusionada) | CB3. 12 movimientos (`core/movimientos.ts`), fichas en `data/enemigos.ts`; `npm run combate -- --modo fichas` |
 | T3.2 · Clases (pasiva, ataque, respuesta) | agente T3.2 | `claude/combate-t32-clases` | — | en marcha | CB4, CB6, CB7, CB9. Más: «Auto», quitar «¡Cubríos!» y el rombo, invocar que revive o trae esbirros, dragona sin vuelo |
 | T3.3 · Interfaz de intenciones | — | — | — | pendiente | Maquetas al usuario antes. Encargo de arte |
-| T3.4 · El visor como arena de los jefes | agente T3.4 | `claude/combate-t34-maquetas` | — | maquetas en marcha | CB11. Primero las maquetas y el encargo de arte; con Beta, los jefes en el visor; incluye arreglar el lienzo estirado |
+| T3.4 · El visor como arena de los jefes | agente T3.4 | `claude/combate-t34-maquetas` | — | maquetas al usuario | CB11. Primero las maquetas y el encargo de arte; con Beta, los jefes en el visor; incluye arreglar el lienzo estirado |
 | T4.1 · `applyFight` | — | — | — | pendiente | CB5 |
 | T4.2 · Encargos con el motor | — | — | — | pendiente | CB1 |
 | T4.3 · Qué se juega | — | — | — | pendiente | CB3 (§6) |
@@ -133,3 +133,4 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
   6. **Esbirros:** solo el golpe normal.
   7. **«¡Cubríos!»** se quita en T3.2 y lo sustituyen las respuestas. **Regla del usuario:** lo antiguo que no aporte a la idea nueva se quita (con Beta; sin Beta se queda hasta cerrar F4).
 - 12 dic: el usuario quita el vuelo de la dragona (no hay sprites). Lanzada T3.2.
+- 12 dic: maquetas de T3.4 entregadas. Hay 7 dudas: cámara de jefe ×5; fases sin pose nueva; rebautizar la dragona de hielo; tres fondos que pedir al arte; de noche con más luna; tope de invocar de la ficha; sonido desde los sucesos. Su plan empieza por arreglar `frameFor` y sigue con un guion del visor en directo. Se las paso al usuario en una página.
