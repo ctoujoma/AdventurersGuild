@@ -187,7 +187,7 @@ export function sceneModel(s: GameState, spot = false): SceneModel {
   const goTo = (id: string) => s.incidents?.find((i) => i.coming?.who === id)?.room;
   // Un incidente que espera a que se arrastre a alguien: se resalta a quien puede ir.
   const asks = (s.incidents ?? [])
-    .filter((i) => !i.coming && !i.duel)
+    .filter((i) => !i.coming && !i.duel && !i.entering)
     .map((i) => INCIDENTS[i.kind].how);
   const callHeroes = asks.some((h) => h === 'heroe' || h === 'alguien') || undefined;
   const callStaff = asks.includes('alguien') || undefined;
@@ -294,7 +294,7 @@ export function sceneModel(s: GameState, spot = false): SceneModel {
     },
     heroes,
     away: awayOf(s),
-    incidents: (s.incidents ?? []).map(({ id, kind, room, taps, from, until, duel }) => ({
+    incidents: (s.incidents ?? []).map(({ id, kind, room, taps, from, until, duel, entering }) => ({
       id,
       kind,
       room,
@@ -302,6 +302,7 @@ export function sceneModel(s: GameState, spot = false): SceneModel {
       from,
       until,
       duel,
+      entering,
     })),
     incidentEnds: s.incidentLog,
     clock: { day: s.day, secs: s.clock ?? 0 },

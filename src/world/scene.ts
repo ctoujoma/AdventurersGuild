@@ -215,6 +215,8 @@ export interface SceneIncident {
   until?: number;
   /** La pelea con el ladrón, golpe a golpe (segundos del reloj desde `at`). */
   duel?: Duel;
+  /** El nocturno, aún entrando (sin aviso): `from` es cuando se le da por llegado. */
+  entering?: boolean;
 }
 
 /** Equipo sin dueño, con su rareza (se cuelga en la armería o va en arcones). */
@@ -268,6 +270,8 @@ export interface SceneCallbacks {
   onDrop?(id: string, room: string | null): void;
   /** Alguien ha llegado andando a la sala de su tarea (la sastrería empieza a coser). */
   onArrive?(id: string, room: string): void;
+  /** El ladrón nocturno ha llegado a su sala (id del incidente). */
+  onThiefIn?(id: string): void;
   /** Modo obras: se empieza a arrastrar la sala elegida (para moverla) y se suelta fuera de sitio. */
   onRoomDrag?(id: string): void;
   onRoomDrop?(): void;

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DAY_SECONDS,
+  GUARD_REACT,
   NIGHT_ROLL,
   NIGHT_THIEF_RUN,
   NIGHT_THIEF_SHARE,
@@ -167,6 +168,61 @@ describe('el ladrón nocturno', () => {
     const h = s.heroes.find((x) => x.id === id)!;
     expect(h.guard).toBe(true);
     expect(napShare(h)).toBeGreaterThan(before);
+  });
+
+  it('el de guardia en la cámara le ve al llegar a ella; si cabecea, al abrir los ojos', () => {
+    let seen = 0;
+    let woke = 0;
+    for (let d = 9; d < 49; d++) {
+      const s = night('camara', d);
+      const g = guard(s, 0, 'tesoro');
+      const inc = startThief(s)!;
+      if (s.building.rooms.find((r) => r.id === inc.room)?.type !== 'tesoro') continue;
+      // Cruza el patio y la casa: hasta que llega (sin escena, a su hora), nada.
+      expect(inc.entering).toBe(true);
+      const start = s.clock ?? 0;
+      stepIncidents(s, start, inc.from - 1);
+      expect(s.incidents![0]!.entering).toBe(true);
+      expect(s.incidents![0]!.duel).toBeUndefined();
+      stepIncidents(s, inc.from - 1, inc.from);
+      expect(s.incidents![0]!.entering).toBeUndefined();
+      const arrive = inc.from + GUARD_REACT;
+      // Desde que llega, segundo a segundo: el primero en que está despierto, al duelo.
+      const awake = (at: number) => nappers([g], at / DAY_SECONDS, s.day).length === 0;
+      let first: number | null = null;
+      for (let at = Math.ceil(arrive); at < inc.until; at++) {
+        stepIncidents(s, at - 1, at);
+        if (first === null && awake(at)) first = at;
+        if (s.incidents![0]!.duel) break;
+      }
+      const duel = s.incidents![0]!.duel;
+      if (first === null) {
+        expect(duel).toBeUndefined();
+        continue;
+      }
+      expect(duel?.who).toBe(g.id);
+      expect(duel?.at).toBe(first);
+      if (first < arrive + 1) seen++;
+      else woke++;
+    }
+    // Unas veces le ve al llegar y otras, al despertar.
+    expect(seen).toBeGreaterThan(5);
+    expect(woke).toBeGreaterThan(3);
+  });
+
+  it('su plazo empieza al llegar a su sala (lo dice la escena), no al entrar por el patio', () => {
+    const s = night('llega');
+    const inc = startThief(s)!;
+    expect(inc.entering).toBe(true);
+    expect(inc.from).toBeGreaterThan(s.clock ?? 0);
+    const at = (s.clock ?? 0) + 12;
+    const t = reduce(reduce(s, { type: 'tick', to: at }), { type: 'thiefIn', id: inc.id });
+    const now = t.incidents![0]!;
+    expect(now.entering).toBeUndefined();
+    expect(now.from).toBe(at);
+    expect(now.until).toBe(at + (inc.until - inc.from));
+    // Ya ha llegado: otra vez no cambia nada.
+    expect(reduce(t, { type: 'thiefIn', id: inc.id })).toBe(t);
   });
 
   it('arrastrar a un héroe: se despierta, va y pelea con él', () => {
