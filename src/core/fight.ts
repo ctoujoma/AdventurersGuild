@@ -80,7 +80,7 @@ export const AI_COVER = 0.4;
  * `levanta` segundos en el suelo. Así jugar a tiempo sale claramente mejor (`npm run combate`,
  * «sabe»).
  */
-export const IA_HEROES = { responde: 0.3, tarde: 0.6, levanta: 10 };
+export const IA_HEROES = { responde: 0.3, tarde: 0.6, levanta: 16 };
 /** La Puñalada remata: contra uno por debajo de esta parte de su vida, pega esto de más. */
 export const REMATA_BAJO = 1 / 3;
 export const REMATA = 1.5;

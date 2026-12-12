@@ -78,10 +78,10 @@ export const CLASES: Readonly<Record<ClassId, ClaseDef>> = {
  * - De lejos: el explorador pega desde atrás (le pegan menos: `ranged`) y su golpe no falla.
  */
 export const PASIVA = {
-  aguanta: 0.06,
-  esquiva: 0.04,
-  area: 0.1,
-  cura: 1.1,
+  aguanta: 0.08,
+  esquiva: 0.06,
+  area: 0.07,
+  cura: 1.05,
 };
 
 /**
