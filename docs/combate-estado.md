@@ -21,7 +21,7 @@ Foto al 7 de diciembre, por la noche. **Léelo primero; luego la tabla y el diar
 - **PR abiertos:** el de docs de mi rama (estado, J5 y la nota de los guardianes). #350 (T3.2) y #351 (maquetas de T3.4) fusionados; el agente de arte ya trabaja en `docs/encargos/arte-jefes-visor.md`.
 - **En marcha:**
   - Maquetas de T3.4: entregadas (rama `claude/combate-t34-maquetas`, `docs/maquetas/combate-jefes-visor/` y `docs/encargos/arte-jefes-visor.md`, sin PR). Se le dieron al usuario en la página «Maquetas de T3.4» (https://claude.ai/artifact/YaeHsqrpAzoSXZQHh5Tacj, slug ffbdd302-0c5a-4cd7-96bb-754af493fc8c, colección `respuestas`, J0–J7). Esperando su respuesta.
-  - T3.3, la interfaz de intenciones (agente a03892735b38f39e1, `/home/user/wt-t33`, rama `claude/combate-t33-intenciones`). Marcas de escena en el visor y el asalto, no en `battle.ts`. Después, T3.4 (programar los jefes en el visor).
+  - T3.3 primera parte entregada en el PR #354 (barra, tarjetas, escena, «Auto»); el agente la retoca: nombres enteros en escritorio y la respuesta apagada con su nombre. Segunda parte (tutorial y leyenda «i») pendiente, en otra rama. (Agente a03892735b38f39e1, `/home/user/wt-t33`, rama `claude/combate-t33-intenciones`). Marcas de escena en el visor y el asalto, no en `battle.ts`. Después, T3.4 (programar los jefes en el visor).
 - **Siguiente:** T2.4 → F3: maquetas de T3.3 al usuario; T3.1 (enemigos en datos) tras T2.4; luego T3.4 y T3.2. Detalle de F3 (T3.1 con las maquetas de T3.3 y T3.4; T3.2
   tras T3.1).
 - **Lo que preguntar al usuario** se apunta en «Decisiones pendientes»; lo que decide, en el diario.
@@ -54,7 +54,7 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
 | T3.3a · Maquetas de intenciones | agente T3.3 | `claude/combate-t33-maquetas` | #346 | aprobadas y fusionadas | En `docs/maquetas/combate-intenciones/` (rama); borrador `docs/encargos/arte-combate.md`; 7 dudas |
 | T3.1 · Enemigos en datos | agente T3.1 | `claude/combate-t31-enemigos` | #349 | hecha (fusionada) | CB3. 12 movimientos (`core/movimientos.ts`), fichas en `data/enemigos.ts`; `npm run combate -- --modo fichas` |
 | T3.2 · Clases (pasiva, ataque, respuesta) | agente T3.2 | `claude/combate-t32-clases` | #350 | fusionada | CB4, CB6, CB7, CB9. Más: «Auto», quitar «¡Cubríos!» y el rombo, invocar que revive o trae esbirros, dragona sin vuelo |
-| T3.3 · Interfaz de intenciones | agente T3.3 | `claude/combate-t33-intenciones` | — | en marcha | Maquetas al usuario antes. Encargo de arte |
+| T3.3 · Interfaz de intenciones | agente T3.3 | `claude/combate-t33-intenciones` | #354 | PR abierto (1.ª parte) | Maquetas al usuario antes. Encargo de arte |
 | T3.4 · El visor como arena de los jefes | agente T3.4 | `claude/combate-t34-maquetas` | — | maquetas al usuario | CB11. Primero las maquetas y el encargo de arte; con Beta, los jefes en el visor; incluye arreglar el lienzo estirado |
 | T4.1 · `applyFight` | — | — | — | pendiente | CB5 |
 | T4.2 · Encargos con el motor | — | — | — | pendiente | CB1 |
@@ -139,3 +139,4 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
 - 12 dic: el usuario da por buenas las 11 dudas de T3.2 como recomienda el PR #350. J5 cambia: la pelea del jefe, a la hora en que ocurre (de noche, con más luna, si se resolvió sola). **Nombres:** los 6 jefes son de los encargos con historia; las expediciones (salidas sin fin por un rumbo) tienen sus guardianes, que ya pelean en el visor con su fondo. Los fondos nuevos del encargo de arte son solo para la escena de su jefe.
 - 12 dic: fusionados #350 (T3.2) y #351 (maquetas de T3.4). El último commit de las maquetas (J5 y «fondos solo para su jefe») no entró: va en el PR de docs de mi rama. Nota del usuario apuntada en `futuro.md`: varios guardianes posibles por rumbo en las expediciones.
 - 12 dic: lanzada T3.3 (la interfaz de intenciones, «Auto», tutorial y leyenda «i»). Abierto el PR #352 de docs.
+- 12 dic: T3.3 entrega la primera parte en el PR #354. Sin Beta, idéntico. Al revisar las capturas: en escritorio los botones salen cortados y la respuesta apagada dice «Nada que parar» en vez de su nombre; se le pide arreglarlo. 5 dudas para el usuario («Auto» sustituye a «Que se las apañen», «¡Rota!», «no llega», iconos en HTML sobre el lienzo, línea de ayuda solo en el jefe).
