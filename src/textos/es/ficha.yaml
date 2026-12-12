@@ -246,7 +246,7 @@ combate:
     def: "Cada golpe que recibe le entra un {n} % menos."
     every: "Segundos entre golpe y golpe: menos es más rápido."
     dodge: "Lo que esquiva de los golpes que le tiran (además, todos fallan un {fallo} % de las veces)."
-    crit: "Tras cada golpe, lo que se abre la ocasión de un crítico (pega ×{mult})."
+    crit: "Lo que suma al contragolpe tras responder bien (pega ×{mult} más esto). Ya no hay críticos al azar."
     cool: "Lo que tarda en dar su primer golpe al empezar la pelea."
     cool_alerta: "Con Alerta pega el primero, al instante."
   # La casilla de la habilidad, tocada: qué hace, cada cuánto y lo que la mueve la Mente.

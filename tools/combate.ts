@@ -52,6 +52,7 @@ import {
   deathOdds,
 } from '../src/core/balance';
 import { ENGINE, engineFor, engineOf, replayCombat } from '../src/core/motor';
+import { sabeV2 } from './jugador';
 import { isBeta, setBeta } from '../src/core/motor/beta';
 import { GEAR } from '../src/data/items';
 import { TEMPLATES } from '../src/data/quests';
@@ -209,6 +210,7 @@ const ia = (set: CombatSetup) => replayCombat(set).won;
  */
 function sabe(set: CombatSetup): boolean {
   const c = engineFor(set).combat(set, [], false);
+  if (c.choices) return sabeV2(c);
   while (!c.result) {
     const first = c.heroes().find((h) => h.hp > 0);
     if (first) c.order({ who: first.id, kind: 'cover' });

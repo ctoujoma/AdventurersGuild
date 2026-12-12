@@ -42,6 +42,7 @@ import {
   type SkillId,
 } from './party';
 import { ABILITIES, type AbilityId, type Unit } from './fight';
+import { PASIVA, kitDe, type AtaqueId, type PasivaId, type RespuestaId } from './clases';
 
 /** Uno del grupo, para lo que vale para todos (el gafe y el Amparo). */
 type Companion = Pick<Member, 'traits' | 'perks'> & { worn?: Gear };
@@ -66,7 +67,10 @@ export interface Ficha {
   cool: number;
   /** Probabilidad de esquivar un golpe (aparte de los fallos de todos, `MISS`). */
   dodge: number;
-  /** Probabilidad de que tras un golpe quede la ocasión de crítico (`CRIT_OPEN` en la v1). */
+  /**
+   * Crítico (Destreza y Trampas). Hasta T3.1, la ocasión de crítico tras un golpe; desde T3.2
+   * (CB7), lo que pega de más su contraataque (`RESPUESTA.counter` + esto).
+   */
   crit: number;
   /** Parte del daño que se quita (Bloqueo, `guard`). */
   guard: number;
@@ -82,6 +86,17 @@ export interface Ficha {
   miss: number;
   ranged: boolean;
   ability: AbilityId;
+  /** Desde T3.2 (`core/clases.ts`): su pasiva, su respuesta y lo que da la pasiva. */
+  pasiva: PasivaId;
+  response: RespuestaId;
+  /** Aguanta (guerrero): la parte de cada golpe que se quita (además del Bloqueo, `guard`). */
+  aguanta: number;
+  /** Área (mago): lo que salpica su golpe a los demás. */
+  splash: number;
+  /** Cura (clérigo): lo que multiplica sus curas. */
+  care: number;
+  /** De lejos (explorador): su golpe no falla. */
+  sure: boolean;
 }
 
 const ABILITY_OF: Record<ClassId, AbilityId> = {
@@ -274,6 +289,9 @@ export function combatStats(
     party.some((m) => m.traits.some((t) => t.id === 'gafe')) &&
     !party.some((m) => m.perks?.includes('ward') || gearList(m).some((i) => i.perk === 'ward')) &&
     !perks.has('ward');
+  // La pasiva de su clase (T3.2): Aguanta, Esquiva, Área, Cura o De lejos.
+  const kit = kitDe(c, h.lvl, elegido(h));
+  if (kit.pasiva === 'esquiva') dodge += PASIVA.esquiva;
   dodge = Math.max(0, dodge);
   const every = Math.round(F.every[c] * rate * 100) / 100;
   const startAt = first ? 0 : Math.max(F.firstMin, F.first - F.firstD * (de - 5));
@@ -292,9 +310,22 @@ export function combatStats(
     luck,
     miss: jinxed ? F.gafe : 0,
     ranged: c === 'mago' || c === 'explorador',
-    ability: ABILITY_OF[c],
+    ability: kit.ataque,
+    pasiva: kit.pasiva,
+    response: kit.respuesta,
+    aguanta: kit.pasiva === 'aguanta' ? PASIVA.aguanta : 0,
+    splash: kit.pasiva === 'area' ? PASIVA.area : 0,
+    care: kit.pasiva === 'cura' ? PASIVA.cura : 1,
+    sure: kit.pasiva === 'lejos',
   };
 }
+
+/**
+ * Lo que ha elegido llevar un héroe de su abanico (CB9; el editor es de F4): por ahora nada, así que
+ * lleva lo primero de su clase.
+ */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const elegido = (_h: Member): { ataque?: AtaqueId; respuesta?: RespuestaId } => ({});
 
 /**
  * El gafe oculto se descubre tras su primera pelea con el motor nuevo (T2.4, solo desde la v2: con
@@ -343,10 +374,17 @@ export function heroUnit(
     dodge: f.dodge,
     crit: f.crit,
     mind: f.mind,
-    ...(f.guard ? { shield: f.guard } : {}),
+    // El Bloqueo y, el guerrero, Aguanta (su pasiva): cada uno quita su parte.
+    ...(f.guard || f.aguanta ? { shield: 1 - (1 - f.guard) * (1 - f.aguanta) } : {}),
     ...(f.brace ? { brace: f.brace } : {}),
     ...(f.luck ? { luck: f.luck } : {}),
     ...(f.miss ? { miss: f.miss } : {}),
+    // Desde T3.2: su respuesta (lista desde el principio) y sus pasivas.
+    response: f.response,
+    rcharge: 0,
+    ...(f.splash ? { splash: f.splash } : {}),
+    ...(f.care !== 1 ? { care: f.care } : {}),
+    ...(f.sure ? { sure: true } : {}),
   };
 }
 

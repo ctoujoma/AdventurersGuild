@@ -44,6 +44,18 @@ nivel de 9,1 / 13,3 / 18,8 a 9,2 / 13,8 / 19,3. «Sabe» rinde algo menos que an
 (cubrirse solo para los barridos, que ahora son menos): lo devuelven las respuestas de T3.2. Solo con
 Beta; sin Beta, nada cambia.
 
+**Clases en tres capas (T3.2, CB4, CB6, CB7, CB9).** Desde T3.2 cada clase tiene pasiva, ataque y
+respuesta (`src/core/clases.ts`): Guerrero (Aguanta, Provocar, Interponerse), Pícaro (Esquiva,
+Puñalada, Esquivar), Mago (Área, Bola de fuego, Escudo arcano), Clérigo (Cura, Curar, Purificar) y
+Explorador (De lejos, Andanada, Tiro certero). Cada respuesta para las intenciones de su color; bien
+puesta, rompe la intención, aturde al enemigo y deja un contragolpe crítico en el siguiente golpe del
+héroe. Sin rombo de crítico ni «¡Cubríos!»; la IA responde a veces y tarde. Sin tocar, la pelea de
+referencia (dificultad 22) pasa de 36–67 % a 39–69 % (media 51,6 → 51,3) y la rampa por nivel de
+9,2 / 13,8 / 19,3 a 9,1 / 13,5 / 19,7; las bajas, iguales. «Sabe» (que ahora responde) gana a
+dificultad 22 un 62,7 % de media (antes de T3.1, 59,6; con T3.1, 59,2), con mucha diferencia en los
+grupos mixtos (G+C+M contra cada jefe: 77,5 → 87,5; P+M+C: 65,5 → 78,3) y menos en tres guerreros
+(79,5 → 65,2: sin mago no hay respuesta al golpe a todos). Solo con Beta; sin Beta, nada cambia.
+
 ## Cómo se usa
 
 ```
@@ -81,7 +93,10 @@ Compara siempre salidas con las mismas opciones (`--rapido` o no): con otro núm
   hasta nivel 4, bueno hasta 9, raro a nivel 10. Sin armería.
 - **Jugadores:** «IA» (sin tocar, `runCombat`); «sabe» (el `smart` de `tools/calib.ts`: se cubre,
   coge los críticos, cura a tiempo, provoca, bola con varios, puñalada y andanada en cuanto puede);
-  «1 crítico» (toca el primer crítico y nada más: el fallo de la IA del §1.3). Solo en los jefes:
+  «1 crítico» (toca el primer crítico y nada más: el fallo de la IA del §1.3). Desde T3.2, con el
+  motor nuevo, «sabe» es el de `tools/jugador.ts` (responde a tiempo a cada intención que para,
+  corta con la Puñalada, rompe barreras con la Bola, purifica y levanta) y «1 crítico» ya no toca
+  nada (no hay rombo): da lo mismo que la IA. Solo en los jefes:
   expediciones y ladrón no se mandan, y el asalto se mide sin órdenes.
 - **Columnas de cada curva:** `85 %`, `50 %` y `20 %` son dónde cruza la curva esa cifra
   (interpolada; `<x` o `>x` si no la cruza en la rejilla) y **rampa** = de 85 % a 20 %. Una rampa

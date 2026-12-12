@@ -10,6 +10,7 @@
 import { hpOf } from './health';
 import { BOSSES, type BossKind } from '../data/bosses';
 import { foeDef, minionFoe, type FoeDef, type FoeId } from '../data/enemigos';
+import { SUMMON_ATK, SUMMON_HP } from './movimientos';
 import type { MinionKind } from '../data/rivales';
 import {
   Fight,
@@ -37,9 +38,11 @@ export {
   CRIT,
   CRIT_MULT,
   CRIT_OPEN,
+  IA_HEROES,
   STEP,
   WARN,
   type AbilityId,
+  type HeroChoices,
   type Unit,
 } from './fight';
 export { combatStats, heroUnit } from './ficha';
@@ -309,8 +312,8 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
   readonly events: CombatEvent[] = [];
 
   /**
-   * `orders`: las de una pelea ya jugada (se aplican en su paso). `auto`: las habilidades se
-   * usan en cuanto están listas (sin jugador); si no, se lanzan solas al cabo de `AUTO_SKILL`.
+   * `orders`: las de una pelea ya jugada (se aplican en su paso). `auto`: sin jugador. Los héroes
+   * que no toca el jugador los lleva la IA con sus tácticas (`core/clases.ts`).
    */
   constructor(setup: CombatSetup, orders: readonly Order[] = [], auto = true) {
     super(
@@ -384,6 +387,47 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
     super.downed(from, to);
     // Los que le pegaban buscan otro blanco.
     for (const u of this.units) if (u.target === to.id) u.target = this.defaultTarget(u);
+  }
+
+  /**
+   * Invocar sin caídos (T3.2): uno nuevo como los esbirros de la pelea (sus cifras enteras) o, si
+   * no hay ninguno, con parte de la vida y del golpe de quien invoca (`SUMMON_HP`, `SUMMON_ATK`).
+   */
+  protected override spawn(u: Unit): Unit {
+    const like = this.units.find((f) => f.side === u.side && f.kind === 'esbirro');
+    const calls = u.slots?.find((s) => s.use.id === 'invocar')?.use.calls;
+    const n = this.units.filter((f) => f.kind === 'esbirro').length;
+    const base: Unit = like
+      ? { ...like }
+      : {
+          id: '',
+          side: u.side,
+          name: t('peleas.esbirro'),
+          kind: 'esbirro',
+          max: Math.max(1, Math.round(u.max * SUMMON_HP)),
+          hp: 0,
+          atk: u.atk * SUMMON_ATK,
+          def: FOE_TUNE_V2.minionDef,
+          every: 1.6,
+          cool: 0,
+        };
+    const foe = calls ?? like?.foe;
+    return {
+      id: `esbirro-${n}`,
+      side: base.side,
+      name: base.name,
+      kind: 'esbirro',
+      max: base.max,
+      hp: base.max,
+      atk: base.atk,
+      def: base.def,
+      every: base.every,
+      cool: 1,
+      ...(foe ? { foe } : {}),
+      ...(base.shield ? { shield: base.shield } : {}),
+      ...(base.brace ? { brace: base.brace } : {}),
+      ...(base.ranged ? { ranged: true } : {}),
+    };
   }
 
   private defaultTarget(u: Unit): string | undefined {

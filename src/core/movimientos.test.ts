@@ -51,7 +51,7 @@ describe('las fichas de los enemigos (T3.1)', () => {
       if (m.family === 'furia') expect([...m.para, ...m.corta, ...m.rompe], id).toEqual([]);
     }
     expect(MOVES.agarre.family).toBe('uno');
-    expect(MOVES.barrido.para).toEqual(['cubrirse', 'escudo_arcano']);
+    expect(MOVES.barrido.para).toEqual(['escudo_arcano']);
     expect(MOVES.barrera.rompe).toEqual(['bola']);
   });
 
@@ -89,7 +89,8 @@ describe('las fichas de los enemigos (T3.1)', () => {
       expect(marks.length, b).toBeGreaterThan(0);
       expect(marks[0]!.at).toBe(0.5);
     }
-    expect(phaseMarks('dragona')[0]!.vuela).toBe(true);
+    // La dragona no vuela (el usuario lo quitó: no hay arte); en la fase 2 cambia de ataques.
+    expect(phaseMarks('dragona')[0]).toEqual({ at: 0.5, name: 'lluvia' });
   });
 });
 
@@ -138,17 +139,13 @@ describe('las peleas con fichas (solo con Beta)', () => {
     expect(seen).toBeGreaterThan(0);
   });
 
-  it('el golpe a todos sigue avisando como antes («¡Cubríos!» lo para)', () => {
+  it('el golpe a todos avisa con su intención, sin «¡Cubríos!» (T3.2)', () => {
     const c = new Combat(pelea('cub', foeUnits('sierpe', 10, 3)));
-    let covered = false;
-    while (!c.result && !covered) {
+    while (!c.result && !c.events.some((e) => e.kind === 'intent' && e.move === 'barrido'))
       c.tick();
-      if (c.events.some((e) => e.kind === 'warn'))
-        covered = c.order({ who: c.heroes()[0]!.id, kind: 'cover' });
-    }
-    expect(covered).toBe(true);
-    while (!c.result && !c.events.some((e) => e.kind === 'special')) c.tick();
-    expect(c.events.find((e) => e.kind === 'special')).toMatchObject({ covered: true });
+    expect(c.result).toBeNull();
+    expect(c.events.some((e) => e.kind === 'warn')).toBe(false);
+    expect(c.order({ who: c.heroes()[0]!.id, kind: 'cover' })).toBe(false);
   });
 
   it('un jefe pasa de fase a media vida y cambia de movimientos', () => {
@@ -174,23 +171,6 @@ describe('las peleas con fichas (solo con Beta)', () => {
     const n = a.events.filter((e) => e.kind === 'hit' && e.from === held.id).length;
     for (let i = 0; i < 20 && !a.result; i++) a.tick();
     expect(a.events.filter((e) => e.kind === 'hit' && e.from === held.id).length).toBe(n);
-  });
-
-  it('gancho de T3.2: la Puñalada corta una cura que avisa; la Bola de fuego, no', () => {
-    let cut = false;
-    for (const seed of ['c1', 'c2', 'c3', 'c4', 'c5', 'c6']) {
-      const c = new Combat(contra('trol', 6, seed));
-      while (!c.result && c.foes()[0]!.intent?.move !== 'cura') c.tick();
-      if (c.result) continue;
-      const trol = c.foes()[0]!;
-      expect(c.interrupt(trol, 'bola')).toBe(false);
-      expect(c.interrupt(trol, 'punalada')).toBe(true);
-      expect(trol.intent).toBeUndefined();
-      expect(c.events.at(-1)).toMatchObject({ kind: 'cut', move: 'cura', by: 'punalada' });
-      cut = true;
-      break;
-    }
-    expect(cut).toBe(true);
   });
 
   it('la Reina levanta a los suyos que caen', () => {

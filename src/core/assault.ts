@@ -53,6 +53,7 @@ import {
   type FightEvent,
   type FightOrder,
   type FightUnit,
+  type HeroChoices,
   type OrderInput,
 } from './fight';
 import { heroUnit } from './ficha';
@@ -67,7 +68,7 @@ import type {
   RaidPlan,
 } from './model';
 import { engineNuevo } from './motor/beta';
-import { Assault as AssaultV1 } from './motor/v1/assault';
+import { Assault as AssaultV1, type RaidOrder as V1Order } from './motor/v1/assault';
 import { ENGINE } from './motor/version';
 import { equip } from './resolve';
 import { Rng } from './rng';
@@ -222,7 +223,21 @@ export interface Defender {
    * Desde la v2, lo de su ficha de combate (`core/ficha.ts`): esquiva, crítico, efectos, Mente,
    * suerte, el gafe del grupo y la iniciativa (`cool`: su primer golpe).
    */
-  fx?: Pick<FightUnit, 'dodge' | 'crit' | 'shield' | 'brace' | 'mind' | 'luck' | 'miss' | 'cool'>;
+  fx?: Pick<
+    FightUnit,
+    | 'dodge'
+    | 'crit'
+    | 'shield'
+    | 'brace'
+    | 'mind'
+    | 'luck'
+    | 'miss'
+    | 'cool'
+    | 'response'
+    | 'splash'
+    | 'care'
+    | 'sure'
+  >;
 }
 
 export interface Bandit {
@@ -318,6 +333,11 @@ const fxOf = (u: FightUnit): NonNullable<Defender['fx']> => ({
   ...(u.brace ? { brace: u.brace } : {}),
   ...(u.luck ? { luck: u.luck } : {}),
   ...(u.miss ? { miss: u.miss } : {}),
+  // Desde T3.2: su respuesta y sus pasivas.
+  ...(u.response ? { response: u.response } : {}),
+  ...(u.splash ? { splash: u.splash } : {}),
+  ...(u.care ? { care: u.care } : {}),
+  ...(u.sure ? { sure: u.sure } : {}),
 });
 
 /** Prepara el asalto con lo que hay en casa esta noche. */
@@ -657,6 +677,17 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
     super.downed(from, to);
   }
 
+  /** Se levanta (Purificar, T3.2): ya no cuenta entre los caídos. */
+  protected override up(u: Fighter): void {
+    u.down = false;
+    this.fell = this.fell.filter((id) => id !== u.id);
+  }
+
+  /** Un caído está a su lado si está en su sala (y ninguno va de camino). */
+  protected override beside(u: Fighter, f: Fighter): boolean {
+    return !u.to && !f.to && u.node === f.node;
+  }
+
   /** Lo que pasa en la pelea va al registro tal cual (`FightEvent`), con su segundo. */
   protected emit(e: FightEvent): void {
     this.log.push({ ...e, t: this.t });
@@ -955,6 +986,9 @@ export interface AssaultRun {
   order(o: RaidOrderInput): boolean;
   tick(): void;
   run(): AssaultResult;
+  /** Desde T3.2 (v2): lo que puede hacer ahora cada uno de casa y si se le ha tocado. */
+  choices?(id: string): HeroChoices;
+  touched?(id: string): boolean;
 }
 
 /**
@@ -967,7 +1001,8 @@ export function newAssault(
   rng: Rng | string,
   orders: readonly RaidOrder[] = [],
 ): AssaultRun {
-  if ((setup.engine ?? 1) < 2) return new AssaultV1(setup, rng, orders);
+  // (Las órdenes de la v2 que la v1 no conoce, como `respond`, no le llegan nunca: no valen.)
+  if ((setup.engine ?? 1) < 2) return new AssaultV1(setup, rng, orders as readonly V1Order[]);
   return new Assault(setup, rng, orders);
 }
 

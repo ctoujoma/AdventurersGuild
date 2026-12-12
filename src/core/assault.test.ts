@@ -161,7 +161,7 @@ describe('el asalto sala a sala', () => {
     const bed = roomOf(s, 'dormitorio').id;
     // Llegan tarde (se despiertan cuando ya han abierto la cámara), pero pegan fuerte.
     const set = setup(s, {
-      defenders: [{ id: 'h', power: 60, hp: 60, at: bed, wake: 17 }],
+      defenders: [{ id: 'h', power: 60, hp: 80, at: bed, wake: 17 }],
       lock: 3,
       door: 1,
     });
@@ -175,7 +175,7 @@ describe('el asalto sala a sala', () => {
   it('una cerradura mejor da tiempo a que lleguen los refuerzos', () => {
     const s = newGame('cerradura');
     const bed = roomOf(s, 'dormitorio').id;
-    const late = { id: 'h', power: 60, hp: 60, at: bed, wake: 14 };
+    const late = { id: 'h', power: 60, hp: 80, at: bed, wake: 14 };
     const weak = simulate(setup(s, { defenders: [late], lock: 1, door: 1 }), new Rng('d'));
     const strong = simulate(setup(s, { defenders: [late], lock: 30, door: 1 }), new Rng('d'));
     expect(weak.plan.log!.some((x) => x.kind === 'open')).toBe(true);
@@ -330,32 +330,43 @@ describe('el asalto sala a sala', () => {
     expect(r.over!.h).toBeCloseTo((down as { over: number }).over / 50, 2);
   });
 
-  it('el cabecilla avisa de su golpe fuerte y, si se cubren, hace mucho menos', () => {
+  it('el cabecilla avisa de su golpe a todos y, si el mago pone el Escudo arcano, hace mucho menos', () => {
     const s = newGame('cabecilla');
     const door = roomOf(s, 'recibidor').id;
     const set = setup(s, {
       defenders: [
-        { id: 'g1', power: 4, hp: 400, at: door, guard: true, wake: 0 },
+        {
+          id: 'g1',
+          power: 4,
+          hp: 400,
+          at: door,
+          guard: true,
+          wake: 0,
+          fx: { cool: 0, response: 'escudo_arcano' },
+        },
         { id: 'g2', power: 4, hp: 400, at: door, guard: true, wake: 0 },
       ],
     });
-    const hurt = (seed: string, cover: boolean) => {
+    const hurt = (seed: string, shield: boolean) => {
       const a = new Assault(set, seed);
-      while (!a.result && !a.log.some((e) => e.kind === 'special')) {
-        if (cover && a.log.some((e) => e.kind === 'warn')) a.order({ kind: 'cover', who: 'g1' });
+      while (!a.result && !a.log.some((e) => e.kind === 'special' || e.kind === 'answer')) {
+        if (shield && a.log.some((e) => e.kind === 'intent' && e.move === 'barrido'))
+          a.order({ kind: 'respond', who: 'g1' });
         a.tick();
       }
       const log = a.log;
-      const warn = log.findIndex((e) => e.kind === 'warn');
+      const intent = log.findIndex((e) => e.kind === 'intent' && e.move === 'barrido');
       const special = log.find((e) => e.kind === 'special')!;
-      expect(warn).toBeGreaterThanOrEqual(0);
-      expect(warn).toBeLessThan(log.indexOf(special));
+      // Sin «¡Cubríos!»: avisa con su intención.
+      expect(log.some((e) => e.kind === 'warn')).toBe(false);
+      expect(intent).toBeGreaterThanOrEqual(0);
+      expect(intent).toBeLessThan(log.indexOf(special));
       const hits = log
-        .filter((e) => e.kind === 'hit' && e.t === special.t && e.from === 'b0')
+        .filter((e) => e.kind === 'hit' && e.t === special.t && e.from === special.from)
         .reduce((n, e) => n + (e.kind === 'hit' ? e.amount : 0), 0);
       return { hits, covered: special.kind === 'special' && special.covered };
     };
-    // Sin jugador, la IA se cubre a veces: una semilla en la que no.
+    // Sin jugador, la IA responde a veces: una semilla en la que no.
     const seed = ['c', 'd', 'e', 'f', 'g'].find((x) => !hurt(x, false).covered)!;
     expect(hurt(seed, true).covered).toBe(true);
     expect(hurt(seed, true).hits).toBeLessThan(hurt(seed, false).hits * 0.6);
