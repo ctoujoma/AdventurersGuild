@@ -113,6 +113,10 @@ Los números blancos de cada lámina:
 
 ## Dudas para el usuario
 
+**Respondidas el 12 de diciembre: el usuario aprueba las maquetas y elige lo recomendado en las 7.**
+Cambia una cosa: la marca «IA» se llama **«Auto»**. Quedan pendientes el interruptor «Auto» en la pelea en directo
+y el tutorial de combate (ver `docs/combate-estado.md`).
+
 1. **Color de la telegrafía.** ¿El suelo siempre rojo (peligro) o del color de la familia?
    Recomiendo **siempre rojo**: se lee como «quítate de ahí» y el color de la familia ya va en
    icono y botón.
