@@ -61,10 +61,14 @@ export interface Clima {
   dust?: number;
   /** Tormenta seca: cielo negro, relámpagos sin lluvia. */
   storm?: number;
+  /** Ceniza en el aire (los pinares quemados): como el polvo, pero gris. */
+  ash?: number;
 }
 
 /** El color del polvo en el aire. */
 export const DUST: RGB = [206, 164, 112];
+/** El de la ceniza. */
+export const ASH: RGB = [132, 124, 122];
 
 export interface Luz {
   hour: number;
@@ -105,6 +109,14 @@ export function luzAt(hour: number, clima: Clima): Luz {
     tint = mix(tint, [tint[0] * 1.04, tint[1] * 0.92, tint[2] * 0.74], dust);
     haze = mix(haze, dc, dust * 0.75);
     fogColor = mix(fogColor, dc, dust);
+  }
+  // Ceniza: la luz se apaga hacia el gris y la bruma, gris parda (de noche, casi negra).
+  const ash = clamp01(clima.ash ?? 0);
+  if (ash > 0) {
+    const ac = mix(ASH, [44, 40, 44], night * 0.8);
+    tint = mix(tint, [tint[0] * 0.92, tint[1] * 0.88, tint[2] * 0.86], ash);
+    haze = mix(haze, ac, ash * 0.8);
+    fogColor = mix(fogColor, ac, ash);
   }
   // Tormenta seca: luz plomiza y verdosa.
   const storm = clamp01(clima.storm ?? 0);

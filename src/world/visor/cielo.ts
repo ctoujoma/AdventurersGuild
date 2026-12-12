@@ -52,8 +52,11 @@ export function skyBuffer(e: Encuadre, l: Luz): PixelBuffer {
   const ov = clamp01(l.clima.cloud * 0.9 + l.clima.rain * 0.4 - 0.1);
   const g = strip(l.night > 0.5 ? GREY_NIGHT : GREY_BANDS, w, h, y1);
   const out = new PixelBuffer(e.w, h);
-  const dust = clamp01(l.clima.dust ?? 0);
-  const dc = pack([l.fogColor[0] * 0.5 + 103, l.fogColor[1] * 0.5 + 76, l.fogColor[2] * 0.5 + 44]);
+  const ash = clamp01(l.clima.ash ?? 0);
+  const dust = Math.max(clamp01(l.clima.dust ?? 0), ash);
+  const dc = ash
+    ? pack([l.fogColor[0] * 0.6 + 50, l.fogColor[1] * 0.6 + 47, l.fogColor[2] * 0.6 + 47])
+    : pack([l.fogColor[0] * 0.5 + 103, l.fogColor[1] * 0.5 + 76, l.fogColor[2] * 0.5 + 44]);
   const storm = clamp01(l.clima.storm ?? 0) * 0.75;
   const sc = pack([46, 44, 58]);
   for (let y = 0; y < h; y++)

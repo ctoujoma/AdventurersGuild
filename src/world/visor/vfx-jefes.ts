@@ -119,9 +119,30 @@ export type FxJefe =
   | { k: 'ventisca'; t: number; f: number; dir: number; seed: number };
 
 const KINDS = new Set<string>([
-  'ola', 'agarre', 'veneno', 'coletazo', 'brasas', 'ceniza', 'lamento', 'escarcha', 'rayo',
-  'granizo', 'mordisco', 'rota', 'muda', 'invocar', 'brota', 'rugido', 'hunde', 'furia',
-  'barrera', 'ascuas', 'burbujeo', 'cripta', 'helada', 'ventisca',
+  'ola',
+  'agarre',
+  'veneno',
+  'coletazo',
+  'brasas',
+  'ceniza',
+  'lamento',
+  'escarcha',
+  'rayo',
+  'granizo',
+  'mordisco',
+  'rota',
+  'muda',
+  'invocar',
+  'brota',
+  'rugido',
+  'hunde',
+  'furia',
+  'barrera',
+  'ascuas',
+  'burbujeo',
+  'cripta',
+  'helada',
+  'ventisca',
 ]);
 /** Si un efecto es de los de los jefes. */
 export const isJefe = (f: { k: string }): f is FxJefe => KINDS.has(f.k);
@@ -211,9 +232,6 @@ export function drawJefeGlow(b: PixelBuffer, f: FxJefe, l: Luz): void {
       return furia(b, f);
     case 'barrera':
       return barrera(b, f);
-    case 'muda':
-      if (f.spr && f.a < 0.6) barrera(b, { k: 'barrera', t: f.a * 2.2, f: 1 - f.a / 0.6, spr: f.spr });
-      return;
     case 'ascuas':
       return ascuas(b, f);
     case 'burbujeo':
@@ -253,7 +271,13 @@ function ola(b: PixelBuffer, f: Extract<FxJefe, { k: 'ola' }>, l: Luz): void {
   // La altura a `s` píxeles por detrás del frente: el frente casi en pared, el lomo y la cola.
   const height = (s: number) => {
     const env =
-      s < 0 ? 0 : s < 3 ? 0.55 + 0.15 * s : s < 14 ? 1 - (s - 3) * 0.012 : Math.max(0.1, 0.87 - (s - 14) / (len * 0.9));
+      s < 0
+        ? 0
+        : s < 3
+          ? 0.55 + 0.15 * s
+          : s < 14
+            ? 1 - (s - 3) * 0.012
+            : Math.max(0.1, 0.87 - (s - 14) / (len * 0.9));
     return H * env + Math.sin(s * 0.5 - a * 24) * 0.8 * grow;
   };
   const lip = fall < 0.5 && H > 6;
@@ -278,7 +302,8 @@ function ola(b: PixelBuffer, f: Extract<FxJefe, { k: 'ola' }>, l: Luz): void {
       dot(b, X, Y, c);
     }
     // Espuma que lame el suelo detrás.
-    if (s > 2 && h3(seed, s, Math.floor(a * 9)) < 0.4) dith(b, X, floor + 1, foam[1]!, 1 - Math.max(tail, gone));
+    if (s > 2 && h3(seed, s, Math.floor(a * 9)) < 0.4)
+      dith(b, X, floor + 1, foam[1]!, 1 - Math.max(tail, gone));
   }
   // El rizo de la cresta: se vuelca hacia delante y cae en gancho.
   if (lip) {
@@ -396,7 +421,8 @@ function agarre(b: PixelBuffer, f: Extract<FxJefe, { k: 'agarre' }>, l: Luz): vo
   });
   // El pulgar, por encima, hacia dentro.
   const T = Math.round(6 * close);
-  for (let d = 0; d <= T; d++) for (let t = 0; t < 2; t++) fill(6 - d, floor - 20 - t + (d >> 1), 0.8);
+  for (let d = 0; d <= T; d++)
+    for (let t = 0; t < 2; t++) fill(6 - d, floor - 20 - t + (d >> 1), 0.8);
   // Pintar: el cuerpo oscuro con vetas; el canto de arriba y el de la luz (izquierda), espuma a
   // trozos; el de la sombra, agua algo más clara para que se despegue de la noche.
   for (const [k, v] of shape) {
@@ -570,15 +596,24 @@ function muda(b: PixelBuffer, f: Extract<FxJefe, { k: 'muda' }>, l: Luz): void {
     const land = py >= floor;
     if (land) py = floor - (i % 3);
     if (land && bayer(Math.round(px), i) < smooth(0.75, 1, a)) continue;
-    const c = tintColor(cols[i % cols.length]!, l);
-    const edge = tintColor(col('#c0cbdc'), l);
+    // La piel vieja, seca: más pálida que la de debajo, con el canto claro.
+    const base = unpack(cols[i % cols.length]!);
+    const dry = tintColor(pack([base[0] * 0.5 + 110, base[1] * 0.5 + 96, base[2] * 0.5 + 84]), l);
+    const dark = tintColor(cols[i % cols.length]!, l);
+    const edge = tintColor(col('#e8dcc8'), l);
     // De canto o de plano, según gira.
-    const flat = land || Math.floor(fallT * 12 + i) % 2 === 0;
-    dot(b, px, py, c);
+    const flat = land || Math.floor(fallT * 10 + i) % 3 !== 0;
     if (flat) {
-      dot(b, px + 1, py, c);
+      dot(b, px - 1, py, dark);
+      dot(b, px, py, dry);
+      dot(b, px + 1, py, dry);
       dot(b, px, py - 1, edge);
-    } else dot(b, px, py + 1, c);
+      if (i % 2) dot(b, px + 1, py - 1, edge);
+    } else {
+      dot(b, px, py - 1, edge);
+      dot(b, px, py, dry);
+      dot(b, px, py + 1, dark);
+    }
   }
 }
 
@@ -623,13 +658,39 @@ function ascuas(b: PixelBuffer, f: Extract<FxJefe, { k: 'ascuas' }>): void {
   }
 }
 
-/** La nube de ceniza al escarbar: gris, alta, que se abre a los lados y se queda flotando. */
+/**
+ * La nube de ceniza al escarbar: bolas grises que salen del suelo a los lados, se hinchan, suben
+ * (las de en medio, más) y se deshacen en tramado; oscuras abajo y claras arriba.
+ */
 function ceniza(b: PixelBuffer, f: Extract<FxJefe, { k: 'ceniza' }>, l: Luz): void {
-  const { x, floor, w, a } = f;
+  const { x, floor, w, a, seed } = f;
   if (a < 0 || a >= 1) return;
-  puff(b, x, floor, a, w, l, '#5e5e66', 2.4);
-  puff(b, x, floor, a * 0.85, w * 0.75, l, '#8a8a92', 1.9);
-  puff(b, x, floor, a * 0.7, w * 0.45, l, '#b4b4ba', 1.4);
+  const ash = ['#3a3a42', '#55555e', '#7a7a84', '#a2a2aa', '#c4c4ca'].map((c) =>
+    tintColor(col(c), l),
+  );
+  const ease = 1 - (1 - a) ** 2.2;
+  for (let i = 0; i < 16; i++) {
+    const side = (h3(seed, i) - 0.5) * 2;
+    const tb = h3(seed, i, 1) * 0.2;
+    const u = clamp01((a - tb) / (1 - tb));
+    const e2 = 1 - (1 - u) ** 2;
+    const cx = x + side * w * (0.2 + 0.8 * e2) * (0.6 + h3(seed, i, 2) * 0.4);
+    const cy = floor - 2 - e2 * (6 + (1 - Math.abs(side)) * 22 * (0.6 + h3(seed, i, 3) * 0.6));
+    const r = (2 + h3(seed, i, 4) * 3) * (0.6 + e2 * 0.9);
+    const R = Math.ceil(r);
+    for (let dy = -R; dy <= R; dy++)
+      for (let dx = -R; dx <= R; dx++) {
+        const d2 = (dx * dx + dy * dy) / (r * r);
+        if (d2 > 1) continue;
+        const X = Math.round(cx + dx);
+        const Y = Math.round(cy + dy);
+        if (Y > floor) continue;
+        if (bayer(X, Y) < smooth(0.45, 1, ease) + d2 * 0.35 - 0.1) continue;
+        // La luz de arriba: claro arriba a la izquierda, oscuro abajo.
+        const lit = clamp01(0.55 - dy / (2 * r) - dx / (4 * r) + (1 - d2) * 0.2);
+        dot(b, X, Y, ash[Math.min(4, Math.floor(lit * 4.9))]!);
+      }
+  }
 }
 
 // ---------- La Reina ----------
@@ -644,23 +705,33 @@ function lamento(b: PixelBuffer, f: Extract<FxJefe, { k: 'lamento' }>): void {
     const u = (a - k * 0.13) / 0.62;
     if (u < 0 || u >= 1) continue;
     const r = 3 + u * R;
-    const spread = 0.95 - u * 0.25;
+    // Ondas de unos 24 px de alto: abiertas cerca de la boca, casi rectas lejos.
+    const spread = Math.min(0.95, 12 / r);
     const steps = Math.ceil(r * spread * 2.2);
     for (let s = 0; s <= steps; s++) {
       const an = -spread + (2 * spread * s) / steps;
       const rr = r + Math.sin(an * 7 + a * 24 + k) * 1.1;
       const X = x + dir * Math.cos(an) * rr;
-      const Y = y + Math.sin(an) * rr * 0.9;
+      // Baja de la boca a la altura del pecho del grupo según se aleja.
+      const Y = y + (floor - 12 - y) * Math.min(1, u * 1.6) + Math.sin(an) * rr * 0.9;
       if (Y > floor) continue;
       const fade = u > 0.6 ? (u - 0.6) / 0.4 : 0;
       if (fade && bayer(Math.round(X), Math.round(Y)) < fade) continue;
-      dot(b, X, Y, pick(VIOLETA, 0.12 + u * 0.7));
-      if (u < 0.5) dot(b, X - dir, Y, pick(VIOLETA, 0.45 + u * 0.8));
+      // Tres de grueso: el frente claro, el cuerpo y la cola oscura (que se ve en movimiento).
+      dot(b, X, Y, pick(VIOLETA, 0.12 + u * 0.5));
+      dot(b, X - dir, Y, pick(VIOLETA, 0.4 + u * 0.4));
+      if ((Math.round(X) + Math.round(Y)) % 2 === 0) dot(b, X - 2 * dir, Y, col(VIOLETA[5]!));
     }
     // El eco en el suelo: un arco aplastado.
     for (let s = 0; s < r * 0.8; s += 2) {
       const an = -1 + (2 * s) / (r * 0.8);
-      dith(b, x + dir * Math.cos(an) * r, floor + 1 + Math.sin(an) * 2, col(VIOLETA[4]!), 0.7 - u * 0.6);
+      dith(
+        b,
+        x + dir * Math.cos(an) * r,
+        floor + 1 + Math.sin(an) * 2,
+        col(VIOLETA[4]!),
+        0.7 - u * 0.6,
+      );
     }
   }
   // La boca, que brilla mientras gime.
@@ -687,7 +758,8 @@ function escarcha(b: PixelBuffer, f: Extract<FxJefe, { k: 'escarcha' }>): void {
       const low = v > hgt * 0.72;
       if (top) {
         if (h3(seed, X, Y) < k * 1.1) dot(b, X, Y, col(HIELO[h3(seed, X, Y + 1) < 0.4 ? 0 : 2]!));
-      } else if (low && bayer(X, Y) < k * 0.55) dot(b, X, Y, col(HIELO[3]!));
+      } else if (low && h3(seed, X * 3, Y) < k * 0.4)
+        dot(b, X, Y, col(HIELO[h3(seed, X, Y) < 0.5 ? 2 : 3]!));
     });
     // Agujas que cuelgan de lo de arriba.
     eachEdge(spr, (X, Y, up) => {
@@ -805,7 +877,7 @@ function granizo(b: PixelBuffer, f: Extract<FxJefe, { k: 'granizo' }>, l: Luz): 
   const lo = Math.min(x0, x1);
   const hi = Math.max(x0, x1);
   const top = 0;
-  const N = 30;
+  const N = 40;
   for (let i = 0; i < N; i++) {
     const tb = h3(seed, i) * 0.62;
     const lx = lo + h3(seed, i, 1) * (hi - lo);
@@ -817,11 +889,9 @@ function granizo(b: PixelBuffer, f: Extract<FxJefe, { k: 'granizo' }>, l: Luz): 
       // Cayendo, sesgada (viene de arriba a la derecha).
       const py = top + (ly - top) * tt;
       const px = lx + (ly - py) * 0.3;
-      dot(b, px, py, ice[1]!);
-      dot(b, px + 1, py, ice[3]!);
-      dot(b, px, py + 1, ice[2]!);
-      dot(b, px + 1, py + 1, ice[5]!);
-      for (let d = 2; d < 6; d++) dith(b, px + d * 0.3 + 0.5, py - d, ice[2]!, 0.7 - d * 0.1);
+      // Una piedra de 3 × 3 con su canto oscuro abajo y su brillo arriba.
+      for (const [dx, dy, c] of STONE) dot(b, px + dx, py + dy, ice[c]!);
+      for (let d = 2; d < 8; d++) dith(b, px + d * 0.3, py - d - 1, ice[1]!, 0.8 - d * 0.1);
       continue;
     }
     const s = (a - tb - fd) / 0.2;
@@ -845,6 +915,17 @@ function granizo(b: PixelBuffer, f: Extract<FxJefe, { k: 'granizo' }>, l: Luz): 
   }
 }
 
+const STONE: [number, number, number][] = [
+  [0, -1, 0],
+  [-1, 0, 1],
+  [0, 0, 0],
+  [1, 0, 2],
+  [-1, 1, 3],
+  [0, 1, 4],
+  [1, 1, 5],
+  [0, 2, 6],
+];
+
 /**
  * Ventisca: la nieve cruza todo el cuadro con el viento (copos que son rayas, tres velocidades) y
  * pasan rachas blancas que lo velan a tramos. Con `f` 1 al entrar en la fase; leve mientras siga.
@@ -856,13 +937,20 @@ function ventisca(b: PixelBuffer, f: Extract<FxJefe, { k: 'ventisca' }>, l: Luz)
   const W = b.w;
   const H = b.h;
   const snow = HIELO.map((c) => half(col(c), l));
-  // Las rachas: un velo blanco tramado que corre con el viento.
-  for (let Y = 0; Y < H; Y++)
+  // Las rachas: nieve en polvo que corre con el viento a bandas (motas sueltas que cambian a
+  // cada momento: un velo que se mueve, no una rejilla).
+  const tick = Math.floor(t * 14);
+  for (let Y = 0; Y < H; Y++) {
+    const row = Y >> 1;
     for (let X = 0; X < W; X++) {
-      const n = noise2((X - dir * t * 70) / 46, Y / 22 + t * 0.15, seed, 1 << 20);
-      const v = smooth(0.48, 0.92, n) * k * 0.42;
-      if (v > 0 && bayer(X, Y) < v) b.data[Y * W + X] = snow[2]!;
+      const n = noise2((X - dir * t * 80) / 54, Y / 16 + t * 0.2, seed, 1 << 20);
+      const v = smooth(0.5, 0.95, n) * k * 0.3;
+      if (v <= 0) continue;
+      // Rayitas de dos: la mota y su estela.
+      const h = hash(((X + dir * tick * 3) >> 1) * 7919 + row * 131 + tick * 17 + seed);
+      if (h < v) b.data[Y * W + X] = snow[h < v * 0.3 ? 1 : 2]!;
     }
+  }
   // Los copos: rayas cortas sesgadas hacia abajo, a tres velocidades.
   const n = Math.round(60 + 160 * k);
   for (let i = 0; i < n; i++) {
@@ -870,8 +958,8 @@ function ventisca(b: PixelBuffer, f: Extract<FxJefe, { k: 'ventisca' }>, l: Luz)
     const v = [90, 140, 210][layer]!;
     const L = [2, 4, 7][layer]!;
     const span = W + 40;
-    const X0 = (((h3(seed, i) * span + dir * t * v) % span) + span) % span - 20;
-    const Y0 = h3(seed, i, 1) * (H + 20) - 10 + Math.sin(t * 2 + i) * 2 + (t * v * 0.18) % 8;
+    const X0 = ((((h3(seed, i) * span + dir * t * v) % span) + span) % span) - 20;
+    const Y0 = h3(seed, i, 1) * (H + 20) - 10 + Math.sin(t * 2 + i) * 2 + ((t * v * 0.18) % 8);
     for (let d = 0; d < L; d++) {
       const X = X0 - dir * d;
       const Y = Y0 - d * 0.22;
@@ -1035,8 +1123,10 @@ function barrera(b: PixelBuffer, f: Extract<FxJefe, { k: 'barrera' }>): void {
   const p = ((t % 1.6) / 1.6) * (w + h + 8) - 4;
   eachSolid(spr, (X, Y, u, v) => {
     const d = u + (h - v) * 0.8 - p;
-    if (Math.abs(d) < 1.5) dot(b, X, Y, col(Math.abs(d) < 0.6 ? HIELO[0]! : HIELO[2]!));
-    else if (v % 3 === 0 && (u + (v % 6 ? 2 : 0)) % 4 === 0 && bayer(X, Y) < k * 0.6)
+    // La veta, fina y solo en lo de fuera del cuerpo (que no tape el dibujo).
+    const rim = !solid(spr, u - 1, v) || !solid(spr, u + 1, v) || !solid(spr, u, v - 1);
+    if (Math.abs(d) < 0.8 && (rim || bayer(X, Y) < 0.3)) dot(b, X, Y, col(HIELO[rim ? 0 : 2]!));
+    else if (v % 4 === 0 && (u + (v % 8 ? 3 : 0)) % 6 === 0 && bayer(X, Y) < k * 0.5)
       dot(b, X, Y, col(HIELO[3]!));
   });
 }
@@ -1049,7 +1139,12 @@ function rota(b: PixelBuffer, f: Extract<FxJefe, { k: 'rota' }>): void {
     const r = 4 + (a / 0.12) * 6;
     for (let k = 0; k < 24; k++) {
       const an = (k / 24) * Math.PI * 2;
-      dot(b, x + Math.cos(an) * (w / 2 + r * 0.4), y + h / 2 + Math.sin(an) * (h / 2 + r * 0.3), col(HIELO[k % 2]!));
+      dot(
+        b,
+        x + Math.cos(an) * (w / 2 + r * 0.4),
+        y + h / 2 + Math.sin(an) * (h / 2 + r * 0.3),
+        col(HIELO[k % 2]!),
+      );
     }
   }
   for (let i = 0; i < 18; i++) {
@@ -1177,7 +1272,12 @@ function grietasLuz(b: PixelBuffer, f: Extract<FxJefe, { k: 'brota' }>): void {
 }
 
 /** Las grietas: cinco que salen del centro a los lados, en zigzag, a ras de suelo. */
-function grietasDe(x: number, floor: number, a: number, seed: number): [number, [number, number][]][] {
+function grietasDe(
+  x: number,
+  floor: number,
+  a: number,
+  seed: number,
+): [number, [number, number][]][] {
   const grow = smooth(0, 0.4, a);
   const out: [number, [number, number][]][] = [];
   for (let i = 0; i < 5; i++) {
@@ -1224,6 +1324,30 @@ export function asoma(
       if (tx >= 0 && tx < dst.w) dst.data[ty * dst.w + tx] = c;
     }
   }
+}
+
+/**
+ * La cabeza de un jefe pegado en la escena (para lo que sale de la boca: el Lamento, el rugido):
+ * lo de más arriba del lado al que mira que tenga al menos `min` píxeles seguidos (así no cuenta
+ * el cetro ni una oreja suelta; la Reina, con el cetro alzado, pide 7). Devuelve lo de delante de esa fila y su altura; la boca, unos
+ * píxeles más abajo según el dibujo.
+ */
+export function cabeza(s: Spr, min = 4): [number, number] {
+  const [ox, oy] = origin(s);
+  const { w, h } = s.img;
+  // En la pantalla, delante es la izquierda si va en espejo.
+  for (let v = 0; v < h; v++) {
+    let run = 0;
+    for (let i = 0; i < w * 0.6; i++) {
+      const u = s.left ? i : w - 1 - i;
+      run = solid(s, u, v) ? run + 1 : 0;
+      if (run >= min) {
+        const front = s.left ? u - (min - 1) : u + (min - 1);
+        return [ox + front, oy + v];
+      }
+    }
+  }
+  return [s.x, oy];
 }
 
 // ---------- La entrada y el final ----------
@@ -1313,7 +1437,13 @@ function burbujeo(b: PixelBuffer, f: Extract<FxJefe, { k: 'burbujeo' }>): void {
     const n = Math.ceil(rx * 3);
     for (let s = 0; s < n; s++) {
       const an = (s / n) * Math.PI * 2;
-      dith(b, x + Math.cos(an) * rx, floor + 1 + Math.sin(an) * rx * 0.2, col(VIOLETA[4]!), (1 - u) * k);
+      dith(
+        b,
+        x + Math.cos(an) * rx,
+        floor + 1 + Math.sin(an) * rx * 0.2,
+        col(VIOLETA[4]!),
+        (1 - u) * k,
+      );
     }
   }
   const n = Math.round(5 + 14 * k);
@@ -1362,4 +1492,3 @@ function cripta(b: PixelBuffer, f: Extract<FxJefe, { k: 'cripta' }>): void {
     }
   }
 }
-

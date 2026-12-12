@@ -27,7 +27,7 @@ import type { Lugar, MarchNow } from '../src/world/visor/marcha';
 import { put, tinted } from '../src/world/visor/pintar';
 import type { Script } from '../src/world/visor/replay';
 import { drawFxGlow, drawFxScene, furOf, type Fx } from '../src/world/visor/vfx';
-import { asoma, type Spr } from '../src/world/visor/vfx-jefes';
+import { asoma, cabeza, type Spr } from '../src/world/visor/vfx-jefes';
 import type { Luz } from '../src/world/visor/luz';
 
 const [dir = 'jefes', ...only] = process.argv.slice(2);
@@ -116,11 +116,32 @@ interface Demo {
 }
 
 const a = (t: number, t0: number, d: number) => (t - t0) / d;
+/** Donde se levanta el esbirro: entre el grupo y el jefe, sin pisar a nadie. */
+const MX = heroX(0) + 24;
+/** La bola del cetro de la Reina (alzado): lo de más arriba de delante. */
+const RX = (g: Geo) => topOf(g.boss)[0];
+const RY = (g: Geo) => topOf(g.boss)[1] + 1;
+function topOf(s: Spr): [number, number] {
+  const ox = Math.round(s.left ? s.x - (s.img.w - 1 - s.fx) : s.x - s.fx);
+  const oy = Math.round(s.feet - s.fy);
+  for (let y = 0; y < s.img.h; y++)
+    for (let u = 0; u < s.img.w * 0.5; u++) {
+      const x = s.left ? s.img.w - 1 - u : u;
+      if (s.img.data[y * s.img.w + x]! >>> 24) return [ox + u, oy + y];
+    }
+  return [s.x, oy];
+}
 /** Carga y golpe: `windup` hasta `w`, `strike` hasta `s`, luego quieto. */
 const swing =
   (w: number, s: number, end = s + 0.3) =>
   (t: number): [FoePose, number] =>
-    t < w ? ['windup', t / w] : t < s ? ['strike', (t - w) / (s - w)] : t < end ? ['strike', 0.99] : ['idle', 0];
+    t < w
+      ? ['windup', t / w]
+      : t < s
+        ? ['strike', (t - w) / (s - w)]
+        : t < end
+          ? ['strike', 0.99]
+          : ['idle', 0];
 /** Lo que dura: 1 al entrar, luego leve. */
 const fuerza = (t: number, t0 = 0) => (t < t0 ? 0 : t < t0 + 1 ? 1 : 0.35);
 
@@ -142,9 +163,24 @@ const DEMOS: Record<string, Demo> = {
     dur: 2.4,
     shot: 0.82,
     pose: swing(0.5, 0.95),
-    dash: (t) => (t < 0.5 ? 0 : t < 0.7 ? ((t - 0.5) / 0.2) * 22 : t < 1.1 ? 22 : Math.max(0, 22 - (t - 1.1) * 40)),
+    dash: (t) =>
+      t < 0.5
+        ? 0
+        : t < 0.7
+          ? ((t - 0.5) / 0.2) * 22
+          : t < 1.1
+            ? 22
+            : Math.max(0, 22 - (t - 1.1) * 40),
     fx: (g) => [
-      { k: 'rush', x: g.bx + 14, top: g.e.feet - 26, bottom: g.e.feet - 3, back: 1, a: a(g.t, 0.45, 0.4), seed: 3 },
+      {
+        k: 'rush',
+        x: g.bx + 14,
+        top: g.e.feet - 26,
+        bottom: g.e.feet - 3,
+        back: 1,
+        a: a(g.t, 0.45, 0.4),
+        seed: 3,
+      },
       { k: 'dust', x: g.bx + 4, y: g.e.feet, a: a(g.t, 0.66, 0.5), w: 12 },
       { k: 'mordisco', x: g.heroes[1]!.x + 2, y: g.e.feet - 13, dir: 1, a: a(g.t, 0.6, 0.5) },
       { k: 'impact', x: g.heroes[1]!.x + 3, y: g.e.feet - 13, a: a(g.t, 0.72, 0.2), big: true },
@@ -163,7 +199,14 @@ const DEMOS: Record<string, Demo> = {
     shot: 1.2,
     pose: swing(0.5, 1.1),
     fx: (g) => [
-      { k: 'ola', x0: g.bx - 12, x1: g.heroes[3]!.x, floor: g.e.feet + 1, a: a(g.t, 0.6, 1.6), seed: 7 },
+      {
+        k: 'ola',
+        x0: g.bx - 12,
+        x1: g.heroes[3]!.x,
+        floor: g.e.feet + 1,
+        a: a(g.t, 0.6, 1.6),
+        seed: 7,
+      },
     ],
   },
   'ahogado-agarre': {
@@ -188,7 +231,14 @@ const DEMOS: Record<string, Demo> = {
     shot: 0.85,
     pose: swing(0.45, 0.9),
     fx: (g) => [
-      { k: 'coletazo', x0: g.bx - 16, x1: g.heroes[3]!.x, floor: g.e.feet, a: a(g.t, 0.55, 1.1), seed: 10 },
+      {
+        k: 'coletazo',
+        x0: g.bx - 16,
+        x1: g.heroes[3]!.x,
+        floor: g.e.feet,
+        a: a(g.t, 0.55, 1.1),
+        seed: 10,
+      },
     ],
   },
   'sierpe-veneno': {
@@ -197,7 +247,14 @@ const DEMOS: Record<string, Demo> = {
     shot: 0.95,
     pose: swing(0.45, 0.8),
     fx: (g) => [
-      { k: 'veneno', x: g.heroes[2]!.x, top: g.e.feet - 22, feet: g.e.feet, a: a(g.t, 0.55, 2.6), seed: 11 },
+      {
+        k: 'veneno',
+        x: g.heroes[2]!.x,
+        top: g.e.feet - 22,
+        feet: g.e.feet,
+        a: a(g.t, 0.55, 2.6),
+        seed: 11,
+      },
     ],
   },
   'sierpe-muda': {
@@ -207,11 +264,27 @@ const DEMOS: Record<string, Demo> = {
     fx: (g) => {
       const box = boxOf(g.boss);
       const out: Fx[] = [
-        { k: 'muda', ...box, floor: g.e.feet, a: a(g.t, 0.2, 1.6), seed: 12, cols: furOf(ART.sierpe.poses.idle), spr: g.boss },
+        {
+          k: 'muda',
+          ...box,
+          floor: g.e.feet,
+          a: a(g.t, 0.2, 1.6),
+          seed: 12,
+          cols: furOf(ART.sierpe.poses.idle),
+          spr: g.boss,
+        },
       ];
-      if (g.t > 0.4 && g.t < 3.2) out.push({ k: 'barrera', t: g.t, f: fuerza(g.t, 0.4), spr: g.boss });
+      if (g.t > 0.4 && g.t < 3.2)
+        out.push({ k: 'barrera', t: g.t, f: fuerza(g.t, 0.4), spr: g.boss });
       // La Bola de fuego la rompe.
-      out.push({ k: 'impact', x: box.x - 8, y: box.y + box.h / 2, a: a(g.t, 3.2, 0.25), big: true, magia: true });
+      out.push({
+        k: 'impact',
+        x: box.x - 8,
+        y: box.y + box.h / 2,
+        a: a(g.t, 3.2, 0.25),
+        big: true,
+        magia: true,
+      });
       out.push({ k: 'rota', ...box, floor: g.e.feet, a: a(g.t, 3.2, 1), seed: 13 });
       return out;
     },
@@ -222,13 +295,46 @@ const DEMOS: Record<string, Demo> = {
     dur: 2.4,
     shot: 0.78,
     pose: swing(0.45, 0.9),
-    dash: (t) => (t < 0.45 ? 0 : t < 0.65 ? ((t - 0.45) / 0.2) * 24 : t < 1 ? 24 : Math.max(0, 24 - (t - 1) * 40)),
+    dash: (t) =>
+      t < 0.45
+        ? 0
+        : t < 0.65
+          ? ((t - 0.45) / 0.2) * 24
+          : t < 1
+            ? 24
+            : Math.max(0, 24 - (t - 1) * 40),
     fx: (g) => {
       const box = boxOf(g.boss);
       return [
-        { k: 'rush', x: box.x + box.w / 2, top: box.y + 4, bottom: g.e.feet - 3, back: 1, a: a(g.t, 0.42, 0.45), seed: 14 },
-        { k: 'brasas', x: box.x + 2, y: box.y + 2, w: box.w * 0.7, h: 4, a: a(g.t, 0.45, 0.9), seed: 15, n: 16 },
-        { k: 'brasas', x: g.bx, y: g.e.feet - 2, w: 18, h: 2, a: a(g.t, 0.6, 0.8), seed: 16, n: 12 },
+        {
+          k: 'rush',
+          x: box.x + box.w / 2,
+          top: box.y + 4,
+          bottom: g.e.feet - 3,
+          back: 1,
+          a: a(g.t, 0.42, 0.45),
+          seed: 14,
+        },
+        {
+          k: 'brasas',
+          x: box.x + 2,
+          y: box.y + 2,
+          w: box.w * 0.7,
+          h: 4,
+          a: a(g.t, 0.45, 0.9),
+          seed: 15,
+          n: 16,
+        },
+        {
+          k: 'brasas',
+          x: g.bx,
+          y: g.e.feet - 2,
+          w: 18,
+          h: 2,
+          a: a(g.t, 0.6, 0.8),
+          seed: 16,
+          n: 12,
+        },
         { k: 'dust', x: g.bx + 6, y: g.e.feet, a: a(g.t, 0.5, 0.5), w: 10 },
         { k: 'impact', x: g.heroes[2]!.x + 4, y: g.e.feet - 14, a: a(g.t, 0.66, 0.2), big: true },
       ];
@@ -240,8 +346,24 @@ const DEMOS: Record<string, Demo> = {
     shot: 0.95,
     pose: swing(0.45, 0.9),
     fx: (g) => [
-      { k: 'coletazo', x0: g.bx - 14, x1: g.heroes[3]!.x, floor: g.e.feet, a: a(g.t, 0.55, 1.1), seed: 17 },
-      { k: 'brasas', x: g.bx - 30, y: g.e.feet - 3, w: 50, h: 3, a: a(g.t, 0.6, 0.9), seed: 18, n: 18 },
+      {
+        k: 'coletazo',
+        x0: g.bx - 14,
+        x1: g.heroes[3]!.x,
+        floor: g.e.feet,
+        a: a(g.t, 0.55, 1.1),
+        seed: 17,
+      },
+      {
+        k: 'brasas',
+        x: g.bx - 30,
+        y: g.e.feet - 3,
+        w: 50,
+        h: 3,
+        a: a(g.t, 0.6, 0.9),
+        seed: 18,
+        n: 18,
+      },
     ],
   },
   'jabali-fase': {
@@ -252,54 +374,106 @@ const DEMOS: Record<string, Demo> = {
       const box = boxOf(g.boss);
       return [
         { k: 'ceniza', x: g.bx, floor: g.e.feet, w: 26, a: a(g.t, 0.2, 1.8), seed: 19 },
-        { k: 'ascuas', x: box.x + box.w * 0.5, y: box.y + 3, w: box.w * 0.6, t: g.t, f: fuerza(g.t, 0.2), seed: 20 },
+        {
+          k: 'ascuas',
+          x: box.x + box.w * 0.5,
+          y: box.y + 3,
+          w: box.w * 0.6,
+          t: g.t,
+          f: fuerza(g.t, 0.2),
+          seed: 20,
+        },
       ];
     },
   },
   // ---- La Reina de la Cripta.
+  // La Reina no tiene más pose de conjurar que alzar el cetro (su golpe trae el rayo dibujado).
   'reina-lamento': {
     quien: 'reina',
     dur: 3,
     shot: 1.05,
-    pose: swing(0.5, 1.2),
+    pose: (t) => (t < 2 ? ['windup', Math.min(0.99, t / 0.5)] : ['idle', 0]),
     fx: (g) => [
-      { k: 'lamento', x: g.head[0] - 3, y: g.head[1] + 6, x1: g.heroes[3]!.x, floor: g.e.feet, a: a(g.t, 0.55, 1.4), seed: 21 },
-      ...g.heroes.map(
-        (h, i): Fx => ({ k: 'escarcha', x: h.x, feet: g.e.feet, a: a(g.t, 0.85 + i * 0.07, 1.8), seed: 22 + i, spr: h }),
-      ),
+      {
+        k: 'lamento',
+        x: cabeza(g.boss, 7)[0] + 1,
+        y: cabeza(g.boss, 7)[1] + 9,
+        x1: g.heroes[3]!.x,
+        floor: g.e.feet,
+        a: a(g.t, 0.55, 1.4),
+        seed: 21,
+      },
+      ...g.heroes.map((h, i): Fx => ({
+        k: 'escarcha',
+        x: h.x,
+        feet: g.e.feet,
+        a: a(g.t, 0.85 + i * 0.07, 1.8),
+        seed: 22 + i,
+        spr: h,
+      })),
     ],
   },
   'reina-conjuro': {
     quien: 'reina',
     dur: 2.4,
     shot: 0.85,
-    pose: swing(0.55, 1.1),
+    pose: (t) => (t < 1.6 ? ['windup', Math.min(0.99, t / 0.5)] : ['idle', 0]),
     fx: (g) => [
-      { k: 'rayo', x0: g.head[0] - 6, y0: g.head[1] + 2, x1: g.heroes[1]!.x + 2, y1: g.e.feet - 14, a: a(g.t, 0.6, 0.9), seed: 26 },
+      {
+        k: 'rayo',
+        x0: RX(g),
+        y0: RY(g),
+        x1: g.heroes[1]!.x + 2,
+        y1: g.e.feet - 14,
+        a: a(g.t, 0.6, 0.9),
+        seed: 26,
+      },
     ],
   },
   'reina-fase': {
     quien: 'reina',
     dur: 3,
     shot: 0.7,
-    fx: (g) => [{ k: 'cripta', x: g.bx - 4, floor: g.e.feet, w: 34, t: g.t, f: fuerza(g.t, 0.2), seed: 27 }],
+    fx: (g) => [
+      { k: 'cripta', x: g.bx - 4, floor: g.e.feet, w: 34, t: g.t, f: fuerza(g.t, 0.2), seed: 27 },
+    ],
   },
   // ---- La dragona de la Corona Blanca.
   'dragona-aliento': {
     quien: 'dragona',
     dur: 3.2,
     shot: 1.3,
-    pose: (t) => (t < 0.5 ? ['windup', t / 0.5] : t < 1.9 ? ['strike', Math.min(0.99, (t - 0.5) / 1.4)] : ['idle', 0]),
+    pose: (t) =>
+      t < 0.5
+        ? ['windup', t / 0.5]
+        : t < 1.9
+          ? ['strike', Math.min(0.99, (t - 0.5) / 1.4)]
+          : ['idle', 0],
     fx: (g) => {
       const m = ART.dragona.breath!.mouths;
       const u = Math.min(0.99, Math.max(0, (g.t - 0.5) / 1.4));
       const mo = m[Math.floor(u * m.length)]!;
       const [ox, oy] = [g.bx - (mo.x - ART.dragona.foot), g.e.feet - (g.boss.img.h - 1) + mo.y];
       return [
-        { k: 'breath', kind: 'hielo', x: ox, y: oy, tx: g.heroes[1]!.x, ty: g.e.feet - 3, floor: g.e.feet, a: a(g.t, 0.5, 1.5), seed: 28 },
-        ...g.heroes.slice(0, 3).map(
-          (h, i): Fx => ({ k: 'escarcha', x: h.x, feet: g.e.feet, a: a(g.t, 0.8 + i * 0.1, 2.1), seed: 29 + i, spr: h }),
-        ),
+        {
+          k: 'breath',
+          kind: 'hielo',
+          x: ox,
+          y: oy,
+          tx: g.heroes[1]!.x,
+          ty: g.e.feet - 3,
+          floor: g.e.feet,
+          a: a(g.t, 0.5, 1.5),
+          seed: 28,
+        },
+        ...g.heroes.slice(0, 3).map((h, i): Fx => ({
+          k: 'escarcha',
+          x: h.x,
+          feet: g.e.feet,
+          a: a(g.t, 0.8 + i * 0.1, 2.1),
+          seed: 29 + i,
+          spr: h,
+        })),
       ];
     },
   },
@@ -309,7 +483,14 @@ const DEMOS: Record<string, Demo> = {
     shot: 0.9,
     pose: swing(0.5, 1.0),
     fx: (g) => [
-      { k: 'granizo', x0: g.heroes[3]!.x - 10, x1: g.heroes[0]!.x + 10, floor: g.e.feet, a: a(g.t, 0.45, 2.2), seed: 32 },
+      {
+        k: 'granizo',
+        x0: g.heroes[3]!.x - 10,
+        x1: g.heroes[0]!.x + 10,
+        floor: g.e.feet,
+        a: a(g.t, 0.45, 2.2),
+        seed: 32,
+      },
     ],
   },
   'dragona-ventisca': {
@@ -328,7 +509,7 @@ const DEMOS: Record<string, Demo> = {
     shot: 1.2,
     pose: (t) => (t < 2 ? ['windup', Math.min(0.99, t / 0.6)] : ['idle', 0]),
     fx: (g) => [
-      { k: 'invocar', x: g.bx - 34, top: 6, floor: g.e.feet + 2, a: a(g.t, 0.3, 1.8), seed: 35 },
+      { k: 'invocar', x: MX, top: 6, floor: g.e.feet + 2, a: a(g.t, 0.3, 1.8), seed: 35 },
     ],
     draw: (g) => {
       // El esqueleto caído se levanta: su caída al revés.
@@ -336,8 +517,8 @@ const DEMOS: Record<string, Demo> = {
       const u = Math.max(0, Math.min(0.999, 1 - a(g.t, 0.9, 0.9)));
       const img = tinted(foeFrame(art, 'down', u, g.t), g.l, g.lk);
       const feet = g.e.feet + 2 + (u > 0.9 ? 1 : 0);
-      if (u < 0.5) shadow(g.b, g.bx - 34, feet, 6);
-      put(g.b, img, g.bx - 34, feet, art.foot, img.h - 1, true);
+      if (u < 0.5) shadow(g.b, MX, feet, 6);
+      put(g.b, img, MX, feet, art.foot, img.h - 1, true);
     },
   },
   'invocar-agua': {
@@ -346,14 +527,14 @@ const DEMOS: Record<string, Demo> = {
     shot: 1.4,
     pose: (t) => (t < 2 ? ['windup', Math.min(0.99, t / 0.6)] : ['idle', 0]),
     fx: (g) => [
-      { k: 'invocar', x: g.bx - 30, top: 6, floor: g.e.feet + 2, a: a(g.t, 0.3, 1.9), seed: 36 },
-      { k: 'brota', x: g.bx - 30, floor: g.e.feet + 2, a: a(g.t, 0.5, 1.6), seed: 37, suelo: 'agua' },
+      { k: 'invocar', x: MX, top: 6, floor: g.e.feet + 2, a: a(g.t, 0.3, 1.9), seed: 36 },
+      { k: 'brota', x: MX, floor: g.e.feet + 2, a: a(g.t, 0.5, 1.6), seed: 37, suelo: 'agua' },
     ],
     draw: (g) => {
       const art = ART.ahogadito;
       const u = a(g.t, 0.8, 1.2);
       const img = tinted(foeFrame(art, 'idle', 0, g.t), g.l, g.lk);
-      asoma(g.b, img, g.bx - 30, g.e.feet + 2, art.foot, img.h - 1, true, u);
+      asoma(g.b, img, MX, g.e.feet + 2, art.foot, img.h - 1, true, u);
     },
   },
   'invocar-tierra': {
@@ -362,14 +543,14 @@ const DEMOS: Record<string, Demo> = {
     shot: 1.4,
     pose: (t) => (t < 2 ? ['windup', Math.min(0.99, t / 0.6)] : ['idle', 0]),
     fx: (g) => [
-      { k: 'invocar', x: g.bx - 34, top: 6, floor: g.e.feet + 2, a: a(g.t, 0.3, 1.9), seed: 38 },
-      { k: 'brota', x: g.bx - 34, floor: g.e.feet + 2, a: a(g.t, 0.45, 1.6), seed: 39, suelo: 'tierra' },
+      { k: 'invocar', x: MX, top: 6, floor: g.e.feet + 2, a: a(g.t, 0.3, 1.9), seed: 38 },
+      { k: 'brota', x: MX, floor: g.e.feet + 2, a: a(g.t, 0.45, 1.6), seed: 39, suelo: 'tierra' },
     ],
     draw: (g) => {
       const art = ART.esqueleto;
       const u = a(g.t, 0.8, 1.2);
       const img = tinted(foeFrame(art, 'idle', 0, g.t), g.l, g.lk);
-      asoma(g.b, img, g.bx - 34, g.e.feet + 2, art.foot, img.h - 1, true, u);
+      asoma(g.b, img, MX, g.e.feet + 2, art.foot, img.h - 1, true, u);
     },
   },
   // ---- La entrada y el final.
@@ -378,7 +559,17 @@ const DEMOS: Record<string, Demo> = {
     dur: 2.4,
     shot: 0.55,
     pose: (t) => (t < 0.3 ? ['idle', 0] : t < 1.3 ? ['windup', 0.99] : ['idle', 0]),
-    fx: (g) => [{ k: 'rugido', x: g.head[0] - 2, y: g.head[1] + 4, floor: g.e.feet, dir: -1, a: a(g.t, 0.35, 1.4), seed: 40 }],
+    fx: (g) => [
+      {
+        k: 'rugido',
+        x: g.head[0] - 2,
+        y: g.head[1] + 4,
+        floor: g.e.feet,
+        dir: -1,
+        a: a(g.t, 0.35, 1.4),
+        seed: 40,
+      },
+    ],
   },
   'final-rey': {
     quien: 'ahogado',
@@ -389,7 +580,11 @@ const DEMOS: Record<string, Demo> = {
     draw: (g) => {
       const art = ART.ahogado;
       const fall = a(g.t, 0.1, 1.2);
-      const img = tinted(foeFrame(art, fall < 1 ? 'down' : 'down', Math.min(0.6, Math.max(0, fall * 0.6)), g.t), g.l, g.lk);
+      const img = tinted(
+        foeFrame(art, fall < 1 ? 'down' : 'down', Math.min(0.6, Math.max(0, fall * 0.6)), g.t),
+        g.l,
+        g.lk,
+      );
       asoma(g.b, img, g.bx, g.e.feet, art.foot, img.h - 1, true, 1 - Math.max(0, a(g.t, 1.4, 1.8)));
     },
   },
@@ -403,18 +598,6 @@ function boxOf(s: Spr) {
     for (let x = 0; x < s.img.w; x++) if (s.img.data[y * s.img.w + x]! >>> 24) top = y;
   const oy = Math.round(s.feet - s.fy);
   return { x: ox + s.img.w / 2, y: oy + top, w: s.img.w * 0.8, h: s.img.h - top };
-}
-
-/** La cabeza: lo de más arriba en la mitad de delante (mira a la izquierda). */
-function headOf(s: Spr): [number, number] {
-  const ox = Math.round(s.left ? s.x - (s.img.w - 1 - s.fx) : s.x - s.fx);
-  const oy = Math.round(s.feet - s.fy);
-  for (let y = 0; y < s.img.h; y++)
-    for (let u = 0; u < s.img.w * 0.5; u++) {
-      const x = s.left ? s.img.w - 1 - u : u;
-      if (s.img.data[y * s.img.w + x]! >>> 24) return [ox + u, oy + y];
-    }
-  return [s.x, oy];
 }
 
 let cur: { demo: Demo; t: number; fx: Fx[] } | null = null;
@@ -431,9 +614,15 @@ Gente.prototype.draw = function (this: Gente, c: Parameters<Gente['draw']>[0]) {
   const boss: Spr = { img, x: bx, feet: e.feet, fx: art.foot, fy: img.h - 1, left: true };
   const heroes = crew.map((h, i): Spr => {
     const hh = heroOf(h);
-    return { img: tinted(fightSprites(hh.look, hh.marks).ready, l, lk), x: heroX(i), feet: e.feet, fx: 9, fy: FEET_Y };
+    return {
+      img: tinted(fightSprites(hh.look, hh.marks).ready, l, lk),
+      x: heroX(i),
+      feet: e.feet,
+      fx: 9,
+      fy: FEET_Y,
+    };
   });
-  const g: Geo = { e, t, l, lk, b, bx, boss, heroes, head: headOf(boss) };
+  const g: Geo = { e, t, l, lk, b, bx, boss, heroes, head: cabeza(boss) };
   if (!demo.hide) {
     shadow(b, bx, e.feet, art.big ? 10 : 6);
     put(b, img, bx, e.feet, art.foot, img.h - 1, true);
@@ -451,7 +640,8 @@ Gente.prototype.overlay = function (this: Gente, c: Parameters<Gente['overlay']>
 const FPS = 12;
 for (const [id, demo] of Object.entries(DEMOS)) {
   if (only.length && !only.includes(id)) continue;
-  const sitio = SITIO[demo.quien === 'esqueleto' || demo.quien === 'ahogadito' ? 'reina' : demo.quien]!;
+  const sitio =
+    SITIO[demo.quien === 'esqueleto' || demo.quien === 'ahogadito' ? 'reina' : demo.quien]!;
   const art = ART[demo.quien];
   const nada = new PixelBuffer(1, 1);
   const hueco: FoeArt = {

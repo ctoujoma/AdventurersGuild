@@ -9,7 +9,8 @@ import { PixelBuffer } from '../../art/pixel';
 import type { ExpWeather } from '../../core/model';
 import { drawAnimals } from './animales';
 import { buildCapas, type Capa } from './capas';
-import { biomaOf, type Bioma } from './bioma';
+import { biomaDe, type Bioma } from './bioma';
+import { drawCenizaAire, drawLugarFondo, drawVado } from './lugares';
 import { Nubes, drawMoon, drawStars, drawSun, skyBuffer } from './cielo';
 import type { Encuadre } from './encuadre';
 import { drawCamp, fireLight } from './fuego';
@@ -39,7 +40,7 @@ const WILD_STEPS = 24;
 const CLIMA_TAU = 6;
 /** Segundos del fundido entre un paisaje y el siguiente (al alejarse, mojarse o nevar). */
 const FADE = 1.6;
-const CLIMA_KEYS = ['rain', 'fog', 'cloud', 'snow', 'wind', 'dust', 'storm'] as const;
+const CLIMA_KEYS = ['rain', 'fog', 'cloud', 'snow', 'wind', 'dust', 'storm', 'ash'] as const;
 /** Bayer 4×4: el fundido por puntos, como se hace en pixel art. */
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const bayer = (x: number, y: number) => (BAYER[(y & 3) * 4 + (x & 3)]! + 0.5) / 16;
@@ -75,11 +76,18 @@ export class Visor {
   }
 
   /** Las capas a esta lejanía (en escalones, para no redibujar a cada momento). */
-  private layers(wild: number, seed: number, bio: Bioma, snow: number, rain: number): Capa[] {
+  private layers(
+    wild: number,
+    seed: number,
+    bio: Bioma,
+    snow: number,
+    rain: number,
+    lugar = '',
+  ): Capa[] {
     const w = Math.round(wild * WILD_STEPS) / WILD_STEPS;
     const sn = Math.round(snow * 4) / 4;
     const wet = rain > 0.05 ? 1 : 0;
-    const key = `${w}:${seed}:${bio.id}:${sn}:${wet}`;
+    const key = `${w}:${seed}:${bio.id}:${sn}:${wet}:${lugar}`;
     if (key !== this.capasKey) {
       // La primera vez, de golpe; luego, fundido desde lo que se veía.
       if (this.capasKey) {
@@ -94,8 +102,8 @@ export class Visor {
     return this.capas;
   }
 
-  private colorize(capas: Capa[], l: Luz, bio: Bioma): void {
-    const key = `${bio.id}:${l.hour.toFixed(1)}:${l.clima.fog.toFixed(2)}:${l.clima.cloud.toFixed(2)}:${l.clima.rain.toFixed(1)}:${(l.clima.dust ?? 0).toFixed(2)}:${(l.clima.storm ?? 0).toFixed(1)}`;
+  private colorize(capas: Capa[], l: Luz, bio: Bioma, lugar = ''): void {
+    const key = `${bio.id}:${lugar}:${(l.clima.ash ?? 0).toFixed(2)}:${l.hour.toFixed(1)}:${l.clima.fog.toFixed(2)}:${l.clima.cloud.toFixed(2)}:${l.clima.rain.toFixed(1)}:${(l.clima.dust ?? 0).toFixed(2)}:${(l.clima.storm ?? 0).toFixed(1)}`;
     if (key === this.colorKey) return;
     this.colorKey = key;
     for (const c of capas) {
@@ -121,6 +129,8 @@ export class Visor {
       m.day ?? 1,
       m.seed,
     );
+    // Los pinares quemados (pelea de jefe, con Beta): el aire, de ceniza.
+    if (m.lugar === 'quemado') clima.ash = 0.75;
     return luzAt(hour, clima);
   }
 
@@ -165,11 +175,11 @@ export class Visor {
       this.fade = Math.min(1, this.fade + dt / FADE);
       if (this.fade >= 1) this.prev = null;
     }
-    const bio = biomaOf(m.terrain);
-    const capas = this.layers(m.wild, this.seed, bio, l.clima.snow ?? 0, l.clima.rain);
-    this.colorize(capas, l, bio);
+    const bio = biomaDe(m);
+    const capas = this.layers(m.wild, this.seed, bio, l.clima.snow ?? 0, l.clima.rain, m.lugar);
+    this.colorize(capas, l, bio, m.lugar);
     // El cielo.
-    const sk = `${l.hour.toFixed(1)}:${l.clima.cloud.toFixed(1)}:${l.clima.rain.toFixed(1)}:${(l.clima.dust ?? 0).toFixed(1)}`;
+    const sk = `${l.hour.toFixed(1)}:${l.clima.cloud.toFixed(1)}:${l.clima.rain.toFixed(1)}:${(l.clima.dust ?? 0).toFixed(1)}:${(l.clima.ash ?? 0).toFixed(1)}`;
     if (sk !== this.skyKey || !this.sky) {
       this.skyKey = sk;
       this.sky = skyBuffer(e, l);
@@ -214,7 +224,9 @@ export class Visor {
     layer('cerca');
     drawAnimals(ctx, 'cerca');
     drawSucesoFondo(ctx);
+    drawLugarFondo(ctx, bio.ramps);
     layer('suelo');
+    drawVado(ctx, bio.ramps);
     drawVida(ctx);
     drawSuceso(ctx);
     drawMist(b, e, l, time, travel, 'cerca');
@@ -227,6 +239,7 @@ export class Visor {
     layer('copas');
     drawRays(ctx);
     this.lluvia.draw(b, l, time, travel);
+    if (m.lugar === 'quemado') drawCenizaAire(b, e, l, time, travel);
     this.aire.draw(b, l, time, travel, bio.id === 'sierra');
     if (fire) fireLight(ctx, fire);
     this.gente.overlay(ctx);
