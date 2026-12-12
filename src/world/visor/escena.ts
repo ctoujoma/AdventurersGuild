@@ -10,6 +10,7 @@ import type { ExpWeather } from '../../core/model';
 import { drawAnimals } from './animales';
 import { buildCapas, type Capa } from './capas';
 import { biomaDe, type Bioma } from './bioma';
+import { drawGruta, grutaLuz } from './gruta';
 import { drawCenizaAire, drawLugarFondo, drawVado } from './lugares';
 import { Nubes, drawMoon, drawStars, drawSun, skyBuffer } from './cielo';
 import type { Encuadre } from './encuadre';
@@ -170,10 +171,22 @@ export class Visor {
     const speed = WALK_SPEED * (hurt ? 0.75 : 1) * (m.hurry ? 1.5 : 1);
     if (walking) this.travel += dt * speed * (m.home ? -1 : 1);
     const travel = f.travel ?? this.travel;
-    const l = this.smoothed(this.luz(m, f), dt, !!f.weather);
+    const fuera = this.smoothed(this.luz(m, f), dt, !!f.weather);
+    // Dentro de una cueva (pelea de expedición, con Beta): su luz, la misma a cualquier hora.
+    const gruta = m.lugar === 'gruta';
+    const l = gruta ? grutaLuz(fuera) : fuera;
     if (this.fade < 1) {
       this.fade = Math.min(1, this.fade + dt / FADE);
       if (this.fade >= 1) this.prev = null;
+    }
+    if (gruta) {
+      const lk = luzKey(l);
+      const ctx = { b, e, l, lk, time, travel, m, capas: [], seed: this.seed, walking };
+      drawGruta(ctx, fuera);
+      if (m.mode !== 'camp') this.gente.draw(ctx);
+      this.gente.overlay(ctx);
+      if (this.gente.shake) shiftY(b, this.gente.shake);
+      return b;
     }
     const bio = biomaDe(m);
     const capas = this.layers(m.wild, this.seed, bio, l.clima.snow ?? 0, l.clima.rain, m.lugar);

@@ -9,10 +9,12 @@ import type { FoeArt } from '../../art/foes';
 import type { BossKind } from '../../data/bosses';
 
 /**
- * El sitio de un jefe cuando su bioma no lo tiene (con Beta, la pelea de jefe en el visor): los
- * pinares quemados de la loma de Ceniza, la boca de la cueva de la Sierpe y el vado de la bestia.
+ * Un sitio que el bioma no tiene, para una pelea (con Beta): los pinares quemados de la loma de
+ * Ceniza, la boca de la cueva de la Sierpe y el vado de la bestia (sus jefes); `gruta`, dentro de
+ * una cueva (la pelea al entrar en una cueva de una expedición; `gruta.ts`). `cueva` (pelear
+ * delante de la boca) vale también fuera de la sierra, por si hace falta.
  */
-export type Lugar = 'quemado' | 'cueva' | 'vado';
+export type Lugar = 'quemado' | 'cueva' | 'vado' | 'gruta';
 
 /** Lo que hacen ahora. */
 /** Lo que hacen: andar, pelear, acampar o esperar parados (un suceso, un jefe a la vista). */

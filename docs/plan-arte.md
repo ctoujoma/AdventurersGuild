@@ -536,8 +536,11 @@ npm run build`.
         en `data/enemigos.ts` solo para las fichas v2, Beta); no vuela.
   - [x] Tres fondos (`visor/lugares.ts`, `MarchNow.lugar`, solo con Beta): pinares quemados con
         tiempo de ceniza (jabalí), boca de cueva (sierpe) y el vado (bestia).
-  - [x] La cueva vale también para la pelea al entrar en una cueva de una expedición (la del
-        bioma); falta que el combate ponga `lugar: 'cueva'` en esa pelea (encargado al orquestador).
+  - [x] Dentro de una cueva (`visor/gruta.ts`, `lugar: 'gruta'`; usuario): la pelea al entrar en
+        una cueva de una expedición, con el interior en vez del paisaje (techo con estalactitas,
+        pared, galería, haz de luz por la boca, gotas). Falta que el combate ponga `lugar: 'gruta'` en
+        esa pelea. Pelear delante de la boca (`cueva`, en cualquier bioma) queda apuntado por si hay
+        caso de uso.
   - [ ] Poses sin hoja: escarbar (jabalí), alzar los brazos (Rey), rugido (todos), conjurar (Reina).
   - [ ] En el móvil, la sierpe y la dragona se salen por la derecha (colocación de `gente.ts`).
   - [ ] Opcional: la entrada de la cripta.

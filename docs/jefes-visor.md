@@ -70,8 +70,8 @@ la fase es «¡Ventisca!» y su área nueva, «Granizo» (`data/enemigos.ts`, so
 
 ## Los fondos de los jefes
 
-`MarchNow.lugar` (`'quemado' | 'cueva' | 'vado'`, en `marcha.ts`) cambia el fondo. **Solo lo pone
-la pelea del jefe con Beta**: sin él, el visor no cambia nada.
+`MarchNow.lugar` (`'quemado' | 'cueva' | 'vado' | 'gruta'`, en `marcha.ts`) cambia el fondo. **Solo lo pone
+una pelea con Beta** (la del jefe o la de la cueva): sin él, el visor no cambia nada.
 
 | Lugar | Jefe | Qué es |
 | --- | --- | --- |
@@ -82,12 +82,24 @@ la pelea del jefe con Beta**: sin él, el visor no cambia nada.
 `lugares.ts` lo pinta todo; `escena.ts` solo lo llama.
 
 Son **solo para la escena de su jefe** (usuario, 12 de diciembre): los paisajes de los rumbos de las
-expediciones no cambian. **Excepción, la cueva:** si en una expedición sale una pelea por entrar en
-una cueva (`cueva.entrar` en `core/expedition.ts`, al fallar), esa pelea va delante de la cueva.
-El dibujo ya está: con `lugar: 'cueva'`, en la sierra sale la boca grande y en el bosque, las
-marismas y las ruinas, la cueva de los sucesos de su bioma (`cuevaPieza`). Falta que el núcleo
-diga que la pelea viene de la cueva y que quien arma `MarchNow` ponga `lugar: 'cueva'` (fotos en
-`capturas/jefes-visor/cueva-expedicion/`).
+expediciones no cambian.
+
+### Dentro de una cueva (`gruta`)
+
+Si en una expedición sale una pelea por entrar en una cueva (`cueva.entrar` en `core/expedition.ts`,
+al fallar), esa pelea es **dentro de la cueva** (usuario): con `lugar: 'gruta'`, el visor cambia el
+cielo y el paisaje por el interior (`gruta.ts`). Lleva el techo con estalactitas, la pared con su
+relieve, la galería que sigue a oscuras, dos columnas y el suelo con losas y un charco. La luz de
+fuera entra por la boca (detrás del grupo, por donde han entrado) en un haz, del color de la hora;
+caen gotas y flota polvo en el haz. La cueva tiene su propia luz, oscura y fría a cualquier hora
+(`grutaLuz`: los muñecos y los efectos se tiñen con ella). Es igual en todos los biomas.
+
+Falta que el núcleo diga que la pelea viene de la cueva y que quien arma `MarchNow` ponga
+`lugar: 'gruta'` (fotos en `capturas/jefes-visor/gruta/`, de día y de noche, y un GIF).
+
+**Apuntado, por si hay caso de uso:** `lugar: 'cueva'` (pelear **delante** de la boca) vale en
+cualquier bioma: en la sierra, la boca grande; en el bosque, las marismas y las ruinas, la cueva de
+los sucesos (`cuevaPieza`). Fotos en `capturas/jefes-visor/cueva-delante/`.
 
 ## Lo que falta o hay que mirar
 
