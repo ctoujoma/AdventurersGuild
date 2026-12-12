@@ -84,8 +84,12 @@ const LEFTOVER = 45;
 /** Ratas a la vista como mucho (si faltan más toques, entra otra al irse una). */
 const MAX_RATS = 4;
 const THIEF_SPEED = 9;
-/** El nocturno, entrando a hurtadillas por el patio hasta su sala. */
+/**
+ * El nocturno, entrando a hurtadillas por el patio hasta su sala; si el camino es largo para el
+ * rato que dura, más deprisa (hasta `SNEAK_MAX`), para que llegue a la sala en la primera mitad.
+ */
 const SNEAK_SPEED = 26;
+const SNEAK_MAX = 60;
 /** Un incidente que empezó hace menos de esto (s de reloj) aún se ve llegar. */
 const FRESH = 4;
 /**
@@ -125,6 +129,8 @@ interface Actor {
   ttl?: number;
   /** Huyendo con el botín: se le caen monedas. */
   drops?: boolean;
+  /** Entrando a hurtadillas: a qué velocidad (el nocturno, según lo que le queda de camino). */
+  sneak?: number;
   /** Huyendo por la casa: los puntos que le quedan (con su planta y su profundidad). */
   route?: { x: number; y: number; level: number; z: number }[];
   /** Planta en la que está, si ha salido de la sala de su incidente. */
@@ -220,6 +226,8 @@ export class IncidentArt {
    * para que el de guardia salga a por él.
    */
   onBlock?: (x: number, level: number, to: { x: number; floor: number }) => void;
+  /** El nocturno ha llegado a su sala (id del incidente): ahí empieza su plazo (acción `thiefIn`). */
+  onThiefIn?: (id: string) => void;
 
   constructor(
     shared: Shared,
@@ -283,7 +291,15 @@ export class IncidentArt {
       const known = this.shows.get(key);
       if (!known) {
         const fresh = !!clock && w.inc.from !== undefined && clock.secs - w.inc.from < FRESH;
-        const s = this.build(key, w.inc.kind, w.r, w.floor, w.level, w.inc.taps, fresh);
+        // El rato que tiene para llegar (s de reloj): si aún entra, antes de que se le dé por
+        // llegado (con margen); si ya cuenta su plazo, en la primera mitad.
+        const left =
+          !clock || !fresh
+            ? 0
+            : w.inc.entering && w.inc.from !== undefined
+              ? (w.inc.from - clock.secs) * 0.6
+              : ((w.inc.until ?? clock.secs + 60) - clock.secs) / 2;
+        const s = this.build(key, w.inc.kind, w.r, w.floor, w.level, w.inc.taps, left);
         s.id = w.inc.id;
         s.day = clock?.day;
         s.until = w.inc.until;
@@ -294,6 +310,10 @@ export class IncidentArt {
       if (known.kind === 'ratas' && w.inc.taps !== undefined && known.taps !== undefined)
         for (let i = w.inc.taps; i < known.taps; i++) this.scare(known);
       known.taps = w.inc.taps;
+      // Ya se le da por llegado (la escena va lenta) y aún anda: corre a su sala.
+      const a0 = known.actors[0];
+      if (known.kind === 'nocturno' && !w.inc.entering && a0?.route && !a0.flee)
+        a0.sneak = SNEAK_MAX * 1.5;
       if (w.inc.duel) known.duelWon = w.inc.duel.won;
     }
   }
@@ -706,7 +726,7 @@ export class IncidentArt {
    * El nocturno entra: del camino (fuera, en el patio) a su sala. Por el patio, por delante de las
    * matas (`YARD_FRONT`), hasta la puerta.
    */
-  private sneakIn(s: Show, a: Actor): void {
+  private sneakIn(s: Show, a: Actor, secs: number): void {
     const start = outside();
     const pts = this.walkway(start, { x: a.x, floor: s.level }, a.z);
     if (!pts || !this.L) return;
@@ -717,6 +737,13 @@ export class IncidentArt {
     a.level = 0;
     a.z = YARD_FRONT;
     a.route = [{ x: start.x, y: floorY(0), level: 0, z: a.z }, ...pts];
+    let len = 0;
+    let p = { x: a.x, y: a.bottom };
+    for (const q of a.route) {
+      len += Math.hypot(q.x - p.x, q.y - p.y);
+      p = q;
+    }
+    a.sneak = Math.min(SNEAK_MAX, Math.max(SNEAK_SPEED, len / Math.max(1, secs)));
   }
 
   /** Le pillan: estrellas de la pelea y el botín que vuelve (monedas que saltan). */
@@ -978,7 +1005,8 @@ export class IncidentArt {
     floor: number,
     level: number,
     taps?: number,
-    fresh = false,
+    /** Recién llegado (s que le quedan, si se le ve entrar; si no, 0). */
+    fresh = 0,
   ): Show {
     const s: Show = { key, kind, r, floor, level, actors: [], timer: 0, beat: 0, n: 0, taps };
     const mid = r.x + r.w / 2;
@@ -1016,7 +1044,7 @@ export class IncidentArt {
         const a = this.figure(this.strip('nocturno', nightThiefStrip), r.x + 20, floor, FRONT + 2);
         a.tx = r.x + r.w - 20;
         // Recién llegado: entra desde el camino, por el patio y la puerta, hasta su sala.
-        if (fresh) this.sneakIn(s, a);
+        if (fresh > 0) this.sneakIn(s, a, fresh);
         A.push(a);
         this.lanternGlow ??= lanternGlowStrip();
         s.lamp = this.actor(
@@ -1141,10 +1169,11 @@ export class IncidentArt {
         const f = s.fight;
         // Aún entrando: a hurtadillas por su camino; al llegar, ya en su sala.
         if (a.route && !a.flee) {
-          if (!this.follow(a, SNEAK_SPEED * dt)) {
+          if (!this.follow(a, (a.sneak ?? SNEAK_SPEED) * dt)) {
             a.route = undefined;
             a.level = undefined;
             a.z = FRONT + 2;
+            if (s.id) this.onThiefIn?.(s.id);
           }
           break;
         }

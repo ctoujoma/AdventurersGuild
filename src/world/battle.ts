@@ -1419,8 +1419,12 @@ export class Battle {
     if (w) this.number(w.id, w.text, { color: w.color, word: true });
     switch (e.kind) {
       case 'hit':
-        this.flashHit(e.to, e.crit);
-        if (e.crit && !isHero(e.to)) this.sound(CRIT_SOUND.name, CRIT_SOUND.volume);
+        this.flashHit(e.to, e.crit || !!e.counter);
+        if ((e.crit || e.counter) && !isHero(e.to)) this.sound(CRIT_SOUND.name, CRIT_SOUND.volume);
+        break;
+      // Desde T3.2 (v2): la respuesta que rompe una intención (lo que se ve, marcas y botones, es T3.3).
+      case 'answer':
+        this.sound('thud', 0.9);
         break;
       case 'heal':
         this.sound('holy', 0.6);

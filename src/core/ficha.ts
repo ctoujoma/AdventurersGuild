@@ -11,7 +11,7 @@
  *   rasgos, moral, armería y bonos de los complementos suman a una habilidad pasa a la pelea así:
  *   Combate, golpe; Supervivencia, vida; Arcano, Mente; Trampas, crítico.
  * - **Equipo por ranura** (U6): arma, golpe según cuánto use la clase la habilidad de sus bonos
- *   (`skillUse`); cuerpo, defensa y vida (coraza y escudo estorban al pícaro, a la maga y al
+ *   (`skillUse`; los de Supervivencia, a vida por la tabla); cuerpo, defensa y vida (coraza y escudo estorban al pícaro, a la maga y al
  *   explorador: pegan algo más despacio); complemento, su efecto y sus bonos por la tabla.
  * - **Efectos del equipo, uno en todas partes** (U4; ids de siempre, que están en las partidas):
  *   Bloqueo (`guard`, −15 % del daño), Suerte (`luck`, como el afortunado: el golpe que le
@@ -42,6 +42,7 @@ import {
   type SkillId,
 } from './party';
 import { ABILITIES, type AbilityId, type Unit } from './fight';
+import { PASIVA, kitDe, type AtaqueId, type PasivaId, type RespuestaId } from './clases';
 
 /** Uno del grupo, para lo que vale para todos (el gafe y el Amparo). */
 type Companion = Pick<Member, 'traits' | 'perks'> & { worn?: Gear };
@@ -66,7 +67,10 @@ export interface Ficha {
   cool: number;
   /** Probabilidad de esquivar un golpe (aparte de los fallos de todos, `MISS`). */
   dodge: number;
-  /** Probabilidad de que tras un golpe quede la ocasión de crítico (`CRIT_OPEN` en la v1). */
+  /**
+   * Crítico (Destreza y Trampas). Hasta T3.1, la ocasión de crítico tras un golpe; desde T3.2
+   * (CB7), lo que pega de más su contraataque (`RESPUESTA.counter` + esto).
+   */
   crit: number;
   /** Parte del daño que se quita (Bloqueo, `guard`). */
   guard: number;
@@ -82,6 +86,17 @@ export interface Ficha {
   miss: number;
   ranged: boolean;
   ability: AbilityId;
+  /** Desde T3.2 (`core/clases.ts`): su pasiva, su respuesta y lo que da la pasiva. */
+  pasiva: PasivaId;
+  response: RespuestaId;
+  /** Aguanta (guerrero): la parte de cada golpe que se quita (además del Bloqueo, `guard`). */
+  aguanta: number;
+  /** Área (mago): lo que salpica su golpe a los demás. */
+  splash: number;
+  /** Cura (clérigo): lo que multiplica sus curas. */
+  care: number;
+  /** De lejos (explorador): su golpe no falla. */
+  sure: boolean;
 }
 
 const ABILITY_OF: Record<ClassId, AbilityId> = {
@@ -166,6 +181,9 @@ export const FICHA = {
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
+/** Los bonos de un arma que no son de golpe: van por la tabla (Supervivencia, a vida; T2.4). */
+const VIDA_EN_ARMA: readonly SkillId[] = ['Supervivencia'];
+
 /** Lo que da una pieza (bonos y mejoras, sin contar su efecto). */
 const powerOf = (it: Item) => gearPower(it) - (it.perk ? 1 : 0);
 
@@ -219,11 +237,17 @@ export function combatStats(
   const arma = worn?.arma;
   if (arma) {
     // Con aptitud: cada bono, por lo que la clase usa su habilidad (la mejora va con el principal).
-    const entries = Object.entries(arma.bonus ?? {}) as [SkillId, number][];
-    const main = entries[0]?.[0];
+    // Los de Supervivencia no son de golpe: van por la tabla, a vida (T2.4: la espada de soldado
+    // no hace pegar más por ser de caminante).
+    const entries = (Object.entries(arma.bonus ?? {}) as [SkillId, number][]).map(
+      ([sk, n], i): [SkillId, number] => [sk, n + (i === 0 ? (arma.plus ?? 0) : 0)],
+    );
+    for (const [sk, n] of entries) if (VIDA_EN_ARMA.includes(sk)) pts[sk] += n;
+    const golpe = entries.filter(([sk]) => !VIDA_EN_ARMA.includes(sk));
+    const main = golpe[0]?.[0];
     const fit = main ? skillUse(c, main) : 1;
-    const pow = entries.reduce(
-      (a, [sk, n], i) => a + (n + (i === 0 ? (arma.plus ?? 0) : 0)) * skillUse(c, sk),
+    const pow = golpe.reduce(
+      (a, [sk, n]) => a + n * skillUse(c, sk),
       entries.length ? 0 : (arma.plus ?? 0),
     );
     atk += F.arma * fit + F.armaPow * pow;
@@ -265,6 +289,9 @@ export function combatStats(
     party.some((m) => m.traits.some((t) => t.id === 'gafe')) &&
     !party.some((m) => m.perks?.includes('ward') || gearList(m).some((i) => i.perk === 'ward')) &&
     !perks.has('ward');
+  // La pasiva de su clase (T3.2): Aguanta, Esquiva, Área, Cura o De lejos.
+  const kit = kitDe(c, h.lvl, elegido(h));
+  if (kit.pasiva === 'esquiva') dodge += PASIVA.esquiva;
   dodge = Math.max(0, dodge);
   const every = Math.round(F.every[c] * rate * 100) / 100;
   const startAt = first ? 0 : Math.max(F.firstMin, F.first - F.firstD * (de - 5));
@@ -283,8 +310,39 @@ export function combatStats(
     luck,
     miss: jinxed ? F.gafe : 0,
     ranged: c === 'mago' || c === 'explorador',
-    ability: ABILITY_OF[c],
+    ability: kit.ataque,
+    pasiva: kit.pasiva,
+    response: kit.respuesta,
+    aguanta: kit.pasiva === 'aguanta' ? PASIVA.aguanta : 0,
+    splash: kit.pasiva === 'area' ? PASIVA.area : 0,
+    care: kit.pasiva === 'cura' ? PASIVA.cura : 1,
+    sure: kit.pasiva === 'lejos',
   };
+}
+
+/**
+ * Lo que ha elegido llevar un héroe de su abanico (CB9; el editor es de F4): por ahora nada, así que
+ * lleva lo primero de su clase.
+ */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const elegido = (_h: Member): { ataque?: AtaqueId; respuesta?: RespuestaId } => ({});
+
+/**
+ * El gafe oculto se descubre tras su primera pelea con el motor nuevo (T2.4, solo desde la v2: con
+ * Beta): en ella hace fallar a todo su grupo, y un malus que no se ve frustra. Los encargos ya
+ * descubren cualquier rasgo oculto al volver (`core/resolve.ts`). Muta los rasgos; devuelve a
+ * quienes se les ha descubierto.
+ */
+export function descubreGafe<T extends Pick<Member, 'traits'>>(
+  heroes: readonly T[],
+  engine: number,
+): T[] {
+  if (engine < 2) return [];
+  return heroes.filter((h) => {
+    const g = h.traits.find((t) => t.id === 'gafe' && t.hidden);
+    if (g) g.hidden = false;
+    return !!g;
+  });
 }
 
 /**
@@ -316,10 +374,17 @@ export function heroUnit(
     dodge: f.dodge,
     crit: f.crit,
     mind: f.mind,
-    ...(f.guard ? { shield: f.guard } : {}),
+    // El Bloqueo y, el guerrero, Aguanta (su pasiva): cada uno quita su parte.
+    ...(f.guard || f.aguanta ? { shield: 1 - (1 - f.guard) * (1 - f.aguanta) } : {}),
     ...(f.brace ? { brace: f.brace } : {}),
     ...(f.luck ? { luck: f.luck } : {}),
     ...(f.miss ? { miss: f.miss } : {}),
+    // Desde T3.2: su respuesta (lista desde el principio) y sus pasivas.
+    response: f.response,
+    rcharge: 0,
+    ...(f.splash ? { splash: f.splash } : {}),
+    ...(f.care !== 1 ? { care: f.care } : {}),
+    ...(f.sure ? { sure: true } : {}),
   };
 }
 

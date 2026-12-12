@@ -18,12 +18,12 @@ rasgos:
     m: "Lucky"
     f: "Lucky"
     desc: "Rerolls one failed roll per quest."
-    beta: "Once per outing escapes the worst: rerolls a failed test or, in a fight, the blow that would drop them leaves them standing."
+    beta: "Escapes the worst: in every fight, once, the blow that would drop them leaves them at 1 health; on every quest, rerolls a failed test."
   gafe:
     m: "Jinxed"
     f: "Jinxed"
     desc: "Slightly worsens every roll of the party."
-    beta: "Their party fails more: worse rolls on quests and more misses in a fight. Ward cancels it."
+    beta: "Their party fails more: worse rolls on quests and {fallo} % more misses in a fight, for everyone (themselves included). Ward on anyone in the party cancels it."
   bebedor:
     m: "Hard-drinking"
     f: "Hard-drinking"

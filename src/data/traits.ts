@@ -106,6 +106,7 @@ export function traitDesc(id: TraitId): string {
     golpe1: numero(FICHA.tabla.Combate),
     vida: numero(2 * FICHA.tabla.Supervivencia),
     mente: numero(200 * FICHA.tabla.Arcano),
+    fallo: numero(100 * FICHA.gafe),
   });
 }
 

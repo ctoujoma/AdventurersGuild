@@ -904,6 +904,7 @@ export class RoomScene {
     };
     this.crowd.onArrive = (id, room) => this.cb.onArrive?.(id, room);
     this.incidents.onBlock = (x, level, to) => this.crowd.chase(x, level, to);
+    this.incidents.onThiefIn = (id) => this.cb.onThiefIn?.(id);
     this.bindInput();
   }
 
@@ -1136,8 +1137,15 @@ export class RoomScene {
         if (h.crit && h.from === d.who) this.cb.onSound?.(CRIT_SOUND.name, CRIT_SOUND.volume);
       }
       hit(hero.x, beat);
-      // En guardia mientras el ladrón siga ahí (hasta que el núcleo cierra el incidente).
-      this.crowd.guardUp(d.who, dir);
+      // Si gana el héroe: al acabar, lo celebra dando saltos donde está (el ladrón cae en cuanto
+      // el núcleo cierra el incidente). Si no, en guardia mientras el ladrón siga ahí.
+      if (d.won && now >= d.end) {
+        if (!this.duelSeen.has(`${key}#fin`)) {
+          this.duelSeen.add(`${key}#fin`);
+          this.crowd.cheerHere([d.who]);
+          this.cb.onSound?.('cheer', 0.6);
+        }
+      } else this.crowd.guardUp(d.who, dir);
       this.duelShown.set(key, past.length);
       // Si gana el ladrón: el héroe se queda doblado un momento y él se va corriendo (sin que le
       // persigan, ver `IncidentArt.leave`).
@@ -2269,6 +2277,16 @@ export class RoomScene {
   payPoint(): Point | null {
     const p = this.layout ? focusPoint(this.layout, 'barra') : null;
     return p ? this.camera.toScreen(p.x - 30, p.y + 5) : null;
+  }
+
+  /** Los que vuelven de un encargo esperan fuera hasta que se lea su informe (ver `letIn`). */
+  keepOut(ids: readonly string[]): void {
+    this.crowd.keepOut(ids);
+  }
+
+  /** Ya entran: por el camino y el patio hasta la puerta. */
+  letIn(ids: readonly string[]): void {
+    this.crowd.letIn(ids);
   }
 
   /** Ronda en la barra: notas y monedas, y los que se dan (`ids`) lo celebran dando saltos. */
@@ -6526,7 +6544,7 @@ export class RoomScene {
    * o lo de la sala.
    */
   private goalIconFor(id: string, room: Room): GoalIcon {
-    const inc = this.model?.incidents?.find((i) => i.room === room.id);
+    const inc = this.model?.incidents?.find((i) => i.room === room.id && !i.entering);
     const how = inc ? INCIDENTS[inc.kind].how : null;
     const worker = !!this.model?.heroes.find((h) => h.id === id)?.staff;
     return goalIcon(room.type, { incident: how === 'heroe' || how === 'alguien', worker });

@@ -7,6 +7,7 @@ import {
   desglose,
   fichaVisible,
   piezaDa,
+  repetidos,
   atributoSirve,
   subeEnPelea,
   valorPapel,
@@ -171,5 +172,28 @@ describe('la ficha que ve el jugador (T2.3)', () => {
     expect(s.max).toBe(2);
     expect(s.atk).toBeCloseTo(0.8, 5);
     expect(s.def).toBeUndefined();
+  });
+
+  it('dos piezas con el mismo efecto no se suman: se avisa de la nueva (T2.4)', () => {
+    const capa = item('Capa de explorador');
+    const ganzuas = item('Ganzúas de sombra');
+    const botas = item('Botas de siete leguas');
+    const amuleto = item('Amuleto de hueso');
+    // Ponerse unas ganzúas con Alerta llevando la capa con Alerta: avisa, con la capa.
+    expect(repetidos({ cuerpo: capa }, { cuerpo: capa, complemento: ganzuas })).toEqual([
+      { perk: 'ambush', item: ganzuas, ya: capa },
+    ]);
+    // Cambiar unas botas con Alerta por otras: no repite (es la misma ranura).
+    expect(repetidos({ complemento: botas }, { complemento: ganzuas })).toEqual([]);
+    // Otro efecto, o nada nuevo: sin aviso.
+    expect(repetidos({ cuerpo: capa }, { cuerpo: capa, complemento: amuleto })).toEqual([]);
+    expect(
+      repetidos({ cuerpo: capa, complemento: ganzuas }, { cuerpo: capa, complemento: ganzuas }),
+    ).toEqual([]);
+    // Dos piezas nuevas con el mismo efecto: se avisa una vez.
+    expect(repetidos({}, { cuerpo: capa, complemento: ganzuas })).toHaveLength(1);
+    // Y de verdad no se suma: la ficha es la misma.
+    const h = telmo();
+    expect(comparar(h, { cuerpo: capa }, { cuerpo: capa, complemento: ganzuas }).gana).toEqual([]);
   });
 });

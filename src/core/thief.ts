@@ -11,6 +11,7 @@ import {
   NIGHT_THIEF_EVERY,
   NIGHT_THIEF_FROM,
   NIGHT_THIEF_MIN,
+  NIGHT_THIEF_WALK,
 } from './balance';
 import type { GameState, Incident } from './model';
 import type { NightEvent } from './night';
@@ -23,17 +24,21 @@ export function thiefRoom(s: GameState): string | null {
   return ok('tesoro') ?? ok('recibidor');
 }
 
-/** Entra ahora (o, si aún no es de noche, a la hora del suceso). Muta `s` (ya copiado). */
+/**
+ * Entra ahora (o, si aún no es de noche, a la hora del suceso): cruza el patio y la casa y, al
+ * llegar a su sala, empieza su plazo (`entering`). Muta `s` (ya copiado).
+ */
 export function startThief(s: GameState): Incident | null {
   const room = thiefRoom(s);
   if (!room) return null;
-  const from = Math.max(s.clock ?? 0, NIGHT_ROLL * DAY_SECONDS);
+  const from = Math.max(s.clock ?? 0, NIGHT_ROLL * DAY_SECONDS) + NIGHT_THIEF_WALK;
   const inc: Incident = {
     id: `inc${s.uid++}`,
     kind: 'nocturno',
     room,
     from,
     until: from + INCIDENTS.nocturno.secs,
+    entering: true,
   };
   s.incidents = [...(s.incidents ?? []), inc];
   return inc;

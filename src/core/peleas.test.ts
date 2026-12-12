@@ -37,6 +37,7 @@ import {
   setupCombat,
   type CombatEvent,
   type CombatSetup,
+  type HeroChoices,
   type Order,
 } from './combat';
 import { newGame } from './game';
@@ -177,8 +178,33 @@ const once = new Set<string>();
 interface Player {
   target?: boolean;
   skill?: boolean;
+  /** Las de la v1 (cubrirse y el rombo de crítico): solo en sus peleas congeladas. */
   cover?: boolean;
   crit?: boolean;
+  /** Desde T3.2 (v2): responde a la intención que su respuesta para, un rato después del aviso. */
+  respond?: boolean;
+}
+
+/**
+ * Responde con el primero que puede parar la intención que hay, ocho pasos tras el último aviso
+ * (`intent`); y de vez en cuando sin nada que parar (no vale, salvo las que van sin intención).
+ */
+function respond(
+  us: readonly { id: string }[],
+  step: number,
+  last: number,
+  choices: ((id: string) => HeroChoices) | undefined,
+  order: (who: string) => boolean,
+): void {
+  if (!choices) return;
+  for (const u of us) {
+    const r = choices(u.id).respuesta;
+    if (!r?.ready) continue;
+    if ((last >= 0 && step - last >= 8 && r.para.length) || step % 61 === 0) {
+      order(u.id);
+      return;
+    }
+  }
 }
 
 /** Arma una pelea con un motor (`orders`: las de una ya jugada; `auto`: sin jugador). */
@@ -210,6 +236,11 @@ function playCombat(setup: CombatSetup, p: Player, make: Make): CombatRun {
     if (p.crit)
       for (const u of hs)
         if (u.critOpen && !u.critTaken && c.step % 2 === 0) c.order({ who: u.id, kind: 'crit' });
+    if (p.respond) {
+      let last = -1;
+      for (const e of c.events) if (e.kind === 'intent') last = e.step;
+      respond(hs, c.step, last, c.choices?.bind(c), (who) => c.order({ who, kind: 'respond' }));
+    }
     c.tick();
   }
   return c;
@@ -238,6 +269,7 @@ interface RaidPlayer {
   skill?: boolean;
   crit?: boolean;
   cover?: boolean;
+  respond?: boolean;
 }
 
 function playAssault(setup: AssaultSetup, state: number, p: RaidPlayer): AssaultRun {
@@ -267,6 +299,11 @@ function playAssault(setup: AssaultSetup, state: number, p: RaidPlayer): Assault
     if (p.crit)
       for (const d of ds)
         if (d.critOpen && !d.critTaken && a.step % 2 === 0) a.order({ kind: 'crit', who: d.id });
+    if (p.respond) {
+      let last = -1;
+      for (const e of a.log) if (e.kind === 'intent') last = Math.round(e.t / 0.1);
+      respond(ds, a.step, last, a.choices?.bind(a), (who) => a.order({ kind: 'respond', who }));
+    }
     a.tick();
   }
   return a;
@@ -403,11 +440,10 @@ function combatCases(): Omit<CombatCase, 'expect'>[] {
   const players: [string, CombatCase['mode'], Player?][] = [
     ['auto', 'auto'],
     ['idle', 'idle'],
-    ['todo', 'player', { target: true, skill: true, cover: true, crit: true }],
+    ['todo', 'player', { target: true, skill: true, respond: true }],
     ['blanco', 'player', { target: true }],
     ['habilidad', 'player', { skill: true }],
-    ['cubrirse', 'player', { cover: true }],
-    ['critico', 'player', { crit: true }],
+    ['responder', 'player', { respond: true }],
   ];
   const out: Omit<CombatCase, 'expect'>[] = [];
   parties.forEach(([pname, classes, rank], i) => {
@@ -441,11 +477,10 @@ function assaultCases(): Omit<AssaultCase, 'expect'>[] {
     edit?.(setup);
     const players: [string, RaidPlayer?][] = [
       ['solos', undefined],
-      ['todo', { move: true, target: true, skill: true, crit: true, cover: true }],
-      ['cubrirse', { cover: true }],
+      ['todo', { move: true, target: true, skill: true, respond: true }],
+      ['responder', { respond: true }],
       ['mover', { move: true }],
       ['blanco y habilidad', { target: true, skill: true }],
-      ['critico', { crit: true }],
     ];
     for (const [pname, player] of setup.defenders.length ? players : players.slice(0, 1))
       out.push({ name: `${name} (${pname})`, setup: saveSetup(setup), rng: rng.save(), player });
@@ -601,7 +636,7 @@ describe(`peleas de referencia: jefes (motor en uso, v${ENGINE})`, () => {
   it('hay de todo: sin jugador, con jugador quieto y con cada tipo de orden', () => {
     expect(fx.combats.length).toBeGreaterThanOrEqual(60);
     const kinds = new Set(fx.combats.flatMap((c) => c.expect.orders.map((o) => o.kind)));
-    expect([...kinds].sort()).toEqual(['cover', 'crit', 'skill', 'target']);
+    expect([...kinds].sort()).toEqual(['respond', 'skill', 'target']);
     expect(fx.combats.some((c) => c.expect.result!.won)).toBe(true);
     expect(fx.combats.some((c) => !c.expect.result!.won)).toBe(true);
   });
@@ -625,7 +660,7 @@ describe('peleas de referencia: asaltos', () => {
   it('hay de todo: sin órdenes y con cada tipo de orden', () => {
     expect(fx.assaults.length).toBeGreaterThanOrEqual(30);
     const kinds = new Set(fx.assaults.flatMap((c) => c.expect.orders.map((o) => o.kind)));
-    expect([...kinds].sort()).toEqual(['cover', 'crit', 'move', 'skill', 'target']);
+    expect([...kinds].sort()).toEqual(['move', 'respond', 'skill', 'target']);
     expect(fx.assaults.some((c) => c.expect.result.escaped === 0)).toBe(true);
     expect(fx.assaults.some((c) => c.expect.result.stolen > 0)).toBe(true);
   });

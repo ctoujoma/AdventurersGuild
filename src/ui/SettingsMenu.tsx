@@ -36,7 +36,7 @@ const CHEATS: { kind: Cheat; label: string }[] = [
   { kind: 'asalto', label: t('pantallas.settingsmenu.asalto_esta_noche') },
   { kind: 'historia', label: t('pantallas.settingsmenu.avanzar_historia') },
   { kind: 'forastero', label: t('pantallas.settingsmenu.forastero_de_la_tormenta') },
-  { kind: 'ladronNoche', label: t('pantallas.settingsmenu.ladron_nocturno') },
+  { kind: 'ladron', label: t('pantallas.settingsmenu.ladron') },
   { kind: 'mensajero', label: t('pantallas.settingsmenu.mensajero_tardio') },
   { kind: 'pesadilla', label: t('pantallas.settingsmenu.pesadilla') },
   { kind: 'gato', label: t('pantallas.settingsmenu.gato_cazador') },

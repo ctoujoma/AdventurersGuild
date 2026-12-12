@@ -9,6 +9,9 @@
  */
 import { hpOf } from './health';
 import { BOSSES, type BossKind } from '../data/bosses';
+import { foeDef, minionFoe, type FoeDef, type FoeId } from '../data/enemigos';
+import { SUMMON_ATK, SUMMON_HP } from './movimientos';
+import type { MinionKind } from '../data/rivales';
 import {
   Fight,
   STEP,
@@ -35,9 +38,11 @@ export {
   CRIT,
   CRIT_MULT,
   CRIT_OPEN,
+  IA_HEROES,
   STEP,
   WARN,
   type AbilityId,
+  type HeroChoices,
   type Unit,
 } from './fight';
 export { combatStats, heroUnit } from './ficha';
@@ -159,19 +164,22 @@ export function foeUnits(boss: BossKind, diff: number, n: number, roll = 0.5): U
   const T = tune();
   const k = 0.7 + 0.15 * n;
   const temple = T.v2 ? 1 + T.spread * (2 * roll - 1) : 1;
+  // Desde la v2 (T3.1), las cifras y los movimientos salen de su ficha (`data/enemigos.ts`).
+  const fd = T.v2 ? foeDef(boss) : undefined;
+  const md = T.v2 ? foeDef(minionFoe(b.minion)) : undefined;
   const out: Unit[] = [
     {
       id: 'jefe',
       side: 'e',
       name: b.name,
       kind: 'jefe',
-      max: Math.round(T.hp * (diff + T.hpAdd) * k * (b.minions ? 0.65 : 1) * temple),
+      max: Math.round(T.hp * (diff + T.hpAdd) * k * (fd ? fd.vida : b.minions ? 0.65 : 1) * temple),
       hp: 0,
-      atk: T.atk * (diff + T.atkAdd) * (0.85 + 0.1 * n) * temple,
-      def: T.def,
-      every: 1.8,
+      atk: T.atk * (diff + T.atkAdd) * (0.85 + 0.1 * n) * temple * (fd?.golpe ?? 1),
+      def: T.def + (fd?.defensa ?? 0),
+      every: 1.8 * (fd?.ritmo ?? 1),
       cool: 1.5,
-      special: 8,
+      ...(fd ? withFoe(boss, fd) : { special: 8 }),
     },
   ];
   for (let i = 0; i < b.minions; i++)
@@ -180,14 +188,26 @@ export function foeUnits(boss: BossKind, diff: number, n: number, roll = 0.5): U
       side: 'e',
       name: t('peleas.esbirro'),
       kind: 'esbirro',
-      max: Math.round(T.minionHp * (diff + T.hpAdd) * temple),
+      max: Math.round(T.minionHp * (diff + T.hpAdd) * temple * (md?.vida ?? 1)),
       hp: 0,
-      atk: T.minionAtk * (diff + T.atkAdd) * temple,
-      def: T.minionDef,
-      every: 1.6,
+      atk: T.minionAtk * (diff + T.atkAdd) * temple * (md?.golpe ?? 1),
+      def: T.minionDef + (md?.defensa ?? 0),
+      every: 1.6 * (md?.ritmo ?? 1),
       cool: 0.8 + i * 0.3,
+      ...(md ? withFoe(minionFoe(b.minion), md) : {}),
     });
   return out;
+}
+
+/** Lo que pone su ficha en una unidad (v2): cuál es, de lejos y su perfil de efectos. */
+function withFoe(id: FoeId, fd: FoeDef): Partial<Unit> {
+  return {
+    foe: id,
+    ...(fd.lejos ? { ranged: true } : {}),
+    ...(fd.fx?.bloqueo ? { shield: fd.fx.bloqueo } : {}),
+    ...(fd.fx?.amparo ? { brace: fd.fx.amparo } : {}),
+    ...(fd.fx?.suerte ? { luck: fd.fx.suerte } : {}),
+  };
 }
 
 /**
@@ -200,7 +220,13 @@ export function foeUnits(boss: BossKind, diff: number, n: number, roll = 0.5): U
  * (`MINION_HP`, `MINION_ATK` de lo que pediría él solo); el jefe pierde `MINION_CUT` por cada uno
  * para que la pelea pida lo mismo (medido). Ver `docs/encargos/expediciones.md`.
  */
-export function packUnits(boss: BossKind, diff: number, count: number, minions = 0): Unit[] {
+export function packUnits(
+  boss: BossKind,
+  diff: number,
+  count: number,
+  minions = 0,
+  who: { foe?: FoeId; minion?: MinionKind } = {},
+): Unit[] {
   const b = BOSSES[boss];
   const n = Math.max(1, Math.round(count));
   const m = Math.max(0, Math.round(minions));
@@ -208,32 +234,45 @@ export function packUnits(boss: BossKind, diff: number, count: number, minions =
   const hp = T.packHp * (diff + 3);
   const atk = T.packAtk * diff * 1.05;
   const keep = Math.max(0.2, 1 - MINION_CUT * m);
-  const out: Unit[] = Array.from({ length: n }, (_, i) => ({
-    id: i ? `jefe-${i}` : 'jefe',
-    side: 'e' as const,
-    name: b.name,
-    kind: 'jefe' as const,
-    max: Math.max(1, Math.round((hp * keep) / n)),
-    hp: 0,
-    atk: (atk * keep * (n > 1 ? PACK_ATK : 1)) / n,
-    def: T.def,
-    every: 1.8,
-    // (Que no peguen todos a la vez.)
-    cool: 1.5 + i * 0.35,
-    special: 8,
-  }));
+  // Desde la v2 (T3.1), sus cifras y movimientos, de su ficha (la del rival o, si no, la del jefe).
+  const id = who.foe ?? boss;
+  const fd = T.v2 ? foeDef(id) : undefined;
+  const mid = minionFoe(who.minion ?? b.minion);
+  const md = T.v2 ? foeDef(mid) : undefined;
+  const out: Unit[] = Array.from({ length: n }, (_, i) => {
+    // Una banda (contrabandistas, saqueadores): cada uno con la ficha de su tipo, por turno.
+    const uid = fd?.banda ? fd.banda[i % fd.banda.length]! : id;
+    const ud = fd?.banda ? foeDef(uid)! : fd;
+    const vida = fd && ud ? fd.vida * (ud === fd ? 1 : ud.vida) : 1;
+    const golpe = fd && ud ? fd.golpe * (ud === fd ? 1 : ud.golpe) : 1;
+    return {
+      id: i ? `jefe-${i}` : 'jefe',
+      side: 'e' as const,
+      name: b.name,
+      kind: 'jefe' as const,
+      max: Math.max(1, Math.round(((fd ? hp * vida : hp) * keep) / n)),
+      hp: 0,
+      atk: ((fd ? atk * golpe : atk) * keep * (n > 1 ? PACK_ATK : 1)) / n,
+      def: T.def + (ud?.defensa ?? 0),
+      every: 1.8 * (ud?.ritmo ?? 1),
+      // (Que no peguen todos a la vez.)
+      cool: 1.5 + i * 0.35,
+      ...(ud ? withFoe(uid as FoeId, ud) : { special: 8 }),
+    };
+  });
   for (let i = 0; i < m; i++)
     out.push({
       id: `esbirro-${i}`,
       side: 'e',
       name: t('peleas.esbirro'),
       kind: 'esbirro',
-      max: Math.max(1, Math.round(hp * MINION_HP)),
+      max: Math.max(1, Math.round(hp * MINION_HP * (md?.vida ?? 1))),
       hp: 0,
-      atk: atk * MINION_ATK,
-      def: T.minionDef,
-      every: 1.5,
+      atk: atk * MINION_ATK * (md?.golpe ?? 1),
+      def: T.minionDef + (md?.defensa ?? 0),
+      every: 1.5 * (md?.ritmo ?? 1),
       cool: 0.8 + i * 0.4,
+      ...(md ? withFoe(mid, md) : {}),
     });
   return out;
 }
@@ -273,8 +312,8 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
   readonly events: CombatEvent[] = [];
 
   /**
-   * `orders`: las de una pelea ya jugada (se aplican en su paso). `auto`: las habilidades se
-   * usan en cuanto están listas (sin jugador); si no, se lanzan solas al cabo de `AUTO_SKILL`.
+   * `orders`: las de una pelea ya jugada (se aplican en su paso). `auto`: sin jugador. Los héroes
+   * que no toca el jugador los lleva la IA con sus tácticas (`core/clases.ts`).
    */
   constructor(setup: CombatSetup, orders: readonly Order[] = [], auto = true) {
     super(
@@ -348,6 +387,47 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
     super.downed(from, to);
     // Los que le pegaban buscan otro blanco.
     for (const u of this.units) if (u.target === to.id) u.target = this.defaultTarget(u);
+  }
+
+  /**
+   * Invocar sin caídos (T3.2): uno nuevo como los esbirros de la pelea (sus cifras enteras) o, si
+   * no hay ninguno, con parte de la vida y del golpe de quien invoca (`SUMMON_HP`, `SUMMON_ATK`).
+   */
+  protected override spawn(u: Unit): Unit {
+    const like = this.units.find((f) => f.side === u.side && f.kind === 'esbirro');
+    const calls = u.slots?.find((s) => s.use.id === 'invocar')?.use.calls;
+    const n = this.units.filter((f) => f.kind === 'esbirro').length;
+    const base: Unit = like
+      ? { ...like }
+      : {
+          id: '',
+          side: u.side,
+          name: t('peleas.esbirro'),
+          kind: 'esbirro',
+          max: Math.max(1, Math.round(u.max * SUMMON_HP)),
+          hp: 0,
+          atk: u.atk * SUMMON_ATK,
+          def: FOE_TUNE_V2.minionDef,
+          every: 1.6,
+          cool: 0,
+        };
+    const foe = calls ?? like?.foe;
+    return {
+      id: `esbirro-${n}`,
+      side: base.side,
+      name: base.name,
+      kind: 'esbirro',
+      max: base.max,
+      hp: base.max,
+      atk: base.atk,
+      def: base.def,
+      every: base.every,
+      cool: 1,
+      ...(foe ? { foe } : {}),
+      ...(base.shield ? { shield: base.shield } : {}),
+      ...(base.brace ? { brace: base.brace } : {}),
+      ...(base.ranged ? { ranged: true } : {}),
+    };
   }
 
   private defaultTarget(u: Unit): string | undefined {

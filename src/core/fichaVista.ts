@@ -8,7 +8,8 @@
  * pieza), así que lo que cambie T2.2 en la ficha sale aquí solo y las partes siempre suman la cifra.
  */
 import { combatStats, type Ficha, type FichaCtx } from './ficha';
-import { AI_CRIT, CRIT_MULT, DEF_SCALE, MISS } from './fight';
+import { RESPUESTA } from './clases';
+import { DEF_SCALE, MISS } from './fight';
 import { SLOTS, slotOf, type Gear, type Slot } from './gear';
 import type { Hero, Item, ItemPerk } from './model';
 import { attr, type AttrId, type ClassId, type Member } from './party';
@@ -123,11 +124,17 @@ const num = (f: Ficha, c: Cifra): number => f[c] as number;
 export const quitaDe = (def: number) => 1 - DEF_SCALE / (DEF_SCALE + def);
 
 /**
- * Cuánto pega por segundo, de media: el golpe entre el ritmo, sin los fallos y con la ocasión de
- * crítico que la IA coge la mitad de las veces. Para comparar, no para enseñar.
+ * Parte de sus golpes que son contragolpe tras responder bien (T3.2), a ojo: el crítico ya no sale
+ * al azar, sube el contragolpe (`RESPUESTA.counter` más el crítico de su ficha).
+ */
+export const CONTRA_PARTE = 0.15;
+
+/**
+ * Cuánto pega por segundo, de media: el golpe entre el ritmo, sin los fallos y con sus
+ * contragolpes. Para comparar, no para enseñar.
  */
 export const pegadaDe = (f: Ficha) =>
-  ((f.atk * (1 - MISS)) / f.every) * (1 + f.crit * AI_CRIT * (CRIT_MULT - 1));
+  ((f.atk * (1 - MISS)) / f.every) * (1 + CONTRA_PARTE * (RESPUESTA.counter - 1 + f.crit));
 
 /** Cuánto aguanta: su vida entre lo que le entra de cada golpe (defensa, bloqueo, fallos y esquiva). */
 export const aguanteDe = (f: Ficha) =>
@@ -171,6 +178,32 @@ export function ventajas(worn: Gear | undefined): { perk: ItemPerk; slot: Slot; 
     const item = worn?.[slot];
     if (item?.perk && slotOf(item) && !out.some((x) => x.perk === item.perk))
       out.push({ perk: item.perk, slot, item });
+  }
+  return out;
+}
+
+/** Una pieza nueva cuyo efecto ya le da otra que lleva (dos del mismo efecto no se suman). */
+export interface Repetido {
+  perk: ItemPerk;
+  /** La pieza nueva. */
+  item: Item;
+  /** La que ya le daba el efecto (en otra ranura). */
+  ya: Item;
+}
+
+/**
+ * Las piezas que entran al pasar de `antes` a `despues` y cuyo efecto ya le da otra pieza de
+ * `despues` (T2.4): uno de cada basta, así que esa pieza no le da su efecto otra vez.
+ */
+export function repetidos(antes: Gear | undefined, despues: Gear | undefined): Repetido[] {
+  const out: Repetido[] = [];
+  for (const slot of SLOTS) {
+    const item = despues?.[slot];
+    if (!item?.perk || antes?.[slot] === item) continue;
+    const ya = SLOTS.filter((s) => s !== slot)
+      .map((s) => despues?.[s])
+      .find((x) => x?.perk === item.perk && !out.some((r) => r.item === x));
+    if (ya) out.push({ perk: item.perk, item, ya });
   }
   return out;
 }

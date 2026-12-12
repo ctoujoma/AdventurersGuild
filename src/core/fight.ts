@@ -1,8 +1,10 @@
 /**
  * El motor común de las peleas: jefes (`combat.ts`), asaltos (`assault.ts`) y el ladrón
  * (`incidents.ts`) pelean igual. Cada uno a su ritmo: golpe con enfriamiento, daño contra la
- * defensa, críticos con ocasión (que el jugador coge a tiempo o, sin él, la IA a veces),
- * habilidad por clase con su recarga y, el jefe, su golpe fuerte con aviso y «¡Cubríos!».
+ * defensa, ataque por clase con su recarga y, los enemigos, sus movimientos con aviso (T3.1).
+ * Desde T3.2 (v2), cada héroe lleva también su respuesta (`core/clases.ts`): parar a tiempo la
+ * intención de un enemigo la rompe, le aturde y deja un contraataque crítico (CB7: sustituye al
+ * rombo de crítico y a «¡Cubríos!», que ya no están en la v2).
  *
  * Determinista: avanza a pasos fijos con una semilla, y las órdenes llevan el paso en que se
  * dieron. Cada pelea pone el sitio (quién tiene delante a quién: todos en la arena del jefe, por
@@ -20,27 +22,68 @@
 import type { ClassId } from './party';
 import { Rng } from './rng';
 import { t } from '../textos';
+import { foeDef, type FoeDef } from '../data/enemigos';
+import {
+  FURY_ATK,
+  FURY_EVERY,
+  HEAL_BELOW,
+  MOVES,
+  SUMMON_TOPE,
+  moveOf,
+  type Counter,
+  type Intent,
+  type MoveId,
+  type MoveUse,
+} from './movimientos';
+import {
+  RESPUESTA,
+  RESPUESTAS,
+  TACTICAS,
+  claseDe,
+  type Condicion,
+  type RespuestaId,
+  type Tactica,
+} from './clases';
 
 /** Paso fijo de la simulación (s). */
 export const STEP = 0.1;
-/** Una habilidad lista que el jugador no usa se lanza sola al cabo de esto (s). */
+/**
+ * Una habilidad lista que el jugador no usa se lanza sola al cabo de esto (s). Ya no en la v2
+ * (T3.2): el ataque de un héroe que has tocado solo lo lanzas tú.
+ */
 export const AUTO_SKILL = 5;
 /** Probabilidad de crítico de los enemigos y cuánto multiplica. */
 export const CRIT = 0.1;
 export const CRIT_MULT = 1.8;
 /**
- * Críticos de los héroes, con gesto: tras un golpe, a veces queda abierta la ocasión de un
- * crítico en el siguiente; si el jugador lo toca a tiempo (orden `crit`), entra. La ocasión que
- * el jugador no toca la lleva la IA, que acierta esta parte de las veces (en total, como el 10 %
- * de antes).
+ * Críticos de los héroes, con gesto (hasta T3.1): tras un golpe, a veces queda abierta la ocasión
+ * de un crítico en el siguiente; si el jugador lo toca a tiempo (orden `crit`), entra. La ocasión
+ * que el jugador no toca la lleva la IA, que acierta esta parte de las veces. Desde T3.2 (CB7) ya no
+ * hay rombo: el crítico de los héroes es el contraataque de responder bien (`RESPUESTA.counter`).
  */
 export const CRIT_OPEN = 0.2;
 export const AI_CRIT = 0.5;
-/** Cuánto antes avisa el jefe de su golpe fuerte (s), y lo que hace si se cubren. */
+/**
+ * Cuánto antes avisa el jefe de su golpe fuerte (s), y lo que hace si se cubren. Desde T3.2 solo
+ * para los montajes de antes de las fichas (el golpe fuerte de siempre, `special`): ya no hay
+ * «¡Cubríos!» y la IA se cubre a veces.
+ */
 export const WARN = 2.2;
 export const COVERED = 0.3;
-/** Si el jugador no se cubre ante un aviso, la IA se cubre a tiempo esta parte de las veces. */
+/** Ante un aviso del golpe fuerte de siempre, la IA se cubre a tiempo esta parte de las veces. */
 export const AI_COVER = 0.4;
+/**
+ * La IA y las respuestas (T3.2, «a veces y tarde», según las tácticas; perillas): ante cada
+ * intención que pueda parar alguno de los suyos que no has tocado, la IA la para esta parte de las
+ * veces (`responde`, decidido al avisar) y solo cuando le quedan `tarde` segundos. A un caído lo
+ * levanta (el clérigo, con Purificar) con la misma probabilidad (decidida al caer) y cuando lleva
+ * `levanta` segundos en el suelo. Así jugar a tiempo sale claramente mejor (`npm run combate`,
+ * «sabe»).
+ */
+export const IA_HEROES = { responde: 0.3, tarde: 0.6, levanta: 16 };
+/** La Puñalada remata: contra uno por debajo de esta parte de su vida, pega esto de más. */
+export const REMATA_BAJO = 1 / 3;
+export const REMATA = 1.5;
 
 /**
  * Desde la v2 (CB2): la defensa quita una parte de cada golpe, `golpe × DEF_SCALE / (DEF_SCALE +
@@ -127,6 +170,57 @@ export interface FightUnit {
   luck?: number;
   /** Fallos de más en sus golpes (el gafe de su grupo, U3). */
   miss?: number;
+  // Desde la v2, los enemigos con ficha (T3.1, `data/enemigos.ts`): sus movimientos y fases.
+  /** Su ficha (`FOES`): de ella salen sus movimientos, a quién prefiere y sus fases. */
+  foe?: string;
+  /** Sus movimientos en marcha (los de su fase): lo que falta para soltar cada uno. */
+  slots?: MoveSlot[];
+  /** Lo que va a hacer, mientras avisa: lo que pinta la interfaz (T3.3) y paran las respuestas (T3.2). */
+  intent?: Intent;
+  /** En qué fase va (los jefes; 0, la primera). */
+  phase?: number;
+  /** Envenenado: lo que le queda por quitar, en cuántos segundos y quién se lo echó. */
+  poison?: { dmg: number; left: number; from: string; acc: number };
+  /** Agarrado: segundos que le quedan sin poder pegar ni lanzar nada. */
+  held?: number;
+  /** Barrera: lo que aún se come del daño y cuánto le dura. */
+  barrier?: number;
+  barrierLeft?: number;
+  /** Enfurecido (ya no se le pasa). */
+  fury?: boolean;
+  // Desde T3.2 (v2): la respuesta de los héroes, su contraataque y sus pasivas (`core/clases.ts`).
+  /** Su respuesta y lo que le falta para tenerla (s). */
+  response?: RespuestaId;
+  rcharge?: number;
+  /** Sus tácticas (CB9): lo que hace la IA con sus botones; sin ellas, las de serie de su clase. */
+  tactics?: readonly Tactica[];
+  /** Contraataque: su próximo golpe entra crítico y no falla (por responder bien). */
+  counter?: boolean;
+  /** Esquivar sin intención delante: segundos en que anula el próximo golpe que le llegue. */
+  evade?: number;
+  /** Ya ha levantado a un caído (Purificar: una vez por pelea). */
+  raised?: boolean;
+  /** Pasiva Área: su golpe salpica a los demás que tiene delante con esta parte. */
+  splash?: number;
+  /** Pasiva Cura: lo que multiplica sus curas. */
+  care?: number;
+  /** Pasiva De lejos: su golpe no falla (sí se puede esquivar). */
+  sure?: boolean;
+  /** Los enemigos: aturdido (s que le quedan sin hacer nada) y marcado (s que recibe de más). */
+  stun?: number;
+  marked?: number;
+}
+
+/** Un movimiento con sus cifras en la ficha. */
+type Move = ReturnType<typeof moveOf>;
+
+/** Un movimiento de la ficha en marcha: cuál, lo que falta para soltarlo y cuántas veces lo hizo. */
+export interface MoveSlot {
+  use: MoveUse;
+  left: number;
+  used: number;
+  /** Invocar: cuántos esbirros nuevos ha traído (con tope). */
+  born?: number;
 }
 
 /** Un héroe, un jefe o un esbirro, con nombre (las peleas de jefe se guardan así). */
@@ -146,16 +240,26 @@ export const overOf = (over: number, max: number) =>
 export const skillCharge = (u: FightUnit) =>
   u.ability ? 1 - (u.charge ?? 0) / ABILITIES[u.ability].every : 0;
 
-/** Tiene abierta la ocasión de crítico y aún no la ha cogido: ¡ahora! */
+/** Lo que lleva cargada la respuesta (0–1; 1, lista), para las barras de las interfaces. */
+export const responseCharge = (u: FightUnit) =>
+  u.response ? 1 - (u.rcharge ?? 0) / RESPUESTAS[u.response].every : 0;
+
+/** Tiene abierta la ocasión de crítico y aún no la ha cogido: ¡ahora! (Nunca desde T3.2.) */
 export const critReady = (u: FightUnit) => alive(u) && !!u.critOpen && !u.critTaken;
 
 /** Órdenes del jugador, con el paso en que se dieron (para repetir la pelea igual). */
 export type FightOrder = { step: number; who: string } & (
   | { kind: 'target'; to: string }
-  | { kind: 'skill' }
-  /** ¡Cubríos! (cualquier héroe): el golpe fuerte del jefe que viene hace mucho menos. */
+  /** Su ataque; `to` (desde T3.2): contra ese enemigo (y pasa a ser su blanco). */
+  | { kind: 'skill'; to?: string }
+  /**
+   * Su respuesta (T3.2): para la intención de un enemigo (`to`, si se elige; si no, la más próxima
+   * que pare) o, sin ninguna, lo que haga sola (Esquivar, Purificar, Tiro certero).
+   */
+  | { kind: 'respond'; to?: string }
+  /** ¡Cubríos! (hasta T3.1, cualquier héroe): el golpe fuerte que viene hace mucho menos. */
   | { kind: 'cover' }
-  /** Coger la ocasión de crítico de un héroe (tocarlo a tiempo). */
+  /** Coger la ocasión de crítico de un héroe (hasta T3.1: tocarlo a tiempo). */
   | { kind: 'crit' }
   /** Ir a una sala y quedarse allí (solo donde hay salas: el asalto). */
   | { kind: 'move'; to: string }
@@ -178,6 +282,8 @@ export type FightEvent =
       dealt: number;
       crit: boolean;
       saved?: boolean;
+      /** El crítico es un contraataque (por responder bien; T3.2). */
+      counter?: boolean;
     }
   /** Desde la v2, un golpe que no entra: falla (`dodge` false) o lo esquiva quien lo recibe. */
   | { kind: 'miss'; from: string; to: string; dodge: boolean }
@@ -188,15 +294,86 @@ export type FightEvent =
   | { kind: 'heal'; from: string; to: string; amount: number; dealt: number }
   /** Se abre la ocasión de crítico de un héroe (hasta su siguiente golpe). */
   | { kind: 'chance'; from: string }
-  /** El jefe avisa de su golpe fuerte (`WARN` s antes), se cubren y lo descarga. */
+  /**
+   * El jefe avisa de su golpe fuerte (`WARN` s antes), se cubren y lo descarga. Desde T3.1 es el
+   * movimiento `barrido` (con `intent` y `unleash` también): se siguen apuntando para la interfaz de hoy.
+   */
   | { kind: 'warn'; from: string }
   | { kind: 'cover'; from: string }
-  | { kind: 'special'; from: string; covered: boolean };
+  | { kind: 'special'; from: string; covered: boolean }
+  /**
+   * Desde T3.1 (v2): un enemigo empieza a avisar de un movimiento (`to`: a quién; vacío, a todos o
+   * a sí mismo; `warn`: segundos de aviso; `name`: su nombre propio) y lo suelta (`unleash`).
+   */
+  | { kind: 'intent'; from: string; move: MoveId; to: string[]; warn: number; name?: string }
+  | { kind: 'unleash'; from: string; move: MoveId; to: string[]; name?: string }
+  /** Un jefe pasa de fase (`phase`: la nueva, desde 1). */
+  | { kind: 'phase'; from: string; phase: number }
+  /**
+   * Invocar: levanta a uno de los suyos que había caído o, si no hay, trae uno nuevo (`nuevo`: no
+   * estaba en la pelea; sus cifras, en la unidad `to`). La escena pone su efecto.
+   */
+  | { kind: 'summon'; from: string; to: string; nuevo?: boolean }
+  /** Se escabulle con lo que lleva (huir con botín). */
+  | { kind: 'flee'; from: string }
+  /** Un héroe usa su respuesta (T3.2; `to`: contra quién, si va contra uno). */
+  | { kind: 'respond'; from: string; response: RespuestaId; to?: string }
+  /**
+   * Responde bien (T3.2): el héroe `from` rompe la intención `move` del enemigo `to` con `by` (su
+   * respuesta, o la Puñalada o la Bola), que queda aturdido `stun` segundos, y gana el contraataque.
+   */
+  | { kind: 'answer'; from: string; to: string; move: MoveId; by: Counter; stun: number }
+  /** Tiro certero: marca a un enemigo (recibe más un rato). */
+  | { kind: 'mark'; from: string; to: string }
+  /** Purificar: le quita el veneno. */
+  | { kind: 'purge'; from: string; to: string }
+  /** Purificar: levanta a un caído (una vez por pelea). */
+  | { kind: 'raise'; from: string; to: string; amount: number };
+
+/**
+ * Lo que puede hacer ahora un héroe con sus dos botones (para la interfaz, T3.3): si está listo,
+ * cuánto lleva cargado, contra quién puede ir y, si no puede, por qué.
+ */
+export interface HeroChoices {
+  ataque?: { ready: boolean; charge: number; to: string[]; why?: ChoiceWhy };
+  respuesta?: {
+    id: RespuestaId;
+    ready: boolean;
+    charge: number;
+    /** Los enemigos cuya intención pararía ahora (el primero, el que toca). */
+    para: string[];
+    /** Contra quién puede ir sin intención (Tiro certero) o a quién levantaría (Purificar). */
+    to: string[];
+    why?: ChoiceWhy;
+  };
+}
+
+/** Por qué no se puede: recargando, agarrado, nadie delante o nada que parar. */
+export type ChoiceWhy = 'recarga' | 'agarrado' | 'nadie' | 'nada';
+
+/** Con qué para cada respuesta (los ganchos de los movimientos, `MoveDef.para` y `corta`). */
+const COUNTERS: Readonly<Record<RespuestaId, readonly Counter[]>> = {
+  interponerse: ['interponerse'],
+  esquivar: ['esquivar'],
+  escudo_arcano: ['escudo_arcano'],
+  purificar: ['purificar'],
+  tiro_certero: ['tiro_certero', 'marcar'],
+};
+
+/** Si una respuesta para un movimiento (por su familia y sus ganchos). */
+export function stops(r: RespuestaId, move: MoveId): boolean {
+  const m = MOVES[move];
+  return (
+    RESPUESTAS[r].paran.includes(m.family) &&
+    COUNTERS[r].some((c) => m.para.includes(c) || m.corta.includes(c))
+  );
+}
 
 /**
  * Una pelea en marcha: se avanza paso a paso (`tick`, que pone cada pelea) y se le pueden dar
- * órdenes. Aquí está lo que es igual en todas: las órdenes, el golpe, la habilidad, el crítico
- * y el golpe fuerte; cada pelea dice quién tiene delante a quién y cómo lo apunta.
+ * órdenes. Aquí está lo que es igual en todas: las órdenes, el golpe, el ataque y la respuesta de
+ * los héroes, y los movimientos de los enemigos; cada pelea dice quién tiene delante a quién y
+ * cómo lo apunta.
  */
 export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
   step = 0;
@@ -205,17 +382,18 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
   result: R | null = null;
   protected readonly rng: Rng;
   private pending: O[];
-  /** Héroes a los que el jugador ya maneja la habilidad. */
-  private manual = new Set<string>();
-  /** Se han cubierto para el golpe fuerte que viene, y si la IA se cubrirá (decidido al avisar). */
-  private covered = false;
-  private aiCover = false;
-
   /**
-   * `orders`: las de una pelea ya jugada (se aplican en su paso). `auto`: las habilidades se
-   * usan en cuanto están listas (sin jugador); si no, las que maneja el jugador se lanzan solas
-   * al cabo de `AUTO_SKILL`.
+   * Héroes que ha tocado el jugador (su ataque o su respuesta): sus botones ya solo los usa él (la
+   * IA no los lanza; CB4, §6). Elegir blanco no cuenta.
    */
+  private manual = new Set<string>();
+  /** El golpe fuerte de siempre (montajes sin ficha): si la IA se cubrirá (decidido al avisar). */
+  private aiCover = false;
+  /** Las intenciones que la IA parará (por enemigo; decidido al avisar, «a veces»). */
+  private aiAnswer = new Map<string, boolean>();
+  /** Los caídos: desde qué paso y si la IA los levantará (decidido al caer, «a veces»). */
+  private downAt = new Map<string, { step: number; raise: boolean }>();
+
   /**
    * Con qué reglas pelea (la versión del motor): desde la 2, defensa que multiplica, fallos,
    * esquivas y las ventajas de la ficha. Solo el ladrón (`clockDuel`) juega aún las de la 1 con
@@ -223,15 +401,20 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
    */
   protected rules = 2;
 
+  /**
+   * `orders`: las de una pelea ya jugada (se aplican en su paso). `auto`: sin jugador (las
+   * órdenes solo vienen de `orders`); con él, igual, pero se le pueden dar en directo (`order`).
+   */
   constructor(
     readonly units: U[],
     rng: Rng,
     orders: readonly O[],
-    private auto: boolean,
+    protected readonly auto: boolean,
     private dt = STEP,
   ) {
     this.rng = rng;
     this.pending = [...orders].sort((a, b) => a.step - b.step);
+    for (const u of this.units) if (foeDef(u.foe)) this.arm(u, u.phase ?? 0);
   }
 
   abstract tick(): void;
@@ -255,6 +438,61 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     return this.result!;
   }
 
+  /** Si el jugador ha tocado a ese héroe (sus botones ya no los usa la IA). */
+  touched(id: string): boolean {
+    return this.manual.has(id);
+  }
+
+  /**
+   * Lo que puede hacer ahora un héroe con sus dos botones (para la interfaz): recargas, qué
+   * intenciones pararía su respuesta y contra quién puede ir cada uno.
+   */
+  choices(id: string): HeroChoices {
+    const u = this.unit(id);
+    if (!u || u.side !== 'h') return {};
+    const foes = alive(u) ? this.foesOf(u) : [];
+    const held = (u.held ?? 0) > 0;
+    const out: HeroChoices = {};
+    if (u.ability) {
+      const ready = (u.charge ?? 0) <= 0;
+      const ok = ready && !held && foes.length > 0;
+      out.ataque = {
+        ready: ok,
+        charge: skillCharge(u),
+        to: foes.map((f) => f.id),
+        ...(ok ? {} : { why: held ? 'agarrado' : !ready ? 'recarga' : 'nadie' }),
+      };
+    }
+    if (u.response) {
+      const r = u.response;
+      const ready = (u.rcharge ?? 0) <= 0;
+      const para = alive(u) ? this.answerable(u, r).map((f) => f.id) : [];
+      const to = !alive(u)
+        ? []
+        : r === 'tiro_certero'
+          ? foes.map((f) => f.id)
+          : r === 'purificar'
+            ? [
+                ...this.alliesOf(u).filter((a) => a.poison),
+                ...(u.raised ? [] : this.fallenBeside(u)),
+              ].map((a) => a.id)
+            : [];
+      const free = r === 'esquivar' ? foes.length > 0 : to.length > 0;
+      const ok = ready && !held && alive(u) && (para.length > 0 || free);
+      out.respuesta = {
+        id: r,
+        ready: ok,
+        charge: responseCharge(u),
+        para,
+        to,
+        ...(ok
+          ? {}
+          : { why: held ? 'agarrado' : !ready ? 'recarga' : foes.length ? 'nada' : 'nadie' }),
+      };
+    }
+    return out;
+  }
+
   // ---------- Lo que pone cada pelea ----------
 
   /** Los enemigos que tiene delante (en pie). */
@@ -272,19 +510,33 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     return 1;
   }
 
-  /** Si su golpe entra crítico: los héroes, con la ocasión; los demás, a veces. */
+  /**
+   * Si su golpe entra crítico: los enemigos, a veces; los héroes, solo con el contraataque (que se
+   * mira aparte, en `act`).
+   */
   protected crit(u: U): boolean {
-    return u.side === 'h' ? this.heroCrit(u) : this.rng.chance(CRIT);
-  }
-
-  /** Si tras su golpe se le puede abrir la ocasión de crítico. */
-  protected chances(u: U): boolean {
-    return u.side === 'h' && !u.worker;
+    return u.side === 'h' ? false : this.rng.chance(CRIT);
   }
 
   /** Cae: se apunta, con su sobredaño (y cada pelea hace lo suyo). */
   protected downed(from: U, to: U): void {
     this.emit({ kind: 'down', from: from.id, to: to.id, over: to.over ?? 0 });
+  }
+
+  /** Se levanta (Purificar): cada pelea hace lo suyo (el asalto lo quita de los caídos). */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  protected up(_u: U): void {}
+
+  /** Si un caído está a su lado (en el asalto, en su sala). */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  protected beside(_u: U, _f: U): boolean {
+    return true;
+  }
+
+  /** Uno nuevo de los suyos para quien invoca (sin caídos que levantar); sin él, nada. */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  protected spawn(_u: U): U | undefined {
+    return undefined;
   }
 
   /** Orden de ir a una sala: solo donde hay salas. */
@@ -315,30 +567,52 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
         u.target = to.id;
         return true;
       }
+      // Desde T3.2 no hay rombo de crítico ni «¡Cubríos!» (CB7): las sustituyen las respuestas.
       case 'crit':
-        if (!u.critOpen || u.critTaken) return false;
-        u.critTaken = true;
-        return true;
-      case 'cover': {
-        // Solo sirve con el aviso dado: antes de tiempo no se aguanta la guardia.
-        const boss = this.units.find((f) => f.side === 'e' && f.special !== undefined && alive(f));
-        if (!boss || boss.special! > WARN || this.covered) return false;
-        this.covered = true;
-        this.emit({ kind: 'cover', from: u.id });
+      case 'cover':
+        return false;
+      case 'skill': {
+        if (!u.ability || (u.charge ?? 0) > 0 || (u.held ?? 0) > 0) return false;
+        const foes = this.foesOf(u);
+        if (!foes.length) return false;
+        let to: U | undefined;
+        if (o.to !== undefined) {
+          to = foes.find((f) => f.id === o.to);
+          if (!to) return false;
+          u.target = to.id;
+        }
+        this.manual.add(u.id);
+        this.useSkill(u, to);
         return true;
       }
-      case 'skill':
-        if (!u.ability || (u.charge ?? 0) > 0 || !this.foesOf(u).length) return false;
+      case 'respond': {
+        if (!this.respond(u, o.to)) return false;
         this.manual.add(u.id);
-        this.useSkill(u);
         return true;
+      }
     }
   }
 
-  /** Lo que hace uno en pie en un paso: habilidad, golpe fuerte y su golpe, cada cosa a su ritmo. */
+  /** Lo que hace uno en pie en un paso: ataque, respuesta, movimientos y su golpe, a su ritmo. */
   protected act(u: U): void {
     const dt = this.dt;
     if (u.taunt) u.taunt = Math.max(0, u.taunt - dt);
+    if (u.marked) u.marked = Math.max(0, u.marked - dt);
+    if (u.evade) u.evade = Math.max(0, u.evade - dt);
+    if (u.poison) this.venom(u);
+    if (!alive(u)) return;
+    if (u.barrierLeft !== undefined && (u.barrierLeft -= dt) <= 0) {
+      u.barrier = 0;
+      u.barrierLeft = undefined;
+    }
+    // Agarrado: ni pega ni lanza nada mientras le dura. Aturdido (T3.2), igual.
+    if (u.held && (u.held = Math.max(0, u.held - dt)) > 0) return;
+    if (u.stun && (u.stun = Math.max(0, u.stun - dt)) > 0) return;
+    if (u.response !== undefined) {
+      // La Mente también la recarga antes.
+      if ((u.rcharge ?? 0) > 0) u.rcharge = Math.max(0, u.rcharge! - dt * (u.mind ?? 1));
+      else if (!this.manual.has(u.id)) this.aiRaise(u);
+    }
     if (u.ability !== undefined) {
       // La Mente (desde la v2) también la recarga antes.
       if ((u.charge ?? 0) > 0) u.charge = Math.max(0, u.charge! - dt * (u.mind ?? 1));
@@ -348,94 +622,566 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       }
     }
     if (u.special !== undefined) this.special(u);
+    if (u.slots) this.moves(u);
+    if (!alive(u)) return;
     u.cool -= dt;
     if (u.cool > 0) return;
     u.cool += u.every;
     const to = this.targetOf(u);
     if (!to) return;
-    if (this.rules >= 2) {
-      // Falla (todos, a veces; más con un gafe en el grupo) o lo esquiva quien lo recibe (su
-      // Destreza).
+    // El contraataque (T3.2): entra crítico y no falla.
+    const counter = !!u.counter;
+    u.counter = false;
+    if (this.rules >= 2 && !counter) {
+      // Falla (todos, a veces; más con un gafe en el grupo; nunca De lejos) o lo esquiva quien lo
+      // recibe (su Destreza).
       const r = this.rng.next();
-      const miss = MISS + (u.miss ?? 0);
+      const miss = u.sure ? 0 : MISS + (u.miss ?? 0);
       if (r < miss + (to.dodge ?? 0)) {
         this.emit({ kind: 'miss', from: u.id, to: to.id, dodge: r >= miss });
         return;
       }
     }
-    const crit = this.crit(u);
-    const raw = u.atk * this.boost(u) * (0.85 + this.rng.next() * 0.3) * (crit ? CRIT_MULT : 1);
-    this.hit(u, to, raw, crit);
-    // Tras su golpe, a veces queda la ocasión de un crítico en el siguiente.
-    if (this.chances(u) && alive(u) && this.rng.chance(u.crit ?? CRIT_OPEN)) {
-      u.critOpen = true;
-      this.emit({ kind: 'chance', from: u.id });
-    }
+    const crit = counter || this.crit(u);
+    const mult = counter ? RESPUESTA.counter + (u.crit ?? 0) : crit ? CRIT_MULT : 1;
+    const raw = u.atk * this.boost(u) * (0.85 + this.rng.next() * 0.3) * mult;
+    this.hit(u, to, raw, crit, counter);
+    // Área (la pasiva del mago): salpica a los demás que tiene delante.
+    if (u.splash)
+      for (const f of this.foesOf(u)) if (f !== to) this.hit(u, f, raw * u.splash, false);
   }
 
-  /** El golpe fuerte del jefe a todos: avisa antes y, si se cubren a tiempo, hace menos. */
+  /** El golpe fuerte de siempre (montajes sin ficha) a todos: avisa antes y la IA se cubre a veces. */
   private special(u: U): void {
     const before = u.special!;
     u.special = before - this.dt;
     if (before > WARN && u.special <= WARN) {
       this.emit({ kind: 'warn', from: u.id });
-      this.covered = false;
       this.aiCover = this.rng.chance(AI_COVER);
     }
     if (u.special > 0) return;
     u.special = 9;
-    // IA justa (principio 3): cada aviso es suyo. Si el jugador se cubre, cubiertos; si no, la IA
-    // se cubre a veces, como sin jugador (haberse cubierto antes no le quita la suya).
-    const covered = this.covered || this.aiCover;
+    const covered = this.aiCover;
     this.emit({ kind: 'special', from: u.id, covered });
     const raw = u.atk * 1.1 * (covered ? COVERED : 1);
     // El amuleto quita parte del golpe fuerte (`brace`, desde la v2).
     for (const h of this.foesOf(u)) this.hit(u, h, raw * (1 - (h.brace ?? 0)), false);
-    this.covered = false;
+  }
+
+  // ---------- Los movimientos de las fichas (T3.1, v2) ----------
+
+  /** Pone en marcha los movimientos de su ficha para esa fase (0, los de serie). */
+  private arm(u: U, phase: number): void {
+    const def = foeDef(u.foe)!;
+    const uses = phase ? (def.fases?.[phase - 1]?.moves ?? []) : def.moves;
+    u.phase = phase;
+    u.intent = undefined;
+    u.slots = uses.map((use) => {
+      const m = moveOf(use);
+      return { use, left: m.first ?? m.every, used: 0 };
+    });
   }
 
   /**
-   * Si el golpe de un héroe entra crítico: la ocasión cogida por el jugador o, si no la toca, la IA
-   * a veces. IA justa (principio 3): cada ocasión es suya, así que tocar una no apaga las demás
-   * (ni las de ese héroe ni las de los otros). La IA tira siempre, la toque o no el jugador: así
-   * tocarla solo cambia esa ocasión y el resto de la pelea sigue igual.
+   * Sus movimientos, cada uno a su recarga: al entrar en su aviso enseña la intención (y a quién va)
+   * y al acabarse lo suelta. Uno a la vez: mientras avisa de uno, los demás esperan. Si no puede
+   * (nadie a quien curar, nadie caído que levantar…), espera en el borde del aviso. Mientras avisa,
+   * la IA de los de enfrente lo para a veces y tarde (T3.2).
    */
-  protected heroCrit(u: U): boolean {
-    if (!u.critOpen) return false;
-    const taken = !!u.critTaken;
-    u.critOpen = false;
-    u.critTaken = false;
-    const ai = this.rng.chance(AI_CRIT);
-    return taken || ai;
+  private moves(u: U): void {
+    const slots = u.slots!;
+    for (let k = 0; k < slots.length; k++) {
+      const s = slots[k]!;
+      const mine = u.intent?.slot === k;
+      if (u.intent && !mine) continue;
+      const m = moveOf(s.use);
+      if (!mine) {
+        if (m.id === 'furia') {
+          if (!s.used && u.hp <= u.max * m.power) {
+            s.left = m.warn;
+            this.begin(u, k, m);
+          }
+          continue;
+        }
+        const before = s.left;
+        s.left = before - this.dt;
+        if (before > m.warn && s.left <= m.warn) {
+          if (!this.ready(u, s, m)) s.left = before;
+          else this.begin(u, k, m);
+        }
+        continue;
+      }
+      s.left -= this.dt;
+      u.intent!.left = Math.max(0, s.left);
+      if (s.left > 0) {
+        if (s.left <= IA_HEROES.tarde && this.aiAnswer.get(u.id) && this.aiStops(u)) return;
+        continue;
+      }
+      s.left = m.every;
+      s.used++;
+      this.release(u, u.intent!, m);
+      if (!alive(u)) return;
+    }
+  }
+
+  /** Si puede empezar ese movimiento ahora. */
+  private ready(u: U, s: MoveSlot, m: Move): boolean {
+    switch (m.id) {
+      case 'barrido':
+        return true;
+      case 'cura':
+        return this.alliesOf(u).some((a) => a.hp < a.max * HEAL_BELOW);
+      case 'invocar':
+        // Levanta a un caído o, si no hay, trae uno nuevo (hasta su tope).
+        return (
+          (m.max === undefined || s.used < m.max) &&
+          (!!this.fallen(u) || (s.born ?? 0) < (m.tope ?? SUMMON_TOPE))
+        );
+      case 'barrera':
+        return !u.barrier && this.foesOf(u).length > 0;
+      case 'huir':
+        return this.loot(u) > 0;
+      default:
+        return this.foesOf(u).length > 0;
+    }
+  }
+
+  /** Empieza a avisar: decide a quién va, lo enseña y si la IA de enfrente lo parará. */
+  private begin(u: U, k: number, m: Move): void {
+    const to = this.aimOf(u, m.aim);
+    u.intent = {
+      move: m.id,
+      ...(m.name ? { name: m.name } : {}),
+      to: to.map((x) => x.id),
+      left: u.slots![k]!.left,
+      warn: m.warn,
+      slot: k,
+    };
+    this.emit({
+      kind: 'intent',
+      from: u.id,
+      move: m.id,
+      to: u.intent.to,
+      warn: m.warn,
+      ...(m.name ? { name: m.name } : {}),
+    });
+    // IA justa (principio 3): cada intención tiene su tirada, la pare luego el jugador o no.
+    if (m.family !== 'furia') this.aiAnswer.set(u.id, this.rng.chance(IA_HEROES.responde));
+  }
+
+  /** A quién apunta un movimiento (los de enfrente o los suyos); vacío, a todos o a sí mismo. */
+  private aimOf(u: U, aim: Move['aim']): U[] {
+    const low = (xs: U[]) =>
+      xs.reduce<U | undefined>((a, b) => (!a || b.hp / b.max < a.hp / a.max ? b : a), undefined);
+    switch (aim) {
+      case 'todos':
+        return [];
+      case 'yo':
+        return [u];
+      case 'aliado': {
+        const a = low(this.alliesOf(u));
+        return a ? [a] : [];
+      }
+      case 'blanco': {
+        const to = this.targetOf(u);
+        return to ? [to] : [];
+      }
+      case 'debil': {
+        const to = low(this.foesOf(u));
+        return to ? [to] : [];
+      }
+      case 'lejos': {
+        const foes = this.foesOf(u);
+        const far = foes.filter((f) => f.ranged);
+        const to = low(far.length ? far : foes);
+        return to ? [to] : [];
+      }
+    }
+  }
+
+  /** Lo suelta: lo que hace cada movimiento. */
+  private release(u: U, i: Intent, m: Move): void {
+    u.intent = undefined;
+    // El blanco que avisó, si sigue delante; si no, otro como él.
+    const foes = this.foesOf(u);
+    let to = i.to.map((id) => this.unit(id)).filter((x): x is U => !!x && alive(x));
+    if (m.aim !== 'todos' && m.aim !== 'yo' && m.aim !== 'aliado')
+      to = to.filter((x) => foes.includes(x));
+    if (!to.length && m.aim !== 'todos') to = this.aimOf(u, m.aim);
+    this.emit({
+      kind: 'unleash',
+      from: u.id,
+      move: m.id,
+      to: to.map((x) => x.id),
+      ...(m.name ? { name: m.name } : {}),
+    });
+    const atk = u.atk * m.power;
+    switch (m.id) {
+      case 'barrido':
+        // El golpe fuerte a todos (sin «¡Cubríos!» desde T3.2: lo para el Escudo arcano).
+        this.emit({ kind: 'special', from: u.id, covered: false });
+        // El Amparo quita parte del golpe a todos (`brace`).
+        for (const h of foes) this.hit(u, h, atk * (1 - (h.brace ?? 0)), false);
+        break;
+      case 'tiro':
+      case 'carga':
+        for (const h of to) this.hit(u, h, atk, false);
+        break;
+      case 'conjuro':
+        for (const h of to) this.hit(u, h, atk * (1 - (h.brace ?? 0)), false);
+        break;
+      case 'agarre':
+        for (const h of to) {
+          const evaded = !!h.evade;
+          this.hit(u, h, atk, false);
+          if (alive(h) && !evaded) h.held = m.lasts ?? 0;
+        }
+        break;
+      case 'veneno':
+        for (const h of to)
+          h.poison = { dmg: atk * (1 - (h.brace ?? 0)), left: m.lasts ?? 1, from: u.id, acc: 0 };
+        break;
+      case 'cura':
+        for (const a of to) {
+          const amount = Math.round(a.max * m.power);
+          const dealt = Math.min(a.max - a.hp, amount);
+          a.hp = Math.min(a.max, a.hp + amount);
+          this.emit({ kind: 'heal', from: u.id, to: a.id, amount, dealt });
+        }
+        break;
+      case 'invocar': {
+        // Si hay uno de los suyos caído, lo levanta (el mismo); si no, trae uno nuevo.
+        const f = this.fallen(u);
+        if (f) {
+          f.hp = Math.max(1, Math.round(f.max * m.power));
+          f.over = undefined;
+          f.target = undefined;
+          this.emit({ kind: 'summon', from: u.id, to: f.id });
+          break;
+        }
+        const s = u.slots![i.slot!]!;
+        if ((s.born ?? 0) >= (m.tope ?? SUMMON_TOPE)) break;
+        const n = this.spawn(u);
+        if (!n) break;
+        s.born = (s.born ?? 0) + 1;
+        this.units.push(n);
+        if (foeDef(n.foe)) this.arm(n, 0);
+        this.emit({ kind: 'summon', from: u.id, to: n.id, nuevo: true });
+        break;
+      }
+      case 'barrera':
+        u.barrier = Math.round(u.max * m.power);
+        u.barrierLeft = m.lasts ?? 0;
+        break;
+      case 'huir':
+        this.flee(u);
+        break;
+      case 'furia':
+        u.fury = true;
+        u.atk *= FURY_ATK;
+        u.every *= FURY_EVERY;
+        break;
+      case 'golpe':
+        break;
+    }
+  }
+
+  /** El veneno quita lo suyo poco a poco (sin defensa), a puntos enteros. */
+  private venom(u: U): void {
+    const p = u.poison!;
+    const dt = Math.min(this.dt, p.left);
+    p.acc += (p.dmg * dt) / Math.max(dt, p.left);
+    p.dmg -= (p.dmg * dt) / Math.max(dt, p.left);
+    p.left -= dt;
+    const n = Math.floor(p.acc + 1e-9);
+    if (n >= 1 || p.left <= 1e-9) {
+      const amount = Math.max(n, p.left <= 1e-9 ? Math.round(p.acc) : 0);
+      p.acc -= amount;
+      if (amount > 0) this.wound(this.unit(p.from) ?? u, u, amount, false);
+    }
+    if (p.left <= 1e-9) u.poison = undefined;
+  }
+
+  /** Uno de los suyos que ha caído (y no se ha ido), para levantarlo. */
+  private fallen(u: U): U | undefined {
+    return this.units.find((f) => f.side === u.side && f !== u && f.hp <= 0 && !f.gone && f.foe);
+  }
+
+  /** Los suyos caídos a su lado (los héroes, para Purificar). */
+  private fallenBeside(u: U): U[] {
+    return this.units.filter(
+      (f) => f.side === u.side && f !== u && f.hp <= 0 && !f.gone && this.beside(u, f),
+    );
+  }
+
+  /** Lo que lleva encima (el botín de un bandido): sin él no huye. */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  protected loot(_u: U): number {
+    return 0;
+  }
+
+  /** Se escabulle (huir con botín): deja la pelea. Cada pelea hace lo suyo (el asalto, el oro). */
+  protected flee(u: U): void {
+    u.gone = true;
+    u.intent = undefined;
+    this.emit({ kind: 'flee', from: u.id });
+  }
+
+  /**
+   * Se va sin soltar lo que avisaba (el cabecilla que sale de la sala): lo deja para la próxima
+   * pelea, a un segundo de avisar otra vez.
+   */
+  protected postpone(u: U): void {
+    if (u.special !== undefined && u.special <= WARN) u.special = WARN + 1;
+    const i = u.intent;
+    if (!i) return;
+    const s = u.slots![i.slot!]!;
+    s.left = moveOf(s.use).warn + 1;
+    u.intent = undefined;
+  }
+
+  /** Si entra en otra fase con la vida que le queda (los jefes). */
+  private phaseUp(u: U, def: FoeDef): void {
+    const fases = def.fases ?? [];
+    let k = u.phase ?? 0;
+    while (k < fases.length && u.hp > 0 && u.hp <= u.max * fases[k]!.at) k++;
+    if (k === (u.phase ?? 0)) return;
+    this.arm(u, k);
+    this.emit({ kind: 'phase', from: u.id, phase: k });
+  }
+
+  // ---------- Las respuestas de los héroes (T3.2) ----------
+
+  /**
+   * Los enemigos que tiene delante con una intención que su respuesta para ahora (la más próxima
+   * primero; `to`, solo ese). Esquivar, solo lo que va contra él; Interponerse, lo que va contra
+   * cualquiera de los suyos.
+   */
+  private answerable(u: U, r: RespuestaId, to?: string): U[] {
+    return this.foesOf(u)
+      .filter((e) => {
+        const i = e.intent;
+        if (!i || (to !== undefined && e.id !== to) || !stops(r, i.move)) return false;
+        if (r === 'esquivar') return i.to.includes(u.id);
+        if (r === 'interponerse') return i.to.length > 0 && i.to[0] !== e.id;
+        return true;
+      })
+      .sort((a, b) => a.intent!.left - b.intent!.left);
+  }
+
+  /**
+   * Usa su respuesta: para la intención de un enemigo (`to` o la más próxima) o, sin ninguna, lo que
+   * hace sola. Devuelve si la usó.
+   */
+  private respond(u: U, toId?: string): boolean {
+    const r = u.response;
+    if (!r || (u.rcharge ?? 0) > 0 || (u.held ?? 0) > 0) return false;
+    const e = this.answerable(u, r, toId)[0];
+    if (e) {
+      this.answer(u, r, e);
+      return true;
+    }
+    const foes = this.foesOf(u);
+    switch (r) {
+      case 'esquivar':
+        // Sin nada que esquivar: anula el próximo golpe que le llegue (y deja el contraataque).
+        if (!foes.length) return false;
+        this.spend(u, r);
+        u.evade = RESPUESTA.evade;
+        return true;
+      case 'tiro_certero': {
+        // Un tiro que marca.
+        const to = toId !== undefined ? foes.find((f) => f.id === toId) : this.targetOf(u);
+        if (!to) return false;
+        this.spend(u, r, to);
+        this.shoot(u, to);
+        return true;
+      }
+      case 'purificar': {
+        // Quita el veneno a los suyos; si no hay, levanta a un caído (una vez por pelea).
+        const sick = this.alliesOf(u).filter(
+          (a) => a.poison && (toId === undefined || a.id === toId),
+        );
+        if (sick.length) {
+          this.spend(u, r, sick.length === 1 ? sick[0] : undefined);
+          for (const a of sick) {
+            a.poison = undefined;
+            this.emit({ kind: 'purge', from: u.id, to: a.id });
+          }
+          return true;
+        }
+        if (u.raised) return false;
+        const f = this.fallenBeside(u).find((x) => toId === undefined || x.id === toId);
+        if (!f) return false;
+        this.spend(u, r, f);
+        this.raise(u, f);
+        return true;
+      }
+      default:
+        return false;
+    }
+  }
+
+  /** Gasta la respuesta (recarga) y lo apunta. */
+  private spend(u: U, r: RespuestaId, to?: U): void {
+    u.rcharge = RESPUESTAS[r].every;
+    this.emit({ kind: 'respond', from: u.id, response: r, ...(to ? { to: to.id } : {}) });
+  }
+
+  /**
+   * Responde bien: rompe la intención de `e` (no la suelta y vuelve a su recarga), le aturde y deja
+   * el contraataque. Lo que aún llega: el golpe que se queda el guerrero o el de área con el Escudo
+   * arcano, en poco; el Tiro certero, además, pega y marca.
+   */
+  private answer(u: U, r: RespuestaId, e: U): void {
+    const i = e.intent!;
+    const s = e.slots![i.slot!]!;
+    const m = moveOf(s.use);
+    this.spend(u, r, e);
+    const by = COUNTERS[r].find(
+      (c) => MOVES[i.move].para.includes(c) || MOVES[i.move].corta.includes(c),
+    )!;
+    this.broken(u, e, i.move, by);
+    s.left = m.every;
+    const atk = e.atk * m.power * RESPUESTA.poco;
+    if (r === 'interponerse') this.hit(e, u, atk, false);
+    else if (r === 'escudo_arcano') {
+      this.emit({ kind: 'special', from: e.id, covered: true });
+      for (const h of this.foesOf(e)) this.hit(e, h, atk * (1 - (h.brace ?? 0)), false);
+    } else if (r === 'tiro_certero') this.shoot(u, e);
+  }
+
+  /** La intención de `e`, rota por `u`: no la suelta, queda aturdido y `u` gana el contraataque. */
+  private broken(u: U, e: U, move: MoveId, by: Counter): void {
+    e.intent = undefined;
+    e.stun = RESPUESTA.stun;
+    u.counter = true;
+    this.aiAnswer.delete(e.id);
+    this.emit({ kind: 'answer', from: u.id, to: e.id, move, by, stun: RESPUESTA.stun });
+  }
+
+  /** El Tiro certero: pega y marca (el marcado recibe más un rato). */
+  private shoot(u: U, to: U): void {
+    to.marked = RESPUESTA.markFor;
+    this.emit({ kind: 'mark', from: u.id, to: to.id });
+    this.hit(u, to, u.atk * RESPUESTA.shot * (u.mind ?? 1), false);
+  }
+
+  /** Purificar levanta a un caído (una vez por pelea), con algo de vida. */
+  private raise(u: U, f: U): void {
+    u.raised = true;
+    const amount = Math.max(1, Math.round(f.max * RESPUESTA.raise * (u.mind ?? 1) * (u.care ?? 1)));
+    f.hp = Math.min(f.max, amount);
+    f.over = undefined;
+    f.poison = undefined;
+    f.held = undefined;
+    this.downAt.delete(f.id);
+    this.emit({ kind: 'raise', from: u.id, to: f.id, amount: f.hp });
+    this.up(f);
+  }
+
+  /**
+   * Un ataque que también responde (T3.2): la Puñalada corta conjuros, curas e invocaciones; la
+   * Bola de fuego rompe la barrera (la que tiene puesta y la que avisa). Cuenta como responder bien.
+   */
+  private strikeBack(u: U, e: U, by: 'punalada' | 'bola'): void {
+    const i = e.intent;
+    if (i && (MOVES[i.move].corta.includes(by) || MOVES[i.move].rompe.includes(by))) {
+      const s = e.slots![i.slot!]!;
+      s.left = moveOf(s.use).every;
+      this.broken(u, e, i.move, by);
+    } else if (by === 'bola' && e.barrier && MOVES.barrera.rompe.includes(by)) {
+      e.barrier = 0;
+      e.barrierLeft = undefined;
+      this.broken(u, e, 'barrera', by);
+    }
+  }
+
+  // ---------- La IA de los héroes (tácticas, CB9) ----------
+
+  /** Sus tácticas: las suyas o las de serie de su clase (sin respuesta, las de antes). */
+  private tacticsOf(u: U): readonly Tactica[] {
+    if (u.tactics) return u.tactics;
+    if (u.response) return TACTICAS[claseDe(u.response)];
+    return u.ability === 'curar'
+      ? [{ usa: 'ataque', cuando: { si: 'aliado_bajo', bajo: 0.6 } }]
+      : [{ usa: 'ataque', cuando: { si: 'listo' } }];
+  }
+
+  private wants(u: U, usa: Tactica['usa'], si: Condicion['si']): Tactica | undefined {
+    return this.tacticsOf(u).find((t) => t.usa === usa && t.cuando.si === si);
+  }
+
+  /**
+   * La IA para la intención de `e` (tarde: ya decidió al avisar que lo haría): con el primero de
+   * enfrente que no has tocado, con la respuesta lista y que lo tenga en sus tácticas.
+   */
+  private aiStops(e: U): boolean {
+    for (const h of this.units) {
+      if (h.side === e.side || !alive(h) || !h.response || (h.rcharge ?? 0) > 0) continue;
+      if ((h.held ?? 0) > 0 || (h.stun ?? 0) > 0 || this.manual.has(h.id)) continue;
+      if (!this.wants(h, 'respuesta', 'intencion')) continue;
+      if (!this.answerable(h, h.response, e.id).length) continue;
+      this.answer(h, h.response, e);
+      return true;
+    }
+    return false;
+  }
+
+  /** La IA levanta a un caído (Purificar), a veces y cuando lleva un rato en el suelo. */
+  private aiRaise(u: U): void {
+    if (u.response !== 'purificar' || u.raised || !this.wants(u, 'respuesta', 'caido')) return;
+    const late = IA_HEROES.levanta / this.dt;
+    const f = this.fallenBeside(u).find((x) => {
+      const d = this.downAt.get(x.id);
+      return !!d && d.raise && this.step - d.step >= late;
+    });
+    if (!f || this.alliesOf(u).some((a) => a.poison)) return;
+    this.spend(u, 'purificar', f);
+    this.raise(u, f);
   }
 
   private wantsSkill(u: U): boolean {
-    // Si el jugador ya la maneja, espera su orden (y si se le olvida, sale sola al rato).
-    if (!this.auto && this.manual.has(u.id)) return (u.readyFor ?? 0) >= AUTO_SKILL;
-    // Sin jugador: curar solo si hace falta; lo demás, en cuanto se puede.
-    if (u.ability === 'curar') return this.alliesOf(u).some((h) => h.hp < h.max * 0.6);
-    return true;
+    // Si el jugador ya ha tocado a ese héroe, sus botones solo los usa él (CB4, §6).
+    if (this.manual.has(u.id)) return false;
+    // Sin tocar: sus tácticas (las de serie: curar solo si hace falta; lo demás, en cuanto se
+    // puede).
+    for (const t of this.tacticsOf(u)) {
+      if (t.usa !== 'ataque') continue;
+      const c = t.cuando;
+      if (c.si === 'listo') return true;
+      if (c.si === 'aliado_bajo' && this.alliesOf(u).some((h) => h.hp < h.max * c.bajo))
+        return true;
+    }
+    return false;
   }
 
-  private useSkill(u: U): void {
+  private useSkill(u: U, at?: U): void {
     const id = u.ability!;
     u.charge = ABILITIES[id].every;
     u.readyFor = 0;
     this.emit({ kind: 'skill', from: u.id, skill: id });
-    const to = this.targetOf(u);
+    const to = at ?? this.targetOf(u);
     // La Mente (desde la v2) da más peso a habilidades y curas.
     const mind = u.mind ?? 1;
     if (id === 'provocar') u.taunt = 6;
-    else if (id === 'punalada' && to) this.hit(u, to, u.atk * 3 * mind, false);
-    else if (id === 'andanada' && to) {
+    else if (id === 'punalada' && to) {
+      // Remata al que está tocado y corta lo que se corta (T3.2).
+      const low = this.rules >= 2 && u.response && to.hp < to.max * REMATA_BAJO ? REMATA : 1;
+      if (u.response) this.strikeBack(u, to, 'punalada');
+      this.hit(u, to, u.atk * 3 * mind * low, false);
+    } else if (id === 'andanada' && to) {
       this.hit(u, to, u.atk * 1.1 * mind, false);
       if (alive(to)) this.hit(u, to, u.atk * 1.1 * mind, false);
     } else if (id === 'bola')
-      for (const f of this.foesOf(u)) this.hit(u, f, u.atk * 1.4 * mind, false);
+      for (const f of this.foesOf(u)) {
+        if (u.response) this.strikeBack(u, f, 'bola');
+        this.hit(u, f, u.atk * 1.4 * mind, false);
+      }
     else if (id === 'curar') {
       const low = this.alliesOf(u).sort((a, b) => a.hp / a.max - b.hp / b.max)[0];
       if (low) {
-        const amount = Math.round(low.max * HEAL * mind);
+        const amount = Math.round(low.max * HEAL * mind * (u.care ?? 1));
         const dealt = Math.min(low.max - low.hp, amount);
         low.hp = Math.min(low.max, low.hp + amount);
         this.emit({ kind: 'heal', from: u.id, to: low.id, amount, dealt });
@@ -443,13 +1189,36 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     }
   }
 
-  protected hit(from: U, to: U, raw: number, crit: boolean): void {
+  protected hit(from: U, to: U, raw: number, crit: boolean, counter = false): void {
+    // Esquivar (T3.2): anula el próximo golpe y deja el contraataque.
+    if (to.evade && from.side !== to.side) {
+      to.evade = 0;
+      to.counter = true;
+      this.emit({ kind: 'miss', from: from.id, to: to.id, dodge: true });
+      return;
+    }
+    // Marcado (Tiro certero): recibe más.
+    if (to.marked) raw *= 1 + RESPUESTA.mark;
     const def = to.def + (to.taunt ? 3 : 0);
     // v2: la defensa quita una parte (y la guardia, otra); v1 (el ladrón sin Beta): resta fija.
-    let amount =
+    const amount =
       this.rules >= 2
         ? Math.max(1, Math.round(((raw * DEF_SCALE) / (DEF_SCALE + def)) * (1 - (to.shield ?? 0))))
         : Math.max(1, Math.round(raw - def * 0.5));
+    this.wound(from, to, amount, crit, counter);
+  }
+
+  /** Le quita `amount` (ya con su defensa): la barrera se come lo que pueda y la suerte le salva. */
+  protected wound(from: U, to: U, amount: number, crit: boolean, counter = false): void {
+    if (to.barrier) {
+      const eat = Math.min(to.barrier, amount);
+      to.barrier -= eat;
+      amount -= eat;
+      if (!amount) {
+        this.emit({ kind: 'hit', from: from.id, to: to.id, amount: 0, dealt: 0, crit });
+        return;
+      }
+    }
     // La suerte (v2): el golpe que le tumbaría le deja en pie, con 1 de vida.
     const saved = this.rules >= 2 && !!to.luck && amount >= to.hp;
     if (saved) {
@@ -466,11 +1235,22 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       dealt,
       crit,
       ...(saved ? { saved } : {}),
+      ...(counter ? { counter } : {}),
     });
     if (to.hp <= 0) {
       // Lo que le sobró al golpe por debajo de 0: el sobredaño (CB5).
       to.over = amount - dealt;
+      to.intent = undefined;
+      to.poison = undefined;
+      to.counter = false;
+      to.evade = 0;
+      // Un héroe que cae: la IA de su clérigo lo levantará a veces (y tarde).
+      if (to.side === 'h' && this.units.some((x) => x.response === 'purificar' && !x.raised))
+        this.downAt.set(to.id, { step: this.step, raise: this.rng.chance(IA_HEROES.responde) });
       this.downed(from, to);
+    } else {
+      const fd = foeDef(to.foe);
+      if (fd?.fases) this.phaseUp(to, fd);
     }
   }
 
@@ -492,7 +1272,17 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
   /** Blanco nuevo: los de fuera, a uno cualquiera (más a los de delante). */
   protected pick(u: U, foes: U[]): U {
     if (u.side === 'h') return this.heroPick(u, foes);
-    return this.rng.weighted(foes.map((f) => [f, f.ranged ? 1 : 2] as const));
+    // Los de ficha, a quien prefieren (v2, T3.1); el de siempre, más a los de delante.
+    switch (foeDef(u.foe)?.prefer) {
+      case 'debil':
+        return foes.reduce((a, b) => (b.hp / b.max < a.hp / a.max ? b : a));
+      case 'lejos':
+        return this.rng.weighted(foes.map((f) => [f, f.ranged ? 2 : 1] as const));
+      case 'azar':
+        return this.rng.pick(foes);
+      default:
+        return this.rng.weighted(foes.map((f) => [f, f.ranged ? 1 : 2] as const));
+    }
   }
 }
 
@@ -570,10 +1360,6 @@ class ClockDuel extends Fight<FightUnit, never, { won: boolean }> {
   protected crit(u: FightUnit): boolean {
     if (u.side !== 'h') return false;
     return this.rng.chance(this.rules >= 2 ? (u.crit ?? CRIT_OPEN) * AI_CRIT : CRIT);
-  }
-
-  protected chances(): boolean {
-    return false;
   }
 
   protected emit(e: FightEvent): void {

@@ -12,6 +12,7 @@ import {
   INCIDENT_EVERY,
   INCIDENT_FROM_DAY,
   INCIDENT_REACT,
+  GUARD_REACT,
   INCIDENT_RANK_COST,
   CAT_EVERY,
   CAT_FIRST,
@@ -36,7 +37,7 @@ import {
   rankIndex,
 } from './balance';
 import { clockDuel, type FightEvent } from './fight';
-import { heroUnit } from './ficha';
+import { descubreGafe, heroUnit } from './ficha';
 import { engineNuevo } from './motor/beta';
 import type {
   Building,
@@ -130,9 +131,20 @@ export function stepIncidents(s: GameState, from: number, to: number): IncidentN
       if (to >= inc.duel.at + inc.duel.end) news.push(settleDuel(s, inc));
       continue;
     }
-    // El nocturno: nadie le ve hasta que sale con el oro (entonces, el de guardia, si no cabecea).
+    // El nocturno: al llegar a su sala, el de guardia despierto de allí se le echa encima (el que
+    // cabecea, al abrir los ojos); si no, al salir con el oro, el de guardia, si no cabecea.
     if (night) {
-      if (to < inc.until) continue;
+      // Aún entrando: si la escena no dice que ha llegado, se le da por llegado a su hora.
+      if (inc.entering) {
+        if (to < inc.from) continue;
+        s.incidents = s.incidents!.map((i) =>
+          i.id === inc.id ? { ...i, entering: undefined } : i,
+        );
+      }
+      if (to < inc.until) {
+        nightSeen(s, inc, to);
+        continue;
+      }
       const n = nightLate(s, inc, to, false);
       if (n) news.push(n);
       continue;
@@ -225,7 +237,7 @@ function helpers(s: GameState, inc: Incident, to: number): IncidentNews | null {
   const set = (patch: Partial<Incident>) => {
     s.incidents = s.incidents!.map((i) => (i.id === inc.id ? { ...i, ...patch } : i));
   };
-  if (to < inc.from + INCIDENT_REACT) return null;
+  if (to < inc.from + (inc.kind === 'ladron' ? GUARD_REACT : INCIDENT_REACT)) return null;
   if (inc.kind === 'pelea') {
     const g = awakeGuard(s, to);
     if (!g) return null;
@@ -305,11 +317,13 @@ const DUEL_HP_MIN = 0.05;
 
 /**
  * Lo que le han quitado al héroe las cuchilladas del ladrón, en su vida (gane o pierda; no le
- * mata: como poco le deja grave, en cama). Muta.
+ * mata: como poco le deja grave, en cama), y si es un gafe oculto, se descubre. Muta.
  */
 export function duelHurt(s: GameState, d: Duel): void {
   const h = s.heroes.find((x) => x.id === d.who);
   if (!h || (h.status !== 'ok' && h.status !== 'herido')) return;
+  // El gafe oculto se descubre tras su primera pelea (con Beta, T2.4): se ve en su ficha.
+  descubreGafe([h], engineNuevo());
   const dealt = d.hits.filter((x) => x.by === 'l').reduce((a, x) => a + x.amount, 0);
   if (dealt <= 0) return;
   setHp(h, Math.max(DUEL_HP_MIN, hpOf(h) - dealt / Math.max(1, d.hp.h)));
@@ -519,6 +533,33 @@ function caughtNight(
 
 /** «Anoche entró un ladrón.» y lo que pasó antes (`lead`), para empezar la frase. */
 const nightHead = (lead: Txt) => msg('incidentes.noche.cabeza', { lead, hay: lead !== '' });
+
+/**
+ * El nocturno llega a su sala (lo dice la escena, al reloj `at`): desde ahí, el aviso y su plazo.
+ * Muta `s` (una copia); false si ya estaba (o no es él).
+ */
+export function thiefIn(s: GameState, id: string, at: number): boolean {
+  const inc = s.incidents?.find((i) => i.id === id);
+  if (!inc?.entering) return false;
+  const secs = inc.until - inc.from;
+  const from = Math.min(inc.from, at);
+  s.incidents = s.incidents!.map((i) =>
+    i.id === id ? { ...i, entering: undefined, from, until: from + secs } : i,
+  );
+  return true;
+}
+
+/**
+ * El nocturno ya en su sala (reloj `to`): si el de guardia de allí (la cámara o la puerta) está
+ * despierto, le ve y empieza el duelo (el que cabecea, en cuanto abre los ojos). Muta `s`.
+ */
+function nightSeen(s: GameState, inc: Incident, to: number): void {
+  if (to < inc.from + GUARD_REACT) return;
+  const ids = guardsAt(s, toVault(s, inc) ? 'tesoro' : 'puerta').map((h) => h.id);
+  const g = awakeAt(s, ids, to).awake[0];
+  const duel = g ? thiefDuel(s, g, inc.id, to) : null;
+  if (duel) s.incidents = (s.incidents ?? []).map((i) => (i.id === inc.id ? { ...i, duel } : i));
+}
 
 /**
  * El ladrón nocturno sale con el oro (reloj `at`; las cabezadas, a su hora `until`): si el de

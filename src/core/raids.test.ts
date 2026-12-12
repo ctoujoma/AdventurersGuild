@@ -8,6 +8,7 @@ import { Rng } from './rng';
 import { t, tr } from '../textos';
 import { BANDS, RAID_OPEN, RAID_WON, TIPOFFS, bandParams, bandPlural } from '../data/raids';
 import { tx } from '../textos';
+import { setBeta } from './motor/beta';
 
 /** Partida con un asalto a punto de llegar esta noche. */
 function underAttack(seed: string, strength: number): GameState {
@@ -40,6 +41,20 @@ describe('asaltos', () => {
     expect(s.truce).toBeGreaterThan(s.day);
     expect(s.stats?.raids).toBe(1);
     expect(s.lastRaid?.defenders.length).toBe(2);
+  });
+
+  it('con Beta, el gafe oculto que defiende se descubre (T2.4)', () => {
+    for (const beta of [false, true]) {
+      setBeta(beta);
+      const s = underAttack('gafe', 1);
+      for (const h of s.heroes) h.traits = [{ id: 'valiente' }, { id: 'gafe', hidden: true }];
+      const r = stepRaids(s, new Rng('a'), [])!;
+      const ds = s.heroes.filter((h) => s.lastRaid!.defenders.includes(h.id));
+      expect(ds.length).toBeGreaterThan(0);
+      for (const h of ds) expect(!h.traits.find((t) => t.id === 'gafe')!.hidden).toBe(beta);
+      expect(r.chips.some((c) => /es gafe/.test(tx(c.t)))).toBe(beta);
+    }
+    setBeta(false);
   });
 
   it('defender la taberna sube de nivel (el patio, no)', () => {

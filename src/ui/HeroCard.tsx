@@ -19,7 +19,7 @@ import { CLASS_NAMES, MORALE_INFO, statusLabel } from '../data/labels';
 import { HIDDEN_TRAIT_HINT, TRAIT_INFO, traitDesc, traitLabel } from '../data/traits';
 import { isBeta } from '../core/motor/beta';
 import { FICHA } from '../core/ficha';
-import { CombateCompara, CombateFicha, piezaResumen, sirveTexto } from './fichaCombate';
+import { CombateCompara, CombateFicha, avisoPieza, piezaResumen, sirveTexto } from './fichaCombate';
 import { slotIcon } from '../art/materials';
 import { RARITY_NAMES, itemEffect, itemName } from '../data/items';
 import { BufferImage } from './BufferImage';
@@ -413,7 +413,11 @@ function GearDoll({
             <ItemGrid
               label={t('ficha.herocard.del_arcon', { ranura: SLOT_NAMES[sel].toLowerCase() })}
               tut="equipar"
-              entries={fits.map((it) => ({ it, key: it.id }))}
+              entries={fits.map((it) => {
+                // Con Beta: si su efecto ya se lo da otra pieza, que lo diga (T2.4).
+                const aviso = isBeta() ? avisoPieza(h.worn, sel, it) : null;
+                return { it, key: it.id, ...(aviso ? { aviso } : {}) };
+              })}
               selected={pick}
               onPick={setPick}
             />

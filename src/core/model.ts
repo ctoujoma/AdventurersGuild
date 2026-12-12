@@ -698,6 +698,11 @@ export interface Incident {
   cat?: number;
   /** Las ratas que ya ha cazado el gato (como mucho `CAT_MAX`: el resto, el jugador). */
   caught?: number;
+  /**
+   * El nocturno, aún entrando por el patio: no hay aviso ni cuenta su plazo hasta que llega a su
+   * sala (acción `thiefIn`) o, si nadie lo dice, al reloj `from` (ver `NIGHT_THIEF_WALK`).
+   */
+  entering?: boolean;
 }
 
 /** Un golpe del duelo con el ladrón: el héroe (`h`) o el ladrón (`l`), y cuánto quita. */

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { chapasPelea, fraseCambio, ordenPrimerGolpe, partesTexto } from './fichaCombate';
+import {
+  avisoPieza,
+  chapasPelea,
+  fraseCambio,
+  ordenPrimerGolpe,
+  partesTexto,
+} from './fichaCombate';
+import { traitDesc } from '../data/traits';
 import { GEAR, perkText } from '../data/items';
 import { setBeta } from '../core/motor/beta';
 import { tx } from '../textos';
@@ -40,8 +47,8 @@ describe('la ficha de combate, escrita (T2.3)', () => {
     // Un complemento con ventaja da también sus bonos (U6, T2.2): las ganzúas, crítico.
     expect(chapasPelea(item('Ganzúas de sombra')).map((c) => c.k)).toEqual(['crit']);
     expect(chapasPelea(item('Amuleto de hueso')).map((c) => c.k)).toEqual(['mind']);
-    // Lo que da la Suerte ya lo dice la estrella.
-    expect(chapasPelea(item('Hacha de guerra rúnica')).map((c) => c.k)).toEqual(['atk']);
+    // Lo que da la Suerte ya lo dice la estrella; su Supervivencia, vida (T2.4).
+    expect(chapasPelea(item('Hacha de guerra rúnica')).map((c) => c.k)).toEqual(['atk', 'max']);
   });
 
   it('el orden del primer golpe y quién lleva Alerta', () => {
@@ -60,5 +67,29 @@ describe('la ficha de combate, escrita (T2.3)', () => {
     setBeta(true);
     expect(perkText('guard')).toContain('15 %');
     setBeta(false);
+  });
+
+  it('el aviso de que dos efectos iguales no se suman (T2.4)', () => {
+    const capa = item('Capa de explorador');
+    expect(avisoPieza({ cuerpo: capa }, 'complemento', item('Ganzúas de sombra'))).toBe(
+      'Ya lleva Alerta (Capa de explorador): dos no se suman.',
+    );
+    expect(avisoPieza({ cuerpo: capa }, 'cuerpo', item('Capa élfica'))).toBeNull();
+    expect(avisoPieza({ cuerpo: capa }, 'complemento', item('Amuleto de hueso'))).toBeNull();
+  });
+
+  it('con Beta, las frases de los rasgos dicen lo que hacen (T2.4)', () => {
+    setBeta(true);
+    expect(traitDesc('afortunado')).toContain('en cada pelea');
+    expect(traitDesc('afortunado')).toContain('1 de vida');
+    expect(perkText('luck')).toContain('en cada pelea');
+    expect(traitDesc('gafe')).toContain('3 %');
+    expect(traitDesc('cojo')).toContain('6 de vida');
+    expect(traitDesc('curtido')).toContain('6 de vida');
+    expect(traitDesc('supersticioso')).toContain('10 %');
+    expect(traitDesc('supersticioso')).not.toMatch(/cripta/i);
+    expect(traitDesc('velo')).toContain('10 %');
+    setBeta(false);
+    expect(traitDesc('supersticioso')).toMatch(/criptas/);
   });
 });

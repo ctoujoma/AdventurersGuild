@@ -77,6 +77,13 @@ export interface Settings {
   /** Beta: el combate nuevo, en pruebas (botón de la esquina del título; ver `core/motor/beta.ts`). */
   beta: boolean;
   /**
+   * «Auto» en las peleas (con Beta; el usuario, 12 de diciembre): la pelea se juega sola con las
+   * tácticas de cada héroe, sin pausas de tutorial ni cámara lenta; tocar a un héroe sigue mandando
+   * sobre él. El motor no cambia: es la IA de siempre (`core/clases.ts`). El botón va en la pelea
+   * (T3.3); aquí se recuerda la elección.
+   */
+  auto: boolean;
+  /**
    * Idioma de los textos (`src/textos/<idioma>`); sin él, español. Lo lee `src/textos` al
    * arrancar: cambiarlo recarga la página. El selector sale cuando haya más de un idioma.
    */
@@ -107,6 +114,7 @@ export const DEFAULT_SETTINGS: Settings = {
   tester: false,
   perf: false,
   beta: false,
+  auto: false,
 };
 
 const clamp01 = (v: unknown, d: number) =>
@@ -136,6 +144,7 @@ export function parseSettings(raw: unknown): Settings {
     tester: r.tester === true,
     perf: r.perf === true,
     beta: r.beta === true,
+    auto: r.auto === true,
     ...(typeof r.lang === 'string' && /^[a-z]{2}(-[A-Z]{2})?$/.test(r.lang)
       ? { lang: r.lang }
       : {}),

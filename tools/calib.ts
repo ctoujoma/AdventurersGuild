@@ -23,6 +23,7 @@ import { rankIndex } from '../src/core/balance';
 import { FOE_TUNE, heroUnit, questFoes, setupCombat, type CombatSetup } from '../src/core/combat';
 import { engineFor, replayCombat } from '../src/core/motor';
 import { setBeta } from '../src/core/motor/beta';
+import { sabeV2 } from './jugador';
 
 // Sin `--beta`, como el juego con Beta apagada (motor v1); con `--beta`, el motor nuevo.
 setBeta(process.argv.includes('--beta'));
@@ -33,6 +34,8 @@ import { slotOf } from '../src/core/gear';
 /** Un jugador que sabe: cura a tiempo, provoca si alguien flojo sufre, bola con varios enemigos, puñalada al jefe. */
 function smart(setup: CombatSetup): boolean {
   const c = engineFor(setup).combat(setup, [], false);
+  // Con el motor nuevo (desde T3.2), el que responde a tiempo (`tools/jugador.ts`).
+  if (c.choices) return sabeV2(c);
   while (!c.result) {
     const first = c.heroes().find((h) => h.hp > 0);
     if (first) c.order({ who: first.id, kind: 'cover' });

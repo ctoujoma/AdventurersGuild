@@ -47,16 +47,17 @@ import {
 import {
   ABILITIES,
   Fight,
-  WARN,
   alive,
   overOf,
   type AbilityId,
   type FightEvent,
   type FightOrder,
   type FightUnit,
+  type HeroChoices,
   type OrderInput,
 } from './fight';
 import { heroUnit } from './ficha';
+import { foeDef, type FoeId } from '../data/enemigos';
 import type {
   AssaultOutcome,
   Building,
@@ -67,7 +68,7 @@ import type {
   RaidPlan,
 } from './model';
 import { engineNuevo } from './motor/beta';
-import { Assault as AssaultV1 } from './motor/v1/assault';
+import { Assault as AssaultV1, type RaidOrder as V1Order } from './motor/v1/assault';
 import { ENGINE } from './motor/version';
 import { equip } from './resolve';
 import { Rng } from './rng';
@@ -222,7 +223,21 @@ export interface Defender {
    * Desde la v2, lo de su ficha de combate (`core/ficha.ts`): esquiva, crítico, efectos, Mente,
    * suerte, el gafe del grupo y la iniciativa (`cool`: su primer golpe).
    */
-  fx?: Pick<FightUnit, 'dodge' | 'crit' | 'shield' | 'brace' | 'mind' | 'luck' | 'miss' | 'cool'>;
+  fx?: Pick<
+    FightUnit,
+    | 'dodge'
+    | 'crit'
+    | 'shield'
+    | 'brace'
+    | 'mind'
+    | 'luck'
+    | 'miss'
+    | 'cool'
+    | 'response'
+    | 'splash'
+    | 'care'
+    | 'sure'
+  >;
 }
 
 export interface Bandit {
@@ -232,6 +247,11 @@ export interface Bandit {
   hp: number;
   /** El cabecilla: avisa de su golpe fuerte a los de su sala. */
   leader?: boolean;
+  /**
+   * Su ficha (desde la v2, T3.1; `data/enemigos.ts`): el tipo de bandido (matón, arquero, ganzúa o
+   * cabecilla), con sus movimientos.
+   */
+  foe?: FoeId;
 }
 
 export interface AssaultSetup {
@@ -279,6 +299,22 @@ export const gradeOf = (r: { grade?: RaidGrade; won?: boolean; escaped?: number 
 export const banditCount = (strength: number, roll = 0.5) =>
   Math.max(2, Math.min(BANDIT_MAX, Math.floor(strength / BANDIT_PER + roll)));
 
+/**
+ * El tipo del bandido `i` de la banda (desde la v2, T3.1): el primero es el cabecilla; los demás,
+ * por turno (`BANDIT_KINDS`), sin tirar dados (la misma banda, los mismos tipos).
+ */
+export const banditType = (i: number): FoeId =>
+  i ? BANDIT_KINDS[(i - 1) % BANDIT_KINDS.length]! : 'cabecilla';
+/** Los tipos de los que no mandan, por turno. */
+export const BANDIT_KINDS: readonly FoeId[] = ['maton', 'arquero', 'ganzua'];
+
+/** El cabecilla de la banda (el de antes, por su golpe fuerte; desde T3.1, por su ficha). */
+export const isLeader = (u: FightUnit) => u.special !== undefined || u.foe === 'cabecilla';
+
+/** Lo que multiplica la prisa con la cerradura la mejor ganzúa en pie de la banda (1, ninguna). */
+const lockpick = (pack: readonly Fighter[]) =>
+  pack.reduce((a, b) => Math.max(a, foeDef(b.foe)?.fx?.cerradura ?? 1), 1);
+
 /** Fuerza de una banda que viniera esta noche (la anunciada, si hay chivatazo). */
 export function likelyStrength(s: GameState, notoriety: number): number {
   return s.raid?.strength ?? 8 + rankIndex(s.rep) * 5 + Math.floor(notoriety / 15);
@@ -297,6 +333,11 @@ const fxOf = (u: FightUnit): NonNullable<Defender['fx']> => ({
   ...(u.brace ? { brace: u.brace } : {}),
   ...(u.luck ? { luck: u.luck } : {}),
   ...(u.miss ? { miss: u.miss } : {}),
+  // Desde T3.2: su respuesta y sus pasivas.
+  ...(u.response ? { response: u.response } : {}),
+  ...(u.splash ? { splash: u.splash } : {}),
+  ...(u.care ? { care: u.care } : {}),
+  ...(u.sure ? { sure: u.sure } : {}),
 });
 
 /** Prepara el asalto con lo que hay en casa esta noche. */
@@ -374,12 +415,20 @@ export function assaultSetup(s: GameState, strength: number, rng: Rng): AssaultS
   const n = v2 ? banditCount(strength, rng.next()) : banditCount(strength);
   const temple = v2 ? 1 + BANDIT_SPREAD * (2 * rng.next() - 1) : 1;
   const k = v2 ? BANDIT_V2 : { hp: 1, hit: 1 };
-  const bandits = Array.from({ length: n }, (_, i) => ({
-    id: `b${i}`,
-    power: banditHit(strength) * temple * k.hit,
-    hp: Math.round(BANDIT_HP * banditHpK(strength) * temple * k.hp * (i ? 1 : LEADER_HP)),
-    ...(i ? {} : { leader: true }),
-  }));
+  const bandits = Array.from({ length: n }, (_, i): Bandit => {
+    // Desde la v2, cada uno con su tipo (T3.1): el primero, el cabecilla.
+    const foe = v2 ? banditType(i) : undefined;
+    const fd = foeDef(foe);
+    return {
+      id: `b${i}`,
+      power: banditHit(strength) * temple * k.hit * (fd?.golpe ?? 1),
+      hp: Math.round(
+        BANDIT_HP * banditHpK(strength) * temple * k.hp * (i ? 1 : LEADER_HP) * (fd?.vida ?? 1),
+      ),
+      ...(i ? {} : { leader: true }),
+      ...(foe ? { foe } : {}),
+    };
+  });
   return {
     graph,
     route,
@@ -471,16 +520,17 @@ function fighters(setup: AssaultSetup): Fighter[] {
       max: b.hp,
       atk: b.power,
       // (Este asalto es el de la v2: el de la v1 está en `motor/v1/assault.ts`.)
-      def: BANDIT_V2.def,
-      every: BANDIT_EVERY,
+      def: BANDIT_V2.def + (foeDef(b.foe)?.defensa ?? 0),
+      every: BANDIT_EVERY * (foeDef(b.foe)?.ritmo ?? 1),
       cool: BANDIT_EVERY * (0.5 + 0.15 * (i % 3)),
       node: OUT,
       wake: 0,
       awake: true,
       guard: false,
       worker: false,
-      ranged: false,
-      ...(b.leader ? { special: LEADER_SPECIAL } : {}),
+      ranged: !!foeDef(b.foe)?.lejos,
+      // Con ficha (T3.1), sus movimientos; los montajes de antes, el golpe fuerte del cabecilla.
+      ...(b.foe ? { foe: b.foe } : b.leader ? { special: LEADER_SPECIAL } : {}),
     })),
   ];
 }
@@ -627,6 +677,17 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
     super.downed(from, to);
   }
 
+  /** Se levanta (Purificar, T3.2): ya no cuenta entre los caídos. */
+  protected override up(u: Fighter): void {
+    u.down = false;
+    this.fell = this.fell.filter((id) => id !== u.id);
+  }
+
+  /** Un caído está a su lado si está en su sala (y ninguno va de camino). */
+  protected override beside(u: Fighter, f: Fighter): boolean {
+    return !u.to && !f.to && u.node === f.node;
+  }
+
   /** Lo que pasa en la pelea va al registro tal cual (`FightEvent`), con su segundo. */
   protected emit(e: FightEvent): void {
     this.log.push({ ...e, t: this.t });
@@ -690,7 +751,7 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
       u.until = t + dur;
       u.target = undefined;
       // El cabecilla que se va sin descargar su golpe avisa otra vez en la próxima pelea.
-      if (u.special !== undefined && u.special <= WARN) u.special = WARN + 1;
+      this.postpone(u);
     }
     this.note({ kind: 'move', ids: us.map((u) => u.id), to, dur });
   }
@@ -727,7 +788,8 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
           this.lockStarted = true;
           this.note({ kind: 'lock', dur: this.lock });
         }
-        this.lock -= RAID_STEP;
+        // La ganzúa (T3.1) la abre antes.
+        this.lock -= RAID_STEP * lockpick(pack);
         if (this.lock <= 1e-6) {
           this.note({ kind: 'open' });
           for (const b of pack) {
@@ -813,6 +875,18 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
       const step = this.next.get(d.node)?.get(goal);
       if (step && open(step)) this.move([d], step);
     }
+  }
+
+  /** Lo que lleva encima: el que carga oro puede escabullirse con él (huir, T3.1). */
+  protected override loot(u: Fighter): number {
+    return u.gold;
+  }
+
+  /** Se escabulle con lo que lleva: deja la pelea y se pierde de vista con el oro. */
+  protected override flee(u: Fighter): void {
+    u.intent = undefined;
+    this.emit({ kind: 'flee', from: u.id });
+    this.escape(u);
   }
 
   /** Se pierde de vista con lo que lleva (lo de la cámara, si llegó a cargar). */
@@ -912,6 +986,9 @@ export interface AssaultRun {
   order(o: RaidOrderInput): boolean;
   tick(): void;
   run(): AssaultResult;
+  /** Desde T3.2 (v2): lo que puede hacer ahora cada uno de casa y si se le ha tocado. */
+  choices?(id: string): HeroChoices;
+  touched?(id: string): boolean;
 }
 
 /**
@@ -924,7 +1001,8 @@ export function newAssault(
   rng: Rng | string,
   orders: readonly RaidOrder[] = [],
 ): AssaultRun {
-  if ((setup.engine ?? 1) < 2) return new AssaultV1(setup, rng, orders);
+  // (Las órdenes de la v2 que la v1 no conoce, como `respond`, no le llegan nunca: no valen.)
+  if ((setup.engine ?? 1) < 2) return new AssaultV1(setup, rng, orders as readonly V1Order[]);
   return new Assault(setup, rng, orders);
 }
 

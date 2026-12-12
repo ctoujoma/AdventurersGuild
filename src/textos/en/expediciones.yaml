@@ -57,6 +57,7 @@ diario:
   hambre: "There aren't rations for everyone: {quien} {n, plural, one {goes} other {go}} to bed hungry."
   llegada: "{n, plural, one {Arrives} other {They arrive}} at the tavern."
   prudencia: "{guardian, select, si {No one says a word: they fight on their own.} other {No one says a word: {n, plural, one {plays it safe} other {they play it safe}}.}}"
+  gafe: "So many blows into thin air are no accident: {heroe} is jinxed. Now you know."
   invitado_se_va: "{heroe} falls in the fight and, as soon as {sexo, select, f {she} other {he}} can stand, says goodbye: this isn't for {sexo, select, f {her} other {him}}."
   guardian_bien: "{enemigos, mayus} falls! {heroe} lands the final blow.{m, plural, =0 {} one { {heridos} ends up hurt.} other { {heridos} end up hurt.}}"
   piel: "{heroe} takes the hide: 2 leather."
