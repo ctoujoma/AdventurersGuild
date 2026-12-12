@@ -54,7 +54,7 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
 | T3.3a · Maquetas de intenciones | agente T3.3 | `claude/combate-t33-maquetas` | #346 | aprobadas y fusionadas | En `docs/maquetas/combate-intenciones/` (rama); borrador `docs/encargos/arte-combate.md`; 7 dudas |
 | T3.1 · Enemigos en datos | agente T3.1 | `claude/combate-t31-enemigos` | #349 | hecha (fusionada) | CB3. 12 movimientos (`core/movimientos.ts`), fichas en `data/enemigos.ts`; `npm run combate -- --modo fichas` |
 | T3.2 · Clases (pasiva, ataque, respuesta) | agente T3.2 | `claude/combate-t32-clases` | #350 | fusionada | CB4, CB6, CB7, CB9. Más: «Auto», quitar «¡Cubríos!» y el rombo, invocar que revive o trae esbirros, dragona sin vuelo |
-| T3.3 · Interfaz de intenciones | agente T3.3 | `claude/combate-t33-intenciones` | #354 | PR abierto (1.ª parte) | Maquetas al usuario antes. Encargo de arte |
+| T3.3 · Interfaz de intenciones | agente T3.3 | `claude/combate-t33-intenciones` | #354 | 1.ª parte fusionada | Maquetas al usuario antes. Encargo de arte |
 | T3.4 · El visor como arena de los jefes | agente T3.4 | `claude/combate-t34-maquetas` | — | maquetas al usuario | CB11. Primero las maquetas y el encargo de arte; con Beta, los jefes en el visor; incluye arreglar el lienzo estirado |
 | T4.1 · `applyFight` | — | — | — | pendiente | CB5 |
 | T4.2 · Encargos con el motor | — | — | — | pendiente | CB1 |
@@ -147,3 +147,4 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
   3. Móvil: la sierpe y la dragona se salen por la derecha (el grupo va a la mitad menos 8, `gente.ts`). En T3.4, para los jefes grandes en el móvil, correr el grupo a la izquierda o acercar el jefe.
   4. Cada movimiento, fase, invocar, entrada y final tiene su efecto (ejemplos en `tools/visor-jefes.ts`). La Reina conjura con su pose de carga.
 - 12 dic: #353 (arte de los jefes en el visor) fusionado. T3.3 arregla las tarjetas (a82ab9c); #354 listo para fusionar. Después: T3.4 y la segunda parte de T3.3, a la vez.
+- 12 dic: #354 fusionado (T3.3, 1.ª parte). Con poco límite de uso, se prioriza cerrar T3.3: lanzada la **2.ª parte** (tutorial, leyenda «i» que quita la línea de ayuda del jefe, guía en Ajustes, ficha y Bestiario) con el agente aa39088bcf6017d7e, worktree `/home/user/wt-t33b`, rama `claude/combate-t33-tutorial` (sube a menudo). **Si se corta:** reanudarlo con SendMessage, o lanzar otro agente desde esa rama. **Siguiente:** T3.4 (jefes al visor; notas del arte de arriba; plan en `docs/maquetas/combate-jefes-visor/README.md`).
