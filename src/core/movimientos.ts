@@ -11,6 +11,7 @@
  *
  * Solo en el motor nuevo (v2, con Beta): las peleas de la v1 no los conocen.
  */
+import { t } from '../textos';
 
 /** Los movimientos (ids internos; los nombres, en `peleas.movimientos.<id>`). */
 export type MoveId =
@@ -281,3 +282,7 @@ export interface Intent {
 
 /** Las cifras de la intención para la interfaz: familia (color), telegrafía y ganchos. */
 export const intentLook = (i: Pick<Intent, 'move'>): MoveDef => MOVES[i.move];
+
+/** El nombre de una intención: el propio de la ficha (el aliento) o el del movimiento (barrido). */
+export const intentName = (i: Pick<Intent, 'move' | 'name'>): string =>
+  i.name ? t(`peleas.movimientos_propios.${i.name}`) : t(`peleas.movimientos.${i.move}.nombre`);

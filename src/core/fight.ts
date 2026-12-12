@@ -25,7 +25,9 @@ import {
   FURY_ATK,
   FURY_EVERY,
   HEAL_BELOW,
+  MOVES,
   moveOf,
+  type Counter,
   type Intent,
   type MoveId,
   type MoveUse,
@@ -244,7 +246,9 @@ export type FightEvent =
   /** Levanta a uno de los suyos que había caído (invocar). */
   | { kind: 'summon'; from: string; to: string }
   /** Se escabulle con lo que lleva (huir con botín). */
-  | { kind: 'flee'; from: string };
+  | { kind: 'flee'; from: string }
+  /** Le cortan lo que avisaba (`by`: con qué; las respuestas de T3.2). */
+  | { kind: 'cut'; from: string; move: MoveId; by: Counter };
 
 /**
  * Una pelea en marcha: se avanza paso a paso (`tick`, que pone cada pelea) y se le pueden dar
@@ -471,16 +475,32 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     });
   }
 
-  /** ¿Hay un golpe a todos avisando que «¡Cubríos!» pare? (el primero de los que lo saben hacer). */
+  /** ¿Hay un golpe a todos avisando que «¡Cubríos!» pare? */
   private coverable(): boolean {
-    for (const f of this.units) {
-      if (f.side !== 'e' || !alive(f)) continue;
-      // (Hasta la v2 sin fichas, el golpe fuerte de siempre.)
-      if (f.special !== undefined) return f.special <= WARN;
-      const s = f.slots?.find((x) => moveOf(x.use).para.includes('cubrirse'));
-      if (s) return s.left <= moveOf(s.use).warn;
-    }
-    return false;
+    return this.units.some(
+      (f) =>
+        f.side === 'e' &&
+        alive(f) &&
+        // (Los montajes de antes de las fichas: el golpe fuerte de siempre.)
+        (f.special !== undefined
+          ? f.special <= WARN
+          : !!f.intent && MOVES[f.intent.move].para.includes('cubrirse')),
+    );
+  }
+
+  /**
+   * Gancho para las respuestas de los héroes (T3.2): corta lo que avisa `u` si `by` lo corta
+   * (`MoveDef.corta`: la Puñalada o el Tiro certero cortan conjuros y curas). Lo que cortan no se
+   * suelta y vuelve a su recarga. Devuelve si lo cortó.
+   */
+  interrupt(u: U, by: Counter): boolean {
+    const i = u.intent;
+    if (!i || !MOVES[i.move].corta.includes(by)) return false;
+    const s = u.slots![i.slot!]!;
+    s.left = moveOf(s.use).every;
+    u.intent = undefined;
+    this.emit({ kind: 'cut', from: u.id, move: i.move, by });
+    return true;
   }
 
   /**

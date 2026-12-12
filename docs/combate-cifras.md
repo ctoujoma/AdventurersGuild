@@ -33,6 +33,17 @@ tocar y «sabe» unos 14 puntos más (tabla `tablon`, nueva). Las bajas de jefe 
 (`FIGHT_DEATH`, `RAID_FALL_DEATH` reajustadas); la expedición, con `EXP_FALL_DEATH` = 1,1. Sin Beta,
 nada cambia. Lo que cambia, en el PR de T2.2.
 
+**Enemigos en datos (T3.1, CB3).** Desde T3.1 cada enemigo es una ficha (`FoeDef`,
+`src/data/enemigos.ts`) con movimientos del repertorio (`src/core/movimientos.ts`: golpe, tiro, carga,
+barrido, conjuro, cura, invocar, barrera, veneno, agarre, huir con botín y furia), que avisan con su
+intención (`FightUnit.intent`) antes de soltarlos. Los jefes llevan una fase a media vida y los
+bandidos van por tipos (cabecilla, matón, arquero y ganzúa). Cada ficha está calibrada para pedir lo
+mismo que antes (modo `fichas`, abajo), así que las curvas apenas se mueven: la pelea de referencia
+(ahogado, dificultad 22, nivel 5, sin equipo, IA) pasa de 28–69 % a 36–67 % y la rampa media por
+nivel de 9,1 / 13,3 / 18,8 a 9,2 / 13,8 / 19,3. «Sabe» rinde algo menos que antes contra los jefes
+(cubrirse solo para los barridos, que ahora son menos): lo devuelven las respuestas de T3.2. Solo con
+Beta; sin Beta, nada cambia.
+
 ## Cómo se usa
 
 ```
@@ -45,6 +56,7 @@ npm run combate -- --md                      # en Markdown (para el PR)
 npm run combate -- --json despues.json       # además, en JSON
 npm run combate -- --motor 1                 # con la v1 (Beta apagada); sin la opción, el motor en uso
 npm run combate -- --comparar docs/combate-cifras.json despues.json --umbral 3 --md
+npm run combate -- --modo fichas             # la dificultad de cada ficha de enemigo (~30 s)
 ```
 
 `npm run sim` y `npm run calib` juegan como Beta apagada (la v1, igual que antes de T1.1); con
@@ -86,6 +98,7 @@ Compara siempre salidas con las mismas opciones (`--rapido` o no): con otro núm
 | Ladrón (`ladron`) | `thiefDuel`, cada clase sola | rango (0 cobre … 4 leyenda) | 200 |
 | Encargo (`encargo-nv1/5/10`) | Hoy no pelea el motor: la **tirada** (`estimate`, con equipo) de un encargo de tres de cada tipo (principal a la dificultad del eje, los otros dos a 0,55 y 0,45), media de los 6 tipos; probabilidad exacta, 40 grupos | dificultad principal | — |
 | Auditoría (`auditoria-*`) | Las peleas exactas de la auditoría del 5 de diciembre (`tools/medir-combate.ts`), para comprobar | — | 300 / 40 / 60 |
+| Fichas (`fichas`, desde T3.1) | Cada ficha de enemigo (`FOES`) donde pelea: los jefes con `foeUnits` (3 desafíos); los de las expediciones y los guardianes con `packUnits` (tantos como se dibujan, sin esbirros); esbirros y bandidos, de tres en tres. Contra los 3 tríos de referencia de nivel 5, sin equipo, IA; cada una, ahora y con su ficha «de antes» (el golpe y, los jefes y los de expedición, el golpe a todos). Solo con el motor nuevo | dificultad | 40 por trío |
 | Bajas (`bajas`) | Las bajas esperadas con la regla de antes y con el sobredaño (CB5), en las mismas peleas: jefe (35 tríos en la rejilla de su nivel, la de antes de T2.2, v1 y v2), expedición (35 tríos, graves), asalto (rejilla de arriba, v1 y v2) | nivel | 30 / 10 / 20 |
 
 Ruido: con 100 peleas, una cifra suelta baila unos ±10 puntos; el punto del 50 % es mucho más
@@ -184,6 +197,18 @@ antes: a dificultad 22 (la mediana gana el 48 %) el peor trío gana el 28 % y el
 26: del 10 al 93 %; v1, a 22: del 1 al 100 %). El equipo suma unos 7 puntos (21,9 → 28,8; con la curva
 más plana es lo mismo en fuerza que los 4–6 de T2.1) y «sabe», 0,8–4,5 (media 2,4; menos los
 magos, que ya tiran bien sus hechizos). Nivel 1 y 10: rampa media 9,1 y 18,8 (antes 3,8 y 6,6).
+
+## Fichas de enemigo (T3.1)
+
+Un enemigo nuevo se calibra solo: se escribe su ficha y `npm run combate -- --modo fichas` da dónde
+gana la mitad de las veces el trío de referencia (**ahora**) frente a la misma pelea con la ficha de
+antes de T3.1 (**antes**), y el **ajuste**: lo que multiplicar su `vida` y su `golpe` para que pida
+lo mismo que antes (menos de 1, la ficha es más difícil). Así se calibraron todas (|Δ| ≤ 0,5 salvo
+las bandas). Los bandidos se calibran en el asalto (tablas `asalto-*`), que es donde pelean: de tres en
+tres en la arena salen más duros (el matón y el arquero), y las bandas de las expediciones
+(contrabandistas, saqueadores) lo compensan con su `vida` y su `golpe`.
+
+FICHAS_TABLA
 
 ## Cada jefe (nivel 5, sin equipo)
 

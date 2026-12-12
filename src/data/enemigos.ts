@@ -160,15 +160,15 @@ export const FOES = {
   sanguijuelas: def('alimana', [MORDISCO], { vida: 1.03, golpe: 1.03 }),
   ahogado_suelto: def('muerto', [{ id: 'agarre' }], { vida: 1.03, golpe: 1.03 }),
   contrabandistas: def('gente', [], {
-    vida: 1.02,
-    golpe: 1.02,
+    vida: 0.98,
+    golpe: 0.98,
     banda: ['cabecilla', 'arquero', 'maton'],
   }),
   culebra: def('alimana', [{ id: 'veneno' }], { vida: 1.03, golpe: 1.03 }),
   ahogado_gigante: def('muerto', [OLA, { id: 'agarre' }], { vida: 0.96, golpe: 0.96 }),
   trol_pantano: def('gigante', [BARRIDO, REGENERA], { vida: 0.91, golpe: 0.91 }),
   esqueletos: def('muerto', [], { vida: 1.02, golpe: 1.02, fx: { bloqueo: 0.15 } }),
-  saqueadores: def('gente', [], { vida: 1.03, golpe: 1.03, banda: ['maton', 'arquero', 'maton'] }),
+  saqueadores: def('gente', [], { vida: 0.96, golpe: 0.96, banda: ['maton', 'arquero', 'maton'] }),
   ratas: def('alimana', [MORDISCO], { vida: 0.97, golpe: 0.97, prefer: 'debil' }),
   golem: def('gigante', [BARRIDO, { id: 'barrera', name: 'piel_piedra' }], {
     vida: 0.85,
@@ -213,12 +213,20 @@ export const FOES = {
   // ---- Bandidos (asalto y las bandas de las expediciones), por tipos (propuesta §3.2).
   // El matón aguanta más; el arquero tira de lejos al más tocado; la ganzúa abre antes la
   // cerradura y se escabulle con lo que lleva; el cabecilla, su golpe fuerte y se venda.
-  maton: def('gente', [], { vida: 1.3, golpe: 1.05 }),
-  arquero: def('gente', [{ id: 'tiro', name: 'flecha' }], { vida: 0.9, golpe: 1.05, lejos: true }),
-  ganzua: def('gente', [{ id: 'huir' }], { vida: 0.9, golpe: 1.05, fx: { cerradura: 1.5 } }),
+  maton: def('gente', [], { vida: 1.25 }),
+  // (En el asalto solo corre el reloj de sus movimientos mientras pelean, y las peleas de cada sala
+  // son cortas: los suyos empiezan antes.)
+  arquero: def('gente', [{ id: 'tiro', name: 'flecha', first: 3, every: 6, power: 1.3 }], {
+    vida: 0.9,
+    lejos: true,
+  }),
+  ganzua: def('gente', [{ id: 'huir', first: 4.5 }], {
+    vida: 0.9,
+    fx: { cerradura: 1.5 },
+  }),
   cabecilla: def('gente', [
     { id: 'barrido', first: LEADER_SPECIAL },
-    { id: 'cura', name: 'venda' },
+    { id: 'cura', name: 'venda', first: 6 },
   ]),
 } satisfies Record<string, FoeDef>;
 
@@ -230,3 +238,18 @@ export const foeDef = (id: string | undefined): FoeDef | undefined =>
 
 /** La ficha del esbirro de cada criatura. */
 export const minionFoe = (kind: string): FoeId => `esbirro_${kind}` as FoeId;
+
+/**
+ * Las marcas de las fases de un enemigo en su barra de vida (partes de la vida, de más a menos) y
+ * sus rótulos: lo que pinta la interfaz desde el principio de la pelea (maquetas de T3.3, «e»).
+ */
+export const phaseMarks = (
+  id: string | undefined,
+): { at: number; name: string; vuela: boolean }[] =>
+  (foeDef(id)?.fases ?? []).map((f) => ({ at: f.at, name: f.name, vuela: !!f.vuela }));
+
+/** Lo que sabe hacer en cada fase (la leyenda al tocar al enemigo): sin fases, solo una. */
+export const movesByPhase = (id: string | undefined): readonly (readonly MoveUse[])[] => {
+  const d = foeDef(id);
+  return d ? [d.moves, ...(d.fases ?? []).map((f) => f.moves)] : [];
+};
