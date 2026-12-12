@@ -102,3 +102,13 @@ export function minionsAt(r: Rival, dist: number): number {
   if (r.always !== undefined) return r.always;
   return MINIONS_FROM.filter((d) => dist >= d).length;
 }
+
+/** Todos los enemigos de las expediciones y los guardianes, con su rumbo y su puesto (herramientas). */
+export function allRivals(): { heading: Heading; i: number; guardian: boolean; rival: Rival }[] {
+  const out: { heading: Heading; i: number; guardian: boolean; rival: Rival }[] = [];
+  for (const heading of Object.keys(FOES) as Heading[]) {
+    FOES[heading].forEach((rival, i) => out.push({ heading, i, guardian: false, rival }));
+    GUARDIANS[heading].forEach((rival, i) => out.push({ heading, i, guardian: true, rival }));
+  }
+  return out;
+}

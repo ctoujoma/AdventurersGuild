@@ -16,14 +16,23 @@
  *   npm run combate -- --motor 1            con el motor v1 (el de Beta apagada); sin la opción,
  *                                           el en uso (`ENGINE`, el de Beta)
  *   npm run combate -- --comparar antes.json despues.json [--umbral 3] [--md]
+ *   npm run combate -- --modo fichas        la dificultad de cada ficha de enemigo (T3.1)
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { generateHero, homePower } from '../src/core/generate';
 import { Rng } from '../src/core/rng';
-import { foeUnits, heroUnit, setupCombat, templeRoll, type CombatSetup } from '../src/core/combat';
+import {
+  foeUnits,
+  heroUnit,
+  packUnits,
+  setupCombat,
+  templeRoll,
+  type CombatSetup,
+  type Unit,
+} from '../src/core/combat';
 import { newGame } from '../src/core/game';
 import { assaultSetup, simulate } from '../src/core/assault';
-import { battleSetup } from '../src/core/expedition';
+import { EXP_FOE_COUNT, battleSetup } from '../src/core/expedition';
 import { thiefDuel } from '../src/core/incidents';
 import { equip, MAIN_ATTR } from '../src/core/resolve';
 import { estimate, type ClassId } from '../src/core/party';
@@ -46,8 +55,9 @@ import { ENGINE, engineFor, engineOf, replayCombat } from '../src/core/motor';
 import { isBeta, setBeta } from '../src/core/motor/beta';
 import { GEAR } from '../src/data/items';
 import { TEMPLATES } from '../src/data/quests';
-import { expFoes, hasGuardian2 } from '../src/data/rivales';
-import type { BossKind } from '../src/data/bosses';
+import { allRivals, expFoes, hasGuardian2 } from '../src/data/rivales';
+import { BOSSES, type BossKind } from '../src/data/bosses';
+import { FOES, type FoeDef } from '../src/data/enemigos';
 import type { Expedition, GameState, Heading, Hero, Item, QuestType } from '../src/core/model';
 
 declare const process: { argv: string[]; exit(code: number): never };
@@ -88,6 +98,7 @@ const MODOS = [
   'ladron',
   'encargo',
   'bajas',
+  'fichas',
 ] as const;
 type Modo = (typeof MODOS)[number];
 
@@ -469,6 +480,91 @@ const DIF_ENCARGO: Record<number, number[]> = {
   5: rango(8, 53, 5),
   10: rango(16, 70, 6),
 };
+
+/**
+ * La dificultad de una ficha de enemigo (T3.1): dónde se pelea con ella y su ficha «de antes» (lo
+ * que hacían todos hasta T3.1: el golpe y, los jefes y los de las expediciones, el golpe a todos).
+ * Jefes de historia, con `foeUnits` (3 desafíos); los de las expediciones y los guardianes, con
+ * `packUnits` (tantos como se dibujan; sin esbirros); esbirros y bandidos, en grupos de tres.
+ */
+interface Ficha {
+  id: string;
+  donde: string;
+  /** Sus unidades a esa dificultad (y temple). */
+  foes: (diff: number, roll: number) => Unit[];
+  antes: FoeDef;
+}
+function fichas(): Ficha[] {
+  const out: Ficha[] = [];
+  const golpeATodos = (d: FoeDef, first?: number): FoeDef => ({
+    kin: d.kin,
+    vida: 1,
+    golpe: 1,
+    moves: [{ id: 'barrido', ...(first ? { first } : {}) }],
+    prefer: 'delante',
+  });
+  const solo = (d: FoeDef): FoeDef => ({
+    kin: d.kin,
+    vida: 1,
+    golpe: 1,
+    moves: [],
+    prefer: 'delante',
+  });
+  const F = FOES as Record<string, FoeDef>;
+  for (const b of Object.keys(BOSSES) as BossKind[])
+    out.push({
+      id: b,
+      donde: 'jefe',
+      foes: (x, r) => foeUnits(b, x, 3, r),
+      antes: { ...golpeATodos(F[b]!), vida: BOSSES[b].minions ? 0.65 : 1 },
+    });
+  for (const { heading, i, guardian, rival } of allRivals())
+    out.push({
+      id: rival.foe,
+      donde: guardian ? `guardián · ${heading}` : `expedición · ${heading}`,
+      foes: (x) =>
+        packUnits(rival.engine, x, guardian ? 1 : (EXP_FOE_COUNT[heading][i] ?? 1), 0, rival),
+      antes: golpeATodos(F[rival.foe]!),
+    });
+  for (const id of Object.keys(F)) {
+    if (out.some((f) => f.id === id)) continue;
+    const bandido = F[id]!.kin === 'gente';
+    out.push({
+      id,
+      donde: bandido ? 'bandido · tres' : 'esbirro · tres',
+      foes: (x) => packUnits('bestia', x, 3, 0, { foe: id as keyof typeof FOES }),
+      antes: id === 'cabecilla' ? golpeATodos(F[id]!, 5) : solo(F[id]!),
+    });
+  }
+  return out;
+}
+const FICHAS = fichas();
+/** La rejilla de las fichas: la de los jefes de nivel 5. */
+const DIF_FICHA = rango(4, 48, 4);
+
+/** Lo que gana un trío de referencia de nivel 5, sin equipo y sin tocar, contra una ficha. */
+function ficha(f: Ficha, antes: boolean, diff: number, N: number): number {
+  const F = FOES as Record<string, FoeDef>;
+  const keep = F[f.id]!;
+  if (antes) F[f.id] = f.antes;
+  try {
+    let w = 0;
+    for (const t of REF)
+      for (let k = 0; k < N; k++) {
+        const seed = `f-${k}`;
+        const set = setupCombat(
+          seed,
+          'bestia',
+          unidades(grupo(t, k, 5, false)),
+          f.foes(diff, templeRoll(seed)),
+        );
+        if (ia(set)) w++;
+      }
+    return pct(w, N * REF.length);
+  } finally {
+    F[f.id] = keep;
+  }
+}
 
 // ---------- Las tablas ----------
 
@@ -915,6 +1011,26 @@ function defs(): Def[] {
       ),
     });
   }
+  // Las fichas de los enemigos (T3.1): cada una, ahora y con la de antes, solo con el motor nuevo.
+  if (MOTOR >= 2) {
+    const N = nOf(40);
+    out.push({
+      id: 'fichas',
+      modo: 'fichas',
+      titulo:
+        'Fichas de enemigo · los 3 tríos de referencia de nivel 5, sin equipo, IA (ahora y con la ficha de antes de T3.1)',
+      eje: 'dificultad',
+      unidad: '%',
+      n: N * REF.length,
+      xs: DIF_FICHA,
+      filas: FICHAS.flatMap((f) =>
+        [false, true].map((antes) => ({
+          clave: `${f.id} · ${f.donde} · ${antes ? 'antes' : 'ahora'}`,
+          y: (x: number) => ficha(f, antes, x, N),
+        })),
+      ),
+    });
+  }
   // Encargo: hoy, la tirada (probabilidad exacta, de media).
   for (const lvl of NIVELES) {
     const N = nOf(40);
@@ -1105,6 +1221,36 @@ function comprueba(tablas: Tabla[]): void {
     console.log('(con --rapido o --n salen otras peleas: no tienen por qué cuadrar)');
 }
 
+/**
+ * La dificultad de cada ficha: dónde gana la mitad de las veces el trío de referencia, ahora y con
+ * la ficha de antes, y el ajuste que la dejaría como antes (lo que multiplicar su vida y su golpe:
+ * menos de 1, la ficha es más difícil que antes). Así se calibra sola una ficha nueva.
+ */
+function resumenFichas(tablas: Tabla[]): void {
+  const t = tablas.find((x) => x.id === 'fichas');
+  if (!t) return;
+  const rows: string[][] = [];
+  for (let i = 0; i + 1 < t.filas.length; i += 2) {
+    const [ahora, antes] = [t.filas[i]!, t.filas[i + 1]!];
+    const [id, donde] = ahora.clave.split(' · ');
+    const a = Number(cruce(t.xs, ahora.ys, 50));
+    const b = Number(cruce(t.xs, antes.ys, 50));
+    const ok = Number.isFinite(a) && Number.isFinite(b);
+    // Jefes: vida y golpe crecen con dificultad + 13 y + 10; los demás, con + 3 y + 0.
+    const off = donde === 'jefe' ? 11.5 : 1.5;
+    rows.push([
+      id!,
+      ahora.clave.split(' · ').slice(1, -1).join(' · '),
+      cruce(t.xs, antes.ys, 50),
+      cruce(t.xs, ahora.ys, 50),
+      ok ? (a - b).toFixed(1) : '',
+      ok ? ((a + off) / (b + off)).toFixed(2) : '',
+    ]);
+  }
+  console.log(`\n${MD ? '### ' : '== '}Fichas: dificultad al 50 % y ajuste${MD ? '' : ' =='}\n`);
+  console.log(tablaTxt(['ficha', 'dónde', 'antes', 'ahora', 'Δ', 'ajuste'], rows));
+}
+
 /** Diferencias por fila entre dos salidas en JSON (antes y después de un cambio de reglas). */
 function compara(fa: string, fb: string): void {
   const a = JSON.parse(readFileSync(fa, 'utf8')) as Salida;
@@ -1218,6 +1364,7 @@ if (flag('--comparar')) {
     else imprime(t);
   }
   comprueba(tablas);
+  resumenFichas(tablas);
   const out = opt('--json');
   if (out) {
     const s: Salida = { version: 1, rapido: RAPIDO, motor: MOTOR, tablas };
