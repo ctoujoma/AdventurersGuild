@@ -81,6 +81,9 @@ Por orden:
 
 La entrada de la cripta (ruinas) es opcional.
 
+Son para la pelea de su jefe (encargos con historia), no para las expediciones: los paisajes de
+los rumbos no cambian. Que solo salgan en la escena de ese jefe.
+
 ## 5. Dos líneas de enemigos (sin dibujo; para comprobar)
 
 Los de lejos y los que lanzan conjuros se quedan detrás de la primera línea (CB8), cada uno con su
