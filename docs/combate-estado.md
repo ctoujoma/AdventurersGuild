@@ -18,22 +18,23 @@ Foto al 7 de diciembre, por la noche. **Léelo primero; luego la tabla y el diar
   idéntico a antes: cada PR lo comprueba con `npm run sim`, `npm run calib` y
   `npm run combate -- --motor 1` iguales a `main`. `src/core/motor/v1/` no se toca nunca.
 - **Interfaz:** maquetas al usuario antes de programar (CB7); capturas en el PR (1280×760 y 420×860).
-- **PR abiertos:** #333 (T1.1b, muertes en expedición: una constante, solo con Beta; T2.2 debe repasarla con la ficha).
+- **PR abiertos:** el de docs de mi rama (estado, J5 y la nota de los guardianes). #350 (T3.2) y #351 (maquetas de T3.4) fusionados; el agente de arte ya trabaja en `docs/encargos/arte-jefes-visor.md`.
 - **En marcha:**
-  - U · auditoría para unificar atributos, habilidades, rasgos y equipo (`docs/propuesta-unificar.md`,
-    rama `claude/combate-unificar`): solo documento, con decisiones U1–Un para el usuario.
-- **En espera (por decisión del usuario, hasta cerrar la U):** T2.2 (recalibrar) y T2.3 (programar la
-  ficha en la interfaz; maquetas ya aprobadas en `docs/maquetas/combate-ficha/` de la rama
-  `claude/combate-t23-ficha-ui`, con las recomendaciones del orquestador a sus 7 dudas; los nombres de
-  las ventajas, como «guardia», dependen de la U).
-- **Siguiente:** enseñar la U al usuario → con sus decisiones, lanzar T2.2 y T2.3 (en paralelo; #332 ya
-  está en `main`) → cerrar F2 → F3 (T3.1 con las maquetas de T3.3 y T3.4; T3.2
+  - Maquetas de T3.4: entregadas (rama `claude/combate-t34-maquetas`, `docs/maquetas/combate-jefes-visor/` y `docs/encargos/arte-jefes-visor.md`, sin PR). Se le dieron al usuario en la página «Maquetas de T3.4» (https://claude.ai/artifact/YaeHsqrpAzoSXZQHh5Tacj, slug ffbdd302-0c5a-4cd7-96bb-754af493fc8c, colección `respuestas`, J0–J7). Esperando su respuesta.
+  - T3.3, la interfaz de intenciones (agente a03892735b38f39e1, `/home/user/wt-t33`, rama `claude/combate-t33-intenciones`). Marcas de escena en el visor y el asalto, no en `battle.ts`. Después, T3.4 (programar los jefes en el visor).
+- **Siguiente:** T2.4 → F3: maquetas de T3.3 al usuario; T3.1 (enemigos en datos) tras T2.4; luego T3.4 y T3.2. Detalle de F3 (T3.1 con las maquetas de T3.3 y T3.4; T3.2
   tras T3.1).
 - **Lo que preguntar al usuario** se apunta en «Decisiones pendientes»; lo que decide, en el diario.
 
 ### Decisiones pendientes del usuario
 
-- Las de la auditoría U (cuando llegue).
+- Ninguna abierta. **Para T4.2** (aprobado): la Alerta evita también las emboscadas del viaje; el tablón
+  («a su medida») y la pista de riesgo de la expedición con la ficha y contando el equipo
+  (`partyPower`, `homePower`); el Bloqueo de los encargos pasa a ser el de la pelea (las «heridas de
+  encargo» de la tirada desaparecen; quizá también en las pruebas del camino que hieran).
+- Ideas del usuario para más adelante: rasgos nuevos para dar variedad (propuesta tras
+  F2); efectos de equipo nuevos o replantear los que sean restos de sistemas viejos (siempre
+  preguntándole antes de quitar nada).
 
 Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
 
@@ -44,19 +45,21 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
 | Beta · interruptor del combate nuevo | orquestador | `claude/combate-beta` | #326 | fusionado | Botón en la esquina del título; `core/motor/beta.ts` |
 | T1.1 · Arreglos de reglas (v2) | agente T1.1 | `claude/combate-t11-arreglos` | #329 | fusionado | Solo con Beta. `motor/v1/assault.ts` congelado; `SAVE_VERSION` 9. Duda abierta: muertes en expedición |
 | T1.2 · Cara y golpe (interfaz) | agente T1.2 | `claude/combate-t12-cara` | #328 | fusionado | Solo con Beta; lo viejo en `*Viejo.tsx`. 7 dudas en el PR |
-| T1.1b · Muertes en expedición (sobredaño) | agente T1.1b | `claude/combate-t11b-muertes` | #333 | PR abierto | Solo con Beta. `EXP_FALL_DEATH` 0,347 → 0,8: ~61 % de las muertes de hoy (1.000 partidas, antes de la ficha) |
+| T1.1b · Muertes en expedición (sobredaño) | agente T1.1b | `claude/combate-t11b-muertes` | #333 | fusionado | Solo con Beta. `EXP_FALL_DEATH` 0,347 → 0,8: ~61 % de las muertes de hoy (1.000 partidas, antes de la ficha) |
 | T2.1 · Ficha de combate | agente T2.1 | `claude/combate-t21-ficha` | #332 | fusionado | CB2. Solo con Beta; `core/ficha.ts`. 8 dudas al usuario; 5 pantallas para una tarea de interfaz |
-| T2.3 · La ficha en la interfaz | agente T2.3 | `claude/combate-t23-ficha-ui` | — | en espera | Maquetas aprobadas. Espera a la auditoría U |
-| U · Auditoría: unificar atributos, habilidades, rasgos y equipo | agente U | `claude/combate-unificar` | — | en marcha | Solo documento (`docs/propuesta-unificar.md`) |
-| T2.2 · Recalibrar | — | — | — | en espera | Tras T2.1 y la U |
-| T3.1 · Enemigos en datos | — | — | — | pendiente | CB3 |
-| T3.2 · Clases (pasiva, ataque, respuesta) | — | — | — | pendiente | CB4, CB6, CB7, CB9. Tras T3.1 |
-| T3.3 · Interfaz de intenciones | — | — | — | pendiente | Maquetas al usuario antes. Encargo de arte |
-| T3.4 · El visor como arena de los jefes | — | — | — | pendiente | CB11 |
+| T2.3 · La ficha en la interfaz | agente T2.3 | `claude/combate-t23-ficha-ui` | #337 | fusionado | Con Beta la ficha; para todos los nombres (U8). Frases Beta de algunos rasgos y de Suerte, a cuadrar con T2.2 |
+| U · Auditoría: unificar atributos, habilidades, rasgos y equipo | agente U | `claude/combate-unificar` | #335 | fusionado | U1–U8 aprobadas en la (a) |
+| T2.2 · Recalibrar | agente T2.2 | `claude/combate-t22-calibrar` | #339 | fusionado | Objetivos de F2 cumplidos. 9 preguntas al usuario en el PR |
+| T2.4 · Retoques tras T2.2 | agente T2.4 | `claude/combate-t24-retoques` | #345 | hecha (fusionada) | Frases de Suerte y rasgos, aviso de efectos repetidos, gafe que se descubre, armas de Supervivencia → vida, sin «odia las criptas» |
+| T3.3a · Maquetas de intenciones | agente T3.3 | `claude/combate-t33-maquetas` | #346 | aprobadas y fusionadas | En `docs/maquetas/combate-intenciones/` (rama); borrador `docs/encargos/arte-combate.md`; 7 dudas |
+| T3.1 · Enemigos en datos | agente T3.1 | `claude/combate-t31-enemigos` | #349 | hecha (fusionada) | CB3. 12 movimientos (`core/movimientos.ts`), fichas en `data/enemigos.ts`; `npm run combate -- --modo fichas` |
+| T3.2 · Clases (pasiva, ataque, respuesta) | agente T3.2 | `claude/combate-t32-clases` | #350 | fusionada | CB4, CB6, CB7, CB9. Más: «Auto», quitar «¡Cubríos!» y el rombo, invocar que revive o trae esbirros, dragona sin vuelo |
+| T3.3 · Interfaz de intenciones | agente T3.3 | `claude/combate-t33-intenciones` | — | en marcha | Maquetas al usuario antes. Encargo de arte |
+| T3.4 · El visor como arena de los jefes | agente T3.4 | `claude/combate-t34-maquetas` | — | maquetas al usuario | CB11. Primero las maquetas y el encargo de arte; con Beta, los jefes en el visor; incluye arreglar el lienzo estirado |
 | T4.1 · `applyFight` | — | — | — | pendiente | CB5 |
 | T4.2 · Encargos con el motor | — | — | — | pendiente | CB1 |
 | T4.3 · Qué se juega | — | — | — | pendiente | CB3 (§6) |
-| T4.4 · Dos filas | — | — | — | pendiente | CB8 |
+| T4.4 · Dos filas | — | — | — | pendiente | CB8. El cobarde, siempre detrás (nota del usuario, U7) |
 | T4.5 · Tácticas y habilidades por héroe | — | — | — | pendiente | CB9 |
 | T5.1 · `Siege` | — | — | — | pendiente | CB12 |
 | T5.2 · Campamento de la banda | — | — | — | pendiente | CB12 |
@@ -100,3 +103,39 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
   confunde. Decide: **auditoría para unificar antes de seguir**; T2.2 y T2.3 en espera. Lanzada la U.
   T1.1b, cortada otra vez por el límite y reanudada.
 - 7 dic: #332 (T2.1) fusionado. T1.1b entregada (PR #333): 64/56/62 % de las muertes de hoy por estrategia; con la ficha ya en `main` (300 partidas) la cauta sale al 78 %, sobre todo azar: lo repasa T2.2.
+- 7 dic: auditoría U entregada (PR #335): tres capas (atributos, habilidades para lo que no es pelea, ficha para la pelea), nombres Bloqueo/Suerte/Amparo/Alerta, decisiones U1–U8 al usuario.
+- 8 dic: #333, #334 y #335 fusionados. **El usuario aprueba U1–U8, todas en la (a)** (página «Unificar
+  el Jarro», https://claude.ai/artifact/7T2CZjemkSedQiPtfmbMHk, colección `respuestas`). Sus notas:
+  - U2: ¿también en expediciones? → sí: sus sucesos pasan a ser pruebas por habilidad (U7).
+  - U3: hay 14 rasgos; ¿crear más para dar variedad? → propuesta aparte tras F2.
+  - U4: se pueden crear efectos nuevos o replantear los que sean restos de sistemas viejos;
+    preguntarle siempre antes de quitar o rehacer algo.
+  - U6: no prohibir la armadura a un mago: solo le resta algo de ritmo (es un intercambio, no un veto).
+  - U7: el cobarde no huye en las expediciones; con las dos filas (T4.4) se pone siempre detrás.
+- 8 dic: T2.3 entregada (PR #337), revisada: sin conflictos con `main` ni con la rama de T2.2; sin Beta, sim/calib idénticos; los testers solo ven los nombres nuevos (Bloqueo, Suerte, Amparo, Alerta) con la frase de la regla de hoy.
+- 8 dic: #337 (T2.3) fusionado. T2.2 entregada (PR #339): pelea de referencia 28–69 % (objetivo 25–85 %), rampa 9–19 puntos, «a su medida» 56–60 %, «sabe» +13–14; bajas como hoy en jefes y asaltos, expedición al 61 % de hoy. **F2 hecha a falta de fusionar.** 9 preguntas al usuario.
+- 8 dic: #339 (T2.2) fusionado: **F2 hecha.** El usuario aprueba las propuestas de T2.2 (temple de los jefes, aviso de efectos repetidos, gafe que se descubre, armas de Supervivencia → vida, sin «odia las criptas»); el Bloqueo en encargos no se toca (desaparece en T4.2). Lanzadas T2.4 (retoques) y las maquetas de T3.3.
+- 8 dic: maquetas de T3.3 entregadas y enseñadas (colores de intención = botón que la para; telegrafía tramada; primera vez con pausa y nota de Fausto). Visto de paso: en «Ver la pelea» con Beta el lienzo del visor sale estirado (`ExpFightReplay`, `frameFor`): arreglar en una tarea de interfaz.
+- 12 dic: el límite semanal cortó T2.4; se reanuda con el mismo agente y worktree (el trabajo estaba guardado en tres commits).
+
+- 12 dic: T2.4 entrega el PR #345 con la CI en verde. Sin Beta, el sim, el calib y el combate v1 salen idénticos a `main`. Las armas con Supervivencia dan vida: el tablón «a su medida» con equipo baja de 86 a 84 % (nivel 5) y de 90 a 89 % (nivel 10). El gafe se descubre en la expedición y en el asalto con un mensaje; en el duelo del ladrón, solo en la ficha.
+- 12 dic: #345 (T2.4) fusionado. Lanzada T3.1. Las maquetas y las 7 dudas de T3.3, en una página de decisiones para el usuario (M0 = aprobar el conjunto; M1–M7 = las dudas).
+- 12 dic: **maquetas de T3.3 aprobadas** (M0–M7, todas en la (a)): telegrafía siempre roja; la primera vez de cada intención, con pausa; la IA responde a veces y tarde; el agarre lo para Interponerse; en el móvil, la tarjeta tocada se ensancha; en la escena, las dos intenciones más próximas; en el móvil, solo el icono sobre el enemigo. Notas: la marca «IA» pasa a llamarse **«Auto»**; el usuario pide un **interruptor «Auto»** en la pelea en directo y pregunta si habrá **tutorial de combate** (le propongo que lo sean las notas de la primera vez y la leyenda; esperando respuesta). Pregunta también dónde aplica el sistema: se le explica CB3 (encargos solos con tácticas, en T4.2; expediciones solas salvo las importantes; jefes y asaltos en directo si estás). Pendiente: pasar `docs/encargos/arte-combate.md` al agente de arte.
+- 12 dic: el usuario aprueba el interruptor «Auto» (la pelea se juega sola con las tácticas, sin pausas de tutorial ni cámara lenta; tocar a un héroe sigue valiendo; se recuerda) y que el tutorial sean las notas de la primera vez y la leyenda. Pide una «i» con la leyenda dentro y fuera de la pelea. Le propongo: la «i» en la pelea, que la pausa (en el duelo de F6, cámara lenta); en el Bestiario, «Qué para qué» y las intenciones de cada enemigo; una guía «Combate» en Ajustes; y en la ficha del héroe, su ataque y su respuesta con el color de su familia. Esperando respuesta.
+- 12 dic: T3.1 entrega el PR #349 con la CI en verde. Con Beta, los tríos de la pelea de referencia quedan entre el 36 % y el 67 % y la rampa no cambia; «sabe» contra los jefes pierde de 1 a 6 puntos porque hay menos barridos (lo recuperan las respuestas de T3.2). Sin Beta sale idéntico. Hay 9 dudas en el PR (vuelo de la dragona, arquero en el patio, ganzúa que huye, invocar, 12 movimientos, esbirros, «¡Cubríos!» por intención…), que se pasan al usuario.
+- 12 dic: #346 y #349 fusionados. El usuario aprueba la leyenda «i» donde se propuso. No vio las dudas de T3.1: se le repiten (7, quitando las informativas). Lanzadas las maquetas de T3.4.
+- 12 dic, respuestas del usuario a las dudas de T3.1:
+  1. **Vuelo de la dragona:** el usuario no lo pidió (salió de la lámina (e) de T3.3) y no hay sprites. Le propongo quitarlo hasta que haya arte; si se queda, solo la alcanzan los ataques a distancia. Esperando su respuesta.
+  2. **Arquero:** entra con la banda, pero un poco detrás de la primera línea, como toda unidad a distancia, con desplazamientos para que no se amontonen. CB8 (dos filas) sigue en pie; para los enemigos se pinta en T3.4 y para los héroes llega en F4.
+  3. **Ganzúa que huye:** se valora cuando se pueda ver en acción; de momento, nada.
+  4. **Invocar:** si hay un caído, revive ese mismo sprite; si no, trae esbirros nuevos (con tope). Las dos cosas con su efecto visual. La regla va en T3.2; el efecto, en el arte de T3.3/T3.4.
+  5. **Movimientos:** 12 por ahora. Se pueden añadir más: un movimiento nuevo es una entrada en `MOVES` y su código; luego los enemigos lo usan solo con datos.
+  6. **Esbirros:** solo el golpe normal.
+  7. **«¡Cubríos!»** se quita en T3.2 y lo sustituyen las respuestas. **Regla del usuario:** lo antiguo que no aporte a la idea nueva se quita (con Beta; sin Beta se queda hasta cerrar F4).
+- 12 dic: el usuario quita el vuelo de la dragona (no hay sprites). Lanzada T3.2.
+- 12 dic: maquetas de T3.4 entregadas. Hay 7 dudas: cámara de jefe ×5; fases sin pose nueva; rebautizar la dragona de hielo; tres fondos que pedir al arte; de noche con más luna; tope de invocar de la ficha; sonido desde los sucesos. Su plan empieza por arreglar `frameFor` y sigue con un guion del visor en directo. Se las paso al usuario en una página.
+- 12 dic: T3.2 entrega el PR #350 con la CI en verde. Con Beta, la pelea de referencia «sin tocar» queda entre el 39 % y el 69 %, y la rampa en 9,1/13,5/19,7. «Sabe» sube: 35 tríos, del 51 al 63 %; G+C+M contra los jefes, 87,5 %; G+G+G baja al 65 % porque no tiene respuesta al golpe a todos. Sin Beta sale idéntico. El PR trae 11 dudas para el usuario.
+- 12 dic: el usuario aprueba las maquetas de T3.4: J0–J7, todas en la (a). Notas: J1, cámara ×5 que se prueba en el juego; J2, pedir hojas de fase y entrada en una fase futura; J3, nombres de la dragona de hielo provisionales («Aliento helado», «¡Ventisca!», «Granizo»), con un efecto que se lea como la fase, y se valoran en el juego; J4, el encargo de arte lo lanza el usuario con un prompt mío; J5, pregunta abierta (¿de noche o a su hora?); J6, apuntado: que el tope de invocar suba en las expediciones cuanto más lejos de la taberna. Respuestas en el README de las maquetas; PR #351.
+- 12 dic: el usuario da por buenas las 11 dudas de T3.2 como recomienda el PR #350. J5 cambia: la pelea del jefe, a la hora en que ocurre (de noche, con más luna, si se resolvió sola). **Nombres:** los 6 jefes son de los encargos con historia; las expediciones (salidas sin fin por un rumbo) tienen sus guardianes, que ya pelean en el visor con su fondo. Los fondos nuevos del encargo de arte son solo para la escena de su jefe.
+- 12 dic: fusionados #350 (T3.2) y #351 (maquetas de T3.4). El último commit de las maquetas (J5 y «fondos solo para su jefe») no entró: va en el PR de docs de mi rama. Nota del usuario apuntada en `futuro.md`: varios guardianes posibles por rumbo en las expediciones.
+- 12 dic: lanzada T3.3 (la interfaz de intenciones, «Auto», tutorial y leyenda «i»). Abierto el PR #352 de docs.

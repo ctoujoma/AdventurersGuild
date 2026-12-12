@@ -91,7 +91,7 @@ Los números blancos de cada lámina:
 ## Decisiones tomadas (dentro de lo que dice la propuesta o lo decidido)
 
 - **El sitio:** el bioma del terreno del lugar del jefe (`biomaOf`, como la tira de los
-  encargos), **de noche** como hoy; la hora y el tiempo, del lugar (niebla en la laguna, nieve en
+  encargos), a la hora en que ocurre (J5; de noche si se resolvió sola); la hora y el tiempo, del lugar (niebla en la laguna, nieve en
   la Corona Blanca, ocaso con polvo en la loma de Ceniza).
 - **Los esbirros** van como hoy en el visor (en corrillo, pegados al jefe), salvo los de lejos.
 - **Dos líneas** (CB8, usuario): delante los de cuerpo a cuerpo, cada uno con su desplazamiento
@@ -137,7 +137,11 @@ de programación (T3.4, segunda parte); «arte», el agente de arte (encargo de 
 
 ## Respuestas del usuario (12 de diciembre)
 
-Aprobadas: el conjunto (J0) y las siete dudas, todas en la **(a)**. Con sus notas:
+Aprobadas: el conjunto (J0) y las siete dudas, todas en la **(a)** salvo J5. Con sus notas:
+
+> **Nombres** (para no confundirlos): los seis jefes son de los **encargos con historia**. Las
+> **expediciones** (salidas sin fin por un rumbo) tienen sus enemigos y sus **guardianes**, que ya
+> pelean en el visor con el paisaje de su rumbo: T3.4 no les cambia el fondo.
 
 - **J1, cámara de jefe ×5:** se prueba en el juego y el usuario dice después.
 - **J2, sin pose nueva:** apuntado como extra pedir hojas nuevas de fase y entrada, en una fase futura.
@@ -145,10 +149,11 @@ Aprobadas: el conjunto (J0) y las siete dudas, todas en la **(a)**. Con sus nota
   sentido y un efecto visual que deje entender la fase (que «¡Ventisca!» se vea como ventisca).
   Hasta entonces, provisionales: «Aliento helado», «¡Ventisca!» y «Granizo».
 - **J4, los tres fondos:** el encargo de arte lo lanza el usuario en otra conversación.
-- **J5, de noche:** (a), con una pregunta abierta: el usuario entendía que las expediciones
-  ocurren a su hora. Pendiente de aclarar.
-- **J6, tope de invocar:** el de la ficha, contando los vivos. Apuntado para F4/F5: que el tope
-  suba en las expediciones cuanto más lejos de la taberna (más dificultad).
+- **J5, la hora:** cambia a **la hora en que ocurre la pelea**. Si el jugador la ve al llegar el
+  aviso, a la hora real del juego; si la deja (se resuelve sola al caer la noche o con el juego
+  cerrado), de noche, con la luna algo más fuerte para que se lea.
+- **J6, tope de invocar:** el de la ficha, contando los vivos. Apuntado para F4/F5: en las
+  expediciones (los guardianes de cada rumbo), que el tope suba cuanto más lejos de la taberna.
 - **J7, sonido desde los sucesos.**
 
 ## Dudas para el usuario
