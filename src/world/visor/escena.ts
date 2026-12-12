@@ -22,7 +22,7 @@ import { Aire, Lluvia, climaOf, drawMist } from './tiempo';
 import { smooth } from './tonos';
 import { drawRays, drawVida } from './vida';
 import { drawCumbres, drawDelanteSierra } from './vida-sierra';
-import { drawEscondite, drawSuceso, drawSucesoFondo } from './sucesos';
+import { cuevaPieza, drawEscondite, drawSuceso, drawSucesoFondo } from './sucesos';
 
 /** Para forzar la hora o el tiempo (pruebas, capturas). */
 export interface VisorForce {
@@ -224,7 +224,7 @@ export class Visor {
     layer('cerca');
     drawAnimals(ctx, 'cerca');
     drawSucesoFondo(ctx);
-    drawLugarFondo(ctx, bio.ramps);
+    drawLugarFondo(ctx, bio, cuevaPieza);
     layer('suelo');
     drawVado(ctx, bio.ramps);
     drawVida(ctx);

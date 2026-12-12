@@ -203,10 +203,15 @@ const bossX = (c: Ctx) => {
   return lead + (c.m.home ? -1 : 1) * 52;
 };
 
-/** Lo de detrás del camino (entre los árboles de cerca y el suelo): la cueva. */
-export function drawLugarFondo(c: Ctx, ramps: Ramps): void {
+/**
+ * Lo de detrás del camino (entre los árboles de cerca y el suelo): la cueva. En la sierra, la
+ * boca grande (la de la Sierpe); en los demás, `otra` (la cueva de los sucesos de su bioma), para
+ * una pelea en la cueva de una expedición.
+ */
+export function drawLugarFondo(c: Ctx, bio: { id: string; ramps: Ramps }, otra: () => Tonos): void {
   if (c.m.lugar !== 'cueva') return;
-  const img = paint(c, 'cueva', cuevaJefe(), 'cerca', ramps);
+  const sierra = bio.id === 'sierra';
+  const img = paint(c, `cueva:${bio.id}`, sierra ? cuevaJefe() : otra(), 'cerca', bio.ramps);
   put(c.b, img, bossX(c) + 8, c.e.ground + 5, Math.floor(img.w / 2), img.h - 1, !!c.m.home);
 }
 

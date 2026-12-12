@@ -645,6 +645,7 @@ Gente.prototype.overlay = function (this: Gente, c: Parameters<Gente['overlay']>
 };
 
 const FPS = 12;
+const HORA = process.env.HORA;
 for (const [id, demo] of Object.entries(DEMOS)) {
   if (only.length && !only.includes(id)) continue;
   const sitio =
@@ -667,6 +668,11 @@ for (const [id, demo] of Object.entries(DEMOS)) {
     foes: [hueco],
     day: 15,
     ...sitio,
+    // J5: la pelea va a la hora en que ocurre; `HORA=12` para verla de día.
+    ...(HORA ? { hour: Number(HORA), night: false } : {}),
+    // Para probar un fondo en otro sitio: `TERRENO=bosque LUGAR=cueva` (la cueva de una expedición).
+    ...(process.env.TERRENO ? { terrain: process.env.TERRENO as Terrain } : {}),
+    ...(process.env.LUGAR ? { lugar: process.env.LUGAR as Lugar } : {}),
   };
   usa(ANCHO);
   const v = new Visor(E);

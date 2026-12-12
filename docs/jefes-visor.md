@@ -4,7 +4,8 @@ Lo que ha pintado el agente de arte para el encargo
 [`encargos/arte-jefes-visor.md`](encargos/arte-jefes-visor.md). Las piezas están listas; **llamarlas en la
 pelea es de T3.4** (el orquestador del combate). Todo se ve en
 [`../capturas/jefes-visor/`](../capturas/jefes-visor/): un GIF por efecto, una foto y la foto del móvil
-(`-movil.png`). Se rehacen con:
+(`-movil.png`), de noche; en `dia/`, las fotos a mediodía (J5: la pelea va a la hora en que ocurre).
+Se rehacen con (`HORA=12` delante para verlas de día):
 
 ```bash
 node tools/textos/esbuild.mjs tools/visor-jefes.ts jefes /tmp/jefes
@@ -79,6 +80,14 @@ la pelea del jefe con Beta**: sin él, el visor no cambia nada.
 | `vado` | bestia, terreno `bosque` | agua somera que cruza el camino, con orillas y cuatro pasaderas con espuma |
 
 `lugares.ts` lo pinta todo; `escena.ts` solo lo llama.
+
+Son **solo para la escena de su jefe** (usuario, 12 de diciembre): los paisajes de los rumbos de las
+expediciones no cambian. **Excepción, la cueva:** si en una expedición sale una pelea por entrar en
+una cueva (`cueva.entrar` en `core/expedition.ts`, al fallar), esa pelea va delante de la cueva.
+El dibujo ya está: con `lugar: 'cueva'`, en la sierra sale la boca grande y en el bosque, las
+marismas y las ruinas, la cueva de los sucesos de su bioma (`cuevaPieza`). Falta que el núcleo
+diga que la pelea viene de la cueva y que quien arma `MarchNow` ponga `lugar: 'cueva'` (fotos en
+`capturas/jefes-visor/cueva-expedicion/`).
 
 ## Lo que falta o hay que mirar
 

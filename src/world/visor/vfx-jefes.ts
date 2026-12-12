@@ -889,8 +889,12 @@ function granizo(b: PixelBuffer, f: Extract<FxJefe, { k: 'granizo' }>, l: Luz): 
       // Cayendo, sesgada (viene de arriba a la derecha).
       const py = top + (ly - top) * tt;
       const px = lx + (ly - py) * 0.3;
+      // Su sombra en el suelo, que crece al llegar (para que se lea sobre la nieve, de día).
+      for (let d = -1; d <= 1; d++) dith(b, lx + d, ly + 1, ice[6]!, tt * (d ? 0.5 : 0.9));
       // Una piedra de 3 × 3 con su canto oscuro abajo y su brillo arriba.
       for (const [dx, dy, c] of STONE) dot(b, px + dx, py + dy, ice[c]!);
+      dot(b, px - 1, py + 2, ice[6]!);
+      dot(b, px + 1, py + 2, ice[6]!);
       for (let d = 2; d < 8; d++) dith(b, px + d * 0.3, py - d - 1, ice[1]!, 0.8 - d * 0.1);
       continue;
     }
