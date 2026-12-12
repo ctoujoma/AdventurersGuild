@@ -14182,3 +14182,35 @@ div.item-count {
     top: 30%;
   }
 }
+/* Ajustes › «Repetir tutoriales» › «Combate»: la leyenda, en oscuro como en la pelea. */
+.guide-combate {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 6px 0;
+  padding: 8px 10px;
+  color: var(--letra-clara);
+  background: var(--ink);
+}
+.guide-combate-head {
+  font: 13px/1 var(--silk, monospace);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.guide-combate p {
+  margin: 0;
+  font: var(--t-s) / 1.35 var(--body);
+  color: var(--letra-suave);
+}
+.guide-combate .qpq-row {
+  grid-template-columns: 54px minmax(0, 1fr);
+}
+.guide-combate .qpq-btns {
+  grid-column: 2;
+  flex-flow: row wrap;
+  min-width: 0;
+}
+.guide:has(.guide-combate) {
+  width: min(560px, calc(100% - 24px));
+}
