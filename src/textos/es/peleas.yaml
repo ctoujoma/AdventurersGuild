@@ -235,3 +235,10 @@ nota:
   nadie: "Nadie de este grupo lleva con qué pararlo: toca aguantar."
   entendido: "Entendido"
   ver_todas: "Ver todas"
+# En la ficha del héroe (con Beta): sus dos botones de la pelea. {familias}: las familias de
+# intención que para («a uno», «se corta y huir con botín»), en minúscula.
+kit:
+  titulo: "En la pelea"
+  ataque: "· ataque"
+  ataque_para: "· ataque · también para: {familias}"
+  respuesta: "· respuesta · para: {familias}"

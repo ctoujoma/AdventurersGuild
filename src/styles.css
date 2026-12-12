@@ -14221,3 +14221,22 @@ div.item-count {
 .guide:has(.guide-combate) {
   width: min(560px, calc(100% - 24px));
 }
+/* La ficha del héroe (con Beta): su ataque y su respuesta, con el color de su familia. */
+.herokit-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 4px 0;
+  padding-left: 6px;
+  box-shadow: inset 3px 0 0 var(--c);
+}
+.herokit-row .pix-ic {
+  flex: none;
+  margin-top: 2px;
+}
+.herokit-row i {
+  display: block;
+  font-style: normal;
+  font-size: var(--t-s);
+  opacity: 0.85;
+}

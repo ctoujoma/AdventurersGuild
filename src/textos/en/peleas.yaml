@@ -202,3 +202,8 @@ nota:
   nadie: "Nobody in this party has anything to stop it: hold on."
   entendido: "Got it"
   ver_todas: "See all"
+kit:
+  titulo: "In the fight"
+  ataque: "· attack"
+  ataque_para: "· attack · also stops: {familias}"
+  respuesta: "· answer · stops: {familias}"

@@ -19,6 +19,7 @@ import { CLASS_NAMES, MORALE_INFO, statusLabel } from '../data/labels';
 import { HIDDEN_TRAIT_HINT, TRAIT_INFO, traitDesc, traitLabel } from '../data/traits';
 import { isBeta } from '../core/motor/beta';
 import { FICHA } from '../core/ficha';
+import { HeroKit } from './HeroKit';
 import { CombateCompara, CombateFicha, avisoPieza, piezaResumen, sirveTexto } from './fichaCombate';
 import { slotIcon } from '../art/materials';
 import { RARITY_NAMES, itemEffect, itemName } from '../data/items';
@@ -920,6 +921,7 @@ export function HeroCard({
                 ))}
               </div>
               {beta && <CombateFicha game={game} hero={h} />}
+              {beta && <HeroKit hero={h} />}
               {beta && (
                 <h4 class="ficha-sec">
                   {t('ficha.combate.encargos')} <small>· {t('ficha.combate.encargos_sub')}</small>
