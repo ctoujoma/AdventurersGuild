@@ -14009,7 +14009,9 @@ div.item-count {
 /* T3.3, segunda parte: la nota de la primera vez de cada intención y la leyenda «Qué para qué»
    (`FightHelp.tsx`), las dos con la pelea en pausa. */
 .fctl .fctl-info {
-  font: 15px/1 var(--silk);
+  font: bold 16px/1 var(--body);
+  text-transform: none;
+  letter-spacing: 0;
 }
 .fhelp-pause {
   position: absolute;
@@ -14039,10 +14041,9 @@ div.item-count {
   align-items: center;
   gap: 8px;
   font-weight: bold;
-  color: var(--ink);
 }
 .fhelp-note b {
-  color: var(--wine);
+  color: var(--c);
 }
 .fhelp-back {
   position: absolute;

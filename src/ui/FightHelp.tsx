@@ -186,11 +186,12 @@ function LessonNote({ l, onOk, onAll }: { l: LessonView; onOk: () => void; onAll
       </span>
       <aside
         class="notebook has-speaker fhelp-note"
+        style={{ '--c': l.color }}
         role="dialog"
         aria-label={t('pantallas.tutorialnote.cuaderno_de_fausto')}
       >
         <Speaker look={faustoLook('serio')} name={t('pantallas.tutorialnote.fausto')} charcoal />
-        <span class="notebook-head fhelp-note-head" style={{ '--c': l.color }}>
+        <span class="notebook-head fhelp-note-head">
           <IntentRing
             icon={intentIcon(l)}
             color={l.color}
