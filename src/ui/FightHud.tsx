@@ -97,9 +97,10 @@ export function FoeBar({ foes, thumb, eyebrow, title, banner, children }: BarPro
             )}
             <span class="fchip-body" aria-hidden="true">
               <span class="fchip-name">
+                {/* La chapa de la fase, delante: si el nombre no cabe, se corta él. */}
+                {f.phase?.badge && <span class="fchip-fase">{f.phase.badge}</span>}
                 {f.name}
                 {f.tag && <small> · {f.tag}</small>}
-                {f.phase?.badge && <span class="fchip-fase">{f.phase.badge}</span>}
               </span>
               <span class="fchip-row">
                 <Life hp={f.hp} foe marks={f.phase?.marks} />

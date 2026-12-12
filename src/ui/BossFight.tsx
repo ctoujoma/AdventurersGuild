@@ -399,7 +399,8 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
       for (const f of plan.shown) {
         const u = combat.unit(f.body.id)!;
         const view = intentView(u, nameOf);
-        if (view) badges.push({ key: u.id, x: f.body.x * sx, y: (f.body.top + oy) * sy, view });
+        // Por encima de la barra fina de vida (`battle.ts`, a 6 px sobre la cabeza).
+        if (view) badges.push({ key: u.id, x: f.body.x * sx, y: (f.body.top - 8 + oy) * sy, view });
       }
       const flags: FlagAt[] = [];
       for (const h of plan.aimed) {

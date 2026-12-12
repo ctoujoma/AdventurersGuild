@@ -5579,6 +5579,7 @@ button.trait[aria-pressed='true'] {
   min-height: 40px;
 }
 .set-check input {
+  flex: none;
   width: 22px;
   height: 22px;
   accent-color: var(--orange);
@@ -13097,7 +13098,7 @@ div.item-count {
   background: color-mix(in srgb, var(--c) 14%, transparent);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 60%, transparent);
 }
-.fintent b {
+.fintent b:not(.iring-cnt) {
   display: block;
   font: 11px/1.1 var(--silk);
   font-weight: 400;
@@ -13137,7 +13138,7 @@ div.item-count {
   box-shadow: 0 0 0 1px var(--ink);
 }
 .fchip-fase {
-  margin-left: 6px;
+  margin-right: 6px;
   padding: 1px 5px;
   font: 11px/1.2 var(--silk);
   color: var(--ink);
