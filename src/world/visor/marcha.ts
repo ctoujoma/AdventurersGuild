@@ -8,6 +8,12 @@ import type { CombatSetup } from '../../core/combat';
 import type { FoeArt } from '../../art/foes';
 import type { BossKind } from '../../data/bosses';
 
+/**
+ * El sitio de un jefe cuando su bioma no lo tiene (con Beta, la pelea de jefe en el visor): los
+ * pinares quemados de la loma de Ceniza, la boca de la cueva de la Sierpe y el vado de la bestia.
+ */
+export type Lugar = 'quemado' | 'cueva' | 'vado';
+
 /** Lo que hacen ahora. */
 /** Lo que hacen: andar, pelear, acampar o esperar parados (un suceso, un jefe a la vista). */
 export type MarchMode = 'walk' | 'fight' | 'camp' | 'wait';
@@ -87,4 +93,6 @@ export interface MarchNow {
   look?: boolean;
   /** Perdida la pelea, los enemigos se quedan en pie viéndolos marchar. */
   stay?: boolean;
+  /** El sitio del jefe, si no es el de su bioma (solo la pelea de jefe, con Beta). */
+  lugar?: Lugar;
 }

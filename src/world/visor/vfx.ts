@@ -8,8 +8,10 @@ import { alientoMotas, type Aliento } from '../../art/aliento';
 import { salpicaMotas } from '../../art/salpica';
 import { bayer, rgba, type PixelBuffer } from '../../art/pixel';
 import type { Luz } from './luz';
-import { pack, tintColor, unpack } from './luz';
+import { tintColor } from './luz';
 import { hash } from './tonos';
+import { drawJefeGlow, drawJefeScene, isJefe, type FxJefe } from './vfx-jefes';
+import { blend, clamp01, col, dot, puff } from './vfx-util';
 
 export type Fx =
   /** Destello del golpe (por encima de la luz: brilla). */
@@ -59,7 +61,9 @@ export type Fx =
       dir: number;
     }
   /** Polvo del suelo (un pisotón, un golpe contra el suelo, uno que cae). */
-  | { k: 'dust'; x: number; y: number; a: number; w: number };
+  | { k: 'dust'; x: number; y: number; a: number; w: number }
+  /** Los de los jefes (`vfx-jefes.ts`). */
+  | FxJefe;
 
 const WHITE = rgba('#ffffff');
 const YELLOW = rgba('#fee761');
@@ -73,30 +77,14 @@ const SHADE = rgba('#8b9bb4');
 /** La sangre de las bestias (oscura, que no chille). */
 export const BLOOD = [rgba('#a22633'), rgba('#6b1a26')];
 
-const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
-
-function dot(b: PixelBuffer, x: number, y: number, c: number): void {
-  b.set(Math.round(x), Math.round(y), c);
-}
-
-/** Mezcla con lo que hay debajo (para el polvo, que se transparenta). */
-function blend(b: PixelBuffer, x: number, y: number, c: number, k: number): void {
-  x = Math.round(x);
-  y = Math.round(y);
-  if (!b.inside(x, y)) return;
-  const i = y * b.w + x;
-  const d = unpack(b.data[i]!);
-  const s = unpack(c);
-  b.data[i] = pack([d[0] + (s[0] - d[0]) * k, d[1] + (s[1] - d[1]) * k, d[2] + (s[2] - d[2]) * k]);
-}
-
 /** Lo que va con la escena (y su luz): sangre, pelo y polvo. */
 export function drawFxScene(b: PixelBuffer, fx: Fx[], l: Luz): void {
   for (const f of fx) {
     if (f.k === 'bits') bits(b, f, l);
-    else if (f.k === 'dust') dust(b, f, l);
+    else if (f.k === 'dust') puff(b, f.x, f.y, f.a, f.w, l);
     else if (f.k === 'splash')
       for (const m of salpicaMotas(f)) dot(b, m.x, m.y, tintColor(col(m.c), l));
+    else if (isJefe(f)) drawJefeScene(b, f, l);
   }
 }
 
@@ -110,6 +98,7 @@ export function drawFxGlow(b: PixelBuffer, fx: Fx[], l: Luz): void {
     else if (f.k === 'slash') slash(b, f);
     else if (f.k === 'bolt') bolt(b, f, l);
     else if (f.k === 'breath') breath(b, f);
+    else if (isJefe(f)) drawJefeGlow(b, f, l);
   }
 }
 
@@ -139,13 +128,6 @@ function breath(b: PixelBuffer, f: Extract<Fx, { k: 'breath' }>): void {
   }
   for (const m of alientoMotas({ ...f, travel: 0.12, emit: 0.8 })) dot(b, m.x, m.y, col(m.c));
 }
-
-const cols = new Map<string, number>();
-const col = (h: string) => {
-  let c = cols.get(h);
-  if (c === undefined) cols.set(h, (c = rgba(h)));
-  return c;
-};
 
 /** Cuatro tiempos: estalla en blanco, se abre en anillo, se rompe en chispas y quedan puntos. */
 function impact(b: PixelBuffer, f: Extract<Fx, { k: 'impact' }>): void {
@@ -362,34 +344,6 @@ function bits(b: PixelBuffer, f: Extract<Fx, { k: 'bits' }>, l: Luz): void {
       else dot(b, px + 1, py, c);
     }
   }
-}
-
-/** Bocanadas de polvo que salen a los lados, suben un poco y se deshacen. */
-function dust(b: PixelBuffer, f: Extract<Fx, { k: 'dust' }>, l: Luz): void {
-  const { x, y, a, w } = f;
-  if (a < 0 || a >= 1) return;
-  const c = tintColor(rgba('#d9c8a6'), l);
-  const ease = 1 - (1 - a) ** 2;
-  const n = Math.max(2, Math.round(w / 4));
-  for (let side = -1; side <= 1; side += 2)
-    for (let i = 0; i < n; i++) {
-      const out = (i + 1) / n;
-      const cx = x + side * (2 + out * w * ease);
-      const cy = y - 1 - ease * (1.5 + (1 - out) * 2.5);
-      const r = (1.2 + (1 - out) * 1.6) * (0.7 + ease * 0.6);
-      const R = Math.ceil(r);
-      for (let dy = -R; dy <= R; dy++)
-        for (let dx = -R; dx <= R; dx++) {
-          const d2 = dx * dx + dy * dy;
-          if (d2 > r * r) continue;
-          const X = Math.round(cx + dx);
-          const Y = Math.round(cy + dy);
-          if (Y > y) continue;
-          // Al final se deshace en tramado (de fuera adentro).
-          if (a > 0.55 && bayer(X, Y) < (a - 0.55) / 0.45 + (d2 / (r * r)) * 0.3) continue;
-          blend(b, X, Y, c, (d2 < r * r * 0.4 ? 0.6 : 0.35) * (1 - a * 0.5));
-        }
-    }
 }
 
 /** El color de pelo de un dibujo (un píxel de en medio del cuerpo, no del borde). */
