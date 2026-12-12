@@ -14182,6 +14182,12 @@ div.item-count {
   .notebook.fhelp-note {
     top: 30%;
   }
+  .fhelp-pause {
+    max-width: calc(100% - 16px);
+    letter-spacing: 1px;
+    white-space: normal;
+    text-align: center;
+  }
 }
 /* Ajustes › «Repetir tutoriales» › «Combate»: la leyenda, en oscuro como en la pelea. */
 .guide-combate {
