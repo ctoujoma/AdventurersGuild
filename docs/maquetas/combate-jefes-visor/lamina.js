@@ -578,7 +578,7 @@
     const s = foe('sierpe');
     const bd = badge(s.x, s.top - 4, { fam: 'arcano', icon: 'barrera', secs: 3, frac: 0.7, label: MOV ? '' : 'Muda la piel' });
     circulo(s.x, s.y, pp() * 18, 0.3, pp(), '#e43b44');
-    const ban = big(map.W * (MOV ? 0.5 : 0.36), MOV ? 40 : 110, '¡Muda la piel!<small>a media vida, fase 2</small>', ORO);
+    const ban = big(map.W * (MOV ? 0.5 : 0.36), MOV ? map.H * 0.4 : 110, '¡Muda la piel!<small>a media vida, fase 2</small>', ORO);
     const cj = fases([['arcano', 'barrido', 'Barrido'], ['veneno', 'veneno', 'Veneno']], [['veneno', 'veneno', 'Veneno'], ['arcano', 'barrera', 'Muda la piel']], '¡Muda la piel!');
     n(1, chip.querySelector('.mq-tagfase'), 1, 0.5, 8);
     n(2, ban, 0, 0.3, -14);
@@ -601,7 +601,7 @@
     const [cx, cy] = heroFeet('C');
     linea(j.x - p * 14, j.y, cx, cy, 0.5, p);
     const bd = badge(j.x, j.top - 4, { fam: 'uno', icon: 'carga', secs: 2, frac: 0.5, label: MOV ? '' : 'Embestida' });
-    const ban = big(map.W * (MOV ? 0.5 : 0.36), MOV ? 40 : 110, '¡Escarba la ceniza!<small>a media vida, fase 2: más fuerte y más deprisa</small>', FAM.furia);
+    const ban = big(map.W * (MOV ? 0.5 : 0.36), MOV ? map.H * 0.4 : 110, `¡Escarba${MOV ? '<br>' : ' '}la ceniza!<small>fase 2: más fuerte y más deprisa</small>`, FAM.furia);
     const h = hint(
       `<b>Pose nueva</b> (encargo de arte): escarbar y soltar brasas al cambiar de fase. Hoy no existe: la maqueta no la pinta.`,
       MOV ? { left: '6px', right: '6px', bottom: '6px' } : { right: '16px', bottom: '14px', maxWidth: '330px' },
@@ -611,7 +611,7 @@
     n(2, ban, 0, 0.3, -14);
     n(3, [(j.x + cx) / 2, cy + p * 5]);
     n(4, card('T').querySelector('.is-resp'), 1, 0, 0, -4);
-    n(5, h, 0, 0, 6, 6);
+    n(5, h, 1, 0, -6, 6);
     n(6, bd, 1, 0.3, 8);
   };
 
@@ -661,7 +661,7 @@
     const [x1] = heroFeet('T');
     zona((x0 + x1) / 2, y, (x1 - x0) / 2 + p * 16, p * 8, 0.1, p);
     const bd = badge(d.x, d.top - 4, { fam: 'arcano', icon: 'ceniza', secs: 4, frac: 0.9, label: MOV ? '' : 'Lluvia' });
-    const ban = big(map.W * (MOV ? 0.5 : 0.36), MOV ? 40 : 110, '¡Fase 2!<small>rótulo por decidir: sin vuelo, «¡Alza el vuelo!» no vale</small>', ORO);
+    const ban = big(map.W * (MOV ? 0.5 : 0.36), MOV ? map.H * 0.4 : 110, `¡Fase 2!<small>${MOV ? 'rótulo por decidir' : 'rótulo por decidir: sin vuelo, «¡Alza el vuelo!» no vale'}</small>`, ORO);
     const h = hint(
       `<b>Sin vuelo:</b> no hay dibujos de la dragona en el aire, así que no vuela y todos la alcanzan (Telmo y Bruno pegan como siempre). * Es dragona de hielo: «Aliento de fuego» y «Lluvia de ceniza» son nombres de la de las ruinas (duda).`,
       MOV ? { left: '6px', right: '6px', bottom: '6px' } : { right: '16px', bottom: '14px', maxWidth: '360px' },
@@ -672,7 +672,7 @@
     n(3, it, 1, 0.5, 8);
     n(4, [(x0 + x1) / 2, y + p * 9]);
     n(5, d.x ? bd : bd, 1, 0.3, 8);
-    n(6, h, 0, 0, 6, 6);
+    n(6, h, 1, 0, -6, 6);
   };
 
   // (h) Dos líneas también en los enemigos (CB8).
