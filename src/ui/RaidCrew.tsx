@@ -11,6 +11,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { bufferCanvas } from '../art/canvas';
 import { renderPortrait } from '../art/portraits/portrait';
+import { isLeader } from '../core/assault';
 import type { GameState } from '../core/model';
 import { BANDIT_TYPES, banditLook } from '../world/battle';
 import { FightCrew, crewCard, type CrewCard } from './FightCrew';
@@ -77,7 +78,7 @@ function useRaid(game: GameState, scene: SceneRef): RaidView {
         });
       const foes = live.bands().map((b) => ({
         id: b.id,
-        name: b.special !== undefined ? t('paneles.pelea.cabecilla') : t('paneles.pelea.bandido'),
+        name: isLeader(b) ? t('paneles.pelea.cabecilla') : t('paneles.pelea.bandido'),
         hp: Math.max(0, b.hp) / b.max,
         down: b.down || b.gone || b.hp <= 0,
         tag: b.gold > 0 ? t('paneles.pelea.saco', { n: b.gold }) : undefined,

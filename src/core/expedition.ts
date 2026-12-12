@@ -732,7 +732,7 @@ export function battleSetup(
     `${e.seed}-pelea-${e.hours}-${foe}`,
     rival.engine,
     units,
-    packUnits(rival.engine, diff, count, minionsAt(rival, dist)),
+    packUnits(rival.engine, diff, count, minionsAt(rival, dist), rival),
   );
   // Cada uno entra con la vida que le queda (la que se guarda).
   for (const u of setup.units) {

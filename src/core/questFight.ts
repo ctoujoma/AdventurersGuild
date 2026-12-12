@@ -8,6 +8,7 @@
  * vuelven heridos). La tira la repite tal cual (`world/visor/replay.ts`), con cada golpe y cifra.
  */
 import type { BossKind } from '../data/bosses';
+import type { FoeId } from '../data/enemigos';
 import { bossOf } from './chains';
 import { packUnits, setupCombat, type CombatSetup } from './combat';
 import { replayCombat } from './motor';
@@ -28,6 +29,16 @@ const FOE_ENGINE: Record<FoeKind, BossKind> = {
   muerto: 'ahogado',
   alimana: 'sierpe',
   grande: 'jabali',
+};
+
+/** Su ficha (T3.1, desde la v2): la de un enemigo de las expediciones de esa familia. */
+const FOE_DEF: Record<FoeKind, FoeId> = {
+  bestia: 'lobos',
+  trasgo: 'trasgos',
+  bandido: 'contrabandistas',
+  muerto: 'ahogado_suelto',
+  alimana: 'culebra',
+  grande: 'trol',
 };
 
 /** Semillas que se prueban antes de conformarse con la más parecida. */
@@ -75,7 +86,7 @@ function setupFor(s: GameState, m: Mission, mult: number, k: number): CombatSetu
   const n = Math.max(1, m.quest.challenges.length);
   const diff = m.quest.challenges.reduce((a, c) => a + c.diff, 0) / n;
   const engine = FOE_ENGINE[j.foe];
-  const foes = packUnits(engine, diff, foeCount(j)).map((u) => ({
+  const foes = packUnits(engine, diff, foeCount(j), 0, { foe: FOE_DEF[j.foe] }).map((u) => ({
     ...u,
     max: Math.max(1, Math.round(u.max * mult)),
     atk: u.atk * mult,

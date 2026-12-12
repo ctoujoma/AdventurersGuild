@@ -1,0 +1,255 @@
+/**
+ * Las fichas de los enemigos (T3.1, CB3): cada enemigo es **solo datos**. Sus cifras (frente a lo
+ * que pide la pelea), de 1 a 3 movimientos del repertorio (`core/movimientos.ts`: el golpe y hasta
+ * dos que avisan), a quién prefiere pegar y su perfil de efectos (los mismos nombres que el equipo
+ * de los héroes: Bloqueo, Amparo, Suerte). Los jefes, además, sus fases.
+ *
+ * Un enemigo nuevo es una ficha más (y su arte), sin código: `npm run combate -- --modo fichas` le
+ * saca la dificultad jugando peleas (el punto del 50 % frente al de referencia), así que se
+ * calibra solo.
+ *
+ * Solo en el motor nuevo (v2, con Beta): las peleas de la v1 se montan como siempre.
+ */
+import { LEADER_SPECIAL } from '../core/balance';
+import type { MoveUse } from '../core/movimientos';
+
+/**
+ * A quién pega con su golpe: a uno cualquiera, más a los de delante (el de siempre); al más
+ * tocado; a los de atrás antes; o a cualquiera.
+ */
+export type Prefer = 'delante' | 'debil' | 'lejos' | 'azar';
+
+/**
+ * De qué es (para lo que mira contra qué se pelea: el supersticioso y los muertos, U3; y para la
+ * escena).
+ */
+export type Kin = 'bestia' | 'muerto' | 'alimana' | 'gente' | 'trasgo' | 'gigante' | 'dragon';
+
+/** Su perfil de efectos (los nombres de U5, como los del equipo; 0–1). */
+export interface FoeFx {
+  /** Bloqueo: quita esta parte de cada golpe. */
+  bloqueo?: number;
+  /** Amparo: quita esta parte de los golpes de área, conjuros y veneno. */
+  amparo?: number;
+  /** Suerte: veces que se libra de caer (le deja con 1 de vida). */
+  suerte?: number;
+  /** Ganzúa (asalto): lo que multiplica la prisa con que abren la cerradura si está él. */
+  cerradura?: number;
+}
+
+/** Una fase de un jefe: desde qué parte de su vida (0–1) y lo que hace entonces. */
+export interface FoePhase {
+  at: number;
+  moves: readonly MoveUse[];
+  /** Clave de texto del rótulo de la fase (`peleas.fases.<name>`). */
+  name: string;
+  /**
+   * Vuela (la dragona): solo para la escena por ahora (duda para el usuario: que no le alcance el
+   * cuerpo a cuerpo).
+   */
+  vuela?: boolean;
+}
+
+export interface FoeDef {
+  kin: Kin;
+  /**
+   * Cifras frente a lo que pide la pelea (1, lo de serie de quien lo monta: `foeUnits`,
+   * `packUnits`, el asalto): vida, golpe, defensa (se suma) y ritmo (lo que multiplica los
+   * segundos entre golpes: más, más lento).
+   */
+  vida: number;
+  golpe: number;
+  defensa?: number;
+  ritmo?: number;
+  /** De lejos: le pegan menos (no se pone delante). */
+  lejos?: boolean;
+  /** Lo que sabe hacer además del golpe (hasta dos movimientos que avisan). */
+  moves: readonly MoveUse[];
+  prefer: Prefer;
+  fx?: FoeFx;
+  /**
+   * Una banda (las de las expediciones): cada uno de los que se ven lleva, por turno, la ficha de
+   * uno de estos tipos (sus cifras, por las de la banda; sus movimientos, los suyos).
+   */
+  banda?: readonly string[];
+  /** Los jefes: sus fases, de más vida a menos (la primera, con `moves`, no va aquí). */
+  fases?: readonly FoePhase[];
+}
+
+/** El golpe fuerte de siempre (a todos, con aviso): lo que hacían todos los jefes hasta T3.1. */
+const BARRIDO: MoveUse = { id: 'barrido' };
+/** Movimientos con su nombre propio (el de la ficha; la regla es la del repertorio). */
+const ALIENTO: MoveUse = { id: 'barrido', name: 'aliento' };
+const LAMENTO: MoveUse = { id: 'barrido', name: 'lamento' };
+const OLA: MoveUse = { id: 'barrido', name: 'ola' };
+const ZARPAZO: MoveUse = { id: 'barrido', name: 'zarpazo' };
+const EMBESTIDA: MoveUse = { id: 'carga', name: 'embestida' };
+const DENTELLADA: MoveUse = { id: 'carga', name: 'dentellada' };
+const ABRAZO: MoveUse = { id: 'agarre', name: 'abrazo' };
+const MORDISCO: MoveUse = { id: 'veneno', name: 'mordisco' };
+const REGENERA: MoveUse = { id: 'cura', name: 'regenera' };
+const LEVANTA = (max: number): MoveUse => ({ id: 'invocar', name: 'levanta', max });
+const FURIA: MoveUse = { id: 'furia' };
+
+/** Uno con sus cifras de serie (1) y lo que se le cambia. */
+const def = (kin: Kin, moves: readonly MoveUse[], more: Partial<FoeDef> = {}): FoeDef => ({
+  kin,
+  vida: 1,
+  golpe: 1,
+  moves,
+  prefer: 'delante',
+  ...more,
+});
+
+/** Las fichas, por id (el que lleva cada unidad en `FightUnit.foe`). */
+export const FOES = {
+  // ---- Jefes de historia (`data/bosses.ts`; propuesta §3.2): cada uno con lo suyo y una fase a
+  // media vida. Los que traen esbirros, con menos vida (como antes de T3.1).
+  bestia: def('bestia', [ZARPAZO, DENTELLADA], {
+    vida: 0.97,
+    golpe: 0.97,
+    fases: [{ at: 0.5, name: 'enfurecida', moves: [ZARPAZO, FURIA] }],
+  }),
+  ahogado: def('muerto', [OLA, { id: 'agarre' }], {
+    vida: 0.65,
+    fases: [{ at: 0.5, name: 'al_fondo', moves: [{ id: 'agarre' }, LEVANTA(2)] }],
+  }),
+  sierpe: def('alimana', [BARRIDO, { id: 'veneno' }], {
+    fases: [{ at: 0.5, name: 'muda', moves: [{ id: 'veneno' }, { id: 'barrera', name: 'muda' }] }],
+  }),
+  jabali: def('bestia', [EMBESTIDA, BARRIDO], {
+    vida: 0.98,
+    golpe: 0.98,
+    fases: [{ at: 0.5, name: 'ceniza', moves: [EMBESTIDA, FURIA] }],
+  }),
+  reina: def('muerto', [LAMENTO, LEVANTA(3)], {
+    vida: 0.663,
+    golpe: 1.02,
+    fases: [{ at: 0.5, name: 'cripta', moves: [LAMENTO, { id: 'conjuro' }] }],
+  }),
+  dragona: def('dragon', [ALIENTO, { id: 'carga' }], {
+    fases: [
+      {
+        at: 0.5,
+        name: 'vuelo',
+        vuela: true,
+        moves: [{ id: 'barrido', name: 'lluvia_ceniza', every: 7 }],
+      },
+    ],
+  }),
+
+  // ---- Esbirros (`MinionKind`): el golpe y nada más.
+  esbirro_lobo: def('bestia', []),
+  esbirro_lobo_gris: def('bestia', []),
+  esbirro_jabato: def('bestia', []),
+  esbirro_trasgo: def('trasgo', []),
+  esbirro_sanguijuela: def('alimana', []),
+  esbirro_ahogado: def('muerto', []),
+  esbirro_esqueleto: def('muerto', []),
+
+  // ---- Expediciones (`data/rivales.ts`), por rumbo y en su orden.
+  lobos: def('bestia', [DENTELLADA], { vida: 0.93, golpe: 0.93, prefer: 'debil' }),
+  jabali_monte: def('bestia', [EMBESTIDA]),
+  oso: def('bestia', [ABRAZO], { vida: 1.03, golpe: 1.03 }),
+  lobo_enorme: def('bestia', [DENTELLADA, FURIA], { vida: 0.97, golpe: 0.97 }),
+  trol: def('gigante', [BARRIDO, REGENERA], { vida: 0.91, golpe: 0.91 }),
+  lobos_grises: def('bestia', [DENTELLADA], { vida: 0.93, golpe: 0.93, prefer: 'debil' }),
+  trasgos: def('trasgo', [{ id: 'tiro', name: 'pedrada' }], { prefer: 'azar' }),
+  oso_pardo: def('bestia', [ABRAZO], { vida: 1.03, golpe: 1.03 }),
+  gigante: def('gigante', [BARRIDO, FURIA], { vida: 0.94, golpe: 0.94 }),
+  sanguijuelas: def('alimana', [MORDISCO], { vida: 1.03, golpe: 1.03 }),
+  ahogado_suelto: def('muerto', [{ id: 'agarre' }], { vida: 1.03, golpe: 1.03 }),
+  contrabandistas: def('gente', [], {
+    vida: 0.98,
+    golpe: 0.98,
+    banda: ['cabecilla', 'arquero', 'maton'],
+  }),
+  culebra: def('alimana', [{ id: 'veneno' }], { vida: 1.03, golpe: 1.03 }),
+  ahogado_gigante: def('muerto', [OLA, { id: 'agarre' }], { vida: 0.96, golpe: 0.96 }),
+  trol_pantano: def('gigante', [BARRIDO, REGENERA], { vida: 0.91, golpe: 0.91 }),
+  esqueletos: def('muerto', [], { vida: 1.02, golpe: 1.02, fx: { bloqueo: 0.15 } }),
+  saqueadores: def('gente', [], { vida: 0.96, golpe: 0.96, banda: ['maton', 'arquero', 'maton'] }),
+  ratas: def('alimana', [MORDISCO], { vida: 0.97, golpe: 0.97, prefer: 'debil' }),
+  golem: def('gigante', [BARRIDO, { id: 'barrera', name: 'piel_piedra' }], {
+    vida: 0.85,
+    golpe: 0.85,
+    fx: { bloqueo: 0.15 },
+  }),
+  // Los guardianes: los de su jefe, con una fase.
+  viejo_colmillo: def('bestia', [ZARPAZO, DENTELLADA], {
+    vida: 0.95,
+    golpe: 0.95,
+    fases: [{ at: 0.5, name: 'enfurecida', moves: [DENTELLADA, FURIA] }],
+  }),
+  viejo_jabali: def('bestia', [EMBESTIDA, BARRIDO], {
+    vida: 0.95,
+    golpe: 0.95,
+    fases: [{ at: 0.5, name: 'enfurecida', moves: [EMBESTIDA, FURIA] }],
+  }),
+  sierpe_blanca: def('alimana', [BARRIDO, { id: 'veneno' }], {
+    fases: [{ at: 0.5, name: 'muda', moves: [{ id: 'veneno' }, { id: 'barrera', name: 'muda' }] }],
+  }),
+  reina_juncal: def('alimana', [BARRIDO, MORDISCO], {
+    vida: 1.02,
+    golpe: 1.02,
+    fases: [{ at: 0.5, name: 'al_fondo', moves: [MORDISCO, LEVANTA(2)] }],
+  }),
+  rey_ahogado: def('muerto', [OLA, { id: 'agarre' }], {
+    vida: 1.02,
+    golpe: 1.02,
+    fases: [{ at: 0.5, name: 'al_fondo', moves: [{ id: 'agarre' }, LEVANTA(2)] }],
+  }),
+  dragona_ceniza: def('dragon', [ALIENTO, { id: 'carga' }], {
+    fases: [
+      {
+        at: 0.5,
+        name: 'vuelo',
+        vuela: true,
+        moves: [{ id: 'barrido', name: 'lluvia_ceniza', every: 7 }],
+      },
+    ],
+  }),
+
+  // ---- Bandidos (asalto y las bandas de las expediciones), por tipos (propuesta §3.2).
+  // El matón aguanta más; el arquero tira de lejos al más tocado; la ganzúa abre antes la
+  // cerradura y se escabulle con lo que lleva; el cabecilla, su golpe fuerte y se venda.
+  maton: def('gente', [], { vida: 1.25 }),
+  // (En el asalto solo corre el reloj de sus movimientos mientras pelean, y las peleas de cada sala
+  // son cortas: los suyos empiezan antes.)
+  arquero: def('gente', [{ id: 'tiro', name: 'flecha', first: 3, every: 6, power: 1.3 }], {
+    vida: 0.9,
+    lejos: true,
+  }),
+  ganzua: def('gente', [{ id: 'huir', first: 4.5 }], {
+    vida: 0.9,
+    fx: { cerradura: 1.5 },
+  }),
+  cabecilla: def('gente', [
+    { id: 'barrido', first: LEADER_SPECIAL },
+    { id: 'cura', name: 'venda', first: 6 },
+  ]),
+} satisfies Record<string, FoeDef>;
+
+export type FoeId = keyof typeof FOES;
+
+/** La ficha de una unidad (o nada: héroes y peleas de la v1). */
+export const foeDef = (id: string | undefined): FoeDef | undefined =>
+  id ? (FOES as Record<string, FoeDef>)[id] : undefined;
+
+/** La ficha del esbirro de cada criatura. */
+export const minionFoe = (kind: string): FoeId => `esbirro_${kind}` as FoeId;
+
+/**
+ * Las marcas de las fases de un enemigo en su barra de vida (partes de la vida, de más a menos) y
+ * sus rótulos: lo que pinta la interfaz desde el principio de la pelea (maquetas de T3.3, «e»).
+ */
+export const phaseMarks = (
+  id: string | undefined,
+): { at: number; name: string; vuela: boolean }[] =>
+  (foeDef(id)?.fases ?? []).map((f) => ({ at: f.at, name: f.name, vuela: !!f.vuela }));
+
+/** Lo que sabe hacer en cada fase (la leyenda al tocar al enemigo): sin fases, solo una. */
+export const movesByPhase = (id: string | undefined): readonly (readonly MoveUse[])[] => {
+  const d = foeDef(id);
+  return d ? [d.moves, ...(d.fases ?? []).map((f) => f.moves)] : [];
+};

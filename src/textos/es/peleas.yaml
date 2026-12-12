@@ -15,3 +15,79 @@ habilidades:
     nombre: "Andanada"
     texto: "Dos flechas seguidas al mismo blanco."
 esbirro: "Esbirro"
+
+# Los movimientos de los enemigos (T3.1, `core/movimientos.ts`): el nombre del icono de intención y
+# una frase para la leyenda «Qué para qué» (T3.3). Las respuestas que los paran son de T3.2.
+movimientos:
+  golpe:
+    nombre: "Golpe"
+    texto: "Su golpe de siempre, a su ritmo y sin avisar."
+  tiro:
+    nombre: "Tiro"
+    texto: "Apunta al que esté más tocado y le dispara."
+  carga:
+    nombre: "Carga"
+    texto: "Se lanza contra uno de los de atrás y le pega fuerte."
+  barrido:
+    nombre: "Barrido"
+    texto: "Un golpe a todos a la vez. Cubrirse lo deja en poco."
+  conjuro:
+    nombre: "Conjuro"
+    texto: "Un conjuro contra uno. Se puede cortar antes de que lo acabe."
+  cura:
+    nombre: "Cura"
+    texto: "Cura al suyo que esté peor. Se puede cortar antes de que la acabe."
+  invocar:
+    nombre: "Invocar"
+    texto: "Levanta a uno de los suyos que haya caído. Se puede cortar."
+  barrera:
+    nombre: "Barrera"
+    texto: "Se cubre con una barrera que se come los golpes un rato."
+  veneno:
+    nombre: "Veneno"
+    texto: "Envenena a uno: le va quitando vida unos segundos."
+  agarre:
+    nombre: "Agarre"
+    texto: "Agarra a uno: le pega y no le deja hacer nada un rato."
+  huir:
+    nombre: "Huir con botín"
+    texto: "Se escabulle con lo que lleva encima."
+  furia:
+    nombre: "Furia"
+    texto: "Malherido, se enfurece: pega más fuerte y más deprisa."
+
+# El nombre propio de un movimiento en la ficha de un enemigo (el aliento de la dragona es un
+# barrido): sale en el icono de intención en vez del nombre del movimiento.
+movimientos_propios:
+  aliento: "Aliento de fuego"
+  lluvia_ceniza: "Lluvia de ceniza"
+  lamento: "Lamento"
+  embestida: "Embestida"
+  zarpazo: "Zarpazo"
+  abrazo: "Abrazo de oso"
+  dentellada: "Dentellada"
+  ola: "Ola negra"
+  muda: "Muda la piel"
+  regenera: "Se regenera"
+  venda: "Se venda"
+  pedrada: "Pedrada"
+  flecha: "Flecha"
+  mordisco: "Mordisco"
+  piel_piedra: "Piel de piedra"
+  levanta: "Levanta a los suyos"
+
+# El rótulo al pasar un jefe de fase (a media vida).
+fases:
+  enfurecida: "¡Se enfurece!"
+  al_fondo: "¡Llama a los del fondo!"
+  muda: "¡Muda la piel!"
+  ceniza: "¡Escarba la ceniza!"
+  cripta: "¡Despierta la cripta!"
+  vuelo: "¡Alza el vuelo!"
+
+# Los tipos de bandido (asaltos y expediciones).
+bandidos:
+  maton: "Matón"
+  arquero: "Arquero"
+  ganzua: "Ganzúa"
+  cabecilla: "Cabecilla"
