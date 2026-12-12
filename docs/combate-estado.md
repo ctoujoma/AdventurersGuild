@@ -18,8 +18,8 @@ Foto al 7 de diciembre, por la noche. **Léelo primero; luego la tabla y el diar
   idéntico a antes: cada PR lo comprueba con `npm run sim`, `npm run calib` y
   `npm run combate -- --motor 1` iguales a `main`. `src/core/motor/v1/` no se toca nunca.
 - **Interfaz:** maquetas al usuario antes de programar (CB7); capturas en el PR (1280×760 y 420×860).
-- **PR abiertos:** #345 (T2.4, retoques), a falta de que el usuario lo fusione.
-- **En marcha:** nada. Las maquetas de T3.3 se enseñaron al usuario y esperan su visto bueno y la respuesta a las 7 dudas.
+- **PR abiertos:** ninguno del combate.
+- **En marcha:** T3.1, enemigos en datos (agente af232eeda53c91ab1, worktree `/home/user/wt-t31`, rama `claude/combate-t31-enemigos`). Las maquetas de T3.3 se le han dado al usuario en la página «Maquetas de T3.3» (https://claude.ai/artifact/58qoM9TZfuNmaAYuruKd6x, slug 217cd5a4-58f8-4850-b7d2-359736902199, colección `respuestas`, ids M0–M7) para que decida.
 - **Siguiente:** T2.4 → F3: maquetas de T3.3 al usuario; T3.1 (enemigos en datos) tras T2.4; luego T3.4 y T3.2. Detalle de F3 (T3.1 con las maquetas de T3.3 y T3.4; T3.2
   tras T3.1).
 - **Lo que preguntar al usuario** se apunta en «Decisiones pendientes»; lo que decide, en el diario.
@@ -48,9 +48,9 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
 | T2.3 · La ficha en la interfaz | agente T2.3 | `claude/combate-t23-ficha-ui` | #337 | fusionado | Con Beta la ficha; para todos los nombres (U8). Frases Beta de algunos rasgos y de Suerte, a cuadrar con T2.2 |
 | U · Auditoría: unificar atributos, habilidades, rasgos y equipo | agente U | `claude/combate-unificar` | #335 | fusionado | U1–U8 aprobadas en la (a) |
 | T2.2 · Recalibrar | agente T2.2 | `claude/combate-t22-calibrar` | #339 | fusionado | Objetivos de F2 cumplidos. 9 preguntas al usuario en el PR |
-| T2.4 · Retoques tras T2.2 | agente T2.4 | `claude/combate-t24-retoques` | #345 | PR abierto (CI en verde) | Frases de Suerte y rasgos, aviso de efectos repetidos, gafe que se descubre, armas de Supervivencia → vida, sin «odia las criptas» |
+| T2.4 · Retoques tras T2.2 | agente T2.4 | `claude/combate-t24-retoques` | #345 | hecha (fusionada) | Frases de Suerte y rasgos, aviso de efectos repetidos, gafe que se descubre, armas de Supervivencia → vida, sin «odia las criptas» |
 | T3.3a · Maquetas de intenciones | agente T3.3 | `claude/combate-t33-maquetas` | — | maquetas al usuario | En `docs/maquetas/combate-intenciones/` (rama); borrador `docs/encargos/arte-combate.md`; 7 dudas |
-| T3.1 · Enemigos en datos | — | — | — | pendiente | CB3 |
+| T3.1 · Enemigos en datos | agente T3.1 | `claude/combate-t31-enemigos` | — | en marcha | CB3 |
 | T3.2 · Clases (pasiva, ataque, respuesta) | — | — | — | pendiente | CB4, CB6, CB7, CB9. Tras T3.1 |
 | T3.3 · Interfaz de intenciones | — | — | — | pendiente | Maquetas al usuario antes. Encargo de arte |
 | T3.4 · El visor como arena de los jefes | — | — | — | pendiente | CB11 |
@@ -117,3 +117,4 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
 - 12 dic: el límite semanal cortó T2.4; se reanuda con el mismo agente y worktree (el trabajo estaba guardado en tres commits).
 
 - 12 dic: T2.4 entrega el PR #345 con la CI en verde. Sin Beta, el sim, el calib y el combate v1 salen idénticos a `main`. Las armas con Supervivencia dan vida: el tablón «a su medida» con equipo baja de 86 a 84 % (nivel 5) y de 90 a 89 % (nivel 10). El gafe se descubre en la expedición y en el asalto con un mensaje; en el duelo del ladrón, solo en la ficha.
+- 12 dic: #345 (T2.4) fusionado. Lanzada T3.1. Las maquetas y las 7 dudas de T3.3, en una página de decisiones para el usuario (M0 = aprobar el conjunto; M1–M7 = las dudas).
