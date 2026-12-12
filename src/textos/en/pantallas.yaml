@@ -260,6 +260,7 @@ settingsmenu:
   carta_del_amanecer_de: "Dawn letter all at once (without opening the news one by one)"
   vibracion_en_golpes_monedas: "Vibration on hits, coins and raids"
   enviar_mi_partida_a: "Send my game to the developers (day, gold, time played) to improve the game"
+  peleas_auto: "Fights on “Auto”: they play out on their own with each hero's tactics, with no pauses or slow motion (tapping a hero still gives orders)"
   imagen: "Image"
   estilo: "Style"
   estilo_cristal: "Glass"

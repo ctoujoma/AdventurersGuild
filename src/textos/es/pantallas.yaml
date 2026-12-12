@@ -269,6 +269,7 @@ settingsmenu:
   carta_del_amanecer_de: "Carta del amanecer de golpe (sin abrir las noticias una a una)"
   vibracion_en_golpes_monedas: "Vibración en golpes, monedas y asaltos"
   enviar_mi_partida_a: "Enviar mi partida a los desarrolladores (día, oro, tiempo jugado), para mejorar el juego"
+  peleas_auto: "Peleas en «Auto»: se juegan solas con las tácticas de cada héroe, sin pausas ni cámara lenta (tocar a un héroe sigue mandando)"
   imagen: "Imagen"
   estilo: "Estilo"
   estilo_cristal: "Cristal"
