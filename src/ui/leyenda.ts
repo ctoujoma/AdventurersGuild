@@ -177,3 +177,44 @@ export function leccionNueva(
 
 /** El icono de la intención de una nota. */
 export const iconLeccion = (l: Pick<Leccion, 'move' | 'name'>): IconId => intentIcon(l);
+
+// ---------- Las intenciones vistas (el Bestiario: en sombra hasta haberlas visto) ----------
+
+const SEEN_KEY = 'jarro:intenciones-vistas';
+let vistas: Set<string> | null = null;
+
+/**
+ * Las intenciones que ha visto en una pelea (en este navegador): `<ficha>:<movimiento>` por
+ * enemigo y `*:<movimiento>` las de cualquiera.
+ */
+export function intencionesVistas(): Set<string> {
+  if (vistas) return vistas;
+  try {
+    const v = JSON.parse(localStorage.getItem(SEEN_KEY) ?? '[]') as unknown;
+    vistas = new Set(Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+  } catch {
+    vistas = new Set();
+  }
+  return vistas;
+}
+
+/** Apunta las intenciones que se ven ahora (a cada fotograma: solo escribe si hay alguna nueva). */
+export function apuntarIntenciones(foes: readonly FightUnit[]): void {
+  const s = intencionesVistas();
+  let nuevo = false;
+  for (const f of foes) {
+    const m = f.intent?.move;
+    if (!m || MOVES[m].family === 'golpe') continue;
+    for (const k of [`*:${m}`, ...(f.foe ? [`${f.foe}:${m}`] : [])])
+      if (!s.has(k)) {
+        s.add(k);
+        nuevo = true;
+      }
+  }
+  if (!nuevo) return;
+  try {
+    localStorage.setItem(SEEN_KEY, JSON.stringify([...s]));
+  } catch {
+    /* sin almacenamiento */
+  }
+}

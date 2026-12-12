@@ -10,7 +10,8 @@
  *   explica qué es y qué botón la para; el icono y el botón se iluminan.
  *
  * `useFightHelp` lo junta para una pelea: dice cuándo está parada (`hold`), mira si hay una nota
- * nueva (`check`, a cada fotograma) y pinta la nota o la leyenda (`view`). Solo con Beta (las
+ * nueva (`check`, a cada fotograma; también apunta las intenciones vistas, para el Bestiario) y
+ * pinta la nota o la leyenda (`view`). Solo con Beta (las
  * peleas que lo usan, `BossFight` y el asalto nuevo, ya lo son).
  */
 import { useRef, useState } from 'preact/hooks';
@@ -22,6 +23,7 @@ import { list, t } from '../textos';
 import { Icon } from './icons';
 import {
   LEGEND_FAMS,
+  apuntarIntenciones,
   botonVista,
   botonesDelGrupo,
   botonesDe,
@@ -270,6 +272,7 @@ export function useFightHelp(opts: HelpOpts) {
   const [legend, setLegend] = useState(false);
 
   const check = (foes: readonly FightUnit[]) => {
+    apuntarIntenciones(foes);
     if (hold.current || !o.current.lessons) return;
     seen.current ??= leccionesVistas();
     const l = leccionNueva(foes, seen.current);

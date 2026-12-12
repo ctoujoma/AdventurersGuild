@@ -16,3 +16,5 @@ pista:
   exp: "En las expediciones a {rumbo}."
   guardian: "El guardián de {rumbo}: sale raro, muy lejos de casa."
   banda: "Asaltan la taberna de noche, cuando el gremio da que hablar."
+# Con Beta: lo que sabe hacer en la pelea (sus intenciones; las que aún no ha visto, en sombra).
+sabe: "Lo que hace en la pelea:"

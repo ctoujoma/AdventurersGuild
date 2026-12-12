@@ -14240,3 +14240,27 @@ div.item-count {
   font-size: var(--t-s);
   opacity: 0.85;
 }
+/* El Bestiario (con Beta): lo que hace cada enemigo en la pelea, con su color; en sombra si no. */
+.bestiary-moves {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 4px;
+}
+.bestiary-moves small {
+  width: 100%;
+  font-size: var(--t-s);
+}
+.bestiary-move {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--t-s);
+}
+.bestiary-move.is-unknown {
+  opacity: 0.6;
+}
+.bestiary > .btn {
+  margin: 4px 0;
+}

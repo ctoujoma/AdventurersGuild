@@ -197,7 +197,7 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
   const wide = useMedia(FIGHT_WIDE);
   // Tocar a un héroe (CB6): cámara lenta mientras está elegido, salvo con «Auto».
   const slow = !!chosen && !auto;
-  const ctl = useRef({ speed, paused, auto, chosen, slow, wide, live: false });
+  const ctl = useRef({ speed, paused, auto, chosen, slow, wide });
   const boss = BOSSES[fight.boss];
   const terrain = fight.terrain ?? PLACE_INFO[fight.place]?.terrain ?? 'campo';
   // Pelea de expedición: su enemigo y dónde, en vez del jefe y su lugar.
@@ -210,7 +210,7 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
   const live = !!sim && !!onResult && run === 0;
   // Con «Auto» se sigue pudiendo tocar a un héroe (usuario, 12 de diciembre).
   const playing = live;
-  ctl.current = { speed, paused, auto, chosen, slow, wide, live };
+  ctl.current = { speed, paused, auto, chosen, slow, wide };
   // La nota de la primera vez de cada intención y la leyenda «i» (T3.3): las dos paran la pelea.
   const help = useFightHelp({
     lessons: live && !auto,
@@ -449,9 +449,9 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
       const real = Math.min(0.05, (now - last) / 1000);
       last = now;
       impact.speed = ctl.current.speed * (ctl.current.slow ? SLOW : 1);
-      // La primera vez de una intención (y con la leyenda abierta), en directo: se busca su nota.
-      if (combat?.choices && !combat.result && ctl.current.live && b.t >= b.fightAt)
-        help.check(combat.foes());
+      // La primera vez de una intención, en directo y sin «Auto»: la pelea se para con su nota.
+      // (También en las repeticiones: apunta las intenciones vistas, para el Bestiario.)
+      if (combat?.choices && !combat.result && b.t >= b.fightAt) help.check(combat.foes());
       const dt = ctl.current.paused || help.hold.current ? 0 : impact.step(real);
       t += dt;
       // Se para justo antes del final para que la escena quede quieta con el desenlace.
