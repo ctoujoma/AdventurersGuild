@@ -150,3 +150,32 @@ auto:
   nombre: "Auto"
   texto: "La pelea se juega sola con las tácticas de cada héroe, sin pausas ni cámara lenta. Tocar a un héroe sigue mandando sobre él."
   marca: "Auto"
+# La intención en la barra de arriba y en las tarjetas (T3.3): a por quién va y cuánto falta.
+intencion:
+  # Debajo del nombre de la intención: a por quién va y los segundos que faltan.
+  a_uno: "a {quien} · {s} s"
+  a_todos: "a todos · {s} s"
+  # A sí mismo (barrera, huir, furia): solo los segundos.
+  a_si: "{s} s"
+  # El golpe de siempre (sin aviso): a por quién va.
+  va_a: "a {quien}"
+  # La chapa del jefe que ha pasado de fase.
+  fase: "fase {n}"
+  # Botón apagado: no tiene a nadie a su alcance.
+  no_llega: "No llega"
+  # Segundos de recarga en un botón.
+  recarga: "{s} s"
+  # Chapa en la tarjeta del blanco de una intención: los segundos que faltan.
+  blanco: "{s} s"
+  # La tarjeta del héroe con el contraataque listo.
+  critico: "crítico"
+  # El botón que para algo ya, listo: «¡ahora!».
+  ahora: "¡ahora!"
+# Tocar a un héroe (CB6): cámara lenta y una línea con qué hacer.
+elegido:
+  lenta: "Cámara lenta ×0,3 · toca fuera para seguir"
+  linea: "{nombre}: toca {respuesta} o {ataque}, o un enemigo para que vaya a por él."
+  # Con algo que parar: el que toca ya va marcado.
+  para: "{nombre}: {respuesta} para lo de {enemigo} (ya marcado). Toca un enemigo para cambiar a por quién va."
+  # Nota de ayuda de la pelea en directo (el «?» de los mandos).
+  ayuda: "Toca a un héroe para ir a cámara lenta y elegir. Cada enemigo enseña lo que va a hacer, con su color: el botón del mismo color lo para. Arrastra a un héroe hasta un enemigo para que vaya a por él."
