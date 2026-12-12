@@ -25,6 +25,7 @@ import { tx } from '../textos';
 import { marchNow, replayNow } from '../ui/expedition';
 import { replayCombat } from './motor';
 import { Rng } from './rng';
+import { setBeta } from './motor/beta';
 
 /** Una partida con veterano, comida de sobra y la sala de mapas a nivel 3 (4 por grupo). */
 function ready(seed = 'expedicion'): GameState {
@@ -203,6 +204,21 @@ describe('expediciones: sucesos con decisión y peleas', () => {
       s.reports[0]?.exp?.log.find((l) => l.fight)?.fight;
     expect(f).toBeTruthy();
     expect(replayCombat(f!.sim!.setup).won).toBe(f!.won);
+  });
+
+  it('con Beta, el gafe oculto se descubre tras su primera pelea (T2.4)', () => {
+    for (const beta of [false, true]) {
+      setBeta(beta);
+      let s = waiting('guardian');
+      const h = s.heroes.find((x) => x.id === s.expeditions![0]!.heroIds[0])!;
+      h.traits = [{ id: 'valiente' }, { id: 'gafe', hidden: true }];
+      s = reduce(s, { type: 'expChoose', id: s.expeditions![0]!.id, option: 'pelear' });
+      const gafe = s.heroes.find((x) => x.id === h.id)!.traits.find((t) => t.id === 'gafe')!;
+      const log = s.expeditions?.[0]?.log ?? s.reports.find((r) => r.exp)!.exp!.log;
+      expect(!gafe.hidden).toBe(beta);
+      expect(log.some((l) => tx(l.t).includes('es gafe'))).toBe(beta);
+    }
+    setBeta(false);
   });
 
   it('el segundo guardián del bosque es el Viejo Jabalí, con su pelea', () => {

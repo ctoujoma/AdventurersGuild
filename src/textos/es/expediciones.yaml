@@ -66,6 +66,8 @@ diario:
   hambre: "No hay raciones para todos: {quien} se {n, plural, one {acuesta} other {acuestan}} sin cenar."
   llegada: "{n, plural, one {Llega} other {Llegan}} a la taberna."
   prudencia: "{guardian, select, si {Nadie dice nada: pelean por su cuenta.} other {Nadie dice nada: {n, plural, one {decide} other {deciden}} con prudencia.}}"
+  # Con Beta (T2.4): el gafe oculto se descubre tras su primera pelea.
+  gafe: "Tanto golpe al aire no es casualidad: {heroe} es gafe. Ahora lo sabes."
   invitado_se_va: "{heroe} cae en la pelea y, en cuanto puede tenerse en pie, se despide: esto no es para {sexo, select, f {ella} other {él}}."
   guardian_bien: "¡{enemigos, mayus} cae! {heroe} le da el último golpe.{m, plural, =0 {} one { {heridos} acaba con heridas.} other { {heridos} acaban con heridas.}}"
   piel: "{heroe} aprovecha la piel: 2 de cuero."

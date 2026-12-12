@@ -253,6 +253,8 @@ combate:
   sin: "—"
   gana_ventaja: "— → gains it"
   pierde_ventaja: "loses it → —"
+  no_se_suma: "Already has {efecto} ({objeto}): two don't stack."
+  no_se_suma_corto: "Already has {efecto}"
   en_los_encargos: "On quests:"
   consejo: "There's {cosas} in the chest that would suit {nombre} better: {que, select, a {they'd last {a} % longer} p {they'd hit {p} % harder} ap {they'd last {a} % longer and hit {p} % harder} am {they'd last {a} % longer, though they'd hit {p} % softer} pm {they'd hit {p} % harder, though they'd last {a} % less} other {they'd do better in a fight}}."
   entreno: "With that point, in a fight: {gana}."

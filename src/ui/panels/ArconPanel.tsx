@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { trophyIcon } from '../../art/items';
 import { TROPHY_APPEAL, TROPHY_SLOTS } from '../../core/balance';
 import type { GameState, Hero, Item, ItemIcon } from '../../core/model';
-import { RARITY_NAMES, itemName } from '../../data/items';
+import { RARITY_NAMES, itemName, perkName } from '../../data/items';
 import { tierOf, type Tier } from '../../art/tiers';
 import { MatShelf } from '../mats';
 import { arconStock, StockShelf } from '../StockShelf';
@@ -20,6 +20,8 @@ import { SLOTS, SLOT_NAMES, priceOf, slotOf, type Slot } from '../../core/gear';
 import { t, tx } from '../../textos';
 import { placeName } from '../../data/places';
 import { EmptyNote } from '../EmptyNote';
+import { isBeta } from '../../core/motor/beta';
+import { avisoPieza } from '../fichaCombate';
 
 export type ArconTab = 'equipo' | 'tesoros' | 'trofeos';
 
@@ -85,6 +87,9 @@ function GivePicks({
           const then = skill(memberOf({ ...h, worn: { ...h.worn, [slot]: it } }, game.fac), k);
           return { k, now, then };
         });
+        // Con Beta: si ya le da ese efecto otra pieza, que lo diga (T2.4: dos no se suman).
+        const aviso = isBeta() ? avisoPieza(h.worn, slot, it) : null;
+        const efecto = it.perk ? perkName(it.perk) : '';
         return (
           <button
             key={h.id}
@@ -98,6 +103,7 @@ function GivePicks({
               ...gains.map((g) =>
                 t('paneles.arcon.sube', { hab: skillName(g.k), antes: g.now, despues: g.then }),
               ),
+              ...(aviso ? [aviso] : []),
             ].join('. ')}
             onClick={() => onGive(h.id)}
           >
@@ -129,6 +135,11 @@ function GivePicks({
                   ? t('paneles.arcon.cambia', { objeto: itemName(was) })
                   : t('paneles.arcon.libre', { ranura: SLOT_NAMES[slot].toLowerCase() })}
               </span>
+              {aviso && (
+                <span class="pick-aviso" title={aviso}>
+                  <Icon name="star" size={10} /> {t('ficha.combate.no_se_suma_corto', { efecto })}
+                </span>
+              )}
             </span>
           </button>
         );

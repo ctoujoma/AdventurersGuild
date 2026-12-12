@@ -11,7 +11,7 @@
  *   rasgos, moral, armería y bonos de los complementos suman a una habilidad pasa a la pelea así:
  *   Combate, golpe; Supervivencia, vida; Arcano, Mente; Trampas, crítico.
  * - **Equipo por ranura** (U6): arma, golpe según cuánto use la clase la habilidad de sus bonos
- *   (`skillUse`); cuerpo, defensa y vida (coraza y escudo estorban al pícaro, a la maga y al
+ *   (`skillUse`; los de Supervivencia, a vida por la tabla); cuerpo, defensa y vida (coraza y escudo estorban al pícaro, a la maga y al
  *   explorador: pegan algo más despacio); complemento, su efecto y sus bonos por la tabla.
  * - **Efectos del equipo, uno en todas partes** (U4; ids de siempre, que están en las partidas):
  *   Bloqueo (`guard`, −15 % del daño), Suerte (`luck`, como el afortunado: el golpe que le
@@ -166,6 +166,9 @@ export const FICHA = {
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
+/** Los bonos de un arma que no son de golpe: van por la tabla (Supervivencia, a vida; T2.4). */
+const VIDA_EN_ARMA: readonly SkillId[] = ['Supervivencia'];
+
 /** Lo que da una pieza (bonos y mejoras, sin contar su efecto). */
 const powerOf = (it: Item) => gearPower(it) - (it.perk ? 1 : 0);
 
@@ -219,11 +222,17 @@ export function combatStats(
   const arma = worn?.arma;
   if (arma) {
     // Con aptitud: cada bono, por lo que la clase usa su habilidad (la mejora va con el principal).
-    const entries = Object.entries(arma.bonus ?? {}) as [SkillId, number][];
-    const main = entries[0]?.[0];
+    // Los de Supervivencia no son de golpe: van por la tabla, a vida (T2.4: la espada de soldado
+    // no hace pegar más por ser de caminante).
+    const entries = (Object.entries(arma.bonus ?? {}) as [SkillId, number][]).map(
+      ([sk, n], i): [SkillId, number] => [sk, n + (i === 0 ? (arma.plus ?? 0) : 0)],
+    );
+    for (const [sk, n] of entries) if (VIDA_EN_ARMA.includes(sk)) pts[sk] += n;
+    const golpe = entries.filter(([sk]) => !VIDA_EN_ARMA.includes(sk));
+    const main = golpe[0]?.[0];
     const fit = main ? skillUse(c, main) : 1;
-    const pow = entries.reduce(
-      (a, [sk, n], i) => a + (n + (i === 0 ? (arma.plus ?? 0) : 0)) * skillUse(c, sk),
+    const pow = golpe.reduce(
+      (a, [sk, n]) => a + n * skillUse(c, sk),
       entries.length ? 0 : (arma.plus ?? 0),
     );
     atk += F.arma * fit + F.armaPow * pow;
@@ -285,6 +294,24 @@ export function combatStats(
     ranged: c === 'mago' || c === 'explorador',
     ability: ABILITY_OF[c],
   };
+}
+
+/**
+ * El gafe oculto se descubre tras su primera pelea con el motor nuevo (T2.4, solo desde la v2: con
+ * Beta): en ella hace fallar a todo su grupo, y un malus que no se ve frustra. Los encargos ya
+ * descubren cualquier rasgo oculto al volver (`core/resolve.ts`). Muta los rasgos; devuelve a
+ * quienes se les ha descubierto.
+ */
+export function descubreGafe<T extends Pick<Member, 'traits'>>(
+  heroes: readonly T[],
+  engine: number,
+): T[] {
+  if (engine < 2) return [];
+  return heroes.filter((h) => {
+    const g = h.traits.find((t) => t.id === 'gafe' && t.hidden);
+    if (g) g.hidden = false;
+    return !!g;
+  });
 }
 
 /**

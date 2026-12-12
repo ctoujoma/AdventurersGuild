@@ -14,13 +14,15 @@ import {
   fichaVisible,
   piezaDa,
   quitaDe,
+  repetidos,
   subeEnPelea,
   ventajas,
   type Cifra,
   type Parte,
+  type Repetido,
 } from '../core/fichaVista';
 import { ABILITIES, CRIT_MULT, HEAL, MISS } from '../core/fight';
-import type { Gear } from '../core/gear';
+import type { Gear, Slot } from '../core/gear';
 import type { GameState, Hero, Item, ItemPerk } from '../core/model';
 import type { AttrId } from '../core/party';
 import { CLASS_NAMES } from '../data/labels';
@@ -242,6 +244,16 @@ export function fraseCambio(aguante: number, pegada: number): { texto: string; t
   return { texto, tono: up && !down ? 'up' : down && !up ? 'down' : up ? 'mix' : '' };
 }
 
+/** El aviso de que una pieza trae un efecto que ya le da otra (T2.4): «Ya lleva Bloqueo (…)». */
+export const repetidoTexto = (r: Repetido) =>
+  t('ficha.combate.no_se_suma', { efecto: perkName(r.perk), objeto: itemName(r.ya) });
+
+/** El aviso de una pieza del arcón para quien la llevaría en `slot` (o null si no repite). */
+export function avisoPieza(worn: Gear | undefined, slot: Slot, it: Item): string | null {
+  const r = repetidos(worn, { ...worn, [slot]: it })[0];
+  return r ? repetidoTexto(r) : null;
+}
+
 /**
  * Al equipar (b): la frase de lo que gana en la pelea y solo las cifras que cambian, antes →
  * después (en verde o en rojo), y las ventajas que gana o pierde.
@@ -294,6 +306,11 @@ export function CombateCompara({
           </span>
           <b>{t('ficha.combate.pierde_ventaja')}</b>
         </span>
+      ))}
+      {repetidos(h.worn, despues).map((r) => (
+        <small key={r.perk} class="combate-aviso">
+          <Icon name="star" size={10} /> {repetidoTexto(r)}
+        </small>
       ))}
     </div>
   );

@@ -13652,3 +13652,22 @@ div.item-count {
   font-size: var(--t-s);
   color: var(--letra-clara);
 }
+
+/* T2.4 (con Beta): la pieza trae un efecto que ya le da otra; dos no se suman. */
+.combate-aviso {
+  display: block;
+  font-size: var(--t-s);
+  color: var(--text-aviso);
+}
+.item-perk.is-repe {
+  opacity: 0.4;
+  filter: grayscale(1);
+}
+.pick-aviso {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--body);
+  color: var(--text-aviso);
+}
