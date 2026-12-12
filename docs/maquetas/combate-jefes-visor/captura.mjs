@@ -167,7 +167,12 @@ const shot = async (page, name) => {
     await shot(page, `full-${jefe}-0`);
     for (let i = 1; i <= 6; i++) {
       const at = 0.4 + i * 1.1;
-      await page.waitForFunction((at) => (window.__combat?.t ?? 0) > at, at, { timeout: 90000 });
+      await page.waitForFunction(
+        (at) => (window.__combat?.t ?? 0) > at || !!window.__combat?.result,
+        at,
+        { timeout: 90000 },
+      );
+      if (await page.evaluate(() => !!window.__combat?.result)) break;
       if (i === 2) await dom(page, jefe);
       await shot(page, i === 3 ? `hoy-${jefe}` : `full-${jefe}-${i}`);
     }
