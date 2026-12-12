@@ -208,7 +208,50 @@ las bandas). Los bandidos se calibran en el asalto (tablas `asalto-*`), que es d
 tres en la arena salen más duros (el matón y el arquero), y las bandas de las expediciones
 (contrabandistas, saqueadores) lo compensan con su `vida` y su `golpe`.
 
-FICHAS_TABLA
+| ficha | dónde | antes | ahora | Δ | ajuste |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| bestia | jefe | 22.5 | 22.3 | -0.2 | 0.99 |
+| ahogado | jefe | 21.5 | 21.5 | 0.0 | 1.00 |
+| sierpe | jefe | 22.5 | 22.7 | 0.2 | 1.01 |
+| jabali | jefe | 22.5 | 22.2 | -0.3 | 0.99 |
+| reina | jefe | 16.6 | 17.0 | 0.4 | 1.01 |
+| dragona | jefe | 22.5 | 22.6 | 0.1 | 1.00 |
+| lobos | expedición · bosque | 28.6 | 28.6 | 0.0 | 1.00 |
+| jabali_monte | expedición · bosque | 29.6 | 30.0 | 0.4 | 1.01 |
+| oso | expedición · bosque | 29.6 | 29.8 | 0.2 | 1.01 |
+| lobo_enorme | expedición · bosque | 29.6 | 29.5 | -0.1 | 1.00 |
+| trol | expedición · bosque | 29.6 | 29.7 | 0.1 | 1.00 |
+| viejo_colmillo | guardián · bosque | 29.6 | 30.0 | 0.4 | 1.01 |
+| viejo_jabali | guardián · bosque | 29.6 | 30.0 | 0.4 | 1.01 |
+| lobos_grises | expedición · sierra | 28.6 | 28.6 | 0.0 | 1.00 |
+| trasgos | expedición · sierra | 28.6 | 28.2 | -0.4 | 0.99 |
+| oso_pardo | expedición · sierra | 29.6 | 29.8 | 0.2 | 1.01 |
+| gigante | expedición · sierra | 29.6 | 30.1 | 0.5 | 1.02 |
+| sierpe_blanca | guardián · sierra | 29.6 | 30.0 | 0.4 | 1.01 |
+| sanguijuelas | expedición · marismas | 28.6 | 28.3 | -0.3 | 0.99 |
+| ahogado_suelto | expedición · marismas | 29.6 | 29.8 | 0.2 | 1.01 |
+| contrabandistas | expedición · marismas | 28.6 | 28.7 | 0.1 | 1.00 |
+| culebra | expedición · marismas | 29.6 | 29.8 | 0.2 | 1.01 |
+| ahogado_gigante | expedición · marismas | 29.6 | 29.6 | 0.0 | 1.00 |
+| trol_pantano | expedición · marismas | 29.6 | 29.7 | 0.1 | 1.00 |
+| reina_juncal | guardián · marismas | 29.6 | 29.8 | 0.2 | 1.01 |
+| rey_ahogado | guardián · marismas | 29.6 | 29.6 | 0.0 | 1.00 |
+| esqueletos | expedición · ruinas | 28.6 | 28.5 | -0.1 | 1.00 |
+| saqueadores | expedición · ruinas | 28.6 | 29.2 | 0.6 | 1.02 |
+| ratas | expedición · ruinas | 28.6 | 28.5 | -0.1 | 1.00 |
+| golem | expedición · ruinas | 29.6 | 29.7 | 0.1 | 1.00 |
+| dragona_ceniza | guardián · ruinas | 29.6 | 29.7 | 0.1 | 1.00 |
+| esbirro_lobo | esbirro · tres | 31.6 | 31.6 | 0.0 | 1.00 |
+| esbirro_lobo_gris | esbirro · tres | 31.6 | 31.6 | 0.0 | 1.00 |
+| esbirro_jabato | esbirro · tres | 31.6 | 31.6 | 0.0 | 1.00 |
+| esbirro_trasgo | esbirro · tres | 31.6 | 31.6 | 0.0 | 1.00 |
+| esbirro_sanguijuela | esbirro · tres | 31.6 | 31.6 | 0.0 | 1.00 |
+| esbirro_ahogado | esbirro · tres | 31.6 | 31.6 | 0.0 | 1.00 |
+| esbirro_esqueleto | esbirro · tres | 31.6 | 31.6 | 0.0 | 1.00 |
+| maton | bandido · tres | 31.6 | 28.3 | -3.3 | 0.90 |
+| arquero | bandido · tres | 31.6 | 27.0 | -4.6 | 0.86 |
+| ganzua | bandido · tres | 31.6 | 33.3 | 1.7 | 1.05 |
+| cabecilla | bandido · tres | 25.7 | 24.8 | -0.9 | 0.97 |
 
 ## Cada jefe (nivel 5, sin equipo)
 
