@@ -386,9 +386,11 @@
     if (where) document.querySelector('.fbar-where').innerHTML = `<span class="eyebrow">${where}</span>`;
     ov = el('<div class="mq-ov"></div>');
     stage.append(ov);
+    cur = esc;
     measure(esc);
     return stage;
   }
+  let cur;
 
   /** De píxeles de la escena a píxeles del hueco (la escena llena el hueco, pegada abajo). */
   function measure(esc, box = stage, top = null) {
@@ -427,6 +429,9 @@
     botones('Q', { fill: 0.35, ...o.Q?.[0] }, { lista: true, ...o.Q?.[1] });
     botones('C', { fill: 0.5, ...o.C?.[0] }, { lista: true, ...o.C?.[1] });
     botones('B', { lista: true, ...o.B?.[0] }, { fill: 0.7, ...o.B?.[1] });
+    // La barra y las tarjetas cambian de alto: se vuelve a medir el hueco antes de pintar encima.
+    ov.innerHTML = '';
+    measure(cur);
   }
 
   /** «Lo que hace» en cada fase (lo mismo que sale al tocar al enemigo). */
@@ -572,13 +577,13 @@
     tarjetas({ Q: [{ ahora: true, fam: 'arcano' }, { lista: true }] });
     const s = foe('sierpe');
     const bd = badge(s.x, s.top - 4, { fam: 'arcano', icon: 'barrera', secs: 3, frac: 0.7, label: MOV ? '' : 'Muda la piel' });
-    circulo(s.x, s.y, s.w * 0.45, 0.3, pp(), '#e43b44');
+    circulo(s.x, s.y, pp() * 18, 0.3, pp(), '#e43b44');
     const ban = big(map.W * (MOV ? 0.5 : 0.36), MOV ? 40 : 110, '¡Muda la piel!<small>a media vida, fase 2</small>', ORO);
     const cj = fases([['arcano', 'barrido', 'Barrido'], ['veneno', 'veneno', 'Veneno']], [['veneno', 'veneno', 'Veneno'], ['arcano', 'barrera', 'Muda la piel']], '¡Muda la piel!');
     n(1, chip.querySelector('.mq-tagfase'), 1, 0.5, 8);
     n(2, ban, 0, 0.3, -14);
     n(3, bd, 1, 0.3, 8);
-    n(4, [s.x + s.w * 0.45, s.y]);
+    n(4, [s.x + pp() * 18, s.y]);
     n(5, card('Q').querySelector('.mq-btn'), 0, 0, 4, -4);
     n(6, cj, 1, 0, -6, 6);
   };
@@ -723,7 +728,7 @@
     const c = foe('esqueleto1');
     columna(c.x, c.y - p * 34, c.y + p * 2, p, FAM.corte);
     const ta = tag(c.x, c.y - p * 38, 'se levanta', FAM.corte);
-    const ra = badge(r.x, r.top - 2, { fam: 'corte', icon: 'invocar', secs: 2, frac: 0.25, label: MOV ? '' : 'Levanta' });
+    const ra = badge(r.x, Math.max(r.top - 2, MOV ? 70 : 84), { fam: 'corte', icon: 'invocar', secs: 2, frac: 0.25, label: MOV ? '' : 'Levanta' });
     en(b);
     p = pp();
     const k = foe('ahogadito2');
@@ -732,7 +737,7 @@
     columna(k.x, k.y - p * 20, k.y, p, FAM.corte);
     const tb = tag(k.x, k.y + p * 5, 'nuevo · 3 de 3 (tope)', FAM.corte);
     const rk = foe('ahogado');
-    const rb = badge(rk.x, rk.top - 2, { fam: 'corte', icon: 'invocar', secs: 1, frac: 0.12, ya: true, label: MOV ? '' : 'Levanta' });
+    const rb = badge(rk.x, Math.max(rk.top - 2, MOV ? 70 : 84), { fam: 'corte', icon: 'invocar', secs: 1, frac: 0.12, ya: true, label: MOV ? '' : 'Levanta' });
     n(1, ra, 1, 0.3, 8);
     n(2, ta, 1, 0.5, 8);
     n(3, rb, 1, 0.3, 8);
@@ -746,7 +751,7 @@
     tarjetas({ T: [{ fill: 0 }, {}], Q: [{ fill: 0 }, {}], C: [{ fill: 0 }, {}], B: [{ fill: 0 }, {}] });
     const b = foe('bestia');
     const ban = big(map.W * 0.5, MOV ? map.H * 0.22 : map.H * 0.28, 'La bestia de Hondogrís<small>el vado, de noche · tiene dos fases</small>', ORO);
-    const [hx, hy] = heroFeet('B');
+    const [hx, hy] = heroFeet('C');
     const t1 = tag(hx, hy + pp() * 6, '→ llegan andando');
     n(1, t1, 0.5, 1, 0, 10);
     n(2, [b.x, b.top]);

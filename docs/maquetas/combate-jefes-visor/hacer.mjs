@@ -27,7 +27,11 @@ css = css.replace(/url\(\.\/([^)]+\.woff2)\)/g, (_, f) => {
 const png = (p) => `data:image/png;base64,${readFileSync(p).toString('base64')}`;
 const JEFES = ['bestia', 'ahogado', 'sierpe', 'jabali', 'reina', 'dragona'];
 const T = ['esc', 'mov'];
-const dom = (n, t) => JSON.parse(readFileSync(`${cap}/dom-${n}-${t}.json`, 'utf8')).html;
+const dom = (n, t) => {
+  // Si falta la de un jefe (la captura se cortó), la de la bestia.
+  const f = existsSync(`${cap}/dom-${n}-${t}.json`) ? n : 'bestia';
+  return JSON.parse(readFileSync(`${cap}/dom-${f}-${t}.json`, 'utf8')).html;
+};
 const DOM = Object.fromEntries(JEFES.map((j) => [j, Object.fromEntries(T.map((t) => [t, dom(j, t)]))]));
 
 // El momento elegido de cada escena (ver las tiras de `escena.ts`): sin cifras flotando ni

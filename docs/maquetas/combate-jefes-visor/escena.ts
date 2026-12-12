@@ -123,7 +123,7 @@ const SITIO: Record<string, { terrain: Terrain; hour: number; weather: ExpWeathe
 const SIZES: Record<string, Encuadre & { shift: number }> = {
   esc: { ...encuadre(320, 141, 0.5, 0.66), shift: 0 },
   cerca: { ...encuadre(280, 113, 0.5, 0.66), shift: 24 },
-  mov: { ...encuadre(170, 207, 0.42, 0.58, 0.76), shift: 30 },
+  mov: { ...encuadre(158, 207, 0.42, 0.58, 0.76), shift: 18 },
 };
 /** Sin las `shift` columnas de la izquierda. */
 function crop(b: PixelBuffer, shift: number): PixelBuffer {
