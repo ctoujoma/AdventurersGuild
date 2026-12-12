@@ -800,6 +800,12 @@ export class RoomScene {
   raidFollow = true;
   raidPrefer: string | null = null;
   raidSpeed = 1;
+  /**
+   * T3.3 (con Beta): el héroe elegido (tocado en la escena o en su tarjeta): cámara lenta mientras
+   * lo está (CB6), salvo con «Auto» (`raidAuto`), y sus blancos marcados en la escena.
+   */
+  raidChosen: string | null = null;
+  raidAuto = false;
   /** Va a cámara lenta (ver `RAID_SLOW`). */
   private slowed = false;
   private raidPlan: RaidResult['plan'] | null = null;
@@ -4989,7 +4995,8 @@ export class RoomScene {
       this.snapFade(() => (this.preview = null));
     // De noche (el asalto) todo va a su ritmo; de día, la gente sigue al reloj.
     // En el asalto en directo, mientras se arrastra a alguien, todo va a cámara lenta.
-    const slow = this.night && this.drag?.moved && this.liveRaid ? RAID_SLOW : 1;
+    const picked = !!this.raidChosen && !this.raidAuto;
+    const slow = this.night && (this.drag?.moved || picked) && this.liveRaid ? RAID_SLOW : 1;
     // Se avisa al entrar y al salir (la interfaz oscurece los bordes y apaga el sonido).
     if (slow < 1 !== this.slowed) {
       this.slowed = slow < 1;
@@ -5304,6 +5311,7 @@ export class RoomScene {
       this.raidLive = null;
       this.raidFollow = true;
       this.raidPrefer = null;
+      this.raidChosen = null;
       // Con asalto no se acuesta a nadie de golpe (ni al acabar): cada uno va a lo suyo andando.
       n.out = true;
       this.raidZoom = this.zoomAnim?.to ?? this.camera.zoom;
@@ -5313,6 +5321,7 @@ export class RoomScene {
     const raid = this.raid;
     if (!raid) return;
     // Sigue corriendo aunque haya acabado: los números y los efectos acaban de subir y apagarse.
+    raid.chosen = this.raidChosen;
     raid.update(dt * this.raidSpeed);
     if (!raid.done) {
       const f = raid.focus(this.raidPrefer);
@@ -6086,11 +6095,18 @@ export class RoomScene {
     if (live) {
       const id = this.heroAt(cssX, cssY);
       if (!id) {
+        this.raidChosen = null;
         this.tapGoal(cssX, cssY);
         return;
       }
-      if (isBandit(id)) live.aim(id);
-      else if (live.tap(id)) this.cb.onSound?.('click', 0.8);
+      if (isBandit(id)) {
+        live.aim(id);
+        this.raidChosen = null;
+      } else if (isBeta() && live.live?.choices) {
+        // Con Beta (T3.3): tocar a uno de los nuestros lo elige (cámara lenta) o lo suelta.
+        this.raidChosen = this.raidChosen === id ? null : id;
+        this.cb.onSound?.('click', 0.6);
+      } else if (live.tap(id)) this.cb.onSound?.('click', 0.8);
       return;
     }
     const who = this.heroAt(cssX, cssY);
