@@ -34,6 +34,27 @@ describe('las fichas de los enemigos (T3.1)', () => {
       for (const moves of movesByPhase(id)) expect(moves.length, id).toBeLessThanOrEqual(2);
   });
 
+  it('cada familia, con lo que la para (maquetas de T3.3 aprobadas)', () => {
+    const para: Record<string, string[]> = {
+      uno: ['interponerse', 'esquivar'],
+      area: [],
+      corte: [],
+      veneno: ['purificar'],
+      botin: ['marcar'],
+      furia: [],
+    };
+    for (const [id, m] of Object.entries(MOVES)) {
+      if (m.family === 'golpe') expect(m.warn, id).toBe(0);
+      else expect(m.warn, id).toBeGreaterThan(0);
+      for (const c of para[m.family] ?? []) expect(m.para, id).toContain(c);
+      if (m.family === 'corte') expect(m.corta, id).toEqual(['punalada', 'tiro_certero']);
+      if (m.family === 'furia') expect([...m.para, ...m.corta, ...m.rompe], id).toEqual([]);
+    }
+    expect(MOVES.agarre.family).toBe('uno');
+    expect(MOVES.barrido.para).toEqual(['cubrirse', 'escudo_arcano']);
+    expect(MOVES.barrera.rompe).toEqual(['bola']);
+  });
+
   it('todos sus textos existen (movimientos, nombres propios, fases y tipos de bandido)', () => {
     for (const id of Object.keys(MOVES) as MoveId[]) {
       expect(t(`peleas.movimientos.${id}.nombre`)).not.toContain('peleas.');

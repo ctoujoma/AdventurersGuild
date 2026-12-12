@@ -35,11 +35,26 @@ export type MoveId =
 export type Aim = 'blanco' | 'debil' | 'lejos' | 'todos' | 'yo' | 'aliado';
 
 /**
- * La familia de la intención: dice qué respuesta la para y su color en la interfaz (maquetas de
- * T3.3): a uno (naranja), área y barrera (azul), se corta (violeta), veneno (verde), huir con
- * botín (amarillo), furia (rojo: se aguanta) y el golpe de siempre (gris, sin aviso).
+ * La familia de la intención: qué la para y, con ello, su color en la interfaz (maquetas de T3.3,
+ * aprobadas: el color de la intención es el del botón que la para; la telegrafía del suelo, siempre
+ * roja). A uno: carga, agarre y tiro (naranja; Interponerse o Esquivar). Área y barrera: barrido y
+ * barrera (azul; Escudo arcano o cubrirse; la Bola de fuego rompe la barrera). Se corta: conjuro,
+ * cura e invocar (violeta; Puñalada o Tiro certero). Veneno (verde; Purificar). Huir con botín
+ * (amarillo; Marcar o tumbarlo antes). Furia (rojo: no se para, se aguanta). El golpe de siempre
+ * (gris, sin aviso).
  */
 export type MoveFamily = 'golpe' | 'uno' | 'area' | 'corte' | 'veneno' | 'botin' | 'furia';
+
+/** El color de cada familia (el del botón que la para; `FAMILY_COLOR`, para la interfaz). */
+export const FAMILY_COLOR: Readonly<Record<MoveFamily, string>> = {
+  golpe: 'gris',
+  uno: 'naranja',
+  area: 'azul',
+  corte: 'violeta',
+  veneno: 'verde',
+  botin: 'amarillo',
+  furia: 'rojo',
+};
 
 /** La telegrafía en el suelo: ninguna, línea de carga, zona de área, círculo de runas o tiro. */
 export type Telegraph = 'nada' | 'linea' | 'zona' | 'circulo' | 'arco';
@@ -195,7 +210,8 @@ export const MOVES: Readonly<Record<MoveId, MoveDef>> = {
     corta: [],
     rompe: [],
   },
-  // Agarra a uno: le pega y no le deja pegar ni lanzar nada un rato.
+  // Agarra a uno: le pega y no le deja pegar ni lanzar nada un rato. Como la carga (usuario, maquetas
+  // de T3.3): «a uno», lo para Interponerse (o Esquivar).
   agarre: {
     family: 'uno',
     aim: 'blanco',
@@ -204,7 +220,7 @@ export const MOVES: Readonly<Record<MoveId, MoveDef>> = {
     every: 12,
     warn: 2.5,
     lasts: 3,
-    para: ['interponerse'],
+    para: ['interponerse', 'esquivar'],
     corta: [],
     rompe: [],
   },
