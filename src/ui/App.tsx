@@ -1676,7 +1676,15 @@ export function App() {
         quiet={passing || paying || dawnOpen || !!bossCall || !!watching || screen !== 'game'}
       />
       <div class="stage" ref={stageRef}>
-        {raidLive && settings.beta && <RaidHud game={game} scene={scene} wide={wide} />}
+        {raidLive && settings.beta && (
+          <RaidHud
+            game={game}
+            scene={scene}
+            wide={wide}
+            auto={settings.auto}
+            onAuto={(on) => setSettings((x) => ({ ...x, auto: on }))}
+          />
+        )}
         <SceneView
           model={model}
           onReady={(s) => {
@@ -2681,14 +2689,26 @@ export function App() {
       {!wide ? (
         raidLive && settings.beta ? (
           // El asalto en directo: las tarjetas, en una fila baja en lugar de las pestañas.
-          <RaidCards game={game} scene={scene} wide={false} />
+          <RaidCards
+            game={game}
+            scene={scene}
+            wide={false}
+            auto={settings.auto}
+            onAuto={(on) => setSettings((x) => ({ ...x, auto: on }))}
+          />
         ) : (
           tabBar
         )
       ) : raidLive && settings.beta ? (
         // En PC, en la columna de la izquierda (el menú no hace falta durante el asalto).
         <aside class="side is-raid">
-          <RaidCards game={game} scene={scene} wide />
+          <RaidCards
+            game={game}
+            scene={scene}
+            wide
+            auto={settings.auto}
+            onAuto={(on) => setSettings((x) => ({ ...x, auto: on }))}
+          />
         </aside>
       ) : (
         !works.planning && (
@@ -2753,6 +2773,8 @@ export function App() {
           fight={watching.fight}
           game={game}
           onClose={closeWatch}
+          auto={settings.auto}
+          onAuto={(on) => setSettings((x) => ({ ...x, auto: on }))}
           onResult={
             watching.play
               ? (orders) => dispatch({ type: 'boss', id: watching.play!, orders })
@@ -2930,6 +2952,11 @@ export function App() {
 }
 
 /** La pelea a pantalla completa: la cara nueva (T1.2) con Beta; sin ella, la de antes. */
-function FightPick({ beta, ...p }: { beta: boolean } & Parameters<typeof BossFight>[0]) {
-  return beta ? <BossFight {...p} /> : <BossFightViejo {...p} />;
+function FightPick({
+  beta,
+  auto,
+  onAuto,
+  ...p
+}: { beta: boolean } & Parameters<typeof BossFight>[0]) {
+  return beta ? <BossFight {...p} auto={auto} onAuto={onAuto} /> : <BossFightViejo {...p} />;
 }

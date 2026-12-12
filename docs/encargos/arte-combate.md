@@ -14,6 +14,12 @@ Todo vale para el **visor** (`world/visor/`, donde pelearán también los jefes,
 exista, la arena de los jefes (`world/battle.ts`). Los iconos van en la interfaz (barra de
 enemigos y tarjetas) y sobre el enemigo en la escena.
 
+**Dónde está lo provisional (T3.3, pintado en código):** los iconos (mapas de píxeles) y los
+colores de familia en `src/art/intenciones.ts`; su anillo de 8 trozos en `src/ui/PixIcon.tsx`;
+las telegrafías del suelo (zona, línea, arco, runas), la diana, los aros del héroe elegido y el
+efecto de invocar en `src/world/intenciones.ts`. Lo que pintes sustituye a eso sin tocar la
+interfaz: mismos nombres de icono (`IconId`) y mismas funciones de dibujo.
+
 ## 1. Iconos de intención (prioridad alta)
 
 Uno por intención, legibles a 12–16 px y con dos tamaños (barra y escena). El color lo pone la
