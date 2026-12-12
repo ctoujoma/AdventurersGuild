@@ -211,7 +211,7 @@ describe('las peleas con clases (solo con Beta)', () => {
 
   it('Purificar quita el veneno y, una vez por pelea, levanta a un caído', () => {
     const c = new Combat(contra(['clerigo', 'guerrero'], 'culebra', 30, 'v'), [], false);
-    const [cl, g] = c.heroes() as [FightUnit, FightUnit];
+    const [cl, g] = c.heroes() as unknown as [FightUnit, FightUnit];
     while (!c.result && !g.poison && !cl.poison) c.tick();
     cl.rcharge = 0;
     expect(c.order({ who: cl.id, kind: 'respond' })).toBe(true);
@@ -235,7 +235,7 @@ describe('las peleas con clases (solo con Beta)', () => {
     expect(c.order({ who: p.id, kind: 'respond' })).toBe(true);
     expect(p.evade).toBe(RESPUESTA.evade);
     const n = c.events.length;
-    while (!c.result && !c.events.slice(n).some((e) => e.to === p.id)) c.tick();
+    while (!c.result && !c.events.slice(n).some((e) => 'to' in e && e.to === p.id)) c.tick();
     const e = c.events.slice(n).find((x) => 'to' in x && x.to === p.id)!;
     expect(e).toMatchObject({ kind: 'miss', dodge: true });
     expect(p.counter).toBe(true);

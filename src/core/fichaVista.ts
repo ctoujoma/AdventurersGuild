@@ -8,7 +8,8 @@
  * pieza), así que lo que cambie T2.2 en la ficha sale aquí solo y las partes siempre suman la cifra.
  */
 import { combatStats, type Ficha, type FichaCtx } from './ficha';
-import { AI_CRIT, CRIT_MULT, DEF_SCALE, MISS } from './fight';
+import { RESPUESTA } from './clases';
+import { DEF_SCALE, MISS } from './fight';
 import { SLOTS, slotOf, type Gear, type Slot } from './gear';
 import type { Hero, Item, ItemPerk } from './model';
 import { attr, type AttrId, type ClassId, type Member } from './party';
@@ -123,11 +124,17 @@ const num = (f: Ficha, c: Cifra): number => f[c] as number;
 export const quitaDe = (def: number) => 1 - DEF_SCALE / (DEF_SCALE + def);
 
 /**
- * Cuánto pega por segundo, de media: el golpe entre el ritmo, sin los fallos y con la ocasión de
- * crítico que la IA coge la mitad de las veces. Para comparar, no para enseñar.
+ * Parte de sus golpes que son contragolpe tras responder bien (T3.2), a ojo: el crítico ya no sale
+ * al azar, sube el contragolpe (`RESPUESTA.counter` más el crítico de su ficha).
+ */
+export const CONTRA_PARTE = 0.15;
+
+/**
+ * Cuánto pega por segundo, de media: el golpe entre el ritmo, sin los fallos y con sus
+ * contragolpes. Para comparar, no para enseñar.
  */
 export const pegadaDe = (f: Ficha) =>
-  ((f.atk * (1 - MISS)) / f.every) * (1 + f.crit * AI_CRIT * (CRIT_MULT - 1));
+  ((f.atk * (1 - MISS)) / f.every) * (1 + CONTRA_PARTE * (RESPUESTA.counter - 1 + f.crit));
 
 /** Cuánto aguanta: su vida entre lo que le entra de cada golpe (defensa, bloqueo, fallos y esquiva). */
 export const aguanteDe = (f: Ficha) =>

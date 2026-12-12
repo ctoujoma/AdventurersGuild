@@ -231,7 +231,7 @@ combate:
     def: "Each blow they take lands {n} % softer."
     every: "Seconds between blows: less is faster."
     dodge: "How many blows aimed at them they dodge (and everyone misses {fallo} % of the time)."
-    crit: "After each blow, the chance a critical opening appears (hits ×{mult})."
+    crit: "What it adds to the counter-blow after a good response (hits ×{mult} plus this). No more random criticals."
     cool: "How long they take to land their first blow when the fight starts."
     cool_alerta: "With Alert they strike first, at once."
   habilidad: "{texto} Now: {nota}, every {s} s."
