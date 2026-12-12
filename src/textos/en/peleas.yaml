@@ -15,3 +15,73 @@ habilidades:
     nombre: "Volley"
     texto: "Two arrows in a row at the same target."
 esbirro: "Minion"
+
+movimientos:
+  golpe:
+    nombre: "Strike"
+    texto: "Its usual blow, at its own pace and without warning."
+  tiro:
+    nombre: "Shot"
+    texto: "Aims at whoever is most hurt and shoots."
+  carga:
+    nombre: "Charge"
+    texto: "Rushes one of those at the back and hits hard."
+  barrido:
+    nombre: "Sweep"
+    texto: "A blow to everyone at once. Taking cover makes it small."
+  conjuro:
+    nombre: "Spell"
+    texto: "A spell against one. It can be cut off before it is finished."
+  cura:
+    nombre: "Heal"
+    texto: "Heals whichever of its own is worst off. It can be cut off before it is finished."
+  invocar:
+    nombre: "Summon"
+    texto: "Raises one of its own that has fallen. It can be cut off."
+  barrera:
+    nombre: "Barrier"
+    texto: "Covers itself with a barrier that soaks up blows for a while."
+  veneno:
+    nombre: "Poison"
+    texto: "Poisons one: it keeps losing life for a few seconds."
+  agarre:
+    nombre: "Grab"
+    texto: "Grabs one: hits them and keeps them from doing anything for a while."
+  huir:
+    nombre: "Run off with the loot"
+    texto: "Slips away with whatever it is carrying."
+  furia:
+    nombre: "Fury"
+    texto: "Badly hurt, it flies into a rage: it hits harder and faster."
+
+movimientos_propios:
+  aliento: "Fire breath"
+  lluvia_ceniza: "Ash rain"
+  lamento: "Lament"
+  embestida: "Ram"
+  zarpazo: "Claw swipe"
+  abrazo: "Bear hug"
+  dentellada: "Bite"
+  ola: "Black wave"
+  muda: "Sheds its skin"
+  regenera: "Regenerates"
+  venda: "Bandages up"
+  pedrada: "Thrown stone"
+  flecha: "Arrow"
+  mordisco: "Gnaw"
+  piel_piedra: "Stone skin"
+  levanta: "Raises its own"
+
+fases:
+  enfurecida: "It flies into a rage!"
+  al_fondo: "It calls up those from the deep!"
+  muda: "It sheds its skin!"
+  ceniza: "It digs into the ash!"
+  cripta: "The crypt awakens!"
+  vuelo: "It takes to the air!"
+
+bandidos:
+  maton: "Thug"
+  arquero: "Archer"
+  ganzua: "Lockpick"
+  cabecilla: "Ringleader"

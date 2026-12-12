@@ -20,6 +20,16 @@
 import type { ClassId } from './party';
 import { Rng } from './rng';
 import { t } from '../textos';
+import { foeDef, type FoeDef } from '../data/enemigos';
+import {
+  FURY_ATK,
+  FURY_EVERY,
+  HEAL_BELOW,
+  moveOf,
+  type Intent,
+  type MoveId,
+  type MoveUse,
+} from './movimientos';
 
 /** Paso fijo de la simulación (s). */
 export const STEP = 0.1;
@@ -127,6 +137,34 @@ export interface FightUnit {
   luck?: number;
   /** Fallos de más en sus golpes (el gafe de su grupo, U3). */
   miss?: number;
+  // Desde la v2, los enemigos con ficha (T3.1, `data/enemigos.ts`): sus movimientos y fases.
+  /** Su ficha (`FOES`): de ella salen sus movimientos, a quién prefiere y sus fases. */
+  foe?: string;
+  /** Sus movimientos en marcha (los de su fase): lo que falta para soltar cada uno. */
+  slots?: MoveSlot[];
+  /** Lo que va a hacer, mientras avisa: lo que pinta la interfaz (T3.3) y paran las respuestas (T3.2). */
+  intent?: Intent;
+  /** En qué fase va (los jefes; 0, la primera). */
+  phase?: number;
+  /** Envenenado: lo que le queda por quitar, en cuántos segundos y quién se lo echó. */
+  poison?: { dmg: number; left: number; from: string; acc: number };
+  /** Agarrado: segundos que le quedan sin poder pegar ni lanzar nada. */
+  held?: number;
+  /** Barrera: lo que aún se come del daño y cuánto le dura. */
+  barrier?: number;
+  barrierLeft?: number;
+  /** Enfurecido (ya no se le pasa). */
+  fury?: boolean;
+}
+
+/** Un movimiento de la ficha en marcha: cuál, lo que falta para soltarlo y cuántas veces lo hizo. */
+/** Un movimiento con sus cifras en la ficha. */
+type Move = ReturnType<typeof moveOf>;
+
+export interface MoveSlot {
+  use: MoveUse;
+  left: number;
+  used: number;
 }
 
 /** Un héroe, un jefe o un esbirro, con nombre (las peleas de jefe se guardan así). */
@@ -188,10 +226,25 @@ export type FightEvent =
   | { kind: 'heal'; from: string; to: string; amount: number; dealt: number }
   /** Se abre la ocasión de crítico de un héroe (hasta su siguiente golpe). */
   | { kind: 'chance'; from: string }
-  /** El jefe avisa de su golpe fuerte (`WARN` s antes), se cubren y lo descarga. */
+  /**
+   * El jefe avisa de su golpe fuerte (`WARN` s antes), se cubren y lo descarga. Desde T3.1 es el
+   * movimiento `barrido` (con `intent` y `unleash` también): se siguen apuntando para la interfaz de hoy.
+   */
   | { kind: 'warn'; from: string }
   | { kind: 'cover'; from: string }
-  | { kind: 'special'; from: string; covered: boolean };
+  | { kind: 'special'; from: string; covered: boolean }
+  /**
+   * Desde T3.1 (v2): un enemigo empieza a avisar de un movimiento (`to`: a quién; vacío, a todos o
+   * a sí mismo; `warn`: segundos de aviso; `name`: su nombre propio) y lo suelta (`unleash`).
+   */
+  | { kind: 'intent'; from: string; move: MoveId; to: string[]; warn: number; name?: string }
+  | { kind: 'unleash'; from: string; move: MoveId; to: string[]; name?: string }
+  /** Un jefe pasa de fase (`phase`: la nueva, desde 1). */
+  | { kind: 'phase'; from: string; phase: number }
+  /** Levanta a uno de los suyos que había caído (invocar). */
+  | { kind: 'summon'; from: string; to: string }
+  /** Se escabulle con lo que lleva (huir con botín). */
+  | { kind: 'flee'; from: string };
 
 /**
  * Una pelea en marcha: se avanza paso a paso (`tick`, que pone cada pelea) y se le pueden dar
@@ -232,6 +285,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
   ) {
     this.rng = rng;
     this.pending = [...orders].sort((a, b) => a.step - b.step);
+    for (const u of this.units) if (foeDef(u.foe)) this.arm(u, u.phase ?? 0);
   }
 
   abstract tick(): void;
@@ -321,8 +375,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
         return true;
       case 'cover': {
         // Solo sirve con el aviso dado: antes de tiempo no se aguanta la guardia.
-        const boss = this.units.find((f) => f.side === 'e' && f.special !== undefined && alive(f));
-        if (!boss || boss.special! > WARN || this.covered) return false;
+        if (!this.coverable() || this.covered) return false;
         this.covered = true;
         this.emit({ kind: 'cover', from: u.id });
         return true;
@@ -339,6 +392,14 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
   protected act(u: U): void {
     const dt = this.dt;
     if (u.taunt) u.taunt = Math.max(0, u.taunt - dt);
+    if (u.poison) this.venom(u);
+    if (!alive(u)) return;
+    if (u.barrierLeft !== undefined && (u.barrierLeft -= dt) <= 0) {
+      u.barrier = 0;
+      u.barrierLeft = undefined;
+    }
+    // Agarrado: ni pega ni lanza nada mientras le dura.
+    if (u.held && (u.held = Math.max(0, u.held - dt)) > 0) return;
     if (u.ability !== undefined) {
       // La Mente (desde la v2) también la recarga antes.
       if ((u.charge ?? 0) > 0) u.charge = Math.max(0, u.charge! - dt * (u.mind ?? 1));
@@ -348,6 +409,8 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       }
     }
     if (u.special !== undefined) this.special(u);
+    if (u.slots) this.moves(u);
+    if (!alive(u)) return;
     u.cool -= dt;
     if (u.cool > 0) return;
     u.cool += u.every;
@@ -392,6 +455,282 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     // El amuleto quita parte del golpe fuerte (`brace`, desde la v2).
     for (const h of this.foesOf(u)) this.hit(u, h, raw * (1 - (h.brace ?? 0)), false);
     this.covered = false;
+  }
+
+  // ---------- Los movimientos de las fichas (T3.1, v2) ----------
+
+  /** Pone en marcha los movimientos de su ficha para esa fase (0, los de serie). */
+  private arm(u: U, phase: number): void {
+    const def = foeDef(u.foe)!;
+    const uses = phase ? (def.fases?.[phase - 1]?.moves ?? []) : def.moves;
+    u.phase = phase;
+    u.intent = undefined;
+    u.slots = uses.map((use) => {
+      const m = moveOf(use);
+      return { use, left: m.first ?? m.every, used: 0 };
+    });
+  }
+
+  /** ¿Hay un golpe a todos avisando que «¡Cubríos!» pare? (el primero de los que lo saben hacer). */
+  private coverable(): boolean {
+    for (const f of this.units) {
+      if (f.side !== 'e' || !alive(f)) continue;
+      // (Hasta la v2 sin fichas, el golpe fuerte de siempre.)
+      if (f.special !== undefined) return f.special <= WARN;
+      const s = f.slots?.find((x) => moveOf(x.use).para.includes('cubrirse'));
+      if (s) return s.left <= moveOf(s.use).warn;
+    }
+    return false;
+  }
+
+  /**
+   * Sus movimientos, cada uno a su recarga: al entrar en su aviso enseña la intención (y a quién va)
+   * y al acabarse lo suelta. Uno a la vez: mientras avisa de uno, los demás esperan. Si no puede
+   * (nadie a quien curar, nadie caído que levantar…), espera en el borde del aviso.
+   */
+  private moves(u: U): void {
+    const slots = u.slots!;
+    for (let k = 0; k < slots.length; k++) {
+      const s = slots[k]!;
+      const mine = u.intent?.slot === k;
+      if (u.intent && !mine) continue;
+      const m = moveOf(s.use);
+      if (!mine) {
+        if (m.id === 'furia') {
+          if (!s.used && u.hp <= u.max * m.power) {
+            s.left = m.warn;
+            this.begin(u, k, m);
+          }
+          continue;
+        }
+        const before = s.left;
+        s.left = before - this.dt;
+        if (before > m.warn && s.left <= m.warn) {
+          if (!this.ready(u, s, m)) s.left = before;
+          else this.begin(u, k, m);
+        }
+        continue;
+      }
+      s.left -= this.dt;
+      u.intent!.left = Math.max(0, s.left);
+      if (s.left > 0) continue;
+      s.left = m.every;
+      s.used++;
+      this.release(u, u.intent!, m);
+      if (!alive(u)) return;
+    }
+  }
+
+  /** Si puede empezar ese movimiento ahora. */
+  private ready(u: U, s: MoveSlot, m: Move): boolean {
+    switch (m.id) {
+      case 'barrido':
+        return true;
+      case 'cura':
+        return this.alliesOf(u).some((a) => a.hp < a.max * HEAL_BELOW);
+      case 'invocar':
+        return (m.max === undefined || s.used < m.max) && !!this.fallen(u);
+      case 'barrera':
+        return !u.barrier && this.foesOf(u).length > 0;
+      case 'huir':
+        return this.loot(u) > 0;
+      default:
+        return this.foesOf(u).length > 0;
+    }
+  }
+
+  /** Empieza a avisar: decide a quién va y lo enseña. */
+  private begin(u: U, k: number, m: Move): void {
+    const to = this.aimOf(u, m.aim);
+    u.intent = {
+      move: m.id,
+      ...(m.name ? { name: m.name } : {}),
+      to: to.map((x) => x.id),
+      left: u.slots![k]!.left,
+      warn: m.warn,
+      slot: k,
+    };
+    this.emit({
+      kind: 'intent',
+      from: u.id,
+      move: m.id,
+      to: u.intent.to,
+      warn: m.warn,
+      ...(m.name ? { name: m.name } : {}),
+    });
+    if (m.para.includes('cubrirse')) {
+      // El de siempre: se avisa y la IA decide ya si se cubrirá.
+      this.emit({ kind: 'warn', from: u.id });
+      this.covered = false;
+      this.aiCover = this.rng.chance(AI_COVER);
+    }
+  }
+
+  /** A quién apunta un movimiento (los de enfrente o los suyos); vacío, a todos o a sí mismo. */
+  private aimOf(u: U, aim: Move['aim']): U[] {
+    const low = (xs: U[]) =>
+      xs.reduce<U | undefined>((a, b) => (!a || b.hp / b.max < a.hp / a.max ? b : a), undefined);
+    switch (aim) {
+      case 'todos':
+        return [];
+      case 'yo':
+        return [u];
+      case 'aliado': {
+        const a = low(this.alliesOf(u));
+        return a ? [a] : [];
+      }
+      case 'blanco': {
+        const to = this.targetOf(u);
+        return to ? [to] : [];
+      }
+      case 'debil': {
+        const to = low(this.foesOf(u));
+        return to ? [to] : [];
+      }
+      case 'lejos': {
+        const foes = this.foesOf(u);
+        const far = foes.filter((f) => f.ranged);
+        const to = low(far.length ? far : foes);
+        return to ? [to] : [];
+      }
+    }
+  }
+
+  /** Lo suelta: lo que hace cada movimiento. */
+  private release(u: U, i: Intent, m: Move): void {
+    u.intent = undefined;
+    // El blanco que avisó, si sigue delante; si no, otro como él.
+    const foes = this.foesOf(u);
+    let to = i.to.map((id) => this.unit(id)).filter((x): x is U => !!x && alive(x));
+    if (m.aim !== 'todos' && m.aim !== 'yo' && m.aim !== 'aliado')
+      to = to.filter((x) => foes.includes(x));
+    if (!to.length && m.aim !== 'todos') to = this.aimOf(u, m.aim);
+    this.emit({
+      kind: 'unleash',
+      from: u.id,
+      move: m.id,
+      to: to.map((x) => x.id),
+      ...(m.name ? { name: m.name } : {}),
+    });
+    const atk = u.atk * m.power;
+    switch (m.id) {
+      case 'barrido': {
+        // IA justa (principio 3): cada aviso es suyo. Si el jugador se cubre, cubiertos; si no, la
+        // IA se cubre a veces, como sin jugador (haberse cubierto antes no le quita la suya).
+        const covered = this.covered || this.aiCover;
+        this.emit({ kind: 'special', from: u.id, covered });
+        const raw = atk * (covered ? COVERED : 1);
+        // El Amparo quita parte del golpe a todos (`brace`).
+        for (const h of foes) this.hit(u, h, raw * (1 - (h.brace ?? 0)), false);
+        this.covered = false;
+        break;
+      }
+      case 'tiro':
+      case 'carga':
+        for (const h of to) this.hit(u, h, atk, false);
+        break;
+      case 'conjuro':
+        for (const h of to) this.hit(u, h, atk * (1 - (h.brace ?? 0)), false);
+        break;
+      case 'agarre':
+        for (const h of to) {
+          this.hit(u, h, atk, false);
+          if (alive(h)) h.held = m.lasts ?? 0;
+        }
+        break;
+      case 'veneno':
+        for (const h of to)
+          h.poison = { dmg: atk * (1 - (h.brace ?? 0)), left: m.lasts ?? 1, from: u.id, acc: 0 };
+        break;
+      case 'cura':
+        for (const a of to) {
+          const amount = Math.round(a.max * m.power);
+          const dealt = Math.min(a.max - a.hp, amount);
+          a.hp = Math.min(a.max, a.hp + amount);
+          this.emit({ kind: 'heal', from: u.id, to: a.id, amount, dealt });
+        }
+        break;
+      case 'invocar': {
+        const f = this.fallen(u);
+        if (!f) break;
+        f.hp = Math.max(1, Math.round(f.max * m.power));
+        f.over = undefined;
+        f.target = undefined;
+        this.emit({ kind: 'summon', from: u.id, to: f.id });
+        break;
+      }
+      case 'barrera':
+        u.barrier = Math.round(u.max * m.power);
+        u.barrierLeft = m.lasts ?? 0;
+        break;
+      case 'huir':
+        this.flee(u);
+        break;
+      case 'furia':
+        u.fury = true;
+        u.atk *= FURY_ATK;
+        u.every *= FURY_EVERY;
+        break;
+      case 'golpe':
+        break;
+    }
+  }
+
+  /** El veneno quita lo suyo poco a poco (sin defensa), a puntos enteros. */
+  private venom(u: U): void {
+    const p = u.poison!;
+    const dt = Math.min(this.dt, p.left);
+    p.acc += (p.dmg * dt) / Math.max(dt, p.left);
+    p.dmg -= (p.dmg * dt) / Math.max(dt, p.left);
+    p.left -= dt;
+    const n = Math.floor(p.acc + 1e-9);
+    if (n >= 1 || p.left <= 1e-9) {
+      const amount = Math.max(n, p.left <= 1e-9 ? Math.round(p.acc) : 0);
+      p.acc -= amount;
+      if (amount > 0) this.wound(this.unit(p.from) ?? u, u, amount, false);
+    }
+    if (p.left <= 1e-9) u.poison = undefined;
+  }
+
+  /** Uno de los suyos que ha caído (y no se ha ido), para levantarlo. */
+  private fallen(u: U): U | undefined {
+    return this.units.find((f) => f.side === u.side && f !== u && f.hp <= 0 && !f.gone && f.foe);
+  }
+
+  /** Lo que lleva encima (el botín de un bandido): sin él no huye. */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  protected loot(_u: U): number {
+    return 0;
+  }
+
+  /** Se escabulle (huir con botín): deja la pelea. Cada pelea hace lo suyo (el asalto, el oro). */
+  protected flee(u: U): void {
+    u.gone = true;
+    u.intent = undefined;
+    this.emit({ kind: 'flee', from: u.id });
+  }
+
+  /**
+   * Se va sin soltar lo que avisaba (el cabecilla que sale de la sala): lo deja para la próxima
+   * pelea, a un segundo de avisar otra vez.
+   */
+  protected postpone(u: U): void {
+    if (u.special !== undefined && u.special <= WARN) u.special = WARN + 1;
+    const i = u.intent;
+    if (!i) return;
+    const s = u.slots![i.slot!]!;
+    s.left = moveOf(s.use).warn + 1;
+    u.intent = undefined;
+  }
+
+  /** Si entra en otra fase con la vida que le queda (los jefes). */
+  private phaseUp(u: U, def: FoeDef): void {
+    const fases = def.fases ?? [];
+    let k = u.phase ?? 0;
+    while (k < fases.length && u.hp > 0 && u.hp <= u.max * fases[k]!.at) k++;
+    if (k === (u.phase ?? 0)) return;
+    this.arm(u, k);
+    this.emit({ kind: 'phase', from: u.id, phase: k });
   }
 
   /**
@@ -446,10 +785,24 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
   protected hit(from: U, to: U, raw: number, crit: boolean): void {
     const def = to.def + (to.taunt ? 3 : 0);
     // v2: la defensa quita una parte (y la guardia, otra); v1 (el ladrón sin Beta): resta fija.
-    let amount =
+    const amount =
       this.rules >= 2
         ? Math.max(1, Math.round(((raw * DEF_SCALE) / (DEF_SCALE + def)) * (1 - (to.shield ?? 0))))
         : Math.max(1, Math.round(raw - def * 0.5));
+    this.wound(from, to, amount, crit);
+  }
+
+  /** Le quita `amount` (ya con su defensa): la barrera se come lo que pueda y la suerte le salva. */
+  protected wound(from: U, to: U, amount: number, crit: boolean): void {
+    if (to.barrier) {
+      const eat = Math.min(to.barrier, amount);
+      to.barrier -= eat;
+      amount -= eat;
+      if (!amount) {
+        this.emit({ kind: 'hit', from: from.id, to: to.id, amount: 0, dealt: 0, crit });
+        return;
+      }
+    }
     // La suerte (v2): el golpe que le tumbaría le deja en pie, con 1 de vida.
     const saved = this.rules >= 2 && !!to.luck && amount >= to.hp;
     if (saved) {
@@ -470,7 +823,12 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     if (to.hp <= 0) {
       // Lo que le sobró al golpe por debajo de 0: el sobredaño (CB5).
       to.over = amount - dealt;
+      to.intent = undefined;
+      to.poison = undefined;
       this.downed(from, to);
+    } else {
+      const fd = foeDef(to.foe);
+      if (fd?.fases) this.phaseUp(to, fd);
     }
   }
 
@@ -492,7 +850,17 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
   /** Blanco nuevo: los de fuera, a uno cualquiera (más a los de delante). */
   protected pick(u: U, foes: U[]): U {
     if (u.side === 'h') return this.heroPick(u, foes);
-    return this.rng.weighted(foes.map((f) => [f, f.ranged ? 1 : 2] as const));
+    // Los de ficha, a quien prefieren (v2, T3.1); el de siempre, más a los de delante.
+    switch (foeDef(u.foe)?.prefer) {
+      case 'debil':
+        return foes.reduce((a, b) => (b.hp / b.max < a.hp / a.max ? b : a));
+      case 'lejos':
+        return this.rng.weighted(foes.map((f) => [f, f.ranged ? 2 : 1] as const));
+      case 'azar':
+        return this.rng.pick(foes);
+      default:
+        return this.rng.weighted(foes.map((f) => [f, f.ranged ? 1 : 2] as const));
+    }
   }
 }
 

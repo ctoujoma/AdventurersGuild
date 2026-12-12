@@ -11,7 +11,7 @@
  */
 import { P } from '../../art/palette';
 import { tinyDigits } from '../../art/digits';
-import { raidLog, type AssaultRun } from '../../core/assault';
+import { isLeader, raidLog, type AssaultRun } from '../../core/assault';
 import type { AbilityId } from '../../core/fight';
 import type { RaidEntry, RaidPlan } from '../../core/model';
 import { BANDIT_TYPES, banditLook } from '../battle';
@@ -170,7 +170,7 @@ export class RaidShow {
     this.fx = new RaidFx((id) => this.crowd.where(id));
     this.log = raidLog(plan);
     this.leader =
-      live?.units.find((u) => u.side === 'e' && u.special !== undefined)?.id ??
+      live?.units.find((u) => u.side === 'e' && isLeader(u))?.id ??
       this.log.find((e) => e.kind === 'warn')?.from ??
       null;
     for (const [id, n] of Object.entries(plan.hp ?? {})) {
