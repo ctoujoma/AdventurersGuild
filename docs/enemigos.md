@@ -20,6 +20,27 @@ al cambiar un enemigo).
    visor (`tools/visor-pelea.ts <carpeta> <rumbo>`, que también saca el guardián y el final al ganar).
    El usuario ve los GIF antes de fusionar.
 
+## Taller de enemigos (retoques a mano)
+
+El usuario retoca píxeles de los calcos en el artefacto «Taller de enemigos»
+(https://claude.ai/artifact/6LWnstUbbsM9f2qKTeKtmf, slug `2b372f2c-ee19-4084-af97-a3830437ba2a`):
+elige enemigo y fotograma, pinta con su paleta (puede añadir colores al final, hasta 36) y ve la
+animación. Lo guardado va a la base del artefacto: colección `cambios` (doc `<enemigo>__<n>`:
+`enemigo`, `fotograma`, `filas` en el formato de `expCalcos.ts`) y `rampas` (`enemigo`, `ramp`).
+
+- **Aplicar** («aplica los cambios del taller de enemigos»): leer las dos colecciones (`db_list`),
+  juntarlas en `{ cambios: [...], rampas: [...] }` y
+  `node tools/textos/esbuild.mjs tools/taller-enemigos.ts taller aplica <cambios.json>`, que reescribe
+  `src/art/expCalcos.ts` (comprueba anchos y colores). Enseñar el antes y el después (GIF) y, una vez
+  fusionado, borrar de la base lo aplicado para que el taller parta del juego.
+- **Enemigo nuevo o calco rehecho:** regenerar los datos del taller con
+  `node tools/textos/esbuild.mjs tools/taller-enemigos.ts taller datos datos.json` y publicarlos como
+  `datos.json` del artefacto (sin tocar su `index.html`). El nombre que se ve sale de `NAMES` en el
+  `index.html`; si falta, el de la clave.
+- Un retoque vale para todos los enemigos que salen de ese calco (el lobo gris de la sierra, las
+  capas del contrabandista…). Si un calco se rehace desde su hoja (`a_ts.py`), se pierden los
+  retoques: volver a aplicarlos o rehacerlos.
+
 ## Calco directo de hojas con transparencia (`encoge.py`)
 
 - **`directo`** (contrabandista, culebra): de la hoja al tamaño del juego sin pasar por el calco
