@@ -53,6 +53,7 @@ import {
   type FightEvent,
   type FightOrder,
   type FightUnit,
+  type HeroChoices,
   type OrderInput,
 } from './fight';
 import { heroUnit } from './ficha';
@@ -985,6 +986,9 @@ export interface AssaultRun {
   order(o: RaidOrderInput): boolean;
   tick(): void;
   run(): AssaultResult;
+  /** Desde T3.2 (v2): lo que puede hacer ahora cada uno de casa y si se le ha tocado. */
+  choices?(id: string): HeroChoices;
+  touched?(id: string): boolean;
 }
 
 /**
