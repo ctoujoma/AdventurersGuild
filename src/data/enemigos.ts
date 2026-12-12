@@ -43,11 +43,6 @@ export interface FoePhase {
   moves: readonly MoveUse[];
   /** Clave de texto del rótulo de la fase (`peleas.fases.<name>`). */
   name: string;
-  /**
-   * Vuela (la dragona): solo para la escena por ahora (duda para el usuario: que no le alcance el
-   * cuerpo a cuerpo).
-   */
-  vuela?: boolean;
 }
 
 export interface FoeDef {
@@ -128,14 +123,8 @@ export const FOES = {
     fases: [{ at: 0.5, name: 'cripta', moves: [LAMENTO, { id: 'conjuro' }] }],
   }),
   dragona: def('dragon', [ALIENTO, { id: 'carga' }], {
-    fases: [
-      {
-        at: 0.5,
-        name: 'vuelo',
-        vuela: true,
-        moves: [{ id: 'barrido', name: 'lluvia_ceniza', every: 7 }],
-      },
-    ],
+    // (Sin vuelo: el usuario lo quitó, no hay arte. En la fase 2 cambia de ataques.)
+    fases: [{ at: 0.5, name: 'lluvia', moves: [{ id: 'barrido', name: 'lluvia_ceniza', every: 7 }] }],
   }),
 
   // ---- Esbirros (`MinionKind`): el golpe y nada más.
@@ -200,14 +189,8 @@ export const FOES = {
     fases: [{ at: 0.5, name: 'al_fondo', moves: [{ id: 'agarre' }, LEVANTA(2)] }],
   }),
   dragona_ceniza: def('dragon', [ALIENTO, { id: 'carga' }], {
-    fases: [
-      {
-        at: 0.5,
-        name: 'vuelo',
-        vuela: true,
-        moves: [{ id: 'barrido', name: 'lluvia_ceniza', every: 7 }],
-      },
-    ],
+    // (Sin vuelo: el usuario lo quitó, no hay arte. En la fase 2 cambia de ataques.)
+    fases: [{ at: 0.5, name: 'lluvia', moves: [{ id: 'barrido', name: 'lluvia_ceniza', every: 7 }] }],
   }),
 
   // ---- Bandidos (asalto y las bandas de las expediciones), por tipos (propuesta §3.2).
@@ -243,10 +226,8 @@ export const minionFoe = (kind: string): FoeId => `esbirro_${kind}` as FoeId;
  * Las marcas de las fases de un enemigo en su barra de vida (partes de la vida, de más a menos) y
  * sus rótulos: lo que pinta la interfaz desde el principio de la pelea (maquetas de T3.3, «e»).
  */
-export const phaseMarks = (
-  id: string | undefined,
-): { at: number; name: string; vuela: boolean }[] =>
-  (foeDef(id)?.fases ?? []).map((f) => ({ at: f.at, name: f.name, vuela: !!f.vuela }));
+export const phaseMarks = (id: string | undefined): { at: number; name: string }[] =>
+  (foeDef(id)?.fases ?? []).map((f) => ({ at: f.at, name: f.name }));
 
 /** Lo que sabe hacer en cada fase (la leyenda al tocar al enemigo): sin fases, solo una. */
 export const movesByPhase = (id: string | undefined): readonly (readonly MoveUse[])[] => {

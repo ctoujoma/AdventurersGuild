@@ -28,7 +28,7 @@ movimientos:
     texto: "Rushes one of those at the back and hits hard."
   barrido:
     nombre: "Sweep"
-    texto: "A blow to everyone at once. Taking cover makes it small."
+    texto: "A blow to everyone at once. The Arcane shield makes it small."
   conjuro:
     nombre: "Spell"
     texto: "A spell against one. It can be cut off before it is finished."
@@ -37,7 +37,7 @@ movimientos:
     texto: "Heals whichever of its own is worst off. It can be cut off before it is finished."
   invocar:
     nombre: "Summon"
-    texto: "Raises one of its own that has fallen. It can be cut off."
+    texto: "Raises one of its own that has fallen or, if none has, brings a new one. It can be cut off."
   barrera:
     nombre: "Barrier"
     texto: "Covers itself with a barrier that soaks up blows for a while."
@@ -78,10 +78,64 @@ fases:
   muda: "It sheds its skin!"
   ceniza: "It digs into the ash!"
   cripta: "The crypt awakens!"
-  vuelo: "It takes to the air!"
+  lluvia: "Ash rains down!"
 
 bandidos:
   maton: "Thug"
   arquero: "Archer"
   ganzua: "Lockpick"
   cabecilla: "Ringleader"
+
+pasivas:
+  aguanta:
+    nombre: "Steadfast"
+    texto: "Shrugs off part of every blow."
+  esquiva:
+    nombre: "Evasion"
+    texto: "Dodges more blows than anyone."
+  area:
+    nombre: "Splash"
+    texto: "Their blow splashes the other enemies in front of them."
+  cura:
+    nombre: "Stronger healing"
+    texto: "Their healing is worth more."
+  lejos:
+    nombre: "At range"
+    texto: "Strikes from the back: enemies go for them less and their blow never misses."
+ataques:
+  provocar: "Draws blows onto themselves for a few seconds and holds out longer."
+  punalada: "A blow from behind: triple damage. Finishes off the wounded and cuts off spells."
+  bola: "Burns every enemy at once and breaks barriers."
+  curar: "Heals whoever in the party is worst off."
+  andanada: "Two arrows in a row at the same target."
+respuestas:
+  interponerse:
+    nombre: "Intercept"
+    texto: "Takes the charge or grab meant for someone else, and it barely hurts."
+  esquivar:
+    nombre: "Dodge"
+    texto: "Voids the charge or shot coming at them; if nothing is coming, the next blow that lands."
+  escudo_arcano:
+    nombre: "Arcane shield"
+    texto: "The incoming area blow barely hurts."
+  purificar:
+    nombre: "Purify"
+    texto: "Stops the poison and clears it; if there is none, raises a fallen ally (once per fight)."
+  tiro_certero:
+    nombre: "Sure shot"
+    texto: "A marking shot: the marked one takes more. Cuts off spells and stops whoever flees with the loot."
+respuesta:
+  regla: "Answering in time breaks the intent, stuns the enemy and leaves a critical counter."
+  parada: "Blocked!"
+  cortada: "Cut off!"
+  rota: "Broken!"
+  contraataque: "Counter"
+  no_puede:
+    recarga: "Recharging"
+    agarrado: "Grabbed"
+    nadie: "No one in front"
+    nada: "Nothing to stop"
+auto:
+  nombre: "Auto"
+  texto: "The fight plays itself with each hero's tactics, without pauses or slow motion. Touching a hero still puts you in charge of them."
+  marca: "Auto"

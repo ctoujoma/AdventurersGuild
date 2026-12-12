@@ -30,7 +30,7 @@ movimientos:
     texto: "Se lanza contra uno de los de atrás y le pega fuerte."
   barrido:
     nombre: "Barrido"
-    texto: "Un golpe a todos a la vez. Cubrirse lo deja en poco."
+    texto: "Un golpe a todos a la vez. El Escudo arcano lo deja en poco."
   conjuro:
     nombre: "Conjuro"
     texto: "Un conjuro contra uno. Se puede cortar antes de que lo acabe."
@@ -39,7 +39,7 @@ movimientos:
     texto: "Cura al suyo que esté peor. Se puede cortar antes de que la acabe."
   invocar:
     nombre: "Invocar"
-    texto: "Levanta a uno de los suyos que haya caído. Se puede cortar."
+    texto: "Levanta a uno de los suyos que haya caído o, si no hay, trae uno nuevo. Se puede cortar."
   barrera:
     nombre: "Barrera"
     texto: "Se cubre con una barrera que se come los golpes un rato."
@@ -83,7 +83,7 @@ fases:
   muda: "¡Muda la piel!"
   ceniza: "¡Escarba la ceniza!"
   cripta: "¡Despierta la cripta!"
-  vuelo: "¡Alza el vuelo!"
+  lluvia: "¡Llueve ceniza!"
 
 # Los tipos de bandido (asaltos y expediciones).
 bandidos:
@@ -91,3 +91,62 @@ bandidos:
   arquero: "Arquero"
   ganzua: "Ganzúa"
   cabecilla: "Cabecilla"
+
+# Las clases en tres capas (T3.2, `core/clases.ts`; con Beta): la pasiva, el ataque (las
+# `habilidades` de arriba; aquí, lo que hacen desde T3.2) y la respuesta, con los nombres de U5.
+pasivas:
+  aguanta:
+    nombre: "Aguanta"
+    texto: "Se quita algo de cada golpe que recibe."
+  esquiva:
+    nombre: "Esquiva"
+    texto: "Esquiva más golpes que nadie."
+  area:
+    nombre: "Área"
+    texto: "Su golpe salpica a los demás enemigos que tiene delante."
+  cura:
+    nombre: "Cura con más peso"
+    texto: "Sus curas valen más."
+  lejos:
+    nombre: "De lejos"
+    texto: "Pega desde atrás: le buscan menos y su golpe no falla."
+ataques:
+  provocar: "Atrae los golpes hacia sí unos segundos y aguanta más."
+  punalada: "Un golpe por la espalda: el triple de daño. Remata al que está tocado y corta conjuros."
+  bola: "Quema a todos los enemigos a la vez y rompe la barrera."
+  curar: "Cura al que esté peor del grupo."
+  andanada: "Dos flechas seguidas al mismo blanco."
+respuestas:
+  interponerse:
+    nombre: "Interponerse"
+    texto: "Se queda la carga o el agarre que iba a otro, y le hace poco."
+  esquivar:
+    nombre: "Esquivar"
+    texto: "Anula la carga o el tiro que va a por él; si no viene nada, el próximo golpe que le llegue."
+  escudo_arcano:
+    nombre: "Escudo arcano"
+    texto: "El golpe de área que viene hace poco."
+  purificar:
+    nombre: "Purificar"
+    texto: "Para el veneno y lo quita; si no hay, levanta a un caído (una vez por pelea)."
+  tiro_certero:
+    nombre: "Tiro certero"
+    texto: "Un tiro que marca: el marcado recibe más. Corta conjuros y para al que huye con el botín."
+# Lo que dice la pelea de las respuestas (para la interfaz de T3.3).
+respuesta:
+  regla: "Responder a tiempo rompe la intención, aturde al enemigo y deja un contraataque crítico."
+  parada: "¡Parada!"
+  cortada: "¡Cortada!"
+  rota: "¡Rota!"
+  contraataque: "Contraataque"
+  no_puede:
+    recarga: "Recargando"
+    agarrado: "Agarrado"
+    nadie: "Nadie delante"
+    nada: "Nada que parar"
+# El interruptor «Auto» de la pelea (aprobado por el usuario el 12 de diciembre) y la marca de lo
+# que lanza la IA.
+auto:
+  nombre: "Auto"
+  texto: "La pelea se juega sola con las tácticas de cada héroe, sin pausas ni cámara lenta. Tocar a un héroe sigue mandando sobre él."
+  marca: "Auto"

@@ -5,9 +5,9 @@
  *
  * Todos menos el golpe **avisan**: el enemigo enseña su intención (qué, a quién y cuánto falta;
  * `Intent`, en `FightUnit.intent`) durante `warn` segundos y luego lo suelta. Eso es lo que pinta la
- * interfaz (T3.3) y lo que paran las respuestas de las clases (T3.2). Aquí solo van los ganchos de
- * esas respuestas (`para`, `corta`, `rompe`): las respuestas no están aún, salvo «¡Cubríos!» (la
- * orden `cover` de siempre), que para el golpe a todos (`barrido`).
+ * interfaz (T3.3) y lo que paran las respuestas de las clases (T3.2, `core/clases.ts`). Aquí van los
+ * ganchos de esas respuestas (`para`, `corta`, `rompe`); lo que hace cada una, en `core/fight.ts`.
+ * Desde T3.2 ya no hay «¡Cubríos!»: el golpe a todos (`barrido`) lo para el Escudo arcano.
  *
  * Solo en el motor nuevo (v2, con Beta): las peleas de la v1 no los conocen.
  */
@@ -38,7 +38,7 @@ export type Aim = 'blanco' | 'debil' | 'lejos' | 'todos' | 'yo' | 'aliado';
  * La familia de la intención: qué la para y, con ello, su color en la interfaz (maquetas de T3.3,
  * aprobadas: el color de la intención es el del botón que la para; la telegrafía del suelo, siempre
  * roja). A uno: carga, agarre y tiro (naranja; Interponerse o Esquivar). Área y barrera: barrido y
- * barrera (azul; Escudo arcano o cubrirse; la Bola de fuego rompe la barrera). Se corta: conjuro,
+ * barrera (azul; Escudo arcano; la Bola de fuego rompe la barrera). Se corta: conjuro,
  * cura e invocar (violeta; Puñalada o Tiro certero). Veneno (verde; Purificar). Huir con botín
  * (amarillo; Marcar o tumbarlo antes). Furia (rojo: no se para, se aguanta). El golpe de siempre
  * (gris, sin aviso).
@@ -61,10 +61,10 @@ export type Telegraph = 'nada' | 'linea' | 'zona' | 'circulo' | 'arco';
 
 /**
  * Las respuestas y ataques de los héroes que paran algo (ids; las respuestas son de T3.2, con los
- * nombres de U5: `interponerse` es la del guerrero). `cubrirse` es la orden de hoy («¡Cubríos!»).
+ * nombres de U5: `interponerse` es la del guerrero). El Tiro certero del explorador vale por
+ * `tiro_certero` (corta) y por `marcar` (para al que huye).
  */
 export type Counter =
-  | 'cubrirse'
   | 'interponerse'
   | 'esquivar'
   | 'escudo_arcano'
@@ -89,12 +89,14 @@ export interface MoveDef {
   first?: number;
   /** Cuánto dura lo que deja (veneno, agarre, barrera; s). */
   lasts?: number;
-  /** Lo para (lo deja en poco o se lo queda otro): cubrirse, interponerse… */
+  /** Lo para (lo deja en poco o se lo queda otro): interponerse, escudo arcano… */
   para: readonly Counter[];
   /** Lo corta (no llega a soltarlo) si le pegan con esto mientras avisa. */
   corta: readonly Counter[];
   /** Rompe lo que deja (la barrera). */
   rompe: readonly Counter[];
+  /** Invocar: cuántos nuevos trae como mucho en toda la pelea (sin él, `SUMMON_TOPE`). */
+  tope?: number;
 }
 
 /** El repertorio (12). Las cifras de serie están medidas con `npm run combate -- --modo fichas`. */
@@ -135,7 +137,7 @@ export const MOVES: Readonly<Record<MoveId, MoveDef>> = {
     corta: [],
     rompe: [],
   },
-  // El golpe fuerte de siempre: a todos (barrido, aliento, Lamento). «¡Cubríos!» lo deja en poco.
+  // El golpe fuerte de siempre: a todos (barrido, aliento, Lamento). El Escudo arcano lo deja en poco.
   barrido: {
     family: 'area',
     aim: 'todos',
@@ -144,7 +146,7 @@ export const MOVES: Readonly<Record<MoveId, MoveDef>> = {
     every: 9,
     warn: 2.2,
     first: 8,
-    para: ['cubrirse', 'escudo_arcano'],
+    para: ['escudo_arcano'],
     corta: [],
     rompe: [],
   },
@@ -172,7 +174,7 @@ export const MOVES: Readonly<Record<MoveId, MoveDef>> = {
     corta: ['punalada', 'tiro_certero'],
     rompe: [],
   },
-  // Llama a un esbirro (el de su ficha), si le quedan por llamar.
+  // Levanta a uno de los suyos que haya caído (el mismo) o, si no hay, trae uno nuevo (con tope).
   invocar: {
     family: 'corte',
     aim: 'yo',
@@ -253,8 +255,15 @@ export const MOVES: Readonly<Record<MoveId, MoveDef>> = {
 /** La furia: cuánto más pega y cuánto más deprisa (lo que multiplica su ritmo). */
 export const FURY_ATK = 1.3;
 export const FURY_EVERY = 0.8;
-/** La cura y la llamada solo si alguno de los suyos baja de esto (la cura) / quedan por llamar. */
+/** La cura solo si alguno de los suyos baja de esto. */
 export const HEAL_BELOW = 0.5;
+/**
+ * Invocar sin caídos: cuántos nuevos trae como mucho (en toda la pelea) y, si no hay ningún esbirro
+ * en la pelea del que copiar, su vida y su golpe (partes de los de quien invoca).
+ */
+export const SUMMON_TOPE = 2;
+export const SUMMON_HP = 0.2;
+export const SUMMON_ATK = 0.25;
 
 /**
  * Un movimiento en la ficha de un enemigo: cuál y lo que cambia de los de serie. `name`: su nombre
@@ -270,9 +279,13 @@ export interface MoveUse {
   lasts?: number;
   aim?: Aim;
   name?: string;
-  /** `invocar`: a quién llama (id de ficha) y cuántos como mucho en toda la pelea. */
+  /**
+   * `invocar`: a quién llama (id de ficha; sin él, uno como sus esbirros), cuántas veces como
+   * mucho en toda la pelea y cuántos nuevos como mucho (`tope`).
+   */
   calls?: string;
   max?: number;
+  tope?: number;
 }
 
 /** Las cifras de un movimiento en una ficha: las de serie con lo que cambia la ficha. */
