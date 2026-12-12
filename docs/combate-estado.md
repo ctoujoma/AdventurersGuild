@@ -19,7 +19,7 @@ Foto al 7 de diciembre, por la noche. **Léelo primero; luego la tabla y el diar
   `npm run combate -- --motor 1` iguales a `main`. `src/core/motor/v1/` no se toca nunca.
 - **Interfaz:** maquetas al usuario antes de programar (CB7); capturas en el PR (1280×760 y 420×860).
 - **PR abiertos:** ninguno del combate.
-- **En marcha:** T2.4 (retoques). Maquetas de T3.3 enseñadas al usuario, esperando su visto bueno.
+- **En marcha:** T2.4 (retoques; agente aa9e06fe7166c98c5, worktree `/home/user/wt-t24`): el límite semanal lo cortó el 8 dic y se reanudó el 12 dic. Le faltaba comparar el sim con `main` y abrir el PR. Las maquetas de T3.3 se enseñaron al usuario y esperan su visto bueno.
 - **Siguiente:** T2.4 → F3: maquetas de T3.3 al usuario; T3.1 (enemigos en datos) tras T2.4; luego T3.4 y T3.2. Detalle de F3 (T3.1 con las maquetas de T3.3 y T3.4; T3.2
   tras T3.1).
 - **Lo que preguntar al usuario** se apunta en «Decisiones pendientes»; lo que decide, en el diario.
@@ -114,3 +114,4 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
 - 8 dic: #337 (T2.3) fusionado. T2.2 entregada (PR #339): pelea de referencia 28–69 % (objetivo 25–85 %), rampa 9–19 puntos, «a su medida» 56–60 %, «sabe» +13–14; bajas como hoy en jefes y asaltos, expedición al 61 % de hoy. **F2 hecha a falta de fusionar.** 9 preguntas al usuario.
 - 8 dic: #339 (T2.2) fusionado: **F2 hecha.** El usuario aprueba las propuestas de T2.2 (temple de los jefes, aviso de efectos repetidos, gafe que se descubre, armas de Supervivencia → vida, sin «odia las criptas»); el Bloqueo en encargos no se toca (desaparece en T4.2). Lanzadas T2.4 (retoques) y las maquetas de T3.3.
 - 8 dic: maquetas de T3.3 entregadas y enseñadas (colores de intención = botón que la para; telegrafía tramada; primera vez con pausa y nota de Fausto). Visto de paso: en «Ver la pelea» con Beta el lienzo del visor sale estirado (`ExpFightReplay`, `frameFor`): arreglar en una tarea de interfaz.
+- 12 dic: el límite semanal cortó T2.4; se reanuda con el mismo agente y worktree (el trabajo estaba guardado en tres commits).
