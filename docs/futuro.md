@@ -307,6 +307,12 @@ con un rebote y, llena, tiembla; y cada icono que llega suena un poco más agudo
   Hecho ya: el aliento de los dragones (`art/aliento.ts`, en el visor y en las historias).
 - **Ahogado grande:** ya calcado y sin uso (`ahogadoGrandeArt`); el usuario propone que sea un jefe
   de las marismas. Lo decide y engancha el agente de expediciones (`data/rivales.ts`).
+- **Varios guardianes posibles por rumbo** (usuario, 12 de diciembre): hoy cada rumbo tiene un
+  guardián fijo y, en algunos, un segundo más lejos (`GUARDIANS` en `data/rivales.ts`). La idea es
+  que haya más de un guardián posible en cada rumbo, para que no siempre salga el mismo. Con
+  T3.1 cada uno ya tiene su ficha y sus movimientos (`data/enemigos.ts`); falta arte y decidir cómo
+  se elige (al azar, por distancia, por estación…). Junto con el tope de invocar que sube cuanto
+  más lejos de la taberna (J6 de las maquetas de T3.4). Del agente de expediciones.
 
 ## Trofeos en las salas (idea del usuario, 8 de diciembre)
 
