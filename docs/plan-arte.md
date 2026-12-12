@@ -522,7 +522,7 @@ npm run build`.
       para no tener el código repetido y que una mejora sirva para los dos.
 
 - [x] **Los jefes en el visor** (encargo [`encargos/arte-jefes-visor.md`](encargos/arte-jefes-visor.md),
-      12 de diciembre; PR de `claude/modest-keller-m9q4ah`): las piezas para T3.4, que las llama el
+      12 de diciembre; PR #353): las piezas para T3.4, que las llama el
       orquestador del combate. Guía de uso (qué efecto va con cada movimiento, fase, invocar,
       entrada y final): [`jefes-visor.md`](jefes-visor.md).
   - [x] Efectos de cada jefe (`visor/vfx-jefes.ts`, más `Fx`): ola negra y mano de agua (Rey

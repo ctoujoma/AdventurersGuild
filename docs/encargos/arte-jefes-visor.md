@@ -6,7 +6,7 @@
 > que dejar entender la fase) y los tres fondos que faltan. La programación de T3.4 va aparte (el
 > orquestador del combate): pinta las piezas y déjalas listas para que ella las use.
 >
-> **Hecho (arte):** las piezas, en el PR de `claude/modest-keller-m9q4ah`. Cómo usarlas y qué falta:
+> **Hecho (arte):** las piezas, en el PR #353. Cómo usarlas y qué falta:
 > [`../jefes-visor.md`](../jefes-visor.md).
 
 Para el agente de arte. Antes, lee [`../../CLAUDE.md`](../../CLAUDE.md),
