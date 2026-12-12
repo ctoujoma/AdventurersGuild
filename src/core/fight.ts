@@ -485,7 +485,9 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
         charge: responseCharge(u),
         para,
         to,
-        ...(ok ? {} : { why: held ? 'agarrado' : !ready ? 'recarga' : foes.length ? 'nada' : 'nadie' }),
+        ...(ok
+          ? {}
+          : { why: held ? 'agarrado' : !ready ? 'recarga' : foes.length ? 'nada' : 'nadie' }),
       };
     }
     return out;
@@ -645,7 +647,8 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     const raw = u.atk * this.boost(u) * (0.85 + this.rng.next() * 0.3) * mult;
     this.hit(u, to, raw, crit, counter);
     // Área (la pasiva del mago): salpica a los demás que tiene delante.
-    if (u.splash) for (const f of this.foesOf(u)) if (f !== to) this.hit(u, f, raw * u.splash, false);
+    if (u.splash)
+      for (const f of this.foesOf(u)) if (f !== to) this.hit(u, f, raw * u.splash, false);
   }
 
   /** El golpe fuerte de siempre (montajes sin ficha) a todos: avisa antes y la IA se cubre a veces. */
@@ -1035,7 +1038,9 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     const s = e.slots![i.slot!]!;
     const m = moveOf(s.use);
     this.spend(u, r, e);
-    const by = COUNTERS[r].find((c) => MOVES[i.move].para.includes(c) || MOVES[i.move].corta.includes(c))!;
+    const by = COUNTERS[r].find(
+      (c) => MOVES[i.move].para.includes(c) || MOVES[i.move].corta.includes(c),
+    )!;
     this.broken(u, e, i.move, by);
     s.left = m.every;
     const atk = e.atk * m.power * RESPUESTA.poco;
@@ -1145,7 +1150,8 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       if (t.usa !== 'ataque') continue;
       const c = t.cuando;
       if (c.si === 'listo') return true;
-      if (c.si === 'aliado_bajo' && this.alliesOf(u).some((h) => h.hp < h.max * c.bajo)) return true;
+      if (c.si === 'aliado_bajo' && this.alliesOf(u).some((h) => h.hp < h.max * c.bajo))
+        return true;
     }
     return false;
   }

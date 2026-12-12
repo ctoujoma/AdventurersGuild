@@ -27,7 +27,8 @@ import type { ClassId } from './party';
 export type AtaqueId = 'provocar' | 'punalada' | 'bola' | 'curar' | 'andanada';
 
 /** Las respuestas (nombres de U5: la del guerrero es Interponerse). */
-export type RespuestaId = 'interponerse' | 'esquivar' | 'escudo_arcano' | 'purificar' | 'tiro_certero';
+export type RespuestaId =
+  'interponerse' | 'esquivar' | 'escudo_arcano' | 'purificar' | 'tiro_certero';
 
 /** Las pasivas. */
 export type PasivaId = 'aguanta' | 'esquiva' | 'area' | 'cura' | 'lejos';
@@ -88,14 +89,15 @@ export const PASIVA = {
  * valen sin intención delante: Esquivar (anula el próximo golpe que le llegue), Purificar (quita el
  * veneno o levanta a un caído, una vez) y Tiro certero (marca a uno).
  */
-export const RESPUESTAS: Readonly<Record<RespuestaId, { every: number; paran: readonly MoveFamily[] }>> =
-  {
-    interponerse: { every: 8, paran: ['uno'] },
-    esquivar: { every: 8, paran: ['uno'] },
-    escudo_arcano: { every: 10, paran: ['area'] },
-    purificar: { every: 12, paran: ['veneno'] },
-    tiro_certero: { every: 9, paran: ['corte', 'botin'] },
-  };
+export const RESPUESTAS: Readonly<
+  Record<RespuestaId, { every: number; paran: readonly MoveFamily[] }>
+> = {
+  interponerse: { every: 8, paran: ['uno'] },
+  esquivar: { every: 8, paran: ['uno'] },
+  escudo_arcano: { every: 10, paran: ['area'] },
+  purificar: { every: 12, paran: ['veneno'] },
+  tiro_certero: { every: 9, paran: ['corte', 'botin'] },
+};
 
 /**
  * Lo que hacen al responder (perillas, en `core/fight.ts`):
@@ -164,10 +166,7 @@ export function kitDe(
  * - `caido`: levantar a uno de los suyos que lleva un rato en el suelo (a veces y tarde).
  */
 export type Condicion =
-  | { si: 'listo' }
-  | { si: 'aliado_bajo'; bajo: number }
-  | { si: 'intencion' }
-  | { si: 'caido' };
+  { si: 'listo' } | { si: 'aliado_bajo'; bajo: number } | { si: 'intencion' } | { si: 'caido' };
 
 export interface Tactica {
   usa: 'ataque' | 'respuesta';
@@ -201,6 +200,4 @@ export const TACTICAS: Readonly<Record<ClassId, readonly Tactica[]>> = {
 
 /** La clase de un ataque o de una respuesta (para las tácticas de serie). */
 export const claseDe = (r: RespuestaId): ClassId =>
-  (Object.keys(CLASES) as ClassId[]).find((c) =>
-    CLASES[c].respuestas.some((x) => x.id === r),
-  )!;
+  (Object.keys(CLASES) as ClassId[]).find((c) => CLASES[c].respuestas.some((x) => x.id === r))!;

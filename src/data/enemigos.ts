@@ -124,7 +124,9 @@ export const FOES = {
   }),
   dragona: def('dragon', [ALIENTO, { id: 'carga' }], {
     // (Sin vuelo: el usuario lo quitó, no hay arte. En la fase 2 cambia de ataques.)
-    fases: [{ at: 0.5, name: 'lluvia', moves: [{ id: 'barrido', name: 'lluvia_ceniza', every: 7 }] }],
+    fases: [
+      { at: 0.5, name: 'lluvia', moves: [{ id: 'barrido', name: 'lluvia_ceniza', every: 7 }] },
+    ],
   }),
 
   // ---- Esbirros (`MinionKind`): el golpe y nada más.
@@ -190,7 +192,9 @@ export const FOES = {
   }),
   dragona_ceniza: def('dragon', [ALIENTO, { id: 'carga' }], {
     // (Sin vuelo: el usuario lo quitó, no hay arte. En la fase 2 cambia de ataques.)
-    fases: [{ at: 0.5, name: 'lluvia', moves: [{ id: 'barrido', name: 'lluvia_ceniza', every: 7 }] }],
+    fases: [
+      { at: 0.5, name: 'lluvia', moves: [{ id: 'barrido', name: 'lluvia_ceniza', every: 7 }] },
+    ],
   }),
 
   // ---- Bandidos (asalto y las bandas de las expediciones), por tipos (propuesta §3.2).

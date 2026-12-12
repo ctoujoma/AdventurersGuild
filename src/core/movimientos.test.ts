@@ -141,7 +141,8 @@ describe('las peleas con fichas (solo con Beta)', () => {
 
   it('el golpe a todos avisa con su intención, sin «¡Cubríos!» (T3.2)', () => {
     const c = new Combat(pelea('cub', foeUnits('sierpe', 10, 3)));
-    while (!c.result && !c.events.some((e) => e.kind === 'intent' && e.move === 'barrido')) c.tick();
+    while (!c.result && !c.events.some((e) => e.kind === 'intent' && e.move === 'barrido'))
+      c.tick();
     expect(c.result).toBeNull();
     expect(c.events.some((e) => e.kind === 'warn')).toBe(false);
     expect(c.order({ who: c.heroes()[0]!.id, kind: 'cover' })).toBe(false);

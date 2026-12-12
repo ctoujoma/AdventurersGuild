@@ -335,7 +335,15 @@ describe('el asalto sala a sala', () => {
     const door = roomOf(s, 'recibidor').id;
     const set = setup(s, {
       defenders: [
-        { id: 'g1', power: 4, hp: 400, at: door, guard: true, wake: 0, fx: { cool: 0, response: 'escudo_arcano' } },
+        {
+          id: 'g1',
+          power: 4,
+          hp: 400,
+          at: door,
+          guard: true,
+          wake: 0,
+          fx: { cool: 0, response: 'escudo_arcano' },
+        },
         { id: 'g2', power: 4, hp: 400, at: door, guard: true, wake: 0 },
       ],
     });
