@@ -461,6 +461,10 @@ function escondite(): Tonos {
 
 // ---------- Colorear como la capa ----------
 
+let cuevaHecha: Tonos | undefined;
+/** La cueva de los sucesos (fuera de la sierra), para pelear delante de ella (`lugares.ts`). */
+export const cuevaPieza = (): Tonos => (cuevaHecha ??= cueva());
+
 const PAINT = { torre, cueva, ruinas, tienda, santuario, cofre, carro, brasas, escondite };
 type Pieza = keyof typeof PAINT;
 /** En la sierra, las piezas con material de montaña (`sucesos-sierra.ts`). */

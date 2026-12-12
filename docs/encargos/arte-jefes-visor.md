@@ -5,6 +5,9 @@
 > poses nuevas, la dragona de hielo sin vuelo y con nombres nuevos (provisionales; su efecto tiene
 > que dejar entender la fase) y los tres fondos que faltan. La programación de T3.4 va aparte (el
 > orquestador del combate): pinta las piezas y déjalas listas para que ella las use.
+>
+> **Hecho (arte):** las piezas, en el PR #353. Cómo usarlas y qué falta:
+> [`../jefes-visor.md`](../jefes-visor.md).
 
 Para el agente de arte. Antes, lee [`../../CLAUDE.md`](../../CLAUDE.md),
 [`../plan-arte.md`](../plan-arte.md), [`../enemigos.md`](../enemigos.md), CB8 y CB11 de

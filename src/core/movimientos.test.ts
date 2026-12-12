@@ -89,8 +89,9 @@ describe('las fichas de los enemigos (T3.1)', () => {
       expect(marks.length, b).toBeGreaterThan(0);
       expect(marks[0]!.at).toBe(0.5);
     }
-    // La dragona no vuela (el usuario lo quitó: no hay arte); en la fase 2 cambia de ataques.
-    expect(phaseMarks('dragona')[0]).toEqual({ at: 0.5, name: 'lluvia' });
+    // La dragona no vuela (el usuario lo quitó: no hay arte); en la fase 2 cambia de ataques: es
+    // de hielo, «¡Ventisca!» (nombres provisionales del usuario, 12 de diciembre).
+    expect(phaseMarks('dragona')[0]).toEqual({ at: 0.5, name: 'ventisca' });
   });
 });
 
