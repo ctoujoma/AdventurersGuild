@@ -25,13 +25,18 @@ al cambiar un enemigo).
 El usuario retoca píxeles de los calcos en el artefacto «Taller de enemigos»
 (https://claude.ai/artifact/6LWnstUbbsM9f2qKTeKtmf, slug `2b372f2c-ee19-4084-af97-a3830437ba2a`):
 elige enemigo y fotograma, pinta con su paleta (puede añadir colores al final, hasta 36) y ve la
-animación. Lo guardado va a la base del artefacto: colección `cambios` (doc `<enemigo>__<n>`:
-`enemigo`, `fotograma`, `filas` en el formato de `expCalcos.ts`) y `rampas` (`enemigo`, `ramp`).
+animación. También cambia las secuencias (qué fotogramas forman quieto, carga, golpe, herido y
+caída, y en qué orden) y crea fotogramas nuevos (duplicados o en blanco), que van al final. Lo guardado va a la base del artefacto: colección `cambios` (doc `<enemigo>__<n>`:
+`enemigo`, `fotograma`, `filas` en el formato de `expCalcos.ts`; los nuevos, con el número siguiente
+al último), `rampas` (`enemigo`, `ramp`) y `anims` (`enemigo`, `seq`: todas sus secuencias).
 
-- **Aplicar** («aplica los cambios del taller de enemigos»): leer las dos colecciones (`db_list`),
-  juntarlas en `{ cambios: [...], rampas: [...] }` y
+- **Aplicar** («aplica los cambios del taller de enemigos»): leer las tres colecciones (`db_list`),
+  juntarlas en `{ cambios: [...], rampas: [...], anims: [...] }` y
   `node tools/textos/esbuild.mjs tools/taller-enemigos.ts taller aplica <cambios.json>`, que reescribe
-  `src/art/expCalcos.ts` (comprueba anchos y colores). Enseñar el antes y el después (GIF) y, una vez
+  `src/art/expCalcos.ts` (comprueba anchos y colores) y el objeto `seq` de cada `calcoArt` de ese
+  calco en `src/art/expFoes.ts` (todas las llamadas con las mismas secuencias: el lobo del bosque y
+  el de la sierra; los dos dragones comparten la de `dragonArt`). Los comentarios dentro de ese
+  objeto se pierden: reponer los que sigan valiendo. Las poses sueltas (`pose`) no cambian. Enseñar el antes y el después (GIF) y, una vez
   fusionado, borrar de la base lo aplicado para que el taller parta del juego.
 - **Enemigo nuevo o calco rehecho:** regenerar los datos del taller con
   `node tools/textos/esbuild.mjs tools/taller-enemigos.ts taller datos datos.json` y publicarlos como
