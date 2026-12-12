@@ -57,6 +57,8 @@ movimientos:
 movimientos_propios:
   aliento: "Fire breath"
   lluvia_ceniza: "Ash rain"
+  aliento_helado: "Frost breath"
+  granizo: "Hail"
   lamento: "Lament"
   embestida: "Ram"
   zarpazo: "Claw swipe"
@@ -79,6 +81,7 @@ fases:
   ceniza: "It digs into the ash!"
   cripta: "The crypt awakens!"
   lluvia: "Ash rains down!"
+  ventisca: "Blizzard!"
 
 bandidos:
   maton: "Thug"

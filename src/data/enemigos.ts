@@ -75,6 +75,7 @@ export interface FoeDef {
 const BARRIDO: MoveUse = { id: 'barrido' };
 /** Movimientos con su nombre propio (el de la ficha; la regla es la del repertorio). */
 const ALIENTO: MoveUse = { id: 'barrido', name: 'aliento' };
+const ALIENTO_HELADO: MoveUse = { id: 'barrido', name: 'aliento_helado' };
 const LAMENTO: MoveUse = { id: 'barrido', name: 'lamento' };
 const OLA: MoveUse = { id: 'barrido', name: 'ola' };
 const ZARPAZO: MoveUse = { id: 'barrido', name: 'zarpazo' };
@@ -122,11 +123,11 @@ export const FOES = {
     golpe: 1.02,
     fases: [{ at: 0.5, name: 'cripta', moves: [LAMENTO, { id: 'conjuro' }] }],
   }),
-  dragona: def('dragon', [ALIENTO, { id: 'carga' }], {
-    // (Sin vuelo: el usuario lo quitó, no hay arte. En la fase 2 cambia de ataques.)
-    fases: [
-      { at: 0.5, name: 'lluvia', moves: [{ id: 'barrido', name: 'lluvia_ceniza', every: 7 }] },
-    ],
+  dragona: def('dragon', [ALIENTO_HELADO, { id: 'carga' }], {
+    // (Sin vuelo: el usuario lo quitó, no hay arte. Es de hielo: sus nombres, provisionales, del
+    // usuario (12 de diciembre); el arte, `vfx-jefes.ts`: aliento de hielo con escarcha, la
+    // ventisca al entrar en la fase y el granizo.)
+    fases: [{ at: 0.5, name: 'ventisca', moves: [{ id: 'barrido', name: 'granizo', every: 7 }] }],
   }),
 
   // ---- Esbirros (`MinionKind`): el golpe y nada más.

@@ -61,6 +61,8 @@ movimientos:
 movimientos_propios:
   aliento: "Aliento de fuego"
   lluvia_ceniza: "Lluvia de ceniza"
+  aliento_helado: "Aliento helado"
+  granizo: "Granizo"
   lamento: "Lamento"
   embestida: "Embestida"
   zarpazo: "Zarpazo"
@@ -84,6 +86,7 @@ fases:
   ceniza: "¡Escarba la ceniza!"
   cripta: "¡Despierta la cripta!"
   lluvia: "¡Llueve ceniza!"
+  ventisca: "¡Ventisca!"
 
 # Los tipos de bandido (asaltos y expediciones).
 bandidos:
