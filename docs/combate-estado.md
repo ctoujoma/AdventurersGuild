@@ -19,7 +19,9 @@ Foto al 7 de diciembre, por la noche. **Léelo primero; luego la tabla y el diar
   `npm run combate -- --motor 1` iguales a `main`. `src/core/motor/v1/` no se toca nunca.
 - **Interfaz:** maquetas al usuario antes de programar (CB7); capturas en el PR (1280×760 y 420×860).
 - **PR abiertos:** ninguno del combate.
-- **En marcha:** maquetas de T3.4, los jefes en el visor (agente a1c432fe54c8dcd02, worktree `/home/user/wt-t34`, rama `claude/combate-t34-maquetas`, sin PR hasta que el usuario las apruebe). T3.2 espera a que el usuario conteste las 7 dudas de T3.1.
+- **En marcha:**
+  - Maquetas de T3.4 (agente a1c432fe54c8dcd02, `/home/user/wt-t34`, rama `claude/combate-t34-maquetas`, sin PR). El límite de 5 horas lo cortó y se reanudó a las 15:30 UTC.
+  - T3.2, las clases (agente afc8457233c60390e, `/home/user/wt-t32`, rama `claude/combate-t32-clases`).
 - **Siguiente:** T2.4 → F3: maquetas de T3.3 al usuario; T3.1 (enemigos en datos) tras T2.4; luego T3.4 y T3.2. Detalle de F3 (T3.1 con las maquetas de T3.3 y T3.4; T3.2
   tras T3.1).
 - **Lo que preguntar al usuario** se apunta en «Decisiones pendientes»; lo que decide, en el diario.
@@ -51,7 +53,7 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
 | T2.4 · Retoques tras T2.2 | agente T2.4 | `claude/combate-t24-retoques` | #345 | hecha (fusionada) | Frases de Suerte y rasgos, aviso de efectos repetidos, gafe que se descubre, armas de Supervivencia → vida, sin «odia las criptas» |
 | T3.3a · Maquetas de intenciones | agente T3.3 | `claude/combate-t33-maquetas` | #346 | aprobadas y fusionadas | En `docs/maquetas/combate-intenciones/` (rama); borrador `docs/encargos/arte-combate.md`; 7 dudas |
 | T3.1 · Enemigos en datos | agente T3.1 | `claude/combate-t31-enemigos` | #349 | hecha (fusionada) | CB3. 12 movimientos (`core/movimientos.ts`), fichas en `data/enemigos.ts`; `npm run combate -- --modo fichas` |
-| T3.2 · Clases (pasiva, ataque, respuesta) | — | — | — | pendiente | CB4, CB6, CB7, CB9. Tras T3.1 |
+| T3.2 · Clases (pasiva, ataque, respuesta) | agente T3.2 | `claude/combate-t32-clases` | — | en marcha | CB4, CB6, CB7, CB9. Más: «Auto», quitar «¡Cubríos!» y el rombo, invocar que revive o trae esbirros, dragona sin vuelo |
 | T3.3 · Interfaz de intenciones | — | — | — | pendiente | Maquetas al usuario antes. Encargo de arte |
 | T3.4 · El visor como arena de los jefes | agente T3.4 | `claude/combate-t34-maquetas` | — | maquetas en marcha | CB11. Primero las maquetas y el encargo de arte; con Beta, los jefes en el visor; incluye arreglar el lienzo estirado |
 | T4.1 · `applyFight` | — | — | — | pendiente | CB5 |
@@ -130,3 +132,4 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
   5. **Movimientos:** 12 por ahora. Se pueden añadir más: un movimiento nuevo es una entrada en `MOVES` y su código; luego los enemigos lo usan solo con datos.
   6. **Esbirros:** solo el golpe normal.
   7. **«¡Cubríos!»** se quita en T3.2 y lo sustituyen las respuestas. **Regla del usuario:** lo antiguo que no aporte a la idea nueva se quita (con Beta; sin Beta se queda hasta cerrar F4).
+- 12 dic: el usuario quita el vuelo de la dragona (no hay sprites). Lanzada T3.2.
