@@ -1376,6 +1376,17 @@ export class Battle {
     f.downAt = this.t;
   }
 
+  /** Se levanta (invocar levanta a un caído de los suyos): vuelve a pelear. */
+  rise(id: string): void {
+    const f = this.bySim(id);
+    if (!f || f.art || f.state !== 'down') return;
+    f.state = 'fight';
+    f.downAt = undefined;
+    f.flash = 0.25;
+    f.tint = P.white;
+    this.hooks.burst('spark', f.x, this.chest(f), 6);
+  }
+
   /** Un golpe de verdad: destello y chispas en quien lo recibe. */
   flashHit(id: string, big: boolean): void {
     const f = this.bySim(id);
@@ -1431,6 +1442,10 @@ export class Battle {
         break;
       case 'down':
         this.down(e.to);
+        break;
+      // T3.3, lo mínimo (los jefes pasan al visor en T3.4): el caído que levanta invocar, en pie.
+      case 'summon':
+        this.rise(e.to);
         break;
       case 'warn':
         this.sound('roar', 0.7);

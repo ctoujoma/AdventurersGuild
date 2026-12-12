@@ -1,15 +1,21 @@
 /**
  * Las tarjetas de los nuestros en cualquier pelea (el jefe, el visor y el asalto; T1.2): cada una
- * con su retrato, su nombre, a por quién va, su vida con la cifra y, debajo, su habilidad con la
- * recarga del motor (`skillCharge`; dorada y con brillo cuando está lista) y el hueco del segundo
- * botón, que llega en F3. Si se le abre la ocasión de crítico (`critReady`), la tarjeta late y
- * tocarla lo coge; si no, hace lo que diga cada pelea (`onPick`). En fila (abajo) o en columna
- * (el asalto en escritorio).
+ * con su retrato, su nombre, a por quién va, su vida con la cifra y, debajo, sus dos botones (T3.3,
+ * maquetas aprobadas): el ataque (dorado; si también responde, del color de lo que para) y la
+ * respuesta (con una franja del color de la familia que para; entera y con «¡ahora!» si hay algo
+ * que parar), cada uno con su recarga, y apagado con el motivo si no se puede. La tarjeta del
+ * blanco de una intención lleva su color y los segundos; la del que tiene el contraataque, la chapa
+ * «crítico»; y la respuesta que lanza la IA, la marca «Auto». Tocar la tarjeta la elige (cámara
+ * lenta; lo hace cada pelea, `onPick`). Sin botones del motor nuevo (las peleas de la v1), su
+ * habilidad de siempre. En fila (abajo) o en columna (el asalto en escritorio).
  */
 import type { HeroLook, HeroMarks } from '../art/heroes/look';
-import { ABILITIES, alive, critReady, skillCharge, type AbilityId } from '../core/fight';
+import { INK, type IconId } from '../art/intenciones';
+import { ABILITIES, alive, skillCharge, type AbilityId } from '../core/fight';
 import type { FightUnit } from '../core/fight';
 import { Life } from './FightHud';
+import { whyText, type ActView } from './intenciones';
+import { PixIcon } from './PixIcon';
 import { Portrait } from './Portrait';
 import { t } from '../textos';
 
@@ -25,8 +31,10 @@ export interface CrewCard {
   skill?: AbilityId;
   /** Carga de la habilidad (0–1; 1, lista). */
   charge: number;
-  /** Ocasión de crítico abierta y sin coger: ¡ahora! */
-  chance: boolean;
+  /** Con Beta (T3.3): sus dos botones (ataque y respuesta), de lo que dice la pelea. */
+  acts?: ActView[];
+  /** Va a por él una intención: su color, icono y los segundos que faltan. */
+  aimed?: { color: string; icon: IconId; secs: number };
   look?: HeroLook;
   marks?: HeroMarks;
   frame?: string;
@@ -43,7 +51,7 @@ export interface CrewCard {
 /** La tarjeta de una unidad del motor (lo demás, retrato y nota, lo pone cada pelea). */
 export function crewCard(
   u: FightUnit,
-  extra: Omit<CrewCard, 'id' | 'hp' | 'down' | 'skill' | 'charge' | 'chance'>,
+  extra: Omit<CrewCard, 'id' | 'hp' | 'down' | 'skill' | 'charge'>,
 ): CrewCard {
   return {
     id: u.id,
@@ -53,7 +61,6 @@ export function crewCard(
     down: !alive(u),
     skill: u.ability,
     charge: skillCharge(u),
-    chance: critReady(u),
     ...extra,
   };
 }
@@ -63,21 +70,63 @@ interface Props {
   label: string;
   /** El jugador da órdenes (si no, solo se mira). */
   playing: boolean;
-  /** El elegido para mandarle a por alguien. */
+  /** El elegido (tocado: cámara lenta y sus blancos). */
   chosen?: string | null;
-  onCrit: (id: string) => void;
+  /** Su habilidad de siempre (las peleas sin los dos botones). */
   onSkill: (id: string) => void;
-  /** Tocar la tarjeta sin crítico abierto. */
+  /** Uno de los dos botones (T3.3). */
+  onAct?: (id: string, act: ActView) => void;
+  /** Tocar la tarjeta. */
   onPick?: (id: string) => void;
   /** Empezar a arrastrarla (a un enemigo o a una sala). */
   onPress?: (id: string) => void;
-  /** El jefe o el cabecilla avisa de su golpe fuerte: el botón «¡Cubríos!». */
-  warn?: boolean;
-  onCover?: () => void;
   /** En columna (el asalto en escritorio). */
   column?: boolean;
   /** Una nota encima (la repetición: «las habilidades las lanzó su IA»). */
   tag?: string;
+}
+
+/** Un botón de la tarjeta: ataque o respuesta, con su recarga, su color y su estado. */
+function ActButton({
+  a,
+  who,
+  playing,
+  onClick,
+}: {
+  a: ActView;
+  who: string;
+  playing: boolean;
+  onClick: () => void;
+}) {
+  const resp = a.kind === 'respuesta';
+  const off = !a.ready && !!a.why && a.why !== 'recarga';
+  const lit = a.now || a.counter;
+  const color = a.color ?? 'var(--gold)';
+  const label = a.counter ? t('peleas.respuesta.contraataque') : off ? whyText(a.why!) : a.name;
+  const fill = a.ready || lit ? 0 : Math.round(Math.min(1, a.charge) * 100);
+  return (
+    <button
+      class={`tc-act ${resp ? 'is-resp' : ''} ${a.ready ? 'is-ready' : ''} ${a.now ? 'is-now' : ''} ${off ? 'is-off' : ''} ${a.counter ? 'is-counter' : ''}`}
+      style={{ '--c': color }}
+      disabled={!playing || !a.ready}
+      title={`${a.name}: ${a.text}`}
+      aria-label={a.ready ? `${who}: ${a.name}` : `${who}: ${a.name} (${label})`}
+      onClick={onClick}
+    >
+      <i style={{ width: `${fill}%` }} />
+      <PixIcon
+        id={a.icon}
+        color={lit ? INK : a.ready || a.color ? (a.color ?? '#feae34') : '#e9e4f2'}
+        size={14}
+      />
+      <span>{label}</span>
+      {a.secs !== undefined && !a.ready && !off && (
+        <small>{t('peleas.intencion.recarga', { s: a.secs })}</small>
+      )}
+      {a.now && <em class="tc-act-now">{t('peleas.intencion.ahora')}</em>}
+      {a.auto && <em class="tc-act-auto">{t('peleas.auto.marca')}</em>}
+    </button>
+  );
 }
 
 export function FightCrew({
@@ -85,49 +134,56 @@ export function FightCrew({
   label,
   playing,
   chosen,
-  onCrit,
   onSkill,
+  onAct,
   onPick,
   onPress,
-  warn,
-  onCover,
   column,
   tag,
 }: Props) {
+  // En el móvil, la tarjeta elegida se ensancha (maquetas, duda 5).
+  const wide = !!chosen && crew.some((h) => h.id === chosen && h.acts);
   return (
     <div class={`tc ${column ? 'is-column' : ''}`}>
-      {playing && warn && onCover && (
-        <button class="btn btn-gold tc-cover" onClick={onCover}>
-          {t('paneles.fightcrew.cubrios')}
-        </button>
-      )}
       {tag && <p class="tc-tag">{tag}</p>}
-      <ul class="tc-list" aria-label={label} style={{ '--cols': Math.min(crew.length, 6) }}>
+      <ul
+        class={`tc-list ${wide ? 'is-wide' : ''}`}
+        aria-label={label}
+        style={{ '--cols': Math.min(crew.length, 6), '--colsw': Math.min(crew.length, 6) + 1 }}
+      >
         {crew.map((h) => {
           const ready = h.charge >= 1 && !h.down;
-          const chance = playing && h.chance && !h.down;
           const skill = h.skill ? ABILITIES[h.skill] : null;
           const state = h.down
             ? t('paneles.fightcrew.en_el_suelo')
             : h.moving
               ? t('paneles.fightcrew.corriendo')
               : (h.note ?? '');
-          const label = [
-            h.name,
-            `vida ${Math.round(h.hp * 100)} %`,
-            chance ? t('paneles.fightcrew.critico') : '',
-            state,
-          ]
+          const label = [h.name, `vida ${Math.round(h.hp * 100)} %`, state]
             .filter(Boolean)
             .join(', ');
+          const aimed = !h.down ? h.aimed : undefined;
+          const counter = !h.down && h.acts?.some((a) => a.counter);
           return (
             <li
               key={h.id}
-              class={`tc-card ${h.down ? 'is-down' : ''} ${chance ? 'is-chance' : ''} ${ready ? 'is-ready' : ''} ${chosen === h.id ? 'is-chosen' : ''} ${h.hp < 0.35 ? 'is-low' : ''}`}
+              class={`tc-card ${h.down ? 'is-down' : ''} ${ready ? 'is-ready' : ''} ${chosen === h.id ? 'is-chosen' : ''} ${h.hp < 0.35 ? 'is-low' : ''} ${aimed ? 'is-aimed' : ''}`}
+              style={aimed ? { '--c': aimed.color } : undefined}
             >
               {h.orden && (
                 <span class={`tc-orden ${h.primero ? 'is-first' : ''}`} aria-hidden="true">
                   {h.orden}
+                </span>
+              )}
+              {aimed && (
+                <span class="tc-aimed" aria-hidden="true">
+                  <PixIcon id={aimed.icon} color={INK} size={11} />
+                  {t('peleas.intencion.blanco', { s: aimed.secs })}
+                </span>
+              )}
+              {counter && (
+                <span class="tc-crit" aria-hidden="true">
+                  {t('peleas.intencion.critico')}
                 </span>
               )}
               <button
@@ -138,7 +194,7 @@ export function FightCrew({
                 onPointerDown={() => {
                   if (playing && !h.down) onPress?.(h.id);
                 }}
-                onClick={() => (chance ? onCrit(h.id) : onPick?.(h.id))}
+                onClick={() => onPick?.(h.id)}
               >
                 <span class="tc-face">
                   {h.look && (
@@ -150,7 +206,6 @@ export function FightCrew({
                       frame={h.frame}
                     />
                   )}
-                  {chance && <b class="tc-now" aria-hidden="true" />}
                   {h.moving && !h.down && (
                     <i class="tc-run" aria-hidden="true">
                       »
@@ -160,11 +215,7 @@ export function FightCrew({
                 <span class="tc-info" aria-hidden="true">
                   <span class="tc-top">
                     <span class="tc-name">
-                      {h.down
-                        ? t('paneles.fightcrew.en_el_suelo')
-                        : chance
-                          ? t('paneles.fightcrew.ahora')
-                          : h.name}
+                      {h.down ? t('paneles.fightcrew.en_el_suelo') : h.name}
                     </span>
                     {state && !h.down && <small class="tc-note">{state}</small>}
                   </span>
@@ -179,24 +230,36 @@ export function FightCrew({
                 </span>
               </button>
               <span class="tc-acts">
-                {skill && (
-                  <button
-                    class="tc-skill"
-                    disabled={!playing || !ready}
-                    title={`${skill.name}: ${skill.text}`}
-                    aria-label={
-                      ready
-                        ? `${h.name}: ${skill.name}`
-                        : t('paneles.fightcrew.cargando', { nombre: skill.name })
-                    }
-                    onClick={() => onSkill(h.id)}
-                  >
-                    <i style={{ width: `${Math.round(Math.min(1, h.charge) * 100)}%` }} />
-                    <span>{skill.name}</span>
-                  </button>
+                {h.acts ? (
+                  h.acts.map((a) => (
+                    <ActButton
+                      key={a.kind}
+                      a={a}
+                      who={h.name}
+                      playing={playing && !h.down}
+                      onClick={() => onAct?.(h.id, a)}
+                    />
+                  ))
+                ) : (
+                  <>
+                    {skill && (
+                      <button
+                        class="tc-skill"
+                        disabled={!playing || !ready}
+                        title={`${skill.name}: ${skill.text}`}
+                        aria-label={
+                          ready
+                            ? `${h.name}: ${skill.name}`
+                            : t('paneles.fightcrew.cargando', { nombre: skill.name })
+                        }
+                        onClick={() => onSkill(h.id)}
+                      >
+                        <i style={{ width: `${Math.round(Math.min(1, h.charge) * 100)}%` }} />
+                        <span>{skill.name}</span>
+                      </button>
+                    )}
+                  </>
                 )}
-                {/* El hueco del segundo botón (la respuesta, F3): todavía vacío. */}
-                <i class="tc-f3" aria-hidden="true" />
               </span>
             </li>
           );

@@ -12660,7 +12660,7 @@ div.item-count {
   font: 13px var(--pixel);
   white-space: nowrap;
 }
-/* El hueco de la intención (llega en F3). */
+/* El hueco de la intención (las peleas sin fichas de enemigo). */
 .fchip-intent {
   flex: none;
   width: 38px;
@@ -12763,18 +12763,6 @@ div.item-count {
   align-items: center;
   gap: 6px;
   width: 100%;
-}
-.tc-cover {
-  position: absolute;
-  z-index: 2;
-  left: 50%;
-  bottom: calc(100% + 4px);
-  min-height: 44px;
-  padding: 6px 18px;
-  font-size: var(--t-l);
-  white-space: nowrap;
-  transform: translateX(-50%);
-  animation: tut-btn 0.6s steps(3) infinite;
 }
 .tc-tag {
   margin: 0;
@@ -12927,21 +12915,6 @@ div.item-count {
 .tc-card.is-down .tc-skill {
   opacity: 0.5;
 }
-/* El hueco del segundo botón (la respuesta, F3). */
-.tc-f3 {
-  border: 2px dashed var(--filo-suave);
-  opacity: 0.55;
-}
-.tc-now {
-  position: absolute;
-  top: -3px;
-  right: 2px;
-  width: 7px;
-  height: 7px;
-  background: var(--lemon);
-  box-shadow: 0 0 0 1px var(--ink);
-  transform: rotate(45deg);
-}
 .tc-run {
   position: absolute;
   right: 3px;
@@ -12952,6 +12925,298 @@ div.item-count {
   color: var(--lemon);
   text-shadow: 1px 1px 0 var(--ink);
 }
+/* T3.3: los dos botones (ataque y respuesta), con su color, su recarga y su estado. */
+.tc-act {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  overflow: hidden;
+  height: 30px;
+  min-width: 0;
+  padding: 0 4px 0 7px;
+  font-family: var(--silk);
+  font-size: 11px;
+  letter-spacing: 0.2px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--letra-clara);
+  background: var(--hueco);
+  border: 2px solid var(--filo-suave);
+}
+.tc-act > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--brillo-oro);
+  transition: width 120ms steps(3);
+}
+.tc-act > span,
+.tc-act > .pix-ic,
+.tc-act > small {
+  position: relative;
+}
+.tc-act > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tc-act > small {
+  font: 11px var(--pixel);
+  color: var(--letra-suave);
+}
+.tc-act.is-resp {
+  border-left: 5px solid var(--c);
+}
+.tc-act.is-resp > i {
+  background: color-mix(in srgb, var(--c) 35%, transparent);
+}
+.tc-act.is-ready {
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 18%, var(--ink));
+  border-color: color-mix(in srgb, var(--c) 70%, transparent);
+  cursor: pointer;
+}
+.tc-act.is-resp.is-ready {
+  border-left-color: var(--c);
+}
+.tc-act.is-now {
+  color: var(--ink);
+  background: var(--c);
+  border-color: var(--white);
+  box-shadow:
+    0 0 0 2px var(--c),
+    0 0 14px var(--c);
+}
+.tc-act.is-off {
+  opacity: 0.45;
+}
+.tc-act.is-counter {
+  color: var(--ink);
+  background: var(--lemon);
+  border-color: var(--white);
+  box-shadow: 0 0 12px var(--lemon);
+}
+.tc-act-now,
+.tc-act-auto {
+  position: absolute;
+  top: -1px;
+  right: 2px;
+  font: 8px/1 var(--silk);
+  font-style: normal;
+  color: var(--ink);
+}
+.tc-act-auto {
+  top: auto;
+  bottom: 0;
+  padding: 1px 3px;
+  color: var(--ink);
+  background: var(--letra-clara);
+}
+.tc-card.is-aimed {
+  box-shadow:
+    0 0 0 2px var(--c),
+    0 0 10px var(--c);
+}
+.tc-card.is-chosen.is-aimed {
+  box-shadow:
+    0 0 0 2px var(--gold),
+    0 0 0 4px var(--c);
+}
+.tc-aimed,
+.tc-crit {
+  position: absolute;
+  z-index: 3;
+  top: -9px;
+  left: 4px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 4px 1px 2px;
+  font: 11px/1.1 var(--silk);
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--c);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.tc-crit {
+  left: auto;
+  right: 4px;
+  padding: 1px 5px;
+  background: var(--lemon);
+}
+/* La intención en la barra de arriba (T3.3): icono en su anillo, nombre y a por quién. */
+.iring {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+}
+.iring > svg:first-child {
+  position: absolute;
+  inset: 0;
+}
+.iring .pix-ic {
+  position: relative;
+}
+.iring-cnt {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  min-width: 15px;
+  padding: 1px 2px;
+  font: 12px/1 var(--pixel);
+  text-align: center;
+  color: var(--ink);
+  background: var(--c);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.iring.is-late {
+  animation: iring-late 0.4s steps(2) infinite;
+}
+@keyframes iring-late {
+  50% {
+    filter: brightness(1.6);
+  }
+}
+.iring.is-broken::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  background: linear-gradient(135deg, transparent 46%, var(--white) 46% 54%, transparent 54%);
+}
+.pix-ic {
+  display: inline-block;
+  vertical-align: middle;
+}
+.fintent {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 8px 2px 4px;
+  background: color-mix(in srgb, var(--c) 14%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 60%, transparent);
+}
+.fintent b {
+  display: block;
+  font: 11px/1.1 var(--silk);
+  font-weight: 400;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--c);
+}
+.fintent small {
+  display: block;
+  margin-top: 2px;
+  font: var(--t-s) / 1.1 var(--body);
+  color: var(--letra-clara);
+  white-space: nowrap;
+}
+.fintent.is-broken b {
+  color: var(--letra-suave);
+  text-decoration: line-through;
+}
+.fintent.is-broken small {
+  font-weight: 700;
+  color: var(--c);
+}
+.fintent.is-plain {
+  opacity: 0.7;
+}
+.fintent-mini {
+  flex: none;
+  margin-left: 2px;
+}
+.fvida-fase {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--white);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.fchip-fase {
+  margin-left: 6px;
+  padding: 1px 5px;
+  font: 11px/1.2 var(--silk);
+  color: var(--ink);
+  background: var(--gold);
+  vertical-align: 2px;
+}
+/* Tocar a un héroe: cámara lenta (CB6), bandas y la escena algo apagada; una línea arriba. */
+.fight-stage.is-slow .fight-canvas {
+  filter: saturate(0.55) brightness(0.85);
+}
+.fight-slow {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 70%, transparent 45%, var(--velo) 100%);
+  box-shadow:
+    inset 0 18px 0 var(--velo-fuerte),
+    inset 0 -18px 0 var(--velo-fuerte);
+}
+.fight-slow-tag {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: 24px;
+  padding: 4px 10px;
+  font: 11px/1.2 var(--silk);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--letra-info);
+  background: var(--vidrio);
+  box-shadow: 0 0 0 1px var(--filo-suave);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.fight-hint {
+  position: absolute;
+  z-index: 3;
+  left: 16px;
+  top: 56px;
+  max-width: 380px;
+  margin: 0;
+  padding: 8px 12px;
+  font: var(--t-m) / 1.3 var(--body);
+  color: var(--letra-clara);
+  background: var(--vidrio-fuerte);
+  box-shadow: 0 0 0 2px var(--filo);
+  pointer-events: none;
+}
+.fight-hint b {
+  color: var(--gold);
+}
+/* El rótulo al cambiar de fase y «¡Parada!» / «¡Cortada!» en la escena. */
+.fight-rotulo {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: 22%;
+  margin: 0;
+  font: 22px/1 var(--silk);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--c, var(--gold));
+  text-shadow:
+    0 3px 0 var(--ink),
+    2px 0 0 var(--ink),
+    -2px 0 0 var(--ink),
+    0 -2px 0 var(--ink);
+  transform: translateX(-50%);
+  animation: note-in 220ms ease-out both;
+  pointer-events: none;
+}
+.fctl .fctl-auto[aria-pressed='true'] {
+  color: var(--ink);
+  background: var(--gold);
+}
+
 /* En columna (el asalto en escritorio). */
 .tc.is-column .tc-list {
   grid-template-columns: minmax(0, 1fr);
@@ -12959,9 +13224,6 @@ div.item-count {
 }
 .tc.is-column .tc-acts {
   grid-template-columns: 1fr;
-}
-.tc.is-column .tc-f3 {
-  display: none;
 }
 
 /* La pantalla de resultado: un panel a la derecha (escritorio) o una hoja abajo (móvil). */
@@ -13320,8 +13582,38 @@ div.item-count {
   .tc-skill {
     height: 28px;
   }
-  .tc-f3 {
-    height: 14px;
+  /* Botones con icono y nombre cortado; la tarjeta elegida se ensancha (maquetas, duda 5). */
+  .tc-act {
+    height: 28px;
+    padding: 0 3px 0 5px;
+    justify-content: flex-start;
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+  .tc-act > small {
+    display: none;
+  }
+  .tc-list.is-wide {
+    grid-template-columns: repeat(var(--colsw, 5), minmax(0, 1fr));
+  }
+  .tc-list.is-wide .tc-card.is-chosen {
+    grid-column: span 2;
+  }
+  .tc-list.is-wide .tc-card.is-chosen .tc-act {
+    font-size: 11px;
+  }
+  .fight-hint {
+    left: 8px;
+    right: 8px;
+    max-width: none;
+    font-size: var(--t-s);
+  }
+  .fintent {
+    gap: 6px;
+    padding: 2px 6px 2px 3px;
+  }
+  .fight-rotulo {
+    font-size: 18px;
   }
   .fight-bottom {
     padding: 6px 6px max(8px, env(safe-area-inset-bottom));
@@ -13439,14 +13731,13 @@ div.item-count {
     padding-bottom: 56vh;
   }
 }
-/* Móvil tumbado (poca altura): sin notas ni el hueco de F3 para que la escena respire. */
+/* Móvil tumbado (poca altura): sin notas para que la escena respire; los dos botones, en fila. */
 @media (orientation: landscape) and (max-height: 520px) {
-  .tc-f3,
   .tc-note {
     display: none;
   }
   .tc-acts {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr 1fr;
   }
   .fight-bottom {
     padding: 4px 8px;
@@ -13670,4 +13961,68 @@ div.item-count {
   white-space: nowrap;
   font-family: var(--body);
   color: var(--text-aviso);
+}
+
+/* T3.3: los iconos de la intención sobre la escena (`IntentOverlay`). */
+.fscene-badge,
+.fscene-diana,
+.fscene-roto {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+}
+.fscene-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  transform: translate(-50%, -100%);
+}
+.fscene-badge .iring {
+  background: var(--velo-fuerte);
+  border-radius: 50%;
+}
+.fscene-badge > i {
+  font: 11px/1 var(--silk);
+  font-style: normal;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-shadow:
+    1px 1px 0 var(--ink),
+    -1px 1px 0 var(--ink),
+    1px -1px 0 var(--ink),
+    -1px -1px 0 var(--ink);
+}
+.fscene-stem {
+  position: absolute;
+  z-index: 1;
+  width: 2px;
+  margin-left: -1px;
+  box-shadow: 0 0 0 1px var(--ink);
+  transform-origin: 50% 0;
+  pointer-events: none;
+}
+.fscene-diana {
+  transform: translate(-50%, -100%);
+  animation: iring-late 0.5s steps(2) infinite;
+}
+.fscene-roto {
+  font: 18px/1 var(--silk);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--c);
+  text-shadow:
+    0 3px 0 var(--ink),
+    2px 0 0 var(--ink),
+    -2px 0 0 var(--ink),
+    0 -2px 0 var(--ink);
+  transform: translate(-50%, -100%);
+  animation: note-in 220ms ease-out both;
+}
+.raid-hud > .raid-marks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }

@@ -281,7 +281,6 @@ export function ExpFightReplay({ game, fight: f, onClose }: Props) {
               label={t('paneles.bossfight.el_grupo')}
               playing={false}
               tag={t('paneles.pelea.repeticion')}
-              onCrit={() => {}}
               onSkill={() => {}}
             />
           )}

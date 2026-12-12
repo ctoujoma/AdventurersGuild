@@ -673,8 +673,6 @@ pelea:
   atajo_pausa: "Pause (Space)"
   atajo_velocidad: "Speed ×{n} (key {n})"
   atajo_saltar: "Skip to the end (S)"
-  # En directo, tras «Que se las apañen»: se ve el resto a ×2.
-  se_las_apanan: "On their own"
   saltar: "Skip"
   ayuda: "How to play"
   # Sobre las tarjetas en las repeticiones (no se tocan).
