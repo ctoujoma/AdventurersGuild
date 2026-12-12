@@ -135,6 +135,22 @@ de programación (T3.4, segunda parte); «arte», el agente de arte (encargo de 
 | `BANDIT_TYPES`, `banditLook` viven en `battle.ts` (los usan el asalto y `foes.ts`) | Se mudan antes de borrar `battle.ts`                                                                          | Código                                 |
 | `bossArt` y `guardianArt` (dibujos viejos, `art/bosses.ts`)                       | Solo quedan los calcados (`bossArtFor` lo usan el bestiario y la tira): lo viejo **se borra**                 | Código                                 |
 
+## Respuestas del usuario (12 de diciembre)
+
+Aprobadas: el conjunto (J0) y las siete dudas, todas en la **(a)**. Con sus notas:
+
+- **J1, cámara de jefe ×5:** se prueba en el juego y el usuario dice después.
+- **J2, sin pose nueva:** apuntado como extra pedir hojas nuevas de fase y entrada, en una fase futura.
+- **J3, rebautizar la dragona de hielo:** los nombres se valoran en el juego. Tienen que tener
+  sentido y un efecto visual que deje entender la fase (que «¡Ventisca!» se vea como ventisca).
+  Hasta entonces, provisionales: «Aliento helado», «¡Ventisca!» y «Granizo».
+- **J4, los tres fondos:** el encargo de arte lo lanza el usuario en otra conversación.
+- **J5, de noche:** (a), con una pregunta abierta: el usuario entendía que las expediciones
+  ocurren a su hora. Pendiente de aclarar.
+- **J6, tope de invocar:** el de la ficha, contando los vivos. Apuntado para F4/F5: que el tope
+  suba en las expediciones cuanto más lejos de la taberna (más dificultad).
+- **J7, sonido desde los sucesos.**
+
 ## Dudas para el usuario
 
 1. **Tamaño del jefe.** En el visor tal cual (×4), los jefes salen a la mitad que hoy (l). (a) El

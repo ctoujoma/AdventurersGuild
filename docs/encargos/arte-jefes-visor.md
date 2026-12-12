@@ -1,8 +1,10 @@
-# Encargo (arte): los jefes en el visor (borrador)
+# Encargo (arte): los jefes en el visor
 
-> **Estado:** borrador de T3.4, pendiente de que el usuario apruebe las maquetas
-> ([`../maquetas/combate-jefes-visor/`](../maquetas/combate-jefes-visor/README.md)). No empieces
-> hasta que el agente principal lo dé por bueno; lo que cambie en las dudas cambia esta lista.
+> **Estado:** aprobado (12 de diciembre). El usuario aprobó las maquetas y sus dudas, todas en
+> la (a) ([`../maquetas/combate-jefes-visor/`](../maquetas/combate-jefes-visor/README.md)): sin
+> poses nuevas, la dragona de hielo sin vuelo y con nombres nuevos (provisionales; su efecto tiene
+> que dejar entender la fase) y los tres fondos que faltan. La programación de T3.4 va aparte (el
+> orquestador del combate): pinta las piezas y déjalas listas para que ella las use.
 
 Para el agente de arte. Antes, lee [`../../CLAUDE.md`](../../CLAUDE.md),
 [`../plan-arte.md`](../plan-arte.md), [`../enemigos.md`](../enemigos.md), CB8 y CB11 de
@@ -61,7 +63,7 @@ que se vea en el jefe, un **efecto de fase** corto (1 s) y, si dura, uno leve mi
 - sierpe, «¡Muda la piel!»: trozos de piel que caen y un brillo azul (la barrera);
 - jabalí, «¡Escarba la ceniza!»: nube de ceniza y brasas al pie (duradero: brasas en el lomo);
 - Reina, «¡Despierta la cripta!»: luz violeta que sube del suelo;
-- dragona (nombre por decidir, duda 3 de las maquetas): escarcha que se extiende por el suelo.
+- dragona (nombres provisionales «Aliento helado», «¡Ventisca!» y «Granizo»; el efecto tiene que leerse como lo que dice el nombre): escarcha que se extiende por el suelo.
 
 **Poses nuevas** (solo si llegan hojas): escarbar (jabalí), alzar los brazos (Rey Ahogado),
 rugido de entrada (todos). Apuntadas, no se dibujan sin hoja.
