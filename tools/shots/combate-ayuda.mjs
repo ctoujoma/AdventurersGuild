@@ -5,7 +5,7 @@
  *
  *   node tools/shots/combate-ayuda.mjs <carpeta> <ancho> <alto> [puerto=4173] [piezas]
  *
- * Piezas (por defecto todas): jefe, guia, asalto.
+ * Piezas (por defecto todas): jefe, guia, asalto, ficha y bestiario.
  */
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright';
@@ -13,7 +13,7 @@ import { chromium } from 'playwright';
 const out = process.argv[2] ?? 'shots';
 const vp = { width: Number(process.argv[3] ?? 1280), height: Number(process.argv[4] ?? 760) };
 const port = process.argv[5] ?? '4173';
-const parts = (process.argv[6] ?? 'jefe,guia,asalto').split(',');
+const parts = (process.argv[6] ?? 'jefe,guia,asalto,ficha,bestiario').split(',');
 const tag = vp.width > vp.height ? 'esc' : 'mov';
 mkdirSync(out, { recursive: true });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -224,6 +224,51 @@ async function until(page, fn, ms = 60000) {
       await wait(1500);
       await shot(page, 'e-asalto-primera-vez');
     } else console.log('sin nota en el asalto');
+    await page.close();
+  }
+  if (parts.includes('ficha')) {
+    const page = await fresh(browser);
+    await party(page, 3);
+    await page.locator('.tab:has-text("Héroes")').first().click({ force: true });
+    await wait(400);
+    await page.locator(':is(.hero-row, .row-main) >> nth=3').click({ force: true });
+    await wait(600);
+    await page.evaluate(() => {
+      const box = document.querySelector('.herocard .qs-scroll');
+      const el = document.querySelector('.herokit');
+      if (box && el)
+        box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - 200;
+    });
+    await wait(300);
+    await shot(page, 'f-ficha-heroe');
+    await page.close();
+  }
+
+  if (parts.includes('bestiario')) {
+    const page = await fresh(browser);
+    // Vencida la bestia y vista solo su carga (la dentellada); el zarpazo, aún no.
+    await page.evaluate(() => {
+      localStorage.setItem('jarro:intenciones-vistas', JSON.stringify(['*:carga', 'bestia:carga']));
+      const g = window.__game;
+      g.set({ ...g.get(), bestiary: { 'jefe:bestia': { n: 1, day: 3 } } });
+    });
+    await page.reload();
+    await wait(4000);
+    await page.mouse.click(vp.width / 2, vp.height / 2);
+    await wait(2500);
+    await page
+      .locator('.tab:has-text("Gremio")')
+      .first()
+      .click({ force: true })
+      .catch(() => {});
+    await wait(400);
+    await page.locator('button:has-text("Bestiario")').first().click({ force: true });
+    await wait(600);
+    await page.locator('.bestiary-cell').first().click();
+    await wait(300);
+    await page.getByRole('button', { name: 'Qué para qué' }).click();
+    await wait(400);
+    await shot(page, 'g-bestiario');
     await page.close();
   }
   await browser.close();

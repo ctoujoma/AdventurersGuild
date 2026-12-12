@@ -14100,7 +14100,7 @@ div.item-count {
   gap: 8px;
   align-items: center;
   padding: 6px 0;
-  border-top: 1px solid rgb(233 228 242 / 0.12);
+  border-top: 1px solid var(--linea);
 }
 .qpq-moves {
   display: flex;
