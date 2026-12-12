@@ -8,8 +8,8 @@
  *
  * Como `vfx.ts`: todo sale del tiempo y de una semilla, sin estado. Dos clases:
  * - los de un golpe llevan `a` (0–1, lo que lleva; fuera de ahí no se pintan);
- * - los que duran (una fase, la barrera puesta) llevan `t` (segundos) y `k` (fuerza, 0–1): al
- *   entrar en la fase, `k` = 1 un segundo y luego leve (~0,35) mientras siga.
+ * - los que duran (una fase, la barrera puesta) llevan `t` (segundos) y `f` (fuerza, 0–1): al
+ *   entrar en la fase, `f` = 1 un segundo y luego leve (~0,35) mientras siga.
  *
  * Al píxel del visor y sin transparencias (tramado Bayer). Lo que es materia (agua, polvo,
  * ceniza, piel) va con la luz de la escena (`drawJefeScene`); lo que brilla (brasas, magia,
@@ -102,7 +102,7 @@ export type FxJefe =
   | { k: 'rugido'; x: number; y: number; floor: number; dir: number; a: number; seed: number }
   /** El Rey se hunde (final): remolino, ondas y burbujas donde estaba (el dibujo, con `asoma`). */
   | { k: 'hunde'; x: number; floor: number; w: number; a: number; seed: number }
-  // ---- Lo que dura (`t` segundos, `k` fuerza).
+  // ---- Lo que dura (`t` segundos, `f` fuerza).
   /** Furia: vaho rojo que sube, el contorno que late y los ojos encendidos. */
   | { k: 'furia'; t: number; f: number; spr: Spr; seed: number }
   /** Barrera puesta: la piel endurecida (contorno azul y un brillo que la recorre). */

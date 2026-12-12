@@ -521,6 +521,26 @@ npm run build`.
       (`world/rooms/raidFx.ts`, una versión a escala de sala escrita aparte) en un módulo común,
       para no tener el código repetido y que una mejora sirva para los dos.
 
+- [x] **Los jefes en el visor** (encargo [`encargos/arte-jefes-visor.md`](encargos/arte-jefes-visor.md),
+      12 de diciembre; PR de `claude/modest-keller-m9q4ah`): las piezas para T3.4, que las llama el
+      orquestador del combate. Guía de uso (qué efecto va con cada movimiento, fase, invocar,
+      entrada y final): [`jefes-visor.md`](jefes-visor.md).
+  - [x] Efectos de cada jefe (`visor/vfx-jefes.ts`, más `Fx`): ola negra y mano de agua (Rey
+        Ahogado), coletazo, veneno y muda (sierpe), brasas y ceniza (jabalí), Lamento que hiela y
+        rayo (Reina), escarcha, granizo y ventisca (dragona), dentellada (bestia); los comunes
+        furia, barrera (y cómo se rompe) y veneno.
+  - [x] Fases sin pose nueva (furia, burbujeo, muda, ceniza y ascuas, cripta, helada y ventisca),
+        invocar (columna violeta; el caído se levanta, o uno nuevo brota del agua o de la tierra
+        con `asoma`), entrada (rugido, sin pose) y final del Rey (se hunde).
+  - [x] La dragona: «Aliento helado», fase «¡Ventisca!» y su área «Granizo» (nombres provisionales,
+        en `data/enemigos.ts` solo para las fichas v2, Beta); no vuela.
+  - [x] Tres fondos (`visor/lugares.ts`, `MarchNow.lugar`, solo con Beta): pinares quemados con
+        tiempo de ceniza (jabalí), boca de cueva (sierpe) y el vado (bestia).
+  - [ ] Poses sin hoja: escarbar (jabalí), alzar los brazos (Rey), rugido (todos), conjurar (Reina).
+  - [ ] En el móvil, la sierpe y la dragona se salen por la derecha (colocación de `gente.ts`).
+  - [ ] Opcional: la entrada de la cripta.
+  Capturas: `tools/visor-jefes.ts` y `tools/visor-jefes-gif.sh`; en `capturas/jefes-visor/`.
+
 ## Estudio: estilo «Cast n Chill»
 
 Pedido del usuario: ver si el pixel art puede ir hacia ese estilo. Pruebas, viabilidad y plan

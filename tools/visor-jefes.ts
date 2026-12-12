@@ -20,7 +20,7 @@ import { FEET_Y, fightSprites } from '../src/art/heroes/hero';
 import { PixelBuffer } from '../src/art/pixel';
 import type { ExpWeather } from '../src/core/model';
 import type { Terrain } from '../src/data/places';
-import { encuadre, type Encuadre } from '../src/world/visor/encuadre';
+import { encuadre, MOVIL, type Encuadre } from '../src/world/visor/encuadre';
 import { Visor } from '../src/world/visor/escena';
 import { Gente, foeFrame, heroOf, shadow } from '../src/world/visor/gente';
 import type { Lugar, MarchNow } from '../src/world/visor/marcha';
@@ -76,8 +76,15 @@ const SITIO: Record<
   dragona: { terrain: 'monte', hour: 21.5, weather: 'nieve', wild: 1 },
 };
 
-const E: Encuadre = encuadre(320, 141, 0.5, 0.66);
-const lead = Math.round(E.w / 2 - 8);
+const ANCHO: Encuadre = encuadre(320, 141, 0.5, 0.66);
+let E = ANCHO;
+let lead = 0;
+/** Cambia de encuadre (el grupo, como en `gente.ts`, a la mitad menos 8). */
+const usa = (e: Encuadre) => {
+  E = e;
+  lead = Math.round(e.w / 2 - 8);
+};
+usa(ANCHO);
 const heroX = (i: number) => lead - i * 15;
 /** Los pies del jefe (como `gente.ts`). */
 const frontOf = (a: FoeArt) =>
@@ -661,6 +668,7 @@ for (const [id, demo] of Object.entries(DEMOS)) {
     day: 15,
     ...sitio,
   };
+  usa(ANCHO);
   const v = new Visor(E);
   cur = { demo, t: 0, fx: [] };
   v.frame(m, 0);
@@ -673,5 +681,12 @@ for (const [id, demo] of Object.entries(DEMOS)) {
   }
   cur.t = demo.shot;
   writeFileSync(`${dir}/${id}.png`, png(v.frame(m, 10 + demo.shot), 3));
+  // La misma foto en el móvil, para ver que nada tape nada.
+  usa(MOVIL);
+  const vm = new Visor(E);
+  cur.t = 0;
+  vm.frame(m, 0);
+  cur.t = demo.shot;
+  writeFileSync(`${dir}/${id}-movil.png`, png(vm.frame(m, 10 + demo.shot), 3));
   console.log(id);
 }
