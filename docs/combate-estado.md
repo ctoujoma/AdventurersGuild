@@ -18,7 +18,7 @@ Foto al 7 de diciembre, por la noche. **Léelo primero; luego la tabla y el diar
   idéntico a antes: cada PR lo comprueba con `npm run sim`, `npm run calib` y
   `npm run combate -- --motor 1` iguales a `main`. `src/core/motor/v1/` no se toca nunca.
 - **Interfaz:** maquetas al usuario antes de programar (CB7); capturas en el PR (1280×760 y 420×860).
-- **PR abiertos:** ninguno del combate.
+- **PR abiertos:** #346 (las maquetas de T3.3, aprobadas, y el encargo de arte; solo docs).
 - **En marcha:** T3.1, enemigos en datos (agente af232eeda53c91ab1, worktree `/home/user/wt-t31`, rama `claude/combate-t31-enemigos`). Las maquetas de T3.3 se le han dado al usuario en la página «Maquetas de T3.3» (https://claude.ai/artifact/58qoM9TZfuNmaAYuruKd6x, slug 217cd5a4-58f8-4850-b7d2-359736902199, colección `respuestas`, ids M0–M7) para que decida.
 - **Siguiente:** T2.4 → F3: maquetas de T3.3 al usuario; T3.1 (enemigos en datos) tras T2.4; luego T3.4 y T3.2. Detalle de F3 (T3.1 con las maquetas de T3.3 y T3.4; T3.2
   tras T3.1).
@@ -49,7 +49,7 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
 | U · Auditoría: unificar atributos, habilidades, rasgos y equipo | agente U | `claude/combate-unificar` | #335 | fusionado | U1–U8 aprobadas en la (a) |
 | T2.2 · Recalibrar | agente T2.2 | `claude/combate-t22-calibrar` | #339 | fusionado | Objetivos de F2 cumplidos. 9 preguntas al usuario en el PR |
 | T2.4 · Retoques tras T2.2 | agente T2.4 | `claude/combate-t24-retoques` | #345 | hecha (fusionada) | Frases de Suerte y rasgos, aviso de efectos repetidos, gafe que se descubre, armas de Supervivencia → vida, sin «odia las criptas» |
-| T3.3a · Maquetas de intenciones | agente T3.3 | `claude/combate-t33-maquetas` | — | aprobadas | En `docs/maquetas/combate-intenciones/` (rama); borrador `docs/encargos/arte-combate.md`; 7 dudas |
+| T3.3a · Maquetas de intenciones | agente T3.3 | `claude/combate-t33-maquetas` | #346 | aprobadas (PR de docs) | En `docs/maquetas/combate-intenciones/` (rama); borrador `docs/encargos/arte-combate.md`; 7 dudas |
 | T3.1 · Enemigos en datos | agente T3.1 | `claude/combate-t31-enemigos` | — | en marcha | CB3 |
 | T3.2 · Clases (pasiva, ataque, respuesta) | — | — | — | pendiente | CB4, CB6, CB7, CB9. Tras T3.1 |
 | T3.3 · Interfaz de intenciones | — | — | — | pendiente | Maquetas al usuario antes. Encargo de arte |
