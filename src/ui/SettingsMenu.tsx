@@ -4,6 +4,7 @@ import type { Cheat } from '../core/cheats';
 import type { BossKind } from '../data/bosses';
 import { BOSSES } from '../data/bosses';
 import { GLOSSARY } from '../data/glossary';
+import { isBeta } from '../core/motor/beta';
 import { canVibrate } from '../platform/haptics';
 import { UI_STYLES, saveSettings, type Settings } from '../platform/settings';
 import { WEATHER_KINDS, WEATHER_LABEL, type WeatherKind } from '../world/weather';
@@ -200,6 +201,16 @@ export function SettingsMenu({
             />
             <span>{t('pantallas.settingsmenu.carta_del_amanecer_de')}</span>
           </label>
+          {isBeta() && (
+            <label class="set-check">
+              <input
+                type="checkbox"
+                checked={s.auto}
+                onChange={(e) => set({ auto: e.currentTarget.checked })}
+              />
+              <span>{t('pantallas.settingsmenu.peleas_auto')}</span>
+            </label>
+          )}
           {canVibrate() && (
             <label class="set-check">
               <input

@@ -4,18 +4,42 @@ import { bufferCanvas } from '../art/canvas';
 import { generateLook, type HeroLook } from '../art/heroes/look';
 import { audio } from '../audio/audio';
 import { haptic } from '../platform/haptics';
-import type { Order } from '../core/combat';
+import { STEP, type Order } from '../core/combat';
 import { engineFor, type CombatRun } from '../core/motor';
-import { alive, critReady } from '../core/fight';
+import { alive } from '../core/fight';
+import { phaseMarks } from '../data/enemigos';
 import type { BossFight as Fight, GameState } from '../core/model';
 import { BOSSES, type BossKind } from '../data/bosses';
 import { PLACE_INFO, placeName } from '../data/places';
 import { Battle } from '../world/battle';
 import { lightSprite } from '../world/lighting';
 import { Particles } from '../world/particles';
+import {
+  SUMMON_FX,
+  choiceRings,
+  drawAro,
+  drawSummon,
+  drawTele,
+  planIntents,
+  type Body,
+  type FoeIntent,
+} from '../world/intenciones';
 import { FightCrew, crewCard, type CrewCard } from './FightCrew';
 import { FightControls, FoeBar, type FoeChip } from './FightHud';
 import { FightResult, reportOf, resultOf } from './FightResult';
+import {
+  actsOf,
+  autoNow,
+  byStep,
+  brokenNow,
+  intentView,
+  phaseView,
+  targetedBy,
+} from './intenciones';
+import { IntentOverlay, type BadgeAt, type FlagAt } from './IntentOverlay';
+import { FAMILY_HEX } from '../art/intenciones';
+import { MOVES } from '../core/movimientos';
+import type { ActView } from './intenciones';
 import { Impact, type BlowKind } from './impact';
 import { FIGHT_WIDE, useMedia } from './useWide';
 import { ORDEN_DURA, ordenPrimerGolpe, ordenTexto } from './fichaCombate';
@@ -31,7 +55,16 @@ interface Props {
    * acabar, se le pasan para que el núcleo la resuelva igual.
    */
   onResult?: (orders: Order[]) => void;
+  /** El interruptor «Auto» (T3.3, ajuste `auto`): sin pausas ni cámara lenta; se recuerda. */
+  auto?: boolean;
+  onAuto?: (on: boolean) => void;
 }
+
+/** Un texto (dentro de la pelea, `t` es el reloj de la escena). */
+const say = (key: string) => t(key);
+
+/** Tocar a un héroe: la pelea va a esta velocidad mientras está elegido (CB6). */
+const SLOW = 0.3;
 
 /** La pelea, el cartel del final (tras la cámara lenta) y la pantalla de resultado. */
 type Phase = 'fight' | 'banner' | 'result';
@@ -77,11 +110,19 @@ function crewOf(
   orden?: Map<string, { n: number; s: number }>,
 ): CrewCard[] {
   const verOrden = !!orden && c.t < ORDEN_DURA;
+  // Con el motor nuevo (T3.3): los dos botones, el blanco de cada intención y la marca «Auto».
+  const foes = c.foes();
+  const aimed = c.choices ? targetedBy(foes) : null;
+  const ai = c.choices ? autoNow(c.events, c.t, byStep(STEP), (id) => !!c.touched?.(id)) : null;
   return c.heroes().map((u) => {
     const h = fight.heroes.find((x) => x.id === u.id);
     const o = verOrden ? orden.get(u.id) : undefined;
+    const ch = c.choices?.(u.id);
+    const aim = aimed?.get(u.id);
     return crewCard(u, {
       ...(o ? { orden: ordenTexto(o), primero: o.n === 1 } : {}),
+      ...(ch ? { acts: actsOf(u, ch, foes, !!ai?.has(u.id)) } : {}),
+      ...(aim ? { aimed: { color: aim.color, icon: aim.icon, secs: aim.secs } } : {}),
       name: u.name.split(' ')[0]!,
       look: h ? lookFor(h) : undefined,
       marks: h ? { eyepatch: h.eyepatch, scar: h.scar, gear: h.gear } : undefined,
@@ -97,6 +138,11 @@ function crewOf(
 
 /** Los enemigos de la barra de arriba: el jefe en grande y sus esbirros en pequeño. */
 function foesOf(c: CombatRun, name: string): FoeChip[] {
+  const broken = brokenNow(c.events, c.t, byStep(STEP));
+  const nameOf = (id: string) => {
+    const x = c.unit(id);
+    return x ? (x.kind === 'jefe' ? name : x.name.split(' ')[0]!) : id;
+  };
   return c.foes().map((u) => ({
     id: u.id,
     name: u.kind === 'jefe' ? name : u.name,
@@ -105,6 +151,8 @@ function foesOf(c: CombatRun, name: string): FoeChip[] {
     max: Math.round(u.max),
     down: !alive(u),
     big: u.kind === 'jefe',
+    intent: intentView(u, nameOf, broken.get(u.id)),
+    phase: phaseView(u),
   }));
 }
 
@@ -122,8 +170,9 @@ function skyOf(terrain: Parameters<typeof arenaBuffer>[0]): string {
  * habilidades y se cubre cuando el jefe avisa. Cada golpe pesa (`impact.ts`) y el que la acaba va
  * a cámara lenta; luego, el cartel y la pantalla de resultado (con «Ver otra vez»).
  */
-export function BossFight({ fight, game, onClose, onResult }: Props) {
+export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
   const skipRef = useRef(() => {});
   const combatRef = useRef<CombatRun | null>(null);
   const battleRef = useRef<Battle | null>(null);
@@ -136,17 +185,19 @@ export function BossFight({ fight, game, onClose, onResult }: Props) {
   const [phase, setPhase] = useState<Phase>('fight');
   const [foes, setFoes] = useState<FoeChip[]>([]);
   const [party, setParty] = useState<CrewCard[]>([]);
-  const [warn, setWarn] = useState(false);
+  /** El rótulo al pasar un jefe de fase (T3.3). */
+  const [rotulo, setRotulo] = useState<string | null>(null);
   /** Los que llevan Alerta, mientras sale su cartel al empezar (T2.3). */
   const [alerta, setAlerta] = useState<string[] | null>(null);
   const [chosen, setChosen] = useState<string | null>(null);
   const [won, setWon] = useState(fight.won);
   const [speed, setSpeed] = useState(1);
   const [paused, setPaused] = useState(false);
-  const [auto, setAuto] = useState(false);
-  const ctl = useRef({ speed, paused, auto });
-  ctl.current = { speed, paused, auto };
   const wide = useMedia(FIGHT_WIDE);
+  // Tocar a un héroe (CB6): cámara lenta mientras está elegido, salvo con «Auto».
+  const slow = !!chosen && !auto;
+  const ctl = useRef({ speed, paused, auto, chosen, slow, wide });
+  ctl.current = { speed, paused, auto, chosen, slow, wide };
   const boss = BOSSES[fight.boss];
   const terrain = fight.terrain ?? PLACE_INFO[fight.place]?.terrain ?? 'campo';
   // Pelea de expedición: su enemigo y dónde, en vez del jefe y su lugar.
@@ -157,15 +208,22 @@ export function BossFight({ fight, game, onClose, onResult }: Props) {
   const sim = fight.sim;
   // En directo solo la primera vez («Ver otra vez» la repite con las órdenes que se dieron).
   const live = !!sim && !!onResult && run === 0;
-  const playing = live && !auto;
+  // Con «Auto» se sigue pudiendo tocar a un héroe (usuario, 12 de diciembre).
+  const playing = live;
   // En vertical se encuadra más cerca (el escenario recortado por los lados).
   const [viewW] = useState(() => (window.innerWidth < window.innerHeight ? 168 : ARENA.w));
 
   useEffect(() => {
     setPhase('fight');
-    setWarn(false);
     setChosen(null);
     setPaused(false);
+    setRotulo(null);
+    const overlay = stage.current
+      ? new IntentOverlay(stage.current, () => !ctl.current.wide)
+      : null;
+    /** Las invocaciones de ahora (su efecto): a quién y cuándo (s de escena). */
+    const summons: { to: string; from: string; at: number }[] = [];
+    let rotuloOff = 0;
     const c = canvas.current!;
     const ctx = c.getContext('2d')!;
     const particles = new Particles();
@@ -219,10 +277,16 @@ export function BossFight({ fight, game, onClose, onResult }: Props) {
       for (; seen < combat.events.length; seen++) {
         const e = combat.events[seen]!;
         b.event(e, isHero, asks);
-        if (e.kind === 'warn') setWarn(true);
-        else if (e.kind === 'special') {
-          setWarn(false);
-          bigStep = e.step;
+        if (e.kind === 'special') bigStep = e.step;
+        else if (e.kind === 'summon') summons.push({ to: e.to, from: e.from, at: b.t });
+        else if (e.kind === 'phase' && !muted) {
+          // El rótulo de la fase nueva (T3.3), un par de segundos.
+          const name = phaseMarks(combat.unit(e.from)?.foe)[e.phase - 1]?.name;
+          if (name) {
+            setRotulo(say(`peleas.fases.${name}`));
+            clearTimeout(rotuloOff);
+            rotuloOff = window.setTimeout(() => setRotulo(null), 2200);
+          }
         } else if (e.kind === 'hit' && !muted) {
           const kind: BlowKind = e.crit
             ? 'critico'
@@ -235,14 +299,13 @@ export function BossFight({ fight, game, onClose, onResult }: Props) {
       for (const u of combat.units) {
         b.setHp(u.id, u.hp / u.max);
         if (u.target) b.aim(u.id, u.target);
-        // La ocasión de crítico solo se marca si la puede coger el jugador.
-        if (u.side === 'h') b.setChance(u.id, asks && critReady(u));
       }
       if (combat.result && !reported) {
         reported = true;
         b.end(combat.result.won);
         setWon(combat.result.won);
-        setWarn(false);
+        setChosen(null);
+        overlay?.clear();
         seconds.current = combat.result.steps * engine!.STEP;
         // El golpe que la acaba: a cámara lenta, acercándose al que cae (si lo hay).
         const last = [...combat.events].reverse().find((e) => e.kind === 'down');
@@ -283,6 +346,89 @@ export function BossFight({ fight, game, onClose, onResult }: Props) {
       camRef.current = { vh, oy, k, still: impact.zoom < 1.001 };
       ctx.imageSmoothingEnabled = false;
     };
+    /**
+     * T3.3: lo de la intención en la escena. En el suelo (en el lienzo, siempre rojo y al píxel), la
+     * telegrafía de las dos más próximas, los aros del héroe elegido y sus blancos y el efecto de
+     * invocar; encima (en HTML), los iconos con su cuenta, la diana sobre el blanco y «¡Parada!».
+     */
+    const intents = (combat: CombatRun) => {
+      const body = (id: string): Body | null => {
+        const s = b.spot(id);
+        return s ? { id, x: s.x + s.w / 2, feet: s.y + s.h, top: s.y, half: s.w / 2 } : null;
+      };
+      const heroes = combat
+        .heroes()
+        .map((u) => body(u.id))
+        .filter((x): x is Body => !!x);
+      const fi: FoeIntent[] = [];
+      for (const u of combat.foes()) {
+        const bd = u.intent && alive(u) ? body(u.id) : null;
+        if (bd) fi.push({ body: bd, intent: u.intent! });
+      }
+      const plan = planIntents(fi, heroes);
+      drawTele(ctx, plan.tele, b.t);
+      // El elegido: aro dorado; bajo sus blancos, aros (el que toca, entero).
+      const who = ctl.current.chosen;
+      const ch = who ? combat.choices!(who) : null;
+      if (who && ch) {
+        const me = body(who);
+        if (me) drawAro(ctx, me.x, me.feet, 7, '#feae34', false);
+        const rings = choiceRings(ch, (id) => combat.unit(id)?.intent);
+        rings.ids.forEach((id, k) => {
+          const bd = body(id);
+          if (bd && id !== who)
+            drawAro(ctx, bd.x, bd.feet, Math.max(6, bd.half + 1), rings.color, k > 0);
+        });
+      }
+      for (let k = summons.length - 1; k >= 0; k--) {
+        const sm = summons[k]!;
+        if (b.t - sm.at > SUMMON_FX) summons.splice(k, 1);
+        else {
+          const bd = body(sm.to) ?? body(sm.from);
+          if (bd) drawSummon(ctx, bd.x, bd.feet, b.t - sm.at);
+        }
+      }
+      // Encima, en la pantalla.
+      if (!overlay) return;
+      const cv = canvas.current!;
+      const { vh, oy } = camRef.current;
+      const sx = cv.clientWidth / viewW;
+      const sy = cv.clientHeight / vh;
+      const nameOf = (id: string) => combat.unit(id)?.name.split(' ')[0] ?? id;
+      const badges: BadgeAt[] = [];
+      for (const f of plan.shown) {
+        const u = combat.unit(f.body.id)!;
+        const view = intentView(u, nameOf);
+        // Por encima de la barra fina de vida (`battle.ts`, a 6 px sobre la cabeza).
+        if (view) badges.push({ key: u.id, x: f.body.x * sx, y: (f.body.top - 8 + oy) * sy, view });
+      }
+      const flags: FlagAt[] = [];
+      for (const h of plan.aimed) {
+        const by = fi.find((f) => f.intent.to[0] === h.id);
+        const fam = by ? MOVES[by.intent.move].family : 'uno';
+        flags.push({
+          key: `d${h.id}`,
+          kind: 'diana',
+          x: h.x * sx,
+          y: (h.top - 1 + oy) * sy,
+          color: FAMILY_HEX[fam],
+          icon: 'debil',
+        });
+      }
+      for (const [id, br] of brokenNow(combat.events, combat.t, byStep(STEP))) {
+        const bd = body(id);
+        if (!bd) continue;
+        flags.push({
+          key: `r${id}`,
+          kind: 'roto',
+          x: bd.x * sx,
+          y: (bd.top - 4 + oy) * sy,
+          color: FAMILY_HEX[MOVES[br.move].family],
+          text: say(`peleas.respuesta.${br.how}`),
+        });
+      }
+      overlay.update(badges, flags);
+    };
     let raf = 0;
     let last = performance.now();
     let t = 0;
@@ -291,7 +437,7 @@ export function BossFight({ fight, game, onClose, onResult }: Props) {
     const frame = (now: number) => {
       const real = Math.min(0.05, (now - last) / 1000);
       last = now;
-      impact.speed = ctl.current.speed;
+      impact.speed = ctl.current.speed * (ctl.current.slow ? SLOW : 1);
       const dt = ctl.current.paused ? 0 : impact.step(real);
       t += dt;
       // Se para justo antes del final para que la escena quede quieta con el desenlace.
@@ -358,6 +504,7 @@ export function BossFight({ fight, game, onClose, onResult }: Props) {
         ctx.fillRect(-8, -oy - 8, viewW + 16, oy + 8);
       }
       ctx.globalCompositeOperation = 'source-over';
+      if (combat?.choices && !reported) intents(combat);
       b.drawFx(ctx, 0, 0);
       // Las bandas negras de la cámara lenta.
       const band = Math.round(c.height * 0.08 * impact.bands);
@@ -395,7 +542,11 @@ export function BossFight({ fight, game, onClose, onResult }: Props) {
       bannerLeft = 0;
       setPhase('result');
     };
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(rotuloOff);
+      overlay?.clear();
+    };
   }, [fight, run]);
 
   /** De la pantalla al escenario (sin el acercamiento del final). */
@@ -428,17 +579,16 @@ export function BossFight({ fight, game, onClose, onResult }: Props) {
     return null;
   };
 
-  /** Héroe con la ocasión de crítico abierta en un punto de la pantalla (con margen). */
-  const chanceAt = (clientX: number, clientY: number): string | null => {
+  /** El héroe que hay en un punto de la pantalla (con margen): tocarlo lo elige (T3.3). */
+  const heroAt = (clientX: number, clientY: number): string | null => {
     const b = battleRef.current;
     const combat = combatRef.current;
     const p = toArena(clientX, clientY);
     if (!b || !combat || !p) return null;
     for (const h of combat.heroes()) {
-      if (!h.critOpen || h.critTaken || h.hp <= 0) continue;
+      if (h.hp <= 0) continue;
       const s = b.spot(h.id);
-      // El rombo va sobre la cabeza: se cuenta también un poco por encima.
-      if (s && p.x >= s.x - 6 && p.x <= s.x + s.w + 6 && p.y >= s.y - 16 && p.y <= s.y + s.h)
+      if (s && p.x >= s.x - 4 && p.x <= s.x + s.w + 4 && p.y >= s.y - 8 && p.y <= s.y + s.h)
         return h.id;
     }
     return null;
@@ -468,13 +618,6 @@ export function BossFight({ fight, game, onClose, onResult }: Props) {
     [],
   );
 
-  const takeCrit = (id: string) => {
-    if (order({ who: id, kind: 'crit' })) {
-      audio.play('coin', 0.6);
-      haptic('thud');
-    }
-  };
-
   const order = (o: Parameters<CombatRun['order']>[0]) => {
     if (!playing) return false;
     const ok = combatRef.current?.order(o) ?? false;
@@ -483,6 +626,22 @@ export function BossFight({ fight, game, onClose, onResult }: Props) {
       setParty(crewOf(combatRef.current!, fight));
     }
     return ok;
+  };
+
+  /** Uno de los dos botones (T3.3): contra lo que toca (el sugerido) y se suelta al héroe. */
+  const act = (id: string, a: ActView) => {
+    const to = a.to ? { to: a.to } : {};
+    const ok =
+      a.kind === 'ataque'
+        ? order({ who: id, kind: 'skill', ...to })
+        : order({ who: id, kind: 'respond', ...to });
+    if (ok) {
+      if (a.now) {
+        audio.play('coin', 0.6);
+        haptic('thud');
+      }
+      setChosen(null);
+    }
   };
 
   // Arrastrar un héroe hasta un enemigo: ese es su blanco.
@@ -522,6 +681,22 @@ export function BossFight({ fight, game, onClose, onResult }: Props) {
     });
   }, [phase, game, run]);
 
+  // La línea de qué hacer con el elegido (T3.3).
+  const hint = useMemo(() => {
+    const h = chosen ? party.find((x) => x.id === chosen) : null;
+    const atk = h?.acts?.find((a) => a.kind === 'ataque');
+    const resp = h?.acts?.find((a) => a.kind === 'respuesta');
+    if (!h || !resp) return null;
+    const foe = resp.now && resp.to ? foes.find((f) => f.id === resp.to) : null;
+    return foe
+      ? t('peleas.elegido.para', { nombre: h.name, respuesta: resp.name, enemigo: foe.name })
+      : t('peleas.elegido.linea', {
+          nombre: h.name,
+          respuesta: resp.name,
+          ataque: atk?.name ?? '',
+        });
+  }, [chosen, party, foes]);
+
   const controls = sim && phase === 'fight' && (
     <FightControls
       replay={!live}
@@ -530,14 +705,9 @@ export function BossFight({ fight, game, onClose, onResult }: Props) {
       paused={paused}
       onPause={!live ? () => setPaused((p) => !p) : undefined}
       auto={auto}
-      onAuto={() => {
-        // «Que se las apañen»: el resto, sin órdenes y a ×2 (con «Saltar» al lado).
-        setAuto(true);
-        setSpeed(2);
-        setChosen(null);
-      }}
+      onAuto={onAuto ? () => onAuto(!auto) : undefined}
       onSkip={() => skipRef.current()}
-      help={playing ? t('paneles.bossfight.arrastra_a_un_heroe') : undefined}
+      help={playing ? t('peleas.elegido.ayuda') : undefined}
     />
   );
   const banner = fight.foe
@@ -555,26 +725,43 @@ export function BossFight({ fight, game, onClose, onResult }: Props) {
       <FoeBar foes={foes} thumb={sim ? thumb : undefined} eyebrow={where}>
         {wide && controls}
       </FoeBar>
-      <div class="fight-stage">
+      <div class="fight-stage" ref={stage}>
         <canvas
           ref={canvas}
           class={`fight-canvas ${chosen ? 'is-aiming' : ''}`}
           onPointerDown={(e) => {
             if (!playing) return;
-            // Tocar a un héroe con su ocasión de crítico: entra.
-            const hero = chanceAt(e.clientX, e.clientY);
-            if (hero) return takeCrit(hero);
+            // Tocar a un héroe en la escena lo elige (cámara lenta); con uno elegido, tocar a un
+            // enemigo le manda a por él, y tocar fuera lo suelta (T3.3).
+            const hero = heroAt(e.clientX, e.clientY);
+            if (hero) return setChosen(chosen === hero ? null : hero);
             if (!chosen) return;
             const to = foeAt(e.clientX, e.clientY);
-            if (to) {
-              order({ who: chosen, kind: 'target', to });
-              setChosen(null);
-            }
+            if (to) order({ who: chosen, kind: 'target', to });
+            setChosen(null);
           }}
         />
         {phase === 'banner' && (
           <p class={`fight-banner ${won ? 'is-won' : 'is-lost'}`} role="status">
             {banner}
+          </p>
+        )}
+        {slow && playing && phase === 'fight' && (
+          <>
+            <span class="fight-slow" aria-hidden="true" />
+            <span class="fight-slow-tag" aria-hidden="true">
+              {t('peleas.elegido.lenta')}
+            </span>
+            {hint && (
+              <p class="fight-hint" role="status">
+                {hint}
+              </p>
+            )}
+          </>
+        )}
+        {rotulo && phase === 'fight' && (
+          <p class="fight-rotulo" role="status">
+            {rotulo}
           </p>
         )}
         {alerta && phase === 'fight' && (
@@ -600,16 +787,10 @@ export function BossFight({ fight, game, onClose, onResult }: Props) {
             playing={playing}
             chosen={chosen}
             tag={!live ? t('paneles.pelea.repeticion') : undefined}
-            onCrit={takeCrit}
             onSkill={(id) => order({ who: id, kind: 'skill' })}
+            onAct={act}
             onPick={(id) => setChosen(chosen === id ? null : id)}
             onPress={(id) => (drag.current = id)}
-            warn={warn && phase === 'fight'}
-            onCover={() => {
-              const first = party.find((h) => !h.down);
-              if (first) order({ who: first.id, kind: 'cover' });
-              setWarn(false);
-            }}
           />
         </div>
       )}

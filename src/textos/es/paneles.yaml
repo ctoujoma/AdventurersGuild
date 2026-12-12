@@ -678,8 +678,6 @@ pelea:
   atajo_pausa: "Pausa (Espacio)"
   atajo_velocidad: "Velocidad ×{n} (tecla {n})"
   atajo_saltar: "Saltar al final (S)"
-  # En directo, tras «Que se las apañen»: se ve el resto a ×2.
-  se_las_apanan: "Se las apañan"
   saltar: "Saltar"
   ayuda: "Cómo se juega"
   # Sobre las tarjetas en las repeticiones (no se tocan).

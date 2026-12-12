@@ -24,6 +24,14 @@ import type { Place } from './people';
 import { RaidFx, type FxKind } from './raidFx';
 import type { View } from './view3d';
 import { isBeta } from '../../core/motor/beta';
+import {
+  choiceRings,
+  drawAro,
+  drawTele,
+  planIntents,
+  type Body,
+  type FoeIntent,
+} from '../intenciones';
 
 type HitStep = Extract<RaidEntry, { kind: 'hit' }>;
 type FallStep = Extract<RaidEntry, { kind: 'down' }>;
@@ -158,6 +166,13 @@ export class RaidShow {
   /** Está avisando de su golpe fuerte, y si los nuestros ya se han cubierto. */
   private warned = false;
   private covered = false;
+  /** En directo, con Beta (T3.3): el héroe elegido (su aro y los de sus blancos). */
+  chosen: string | null = null;
+  /**
+   * Lo que se ve de las intenciones en este fotograma (T3.3), en píxeles del mundo: las dos más
+   * próximas (para los iconos de encima, `RaidHud`) y los héroes a por quienes van.
+   */
+  intents: { shown: FoeIntent[]; aimed: Body[] } = { shown: [], aimed: [] };
 
   constructor(
     private plan: RaidPlan,
@@ -231,6 +246,12 @@ export class RaidShow {
   health(id: string): { hp: number; max: number } | null {
     const max = this.max.get(id);
     return max ? { hp: this.hp.get(id) ?? max, max } : null;
+  }
+
+  /** Dónde está alguien (sus pies, en el mundo), o null si no se le ve o ha caído. */
+  spotOf(id: string): { x: number; y: number } | null {
+    const w = this.crowd.where(id);
+    return w && !w.down ? { x: w.x, y: w.y } : null;
   }
 
   /** En directo: suelta a un héroe en una sala (va corriendo y se queda allí). */
@@ -441,6 +462,7 @@ export class RaidShow {
       ctx.fillRect(x, y, 1, 5);
     }
     this.drawLeader(ctx, px, py);
+    if (isBeta() && this.live?.choices) this.drawIntents(ctx, px, py);
     this.fx.draw(ctx, px, py);
     // Los números de daño (y de cura) suben y se apagan.
     this.floats = this.floats.filter((f) => this.t - f.t0 < FLOAT_LIFE * RAID_SPEED);
@@ -464,6 +486,51 @@ export class RaidShow {
       const a = this.lock.area;
       bar((a.x0 + a.x1) / 2, floorY(a.floor) - 70, (this.t - this.lock.t0) / this.lock.dur, P.gold);
     }
+  }
+
+  /**
+   * T3.3 (con Beta): lo de la intención en el suelo de cada sala (siempre rojo y al píxel: la
+   * telegrafía de las dos más próximas y la diana) y el aro del elegido y los de sus blancos (los
+   * bandidos no invocan). Los iconos van encima, en HTML (`RaidHud`), con `intents`.
+   */
+  private drawIntents(ctx: CanvasRenderingContext2D, px: number, py: number): void {
+    const live = this.live!;
+    if (live.result) {
+      this.intents = { shown: [], aimed: [] };
+      return;
+    }
+    const body = (id: string): Body | null => {
+      const u = live.unit(id);
+      const w = this.crowd.where(id);
+      if (!u || !w || w.down || u.down || u.gone || u.hp <= 0) return null;
+      return { id, x: w.x, feet: w.y, top: w.y - 27, half: 6 };
+    };
+    const heroes = live
+      .defs()
+      .map((d) => body(d.id))
+      .filter((b): b is Body => !!b);
+    const foes: FoeIntent[] = [];
+    for (const b of live.bands()) {
+      const bd = b.intent ? body(b.id) : null;
+      if (bd) foes.push({ body: bd, intent: b.intent! });
+    }
+    const plan = planIntents(foes, heroes);
+    this.intents = { shown: plan.shown, aimed: plan.aimed };
+    ctx.save();
+    ctx.translate(Math.round(-px), Math.round(-py));
+    drawTele(ctx, plan.tele, this.t);
+    const who = this.chosen;
+    const ch = who ? live.choices?.(who) : undefined;
+    if (who && ch) {
+      const me = body(who);
+      if (me) drawAro(ctx, me.x, me.feet, 7, '#feae34', false);
+      const rings = choiceRings(ch, (id) => live.unit(id)?.intent);
+      rings.ids.forEach((id, k) => {
+        const bd = body(id);
+        if (bd && id !== who) drawAro(ctx, bd.x, bd.feet, 7, rings.color, k > 0);
+      });
+    }
+    ctx.restore();
   }
 
   /**

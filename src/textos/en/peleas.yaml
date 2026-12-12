@@ -142,3 +142,20 @@ auto:
   nombre: "Auto"
   texto: "The fight plays itself with each hero's tactics, without pauses or slow motion. Touching a hero still puts you in charge of them."
   marca: "Auto"
+# La intención en la barra de arriba y en las tarjetas (T3.3): a por quién va y cuánto falta.
+intencion:
+  a_uno: "at {quien} · {s} s"
+  a_todos: "at everyone · {s} s"
+  a_si: "{s} s"
+  va_a: "at {quien}"
+  fase: "phase {n}"
+  no_llega: "Out of reach"
+  recarga: "{s} s"
+  blanco: "{s} s"
+  critico: "critical"
+  ahora: "now!"
+elegido:
+  lenta: "Slow motion ×0.3 · tap outside to resume"
+  linea: "{nombre}: tap {respuesta} or {ataque}, or an enemy to go after them."
+  para: "{nombre}: {respuesta} stops {enemigo}'s move (already marked). Tap an enemy to change who they go after."
+  ayuda: "Tap a hero to slow things down and choose. Each enemy shows what it is about to do, in its colour: the button of the same colour stops it. Drag a hero onto an enemy to send them after it."

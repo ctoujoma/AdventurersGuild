@@ -1,12 +1,14 @@
 /**
  * La cara común de las peleas (T1.2, maquetas aprobadas): arriba, los enemigos con su vida (un
  * recorte de su propio dibujo, el nombre, la vida con el trozo recién perdido en blanco y el
- * hueco de la intención, que llega en F3); y los mandos (×1/×2, «Que se las apañen», «Saltar»;
+ * hueco de la intención, que llega en F3); y los mandos (×1/×2, «Auto», «Saltar»;
  * en las repeticiones, pausa y ×4). Vale igual para el jefe, el visor y el asalto. Las tarjetas de
  * los nuestros, abajo, son `FightCrew`.
  */
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Icon } from './icons';
+import type { IntentView } from './intenciones';
+import { IntentRing } from './PixIcon';
 import { t } from '../textos';
 
 /** Un enemigo en la barra de arriba. */
@@ -23,6 +25,12 @@ export interface FoeChip {
   tag?: string;
   /** El grande (el jefe): ficha ancha, con las cifras y el hueco de la intención. */
   big?: boolean;
+  /**
+   * Con Beta (T3.3): su intención (en el grande, icono, nombre y a por quién; en los pequeños,
+   * solo el icono con los segundos) y las marcas de sus fases en la vida (con la chapa de la que va).
+   */
+  intent?: IntentView;
+  phase?: { marks: number[]; badge?: string };
 }
 
 interface BarProps {
@@ -89,11 +97,13 @@ export function FoeBar({ foes, thumb, eyebrow, title, banner, children }: BarPro
             )}
             <span class="fchip-body" aria-hidden="true">
               <span class="fchip-name">
+                {/* La chapa de la fase, delante: si el nombre no cabe, se corta él. */}
+                {f.phase?.badge && <span class="fchip-fase">{f.phase.badge}</span>}
                 {f.name}
                 {f.tag && <small> · {f.tag}</small>}
               </span>
               <span class="fchip-row">
-                <Life hp={f.hp} foe />
+                <Life hp={f.hp} foe marks={f.phase?.marks} />
                 {f.big && f.now !== undefined && f.max !== undefined && (
                   <span class="fchip-num">
                     {t('paneles.pelea.cifra', { n: Math.ceil(f.now), max: f.max })}
@@ -101,8 +111,42 @@ export function FoeBar({ foes, thumb, eyebrow, title, banner, children }: BarPro
                 )}
               </span>
             </span>
-            {/* El hueco de la intención (F3): todavía vacío. */}
-            {f.big && <i class="fchip-intent" aria-hidden="true" />}
+            {f.intent && !f.down ? (
+              f.big ? (
+                <span
+                  class={`fintent ${f.intent.broken ? 'is-broken' : ''} ${f.intent.plain ? 'is-plain' : ''}`}
+                  style={{ '--c': f.intent.color }}
+                >
+                  <IntentRing
+                    icon={f.intent.icon}
+                    color={f.intent.color}
+                    frac={f.intent.frac}
+                    secs={f.intent.plain ? undefined : f.intent.secs}
+                    broken={!!f.intent.broken}
+                    plain={f.intent.plain}
+                  />
+                  <span>
+                    <b>{f.intent.name}</b>
+                    {f.intent.sub && <small>{f.intent.sub}</small>}
+                  </span>
+                </span>
+              ) : (
+                <span class="fintent-mini" title={`${f.intent.name} · ${f.intent.sub}`}>
+                  <IntentRing
+                    icon={f.intent.icon}
+                    color={f.intent.color}
+                    frac={f.intent.frac}
+                    secs={f.intent.plain ? undefined : f.intent.secs}
+                    broken={!!f.intent.broken}
+                    plain={f.intent.plain}
+                    size={28}
+                  />
+                </span>
+              )
+            ) : (
+              // El hueco de la intención (sin fichas de enemigo: las peleas de antes).
+              f.big && <i class="fchip-intent" aria-hidden="true" />
+            )}
           </li>
         ))}
       </ul>
@@ -111,25 +155,41 @@ export function FoeBar({ foes, thumb, eyebrow, title, banner, children }: BarPro
   );
 }
 
-/** Una barra de vida con el trozo recién perdido en blanco (se va apagando detrás). */
-export function Life({ hp, foe, low }: { hp: number; foe?: boolean; low?: boolean }) {
+/**
+ * Una barra de vida con el trozo recién perdido en blanco (se va apagando detrás). `marks`: las
+ * fases de un jefe (partes de la vida), marcadas desde el principio (T3.3).
+ */
+export function Life({
+  hp,
+  foe,
+  low,
+  marks,
+}: {
+  hp: number;
+  foe?: boolean;
+  low?: boolean;
+  marks?: number[];
+}) {
   const w = `${Math.max(0, Math.min(1, hp)) * 100}%`;
   return (
     <span class={`fvida ${foe ? 'is-foe' : ''} ${low ? 'is-low' : ''}`}>
       <s style={{ width: w }} />
       <i style={{ width: w }} />
+      {marks?.map((m) => (
+        <b key={m} class="fvida-fase" style={{ left: `${m * 100}%` }} />
+      ))}
     </span>
   );
 }
 
 interface CtrlProps {
-  /** Repetición (pausa, ×4 y «Saltar») o pelea en directo («Que se las apañen» y «Saltar»). */
+  /** Repetición (pausa, ×4 y «Saltar») o pelea en directo («Auto» y «Saltar»). */
   replay: boolean;
   speed: number;
   onSpeed: (n: number) => void;
   paused?: boolean;
   onPause?: () => void;
-  /** En directo: ya se las apañan solos (se ve el resto a ×2). */
+  /** En directo: el interruptor «Auto» (encendido o no). */
   auto?: boolean;
   onAuto?: () => void;
   onSkip: () => void;
@@ -138,8 +198,8 @@ interface CtrlProps {
 }
 
 /**
- * Los mandos (usuario, 7 de diciembre): en directo, ×1/×2, «Que se las apañen» (deja ver el resto
- * a ×2) y «Saltar» al lado; en las repeticiones, pausa, ×1/×2/×4 y «Saltar». En escritorio,
+ * Los mandos (usuario, 7 de diciembre): en directo, ×1/×2, «Auto» (T3.3; antes, «Que se las
+ * apañen») y «Saltar» al lado; en las repeticiones, pausa, ×1/×2/×4 y «Saltar». En escritorio,
  * Espacio pausa, 1/2 (y 4) cambian la velocidad y S salta.
  */
 export function FightControls({
@@ -202,8 +262,15 @@ export function FightControls({
         ))}
       </span>
       {!replay && onAuto && (
-        <button class="btn btn-wood" aria-pressed={!!auto} disabled={auto} onClick={onAuto}>
-          {auto ? t('paneles.pelea.se_las_apanan') : t('paneles.bossfight.que_se_las_apanen')}
+        // «Auto» (usuario, 12 de diciembre): la pelea se juega sola con las tácticas, sin pausas
+        // ni cámara lenta; tocar a un héroe sigue valiendo. Se recuerda (ajuste `auto`).
+        <button
+          class="btn btn-wood fctl-auto"
+          aria-pressed={!!auto}
+          title={t('peleas.auto.texto')}
+          onClick={onAuto}
+        >
+          {t('peleas.auto.nombre')}
         </button>
       )}
       <button class="btn btn-wood" title={t('paneles.pelea.atajo_saltar')} onClick={onSkip}>

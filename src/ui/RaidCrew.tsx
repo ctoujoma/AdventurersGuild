@@ -5,10 +5,12 @@
  * arrastra la vista, con «Mirar libre» y «Seguir la pelea»; si hay otra pelea a la vez, una
  * ventanita con ella. Las tarjetas de los nuestros (`FightCrew`) no tapan la taberna: en
  * escritorio van en la columna de la izquierda y en el móvil, en una fila baja en lugar de las
- * pestañas. Tocar una tarjeta coge el crítico si lo tiene abierto y, si no, lanza la habilidad;
- * para moverlos se les arrastra en la escena a una sala; tocar a un bandido, a por él.
+ * pestañas. Con Beta (T3.3): cada bandido enseña su intención (en la barra y, las dos más próximas,
+ * en la escena) y cada tarjeta lleva sus dos botones (ataque y respuesta); tocar a uno de los
+ * nuestros (la tarjeta o en la escena) lo elige, a cámara lenta salvo con «Auto». Para moverlos se
+ * les arrastra en la escena a una sala; tocar a un bandido, a por él.
  */
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { bufferCanvas } from '../art/canvas';
 import { renderPortrait } from '../art/portraits/portrait';
 import { isLeader } from '../core/assault';
@@ -16,6 +18,10 @@ import type { GameState } from '../core/model';
 import { BANDIT_TYPES, banditLook } from '../world/battle';
 import { FightCrew, crewCard, type CrewCard } from './FightCrew';
 import { FightControls, FoeBar, type FoeChip } from './FightHud';
+import { actsOf, autoNow, brokenNow, intentView, targetedBy, type ActView } from './intenciones';
+import { IntentOverlay, type BadgeAt, type FlagAt } from './IntentOverlay';
+import { FAMILY_HEX } from '../art/intenciones';
+import { MOVES } from '../core/movimientos';
 import type { GameScene } from './SceneView';
 import { heroFrame, lookOf, marksOf } from './view';
 import { roomName } from './works';
@@ -27,7 +33,8 @@ type SceneRef = { current: GameScene | null };
 interface RaidView {
   crew: CrewCard[];
   foes: FoeChip[];
-  warn: boolean;
+  /** El elegido (T3.3). */
+  chosen: string | null;
   /** Cómo ha acabado (si ha acabado). */
   end: string | null;
   /** Las peleas de ahora (la que se sigue, primero), con quién pelea en cada una. */
@@ -39,7 +46,7 @@ interface RaidView {
 const EMPTY: RaidView = {
   crew: [],
   foes: [],
-  warn: false,
+  chosen: null,
   end: null,
   fights: [],
   follow: true,
@@ -62,12 +69,27 @@ function useRaid(game: GameState, scene: SceneRef): RaidView {
           : r.stolen > 0
             ? t('paneles.raidcrew.se_escapan_con_monedas', { stolen: r.stolen })
             : t('paneles.raidcrew.se_escapan_pero_sin');
+      // Con el motor nuevo (T3.3): los dos botones, el blanco de cada intención y la marca «Auto».
+      const bands = live.bands();
+      const aimed = live.choices ? targetedBy(bands) : null;
+      const ai = live.choices
+        ? autoNow(
+            live.log,
+            live.t,
+            (e) => e.t,
+            (id) => !!live.touched?.(id),
+          )
+        : null;
       const crew = live
         .defs()
         .filter((d) => !d.worker)
         .map((d) => {
           const h = game.heroes.find((x) => x.id === d.id);
+          const ch = live.choices?.(d.id);
+          const aim = aimed?.get(d.id);
           return crewCard(d, {
+            ...(ch ? { acts: actsOf(d, ch, bands, !!ai?.has(d.id)) } : {}),
+            ...(aim ? { aimed: { color: aim.color, icon: aim.icon, secs: aim.secs } } : {}),
             name: h?.name.split(' ')[0] ?? d.id,
             look: h ? lookOf(h) : undefined,
             marks: h ? marksOf(h) : undefined,
@@ -76,12 +98,20 @@ function useRaid(game: GameState, scene: SceneRef): RaidView {
             moving: !!d.to,
           });
         });
-      const foes = live.bands().map((b) => ({
+      const heroName = (id: string) =>
+        game.heroes.find((x) => x.id === id)?.name.split(' ')[0] ?? id;
+      const foes = bands.map((b) => ({
         id: b.id,
-        name: isLeader(b) ? t('paneles.pelea.cabecilla') : t('paneles.pelea.bandido'),
+        // Con Beta, cada uno por su tipo (matón, arquero, ganzúa, cabecilla).
+        name: b.foe
+          ? t(`peleas.bandidos.${b.foe}`)
+          : isLeader(b)
+            ? t('paneles.pelea.cabecilla')
+            : t('paneles.pelea.bandido'),
         hp: Math.max(0, b.hp) / b.max,
         down: b.down || b.gone || b.hp <= 0,
         tag: b.gold > 0 ? t('paneles.pelea.saco', { n: b.gold }) : undefined,
+        ...(live.choices && !b.down && !b.gone ? { intent: intentView(b, heroName) } : {}),
       }));
       // Las peleas de ahora, con la que sigue la cámara (la preferida, si sigue) delante.
       const all = show.brawls();
@@ -93,7 +123,7 @@ function useRaid(game: GameState, scene: SceneRef): RaidView {
       setView({
         crew,
         foes,
-        warn: show.warning,
+        chosen: s.raidChosen,
         end,
         fights,
         follow: s.raidFollow,
@@ -136,11 +166,13 @@ interface Props {
   scene: SceneRef;
   /** Escritorio (los mandos arriba; las tarjetas, en la columna de la izquierda). */
   wide: boolean;
+  /** El interruptor «Auto» (T3.3, ajuste `auto`). */
+  auto?: boolean;
+  onAuto?: (on: boolean) => void;
 }
 
-/** Los mandos del asalto: ×1/×2, «Que se las apañen» (sin órdenes y a ×2) y «Saltar». */
-function RaidControls({ scene, view }: { scene: SceneRef; view: RaidView }) {
-  const [auto, setAuto] = useState(false);
+/** Los mandos del asalto: ×1/×2, «Auto» (T3.3: sin cámara lenta; se recuerda) y «Saltar». */
+function RaidControls({ scene, view, auto, onAuto }: { view: RaidView } & Props) {
   return (
     <FightControls
       replay={false}
@@ -149,10 +181,7 @@ function RaidControls({ scene, view }: { scene: SceneRef; view: RaidView }) {
         if (scene.current) scene.current.raidSpeed = n;
       }}
       auto={auto}
-      onAuto={() => {
-        setAuto(true);
-        if (scene.current) scene.current.raidSpeed = 2;
-      }}
+      onAuto={onAuto ? () => onAuto(!auto) : undefined}
       onSkip={() => scene.current?.skipRaid()}
       help={t('paneles.raidcrew.arrastra_a_los_tuyos')}
     />
@@ -160,21 +189,29 @@ function RaidControls({ scene, view }: { scene: SceneRef; view: RaidView }) {
 }
 
 /** Lo de encima de la escena: el cartel con los bandidos, la cámara y la otra pelea. */
-export function RaidHud({ game, scene, wide }: Props) {
+export function RaidHud({ game, scene, wide, auto, onAuto }: Props) {
   const view = useRaid(game, scene);
   const thumb = useMemo(() => banditThumb(scene), [scene]);
+  const [marks, setMarks] = useState<HTMLElement | null>(null);
+  useIntentBadges(game, scene, wide, marks);
+  useEffect(() => {
+    if (scene.current) scene.current.raidAuto = !!auto;
+  }, [auto, scene]);
   if (!view.foes.length) return null;
   const s = () => scene.current;
   const [now, other] = view.fights;
   const band = game.raid ? tx(game.raid.band) : '';
   return (
     <div class="raid-hud">
+      <div class="raid-marks" aria-hidden="true" ref={setMarks} />
       <FoeBar
         foes={view.foes}
         thumb={thumb}
         banner={view.end ?? t('paneles.pelea.asalto', { banda: band })}
       >
-        {wide && !view.end && <RaidControls scene={scene} view={view} />}
+        {wide && !view.end && (
+          <RaidControls game={game} scene={scene} wide view={view} auto={auto} onAuto={onAuto} />
+        )}
       </FoeBar>
       {!view.end && other && (
         // La ventanita de la otra pelea: quién pelea allí, con su vida, y «Ver esa».
@@ -232,24 +269,115 @@ export function RaidHud({ game, scene, wide }: Props) {
 }
 
 /** Las tarjetas de los nuestros: en columna (escritorio) o en fila baja (móvil, con los mandos). */
-export function RaidCards({ game, scene, wide }: Props) {
+export function RaidCards({ game, scene, wide, auto, onAuto }: Props) {
   const view = useRaid(game, scene);
   if (!view.crew.length) return null;
   const raid = () => scene.current?.liveRaid;
+  const v2 = view.crew.some((h) => h.acts);
+  /** Uno de los dos botones (T3.3): contra lo que toca y se suelta al héroe. */
+  const act = (id: string, a: ActView) => {
+    const live = raid()?.live;
+    const to = a.to ? { to: a.to } : {};
+    const ok =
+      a.kind === 'ataque'
+        ? live?.order({ kind: 'skill', who: id, ...to })
+        : live?.order({ kind: 'respond', who: id, ...to });
+    if (ok && scene.current) scene.current.raidChosen = null;
+  };
   return (
     <div class={`raid-tira ${wide ? 'is-column' : 'is-row'}`}>
-      {!wide && !view.end && <RaidControls scene={scene} view={view} />}
+      {!wide && !view.end && (
+        <RaidControls
+          game={game}
+          scene={scene}
+          wide={wide}
+          view={view}
+          auto={auto}
+          onAuto={onAuto}
+        />
+      )}
       <FightCrew
         crew={view.crew}
         label={t('paneles.raidcrew.los_que_defienden_la')}
         playing={!view.end}
         column={wide}
-        onCrit={(id) => raid()?.tap(id)}
-        onPick={(id) => raid()?.tap(id)}
+        chosen={view.chosen}
+        onPick={(id) => {
+          // Con Beta, tocar la tarjeta lo elige (cámara lenta); si no, crítico o habilidad.
+          const sc = scene.current;
+          if (v2 && sc) sc.raidChosen = sc.raidChosen === id ? null : id;
+          else raid()?.tap(id);
+        }}
         onSkill={(id) => raid()?.live?.order({ kind: 'skill', who: id })}
-        warn={view.warn}
-        onCover={() => raid()?.cover()}
+        onAct={act}
       />
     </div>
   );
+}
+
+/**
+ * Los iconos de la intención sobre la escena del asalto (T3.3): los de las dos más próximas, la
+ * diana sobre el blanco y «¡Parada!», en HTML encima de la escena y a cada fotograma.
+ */
+function useIntentBadges(
+  game: GameState,
+  scene: SceneRef,
+  wide: boolean,
+  root: HTMLElement | null,
+): void {
+  const wideRef = useRef(wide);
+  wideRef.current = wide;
+  useEffect(() => {
+    if (!root) return;
+    const overlay = new IntentOverlay(root, () => !wideRef.current);
+    let raf = 0;
+    const heroName = (id: string) => game.heroes.find((x) => x.id === id)?.name.split(' ')[0] ?? id;
+    const frame = () => {
+      raf = requestAnimationFrame(frame);
+      const s = scene.current;
+      const show = s?.liveRaid;
+      const live = show?.live;
+      if (!s || !show || !live?.choices || live.result) return overlay.clear();
+      const badges: BadgeAt[] = [];
+      for (const f of show.intents.shown) {
+        const u = live.unit(f.body.id);
+        const view = u ? intentView(u, heroName) : undefined;
+        const p = s.screenOf(f.body.x, f.body.top);
+        if (view) badges.push({ key: f.body.id, x: p.x, y: p.y, view });
+      }
+      const flags: FlagAt[] = [];
+      for (const h of show.intents.aimed) {
+        const by = show.intents.shown.find((f) => f.intent.to[0] === h.id);
+        const p = s.screenOf(h.x, h.top - 1);
+        flags.push({
+          key: `d${h.id}`,
+          kind: 'diana',
+          x: p.x,
+          y: p.y,
+          color: FAMILY_HEX[by ? MOVES[by.intent.move].family : 'uno'],
+          icon: 'debil',
+        });
+      }
+      for (const [id, br] of brokenNow(live.log, live.t, (e) => e.t)) {
+        const u = live.unit(id);
+        const w = u ? show.spotOf(id) : null;
+        if (!w) continue;
+        const p = s.screenOf(w.x, w.y - 30);
+        flags.push({
+          key: `r${id}`,
+          kind: 'roto',
+          x: p.x,
+          y: p.y,
+          color: FAMILY_HEX[MOVES[br.move].family],
+          text: t(`peleas.respuesta.${br.how}`),
+        });
+      }
+      overlay.update(badges, flags);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(raf);
+      overlay.clear();
+    };
+  }, [game, scene, root]);
 }
