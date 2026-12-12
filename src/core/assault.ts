@@ -291,7 +291,7 @@ export const banditCount = (strength: number, roll = 0.5) =>
 export const banditType = (i: number): FoeId =>
   i ? BANDIT_KINDS[(i - 1) % BANDIT_KINDS.length]! : 'cabecilla';
 /** Los tipos de los que no mandan, por turno. */
-export const BANDIT_KINDS: readonly FoeId[] = ['maton'];
+export const BANDIT_KINDS: readonly FoeId[] = ['maton', 'arquero', 'ganzua'];
 
 /** El cabecilla de la banda (el de antes, por su golpe fuerte; desde T3.1, por su ficha). */
 export const isLeader = (u: FightUnit) => u.special !== undefined || u.foe === 'cabecilla';

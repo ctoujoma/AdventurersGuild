@@ -236,20 +236,27 @@ export function packUnits(
   const fd = T.v2 ? foeDef(id) : undefined;
   const mid = minionFoe(who.minion ?? b.minion);
   const md = T.v2 ? foeDef(mid) : undefined;
-  const out: Unit[] = Array.from({ length: n }, (_, i) => ({
-    id: i ? `jefe-${i}` : 'jefe',
-    side: 'e' as const,
-    name: b.name,
-    kind: 'jefe' as const,
-    max: Math.max(1, Math.round(((fd ? hp * fd.vida : hp) * keep) / n)),
-    hp: 0,
-    atk: ((fd ? atk * fd.golpe : atk) * keep * (n > 1 ? PACK_ATK : 1)) / n,
-    def: T.def + (fd?.defensa ?? 0),
-    every: 1.8 * (fd?.ritmo ?? 1),
-    // (Que no peguen todos a la vez.)
-    cool: 1.5 + i * 0.35,
-    ...(fd ? withFoe(id, fd) : { special: 8 }),
-  }));
+  const out: Unit[] = Array.from({ length: n }, (_, i) => {
+    // Una banda (contrabandistas, saqueadores): cada uno con la ficha de su tipo, por turno.
+    const uid = fd?.banda ? fd.banda[i % fd.banda.length]! : id;
+    const ud = fd?.banda ? foeDef(uid)! : fd;
+    const vida = fd && ud ? fd.vida * (ud === fd ? 1 : ud.vida) : 1;
+    const golpe = fd && ud ? fd.golpe * (ud === fd ? 1 : ud.golpe) : 1;
+    return {
+      id: i ? `jefe-${i}` : 'jefe',
+      side: 'e' as const,
+      name: b.name,
+      kind: 'jefe' as const,
+      max: Math.max(1, Math.round(((fd ? hp * vida : hp) * keep) / n)),
+      hp: 0,
+      atk: ((fd ? atk * golpe : atk) * keep * (n > 1 ? PACK_ATK : 1)) / n,
+      def: T.def + (ud?.defensa ?? 0),
+      every: 1.8 * (ud?.ritmo ?? 1),
+      // (Que no peguen todos a la vez.)
+      cool: 1.5 + i * 0.35,
+      ...(ud ? withFoe(uid as FoeId, ud) : { special: 8 }),
+    };
+  });
   for (let i = 0; i < m; i++)
     out.push({
       id: `esbirro-${i}`,

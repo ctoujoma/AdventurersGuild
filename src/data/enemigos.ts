@@ -67,78 +67,159 @@ export interface FoeDef {
   moves: readonly MoveUse[];
   prefer: Prefer;
   fx?: FoeFx;
+  /**
+   * Una banda (las de las expediciones): cada uno de los que se ven lleva, por turno, la ficha de
+   * uno de estos tipos (sus cifras, por las de la banda; sus movimientos, los suyos).
+   */
+  banda?: readonly string[];
   /** Los jefes: sus fases, de más vida a menos (la primera, con `moves`, no va aquí). */
   fases?: readonly FoePhase[];
 }
 
 /** El golpe fuerte de siempre (a todos, con aviso): lo que hacían todos los jefes hasta T3.1. */
 const BARRIDO: MoveUse = { id: 'barrido' };
+/** Movimientos con su nombre propio (el de la ficha; la regla es la del repertorio). */
+const ALIENTO: MoveUse = { id: 'barrido', name: 'aliento' };
+const LAMENTO: MoveUse = { id: 'barrido', name: 'lamento' };
+const OLA: MoveUse = { id: 'barrido', name: 'ola' };
+const ZARPAZO: MoveUse = { id: 'barrido', name: 'zarpazo' };
+const EMBESTIDA: MoveUse = { id: 'carga', name: 'embestida' };
+const DENTELLADA: MoveUse = { id: 'carga', name: 'dentellada' };
+const ABRAZO: MoveUse = { id: 'agarre', name: 'abrazo' };
+const MORDISCO: MoveUse = { id: 'veneno', name: 'mordisco' };
+const REGENERA: MoveUse = { id: 'cura', name: 'regenera' };
+const LEVANTA = (max: number): MoveUse => ({ id: 'invocar', name: 'levanta', max });
+const FURIA: MoveUse = { id: 'furia' };
 
-const jefe = (kin: Kin, vida = 1): FoeDef => ({
+/** Uno con sus cifras de serie (1) y lo que se le cambia. */
+const def = (kin: Kin, moves: readonly MoveUse[], more: Partial<FoeDef> = {}): FoeDef => ({
   kin,
-  vida,
+  vida: 1,
   golpe: 1,
-  moves: [BARRIDO],
+  moves,
   prefer: 'delante',
+  ...more,
 });
-const esbirro = (kin: Kin): FoeDef => ({ kin, vida: 1, golpe: 1, moves: [], prefer: 'delante' });
 
 /** Las fichas, por id (el que lleva cada unidad en `FightUnit.foe`). */
 export const FOES = {
-  // ---- Jefes de historia (`data/bosses.ts`) ----
-  bestia: jefe('bestia'),
-  ahogado: jefe('muerto', 0.65),
-  sierpe: jefe('alimana'),
-  jabali: jefe('bestia'),
-  reina: jefe('muerto', 0.65),
-  dragona: jefe('dragon'),
+  // ---- Jefes de historia (`data/bosses.ts`; propuesta §3.2): cada uno con lo suyo y una fase a
+  // media vida. Los que traen esbirros, con menos vida (como antes de T3.1).
+  bestia: def('bestia', [ZARPAZO, DENTELLADA], {
+    vida: 0.97,
+    golpe: 0.97,
+    fases: [{ at: 0.5, name: 'enfurecida', moves: [ZARPAZO, FURIA] }],
+  }),
+  ahogado: def('muerto', [OLA, { id: 'agarre' }], {
+    vida: 0.65,
+    fases: [{ at: 0.5, name: 'al_fondo', moves: [{ id: 'agarre' }, LEVANTA(2)] }],
+  }),
+  sierpe: def('alimana', [BARRIDO, { id: 'veneno' }], {
+    fases: [{ at: 0.5, name: 'muda', moves: [{ id: 'veneno' }, { id: 'barrera', name: 'muda' }] }],
+  }),
+  jabali: def('bestia', [EMBESTIDA, BARRIDO], {
+    vida: 0.98,
+    golpe: 0.98,
+    fases: [{ at: 0.5, name: 'ceniza', moves: [EMBESTIDA, FURIA] }],
+  }),
+  reina: def('muerto', [LAMENTO, LEVANTA(3)], {
+    vida: 0.663,
+    golpe: 1.02,
+    fases: [{ at: 0.5, name: 'cripta', moves: [LAMENTO, { id: 'conjuro' }] }],
+  }),
+  dragona: def('dragon', [ALIENTO, { id: 'carga' }], {
+    fases: [
+      {
+        at: 0.5,
+        name: 'vuelo',
+        vuela: true,
+        moves: [{ id: 'barrido', name: 'lluvia_ceniza', every: 7 }],
+      },
+    ],
+  }),
 
-  // ---- Esbirros (`MinionKind`) ----
-  esbirro_lobo: esbirro('bestia'),
-  esbirro_lobo_gris: esbirro('bestia'),
-  esbirro_jabato: esbirro('bestia'),
-  esbirro_trasgo: esbirro('trasgo'),
-  esbirro_sanguijuela: esbirro('alimana'),
-  esbirro_ahogado: esbirro('muerto'),
-  esbirro_esqueleto: esbirro('muerto'),
+  // ---- Esbirros (`MinionKind`): el golpe y nada más.
+  esbirro_lobo: def('bestia', []),
+  esbirro_lobo_gris: def('bestia', []),
+  esbirro_jabato: def('bestia', []),
+  esbirro_trasgo: def('trasgo', []),
+  esbirro_sanguijuela: def('alimana', []),
+  esbirro_ahogado: def('muerto', []),
+  esbirro_esqueleto: def('muerto', []),
 
-  // ---- Expediciones (`data/rivales.ts`), por rumbo y en su orden ----
-  lobos: jefe('bestia'),
-  jabali_monte: jefe('bestia'),
-  oso: jefe('bestia'),
-  lobo_enorme: jefe('bestia'),
-  trol: jefe('gigante'),
-  lobos_grises: jefe('bestia'),
-  trasgos: jefe('trasgo'),
-  oso_pardo: jefe('bestia'),
-  gigante: jefe('gigante'),
-  sanguijuelas: jefe('alimana'),
-  ahogado_suelto: jefe('muerto'),
-  contrabandistas: jefe('gente'),
-  culebra: jefe('alimana'),
-  ahogado_gigante: jefe('muerto'),
-  trol_pantano: jefe('gigante'),
-  esqueletos: jefe('muerto'),
-  saqueadores: jefe('gente'),
-  ratas: jefe('alimana'),
-  golem: jefe('gigante'),
-  // Los guardianes.
-  viejo_colmillo: jefe('bestia'),
-  viejo_jabali: jefe('bestia'),
-  sierpe_blanca: jefe('alimana'),
-  reina_juncal: jefe('alimana'),
-  rey_ahogado: jefe('muerto'),
-  dragona_ceniza: jefe('dragon'),
+  // ---- Expediciones (`data/rivales.ts`), por rumbo y en su orden.
+  lobos: def('bestia', [DENTELLADA], { vida: 0.93, golpe: 0.93, prefer: 'debil' }),
+  jabali_monte: def('bestia', [EMBESTIDA]),
+  oso: def('bestia', [ABRAZO], { vida: 1.03, golpe: 1.03 }),
+  lobo_enorme: def('bestia', [DENTELLADA, FURIA], { vida: 0.97, golpe: 0.97 }),
+  trol: def('gigante', [BARRIDO, REGENERA], { vida: 0.91, golpe: 0.91 }),
+  lobos_grises: def('bestia', [DENTELLADA], { vida: 0.93, golpe: 0.93, prefer: 'debil' }),
+  trasgos: def('trasgo', [{ id: 'tiro', name: 'pedrada' }], { prefer: 'azar' }),
+  oso_pardo: def('bestia', [ABRAZO], { vida: 1.03, golpe: 1.03 }),
+  gigante: def('gigante', [BARRIDO, FURIA], { vida: 0.94, golpe: 0.94 }),
+  sanguijuelas: def('alimana', [MORDISCO], { vida: 1.03, golpe: 1.03 }),
+  ahogado_suelto: def('muerto', [{ id: 'agarre' }], { vida: 1.03, golpe: 1.03 }),
+  contrabandistas: def('gente', [], {
+    vida: 1.02,
+    golpe: 1.02,
+    banda: ['cabecilla', 'arquero', 'maton'],
+  }),
+  culebra: def('alimana', [{ id: 'veneno' }], { vida: 1.03, golpe: 1.03 }),
+  ahogado_gigante: def('muerto', [OLA, { id: 'agarre' }], { vida: 0.96, golpe: 0.96 }),
+  trol_pantano: def('gigante', [BARRIDO, REGENERA], { vida: 0.91, golpe: 0.91 }),
+  esqueletos: def('muerto', [], { vida: 1.02, golpe: 1.02, fx: { bloqueo: 0.15 } }),
+  saqueadores: def('gente', [], { vida: 1.03, golpe: 1.03, banda: ['maton', 'arquero', 'maton'] }),
+  ratas: def('alimana', [MORDISCO], { vida: 0.97, golpe: 0.97, prefer: 'debil' }),
+  golem: def('gigante', [BARRIDO, { id: 'barrera', name: 'piel_piedra' }], {
+    vida: 0.85,
+    golpe: 0.85,
+    fx: { bloqueo: 0.15 },
+  }),
+  // Los guardianes: los de su jefe, con una fase.
+  viejo_colmillo: def('bestia', [ZARPAZO, DENTELLADA], {
+    vida: 0.95,
+    golpe: 0.95,
+    fases: [{ at: 0.5, name: 'enfurecida', moves: [DENTELLADA, FURIA] }],
+  }),
+  viejo_jabali: def('bestia', [EMBESTIDA, BARRIDO], {
+    vida: 0.95,
+    golpe: 0.95,
+    fases: [{ at: 0.5, name: 'enfurecida', moves: [EMBESTIDA, FURIA] }],
+  }),
+  sierpe_blanca: def('alimana', [BARRIDO, { id: 'veneno' }], {
+    fases: [{ at: 0.5, name: 'muda', moves: [{ id: 'veneno' }, { id: 'barrera', name: 'muda' }] }],
+  }),
+  reina_juncal: def('alimana', [BARRIDO, MORDISCO], {
+    vida: 1.02,
+    golpe: 1.02,
+    fases: [{ at: 0.5, name: 'al_fondo', moves: [MORDISCO, LEVANTA(2)] }],
+  }),
+  rey_ahogado: def('muerto', [OLA, { id: 'agarre' }], {
+    vida: 1.02,
+    golpe: 1.02,
+    fases: [{ at: 0.5, name: 'al_fondo', moves: [{ id: 'agarre' }, LEVANTA(2)] }],
+  }),
+  dragona_ceniza: def('dragon', [ALIENTO, { id: 'carga' }], {
+    fases: [
+      {
+        at: 0.5,
+        name: 'vuelo',
+        vuela: true,
+        moves: [{ id: 'barrido', name: 'lluvia_ceniza', every: 7 }],
+      },
+    ],
+  }),
 
-  // ---- Bandidos del asalto, por tipos ----
-  maton: esbirro('gente'),
-  cabecilla: {
-    kin: 'gente',
-    vida: 1,
-    golpe: 1,
-    moves: [{ id: 'barrido', first: LEADER_SPECIAL }],
-    prefer: 'delante',
-  },
+  // ---- Bandidos (asalto y las bandas de las expediciones), por tipos (propuesta §3.2).
+  // El matón aguanta más; el arquero tira de lejos al más tocado; la ganzúa abre antes la
+  // cerradura y se escabulle con lo que lleva; el cabecilla, su golpe fuerte y se venda.
+  maton: def('gente', [], { vida: 1.3, golpe: 1.05 }),
+  arquero: def('gente', [{ id: 'tiro', name: 'flecha' }], { vida: 0.9, golpe: 1.05, lejos: true }),
+  ganzua: def('gente', [{ id: 'huir' }], { vida: 0.9, golpe: 1.05, fx: { cerradura: 1.5 } }),
+  cabecilla: def('gente', [
+    { id: 'barrido', first: LEADER_SPECIAL },
+    { id: 'cura', name: 'venda' },
+  ]),
 } satisfies Record<string, FoeDef>;
 
 export type FoeId = keyof typeof FOES;
