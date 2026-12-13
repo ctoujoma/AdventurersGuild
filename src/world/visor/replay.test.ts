@@ -1,9 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { Combat, foeUnits, heroUnit, setupCombat } from '../../core/combat';
+import { STEP } from '../../core/fight';
+import { setBeta } from '../../core/motor/beta';
 import { newGame } from '../../core/game';
 import { battleSetup } from '../../core/expedition';
 import { engineFor } from '../../core/motor';
 import type { Expedition, Heading } from '../../core/model';
-import { scriptOf } from './replay';
+import { Guion, scriptOf } from './replay';
 
 function fight(heading: Heading, foe: number, dist = 3) {
   const s = newGame('replay');
@@ -44,5 +47,52 @@ describe('la repetición del visor es la pelea de verdad', () => {
     expect(downs.every(Number.isFinite)).toBe(true);
     expect([...downs].sort((a, b) => a - b)).toEqual(downs);
     expect(downs[0]).toBeLessThan(downs[2]!);
+  });
+});
+
+describe('el guion en directo (T3.4)', () => {
+  beforeAll(() => setBeta(true));
+  afterAll(() => setBeta(false));
+
+  it('crece con la pelea: el Rey trae o levanta a los suyos, y pasa de fase', () => {
+    let olas = 0;
+    let fases = 0;
+    for (const seed of ['g1', 'g2', 'g3', 'g4']) {
+      const s = newGame(seed);
+      const heroes = s.heroes.slice(0, 3).map((h) => heroUnit(h));
+      const setup = setupCombat(seed, 'ahogado', heroes, foeUnits('ahogado', 4, 3));
+      const c = new Combat(setup, [], true);
+      const foes = c.foes();
+      const g = new Guion(
+        STEP,
+        heroes.map((h) => h.id),
+        foes,
+        foes.length,
+      );
+      let seen = 0;
+      while (!c.result) {
+        c.tick();
+        for (; seen < c.events.length; seen++) g.feed(c.events[seen]!);
+        g.poll(c.units, c.t);
+      }
+      const sc = g.end(c.result!.won, c.t);
+      // Un muñeco por unidad enemiga (también las nuevas, que salen cuando se invocan).
+      expect(sc.foes.length).toBe(c.foes().length);
+      const born = sc.foes.filter((f) => f.bornAt !== undefined);
+      const nuevos = c.events.filter((e) => e.kind === 'summon' && e.nuevo).length;
+      expect(born.length).toBe(nuevos);
+      const ups = sc.foes.reduce((a, f) => a + (f.ups?.length ?? 0), 0);
+      expect(ups).toBe(c.events.filter((e) => e.kind === 'summon' && !e.nuevo).length);
+      // El jefe suelta sus movimientos con nombre (para su efecto) y su fase queda apuntada.
+      const jefe = sc.foes[0]!;
+      const mine = jefe.acts.filter((a) => a.move === 'barrido' && a.name === 'ola').length;
+      expect(mine).toBe(
+        c.events.filter((e) => e.kind === 'unleash' && e.move === 'barrido').length,
+      );
+      olas += mine;
+      fases += jefe.phases?.length ?? 0;
+    }
+    expect(olas).toBeGreaterThan(0);
+    expect(fases).toBeGreaterThan(0);
   });
 });
