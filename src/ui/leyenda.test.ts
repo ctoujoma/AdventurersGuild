@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { FightUnit } from '../core/fight';
+import { RESPUESTAS, type RespuestaId } from '../core/clases';
+import { stops, strikes, type FightUnit } from '../core/fight';
 import { MOVES, type MoveId } from '../core/movimientos';
 import {
   LECCIONES,
@@ -29,9 +30,22 @@ describe('leyenda «Qué para qué» (T3.3)', () => {
     expect(botonesDe('barrera').map((b) => b.id)).toEqual(['bola']);
     expect(botonesDe('huir').map((b) => b.id)).toEqual(['tiro_certero']);
     expect(botonesFam('area').map((b) => b.id)).toEqual(['escudo_arcano', 'bola']);
+    expect(botonesFam('corte').map((b) => b.id)).toEqual(['tiro_certero', 'punalada']);
     expect(botonesFam('furia')).toEqual([]);
     expect(claseDe({ kind: 'respuesta', id: 'interponerse' })).toBe('guerrero');
     expect(claseDe({ kind: 'ataque', id: 'punalada' })).toBe('picaro');
+  });
+
+  it('la leyenda dice lo mismo que la pelea: cada botón para lo que para en el motor', () => {
+    for (const m of Object.keys(MOVES) as MoveId[]) {
+      const ids = botonesDe(m).map((b) => b.id);
+      for (const r of Object.keys(RESPUESTAS) as RespuestaId[])
+        expect(ids.includes(r), `${r} contra ${m}`).toBe(stops(r, m));
+      for (const a of ['punalada', 'bola'] as const)
+        expect(ids.includes(a), `${a} contra ${m}`).toBe(strikes(a, m));
+    }
+    // El conjuro lleva `para: ['escudo_arcano']`, pero el Escudo solo para lo de área.
+    expect(botonesDe('conjuro').map((b) => b.id)).toEqual(['tiro_certero', 'punalada']);
   });
 
   it('una nota por familia; la barrera, aparte', () => {

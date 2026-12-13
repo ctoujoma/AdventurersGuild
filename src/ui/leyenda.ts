@@ -10,9 +10,9 @@
  * tutoriales» › «Combate» las vuelve a enseñar.
  */
 import { ATK_ICON, FAMILY_HEX, RESP_ICON, intentIcon, type IconId } from '../art/intenciones';
-import { CLASES, type AtaqueId, type RespuestaId } from '../core/clases';
-import type { FightUnit } from '../core/fight';
-import { MOVES, type Counter, type MoveFamily, type MoveId } from '../core/movimientos';
+import { CLASES, RESPUESTAS, type AtaqueId, type RespuestaId } from '../core/clases';
+import { stops, strikes, type FightUnit } from '../core/fight';
+import { MOVES, type MoveFamily, type MoveId } from '../core/movimientos';
 import type { ClassId } from '../core/party';
 import { t } from '../textos';
 
@@ -32,33 +32,27 @@ export interface Boton {
   id: RespuestaId | AtaqueId;
 }
 
-/** Qué botón es cada gancho de `MOVES` (`marcar` es el Tiro certero contra el que huye). */
-const COUNTER_BTN: Readonly<Record<Counter, Boton>> = {
-  interponerse: { kind: 'respuesta', id: 'interponerse' },
-  esquivar: { kind: 'respuesta', id: 'esquivar' },
-  escudo_arcano: { kind: 'respuesta', id: 'escudo_arcano' },
-  purificar: { kind: 'respuesta', id: 'purificar' },
-  tiro_certero: { kind: 'respuesta', id: 'tiro_certero' },
-  marcar: { kind: 'respuesta', id: 'tiro_certero' },
-  punalada: { kind: 'ataque', id: 'punalada' },
-  bola: { kind: 'ataque', id: 'bola' },
-};
-
 const ALL_MOVES = Object.keys(MOVES) as MoveId[];
+const RESPS = Object.keys(RESPUESTAS) as RespuestaId[];
+/** Los ataques que también responden (los demás no paran nada). */
+const ATAQUES_QUE_RESPONDEN = ['punalada', 'bola'] as const;
 
 /** Los movimientos de una familia (en el orden del repertorio). */
 export const movesOf = (fam: MoveFamily): MoveId[] =>
   ALL_MOVES.filter((m) => MOVES[m].family === fam);
 
-/** Los botones que paran, cortan o rompen un movimiento (sin repetir). */
+/**
+ * Los botones que paran, cortan o rompen un movimiento, con **la misma regla que la pelea**: las
+ * respuestas, por `stops()` (familia y gancho); los ataques, por `strikes()` (`core/fight.ts`).
+ */
 export function botonesDe(move: MoveId): Boton[] {
-  const m = MOVES[move];
-  const out: Boton[] = [];
-  for (const c of [...m.para, ...m.corta, ...m.rompe]) {
-    const b = COUNTER_BTN[c];
-    if (!out.some((x) => x.id === b.id)) out.push(b);
-  }
-  return out;
+  return [
+    ...RESPS.filter((r) => stops(r, move)).map((id): Boton => ({ kind: 'respuesta', id })),
+    ...ATAQUES_QUE_RESPONDEN.filter((a) => strikes(a, move)).map((id): Boton => ({
+      kind: 'ataque',
+      id,
+    })),
+  ];
 }
 
 /** Los botones que paran algo de una familia (de todos sus movimientos, sin repetir). */
