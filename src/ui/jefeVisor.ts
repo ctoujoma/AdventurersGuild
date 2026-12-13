@@ -14,7 +14,8 @@ import { foeDef } from '../data/enemigos';
 import { PLACE_INFO } from '../data/places';
 import type { Lugar, MarchNow } from '../world/visor/marcha';
 import { alpha, type PixelBuffer } from '../art/pixel';
-import { hourAt, visorHour } from './expedition';
+import { hourAt, replayNow, visorHour } from './expedition';
+import { foesOf } from '../world/visor/gente';
 import type { MinionKind } from '../data/rivales';
 import { t } from '../textos';
 
@@ -37,6 +38,22 @@ const NOCHE = 23;
  * directo (`fight.clock`) o, si se resolvió sola, de noche con más luna (J5).
  */
 export function bossNow(game: GameState, f: BossFight, live: boolean): MarchNow {
+  // Una pelea de expedición (el campo de pruebas; T4.3): la escena de la expedición, con su
+  // rumbo y su enemigo; los muñecos van aparte (`artesExp`).
+  const ex = f.exp ? replayNow(game, f) : null;
+  if (ex) {
+    const hour = live ? visorHour(game) : (ex.hour ?? NOCHE);
+    return {
+      ...ex,
+      rival: undefined,
+      sim: undefined,
+      crew: f.heroes.map((h) => ({ ...h, fate: 'ok' as const })),
+      mode: 'fight',
+      hour,
+      night: hour >= 20 || hour < 5.5,
+      foe: 'grande',
+    };
+  }
   const sitio = SITIO[f.boss];
   const terrain = f.terrain ?? PLACE_INFO[f.place]?.terrain ?? 'campo';
   const hour = live ? visorHour(game) : f.clock !== undefined ? hourAt(f.clock) : NOCHE;
@@ -140,4 +157,26 @@ export function nombreDe(u: Pick<Unit, 'kind' | 'foe' | 'name'>, minion?: Minion
   if (u.kind !== 'esbirro') return u.name;
   const k = u.foe?.startsWith('esbirro_') ? u.foe.slice('esbirro_'.length) : minion;
   return k ? t(`peleas.esbirros.${k}`) : u.name;
+}
+
+/**
+ * Los muñecos de una pelea de expedición en directo, uno por unidad enemiga y en su orden: los
+ * del enemigo (o la manada) y sus esbirros, como en «Ver la pelea»; los que se invoquen luego, el
+ * dibujo del último esbirro (o del enemigo).
+ */
+export function artesExp(game: GameState, f: BossFight): (u: Pick<Unit, 'kind'>) => FoeArt {
+  const ex = replayNow(game, f);
+  const all = ex ? foesOf({ ...ex, mode: 'fight' }) : [];
+  const units = f.sim?.setup.units.filter((u) => u.side === 'e') ?? [];
+  const minions = units.filter((u) => u.kind === 'esbirro').length;
+  const main = Math.max(1, all.length - minions);
+  let i = 0;
+  let j = 0;
+  return (u) => {
+    const art =
+      u.kind === 'esbirro'
+        ? (all[Math.min(main + j++, all.length - 1)] ?? all[0])
+        : all[Math.min(i++, main - 1)];
+    return art ?? bossFoeArt('bestia');
+  };
 }

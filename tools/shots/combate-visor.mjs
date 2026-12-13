@@ -4,7 +4,7 @@
  *
  *   node tools/shots/combate-visor.mjs <carpeta> <ancho> <alto> [puerto=4173] [piezas]
  *
- * Piezas (por defecto todas): `gruta` (una pelea de expedición dentro de una cueva), `repeticion` («Ver la pelea» de un encargo: el lienzo a aumento
+ * Piezas (por defecto todas): `campo` (el campo de pruebas, sin `#debug`), `gruta` (una pelea de expedición dentro de una cueva), `repeticion` («Ver la pelea» de un encargo: el lienzo a aumento
  * entero) y los seis jefes (`bestia`, `ahogado`, `sierpe`, `jabali`, `reina`, `dragona`), en
  * directo con Beta: la entrada, varios momentos de la pelea y el final. `NOCHE=1`: el jefe que se
  * resolvió solo (de noche), desde el informe.
@@ -23,9 +23,9 @@ const JEFES = {
   reina: ['sanvela', 2, 'la cripta de la Reina'],
   dragona: ['corona', 2, 'la Corona Blanca'],
 };
-const parts = (process.argv[6] ?? ['gruta', 'repeticion', ...Object.keys(JEFES)].join(',')).split(
-  ',',
-);
+const parts = (
+  process.argv[6] ?? ['campo', 'gruta', 'repeticion', ...Object.keys(JEFES)].join(',')
+).split(',');
 const tag = vp.width > vp.height ? 'esc' : 'mov';
 mkdirSync(out, { recursive: true });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -132,6 +132,62 @@ const shot = async (page, name) => {
     if (!ok) console.log('sin encargo con pelea');
     await wait(4500);
     await shot(page, 'repeticion');
+    await page.close();
+  }
+  // El campo de pruebas (Ajustes, con Beta), sin `#debug`: desde el título, con el grupo de serie.
+  for (const [id, nivel] of [
+    ...(process.env.SOLO_ASALTO ? [] : [['reina', '5']]),
+    ...(process.env.SOLO_ASALTO ? [] : [['exp-ruinas', '6']]),
+  ]) {
+    if (!parts.includes('campo')) break;
+    const page = await browser.newPage({ locale: 'es-ES', viewport: vp, deviceScaleFactor: 1 });
+    page.on('pageerror', (e) => console.log('PAGEERROR', e.stack));
+    await page.addInitScript(() => {
+      localStorage.setItem(
+        'jarro:ajustes',
+        JSON.stringify({ music: 0, sfx: 0, ambient: 0, beta: true, auto: true }),
+      );
+    });
+    await page.goto(`http://localhost:${port}/`);
+    await wait(4000);
+    await page.mouse.click(vp.width / 2, vp.height / 2);
+    await wait(1500);
+    await page.locator('button:has-text("Ajustes")').first().click();
+    await wait(600);
+    await page.locator('summary:has-text("Campo de pruebas")').click();
+    await wait(300);
+    if (id === 'reina') await shot(page, 'campo-ajustes');
+    await page.locator('details.campo select').first().selectOption(id);
+    await page.locator('details.campo select').nth(1).selectOption(nivel);
+    await page.locator('button:has-text("¡A pelear!")').click();
+    for (const [k, ms] of [
+      ['0', 3500],
+      ['1', 3500],
+      ['2', 4000],
+    ]) {
+      await wait(ms);
+      await shot(page, `campo-${id}-${k}`);
+    }
+    await page.close();
+  }
+  // El asalto del campo de pruebas: con la partida abierta, desde Ajustes.
+  if (parts.includes('campo')) {
+    const page = await fresh(browser);
+    await page.locator('[data-tut="engranaje"]').click();
+    await wait(400);
+    await page.locator('.gear-item:has-text("Ajustes")').click();
+    await wait(600);
+    await page.locator('summary:has-text("Campo de pruebas")').click();
+    await page.locator('details.campo select').first().selectOption('asalto');
+    await shot(page, 'campo-asalto-ajustes');
+    await page.locator('button:has-text("¡A pelear!")').click({ timeout: 3000 });
+    for (const [k, ms] of [
+      ['0', 5000],
+      ['1', 5000],
+    ]) {
+      await wait(ms);
+      await shot(page, `campo-asalto-${k}`);
+    }
     await page.close();
   }
   if (parts.includes('gruta')) {

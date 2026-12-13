@@ -46,7 +46,7 @@ import type { ActView } from './intenciones';
 import { Impact, type BlowKind } from './impact';
 import { FIGHT_WIDE, useMedia } from './useWide';
 import { ORDEN_DURA, ordenPrimerGolpe, ordenTexto } from './fichaCombate';
-import { atrasDe, bossNow, dollOf, nombreDe, recorteCara } from './jefeVisor';
+import { artesExp, atrasDe, bossNow, dollOf, nombreDe, recorteCara } from './jefeVisor';
 import type { MinionKind } from '../data/rivales';
 import { aumentoQueCabe, pxCtx, sigueHueco } from './lienzo';
 import { list, t, tx } from '../textos';
@@ -290,8 +290,10 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
     // Un muñeco por enemigo (el jefe, primero; los que invoque nuevos, al final).
     const d = { arts: [] as FoeArt[], atras: [] as boolean[] };
     dolls.current = d;
+    // De una pelea de expedición (el campo de pruebas), los dibujos de su enemigo y sus esbirros.
+    const exp = fight.exp ? artesExp(game, fight) : null;
     const addDoll = (u: Parameters<typeof dollOf>[1] & Parameters<typeof atrasDe>[0]) => {
-      d.arts.push(dollOf(fight.boss, u));
+      d.arts.push(exp ? exp(u) : dollOf(fight.boss, u));
       d.atras.push(atrasDe(u));
     };
     const heroIds = fight.heroes.map((h) => h.id);

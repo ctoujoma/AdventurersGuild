@@ -969,7 +969,7 @@ function mapStop(s: GameState, e: Expedition, dist: number, news: DawnEvent[]): 
   return true;
 }
 
-const TERRAIN: Record<Heading, Terrain> = {
+export const TERRAIN: Record<Heading, Terrain> = {
   bosque: 'bosque',
   sierra: 'monte',
   marismas: 'pantano',
