@@ -4,7 +4,7 @@
  *
  *   node tools/shots/combate-visor.mjs <carpeta> <ancho> <alto> [puerto=4173] [piezas]
  *
- * Piezas (por defecto todas): `repeticion` («Ver la pelea» de un encargo: el lienzo a aumento
+ * Piezas (por defecto todas): `gruta` (una pelea de expedición dentro de una cueva), `repeticion` («Ver la pelea» de un encargo: el lienzo a aumento
  * entero) y los seis jefes (`bestia`, `ahogado`, `sierpe`, `jabali`, `reina`, `dragona`), en
  * directo con Beta: la entrada, varios momentos de la pelea y el final. `NOCHE=1`: el jefe que se
  * resolvió solo (de noche), desde el informe.
@@ -23,7 +23,9 @@ const JEFES = {
   reina: ['sanvela', 2, 'la cripta de la Reina'],
   dragona: ['corona', 2, 'la Corona Blanca'],
 };
-const parts = (process.argv[6] ?? ['repeticion', ...Object.keys(JEFES)].join(',')).split(',');
+const parts = (process.argv[6] ?? ['gruta', 'repeticion', ...Object.keys(JEFES)].join(',')).split(
+  ',',
+);
 const tag = vp.width > vp.height ? 'esc' : 'mov';
 mkdirSync(out, { recursive: true });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -130,6 +132,58 @@ const shot = async (page, name) => {
     if (!ok) console.log('sin encargo con pelea');
     await wait(4500);
     await shot(page, 'repeticion');
+    await page.close();
+  }
+  if (parts.includes('gruta')) {
+    // Una expedición al bosque con una cueva delante: entran y, si sale mal, pelean dentro.
+    const page = await fresh(browser);
+    const ok = await page.evaluate(() => {
+      const g = window.__game;
+      const s0 = g.get();
+      for (let i = 0; i < 40; i++) {
+        const s = structuredClone(s0);
+        s.seed = `gruta-${i}`;
+        s.food = 60;
+        s.stats = { ...s.stats, maxLvl: 8 };
+        for (const h of s.heroes) {
+          h.lvl = 8;
+          h.status = 'ok';
+          delete h.guard;
+          delete h.job;
+        }
+        const mapas = s.building.rooms.find((r) => r.type === 'mapas');
+        if (mapas) mapas.level = 3;
+        g.set(s);
+        const ids = s.heroes.slice(0, 3).map((h) => h.id);
+        g.dispatch({ type: 'expedition', heading: 'bosque', heroIds: ids, rations: 20 });
+        const t = g.get();
+        const site = { id: 'p1', kind: 'cueva', heading: 'bosque', dist: 0.3, side: 0, day: 1 };
+        g.set({ ...t, expSites: [site] });
+        const from = g.get().clock ?? 0;
+        for (let c = 600; c <= 86400; c += 600) {
+          g.dispatch({ type: 'tick', to: from + c });
+          if (g.get().expeditions?.[0]?.pending) break;
+        }
+        const e = g.get().expeditions?.[0];
+        if (e?.pending?.site !== 'p1') continue;
+        g.dispatch({ type: 'expChoose', id: e.id, option: 'entrar' });
+        const f = g.get().expeditions?.[0]?.log.find((l) => l.fight)?.fight;
+        if (f) {
+          g.watch(f);
+          return i;
+        }
+      }
+      return -1;
+    });
+    console.log('gruta', ok);
+    for (const [k, ms] of [
+      ['0', 1500],
+      ['1', 1500],
+      ['2', 2000],
+    ]) {
+      await wait(ms);
+      await shot(page, `gruta-${k}`);
+    }
     await page.close();
   }
   for (const [jefe, [chain, step, place]] of Object.entries(JEFES)) {

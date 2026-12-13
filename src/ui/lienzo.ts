@@ -3,6 +3,7 @@
  * aumento entero (`encuadreHueco`), centrado y pegado abajo (lo que sobra, menos de un píxel de
  * escena, se corta por arriba y por los lados). Se recalcula al cambiar el hueco (`ResizeObserver`).
  */
+import { rgba, type PixelBuffer } from '../art/pixel';
 import { encuadreHueco, type Encuadre } from '../world/visor/encuadre';
 
 /** Pone el lienzo a su tamaño (sus píxeles, los del encuadre; en pantalla, `k` veces). */
@@ -50,4 +51,21 @@ export function sigueHueco(
   const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit);
   ro?.observe(box);
   return () => ro?.disconnect();
+}
+
+/** Un lienzo de mentira sobre los píxeles de la escena: para pintar la telegrafía en el suelo. */
+export function pxCtx(b: PixelBuffer): CanvasRenderingContext2D {
+  let col = 0;
+  const g = {
+    set fillStyle(v: string) {
+      col = rgba(v);
+    },
+    get fillStyle() {
+      return '';
+    },
+    fillRect(x: number, y: number, w: number, h: number) {
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) b.set(x + i, y + j, col);
+    },
+  };
+  return g as unknown as CanvasRenderingContext2D;
 }

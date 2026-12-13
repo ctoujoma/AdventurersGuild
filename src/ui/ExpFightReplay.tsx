@@ -15,7 +15,14 @@ import { FightResult, reportOf, resultOf } from './FightResult';
 import { timelineOf, unitsAt, type Timeline } from './fightTimeline';
 import { Impact, type BlowKind } from './impact';
 import { FIGHT_WIDE, useMedia } from './useWide';
-import { sigueHueco } from './lienzo';
+import { pxCtx, sigueHueco } from './lienzo';
+import { recorteCara } from './jefeVisor';
+import { FAMILY_HEX } from '../art/intenciones';
+import { MOVES } from '../core/movimientos';
+import type { PixelBuffer } from '../art/pixel';
+import { drawTele, planIntents, type Body, type FoeIntent } from '../world/intenciones';
+import { brokenNow, byStep, intentView } from './intenciones';
+import { IntentOverlay, type BadgeAt, type FlagAt } from './IntentOverlay';
 import { t, tx } from '../textos';
 
 interface Props {
@@ -43,6 +50,7 @@ const lookFor = (h: BossFight['heroes'][number]) => {
  */
 export function ExpFightReplay({ game, fight: f, onClose }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
   const [run, setRun] = useState(0);
   const [phase, setPhase] = useState<Phase>('fight');
   const [speed, setSpeed] = useState(1);
@@ -89,15 +97,91 @@ export function ExpFightReplay({ game, fight: f, onClose }: Props) {
     let last = -1;
     // A aumento entero, del tamaño del hueco (T3.4); al cambiar el hueco, otro visor a su medida.
     let visor: Visor | null = null;
+    let zoom = 1;
     const unfit = sigueHueco(
       c,
       () => (ctl.current.wide ? AUMENTO.ancho : AUMENTO.movil),
       () => ctl.current.wide,
-      (enc) => {
+      (enc, k) => {
         visor = new Visor(enc);
+        zoom = k;
         last = -1;
       },
     );
+    // Las intenciones (T3.3), como en directo: la telegrafía en el suelo y, encima, los iconos,
+    // la diana y «¡Parada!». Solo de los enemigos que tienen su muñeco (uno a uno).
+    const overlay = stage.current
+      ? new IntentOverlay(stage.current, () => !ctl.current.wide)
+      : null;
+    const foeIds = tl ? tl.start.filter((u) => u.side === 'e').map((u) => u.id) : [];
+    const foeIx =
+      foeIds.length === foesOf(start).length ? new Map(foeIds.map((id, i) => [id, i])) : null;
+    const heroIx = new Map(f.heroes.map((h, i) => [h.id, i]));
+    const bodyOf = (id: string): Body | null => {
+      const hi = heroIx.get(id);
+      const j = hi === undefined ? foeIx?.get(id) : undefined;
+      const box =
+        hi !== undefined ? visor?.cajas.heroes[hi] : j !== undefined ? visor?.cajas.foes[j] : null;
+      return box ? { id, x: box.x, feet: box.feet, top: box.top, half: box.half } : null;
+    };
+    let plan: ReturnType<typeof planIntents> | null = null;
+    let fi: FoeIntent[] = [];
+    const suelo = (b: PixelBuffer) => {
+      plan = null;
+      if (!tl || time >= over) return;
+      const us = unitsAt(tl, time);
+      const heroes = us
+        .filter((u) => u.side === 'h' && alive(u))
+        .map((u) => bodyOf(u.id))
+        .filter((x): x is Body => !!x);
+      fi = [];
+      for (const u of us) {
+        const bd = u.side === 'e' && u.intent && alive(u) ? bodyOf(u.id) : null;
+        if (bd) fi.push({ body: bd, intent: u.intent! });
+      }
+      plan = planIntents(fi, heroes);
+      drawTele(pxCtx(b), plan.tele, time);
+    };
+    const marks = () => {
+      if (!overlay) return;
+      if (!plan || !tl) return overlay.clear();
+      const us = new Map(unitsAt(tl, time).map((u) => [u.id, u]));
+      const nameOf = (id: string) => us.get(id)?.name.split(' ')[0] ?? id;
+      const ox = c.offsetLeft;
+      const oy = c.offsetTop;
+      const k = zoom;
+      const badges: BadgeAt[] = [];
+      for (const x of plan.shown) {
+        const view = intentView(us.get(x.body.id)!, nameOf);
+        if (view)
+          badges.push({ key: x.body.id, x: ox + x.body.x * k, y: oy + (x.body.top - 3) * k, view });
+      }
+      const flags: FlagAt[] = [];
+      for (const h of plan.aimed) {
+        const by = fi.find((x) => x.intent.to[0] === h.id);
+        flags.push({
+          key: `d${h.id}`,
+          kind: 'diana',
+          x: ox + h.x * k,
+          y: oy + (h.top - 1) * k,
+          color: FAMILY_HEX[by ? MOVES[by.intent.move].family : 'uno'],
+          icon: 'debil',
+        });
+      }
+      for (const [id, br] of brokenNow(tl.events, time, byStep(tl.STEP))) {
+        const bd = bodyOf(id);
+        if (bd)
+          flags.push({
+            key: `r${id}`,
+            kind: 'roto',
+            x: ox + bd.x * k,
+            y: oy + (bd.top - 4) * k,
+            color: FAMILY_HEX[MOVES[br.move].family],
+            text: t(`peleas.respuesta.${br.how}`),
+          });
+      }
+      overlay.update(badges, flags);
+    };
     const impact = new Impact();
     setPhase('fight');
     setPaused(false);
@@ -115,6 +199,8 @@ export function ExpFightReplay({ game, fight: f, onClose }: Props) {
     const bars = () => {
       if (!tl) return;
       const us = unitsAt(tl, time);
+      const broken = brokenNow(tl.events, time, byStep(tl.STEP));
+      const nameOf = (id: string) => us.find((u) => u.id === id)?.name.split(' ')[0] ?? id;
       setFoes(
         us
           .filter((u) => u.side === 'e')
@@ -123,6 +209,7 @@ export function ExpFightReplay({ game, fight: f, onClose }: Props) {
             name: u.kind === 'esbirro' ? u.name : foeName,
             hp: Math.max(0, u.hp) / u.max,
             down: !alive(u),
+            intent: time < over ? intentView(u, nameOf, broken.get(u.id)) : undefined,
           })),
       );
       setCrew(
@@ -185,36 +272,39 @@ export function ExpFightReplay({ game, fight: f, onClose }: Props) {
       last = tick;
       if (time >= end) {
         cancelAnimationFrame(raf);
+        overlay?.clear();
         bars();
         setPhase('result');
         audio.play(f.won ? 'cheer' : 'thud', 0.6);
         return;
       }
-      visor?.draw(ctx, time < span || !f.won ? start : after, time);
+      visor?.draw(ctx, time < span || !f.won ? { ...start, suelo } : after, time);
+      marks();
     };
     bars();
     raf = requestAnimationFrame(loop);
     return () => {
       cancelAnimationFrame(raf);
       unfit();
+      overlay?.clear();
     };
   }, [run]);
 
-  /** La ficha de un enemigo: su propio dibujo (quieto), de la cabeza para abajo. */
+  /** La ficha de un enemigo: su propio dibujo (quieto), la cabeza (o entero, si es pequeño). */
   const thumb = useMemo(
     () => (id: string, cv: HTMLCanvasElement) => {
       const art = arts.get(id);
       if (!art) return;
       const img = foeFrame(art, 'idle', 0, 0);
-      if (img.isEmpty()) return;
-      const w = img.w;
-      const h = Math.min(img.h, Math.max(8, Math.round(w * 0.85)));
+      const r = recorteCara(img, art.big);
+      if (!r) return;
+      const { x, y, w, h } = r;
       if (cv.width !== w) cv.width = w;
       if (cv.height !== h) cv.height = h;
       const g = cv.getContext('2d')!;
       g.imageSmoothingEnabled = false;
       g.clearRect(0, 0, w, h);
-      g.drawImage(bufferCanvas(img), 0, 0, w, h, 0, 0, w, h);
+      g.drawImage(bufferCanvas(img), x, y, w, h, 0, 0, w, h);
     },
     [arts],
   );
@@ -256,7 +346,7 @@ export function ExpFightReplay({ game, fight: f, onClose }: Props) {
       <FoeBar foes={foes} thumb={thumb} eyebrow={tx(f.where)} title={foeName}>
         {wide && controls}
       </FoeBar>
-      <div class="fight-stage">
+      <div class="fight-stage" ref={stage}>
         <canvas ref={canvas} class="fight-canvas pixel" role="img" aria-label={foeName} />
         {phase === 'banner' && (
           <p class={`fight-banner ${f.won ? 'is-won' : 'is-lost'}`} role="status">

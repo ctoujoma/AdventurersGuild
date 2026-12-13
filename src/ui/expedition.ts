@@ -4,6 +4,7 @@
  */
 import { DAY_SECONDS, DUSK, EXP_CAMP, EXP_HOURS, HP_LIGHT } from '../core/balance';
 import { hpOf } from '../core/health';
+import { isBeta } from '../core/motor/beta';
 import { fightRoster } from '../core/chains';
 import { HEADING_FOES, HOUR, distAt, expWeather, gameTime } from '../core/expedition';
 import type { BossFight, Expedition, GameState, Heading, Hero } from '../core/model';
@@ -65,6 +66,9 @@ export function expSacks(e: Expedition): { sacks: number; rich: boolean } {
   };
 }
 
+/** Si la pelea fue dentro de una cueva y se pinta en la gruta (solo con Beta). */
+const grutaDe = (f: BossFight | undefined): boolean => !!f?.exp?.gruta && isBeta();
+
 /** Lo que pinta el visor ahora. */
 export function marchNow(s: GameState, e: Expedition): MarchNow {
   const heroes = e.heroIds.map((id) => s.heroes.find((h) => h.id === id)).filter((h) => !!h);
@@ -116,6 +120,8 @@ export function marchNow(s: GameState, e: Expedition): MarchNow {
       guardian: !!fightLine?.fight?.exp?.guardian,
     },
     sim: fightLine?.fight?.sim?.setup,
+    // La pelea al entrar en una cueva, dentro (con Beta, T3.4).
+    ...(fightLine && e.hours === fightLine.h && grutaDe(fightLine.fight) ? { lugar: 'gruta' } : {}),
     wild: Math.min(1, distAt(e) / 8),
     last: recent?.k,
     hour: visorHour(s),
@@ -182,6 +188,7 @@ export function replayNow(s: GameState, f: BossFight): MarchNow | null {
     heading: x.heading,
     rival: { heading: x.heading, idx: x.foe, guardian: !!x.guardian },
     sim: f.sim?.setup,
+    ...(grutaDe(f) ? { lugar: 'gruta' } : {}),
     pace: 1,
     won: f.won,
     wild: Math.min(1, x.dist / 8),
@@ -211,6 +218,7 @@ function questReplayNow(s: GameState, f: BossFight, q: NonNullable<BossFight['qu
     foe: q.foe,
     foes: stripFoes(q),
     sim: f.sim?.setup,
+    ...(grutaDe(f) ? { lugar: 'gruta' } : {}),
     pace: 1,
     won: f.won,
     wild: 1,

@@ -527,12 +527,23 @@ export class Gente {
         const k = Math.max(0, Math.min(over, room));
         lead -= dir * k;
         foeXs = foeXs.map((x) => x - dir * k);
+        // Si aún no cabe (la Reina tras sus esqueletos, en el móvil), se aprietan hacia el grupo.
+        if (over > k) {
+          const d = (x: number) => (dir > 0 ? x : e.w - x);
+          const l0 = d(lead);
+          const f = foes.reduce((m, ft, j) => {
+            const x = d(foeXs[j]!) - l0;
+            return x > 0 ? Math.min(m, (e.w - 2 - Math.ceil(ft.span / 2) - l0) / x) : m;
+          }, 1);
+          const g = Math.max(0.5, Math.min(1, f));
+          foeXs = foeXs.map((x) => Math.round(d(l0 + (d(x) - l0) * g)));
+        }
       }
       if (entra) foeXs = foeXs.map((x) => x + dir * entra);
     }
     const yOf = (j: number) => (lineY ? lineY[j]! : depth(j));
     // Lo que va en el suelo, bajo la gente (la telegrafía de T3.3).
-    vivo?.suelo?.(b);
+    c.m.suelo?.(b);
     // De atrás adelante (y los caídos, debajo).
     const order = foes
       .map((_, j) => j)

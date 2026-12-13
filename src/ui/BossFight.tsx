@@ -25,7 +25,7 @@ import { Visor } from '../world/visor/escena';
 import { foeFrame, type Caja } from '../world/visor/gente';
 import type { MarchNow } from '../world/visor/marcha';
 import { Guion, stubScript, type Script } from '../world/visor/replay';
-import { rgba, type PixelBuffer } from '../art/pixel';
+import type { PixelBuffer } from '../art/pixel';
 import { FightCrew, crewCard, type CrewCard } from './FightCrew';
 import { FightControls, FoeBar, type FoeChip } from './FightHud';
 import { useFightHelp } from './FightHelp';
@@ -47,7 +47,7 @@ import { Impact, type BlowKind } from './impact';
 import { FIGHT_WIDE, useMedia } from './useWide';
 import { ORDEN_DURA, ordenPrimerGolpe, ordenTexto } from './fichaCombate';
 import { atrasDe, bossNow, dollOf, recorteCara } from './jefeVisor';
-import { sigueHueco } from './lienzo';
+import { pxCtx, sigueHueco } from './lienzo';
 import { list, t, tx } from '../textos';
 
 interface Props {
@@ -187,23 +187,6 @@ function soundOf(e: CombatEvent, isHero: (id: string) => boolean): [Sfx, number]
     default:
       return null;
   }
-}
-
-/** Un lienzo de mentira sobre los píxeles de la escena: para pintar la telegrafía en el suelo. */
-function pxCtx(b: PixelBuffer): CanvasRenderingContext2D {
-  let col = 0;
-  const g = {
-    set fillStyle(v: string) {
-      col = rgba(v);
-    },
-    get fillStyle() {
-      return '';
-    },
-    fillRect(x: number, y: number, w: number, h: number) {
-      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) b.set(x + i, y + j, col);
-    },
-  };
-  return g as unknown as CanvasRenderingContext2D;
 }
 
 /**
@@ -553,8 +536,8 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
             atras: d.atras,
             encaja: true,
             ...(at >= T ? { fin: { won, at: T } } : {}),
-            suelo: (b) => suelo(b, at),
           },
+          suelo: (b) => suelo(b, at),
         };
         v.draw(ctx, m, wall, { travel: Math.min(0, at) * PASO });
         marks();

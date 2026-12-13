@@ -103,6 +103,11 @@ export interface MarchNow {
   luna?: boolean;
   /** La pelea en directo (T3.4, con Beta: los jefes en el visor). */
   vivo?: Vivo;
+  /**
+   * Lo que va en el suelo de la pelea, bajo la gente (la telegrafía de T3.3), en píxeles de la
+   * escena: en directo y en «Ver la pelea».
+   */
+  suelo?: (b: PixelBuffer) => void;
 }
 
 /**
@@ -125,6 +130,4 @@ export interface Vivo {
   encaja?: boolean;
   /** Acabada: cómo y cuándo (s de pelea). Ganada, lo celebran; perdida, se retiran. */
   fin?: { won: boolean; at: number };
-  /** Lo que va en el suelo, bajo la gente (la telegrafía de T3.3), en píxeles de la escena. */
-  suelo?: (b: PixelBuffer) => void;
 }

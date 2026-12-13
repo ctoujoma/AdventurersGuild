@@ -496,6 +496,8 @@ export interface BossFight {
     at: number;
     weather: ExpWeather;
     guardian?: boolean;
+    /** Pelearon dentro de una cueva (al entrar, `cueva.entrar`): la escena, en la gruta (T3.4). */
+    gruta?: boolean;
   };
   /**
    * Pelea de un encargo sin jefe (`core/questFight.ts`): lo justo para repetirla con la escena del
