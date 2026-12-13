@@ -166,4 +166,4 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
 - Ideas nuevas del usuario para F4: avanzan solo los héroes que prefieren ir delante (el cobarde nunca),
   4 por línea con zoom a mano (rueda y dos dedos), y la pelea arranca en pausa para colocar la
   formación, con «Listo» o 30 s.
-- Por confirmar: R0, si los enemigos avanzan, qué pasa con el 9.º, y en qué peleas va la pausa.
+- Aclarado: R0 sí; los enemigos cuerpo a cuerpo también avanzan; no hay tope y la cámara encuadra a todos (zoom a mano con un botón para volver a la automática); la pausa solo en las peleas en directo.
