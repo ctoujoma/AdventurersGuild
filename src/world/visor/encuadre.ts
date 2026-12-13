@@ -38,3 +38,17 @@ export function encuadre(
 export const MOVIL = encuadre(156, 140, 0.4, 0.56, 0.74);
 /** Escritorio: la pantalla entera (mucho cielo). */
 export const ESCRITORIO = encuadre(320, 200, 0.55, 0.7);
+
+/** Aumento entero del lienzo de las peleas: ×4 en escritorio y ×3 en el móvil. */
+export const AUMENTO = { ancho: 4, movil: 3 } as const;
+
+/**
+ * El encuadre de una pelea a pantalla completa (T3.4): a aumento entero `k`, del tamaño del hueco
+ * (`W` × `H`, px de la pantalla) redondeado hacia arriba, sin estirar. En apaisado, el horizonte a
+ * la mitad; de pie, más arriba y los pies más abajo (como el cuadro del móvil).
+ */
+export function encuadreHueco(W: number, H: number, k: number, wide: boolean): Encuadre {
+  const w = Math.max(48, Math.ceil(W / k));
+  const h = Math.max(48, Math.ceil(H / k));
+  return wide ? encuadre(w, h, 0.5, 0.66) : encuadre(w, h, 0.42, 0.58, 0.76);
+}

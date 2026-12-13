@@ -3,7 +3,7 @@ import { audio } from '../audio/audio';
 import { bufferCanvas } from '../art/canvas';
 import { alive } from '../core/fight';
 import type { BossFight, GameState } from '../core/model';
-import { type Encuadre, encuadre } from '../world/visor/encuadre';
+import { AUMENTO } from '../world/visor/encuadre';
 import { Visor } from '../world/visor/escena';
 import { WIN_AFTER, fightSpan, foeFrame, foesOf } from '../world/visor/gente';
 import type { MarchNow } from '../world/visor/marcha';
@@ -15,6 +15,7 @@ import { FightResult, reportOf, resultOf } from './FightResult';
 import { timelineOf, unitsAt, type Timeline } from './fightTimeline';
 import { Impact, type BlowKind } from './impact';
 import { FIGHT_WIDE, useMedia } from './useWide';
+import { sigueHueco } from './lienzo';
 import { t, tx } from '../textos';
 
 interface Props {
@@ -25,19 +26,6 @@ interface Props {
 
 /** La pelea, el cartel del final (tras la cámara lenta) y la pantalla de resultado. */
 type Phase = 'fight' | 'banner' | 'result';
-
-/**
- * El encuadre que llena el sitio de la escena: en apaisado, 320 de ancho (el del escritorio) y el
- * alto que pida el hueco; de pie, el cuadro del móvil (156) estirado hacia arriba.
- */
-function frameFor(w: number, h: number, wide: boolean): Encuadre {
-  if (wide) {
-    const hh = Math.round(Math.min(240, Math.max(110, (320 * h) / Math.max(1, w))));
-    return encuadre(320, hh, 0.5, 0.66);
-  }
-  const hh = Math.round(Math.min(300, Math.max(140, (156 * h) / Math.max(1, w))));
-  return encuadre(156, hh, 0.42, 0.58, 0.76);
-}
 
 const looks = new Map<string, HeroLook>();
 const lookFor = (h: BossFight['heroes'][number]) => {
@@ -61,10 +49,10 @@ export function ExpFightReplay({ game, fight: f, onClose }: Props) {
   const [paused, setPaused] = useState(false);
   const [foes, setFoes] = useState<FoeChip[]>([]);
   const [crew, setCrew] = useState<CrewCard[]>([]);
-  const ctl = useRef({ speed, paused });
-  ctl.current = { speed, paused };
-  const skipRef = useRef(false);
   const wide = useMedia(FIGHT_WIDE);
+  const ctl = useRef({ speed, paused, wide });
+  ctl.current = { speed, paused, wide };
+  const skipRef = useRef(false);
   const now = useMemo<MarchNow | null>(() => replayNow(game, f), [f]);
   const tl = useMemo<Timeline | null>(() => (f.sim ? timelineOf(f.sim.setup) : null), [f]);
   const foeName = tx(f.foe);
@@ -89,10 +77,6 @@ export function ExpFightReplay({ game, fight: f, onClose }: Props) {
     const c = canvas.current;
     const ctx = c?.getContext('2d');
     if (!c || !ctx || !now) return;
-    const box = c.parentElement!.getBoundingClientRect();
-    const enc = frameFor(box.width, box.height, wide);
-    c.width = enc.w;
-    c.height = enc.h;
     // Al empezar, todos en pie (quién cayó se cuenta al final).
     const start = { ...now, crew: now.crew.map((h) => ({ ...h, fate: 'ok' as const })) };
     // La pelea entera, tal cual fue (`world/visor/replay.ts`), y si ganan, como en directo: el
@@ -102,13 +86,23 @@ export function ExpFightReplay({ game, fight: f, onClose }: Props) {
     // Cuándo acaba la pelea de verdad (el último golpe), en segundos de escena.
     const over = tl ? tl.result.steps * tl.STEP : span;
     const after = { ...start, mode: 'walk' as const };
-    const visor = new Visor(enc);
+    let last = -1;
+    // A aumento entero, del tamaño del hueco (T3.4); al cambiar el hueco, otro visor a su medida.
+    let visor: Visor | null = null;
+    const unfit = sigueHueco(
+      c,
+      () => (ctl.current.wide ? AUMENTO.ancho : AUMENTO.movil),
+      () => ctl.current.wide,
+      (enc) => {
+        visor = new Visor(enc);
+        last = -1;
+      },
+    );
     const impact = new Impact();
     setPhase('fight');
     setPaused(false);
     audio.play('horn', 0.5);
     let raf = 0;
-    let last = -1;
     let prev = performance.now();
     // El reloj de la escena (s): avanza a la velocidad elegida (y se para en cada golpe).
     let time = 0;
@@ -196,11 +190,14 @@ export function ExpFightReplay({ game, fight: f, onClose }: Props) {
         audio.play(f.won ? 'cheer' : 'thud', 0.6);
         return;
       }
-      visor.draw(ctx, time < span || !f.won ? start : after, time);
+      visor?.draw(ctx, time < span || !f.won ? start : after, time);
     };
     bars();
     raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      unfit();
+    };
   }, [run]);
 
   /** La ficha de un enemigo: su propio dibujo (quieto), de la cabeza para abajo. */

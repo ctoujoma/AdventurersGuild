@@ -12494,6 +12494,11 @@ div.item-count {
 .fight-canvas.is-aiming {
   cursor: crosshair;
 }
+/* El visor a aumento entero (T3.4): su tamaño y su sitio, a mano (`ui/lienzo.ts`). */
+.fight-canvas.is-entero {
+  position: absolute;
+  max-width: none;
+}
 .fight-banner {
   position: absolute;
   left: 0;
