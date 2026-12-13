@@ -57,7 +57,7 @@ números y en qué momento de la pose. Copiar de ahí.
 | Dragona | Aliento helado | `breath` con `kind: 'hielo'` + `escarcha` en los alcanzados | ya existía el aliento helado |
 | | «¡Ventisca!» | `helada` (se extiende y se queda) + `ventisca` (duradero, todo el cuadro) | |
 | | Granizo | `granizo` sobre la zona del grupo | piedras que caen, rebotan y se rompen |
-| Todos | Invocar a un caído | `invocar` sobre él + su `down` al revés | columna violeta y chispas |
+| Todos | Invocar a un caído | `invocar` sobre él + su `down` al revés | columna violeta y chispas; ya de pie, vuelve a `idle` |
 | | Invocar uno nuevo | `invocar` + `brota` (`suelo: 'agua'` en marismas, `'tierra'` en ruinas) + `asoma` | |
 | | Entrada | `rugido` desde `cabeza(spr)` hacia el grupo (`dir: -1`) | sin pose nueva: con `windup` |
 
@@ -107,6 +107,32 @@ Falta que el núcleo diga que la pelea viene de la cueva y que quien arma `March
 **Apuntado, por si hay caso de uso:** `lugar: 'cueva'` (pelear **delante** de la boca) vale en
 cualquier bioma: en la sierra, la boca grande; en el bosque, las marismas y las ruinas, la cueva de
 los sucesos (`cuevaPieza`). Fotos en `capturas/jefes-visor/cueva-delante/`.
+
+## Las luces de los efectos (con Beta)
+
+Lo que brilla alumbra a los que pelean y al suelo (`world/visor/luces.ts`, usuario, 13 de diciembre).
+No es una capa encima: cada muñeco saca su relieve de su propio dibujo (la silueta da los cantos;
+los tonos, los bultos), así que se enciende **el perfil que mira al efecto** (un canto de luz de
+uno o dos píxeles), se marcan los bultos y en el suelo queda **un charco de luz que cada uno corta
+con su sombra**, larga y hacia el otro lado. A escalones tramados, como la hoguera. De noche luce
+mucho; de día, poco.
+
+- **Ya está puesto:** con Beta, `gente.ts` recoge a los que pelean tal como los pega y, al final
+  de cada fotograma de pelea, alumbra con las luces de sus efectos (`lucesDe(fx)`). Sin Beta, nada.
+- **Vale para todos:** los golpes de los héroes (el orbe del mago y su carga, la luz de la cura, el
+  estallido de la magia) y los de los enemigos y jefes. Quien programe los jefes solo tiene que
+  meter sus efectos en la lista de `gente.ts` (como los demás) y pegar al jefe con su `Spr` en
+  `sprs`: la luz sale sola.
+- **Qué da luz y de qué color** (`lucesDe`): orbe, carga e impacto de magia (cian); la cura y los
+  golpes normales (amarillo, flojo); aliento de fuego (naranja) o de hielo (cian), que sigue a la
+  punta del chorro; brasas, ceniza y ascuas (naranja, con temblor); Lamento, rayo, invocar, lo que
+  brota, burbujeo y cripta (violeta); escarcha (cian o violeta); la barrera puesta y rota (azul o
+  roja); furia (rojo, latiendo); veneno (verde, flojo); la helada (cian, flojo). No dan luz el
+  polvo, los tajos, las garras, las flechas ni el agua negra.
+
+Comparaciones (arriba sin luz, abajo con luz) en `capturas/jefes-visor/luces/`; los GIF de los
+jefes de `capturas/jefes-visor/` ya van con luz, como se verán con Beta (`LUCES=1` en la
+herramienta).
 
 ## Lo que falta o hay que mirar
 

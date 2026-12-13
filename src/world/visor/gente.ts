@@ -24,6 +24,8 @@ import { Rng } from '../../core/rng';
 import { WEAPONS, type WeaponId } from '../weapons';
 import type { Ctx } from './ctx';
 import { pack, tintColor, unpack } from './luz';
+import { isBeta } from '../../core/motor/beta';
+import { iluminar, lucesDe } from './luces';
 import { BLOOD, drawFxGlow, drawFxScene, furOf, type Fx } from './vfx';
 import type { MarchNow } from './marcha';
 import type { Encuadre } from './encuadre';
@@ -159,6 +161,8 @@ export class Gente {
   private sparks: { x: number; y: number; big: boolean }[] = [];
   /** Los efectos de este fotograma (`vfx.ts`) y el temblor de los grandes (px, arriba o abajo). */
   private fx: Fx[] = [];
+  /** Los que pelean, tal como se pegaron (para la luz de los efectos, con Beta). */
+  private sprs: Spr[] = [];
   shake = 0;
   /** Dónde está cada uno en el último fotograma de pelea (null: caído o fuera). */
   cajas: { heroes: (Caja | null)[]; foes: (Caja | null)[] } = { heroes: [], foes: [] };
@@ -174,6 +178,7 @@ export class Gente {
     this.pops = [];
     this.sparks = [];
     this.fx = [];
+    this.sprs = [];
     this.shake = 0;
     // La pelea en directo (T3.4): quien la pinta dice por dónde va.
     if (c.m.vivo) {
@@ -577,8 +582,11 @@ export class Gente {
       if (sinks > 0) {
         asoma(b, img, x, feet + 1, f.foot, fy, dir > 0, hundido(sinks));
         this.fx.push(...hundeFx(x, feet, sinks, 41));
-      } else
+      } else {
         put(b, img, x, feet + (down ? 1 : 0), f.foot, fy, dir > 0, hitFlash ? white : undefined);
+        // Para la luz de los efectos (con Beta); el Rey que se hunde, no (lo tapa el agua).
+        this.sprs.push({ img, x, feet: feet + (down ? 1 : 0), fx: f.foot, fy, left: dir > 0 });
+      }
       if (!down) {
         sprs[j] = { img, x, feet, fx: f.foot, fy, left: dir > 0 };
         cajas.foes[j] = {
@@ -774,6 +782,7 @@ export class Gente {
         dir < 0,
         struck && hitNow!.p < 0.44 && flash ? white : undefined,
       );
+      this.sprs.push({ img: himg, x, feet: e.feet, fx: 9, fy: FEET_Y, left: dir < 0 });
       const wid = MAIN[h.crew.cls] ?? 'espada';
       // Lo que lleva su golpe hasta el enemigo: la flecha y el orbe vuelan; el resto, un tajo.
       // La cura: una luz que va al herido.
@@ -885,6 +894,8 @@ export class Gente {
     }
     this.cajas = cajas;
     drawFxScene(b, this.fx, l);
+    // Con Beta, lo que brilla alumbra: el perfil de los que lo miran, su relieve y el suelo.
+    if (isBeta()) iluminar(b, this.sprs, lucesDe(this.fx), e.feet, l.night);
   }
 
   /** Lo que va por encima de todo (y de la luz): destellos y cifras. */
