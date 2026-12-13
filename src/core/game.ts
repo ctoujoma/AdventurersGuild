@@ -1475,6 +1475,8 @@ function settleMission(
       sim: setup ? { setup, orders: orders ?? [] } : undefined,
     };
     if (setup && !orders) r.fight.sim!.auto = true;
+    // Vista en directo con el motor nuevo (Beta): a qué hora (el visor la repite a esa hora, J5).
+    if (setup && orders && (setup.engine ?? 1) >= 2) r.fight.clock = s.clock ?? 0;
     if (r.fight.won) {
       bump(s, 'bosses');
       defeated(s, `jefe:${boss}`);

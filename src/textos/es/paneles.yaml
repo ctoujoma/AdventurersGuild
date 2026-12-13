@@ -633,6 +633,8 @@ bossfight:
   al_esbirro: "al esbirro"
   pelea_contra: "Pelea contra {short}"
   de_noche: "{lugar, mayus}, de noche"
+  de_dia: "{lugar, mayus}, de día"
+  fases: "Fases: {fases}"
   el_grupo: "El grupo"
   toca_un_enemigo_para: "Toca un enemigo para que vaya a por él."
   arrastra_a_un_heroe: "Arrastra a un héroe hasta un enemigo (o tócalo y luego al enemigo). Si sale un rombo sobre un héroe, tócalo a tiempo: golpe crítico. Cuando el jefe avise, ¡cubríos!"

@@ -25,7 +25,9 @@ import { MessengerCard, MessengerMark } from './MessengerCard';
 import { canClose, canHire, customOf, newGame, reduce, type Action } from '../core/game';
 import { hasUnlock } from '../core/goals';
 import type { UnlockId } from '../data/unlocks';
-import { assaultSetup, newAssault, raidRoute, raidSeed } from '../core/assault';
+import { assaultSetup, likelyStrength, newAssault, raidRoute, raidSeed } from '../core/assault';
+import { grupoPrueba, peleaPrueba } from '../core/campo';
+import { notoriety } from '../core/raids';
 import { Rng } from '../core/rng';
 import { canHireWorker } from '../core/workers';
 import { DAY_SECONDS, DELIVERIES, DUSK, NIGHT_RUSH, WORK_END } from '../core/balance';
@@ -68,7 +70,7 @@ import { HistoryButton, LibroPanel } from './panels/LibroPanel';
 import { MapPanel } from './panels/MapPanel';
 import { SaveMenu } from './SaveMenu';
 import { UpdateBar } from './UpdateBar';
-import { SettingsMenu } from './SettingsMenu';
+import { SettingsMenu, type PruebaElegida } from './SettingsMenu';
 import { PerfMeter } from './PerfMeter';
 import type { WeatherKind } from '../world/weather';
 import {
@@ -281,6 +283,8 @@ export function App() {
     dawn: boolean;
     /** Se juega: al acabar, las órdenes van al núcleo (el grupo que espera ante el jefe). */
     play?: string;
+    /** Pelea de prueba (el campo de pruebas): se juega y no da ni quita nada. */
+    prueba?: boolean;
   } | null>(null);
   const [card, setCard] = useState<string | null>(null);
   /** La oferta del forastero de la tormenta, abierta (ver `strangerKey`). */
@@ -968,6 +972,50 @@ export function App() {
     !!card ||
     !!panel ||
     !!works.pick;
+  /**
+   * El campo de pruebas (con Beta): una pelea de prueba en directo, con la pantalla nueva, sin
+   * tocar la partida. El asalto, en la taberna, con la gente de casa (copias, a su nivel o al
+   * elegido); al acabar no amanece ni se apunta nada.
+   */
+  const pruebaCampo = (p: PruebaElegida) => {
+    // La partida: la guardada o la que está abierta.
+    const s = hasGame || screen === 'game' ? gameRef.current : null;
+    setSettingsOpen(false);
+    if (p.pelea.kind === 'asalto') {
+      if (!s || !scene.current || raidLiveRef.current) return;
+      const copia = structuredClone(s);
+      for (const h of copia.heroes) {
+        if (p.lvl !== null) h.lvl = p.lvl;
+        delete h.hp;
+      }
+      const rng = new Rng(`prueba-asalto-${Date.now()}`);
+      const fight = newAssault(
+        assaultSetup(copia, likelyStrength(copia, notoriety(copia)), rng),
+        rng,
+      );
+      clearScreen();
+      setPassing(true);
+      setRaiding(true);
+      setRaidLive(true);
+      raidLiveRef.current = true;
+      audio.play('horn');
+      scene.current.raidNight(
+        { plan: fight.plan() },
+        () => {
+          setRaidLive(false);
+          raidLiveRef.current = false;
+          setRaiding(false);
+          setPassing(false);
+        },
+        fight,
+      );
+      return;
+    }
+    const heroes = grupoPrueba(p.guardado ? s : null, p.lvl);
+    const fight = peleaPrueba(p.pelea, heroes, s, `prueba-${Date.now()}`);
+    audio.play('horn');
+    setWatching({ fight, dawn: false, prueba: true });
+  };
   const closeWatch = () => {
     if (watching?.dawn) setDawnChip(gameRef.current.day);
     setWatching(null);
@@ -2761,27 +2809,35 @@ export function App() {
       {watching &&
         (expOf(watching.fight) || watching.fight.quest) &&
         !watching.play &&
+        !watching.prueba &&
         // La cara nueva del combate (T1.2), solo con Beta; sin ella, la de antes.
         (settings.beta ? (
           <ExpFightReplay game={game} fight={watching.fight} onClose={closeWatch} />
         ) : (
           <ExpFightReplayViejo game={game} fight={watching.fight} onClose={closeWatch} />
         ))}
-      {watching && !((expOf(watching.fight) || watching.fight.quest) && !watching.play) && (
-        <FightPick
-          beta={settings.beta}
-          fight={watching.fight}
-          game={game}
-          onClose={closeWatch}
-          auto={settings.auto}
-          onAuto={(on) => setSettings((x) => ({ ...x, auto: on }))}
-          onResult={
-            watching.play
-              ? (orders) => dispatch({ type: 'boss', id: watching.play!, orders })
-              : undefined
-          }
-        />
-      )}
+      {watching &&
+        !(
+          (expOf(watching.fight) || watching.fight.quest) &&
+          !watching.play &&
+          !watching.prueba
+        ) && (
+          <FightPick
+            beta={settings.beta}
+            fight={watching.fight}
+            game={game}
+            onClose={closeWatch}
+            auto={settings.auto}
+            onAuto={(on) => setSettings((x) => ({ ...x, auto: on }))}
+            onResult={
+              watching.play
+                ? (orders) => dispatch({ type: 'boss', id: watching.play!, orders })
+                : watching.prueba
+                  ? () => {}
+                  : undefined
+            }
+          />
+        )}
       {strangerOpen && game.stranger && !game.over && (
         <StrangerCard
           game={game}
@@ -2852,7 +2908,7 @@ export function App() {
           onOff={() => dispatch({ type: 'tip', id: '*' })}
         />
       )}
-      {screen === 'title' && (
+      {screen === 'title' && !watching?.prueba && (
         <Title
           saved={hasGame ? game : null}
           onContinue={() => {
@@ -2928,6 +2984,9 @@ export function App() {
             setForcedWeather(k);
             if (scene.current) scene.current.forceWeather = k;
           }}
+          onPrueba={pruebaCampo}
+          guardado={hasGame || screen === 'game'}
+          asalto={screen === 'game' && !!scene.current && !raidLive}
           onBoss={(boss, won) => {
             const fight = testFight(gameRef.current, boss, won);
             if (!fight) return toast(t('pantallas.app.no_hay_nadie_en'));

@@ -475,6 +475,11 @@ export interface BossFight {
   }[];
   /** La pelea jugada de verdad (`core/combat.ts`): para repetirla igual. Sin ella, la de antes. */
   sim?: { setup: CombatSetup; orders: Order[]; auto?: boolean };
+  /**
+   * La hora del juego (`clock`) a la que se peleó en directo (el jugador la vio al llegar el aviso):
+   * la escena del visor va a esa hora (J5). Sin ella, la que se resolvió sola: de noche.
+   */
+  clock?: number;
   /** Pelea de expedición: contra quién (en vez del nombre del jefe), dónde y el paisaje. */
   foe?: Txt;
   where?: Txt;
@@ -491,6 +496,8 @@ export interface BossFight {
     at: number;
     weather: ExpWeather;
     guardian?: boolean;
+    /** Pelearon dentro de una cueva (al entrar, `cueva.entrar`): la escena, en la gruta (T3.4). */
+    gruta?: boolean;
   };
   /**
    * Pelea de un encargo sin jefe (`core/questFight.ts`): lo justo para repetirla con la escena del

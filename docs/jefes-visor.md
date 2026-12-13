@@ -44,14 +44,14 @@ números y en qué momento de la pose. Copiar de ahí.
 | | Agarre | `agarre` en el blanco | mano de agua negra que sale del suelo |
 | | «¡Llama a los del fondo!» | `burbujeo` (duradero) a sus pies | |
 | | Final | `hunde` + el Rey con `asoma` bajando | tumbado (`down`), luego se hunde |
-| Sierpe | Barrido | `coletazo` de su pie al último héroe | |
-| | Veneno | `veneno` sobre el blanco | gota, nube y burbujas ~2 s |
-| | «¡Muda la piel!» | `muda` (un golpe) + `barrera` (duradero, aparte) | `cols = furOf(sierpeArt.poses.idle)` |
-| | La barrera se rompe | `impact` + `rota` | |
-| Jabalí | Embestida | `rush` + `brasas` del lomo y del suelo + `dust` + `impact` | |
-| | Barrido | `coletazo` + `brasas` por el suelo | |
-| | «¡Escarba la ceniza!» | `ceniza` (un golpe) + `ascuas` (duradero, del lomo) | sin pose de escarbar (no hay hoja) |
-| Reina | Lamento | `lamento` desde `cabeza(spr, 7)` + `escarcha` en cada héroe | ver abajo |
+| Sierpe | Barrido (coletazo) | se da la vuelta (`left: false`), se adelanta ~18 px y barre con la cola: `coletazo` desde la cola + `dust`; luego vuelve a mirar al grupo | ver `sierpe-coletazo` |
+| | Veneno | `veneno` con la boca (`x0`, `y0`, de `cabeza(spr)`) y el blanco | salivazo en parábola, nube y burbujas ~2 s |
+| | «Muda» (desde la fase «¡Muda la piel!») | `muda` (un golpe) + `barrera` con `tono: 'rojo'` (duradero, aparte) | `cols = furOf(sierpeArt.poses.idle)`; la barrera dura lo que `barrierLeft` |
+| | La barrera se rompe (Bola de fuego) | `impact` + `rota` con `tono: 'rojo'` | |
+| Jabalí | Embestida | `rush` + `brasas` del lomo y del suelo + `dust` + `impact` | fotogramas y paso: ver abajo |
+| | Barrido | `coletazo` + `brasas` por el suelo | sin el paso pintado (`centroX`) |
+| | «¡Escarba la ceniza!» | `ceniza` (un golpe, `w: 60`, a los pies de las patas de delante, ~24 px por delante de los pies) + `ascuas` (duradero, del lomo) | sin pose de escarbar (no hay hoja) |
+| Reina | Lamento | `lamento` desde `cabeza(spr, 7)` + `escarcha` con `tono: 'violeta'` en cada héroe | ver abajo |
 | | Conjuro | `rayo` de la punta del cetro al blanco | ver abajo |
 | | «¡Despierta la cripta!» | `cripta` (duradero) | |
 | Dragona | Aliento helado | `breath` con `kind: 'hielo'` + `escarcha` en los alcanzados | ya existía el aliento helado |
@@ -60,6 +60,13 @@ números y en qué momento de la pose. Copiar de ahí.
 | Todos | Invocar a un caído | `invocar` sobre él + su `down` al revés | columna violeta y chispas |
 | | Invocar uno nuevo | `invocar` + `brota` (`suelo: 'agua'` en marismas, `'tierra'` en ruinas) + `asoma` | |
 | | Entrada | `rugido` desde `cabeza(spr)` hacia el grupo (`dir: -1`) | sin pose nueva: con `windup` |
+
+**El jabalí (embestida y barrido).** El calco trae el paso pintado: el 2.º fotograma del ataque va
+unos 14 px adelantado y el 5.º, unos 19 atrasado, y por eso salta. Hay que quitarlo y moverlo a mano:
+`x += centroX(img) − centroX(quieto)` (mira a la izquierda), y luego el desplazamiento propio.
+Fotogramas del ataque (usuario): 1 se agacha; **2** (el morro arriba) y **3**, la carga (avanza de 0
+a ~24 px); **4**, el golpe; **5**, toca el suelo; **5–6**, vuelve a su sitio. Tiempos de ejemplo en
+`jabali-embestida` (`fotogramas` y `tramos` en la herramienta). El barrido, igual, sin avanzar.
 
 **La Reina** no tiene pose de conjurar: su `strike` trae el rayo magenta pintado. Para el Lamento
 y el Conjuro, mejor su `windup` (alza el cetro) y el efecto aparte; el rayo sale de la punta del

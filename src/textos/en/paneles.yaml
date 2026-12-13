@@ -628,6 +628,8 @@ bossfight:
   al_esbirro: "at the minion"
   pelea_contra: "Fight against {short}"
   de_noche: "{lugar, mayus}, at night"
+  de_dia: "{lugar, mayus}, by day"
+  fases: "Phases: {fases}"
   el_grupo: "The party"
   toca_un_enemigo_para: "Tap an enemy to send them after it."
   arrastra_a_un_heroe: "Drag a hero onto an enemy (or tap them and then the enemy). If a diamond appears over a hero, tap it in time: critical hit. When the boss warns, take cover!"

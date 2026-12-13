@@ -158,7 +158,7 @@ export const MOVES: Readonly<Record<MoveId, MoveDef>> = {
     power: 2,
     every: 11,
     warn: 3,
-    para: ['escudo_arcano'],
+    para: [],
     corta: ['punalada', 'tiro_certero'],
     rompe: [],
   },

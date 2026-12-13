@@ -6,6 +6,7 @@
  */
 import type { CombatEvent, CombatResult, CombatSetup } from '../core/combat';
 import type { Unit } from '../core/fight';
+import type { Intent } from '../core/movimientos';
 import { engineFor } from '../core/motor';
 
 export interface Timeline {
@@ -18,6 +19,8 @@ export interface Timeline {
   hp: number[][];
   charge: (number | undefined)[][];
   target: (string | undefined)[][];
+  /** La intención de cada uno en cada paso (T3.3: los iconos y la telegrafía de la repetición). */
+  intent: (Intent | undefined)[][];
   events: readonly CombatEvent[];
   result: CombatResult;
 }
@@ -34,10 +37,12 @@ export function timelineOf(setup: CombatSetup): Timeline {
   const hp: number[][] = [];
   const charge: (number | undefined)[][] = [];
   const target: (string | undefined)[][] = [];
+  const intent: (Intent | undefined)[][] = [];
   const snap = () => {
     hp.push(c.units.map((u) => u.hp));
     charge.push(c.units.map((u) => u.charge));
     target.push(c.units.map((u) => u.target));
+    intent.push(c.units.map((u) => (u.intent ? { ...u.intent, to: [...u.intent.to] } : undefined)));
   };
   snap();
   while (!c.result) {
@@ -51,6 +56,7 @@ export function timelineOf(setup: CombatSetup): Timeline {
     hp,
     charge,
     target,
+    intent,
     events: c.events,
     result: c.result!,
   };
@@ -66,6 +72,7 @@ export function unitsAt(tl: Timeline, t: number): Unit[] {
     hp: tl.hp[s]![i]!,
     charge: tl.charge[s]![i],
     target: tl.target[s]![i],
+    intent: tl.intent[s]![i],
     critOpen: false,
   }));
 }
