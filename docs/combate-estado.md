@@ -158,3 +158,12 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
 - 13 dic: maquetas de distribución entregadas (rama `claude/combate-distribucion-maquetas`, commit 23144d3, sin PR; `docs/maquetas/combate-distribucion/`). Al usuario en la página «Maquetas: la pelea repartida» (https://claude.ai/artifact/BHjAG9Fdj73itMCK7TpEHE; slug 535144cc-45bd-4ae6-ae20-afd6eb288b39, colección `respuestas`, R0–R7; fuente en el scratchpad `maquetas-dist-pag/`). Propuesta: hueco de 2 pasos, 1,5 entre líneas de héroes, cámara al mayor aumento que quepa (escritorio ×5 en todo; móvil ×2 con dos líneas enemigas), tope de 6 por bando, ida y vuelta a 5 pasos/s (guerrero detrás −26 %), muertos donde caen y la línea de detrás avanza si se vacía. Tras la aprobación: PR de docs con las respuestas y se programa en F4 (CB8).
 - 13 dic: retoques de #357 hechos (nombres de esbirros, cámara que se aleja con `aumentoQueCabe` y sin apretar, manadas, **Campo de pruebas** en Ajustes con Beta: 6 jefes, una pelea por rumbo y el asalto; nivel; no toca la partida, `core/campo.ts`). CI en verde, sin conflictos, sin Beta idéntico. Listo para fusionar. 3 dudas nuevas: el asalto del campo con la gente de casa; dificultad del jefe = encargo de 3 pruebas a la medida del grupo (posible selector); más de 3 enemigos delante, en dos filas escalonadas.
 - 13 dic: #357 fusionado (**T3.4 hecha: F3 cerrada**). El usuario acepta las 3 dudas nuevas (asalto con la gente de casa, dificultad a la medida del grupo, más de 3 delante en dos filas); nota: **una fila puede llevar 4** (héroes o enemigos) si hace falta; se aplica con la distribución en F4 (encaja con la (c) de la duda 5 de las maquetas). #358 del arte choca con main en `world/visor/gente.ts` (sus `this.sprs.push` frente a lo del #357): el usuario se lo pasa al agente de arte para que lo resuelva.
+
+### 13 dic (noche): distribución
+
+- #358 (luz en los efectos, del arte) fusionado.
+- Respuestas a R1–R7 de la distribución anotadas en su README; PR #359 (solo docs).
+- Ideas nuevas del usuario para F4: avanzan solo los héroes que prefieren ir delante (el cobarde nunca),
+  4 por línea con zoom a mano (rueda y dos dedos), y la pelea arranca en pausa para colocar la
+  formación, con «Listo» o 30 s.
+- Por confirmar: R0, si los enemigos avanzan, qué pasa con el 9.º, y en qué peleas va la pausa.
