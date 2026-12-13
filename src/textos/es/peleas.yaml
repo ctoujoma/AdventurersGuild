@@ -15,6 +15,15 @@ habilidades:
     nombre: "Andanada"
     texto: "Dos flechas seguidas al mismo blanco."
 esbirro: "Esbirro"
+# El nombre de cada clase de esbirro (`MinionKind`), en la barra de la pelea (T3.4).
+esbirros:
+  lobo: "Lobo"
+  lobo_gris: "Lobo gris"
+  jabato: "Jabato"
+  trasgo: "Trasgo"
+  sanguijuela: "Sanguijuela"
+  ahogado: "Ahogado"
+  esqueleto: "Esqueleto"
 
 # Los movimientos de los enemigos (T3.1, `core/movimientos.ts`): el nombre del icono de intención y
 # una frase para la leyenda «Qué para qué» (T3.3). Las respuestas que los paran son de T3.2.
