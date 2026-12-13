@@ -24,7 +24,10 @@ import { Rng } from '../../core/rng';
 import { WEAPONS, type WeaponId } from '../weapons';
 import type { Ctx } from './ctx';
 import { pack, tintColor, unpack } from './luz';
+import { isBeta } from '../../core/motor/beta';
+import { iluminar, lucesDe } from './luces';
 import { BLOOD, drawFxGlow, drawFxScene, furOf, type Fx } from './vfx';
+import type { Spr } from './vfx-util';
 import type { MarchNow } from './marcha';
 import { digits, palabra, put, putRot, tinted } from './pintar';
 import { t } from '../../textos';
@@ -130,6 +133,8 @@ export class Gente {
   private sparks: { x: number; y: number; big: boolean }[] = [];
   /** Los efectos de este fotograma (`vfx.ts`) y el temblor de los grandes (px, arriba o abajo). */
   private fx: Fx[] = [];
+  /** Los que pelean, tal como se pegaron (para la luz de los efectos, con Beta). */
+  private sprs: Spr[] = [];
   shake = 0;
 
   /** Parados celebrando (el paisaje no avanza aunque ya anden). */
@@ -143,6 +148,7 @@ export class Gente {
     this.pops = [];
     this.sparks = [];
     this.fx = [];
+    this.sprs = [];
     this.shake = 0;
     if (c.m.mode === 'fight') {
       // Al abrir con la pelea empezada (`m.fightU`, los encargos), desde donde va.
@@ -503,6 +509,7 @@ export class Gente {
       const fy = img.h - 1;
       const hitFlash = struck && hp < 0.44 && flash;
       put(b, img, x, feet + (down ? 1 : 0), f.foot, fy, dir > 0, hitFlash ? white : undefined);
+      this.sprs.push({ img, x, feet: feet + (down ? 1 : 0), fx: f.foot, fy, left: dir > 0 });
       if (f.hand && !down) {
         const fp: FightPose =
           pose === 'windup'
@@ -664,9 +671,10 @@ export class Gente {
       const x = x0 + dir * (act && !heal ? lunge(p) : 0) - (struck ? dir * 2 : 0);
       shadow(b, x, e.feet, 5);
       const poses = fightSprites(h.look, h.marks);
+      const himg = tinted(poses[pose], l, lk);
       put(
         b,
-        tinted(poses[pose], l, lk),
+        himg,
         x,
         e.feet,
         9,
@@ -674,6 +682,7 @@ export class Gente {
         dir < 0,
         struck && hitNow!.p < 0.44 && flash ? white : undefined,
       );
+      this.sprs.push({ img: himg, x, feet: e.feet, fx: 9, fy: FEET_Y, left: dir < 0 });
       const wid = MAIN[h.crew.cls] ?? 'espada';
       // Lo que lleva su golpe hasta el enemigo: la flecha y el orbe vuelan; el resto, un tajo.
       // La cura: una luz que va al herido.
@@ -768,6 +777,8 @@ export class Gente {
       });
     }
     drawFxScene(b, this.fx, l);
+    // Con Beta, lo que brilla alumbra: el perfil de los que lo miran, su relieve y el suelo.
+    if (isBeta()) iluminar(b, this.sprs, lucesDe(this.fx), e.feet, l.night);
   }
 
   /** Lo que va por encima de todo (y de la luz): destellos y cifras. */

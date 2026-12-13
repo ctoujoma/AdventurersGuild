@@ -1,5 +1,5 @@
 /**
- * Prueba (sin usar en el juego): la luz de los efectos que brillan sobre la gente y el suelo.
+ * La luz de los efectos que brillan sobre la gente y el suelo (con Beta: `gente.ts`).
  *
  * No pinta una capa encima: cada muñeco saca su relieve de su propio dibujo (la silueta da los
  * cantos y los tonos, los pliegues: un «mapa de normales» hecho del dibujo) y la luz alumbra lo que
@@ -9,6 +9,7 @@
  * A escalones tramados (Bayer), como la hoguera (`fireLight`), para que siga siendo píxel.
  */
 import { bayer, type PixelBuffer } from '../../art/pixel';
+import type { Fx } from './vfx';
 import { origin, type Spr } from './vfx-util';
 
 /** Una luz: dónde está, su color, su alcance y su fuerza (0–1). */
@@ -245,4 +246,134 @@ function add(b: PixelBuffer, i: number, r: number, g: number, bl: number, k: num
   const f = (o: number, l: number) =>
     Math.min(255, Math.round(o + ((o * l * 1.6) / 255) * k + l * 0.32 * k));
   b.data[i] = (p & 0xff000000) | (f(B, bl) << 16) | (f(G, g) << 8) | f(R, r);
+}
+
+// ---------- La luz de cada efecto ----------
+
+/** Lo que dura un golpe de luz (`a`, 0–1): sube rápido, aguanta y se apaga. */
+const brillo = (a: number, on = 0.1, off = 0.75) =>
+  a < 0 || a >= 1 ? 0 : Math.min(1, a / on) * (a < off ? 1 : (1 - a) / (1 - off));
+/** Un temblor de llama o de magia. */
+const tiembla = (t: number, k = 0.15) => 1 - k + k * Math.sin(t * 23) * Math.sin(t * 7.1 + 1);
+
+const FUEGO = '#ff8a3a';
+const HIELO = '#8be9ff';
+const MAGIA = '#d9a8ff';
+const VIOLETA = '#c27ce8';
+const ORBE = '#8be9ff';
+const SOL = '#fee761';
+
+/** El medio de un muñeco en la pantalla (para lo que le sale del cuerpo). */
+function medio(s: Spr): [number, number] {
+  const [ox, oy] = origin(s);
+  return [ox + s.img.w / 2, oy + s.img.h * 0.45];
+}
+
+/**
+ * Las luces de los efectos de este fotograma: lo que brilla (magia, fuego, hielo, brasas) alumbra;
+ * lo que no (polvo, tajos, garras, el agua negra), no. Sirve igual para los golpes de los héroes
+ * (el orbe del mago, la luz de la cura) que para los de los enemigos.
+ */
+export function lucesDe(fx: readonly Fx[]): LuzFx[] {
+  const out: LuzFx[] = [];
+  const push = (x: number, y: number, color: string, r: number, k: number) => {
+    if (k > 0.01) out.push({ x, y, color, r, k: Math.min(1, k) });
+  };
+  for (const f of fx) {
+    switch (f.k) {
+      case 'bolt': {
+        if (f.what === 'flecha') break;
+        const x = f.x0 + (f.x1 - f.x0) * f.a;
+        push(x, f.y, f.what === 'orbe' ? ORBE : SOL, 42, brillo(f.a, 0.05, 0.9) * tiembla(f.a * 3));
+        break;
+      }
+      case 'charge':
+        push(f.x, f.y, ORBE, 30, brillo(f.a, 0.2, 0.8) * 0.8);
+        break;
+      case 'impact': {
+        const k = f.a < 0 || f.a >= 1 ? 0 : (1 - f.a) ** 1.5;
+        if (f.magia) push(f.x, f.y, ORBE, f.big ? 56 : 44, k);
+        else push(f.x, f.y, SOL, f.big ? 32 : 24, k * 0.55);
+        break;
+      }
+      case 'breath': {
+        const k = brillo(f.a, 0.1, 0.8) * tiembla(f.a * 5);
+        const c = f.kind === 'fuego' ? FUEGO : HIELO;
+        // La luz va con la punta del aliento, de la boca al blanco.
+        const p = Math.min(1, Math.max(0, f.a) / 0.35);
+        push(f.x + (f.tx - f.x) * p, f.y + (f.ty - f.y) * p, c, 70, k);
+        push(f.x, f.y, c, 34, k * 0.7);
+        break;
+      }
+      case 'veneno':
+        push(f.x, f.top, '#a8e86a', 26, brillo(f.a, 0.12, 0.4) * 0.6);
+        break;
+      case 'brasas':
+        push(f.x, f.y + f.h / 2, FUEGO, 40, brillo(f.a, 0.1, 0.6) * 0.7 * tiembla(f.a * 4, 0.25));
+        break;
+      case 'ceniza':
+        push(f.x, f.floor - 4, FUEGO, 30 + f.w, brillo(f.a, 0.1, 0.5) * tiembla(f.a * 4, 0.25));
+        break;
+      case 'lamento': {
+        const u = Math.min(1, Math.max(0, f.a / 0.7));
+        push(
+          f.x + (f.x1 - f.x) * u,
+          f.y + (f.floor - 14 - f.y) * u,
+          MAGIA,
+          60,
+          brillo(f.a, 0.1, 0.7),
+        );
+        break;
+      }
+      case 'escarcha':
+        push(
+          f.x,
+          f.feet - 10,
+          f.tono === 'violeta' ? MAGIA : HIELO,
+          20,
+          brillo(f.a, 0.2, 0.7) * 0.5,
+        );
+        break;
+      case 'rayo': {
+        const k = brillo(f.a, 0.05, 0.3) * tiembla(f.a * 6, 0.3);
+        push(f.x1, f.y1, MAGIA, 64, k);
+        push(f.x0, f.y0, VIOLETA, 40, k * 0.8);
+        break;
+      }
+      case 'rota':
+        push(f.x, f.y + f.h / 2, f.tono === 'rojo' ? FUEGO : HIELO, 44, brillo(f.a, 0.03, 0.2));
+        break;
+      case 'invocar':
+        push(f.x, f.floor - 16, VIOLETA, 80, brillo(f.a, 0.16, 0.72) * tiembla(f.a * 4, 0.2));
+        break;
+      case 'brota':
+        push(f.x, f.floor - 2, VIOLETA, 40, brillo(f.a, 0.1, 0.6) * 0.8);
+        break;
+      case 'furia': {
+        const [x, y] = medio(f.spr);
+        push(x, y, '#e43b44', 40, f.f * 0.55 * (0.75 + 0.25 * Math.sin(f.t * 6)));
+        break;
+      }
+      case 'barrera': {
+        const [x, y] = medio(f.spr);
+        push(x, y, f.tono === 'rojo' ? FUEGO : HIELO, 34, f.f * 0.45);
+        break;
+      }
+      case 'ascuas':
+        push(f.x, f.y, FUEGO, 40, f.f * 0.8 * tiembla(f.t, 0.25));
+        break;
+      case 'burbujeo':
+        push(f.x, f.floor - 2, VIOLETA, 36, f.f * 0.7 * tiembla(f.t, 0.2));
+        break;
+      case 'cripta':
+        push(f.x, f.floor - 6, VIOLETA, 70, f.f * tiembla(f.t, 0.2));
+        break;
+      case 'helada':
+        push(f.x, f.floor - 2, HIELO, 50, Math.min(1, f.a) * 0.4);
+        break;
+      default:
+        break;
+    }
+  }
+  return out;
 }

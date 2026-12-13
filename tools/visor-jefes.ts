@@ -28,7 +28,7 @@ import { put, tinted } from '../src/world/visor/pintar';
 import type { Script } from '../src/world/visor/replay';
 import { drawFxGlow, drawFxScene, furOf, type Fx } from '../src/world/visor/vfx';
 import { asoma, cabeza, centroX, type Spr } from '../src/world/visor/vfx-jefes';
-import { iluminar, type LuzFx } from '../src/world/visor/luces';
+import { iluminar, lucesDe } from '../src/world/visor/luces';
 import type { Luz } from '../src/world/visor/luz';
 
 const [dir = 'jefes', ...only] = process.argv.slice(2);
@@ -114,8 +114,6 @@ interface Demo {
   pose?: (t: number) => [FoePose, number];
   /** Cuánto se corre el jefe (embestidas). */
   dash?: (t: number) => number;
-  /** Prueba: la luz de lo que brilla (`LUCES=1`; `luces.ts`). */
-  luces?: (g: Geo) => LuzFx[];
   /** Se da la vuelta (mira hacia atrás: el coletazo). */
   flip?: (t: number) => boolean;
   /** Quita el paso pintado en cada fotograma (`centroX`): el jefe solo se mueve con `dash`. */
@@ -158,12 +156,6 @@ const swing =
           : ['idle', 0];
 /** Lo que dura: 1 al entrar, luego leve. */
 const fuerza = (t: number, t0 = 0) => (t < t0 ? 0 : t < t0 + 1 ? 1 : 0.35);
-
-/** Lo que dura un golpe de luz: sube rápido, aguanta y se apaga. */
-const brillo = (u: number, on = 0.1, off = 0.75) =>
-  u < 0 || u >= 1 ? 0 : Math.min(1, u / on) * (u < off ? 1 : (1 - u) / (1 - off));
-/** Un temblor de llama o de magia. */
-const tiembla = (t: number, k = 0.15) => 1 - k + k * Math.sin(t * 23) * Math.sin(t * 7.1 + 1);
 
 /** Una curva por tramos: `[segundo, valor]`, en línea recta entre uno y otro. */
 const tramos =
@@ -446,13 +438,6 @@ const DEMOS: Record<string, Demo> = {
   },
   'jabali-fase': {
     quien: 'jabali',
-    luces: (g) => {
-      const k = (0.45 + 0.55 * brillo(a(g.t, 0.2, 2.6), 0.1, 0.5)) * tiembla(g.t, 0.25);
-      return [
-        { x: g.bx - 24, y: g.e.feet - 4, color: '#ff8a3a', r: 64, k },
-        { x: g.bx, y: g.e.feet - 30, color: '#f77622', r: 36, k: k * 0.6 },
-      ];
-    },
     dur: 3.4,
     shot: 0.75,
     fx: (g) => {
@@ -502,14 +487,6 @@ const DEMOS: Record<string, Demo> = {
   },
   'reina-conjuro': {
     quien: 'reina',
-    luces: (g) => {
-      const u = a(g.t, 0.6, 0.9);
-      const k = brillo(u, 0.05, 0.3) * tiembla(g.t, 0.3);
-      return [
-        { x: g.heroes[1]!.x + 2, y: g.e.feet - 14, color: '#d9a8ff', r: 64, k },
-        { x: RX(g), y: RY(g), color: '#c27ce8', r: 40, k: k * 0.8 },
-      ];
-    },
     dur: 2.4,
     shot: 0.85,
     pose: (t) => (t < 1.6 ? ['windup', Math.min(0.99, t / 0.5)] : ['idle', 0]),
@@ -536,21 +513,6 @@ const DEMOS: Record<string, Demo> = {
   // ---- La dragona de la Corona Blanca.
   'dragona-aliento': {
     quien: 'dragona',
-    luces: (g) => {
-      const m = ART.dragona.breath!.mouths;
-      const u = Math.min(0.99, Math.max(0, (g.t - 0.5) / 1.4));
-      const mo = m[Math.floor(u * m.length)]!;
-      const [ox, oy] = [g.bx - (mo.x - ART.dragona.foot), g.e.feet - (g.boss.img.h - 1) + mo.y];
-      const k = brillo(a(g.t, 0.5, 1.5), 0.15, 0.8) * tiembla(g.t);
-      // La luz va con la punta del aliento, de la boca al grupo.
-      const p = Math.min(1, Math.max(0, a(g.t, 0.5, 1.5)) / 0.35);
-      const x = ox + (g.heroes[1]!.x - ox) * p;
-      const y = oy + (g.e.feet - 8 - oy) * p;
-      return [
-        { x, y, color: '#8be9ff', r: 70, k },
-        { x: ox, y: oy, color: '#bdf4ff', r: 34, k: k * 0.7 },
-      ];
-    },
     dur: 3.2,
     shot: 1.3,
     pose: (t) =>
@@ -615,10 +577,6 @@ const DEMOS: Record<string, Demo> = {
   // ---- Invocar.
   'invocar-caido': {
     quien: 'reina',
-    luces: (g) => {
-      const k = brillo(a(g.t, 0.3, 1.8), 0.16, 0.72) * tiembla(g.t, 0.2);
-      return [{ x: MX, y: g.e.feet - 16, color: '#c27ce8', r: 80, k }];
-    },
     dur: 3,
     shot: 1.2,
     pose: (t) => (t < 2 ? ['windup', Math.min(0.99, t / 0.6)] : ['idle', 0]),
@@ -674,6 +632,22 @@ const DEMOS: Record<string, Demo> = {
     },
   },
   // ---- La entrada y el final.
+  // ---- Un golpe de los héroes: el orbe del mago (para ver su luz, `LUCES=1`).
+  'heroe-orbe': {
+    quien: 'reina',
+    dur: 2.4,
+    shot: 0.7,
+    fx: (g) => {
+      const m = g.heroes[1]!;
+      const box = boxOf(g.boss);
+      const x1 = box.x - box.w / 2 + 4;
+      return [
+        { k: 'charge', x: m.x + 7, y: g.e.feet - 15, a: a(g.t, 0.2, 0.4) },
+        { k: 'bolt', what: 'orbe', x0: m.x + 7, x1, y: g.e.feet - 16, a: a(g.t, 0.55, 0.3) },
+        { k: 'impact', x: x1, y: g.e.feet - 16, a: a(g.t, 0.85, 0.35), big: true, magia: true },
+      ];
+    },
+  },
   entrada: {
     quien: 'bestia',
     dur: 2.4,
@@ -753,8 +727,9 @@ Gente.prototype.draw = function (this: Gente, c: Parameters<Gente['draw']>[0]) {
   demo.draw?.(g);
   cur.fx = demo.fx(g);
   drawFxScene(b, cur.fx, l);
-  if (LUCES && demo.luces)
-    iluminar(b, demo.hide ? g.heroes : [...g.heroes, boss], demo.luces(g), e.feet, l.night);
+  // La luz de lo que brilla (`luces.ts`; en el juego, con Beta).
+  if (LUCES)
+    iluminar(b, demo.hide ? g.heroes : [...g.heroes, boss], lucesDe(cur.fx), e.feet, l.night);
 };
 const overlay0 = Gente.prototype.overlay;
 Gente.prototype.overlay = function (this: Gente, c: Parameters<Gente['overlay']>[0]) {

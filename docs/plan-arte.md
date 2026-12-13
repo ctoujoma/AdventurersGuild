@@ -548,8 +548,10 @@ npm run build`.
         Lamento, violeta; la ceniza del jabalí, más grande y a los pies de las patas de delante; la
         embestida avanza en los fotogramas 2–3, golpea en el 4 y vuelve en el 5–6, sin el paso
         pintado del calco (`centroX`), que también hacía saltar el barrido.
-  - [ ] Idea del usuario: que los efectos que brillan iluminen a los héroes y el suelo (como la
-        hoguera del visor, `fireLight`). Pendiente de decidir.
+  - [x] Luces de los efectos (usuario, 13 de diciembre; `visor/luces.ts`, con Beta): lo que brilla
+        enciende el perfil de los que lo miran, su relieve (sacado del propio dibujo) y un charco en
+        el suelo con sus sombras. Para todos los efectos, de héroes y de enemigos. Ver
+        [`jefes-visor.md`](jefes-visor.md).
   - [ ] Opcional: la entrada de la cripta.
   Capturas: `tools/visor-jefes.ts` y `tools/visor-jefes-gif.sh`; en `capturas/jefes-visor/`.
 
