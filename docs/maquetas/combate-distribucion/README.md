@@ -166,6 +166,22 @@ La regla cuenta en **pasos**; el visor los pasa a píxeles. Así la pelea no dep
    maga, explorador y clérigo detrás; el cobarde siempre detrás (U7); (b) solo el guerrero delante;
    (c) todos delante salvo la maga. Recomiendo (a).
 
+## Respuestas del usuario (13 de diciembre)
+
+- **R0 (la dirección):** sin marcar; respondió todas las dudas, así que se toma como un sí. Pendiente de confirmar.
+- **R1 (a):** el ritmo es lo mayor entre su ritmo y el viaje.
+- **R2 (a):** el hueco es de 2 pasos.
+- **R3 (a), con nota:** los muertos se quedan donde caen. Cuando se vacía la línea de delante, solo
+  avanzan los héroes que prefieren ir delante (guerrero y pícaro). El cobarde se queda siempre detrás.
+- **R4 (a):** en el móvil se aleja la cámara.
+- **R5 (b), con nota:** de momento, 4 por línea (hasta 8 por bando) y la cámara se aleja lo que haga
+  falta. Además, la cámara se podrá mover a mano: con la rueda del ratón en el ordenador y con dos
+  dedos en el móvil.
+- **R6 (a):** la carga va al doble de deprisa y vuelve andando.
+- **R7 (a), con nota:** de serie, guerrero y pícaro van delante. El jugador elige la formación: la
+  pelea arranca siempre en pausa y empieza cuando el jugador pulsa «Listo». Si no lo pulsa, a los
+  30 s empieza con la formación tal como esté.
+
 ## Cómo se rehace
 
 Con la rama del #357 en otra carpeta (`git worktree add --detach <t34> origin/claude/combate-t34-visor`),
