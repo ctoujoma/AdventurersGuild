@@ -806,6 +806,8 @@ export class RoomScene {
    */
   raidChosen: string | null = null;
   raidAuto = false;
+  /** T3.3 (con Beta): la pelea, parada del todo (la nota de la primera vez o la leyenda «i»). */
+  raidHold = false;
   /** Va a cámara lenta (ver `RAID_SLOW`). */
   private slowed = false;
   private raidPlan: RaidResult['plan'] | null = null;
@@ -5322,7 +5324,7 @@ export class RoomScene {
     if (!raid) return;
     // Sigue corriendo aunque haya acabado: los números y los efectos acaban de subir y apagarse.
     raid.chosen = this.raidChosen;
-    raid.update(dt * this.raidSpeed);
+    raid.update(this.raidHold ? 0 : dt * this.raidSpeed);
     if (!raid.done) {
       const f = raid.focus(this.raidPrefer);
       if (f && this.raidFollow && !this.pointers.size) this.camera.centerOn(f.x, f.y);

@@ -5,7 +5,7 @@
  * en las repeticiones, pausa y ×4). Vale igual para el jefe, el visor y el asalto. Las tarjetas de
  * los nuestros, abajo, son `FightCrew`.
  */
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useRef } from 'preact/hooks';
 import { Icon } from './icons';
 import type { IntentView } from './intenciones';
 import { IntentRing } from './PixIcon';
@@ -193,8 +193,8 @@ interface CtrlProps {
   auto?: boolean;
   onAuto?: () => void;
   onSkip: () => void;
-  /** La ayuda de gestos (en directo). */
-  help?: string;
+  /** La «i»: abre la leyenda «Qué para qué» con la pelea en pausa (T3.3, `FightHelp.tsx`). */
+  onLegend?: () => void;
 }
 
 /**
@@ -211,9 +211,8 @@ export function FightControls({
   auto,
   onAuto,
   onSkip,
-  help,
+  onLegend,
 }: CtrlProps) {
-  const [ask, setAsk] = useState(false);
   const speeds = replay ? [1, 2, 4] : [1, 2];
   const keys = useRef({ onSpeed, onPause, onSkip, speeds });
   keys.current = { onSpeed, onPause, onSkip, speeds };
@@ -276,22 +275,15 @@ export function FightControls({
       <button class="btn btn-wood" title={t('paneles.pelea.atajo_saltar')} onClick={onSkip}>
         {t('paneles.pelea.saltar')}
       </button>
-      {help && (
-        <span class="fctl-help">
-          <button
-            class="btn btn-wood fctl-ico"
-            aria-expanded={ask}
-            aria-label={t('paneles.pelea.ayuda')}
-            onClick={() => setAsk(!ask)}
-          >
-            ?
-          </button>
-          {ask && (
-            <p class="fctl-tip" role="note" onClick={() => setAsk(false)}>
-              {help}
-            </p>
-          )}
-        </span>
+      {onLegend && (
+        <button
+          class="btn btn-wood fctl-ico fctl-info"
+          aria-label={t('peleas.leyenda.abrir')}
+          title={t('peleas.leyenda.abrir')}
+          onClick={onLegend}
+        >
+          i
+        </button>
       )}
     </div>
   );
