@@ -543,6 +543,13 @@ npm run build`.
         caso de uso.
   - [ ] Poses sin hoja: escarbar (jabalí), alzar los brazos (Rey), rugido (todos), conjurar (Reina).
   - [ ] En el móvil, la sierpe y la dragona se salen por la derecha (colocación de `gente.ts`).
+  - [x] Retoques (usuario, 13 de diciembre): el veneno de la sierpe es un salivazo en parábola desde
+        la boca; su barrera, roja; el coletazo, girándose y adelantando la cola; la escarcha del
+        Lamento, violeta; la ceniza del jabalí, más grande y a los pies de las patas de delante; la
+        embestida avanza en los fotogramas 2–3, golpea en el 4 y vuelve en el 5–6, sin el paso
+        pintado del calco (`centroX`), que también hacía saltar el barrido.
+  - [ ] Idea del usuario: que los efectos que brillan iluminen a los héroes y el suelo (como la
+        hoguera del visor, `fireLight`). Pendiente de decidir.
   - [ ] Opcional: la entrada de la cripta.
   Capturas: `tools/visor-jefes.ts` y `tools/visor-jefes-gif.sh`; en `capturas/jefes-visor/`.
 
