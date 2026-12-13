@@ -27,7 +27,7 @@ import type { Lugar, MarchNow } from '../src/world/visor/marcha';
 import { put, tinted } from '../src/world/visor/pintar';
 import type { Script } from '../src/world/visor/replay';
 import { drawFxGlow, drawFxScene, furOf, type Fx } from '../src/world/visor/vfx';
-import { asoma, cabeza, type Spr } from '../src/world/visor/vfx-jefes';
+import { asoma, cabeza, centroX, type Spr } from '../src/world/visor/vfx-jefes';
 import type { Luz } from '../src/world/visor/luz';
 
 const [dir = 'jefes', ...only] = process.argv.slice(2);
@@ -113,6 +113,10 @@ interface Demo {
   pose?: (t: number) => [FoePose, number];
   /** Cuánto se corre el jefe (embestidas). */
   dash?: (t: number) => number;
+  /** Se da la vuelta (mira hacia atrás: el coletazo). */
+  flip?: (t: number) => boolean;
+  /** Quita el paso pintado en cada fotograma (`centroX`): el jefe solo se mueve con `dash`. */
+  centra?: boolean;
   fx: (g: Geo) => Fx[];
   /** Pinta algo más (un esbirro que se levanta, el Rey que se hunde). */
   draw?: (g: Geo) => void;
@@ -151,6 +155,31 @@ const swing =
           : ['idle', 0];
 /** Lo que dura: 1 al entrar, luego leve. */
 const fuerza = (t: number, t0 = 0) => (t < t0 ? 0 : t < t0 + 1 ? 1 : 0.35);
+
+/** Una curva por tramos: `[segundo, valor]`, en línea recta entre uno y otro. */
+const tramos =
+  (pts: [number, number][]) =>
+  (t: number): number => {
+    if (t <= pts[0]![0]) return pts[0]![1];
+    for (let i = 1; i < pts.length; i++) {
+      const [t1, v1] = pts[i]!;
+      const [t0, v0] = pts[i - 1]!;
+      if (t <= t1) return v0 + ((v1 - v0) * (t - t0)) / (t1 - t0);
+    }
+    return pts[pts.length - 1]![1];
+  };
+/** El fotograma `k` (1–6) del ataque de un calco: los tres de la carga y los tres del golpe. */
+const ataque = (k: number): [FoePose, number] =>
+  k <= 3 ? ['windup', (k - 0.5) / 3] : ['strike', (k - 3.5) / 3];
+/** Qué fotograma del ataque toca: `[segundo en que empieza, fotograma]`. */
+const fotogramas =
+  (pts: [number, number][], fin: number) =>
+  (t: number): [FoePose, number] => {
+    if (t >= fin) return ['idle', 0];
+    let k = pts[0]![1];
+    for (const [t0, f] of pts) if (t >= t0) k = f;
+    return ataque(k);
+  };
 
 const DEMOS: Record<string, Demo> = {
   // ---- La bestia de Hondogrís.
@@ -233,25 +262,42 @@ const DEMOS: Record<string, Demo> = {
   },
   // ---- La sierpe de Sierra Parda.
   'sierpe-coletazo': {
+    // Se da la vuelta, se adelanta y barre con la cola; luego vuelve a mirar al grupo.
     quien: 'sierpe',
-    dur: 2.4,
-    shot: 0.85,
-    pose: swing(0.45, 0.9),
+    dur: 2.6,
+    shot: 0.7,
+    pose: (t) =>
+      t < 0.35
+        ? ['windup', t / 0.35]
+        : t < 0.5
+          ? ['idle', 0]
+          : t < 0.95
+            ? ['strike', 0.5]
+            : ['idle', 0],
+    flip: (t) => t >= 0.35 && t < 1.05,
+    dash: tramos([
+      [0.35, 0],
+      [0.5, 8],
+      [0.62, 18],
+      [0.95, 18],
+      [1.4, 0],
+    ]),
     fx: (g) => [
       {
         k: 'coletazo',
-        x0: g.bx - 16,
+        x0: g.bx - 30,
         x1: g.heroes[3]!.x,
         floor: g.e.feet,
         a: a(g.t, 0.55, 1.1),
         seed: 10,
       },
+      { k: 'dust', x: g.bx - 4, y: g.e.feet, a: a(g.t, 0.5, 0.5), w: 10 },
     ],
   },
   'sierpe-veneno': {
     quien: 'sierpe',
     dur: 3.4,
-    shot: 0.95,
+    shot: 0.72,
     pose: swing(0.45, 0.8),
     fx: (g) => [
       {
@@ -259,6 +305,8 @@ const DEMOS: Record<string, Demo> = {
         x: g.heroes[2]!.x,
         top: g.e.feet - 22,
         feet: g.e.feet,
+        x0: g.head[0] - 2,
+        y0: g.head[1] + 4,
         a: a(g.t, 0.55, 2.6),
         seed: 11,
       },
@@ -282,7 +330,7 @@ const DEMOS: Record<string, Demo> = {
         },
       ];
       if (g.t > 0.4 && g.t < 3.2)
-        out.push({ k: 'barrera', t: g.t, f: fuerza(g.t, 0.4), spr: g.boss });
+        out.push({ k: 'barrera', t: g.t, f: fuerza(g.t, 0.4), spr: g.boss, tono: 'rojo' });
       // La Bola de fuego la rompe.
       out.push({
         k: 'impact',
@@ -292,24 +340,37 @@ const DEMOS: Record<string, Demo> = {
         big: true,
         magia: true,
       });
-      out.push({ k: 'rota', ...box, floor: g.e.feet, a: a(g.t, 3.2, 1), seed: 13 });
+      out.push({ k: 'rota', ...box, floor: g.e.feet, a: a(g.t, 3.2, 1), seed: 13, tono: 'rojo' });
       return out;
     },
   },
   // ---- El jabalí de ceniza.
   'jabali-embestida': {
+    // Fotogramas del ataque (usuario): 1 se agacha; 2 (el morro arriba) y 3, la carga; 4, el
+    // golpe; 5, toca el suelo; 5–6, vuelve a su sitio. El paso pintado en el calco se quita.
     quien: 'jabali',
     dur: 2.4,
-    shot: 0.78,
-    pose: swing(0.45, 0.9),
-    dash: (t) =>
-      t < 0.45
-        ? 0
-        : t < 0.65
-          ? ((t - 0.45) / 0.2) * 24
-          : t < 1
-            ? 24
-            : Math.max(0, 24 - (t - 1) * 40),
+    shot: 0.62,
+    centra: true,
+    pose: fotogramas(
+      [
+        [0, 1],
+        [0.25, 2],
+        [0.42, 3],
+        [0.58, 4],
+        [0.8, 5],
+        [1.0, 6],
+      ],
+      1.4,
+    ),
+    dash: tramos([
+      [0.25, 0],
+      [0.42, 12],
+      [0.58, 24],
+      [0.8, 24],
+      [1.0, 20],
+      [1.4, 0],
+    ]),
     fx: (g) => {
       const box = boxOf(g.boss);
       return [
@@ -319,7 +380,7 @@ const DEMOS: Record<string, Demo> = {
           top: box.y + 4,
           bottom: g.e.feet - 3,
           back: 1,
-          a: a(g.t, 0.42, 0.45),
+          a: a(g.t, 0.25, 0.45),
           seed: 14,
         },
         {
@@ -328,22 +389,22 @@ const DEMOS: Record<string, Demo> = {
           y: box.y + 2,
           w: box.w * 0.7,
           h: 4,
-          a: a(g.t, 0.45, 0.9),
+          a: a(g.t, 0.25, 0.9),
           seed: 15,
           n: 16,
         },
         {
           k: 'brasas',
-          x: g.bx,
+          x: g.bx - 10,
           y: g.e.feet - 2,
-          w: 18,
+          w: 24,
           h: 2,
-          a: a(g.t, 0.6, 0.8),
+          a: a(g.t, 0.8, 0.8),
           seed: 16,
-          n: 12,
+          n: 14,
         },
-        { k: 'dust', x: g.bx + 6, y: g.e.feet, a: a(g.t, 0.5, 0.5), w: 10 },
-        { k: 'impact', x: g.heroes[2]!.x + 4, y: g.e.feet - 14, a: a(g.t, 0.66, 0.2), big: true },
+        { k: 'dust', x: g.bx - 8, y: g.e.feet, a: a(g.t, 0.8, 0.5), w: 12 },
+        { k: 'impact', x: g.heroes[0]!.x + 4, y: g.e.feet - 14, a: a(g.t, 0.6, 0.2), big: true },
       ];
     },
   },
@@ -351,6 +412,7 @@ const DEMOS: Record<string, Demo> = {
     quien: 'jabali',
     dur: 2.4,
     shot: 0.95,
+    centra: true,
     pose: swing(0.45, 0.9),
     fx: (g) => [
       {
@@ -380,7 +442,8 @@ const DEMOS: Record<string, Demo> = {
     fx: (g) => {
       const box = boxOf(g.boss);
       return [
-        { k: 'ceniza', x: g.bx, floor: g.e.feet, w: 26, a: a(g.t, 0.2, 1.8), seed: 19 },
+        // Al pie de las patas de delante, más grande.
+        { k: 'ceniza', x: g.bx - 24, floor: g.e.feet, w: 60, a: a(g.t, 0.2, 2.6), seed: 19 },
         {
           k: 'ascuas',
           x: box.x + box.w * 0.5,
@@ -417,6 +480,7 @@ const DEMOS: Record<string, Demo> = {
         a: a(g.t, 0.85 + i * 0.07, 1.8),
         seed: 22 + i,
         spr: h,
+        tono: 'violeta',
       })),
     ],
   },
@@ -616,9 +680,12 @@ Gente.prototype.draw = function (this: Gente, c: Parameters<Gente['draw']>[0]) {
   const { b, e, l, lk } = c;
   const art = ART[demo.quien];
   const [pose, u] = demo.pose?.(t) ?? [Math.floor(t * 2) % 2 ? 'idle2' : 'idle', 0];
-  const bx = frontOf(art) - Math.round(demo.dash?.(t) ?? 0);
-  const img = tinted(foeFrame(art, pose as FoePose, u, t), l, lk);
-  const boss: Spr = { img, x: bx, feet: e.feet, fx: art.foot, fy: img.h - 1, left: true };
+  const raw = foeFrame(art, pose as FoePose, u, t);
+  const left = !demo.flip?.(t);
+  const paso = demo.centra ? centroX(raw) - centroX(foeFrame(art, 'idle', 0, 0)) : 0;
+  const bx = frontOf(art) - Math.round(demo.dash?.(t) ?? 0) + Math.round(left ? paso : -paso);
+  const img = tinted(raw, l, lk);
+  const boss: Spr = { img, x: bx, feet: e.feet, fx: art.foot, fy: img.h - 1, left };
   const heroes = crew.map((h, i): Spr => {
     const hh = heroOf(h);
     return {
@@ -632,7 +699,7 @@ Gente.prototype.draw = function (this: Gente, c: Parameters<Gente['draw']>[0]) {
   const g: Geo = { e, t, l, lk, b, bx, boss, heroes, head: cabeza(boss) };
   if (!demo.hide) {
     shadow(b, bx, e.feet, art.big ? 10 : 6);
-    put(b, img, bx, e.feet, art.foot, img.h - 1, true);
+    put(b, img, bx, e.feet, art.foot, img.h - 1, left);
   }
   demo.draw?.(g);
   cur.fx = demo.fx(g);
