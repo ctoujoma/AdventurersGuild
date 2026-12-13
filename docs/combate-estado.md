@@ -56,10 +56,10 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
 | T3.2 · Clases (pasiva, ataque, respuesta) | agente T3.2 | `claude/combate-t32-clases` | #350 | fusionada | CB4, CB6, CB7, CB9. Más: «Auto», quitar «¡Cubríos!» y el rombo, invocar que revive o trae esbirros, dragona sin vuelo |
 | T3.3 · Interfaz de intenciones | agente T3.3 | `claude/combate-t33-intenciones` | #354, #355 | hecha y fusionada | Maquetas al usuario antes. Encargo de arte |
 | T3.4 · El visor como arena de los jefes | agente T3.4 | `claude/combate-t34-maquetas` | — | maquetas al usuario | CB11. Primero las maquetas y el encargo de arte; con Beta, los jefes en el visor; incluye arreglar el lienzo estirado |
-| T4.1 · `applyFight` | — | — | — | pendiente | CB5 |
-| T4.2 · Encargos con el motor | — | — | — | pendiente | CB1 |
+| T4.1 · `applyFight` | — | claude/combate-t41-t42 (wt-f4a) | — | en marcha (con T4.2, un PR) | CB5 |
+| T4.2 · Encargos con el motor | — | claude/combate-t41-t42 (wt-f4a) | — | en marcha (con T4.1) | CB1 |
 | T4.3 · Qué se juega | — | — | — | pendiente | CB3 (§6) |
-| T4.4 · Dos filas | — | — | — | pendiente | CB8. El cobarde, siempre detrás (nota del usuario, U7) |
+| T4.4 · Dos filas | — | claude/combate-t44-filas (wt-f4b) | — | en marcha: motor y escena; la interfaz, tras las maquetas | CB8. El cobarde, siempre detrás (nota del usuario, U7) |
 | T4.5 · Tácticas y habilidades por héroe | — | — | — | pendiente | CB9 |
 | T5.1 · `Siege` | — | — | — | pendiente | CB12 |
 | T5.2 · Campamento de la banda | — | — | — | pendiente | CB12 |
@@ -167,3 +167,12 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
   4 por línea con zoom a mano (rueda y dos dedos), y la pelea arranca en pausa para colocar la
   formación, con «Listo» o 30 s.
 - Aclarado: R0 sí; los enemigos cuerpo a cuerpo también avanzan; no hay tope y la cámara encuadra a todos (zoom a mano con un botón para volver a la automática); la pausa solo en las peleas en directo.
+
+### 13 dic: F4 lanzada
+
+- Tres agentes en paralelo: T4.1+T4.2 (un PR, rama `claude/combate-t41-t42`); T4.4, motor y escena
+  (rama `claude/combate-t44-filas`); maquetas de la interfaz de F4 (rama `claude/combate-f4-maquetas`,
+  `docs/maquetas/combate-f4/`, sin PR): formación, pausa con «Listo», zoom a mano, aviso de T4.3 y
+  tácticas de T4.5. Tras aprobarlas: la interfaz de T4.4, T4.3 y T4.5. Al cerrar F4: un solo motor,
+  retirar la arena vieja y congelar v2.
+- Si se corta: comprobar las ramas en GitHub y relanzar la tarea que falte desde su rama.
