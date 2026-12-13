@@ -1,0 +1,248 @@
+/**
+ * Prueba (sin usar en el juego): la luz de los efectos que brillan sobre la gente y el suelo.
+ *
+ * No pinta una capa encima: cada muñeco saca su relieve de su propio dibujo (la silueta da los
+ * cantos y los tonos, los pliegues: un «mapa de normales» hecho del dibujo) y la luz alumbra lo que
+ * la mira. Así se encienden los perfiles del lado del efecto y se marcan los bultos. En el suelo,
+ * un charco de luz que cada uno corta con su sombra, larga y hacia el otro lado.
+ *
+ * A escalones tramados (Bayer), como la hoguera (`fireLight`), para que siga siendo píxel.
+ */
+import { bayer, type PixelBuffer } from '../../art/pixel';
+import { origin, type Spr } from './vfx-util';
+
+/** Una luz: dónde está, su color, su alcance y su fuerza (0–1). */
+export interface LuzFx {
+  x: number;
+  y: number;
+  color: string;
+  r: number;
+  k: number;
+}
+
+type N = {
+  nx: Float32Array;
+  ny: Float32Array;
+  nz: Float32Array;
+  /** La silueta: hacia dónde mira el canto (afuera) y cuánto es canto (0 dentro). */
+  ex: Float32Array;
+  ey: Float32Array;
+  edge: Float32Array;
+};
+const normales = new WeakMap<PixelBuffer, N>();
+
+/** El relieve de un dibujo: la silueta (los cantos miran afuera) y sus tonos (los pliegues). */
+function normalesDe(img: PixelBuffer): N {
+  const hit = normales.get(img);
+  if (hit) return hit;
+  const { w, h, data } = img;
+  const al = (x: number, y: number) =>
+    x < 0 || y < 0 || x >= w || y >= h ? 0 : data[y * w + x]! >>> 24 ? 1 : 0;
+  const lum = (x: number, y: number) => {
+    if (!al(x, y)) return 0;
+    const c = data[y * w + x]!;
+    return ((c & 255) * 0.3 + ((c >> 8) & 255) * 0.59 + ((c >> 16) & 255) * 0.11) / 255;
+  };
+  const nx = new Float32Array(w * h);
+  const ny = new Float32Array(w * h);
+  const nz = new Float32Array(w * h);
+  const ex = new Float32Array(w * h);
+  const ey = new Float32Array(w * h);
+  const edge = new Float32Array(w * h);
+  // Los tonos, suavizados (3 × 3), para que los pliegues no salgan a granos.
+  const lb = (x: number, y: number) => {
+    let t = 0;
+    let n = 0;
+    for (let dy = -1; dy <= 1; dy++)
+      for (let dx = -1; dx <= 1; dx++)
+        if (al(x + dx, y + dy)) {
+          t += lum(x + dx, y + dy);
+          n++;
+        }
+    return n ? t / n : 0;
+  };
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      if (!al(x, y)) continue;
+      // La silueta, suavizada (radio 2): lo de dentro mira al frente; los cantos, afuera.
+      let gx = 0;
+      let gy = 0;
+      for (let dy = -2; dy <= 2; dy++)
+        for (let dx = -2; dx <= 2; dx++) {
+          const a = al(x + dx, y + dy);
+          gx += a * dx;
+          gy += a * dy;
+        }
+      gx = -gx / 10;
+      gy = -gy / 10;
+      const i0 = y * w + x;
+      const gm = Math.hypot(gx, gy);
+      ex[i0] = gm ? gx / gm : 0;
+      ey[i0] = gm ? gy / gm : 0;
+      // El canto: el píxel que toca el vacío, del todo; el de detrás, la mitad.
+      const borde = !al(x - 1, y) || !al(x + 1, y) || !al(x, y - 1) || !al(x, y + 1);
+      edge[i0] = borde ? 1 : Math.min(0.5, gm);
+      // Los tonos: lo claro, más alto (un poco).
+      const bx = (lb(x - 1, y) - lb(x + 1, y)) * 0.8;
+      const by = (lb(x, y - 1) - lb(x, y + 1)) * 0.8;
+      let X = gx + bx;
+      let Y = gy + by;
+      const m = Math.hypot(X, Y);
+      if (m > 0.95) {
+        X *= 0.95 / m;
+        Y *= 0.95 / m;
+      }
+      const i = y * w + x;
+      nx[i] = X;
+      ny[i] = Y;
+      nz[i] = Math.sqrt(Math.max(0.05, 1 - X * X - Y * Y));
+    }
+  const n = { nx, ny, nz, ex, ey, edge };
+  normales.set(img, n);
+  return n;
+}
+
+const rgb = (h: string): [number, number, number] => {
+  const n = parseInt(h.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+};
+
+const smooth01 = (t: number) => {
+  const u = Math.max(0, Math.min(1, t));
+  return u * u * (3 - 2 * u);
+};
+
+/** Escalón tramado: 0, 1/3, 2/3 o 1. */
+const paso = (v: number, x: number, y: number) =>
+  Math.min(3, Math.floor(v * 3 + bayer(x, y) * 0.999)) / 3;
+
+/**
+ * Alumbra lo que ya está pintado en `b`: los muñecos de `sprs` (con su relieve) y el suelo desde
+ * `floor` hacia abajo (con las sombras de los muñecos). `night` (0–1): de día, casi no se nota.
+ */
+export function iluminar(
+  b: PixelBuffer,
+  sprs: Spr[],
+  luces: LuzFx[],
+  floor: number,
+  night: number,
+): void {
+  const ls = luces.filter((l) => l.k > 0.01);
+  if (!ls.length) return;
+  const gain = 0.35 + 0.65 * night;
+  const W = b.w;
+  const H = b.h;
+  const mark = new Uint8Array(W * H);
+  // ---- Los muñecos: cada píxel, según hacia dónde mira.
+  for (const s of sprs) {
+    const n = normalesDe(s.img);
+    const [ox, oy] = origin(s);
+    const { w, h, data } = s.img;
+    for (let v = 0; v < h; v++)
+      for (let u = 0; u < w; u++) {
+        const i = v * w + u;
+        if (!(data[i]! >>> 24)) continue;
+        const X = ox + (s.left ? w - 1 - u : u);
+        const Y = oy + v;
+        if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
+        mark[Y * W + X] = 1;
+        const NX = s.left ? -n.nx[i]! : n.nx[i]!;
+        const NY = n.ny[i]!;
+        const NZ = n.nz[i]!;
+        const EX = s.left ? -n.ex[i]! : n.ex[i]!;
+        const EY = n.ey[i]!;
+        const E = n.edge[i]!;
+        let r = 0;
+        let g = 0;
+        let bl = 0;
+        let rim = 0;
+        let rc: [number, number, number] = [0, 0, 0];
+        for (const l of ls) {
+          const dx = l.x - X;
+          const dy = l.y - Y;
+          const d = Math.hypot(dx, dy);
+          if (d >= l.r) continue;
+          const fall = (1 - d / l.r) ** 1.2 * l.k * gain;
+          // El perfil: el canto que mira a la luz se enciende (nítido, sin tramar).
+          const face = (EX * dx + EY * dy) / Math.max(1, d);
+          const rv = E * smooth01((face - 0.15) / 0.5) * Math.min(1, fall * 2.2);
+          if (rv > rim) {
+            rim = rv;
+            rc = rgb(l.color);
+          }
+          // Lo de dentro: un relleno suave, según hacia dónde mira el bulto.
+          const dz = 10;
+          const lam = (NX * dx + NY * dy + NZ * dz) / Math.hypot(dx, dy, dz);
+          if (lam <= 0) continue;
+          const q = paso(Math.min(1, lam * fall * 0.9), X, Y);
+          if (!q) continue;
+          const c = rgb(l.color);
+          r += c[0] * q;
+          g += c[1] * q;
+          bl += c[2] * q;
+        }
+        if (r + g + bl > 0) add(b, Y * W + X, r, g, bl, 0.7);
+        // El canto, a dos escalones: la mitad y del todo (el color de la luz, aclarado).
+        const rq = rim > 0.75 ? 1 : rim > 0.35 ? 0.55 : 0;
+        if (rq) {
+          const p = b.data[Y * W + X]!;
+          const hi: [number, number, number] = [
+            rc[0] + (255 - rc[0]) * 0.35,
+            rc[1] + (255 - rc[1]) * 0.35,
+            rc[2] + (255 - rc[2]) * 0.35,
+          ];
+          const mx = (o: number, t: number) => Math.round(o + (t - o) * rq * 0.8);
+          b.data[Y * W + X] =
+            (p & 0xff000000) |
+            (mx((p >> 16) & 255, hi[2]) << 16) |
+            (mx((p >> 8) & 255, hi[1]) << 8) |
+            mx(p & 255, hi[0]);
+        }
+      }
+  }
+  // ---- El suelo: un charco de luz debajo de cada una, y las sombras de los muñecos.
+  for (const l of ls) {
+    const c = rgb(l.color);
+    // Lo alto que está sobre el suelo: más alta, la sombra más corta.
+    const alto = Math.max(3, floor - l.y);
+    const R = l.r * 0.9;
+    const x0 = Math.max(0, Math.floor(l.x - R));
+    const x1 = Math.min(W - 1, Math.ceil(l.x + R));
+    for (let Y = floor - 3; Y < H; Y++)
+      for (let X = x0; X <= x1; X++) {
+        const i = Y * W + X;
+        if (mark[i]) continue;
+        const dx = X - l.x;
+        const dy = (Y - floor) * 3.2;
+        const d = Math.hypot(dx, dy);
+        if (d >= R) continue;
+        let v = (1 - d / R) ** 1.3 * l.k * gain * 1.15;
+        // ¿Lo tapa alguien? La sombra sale de sus pies, hacia el otro lado de la luz.
+        for (const s of sprs) {
+          const sx = X - s.x;
+          const away = Math.sign(s.x - l.x) || 1;
+          if (sx * away < -1) continue;
+          const len = Math.min(48, (s.img.h * Math.abs(s.x - l.x)) / alto + 6);
+          const along = Math.abs(sx);
+          if (along > len) continue;
+          const half = 1.5 + s.img.w * 0.12 * (1 - along / len);
+          if (Math.abs(Y - s.feet - along * 0.06) > half) continue;
+          v *= 0.15 + 0.85 * (along / len) ** 2;
+        }
+        const q = paso(Math.min(1, v), X, Y);
+        if (q) add(b, i, c[0] * q, c[1] * q, c[2] * q, 0.75);
+      }
+  }
+}
+
+/** Suma luz a un píxel: lo oscuro coge el color de la luz; lo claro se aclara sin quemarse. */
+function add(b: PixelBuffer, i: number, r: number, g: number, bl: number, k: number): void {
+  const p = b.data[i]!;
+  const R = p & 255;
+  const G = (p >> 8) & 255;
+  const B = (p >> 16) & 255;
+  // Multiplica (tiñe el color del dibujo) y suma un poco (que lo negro también se encienda).
+  const f = (o: number, l: number) =>
+    Math.min(255, Math.round(o + ((o * l * 1.6) / 255) * k + l * 0.32 * k));
+  b.data[i] = (p & 0xff000000) | (f(B, bl) << 16) | (f(G, g) << 8) | f(R, r);
+}

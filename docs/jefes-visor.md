@@ -57,7 +57,7 @@ números y en qué momento de la pose. Copiar de ahí.
 | Dragona | Aliento helado | `breath` con `kind: 'hielo'` + `escarcha` en los alcanzados | ya existía el aliento helado |
 | | «¡Ventisca!» | `helada` (se extiende y se queda) + `ventisca` (duradero, todo el cuadro) | |
 | | Granizo | `granizo` sobre la zona del grupo | piedras que caen, rebotan y se rompen |
-| Todos | Invocar a un caído | `invocar` sobre él + su `down` al revés | columna violeta y chispas |
+| Todos | Invocar a un caído | `invocar` sobre él + su `down` al revés | columna violeta y chispas; ya de pie, vuelve a `idle` |
 | | Invocar uno nuevo | `invocar` + `brota` (`suelo: 'agua'` en marismas, `'tierra'` en ruinas) + `asoma` | |
 | | Entrada | `rugido` desde `cabeza(spr)` hacia el grupo (`dir: -1`) | sin pose nueva: con `windup` |
 
