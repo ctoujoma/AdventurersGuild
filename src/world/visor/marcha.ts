@@ -7,6 +7,8 @@ import type { ExpEvent } from '../../data/expEvents';
 import type { CombatSetup } from '../../core/combat';
 import type { FoeArt } from '../../art/foes';
 import type { BossKind } from '../../data/bosses';
+import type { PixelBuffer } from '../../art/pixel';
+import type { Script } from './replay';
 
 /**
  * Un sitio que el bioma no tiene, para una pelea (con Beta): los pinares quemados de la loma de
@@ -97,4 +99,33 @@ export interface MarchNow {
   stay?: boolean;
   /** El sitio del jefe, si no es el de su bioma (solo la pelea de jefe, con Beta). */
   lugar?: Lugar;
+  /** De noche, con la luna algo más fuerte (J5: la pelea de un jefe que se resolvió sola). */
+  luna?: boolean;
+  /** La pelea en directo (T3.4, con Beta: los jefes en el visor). */
+  vivo?: Vivo;
+  /**
+   * Lo que va en el suelo de la pelea, bajo la gente (la telegrafía de T3.3), en píxeles de la
+   * escena: en directo y en «Ver la pelea».
+   */
+  suelo?: (b: PixelBuffer) => void;
+}
+
+/**
+ * Una pelea que el visor pinta en directo (T3.4): la manda la simulación y el guion crece con ella;
+ * quien la pinta dice por dónde va. Los muñecos enemigos van en `foes`, uno por unidad (el jefe, el
+ * primero; los que invoca nuevos, al final).
+ */
+export interface Vivo {
+  /** El guion de la pelea hasta ahora (`replay.ts`, `Guion`). */
+  script: Script;
+  /** Segundos de pelea que se ven ahora (antes de 0, la entrada: el grupo llega andando). */
+  at: number;
+  /** Lo que dura la entrada (s). */
+  entrada: number;
+  /** El jefe de la historia (sus efectos), si lo es. */
+  jefe?: BossKind;
+  /** Los de la segunda línea (por muñeco): los que pegan de lejos o lanzan conjuros (CB8). */
+  atras: readonly boolean[];
+  /** Acabada: cómo y cuándo (s de pelea). Ganada, lo celebran; perdida, se retiran. */
+  fin?: { won: boolean; at: number };
 }

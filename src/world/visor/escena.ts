@@ -132,7 +132,13 @@ export class Visor {
     );
     // Los pinares quemados (pelea de jefe, con Beta): el aire, de ceniza.
     if (m.lugar === 'quemado') clima.ash = 0.75;
-    return luzAt(hour, clima);
+    const l = luzAt(hour, clima);
+    // La pelea de un jefe que se resolvió sola (J5): de noche, con la luna algo más fuerte.
+    if (m.luna && l.night > 0) {
+      const k = 1 + 0.4 * l.night;
+      l.tint = [l.tint[0] * k, l.tint[1] * k, l.tint[2] * k * 1.06];
+    }
+    return l;
   }
 
   /**
@@ -259,6 +265,11 @@ export class Visor {
     // El golpe de un grande: todo el cuadro tiembla un píxel.
     if (this.gente.shake) shiftY(b, this.gente.shake);
     return b;
+  }
+
+  /** Dónde está cada uno en la última pelea pintada (para tocarlo y sus marcas, T3.4). */
+  get cajas() {
+    return this.gente.cajas;
   }
 
   /** Pinta en un canvas del tamaño del encuadre. */

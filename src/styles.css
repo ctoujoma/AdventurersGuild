@@ -12494,6 +12494,11 @@ div.item-count {
 .fight-canvas.is-aiming {
   cursor: crosshair;
 }
+/* El visor a aumento entero (T3.4): su tamaño y su sitio, a mano (`ui/lienzo.ts`). */
+.fight-canvas.is-entero {
+  position: absolute;
+  max-width: none;
+}
 .fight-banner {
   position: absolute;
   left: 0;
@@ -13192,6 +13197,34 @@ div.item-count {
   transform: translateX(-50%);
   animation: note-in 220ms ease-out both;
   pointer-events: none;
+}
+/* El cartel de la entrada de un jefe en el visor (T3.4): su nombre, el lugar y sus fases. */
+.fight-cartel {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: 14%;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  max-width: 92%;
+  padding: 8px 16px 10px;
+  text-align: center;
+  background: var(--vidrio);
+  box-shadow: 0 0 0 2px var(--filo);
+  transform: translateX(-50%);
+  animation: note-in 220ms ease-out both;
+  pointer-events: none;
+}
+.fight-cartel b {
+  font: 20px/1.1 var(--silk);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.fight-cartel small {
+  font-size: 13px;
+  color: var(--letra-clara);
 }
 .fctl .fctl-auto[aria-pressed='true'] {
   color: var(--ink);

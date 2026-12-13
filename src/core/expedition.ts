@@ -754,6 +754,7 @@ function battle(
   foe: number,
   mult = 1,
   guardian = false,
+  gruta = false,
 ): boolean {
   const up = standing(e, s);
   if (!up.length) return false;
@@ -779,6 +780,7 @@ function battle(
       at: e.from + e.hours * HOUR,
       weather: expWeather(e),
       ...(guardian ? { guardian: true } : {}),
+      ...(gruta ? { gruta: true } : {}),
     },
   };
   // La vida: cada uno, la que le quede; quien cae, grave (si ya iba grave, al suelo); si
@@ -967,7 +969,7 @@ function mapStop(s: GameState, e: Expedition, dist: number, news: DawnEvent[]): 
   return true;
 }
 
-const TERRAIN: Record<Heading, Terrain> = {
+export const TERRAIN: Record<Heading, Terrain> = {
   bosque: 'bosque',
   sierra: 'monte',
   marismas: 'pantano',
@@ -1353,7 +1355,8 @@ function decide(s: GameState, e: Expedition, option: string, auto: boolean): voi
         return say('bien', { que: loot(e, rng, dist, 2), objeto: item ?? '', con_objeto: !!item });
       }
       say('mal');
-      if (battle(s, e, rng, dist, 0, 1.1))
+      // Pelean dentro de la cueva (la escena, en la gruta: T3.4).
+      if (battle(s, e, rng, dist, 0, 1.1, false, true))
         line(e, 'hallazgo', 'expediciones.diario.tras_pelea', { que: loot(e, rng, dist, 1) });
       return;
     }
