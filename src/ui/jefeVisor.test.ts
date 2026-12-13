@@ -8,7 +8,10 @@ import { BOSSES, type BossKind } from '../data/bosses';
 import { encuadreHueco } from '../world/visor/encuadre';
 import { Visor } from '../world/visor/escena';
 import { Guion } from '../world/visor/replay';
-import { foeFrame } from '../world/visor/gente';
+import { GAP, bulto, coloca, foeFrame } from '../world/visor/gente';
+import { AUMENTO } from '../world/visor/encuadre';
+import { aumentoQueCabe } from './lienzo';
+import { stubScript } from '../world/visor/replay';
 import { alpha } from '../art/pixel';
 import { atrasDe, bossNow, dollOf, nombreDe, recorteCara } from './jefeVisor';
 
@@ -77,7 +80,6 @@ describe('los jefes pelean en el visor (T3.4)', () => {
                 entrada: 2.6,
                 jefe: boss,
                 atras,
-                encaja: !wide,
                 ...(at >= T ? { fin: { won: c.result!.won, at: T } } : {}),
               },
             },
@@ -145,5 +147,49 @@ describe('los jefes pelean en el visor (T3.4)', () => {
     expect(nombreDe(esb, 'ahogado')).toBe('Ahogado');
     expect(nombreDe(esb)).toBe('Esbirro');
     expect(nombreDe({ kind: 'jefe', name: 'La Reina' }, 'esqueleto')).toBe('La Reina');
+  });
+
+  it('la cámara se aleja hasta que caben todos en su sitio (nada se aprieta)', () => {
+    const vistos: string[] = [];
+    for (const boss of Object.keys(BOSSES) as BossKind[]) {
+      const s = newGame(`k-${boss}`);
+      const fight: BossFight = {
+        boss,
+        place: PLACE[boss],
+        won: false,
+        heroes: fightRoster(s.heroes),
+      };
+      const units = foeUnits(boss, 3, 4);
+      // Con dos más invocados (lo más que se junta en pantalla).
+      const extra = [...units, ...units.filter((u) => u.kind === 'esbirro').slice(0, 2)];
+      for (const us of [units, extra]) {
+        const arts = us.map((u) => dollOf(boss, u));
+        const atras = us.map(atrasDe);
+        const m = {
+          ...bossNow(s, fight, false),
+          foes: arts,
+          vivo: { script: stubScript(4, arts.length, true, 1), at: 0, entrada: 2.6, atras },
+        };
+        for (const [W, H, wide] of [
+          [1280, 540, true],
+          [420, 620, false],
+          [360, 560, false],
+        ] as const) {
+          const ks = wide ? AUMENTO.jefe : AUMENTO.movil;
+          const k = aumentoQueCabe(ks, W, H, wide, (e) => coloca(e, m, arts, 4).cabe);
+          const e = encuadreHueco(W, H, k, wide);
+          const pos = coloca(e, m, arts, 4);
+          expect(pos.cabe, `${boss} ${us.length} ${W}x${H} ×${k}`).toBe(true);
+          // Ninguno se sale y el grupo tampoco.
+          arts.forEach((f, j) => {
+            expect(pos.xs[j]! + bulto(f).espalda).toBeLessThanOrEqual(e.w - 2);
+          });
+          expect(pos.lead - 3 * (GAP + 2) - 7).toBeGreaterThanOrEqual(0);
+          vistos.push(`${boss}${us.length}:${W}:${k}`);
+        }
+      }
+    }
+    // Con el jefe solo, en escritorio de cerca (×5).
+    expect(vistos).toContain('bestia1:1280:5');
   });
 });

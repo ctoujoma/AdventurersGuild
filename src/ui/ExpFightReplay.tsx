@@ -5,7 +5,7 @@ import { alive } from '../core/fight';
 import type { BossFight, GameState } from '../core/model';
 import { AUMENTO } from '../world/visor/encuadre';
 import { Visor } from '../world/visor/escena';
-import { WIN_AFTER, fightSpan, foeFrame, foesOf } from '../world/visor/gente';
+import { WIN_AFTER, coloca, fightSpan, foeFrame, foesOf } from '../world/visor/gente';
 import type { MarchNow } from '../world/visor/marcha';
 import { generateLook, type HeroLook } from '../art/heroes/look';
 import { replayNow } from './expedition';
@@ -15,7 +15,7 @@ import { FightResult, reportOf, resultOf } from './FightResult';
 import { timelineOf, unitsAt, type Timeline } from './fightTimeline';
 import { Impact, type BlowKind } from './impact';
 import { FIGHT_WIDE, useMedia } from './useWide';
-import { pxCtx, sigueHueco } from './lienzo';
+import { aumentoQueCabe, pxCtx, sigueHueco } from './lienzo';
 import { nombreDe, recorteCara } from './jefeVisor';
 import { FAMILY_HEX } from '../art/intenciones';
 import { MOVES } from '../core/movimientos';
@@ -98,9 +98,18 @@ export function ExpFightReplay({ game, fight: f, onClose }: Props) {
     // A aumento entero, del tamaño del hueco (T3.4); al cambiar el hueco, otro visor a su medida.
     let visor: Visor | null = null;
     let zoom = 1;
-    const unfit = sigueHueco(
+    // El mayor aumento con el que caben todos en su sitio (la manada entera, también).
+    const todos = foesOf(start);
+    const hueco = sigueHueco(
       c,
-      () => (ctl.current.wide ? AUMENTO.ancho : AUMENTO.movil),
+      (W, H) =>
+        aumentoQueCabe(
+          ctl.current.wide ? AUMENTO.ancho : AUMENTO.movil,
+          W,
+          H,
+          ctl.current.wide,
+          (e) => coloca(e, start, todos, start.crew.length).cabe,
+        ),
       () => ctl.current.wide,
       (enc, k) => {
         visor = new Visor(enc);
@@ -114,8 +123,7 @@ export function ExpFightReplay({ game, fight: f, onClose }: Props) {
       ? new IntentOverlay(stage.current, () => !ctl.current.wide)
       : null;
     const foeIds = tl ? tl.start.filter((u) => u.side === 'e').map((u) => u.id) : [];
-    const foeIx =
-      foeIds.length === foesOf(start).length ? new Map(foeIds.map((id, i) => [id, i])) : null;
+    const foeIx = foeIds.length === todos.length ? new Map(foeIds.map((id, i) => [id, i])) : null;
     const heroIx = new Map(f.heroes.map((h, i) => [h.id, i]));
     const bodyOf = (id: string): Body | null => {
       const hi = heroIx.get(id);
@@ -285,7 +293,7 @@ export function ExpFightReplay({ game, fight: f, onClose }: Props) {
     raf = requestAnimationFrame(loop);
     return () => {
       cancelAnimationFrame(raf);
-      unfit();
+      hueco.deja();
       overlay?.clear();
     };
   }, [run]);

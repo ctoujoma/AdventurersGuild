@@ -25,21 +25,23 @@ export function ponLienzo(
 
 /**
  * Sigue el hueco del lienzo (su padre): llama a `on` con el encuadre nuevo cada vez que cambia
- * (y una vez al empezar). Devuelve cómo dejar de seguirlo.
+ * (y una vez al empezar). El aumento lo elige `k` para cada tamaño del hueco (`aumentoQueCabe`).
+ * Devuelve cómo dejar de seguirlo y cómo volver a mirarlo (p. ej. al entrar uno nuevo en la
+ * pelea: puede que ya no quepa y la cámara se aleje).
  */
 export function sigueHueco(
   c: HTMLCanvasElement,
-  k: () => number,
+  k: (W: number, H: number) => number,
   wide: () => boolean,
   on: (e: Encuadre, k: number) => void,
-): () => void {
+): { deja: () => void; mira: () => void } {
   const box = c.parentElement!;
   let key = '';
   const fit = () => {
     const W = box.clientWidth;
     const H = box.clientHeight;
     if (!W || !H) return;
-    const kk = k();
+    const kk = k(W, H);
     const e = encuadreHueco(W, H, kk, wide());
     ponLienzo(c, e, kk, W, H);
     const nk = `${e.w}x${e.h}:${e.hor}:${e.feet}:${kk}`;
@@ -50,7 +52,22 @@ export function sigueHueco(
   fit();
   const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit);
   ro?.observe(box);
-  return () => ro?.disconnect();
+  return { deja: () => ro?.disconnect(), mira: fit };
+}
+
+/**
+ * La cámara de una pelea (T3.4, usuario): el mayor aumento entero de `ks` (de mayor a menor) con
+ * el que cabe todo (`cabe`, con el encuadre de ese aumento); si no cabe con ninguno, el menor.
+ */
+export function aumentoQueCabe(
+  ks: readonly number[],
+  W: number,
+  H: number,
+  wide: boolean,
+  cabe: (e: Encuadre) => boolean,
+): number {
+  for (const k of ks) if (cabe(encuadreHueco(W, H, k, wide))) return k;
+  return ks[ks.length - 1]!;
 }
 
 /** Un lienzo de mentira sobre los píxeles de la escena: para pintar la telegrafía en el suelo. */

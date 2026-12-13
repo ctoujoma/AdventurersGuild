@@ -39,8 +39,15 @@ export const MOVIL = encuadre(156, 140, 0.4, 0.56, 0.74);
 /** Escritorio: la pantalla entera (mucho cielo). */
 export const ESCRITORIO = encuadre(320, 200, 0.55, 0.7);
 
-/** Aumento entero del lienzo de las peleas: ×4 en escritorio y ×3 en el móvil. */
-export const AUMENTO = { ancho: 4, movil: 3 } as const;
+/**
+ * Aumentos enteros del lienzo de las peleas, de más cerca a más lejos: la cámara se queda con el
+ * primero con el que cabe todo (`ui/lienzo.ts`, `aumentoQueCabe`). Los jefes, más cerca (J1).
+ */
+export const AUMENTO = {
+  ancho: [4, 3, 2],
+  movil: [3, 2],
+  jefe: [5, 4, 3],
+} as const;
 
 /**
  * El encuadre de una pelea a pantalla completa (T3.4): a aumento entero `k`, del tamaño del hueco

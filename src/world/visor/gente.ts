@@ -26,6 +26,7 @@ import type { Ctx } from './ctx';
 import { pack, tintColor, unpack } from './luz';
 import { BLOOD, drawFxGlow, drawFxScene, furOf, type Fx } from './vfx';
 import type { MarchNow } from './marcha';
+import type { Encuadre } from './encuadre';
 import { digits, palabra, put, putRot, tinted } from './pintar';
 import { t } from '../../textos';
 import { hash } from './tonos';
@@ -470,78 +471,12 @@ export class Gente {
     };
     const flash = Math.floor(t * 20) % 2 === 0;
     const white = rgba('#ffffff');
-    // Posiciones: el grupo a un lado, los enemigos al otro, de cara.
-    let lead = Math.round(e.w / 2 - dir * 8);
+    // Posiciones: el grupo a un lado, los enemigos al otro, de cara (`coloca`).
+    const pos = coloca(e, m, foes, n);
+    const lead = pos.lead;
     const heroX = (i: number) => lead - dir * i * (GAP + 2);
-    let foeXs: number[] = [];
-    // Con esbirros detrás, el jefe un poco más allá (asoman por su lado de los héroes).
-    const behind = foes.length - mainFoes(m).length > 1 ? 8 : 0;
-    let fx = lead + dir * (behind + Math.max(27, 10 + Math.ceil((foes[0]?.span ?? 0) / 2)));
-    // Los esbirros van al final de la lista (`minionsOf`); el resto, el enemigo de la pelea.
-    const main = mainFoes(m).length;
-    // Una manada (varios pequeños) va en corrillo, no en fila: más juntos y a distintas
-    // profundidades (unos más atrás, otros más adelante).
-    const pack = main > 1 && !foes.slice(0, main).some((f) => f.big);
-    const DEPTH = [0, -4, 3];
-    // Los esbirros, en corrillo junto a su jefe: uno algo más adelante y otro más atrás.
-    const SIDE = [3, -5, 5, -3];
-    const depth = (j: number) => (j >= main ? SIDE[(j - main) % 4]! : pack ? DEPTH[j % 3]! : 0);
-    for (const f of foes.slice(0, main)) {
-      // Los grandes, un poco más allá (el dragón ya ocupa media pantalla: no, que se cortaría).
-      if (f.big && f.span < 50) fx += dir * 10;
-      foeXs.push(fx);
-      fx += dir * (pack ? Math.round(f.span * 0.5) : f.span + 3);
-    }
-    // En corrillo junto al jefe: los de la fila de delante (se pintan encima), pegados a su
-    // espalda; los de la de atrás (los tapa él), asomando por su lado de los héroes, para que se
-    // vea que hay alguien detrás (usuario, 29 de noviembre).
-    const boss = foes[0];
-    const half = Math.round((boss?.span ?? 0) * 0.5);
-    for (let i = main; i < foes.length; i++) {
-      const k = i - main;
-      const span = foes[i]!.span;
-      const row = Math.floor(k / 2);
-      const x =
-        depth(i) < 0
-          ? (foeXs[0] ?? fx) - dir * (half - Math.round(span * 0.15) - row * 8)
-          : (foeXs[0] ?? fx) + dir * (half - 2 + row * 10);
-      // Que no se salgan del cuadro: con un jefe muy grande, se le ponen delante.
-      const room = Math.ceil(span / 2) + 3;
-      foeXs.push(dir > 0 ? Math.min(x, e.w - room - k * 7) : Math.max(x, room + k * 7));
-    }
-    // En directo (T3.4): dos líneas (CB8) y, en el móvil, el grupo corrido para que quepa el jefe.
-    let lineY: number[] | null = null;
-    if (vivo) {
-      const lay = lineas(foes, vivo.atras, lead, dir);
-      foeXs = lay.xs;
-      lineY = lay.ys;
-      if (vivo.encaja) {
-        // Lo que se sale por su lado (los jefes grandes en el móvil).
-        const edge = Math.max(
-          ...foes.map((f, j) =>
-            dir > 0 ? foeXs[j]! + Math.ceil(f.span / 2) : e.w - foeXs[j]! + Math.ceil(f.span / 2),
-          ),
-        );
-        const over = Math.max(0, edge - (e.w - 2));
-        const room = dir > 0 ? heroX(n - 1) - 7 : e.w - 7 - heroX(n - 1);
-        const k = Math.max(0, Math.min(over, room));
-        lead -= dir * k;
-        foeXs = foeXs.map((x) => x - dir * k);
-        // Si aún no cabe (la Reina tras sus esqueletos, en el móvil), se aprietan hacia el grupo.
-        if (over > k) {
-          const d = (x: number) => (dir > 0 ? x : e.w - x);
-          const l0 = d(lead);
-          const f = foes.reduce((m, ft, j) => {
-            const x = d(foeXs[j]!) - l0;
-            return x > 0 ? Math.min(m, (e.w - 2 - Math.ceil(ft.span / 2) - l0) / x) : m;
-          }, 1);
-          const g = Math.max(0.5, Math.min(1, f));
-          foeXs = foeXs.map((x) => Math.round(d(l0 + (d(x) - l0) * g)));
-        }
-      }
-      if (entra) foeXs = foeXs.map((x) => x + dir * entra);
-    }
-    const yOf = (j: number) => (lineY ? lineY[j]! : depth(j));
+    const foeXs = entra ? pos.xs.map((x) => x + dir * entra) : pos.xs;
+    const yOf = (j: number) => pos.ys[j]!;
     // Lo que va en el suelo, bajo la gente (la telegrafía de T3.3).
     c.m.suelo?.(b);
     // De atrás adelante (y los caídos, debajo).
@@ -549,7 +484,10 @@ export class Gente {
       .map((_, j) => j)
       .sort((a, b) => yOf(a) - yOf(b) || Number(isDown(b)) - Number(isDown(a)) || b - a);
     this.last = { foes, xs: foeXs, ys: foes.map((_, j) => yOf(j)) };
-    const cajas: typeof this.cajas = { heroes: crew.map(() => null), foes: foes.map(() => null) };
+    const cajas: { heroes: (Caja | null)[]; foes: (Caja | null)[] } = {
+      heroes: crew.map(() => null),
+      foes: foes.map(() => null),
+    };
     /** El dibujo de cada enemigo tal como se pegó (para sus efectos, tras pintar al grupo). */
     const sprs: (Spr | null)[] = foes.map(() => null);
     const water = m.terrain === 'pantano';
@@ -994,6 +932,106 @@ export function foeFrame(f: FoeArt, pose: FoePose, u: number, t: number): PixelB
   return s[Math.max(0, Math.min(s.length - 1, Math.floor(u * s.length)))]!;
 }
 
+/** Entre los dos bandos, en directo: lo que hay del pecho del primero de delante al enemigo (px). */
+const HUECO = 18;
+
+const bultos = new WeakMap<FoeArt, { cara: number; espalda: number }>();
+/**
+ * Lo que ocupa de verdad el dibujo de un enemigo de pie (sus píxeles, no su lienzo), desde sus
+ * pies: hacia los héroes (`cara`) y hacia atrás (`espalda`).
+ */
+export function bulto(f: FoeArt): { cara: number; espalda: number } {
+  const hit = bultos.get(f);
+  if (hit) return hit;
+  const img = f.poses.idle;
+  let x0 = img.w;
+  let x1 = -1;
+  for (let y = 0; y < img.h; y++)
+    for (let x = 0; x < img.w; x++)
+      if (alpha(img.get(x, y))) {
+        x0 = Math.min(x0, x);
+        x1 = Math.max(x1, x);
+      }
+  const r =
+    x1 < 0
+      ? { cara: Math.ceil(f.span / 2), espalda: Math.ceil(f.span / 2) }
+      : { cara: Math.max(2, x1 - f.foot + 1), espalda: Math.max(2, f.foot - x0 + 1) };
+  bultos.set(f, r);
+  return r;
+}
+
+/**
+ * Dónde va cada uno en la pelea (en el encuadre `e`): el grupo a un lado y los enemigos al otro,
+ * de cara. `cabe`: si todos los enemigos caben enteros en su sitio (sin correrlos ni apretarlos);
+ * en directo (T3.4), el grupo puede correrse hacia su lado para dejar sitio, y si ni así caben,
+ * no caben (la cámara se aleja: `aumentoQueCabe`).
+ */
+export function coloca(
+  e: Encuadre,
+  m: MarchNow,
+  foes: readonly FoeArt[],
+  n: number,
+): { lead: number; xs: number[]; ys: number[]; cabe: boolean } {
+  const dir = m.home ? -1 : 1;
+  const vivo = m.vivo;
+  let lead = Math.round(e.w / 2 - dir * 8);
+  const heroX = (i: number) => lead - dir * i * (GAP + 2);
+  /** Cuánto se sale por su lado lo más lejano (px; 0 o menos, cabe); `half`: lo que ocupa detrás. */
+  const over = (xs: readonly number[], half: (f: FoeArt) => number) =>
+    Math.max(...foes.map((f, j) => (dir > 0 ? xs[j]! : e.w - xs[j]!) + half(f))) - (e.w - 2);
+  if (vivo) {
+    // En directo (T3.4): dos líneas (CB8) y, si hace falta, el grupo corrido hacia su lado.
+    const lay = lineas(foes, vivo.atras, lead, dir);
+    let xs = lay.xs;
+    const out = over(xs, (f) => bulto(f).espalda);
+    const room = dir > 0 ? heroX(n - 1) - 7 : e.w - 7 - heroX(n - 1);
+    const k = Math.max(0, Math.min(out, room));
+    lead -= dir * k;
+    xs = xs.map((x) => x - dir * k);
+    return { lead, xs, ys: lay.ys, cabe: out <= room };
+  }
+  const foeXs: number[] = [];
+  let cabe = true;
+  // Con esbirros detrás, el jefe un poco más allá (asoman por su lado de los héroes).
+  const behind = foes.length - mainFoes(m).length > 1 ? 8 : 0;
+  let fx = lead + dir * (behind + Math.max(27, 10 + Math.ceil((foes[0]?.span ?? 0) / 2)));
+  // Los esbirros van al final de la lista (`minionsOf`); el resto, el enemigo de la pelea.
+  const main = mainFoes(m).length;
+  // Una manada (varios pequeños) va en corrillo, no en fila: más juntos y a distintas
+  // profundidades (unos más atrás, otros más adelante).
+  const pack = main > 1 && !foes.slice(0, main).some((f) => f.big);
+  const DEPTH = [0, -4, 3];
+  // Los esbirros, en corrillo junto a su jefe: uno algo más adelante y otro más atrás.
+  const SIDE = [3, -5, 5, -3];
+  const depth = (j: number) => (j >= main ? SIDE[(j - main) % 4]! : pack ? DEPTH[j % 3]! : 0);
+  for (const f of foes.slice(0, main)) {
+    // Los grandes, un poco más allá (el dragón ya ocupa media pantalla: no, que se cortaría).
+    if (f.big && f.span < 50) fx += dir * 10;
+    foeXs.push(fx);
+    fx += dir * (pack ? Math.round(f.span * 0.5) : f.span + 3);
+  }
+  // En corrillo junto al jefe: los de la fila de delante (se pintan encima), pegados a su
+  // espalda; los de la de atrás (los tapa él), asomando por su lado de los héroes, para que se
+  // vea que hay alguien detrás (usuario, 29 de noviembre).
+  const boss = foes[0];
+  const half = Math.round((boss?.span ?? 0) * 0.5);
+  for (let i = main; i < foes.length; i++) {
+    const k = i - main;
+    const span = foes[i]!.span;
+    const row = Math.floor(k / 2);
+    const x =
+      depth(i) < 0
+        ? (foeXs[0] ?? fx) - dir * (half - Math.round(span * 0.15) - row * 8)
+        : (foeXs[0] ?? fx) + dir * (half - 2 + row * 10);
+    // Que no se salgan del cuadro: con un jefe muy grande, se le ponen delante.
+    const room = Math.ceil(span / 2) + 3;
+    if (dir > 0 ? x > e.w - room - k * 7 : x < room + k * 7) cabe = false;
+    foeXs.push(dir > 0 ? Math.min(x, e.w - room - k * 7) : Math.max(x, room + k * 7));
+  }
+  if (over(foeXs, (f) => Math.ceil(f.span / 2)) > 0) cabe = false;
+  return { lead, xs: foeXs, ys: foes.map((_, j) => depth(j)), cabe };
+}
+
 /**
  * Dónde va cada enemigo en una pelea en directo (T3.4): dos líneas (CB8, usuario). Delante, los de
  * cuerpo a cuerpo, cada uno con su desplazamiento (adelante o atrás y unos píxeles de lado: sin fila
@@ -1039,21 +1077,40 @@ export function lineas(
         ys[j] = y;
       });
   } else {
-    // La primera línea sin el jefe: de cerca a lejos, cada uno algo desplazado.
-    let x = lead + dir * 20;
+    // La primera línea sin el jefe: de cerca a lejos, cada uno en su sitio (por lo que ocupa su
+    // dibujo, `bulto`) y algo desplazado; entre los dos bandos, un hueco claro.
+    // Con más de tres (los que invoca), en dos filas: la segunda, algo más cerca de la cámara y
+    // entre los de la primera.
+    const perRow = front.length > 3 ? Math.ceil(front.length / 2) : front.length;
+    let x = lead;
+    let prev: { cara: number; espalda: number } | null = null;
+    const row0: number[] = [];
     front.forEach((j, k) => {
-      const f = foes[j]!;
-      x += k ? dir * Math.max(8, Math.round(f.span * 0.45)) : dir * Math.ceil(f.span / 2);
-      xs[j] = x + dir * (k % 2 ? -2 : 1);
-      ys[j] = SIDE[k % SIDE.length]!;
-      far = Math.max(far * dir, (x + dir * Math.ceil(f.span / 2)) * dir) * dir;
+      const bt = bulto(foes[j]!);
+      if (k < perRow) {
+        x += dir * (prev ? prev.espalda + bt.cara + 1 : HUECO + bt.cara);
+        xs[j] = x;
+        ys[j] = SIDE[k % SIDE.length]!;
+        row0.push(x);
+        prev = bt;
+      } else {
+        const i = k - perRow;
+        const a = row0[i]!;
+        const b2 = row0[i + 1];
+        xs[j] = b2 !== undefined ? Math.round((a + b2) / 2) : a + dir * (bt.cara + 1);
+        ys[j] = 6 + (i % 2 ? 1 : 0);
+      }
+      far = dir > 0 ? Math.max(far, xs[j]! + bt.espalda) : Math.min(far, xs[j]! - bt.espalda);
     });
   }
-  // La segunda línea: detrás de la primera, algo más arriba (más lejos, así que puede pisarla un
-  // poco) y apartados entre sí.
+  // La segunda línea: detrás de la primera (algo más arriba: más lejos), el primero con los pies
+  // justo tras el último de delante (lo de su lado de los héroes, el cetro, asoma por detrás de
+  // ellos) y los demás, cada uno en su sitio.
+  let x2 = front.length ? far : lead + dir * HUECO;
   back.forEach((j, k) => {
-    const f = foes[j]!;
-    xs[j] = far + dir * (Math.ceil(f.span * 0.3) + k * 11);
+    const bt = bulto(foes[j]!);
+    xs[j] = x2 + dir * (front.length && !k ? 4 : bt.cara + 1);
+    x2 = xs[j]! + dir * bt.espalda;
     ys[j] = -6 + (k % 2 ? -2 : 0);
   });
   return { xs, ys };

@@ -126,8 +126,6 @@ export interface Vivo {
   jefe?: BossKind;
   /** Los de la segunda línea (por muñeco): los que pegan de lejos o lanzan conjuros (CB8). */
   atras: readonly boolean[];
-  /** Correr el grupo a la izquierda para que quepa el jefe (el móvil). */
-  encaja?: boolean;
   /** Acabada: cómo y cuándo (s de pelea). Ganada, lo celebran; perdida, se retiran. */
   fin?: { won: boolean; at: number };
 }

@@ -20,9 +20,9 @@ import {
   type FoeIntent,
 } from '../world/intenciones';
 import { CRIT_SOUND } from '../world/fightLook';
-import { AUMENTO } from '../world/visor/encuadre';
+import { AUMENTO, type Encuadre } from '../world/visor/encuadre';
 import { Visor } from '../world/visor/escena';
-import { foeFrame, type Caja } from '../world/visor/gente';
+import { coloca, foeFrame, type Caja } from '../world/visor/gente';
 import type { MarchNow } from '../world/visor/marcha';
 import { Guion, stubScript, type Script } from '../world/visor/replay';
 import type { PixelBuffer } from '../art/pixel';
@@ -48,7 +48,7 @@ import { FIGHT_WIDE, useMedia } from './useWide';
 import { ORDEN_DURA, ordenPrimerGolpe, ordenTexto } from './fichaCombate';
 import { atrasDe, bossNow, dollOf, nombreDe, recorteCara } from './jefeVisor';
 import type { MinionKind } from '../data/rivales';
-import { pxCtx, sigueHueco } from './lienzo';
+import { aumentoQueCabe, pxCtx, sigueHueco } from './lienzo';
 import { list, t, tx } from '../textos';
 
 interface Props {
@@ -87,8 +87,6 @@ const LAG = 0.4;
 const PASO = 16;
 /** Lo que se ve la pelea tras el último golpe antes del cartel (s de escena, al menos). */
 const TRAS = 1.6;
-/** Cámara de jefe (J1): más cerca en escritorio (×5; el usuario la valora en el juego). */
-const JEFE_K = 5;
 
 /** Los retratos, hechos una vez (la barra se repinta diez veces por segundo). */
 const looks = new Map<string, HeroLook>();
@@ -314,10 +312,29 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
       combat && engine && engine.version >= 2 ? ordenPrimerGolpe(combat.heroes()) : null;
     const alertas = first?.alerta.map((id) => combat!.unit(id)!.name.split(' ')[0]!) ?? [];
     setAlerta(null);
-    // El lienzo: a aumento entero (cámara de jefe ×5 en escritorio, ×3 en el móvil).
-    const unfit = sigueHueco(
+    // El lienzo: a aumento entero, el mayor con el que caben todos en su sitio (cámara de jefe:
+    // ×5, ×4 o ×3 en escritorio; ×3 o ×2 en el móvil). Al entrar uno nuevo, se vuelve a mirar.
+    const cabe = (e: Encuadre) =>
+      coloca(
+        e,
+        {
+          ...scene,
+          foes: d.arts,
+          vivo: { script: guion?.script ?? stub!, at: 0, entrada: ENTRADA, atras: d.atras },
+        },
+        d.arts,
+        heroIds.length,
+      ).cabe;
+    const hueco = sigueHueco(
       c,
-      () => (ctl.current.wide ? JEFE_K : AUMENTO.movil),
+      (W, H) =>
+        aumentoQueCabe(
+          ctl.current.wide ? AUMENTO.jefe : AUMENTO.movil,
+          W,
+          H,
+          ctl.current.wide,
+          cabe,
+        ),
       () => ctl.current.wide,
       (enc, k) => {
         sceneRef.current.visor = new Visor(enc);
@@ -342,7 +359,10 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
           // Uno nuevo que invoca: su muñeco.
           if (e.kind === 'summon' && e.nuevo) {
             const u = combat.unit(e.to);
-            if (u) addDoll(u);
+            if (u) {
+              addDoll(u);
+              hueco.mira();
+            }
           }
           guion.feed(e);
         }
@@ -535,7 +555,6 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
             entrada: ENTRADA,
             jefe: kind,
             atras: d.atras,
-            encaja: true,
             ...(at >= T ? { fin: { won, at: T } } : {}),
           },
           suelo: (b) => suelo(b, at),
@@ -590,7 +609,7 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
       cancelAnimationFrame(raf);
       clearTimeout(rotuloOff);
       overlay?.clear();
-      unfit();
+      hueco.deja();
     };
   }, [fight, run]);
 
