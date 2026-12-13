@@ -177,8 +177,68 @@ intencion:
 # Tocar a un héroe (CB6): cámara lenta y una línea con qué hacer.
 elegido:
   lenta: "Cámara lenta ×0,3 · toca fuera para seguir"
-  linea: "{nombre}: toca {respuesta} o {ataque}, o un enemigo para que vaya a por él."
-  # Con algo que parar: el que toca ya va marcado.
-  para: "{nombre}: {respuesta} para lo de {enemigo} (ya marcado). Toca un enemigo para cambiar a por quién va."
-  # Nota de ayuda de la pelea en directo (el «?» de los mandos).
-  ayuda: "Toca a un héroe para ir a cámara lenta y elegir. Cada enemigo enseña lo que va a hacer, con su color: el botón del mismo color lo para. Arrastra a un héroe hasta un enemigo para que vaya a por él."
+  # Cómo se manda en la pelea del jefe (al pie de la leyenda «Qué para qué» en directo).
+  ayuda: "Toca a un héroe para ir a cámara lenta y elegir. Arrastra a un héroe hasta un enemigo para que vaya a por él."
+# La leyenda «Qué para qué» (T3.3; la «i» de los mandos de la pelea, que la pausa; Ajustes ›
+# «Repetir tutoriales» › «Combate»; el Bestiario): cada familia de intención con su color, sus
+# movimientos y los botones de los héroes que la paran.
+leyenda:
+  titulo: "Qué para qué"
+  regla: "El color del icono de un enemigo es el del botón que lo para."
+  # El botón «i» de los mandos de la pelea.
+  abrir: "Qué para qué (pausa la pelea)"
+  pausa: "En pausa · Qué para qué"
+  seguir: "Seguir"
+  cerrar: "Cerrar"
+  # Furia: no hay botón.
+  no_se_para: "Nada la para: aguanta o acaba con él deprisa."
+  # Un botón apagado: nadie del grupo de esta pelea lo lleva.
+  falta: "nadie lo lleva"
+  apagado: "Apagado: lo que tu grupo no lleva."
+  # Quién lleva cada botón (en Ajustes y el Bestiario): {clase}, la clase en minúscula.
+  de_clase: "{clase}"
+  como: "Cómo se manda"
+  familias:
+    uno:
+      nombre: "A uno"
+      texto: "Va a por uno de los tuyos: ponte en medio o apártalo."
+    area:
+      nombre: "Área y barrera"
+      texto: "El golpe a todos lo deja en poco el Escudo arcano; la barrera la rompe la Bola de fuego."
+    corte:
+      nombre: "Se corta"
+      texto: "Conjuros, curas e invocaciones: dale antes de que acabe y no le sale."
+    veneno:
+      nombre: "Veneno"
+      texto: "Quita vida poco a poco; Purificar lo para y lo quita."
+    botin:
+      nombre: "Huir con botín"
+      texto: "Se escabulle con lo que lleva: márcalo o túmbalo antes."
+    furia:
+      nombre: "Furia"
+      texto: "Malherido, se enfurece: pega más fuerte y más deprisa."
+# La nota de Fausto la primera vez que se ve cada familia de intención (con la pelea en pausa;
+# nunca en las repeticiones ni con «Auto»). Lo que va entre asteriscos sale en negrita.
+# {enemigo}: quien la lanza; {intencion}: su nombre («Carga», «Aliento de fuego»).
+nota:
+  pausa: "En pausa · la primera vez de cada intención"
+  uno: "{enemigo} prepara *{intencion}* contra uno de los tuyos. Lo *naranja* va a por uno: lo para el botón naranja."
+  area: "{enemigo} prepara *{intencion}*: un golpe a todos a la vez. Lo *azul* es de área: el botón azul lo deja en poco."
+  barrera: "{enemigo} se cubre con *{intencion}*: se come los golpes un rato. También es *azul*: la Bola de fuego la rompe."
+  corte: "{enemigo} prepara *{intencion}*. Lo *violeta* se corta: si le das con el botón violeta antes de que acabe, no le sale."
+  veneno: "{enemigo} va a envenenar a uno de los tuyos (*{intencion}*). Lo *verde* es veneno: el botón verde lo para y lo quita."
+  botin: "{enemigo} quiere escabullirse con lo que lleva (*{intencion}*). Lo *amarillo* huye con botín: márcalo con el botón amarillo o túmbalo antes."
+  furia: "{enemigo} se enfurece (*{intencion}*): pegará más fuerte y más deprisa. Lo *rojo* no se para: aguanta o acaba con él deprisa."
+  # Quién del grupo lo para: {quien} es una lista de «{nombre} con {boton}» unida con «o».
+  quien: "Aquí lo para {quien}: toca su botón cuando diga «¡ahora!»."
+  con: "{nombre} con *{boton}*"
+  nadie: "Nadie de este grupo lleva con qué pararlo: toca aguantar."
+  entendido: "Entendido"
+  ver_todas: "Ver todas"
+# En la ficha del héroe (con Beta): sus dos botones de la pelea. {familias}: las familias de
+# intención que para («a uno», «se corta y huir con botín»), en minúscula.
+kit:
+  titulo: "En la pelea"
+  ataque: "· ataque"
+  ataque_para: "· ataque · también para: {familias}"
+  respuesta: "· respuesta · para: {familias}"

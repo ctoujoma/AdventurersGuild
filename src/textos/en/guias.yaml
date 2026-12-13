@@ -71,3 +71,9 @@ expediciones:
   mochila:
     titulo: "The backpack"
     texto: "On arrival, what they bring, one by one; and in their report, the whole log and the fights to watch."
+combate:
+  nombre: "Combat"
+  texto: "In fights, each enemy shows what it is about to do with a coloured icon. The hero button of the same colour stops it: answering in time breaks the intent, stuns the enemy and leaves a critical counter. The fight's “i” shows this legend."
+  notas: "The first time you see each intent, the fight pauses and Fausto explains it."
+  repetir: "Show the notes again"
+  hecho: "Done: they will show again the first time you see each intent."

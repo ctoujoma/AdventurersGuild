@@ -110,6 +110,7 @@ function ActButton({
     <button
       class={`tc-act ${resp ? 'is-resp' : ''} ${a.ready ? 'is-ready' : ''} ${a.now ? 'is-now' : ''} ${off ? 'is-off' : ''} ${a.counter ? 'is-counter' : ''}`}
       style={{ '--c': color }}
+      data-act={a.id}
       disabled={!playing || !a.ready}
       title={why ? `${a.name} (${why}): ${a.text}` : `${a.name}: ${a.text}`}
       aria-label={why ? `${who}: ${a.name} (${why})` : `${who}: ${a.name}`}

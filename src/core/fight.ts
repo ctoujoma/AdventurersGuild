@@ -370,6 +370,15 @@ export function stops(r: RespuestaId, move: MoveId): boolean {
 }
 
 /**
+ * Si un ataque que también responde (T3.2) rompe un movimiento: la Puñalada corta (conjuro, cura,
+ * invocar) y la Bola de fuego rompe la barrera. Lo usan la pelea (`strikeBack`) y la leyenda.
+ */
+export function strikes(by: 'punalada' | 'bola', move: MoveId): boolean {
+  const m = MOVES[move];
+  return m.corta.includes(by) || m.rompe.includes(by);
+}
+
+/**
  * Una pelea en marcha: se avanza paso a paso (`tick`, que pone cada pelea) y se le pueden dar
  * órdenes. Aquí está lo que es igual en todas: las órdenes, el golpe, el ataque y la respuesta de
  * los héroes, y los movimientos de los enemigos; cada pelea dice quién tiene delante a quién y
@@ -1086,7 +1095,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
    */
   private strikeBack(u: U, e: U, by: 'punalada' | 'bola'): void {
     const i = e.intent;
-    if (i && (MOVES[i.move].corta.includes(by) || MOVES[i.move].rompe.includes(by))) {
+    if (i && strikes(by, i.move)) {
       const s = e.slots![i.slot!]!;
       s.left = moveOf(s.use).every;
       this.broken(u, e, i.move, by);

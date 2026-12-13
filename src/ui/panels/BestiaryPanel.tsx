@@ -10,7 +10,15 @@ import { BOSSES, type BossKind } from '../../data/bosses';
 import { CHAINS } from '../../data/chains';
 import { hasGuardian2 } from '../../data/rivales';
 import { placeMsg } from '../../data/places';
+import { isBeta } from '../../core/motor/beta';
+import { MOVES, intentName, type MoveId } from '../../core/movimientos';
+import { FOES, movesByPhase } from '../../data/enemigos';
+import { expRival } from '../../data/rivales';
+import { FAMILY_HEX, intentIcon } from '../../art/intenciones';
 import { BufferImage } from '../BufferImage';
+import { QueParaQue } from '../FightHelp';
+import { intencionesVistas } from '../leyenda';
+import { PixIcon } from '../PixIcon';
 import { msg, t, tl, tx, type Txt } from '../../textos';
 
 /** Una entrada del bestiario: su clave (`core/bestiary.ts`), el nombre, la pista y el dibujo. */
@@ -83,6 +91,33 @@ function sections(): Section[] {
   return [{ id: 'jefes', entries: bosses }, ...byHeading, { id: 'bandas', entries: bands }];
 }
 
+/** Las fichas de pelea de una entrada (`data/enemigos.ts`; la banda, sus cuatro tipos). */
+function foesOf(key: string): string[] {
+  const [kind, a, b] = key.split(':');
+  if (kind === 'jefe') return a && a in FOES ? [a] : [];
+  if (kind === 'exp') return [expRival(a as Heading, Number(b)).foe];
+  if (kind === 'guardian') {
+    const second = a!.endsWith('_2');
+    return [expRival(a!.replace(/_2$/, '') as Heading, 0, second ? 1 : 0).foe];
+  }
+  if (kind === 'banda') return ['maton', 'arquero', 'ganzua', 'cabecilla'];
+  return [];
+}
+
+/** Lo que sabe hacer (las intenciones de todas sus fases, sin repetir), con su nombre propio. */
+function movesOfEntry(key: string): { foe: string; move: MoveId; name?: string }[] {
+  const out: { foe: string; move: MoveId; name?: string }[] = [];
+  for (const foe of foesOf(key))
+    for (const phase of movesByPhase(foe))
+      for (const m of phase)
+        if (
+          MOVES[m.id].family !== 'golpe' &&
+          !out.some((x) => x.move === m.id && x.name === m.name)
+        )
+          out.push({ foe, move: m.id, ...(m.name ? { name: m.name } : {}) });
+  return out;
+}
+
 /** Cada dibujo, una vez (son caros de hacer). */
 const drawn = new Map<string, PixelBuffer>();
 const artOf = (e: Entry) => {
@@ -108,10 +143,31 @@ export function BestiaryPanel({ game }: { game: GameState }) {
   const got = all.reduce((a, s) => a + s.entries.filter((e) => seen[e.key]).length, 0);
   const [pick, setPick] = useState<string | null>(null);
   const chosen = all.flatMap((s) => s.entries).find((e) => e.key === pick);
+  const [legend, setLegend] = useState(false);
+  const beta = isBeta();
+  const vistas = beta ? intencionesVistas() : null;
   return (
     <div class="bestiary">
       <p class="row-sub">{t('bestiario.intro', { n: got, total })}</p>
-      {chosen && <Card entry={chosen} seen={seen[chosen.key]} />}
+      {beta && (
+        // T3.3: la leyenda «Qué para qué»; lo que aún no ha visto en una pelea, en sombra.
+        <>
+          <button class="btn btn-wood" aria-expanded={legend} onClick={() => setLegend(!legend)}>
+            {t('peleas.leyenda.titulo')}
+          </button>
+          {legend && (
+            <div class="guide-combate">
+              <p>{t('peleas.leyenda.regla')}</p>
+              <QueParaQue
+                seen={
+                  new Set((Object.keys(MOVES) as MoveId[]).filter((m) => vistas!.has(`*:${m}`)))
+                }
+              />
+            </div>
+          )}
+        </>
+      )}
+      {chosen && <Card entry={chosen} seen={seen[chosen.key]} vistas={vistas} />}
       {all.map((sec) => (
         <section key={sec.id}>
           <h3 class="sec-title">{t(`bestiario.seccion.${sec.id}`)}</h3>
@@ -145,8 +201,18 @@ export function BestiaryPanel({ game }: { game: GameState }) {
 }
 
 /** La ficha de uno: grande, con su nombre y cuántas veces (o, si no, la pista). */
-function Card({ entry, seen }: { entry: Entry; seen?: { n: number; day: number } }) {
+function Card({
+  entry,
+  seen,
+  vistas,
+}: {
+  entry: Entry;
+  seen?: { n: number; day: number };
+  /** Con Beta: las intenciones vistas (las suyas que no, en sombra). */
+  vistas: Set<string> | null;
+}) {
   const b = artOf(entry);
+  const moves = vistas ? movesOfEntry(entry.key) : [];
   return (
     <article class={`bestiary-card ${seen ? '' : 'is-unknown'}`}>
       <span class="bestiary-art is-big">
@@ -158,6 +224,25 @@ function Card({ entry, seen }: { entry: Entry; seen?: { n: number; day: number }
           <span class="row-sub">{t('bestiario.vencido', { n: seen.n, dia: seen.day })}</span>
         )}
         <span class="row-sub">{tx(entry.hint)}</span>
+        {moves.length > 0 && (
+          // T3.3: lo que sabe hacer, con el color del botón que lo para; en sombra hasta verlo.
+          <span class="bestiary-moves">
+            <small>{t('bestiario.sabe')}</small>
+            {moves.map((m) => {
+              const ok = vistas!.has(`${m.foe}:${m.move}`);
+              const fam = MOVES[m.move].family;
+              return (
+                <span
+                  key={`${m.move}.${m.name ?? ''}`}
+                  class={`bestiary-move ${ok ? '' : 'is-unknown'}`}
+                >
+                  <PixIcon id={intentIcon(m)} color={ok ? FAMILY_HEX[fam] : '#3a4466'} size={16} />
+                  {ok ? intentName(m) : t('bestiario.desconocido')}
+                </span>
+              );
+            })}
+          </span>
+        )}
       </div>
     </article>
   );
