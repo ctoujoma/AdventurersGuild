@@ -425,7 +425,9 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
       const j = hi < 0 ? guion?.foeOf(id) : undefined;
       const box: Caja | null | undefined =
         hi >= 0 ? v.cajas.heroes[hi] : j !== undefined ? v.cajas.foes[j] : null;
-      return box ? { id, x: box.x, feet: box.feet, top: box.top, half: box.half } : null;
+      // Uno que se queda fuera del cuadro (ni con la cámara lejos): sus marcas, solo en la barra.
+      if (!box || box.x < 0 || box.x >= c.width) return null;
+      return { id, x: box.x, feet: box.feet, top: box.top, half: box.half };
     };
     /**
      * T3.3 en el visor: en el suelo (bajo la gente, al píxel y siempre rojo), la telegrafía de las

@@ -130,7 +130,9 @@ export function ExpFightReplay({ game, fight: f, onClose }: Props) {
       const j = hi === undefined ? foeIx?.get(id) : undefined;
       const box =
         hi !== undefined ? visor?.cajas.heroes[hi] : j !== undefined ? visor?.cajas.foes[j] : null;
-      return box ? { id, x: box.x, feet: box.feet, top: box.top, half: box.half } : null;
+      // Uno que se queda fuera del cuadro (ni con la cámara lejos): sus marcas, solo en la barra.
+      if (!box || box.x < 0 || box.x >= c.width) return null;
+      return { id, x: box.x, feet: box.feet, top: box.top, half: box.half };
     };
     let plan: ReturnType<typeof planIntents> | null = null;
     let fi: FoeIntent[] = [];
