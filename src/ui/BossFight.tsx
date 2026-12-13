@@ -46,7 +46,8 @@ import type { ActView } from './intenciones';
 import { Impact, type BlowKind } from './impact';
 import { FIGHT_WIDE, useMedia } from './useWide';
 import { ORDEN_DURA, ordenPrimerGolpe, ordenTexto } from './fichaCombate';
-import { atrasDe, bossNow, dollOf, recorteCara } from './jefeVisor';
+import { atrasDe, bossNow, dollOf, nombreDe, recorteCara } from './jefeVisor';
+import type { MinionKind } from '../data/rivales';
 import { pxCtx, sigueHueco } from './lienzo';
 import { list, t, tx } from '../textos';
 
@@ -131,7 +132,7 @@ function crewOf(
 }
 
 /** Los enemigos de la barra de arriba: el jefe en grande y sus esbirros en pequeño. */
-function foesOf(c: CombatRun, name: string): FoeChip[] {
+function foesOf(c: CombatRun, name: string, minion?: MinionKind): FoeChip[] {
   const broken = brokenNow(c.events, c.t, byStep(STEP));
   const nameOf = (id: string) => {
     const x = c.unit(id);
@@ -139,7 +140,7 @@ function foesOf(c: CombatRun, name: string): FoeChip[] {
   };
   return c.foes().map((u) => ({
     id: u.id,
-    name: u.kind === 'jefe' ? name : u.name,
+    name: u.kind === 'jefe' ? name : nombreDe(u, minion),
     hp: Math.max(0, u.hp) / u.max,
     now: Math.max(0, u.hp),
     max: Math.round(u.max),
@@ -557,7 +558,7 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
           setParty(crewOf(combat, fight, first?.orden));
           // El cartel de Alerta, solo los primeros segundos de pelea (y solo si alguien la lleva).
           setAlerta(alertas.length && at >= -0.5 && combat.t < 2.5 ? alertas : null);
-          setFoes(foesOf(combat, foeName));
+          setFoes(foesOf(combat, foeName, fight.foe ? undefined : boss.minion));
         } else
           setFoes([
             {

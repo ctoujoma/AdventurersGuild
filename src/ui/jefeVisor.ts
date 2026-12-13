@@ -15,6 +15,8 @@ import { PLACE_INFO } from '../data/places';
 import type { Lugar, MarchNow } from '../world/visor/marcha';
 import { alpha, type PixelBuffer } from '../art/pixel';
 import { hourAt, visorHour } from './expedition';
+import type { MinionKind } from '../data/rivales';
+import { t } from '../textos';
 
 /** Cómo es el sitio de cada jefe: su lugar (si el bioma no lo tiene), el tiempo y lo lejos. */
 const SITIO: Record<BossKind, { lugar?: Lugar; weather: ExpWeather; wild: number }> = {
@@ -128,4 +130,14 @@ export function recorteCara(
   const x = Math.max(x0, Math.min(x1 + 1 - s, hx - Math.round(s / 2)));
   const y = Math.max(y0, Math.min(y1 + 1 - s, hy - 2));
   return { x, y, w: s, h: s };
+}
+
+/**
+ * El nombre de un enemigo en la barra: de un esbirro, el de su clase (Esqueleto, Lobo…; por su
+ * ficha o, si no la tiene, la de los esbirros del jefe); de los demás, el suyo.
+ */
+export function nombreDe(u: Pick<Unit, 'kind' | 'foe' | 'name'>, minion?: MinionKind): string {
+  if (u.kind !== 'esbirro') return u.name;
+  const k = u.foe?.startsWith('esbirro_') ? u.foe.slice('esbirro_'.length) : minion;
+  return k ? t(`peleas.esbirros.${k}`) : u.name;
 }

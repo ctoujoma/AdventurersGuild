@@ -10,7 +10,7 @@ import { Visor } from '../world/visor/escena';
 import { Guion } from '../world/visor/replay';
 import { foeFrame } from '../world/visor/gente';
 import { alpha } from '../art/pixel';
-import { atrasDe, bossNow, dollOf, recorteCara } from './jefeVisor';
+import { atrasDe, bossNow, dollOf, nombreDe, recorteCara } from './jefeVisor';
 
 const PLACE: Record<BossKind, string> = {
   bestia: 'el vado',
@@ -136,5 +136,14 @@ describe('los jefes pelean en el visor (T3.4)', () => {
           for (let x = r.x; x < r.x + r.w; x++) if (alpha(img.get(x, y))) full++;
         expect(full / (r.w * r.h), `${boss} ${u.kind}`).toBeGreaterThan(0.2);
       }
+  });
+
+  it('los esbirros, en la barra, con el nombre de su clase', () => {
+    const esb = { kind: 'esbirro' as const, name: 'Esbirro' };
+    expect(nombreDe({ ...esb, foe: 'esbirro_esqueleto' })).toBe('Esqueleto');
+    expect(nombreDe({ ...esb, foe: 'esbirro_lobo_gris' })).toBe('Lobo gris');
+    expect(nombreDe(esb, 'ahogado')).toBe('Ahogado');
+    expect(nombreDe(esb)).toBe('Esbirro');
+    expect(nombreDe({ kind: 'jefe', name: 'La Reina' }, 'esqueleto')).toBe('La Reina');
   });
 });

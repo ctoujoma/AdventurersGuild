@@ -15,6 +15,15 @@ habilidades:
     nombre: "Volley"
     texto: "Two arrows in a row at the same target."
 esbirro: "Minion"
+# El nombre de cada clase de esbirro (`MinionKind`), en la barra de la pelea (T3.4).
+esbirros:
+  lobo: "Wolf"
+  lobo_gris: "Grey wolf"
+  jabato: "Boarlet"
+  trasgo: "Goblin"
+  sanguijuela: "Leech"
+  ahogado: "Drowned"
+  esqueleto: "Skeleton"
 
 movimientos:
   golpe:

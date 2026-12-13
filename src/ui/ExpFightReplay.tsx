@@ -16,7 +16,7 @@ import { timelineOf, unitsAt, type Timeline } from './fightTimeline';
 import { Impact, type BlowKind } from './impact';
 import { FIGHT_WIDE, useMedia } from './useWide';
 import { pxCtx, sigueHueco } from './lienzo';
-import { recorteCara } from './jefeVisor';
+import { nombreDe, recorteCara } from './jefeVisor';
 import { FAMILY_HEX } from '../art/intenciones';
 import { MOVES } from '../core/movimientos';
 import type { PixelBuffer } from '../art/pixel';
@@ -206,7 +206,7 @@ export function ExpFightReplay({ game, fight: f, onClose }: Props) {
           .filter((u) => u.side === 'e')
           .map((u) => ({
             id: u.id,
-            name: u.kind === 'esbirro' ? u.name : foeName,
+            name: u.kind === 'esbirro' ? nombreDe(u) : foeName,
             hp: Math.max(0, u.hp) / u.max,
             down: !alive(u),
             intent: time < over ? intentView(u, nameOf, broken.get(u.id)) : undefined,
