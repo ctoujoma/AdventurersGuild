@@ -176,3 +176,4 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
   tácticas de T4.5. Tras aprobarlas: la interfaz de T4.4, T4.3 y T4.5. Al cerrar F4: un solo motor,
   retirar la arena vieja y congelar v2.
 - Si se corta: comprobar las ramas en GitHub y relanzar la tarea que falte desde su rama.
+- Maquetas de F4 entregadas: rama `claude/combate-f4-maquetas` (b0bae8f, `docs/maquetas/combate-f4/`, sin PR). Página «Maquetas: F4, formación, pausa y tácticas» (https://claude.ai/artifact/QHHRsoJSXpaa3C7antE4ci; slug bc8836d3-87eb-4a16-9c1e-21bc519c531b, colección `respuestas`, L0–L17; fuente en el scratchpad `maquetas-f4-pag/`). Esperando respuesta.
