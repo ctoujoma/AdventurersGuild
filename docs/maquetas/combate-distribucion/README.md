@@ -168,19 +168,22 @@ La regla cuenta en **pasos**; el visor los pasa a píxeles. Así la pelea no dep
 
 ## Respuestas del usuario (13 de diciembre)
 
-- **R0 (la dirección):** sin marcar; respondió todas las dudas, así que se toma como un sí. Pendiente de confirmar.
+- **R0 (la dirección):** sí.
 - **R1 (a):** el ritmo es lo mayor entre su ritmo y el viaje.
 - **R2 (a):** el hueco es de 2 pasos.
 - **R3 (a), con nota:** los muertos se quedan donde caen. Cuando se vacía la línea de delante, solo
-  avanzan los héroes que prefieren ir delante (guerrero y pícaro). El cobarde se queda siempre detrás.
+  avanzan los que prefieren ir delante: entre los héroes, guerrero y pícaro; entre los enemigos, los de
+  cuerpo a cuerpo. El cobarde se queda siempre detrás.
 - **R4 (a):** en el móvil se aleja la cámara.
-- **R5 (b), con nota:** de momento, 4 por línea (hasta 8 por bando) y la cámara se aleja lo que haga
-  falta. Además, la cámara se podrá mover a mano: con la rueda del ratón en el ordenador y con dos
-  dedos en el móvil.
+- **R5 (b), con nota:** no hay tope. De momento caben 4 por línea, y la cámara siempre encuadra a
+  todos: el zoom de serie depende del tamaño de la pelea (en la barra ya salen todos). Encima de eso,
+  el jugador puede hacer zoom a mano (con la rueda del ratón en el ordenador, con dos dedos en el
+  móvil), y un botón devuelve la cámara a la automática.
 - **R6 (a):** la carga va al doble de deprisa y vuelve andando.
 - **R7 (a), con nota:** de serie, guerrero y pícaro van delante. El jugador elige la formación: la
-  pelea arranca siempre en pausa y empieza cuando el jugador pulsa «Listo». Si no lo pulsa, a los
-  30 s empieza con la formación tal como esté.
+  pelea arranca en pausa y empieza cuando el jugador pulsa «Listo». Si no lo pulsa, a los 30 s empieza
+  con la formación tal como esté. Esto vale solo para las peleas que se juegan en directo; las que se
+  resuelven solas (porque lo elige el jugador, o porque son de encargos o menores) no tienen pausa.
 
 ## Cómo se rehace
 
