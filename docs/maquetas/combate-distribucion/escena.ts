@@ -358,7 +358,8 @@ function hacer(
   const v = new Visor(e);
   v.frame(m, time - 0.5);
   writeFileSync(`${dir}/${id}.png`, png(v.frame(m, time), 1));
-  pos[id] = { t, k, w: e.w, h: e.h, feet: e.feet, centro: off, who: placed, ...extra };
+  const G = (HUECO * PASO[t]) / 2;
+  pos[id] = { t, k, w: e.w, h: e.h, feet: e.feet, centro: off, hueco: [off - G, off + G], who: placed, ...extra };
 }
 /** La telegrafía viene en px desde el centro del hueco y con `y` desde los pies. */
 function shiftTele(x: Tele, off: number, feet: number): Tele {
@@ -458,11 +459,12 @@ propio = true;
  * Un cuerpo a cuerpo que sale de su sitio, pega y vuelve: dónde está a los `s` segundos de salir.
  * `d`: px hasta el blanco; `ida`: s que tarda en llegar. Devuelve x relativa, pose y fase.
  */
-function viaje(s: number, d: number, ida: number) {
+function viaje(s: number, d: number, ida: number, vuelta = ida) {
   if (s <= 0) return { dx: 0, fase: 'casa' as const, p: 0 };
   if (s < ida) return { dx: (d * s) / ida, fase: 'ida' as const, p: s / ida };
   if (s < ida + GOLPE) return { dx: d, fase: 'golpe' as const, p: (s - ida) / GOLPE };
-  if (s < 2 * ida + GOLPE) return { dx: d * (1 - (s - ida - GOLPE) / ida), fase: 'vuelta' as const, p: (s - ida - GOLPE) / ida };
+  if (s < ida + vuelta + GOLPE)
+    return { dx: d * (1 - (s - ida - GOLPE) / vuelta), fase: 'vuelta' as const, p: (s - ida - GOLPE) / vuelta };
   return { dx: 0, fase: 'casa' as const, p: 1 };
 }
 const RITMO = 1.3;
@@ -586,7 +588,7 @@ function tiraCarga(t: Tam, s: number) {
     bestia = { ...p0, pose: 'windup', u: Math.min(0.99, s / AVISO) };
   } else {
     // La carga: más deprisa que ir andando (el doble).
-    const v = viaje(s - AVISO, d, idaDe(0) / 2);
+    const v = viaje(s - AVISO, d, idaDe(0) / 2, idaDe(0));
     const x = Math.round(p0.x - v.dx);
     if (v.fase === 'ida') bestia = { ...p0, x, pose: 'strike', u: 0.1 };
     else if (v.fase === 'golpe') {
@@ -604,7 +606,7 @@ function tiraCarga(t: Tam, s: number) {
 const TIRAS: Record<string, { at: number[]; sitio: string; grupo: 'solo' | 'grupo'; f: (t: Tam, s: number) => { ps: Pieza[]; lay: { l: number; r: number }; tele?: Tele[] } }> = {
   heroes: { at: [0, 0.2, 0.45, 0.8, 1.2, 1.5], sitio: 'bestia', grupo: 'solo', f: tiraHeroes },
   enemigos: { at: [0, 0.2, 0.45, 0.8, 1.2, 1.5], sitio: 'manada', grupo: 'grupo', f: tiraEnemigos },
-  carga: { at: [0.3, 1.2, 1.72, 1.86, 2.1, 2.3], sitio: 'bestia', grupo: 'solo', f: tiraCarga },
+  carga: { at: [0.3, 1.2, 1.7, 1.9, 2.35, 2.8], sitio: 'bestia', grupo: 'solo', f: tiraCarga },
 };
 for (const [id, tira] of Object.entries(TIRAS)) {
   for (const t of ['esc', 'mov'] as const) {
