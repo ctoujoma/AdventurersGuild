@@ -19,7 +19,7 @@ import {
 } from './expedition';
 import { emptyStats } from './feats';
 import { endDay, newGame, reduce, tick } from './game';
-import type { GameState } from './model';
+import type { BossFight, GameState } from './model';
 import { GEAR } from '../data/items';
 import { tx } from '../textos';
 import { marchNow, replayNow } from '../ui/expedition';
@@ -264,6 +264,28 @@ describe('expediciones: el mapa (parajes, fardos y récords)', () => {
       s = reduce(s, { type: 'expChoose', id: e.id, option: 'entrar' });
       expect(s.expSites![0]!.done).toBe(s.day);
     } else expect(s.expSites![0]!.done).toBeUndefined();
+  });
+
+  it('si sale mal al entrar en la cueva, pelean dentro (la gruta, con Beta)', () => {
+    let f: BossFight | undefined;
+    for (let i = 0; i < 60 && !f; i++) {
+      let s = out(`gruta-${i}`);
+      s.expSites = [{ ...site }];
+      s = play(s, 1);
+      const e = s.expeditions![0]!;
+      if (e.pending?.site !== 'p1') continue;
+      s = reduce(s, { type: 'expChoose', id: e.id, option: 'entrar' });
+      f = s.expeditions![0]?.log.find((l) => l.fight)?.fight;
+    }
+    expect(f?.exp?.gruta).toBe(true);
+    const s = ready('gruta');
+    expect(replayNow(s, f!)?.lugar).toBeUndefined();
+    setBeta(true);
+    try {
+      expect(replayNow(s, f!)?.lugar).toBe('gruta');
+    } finally {
+      setBeta(false);
+    }
   });
 
   it('silenciada, sigue de largo y el paraje queda para otra vez', () => {

@@ -9,7 +9,8 @@
  * unidad; si no, la vida de todos se reparte a partes iguales entre los muñecos: cada uno cae con
  * el golpe que se lleva su parte, y el último con el que acaba la pelea.
  */
-import type { CombatSetup } from '../../core/combat';
+import type { CombatEvent, CombatSetup } from '../../core/combat';
+import type { MoveId } from '../../core/movimientos';
 import { engineFor } from '../../core/motor';
 
 /** Un golpe que da alguien (o una cura): a quién (índice de muñeco) y cuánto. */
@@ -24,6 +25,11 @@ export interface Act {
   at: number;
   kind: 'golpe' | 'fuerte' | 'cura' | 'habilidad';
   blows: Blow[];
+  /** Desde la v2 (T3.4): el movimiento que suelta un enemigo (y su nombre propio, si lo tiene). */
+  move?: MoveId;
+  name?: string;
+  /** A quiénes va (índices de héroe), aunque no les quite nada (el veneno, el agarre). */
+  aim?: number[];
 }
 
 /** Lo que recibe uno: un golpe (con quién se lo da) o una cura. */
@@ -44,6 +50,18 @@ export interface Track {
   taken: Taken[];
   /** Cuándo cae (segundos de la pelea; Infinity, si aguanta). */
   downAt: number;
+  /** Lo invocaron nuevo (T3.4): no se ve hasta entonces y sale del suelo. */
+  bornAt?: number;
+  /** Caídas de las que se levantó (invocar, Purificar): cuándo cayó y cuándo se levantó. */
+  ups?: { down: number; up: number }[];
+  /** Los jefes: cuándo pasa de fase (la primera de la lista, a la fase 1…). */
+  phases?: number[];
+  /** Cuándo se enfurece (y ya no se le pasa). */
+  furyAt?: number;
+  /** Con la barrera puesta: de cuándo a cuándo (Infinity, si sigue). */
+  barrier?: { from: number; to: number }[];
+  /** Cuándo se la rompen (la Bola de fuego). */
+  brokeAt?: number[];
 }
 
 export interface Script {
@@ -59,6 +77,217 @@ const cache = new Map<string, Script>();
 const track = (): Track => ({ acts: [], taken: [], downAt: Infinity });
 
 /**
+ * El guion que se va escribiendo con los sucesos de una pelea (T3.4): el de una pelea entera
+ * (`scriptOf`) o el de una en marcha (el visor en directo, `BossFight`), que crece con cada suceso.
+ * `foeUnits`: las unidades enemigas al empezar; si son tantas como muñecos (`n`), cada muñeco es la
+ * suya (y los que invoque nuevos, otro más); si no, la vida de todos se reparte entre los muñecos.
+ */
+export class Guion {
+  readonly script: Script;
+  private heroIx: Map<string, number>;
+  private foeIx: Map<string, number>;
+  private oneToOne: boolean;
+  private pool: number;
+  private n: number;
+  private lost = 0;
+  private turn = 0;
+  private bigAt = -1;
+  private lastDown = 0;
+
+  constructor(
+    private STEP: number,
+    crew: readonly string[],
+    foeUnits: readonly { id: string; max: number }[],
+    n: number,
+  ) {
+    this.heroIx = new Map(crew.map((id, i) => [id, i]));
+    this.oneToOne = foeUnits.length === n;
+    this.foeIx = new Map(foeUnits.map((u, i) => [u.id, i]));
+    this.pool = foeUnits.reduce((a, u) => a + u.max, 0);
+    this.n = n;
+    this.script = {
+      T: 0,
+      won: false,
+      heroes: crew.map(track),
+      foes: Array.from({ length: n }, track),
+    };
+  }
+
+  /** El muñeco de una unidad enemiga (los que cuadran uno a uno), si lo tiene. */
+  foeOf(id: string): number | undefined {
+    return this.oneToOne ? this.foeIx.get(id) : undefined;
+  }
+
+  /** Los muñecos enemigos en pie en `at`. */
+  private up(at: number): number[] {
+    const foes = this.script.foes;
+    return foes.map((_, j) => j).filter((j) => foes[j]!.downAt > at);
+  }
+
+  /** El muñeco que recibe lo que va a una unidad enemiga. */
+  private foeTo(id: string, at: number): number {
+    return this.oneToOne ? this.foeIx.get(id)! : (this.up(at)[0] ?? this.n - 1);
+  }
+
+  /** El muñeco que da lo que hace una unidad enemiga. */
+  private foeFrom(id: string, at: number): number {
+    if (this.oneToOne) return this.foeIx.get(id)!;
+    const alive = this.up(at);
+    return alive.length ? alive[this.turn++ % alive.length]! : 0;
+  }
+
+  /** El último acto de alguien en este mismo paso (los golpes de un mismo paso van juntos). */
+  private actAt(t: Track, at: number, kind: Act['kind']): Act {
+    const last = t.acts[t.acts.length - 1];
+    if (last && last.at === at && (last.kind === kind || kind === 'golpe')) return last;
+    const a: Act = { at, kind, blows: [] };
+    t.acts.push(a);
+    return a;
+  }
+
+  private isHero = (id: string) => this.heroIx.has(id);
+  private isFoe = (id: string) => this.foeIx.has(id);
+
+  /** Un suceso más de la pelea (en su orden). */
+  feed(e: CombatEvent): void {
+    const at = e.step * this.STEP;
+    const { heroes, foes } = this.script;
+    const heroIx = this.heroIx;
+    if (at > this.script.T) this.script.T = at;
+    if (e.kind === 'special') this.bigAt = at;
+    else if (e.kind === 'skill' && this.isHero(e.from) && e.skill !== 'curar')
+      this.actAt(heroes[heroIx.get(e.from)!]!, at, 'habilidad');
+    else if (e.kind === 'respond' && this.isHero(e.from))
+      this.actAt(heroes[heroIx.get(e.from)!]!, at, 'habilidad');
+    else if (e.kind === 'heal' && this.isHero(e.from) && this.isHero(e.to)) {
+      const from = heroIx.get(e.from)!;
+      const to = heroIx.get(e.to)!;
+      this.actAt(heroes[from]!, at, 'cura').blows.push({ to, amount: e.amount, crit: false });
+      heroes[to]!.taken.push({ at, from, amount: e.amount, crit: false, heal: true });
+    } else if (e.kind === 'heal' && this.isFoe(e.from) && this.isFoe(e.to) && this.oneToOne) {
+      // Un enemigo cura (o se cura): su gesto y la cifra en verde.
+      const from = this.foeIx.get(e.from)!;
+      const to = this.foeIx.get(e.to)!;
+      this.actAt(foes[from]!, at, 'cura');
+      foes[to]!.taken.push({ at, from, amount: e.amount, crit: false, heal: true });
+    } else if (e.kind === 'hit' && this.isHero(e.from) && this.isFoe(e.to)) {
+      const from = heroIx.get(e.from)!;
+      const to = this.foeTo(e.to, at);
+      this.actAt(heroes[from]!, at, 'golpe').blows.push({ to, amount: e.amount, crit: e.crit });
+      foes[to]!.taken.push({ at, from, amount: e.amount, crit: e.crit });
+      if (!this.oneToOne) {
+        this.lost += e.dealt;
+        // Cae el de delante cuando se lleva su parte (el último, con la pelea).
+        const n = this.n;
+        const share = (this.pool * (n - this.up(at).length + 1)) / n;
+        if (this.up(at).length > 1 && this.lost >= share - 1e-6) foes[to]!.downAt = at;
+      }
+    } else if (e.kind === 'hit' && this.isFoe(e.from) && this.isHero(e.to)) {
+      const big = this.bigAt === at;
+      const from = this.foeFrom(e.from, at);
+      const to = heroIx.get(e.to)!;
+      const a = this.actAt(foes[from]!, at, big ? 'fuerte' : 'golpe');
+      a.blows.push({ to, amount: e.amount, crit: e.crit });
+      heroes[to]!.taken.push({ at, from, amount: e.amount, crit: e.crit, big });
+    } else if (e.kind === 'unleash' && this.isFoe(e.from)) {
+      // Suelta un movimiento (v2): su gesto, con qué y a por quién (para su efecto).
+      const from = this.foeFrom(e.from, at);
+      const a: Act = {
+        at,
+        kind: 'fuerte',
+        blows: [],
+        move: e.move,
+        ...(e.name ? { name: e.name } : {}),
+        aim: e.to.filter((id) => this.isHero(id)).map((id) => heroIx.get(id)!),
+      };
+      foes[from]!.acts.push(a);
+      if (e.move === 'furia') foes[from]!.furyAt ??= at;
+      if (e.move === 'barrera') (foes[from]!.barrier ??= []).push({ from: at, to: Infinity });
+    } else if (e.kind === 'answer' && this.isFoe(e.to) && e.move === 'barrera') {
+      // La barrera, rota (la Bola de fuego).
+      const tr = foes[this.foeTo(e.to, at)]!;
+      this.barrierOff(tr, at);
+      (tr.brokeAt ??= []).push(at);
+    } else if (e.kind === 'phase' && this.isFoe(e.from))
+      (foes[this.foeFrom(e.from, at)]!.phases ??= []).push(at);
+    else if (e.kind === 'summon' && this.oneToOne) {
+      if (e.nuevo) {
+        // Uno nuevo: un muñeco más, que sale del suelo.
+        this.foeIx.set(e.to, foes.length);
+        foes.push({ ...track(), bornAt: at });
+        this.n++;
+      } else if (this.isFoe(e.to)) {
+        const tr = foes[this.foeIx.get(e.to)!]!;
+        (tr.ups ??= []).push({ down: tr.downAt, up: at });
+        tr.downAt = Infinity;
+      }
+    } else if (e.kind === 'raise' && this.isHero(e.to)) {
+      const tr = heroes[heroIx.get(e.to)!]!;
+      (tr.ups ??= []).push({ down: tr.downAt, up: at });
+      tr.downAt = Infinity;
+    } else if (e.kind === 'miss') {
+      // Un golpe que no entra (v2): sobre quien lo recibía, «¡Falla!» o «¡Esquiva!».
+      const miss = e.dodge ? ('esquiva' as const) : ('falla' as const);
+      if (this.isHero(e.from) && this.isFoe(e.to))
+        foes[this.foeTo(e.to, at)]!.taken.push({
+          at,
+          from: heroIx.get(e.from)!,
+          amount: 0,
+          crit: false,
+          miss,
+        });
+      else if (this.isFoe(e.from) && this.isHero(e.to))
+        heroes[heroIx.get(e.to)!]!.taken.push({
+          at,
+          from: this.foeFrom(e.from, at),
+          amount: 0,
+          crit: false,
+          miss,
+        });
+    } else if (e.kind === 'down') {
+      const id = e.to;
+      if (this.isHero(id)) heroes[heroIx.get(id)!]!.downAt = at;
+      else if (this.isFoe(id)) {
+        if (this.oneToOne) {
+          const tr = foes[this.foeIx.get(id)!]!;
+          tr.downAt = at;
+          this.barrierOff(tr, at);
+        } else this.lastDown = at;
+      }
+    }
+  }
+
+  private barrierOff(tr: Track, at: number): void {
+    const b = tr.barrier?.at(-1);
+    if (b && b.to === Infinity) b.to = at;
+  }
+
+  /**
+   * Lo que no deja suceso (en directo, tras cada paso): la barrera que se acaba sola o se la comen
+   * los golpes.
+   */
+  poll(units: readonly { id: string; barrier?: number; barrierLeft?: number }[], t: number): void {
+    for (const u of units) {
+      const j = this.foeOf(u.id);
+      if (j === undefined) continue;
+      const tr = this.script.foes[j]!;
+      if (!((u.barrier ?? 0) > 0 && (u.barrierLeft ?? 0) > 0)) this.barrierOff(tr, t);
+    }
+  }
+
+  /** Se acabó: cómo y cuándo. */
+  end(won: boolean, T: number): Script {
+    const s = this.script;
+    s.won = won;
+    s.T = T;
+    // Repartido: los que quedaban caen con el golpe que acaba la pelea.
+    if (!this.oneToOne && won)
+      for (const f of s.foes) if (f.downAt === Infinity) f.downAt = this.lastDown;
+    return s;
+  }
+}
+
+/**
  * El guion de una pelea para unos héroes (sus ids, en el orden en que se dibujan) y unos
  * muñecos enemigos (`n`, de delante atrás).
  */
@@ -70,97 +299,14 @@ export function scriptOf(setup: CombatSetup, crew: readonly string[], n: number)
   if (hit) return hit;
   const c = combat(setup, [], true);
   const res = c.run();
-  const foeUnits = c.units.filter((u) => u.side === 'e');
-  const heroIx = new Map(crew.map((id, i) => [id, i]));
-  const heroes = crew.map(track);
-  const foes = Array.from({ length: n }, track);
-  const oneToOne = foeUnits.length === n;
-  const foeIx = new Map(foeUnits.map((u, i) => [u.id, i]));
-  // Repartido: la vida de todos y lo que llevan quitado.
-  const pool = foeUnits.reduce((a, u) => a + u.max, 0);
-  let lost = 0;
-  let turn = 0;
-  /** Los muñecos enemigos en pie en `at`. */
-  const up = (at: number) => foes.map((_, j) => j).filter((j) => foes[j]!.downAt > at);
-  /** El muñeco que recibe lo que va a una unidad enemiga. */
-  const foeTo = (id: string, at: number) => (oneToOne ? foeIx.get(id)! : (up(at)[0] ?? n - 1));
-  /** El muñeco que da lo que hace una unidad enemiga. */
-  const foeFrom = (id: string, at: number) => {
-    if (oneToOne) return foeIx.get(id)!;
-    const alive = up(at);
-    return alive.length ? alive[turn++ % alive.length]! : 0;
-  };
-  /** El último acto de alguien en este mismo paso (los golpes de un mismo paso van juntos). */
-  const actAt = (t: Track, at: number, kind: Act['kind']) => {
-    const last = t.acts[t.acts.length - 1];
-    if (last && last.at === at && (last.kind === kind || kind === 'golpe')) return last;
-    const a: Act = { at, kind, blows: [] };
-    t.acts.push(a);
-    return a;
-  };
-  const isHero = (id: string) => heroIx.has(id);
-  const isFoe = (id: string) => foeIx.has(id);
-  // El golpe fuerte de este paso (los golpes que le siguen son suyos).
-  let bigAt = -1;
-  let lastDown = 0;
-  for (const e of c.events) {
-    const at = e.step * STEP;
-    if (e.kind === 'special') bigAt = at;
-    else if (e.kind === 'skill' && isHero(e.from) && e.skill !== 'curar')
-      actAt(heroes[heroIx.get(e.from)!]!, at, 'habilidad');
-    else if (e.kind === 'heal' && isHero(e.from) && isHero(e.to)) {
-      const from = heroIx.get(e.from)!;
-      const to = heroIx.get(e.to)!;
-      actAt(heroes[from]!, at, 'cura').blows.push({ to, amount: e.amount, crit: false });
-      heroes[to]!.taken.push({ at, from, amount: e.amount, crit: false, heal: true });
-    } else if (e.kind === 'hit' && isHero(e.from) && isFoe(e.to)) {
-      const from = heroIx.get(e.from)!;
-      const to = foeTo(e.to, at);
-      actAt(heroes[from]!, at, 'golpe').blows.push({ to, amount: e.amount, crit: e.crit });
-      foes[to]!.taken.push({ at, from, amount: e.amount, crit: e.crit });
-      if (!oneToOne) {
-        lost += e.dealt;
-        // Cae el de delante cuando se lleva su parte (el último, con la pelea).
-        const share = (pool * (n - up(at).length + 1)) / n;
-        if (up(at).length > 1 && lost >= share - 1e-6) foes[to]!.downAt = at;
-      }
-    } else if (e.kind === 'hit' && isFoe(e.from) && isHero(e.to)) {
-      const big = bigAt === at;
-      const from = foeFrom(e.from, at);
-      const to = heroIx.get(e.to)!;
-      const a = actAt(foes[from]!, at, big ? 'fuerte' : 'golpe');
-      a.blows.push({ to, amount: e.amount, crit: e.crit });
-      heroes[to]!.taken.push({ at, from, amount: e.amount, crit: e.crit, big });
-    } else if (e.kind === 'miss') {
-      // Un golpe que no entra (v2): sobre quien lo recibía, «¡Falla!» o «¡Esquiva!».
-      const miss = e.dodge ? ('esquiva' as const) : ('falla' as const);
-      if (isHero(e.from) && isFoe(e.to))
-        foes[foeTo(e.to, at)]!.taken.push({
-          at,
-          from: heroIx.get(e.from)!,
-          amount: 0,
-          crit: false,
-          miss,
-        });
-      else if (isFoe(e.from) && isHero(e.to))
-        heroes[heroIx.get(e.to)!]!.taken.push({
-          at,
-          from: foeFrom(e.from, at),
-          amount: 0,
-          crit: false,
-          miss,
-        });
-    } else if (e.kind === 'down') {
-      if (isHero(e.to)) heroes[heroIx.get(e.to)!]!.downAt = at;
-      else if (isFoe(e.to)) {
-        if (oneToOne) foes[foeIx.get(e.to)!]!.downAt = at;
-        else lastDown = at;
-      }
-    }
-  }
-  // Repartido: los que quedaban caen con el golpe que acaba la pelea.
-  if (!oneToOne && res.won) for (const f of foes) if (f.downAt === Infinity) f.downAt = lastDown;
-  const s: Script = { T: res.steps * STEP, won: res.won, heroes, foes };
+  const g = new Guion(
+    STEP,
+    crew,
+    c.units.filter((u) => u.side === 'e'),
+    n,
+  );
+  for (const e of c.events) g.feed(e);
+  const s = g.end(res.won, res.steps * STEP);
   cache.set(key, s);
   return s;
 }
