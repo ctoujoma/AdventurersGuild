@@ -69,6 +69,11 @@ export interface FoeDef {
   banda?: readonly string[];
   /** Los jefes: sus fases, de más vida a menos (la primera, con `moves`, no va aquí). */
   fases?: readonly FoePhase[];
+  /**
+   * Solo para la escena (CB8, T3.4): va en la segunda línea aunque no pegue de lejos (la Reina, que
+   * lanza conjuros). No cambia la pelea.
+   */
+  detras?: boolean;
 }
 
 /** El golpe fuerte de siempre (a todos, con aviso): lo que hacían todos los jefes hasta T3.1. */
@@ -121,6 +126,7 @@ export const FOES = {
   reina: def('muerto', [LAMENTO, LEVANTA(3)], {
     vida: 0.663,
     golpe: 1.02,
+    detras: true,
     fases: [{ at: 0.5, name: 'cripta', moves: [LAMENTO, { id: 'conjuro' }] }],
   }),
   dragona: def('dragon', [ALIENTO_HELADO, { id: 'carga' }], {

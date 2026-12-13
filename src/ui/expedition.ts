@@ -38,7 +38,7 @@ export function visorHour(s: GameState): number {
 }
 
 /** La hora del visor en un momento (segundos de juego desde el alba del día 1). */
-function hourAt(at: number): number {
+export function hourAt(at: number): number {
   const f = (((at % DAY_SECONDS) + DAY_SECONDS) % DAY_SECONDS) / DAY_SECONDS;
   const h = f < DUSK ? 6 + (14 * f) / DUSK : 20 + (10 * (f - DUSK)) / (1 - DUSK);
   return h % 24;

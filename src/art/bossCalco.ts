@@ -77,6 +77,11 @@ export function calcoBoss(f: FoeArt, cast = false): BossArt {
  */
 const CALCO_SINK: readonly BossKind[] = ['ahogado'];
 
+/** El calco de un jefe tal cual (`FoeArt`), para pintarlo en el visor (T3.4). */
+export function bossFoeArt(kind: BossKind): FoeArt {
+  return (BOSS_CALCO[kind] ?? BOSS_CALCO.bestia!)();
+}
+
 const cache = new Map<BossKind, BossArt>();
 
 /** El dibujo de un jefe para la pelea: el calco, si lo tiene; si no, el de siempre. */

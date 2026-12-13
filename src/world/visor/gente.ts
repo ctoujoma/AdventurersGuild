@@ -31,6 +31,22 @@ import { t } from '../../textos';
 import { hash } from './tonos';
 import { drawEscondidos, hiding } from './sucesos';
 import { scriptOf, stubScript, type Act, type Script, type Track } from './replay';
+import type { Spr } from './vfx-jefes';
+import { asoma } from './vfx-jefes';
+import {
+  ALZA,
+  GOLPE_FX,
+  alienta,
+  conjura,
+  durableFx,
+  embiste,
+  golpeFx,
+  hundeFx,
+  hundido,
+  invocarFx,
+  rugidoFx,
+  type Escena,
+} from './jefe-vivo';
 
 type Crew = MarchNow['crew'][number];
 
@@ -81,6 +97,18 @@ const AFTER = 3.6;
 const LIVE = 12;
 /** En qué punto del gesto entra el golpe (0–1). */
 const IMPACT = 0.32;
+/** Píxeles de suelo por segundo al andar (`WALK_SPEED` del visor): la entrada de los jefes. */
+const PASO = 16;
+/** Lo que tarda en levantarse el que invocan (s). */
+const RISE = 1.4;
+
+/** Dónde está uno en la escena (píxeles del encuadre): para tocarlo y para sus marcas (T3.4). */
+export interface Caja {
+  x: number;
+  feet: number;
+  top: number;
+  half: number;
+}
 
 interface Pop {
   text: string;
@@ -131,6 +159,8 @@ export class Gente {
   /** Los efectos de este fotograma (`vfx.ts`) y el temblor de los grandes (px, arriba o abajo). */
   private fx: Fx[] = [];
   shake = 0;
+  /** Dónde está cada uno en el último fotograma de pelea (null: caído o fuera). */
+  cajas: { heroes: (Caja | null)[]; foes: (Caja | null)[] } = { heroes: [], foes: [] };
 
   /** Parados celebrando (el paisaje no avanza aunque ya anden). */
   holds(m: MarchNow, time: number): boolean {
@@ -144,6 +174,12 @@ export class Gente {
     this.sparks = [];
     this.fx = [];
     this.shake = 0;
+    // La pelea en directo (T3.4): quien la pinta dice por dónde va.
+    if (c.m.vivo) {
+      this.after = undefined;
+      this.fight(c, c.time);
+      return;
+    }
     if (c.m.mode === 'fight') {
       // Al abrir con la pelea empezada (`m.fightU`, los encargos), desde donde va.
       if (this.fightFrom < 0) this.fightFrom = c.time - (c.m.fightU ?? 0) * fightSpan(c.m);
@@ -379,12 +415,25 @@ export class Gente {
     const foes = this.foes(m);
     const n = crew.length;
     const dir = m.home ? -1 : 1;
-    const sc = this.scriptOf(m, n, foes.length);
+    const vivo = m.vivo;
+    const sc = vivo?.script ?? this.scriptOf(m, n, foes.length);
     // En directo, la pelea cabe en su hora del camino (más deprisa si hace falta); al repetirla,
     // a su paso (`pace` 1; el botón de acelerar adelanta el reloj).
-    const pace = m.pace ?? Math.max(1, sc.T / LIVE);
+    const pace = vivo ? 1 : (m.pace ?? Math.max(1, sc.T / LIVE));
     // Los encargos, mientras no se sabe cómo acaba: la pelea vuelve a empezar (con un respiro).
-    const ct = end !== undefined ? sc.T + 99 : m.loop ? (t * pace) % (sc.T + 2 * TURN) : t * pace;
+    const ct = vivo
+      ? vivo.at
+      : end !== undefined
+        ? sc.T + 99
+        : m.loop
+          ? (t * pace) % (sc.T + 2 * TURN)
+          : t * pace;
+    // En directo, ganada: cuando acaban de caer, lo celebran; perdida, se retiran.
+    if (vivo?.fin?.won && ct > vivo.fin.at + 0.9)
+      end = Math.min(0.99, (ct - vivo.fin.at - 0.9) / AFTER);
+    const retreat = vivo?.fin && !vivo.fin.won ? Math.max(0, ct - vivo.fin.at - 1.2) : 0;
+    // La entrada: el grupo llega andando y los enemigos se acercan con el suelo.
+    const entra = vivo && ct < 0 ? Math.round(-ct * PASO) : 0;
     // Lo que dura cada gesto en segundos de la pelea; la fase del gesto que empezó en `at` (el
     // golpe entra en 0,32, como en el resto de peleas).
     const span = TURN * pace;
@@ -401,16 +450,30 @@ export class Gente {
     /** Lo que ha recibido hace poco (para la cifra que sube y el retroceso). */
     const takenOf = (tr: Track) =>
       tr.taken.map((x) => ({ x, p: phase(x.at) })).filter(({ p }) => p >= IMPACT && p < 1);
-    const fallP = (tr: Track) => (tr.downAt === Infinity ? -1 : phase(tr.downAt));
+    /** La caída de ahora: la última o, si se levantó, la de antes mientras seguía en el suelo. */
+    const fallOf = (tr: Track) => {
+      if (tr.downAt !== Infinity && ct >= tr.downAt - span) return tr.downAt;
+      for (const u of tr.ups ?? []) if (ct < u.up && ct >= u.down - span) return u.down;
+      return Infinity;
+    };
+    const fallP = (tr: Track) => {
+      const d = fallOf(tr);
+      return d === Infinity ? -1 : phase(d);
+    };
     // Cae del todo un poco después del golpe que le tumba (el golpe se ve primero).
     const isDown = (j: number) => fallP(sc.foes[j]!) > 0.55;
-    const heroDown = (i: number) => fallP(sc.heroes[i]!) > 0.55;
+    const heroDown = (i: number) => !!sc.heroes[i] && fallP(sc.heroes[i]!) > 0.55;
+    /** Se está levantando (invocar): lo que lleva (0–1), o -1. */
+    const rising = (tr: Track) => {
+      for (const u of tr.ups ?? []) if (ct >= u.up && ct < u.up + RISE) return (ct - u.up) / RISE;
+      return -1;
+    };
     const flash = Math.floor(t * 20) % 2 === 0;
     const white = rgba('#ffffff');
     // Posiciones: el grupo a un lado, los enemigos al otro, de cara.
-    const lead = Math.round(e.w / 2 - dir * 8);
+    let lead = Math.round(e.w / 2 - dir * 8);
     const heroX = (i: number) => lead - dir * i * (GAP + 2);
-    const foeXs: number[] = [];
+    let foeXs: number[] = [];
     // Con esbirros detrás, el jefe un poco más allá (asoman por su lado de los héroes).
     const behind = foes.length - mainFoes(m).length > 1 ? 8 : 0;
     let fx = lead + dir * (behind + Math.max(27, 10 + Math.ceil((foes[0]?.span ?? 0) / 2)));
@@ -446,30 +509,82 @@ export class Gente {
       const room = Math.ceil(span / 2) + 3;
       foeXs.push(dir > 0 ? Math.min(x, e.w - room - k * 7) : Math.max(x, room + k * 7));
     }
+    // En directo (T3.4): dos líneas (CB8) y, en el móvil, el grupo corrido para que quepa el jefe.
+    let lineY: number[] | null = null;
+    if (vivo) {
+      const lay = lineas(foes, vivo.atras, lead, dir);
+      foeXs = lay.xs;
+      lineY = lay.ys;
+      if (vivo.encaja) {
+        // Lo que se sale por su lado (los jefes grandes en el móvil).
+        const edge = Math.max(
+          ...foes.map((f, j) =>
+            dir > 0 ? foeXs[j]! + Math.ceil(f.span / 2) : e.w - foeXs[j]! + Math.ceil(f.span / 2),
+          ),
+        );
+        const over = Math.max(0, edge - (e.w - 2));
+        const room = dir > 0 ? heroX(n - 1) - 7 : e.w - 7 - heroX(n - 1);
+        const k = Math.max(0, Math.min(over, room));
+        lead -= dir * k;
+        foeXs = foeXs.map((x) => x - dir * k);
+      }
+      if (entra) foeXs = foeXs.map((x) => x + dir * entra);
+    }
+    const yOf = (j: number) => (lineY ? lineY[j]! : depth(j));
+    // Lo que va en el suelo, bajo la gente (la telegrafía de T3.3).
+    vivo?.suelo?.(b);
     // De atrás adelante (y los caídos, debajo).
     const order = foes
       .map((_, j) => j)
-      .sort((a, b) => depth(a) - depth(b) || Number(isDown(b)) - Number(isDown(a)) || b - a);
-    this.last = { foes, xs: foeXs, ys: foes.map((_, j) => depth(j)) };
+      .sort((a, b) => yOf(a) - yOf(b) || Number(isDown(b)) - Number(isDown(a)) || b - a);
+    this.last = { foes, xs: foeXs, ys: foes.map((_, j) => yOf(j)) };
+    const cajas: typeof this.cajas = { heroes: crew.map(() => null), foes: foes.map(() => null) };
+    /** El dibujo de cada enemigo tal como se pegó (para sus efectos, tras pintar al grupo). */
+    const sprs: (Spr | null)[] = foes.map(() => null);
+    const water = m.terrain === 'pantano';
     const lunge = (p: number) => (p > 0.3 && p < 0.58 ? 3 : 0);
     const heroActs = sc.heroes.map(actOf);
     // Los enemigos (los caídos, debajo).
     for (const j of order) {
       const f = foes[j]!;
-      const tr = sc.foes[j]!;
-      const feet = e.feet + depth(j);
+      const tr = sc.foes[j];
+      if (!tr) continue;
+      // Uno nuevo que invocan: no está hasta que sale del suelo.
+      if (tr.bornAt !== undefined && ct < tr.bornAt) continue;
+      const feet = e.feet + yOf(j);
       const down = isDown(j);
       const act = down ? null : actOf(tr);
       const p = act?.p ?? 0;
+      // Sale (nuevo) o se levanta (caído): asoma del suelo o su caída al revés, con su luz violeta.
+      const born = tr.bornAt !== undefined ? (ct - tr.bornAt) / RISE : -1;
+      const rise = rising(tr);
+      if ((born >= 0 && born < 1) || rise >= 0) {
+        const u = born >= 0 && born < 1 ? born : rise;
+        const nuevo = born >= 0 && born < 1;
+        this.fx.push(...invocarFx(foeXs[j]!, feet, u * RISE, nuevo, water, j * 13 + 35));
+        const img = nuevo
+          ? tinted(foeFrame(f, 'idle', 0, t), l, lk)
+          : tinted(foeFrame(f, 'down', Math.max(0, 1 - (u * RISE - 0.3) / 0.9), t), l, lk);
+        if (nuevo) asoma(b, img, foeXs[j]!, feet, f.foot, img.h - 1, dir > 0, (u * RISE - 0.3) / 1);
+        else put(b, img, foeXs[j]!, feet + (u < 0.3 ? 1 : 0), f.foot, img.h - 1, dir > 0);
+        continue;
+      }
+      // La entrada: el jefe ruge cuando llega el grupo (sin pose nueva: con la de carga).
+      const roar = vivo?.jefe && j === 0 && ct >= -1.5 && ct < 0 ? ct + 1.5 : -1;
       const taken = takenOf(tr).filter(({ x }) => !x.heal);
       const hitNow = taken.find(({ x, p: q }) => !x.miss && q < 0.62);
       const struck = !!hitNow && end === undefined;
       const hp = hitNow?.p ?? 0;
+      // El que echa aliento (en directo, solo con su aliento) se queda echándolo más rato.
+      const breathes = !!f.breath && (!vivo || (!!act && alienta(act.a)));
+      // La Reina lanza sus conjuros alzando el cetro (su golpe trae el rayo pintado).
+      const casts = !!act && !!vivo?.jefe && j === 0 && ALZA.includes(vivo.jefe) && conjura(act.a);
       let pose: FoePose;
       if (down) pose = 'down';
       else if (struck) pose = 'hurt';
-      // El que echa aliento se queda echándolo más rato (con la cabeza adelante).
-      else if (act) pose = p < 0.3 ? 'windup' : p < (f.breath ? 0.86 : 0.58) ? 'strike' : 'idle';
+      else if (casts) pose = p < 0.86 ? 'windup' : 'idle';
+      else if (act) pose = p < 0.3 ? 'windup' : p < (breathes ? 0.86 : 0.58) ? 'strike' : 'idle';
+      else if (roar >= 0 && roar < 1.2) pose = 'windup';
       else pose = Math.floor(t * 2 + j) % 2 ? 'idle2' : 'idle';
       // Un respiro en el impacto (el golpe pesa): la carrera de la pose se para un instante.
       const ph = p > 0.32 && p < 0.37 ? 0.32 : p > 0.37 ? p - 0.05 * (1 - (p - 0.37) / 0.63) : p;
@@ -477,7 +592,9 @@ export class Gente {
         pose === 'down'
           ? (fallP(tr) - 0.55) / 0.4
           : pose === 'windup'
-            ? p / 0.3
+            ? casts || roar >= 0
+              ? 0.99
+              : p / 0.3
             : pose === 'strike'
               ? (ph - 0.3) / 0.28
               : (hp - 0.32) / 0.3;
@@ -485,10 +602,10 @@ export class Gente {
       const back = struck ? dir * Math.round(2 + (hp < 0.45 ? 1 : 0)) : 0;
       // Los que traen su golpe dibujado (`seq.strike`) ya se echan adelante: sin embestida.
       // El jabalí se lanza de verdad unos píxeles al embestir (y vuelve despacio).
-      const rams = !!act && RAMS.has(f.what);
+      const rams = !!act && (RAMS.has(f.what) || (!!vivo && embiste(act.a)));
       const dash = rams
         ? Math.round(
-            8 *
+            (vivo && act && embiste(act.a) ? 14 : 8) *
               (p < 0.24
                 ? 0
                 : p < 0.34
@@ -501,8 +618,28 @@ export class Gente {
       const x = foeXs[j]! + back - dir * (f.seq?.strike ? dash : act ? lunge(p) : 0);
       if (!down) shadow(b, x, feet, f.big ? 10 : 6);
       const fy = img.h - 1;
-      const hitFlash = struck && hp < 0.44 && flash;
-      put(b, img, x, feet + (down ? 1 : 0), f.foot, fy, dir > 0, hitFlash ? white : undefined);
+      // En directo, el jefe grande parpadea menos (el blanco se comía el dibujo).
+      const hitFlash = struck && hp < (vivo && f.big ? 0.16 : 0.44) && flash;
+      // El Rey Ahogado vencido se hunde en la laguna (tras su caída).
+      const sinks =
+        vivo?.jefe === 'ahogado' && j === 0 && down && fallOf(tr) !== Infinity
+          ? ct - fallOf(tr) - 1.1
+          : -1;
+      if (sinks > 0) {
+        asoma(b, img, x, feet + 1, f.foot, fy, dir > 0, hundido(sinks));
+        this.fx.push(...hundeFx(x, feet, sinks, 41));
+      } else
+        put(b, img, x, feet + (down ? 1 : 0), f.foot, fy, dir > 0, hitFlash ? white : undefined);
+      if (!down) {
+        sprs[j] = { img, x, feet, fx: f.foot, fy, left: dir > 0 };
+        cajas.foes[j] = {
+          x,
+          feet,
+          top: feet - f.poses.idle.h,
+          half: Math.max(5, Math.round(f.span / 2)),
+        };
+      }
+      if (roar >= 0 && sprs[j]) this.fx.push(...rugidoFx(sprs[j]!, feet, dir, roar, 40));
       if (f.hand && !down) {
         const fp: FightPose =
           pose === 'windup'
@@ -574,12 +711,12 @@ export class Gente {
       }
       // Los dragones echan el aliento (`art/aliento.ts`): de la boca del fotograma que se ve
       // hacia el héroe al que da, que pega a sus pies y se abre en cono sobre el grupo.
-      if (f.breath && act && p >= 0.3) {
+      if (f.breath && breathes && act && p >= 0.3) {
         const ms = f.breath.mouths;
         const si =
           pose === 'strike' ? Math.max(0, Math.min(ms.length - 1, Math.floor(u * ms.length))) : -1;
         const mo = ms.at(si)!;
-        const to = act.a.blows[0]?.to ?? 0;
+        const to = act.a.blows[0]?.to ?? act.a.aim?.[0] ?? 0;
         this.fx.push({
           k: 'breath',
           kind: f.breath.kind,
@@ -627,10 +764,21 @@ export class Gente {
         });
     }
     // El grupo, de atrás adelante.
+    const heroSprs: (Spr | null)[] = crew.map(() => null);
     for (let i = n - 1; i >= 0; i--) {
       const h = crew[i]!;
       const tr = sc.heroes[i];
       const x0 = heroX(i);
+      // En directo: llegan andando (la entrada) o, perdida, se retiran los que siguen en pie.
+      if (vivo && (entra || (retreat > 0 && !heroDown(i)))) {
+        const away = retreat > 0;
+        const spr = heroSprites(h.look, h.marks);
+        const f = ((Math.floor(t * (away ? 9 : 8) + i * 3) % 8) + 8) % 8;
+        const x = away ? x0 - dir * Math.round(retreat * PASO * 1.5) : x0;
+        shadow(b, x, e.feet, 5);
+        put(b, tinted(spr.walk[f]!, l, lk), x, e.feet, 9, FEET_Y, away ? dir > 0 : dir < 0);
+        continue;
+      }
       // Caído en la pelea: tumbado en el suelo, de espaldas a los enemigos.
       if (tr && heroDown(i)) {
         const img = tinted(fightSprites(h.look, h.marks).ready, l, lk);
@@ -664,9 +812,12 @@ export class Gente {
       const x = x0 + dir * (act && !heal ? lunge(p) : 0) - (struck ? dir * 2 : 0);
       shadow(b, x, e.feet, 5);
       const poses = fightSprites(h.look, h.marks);
+      const himg = tinted(poses[pose], l, lk);
+      heroSprs[i] = { img: himg, x, feet: e.feet, fx: 9, fy: FEET_Y, left: dir < 0 };
+      cajas.heroes[i] = { x: x0, feet: e.feet, top: e.feet - FEET_Y + 4, half: 6 };
       put(
         b,
-        tinted(poses[pose], l, lk),
+        himg,
         x,
         e.feet,
         9,
@@ -767,6 +918,23 @@ export class Gente {
         });
       });
     }
+    // En directo: los efectos de cada movimiento, de las fases, la furia y la barrera (T3.4).
+    if (vivo) {
+      const esc: Escena = { floor: e.feet, dir, heroes: heroSprs, agua: water };
+      foes.forEach((_, j) => {
+        const spr = sprs[j];
+        const tr = sc.foes[j];
+        if (!spr || !tr) return;
+        const jefe = j === 0 ? vivo.jefe : undefined;
+        for (const a of tr.acts) {
+          const s = ct - a.at;
+          if (!a.move || s < -0.35 || s > GOLPE_FX) continue;
+          this.fx.push(...golpeFx(jefe, a, s, spr, esc, Math.round(a.at * 10) * 7 + j));
+        }
+        this.fx.push(...durableFx(jefe, tr, ct, spr, esc, j * 17 + 5));
+      });
+    }
+    this.cajas = cajas;
     drawFxScene(b, this.fx, l);
   }
 
@@ -811,8 +979,73 @@ export function foeFrame(f: FoeArt, pose: FoePose, u: number, t: number): PixelB
   const k = pose === 'idle2' ? 'idle' : pose;
   const s = k === 'walk1' || k === 'walk2' ? undefined : f.seq?.[k];
   if (!s?.length) return f.poses[pose];
-  if (k === 'idle') return s[Math.floor(t * 5) % s.length]!;
+  if (k === 'idle') return s[((Math.floor(t * 5) % s.length) + s.length) % s.length]!;
   return s[Math.max(0, Math.min(s.length - 1, Math.floor(u * s.length)))]!;
+}
+
+/**
+ * Dónde va cada enemigo en una pelea en directo (T3.4): dos líneas (CB8, usuario). Delante, los de
+ * cuerpo a cuerpo, cada uno con su desplazamiento (adelante o atrás y unos píxeles de lado: sin fila
+ * ni montón); detrás, algo apartados, los que pegan de lejos o lanzan conjuros (el arquero, la
+ * Reina). El jefe (el primero) delante va como siempre, con sus esbirros en corrillo.
+ */
+export function lineas(
+  foes: readonly FoeArt[],
+  atras: readonly boolean[],
+  lead: number,
+  dir: number,
+): { xs: number[]; ys: number[] } {
+  const xs: number[] = [];
+  const ys: number[] = [];
+  const boss = foes[0];
+  if (!boss) return { xs, ys };
+  const front = foes.map((_, j) => j).filter((j) => !atras[j]);
+  const back = foes.map((_, j) => j).filter((j) => atras[j]);
+  const bossFront = !atras[0];
+  const gap = (f: FoeArt) =>
+    Math.max(27, 10 + Math.ceil(f.span / 2)) + (f.big && f.span < 50 ? 10 : 0);
+  // El de delante del todo: el jefe (si va delante) o el primero de la primera línea.
+  const SIDE = [3, -4, 5, -3, 1];
+  let far = lead;
+  if (bossFront) {
+    const bx = lead + dir * gap(boss);
+    xs[0] = bx;
+    ys[0] = 0;
+    far = bx + dir * Math.ceil(boss.span / 2);
+    // Sus esbirros de delante, en corrillo: uno a su espalda (se le ve delante) y otro asomando
+    // por su lado de los héroes.
+    const half = Math.round(boss.span * 0.5);
+    front
+      .filter((j) => j > 0)
+      .forEach((j, k) => {
+        const f = foes[j]!;
+        const y = SIDE[k % SIDE.length]!;
+        const row = Math.floor(k / 2);
+        xs[j] =
+          y < 0
+            ? bx - dir * (half - Math.round(f.span * 0.15) - row * 8)
+            : bx + dir * (half - 2 + row * 10);
+        ys[j] = y;
+      });
+  } else {
+    // La primera línea sin el jefe: de cerca a lejos, cada uno algo desplazado.
+    let x = lead + dir * 20;
+    front.forEach((j, k) => {
+      const f = foes[j]!;
+      x += k ? dir * Math.max(8, Math.round(f.span * 0.45)) : dir * Math.ceil(f.span / 2);
+      xs[j] = x + dir * (k % 2 ? -2 : 1);
+      ys[j] = SIDE[k % SIDE.length]!;
+      far = Math.max(far * dir, (x + dir * Math.ceil(f.span / 2)) * dir) * dir;
+    });
+  }
+  // La segunda línea: detrás de la primera, algo más arriba (más lejos, así que puede pisarla un
+  // poco) y apartados entre sí.
+  back.forEach((j, k) => {
+    const f = foes[j]!;
+    xs[j] = far + dir * (Math.ceil(f.span * 0.3) + k * 11);
+    ys[j] = -6 + (k % 2 ? -2 : 0);
+  });
+  return { xs, ys };
 }
 
 /**
