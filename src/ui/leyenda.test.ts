@@ -44,7 +44,7 @@ describe('leyenda «Qué para qué» (T3.3)', () => {
       for (const a of ['punalada', 'bola'] as const)
         expect(ids.includes(a), `${a} contra ${m}`).toBe(strikes(a, m));
     }
-    // El conjuro lleva `para: ['escudo_arcano']`, pero el Escudo solo para lo de área.
+    // El conjuro no lo para nadie: se corta (el Escudo arcano solo para lo de área).
     expect(botonesDe('conjuro').map((b) => b.id)).toEqual(['tiro_certero', 'punalada']);
   });
 
