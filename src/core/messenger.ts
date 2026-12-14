@@ -15,7 +15,7 @@ import {
   RUMOR_FROM_DAY,
   rankIndex,
 } from './balance';
-import { generateQuest, homePower } from './generate';
+import { generateQuest, homeFight, homePower } from './generate';
 import { guardsAt } from './guards';
 import { nappers, tellDawn } from './incidents';
 import type { ChipKind, DawnEvent, GameState, Quest, Sex } from './model';
@@ -49,7 +49,8 @@ export function urgentQuest(s: GameState, rng: Rng): Quest {
       `i${s.uid++}`,
       s.mode === 'libre',
       undefined,
-      homePower(s.heroes),
+      homePower(s.heroes, s.fac),
+      homeFight(s.heroes, s.fac),
     );
   let q = make();
   for (let i = 0; i < 8 && taken.has(idText(q.title)); i++) q = make();

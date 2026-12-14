@@ -30,6 +30,7 @@
 import { gearList, gearPower, slotOf, type Gear } from './gear';
 import type { Facilities, Item } from './model';
 import { engineNuevo } from './motor/beta';
+import { lineaHeroe, type Fila } from './filas';
 import { ARMORY } from './balance';
 import {
   attr,
@@ -351,7 +352,7 @@ export function descubreGafe<T extends Pick<Member, 'traits'>>(
  * v2, su ficha (`combatStats`).
  */
 export function heroUnit(
-  h: Member & { id: string; name: string; worn?: Gear },
+  h: Member & { id: string; name: string; worn?: Gear; fila?: Fila },
   ctx: FichaCtx = {},
   engine = engineNuevo(),
 ): Unit {
@@ -385,6 +386,8 @@ export function heroUnit(
     ...(f.splash ? { splash: f.splash } : {}),
     ...(f.care !== 1 ? { care: f.care } : {}),
     ...(f.sure ? { sure: true } : {}),
+    // Desde T4.4: su línea (su fila guardada o la de serie; el cobarde, detrás).
+    ...lineaHeroe(h),
   };
 }
 

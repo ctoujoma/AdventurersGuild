@@ -126,6 +126,11 @@ export interface Vivo {
   jefe?: BossKind;
   /** Los de la segunda línea (por muñeco): los que pegan de lejos o lanzan conjuros (CB8). */
   atras: readonly boolean[];
+  /**
+   * Con las dos líneas del motor (T4.4; el guion trae la línea de cada uno, sus viajes y sus
+   * avances): cuántos px de la escena es un paso y si es el móvil (algo más juntos).
+   */
+  filas?: { paso: number; movil: boolean };
   /** Acabada: cómo y cuándo (s de pelea). Ganada, lo celebran; perdida, se retiran. */
   fin?: { won: boolean; at: number };
 }

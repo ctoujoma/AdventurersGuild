@@ -51,6 +51,7 @@ import { emptyStats } from './feats';
 import type { DawnEvent, GameState, Report } from './model';
 import { levelUp } from './resolve';
 import { descubreGafe } from './ficha';
+import { applyFight, duelo } from './applyFight';
 import { Rng } from './rng';
 import { priceOf } from './gear';
 
@@ -236,28 +237,56 @@ function resolveRaid(s: GameState, rng: Rng, events: DawnEvent[]): Report {
   }
   // La vida que le queda a cada uno; quien cayó, grave (y, muy raro, no lo cuenta: según lo
   // brutal del golpe que le tumbó, CB5).
-  for (const h of s.heroes) {
-    const end = fight.hp?.[h.id];
-    if (fallen.has(h.id)) {
-      if (rng.chance(deathOdds(RAID_FALL_DEATH, fight.over?.[h.id], RAID_DEATH))) {
-        h.status = 'muerto';
-        delete h.guard;
-        delete h.job;
-        delete h.worn;
-        s.fallen.unshift({
-          id: h.id,
-          name: h.nick ? msg('general.apodado', { nombre: h.name, apodo: h.nick }) : h.name,
-          epitaph: msg('asaltos.epitafio', { ...band, dia: s.day }),
-        });
-        stats.lastDeath = s.day;
-        chip('chip_caido', { heroe: h.name, sexo: h.sex }, 'bad');
-        continue;
-      }
-      setHp(h, rng.range(DOWNED_HP[0], DOWNED_HP[1]));
-    } else if (end !== undefined && end < hpOf(h)) setHp(h, end);
-    else continue;
-    if (healthOf(h) !== 'sano') chips.push({ t: woundChip(h), k: 'bad' });
-  }
+  const kill = (h: (typeof s.heroes)[number]) => {
+    h.status = 'muerto';
+    delete h.guard;
+    delete h.job;
+    delete h.worn;
+    s.fallen.unshift({
+      id: h.id,
+      name: h.nick ? msg('general.apodado', { nombre: h.name, apodo: h.nick }) : h.name,
+      epitaph: msg('asaltos.epitafio', { ...band, dia: s.day }),
+    });
+    stats.lastDeath = s.day;
+    chip('chip_caido', { heroe: h.name, sexo: h.sex }, 'bad');
+  };
+  if (graded) {
+    // Con Beta, la regla de todas las peleas (`applyFight`, T4.1 y U7): la vida que deja la pelea
+    // (nunca la sube), quien cae grave y, de los que caen, muy raro, alguno no lo cuenta; el
+    // cobarde huye a tiempo y el clérigo salva a veces; el leal sufre el doble.
+    const party = s.heroes.filter((h) => fallen.has(h.id) || fight.hp?.[h.id] !== undefined);
+    const was = new Map(party.map((h) => [h.id, hpOf(h)]));
+    const out = applyFight(
+      party,
+      { downed: fight.fell, hp: fight.hp, over: fight.over },
+      { death: RAID_FALL_DEATH, plain: RAID_DEATH, onlyDown: true },
+      rng,
+    );
+    const dead = out.fallen.filter((f) => f.fate === 'muere').map((f) => f.hero);
+    for (const f of out.fallen)
+      if (f.fate === 'cobarde') body.push(msg('informes.cobarde', { heroe: f.hero.name }));
+      else if (f.fate === 'clerigo')
+        body.push(msg('informes.salvado', { heroe: f.hero.name, curandero: f.healer!.name }));
+    for (const h of party) {
+      if (dead.includes(h)) kill(h);
+      else if ((out.downed.includes(h) || hpOf(h) < was.get(h.id)!) && healthOf(h) !== 'sano')
+        chips.push({ t: woundChip(h), k: 'bad' });
+    }
+    if (dead.length)
+      for (const h of ds) if (!dead.includes(h)) h.morale = Math.max(0, h.morale - duelo(h, s.fac));
+  } else
+    for (const h of s.heroes) {
+      const end = fight.hp?.[h.id];
+      if (fallen.has(h.id)) {
+        if (rng.chance(deathOdds(RAID_FALL_DEATH, fight.over?.[h.id], RAID_DEATH))) {
+          kill(h);
+          continue;
+        }
+        setHp(h, rng.range(DOWNED_HP[0], DOWNED_HP[1]));
+      } else if (end !== undefined && end < hpOf(h)) setHp(h, end);
+      else continue;
+      if (healthOf(h) !== 'sano') chips.push({ t: woundChip(h), k: 'bad' });
+    }
   for (const w of s.workers) if (fallen.has(w.id)) chip('chip_golpes', { nombre: w.name }, 'bad');
   for (const h of ds) h.history.push(msg('asaltos.historial', { dia: s.day, banda: raid.band }));
 

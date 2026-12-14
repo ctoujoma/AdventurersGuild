@@ -19,7 +19,7 @@
  *   npm run combate -- --modo fichas        la dificultad de cada ficha de enemigo (T3.1)
  */
 import { readFileSync, writeFileSync } from 'node:fs';
-import { generateHero, homePower } from '../src/core/generate';
+import { generateHero, generateQuest, homeFight, homePower } from '../src/core/generate';
 import { Rng } from '../src/core/rng';
 import {
   foeUnits,
@@ -34,7 +34,10 @@ import { newGame } from '../src/core/game';
 import { assaultSetup, simulate } from '../src/core/assault';
 import { EXP_FOE_COUNT, battleSetup } from '../src/core/expedition';
 import { thiefDuel } from '../src/core/incidents';
-import { equip, MAIN_ATTR } from '../src/core/resolve';
+import { equip, MAIN_ATTR, resolveMission } from '../src/core/resolve';
+import { planFights, rollPlan } from '../src/core/pruebas';
+import { questBattle } from '../src/core/questFight';
+import { emptyStats } from '../src/core/feats';
 import { estimate, type ClassId } from '../src/core/party';
 import { gearValueFor, slotOf, type Gear } from '../src/core/gear';
 import {
@@ -46,6 +49,7 @@ import {
   EXP_GUARDIAN2_MULT,
   EXP_GUARDIAN_MULT,
   FIGHT_DEATH,
+  PELEA_MEDIDA,
   RAID_DEATH,
   RAID_FALL_DEATH,
   RANKS,
@@ -59,7 +63,16 @@ import { TEMPLATES } from '../src/data/quests';
 import { allRivals, expFoes, hasGuardian2 } from '../src/data/rivales';
 import { BOSSES, type BossKind } from '../src/data/bosses';
 import { FOES, type FoeDef } from '../src/data/enemigos';
-import type { Expedition, GameState, Heading, Hero, Item, QuestType } from '../src/core/model';
+import type {
+  Expedition,
+  GameState,
+  Heading,
+  Hero,
+  Item,
+  Mission,
+  Quest,
+  QuestType,
+} from '../src/core/model';
 
 declare const process: { argv: string[]; exit(code: number): never };
 
@@ -477,6 +490,84 @@ function encargo(
   }
   return Math.round((100 * p) / (N * tipos.length));
 }
+/**
+ * El tablón de los encargos con el motor (T4.2, con Beta): encargos de tres de cada tipo a la medida
+ * del trío (`homePower`, y la pelea con `homeFight` × `PELEA_MEDIDA`; el principal a `veces × 3 ×` eso y los otros
+ * dos a 0,55 y 0,45 de él, como `generateQuest` sin su azar), resueltos de verdad: las pruebas del
+ * camino (`rollPlan`), la pelea del motor (`questBattle`) y el resultado (`resolveMission`). Cuenta
+ * cuántos salen bien (éxito o brillante) y cuántos no salen mal (también el parcial), de media
+ * entre los seis tipos y los N grupos. Con `antes`, lo mismo con la tirada de la v1 (Beta apagada:
+ * la probabilidad exacta de que salgan todos los desafíos, `estimate`, con su `homePower`).
+ */
+function encargoTablon(
+  t: readonly ClassId[],
+  tier: number,
+  N: number,
+  lvl: number,
+  kit: boolean,
+  antes: boolean,
+): { bien: number; noMal: number } {
+  const tipos = Object.keys(TEMPLATES) as QuestType[];
+  let bien = 0;
+  let noMal = 0;
+  let n = 0;
+  for (let k = 0; k < N; k++) {
+    const hs = grupo(t, k, lvl, kit);
+    const hp = conMotor(antes ? 1 : MOTOR, () => homePower(hs, BASE.fac))!;
+    const hf = antes ? undefined : homeFight(hs, BASE.fac);
+    for (const ty of tipos) {
+      const rng = new Rng(`et-${k}-${ty}`);
+      const g = generateQuest(rng, `q-${k}-${ty}`, 1, `i-${k}`, false, ty, hp);
+      const tpl = TEMPLATES[ty];
+      const main = (sk: string) =>
+        Math.round(tier * 3 * (sk === 'Combate' && hf !== undefined ? hf * PELEA_MEDIDA : hp));
+      const quest: Quest = {
+        ...g,
+        challenges: [
+          { skill: tpl.main, diff: Math.max(4, main(tpl.main)) },
+          { skill: tpl.extra[0]!, diff: Math.max(3, Math.round(main(tpl.extra[0]!) * 0.55)) },
+          { skill: tpl.extra[1]!, diff: Math.max(3, Math.round(main(tpl.extra[1]!) * 0.45)) },
+        ],
+        slots: 3,
+        days: 1,
+        twist: undefined,
+        danger: Math.max(0, Math.min(3, Math.round(2 / 1.5 + (tier - 1) * 3))) as Quest['danger'],
+      };
+      n++;
+      if (antes) {
+        const p = conMotor(1, () => estimate(quest.challenges, equip(hs, BASE.fac)).total);
+        bien += p;
+        continue;
+      }
+      const heroes = structuredClone(hs);
+      const m: Mission = {
+        id: `m-${nombre(t)}-${lvl}-${kit ? 1 : 0}-${k}-${ty}`,
+        quest,
+        heroIds: heroes.map((h) => h.id),
+        daysLeft: 1,
+      };
+      const s = {
+        ...BASE,
+        heroes,
+        missions: [m],
+        quests: [],
+        reports: [],
+        inventory: [],
+        trophies: [],
+        fallen: [],
+        explored: [],
+        stats: emptyStats(),
+      } as GameState;
+      m.plan = rollPlan(s, m);
+      const fight = planFights(quest, m.plan) ? replayCombat(questBattle(s, m).setup) : undefined;
+      const r = resolveMission(s, m, new Rng(`er-${k}-${ty}`), fight);
+      if (r.outcome === 'Éxito' || r.outcome === 'Éxito brillante') bien++;
+      if (r.outcome !== 'Fracaso' && r.outcome !== 'Desastre') noMal++;
+    }
+  }
+  return { bien: pct(bien, n), noMal: pct(noMal, n) };
+}
+
 const DIF_ENCARGO: Record<number, number[]> = {
   1: rango(4, 31, 3),
   5: rango(8, 53, 5),
@@ -1031,6 +1122,53 @@ function defs(): Def[] {
           y: (x: number) => ficha(f, antes, x, N),
         })),
       ),
+    });
+  }
+  // Encargo con el motor (T4.2, con Beta): el tablón de los encargos de verdad, frente a la
+  // tirada de antes en los mismos encargos.
+  if (MOTOR >= 2) {
+    const N = nOf(12);
+    out.push({
+      id: 'encargo-tablon',
+      modo: 'encargo',
+      titulo:
+        'Encargo con el motor · a la medida de cada trío (3 desafíos, los 6 tipos): media de los 35 tríos',
+      eje: 'veces «a su medida» (0,75 fácil · 1 a su medida · 1,3 difícil)',
+      unidad: '%',
+      n: N * TRIOS.length * 6,
+      xs: TIERS,
+      filas: NIVELES.flatMap((lvl) =>
+        EQUIPO.flatMap((kit) =>
+          (
+            [
+              ['sale bien', false, 'bien'],
+              ['no sale mal', false, 'noMal'],
+              ['tirada de antes', true, 'bien'],
+            ] as const
+          ).map(([txt, antes, k]) => ({
+            clave: `nv${lvl} · ${eqTxt(kit)} · ${txt}`,
+            y: (x: number) =>
+              Math.round(
+                TRIOS.reduce((a, t) => a + encargoTablon(t, x, N, lvl, kit, antes)[k], 0) /
+                  TRIOS.length,
+              ),
+          })),
+        ),
+      ),
+    });
+    const N5 = nOf(30);
+    out.push({
+      id: 'encargo-tablon-nv5',
+      modo: 'encargo',
+      titulo: 'Encargo con el motor · a la medida de cada trío, nivel 5, sin equipo (sale bien)',
+      eje: 'veces «a su medida»',
+      unidad: '%',
+      n: N5 * 6,
+      xs: TIERS,
+      filas: TRIOS.map((t) => ({
+        clave: nombre(t),
+        y: (x: number) => encargoTablon(t, x, N5, 5, false, false).bien,
+      })),
     });
   }
   // Encargo: hoy, la tirada (probabilidad exacta, de media).

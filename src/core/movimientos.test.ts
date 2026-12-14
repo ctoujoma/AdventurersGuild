@@ -128,7 +128,8 @@ describe('las peleas con fichas (solo con Beta)', () => {
         expect(e.to.length).toBe(1);
         expect(foe.intent!.warn).toBe(MOVES.carga.warn);
         const at = c.t;
-        while (!c.result && !c.events.some((x) => x.kind === 'unleash' && c.t > at)) {
+        const n = c.events.length;
+        while (!c.result && !c.events.slice(n).some((x) => x.kind === 'unleash')) {
           expect(foe.intent!.left).toBeLessThanOrEqual(MOVES.carga.warn);
           c.tick();
         }

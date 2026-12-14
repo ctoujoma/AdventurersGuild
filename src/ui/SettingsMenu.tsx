@@ -4,6 +4,7 @@ import type { Cheat } from '../core/cheats';
 import type { BossKind } from '../data/bosses';
 import { BOSSES } from '../data/bosses';
 import { expFoes } from '../data/rivales';
+import { EXP_FOE_COUNT } from '../core/expedition';
 import type { Prueba } from '../core/campo';
 import type { Heading } from '../core/model';
 import { GLOSSARY } from '../data/glossary';
@@ -58,6 +59,13 @@ const PRUEBAS: { id: string; pelea: PruebaElegida['pelea'] }[] = [
     id: `exp-${heading}`,
     pelea: { kind: 'expedicion' as const, heading, foe: expFoes(heading, true)[0] ?? 0 },
   })),
+  // Y una manada por rumbo (varios a la vez: las dos líneas de T4.4).
+  ...RUMBOS.flatMap((heading) => {
+    const foe = expFoes(heading, false).find((i) => (EXP_FOE_COUNT[heading][i] ?? 1) > 1);
+    return foe === undefined
+      ? []
+      : [{ id: `exp-${heading}-manada`, pelea: { kind: 'expedicion' as const, heading, foe } }];
+  }),
   { id: 'asalto', pelea: { kind: 'asalto' } },
 ];
 const pruebaNombre = (p: PruebaElegida['pelea']): string =>

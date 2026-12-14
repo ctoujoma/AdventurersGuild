@@ -17,7 +17,7 @@ import {
   RUMOR_SECS,
   rankIndex,
 } from './balance';
-import { generateQuest, homePower } from './generate';
+import { generateQuest, homeFight, homePower } from './generate';
 import type { ChipKind, GameState, Quest } from './model';
 import { Rng } from './rng';
 import { active } from './rooms';
@@ -55,9 +55,19 @@ export function rumorQuest(s: GameState, rng: Rng, text: Txt): Quest {
   const rank = rankIndex(s.rep);
   // Que no se llame igual que otro del tablón.
   const taken = new Set(s.quests.map((x) => idText(x.title)));
-  const power = homePower(s.heroes);
+  const power = homePower(s.heroes, s.fac);
+  const fight = homeFight(s.heroes, s.fac);
   const make = () =>
-    generateQuest(rng, `q${s.uid++}`, rank, `i${s.uid++}`, s.mode === 'libre', undefined, power);
+    generateQuest(
+      rng,
+      `q${s.uid++}`,
+      rank,
+      `i${s.uid++}`,
+      s.mode === 'libre',
+      undefined,
+      power,
+      fight,
+    );
   let q = make();
   for (let i = 0; i < 8 && taken.has(idText(q.title)); i++) q = make();
   // Un raro, o (a veces) un épico o un legendario.
