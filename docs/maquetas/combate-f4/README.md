@@ -164,3 +164,28 @@ node docs/maquetas/combate-f4/captura.mjs 4173 b-pausa mov  # una, un tamaño
 
 `comun.mjs` abre la partida (Beta, grupo a nivel 5, expediciones abiertas); `captura.mjs` lleva
 cada lámina a su pantalla; `lamina.js` y `lamina.css` pintan lo nuevo.
+
+## Respuestas del usuario (14 de diciembre)
+
+Todas en la (a), salvo L1 (b). Notas:
+
+- **L0:** en la hoja (antes de la pelea), un botón para elegir entre la formación **de serie** (por
+  la clase de cada héroe) y una **personalizada**. Guardar formaciones queda para más adelante.
+- **L1 (b):** la formación es de cada salida: vuelve a la de serie cada vez.
+- **L3:** los enemigos también van en dos columnas. El usuario quiere ver en el juego cómo quedan
+  las columnas para retocar las posiciones (con Beta, en el campo de pruebas, tras el #360).
+- **L4:** en la pausa, además de colocar a cada uno, se le marca a qué enemigo ataca primero, como
+  en la pelea; se explica en una pantalla de ayuda. Las habilidades empiezan la pelea cargadas.
+  Abierto: ¿se puede dejar una habilidad «en cola» mientras recarga, para que salga en cuanto esté
+  lista, y también la primera, ya en la pausa?
+- **L9:** un cartel que lo explique la primera vez, y un **tutorial de combate** que se pueda abrir
+  cuando se quiera: diapositivas con capturas, marcas y texto.
+- **L10:** idea para más adelante: en Android, una notificación cuando se calcule que llega el
+  encuentro con el jefe.
+- **L11:** los botones dicen **«Jugar» / «Auto-resolver»**.
+- **L12:** abierto: dónde cuenta «importante». Propuesta: solo en las expediciones, porque los
+  encargos se resuelven siempre solos y los jefes y los asaltos avisan siempre.
+- **L14:** la pestaña se llama **«Tácticas»**, con una explicación: son como «macros» del héroe
+  (si pasa esto, haz esto).
+- **L15:** idea para más adelante: una sala donde aprender ataques y respuestas nuevos.
+- **L17:** proponer condiciones nuevas al programar T4.5.
