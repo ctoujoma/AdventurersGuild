@@ -112,7 +112,8 @@ export const FOES = {
     fases: [{ at: 0.5, name: 'enfurecida', moves: [ZARPAZO, FURIA] }],
   }),
   ahogado: def('muerto', [OLA, { id: 'agarre' }], {
-    vida: 0.65,
+    vida: 0.62,
+    golpe: 0.955,
     fases: [{ at: 0.5, name: 'al_fondo', moves: [{ id: 'agarre' }, LEVANTA(2)] }],
   }),
   sierpe: def('alimana', [BARRIDO, { id: 'veneno' }], {
@@ -124,12 +125,14 @@ export const FOES = {
     fases: [{ at: 0.5, name: 'ceniza', moves: [EMBESTIDA, FURIA] }],
   }),
   reina: def('muerto', [LAMENTO, LEVANTA(3)], {
-    vida: 0.663,
-    golpe: 1.02,
+    vida: 0.61,
+    golpe: 0.94,
     detras: true,
     fases: [{ at: 0.5, name: 'cripta', moves: [LAMENTO, { id: 'conjuro' }] }],
   }),
   dragona: def('dragon', [ALIENTO_HELADO, { id: 'carga' }], {
+    vida: 0.99,
+    golpe: 0.99,
     // (Sin vuelo: el usuario lo quitó, no hay arte. Es de hielo: sus nombres, provisionales, del
     // usuario (12 de diciembre); el arte, `vfx-jefes.ts`: aliento de hielo con escarcha, la
     // ventisca al entrar en la fase y el granizo.)

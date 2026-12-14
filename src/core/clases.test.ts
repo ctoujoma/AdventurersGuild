@@ -202,7 +202,7 @@ describe('las peleas con clases (solo con Beta)', () => {
     );
     expect(p.counter).toBe(true);
 
-    const g = new Combat(contra(['mago', 'guerrero'], 'golem', 14, 'b1'), [], false);
+    const g = new Combat(contra(['mago', 'guerrero'], 'golem', 15, 'b1'), [], false);
     const golem = g.foes()[0]!;
     while (!g.result && !golem.barrier) g.tick();
     const m = g.heroes()[0]!;

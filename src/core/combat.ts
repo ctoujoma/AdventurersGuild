@@ -108,19 +108,23 @@ export const FOE_TUNE = { hp: 18.4, atk: 0.555, minionHp: 2.26, minionAtk: 0.235
  *   las bandas del asalto y los enemigos de la expedición).
  * - **Expediciones y la pelea de los encargos** (`packUnits`): `packHp` y `packAtk`, con la cuenta
  *   de la v1.
+ *
+ * Con dos filas (#360) los héroes aguantan menos (la retaguardia ya no está a salvo): las perillas
+ * bajaron (jefes de 0,79 a 0,76, esbirros a 0,962, manadas de 1,02 a 0,97) para que el punto del
+ * 50 % de cada tabla de `npm run combate` vuelva a donde estaba antes (`docs/combate-cifras.md`).
  */
 export const FOE_TUNE_V2 = {
-  hp: 0.79,
-  atk: 0.79,
+  hp: 0.76,
+  atk: 0.76,
   hpAdd: 13,
   atkAdd: 10,
-  minionHp: 1,
-  minionAtk: 1,
+  minionHp: 0.962,
+  minionAtk: 0.962,
   def: 2,
   minionDef: 1,
   spread: 0.27,
-  packHp: 1.02,
-  packAtk: 1.02,
+  packHp: 0.97,
+  packAtk: 0.97,
 };
 /** Las cifras de los enemigos con que se montan las peleas nuevas (según Beta). */
 function tune() {
