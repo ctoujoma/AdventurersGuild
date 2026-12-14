@@ -1,4 +1,7 @@
 import { setBeta } from '../core/motor/beta';
+import type { Fila } from '../core/filas';
+import { pendingFight, setAvisarPeleas } from '../core/expedition';
+import { FIGHT_EVENTS } from '../data/expEvents';
 import { easeIssue, nightmareNow } from '../core/nightmare';
 import { CraftMark } from './CraftMark';
 import { CollectMark, collectFx } from './CollectMark';
@@ -285,6 +288,8 @@ export function App() {
     play?: string;
     /** Pelea de prueba (el campo de pruebas): se juega y no da ni quita nada. */
     prueba?: boolean;
+    /** Se juega la pelea que espera en una expedición («Jugar», T4.3): su id. */
+    playExp?: string;
   } | null>(null);
   const [card, setCard] = useState<string | null>(null);
   /** La oferta del forastero de la tormenta, abierta (ver `strangerKey`). */
@@ -360,6 +365,7 @@ export function App() {
     applyUiStyle(settings.style);
     setHaptics(settings.vibrate);
     setBeta(settings.beta);
+    setAvisarPeleas(settings.avisaPeleas);
     if (scene.current) {
       scene.current.speed = settings.speed;
       scene.current.fewLights = settings.fewLights;
@@ -2505,6 +2511,17 @@ export function App() {
             onChoose={(option) => {
               audio.play('select');
               const before = gameRef.current;
+              // «Jugar» (con Beta, T4.3): la pelea que espera, en directo; al acabar, sus órdenes
+              // van al núcleo y se resuelve con ellas.
+              const kind = before.expeditions?.find((x) => x.id === openExp.id)?.pending?.kind;
+              if (settings.beta && option === 'pelear' && kind && FIGHT_EVENTS.includes(kind)) {
+                const fight = pendingFight(before, openExp.id);
+                if (fight) {
+                  audio.play('horn');
+                  setWatching({ fight, dawn: false, playExp: openExp.id });
+                  return;
+                }
+              }
               const next = dispatch({ type: 'expChoose', id: openExp.id, option });
               // Si eligen pelear, la pelea se ve ya (la última del diario, si es de ahora).
               const e = next.expeditions?.find((x) => x.id === openExp.id);
@@ -2809,6 +2826,7 @@ export function App() {
       {watching &&
         (expOf(watching.fight) || watching.fight.quest) &&
         !watching.play &&
+        !watching.playExp &&
         !watching.prueba &&
         // La cara nueva del combate (T1.2), solo con Beta; sin ella, la de antes.
         (settings.beta ? (
@@ -2820,6 +2838,7 @@ export function App() {
         !(
           (expOf(watching.fight) || watching.fight.quest) &&
           !watching.play &&
+          !watching.playExp &&
           !watching.prueba
         ) && (
           <FightPick
@@ -2832,9 +2851,19 @@ export function App() {
             onResult={
               watching.play
                 ? (orders) => dispatch({ type: 'boss', id: watching.play!, orders })
-                : watching.prueba
-                  ? () => {}
-                  : undefined
+                : watching.playExp
+                  ? // (La formación, cuando el visor la devuelva: T4.4.)
+                    (orders, filas?: Readonly<Record<string, Fila>>) =>
+                      dispatch({
+                        type: 'expChoose',
+                        id: watching.playExp!,
+                        option: 'pelear',
+                        orders,
+                        ...(filas ? { filas } : {}),
+                      })
+                  : watching.prueba
+                    ? () => {}
+                    : undefined
             }
           />
         )}

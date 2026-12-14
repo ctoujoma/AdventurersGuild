@@ -10,6 +10,7 @@ import { visorHour } from './expedition';
 import { lookOf, marksOf, heroFrame } from './view';
 import { dawnIn } from './when';
 import { t, tx } from '../textos';
+import { isBeta } from '../core/motor/beta';
 import { placeName } from '../data/places';
 import { SheetGrip } from './SheetGrip';
 
@@ -166,11 +167,16 @@ export function TripSheet({ game, mission: m, onClose, onHero, onReport, onBoss 
             <div class="trip-boss" role="status">
               <b>{t('paneles.tripsheet.estan_ante_el_jefe')}</b>
               <div class="trip-boss-actions">
+                {/* Con Beta (T4.3, L11), las mismas palabras en todos los avisos. */}
                 <button class="btn btn-gold" onClick={() => onBoss(true)}>
-                  {t('paneles.tripsheet.ver_la_pelea')}
+                  {t(isBeta() ? 'paneles.tripsheet.jugar' : 'paneles.tripsheet.ver_la_pelea')}
                 </button>
                 <button class="btn btn-wood" onClick={() => onBoss(false)}>
-                  {t('paneles.tripsheet.que_se_las_apanen')}
+                  {t(
+                    isBeta()
+                      ? 'paneles.tripsheet.auto_resolver'
+                      : 'paneles.tripsheet.que_se_las_apanen',
+                  )}
                 </button>
               </div>
               <span class="tiny">{t('paneles.tripsheet.si_no_dices_nada')}</span>

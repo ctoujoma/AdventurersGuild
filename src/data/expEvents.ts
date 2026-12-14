@@ -19,7 +19,9 @@ export type ExpEvent =
   | 'torre'
   | 'ruinas'
   | 'guardian'
-  | 'jefe';
+  | 'jefe'
+  | 'emboscada'
+  | 'pelea';
 
 export interface ExpOption {
   id: string;
@@ -136,6 +138,25 @@ export const EXP_EVENTS: Record<ExpEvent, ExpEventDef> = {
     weight: 0,
     options: [{ id: 'pelear' }, { id: 'solos', safe: true }, { id: 'escapar', attr: 'D' }],
   },
+  // Con Beta (T4.3, maquetas de F4, lámina d1): una emboscada importante (muchos enemigos, los que
+  // dicen los datos con `Rival.emboscada`, o un grande que les sale al paso sin verlo antes). No
+  // hay por dónde salir: jugarla en directo o que se las apañen (lo que hacen si nadie dice nada).
+  emboscada: {
+    from: 0,
+    weight: 0,
+    options: [{ id: 'pelear' }, { id: 'solos', safe: true }],
+  },
+  // Con Beta y el ajuste «Avisar de todas las peleas de las expediciones»: cualquier otra pelea.
+  pelea: {
+    from: 0,
+    weight: 0,
+    options: [{ id: 'pelear' }, { id: 'solos', safe: true }],
+  },
 };
+
+/** Los sucesos que son una pelea (avisan con «Jugar» o «Auto-resolver», con Beta). */
+export const FIGHT_EVENTS: readonly ExpEvent[] = ['guardian', 'jefe', 'emboscada', 'pelea'];
+/** Las peleas importantes (T4.3): las que avisan aunque no se pida avisar de todas. */
+export const BIG_FIGHTS: readonly ExpEvent[] = ['guardian', 'jefe', 'emboscada'];
 
 export const EXP_EVENT_LIST = Object.keys(EXP_EVENTS) as ExpEvent[];

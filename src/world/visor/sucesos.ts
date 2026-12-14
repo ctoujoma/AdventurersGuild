@@ -605,6 +605,8 @@ export function sucesoFocus(
     case 'ruinas':
       return { x: ahead(c, 44), y: y - 24, big: true };
     case 'jefe':
+    case 'emboscada':
+    case 'pelea':
     case 'guardian': {
       // Uno pequeño (los lobos) cabe en un retrato; los grandes, de lejos.
       const h = m.heading ?? 'bosque';
@@ -690,6 +692,8 @@ export function drawSuceso(c: Ctx): void {
       break;
     }
     case 'jefe':
+    case 'emboscada':
+    case 'pelea':
     case 'guardian':
       // El de los encargos ya está pintado (`jefe`).
       if (c.m.jefe) break;
@@ -769,7 +773,7 @@ const rowOf = (b: PixelBuffer, y: number) => {
 
 /** Con un jefe a la vista, el grupo se esconde. */
 export const hiding = (c: Ctx) =>
-  c.m.mode === 'wait' && (c.m.event?.kind === 'jefe' || c.m.event?.kind === 'guardian');
+  c.m.mode === 'wait' && ['jefe', 'guardian', 'emboscada', 'pelea'].includes(c.m.event?.kind ?? '');
 
 /** Dónde se agazapa cada uno (a un lado, apretados). */
 function hideX(c: Ctx, i: number): number {

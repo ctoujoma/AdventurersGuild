@@ -341,6 +341,10 @@ export interface ExpChoice {
   site?: string;
   /** El jefe a la vista: cuál de `expediciones.enemigos.<rumbo>`. */
   foe?: number;
+  /** Una pelea que espera (con Beta, T4.3): cuántos son, si no los de siempre (una emboscada). */
+  n?: number;
+  /** Y lo fuerte que es (por defecto, 1; el ataque al campamento, menos). */
+  mult?: number;
 }
 
 /** Un paraje que queda en el mapa para siempre (bloque 3): dónde y si ya se entró. */

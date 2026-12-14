@@ -451,6 +451,26 @@ sucesos:
       nombre: "Intentar rodearlo"
       bien: "{heroe} encuentra un rodeo: {enemigos} se queda atrás sin verles."
       mal: "Cruje una rama: {enemigos} se les echa encima y {herido} se lleva un buen golpe antes de escapar."
+  # Con Beta (T4.3): una pelea importante que les pilla (una emboscada grande o un grande que no
+  # vieron venir) y, con «Avisar de todas», cualquier otra pelea.
+  emboscada:
+    titulo: "¡emboscada!"
+    texto: "{muchos, plural, =0 {{enemigos, mayus} les sale al paso y no hay por dónde salir.} other {Les han ido cerrando el paso: {enemigos}, # en total, y no hay por dónde salir.}}"
+    pelear:
+      nombre: "Jugar"
+      bien: "Espalda con espalda, plantan cara a {enemigos}."
+    solos:
+      nombre: "Auto-resolver"
+      bien: "Espalda con espalda, plantan cara a {enemigos} por su cuenta."
+  pelea:
+    titulo: "pelea en el camino"
+    texto: "Les cortan el paso: {enemigos}."
+    pelear:
+      nombre: "Jugar"
+      bien: "Van a por {enemigos}."
+    solos:
+      nombre: "Auto-resolver"
+      bien: "Van a por {enemigos} por su cuenta."
 
 # La carta del suceso, en el visor (ui/ExpeditionView.tsx).
 carta:
@@ -466,6 +486,8 @@ carta:
     ruinas: "Las ruinas"
     guardian: "{que, mayus}"
     jefe: "{que, mayus}"
+    emboscada: "{que, mayus}"
+    pelea: "{que, mayus}"
   pregunta: "Esperan tu respuesta"
   # La placa del grupo cuando son dos o más (sus caras pequeñas juntas).
   el_grupo: "El grupo"
@@ -475,6 +497,13 @@ carta:
   donde: "{rumbo, select, bosque {En el bosque} sierra {En la sierra} marismas {En las marismas} other {En las ruinas}} · día {dia}"
   espera: "{sitio, select, si {Esperan a la puerta hasta mañana} other {Esperan hasta la noche}}: {horas, plural, one {queda # hora} other {quedan # horas}}."
   espera_guardian: "Esperan quietos, sin quitarle ojo, hasta mañana: {horas, plural, one {queda # hora} other {quedan # horas}}. Si no dices nada, pelean."
+  # Con Beta (T4.3): las peleas que avisan, con las mismas palabras en todos los avisos.
+  espera_pelea: "Aguantan espalda con espalda: si no dices nada en {horas, plural, one {# hora} other {# horas}}, pelean solos."
+  importante: "Pelea importante"
+  jugar: "Jugar"
+  jugar_ayuda: "En directo, en el visor"
+  auto: "Auto-resolver"
+  auto_ayuda: "Pelean solos con sus tácticas; luego la ves en el diario"
   silenciar: "Silenciar esta expedición"
   silenciada: "Silenciada: sin avisos, eligen ellos"
   riesgo:

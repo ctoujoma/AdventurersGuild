@@ -84,6 +84,11 @@ export interface Settings {
    */
   auto: boolean;
   /**
+   * «Avisar de todas las peleas de las expediciones» (con Beta, T4.3; Ajustes › Lectura): sin él,
+   * solo avisan las importantes (guardianes, grandes y emboscadas grandes). Ver `core/expedition.ts`.
+   */
+  avisaPeleas: boolean;
+  /**
    * Idioma de los textos (`src/textos/<idioma>`); sin él, español. Lo lee `src/textos` al
    * arrancar: cambiarlo recarga la página. El selector sale cuando haya más de un idioma.
    */
@@ -115,6 +120,7 @@ export const DEFAULT_SETTINGS: Settings = {
   perf: false,
   beta: false,
   auto: false,
+  avisaPeleas: false,
 };
 
 const clamp01 = (v: unknown, d: number) =>
@@ -145,6 +151,7 @@ export function parseSettings(raw: unknown): Settings {
     perf: r.perf === true,
     beta: r.beta === true,
     auto: r.auto === true,
+    avisaPeleas: r.avisaPeleas === true,
     ...(typeof r.lang === 'string' && /^[a-z]{2}(-[A-Z]{2})?$/.test(r.lang)
       ? { lang: r.lang }
       : {}),

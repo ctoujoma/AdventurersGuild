@@ -1014,6 +1014,18 @@ export const EXP_BOSS_SEEN = 0.7;
 export const EXP_BIG_SHARE = 0.25;
 export const EXP_BOSS_MULT = 1.3;
 export const EXP_ESCAPE_HP = 0.35;
+/**
+ * Qué se juega (T4.3, con Beta): las peleas importantes de las expediciones avisan y esperan
+ * `EXP_FIGHT_WAIT` horas a que digas («Jugar» o «Auto-resolver»; si no, pelean solos). Son el
+ * guardián, los grandes (`big`: si no los ven venir, les salen al paso) y las emboscadas grandes:
+ * una pelea del camino contra los que van en grupo (`Rival.emboscada`, cuántos salen) lo es con
+ * `EXP_EMBOSCADA` de probabilidad, por `EXP_EMBOSCADA_MULT` de fuerza y con `EXP_EMBOSCADA_LOOT`
+ * de botín si ganan. Con el ajuste «Avisar de todas», también avisan las demás.
+ */
+export const EXP_FIGHT_WAIT = 2;
+export const EXP_EMBOSCADA = 0.12;
+export const EXP_EMBOSCADA_MULT = 1.15;
+export const EXP_EMBOSCADA_LOOT = 1.5;
 /** Fardos perdidos que quedan en el mapa a la vez (los más viejos se pierden). */
 export const EXP_BUNDLES_MAX = 6;
 /**

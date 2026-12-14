@@ -10,7 +10,10 @@ import {
   optionIssue,
   optionRisk,
   partyCap,
+  pendingFight,
   potionsMax,
+  safeOption,
+  setAvisarPeleas,
   headingOpen,
   hurtSlow,
   HOUR,
@@ -598,5 +601,96 @@ describe('expediciones: bloque 5 (rumbos, tiempo, pociones y la carta)', () => {
     const m2 = replayNow(s, old)!;
     expect(m2.mode).toBe('fight');
     expect(m2.terrain).toBe('bosque');
+  });
+});
+
+describe('expediciones: qué se juega (T4.3, con Beta)', () => {
+  /** Un grupo de dos en el bosque con una pelea esperando. */
+  function fighting(kind: 'emboscada' | 'pelea' | 'guardian', more: { n?: number } = {}) {
+    let s = ready('que-se-juega');
+    const ids = s.heroes.slice(0, 2).map((h) => h.id);
+    s = reduce(s, { type: 'expedition', heading: 'bosque', heroIds: ids, rations: 20 });
+    const e = s.expeditions![0]!;
+    e.pending = { kind, h: e.hours, until: e.hours + 2, foe: 0, ...more };
+    return s;
+  }
+  const fightIn = (s: GameState) =>
+    (s.expeditions?.[0]?.log ?? s.reports.find((r) => r.exp)!.exp!.log).find((l) => l.fight)?.fight;
+
+  it('la emboscada grande sale con tantos como dicen los datos', () => {
+    setBeta(true);
+    const s = fighting('emboscada', { n: 6 });
+    const f = pendingFight(s, s.expeditions![0]!.id)!;
+    expect(f.sim!.setup.units.filter((u) => u.side === 'e')).toHaveLength(6);
+    expect(f.exp?.heading).toBe('bosque');
+    setBeta(false);
+  });
+
+  it('«Jugar» pelea la misma que se ve en directo, con sus órdenes', () => {
+    setBeta(true);
+    let s = fighting('emboscada', { n: 6 });
+    const id = s.expeditions![0]!.id;
+    const live = pendingFight(s, id)!;
+    const run = replayCombat(live.sim!.setup, []);
+    s = reduce(s, { type: 'expChoose', id, option: 'pelear', orders: [] });
+    const f = fightIn(s)!;
+    expect(f.sim!.auto).toBeUndefined();
+    expect(f.won).toBe(run.won);
+    expect(JSON.stringify(f.sim!.setup)).toBe(JSON.stringify(live.sim!.setup));
+    setBeta(false);
+  });
+
+  it('«Jugar» pelea con la formación con que se jugó (T4.4)', () => {
+    setBeta(true);
+    let s = fighting('emboscada', { n: 6 });
+    const id = s.expeditions![0]!.id;
+    const filas = Object.fromEntries(s.expeditions![0]!.heroIds.map((h) => [h, 'detras' as const]));
+    s = reduce(s, { type: 'expChoose', id, option: 'pelear', orders: [], filas });
+    const heroes = fightIn(s)!.sim!.setup.units.filter((u) => u.side === 'h');
+    expect(heroes.every((u) => u.row === 1)).toBe(true);
+    setBeta(false);
+  });
+
+  it('si nadie contesta, esperan sus horas y pelean solos', () => {
+    setBeta(true);
+    let s = fighting('pelea');
+    s = play(s, 1);
+    const f = fightIn(s);
+    expect(f?.sim?.auto).toBe(true);
+    setBeta(false);
+  });
+
+  it('las peleas avisan con las opciones de jugar o auto-resolver', () => {
+    setBeta(true);
+    const s = fighting('emboscada');
+    const e = s.expeditions![0]!;
+    expect(optionIssue(s, e, 'pelear')).toBeNull();
+    expect(optionIssue(s, e, 'solos')).toBeNull();
+    expect(optionRisk(s, e, 'pelear').level).toBe(optionRisk(s, e, 'solos').level);
+    setBeta(false);
+  });
+
+  it('con «avisar de todas», también avisan las peleas de siempre', () => {
+    setBeta(true);
+    for (const on of [false, true]) {
+      setAvisarPeleas(on);
+      let s = ready('avisar-todas');
+      const ids = s.heroes.slice(0, 2).map((h) => h.id);
+      s = reduce(s, { type: 'expedition', heading: 'bosque', heroIds: ids, rations: 30 });
+      const kinds = new Set<string>();
+      for (let d = 0; d < 6 && s.expeditions?.length; d++) {
+        for (let c = 5; c <= DAY_SECONDS; c += 5) {
+          s = reduce(s, { type: 'tick', to: c });
+          const e = s.expeditions?.[0];
+          if (!e?.pending) continue;
+          kinds.add(e.pending.kind);
+          s = reduce(s, { type: 'expChoose', id: e.id, option: safeOption(e.pending.kind) });
+        }
+        s = endDay(s);
+      }
+      expect(kinds.has('pelea')).toBe(on);
+    }
+    setAvisarPeleas(false);
+    setBeta(false);
   });
 });
