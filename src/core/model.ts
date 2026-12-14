@@ -24,6 +24,7 @@ import type { Attrs, Challenge, ClassId, SkillId, Trait } from './party';
 import type { AbilityId, CombatSetup, Order } from './combat';
 import type { FightEvent } from './fight';
 import type { Gear } from './gear';
+import type { Fila } from './filas';
 import type { Mats } from './materials';
 import type { Txt } from '../textos';
 import type { ExpEvent } from '../data/expEvents';
@@ -77,6 +78,12 @@ export interface Hero {
   vet?: boolean;
   /** Lo que lleva puesto, por ranura (ver `core/gear.ts`). Se pierde si cae o deserta. */
   worn?: Gear;
+  /**
+   * Dónde quiere ir en la pelea (CB8, T4.4): delante o detrás. Sin esto, la de serie de su clase
+   * (`FILA_DE_SERIE`, `core/filas.ts`); el cobarde, siempre detrás. La interfaz para elegirla aún no
+   * está (antes, maquetas).
+   */
+  fila?: Fila;
   /** De guardia: no sale de misión y defiende mejor la taberna (no duerme: pierde moral). */
   guard?: boolean;
   /** Noches en casa sin salir de aventura (la guardia no cuenta); con muchas, se aburre. */

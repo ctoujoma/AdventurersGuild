@@ -20,6 +20,7 @@
  * referencia (`peleas.test.ts`) lo comprueban.
  */
 import type { ClassId } from './party';
+import type { Linea } from './filas';
 import { Rng } from './rng';
 import { t } from '../textos';
 import { foeDef, type FoeDef } from '../data/enemigos';
@@ -209,6 +210,15 @@ export interface FightUnit {
   /** Los enemigos: aturdido (s que le quedan sin hacer nada) y marcado (s que recibe de más). */
   stun?: number;
   marked?: number;
+  // Desde T4.4 (v2): las dos líneas de cada bando (CB8, `core/filas.ts`); sin ellas, todos juntos.
+  /** Su línea: 0, delante; 1, detrás. */
+  row?: Linea;
+  /** Avanza a la de delante si se vacía (guerrero y pícaro; los enemigos de cuerpo a cuerpo). */
+  forward?: boolean;
+  /** Fuera de su línea (ha salido a pegar o a cargar): segundos que le quedan para volver. */
+  away?: number;
+  /** Lo que tardó en llegar en su último viaje (s): de ahí, su ritmo. */
+  trip?: number;
 }
 
 /** Un movimiento con sus cifras en la ficha. */
@@ -328,7 +338,14 @@ export type FightEvent =
   /** Purificar: le quita el veneno. */
   | { kind: 'purge'; from: string; to: string }
   /** Purificar: levanta a un caído (una vez por pelea). */
-  | { kind: 'raise'; from: string; to: string; amount: number };
+  | { kind: 'raise'; from: string; to: string; amount: number }
+  /**
+   * Desde T4.4 (CB8): sale de su línea a por `to` (cuerpo a cuerpo o carga), llega en `go` s, pega
+   * y vuelve en `back` s (tras el golpe, `GOLPE` de `core/filas.ts`).
+   */
+  | { kind: 'trip'; from: string; to: string; go: number; back: number; charge?: boolean }
+  /** Pasa a otra línea (avanza a la de delante, que se ha vaciado). */
+  | { kind: 'line'; from: string; row: Linea };
 
 /**
  * Lo que puede hacer ahora un héroe con sus dos botones (para la interfaz, T3.3): si está listo,
@@ -513,6 +530,21 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
   /** Apunta lo que pasa en su registro. */
   protected abstract emit(e: FightEvent): void;
 
+  /**
+   * A cuáles de los que tiene delante (`foes`) alcanza con `move` (el golpe o un movimiento): con
+   * las dos líneas (T4.4), el cuerpo a cuerpo y las cargas, solo a la primera línea (o a quien
+   * esté fuera de la suya). Sin líneas, a todos (devuelve la misma lista).
+   */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  protected reach(_u: U, foes: U[], _move: MoveId): U[] {
+    return foes;
+  }
+
+  /** Segundos entre golpe y golpe (con las dos líneas, el que sale y vuelve tarda más). */
+  protected pace(u: U): number {
+    return u.every;
+  }
+
   /** Cuánto multiplica su golpe por donde pelea (la empalizada en el patio). */
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   protected boost(_u: U): number {
@@ -635,7 +667,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     if (!alive(u)) return;
     u.cool -= dt;
     if (u.cool > 0) return;
-    u.cool += u.every;
+    u.cool += this.pace(u);
     const to = this.targetOf(u);
     if (!to) return;
     // El contraataque (T3.2): entra crítico y no falla.
@@ -757,7 +789,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
 
   /** Empieza a avisar: decide a quién va, lo enseña y si la IA de enfrente lo parará. */
   private begin(u: U, k: number, m: Move): void {
-    const to = this.aimOf(u, m.aim);
+    const to = this.aimOf(u, m);
     u.intent = {
       move: m.id,
       ...(m.name ? { name: m.name } : {}),
@@ -779,7 +811,8 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
   }
 
   /** A quién apunta un movimiento (los de enfrente o los suyos); vacío, a todos o a sí mismo. */
-  private aimOf(u: U, aim: Move['aim']): U[] {
+  private aimOf(u: U, m: Move): U[] {
+    const aim = m.aim;
     const low = (xs: U[]) =>
       xs.reduce<U | undefined>((a, b) => (!a || b.hp / b.max < a.hp / a.max ? b : a), undefined);
     switch (aim) {
@@ -796,11 +829,11 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
         return to ? [to] : [];
       }
       case 'debil': {
-        const to = low(this.foesOf(u));
+        const to = low(this.reach(u, this.foesOf(u), m.id));
         return to ? [to] : [];
       }
       case 'lejos': {
-        const foes = this.foesOf(u);
+        const foes = this.reach(u, this.foesOf(u), m.id);
         const far = foes.filter((f) => f.ranged);
         const to = low(far.length ? far : foes);
         return to ? [to] : [];
@@ -814,9 +847,11 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     // El blanco que avisó, si sigue delante; si no, otro como él.
     const foes = this.foesOf(u);
     let to = i.to.map((id) => this.unit(id)).filter((x): x is U => !!x && alive(x));
-    if (m.aim !== 'todos' && m.aim !== 'yo' && m.aim !== 'aliado')
-      to = to.filter((x) => foes.includes(x));
-    if (!to.length && m.aim !== 'todos') to = this.aimOf(u, m.aim);
+    if (m.aim !== 'todos' && m.aim !== 'yo' && m.aim !== 'aliado') {
+      const near = this.reach(u, foes, m.id);
+      to = to.filter((x) => near.includes(x));
+    }
+    if (!to.length && m.aim !== 'todos') to = this.aimOf(u, m);
     this.emit({
       kind: 'unleash',
       from: u.id,
@@ -1263,9 +1298,14 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     }
   }
 
-  /** A quién pega: el que provoca; si no, su blanco si sigue delante; si no, otro. */
+  /**
+   * A quién pega: el que provoca; si no, su blanco si sigue delante; si no, otro. Con las dos líneas
+   * (T4.4), entre los que alcanza; si su blanco sigue en pie pero no lo alcanza (va detrás), pega a
+   * otro sin olvidarlo.
+   */
   protected targetOf(u: U): U | undefined {
-    const foes = this.foesOf(u);
+    const all = this.foesOf(u);
+    const foes = this.reach(u, all, 'golpe');
     if (!foes.length) return undefined;
     if (u.side === 'e') {
       const taunter = foes.find((f) => f.taunt);
@@ -1274,7 +1314,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     const t = foes.find((f) => f.id === u.target);
     if (t) return t;
     const pick = this.pick(u, foes);
-    u.target = pick.id;
+    if (foes === all || !all.some((f) => f.id === u.target)) u.target = pick.id;
     return pick;
   }
 

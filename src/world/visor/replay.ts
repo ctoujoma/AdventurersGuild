@@ -11,6 +11,7 @@
  */
 import type { CombatEvent, CombatSetup } from '../../core/combat';
 import type { MoveId } from '../../core/movimientos';
+import type { Linea } from '../../core/filas';
 import { engineFor } from '../../core/motor';
 
 /** Un golpe que da alguien (o una cura): a quién (índice de muñeco) y cuánto. */
@@ -62,6 +63,24 @@ export interface Track {
   barrier?: { from: number; to: number }[];
   /** Cuándo se la rompen (la Bola de fuego). */
   brokeAt?: number[];
+  /**
+   * Desde T4.4 (las dos líneas, CB8): su línea al empezar, cuándo pasa a otra (avanza) y sus viajes
+   * (sale de su línea a pegar o a cargar: cuándo sale, lo que tarda en llegar y en volver, a quién;
+   * `foe`: el blanco es un enemigo, si quien sale es un héroe).
+   */
+  row?: Linea;
+  lines?: { at: number; row: Linea }[];
+  trips?: Trip[];
+}
+
+/** Un viaje de ir, pegar y volver (T4.4): segundos de la pelea. */
+export interface Trip {
+  at: number;
+  go: number;
+  back: number;
+  /** El blanco (índice de muñeco del otro bando). */
+  to: number;
+  charge?: boolean;
 }
 
 export interface Script {
@@ -75,6 +94,11 @@ export interface Script {
 const cache = new Map<string, Script>();
 
 const track = (): Track => ({ acts: [], taken: [], downAt: Infinity });
+
+const withRow = (t: Track, row: Linea | undefined): Track => {
+  if (row !== undefined) t.row = row;
+  return t;
+};
 
 /**
  * El guion que se va escribiendo con los sucesos de una pelea (T3.4): el de una pelea entera
@@ -97,8 +121,10 @@ export class Guion {
   constructor(
     private STEP: number,
     crew: readonly string[],
-    foeUnits: readonly { id: string; max: number }[],
+    foeUnits: readonly { id: string; max: number; row?: Linea }[],
     n: number,
+    /** Las líneas de los héroes (T4.4), en el orden de `crew`. */
+    heroRows?: readonly (Linea | undefined)[],
   ) {
     this.heroIx = new Map(crew.map((id, i) => [id, i]));
     this.oneToOne = foeUnits.length === n;
@@ -108,9 +134,17 @@ export class Guion {
     this.script = {
       T: 0,
       won: false,
-      heroes: crew.map(track),
-      foes: Array.from({ length: n }, track),
+      heroes: crew.map((_, i) => withRow(track(), heroRows?.[i])),
+      foes: Array.from({ length: n }, (_, j) =>
+        withRow(track(), this.oneToOne ? foeUnits[j]?.row : undefined),
+      ),
     };
+  }
+
+  /** La línea de uno nuevo que invocan (T4.4; el suceso no la trae). */
+  rowOf(id: string, row: Linea | undefined): void {
+    const j = this.foeOf(id);
+    if (j !== undefined) withRow(this.script.foes[j]!, row);
   }
 
   /** El muñeco de una unidad enemiga (los que cuadran uno a uno), si lo tiene. */
@@ -221,6 +255,27 @@ export class Guion {
         (tr.ups ??= []).push({ down: tr.downAt, up: at });
         tr.downAt = Infinity;
       }
+    } else if (e.kind === 'trip') {
+      // Sale de su línea a pegar o a cargar (T4.4).
+      const trip = (tr: Track, to: number) =>
+        (tr.trips ??= []).push({
+          at,
+          go: e.go,
+          back: e.back,
+          to,
+          ...(e.charge ? { charge: true } : {}),
+        });
+      if (this.isHero(e.from) && this.isFoe(e.to) && this.oneToOne)
+        trip(heroes[heroIx.get(e.from)!]!, this.foeIx.get(e.to)!);
+      else if (this.isFoe(e.from) && this.isHero(e.to) && this.oneToOne)
+        trip(foes[this.foeIx.get(e.from)!]!, heroIx.get(e.to)!);
+    } else if (e.kind === 'line') {
+      const tr = this.isHero(e.from)
+        ? heroes[heroIx.get(e.from)!]
+        : this.oneToOne && this.isFoe(e.from)
+          ? foes[this.foeIx.get(e.from)!]
+          : undefined;
+      if (tr) (tr.lines ??= []).push({ at, row: e.row });
     } else if (e.kind === 'raise' && this.isHero(e.to)) {
       const tr = heroes[heroIx.get(e.to)!]!;
       (tr.ups ??= []).push({ down: tr.downAt, up: at });
@@ -304,6 +359,7 @@ export function scriptOf(setup: CombatSetup, crew: readonly string[], n: number)
     crew,
     c.units.filter((u) => u.side === 'e'),
     n,
+    crew.map((id) => c.unit(id)?.row),
   );
   for (const e of c.events) g.feed(e);
   const s = g.end(res.won, res.steps * STEP);
