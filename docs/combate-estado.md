@@ -59,7 +59,7 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
 | T4.1 · `applyFight` | — | claude/combate-t41-t42 (wt-f4a) | — | en marcha (con T4.2, un PR) | CB5 |
 | T4.2 · Encargos con el motor | — | claude/combate-t41-t42 (wt-f4a) | — | en marcha (con T4.1) | CB1 |
 | T4.3 · Qué se juega | — | — | — | pendiente | CB3 (§6) |
-| T4.4 · Dos filas | — | claude/combate-t44-filas (wt-f4b) | — | en marcha: motor y escena; la interfaz, tras las maquetas | CB8. El cobarde, siempre detrás (nota del usuario, U7) |
+| T4.4 · Dos filas | — | claude/combate-t44-filas (wt-f4b) | #360 | PR abierto (motor y escena; la interfaz, tras las maquetas de F4). Con Beta, algo más difícil (Reina 19,8→15,5); sin recalibrar; 10 dudas en el PR | CB8. El cobarde, siempre detrás (nota del usuario, U7) |
 | T4.5 · Tácticas y habilidades por héroe | — | — | — | pendiente | CB9 |
 | T5.1 · `Siege` | — | — | — | pendiente | CB12 |
 | T5.2 · Campamento de la banda | — | — | — | pendiente | CB12 |
