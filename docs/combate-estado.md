@@ -178,3 +178,9 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
 - Si se corta: comprobar las ramas en GitHub y relanzar la tarea que falte desde su rama.
 - Maquetas de F4 entregadas: rama `claude/combate-f4-maquetas` (b0bae8f, `docs/maquetas/combate-f4/`, sin PR). Página «Maquetas: F4, formación, pausa y tácticas» (https://claude.ai/artifact/QHHRsoJSXpaa3C7antE4ci; slug bc8836d3-87eb-4a16-9c1e-21bc519c531b, colección `respuestas`, L0–L17; fuente en el scratchpad `maquetas-f4-pag/`). Esperando respuesta.
 - #360 (T4.4) y #361 (T4.1+T4.2): sin conflictos entre sí ni con main. Con Beta el juego queda bastante más duro (#361: misiones 134→80, oro 1681→341, fallos en difícil 3,8→21 %; heridos que vuelven a casa). Propuesta: recalibrar una vez con los dos fusionados (T4.6), sin Beta no cambia nada.
+
+### 14 dic
+
+- #360 y #361 fusionados. Maquetas de F4 respondidas (todas (a) salvo L1 (b): la formación es de cada salida); respuestas e ideas para más adelante en el PR #362 (docs).
+- Lanzados: interfaz de T4.4 (rama `claude/combate-t44-interfaz`, wt-f4c: formación en la hoja, pausa con «Listo» y objetivo por héroe, zoom a mano, carteles de la primera vez) y recalibrado con Beta + T4.3 (rama `claude/combate-recalibrado-t43`, wt-f4d; «Jugar» / «Auto-resolver»).
+- Abiertas con el usuario: dejar una habilidad «en cola» mientras recarga (L4); «importante» solo en expediciones (L12); condiciones nuevas para T4.5 (L17). Luego: T4.5 (pestaña «Tácticas», como «macros»), tutorial de combate (diapositivas) y, al cerrar F4, un solo motor.
