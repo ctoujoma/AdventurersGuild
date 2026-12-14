@@ -7,6 +7,7 @@
  * Corren por horas de juego: cada hora tira con su propia semilla, así que pasa lo mismo con el
  * juego abierto que cerrado (`away.ts` pasa por `endDay`, que las pone al día).
  */
+import { conFila } from './filas';
 import { healthOf, hpOf, setHp, woundChip } from './health';
 import {
   CLERIC_SAVE,
@@ -735,7 +736,7 @@ export function battleSetup(
   const up = standing(e, s);
   const party = [...up, ...(e.guest ? [e.guest] : [])];
   const armed = equip(party, s.fac);
-  const units = armed.map((h) => heroUnit(h, { fac: s.fac, party: armed }));
+  const units = armed.map((h) => heroUnit(conFila(h, e.filas), { fac: s.fac, party: armed }));
   // Lo que pide la pelea, en la escala de los desafíos (suma del grupo); ver `EXP_FOE`.
   const n = Math.max(1, party.length);
   const pide = Math.max(1, n * (fightDiff(dist) * mult - EXP_GROUP * (n - 1)));
