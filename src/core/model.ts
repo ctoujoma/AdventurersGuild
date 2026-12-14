@@ -261,6 +261,27 @@ export interface Mission {
    * como acabará la tirada del encargo, y la tira la repite tal cual.
    */
   fight?: { setup: CombatSetup; won: boolean; at?: number };
+  /**
+   * Con Beta (T4.2: CB1 y U2 de `docs/propuesta-unificar.md`), las pruebas del camino, tiradas al
+   * salir (`core/pruebas.ts`). Si lo lleva, el encargo lo decide la pelea del motor (con lo que
+   * dejaron las pruebas); si no, la tirada de antes.
+   */
+  plan?: QuestPlan;
+}
+
+/** Cómo salieron las pruebas del camino de un encargo (con Beta, `core/pruebas.ts`). */
+export interface QuestPlan {
+  /**
+   * Una por desafío, en su orden: si salió bien y quién tuvo suerte (repitió la tirada). El de
+   * Combate no es prueba: es la pelea (null).
+   */
+  tests: ({ ok: boolean; luck?: string } | null)[];
+  /** Una emboscada en el viaje: `seen`, quién la vio venir (si nadie, les pillan). */
+  ambush?: { seen?: string };
+  /** Si la de Trampas salió mal: una trampa (heridas) o la alarma (un enemigo más). */
+  trap?: 'trampa' | 'alarma';
+  /** Pruebas fáciles (de media, más del 80 %): sin pelea, si salen todas, brillante. */
+  easy?: boolean;
 }
 
 /** Los cuatro rumbos de las expediciones. */

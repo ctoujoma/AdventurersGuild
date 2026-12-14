@@ -189,7 +189,7 @@ combate:
   titulo: "En combate"
   sub: "con lo que lleva puesto"
   encargos: "En los encargos"
-  encargos_sub: "sus tiradas, como hasta ahora"
+  encargos_sub: "las pruebas del camino; la pelea, con la ficha"
   # Nombre de cada cifra (en su casilla y en la comparación).
   cifra:
     max: "Vida"

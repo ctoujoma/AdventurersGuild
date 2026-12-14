@@ -181,7 +181,7 @@ combate:
   titulo: "In combat"
   sub: "with what they wear"
   encargos: "On quests"
-  encargos_sub: "their rolls, as before"
+  encargos_sub: "the road tests; the fight, with the sheet"
   cifra:
     max: "Health"
     atk: "Hit"
