@@ -52,8 +52,6 @@ import {
   EXP_XP_DAY,
   EXP_XP_FAR,
   EXP_CHOICES,
-  EXP_FOE,
-  EXP_FOE_SPREAD,
   EXP_GUARDIAN,
   EXP_GUARDIAN_MULT,
   EXP_GUARDIAN2_FROM,
@@ -82,12 +80,15 @@ import {
 } from '../data/expEvents';
 import { GEAR } from '../data/items';
 import type { Terrain } from '../data/places';
-import { heroUnit, packUnits, setupCombat, type CombatSetup } from './combat';
+import { heroUnit, setupCombat, type CombatSetup } from './combat';
+import { fightChance, pideUnits, poderFicha } from './poder';
+import { applyFight, deathOf, duelo, setLife } from './applyFight';
 import { descubreGafe } from './ficha';
 import { expFoes, expRival, hasGuardian2, minionsAt } from '../data/rivales';
 import { fightRoster } from './chains';
 import { generateHero } from './generate';
 import { replayCombat } from './motor';
+import { engineNuevo } from './motor/beta';
 import { expeditionsOpen, gainMats, matsMsg, type Material, type Mats } from './materials';
 import type {
   ChipKind,
@@ -264,9 +265,6 @@ export const standing = (e: Expedition, s: GameState) =>
  * La vida fuera de casa: se apunta en `Hero.hp` sin tocar su estado (siguen «de misión»); al
  * volver, `arrive` les pone en pie o en cama según la que traigan.
  */
-const setLife = (h: Hero, hp: number) => {
-  h.hp = Math.max(0, Math.min(1, hp));
-};
 
 /** Partidas de antes: las heridas contadas pasan a vida (una vez). */
 function legacyHurt(s: GameState, e: Expedition): void {
@@ -322,20 +320,39 @@ export function hurtSlow(e: Expedition, s: GameState): number {
 /** La dificultad de una pelea a esa lejanía. */
 export const fightDiff = (dist: number) => EXP_FIGHT + EXP_FIGHT_FAR * dist;
 
-/** La fuerza del grupo en una pelea: la media de Combate (menos las heridas), más los de más. */
+/**
+ * La fuerza del grupo en una pelea: la media de Combate (menos las heridas), más los de más. Con
+ * Beta (T4.2), en vez de Combate, su poder en la pelea (`poderFicha`: su ficha, su equipo y la vida
+ * que le queda).
+ */
 export function partyPower(s: GameState, e: Expedition): number {
   const up = standing(e, s);
   if (!up.length) return 0;
-  const sum = equip(up, s.fac).reduce(
-    (a, h) => a + Math.max(0, skill(h, 'Combate', true) - 3 * (1 - hpOf(h))),
-    0,
-  );
+  const armed = equip(up, s.fac);
+  const sum =
+    engineNuevo() >= 2
+      ? armed.reduce((a, h) => a + poderFicha(h, { fac: s.fac, party: armed }), 0)
+      : armed.reduce((a, h) => a + Math.max(0, skill(h, 'Combate', true) - 3 * (1 - hpOf(h))), 0);
   return sum / up.length + EXP_GROUP * (up.length - 1);
+}
+
+/**
+ * La probabilidad de ganar una pelea a esta lejanía (por `mult`, la de los grandes y guardianes).
+ * Sin Beta, con la tirada de antes; con Beta, como la pelea de verdad (`fightChance`: lo que pide,
+ * con la suerte del enemigo, frente al poder del grupo).
+ */
+export function expFightChance(s: GameState, e: Expedition, mult = 1): number {
+  const pp = partyPower(s, e);
+  const diff = fightDiff(distAt(e)) * mult;
+  if (engineNuevo() < 2) return chance(pp, diff);
+  const n = Math.max(1, standing(e, s).length);
+  const g = EXP_GROUP * (n - 1);
+  return fightChance(n * (pp - g), Math.max(1, n * (diff - g)));
 }
 
 /** Cómo de peligroso es ahora para este grupo, en palabras (0 tranquilo … 3 muy peligroso). */
 export function riskNow(s: GameState, e: Expedition): 0 | 1 | 2 | 3 {
-  const p = chance(partyPower(s, e), fightDiff(distAt(e)));
+  const p = expFightChance(s, e);
   return p >= 0.8 ? 0 : p >= 0.6 ? 1 : p >= 0.4 ? 2 : 3;
 }
 
@@ -721,18 +738,18 @@ export function battleSetup(
   const units = armed.map((h) => heroUnit(h, { fac: s.fac, party: armed }));
   // Lo que pide la pelea, en la escala de los desafíos (suma del grupo); ver `EXP_FOE`.
   const n = Math.max(1, party.length);
-  // Cada pelea, su enemigo: más o menos fuerte (`roll`, de 0 a 1), para que no esté decidida.
-  const luck = 1 - EXP_FOE_SPREAD + 2 * EXP_FOE_SPREAD * roll;
-  const diff = Math.max(1, n * (fightDiff(dist) * mult - EXP_GROUP * (n - 1))) * EXP_FOE * luck;
+  const pide = Math.max(1, n * (fightDiff(dist) * mult - EXP_GROUP * (n - 1)));
   // Qué criatura es (sus golpes) y sus esbirros, que se ven y pelean: los guardianes y los
-  // enemigos grandes, desde lejos (`minionsAt`); el Rey Ahogado, siempre con los suyos.
+  // enemigos grandes, desde lejos (`minionsAt`); el Rey Ahogado, siempre con los suyos. Cada
+  // pelea, su enemigo: más o menos fuerte (`roll`, de 0 a 1), para que no esté decidida; con la
+  // misma cuenta que los encargos (`pideUnits`, T4.1).
   const rival = expRival(e.heading, foe, guardian ? foe : null);
   const count = guardian ? 1 : (EXP_FOE_COUNT[e.heading][foe] ?? 1);
   const setup = setupCombat(
     `${e.seed}-pelea-${e.hours}-${foe}`,
     rival.engine,
     units,
-    packUnits(rival.engine, diff, count, minionsAt(rival, dist), rival),
+    pideUnits(rival.engine, pide, count, roll, rival, minionsAt(rival, dist)),
   );
   // Cada uno entra con la vida que le queda (la que se guarda).
   for (const u of setup.units) {
@@ -788,20 +805,27 @@ function battle(
   if (guardian && res.won) bump(s, 'bosses');
   if (res.won)
     defeated(s, guardian ? `guardian:${e.heading}${foe ? '_2' : ''}` : `exp:${e.heading}:${foe}`);
-  const before = new Map(up.map((h) => [h.id, hpOf(h)]));
-  const downed = up.filter((h) => res.downed.includes(h.id));
-  for (const h of up) {
-    const was = before.get(h.id)!;
-    if (downed.includes(h)) {
-      const floor = was < HP_GRAVE && rng.chance(EXP_GRAVE_FALL);
-      setLife(h, floor ? 0 : rng.range(DOWNED_HP[0], DOWNED_HP[1]));
-      // Al suelo: se apunta lo brutal del golpe (su probabilidad de morir al volver, CB5).
-      const over = res.over?.[h.id];
-      if (floor && over !== undefined) (e.fall ??= {})[h.id] = over;
-      else if (floor) delete e.fall?.[h.id];
-    } else if (res.hp?.[h.id] !== undefined)
-      setLife(h, was - (was - res.hp[h.id]!) * EXP_FIGHT_WEAR);
-  }
+  // La regla de todas las peleas (`applyFight`, T4.1) con el desgaste de las expediciones: cada
+  // uno, lo que pierde por `EXP_FIGHT_WEAR`; quien cae, grave (si ya iba grave, al suelo); la
+  // muerte, al volver.
+  const fought = applyFight(
+    up,
+    res,
+    {
+      death: EXP_FALL_DEATH,
+      plain: EXP_DOWN_DEATH,
+      wear: EXP_FIGHT_WEAR,
+      graveFall: EXP_GRAVE_FALL,
+      later: true,
+    },
+    rng,
+    setLife,
+  );
+  const downed = fought.downed;
+  // Al suelo: se apunta lo brutal del golpe (su probabilidad de morir al volver, CB5).
+  for (const { hero: h, over } of fought.floor)
+    if (over !== undefined) (e.fall ??= {})[h.id] = over;
+    else delete e.fall?.[h.id];
   if (!res.won && up.length) {
     const h = rng.pick(up);
     // (Un golpe más, sin tumbar: tumba solo caer en la pelea.)
@@ -1111,16 +1135,16 @@ export function optionRisk(
     (kind === 'oso' && id === 'plantar') ||
     (kind === 'ruinas' && id === 'forzar');
   const p = fights
-    ? chance(
-        partyPower(s, e),
-        fightDiff(distAt(e)) *
-          (kind === 'guardian'
-            ? e.pending?.foe
-              ? EXP_GUARDIAN2_MULT
-              : EXP_GUARDIAN_MULT
-            : kind === 'jefe'
-              ? EXP_BOSS_MULT
-              : 1.2),
+    ? expFightChance(
+        s,
+        e,
+        kind === 'guardian'
+          ? e.pending?.foe
+            ? EXP_GUARDIAN2_MULT
+            : EXP_GUARDIAN_MULT
+          : kind === 'jefe'
+            ? EXP_BOSS_MULT
+            : 1.2,
       )
     : optionChance(s, e, o);
   // Con niebla, polvo o tormenta, la pista se ve peor (como sin sala ni explorador).
@@ -1573,17 +1597,35 @@ function arrive(s: GameState, e: Expedition, news: DawnEvent[]): string[] {
   // Cada uno a lo suyo.
   const xp = Math.round(EXP_XP_DAY * (e.hours / EXP_HOURS) * (1 + EXP_XP_FAR * far));
   const cleric = party.find((h) => h.cls === 'clerigo' && hpOf(h) > 0);
+  const beta = engineNuevo() >= 2;
+  /** Si de verdad muere (con Beta): si se libra, se cuenta. */
+  const saved = (h: Hero) => {
+    const f = deathOf(
+      h,
+      party.filter((o) => o === h || hpOf(o) > 0),
+      rng,
+    );
+    if (f.fate === 'cobarde') body.push(msg('informes.cobarde', { heroe: h.name }));
+    if (f.fate === 'clerigo')
+      body.push(msg('informes.salvado', { heroe: h.name, curandero: f.healer!.name }));
+    return f.fate === 'muere';
+  };
   const fallen: Hero[] = [];
   const back: string[] = [];
   let worst: Outcome = e.turn?.why === 'caidos' ? 'Fracaso' : 'Éxito';
   for (const h of party) {
     const life = hpOf(h);
     h.days = 0;
-    if (
-      life <= 0 &&
-      !(cleric && cleric !== h && rng.chance(CLERIC_SAVE)) &&
-      rng.chance(deathOdds(EXP_FALL_DEATH, e.fall?.[h.id], EXP_DOWN_DEATH))
-    ) {
+    // Con Beta, la regla de todas las peleas (`applyFight`, U7): si le toca, el cobarde huye a
+    // tiempo y, si no, el clérigo en pie le salva a veces. Sin Beta, como antes.
+    const dies = beta
+      ? life <= 0 &&
+        rng.chance(deathOdds(EXP_FALL_DEATH, e.fall?.[h.id], EXP_DOWN_DEATH)) &&
+        saved(h)
+      : life <= 0 &&
+        !(cleric && cleric !== h && rng.chance(CLERIC_SAVE)) &&
+        rng.chance(deathOdds(EXP_FALL_DEATH, e.fall?.[h.id], EXP_DOWN_DEATH));
+    if (dies) {
       h.status = 'muerto';
       fallen.push(h);
       stats.lastDeath = s.day;
@@ -1611,7 +1653,7 @@ function arrive(s: GameState, e: Expedition, news: DawnEvent[]): string[] {
     chips.push(...levelUp(s, h));
     const full = e.bag.gold > 0 || Object.keys(e.bag.mats).length > 0;
     if (full && !hurt) h.morale = Math.min(100, h.morale + EXP_HOME_MORALE);
-    if (fallen.length) h.morale = Math.max(0, h.morale - 10);
+    if (fallen.length) h.morale = Math.max(0, h.morale - (beta ? duelo(h, s.fac) : 10));
     h.history.push(
       msg('expediciones.informe.historial', { dia: s.day, rumbo: e.heading, dias: days }),
     );

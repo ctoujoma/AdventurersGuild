@@ -141,7 +141,7 @@ import { easeIssue, easeNightmare } from './nightmare';
 import { dismiss, revive, reviveIssue, stepStranger, strangerGone } from './stranger';
 import { advanceChain, bossOf, fightRoster, offerChain } from './chains';
 import { choose, maybeEvent, scaredClients, stepThreat } from './events';
-import { generateHero, generateQuest, homePower } from './generate';
+import { generateHero, generateQuest, homeFight, homePower } from './generate';
 import {
   SAVE_VERSION,
   type AssaultOutcome,
@@ -188,8 +188,10 @@ import {
 import { Rng } from './rng';
 import { resolveAt } from './journey';
 import { fightDue, questFight, questFightRecord, resolverRng } from './questFight';
+import { planFights, questPlan, rollPlan } from './pruebas';
 import { missionCombat, type Order } from './combat';
 import { replayCombat } from './motor';
+import { engineNuevo } from './motor/beta';
 import { stepLarder } from './larder';
 import { stepTraining } from './training';
 import { customOf } from './custom';
@@ -617,7 +619,8 @@ function quest(s: GameState, rng: Rng): Quest {
     `i${s.uid++}`,
     s.mode === 'libre',
     undefined,
-    homePower(s.heroes),
+    homePower(s.heroes, s.fac),
+    homeFight(s.heroes, s.fac),
   );
 }
 
@@ -765,12 +768,15 @@ function reduceAction(state: GameState, action: Action): GameState {
         if (h.job) h.jobBefore = h.job;
         delete h.job;
       }
-      s.missions.push({
+      const m: Mission = {
         id: `m${s.uid++}`,
         quest: { ...q, days, fresh: false },
         heroIds: [...action.heroIds],
         daysLeft: days,
-      });
+      };
+      // Con Beta (T4.2), las pruebas del camino se tiran al salir: lo decide la pelea del motor.
+      if (engineNuevo() >= 2 && !bossOf(q)) m.plan = rollPlan(s, m);
+      s.missions.push(m);
       s.quests = s.quests.filter((x) => x.id !== q.id);
       if (!(s.explored ??= []).includes(q.place)) s.explored.push(q.place);
       // Para repetir el grupo: el último que salió y, en una historia, el de su último paso.
@@ -1461,8 +1467,12 @@ function settleMission(
   // (Con el motor de su versión: el mismo con que se jugó en directo.)
   const fought = setup ? replayCombat(setup, orders) : null;
   // Sin jefe, la tirada va con su propio dado: así da lo mismo que cuando se jugó su pelea al
-  // empezar (`core/questFight.ts`).
-  const r = resolveMission(s, m, boss ? rng : resolverRng(m), fought ?? undefined);
+  // empezar (`core/questFight.ts`). Con Beta (T4.2), la pelea del motor, si la hay (jugada al
+  // empezar o, con el juego cerrado, ahora).
+  const plan = boss ? undefined : questPlan(m);
+  if (plan && planFights(m.quest, plan) && !m.fight) m.fight = questFight(s, m);
+  const own = plan && m.fight ? replayCombat(m.fight.setup) : null;
+  const r = resolveMission(s, m, boss ? rng : resolverRng(m), fought ?? own ?? undefined);
   s.reports.unshift(r);
   if (boss && roster) {
     // La pelea contra el jefe queda en el informe para verla ahora o más tarde.

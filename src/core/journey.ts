@@ -25,6 +25,7 @@ import { DAY_SECONDS, DUSK } from './balance';
 import { bossOf, fightRoster } from './chains';
 import type { BossFight, GameState, Mission, Outcome, QuestType } from './model';
 import { Rng } from './rng';
+import { planFights, questPlan } from './pruebas';
 import { idText, msg, t, tr, tx } from '../textos';
 
 export type { FoeKind, LegId };
@@ -63,6 +64,8 @@ export interface Journey {
   wet?: boolean;
   /** Cuándo se pelea (del total, 0–1): la tira pone ahí a los enemigos. Sin pelea, nada. */
   fight?: { from: number; to: number };
+  /** Enemigos de más (con Beta: la alarma de una prueba de Trampas que salió mal). */
+  more?: number;
   events: JourneyEvent[];
 }
 
@@ -70,10 +73,11 @@ export interface Journey {
  * Cuántos enemigos salen en la pelea de un encargo (los muñecos de la tira y las unidades de la
  * pelea de verdad, `core/questFight.ts`): de dos a tres; uno, si es grande; tres alimañas.
  */
-export function foeCount(j: Pick<Journey, 'seed' | 'foe'>): number {
-  if (j.foe === 'grande') return 1;
-  if (j.foe === 'alimana') return 3;
-  return new Rng(`foes-${j.seed}`).int(2, 3);
+export function foeCount(j: Pick<Journey, 'seed' | 'foe' | 'more'>): number {
+  const more = j.more ?? 0;
+  if (j.foe === 'grande') return 1 + more;
+  if (j.foe === 'alimana') return 3 + more;
+  return new Rng(`foes-${j.seed}`).int(2, 3) + more;
 }
 
 /** Dónde va ahora: el viaje y el momento. */
@@ -153,6 +157,7 @@ export function journey(m: Mission): Journey {
   const boss = bossOf(q);
   const days = Math.max(1, q.days);
   const foe = foeOf(q);
+  const plan = questPlan(m);
   const events: JourneyEvent[] = [];
   /** Una frase de una lista (por su clave); `{heroe}` queda como `{id}` para la ficha. */
   const say = (leg: LegId, at: number, kind: JourneyKind, pool: readonly string[]) => {
@@ -186,11 +191,38 @@ export function journey(m: Mission): Journey {
       text: t('viaje.aparece', { jefe: msg(`jefes.jefes.${boss}.corto`) }),
     });
     fight = { from: legAt('faena', 0.6), to: legAt('faena', 0.95) };
-  } else if (FIGHTY.has(q.type) || rng.chance(0.25 + 0.2 * q.danger)) {
+  } else if (plan ? planFights(q, plan) : FIGHTY.has(q.type) || rng.chance(0.25 + 0.2 * q.danger)) {
     const at = 0.45 + rng.next() * 0.15;
     say('faena', at, 'pelea', keys('viaje.pelea', FIGHT));
     fight = { from: legAt('faena', at), to: legAt('faena', at + 0.3) };
   } else say('faena', 0.6, 'faena', [work[1]!]);
+  // Con Beta, las pruebas del camino (T4.2), antes de la pelea: cómo salió cada una.
+  if (plan && !boss)
+    q.challenges.forEach((c, i) => {
+      const r = plan.tests[i];
+      if (!r) return;
+      const at = 0.25 + 0.06 * i;
+      events.push({
+        leg: 'faena',
+        at,
+        t: legAt('faena', at),
+        kind: 'faena',
+        text: t(`viaje.prueba.${c.skill}.${r.ok ? 'bien' : 'mal'}`),
+      });
+    });
+  if (plan?.ambush && !boss) {
+    const seen = plan.ambush.seen;
+    events.push({
+      leg: 'faena',
+      at: 0.4,
+      t: legAt('faena', 0.4),
+      kind: 'faena',
+      text: t(seen ? 'viaje.emboscada.vista' : 'viaje.emboscada.pillados', {
+        heroe: seen ? `{${seen}}` : '',
+      }),
+      ...(seen ? { heroId: seen } : {}),
+    });
+  }
   say('vuelta', 0.1, 'vuelta', keys('viaje.volver', LEAVE));
   if (road.length) say('vuelta', 0.55 + rng.next() * 0.2, 'camino', road);
 
@@ -212,6 +244,7 @@ export function journey(m: Mission): Journey {
     foe,
     ...(wet ? { wet } : {}),
     fight,
+    ...(plan?.trap === 'alarma' ? { more: 1 } : {}),
     events,
   };
 }
