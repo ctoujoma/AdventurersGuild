@@ -20,9 +20,20 @@ import {
   type FightEvent,
   type FightOrder,
   type OrderInput,
+  type Side,
   type Unit,
 } from './fight';
 import { heroUnit } from './ficha';
+import {
+  FILA_DE_SERIE,
+  GOLPE,
+  cuerpoACuerpo,
+  ida,
+  lineasEnemigos,
+  ritmoConViaje,
+  type Linea,
+} from './filas';
+import type { MoveId } from './movimientos';
 import { engineNuevo } from './motor/beta';
 import { equip } from './resolve';
 import type { GameState, Mission } from './model';
@@ -300,8 +311,26 @@ export function setupCombat(
   heroes: readonly Unit[],
   foes: readonly Unit[],
 ): CombatSetup {
+  const engine = engineNuevo();
   const units = [...heroes, ...foes].map((u) => ({ ...u, hp: u.max }));
-  return { seed, boss, units, engine: engineNuevo() };
+  if (engine >= 2) ponLineas(units);
+  return { seed, boss, units, engine };
+}
+
+/**
+ * Las dos líneas de cada bando (T4.4, CB8; desde la v2): los héroes, la suya (`heroUnit` la pone
+ * con su fila guardada; si no la trae, la de serie de su clase) y los enemigos, por cómo pegan
+ * (`lineasEnemigos`).
+ */
+function ponLineas(units: Unit[]): void {
+  for (const u of units)
+    if (u.side === 'h' && u.row === undefined && u.kind in FILA_DE_SERIE) {
+      const cls = u.kind as keyof typeof FILA_DE_SERIE;
+      u.row = FILA_DE_SERIE[cls] === 'delante' ? 0 : 1;
+      u.forward = cls === 'guerrero' || cls === 'picaro';
+    }
+  const foes = units.filter((u) => u.side === 'e' && u.row === undefined);
+  lineasEnemigos(foes).forEach((l, i) => Object.assign(foes[i]!, l));
 }
 
 /**
@@ -310,6 +339,13 @@ export function setupCombat(
  */
 export class Combat extends Fight<Unit, Order, CombatResult> {
   readonly events: CombatEvent[] = [];
+  /** Con las dos líneas (T4.4): si alguno trae la suya (las peleas de antes, todos juntos). */
+  private readonly filas: boolean;
+  /** Los que ya han salido a por su próximo golpe, y los que ya cargan (la intención de ahora). */
+  private enCamino = new Set<string>();
+  private cargando = new Set<string>();
+  /** Los bandos que han tenido a alguien delante (para ver cuándo se vacía su primera línea). */
+  private conDelante = new Set<Side>();
 
   /**
    * `orders`: las de una pelea ya jugada (se aplican en su paso). `auto`: sin jugador. Los héroes
@@ -322,6 +358,7 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
       orders,
       auto,
     );
+    this.filas = this.units.some((u) => u.row !== undefined);
     for (const u of this.units) u.target = this.defaultTarget(u);
   }
 
@@ -346,6 +383,7 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
     if (this.result) return;
     this.playOrders();
     for (const u of this.units) if (alive(u)) this.act(u);
+    if (this.filas) this.avanzan();
     this.step++;
     const hs = this.heroes();
     const fs = this.foes();
@@ -381,6 +419,91 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
 
   protected emit(e: FightEvent): void {
     this.events.push({ ...e, step: this.step });
+  }
+
+  // ---------- Las dos líneas (T4.4, CB8; `core/filas.ts`) ----------
+
+  /** Su línea ahora (fuera de la suya, en el hueco: como delante). */
+  private linea(u: Unit): Linea {
+    return (u.away ?? 0) > 0 ? 0 : (u.row ?? 0);
+  }
+
+  /**
+   * El cuerpo a cuerpo y las cargas (y el agarre) solo alcanzan a la primera línea o a quien esté
+   * fuera de la suya; si no queda nadie delante, a los de detrás. Los tiros y las áreas, a todos.
+   */
+  protected override reach(u: Unit, foes: Unit[], move: MoveId): Unit[] {
+    if (!this.filas || !cuerpoACuerpo(u)) return foes;
+    if (move !== 'golpe' && move !== 'carga' && move !== 'agarre') return foes;
+    const near = foes.filter((f) => this.linea(f) === 0);
+    return near.some((f) => f.row !== 1) ? near : foes;
+  }
+
+  /** Quien sale, pega y vuelve: lo mayor entre su ritmo y el viaje (R1). */
+  protected override pace(u: Unit): number {
+    if (!this.filas || !cuerpoACuerpo(u) || u.trip === undefined) return u.every;
+    return ritmoConViaje(u.every, u.trip);
+  }
+
+  protected override act(u: Unit): void {
+    if (!this.filas) return super.act(u);
+    if (u.away) u.away = Math.max(0, u.away - STEP);
+    this.sale(u);
+    const before = u.cool;
+    super.act(u);
+    // Ya pegó (o no tenía a quién): el próximo golpe, otro viaje.
+    if (u.cool > before) this.enCamino.delete(u.id);
+    if (!u.intent) this.cargando.delete(u.id);
+  }
+
+  /**
+   * Sale de su línea a tiempo de llegar a su golpe (o a su carga): se apunta el viaje (la escena lo
+   * enseña) y queda fuera de su línea hasta volver.
+   */
+  private sale(u: Unit): void {
+    if (!cuerpoACuerpo(u) || (u.held ?? 0) > 0 || (u.stun ?? 0) > 0) return;
+    const de = u.row ?? 0;
+    const i = u.intent;
+    if (i?.move === 'carga' && !this.cargando.has(u.id)) {
+      const to = this.unit(i.to[0] ?? '');
+      if (to && alive(to) && i.left <= ida(de, this.linea(to), true) + 1e-6) {
+        this.cargando.add(u.id);
+        const back = ida(de, this.linea(to));
+        u.away = Math.max(u.away ?? 0, i.left + GOLPE + back);
+        this.emit({ kind: 'trip', from: u.id, to: to.id, go: i.left, back, charge: true });
+      }
+    }
+    if (this.enCamino.has(u.id) || u.cool > ida(de, 1) + 1e-6) return;
+    const to = this.targetOf(u);
+    if (!to) return;
+    const go = ida(de, this.linea(to));
+    if (u.cool > go + 1e-6) return;
+    this.enCamino.add(u.id);
+    // No pega antes de llegar (el primer golpe, si iba a ser enseguida).
+    if (u.cool < go) u.cool = go;
+    u.trip = go;
+    u.away = Math.max(u.away ?? 0, u.cool + GOLPE + go);
+    this.emit({ kind: 'trip', from: u.id, to: to.id, go: u.cool, back: go });
+  }
+
+  /**
+   * Si se vacía la línea de delante de un bando, avanzan los que prefieren ir delante (R3); los
+   * muertos se quedan donde caen y el cobarde, siempre detrás.
+   */
+  private avanzan(): void {
+    for (const side of ['h', 'e'] as const) {
+      const vivos = this.units.filter((u) => u.side === side && alive(u));
+      if (vivos.some((u) => u.row === 0)) {
+        this.conDelante.add(side);
+        continue;
+      }
+      if (!this.conDelante.has(side)) continue;
+      for (const u of vivos)
+        if (u.forward && u.row === 1) {
+          u.row = 0;
+          this.emit({ kind: 'line', from: u.id, row: 0 });
+        }
+    }
   }
 
   protected override downed(from: Unit, to: Unit): void {
@@ -427,11 +550,17 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
       ...(base.shield ? { shield: base.shield } : {}),
       ...(base.brace ? { brace: base.brace } : {}),
       ...(base.ranged ? { ranged: true } : {}),
+      // Con las dos líneas, sale delante (donde cayó el suyo; T4.4).
+      ...(!this.filas
+        ? {}
+        : cuerpoACuerpo({ ranged: base.ranged, foe })
+          ? { row: 0 as const, forward: true }
+          : { row: 1 as const, forward: false }),
     };
   }
 
   private defaultTarget(u: Unit): string | undefined {
-    const foes = this.foesOf(u);
+    const foes = this.reach(u, this.foesOf(u), 'golpe');
     return foes.length ? this.pick(u, foes).id : undefined;
   }
 }

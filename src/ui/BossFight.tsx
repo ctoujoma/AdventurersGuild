@@ -22,7 +22,7 @@ import {
 import { CRIT_SOUND } from '../world/fightLook';
 import { AUMENTO, type Encuadre } from '../world/visor/encuadre';
 import { Visor } from '../world/visor/escena';
-import { coloca, foeFrame, type Caja } from '../world/visor/gente';
+import { coloca, conFilas, foeFrame, type Caja } from '../world/visor/gente';
 import type { MarchNow } from '../world/visor/marcha';
 import { Guion, stubScript, type Script } from '../world/visor/replay';
 import type { PixelBuffer } from '../art/pixel';
@@ -85,6 +85,20 @@ const ENTRADA = 2.6;
 const LAG = 0.4;
 /** Píxeles de suelo por segundo al andar (`WALK_SPEED` del visor). */
 const PASO = 16;
+/**
+ * Con las dos líneas (T4.4): un paso de la pelea en px de la escena (escritorio y móvil; maquetas
+ * de la distribución) y los aumentos de la cámara: el mayor con el que caben todos con su hueco
+ * (R5: sin tope por bando, así que se aleja lo que haga falta).
+ */
+const filasDe = (wide: boolean) => ({ paso: wide ? 19 : 11, movil: !wide });
+const aumentos = (wide: boolean, filas: boolean): readonly number[] =>
+  !filas
+    ? wide
+      ? AUMENTO.jefe
+      : AUMENTO.movil
+    : wide
+      ? [...AUMENTO.jefe, 2, 1]
+      : [...AUMENTO.movil, 1];
 /** Lo que se ve la pelea tras el último golpe antes del cartel (s de escena, al menos). */
 const TRAS = 1.6;
 
@@ -301,7 +315,13 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
     let stub: Script | null = null;
     if (combat) {
       for (const u of combat.foes()) addDoll(u);
-      guion = new Guion(step, heroIds, combat.foes(), combat.foes().length);
+      guion = new Guion(
+        step,
+        heroIds,
+        combat.foes(),
+        combat.foes().length,
+        heroIds.map((id) => combat.unit(id)?.row),
+      );
     } else {
       // Las peleas de antes (sin la de verdad guardada): un guion de relleno con su final.
       addDoll({ id: 'jefe', kind: 'jefe' });
@@ -322,7 +342,13 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
         {
           ...scene,
           foes: d.arts,
-          vivo: { script: guion?.script ?? stub!, at: 0, entrada: ENTRADA, atras: d.atras },
+          vivo: {
+            script: guion?.script ?? stub!,
+            at: 0,
+            entrada: ENTRADA,
+            atras: d.atras,
+            filas: filasDe(ctl.current.wide),
+          },
         },
         d.arts,
         heroIds.length,
@@ -331,7 +357,7 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
       c,
       (W, H) =>
         aumentoQueCabe(
-          ctl.current.wide ? AUMENTO.jefe : AUMENTO.movil,
+          aumentos(ctl.current.wide, !!guion && conFilas(guion.script)),
           W,
           H,
           ctl.current.wide,
@@ -367,6 +393,7 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
             }
           }
           guion.feed(e);
+          if (e.kind === 'summon' && e.nuevo) guion.rowOf(e.to, combat.unit(e.to)?.row);
         }
         guion.poll(combat.units, combat.t);
       }
@@ -559,6 +586,7 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
             entrada: ENTRADA,
             jefe: kind,
             atras: d.atras,
+            filas: filasDe(ctl.current.wide),
             ...(at >= T ? { fin: { won, at: T } } : {}),
           },
           suelo: (b) => suelo(b, at),

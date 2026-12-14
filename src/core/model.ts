@@ -24,6 +24,7 @@ import type { Attrs, Challenge, ClassId, SkillId, Trait } from './party';
 import type { AbilityId, CombatSetup, Order } from './combat';
 import type { FightEvent } from './fight';
 import type { Gear } from './gear';
+import type { Fila } from './filas';
 import type { Mats } from './materials';
 import type { Txt } from '../textos';
 import type { ExpEvent } from '../data/expEvents';
@@ -77,6 +78,12 @@ export interface Hero {
   vet?: boolean;
   /** Lo que lleva puesto, por ranura (ver `core/gear.ts`). Se pierde si cae o deserta. */
   worn?: Gear;
+  /**
+   * Dónde quiere ir en la pelea (CB8, T4.4): delante o detrás. Sin esto, la de serie de su clase
+   * (`FILA_DE_SERIE`, `core/filas.ts`); el cobarde, siempre detrás. La interfaz para elegirla aún no
+   * está (antes, maquetas).
+   */
+  fila?: Fila;
   /** De guardia: no sale de misión y defiende mejor la taberna (no duerme: pierde moral). */
   guard?: boolean;
   /** Noches en casa sin salir de aventura (la guardia no cuenta); con muchas, se aburre. */
@@ -261,6 +268,27 @@ export interface Mission {
    * como acabará la tirada del encargo, y la tira la repite tal cual.
    */
   fight?: { setup: CombatSetup; won: boolean; at?: number };
+  /**
+   * Con Beta (T4.2: CB1 y U2 de `docs/propuesta-unificar.md`), las pruebas del camino, tiradas al
+   * salir (`core/pruebas.ts`). Si lo lleva, el encargo lo decide la pelea del motor (con lo que
+   * dejaron las pruebas); si no, la tirada de antes.
+   */
+  plan?: QuestPlan;
+}
+
+/** Cómo salieron las pruebas del camino de un encargo (con Beta, `core/pruebas.ts`). */
+export interface QuestPlan {
+  /**
+   * Una por desafío, en su orden: si salió bien y quién tuvo suerte (repitió la tirada). El de
+   * Combate no es prueba: es la pelea (null).
+   */
+  tests: ({ ok: boolean; luck?: string } | null)[];
+  /** Una emboscada en el viaje: `seen`, quién la vio venir (si nadie, les pillan). */
+  ambush?: { seen?: string };
+  /** Si la de Trampas salió mal: una trampa (heridas) o la alarma (un enemigo más). */
+  trap?: 'trampa' | 'alarma';
+  /** Pruebas fáciles (de media, más del 80 %): sin pelea, si salen todas, brillante. */
+  easy?: boolean;
 }
 
 /** Los cuatro rumbos de las expediciones. */

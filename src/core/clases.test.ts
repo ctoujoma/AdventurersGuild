@@ -20,17 +20,21 @@ import { MOVES, type MoveId } from './movimientos';
 import type { ClassId } from './party';
 import { Rng } from './rng';
 
-/** Un grupo de esas clases (nivel 5), con la ficha del motor nuevo. */
-const grupo = (cls: ClassId[], seed = 'g') =>
+/**
+ * Un grupo de esas clases (nivel 5), con la ficha del motor nuevo. `delante`: todos en la línea de
+ * delante (T4.4; si no, la fila de serie de cada clase).
+ */
+const grupo = (cls: ClassId[], seed = 'g', delante = false) =>
   cls.map((c, i) => {
     const h = generateHero(new Rng(`${seed}-${i}`), `${c}-${i}`, { rank: 1, tab: 2, cls: c });
     h.lvl = 5;
-    return heroUnit(h);
+    if (delante) h.traits = h.traits.filter((t) => t.id !== 'cobarde');
+    return heroUnit(delante ? { ...h, fila: 'delante' } : h);
   });
 
 /** Una pelea de ese grupo contra uno de esa ficha (como los de las expediciones). */
-const contra = (cls: ClassId[], foe: keyof typeof FOES, diff = 8, seed = 'c') =>
-  setupCombat(seed, 'bestia', grupo(cls, seed), packUnits('bestia', diff, 1, 0, { foe }));
+const contra = (cls: ClassId[], foe: keyof typeof FOES, diff = 8, seed = 'c', delante = false) =>
+  setupCombat(seed, 'bestia', grupo(cls, seed, delante), packUnits('bestia', diff, 1, 0, { foe }));
 
 /** Avanza hasta que un enemigo avisa de ese movimiento (o acaba). */
 function hasta(c: Combat, move: MoveId): FightUnit | undefined {
@@ -136,7 +140,8 @@ describe('las peleas con clases (solo con Beta)', () => {
   it('Interponerse: el guerrero se queda la carga que iba a otro; rota, aturdido y contraataque', () => {
     let done = false;
     for (const seed of ['i1', 'i2', 'i3', 'i4', 'i5', 'i6']) {
-      const c = new Combat(contra(['guerrero', 'mago'], 'jabali_monte', 8, seed), [], false);
+      // (Los dos delante: a la maga, detrás, no le llegan las cargas; T4.4.)
+      const c = new Combat(contra(['guerrero', 'mago'], 'jabali_monte', 8, seed, true), [], false);
       const foe = hasta(c, 'carga');
       if (!foe) continue;
       const g = c.heroes()[0]!;
@@ -235,8 +240,10 @@ describe('las peleas con clases (solo con Beta)', () => {
     expect(c.order({ who: p.id, kind: 'respond' })).toBe(true);
     expect(p.evade).toBe(RESPUESTA.evade);
     const n = c.events.length;
-    while (!c.result && !c.events.slice(n).some((e) => 'to' in e && e.to === p.id)) c.tick();
-    const e = c.events.slice(n).find((x) => 'to' in x && x.to === p.id)!;
+    // (El primer golpe que le llega; el viaje del lobo, T4.4, no cuenta.)
+    const golpe = (e: FightEvent) => (e.kind === 'hit' || e.kind === 'miss') && e.to === p.id;
+    while (!c.result && !c.events.slice(n).some(golpe)) c.tick();
+    const e = c.events.slice(n).find(golpe)!;
     expect(e).toMatchObject({ kind: 'miss', dodge: true });
     expect(p.counter).toBe(true);
   });

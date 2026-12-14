@@ -28,6 +28,7 @@ import { put, tinted } from '../src/world/visor/pintar';
 import type { Script } from '../src/world/visor/replay';
 import { drawFxGlow, drawFxScene, furOf, type Fx } from '../src/world/visor/vfx';
 import { asoma, cabeza, centroX, type Spr } from '../src/world/visor/vfx-jefes';
+import { iluminar, lucesDe } from '../src/world/visor/luces';
 import type { Luz } from '../src/world/visor/luz';
 
 const [dir = 'jefes', ...only] = process.argv.slice(2);
@@ -585,8 +586,14 @@ const DEMOS: Record<string, Demo> = {
     draw: (g) => {
       // El esqueleto caído se levanta: su caída al revés.
       const art = ART.esqueleto;
-      const u = Math.max(0, Math.min(0.999, 1 - a(g.t, 0.9, 0.9)));
-      const img = tinted(foeFrame(art, 'down', u, g.t), g.l, g.lk);
+      const up = a(g.t, 0.9, 0.9);
+      const u = Math.max(0, Math.min(0.999, 1 - up));
+      // Ya de pie, vuelve a respirar (`idle`), no se queda en el primer fotograma de la caída.
+      const img = tinted(
+        up >= 1 ? foeFrame(art, 'idle', 0, g.t) : foeFrame(art, 'down', u, g.t),
+        g.l,
+        g.lk,
+      );
       const feet = g.e.feet + 2 + (u > 0.9 ? 1 : 0);
       if (u < 0.5) shadow(g.b, MX, feet, 6);
       put(g.b, img, MX, feet, art.foot, img.h - 1, true);
@@ -625,6 +632,22 @@ const DEMOS: Record<string, Demo> = {
     },
   },
   // ---- La entrada y el final.
+  // ---- Un golpe de los héroes: el orbe del mago (para ver su luz, `LUCES=1`).
+  'heroe-orbe': {
+    quien: 'reina',
+    dur: 2.4,
+    shot: 0.7,
+    fx: (g) => {
+      const m = g.heroes[1]!;
+      const box = boxOf(g.boss);
+      const x1 = box.x - box.w / 2 + 4;
+      return [
+        { k: 'charge', x: m.x + 7, y: g.e.feet - 15, a: a(g.t, 0.2, 0.4) },
+        { k: 'bolt', what: 'orbe', x0: m.x + 7, x1, y: g.e.feet - 16, a: a(g.t, 0.55, 0.3) },
+        { k: 'impact', x: x1, y: g.e.feet - 16, a: a(g.t, 0.85, 0.35), big: true, magia: true },
+      ];
+    },
+  },
   entrada: {
     quien: 'bestia',
     dur: 2.4,
@@ -704,6 +727,9 @@ Gente.prototype.draw = function (this: Gente, c: Parameters<Gente['draw']>[0]) {
   demo.draw?.(g);
   cur.fx = demo.fx(g);
   drawFxScene(b, cur.fx, l);
+  // La luz de lo que brilla (`luces.ts`; en el juego, con Beta).
+  if (LUCES)
+    iluminar(b, demo.hide ? g.heroes : [...g.heroes, boss], lucesDe(cur.fx), e.feet, l.night);
 };
 const overlay0 = Gente.prototype.overlay;
 Gente.prototype.overlay = function (this: Gente, c: Parameters<Gente['overlay']>[0]) {
@@ -713,6 +739,7 @@ Gente.prototype.overlay = function (this: Gente, c: Parameters<Gente['overlay']>
 
 const FPS = 12;
 const HORA = process.env.HORA;
+const LUCES = !!process.env.LUCES;
 for (const [id, demo] of Object.entries(DEMOS)) {
   if (only.length && !only.includes(id)) continue;
   const sitio =

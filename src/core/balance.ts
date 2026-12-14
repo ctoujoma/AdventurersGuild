@@ -372,6 +372,48 @@ export const RAID_FALL_DEATH = 0.033;
  * jefes v2 (T2.2) para las mismas bajas que sin Beta en la rejilla de `--modo bajas`.
  */
 export const FIGHT_DEATH = [0, 0.025, 0.355, 0.457] as const;
+/**
+ * Los encargos con el motor (T4.2: CB1 y U2; solo con Beta). Un encargo son pruebas del camino
+ * (los desafíos de Trampas, Arcano y Supervivencia, con su tirada de siempre) más la pelea (el de
+ * Combate, con la fuerza que pide; ver `core/poder.ts`). Sin desafío de Combate solo hay pelea si
+ * algo sale mal («les pillaron»). Las pruebas preparan la pelea:
+ *
+ * - Trampas: bien, pegan primero; mal, una trampa (`trampaHp` de vida, el Bloqueo para su parte) o
+ *   la alarma (un enemigo más y `alarma` más de fuerza), mitad y mitad.
+ * - Supervivencia: mal, llegan cansados (`cansadoHp` de vida menos).
+ * - Arcano: bien, descubren el giro (no endurece la pelea); mal, el enemigo empieza protegido
+ *   (`arcanoDef` de defensa), salvo que alguien lleve Amparo.
+ * - Emboscada del viaje (`emboscada`, por peligro): el explorador y la Alerta, cada uno a su vez,
+ *   la ven venir la mitad de las veces (`SCOUT_AMBUSH`); si no, el enemigo pega primero.
+ *
+ * El resultado: si pierden, fracaso (desastre si además les pillaron en una emboscada, como en la
+ * tirada; parcial si lo suyo no era la pelea y la prueba principal salió); si ganan (o no hay
+ * pelea), éxito si salen todas las pruebas y parcial si no; brillante, si además las pruebas eran fáciles (como
+ * en la tirada: de media, más del 80 %) y, si hubo pelea, nadie cae y acaban con más de
+ * `brillanteHp` de vida de media. La baja, solo de quien cae (CB5): `QUEST_DEATH` por el peligro,
+ * por lo brutal del golpe (`deathOdds`), calibrada con `npm run sim -- --beta` para unas bajas
+ * parecidas a las de la tirada (en lo difícil, una cada 15–20 encargos).
+ */
+export const PRUEBA = {
+  trampaHp: 0.15,
+  cansadoHp: 0.1,
+  arcanoDef: 3,
+  pillados: 0.6,
+  alarma: 0.25,
+  emboscada: [0.02, 0.06, 0.12, 0.2],
+  brillanteHp: 0.6,
+} as const;
+export const QUEST_DEATH = [0.03, 0.1, 0.25, 0.4] as const;
+/**
+ * El tablón pone la pelea de los encargos (el desafío de Combate, con Beta) a esta parte del poder
+ * de casa (`homeFight`): «a su medida» se gana algo más de la mitad, como contra los jefes (T2.2).
+ */
+export const PELEA_MEDIDA = 0.92;
+/**
+ * De lo que pierden en la pelea de un encargo, la parte que se traen a casa (el resto se pasa al
+ * recobrar el aliento, como `EXP_FIGHT_WEAR`). Quien cae vuelve grave igual.
+ */
+export const QUEST_FIGHT_WEAR = 0.5;
 /** Lo que pierde de fama el gremio si se llevan algo o si es un saqueo (asalto por grados). */
 export const RAID_SOME_REP = 1;
 export const RAID_SACK_REP = 3;

@@ -928,7 +928,7 @@ export function HeroCard({
                 </h4>
               )}
               <div class={`skills ${beta ? 'is-small' : ''}`}>
-                {SKILLS.map((s) => (
+                {(beta ? SKILLS.filter((s) => s !== 'Combate') : SKILLS).map((s) => (
                   <span key={s} class="skill">
                     <span>{s}</span>
                     <b>{skill(m, s)}</b>

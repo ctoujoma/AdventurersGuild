@@ -5,7 +5,7 @@
 import { hurt } from './health';
 import { GEAR } from '../data/items';
 import { CARAVAN_EXPIRES, CARAVAN_PAY, FEAR_DAYS, QUIET_AFTER, rankIndex } from './balance';
-import { generateQuest, homePower } from './generate';
+import { generateQuest, homeFight, homePower } from './generate';
 import { placeMsg } from '../data/places';
 import { activeChain, chainDef } from './chains';
 import type { DawnEvent, GameState, Hero, PendingEvent, Quest, Rarity } from './model';
@@ -69,7 +69,8 @@ export function caravanQuest(s: GameState, rng: Rng): Quest {
     `i${s.uid++}`,
     s.mode === 'libre',
     'Recuperar',
-    homePower(s.heroes),
+    homePower(s.heroes, s.fac),
+    homeFight(s.heroes, s.fac),
   );
   const carga = msg(`sucesos.caravana.cargas.${rng.int(0, CARGOS - 1)}`);
   return {

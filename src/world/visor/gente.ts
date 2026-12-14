@@ -24,6 +24,8 @@ import { Rng } from '../../core/rng';
 import { WEAPONS, type WeaponId } from '../weapons';
 import type { Ctx } from './ctx';
 import { pack, tintColor, unpack } from './luz';
+import { isBeta } from '../../core/motor/beta';
+import { iluminar, lucesDe } from './luces';
 import { BLOOD, drawFxGlow, drawFxScene, furOf, type Fx } from './vfx';
 import type { MarchNow } from './marcha';
 import type { Encuadre } from './encuadre';
@@ -32,6 +34,7 @@ import { t } from '../../textos';
 import { hash } from './tonos';
 import { drawEscondidos, hiding } from './sucesos';
 import { scriptOf, stubScript, type Act, type Script, type Track } from './replay';
+import { CORRE, ENTRE, GOLPE, HUECO as HUECO_PASOS, type Linea } from '../../core/filas';
 import type { Spr } from './vfx-jefes';
 import { asoma } from './vfx-jefes';
 import {
@@ -159,6 +162,8 @@ export class Gente {
   private sparks: { x: number; y: number; big: boolean }[] = [];
   /** Los efectos de este fotograma (`vfx.ts`) y el temblor de los grandes (px, arriba o abajo). */
   private fx: Fx[] = [];
+  /** Los que pelean, tal como se pegaron (para la luz de los efectos, con Beta). */
+  private sprs: Spr[] = [];
   shake = 0;
   /** Dónde está cada uno en el último fotograma de pelea (null: caído o fuera). */
   cajas: { heroes: (Caja | null)[]; foes: (Caja | null)[] } = { heroes: [], foes: [] };
@@ -174,6 +179,7 @@ export class Gente {
     this.pops = [];
     this.sparks = [];
     this.fx = [];
+    this.sprs = [];
     this.shake = 0;
     // La pelea en directo (T3.4): quien la pinta dice por dónde va.
     if (c.m.vivo) {
@@ -474,9 +480,37 @@ export class Gente {
     // Posiciones: el grupo a un lado, los enemigos al otro, de cara (`coloca`).
     const pos = coloca(e, m, foes, n);
     const lead = pos.lead;
-    const heroX = (i: number) => lead - dir * i * (GAP + 2);
-    const foeXs = entra ? pos.xs.map((x) => x + dir * entra) : pos.xs;
-    const yOf = (j: number) => pos.ys[j]!;
+    // Con las dos líneas (T4.4): cada uno en su sitio, lo que haya avanzado y sus viajes (sale,
+    // pega y vuelve). Los caídos se quedan donde cayeron.
+    const fil = pos.filas;
+    const cuando = (tr: Track | undefined) => Math.min(ct, tr ? fallOf(tr) : ct);
+    const heroBase = (i: number) =>
+      fil
+        ? avance(sc.heroes[i], cuando(sc.heroes[i]), fil.hx[i]!, fil.hAdv[i]!, dir, fil.paso)
+        : lead - dir * i * (GAP + 2);
+    const foeBase = (j: number) =>
+      fil
+        ? avance(sc.foes[j], cuando(sc.foes[j]), fil.xs[j]!, fil.fAdv[j]!, -dir, fil.paso)
+        : pos.xs[j]!;
+    const heroMv = crew.map((_, i) =>
+      fil
+        ? sitioDe(sc.heroes[i], cuando(sc.heroes[i]), heroBase(i), (j) =>
+            foes[j] ? foeBase(j) - dir * (bulto(foes[j]!).cara + HH + 1) : heroBase(i),
+          )
+        : { x: heroBase(i), d: 0 },
+    );
+    const foeMv = foes.map((f, j) =>
+      fil
+        ? sitioDe(sc.foes[j], cuando(sc.foes[j]), foeBase(j), (i) =>
+            i < n ? heroBase(i) + dir * (HH + bulto(f).cara + 1) : foeBase(j),
+          )
+        : { x: foeBase(j), d: 0 },
+    );
+    const heroX = (i: number) => heroMv[i]?.x ?? heroBase(i);
+    const heroY = (i: number) => (fil ? (fil.hy[i] ?? 0) : 0);
+    const foeXs = foeMv.map((mv) => (entra ? mv.x + dir * entra : mv.x));
+    // Al ir y volver, el enemigo va algo más cerca de la cámara (no pisa a los suyos).
+    const yOf = (j: number) => pos.ys[j]! + (foeMv[j]?.fase ? 2 : 0);
     // Lo que va en el suelo, bajo la gente (la telegrafía de T3.3).
     c.m.suelo?.(b);
     // De atrás adelante (y los caídos, debajo).
@@ -535,6 +569,21 @@ export class Gente {
       else if (act) pose = p < 0.3 ? 'windup' : p < (breathes ? 0.86 : 0.58) ? 'strike' : 'idle';
       else if (roar >= 0 && roar < 1.2) pose = 'windup';
       else pose = Math.floor(t * 2 + j) % 2 ? 'idle2' : 'idle';
+      // De viaje (T4.4): anda a la ida y a la vuelta (la carga, lanzada); el golpe, con su gesto.
+      const mvF = foeMv[j]!;
+      const anda =
+        !down &&
+        !struck &&
+        (mvF.fase === 'ida' ? !act : mvF.fase === 'vuelta' && (!act || p >= 0.58));
+      if (anda)
+        pose =
+          mvF.charge && mvF.fase === 'ida'
+            ? 'strike'
+            : Math.floor(mvF.d / 3) % 2
+              ? 'walk1'
+              : 'walk2';
+      // De cara a los héroes; volviendo, de espaldas.
+      const cara = anda && mvF.fase === 'vuelta' ? dir < 0 : dir > 0;
       // Un respiro en el impacto (el golpe pesa): la carrera de la pose se para un instante.
       const ph = p > 0.32 && p < 0.37 ? 0.32 : p > 0.37 ? p - 0.05 * (1 - (p - 0.37) / 0.63) : p;
       const u =
@@ -564,7 +613,9 @@ export class Gente {
                     : Math.max(0, 1 - (p - 0.5) / 0.3)),
           )
         : 0;
-      const x = foeXs[j]! + back - dir * (f.seq?.strike ? dash : act ? lunge(p) : 0);
+      const x = mvF.fase
+        ? foeXs[j]! + back
+        : foeXs[j]! + back - dir * (f.seq?.strike ? dash : act ? lunge(p) : 0);
       if (!down) shadow(b, x, feet, f.big ? 10 : 6);
       const fy = img.h - 1;
       // En directo, el jefe grande parpadea menos (el blanco se comía el dibujo).
@@ -577,10 +628,13 @@ export class Gente {
       if (sinks > 0) {
         asoma(b, img, x, feet + 1, f.foot, fy, dir > 0, hundido(sinks));
         this.fx.push(...hundeFx(x, feet, sinks, 41));
-      } else
-        put(b, img, x, feet + (down ? 1 : 0), f.foot, fy, dir > 0, hitFlash ? white : undefined);
+      } else {
+        put(b, img, x, feet + (down ? 1 : 0), f.foot, fy, cara, hitFlash ? white : undefined);
+        // Para la luz de los efectos (con Beta); el Rey que se hunde, no (lo tapa el agua).
+        this.sprs.push({ img, x, feet: feet + (down ? 1 : 0), fx: f.foot, fy, left: cara });
+      }
       if (!down) {
-        sprs[j] = { img, x, feet, fx: f.foot, fy, left: dir > 0 };
+        sprs[j] = { img, x, feet, fx: f.foot, fy, left: cara };
         cajas.foes[j] = {
           x,
           feet,
@@ -603,12 +657,12 @@ export class Gente {
         putRot(
           b,
           wp.img,
-          x - dir * (hd.x - 9),
+          x + (cara ? -1 : 1) * (hd.x - 9),
           feet - FEET_Y + hd.y,
           wp.px,
           wp.py,
           f.hand.weapon === 'arco' ? 0 : SWING[fp],
-          dir > 0,
+          cara,
           (col) => tintColor(col, l),
         );
       }
@@ -714,31 +768,35 @@ export class Gente {
     }
     // El grupo, de atrás adelante.
     const heroSprs: (Spr | null)[] = crew.map(() => null);
-    for (let i = n - 1; i >= 0; i--) {
+    // (Los de más al fondo, antes.)
+    const horder = crew.map((_, i) => i).sort((a, z) => heroY(a) - heroY(z) || z - a);
+    for (const i of horder) {
       const h = crew[i]!;
       const tr = sc.heroes[i];
       const x0 = heroX(i);
+      const hf = e.feet + heroY(i);
+      const mvH = heroMv[i]!;
       // En directo: llegan andando (la entrada) o, perdida, se retiran los que siguen en pie.
       if (vivo && (entra || (retreat > 0 && !heroDown(i)))) {
         const away = retreat > 0;
         const spr = heroSprites(h.look, h.marks);
         const f = ((Math.floor(t * (away ? 9 : 8) + i * 3) % 8) + 8) % 8;
         const x = away ? x0 - dir * Math.round(retreat * PASO * 1.5) : x0;
-        shadow(b, x, e.feet, 5);
-        put(b, tinted(spr.walk[f]!, l, lk), x, e.feet, 9, FEET_Y, away ? dir > 0 : dir < 0);
+        shadow(b, x, hf, 5);
+        put(b, tinted(spr.walk[f]!, l, lk), x, hf, 9, FEET_Y, away ? dir > 0 : dir < 0);
         continue;
       }
       // Caído en la pelea: tumbado en el suelo, de espaldas a los enemigos.
       if (tr && heroDown(i)) {
         const img = tinted(fightSprites(h.look, h.marks).ready, l, lk);
-        putRot(b, img, x0, e.feet - 4, 9, FEET_Y - 9, dir > 0 ? -90 : 90, dir < 0);
+        putRot(b, img, x0, hf - 4, 9, FEET_Y - 9, dir > 0 ? -90 : 90, dir < 0);
         continue;
       }
       // Ganada: de frente con los brazos en alto, cada uno a su ritmo, dando saltitos.
       if (end !== undefined && end > 0.12 + i * 0.06) {
         const hop = Math.round(Math.abs(Math.sin(c.time * 7 + i * 1.9)) * 3);
-        shadow(b, x0, e.feet, hop > 1 ? 4 : 5);
-        put(b, tinted(heroSprites(h.look, h.marks).cheer, l, lk), x0, e.feet - hop, 9, FEET_Y);
+        shadow(b, x0, hf, hop > 1 ? 4 : 5);
+        put(b, tinted(heroSprites(h.look, h.marks).cheer, l, lk), x0, hf - hop, 9, FEET_Y);
         continue;
       }
       const act = end === undefined ? heroActs[i] : null;
@@ -758,22 +816,23 @@ export class Gente {
       const taken = tr && end === undefined ? takenOf(tr) : [];
       const hitNow = taken.find(({ x, p: q }) => !x.heal && !x.miss && q < 0.62);
       const struck = !!hitNow;
-      const x = x0 + dir * (act && !heal ? lunge(p) : 0) - (struck ? dir * 2 : 0);
-      shadow(b, x, e.feet, 5);
+      // De viaje (T4.4): anda a la ida y a la vuelta (de espaldas); el golpe, con su gesto.
+      const anda = mvH.fase === 'ida' ? !act : mvH.fase === 'vuelta' && (!act || p >= 0.58);
+      const izq = anda && mvH.fase === 'vuelta' ? dir > 0 : dir < 0;
+      const x = mvH.fase
+        ? x0 - (struck ? dir * 2 : 0)
+        : x0 + dir * (act && !heal ? lunge(p) : 0) - (struck ? dir * 2 : 0);
+      shadow(b, x, hf, 5);
       const poses = fightSprites(h.look, h.marks);
-      const himg = tinted(poses[pose], l, lk);
-      heroSprs[i] = { img: himg, x, feet: e.feet, fx: 9, fy: FEET_Y, left: dir < 0 };
-      cajas.heroes[i] = { x: x0, feet: e.feet, top: e.feet - FEET_Y + 4, half: 6 };
-      put(
-        b,
-        himg,
-        x,
-        e.feet,
-        9,
-        FEET_Y,
-        dir < 0,
-        struck && hitNow!.p < 0.44 && flash ? white : undefined,
+      const himg = tinted(
+        anda ? heroSprites(h.look, h.marks).walk[Math.floor(mvH.d / 2) % 8]! : poses[pose],
+        l,
+        lk,
       );
+      heroSprs[i] = { img: himg, x, feet: hf, fx: 9, fy: FEET_Y, left: izq };
+      cajas.heroes[i] = { x: x0, feet: hf, top: hf - FEET_Y + 4, half: 6 };
+      put(b, himg, x, hf, 9, FEET_Y, izq, struck && hitNow!.p < 0.44 && flash ? white : undefined);
+      this.sprs.push({ img: himg, x, feet: hf, fx: 9, fy: FEET_Y, left: izq });
       const wid = MAIN[h.crew.cls] ?? 'espada';
       // Lo que lleva su golpe hasta el enemigo: la flecha y el orbe vuelan; el resto, un tajo.
       // La cura: una luz que va al herido.
@@ -784,7 +843,7 @@ export class Gente {
           what: 'luz',
           x0: x + dir * 4,
           x1: heroX(to),
-          y: e.feet - 16,
+          y: hf - 16,
           a: (p - 0.1) / 0.3,
         });
       } else if (act) {
@@ -793,9 +852,9 @@ export class Gente {
         if (tf) {
           const fxX = foeXs[tj]!;
           const near = fxX - dir * Math.round(tf.span / 2);
-          const y = e.feet - Math.min(14, tf.chest + 2);
+          const y = hf - Math.min(14, tf.chest + 2);
           if (wid === 'baston')
-            this.fx.push({ k: 'charge', x: x - dir * 7, y: e.feet - 15, a: (p - 0.04) / 0.2 });
+            this.fx.push({ k: 'charge', x: x - dir * 7, y: hf - 15, a: (p - 0.04) / 0.2 });
           if (wid === 'arco' || wid === 'baston')
             this.fx.push({
               k: 'bolt',
@@ -809,7 +868,7 @@ export class Gente {
             this.fx.push({
               k: 'slash',
               x: near - dir * 7,
-              y: e.feet - tf.chest,
+              y: hf - tf.chest,
               dir,
               a: (p - 0.27) / 0.13,
               big: wid === 'maza' || act.a.kind === 'habilidad',
@@ -818,17 +877,19 @@ export class Gente {
       }
       const wp = WEAPONS[wid];
       const hd = HAND[pose];
-      putRot(
-        b,
-        wp.img,
-        x + dir * (hd.x - 9),
-        e.feet - FEET_Y + hd.y,
-        wp.px,
-        wp.py,
-        wid === 'arco' ? 0 : SWING[pose],
-        dir < 0,
-        (col) => tintColor(col, l),
-      );
+      // (Andando, sin el arma en la mano: como por el camino.)
+      if (!anda)
+        putRot(
+          b,
+          wp.img,
+          x + dir * (hd.x - 9),
+          hf - FEET_Y + hd.y,
+          wp.px,
+          wp.py,
+          wid === 'arco' ? 0 : SWING[pose],
+          dir < 0,
+          (col) => tintColor(col, l),
+        );
       if (struck) {
         const q = hitNow!.p;
         // Las bestias arañan (el jabalí embiste: choque fuerte y tiembla); el resto, un golpe.
@@ -837,31 +898,31 @@ export class Gente {
         const big = ram || !!hitNow!.x.big;
         if (big && q < 0.4) this.shake = Math.floor(t * 40) % 2 ? 1 : -1;
         if (by && !big && (by.kind === 'bestia' || by.kind === 'alimana') && !by.big)
-          this.fx.push({ k: 'claw', x: x + dir * 2, y: e.feet - 14, dir, a: (q - 0.32) / 0.4 });
+          this.fx.push({ k: 'claw', x: x + dir * 2, y: hf - 14, dir, a: (q - 0.32) / 0.4 });
         else
           this.fx.push({
             k: 'impact',
             x: x + dir * 4,
-            y: e.feet - 14,
+            y: hf - 14,
             a: (q - 0.32) / (big ? 0.18 : 0.14),
             big,
           });
         this.fx.push({
           k: 'dust',
           x: x - dir * 2,
-          y: e.feet,
+          y: hf,
           a: (q - 0.32) / 0.4,
           w: big ? 9 : 5,
         });
       }
       // Lo que le quitan (en rojo) y lo que le curan (en verde, con su +).
       taken.forEach(({ x: hit, p: q }, k) => {
-        if (hit.miss) return this.pops.push(missPop(hit.miss, x0, e.feet - 30 - k * 7, q));
+        if (hit.miss) return this.pops.push(missPop(hit.miss, x0, hf - 30 - k * 7, q));
         if (!hit.amount) return;
         this.pops.push({
           text: hit.heal ? `+${hit.amount}` : String(hit.amount),
           x: x0,
-          y: e.feet - 30 - k * 7,
+          y: hf - 30 - k * 7,
           u: (q - 0.32) / 0.68,
           color: hit.heal ? '#63c74d' : '#f6757a',
         });
@@ -885,6 +946,8 @@ export class Gente {
     }
     this.cajas = cajas;
     drawFxScene(b, this.fx, l);
+    // Con Beta, lo que brilla alumbra: el perfil de los que lo miran, su relieve y el suelo.
+    if (isBeta()) iluminar(b, this.sprs, lucesDe(this.fx), e.feet, l.night);
   }
 
   /** Lo que va por encima de todo (y de la luz): destellos y cifras. */
@@ -971,9 +1034,14 @@ export function coloca(
   m: MarchNow,
   foes: readonly FoeArt[],
   n: number,
-): { lead: number; xs: number[]; ys: number[]; cabe: boolean } {
+): { lead: number; xs: number[]; ys: number[]; cabe: boolean; filas?: EnFilas } {
   const dir = m.home ? -1 : 1;
   const vivo = m.vivo;
+  // Con las dos líneas del motor (T4.4): cada uno en la suya, con el hueco en medio.
+  if (vivo?.filas && conFilas(vivo.script)) {
+    const f = enFilas(e, vivo.script, foes, n, vivo.atras, vivo.filas, dir);
+    return { lead: f.hx[0] ?? Math.round(e.w / 2), xs: f.xs, ys: f.ys, cabe: f.cabe, filas: f };
+  }
   let lead = Math.round(e.w / 2 - dir * 8);
   const heroX = (i: number) => lead - dir * i * (GAP + 2);
   /** Cuánto se sale por su lado lo más lejano (px; 0 o menos, cabe); `half`: lo que ocupa detrás. */
@@ -1030,6 +1098,172 @@ export function coloca(
   }
   if (over(foeXs, (f) => Math.ceil(f.span / 2)) > 0) cabe = false;
   return { lead, xs: foeXs, ys: foes.map((_, j) => depth(j)), cabe };
+}
+
+/** Si el guion trae las líneas del motor (T4.4). */
+export const conFilas = (sc: Script): boolean =>
+  sc.heroes.some((t) => t.row !== undefined) || sc.foes.some((t) => t.row !== undefined);
+
+/** Medio ancho de un héroe (lo que se ve). */
+const HH = 6;
+/** Lo que se deja libre a cada lado del cuadro (px de la escena). */
+const MARGEN = 5;
+
+/** Dónde va cada uno con las dos líneas (T4.4), en px del encuadre. */
+export interface EnFilas {
+  /** Los héroes: x de los pies y cuánto más al fondo (−) o más cerca (+). */
+  hx: number[];
+  hy: number[];
+  xs: number[];
+  ys: number[];
+  /** Lo que avanza cada uno si pasa a la línea de delante (px; 0, ya va delante). */
+  hAdv: number[];
+  fAdv: number[];
+  cabe: boolean;
+  /** Px de la escena por paso. */
+  paso: number;
+}
+
+/**
+ * Escalonados dentro de una línea de héroes (adelante, atrás y de lado; nunca en fila ni en
+ * montón): (dx, dy) de cada uno, de delante atrás (maquetas de la distribución).
+ */
+function escalon(n: number): [number, number][] {
+  if (n <= 1) return [[0, 0]];
+  if (n === 2)
+    return [
+      [6, -4],
+      [-6, 4],
+    ];
+  if (n === 3)
+    return [
+      [10, -5],
+      [-3, 4],
+      [-16, -3],
+    ];
+  const base: [number, number][] = [
+    [12, -5],
+    [2, 4],
+    [-8, -3],
+    [-18, 5],
+  ];
+  // Más de cuatro (sin tope; R5): los que sobran, una vuelta más atrás.
+  return Array.from({ length: n }, (_, k) => {
+    const [dx, dy] = base[k % 4]!;
+    return [dx - 6 * Math.floor(k / 4), dy + 2 * Math.floor(k / 4)];
+  });
+}
+
+/**
+ * Las dos líneas de cada bando en directo (T4.4; maquetas aprobadas de la distribución): el hueco
+ * de `HUECO` pasos entre los cuerpos de las dos primeras líneas; la segunda de los héroes, `ENTRE`
+ * pasos detrás; la de los enemigos, justo tras la primera. Dentro de cada línea, escalonados. La
+ * cámara centra el conjunto; `cabe`, si entra con su margen (si no, se aleja).
+ */
+export function enFilas(
+  e: Encuadre,
+  sc: Script,
+  foes: readonly FoeArt[],
+  n: number,
+  atras: readonly boolean[],
+  op: { paso: number; movil: boolean },
+  dir: number,
+): EnFilas {
+  const P = op.paso;
+  const G = HUECO_PASOS * P;
+  const rowH = (i: number): Linea => sc.heroes[i]?.row ?? 0;
+  const rowF = (j: number): Linea => sc.foes[j]?.row ?? (atras[j] ? 1 : 0);
+  // En px desde el centro del hueco (los héroes, en negativo); luego, al encuadre.
+  const hx: number[] = [];
+  const hy: number[] = [];
+  const hAdv: number[] = [];
+  for (const L of [0, 1] as const) {
+    const ids = Array.from({ length: n }, (_, i) => i).filter((i) => rowH(i) === L);
+    const lay = escalon(ids.length);
+    ids.forEach((i, k) => {
+      const [dx, dy] = lay[k]!;
+      hx[i] = -(G / 2 + HH) - L * ENTRE * P + Math.round(dx * (op.movil ? 0.8 : 1));
+      hy[i] = dy;
+      hAdv[i] = L * ENTRE * P;
+    });
+  }
+  const xs: number[] = [];
+  const ys: number[] = [];
+  const fAdv: number[] = [];
+  const DY = [-4, 4, -1, 3];
+  let far = G / 2;
+  for (const L of [0, 1] as const) {
+    const ids = foes.map((_, j) => j).filter((j) => rowF(j) === L);
+    const start = L === 0 ? G / 2 : far + (op.movil ? 4 : 7);
+    let edge = start;
+    ids.forEach((j, k) => {
+      const bt = bulto(foes[j]!);
+      const w = bt.cara + bt.espalda;
+      const x = k === 0 ? start + bt.cara : edge - Math.round(w * 0.35) + bt.cara;
+      xs[j] = x;
+      ys[j] = (L === 1 ? -3 : 0) + (ids.length === 1 ? 0 : DY[k % DY.length]!);
+      fAdv[j] = start - G / 2;
+      edge = x + bt.espalda;
+      far = Math.max(far, edge);
+    });
+  }
+  const l = n ? Math.min(...hx.map((x) => x - HH - 2)) : -G / 2;
+  const r = far;
+  const c0 = (l + r) / 2;
+  const at = (x: number) => Math.round(e.w / 2 + dir * (x - c0));
+  return {
+    hx: hx.map(at),
+    hy,
+    xs: xs.map(at),
+    ys,
+    hAdv,
+    fAdv,
+    cabe: r - l + 2 * MARGEN <= e.w,
+    paso: P,
+  };
+}
+
+/**
+ * Dónde está ahora uno con las dos líneas (T4.4): en su sitio o avanzando a la línea de delante
+ * (andando, si la suya se vació). `home`: su sitio; `adv`: lo que avanza (px, hacia el otro bando,
+ * `toward`).
+ */
+function avance(
+  tr: Track | undefined,
+  ct: number,
+  home: number,
+  adv: number,
+  toward: number,
+  paso: number,
+): number {
+  const ln = tr?.lines?.filter((l) => l.at <= ct).at(-1);
+  if (!ln || ln.row !== 0 || !adv) return home;
+  const dur = adv / (CORRE * paso);
+  return home + toward * Math.round(adv * Math.min(1, (ct - ln.at) / dur));
+}
+
+/** Dónde está de viaje (si lo está) quien tiene su sitio en `x` (ya con lo que haya avanzado). */
+function sitioDe(
+  tr: Track | undefined,
+  ct: number,
+  x: number,
+  dest: (to: number) => number,
+): { x: number; fase?: 'ida' | 'golpe' | 'vuelta'; charge?: boolean; d: number } {
+  const trip = tr?.trips?.filter((v) => v.at <= ct).at(-1);
+  if (!trip) return { x, d: 0 };
+  const s = ct - trip.at;
+  const end = trip.go + GOLPE + trip.back;
+  if (s >= end) return { x, d: 0 };
+  const to = dest(trip.to);
+  const k =
+    s < trip.go
+      ? s / Math.max(0.01, trip.go)
+      : s < trip.go + GOLPE
+        ? 1
+        : 1 - (s - trip.go - GOLPE) / Math.max(0.01, trip.back);
+  const fase = s < trip.go ? 'ida' : s < trip.go + GOLPE ? 'golpe' : 'vuelta';
+  const dx = Math.round((to - x) * k);
+  return { x: x + dx, fase, ...(trip.charge ? { charge: true } : {}), d: Math.abs(dx) };
 }
 
 /**

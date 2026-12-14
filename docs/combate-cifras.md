@@ -622,6 +622,22 @@ tirada tiene techo: cada desafío como mucho 95 %, así que un encargo de tres n
 Al revés que en los jefes, en la tirada tres guerreros son el peor trío: cuenta la habilidad de cada
 desafío (Trampas, Arcano…), no la pelea. Es la incoherencia de CB1.
 
+### Tablón con el motor (T4.2, con Beta)
+
+`npm run combate -- --beta --modo encargo --tabla encargo-tablon`: encargos de los 6 tipos «a su
+medida» de cada trío (pruebas del camino con `homePower` de los oficios; la pelea con `homeFight` ×
+`PELEA_MEDIDA`), resueltos de verdad (pruebas, pelea del motor e informe). «Sale bien»: éxito o
+brillante; «tirada de antes»: la probabilidad de la v1 de que salgan los tres desafíos.
+
+| a su medida (×1) | nv1 | nv5 | nv10 |
+| --- | ---: | ---: | ---: |
+| sale bien, sin equipo | 50 | 56 | 58 |
+| sale bien, con equipo | 49 | 54 | 57 |
+| no sale mal (sin / con equipo) | 82 / 81 | 80 / 81 | 82 / 83 |
+| tirada de antes (sin / con equipo) | 36 / 43 | 46 / 60 | 48 / 61 |
+
+Rampa (sin equipo, nv5): ×0,75 → 88 %, ×1 → 56 %, ×1,3 → 20 %.
+
 ## Dudas y notas
 
 - **Tope del atributo** (ver arriba): las tablas generales suben hasta `ATTR_MAX`, como `levelUp`;
