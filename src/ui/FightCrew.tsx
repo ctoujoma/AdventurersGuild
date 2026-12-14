@@ -46,6 +46,8 @@ export interface CrewCard {
   orden?: string;
   /** Su puesto es el primero (la chapa, dorada). */
   primero?: boolean;
+  /** En la pausa del principio (T4.4), la chapa dice su fila: la que ha cambiado, en verde. */
+  cambia?: boolean;
 }
 
 /** La tarjeta de una unidad del motor (lo demás, retrato y nota, lo pone cada pelea). */
@@ -84,6 +86,8 @@ interface Props {
   column?: boolean;
   /** Una nota encima (la repetición: «las habilidades las lanzó su IA»). */
   tag?: string;
+  /** La pausa del principio (T4.4): se coloca y se eligen blancos, pero sin botones aún. */
+  colocando?: boolean;
 }
 
 /** Un botón de la tarjeta: ataque o respuesta, con su recarga, su color y su estado. */
@@ -146,6 +150,7 @@ export function FightCrew({
   onPress,
   column,
   tag,
+  colocando,
 }: Props) {
   // En el móvil, la tarjeta elegida se ensancha (maquetas, duda 5).
   const wide = !!chosen && crew.some((h) => h.id === chosen && h.acts);
@@ -177,7 +182,10 @@ export function FightCrew({
               style={aimed ? { '--c': aimed.color } : undefined}
             >
               {h.orden && (
-                <span class={`tc-orden ${h.primero ? 'is-first' : ''}`} aria-hidden="true">
+                <span
+                  class={`tc-orden ${h.primero ? 'is-first' : ''} ${h.cambia ? 'is-cambia' : ''}`}
+                  aria-hidden="true"
+                >
                   {h.orden}
                 </span>
               )}
@@ -242,7 +250,7 @@ export function FightCrew({
                       key={a.kind}
                       a={a}
                       who={h.name}
-                      playing={playing && !h.down}
+                      playing={playing && !h.down && !colocando}
                       onClick={() => onAct?.(h.id, a)}
                     />
                   ))

@@ -251,3 +251,60 @@ kit:
   ataque: "· ataque"
   ataque_para: "· ataque · también para: {familias}"
   respuesta: "· respuesta · para: {familias}"
+# Las dos filas (T4.4, CB8; maquetas de F4, láminas a y b): la formación en la hoja de salida
+# (expediciones y encargos) y al empezar la pelea en directo. {nombre}: el héroe; {clase}: su clase;
+# {pct}: cuántos golpes menos da desde detrás (R1); {n}: cuántos caben por fila.
+formacion:
+  titulo: "Formación"
+  ayuda: "arrastra a cada uno a su fila"
+  # El botón de dos posiciones: la de serie (por la clase de cada uno) o la que pongas.
+  de_serie: "De serie"
+  personalizada: "Personalizada"
+  delante: "Delante"
+  detras: "Detrás"
+  delante_sub: "cuerpo a cuerpo y cargas"
+  detras_sub: "les llegan áreas y tiros"
+  # La raya de la derecha: por ahí vienen.
+  enemigos: "Enemigos"
+  libre: "libre"
+  suelta: "Suelta aquí"
+  # La línea de cada tarjeta.
+  tira: "{clase} · tira desde aquí"
+  cargas: "{clase} · le llegan las cargas"
+  cobarde: "Cobarde: siempre detrás"
+  sale: "↻ sale, pega y vuelve · −{pct} %"
+  # El aviso de lo que cambia al pasarlo a la otra fila.
+  aviso_titulo: "{nombre}, {fila, select, delante {delante} other {detrás}}"
+  aviso_detras_cerca: "Solo le llegan las áreas y los tiros. Sale, pega y vuelve: −{pct} % de golpes, y mientras está fuera le alcanzan las cargas."
+  aviso_detras_lejos: "Tira igual que desde delante, y solo le llegan las áreas y los tiros."
+  aviso_delante_cerca: "Pega a su ritmo, pero le llegan las cargas y el cuerpo a cuerpo."
+  aviso_delante_lejos: "Tira igual que desde atrás, pero le llegan las cargas y el cuerpo a cuerpo."
+  aviso_cobarde: "{nombre} es cobarde: va siempre detrás."
+  llena: "Ya hay {n} en esa fila."
+  serie_texto: "De serie: guerrero y pícaro delante; maga, explorador y clérigo detrás; el cobarde, siempre detrás. Un cuerpo a cuerpo detrás sale, pega y vuelve: está más a salvo, pero pega menos."
+  tope: "Hasta {n} por fila."
+  # Para el lector de pantalla: tocar una tarjeta la pasa a la otra fila.
+  pasar: "{nombre}, {fila, select, delante {delante} other {detrás}}. Tócalo para pasarlo a la otra fila."
+  # La etiqueta de las cartas de la pelea durante la pausa (la que cambia, con flecha).
+  cambia: "→ {fila, select, delante {Delante} other {Detrás}}"
+# La pausa al empezar una pelea en directo (T4.4, lámina b): colocar a cada uno y marcar a quién
+# ataca primero; empieza con «¡Listo!» o al acabar la cuenta. {s}: los segundos que quedan.
+pausa:
+  titulo: "Coloca a los tuyos"
+  texto: "Arrastra a cada héroe a su fila; toca a uno y luego a un enemigo para que vaya a por él primero. La pelea empieza cuando pulses «¡Listo!»; si no, en {s} s, tal como estén."
+  listo: "¡Listo!"
+  cuenta: "{s} s"
+  cuenta_aria: "La pelea empieza en {s} segundos"
+  # La nota de Fausto la primera vez (lo que va entre asteriscos, en negrita).
+  nota_titulo: "Antes de pelear"
+  nota: "La pelea empieza parada y tienes *30 segundos*. *Arrastra a cada uno a su fila*: delante les llegan el cuerpo a cuerpo y las cargas; detrás, solo los tiros y las áreas. *Toca a un héroe y luego a un enemigo* para que vaya a por él primero, como en la pelea. Cuando estés, *«¡Listo!»*."
+# La cámara de la pelea (T4.4, láminas c1 y c2): de serie encuadra a todos; zoom a mano.
+camara:
+  # {n}: el aumento ahora (×8).
+  a_mano: "×{n} · a mano"
+  automatica: "Cámara automática"
+  automatica_aria: "Volver a la cámara automática (encuadra a todos)"
+  # La pista de la primera pelea, con la nota de Fausto.
+  pista_titulo: "La cámara"
+  pista_raton: "Con la *rueda del ratón* te acercas y te alejas. Con zoom, *arrastra el suelo* para moverte; «Cámara automática» vuelve a encuadrar a todos."
+  pista_dedos: "Con *dos dedos* te acercas y te alejas. Con zoom, *arrastra el suelo* para moverte; «Cámara automática» vuelve a encuadrar a todos."
