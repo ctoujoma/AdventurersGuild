@@ -296,7 +296,14 @@ export type Action =
   /** Que sigan explorando (deshace el «que vuelvan» del jugador). */
   | { type: 'expOn'; id: string }
   /** El suceso que espera en una expedición: elegir una opción; o silenciarla. */
-  | { type: 'expChoose'; id: string; option: string }
+  /** `orders` y `filas`: la pelea jugada en directo («Jugar», T4.3) y la formación con que se jugó. */
+  | {
+      type: 'expChoose';
+      id: string;
+      option: string;
+      orders?: Order[];
+      filas?: Formacion;
+    }
   | { type: 'expMute'; id: string; on: boolean }
   /** Darle una poción a un héroe: de las de su expedición (`expId`) o de la alquimia. */
   | { type: 'drink'; heroId: string; expId?: string }
@@ -811,7 +818,7 @@ function reduceAction(state: GameState, action: Action): GameState {
     }
     case 'expChoose': {
       const s = structuredClone(state);
-      return chooseOption(s, action.id, action.option) ? s : state;
+      return chooseOption(s, action.id, action.option, action.orders, action.filas) ? s : state;
     }
     case 'drink': {
       const s = structuredClone(state);

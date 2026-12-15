@@ -39,6 +39,8 @@ declare const process: { argv: string[] };
 setBeta(process.argv.includes('--beta'));
 /** Los argumentos sin las opciones (`--…`). */
 const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+/** `--solo=<texto>`: solo las estrategias cuyo nombre lo contiene (p. ej. `--solo=normal`). */
+const solo = process.argv.find((a) => a.startsWith('--solo='))?.slice(7);
 
 interface Strategy {
   name: string;
@@ -140,7 +142,19 @@ function playDay(s: GameState, st: Strategy): GameState {
           bestP = p;
         }
       }
-      if (pick) s = reduce(s, { type: 'send', questId: q.id, heroIds: pick.map((h) => h.id) });
+      if (pick) {
+        SENT.n++;
+        SENT.heroes += pick.length;
+        SENT.p += bestP;
+        SENT.hp += pick.reduce((a, h) => a + (h.hp ?? 1), 0) / pick.length;
+        s = reduce(s, { type: 'send', questId: q.id, heroIds: pick.map((h) => h.id) });
+      }
+    }
+    for (const h of s.heroes) {
+      if (h.status !== 'ok' && h.status !== 'herido') continue;
+      SENT.days++;
+      if (h.status === 'herido') SENT.bed++;
+      else if ((h.hp ?? 1) < 0.5) SENT.light++;
     }
   }
   // Expediciones: con hueco, salen los que se quedan sin encargo (con raciones para unos días y
@@ -185,6 +199,9 @@ function playDay(s: GameState, st: Strategy): GameState {
   }
   return next;
 }
+
+/** Lo que se cuenta de los encargos mandados y de la gente en casa (para `--detalle`). */
+const SENT = { n: 0, heroes: 0, p: 0, hp: 0, days: 0, bed: 0, light: 0 };
 
 /** Raciones por héroe que lleva una expedición del simulador, y lo que se cuenta de ellas. */
 const EXP_RATIONS = 8;
@@ -341,7 +358,7 @@ const FREE_DAYS = Number(args[1] ?? 40);
 const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
 
 console.log(`Simulando ${N} partidas por estrategia…\n`);
-for (const st of STRATEGIES) {
+for (const st of STRATEGIES.filter((x) => !solo || x.name.includes(solo))) {
   let wins = 0;
   const lossDays: number[] = [];
   let broke = 0;
@@ -431,6 +448,11 @@ for (const st of STRATEGIES) {
   console.log(
     `  expediciones por partida ${(EXP.sent / N).toFixed(1)} · días fuera ${(EXP.days / Math.max(1, EXP.back)).toFixed(1)} · lejanía ${(EXP.far / Math.max(1, EXP.back)).toFixed(1)} días · muertos cada 100 héroes ${((100 * EXP.dead) / Math.max(1, EXP.heroes)).toFixed(1)} · parajes ${(EXP.sites / N).toFixed(1)} · fardos perdidos ${(EXP.lost / N).toFixed(2)} (recuperados ${(EXP.found / N).toFixed(2)}) por partida`,
   );
+  if (process.argv.includes('--detalle'))
+    console.log(
+      `  detalle: grupo medio ${(SENT.heroes / Math.max(1, SENT.n)).toFixed(2)} · estimación media ${((100 * SENT.p) / Math.max(1, SENT.n)).toFixed(0)} % · vida al salir ${((100 * SENT.hp) / Math.max(1, SENT.n)).toFixed(0)} % · en casa: en cama ${pct(SENT.bed, SENT.days)}, tocados ${pct(SENT.light, SENT.days)}`,
+    );
+  Object.assign(SENT, { n: 0, heroes: 0, p: 0, hp: 0, days: 0, bed: 0, light: 0 });
   Object.assign(EXP, {
     sent: 0,
     back: 0,

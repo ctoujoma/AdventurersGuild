@@ -22,12 +22,17 @@ export interface Rival {
   always?: number;
   /** Uno de los grandes del rumbo (se ve de lejos y espera; trae esbirros). Puede haber varios. */
   big?: true;
+  /**
+   * Con Beta (T4.3): cuántos salen en una emboscada grande (una pelea importante, que avisa). Solo
+   * los que van en grupo; el visor dibuja tantos como unidades.
+   */
+  emboscada?: number;
 }
 
 /** Los enemigos de cada rumbo, en el orden de `expediciones.enemigos.<rumbo>`. */
 const FOES: Record<Heading, readonly Rival[]> = {
   bosque: [
-    { engine: 'bestia', foe: 'lobos' },
+    { engine: 'bestia', foe: 'lobos', emboscada: 6 },
     { engine: 'jabali', foe: 'jabali_monte' },
     { engine: 'bestia', foe: 'oso' },
     { engine: 'bestia', foe: 'lobo_enorme', minion: 'lobo', big: true },
@@ -35,15 +40,15 @@ const FOES: Record<Heading, readonly Rival[]> = {
     { engine: 'jabali', foe: 'trol', minion: 'trasgo', big: true },
   ],
   sierra: [
-    { engine: 'bestia', foe: 'lobos_grises' },
-    { engine: 'bestia', foe: 'trasgos' },
+    { engine: 'bestia', foe: 'lobos_grises', emboscada: 6 },
+    { engine: 'bestia', foe: 'trasgos', emboscada: 6 },
     { engine: 'bestia', foe: 'oso_pardo' },
     { engine: 'jabali', foe: 'gigante', minion: 'trasgo', big: true },
   ],
   marismas: [
-    { engine: 'sierpe', foe: 'sanguijuelas' },
+    { engine: 'sierpe', foe: 'sanguijuelas', emboscada: 5 },
     { engine: 'ahogado', foe: 'ahogado_suelto' },
-    { engine: 'bestia', foe: 'contrabandistas' },
+    { engine: 'bestia', foe: 'contrabandistas', emboscada: 5 },
     { engine: 'sierpe', foe: 'culebra' },
     // El ahogado gigante (el grande de las marismas), con ahogados.
     { engine: 'ahogado', foe: 'ahogado_gigante', minion: 'ahogado', big: true },
@@ -51,8 +56,8 @@ const FOES: Record<Heading, readonly Rival[]> = {
     { engine: 'jabali', foe: 'trol_pantano', minion: 'trasgo', big: true },
   ],
   ruinas: [
-    { engine: 'ahogado', foe: 'esqueletos' },
-    { engine: 'bestia', foe: 'saqueadores' },
+    { engine: 'ahogado', foe: 'esqueletos', emboscada: 5 },
+    { engine: 'bestia', foe: 'saqueadores', emboscada: 5 },
     { engine: 'bestia', foe: 'ratas' },
     { engine: 'jabali', foe: 'golem', minion: 'esqueleto', big: true },
   ],

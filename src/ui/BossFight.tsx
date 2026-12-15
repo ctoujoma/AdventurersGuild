@@ -7,6 +7,7 @@ import { haptic } from '../platform/haptics';
 import { STEP, type CombatEvent, type CombatSetup, type Order } from '../core/combat';
 import { filaFija, type Fila, type Formacion, type Linea } from '../core/filas';
 import { engineFor, type CombatRun } from '../core/motor';
+import { isBeta } from '../core/motor/beta';
 import { alive } from '../core/fight';
 import { phaseMarks } from '../data/enemigos';
 import type { BossFight as Fight, GameState } from '../core/model';
@@ -1542,12 +1543,21 @@ export function BossWait({ boss, place, who, many, onWatch, onAuto, onLater }: W
             })}
           </p>
           <div class="event-options">
+            {/* Con Beta (T4.3, L11), las mismas palabras en todos los avisos. */}
             <button class="btn btn-gold" onClick={onWatch}>
-              <span>{t('paneles.bossfight.ver_la_pelea')}</span>
+              <span>
+                {t(isBeta() ? 'paneles.bossfight.jugar' : 'paneles.bossfight.ver_la_pelea')}
+              </span>
               <small>{t('paneles.bossfight.desde_el_principio')}</small>
             </button>
             <button class="btn btn-wood" onClick={onAuto}>
-              <span>{t('paneles.bossfight.que_se_las_apanen')}</span>
+              <span>
+                {t(
+                  isBeta()
+                    ? 'paneles.bossfight.auto_resolver'
+                    : 'paneles.bossfight.que_se_las_apanen',
+                )}
+              </span>
               <small>{t('paneles.bossfight.se_resuelve_sola_y')}</small>
             </button>
             <button class="btn btn-wood" onClick={onLater}>

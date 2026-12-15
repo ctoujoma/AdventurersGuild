@@ -5584,6 +5584,21 @@ button.trait[aria-pressed='true'] {
   height: 22px;
   accent-color: var(--orange);
 }
+/* La explicación de un ajuste, debajo de su nombre (T4.3). */
+.set-check.con-hint {
+  flex-shrink: 0;
+  align-items: flex-start;
+  padding: 8px 0;
+}
+.set-check.con-hint input {
+  margin-top: 1px;
+}
+.set-check .set-hint {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--t-s);
+  opacity: 0.75;
+}
 /* Letra grande: en paneles y fichas suben los cuatro tamaños (las barras se quedan igual). */
 .text-grande .panel,
 .text-grande .herocard,
@@ -10542,6 +10557,16 @@ div.item-count {
   margin: 0;
   font-family: var(--pixel);
   font-size: var(--t-l);
+}
+/* «Pelea importante» (T4.3, lámina d1): la chapa junto al título. */
+.exp-card-chip {
+  margin-left: 8px;
+  padding: 1px 6px;
+  vertical-align: middle;
+  font-family: var(--body, inherit);
+  font-size: var(--t-s);
+  background: var(--gold);
+  color: var(--ink);
 }
 .exp-card-text {
   margin: 0;
