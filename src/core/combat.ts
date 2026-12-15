@@ -32,6 +32,7 @@ import {
   lineasEnemigos,
   ritmoConViaje,
   type Linea,
+  conFila,
 } from './filas';
 import type { MoveId } from './movimientos';
 import { engineNuevo } from './motor/beta';
@@ -587,7 +588,8 @@ export function missionCombat(s: GameState, m: Mission, boss: BossKind): CombatS
     .map((id) => s.heroes.find((h) => h.id === id))
     .filter((h) => !!h && h.status !== 'muerto' && h.status !== 'desaparecido');
   const armed = equip(party as NonNullable<(typeof party)[number]>[], s.fac);
-  const heroes = armed.map((h) => heroUnit(h, { fac: s.fac, party: armed }));
+  // Cada uno en la fila con que salió (T4.4: la formación de esta salida).
+  const heroes = armed.map((h) => heroUnit(conFila(h, m.filas), { fac: s.fac, party: armed }));
   const seed = `pelea-${m.id}`;
   const setup = setupCombat(seed, boss, heroes, questFoes(boss, m.quest.challenges, seed));
   // Cada héroe entra con la vida que le queda (la que se guarda entre peleas).

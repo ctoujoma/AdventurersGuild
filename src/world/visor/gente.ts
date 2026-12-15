@@ -34,7 +34,7 @@ import { t } from '../../textos';
 import { hash } from './tonos';
 import { drawEscondidos, hiding } from './sucesos';
 import { scriptOf, stubScript, type Act, type Script, type Track } from './replay';
-import { CORRE, ENTRE, GOLPE, HUECO as HUECO_PASOS, type Linea } from '../../core/filas';
+import { CORRE, ENTRE, GOLPE, HUECO as HUECO_PASOS, POR_LINEA, type Linea } from '../../core/filas';
 import type { Spr } from './vfx-jefes';
 import { asoma } from './vfx-jefes';
 import {
@@ -1122,6 +1122,11 @@ export interface EnFilas {
   cabe: boolean;
   /** Px de la escena por paso. */
   paso: number;
+  /**
+   * Los huecos de cada línea de los héroes (`POR_LINEA`; [0], delante; [1], detrás): x de los pies
+   * y cuánto más al fondo o más cerca. Para la pausa del principio (colocar a cada uno).
+   */
+  huecos: { x: number; y: number }[][];
 }
 
 /**
@@ -1166,7 +1171,7 @@ export function enFilas(
   foes: readonly FoeArt[],
   n: number,
   atras: readonly boolean[],
-  op: { paso: number; movil: boolean },
+  op: { paso: number; movil: boolean; huecos?: boolean },
   dir: number,
 ): EnFilas {
   const P = op.paso;
@@ -1179,7 +1184,8 @@ export function enFilas(
   const hAdv: number[] = [];
   for (const L of [0, 1] as const) {
     const ids = Array.from({ length: n }, (_, i) => i).filter((i) => rowH(i) === L);
-    const lay = escalon(ids.length);
+    // En la pausa del principio, cada uno en su hueco (los de la línea llena).
+    const lay = escalon(op.huecos ? Math.max(POR_LINEA, ids.length) : ids.length);
     ids.forEach((i, k) => {
       const [dx, dy] = lay[k]!;
       hx[i] = -(G / 2 + HH) - L * ENTRE * P + Math.round(dx * (op.movil ? 0.8 : 1));
@@ -1187,6 +1193,13 @@ export function enFilas(
       hAdv[i] = L * ENTRE * P;
     });
   }
+  // Los huecos de cada línea (como si estuviera llena).
+  const huecos = ([0, 1] as const).map((L) =>
+    escalon(POR_LINEA).map(([dx, dy]) => ({
+      x: -(G / 2 + HH) - L * ENTRE * P + Math.round(dx * (op.movil ? 0.8 : 1)),
+      y: dy,
+    })),
+  );
   const xs: number[] = [];
   const ys: number[] = [];
   const fAdv: number[] = [];
@@ -1207,7 +1220,9 @@ export function enFilas(
       far = Math.max(far, edge);
     });
   }
-  const l = n ? Math.min(...hx.map((x) => x - HH - 2)) : -G / 2;
+  // En la pausa del principio, con los huecos de las dos líneas a la vista.
+  const izq = [...hx, ...(op.huecos ? huecos.flat().map((h) => h.x) : [])];
+  const l = izq.length ? Math.min(...izq.map((x) => x - HH - 2)) : -G / 2;
   const r = far;
   const c0 = (l + r) / 2;
   const at = (x: number) => Math.round(e.w / 2 + dir * (x - c0));
@@ -1220,6 +1235,7 @@ export function enFilas(
     fAdv,
     cabe: r - l + 2 * MARGEN <= e.w,
     paso: P,
+    huecos: huecos.map((hs) => hs.map((h) => ({ x: at(h.x), y: h.y }))),
   };
 }
 

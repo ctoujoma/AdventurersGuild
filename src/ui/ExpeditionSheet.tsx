@@ -26,6 +26,9 @@ import { listNames } from './text';
 import { t } from '../textos';
 import { SheetGrip } from './SheetGrip';
 import { guardNote, HeroPick, pickRank, Unguard } from './HeroPick';
+import { Formacion } from './Formacion';
+import type { Formacion as Filas } from '../core/filas';
+import { isBeta } from '../core/motor/beta';
 
 interface Props {
   game: GameState;
@@ -38,6 +41,8 @@ interface Props {
     rations: number,
     unguard: boolean,
     potions: number,
+    /** La formación de esta salida (T4.4, con Beta; sin ella, la de serie). */
+    filas?: Filas,
   ) => void;
   /** Darle a alguien una poción de la alquimia antes de salir. */
   onDrink: (heroId: string) => void;
@@ -64,6 +69,7 @@ export function ExpeditionSheet({ game, start, onClose, onSend, onDrink }: Props
   const unguard = party.some((h) => h.guard);
   const potMax = potionsMax(game);
   const [potions, setPotions] = useState(0);
+  const [filas, setFilas] = useState<Filas | undefined>(undefined);
   const blocked = canExpedition(game, heading, sel, rations, unguard, potions);
   const days = daysOut(n, rations);
   // Como en los encargos: los libres, los de guardia (se les puede llevar) y quien no está.
@@ -252,6 +258,9 @@ export function ExpeditionSheet({ game, start, onClose, onSend, onDrink }: Props
                 ))}
             </div>
           )}
+          {isBeta() && party.length > 0 && (
+            <Formacion heroes={party} fac={game.fac} value={filas} onChange={setFilas} />
+          )}
           {sel.length >= cap && cap < 4 && (
             <p class="tiny">{t('expediciones.expeditionsheet.tope', { n: cap })}</p>
           )}
@@ -270,7 +279,9 @@ export function ExpeditionSheet({ game, start, onClose, onSend, onDrink }: Props
           class="btn btn-gold qs-send"
           {...apagado(sel.length > 0 && blocked)}
           disabled={!sel.length || !!blocked}
-          onClick={() => onSend(heading, sel, rations, unguard, potions)}
+          onClick={() =>
+            onSend(heading, sel, rations, unguard, potions, isBeta() ? filas : undefined)
+          }
         >
           <Icon name="pasos" size={16} />
           {sel.length

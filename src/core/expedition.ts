@@ -7,7 +7,7 @@
  * Corren por horas de juego: cada hora tira con su propia semilla, así que pasa lo mismo con el
  * juego abierto que cerrado (`away.ts` pasa por `endDay`, que las pone al día).
  */
-import type { Fila } from './filas';
+import { conFila, soloDelGrupo, type Formacion } from './filas';
 import { healthOf, hpOf, setHp, woundChip } from './health';
 import {
   CLERIC_SAVE,
@@ -760,15 +760,11 @@ export function battleSetup(
   guardian = false,
   roll = 0.5,
   many?: number,
-  filas?: Readonly<Record<string, Fila>>,
 ): CombatSetup {
   const up = standing(e, s);
   const party = [...up, ...(e.guest ? [e.guest] : [])];
   const armed = equip(party, s.fac);
-  // Con «Jugar» (T4.3), cada uno en la fila con que se jugó (la formación de la pausa, T4.4).
-  const units = armed.map((h) =>
-    heroUnit(filas?.[h.id] ? { ...h, fila: filas[h.id] } : h, { fac: s.fac, party: armed }),
-  );
+  const units = armed.map((h) => heroUnit(conFila(h, e.filas), { fac: s.fac, party: armed }));
   // Lo que pide la pelea, en la escala de los desafíos (suma del grupo); ver `EXP_FOE`.
   const n = Math.max(1, party.length);
   const pide = Math.max(1, n * (fightDiff(dist) * mult - EXP_GROUP * (n - 1)));
@@ -805,23 +801,13 @@ function battle(
   mult = 1,
   guardian = false,
   gruta = false,
-  how: Partial<Pick<FightHow, 'roll' | 'many'>> & { orders?: Order[]; filas?: Filas } = {},
+  how: Partial<Pick<FightHow, 'roll' | 'many'>> & { orders?: Order[] } = {},
 ): boolean {
   const up = standing(e, s);
   if (!up.length) return false;
   const enemigos = guardian ? guardName(e, foe) : msg(`expediciones.enemigos.${e.heading}.${foe}`);
   // (Sin la suerte del enemigo apuntada, la del dado de siempre.)
-  const setup = battleSetup(
-    s,
-    e,
-    dist,
-    foe,
-    mult,
-    guardian,
-    how.roll ?? rng.next(),
-    how.many,
-    how.filas,
-  );
+  const setup = battleSetup(s, e, dist, foe, mult, guardian, how.roll ?? rng.next(), how.many);
   const res = replayCombat(setup, how.orders);
   const record = fightRecord(s, e, setup, dist, foe, { guardian, gruta, orders: how.orders });
   record.won = res.won;
@@ -967,9 +953,6 @@ function fightRecord(
     },
   };
 }
-
-/** La formación con que se jugó una pelea en directo: la fila de cada héroe (por id). */
-type Filas = Readonly<Record<string, Fila>>;
 
 /** Cómo es la pelea que espera (T4.3): contra quién, lo fuerte, cuántos y su suerte. */
 interface FightHow {
@@ -1279,11 +1262,13 @@ export function chooseOption(
   id: string,
   option: string,
   orders?: Order[],
-  filas?: Filas,
+  filas?: Formacion,
 ): boolean {
   const e = s.expeditions?.find((x) => x.id === id);
   if (!e?.pending || optionIssue(s, e, option)) return false;
-  decide(s, e, option, false, orders, filas);
+  // Como la colocaron en la pausa del principio de la pelea jugada (T4.4): la de esta salida.
+  if (filas && engineNuevo() >= 2) e.filas = soloDelGrupo(filas, e.heroIds);
+  decide(s, e, option, false, orders);
   return true;
 }
 
@@ -1377,7 +1362,6 @@ function decide(
   option: string,
   auto: boolean,
   orders?: Order[],
-  filas?: Filas,
 ): void {
   if (!e.pending) return;
   // Con Beta, la pelea que espera tiene su suerte fija (la misma en directo o sola, T4.3).
@@ -1545,7 +1529,7 @@ function decide(
     case 'jefe.solos': {
       const enemigos = msg(`expediciones.enemigos.${e.heading}.${foe}`);
       say('bien', { enemigos });
-      if (battle(s, e, rng, dist, foe, EXP_BOSS_MULT, false, false, { ...how, orders, filas }))
+      if (battle(s, e, rng, dist, foe, EXP_BOSS_MULT, false, false, { ...how, orders }))
         line(e, 'hallazgo', 'expediciones.diario.tras_pelea', { que: loot(e, rng, dist, 2) });
       return;
     }
@@ -1558,7 +1542,6 @@ function decide(
       const won = battle(s, e, rng, dist, foe, how?.mult ?? 1, false, false, {
         ...how,
         orders,
-        filas,
       });
       if (won && k === 'emboscada')
         line(e, 'hallazgo', 'expediciones.diario.tras_pelea', {
@@ -1584,7 +1567,7 @@ function decide(
     case 'guardian.pelear': {
       say('bien');
       const mult = foe ? EXP_GUARDIAN2_MULT : EXP_GUARDIAN_MULT;
-      if (battle(s, e, rng, dist, foe, mult, true, false, { ...how, orders, filas })) {
+      if (battle(s, e, rng, dist, foe, mult, true, false, { ...how, orders })) {
         const item = findItem(s, e, rng, dist, true, !!foe);
         e.bag.mats.cristal = (e.bag.mats.cristal ?? 0) + 2;
         line(e, 'hallazgo', 'expediciones.diario.guardian_botin', {

@@ -24,7 +24,7 @@ import type { Attrs, Challenge, ClassId, SkillId, Trait } from './party';
 import type { AbilityId, CombatSetup, Order } from './combat';
 import type { FightEvent } from './fight';
 import type { Gear } from './gear';
-import type { Fila } from './filas';
+import type { Fila, Formacion } from './filas';
 import type { Mats } from './materials';
 import type { Txt } from '../textos';
 import type { ExpEvent } from '../data/expEvents';
@@ -80,8 +80,8 @@ export interface Hero {
   worn?: Gear;
   /**
    * Dónde quiere ir en la pelea (CB8, T4.4): delante o detrás. Sin esto, la de serie de su clase
-   * (`FILA_DE_SERIE`, `core/filas.ts`); el cobarde, siempre detrás. La interfaz para elegirla aún no
-   * está (antes, maquetas).
+   * (`FILA_DE_SERIE`, `core/filas.ts`); el cobarde, siempre detrás. La interfaz no lo escribe: la
+   * formación es de cada salida (`Mission.filas`, `Expedition.filas`; L1 b de las maquetas de F4).
    */
   fila?: Fila;
   /** De guardia: no sale de misión y defiende mejor la taberna (no duerme: pierde moral). */
@@ -274,6 +274,11 @@ export interface Mission {
    * dejaron las pruebas); si no, la tirada de antes.
    */
   plan?: QuestPlan;
+  /**
+   * La formación con que salieron (T4.4, L1 b: de esta salida; no se guarda en el héroe). Sin
+   * ella, la de serie (`core/filas.ts`).
+   */
+  filas?: Formacion;
 }
 
 /** Cómo salieron las pruebas del camino de un encargo (con Beta, `core/pruebas.ts`). */
@@ -385,6 +390,8 @@ export interface Expedition {
   id: string;
   heading: Heading;
   heroIds: string[];
+  /** La formación con que salieron (T4.4, L1 b; sin ella, la de serie: `core/filas.ts`). */
+  filas?: Formacion;
   /** Semilla de sus sucesos (cada hora tira con la suya: igual abierto que cerrado). */
   seed: string;
   from: number;

@@ -14322,3 +14322,348 @@ div.item-count {
 .bestiary > .btn {
   margin: 4px 0;
 }
+
+/* T4.4 · La formación en la hoja de salida (maquetas de F4, lámina a): dos columnas, Detrás |
+   Delante, con los enemigos a la derecha; se arrastra (o se toca) cada tarjeta. */
+.fm {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+.fm-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.fm-head small {
+  font-family: var(--body);
+  font-size: var(--t-m);
+  color: var(--letra-suave);
+}
+.fm-modo {
+  display: inline-flex;
+}
+.fm-modo .btn {
+  min-height: 30px;
+  padding: 0 10px;
+  font-size: var(--t-s);
+}
+.fm-modo .btn + .btn {
+  margin-left: -2px;
+}
+.fm-modo .btn[aria-pressed='true'] {
+  color: var(--ink);
+  background: var(--gold);
+}
+.fm-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 18px;
+  gap: 8px;
+  padding: 8px;
+  background: var(--slate);
+  box-shadow: 0 0 0 2px var(--filo);
+}
+.fm-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.fm-col.is-over {
+  box-shadow: 0 0 0 2px var(--gold);
+}
+.fm-col-head {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+.fm-col-head b {
+  font: var(--t-s) / 1.2 var(--silk);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.fm-col-head small {
+  font-size: var(--t-s);
+  color: var(--letra-suave);
+}
+.fm-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fm-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 52px;
+  padding: 4px 6px;
+  text-align: left;
+  color: var(--letra-clara);
+  background: var(--ink);
+  border: 0;
+  box-shadow: 0 0 0 2px var(--filo);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.fm-card.is-fixed {
+  cursor: not-allowed;
+  box-shadow: 0 0 0 2px var(--oro-hondo);
+}
+.fm-card.is-lifting {
+  opacity: 0.35;
+}
+.fm-card-txt {
+  display: grid;
+  min-width: 0;
+}
+.fm-card-txt b {
+  font-family: var(--pixel);
+  font-weight: 400;
+}
+.fm-card-txt small {
+  font-size: var(--t-s);
+  color: var(--letra-suave);
+}
+.fm-card-txt .fm-sale {
+  color: var(--gold);
+}
+.fm-lock {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  color: var(--letra-suave);
+}
+.fm-free {
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  font-size: var(--t-s);
+  color: var(--letra-suave);
+  border: 2px dashed var(--steel);
+}
+.fm-free.is-drop {
+  color: var(--gold);
+  border-color: var(--gold);
+  background: var(--oro-velo);
+}
+.fm-foes {
+  writing-mode: vertical-rl;
+  display: grid;
+  place-items: center;
+  font: var(--t-s) / 1 var(--silk);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--letra-mal);
+  border-left: 2px dashed var(--letra-mal);
+}
+.fm-aviso {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 6px 10px;
+  font-size: var(--t-m);
+  color: var(--letra-clara);
+  background: var(--ink);
+  box-shadow: 0 0 0 2px var(--gold);
+}
+.fm-aviso b {
+  color: var(--gold);
+}
+.fm-aviso.is-bad {
+  box-shadow: 0 0 0 2px var(--letra-mal);
+}
+.fm-serie,
+.fm-tope {
+  margin: 0;
+}
+.fm-ghost {
+  position: fixed;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px 3px 3px;
+  color: var(--letra-clara);
+  background: var(--slate);
+  box-shadow: 0 0 0 2px var(--gold);
+  transform: translate(-50%, -60%) rotate(-3deg);
+  pointer-events: none;
+}
+
+/* T4.4 · La pausa al empezar una pelea en directo (lámina b): la cuenta y «¡Listo!» en la fila de
+   mandos, el cartel, los nombres de las dos líneas, el héroe que se arrastra y el aviso. */
+.fpausa {
+  flex-wrap: nowrap;
+}
+.fpausa-cuenta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--pixel);
+  color: var(--letra-clara);
+}
+.fpausa-barra {
+  position: relative;
+  width: 90px;
+  height: 6px;
+  background: var(--barra-fondo);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.fpausa-barra s {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--gold);
+  transition: width 200ms linear;
+}
+.fctl .fpausa-listo {
+  min-width: 140px;
+}
+.fpausa-cartel {
+  top: 46px;
+  max-width: min(640px, 92%);
+}
+.fpausa-cartel small {
+  font-size: var(--t-m);
+}
+.fila-chip {
+  position: absolute;
+  z-index: 2;
+  padding: 1px 6px;
+  font: var(--t-s) / 1.2 var(--silk);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--mist);
+  box-shadow: 0 0 0 1px var(--ink);
+  pointer-events: none;
+}
+.fila-chip.is-detras {
+  transform: translateX(calc(-100% - 2px));
+}
+.fila-chip.is-delante {
+  background: var(--gold);
+  transform: translateX(2px);
+}
+.fila-chip.is-over {
+  box-shadow:
+    0 0 0 1px var(--ink),
+    0 0 0 3px var(--gold);
+}
+.fila-ghost {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px 3px 3px;
+  font-family: var(--pixel);
+  color: var(--letra-clara);
+  background: var(--slate);
+  box-shadow: 0 0 0 2px var(--gold);
+  transform: translate(-50%, -110%) rotate(-3deg);
+  pointer-events: none;
+}
+.fila-ghost b {
+  font-weight: 400;
+}
+.fila-aviso {
+  position: absolute;
+  z-index: 4;
+  display: grid;
+  gap: 2px;
+  width: min(300px, 80%);
+  margin: 0;
+  padding: 6px 10px;
+  font-size: var(--t-m);
+  color: var(--letra-clara);
+  background: var(--ink);
+  box-shadow: 0 0 0 2px var(--gold);
+  transform: translate(-50%, calc(-100% - 64px));
+  pointer-events: none;
+}
+.fila-aviso b {
+  color: var(--gold);
+}
+.fila-aviso.is-bad {
+  box-shadow: 0 0 0 2px var(--letra-mal);
+}
+.tc-orden.is-cambia {
+  background: var(--lime);
+}
+.fight-stage {
+  touch-action: none;
+}
+
+/* T4.4 · La cámara a mano (lámina c2): el aumento y «Cámara automática», abajo a la derecha. */
+.fcam {
+  position: absolute;
+  z-index: 3;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fcam-n {
+  padding: 2px 6px;
+  font-size: var(--t-s);
+  color: var(--letra-clara);
+  background: var(--vidrio);
+  box-shadow: 0 0 0 1px var(--filo);
+}
+.fcam .fcam-auto {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 10px;
+}
+
+/* T4.4 · Las notas de Fausto de la pausa y de la cámara (la de la cámara, pequeña y en una esquina). */
+.notebook.fhelp-note.is-pista {
+  top: 12px;
+  left: auto;
+  right: 12px;
+  bottom: auto;
+  width: min(340px, calc(100% - 24px));
+  transform: rotate(-0.6deg);
+}
+@media (max-width: 720px) {
+  .fm-grid {
+    gap: 6px;
+    padding: 6px;
+  }
+  .fm-card {
+    gap: 4px;
+  }
+  .fpausa-barra {
+    width: 60px;
+  }
+  .fctl .fpausa-listo {
+    min-width: 110px;
+  }
+  .fpausa-cartel {
+    top: 34px;
+    padding: 6px 10px 8px;
+  }
+  .fpausa-cartel b {
+    font-size: 15px;
+  }
+  .fpausa-cartel small {
+    font-size: var(--t-s);
+  }
+  .notebook.fhelp-note.is-pista {
+    top: 8px;
+    right: 8px;
+  }
+}
