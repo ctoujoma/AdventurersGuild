@@ -188,3 +188,10 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
 - #364: recalibrado con Beta + T4.3. Misiones +10 %, jefes ±1 %, oro −19 %, fallos en difícil 8,3 % (antes 3,4 %): falta decidir «perder la pelea = fracaso». Choca con #363: fusionar #363 primero y que el agente de #364 haga merge.
 - #362 y #363 fusionados. El usuario da por buenas las cifras de #364: con «Pan comido», un 5 % de fallos en lo difícil es tolerable. La regla de perder la pelea se queda: si la prueba principal (la primera del encargo) sale bien, éxito parcial. El agente de #364 hace merge de main y adapta «Jugar» a la formación.
 - #364 al día con main (merge 2a0832e), sin conflictos y CI en verde: listo para fusionar. Pendiente después: T4.5 (Tácticas) y respuestas a habilidad en cola (L4) e «importante» solo en expediciones (L12).
+
+### 17 dic
+
+- #364 fusionado. El usuario aprueba la habilidad en cola y que «importante» cuente solo en las expediciones.
+- Nueva petición: el cuerpo a cuerpo salta hacia delante para pegar y hacia atrás al acabar, en vez de caminar; y el hueco entre bandos baja de 2 a 1,5 pasos.
+- Lanzados: el salto y el hueco (rama `claude/combate-salto`, wt-f4e) y T4.5 «Tácticas» con la habilidad en cola (rama `claude/combate-t45-tacticas`, wt-f4f).
+- Al cerrar F4: un solo motor, retirar la arena vieja y congelar v2.
