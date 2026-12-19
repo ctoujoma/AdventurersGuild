@@ -512,6 +512,40 @@ export function planUpgrade(s: GameState, id: string): Plan {
 }
 
 /**
+ * Lo que impide poner una sala nueva de un hueco en (`col`, `floor`), mirado sin copiar el
+ * edificio: lo mismo que diría `problem()` de esa sala (fuera del solar, el jardín, la planta
+ * baja, sin excavar, ocupado, en el aire). La hoja de obras y las casillas prueban cada hueco
+ * de cada sala; así casi todos se descartan sin copiar la casa entera (era lo que más pesaba).
+ */
+export function spotIssue(b: Building, type: RoomType, col: number, floor: number): string | null {
+  const d = ROOMS[type];
+  const roof = type === 'torre' ? MAX_UP + 1 : MAX_UP;
+  if (floor < -MAX_DOWN || floor > roof) return t('obras.fuera_solar');
+  if (inGarden(b, col)) return t('obras.jardin');
+  if (!onLot(b, col)) return t('obras.fuera_solar');
+  if (inWing(b, col)) {
+    if (floor < 0) return t('obras.anexo_sin_sotano');
+    if (NOT_IN_WING.includes(type)) return t('obras.no_anexo', { sala: d.name });
+  }
+  if (d.place === 'baja' && floor !== 0) return t('obras.planta_baja', { sala: d.name });
+  if (type === 'recibidor' && col !== 0) return t('obras.recibidor');
+  if (roomAt(b, col, floor)) return t('obras.ocupado');
+  if (floor < 0 && !b.dug.includes(key(col, floor))) return t('obras.excavar_antes');
+  if (type === 'torre') {
+    const below = roomAt(b, col, floor - 1);
+    if (floor < 1 || !below || below.type === 'torre') return t('obras.torre_encima');
+  } else if (floor > 0) {
+    if (roomAt(b, col, floor - 1)?.type === 'torre') return t('obras.sobre_torre');
+    const holds = (x: number) => {
+      const u = roomAt(b, x, floor - 1);
+      return !!u && u.type !== 'torre';
+    };
+    if (![col - 1, col, col + 1].some(holds)) return t('obras.voladizo');
+  }
+  return null;
+}
+
+/**
  * Construir una sala nueva de un hueco: queda lista al pagar. Al lado de otra igual y de nivel 1
  * cuenta como ampliarla: se junta con ella y cuesta lo que una ampliación.
  */
@@ -519,6 +553,8 @@ export function planBuild(s: GameState, type: RoomType, col: number, floor: numb
   if (!worksOpen(s)) return { error: LOCKED };
   const rank = levelRank(type, 1);
   if (rank > rankIndex(s.rep)) return { error: t('obras.rango', { rango: RANKS[rank]!.name }) };
+  const quick = spotIssue(s.building, type, col, floor);
+  if (quick) return { error: quick };
   const b = structuredClone(s.building);
   const fresh: Room = newRoom(b, type, col, floor);
   const next = b.rooms.find(

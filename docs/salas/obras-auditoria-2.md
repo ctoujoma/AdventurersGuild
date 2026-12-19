@@ -153,3 +153,16 @@ pantalla. La lista larga con la descripción, al mantener pulsado o con «Ver to
    empujando), luego interfaz. Sin cambiar el formato de partida (el cajón solo vive en el
    borrador; `worksDraft` guarda los pasos).
 3. Ronda de pruebas con el usuario en «Jarro: pruebas».
+
+## 5. Progreso
+
+- [x] **Rendimiento, primera tanda** (G1–G4). La hoja ya no calcula todos los sitios de cada
+  sala: `buildChoice` para en el primero, y `spotIssue` descarta sin copiar la casa los huecos
+  imposibles (también al mover y en `whyNoSpot`). En PC, de 18–38 ms a 2–4 ms por cambio. La
+  lámina de marcas no se repinta si solo hay casillas y no han cambiado (`topKey`). El camino de
+  los bandidos, en obras, solo con la puerta o el tesoro elegidos. Tests en
+  `obras-rapido.test.ts`. G5 ya existía: el medidor (Ajustes › Modo prueba › rendimiento).
+- Visto al medir, sin tocar: el cielo (8 veces por segundo) y la lámina de partículas (cada
+  fotograma, por el humo) se suben enteros a la GPU **dentro y fuera** de obras; en reposo el
+  modo obras no va más lento que fuera (aquí, sin GPU de verdad). Si en el móvil sigue lento,
+  pedir las cifras del medidor y el aparato.

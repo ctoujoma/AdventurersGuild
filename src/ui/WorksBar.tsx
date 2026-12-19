@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { ROOM_COST } from '../core/balance';
 import { beds, laxly, stairCost } from '../core/rooms';
 import { vetsWithoutWing } from '../core/beds';
 import { roster } from '../core/game';
 import type { GameState } from '../core/model';
 import { GARDEN_PIECES, type GardenPieceId } from '../data/custom';
 import { ROOMS, type RoomType } from '../data/rooms';
-import { pickTitle, targetsFor, whyNoSpot } from '../world/rooms/works';
+import { buildChoice, pickTitle, targetsFor, whyNoSpot } from '../world/rooms/works';
 import { audio } from '../audio/audio';
 import { help } from './HoldHelp';
 import { apagado } from './Why';
@@ -116,16 +115,16 @@ function BuildSheet({ works: w }: { works: Works }) {
       laxly(() =>
         (tab === -1 ? TABS.flatMap((x) => x.rooms) : (TABS[tab]?.rooms ?? [])).map((t) => {
           // Las únicas que ya están se amplían desde aquí (a los lados y, el salón, hacia arriba).
-          const list = targetsFor(w.view, { kind: 'build', type: t });
+          // Solo se pregunta si hay algún sitio (no se calculan todos: pesaba en el móvil).
+          const { ok, cost } = buildChoice(w.view, t);
           const grow = !!ROOMS[t].unique && b.rooms.some((r) => r.type === t);
-          const cost = grow && list.length ? Math.min(...list.map((x) => x.cost)) : ROOM_COST[t][1];
           return {
             t,
-            spots: list.length,
+            spots: ok,
             grow,
             cost,
-            why: list.length ? '' : whyNoSpot(w.view, t),
-            need: need.has(t) && !!list.length,
+            why: ok ? '' : whyNoSpot(w.view, t),
+            need: need.has(t) && ok,
           };
         }),
       )

@@ -712,11 +712,11 @@ export function App() {
     );
     s.setGrabbable(works.planning && !works.pick ? works.selected : null);
   }, [works.active?.kind, works.targets, works.pick, works.selected, works.planning]);
-  // El camino de los bandidos, a la vista mientras se planea la casa o se mira la cámara o la puerta.
-  const routeRoom =
-    panel === 'sala' && roomId ? (draft ?? game).building.rooms.find((r) => r.id === roomId) : null;
-  const showRoute =
-    works.planning || routeRoom?.type === 'tesoro' || routeRoom?.type === 'recibidor';
+  // El camino de los bandidos, a la vista al mirar la cámara o la puerta (en obras, al elegirlas:
+  // siempre a la vista se recalculaba con cada obra y se pintaba animado todo el rato).
+  const routeId = works.planning ? works.selected : panel === 'sala' ? roomId : null;
+  const routeRoom = routeId ? (draft ?? game).building.rooms.find((r) => r.id === routeId) : null;
+  const showRoute = routeRoom?.type === 'tesoro' || routeRoom?.type === 'recibidor';
   const routeBuilding = (draft ?? game).building;
   useEffect(() => {
     const s = scene.current;

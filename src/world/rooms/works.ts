@@ -4,7 +4,15 @@
  * escalera, con su rectángulo en el corte del edificio. Lógica pura: la escena los marca y la
  * interfaz decide qué hacer con el que se toque.
  */
-import { GARDEN_W, MAX_COLS, MAX_DOWN, MAX_UP, WING_COL, WING_START } from '../../core/balance';
+import {
+  GARDEN_W,
+  MAX_COLS,
+  MAX_DOWN,
+  MAX_UP,
+  ROOM_COST,
+  WING_COL,
+  WING_START,
+} from '../../core/balance';
 import { customOf, type Action } from '../../core/game';
 import type { GameState, Room } from '../../core/model';
 import {
@@ -22,6 +30,7 @@ import {
   onLot,
   roomAt,
   spanOf,
+  spotIssue,
   type ExtendDir,
   type Plan,
 } from '../../core/rooms';
@@ -94,6 +103,16 @@ function roomAtRect(b: GameState['building'], r: Room, dir: ExtendDir): Room | u
   return undefined;
 }
 
+/** Otra sala ocupa algún hueco de `r` puesta en (`c`, `f`). */
+function blockedFor(b: GameState['building'], r: Room, c: number, f: number): boolean {
+  for (let y = f; y < f + r.h; y++)
+    for (let x = c; x < c + r.w; x++) {
+      const o = roomAt(b, x, y);
+      if (o && o.id !== r.id) return true;
+    }
+  return false;
+}
+
 /** Una frase corta de lo que se va a hacer, para el aviso de abajo. */
 export function pickTitle(s: GameState, pick: Pick): string {
   switch (pick.kind) {
@@ -137,10 +156,37 @@ export function whyNoSpot(s: GameState, type: RoomType): string {
   else {
     const hi = type === 'torre' ? MAX_UP + 1 : MAX_UP;
     for (let f = -MAX_DOWN; f <= hi; f++)
-      for (let c = 0; c < spanOf(b); c++) if (!roomAt(b, c, f)) note(planBuild(s, type, c, f));
+      for (let c = 0; c < spanOf(b); c++) {
+        if (roomAt(b, c, f)) continue;
+        const quick = spotIssue(b, type, c, f);
+        note(quick ? { error: quick } : planBuild(s, type, c, f));
+      }
   }
   const all = [...seen].sort((x, y) => y[1] - x[1]).map(([e]) => e);
   return all.find((e) => /rango/.test(e)) ?? all[0] ?? t('escena.works.no_queda_ningun_sitio');
+}
+
+/**
+ * Para la hoja de obras: si hay algún sitio para `type` y lo que cuesta (lo más barato, al
+ * ampliar una única). Para en el primer sitio que vale en vez de calcularlos todos: la hoja lo
+ * pregunta para cada sala con cada cambio del borrador.
+ */
+export function buildChoice(s: GameState, type: RoomType): { ok: boolean; cost: number } {
+  const b = s.building;
+  const own = ROOMS[type].unique ? b.rooms.find((r) => r.type === type) : undefined;
+  if (own) {
+    const costs = (['left', 'right', 'up'] as const)
+      .map((d) => planExtend(s, own.id, d))
+      .flatMap((p) => ('error' in p ? [] : [p.cost]));
+    return { ok: costs.length > 0, cost: costs.length ? Math.min(...costs) : 0 };
+  }
+  const hi = type === 'torre' ? MAX_UP + 1 : MAX_UP;
+  for (let f = -MAX_DOWN; f <= hi; f++)
+    for (let c = 0; c < spanOf(b); c++) {
+      if (spotIssue(b, type, c, f)) continue;
+      if (!('error' in planBuild(s, type, c, f))) return { ok: true, cost: ROOM_COST[type][1]! };
+    }
+  return { ok: false, cost: ROOM_COST[type][1]! };
 }
 
 /**
@@ -312,6 +358,8 @@ export function targetsFor(s: GameState, pick: Pick): Target[] {
       for (const f of floors(-MAX_DOWN, hi))
         for (let c = 0; c + r.w <= spanOf(b); c++) {
           if (c === r.col && f === r.floor) continue;
+          // Ocupado por otra sala: ni se prueba (cada plan copia la casa entera).
+          if (blockedFor(b, r, c, f)) continue;
           const plan = planMove(s, r.id, c, f);
           add(
             plan,

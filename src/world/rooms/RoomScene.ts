@@ -727,6 +727,10 @@ export class RoomScene {
   private boltNext = 6;
   private leafT = 0;
   private topLive = false;
+  /** Lo último pintado en la lámina de delante cuando solo había casillas (para no repetirlo). */
+  private topKey = '';
+  /** Algo de la lámina ha cambiado (casillas, la elegida, el camino): hay que repintarla. */
+  private topDirty = true;
   private sky = new Sky();
   private layout: RoomsLayout | null = null;
   private particles = new Particles();
@@ -930,6 +934,7 @@ export class RoomScene {
     this.hover = null;
     this.hoverProp = null;
     this.topLive = true;
+    this.topDirty = true;
     // Si no se ven todos, la cámara se aleja lo justo (sin pasarse) y los centra.
     if (soft || !fresh || !list?.length || !this.cssW) return;
     const x0 = Math.min(...list.map((t) => t.rect.x)) - 16;
@@ -963,6 +968,7 @@ export class RoomScene {
     this.routeIds = key;
     this.routePts = ids ? this.routePoints(ids) : null;
     this.topLive = true;
+    this.topDirty = true;
   }
 
   private routePoints(ids: string[]): { x: number; y: number }[] | null {
@@ -1427,6 +1433,7 @@ export class RoomScene {
     this.topTex.dispose();
     this.skyAt = '';
     this.topLive = true;
+    this.topDirty = true;
   }
 
   /**
@@ -5530,14 +5537,13 @@ export class RoomScene {
     }
 
     // Partículas y la marca de la sala señalada, en una lámina por delante.
-    const live =
+    const busy =
       this.particles.list.length > 0 ||
       !!this.hover ||
       !!this.hoverProp ||
       !!this.hoverHero ||
       !!this.hoverPet ||
       !!this.marker ||
-      !!this.targets?.length ||
       this.floats.length > 0 ||
       !!this.drag?.moved ||
       this.goals.size > 0 ||
@@ -5547,14 +5553,33 @@ export class RoomScene {
       !!this.raid ||
       !!this.model?.incidents?.some((i) => i.duel) ||
       this.incidents.doorFights().length > 0 ||
-      !!this.routePts ||
       (!this.night && !!this.model?.heroes.some((h) => h.train)) ||
       this.crowd.drilling() ||
       this.crowd.bubbles().length > 0 ||
       this.crowd.guards().length > 0 ||
       this.crowd.vaultNappers().length > 0 ||
       !!this.crowd.messengerAt();
-    if (live || this.topLive) {
+    // Las casillas de obra y el camino de los bandidos solo cambian con la cámara y con su paso
+    // de animación: sin nada más vivo, la lámina no se repinta ni se sube cada fotograma (en el
+    // modo obras siempre hay casillas y eso pesaba mucho en el móvil).
+    const marks = !!this.targets?.length || !!this.routePts;
+    const live = busy || marks;
+    const calm = marks && !busy && this.topLive && !this.topDirty;
+    const key = calm
+      ? [
+          view.px,
+          view.py,
+          view.vw,
+          view.vh,
+          this.targets?.length ? Math.floor(this.t * 2) % 2 : 0,
+          this.routePts && !this.raid ? Math.floor(this.t * 12) % 8 : 0,
+          this.coverFade < 0.5,
+        ].join(' ')
+      : '';
+    const same = calm && key === this.topKey;
+    this.topKey = key;
+    this.topDirty = false;
+    if ((live || this.topLive) && !same) {
       const ctx = this.topCtx;
       ctx.clearRect(0, 0, view.vw, view.vh);
       if (this.routePts && !this.raid) this.raidRoute(this.routePts);
