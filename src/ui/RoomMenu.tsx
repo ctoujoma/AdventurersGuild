@@ -17,6 +17,8 @@ interface Props {
   onShrink: (id: string) => void;
   onInfo: (id: string) => void;
   onClose: () => void;
+  /** Solo el nombre y cerrar (el tutorial de obras no usa los botones; así no tapa el «+»). */
+  bare?: boolean;
 }
 
 /**
@@ -36,6 +38,7 @@ export function RoomMenu({
   onShrink,
   onInfo,
   onClose,
+  bare,
 }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -55,9 +58,15 @@ export function RoomMenu({
         const floor = Math.min(low.y, box - foot - 6);
         const where = low.y + h < box - foot ? 'below' : floor - top.y > h ? 'inside' : 'above';
         const p = where === 'above' ? top : where === 'inside' ? { x: low.x, y: floor } : low;
+        // Nunca fuera de la pantalla (el móvil tumbado es bajo): si no cabe arriba, baja y tapa
+        // un poco la barra; de lado, dentro.
+        const half = el.offsetWidth / 2 + 4;
+        const wide = el.offsetParent?.clientWidth ?? innerWidth;
+        const x = Math.max(half, Math.min(wide - half, p.x));
+        const y = where === 'below' ? p.y : Math.max(h, Math.min(box - 6, p.y));
         el.classList.toggle('is-below', where === 'below');
-        el.style.left = `${p.x}px`;
-        el.style.top = `${p.y}px`;
+        el.style.left = `${x}px`;
+        el.style.top = `${y}px`;
       }
       raf = requestAnimationFrame(follow);
     };
@@ -86,53 +95,60 @@ export function RoomMenu({
           <Icon name="close" size={12} />
         </button>
       </div>
-      {loose && <p class="room-menu-warn">{t('barra.roommenu.sin_apoyo')}</p>}
-      {twins > 1 && (
-        <p class="room-menu-note">{t('barra.roommenu.unica_de_antes', { n: twins })}</p>
+      {!bare && (
+        <>
+          {loose && <p class="room-menu-warn">{t('barra.roommenu.sin_apoyo')}</p>}
+          {twins > 1 && (
+            <p class="room-menu-note">{t('barra.roommenu.unica_de_antes', { n: twins })}</p>
+          )}
+          {/* U15: botones con palabra (y el precio en el de mejorar). */}
+          <div class="room-menu-row">
+            <button
+              class="btn btn-gold room-menu-btn"
+              disabled={cost === null}
+              onClick={() => onUpgrade(roomId)}
+            >
+              <Icon name="mejorar" size={14} />{' '}
+              {cost === null
+                ? t('barra.roommenu.ya_esta_al_maximo')
+                : t('barra.roommenu.mejorar_por', {
+                    arreglar: room.level ? 'no' : 'si',
+                    oro: cost,
+                  })}
+            </button>
+            {!def.fixed && (
+              <button
+                class="btn btn-wood room-menu-btn"
+                data-tut="mover"
+                onClick={() => onMove(roomId)}
+              >
+                <Icon name="mover" size={14} /> {t('barra.roommenu.mover')}
+              </button>
+            )}
+            {(room.w > 1 || room.h > 1) && (
+              <button class="btn btn-wood room-menu-btn" onClick={() => onShrink(roomId)}>
+                <Icon name="minus" size={14} /> {t('barra.roommenu.encoger')}
+              </button>
+            )}
+            {!def.fixed && (
+              <button
+                class={`btn ${loose ? 'btn-gold' : 'btn-wood'} room-menu-btn`}
+                onClick={() => onStash(roomId)}
+              >
+                <Icon name="cofre" size={14} /> {t('barra.roommenu.al_cajon')}
+              </button>
+            )}
+            {!def.keep && (
+              <button class="btn btn-wood room-menu-btn" onClick={() => onDemolish(roomId)}>
+                <Icon name="papelera" size={14} /> {t('barra.roommenu.tirar')}
+              </button>
+            )}
+          </div>
+          <button class="linklike room-menu-more" onClick={() => onInfo(roomId)}>
+            {t('barra.roommenu.ver_entera')}
+          </button>
+        </>
       )}
-      {/* U15: botones con palabra (y el precio en el de mejorar). */}
-      <div class="room-menu-row">
-        <button
-          class="btn btn-gold room-menu-btn"
-          disabled={cost === null}
-          onClick={() => onUpgrade(roomId)}
-        >
-          <Icon name="mejorar" size={14} />{' '}
-          {cost === null
-            ? t('barra.roommenu.ya_esta_al_maximo')
-            : t('barra.roommenu.mejorar_por', { arreglar: room.level ? 'no' : 'si', oro: cost })}
-        </button>
-        {!def.fixed && (
-          <button
-            class="btn btn-wood room-menu-btn"
-            data-tut="mover"
-            onClick={() => onMove(roomId)}
-          >
-            <Icon name="mover" size={14} /> {t('barra.roommenu.mover')}
-          </button>
-        )}
-        {(room.w > 1 || room.h > 1) && (
-          <button class="btn btn-wood room-menu-btn" onClick={() => onShrink(roomId)}>
-            <Icon name="minus" size={14} /> {t('barra.roommenu.encoger')}
-          </button>
-        )}
-        {!def.fixed && (
-          <button
-            class={`btn ${loose ? 'btn-gold' : 'btn-wood'} room-menu-btn`}
-            onClick={() => onStash(roomId)}
-          >
-            <Icon name="cofre" size={14} /> {t('barra.roommenu.al_cajon')}
-          </button>
-        )}
-        {!def.keep && (
-          <button class="btn btn-wood room-menu-btn" onClick={() => onDemolish(roomId)}>
-            <Icon name="papelera" size={14} /> {t('barra.roommenu.tirar')}
-          </button>
-        )}
-      </div>
-      <button class="linklike room-menu-more" onClick={() => onInfo(roomId)}>
-        {t('barra.roommenu.ver_entera')}
-      </button>
     </div>
   );
 }

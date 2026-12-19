@@ -511,14 +511,35 @@ export function App() {
   // queda libre (por encima de la hoja en vertical; a su lado en horizontal). Se mide al abrir,
   // cerrar o cambiar de alto cualquiera de ellos.
   const stageRef = useRef<HTMLDivElement>(null);
+  const measureCover = useRef<() => void>(() => {});
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage || typeof ResizeObserver === 'undefined') return;
     let raf = 0;
     const measure = () => {
       cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => scene.current?.setCover(coverOf(stage)));
+      raf = requestAnimationFrame(() => {
+        const c = coverOf(stage);
+        // La barra de obras: hasta dónde sube (la nota del tutorial de obras va encima).
+        const bar = stage.querySelector<HTMLElement>('.worksbar')?.getBoundingClientRect();
+        document.documentElement.style.setProperty(
+          '--works-top',
+          `${bar ? Math.round(innerHeight - bar.top) : 0}px`,
+        );
+        // Esa nota también tapa: lo señalado se encuadra por encima de ella.
+        const note = document.querySelector<HTMLElement>('.notebook.is-docked');
+        if (note) {
+          const n = note.getBoundingClientRect();
+          const st = stage.getBoundingClientRect();
+          // De pie, encima de la barra (tapa por abajo); tumbado, en una columna a la derecha.
+          if (n.left > st.left + st.width * 0.3)
+            c.right = Math.max(c.right, Math.round(st.right - n.left));
+          else c.bottom = Math.max(c.bottom, Math.round(st.bottom - n.top));
+        }
+        scene.current?.setCover(c);
+      });
     };
+    measureCover.current = measure;
     const ro = new ResizeObserver(measure);
     const watch = () => {
       ro.disconnect();
@@ -1482,6 +1503,11 @@ export function App() {
     calm && !pendingEvent && !introHold && !naming && !game.tutorial?.wait
       ? tutorialStep(game)
       : null;
+  // El tutorial de obras: su nota, abajo, encima de la barra; y cuenta como lo que tapa.
+  const docked = !!lesson && obrasOn(game) && works.planning;
+  useEffect(() => {
+    measureCover.current();
+  }, [docked, lesson?.id]);
   const lessonFocus = lesson
     ? tutorialFocus(game, panel, {
         planning: works.planning,
@@ -2163,9 +2189,12 @@ export function App() {
               openPanel('sala');
             }}
             onClose={() => works.select(null)}
+            bare={obrasOn(game)}
           />
         )}
-        {!panel && works.planning && <WorksBar works={works} onMore={() => openPanel('gremio')} />}
+        {!panel && works.planning && (
+          <WorksBar works={works} bare={obrasOn(game)} onMore={() => openPanel('gremio')} />
+        )}
         {!panel && !works.planning && cardRoom && scene.current && (
           <RoomCard
             scene={scene.current}
@@ -2981,7 +3010,8 @@ export function App() {
           ready={
             !lessonFocus?.note || lessonFocus.targets[0] !== '.gremio-goals' || panel === 'gremio'
           }
-          up={!lessonFocus?.note && spotY !== null && spotY > innerHeight * 0.5}
+          up={!docked && !lessonFocus?.note && spotY !== null && spotY > innerHeight * 0.5}
+          docked={docked}
           closing={!!lessonFocus && spotClose}
           onOk={() => {
             audio.play('close');

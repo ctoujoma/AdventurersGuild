@@ -18,6 +18,8 @@ interface Props {
   works: Works;
   /** La lista de obras y salas del gremio (pestaña «Obras»). */
   onMore: () => void;
+  /** Sin el catálogo (el tutorial de obras no lo usa: más escena y sitio para la nota). */
+  bare?: boolean;
 }
 
 /** Pestañas de la cinta, con sus salas (lo que más se construye, primero) y su icono. */
@@ -455,7 +457,7 @@ function WorksFoot({ works: w, onMore }: Props) {
  * Barra de abajo del modo obras: la cinta de salas y lo que lleva el borrador; mientras se elige
  * sitio para una obra de la cinta (o a dónde mover una sala), qué se está eligiendo y «Volver».
  */
-export function WorksBar({ works: w, onMore }: Props) {
+export function WorksBar({ works: w, onMore, bare }: Props) {
   if (!w.planning) return null;
   // U15, colocar: la hoja se baja y queda qué se coloca y «Cancelar»; los huecos, en verde.
   if (w.pick) {
@@ -485,7 +487,7 @@ export function WorksBar({ works: w, onMore }: Props) {
   // Con una sala elegida, su tarjeta manda: sin el catálogo debajo (solo lo apuntado).
   return (
     <div class="worksbar ribbon" role="toolbar" aria-label={t('barra.worksbar.modo_obras')}>
-      {!w.selected && <BuildSheet works={w} />}
+      {!w.selected && !bare && <BuildSheet works={w} />}
       <WorksFoot works={w} onMore={onMore} />
     </div>
   );

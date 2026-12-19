@@ -340,6 +340,11 @@ interface Pin {
 export interface Cover {
   right: number;
   bottom: number;
+  /**
+   * Lo tapa la barra de las obras: sin nada enfocado, la vista baja lo que sube la barra (lo
+   * que se miraba queda en lo libre, no detrás).
+   */
+  works?: boolean;
 }
 
 export interface Spot {
@@ -1616,9 +1621,18 @@ export class RoomScene {
     if (!r) return;
     // La casilla manda: al cambiar de alto la barra de abajo no se vuelve a la última sala.
     this.aim = null;
-    const { px, py, vw, vh } = this.camera;
-    if (r.x >= px && r.x + r.w <= px + vw && r.y >= py && r.y + r.h <= py + vh) return;
-    this.camera.centerOn(r.x + r.w / 2, r.y + r.h / 2);
+    // En lo que no tapan la barra, los paneles ni la nota del tutorial (`setCover`).
+    const cam = this.camera;
+    const z = this.zoomAnim?.to ?? cam.zoom;
+    const dx = this.covered.right / z;
+    const dy = this.covered.bottom / z;
+    const { px, py, vw, vh } = cam;
+    const fits = (q: Rect) =>
+      q.x >= px && q.x + q.w <= px + vw - dx && q.y >= py && q.y + q.h <= py + vh - dy;
+    if (fits(r)) return;
+    cam.lift = Math.max(cam.lift, dy / 2);
+    cam.liftX = Math.max(cam.liftX, dx / 2);
+    cam.centerOn(r.x + r.w / 2 + dx / 2, r.y + r.h / 2 + dy / 2);
   }
 
   /** Dónde cae en la pantalla una casilla de obra marcada (`obra:…`), en píxeles de la página. */
@@ -1703,6 +1717,10 @@ export class RoomScene {
     if (aim && 'room' in aim) this.focus(aim.room);
     else if (aim) this.focusHero(aim.hero, false);
     else if (!open) this.camera.unlift();
+    else if (c.works && c.bottom !== was.bottom) {
+      const z = this.zoomAnim?.to ?? this.camera.zoom;
+      this.camera.liftTo(c.bottom / 2 / z, c.right / 2 / z);
+    }
     if (!open) this.aim = null;
   }
 
