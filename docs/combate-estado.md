@@ -203,3 +203,9 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
 - El usuario fusiona #365 y #366 y **para el combate**: al probarlo, le parece que tiene cosas de juego por turnos en un combate en tiempo real. Va a repensar la dirección antes de seguir. No lanzar nada más hasta que lo decida.
 - Todo lo nuevo va tras Beta: sin Beta, el juego es el de antes, así que cualquier cambio de rumbo se puede hacer.
 - Arte: lo lleva el usuario en otro chat; el orquestador solo le da los prompts.
+
+### 19 dic: rumbo nuevo
+
+- Decidido con el usuario el rumbo nuevo (autobattler con momentos clave): [`combate-rumbo.md`](combate-rumbo.md), con lo acordado, la medida de los jefes y el plan R1–R4.
+- R1 (limpieza) en la rama `claude/gifted-mayer-eempkm`: el cuerpo a cuerpo se acerca y se queda (el cobarde sigue yendo y volviendo), formación automática, fuera intenciones con antelación, notas que paran, «Qué para qué» y la formación a mano; la pausa, solo con más de un enemigo.
+- Queda de R1 para después: estilos sin uso de lo quitado (`styles.css`) y la telegrafía del asalto (`world/rooms/raid.ts`), que se rehace en R3.
