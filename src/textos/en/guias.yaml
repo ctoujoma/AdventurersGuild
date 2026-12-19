@@ -18,9 +18,12 @@ obras:
   ampliar:
     titulo: "Enlarge a room"
     texto: "Tap the room and then the “+” at its side: it takes one more space and works better. If another room is there, the tile says so and that one goes to the drawer."
+  sala:
+    titulo: "What you can do with a room"
+    texto: "Tap a room to get its row of buttons: Upgrade (with its price), Move, Drawer, Shrink and, set apart, Demolish. The ⓘ opens the whole room; hold a button to see what it does."
   cajon:
     titulo: "The drawer"
-    texto: "Whatever is in the way, or whatever you put away with “To the drawer”, waits at the bottom. Drag it into the scene or tap it and pick the space. You can't pay with something in it."
+    texto: "Whatever is in the way, or whatever you put away with “Drawer”, waits in the drawer: the tab on the left. Drag it into the scene or tap it and pick the space. You can't pay with something in it."
   mover:
     titulo: "Move a room"
     texto: "Tap the room and “Move”, or hold your finger still on it and drag it. Drop it on another room of the same size and they swap places."
@@ -35,7 +38,7 @@ obras:
     texto: "Underground there are no plots, just rock. Tap a rock space to dig it out. The deeper, the dearer."
   construir:
     titulo: "Build a new room"
-    texto: "At the bottom, pick a room from the strip and tap where to put it. “One of a kind” is built once; the rest say how many you have. Hold one to see what it does."
+    texto: "At the bottom, the strip of rooms you can build (the corner icon says which). Tap one and pick where, or drag it up into the scene. One-of-a-kind rooms you already have are greyed out."
   pagar:
     titulo: "Pay for the works"
     texto: "At the bottom you see what it all costs together. “Pay” and it goes up in a moment; “Undo” removes the last job."

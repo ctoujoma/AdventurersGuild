@@ -12,14 +12,28 @@ export interface Aviso {
   id: string;
   /** Solo cuando tenga sentido en esa partida (p. ej., con las obras ya abiertas). */
   when?: (s: GameState) => boolean;
+  /**
+   * Avisos más nuevos que este ya cuenta (sus diapositivas salen de la guía, que va al día): quien
+   * vea este no ve después esos, que repetirían lo mismo.
+   */
+  covers?: readonly string[];
 }
 
 /** Del más viejo al más nuevo; un id no se cambia nunca (se guarda en las partidas). */
-export const AVISOS: readonly Aviso[] = [{ id: 'obras-cajon', when: worksOpen }];
+export const AVISOS: readonly Aviso[] = [
+  { id: 'obras-cajon', when: worksOpen, covers: ['obras-lateral'] },
+  { id: 'obras-lateral', when: worksOpen },
+];
+
+/** Lo que queda visto al cerrar un aviso: él y los más nuevos que ya cuenta. */
+export function seenWith(id: string): string[] {
+  return [id, ...(AVISOS.find((a) => a.id === id)?.covers ?? [])];
+}
 
 /**
- * El primer aviso que esta partida aún no ha visto y que ya le toca (null si ninguno). `here`:
- * los ya vistos en este dispositivo (con otra partida), que tampoco salen.
+ * El primer aviso que esta partida aún no ha visto y que ya le toca (null si ninguno): de uno en
+ * uno, del más viejo al más nuevo. `here`: los ya vistos en este dispositivo (con otra partida),
+ * que tampoco salen.
  */
 export function pendingNews(s: GameState, here: readonly string[] = []): string | null {
   if (s.over || tutorialOn(s)) return null;

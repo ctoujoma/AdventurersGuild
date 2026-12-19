@@ -27,10 +27,15 @@ export const NEWS_DECKS: Record<string, NewsDeck> = {
     slides: [
       of('obras', 'ampliar'),
       of('obras', 'cajon'),
+      of('obras', 'sala'),
       of('obras', 'mover'),
       of('obras', 'encoger'),
       of('obras', 'construir'),
       of('obras', 'guardar'),
     ],
+  },
+  'obras-lateral': {
+    guide: 'obras',
+    slides: [of('obras', 'cajon'), of('obras', 'sala'), of('obras', 'construir')],
   },
 };

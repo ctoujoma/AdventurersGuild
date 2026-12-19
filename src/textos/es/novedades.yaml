@@ -11,7 +11,10 @@ obras-cajon:
     texto: "Si al ampliar una sala hay otra en medio, ya no hace falta moverla primero: la casilla lo dice, esa va al cajón y la tuya crece."
   cajon:
     titulo: "El cajón"
-    texto: "Abajo esperan las salas que estorban o que guardas con «Al cajón». Arrástralas a su sitio nuevo, o tócalas y elige el hueco. Con algo dentro no se paga."
+    texto: "Esperan en el cajón, la pestaña de la izquierda: las salas que estorban o que guardas con «Cajón». Arrástralas a su sitio nuevo, o tócalas y elige el hueco. Con algo dentro no se paga."
+  sala:
+    titulo: "Los botones de una sala"
+    texto: "Toca una sala: una fila de botones pequeños con Mejorar, Mover, Cajón, Encoger y Tirar. Mantén pulsado uno para saber qué hace."
   mover:
     titulo: "Mantén pulsada y arrastra"
     texto: "Deja el dedo quieto sobre una sala para cogerla sin elegirla antes. Si la sueltas encima de otra del mismo tamaño, se cambian de sitio."
@@ -20,7 +23,18 @@ obras-cajon:
     texto: "¿Te sobra un hueco? Toca la sala, «Encoger» y el borde que quieres quitar: recuperas lo que costó."
   construir:
     titulo: "Salas con dibujo"
-    texto: "Abajo están las salas que puedes construir, con su dibujo. «Única» si solo puede haber una; «Tienes N» si ya tienes alguna."
+    texto: "Abajo están las salas que puedes construir, con su dibujo y su icono. Las únicas que ya tienes salen en gris. Tócalas, o arrástralas hacia arriba hasta la escena."
   guardar:
     titulo: "Guardar para luego"
     texto: "Si no te llega el oro, sal con la × y toca «Guardar»: el borrador te espera la próxima vez que abras las obras."
+obras-lateral:
+  nombre: "Obras más cómodas"
+  cajon:
+    titulo: "El cajón, a un lado"
+    texto: "El cajón ahora es la pestaña de la izquierda: tócala para ver lo que guardas. Al coger una sala para moverla se abre un hueco para soltarla ahí, y lo que entra vuela hasta la pestaña."
+  sala:
+    titulo: "Botones más pequeños"
+    texto: "Al tocar una sala sale una sola fila: Mejorar con su precio, Mover, Cajón, Encoger y, aparte, Tirar. La ⓘ abre la sala entera; mantén pulsado un botón para saber qué hace."
+  construir:
+    titulo: "La tira, más clara"
+    texto: "Cada sala lleva su icono en la esquina, y las únicas que ya tienes salen en gris. Tócala para saber qué hace, o arrástrala hacia arriba hasta la escena."

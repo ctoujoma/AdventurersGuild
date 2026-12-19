@@ -70,7 +70,7 @@ import { Opening } from './Opening';
 import { NameTavern } from './NameTavern';
 import { NewsSlides } from './NewsSlides';
 import { GuideCards } from './GuideCards';
-import { pendingNews } from '../core/novedades';
+import { pendingNews, seenWith } from '../core/novedades';
 import { loadNewsSeenHere, saveNewsSeenHere } from '../platform/news';
 import type { GuideId } from '../data/guides';
 import { Panel } from './Panel';
@@ -2851,9 +2851,13 @@ export function App() {
             id={news}
             onClose={(guide) => {
               audio.play('close');
-              dispatch({ type: 'newsSeen', id: news });
-              saveNewsSeenHere(news);
-              setNewsHere((h) => [...h, news]);
+              // Con él quedan vistos los más nuevos que ya cuenta (no se repite lo mismo).
+              const ids = seenWith(news);
+              for (const id of ids) {
+                dispatch({ type: 'newsSeen', id });
+                saveNewsSeenHere(id);
+              }
+              setNewsHere((h) => [...h, ...ids]);
               if (guide) setNewsGuide(guide);
             }}
           />
