@@ -196,3 +196,4 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
 - Lanzados: el salto y el hueco (rama `claude/combate-salto`, wt-f4e) y T4.5 «Tácticas» con la habilidad en cola (rama `claude/combate-t45-tacticas`, wt-f4f).
 - Al cerrar F4: un solo motor, retirar la arena vieja y congelar v2.
 - #365: salto del cuerpo a cuerpo y hueco de 1,5 pasos; jefes ±2 %; el guerrero detrás pierde ahora un 16 % (antes 26 %). Dudas: la carga vuelve andando; asaltos con Beta 82→76 %.
+- #366: T4.5 «Tácticas» (abanico 3+3 a niveles 1/4/8, 5 condiciones nuevas, reglas, habilidad en cola). Con las de serie, cifras idénticas. Abanico sin calibrar; iconos provisionales; los ataques empiezan al 40 % (corregido lo que dije: solo las respuestas empiezan listas). No choca con #365.
