@@ -55,7 +55,9 @@ en tiempo real; hay trabajadores, visitantes, comida, entrenamiento y asaltos sa
 
 **Obras rehechas** (pedido del usuario antes de seguir con el arte): ver
 [`obras-rework.md`](obras-rework.md), con decisiones y progreso punto a punto, incluidas las
-rondas de pruebas del usuario (apartado 5).
+rondas de pruebas del usuario (apartado 5). **Segunda vuelta** (19 dic: únicas y repetibles,
+el cajón, ampliar empujando, rendimiento): [`obras-auditoria-2.md`](obras-auditoria-2.md), con
+las preguntas pendientes para el usuario.
 
 **Cómo seguir:** (1) arte del resto de salas: hecho, falta el visto bueno del usuario (ver
 [`encargo-arte.md`](encargo-arte.md)); (2) probar con partidas de verdad (los amigos del

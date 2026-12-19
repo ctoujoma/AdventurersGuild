@@ -6614,6 +6614,21 @@ select.crew-free {
   flex: 1;
   min-width: 0;
 }
+/* El cajón del modo obras: las salas sacadas, para volver a colocarlas. */
+.works-stash {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.works-stash-name {
+  font-size: var(--t-s);
+}
+.works-stash-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
 .works-foot-row {
   display: flex;
   gap: 6px;

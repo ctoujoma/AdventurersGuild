@@ -42,7 +42,10 @@ export interface RoomDef {
   /** Plantas de alto como máximo: solo el salón llega a 2. */
   maxH: number;
   place: RoomPlace;
-  /** Solo puede haber una. */
+  /**
+   * Solo se puede construir una (las partidas que ya tienen dos, de antes, las conservan). Las
+   * demás se repiten: dan sitio (camas, catres, despensa…) o más plazas de entrenar.
+   */
   unique?: boolean;
   /** No se puede destruir (sí mover). */
   keep?: boolean;
@@ -82,6 +85,7 @@ export const ROOMS: Record<RoomType, RoomDef> = {
     maxW: 3,
     maxH: 1,
     place: 'libre',
+    unique: true,
   },
   bodega: {
     name: t('salas.salas.bodega.nombre'),
@@ -89,6 +93,7 @@ export const ROOMS: Record<RoomType, RoomDef> = {
     maxW: 3,
     maxH: 1,
     place: 'libre',
+    unique: true,
   },
   tesoro: {
     name: t('salas.salas.tesoro.nombre'),
@@ -158,7 +163,6 @@ export const ROOMS: Record<RoomType, RoomDef> = {
     maxW: 3,
     maxH: 1,
     place: 'libre',
-    unique: true,
     fac: 'vet',
   },
   torre: {

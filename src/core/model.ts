@@ -714,6 +714,11 @@ export interface Building {
   /** Huecos excavados bajo tierra, como «hueco,planta». */
   dug: string[];
   rooms: Room[];
+  /**
+   * El cajón del modo obras: salas sacadas del edificio mientras se recoloca el resto (con su
+   * nivel y lo gastado). Solo existe en el borrador: no se puede pagar con algo dentro.
+   */
+  stash?: Room[];
   /** Establo, muñecos de entrenamiento y empalizada, por nivel. */
   yard: Record<'establo' | 'patio' | 'empal', number>;
 }

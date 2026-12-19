@@ -172,6 +172,8 @@ import {
   planExtend,
   planFacility,
   planMove,
+  planShrink,
+  planStash,
   planPlot,
   planWing,
   planStair,
@@ -314,6 +316,10 @@ export type Action =
   | { type: 'extend'; id: string; dir: ExtendDir }
   | { type: 'move'; id: string; col: number; floor: number }
   | { type: 'demolish'; id: string }
+  /** Guardar una sala en el cajón del borrador de obras (se saca con `move`). */
+  | { type: 'stash'; id: string }
+  /** Encoger una sala un hueco por ese lado (`up`: quitar la planta de arriba). */
+  | { type: 'shrink'; id: string; dir: ExtendDir }
   | { type: 'dig'; col: number; floor: number }
   | { type: 'buyPlot' }
   | { type: 'buyWing' }
@@ -482,6 +488,10 @@ function planOf(s: GameState, a: Action): Plan | null {
       return planMove(s, a.id, a.col, a.floor);
     case 'demolish':
       return planDemolish(s, a.id);
+    case 'stash':
+      return planStash(s, a.id);
+    case 'shrink':
+      return planShrink(s, a.id, a.dir);
     case 'dig':
       return planDig(s, a.col, a.floor);
     case 'buyPlot':

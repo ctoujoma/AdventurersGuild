@@ -175,6 +175,9 @@ worksbar:
   apuntado: "Apuntado: {n, plural, one {# obra} other {# obras}}"
   cambia_la_sala: "Cambia la sala con su tarjeta, o toca otra."
   salas: "Salas"
+  cajon: "Cajón"
+  colocar: "Colocar {sala}"
+  tirar_del_cajon: "Tirar {sala} (recuperas parte de lo gastado)"
   deshacer: "Deshacer"
   cancelar: "Cancelar"
 works:
@@ -193,6 +196,7 @@ roommenu:
   quitar_hay_que_ponerla: "Quitar (hay que ponerla en otro sitio)"
   tirar: "Tirar"
   quitar: "Quitar"
+  al_cajon: "Al cajón"
   cerrar: "Cerrar"
   mejorar_por: "{arreglar, select, si {Arreglar} other {Mejorar}} · {oro}"
   ver_entera: "Ver toda la sala ›"

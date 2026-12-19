@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { ROOM_COST } from '../core/balance';
 import { beds, laxly, stairCost } from '../core/rooms';
 import { vetsWithoutWing } from '../core/beds';
 import { roster } from '../core/game';
 import type { GameState } from '../core/model';
 import { GARDEN_PIECES, type GardenPieceId } from '../data/custom';
 import { ROOMS, type RoomType } from '../data/rooms';
-import { pickTitle, targetsFor, whyNoSpot } from '../world/rooms/works';
+import { buildChoice, pickTitle, targetsFor, whyNoSpot } from '../world/rooms/works';
 import { audio } from '../audio/audio';
 import { help } from './HoldHelp';
 import { apagado } from './Why';
@@ -116,16 +115,16 @@ function BuildSheet({ works: w }: { works: Works }) {
       laxly(() =>
         (tab === -1 ? TABS.flatMap((x) => x.rooms) : (TABS[tab]?.rooms ?? [])).map((t) => {
           // Las únicas que ya están se amplían desde aquí (a los lados y, el salón, hacia arriba).
-          const list = targetsFor(w.view, { kind: 'build', type: t });
+          // Solo se pregunta si hay algún sitio (no se calculan todos: pesaba en el móvil).
+          const { ok, cost } = buildChoice(w.view, t);
           const grow = !!ROOMS[t].unique && b.rooms.some((r) => r.type === t);
-          const cost = grow && list.length ? Math.min(...list.map((x) => x.cost)) : ROOM_COST[t][1];
           return {
             t,
-            spots: list.length,
+            spots: ok,
             grow,
             cost,
-            why: list.length ? '' : whyNoSpot(w.view, t),
-            need: need.has(t) && !!list.length,
+            why: ok ? '' : whyNoSpot(w.view, t),
+            need: need.has(t) && ok,
           };
         }),
       )
@@ -308,6 +307,32 @@ function WorksFoot({ works: w, onMore }: Props) {
           {leaving ? t('barra.worksbar.descartar') : <Icon name="close" size={14} />}
         </button>
       </div>
+      {/* El cajón: salas sacadas mientras se recoloca; se tocan para volver a ponerlas. */}
+      {!!w.view.building.stash?.length && (
+        <div class="works-stash" role="group" aria-label={t('barra.worksbar.cajon')}>
+          <b class="works-stash-name">{t('barra.worksbar.cajon')}</b>
+          {w.view.building.stash.map((r) => (
+            <span key={r.id} class="works-stash-item">
+              <button
+                class="btn btn-wood"
+                aria-label={t('barra.worksbar.colocar', { sala: ROOMS[r.type].name })}
+                onClick={() => w.startPick({ kind: 'move', id: r.id })}
+              >
+                <Icon name={ICON[r.type]} size={14} /> {ROOMS[r.type].name}
+              </button>
+              {!ROOMS[r.type].keep && (
+                <button
+                  class="btn-icon"
+                  aria-label={t('barra.worksbar.tirar_del_cajon', { sala: ROOMS[r.type].name })}
+                  onClick={() => w.work({ type: 'demolish', id: r.id })}
+                >
+                  <Icon name="papelera" size={12} />
+                </button>
+              )}
+            </span>
+          ))}
+        </div>
+      )}
       {n > 0 && (
         <div class="works-foot-row">
           <button class="btn btn-wood" onClick={w.undo}>

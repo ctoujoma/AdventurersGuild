@@ -92,6 +92,8 @@ const SOUND: Partial<Record<Action['type'], Sfx>> = {
   upgrade: 'build',
   move: 'select',
   demolish: 'thud',
+  stash: 'select',
+  shrink: 'thud',
   dig: 'thud',
   addStair: 'creak',
   removeStair: 'thud',
@@ -150,8 +152,12 @@ export function useWorks({ game, dispatch, toast, focus, raise, price }: Deps): 
     const id = roomOf(view, next, a);
     if (id) focus(id);
     const cost = view.gold - next.gold;
-    if (cost) price(a.type === 'demolish' || a.type === 'removeStair' ? null : id, cost);
-    if (a.type === 'demolish') setSelected(null);
+    if (cost)
+      price(
+        a.type === 'demolish' || a.type === 'removeStair' || a.type === 'shrink' ? null : id,
+        cost,
+      );
+    if (a.type === 'demolish' || a.type === 'stash') setSelected(null);
     return true;
   };
 

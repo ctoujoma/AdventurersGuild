@@ -171,6 +171,9 @@ worksbar:
   apuntado: "Planned: {n, plural, one {# job} other {# jobs}}"
   cambia_la_sala: "Change the room from its card, or tap another."
   salas: "Rooms"
+  cajon: "Drawer"
+  colocar: "Place {sala}"
+  tirar_del_cajon: "Demolish {sala} (you get part of the cost back)"
   deshacer: "Undo"
   cancelar: "Cancel"
 works:
@@ -189,6 +192,7 @@ roommenu:
   quitar_hay_que_ponerla: "Remove (it has to go somewhere else)"
   tirar: "Demolish"
   quitar: "Remove"
+  al_cajon: "To the drawer"
   cerrar: "Close"
   mejorar_por: "{arreglar, select, si {Repair} other {Upgrade}} · {oro}"
   ver_entera: "See the whole room ›"

@@ -104,12 +104,12 @@ describe('obras', () => {
   it('una planta sobresale como mucho un hueco y la torre va encima de todo', () => {
     let s = ok(ok(open(), { type: 'buyPlot' }), { type: 'buyPlot' });
     expect(s.building.cols).toBe(6);
-    no(s, { type: 'build', room: 'cocina', col: 5, floor: 1 }, /sobresalir/);
+    no(s, { type: 'build', room: 'despensa', col: 5, floor: 1 }, /sobresalir/);
     // La torre no sirve de apoyo: junto a ella, una planta más arriba, no se construye.
-    no(s, { type: 'build', room: 'cocina', col: 1, floor: 4 }, /sobresalir/);
-    no(s, { type: 'build', room: 'cocina', col: 4, floor: 2 }, /sin paso/);
-    no(s, { type: 'build', room: 'cocina', col: 0, floor: 4 }, /torre/);
-    s = ok(s, { type: 'build', room: 'cocina', col: 4, floor: 1 });
+    no(s, { type: 'build', room: 'despensa', col: 1, floor: 4 }, /sobresalir/);
+    no(s, { type: 'build', room: 'despensa', col: 4, floor: 2 }, /sin paso/);
+    no(s, { type: 'build', room: 'despensa', col: 0, floor: 4 }, /torre/);
+    s = ok(s, { type: 'build', room: 'despensa', col: 4, floor: 1 });
     expect(problem(s.building)).toBeNull();
   });
 
@@ -185,7 +185,8 @@ describe('obras', () => {
 
   it('ampliar: la sala crece hacia un lado y cuenta ya con su tamaño nuevo', () => {
     let s = open();
-    no(s, { type: 'extend', id: room(s, 'dormitorio').id, dir: 'right' }, /otra sala/);
+    // Fuera del borrador no se puede: la capilla iría al cajón y con algo en él no se paga.
+    no(s, { type: 'extend', id: room(s, 'dormitorio').id, dir: 'right' }, /cajón/);
     no(s, { type: 'demolish', id: room(s, 'dormitorio').id }, /Capilla: se quedaría sin paso/);
     s = ok(s, { type: 'demolish', id: room(s, 'capilla').id });
     s = ok(s, { type: 'extend', id: room(s, 'dormitorio').id, dir: 'right' });
@@ -230,7 +231,7 @@ describe('obras', () => {
     s = ok(s, { type: 'demolish', id: room(s, 'capilla').id });
     expect(s.gold).toBe(gold + UPGRADE_COST.cap[1]! / 2);
     for (const t of ['recibidor', 'salon', 'tesoro'] as const)
-      no(s, { type: 'demolish', id: room(s, t).id }, /no se puede quitar/);
+      no(s, { type: 'demolish', id: room(s, t).id }, /no se puede tirar/);
   });
 
   it('excavar: junto a la escalera, planta a planta, o junto a otro hueco excavado', () => {
@@ -333,8 +334,8 @@ describe('el plano deja la casa a medias', () => {
     // Otras salas en el hueco devuelven el paso y entonces sí se paga.
     const steps: Action[] = [
       gone,
-      { type: 'build', room: 'cocina', col: 1, floor: 1 },
-      { type: 'build', room: 'bodega', col: 2, floor: 1 },
+      { type: 'build', room: 'despensa', col: 1, floor: 1 },
+      { type: 'build', room: 'almacen', col: 2, floor: 1 },
     ];
     const whole = tryWorks(s, steps);
     if ('error' in whole) throw new Error(whole.error);
@@ -342,17 +343,21 @@ describe('el plano deja la casa a medias', () => {
     expect(reduce(s, { type: 'works', steps })).not.toBe(s);
   });
 
-  it('en el plano se puede quitar el salón para ponerlo en otro sitio, pero no pagar sin él', () => {
+  it('el salón va al cajón para cambiarlo de sitio, pero no se paga con algo en el cajón', () => {
     const s = { ...newGame('obligatorias'), mode: 'libre' as const, gold: 9999 };
     const salon = s.building.rooms.find((r) => r.type === 'salon')!;
-    const quit: Action = { type: 'demolish', id: salon.id };
-    // Fuera del plano no se puede; en el plano sí, y el plano avisa de lo que falta.
-    expect(canWork(s, quit)).toMatch(/no se puede quitar/);
-    expect(needsPlan(s, quit)).toBe(true);
-    const plan = tryWorks(s, [quit]);
+    const keep: Action = { type: 'stash', id: salon.id };
+    // Suelto no se puede (no se paga con el cajón lleno); en el borrador sí.
+    expect(canWork(s, keep)).toMatch(/cajón/);
+    expect(needsPlan(s, keep)).toBe(true);
+    const plan = tryWorks(s, [keep]);
     if ('error' in plan) throw new Error(plan.error);
-    expect(planIssue(plan)).toMatch(/Falta: Salón/);
-    expect(reduce(s, { type: 'works', steps: [quit] })).toBe(s);
+    expect(plan.building.stash?.map((r) => r.id)).toEqual([salon.id]);
+    expect(planIssue(plan)).toMatch(/cajón/);
+    expect(reduce(s, { type: 'works', steps: [keep] })).toBe(s);
+    // El recibidor no va al cajón: es la puerta.
+    const door = s.building.rooms.find((r) => r.type === 'recibidor')!;
+    expect(canWork(s, { type: 'stash', id: door.id })).toMatch(/no se puede guardar/);
   });
 
   it('en el borrador: mover varias veces paga una mudanza; lo puesto en él se quita gratis', () => {
@@ -366,7 +371,7 @@ describe('el plano deja la casa a medias', () => {
     if ('error' in moved) throw new Error(moved.error);
     expect(s.gold - moved.gold).toBe(MOVE_COST);
     const built = tryWorks(s, [
-      { type: 'build', room: 'cocina', col: 1, floor: 2 },
+      { type: 'build', room: 'despensa', col: 1, floor: 2 },
       { type: 'demolish', id: 'r1' },
     ]);
     if ('error' in built) throw new Error(built.error);
@@ -375,11 +380,11 @@ describe('el plano deja la casa a medias', () => {
 
   it('en el borrador no se mira el oro paso a paso: se avisa al pagar', () => {
     const s = { ...open(), gold: 50 };
-    const d = tryWorks(s, [{ type: 'build', room: 'cocina', col: 1, floor: 2 }]);
+    const d = tryWorks(s, [{ type: 'build', room: 'despensa', col: 1, floor: 2 }]);
     if ('error' in d) throw new Error(d.error);
     expect(planIssue(d)).toMatch(/Te faltan/);
     expect(
-      reduce(s, { type: 'works', steps: [{ type: 'build', room: 'cocina', col: 1, floor: 2 }] }),
+      reduce(s, { type: 'works', steps: [{ type: 'build', room: 'despensa', col: 1, floor: 2 }] }),
     ).toBe(s);
   });
 });

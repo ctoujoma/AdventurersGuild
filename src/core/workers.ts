@@ -249,6 +249,8 @@ export function freeRoomFor(s: GameState, trade: Trade): Room | null {
  */
 export function tidyJobs(s: GameState): void {
   const ok = (id: string | undefined) => {
+    // Las del cajón del borrador siguen siendo suyas: vuelven con su gente al colocarlas.
+    if (id && s.building.stash?.some((x) => x.id === id)) return true;
     const r = id ? s.building.rooms.find((x) => x.id === id) : undefined;
     return !!r && hasPosts(r.type) && active(r).cells > 0;
   };
