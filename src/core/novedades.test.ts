@@ -29,6 +29,10 @@ describe('avisos de novedades', () => {
     expect(reduce(after, { type: 'newsSeen', id: 'obras-cajon' })).toBe(after);
   });
 
+  it('visto en este dispositivo con otra partida, tampoco sale', () => {
+    expect(pendingNews(old(), ['obras-cajon'])).toBeNull();
+  });
+
   it('el de obras espera a que estén abiertas las obras', () => {
     const s = old();
     expect(pendingNews({ ...s, mode: 'deuda' })).toBeNull();

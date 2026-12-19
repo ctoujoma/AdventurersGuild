@@ -52,3 +52,24 @@ export function saveSeenNews(pr: number) {
     // Sin almacenamiento: se vuelve a enseñar la próxima vez.
   }
 }
+
+const SEEN_HERE = 'jarro:novedades-vistas';
+
+/** Avisos de novedades ya vistos en este dispositivo (con cualquier partida). */
+export function loadNewsSeenHere(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(SEEN_HERE) ?? '[]');
+    return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveNewsSeenHere(id: string) {
+  try {
+    const all = loadNewsSeenHere();
+    if (!all.includes(id)) localStorage.setItem(SEEN_HERE, JSON.stringify([...all, id]));
+  } catch {
+    // Sin almacenamiento: se vuelve a enseñar con otra partida.
+  }
+}

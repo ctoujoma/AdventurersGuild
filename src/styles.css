@@ -8300,7 +8300,11 @@ select.crew-free {
   color: var(--ink);
   background:
     linear-gradient(90deg, transparent 20px, rgba(162, 38, 51, 0.35) 20px 21px, transparent 21px),
-    repeating-linear-gradient(transparent 0 25px, rgba(58, 68, 102, 0.18) 25px 26px), var(--sand);
+    repeating-linear-gradient(
+      transparent 0 calc(var(--renglon, 26px) - 1px),
+      rgba(58, 68, 102, 0.18) calc(var(--renglon, 26px) - 1px) var(--renglon, 26px)
+    ),
+    var(--sand);
   box-shadow:
     0 0 0 2px var(--bark),
     0 6px 0 2px var(--velo);
@@ -8438,6 +8442,13 @@ p.notebook-close {
 }
 /* Pantallas bajas: la nota, más arriba y sin el retrato (menos alta, no tapa lo que señala). */
 @media (max-height: 700px) {
+  .notebook {
+    --renglon: 22px;
+  }
+  .notebook p {
+    font-size: calc(var(--t-m) + 1px);
+    line-height: 22px;
+  }
   .notebook.up {
     top: calc(env(safe-area-inset-top, 0px) + 60px);
   }

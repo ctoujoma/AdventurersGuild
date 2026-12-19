@@ -26,7 +26,8 @@ internos.
 4. El test `src/core/novedades.test.ts` comprueba que cada aviso tiene diapositivas y textos.
 
 Sale en `App.tsx` cuando la taberna está tranquila (sin amanecer, carta, suceso, panel, obras ni
-tutorial). Al cerrarlo (×, fuera o «¡Entendido!») queda en `GameState.seenNews`.
+tutorial). Al cerrarlo (×, fuera o «¡Entendido!») queda en `GameState.seenNews` y en el dispositivo
+(`localStorage` `jarro:novedades-vistas`): con otra partida en el mismo móvil ya no sale.
 
 ## Avisos hechos
 

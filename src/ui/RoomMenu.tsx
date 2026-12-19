@@ -56,14 +56,17 @@ export function RoomMenu({
         // Debajo de la sala; si no cabe (la barra de abajo), dentro de ella, abajo, si es alta;
         // y si no, encima (así casi nunca tapa la casilla «+» de encima).
         const floor = Math.min(low.y, box - foot - 6);
-        const where = low.y + h < box - foot ? 'below' : floor - top.y > h ? 'inside' : 'above';
+        let where = low.y + h < box - foot ? 'below' : floor - top.y > h ? 'inside' : 'above';
+        // Si tampoco cabe encima, donde se salga menos (debajo, tapa un poco la barra; encima,
+        // bajaría y taparía la sala).
+        if (where === 'above' && h - top.y > low.y + h - (box - foot)) where = 'below';
         const p = where === 'above' ? top : where === 'inside' ? { x: low.x, y: floor } : low;
         // Nunca fuera de la pantalla (el móvil tumbado es bajo): si no cabe arriba, baja y tapa
         // un poco la barra; de lado, dentro.
         const half = el.offsetWidth / 2 + 4;
         const wide = el.offsetParent?.clientWidth ?? innerWidth;
         const x = Math.max(half, Math.min(wide - half, p.x));
-        const y = where === 'below' ? p.y : Math.max(h, Math.min(box - 6, p.y));
+        const y = where === 'below' ? Math.min(p.y, box - h) : Math.max(h, Math.min(box - 6, p.y));
         el.classList.toggle('is-below', where === 'below');
         el.style.left = `${x}px`;
         el.style.top = `${y}px`;

@@ -17,9 +17,12 @@ export interface Aviso {
 /** Del más viejo al más nuevo; un id no se cambia nunca (se guarda en las partidas). */
 export const AVISOS: readonly Aviso[] = [{ id: 'obras-cajon', when: worksOpen }];
 
-/** El primer aviso que esta partida aún no ha visto y que ya le toca (null si ninguno). */
-export function pendingNews(s: GameState): string | null {
+/**
+ * El primer aviso que esta partida aún no ha visto y que ya le toca (null si ninguno). `here`:
+ * los ya vistos en este dispositivo (con otra partida), que tampoco salen.
+ */
+export function pendingNews(s: GameState, here: readonly string[] = []): string | null {
   if (s.over || tutorialOn(s)) return null;
-  const seen = s.seenNews ?? [];
+  const seen = [...(s.seenNews ?? []), ...here];
   return AVISOS.find((a) => !seen.includes(a.id) && (a.when?.(s) ?? true))?.id ?? null;
 }

@@ -71,6 +71,7 @@ import { NameTavern } from './NameTavern';
 import { NewsSlides } from './NewsSlides';
 import { GuideCards } from './GuideCards';
 import { pendingNews } from '../core/novedades';
+import { loadNewsSeenHere, saveNewsSeenHere } from '../platform/news';
 import type { GuideId } from '../data/guides';
 import { Panel } from './Panel';
 import { HistoryButton, LibroPanel } from './panels/LibroPanel';
@@ -287,6 +288,8 @@ export function App() {
   const [introHold, setIntroHold] = useState(false);
   /** La guía abierta desde un aviso de novedades («Ver la guía»). */
   const [newsGuide, setNewsGuide] = useState<GuideId | null>(null);
+  /** Avisos ya vistos en este dispositivo (con otra partida): tampoco salen. */
+  const [newsHere, setNewsHere] = useState(loadNewsSeenHere);
   /** Grupo ante su jefe cuyo aviso está a la vista (con el juego abierto). */
   const [bossWait, setBossWait] = useState<string | null>(null);
   const [watching, setWatching] = useState<{
@@ -1485,7 +1488,7 @@ export function App() {
   // Aviso de novedades: con la taberna tranquila y nada más delante (ni obras ni tutorial).
   const news =
     calm && !busy && !pendingEvent && !naming && !works.planning && !newsGuide
-      ? pendingNews(game)
+      ? pendingNews(game, newsHere)
       : null;
   const breath = tutorialWait(game);
   const wait =
@@ -2831,6 +2834,8 @@ export function App() {
             onClose={(guide) => {
               audio.play('close');
               dispatch({ type: 'newsSeen', id: news });
+              saveNewsSeenHere(news);
+              setNewsHere((h) => [...h, news]);
               if (guide) setNewsGuide(guide);
             }}
           />
