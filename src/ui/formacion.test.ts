@@ -23,11 +23,11 @@ describe('mover de fila (T4.4)', () => {
   });
 
   it('los avisos y las tarjetas dicen lo que cambia, con la cifra de R1', () => {
-    expect(pctDetras(1.0)).toBe(43);
-    expect(avisoFila(q('Rufo'), 'detras').texto).toContain('43');
+    expect(pctDetras(1.0)).toBe(35);
+    expect(avisoFila(q('Rufo'), 'detras').texto).toContain('35');
     expect(avisoFila(q('Bruno', { cerca: false }), 'delante').texto).toMatch(/cargas/);
     expect(lineaTarjeta(q('a', { cerca: false }), 'detras', 'Maga').texto).toMatch(/tira/);
-    expect(lineaTarjeta(q('a', { every: 1.3 }), 'detras', 'Guerrero').sale).toMatch(/26/);
+    expect(lineaTarjeta(q('a', { every: 1.3 }), 'detras', 'Guerrero').sale).toMatch(/16/);
   });
 
   it('suelta en la línea más cercana', () => {

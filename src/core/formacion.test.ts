@@ -17,9 +17,9 @@ import type { Trait } from './party';
 const COBARDE = { id: 'cobarde' } as Trait;
 
 describe('la formación de una salida (T4.4, interfaz; L1 b)', () => {
-  it('las cifras de R1: el guerrero detrás pega un 26 % menos y el pícaro un 43 %', () => {
-    expect(Math.round(menosGolpesDetras(1.3) * 100)).toBe(26);
-    expect(Math.round(menosGolpesDetras(1.0) * 100)).toBe(43);
+  it('las cifras de R1: el guerrero detrás pega un 16 % menos y el pícaro un 35 %', () => {
+    expect(Math.round(menosGolpesDetras(1.3) * 100)).toBe(16);
+    expect(Math.round(menosGolpesDetras(1.0) * 100)).toBe(35);
   });
 
   it('la de serie va por clase; el cobarde, detrás', () => {

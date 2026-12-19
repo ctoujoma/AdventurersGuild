@@ -497,14 +497,14 @@ export class Gente {
         ? sitioDe(sc.heroes[i], cuando(sc.heroes[i]), heroBase(i), (j) =>
             foes[j] ? foeBase(j) - dir * (bulto(foes[j]!).cara + HH + 1) : heroBase(i),
           )
-        : { x: heroBase(i), d: 0 },
+        : { x: heroBase(i), d: 0, alto: 0 },
     );
     const foeMv = foes.map((f, j) =>
       fil
         ? sitioDe(sc.foes[j], cuando(sc.foes[j]), foeBase(j), (i) =>
             i < n ? heroBase(i) + dir * (HH + bulto(f).cara + 1) : foeBase(j),
           )
-        : { x: foeBase(j), d: 0 },
+        : { x: foeBase(j), d: 0, alto: 0 },
     );
     const heroX = (i: number) => heroMv[i]?.x ?? heroBase(i);
     const heroY = (i: number) => (fil ? (fil.hy[i] ?? 0) : 0);
@@ -534,8 +534,10 @@ export class Gente {
       if (!tr) continue;
       // Uno nuevo que invocan: no está hasta que sale del suelo.
       if (tr.bornAt !== undefined && ct < tr.bornAt) continue;
-      const feet = e.feet + yOf(j);
+      const suelo = e.feet + yOf(j);
       const down = isDown(j);
+      // En el aire, si salta (T4.4): los pies, sobre su sombra.
+      const feet = suelo - (down ? 0 : foeMv[j]!.alto);
       const act = down ? null : actOf(tr);
       const p = act?.p ?? 0;
       // Sale (nuevo) o se levanta (caído): asoma del suelo o su caída al revés, con su luz violeta.
@@ -569,21 +571,25 @@ export class Gente {
       else if (act) pose = p < 0.3 ? 'windup' : p < (breathes ? 0.86 : 0.58) ? 'strike' : 'idle';
       else if (roar >= 0 && roar < 1.2) pose = 'windup';
       else pose = Math.floor(t * 2 + j) % 2 ? 'idle2' : 'idle';
-      // De viaje (T4.4): anda a la ida y a la vuelta (la carga, lanzada); el golpe, con su gesto.
+      // De viaje (T4.4): salta a la ida y a la vuelta (de cara a los héroes); la carga, lanzada a la
+      // ida y andando a la vuelta; el golpe, con su gesto.
       const mvF = foeMv[j]!;
       const anda =
         !down &&
         !struck &&
         (mvF.fase === 'ida' ? !act : mvF.fase === 'vuelta' && (!act || p >= 0.58));
       if (anda)
-        pose =
-          mvF.charge && mvF.fase === 'ida'
+        pose = mvF.charge
+          ? mvF.fase === 'ida'
             ? 'strike'
             : Math.floor(mvF.d / 3) % 2
               ? 'walk1'
-              : 'walk2';
-      // De cara a los héroes; volviendo, de espaldas.
-      const cara = anda && mvF.fase === 'vuelta' ? dir < 0 : dir > 0;
+              : 'walk2'
+          : mvF.fase === 'ida'
+            ? 'walk1'
+            : 'idle';
+      // De cara a los héroes; la carga, de espaldas al volver.
+      const cara = anda && mvF.charge && mvF.fase === 'vuelta' ? dir < 0 : dir > 0;
       // Un respiro en el impacto (el golpe pesa): la carrera de la pose se para un instante.
       const ph = p > 0.32 && p < 0.37 ? 0.32 : p > 0.37 ? p - 0.05 * (1 - (p - 0.37) / 0.63) : p;
       const u =
@@ -616,7 +622,7 @@ export class Gente {
       const x = mvF.fase
         ? foeXs[j]! + back
         : foeXs[j]! + back - dir * (f.seq?.strike ? dash : act ? lunge(p) : 0);
-      if (!down) shadow(b, x, feet, f.big ? 10 : 6);
+      if (!down) shadow(b, x, suelo, f.big ? 10 : 6);
       const fy = img.h - 1;
       // En directo, el jefe grande parpadea menos (el blanco se comía el dibujo).
       const hitFlash = struck && hp < (vivo && f.big ? 0.16 : 0.44) && flash;
@@ -774,8 +780,10 @@ export class Gente {
       const h = crew[i]!;
       const tr = sc.heroes[i];
       const x0 = heroX(i);
-      const hf = e.feet + heroY(i);
       const mvH = heroMv[i]!;
+      const suelo = e.feet + heroY(i);
+      // En el aire, si salta (T4.4): los pies, sobre su sombra.
+      const hf = suelo - (tr && heroDown(i) ? 0 : mvH.alto);
       // En directo: llegan andando (la entrada) o, perdida, se retiran los que siguen en pie.
       if (vivo && (entra || (retreat > 0 && !heroDown(i)))) {
         const away = retreat > 0;
@@ -816,16 +824,21 @@ export class Gente {
       const taken = tr && end === undefined ? takenOf(tr) : [];
       const hitNow = taken.find(({ x, p: q }) => !x.heal && !x.miss && q < 0.62);
       const struck = !!hitNow;
-      // De viaje (T4.4): anda a la ida y a la vuelta (de espaldas); el golpe, con su gesto.
+      // De viaje (T4.4): salta adelante a la ida y atrás a la vuelta, de cara a los enemigos; el
+      // golpe, con su gesto.
       const anda = mvH.fase === 'ida' ? !act : mvH.fase === 'vuelta' && (!act || p >= 0.58);
-      const izq = anda && mvH.fase === 'vuelta' ? dir > 0 : dir < 0;
+      const izq = dir < 0;
       const x = mvH.fase
         ? x0 - (struck ? dir * 2 : 0)
         : x0 + dir * (act && !heal ? lunge(p) : 0) - (struck ? dir * 2 : 0);
-      shadow(b, x, hf, 5);
+      shadow(b, x, suelo, mvH.alto > 2 ? 4 : 5);
       const poses = fightSprites(h.look, h.marks);
       const himg = tinted(
-        anda ? heroSprites(h.look, h.marks).walk[Math.floor(mvH.d / 2) % 8]! : poses[pose],
+        anda
+          ? mvH.fase === 'ida'
+            ? heroSprites(h.look, h.marks).walk[ZANCADA]!
+            : poses.ready
+          : poses[pose],
         l,
         lk,
       );
@@ -1258,18 +1271,24 @@ function avance(
   return home + toward * Math.round(adv * Math.min(1, (ct - ln.at) / dur));
 }
 
+/** El dibujo de andar con las piernas más abiertas: el del salto adelante. */
+const ZANCADA = 2;
+
+/** Lo alto (px) del salto de quien recorre `d` px: bajo, pero legible a ×2 en el móvil. */
+const saltoAlto = (d: number): number => Math.max(4, Math.min(7, Math.round(d / 5)));
+
 /** Dónde está de viaje (si lo está) quien tiene su sitio en `x` (ya con lo que haya avanzado). */
 function sitioDe(
   tr: Track | undefined,
   ct: number,
   x: number,
   dest: (to: number) => number,
-): { x: number; fase?: 'ida' | 'golpe' | 'vuelta'; charge?: boolean; d: number } {
+): { x: number; fase?: 'ida' | 'golpe' | 'vuelta'; charge?: boolean; d: number; alto: number } {
   const trip = tr?.trips?.filter((v) => v.at <= ct).at(-1);
-  if (!trip) return { x, d: 0 };
+  if (!trip) return { x, d: 0, alto: 0 };
   const s = ct - trip.at;
   const end = trip.go + GOLPE + trip.back;
-  if (s >= end) return { x, d: 0 };
+  if (s >= end) return { x, d: 0, alto: 0 };
   const to = dest(trip.to);
   const k =
     s < trip.go
@@ -1279,7 +1298,11 @@ function sitioDe(
         : 1 - (s - trip.go - GOLPE) / Math.max(0.01, trip.back);
   const fase = s < trip.go ? 'ida' : s < trip.go + GOLPE ? 'golpe' : 'vuelta';
   const dx = Math.round((to - x) * k);
-  return { x: x + dx, fase, ...(trip.charge ? { charge: true } : {}), d: Math.abs(dx) };
+  // El cuerpo a cuerpo salta (usuario): un arco bajo a la ida y a la vuelta (de espaldas, sin
+  // volverse); la carga corre a la ida y vuelve andando, en el suelo.
+  const vuela = fase !== 'golpe' && !trip.charge;
+  const alto = vuela ? Math.round(saltoAlto(Math.abs(to - x)) * 4 * k * (1 - k)) : 0;
+  return { x: x + dx, fase, ...(trip.charge ? { charge: true } : {}), d: Math.abs(dx), alto };
 }
 
 /**

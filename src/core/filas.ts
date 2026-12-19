@@ -23,7 +23,7 @@ export type Linea = 0 | 1;
 export type Fila = 'delante' | 'detras';
 
 /** El hueco entre los cuerpos de las dos primeras líneas (tierra de nadie), en pasos (R2). */
-export const HUECO = 2;
+export const HUECO = 1.5;
 /** De la primera a la segunda línea (centro a centro), en pasos. */
 export const ENTRE = 1.5;
 /** A cuánto corren al ir y volver (pasos por segundo). */
@@ -144,7 +144,7 @@ export function esDeSerie(
 
 /**
  * Cuántos golpes menos da (0–1) quien pega cuerpo a cuerpo desde detrás (sale, pega y vuelve) que a
- * su ritmo (`every`, s entre golpe y golpe): la cuenta de R1 (guerrero −26 %, pícaro −43 %). Para
+ * su ritmo (`every`, s entre golpe y golpe): la cuenta de R1 (guerrero −16 %, pícaro −35 %). Para
  * el aviso de la hoja y de la pausa.
  */
 export const menosGolpesDetras = (every: number): number =>
