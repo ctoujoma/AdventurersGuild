@@ -159,6 +159,7 @@ import {
   type Report,
 } from './model';
 import { MORALE_LOW, MORALE_QUIT } from './party';
+import { limpiaKit, type Kit } from './clases';
 import { outcomeMsg, resolveMission } from './resolve';
 import {
   applyPlan,
@@ -192,6 +193,7 @@ import { planFights, questPlan, rollPlan } from './pruebas';
 import { missionCombat, type Order } from './combat';
 import { replayCombat } from './motor';
 import { engineNuevo } from './motor/beta';
+import { soloDelGrupo, type Formacion } from './filas';
 import { stepLarder } from './larder';
 import { stepTraining } from './training';
 import { customOf } from './custom';
@@ -278,7 +280,8 @@ export type Action =
   /** Poner a trabajar a un trabajador o a un héroe en una sala (null: deja de trabajar). */
   | { type: 'assign'; who: string; room: string | null }
   /** `unguard`: los de guardia del grupo dejan la guardia para ir (y vuelven a ella al volver). */
-  | { type: 'send'; questId: string; heroIds: string[]; unguard?: boolean }
+  /** `filas`: la formación de esta salida (T4.4; sin ella, la de serie). */
+  | { type: 'send'; questId: string; heroIds: string[]; unguard?: boolean; filas?: Formacion }
   /** Expediciones: salir hacia un rumbo con raciones, o mandar volver a una. */
   | {
       type: 'expedition';
@@ -287,12 +290,21 @@ export type Action =
       rations: number;
       unguard?: boolean;
       potions?: number;
+      /** La formación de esta salida (T4.4; sin ella, la de serie). */
+      filas?: Formacion;
     }
   | { type: 'expBack'; id: string }
   /** Que sigan explorando (deshace el «que vuelvan» del jugador). */
   | { type: 'expOn'; id: string }
   /** El suceso que espera en una expedición: elegir una opción; o silenciarla. */
-  | { type: 'expChoose'; id: string; option: string }
+  /** `orders` y `filas`: la pelea jugada en directo («Jugar», T4.3) y la formación con que se jugó. */
+  | {
+      type: 'expChoose';
+      id: string;
+      option: string;
+      orders?: Order[];
+      filas?: Formacion;
+    }
   | { type: 'expMute'; id: string; on: boolean }
   /** Darle una poción a un héroe: de las de su expedición (`expId`) o de la alquimia. */
   | { type: 'drink'; heroId: string; expId?: string }
@@ -363,10 +375,13 @@ export type Action =
   /** Tutorial de obras: el borrador del modo obras (null al cerrarlo). */
   | { type: 'tutorialWorks'; steps: Action[] | null }
   /** Un grupo ante su jefe: se resuelve ya (la interfaz enseña la pelea si se quiere ver). */
-  | { type: 'boss'; id: string; orders?: Order[] }
+  /** `filas`: la formación con que se jugó (la de la hoja, retocada en la pausa del principio; T4.4). */
+  | { type: 'boss'; id: string; orders?: Order[]; filas?: Formacion }
   /** El asalto de esta noche, jugado en directo: lo usa el anochecer. */
   | { type: 'raidFought'; result: AssaultOutcome }
   | { type: 'renameHero'; id: string; name: string }
+  /** Lo que lleva a la pelea (T4.5): ataque, respuesta y tácticas (`null`: volver a las de serie). */
+  | { type: 'heroKit'; id: string; kit: Kit | null }
   | { type: 'tutorial'; op: 'carta' | 'ok' | 'saltar' | 'listo' | TutorialSkip }
   /** El forastero de la tormenta: traer de vuelta a ese caído (null: decirle que no). */
   | { type: 'stranger'; heroId: string | null }
@@ -773,6 +788,9 @@ function reduceAction(state: GameState, action: Action): GameState {
         quest: { ...q, days, fresh: false },
         heroIds: [...action.heroIds],
         daysLeft: days,
+        ...(engineNuevo() >= 2 && action.filas
+          ? { filas: soloDelGrupo(action.filas, action.heroIds) }
+          : {}),
       };
       // Con Beta (T4.2), las pruebas del camino se tiran al salir: lo decide la pelea del motor.
       if (engineNuevo() >= 2 && !bossOf(q)) m.plan = rollPlan(s, m);
@@ -789,7 +807,8 @@ function reduceAction(state: GameState, action: Action): GameState {
       const { heading, heroIds, rations, unguard, potions = 0 } = action;
       if (canExpedition(state, heading, heroIds, rations, unguard, potions)) return state;
       const s = structuredClone(state);
-      sendExpedition(s, heading, heroIds, rations, potions);
+      const e = sendExpedition(s, heading, heroIds, rations, potions);
+      if (engineNuevo() >= 2 && action.filas) e.filas = soloDelGrupo(action.filas, heroIds);
       return s;
     }
     case 'expBack': {
@@ -802,7 +821,7 @@ function reduceAction(state: GameState, action: Action): GameState {
     }
     case 'expChoose': {
       const s = structuredClone(state);
-      return chooseOption(s, action.id, action.option) ? s : state;
+      return chooseOption(s, action.id, action.option, action.orders, action.filas) ? s : state;
     }
     case 'drink': {
       const s = structuredClone(state);
@@ -1148,6 +1167,20 @@ function reduceAction(state: GameState, action: Action): GameState {
       g.next.incidentNews = all.length ? all : undefined;
       return g.next;
     }
+    case 'heroKit': {
+      const h = state.heroes.find((x) => x.id === action.id);
+      if (!h) return state;
+      const kit = action.kit ? limpiaKit(h, action.kit) : undefined;
+      return {
+        ...state,
+        heroes: state.heroes.map((x) => {
+          if (x.id !== action.id) return x;
+          const y = { ...x, kit };
+          if (!kit) delete y.kit;
+          return y;
+        }),
+      };
+    }
     case 'renameHero': {
       const name = action.name.trim().slice(0, 24);
       if (!name || !state.heroes.some((h) => h.id === action.id)) return state;
@@ -1200,13 +1233,10 @@ function reduceAction(state: GameState, action: Action): GameState {
       const s = structuredClone(state);
       const rng = new Rng(s.rng);
       const news: DawnEvent[] = [];
-      settleMission(
-        s,
-        s.missions.find((m) => m.id === action.id)!,
-        rng,
-        news,
-        action.orders,
-      );
+      const m1 = s.missions.find((m) => m.id === action.id)!;
+      // Como la colocaron en la pausa del principio (T4.4): la pelea se resuelve igual que se vio.
+      if (action.filas && engineNuevo() >= 2) m1.filas = soloDelGrupo(action.filas, m1.heroIds);
+      settleMission(s, m1, rng, news, action.orders);
       s.rng = rng.save();
       s.bossWait = null;
       s.incidentNews = news.map((n) => ({ t: n.t, k: n.k ?? 'good' }));

@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
-import { EXP_EVENTS } from '../data/expEvents';
+import { BIG_FIGHTS, EXP_EVENTS, FIGHT_EVENTS } from '../data/expEvents';
+import { isBeta } from '../core/motor/beta';
 import { EXP_HOURS } from '../core/balance';
 import {
   distAt,
@@ -83,6 +84,10 @@ export function ExpeditionCard({ game, exp: e, onChoose }: Props) {
   const left = Math.max(0, p.until - e.hours);
   const total = Math.max(1, p.until - p.h);
   const boss = p.kind === 'guardian' || p.kind === 'jefe';
+  // Con Beta (T4.3), las peleas avisan con las mismas palabras: «Jugar» o «Auto-resolver».
+  const fight = isBeta() && FIGHT_EVENTS.includes(p.kind);
+  const word = (id: string) =>
+    fight && id === 'pelear' ? 'jugar' : fight && id === 'solos' ? 'auto' : null;
   // El grupo que decide (los que siguen en pie); lo cuenta el primero: su voz al escribirse.
   const up = standing(e, game);
   const who = up[0];
@@ -106,6 +111,9 @@ export function ExpeditionCard({ game, exp: e, onChoose }: Props) {
       <span class="eyebrow exp-card-ask">{t('expediciones.carta.pregunta')}</span>
       <h4 class="exp-card-title">
         {t('expediciones.carta.titulo', { que: msg(`expediciones.sucesos.${p.kind}.titulo`) })}
+        {fight && BIG_FIGHTS.includes(p.kind) && (
+          <span class="exp-card-chip">{t('expediciones.carta.importante')}</span>
+        )}
       </h4>
       <div class="says-box">
         {/* El grupo a la izquierda (todos: deciden juntos) y, enfrente, lo que se encuentran. */}
@@ -125,6 +133,7 @@ export function ExpeditionCard({ game, exp: e, onChoose }: Props) {
               text={t(`expediciones.sucesos.${p.kind}.texto`, {
                 rumbo: e.heading,
                 n: e.heroIds.length,
+                muchos: p.n ?? 0,
                 enemigos:
                   p.foe === undefined ? '' : msg(`expediciones.enemigos.${e.heading}.${p.foe}`),
               })}
@@ -154,11 +163,14 @@ export function ExpeditionCard({ game, exp: e, onChoose }: Props) {
             >
               <b>
                 {issue && <Icon name="candado" size={10} />}
-                {t(`expediciones.sucesos.${p.kind}.${o.id}.nombre`)}
+                {word(o.id)
+                  ? t(`expediciones.carta.${word(o.id)}`)
+                  : t(`expediciones.sucesos.${p.kind}.${o.id}.nombre`)}
               </b>
               <span class="exp-option-hint">
                 {issue ?? (
                   <>
+                    {word(o.id) && <span>{t(`expediciones.carta.${word(o.id)}_ayuda`)} · </span>}
                     <span class={`exp-risk risk-${risk!.level}`}>
                       {t(`expediciones.carta.riesgo.${risk!.level}`)}
                     </span>
@@ -178,9 +190,11 @@ export function ExpeditionCard({ game, exp: e, onChoose }: Props) {
           <i style={{ width: `${Math.round((left / total) * 100)}%` }} />
         </span>
         <span class="tiny">
-          {boss
-            ? t('expediciones.carta.espera_guardian', { horas: left })
-            : t('expediciones.carta.espera', { sitio: !!def.site, horas: left })}
+          {p.kind === 'emboscada' || p.kind === 'pelea'
+            ? t('expediciones.carta.espera_pelea', { horas: left })
+            : boss
+              ? t('expediciones.carta.espera_guardian', { horas: left })
+              : t('expediciones.carta.espera', { sitio: !!def.site, horas: left })}
         </span>
       </div>
     </section>

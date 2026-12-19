@@ -390,30 +390,38 @@ export const FIGHT_DEATH = [0, 0.025, 0.355, 0.457] as const;
  * tirada; parcial si lo suyo no era la pelea y la prueba principal salió); si ganan (o no hay
  * pelea), éxito si salen todas las pruebas y parcial si no; brillante, si además las pruebas eran fáciles (como
  * en la tirada: de media, más del 80 %) y, si hubo pelea, nadie cae y acaban con más de
- * `brillanteHp` de vida de media. La baja, solo de quien cae (CB5): `QUEST_DEATH` por el peligro,
- * por lo brutal del golpe (`deathOdds`), calibrada con `npm run sim -- --beta` para unas bajas
- * parecidas a las de la tirada (en lo difícil, una cada 15–20 encargos).
+ * `brillanteHp` de vida de media (0: basta con que nadie caiga). La baja, solo de quien cae (CB5):
+ * `QUEST_DEATH` por el peligro, por lo brutal del golpe (`deathOdds`).
+ *
+ * Recalibrado con dos filas (#360) y el motor en los encargos (#361) para que, con Beta, `npm run
+ * sim -- --beta` dé misiones, oro y bajas parecidos a los de antes (`docs/combate-cifras.md`,
+ * «Recalibrado con Beta»): las trampas, el cansancio, Arcano, la alarma, les pillan y la
+ * emboscada del viaje, a menos de lo que se puso a ojo (la emboscada por peligro, a una cuarta parte).
  */
 export const PRUEBA = {
-  trampaHp: 0.15,
-  cansadoHp: 0.1,
-  arcanoDef: 3,
-  pillados: 0.6,
-  alarma: 0.25,
-  emboscada: [0.02, 0.06, 0.12, 0.2],
-  brillanteHp: 0.6,
+  trampaHp: 0.1,
+  cansadoHp: 0.05,
+  arcanoDef: 2,
+  pillados: 0.4,
+  alarma: 0.15,
+  emboscada: [0.005, 0.015, 0.03, 0.05],
+  brillanteHp: 0,
 } as const;
 export const QUEST_DEATH = [0.03, 0.1, 0.25, 0.4] as const;
 /**
  * El tablón pone la pelea de los encargos (el desafío de Combate, con Beta) a esta parte del poder
- * de casa (`homeFight`): «a su medida» se gana algo más de la mitad, como contra los jefes (T2.2).
+ * de casa (`homeFight`). Con 0,92 «a su medida» se ganaba algo más de la mitad, como contra los
+ * jefes (T2.2), pero el juego quedaba mucho más duro que con la tirada (perder la pelea es
+ * fracaso): a 0,57, el sim con Beta vuelve a las cifras de antes y «a su medida» sale bien el
+ * 65–75 % (`npm run combate -- --motor 2 --tabla encargo-tablon`).
  */
-export const PELEA_MEDIDA = 0.92;
+export const PELEA_MEDIDA = 0.57;
 /**
  * De lo que pierden en la pelea de un encargo, la parte que se traen a casa (el resto se pasa al
- * recobrar el aliento, como `EXP_FIGHT_WEAR`). Quien cae vuelve grave igual.
+ * recobrar el aliento, como `EXP_FIGHT_WEAR`). Quien cae vuelve grave igual. (Recalibrado: de
+ * 0,5 a 0,25.)
  */
-export const QUEST_FIGHT_WEAR = 0.5;
+export const QUEST_FIGHT_WEAR = 0.25;
 /** Lo que pierde de fama el gremio si se llevan algo o si es un saqueo (asalto por grados). */
 export const RAID_SOME_REP = 1;
 export const RAID_SACK_REP = 3;
@@ -673,11 +681,13 @@ export const HEAL_IN_BED = 1;
 /**
  * La vida (`core/health.ts`): por debajo de `HP_LIGHT`, herido leve; de `HP_GRAVE`, grave (en
  * cama). `HP_DAY`: lo que se recupera por día en casa a ritmo ×1 (su cama). `LIGHT_WORK_MIN`: lo
- * que rinde trabajando el herido leve al borde de grave.
+ * que rinde trabajando el herido leve al borde de grave. Con Beta, `HP_DAY_BETA`: el doble, porque
+ * las peleas del motor (encargos y expediciones) traen más heridas a casa que la tirada.
  */
 export const HP_LIGHT = 0.5;
 export const HP_GRAVE = 0.2;
 export const HP_DAY = 0.1;
+export const HP_DAY_BETA = 0.2;
 export const LIGHT_WORK_MIN = 0.5;
 /** Noches de trabajo por cada punto de Maña que ya se tiene para subir otro. */
 export const SKILL_XP = 5;
@@ -1004,6 +1014,18 @@ export const EXP_BOSS_SEEN = 0.7;
 export const EXP_BIG_SHARE = 0.25;
 export const EXP_BOSS_MULT = 1.3;
 export const EXP_ESCAPE_HP = 0.35;
+/**
+ * Qué se juega (T4.3, con Beta): las peleas importantes de las expediciones avisan y esperan
+ * `EXP_FIGHT_WAIT` horas a que digas («Jugar» o «Auto-resolver»; si no, pelean solos). Son el
+ * guardián, los grandes (`big`: si no los ven venir, les salen al paso) y las emboscadas grandes:
+ * una pelea del camino contra los que van en grupo (`Rival.emboscada`, cuántos salen) lo es con
+ * `EXP_EMBOSCADA` de probabilidad, por `EXP_EMBOSCADA_MULT` de fuerza y con `EXP_EMBOSCADA_LOOT`
+ * de botín si ganan. Con el ajuste «Avisar de todas», también avisan las demás.
+ */
+export const EXP_FIGHT_WAIT = 2;
+export const EXP_EMBOSCADA = 0.12;
+export const EXP_EMBOSCADA_MULT = 1.15;
+export const EXP_EMBOSCADA_LOOT = 1.5;
 /** Fardos perdidos que quedan en el mapa a la vez (los más viejos se pierden). */
 export const EXP_BUNDLES_MAX = 6;
 /**

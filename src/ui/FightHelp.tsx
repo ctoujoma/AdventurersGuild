@@ -316,3 +316,43 @@ ${lesson.btns.map((id) => `.tc-act[data-act="${id}"]`).join(', ') || '.fhelp-non
   );
   return { hold, check, open, close, view, busy: !!lesson || legend };
 }
+
+/**
+ * Una nota de Fausto de la primera vez que no es de una intención (T4.4): la pausa del principio
+ * y la formación, y la pista de la cámara. Como las de las intenciones; `pista`, pequeña y en una
+ * esquina (no para la pelea).
+ */
+export function NotaFausto({
+  titulo,
+  texto,
+  onOk,
+  pista,
+}: {
+  titulo: string;
+  texto: string;
+  onOk: () => void;
+  pista?: boolean;
+}) {
+  return (
+    <aside
+      class={`notebook has-speaker fhelp-note ${pista ? 'is-pista' : 'is-pausa'}`}
+      style={{ '--c': '#feae34' }}
+      role="dialog"
+      aria-label={titulo}
+    >
+      <Speaker look={faustoLook('serio')} name={t('pantallas.tutorialnote.fausto')} charcoal />
+      <span class="notebook-head fhelp-note-head">{titulo}</span>
+      <Typed text={texto} voice={VOICE.fausto} render={marked} />
+      <div class="notebook-actions">
+        <button class="btn btn-gold" onClick={onOk}>
+          {t('peleas.nota.entendido')}
+        </button>
+      </div>
+    </aside>
+  );
+}
+
+/** Las notas de la primera vez de T4.4 (se guardan con las de las intenciones: Ajustes las olvida). */
+export const NOTA_PAUSA = 'f4-pausa';
+export const NOTA_CAMARA = 'f4-camara';
+export const notaVista = (k: string): boolean => leccionesVistas().has(k);

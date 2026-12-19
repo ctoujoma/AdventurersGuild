@@ -313,6 +313,12 @@ con un rebote y, llena, tiembla; y cada icono que llega suena un poco más agudo
   T3.1 cada uno ya tiene su ficha y sus movimientos (`data/enemigos.ts`); falta arte y decidir cómo
   se elige (al azar, por distancia, por estación…). Junto con el tope de invocar que sube cuanto
   más lejos de la taberna (J6 de las maquetas de T3.4). Del agente de expediciones.
+- **Ideas del combate para más adelante** (usuario, 14 de diciembre, maquetas de F4):
+  - guardar formaciones con nombre;
+  - en Android, una notificación cuando se calcule que llega el encuentro con el jefe;
+  - una sala del gremio donde aprender ataques y respuestas nuevos;
+  - un tutorial de combate que se pueda abrir cuando se quiera (diapositivas con capturas, marcas y
+    texto).
 
 ## Trofeos en las salas (idea del usuario, 8 de diciembre)
 

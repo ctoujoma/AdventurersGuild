@@ -10,7 +10,7 @@ import { list, t } from '../textos';
 import { PixIcon } from './PixIcon';
 
 export function HeroKit({ hero: h }: { hero: Hero }) {
-  const kit = kitDe(h.cls, h.lvl);
+  const kit = kitDe(h.cls, h.lvl, h.kit);
   const paran = RESPUESTAS[kit.respuesta].paran;
   const rc = FAMILY_HEX[paran[0]!];
   const af = ATK_FAMILY[kit.ataque];

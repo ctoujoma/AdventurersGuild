@@ -57,14 +57,14 @@ describe('la fila de cada héroe (T4.4, dato para la formación)', () => {
 });
 
 describe('las cifras de ir y volver (R1, R6)', () => {
-  it('delante, 2 pasos (0,4 s); detrás, 3,5 (0,7 s); la carga, al doble', () => {
-    expect(ida(0, 0)).toBeCloseTo(0.4);
-    expect(ida(1, 0)).toBeCloseTo(0.7);
-    expect(ida(0, 0, true)).toBeCloseTo(0.2);
-    // Lo mayor entre su ritmo y el viaje: el guerrero delante, igual; detrás, 1,75 s.
+  it('delante, 1,5 pasos (0,3 s); detrás, 3 (0,6 s); la carga, al doble', () => {
+    expect(ida(0, 0)).toBeCloseTo(0.3);
+    expect(ida(1, 0)).toBeCloseTo(0.6);
+    expect(ida(0, 0, true)).toBeCloseTo(0.15);
+    // Lo mayor entre su ritmo y el viaje: el guerrero delante, igual; detrás, 1,55 s.
     expect(ritmoConViaje(1.3, ida(0, 0))).toBeCloseTo(1.3);
-    expect(ritmoConViaje(1.3, ida(1, 0))).toBeCloseTo(2 * 0.7 + GOLPE);
-    expect(ritmoConViaje(1.0, ida(0, 0))).toBeCloseTo(1.15);
+    expect(ritmoConViaje(1.3, ida(1, 0))).toBeCloseTo(2 * 0.6 + GOLPE);
+    expect(ritmoConViaje(1.0, ida(0, 0))).toBeCloseTo(1.0);
   });
 
   it('los enemigos: los de cuerpo a cuerpo delante (más de cuatro, la mitad detrás); los de lejos y la Reina, detrás', () => {
@@ -153,7 +153,7 @@ describe('las dos líneas en la pelea (solo con Beta)', () => {
       return Math.min(...at.slice(1).map((s, i) => s - at[i]!)) / 10;
     };
     expect(gaps('delante')).toBeGreaterThanOrEqual(1.3 - 0.11);
-    expect(gaps('detras')).toBeGreaterThanOrEqual(2 * 0.7 + GOLPE - 0.11);
+    expect(gaps('detras')).toBeGreaterThanOrEqual(2 * 0.6 + GOLPE - 0.11);
   });
 
   it('los de lejos tiran desde su sitio y alcanzan la segunda línea', () => {

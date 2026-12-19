@@ -11,6 +11,7 @@
  * abierto se juega en directo (`Assault`, con órdenes del jugador) y, si no, solo. La escena
  * enseña la lista de pasos que sale (RaidPlan).
  */
+import { CLASES } from './clases';
 import { hpOf } from './health';
 import { guardSlots } from './guards';
 import {
@@ -214,10 +215,13 @@ export interface Defender {
   worker?: boolean;
   /** Segundo en que se despierta y sale corriendo. */
   wake: number;
-  /** Defensa, segundos entre golpes, habilidad de su clase y si pega de lejos. */
+  /**
+   * Defensa, segundos entre golpes, habilidad de su clase y si pega de lejos. La habilidad, la de
+   * salida de su clase (la que conoce la v1, que no se toca); la que lleva desde T4.5, en `fx`.
+   */
   def?: number;
   every?: number;
-  ability?: AbilityId;
+  ability?: AbilityV1;
   ranged?: boolean;
   /**
    * Desde la v2, lo de su ficha de combate (`core/ficha.ts`): esquiva, crítico, efectos, Mente,
@@ -237,8 +241,16 @@ export interface Defender {
     | 'splash'
     | 'care'
     | 'sure'
+    | 'ability'
+    | 'tactics'
   >;
 }
+
+/** Los ataques de salida (los que conoce la v1). */
+type AbilityV1 = 'provocar' | 'punalada' | 'bola' | 'curar' | 'andanada';
+
+/** El ataque de salida de la clase de un ataque (para la v1). */
+const salida = (a: AbilityId): AbilityV1 => CLASES[ABILITIES[a].cls].ataques[0]!.id as AbilityV1;
 
 export interface Bandit {
   id: string;
@@ -333,8 +345,10 @@ const fxOf = (u: FightUnit): NonNullable<Defender['fx']> => ({
   ...(u.brace ? { brace: u.brace } : {}),
   ...(u.luck ? { luck: u.luck } : {}),
   ...(u.miss ? { miss: u.miss } : {}),
-  // Desde T3.2: su respuesta y sus pasivas.
+  // Desde T3.2: su respuesta y sus pasivas; desde T4.5, su ataque y sus tácticas.
   ...(u.response ? { response: u.response } : {}),
+  ...(u.ability ? { ability: u.ability } : {}),
+  ...(u.tactics ? { tactics: u.tactics } : {}),
   ...(u.splash ? { splash: u.splash } : {}),
   ...(u.care ? { care: u.care } : {}),
   ...(u.sure ? { sure: u.sure } : {}),
@@ -382,7 +396,7 @@ export function assaultSetup(s: GameState, strength: number, rng: Rng): AssaultS
       full: Math.round(u.max * (armedUp ? GUARD_HP : 1)),
       def: u.def,
       every: u.every,
-      ability: u.ability,
+      ...(u.ability ? { ability: salida(u.ability) } : {}),
       ranged: u.ranged,
       ...(u.dodge !== undefined ? { fx: fxOf(u) } : {}),
       at: guard ? door : vault ? vaultRoom! : (bed?.id ?? salon),
@@ -509,7 +523,8 @@ function fighters(setup: AssaultSetup): Fighter[] {
       worker: !!d.worker,
       ranged: !!d.ranged,
       ability: d.ability,
-      charge: d.ability ? ABILITIES[d.ability].every * 0.6 : 0,
+      charge:
+        (d.fx?.ability ?? d.ability) ? ABILITIES[(d.fx?.ability ?? d.ability)!].every * 0.6 : 0,
       ...d.fx,
     })),
     ...setup.bandits.map((b, i): Fighter => ({

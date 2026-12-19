@@ -629,14 +629,81 @@ medida» de cada trío (pruebas del camino con `homePower` de los oficios; la pe
 `PELEA_MEDIDA`), resueltos de verdad (pruebas, pelea del motor e informe). «Sale bien»: éxito o
 brillante; «tirada de antes»: la probabilidad de la v1 de que salgan los tres desafíos.
 
+Con `PELEA_MEDIDA` 0,92 (#361) y con 0,57 y las pruebas del recalibrado (abajo), `--motor 2`:
+
 | a su medida (×1) | nv1 | nv5 | nv10 |
 | --- | ---: | ---: | ---: |
-| sale bien, sin equipo | 50 | 56 | 58 |
-| sale bien, con equipo | 49 | 54 | 57 |
-| no sale mal (sin / con equipo) | 82 / 81 | 80 / 81 | 82 / 83 |
+| sale bien, sin equipo | 50 → 61 | 56 → 70 | 58 → 72 |
+| sale bien, con equipo | 49 → 60 | 54 → 68 | 57 → 72 |
+| no sale mal (sin / con equipo) | 82 / 81 → 100 / 100 | 80 / 81 → 100 / 100 | 82 / 83 → 100 / 100 |
 | tirada de antes (sin / con equipo) | 36 / 43 | 46 / 60 | 48 / 61 |
 
-Rampa (sin equipo, nv5): ×0,75 → 88 %, ×1 → 56 %, ×1,3 → 20 %.
+Rampa (sin equipo, nv5): ×0,75 → 88 → 86 %, ×1 → 56 → 70 %, ×1,3 → 20 → 46 %.
+
+## Recalibrado con Beta (dos filas, #360, y el motor en los encargos, #361)
+
+Con las dos filas y el motor en los encargos, el juego con Beta quedó mucho más duro que antes. La
+causa: los héroes vuelven heridos de las peleas, pierden más encargos (perder la pelea es fracaso)
+y salen menos brillantes (menos fama, menos rango, menos encargos y oro). Lo que se tocó, todo con
+Beta (sin Beta, `npm run sim`, `npm run calib` y `npm run combate -- --motor 1` salen idénticos):
+
+- **La escala de los enemigos con dos filas** (`FOE_TUNE_V2`, `data/enemigos.ts`): jefes de 0,79 a
+  0,76, esbirros de 1 a 0,962, manadas (expediciones y encargos) de 1,02 a 0,97; el ahogado (vida
+  0,65 → 0,62, golpe 0,955), la reina (vida 0,663 → 0,61, golpe 1,02 → 0,94) y la dragona (0,99).
+- **Lo que se traen a casa y la curación**: `QUEST_FIGHT_WEAR` 0,5 → 0,25; en casa se curan el
+  doble con Beta (`HP_DAY_BETA` 0,2, frente a `HP_DAY` 0,1).
+- **Las cifras a ojo de #361** (`PRUEBA`): trampa 0,15 → 0,1 de vida, cansancio 0,1 → 0,05, Arcano
+  3 → 2 de defensa, les pillan 0,6 → 0,4, alarma 0,25 → 0,15, emboscada del viaje por peligro
+  0,02/0,06/0,12/0,2 → 0,005/0,015/0,03/0,05; brillante sin mínimo de vida (0,6 → 0: basta con que
+  nadie caiga).
+- **La pelea de los encargos**: `PELEA_MEDIDA` 0,92 → 0,57 (lo que más pesa).
+
+`npm run sim -- --beta`, estrategia normal (≥ 55 %), 100 partidas; antes = `main` sin #360 ni #361:
+
+| | antes | `main` | ahora | ahora frente a antes |
+| --- | ---: | ---: | ---: | ---: |
+| misiones por partida | 137,8 | 75,9 | 151,5 | +10 % |
+| oro final medio | 1818 | 319 | 1477 | −19 % |
+| oro al final del modo libre | 29 828 | 4773 | 30 828 | +3 % |
+| reputación final | 1220 | 406 | 1263 | +4 % |
+| brillantes | 71 % | 27 % | 66 % | −5 puntos |
+| salen mal (fácil / difícil) | 3,5 / 3,4 % | 10,0 / 23,7 % | 4,4 / 8,3 % | +0,9 / +4,9 puntos |
+| muertos cada 100 encargos (fácil / difícil) | 0,1 / 1,5 | 0,2 / 3,2 | 0,1 / 0,9 | |
+| desaparecidos cada 100 (fácil / difícil) | 0,1 / 3,2 | 0,4 / 6,8 | 0,1 / 2,1 | |
+| muertos por partida | 1,48 | 1,48 | 1,01 | −32 % |
+| expediciones por partida | 5,0 | 5,8 | 5,0 | |
+| vida al salir de un encargo | 81 % | | 87 % | |
+
+El oro final de la partida (con la cámara llena) baila mucho entre tandas de 100 (con
+`PELEA_MEDIDA` 0,55 salió 1868); el del modo libre es más estable. Los fallos de lo difícil no
+bajan del 7–8 % con cifras: con la tirada de antes, perder la pelea solo era fracaso si fallaban
+todas las pruebas; con esa regla (medida aparte) salen 2,4 / 5,6 %. Va como duda en el PR.
+
+`npm run combate` (con Beta), dificultad al 50 % (IA, sin equipo, media de los tríos): antes →
+`main` → ahora.
+
+| | antes | `main` | ahora |
+| --- | ---: | ---: | ---: |
+| bestia | 24,75 | 23,40 | 24,76 |
+| ahogado | 23,52 | 21,39 | 23,79 |
+| dragona | 25,39 | 23,29 | 25,17 |
+| jabalí | 24,45 | 23,05 | 24,56 |
+| reina | 19,49 | 16,50 | 19,12 |
+| sierpe | 25,56 | 24,15 | 25,74 |
+| expedición, nv5 | 6,40 | 5,97 | 6,44 |
+
+(«Sabe» queda unos 5 % por encima de antes: las dos filas premian colocar bien.)
+
+`npm run calib -- 100 --beta`, «sin tocar» frente a la estimación del tablón («antes» en calib):
+
+| jefe | antes de #360 | `main` | ahora (estimación) |
+| --- | ---: | ---: | ---: |
+| bestia | 62 % | 42 % | 69 % (79 %) |
+| ahogado | 86 % | 34 % (4 grupos) | 89 % (85 %) |
+| sierpe | 82 % | 100 % (1 grupo) | 89 % (82 %) |
+| jabalí | 84 % | — | 84 % (84 %) |
+| reina | 73 % (3 grupos) | — | 64 % (88 %; 5 grupos) |
+| dragona | 100 % (1 grupo) | — | 100 % (1 grupo) |
 
 ## Dudas y notas
 

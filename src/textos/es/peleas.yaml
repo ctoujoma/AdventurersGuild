@@ -14,6 +14,36 @@ habilidades:
   andanada:
     nombre: "Andanada"
     texto: "Dos flechas seguidas al mismo blanco."
+  escudazo:
+    nombre: "Escudazo"
+    texto: "Un golpe con el escudo que aturde."
+  tajo:
+    nombre: "Tajo amplio"
+    texto: "Un tajo a todos los que tiene delante."
+  hoja_veneno:
+    nombre: "Hoja envenenada"
+    texto: "Un corte que envenena."
+  golpe_bajo:
+    nombre: "Golpe bajo"
+    texto: "Un golpe doble que marca al enemigo."
+  rayo:
+    nombre: "Rayo"
+    texto: "Un rayo fuerte contra uno."
+  barrera:
+    nombre: "Barrera"
+    texto: "Una barrera para el más tocado de los suyos."
+  bendicion:
+    nombre: "Bendición"
+    texto: "Cura un poco a todo el grupo."
+  castigo:
+    nombre: "Castigo"
+    texto: "Un golpe sagrado que aturde."
+  lluvia:
+    nombre: "Lluvia de flechas"
+    texto: "Flechas sobre todos los enemigos."
+  trampa:
+    nombre: "Trampa"
+    texto: "Una trampa que deja al enemigo aturdido un buen rato."
 esbirro: "Esbirro"
 # El nombre de cada clase de esbirro (`MinionKind`), en la barra de la pelea (T3.4).
 esbirros:
@@ -128,6 +158,16 @@ ataques:
   bola: "Quema a todos los enemigos a la vez y rompe la barrera."
   curar: "Cura al que esté peor del grupo."
   andanada: "Dos flechas seguidas al mismo blanco."
+  escudazo: "Golpe y medio a su blanco, que queda aturdido un momento (ni pega ni avanza lo suyo)."
+  tajo: "Algo menos que su golpe a todos los de la primera línea enemiga."
+  hoja_veneno: "Su golpe y, además, veneno: golpe y medio poco a poco, sin defensa."
+  golpe_bajo: "El doble de daño y lo marca: el marcado recibe más un rato."
+  rayo: "Casi el triple de daño contra uno."
+  barrera: "Al más tocado de los suyos, una barrera que se come una cuarta parte de su vida en daño (6 s)."
+  bendicion: "Cura un poco a todos los suyos a la vez."
+  castigo: "El doble de daño y lo deja aturdido un momento."
+  lluvia: "Algo menos que su golpe a todos los enemigos que tiene delante."
+  trampa: "Poco daño, pero lo deja aturdido más rato que nadie."
 respuestas:
   interponerse:
     nombre: "Interponerse"
@@ -144,6 +184,36 @@ respuestas:
   tiro_certero:
     nombre: "Tiro certero"
     texto: "Un tiro que marca: el marcado recibe más. Corta conjuros y para al que huye con el botín."
+  muro:
+    nombre: "Muro de escudos"
+    texto: "El golpe de área que viene hace poco (como el Escudo arcano)."
+  arremeter:
+    nombre: "Arremeter"
+    texto: "Se lanza contra el que conjura o huye: lo corta, pega y lo marca (como el Tiro certero)."
+  zancadilla:
+    nombre: "Zancadilla"
+    texto: "Corta conjuros y para al que huye con el botín; pega y marca (como el Tiro certero)."
+  antidoto:
+    nombre: "Antídoto"
+    texto: "Para el veneno y lo quita (no levanta a los caídos)."
+  parpadeo:
+    nombre: "Parpadeo"
+    texto: "Anula la carga o el tiro que va a por ella; si no viene nada, el próximo golpe (como Esquivar)."
+  contrahechizo:
+    nombre: "Contrahechizo"
+    texto: "Corta conjuros, curas e invocaciones; pega y marca."
+  egida:
+    nombre: "Égida"
+    texto: "El golpe de área que viene hace poco (como el Escudo arcano)."
+  escudo_fe:
+    nombre: "Escudo de fe"
+    texto: "Se queda la carga o el agarre que iba a otro, y le hace poco (como Interponerse)."
+  rodar:
+    nombre: "Rodar"
+    texto: "Anula la carga o el tiro que va a por él; si no viene nada, el próximo golpe (como Esquivar)."
+  hierbas:
+    nombre: "Hierbas"
+    texto: "Para el veneno y lo quita (no levanta a los caídos)."
 # Lo que dice la pelea de las respuestas (para la interfaz de T3.3).
 respuesta:
   regla: "Responder a tiempo rompe la intención, aturde al enemigo y deja un contraataque crítico."
@@ -251,3 +321,63 @@ kit:
   ataque: "· ataque"
   ataque_para: "· ataque · también para: {familias}"
   respuesta: "· respuesta · para: {familias}"
+# Las dos filas (T4.4, CB8; maquetas de F4, láminas a y b): la formación en la hoja de salida
+# (expediciones y encargos) y al empezar la pelea en directo. {nombre}: el héroe; {clase}: su clase;
+# {pct}: cuántos golpes menos da desde detrás (R1); {n}: cuántos caben por fila.
+formacion:
+  titulo: "Formación"
+  ayuda: "arrastra a cada uno a su fila"
+  # El botón de dos posiciones: la de serie (por la clase de cada uno) o la que pongas.
+  de_serie: "De serie"
+  personalizada: "Personalizada"
+  delante: "Delante"
+  detras: "Detrás"
+  delante_sub: "cuerpo a cuerpo y cargas"
+  detras_sub: "les llegan áreas y tiros"
+  # La raya de la derecha: por ahí vienen.
+  enemigos: "Enemigos"
+  libre: "libre"
+  suelta: "Suelta aquí"
+  # La línea de cada tarjeta.
+  tira: "{clase} · tira desde aquí"
+  cargas: "{clase} · le llegan las cargas"
+  cobarde: "Cobarde: siempre detrás"
+  sale: "↻ sale, pega y vuelve · −{pct} %"
+  # El aviso de lo que cambia al pasarlo a la otra fila.
+  aviso_titulo: "{nombre}, {fila, select, delante {delante} other {detrás}}"
+  aviso_detras_cerca: "Solo le llegan las áreas y los tiros. Sale, pega y vuelve: −{pct} % de golpes, y mientras está fuera le alcanzan las cargas."
+  aviso_detras_lejos: "Tira igual que desde delante, y solo le llegan las áreas y los tiros."
+  aviso_delante_cerca: "Pega a su ritmo, pero le llegan las cargas y el cuerpo a cuerpo."
+  aviso_delante_lejos: "Tira igual que desde atrás, pero le llegan las cargas y el cuerpo a cuerpo."
+  aviso_cobarde: "{nombre} es cobarde: va siempre detrás."
+  llena: "Ya hay {n} en esa fila."
+  serie_texto: "De serie: guerrero y pícaro delante; maga, explorador y clérigo detrás; el cobarde, siempre detrás. Un cuerpo a cuerpo detrás sale, pega y vuelve: está más a salvo, pero pega menos."
+  tope: "Hasta {n} por fila."
+  # Para el lector de pantalla: tocar una tarjeta la pasa a la otra fila.
+  pasar: "{nombre}, {fila, select, delante {delante} other {detrás}}. Tócalo para pasarlo a la otra fila."
+  # La etiqueta de las cartas de la pelea durante la pausa (la que cambia, con flecha).
+  cambia: "→ {fila, select, delante {Delante} other {Detrás}}"
+# La pausa al empezar una pelea en directo (T4.4, lámina b): colocar a cada uno y marcar a quién
+# ataca primero; empieza con «¡Listo!» o al acabar la cuenta. {s}: los segundos que quedan.
+pausa:
+  titulo: "Coloca a los tuyos"
+  texto: "Arrastra a cada héroe a su fila; toca a uno y luego a un enemigo para que vaya a por él primero. La pelea empieza cuando pulses «¡Listo!»; si no, en {s} s, tal como estén."
+  listo: "¡Listo!"
+  cuenta: "{s} s"
+  cuenta_aria: "La pelea empieza en {s} segundos"
+  # La nota de Fausto la primera vez (lo que va entre asteriscos, en negrita).
+  nota_titulo: "Antes de pelear"
+  nota: "La pelea empieza parada y tienes *30 segundos*. *Arrastra a cada uno a su fila*: delante les llegan el cuerpo a cuerpo y las cargas; detrás, solo los tiros y las áreas. *Toca a un héroe y luego a un enemigo* para que vaya a por él primero, como en la pelea. Cuando estés, *«¡Listo!»*."
+# La cámara de la pelea (T4.4, láminas c1 y c2): de serie encuadra a todos; zoom a mano.
+camara:
+  # {n}: el aumento ahora (×8).
+  a_mano: "×{n} · a mano"
+  automatica: "Cámara automática"
+  automatica_aria: "Volver a la cámara automática (encuadra a todos)"
+  # La pista de la primera pelea, con la nota de Fausto.
+  pista_titulo: "La cámara"
+  pista_raton: "Con la *rueda del ratón* te acercas y te alejas. Con zoom, *arrastra el suelo* para moverte; «Cámara automática» vuelve a encuadrar a todos."
+  pista_dedos: "Con *dos dedos* te acercas y te alejas. Con zoom, *arrastra el suelo* para moverte; «Cámara automática» vuelve a encuadrar a todos."
+# En cola (T4.5): la habilidad tocada mientras recarga sale sola en cuanto esté lista.
+cola:
+  marca: "En cola"

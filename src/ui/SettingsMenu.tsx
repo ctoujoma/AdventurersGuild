@@ -268,6 +268,19 @@ export function SettingsMenu({
               <span>{t('pantallas.settingsmenu.peleas_auto')}</span>
             </label>
           )}
+          {isBeta() && (
+            <label class="set-check con-hint">
+              <input
+                type="checkbox"
+                checked={s.avisaPeleas}
+                onChange={(e) => set({ avisaPeleas: e.currentTarget.checked })}
+              />
+              <span>
+                {t('pantallas.settingsmenu.avisa_peleas')}
+                <small class="set-hint">{t('pantallas.settingsmenu.avisa_peleas_ayuda')}</small>
+              </span>
+            </label>
+          )}
           {isBeta() && onPrueba && (
             <details class="set-fold campo">
               <summary class="qs-sub">{t('pantallas.settingsmenu.campo.titulo')}</summary>

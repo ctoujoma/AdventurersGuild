@@ -1,4 +1,7 @@
 import { setBeta } from '../core/motor/beta';
+import type { Formacion } from '../core/filas';
+import { pendingFight, setAvisarPeleas } from '../core/expedition';
+import { FIGHT_EVENTS } from '../data/expEvents';
 import { easeIssue, nightmareNow } from '../core/nightmare';
 import { CraftMark } from './CraftMark';
 import { CollectMark, collectFx } from './CollectMark';
@@ -285,6 +288,8 @@ export function App() {
     play?: string;
     /** Pelea de prueba (el campo de pruebas): se juega y no da ni quita nada. */
     prueba?: boolean;
+    /** Se juega la pelea que espera en una expedición («Jugar», T4.3): su id. */
+    playExp?: string;
   } | null>(null);
   const [card, setCard] = useState<string | null>(null);
   /** La oferta del forastero de la tormenta, abierta (ver `strangerKey`). */
@@ -360,6 +365,7 @@ export function App() {
     applyUiStyle(settings.style);
     setHaptics(settings.vibrate);
     setBeta(settings.beta);
+    setAvisarPeleas(settings.avisaPeleas);
     if (scene.current) {
       scene.current.speed = settings.speed;
       scene.current.fewLights = settings.fewLights;
@@ -814,11 +820,17 @@ export function App() {
   };
 
   /** Manda un grupo: la nota sale del tablón y los héroes cruzan la puerta. */
-  const send = (qid: string, ids: string[], unguard = false, stay = false) => {
+  const send = (qid: string, ids: string[], unguard = false, stay = false, filas?: Formacion) => {
     const q = game.quests.find((x) => x.id === qid);
     if (!q) return;
     const before = gameRef.current;
-    const next = dispatch({ type: 'send', questId: qid, heroIds: ids, unguard });
+    const next = dispatch({
+      type: 'send',
+      questId: qid,
+      heroIds: ids,
+      unguard,
+      ...(filas ? { filas } : {}),
+    });
     if (next === before) return;
     const days = next.missions.at(-1)?.daysLeft ?? q.days;
     const names = listNames(ids.map((id) => game.heroes.find((h) => h.id === id)?.name ?? ''));
@@ -858,6 +870,7 @@ export function App() {
     rations: number,
     unguard: boolean,
     potions = 0,
+    filas?: Formacion,
   ) => {
     const before = gameRef.current;
     const next = dispatch({
@@ -867,6 +880,7 @@ export function App() {
       rations,
       unguard,
       potions,
+      ...(filas ? { filas } : {}),
     });
     if (next === before) return;
     audio.play('depart');
@@ -2458,7 +2472,7 @@ export function App() {
             onClose={() => setQuestId(null)}
             from={underTitle}
             onCloseAll={underTitle ? () => openPanel(null) : undefined}
-            onSend={(ids, unguard) => send(openQuest.id, ids, unguard)}
+            onSend={(ids, unguard, filas) => send(openQuest.id, ids, unguard, false, filas)}
           />
         )}
         {expIntro && (
@@ -2505,6 +2519,17 @@ export function App() {
             onChoose={(option) => {
               audio.play('select');
               const before = gameRef.current;
+              // «Jugar» (con Beta, T4.3): la pelea que espera, en directo; al acabar, sus órdenes
+              // van al núcleo y se resuelve con ellas.
+              const kind = before.expeditions?.find((x) => x.id === openExp.id)?.pending?.kind;
+              if (settings.beta && option === 'pelear' && kind && FIGHT_EVENTS.includes(kind)) {
+                const fight = pendingFight(before, openExp.id);
+                if (fight) {
+                  audio.play('horn');
+                  setWatching({ fight, dawn: false, playExp: openExp.id });
+                  return;
+                }
+              }
               const next = dispatch({ type: 'expChoose', id: openExp.id, option });
               // Si eligen pelear, la pelea se ve ya (la última del diario, si es de ahora).
               const e = next.expeditions?.find((x) => x.id === openExp.id);
@@ -2580,6 +2605,7 @@ export function App() {
             onDrink={() => dispatch({ type: 'drink', heroId: cardHero.id })}
             onTask={works.planning ? undefined : (task) => setTask(cardHero.id, task)}
             onRename={(name) => dispatch({ type: 'renameHero', id: cardHero.id, name })}
+            onKit={(kit) => dispatch({ type: 'heroKit', id: cardHero.id, kit })}
             onDressAt={(room, dress) => {
               dispatch({ type: 'dressAt', room, heroId: cardHero.id, dress });
               audio.play('select');
@@ -2809,6 +2835,7 @@ export function App() {
       {watching &&
         (expOf(watching.fight) || watching.fight.quest) &&
         !watching.play &&
+        !watching.playExp &&
         !watching.prueba &&
         // La cara nueva del combate (T1.2), solo con Beta; sin ella, la de antes.
         (settings.beta ? (
@@ -2820,6 +2847,7 @@ export function App() {
         !(
           (expOf(watching.fight) || watching.fight.quest) &&
           !watching.play &&
+          !watching.playExp &&
           !watching.prueba
         ) && (
           <FightPick
@@ -2831,10 +2859,25 @@ export function App() {
             onAuto={(on) => setSettings((x) => ({ ...x, auto: on }))}
             onResult={
               watching.play
-                ? (orders) => dispatch({ type: 'boss', id: watching.play!, orders })
-                : watching.prueba
-                  ? () => {}
-                  : undefined
+                ? (orders, filas) =>
+                    dispatch({
+                      type: 'boss',
+                      id: watching.play!,
+                      orders,
+                      ...(filas ? { filas } : {}),
+                    })
+                : watching.playExp
+                  ? (orders, filas) =>
+                      dispatch({
+                        type: 'expChoose',
+                        id: watching.playExp!,
+                        option: 'pelear',
+                        orders,
+                        ...(filas ? { filas } : {}),
+                      })
+                  : watching.prueba
+                    ? () => {}
+                    : undefined
             }
           />
         )}

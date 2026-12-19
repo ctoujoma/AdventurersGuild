@@ -46,7 +46,8 @@ function hasta(c: Combat, move: MoveId): FightUnit | undefined {
   return undefined;
 }
 
-const RESPS = Object.keys(RESPUESTAS) as RespuestaId[];
+/** Las respuestas de salida (las de T4.5 hacen lo de una de ellas: `como`). */
+const RESPS = (Object.keys(RESPUESTAS) as RespuestaId[]).filter((r) => !RESPUESTAS[r].como);
 
 describe('cada clase en tres capas (T3.2)', () => {
   it('cada clase tiene su pasiva y, de salida, un ataque y una respuesta', () => {
@@ -202,7 +203,7 @@ describe('las peleas con clases (solo con Beta)', () => {
     );
     expect(p.counter).toBe(true);
 
-    const g = new Combat(contra(['mago', 'guerrero'], 'golem', 14, 'b1'), [], false);
+    const g = new Combat(contra(['mago', 'guerrero'], 'golem', 15, 'b1'), [], false);
     const golem = g.foes()[0]!;
     while (!g.result && !golem.barrier) g.tick();
     const m = g.heroes()[0]!;

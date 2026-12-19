@@ -130,7 +130,7 @@ export interface Vivo {
    * Con las dos líneas del motor (T4.4; el guion trae la línea de cada uno, sus viajes y sus
    * avances): cuántos px de la escena es un paso y si es el móvil (algo más juntos).
    */
-  filas?: { paso: number; movil: boolean };
+  filas?: { paso: number; movil: boolean; huecos?: boolean };
   /** Acabada: cómo y cuándo (s de pelea). Ganada, lo celebran; perdida, se retiran. */
   fin?: { won: boolean; at: number };
 }

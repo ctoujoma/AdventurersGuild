@@ -7,6 +7,7 @@
  * Corren por horas de juego: cada hora tira con su propia semilla, así que pasa lo mismo con el
  * juego abierto que cerrado (`away.ts` pasa por `endDay`, que las pone al día).
  */
+import { conFila, soloDelGrupo, type Formacion } from './filas';
 import { healthOf, hpOf, setHp, woundChip } from './health';
 import {
   CLERIC_SAVE,
@@ -23,6 +24,10 @@ import {
   EXP_BOSS_SEEN,
   EXP_BIG_SHARE,
   EXP_BOSS_MULT,
+  EXP_EMBOSCADA,
+  EXP_EMBOSCADA_LOOT,
+  EXP_EMBOSCADA_MULT,
+  EXP_FIGHT_WAIT,
   EXP_ESCAPE_HP,
   EXP_UNLOCK,
   MAX_CANDIDATES,
@@ -75,12 +80,13 @@ import {
 import {
   EXP_EVENTS as EXP_EVENTS_DEF,
   EXP_EVENT_LIST,
+  FIGHT_EVENTS,
   type ExpEvent,
   type ExpOption,
 } from '../data/expEvents';
 import { GEAR } from '../data/items';
 import type { Terrain } from '../data/places';
-import { heroUnit, setupCombat, type CombatSetup } from './combat';
+import { heroUnit, setupCombat, type CombatSetup, type Order } from './combat';
 import { fightChance, pideUnits, poderFicha } from './poder';
 import { applyFight, deathOf, duelo, setLife } from './applyFight';
 import { descubreGafe } from './ficha';
@@ -118,6 +124,16 @@ import { defeated } from './bestiary';
 import { msg, t, tl, type Msg, type Params, type Txt } from '../textos';
 
 export const HEADINGS: readonly Heading[] = ['bosque', 'sierra', 'marismas', 'ruinas'];
+
+/**
+ * El ajuste «Avisar de todas las peleas de las expediciones» (con Beta, T4.3): sin él, solo avisan
+ * las importantes; con él, todas. Es de los ajustes de este navegador (`Settings.avisaPeleas`):
+ * `ui/App.tsx` lo pasa aquí al arrancar y al cambiar, como `setBeta`.
+ */
+let avisarTodas = false;
+export function setAvisarPeleas(on: boolean): void {
+  avisarTodas = on;
+}
 /** Lo que pide un rumbo para abrirse (sin nada, abierto de entrada). */
 export const unlockOf = (h: Heading): { after: Heading; dias: number } | null =>
   h === 'bosque' ? null : EXP_UNLOCK[h];
@@ -649,8 +665,10 @@ function nightHour(s: GameState, e: Expedition, rng: Rng, dist: number): void {
     line(e, 'noche', 'expediciones.diario.asalto_campamento', {
       enemigos: msg(`expediciones.enemigos.${e.heading}.${foe}`),
     });
-    // Junto al fuego y con guardia, pelean con ventaja.
-    battle(s, e, rng, dist, foe, EXP_CAMP_RAID_MULT);
+    // Junto al fuego y con guardia, pelean con ventaja. (Con Beta y «avisar de todas», avisa.)
+    if (engineNuevo() >= 2 && avisarTodas)
+      raise(s, e, 'pelea', [], undefined, foe, { mult: EXP_CAMP_RAID_MULT });
+    else battle(s, e, rng, dist, foe, EXP_CAMP_RAID_MULT);
     return;
   }
   if (rng.chance(EXP_NIGHT_LINE)) {
@@ -704,6 +722,16 @@ function fight(s: GameState, e: Expedition, rng: Rng, dist: number, news: DawnEv
     raise(s, e, 'jefe', news, undefined, foe);
     return;
   }
+  // Con Beta (T4.3), las peleas importantes avisan: un grande que no vieron venir les sale al paso;
+  // los que van en grupo, a veces, en una emboscada grande (`Rival.emboscada`). Con el ajuste,
+  // todas.
+  if (engineNuevo() >= 2) {
+    const many = expRival(e.heading, foe).emboscada;
+    if (big) return raise(s, e, 'emboscada', news, undefined, foe);
+    if (many && rng.chance(EXP_EMBOSCADA))
+      return raise(s, e, 'emboscada', news, undefined, foe, { n: many, mult: EXP_EMBOSCADA_MULT });
+    if (avisarTodas) return raise(s, e, 'pelea', news, undefined, foe);
+  }
   battle(s, e, rng, dist, foe);
 }
 
@@ -731,11 +759,12 @@ export function battleSetup(
   mult = 1,
   guardian = false,
   roll = 0.5,
+  many?: number,
 ): CombatSetup {
   const up = standing(e, s);
   const party = [...up, ...(e.guest ? [e.guest] : [])];
   const armed = equip(party, s.fac);
-  const units = armed.map((h) => heroUnit(h, { fac: s.fac, party: armed }));
+  const units = armed.map((h) => heroUnit(conFila(h, e.filas), { fac: s.fac, party: armed }));
   // Lo que pide la pelea, en la escala de los desafíos (suma del grupo); ver `EXP_FOE`.
   const n = Math.max(1, party.length);
   const pide = Math.max(1, n * (fightDiff(dist) * mult - EXP_GROUP * (n - 1)));
@@ -744,7 +773,7 @@ export function battleSetup(
   // pelea, su enemigo: más o menos fuerte (`roll`, de 0 a 1), para que no esté decidida; con la
   // misma cuenta que los encargos (`pideUnits`, T4.1).
   const rival = expRival(e.heading, foe, guardian ? foe : null);
-  const count = guardian ? 1 : (EXP_FOE_COUNT[e.heading][foe] ?? 1);
+  const count = guardian ? 1 : (many ?? EXP_FOE_COUNT[e.heading][foe] ?? 1);
   const setup = setupCombat(
     `${e.seed}-pelea-${e.hours}-${foe}`,
     rival.engine,
@@ -772,34 +801,17 @@ function battle(
   mult = 1,
   guardian = false,
   gruta = false,
+  how: Partial<Pick<FightHow, 'roll' | 'many'>> & { orders?: Order[] } = {},
 ): boolean {
   const up = standing(e, s);
   if (!up.length) return false;
   const enemigos = guardian ? guardName(e, foe) : msg(`expediciones.enemigos.${e.heading}.${foe}`);
-  const setup = battleSetup(s, e, dist, foe, mult, guardian, rng.next());
-  const res = replayCombat(setup);
-  const roster = fightRoster([...up, ...(e.guest ? [e.guest] : [])]);
-  for (const c of roster) if (res.downed.includes(c.id)) c.fate = 'herido';
-  const record: BossFight = {
-    boss: setup.boss,
-    place: '',
-    won: res.won,
-    heroes: roster,
-    sim: { setup, orders: [], auto: true },
-    foe: msg('expediciones.pelea.nombre', { enemigos }),
-    where: msg('expediciones.pelea.donde', { rumbo: e.heading, dias: Math.floor(dist) }),
-    terrain: TERRAIN[e.heading],
-    exp: {
-      heading: e.heading,
-      foe,
-      dist,
-      home: !!e.turn,
-      at: e.from + e.hours * HOUR,
-      weather: expWeather(e),
-      ...(guardian ? { guardian: true } : {}),
-      ...(gruta ? { gruta: true } : {}),
-    },
-  };
+  // (Sin la suerte del enemigo apuntada, la del dado de siempre.)
+  const setup = battleSetup(s, e, dist, foe, mult, guardian, how.roll ?? rng.next(), how.many);
+  const res = replayCombat(setup, how.orders);
+  const record = fightRecord(s, e, setup, dist, foe, { guardian, gruta, orders: how.orders });
+  record.won = res.won;
+  for (const c of record.heroes) if (res.downed.includes(c.id)) c.fate = 'herido';
   // La vida: cada uno, la que le quede; quien cae, grave (si ya iba grave, al suelo); si
   // pierden, uno más se lleva otro golpe.
   if (guardian && res.won) bump(s, 'bosses');
@@ -905,6 +917,84 @@ function battle(
     else turnBack(e, 'caidos', fell[0]);
   } else if (!e.turn) turnBack(e, 'herido', fell[0]);
   return res.won;
+}
+
+/** Lo que guarda una pelea de expedición: para verla luego o (sin órdenes aún) jugarla ya. */
+function fightRecord(
+  s: GameState,
+  e: Expedition,
+  setup: CombatSetup,
+  dist: number,
+  foe: number,
+  o: { guardian?: boolean; gruta?: boolean; orders?: Order[] } = {},
+): BossFight {
+  const up = standing(e, s);
+  const enemigos = o.guardian
+    ? guardName(e, foe)
+    : msg(`expediciones.enemigos.${e.heading}.${foe}`);
+  return {
+    boss: setup.boss,
+    place: '',
+    won: false,
+    heroes: fightRoster([...up, ...(e.guest ? [e.guest] : [])]),
+    sim: { setup, orders: o.orders ?? [], ...(o.orders ? {} : { auto: true }) },
+    foe: msg('expediciones.pelea.nombre', { enemigos }),
+    where: msg('expediciones.pelea.donde', { rumbo: e.heading, dias: Math.floor(dist) }),
+    terrain: TERRAIN[e.heading],
+    exp: {
+      heading: e.heading,
+      foe,
+      dist,
+      home: !!e.turn,
+      at: e.from + e.hours * HOUR,
+      weather: expWeather(e),
+      ...(o.guardian ? { guardian: true } : {}),
+      ...(o.gruta ? { gruta: true } : {}),
+    },
+  };
+}
+
+/** Cómo es la pelea que espera (T4.3): contra quién, lo fuerte, cuántos y su suerte. */
+interface FightHow {
+  foe: number;
+  mult: number;
+  guardian: boolean;
+  many?: number;
+  roll: number;
+}
+
+/**
+ * La pelea de un suceso que espera (guardián, grande, emboscada o pelea; con Beta): la suerte del
+ * enemigo sale de su propio dado (`<semilla>-pelea-<hora>`), la misma se juegue en directo o solos.
+ */
+function pendingHow(e: Expedition): FightHow | null {
+  const p = e.pending;
+  if (!p || !FIGHT_EVENTS.includes(p.kind)) return null;
+  const foe = p.foe ?? 0;
+  const guardian = p.kind === 'guardian';
+  const mult = guardian
+    ? foe
+      ? EXP_GUARDIAN2_MULT
+      : EXP_GUARDIAN_MULT
+    : p.kind === 'jefe'
+      ? EXP_BOSS_MULT
+      : (p.mult ?? 1);
+  const roll = new Rng(`${e.seed}-pelea-${p.h}`).next();
+  return { foe, mult, guardian, roll, ...(p.n ? { many: p.n } : {}) };
+}
+
+/**
+ * La pelea del suceso que espera, lista para jugarla en directo («Jugar», con Beta; T4.3): la
+ * misma que se pelea al contestar. La escena es la de la expedición. Null si no es una pelea o no
+ * queda nadie en pie.
+ */
+export function pendingFight(s: GameState, id: string): BossFight | null {
+  const e = s.expeditions?.find((x) => x.id === id);
+  const how = e && pendingHow(e);
+  if (!e || !how || !standing(e, s).length) return null;
+  const dist = distAt(e);
+  const setup = battleSetup(s, e, dist, how.foe, how.mult, how.guardian, how.roll, how.many);
+  return fightRecord(s, e, setup, dist, how.foe, { guardian: how.guardian, orders: [] });
 }
 
 /** Lo que no pueden cargar queda tirado como fardo en el mapa (EX6). */
@@ -1020,16 +1110,21 @@ function raise(
   news: DawnEvent[],
   again?: string,
   foe?: number,
+  more: { n?: number; mult?: number } = {},
 ): void {
   const def = EXP_EVENTS_DEF[kind];
   let site = again;
   const enemigos =
-    foe === undefined || kind !== 'jefe' ? '' : msg(`expediciones.enemigos.${e.heading}.${foe}`);
+    foe === undefined || kind === 'guardian'
+      ? ''
+      : msg(`expediciones.enemigos.${e.heading}.${foe}`);
   const second = kind === 'guardian' && !!foe;
   if (!site)
     line(e, 'suceso', `expediciones.sucesos.${kind}.texto${second ? '_2' : ''}`, {
       rumbo: e.heading,
       enemigos,
+      n: e.heroIds.length,
+      muchos: more.n ?? 0,
     });
   if (def.site && !site) {
     // Un paraje nuevo: queda en el mapa para siempre.
@@ -1048,22 +1143,25 @@ function raise(
     stats.expSites = (stats.expSites ?? 0) + 1;
   }
   const boss = kind === 'guardian' || kind === 'jefe';
-  const wait = boss ? EXP_GUARDIAN_WAIT : def.site ? EXP_HOURS : toCamp(e);
+  const quick = kind === 'emboscada' || kind === 'pelea';
+  const wait = boss ? EXP_GUARDIAN_WAIT : quick ? EXP_FIGHT_WAIT : def.site ? EXP_HOURS : toCamp(e);
   e.pending = {
     kind,
     h: e.hours,
     until: e.hours + wait,
     ...(site ? { site } : {}),
     ...(foe !== undefined ? { foe } : {}),
+    ...(more.n ? { n: more.n } : {}),
+    ...(more.mult !== undefined ? { mult: more.mult } : {}),
   };
   if (e.mute) {
     decide(s, e, safeOption(kind), true);
     return;
   }
   news.push({
-    t: msg(boss ? 'expediciones.aviso.guardian' : 'expediciones.aviso.suceso', {
+    t: msg(boss || quick ? 'expediciones.aviso.guardian' : 'expediciones.aviso.suceso', {
       rumbo: e.heading,
-      que: kind === 'jefe' ? enemigos : msg(`expediciones.sucesos.${kind}.titulo`),
+      que: kind === 'jefe' || quick ? enemigos : msg(`expediciones.sucesos.${kind}.titulo`),
     }),
     k: 'warn',
     exp: e.id,
@@ -1131,7 +1229,7 @@ export function optionRisk(
   const kind = e.pending?.kind ?? 'cofre';
   const o = EXP_EVENTS_DEF[kind].options.find((x) => x.id === id)!;
   const fights =
-    ((kind === 'guardian' || kind === 'jefe') && (id === 'pelear' || id === 'solos')) ||
+    (FIGHT_EVENTS.includes(kind) && (id === 'pelear' || id === 'solos')) ||
     (kind === 'oso' && id === 'plantar') ||
     (kind === 'ruinas' && id === 'forzar');
   const p = fights
@@ -1144,7 +1242,9 @@ export function optionRisk(
             : EXP_GUARDIAN_MULT
           : kind === 'jefe'
             ? EXP_BOSS_MULT
-            : 1.2,
+            : kind === 'emboscada' || kind === 'pelea'
+              ? (e.pending?.mult ?? 1)
+              : 1.2,
       )
     : optionChance(s, e, o);
   // Con niebla, polvo o tormenta, la pista se ve peor (como sin sala ni explorador).
@@ -1157,10 +1257,18 @@ export function optionRisk(
 }
 
 /** El jugador elige una opción del suceso que espera. */
-export function chooseOption(s: GameState, id: string, option: string): boolean {
+export function chooseOption(
+  s: GameState,
+  id: string,
+  option: string,
+  orders?: Order[],
+  filas?: Formacion,
+): boolean {
   const e = s.expeditions?.find((x) => x.id === id);
   if (!e?.pending || optionIssue(s, e, option)) return false;
-  decide(s, e, option, false);
+  // Como la colocaron en la pausa del principio de la pelea jugada (T4.4): la de esta salida.
+  if (filas && engineNuevo() >= 2) e.filas = soloDelGrupo(filas, e.heroIds);
+  decide(s, e, option, false, orders);
   return true;
 }
 
@@ -1248,8 +1356,16 @@ function findItem(
 }
 
 /** Hacer una opción: lo que pasa y su línea en el diario. `auto`: eligieron ellos. */
-function decide(s: GameState, e: Expedition, option: string, auto: boolean): void {
+function decide(
+  s: GameState,
+  e: Expedition,
+  option: string,
+  auto: boolean,
+  orders?: Order[],
+): void {
   if (!e.pending) return;
+  // Con Beta, la pelea que espera tiene su suerte fija (la misma en directo o sola, T4.3).
+  const how = engineNuevo() >= 2 ? pendingHow(e) : null;
   const k = e.pending.kind;
   const h0 = e.pending.h;
   const siteId = e.pending.site;
@@ -1274,7 +1390,7 @@ function decide(s: GameState, e: Expedition, option: string, auto: boolean): voi
   const p: Params = { heroe: who.name, sexo: who.sex };
   if (auto)
     line(e, 'eleccion', 'expediciones.diario.prudencia', {
-      guardian: k === 'guardian' || k === 'jefe',
+      guardian: FIGHT_EVENTS.includes(k),
     });
   const say = (res: string, extra: Params = {}) =>
     line(
@@ -1413,8 +1529,24 @@ function decide(s: GameState, e: Expedition, option: string, auto: boolean): voi
     case 'jefe.solos': {
       const enemigos = msg(`expediciones.enemigos.${e.heading}.${foe}`);
       say('bien', { enemigos });
-      if (battle(s, e, rng, dist, foe, EXP_BOSS_MULT))
+      if (battle(s, e, rng, dist, foe, EXP_BOSS_MULT, false, false, { ...how, orders }))
         line(e, 'hallazgo', 'expediciones.diario.tras_pelea', { que: loot(e, rng, dist, 2) });
+      return;
+    }
+    case 'emboscada.pelear':
+    case 'emboscada.solos':
+    case 'pelea.pelear':
+    case 'pelea.solos': {
+      const enemigos = msg(`expediciones.enemigos.${e.heading}.${foe}`);
+      say('bien', { enemigos });
+      const won = battle(s, e, rng, dist, foe, how?.mult ?? 1, false, false, {
+        ...how,
+        orders,
+      });
+      if (won && k === 'emboscada')
+        line(e, 'hallazgo', 'expediciones.diario.tras_pelea', {
+          que: loot(e, rng, dist, EXP_EMBOSCADA_LOOT),
+        });
       return;
     }
     case 'jefe.escapar':
@@ -1435,7 +1567,7 @@ function decide(s: GameState, e: Expedition, option: string, auto: boolean): voi
     case 'guardian.pelear': {
       say('bien');
       const mult = foe ? EXP_GUARDIAN2_MULT : EXP_GUARDIAN_MULT;
-      if (battle(s, e, rng, dist, foe, mult, true)) {
+      if (battle(s, e, rng, dist, foe, mult, true, false, { ...how, orders })) {
         const item = findItem(s, e, rng, dist, true, !!foe);
         e.bag.mats.cristal = (e.bag.mats.cristal ?? 0) + 2;
         line(e, 'hallazgo', 'expediciones.diario.guardian_botin', {

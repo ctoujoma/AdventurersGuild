@@ -14,6 +14,36 @@ habilidades:
   andanada:
     nombre: "Volley"
     texto: "Two arrows in a row at the same target."
+  escudazo:
+    nombre: "Shield bash"
+    texto: "A blow with the shield that stuns."
+  tajo:
+    nombre: "Wide slash"
+    texto: "A slash at everyone in front."
+  hoja_veneno:
+    nombre: "Poisoned blade"
+    texto: "A cut that poisons."
+  golpe_bajo:
+    nombre: "Low blow"
+    texto: "A double blow that marks the enemy."
+  rayo:
+    nombre: "Lightning"
+    texto: "A strong bolt against one."
+  barrera:
+    nombre: "Barrier"
+    texto: "A barrier for the most hurt of their own."
+  bendicion:
+    nombre: "Blessing"
+    texto: "Heals the whole party a little."
+  castigo:
+    nombre: "Smite"
+    texto: "A holy blow that stuns."
+  lluvia:
+    nombre: "Arrow rain"
+    texto: "Arrows over every enemy."
+  trampa:
+    nombre: "Trap"
+    texto: "A trap that leaves the enemy stunned for a good while."
 esbirro: "Minion"
 # El nombre de cada clase de esbirro (`MinionKind`), en la barra de la pelea (T3.4).
 esbirros:
@@ -120,6 +150,16 @@ ataques:
   bola: "Burns every enemy at once and breaks barriers."
   curar: "Heals whoever in the party is worst off."
   andanada: "Two arrows in a row at the same target."
+  escudazo: "One and a half blows to its target, which is stunned for a moment (no hits, no progress)."
+  tajo: "A bit less than a blow to everyone in the enemy front line."
+  hoja_veneno: "A blow plus poison: one and a half blows over time, ignoring defence."
+  golpe_bajo: "Double damage and marks it: the marked one takes more for a while."
+  rayo: "Almost triple damage against one."
+  barrera: "A barrier on the most hurt ally that soaks a quarter of their life in damage (6 s)."
+  bendicion: "Heals all allies a little at once."
+  castigo: "Double damage and stuns it for a moment."
+  lluvia: "A bit less than a blow to every enemy in front."
+  trampa: "Little damage, but it stays stunned longer than with anything else."
 respuestas:
   interponerse:
     nombre: "Intercept"
@@ -136,6 +176,36 @@ respuestas:
   tiro_certero:
     nombre: "Sure shot"
     texto: "A marking shot: the marked one takes more. Cuts off spells and stops whoever flees with the loot."
+  muro:
+    nombre: "Shield wall"
+    texto: "The incoming area blow barely hurts (like Arcane shield)."
+  arremeter:
+    nombre: "Rush"
+    texto: "Charges whoever casts or flees: cuts them off, hits and marks (like Sure shot)."
+  zancadilla:
+    nombre: "Trip"
+    texto: "Cuts off spells and stops whoever flees with the loot; hits and marks (like Sure shot)."
+  antidoto:
+    nombre: "Antidote"
+    texto: "Stops the poison and removes it (doesn't raise the fallen)."
+  parpadeo:
+    nombre: "Blink"
+    texto: "Cancels the charge or shot aimed at her; if nothing comes, the next blow (like Dodge)."
+  contrahechizo:
+    nombre: "Counterspell"
+    texto: "Cuts off spells, heals and summons; hits and marks."
+  egida:
+    nombre: "Aegis"
+    texto: "The incoming area blow barely hurts (like Arcane shield)."
+  escudo_fe:
+    nombre: "Shield of faith"
+    texto: "Takes the charge or grab meant for someone else, and it barely hurts (like Intercept)."
+  rodar:
+    nombre: "Roll"
+    texto: "Cancels the charge or shot aimed at him; if nothing comes, the next blow (like Dodge)."
+  hierbas:
+    nombre: "Herbs"
+    texto: "Stops the poison and removes it (doesn't raise the fallen)."
 respuesta:
   regla: "Answering in time breaks the intent, stuns the enemy and leaves a critical counter."
   parada: "Blocked!"
@@ -216,3 +286,48 @@ kit:
   ataque: "· attack"
   ataque_para: "· attack · also stops: {familias}"
   respuesta: "· answer · stops: {familias}"
+formacion:
+  titulo: "Formation"
+  ayuda: "drag each one to their row"
+  de_serie: "Default"
+  personalizada: "Custom"
+  delante: "Front"
+  detras: "Back"
+  delante_sub: "melee and charges"
+  detras_sub: "only areas and shots reach"
+  enemigos: "Enemies"
+  libre: "free"
+  suelta: "Drop here"
+  tira: "{clase} · shoots from here"
+  cargas: "{clase} · charges reach them"
+  cobarde: "Coward: always at the back"
+  sale: "↻ runs out, hits and returns · −{pct} %"
+  aviso_titulo: "{nombre}, {fila, select, delante {front} other {back}}"
+  aviso_detras_cerca: "Only areas and shots reach them. Runs out, hits and returns: −{pct} % hits, and charges reach them while they're out."
+  aviso_detras_lejos: "Shoots just as from the front, and only areas and shots reach them."
+  aviso_delante_cerca: "Hits at their own pace, but charges and melee reach them."
+  aviso_delante_lejos: "Shoots just as from the back, but charges and melee reach them."
+  aviso_cobarde: "{nombre} is a coward: always at the back."
+  llena: "There are already {n} in that row."
+  serie_texto: "Default: warrior and rogue at the front; mage, ranger and cleric at the back; the coward, always at the back. A melee fighter at the back runs out, hits and returns: safer, but hits less."
+  tope: "Up to {n} per row."
+  pasar: "{nombre}, {fila, select, delante {front} other {back}}. Tap to move them to the other row."
+  cambia: "→ {fila, select, delante {Front} other {Back}}"
+pausa:
+  titulo: "Place your people"
+  texto: "Drag each hero to their row; tap one and then an enemy to send them after it first. The fight starts when you press “Ready!”; otherwise in {s} s, as they stand."
+  listo: "Ready!"
+  cuenta: "{s} s"
+  cuenta_aria: "The fight starts in {s} seconds"
+  nota_titulo: "Before the fight"
+  nota: "The fight starts paused and you have *30 seconds*. *Drag each one to their row*: at the front, melee and charges reach them; at the back, only shots and areas. *Tap a hero and then an enemy* to send them after it first, as in the fight. When you're set, *“Ready!”*."
+camara:
+  a_mano: "×{n} · manual"
+  automatica: "Auto camera"
+  automatica_aria: "Back to the auto camera (frames everyone)"
+  pista_titulo: "The camera"
+  pista_raton: "Use the *mouse wheel* to zoom in and out. When zoomed, *drag the ground* to move; “Auto camera” frames everyone again."
+  pista_dedos: "Use *two fingers* to zoom in and out. When zoomed, *drag the ground* to move; “Auto camera” frames everyone again."
+# En cola (T4.5): la habilidad tocada mientras recarga sale sola en cuanto esté lista.
+cola:
+  marca: "Queued"
