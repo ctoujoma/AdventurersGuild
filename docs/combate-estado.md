@@ -21,7 +21,7 @@ Foto al 7 de diciembre, por la noche. **Léelo primero; luego la tabla y el diar
 - **PR abiertos:** el de docs de mi rama (estado, J5 y la nota de los guardianes). #350 (T3.2) y #351 (maquetas de T3.4) fusionados; el agente de arte ya trabaja en `docs/encargos/arte-jefes-visor.md`.
 - **En marcha:**
   - Maquetas de T3.4: entregadas (rama `claude/combate-t34-maquetas`, `docs/maquetas/combate-jefes-visor/` y `docs/encargos/arte-jefes-visor.md`, sin PR). Se le dieron al usuario en la página «Maquetas de T3.4» (https://claude.ai/artifact/YaeHsqrpAzoSXZQHh5Tacj, slug ffbdd302-0c5a-4cd7-96bb-754af493fc8c, colección `respuestas`, J0–J7). Esperando su respuesta.
-  - T3.3, la interfaz de intenciones (agente a03892735b38f39e1, `/home/user/wt-t33`, rama `claude/combate-t33-intenciones`). Marcas de escena en el visor y el asalto, no en `battle.ts`. Después, T3.4 (programar los jefes en el visor).
+  - T3.3 primera parte entregada en el PR #354 (barra, tarjetas, escena, «Auto»); retocada (commit a82ab9c: nombres enteros en escritorio, la respuesta apagada con su nombre); CI en verde, lista para fusionar. Segunda parte (tutorial y leyenda «i») pendiente, en otra rama. (Agente a03892735b38f39e1, `/home/user/wt-t33`, rama `claude/combate-t33-intenciones`). Marcas de escena en el visor y el asalto, no en `battle.ts`. Después, T3.4 (programar los jefes en el visor).
 - **Siguiente:** T2.4 → F3: maquetas de T3.3 al usuario; T3.1 (enemigos en datos) tras T2.4; luego T3.4 y T3.2. Detalle de F3 (T3.1 con las maquetas de T3.3 y T3.4; T3.2
   tras T3.1).
 - **Lo que preguntar al usuario** se apunta en «Decisiones pendientes»; lo que decide, en el diario.
@@ -54,12 +54,12 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
 | T3.3a · Maquetas de intenciones | agente T3.3 | `claude/combate-t33-maquetas` | #346 | aprobadas y fusionadas | En `docs/maquetas/combate-intenciones/` (rama); borrador `docs/encargos/arte-combate.md`; 7 dudas |
 | T3.1 · Enemigos en datos | agente T3.1 | `claude/combate-t31-enemigos` | #349 | hecha (fusionada) | CB3. 12 movimientos (`core/movimientos.ts`), fichas en `data/enemigos.ts`; `npm run combate -- --modo fichas` |
 | T3.2 · Clases (pasiva, ataque, respuesta) | agente T3.2 | `claude/combate-t32-clases` | #350 | fusionada | CB4, CB6, CB7, CB9. Más: «Auto», quitar «¡Cubríos!» y el rombo, invocar que revive o trae esbirros, dragona sin vuelo |
-| T3.3 · Interfaz de intenciones | agente T3.3 | `claude/combate-t33-intenciones` | — | en marcha | Maquetas al usuario antes. Encargo de arte |
+| T3.3 · Interfaz de intenciones | agente T3.3 | `claude/combate-t33-intenciones` | #354, #355 | hecha y fusionada | Maquetas al usuario antes. Encargo de arte |
 | T3.4 · El visor como arena de los jefes | agente T3.4 | `claude/combate-t34-maquetas` | — | maquetas al usuario | CB11. Primero las maquetas y el encargo de arte; con Beta, los jefes en el visor; incluye arreglar el lienzo estirado |
-| T4.1 · `applyFight` | — | — | — | pendiente | CB5 |
-| T4.2 · Encargos con el motor | — | — | — | pendiente | CB1 |
+| T4.1 · `applyFight` | — | claude/combate-t41-t42 (wt-f4a) | #361 | PR abierto (con T4.2, un PR) | CB5 |
+| T4.2 · Encargos con el motor | — | claude/combate-t41-t42 (wt-f4a) | #361 | PR abierto (con T4.1) | CB1 |
 | T4.3 · Qué se juega | — | — | — | pendiente | CB3 (§6) |
-| T4.4 · Dos filas | — | — | — | pendiente | CB8. El cobarde, siempre detrás (nota del usuario, U7) |
+| T4.4 · Dos filas | — | claude/combate-t44-filas (wt-f4b) | #360 | PR abierto (motor y escena; la interfaz, tras las maquetas de F4). Con Beta, algo más difícil (Reina 19,8→15,5); sin recalibrar; 10 dudas en el PR | CB8. El cobarde, siempre detrás (nota del usuario, U7) |
 | T4.5 · Tácticas y habilidades por héroe | — | — | — | pendiente | CB9 |
 | T5.1 · `Siege` | — | — | — | pendiente | CB12 |
 | T5.2 · Campamento de la banda | — | — | — | pendiente | CB12 |
@@ -139,3 +139,67 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
 - 12 dic: el usuario da por buenas las 11 dudas de T3.2 como recomienda el PR #350. J5 cambia: la pelea del jefe, a la hora en que ocurre (de noche, con más luna, si se resolvió sola). **Nombres:** los 6 jefes son de los encargos con historia; las expediciones (salidas sin fin por un rumbo) tienen sus guardianes, que ya pelean en el visor con su fondo. Los fondos nuevos del encargo de arte son solo para la escena de su jefe.
 - 12 dic: fusionados #350 (T3.2) y #351 (maquetas de T3.4). El último commit de las maquetas (J5 y «fondos solo para su jefe») no entró: va en el PR de docs de mi rama. Nota del usuario apuntada en `futuro.md`: varios guardianes posibles por rumbo en las expediciones.
 - 12 dic: lanzada T3.3 (la interfaz de intenciones, «Auto», tutorial y leyenda «i»). Abierto el PR #352 de docs.
+- 12 dic: T3.3 entrega la primera parte en el PR #354. Sin Beta, idéntico. Al revisar las capturas: en escritorio los botones salen cortados y la respuesta apagada dice «Nada que parar» en vez de su nombre; se le pide arreglarlo. 5 dudas para el usuario («Auto» sustituye a «Que se las apañen», «¡Rota!», «no llega», iconos en HTML sobre el lienzo, línea de ayuda solo en el jefe).
+- 12 dic: el usuario acepta las 5 dudas de T3.3 como recomienda el PR; la línea de ayuda al tocar a un héroe se queda en el jefe hasta la leyenda «i» (se quita en la segunda parte).
+- 12 dic: **notas del agente de arte para T3.4** (PR #353, sin fusionar; guía en `docs/jefes-visor.md`):
+  1. Fondos de los jefes: con Beta, en la pelea de cada jefe, `MarchNow.lugar`: `'vado'` la bestia, `'cueva'` la sierpe, `'quemado'` el jabalí. Sin `lugar` el visor no cambia (las expediciones, intactas).
+  2. Pelea dentro de una cueva (idea del usuario): cuando en una expedición `cueva.entrar` (`core/expedition.ts`) falla y llama a `battle`, el núcleo lo apunta y el `MarchNow` de esa pelea lleva `lugar: 'gruta'` (interior con su luz, `gruta.ts`, en cualquier bioma y hora). `'cueva'` (delante de la boca) también vale en cualquier bioma. Va con T3.4 (paso 4, las peleas de las expediciones) o en una tarea pequeña aparte.
+  3. Móvil: la sierpe y la dragona se salen por la derecha (el grupo va a la mitad menos 8, `gente.ts`). En T3.4, para los jefes grandes en el móvil, correr el grupo a la izquierda o acercar el jefe.
+  4. Cada movimiento, fase, invocar, entrada y final tiene su efecto (ejemplos en `tools/visor-jefes.ts`). La Reina conjura con su pose de carga.
+- 12 dic: #353 (arte de los jefes en el visor) fusionado. T3.3 arregla las tarjetas (a82ab9c); #354 listo para fusionar. Después: T3.4 y la segunda parte de T3.3, a la vez.
+- 12 dic: #354 fusionado (T3.3, 1.ª parte). Con poco límite de uso, se prioriza cerrar T3.3: lanzada la **2.ª parte** (tutorial, leyenda «i» que quita la línea de ayuda del jefe, guía en Ajustes, ficha y Bestiario) con el agente aa39088bcf6017d7e, worktree `/home/user/wt-t33b`, rama `claude/combate-t33-tutorial` (sube a menudo). **Si se corta:** reanudarlo con SendMessage, o lanzar otro agente desde esa rama. **Siguiente:** T3.4 (jefes al visor; notas del arte de arriba; plan en `docs/maquetas/combate-jefes-visor/README.md`).
+- 13 dic: T3.3 2.ª parte entrega el PR #355 (nota de la primera vez por familia, leyenda «i» «Qué para qué», guía en Ajustes, ficha del héroe y Bestiario; sin Beta idéntico; CI en verde). Revisando: la leyenda pone Escudo arcano en «se corta» (lee `MOVES.para` y el motor exige además la familia en `RESPUESTAS.paran`); se le pide que use la misma regla que el motor (`stops()`). 4 dudas: nota por familia, lo visto en el navegador, la «i» también en repeticiones, lo no visto como «?».
+- 13 dic: el usuario acepta las 4 dudas del PR #355 como recomienda (nota por familia, lo visto en el navegador, la «i» también en repeticiones, lo no visto como «?»).
+- 13 dic: #355 arreglado (la leyenda, las notas y el Bestiario usan `stops()` y `strikes()`, la misma regla que la pelea; test que lo comprueba). CI en verde, listo para fusionar. Duda nueva: el `para: ['escudo_arcano']` del conjuro no hace nada (el Escudo solo para «área»); recomendado quitarlo en T3.4.
+- 13 dic: #355 fusionado: **T3.3 hecha**. El usuario decide borrar el `para: ['escudo_arcano']` del conjuro (va en T3.4). Lanzada **T3.4** (agente ac3331dde52dbd5ad, worktree `/home/user/wt-t34v`, rama `claude/combate-t34-visor`; sube a menudo; puede partir en dos PR). Lleva: lienzo de «Ver la pelea», visor en directo, `BossFight` en el visor (lugar, hora J5, dos líneas, invocar, fases, marcas de T3.3, cámara ×5 y móvil, sonido), nombres de la dragona de hielo, el gancho del conjuro, la gruta en las expediciones y, si da tiempo, las peleas jugables de expedición. **Si se corta:** reanudarlo con SendMessage, o lanzar otro desde esa rama. El arte sigue retocando efectos en paralelo.
+- 13 dic: T3.4 entrega el **PR #357** (un solo PR; trae el #356 de arte): «Ver la pelea» a aumento entero, visor en directo (`Guion`), `BossFight` en el visor (sitio y hora J5, dos líneas, invocar, fases, entrada y final, marcas de T3.3, cámara ×5/×3 con el grupo corrido, sonido, caras en las fichas), gancho del conjuro fuera, la gruta en las expediciones e intenciones en «Ver la pelea». T4.3 (peleas jugables de expedición) sin hacer. Sin Beta idéntico; `battle.ts`, `BossFightViejo`, `arenas.ts` y v1 intactos. 6 dudas: nombre de los esbirros en la barra, destello acortado, corrillo apretado en el móvil, T4.3 con la escena de la expedición, marcas solo en fichas con manadas, sonido en «Ver la pelea» de expedición.
+- 13 dic: respuestas a las dudas de #357: 1 sí (nombres de esbirros); 2 ok; 3 **crítico**: que no quepa un jefe con sus esbirros en el móvil; prefiere alejar la cámara a apretar (regla: mayor aumento entero con el que caben todos con hueco entre bandos); 4 ok; 5 alejar la cámara antes que dejar enemigos fuera (si aun así no caben, solo en la barra); 6 sonido de la repetición en otra tanda. Pide poder probarlo: se añade un **«Campo de pruebas»** con Beta (elegir jefe, asalto o pelea de expedición, grupo y nivel; sin tocar el guardado). Retoques pedidos al agente de T3.4 en la misma rama. El usuario teme que la pelea se lea mal (muchas cosas a la vez); se le propone una maqueta de distribución (dos líneas por bando, hueco entre bandos, tope en pantalla) antes de F4.
+- 13 dic: lanzadas las **maquetas de distribución** de la pelea (agente a318befe49c8802b9, worktree `/home/user/wt-dist`, rama `claude/combate-distribucion-maquetas`, sin PR hasta enseñarlas): hoy frente a la propuesta (dos líneas por bando, hueco en medio, aumento según quepan), en escritorio y móvil. **Idea del usuario:** quien pega cuerpo a cuerpo sale, pega y vuelve a su sitio; un guerrero en la segunda línea tarda más en ir y volver y ataca menos a menudo (encaja con CB8). Las maquetas lo enseñan en tiras de fotogramas, con cifras y dudas.
+- 13 dic: maquetas de distribución entregadas (rama `claude/combate-distribucion-maquetas`, commit 23144d3, sin PR; `docs/maquetas/combate-distribucion/`). Al usuario en la página «Maquetas: la pelea repartida» (https://claude.ai/artifact/BHjAG9Fdj73itMCK7TpEHE; slug 535144cc-45bd-4ae6-ae20-afd6eb288b39, colección `respuestas`, R0–R7; fuente en el scratchpad `maquetas-dist-pag/`). Propuesta: hueco de 2 pasos, 1,5 entre líneas de héroes, cámara al mayor aumento que quepa (escritorio ×5 en todo; móvil ×2 con dos líneas enemigas), tope de 6 por bando, ida y vuelta a 5 pasos/s (guerrero detrás −26 %), muertos donde caen y la línea de detrás avanza si se vacía. Tras la aprobación: PR de docs con las respuestas y se programa en F4 (CB8).
+- 13 dic: retoques de #357 hechos (nombres de esbirros, cámara que se aleja con `aumentoQueCabe` y sin apretar, manadas, **Campo de pruebas** en Ajustes con Beta: 6 jefes, una pelea por rumbo y el asalto; nivel; no toca la partida, `core/campo.ts`). CI en verde, sin conflictos, sin Beta idéntico. Listo para fusionar. 3 dudas nuevas: el asalto del campo con la gente de casa; dificultad del jefe = encargo de 3 pruebas a la medida del grupo (posible selector); más de 3 enemigos delante, en dos filas escalonadas.
+- 13 dic: #357 fusionado (**T3.4 hecha: F3 cerrada**). El usuario acepta las 3 dudas nuevas (asalto con la gente de casa, dificultad a la medida del grupo, más de 3 delante en dos filas); nota: **una fila puede llevar 4** (héroes o enemigos) si hace falta; se aplica con la distribución en F4 (encaja con la (c) de la duda 5 de las maquetas). #358 del arte choca con main en `world/visor/gente.ts` (sus `this.sprs.push` frente a lo del #357): el usuario se lo pasa al agente de arte para que lo resuelva.
+
+### 13 dic (noche): distribución
+
+- #358 (luz en los efectos, del arte) fusionado.
+- Respuestas a R1–R7 de la distribución anotadas en su README; PR #359 (solo docs).
+- Ideas nuevas del usuario para F4: avanzan solo los héroes que prefieren ir delante (el cobarde nunca),
+  4 por línea con zoom a mano (rueda y dos dedos), y la pelea arranca en pausa para colocar la
+  formación, con «Listo» o 30 s.
+- Aclarado: R0 sí; los enemigos cuerpo a cuerpo también avanzan; no hay tope y la cámara encuadra a todos (zoom a mano con un botón para volver a la automática); la pausa solo en las peleas en directo.
+
+### 13 dic: F4 lanzada
+
+- Tres agentes en paralelo: T4.1+T4.2 (un PR, rama `claude/combate-t41-t42`); T4.4, motor y escena
+  (rama `claude/combate-t44-filas`); maquetas de la interfaz de F4 (rama `claude/combate-f4-maquetas`,
+  `docs/maquetas/combate-f4/`, sin PR): formación, pausa con «Listo», zoom a mano, aviso de T4.3 y
+  tácticas de T4.5. Tras aprobarlas: la interfaz de T4.4, T4.3 y T4.5. Al cerrar F4: un solo motor,
+  retirar la arena vieja y congelar v2.
+- Si se corta: comprobar las ramas en GitHub y relanzar la tarea que falte desde su rama.
+- Maquetas de F4 entregadas: rama `claude/combate-f4-maquetas` (b0bae8f, `docs/maquetas/combate-f4/`, sin PR). Página «Maquetas: F4, formación, pausa y tácticas» (https://claude.ai/artifact/QHHRsoJSXpaa3C7antE4ci; slug bc8836d3-87eb-4a16-9c1e-21bc519c531b, colección `respuestas`, L0–L17; fuente en el scratchpad `maquetas-f4-pag/`). Esperando respuesta.
+- #360 (T4.4) y #361 (T4.1+T4.2): sin conflictos entre sí ni con main. Con Beta el juego queda bastante más duro (#361: misiones 134→80, oro 1681→341, fallos en difícil 3,8→21 %; heridos que vuelven a casa). Propuesta: recalibrar una vez con los dos fusionados (T4.6), sin Beta no cambia nada.
+
+### 14 dic
+
+- #360 y #361 fusionados. Maquetas de F4 respondidas (todas (a) salvo L1 (b): la formación es de cada salida); respuestas e ideas para más adelante en el PR #362 (docs).
+- Lanzados: interfaz de T4.4 (rama `claude/combate-t44-interfaz`, wt-f4c: formación en la hoja, pausa con «Listo» y objetivo por héroe, zoom a mano, carteles de la primera vez) y recalibrado con Beta + T4.3 (rama `claude/combate-recalibrado-t43`, wt-f4d; «Jugar» / «Auto-resolver»).
+- Abiertas con el usuario: dejar una habilidad «en cola» mientras recarga (L4); «importante» solo en expediciones (L12); condiciones nuevas para T4.5 (L17). Luego: T4.5 (pestaña «Tácticas», como «macros»), tutorial de combate (diapositivas) y, al cerrar F4, un solo motor.
+- #363: interfaz de T4.4 (formación en la hoja, pausa con «Listo» y objetivo, zoom a mano, notas de Fausto). Sin conflictos; 9 dudas en el PR (asaltos sin pausa porque su motor no tiene filas; la pausa sale también con «Auto»; habilidades apagadas en la pausa).
+- #364: recalibrado con Beta + T4.3. Misiones +10 %, jefes ±1 %, oro −19 %, fallos en difícil 8,3 % (antes 3,4 %): falta decidir «perder la pelea = fracaso». Choca con #363: fusionar #363 primero y que el agente de #364 haga merge.
+- #362 y #363 fusionados. El usuario da por buenas las cifras de #364: con «Pan comido», un 5 % de fallos en lo difícil es tolerable. La regla de perder la pelea se queda: si la prueba principal (la primera del encargo) sale bien, éxito parcial. El agente de #364 hace merge de main y adapta «Jugar» a la formación.
+- #364 al día con main (merge 2a0832e), sin conflictos y CI en verde: listo para fusionar. Pendiente después: T4.5 (Tácticas) y respuestas a habilidad en cola (L4) e «importante» solo en expediciones (L12).
+
+### 17 dic
+
+- #364 fusionado. El usuario aprueba la habilidad en cola y que «importante» cuente solo en las expediciones.
+- Nueva petición: el cuerpo a cuerpo salta hacia delante para pegar y hacia atrás al acabar, en vez de caminar; y el hueco entre bandos baja de 2 a 1,5 pasos.
+- Lanzados: el salto y el hueco (rama `claude/combate-salto`, wt-f4e) y T4.5 «Tácticas» con la habilidad en cola (rama `claude/combate-t45-tacticas`, wt-f4f).
+- Al cerrar F4: un solo motor, retirar la arena vieja y congelar v2.
+- #365: salto del cuerpo a cuerpo y hueco de 1,5 pasos; jefes ±2 %; el guerrero detrás pierde ahora un 16 % (antes 26 %). Dudas: la carga vuelve andando; asaltos con Beta 82→76 %.
+- #366: T4.5 «Tácticas» (abanico 3+3 a niveles 1/4/8, 5 condiciones nuevas, reglas, habilidad en cola). Con las de serie, cifras idénticas. Abanico sin calibrar; iconos provisionales; los ataques empiezan al 40 % (corregido lo que dije: solo las respuestas empiezan listas). No choca con #365.
+
+### 19 dic: PARADO
+
+- El usuario fusiona #365 y #366 y **para el combate**: al probarlo, le parece que tiene cosas de juego por turnos en un combate en tiempo real. Va a repensar la dirección antes de seguir. No lanzar nada más hasta que lo decida.
+- Todo lo nuevo va tras Beta: sin Beta, el juego es el de antes, así que cualquier cambio de rumbo se puede hacer.
+- Arte: lo lleva el usuario en otro chat; el orquestador solo le da los prompts.
