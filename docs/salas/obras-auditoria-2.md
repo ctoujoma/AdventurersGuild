@@ -136,6 +136,10 @@ pantalla. La lista larga con la descripción, al mantener pulsado o con «Ver to
 
 ## 3. Lo que tiene que decidir el usuario
 
+Se contesta en la página «Obras: decisiones» (https://claude.ai/artifact/GXvdn2mnmJ98wrebF4yw4d;
+respuestas en su base, colección `respuestas`, un documento por pregunta; copia en
+`tools/obras-decisiones.html`), con maquetas y la opción recomendada.
+
 1. **Cajón:** ¿bandeja con arrastre (B) como se propone? ¿Las obligatorias también pueden ir?
 2. **Ampliar empujando (C)** e **intercambiar al soltar encima:** ¿sí?
 3. **Topes de repetibles (A):** ¿con tope por rango, sin tope, o sin tope diciendo lo que aporta?
