@@ -6740,6 +6740,59 @@ select.crew-free {
   .ribbon-text {
     grid-area: text;
   }
+  /* La tira, tumbada: miniatura pequeña a un lado y nombre y precio al otro (más escena). */
+  .works-card {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    grid-template-areas:
+      'pic name'
+      'pic foot';
+    align-items: center;
+    column-gap: 6px;
+    width: 168px;
+    padding: 3px;
+  }
+  .works-card-pic {
+    grid-area: pic;
+    width: 56px;
+    height: 46px;
+  }
+  .works-card-pic img {
+    width: 56px;
+    height: 46px;
+  }
+  .works-card-name {
+    grid-area: name;
+  }
+  .works-card-foot {
+    grid-area: foot;
+    flex-wrap: wrap;
+  }
+  .works-filter {
+    min-height: 30px;
+  }
+  /* El pie, a la derecha y más estrecho; el cajón, al lado de deshacer y pagar. */
+  .ribbon > .works-foot {
+    width: min(360px, 46vw);
+  }
+  .ribbon > .works-foot:only-child {
+    grid-column: 1 / -1;
+    width: auto;
+  }
+  .works-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .works-foot-head {
+    flex: 1 1 100%;
+  }
+  .works-stash {
+    flex: 0 1 auto;
+  }
+  .works-foot-row {
+    flex: 1 1 200px;
+  }
 }
 .ribbon-text {
   font-size: var(--t-m);
@@ -8377,6 +8430,41 @@ p.notebook-close {
   .notebook.has-speaker .speaker canvas {
     width: 80px !important;
     height: 96px !important;
+  }
+}
+/* Tutorial de obras: la nota, encima de la barra (que ya no tiene pestañas debajo). */
+.notebook.is-docked {
+  bottom: calc(var(--works-top, 140px) + 8px);
+}
+/* Pantallas bajas: la nota, más arriba y sin el retrato (menos alta, no tapa lo que señala). */
+@media (max-height: 700px) {
+  .notebook.up {
+    top: calc(env(safe-area-inset-top, 0px) + 60px);
+  }
+  .notebook.has-speaker {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .notebook.has-speaker > .speaker {
+    display: none;
+  }
+  .notebook.has-speaker > :not(.speaker) {
+    grid-column: 1;
+  }
+}
+/* Móvil tumbado: más ancha, para que sea más baja; la del tutorial de obras, en una columna a
+   la derecha, encima de la barra (la escena encuadra a su izquierda). */
+@media (orientation: landscape) and (max-height: 520px) {
+  .notebook {
+    width: min(640px, calc(100vw - 24px));
+  }
+  .notebook.is-docked {
+    left: auto;
+    right: 8px;
+    top: calc(env(safe-area-inset-top, 0px) + 56px);
+    width: min(340px, 44vw);
+    overflow-y: auto;
+    transform: rotate(-0.6deg);
+    animation: none;
   }
 }
 .says {
@@ -12544,6 +12632,61 @@ div.item-count {
   font-size: var(--t-s);
   color: var(--mist);
   text-align: center;
+}
+/* Móvil bajo, de pie: la tira de obras, con miniaturas más pequeñas (más escena encima). */
+@media (orientation: portrait) and (max-height: 700px) {
+  .works-card {
+    width: 100px;
+  }
+  .works-card-pic {
+    width: 92px;
+    height: 70px;
+  }
+  .works-card-pic img {
+    width: 86px;
+    height: 70px;
+  }
+  .works-filter {
+    min-height: 30px;
+  }
+}
+/* Móvil tumbado: la bandeja, en una fila baja (retrato a un lado), para que se vean las notas. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .tablon-tray {
+    gap: 4px;
+    padding: 5px 10px 6px;
+  }
+  .tray-hero {
+    flex: 0 0 auto;
+    max-width: none;
+    grid-template-columns: auto auto;
+    grid-template-areas:
+      'pic name'
+      'pic nums';
+    justify-items: start;
+    align-items: center;
+    column-gap: 6px;
+    padding: 3px 24px 3px 3px;
+  }
+  .tray-hero .portrait-frame {
+    grid-area: pic;
+  }
+  .tablon-tray .tray-hero b {
+    grid-area: name;
+  }
+  .tray-nums {
+    grid-area: nums;
+  }
+  .tray-hero canvas {
+    width: 36px;
+    height: auto;
+  }
+  .tray-tip {
+    min-height: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 .tray-ghost {
   position: fixed;
