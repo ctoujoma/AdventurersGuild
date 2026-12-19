@@ -21,14 +21,14 @@ describe('las dos líneas en la escena (T4.4)', () => {
     expect(conFilas(guion([0, 1], [0]))).toBe(true);
   });
 
-  it('el hueco entre los cuerpos de las dos primeras líneas es de 2 pasos; la segunda, detrás', () => {
+  it('el hueco entre los cuerpos de las dos primeras líneas es de 1,5 pasos; la segunda, detrás', () => {
     const e = encuadreHueco(1280, 536, 5, true);
     const sc = guion([0, 1, 1, 0], [0, 0, 1]);
     const foes = [lobo, lobo, reinaArt()];
     const f = enFilas(e, sc, foes, 4, [false, false, true], op, 1);
     const frente = Math.max(f.hx[0]!, f.hx[3]!) + 6;
     const enemigo = Math.min(f.xs[0]! - bulto(lobo).cara, f.xs[1]! - bulto(lobo).cara);
-    expect(Math.abs(enemigo - frente - 2 * 19)).toBeLessThanOrEqual(12);
+    expect(Math.abs(enemigo - frente - 1.5 * 19)).toBeLessThanOrEqual(12);
     // Los de detrás, más lejos del hueco que los de delante (en los dos bandos).
     expect(Math.max(f.hx[1]!, f.hx[2]!)).toBeLessThan(Math.min(f.hx[0]!, f.hx[3]!));
     expect(f.xs[2]!).toBeGreaterThan(Math.max(f.xs[0]!, f.xs[1]!));

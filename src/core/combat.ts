@@ -113,10 +113,12 @@ export const FOE_TUNE = { hp: 18.4, atk: 0.555, minionHp: 2.26, minionAtk: 0.235
  * Con dos filas (#360) los héroes aguantan menos (la retaguardia ya no está a salvo): las perillas
  * bajaron (jefes de 0,79 a 0,76, esbirros a 0,962, manadas de 1,02 a 0,97) para que el punto del
  * 50 % de cada tabla de `npm run combate` vuelva a donde estaba antes (`docs/combate-cifras.md`).
+ * Con el hueco de 1,5 pasos (antes 2; el cuerpo a cuerpo va y vuelve antes), el golpe de los jefes
+ * sube de 0,76 a 0,78 para que la tasa de cada jefe en `npm run calib -- --beta` no se mueva.
  */
 export const FOE_TUNE_V2 = {
   hp: 0.76,
-  atk: 0.76,
+  atk: 0.78,
   hpAdd: 13,
   atkAdd: 10,
   minionHp: 0.962,
