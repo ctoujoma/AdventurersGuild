@@ -251,3 +251,42 @@ balcón, y el arte de la hoja (miniaturas sacadas de la escena, icono o ilustrac
   <carpeta>`. Si cambia el arte de una sala, hay que rehacer su miniatura.
 - **Siguiente:** revisar tamaños con `tools/shots/tallas.mjs`; arrastrar con pulsación larga una
   sala sin elegirla antes; ronda de pruebas con el usuario.
+
+## 6. Tanda de cierre (plan, 19 dic)
+
+Revisado lo que enseña a hacer obras. Está desfasado:
+
+- **Tutorial de obras** (`src/core/tutorialObras.ts`, `tutorial_obras.yaml`): funciona, pero
+  enseña el camino largo (solar → mudar la cocina → ampliar el salón → excavar → ampliar la
+  cámara → pagar). No enseña el cajón, que ahora es lo que ahorra pasos.
+- **Guía** (Ajustes › «Repetir tutoriales», `src/data/guides.ts`, `guias.yaml`, capturas de
+  `tools/shots/guia.mjs`): las 10 capturas son de una interfaz de hace varias tandas (menú con
+  iconos encima de la sala, hoja de botones). «Ampliar» dice «el hueco tiene que estar libre»
+  (ya no es verdad). No hay tarjetas del cajón, encoger, salas en rojo ni únicas/repetibles.
+- **Ficha de la sala** fuera del modo obras (`RoomWorks` en `RoomPanel.tsx`): «Tirar» en el
+  salón o la cámara pregunta «¿Quitarla del plano?» y el núcleo ya no lo deja (error); «Ampliar»
+  dice «no hay hueco libre» cuando en obras se podría empujando.
+- Textos sueltos que ya no se usan: `barra.roommenu.quitar`, `quitar_hay_que_ponerla`,
+  `paneles.room.quitarla_del_plano_antes`.
+
+Plan, un PR, en este orden (las capturas de la guía al final, sobre la interfaz ya cerrada):
+
+1. **Ficha de la sala:** las que no pueden faltar no ofrecen «Tirar»; «Ampliar» se calcula como
+   en obras (con «(cocina, al cajón)») y al tocarlo abre el modo obras con la obra apuntada.
+2. **Pulsación larga:** en obras, mantener el dedo quieto ~0,35 s sobre cualquier sala que se
+   pueda mover la coge sin elegirla antes. Tocar sigue eligiendo; arrastrar rápido, mueve la vista.
+3. **Tutorial de obras con el cajón** (recomendado; alternativa: dejar el camino y solo retocar
+   textos): solar → **ampliar el salón (la cocina vuela al cajón)** → **sacar la cocina del cajón
+   y llevarla al solar** → excavar → ampliar la cámara → pagar. Mismo número de pasos; enseña
+   ampliar empujando y el cajón. Veto, `obrasPath`/`obrasCost` y sus tests al día; es y en.
+4. **Guía nueva** (13 tarjetas, capturas rehechas con `guia.mjs` jugando el tutorial nuevo):
+   abrir · solar · ampliar (lo que estorba va al cajón) · cajón (arrastrar o tocar para colocar;
+   no se paga con algo dentro) · mover (soltar encima de otra = cambiarlas) · encoger · en rojo
+   (sin apoyo) · excavar · construir (la tira: «Única», «Tienes N», mantener pulsada para ver qué
+   hace) · pagar · falta · guardar · seguir.
+5. **Tamaños** con `tools/shots/tallas.mjs` (móvil bajo 360 × 640, móvil, tableta, PC): la tira
+   mide 248 px de alto; en pantallas bajas, quizá tarjetas sin la fila de etiqueta.
+6. Limpiar los textos sin uso; `docs/salas/README.md` y este documento al día.
+
+Pruebas: tests del tutorial (`tutorialObras`), uno de la ficha (sin «Tirar» en las fijas) y el
+recorrido en el navegador (tutorial entero en móvil, guía, tallas).
