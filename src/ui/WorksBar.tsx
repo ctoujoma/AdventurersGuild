@@ -11,6 +11,7 @@ import { help } from './HoldHelp';
 import { apagado } from './Why';
 import { Icon, type IconName } from './icons';
 import { NO_GOLD, type Works } from './works';
+import { MINI } from './miniaturas';
 import { t } from '../textos';
 
 interface Props {
@@ -156,37 +157,49 @@ function BuildSheet({ works: w }: { works: Works }) {
           </button>
         ))}
       </div>
-      <div class="works-list">
+      {/* La tira: una tarjeta por obra, con la sala en pequeño (sacada de la escena), su nombre
+          y su precio; lo que hace, al mantenerla pulsada. */}
+      <div class="works-list works-strip" onWheel={sideways}>
         {garden &&
           GARDEN_TILES.map(([k, name, icon]) => (
-            <button
+            <Card
               key={k}
-              class={`works-row ${w.pick?.kind === 'garden' && w.pick.piece === k ? 'is-on' : ''}`}
-              aria-label={t('barra.worksbar.gratis', { nombre: name })}
+              icon={icon}
+              name={name}
+              on={w.pick?.kind === 'garden' && w.pick.piece === k}
+              cost={t('barra.worksbar.gratis_2')}
+              label={t('barra.worksbar.gratis', { nombre: name })}
+              about={
+                k === 'claustro'
+                  ? t('barra.worksbar.soportales_con_arcos_pegados')
+                  : t('barra.worksbar.toca_un_trozo_del')
+              }
               onClick={() => {
                 lastTab = TABS.length;
                 w.startPick({ kind: 'garden', piece: k });
               }}
-            >
-              <Icon name={icon} size={18} />
-              <span class="works-row-main">
-                <b>{name}</b>
-                <small>
-                  {k === 'claustro'
-                    ? t('barra.worksbar.soportales_con_arcos_pegados')
-                    : t('barra.worksbar.toca_un_trozo_del')}
-                </small>
-              </span>
-              <span class="works-row-cost">{t('barra.worksbar.gratis_2')}</span>
-            </button>
+            />
           ))}
         {!garden &&
           items.map(({ t: type, spots, have, cost, why, need: wanted }) => (
-            <button
+            <Card
               key={type}
-              class={`works-row ${spots ? '' : 'is-off'} ${wanted ? 'is-needed' : ''}`}
-              aria-disabled={!spots}
-              aria-label={`${t('barra.worksbar.construir')} ${ROOMS[type].name}: ${cost}`}
+              icon={ICON[type]}
+              thumb={MINI[type]}
+              name={ROOMS[type].name}
+              off={!spots}
+              need={wanted}
+              // Única (solo se hace una) o cuántas hay ya de las que se repiten.
+              tag={
+                ROOMS[type].unique
+                  ? t('barra.worksbar.unica')
+                  : have > 0
+                    ? t('barra.worksbar.tienes', { n: have })
+                    : undefined
+              }
+              cost={spots ? cost : null}
+              label={`${t('barra.worksbar.construir')} ${ROOMS[type].name}: ${cost}`}
+              about={spots ? ROOMS[type].desc : why}
               onClick={() => {
                 // Sin sitio, se dice por qué (el rango, falta excavar…).
                 if (!spots) {
@@ -194,54 +207,87 @@ function BuildSheet({ works: w }: { works: Works }) {
                   audio.play('deselect');
                 } else w.startPick({ kind: 'build', type });
               }}
-            >
-              <Icon name={ICON[type]} size={18} />
-              <span class="works-row-main">
-                <b>
-                  {ROOMS[type].name}
-                  {wanted && <em class="works-need">{t('barra.worksbar.hace_falta')}</em>}
-                  {/* Única (solo se hace una) o cuántas hay ya de las que se repiten. */}
-                  {ROOMS[type].unique ? (
-                    <em class="works-tag">{t('barra.worksbar.unica')}</em>
-                  ) : have > 0 ? (
-                    <em class="works-tag">{t('barra.worksbar.tienes', { n: have })}</em>
-                  ) : null}
-                </b>
-                <small>{spots ? ROOMS[type].desc : why}</small>
-              </span>
-              <span class="works-row-cost">
-                {spots ? (
-                  <>
-                    <Icon name="coin" size={10} /> {cost}
-                  </>
-                ) : (
-                  <Icon name="candado" size={12} />
-                )}
-              </span>
-            </button>
+            />
           ))}
         {!garden && !items.length && tab !== TABS.length - 1 && (
           <p class="works-empty">{t('barra.worksbar.ya_las_tienes')}</p>
         )}
         {!garden && (tab === -1 || tab === TABS.length - 1) && (
-          <button
-            class={`works-row ${stairs ? '' : 'is-off'}`}
-            disabled={!stairs}
-            aria-label={t('barra.worksbar.tramo_de_escalera_por', { stair_cost: stairCost(b) })}
-            onClick={() => w.startPick({ kind: 'stair' })}
-          >
-            <Icon name="escalera" size={18} />
-            <span class="works-row-main">
-              <b>{t('barra.worksbar.escalera')}</b>
-              <small>{t('barra.worksbar.un_tramo_une_una')}</small>
-            </span>
-            <span class="works-row-cost">
-              <Icon name="coin" size={10} /> {stairCost(b)}
-            </span>
-          </button>
+          <Card
+            icon="escalera"
+            name={t('barra.worksbar.escalera')}
+            off={!stairs}
+            cost={stairCost(b)}
+            label={t('barra.worksbar.tramo_de_escalera_por', { stair_cost: stairCost(b) })}
+            about={t('barra.worksbar.un_tramo_une_una')}
+            onClick={() => stairs && w.startPick({ kind: 'stair' })}
+          />
         )}
       </div>
     </div>
+  );
+}
+
+/** Con la rueda del ratón, la tira corre de lado. */
+function sideways(e: WheelEvent) {
+  const el = e.currentTarget as HTMLElement;
+  if (!e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+  if (el.scrollWidth <= el.clientWidth) return;
+  el.scrollLeft += e.deltaY;
+  e.preventDefault();
+}
+
+/**
+ * Una tarjeta de la tira: la miniatura de la sala (o su icono, si no la hay), el nombre, el
+ * precio y una etiqueta («Única», «Tienes 2»). Lo que hace (o por qué no se puede), al mantenerla
+ * pulsada o al pasar el ratón.
+ */
+function Card(p: {
+  icon: IconName;
+  thumb?: string;
+  name: string;
+  tag?: string;
+  need?: boolean;
+  off?: boolean;
+  on?: boolean;
+  /** El precio (número), un texto («Gratis») o null si no se puede (candado). */
+  cost: number | string | null;
+  label: string;
+  about: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      class={`works-card ${p.off ? 'is-off' : ''} ${p.on ? 'is-on' : ''} ${p.need ? 'is-needed' : ''}`}
+      aria-disabled={p.off}
+      aria-label={`${p.label}. ${p.about}`}
+      {...help(p.about)}
+      onClick={p.onClick}
+    >
+      <span class="works-card-pic">
+        {p.thumb ? (
+          <img src={p.thumb} alt="" width={110} height={90} draggable={false} />
+        ) : (
+          <Icon name={p.icon} size={36} />
+        )}
+        {p.need && <em class="works-need">{t('barra.worksbar.hace_falta')}</em>}
+      </span>
+      <b class="works-card-name">{p.name}</b>
+      <span class="works-card-foot">
+        <span class="works-row-cost">
+          {p.cost === null ? (
+            <Icon name="candado" size={12} />
+          ) : typeof p.cost === 'number' ? (
+            <>
+              <Icon name="coin" size={10} /> {p.cost}
+            </>
+          ) : (
+            p.cost
+          )}
+        </span>
+        {p.tag && <em class="works-tag">{p.tag}</em>}
+      </span>
+    </button>
   );
 }
 

@@ -242,6 +242,12 @@ balcón, y el arte de la hoja (miniaturas sacadas de la escena, icono o ilustrac
   - **Dos cocinas** (partidas de antes): la tarjeta lo dice («Única: tienes 2 de antes; si tiras
     una, no podrás hacer otra»). No se toca nada.
   - Tests: `src/world/rooms/obras-casillas.test.ts`.
-- **Siguiente:** la hoja en tira de tarjetas con **miniaturas** sacadas de la escena (una por
-  sala, a nivel 1); revisar tamaños con `tools/shots/tallas.mjs`; arrastrar con pulsación larga
-  una sala sin elegirla antes.
+- [x] **Hoja en tira con miniaturas** (19 dic): una tarjeta por obra con la sala a nivel 1, de
+  día y sin gente (112×92, a 1:1), nombre, precio y «Única» / «Tienes N»; lo que hace, al
+  mantenerla pulsada (o con el ratón encima); lo que no se puede, apagado y con candado (al
+  tocarla, el porqué). Corre de lado (con la rueda, en PC). Escalera y jardín, con su icono.
+  Las miniaturas están en `src/assets/miniaturas/` (`src/ui/miniaturas.ts`); para rehacerlas:
+  `NIVELES=1 node tools/shots/galeria.mjs <carpeta> 4173` y `python3 tools/shots/miniaturas.py
+  <carpeta>`. Si cambia el arte de una sala, hay que rehacer su miniatura.
+- **Siguiente:** revisar tamaños con `tools/shots/tallas.mjs`; arrastrar con pulsación larga una
+  sala sin elegirla antes; ronda de pruebas con el usuario.
