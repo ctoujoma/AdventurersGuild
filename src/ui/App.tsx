@@ -727,7 +727,12 @@ export function App() {
       // Los huecos de siempre del modo obras (los de ampliar y los de mudanza) no mueven la cámara.
       !works.pick || works.pick.kind === 'move',
     );
-    s.setGrabbable(works.planning && !works.pick ? works.selected : null);
+    // En obras, cualquier sala que se pueda mover se coge dejando el dedo quieto encima.
+    const movable =
+      works.planning && !works.pick
+        ? works.view.building.rooms.filter((r) => !ROOMS[r.type].fixed).map((r) => r.id)
+        : [];
+    s.setGrabbable(works.planning && !works.pick ? works.selected : null, movable);
   }, [works.active?.kind, works.targets, works.pick, works.selected, works.planning]);
   // El camino de los bandidos, a la vista al mirar la cámara o la puerta (en obras, al elegirlas:
   // siempre a la vista se recalculaba con cada obra y se pintaba animado todo el rato).
@@ -1872,7 +1877,7 @@ export function App() {
             // Soltada sobre el cajón, se guarda; en otro sitio sin casilla, vuelve a la suya.
             const box = at && document.elementFromPoint(at.x, at.y)?.closest('.works-to-stash');
             if (box && pick?.kind === 'move') works.work({ type: 'stash', id: pick.id });
-            else toast(t('pantallas.app.ahi_no_cabe_sueltala'));
+            else if (at) toast(t('pantallas.app.ahi_no_cabe_sueltala'));
           }}
           onDrop={(id, room) => {
             setDragTip(null);

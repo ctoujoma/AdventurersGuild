@@ -133,5 +133,13 @@ Del modo obras (no es tuyo: es del principal y de interfaz; añade `data-tut` y 
   casillas de la escena (`obra:…`, `RoomScene.targetOnScreen` y `showTarget`), y `data-tut`
   en el martillo, «Mover» y «Pagar». El menú de la sala no cuenta como algo que tape.
 
+## Segunda entrega (19 dic): el cajón
+
+El camino enseña ahora a ampliar empujando y el cajón: solar (150), «+» del salón (54; la cocina
+vuela al cajón), la cocina del cajón al solar (15), excavar (60) y la cámara (72): 351, igual.
+Pasos: martillo, solar, salón, **cajón** (`o-cajon`: foco en la cocina del cajón, `data-tut`
+`cajon-cocina`, y luego en la casilla del solar), excavar, cámara, pagar y fin. `o-mudar` ya no
+existe. Capturas de la guía: `SOLO=obras node tools/shots/guia.mjs` (juega este tutorial).
+
 Pendiente de ver con el usuario: si el paso de excavar, con el salón aún elegido, debería
 quitar la selección solo (ahora la nota pide cerrar el menú).

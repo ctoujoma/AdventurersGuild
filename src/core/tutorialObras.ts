@@ -1,7 +1,8 @@
 /**
  * Tutorial de obras (fase 2b): al pagar la deuda, el cuaderno del tío enseña a abrir sitio
- * para ampliar el salón y luego la cámara del tesoro. El camino: comprar el solar, mudar la
- * cocina a él, ampliar el salón, excavar bajo el solar y ampliar la cámara; y pagar.
+ * para ampliar el salón y luego la cámara del tesoro. El camino: comprar el solar, ampliar el
+ * salón (la cocina, que estorba, va al cajón), sacar la cocina del cajón al solar, excavar bajo
+ * el solar y ampliar la cámara; y pagar.
  *
  * Todo pasa en el borrador del modo obras: la interfaz lo copia en `tutorial.plan` (acción
  * `tutorialWorks`) y cada paso mira ese edificio. El paso en curso es el primero sin hacer:
@@ -35,6 +36,8 @@ const kitchenInWay = (b: Building) => {
   const sa = find(b, 'salon');
   return !!sa && roomAt(b, sa.col + sa.w, sa.floor)?.type === 'cocina';
 };
+/** Nada en el cajón y la cocina en la casa (sacada del cajón, en el solar o donde sea). */
+const kitchenPlaced = (b: Building) => !b.stash?.length && !!find(b, 'cocina');
 /** Hueco excavado a la derecha de la cámara (donde crece). */
 const dugBeside = (b: Building) => {
   const t = find(b, 'tesoro');
@@ -49,8 +52,9 @@ export function obrasPath(s: GameState): Action[] {
   const salon = find(b, 'salon');
   const tesoro = find(b, 'tesoro');
   const out: Action[] = [{ type: 'buyPlot' }];
-  if (cocina && kitchenInWay(b)) out.push({ type: 'move', id: cocina.id, col: b.cols, floor: 0 });
+  // Al ampliar el salón, la cocina va al cajón; de ahí, al solar nuevo.
   if (salon) out.push({ type: 'extend', id: salon.id, dir: 'right' });
+  if (cocina && kitchenInWay(b)) out.push({ type: 'move', id: cocina.id, col: b.cols, floor: 0 });
   if (tesoro) {
     out.push({ type: 'dig', col: b.cols, floor: tesoro.floor });
     out.push({ type: 'extend', id: tesoro.id, dir: 'right' });
@@ -85,10 +89,11 @@ export function obrasCost(s: GameState): number | null {
 /** Lo que cada paso deja hacer en el modo obras (la tienda sigue abierta para deshacer). */
 const ALLOW: Record<string, (a: Action, b: Building) => boolean> = {
   'o-solar': (a) => a.type === 'buyPlot',
-  'o-mudar': (a, b) => a.type === 'move' && a.id === find(b, 'cocina')?.id,
   'o-salon': (a, b) =>
     (a.type === 'extend' && a.id === find(b, 'salon')?.id) ||
     (a.type === 'build' && a.room === 'salon'),
+  // Lo del cajón (la cocina), a la casa: a donde sea, aunque lo suyo es el solar.
+  'o-cajon': (a, b) => a.type === 'move' && !!b.stash?.some((r) => r.id === a.id),
   'o-excavar': (a) => a.type === 'dig',
   'o-camara': (a, b) =>
     (a.type === 'extend' && a.id === find(b, 'tesoro')?.id) ||
@@ -96,7 +101,7 @@ const ALLOW: Record<string, (a: Action, b: Building) => boolean> = {
 };
 
 /** Por qué no se deja apuntar otra obra en cada paso (`tutorial_obras.<paso>.veto`). */
-const WHY = ['o-solar', 'o-mudar', 'o-salon', 'o-excavar', 'o-camara', 'o-pagar'];
+const WHY = ['o-solar', 'o-salon', 'o-cajon', 'o-excavar', 'o-camara', 'o-pagar'];
 
 /** Lo que el tutorial de obras no deja apuntar ahora, y por qué (null = adelante). */
 export function obrasVeto(s: GameState, st: TutorialStep, a: Action): string | null {
@@ -127,16 +132,15 @@ export const OBRAS: readonly TutorialStep[] = [
     done: (s) => plan(s).cols > START_COLS || allDone(s),
   },
   {
-    id: 'o-mudar',
-    text: () => t('tutorial_obras.o_mudar.texto'),
-    focus: (s) => find(s.building, 'cocina')?.id ?? null,
-    done: (s) => !kitchenInWay(plan(s)) || salonGrown(plan(s)),
-  },
-  {
     id: 'o-salon',
     text: () => t('tutorial_obras.o_salon.texto'),
     focus: (s) => find(s.building, 'salon')?.id ?? null,
     done: (s) => salonGrown(plan(s)),
+  },
+  {
+    id: 'o-cajon',
+    text: () => t('tutorial_obras.o_cajon.texto'),
+    done: (s) => kitchenPlaced(plan(s)),
   },
   {
     id: 'o-excavar',

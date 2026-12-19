@@ -6076,20 +6076,6 @@ textarea:focus-visible,
   min-height: 36px;
 }
 
-.room-works {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 4px;
-}
-
-.room-sure {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-
 .obras-floor {
   display: flex;
   flex-direction: column;
