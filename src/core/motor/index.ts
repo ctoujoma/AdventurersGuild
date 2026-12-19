@@ -80,7 +80,8 @@ const FROZEN: Readonly<Record<number, Engine>> = {
     STEP: STEP_V1,
     // (Las órdenes de la v2 que la v1 no conoce, como `respond`, no le llegan nunca: no valen.)
     combat: (setup, orders = [], auto = true) =>
-      new v1.Combat(setup, orders as readonly v1.Order[], auto),
+      // Los montajes de la v2 llevan ataques que la v1 no conoce (T4.5): sus peleas guardadas, no.
+      new v1.Combat(setup as unknown as v1.CombatSetup, orders as readonly v1.Order[], auto),
   },
 };
 

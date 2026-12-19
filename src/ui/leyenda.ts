@@ -33,7 +33,8 @@ export interface Boton {
 }
 
 const ALL_MOVES = Object.keys(MOVES) as MoveId[];
-const RESPS = Object.keys(RESPUESTAS) as RespuestaId[];
+/** Las respuestas de salida: las de T4.5 hacen lo mismo que una de ellas (`como`) y no se repiten. */
+const RESPS = (Object.keys(RESPUESTAS) as RespuestaId[]).filter((r) => !RESPUESTAS[r].como);
 /** Los ataques que también responden (los demás no paran nada). */
 const ATAQUES_QUE_RESPONDEN = ['punalada', 'bola'] as const;
 

@@ -43,7 +43,7 @@ import {
   type SkillId,
 } from './party';
 import { ABILITIES, type AbilityId, type Unit } from './fight';
-import { PASIVA, kitDe, type AtaqueId, type PasivaId, type RespuestaId } from './clases';
+import { PASIVA, kitDe, tacticasDe, type Kit, type PasivaId, type RespuestaId } from './clases';
 
 /** Uno del grupo, para lo que vale para todos (el gafe y el Amparo). */
 type Companion = Pick<Member, 'traits' | 'perks'> & { worn?: Gear };
@@ -321,12 +321,8 @@ export function combatStats(
   };
 }
 
-/**
- * Lo que ha elegido llevar un héroe de su abanico (CB9; el editor es de F4): por ahora nada, así que
- * lleva lo primero de su clase.
- */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-const elegido = (_h: Member): { ataque?: AtaqueId; respuesta?: RespuestaId } => ({});
+/** Lo que ha elegido llevar un héroe de su abanico (CB9, T4.5; sin elegir, lo primero de su clase). */
+const elegido = (h: Member): Kit => h.kit ?? {};
 
 /**
  * El gafe oculto se descubre tras su primera pelea con el motor nuevo (T2.4, solo desde la v2: con
@@ -383,6 +379,8 @@ export function heroUnit(
     // Desde T3.2: su respuesta (lista desde el principio) y sus pasivas.
     response: f.response,
     rcharge: 0,
+    // Desde T4.5: sus tácticas (las suyas o las de serie, con lo que lleva).
+    tactics: tacticasDe(h.cls, h.lvl, h.kit),
     ...(f.splash ? { splash: f.splash } : {}),
     ...(f.care !== 1 ? { care: f.care } : {}),
     ...(f.sure ? { sure: true } : {}),

@@ -2,6 +2,7 @@
  * Reglas de grupo: habilidades de cada héroe y estimación de riesgo de un encargo.
  * TS puro, sin DOM: lo usan la interfaz, los tests y (en la fase 1) la resolución.
  */
+import type { Kit } from './clases';
 import { tl } from '../textos';
 
 export type ClassId = 'guerrero' | 'picaro' | 'mago' | 'clerigo' | 'explorador';
@@ -42,6 +43,11 @@ export interface Member {
   gear?: Partial<Record<SkillId, number>>;
   /** Efectos de los objetos equipados (ver Item['perk']). */
   perks?: readonly string[];
+  /**
+   * Lo que lleva a la pelea (CB9, T4.5, con Beta): ataque y respuesta de su abanico y sus tácticas.
+   * Sin esto, lo de serie de su clase.
+   */
+  kit?: Kit;
 }
 
 export interface Challenge {

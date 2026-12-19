@@ -14,6 +14,36 @@ habilidades:
   andanada:
     nombre: "Volley"
     texto: "Two arrows in a row at the same target."
+  escudazo:
+    nombre: "Shield bash"
+    texto: "A blow with the shield that stuns."
+  tajo:
+    nombre: "Wide slash"
+    texto: "A slash at everyone in front."
+  hoja_veneno:
+    nombre: "Poisoned blade"
+    texto: "A cut that poisons."
+  golpe_bajo:
+    nombre: "Low blow"
+    texto: "A double blow that marks the enemy."
+  rayo:
+    nombre: "Lightning"
+    texto: "A strong bolt against one."
+  barrera:
+    nombre: "Barrier"
+    texto: "A barrier for the most hurt of their own."
+  bendicion:
+    nombre: "Blessing"
+    texto: "Heals the whole party a little."
+  castigo:
+    nombre: "Smite"
+    texto: "A holy blow that stuns."
+  lluvia:
+    nombre: "Arrow rain"
+    texto: "Arrows over every enemy."
+  trampa:
+    nombre: "Trap"
+    texto: "A trap that leaves the enemy stunned for a good while."
 esbirro: "Minion"
 # El nombre de cada clase de esbirro (`MinionKind`), en la barra de la pelea (T3.4).
 esbirros:
@@ -120,6 +150,16 @@ ataques:
   bola: "Burns every enemy at once and breaks barriers."
   curar: "Heals whoever in the party is worst off."
   andanada: "Two arrows in a row at the same target."
+  escudazo: "One and a half blows to its target, which is stunned for a moment (no hits, no progress)."
+  tajo: "A bit less than a blow to everyone in the enemy front line."
+  hoja_veneno: "A blow plus poison: one and a half blows over time, ignoring defence."
+  golpe_bajo: "Double damage and marks it: the marked one takes more for a while."
+  rayo: "Almost triple damage against one."
+  barrera: "A barrier on the most hurt ally that soaks a quarter of their life in damage (6 s)."
+  bendicion: "Heals all allies a little at once."
+  castigo: "Double damage and stuns it for a moment."
+  lluvia: "A bit less than a blow to every enemy in front."
+  trampa: "Little damage, but it stays stunned longer than with anything else."
 respuestas:
   interponerse:
     nombre: "Intercept"
@@ -136,6 +176,36 @@ respuestas:
   tiro_certero:
     nombre: "Sure shot"
     texto: "A marking shot: the marked one takes more. Cuts off spells and stops whoever flees with the loot."
+  muro:
+    nombre: "Shield wall"
+    texto: "The incoming area blow barely hurts (like Arcane shield)."
+  arremeter:
+    nombre: "Rush"
+    texto: "Charges whoever casts or flees: cuts them off, hits and marks (like Sure shot)."
+  zancadilla:
+    nombre: "Trip"
+    texto: "Cuts off spells and stops whoever flees with the loot; hits and marks (like Sure shot)."
+  antidoto:
+    nombre: "Antidote"
+    texto: "Stops the poison and removes it (doesn't raise the fallen)."
+  parpadeo:
+    nombre: "Blink"
+    texto: "Cancels the charge or shot aimed at her; if nothing comes, the next blow (like Dodge)."
+  contrahechizo:
+    nombre: "Counterspell"
+    texto: "Cuts off spells, heals and summons; hits and marks."
+  egida:
+    nombre: "Aegis"
+    texto: "The incoming area blow barely hurts (like Arcane shield)."
+  escudo_fe:
+    nombre: "Shield of faith"
+    texto: "Takes the charge or grab meant for someone else, and it barely hurts (like Intercept)."
+  rodar:
+    nombre: "Roll"
+    texto: "Cancels the charge or shot aimed at him; if nothing comes, the next blow (like Dodge)."
+  hierbas:
+    nombre: "Herbs"
+    texto: "Stops the poison and removes it (doesn't raise the fallen)."
 respuesta:
   regla: "Answering in time breaks the intent, stuns the enemy and leaves a critical counter."
   parada: "Blocked!"
@@ -258,3 +328,6 @@ camara:
   pista_titulo: "The camera"
   pista_raton: "Use the *mouse wheel* to zoom in and out. When zoomed, *drag the ground* to move; “Auto camera” frames everyone again."
   pista_dedos: "Use *two fingers* to zoom in and out. When zoomed, *drag the ground* to move; “Auto camera” frames everyone again."
+# En cola (T4.5): la habilidad tocada mientras recarga sale sola en cuanto esté lista.
+cola:
+  marca: "Queued"

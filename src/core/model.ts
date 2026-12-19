@@ -25,6 +25,7 @@ import type { AbilityId, CombatSetup, Order } from './combat';
 import type { FightEvent } from './fight';
 import type { Gear } from './gear';
 import type { Fila, Formacion } from './filas';
+import type { Kit } from './clases';
 import type { Mats } from './materials';
 import type { Txt } from '../textos';
 import type { ExpEvent } from '../data/expEvents';
@@ -84,6 +85,11 @@ export interface Hero {
    * formación es de cada salida (`Mission.filas`, `Expedition.filas`; L1 b de las maquetas de F4).
    */
   fila?: Fila;
+  /**
+   * Lo que lleva a la pelea (CB9, T4.5, con Beta; pestaña «Tácticas» de su ficha): ataque y
+   * respuesta de su abanico y sus tácticas. Sin esto, lo de serie de su clase.
+   */
+  kit?: Kit;
   /** De guardia: no sale de misión y defiende mejor la taberna (no duerme: pierde moral). */
   guard?: boolean;
   /** Noches en casa sin salir de aventura (la guardia no cuenta); con muchas, se aburre. */
