@@ -36,6 +36,8 @@ se puede jugar o dejar en «Auto»; el reto está en preparar bien y en aguantar
 
 ## Aprobado después
 
+- **Jefes: suelo y a la medida.** Cada jefe tiene una fuerza mínima pensada para su historia; si el
+  grupo la supera, el jefe sube con él (nunca es un paseo).
 - **«Auto» es una casilla en la pelea.** Usa los especiales y las reacciones solo. Si tocas cualquier
   botón, se apaga entera; se puede volver a marcar. En el multijugador no hay «Auto».
 7. **Se va de Beta:** tarjetas e intenciones con antelación, notas de Fausto que paran la pelea,
