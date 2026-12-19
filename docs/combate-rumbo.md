@@ -24,7 +24,8 @@ se puede jugar o dejar en «Auto»; el reto está en preparar bien y en aguantar
    - **Ataque normal:** sale del arma (necesita el rework de armas).
    - **Ataque especial, con color:** se avisa en la escena con una señal corta de su color (1–2 s), sin
      tarjetas ni barra. Un héroe lleva uno equipado; un jefe puede tener varios.
-   - **Reacción, con color:** para el ataque especial de su color. Un héroe lleva una equipada.
+   - **Reacción, con color:** para el ataque especial de su color. Cada héroe lleva una equipada, así
+     que el grupo cubre hasta 4 colores: la estrategia es repartirlos.
    - Los héroes aprenden especiales y reacciones en un árbol por clase, que se investiga en una sala del
      gremio y se equipa en la hoja del héroe.
 5. **Colores:** se quedan. El Bestiario dice los colores de cada enemigo y tú eliges qué reacciones
@@ -32,6 +33,11 @@ se puede jugar o dejar en «Auto»; el reto está en preparar bien y en aguantar
 6. **«Auto»** usa los especiales y las reacciones solo. Sin «Auto», los usas tú: el botón de reacción
    solo aparece mientras se avisa un especial enemigo (así no hay 8 botones a la vez). Cuándo se deja
    poner «Auto», lo decide cada tipo de pelea.
+
+## Aprobado después
+
+- **«Auto» es una casilla en la pelea.** Usa los especiales y las reacciones solo. Si tocas cualquier
+  botón, se apaga entera; se puede volver a marcar. En el multijugador no hay «Auto».
 7. **Se va de Beta:** tarjetas e intenciones con antelación, notas de Fausto que paran la pelea,
    «Qué para qué» y la pausa de colocación.
 
