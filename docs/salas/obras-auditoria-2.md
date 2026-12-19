@@ -1,0 +1,155 @@
+# Obras, segunda vuelta: auditoría y propuesta (19 dic)
+
+Pedido del usuario: «el menú deja mucho que desear, hay descontrol de qué salas son únicas y cuáles
+se repiten; ampliar el salón a doble altura con salas encima es un calvario; el sistema es tedioso;
+y me dicen que el rendimiento es horrible durante las obras». Idea suya: un **cajón** donde dejar
+salas mientras se recoloca el resto. La primera vuelta (borrador, mover arrastrando, tramos de
+escalera) está en [`obras-rework.md`](obras-rework.md).
+
+## 1. Qué falla (visto en el código y jugando, móvil 420 × 860)
+
+### 1.1 Únicas y repetibles: no se distinguen
+
+- 12 de las 22 salas son únicas (`unique` en `src/data/rooms.ts`): recibidor, salón, tesoro,
+  capilla, mapas, armería, forja, veteranos, torre, sastrería, alquimia, pintor. Las otras 10 se
+  pueden repetir sin tope (dormitorio, servicio, enfermería, cocina, bodega, despensa, armas,
+  tiro, biblioteca, almacén). **En la hoja no se dice en ningún sitio** cuál es cuál.
+- La hoja mezcla dos cosas en la misma lista: «Construir X» y, para las únicas que ya tienes,
+  «Ampliar X». Lo que sale hoy en una partida recién pagada:
+  `Ampliar capilla — Primero hay que arreglarla`, `Ampliar salón — Ahí ya hay otra sala`,
+  `Ampliar recibidor — Recibidor: no crece tanto` (el recibidor no crece nunca: no debería salir),
+  `Ampliar torre del vigía` (tampoco crece). Son 9 filas apagadas de 22 que no explican nada.
+- Las repetibles no dicen cuántas tienes («Cocina» igual con 0 que con 4), ni si otra más aporta.
+- Juntar salas es invisible: una cocina nueva al lado de otra **de nivel 1** se funde y cobra como
+  ampliación; al lado de una de nivel 2 sale una cocina aparte de nivel 1 pegada. Mismo gesto,
+  resultado distinto.
+- Ampliar tiene dos caminos: la fila «Ampliar X» (solo únicas) y las casillas «+» al tocar una
+  sala (todas). La tarjeta de la sala (`RoomMenu.tsx`) no tiene botón «Ampliar».
+- El documento de salas dice «recibidor: 2 como mucho», pero el código lo hace única. Decidir.
+
+### 1.2 Lo tedioso: casos de uso
+
+| Caso | Hoy | Pasos |
+| --- | --- | --- |
+| Salón a doble altura con el dormitorio encima (la taberna del tío) | La casilla «+» de arriba sale tachada: «Ahí está el dormitorio». Hay que mover el dormitorio a un sitio libre **de su mismo ancho** (2), que a menudo no existe; si no, tirarlo (pierdes la mitad) y rehacerlo | 6–10, o imposible sin perder oro |
+| Mover una sala a donde hay otra | No se puede: el destino tiene que estar libre. No hay «intercambiar» | Mover A a un hueco temporal, B a su sitio, A al de B |
+| Quitar una sala que sostiene otras | «Voladizo» al pagar, sin decir cuáles ni cómo arreglarlo | Prueba y error |
+| Mover o quitar una sala obligatoria (salón, tesoro) | Botón «Quitar» que la hace desaparecer del borrador; no queda claro que hay que volver a ponerla ni desde dónde | Buscarla en la hoja |
+| Ampliar una sala rota | Fila apagada «Primero hay que arreglarla» | Salir de la hoja, tocar la sala, Mejorar, volver |
+| Encoger una sala (para dejar un hueco) | No existe | Tirar y rehacer más pequeña |
+| Ampliar hacia un lado ocupado | Tachado «Ahí está X» | Igual que el salón |
+| Excavar varios huecos | De uno en uno | n toques |
+
+### 1.3 La pantalla
+
+- En el móvil la hoja tapa **la mitad de abajo de la escena** (ver captura del modo obras): justo
+  donde están el sótano y los huecos para excavar, y donde hay que tocar para colocar.
+- Al tocar una sala con la hoja abierta es fácil darle a un filtro o a una fila.
+
+### 1.4 Rendimiento (medido)
+
+Lo que se hace en el modo obras en cada cambio del borrador (y al cambiar de filtro):
+
+1. **La hoja calcula todos los sitios de las 22 salas** (`BuildSheet` → `targetsFor` por tipo)
+   solo para saber si hay alguno y su precio. Cada sitio es un `planBuild` completo: copia entera
+   del edificio (`structuredClone`), `problem()` y el recorrido de paso (`cutOff`). Medido en PC:
+   **48 ms** por pasada; en un móvil corriente, 5–10 veces más (**0,25–0,5 s de tirón** en cada
+   obra apuntada, cada deshacer y cada filtro).
+2. Mover: lo mismo para cada posición posible de la sala (~90 planes).
+3. **La lámina de marcas se repinta y se sube a la GPU en cada fotograma** mientras dura el modo
+   obras (siempre hay casillas: las de excavar y solares), aunque no cambie nada:
+   `texSubImage2D` de una lámina del tamaño de la pantalla se lleva ~15 % de cada fotograma.
+4. El camino de los bandidos se recalcula con cada cambio y se pinta animado todo el rato.
+5. `tryWorks` rehace todo el borrador desde el principio en cada paso (barato ahora; crece con
+   la pila).
+
+No se puede medir aquí la GPU de un móvil de verdad: falta saber en qué aparato lo notan (y si es
+tirón al tocar o va lento todo el rato). Propongo un contador de fps/ms en `#debug` para que los
+probadores lo digan con cifras.
+
+## 2. Propuesta
+
+### A. Catálogo claro: únicas, repetibles y cuántas
+
+- Cada fila dice lo que es con una etiqueta: **«Única»** o **«Tienes 2»**. Las únicas que ya
+  tienes **salen de la hoja** (no son algo que construir); están en el edificio y se amplían desde
+  su tarjeta. Si se han quitado al cajón, salen arriba como «En el cajón».
+- Tope por rango para las repetibles (a decidir): por ejemplo, cocina y bodega 2 / 3 / 4 según
+  rango. Evita el «poner de más» sin sentido y da una meta al subir de rango. Alternativa: sin
+  tope, pero diciendo lo que aporta la siguiente («+8 raciones al día»).
+- Fuera las filas que nunca se pueden hacer (ampliar el recibidor o la torre).
+- Fundir salas: siempre igual. Propuesta: al construir junto a una igual, **se funde siempre** y
+  la parte nueva sube al nivel de la otra pagando la diferencia (el precio lo dice antes de
+  tocar: «Ampliar cocina · 180»). Nunca dos salas iguales pegadas sin juntar.
+
+### B. El cajón (idea del usuario)
+
+Una bandeja abajo, en el modo obras, con las salas que se han sacado del edificio:
+
+- **Guardar:** en la tarjeta de la sala, botón «Al cajón» (o arrastrarla a la bandeja). Gratis y
+  sin perder el nivel. Las obligatorias (salón, tesoro, recibidor) también.
+- **Sacar:** se arrastra de la bandeja a la escena (o se toca y brillan sus sitios), como mover.
+- **Pagar** sigue bloqueado mientras quede algo en el cajón, con «Coloca o tira lo que hay en el
+  cajón». Al salir sin pagar, todo vuelve a su sitio (es el borrador).
+- Sustituye al «Quitar» de las obligatorias y hace posibles los cambios grandes sin hueco libre.
+- Encaja con el núcleo: el borrador ya deja salas sin paso (`laxly`); el cajón es una lista
+  `stash` en el borrador con las salas sacadas. Mover pasa a ser «sacar + poner» por dentro.
+
+### C. Ampliar empujando lo que estorba
+
+La casilla «+» sobre una sala ocupada ya no sale tachada: dice **«Ampliar · 300 (el dormitorio va
+al cajón)»**. Al tocarla, lo que estorba va al cajón y la sala crece. El caso del salón queda en
+2 toques: «+» encima del salón, y arrastrar el dormitorio del cajón a su sitio nuevo.
+
+Igual con **soltar una sala encima de otra del mismo tamaño: se intercambian**; si no es del
+mismo tamaño, la de debajo va al cajón.
+
+### D. Apoyos: decir qué cae y ofrecer arreglo
+
+Si sacar o mover una sala deja otras en el aire, esas salas se marcan en rojo con «Sin apoyo» y
+el aviso de Pagar las nombra. Opción a decidir: que **caigan solas al cajón** al sacar la de
+abajo (más cómodo, pero el jugador puede no entender por qué desaparecen) o solo marcarlas.
+
+### E. La tarjeta de sala, completa
+
+Botones: **Mejorar · precio** (o «Arreglar»), **Ampliar** (enciende sus «+»), **Mover**, **Al
+cajón**, **Tirar · recuperas N**. Encoger (quitar un hueco de un borde, recuperando su parte) en
+las de más de un hueco. Una sola forma de ampliar para todas.
+
+### F. La hoja, más baja
+
+En el móvil, una **tira** de tarjetas (icono, nombre, precio, «Única» / «Tienes 2»), de una fila
+con desplazamiento lateral y los filtros como iconos, en lugar de la lista que tapa media
+pantalla. La lista larga con la descripción, al mantener pulsado o con «Ver todas».
+
+### G. Rendimiento
+
+1. La hoja solo pregunta **«¿hay algún sitio y cuánto cuesta lo más barato?»** y para al primero;
+   y solo para lo que se ve (el filtro elegido). Caché por borrador.
+2. Antes de copiar el edificio, comprobaciones baratas (hueco ocupado, fuera del solar, planta
+   baja, nivel de rango); `problem()` solo con lo que pasa ese filtro.
+3. Lámina de marcas: repintar y subir solo cuando cambian la cámara, las casillas o el ratón
+   (marca de «sucio»), no cada fotograma.
+4. Camino de los bandidos: solo al tocar el tesoro o la puerta, o con un botón «Ver por dónde
+   entrarían»; no siempre en obras.
+5. Contador de fps/ms en `#debug` y pedir a los probadores el aparato.
+
+## 3. Lo que tiene que decidir el usuario
+
+1. **Cajón:** ¿bandeja con arrastre (B) como se propone? ¿Las obligatorias también pueden ir?
+2. **Ampliar empujando (C)** e **intercambiar al soltar encima:** ¿sí?
+3. **Topes de repetibles (A):** ¿con tope por rango, sin tope, o sin tope diciendo lo que aporta?
+4. **Fundir (A):** ¿siempre, subiendo la parte nueva al nivel de la otra pagando la diferencia?
+5. **Apoyos (D):** ¿lo que queda en el aire cae solo al cajón, o solo se marca en rojo?
+6. **Recibidor:** ¿uno (como el código) o hasta dos (como decía el plan)?
+7. **Encoger salas (E):** ¿sí?
+8. **Hoja en tira (F)** en el móvil: ¿sí?
+
+## 4. Orden propuesto
+
+1. **Rendimiento (G 1–4)**: no cambia nada del juego y alivia ya. Un PR.
+2. Catálogo y tarjeta (A, E, F) y el cajón con ampliar empujando e intercambiar (B, C, D):
+   núcleo con tests (`stash` en el borrador, `planStash`, `planUnstash`, `planSwap`, extender
+   empujando), luego interfaz. Sin cambiar el formato de partida (el cajón solo vive en el
+   borrador; `worksDraft` guarda los pasos).
+3. Ronda de pruebas con el usuario en «Jarro: pruebas».
