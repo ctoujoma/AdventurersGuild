@@ -38,10 +38,20 @@ se puede jugar o dejar en «Auto»; el reto está en preparar bien y en aguantar
 
 - **Jefes: suelo y a la medida.** Cada jefe tiene una fuerza mínima pensada para su historia; si el
   grupo la supera, el jefe sube con él (nunca es un paseo).
+- **Objetivos (para probar):** pelea normal 30–45 s y ~85 % con «Auto»; jefe 60–90 s, 2–4 especiales
+  que se vean venir, ~60–70 % con «Auto». Jugar en directo o acertar los colores da +15–20 puntos.
 - **«Auto» es una casilla en la pelea.** Usa los especiales y las reacciones solo. Si tocas cualquier
   botón, se apaga entera; se puede volver a marcar. En el multijugador no hay «Auto».
 7. **Se va de Beta:** tarjetas e intenciones con antelación, notas de Fausto que paran la pelea,
    «Qué para qué» y la pausa de colocación.
+
+## Propuesta: cómo juega «Auto»
+
+- **Reacciones, con abanico:** no salta al instante. Elige un momento al azar dentro del aviso; cuanta
+  más **Alerta** tiene el héroe, antes reacciona y más veces llega a tiempo (p. ej. del 50 % al 85 %).
+  En directo, si pulsas a tiempo, siempre llega.
+- **Especiales:** los lanza en cuanto están listos, sobre el objetivo de su regla de serie. No guarda el
+  especial para el mejor momento: eso es lo que gana quien juega en directo.
 
 ## Tareas aparte (para luego u otro agente)
 
