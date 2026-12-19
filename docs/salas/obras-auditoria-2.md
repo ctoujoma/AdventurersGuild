@@ -342,5 +342,9 @@ recorrido en el navegador (tutorial entero en móvil, guía, tallas).
 - **Jardín:** revisar su construcción y personalización. Sus decoraciones (`GARDEN_PIECES`), con
   miniatura sobre fondo sólido, como las salas; y ver cómo quitar las que ya están puestas.
 - **¿Animaciones en la guía?** En vez de capturas fijas, bucles cortos solo para los gestos
-  (arrastrar al cajón, arrastrar una tarjeta, pulsación larga). Pendiente de decidir; ver la
-  recomendación en la conversación del PR #373.
+  (arrastrar al cajón, arrastrar una tarjeta, pulsación larga). **Decidido:** sí, en un PR aparte
+  tras #373: WebP animado (o vídeo en bucle) grabado con Playwright y ffmpeg; el resto, fijas.
+- **Rendimiento, segunda parte:** `rebuild` por partes (solo lo que cambia del edificio).
+- **Detalles vistos al probar:** la tarjeta que vuela al cajón sale de donde estaba la sala
+  antes de que se mueva la cámara (a veces lejos de donde se soltó); en el móvil tumbado y bajo el
+  menú de sala tapa un poco la barra; un aviso arriba puede quedar encima del cajón abierto.
