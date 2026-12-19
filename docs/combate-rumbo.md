@@ -47,3 +47,22 @@ se puede jugar o dejar en «Auto»; el reto está en preparar bien y en aguantar
   a la pelea; crear muchos más para dar variedad.
 - **Rework de armas:** el arma decide el ataque normal (alcance, ritmo y tipo).
 - **Jefes y escalado:** medir a nivel máximo y añadir niveles de enemigo o escalar donde tenga sentido.
+
+## Medida de los jefes (19 dic, con Beta)
+
+Cada jefe a la fuerza de su rango (la carta de su historia llega con 8, 140, 200, 250, 320 y 420 de
+reputación), encargo de 3 desafíos, contra guerrero + clérigo + maga con el equipo de su nivel; 150
+peleas por casilla. Script: `medir_jefes.ts` en el scratchpad (no está en el repo).
+
+| Jefe    | Rango   | Vida | Nv 5        | Nv 10        | Nv 15        |
+| ------- | ------- | ---- | ----------- | ------------ | ------------ |
+| bestia  | cobre   | 340  | 100 %, 11 s | 100 %, 8 s   | 100 %, 7 s   |
+| ahogado | plata   | 285  | 100 %, 13 s | 100 %, 9 s   | 100 %, 8 s   |
+| sierpe  | oro     | 515  | 100 %, 17 s | 100 %, 12 s  | 100 %, 10 s  |
+| jabalí  | oro     | 504  | 99 %, 17 s  | 100 %, 11 s  | 100 %, 10 s  |
+| reina   | leyenda | 347  | 73 %, 19 s  | 100 %, 13 s  | 100 %, 11 s  |
+| dragona | leyenda | 564  | 96 %, 19 s  | 100 %, 13 s  | 100 %, 11 s  |
+
+- La fuerza del jefe sale del **rango del gremio**, no del grupo; y el rango acaba en leyenda. Desde
+  nivel 10 no hay jefe que se resista.
+- Las peleas de jefe duran **7–19 s**.
