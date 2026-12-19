@@ -149,6 +149,25 @@ respuestas en su base, colección `respuestas`, un documento por pregunta; copia
 7. **Encoger salas (E):** ¿sí?
 8. **Hoja en tira (F)** en el móvil: ¿sí?
 
+### Respuestas de la ronda 1 (19 dic)
+
+1. Cajón: sí, también las obligatorias, **menos el recibidor** (es la puerta, fijo).
+2. Ampliar empujando: sí, eligió «preguntando»; idea suya: la sala se encoge en una tarjetita que
+   vuela al cajón. → Ronda 2, pregunta 10 (preguntar o no, igual para empujar y para cambiar).
+3. Cambiar de sitio: sí; si no cabe, ¿al cajón automático o con aviso? → pregunta 10.
+4. Topes: sin tope, diciendo lo que aporta; revisar cuáles son únicas (la cocina, quizá única).
+   → Pregunta 11, tabla sala a sala.
+5. Fundir: sin elegir; prefiere lo de Fallout Shelter (aparte y se juntan al subirla al nivel
+   de la otra), que es lo que ya hace el núcleo. → Pregunta 9.
+6. Apoyos: marcar en rojo con «Al cajón»; y poder arrastrarla (sí, como cualquier sala).
+7. Recibidor: uno; idea suya: recibidor a dos alturas con balcón para tiradores en los asaltos.
+   → Pregunta 12.
+8. Tarjeta, encoger y tira: todo; revisar tamaños en móvil y PC.
+
+Ronda 2 (preguntas 9–13, en la misma página): fundir a lo Fallout Shelter, avisar o preguntar lo
+que va al cajón, únicas y repetibles sala a sala (`respuestas/salas`, campo `mapa`), recibidor con
+balcón, y el arte de la hoja (miniaturas sacadas de la escena, icono o ilustración nueva).
+
 ## 4. Orden propuesto
 
 1. **Rendimiento (G 1–4)**: no cambia nada del juego y alivia ya. Un PR.
