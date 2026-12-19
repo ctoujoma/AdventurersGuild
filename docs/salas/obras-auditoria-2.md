@@ -308,5 +308,8 @@ recorrido en el navegador (tutorial entero en móvil, guía, tallas).
   que ahora junta los marcos con los de expediciones en vez de pisarlos).
 - [x] **Tamaños:** bien de 360 × 640 a PC. Al preguntar si se sale, «Salas» se esconde (en el
   móvil no cabían Salas, Guardar y Descartar con el texto).
-- [ ] **Pendiente:** en el móvil tumbado (740 × 360) la tira tapa casi toda la escena; habría que
-  plegarla o quitarle las miniaturas en pantallas bajas.
+- [x] **Móvil** (tras #370): al abrir obras la vista baja lo que sube la barra; tumbado, tarjetas
+  con la miniatura al lado y el pie más estrecho; en pantallas bajas, miniaturas más pequeñas; el
+  menú de la sala nunca fuera de la pantalla. Tutorial de obras jugable de 360 × 640 a tumbado
+  (740 × 360): sin catálogo ni botones del menú, y la nota encima de la barra (o a la derecha,
+  tumbado) contando como lo que tapa. La bandeja del tablón, tumbada, en una fila baja.

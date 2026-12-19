@@ -12,6 +12,8 @@ interface Props {
   ready: boolean;
   /** La nota va arriba si lo que hay que tocar está abajo. */
   up: boolean;
+  /** Abajo, encima de la barra de obras (y la escena encuadra lo señalado por encima). */
+  docked?: boolean;
   /** Lo que hay que tocar está tapado: antes, cerrar lo que hay abierto. */
   closing?: boolean;
   onOk: () => void;
@@ -42,6 +44,7 @@ export function TutorialNote({
   step,
   ready,
   up,
+  docked,
   closing,
   onOk,
   onSkipTime,
@@ -95,7 +98,7 @@ export function TutorialNote({
   return (
     <aside
       key={step.id}
-      class={`notebook has-speaker ${up ? 'up' : ''}`}
+      class={`notebook has-speaker ${up ? 'up' : ''} ${docked ? 'is-docked' : ''}`}
       role="status"
       aria-label={t('pantallas.tutorialnote.cuaderno_de_fausto')}
     >
