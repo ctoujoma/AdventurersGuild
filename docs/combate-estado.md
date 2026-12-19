@@ -195,3 +195,4 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
 - Nueva petición: el cuerpo a cuerpo salta hacia delante para pegar y hacia atrás al acabar, en vez de caminar; y el hueco entre bandos baja de 2 a 1,5 pasos.
 - Lanzados: el salto y el hueco (rama `claude/combate-salto`, wt-f4e) y T4.5 «Tácticas» con la habilidad en cola (rama `claude/combate-t45-tacticas`, wt-f4f).
 - Al cerrar F4: un solo motor, retirar la arena vieja y congelar v2.
+- #365: salto del cuerpo a cuerpo y hueco de 1,5 pasos; jefes ±2 %; el guerrero detrás pierde ahora un 16 % (antes 26 %). Dudas: la carga vuelve andando; asaltos con Beta 82→76 %.
