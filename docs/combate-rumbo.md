@@ -51,6 +51,10 @@ se puede jugar o dejar en «Auto»; el reto está en preparar bien y en aguantar
 - **Especial en cola** (se queda de #366): si lo pulsas mientras recarga, sale en cuanto esté listo; se
   quita tocándolo otra vez. Las reacciones no van en cola: solo valen durante el aviso.
 
+- **Pausa inicial para elegir objetivos, solo donde importa:** en los jefes con esbirros y en el
+  multijugador (elegir a quién eliminar primero es pura estrategia). En el resto, la pelea arranca sola
+  y el objetivo se puede cambiar en cualquier momento (apaga «Auto»).
+
 ## Detalle de «Auto»
 
 - **Reacciones, con abanico:** no salta al instante. Elige un momento al azar dentro del aviso; cuanta
