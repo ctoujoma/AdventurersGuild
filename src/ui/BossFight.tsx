@@ -4,8 +4,7 @@ import type { FoeArt } from '../art/foes';
 import { generateLook, type HeroLook } from '../art/heroes/look';
 import { audio, type Sfx } from '../audio/audio';
 import { haptic } from '../platform/haptics';
-import { STEP, type CombatEvent, type CombatSetup, type Order } from '../core/combat';
-import { filaFija, type Fila, type Formacion, type Linea } from '../core/filas';
+import { STEP, type CombatEvent, type Order } from '../core/combat';
 import { engineFor, type CombatRun } from '../core/motor';
 import { isBeta } from '../core/motor/beta';
 import { alive } from '../core/fight';
@@ -30,24 +29,11 @@ import { Guion, stubScript, type Script } from '../world/visor/replay';
 import type { PixelBuffer } from '../art/pixel';
 import { FightCrew, crewCard, type CrewCard } from './FightCrew';
 import { FightControls, FoeBar, type FoeChip } from './FightHud';
-import { NOTA_CAMARA, NOTA_PAUSA, NotaFausto, notaVista, useFightHelp } from './FightHelp';
+import { NOTA_CAMARA, NotaFausto, notaVista } from './FightHelp';
 import { verLeccion } from './leyenda';
-import { avisoFila, filaMasCerca, mover, type EnFila } from './formacion';
 import { Icon } from './icons';
-import { Portrait } from './Portrait';
 import { FightResult, reportOf, resultOf } from './FightResult';
-import {
-  actsOf,
-  autoNow,
-  byStep,
-  brokenNow,
-  intentView,
-  phaseView,
-  targetedBy,
-} from './intenciones';
-import { IntentOverlay, type BadgeAt, type FlagAt } from './IntentOverlay';
-import { FAMILY_HEX } from '../art/intenciones';
-import { MOVES } from '../core/movimientos';
+import { actsOf, autoNow, byStep, phaseView } from './intenciones';
 import { aCola, type ActView } from './intenciones';
 import { Impact, type BlowKind } from './impact';
 import { FIGHT_WIDE, useMedia } from './useWide';
@@ -66,7 +52,7 @@ interface Props {
    * La pelea se juega (con `fight.sim` y sin órdenes guardadas): el jugador da órdenes y, al
    * acabar, se le pasan para que el núcleo la resuelva igual.
    */
-  onResult?: (orders: Order[], filas?: Formacion) => void;
+  onResult?: (orders: Order[]) => void;
   /** El interruptor «Auto» (T3.3, ajuste `auto`): sin pausas ni cámara lenta; se recuerda. */
   auto?: boolean;
   onAuto?: (on: boolean) => void;
@@ -116,15 +102,6 @@ const PAUSA = 30;
 const ZOOM_MAX = 3;
 /** Lo que hay que mover el dedo (px) para que sea arrastrar y no tocar. */
 const UMBRAL = 6;
-/** La fila de una línea del motor. */
-const filaDe = (row: Linea | undefined): Fila => (row === 1 ? 'detras' : 'delante');
-
-/** La pausa del principio, para las cartas: la línea de cada uno ahora y al empezar. */
-interface PausaCartas {
-  rows: ReadonlyMap<string, Linea>;
-  antes: ReadonlyMap<string, Linea>;
-}
-
 /** Los retratos, hechos una vez (la barra se repinta diez veces por segundo). */
 const looks = new Map<string, HeroLook>();
 const lookFor = (h: Fight['heroes'][number]) => {
@@ -138,33 +115,19 @@ function crewOf(
   c: CombatRun,
   fight: Fight,
   orden?: Map<string, { n: number; s: number }>,
-  pausa?: PausaCartas,
+  pausa = false,
 ): CrewCard[] {
   const verOrden = !pausa && !!orden && c.t < ORDEN_DURA;
-  // Con el motor nuevo (T3.3): los dos botones, el blanco de cada intención y la marca «Auto».
+  // Con el motor nuevo (T3.3): los dos botones y la marca «Auto».
   const foes = c.foes();
-  const aimed = c.choices ? targetedBy(foes) : null;
   const ai = c.choices ? autoNow(c.events, c.t, byStep(STEP), (id) => !!c.touched?.(id)) : null;
   return c.heroes().map((u) => {
     const h = fight.heroes.find((x) => x.id === u.id);
     const o = verOrden ? orden.get(u.id) : undefined;
     const ch = c.choices?.(u.id);
-    const aim = aimed?.get(u.id);
-    // En la pausa del principio (T4.4, L6): la chapa dice su fila; la que cambia, en verde.
-    const row = pausa?.rows.get(u.id);
-    const cambia = !!pausa && row !== pausa.antes.get(u.id);
     return crewCard(u, {
       ...(o ? { orden: ordenTexto(o), primero: o.n === 1 } : {}),
-      ...(pausa
-        ? {
-            orden: cambia
-              ? t('peleas.formacion.cambia', { fila: filaDe(row) })
-              : t(`peleas.formacion.${filaDe(row)}`),
-            cambia,
-          }
-        : {}),
       ...(ch ? { acts: actsOf(u, ch, foes, !!ai?.has(u.id)) } : {}),
-      ...(aim ? { aimed: { color: aim.color, icon: aim.icon, secs: aim.secs } } : {}),
       name: u.name.split(' ')[0]!,
       look: h ? lookFor(h) : undefined,
       marks: h ? { eyepatch: h.eyepatch, scar: h.scar, gear: h.gear } : undefined,
@@ -180,11 +143,6 @@ function crewOf(
 
 /** Los enemigos de la barra de arriba: el jefe en grande y sus esbirros en pequeño. */
 function foesOf(c: CombatRun, name: string, minion?: MinionKind): FoeChip[] {
-  const broken = brokenNow(c.events, c.t, byStep(STEP));
-  const nameOf = (id: string) => {
-    const x = c.unit(id);
-    return x ? (x.kind === 'jefe' ? name : x.name.split(' ')[0]!) : id;
-  };
   return c.foes().map((u) => ({
     id: u.id,
     name: u.kind === 'jefe' ? name : nombreDe(u, minion),
@@ -193,7 +151,6 @@ function foesOf(c: CombatRun, name: string, minion?: MinionKind): FoeChip[] {
     max: Math.round(u.max),
     down: !alive(u),
     big: u.kind === 'jefe',
-    intent: intentView(u, nameOf, broken.get(u.id)),
     phase: phaseView(u),
   }));
 }
@@ -277,37 +234,10 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
   // T4.4: la pausa del principio (colocar a cada uno en su fila y marcar a quién ataca primero).
   /** Los segundos que le quedan a la pausa del principio (null: no hay pausa ahora). */
   const [colocar, setColocar] = useState<number | null>(null);
-  /** La nota de Fausto de la pausa (la primera vez) y la pista de la cámara (la primera pelea). */
-  const [notaPausa, setNotaPausa] = useState(false);
+  /** La pista de la cámara (la primera pelea). */
   const [pista, setPista] = useState(false);
-  /** Los nombres de las dos líneas en el suelo (px del escenario), durante la pausa. */
-  const [lineas, setLineas] = useState<{ fila: Fila; x: number; y: number }[]>([]);
-  /** El héroe que se arrastra a otra fila (px del escenario) y la fila sobre la que está. */
-  const [arrastre, setArrastre] = useState<{
-    id: string;
-    x: number;
-    y: number;
-    over?: Fila;
-  } | null>(null);
-  /** El aviso de lo que cambia al pasarlo a otra fila. */
-  const [aviso, setAviso] = useState<{
-    titulo?: string;
-    texto: string;
-    mal?: boolean;
-    x: number;
-    y: number;
-  } | null>(null);
   const pausa = useRef({ on: false, done: true, left: PAUSA, hold: false });
-  /** La formación con que se juega (la de la hoja, retocada en la pausa): para «Ver otra vez». */
-  const vivoSetup = useRef<CombatSetup | null>(null);
   const listoRef = useRef(() => {});
-  const recolocaRef = useRef<(id: string, fila: Fila) => void>(() => {});
-  /** Las dos líneas de los héroes en la escena (px): su x media y sus huecos. */
-  const lineasRef = useRef<{ x: [number, number]; huecos: { x: number; y: number }[][] } | null>(
-    null,
-  );
-  /** La fila sobre la que se arrastra (para iluminar sus huecos). */
-  const overRef = useRef<Fila | undefined>(undefined);
   // La cámara a mano (T4.4, L7–L9): el zoom sobre el de la automática y lo movido (px).
   const cam = useRef({ z: 1, x: 0, y: 0 });
   /** El aumento a mano (×N), o null con la cámara automática. */
@@ -331,16 +261,6 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
   // Con «Auto» se sigue pudiendo tocar a un héroe (usuario, 12 de diciembre).
   const playing = live;
   ctl.current = { speed, paused, auto, chosen, slow, wide };
-  // La nota de la primera vez de cada intención y la leyenda «i» (T3.3): las dos paran la pelea.
-  const help = useFightHelp({
-    lessons: live && !auto,
-    heroes: () => combatRef.current?.heroes() ?? [],
-    nameOf: (id) => {
-      const u = combatRef.current?.unit(id);
-      return !u ? id : u.kind === 'jefe' ? foeName : u.name.split(' ')[0]!;
-    },
-    tip: live ? t('peleas.elegido.ayuda') : undefined,
-  });
   /** Los muñecos de la escena (uno por enemigo de la pelea) y quién va detrás. */
   const dolls = useRef<{ arts: FoeArt[]; atras: boolean[] }>({ arts: [], atras: [] });
 
@@ -350,9 +270,6 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
     setPaused(false);
     setRotulo(null);
     setCartel(!fight.foe);
-    const overlay = stage.current
-      ? new IntentOverlay(stage.current, () => !ctl.current.wide)
-      : null;
     let rotuloOff = 0;
     const c = canvas.current!;
     const ctx = c.getContext('2d')!;
@@ -363,10 +280,8 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
     const isLive = !!sim && !!onResult && run === 0;
     const engine = sim ? engineFor(sim.setup) : null;
     const again = liveOrders.current;
-    // «Ver otra vez» repite la que se jugó, con la formación con que se jugó (T4.4).
-    if (isLive) vivoSetup.current = sim.setup;
-    let setup = again && vivoSetup.current ? vivoSetup.current : sim?.setup;
-    let combat =
+    const setup = sim?.setup;
+    const combat =
       setup && engine
         ? isLive
           ? engine.combat(setup, [], false)
@@ -406,7 +321,8 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
     }
     sceneRef.current = { visor: null, k: 1, guion };
     // Con el motor nuevo (Beta, T2.3): el orden del primer golpe y quién pega al instante (Alerta).
-    let first = combat && engine && engine.version >= 2 ? ordenPrimerGolpe(combat.heroes()) : null;
+    const first =
+      combat && engine && engine.version >= 2 ? ordenPrimerGolpe(combat.heroes()) : null;
     const alertas = first?.alerta.map((id) => combat!.unit(id)!.name.split(' ')[0]!) ?? [];
     setAlerta(null);
     // El lienzo: a aumento entero, el mayor con el que caben todos en su sitio (cámara de jefe:
@@ -422,7 +338,7 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
             at: 0,
             entrada: ENTRADA,
             atras: d.atras,
-            filas: { ...filasDe(ctl.current.wide), huecos: !pausa.current.done },
+            filas: filasDe(ctl.current.wide),
           },
         },
         d.arts,
@@ -447,49 +363,20 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
     let seenSim = 0;
     let seenScene = 0;
     let reported = false;
-    // La pausa del principio (T4.4): solo en directo, con el motor nuevo y las dos líneas.
+    // La pausa del principio (T4.4; R1): solo en directo, con el motor nuevo y las dos líneas, y
+    // si hay a quién elegir (más de un enemigo: un jefe con sus esbirros, una manada).
     const pausable =
-      isLive && !!combat && !!guion && (engine?.version ?? 1) >= 2 && conFilas(guion.script);
+      isLive &&
+      !!combat &&
+      !!guion &&
+      (engine?.version ?? 1) >= 2 &&
+      conFilas(guion.script) &&
+      combat.foes().length > 1;
     pausa.current = { on: false, done: !pausable, left: PAUSA, hold: false };
-    const antes = new Map((combat?.heroes() ?? []).map((u) => [u.id, u.row ?? 0] as const));
-    const pausaCartas = (): PausaCartas | undefined =>
-      pausa.current.done || !combat
-        ? undefined
-        : { rows: new Map(combat.heroes().map((u) => [u.id, u.row ?? 0] as const)), antes };
-    /** La formación con que se juega (de la pausa), para que el núcleo la resuelva igual. */
-    const formacion = (): Formacion | undefined =>
-      pausable && setup
-        ? Object.fromEntries(
-            setup.units.filter((u) => u.side === 'h').map((u) => [u.id, filaDe(u.row)]),
-          )
-        : undefined;
-    /** Pasa a uno a otra fila en la pausa: se vuelve a armar la pelea (aún no ha empezado). */
-    recolocaRef.current = (id, fila) => {
-      if (!combat || !engine || !guion || !setup || pausa.current.done) return;
-      const row: Linea = fila === 'delante' ? 0 : 1;
-      setup = { ...setup, units: setup.units.map((u) => (u.id === id ? { ...u, row } : u)) };
-      vivoSetup.current = setup;
-      const prev = combat;
-      combat = engine.combat(setup, [], false);
-      // Los blancos que ya se marcaron en la pausa.
-      for (const o of prev.orders) {
-        combat.order(o as Parameters<CombatRun['order']>[0]);
-      }
-      combatRef.current = combat;
-      const tr = guion.script.heroes[heroIds.indexOf(id)];
-      if (tr) tr.row = row;
-      first = ordenPrimerGolpe(combat.heroes());
-      setParty(crewOf(combat, fight, first.orden, pausaCartas()));
-    };
     let pistaVista = false;
     const empiezaPausa = () => {
-      const p = pausa.current;
-      p.on = true;
+      pausa.current.on = true;
       setColocar(PAUSA);
-      if (!notaVista(NOTA_PAUSA)) {
-        p.hold = true;
-        setNotaPausa(true);
-      }
     };
     /** «¡Listo!» (o se acabó la cuenta): empieza la pelea tal como estén. */
     const listo = () => {
@@ -499,14 +386,6 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
       p.on = false;
       p.hold = false;
       setColocar(null);
-      setNotaPausa(false);
-      setArrastre(null);
-      setAviso(null);
-      setLineas([]);
-      overRef.current = undefined;
-      lineasRef.current = null;
-      // Sin los huecos de la pausa, la cámara puede acercarse.
-      hueco.mira();
       if (combat) setParty(crewOf(combat, fight, first?.orden));
     };
     listoRef.current = listo;
@@ -541,11 +420,10 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
         guion.end(combat.result.won, T);
         setWon(combat.result.won);
         setChosen(null);
-        overlay?.clear();
         seconds.current = T;
         if (isLive) {
           liveOrders.current = [...combat.orders];
-          onResult!(combat.orders, formacion());
+          onResult!(combat.orders);
         }
       }
     };
@@ -604,21 +482,6 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
     let fi: FoeIntent[] = [];
     const suelo = (b: PixelBuffer, at: number) => {
       plan = null;
-      // En la pausa del principio: los huecos de las dos líneas (el de la que se arrastra, dorado).
-      const L = lineasRef.current;
-      const v = sceneRef.current.visor;
-      if (L && v && !pausa.current.done) {
-        const g = pxCtx(b);
-        const rows = guion?.script.heroes.map((tr) => tr.row ?? 0) ?? [];
-        L.huecos.forEach((hs, row) => {
-          const lit = overRef.current === filaDe(row as Linea);
-          const llenos = rows.filter((r) => r === row).length;
-          // Los ocupados, enteros (bajo cada uno); los libres, a trazos.
-          hs.forEach((h, k) =>
-            drawAro(g, h.x, v.e.feet + h.y, 6, lit ? '#feae34' : '#8b9bb4', k >= llenos),
-          );
-        });
-      }
       if (!combat?.choices || reported || at < 0) return;
       const heroes = combat
         .heroes()
@@ -649,55 +512,6 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
     };
     /** La cámara de ahora (el zoom a mano por el del golpe; lo movido más el temblor). */
     let camNow = { z: 1, x: 0, y: 0 };
-    /**
-     * De la escena (sus px) al escenario (px de la pantalla, desde su esquina): con el aumento del
-     * lienzo y la cámara (el lienzo se escala desde su `transform-origin`, 50 % 72 %).
-     */
-    const pantalla = (x: number, y: number) => {
-      const k = sceneRef.current.k;
-      const Ox = c.offsetWidth * 0.5;
-      const Oy = c.offsetHeight * 0.72;
-      return {
-        x: c.offsetLeft + Ox + camNow.x + camNow.z * (x * k - Ox),
-        y: c.offsetTop + Oy + camNow.y + camNow.z * (y * k - Oy),
-      };
-    };
-    /** Encima, en HTML: los iconos con su cuenta, la diana sobre el blanco y «¡Parada!». */
-    const marks = () => {
-      if (!overlay || !combat) return;
-      if (!plan || reported) return overlay.clear();
-      const nameOf = (id: string) => combat?.unit(id)?.name.split(' ')[0] ?? id;
-      const badges: BadgeAt[] = [];
-      for (const f of plan.shown) {
-        const u = combat.unit(f.body.id)!;
-        const view = intentView(u, nameOf);
-        if (view) badges.push({ key: u.id, ...pantalla(f.body.x, f.body.top - 3), view });
-      }
-      const flags: FlagAt[] = [];
-      for (const h of plan.aimed) {
-        const by = fi.find((f) => f.intent.to[0] === h.id);
-        const fam = by ? MOVES[by.intent.move].family : 'uno';
-        flags.push({
-          key: `d${h.id}`,
-          kind: 'diana',
-          ...pantalla(h.x, h.top - 1),
-          color: FAMILY_HEX[fam],
-          icon: 'debil',
-        });
-      }
-      for (const [id, br] of brokenNow(combat.events, combat.t, byStep(step))) {
-        const bd = bodyOf(id);
-        if (!bd) continue;
-        flags.push({
-          key: `r${id}`,
-          kind: 'roto',
-          ...pantalla(bd.x, bd.top - 4),
-          color: FAMILY_HEX[MOVES[br.move].family],
-          text: say(`peleas.respuesta.${br.how}`),
-        });
-      }
-      overlay.update(badges, flags);
-    };
     let raf = 0;
     let last = performance.now();
     /** Por dónde va la escena (s de pelea; antes de 0, la entrada). */
@@ -711,18 +525,15 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
       const real = Math.max(0, Math.min(0.05, (now - last) / 1000));
       last = now;
       impact.speed = ctl.current.speed * (ctl.current.slow ? SLOW : 1);
-      // La primera vez de una intención, en directo y sin «Auto»: la pelea se para con su nota.
-      // (También en las repeticiones: apunta las intenciones vistas, para el Bestiario.)
-      if (combat?.choices && !combat.result && at >= 0) help.check(combat.foes());
-      const dt = ctl.current.paused || help.hold.current ? 0 : impact.step(real);
+      const dt = ctl.current.paused ? 0 : impact.step(real);
       at += dt;
-      wall += ctl.current.paused || help.hold.current ? 0 : real;
+      wall += ctl.current.paused ? 0 : real;
       // La pausa del principio (T4.4): todos en su sitio y la escena quieta hasta «¡Listo!».
       const pz = pausa.current;
       if (!pz.done && at >= 0) {
         at = 0;
         if (!pz.on) empiezaPausa();
-        if (!pz.hold && !help.hold.current) pz.left -= real;
+        if (!pz.hold) pz.left -= real;
         if (pz.left <= 0) listo();
       }
       // La pista de la cámara, la primera pelea (al empezar de verdad).
@@ -771,47 +582,20 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
             entrada: ENTRADA,
             jefe: kind,
             atras: d.atras,
-            filas: { ...filasDe(ctl.current.wide), huecos: !pausa.current.done },
+            filas: filasDe(ctl.current.wide),
             ...(at >= T ? { fin: { won, at: T } } : {}),
           },
           suelo: (b) => suelo(b, at),
         };
-        // En la pausa, dónde caen las dos líneas (para soltar a cada uno en la suya).
-        if (!pausa.current.done && pausa.current.on) {
-          const fil = coloca(v.e, m, d.arts, heroIds.length).filas;
-          if (fil) {
-            const media = (hs: { x: number }[]) => hs.reduce((a, h) => a + h.x, 0) / hs.length;
-            lineasRef.current = {
-              x: [media(fil.huecos[0]!), media(fil.huecos[1]!)],
-              huecos: fil.huecos,
-            };
-          }
-        }
         v.draw(ctx, m, wall, { travel: Math.min(0, at) * PASO });
-        marks();
       }
       // Las barras, unas diez veces por segundo.
       if ((ui += real) > 0.1) {
         ui = 0;
         if (combat) {
-          setParty(crewOf(combat, fight, first?.orden, pausaCartas()));
-          // La pausa: la cuenta y los nombres de las dos líneas, bajo sus huecos.
-          if (pausa.current.on) {
-            setColocar(Math.max(0, Math.ceil(pausa.current.left)));
-            const L = lineasRef.current;
-            const v2 = sceneRef.current.visor;
-            if (L && v2)
-              setLineas(
-                L.huecos.map((hs, row) => ({
-                  fila: filaDe(row as Linea),
-                  // Las dos, juntas en medio de las dos líneas (cada una hacia la suya).
-                  ...pantalla(
-                    (L.x[0] + L.x[1]) / 2,
-                    v2.e.feet + Math.max(...hs.map((h) => h.y)) + 5,
-                  ),
-                })),
-              );
-          }
+          setParty(crewOf(combat, fight, first?.orden, !pausa.current.done));
+          // La pausa: la cuenta.
+          if (pausa.current.on) setColocar(Math.max(0, Math.ceil(pausa.current.left)));
           // El cartel de Alerta, solo los primeros segundos de pelea (y solo si alguien la lleva).
           setAlerta(
             alertas.length && pausa.current.done && at >= -0.5 && combat.t < 2.5 ? alertas : null,
@@ -832,7 +616,6 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
     raf = requestAnimationFrame(frame);
     // Saltar: se adelanta la pelea en silencio hasta el desenlace (sin más órdenes) y al resultado.
     skipRef.current = () => {
-      help.close();
       muted = true;
       advance(Infinity);
       at = Math.max(at, T + TRAS);
@@ -847,7 +630,6 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
     return () => {
       cancelAnimationFrame(raf);
       clearTimeout(rotuloOff);
-      overlay?.clear();
       hueco.deja();
     };
   }, [fight, run]);
@@ -1041,7 +823,6 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
   const dedos = useRef(new Map<number, { x: number; y: number }>());
   const gesto = useRef<
     | { kind: 'pinch'; d0: number; n0: number }
-    | { kind: 'fila'; id: string; x0: number; y0: number; moved: boolean }
     | { kind: 'suelo'; x0: number; y0: number; cx: number; cy: number; moved: boolean }
     | null
   >(null);
@@ -1049,51 +830,6 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
     const r = stage.current!.getBoundingClientRect();
     return { x: clientX - r.left, y: clientY - r.top };
   };
-  /** Lo que hace falta de uno para moverlo de fila (su ritmo y si pega cuerpo a cuerpo). */
-  const enFilaDe = (id: string): EnFila | null => {
-    const u = combatRef.current?.unit(id);
-    if (!u) return null;
-    const h = game.heroes.find((x) => x.id === id);
-    return {
-      id,
-      nombre: u.name.split(' ')[0]!,
-      cerca: !u.ranged,
-      every: u.every,
-      // El cobarde (los del campo de pruebas no están en la partida: el que no avanza nunca).
-      fijo: h ? filaFija(h) : (u.kind === 'guerrero' || u.kind === 'picaro') && !u.forward,
-    };
-  };
-  /** La fila bajo un punto de la pantalla (la de la línea más cercana). */
-  const filaBajo = (clientX: number, clientY: number): Fila | undefined => {
-    const L = lineasRef.current;
-    const c = canvas.current;
-    if (!L || !c) return undefined;
-    const r = c.getBoundingClientRect();
-    const x = ((clientX - r.left) / r.width) * c.width;
-    if (clientY < r.top || clientY > r.bottom) return undefined;
-    return filaMasCerca(x, L.x[0], L.x[1]);
-  };
-  const filasAhora = (): Record<string, Fila> =>
-    Object.fromEntries(
-      (combatRef.current?.heroes() ?? []).map((u) => [u.id, filaDe(u.row)] as const),
-    );
-  /** Suelta a uno en una fila (en la pausa): si se puede, se mueve y avisa de lo que cambia. */
-  const suelta = (id: string, fila: Fila | undefined, at: { x: number; y: number }) => {
-    const q = enFilaDe(id);
-    if (!q || !fila) return;
-    const res = mover(filasAhora(), q, fila);
-    if ('why' in res) {
-      audio.play('deselect');
-      setAviso({ texto: res.why, mal: true, ...at });
-      return;
-    }
-    if (filasAhora()[id] === fila) return;
-    recolocaRef.current(id, fila);
-    audio.play('select');
-    haptic('select');
-    setAviso({ ...avisoFila(q, fila), ...at });
-  };
-
   const colocando = colocar !== null;
 
   // Arrastrar un héroe hasta un enemigo: ese es su blanco.
@@ -1164,11 +900,9 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
           auto={auto}
           onAuto={onAuto ? () => onAuto(!auto) : undefined}
           onSkip={() => skipRef.current()}
-          onLegend={help.open}
         />
       )
     );
-  const arrastrado = arrastre ? party.find((h) => h.id === arrastre.id) : undefined;
   const banner = fight.foe
     ? t(won ? 'paneles.bossfight.expedicion_gana' : 'paneles.bossfight.expedicion_pierde')
     : won
@@ -1203,22 +937,10 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
                 d0: Math.hypot(a!.x - b!.x, a!.y - b!.y) || 1,
                 n0: sceneRef.current.k * cam.current.z,
               };
-              setArrastre(null);
               return;
             }
             if (d.size > 2) return;
             const hero = playing ? heroAt(e.clientX, e.clientY) : null;
-            // En la pausa del principio, arrastrar a un héroe lo cambia de fila (tocarlo, lo elige).
-            if (colocando && hero) {
-              gesto.current = {
-                kind: 'fila',
-                id: hero,
-                x0: e.clientX,
-                y0: e.clientY,
-                moved: false,
-              };
-              return;
-            }
             if (playing) {
               // Tocar a un héroe en la escena lo elige (cámara lenta); con uno elegido, tocar a un
               // enemigo le manda a por él, y tocar fuera lo suelta (T3.3).
@@ -1255,23 +977,12 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
             }
             if (!g.moved && Math.hypot(e.clientX - g.x0, e.clientY - g.y0) < UMBRAL) return;
             g.moved = true;
-            if (g.kind === 'suelo') {
-              if (cam.current.z > 1)
-                ponCam({
-                  z: cam.current.z,
-                  x: g.cx + e.clientX - g.x0,
-                  y: g.cy + e.clientY - g.y0,
-                });
-              return;
-            }
-            const over = filaBajo(e.clientX, e.clientY);
-            overRef.current = over;
-            const at = enEscenario(e.clientX, e.clientY);
-            setArrastre({ id: g.id, ...at, ...(over ? { over } : {}) });
-            const q = enFilaDe(g.id);
-            if (q && over && over !== filasAhora()[g.id])
-              setAviso({ ...avisoFila(q, over), ...at });
-            else setAviso(null);
+            if (cam.current.z > 1)
+              ponCam({
+                z: cam.current.z,
+                x: g.cx + e.clientX - g.x0,
+                y: g.cy + e.clientY - g.y0,
+              });
           }}
           onPointerUp={(e) => {
             dedos.current.delete(e.pointerId);
@@ -1281,19 +992,11 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
               return;
             }
             gesto.current = null;
-            if (g?.kind === 'fila') {
-              setArrastre(null);
-              overRef.current = undefined;
-              if (g.moved)
-                suelta(g.id, filaBajo(e.clientX, e.clientY), enEscenario(e.clientX, e.clientY));
-              else setChosen(chosen === g.id ? null : g.id);
-            } else if (g?.kind === 'suelo' && !g.moved && playing) setChosen(null);
+            if (g?.kind === 'suelo' && !g.moved && playing) setChosen(null);
           }}
           onPointerCancel={(e) => {
             dedos.current.delete(e.pointerId);
             gesto.current = null;
-            overRef.current = undefined;
-            setArrastre(null);
           }}
         />
         {cartel && phase === 'fight' && (
@@ -1340,49 +1043,12 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
             {t('expediciones.repeticion.en_pausa')}
           </span>
         )}
-        {/* La pausa del principio (T4.4, lámina b): el cartel, las dos líneas y el arrastre. */}
-        {colocando && phase === 'fight' && !notaPausa && (
+        {/* La pausa del principio (T4.4, lámina b; R1): el cartel. */}
+        {colocando && phase === 'fight' && (
           <div class="fight-cartel fpausa-cartel" role="status">
             <b>{t('peleas.pausa.titulo')}</b>
             <small>{t('peleas.pausa.texto', { s: colocar })}</small>
           </div>
-        )}
-        {colocando &&
-          phase === 'fight' &&
-          lineas.map((l) => (
-            <span
-              key={l.fila}
-              class={`fila-chip is-${l.fila} ${arrastre?.over === l.fila ? 'is-over' : ''}`}
-              style={{ left: `${l.x}px`, top: `${l.y}px` }}
-              aria-hidden="true"
-            >
-              {t(`peleas.formacion.${l.fila}`)}
-            </span>
-          ))}
-        {colocando && arrastre && arrastrado && (
-          <span
-            class="fila-ghost"
-            style={{ left: `${arrastre.x}px`, top: `${arrastre.y}px` }}
-            aria-hidden="true"
-          >
-            {arrastrado.look && (
-              <Portrait look={arrastrado.look} marks={arrastrado.marks} scale={1} alive={false} />
-            )}
-            <b>{arrastrado.name}</b>
-          </span>
-        )}
-        {colocando && aviso && (
-          <p
-            class={`fila-aviso ${aviso.mal ? 'is-bad' : ''}`}
-            style={{
-              left: `clamp(min(150px, 40%), ${aviso.x}px, calc(100% - min(150px, 40%)))`,
-              top: `${aviso.y}px`,
-            }}
-            role="status"
-          >
-            {aviso.titulo && <b>{aviso.titulo}</b>}
-            <span>{aviso.texto}</span>
-          </p>
         )}
         {/* La cámara a mano (T4.4, lámina c2): el aumento y el botón para volver. */}
         {camN !== null && phase === 'fight' && (
@@ -1397,17 +1063,6 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
               {t('peleas.camara.automatica')}
             </button>
           </div>
-        )}
-        {notaPausa && phase === 'fight' && (
-          <NotaFausto
-            titulo={t('peleas.pausa.nota_titulo')}
-            texto={t('peleas.pausa.nota')}
-            onOk={() => {
-              verLeccion(NOTA_PAUSA);
-              pausa.current.hold = false;
-              setNotaPausa(false);
-            }}
-          />
         )}
         {pista && !colocando && phase === 'fight' && (
           <NotaFausto
@@ -1439,7 +1094,6 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
           />
         </div>
       )}
-      {phase === 'fight' && help.view}
       {data && <FightResult data={data} onAgain={() => setRun((r) => r + 1)} onClose={onClose} />}
       {!sim && (
         // Las peleas de antes (sin la de verdad guardada): quién estaba y cómo acabó.

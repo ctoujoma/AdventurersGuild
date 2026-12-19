@@ -7,7 +7,6 @@
  * Corren por horas de juego: cada hora tira con su propia semilla, así que pasa lo mismo con el
  * juego abierto que cerrado (`away.ts` pasa por `endDay`, que las pone al día).
  */
-import { conFila, soloDelGrupo, type Formacion } from './filas';
 import { healthOf, hpOf, setHp, woundChip } from './health';
 import {
   CLERIC_SAVE,
@@ -764,7 +763,7 @@ export function battleSetup(
   const up = standing(e, s);
   const party = [...up, ...(e.guest ? [e.guest] : [])];
   const armed = equip(party, s.fac);
-  const units = armed.map((h) => heroUnit(conFila(h, e.filas), { fac: s.fac, party: armed }));
+  const units = armed.map((h) => heroUnit(h, { fac: s.fac, party: armed }));
   // Lo que pide la pelea, en la escala de los desafíos (suma del grupo); ver `EXP_FOE`.
   const n = Math.max(1, party.length);
   const pide = Math.max(1, n * (fightDiff(dist) * mult - EXP_GROUP * (n - 1)));
@@ -1257,17 +1256,9 @@ export function optionRisk(
 }
 
 /** El jugador elige una opción del suceso que espera. */
-export function chooseOption(
-  s: GameState,
-  id: string,
-  option: string,
-  orders?: Order[],
-  filas?: Formacion,
-): boolean {
+export function chooseOption(s: GameState, id: string, option: string, orders?: Order[]): boolean {
   const e = s.expeditions?.find((x) => x.id === id);
   if (!e?.pending || optionIssue(s, e, option)) return false;
-  // Como la colocaron en la pausa del principio de la pelea jugada (T4.4): la de esta salida.
-  if (filas && engineNuevo() >= 2) e.filas = soloDelGrupo(filas, e.heroIds);
   decide(s, e, option, false, orders);
   return true;
 }

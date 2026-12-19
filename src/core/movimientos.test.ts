@@ -177,7 +177,7 @@ describe('las peleas con fichas (solo con Beta)', () => {
 
   it('la Reina levanta a los suyos que caen', () => {
     let raised = false;
-    for (const seed of ['r1', 'r2', 'r3', 'r4', 'r5']) {
+    for (const seed of Array.from({ length: 40 }, (_, k) => `r${k + 1}`)) {
       const c = new Combat(pelea(seed, foeUnits('reina', 1, 3)));
       c.run();
       raised ||= c.events.some((e) => e.kind === 'summon');

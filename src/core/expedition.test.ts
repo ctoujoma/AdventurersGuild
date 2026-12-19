@@ -640,17 +640,6 @@ describe('expediciones: qué se juega (T4.3, con Beta)', () => {
     setBeta(false);
   });
 
-  it('«Jugar» pelea con la formación con que se jugó (T4.4)', () => {
-    setBeta(true);
-    let s = fighting('emboscada', { n: 6 });
-    const id = s.expeditions![0]!.id;
-    const filas = Object.fromEntries(s.expeditions![0]!.heroIds.map((h) => [h, 'detras' as const]));
-    s = reduce(s, { type: 'expChoose', id, option: 'pelear', orders: [], filas });
-    const heroes = fightIn(s)!.sim!.setup.units.filter((u) => u.side === 'h');
-    expect(heroes.every((u) => u.row === 1)).toBe(true);
-    setBeta(false);
-  });
-
   it('si nadie contesta, esperan sus horas y pelean solos', () => {
     setBeta(true);
     let s = fighting('pelea');

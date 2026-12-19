@@ -1,5 +1,4 @@
 import { setBeta } from '../core/motor/beta';
-import type { Formacion } from '../core/filas';
 import { pendingFight, setAvisarPeleas } from '../core/expedition';
 import { FIGHT_EVENTS } from '../data/expEvents';
 import { easeIssue, nightmareNow } from '../core/nightmare';
@@ -869,17 +868,11 @@ export function App() {
   };
 
   /** Manda un grupo: la nota sale del tablón y los héroes cruzan la puerta. */
-  const send = (qid: string, ids: string[], unguard = false, stay = false, filas?: Formacion) => {
+  const send = (qid: string, ids: string[], unguard = false, stay = false) => {
     const q = game.quests.find((x) => x.id === qid);
     if (!q) return;
     const before = gameRef.current;
-    const next = dispatch({
-      type: 'send',
-      questId: qid,
-      heroIds: ids,
-      unguard,
-      ...(filas ? { filas } : {}),
-    });
+    const next = dispatch({ type: 'send', questId: qid, heroIds: ids, unguard });
     if (next === before) return;
     const days = next.missions.at(-1)?.daysLeft ?? q.days;
     const names = listNames(ids.map((id) => game.heroes.find((h) => h.id === id)?.name ?? ''));
@@ -919,7 +912,6 @@ export function App() {
     rations: number,
     unguard: boolean,
     potions = 0,
-    filas?: Formacion,
   ) => {
     const before = gameRef.current;
     const next = dispatch({
@@ -929,7 +921,6 @@ export function App() {
       rations,
       unguard,
       potions,
-      ...(filas ? { filas } : {}),
     });
     if (next === before) return;
     audio.play('depart');
@@ -2540,7 +2531,7 @@ export function App() {
             onClose={() => setQuestId(null)}
             from={underTitle}
             onCloseAll={underTitle ? () => openPanel(null) : undefined}
-            onSend={(ids, unguard, filas) => send(openQuest.id, ids, unguard, false, filas)}
+            onSend={(ids, unguard) => send(openQuest.id, ids, unguard, false)}
           />
         )}
         {expIntro && (
@@ -2938,21 +2929,14 @@ export function App() {
             onAuto={(on) => setSettings((x) => ({ ...x, auto: on }))}
             onResult={
               watching.play
-                ? (orders, filas) =>
-                    dispatch({
-                      type: 'boss',
-                      id: watching.play!,
-                      orders,
-                      ...(filas ? { filas } : {}),
-                    })
+                ? (orders) => dispatch({ type: 'boss', id: watching.play!, orders })
                 : watching.playExp
-                  ? (orders, filas) =>
+                  ? (orders) =>
                       dispatch({
                         type: 'expChoose',
                         id: watching.playExp!,
                         option: 'pelear',
                         orders,
-                        ...(filas ? { filas } : {}),
                       })
                   : watching.prueba
                     ? () => {}

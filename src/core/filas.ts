@@ -57,14 +57,19 @@ export function filaDe(h: Pick<Member, 'cls' | 'traits'> & { fila?: Fila }): Fil
   return cobarde(h) ? 'detras' : (h.fila ?? FILA_DE_SERIE[h.cls]);
 }
 
-/** Lo que lleva un héroe a la pelea: su línea y si avanza al vaciarse la de delante. */
+/**
+ * Lo que lleva un héroe a la pelea: su línea, si avanza al vaciarse la de delante y si vuelve a su
+ * línea tras cada golpe (el cobarde; los demás se quedan en el frente, R1).
+ */
 export function lineaHeroe(h: Pick<Member, 'cls' | 'traits'> & { fila?: Fila }): {
   row: Linea;
   forward: boolean;
+  vuelve?: true;
 } {
   return {
     row: filaDe(h) === 'delante' ? 0 : 1,
     forward: ADELANTE.includes(h.cls) && !cobarde(h),
+    ...(cobarde(h) ? { vuelve: true as const } : {}),
   };
 }
 
@@ -98,64 +103,3 @@ export const ida = (de: Linea, a: Linea, carga = false): number =>
 /** Entre golpe y golpe de uno que sale, pega y vuelve (R1): lo mayor entre su ritmo y el viaje. */
 export const ritmoConViaje = (every: number, idaS: number): number =>
   Math.max(every, 2 * idaS + GOLPE);
-
-// ---------- La formación de una salida (T4.4, interfaz; maquetas de F4, L1 b) ----------
-
-/**
- * La formación de una salida: la fila de cada héroe (por id). Es de cada salida (L1 b): se elige en
- * la hoja (o en la pausa del principio de la pelea) y no se guarda en el héroe; la siguiente vuelve
- * a la de serie. Sin ella (o sin alguno), la de serie de su clase.
- */
-export type Formacion = Readonly<Record<string, Fila>>;
-
-/** El cobarde va siempre detrás (U7): su fila no se cambia. */
-export const filaFija = (h: Pick<Member, 'traits'>): boolean => cobarde(h);
-
-/** La formación de serie de un grupo (por clase; el cobarde, detrás). */
-export function formacionDeSerie(
-  heroes: readonly (Pick<Member, 'cls' | 'traits'> & { id: string })[],
-): Record<string, Fila> {
-  return Object.fromEntries(heroes.map((h) => [h.id, filaDe({ cls: h.cls, traits: h.traits })]));
-}
-
-/** El héroe con la fila de la formación de su salida (si la trae), para armar su pelea. */
-export function conFila<T extends { id: string }>(
-  h: T,
-  f: Formacion | undefined,
-): T & { fila?: Fila } {
-  const fila = f?.[h.id];
-  return fila ? { ...h, fila } : h;
-}
-
-/** Si la formación es la de serie (para no guardarla ni enseñarla como cambiada). */
-export function esDeSerie(
-  heroes: readonly (Pick<Member, 'cls' | 'traits'> & { id: string })[],
-  f: Formacion | undefined,
-): boolean {
-  return (
-    !f ||
-    heroes.every(
-      (h) =>
-        filaDe({ cls: h.cls, traits: h.traits, fila: f[h.id] }) ===
-        filaDe({ cls: h.cls, traits: h.traits }),
-    )
-  );
-}
-
-/**
- * Cuántos golpes menos da (0–1) quien pega cuerpo a cuerpo desde detrás (sale, pega y vuelve) que a
- * su ritmo (`every`, s entre golpe y golpe): la cuenta de R1 (guerrero −16 %, pícaro −35 %). Para
- * el aviso de la hoja y de la pausa.
- */
-export const menosGolpesDetras = (every: number): number =>
-  1 - every / ritmoConViaje(every, ida(1, 0));
-
-/** La formación, solo con los del grupo y filas válidas (lo que llega de la interfaz). */
-export function soloDelGrupo(f: Formacion, ids: readonly string[]): Record<string, Fila> {
-  const out: Record<string, Fila> = {};
-  for (const id of ids) {
-    const v = f[id];
-    if (v === 'delante' || v === 'detras') out[id] = v;
-  }
-  return out;
-}

@@ -492,17 +492,34 @@ export class Gente {
       fil
         ? avance(sc.foes[j], cuando(sc.foes[j]), fil.xs[j]!, fil.fAdv[j]!, -dir, fil.paso)
         : pos.xs[j]!;
+    // R1: los de cuerpo a cuerpo avanzan en bloque hasta el frente (el centro del hueco), cada uno
+    // con su escalonado: el que va más adelante de cada bando queda cara a cara con el otro.
+    const delante = (xs: number[]) => (dir > 0 ? Math.max(...xs) : Math.min(...xs));
+    const frenteH =
+      fil && crew.length ? fil.centro - dir * 2 - delante(fil.hx.map((x) => x + dir * HH)) : 0;
+    const frenteF =
+      fil && foes.length
+        ? fil.centro + dir * 2 - -delante(fil.xs.map((x, j) => -(x - dir * bulto(foes[j]!).cara)))
+        : 0;
     const heroMv = crew.map((_, i) =>
       fil
-        ? sitioDe(sc.heroes[i], cuando(sc.heroes[i]), heroBase(i), (j) =>
-            foes[j] ? foeBase(j) - dir * (bulto(foes[j]!).cara + HH + 1) : heroBase(i),
+        ? sitioDe(sc.heroes[i], cuando(sc.heroes[i]), heroBase(i), (j, frente) =>
+            frente
+              ? heroBase(i) + frenteH
+              : foes[j]
+                ? foeBase(j) - dir * (bulto(foes[j]!).cara + HH + 1)
+                : heroBase(i),
           )
         : { x: heroBase(i), d: 0, alto: 0 },
     );
     const foeMv = foes.map((f, j) =>
       fil
-        ? sitioDe(sc.foes[j], cuando(sc.foes[j]), foeBase(j), (i) =>
-            i < n ? heroBase(i) + dir * (HH + bulto(f).cara + 1) : foeBase(j),
+        ? sitioDe(sc.foes[j], cuando(sc.foes[j]), foeBase(j), (i, frente) =>
+            frente
+              ? foeBase(j) + frenteF
+              : i < n
+                ? heroBase(i) + dir * (HH + bulto(f).cara + 1)
+                : foeBase(j),
           )
         : { x: foeBase(j), d: 0, alto: 0 },
     );
@@ -1135,6 +1152,8 @@ export interface EnFilas {
   cabe: boolean;
   /** Px de la escena por paso. */
   paso: number;
+  /** El centro del hueco (x del encuadre): el frente donde se juntan los de cuerpo a cuerpo (R1). */
+  centro: number;
   /**
    * Los huecos de cada línea de los héroes (`POR_LINEA`; [0], delante; [1], detrás): x de los pies
    * y cuánto más al fondo o más cerca. Para la pausa del principio (colocar a cada uno).
@@ -1248,6 +1267,7 @@ export function enFilas(
     fAdv,
     cabe: r - l + 2 * MARGEN <= e.w,
     paso: P,
+    centro: at(0),
     huecos: huecos.map((hs) => hs.map((h) => ({ x: at(h.x), y: h.y }))),
   };
 }
@@ -1282,14 +1302,30 @@ function sitioDe(
   tr: Track | undefined,
   ct: number,
   x: number,
-  dest: (to: number) => number,
+  dest: (to: number, frente: boolean) => number,
 ): { x: number; fase?: 'ida' | 'golpe' | 'vuelta'; charge?: boolean; d: number; alto: number } {
-  const trip = tr?.trips?.filter((v) => v.at <= ct).at(-1);
+  const trips = tr?.trips?.filter((v) => v.at <= ct) ?? [];
+  const trip = trips.at(-1);
   if (!trip) return { x, d: 0, alto: 0 };
   const s = ct - trip.at;
+  if (trip.stay) {
+    // R1: anda (o carga) hasta su puesto y se queda; sale de donde le dejó el viaje anterior.
+    const prev = trips.at(-2);
+    const from = prev?.stay ? dest(prev.to, !!prev.frente) : x;
+    const to = dest(trip.to, !!trip.frente);
+    if (s >= trip.go) return { x: to, d: 0, alto: 0 };
+    const dx = Math.round((to - from) * (s / Math.max(0.01, trip.go)));
+    return {
+      x: from + dx,
+      fase: 'ida',
+      ...(trip.charge ? { charge: true } : {}),
+      d: Math.abs(dx),
+      alto: 0,
+    };
+  }
   const end = trip.go + GOLPE + trip.back;
   if (s >= end) return { x, d: 0, alto: 0 };
-  const to = dest(trip.to);
+  const to = dest(trip.to, false);
   const k =
     s < trip.go
       ? s / Math.max(0.01, trip.go)

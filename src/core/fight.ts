@@ -230,6 +230,11 @@ export interface FightUnit {
   away?: number;
   /** Lo que tardó en llegar en su último viaje (s): de ahí, su ritmo. */
   trip?: number;
+  /**
+   * Sale, pega y vuelve a su línea en cada golpe (el cobarde). Los demás de cuerpo a cuerpo se
+   * acercan una vez y se quedan en el frente (rumbo nuevo, R1).
+   */
+  vuelve?: boolean;
 }
 
 /** Un movimiento con sus cifras en la ficha. */
@@ -359,7 +364,18 @@ export type FightEvent =
    * Desde T4.4 (CB8): sale de su línea a por `to` (cuerpo a cuerpo o carga), llega en `go` s, pega
    * y vuelve en `back` s (tras el golpe, `GOLPE` de `core/filas.ts`).
    */
-  | { kind: 'trip'; from: string; to: string; go: number; back: number; charge?: boolean }
+  | {
+      kind: 'trip';
+      from: string;
+      to: string;
+      go: number;
+      back: number;
+      charge?: boolean;
+      /** Se queda donde llega (sin vuelta; R1): en el frente o junto a su blanco, si va detrás. */
+      stay?: boolean;
+      /** Con `stay`: se queda en el frente (el centro del hueco), no junto a su blanco. */
+      frente?: boolean;
+    }
   /** Pasa a otra línea (avanza a la de delante, que se ha vaciado). */
   | { kind: 'line'; from: string; row: Linea };
 
@@ -1211,7 +1227,8 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       case 'enemigos':
         return this.foesOf(u).length >= c.n;
       case 'delante':
-        return (u.row ?? 0) === 0 && !u.away;
+        // En el frente cuenta como delante (el cuerpo a cuerpo que se ha acercado, R1).
+        return ((u.away ?? 0) > 0 ? 0 : (u.row ?? 0)) === 0;
       case 'intencion': {
         // Solo el ataque (la respuesta, en `aiStops`): la Puñalada y la Bola, contra lo que paran.
         const by = u.ability;

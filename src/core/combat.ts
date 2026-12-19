@@ -25,14 +25,17 @@ import {
 } from './fight';
 import { heroUnit } from './ficha';
 import {
+  CARGA,
+  CORRE,
+  ENTRE,
   FILA_DE_SERIE,
   GOLPE,
+  HUECO,
   cuerpoACuerpo,
   ida,
   lineasEnemigos,
   ritmoConViaje,
   type Linea,
-  conFila,
 } from './filas';
 import type { MoveId } from './movimientos';
 import { engineNuevo } from './motor/beta';
@@ -340,6 +343,9 @@ function ponLineas(units: Unit[]): void {
   lineasEnemigos(foes).forEach((l, i) => Object.assign(foes[i]!, l));
 }
 
+/** El puesto del frente (el centro del hueco), donde se quedan los de cuerpo a cuerpo (R1). */
+const FRENTE = 'frente';
+
 /**
  * La pelea en marcha: se avanza paso a paso y se le pueden dar órdenes. Todos en el mismo sitio:
  * cada uno tiene delante a todos los del otro bando.
@@ -353,6 +359,9 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
   private cargando = new Set<string>();
   /** Los bandos que han tenido a alguien delante (para ver cuándo se vacía su primera línea). */
   private conDelante = new Set<Side>();
+  /** R1: dónde se ha quedado cada uno de cuerpo a cuerpo (`FRENTE` o el id de su blanco) y cuándo llega. */
+  private puesto = new Map<string, string>();
+  private llega = new Map<string, number>();
 
   /**
    * `orders`: las de una pelea ya jugada (se aplican en su paso). `auto`: sin jugador. Los héroes
@@ -464,11 +473,54 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
   }
 
   /**
-   * Sale de su línea a tiempo de llegar a su golpe (o a su carga): se apunta el viaje (la escena lo
-   * enseña) y queda fuera de su línea hasta volver.
+   * Rumbo nuevo (R1): el cuerpo a cuerpo se acerca hasta su blanco y se queda allí, sin volver. Si
+   * el blanco está en la primera línea (o ya en el frente), al frente, el centro del hueco; si va
+   * detrás, hasta él. Solo vuelve a moverse cuando su blanco está en otro sitio. El cobarde
+   * (`vuelve`) sigue saliendo, pegando y volviendo a su línea.
    */
   private sale(u: Unit): void {
     if (!cuerpoACuerpo(u) || (u.held ?? 0) > 0 || (u.stun ?? 0) > 0) return;
+    if (u.vuelve) return this.saleYVuelve(u);
+    if ((this.llega.get(u.id) ?? 0) > this.t + 1e-6) return;
+    const i = u.intent;
+    const carga = i?.move === 'carga';
+    const to = carga ? this.unit(i.to[0] ?? '') : this.targetOf(u);
+    if (!to || !alive(to)) return;
+    const dest = this.linea(to) === 0 ? FRENTE : to.id;
+    if (this.puesto.get(u.id) === dest) return;
+    const a = dest === FRENTE ? HUECO / 2 : HUECO + ENTRE * (to.row ?? 0);
+    const go = Math.abs(a - this.donde(u)) / (CORRE * (carga ? CARGA : 1));
+    this.puesto.set(u.id, dest);
+    this.llega.set(u.id, this.t + go);
+    u.away = Infinity;
+    u.trip = 0;
+    // No pega antes de llegar.
+    if (!carga && u.cool < go) u.cool = go;
+    this.emit({
+      kind: 'trip',
+      from: u.id,
+      to: to.id,
+      go,
+      back: 0,
+      stay: true,
+      ...(dest === FRENTE ? { frente: true } : {}),
+      ...(carga ? { charge: true } : {}),
+    });
+  }
+
+  /** Dónde está (pasos desde la primera línea de su bando, hacia el otro): su línea o su puesto. */
+  private donde(u: Unit): number {
+    const p = this.puesto.get(u.id);
+    if (p === undefined) return -ENTRE * (u.row ?? 0);
+    if (p === FRENTE) return HUECO / 2;
+    return HUECO + ENTRE * (this.unit(p)?.row ?? 0);
+  }
+
+  /**
+   * El cobarde: sale de su línea a tiempo de llegar a su golpe (o a su carga), se apunta el viaje
+   * (la escena lo enseña) y queda fuera de su línea hasta volver.
+   */
+  private saleYVuelve(u: Unit): void {
     const de = u.row ?? 0;
     const i = u.intent;
     if (i?.move === 'carga' && !this.cargando.has(u.id)) {
@@ -591,7 +643,7 @@ export function missionCombat(s: GameState, m: Mission, boss: BossKind): CombatS
     .filter((h) => !!h && h.status !== 'muerto' && h.status !== 'desaparecido');
   const armed = equip(party as NonNullable<(typeof party)[number]>[], s.fac);
   // Cada uno en la fila con que salió (T4.4: la formación de esta salida).
-  const heroes = armed.map((h) => heroUnit(conFila(h, m.filas), { fac: s.fac, party: armed }));
+  const heroes = armed.map((h) => heroUnit(h, { fac: s.fac, party: armed }));
   const seed = `pelea-${m.id}`;
   const setup = setupCombat(seed, boss, heroes, questFoes(boss, m.quest.challenges, seed));
   // Cada héroe entra con la vida que le queda (la que se guarda entre peleas).

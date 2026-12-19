@@ -17,12 +17,8 @@ import { Impact, type BlowKind } from './impact';
 import { FIGHT_WIDE, useMedia } from './useWide';
 import { aumentoQueCabe, pxCtx, sigueHueco } from './lienzo';
 import { nombreDe, recorteCara } from './jefeVisor';
-import { FAMILY_HEX } from '../art/intenciones';
-import { MOVES } from '../core/movimientos';
 import type { PixelBuffer } from '../art/pixel';
 import { drawTele, planIntents, type Body, type FoeIntent } from '../world/intenciones';
-import { brokenNow, byStep, intentView } from './intenciones';
-import { IntentOverlay, type BadgeAt, type FlagAt } from './IntentOverlay';
 import { t, tx } from '../textos';
 
 interface Props {
@@ -97,7 +93,6 @@ export function ExpFightReplay({ game, fight: f, onClose }: Props) {
     let last = -1;
     // A aumento entero, del tamaño del hueco (T3.4); al cambiar el hueco, otro visor a su medida.
     let visor: Visor | null = null;
-    let zoom = 1;
     // El mayor aumento con el que caben todos en su sitio (la manada entera, también).
     const todos = foesOf(start);
     const hueco = sigueHueco(
@@ -111,17 +106,13 @@ export function ExpFightReplay({ game, fight: f, onClose }: Props) {
           (e) => coloca(e, start, todos, start.crew.length).cabe,
         ),
       () => ctl.current.wide,
-      (enc, k) => {
+      (enc) => {
         visor = new Visor(enc);
-        zoom = k;
         last = -1;
       },
     );
-    // Las intenciones (T3.3), como en directo: la telegrafía en el suelo y, encima, los iconos,
-    // la diana y «¡Parada!». Solo de los enemigos que tienen su muñeco (uno a uno).
-    const overlay = stage.current
-      ? new IntentOverlay(stage.current, () => !ctl.current.wide)
-      : null;
+    // Los avisos (R1): solo la telegrafía en el suelo, mientras el enemigo prepara su golpe. Solo
+    // de los enemigos que tienen su muñeco (uno a uno).
     const foeIds = tl ? tl.start.filter((u) => u.side === 'e').map((u) => u.id) : [];
     const foeIx = foeIds.length === todos.length ? new Map(foeIds.map((id, i) => [id, i])) : null;
     const heroIx = new Map(f.heroes.map((h, i) => [h.id, i]));
@@ -134,63 +125,19 @@ export function ExpFightReplay({ game, fight: f, onClose }: Props) {
       if (!box || box.x < 0 || box.x >= c.width) return null;
       return { id, x: box.x, feet: box.feet, top: box.top, half: box.half };
     };
-    let plan: ReturnType<typeof planIntents> | null = null;
-    let fi: FoeIntent[] = [];
     const suelo = (b: PixelBuffer) => {
-      plan = null;
       if (!tl || time >= over) return;
       const us = unitsAt(tl, time);
       const heroes = us
         .filter((u) => u.side === 'h' && alive(u))
         .map((u) => bodyOf(u.id))
         .filter((x): x is Body => !!x);
-      fi = [];
+      const fi: FoeIntent[] = [];
       for (const u of us) {
         const bd = u.side === 'e' && u.intent && alive(u) ? bodyOf(u.id) : null;
         if (bd) fi.push({ body: bd, intent: u.intent! });
       }
-      plan = planIntents(fi, heroes);
-      drawTele(pxCtx(b), plan.tele, time);
-    };
-    const marks = () => {
-      if (!overlay) return;
-      if (!plan || !tl) return overlay.clear();
-      const us = new Map(unitsAt(tl, time).map((u) => [u.id, u]));
-      const nameOf = (id: string) => us.get(id)?.name.split(' ')[0] ?? id;
-      const ox = c.offsetLeft;
-      const oy = c.offsetTop;
-      const k = zoom;
-      const badges: BadgeAt[] = [];
-      for (const x of plan.shown) {
-        const view = intentView(us.get(x.body.id)!, nameOf);
-        if (view)
-          badges.push({ key: x.body.id, x: ox + x.body.x * k, y: oy + (x.body.top - 3) * k, view });
-      }
-      const flags: FlagAt[] = [];
-      for (const h of plan.aimed) {
-        const by = fi.find((x) => x.intent.to[0] === h.id);
-        flags.push({
-          key: `d${h.id}`,
-          kind: 'diana',
-          x: ox + h.x * k,
-          y: oy + (h.top - 1) * k,
-          color: FAMILY_HEX[by ? MOVES[by.intent.move].family : 'uno'],
-          icon: 'debil',
-        });
-      }
-      for (const [id, br] of brokenNow(tl.events, time, byStep(tl.STEP))) {
-        const bd = bodyOf(id);
-        if (bd)
-          flags.push({
-            key: `r${id}`,
-            kind: 'roto',
-            x: ox + bd.x * k,
-            y: oy + (bd.top - 4) * k,
-            color: FAMILY_HEX[MOVES[br.move].family],
-            text: t(`peleas.respuesta.${br.how}`),
-          });
-      }
-      overlay.update(badges, flags);
+      drawTele(pxCtx(b), planIntents(fi, heroes).tele, time);
     };
     const impact = new Impact();
     setPhase('fight');
@@ -209,8 +156,6 @@ export function ExpFightReplay({ game, fight: f, onClose }: Props) {
     const bars = () => {
       if (!tl) return;
       const us = unitsAt(tl, time);
-      const broken = brokenNow(tl.events, time, byStep(tl.STEP));
-      const nameOf = (id: string) => us.find((u) => u.id === id)?.name.split(' ')[0] ?? id;
       setFoes(
         us
           .filter((u) => u.side === 'e')
@@ -219,7 +164,6 @@ export function ExpFightReplay({ game, fight: f, onClose }: Props) {
             name: u.kind === 'esbirro' ? nombreDe(u) : foeName,
             hp: Math.max(0, u.hp) / u.max,
             down: !alive(u),
-            intent: time < over ? intentView(u, nameOf, broken.get(u.id)) : undefined,
           })),
       );
       setCrew(
@@ -282,21 +226,18 @@ export function ExpFightReplay({ game, fight: f, onClose }: Props) {
       last = tick;
       if (time >= end) {
         cancelAnimationFrame(raf);
-        overlay?.clear();
         bars();
         setPhase('result');
         audio.play(f.won ? 'cheer' : 'thud', 0.6);
         return;
       }
       visor?.draw(ctx, time < span || !f.won ? { ...start, suelo } : after, time);
-      marks();
     };
     bars();
     raf = requestAnimationFrame(loop);
     return () => {
       cancelAnimationFrame(raf);
       hueco.deja();
-      overlay?.clear();
     };
   }, [run]);
 
