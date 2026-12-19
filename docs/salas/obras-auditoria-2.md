@@ -168,6 +168,24 @@ Ronda 2 (preguntas 9–13, en la misma página): fundir a lo Fallout Shelter, av
 que va al cajón, únicas y repetibles sala a sala (`respuestas/salas`, campo `mapa`), recibidor con
 balcón, y el arte de la hoja (miniaturas sacadas de la escena, icono o ilustración nueva).
 
+### Respuestas de la ronda 2 (19 dic): todo decidido
+
+9. **Fundir:** como Fallout Shelter (como hoy): aparte, y se juntan al subirla al nivel de la
+   otra. **Sin aviso** en la casilla.
+10. **Lo que va al cajón sin pedirlo** (ampliar empujando y soltar encima): **sin pregunta**; la
+    casilla o la sombra lo dicen antes y la sala se encoge en una tarjetita que vuela al cajón.
+    Sustituye al «preguntando» de la pregunta 2.
+11. **Únicas:** recibidor, salón, tesoro, **cocina**, **bodega**, capilla, mapas, armería, forja,
+    torre, sastrería, alquimia y pintor. **Repetibles:** despensa, almacén, dormitorio, servicio,
+    enfermería, armas, tiro, biblioteca y **veteranos** («no tiene sentido que sea única»).
+    Cocina y bodega únicas: comprobar antes con `npm run sim` que una de 3 huecos da para el final.
+    Partidas con dos cocinas o dos bodegas: se respetan (no se tira nada); solo no se construyen más.
+12. **Recibidor con balcón:** en la tanda de combate; apuntado en
+    [`../encargos/combate.md`](../encargos/combate.md) (F5). En obras, solo dejarlo crecer hacia
+    arriba cuando llegue.
+13. **Arte de la hoja:** miniaturas sacadas de la escena (una por sala, a nivel 1, generadas con
+    la herramienta de capturas), con nombre, precio y «Única» / «Tienes N» / lo que aporta.
+
 ## 4. Orden propuesto
 
 1. **Rendimiento (G 1–4)**: no cambia nada del juego y alivia ya. Un PR.
