@@ -334,3 +334,13 @@ recorrido en el navegador (tutorial entero en móvil, guía, tallas).
 - [x] **Menú de sala compacto:** una fila de botones pequeños con icono y palabra corta (Mejorar
   con precio, Mover, Cajón, Encoger, Tirar al final, un poco aparte); lo largo, en su ayuda
   (`title` / pulsación larga). «Ver toda la sala», icono ⓘ junto a cerrar.
+- [x] **Miniaturas:** faltaba la del almacén (salía con su icono); sacada con la galería (`SLOTS`
+  de `galeria.mjs` la incluye) y un test que pide una para cada sala (`ui/miniaturas.test.ts`).
+
+### Pendiente para al acabar todo (pedido del usuario, 19 dic)
+
+- **Jardín:** revisar su construcción y personalización. Sus decoraciones (`GARDEN_PIECES`), con
+  miniatura sobre fondo sólido, como las salas; y ver cómo quitar las que ya están puestas.
+- **¿Animaciones en la guía?** En vez de capturas fijas, bucles cortos solo para los gestos
+  (arrastrar al cajón, arrastrar una tarjeta, pulsación larga). Pendiente de decidir; ver la
+  recomendación en la conversación del PR #373.
