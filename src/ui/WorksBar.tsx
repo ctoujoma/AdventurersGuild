@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { createPortal } from 'preact/compat';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { beds, laxly, stairCost } from '../core/rooms';
 import { vetsWithoutWing } from '../core/beds';
 import { roster } from '../core/game';
@@ -112,29 +113,37 @@ function BuildSheet({ works: w }: { works: Works }) {
     pickTab(i);
   };
   const garden = w.gardenOpen && tab === TABS.length;
+  const [tip, setTip] = useState<Tip | null>(null);
   const need = useMemo(() => needed(w.view), [w.view]);
   const items = useMemo(
     () =>
       laxly(() =>
-        (tab === -1 ? TABS.flatMap((x) => x.rooms) : (TABS[tab]?.rooms ?? []))
-          // Las únicas que ya están no salen: se amplían tocándolas en la escena.
-          .filter((t) => !(ROOMS[t].unique && b.rooms.some((r) => r.type === t)))
-          .map((t) => {
-            // Solo se pregunta si hay algún sitio (no se calculan todos: pesaba en el móvil).
-            const { ok, cost } = buildChoice(w.view, t);
-            const have = b.rooms.filter((r) => r.type === t).length;
-            return {
-              t,
-              spots: ok,
-              have,
-              cost,
-              why: ok ? '' : whyNoSpot(w.view, t),
-              need: need.has(t) && ok,
-            };
-          }),
+        (tab === -1 ? TABS.flatMap((x) => x.rooms) : (TABS[tab]?.rooms ?? [])).map((type) => {
+          const have =
+            b.rooms.filter((r) => r.type === type).length +
+            (b.stash ?? []).filter((r) => r.type === type).length;
+          // Las únicas que ya están salen igual, apagadas: así se ve que existen y por qué no.
+          const owned = !!ROOMS[type].unique && have > 0;
+          // Solo se pregunta si hay algún sitio (no se calculan todos: pesaba en el móvil).
+          const { ok, cost } = owned ? { ok: false, cost: 0 } : buildChoice(w.view, type);
+          return {
+            t: type,
+            spots: ok,
+            have,
+            owned,
+            cost,
+            why: owned ? t('barra.worksbar.ya_la_tienes_toca') : ok ? '' : whyNoSpot(w.view, type),
+            need: need.has(type) && ok,
+          };
+        }),
       )
-        // Lo que hace falta, primero; lo que no se puede, al final.
-        .sort((a, b) => Number(b.need) - Number(a.need) || Number(!a.spots) - Number(!b.spots)),
+        // Lo que hace falta, primero; lo que no se puede, después; las que ya tienes, al final.
+        .sort(
+          (a, b) =>
+            Number(a.owned) - Number(b.owned) ||
+            Number(b.need) - Number(a.need) ||
+            Number(!a.spots) - Number(!b.spots),
+        ),
     [w.view, tab, need],
   );
   const stairs = useMemo(() => laxly(() => targetsFor(w.view, { kind: 'stair' })).length, [w.view]);
@@ -161,7 +170,23 @@ function BuildSheet({ works: w }: { works: Works }) {
       </div>
       {/* La tira: una tarjeta por obra, con la sala en pequeño (sacada de la escena), su nombre
           y su precio; lo que hace, al mantenerla pulsada. */}
-      <div class="works-list works-strip" onWheel={sideways}>
+      {/* Fuera de la cinta (en el cuerpo de la página): dentro, «fixed» iría con ella. */}
+      {tip &&
+        createPortal(
+          <div
+            class="works-tip"
+            role="tooltip"
+            style={{
+              left: `${Math.max(110, Math.min(innerWidth - 110, tip.x))}px`,
+              top: `${tip.y - 8}px`,
+            }}
+          >
+            <b>{tip.title}</b>
+            {tip.text}
+          </div>,
+          document.body,
+        )}
+      <div class="works-list works-strip" onWheel={sideways} onScroll={() => setTip(null)}>
         {garden &&
           GARDEN_TILES.map(([k, name, icon]) => (
             <Card
@@ -183,7 +208,7 @@ function BuildSheet({ works: w }: { works: Works }) {
             />
           ))}
         {!garden &&
-          items.map(({ t: type, spots, have, cost, why, need: wanted }) => (
+          items.map(({ t: type, spots, have, owned, cost, why, need: wanted }) => (
             <Card
               key={type}
               icon={ICON[type]}
@@ -191,29 +216,41 @@ function BuildSheet({ works: w }: { works: Works }) {
               name={ROOMS[type].name}
               off={!spots}
               need={wanted}
-              // Única (solo se hace una) o cuántas hay ya de las que se repiten.
+              // Ya la tienes (única y puesta), única (solo se hace una) o cuántas hay ya.
               tag={
-                ROOMS[type].unique
-                  ? t('barra.worksbar.unica')
-                  : have > 0
-                    ? t('barra.worksbar.tienes', { n: have })
-                    : undefined
+                owned
+                  ? t('barra.worksbar.ya_la_tienes')
+                  : ROOMS[type].unique
+                    ? t('barra.worksbar.unica')
+                    : have > 0
+                      ? t('barra.worksbar.tienes', { n: have })
+                      : undefined
               }
               cost={spots ? cost : null}
               label={`${t('barra.worksbar.construir')} ${ROOMS[type].name}: ${cost}`}
               about={spots ? ROOMS[type].desc : why}
+              onTip={setTip}
+              onDrag={spots ? (e) => dragCard(w, type, MINI[type], e) : undefined}
               onClick={() => {
+                setTip(null);
                 // Sin sitio, se dice por qué (el rango, falta excavar…).
                 if (!spots) {
                   w.toast(why);
                   audio.play('deselect');
-                } else w.startPick({ kind: 'build', type });
+                  return;
+                }
+                // Con el dedo, lo que hace (en el ordenador ya sale al pasar el ratón) y, las
+                // primeras veces, que también se puede arrastrar.
+                if (touched)
+                  w.toast(
+                    dragHints++ < 3
+                      ? t('barra.worksbar.desc_y_arrastra', { desc: ROOMS[type].desc })
+                      : ROOMS[type].desc,
+                  );
+                w.startPick({ kind: 'build', type });
               }}
             />
           ))}
-        {!garden && !items.length && tab !== TABS.length - 1 && (
-          <p class="works-empty">{t('barra.worksbar.ya_las_tienes')}</p>
-        )}
         {!garden && (tab === -1 || tab === TABS.length - 1) && (
           <Card
             icon="escalera"
@@ -257,20 +294,37 @@ function Card(p: {
   label: string;
   about: string;
   onClick: () => void;
+  /** Al arrastrarla hacia la escena (solo las que se pueden construir). */
+  onDrag?: (e: PointerEvent) => void;
+  /** Con el ratón encima: la etiqueta con lo que hace (null al salir). */
+  onTip?: (tip: Tip | null) => void;
 }) {
   return (
     <button
       class={`works-card ${p.off ? 'is-off' : ''} ${p.on ? 'is-on' : ''} ${p.need ? 'is-needed' : ''}`}
       aria-disabled={p.off}
       aria-label={`${p.label}. ${p.about}`}
-      {...help(p.about)}
+      data-help={p.about}
       onClick={p.onClick}
+      onPointerDown={(e) => p.onDrag?.(e)}
+      onPointerEnter={(e) => {
+        if (e.pointerType !== 'mouse' || !p.onTip) return;
+        const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+        p.onTip({ title: p.name, text: p.about, x: r.left + r.width / 2, y: r.top });
+      }}
+      onPointerLeave={(e) => e.pointerType === 'mouse' && p.onTip?.(null)}
     >
       <span class="works-card-pic">
         {p.thumb ? (
           <img src={p.thumb} alt="" width={110} height={90} draggable={false} />
         ) : (
           <Icon name={p.icon} size={36} />
+        )}
+        {/* El icono de la sala en la esquina: se reconoce de un vistazo. */}
+        {p.thumb && (
+          <span class="works-card-ico" aria-hidden="true">
+            <Icon name={p.icon} size={12} />
+          </span>
         )}
         {p.need && <em class="works-need">{t('barra.worksbar.hace_falta')}</em>}
       </span>
@@ -291,6 +345,73 @@ function Card(p: {
       </span>
     </button>
   );
+}
+
+/** La etiqueta de una tarjeta con el ratón encima (en la página: centro y borde de arriba). */
+interface Tip {
+  title: string;
+  text: string;
+  x: number;
+  y: number;
+}
+
+/** Si el último toque en una tarjeta fue con el dedo (para decir lo que hace en un aviso). */
+let touched = false;
+/** Veces que se ha dicho que las tarjetas se arrastran (solo las primeras). */
+let dragHints = 0;
+
+/**
+ * Arrastrar una tarjeta de la tira a la escena: hacia arriba (de lado, la tira corre), su
+ * miniatura va con el dedo, se ven los huecos y se construye donde se suelte. Si no cae en un
+ * hueco, se queda eligiendo (se toca uno).
+ */
+function dragCard(w: Works, type: RoomType, thumb: string | undefined, e: PointerEvent) {
+  touched = e.pointerType !== 'mouse';
+  if (e.button > 0) return;
+  const x0 = e.clientX;
+  const y0 = e.clientY;
+  let ghost: HTMLElement | null = null;
+  const place = (m: PointerEvent) => {
+    if (ghost) ghost.style.transform = `translate(${m.clientX}px, ${m.clientY}px)`;
+  };
+  const move = (m: PointerEvent) => {
+    if (m.pointerId !== e.pointerId) return;
+    const dx = m.clientX - x0;
+    const dy = m.clientY - y0;
+    if (!ghost && dy < -12 && Math.abs(dy) > Math.abs(dx)) {
+      ghost = document.createElement('div');
+      ghost.className = 'works-ghost';
+      if (thumb) {
+        const img = document.createElement('img');
+        img.src = thumb;
+        img.alt = '';
+        ghost.append(img);
+      } else ghost.textContent = ROOMS[type].name;
+      document.body.append(ghost);
+      w.startPick({ kind: 'build', type });
+      audio.play('select', 0.6);
+    }
+    place(m);
+  };
+  const up = (u: PointerEvent) => {
+    if (u.pointerId !== e.pointerId) return;
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', up);
+    window.removeEventListener('pointercancel', up);
+    if (!ghost) return;
+    ghost.remove();
+    // Que el toque que suelta no cuente también como clic en lo de debajo.
+    const eat = (c: Event) => {
+      c.stopPropagation();
+      c.preventDefault();
+    };
+    window.addEventListener('click', eat, { capture: true, once: true });
+    setTimeout(() => window.removeEventListener('click', eat, true), 400);
+    if (u.type !== 'pointercancel') w.dropAt(u.clientX, u.clientY);
+  };
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', up);
+  window.addEventListener('pointercancel', up);
 }
 
 /**
@@ -401,33 +522,6 @@ function WorksFoot({ works: w, onMore }: Props) {
           {leaving ? t('barra.worksbar.descartar') : <Icon name="close" size={14} />}
         </button>
       </div>
-      {/* El cajón: salas sacadas mientras se recoloca; se tocan para volver a ponerlas. */}
-      {!!w.view.building.stash?.length && (
-        <div class="works-stash" role="group" aria-label={t('barra.worksbar.cajon')}>
-          <b class="works-stash-name">{t('barra.worksbar.cajon')}</b>
-          {w.view.building.stash.map((r) => (
-            <span key={r.id} class="works-stash-item">
-              <button
-                class="btn btn-wood"
-                aria-label={t('barra.worksbar.colocar', { sala: ROOMS[r.type].name })}
-                data-tut={`cajon-${r.type}`}
-                onPointerDown={(e) => dragOut(w, r.id, e)}
-              >
-                <Icon name={ICON[r.type]} size={14} /> {ROOMS[r.type].name}
-              </button>
-              {!ROOMS[r.type].keep && (
-                <button
-                  class="btn-icon"
-                  aria-label={t('barra.worksbar.tirar_del_cajon', { sala: ROOMS[r.type].name })}
-                  onClick={() => w.work({ type: 'demolish', id: r.id })}
-                >
-                  <Icon name="papelera" size={12} />
-                </button>
-              )}
-            </span>
-          ))}
-        </div>
-      )}
       {n > 0 && (
         <div class="works-foot-row">
           <button class="btn btn-wood" onClick={w.undo}>
@@ -461,23 +555,9 @@ export function WorksBar({ works: w, onMore, bare }: Props) {
   if (!w.planning) return null;
   // U15, colocar: la hoja se baja y queda qué se coloca y «Cancelar»; los huecos, en verde.
   if (w.pick) {
-    // Al mover una sala de la escena, el cajón: se suelta ahí o se toca.
-    const p = w.pick;
-    const r = p.kind === 'move' ? w.view.building.rooms.find((x) => x.id === p.id) : undefined;
     return (
       <div class="daybar worksbar works-place" role="status">
         <span class="worksbar-text">{pickTitle(w.view, w.pick)}</span>
-        {r && !ROOMS[r.type].fixed && (
-          <button
-            class="btn btn-wood works-to-stash"
-            onClick={() => {
-              w.cancelPick();
-              w.work({ type: 'stash', id: r.id });
-            }}
-          >
-            <Icon name="cofre" size={14} /> {t('barra.roommenu.al_cajon')}
-          </button>
-        )}
         <button class="btn btn-wood" onClick={w.cancelPick}>
           {t('barra.worksbar.cancelar')}
         </button>
@@ -489,6 +569,100 @@ export function WorksBar({ works: w, onMore, bare }: Props) {
     <div class="worksbar ribbon" role="toolbar" aria-label={t('barra.worksbar.modo_obras')}>
       {!w.selected && !bare && <BuildSheet works={w} />}
       <WorksFoot works={w} onMore={onMore} />
+    </div>
+  );
+}
+
+/**
+ * El cajón, en un lateral de la escena: una pestaña con cuántas salas guarda que abre el panel
+ * con sus tarjetas (se tocan o se arrastran a la escena; las que se pueden tirar, con su papelera).
+ * Al mover una sala de la escena (o arrastrarla) se abre solo con un hueco para soltarla ahí.
+ */
+export function WorksDrawer({ works: w, bare }: { works: Works; bare?: boolean }) {
+  const stash = w.view.building.stash ?? [];
+  const [open, setOpen] = useState(false);
+  const p = w.pick;
+  const moving =
+    p?.kind === 'move' && w.view.building.rooms.some((r) => r.id === p.id && !ROOMS[r.type].fixed)
+      ? p.id
+      : null;
+  const out = p?.kind === 'move' && stash.some((r) => r.id === p.id);
+  // En el tutorial de obras, con algo dentro, se ve siempre (la nota señala lo que hay).
+  const shown = !out && !moving && (open || (!!bare && stash.length > 0 && !p));
+  // La pestaña da un saltito cuando entra algo (la sala vuela hacia ella).
+  const [bump, setBump] = useState(0);
+  const had = useRef(stash.length);
+  useEffect(() => {
+    if (stash.length > had.current) setBump((b) => b + 1);
+    had.current = stash.length;
+  }, [stash.length]);
+  if (out) return null;
+  return (
+    <div class={`works-drawer ${shown ? 'is-open' : ''}`}>
+      {moving && (
+        <button
+          class="works-drawer-drop works-to-stash"
+          data-drop
+          onClick={() => {
+            w.cancelPick();
+            w.work({ type: 'stash', id: moving });
+          }}
+        >
+          <Icon name="cofre" size={16} /> {t('barra.worksbar.sueltala_en_el_cajon')}
+        </button>
+      )}
+      {shown && (
+        <div class="works-drawer-panel" role="group" aria-label={t('barra.worksbar.cajon')}>
+          <b class="works-drawer-name">{t('barra.worksbar.cajon')}</b>
+          {!stash.length && <p class="works-drawer-empty">{t('barra.worksbar.cajon_vacio')}</p>}
+          {stash.map((r) => (
+            <div key={r.id} class="works-drawer-item">
+              <button
+                class="works-drawer-card"
+                aria-label={t('barra.worksbar.colocar', { sala: ROOMS[r.type].name })}
+                data-tut={`cajon-${r.type}`}
+                onPointerDown={(e) => dragOut(w, r.id, e)}
+              >
+                <span class="works-card-pic">
+                  {MINI[r.type] && (
+                    <img src={MINI[r.type]} alt="" width={110} height={90} draggable={false} />
+                  )}
+                  <span class="works-card-ico" aria-hidden="true">
+                    <Icon name={ICON[r.type]} size={12} />
+                  </span>
+                </span>
+                <span class="works-card-name">{ROOMS[r.type].name}</span>
+              </button>
+              {!ROOMS[r.type].keep && (
+                <button
+                  class="works-drawer-del"
+                  aria-label={t('barra.worksbar.tirar_del_cajon', { sala: ROOMS[r.type].name })}
+                  {...help(t('barra.worksbar.tirar_del_cajon', { sala: ROOMS[r.type].name }))}
+                  onClick={() => w.work({ type: 'demolish', id: r.id })}
+                >
+                  <Icon name="papelera" size={12} />
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+      {!moving && (
+        <button
+          key={bump}
+          class={`works-drawer-tab ${bump ? 'is-bump' : ''}`}
+          data-tut="cajon"
+          aria-expanded={shown}
+          aria-label={
+            shown ? t('barra.worksbar.cerrar_el_cajon') : t('barra.worksbar.abrir_el_cajon')
+          }
+          title={t('barra.worksbar.cajon')}
+          onClick={() => setOpen(!shown)}
+        >
+          <Icon name="cofre" size={16} />
+          {stash.length > 0 && <b class="works-drawer-n">{stash.length}</b>}
+        </button>
+      )}
     </div>
   );
 }

@@ -18,6 +18,7 @@ import o10 from '../assets/guia/obras-10.jpg';
 import o11 from '../assets/guia/obras-11.jpg';
 import o12 from '../assets/guia/obras-12.jpg';
 import o13 from '../assets/guia/obras-13.jpg';
+import o14 from '../assets/guia/obras-14.jpg';
 import e1 from '../assets/guia/exp-1.jpg';
 import e2 from '../assets/guia/exp-2.jpg';
 import e3 from '../assets/guia/exp-3.jpg';
@@ -50,6 +51,7 @@ export const GUIDES = {
     card(o1, 'obras-1', 'abrir'),
     card(o2, 'obras-2', 'solar'),
     card(o3, 'obras-3', 'ampliar'),
+    card(o14, 'obras-14', 'sala'),
     card(o4, 'obras-4', 'cajon'),
     card(o5, 'obras-5', 'mover'),
     card(o6, 'obras-6', 'encoger'),

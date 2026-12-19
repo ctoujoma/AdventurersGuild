@@ -101,8 +101,8 @@ const PICK = [
   { step: 1, name: 'obras-2', y: 250 },
   // El «+» de la derecha del salón (no el salón entero, que es más ancho).
   { step: 2, max: 300, name: 'obras-3', y: 250 },
-  // La cocina en el cajón, abajo.
-  { step: 3, name: 'obras-4', y: 500 },
+  // La cocina en el cajón, en el lateral (arriba a la izquierda).
+  { step: 3, name: 'obras-4', y: 40 },
   { step: 4, min: 100, name: 'obras-8', y: 260 },
   { step: 6, name: 'obras-10', y: 500 },
 ];
@@ -200,6 +200,17 @@ async function shotSpot(name, label) {
 // Mover: la capilla, sobre la cocina (del mismo tamaño: se cambian).
 await works();
 await tapRoom('capilla');
+// De paso, el menú de la sala elegida (su fila de botones).
+const menu = await page.$eval('.room-menu', (e) => {
+  const r = e.getBoundingClientRect();
+  return [r.x, r.y, r.width, r.height];
+});
+await shot(
+  'obras-14',
+  Math.round(Math.max(0, Math.min(500, menu[1] + menu[3] / 2 - 180))),
+  menu,
+  false,
+);
 await page.click('[data-tut="mover"]');
 await page.waitForTimeout(800);
 await shotSpot('obras-5', 'Cambiar con cocina');

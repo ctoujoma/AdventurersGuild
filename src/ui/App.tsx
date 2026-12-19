@@ -24,7 +24,7 @@ import { RumorMark } from './RumorMark';
 import { rumorRoom } from '../core/rumors';
 import { messengerRoom } from '../core/messenger';
 import { MessengerCard, MessengerMark } from './MessengerCard';
-import { canClose, canHire, customOf, newGame, reduce, type Action } from '../core/game';
+import { canClose, canHire, customOf, newGame, reduce, tryWorks, type Action } from '../core/game';
 import { hasUnlock } from '../core/goals';
 import type { UnlockId } from '../data/unlocks';
 import { assaultSetup, likelyStrength, newAssault, raidRoute, raidSeed } from '../core/assault';
@@ -69,7 +69,8 @@ import { Opening } from './Opening';
 import { NameTavern } from './NameTavern';
 import { NewsSlides } from './NewsSlides';
 import { GuideCards } from './GuideCards';
-import { pendingNews } from '../core/novedades';
+import { pendingNews, seenWith } from '../core/novedades';
+import { loadNewsSeenHere, saveNewsSeenHere } from '../platform/news';
 import type { GuideId } from '../data/guides';
 import { Panel } from './Panel';
 import { HistoryButton, LibroPanel } from './panels/LibroPanel';
@@ -134,7 +135,8 @@ import { BossFightViejo } from './BossFightViejo';
 import { ExpFightReplayViejo } from './ExpFightReplayViejo';
 import { RoomPanel, type RoomLink } from './panels/RoomPanel';
 import { ObrasPanel } from './panels/ObrasPanel';
-import { WorksBar } from './WorksBar';
+import { WorksBar, WorksDrawer } from './WorksBar';
+import { MINI } from './miniaturas';
 import { RoomMenu } from './RoomMenu';
 import { flyToStash } from './flyCard';
 import { roomRect } from '../world/rooms/layout';
@@ -286,6 +288,8 @@ export function App() {
   const [introHold, setIntroHold] = useState(false);
   /** La guía abierta desde un aviso de novedades («Ver la guía»). */
   const [newsGuide, setNewsGuide] = useState<GuideId | null>(null);
+  /** Avisos ya vistos en este dispositivo (con otra partida): tampoco salen. */
+  const [newsHere, setNewsHere] = useState(loadNewsSeenHere);
   /** Grupo ante su jefe cuyo aviso está a la vista (con el juego abierto). */
   const [bossWait, setBossWait] = useState<string | null>(null);
   const [watching, setWatching] = useState<{
@@ -713,7 +717,7 @@ export function App() {
       const s = scene.current;
       for (const r of rooms) {
         const at = s?.roomOnScreen(r.id);
-        if (at) flyToStash(at, ROOMS[r.type].name);
+        if (at) flyToStash(at, ROOMS[r.type].name, MINI[r.type]);
       }
     },
     carry: (r, x, y) => {
@@ -726,6 +730,22 @@ export function App() {
     targetAt: (x, y) => scene.current?.targetAtPage(x, y) ?? null,
   });
   const draft = works.planning ? works.view : null;
+  // Con un borrador guardado, la escena pinta su corte en un rato libre: al abrir obras ya está
+  // hecho (pintarlo al tocar el martillo congelaba el móvil más de un segundo).
+  useEffect(() => {
+    const steps = game.worksDraft as Action[] | undefined;
+    if (!steps?.length || works.planning) return;
+    const run = () => {
+      const d = tryWorks(gameRef.current, steps);
+      if (!('error' in d)) scene.current?.prewarm(sceneModel(d));
+    };
+    if (typeof requestIdleCallback !== 'function') {
+      const id = setTimeout(run, 1500);
+      return () => clearTimeout(id);
+    }
+    const id = requestIdleCallback(run, { timeout: 5000 });
+    return () => cancelIdleCallback(id);
+  }, [game.worksDraft, works.planning]);
   // Con el menú de Héroes abierto, se resaltan todos en la taberna para verlos bien.
   const spotHeroes = panel === 'heroes';
   const model = useMemo(
@@ -1476,7 +1496,7 @@ export function App() {
   // Aviso de novedades: con la taberna tranquila y nada más delante (ni obras ni tutorial).
   const news =
     calm && !busy && !pendingEvent && !naming && !works.planning && !newsGuide
-      ? pendingNews(game)
+      ? pendingNews(game, newsHere)
       : null;
   const breath = tutorialWait(game);
   const wait =
@@ -2186,6 +2206,7 @@ export function App() {
         {!panel && works.planning && (
           <WorksBar works={works} bare={obrasOn(game)} onMore={() => openPanel('gremio')} />
         )}
+        {!panel && works.planning && <WorksDrawer works={works} bare={obrasOn(game)} />}
         {!panel && !works.planning && cardRoom && scene.current && (
           <RoomCard
             scene={scene.current}
@@ -2821,7 +2842,13 @@ export function App() {
             id={news}
             onClose={(guide) => {
               audio.play('close');
-              dispatch({ type: 'newsSeen', id: news });
+              // Con él quedan vistos los más nuevos que ya cuenta (no se repite lo mismo).
+              const ids = seenWith(news);
+              for (const id of ids) {
+                dispatch({ type: 'newsSeen', id });
+                saveNewsSeenHere(id);
+              }
+              setNewsHere((h) => [...h, ...ids]);
               if (guide) setNewsGuide(guide);
             }}
           />
