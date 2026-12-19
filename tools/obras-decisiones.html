@@ -1,367 +1,883 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Obras: decisiones</title>
-<meta name="claude:search" content="Página para decidir el rediseño del modo obras de un juego de gestión de una taberna por salas. Cada pregunta trae opciones con una recomendada, maquetas del edificio en corte y un campo de nota; se elige tocando una opción. Parecido a una hoja de votación o a un registro de decisiones de diseño.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-<style>
-:root{color-scheme:light dark;
---bg:light-dark(#f4ead8,#17110d);--ink:light-dark(#2a1c12,#f2e6d2);--mut:light-dark(#6e5a47,#b9a58c);
---card:light-dark(#fffaf0,#231912);--line:light-dark(#dccab0,#3a2a1e);
---wood:#5a3c25;--wood2:#3b2717;--gold:#f0b03c;--lime:#8fd14f;--red:#d9503f;--sky:#2b3d5c}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Pixelify Sans",system-ui,sans-serif;line-height:1.1;margin:0}
-header{background:var(--wood2);color:#f6e7c8;padding:28px 16px 22px;border-bottom:4px solid var(--gold)}
-.in{max-width:1080px;margin:0 auto}
-header h1{font-size:clamp(32px,6vw,48px)}
-header p{max-width:68ch;margin:10px 0 0;color:#e2cfae}
-.prog{display:flex;gap:6px;flex-wrap:wrap;margin-top:16px;align-items:center}
-.prog a{width:34px;height:34px;display:grid;place-items:center;border-radius:6px;background:#2a1b10;color:#e2cfae;text-decoration:none;font:700 15px "Pixelify Sans";border:1px solid #6b4a2f}
-.prog a.ok{background:var(--gold);color:#2a1b10;border-color:var(--gold)}
-.prog span{margin-left:8px;color:#e2cfae;font-size:15px}
-main{padding:8px 16px 60px}
-section{border-bottom:1px solid var(--line);padding:30px 0}
-section h2{font-size:clamp(22px,3.4vw,30px)}
-.n{color:var(--gold);margin-right:8px}
-.q{margin:8px 0 14px;max-width:72ch}
-.why{color:var(--mut);max-width:72ch;margin:0 0 14px}
-.mock{display:flex;gap:14px;flex-wrap:wrap;margin:6px 0 18px}
-figure{margin:0;flex:1 1 280px;background:var(--sky);border-radius:10px;padding:12px;color:#f2e6d2}
-figcaption{font:500 15px "Pixelify Sans";margin-bottom:8px;color:#ffe2a0}
-figure.bad figcaption{color:#ffb0a4}
-.b{display:grid;gap:3px;grid-template-columns:repeat(var(--c),minmax(0,1fr));background:#0f0a07;padding:3px;border-radius:4px}
-.r{background:var(--wood);border-radius:3px;min-height:44px;padding:4px 5px;font-size:13px;line-height:1.15;display:flex;flex-direction:column;justify-content:space-between}
-.r small{opacity:.75;font-size:12px}
-.r.e{background:#1d1410;border:1px dashed #4a3626}
-.r.g{background:color-mix(in srgb,var(--lime) 22%,#1d1410);border:2px dashed var(--lime);color:#dff5c8}
-.r.x{background:color-mix(in srgb,var(--red) 25%,#1d1410);border:2px dashed var(--red);color:#ffd3cb}
-.r.h{outline:2px solid var(--gold);outline-offset:-2px}
-.r.t{grid-row:span 2}
-.tray{margin-top:8px;background:#2a1b10;border:2px solid #6b4a2f;border-radius:8px;padding:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px}
-.tray b{font:500 13px "Pixelify Sans";color:#ffe2a0;margin-right:4px}
-.chip{background:var(--wood);border-radius:4px;padding:4px 8px;border:1px solid #8a6440}
-.bar{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;font-size:13px}
-.btn{background:#6b4a2f;border:1px solid #9a7250;border-radius:5px;padding:5px 9px;color:#f6e7c8}
-.btn.gold{background:var(--gold);color:#2a1b10;border-color:var(--gold);font-weight:700}
-.btn.off{opacity:.45}
-.note{font-size:13px;color:#e2cfae;margin-top:6px}
-.list{display:grid;gap:4px;font-size:13px}
-.row{display:flex;justify-content:space-between;gap:8px;background:#2a1b10;border-radius:4px;padding:5px 8px}
-.row.off{opacity:.5}
-.tag{font:500 11px "Pixelify Sans";border-radius:3px;padding:1px 5px;margin-left:6px;vertical-align:1px}
-.tag.u{background:#7a5cc0}.tag.n{background:#3f7a8c}.tag.f{background:#4f7a2f}
-.strip{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
-.cardm{flex:0 0 92px;background:#2a1b10;border:1px solid #6b4a2f;border-radius:6px;padding:6px;font-size:12px;line-height:1.2}
-.cardm b{display:block;font-size:13px}
-.cardm .tag{margin-left:0}
-.arrow{align-self:center;font:700 22px "Pixelify Sans";color:var(--gold);flex:0 0 auto}
-.opts{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
-.opt{all:unset;box-sizing:border-box;cursor:pointer;background:var(--card);border:2px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;min-height:44px}
-.opt:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-.opt b{font-size:17px}
-.opt span{color:var(--mut);font-size:15px}
-.opt .rec{align-self:flex-start;font:500 12px "Pixelify Sans";background:var(--gold);color:#2a1b10;border-radius:3px;padding:1px 6px}
-.opt[aria-pressed=true]{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 16%,var(--card))}
-.opt[aria-pressed=true] b::before{content:"✓ ";color:var(--gold)}
-.mine{margin-top:12px;display:grid;gap:6px}
-.mine label{font-size:15px;color:var(--mut)}
-textarea{font:16px/1.4 "Alegreya Sans",sans-serif;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:56px;width:100%;resize:vertical}
-textarea:focus-visible{outline:3px solid var(--gold)}
-.rec-line{margin:12px 0 0;padding:10px 12px;border-left:4px solid var(--gold);background:var(--card);border-radius:0 8px 8px 0;max-width:80ch}
-.state{font-size:14px;color:var(--mut);margin-top:6px}
-footer{padding:24px 16px 50px}
-.copy{all:unset;cursor:pointer;background:var(--gold);color:#2a1b10;font:700 16px "Pixelify Sans";padding:12px 18px;border-radius:8px}
-.copy:focus-visible{outline:3px solid var(--ink)}
-@media (prefers-reduced-motion:no-preference){.opt{transition:border-color .15s,background .15s}}
-</style>
-</head>
-<body>
-<header><div class="in">
-<h1>Obras: decide por partes</h1>
-<p>Ocho preguntas para rehacer el modo obras. Cada una trae una maqueta del edificio en corte, las opciones y la que recomiendo. Toca una opción y, si quieres, añade una nota: se guarda sola y yo la leo luego.</p>
-<div class="prog" id="prog"></div>
-</div></header>
-<main><div class="in" id="qs"></div></main>
-<footer><div class="in">
-<p class="state" id="where">Cargando lo guardado…</p>
-<button class="copy" id="copy">Copiar mis respuestas</button>
-<p class="state" id="copied"></p>
-</div></footer>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Obras: decisiones</title>
+    <meta
+      name="claude:search"
+      content="Página para decidir el rediseño del modo obras de un juego de gestión de una taberna por salas. Cada pregunta trae opciones con una recomendada, maquetas del edificio en corte y un campo de nota; se elige tocando una opción. Parecido a una hoja de votación o a un registro de decisiones de diseño."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#f4ead8, #17110d);
+        --ink: light-dark(#2a1c12, #f2e6d2);
+        --mut: light-dark(#6e5a47, #b9a58c);
+        --card: light-dark(#fffaf0, #231912);
+        --line: light-dark(#dccab0, #3a2a1e);
+        --wood: #5a3c25;
+        --wood2: #3b2717;
+        --gold: #f0b03c;
+        --lime: #8fd14f;
+        --red: #d9503f;
+        --sky: #2b3d5c;
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          17px/1.55 'Alegreya Sans',
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: 'Pixelify Sans', system-ui, sans-serif;
+        line-height: 1.1;
+        margin: 0;
+      }
+      header {
+        background: var(--wood2);
+        color: #f6e7c8;
+        padding: 28px 16px 22px;
+        border-bottom: 4px solid var(--gold);
+      }
+      .in {
+        max-width: 1080px;
+        margin: 0 auto;
+      }
+      header h1 {
+        font-size: clamp(32px, 6vw, 48px);
+      }
+      header p {
+        max-width: 68ch;
+        margin: 10px 0 0;
+        color: #e2cfae;
+      }
+      .prog {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin-top: 16px;
+        align-items: center;
+      }
+      .prog a {
+        width: 34px;
+        height: 34px;
+        display: grid;
+        place-items: center;
+        border-radius: 6px;
+        background: #2a1b10;
+        color: #e2cfae;
+        text-decoration: none;
+        font: 700 15px 'Pixelify Sans';
+        border: 1px solid #6b4a2f;
+      }
+      .prog a.ok {
+        background: var(--gold);
+        color: #2a1b10;
+        border-color: var(--gold);
+      }
+      .prog span {
+        margin-left: 8px;
+        color: #e2cfae;
+        font-size: 15px;
+      }
+      main {
+        padding: 8px 16px 60px;
+      }
+      section {
+        border-bottom: 1px solid var(--line);
+        padding: 30px 0;
+      }
+      section h2 {
+        font-size: clamp(22px, 3.4vw, 30px);
+      }
+      .n {
+        color: var(--gold);
+        margin-right: 8px;
+      }
+      .q {
+        margin: 8px 0 14px;
+        max-width: 72ch;
+      }
+      .why {
+        color: var(--mut);
+        max-width: 72ch;
+        margin: 0 0 14px;
+      }
+      .mock {
+        display: flex;
+        gap: 14px;
+        flex-wrap: wrap;
+        margin: 6px 0 18px;
+      }
+      figure {
+        margin: 0;
+        flex: 1 1 280px;
+        background: var(--sky);
+        border-radius: 10px;
+        padding: 12px;
+        color: #f2e6d2;
+      }
+      figcaption {
+        font: 500 15px 'Pixelify Sans';
+        margin-bottom: 8px;
+        color: #ffe2a0;
+      }
+      figure.bad figcaption {
+        color: #ffb0a4;
+      }
+      .b {
+        display: grid;
+        gap: 3px;
+        grid-template-columns: repeat(var(--c), minmax(0, 1fr));
+        background: #0f0a07;
+        padding: 3px;
+        border-radius: 4px;
+      }
+      .r {
+        background: var(--wood);
+        border-radius: 3px;
+        min-height: 44px;
+        padding: 4px 5px;
+        font-size: 13px;
+        line-height: 1.15;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .r small {
+        opacity: 0.75;
+        font-size: 12px;
+      }
+      .r.e {
+        background: #1d1410;
+        border: 1px dashed #4a3626;
+      }
+      .r.g {
+        background: color-mix(in srgb, var(--lime) 22%, #1d1410);
+        border: 2px dashed var(--lime);
+        color: #dff5c8;
+      }
+      .r.x {
+        background: color-mix(in srgb, var(--red) 25%, #1d1410);
+        border: 2px dashed var(--red);
+        color: #ffd3cb;
+      }
+      .r.h {
+        outline: 2px solid var(--gold);
+        outline-offset: -2px;
+      }
+      .r.t {
+        grid-row: span 2;
+      }
+      .tray {
+        margin-top: 8px;
+        background: #2a1b10;
+        border: 2px solid #6b4a2f;
+        border-radius: 8px;
+        padding: 6px;
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        flex-wrap: wrap;
+        font-size: 13px;
+      }
+      .tray b {
+        font: 500 13px 'Pixelify Sans';
+        color: #ffe2a0;
+        margin-right: 4px;
+      }
+      .chip {
+        background: var(--wood);
+        border-radius: 4px;
+        padding: 4px 8px;
+        border: 1px solid #8a6440;
+      }
+      .bar {
+        margin-top: 8px;
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        font-size: 13px;
+      }
+      .btn {
+        background: #6b4a2f;
+        border: 1px solid #9a7250;
+        border-radius: 5px;
+        padding: 5px 9px;
+        color: #f6e7c8;
+      }
+      .btn.gold {
+        background: var(--gold);
+        color: #2a1b10;
+        border-color: var(--gold);
+        font-weight: 700;
+      }
+      .btn.off {
+        opacity: 0.45;
+      }
+      .note {
+        font-size: 13px;
+        color: #e2cfae;
+        margin-top: 6px;
+      }
+      .list {
+        display: grid;
+        gap: 4px;
+        font-size: 13px;
+      }
+      .row {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        background: #2a1b10;
+        border-radius: 4px;
+        padding: 5px 8px;
+      }
+      .row.off {
+        opacity: 0.5;
+      }
+      .tag {
+        font: 500 11px 'Pixelify Sans';
+        border-radius: 3px;
+        padding: 1px 5px;
+        margin-left: 6px;
+        vertical-align: 1px;
+      }
+      .tag.u {
+        background: #7a5cc0;
+      }
+      .tag.n {
+        background: #3f7a8c;
+      }
+      .tag.f {
+        background: #4f7a2f;
+      }
+      .strip {
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        padding-bottom: 4px;
+      }
+      .cardm {
+        flex: 0 0 92px;
+        background: #2a1b10;
+        border: 1px solid #6b4a2f;
+        border-radius: 6px;
+        padding: 6px;
+        font-size: 12px;
+        line-height: 1.2;
+      }
+      .cardm b {
+        display: block;
+        font-size: 13px;
+      }
+      .cardm .tag {
+        margin-left: 0;
+      }
+      .arrow {
+        align-self: center;
+        font: 700 22px 'Pixelify Sans';
+        color: var(--gold);
+        flex: 0 0 auto;
+      }
+      .opts {
+        display: grid;
+        gap: 8px;
+        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      }
+      .opt {
+        all: unset;
+        box-sizing: border-box;
+        cursor: pointer;
+        background: var(--card);
+        border: 2px solid var(--line);
+        border-radius: 10px;
+        padding: 12px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-height: 44px;
+      }
+      .opt:focus-visible {
+        outline: 3px solid var(--gold);
+        outline-offset: 2px;
+      }
+      .opt b {
+        font-size: 17px;
+      }
+      .opt span {
+        color: var(--mut);
+        font-size: 15px;
+      }
+      .opt .rec {
+        align-self: flex-start;
+        font: 500 12px 'Pixelify Sans';
+        background: var(--gold);
+        color: #2a1b10;
+        border-radius: 3px;
+        padding: 1px 6px;
+      }
+      .opt[aria-pressed='true'] {
+        border-color: var(--gold);
+        background: color-mix(in srgb, var(--gold) 16%, var(--card));
+      }
+      .opt[aria-pressed='true'] b::before {
+        content: '✓ ';
+        color: var(--gold);
+      }
+      .mine {
+        margin-top: 12px;
+        display: grid;
+        gap: 6px;
+      }
+      .mine label {
+        font-size: 15px;
+        color: var(--mut);
+      }
+      textarea {
+        font:
+          16px/1.4 'Alegreya Sans',
+          sans-serif;
+        background: var(--card);
+        color: var(--ink);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 8px 10px;
+        min-height: 56px;
+        width: 100%;
+        resize: vertical;
+      }
+      textarea:focus-visible {
+        outline: 3px solid var(--gold);
+      }
+      .rec-line {
+        margin: 12px 0 0;
+        padding: 10px 12px;
+        border-left: 4px solid var(--gold);
+        background: var(--card);
+        border-radius: 0 8px 8px 0;
+        max-width: 80ch;
+      }
+      .state {
+        font-size: 14px;
+        color: var(--mut);
+        margin-top: 6px;
+      }
+      footer {
+        padding: 24px 16px 50px;
+      }
+      .copy {
+        all: unset;
+        cursor: pointer;
+        background: var(--gold);
+        color: #2a1b10;
+        font: 700 16px 'Pixelify Sans';
+        padding: 12px 18px;
+        border-radius: 8px;
+      }
+      .copy:focus-visible {
+        outline: 3px solid var(--ink);
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .opt {
+          transition:
+            border-color 0.15s,
+            background 0.15s;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="in">
+        <h1>Obras: decide por partes</h1>
+        <p>
+          Ocho preguntas para rehacer el modo obras. Cada una trae una maqueta del edificio en
+          corte, las opciones y la que recomiendo. Toca una opción y, si quieres, añade una nota: se
+          guarda sola y yo la leo luego.
+        </p>
+        <div class="prog" id="prog"></div>
+      </div>
+    </header>
+    <main><div class="in" id="qs"></div></main>
+    <footer>
+      <div class="in">
+        <p class="state" id="where">Cargando lo guardado…</p>
+        <button class="copy" id="copy">Copiar mis respuestas</button>
+        <p class="state" id="copied"></p>
+      </div>
+    </footer>
 
-<script>
-{
-// ---------- Maquetas ----------
-// Una planta: lista de celdas [nombre, nota, clase, ancho].
-const R = (n, s = '', c = '', w = 1) => ({ n, s, c, w });
-const E = (c = 'e', n = '', s = '') => R(n, s, c);
-const building = (cols, floors) =>
-  `<div class="b" style="--c:${cols}">` +
-  floors.map(f => f.map(x => `<div class="r ${x.c}" style="grid-column:span ${x.w}${x.tall ? ';grid-row:span 2' : ''}">${x.n}${x.s ? `<small>${x.s}</small>` : ''}</div>`).join('')).join('') +
-  '</div>';
-const fig = (cap, body, bad) => `<figure class="${bad ? 'bad' : ''}"><figcaption>${cap}</figcaption>${body}</figure>`;
-const arrow = '<div class="arrow">→</div>';
-const tray = items => `<div class="tray"><b>Cajón</b>${items.length ? items.map(i => `<span class="chip">${i}</span>`).join('') : '<span style="opacity:.6">vacío</span>'}</div>`;
-const bar = (pay, why) => `<div class="bar"><span class="btn">Deshacer</span><span class="btn gold ${why ? 'off' : ''}">Pagar ${pay}</span></div>${why ? `<div class="note">${why}</div>` : ''}`;
+    <script>
+      {
+        // ---------- Maquetas ----------
+        // Una planta: lista de celdas [nombre, nota, clase, ancho].
+        const R = (n, s = '', c = '', w = 1) => ({ n, s, c, w });
+        const E = (c = 'e', n = '', s = '') => R(n, s, c);
+        const building = (cols, floors) =>
+          `<div class="b" style="--c:${cols}">` +
+          floors
+            .map((f) =>
+              f
+                .map(
+                  (x) =>
+                    `<div class="r ${x.c}" style="grid-column:span ${x.w}${x.tall ? ';grid-row:span 2' : ''}">${x.n}${x.s ? `<small>${x.s}</small>` : ''}</div>`,
+                )
+                .join(''),
+            )
+            .join('') +
+          '</div>';
+        const fig = (cap, body, bad) =>
+          `<figure class="${bad ? 'bad' : ''}"><figcaption>${cap}</figcaption>${body}</figure>`;
+        const arrow = '<div class="arrow">→</div>';
+        const tray = (items) =>
+          `<div class="tray"><b>Cajón</b>${items.length ? items.map((i) => `<span class="chip">${i}</span>`).join('') : '<span style="opacity:.6">vacío</span>'}</div>`;
+        const bar = (pay, why) =>
+          `<div class="bar"><span class="btn">Deshacer</span><span class="btn gold ${why ? 'off' : ''}">Pagar ${pay}</span></div>${why ? `<div class="note">${why}</div>` : ''}`;
 
-const salonAlto = { n: 'Salón', s: 'doble altura', c: 'h', w: 2, tall: true };
+        const salonAlto = { n: 'Salón', s: 'doble altura', c: 'h', w: 2, tall: true };
 
-const MOCKS = {
-  catalogo:
-    fig('Hoy: todo en una lista que tapa media pantalla',
-      `<div class="list">
+        const MOCKS = {
+          catalogo:
+            fig(
+              'Hoy: todo en una lista que tapa media pantalla',
+              `<div class="list">
         <div class="row"><span>Cocina</span><span>100</span></div>
         <div class="row"><span>Dormitorio</span><span>80</span></div>
         <div class="row off"><span>Ampliar capilla<br><small>Primero hay que arreglarla</small></span><span>cerrado</span></div>
         <div class="row off"><span>Ampliar recibidor<br><small>Recibidor: no crece tanto</small></span><span>cerrado</span></div>
         <div class="row off"><span>Ampliar salón<br><small>Ahí ya hay otra sala</small></span><span>cerrado</span></div>
         <div class="row off"><span>Ampliar torre del vigía</span><span>cerrado</span></div>
-      </div><div class="note">No se sabe cuál es única, cuántas tienes ni qué aporta otra.</div>`, true) +
-    fig('Propuesta: tira baja con lo que es cada una',
-      `<div class="strip">
+      </div><div class="note">No se sabe cuál es única, cuántas tienes ni qué aporta otra.</div>`,
+              true,
+            ) +
+            fig(
+              'Propuesta: tira baja con lo que es cada una',
+              `<div class="strip">
         <div class="cardm"><b>Cocina</b>100<br><span class="tag n">Tienes 1</span><br>+8 raciones/día</div>
         <div class="cardm"><b>Dormitorio</b>80<br><span class="tag n">Tienes 1</span><br>+2 camas</div>
         <div class="cardm"><b>Biblioteca</b>150<br><span class="tag f">Nueva</span><br>Entrena Mente</div>
         <div class="cardm"><b>Sastrería</b>160<br><span class="tag u">Única</span><br>Rango plata</div>
       </div>
-      <div class="note">Las únicas que ya tienes no salen: se amplían desde su tarjeta. La escena queda a la vista.</div>`),
+      <div class="note">Las únicas que ya tienes no salen: se amplían desde su tarjeta. La escena queda a la vista.</div>`,
+            ),
 
-  cajon:
-    fig('Con el cajón: sacas, recolocas y pagas cuando cuadra',
-      building(4, [
-        [E(), E('g', '+ aquí'), E('g', '+ aquí'), E()],
-        [R('Enfermería'), E('e', '', 'libre'), E('e'), R('Capilla')],
-        [R('Recibidor'), R('Salón', '', '', 2), R('Cocina')],
-      ]) + tray(['Dormitorio · Nv 1 · 2 huecos']) + bar(300, 'Coloca o tira lo que hay en el cajón para poder pagar.')),
+          cajon: fig(
+            'Con el cajón: sacas, recolocas y pagas cuando cuadra',
+            building(4, [
+              [E(), E('g', '+ aquí'), E('g', '+ aquí'), E()],
+              [R('Enfermería'), E('e', '', 'libre'), E('e'), R('Capilla')],
+              [R('Recibidor'), R('Salón', '', '', 2), R('Cocina')],
+            ]) +
+              tray(['Dormitorio · Nv 1 · 2 huecos']) +
+              bar(300, 'Coloca o tira lo que hay en el cajón para poder pagar.'),
+          ),
 
-  empujar:
-    fig('1 · Tocas «+» encima del salón',
-      building(4, [
-        [R('Enfermería'), { n: '+ Ampliar salón · 300', s: 'el dormitorio va al cajón', c: 'g', w: 2 }, R('Capilla')],
-        [R('Recibidor'), R('Salón', 'Nv 1', '', 2), R('Cocina')],
-      ])) +
-    arrow +
-    fig('2 · El salón sube; el dormitorio, al cajón',
-      building(4, [
-        [R('Enfermería'), salonAlto, R('Capilla')],
-        [R('Recibidor'), R('Cocina')],
-      ]) + tray(['Dormitorio · 2 huecos'])) +
-    arrow +
-    fig('3 · Lo arrastras a su sitio nuevo',
-      building(4, [
-        [E(), { n: 'Dormitorio', s: 'aquí', c: 'g', w: 2 }, E()],
-        [R('Enfermería'), salonAlto, R('Capilla')],
-        [R('Recibidor'), R('Cocina')],
-      ]) + tray([]) + bar(300)),
+          empujar:
+            fig(
+              '1 · Tocas «+» encima del salón',
+              building(4, [
+                [
+                  R('Enfermería'),
+                  { n: '+ Ampliar salón · 300', s: 'el dormitorio va al cajón', c: 'g', w: 2 },
+                  R('Capilla'),
+                ],
+                [R('Recibidor'), R('Salón', 'Nv 1', '', 2), R('Cocina')],
+              ]),
+            ) +
+            arrow +
+            fig(
+              '2 · El salón sube; el dormitorio, al cajón',
+              building(4, [
+                [R('Enfermería'), salonAlto, R('Capilla')],
+                [R('Recibidor'), R('Cocina')],
+              ]) + tray(['Dormitorio · 2 huecos']),
+            ) +
+            arrow +
+            fig(
+              '3 · Lo arrastras a su sitio nuevo',
+              building(4, [
+                [E(), { n: 'Dormitorio', s: 'aquí', c: 'g', w: 2 }, E()],
+                [R('Enfermería'), salonAlto, R('Capilla')],
+                [R('Recibidor'), R('Cocina')],
+              ]) +
+                tray([]) +
+                bar(300),
+            ),
 
-  hoyEmpujar:
-    fig('Hoy: tachado y a buscarse la vida',
-      building(4, [
-        [R('Enfermería'), { n: 'Dormitorio', s: '', c: 'x', w: 2 }, R('Capilla')],
-        [R('Recibidor'), R('Salón', '', '', 2), R('Cocina')],
-      ]) + '<div class="note">«Ahí está el dormitorio». Hay que moverlo a un hueco libre de 2 de ancho (casi nunca hay) o tirarlo y perder la mitad.</div>', true),
+          hoyEmpujar: fig(
+            'Hoy: tachado y a buscarse la vida',
+            building(4, [
+              [R('Enfermería'), { n: 'Dormitorio', s: '', c: 'x', w: 2 }, R('Capilla')],
+              [R('Recibidor'), R('Salón', '', '', 2), R('Cocina')],
+            ]) +
+              '<div class="note">«Ahí está el dormitorio». Hay que moverlo a un hueco libre de 2 de ancho (casi nunca hay) o tirarlo y perder la mitad.</div>',
+            true,
+          ),
 
-  cambiar:
-    fig('Soltar una sala encima de otra del mismo tamaño',
-      building(3, [
-        [R('Cocina', 'la arrastras', 'h'), R('Bodega'), R('Despensa')],
-      ])) + arrow +
-    fig('Se cambian de sitio (una mudanza cada una)',
-      building(3, [
-        [R('Bodega'), R('Cocina', 'aquí', 'g'), R('Despensa')],
-      ]) + '<div class="note">Si no son del mismo tamaño, la de debajo va al cajón.</div>'),
+          cambiar:
+            fig(
+              'Soltar una sala encima de otra del mismo tamaño',
+              building(3, [[R('Cocina', 'la arrastras', 'h'), R('Bodega'), R('Despensa')]]),
+            ) +
+            arrow +
+            fig(
+              'Se cambian de sitio (una mudanza cada una)',
+              building(3, [[R('Bodega'), R('Cocina', 'aquí', 'g'), R('Despensa')]]) +
+                '<div class="note">Si no son del mismo tamaño, la de debajo va al cajón.</div>',
+            ),
 
-  fundir:
-    fig('Hoy: depende del nivel de la de al lado',
-      building(3, [[R('Cocina', 'Nv 2'), R('Cocina', 'Nv 1 · nueva'), E()]]) +
-      '<div class="note">Junto a una de nivel 1 se juntan; junto a una de nivel 2 sale otra aparte pegada.</div>', true) +
-    fig('Propuesta: siempre se junta',
-      building(3, [[{ n: 'Cocina', s: 'Nv 2 · 2 huecos', c: 'h', w: 2 }, E()]]) +
-      '<div class="note">La casilla lo dice antes: «Ampliar cocina · 180 (sube a Nv 2)».</div>'),
+          fundir:
+            fig(
+              'Hoy: depende del nivel de la de al lado',
+              building(3, [[R('Cocina', 'Nv 2'), R('Cocina', 'Nv 1 · nueva'), E()]]) +
+                '<div class="note">Junto a una de nivel 1 se juntan; junto a una de nivel 2 sale otra aparte pegada.</div>',
+              true,
+            ) +
+            fig(
+              'Propuesta: siempre se junta',
+              building(3, [[{ n: 'Cocina', s: 'Nv 2 · 2 huecos', c: 'h', w: 2 }, E()]]) +
+                '<div class="note">La casilla lo dice antes: «Ampliar cocina · 180 (sube a Nv 2)».</div>',
+            ),
 
-  apoyos:
-    fig('Sacas la cocina y la enfermería queda en el aire',
-      building(4, [
-        [E(), E(), E(), { n: 'Enfermería', s: 'Sin apoyo', c: 'x' }],
-        [R('Recibidor'), R('Salón', '', '', 2), E('e', '', 'vacío')],
-      ]) +
-      '<div class="bar"><span class="btn">Al cajón</span><span class="btn gold off">Pagar</span></div><div class="note">«La enfermería se queda sin apoyo»: marcada en rojo, con un toque para llevarla al cajón.</div>'),
+          apoyos: fig(
+            'Sacas la cocina y la enfermería queda en el aire',
+            building(4, [
+              [E(), E(), E(), { n: 'Enfermería', s: 'Sin apoyo', c: 'x' }],
+              [R('Recibidor'), R('Salón', '', '', 2), E('e', '', 'vacío')],
+            ]) +
+              '<div class="bar"><span class="btn">Al cajón</span><span class="btn gold off">Pagar</span></div><div class="note">«La enfermería se queda sin apoyo»: marcada en rojo, con un toque para llevarla al cajón.</div>',
+          ),
 
-  tarjeta:
-    fig('La tarjeta de la sala, con todo',
-      `<div style="background:#2a1b10;border:1px solid #6b4a2f;border-radius:8px;padding:10px">
+          tarjeta: fig(
+            'La tarjeta de la sala, con todo',
+            `<div style="background:#2a1b10;border:1px solid #6b4a2f;border-radius:8px;padding:10px">
         <b style="font-family:'Pixelify Sans'">Cocina · nivel 2 · 2 huecos</b>
         <div class="bar"><span class="btn gold">Mejorar · 220</span><span class="btn">Ampliar</span><span class="btn">Mover</span><span class="btn">Al cajón</span><span class="btn">Encoger · +60</span><span class="btn">Tirar · +150</span></div>
-      </div>`),
-};
+      </div>`,
+          ),
+        };
 
-// ---------- Preguntas ----------
-const Q = [
-  { id: 'cajon', t: 'El cajón', q: 'Una bandeja abajo, en obras, donde dejar salas sacadas (gratis y sin perder nivel) y desde donde arrastrarlas de vuelta. Pagar espera a que esté vacío.',
-    mocks: ['cajon'],
-    o: [
-      ['si_todas', 'Sí, también las obligatorias', 'Salón, tesoro y recibidor también van al cajón. Sustituye al «Quitar» de ahora.'],
-      ['si_menos', 'Sí, menos las obligatorias', 'Esas solo se mueven; no se pueden guardar.'],
-      ['boton', 'Solo un botón «Guardar»', 'Sin bandeja: se guardan en una lista y se colocan desde la hoja.'],
-      ['no', 'No', 'Seguir moviendo a huecos libres.'],
-    ], rec: 'si_todas',
-    r: 'Sí, también las obligatorias: es justo lo que hace falta para reordenar la taberna del tío sin huecos libres, y el borrador ya deja la casa a medias mientras no pagas.' },
-  { id: 'empujar', t: 'Ampliar empujando lo que estorba', q: 'La casilla «+» sobre una sala ocupada deja de salir tachada: amplía y manda lo que estorba al cajón. El salón a doble altura queda en dos toques.',
-    mocks: ['hoyEmpujar', 'empujar'],
-    o: [
-      ['si', 'Sí', 'Lo que estorba va al cajón; la casilla lo avisa antes de tocar.'],
-      ['preguntar', 'Sí, pero preguntando', 'Un «¿Mandar el dormitorio al cajón?» antes de hacerlo.'],
-      ['no', 'No', 'Sigue tachada.'],
-    ], rec: 'si',
-    r: 'Sí, sin pregunta: la casilla ya dice «el dormitorio va al cajón» y todo se deshace con Deshacer o saliendo sin pagar.' },
-  { id: 'cambiar', t: 'Cambiar dos salas de sitio', q: 'Al soltar una sala que arrastras sobre otra del mismo tamaño, se cambian de sitio.',
-    mocks: ['cambiar'],
-    o: [
-      ['si', 'Sí', 'Y si no son del mismo tamaño, la de debajo va al cajón.'],
-      ['solo_igual', 'Solo si son del mismo tamaño', 'Si no, no se puede soltar ahí.'],
-      ['no', 'No', 'Solo a huecos libres (o con el cajón).'],
-    ], rec: 'si',
-    r: 'Sí: con el cajón ya existe, cuesta poco y quita el baile de «mover A a un hueco, B a su sitio, A al de B».' },
-  { id: 'topes', t: 'Salas repetibles: ¿cuántas?', q: 'Diez salas se pueden repetir sin tope (cocina, bodega, dormitorio, despensa, almacén, entrenamientos…). ¿Les ponemos máximo?',
-    mocks: ['catalogo'],
-    o: [
-      ['aporta', 'Sin tope, diciendo lo que aporta', 'Cada tarjeta: «Tienes 2» y «+8 raciones/día». El tope es el sitio.'],
-      ['rango', 'Tope por rango', 'Por ejemplo 2 / 3 / 4 cocinas según el rango del gremio.'],
-      ['libre', 'Sin tope, como ahora', 'Solo añadir «Tienes N».'],
-    ], rec: 'aporta',
-    r: 'Sin tope, diciendo lo que aporta: el solar ya limita, y saber qué da la siguiente quita el «poner de más» sin inventar reglas nuevas que haya que explicar.' },
-  { id: 'fundir', t: 'Juntar salas iguales', q: 'Hoy una sala nueva junto a otra igual se junta solo si la otra es de nivel 1. ¿Siempre?',
-    mocks: ['fundir'],
-    o: [
-      ['siempre', 'Siempre, pagando la diferencia', 'La parte nueva sube al nivel de la otra; la casilla dice el precio.'],
-      ['elegir', 'Preguntar: juntar o aparte', 'Un toque más cada vez.'],
-      ['igual', 'Como ahora', 'Solo si son del mismo nivel.'],
-    ], rec: 'siempre',
-    r: 'Siempre, pagando la diferencia: un mismo gesto da siempre lo mismo, y nunca quedan dos salas iguales pegadas sin juntar.' },
-  { id: 'apoyos', t: 'Salas que se quedan en el aire', q: 'Si sacas o mueves una sala y otra de encima pierde el apoyo, ¿qué pasa?',
-    mocks: ['apoyos'],
-    o: [
-      ['marcar_boton', 'Se marcan en rojo, con «Al cajón»', 'Dice cuáles y por qué, y un toque las guarda.'],
-      ['caen', 'Caen solas al cajón', 'Más cómodo, pero pueden «desaparecer» sin que se entienda.'],
-      ['marcar', 'Solo marcarlas', 'El jugador lo arregla a mano.'],
-    ], rec: 'marcar_boton',
-    r: 'Marcarlas en rojo con «Al cajón»: se entiende qué ha pasado y se arregla en un toque.' },
-  { id: 'recibidor', t: 'El recibidor: ¿uno o dos?', q: 'El código deja uno (en la esquina, fijo); el plan viejo decía «hasta dos».',
-    mocks: [],
-    o: [
-      ['uno', 'Uno', 'La puerta es una. Fuera de la hoja de obras.'],
-      ['dos', 'Hasta dos', 'Una segunda puerta: más guardias, pero los asaltos y el paso se complican.'],
-    ], rec: 'uno',
-    r: 'Uno: la puerta es una y los asaltos ya cuentan con ello. Sale de la hoja (hoy aparece como «Ampliar recibidor», que no se puede).' },
-  { id: 'tarjeta', t: 'Tarjeta de sala, encoger y la hoja en tira', q: 'Una sola tarjeta con todo (incluido «Ampliar», que hoy no está) y la opción de encoger una sala ancha. En el móvil, la hoja como tira baja de tarjetas.',
-    mocks: ['tarjeta'],
-    o: [
-      ['todo', 'Todo: tarjeta, encoger y tira', ''],
-      ['sin_encoger', 'Tarjeta y tira, sin encoger', 'Encoger, más adelante.'],
-      ['solo_tarjeta', 'Solo la tarjeta', 'La hoja se queda como está.'],
-    ], rec: 'todo',
-    r: 'Todo: la tarjeta completa da una sola forma de ampliar, y la tira deja ver la escena donde hay que tocar. Encoger es poco trabajo una vez está el cajón.' },
-];
+        // ---------- Preguntas ----------
+        const Q = [
+          {
+            id: 'cajon',
+            t: 'El cajón',
+            q: 'Una bandeja abajo, en obras, donde dejar salas sacadas (gratis y sin perder nivel) y desde donde arrastrarlas de vuelta. Pagar espera a que esté vacío.',
+            mocks: ['cajon'],
+            o: [
+              [
+                'si_todas',
+                'Sí, también las obligatorias',
+                'Salón, tesoro y recibidor también van al cajón. Sustituye al «Quitar» de ahora.',
+              ],
+              [
+                'si_menos',
+                'Sí, menos las obligatorias',
+                'Esas solo se mueven; no se pueden guardar.',
+              ],
+              [
+                'boton',
+                'Solo un botón «Guardar»',
+                'Sin bandeja: se guardan en una lista y se colocan desde la hoja.',
+              ],
+              ['no', 'No', 'Seguir moviendo a huecos libres.'],
+            ],
+            rec: 'si_todas',
+            r: 'Sí, también las obligatorias: es justo lo que hace falta para reordenar la taberna del tío sin huecos libres, y el borrador ya deja la casa a medias mientras no pagas.',
+          },
+          {
+            id: 'empujar',
+            t: 'Ampliar empujando lo que estorba',
+            q: 'La casilla «+» sobre una sala ocupada deja de salir tachada: amplía y manda lo que estorba al cajón. El salón a doble altura queda en dos toques.',
+            mocks: ['hoyEmpujar', 'empujar'],
+            o: [
+              ['si', 'Sí', 'Lo que estorba va al cajón; la casilla lo avisa antes de tocar.'],
+              [
+                'preguntar',
+                'Sí, pero preguntando',
+                'Un «¿Mandar el dormitorio al cajón?» antes de hacerlo.',
+              ],
+              ['no', 'No', 'Sigue tachada.'],
+            ],
+            rec: 'si',
+            r: 'Sí, sin pregunta: la casilla ya dice «el dormitorio va al cajón» y todo se deshace con Deshacer o saliendo sin pagar.',
+          },
+          {
+            id: 'cambiar',
+            t: 'Cambiar dos salas de sitio',
+            q: 'Al soltar una sala que arrastras sobre otra del mismo tamaño, se cambian de sitio.',
+            mocks: ['cambiar'],
+            o: [
+              ['si', 'Sí', 'Y si no son del mismo tamaño, la de debajo va al cajón.'],
+              ['solo_igual', 'Solo si son del mismo tamaño', 'Si no, no se puede soltar ahí.'],
+              ['no', 'No', 'Solo a huecos libres (o con el cajón).'],
+            ],
+            rec: 'si',
+            r: 'Sí: con el cajón ya existe, cuesta poco y quita el baile de «mover A a un hueco, B a su sitio, A al de B».',
+          },
+          {
+            id: 'topes',
+            t: 'Salas repetibles: ¿cuántas?',
+            q: 'Diez salas se pueden repetir sin tope (cocina, bodega, dormitorio, despensa, almacén, entrenamientos…). ¿Les ponemos máximo?',
+            mocks: ['catalogo'],
+            o: [
+              [
+                'aporta',
+                'Sin tope, diciendo lo que aporta',
+                'Cada tarjeta: «Tienes 2» y «+8 raciones/día». El tope es el sitio.',
+              ],
+              [
+                'rango',
+                'Tope por rango',
+                'Por ejemplo 2 / 3 / 4 cocinas según el rango del gremio.',
+              ],
+              ['libre', 'Sin tope, como ahora', 'Solo añadir «Tienes N».'],
+            ],
+            rec: 'aporta',
+            r: 'Sin tope, diciendo lo que aporta: el solar ya limita, y saber qué da la siguiente quita el «poner de más» sin inventar reglas nuevas que haya que explicar.',
+          },
+          {
+            id: 'fundir',
+            t: 'Juntar salas iguales',
+            q: 'Hoy una sala nueva junto a otra igual se junta solo si la otra es de nivel 1. ¿Siempre?',
+            mocks: ['fundir'],
+            o: [
+              [
+                'siempre',
+                'Siempre, pagando la diferencia',
+                'La parte nueva sube al nivel de la otra; la casilla dice el precio.',
+              ],
+              ['elegir', 'Preguntar: juntar o aparte', 'Un toque más cada vez.'],
+              ['igual', 'Como ahora', 'Solo si son del mismo nivel.'],
+            ],
+            rec: 'siempre',
+            r: 'Siempre, pagando la diferencia: un mismo gesto da siempre lo mismo, y nunca quedan dos salas iguales pegadas sin juntar.',
+          },
+          {
+            id: 'apoyos',
+            t: 'Salas que se quedan en el aire',
+            q: 'Si sacas o mueves una sala y otra de encima pierde el apoyo, ¿qué pasa?',
+            mocks: ['apoyos'],
+            o: [
+              [
+                'marcar_boton',
+                'Se marcan en rojo, con «Al cajón»',
+                'Dice cuáles y por qué, y un toque las guarda.',
+              ],
+              [
+                'caen',
+                'Caen solas al cajón',
+                'Más cómodo, pero pueden «desaparecer» sin que se entienda.',
+              ],
+              ['marcar', 'Solo marcarlas', 'El jugador lo arregla a mano.'],
+            ],
+            rec: 'marcar_boton',
+            r: 'Marcarlas en rojo con «Al cajón»: se entiende qué ha pasado y se arregla en un toque.',
+          },
+          {
+            id: 'recibidor',
+            t: 'El recibidor: ¿uno o dos?',
+            q: 'El código deja uno (en la esquina, fijo); el plan viejo decía «hasta dos».',
+            mocks: [],
+            o: [
+              ['uno', 'Uno', 'La puerta es una. Fuera de la hoja de obras.'],
+              [
+                'dos',
+                'Hasta dos',
+                'Una segunda puerta: más guardias, pero los asaltos y el paso se complican.',
+              ],
+            ],
+            rec: 'uno',
+            r: 'Uno: la puerta es una y los asaltos ya cuentan con ello. Sale de la hoja (hoy aparece como «Ampliar recibidor», que no se puede).',
+          },
+          {
+            id: 'tarjeta',
+            t: 'Tarjeta de sala, encoger y la hoja en tira',
+            q: 'Una sola tarjeta con todo (incluido «Ampliar», que hoy no está) y la opción de encoger una sala ancha. En el móvil, la hoja como tira baja de tarjetas.',
+            mocks: ['tarjeta'],
+            o: [
+              ['todo', 'Todo: tarjeta, encoger y tira', ''],
+              ['sin_encoger', 'Tarjeta y tira, sin encoger', 'Encoger, más adelante.'],
+              ['solo_tarjeta', 'Solo la tarjeta', 'La hoja se queda como está.'],
+            ],
+            rec: 'todo',
+            r: 'Todo: la tarjeta completa da una sola forma de ampliar, y la tira deja ver la escena donde hay que tocar. Encoger es poco trabajo una vez está el cajón.',
+          },
+        ];
 
-// ---------- Pintar ----------
-const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const ans = {};
-const $ = id => document.getElementById(id);
-$('qs').innerHTML = Q.map((x, i) => `
+        // ---------- Pintar ----------
+        const esc = (s) =>
+          String(s).replace(
+            /[&<>"']/g,
+            (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+          );
+        const ans = {};
+        const $ = (id) => document.getElementById(id);
+        $('qs').innerHTML = Q.map(
+          (x, i) => `
 <section id="${x.id}">
   <h2><span class="n">${i + 1}</span>${x.t}</h2>
   <p class="q">${x.q}</p>
-  ${x.mocks.length ? `<div class="mock">${x.mocks.map(m => MOCKS[m]).join('')}</div>` : ''}
+  ${x.mocks.length ? `<div class="mock">${x.mocks.map((m) => MOCKS[m]).join('')}</div>` : ''}
   <div class="opts" role="group" aria-label="${x.t}">
     ${x.o.map(([k, b, s]) => `<button class="opt" data-q="${x.id}" data-k="${k}" aria-pressed="false">${k === x.rec ? '<span class="rec">Recomendada</span>' : ''}<b>${b}</b>${s ? `<span>${s}</span>` : ''}</button>`).join('')}
   </div>
   <p class="rec-line"><b>Mi recomendación:</b> ${x.r}</p>
   <div class="mine"><label for="nota-${x.id}">Nota (opcional)</label><textarea id="nota-${x.id}" data-q="${x.id}" placeholder="Matices, dudas o «otra cosa»…"></textarea></div>
   <p class="state" id="st-${x.id}"></p>
-</section>`).join('');
+</section>`,
+        ).join('');
 
-const paint = () => {
-  for (const b of document.querySelectorAll('.opt')) b.setAttribute('aria-pressed', String(ans[b.dataset.q]?.opcion === b.dataset.k));
-  for (const x of Q) {
-    const ta = $('nota-' + x.id);
-    if (document.activeElement !== ta && ans[x.id]?.nota !== undefined) ta.value = ans[x.id].nota;
-  }
-  $('prog').innerHTML = Q.map((x, i) => `<a href="#${x.id}" class="${ans[x.id]?.opcion ? 'ok' : ''}" aria-label="${esc(x.t)}">${i + 1}</a>`).join('') +
-    `<span>${Q.filter(x => ans[x.id]?.opcion).length} de ${Q.length} decididas</span>`;
-};
+        const paint = () => {
+          for (const b of document.querySelectorAll('.opt'))
+            b.setAttribute('aria-pressed', String(ans[b.dataset.q]?.opcion === b.dataset.k));
+          for (const x of Q) {
+            const ta = $('nota-' + x.id);
+            if (document.activeElement !== ta && ans[x.id]?.nota !== undefined)
+              ta.value = ans[x.id].nota;
+          }
+          $('prog').innerHTML =
+            Q.map(
+              (x, i) =>
+                `<a href="#${x.id}" class="${ans[x.id]?.opcion ? 'ok' : ''}" aria-label="${esc(x.t)}">${i + 1}</a>`,
+            ).join('') +
+            `<span>${Q.filter((x) => ans[x.id]?.opcion).length} de ${Q.length} decididas</span>`;
+        };
 
-// ---------- Guardar: en la base del artefacto (la leo yo) y, si no hay, en este navegador ----------
-let db = null;
-const LS = 'obras-decisiones';
-try { Object.assign(ans, JSON.parse(localStorage.getItem(LS) || '{}')); } catch {}
-paint();
-const local = () => { try { localStorage.setItem(LS, JSON.stringify(ans)); } catch {} };
-const timers = {};
-const save = (id) => {
-  local();
-  const st = $('st-' + id);
-  if (!db) { st.textContent = 'Guardado en este navegador.'; return; }
-  st.textContent = 'Guardando…';
-  clearTimeout(timers[id]);
-  timers[id] = setTimeout(() => {
-    db.doc('respuestas/' + id).set({ ...ans[id], cuando: new Date().toLocaleString('es-ES') })
-      .then(() => { st.textContent = 'Guardado.'; })
-      .catch(() => { st.textContent = 'No se ha podido guardar fuera; queda en este navegador. Usa «Copiar mis respuestas».'; });
-  }, 500);
-};
-document.addEventListener('click', e => {
-  const b = e.target.closest('.opt');
-  if (!b) return;
-  const id = b.dataset.q;
-  ans[id] = { ...ans[id], opcion: ans[id]?.opcion === b.dataset.k ? '' : b.dataset.k };
-  paint();
-  save(id);
-});
-document.addEventListener('input', e => {
-  const ta = e.target.closest('textarea[data-q]');
-  if (!ta) return;
-  const id = ta.dataset.q;
-  ans[id] = { ...ans[id], nota: ta.value };
-  save(id);
-});
+        // ---------- Guardar: en la base del artefacto (la leo yo) y, si no hay, en este navegador ----------
+        let db = null;
+        const LS = 'obras-decisiones';
+        try {
+          Object.assign(ans, JSON.parse(localStorage.getItem(LS) || '{}'));
+        } catch {}
+        paint();
+        const local = () => {
+          try {
+            localStorage.setItem(LS, JSON.stringify(ans));
+          } catch {}
+        };
+        const timers = {};
+        const save = (id) => {
+          local();
+          const st = $('st-' + id);
+          if (!db) {
+            st.textContent = 'Guardado en este navegador.';
+            return;
+          }
+          st.textContent = 'Guardando…';
+          clearTimeout(timers[id]);
+          timers[id] = setTimeout(() => {
+            db.doc('respuestas/' + id)
+              .set({ ...ans[id], cuando: new Date().toLocaleString('es-ES') })
+              .then(() => {
+                st.textContent = 'Guardado.';
+              })
+              .catch(() => {
+                st.textContent =
+                  'No se ha podido guardar fuera; queda en este navegador. Usa «Copiar mis respuestas».';
+              });
+          }, 500);
+        };
+        document.addEventListener('click', (e) => {
+          const b = e.target.closest('.opt');
+          if (!b) return;
+          const id = b.dataset.q;
+          ans[id] = { ...ans[id], opcion: ans[id]?.opcion === b.dataset.k ? '' : b.dataset.k };
+          paint();
+          save(id);
+        });
+        document.addEventListener('input', (e) => {
+          const ta = e.target.closest('textarea[data-q]');
+          if (!ta) return;
+          const id = ta.dataset.q;
+          ans[id] = { ...ans[id], nota: ta.value };
+          save(id);
+        });
 
-const text = () => Q.map((x, i) => {
-  const a = ans[x.id] || {};
-  const o = x.o.find(([k]) => k === a.opcion);
-  return `${i + 1}. ${x.t}: ${o ? o[1] : '(sin decidir)'}${a.nota ? ` — ${a.nota}` : ''}`;
-}).join('\n');
-$('copy').addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText(text()); $('copied').textContent = 'Copiado: pégalo en el chat si no se ha guardado.'; }
-  catch { $('copied').textContent = text(); }
-});
-addEventListener('claude:export', e => e.detail.setRows('#qs', Q.map(x => ({ Pregunta: x.t, Elección: x.o.find(([k]) => k === ans[x.id]?.opcion)?.[1] ?? '', Recomendada: x.o.find(([k]) => k === x.rec)[1], Nota: ans[x.id]?.nota ?? '' }))));
+        const text = () =>
+          Q.map((x, i) => {
+            const a = ans[x.id] || {};
+            const o = x.o.find(([k]) => k === a.opcion);
+            return `${i + 1}. ${x.t}: ${o ? o[1] : '(sin decidir)'}${a.nota ? ` — ${a.nota}` : ''}`;
+          }).join('\n');
+        $('copy').addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(text());
+            $('copied').textContent = 'Copiado: pégalo en el chat si no se ha guardado.';
+          } catch {
+            $('copied').textContent = text();
+          }
+        });
+        addEventListener('claude:export', (e) =>
+          e.detail.setRows(
+            '#qs',
+            Q.map((x) => ({
+              Pregunta: x.t,
+              Elección: x.o.find(([k]) => k === ans[x.id]?.opcion)?.[1] ?? '',
+              Recomendada: x.o.find(([k]) => k === x.rec)[1],
+              Nota: ans[x.id]?.nota ?? '',
+            })),
+          ),
+        );
 
-(async () => {
-  const timer = setTimeout(() => { $('where').textContent = 'Sin conexión con el guardado compartido: tus respuestas quedan en este navegador.'; }, 10000);
-  try {
-    db = await window.claude?.use?.('db');
-  } catch { db = null; }
-  if (!db) { clearTimeout(timer); $('where').textContent = 'Tus respuestas quedan en este navegador; usa «Copiar mis respuestas» y pégalas en el chat.'; return; }
-  try {
-    const snap = await db.collection('respuestas').get();
-    clearTimeout(timer);
-    for (const d of snap.docs) {
-      const v = d.data();
-      if (!ans[d.id]?.opcion && !ans[d.id]?.nota) ans[d.id] = { opcion: v.opcion ?? '', nota: v.nota ?? '' };
-      else if (!snap.metadata?.fromCache) ans[d.id] = { opcion: v.opcion ?? '', nota: v.nota ?? '' };
-    }
-    paint();
-    $('where').textContent = 'Se guarda solo al elegir: lo leo yo desde aquí.';
-  } catch {
-    clearTimeout(timer);
-    $('where').textContent = 'No se ha podido leer lo guardado; tus respuestas quedan en este navegador.';
-  }
-})();
-}
-</script>
-</body>
+        (async () => {
+          const timer = setTimeout(() => {
+            $('where').textContent =
+              'Sin conexión con el guardado compartido: tus respuestas quedan en este navegador.';
+          }, 10000);
+          try {
+            db = await window.claude?.use?.('db');
+          } catch {
+            db = null;
+          }
+          if (!db) {
+            clearTimeout(timer);
+            $('where').textContent =
+              'Tus respuestas quedan en este navegador; usa «Copiar mis respuestas» y pégalas en el chat.';
+            return;
+          }
+          try {
+            const snap = await db.collection('respuestas').get();
+            clearTimeout(timer);
+            for (const d of snap.docs) {
+              const v = d.data();
+              if (!ans[d.id]?.opcion && !ans[d.id]?.nota)
+                ans[d.id] = { opcion: v.opcion ?? '', nota: v.nota ?? '' };
+              else if (!snap.metadata?.fromCache)
+                ans[d.id] = { opcion: v.opcion ?? '', nota: v.nota ?? '' };
+            }
+            paint();
+            $('where').textContent = 'Se guarda solo al elegir: lo leo yo desde aquí.';
+          } catch {
+            clearTimeout(timer);
+            $('where').textContent =
+              'No se ha podido leer lo guardado; tus respuestas quedan en este navegador.';
+          }
+        })();
+      }
+    </script>
+  </body>
 </html>
