@@ -25,7 +25,7 @@ import { RumorMark } from './RumorMark';
 import { rumorRoom } from '../core/rumors';
 import { messengerRoom } from '../core/messenger';
 import { MessengerCard, MessengerMark } from './MessengerCard';
-import { canClose, canHire, customOf, newGame, reduce, type Action } from '../core/game';
+import { canClose, canHire, customOf, newGame, reduce, tryWorks, type Action } from '../core/game';
 import { hasUnlock } from '../core/goals';
 import type { UnlockId } from '../data/unlocks';
 import { assaultSetup, likelyStrength, newAssault, raidRoute, raidSeed } from '../core/assault';
@@ -136,7 +136,8 @@ import { BossFightViejo } from './BossFightViejo';
 import { ExpFightReplayViejo } from './ExpFightReplayViejo';
 import { RoomPanel, type RoomLink } from './panels/RoomPanel';
 import { ObrasPanel } from './panels/ObrasPanel';
-import { WorksBar } from './WorksBar';
+import { WorksBar, WorksDrawer } from './WorksBar';
+import { MINI } from './miniaturas';
 import { RoomMenu } from './RoomMenu';
 import { flyToStash } from './flyCard';
 import { roomRect } from '../world/rooms/layout';
@@ -717,7 +718,7 @@ export function App() {
       const s = scene.current;
       for (const r of rooms) {
         const at = s?.roomOnScreen(r.id);
-        if (at) flyToStash(at, ROOMS[r.type].name);
+        if (at) flyToStash(at, ROOMS[r.type].name, MINI[r.type]);
       }
     },
     carry: (r, x, y) => {
@@ -730,6 +731,22 @@ export function App() {
     targetAt: (x, y) => scene.current?.targetAtPage(x, y) ?? null,
   });
   const draft = works.planning ? works.view : null;
+  // Con un borrador guardado, la escena pinta su corte en un rato libre: al abrir obras ya está
+  // hecho (pintarlo al tocar el martillo congelaba el móvil más de un segundo).
+  useEffect(() => {
+    const steps = game.worksDraft as Action[] | undefined;
+    if (!steps?.length || works.planning) return;
+    const run = () => {
+      const d = tryWorks(gameRef.current, steps);
+      if (!('error' in d)) scene.current?.prewarm(sceneModel(d));
+    };
+    if (typeof requestIdleCallback !== 'function') {
+      const id = setTimeout(run, 1500);
+      return () => clearTimeout(id);
+    }
+    const id = requestIdleCallback(run, { timeout: 5000 });
+    return () => cancelIdleCallback(id);
+  }, [game.worksDraft, works.planning]);
   // Con el menú de Héroes abierto, se resaltan todos en la taberna para verlos bien.
   const spotHeroes = panel === 'heroes';
   const model = useMemo(
@@ -2198,6 +2215,7 @@ export function App() {
         {!panel && works.planning && (
           <WorksBar works={works} bare={obrasOn(game)} onMore={() => openPanel('gremio')} />
         )}
+        {!panel && works.planning && <WorksDrawer works={works} bare={obrasOn(game)} />}
         {!panel && !works.planning && cardRoom && scene.current && (
           <RoomCard
             scene={scene.current}
