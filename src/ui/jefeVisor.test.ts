@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { Combat, STEP, foeUnits, heroUnit, setupCombat } from '../core/combat';
+import { Combat, MAX_TIME, STEP, foeUnits, heroUnit, setupCombat } from '../core/combat';
 import { fightRoster } from '../core/chains';
 import { newGame } from '../core/game';
 import { setBeta } from '../core/motor/beta';
@@ -54,7 +54,7 @@ describe('los jefes pelean en el visor (T3.4)', () => {
         const v = new Visor(encuadreHueco(wide ? 1280 : 420, wide ? 540 : 620, wide ? 5 : 3, wide));
         let seen = 0;
         let ended = false;
-        for (let at = -2.6; at < 60; at += 0.25) {
+        for (let at = -2.6; at < MAX_TIME + 6; at += 0.25) {
           while (!c.result && c.t < at + 0.4) {
             c.tick();
             for (; seen < c.events.length; seen++) {

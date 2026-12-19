@@ -4,7 +4,7 @@ import type { FoeArt } from '../art/foes';
 import { generateLook, type HeroLook } from '../art/heroes/look';
 import { audio, type Sfx } from '../audio/audio';
 import { haptic } from '../platform/haptics';
-import { STEP, type CombatEvent, type Order } from '../core/combat';
+import { RITMO, STEP, type CombatEvent, type Order } from '../core/combat';
 import { engineFor, type CombatRun } from '../core/motor';
 import { isBeta } from '../core/motor/beta';
 import { alive } from '../core/fight';
@@ -322,7 +322,9 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
     sceneRef.current = { visor: null, k: 1, guion };
     // Con el motor nuevo (Beta, T2.3): el orden del primer golpe y quién pega al instante (Alerta).
     const first =
-      combat && engine && engine.version >= 2 ? ordenPrimerGolpe(combat.heroes()) : null;
+      combat && engine && engine.version >= 2
+        ? ordenPrimerGolpe(combat.heroes().map((u) => ({ id: u.id, cool: u.cool * RITMO })))
+        : null;
     const alertas = first?.alerta.map((id) => combat!.unit(id)!.name.split(' ')[0]!) ?? [];
     setAlerta(null);
     // El lienzo: a aumento entero, el mayor con el que caben todos en su sitio (cámara de jefe:

@@ -97,8 +97,8 @@ con maqueta antes.
 
 | #   | Tarea                                                                                                                                                                                                                                                          | Depende de |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| R1  | **Limpieza** (hecha, PR abierto). Formación automática (por la clase, hasta tener armas); el cuerpo a cuerpo se acerca y se queda; fuera tarjetas e intenciones, notas que paran, «Qué para qué», la formación a mano y la pausa (se queda solo en jefes con esbirros). | —          |
-| R2  | **Ritmo.** Golpes más pausados y más vida para todos; calibrar a 30–45 s y ~85 % con «Auto» en la pelea normal.                                                                                                                                                | R1         |
+| R1  | **Limpieza** (hecha). Formación automática (por la clase, hasta tener armas); el cuerpo a cuerpo se acerca y se queda; fuera tarjetas e intenciones, notas que paran, «Qué para qué», la formación a mano y la pausa (se queda solo en jefes con esbirros). | —          |
+| R2  | **Ritmo** (en curso). Golpes más pausados y más vida para todos; calibrar a 30–45 s y ~85 % con «Auto» en la pelea normal.                                                                                                                                                | R1         |
 | R3  | **Especiales y reacciones con color** (un solo sistema para héroes y enemigos): los movimientos de los enemigos pasan a especiales y las respuestas, a reacciones. Aviso corto en la escena, casilla «Auto» con el abanico de la Alerta, especial en cola. De serie, uno de cada por clase. | R2         |
 | R4  | **Jefes.** Suelo y a la medida; 2–4 especiales por jefe; calibrar a 60–90 s y ~60–70 % con «Auto».                                                                                                                                                              | R3         |
 
@@ -108,3 +108,15 @@ Para luego u otros agentes:
 - **Rasgos en el combate** (repaso y nuevos). Puede empezar ya como propuesta (solo docs).
 - **Armas:** ataque normal y línea de la formación por el arma. Tras R1.
 - **Multijugador:** sin «Auto», con la pausa de objetivos. Al final.
+
+## R2: el ritmo (hecho el primer paso)
+
+- **Reloj de la pelea ×1,6 (`RITMO`, `core/combat.ts`):** golpes, recargas, avisos y efectos van 1,6
+  veces más lentos; los viajes y la escena, en segundos de verdad. Un héroe pega cada ~2 s.
+- **Vida ×1,8 para todos (`VIDA`):** las curas, escudos y levantadas, que van por partes de la vida,
+  se dividen por lo mismo para que pesen igual frente al daño; el sobredaño (CB5) se cuenta como antes.
+- **Medida (`npm run ritmo`, trío G+C+M con el equipo de su nivel):** las peleas duran ×2,8 con casi el
+  mismo % de victorias. Encargo normal: 100 %, 26–33 s. Encargo ×1,5: 85–90 %, 38–46 s. Jefes de nv5:
+  31–49 s.
+- **Falta:** calibrar el % de la pelea normal (hoy 100 %); el asalto no cambia (va con su motor).
+

@@ -458,6 +458,11 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
    * Beta apagada; el resto de peleas de la v1 van a su copia congelada (`motor/v1/`).
    */
   protected rules = 2;
+  /**
+   * Por cuánto va multiplicada la vida de todos (R2, `VIDA` de `core/combat.ts`): lo que va por
+   * partes de la vida (curas, escudos, levantadas) se divide por esto, para que pese lo mismo.
+   */
+  protected vida = 1;
 
   /**
    * `orders`: las de una pelea ya jugada (se aplican en su paso). `auto`: sin jugador (las
@@ -936,7 +941,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
         break;
       case 'cura':
         for (const a of to) {
-          const amount = Math.round(a.max * m.power);
+          const amount = Math.round((a.max * m.power) / this.vida);
           const dealt = Math.min(a.max - a.hp, amount);
           a.hp = Math.min(a.max, a.hp + amount);
           this.emit({ kind: 'heal', from: u.id, to: a.id, amount, dealt });
@@ -946,7 +951,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
         // Si hay uno de los suyos caído, lo levanta (el mismo); si no, trae uno nuevo.
         const f = this.fallen(u);
         if (f) {
-          f.hp = Math.max(1, Math.round(f.max * m.power));
+          f.hp = Math.max(1, Math.round((f.max * m.power) / this.vida));
           f.over = undefined;
           f.target = undefined;
           this.emit({ kind: 'summon', from: u.id, to: f.id });
@@ -963,7 +968,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
         break;
       }
       case 'barrera':
-        u.barrier = Math.round(u.max * m.power);
+        u.barrier = Math.round((u.max * m.power) / this.vida);
         u.barrierLeft = m.lasts ?? 0;
         break;
       case 'huir':
@@ -1170,7 +1175,10 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
   /** Purificar levanta a un caído (una vez por pelea), con algo de vida. */
   private raise(u: U, f: U): void {
     u.raised = true;
-    const amount = Math.max(1, Math.round(f.max * RESPUESTA.raise * (u.mind ?? 1) * (u.care ?? 1)));
+    const amount = Math.max(
+      1,
+      Math.round((f.max * RESPUESTA.raise * (u.mind ?? 1) * (u.care ?? 1)) / this.vida),
+    );
     f.hp = Math.min(f.max, amount);
     f.over = undefined;
     f.poison = undefined;
@@ -1355,7 +1363,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     else if (id === 'curar') {
       const low = this.alliesOf(u).sort((a, b) => a.hp / a.max - b.hp / b.max)[0];
       if (low) {
-        const amount = Math.round(low.max * HEAL * mind * (u.care ?? 1));
+        const amount = Math.round((low.max * HEAL * mind * (u.care ?? 1)) / this.vida);
         const dealt = Math.min(low.max - low.hp, amount);
         low.hp = Math.min(low.max, low.hp + amount);
         this.emit({ kind: 'heal', from: u.id, to: low.id, amount, dealt });
@@ -1406,13 +1414,13 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       case 'barrera': {
         const low = this.alliesOf(u).sort((a, b) => a.hp / a.max - b.hp / b.max)[0];
         if (!low) return;
-        low.barrier = Math.round(low.max * (k.power ?? 0) * mind);
+        low.barrier = Math.round((low.max * (k.power ?? 0) * mind) / this.vida);
         low.barrierLeft = k.lasts ?? 6;
         return;
       }
       case 'bendicion':
         for (const a of this.alliesOf(u)) {
-          const amount = Math.round(a.max * (k.power ?? 0) * mind * (u.care ?? 1));
+          const amount = Math.round((a.max * (k.power ?? 0) * mind * (u.care ?? 1)) / this.vida);
           const dealt = Math.min(a.max - a.hp, amount);
           a.hp = Math.min(a.max, a.hp + amount);
           this.emit({ kind: 'heal', from: u.id, to: a.id, amount, dealt });

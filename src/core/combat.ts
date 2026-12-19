@@ -63,7 +63,19 @@ export {
 export { combatStats, heroUnit } from './ficha';
 
 /** Si nadie ha caído del todo en este tiempo, el grupo se retira (cuenta como perder). */
-export const MAX_TIME = 90;
+export const MAX_TIME = 180;
+
+/**
+ * R2 (`docs/combate-rumbo.md`): el ritmo de las peleas de este motor (solo con Beta; la v1 va a su
+ * copia). `RITMO`: el reloj de la pelea va así de lento (golpes, recargas, avisos y efectos; los
+ * pasos, el tiempo de verdad, son los mismos). `VIDA`: la vida de todos se multiplica por esto; las
+ * curas, escudos y levantadas, que van por partes de la vida, se dividen por lo mismo (pesan lo
+ * mismo frente al daño). Juntas, la pelea es la misma pero dura unas ×3.
+ */
+export const RITMO = 1.6;
+export const VIDA = 1.8;
+/** Segundos del reloj de la pelea a segundos de verdad (los viajes y la escena van en de verdad). */
+const real = (s: number) => s * RITMO;
 
 /** Las órdenes de la pelea contra un jefe (las comunes menos la de mover: no hay salas). */
 export type Order = Exclude<FightOrder, { kind: 'move' }>;
@@ -369,11 +381,17 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
    */
   constructor(setup: CombatSetup, orders: readonly Order[] = [], auto = true) {
     super(
-      setup.units.map((u) => ({ ...u })),
+      setup.units.map((u) => ({
+        ...u,
+        max: Math.round(u.max * VIDA),
+        hp: u.hp >= u.max ? Math.round(u.max * VIDA) : Math.round(u.hp * VIDA),
+      })),
       new Rng(setup.seed),
       orders,
       auto,
+      STEP / RITMO,
     );
+    this.vida = VIDA;
     this.filas = this.units.some((u) => u.row !== undefined);
     for (const u of this.units) u.target = this.defaultTarget(u);
   }
@@ -407,7 +425,9 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
     const hp = () => Object.fromEntries(hs.map((h) => [h.id, Math.max(0, h.hp) / h.max]));
     const over = () =>
       Object.fromEntries(
-        hs.filter((h) => !alive(h)).map((h) => [h.id, overOf(h.over ?? 0, h.max)] as const),
+        hs
+          .filter((h) => !alive(h))
+          .map((h) => [h.id, overOf((h.over ?? 0) * VIDA, h.max)] as const),
       );
     const end = (won: boolean) =>
       (this.result = { won, downed, steps: this.step, hp: hp(), over: over() });
@@ -458,7 +478,7 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
   /** Quien sale, pega y vuelve: lo mayor entre su ritmo y el viaje (R1). */
   protected override pace(u: Unit): number {
     if (!this.filas || !cuerpoACuerpo(u) || u.trip === undefined) return u.every;
-    return ritmoConViaje(u.every, u.trip);
+    return ritmoConViaje(u.every, u.trip / RITMO);
   }
 
   protected override act(u: Unit): void {
@@ -495,7 +515,7 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
     u.away = Infinity;
     u.trip = 0;
     // No pega antes de llegar.
-    if (!carga && u.cool < go) u.cool = go;
+    if (!carga && real(u.cool) < go) u.cool = go / RITMO;
     this.emit({
       kind: 'trip',
       from: u.id,
@@ -528,21 +548,21 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
       if (to && alive(to) && i.left <= ida(de, this.linea(to), true) + 1e-6) {
         this.cargando.add(u.id);
         const back = ida(de, this.linea(to));
-        u.away = Math.max(u.away ?? 0, i.left + GOLPE + back);
-        this.emit({ kind: 'trip', from: u.id, to: to.id, go: i.left, back, charge: true });
+        u.away = Math.max(u.away ?? 0, real(i.left) + GOLPE + back);
+        this.emit({ kind: 'trip', from: u.id, to: to.id, go: real(i.left), back, charge: true });
       }
     }
-    if (this.enCamino.has(u.id) || u.cool > ida(de, 1) + 1e-6) return;
+    if (this.enCamino.has(u.id) || real(u.cool) > ida(de, 1) + 1e-6) return;
     const to = this.targetOf(u);
     if (!to) return;
     const go = ida(de, this.linea(to));
-    if (u.cool > go + 1e-6) return;
+    if (real(u.cool) > go + 1e-6) return;
     this.enCamino.add(u.id);
     // No pega antes de llegar (el primer golpe, si iba a ser enseguida).
-    if (u.cool < go) u.cool = go;
+    if (real(u.cool) < go) u.cool = go / RITMO;
     u.trip = go;
-    u.away = Math.max(u.away ?? 0, u.cool + GOLPE + go);
-    this.emit({ kind: 'trip', from: u.id, to: to.id, go: u.cool, back: go });
+    u.away = Math.max(u.away ?? 0, real(u.cool) + GOLPE + go);
+    this.emit({ kind: 'trip', from: u.id, to: to.id, go: real(u.cool), back: go });
   }
 
   /**
