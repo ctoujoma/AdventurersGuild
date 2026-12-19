@@ -207,3 +207,22 @@ balcón, y el arte de la hoja (miniaturas sacadas de la escena, icono o ilustrac
   fotograma, por el humo) se suben enteros a la GPU **dentro y fuera** de obras; en reposo el
   modo obras no va más lento que fuera (aquí, sin GPU de verdad). Si en el móvil sigue lento,
   pedir las cifras del medidor y el aparato.
+- [x] **Núcleo** (19 dic). El cajón: `Building.stash` (solo en el borrador; no se paga con algo
+  dentro), acción `stash`; se saca con `move` y se tira con `demolish`. Ampliar empuja al cajón lo
+  que estorba (`planExtend`); soltar sobre una sala del mismo tamaño las cambia y, si no, la de
+  debajo va al cajón (`planMove`); volver a su sitio de antes no paga mudanza. Encoger: acción
+  `shrink` (`planShrink`). Apoyos: `unsupported()`; en el borrador lo de alrededor puede quedar
+  en el aire (lo que se pone, no) y se avisa al pagar (`obras.sin_apoyo`). Las que no pueden
+  faltar no se tiran: van al cajón. Únicas: cocina y bodega; los veteranos se repiten; la regla
+  se mira al construir (`planBuild`), así las partidas con dos cocinas siguen valiendo. La gente
+  de una sala del cajón sigue siendo suya (`tidyJobs`). Tests en `src/core/cajon.test.ts`.
+- [x] **Interfaz mínima** para que no quede a medias: el cajón en el pie del modo obras (tocar
+  para colocar, papelera para tirar), «Al cajón» en la tarjeta de sala y las casillas que dicen
+  lo que pasa («Cambiar con…», «Ampliar salón (dormitorio, al cajón)»).
+- Cocina única, a ojo: la simulación solo cubre la deuda (28 días). Con 3 huecos a nivel 3 y 6
+  cocineros de Maña 4 (oficio ×1,5) salen unas 108 raciones al día; el consumo con 30 héroes, 10
+  trabajadores y unos 30 visitantes ronda 70. Mirarlo en partidas largas.
+- **Siguiente (interfaz):** tarjeta completa (Ampliar, Encoger), tira con miniaturas, cajón con
+  arrastre y la tarjetita que vuela, salas sin apoyo en rojo con «Al cajón», y el menú de la sala
+  no debe tapar la casilla «+» de encima (ahora la tapa).
+

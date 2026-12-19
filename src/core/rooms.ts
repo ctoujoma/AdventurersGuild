@@ -224,7 +224,15 @@ export const MUST = (Object.keys(ROOMS) as RoomType[]).filter((t) => ROOMS[t].ke
  * del borrador: se quitan devolviendo todo y se mueven gratis), las que ya se han movido en él
  * (la mudanza se paga una vez) y los tramos de escalera que ya estaban.
  */
-let draft: { base: Set<string>; moved: Set<string>; flights: Set<string> } | null = null;
+let draft: {
+  base: Set<string>;
+  moved: Set<string>;
+  flights: Set<string>;
+  /** Dónde estaba cada sala al empezar (volver a ponerla ahí no es mudanza). */
+  home: Map<string, string>;
+  /** Huecos de cada sala al empezar (encoger lo ampliado en el borrador lo devuelve todo). */
+  size: Map<string, number>;
+} | null = null;
 const isFresh = (id: string) => !!draft && !draft.base.has(id);
 
 /** Hace `fn` como borrador de obras sobre la taberna `base`, dejando la casa a medias. */
@@ -234,6 +242,8 @@ export function drafting<T>(base: Building, fn: () => T): T {
     base: new Set(base.rooms.map((r) => r.id)),
     moved: new Set(),
     flights: new Set(base.stairs.map((x) => key(x.at, x.floor))),
+    home: new Map(base.rooms.map((r) => [r.id, key(r.col, r.floor)])),
+    size: new Map(base.rooms.map((r) => [r.id, r.w * r.h])),
   };
   try {
     return laxly(fn);
@@ -290,23 +300,6 @@ export function problem(b: Building): string | null {
       at.set(key(c, f), r);
     }
     count.set(r.type, (count.get(r.type) ?? 0) + 1);
-    if (d.unique && count.get(r.type)! > 1) return t('obras.ya_tienes', { sala: d.name });
-  }
-  const under = (c: number, f: number) => at.get(key(c, f - 1));
-  for (const r of b.rooms) {
-    if (r.type === 'torre') {
-      const below = under(r.col, r.floor);
-      if (r.floor < 1 || !below || below.type === 'torre') return t('obras.torre_encima');
-      continue;
-    }
-    for (let c = r.col; c < r.col + r.w; c++) {
-      if (under(c, r.floor)?.type === 'torre') return t('obras.sobre_torre');
-      const holds = (x: number) => {
-        const u = under(x, r.floor);
-        return !!u && u.type !== 'torre';
-      };
-      if (r.floor > 0 && ![c - 1, c, c + 1].some(holds)) return t('obras.voladizo');
-    }
   }
   // Cada tramo sale de algo: hacia arriba, de una planta con sala al lado; hacia abajo, de una
   // sala o un hueco excavado de la planta de encima; o de otro tramo.
@@ -323,11 +316,53 @@ export function problem(b: Building): string | null {
     if (!from) return t('obras.escalera_aire');
   }
   if (lax) return null;
+  // En el borrador se puede dejar algo en el cajón o en el aire un momento; para pagar, no.
+  if (b.stash?.length) return t('obras.cajon_lleno');
+  const loose = unsupported(b)[0];
+  if (loose) return propIssue(loose, at) ?? t('obras.voladizo');
   // Las salas que no pueden faltar (se pueden quitar en el plano para ponerlas en otro sitio).
   const gone = MUST.find((t) => !count.get(t));
   if (gone) return t('obras.falta', { sala: ROOMS[gone].name });
   const lost = cutOff(b, at);
   return lost ? t('obras.sin_paso', { sala: ROOMS[lost.type].name }) : null;
+}
+
+/** Las salas por hueco, para mirar apoyos. */
+function cellMap(b: Building): Map<string, Room> {
+  const at = new Map<string, Room>();
+  for (const r of b.rooms) for (const [c, f] of cellsOf(r)) at.set(key(c, f), r);
+  return at;
+}
+
+/**
+ * Lo que falla en el apoyo de `r` (o null): la torre va encima de una sala; encima de la torre
+ * no va nada; y una planta solo sobresale un hueco de la de abajo.
+ */
+function propIssue(r: Room, at: Map<string, Room>): string | null {
+  const under = (c: number, f: number) => at.get(key(c, f - 1));
+  if (r.type === 'torre') {
+    const below = under(r.col, r.floor);
+    return r.floor < 1 || !below || below.type === 'torre' ? t('obras.torre_encima') : null;
+  }
+  for (let c = r.col; c < r.col + r.w; c++) {
+    if (under(c, r.floor)?.type === 'torre') return t('obras.sobre_torre');
+    const holds = (x: number) => {
+      const u = under(x, r.floor);
+      return !!u && u.type !== 'torre';
+    };
+    if (r.floor > 0 && ![c - 1, c, c + 1].some(holds))
+      return t('obras.sin_apoyo', { sala: ROOMS[r.type].name });
+  }
+  return null;
+}
+
+/**
+ * Salas que se han quedado en el aire (al sacar, mover o encoger la de debajo). En el borrador
+ * se marcan en rojo y no dejan pagar; la que se acaba de poner, en cambio, tiene que tener apoyo.
+ */
+export function unsupported(b: Building): Room[] {
+  const at = cellMap(b);
+  return b.rooms.filter((r) => propIssue(r, at));
 }
 
 /**
@@ -410,7 +445,10 @@ export function freeSpot(b: Building, type: RoomType): { col: number; floor: num
 }
 
 function newRoom(b: Building, type: RoomType, col: number, floor: number): Room {
-  const n = b.rooms.reduce((m, r) => (r.id[0] === 'r' ? Math.max(m, Number(r.id.slice(1))) : m), 0);
+  const n = [...b.rooms, ...(b.stash ?? [])].reduce(
+    (m, r) => (r.id[0] === 'r' ? Math.max(m, Number(r.id.slice(1))) : m),
+    0,
+  );
   return { id: `r${n + 1}`, type, col, floor, w: 1, h: 1, level: 1, spent: 0 };
 }
 
@@ -454,8 +492,19 @@ export function mergeRooms(b: Building): void {
 
 // ---------- Planes de obra ----------
 
-function finish(s: GameState, b: Building, cost: number): Plan {
+function finish(s: GameState, b: Building, cost: number, placed?: [number, number]): Plan {
   mergeRooms(b);
+  if (b.stash && !b.stash.length) delete b.stash;
+  // Lo que se acaba de poner no puede quedar en el aire (lo de alrededor, en el borrador, sí).
+  const here = placed && roomAt(b, placed[0], placed[1]);
+  const loose = here ? propIssue(here, cellMap(b)) : null;
+  if (loose)
+    return {
+      error:
+        loose === t('obras.sin_apoyo', { sala: ROOMS[here!.type].name })
+          ? t('obras.voladizo')
+          : loose,
+    };
   const e = problem(b) ?? rankIssue(s, b);
   if (e) return { error: e };
   // En el borrador el oro se mira al pagarlo todo junto (`planIssue`).
@@ -494,6 +543,49 @@ function find(s: GameState, id: string): { b: Building; r: Room } | { error: str
   const b = structuredClone(s.building);
   const r = b.rooms.find((x) => x.id === id);
   return r ? { b, r } : { error: t('pintor.sin_sala') };
+}
+
+/** Como `find`, pero también en el cajón (`stashed`: estaba ahí y ya se ha sacado de él). */
+function findAny(
+  s: GameState,
+  id: string,
+): { b: Building; r: Room; stashed: boolean } | { error: string } {
+  const got = find(s, id);
+  if (!('error' in got)) return { ...got, stashed: false };
+  const b = structuredClone(s.building);
+  const r = b.stash?.find((x) => x.id === id);
+  if (!r) return got;
+  b.stash = b.stash!.filter((x) => x !== r);
+  return { b, r, stashed: true };
+}
+
+/** Las salas (menos `r`) que pisan los huecos del rectángulo de `r`. */
+function overlapping(b: Building, r: Room): Room[] {
+  return b.rooms.filter(
+    (o) =>
+      o !== r &&
+      o.col < r.col + r.w &&
+      r.col < o.col + o.w &&
+      o.floor < r.floor + r.h &&
+      r.floor < o.floor + o.h,
+  );
+}
+
+/** Lo que estorba va al cajón (no si es el recibidor). Devuelve el error, si lo hay. */
+function pushAside(b: Building, list: Room[]): string | null {
+  const stuck = list.find((o) => ROOMS[o.type].fixed);
+  if (stuck) return t('obras.ocupado');
+  b.rooms = b.rooms.filter((x) => !list.includes(x));
+  b.stash = [...(b.stash ?? []), ...list];
+  return null;
+}
+
+/** Lo que cuesta la mudanza de `r` a donde está ahora (una vez por borrador; volver a casa, gratis). */
+function moveCost(r: Room): number {
+  const home = draft?.home.get(r.id) === key(r.col, r.floor);
+  if (isFresh(r.id) || draft?.moved.has(r.id) || home) return 0;
+  draft?.moved.add(r.id);
+  return MOVE_COST * r.w * r.h;
 }
 
 /** Arreglar (si está rota) o subir de nivel una sala. Se puede desde el primer día. */
@@ -560,6 +652,9 @@ export function planBuild(s: GameState, type: RoomType, col: number, floor: numb
   const next = b.rooms.find(
     (r) => !roomAt(b, col, floor) && (joinable(b, r, fresh) || joinable(b, fresh, r)) && r.h === 1,
   );
+  // Las únicas: una (contando la del cajón); junto a la que hay, construir es ampliarla.
+  if (!next && ROOMS[type].unique && [...b.rooms, ...(b.stash ?? [])].some((r) => r.type === type))
+    return { error: t('obras.ya_tienes', { sala: ROOMS[type].name }) };
   if (next) {
     if (next.col > col) next.col = col;
     next.w++;
@@ -569,7 +664,7 @@ export function planBuild(s: GameState, type: RoomType, col: number, floor: numb
   }
   const cost = ROOM_COST[type][1]!;
   b.rooms.push({ ...fresh, spent: cost });
-  return finish(s, b, cost);
+  return finish(s, b, cost, [col, floor]);
 }
 
 /** Ampliar un hueco a un lado (o una planta hacia arriba, el salón). */
@@ -585,38 +680,90 @@ export function planExtend(s: GameState, id: string, dir: ExtendDir): Plan {
     r.w++;
     if (dir === 'left') r.col--;
   }
+  // Lo que ocupa el hueco nuevo va al cajón (se vuelve a colocar en el mismo borrador).
+  const blocked = pushAside(b, overlapping(b, r));
+  if (blocked) return { error: blocked };
   const cost = extendCostOf(r, r.w * r.h - before);
   r.spent += cost;
-  return finish(s, b, cost);
+  return finish(s, b, cost, [r.col, r.floor]);
 }
 
 /**
- * Mover una sala a otro sitio libre del mismo tamaño. En el borrador se puede mover tantas veces
- * como se quiera: la mudanza se paga una vez, y las salas nuevas del borrador se mueven gratis.
+ * Encoger una sala un hueco por un lado (o quitar la planta de arriba, el salón). Lo ampliado en
+ * este borrador se devuelve entero; lo de antes, la mitad de su parte.
  */
-export function planMove(s: GameState, id: string, col: number, floor: number): Plan {
+export function planShrink(s: GameState, id: string, dir: ExtendDir): Plan {
   if (!worksOpen(s)) return { error: LOCKED };
   const got = find(s, id);
   if ('error' in got) return got;
   const { b, r } = got;
+  const before = r.w * r.h;
+  if (dir === 'up' ? r.h < 2 : r.w < 2)
+    return { error: t('obras.no_encoger', { sala: ROOMS[r.type].name }) };
+  if (dir === 'up') r.h--;
+  else {
+    r.w--;
+    if (dir === 'left') r.col++;
+  }
+  const gone = before - r.w * r.h;
+  const mine = isFresh(id) || before > (draft?.size.get(id) ?? before);
+  // Lo ampliado en el borrador devuelve lo que costó; lo de antes, la mitad de su parte.
+  const share = mine ? extendCostOf(r, gone) : Math.round((r.spent * gone) / before);
+  const back = mine ? share : Math.floor(share * DEMOLISH_REFUND);
+  r.spent = Math.max(0, r.spent - share);
+  return finish(s, b, -back);
+}
+
+/** Guardar una sala en el cajón del borrador (gratis; menos el recibidor, que es la puerta). */
+export function planStash(s: GameState, id: string): Plan {
+  if (!worksOpen(s)) return { error: LOCKED };
+  const got = find(s, id);
+  if ('error' in got) return got;
+  const { b, r } = got;
+  if (ROOMS[r.type].fixed) return { error: t('obras.no_cajon', { sala: ROOMS[r.type].name }) };
+  pushAside(b, [r]);
+  return finish(s, b, 0);
+}
+
+/**
+ * Mover una sala (o sacarla del cajón) a otro sitio. Si ahí hay otra del mismo tamaño, se cambian
+ * de sitio; si hay otras, van al cajón. En el borrador se puede mover tantas veces como se quiera:
+ * la mudanza se paga una vez, volver a su sitio de antes no cuesta y las salas nuevas, tampoco.
+ */
+export function planMove(s: GameState, id: string, col: number, floor: number): Plan {
+  if (!worksOpen(s)) return { error: LOCKED };
+  const got = findAny(s, id);
+  if ('error' in got) return got;
+  const { b, r, stashed } = got;
   if (ROOMS[r.type].fixed) return { error: t('obras.fija', { sala: ROOMS[r.type].name }) };
-  if (r.col === col && r.floor === floor) return { error: t('obras.ya_ahi') };
+  if (!stashed && r.col === col && r.floor === floor) return { error: t('obras.ya_ahi') };
+  const from = { col: r.col, floor: r.floor };
   r.col = col;
   r.floor = floor;
-  const paid = isFresh(id) || !!draft?.moved.has(id);
-  draft?.moved.add(id);
-  return finish(s, b, paid ? 0 : MOVE_COST * r.w * r.h);
+  if (stashed) b.rooms.push(r);
+  const others = overlapping(b, r);
+  const swap = others.length === 1 && !stashed ? others[0]! : null;
+  let cost = 0;
+  if (swap && swap.w === r.w && swap.h === r.h && !ROOMS[swap.type].fixed) {
+    swap.col = from.col;
+    swap.floor = from.floor;
+    cost += moveCost(swap);
+  } else {
+    const blocked = pushAside(b, others);
+    if (blocked) return { error: blocked };
+  }
+  cost += moveCost(r);
+  return finish(s, b, cost, [col, floor]);
 }
 
 /** Destruir una sala: se recupera la mitad de lo gastado en ella. */
 export function planDemolish(s: GameState, id: string): Plan {
   if (!worksOpen(s)) return { error: LOCKED };
-  const got = find(s, id);
+  const got = findAny(s, id);
   if ('error' in got) return got;
   const { b, r } = got;
-  // En el plano sí: se quita para ponerla en otro sitio, y no se paga hasta que vuelva a estar.
-  if (ROOMS[r.type].keep && !lax)
-    return { error: t('obras.no_quitar', { sala: ROOMS[r.type].name }) };
+  // Las que no pueden faltar no se tiran: se guardan en el cajón para cambiarlas de sitio.
+  if (ROOMS[r.type].keep) return { error: t('obras.no_quitar', { sala: ROOMS[r.type].name }) };
   b.rooms = b.rooms.filter((x) => x !== r);
   // Una sala puesta en este mismo borrador se quita devolviendo todo.
   return finish(s, b, -(isFresh(id) ? r.spent : Math.floor(r.spent * DEMOLISH_REFUND)));

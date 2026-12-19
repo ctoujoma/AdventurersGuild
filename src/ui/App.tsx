@@ -2119,6 +2119,7 @@ export function App() {
             onUpgrade={(id) => works.work({ type: 'upgradeRoom', id })}
             onMove={(id) => works.startPick({ kind: 'move', id })}
             onDemolish={(id) => works.work({ type: 'demolish', id })}
+            onStash={(id) => works.work({ type: 'stash', id })}
             onInfo={(id) => {
               setRoomId(id);
               openPanel('sala');

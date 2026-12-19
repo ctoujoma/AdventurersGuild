@@ -13,6 +13,7 @@ interface Props {
   onUpgrade: (id: string) => void;
   onMove: (id: string) => void;
   onDemolish: (id: string) => void;
+  onStash: (id: string) => void;
   onInfo: (id: string) => void;
   onClose: () => void;
 }
@@ -29,6 +30,7 @@ export function RoomMenu({
   onUpgrade,
   onMove,
   onDemolish,
+  onStash,
   onInfo,
   onClose,
 }: Props) {
@@ -89,15 +91,13 @@ export function RoomMenu({
           </button>
         )}
         {!def.fixed && (
-          <button
-            class="btn btn-wood room-menu-btn"
-            aria-label={
-              def.keep ? t('barra.roommenu.quitar_hay_que_ponerla') : t('barra.roommenu.tirar')
-            }
-            onClick={() => onDemolish(roomId)}
-          >
-            <Icon name="papelera" size={14} />{' '}
-            {def.keep ? t('barra.roommenu.quitar') : t('barra.roommenu.tirar')}
+          <button class="btn btn-wood room-menu-btn" onClick={() => onStash(roomId)}>
+            <Icon name="cofre" size={14} /> {t('barra.roommenu.al_cajon')}
+          </button>
+        )}
+        {!def.keep && (
+          <button class="btn btn-wood room-menu-btn" onClick={() => onDemolish(roomId)}>
+            <Icon name="papelera" size={14} /> {t('barra.roommenu.tirar')}
           </button>
         )}
       </div>

@@ -51,7 +51,7 @@ import {
   gardenRect,
   gardenSlots,
 } from './layout';
-import { t } from '../../textos';
+import { list, t } from '../../textos';
 
 /** Qué se está eligiendo en la escena. */
 export type Pick =
@@ -103,15 +103,35 @@ function roomAtRect(b: GameState['building'], r: Room, dir: ExtendDir): Room | u
   return undefined;
 }
 
-/** Otra sala ocupa algún hueco de `r` puesta en (`c`, `f`). */
-function blockedFor(b: GameState['building'], r: Room, c: number, f: number): boolean {
-  for (let y = f; y < f + r.h; y++)
-    for (let x = c; x < c + r.w; x++) {
-      const o = roomAt(b, x, y);
-      if (o && o.id !== r.id) return true;
-    }
-  return false;
+/**
+ * Las salas (menos `r`) que pisaría `r` puesta en (`c`, `f`); con `dir`, las del hueco al que
+ * crecería.
+ */
+function occupants(
+  b: GameState['building'],
+  r: Room,
+  c: number,
+  f: number,
+  dir?: ExtendDir,
+): Room[] {
+  const box =
+    dir === 'up'
+      ? { col: c, floor: f + r.h, w: r.w, h: 1 }
+      : dir
+        ? { col: dir === 'left' ? c - 1 : c + r.w, floor: f, w: 1, h: r.h }
+        : { col: c, floor: f, w: r.w, h: r.h };
+  return b.rooms.filter(
+    (o) =>
+      o.id !== r.id &&
+      o.col < box.col + box.w &&
+      box.col < o.col + o.w &&
+      o.floor < box.floor + box.h &&
+      box.floor < o.floor + o.h,
+  );
 }
+
+/** «el dormitorio» o «el dormitorio y la capilla»: lo que iría al cajón. */
+const whoGo = (rooms: Room[]) => list(rooms.map((o) => ROOMS[o.type].name.toLowerCase()));
 
 /** Una frase corta de lo que se va a hacer, para el aviso de abajo. */
 export function pickTitle(s: GameState, pick: Pick): string {
@@ -121,7 +141,7 @@ export function pickTitle(s: GameState, pick: Pick): string {
         ? t('escena.works.elige_por_donde_ampliar', { cosa: ROOMS[pick.type].name.toLowerCase() })
         : t('escena.works.elige_donde_construir', { cosa: ROOMS[pick.type].name.toLowerCase() });
     case 'move': {
-      const r = s.building.rooms.find((x) => x.id === pick.id);
+      const r = [...s.building.rooms, ...(s.building.stash ?? [])].find((x) => x.id === pick.id);
       return r
         ? t('escena.works.elige_a_donde_mover', { cosa: ROOMS[r.type].name.toLowerCase() })
         : t('escena.works.elige_sitio');
@@ -351,20 +371,33 @@ export function targetsFor(s: GameState, pick: Pick): Target[] {
       break;
     }
     case 'move': {
-      const r = b.rooms.find((x) => x.id === pick.id);
+      const inStash = b.stash?.find((x) => x.id === pick.id);
+      const r = b.rooms.find((x) => x.id === pick.id) ?? inStash;
       if (!r) break;
+      const stashed = !!inStash;
       const name = ROOMS[r.type].name;
       const hi = r.type === 'torre' ? MAX_UP + 1 : MAX_UP;
       for (const f of floors(-MAX_DOWN, hi))
         for (let c = 0; c + r.w <= spanOf(b); c++) {
-          if (c === r.col && f === r.floor) continue;
-          // Ocupado por otra sala: ni se prueba (cada plan copia la casa entera).
-          if (blockedFor(b, r, c, f)) continue;
+          if (!stashed && c === r.col && f === r.floor) continue;
+          // Encima de otra sala se puede soltar (se cambian o va al cajón), salvo el recibidor.
+          const under = occupants(b, r, c, f);
+          if (under.some((o) => ROOMS[o.type].fixed)) continue;
           const plan = planMove(s, r.id, c, f);
+          const one = under[0];
+          const swap = !stashed && under.length === 1 && one!.w === r.w && one!.h === r.h;
+          const what = name.toLowerCase();
           add(
             plan,
             roomRect(b, { ...r, col: c, floor: f }),
-            t('escena.works.mover', { cosa: name.toLowerCase() }),
+            swap
+              ? t('escena.works.cambiar_con', { cosa: ROOMS[one!.type].name.toLowerCase() })
+              : one
+                ? t(stashed ? 'escena.works.colocar_empuja' : 'escena.works.mover_empuja', {
+                    cosa: what,
+                    otra: whoGo(under),
+                  })
+                : t(stashed ? 'escena.works.colocar' : 'escena.works.mover', { cosa: what }),
             {
               type: 'move',
               id: r.id,
@@ -397,6 +430,15 @@ export function targetsFor(s: GameState, pick: Pick): Target[] {
         if (!fits) continue;
         const action: Action = { type: 'extend', id: r.id, dir };
         const plan = planExtend(s, r.id, dir);
+        const pushed = roomAtRect(b, r, dir);
+        if (!('error' in plan) && pushed) {
+          const label = t('escena.works.ampliar_empuja', {
+            nombre: name,
+            otra: whoGo(occupants(b, r, r.col, r.floor, dir)),
+          });
+          add(plan, rect, label, action);
+          continue;
+        }
         if ('error' in plan) {
           const why = roomAtRect(b, r, dir)
             ? t('escena.works.ahi_esta', {

@@ -307,6 +307,32 @@ function WorksFoot({ works: w, onMore }: Props) {
           {leaving ? t('barra.worksbar.descartar') : <Icon name="close" size={14} />}
         </button>
       </div>
+      {/* El cajón: salas sacadas mientras se recoloca; se tocan para volver a ponerlas. */}
+      {!!w.view.building.stash?.length && (
+        <div class="works-stash" role="group" aria-label={t('barra.worksbar.cajon')}>
+          <b class="works-stash-name">{t('barra.worksbar.cajon')}</b>
+          {w.view.building.stash.map((r) => (
+            <span key={r.id} class="works-stash-item">
+              <button
+                class="btn btn-wood"
+                aria-label={t('barra.worksbar.colocar', { sala: ROOMS[r.type].name })}
+                onClick={() => w.startPick({ kind: 'move', id: r.id })}
+              >
+                <Icon name={ICON[r.type]} size={14} /> {ROOMS[r.type].name}
+              </button>
+              {!ROOMS[r.type].keep && (
+                <button
+                  class="btn-icon"
+                  aria-label={t('barra.worksbar.tirar_del_cajon', { sala: ROOMS[r.type].name })}
+                  onClick={() => w.work({ type: 'demolish', id: r.id })}
+                >
+                  <Icon name="papelera" size={12} />
+                </button>
+              )}
+            </span>
+          ))}
+        </div>
+      )}
       {n > 0 && (
         <div class="works-foot-row">
           <button class="btn btn-wood" onClick={w.undo}>

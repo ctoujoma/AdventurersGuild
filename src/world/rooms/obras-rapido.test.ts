@@ -22,7 +22,9 @@ describe('obras: atajos de rendimiento', () => {
         for (let c = 0; c < spanOf(b); c++) {
           if (roomAt(b, c, f) || !spotIssue(b, type, c, f)) continue;
           const room = { id: 'x', type, col: c, floor: f, w: 1, h: 1, level: 1, spent: 0 };
-          const err = laxly(() => problem({ ...b, rooms: [...b.rooms, room] }));
+          // Sin el borrador: los apoyos solo se miran al pagar (en el borrador, la de al lado
+          // puede quedar en el aire un momento; la que se pone, no: lo mira `finish`).
+          const err = problem({ ...b, rooms: [...b.rooms, room] });
           expect(err, `${type} en ${c},${f}`).not.toBeNull();
         }
   });
