@@ -19,4 +19,6 @@
   Ideas y detalle: [`docs/futuro.md`](docs/futuro.md).
 - **Textos:** todo texto del juego va en `src/textos/<idioma>/*.yaml` y se usa con `t('zona.clave', { huecos })`;
   frases enteras (plurales y género con ICU). Convención y estado: [`docs/textos.md`](docs/textos.md).
+- **Avisos de novedades:** al ir a abrir un PR, pregunta al usuario si quiere aviso de novedades
+  (diapositivas que ven una vez los jugadores de antes) para ese cambio. Cómo: [`docs/novedades.md`](docs/novedades.md).
 - Antes de subir: `npm run lint && npm run format:check && npm run typecheck && npm test && npm run build`.
