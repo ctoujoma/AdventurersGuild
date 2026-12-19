@@ -15,6 +15,9 @@ npm run build`.
   - salas: `node tools/shots/galeria.mjs <carpeta> 4173 <tipos>` (`NIVELES=3` para ir rápido);
   - fondo y patio: `node tools/shots/fondo.mjs <carpeta>` (`FOTOGRAMAS=40` para un GIF);
   - tira: `tools/shots/tira.mjs`; mapa: `tools/shots/mapa.mjs`; escena: `tools/shots/scene.mjs`.
+- Si cambia el nivel 1 de una sala, rehacer su **miniatura** de la hoja de obras
+  (`src/assets/miniaturas/`): `NIVELES=1 node tools/shots/galeria.mjs <carpeta> 4173 <tipos>` y
+  `python3 tools/shots/miniaturas.py <carpeta>`.
 - Para ver un dibujo sin el juego: empaquetar un script con `esbuild` que importe la función de
   arte y vuelque el `PixelBuffer` a PNG (como en `scratchpad`). Mucho más rápido para iterar.
 - En el PR, decir si se toca `RoomScene.ts`, `TabernaPanel.tsx`, la ficha del héroe o algo fuera

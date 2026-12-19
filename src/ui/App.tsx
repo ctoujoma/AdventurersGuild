@@ -133,6 +133,8 @@ import { RoomPanel, type RoomLink } from './panels/RoomPanel';
 import { ObrasPanel } from './panels/ObrasPanel';
 import { WorksBar } from './WorksBar';
 import { RoomMenu } from './RoomMenu';
+import { flyToStash } from './flyCard';
+import { roomRect } from '../world/rooms/layout';
 import { useWorks } from './works';
 import { LOCKED, worksOpen } from '../core/rooms';
 import { ROOMS } from '../data/rooms';
@@ -681,6 +683,21 @@ export function App() {
       const s = scene.current;
       s?.priceTag(id, cost);
     },
+    fly: (rooms) => {
+      const s = scene.current;
+      for (const r of rooms) {
+        const at = s?.roomOnScreen(r.id);
+        if (at) flyToStash(at, ROOMS[r.type].name);
+      }
+    },
+    carry: (r, x, y) => {
+      const s = scene.current;
+      if (!s) return;
+      if (!r) return s.carry(null);
+      const rect = roomRect(works.view.building, r);
+      s.carry(r.id, rect.w, rect.h, x, y);
+    },
+    targetAt: (x, y) => scene.current?.targetAtPage(x, y) ?? null,
   });
   const draft = works.planning ? works.view : null;
   // Con el menú de Héroes abierto, se resaltan todos en la taberna para verlos bien.
@@ -1849,9 +1866,13 @@ export function App() {
             dispatch({ type: 'thiefIn', id });
           }}
           onRoomDrag={(id) => works.startPick({ kind: 'move', id })}
-          onRoomDrop={() => {
+          onRoomDrop={(at) => {
+            const pick = works.pick;
             works.cancelPick();
-            toast(t('pantallas.app.ahi_no_cabe_sueltala'));
+            // Soltada sobre el cajón, se guarda; en otro sitio sin casilla, vuelve a la suya.
+            const box = at && document.elementFromPoint(at.x, at.y)?.closest('.works-to-stash');
+            if (box && pick?.kind === 'move') works.work({ type: 'stash', id: pick.id });
+            else toast(t('pantallas.app.ahi_no_cabe_sueltala'));
           }}
           onDrop={(id, room) => {
             setDragTip(null);
@@ -2120,6 +2141,7 @@ export function App() {
             onMove={(id) => works.startPick({ kind: 'move', id })}
             onDemolish={(id) => works.work({ type: 'demolish', id })}
             onStash={(id) => works.work({ type: 'stash', id })}
+            onShrink={(id) => works.startPick({ kind: 'shrink', id })}
             onInfo={(id) => {
               setRoomId(id);
               openPanel('sala');

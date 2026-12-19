@@ -21,6 +21,7 @@ import {
   planExtend,
   planMove,
   planPlot,
+  planShrink,
   planStair,
   planWing,
   LOCKED,
@@ -31,6 +32,8 @@ import {
   roomAt,
   spanOf,
   spotIssue,
+  trying,
+  unsupported,
   type ExtendDir,
   type Plan,
 } from '../../core/rooms';
@@ -64,7 +67,9 @@ export type Pick =
   /** Poner una pieza en un trozo del jardín, o el claustro planta a planta. */
   | { kind: 'garden'; piece: GardenPieceId | 'claustro' }
   /** Ampliar una sala elegida: casillas a los lados y encima (si crece en alto). */
-  | { kind: 'grow'; id: string };
+  | { kind: 'grow'; id: string }
+  /** Encoger una sala elegida: sus huecos de los bordes, en coral, con lo que devuelven. */
+  | { kind: 'shrink'; id: string };
 
 export interface Target {
   id: string;
@@ -154,6 +159,8 @@ export function pickTitle(s: GameState, pick: Pick): string {
       return t('escena.works.toca_un_hueco_para');
     case 'grow':
       return t('escena.works.toca_un_para_ampliar');
+    case 'shrink':
+      return t('escena.works.toca_un_hueco_encoger');
     case 'garden':
       return pick.piece === 'claustro'
         ? t('escena.works.claustro_toca_una_planta')
@@ -383,7 +390,7 @@ export function targetsFor(s: GameState, pick: Pick): Target[] {
           // Encima de otra sala se puede soltar (se cambian o va al cajón), salvo el recibidor.
           const under = occupants(b, r, c, f);
           if (under.some((o) => ROOMS[o.type].fixed)) continue;
-          const plan = planMove(s, r.id, c, f);
+          const plan = trying(() => planMove(s, r.id, c, f));
           const one = under[0];
           const swap = !stashed && under.length === 1 && one!.w === r.w && one!.h === r.h;
           const what = name.toLowerCase();
@@ -450,7 +457,43 @@ export function targetsFor(s: GameState, pick: Pick): Target[] {
       }
       break;
     }
+    case 'shrink': {
+      const r = b.rooms.find((x) => x.id === pick.id);
+      if (!r) break;
+      const name = ROOMS[r.type].name.toLowerCase();
+      // Una franja en el borde que se quita (no la columna entera: se pisarían): los lados, a lo
+      // alto; arriba, entre los dos lados.
+      const R = roomRect(b, r);
+      const side = r.w > 1 ? Math.round(CELL_W * 0.3) : 0;
+      const top = r.h > 1 ? Math.round(ROOM_H * 0.3) : 0;
+      const sides: [ExtendDir, Rect, boolean][] = [
+        ['left', { x: R.x, y: R.y + top, w: side, h: R.h - top }, r.w > 1],
+        ['right', { x: R.x + R.w - side, y: R.y + top, w: side, h: R.h - top }, r.w > 1],
+        ['up', { x: R.x + side, y: R.y, w: R.w - side * 2, h: top }, r.h > 1],
+      ];
+      for (const [dir, rect, fits] of sides)
+        if (fits)
+          add(planShrink(s, r.id, dir), rect, t('escena.works.encoger', { nombre: name }), {
+            type: 'shrink',
+            id: r.id,
+            dir,
+          });
+      break;
+    }
     case 'expand': {
+      // Las salas que se han quedado en el aire, en rojo: al tocarlas se elige la sala (y su
+      // tarjeta dice que hay que moverla o guardarla en el cajón).
+      for (const r of unsupported(b)) {
+        const why = t('escena.works.sin_apoyo', { cosa: ROOMS[r.type].name });
+        out.push({
+          id: `obra:${out.length}`,
+          rect: roomRect(b, r),
+          label: why,
+          cost: 0,
+          action: { type: 'stash', id: r.id },
+          blocked: why,
+        });
+      }
       const dig = targetsFor(s, { kind: 'dig' });
       out.push(...dig);
       // El solar de al lado: el hueco de la planta baja a la derecha del edificio (o del anexo).

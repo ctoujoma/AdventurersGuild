@@ -20,7 +20,7 @@ interface Props {
   onArrive?: (id: string, room: string) => void;
   onThiefIn?: (id: string) => void;
   onRoomDrag?: (id: string) => void;
-  onRoomDrop?: () => void;
+  onRoomDrop?: (at?: { x: number; y: number }) => void;
   paused?: boolean;
 }
 
@@ -56,7 +56,7 @@ export function SceneView(props: Props) {
       onArrive: (id, room) => handlers.current.onArrive?.(id, room),
       onThiefIn: (id) => handlers.current.onThiefIn?.(id),
       onRoomDrag: (id) => handlers.current.onRoomDrag?.(id),
-      onRoomDrop: () => handlers.current.onRoomDrop?.(),
+      onRoomDrop: (at) => handlers.current.onRoomDrop?.(at),
       onSound: (name, vol) => audio.play(name, vol),
       onFrame: (p) => audio.listen(p),
       onWeather: (w) => audio.weather(w),

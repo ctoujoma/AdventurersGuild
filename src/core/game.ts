@@ -541,6 +541,23 @@ export function tryWorks(s: GameState, steps: readonly Action[]): GameState | { 
   });
 }
 
+/**
+ * `fn` sobre el borrador de `steps`, en su mismo contexto: así lo que ya se pagó en él no se vuelve
+ * a cobrar ni se devuelve como si fuera de antes (las casillas de mover y encoger, con su precio
+ * de verdad). Si un paso ya no vale, se queda en el anterior.
+ */
+export function inDraft<T>(s: GameState, steps: readonly Action[], fn: (view: GameState) => T): T {
+  return drafting(s.building, () => {
+    let cur = s;
+    for (const a of steps) {
+      const next = tryWork(cur, a);
+      if ('error' in next) break;
+      cur = next;
+    }
+    return fn(cur);
+  });
+}
+
 /** Lo que impide pagar el borrador tal como está (salas sin paso, una que falta o el oro). */
 export const planIssue = (s: GameState) =>
   problem(s.building) ?? (s.gold < 0 ? t('partida.error.faltan', { n: -s.gold }) : null);

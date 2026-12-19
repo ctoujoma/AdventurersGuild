@@ -848,6 +848,8 @@ export class RoomScene {
   /** Modo obras: la sala elegida, que se puede coger para moverla, y la que se lleva con el dedo. */
   private grabbable: string | null = null;
   private roomDrag: { id: string; x: number; y: number; moved: boolean; rect: Rect } | null = null;
+  /** La sala que se trae del cajón (fuera de la escena): su silueta bajo el dedo. */
+  private fromStash: { id: string; x: number; y: number; moved: boolean; rect: Rect } | null = null;
   /** El pellizco en marcha: distancia y zoom al empezar, y el punto entre los dedos (en la vista). */
   private pinch: { d0: number; z0: number; mid: Point; raw: number } | null = null;
   /** El zoom animado en marcha (ver `zoomTo`). */
@@ -954,6 +956,25 @@ export class RoomScene {
   /** En el modo obras, la sala elegida se puede coger con el dedo para moverla (o ninguna). */
   setGrabbable(id: string | null): void {
     this.grabbable = id;
+  }
+
+  /**
+   * Una sala que se arrastra desde el cajón (fuera del lienzo): su silueta de `w`×`h` (del mundo)
+   * sigue al punto (`x`, `y`) de la página, verde sobre una casilla buena. Sin `id`, se quita.
+   */
+  carry(id: string | null, w = 0, h = 0, x = 0, y = 0): void {
+    if (!id) {
+      this.fromStash = null;
+      return;
+    }
+    const c = this.canvas.getBoundingClientRect();
+    this.fromStash = { id, x: x - c.left, y: y - c.top, moved: true, rect: { x: 0, y: 0, w, h } };
+  }
+
+  /** La casilla de obra (válida) bajo un punto de la página, para soltar lo que viene del cajón. */
+  targetAtPage(x: number, y: number): string | null {
+    const c = this.canvas.getBoundingClientRect();
+    return this.moveTargetAt(x - c.left, y - c.top)?.id ?? null;
   }
 
   /** Rectángulo de una sala en el mundo (para anclar menús encima de ella). */
@@ -5549,6 +5570,7 @@ export class RoomScene {
       this.goals.size > 0 ||
       this.paths.length > 0 ||
       !!this.roomDrag?.moved ||
+      !!this.fromStash ||
       this.raising.length > 0 ||
       !!this.raid ||
       !!this.model?.incidents?.some((i) => i.duel) ||
@@ -6284,7 +6306,10 @@ export class RoomScene {
       this.lastTap = w;
       this.cb.onHotspot?.(t.id, t.label, { x: p.x, y: p.y, wx: w.x, wy: w.y });
       this.cb.onSound?.('build', 0.5);
-    } else this.cb.onRoomDrop?.();
+    } else {
+      const c = this.canvas.getBoundingClientRect();
+      this.cb.onRoomDrop?.({ x: p.x + c.left, y: p.y + c.top });
+    }
   }
 
   /** El andamio de las salas que se levantan: lo que falta por subir, en sombra, y el polvo. */
@@ -6347,7 +6372,7 @@ export class RoomScene {
 
   /** Lo que se ve mientras se lleva una sala: su silueta bajo el dedo, verde si cabe ahí. */
   private roomGhost(): void {
-    const d = this.roomDrag;
+    const d = this.fromStash ?? this.roomDrag;
     if (!d?.moved) return;
     const { topCtx: ctx, camera } = this;
     const t = this.moveTargetAt(d.x, d.y);

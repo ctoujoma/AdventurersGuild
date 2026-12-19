@@ -222,7 +222,71 @@ balcón, y el arte de la hoja (miniaturas sacadas de la escena, icono o ilustrac
 - Cocina única, a ojo: la simulación solo cubre la deuda (28 días). Con 3 huecos a nivel 3 y 6
   cocineros de Maña 4 (oficio ×1,5) salen unas 108 raciones al día; el consumo con 30 héroes, 10
   trabajadores y unos 30 visitantes ronda 70. Mirarlo en partidas largas.
-- **Siguiente (interfaz):** tarjeta completa (Ampliar, Encoger), tira con miniaturas, cajón con
-  arrastre y la tarjetita que vuela, salas sin apoyo en rojo con «Al cajón», y el menú de la sala
-  no debe tapar la casilla «+» de encima (ahora la tapa).
+- [x] **Interfaz, primera tanda** (19 dic):
+  - La tarjeta de la sala va **debajo** de ella (dentro, abajo, si no cabe; encima solo si
+    tampoco), así no tapa el «+» de encima. Botones: Mejorar, Mover, **Encoger**, Al cajón, Tirar.
+    Ampliar son los «+» de la escena.
+  - **Encoger**: franjas coral en los bordes que se pueden quitar, con lo que devuelven (pick
+    `shrink`). Al encoger, se vuelve a la sala.
+  - Las casillas se calculan **dentro del borrador** (`inDraft`, `trying`): encoger lo recién
+    ampliado devuelve lo que costó y la mudanza ya pagada no se cobra otra vez. Encoger cuenta
+    hueco a hueco contra la forma de antes (`draft.shape`): ampliar arriba y encoger de lado
+    devuelve la parte nueva entera y la vieja a mitad.
+  - **Salas en el aire**, en rojo (con el resto de casillas del modo obras); al tocarlas se elige
+    la sala y su tarjeta dice «Sin apoyo» con «Al cajón» resaltado.
+  - **Cajón**: las salas se arrastran de él a la escena (silueta verde donde cabe) o se tocan;
+    al mover una sala, la barra ofrece «Al cajón» (se suelta encima o se toca). Lo que va al cajón
+    (guardarla, o empujada) vuela hasta él en una tarjetita.
+  - **Hoja**: las únicas que ya tienes no salen (se amplían tocándolas); cada fila dice «Única» o
+    «Tienes N». Si una pestaña se queda vacía, lo dice.
+  - **Dos cocinas** (partidas de antes): la tarjeta lo dice («Única: tienes 2 de antes; si tiras
+    una, no podrás hacer otra»). No se toca nada.
+  - Tests: `src/world/rooms/obras-casillas.test.ts`.
+- [x] **Hoja en tira con miniaturas** (19 dic): una tarjeta por obra con la sala a nivel 1, de
+  día y sin gente (112×92, a 1:1), nombre, precio y «Única» / «Tienes N»; lo que hace, al
+  mantenerla pulsada (o con el ratón encima); lo que no se puede, apagado y con candado (al
+  tocarla, el porqué). Corre de lado (con la rueda, en PC). Escalera y jardín, con su icono.
+  Las miniaturas están en `src/assets/miniaturas/` (`src/ui/miniaturas.ts`); para rehacerlas:
+  `NIVELES=1 node tools/shots/galeria.mjs <carpeta> 4173` y `python3 tools/shots/miniaturas.py
+  <carpeta>`. Si cambia el arte de una sala, hay que rehacer su miniatura.
+- **Siguiente:** revisar tamaños con `tools/shots/tallas.mjs`; arrastrar con pulsación larga una
+  sala sin elegirla antes; ronda de pruebas con el usuario.
 
+## 6. Tanda de cierre (plan, 19 dic)
+
+Revisado lo que enseña a hacer obras. Está desfasado:
+
+- **Tutorial de obras** (`src/core/tutorialObras.ts`, `tutorial_obras.yaml`): funciona, pero
+  enseña el camino largo (solar → mudar la cocina → ampliar el salón → excavar → ampliar la
+  cámara → pagar). No enseña el cajón, que ahora es lo que ahorra pasos.
+- **Guía** (Ajustes › «Repetir tutoriales», `src/data/guides.ts`, `guias.yaml`, capturas de
+  `tools/shots/guia.mjs`): las 10 capturas son de una interfaz de hace varias tandas (menú con
+  iconos encima de la sala, hoja de botones). «Ampliar» dice «el hueco tiene que estar libre»
+  (ya no es verdad). No hay tarjetas del cajón, encoger, salas en rojo ni únicas/repetibles.
+- **Ficha de la sala** fuera del modo obras (`RoomWorks` en `RoomPanel.tsx`): «Tirar» en el
+  salón o la cámara pregunta «¿Quitarla del plano?» y el núcleo ya no lo deja (error); «Ampliar»
+  dice «no hay hueco libre» cuando en obras se podría empujando.
+- Textos sueltos que ya no se usan: `barra.roommenu.quitar`, `quitar_hay_que_ponerla`,
+  `paneles.room.quitarla_del_plano_antes`.
+
+Plan, un PR, en este orden (las capturas de la guía al final, sobre la interfaz ya cerrada):
+
+1. **Ficha de la sala:** las que no pueden faltar no ofrecen «Tirar»; «Ampliar» se calcula como
+   en obras (con «(cocina, al cajón)») y al tocarlo abre el modo obras con la obra apuntada.
+2. **Pulsación larga:** en obras, mantener el dedo quieto ~0,35 s sobre cualquier sala que se
+   pueda mover la coge sin elegirla antes. Tocar sigue eligiendo; arrastrar rápido, mueve la vista.
+3. **Tutorial de obras con el cajón** (recomendado; alternativa: dejar el camino y solo retocar
+   textos): solar → **ampliar el salón (la cocina vuela al cajón)** → **sacar la cocina del cajón
+   y llevarla al solar** → excavar → ampliar la cámara → pagar. Mismo número de pasos; enseña
+   ampliar empujando y el cajón. Veto, `obrasPath`/`obrasCost` y sus tests al día; es y en.
+4. **Guía nueva** (13 tarjetas, capturas rehechas con `guia.mjs` jugando el tutorial nuevo):
+   abrir · solar · ampliar (lo que estorba va al cajón) · cajón (arrastrar o tocar para colocar;
+   no se paga con algo dentro) · mover (soltar encima de otra = cambiarlas) · encoger · en rojo
+   (sin apoyo) · excavar · construir (la tira: «Única», «Tienes N», mantener pulsada para ver qué
+   hace) · pagar · falta · guardar · seguir.
+5. **Tamaños** con `tools/shots/tallas.mjs` (móvil bajo 360 × 640, móvil, tableta, PC): la tira
+   mide 248 px de alto; en pantallas bajas, quizá tarjetas sin la fila de etiqueta.
+6. Limpiar los textos sin uso; `docs/salas/README.md` y este documento al día.
+
+Pruebas: tests del tutorial (`tutorialObras`), uno de la ficha (sin «Tirar» en las fijas) y el
+recorrido en el navegador (tutorial entero en móvil, guía, tallas).
