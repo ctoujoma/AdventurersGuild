@@ -195,7 +195,6 @@ import { planFights, questPlan, rollPlan } from './pruebas';
 import { missionCombat, type Order } from './combat';
 import { replayCombat } from './motor';
 import { engineNuevo } from './motor/beta';
-import { soloDelGrupo, type Formacion } from './filas';
 import { stepLarder } from './larder';
 import { stepTraining } from './training';
 import { customOf } from './custom';
@@ -284,7 +283,7 @@ export type Action =
   | { type: 'assign'; who: string; room: string | null }
   /** `unguard`: los de guardia del grupo dejan la guardia para ir (y vuelven a ella al volver). */
   /** `filas`: la formación de esta salida (T4.4; sin ella, la de serie). */
-  | { type: 'send'; questId: string; heroIds: string[]; unguard?: boolean; filas?: Formacion }
+  | { type: 'send'; questId: string; heroIds: string[]; unguard?: boolean }
   /** Expediciones: salir hacia un rumbo con raciones, o mandar volver a una. */
   | {
       type: 'expedition';
@@ -293,21 +292,13 @@ export type Action =
       rations: number;
       unguard?: boolean;
       potions?: number;
-      /** La formación de esta salida (T4.4; sin ella, la de serie). */
-      filas?: Formacion;
     }
   | { type: 'expBack'; id: string }
   /** Que sigan explorando (deshace el «que vuelvan» del jugador). */
   | { type: 'expOn'; id: string }
   /** El suceso que espera en una expedición: elegir una opción; o silenciarla. */
-  /** `orders` y `filas`: la pelea jugada en directo («Jugar», T4.3) y la formación con que se jugó. */
-  | {
-      type: 'expChoose';
-      id: string;
-      option: string;
-      orders?: Order[];
-      filas?: Formacion;
-    }
+  /** `orders`: la pelea jugada en directo («Jugar», T4.3). */
+  | { type: 'expChoose'; id: string; option: string; orders?: Order[] }
   | { type: 'expMute'; id: string; on: boolean }
   /** Darle una poción a un héroe: de las de su expedición (`expId`) o de la alquimia. */
   | { type: 'drink'; heroId: string; expId?: string }
@@ -384,7 +375,7 @@ export type Action =
   | { type: 'tutorialWorks'; steps: Action[] | null }
   /** Un grupo ante su jefe: se resuelve ya (la interfaz enseña la pelea si se quiere ver). */
   /** `filas`: la formación con que se jugó (la de la hoja, retocada en la pausa del principio; T4.4). */
-  | { type: 'boss'; id: string; orders?: Order[]; filas?: Formacion }
+  | { type: 'boss'; id: string; orders?: Order[] }
   /** El asalto de esta noche, jugado en directo: lo usa el anochecer. */
   | { type: 'raidFought'; result: AssaultOutcome }
   | { type: 'renameHero'; id: string; name: string }
@@ -819,9 +810,6 @@ function reduceAction(state: GameState, action: Action): GameState {
         quest: { ...q, days, fresh: false },
         heroIds: [...action.heroIds],
         daysLeft: days,
-        ...(engineNuevo() >= 2 && action.filas
-          ? { filas: soloDelGrupo(action.filas, action.heroIds) }
-          : {}),
       };
       // Con Beta (T4.2), las pruebas del camino se tiran al salir: lo decide la pelea del motor.
       if (engineNuevo() >= 2 && !bossOf(q)) m.plan = rollPlan(s, m);
@@ -838,8 +826,7 @@ function reduceAction(state: GameState, action: Action): GameState {
       const { heading, heroIds, rations, unguard, potions = 0 } = action;
       if (canExpedition(state, heading, heroIds, rations, unguard, potions)) return state;
       const s = structuredClone(state);
-      const e = sendExpedition(s, heading, heroIds, rations, potions);
-      if (engineNuevo() >= 2 && action.filas) e.filas = soloDelGrupo(action.filas, heroIds);
+      sendExpedition(s, heading, heroIds, rations, potions);
       return s;
     }
     case 'expBack': {
@@ -852,7 +839,7 @@ function reduceAction(state: GameState, action: Action): GameState {
     }
     case 'expChoose': {
       const s = structuredClone(state);
-      return chooseOption(s, action.id, action.option, action.orders, action.filas) ? s : state;
+      return chooseOption(s, action.id, action.option, action.orders) ? s : state;
     }
     case 'drink': {
       const s = structuredClone(state);
@@ -1269,8 +1256,6 @@ function reduceAction(state: GameState, action: Action): GameState {
       const rng = new Rng(s.rng);
       const news: DawnEvent[] = [];
       const m1 = s.missions.find((m) => m.id === action.id)!;
-      // Como la colocaron en la pausa del principio (T4.4): la pelea se resuelve igual que se vio.
-      if (action.filas && engineNuevo() >= 2) m1.filas = soloDelGrupo(action.filas, m1.heroIds);
       settleMission(s, m1, rng, news, action.orders);
       s.rng = rng.save();
       s.bossWait = null;

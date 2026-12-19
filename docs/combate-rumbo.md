@@ -1,0 +1,109 @@
+# Combate: el rumbo nuevo (19 dic)
+
+Sustituye la dirección «leer la intención y elegir la contra a tiempo» (ver
+[`combate-inventario.md`](combate-inventario.md)). Todo sigue tras **Beta**. Se decide paso a paso con el
+usuario; aquí queda lo acordado y lo pendiente.
+
+## Norte (aprobado)
+
+Autobattler con momentos clave. Casi todo se decide antes (equipo, habilidades equipadas); la pelea
+se puede jugar o dejar en «Auto»; el reto está en preparar bien y en aguantar.
+
+## Acordado
+
+1. **Formación automática.** Siguen las dos líneas; cada héroe va a la suya según el **arma** (cuerpo a
+   cuerpo delante, distancia detrás). Hasta el rework de armas, el arma de serie de su clase. Se quita la
+   formación a mano.
+2. **El cuerpo a cuerpo se acerca hasta su alcance y se queda ahí.** Nada de saltar, pegar y volver.
+3. **Menos sensación de prisa:** golpes más pausados y peleas más largas (cifras en el paso 3).
+
+## Propuesta (pendiente de confirmar)
+
+4. **Un solo sistema para héroes y enemigos** (pensando en el multijugador: grupo contra grupo, los dos
+   lados reaccionan). Cada luchador tiene:
+   - **Ataque normal:** sale del arma (necesita el rework de armas).
+   - **Ataque especial, con color:** se avisa en la escena con una señal corta de su color (1–2 s), sin
+     tarjetas ni barra. Un héroe lleva uno equipado; un jefe puede tener varios.
+   - **Reacción, con color:** para el ataque especial de su color. Cada héroe lleva una equipada, así
+     que el grupo cubre hasta 4 colores: la estrategia es repartirlos.
+   - Los héroes aprenden especiales y reacciones en un árbol por clase, que se investiga en una sala del
+     gremio y se equipa en la hoja del héroe.
+5. **Colores:** se quedan. El Bestiario dice los colores de cada enemigo y tú eliges qué reacciones
+   llevar.
+6. **«Auto»** usa los especiales y las reacciones solo. Sin «Auto», los usas tú: el botón de reacción
+   solo aparece mientras se avisa un especial enemigo (así no hay 8 botones a la vez). Cuándo se deja
+   poner «Auto», lo decide cada tipo de pelea.
+
+## Aprobado después
+
+- **Jefes: suelo y a la medida.** Cada jefe tiene una fuerza mínima pensada para su historia; si el
+  grupo la supera, el jefe sube con él (nunca es un paseo).
+- **Objetivos (para probar):** pelea normal 30–45 s y ~85 % con «Auto»; jefe 60–90 s, 2–4 especiales
+  que se vean venir, ~60–70 % con «Auto». Jugar en directo o acertar los colores da +15–20 puntos.
+- **«Auto» es una casilla en la pelea.** Usa los especiales y las reacciones solo. Si tocas cualquier
+  botón, se apaga entera; se puede volver a marcar. En el multijugador no hay «Auto».
+7. **Se va de Beta:** tarjetas e intenciones con antelación, notas de Fausto que paran la pelea,
+   «Qué para qué» y la pausa de colocación.
+
+## Aprobado: cómo juega «Auto» y la cola
+
+- **La Alerta decide el abanico de las reacciones en «Auto»** (ver abajo).
+- **Especial en cola** (se queda de #366): si lo pulsas mientras recarga, sale en cuanto esté listo; se
+  quita tocándolo otra vez. Las reacciones no van en cola: solo valen durante el aviso.
+
+- **Pausa inicial para elegir objetivos, solo donde importa:** en los jefes con esbirros y en el
+  multijugador (elegir a quién eliminar primero es pura estrategia). En el resto, la pelea arranca sola
+  y el objetivo se puede cambiar en cualquier momento (apaga «Auto»).
+
+## Detalle de «Auto»
+
+- **Reacciones, con abanico:** no salta al instante. Elige un momento al azar dentro del aviso; cuanta
+  más **Alerta** tiene el héroe, antes reacciona y más veces llega a tiempo (p. ej. del 50 % al 85 %).
+  En directo, si pulsas a tiempo, siempre llega.
+- **Especiales:** los lanza en cuanto están listos, sobre el objetivo de su regla de serie. No guarda el
+  especial para el mejor momento: eso es lo que gana quien juega en directo.
+
+## Tareas aparte (para luego u otro agente)
+
+- **Rasgos en el combate:** repasarlos uno a uno (el cobarde y los demás) y decidir cómo afecta cada uno
+  a la pelea; crear muchos más para dar variedad.
+- **Rework de armas:** el arma decide el ataque normal (alcance, ritmo y tipo).
+- **Jefes y escalado:** medir a nivel máximo y añadir niveles de enemigo o escalar donde tenga sentido.
+
+## Medida de los jefes (19 dic, con Beta)
+
+Cada jefe a la fuerza de su rango (la carta de su historia llega con 8, 140, 200, 250, 320 y 420 de
+reputación), encargo de 3 desafíos, contra guerrero + clérigo + maga con el equipo de su nivel; 150
+peleas por casilla. Script: `medir_jefes.ts` en el scratchpad (no está en el repo).
+
+| Jefe    | Rango   | Vida | Nv 5        | Nv 10        | Nv 15        |
+| ------- | ------- | ---- | ----------- | ------------ | ------------ |
+| bestia  | cobre   | 340  | 100 %, 11 s | 100 %, 8 s   | 100 %, 7 s   |
+| ahogado | plata   | 285  | 100 %, 13 s | 100 %, 9 s   | 100 %, 8 s   |
+| sierpe  | oro     | 515  | 100 %, 17 s | 100 %, 12 s  | 100 %, 10 s  |
+| jabalí  | oro     | 504  | 99 %, 17 s  | 100 %, 11 s  | 100 %, 10 s  |
+| reina   | leyenda | 347  | 73 %, 19 s  | 100 %, 13 s  | 100 %, 11 s  |
+| dragona | leyenda | 564  | 96 %, 19 s  | 100 %, 13 s  | 100 %, 11 s  |
+
+- La fuerza del jefe sale del **rango del gremio**, no del grupo; y el rango acaba en leyenda. Desde
+  nivel 10 no hay jefe que se resista.
+- Las peleas de jefe duran **7–19 s**.
+
+## Plan de tareas (por orden)
+
+Todo tras Beta; sin Beta, el juego no cambia. Una tarea, un PR contra `main`. Lo que toque la interfaz,
+con maqueta antes.
+
+| #   | Tarea                                                                                                                                                                                                                                                          | Depende de |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| R1  | **Limpieza** (hecha, PR abierto). Formación automática (por la clase, hasta tener armas); el cuerpo a cuerpo se acerca y se queda; fuera tarjetas e intenciones, notas que paran, «Qué para qué», la formación a mano y la pausa (se queda solo en jefes con esbirros). | —          |
+| R2  | **Ritmo.** Golpes más pausados y más vida para todos; calibrar a 30–45 s y ~85 % con «Auto» en la pelea normal.                                                                                                                                                | R1         |
+| R3  | **Especiales y reacciones con color** (un solo sistema para héroes y enemigos): los movimientos de los enemigos pasan a especiales y las respuestas, a reacciones. Aviso corto en la escena, casilla «Auto» con el abanico de la Alerta, especial en cola. De serie, uno de cada por clase. | R2         |
+| R4  | **Jefes.** Suelo y a la medida; 2–4 especiales por jefe; calibrar a 60–90 s y ~60–70 % con «Auto».                                                                                                                                                              | R3         |
+
+Para luego u otros agentes:
+
+- **Árbol de habilidades** por clase y su sala (especiales y reacciones para elegir). Tras R3.
+- **Rasgos en el combate** (repaso y nuevos). Puede empezar ya como propuesta (solo docs).
+- **Armas:** ataque normal y línea de la formación por el arma. Tras R1.
+- **Multijugador:** sin «Auto», con la pausa de objetivos. Al final.

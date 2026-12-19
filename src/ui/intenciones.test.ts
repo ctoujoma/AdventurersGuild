@@ -1,21 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ATK_ICON, FAMILY_HEX, ICONS, RESP_ICON, iconCells, intentIcon } from '../art/intenciones';
 import { Combat, foeUnits, heroUnit, packUnits, setupCombat } from '../core/combat';
-import { STEP, type FightEvent } from '../core/fight';
 import { newGame } from '../core/game';
 import { setBeta } from '../core/motor/beta';
 import { MOVES, type MoveId } from '../core/movimientos';
 import { choiceRings, planIntents, progOf, type Body } from '../world/intenciones';
-import {
-  BROKEN_FOR,
-  actsOf,
-  autoNow,
-  brokenNow,
-  byStep,
-  intentView,
-  phaseView,
-  targetedBy,
-} from './intenciones';
+import { actsOf, autoNow, phaseView } from './intenciones';
 import { ringLit } from './PixIcon';
 
 /** Una pelea de los dos héroes de una partida nueva contra un enemigo de esa ficha. */
@@ -58,30 +48,9 @@ describe('los iconos de las intenciones (T3.3)', () => {
   });
 });
 
-describe('la intención en la barra y en la escena (T3.3)', () => {
+describe('los botones y la escena (T3.3)', () => {
   beforeAll(() => setBeta(true));
   afterAll(() => setBeta(false));
-
-  it('la carga del jabalí: icono, color, a por quién y los segundos', () => {
-    const c = contra('jabali_monte');
-    while (!c.result && !c.foes()[0]!.intent) c.tick();
-    const foe = c.foes()[0]!;
-    const v = intentView(foe, (id) => c.units.find((u) => u.id === id)!.name)!;
-    expect(v.fam).toBe('uno');
-    expect(v.color).toBe(FAMILY_HEX.uno);
-    expect(v.icon).toBe('carga');
-    expect(v.secs).toBeGreaterThan(0);
-    expect(v.frac).toBeGreaterThan(0.9);
-    // Su blanco lleva la chapa en la tarjeta.
-    expect(targetedBy(c.foes()).get(foe.intent!.to[0]!)?.fam).toBe('uno');
-  });
-
-  it('sin intención, el golpe de siempre (gris y sin anillo); los héroes, nada', () => {
-    const c = contra('jabali_monte');
-    const foe = c.foes()[0]!;
-    expect(intentView(foe, () => 'x')?.plain).toBe(true);
-    expect(intentView(c.heroes()[0]!, () => 'x')).toBeUndefined();
-  });
 
   it('las marcas de fase del jefe, y la chapa «fase 2» al pasar', () => {
     const s = newGame('f');
@@ -98,23 +67,6 @@ describe('la intención en la barra y en la escena (T3.3)', () => {
     expect(phaseView(jefe)?.badge).toBeUndefined();
     while (!c.result && !c.events.some((e) => e.kind === 'phase')) c.tick();
     expect(phaseView(jefe)?.badge).toBeDefined();
-  });
-
-  it('la intención rota se ve un rato con cómo se rompió', () => {
-    const ev = [
-      {
-        kind: 'answer',
-        from: 'h1',
-        to: 'f1',
-        move: 'carga',
-        by: 'interponerse',
-        stun: 0,
-        step: 10,
-      },
-    ] as unknown as (FightEvent & { step: number })[];
-    const at = byStep(STEP);
-    expect(brokenNow(ev, 10 * STEP + 0.5, at).get('f1')?.how).toBe('parada');
-    expect(brokenNow(ev, 10 * STEP + BROKEN_FOR + 0.5, at).size).toBe(0);
   });
 
   it('la marca «Auto», solo en las respuestas que no lanzó el jugador', () => {

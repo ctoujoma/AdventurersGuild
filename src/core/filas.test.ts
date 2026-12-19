@@ -47,7 +47,11 @@ describe('la fila de cada héroe (T4.4, dato para la formación)', () => {
     expect(filaDe({ cls: 'mago', traits: [], fila: 'delante' })).toBe('delante');
     expect(filaDe({ cls: 'guerrero', traits: [], fila: 'detras' })).toBe('detras');
     expect(filaDe({ cls: 'guerrero', traits: [COBARDE], fila: 'delante' })).toBe('detras');
-    expect(lineaHeroe({ cls: 'guerrero', traits: [COBARDE] })).toEqual({ row: 1, forward: false });
+    expect(lineaHeroe({ cls: 'guerrero', traits: [COBARDE] })).toEqual({
+      row: 1,
+      forward: false,
+      vuelve: true,
+    });
     expect(lineaHeroe({ cls: 'picaro', traits: [] })).toEqual({ row: 0, forward: true });
     expect(lineaHeroe({ cls: 'clerigo', traits: [], fila: 'delante' })).toEqual({
       row: 0,
@@ -134,8 +138,8 @@ describe('las dos líneas en la pelea (solo con Beta)', () => {
     }
   });
 
-  it('el de cuerpo a cuerpo sale antes de cada golpe, y detrás pega más espaciado', () => {
-    const gaps = (fila: 'delante' | 'detras') => {
+  it('el de cuerpo a cuerpo se acerca una vez y se queda; pega a su ritmo (R1)', () => {
+    const golpes = (fila: 'delante' | 'detras') => {
       const c = new Combat(
         setupCombat('g', 'bestia', [heroe('guerrero', 0, { fila })], foeUnits('bestia', 30, 3)),
       );
@@ -149,11 +153,38 @@ describe('las dos líneas en la pelea (solo con Beta)', () => {
             at.push(e.step);
       }
       const trips = c.events.filter((e) => e.kind === 'trip' && e.from === g.id);
-      expect(trips.length).toBeGreaterThanOrEqual(at.length);
-      return Math.min(...at.slice(1).map((s, i) => s - at[i]!)) / 10;
+      // Un solo viaje, sin vuelta, al frente.
+      expect(trips).toHaveLength(1);
+      expect(trips[0]).toMatchObject({ stay: true, frente: true, back: 0 });
+      return { primero: at[0]!, entre: Math.min(...at.slice(1).map((s, i) => s - at[i]!)) / 10 };
     };
-    expect(gaps('delante')).toBeGreaterThanOrEqual(1.3 - 0.11);
-    expect(gaps('detras')).toBeGreaterThanOrEqual(2 * 0.6 + GOLPE - 0.11);
+    const del = golpes('delante');
+    const det = golpes('detras');
+    // Ya en el frente, sin viajes: los dos pegan a su ritmo; el de detrás tarda más en llegar.
+    expect(det.entre).toBeCloseTo(del.entre, 1);
+    expect(det.primero).toBeGreaterThanOrEqual(del.primero);
+  });
+
+  it('el cobarde sigue saliendo, pegando y volviendo en cada golpe', () => {
+    const c = new Combat(
+      setupCombat(
+        'g',
+        'bestia',
+        [heroe('guerrero', 0, { cobarde: true })],
+        foeUnits('bestia', 30, 3),
+      ),
+    );
+    const g = c.heroes()[0]!;
+    let golpes = 0;
+    while (!c.result && golpes < 4) {
+      const n = c.events.length;
+      c.tick();
+      for (const e of c.events.slice(n))
+        if ((e.kind === 'hit' || e.kind === 'miss') && e.from === g.id) golpes++;
+    }
+    const trips = c.events.filter((e) => e.kind === 'trip' && e.from === g.id);
+    expect(trips.length).toBeGreaterThanOrEqual(golpes);
+    expect(trips.every((e) => e.kind === 'trip' && !e.stay && e.back > 0)).toBe(true);
   });
 
   it('los de lejos tiran desde su sitio y alcanzan la segunda línea', () => {

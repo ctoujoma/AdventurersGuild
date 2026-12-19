@@ -82,9 +82,3 @@ expediciones:
   mochila:
     titulo: "La mochila"
     texto: "Al llegar, lo que traen, uno a uno; y en su informe, el diario entero y las peleas para verlas."
-combate:
-  nombre: "Combate"
-  texto: "En las peleas, cada enemigo enseña lo que va a hacer con un icono de color. El botón del héroe del mismo color lo para: responder a tiempo rompe la intención, aturde al enemigo y deja un contraataque crítico. La «i» de la pelea enseña esta leyenda."
-  notas: "La primera vez que veas cada intención, la pelea se para y Fausto te la explica."
-  repetir: "Volver a enseñar las notas"
-  hecho: "Hecho: saldrán otra vez la primera vez que veas cada intención."

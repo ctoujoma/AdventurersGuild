@@ -11,7 +11,6 @@
  * las pruebas del camino (`core/pruebas.ts`). Lo de la tirada (`fightLike`, `previewOutcome`) se
  * conserva sin Beta hasta cerrar F4.
  */
-import { conFila } from './filas';
 import type { BossKind } from '../data/bosses';
 import type { FoeId } from '../data/enemigos';
 import { bossOf } from './chains';
@@ -88,7 +87,7 @@ function setupFor(s: GameState, m: Mission, mult: number, k: number): CombatSetu
     .map((id) => s.heroes.find((h) => h.id === id))
     .filter((h) => !!h && h.status !== 'muerto' && h.status !== 'desaparecido');
   const armed = equip(party as NonNullable<(typeof party)[number]>[], s.fac);
-  const heroes = armed.map((h) => heroUnit(conFila(h, m.filas), { fac: s.fac, party: armed }));
+  const heroes = armed.map((h) => heroUnit(h, { fac: s.fac, party: armed }));
   const j = journey(m);
   const n = Math.max(1, m.quest.challenges.length);
   const diff = m.quest.challenges.reduce((a, c) => a + c.diff, 0) / n;
@@ -159,7 +158,7 @@ export function questBattle(s: GameState, m: Mission): { setup: CombatSetup; won
   const q = m.quest;
   const party = crewOf(s, m);
   const armed = equip(party, s.fac);
-  const heroes = armed.map((h) => heroUnit(conFila(h, m.filas), { fac: s.fac, party: armed }));
+  const heroes = armed.map((h) => heroUnit(h, { fac: s.fac, party: armed }));
   const j = journey(m);
   const engine = FOE_ENGINE[j.foe];
   const seed = `pelea-${m.id}`;

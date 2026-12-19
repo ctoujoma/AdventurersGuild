@@ -7,8 +7,6 @@
  */
 import { useEffect, useRef } from 'preact/hooks';
 import { Icon } from './icons';
-import type { IntentView } from './intenciones';
-import { IntentRing } from './PixIcon';
 import { t } from '../textos';
 
 /** Un enemigo en la barra de arriba. */
@@ -25,11 +23,6 @@ export interface FoeChip {
   tag?: string;
   /** El grande (el jefe): ficha ancha, con las cifras y el hueco de la intención. */
   big?: boolean;
-  /**
-   * Con Beta (T3.3): su intención (en el grande, icono, nombre y a por quién; en los pequeños,
-   * solo el icono con los segundos) y las marcas de sus fases en la vida (con la chapa de la que va).
-   */
-  intent?: IntentView;
   phase?: { marks: number[]; badge?: string };
 }
 
@@ -111,42 +104,7 @@ export function FoeBar({ foes, thumb, eyebrow, title, banner, children }: BarPro
                 )}
               </span>
             </span>
-            {f.intent && !f.down ? (
-              f.big ? (
-                <span
-                  class={`fintent ${f.intent.broken ? 'is-broken' : ''} ${f.intent.plain ? 'is-plain' : ''}`}
-                  style={{ '--c': f.intent.color }}
-                >
-                  <IntentRing
-                    icon={f.intent.icon}
-                    color={f.intent.color}
-                    frac={f.intent.frac}
-                    secs={f.intent.plain ? undefined : f.intent.secs}
-                    broken={!!f.intent.broken}
-                    plain={f.intent.plain}
-                  />
-                  <span>
-                    <b>{f.intent.name}</b>
-                    {f.intent.sub && <small>{f.intent.sub}</small>}
-                  </span>
-                </span>
-              ) : (
-                <span class="fintent-mini" title={`${f.intent.name} · ${f.intent.sub}`}>
-                  <IntentRing
-                    icon={f.intent.icon}
-                    color={f.intent.color}
-                    frac={f.intent.frac}
-                    secs={f.intent.plain ? undefined : f.intent.secs}
-                    broken={!!f.intent.broken}
-                    plain={f.intent.plain}
-                    size={28}
-                  />
-                </span>
-              )
-            ) : (
-              // El hueco de la intención (sin fichas de enemigo: las peleas de antes).
-              f.big && <i class="fchip-intent" aria-hidden="true" />
-            )}
+            {f.big && <i class="fchip-intent" aria-hidden="true" />}
           </li>
         ))}
       </ul>
@@ -193,8 +151,6 @@ interface CtrlProps {
   auto?: boolean;
   onAuto?: () => void;
   onSkip: () => void;
-  /** La «i»: abre la leyenda «Qué para qué» con la pelea en pausa (T3.3, `FightHelp.tsx`). */
-  onLegend?: () => void;
 }
 
 /**
@@ -211,7 +167,6 @@ export function FightControls({
   auto,
   onAuto,
   onSkip,
-  onLegend,
 }: CtrlProps) {
   const speeds = replay ? [1, 2, 4] : [1, 2];
   const keys = useRef({ onSpeed, onPause, onSkip, speeds });
@@ -275,16 +230,6 @@ export function FightControls({
       <button class="btn btn-wood" title={t('paneles.pelea.atajo_saltar')} onClick={onSkip}>
         {t('paneles.pelea.saltar')}
       </button>
-      {onLegend && (
-        <button
-          class="btn btn-wood fctl-ico fctl-info"
-          aria-label={t('peleas.leyenda.abrir')}
-          title={t('peleas.leyenda.abrir')}
-          onClick={onLegend}
-        >
-          i
-        </button>
-      )}
     </div>
   );
 }

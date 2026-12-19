@@ -216,10 +216,6 @@ respuestas:
     texto: "Para el veneno y lo quita (no levanta a los caídos)."
 # Lo que dice la pelea de las respuestas (para la interfaz de T3.3).
 respuesta:
-  regla: "Responder a tiempo rompe la intención, aturde al enemigo y deja un contraataque crítico."
-  parada: "¡Parada!"
-  cortada: "¡Cortada!"
-  rota: "¡Rota!"
   contraataque: "Contraataque"
   no_puede:
     recarga: "Recargando"
@@ -232,23 +228,14 @@ auto:
   nombre: "Auto"
   texto: "La pelea se juega sola con las tácticas de cada héroe, sin pausas ni cámara lenta. Tocar a un héroe sigue mandando sobre él."
   marca: "Auto"
-# La intención en la barra de arriba y en las tarjetas (T3.3): a por quién va y cuánto falta.
+# Los botones de las tarjetas y la chapa de fase (T3.3).
 intencion:
-  # Debajo del nombre de la intención: a por quién va y los segundos que faltan.
-  a_uno: "a {quien} · {s} s"
-  a_todos: "a todos · {s} s"
-  # A sí mismo (barrera, huir, furia): solo los segundos.
-  a_si: "{s} s"
-  # El golpe de siempre (sin aviso): a por quién va.
-  va_a: "a {quien}"
   # La chapa del jefe que ha pasado de fase.
   fase: "fase {n}"
   # Botón apagado: no tiene a nadie a su alcance.
   no_llega: "No llega"
   # Segundos de recarga en un botón.
   recarga: "{s} s"
-  # Chapa en la tarjeta del blanco de una intención: los segundos que faltan.
-  blanco: "{s} s"
   # La tarjeta del héroe con el contraataque listo.
   critico: "crítico"
   # El botón que para algo ya, listo: «¡ahora!».
@@ -256,64 +243,24 @@ intencion:
 # Tocar a un héroe (CB6): cámara lenta y una línea con qué hacer.
 elegido:
   lenta: "Cámara lenta ×0,3 · toca fuera para seguir"
-  # Cómo se manda en la pelea del jefe (al pie de la leyenda «Qué para qué» en directo).
-  ayuda: "Toca a un héroe para ir a cámara lenta y elegir. Arrastra a un héroe hasta un enemigo para que vaya a por él."
-# La leyenda «Qué para qué» (T3.3; la «i» de los mandos de la pelea, que la pausa; Ajustes ›
-# «Repetir tutoriales» › «Combate»; el Bestiario): cada familia de intención con su color, sus
-# movimientos y los botones de los héroes que la paran.
+# Los nombres de las familias de intención (la ficha del héroe: lo que para cada botón).
 leyenda:
-  titulo: "Qué para qué"
-  regla: "El color del icono de un enemigo es el del botón que lo para."
-  # El botón «i» de los mandos de la pelea.
-  abrir: "Qué para qué (pausa la pelea)"
-  pausa: "En pausa · Qué para qué"
-  seguir: "Seguir"
-  cerrar: "Cerrar"
-  # Furia: no hay botón.
-  no_se_para: "Nada la para: aguanta o acaba con él deprisa."
-  # Un botón apagado: nadie del grupo de esta pelea lo lleva.
-  falta: "nadie lo lleva"
-  apagado: "Apagado: lo que tu grupo no lleva."
-  # Quién lleva cada botón (en Ajustes y el Bestiario): {clase}, la clase en minúscula.
-  de_clase: "{clase}"
-  como: "Cómo se manda"
   familias:
     uno:
       nombre: "A uno"
-      texto: "Va a por uno de los tuyos: ponte en medio o apártalo."
     area:
       nombre: "Área y barrera"
-      texto: "El golpe a todos lo deja en poco el Escudo arcano; la barrera la rompe la Bola de fuego."
     corte:
       nombre: "Se corta"
-      texto: "Conjuros, curas e invocaciones: dale antes de que acabe y no le sale."
     veneno:
       nombre: "Veneno"
-      texto: "Quita vida poco a poco; Purificar lo para y lo quita."
     botin:
       nombre: "Huir con botín"
-      texto: "Se escabulle con lo que lleva: márcalo o túmbalo antes."
     furia:
       nombre: "Furia"
-      texto: "Malherido, se enfurece: pega más fuerte y más deprisa."
-# La nota de Fausto la primera vez que se ve cada familia de intención (con la pelea en pausa;
-# nunca en las repeticiones ni con «Auto»). Lo que va entre asteriscos sale en negrita.
-# {enemigo}: quien la lanza; {intencion}: su nombre («Carga», «Aliento de fuego»).
+# Las notas de Fausto en la pelea (hoy, la pista de la cámara).
 nota:
-  pausa: "En pausa · la primera vez de cada intención"
-  uno: "{enemigo} prepara *{intencion}* contra uno de los tuyos. Lo *naranja* va a por uno: lo para el botón naranja."
-  area: "{enemigo} prepara *{intencion}*: un golpe a todos a la vez. Lo *azul* es de área: el botón azul lo deja en poco."
-  barrera: "{enemigo} se cubre con *{intencion}*: se come los golpes un rato. También es *azul*: la Bola de fuego la rompe."
-  corte: "{enemigo} prepara *{intencion}*. Lo *violeta* se corta: si le das con el botón violeta antes de que acabe, no le sale."
-  veneno: "{enemigo} va a envenenar a uno de los tuyos (*{intencion}*). Lo *verde* es veneno: el botón verde lo para y lo quita."
-  botin: "{enemigo} quiere escabullirse con lo que lleva (*{intencion}*). Lo *amarillo* huye con botín: márcalo con el botón amarillo o túmbalo antes."
-  furia: "{enemigo} se enfurece (*{intencion}*): pegará más fuerte y más deprisa. Lo *rojo* no se para: aguanta o acaba con él deprisa."
-  # Quién del grupo lo para: {quien} es una lista de «{nombre} con {boton}» unida con «o».
-  quien: "Aquí lo para {quien}: toca su botón cuando diga «¡ahora!»."
-  con: "{nombre} con *{boton}*"
-  nadie: "Nadie de este grupo lleva con qué pararlo: toca aguantar."
   entendido: "Entendido"
-  ver_todas: "Ver todas"
 # En la ficha del héroe (con Beta): sus dos botones de la pelea. {familias}: las familias de
 # intención que para («a uno», «se corta y huir con botín»), en minúscula.
 kit:
@@ -321,53 +268,14 @@ kit:
   ataque: "· ataque"
   ataque_para: "· ataque · también para: {familias}"
   respuesta: "· respuesta · para: {familias}"
-# Las dos filas (T4.4, CB8; maquetas de F4, láminas a y b): la formación en la hoja de salida
-# (expediciones y encargos) y al empezar la pelea en directo. {nombre}: el héroe; {clase}: su clase;
-# {pct}: cuántos golpes menos da desde detrás (R1); {n}: cuántos caben por fila.
-formacion:
-  titulo: "Formación"
-  ayuda: "arrastra a cada uno a su fila"
-  # El botón de dos posiciones: la de serie (por la clase de cada uno) o la que pongas.
-  de_serie: "De serie"
-  personalizada: "Personalizada"
-  delante: "Delante"
-  detras: "Detrás"
-  delante_sub: "cuerpo a cuerpo y cargas"
-  detras_sub: "les llegan áreas y tiros"
-  # La raya de la derecha: por ahí vienen.
-  enemigos: "Enemigos"
-  libre: "libre"
-  suelta: "Suelta aquí"
-  # La línea de cada tarjeta.
-  tira: "{clase} · tira desde aquí"
-  cargas: "{clase} · le llegan las cargas"
-  cobarde: "Cobarde: siempre detrás"
-  sale: "↻ sale, pega y vuelve · −{pct} %"
-  # El aviso de lo que cambia al pasarlo a la otra fila.
-  aviso_titulo: "{nombre}, {fila, select, delante {delante} other {detrás}}"
-  aviso_detras_cerca: "Solo le llegan las áreas y los tiros. Sale, pega y vuelve: −{pct} % de golpes, y mientras está fuera le alcanzan las cargas."
-  aviso_detras_lejos: "Tira igual que desde delante, y solo le llegan las áreas y los tiros."
-  aviso_delante_cerca: "Pega a su ritmo, pero le llegan las cargas y el cuerpo a cuerpo."
-  aviso_delante_lejos: "Tira igual que desde atrás, pero le llegan las cargas y el cuerpo a cuerpo."
-  aviso_cobarde: "{nombre} es cobarde: va siempre detrás."
-  llena: "Ya hay {n} en esa fila."
-  serie_texto: "De serie: guerrero y pícaro delante; maga, explorador y clérigo detrás; el cobarde, siempre detrás. Un cuerpo a cuerpo detrás sale, pega y vuelve: está más a salvo, pero pega menos."
-  tope: "Hasta {n} por fila."
-  # Para el lector de pantalla: tocar una tarjeta la pasa a la otra fila.
-  pasar: "{nombre}, {fila, select, delante {delante} other {detrás}}. Tócalo para pasarlo a la otra fila."
-  # La etiqueta de las cartas de la pelea durante la pausa (la que cambia, con flecha).
-  cambia: "→ {fila, select, delante {Delante} other {Detrás}}"
-# La pausa al empezar una pelea en directo (T4.4, lámina b): colocar a cada uno y marcar a quién
-# ataca primero; empieza con «¡Listo!» o al acabar la cuenta. {s}: los segundos que quedan.
+# La pausa al empezar una pelea en directo con más de un enemigo (T4.4; R1): marcar a quién ataca
+# primero; empieza con «¡Listo!» o al acabar la cuenta. {s}: los segundos que quedan.
 pausa:
-  titulo: "Coloca a los tuyos"
-  texto: "Arrastra a cada héroe a su fila; toca a uno y luego a un enemigo para que vaya a por él primero. La pelea empieza cuando pulses «¡Listo!»; si no, en {s} s, tal como estén."
+  titulo: "Elige a quién atacar"
+  texto: "Toca a un héroe y luego a un enemigo para que vaya a por él primero. La pelea empieza cuando pulses «¡Listo!»; si no, en {s} s."
   listo: "¡Listo!"
   cuenta: "{s} s"
   cuenta_aria: "La pelea empieza en {s} segundos"
-  # La nota de Fausto la primera vez (lo que va entre asteriscos, en negrita).
-  nota_titulo: "Antes de pelear"
-  nota: "La pelea empieza parada y tienes *30 segundos*. *Arrastra a cada uno a su fila*: delante les llegan el cuerpo a cuerpo y las cargas; detrás, solo los tiros y las áreas. *Toca a un héroe y luego a un enemigo* para que vaya a por él primero, como en la pelea. Cuando estés, *«¡Listo!»*."
 # La cámara de la pelea (T4.4, láminas c1 y c2): de serie encuadra a todos; zoom a mano.
 camara:
   # {n}: el aumento ahora (×8).

@@ -25,9 +25,6 @@ import { t, tx } from '../textos';
 import { SheetGrip } from './SheetGrip';
 import { SheetBar } from './SheetBar';
 import { guardNote, HeroPick, pickRank, Unguard } from './HeroPick';
-import { Formacion } from './Formacion';
-import type { Formacion as Filas } from '../core/filas';
-import { isBeta } from '../core/motor/beta';
 
 interface Props {
   game: GameState;
@@ -37,7 +34,7 @@ interface Props {
   from?: string;
   onCloseAll?: () => void;
   /** `unguard`: alguno del grupo está de guardia y la deja para ir. */
-  onSend: (ids: string[], unguard: boolean, filas?: Filas) => void;
+  onSend: (ids: string[], unguard: boolean) => void;
 }
 
 /**
@@ -47,7 +44,6 @@ interface Props {
 export function QuestSheet({ game, quest: q, onClose, from, onCloseAll, onSend }: Props) {
   const [sel, setSel] = useState<string[]>([]);
   /** La formación de esta salida (T4.4, con Beta; sin ella, la de serie). */
-  const [filas, setFilas] = useState<Filas | undefined>(undefined);
   const [warn, setWarn] = useState<string | null>(null);
   /** La historia del encargo, plegada a dos líneas hasta que se toca. */
   const [story, setStory] = useState(false);
@@ -316,9 +312,6 @@ export function QuestSheet({ game, quest: q, onClose, from, onCloseAll, onSend }
             })}
           </div>
           <Unguard heroes={ranked} sel={sel} onToggle={toggle} />
-          {isBeta() && party.length > 0 && (
-            <Formacion heroes={party} fac={game.fac} value={filas} onChange={setFilas} />
-          )}
         </div>
         {(warn || guardNote_ || sewNote) && (
           <p class="qs-warn" role="status">
@@ -342,7 +335,7 @@ export function QuestSheet({ game, quest: q, onClose, from, onCloseAll, onSend }
                 })
               : t('paneles.questsheet.elige_al_menos_un')
           }
-          onClick={() => onSend(sel, unguard, isBeta() ? filas : undefined)}
+          onClick={() => onSend(sel, unguard)}
         >
           <Icon name="espadas" size={16} />
           {party.length

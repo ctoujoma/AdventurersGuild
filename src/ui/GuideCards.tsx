@@ -1,10 +1,7 @@
 import { useRef, useState } from 'preact/hooks';
-import { isBeta } from '../core/motor/beta';
 import { GUIDE_IDS, GUIDES, type GuideCard, type GuideId } from '../data/guides';
 import { t } from '../textos';
-import { QueParaQue } from './FightHelp';
 import { Icon } from './icons';
-import { olvidarLecciones } from './leyenda';
 
 interface Props {
   onClose: () => void;
@@ -15,20 +12,17 @@ interface Props {
 /**
  * Ajustes › «Repetir tutoriales»: tarjetas que se pasan con los botones o deslizando, cada una
  * con su captura, un marco que late y una flecha sobre lo que hay que tocar, y el texto abajo.
- * Con una sola guía se abre directa; con varias, se elige primero. Con Beta, además, «Combate»
- * (T3.3): la leyenda «Qué para qué» y volver a enseñar las notas de la primera vez en las peleas.
+ * Con una sola guía se abre directa; con varias, se elige primero.
  */
 export function GuideCards({ onClose, start }: Props) {
   const [guide, setGuide] = useState<GuideId | null>(
     start ?? (GUIDE_IDS.length === 1 ? GUIDE_IDS[0]! : null),
   );
-  const [combate, setCombate] = useState(false);
-  const [again, setAgain] = useState(false);
   const [i, setI] = useState(0);
   const cards = guide ? GUIDES[guide] : [];
   const c = cards[i];
   const go = (n: number) => setI(Math.max(0, Math.min(cards.length - 1, n)));
-  const name = guide ? t(`guias.${guide}.nombre`) : combate ? t('guias.combate.nombre') : '';
+  const name = guide ? t(`guias.${guide}.nombre`) : '';
   const title = c ? t(`guias.${guide}.${c.key}.titulo`) : '';
   return (
     <div class="card-backdrop guide-backdrop" onClick={onClose}>
@@ -44,45 +38,14 @@ export function GuideCards({ onClose, start }: Props) {
             <Icon name="close" size={14} />
           </button>
         </header>
-        {!guide && !combate && (
+        {!guide && (
           <div class="guide-pick">
             {GUIDE_IDS.map((g) => (
               <button key={g} class="btn btn-wood" onClick={() => (setGuide(g), setI(0))}>
                 {t(`guias.${g}.nombre`)}
               </button>
             ))}
-            {isBeta() && (
-              <button class="btn btn-wood" onClick={() => setCombate(true)}>
-                {t('guias.combate.nombre')}
-              </button>
-            )}
           </div>
-        )}
-        {combate && (
-          <>
-            <p class="guide-text">{t('guias.combate.texto')}</p>
-            <div class="guide-combate">
-              <b class="guide-combate-head">{t('peleas.leyenda.titulo')}</b>
-              <p>{t('peleas.leyenda.regla')}</p>
-              <QueParaQue />
-            </div>
-            <p class="guide-text">{again ? t('guias.combate.hecho') : t('guias.combate.notas')}</p>
-            <footer class="guide-foot">
-              <button
-                class="btn btn-wood"
-                disabled={again}
-                onClick={() => {
-                  olvidarLecciones();
-                  setAgain(true);
-                }}
-              >
-                {t('guias.combate.repetir')}
-              </button>
-              <button class="btn btn-gold" onClick={onClose}>
-                {t('guias.ui.hecho')}
-              </button>
-            </footer>
-          </>
         )}
         {c && (
           <>

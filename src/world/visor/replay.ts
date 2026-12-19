@@ -81,6 +81,9 @@ export interface Trip {
   /** El blanco (índice de muñeco del otro bando). */
   to: number;
   charge?: boolean;
+  /** Se queda donde llega (R1); `frente`: en el centro del hueco, no junto a su blanco. */
+  stay?: boolean;
+  frente?: boolean;
 }
 
 export interface Script {
@@ -264,6 +267,8 @@ export class Guion {
           back: e.back,
           to,
           ...(e.charge ? { charge: true } : {}),
+          ...(e.stay ? { stay: true } : {}),
+          ...(e.frente ? { frente: true } : {}),
         });
       if (this.isHero(e.from) && this.isFoe(e.to) && this.oneToOne)
         trip(heroes[heroIx.get(e.from)!]!, this.foeIx.get(e.to)!);

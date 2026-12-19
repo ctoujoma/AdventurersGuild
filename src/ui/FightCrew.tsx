@@ -10,7 +10,7 @@
  * habilidad de siempre. En fila (abajo) o en columna (el asalto en escritorio).
  */
 import type { HeroLook, HeroMarks } from '../art/heroes/look';
-import { INK, type IconId } from '../art/intenciones';
+import { INK } from '../art/intenciones';
 import { ABILITIES, alive, skillCharge, type AbilityId } from '../core/fight';
 import type { FightUnit } from '../core/fight';
 import { Life } from './FightHud';
@@ -33,8 +33,6 @@ export interface CrewCard {
   charge: number;
   /** Con Beta (T3.3): sus dos botones (ataque y respuesta), de lo que dice la pelea. */
   acts?: ActView[];
-  /** Va a por él una intención: su color, icono y los segundos que faltan. */
-  aimed?: { color: string; icon: IconId; secs: number };
   look?: HeroLook;
   marks?: HeroMarks;
   frame?: string;
@@ -180,13 +178,11 @@ export function FightCrew({
           const label = [h.name, `vida ${Math.round(h.hp * 100)} %`, state]
             .filter(Boolean)
             .join(', ');
-          const aimed = !h.down ? h.aimed : undefined;
           const counter = !h.down && h.acts?.some((a) => a.counter);
           return (
             <li
               key={h.id}
-              class={`tc-card ${h.down ? 'is-down' : ''} ${ready ? 'is-ready' : ''} ${chosen === h.id ? 'is-chosen' : ''} ${h.hp < 0.35 ? 'is-low' : ''} ${aimed ? 'is-aimed' : ''}`}
-              style={aimed ? { '--c': aimed.color } : undefined}
+              class={`tc-card ${h.down ? 'is-down' : ''} ${ready ? 'is-ready' : ''} ${chosen === h.id ? 'is-chosen' : ''} ${h.hp < 0.35 ? 'is-low' : ''}`}
             >
               {h.orden && (
                 <span
@@ -194,12 +190,6 @@ export function FightCrew({
                   aria-hidden="true"
                 >
                   {h.orden}
-                </span>
-              )}
-              {aimed && (
-                <span class="tc-aimed" aria-hidden="true">
-                  <PixIcon id={aimed.icon} color={INK} size={11} />
-                  {t('peleas.intencion.blanco', { s: aimed.secs })}
                 </span>
               )}
               {counter && (
