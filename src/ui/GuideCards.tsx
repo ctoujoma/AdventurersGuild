@@ -1,6 +1,6 @@
 import { useRef, useState } from 'preact/hooks';
 import { isBeta } from '../core/motor/beta';
-import { GUIDE_IDS, GUIDES, type GuideId } from '../data/guides';
+import { GUIDE_IDS, GUIDES, type GuideCard, type GuideId } from '../data/guides';
 import { t } from '../textos';
 import { QueParaQue } from './FightHelp';
 import { Icon } from './icons';
@@ -8,6 +8,8 @@ import { olvidarLecciones } from './leyenda';
 
 interface Props {
   onClose: () => void;
+  /** Abrir directamente esta guía (desde un aviso de novedades). */
+  start?: GuideId;
 }
 
 /**
@@ -16,19 +18,18 @@ interface Props {
  * Con una sola guía se abre directa; con varias, se elige primero. Con Beta, además, «Combate»
  * (T3.3): la leyenda «Qué para qué» y volver a enseñar las notas de la primera vez en las peleas.
  */
-export function GuideCards({ onClose }: Props) {
-  const [guide, setGuide] = useState<GuideId | null>(GUIDE_IDS.length === 1 ? GUIDE_IDS[0]! : null);
+export function GuideCards({ onClose, start }: Props) {
+  const [guide, setGuide] = useState<GuideId | null>(
+    start ?? (GUIDE_IDS.length === 1 ? GUIDE_IDS[0]! : null),
+  );
   const [combate, setCombate] = useState(false);
   const [again, setAgain] = useState(false);
   const [i, setI] = useState(0);
-  const x0 = useRef<number | null>(null);
   const cards = guide ? GUIDES[guide] : [];
   const c = cards[i];
   const go = (n: number) => setI(Math.max(0, Math.min(cards.length - 1, n)));
   const name = guide ? t(`guias.${guide}.nombre`) : combate ? t('guias.combate.nombre') : '';
   const title = c ? t(`guias.${guide}.${c.key}.titulo`) : '';
-  // La flecha, encima del marco si cabe; si no, debajo apuntando hacia arriba.
-  const above = c ? c.box[1] > 16 : true;
   return (
     <div class="card-backdrop guide-backdrop" onClick={onClose}>
       <article
@@ -85,39 +86,11 @@ export function GuideCards({ onClose }: Props) {
         )}
         {c && (
           <>
-            <div
-              class="guide-shot"
-              onPointerDown={(e) => (x0.current = e.clientX)}
-              onPointerUp={(e) => {
-                if (x0.current === null) return;
-                const d = e.clientX - x0.current;
-                x0.current = null;
-                if (d < -30) go(i + 1);
-                else if (d > 30) go(i - 1);
-              }}
-            >
-              <img src={c.img} alt={t('guias.ui.captura', { paso: title })} draggable={false} />
-              <div
-                class="guide-box"
-                style={{
-                  left: `${c.box[0]}%`,
-                  top: `${c.box[1]}%`,
-                  width: `${c.box[2]}%`,
-                  height: `${c.box[3]}%`,
-                }}
-              />
-              <svg
-                class={`guide-arrow ${above ? 'is-above' : 'is-below'}`}
-                viewBox="0 0 16 16"
-                aria-hidden="true"
-                style={{
-                  left: `calc(${c.box[0] + c.box[2] / 2}% - 18px)`,
-                  top: above ? `calc(${c.box[1]}% - 40px)` : `calc(${c.box[1] + c.box[3]}% + 4px)`,
-                }}
-              >
-                <path d="M7 1h2v9h4l-5 5-5-5h4z" />
-              </svg>
-            </div>
+            <GuideShot
+              card={c}
+              alt={t('guias.ui.captura', { paso: title })}
+              onSwipe={(d) => go(i + d)}
+            />
             <h4 class="guide-title">
               <small>{t('guias.ui.paso', { n: i + 1, de: cards.length })}</small> {title}
             </h4>
@@ -141,6 +114,64 @@ export function GuideCards({ onClose }: Props) {
           </>
         )}
       </article>
+    </div>
+  );
+}
+
+/**
+ * Una captura con el marco que late y la flecha sobre lo que hay que tocar; se desliza para
+ * pasar (`onSwipe(+1)` a la siguiente). La usan la guía y los avisos de novedades.
+ */
+export function GuideShot({
+  card: c,
+  alt,
+  onSwipe,
+}: {
+  card: GuideCard;
+  alt: string;
+  onSwipe: (d: 1 | -1) => void;
+}) {
+  const x0 = useRef<number | null>(null);
+  // La flecha, encima del marco si cabe; si no, debajo apuntando hacia arriba.
+  const above = c.box[1] > 16;
+  const boxed = c.box[2] > 0;
+  return (
+    <div
+      class="guide-shot"
+      onPointerDown={(e) => (x0.current = e.clientX)}
+      onPointerUp={(e) => {
+        if (x0.current === null) return;
+        const d = e.clientX - x0.current;
+        x0.current = null;
+        if (d < -30) onSwipe(1);
+        else if (d > 30) onSwipe(-1);
+      }}
+    >
+      <img src={c.img} alt={alt} draggable={false} />
+      {boxed && (
+        <div
+          class="guide-box"
+          style={{
+            left: `${c.box[0]}%`,
+            top: `${c.box[1]}%`,
+            width: `${c.box[2]}%`,
+            height: `${c.box[3]}%`,
+          }}
+        />
+      )}
+      {boxed && (
+        <svg
+          class={`guide-arrow ${above ? 'is-above' : 'is-below'}`}
+          viewBox="0 0 16 16"
+          aria-hidden="true"
+          style={{
+            left: `calc(${c.box[0] + c.box[2] / 2}% - 18px)`,
+            top: above ? `calc(${c.box[1]}% - 40px)` : `calc(${c.box[1] + c.box[3]}% + 4px)`,
+          }}
+        >
+          <path d="M7 1h2v9h4l-5 5-5-5h4z" />
+        </svg>
+      )}
     </div>
   );
 }

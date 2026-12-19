@@ -238,6 +238,7 @@ import {
 } from './workers';
 import { SLOTS, gearList, priceOf, slotOf, type Slot } from './gear';
 import { stepArcon } from './arcon';
+import { AVISOS } from './novedades';
 import {
   HOUR,
   callBack,
@@ -344,6 +345,7 @@ export type Action =
   | { type: 'unequip'; heroId: string; slot?: Slot }
   | { type: 'sellTrophy'; id: string }
   | { type: 'tip'; id: string }
+  | { type: 'newsSeen'; id: string }
   | { type: 'ackOpening' }
   | { type: 'nameAsked' }
   | { type: 'guard'; id: string; on: boolean; post?: Post }
@@ -576,6 +578,8 @@ export function newGame(seed: string, opts: { tutorial?: boolean } = {}): GameSt
     rng: 0,
     uid: 1,
     askName: false,
+    // Lo que trae cada aviso de novedades se aprende jugando: en una partida nueva, ya vistos.
+    seenNews: AVISOS.map((a) => a.id),
     day: 1,
     gold: START.gold,
     rep: 0,
@@ -1132,6 +1136,10 @@ function reduceAction(state: GameState, action: Action): GameState {
     case 'tip': {
       if (state.tips?.includes(action.id)) return state;
       return { ...state, tips: [...(state.tips ?? []), action.id] };
+    }
+    case 'newsSeen': {
+      if (state.seenNews?.includes(action.id)) return state;
+      return { ...state, seenNews: [...(state.seenNews ?? []), action.id] };
     }
     case 'tick': {
       // Mientras dura el tutorial el reloj está parado (salvo en sus pasos libres): solo avanza

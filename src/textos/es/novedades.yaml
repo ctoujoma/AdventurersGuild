@@ -1,0 +1,26 @@
+# Avisos de novedades (core/novedades.ts): una vez por partida al llegar una actualización.
+ui:
+  titulo: "Novedades · {nombre}"
+  cerrar: "Cerrar las novedades"
+  ver_guia: "Ver la guía"
+  entendido: "¡Entendido!"
+obras-cajon:
+  nombre: "Obras renovadas"
+  ampliar:
+    titulo: "Ampliar sin hacer sitio antes"
+    texto: "Si al ampliar una sala hay otra en medio, ya no hace falta moverla primero: la casilla lo dice, esa va al cajón y la tuya crece."
+  cajon:
+    titulo: "El cajón"
+    texto: "Abajo esperan las salas que estorban o que guardas con «Al cajón». Arrástralas a su sitio nuevo, o tócalas y elige el hueco. Con algo dentro no se paga."
+  mover:
+    titulo: "Mantén pulsada y arrastra"
+    texto: "Deja el dedo quieto sobre una sala para cogerla sin elegirla antes. Si la sueltas encima de otra del mismo tamaño, se cambian de sitio."
+  encoger:
+    titulo: "Encoger"
+    texto: "¿Te sobra un hueco? Toca la sala, «Encoger» y el borde que quieres quitar: recuperas lo que costó."
+  construir:
+    titulo: "Salas con dibujo"
+    texto: "Abajo están las salas que puedes construir, con su dibujo. «Única» si solo puede haber una; «Tienes N» si ya tienes alguna."
+  guardar:
+    titulo: "Guardar para luego"
+    texto: "Si no te llega el oro, sal con la × y toca «Guardar»: el borrador te espera la próxima vez que abras las obras."

@@ -35,15 +35,7 @@ import { raidRoute, routeTime } from '../../core/assault';
 import { defense } from '../../core/raids';
 import { doorTime, goldCap, lockTime } from '../../core/vault';
 import type { GameState, Hero, Room } from '../../core/model';
-import {
-  beds,
-  planDemolish,
-  planExtend,
-  roomBeds,
-  upgradeCostOf,
-  worksOpen,
-  type ExtendDir,
-} from '../../core/rooms';
+import { beds, roomBeds, upgradeCostOf } from '../../core/rooms';
 import { FACILITY_INFO } from '../../data/labels';
 import { roomEffect } from '../../data/roomInfo';
 import { ROOMS, TRAINS, type RoomType } from '../../data/rooms';
@@ -64,7 +56,6 @@ import { dawnIn } from '../when';
 import { RoomCustom, canCustomize, feastPending } from './RoomCustom';
 import { Tabs, type TabItem } from '../Tabs';
 import { t } from '../../textos';
-import { NO_GOLD } from '../works';
 
 /** A dónde lleva cada sala: los paneles de siempre que tienen que ver con ella. */
 export type RoomLink =
@@ -123,9 +114,6 @@ interface Props {
   roomId: string;
   onUpgrade: (id: string) => void;
   onLink: (to: RoomLink) => void;
-  /** Obras de verdad (ampliar, destruir) y elegir en la escena a dónde mover la sala. */
-  onWork?: (a: Action) => void;
-  onMove?: (id: string) => void;
   /** Cambiar la tarea de alguien (ponerlo en un hueco de la sala o sacarlo). */
   onTask?: (who: string, task: Task) => void;
   /** Abrir la ficha de un héroe. */
@@ -662,83 +650,6 @@ function RoomCrew({
   );
 }
 
-const DIRS: { dir: ExtendDir; label: string }[] = [
-  { dir: 'left', label: t('paneles.room.ampliar_a_la_izquierda') },
-  { dir: 'right', label: t('paneles.room.ampliar_a_la_derecha') },
-  { dir: 'up', label: t('paneles.room.subir_una_planta') },
-];
-
-/** Ampliar, mover y destruir: lo que se puede hacer con la sala una vez pagada la deuda. */
-function RoomWorks({
-  game,
-  room,
-  onWork,
-  onMove,
-}: {
-  game: GameState;
-  room: Room;
-  onWork: (a: Action) => void;
-  onMove?: (id: string) => void;
-}) {
-  const [sure, setSure] = useState(false);
-  const def = ROOMS[room.type];
-  if (!worksOpen(game)) return <span class="muted">{t('paneles.room.ampliar_mover_o_tirar')}</span>;
-  if (room.works) return null;
-  const grow = DIRS.filter(
-    ({ dir }) => (dir === 'up' ? room.h < def.maxH : room.w < def.maxW) && room.level > 0,
-  ).map((d) => ({ ...d, plan: planExtend(game, room.id, d.dir) }));
-  const open = grow.filter((g) => !('error' in g.plan));
-  // Si falta oro se dice; si no, es que al lado no hay hueco.
-  const growWhy =
-    grow.map((g) => ('error' in g.plan ? g.plan.error : '')).find((e) => e.startsWith(NO_GOLD)) ??
-    t('paneles.room.no_hay_hueco_libre');
-  const demolish = planDemolish(game, room.id);
-  const refund = 'error' in demolish ? 0 : -demolish.cost;
-  return (
-    <div class="room-works">
-      {open.map((g) => (
-        <button
-          key={g.dir}
-          class="btn btn-wood"
-          onClick={() => onWork({ type: 'extend', id: room.id, dir: g.dir })}
-        >
-          {g.label} <Icon name="coin" size={10} /> {'cost' in g.plan ? g.plan.cost : ''}
-        </button>
-      ))}
-      {grow.length > 0 && !open.length && (
-        <span class="muted">{t('paneles.room.ampliar', { grow_why: growWhy })}</span>
-      )}
-      {!def.fixed && onMove && (
-        <button class="btn btn-wood" onClick={() => onMove(room.id)}>
-          {t('paneles.room.mover')}
-        </button>
-      )}
-      {!def.fixed &&
-        (sure ? (
-          <span class="room-sure">
-            <span>
-              {def.keep
-                ? t('paneles.room.quitarla_del_plano_antes')
-                : refund > 0
-                  ? t('paneles.room.tirarla_recuperas_monedas', { refund })
-                  : t('paneles.room.tirarla_no_recuperas_nada')}
-            </span>
-            <button class="btn btn-red" onClick={() => onWork({ type: 'demolish', id: room.id })}>
-              {t('paneles.room.tirar')}
-            </button>
-            <button class="btn btn-wood" onClick={() => setSure(false)}>
-              {t('paneles.room.no')}
-            </button>
-          </span>
-        ) : (
-          <button class="btn btn-wood" onClick={() => setSure(true)}>
-            {t('paneles.room.tirar')}
-          </button>
-        ))}
-    </div>
-  );
-}
-
 /** Las pestañas de la ficha: «Sala» siempre; las del taller y «Personalizar», según la sala. */
 type RoomTab = 'sala' | WorkTab | 'custom';
 
@@ -752,8 +663,6 @@ export function RoomPanel({
   roomId,
   onUpgrade,
   onLink,
-  onWork,
-  onMove,
   onTask,
   onOpen,
   onTint,
@@ -1013,7 +922,6 @@ export function RoomPanel({
           ))}
         </p>
       )}
-      {onWork && <RoomWorks game={game} room={room} onWork={onWork} onMove={onMove} />}
       {/* Al cuerpo de la página: dentro de la ficha (corta, con su propio recorte) se cortaba y no
           se veían los botones. */}
       {asking === room.id &&

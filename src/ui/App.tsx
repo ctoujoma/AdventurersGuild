@@ -68,6 +68,10 @@ import { StrangerCard } from './StrangerCard';
 import { MESSENGER_ID, STRANGER_ID } from '../world/scene';
 import { Opening } from './Opening';
 import { NameTavern } from './NameTavern';
+import { NewsSlides } from './NewsSlides';
+import { GuideCards } from './GuideCards';
+import { pendingNews } from '../core/novedades';
+import type { GuideId } from '../data/guides';
 import { Panel } from './Panel';
 import { HistoryButton, LibroPanel } from './panels/LibroPanel';
 import { MapPanel } from './panels/MapPanel';
@@ -281,6 +285,8 @@ export function App() {
   const [bossCall, setBossCall] = useState<string | null>(null);
   /** Al empezar con el tutorial: unos segundos para ver la taberna (la cámara entra) antes del cuaderno. */
   const [introHold, setIntroHold] = useState(false);
+  /** La guía abierta desde un aviso de novedades («Ver la guía»). */
+  const [newsGuide, setNewsGuide] = useState<GuideId | null>(null);
   /** Grupo ante su jefe cuyo aviso está a la vista (con el juego abierto). */
   const [bossWait, setBossWait] = useState<string | null>(null);
   const [watching, setWatching] = useState<{
@@ -727,7 +733,12 @@ export function App() {
       // Los huecos de siempre del modo obras (los de ampliar y los de mudanza) no mueven la cámara.
       !works.pick || works.pick.kind === 'move',
     );
-    s.setGrabbable(works.planning && !works.pick ? works.selected : null);
+    // En obras, cualquier sala que se pueda mover se coge dejando el dedo quieto encima.
+    const movable =
+      works.planning && !works.pick
+        ? works.view.building.rooms.filter((r) => !ROOMS[r.type].fixed).map((r) => r.id)
+        : [];
+    s.setGrabbable(works.planning && !works.pick ? works.selected : null, movable);
   }, [works.active?.kind, works.targets, works.pick, works.selected, works.planning]);
   // El camino de los bandidos, a la vista al mirar la cámara o la puerta (en obras, al elegirlas:
   // siempre a la vista se recalculaba con cada obra y se pintaba animado todo el rato).
@@ -1450,6 +1461,11 @@ export function App() {
     calm && !game.over && !!game.askName && isDefaultName(customOf(game).name) && !eventHeld;
   const askedName = useRef(false);
   if (naming) askedName.current = true;
+  // Aviso de novedades: con la taberna tranquila y nada más delante (ni obras ni tutorial).
+  const news =
+    calm && !busy && !pendingEvent && !naming && !works.planning && !newsGuide
+      ? pendingNews(game)
+      : null;
   const breath = tutorialWait(game);
   const wait =
     calm && !pendingEvent && !introHold && !naming
@@ -1872,7 +1888,7 @@ export function App() {
             // Soltada sobre el cajón, se guarda; en otro sitio sin casilla, vuelve a la suya.
             const box = at && document.elementFromPoint(at.x, at.y)?.closest('.works-to-stash');
             if (box && pick?.kind === 'move') works.work({ type: 'stash', id: pick.id });
-            else toast(t('pantallas.app.ahi_no_cabe_sueltala'));
+            else if (at) toast(t('pantallas.app.ahi_no_cabe_sueltala'));
           }}
           onDrop={(id, room) => {
             setDragTip(null);
@@ -2780,6 +2796,17 @@ export function App() {
             onLater={() => dispatch({ type: 'nameAsked' })}
           />
         )}
+        {news && (
+          <NewsSlides
+            id={news}
+            onClose={(guide) => {
+              audio.play('close');
+              dispatch({ type: 'newsSeen', id: news });
+              if (guide) setNewsGuide(guide);
+            }}
+          />
+        )}
+        {newsGuide && <GuideCards start={newsGuide} onClose={() => setNewsGuide(null)} />}
         {game.over && !dawnOpen && screen === 'game' && <GameOver game={game} onNew={restart} />}
       </div>
       {/* En el modo obras, la cinta manda: sin pestañas, más escena. */}

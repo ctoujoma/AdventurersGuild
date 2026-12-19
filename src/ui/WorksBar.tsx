@@ -363,13 +363,16 @@ function WorksFoot({ works: w, onMore }: Props) {
             </span>
           )}
         </span>
-        <button
-          class="btn btn-wood"
-          {...help(t('barra.worksbar.lista_de_salas_todas'))}
-          onClick={onMore}
-        >
-          <Icon name="lista" size={14} /> {t('barra.worksbar.salas')}
-        </button>
+        {/* Al preguntar si se sale, solo guardar o descartar (en el móvil no caben tres). */}
+        {!leaving && (
+          <button
+            class="btn btn-wood"
+            {...help(t('barra.worksbar.lista_de_salas_todas'))}
+            onClick={onMore}
+          >
+            <Icon name="lista" size={14} /> {t('barra.worksbar.salas')}
+          </button>
+        )}
         {leaving && (
           <button
             class="btn btn-wood ribbon-keep"
@@ -405,6 +408,7 @@ function WorksFoot({ works: w, onMore }: Props) {
               <button
                 class="btn btn-wood"
                 aria-label={t('barra.worksbar.colocar', { sala: ROOMS[r.type].name })}
+                data-tut={`cajon-${r.type}`}
                 onPointerDown={(e) => dragOut(w, r.id, e)}
               >
                 <Icon name={ICON[r.type]} size={14} /> {ROOMS[r.type].name}

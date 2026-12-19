@@ -1,0 +1,26 @@
+# What's new (core/novedades.ts): once per save when an update arrives.
+ui:
+  titulo: "What's new · {nombre}"
+  cerrar: "Close what's new"
+  ver_guia: "See the guide"
+  entendido: "Got it!"
+obras-cajon:
+  nombre: "Building, reworked"
+  ampliar:
+    titulo: "Extend without clearing first"
+    texto: "If another room is in the way when you extend, you no longer have to move it first: the spot tells you, that room goes to the drawer and yours grows."
+  cajon:
+    titulo: "The drawer"
+    texto: "Rooms that are in the way, or that you put away with “To the drawer”, wait at the bottom. Drag them to their new place, or tap them and pick the spot. You can't pay with anything inside."
+  mover:
+    titulo: "Press, hold and drag"
+    texto: "Keep your finger still on a room to pick it up without selecting it first. Drop it on another room of the same size and they swap places."
+  encoger:
+    titulo: "Shrink"
+    texto: "Got a spare cell? Tap the room, “Shrink” and the edge you want to remove: you get back what it cost."
+  construir:
+    titulo: "Rooms with pictures"
+    texto: "At the bottom are the rooms you can build, with their picture. “One of a kind” if there can only be one; “You have N” if you already have some."
+  guardar:
+    titulo: "Save it for later"
+    texto: "If you're short of gold, leave with the × and tap “Save”: the draft will be waiting next time you open building mode."

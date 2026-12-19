@@ -290,3 +290,23 @@ Plan, un PR, en este orden (las capturas de la guía al final, sobre la interfaz
 
 Pruebas: tests del tutorial (`tutorialObras`), uno de la ficha (sin «Tirar» en las fijas) y el
 recorrido en el navegador (tutorial entero en móvil, guía, tallas).
+
+### Progreso de la tanda de cierre
+
+- [x] **Ficha de la sala:** `RoomWorks` (Ampliar/Mover/Tirar en `RoomPanel.tsx`) era código muerto:
+  `App` nunca le pasaba `onWork`/`onMove`, así que no salía. Se ha quitado entero, con sus textos y
+  su CSS. Las obras se hacen solo desde el modo obras.
+- [x] **Pulsación larga** (`RoomScene.holdRoom`, `LONG_PRESS = 350`): en obras, dejar el dedo
+  quieto sobre una sala que se puede mover la coge (vibra y suena); soltar sin moverla no hace
+  nada. Arrastrar rápido sigue moviendo la vista.
+- [x] **Tutorial con el cajón:** martillo → solar → «+» del salón (la cocina vuela al cajón) →
+  tocar la cocina del cajón y soltarla en el solar → excavar → cámara → pagar (351, igual).
+  `o-mudar` fuera; `o-cajon` nuevo (veto: «primero, la cocina del cajón»). Probado entero en el
+  móvil, tocando y arrastrando. Arreglo de paso: `showTarget` ya no vuelve a la última sala
+  enfocada cuando la barra cambia de alto.
+- [x] **Guía nueva:** 13 tarjetas y capturas rehechas (`SOLO=obras node tools/shots/guia.mjs`,
+  que ahora junta los marcos con los de expediciones en vez de pisarlos).
+- [x] **Tamaños:** bien de 360 × 640 a PC. Al preguntar si se sale, «Salas» se esconde (en el
+  móvil no cabían Salas, Guardar y Descartar con el texto).
+- [ ] **Pendiente:** en el móvil tumbado (740 × 360) la tira tapa casi toda la escena; habría que
+  plegarla o quitarle las miniaturas en pantallas bajas.

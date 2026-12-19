@@ -1116,6 +1116,8 @@ export interface GameState {
   over: GameOver;
   /** Notas del tutorial ya leídas ('*' = sin consejos). */
   tips?: string[];
+  /** Avisos de novedades ya vistos (`core/novedades.ts`); sin el campo, ninguno. */
+  seenNews?: string[];
   /** Pociones hechas en la alquimia, para llevar a las expediciones (como las raciones). */
   potions?: number;
   /** Día en que se abrieron las expediciones (llegó la carta del veterano). */

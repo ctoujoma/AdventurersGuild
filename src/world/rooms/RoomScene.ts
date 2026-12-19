@@ -354,6 +354,9 @@ export interface Spot {
   info?: boolean;
 }
 
+/** Lo que hay que dejar el dedo quieto sobre una sala, en obras, para cogerla (ms). */
+const LONG_PRESS = 350;
+
 /** La hoja de una puerta entre salas: gira sobre su gozne (al fondo del hueco) hacia `dir`. */
 interface Door {
   mesh: Mesh;
@@ -847,7 +850,19 @@ export class RoomScene {
   private paths: { id: string; t0: number }[] = [];
   /** Modo obras: la sala elegida, que se puede coger para moverla, y la que se lleva con el dedo. */
   private grabbable: string | null = null;
-  private roomDrag: { id: string; x: number; y: number; moved: boolean; rect: Rect } | null = null;
+  /** En obras, las salas que se pueden coger sin elegirlas antes, dejando el dedo quieto. */
+  private movable = new Set<string>();
+  /** El dedo quieto sobre una de ellas: al cumplirse el plazo, se coge. */
+  private longPress = 0;
+  private roomDrag: {
+    id: string;
+    x: number;
+    y: number;
+    moved: boolean;
+    rect: Rect;
+    /** Cogida con el dedo quieto: dónde (si se suelta sin moverla, no pasa nada). */
+    held?: Point;
+  } | null = null;
   /** La sala que se trae del cajón (fuera de la escena): su silueta bajo el dedo. */
   private fromStash: { id: string; x: number; y: number; moved: boolean; rect: Rect } | null = null;
   /** El pellizco en marcha: distancia y zoom al empezar, y el punto entre los dedos (en la vista). */
@@ -954,8 +969,9 @@ export class RoomScene {
   }
 
   /** En el modo obras, la sala elegida se puede coger con el dedo para moverla (o ninguna). */
-  setGrabbable(id: string | null): void {
+  setGrabbable(id: string | null, movable: readonly string[] = []): void {
     this.grabbable = id;
+    this.movable = new Set(movable);
   }
 
   /**
@@ -1598,6 +1614,8 @@ export class RoomScene {
   showTarget(id: string): void {
     const r = this.targets?.find((x) => x.id === id)?.rect;
     if (!r) return;
+    // La casilla manda: al cambiar de alto la barra de abajo no se vuelve a la última sala.
+    this.aim = null;
     const { px, py, vw, vh } = this.camera;
     if (r.x >= px && r.x + r.w <= px + vw && r.y >= py && r.y + r.h <= py + vh) return;
     this.camera.centerOn(r.x + r.w / 2, r.y + r.h / 2);
@@ -6297,9 +6315,42 @@ export class RoomScene {
     );
   }
 
+  /**
+   * En obras, el dedo quieto un momento sobre una sala que se puede mover la coge (sin elegirla
+   * antes): la vista deja de correr y su silueta va con el dedo, como al arrastrar la elegida.
+   */
+  private holdRoom(w: Point, p: Point): void {
+    clearTimeout(this.longPress);
+    const spot = this.spots.find(
+      (s) =>
+        s.id.startsWith('sala:') &&
+        this.movable.has(s.id.slice(5)) &&
+        w.x >= s.rect.x &&
+        w.x < s.rect.x + s.rect.w &&
+        w.y >= s.rect.y &&
+        w.y < s.rect.y + s.rect.h,
+    );
+    if (!spot) return;
+    this.longPress = window.setTimeout(() => {
+      const press = this.press;
+      if (!press || press.moved || this.pointers.size !== 1) return;
+      this.camera.dragging = false;
+      this.camera.stopInertia();
+      press.moved = true;
+      const id = spot.id.slice(5);
+      this.roomDrag = { id, x: p.x, y: p.y, moved: true, rect: spot.rect, held: p };
+      this.cb.onRoomDrag?.(id);
+      this.cb.onSound?.('click', 0.6);
+      navigator.vibrate?.(15);
+    }, LONG_PRESS);
+  }
+
   /** Suelta la sala que se llevaba: en una casilla válida se muda; si no, se queda donde estaba. */
   private endRoomDrag(p: Point): void {
+    const held = this.roomDrag?.held;
     this.roomDrag = null;
+    // Cogida y soltada sin moverla: se deja como estaba, sin aviso.
+    if (held && Math.hypot(p.x - held.x, p.y - held.y) < 8) return void this.cb.onRoomDrop?.();
     const t = this.moveTargetAt(p.x, p.y);
     if (t) {
       const w = this.camera.toWorld(p.x, p.y);
@@ -6757,7 +6808,10 @@ export class RoomScene {
           w.y < grab.y + grab.h
         )
           this.roomDrag = { id: this.grabbable!, x: p.x, y: p.y, moved: false, rect: grab };
-        else this.camera.dragging = true;
+        else {
+          this.camera.dragging = true;
+          this.holdRoom(w, p);
+        }
       } else if (this.pointers.size === 2) {
         this.cancelDrag();
         this.clearHover();
@@ -6822,7 +6876,10 @@ export class RoomScene {
       const now = performance.now();
       const dt = (now - (this.press?.time ?? now)) / 1000;
       if (this.press) {
-        if (Math.hypot(p.x - this.press.x, p.y - this.press.y) > 5) this.press.moved = true;
+        if (Math.hypot(p.x - this.press.x, p.y - this.press.y) > 5) {
+          this.press.moved = true;
+          clearTimeout(this.longPress);
+        }
         this.press.time = now;
       }
       if (this.press?.moved) {
@@ -6835,6 +6892,7 @@ export class RoomScene {
       }
     });
     const end = (e: PointerEvent) => {
+      clearTimeout(this.longPress);
       const p = local(e);
       if (this.roomDrag?.moved) {
         this.pointers.delete(e.pointerId);
