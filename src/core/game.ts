@@ -172,6 +172,8 @@ import {
   planExtend,
   planFacility,
   planMove,
+  planShrink,
+  planStash,
   planPlot,
   planWing,
   planStair,
@@ -236,6 +238,7 @@ import {
 } from './workers';
 import { SLOTS, gearList, priceOf, slotOf, type Slot } from './gear';
 import { stepArcon } from './arcon';
+import { AVISOS } from './novedades';
 import {
   HOUR,
   callBack,
@@ -314,6 +317,10 @@ export type Action =
   | { type: 'extend'; id: string; dir: ExtendDir }
   | { type: 'move'; id: string; col: number; floor: number }
   | { type: 'demolish'; id: string }
+  /** Guardar una sala en el cajón del borrador de obras (se saca con `move`). */
+  | { type: 'stash'; id: string }
+  /** Encoger una sala un hueco por ese lado (`up`: quitar la planta de arriba). */
+  | { type: 'shrink'; id: string; dir: ExtendDir }
   | { type: 'dig'; col: number; floor: number }
   | { type: 'buyPlot' }
   | { type: 'buyWing' }
@@ -338,6 +345,7 @@ export type Action =
   | { type: 'unequip'; heroId: string; slot?: Slot }
   | { type: 'sellTrophy'; id: string }
   | { type: 'tip'; id: string }
+  | { type: 'newsSeen'; id: string }
   | { type: 'ackOpening' }
   | { type: 'nameAsked' }
   | { type: 'guard'; id: string; on: boolean; post?: Post }
@@ -482,6 +490,10 @@ function planOf(s: GameState, a: Action): Plan | null {
       return planMove(s, a.id, a.col, a.floor);
     case 'demolish':
       return planDemolish(s, a.id);
+    case 'stash':
+      return planStash(s, a.id);
+    case 'shrink':
+      return planShrink(s, a.id, a.dir);
     case 'dig':
       return planDig(s, a.col, a.floor);
     case 'buyPlot':
@@ -531,6 +543,23 @@ export function tryWorks(s: GameState, steps: readonly Action[]): GameState | { 
   });
 }
 
+/**
+ * `fn` sobre el borrador de `steps`, en su mismo contexto: así lo que ya se pagó en él no se vuelve
+ * a cobrar ni se devuelve como si fuera de antes (las casillas de mover y encoger, con su precio
+ * de verdad). Si un paso ya no vale, se queda en el anterior.
+ */
+export function inDraft<T>(s: GameState, steps: readonly Action[], fn: (view: GameState) => T): T {
+  return drafting(s.building, () => {
+    let cur = s;
+    for (const a of steps) {
+      const next = tryWork(cur, a);
+      if ('error' in next) break;
+      cur = next;
+    }
+    return fn(cur);
+  });
+}
+
 /** Lo que impide pagar el borrador tal como está (salas sin paso, una que falta o el oro). */
 export const planIssue = (s: GameState) =>
   problem(s.building) ?? (s.gold < 0 ? t('partida.error.faltan', { n: -s.gold }) : null);
@@ -549,6 +578,8 @@ export function newGame(seed: string, opts: { tutorial?: boolean } = {}): GameSt
     rng: 0,
     uid: 1,
     askName: false,
+    // Lo que trae cada aviso de novedades se aprende jugando: en una partida nueva, ya vistos.
+    seenNews: AVISOS.map((a) => a.id),
     day: 1,
     gold: START.gold,
     rep: 0,
@@ -1105,6 +1136,10 @@ function reduceAction(state: GameState, action: Action): GameState {
     case 'tip': {
       if (state.tips?.includes(action.id)) return state;
       return { ...state, tips: [...(state.tips ?? []), action.id] };
+    }
+    case 'newsSeen': {
+      if (state.seenNews?.includes(action.id)) return state;
+      return { ...state, seenNews: [...(state.seenNews ?? []), action.id] };
     }
     case 'tick': {
       // Mientras dura el tutorial el reloj está parado (salvo en sus pasos libres): solo avanza

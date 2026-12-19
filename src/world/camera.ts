@@ -158,6 +158,22 @@ export class Camera {
   }
 
   /**
+   * Baja la vista (en mundo) lo que tapa ahora un panel: `lift`/`liftX` nuevos y el centro (o el
+   * destino, si iba hacia alguno) desplazado lo que han cambiado, suave.
+   */
+  liftTo(lift: number, liftX: number): void {
+    const dy = lift - this.lift;
+    const dx = liftX - this.liftX;
+    this.lift = lift;
+    this.liftX = liftX;
+    const cx = (this.target?.cx ?? this.x + this.vw / 2) + dx;
+    const cy = (this.target?.cy ?? this.y + this.vh / 2) + dy;
+    this.target = { cx, cy };
+    this.ease = 0.002;
+    this.stopInertia();
+  }
+
+  /**
    * Quita la bajada de más y vuelve, suave, a los límites de siempre (si iba hacia algún sitio,
    * sigue yendo: el destino se ajusta a los límites al andar).
    */

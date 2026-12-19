@@ -68,6 +68,10 @@ import { StrangerCard } from './StrangerCard';
 import { MESSENGER_ID, STRANGER_ID } from '../world/scene';
 import { Opening } from './Opening';
 import { NameTavern } from './NameTavern';
+import { NewsSlides } from './NewsSlides';
+import { GuideCards } from './GuideCards';
+import { pendingNews } from '../core/novedades';
+import type { GuideId } from '../data/guides';
 import { Panel } from './Panel';
 import { HistoryButton, LibroPanel } from './panels/LibroPanel';
 import { MapPanel } from './panels/MapPanel';
@@ -133,6 +137,8 @@ import { RoomPanel, type RoomLink } from './panels/RoomPanel';
 import { ObrasPanel } from './panels/ObrasPanel';
 import { WorksBar } from './WorksBar';
 import { RoomMenu } from './RoomMenu';
+import { flyToStash } from './flyCard';
+import { roomRect } from '../world/rooms/layout';
 import { useWorks } from './works';
 import { LOCKED, worksOpen } from '../core/rooms';
 import { ROOMS } from '../data/rooms';
@@ -279,6 +285,8 @@ export function App() {
   const [bossCall, setBossCall] = useState<string | null>(null);
   /** Al empezar con el tutorial: unos segundos para ver la taberna (la cámara entra) antes del cuaderno. */
   const [introHold, setIntroHold] = useState(false);
+  /** La guía abierta desde un aviso de novedades («Ver la guía»). */
+  const [newsGuide, setNewsGuide] = useState<GuideId | null>(null);
   /** Grupo ante su jefe cuyo aviso está a la vista (con el juego abierto). */
   const [bossWait, setBossWait] = useState<string | null>(null);
   const [watching, setWatching] = useState<{
@@ -503,14 +511,35 @@ export function App() {
   // queda libre (por encima de la hoja en vertical; a su lado en horizontal). Se mide al abrir,
   // cerrar o cambiar de alto cualquiera de ellos.
   const stageRef = useRef<HTMLDivElement>(null);
+  const measureCover = useRef<() => void>(() => {});
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage || typeof ResizeObserver === 'undefined') return;
     let raf = 0;
     const measure = () => {
       cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => scene.current?.setCover(coverOf(stage)));
+      raf = requestAnimationFrame(() => {
+        const c = coverOf(stage);
+        // La barra de obras: hasta dónde sube (la nota del tutorial de obras va encima).
+        const bar = stage.querySelector<HTMLElement>('.worksbar')?.getBoundingClientRect();
+        document.documentElement.style.setProperty(
+          '--works-top',
+          `${bar ? Math.round(innerHeight - bar.top) : 0}px`,
+        );
+        // Esa nota también tapa: lo señalado se encuadra por encima de ella.
+        const note = document.querySelector<HTMLElement>('.notebook.is-docked');
+        if (note) {
+          const n = note.getBoundingClientRect();
+          const st = stage.getBoundingClientRect();
+          // De pie, encima de la barra (tapa por abajo); tumbado, en una columna a la derecha.
+          if (n.left > st.left + st.width * 0.3)
+            c.right = Math.max(c.right, Math.round(st.right - n.left));
+          else c.bottom = Math.max(c.bottom, Math.round(st.bottom - n.top));
+        }
+        scene.current?.setCover(c);
+      });
     };
+    measureCover.current = measure;
     const ro = new ResizeObserver(measure);
     const watch = () => {
       ro.disconnect();
@@ -681,6 +710,21 @@ export function App() {
       const s = scene.current;
       s?.priceTag(id, cost);
     },
+    fly: (rooms) => {
+      const s = scene.current;
+      for (const r of rooms) {
+        const at = s?.roomOnScreen(r.id);
+        if (at) flyToStash(at, ROOMS[r.type].name);
+      }
+    },
+    carry: (r, x, y) => {
+      const s = scene.current;
+      if (!s) return;
+      if (!r) return s.carry(null);
+      const rect = roomRect(works.view.building, r);
+      s.carry(r.id, rect.w, rect.h, x, y);
+    },
+    targetAt: (x, y) => scene.current?.targetAtPage(x, y) ?? null,
   });
   const draft = works.planning ? works.view : null;
   // Con el menú de Héroes abierto, se resaltan todos en la taberna para verlos bien.
@@ -710,13 +754,18 @@ export function App() {
       // Los huecos de siempre del modo obras (los de ampliar y los de mudanza) no mueven la cámara.
       !works.pick || works.pick.kind === 'move',
     );
-    s.setGrabbable(works.planning && !works.pick ? works.selected : null);
+    // En obras, cualquier sala que se pueda mover se coge dejando el dedo quieto encima.
+    const movable =
+      works.planning && !works.pick
+        ? works.view.building.rooms.filter((r) => !ROOMS[r.type].fixed).map((r) => r.id)
+        : [];
+    s.setGrabbable(works.planning && !works.pick ? works.selected : null, movable);
   }, [works.active?.kind, works.targets, works.pick, works.selected, works.planning]);
-  // El camino de los bandidos, a la vista mientras se planea la casa o se mira la cámara o la puerta.
-  const routeRoom =
-    panel === 'sala' && roomId ? (draft ?? game).building.rooms.find((r) => r.id === roomId) : null;
-  const showRoute =
-    works.planning || routeRoom?.type === 'tesoro' || routeRoom?.type === 'recibidor';
+  // El camino de los bandidos, a la vista al mirar la cámara o la puerta (en obras, al elegirlas:
+  // siempre a la vista se recalculaba con cada obra y se pintaba animado todo el rato).
+  const routeId = works.planning ? works.selected : panel === 'sala' ? roomId : null;
+  const routeRoom = routeId ? (draft ?? game).building.rooms.find((r) => r.id === routeId) : null;
+  const showRoute = routeRoom?.type === 'tesoro' || routeRoom?.type === 'recibidor';
   const routeBuilding = (draft ?? game).building;
   useEffect(() => {
     const s = scene.current;
@@ -1433,6 +1482,11 @@ export function App() {
     calm && !game.over && !!game.askName && isDefaultName(customOf(game).name) && !eventHeld;
   const askedName = useRef(false);
   if (naming) askedName.current = true;
+  // Aviso de novedades: con la taberna tranquila y nada más delante (ni obras ni tutorial).
+  const news =
+    calm && !busy && !pendingEvent && !naming && !works.planning && !newsGuide
+      ? pendingNews(game)
+      : null;
   const breath = tutorialWait(game);
   const wait =
     calm && !pendingEvent && !introHold && !naming
@@ -1449,6 +1503,11 @@ export function App() {
     calm && !pendingEvent && !introHold && !naming && !game.tutorial?.wait
       ? tutorialStep(game)
       : null;
+  // El tutorial de obras: su nota, abajo, encima de la barra; y cuenta como lo que tapa.
+  const docked = !!lesson && obrasOn(game) && works.planning;
+  useEffect(() => {
+    measureCover.current();
+  }, [docked, lesson?.id]);
   const lessonFocus = lesson
     ? tutorialFocus(game, panel, {
         planning: works.planning,
@@ -1849,9 +1908,13 @@ export function App() {
             dispatch({ type: 'thiefIn', id });
           }}
           onRoomDrag={(id) => works.startPick({ kind: 'move', id })}
-          onRoomDrop={() => {
+          onRoomDrop={(at) => {
+            const pick = works.pick;
             works.cancelPick();
-            toast(t('pantallas.app.ahi_no_cabe_sueltala'));
+            // Soltada sobre el cajón, se guarda; en otro sitio sin casilla, vuelve a la suya.
+            const box = at && document.elementFromPoint(at.x, at.y)?.closest('.works-to-stash');
+            if (box && pick?.kind === 'move') works.work({ type: 'stash', id: pick.id });
+            else if (at) toast(t('pantallas.app.ahi_no_cabe_sueltala'));
           }}
           onDrop={(id, room) => {
             setDragTip(null);
@@ -2119,14 +2182,19 @@ export function App() {
             onUpgrade={(id) => works.work({ type: 'upgradeRoom', id })}
             onMove={(id) => works.startPick({ kind: 'move', id })}
             onDemolish={(id) => works.work({ type: 'demolish', id })}
+            onStash={(id) => works.work({ type: 'stash', id })}
+            onShrink={(id) => works.startPick({ kind: 'shrink', id })}
             onInfo={(id) => {
               setRoomId(id);
               openPanel('sala');
             }}
             onClose={() => works.select(null)}
+            bare={obrasOn(game)}
           />
         )}
-        {!panel && works.planning && <WorksBar works={works} onMore={() => openPanel('gremio')} />}
+        {!panel && works.planning && (
+          <WorksBar works={works} bare={obrasOn(game)} onMore={() => openPanel('gremio')} />
+        )}
         {!panel && !works.planning && cardRoom && scene.current && (
           <RoomCard
             scene={scene.current}
@@ -2757,6 +2825,17 @@ export function App() {
             onLater={() => dispatch({ type: 'nameAsked' })}
           />
         )}
+        {news && (
+          <NewsSlides
+            id={news}
+            onClose={(guide) => {
+              audio.play('close');
+              dispatch({ type: 'newsSeen', id: news });
+              if (guide) setNewsGuide(guide);
+            }}
+          />
+        )}
+        {newsGuide && <GuideCards start={newsGuide} onClose={() => setNewsGuide(null)} />}
         {game.over && !dawnOpen && screen === 'game' && <GameOver game={game} onNew={restart} />}
       </div>
       {/* En el modo obras, la cinta manda: sin pestañas, más escena. */}
@@ -2931,7 +3010,8 @@ export function App() {
           ready={
             !lessonFocus?.note || lessonFocus.targets[0] !== '.gremio-goals' || panel === 'gremio'
           }
-          up={!lessonFocus?.note && spotY !== null && spotY > innerHeight * 0.5}
+          up={!docked && !lessonFocus?.note && spotY !== null && spotY > innerHeight * 0.5}
+          docked={docked}
           closing={!!lessonFocus && spotClose}
           onOk={() => {
             audio.play('close');

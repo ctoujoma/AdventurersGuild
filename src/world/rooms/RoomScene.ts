@@ -340,6 +340,11 @@ interface Pin {
 export interface Cover {
   right: number;
   bottom: number;
+  /**
+   * Lo tapa la barra de las obras: sin nada enfocado, la vista baja lo que sube la barra (lo
+   * que se miraba queda en lo libre, no detrás).
+   */
+  works?: boolean;
 }
 
 export interface Spot {
@@ -353,6 +358,9 @@ export interface Spot {
   /** Solo para enseñar un sitio (el anexo libre): borde claro, sin cruz. */
   info?: boolean;
 }
+
+/** Lo que hay que dejar el dedo quieto sobre una sala, en obras, para cogerla (ms). */
+const LONG_PRESS = 350;
 
 /** La hoja de una puerta entre salas: gira sobre su gozne (al fondo del hueco) hacia `dir`. */
 interface Door {
@@ -727,6 +735,10 @@ export class RoomScene {
   private boltNext = 6;
   private leafT = 0;
   private topLive = false;
+  /** Lo último pintado en la lámina de delante cuando solo había casillas (para no repetirlo). */
+  private topKey = '';
+  /** Algo de la lámina ha cambiado (casillas, la elegida, el camino): hay que repintarla. */
+  private topDirty = true;
   private sky = new Sky();
   private layout: RoomsLayout | null = null;
   private particles = new Particles();
@@ -843,7 +855,21 @@ export class RoomScene {
   private paths: { id: string; t0: number }[] = [];
   /** Modo obras: la sala elegida, que se puede coger para moverla, y la que se lleva con el dedo. */
   private grabbable: string | null = null;
-  private roomDrag: { id: string; x: number; y: number; moved: boolean; rect: Rect } | null = null;
+  /** En obras, las salas que se pueden coger sin elegirlas antes, dejando el dedo quieto. */
+  private movable = new Set<string>();
+  /** El dedo quieto sobre una de ellas: al cumplirse el plazo, se coge. */
+  private longPress = 0;
+  private roomDrag: {
+    id: string;
+    x: number;
+    y: number;
+    moved: boolean;
+    rect: Rect;
+    /** Cogida con el dedo quieto: dónde (si se suelta sin moverla, no pasa nada). */
+    held?: Point;
+  } | null = null;
+  /** La sala que se trae del cajón (fuera de la escena): su silueta bajo el dedo. */
+  private fromStash: { id: string; x: number; y: number; moved: boolean; rect: Rect } | null = null;
   /** El pellizco en marcha: distancia y zoom al empezar, y el punto entre los dedos (en la vista). */
   private pinch: { d0: number; z0: number; mid: Point; raw: number } | null = null;
   /** El zoom animado en marcha (ver `zoomTo`). */
@@ -930,6 +956,7 @@ export class RoomScene {
     this.hover = null;
     this.hoverProp = null;
     this.topLive = true;
+    this.topDirty = true;
     // Si no se ven todos, la cámara se aleja lo justo (sin pasarse) y los centra.
     if (soft || !fresh || !list?.length || !this.cssW) return;
     const x0 = Math.min(...list.map((t) => t.rect.x)) - 16;
@@ -947,8 +974,28 @@ export class RoomScene {
   }
 
   /** En el modo obras, la sala elegida se puede coger con el dedo para moverla (o ninguna). */
-  setGrabbable(id: string | null): void {
+  setGrabbable(id: string | null, movable: readonly string[] = []): void {
     this.grabbable = id;
+    this.movable = new Set(movable);
+  }
+
+  /**
+   * Una sala que se arrastra desde el cajón (fuera del lienzo): su silueta de `w`×`h` (del mundo)
+   * sigue al punto (`x`, `y`) de la página, verde sobre una casilla buena. Sin `id`, se quita.
+   */
+  carry(id: string | null, w = 0, h = 0, x = 0, y = 0): void {
+    if (!id) {
+      this.fromStash = null;
+      return;
+    }
+    const c = this.canvas.getBoundingClientRect();
+    this.fromStash = { id, x: x - c.left, y: y - c.top, moved: true, rect: { x: 0, y: 0, w, h } };
+  }
+
+  /** La casilla de obra (válida) bajo un punto de la página, para soltar lo que viene del cajón. */
+  targetAtPage(x: number, y: number): string | null {
+    const c = this.canvas.getBoundingClientRect();
+    return this.moveTargetAt(x - c.left, y - c.top)?.id ?? null;
   }
 
   /** Rectángulo de una sala en el mundo (para anclar menús encima de ella). */
@@ -963,6 +1010,7 @@ export class RoomScene {
     this.routeIds = key;
     this.routePts = ids ? this.routePoints(ids) : null;
     this.topLive = true;
+    this.topDirty = true;
   }
 
   private routePoints(ids: string[]): { x: number; y: number }[] | null {
@@ -1427,6 +1475,7 @@ export class RoomScene {
     this.topTex.dispose();
     this.skyAt = '';
     this.topLive = true;
+    this.topDirty = true;
   }
 
   /**
@@ -1570,9 +1619,20 @@ export class RoomScene {
   showTarget(id: string): void {
     const r = this.targets?.find((x) => x.id === id)?.rect;
     if (!r) return;
-    const { px, py, vw, vh } = this.camera;
-    if (r.x >= px && r.x + r.w <= px + vw && r.y >= py && r.y + r.h <= py + vh) return;
-    this.camera.centerOn(r.x + r.w / 2, r.y + r.h / 2);
+    // La casilla manda: al cambiar de alto la barra de abajo no se vuelve a la última sala.
+    this.aim = null;
+    // En lo que no tapan la barra, los paneles ni la nota del tutorial (`setCover`).
+    const cam = this.camera;
+    const z = this.zoomAnim?.to ?? cam.zoom;
+    const dx = this.covered.right / z;
+    const dy = this.covered.bottom / z;
+    const { px, py, vw, vh } = cam;
+    const fits = (q: Rect) =>
+      q.x >= px && q.x + q.w <= px + vw - dx && q.y >= py && q.y + q.h <= py + vh - dy;
+    if (fits(r)) return;
+    cam.lift = Math.max(cam.lift, dy / 2);
+    cam.liftX = Math.max(cam.liftX, dx / 2);
+    cam.centerOn(r.x + r.w / 2 + dx / 2, r.y + r.h / 2 + dy / 2);
   }
 
   /** Dónde cae en la pantalla una casilla de obra marcada (`obra:…`), en píxeles de la página. */
@@ -1657,6 +1717,10 @@ export class RoomScene {
     if (aim && 'room' in aim) this.focus(aim.room);
     else if (aim) this.focusHero(aim.hero, false);
     else if (!open) this.camera.unlift();
+    else if (c.works && c.bottom !== was.bottom) {
+      const z = this.zoomAnim?.to ?? this.camera.zoom;
+      this.camera.liftTo(c.bottom / 2 / z, c.right / 2 / z);
+    }
     if (!open) this.aim = null;
   }
 
@@ -5530,31 +5594,50 @@ export class RoomScene {
     }
 
     // Partículas y la marca de la sala señalada, en una lámina por delante.
-    const live =
+    const busy =
       this.particles.list.length > 0 ||
       !!this.hover ||
       !!this.hoverProp ||
       !!this.hoverHero ||
       !!this.hoverPet ||
       !!this.marker ||
-      !!this.targets?.length ||
       this.floats.length > 0 ||
       !!this.drag?.moved ||
       this.goals.size > 0 ||
       this.paths.length > 0 ||
       !!this.roomDrag?.moved ||
+      !!this.fromStash ||
       this.raising.length > 0 ||
       !!this.raid ||
       !!this.model?.incidents?.some((i) => i.duel) ||
       this.incidents.doorFights().length > 0 ||
-      !!this.routePts ||
       (!this.night && !!this.model?.heroes.some((h) => h.train)) ||
       this.crowd.drilling() ||
       this.crowd.bubbles().length > 0 ||
       this.crowd.guards().length > 0 ||
       this.crowd.vaultNappers().length > 0 ||
       !!this.crowd.messengerAt();
-    if (live || this.topLive) {
+    // Las casillas de obra y el camino de los bandidos solo cambian con la cámara y con su paso
+    // de animación: sin nada más vivo, la lámina no se repinta ni se sube cada fotograma (en el
+    // modo obras siempre hay casillas y eso pesaba mucho en el móvil).
+    const marks = !!this.targets?.length || !!this.routePts;
+    const live = busy || marks;
+    const calm = marks && !busy && this.topLive && !this.topDirty;
+    const key = calm
+      ? [
+          view.px,
+          view.py,
+          view.vw,
+          view.vh,
+          this.targets?.length ? Math.floor(this.t * 2) % 2 : 0,
+          this.routePts && !this.raid ? Math.floor(this.t * 12) % 8 : 0,
+          this.coverFade < 0.5,
+        ].join(' ')
+      : '';
+    const same = calm && key === this.topKey;
+    this.topKey = key;
+    this.topDirty = false;
+    if ((live || this.topLive) && !same) {
       const ctx = this.topCtx;
       ctx.clearRect(0, 0, view.vw, view.vh);
       if (this.routePts && !this.raid) this.raidRoute(this.routePts);
@@ -6250,16 +6333,52 @@ export class RoomScene {
     );
   }
 
+  /**
+   * En obras, el dedo quieto un momento sobre una sala que se puede mover la coge (sin elegirla
+   * antes): la vista deja de correr y su silueta va con el dedo, como al arrastrar la elegida.
+   */
+  private holdRoom(w: Point, p: Point): void {
+    clearTimeout(this.longPress);
+    const spot = this.spots.find(
+      (s) =>
+        s.id.startsWith('sala:') &&
+        this.movable.has(s.id.slice(5)) &&
+        w.x >= s.rect.x &&
+        w.x < s.rect.x + s.rect.w &&
+        w.y >= s.rect.y &&
+        w.y < s.rect.y + s.rect.h,
+    );
+    if (!spot) return;
+    this.longPress = window.setTimeout(() => {
+      const press = this.press;
+      if (!press || press.moved || this.pointers.size !== 1) return;
+      this.camera.dragging = false;
+      this.camera.stopInertia();
+      press.moved = true;
+      const id = spot.id.slice(5);
+      this.roomDrag = { id, x: p.x, y: p.y, moved: true, rect: spot.rect, held: p };
+      this.cb.onRoomDrag?.(id);
+      this.cb.onSound?.('click', 0.6);
+      navigator.vibrate?.(15);
+    }, LONG_PRESS);
+  }
+
   /** Suelta la sala que se llevaba: en una casilla válida se muda; si no, se queda donde estaba. */
   private endRoomDrag(p: Point): void {
+    const held = this.roomDrag?.held;
     this.roomDrag = null;
+    // Cogida y soltada sin moverla: se deja como estaba, sin aviso.
+    if (held && Math.hypot(p.x - held.x, p.y - held.y) < 8) return void this.cb.onRoomDrop?.();
     const t = this.moveTargetAt(p.x, p.y);
     if (t) {
       const w = this.camera.toWorld(p.x, p.y);
       this.lastTap = w;
       this.cb.onHotspot?.(t.id, t.label, { x: p.x, y: p.y, wx: w.x, wy: w.y });
       this.cb.onSound?.('build', 0.5);
-    } else this.cb.onRoomDrop?.();
+    } else {
+      const c = this.canvas.getBoundingClientRect();
+      this.cb.onRoomDrop?.({ x: p.x + c.left, y: p.y + c.top });
+    }
   }
 
   /** El andamio de las salas que se levantan: lo que falta por subir, en sombra, y el polvo. */
@@ -6322,7 +6441,7 @@ export class RoomScene {
 
   /** Lo que se ve mientras se lleva una sala: su silueta bajo el dedo, verde si cabe ahí. */
   private roomGhost(): void {
-    const d = this.roomDrag;
+    const d = this.fromStash ?? this.roomDrag;
     if (!d?.moved) return;
     const { topCtx: ctx, camera } = this;
     const t = this.moveTargetAt(d.x, d.y);
@@ -6707,7 +6826,10 @@ export class RoomScene {
           w.y < grab.y + grab.h
         )
           this.roomDrag = { id: this.grabbable!, x: p.x, y: p.y, moved: false, rect: grab };
-        else this.camera.dragging = true;
+        else {
+          this.camera.dragging = true;
+          this.holdRoom(w, p);
+        }
       } else if (this.pointers.size === 2) {
         this.cancelDrag();
         this.clearHover();
@@ -6772,7 +6894,10 @@ export class RoomScene {
       const now = performance.now();
       const dt = (now - (this.press?.time ?? now)) / 1000;
       if (this.press) {
-        if (Math.hypot(p.x - this.press.x, p.y - this.press.y) > 5) this.press.moved = true;
+        if (Math.hypot(p.x - this.press.x, p.y - this.press.y) > 5) {
+          this.press.moved = true;
+          clearTimeout(this.longPress);
+        }
         this.press.time = now;
       }
       if (this.press?.moved) {
@@ -6785,6 +6910,7 @@ export class RoomScene {
       }
     });
     const end = (e: PointerEvent) => {
+      clearTimeout(this.longPress);
       const p = local(e);
       if (this.roomDrag?.moved) {
         this.pointers.delete(e.pointerId);

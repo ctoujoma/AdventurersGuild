@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { audio, type Sfx } from '../audio/audio';
-import { planIssue, tryWorks, type Action } from '../core/game';
+import { inDraft, planIssue, tryWorks, type Action } from '../core/game';
 import { laxly } from '../core/rooms';
 import { obrasOn, tutorialStep } from '../core/tutorial';
 import { obrasVeto } from '../core/tutorialObras';
@@ -42,6 +42,10 @@ export interface Works {
   startPick: (p: Pick) => void;
   /** Toca una casilla marcada en la escena. */
   choose: (id: string) => void;
+  /** Una sala del cajón que se arrastra a la escena: su silueta bajo el dedo (null, se quita). */
+  carry: (id: string | null, x?: number, y?: number) => void;
+  /** Suelta lo que se arrastraba del cajón en un punto de la página: si hay casilla, se coloca. */
+  dropAt: (x: number, y: number) => boolean;
   cancelPick: () => void;
   select: (id: string | null) => void;
   startPlan: () => void;
@@ -62,6 +66,12 @@ interface Deps {
   raise: (ids: string[]) => void;
   /** Enseña en la escena lo que cuesta la obra apuntada (sobre su sala o donde se tocó). */
   price: (id: string | null, cost: number) => void;
+  /** Las salas que acaban de ir al cajón: una tarjetita vuela de su sitio al cajón. */
+  fly?: (rooms: Room[]) => void;
+  /** La silueta de una sala del cajón bajo el dedo, en la escena (null, se quita). */
+  carry?: (room: Room | null, x: number, y: number) => void;
+  /** La casilla marcada bajo un punto de la página, si la hay. */
+  targetAt?: (x: number, y: number) => string | null;
 }
 
 /** Sala a la que mirar tras una obra, si la hay. */
@@ -92,6 +102,8 @@ const SOUND: Partial<Record<Action['type'], Sfx>> = {
   upgrade: 'build',
   move: 'select',
   demolish: 'thud',
+  stash: 'select',
+  shrink: 'thud',
   dig: 'thud',
   addStair: 'creak',
   removeStair: 'thud',
@@ -99,7 +111,17 @@ const SOUND: Partial<Record<Action['type'], Sfx>> = {
   buyWing: 'coin',
 };
 
-export function useWorks({ game, dispatch, toast, focus, raise, price }: Deps): Works {
+export function useWorks({
+  game,
+  dispatch,
+  toast,
+  focus,
+  raise,
+  price,
+  fly,
+  carry,
+  targetAt,
+}: Deps): Works {
   const [steps, setSteps] = useState<Action[] | null>(null);
   const [pick, setPick] = useState<Pick | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -115,8 +137,10 @@ export function useWorks({ game, dispatch, toast, focus, raise, price }: Deps): 
   const active: Pick | null = !steps
     ? null
     : (pick ?? (room ? { kind: 'grow', id: room } : { kind: 'expand' }));
+  // Las casillas se calculan dentro del borrador: lo ampliado en él devuelve lo que costó al
+  // encogerlo y la mudanza ya pagada no se cobra otra vez.
   const targets = useMemo(
-    () => (active ? laxly(() => targetsFor(view, active)) : []),
+    () => (active ? inDraft(game, steps ?? [], (v) => targetsFor(v, active)) : []),
     [view, JSON.stringify(active)],
   );
 
@@ -145,17 +169,57 @@ export function useWorks({ game, dispatch, toast, focus, raise, price }: Deps): 
       toast(next.error);
       return false;
     }
+    // Lo que va al cajón (guardarla, o empujada al ampliar o mover) vuela hacia él.
+    const had = new Set((view.building.stash ?? []).map((r) => r.id));
+    const went = (next.building.stash ?? []).filter((r) => !had.has(r.id));
+    if (went.length) fly?.(went);
     setSteps(list);
     audio.play(SOUND[a.type] ?? 'build');
     const id = roomOf(view, next, a);
     if (id) focus(id);
     const cost = view.gold - next.gold;
-    if (cost) price(a.type === 'demolish' || a.type === 'removeStair' ? null : id, cost);
-    if (a.type === 'demolish') setSelected(null);
+    if (cost)
+      price(
+        a.type === 'demolish' || a.type === 'removeStair' || a.type === 'shrink' ? null : id,
+        cost,
+      );
+    if (a.type === 'demolish' || a.type === 'stash') setSelected(null);
     return true;
   };
 
   const endPick = () => setPick(null);
+
+  const choose = (id: string) => {
+    const tg = targets.find((x) => x.id === id);
+    if (!tg) return;
+    // Una sala en el aire (en rojo): se elige, y su tarjeta dice qué hacer.
+    if (tg.blocked && tg.action.type === 'stash') {
+      setPick(null);
+      setSelected(tg.action.id);
+      audio.play('select', 0.6);
+      return;
+    }
+    if (tg.blocked) {
+      toast(tg.blocked);
+      audio.play('deselect');
+      return;
+    }
+    // El jardín no va en el borrador: es gratis y se pone al momento (y sigue marcado).
+    if (tg.action.type === 'gardenLook') {
+      if (!game.building.wing) return toast(t('barra.works.primero_paga_el_patio'));
+      dispatch(tg.action);
+      audio.play('build', 0.7);
+      return;
+    }
+    // Excavar, ampliar y la escalera siguen marcados (se encadenan); lo demás acaba al hacerlo.
+    if (work(tg.action) && pick && pick.kind !== 'expand' && pick.kind !== 'stair') {
+      endPick();
+      // Al encoger se vuelve a la sala, con su tarjeta.
+      if (pick.kind === 'shrink') setSelected(pick.id);
+    }
+  };
+  const latest = useRef(choose);
+  latest.current = choose;
 
   return {
     view,
@@ -175,23 +239,18 @@ export function useWorks({ game, dispatch, toast, focus, raise, price }: Deps): 
       setSelected(null);
       if (!laxly(() => targetsFor(view, p)).length) toast(t('barra.works.no_queda_ningun_sitio'));
     },
-    choose: (id) => {
-      const tg = targets.find((x) => x.id === id);
-      if (!tg) return;
-      if (tg.blocked) {
-        toast(tg.blocked);
-        audio.play('deselect');
-        return;
-      }
-      // El jardín no va en el borrador: es gratis y se pone al momento (y sigue marcado).
-      if (tg.action.type === 'gardenLook') {
-        if (!game.building.wing) return toast(t('barra.works.primero_paga_el_patio'));
-        dispatch(tg.action);
-        audio.play('build', 0.7);
-        return;
-      }
-      // Excavar, ampliar y la escalera siguen marcados (se encadenan); lo demás acaba al hacerlo.
-      if (work(tg.action) && pick && pick.kind !== 'expand' && pick.kind !== 'stair') endPick();
+    choose,
+    carry: (id, x = 0, y = 0) => {
+      const r = id ? view.building.stash?.find((o) => o.id === id) : undefined;
+      carry?.(r ?? null, x, y);
+    },
+    dropAt: (x, y) => {
+      carry?.(null, 0, 0);
+      const id = targetAt?.(x, y);
+      if (!id) return false;
+      // Quien arrastra se quedó con las obras de cuando empezó: se elige con las de ahora.
+      latest.current(id);
+      return true;
     },
     cancelPick: () => {
       endPick();

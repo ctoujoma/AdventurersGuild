@@ -714,6 +714,11 @@ export interface Building {
   /** Huecos excavados bajo tierra, como «hueco,planta». */
   dug: string[];
   rooms: Room[];
+  /**
+   * El cajón del modo obras: salas sacadas del edificio mientras se recoloca el resto (con su
+   * nivel y lo gastado). Solo existe en el borrador: no se puede pagar con algo dentro.
+   */
+  stash?: Room[];
   /** Establo, muñecos de entrenamiento y empalizada, por nivel. */
   yard: Record<'establo' | 'patio' | 'empal', number>;
 }
@@ -1111,6 +1116,8 @@ export interface GameState {
   over: GameOver;
   /** Notas del tutorial ya leídas ('*' = sin consejos). */
   tips?: string[];
+  /** Avisos de novedades ya vistos (`core/novedades.ts`); sin el campo, ninguno. */
+  seenNews?: string[];
   /** Pociones hechas en la alquimia, para llevar a las expediciones (como las raciones). */
   potions?: number;
   /** Día en que se abrieron las expediciones (llegó la carta del veterano). */

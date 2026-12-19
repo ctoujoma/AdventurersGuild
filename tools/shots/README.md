@@ -18,6 +18,9 @@ Sirven para revisar a ojo los cambios de la escena de salas (no son tests).
    pintado (solo vista) salen también a nivel 4; `NIVELES=4` saca solo ese nivel y `SIN_N4=1` se
    queda en el 3 (para la versión de antes).
 
+5b. Miniaturas de la hoja de obras: `NIVELES=1 node tools/shots/galeria.mjs <carpeta> 4173` y
+`python3 tools/shots/miniaturas.py <carpeta>` (las deja en `src/assets/miniaturas/`).
+
 6. Colores por sala: `node tools/shots/tintes.mjs <carpeta> <tipos> [temas] [zoom]` saca cada
    sala (al nivel más alto y ancha) con los temas que se le digan (`casa` = sin tema), de día y
    de noche; con `ESPERA=<ms>`, espera más de noche.
