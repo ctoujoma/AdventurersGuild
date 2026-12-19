@@ -45,7 +45,13 @@ se puede jugar o dejar en «Auto»; el reto está en preparar bien y en aguantar
 7. **Se va de Beta:** tarjetas e intenciones con antelación, notas de Fausto que paran la pelea,
    «Qué para qué» y la pausa de colocación.
 
-## Propuesta: cómo juega «Auto»
+## Aprobado: cómo juega «Auto» y la cola
+
+- **La Alerta decide el abanico de las reacciones en «Auto»** (ver abajo).
+- **Especial en cola** (se queda de #366): si lo pulsas mientras recarga, sale en cuanto esté listo; se
+  quita tocándolo otra vez. Las reacciones no van en cola: solo valen durante el aviso.
+
+## Detalle de «Auto»
 
 - **Reacciones, con abanico:** no salta al instante. Elige un momento al azar dentro del aviso; cuanta
   más **Alerta** tiene el héroe, antes reacciona y más veces llega a tiempo (p. ej. del 50 % al 85 %).
