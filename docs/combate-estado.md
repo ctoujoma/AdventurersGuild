@@ -197,3 +197,9 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
 - Al cerrar F4: un solo motor, retirar la arena vieja y congelar v2.
 - #365: salto del cuerpo a cuerpo y hueco de 1,5 pasos; jefes ±2 %; el guerrero detrás pierde ahora un 16 % (antes 26 %). Dudas: la carga vuelve andando; asaltos con Beta 82→76 %.
 - #366: T4.5 «Tácticas» (abanico 3+3 a niveles 1/4/8, 5 condiciones nuevas, reglas, habilidad en cola). Con las de serie, cifras idénticas. Abanico sin calibrar; iconos provisionales; los ataques empiezan al 40 % (corregido lo que dije: solo las respuestas empiezan listas). No choca con #365.
+
+### 19 dic: PARADO
+
+- El usuario fusiona #365 y #366 y **para el combate**: al probarlo, le parece que tiene cosas de juego por turnos en un combate en tiempo real. Va a repensar la dirección antes de seguir. No lanzar nada más hasta que lo decida.
+- Todo lo nuevo va tras Beta: sin Beta, el juego es el de antes, así que cualquier cambio de rumbo se puede hacer.
+- Arte: lo lleva el usuario en otro chat; el orquestador solo le da los prompts.
