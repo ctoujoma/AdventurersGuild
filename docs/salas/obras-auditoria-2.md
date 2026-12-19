@@ -222,7 +222,26 @@ balcón, y el arte de la hoja (miniaturas sacadas de la escena, icono o ilustrac
 - Cocina única, a ojo: la simulación solo cubre la deuda (28 días). Con 3 huecos a nivel 3 y 6
   cocineros de Maña 4 (oficio ×1,5) salen unas 108 raciones al día; el consumo con 30 héroes, 10
   trabajadores y unos 30 visitantes ronda 70. Mirarlo en partidas largas.
-- **Siguiente (interfaz):** tarjeta completa (Ampliar, Encoger), tira con miniaturas, cajón con
-  arrastre y la tarjetita que vuela, salas sin apoyo en rojo con «Al cajón», y el menú de la sala
-  no debe tapar la casilla «+» de encima (ahora la tapa).
-
+- [x] **Interfaz, primera tanda** (19 dic):
+  - La tarjeta de la sala va **debajo** de ella (dentro, abajo, si no cabe; encima solo si
+    tampoco), así no tapa el «+» de encima. Botones: Mejorar, Mover, **Encoger**, Al cajón, Tirar.
+    Ampliar son los «+» de la escena.
+  - **Encoger**: franjas coral en los bordes que se pueden quitar, con lo que devuelven (pick
+    `shrink`). Al encoger, se vuelve a la sala.
+  - Las casillas se calculan **dentro del borrador** (`inDraft`, `trying`): encoger lo recién
+    ampliado devuelve lo que costó y la mudanza ya pagada no se cobra otra vez. Encoger cuenta
+    hueco a hueco contra la forma de antes (`draft.shape`): ampliar arriba y encoger de lado
+    devuelve la parte nueva entera y la vieja a mitad.
+  - **Salas en el aire**, en rojo (con el resto de casillas del modo obras); al tocarlas se elige
+    la sala y su tarjeta dice «Sin apoyo» con «Al cajón» resaltado.
+  - **Cajón**: las salas se arrastran de él a la escena (silueta verde donde cabe) o se tocan;
+    al mover una sala, la barra ofrece «Al cajón» (se suelta encima o se toca). Lo que va al cajón
+    (guardarla, o empujada) vuela hasta él en una tarjetita.
+  - **Hoja**: las únicas que ya tienes no salen (se amplían tocándolas); cada fila dice «Única» o
+    «Tienes N». Si una pestaña se queda vacía, lo dice.
+  - **Dos cocinas** (partidas de antes): la tarjeta lo dice («Única: tienes 2 de antes; si tiras
+    una, no podrás hacer otra»). No se toca nada.
+  - Tests: `src/world/rooms/obras-casillas.test.ts`.
+- **Siguiente:** la hoja en tira de tarjetas con **miniaturas** sacadas de la escena (una por
+  sala, a nivel 1); revisar tamaños con `tools/shots/tallas.mjs`; arrastrar con pulsación larga
+  una sala sin elegirla antes.

@@ -274,7 +274,8 @@ export interface SceneCallbacks {
   onThiefIn?(id: string): void;
   /** Modo obras: se empieza a arrastrar la sala elegida (para moverla) y se suelta fuera de sitio. */
   onRoomDrag?(id: string): void;
-  onRoomDrop?(): void;
+  /** Se soltó la sala fuera de una casilla; `at`, el punto de la página (¿sobre el cajón?). */
+  onRoomDrop?(at?: { x: number; y: number }): void;
   onSound?(name: SoundName, volume?: number): void;
   onFrame?(listener: Point): void;
   /**

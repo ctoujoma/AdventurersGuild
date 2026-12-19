@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'preact/hooks';
-import { upgradeCostOf } from '../core/rooms';
+import { unsupported, upgradeCostOf } from '../core/rooms';
 import type { GameState } from '../core/model';
 import { ROOMS } from '../data/rooms';
 import type { RoomScene } from '../world/rooms/RoomScene';
@@ -14,14 +14,16 @@ interface Props {
   onMove: (id: string) => void;
   onDemolish: (id: string) => void;
   onStash: (id: string) => void;
+  onShrink: (id: string) => void;
   onInfo: (id: string) => void;
   onClose: () => void;
 }
 
 /**
- * Menú de obras de la sala elegida, pegado encima de ella en la escena (la sigue al mover la
- * cámara): mejorar (con su precio), mover y tirar, con palabra (U15), y «Ver la sala entera ›».
- * Para ampliarla están las casillas «+» de la escena.
+ * Menú de obras de la sala elegida, pegado debajo de ella en la escena (la sigue al mover la
+ * cámara; así no tapa la casilla «+» de encima): mejorar (con su precio), mover, encoger, al
+ * cajón y tirar, con palabra (U15), y «Ver la sala entera ›». Para ampliarla están las casillas
+ * «+» de la escena. Si no cabe debajo (lo tapa la barra de abajo), va encima.
  */
 export function RoomMenu({
   scene,
@@ -31,6 +33,7 @@ export function RoomMenu({
   onMove,
   onDemolish,
   onStash,
+  onShrink,
   onInfo,
   onClose,
 }: Props) {
@@ -41,7 +44,18 @@ export function RoomMenu({
       const el = ref.current;
       const r = scene.roomRect(roomId);
       if (el && r) {
-        const p = scene.screenOf(r.x + r.w / 2, r.y);
+        const low = scene.screenOf(r.x + r.w / 2, r.y + r.h);
+        const top = scene.screenOf(r.x + r.w / 2, r.y);
+        const box = el.offsetParent?.clientHeight ?? innerHeight;
+        // Lo que ocupa la barra de abajo del modo obras.
+        const foot = document.querySelector('.worksbar')?.getBoundingClientRect().height ?? 0;
+        const h = el.offsetHeight + 12;
+        // Debajo de la sala; si no cabe (la barra de abajo), dentro de ella, abajo, si es alta;
+        // y si no, encima (así casi nunca tapa la casilla «+» de encima).
+        const floor = Math.min(low.y, box - foot - 6);
+        const where = low.y + h < box - foot ? 'below' : floor - top.y > h ? 'inside' : 'above';
+        const p = where === 'above' ? top : where === 'inside' ? { x: low.x, y: floor } : low;
+        el.classList.toggle('is-below', where === 'below');
         el.style.left = `${p.x}px`;
         el.style.top = `${p.y}px`;
       }
@@ -54,6 +68,9 @@ export function RoomMenu({
   if (!room) return null;
   const def = ROOMS[room.type];
   const cost = upgradeCostOf(room);
+  const loose = unsupported(game.building).some((r) => r.id === roomId);
+  // Partidas de antes con dos de una única (dos cocinas): se respetan, pero no se hacen más.
+  const twins = def.unique ? game.building.rooms.filter((r) => r.type === room.type).length : 0;
   return (
     <div ref={ref} class="room-menu" role="toolbar" aria-label={`Obras: ${def.name}`}>
       <div class="room-menu-head">
@@ -69,6 +86,10 @@ export function RoomMenu({
           <Icon name="close" size={12} />
         </button>
       </div>
+      {loose && <p class="room-menu-warn">{t('barra.roommenu.sin_apoyo')}</p>}
+      {twins > 1 && (
+        <p class="room-menu-note">{t('barra.roommenu.unica_de_antes', { n: twins })}</p>
+      )}
       {/* U15: botones con palabra (y el precio en el de mejorar). */}
       <div class="room-menu-row">
         <button
@@ -90,8 +111,16 @@ export function RoomMenu({
             <Icon name="mover" size={14} /> {t('barra.roommenu.mover')}
           </button>
         )}
+        {(room.w > 1 || room.h > 1) && (
+          <button class="btn btn-wood room-menu-btn" onClick={() => onShrink(roomId)}>
+            <Icon name="minus" size={14} /> {t('barra.roommenu.encoger')}
+          </button>
+        )}
         {!def.fixed && (
-          <button class="btn btn-wood room-menu-btn" onClick={() => onStash(roomId)}>
+          <button
+            class={`btn ${loose ? 'btn-gold' : 'btn-wood'} room-menu-btn`}
+            onClick={() => onStash(roomId)}
+          >
             <Icon name="cofre" size={14} /> {t('barra.roommenu.al_cajon')}
           </button>
         )}

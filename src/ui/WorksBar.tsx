@@ -113,20 +113,22 @@ function BuildSheet({ works: w }: { works: Works }) {
   const items = useMemo(
     () =>
       laxly(() =>
-        (tab === -1 ? TABS.flatMap((x) => x.rooms) : (TABS[tab]?.rooms ?? [])).map((t) => {
-          // Las únicas que ya están se amplían desde aquí (a los lados y, el salón, hacia arriba).
-          // Solo se pregunta si hay algún sitio (no se calculan todos: pesaba en el móvil).
-          const { ok, cost } = buildChoice(w.view, t);
-          const grow = !!ROOMS[t].unique && b.rooms.some((r) => r.type === t);
-          return {
-            t,
-            spots: ok,
-            grow,
-            cost,
-            why: ok ? '' : whyNoSpot(w.view, t),
-            need: need.has(t) && ok,
-          };
-        }),
+        (tab === -1 ? TABS.flatMap((x) => x.rooms) : (TABS[tab]?.rooms ?? []))
+          // Las únicas que ya están no salen: se amplían tocándolas en la escena.
+          .filter((t) => !(ROOMS[t].unique && b.rooms.some((r) => r.type === t)))
+          .map((t) => {
+            // Solo se pregunta si hay algún sitio (no se calculan todos: pesaba en el móvil).
+            const { ok, cost } = buildChoice(w.view, t);
+            const have = b.rooms.filter((r) => r.type === t).length;
+            return {
+              t,
+              spots: ok,
+              have,
+              cost,
+              why: ok ? '' : whyNoSpot(w.view, t),
+              need: need.has(t) && ok,
+            };
+          }),
       )
         // Lo que hace falta, primero; lo que no se puede, al final.
         .sort((a, b) => Number(b.need) - Number(a.need) || Number(!a.spots) - Number(!b.spots)),
@@ -179,12 +181,12 @@ function BuildSheet({ works: w }: { works: Works }) {
             </button>
           ))}
         {!garden &&
-          items.map(({ t: type, spots, grow, cost, why, need: wanted }) => (
+          items.map(({ t: type, spots, have, cost, why, need: wanted }) => (
             <button
               key={type}
               class={`works-row ${spots ? '' : 'is-off'} ${wanted ? 'is-needed' : ''}`}
               aria-disabled={!spots}
-              aria-label={`${grow ? t('barra.worksbar.ampliar') : t('barra.worksbar.construir')} ${ROOMS[type].name}: ${cost}`}
+              aria-label={`${t('barra.worksbar.construir')} ${ROOMS[type].name}: ${cost}`}
               onClick={() => {
                 // Sin sitio, se dice por qué (el rango, falta excavar…).
                 if (!spots) {
@@ -196,10 +198,14 @@ function BuildSheet({ works: w }: { works: Works }) {
               <Icon name={ICON[type]} size={18} />
               <span class="works-row-main">
                 <b>
-                  {grow
-                    ? t('barra.worksbar.ampliar_sala', { sala: ROOMS[type].name.toLowerCase() })
-                    : ROOMS[type].name}
+                  {ROOMS[type].name}
                   {wanted && <em class="works-need">{t('barra.worksbar.hace_falta')}</em>}
+                  {/* Única (solo se hace una) o cuántas hay ya de las que se repiten. */}
+                  {ROOMS[type].unique ? (
+                    <em class="works-tag">{t('barra.worksbar.unica')}</em>
+                  ) : have > 0 ? (
+                    <em class="works-tag">{t('barra.worksbar.tienes', { n: have })}</em>
+                  ) : null}
                 </b>
                 <small>{spots ? ROOMS[type].desc : why}</small>
               </span>
@@ -214,6 +220,9 @@ function BuildSheet({ works: w }: { works: Works }) {
               </span>
             </button>
           ))}
+        {!garden && !items.length && tab !== TABS.length - 1 && (
+          <p class="works-empty">{t('barra.worksbar.ya_las_tienes')}</p>
+        )}
         {!garden && (tab === -1 || tab === TABS.length - 1) && (
           <button
             class={`works-row ${stairs ? '' : 'is-off'}`}
@@ -234,6 +243,40 @@ function BuildSheet({ works: w }: { works: Works }) {
       </div>
     </div>
   );
+}
+
+/**
+ * Una sala del cajón: al tocarla se eligen sus sitios; al arrastrarla, su silueta va con el dedo
+ * por la escena y se coloca donde se suelte (si es una casilla buena). Se escucha en la ventana:
+ * el cajón se esconde en cuanto se empieza a elegir sitio.
+ */
+function dragOut(w: Works, id: string, e: PointerEvent) {
+  if (e.button > 0) return;
+  const x0 = e.clientX;
+  const y0 = e.clientY;
+  let moved = false;
+  const move = (m: PointerEvent) => {
+    if (m.pointerId !== e.pointerId) return;
+    if (!moved && Math.hypot(m.clientX - x0, m.clientY - y0) > 8) {
+      moved = true;
+      w.startPick({ kind: 'move', id });
+    }
+    if (moved) w.carry(id, m.clientX, m.clientY);
+  };
+  const up = (u: PointerEvent) => {
+    if (u.pointerId !== e.pointerId) return;
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', up);
+    window.removeEventListener('pointercancel', up);
+    if (!moved) return w.startPick({ kind: 'move', id });
+    if (u.type === 'pointercancel' || !w.dropAt(u.clientX, u.clientY)) {
+      w.carry(null);
+      w.cancelPick();
+    }
+  };
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', up);
+  window.addEventListener('pointercancel', up);
 }
 
 /**
@@ -316,7 +359,7 @@ function WorksFoot({ works: w, onMore }: Props) {
               <button
                 class="btn btn-wood"
                 aria-label={t('barra.worksbar.colocar', { sala: ROOMS[r.type].name })}
-                onClick={() => w.startPick({ kind: 'move', id: r.id })}
+                onPointerDown={(e) => dragOut(w, r.id, e)}
               >
                 <Icon name={ICON[r.type]} size={14} /> {ROOMS[r.type].name}
               </button>
@@ -365,15 +408,30 @@ function WorksFoot({ works: w, onMore }: Props) {
 export function WorksBar({ works: w, onMore }: Props) {
   if (!w.planning) return null;
   // U15, colocar: la hoja se baja y queda qué se coloca y «Cancelar»; los huecos, en verde.
-  if (w.pick)
+  if (w.pick) {
+    // Al mover una sala de la escena, el cajón: se suelta ahí o se toca.
+    const p = w.pick;
+    const r = p.kind === 'move' ? w.view.building.rooms.find((x) => x.id === p.id) : undefined;
     return (
       <div class="daybar worksbar works-place" role="status">
         <span class="worksbar-text">{pickTitle(w.view, w.pick)}</span>
+        {r && !ROOMS[r.type].fixed && (
+          <button
+            class="btn btn-wood works-to-stash"
+            onClick={() => {
+              w.cancelPick();
+              w.work({ type: 'stash', id: r.id });
+            }}
+          >
+            <Icon name="cofre" size={14} /> {t('barra.roommenu.al_cajon')}
+          </button>
+        )}
         <button class="btn btn-wood" onClick={w.cancelPick}>
           {t('barra.worksbar.cancelar')}
         </button>
       </div>
     );
+  }
   // Con una sala elegida, su tarjeta manda: sin el catálogo debajo (solo lo apuntado).
   return (
     <div class="worksbar ribbon" role="toolbar" aria-label={t('barra.worksbar.modo_obras')}>

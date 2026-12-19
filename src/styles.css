@@ -6592,6 +6592,19 @@ select.crew-free {
   color: var(--ink);
   background: var(--gold);
 }
+.works-empty {
+  margin: 0;
+  padding: 8px;
+  font-size: var(--t-s);
+}
+.works-tag {
+  margin-left: 6px;
+  padding: 0 4px;
+  font-style: normal;
+  font-size: var(--t-s);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
 .works-row-cost {
   display: inline-flex;
   align-items: center;
@@ -6628,6 +6641,29 @@ select.crew-free {
   display: inline-flex;
   align-items: center;
   gap: 2px;
+}
+/* Se arrastran a la escena: sin que el dedo desplace la página. */
+.works-stash-item .btn {
+  touch-action: none;
+}
+/* Mientras se mueve una sala: el cajón, para soltarla ahí (o tocarlo). */
+.works-to-stash {
+  border: 2px dashed var(--ink);
+}
+/* La sala que vuela al cajón, encogida en una tarjetita. */
+.fly-card {
+  position: fixed;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  font-family: var(--pixel);
+  font-size: var(--t-s);
+  color: var(--ink);
+  white-space: nowrap;
+  pointer-events: none;
+  background: var(--tan);
+  box-shadow: 0 0 0 2px var(--ink);
 }
 .works-foot-row {
   display: flex;
@@ -6827,6 +6863,19 @@ select.crew-free {
 .room-menu-btn {
   min-height: 40px;
   font-size: var(--t-s);
+}
+.room-menu.is-below {
+  transform: translate(-50%, 6px);
+}
+.room-menu-warn,
+.room-menu-note {
+  max-width: min(300px, calc(100vw - 40px));
+  margin: 0;
+  font-size: var(--t-s);
+  line-height: 1.2;
+}
+.room-menu-warn {
+  color: var(--red);
 }
 .room-menu-more {
   align-self: flex-end;

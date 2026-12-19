@@ -230,10 +230,24 @@ let draft: {
   flights: Set<string>;
   /** Dónde estaba cada sala al empezar (volver a ponerla ahí no es mudanza). */
   home: Map<string, string>;
-  /** Huecos de cada sala al empezar (encoger lo ampliado en el borrador lo devuelve todo). */
-  size: Map<string, number>;
+  /** Forma de cada sala al empezar (encoger lo ampliado en el borrador lo devuelve todo). */
+  shape: Map<string, Pick<Room, 'col' | 'floor' | 'w' | 'h'>>;
 } | null = null;
 const isFresh = (id: string) => !!draft && !draft.base.has(id);
+
+/**
+ * Prueba `fn` dentro del borrador de ahora sin que cuente: las mudanzas que cobre no quedan
+ * apuntadas (para calcular cada casilla con su precio de verdad).
+ */
+export function trying<T>(fn: () => T): T {
+  const was = draft;
+  if (was) draft = { ...was, moved: new Set(was.moved) };
+  try {
+    return fn();
+  } finally {
+    draft = was;
+  }
+}
 
 /** Hace `fn` como borrador de obras sobre la taberna `base`, dejando la casa a medias. */
 export function drafting<T>(base: Building, fn: () => T): T {
@@ -243,7 +257,7 @@ export function drafting<T>(base: Building, fn: () => T): T {
     moved: new Set(),
     flights: new Set(base.stairs.map((x) => key(x.at, x.floor))),
     home: new Map(base.rooms.map((r) => [r.id, key(r.col, r.floor)])),
-    size: new Map(base.rooms.map((r) => [r.id, r.w * r.h])),
+    shape: new Map(base.rooms.map((r) => [r.id, { col: r.col, floor: r.floor, w: r.w, h: r.h }])),
   };
   try {
     return laxly(fn);
@@ -700,18 +714,37 @@ export function planShrink(s: GameState, id: string, dir: ExtendDir): Plan {
   const before = r.w * r.h;
   if (dir === 'up' ? r.h < 2 : r.w < 2)
     return { error: t('obras.no_encoger', { sala: ROOMS[r.type].name }) };
+  // Los huecos que se quitan: la fila de arriba o la columna de ese lado.
+  const strip: [number, number][] = [];
+  if (dir === 'up') for (let c = r.col; c < r.col + r.w; c++) strip.push([c, r.floor + r.h - 1]);
+  else {
+    const c = dir === 'left' ? r.col : r.col + r.w - 1;
+    for (let f = r.floor; f < r.floor + r.h; f++) strip.push([c, f]);
+  }
+  const was = draft?.shape.get(id);
+  const inside = (o: { col: number; floor: number; w: number; h: number }, c: number, f: number) =>
+    c >= o.col && c < o.col + o.w && f >= o.floor && f < o.floor + o.h;
+  const gone = strip.length;
+  // Cuántos de esos huecos se ampliaron en este borrador: si la sala sigue donde estaba, los que
+  // caen fuera de su forma de antes; si se ha movido, como mucho lo que ha crecido.
+  const grown = isFresh(id)
+    ? gone
+    : !was
+      ? 0
+      : inside(r, was.col, was.floor) && inside(r, was.col + was.w - 1, was.floor + was.h - 1)
+        ? strip.filter(([c, f]) => !inside(was, c, f)).length
+        : Math.min(gone, Math.max(0, before - was.w * was.h));
   if (dir === 'up') r.h--;
   else {
     r.w--;
     if (dir === 'left') r.col++;
   }
-  const gone = before - r.w * r.h;
-  const mine = isFresh(id) || before > (draft?.size.get(id) ?? before);
   // Lo ampliado en el borrador devuelve lo que costó; lo de antes, la mitad de su parte.
-  const share = mine ? extendCostOf(r, gone) : Math.round((r.spent * gone) / before);
-  const back = mine ? share : Math.floor(share * DEMOLISH_REFUND);
-  r.spent = Math.max(0, r.spent - share);
-  return finish(s, b, -back);
+  const fresh = extendCostOf(r, grown);
+  const old = gone - grown;
+  const share = old ? Math.round(((r.spent - fresh) * old) / (before - grown)) : 0;
+  r.spent = Math.max(0, r.spent - fresh - share);
+  return finish(s, b, -(fresh + Math.floor(share * DEMOLISH_REFUND)));
 }
 
 /** Guardar una sala en el cajón del borrador (gratis; menos el recibidor, que es la puerta). */
