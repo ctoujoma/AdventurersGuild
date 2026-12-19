@@ -88,3 +88,22 @@ peleas por casilla. Script: `medir_jefes.ts` en el scratchpad (no está en el re
 - La fuerza del jefe sale del **rango del gremio**, no del grupo; y el rango acaba en leyenda. Desde
   nivel 10 no hay jefe que se resista.
 - Las peleas de jefe duran **7–19 s**.
+
+## Plan de tareas (por orden)
+
+Todo tras Beta; sin Beta, el juego no cambia. Una tarea, un PR contra `main`. Lo que toque la interfaz,
+con maqueta antes.
+
+| #   | Tarea                                                                                                                                                                                                                                                          | Depende de |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| R1  | **Limpieza.** Formación automática (por la clase, hasta tener armas); el cuerpo a cuerpo se acerca y se queda; fuera tarjetas e intenciones, notas que paran, «Qué para qué», la formación a mano y la pausa (se queda solo en jefes con esbirros). | —          |
+| R2  | **Ritmo.** Golpes más pausados y más vida para todos; calibrar a 30–45 s y ~85 % con «Auto» en la pelea normal.                                                                                                                                                | R1         |
+| R3  | **Especiales y reacciones con color** (un solo sistema para héroes y enemigos): los movimientos de los enemigos pasan a especiales y las respuestas, a reacciones. Aviso corto en la escena, casilla «Auto» con el abanico de la Alerta, especial en cola. De serie, uno de cada por clase. | R2         |
+| R4  | **Jefes.** Suelo y a la medida; 2–4 especiales por jefe; calibrar a 60–90 s y ~60–70 % con «Auto».                                                                                                                                                              | R3         |
+
+Para luego u otros agentes:
+
+- **Árbol de habilidades** por clase y su sala (especiales y reacciones para elegir). Tras R3.
+- **Rasgos en el combate** (repaso y nuevos). Puede empezar ya como propuesta (solo docs).
+- **Armas:** ataque normal y línea de la formación por el arma. Tras R1.
+- **Multijugador:** sin «Auto», con la pausa de objetivos. Al final.
