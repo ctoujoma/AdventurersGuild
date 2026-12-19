@@ -39,7 +39,7 @@ describe('leyenda «Qué para qué» (T3.3)', () => {
   it('la leyenda dice lo mismo que la pelea: cada botón para lo que para en el motor', () => {
     for (const m of Object.keys(MOVES) as MoveId[]) {
       const ids = botonesDe(m).map((b) => b.id);
-      for (const r of Object.keys(RESPUESTAS) as RespuestaId[])
+      for (const r of (Object.keys(RESPUESTAS) as RespuestaId[]).filter((x) => !RESPUESTAS[x].como))
         expect(ids.includes(r), `${r} contra ${m}`).toBe(stops(r, m));
       for (const a of ['punalada', 'bola'] as const)
         expect(ids.includes(a), `${a} contra ${m}`).toBe(strikes(a, m));

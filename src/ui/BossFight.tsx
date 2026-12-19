@@ -48,7 +48,7 @@ import {
 import { IntentOverlay, type BadgeAt, type FlagAt } from './IntentOverlay';
 import { FAMILY_HEX } from '../art/intenciones';
 import { MOVES } from '../core/movimientos';
-import type { ActView } from './intenciones';
+import { aCola, type ActView } from './intenciones';
 import { Impact, type BlowKind } from './impact';
 import { FIGHT_WIDE, useMedia } from './useWide';
 import { ORDEN_DURA, ordenPrimerGolpe, ordenTexto } from './fichaCombate';
@@ -942,6 +942,11 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
   /** Uno de los dos botones (T3.3): contra lo que toca (el sugerido) y se suelta al héroe. */
   const act = (id: string, a: ActView) => {
     const to = a.to ? { to: a.to } : {};
+    // T4.5: si recarga, ya está en cola o es la pausa del principio, en cola (o fuera de ella).
+    if (aCola(a, colocar !== null)) {
+      order({ who: id, kind: 'cola', act: a.kind, ...to });
+      return;
+    }
     const ok =
       a.kind === 'ataque'
         ? order({ who: id, kind: 'skill', ...to })

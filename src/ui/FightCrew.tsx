@@ -14,7 +14,7 @@ import { INK, type IconId } from '../art/intenciones';
 import { ABILITIES, alive, skillCharge, type AbilityId } from '../core/fight';
 import type { FightUnit } from '../core/fight';
 import { Life } from './FightHud';
-import { whyText, type ActView } from './intenciones';
+import { aCola, whyText, type ActView } from './intenciones';
 import { PixIcon } from './PixIcon';
 import { Portrait } from './Portrait';
 import { t } from '../textos';
@@ -86,7 +86,10 @@ interface Props {
   column?: boolean;
   /** Una nota encima (la repetición: «las habilidades las lanzó su IA»). */
   tag?: string;
-  /** La pausa del principio (T4.4): se coloca y se eligen blancos, pero sin botones aún. */
+  /**
+   * La pausa del principio (T4.4): se coloca y se eligen blancos; los botones, en cola (T4.5:
+   * deja programado lo primero que hará).
+   */
   colocando?: boolean;
 }
 
@@ -95,11 +98,14 @@ function ActButton({
   a,
   who,
   playing,
+  pausa,
   onClick,
 }: {
   a: ActView;
   who: string;
   playing: boolean;
+  /** La pausa del principio: tocarlo lo deja en cola (T4.5). */
+  pausa?: boolean;
   onClick: () => void;
 }) {
   const resp = a.kind === 'respuesta';
@@ -115,7 +121,7 @@ function ActButton({
       class={`tc-act ${resp ? 'is-resp' : ''} ${a.ready ? 'is-ready' : ''} ${a.now ? 'is-now' : ''} ${off ? 'is-off' : ''} ${a.counter ? 'is-counter' : ''}`}
       style={{ '--c': color }}
       data-act={a.id}
-      disabled={!playing || !a.ready}
+      disabled={!playing || !(a.ready || aCola(a, pausa))}
       title={why ? `${a.name} (${why}): ${a.text}` : `${a.name}: ${a.text}`}
       aria-label={why ? `${who}: ${a.name} (${why})` : `${who}: ${a.name}`}
       onClick={onClick}
@@ -135,6 +141,7 @@ function ActButton({
       )}
       {a.now && <em class="tc-act-now">{t('peleas.intencion.ahora')}</em>}
       {a.auto && <em class="tc-act-auto">{t('peleas.auto.marca')}</em>}
+      {a.queued && <em class="tc-act-cola">{t('peleas.cola.marca')}</em>}
     </button>
   );
 }
@@ -250,7 +257,8 @@ export function FightCrew({
                       key={a.kind}
                       a={a}
                       who={h.name}
-                      playing={playing && !h.down && !colocando}
+                      playing={playing && !h.down}
+                      pausa={colocando}
                       onClick={() => onAct?.(h.id, a)}
                     />
                   ))

@@ -172,7 +172,16 @@ export interface ActView {
   counter?: boolean;
   /** La respuesta la acaba de lanzar la IA («Auto»). */
   auto?: boolean;
+  /** En cola (T4.5): sale sola en cuanto se pueda; tocarlo otra vez la quita. */
+  queued?: boolean;
 }
+
+/**
+ * Si tocar el botón lo deja en cola (T4.5) en vez de lanzarlo: recarga, ya está en cola o es la
+ * pausa del principio.
+ */
+export const aCola = (a: ActView, pausa = false): boolean =>
+  pausa || !!a.queued || (!a.ready && a.why === 'recarga');
 
 /** Los dos botones de un héroe, de lo que dice la pelea (`choices`). */
 export function actsOf(
@@ -214,6 +223,7 @@ export function actsOf(
         ? { now: true, ...(id === 'punalada' ? { to: hits[0]!.id } : {}) }
         : {}),
       ...(u.counter ? { counter: true } : {}),
+      ...(u.qAtaque !== undefined ? { queued: true } : {}),
     });
   }
   const r = ch.respuesta;
@@ -234,6 +244,7 @@ export function actsOf(
       ...(r.why ? { why: r.why } : {}),
       ...(r.ready && r.para.length ? { now: true, to: r.para[0] } : {}),
       ...(auto ? { auto: true } : {}),
+      ...(u.qRespuesta !== undefined ? { queued: true } : {}),
     });
   }
   return out;

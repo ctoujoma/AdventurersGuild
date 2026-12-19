@@ -37,11 +37,16 @@ import {
   type MoveUse,
 } from './movimientos';
 import {
+  ATAQUES,
   RESPUESTA,
   RESPUESTAS,
   TACTICAS,
+  baseDe,
   claseDe,
-  type Condicion,
+  claseDeAtaque,
+  levanta,
+  type AtaqueId,
+  type RespuestaBase,
   type RespuestaId,
   type Tactica,
 } from './clases';
@@ -96,7 +101,8 @@ export const MISS = 0.05;
 /** Lo que cura «Curar» (parte de la vida entera de quien la recibe, por la Mente de quien cura). */
 export const HEAL = 0.3;
 
-export type AbilityId = 'provocar' | 'punalada' | 'bola' | 'curar' | 'andanada';
+/** Los ataques de los héroes (`core/clases.ts`; desde T4.5, tres por clase). */
+export type AbilityId = AtaqueId;
 
 /** Nombre y texto de una habilidad (`peleas.habilidades.<id>`). */
 const ability = (id: string) => ({
@@ -107,13 +113,12 @@ const ability = (id: string) => ({
 export const ABILITIES: Record<
   AbilityId,
   { name: string; every: number; text: string; cls: ClassId }
-> = {
-  provocar: { cls: 'guerrero', every: 12, ...ability('provocar') },
-  punalada: { cls: 'picaro', every: 10, ...ability('punalada') },
-  bola: { cls: 'mago', every: 14, ...ability('bola') },
-  curar: { cls: 'clerigo', every: 12, ...ability('curar') },
-  andanada: { cls: 'explorador', every: 10, ...ability('andanada') },
-};
+> = Object.fromEntries(
+  (Object.keys(ATAQUES) as AbilityId[]).map((id) => [
+    id,
+    { cls: claseDeAtaque(id), every: ATAQUES[id].every, ...ability(id) },
+  ]),
+) as Record<AbilityId, { name: string; every: number; text: string; cls: ClassId }>;
 
 /** Los de casa (héroes y trabajadores) y los de fuera (jefes, esbirros, bandidos, el ladrón). */
 export type Side = 'h' | 'e';
@@ -195,6 +200,12 @@ export interface FightUnit {
   rcharge?: number;
   /** Sus tácticas (CB9): lo que hace la IA con sus botones; sin ellas, las de serie de su clase. */
   tactics?: readonly Tactica[];
+  /**
+   * En cola (T4.5): tocó su ataque o su respuesta mientras recargaba (o en la pausa del
+   * principio) y sale sola en cuanto se pueda. El valor: contra quién (`''`, el de siempre).
+   */
+  qAtaque?: string;
+  qRespuesta?: string;
   /** Contraataque: su próximo golpe entra crítico y no falla (por responder bien). */
   counter?: boolean;
   /** Esquivar sin intención delante: segundos en que anula el próximo golpe que le llegue. */
@@ -273,6 +284,11 @@ export type FightOrder = { step: number; who: string } & (
   | { kind: 'crit' }
   /** Ir a una sala y quedarse allí (solo donde hay salas: el asalto). */
   | { kind: 'move'; to: string }
+  /**
+   * En cola (T4.5): deja su ataque o su respuesta para que salga en cuanto se pueda (si recarga,
+   * o en la pausa del principio); otra vez, la quita.
+   */
+  | { kind: 'cola'; act: 'ataque' | 'respuesta'; to?: string }
 );
 
 /** Una orden tal como la da el jugador (el paso lo pone la pelea). */
@@ -369,7 +385,7 @@ export interface HeroChoices {
 export type ChoiceWhy = 'recarga' | 'agarrado' | 'nadie' | 'nada';
 
 /** Con qué para cada respuesta (los ganchos de los movimientos, `MoveDef.para` y `corta`). */
-const COUNTERS: Readonly<Record<RespuestaId, readonly Counter[]>> = {
+const COUNTERS: Readonly<Record<RespuestaBase, readonly Counter[]>> = {
   interponerse: ['interponerse'],
   esquivar: ['esquivar'],
   escudo_arcano: ['escudo_arcano'],
@@ -382,7 +398,7 @@ export function stops(r: RespuestaId, move: MoveId): boolean {
   const m = MOVES[move];
   return (
     RESPUESTAS[r].paran.includes(m.family) &&
-    COUNTERS[r].some((c) => m.para.includes(c) || m.corta.includes(c))
+    COUNTERS[baseDe(r)].some((c) => m.para.includes(c) || m.corta.includes(c))
   );
 }
 
@@ -491,19 +507,20 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     }
     if (u.response) {
       const r = u.response;
+      const b = baseDe(r);
       const ready = (u.rcharge ?? 0) <= 0;
       const para = alive(u) ? this.answerable(u, r).map((f) => f.id) : [];
       const to = !alive(u)
         ? []
-        : r === 'tiro_certero'
+        : b === 'tiro_certero'
           ? foes.map((f) => f.id)
-          : r === 'purificar'
+          : b === 'purificar'
             ? [
                 ...this.alliesOf(u).filter((a) => a.poison),
-                ...(u.raised ? [] : this.fallenBeside(u)),
+                ...(u.raised || !levanta(r) ? [] : this.fallenBeside(u)),
               ].map((a) => a.id)
             : [];
-      const free = r === 'esquivar' ? foes.length > 0 : to.length > 0;
+      const free = b === 'esquivar' ? foes.length > 0 : to.length > 0;
       const ok = ready && !held && alive(u) && (para.length > 0 || free);
       out.respuesta = {
         id: r,
@@ -631,6 +648,15 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
         this.manual.add(u.id);
         return true;
       }
+      case 'cola': {
+        // T4.5: en cola (o fuera de ella, si ya estaba). Cuenta como tocarle.
+        const q = o.act === 'ataque' ? 'qAtaque' : 'qRespuesta';
+        if (o.act === 'ataque' ? !u.ability : !u.response) return false;
+        if (u[q] !== undefined) u[q] = undefined;
+        else u[q] = o.to ?? '';
+        this.manual.add(u.id);
+        return true;
+      }
     }
   }
 
@@ -652,14 +678,21 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     if (u.response !== undefined) {
       // La Mente también la recarga antes.
       if ((u.rcharge ?? 0) > 0) u.rcharge = Math.max(0, u.rcharge! - dt * (u.mind ?? 1));
-      else if (!this.manual.has(u.id)) this.aiRaise(u);
+      // En cola (T4.5): sale en cuanto puede.
+      else if (u.qRespuesta !== undefined) {
+        if (this.respond(u, this.queuedTo(u.qRespuesta))) u.qRespuesta = undefined;
+      } else if (!this.manual.has(u.id)) this.aiRespuesta(u);
     }
     if (u.ability !== undefined) {
       // La Mente (desde la v2) también la recarga antes.
       if ((u.charge ?? 0) > 0) u.charge = Math.max(0, u.charge! - dt * (u.mind ?? 1));
       else {
         u.readyFor = (u.readyFor ?? 0) + dt;
-        if (this.wantsSkill(u)) this.useSkill(u);
+        if (u.qAtaque !== undefined) this.queuedSkill(u);
+        else {
+          const w = this.wantsSkill(u);
+          if (w) this.useSkill(u, w === true ? undefined : w);
+        }
       }
     }
     if (u.special !== undefined) this.special(u);
@@ -1006,8 +1039,9 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       .filter((e) => {
         const i = e.intent;
         if (!i || (to !== undefined && e.id !== to) || !stops(r, i.move)) return false;
-        if (r === 'esquivar') return i.to.includes(u.id);
-        if (r === 'interponerse') return i.to.length > 0 && i.to[0] !== e.id;
+        const b = baseDe(r);
+        if (b === 'esquivar') return i.to.includes(u.id);
+        if (b === 'interponerse') return i.to.length > 0 && i.to[0] !== e.id;
         return true;
       })
       .sort((a, b) => a.intent!.left - b.intent!.left);
@@ -1025,8 +1059,13 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       this.answer(u, r, e);
       return true;
     }
+    return this.free(u, r, toId);
+  }
+
+  /** Lo que hace su respuesta sin intención delante (Esquivar, Tiro certero, Purificar). */
+  private free(u: U, r: RespuestaId, toId?: string): boolean {
     const foes = this.foesOf(u);
-    switch (r) {
+    switch (baseDe(r)) {
       case 'esquivar':
         // Sin nada que esquivar: anula el próximo golpe que le llegue (y deja el contraataque).
         if (!foes.length) return false;
@@ -1054,7 +1093,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
           }
           return true;
         }
-        if (u.raised) return false;
+        if (u.raised || !levanta(r)) return false;
         const f = this.fallenBeside(u).find((x) => toId === undefined || x.id === toId);
         if (!f) return false;
         this.spend(u, r, f);
@@ -1082,17 +1121,18 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     const s = e.slots![i.slot!]!;
     const m = moveOf(s.use);
     this.spend(u, r, e);
-    const by = COUNTERS[r].find(
+    const b = baseDe(r);
+    const by = COUNTERS[b].find(
       (c) => MOVES[i.move].para.includes(c) || MOVES[i.move].corta.includes(c),
     )!;
     this.broken(u, e, i.move, by);
     s.left = m.every;
     const atk = e.atk * m.power * RESPUESTA.poco;
-    if (r === 'interponerse') this.hit(e, u, atk, false);
-    else if (r === 'escudo_arcano') {
+    if (b === 'interponerse') this.hit(e, u, atk, false);
+    else if (b === 'escudo_arcano') {
       this.emit({ kind: 'special', from: e.id, covered: true });
       for (const h of this.foesOf(e)) this.hit(e, h, atk * (1 - (h.brace ?? 0)), false);
-    } else if (r === 'tiro_certero') this.shoot(u, e);
+    } else if (b === 'tiro_certero') this.shoot(u, e);
   }
 
   /** La intención de `e`, rota por `u`: no la suelta, queda aturdido y `u` gana el contraataque. */
@@ -1152,19 +1192,75 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       : [{ usa: 'ataque', cuando: { si: 'listo' } }];
   }
 
-  private wants(u: U, usa: Tactica['usa'], si: Condicion['si']): Tactica | undefined {
-    return this.tacticsOf(u).find((t) => t.usa === usa && t.cuando.si === si);
+  /**
+   * Si se cumple una condición de sus tácticas (T4.5): `true`, o contra quién (el jefe que tiene
+   * delante; el que avisa de algo que su ataque corta). La intención y el caído de la respuesta van
+   * aparte (`aiStops`, `aiRaise`: a veces y tarde).
+   */
+  private holds(u: U, t: Tactica): boolean | U {
+    const c = t.cuando;
+    switch (c.si) {
+      case 'listo':
+        return true;
+      case 'aliado_bajo':
+        return this.alliesOf(u).some((h) => h.hp < h.max * c.bajo);
+      case 'yo_bajo':
+        return u.hp < u.max * c.bajo;
+      case 'jefe':
+        return this.foesOf(u).find((f) => !!foeDef(f.foe)?.fases?.length) ?? false;
+      case 'enemigos':
+        return this.foesOf(u).length >= c.n;
+      case 'delante':
+        return (u.row ?? 0) === 0 && !u.away;
+      case 'intencion': {
+        // Solo el ataque (la respuesta, en `aiStops`): la Puñalada y la Bola, contra lo que paran.
+        const by = u.ability;
+        if (t.usa !== 'ataque' || (by !== 'punalada' && by !== 'bola') || !u.response) return false;
+        return (
+          this.foesOf(u).find(
+            (f) => !!f.intent && strikes(by, f.intent.move) && (!c.mov || f.intent.move === c.mov),
+          ) ?? false
+        );
+      }
+      case 'caido':
+        return false;
+    }
+  }
+
+  /** Contra quién va lo que está en cola (si sigue en pie; si no, el de siempre). */
+  private queuedTo(id: string): string | undefined {
+    const to = id ? this.unit(id) : undefined;
+    return to && alive(to) ? id : undefined;
+  }
+
+  /** El ataque en cola (T4.5): sale en cuanto hay alguien delante. */
+  private queuedSkill(u: U): void {
+    const foes = this.foesOf(u);
+    if (!foes.length) return;
+    const id = this.queuedTo(u.qAtaque!);
+    const to = id !== undefined ? foes.find((f) => f.id === id) : undefined;
+    if (to) u.target = to.id;
+    u.qAtaque = undefined;
+    this.useSkill(u, to);
   }
 
   /**
    * La IA para la intención de `e` (tarde: ya decidió al avisar que lo haría): con el primero de
-   * enfrente que no has tocado, con la respuesta lista y que lo tenga en sus tácticas.
+   * enfrente que no has tocado, con la respuesta lista y que lo tenga en sus tácticas (con `mov`,
+   * solo ese movimiento).
    */
   private aiStops(e: U): boolean {
+    const move = e.intent?.move;
     for (const h of this.units) {
       if (h.side === e.side || !alive(h) || !h.response || (h.rcharge ?? 0) > 0) continue;
       if ((h.held ?? 0) > 0 || (h.stun ?? 0) > 0 || this.manual.has(h.id)) continue;
-      if (!this.wants(h, 'respuesta', 'intencion')) continue;
+      const quiere = this.tacticsOf(h).some(
+        (t) =>
+          t.usa === 'respuesta' &&
+          t.cuando.si === 'intencion' &&
+          (!t.cuando.mov || t.cuando.mov === move),
+      );
+      if (!quiere) continue;
       if (!this.answerable(h, h.response, e.id).length) continue;
       this.answer(h, h.response, e);
       return true;
@@ -1172,30 +1268,47 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     return false;
   }
 
+  /**
+   * La IA con su respuesta lista, por sus tácticas de arriba abajo: levantar a un caído (a veces y
+   * tarde) y, desde T4.5, lo que hace sola cuando se cumple otra condición (Esquivar si le queda
+   * poca vida, el Tiro certero contra el jefe…). Parar intenciones va aparte (`aiStops`).
+   */
+  private aiRespuesta(u: U): void {
+    for (const t of this.tacticsOf(u)) {
+      if (t.usa !== 'respuesta' || t.cuando.si === 'intencion') continue;
+      if (t.cuando.si === 'caido') {
+        if (this.aiRaise(u)) return;
+        continue;
+      }
+      const w = this.holds(u, t);
+      if (w && this.free(u, u.response!, w === true ? undefined : w.id)) return;
+    }
+  }
+
   /** La IA levanta a un caído (Purificar), a veces y cuando lleva un rato en el suelo. */
-  private aiRaise(u: U): void {
-    if (u.response !== 'purificar' || u.raised || !this.wants(u, 'respuesta', 'caido')) return;
+  private aiRaise(u: U): boolean {
+    if (!levanta(u.response) || u.raised) return false;
     const late = IA_HEROES.levanta / this.dt;
     const f = this.fallenBeside(u).find((x) => {
       const d = this.downAt.get(x.id);
       return !!d && d.raise && this.step - d.step >= late;
     });
-    if (!f || this.alliesOf(u).some((a) => a.poison)) return;
-    this.spend(u, 'purificar', f);
+    if (!f || this.alliesOf(u).some((a) => a.poison)) return false;
+    this.spend(u, u.response!, f);
     this.raise(u, f);
+    return true;
   }
 
-  private wantsSkill(u: U): boolean {
+  /** Si la IA lanza su ataque (por sus tácticas, de arriba abajo) y contra quién. */
+  private wantsSkill(u: U): boolean | U {
     // Si el jugador ya ha tocado a ese héroe, sus botones solo los usa él (CB4, §6).
     if (this.manual.has(u.id)) return false;
     // Sin tocar: sus tácticas (las de serie: curar solo si hace falta; lo demás, en cuanto se
     // puede).
     for (const t of this.tacticsOf(u)) {
       if (t.usa !== 'ataque') continue;
-      const c = t.cuando;
-      if (c.si === 'listo') return true;
-      if (c.si === 'aliado_bajo' && this.alliesOf(u).some((h) => h.hp < h.max * c.bajo))
-        return true;
+      const w = this.holds(u, t);
+      if (w) return w;
     }
     return false;
   }
@@ -1230,6 +1343,66 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
         low.hp = Math.min(low.max, low.hp + amount);
         this.emit({ kind: 'heal', from: u.id, to: low.id, amount, dealt });
       }
+    } else this.newSkill(u, id, to);
+  }
+
+  /** Los ataques de T4.5 (`ATAQUES` en `core/clases.ts`), con lo que el motor ya tenía. */
+  private newSkill(u: U, id: AbilityId, to: U | undefined): void {
+    const k = ATAQUES[id];
+    const mind = u.mind ?? 1;
+    const golpe = u.atk * (k.power ?? 1) * mind;
+    const stun = (f: U) => {
+      // Aturdido: ni pega ni avanza lo suyo (su intención espera).
+      if (k.stun && alive(f)) f.stun = Math.max(f.stun ?? 0, k.stun);
+    };
+    switch (id) {
+      case 'escudazo':
+      case 'castigo':
+      case 'trampa':
+        if (!to) return;
+        this.hit(u, to, golpe, false);
+        stun(to);
+        return;
+      case 'golpe_bajo':
+        if (!to) return;
+        this.hit(u, to, golpe, false);
+        if (alive(to)) {
+          to.marked = RESPUESTA.markFor;
+          this.emit({ kind: 'mark', from: u.id, to: to.id });
+        }
+        return;
+      case 'hoja_veneno':
+        if (!to) return;
+        this.hit(u, to, golpe, false);
+        if (alive(to))
+          to.poison = { dmg: u.atk * 1.5 * mind, left: k.lasts ?? 6, from: u.id, acc: 0 };
+        return;
+      case 'rayo':
+        if (to) this.hit(u, to, golpe, false);
+        return;
+      case 'tajo':
+        for (const f of this.reach(u, this.foesOf(u), 'golpe')) this.hit(u, f, golpe, false);
+        return;
+      case 'lluvia':
+        for (const f of this.foesOf(u)) this.hit(u, f, golpe, false);
+        return;
+      case 'barrera': {
+        const low = this.alliesOf(u).sort((a, b) => a.hp / a.max - b.hp / b.max)[0];
+        if (!low) return;
+        low.barrier = Math.round(low.max * (k.power ?? 0) * mind);
+        low.barrierLeft = k.lasts ?? 6;
+        return;
+      }
+      case 'bendicion':
+        for (const a of this.alliesOf(u)) {
+          const amount = Math.round(a.max * (k.power ?? 0) * mind * (u.care ?? 1));
+          const dealt = Math.min(a.max - a.hp, amount);
+          a.hp = Math.min(a.max, a.hp + amount);
+          this.emit({ kind: 'heal', from: u.id, to: a.id, amount, dealt });
+        }
+        return;
+      default:
+        return;
     }
   }
 
@@ -1289,7 +1462,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       to.counter = false;
       to.evade = 0;
       // Un héroe que cae: la IA de su clérigo lo levantará a veces (y tarde).
-      if (to.side === 'h' && this.units.some((x) => x.response === 'purificar' && !x.raised))
+      if (to.side === 'h' && this.units.some((x) => levanta(x.response) && !x.raised))
         this.downAt.set(to.id, { step: this.step, raise: this.rng.chance(IA_HEROES.responde) });
       this.downed(from, to);
     } else {

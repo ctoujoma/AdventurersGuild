@@ -87,6 +87,17 @@ export const RESP_ICON: Readonly<Record<RespuestaId, IconId>> = {
   escudo_arcano: 'escudo',
   purificar: 'purificar',
   tiro_certero: 'certero',
+  // T4.5: el icono de la de salida que hacen (hasta que el arte haga los suyos).
+  muro: 'escudo',
+  arremeter: 'certero',
+  zancadilla: 'certero',
+  antidoto: 'purificar',
+  parpadeo: 'esquivar',
+  contrahechizo: 'certero',
+  egida: 'escudo',
+  escudo_fe: 'interponerse',
+  rodar: 'esquivar',
+  hierbas: 'purificar',
 };
 
 export const ATK_ICON: Readonly<Record<AtaqueId, IconId>> = {
@@ -95,6 +106,17 @@ export const ATK_ICON: Readonly<Record<AtaqueId, IconId>> = {
   bola: 'fuego',
   curar: 'curar',
   andanada: 'tiro',
+  // T4.5: con iconos que ya hay (hasta que el arte haga los suyos).
+  escudazo: 'interponerse',
+  tajo: 'zarpazo',
+  hoja_veneno: 'veneno',
+  golpe_bajo: 'punal',
+  rayo: 'conjuro',
+  barrera: 'barrera',
+  bendicion: 'cura',
+  castigo: 'golpe',
+  lluvia: 'tiro',
+  trampa: 'agarre',
 };
 
 /**

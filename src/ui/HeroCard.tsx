@@ -20,6 +20,8 @@ import { HIDDEN_TRAIT_HINT, TRAIT_INFO, traitDesc, traitLabel } from '../data/tr
 import { isBeta } from '../core/motor/beta';
 import { FICHA } from '../core/ficha';
 import { HeroKit } from './HeroKit';
+import { HeroTacticas } from './HeroTacticas';
+import type { Kit } from '../core/clases';
 import { CombateCompara, CombateFicha, avisoPieza, piezaResumen, sirveTexto } from './fichaCombate';
 import { slotIcon } from '../art/materials';
 import { RARITY_NAMES, itemEffect, itemName } from '../data/items';
@@ -72,6 +74,8 @@ interface Props {
   onFollow?: (on: boolean) => void;
   /** Cambiarle el nombre (solo a los de casa). */
   onRename?: (name: string) => void;
+  /** Guardar lo que lleva a la pelea (T4.5, pestaña «Tácticas»; `null`: lo de serie). */
+  onKit?: (kit: Kit | null) => void;
   /** Darle una poción de la alquimia (en casa, si le falta vida). */
   onDrink?: () => void;
 }
@@ -480,6 +484,7 @@ export function HeroCard({
   onFollow,
   onRename,
   onDrink,
+  onKit,
 }: Props) {
   const [open, setOpen] = useState<Open>(null);
   /** El combate nuevo (Beta): la ficha de combate a la vista (T2.3). */
@@ -489,7 +494,7 @@ export function HeroCard({
   /** La ropa que se está mirando en «Ropa y colores» (el retrato la enseña). */
   const [draft, setDraft] = useState<Dress>(h.dress ?? {});
   /** Pestaña: la ficha de siempre o «Ropa y colores». */
-  const [view, setView] = useState<'ficha' | 'ropa'>('ficha');
+  const [view, setView] = useState<'ficha' | 'ropa' | 'tacticas'>('ficha');
   const dressing = view === 'ropa';
   // La cámara le sigue mientras se mira la ropa; al cerrar (o al irse la ficha), suelta.
   useEffect(() => {
@@ -703,6 +708,16 @@ export function HeroCard({
               tabs={[
                 { id: 'ficha', label: t('ficha.herocard.ficha'), icon: 'heroe' },
                 { id: 'ropa', label: t('ficha.herocard.ropa_y_colores'), icon: 'tijeras' },
+                // T4.5: lo que lleva a la pelea y sus tácticas (con Beta).
+                ...(beta
+                  ? [
+                      {
+                        id: 'tacticas' as const,
+                        label: t('ficha.tacticas.pestana'),
+                        icon: 'espadas' as const,
+                      },
+                    ]
+                  : []),
               ]}
             />
           )}
@@ -717,7 +732,8 @@ export function HeroCard({
               onDress={onDress}
             />
           )}
-          {!dressing && (
+          {view === 'tacticas' && <HeroTacticas hero={h} onKit={onKit} />}
+          {view === 'ficha' && (
             <>
               {h.request && !candidate && (
                 <div

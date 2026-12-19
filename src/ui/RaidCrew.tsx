@@ -19,7 +19,15 @@ import { BANDIT_TYPES, banditLook } from '../world/battle';
 import { FightCrew, crewCard, type CrewCard } from './FightCrew';
 import { FightControls, FoeBar, type FoeChip } from './FightHud';
 import { useFightHelp } from './FightHelp';
-import { actsOf, autoNow, brokenNow, intentView, targetedBy, type ActView } from './intenciones';
+import {
+  aCola,
+  actsOf,
+  autoNow,
+  brokenNow,
+  intentView,
+  targetedBy,
+  type ActView,
+} from './intenciones';
 import { IntentOverlay, type BadgeAt, type FlagAt } from './IntentOverlay';
 import { FAMILY_HEX } from '../art/intenciones';
 import { MOVES } from '../core/movimientos';
@@ -316,6 +324,11 @@ export function RaidCards({ game, scene, wide, auto, onAuto }: Props) {
   const act = (id: string, a: ActView) => {
     const live = raid()?.live;
     const to = a.to ? { to: a.to } : {};
+    // T4.5: si recarga o ya está en cola, en cola (o fuera de ella).
+    if (aCola(a)) {
+      live?.order({ kind: 'cola', act: a.kind, who: id, ...to });
+      return;
+    }
     const ok =
       a.kind === 'ataque'
         ? live?.order({ kind: 'skill', who: id, ...to })

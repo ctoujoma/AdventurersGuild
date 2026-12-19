@@ -14,6 +14,36 @@ habilidades:
   andanada:
     nombre: "Andanada"
     texto: "Dos flechas seguidas al mismo blanco."
+  escudazo:
+    nombre: "Escudazo"
+    texto: "Un golpe con el escudo que aturde."
+  tajo:
+    nombre: "Tajo amplio"
+    texto: "Un tajo a todos los que tiene delante."
+  hoja_veneno:
+    nombre: "Hoja envenenada"
+    texto: "Un corte que envenena."
+  golpe_bajo:
+    nombre: "Golpe bajo"
+    texto: "Un golpe doble que marca al enemigo."
+  rayo:
+    nombre: "Rayo"
+    texto: "Un rayo fuerte contra uno."
+  barrera:
+    nombre: "Barrera"
+    texto: "Una barrera para el más tocado de los suyos."
+  bendicion:
+    nombre: "Bendición"
+    texto: "Cura un poco a todo el grupo."
+  castigo:
+    nombre: "Castigo"
+    texto: "Un golpe sagrado que aturde."
+  lluvia:
+    nombre: "Lluvia de flechas"
+    texto: "Flechas sobre todos los enemigos."
+  trampa:
+    nombre: "Trampa"
+    texto: "Una trampa que deja al enemigo aturdido un buen rato."
 esbirro: "Esbirro"
 # El nombre de cada clase de esbirro (`MinionKind`), en la barra de la pelea (T3.4).
 esbirros:
@@ -128,6 +158,16 @@ ataques:
   bola: "Quema a todos los enemigos a la vez y rompe la barrera."
   curar: "Cura al que esté peor del grupo."
   andanada: "Dos flechas seguidas al mismo blanco."
+  escudazo: "Golpe y medio a su blanco, que queda aturdido un momento (ni pega ni avanza lo suyo)."
+  tajo: "Algo menos que su golpe a todos los de la primera línea enemiga."
+  hoja_veneno: "Su golpe y, además, veneno: golpe y medio poco a poco, sin defensa."
+  golpe_bajo: "El doble de daño y lo marca: el marcado recibe más un rato."
+  rayo: "Casi el triple de daño contra uno."
+  barrera: "Al más tocado de los suyos, una barrera que se come una cuarta parte de su vida en daño (6 s)."
+  bendicion: "Cura un poco a todos los suyos a la vez."
+  castigo: "El doble de daño y lo deja aturdido un momento."
+  lluvia: "Algo menos que su golpe a todos los enemigos que tiene delante."
+  trampa: "Poco daño, pero lo deja aturdido más rato que nadie."
 respuestas:
   interponerse:
     nombre: "Interponerse"
@@ -144,6 +184,36 @@ respuestas:
   tiro_certero:
     nombre: "Tiro certero"
     texto: "Un tiro que marca: el marcado recibe más. Corta conjuros y para al que huye con el botín."
+  muro:
+    nombre: "Muro de escudos"
+    texto: "El golpe de área que viene hace poco (como el Escudo arcano)."
+  arremeter:
+    nombre: "Arremeter"
+    texto: "Se lanza contra el que conjura o huye: lo corta, pega y lo marca (como el Tiro certero)."
+  zancadilla:
+    nombre: "Zancadilla"
+    texto: "Corta conjuros y para al que huye con el botín; pega y marca (como el Tiro certero)."
+  antidoto:
+    nombre: "Antídoto"
+    texto: "Para el veneno y lo quita (no levanta a los caídos)."
+  parpadeo:
+    nombre: "Parpadeo"
+    texto: "Anula la carga o el tiro que va a por ella; si no viene nada, el próximo golpe (como Esquivar)."
+  contrahechizo:
+    nombre: "Contrahechizo"
+    texto: "Corta conjuros, curas e invocaciones; pega y marca."
+  egida:
+    nombre: "Égida"
+    texto: "El golpe de área que viene hace poco (como el Escudo arcano)."
+  escudo_fe:
+    nombre: "Escudo de fe"
+    texto: "Se queda la carga o el agarre que iba a otro, y le hace poco (como Interponerse)."
+  rodar:
+    nombre: "Rodar"
+    texto: "Anula la carga o el tiro que va a por él; si no viene nada, el próximo golpe (como Esquivar)."
+  hierbas:
+    nombre: "Hierbas"
+    texto: "Para el veneno y lo quita (no levanta a los caídos)."
 # Lo que dice la pelea de las respuestas (para la interfaz de T3.3).
 respuesta:
   regla: "Responder a tiempo rompe la intención, aturde al enemigo y deja un contraataque crítico."
@@ -308,3 +378,6 @@ camara:
   pista_titulo: "La cámara"
   pista_raton: "Con la *rueda del ratón* te acercas y te alejas. Con zoom, *arrastra el suelo* para moverte; «Cámara automática» vuelve a encuadrar a todos."
   pista_dedos: "Con *dos dedos* te acercas y te alejas. Con zoom, *arrastra el suelo* para moverte; «Cámara automática» vuelve a encuadrar a todos."
+# En cola (T4.5): la habilidad tocada mientras recarga sale sola en cuanto esté lista.
+cola:
+  marca: "En cola"

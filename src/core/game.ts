@@ -159,6 +159,7 @@ import {
   type Report,
 } from './model';
 import { MORALE_LOW, MORALE_QUIT } from './party';
+import { limpiaKit, type Kit } from './clases';
 import { outcomeMsg, resolveMission } from './resolve';
 import {
   applyPlan,
@@ -379,6 +380,8 @@ export type Action =
   /** El asalto de esta noche, jugado en directo: lo usa el anochecer. */
   | { type: 'raidFought'; result: AssaultOutcome }
   | { type: 'renameHero'; id: string; name: string }
+  /** Lo que lleva a la pelea (T4.5): ataque, respuesta y tácticas (`null`: volver a las de serie). */
+  | { type: 'heroKit'; id: string; kit: Kit | null }
   | { type: 'tutorial'; op: 'carta' | 'ok' | 'saltar' | 'listo' | TutorialSkip }
   /** El forastero de la tormenta: traer de vuelta a ese caído (null: decirle que no). */
   | { type: 'stranger'; heroId: string | null }
@@ -1163,6 +1166,20 @@ function reduceAction(state: GameState, action: Action): GameState {
       ];
       g.next.incidentNews = all.length ? all : undefined;
       return g.next;
+    }
+    case 'heroKit': {
+      const h = state.heroes.find((x) => x.id === action.id);
+      if (!h) return state;
+      const kit = action.kit ? limpiaKit(h, action.kit) : undefined;
+      return {
+        ...state,
+        heroes: state.heroes.map((x) => {
+          if (x.id !== action.id) return x;
+          const y = { ...x, kit };
+          if (!kit) delete y.kit;
+          return y;
+        }),
+      };
     }
     case 'renameHero': {
       const name = action.name.trim().slice(0, 24);

@@ -2605,6 +2605,7 @@ export function App() {
             onDrink={() => dispatch({ type: 'drink', heroId: cardHero.id })}
             onTask={works.planning ? undefined : (task) => setTask(cardHero.id, task)}
             onRename={(name) => dispatch({ type: 'renameHero', id: cardHero.id, name })}
+            onKit={(kit) => dispatch({ type: 'heroKit', id: cardHero.id, kit })}
             onDressAt={(room, dress) => {
               dispatch({ type: 'dressAt', room, heroId: cardHero.id, dress });
               audio.play('select');
