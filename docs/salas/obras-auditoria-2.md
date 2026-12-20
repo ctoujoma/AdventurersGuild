@@ -64,8 +64,8 @@ Lo que se hace en el modo obras en cada cambio del borrador (y al cambiar de fil
    la pila).
 
 No se puede medir aquí la GPU de un móvil de verdad: falta saber en qué aparato lo notan (y si es
-tirón al tocar o va lento todo el rato). Propongo un contador de fps/ms en `#debug` para que los
-probadores lo digan con cifras.
+tirón al tocar o va lento todo el rato). Para eso está el medidor (Ajustes › Modo prueba ›
+rendimiento), que desde el 20 dic dice también el tirón más largo de los últimos 5 s.
 
 ## 2. Propuesta
 
@@ -346,9 +346,8 @@ Orden (usuario, 20 dic): rendimiento → jardín → detalles menores → animac
   ya se podía, pero escondido (elegir la misma pieza y tocar su hueco): ahora hay una tarjeta
   «Quitar» (si hay algo puesto) que marca solo lo puesto, piezas y la planta de arriba del claustro.
   Las piezas siguen gratis.
-- **¿Animaciones en la guía?** En vez de capturas fijas, bucles cortos solo para los gestos
-  (arrastrar al cajón, arrastrar una tarjeta, pulsación larga). **Decidido:** sí, en un PR aparte
-  tras #373: WebP animado (o vídeo en bucle) grabado con Playwright y ffmpeg; el resto, fijas.
+- **¿Animaciones en la guía?** Aplazado (usuario, 20 dic): apuntado como mejora de futuro en
+  [`futuro.md`](../futuro.md) § 2.
 - [x] **Rendimiento, segunda parte** (20 dic). Medido al abrir obras con borrador (CPU 6×, 3
   pasadas): `setModel` de ~430–460 ms a ~250–285; la tarea más larga de ~440–650 a ~340–440; lo
   que pasa del fotograma normal, de ~660–1340 ms a ~140–470. Cómo:

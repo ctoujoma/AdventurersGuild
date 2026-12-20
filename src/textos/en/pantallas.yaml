@@ -307,4 +307,4 @@ settingsmenu:
   n_500_monedas: "+500 gold"
   n_50_reputacion: "+50 reputation"
 perf:
-  linea: "{fps} fps · {ms} ms (worst {peor}) · {llamadas} calls · {tri} k triangles · {tex} textures · {w}×{h}"
+  linea: "{fps} fps · {ms} ms (worst {peor}, hitch {tiron}) · {llamadas} calls · {tri} k triangles · {tex} textures · {w}×{h}"
