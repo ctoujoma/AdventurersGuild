@@ -203,7 +203,19 @@ describe('obras', () => {
     expect(upgradeCostOf({ ...tall, w: r.w + 1 })).toBeGreaterThan(upgradeCostOf(tall)!);
   });
 
-  it('el salón puede crecer una planta hacia arriba; las demás, no', () => {
+  it('el recibidor puede crecer a dos alturas (con su pasarela y el balcón)', () => {
+    let s = open();
+    s = ok(s, { type: 'demolish', id: room(s, 'enfermeria').id });
+    s = ok(s, { type: 'extend', id: room(s, 'recibidor').id, dir: 'up' });
+    expect(room(s, 'recibidor')).toMatchObject({ col: 0, floor: 0, h: 2 });
+    expect(upgradeCostOf(room(s, 'recibidor'))).toBe(
+      upgradeCostOf({ ...room(s, 'recibidor'), h: 1 }),
+    );
+    expect(problem(s.building)).toBeNull();
+    no(s, { type: 'extend', id: room(s, 'recibidor').id, dir: 'up' }, /no crece tanto/);
+  });
+
+  it('el salón y el recibidor pueden crecer una planta hacia arriba; las demás, no', () => {
     let s = open();
     no(s, { type: 'extend', id: room(s, 'cocina').id, dir: 'up' }, /no crece tanto/);
     s = ok(s, { type: 'demolish', id: room(s, 'capilla').id });

@@ -199,7 +199,8 @@ export function beds(b: Building): number {
  */
 export function upgradeCostOf(r: Room): number | null {
   if (r.level >= roomMax(r.type)) return null;
-  const size = r.type === 'salon' ? r.w : r.w * r.h;
+  // La planta de arriba del salón y la del recibidor (aire y la pasarela) no encarecen.
+  const size = r.type === 'salon' || r.type === 'recibidor' ? r.w : r.w * r.h;
   const extra = Math.max(0, size - (ROOMS[r.type].base ?? 1));
   return Math.round(ROOM_COST[r.type][r.level + 1]! * (1 + ROOM_SIZE_COST * extra));
 }

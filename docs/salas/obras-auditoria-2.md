@@ -181,8 +181,9 @@ balcón, y el arte de la hoja (miniaturas sacadas de la escena, icono o ilustrac
     Cocina y bodega únicas: comprobar antes con `npm run sim` que una de 3 huecos da para el final.
     Partidas con dos cocinas o dos bodegas: se respetan (no se tira nada); solo no se construyen más.
 12. **Recibidor con balcón:** en la tanda de combate; apuntado en
-    [`../encargos/combate.md`](../encargos/combate.md) (F5). En obras, solo dejarlo crecer hacia
-    arriba cuando llegue.
+    [`../encargos/combate.md`](../encargos/combate.md) (F5). **Hecho en obras (20 dic):** crece a
+    dos alturas con una pasarela de la escalera a la puerta del balcón, y el balcón por fuera, sobre
+    el patio (elegido entre bocetos: el balcón de la C y, dentro, solo la pasarela).
 13. **Arte de la hoja:** miniaturas sacadas de la escena (una por sala, a nivel 1, generadas con
     la herramienta de capturas), con nombre, precio y «Única» / «Tienes N» / lo que aporta.
 
