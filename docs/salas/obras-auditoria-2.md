@@ -383,4 +383,5 @@ Orden (usuario, 20 dic): rendimiento → jardín → detalles menores → animac
   - Los sombreadores de lo que aún no se ve (halos de farol...) se compilan en un rato libre
     (`warmPrograms`): uno se compilaba al pagar, con la cámara yendo a la sala.
   - El velo del andamio entra poco a poco y es más claro (0.5 en vez de 0.7 de golpe).
-- [x] **Balcón del recibidor:** vuelve la barandilla de detrás (contra el fondo del patio).
+- [x] **Barandillas de detrás** en el balcón del recibidor y en la pasarela de dentro (esta, en el
+  borde de las tablas: la pasarela va suelta, lejos de la pared del fondo).
