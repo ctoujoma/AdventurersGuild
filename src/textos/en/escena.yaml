@@ -86,6 +86,7 @@ works:
   poner: "Place {nombre}"
   planta_baja: "ground floor"
   quitar_esta_planta_del: "Remove this plant from the cloister"
+  toca_lo_que_quitas: "Garden: tap what you want to remove"
   primero_la_planta_de: "The floor below first."
   ampliar: "Expand {cosa}"
   mover: "Move {cosa}"

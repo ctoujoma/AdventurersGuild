@@ -42,6 +42,10 @@ revisión crítica y propuestas, **sin decidir**: el usuario elige qué entra y 
 - Escaleras que solo ocupan sitio donde llegan (ver «Mejoras de futuro» en
   [`salas/README.md`](salas/README.md)).
 - Al arrastrar una sala en obras, alejar la cámara para que se vean sus sitios.
+- **Guía de obras con animaciones (usuario, 20 de diciembre):** en vez de capturas fijas, bucles cortos
+  solo para los gestos (arrastrar una sala al cajón, arrastrar una tarjeta a la escena, pulsación larga);
+  el resto, fijas. WebP animado (o vídeo en bucle) grabado con Playwright y ffmpeg desde las mismas
+  partidas de `tools/shots`.
 - Armería sin reparar: se ve oscura y sus arcones se distinguen poco.
 - Ideas aprobadas sin hacer:
   - botones «?» de ayuda;

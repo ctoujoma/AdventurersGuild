@@ -89,6 +89,7 @@ works:
   poner: "Poner {nombre}"
   planta_baja: "planta baja"
   quitar_esta_planta_del: "Quitar esta planta del claustro"
+  toca_lo_que_quitas: "Jardín: toca lo que quieres quitar"
   primero_la_planta_de: "Primero la planta de abajo."
   ampliar: "Ampliar {cosa}"
   mover: "Mover {cosa}"

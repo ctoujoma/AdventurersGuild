@@ -65,7 +65,7 @@ export type Pick =
   /** Ganar sitio tocando la escena: los huecos que se pueden excavar y el solar de al lado. */
   | { kind: 'expand' }
   /** Poner una pieza en un trozo del jardín, o el claustro planta a planta. */
-  | { kind: 'garden'; piece: GardenPieceId | 'claustro' }
+  | { kind: 'garden'; piece: GardenPieceId | 'claustro' | 'quitar' }
   /** Ampliar una sala elegida: casillas a los lados y encima (si crece en alto). */
   | { kind: 'grow'; id: string }
   /** Encoger una sala elegida: sus huecos de los bordes, en coral, con lo que devuelven. */
@@ -164,7 +164,9 @@ export function pickTitle(s: GameState, pick: Pick): string {
     case 'garden':
       return pick.piece === 'claustro'
         ? t('escena.works.claustro_toca_una_planta')
-        : t('escena.works.elige_donde_poner', { cosa: GARDEN_PIECES[pick.piece].toLowerCase() });
+        : pick.piece === 'quitar'
+          ? t('escena.works.toca_lo_que_quitas')
+          : t('escena.works.elige_donde_poner', { cosa: GARDEN_PIECES[pick.piece].toLowerCase() });
   }
 }
 
@@ -257,7 +259,7 @@ export function cloisterRoom(b: GameState['building']): CloisterParts {
 }
 
 /** Los sitios del jardín: los 3 trozos para una pieza, o las plantas del claustro. */
-function gardenTargets(s: GameState, piece: GardenPieceId | 'claustro'): Target[] {
+function gardenTargets(s: GameState, piece: GardenPieceId | 'claustro' | 'quitar'): Target[] {
   const b = s.building;
   const g = gardenRect(b);
   if (!g) return [];
@@ -272,6 +274,33 @@ function gardenTargets(s: GameState, piece: GardenPieceId | 'claustro'): Target[
       action: { type: 'gardenLook', patch },
       ...(blocked ? { blocked } : {}),
     });
+  // Quitar: solo lo que hay puesto (cada pieza y la planta de arriba de cada lado del claustro).
+  if (piece === 'quitar') {
+    const now = Array.from({ length: GARDEN_W }, (_, j) => look.slots?.[j] ?? null);
+    gardenSlots(b).forEach((rect, i) => {
+      const had = now[i];
+      if (!had) return;
+      const slots = now.map((x, j) => (j === i ? null : x));
+      push(rect, t('escena.works.quitar', { nombre: GARDEN_PIECES[had].toLowerCase() }), { slots });
+    });
+    const room = cloisterRoom(b);
+    const had = cloisterParts(look.cloister);
+    const top = {
+      edificio: Math.min(had.edificio, room.edificio),
+      anexo: Math.min(had.anexo, room.anexo),
+    };
+    for (const side of ['edificio', 'anexo'] as const) {
+      const n = top[side];
+      if (!n) continue;
+      const x = side === 'edificio' ? g.x : g.x + g.w - CLOISTER_W;
+      push(
+        { x, y: floorTop(n - 1), w: CLOISTER_W, h: ROOM_H },
+        t('escena.works.quitar_esta_planta_del'),
+        { cloister: { ...top, [side]: n - 1 } },
+      );
+    }
+    return out;
+  }
   if (piece !== 'claustro') {
     const name = GARDEN_PIECES[piece].toLowerCase();
     gardenSlots(b).forEach((rect, i) => {
