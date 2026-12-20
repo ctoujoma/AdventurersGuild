@@ -57,3 +57,8 @@ heroes-filtro:
   filtro:
     titulo: "Héroes por clase"
     texto: "En Héroes, encima de la lista, toca una clase para ver solo a los de esa clase (con cuántos hay). Vuelve a tocarla, o «Todos», para verlos a todos. Sale cuando tienes héroes de dos clases o más."
+almacen-vender:
+  nombre: "Vender en el almacén"
+  vender:
+    titulo: "Vender lo que sobra"
+    texto: "En el almacén, toca un tarro y vende 1, 5 o todo. Lo común se paga a 10, las hierbas y la madera buena a 25 y el cristal a 40."

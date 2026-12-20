@@ -25,6 +25,7 @@ export const AVISOS: readonly Aviso[] = [
   { id: 'obras-lateral', when: worksOpen },
   { id: 'gremio-detalles' },
   { id: 'heroes-filtro' },
+  { id: 'almacen-vender' },
 ];
 
 /** Lo que queda visto al cerrar un aviso: él y los más nuevos que ya cuenta. */
