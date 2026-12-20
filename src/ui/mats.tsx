@@ -3,7 +3,7 @@
  * lo que falta) y el estante de arriba del Arcón.
  */
 import { useState } from 'preact/hooks';
-import { MAT_LOOSE, MAT_SELL } from '../core/balance';
+import { MAT_LOOSE, MAT_PRICE } from '../core/balance';
 import {
   BASIC,
   MATERIAL_LIST,
@@ -150,7 +150,7 @@ export function MatShelf({
         </p>
       )}
       {open && onSell && matOf(game, open) > 0 && (
-        <SellRow have={matOf(game, open)} onSell={(n) => onSell(open, n)} />
+        <SellRow have={matOf(game, open)} price={MAT_PRICE[open]} onSell={(n) => onSell(open, n)} />
       )}
       {own && <small class="mat-loose">{t('barra.mats.parte_de', { n: stores })}</small>}
       {!storeLevel(game) && (
@@ -162,21 +162,29 @@ export function MatShelf({
   );
 }
 
-/** Vender del material abierto: 1, 5 o todo (de los de la casa), a `MAT_SELL` cada uno. */
-function SellRow({ have, onSell }: { have: number; onSell: (n: number) => void }) {
+/** Vender del material abierto: 1, 5 o todo (de los de la casa), a `MAT_PRICE` cada uno. */
+function SellRow({
+  have,
+  price,
+  onSell,
+}: {
+  have: number;
+  price: number;
+  onSell: (n: number) => void;
+}) {
   const steps = [1, 5].filter((n) => n < have);
   return (
-    <div class="mat-sell" role="group" aria-label={t('barra.mats.vender_ayuda', { oro: MAT_SELL })}>
-      <small>{t('barra.mats.vender_ayuda', { oro: MAT_SELL })}</small>
+    <div class="mat-sell" role="group" aria-label={t('barra.mats.vender_ayuda', { oro: price })}>
+      <small>{t('barra.mats.vender_ayuda', { oro: price })}</small>
       {steps.map((n) => (
         <button key={n} class="btn btn-wood" onClick={() => onSell(n)}>
           {t('barra.mats.vender', { n })} <Icon name="coin" size={10} />
-          {n * MAT_SELL}
+          {n * price}
         </button>
       ))}
       <button class="btn btn-wood" onClick={() => onSell(have)}>
         {t('barra.mats.vender_todo', { n: have })} <Icon name="coin" size={10} />
-        {have * MAT_SELL}
+        {have * price}
       </button>
     </div>
   );

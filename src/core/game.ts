@@ -40,7 +40,7 @@ import {
   GARDEN_W,
   MAX_UP,
   MAX_CANDIDATES,
-  MAT_SELL,
+  MAT_PRICE,
   RAISE_AMOUNT,
   RAISE_CHANCE,
   RAISE_MORALE,
@@ -328,7 +328,7 @@ export type Action =
   /** Varias obras seguidas (las del modo plano): se hacen todas o ninguna. */
   | { type: 'works'; steps: Action[] }
   | { type: 'sell'; itemId: string }
-  /** Vender materiales del almacén (a `MAT_SELL` cada uno). */
+  /** Vender materiales del almacén (a `MAT_PRICE` cada uno). */
   | { type: 'sellMats'; mat: Material; n: number }
   | { type: 'read'; reportId: string }
   /** Marca leído todo el correo. */
@@ -905,8 +905,9 @@ function reduceAction(state: GameState, action: Action): GameState {
       if (n <= 0) return state;
       const s = structuredClone(state);
       s.mats = { ...s.mats, [action.mat]: matOf(s, action.mat) - n };
-      if (s.short) s.gold += n * MAT_SELL;
-      else earn(s, n * MAT_SELL);
+      const oro = n * MAT_PRICE[action.mat];
+      if (s.short) s.gold += oro;
+      else earn(s, oro);
       return s;
     }
     case 'read': {
