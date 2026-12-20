@@ -34,11 +34,18 @@ export const hasWalk = walksUp;
 export function walkThings(w: number): Thing[] {
   const ke = scaleAt(WALK_Z0);
   const fa = fascia(Math.round(w * ke), Math.round(DECK * ke));
-  const front = scaleAt(WALK_Z0 + 1);
-  // (Solo la barandilla de delante: con la de detrás, los balaustres se juntaban en una franja.)
+  // Barandilla a los dos lados, en el borde de las tablas: la de detrás queda lejos de la pared
+  // del fondo (la pasarela va suelta, entre la pared de delante y la de detrás).
+  const rail = (z: number): Thing => ({
+    img: railing(Math.round(w * scaleAt(z))),
+    x: w / 2,
+    z,
+    y: PITCH,
+  });
   return [
     { img: fa, x: w / 2, z: WALK_Z0, y: PITCH - fa.h / ke, mat: 'madera' },
-    { img: railing(Math.round(w * front)), x: w / 2, z: WALK_Z0 + 1, y: PITCH },
+    rail(WALK_Z1 - 1),
+    rail(WALK_Z0 + 1),
   ];
 }
 

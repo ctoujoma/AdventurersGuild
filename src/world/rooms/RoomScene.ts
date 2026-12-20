@@ -1902,6 +1902,7 @@ export class RoomScene {
     this.coverIdleId = requestIdleCallback(
       () => {
         this.coverIdleId = null;
+        this.warmPrograms();
         if (!this.moodLight || !this.coverMake) return;
         this.coverMake();
         this.coverMake = null;
@@ -1913,6 +1914,22 @@ export class RoomScene {
       },
       { timeout: 4000 },
     );
+  }
+
+  /**
+   * Compila de antemano los sombreadores de lo que aún no se ve (halos de farol, la tapa...):
+   * compilarlos el día que aparecen, como al pagar obras con la cámara yendo a la sala, congelaba.
+   */
+  private warmPrograms(): void {
+    const hidden: Object3D[] = [];
+    this.scene.traverse((o) => {
+      if (!o.visible) {
+        hidden.push(o);
+        o.visible = true;
+      }
+    });
+    this.renderer.compile(this.scene, this.cam3);
+    for (const o of hidden) o.visible = false;
   }
 
   dispose(): void {
@@ -3134,10 +3151,7 @@ export class RoomScene {
     };
     const made = job
       ? wall()
-      : memo(
-          `pared:${JSON.stringify(room)}:${r.w}:${r.h}:${JSON.stringify(this.salonLook())}`,
-          wall,
-        );
+      : memo(`pared:${JSON.stringify(room)}:${r.w}:${r.h}:${this.lookKey(room)}`, wall);
     const back = made.buf;
     takeWallActs();
     for (const a of made.acts) markWall(a);
@@ -3287,9 +3301,8 @@ export class RoomScene {
     const floor3 = GROUND - (r.y + r.h);
     const ceil3 = GROUND - r.y;
     // Los muebles, como la pared: los mismos mientras la sala sea igual (se leen, no se pintan).
-    const things = memo(
-      `muebles:${JSON.stringify(room)}:${r.w}:${JSON.stringify(this.salonLook())}`,
-      () => furnish(room, r.w, this.salonLook()),
+    const things = memo(`muebles:${JSON.stringify(room)}:${r.w}:${this.lookKey(room)}`, () =>
+      furnish(room, r.w, this.salonLook()),
     );
     for (const th of things) {
       const k = scaleAt(th.z);
@@ -3466,6 +3479,23 @@ export class RoomScene {
       vault: vaultStep(m.vault) / 8,
       mats: matsStep(m.mats),
     };
+  }
+
+  /**
+   * Lo del aspecto que cambia el dibujo de una sala (para las claves de la caché): el oro de la
+   * cámara solo al tesoro, las materias solo al almacén y el equipo suelto solo a la sala donde
+   * se guarda. Con todo, al pagar unas obras (baja el oro) se repintaban y subían todas las salas.
+   */
+  private lookKey(room: Room): string {
+    const { vault, mats, gear, gearRoom, ...rest } = this.salonLook();
+    const mine = gearRoom === room.id;
+    return JSON.stringify({
+      ...rest,
+      vault: room.type === 'tesoro' ? vault : 0,
+      mats: room.type === 'almacen' ? mats : 0,
+      gear: mine ? gear : 0,
+      mine,
+    });
   }
 
   /** Zona que alumbran los focos de un hueco: su interior y media pared de cada lado. */
@@ -5210,9 +5240,19 @@ export class RoomScene {
     const kf = scaleAt(BALC_Z0);
     const fa = memo(`balcon-canto`, () => fascia(Math.round(BALC_OUT * kf), Math.round(DECK * kf)));
     this.figure(g, fa, mid, under + 3 / kf, BALC_Z0, OUTDOOR, 1, { mat: 'madera' });
-    const z = BALC_Z0 + 1;
-    const ra = memo('balcon-frente', () => railing(Math.round(BALC_OUT * scaleAt(z))));
-    this.figure(g, ra, mid, yb, z, OUTDOOR, 1);
+    // Las barandillas de los lados: la de delante y la de detrás (contra el fondo del patio).
+    for (const z of [BALC_Z0 + 1, BALC_Z1 - 1]) {
+      const n = Math.round(BALC_OUT * scaleAt(z));
+      this.figure(
+        g,
+        memo(`balcon-baranda:${n}`, () => railing(n)),
+        mid,
+        yb,
+        z,
+        OUTDOOR,
+        1,
+      );
+    }
     const br = memo('balcon-mensula', bracket);
     for (const z of [BALC_Z0 + 2, BALC_Z1 - 2])
       this.figure(g, br, xw - br.w / 2 / scaleAt(z), under + br.h / scaleAt(z), z, OUTDOOR, 1);
@@ -6602,10 +6642,11 @@ export class RoomScene {
       const y = Math.round(r.y - camera.py);
       const w = Math.round(r.w);
       const h = Math.round(r.h);
-      // La sala sube de abajo arriba: lo que falta, en sombra.
+      // La sala sube de abajo arriba: lo que falta, en sombra (que entra poco a poco: de golpe y
+      // con la cámara encima, la pantalla se quedaba a oscuras).
       const up = Math.min(1, k / 0.85);
       const rest = Math.round(h * (1 - up));
-      ctx.globalAlpha = 0.7;
+      ctx.globalAlpha = 0.5 * Math.min(1, k / 0.1);
       ctx.fillStyle = P.black;
       ctx.fillRect(x, y, w, rest);
       // El andamio: postes y tablones de madera, que se van al final.

@@ -756,9 +756,12 @@ export function App() {
   const spotHeroes: boolean | string =
     panel === 'heroes' ||
     (!works.planning && ((!panel && cardRoom) || (panel === 'sala' && roomId) || false));
+  // Sin amanecer ni pagos en curso, la escena va con la partida ya (no un render después, que al
+  // pagar obras rehacía el edificio dos veces: primero con el de antes).
+  const shownGame = !dawnOpen && !paying && !passing ? game : sceneGame;
   const model = useMemo(
-    () => sceneModel(draft ?? sceneGame, spotHeroes),
-    [sceneGame, draft, spotHeroes],
+    () => sceneModel(draft ?? shownGame, spotHeroes),
+    [shownGame, draft, spotHeroes],
   );
   useEffect(() => {
     const s = scene.current;

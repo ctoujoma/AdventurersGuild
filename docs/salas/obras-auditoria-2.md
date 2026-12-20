@@ -370,3 +370,18 @@ Orden (usuario, 20 dic): rendimiento → jardín → detalles menores → animac
   sala; el menú de sala que no cabe ni encima ni debajo va a un lado de la sala o, si tampoco,
   dentro de ella (nunca sobre la barra); con el cajón abierto, los avisos de arriba se centran en
   el hueco entre el cajón y los botones de la derecha.
+- [x] **Pagar obras** (usuario, 20 dic: «la pantalla se queda a oscuras, se congela y luego
+  aparece la sala construyéndose»). Medido aquí (sin GPU): el fotograma de pagar, de ~650 ms a
+  ~380. Cómo:
+  - La escena va con la partida en el mismo render (`shownGame` en `App.tsx`): antes, al pagar,
+    se rehacía el edificio dos veces, la primera con el de antes de las obras. Ahora el
+    borrador que se veía es ya el edificio pagado y no se rehace nada.
+  - Texturas pequeñas compartidas por contenido (`Look.byContent`): umbrales, jambas, hojas de
+    puerta y figuras ya no se suben de nuevo en cada reconstrucción (de ~420 subidas a ~37).
+  - La clave de la caché por sala solo lleva del aspecto del salón lo que esa sala pinta
+    (`lookKey`): el oro del tesoro cambia al pagar y repintaba todas las salas.
+  - Los sombreadores de lo que aún no se ve (halos de farol...) se compilan en un rato libre
+    (`warmPrograms`): uno se compilaba al pagar, con la cámara yendo a la sala.
+  - El velo del andamio entra poco a poco y es más claro (0.5 en vez de 0.7 de golpe).
+- [x] **Barandillas de detrás** en el balcón del recibidor y en la pasarela de dentro (esta, en el
+  borde de las tablas: la pasarela va suelta, lejos de la pared del fondo).

@@ -696,6 +696,24 @@ export function sharedUniforms() {
   };
 }
 
+/** Hasta este tamaño (en píxeles), las texturas se reconocen por lo dibujado (ver `byContent`). */
+const SMALL = 4096;
+
+/**
+ * La huella de lo dibujado en un búfer pequeño (y su relieve), para reconocer el mismo dibujo en
+ * otro búfer; null si es grande. Los grandes (paredes y lados) no: la pintura escribe en su
+ * textura, que no se puede compartir.
+ */
+function contentKey(b: PixelBuffer, kind: string): string | null {
+  if (b.w * b.h > SMALL) return null;
+  let h = 0x811c9dc5;
+  for (let i = 0; i < b.data.length; i++) h = Math.imul(h ^ b.data[i]!, 0x01000193);
+  let r = 0;
+  if (b.relief)
+    for (let i = 0; i < b.relief.length; i++) r = Math.imul(r ^ b.relief[i]!, 0x01000193);
+  return `${kind}:${b.w}x${b.h}:${h >>> 0}:${b.relief ? r >>> 0 : '-'}`;
+}
+
 /** Sin profundidad (la primera pasada): todo «lejos», nada hace sombra. */
 const NO_DEPTH = (() => {
   const t = new DataTexture(
@@ -719,6 +737,13 @@ export class Look {
    * la caché de dibujos, `memo.ts`) usa la misma textura, sin volver a subirla.
    */
   private texes = new Map<PixelBuffer, Map<string, Texture>>();
+  /**
+   * Las de los búferes pequeños, también por lo que tienen dibujado (ver `contentKey`): al rehacer
+   * la escena, lo que se vuelve a pintar igual en un búfer nuevo (umbrales, jambas, hojas de
+   * puerta, matas…) usa la textura que ya estaba en la GPU. Al pagar unas obras se subían así
+   * cientos de texturas de golpe.
+   */
+  private byContent = new Map<string, Texture>();
 
   /**
    * `prev`: la de antes, que aún se pinta hasta que esta esté lista; las texturas de sus búferes
@@ -734,13 +759,17 @@ export class Look {
     let m = this.texes.get(b);
     const had = m?.get(kind);
     if (had) return had as T;
-    const old = this.prev?.texes.get(b)?.get(kind);
-    let t: T;
-    if (old && this.prev) {
-      this.prev.texes.get(b)!.delete(kind);
-      this.prev.owned.delete(old);
-      t = old as T;
-    } else t = make();
+    const key = contentKey(b, kind);
+    let t = (key && this.byContent.get(key)) as T | undefined;
+    if (!t && this.prev) {
+      const old = this.prev.texes.get(b)?.get(kind) ?? (key && this.prev.byContent.get(key));
+      if (old && this.prev.owned.has(old)) {
+        this.prev.owned.delete(old);
+        t = old as T;
+      }
+    }
+    t ??= make();
+    if (key) this.byContent.set(key, t);
     if (!m) this.texes.set(b, (m = new Map()));
     m.set(kind, t);
     return this.own(t);
@@ -918,6 +947,7 @@ export class Look {
     for (const x of this.owned) x.dispose();
     this.owned.clear();
     this.texes.clear();
+    this.byContent.clear();
   }
 
   /** Ya no hace falta la de antes (esta ya se ha pintado): se suelta lo que no se ha heredado. */
