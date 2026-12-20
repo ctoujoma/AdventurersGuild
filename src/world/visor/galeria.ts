@@ -15,7 +15,7 @@ import type { MoveId } from '../../core/movimientos';
 import type { ClassId } from '../../core/party';
 import type { Heading } from '../../core/model';
 import { t } from '../../textos';
-import { WEAPONS } from '../weapons';
+import { WEAPONS, type WeaponId } from '../weapons';
 import type { Visor } from './escena';
 import { foeFrame, foesOf, heroOf, MAIN, SWING } from './gente';
 import { golpeFx, invocarFx, rugidoFx, type Escena } from './jefe-vivo';
@@ -59,6 +59,10 @@ export interface Actor {
   foe?: FoePose;
   /** Lo que lleva la postura del enemigo (0–1), para las que tienen fotogramas. */
   u?: number;
+  /** El ángulo del arma (grados; sin esto, el de la postura). */
+  giro?: number;
+  /** Sin el arma en la mano (la ha lanzado). */
+  sinArma?: boolean;
 }
 
 /** Lo que se mueven los de la galería en el segundo `s` (y el temblor de la escena, en px). */
@@ -78,6 +82,8 @@ export interface EfectoGaleria {
   /** Quién lo hace: el héroe (de qué clase, para su muñeco) o el enemigo. */
   de: 'heroe' | 'enemigo';
   cls?: ClassId;
+  /** El arma del héroe (sin esto, la de su clase). */
+  arma?: WeaponId;
   /** De los cuatro momentos (valen para todos: con el color que se elija). */
   momento?: boolean;
   /** El de la segunda línea (o el aliado): su clase y dónde está (fracción del ancho). */
@@ -998,26 +1004,30 @@ function pegaHeroe(
   cls: ClassId,
   x: number,
   floor: number,
-  pose: FightPose,
+  a: Actor,
   l: ReturnType<Visor['luz']>,
+  arma?: WeaponId,
 ): Spr {
+  const pose = a.pose ?? 'ready';
   const h = heroeDe(cls);
   const img = tinted(fightSprites(h.look, h.marks)[pose], l, luzKey(l));
   put(b, img, x, floor, 9, FEET_Y, false);
-  const wid = MAIN[cls] ?? 'espada';
-  const wp = WEAPONS[wid];
-  const hd = HAND[pose];
-  putRot(
-    b,
-    wp.img,
-    x + (hd.x - 9),
-    floor - FEET_Y + hd.y,
-    wp.px,
-    wp.py,
-    wid === 'arco' ? 0 : SWING[pose],
-    false,
-    (c) => tintColor(c, l),
-  );
+  const wid = arma ?? MAIN[cls] ?? 'espada';
+  if (!a.sinArma) {
+    const wp = WEAPONS[wid];
+    const hd = HAND[pose];
+    putRot(
+      b,
+      wp.img,
+      x + (hd.x - 9),
+      floor - FEET_Y + hd.y,
+      wp.px,
+      wp.py,
+      a.giro ?? (wid === 'arco' ? 0 : SWING[pose]),
+      false,
+      (c) => tintColor(c, l),
+    );
+  }
   return { img, x, feet: floor, fx: 9, fy: FEET_Y };
 }
 
@@ -1090,10 +1100,9 @@ export function drawGaleria(
   const fxs = ef.make ? ef.make(p, s) : [];
   drawFxSuelo(b, fxs, l);
   // De atrás adelante: el de la segunda línea, el enemigo y el héroe.
-  if (segundo && ef.segundo)
-    pegaHeroe(b, ef.segundo.cls, segundo.x, segundo.feet, sa.pose ?? 'ready', l);
+  if (segundo && ef.segundo) pegaHeroe(b, ef.segundo.cls, segundo.x, segundo.feet, sa, l);
   put(b, fimg, fx, ff, foe.foot, fy, true);
-  pegaHeroe(b, cls, hx, hf, ha.pose ?? 'ready', l);
+  pegaHeroe(b, cls, hx, hf, ha, l, ef.arma);
   drawFxScene(b, fxs, l);
   iluminar(b, segundo ? [heroe, enemigo, segundo] : [heroe, enemigo], lucesDe(fxs), floor, l.night);
   drawFxGlow(b, fxs, l);
