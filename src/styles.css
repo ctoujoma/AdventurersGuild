@@ -13068,7 +13068,8 @@ div.item-count {
     animation: none;
   }
 }
-.ad-row {
+/* El cartel de la barra: nada de `ad-…` en las clases, que lo esconden los bloqueadores. */
+.cartel-fila {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -13077,11 +13078,11 @@ div.item-count {
   padding: 6px 8px;
   box-shadow: inset 0 0 0 1px var(--tan);
 }
-.ad-text {
+.cartel-texto {
   flex: 1;
   min-width: 0;
 }
-.ad-pick {
+.cartel-oficio {
   flex: 1;
   min-width: 140px;
   min-height: 36px;
