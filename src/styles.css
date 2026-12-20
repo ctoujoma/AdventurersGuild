@@ -13003,6 +13003,20 @@ div.item-count {
 .herocard-actions.is-joined .btn {
   flex: 1 1 40%;
 }
+.mat-sell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.mat-sell small {
+  flex: 1 0 100%;
+  color: var(--text-soft);
+}
+.mat-sell .btn {
+  gap: 4px;
+}
 .ad-row {
   display: flex;
   align-items: center;
