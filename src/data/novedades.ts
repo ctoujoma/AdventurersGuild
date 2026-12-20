@@ -8,6 +8,7 @@ import viajero from '../assets/novedades/detalles-viajero.jpg';
 import anuncio from '../assets/novedades/detalles-anuncio.jpg';
 import entreno from '../assets/novedades/detalles-entreno.jpg';
 import equipo from '../assets/novedades/detalles-equipo.jpg';
+import filtro from '../assets/novedades/heroes-filtro.jpg';
 
 export interface NewsSlide {
   card: GuideCard;
@@ -55,5 +56,8 @@ export const NEWS_DECKS: Record<string, NewsDeck> = {
       own(entreno, 'entreno'),
       own(equipo, 'equipo'),
     ],
+  },
+  'heroes-filtro': {
+    slides: [own(filtro, 'filtro')],
   },
 };

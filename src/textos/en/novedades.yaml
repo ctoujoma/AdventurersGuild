@@ -52,3 +52,8 @@ gremio-detalles:
   equipo:
     titulo: "Gear of those away"
     texto: "On a quest or an expedition you can see what each one wears, but it cannot be changed until they are back."
+heroes-filtro:
+  nombre: "Filter by class"
+  filtro:
+    titulo: "Heroes by class"
+    texto: "In Heroes, above the list, tap a class to see only those of that class (with how many there are). Tap it again, or «All», to see everyone. It shows up when you have heroes of two classes or more."
