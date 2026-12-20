@@ -2878,6 +2878,9 @@ export function App() {
         )}
         {news && (
           <NewsSlides
+            // Uno nuevo por aviso: si quedan varios por ver, el siguiente empieza en su primera
+            // diapositiva (con la del anterior, más allá de las suyas, se rompía y no se cerraba).
+            key={news}
             id={news}
             onClose={(guide) => {
               audio.play('close');
