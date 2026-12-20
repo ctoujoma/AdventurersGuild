@@ -240,11 +240,15 @@ preguntas (cuántas lleva un héroe, forma, cómo se abre, mejoras, cambiar lo e
     de nivel X para verlo».
   - **Nodos secretos** (idea del usuario): algunos «?» se encuentran en pergaminos (expediciones,
     historias, misiones). Propuesta: pocos, uno o dos por rama; el pergamino lo descubre y luego se
-    investiga (por decidir: o lo abre directamente).
+    investiga (decidido).
   - **Coste de investigar:** oro y tiempo; en algunos, materiales (hierbas), y en los altos,
     cristales. Ver con la economía (`docs/economia.md`).
-  - **Mejoras:** propuesta: una vez investigada, la tiene todo héroe de la clase que llegue a su
+  - **Mejoras (decidido):** una vez investigada, la tiene todo héroe de la clase que llegue a su
     nivel y lleve esa habilidad, sin equiparla. Solo las maestrías se eligen (una activa).
+  - **¿Mezclar ramas? (propuesta, por confirmar):** el héroe se compromete con una rama a la vez: lo
+    que lleva sale de esa rama o del nodo inicial; se cambia de rama libre fuera de la pelea. Pide
+    ramas equilibradas: cada una con al menos 2 especiales y 3 reacciones de colores distintos (el
+    ejemplo del guerrero hay que rehacerlo: «Muralla» solo tiene un especial).
 
 ## Pendientes fuera de R1–R4 (no perder)
 
