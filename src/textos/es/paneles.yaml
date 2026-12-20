@@ -118,6 +118,7 @@ heroes:
   filtro_todos: "Todos {n}"
   ampliar_dormitorios: "Hacer sitio"
   leve: "{sexo, select, f {Herida leve} other {Herido leve}} · {pct} %"
+  cansado: "{sexo, select, f {Cansada} other {Cansado}}"
   pide_cache: "Pide caché"
   pide_aumento: "Pide aumento"
   de_nivel_ver_ficha: "{nombre}, {clase} de nivel {nivel}. {doing}{hay_aviso, select, si {. {aviso}} other {}}{hay_pista, select, si {. {pista}} other {.}} Ver ficha"

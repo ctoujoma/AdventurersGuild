@@ -3510,6 +3510,55 @@ button.trait[aria-pressed='true'] {
 }
 
 /* ---------- Fase 3a: habilidades de clase y moral ---------- */
+/*
+ * Las notas de la lista de héroes, en etiquetas de color (caben dos o tres). En madera, macizas
+ * como las pastillas; en cristal, borde y letra de su color sobre un velo suyo.
+ */
+.row-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  max-width: 100%;
+}
+.row-tag {
+  --bg: var(--plum);
+  --c: var(--letra-clara);
+  font-family: var(--pixel);
+  font-size: var(--t-s);
+  line-height: 1.2;
+  padding: 1px 5px;
+  white-space: nowrap;
+  color: var(--text-light);
+  background: var(--bg);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+[data-estilo='cristal'] .row-tag {
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 16%, transparent);
+  box-shadow: inset 0 0 0 1px var(--c);
+}
+.tag-request {
+  --bg: var(--aviso);
+  --c: var(--letra-aviso);
+}
+.tag-herido,
+.tag-harto {
+  --bg: var(--mal);
+  --c: var(--letra-mal);
+}
+.tag-animado {
+  --bg: var(--bien);
+  --c: var(--letra-bien);
+}
+.tag-desanimado {
+  --bg: var(--steel);
+  --c: var(--letra-info);
+}
+.tag-cansado {
+  --bg: var(--grape);
+  --c: var(--letra-uva);
+}
 .pill-request {
   background: var(--aviso);
   color: var(--ink);

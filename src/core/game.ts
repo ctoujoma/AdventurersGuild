@@ -2190,6 +2190,9 @@ export function endDay(state: GameState, away = false): GameState {
       // De guardia no se duerme: no descansa y va perdiendo moral (hay que ir rotando).
       const was = h.morale;
       h.morale = Math.max(Math.min(was, GUARD_FLOOR), was - GUARD_DROP);
+    } else if (h.guard) {
+      // Con el juego cerrado (o en el tutorial), de guardia ni se agota ni descansa: se queda
+      // como estaba (antes descansaba como los demás y volvía arriba del todo).
     } else if (strain && (h.idle ?? 0) > BORED_AFTER) {
       // Muchos días sin salir de aventura: se aburre.
       if (h.idle === BORED_AFTER + 1) bored.push(h.name);
