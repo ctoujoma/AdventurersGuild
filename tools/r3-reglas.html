@@ -25,6 +25,7 @@
         --sky1: #3b2f63;
         --sky2: #c9789a;
         --naranja: #f08a24;
+        --morado: #8e4fd6;
         --azul: #3d8bf2;
         --violeta: #9a5cf0;
         --verde: #3fae5a;
@@ -237,6 +238,10 @@
           Parte 1: la forma del sistema, sin habilidades concretas todavía. Marca una opción en cada
           regla y copia las respuestas al final. La regla 1 ya está decidida.
         </p>
+        <p>
+          Las curas de los héroes serían especiales amarillos (a uno o a todos) o el extra de una
+          reacción: se decide en el pool (parte 2).
+        </p>
         <div
           class="scene"
           aria-label="Ejemplo: un especial azul con su aviso y la reacción que lo para"
@@ -278,14 +283,16 @@
             </g>
           </svg>
           <div class="pal">
-            <span><i style="background: var(--rojo)"></i>rojo · golpe fuerte a uno</span>
+            <span><i style="background: var(--rojo)"></i>rojo · golpe a uno, cuerpo a cuerpo</span>
+            <span><i style="background: var(--naranja)"></i>naranja · a uno, a distancia</span>
             <span><i style="background: var(--azul)"></i>azul · a varios</span>
-            <span><i style="background: var(--verde)"></i>verde · deja algo que dura</span>
-            <span><i style="background: var(--amarillo)"></i>amarillo · se prepara</span>
+            <span><i style="background: var(--verde)"></i>verde · daño que dura</span>
+            <span><i style="background: var(--morado)"></i>morado · te inmoviliza</span>
+            <span><i style="background: var(--amarillo)"></i>amarillo · hacia los suyos</span>
             <span><i style="background: #111; outline: 1px solid #fff"></i>negro · imparable</span>
           </div>
           <p style="margin: 8px 0 0; font-size: 15px; color: #e9e2f3">
-            Colores de la propuesta A de la regla 2 (sin atarnos a los de antes).
+            Propuesta de la regla 2: seis colores que se paran y el negro.
           </p>
         </div>
       </div>
@@ -295,7 +302,7 @@
 
     <div class="out">
       <div class="wrap">
-        <span id="estado">Marcadas 0 de 6.</span>
+        <span id="estado">Marcadas 0 de 7.</span>
         <button id="copiar" type="button">Copiar respuestas</button>
       </div>
     </div>
@@ -320,24 +327,19 @@
           {
             id: 'r2',
             t: '2. ¿Qué significan los colores?',
-            q: 'Repensados desde cero. El color de un especial tiene que decirte, de un vistazo y en plena pelea, qué reacción lo para.',
-            ej: 'A: el gólem prepara un barrido (azul, a varios); lo para quien lleve una reacción azul, que protege al grupo. B: el gólem prepara un golpe de Fuerza (rojo); lo para una reacción de Magia (azul), porque la Magia vence a la Fuerza.',
+            q: 'Cada color dice qué hace el especial; lo para una reacción del mismo color. Cada héroe lleva una sola reacción: con seis colores, ningún grupo lo cubre todo y hay que elegir según el enemigo (el Bestiario enseña sus colores).',
+            ej: 'Un rumbo con enemigos que envenenan (verde) y que agarran (morado): antes de salir, conviene llevar esas dos reacciones en el grupo.',
             o: [
               {
                 k: 'A',
-                b: 'Por lo que hace el especial (y cómo te defiendes)',
+                b: 'Seis que se paran y el negro',
                 rec: 1,
-                s: 'Rojo: golpe fuerte a uno (se bloquea o se interpone alguien). Azul: a varios (se protege al grupo). Verde: deja algo que dura, como veneno, sangrado o agarre (se limpia o se suelta). Amarillo: tarda en prepararse, como un conjuro o invocar (se interrumpe con un golpe rápido). Negro: imparable, no se para, se aguanta. Se lee mirando el ataque, sin aprender nada.',
+                s: 'Rojo: golpe a uno, cuerpo a cuerpo (se bloquea o se interpone alguien). Naranja: a uno, a distancia: tiros y proyectiles (se esquiva o se cubre). Azul: a varios (se protege al grupo). Verde: daño que dura, como veneno, sangrado o quemadura (se limpia). Morado: te inmoviliza, como agarre, aturdir o maldición (se suelta o se libera). Amarillo: hacia los suyos, como curarse, protegerse, enfurecerse o invocar (se interrumpe). Negro: imparable, se aguanta.',
               },
               {
                 k: 'B',
-                b: 'Piedra, papel o tijera',
-                s: 'Tres colores en ciclo: Fuerza (rojo) vence a Astucia (verde), Astucia vence a Magia (azul) y Magia vence a Fuerza. Cada especial tiene uno y lo para la reacción del color que le gana. Más estratégico en el multijugador, pero hay que aprenderse el ciclo y no dice nada de qué hace el ataque.',
-              },
-              {
-                k: 'C',
-                b: 'La A ahora y el piedra, papel o tijera, para las armas',
-                s: 'Los colores, como en la A. El ciclo de ventajas queda para el rework de armas (una ventaja pasiva entre tipos de arma, sin botones). Cada cosa en su capa.',
+                b: 'Cinco que se paran y el negro',
+                s: 'Como la A, pero sin partir el rojo (cuerpo a cuerpo y a distancia, juntos). Un color menos que aprender; un grupo de cuatro sigue sin cubrirlo todo.',
               },
             ],
           },
@@ -417,8 +419,32 @@
               },
             ],
           },
+          {
+            id: 'r7',
+            t: '7. ¿Piedra, papel o tijera? (abierta)',
+            q: 'Un ciclo de ventajas entre tres tipos, por ejemplo Fuerza vence a Astucia, Astucia vence a Magia y Magia vence a Fuerza. No sustituye a los colores: va en otra capa. ¿Dónde lo pondrías?',
+            ej: 'En las armas sería ataque y defensa a la vez: tu espada (Fuerza) contra el puñal del bandido (Astucia) pega más fuerte y recibe menos de él; contra el mago (Magia), al revés. Es lo que hacen muchos juegos tácticos.',
+            o: [
+              {
+                k: 'A',
+                b: 'Entre especiales',
+                s: 'Si lanzas tu especial mientras el enemigo avisa del suyo y tu tipo gana, se lo anulas (además de las reacciones). Más juego en directo y en el multijugador; otra regla en el mismo botón.',
+              },
+              {
+                k: 'B',
+                b: 'Entre armas, sin botones',
+                rec: 1,
+                s: 'Cada arma (y cada enemigo) tiene un tipo; el que gana pega más y recibe menos. Se decide antes de salir, al elegir equipo y grupo. Se hace en el rework de armas.',
+              },
+              {
+                k: 'C',
+                b: 'Decidirlo con el rework de armas',
+                s: 'Lo apuntamos y lo decidimos cuando tengamos armas, con los colores ya probados.',
+              },
+            ],
+          },
         ];
-        const key = 'r3-reglas-v2';
+        const key = 'r3-reglas-v3';
         let sel = {};
         try {
           sel = JSON.parse(localStorage.getItem(key) || '{}');
