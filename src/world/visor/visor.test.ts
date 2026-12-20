@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildCapas, stripLen } from './capas';
 import { ESCRITORIO, MOVIL, encuadre } from './encuadre';
 import { Visor } from './escena';
+import { fightSpan } from './gente';
 import type { MarchNow } from './marcha';
 import { biomaOf } from './bioma';
 import { sucesoFocus } from './sucesos';
@@ -68,6 +69,22 @@ describe('visor de las expediciones', () => {
     for (const t of ['monte', 'pantano', 'ruina'] as const)
       for (const c of buildCapas(MOVIL, 0.5, 3, biomaOf(t).paisaje))
         expect(c.t.w).toBe(stripLen(MOVIL.w));
+  });
+
+  it('un visor nuevo a media pelea sigue por donde iba (`fightU`), no la empieza de cero', () => {
+    // El repetido cambia de visor cuando cambia el hueco (al salir el cartel del final): con
+    // `fightU`, el nuevo ve caídos a los que ya cayeron (antes reaparecían y caían otra vez).
+    const m: MarchNow = { ...base, mode: 'fight', foe: 'bandido', won: true, pace: 1 };
+    const span = fightSpan(m);
+    const at = span - 0.1;
+    const visto = new Visor(MOVIL);
+    for (let t = 0; t <= at; t += 0.25) visto.frame(m, t);
+    visto.frame(m, at);
+    const caidos = visto.cajas.foes.filter((c) => c === null).length;
+    expect(caidos).toBeGreaterThan(0);
+    const nuevo = new Visor(MOVIL);
+    nuevo.frame({ ...m, fightU: at / span }, at);
+    expect(nuevo.cajas.foes.filter((c) => c === null).length).toBe(caidos);
   });
 
   it('es determinista: lo mismo al mismo tiempo', () => {

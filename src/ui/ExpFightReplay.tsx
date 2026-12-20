@@ -231,7 +231,14 @@ export function ExpFightReplay({ game, fight: f, onClose }: Props) {
         audio.play(f.won ? 'cheer' : 'thud', 0.6);
         return;
       }
-      visor?.draw(ctx, time < span || !f.won ? { ...start, suelo } : after, time);
+      // `fightU`: por dónde va la pelea, para el visor nuevo cuando cambia el hueco (al salir el
+      // cartel del final se va la barra de abajo): si no, la empezaba de cero (los enemigos
+      // reaparecían y caían todos a la vez).
+      visor?.draw(
+        ctx,
+        time < span || !f.won ? { ...start, suelo, fightU: Math.min(1, time / span) } : after,
+        time,
+      );
     };
     bars();
     raf = requestAnimationFrame(loop);
