@@ -201,17 +201,21 @@ Respuestas (20 dic): «vale» a todo salvo dos cambios. Decidido y notas:
 - **Lobo acechador:** tipo nuevo (los lobos de siempre siguen igual), con un filtro de color (p. ej.
   pardo) sobre el dibujo del lobo, que valga para los normales y los de la sierra. **Trasgo
   cuchillero:** tipo nuevo, un poco más amarillento. **Degollador:** vale.
-- **Acechador:** con aviso de no abusar (pocos por pelea). Propuesta: al saltar queda fuera de su
-  línea y cualquiera de los héroes, también los de delante, puede atacarlo (el jugador lo marca; en
-  Auto van a por él).
+- **Acechador (decidido):** pocos por pelea. Al saltar queda fuera de su línea y cualquiera de los
+  héroes, también los de delante, puede atacarlo (el jugador lo marca). **Auto, sin abusar
+  (propuesta):** solo se gira uno (el más cercano de delante, o el que tenga Provocar) y tras un
+  momento (~2 s), para que el que se cuela pegue antes. Lo mismo para el pícaro en multijugador; y el
+  pícaro, a diferencia del acechador, pega y vuelve.
 - **Barrido:** no agrupar; cada uno su especial (ronda 2 en la página, sección 5).
 - **Catálogo común (propuesta):** un solo tipo de datos de «especial» para héroes y enemigos (color,
   aviso, a quién, potencia, efecto, efecto visual); en código, pocos efectos; en datos, muchos
   especiales. Hoy van separados (`core/clases.ts` y `core/movimientos.ts`).
 - **Furia: negra** (imparable; decidido). **Barrido separado (sección 5):** los ocho, vale.
-- **Especiales de dos colores (propuesta del usuario, por confirmar):** pocos, sobre todo de jefes; lo
-  para una reacción de cualquiera de los dos colores, y a cambio pegan más. Candidatos: Lluvia de
-  ceniza (azul y verde) y, de los héroes, Nube tóxica (verde y azul). El aviso enseña los dos colores.
+- **Especiales de dos colores (decidido):** lo para una reacción de cualquiera de los dos colores, y
+  a cambio pegan más; el aviso enseña los dos. Sobre todo en jefes; en guardianes (jefes menores de
+  zona), como mucho uno; fuera de eso, alguno puntual (Lluvia de ceniza, Nube tóxica). En los árboles,
+  algunos «próximamente» podrían serlo.
+- **Catálogo común (decidido):** como arriba.
 - **Brasas:** también el jabalí de ceniza. **Agarre:** pide
   un buen efecto visual (R3c).
 
