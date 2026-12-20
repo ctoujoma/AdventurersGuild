@@ -341,8 +341,11 @@ recorrido en el navegador (tutorial entero en móvil, guía, tallas).
 
 Orden (usuario, 20 dic): rendimiento → jardín → detalles menores → animaciones de la guía.
 
-- **Jardín:** revisar su construcción y personalización. Sus decoraciones (`GARDEN_PIECES`), con
-  miniatura sobre fondo sólido, como las salas; y ver cómo quitar las que ya están puestas.
+- [x] **Jardín** (20 dic). Las piezas y el claustro, con miniatura en la tira (`ui/miniJardin.ts`:
+  su dibujo de la escena sobre césped liso, lo bajo al doble; se hace al vuelo y se guarda). Quitar
+  ya se podía, pero escondido (elegir la misma pieza y tocar su hueco): ahora hay una tarjeta
+  «Quitar» (si hay algo puesto) que marca solo lo puesto, piezas y la planta de arriba del claustro.
+  Las piezas siguen gratis.
 - **¿Animaciones en la guía?** En vez de capturas fijas, bucles cortos solo para los gestos
   (arrastrar al cajón, arrastrar una tarjeta, pulsación larga). **Decidido:** sí, en un PR aparte
   tras #373: WebP animado (o vídeo en bucle) grabado con Playwright y ffmpeg; el resto, fijas.

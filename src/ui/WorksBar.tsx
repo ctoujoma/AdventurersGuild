@@ -13,6 +13,9 @@ import { apagado } from './Why';
 import { Icon, type IconName } from './icons';
 import { NO_GOLD, type Works } from './works';
 import { MINI } from './miniaturas';
+import { gardenThumb } from './miniJardin';
+import { customOf } from '../core/custom';
+import { cloisterParts } from '../world/rooms/jardin';
 import { t } from '../textos';
 
 interface Props {
@@ -113,6 +116,10 @@ function BuildSheet({ works: w }: { works: Works }) {
     pickTab(i);
   };
   const garden = w.gardenOpen && tab === TABS.length;
+  // Si hay algo puesto en el jardín (para ofrecer quitarlo).
+  const look = customOf(w.view).garden;
+  const cl = cloisterParts(look?.cloister);
+  const placed = !!look?.slots?.some(Boolean) || cl.edificio > 0 || cl.anexo > 0;
   const [tip, setTip] = useState<Tip | null>(null);
   const need = useMemo(() => needed(w.view), [w.view]);
   const items = useMemo(
@@ -192,6 +199,7 @@ function BuildSheet({ works: w }: { works: Works }) {
             <Card
               key={k}
               icon={icon}
+              thumb={gardenThumb(k)}
               name={name}
               on={w.pick?.kind === 'garden' && w.pick.piece === k}
               cost={t('barra.worksbar.gratis_2')}
@@ -201,12 +209,29 @@ function BuildSheet({ works: w }: { works: Works }) {
                   ? t('barra.worksbar.soportales_con_arcos_pegados')
                   : t('barra.worksbar.toca_un_trozo_del')
               }
+              onTip={setTip}
               onClick={() => {
                 lastTab = TABS.length;
                 w.startPick({ kind: 'garden', piece: k });
               }}
             />
           ))}
+        {/* Quitar lo puesto: marca solo lo que hay (piezas y la planta de arriba del claustro). */}
+        {garden && placed && (
+          <Card
+            icon="papelera"
+            name={t('barra.worksbar.quitar_del_jardin')}
+            cost={t('barra.worksbar.gratis_2')}
+            label={t('barra.worksbar.quitar_del_jardin')}
+            about={t('barra.worksbar.quitar_del_jardin_ayuda')}
+            on={w.pick?.kind === 'garden' && w.pick.piece === 'quitar'}
+            onTip={setTip}
+            onClick={() => {
+              lastTab = TABS.length;
+              w.startPick({ kind: 'garden', piece: 'quitar' });
+            }}
+          />
+        )}
         {!garden &&
           items.map(({ t: type, spots, have, owned, cost, why, need: wanted }) => (
             <Card

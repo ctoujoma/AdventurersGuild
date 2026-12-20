@@ -179,6 +179,8 @@ worksbar:
   cambia_la_sala: "Cambia la sala con su tarjeta, o toca otra."
   salas: "Salas"
   cajon: "Cajón"
+  quitar_del_jardin: "Quitar"
+  quitar_del_jardin_ayuda: "Quita una pieza del jardín o la planta de arriba del claustro: toca lo que quieres quitar (es gratis)."
   sueltala_en_el_cajon: "Suéltala aquí para guardarla"
   cajon_vacio: "Vacío. Las salas que saques (o que se aparten al ampliar) esperan aquí hasta volver a ponerlas."
   abrir_el_cajon: "Abrir el cajón"

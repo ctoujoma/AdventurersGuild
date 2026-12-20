@@ -175,6 +175,8 @@ worksbar:
   cambia_la_sala: "Change the room from its card, or tap another."
   salas: "Rooms"
   cajon: "Drawer"
+  quitar_del_jardin: "Remove"
+  quitar_del_jardin_ayuda: "Remove a garden piece or the top floor of the cloister: tap what you want to remove (it's free)."
   sueltala_en_el_cajon: "Drop it here to store it"
   cajon_vacio: "Empty. Rooms you take out (or that get pushed aside) wait here until you place them again."
   abrir_el_cajon: "Open the drawer"
