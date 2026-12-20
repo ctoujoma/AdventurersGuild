@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { bufferCanvas } from '../art/canvas';
 import type { FoeArt } from '../art/foes';
-import { generateLook, type HeroLook } from '../art/heroes/look';
 import { audio, type Sfx } from '../audio/audio';
 import { haptic } from '../platform/haptics';
 import { RITMO, STEP, type CombatEvent, type Order } from '../core/combat';
@@ -42,6 +41,7 @@ import { artesExp, atrasDe, bossNow, dollOf, nombreDe, recorteCara } from './jef
 import type { MinionKind } from '../data/rivales';
 import { aumentoQueCabe, pxCtx, sigueHueco } from './lienzo';
 import { list, t, tx } from '../textos';
+import { fighterLook } from './view';
 
 interface Props {
   fight: Fight;
@@ -102,16 +102,10 @@ const PAUSA = 30;
 const ZOOM_MAX = 3;
 /** Lo que hay que mover el dedo (px) para que sea arrastrar y no tocar. */
 const UMBRAL = 6;
-/** Los retratos, hechos una vez (la barra se repinta diez veces por segundo). */
-const looks = new Map<string, HeroLook>();
-const lookFor = (h: Fight['heroes'][number]) => {
-  let l = looks.get(h.seed);
-  if (!l) looks.set(h.seed, (l = generateLook(h.seed, h.cls, h.sex)));
-  return l;
-};
 
 /** La barra del grupo: cada héroe con su retrato y a por quién va (y, al empezar, su orden). */
 function crewOf(
+  game: GameState,
   c: CombatRun,
   fight: Fight,
   orden?: Map<string, { n: number; s: number }>,
@@ -129,7 +123,7 @@ function crewOf(
       ...(o ? { orden: ordenTexto(o), primero: o.n === 1 } : {}),
       ...(ch ? { acts: actsOf(u, ch, foes, !!ai?.has(u.id)) } : {}),
       name: u.name.split(' ')[0]!,
-      look: h ? lookFor(h) : undefined,
+      look: h ? fighterLook(game, h) : undefined,
       marks: h ? { eyepatch: h.eyepatch, scar: h.scar, gear: h.gear } : undefined,
       note:
         u.target === 'jefe'
@@ -388,7 +382,7 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
       p.on = false;
       p.hold = false;
       setColocar(null);
-      if (combat) setParty(crewOf(combat, fight, first?.orden));
+      if (combat) setParty(crewOf(game, combat, fight, first?.orden));
     };
     listoRef.current = listo;
     /** Cuándo acaba la pelea (s de pelea) y cuándo sale el cartel. */
@@ -595,7 +589,7 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
       if ((ui += real) > 0.1) {
         ui = 0;
         if (combat) {
-          setParty(crewOf(combat, fight, first?.orden, !pausa.current.done));
+          setParty(crewOf(game, combat, fight, first?.orden, !pausa.current.done));
           // La pausa: la cuenta.
           if (pausa.current.on) setColocar(Math.max(0, Math.ceil(pausa.current.left)));
           // El cartel de Alerta, solo los primeros segundos de pelea (y solo si alguien la lleva).
@@ -718,7 +712,7 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
     const ok = combatRef.current?.order(o) ?? false;
     if (ok) {
       haptic('select');
-      setParty(crewOf(combatRef.current!, fight));
+      setParty(crewOf(game, combatRef.current!, fight));
     }
     return ok;
   };

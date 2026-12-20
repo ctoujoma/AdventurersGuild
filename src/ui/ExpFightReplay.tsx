@@ -7,7 +7,6 @@ import { AUMENTO } from '../world/visor/encuadre';
 import { Visor } from '../world/visor/escena';
 import { WIN_AFTER, coloca, fightSpan, foeFrame, foesOf } from '../world/visor/gente';
 import type { MarchNow } from '../world/visor/marcha';
-import { generateLook, type HeroLook } from '../art/heroes/look';
 import { replayNow } from './expedition';
 import { FightCrew, crewCard, type CrewCard } from './FightCrew';
 import { FightControls, FoeBar, type FoeChip } from './FightHud';
@@ -20,6 +19,7 @@ import { nombreDe, recorteCara } from './jefeVisor';
 import type { PixelBuffer } from '../art/pixel';
 import { drawTele, planIntents, type Body, type FoeIntent } from '../world/intenciones';
 import { t, tx } from '../textos';
+import { fighterLook } from './view';
 
 interface Props {
   game: GameState;
@@ -29,13 +29,6 @@ interface Props {
 
 /** La pelea, el cartel del final (tras la cámara lenta) y la pantalla de resultado. */
 type Phase = 'fight' | 'banner' | 'result';
-
-const looks = new Map<string, HeroLook>();
-const lookFor = (h: BossFight['heroes'][number]) => {
-  let l = looks.get(h.seed);
-  if (!l) looks.set(h.seed, (l = generateLook(h.seed, h.cls, h.sex)));
-  return l;
-};
 
 /**
  * «Ver la pelea» de una expedición o de un encargo sin jefe (usuario, 26 de noviembre): la misma
@@ -173,7 +166,7 @@ export function ExpFightReplay({ game, fight: f, onClose }: Props) {
             const h = f.heroes.find((x) => x.id === u.id);
             return crewCard(u, {
               name: (h?.name ?? u.name).split(' ')[0]!,
-              look: h ? lookFor(h) : undefined,
+              look: h ? fighterLook(game, h) : undefined,
               marks: h ? { eyepatch: h.eyepatch, scar: h.scar, gear: h.gear } : undefined,
             });
           }),
