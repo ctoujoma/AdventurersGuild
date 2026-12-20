@@ -114,6 +114,8 @@ gremio:
   notoriedad_cuanto_mas_famoso: "Notoriedad: cuanto más famoso y rico es el gremio, más tienta a los bandidos."
   mejora: "Mejora: {efecto}"
 heroes:
+  filtro_clase: "Filtrar por clase"
+  filtro_todos: "Todos {n}"
   ampliar_dormitorios: "Hacer sitio"
   leve: "{sexo, select, f {Herida leve} other {Herido leve}} · {pct} %"
   pide_cache: "Pide caché"

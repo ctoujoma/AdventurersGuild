@@ -183,7 +183,8 @@ export function CrewGroup({
   g: Group;
   /** Otro título (en la ficha de sala: «Trabajan aquí»). */
   title?: string;
-  /** Una X en cada uno para quitarle de ahí y que descanse (los que entrenan, en su sala). */
+  /** Una X en cada héroe para quitarle de ahí y que descanse (en la ficha de una sala: los que
+   * entrenan, trabajan o hacen guardia en ella). A los trabajadores, no. */
   rest?: boolean;
   sel: string | null;
   setSel: (id: string | null) => void;
@@ -206,7 +207,7 @@ export function CrewGroup({
       {g.note && <span class="row-sub">{g.note}</span>}
       <div class="crew-slots">
         {g.people.map((p) => (
-          <div key={p.id} class={`crew-slot-wrap ${rest ? 'has-x' : ''}`}>
+          <div key={p.id} class={`crew-slot-wrap ${rest && p.hero ? 'has-x' : ''}`}>
             <button
               class={`crew-slot ${p.hero ? 'is-hero' : ''} ${sel === p.id ? 'is-sel' : ''}`}
               aria-expanded={sel === p.id}
@@ -234,7 +235,7 @@ export function CrewGroup({
                 )}
               </span>
             </button>
-            {rest && (
+            {rest && p.hero && (
               <button
                 class="btn-icon crew-rest"
                 aria-label={t('paneles.crewlist.a_descansar', { nombre: p.name })}

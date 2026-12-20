@@ -646,7 +646,7 @@ function RoomCrew({
       setSel={setSel}
       onOpen={onOpen}
       onTask={onTask}
-      rest={isTrainRoom(room.type)}
+      rest
     />
   );
 }
