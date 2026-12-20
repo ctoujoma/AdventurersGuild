@@ -9,6 +9,7 @@ import { P, type Ramp } from '../../../art/palette';
 import { PixelBuffer } from '../../../art/pixel';
 import type { Room } from '../../../core/model';
 import { planksV } from '../../paint';
+import { hasWalk, walkThings } from '../pasarela';
 import * as Prop from '../../props';
 import type { SalonLook } from '../salon';
 import { cloth, type Cloth } from './tintes';
@@ -364,7 +365,7 @@ function floor(b: PixelBuffer, room: Room) {
 // ---------- En la sala ----------
 
 /** Todo pegado a la pared: el suelo de delante es el paso de la puerta y el de los de guardia. */
-function things(room: Room): Thing[] {
+function things(room: Room, w: number): Thing[] {
   const lvl = room.level;
   const t: Thing[] = [at(bench(lvl, cloth(room, cushion(lvl))), SPOT.bench, WALL - 4)];
   if (lvl >= 2) t.push(at(lectern(lvl), SPOT.lectern, WALL));
@@ -376,6 +377,8 @@ function things(room: Room): Thing[] {
   for (const x of SPOT.guards) t.push(at(Prop.stool(), x, SPOT.guardZ));
   // El barril, un poco por delante de los taburetes: es la mesa que tienen ante las rodillas.
   t.push(at(cardBarrel(), SPOT.game, SPOT.gameZ));
+  // A dos alturas, la pasarela de la escalera al balcón.
+  if (hasWalk(room)) t.push(...walkThings(w));
   return t;
 }
 

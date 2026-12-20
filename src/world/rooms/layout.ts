@@ -286,14 +286,25 @@ export function roofLift(runs: RoofRun[], x: number, base: number): number {
 /** Qué hay al otro lado de cada pared de una sala, planta a planta. */
 export type Side = 'sala' | 'escalera' | 'muro' | 'aire' | 'tierra';
 
+/**
+ * Si la sala lleva pasarela arriba: el recibidor de dos alturas, en uso (su dibujo, en
+ * `pasarela.ts`). Arriba tiene paso a la escalera, que da a la pasarela.
+ */
+export function walksUp(r: Room): boolean {
+  return (
+    r.type === 'recibidor' && r.h > 1 && r.level > 0 && !(r.works && r.works.kind !== 'extend')
+  );
+}
+
 export function sidesOf(b: Building, r: Room): { left: Side[]; right: Side[] } {
   const look = (c: number, f: number, stair: number): Side => {
     const o = b.rooms.find(
       (x) =>
         x.type !== 'torre' && c >= x.col && c < x.col + x.w && f >= x.floor && f < x.floor + x.h,
     );
-    // Solo hay paso de suelo a suelo: en las salas altas, la planta de arriba es pared.
-    const walk = f === r.floor;
+    // Solo hay paso de suelo a suelo: en las salas altas, la planta de arriba es pared (salvo
+    // la escalera que da a la pasarela del recibidor).
+    const walk = f === r.floor || (f === r.floor + 1 && walksUp(r) && landing(b, stair, f));
     if (landing(b, stair, f)) return walk ? 'escalera' : 'muro';
     if (!o) return f < 0 ? 'tierra' : 'aire';
     if (!walk || o.floor !== f) return 'muro';

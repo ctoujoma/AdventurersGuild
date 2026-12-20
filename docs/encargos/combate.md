@@ -141,12 +141,15 @@ Las dependencias mandan; dentro de cada fase, lo marcado «en paralelo» puede i
 - **T5.2 · El campamento de la banda que te asaltó:** sale tras un asalto (o por chivatazo);
   explorar (niebla en las zonas), grupo y entrada, papeles; tiendas, hoguera, cofre y empalizada;
   órdenes nuevas de retirada e ir en silencio; botín, fama y represalia.
-- **Balcón del recibidor (idea del usuario, 19 dic; aprobado para esta fase):** el recibidor
-  podrá crecer a dos alturas, como el salón (lo hace la tanda de obras, ver
-  [`../salas/obras-auditoria-2.md`](../salas/obras-auditoria-2.md)). El piso de arriba es un
-  balcón, no una sala: ahí se ponen héroes de ataque a distancia que disparan a los asaltantes
-  mientras cruzan la puerta y el recibidor. Falta decidir con el usuario: cuántos caben, qué
-  alcance tienen, si los atacantes pueden subir y el arte (barandilla, aspilleras).
+- **Balcón del recibidor (idea del usuario, 19 dic; aprobado para esta fase):** el piso de arriba
+  es un balcón, no una sala: ahí se ponen héroes de ataque a distancia que disparan a los
+  asaltantes. **Obras y arte, hechos (20 dic, elegido por el usuario entre bocetos):** el recibidor
+  crece a dos alturas (`maxH: 2`; la planta de arriba no encarece sus mejoras). Dentro sigue alto
+  hasta el techo y lo cruza una pasarela con barandilla, de la puerta de la escalera (derecha) a
+  la del balcón (izquierda); fuera, el balcón vuela sobre el patio delante de esa puerta. Todo en
+  `world/rooms/pasarela.ts` (`hasWalk`, medidas `WALK_*` y `BALC_*`) y `RoomScene.walkway` /
+  `RoomScene.balcony`. Nadie anda aún por la pasarela ni el balcón. Falta decidir con el usuario:
+  cuántos caben, qué alcance tienen y si los atacantes pueden subir (por la escalera de siempre).
 - **Después (no olvidar, nota del usuario):** los parajes de las expediciones (cueva, mina, torre,
   ruinas), la guarida y la taberna rival.
 

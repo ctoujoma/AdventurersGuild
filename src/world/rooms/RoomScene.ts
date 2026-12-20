@@ -35,6 +35,7 @@ import {
   PlaneGeometry,
   Scene,
   Vector3,
+  Texture,
   Vector4,
   WebGLRenderer,
   WebGLRenderTarget,
@@ -139,12 +140,24 @@ import {
   deckEnd,
   deckTop,
   deckUnder,
+  fascia,
   galleryOf,
+  railing,
   shadeFloor,
   shadeWall,
   spiralPiece,
   type Gallery,
 } from './galeria';
+import {
+  BALC_OUT,
+  BALC_Z0,
+  BALC_Z1,
+  WALK_Z0,
+  WALK_Z1,
+  balconyEnd,
+  bracket,
+  hasWalk,
+} from './pasarela';
 import {
   FEW_LIGHTS,
   Look,
@@ -660,6 +673,7 @@ export class RoomScene {
   /** Hace la tapa (ver `rebuild`): se llama la primera vez que hace falta. */
   private coverMake: (() => void) | null = null;
   private coverGlass: Mesh | null = null;
+  private coverIdleId: number | null = null;
   private coverAt = 0;
   private grassTick = -1;
   /** El fuego de cada forja, para avivarlo o bajarlo según haya trabajo (ver `workshop`). */
@@ -1879,7 +1893,30 @@ export class RoomScene {
   }
 
   /** Suelta lo que la escena tiene en la tarjeta gráfica. */
+  /**
+   * La tapa, en un rato libre y con su textura ya en la GPU: hacerla al alejar del todo congelaba
+   * el móvil un segundo. Sin la luz con ambiente no se ve nunca: se deja para cuando se pida.
+   */
+  private coverIdle(): void {
+    if (this.coverIdleId !== null || typeof requestIdleCallback !== 'function') return;
+    this.coverIdleId = requestIdleCallback(
+      () => {
+        this.coverIdleId = null;
+        if (!this.moodLight || !this.coverMake) return;
+        this.coverMake();
+        this.coverMake = null;
+        for (const m of [this.cover, this.coverGlass])
+          for (const u of Object.values(
+            (m?.material as ShaderMaterial | undefined)?.uniforms ?? {},
+          ))
+            if (u.value instanceof Texture) this.renderer.initTexture(u.value);
+      },
+      { timeout: 4000 },
+    );
+  }
+
   dispose(): void {
+    if (this.coverIdleId !== null) cancelIdleCallback(this.coverIdleId);
     this.stop();
     this.look.dispose();
     this.keep.dispose();
@@ -2760,6 +2797,7 @@ export class RoomScene {
       this.coverGlass.visible = false;
       g.add(this.coverGlass);
     };
+    this.coverIdle();
     // Los trozos del corte, como el corte: los mismos mientras no cambie (y su textura también).
     this.plane(
       g,
@@ -3306,6 +3344,7 @@ export class RoomScene {
         this.shafts.push({ x, y0: GROUND - bottom - h, y1: GROUND - bottom, z: th.z });
     }
     if (gal) this.gallery(gal, r, ambient, sun);
+    if (hasWalk(room)) this.walkway(r, ambient, sun);
     if (ruin) {
       // El plano en tiza de lo que tendrá al repararla, en la pared del fondo.
       const plan = chalkPlan(
@@ -3547,12 +3586,15 @@ export class RoomScene {
     // Ventanas a la calle en los muros de los lados: cada planta que da al aire y no tiene la
     // puerta de la calle o la del jardín (ni en las salas sin ventanas).
     const blind = !!o.room && (BLIND.has(o.room.type) || o.room.type === 'torre');
+    // El recibidor de dos alturas: arriba a la izquierda, la puerta del balcón (no ventana).
+    const balc = o.room && hasWalk(o.room) && o.sides.left[1] === 'aire' ? [1] : [];
     const wins = (side: 'left' | 'right') =>
       blind
         ? []
         : o.sides[side].flatMap((x, i) =>
             x !== 'aire' ||
-            (i === 0 && ((side === 'left' && o.door !== undefined) || !!o.garden?.[side]))
+            (i === 0 && ((side === 'left' && o.door !== undefined) || !!o.garden?.[side])) ||
+            (side === 'left' && balc.includes(i))
               ? []
               : [i],
           );
@@ -3571,6 +3613,7 @@ export class RoomScene {
         o.door,
         room,
         winL,
+        balc,
       ] as const;
       return keep([...args], () => sideTex(...args));
     };
@@ -3665,11 +3708,12 @@ export class RoomScene {
         const bottom = floorY(f) + (i === 0 && o.hang?.[side] ? SLAB : 0);
         const street = !doorDone && i === 0;
         if (street) doorDone = true;
+        const toBalc = side === 'left' && balc.includes(i);
         const hasWin = (side === 'left' ? winL : winR).includes(i);
         const args = [
           themeOf(f),
           bottom - top,
-          street || (i === 0 && !!o.garden?.[side]),
+          street || toBalc || (i === 0 && !!o.garden?.[side]),
           `${seed}f${side}${i}`,
           street ? o.door : 1,
           this.model?.look?.walls,
@@ -3692,6 +3736,7 @@ export class RoomScene {
             [at(x, bottom, D), at(x, bottom, 0), at(x, top, 0), at(x, top, D)],
             outdoor,
           );
+          if (toBalc) this.balcony(g, x, bottom);
         } else {
           const x = rect.x + rect.w + WALL;
           this.plane(
@@ -5077,6 +5122,100 @@ export class RoomScene {
           this.pins.push({ mesh, x: 0, y: 0, k, wx: 0, wy: 0, axis });
       });
     }
+  }
+
+  /**
+   * El suelo de la pasarela del recibidor de dos alturas (ver `pasarela.ts`), en 3D: por encima
+   * y por debajo, de pared a pared (sus extremos dan a las puertas de los lados).
+   */
+  private walkway(r: Rect, ambient: Tint, sun: number): void {
+    const x0 = r.x;
+    const x1 = r.x + r.w;
+    const top = r.y + r.h - PITCH;
+    const under = top + DECK;
+    const rows = Math.round((WALK_Z1 - WALK_Z0) / 2);
+    const w = Math.round(r.w);
+    const shade = [ambient[0] * 0.5, ambient[1] * 0.5, ambient[2] * 0.5] as const;
+    this.plane(
+      this.world,
+      memo(`pasarela:${w}:${rows}`, () => deckTop(w, rows)),
+      [at(x0, top, WALK_Z0), at(x1, top, WALK_Z0), at(x1, top, WALK_Z1), at(x0, top, WALK_Z1)],
+      { ambient, sun, dither: 0 },
+    );
+    this.plane(
+      this.world,
+      memo(`pasarela-bajo:${w}:${rows}`, () => deckUnder(w, rows)),
+      [
+        at(x0, under, WALK_Z1),
+        at(x1, under, WALK_Z1),
+        at(x1, under, WALK_Z0),
+        at(x0, under, WALK_Z0),
+      ],
+      { ambient: shade, sun: sun * 0.4, dither: 0 },
+    );
+  }
+
+  /**
+   * El balcón del recibidor de dos alturas, fuera, delante de su puerta (en el muro de la
+   * izquierda, a la altura de la planta de arriba): el suelo, que vuela sobre el patio, su canto,
+   * la barandilla (delante y en la punta) y las ménsulas que lo sujetan contra el muro (`xw`). `yb`: su suelo.
+   */
+  private balcony(g: Group, xw: number, yb: number): void {
+    const xa = xw - BALC_OUT;
+    const under = yb + DECK;
+    const rows = Math.round((BALC_Z1 - BALC_Z0) / 2);
+    const o = { ambient: OUTDOOR, sun: 1, dither: 0 };
+    this.plane(
+      g,
+      memo(`balcon:${rows}`, () => deckTop(BALC_OUT, rows)),
+      [at(xa, yb, BALC_Z0), at(xw, yb, BALC_Z0), at(xw, yb, BALC_Z1), at(xa, yb, BALC_Z1)],
+      o,
+    );
+    this.plane(
+      g,
+      memo(`balcon-bajo:${rows}`, () => deckUnder(BALC_OUT, rows)),
+      [
+        at(xa, under, BALC_Z1),
+        at(xw, under, BALC_Z1),
+        at(xw, under, BALC_Z0),
+        at(xa, under, BALC_Z0),
+      ],
+      {
+        ...o,
+        ambient: [OUTDOOR[0] * 0.55, OUTDOOR[1] * 0.55, OUTDOOR[2] * 0.55] as const,
+        sun: 0.4,
+      },
+    );
+    this.plane(
+      g,
+      memo(`balcon-punta:${rows}`, () => deckEnd(rows, DECK)),
+      [at(xa, under, BALC_Z1), at(xa, under, BALC_Z0), at(xa, yb, BALC_Z0), at(xa, yb, BALC_Z1)],
+      o,
+    );
+    // La barandilla del extremo, a lo largo del fondo (con sus huecos: se ve el patio).
+    const end = memo(`balcon-baranda:${BALC_Z1 - BALC_Z0}`, () => balconyEnd(BALC_Z1 - BALC_Z0));
+    const rh = end.h;
+    this.plane(
+      g,
+      end,
+      [
+        at(xa, yb, BALC_Z1),
+        at(xa, yb, BALC_Z0),
+        at(xa, yb - rh, BALC_Z0),
+        at(xa, yb - rh, BALC_Z1),
+      ],
+      { ...o, side: DoubleSide },
+    );
+    const mid = (xa + xw) / 2;
+    const kf = scaleAt(BALC_Z0);
+    const fa = memo(`balcon-canto`, () => fascia(Math.round(BALC_OUT * kf), Math.round(DECK * kf)));
+    this.figure(g, fa, mid, under + 3 / kf, BALC_Z0, OUTDOOR, 1, { mat: 'madera' });
+    const z = BALC_Z0 + 1;
+    const ra = memo('balcon-frente', () => railing(Math.round(BALC_OUT * scaleAt(z))));
+    this.figure(g, ra, mid, yb, z, OUTDOOR, 1);
+    const br = memo('balcon-mensula', bracket);
+    for (const z of [BALC_Z0 + 2, BALC_Z1 - 2])
+      this.figure(g, br, xw - br.w / 2 / scaleAt(z), under + br.h / scaleAt(z), z, OUTDOOR, 1);
   }
 
   private plane(

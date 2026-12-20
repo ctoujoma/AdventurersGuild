@@ -48,3 +48,6 @@ tutorial). Al cerrarlo (×, fuera o «¡Entendido!») queda en `GameState.seenNe
   que están fuera. Imágenes propias en `src/assets/novedades/detalles-*.jpg` (sin `when`).
 - `heroes-filtro` (20 dic): el filtro por clase de la lista de héroes (una diapositiva, imagen
   propia `src/assets/novedades/heroes-filtro.jpg`).
+- `recibidor-alto` (20 dic, con las obras abiertas): el recibidor crece a dos alturas (la casilla
+  de encima) y, dentro, la pasarela de la escalera al balcón del patio. Imágenes propias
+  `src/assets/novedades/recibidor-*.jpg`.
