@@ -11,10 +11,9 @@
  */
 import { P, R } from '../../art/palette';
 import { PixelBuffer } from '../../art/pixel';
-import type { Room } from '../../core/model';
 import * as Prop from '../props';
 import { fascia, railing, DECK } from './galeria';
-import { PITCH } from './layout';
+import { PITCH, walksUp } from './layout';
 import type { Thing } from './salas/kit';
 import { scaleAt } from './view3d';
 
@@ -29,14 +28,7 @@ export const BALC_Z0 = 12;
 export const BALC_Z1 = 46;
 
 /** Si la sala lleva pasarela: el recibidor de dos alturas, en uso. */
-export function hasWalk(room: Room): boolean {
-  return (
-    room.type === 'recibidor' &&
-    room.h > 1 &&
-    room.level > 0 &&
-    !(room.works && room.works.kind !== 'extend')
-  );
-}
+export const hasWalk = walksUp;
 
 /** El canto de delante y la barandilla de la pasarela de una sala de ancho `w`. */
 export function walkThings(w: number): Thing[] {
