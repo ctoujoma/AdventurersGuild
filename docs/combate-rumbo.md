@@ -156,6 +156,15 @@ arma con la que irían. Se aprueba carta a carta. Después: los especiales de lo
     al que lo lanzó. Depende de buenos efectos (R3c) para que no quede pobre.
   - **Zancadilla y Puñalada (decidido):** el pícaro salta hasta el blanco aunque esté en la segunda
     línea, pega y vuelve. Es la gracia de la clase (Cuchillo arrojadizo ya llega por ser a distancia).
+  - **Trampa (decidido):** el explorador la pone cuando quiera entre su primera y su segunda línea.
+    Protege a los de detrás: el primero que pase a la segunda línea (salto, carga, embestida) cae y
+    queda clavado unos segundos sin llegar. Propuesta de detalle: se queda hasta que alguien cae; la
+    recarga empieza entonces. Pide que haya enemigos que vayan a la segunda línea (ver especiales de
+    los enemigos) y sirve igual contra el pícaro en el multijugador.
+  - **Atrapar al vuelo (vale, a probar):** el proyectil se para en su mano con un destello y vuelve
+    al que lo lanzó. Depende de buenos efectos (R3c) para que no quede pobre.
+  - **Zancadilla y Puñalada (decidido):** el pícaro salta hasta el blanco aunque esté en la segunda
+    línea, pega y vuelve. Es la gracia de la clase (Cuchillo arrojadizo ya llega por ser a distancia).
   - **Trampa (pendiente):** propuesta: «atrapado» = no se mueve pero ataca (el cuerpo a cuerpo sin
     nadie al lado no pega; el de distancia sigue tirando).
   - **Blanco tapado:** hoy, un héroe de cuerpo a cuerpo marcado contra uno de la segunda línea guarda
