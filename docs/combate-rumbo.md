@@ -145,6 +145,12 @@ arma con la que irían. Se aprueba carta a carta. Después: los especiales de lo
   sonido) en cuatro momentos: el aviso, el golpe, el «parado» por la reacción y lo que deja (veneno,
   agarre…); y dentro de cada color, la variante de cada especial. Hoy el visor tiene 10 efectos
   (`world/visor/vfx.ts`).
+- **R3c en revisión (20 dic):** página https://claude.ai/artifact/1EUKimxCMMHParVtMHHQb4 (fuente:
+  `tools/r3c-efectos.html`), con bocetos animados: dónde va el color (A todo del color, B su elemento con
+  firma del color, C sin color en la escena), los cuatro momentos (aviso, golpe, parado y lo que deja) y
+  los diez que faltan. Después, en otra página, el gesto y el efecto propio de cada ataque del héroe.
+  Effekseer (editor de partículas 3D, propuesto por el usuario): no encaja en el visor, que pinta al
+  píxel; como mucho, de referencia de ritmo.
 - **Armas y habilidades:** cada habilidad lleva un campo opcional «va con…» (tipo de arma), sin
   efecto hasta el rework de armas.
 - **Pool aprobado (20 dic):** «vale» a las 50 salvo Zancadilla (pendiente). Notas abiertas, a
