@@ -236,7 +236,9 @@
         <h1>R3 · Reglas de especiales y reacciones</h1>
         <p>
           Parte 1: la forma del sistema, sin habilidades concretas todavía. Marca una opción en cada
-          regla y copia las respuestas al final. La regla 1 ya está decidida.
+          regla y copia las respuestas al final. Todas decididas el 20 de diciembre (con las notas:
+          en la 3, la interfaz resalta la reacción que toca; en la 5, hace falta una buena base de
+          efectos).
         </p>
         <p>
           Las curas de los héroes serían especiales amarillos (a uno o a todos) o el extra de una
@@ -326,6 +328,7 @@
           },
           {
             id: 'r2',
+            hecha: 'A',
             t: '2. ¿Qué significan los colores?',
             q: 'Cada color dice qué hace el especial; lo para una reacción del mismo color. Cada héroe lleva una sola reacción: con seis colores, ningún grupo lo cubre todo y hay que elegir según el enemigo (el Bestiario enseña sus colores).',
             ej: 'Un rumbo con enemigos que envenenan (verde) y que agarran (morado): antes de salir, conviene llevar esas dos reacciones en el grupo.',
@@ -345,6 +348,7 @@
           },
           {
             id: 'r3',
+            hecha: 'B',
             t: '3. ¿Cuándo se puede pulsar una reacción?',
             q: 'Qué hace el botón de reacción cuando no viene nada de su color.',
             ej: 'La guerrera lleva una reacción azul. El gólem prepara un barrido azul: su botón se enciende hasta que el barrido sale.',
@@ -364,6 +368,7 @@
           },
           {
             id: 'r4',
+            hecha: 'A',
             t: '4. ¿Quién puede reaccionar?',
             q: 'El especial va a un héroe; la reacción la lleva otro.',
             ej: 'El gólem carga contra el mago (rojo). La guerrera lleva la reacción roja; el mago, la azul.',
@@ -383,6 +388,7 @@
           },
           {
             id: 'r5',
+            hecha: 'B',
             t: '5. ¿Qué pasa al reaccionar a tiempo?',
             q: 'Hoy, al parar, el enemigo queda aturdido un momento y le entra un contraataque crítico.',
             ej: 'Con la B, una reacción azul puede parar y curar, otra parar y aturdir: lo que la distingue es su extra.',
@@ -402,6 +408,7 @@
           },
           {
             id: 'r6',
+            hecha: 'B',
             t: '6. ¿Cuánto dura el aviso?',
             q: 'Tiempo entre que se ve venir el especial y que sale (segundos de verdad, con el ritmo de R2).',
             ej: 'Un tiro rápido avisa 1,5 s; un aliento de dragona, 3 s.',
@@ -421,6 +428,7 @@
           },
           {
             id: 'r7',
+            hecha: 'C',
             t: '7. ¿Piedra, papel o tijera? (abierta)',
             q: 'Un ciclo de ventajas entre tres tipos, por ejemplo Fuerza vence a Astucia, Astucia vence a Magia y Magia vence a Fuerza. No sustituye a los colores: va en otra capa. ¿Dónde lo pondrías?',
             ej: 'En las armas sería ataque y defensa a la vez: tu espada (Fuerza) contra el puñal del bandido (Astucia) pega más fuerte y recibe menos de él; contra el mago (Magia), al revés. Es lo que hacen muchos juegos tácticos.',
@@ -444,7 +452,7 @@
             ],
           },
         ];
-        const key = 'r3-reglas-v3';
+        const key = 'r3-reglas-v4';
         let sel = {};
         try {
           sel = JSON.parse(localStorage.getItem(key) || '{}');

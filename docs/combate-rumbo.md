@@ -102,13 +102,43 @@ Por partes, cada una con el visto bueno del usuario: (1) reglas del sistema, (2)
 habilidades, (3) los árboles por clase (diseño; la sala va después), (4) implementar. Nada creativo sin
 su visto bueno; para decidir y poner ejemplos, una página sencilla.
 
-- **Regla 1 (decidida, A):** todos los especiales tienen color, de héroes y de enemigos; algunos
-  enemigos (sobre todo jefes) tienen reacciones. Prepara el multijugador.
-- **Reglas 2–7 (pendientes):** qué significan los colores (propuesta: seis que se paran y el negro imparable), piedra-papel-tijera (dónde: entre especiales, entre armas o decidirlo con las armas), cuándo se pulsa una reacción, quién puede
-  reaccionar, qué pasa al reaccionar y cuánto dura el aviso. Página:
-  https://claude.ai/artifact/RwSEUhNxz61nQVcoBxifwB (fuente: `tools/r3-reglas.html`).
+### Parte 1: reglas (decididas el 20 dic)
+
+Página: https://claude.ai/artifact/RwSEUhNxz61nQVcoBxifwB (fuente: `tools/r3-reglas.html`).
+
+1. **Quién tiene color:** todos los especiales, de héroes y de enemigos; algunos enemigos (sobre todo
+   jefes) tienen reacciones. Prepara el multijugador.
+2. **Qué significan los colores:** lo que hace el especial; lo para una reacción del mismo color.
+   Seis que se paran y uno que no:
+   - **rojo:** golpe a uno, cuerpo a cuerpo (se bloquea o se interpone alguien);
+   - **naranja:** a uno, a distancia: tiros y proyectiles (se esquiva o se cubre);
+   - **azul:** a varios (se protege al grupo);
+   - **verde:** daño que dura: veneno, sangrado, quemadura (se limpia);
+   - **morado:** te inmoviliza: agarre, aturdir, maldición (se suelta);
+   - **amarillo:** hacia los suyos: curarse, protegerse, enfurecerse, invocar (se interrumpe);
+   - **negro:** imparable (se aguanta).
+
+   Con una reacción por héroe, ningún grupo cubre los seis: hay que elegir según el enemigo (el
+   Bestiario enseña sus colores). Huir con botín deja de ser color (regla del ladrón).
+3. **Cuándo se pulsa una reacción:** cuando quieras. Te puedes equivocar de color o pulsarla antes de
+   tiempo (eso le da dificultad); la interfaz resalta la que toca durante la ventana. Detalle por
+   confirmar: pulsada en falso, se gasta y entra en recarga.
+4. **Quién puede reaccionar:** cualquiera del grupo con ese color (la guerrera se interpone por el mago).
+5. **Qué pasa al reaccionar a tiempo:** para siempre; el extra (aturdir, contraatacar, curar,
+   devolverlo…) lo pone cada reacción. Hace falta una buena base de efectos y «juice» (luz, partículas,
+   sonido) para que se vea y se entienda: ver «Catálogo de efectos».
+6. **Cuánto dura el aviso:** cada especial el suyo, entre 1,5 y 3 s (de verdad). Los rápidos pegan
+   menos; los lentos, más.
+7. **Piedra, papel o tijera:** se decide con el rework de armas (como ventaja entre familias de arma en
+   el golpe normal, p. ej. pesadas > cortas > mágicas > pesadas; o espada > hacha > lanza > espada). Los
+   colores no cambian.
+
 - **Curas de los héroes (para el pool):** especiales amarillos (a uno o a todos) o el extra de una
   reacción.
+- **Catálogo de efectos (propuesta, R3c):** por color, una firma común (su luz, sus partículas, su
+  sonido) en cuatro momentos: el aviso, el golpe, el «parado» por la reacción y lo que deja (veneno,
+  agarre…); y dentro de cada color, la variante de cada especial. Hoy el visor tiene 10 efectos
+  (`world/visor/vfx.ts`).
 - **Armas (propuesta):** dejar la puerta abierta. Cada habilidad lleva un campo opcional «va con…»
   (tipo de arma) sin efecto hasta el rework de armas.
 
