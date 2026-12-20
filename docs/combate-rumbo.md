@@ -96,6 +96,197 @@ con maqueta antes.
 | R3b | **Calibrar la pelea normal** a ~85 % con «Auto» y 30–45 s (hoy 100 %, 26–33 s), ya con R3 para poder jugar en directo. Toca el oro de los encargos con Beta: mirarlo con `npm run auditoria`. | R3 |
 | R4  | **Jefes.** Suelo y a la medida (escalan con el grupo hasta nivel máximo); 2–4 especiales por jefe; calibrar a 60–90 s y ~60–70 % con «Auto».                                                                                                                                                              | R3         |
 
+## R3: especiales y reacciones (en curso)
+
+Por partes, cada una con el visto bueno del usuario: (1) reglas del sistema, (2) el pool de
+habilidades, (3) los árboles por clase (diseño; la sala va después), (4) implementar. Nada creativo sin
+su visto bueno; para decidir y poner ejemplos, una página sencilla.
+
+### Parte 1: reglas (decididas el 20 dic)
+
+Página: https://claude.ai/artifact/RwSEUhNxz61nQVcoBxifwB (fuente: `tools/r3-reglas.html`).
+
+1. **Quién tiene color:** todos los especiales, de héroes y de enemigos; algunos enemigos (sobre todo
+   jefes) tienen reacciones. Prepara el multijugador.
+2. **Qué significan los colores:** lo que hace el especial; lo para una reacción del mismo color.
+   Seis que se paran y uno que no:
+   - **rojo:** golpe a uno, cuerpo a cuerpo (se bloquea o se interpone alguien);
+   - **naranja:** a uno, a distancia: tiros y proyectiles (se esquiva o se cubre);
+   - **azul:** a varios (se protege al grupo);
+   - **verde:** daño que dura: veneno, sangrado, quemadura (se limpia);
+   - **morado:** te inmoviliza: agarre, aturdir, maldición (se suelta);
+   - **amarillo:** hacia los suyos: curarse, protegerse, enfurecerse, invocar (se interrumpe);
+   - **negro:** imparable (se aguanta).
+
+   Con una reacción por héroe, ningún grupo cubre los seis: hay que elegir según el enemigo (el
+   Bestiario enseña sus colores). Huir con botín deja de ser color (regla del ladrón).
+3. **Cuándo se pulsa una reacción:** cuando quieras. Te puedes equivocar de color o pulsarla antes de
+   tiempo (eso le da dificultad); la interfaz resalta la que toca durante la ventana. Detalle por
+   confirmar: pulsada en falso, se gasta y entra en recarga.
+4. **Quién puede reaccionar:** cualquiera del grupo con ese color (la guerrera se interpone por el mago).
+5. **Qué pasa al reaccionar a tiempo:** para siempre; el extra (aturdir, contraatacar, curar,
+   devolverlo…) lo pone cada reacción. Hace falta una buena base de efectos y «juice» (luz, partículas,
+   sonido) para que se vea y se entienda: ver «Catálogo de efectos».
+6. **Cuánto dura el aviso:** cada especial el suyo, entre 1,5 y 3 s (de verdad). Los rápidos pegan
+   menos; los lentos, más.
+7. **Piedra, papel o tijera:** se decide con el rework de armas (como ventaja entre familias de arma en
+   el golpe normal, p. ej. pesadas > cortas > mágicas > pesadas; o espada > hacha > lanza > espada). Los
+   colores no cambian.
+
+### Parte 2: el pool (borrador, en revisión)
+
+Página: https://claude.ai/artifact/EMJogTvf1yebmci16Lp5sp (fuente: `tools/r3-pool.html`). 25 especiales y
+25 reacciones de héroe, por color y clase (de 4 a 6 de cada cosa por clase), con su aviso, su extra y el
+arma con la que irían. Se aprueba carta a carta. Después: los especiales de los enemigos por color.
+
+- **Curas de los héroes (para el pool):** especiales amarillos (a uno o a todos) o el extra de una
+  reacción.
+- **Catálogo de efectos (propuesta, R3c):** por color, una firma común (su luz, sus partículas, su
+  sonido) en cuatro momentos: el aviso, el golpe, el «parado» por la reacción y lo que deja (veneno,
+  agarre…); y dentro de cada color, la variante de cada especial. Hoy el visor tiene 10 efectos
+  (`world/visor/vfx.ts`).
+- **Armas y habilidades:** cada habilidad lleva un campo opcional «va con…» (tipo de arma), sin
+  efecto hasta el rework de armas.
+- **Pool aprobado (20 dic):** «vale» a las 50 salvo Zancadilla (pendiente). Notas abiertas, a
+  resolver con propuestas y a probar en el campo de pruebas:
+  - **Escudazo y Desviar (decidido, de momento):** nombre que valga con y sin escudo (Escudazo →
+    «Embestida»); el escudo da un extra y se ve, y la ficha marca la sinergia. Si el catálogo crece,
+    se puede pasar a exigir equipo en algunas.
+  - **Atrapar al vuelo (vale, a probar):** el proyectil se para en su mano con un destello y vuelve
+    al que lo lanzó. Depende de buenos efectos (R3c) para que no quede pobre.
+  - **Zancadilla y Puñalada (decidido):** el pícaro salta hasta el blanco aunque esté en la segunda
+    línea, pega y vuelve. Es la gracia de la clase (Cuchillo arrojadizo ya llega por ser a distancia).
+  - **Llegar a la segunda línea enemiga:** entre los héroes, solo el pícaro (propuesta: exclusiva,
+    es su gracia; el guerrero protege y atrae con Provocar). Por confirmar.
+  - **Trampa (decidido):** el explorador la pone cuando quiera entre su primera y su segunda línea.
+    Protege a los de detrás: el primero que pase a la segunda línea (salto, carga, embestida) cae y
+    queda clavado unos segundos sin llegar. Propuesta de detalle: se queda hasta que alguien cae; la
+    recarga empieza entonces. Pide que haya enemigos que vayan a la segunda línea (ver especiales de
+    los enemigos) y sirve igual contra el pícaro en el multijugador.
+  - **Atrapar al vuelo (vale, a probar):** el proyectil se para en su mano con un destello y vuelve
+    al que lo lanzó. Depende de buenos efectos (R3c) para que no quede pobre.
+  - **Zancadilla y Puñalada (decidido):** el pícaro salta hasta el blanco aunque esté en la segunda
+    línea, pega y vuelve. Es la gracia de la clase (Cuchillo arrojadizo ya llega por ser a distancia).
+  - **Trampa (pendiente):** propuesta: «atrapado» = no se mueve pero ataca (el cuerpo a cuerpo sin
+    nadie al lado no pega; el de distancia sigue tirando).
+  - **Blanco tapado:** hoy, un héroe de cuerpo a cuerpo marcado contra uno de la segunda línea guarda
+    la marca, pega a uno de delante mientras tanto y va a por su blanco cuando cae la primera línea.
+    En pantalla no se ve: avisarlo (p. ej. «tapado») en R3.
+  - **Marcar blancos: mejor respuesta visual (pedido del usuario).** Hoy, al marcar a quién ataca un
+    héroe, casi no se nota. En R3: que se vea claro quién va a por quién (marca sobre el blanco, línea
+    o color del héroe), y el «tapado» de arriba.
+  - Árboles: con 5+5 por clase faltan piezas; rellenar con «próximamente» e ir añadiendo.
+- **Decidido en la revisión del pool (20 dic):**
+  - **El color es cómo llega el golpe, no el arma.** Un naranja (a distancia) no pide arma a
+    distancia: el pícaro lanza un cuchillo; la maga y el clérigo, un conjuro.
+  - **El arma mejora, no se exige:** sin ella la habilidad funciona; con ella, pega más o recarga antes,
+    y se ve (la flecha con arco, el golpe con escudo). Así nadie pierde habilidades del árbol al cambiar
+    de equipo. Con el escudo (Interponerse, Escudazo…), igual.
+  - **Colores por clase (propuesta, por confirmar):** especiales limitados a 4–5 colores por clase
+    (identidad); reacciones: a cada clase le faltan 1–2 colores y entre todas cubren los 6 (el grupo
+    importa). El árbol recorta más: un héroe lleva solo unas pocas.
+
+### Parte 2b: especiales de los enemigos (borrador, en revisión)
+
+Página: https://claude.ai/artifact/3SHQcjDdYndXvqXvGx4gxy (fuente: `tools/r3-enemigos.html`). Clases de
+enemigo de uso interno (idea del usuario: bruto, tirador, acechador, brujo, sostén, ponzoñoso, jefe),
+los 12 movimientos de hoy a los colores nuevos, movimientos nuevos (Salto a la segunda línea, carga que
+atraviesa, pisotón, maldición, desgarro, brasas) y variantes (degollador, trasgo cuchillero; los lobos,
+acechadores). Ojo: el texto de la Carga dice «a uno de los de atrás», pero solo alcanza a la primera
+línea.
+
+Respuestas (20 dic): «vale» a todo salvo dos cambios. Decidido y notas:
+
+- **Clases de enemigo:** las siete, vale.
+- **Lobo acechador:** tipo nuevo (los lobos de siempre siguen igual), con un filtro de color (p. ej.
+  pardo) sobre el dibujo del lobo, que valga para los normales y los de la sierra. **Trasgo
+  cuchillero:** tipo nuevo, un poco más amarillento. **Degollador:** vale.
+- **Acechador (decidido):** pocos por pelea. Al saltar queda fuera de su línea y cualquiera de los
+  héroes, también los de delante, puede atacarlo (el jugador lo marca). **Auto, sin abusar
+  (propuesta):** solo se gira uno (el más cercano de delante, o el que tenga Provocar) y tras un
+  momento (~2 s), para que el que se cuela pegue antes. Lo mismo para el pícaro en multijugador; y el
+  pícaro, a diferencia del acechador, pega y vuelve.
+- **Barrido:** no agrupar; cada uno su especial (ronda 2 en la página, sección 5).
+- **Catálogo común (propuesta):** un solo tipo de datos de «especial» para héroes y enemigos (color,
+  aviso, a quién, potencia, efecto, efecto visual); en código, pocos efectos; en datos, muchos
+  especiales. Hoy van separados (`core/clases.ts` y `core/movimientos.ts`).
+- **Furia: negra** (imparable; decidido). **Barrido separado (sección 5):** los ocho, vale.
+- **Especiales de dos colores (decidido):** lo para una reacción de cualquiera de los dos colores, y
+  a cambio pegan más; el aviso enseña los dos. Sobre todo en jefes; en guardianes (jefes menores de
+  zona), como mucho uno; fuera de eso, alguno puntual (Lluvia de ceniza, Nube tóxica). En los árboles,
+  algunos «próximamente» podrían serlo.
+- **Catálogo común (decidido):** como arriba.
+- **Brasas:** también el jabalí de ceniza. **Agarre:** pide
+  un buen efecto visual (R3c).
+
+### Parte 3: la forma de los árboles (en revisión)
+
+Página: https://claude.ai/artifact/LFHD54Tst3GyroPoKB8u8E (fuente: `tools/r3-arboles.html`). Seis
+preguntas (cuántas lleva un héroe, forma, cómo se abre, mejoras, cambiar lo equipado, huecos
+«próximamente») con el árbol del guerrero de ejemplo. Después, el árbol de cada clase.
+
+- **Decidido (20 dic):** cada árbol empieza en un **nodo inicial común** (la pasiva de la clase y su
+  especial y su reacción de salida) del que salen las ramas. El **segundo especial**, al nivel 15 (el
+  máximo de hoy).
+- **Respuestas (20 dic):** 1 D (1 especial y 1 reacción; el segundo especial al 15), 2 B (dos ramas
+  de estilo con especiales, reacciones y mejoras), 3 C (la sala investiga para toda la clase; el
+  héroe necesita el nivel), 4 B (habilidades y mejoras), 5 A (cambiar libre fuera de la pelea), 6 A
+  (huecos «próximamente» visibles, como muestra de cómo se verá el árbol lleno).
+- **Notas que abren debate:**
+  - **Maestrías de arma** (idea del usuario): nodos de «manejo» de ciertas armas, los que tengan
+    sentido en cada clase; cada héroe lleva una activa. Propuesta: una ranura de maestría aparte; el
+    detalle, con el rework de armas.
+  - **Nodos sin ver:** sin héroe de esa clase al nivel, el nodo sale como «?» con «falta un guerrero
+    de nivel X para verlo».
+  - **Nodos secretos** (idea del usuario): algunos «?» se encuentran en pergaminos (expediciones,
+    historias, misiones). Propuesta: pocos, uno o dos por rama; el pergamino lo descubre y luego se
+    investiga (decidido).
+  - **Coste de investigar:** oro y tiempo; en algunos, materiales (hierbas), y en los altos,
+    cristales. Ver con la economía (`docs/economia.md`).
+  - **Mejoras (decidido):** una vez investigada, la tiene todo héroe de la clase que llegue a su
+    nivel y lleve esa habilidad, sin equiparla. Solo las maestrías se eligen (una activa).
+  - **Una rama a la vez (decidido):** el héroe se compromete con una rama a la vez: lo
+    que lleva sale de esa rama o del nodo inicial; se cambia de rama libre fuera de la pelea. Pide
+    ramas equilibradas: cada una con al menos 2 especiales y 3 reacciones de colores distintos (el
+    ejemplo del guerrero hay que rehacerlo: «Muralla» solo tiene un especial).
+    Cada rama es una **subclase**: se enseña en la ficha, junto a la clase.
+
+### Parte 3b: los árboles de las cinco clases (borrador, en revisión)
+
+Página: https://claude.ai/artifact/KvqXYx4eLZFnwQNgw9WRGh (fuente: `tools/r3-arboles-clases.html`).
+Ramas propuestas: guerrero Muralla / Rompedor; pícaro Sombra / Ponzoña; mago Elementos / Arcano;
+clérigo Sanador / Inquisidor; explorador Arquero / Trampero. Huecos: a Sombra le falta un especial y a
+Elementos, una reacción.
+
+**Aprobados los cinco (20 dic).** Más adelante se podrán ampliar o añadir ramas nuevas.
+
+**Campo de pruebas ampliado (decidido, 20 dic; maqueta en revisión):** pantalla aparte desde el menú
+principal, solo con Beta (sale de Ajustes), con buen menú de configuración y que crezca sola con
+enemigos y jefes nuevos. Tres modos: **Pelea** (montada a mano), **Muñeco** (un héroe lanza sus
+especiales a un muñeco, o un enemigo a tu héroe para probar la reacción) y **Efectos** (cada uno solo,
+en bucle, sin pelea). Maqueta: https://claude.ai/artifact/9W4sLSZZdgXdW6HFXRWAAj (fuente:
+`tools/campo-maqueta.html`). Se hace sobre el motor de hoy y crece con R3. Antes: un modo para desarrollador dentro del juego
+(con Beta), sobre el Campo de pruebas de hoy (`core/campo.ts`, en Ajustes): elegir héroes (clase,
+nivel, rama, especial y reacción) y enemigos (cualquiera, cuántos, en qué línea); lanzar a mano
+cualquier especial; cámara lenta, pausa y repetir; y una galería de efectos por color. Dentro del
+juego y no en una página aparte, para usar el motor y el visor de verdad (una página tendría que
+copiarlos y se desfasaría). Va al principio de la parte 4: con él se hacen y se revisan los efectos.
+
+**Hecho (20 dic, rama `claude/gifted-mayer-eempkm`):** pantalla desde el título y Ajustes (Beta) con sus tres
+pestañas. *Pelea*: contra jefe, enemigo o guardián de rumbo (cuántos, lejanía, fuerza), grupo de serie, del
+guardado o a mano (clase, nivel, ataque, respuesta), hora, tiempo, semilla, aguante y Auto. *Efectos*: la
+galería por color (lo que existe y lo que falta de R3c), con hora, lugar, velocidad e instante, y la luz de
+los ataques (`luces.ts`: cada efecto nuevo necesita su luz en `lucesDe`). *Muñeco*: un enemigo lanza un
+movimiento que avisa (de su ficha y fases) a tu héroe y pruebas la reacción con ratón o teclas 1–3 (a
+tiempo / antes / tarde / color equivocado, juzgado como el motor; la buena rompe el movimiento), o tu héroe
+lanza su ataque al enemigo, que no muere. Pendiente: los jefes de historia en el Muñeco (hoy, solo rumbos y
+guardianes; en Pelea sí están) y los gestos de cada ataque (hoy, por arma: es R3c).
+
+Lo que queda de R3, en orden: árboles de cada clase → R3c catálogo de efectos (para el agente de
+arte) → parte 4, implementar (PR nuevo tras #376): catálogo común de especiales, colores, reacciones,
+ramas y subclase en la ficha, Auto, telegrafía del asalto y respuesta visual al marcar blancos → la
+sala del árbol (investigar) va después.
+
 ## Pendientes fuera de R1–R4 (no perder)
 
 Para luego u otros agentes:
@@ -104,7 +295,15 @@ Para luego u otros agentes:
 - **Rasgos en el combate:** repasarlos uno a uno (el cobarde y los demás), decidir cómo afecta cada uno
   y crear muchos más. Puede empezar ya como propuesta (solo docs).
 - **Armas:** el arma decide el ataque normal (alcance, ritmo y tipo) y la línea de la formación. Tras R1.
+  Armas nuevas que pide el pool (hoy no existen): **arco, puñal, maza, bastón y báculo**; **varita y
+  bastón, armas distintas** (decidido). Se craftean. Cada arma mejora las habilidades «va con» ella
+  (ver R3, parte 2).
 - **Multijugador:** sin «Auto», con la pausa de objetivos. Al final.
+
+- **Veterano al nivel 10 (idea del usuario, por valorar):** hoy `VET_LEVEL = 8` (`core/balance.ts`)
+  manda en sueldo (subida ×3), caché, cuartos de veteranos y abrir expediciones (`EXPEDITION_LEVEL`);
+  el maestro, al 12. Moverlo toca la economía (`npm run auditoria`) y las partidas guardadas
+  (`core/ladder.ts`). Fuera de R3; decidir si las expediciones siguen al 8.
 
 Cabos sueltos de R1–R2:
 

@@ -42,7 +42,7 @@ export function bossNow(game: GameState, f: BossFight, live: boolean): MarchNow 
   // rumbo y su enemigo; los muñecos van aparte (`artesExp`).
   const ex = f.exp ? replayNow(game, f) : null;
   if (ex) {
-    const hour = live ? visorHour(game) : (ex.hour ?? NOCHE);
+    const hour = f.hora ?? (live ? visorHour(game) : (ex.hour ?? NOCHE));
     return {
       ...ex,
       rival: undefined,
@@ -56,7 +56,7 @@ export function bossNow(game: GameState, f: BossFight, live: boolean): MarchNow 
   }
   const sitio = SITIO[f.boss];
   const terrain = f.terrain ?? PLACE_INFO[f.place]?.terrain ?? 'campo';
-  const hour = live ? visorHour(game) : f.clock !== undefined ? hourAt(f.clock) : NOCHE;
+  const hour = f.hora ?? (live ? visorHour(game) : f.clock !== undefined ? hourAt(f.clock) : NOCHE);
   const night = hour >= 20 || hour < 5.5;
   const dress = Object.fromEntries(
     game.heroes
@@ -73,7 +73,7 @@ export function bossNow(game: GameState, f: BossFight, live: boolean): MarchNow 
     foe: 'grande',
     wild: sitio.wild,
     hour,
-    weather: sitio.weather,
+    weather: f.tiempo ?? sitio.weather,
     day: game.day,
     dress,
     // Los fondos de los jefes son solo para su pelea (usuario): las de expedición, sin lugar.

@@ -17,13 +17,24 @@ interface Props {
   onNew: () => void;
   onSaves: () => void;
   onSettings: () => void;
+  /** El Campo de pruebas (solo con Beta). */
+  onCampo: () => void;
   /** Beta: el combate nuevo, en pruebas (botón de la esquina). */
   beta: boolean;
   onBeta: () => void;
 }
 
 /** Pantalla de título sobre un paisaje de noche (sin la taberna): el rótulo cae con un golpe seco. */
-export function Title({ saved, onContinue, onNew, onSaves, onSettings, beta, onBeta }: Props) {
+export function Title({
+  saved,
+  onContinue,
+  onNew,
+  onSaves,
+  onSettings,
+  onCampo,
+  beta,
+  onBeta,
+}: Props) {
   const [confirm, setConfirm] = useState(false);
   const [news, setNews] = useState(() => unseenNews(NEWS, loadSeenNews()));
   // U17: las novedades, en una cinta bajo la versión que se abre al tocar (no encima del logo).
@@ -98,6 +109,11 @@ export function Title({ saved, onContinue, onNew, onSaves, onSettings, beta, onB
           {!confirm && (
             <button class="btn btn-wood" onClick={onSettings}>
               {t('pantallas.title.ajustes')}
+            </button>
+          )}
+          {!confirm && beta && (
+            <button class="btn btn-wood" onClick={onCampo} title={t('campo.abrir_ayuda')}>
+              {t('campo.abrir')}
             </button>
           )}
         </nav>
