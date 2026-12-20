@@ -147,6 +147,13 @@ arma con la que irían. Se aprueba carta a carta. Después: los especiales de lo
   (`world/visor/vfx.ts`).
 - **Armas y habilidades:** cada habilidad lleva un campo opcional «va con…» (tipo de arma), sin
   efecto hasta el rework de armas.
+- **Pool aprobado (20 dic):** «vale» a las 50 salvo Zancadilla (pendiente). Notas abiertas, a
+  resolver con propuestas y a probar en el campo de pruebas:
+  - Escudazo y Desviar: confunden si no se lleva escudo (¿pedir escudo para Desviar?).
+  - Trampa: decir qué hace «atrapado» (¿no se mueve?, ¿deja de atacar?) frente a Escarcha y Atadura.
+  - Atrapar al vuelo: difícil de dibujar.
+  - Zancadilla: ¿el pícaro va hasta el blanco? Hoy el cuerpo a cuerpo solo alcanza a la primera línea.
+  - Árboles: con 5+5 por clase faltan piezas; rellenar con «próximamente» e ir añadiendo.
 - **Decidido en la revisión del pool (20 dic):**
   - **El color es cómo llega el golpe, no el arma.** Un naranja (a distancia) no pide arma a
     distancia: el pícaro lanza un cuchillo; la maga y el clérigo, un conjuro.
