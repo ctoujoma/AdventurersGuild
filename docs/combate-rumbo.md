@@ -228,6 +228,23 @@ preguntas (cuántas lleva un héroe, forma, cómo se abre, mejoras, cambiar lo e
 - **Decidido (20 dic):** cada árbol empieza en un **nodo inicial común** (la pasiva de la clase y su
   especial y su reacción de salida) del que salen las ramas. El **segundo especial**, al nivel 15 (el
   máximo de hoy).
+- **Respuestas (20 dic):** 1 D (1 especial y 1 reacción; el segundo especial al 15), 2 B (dos ramas
+  de estilo con especiales, reacciones y mejoras), 3 C (la sala investiga para toda la clase; el
+  héroe necesita el nivel), 4 B (habilidades y mejoras), 5 A (cambiar libre fuera de la pelea), 6 A
+  (huecos «próximamente» visibles, como muestra de cómo se verá el árbol lleno).
+- **Notas que abren debate:**
+  - **Maestrías de arma** (idea del usuario): nodos de «manejo» de ciertas armas, los que tengan
+    sentido en cada clase; cada héroe lleva una activa. Propuesta: una ranura de maestría aparte; el
+    detalle, con el rework de armas.
+  - **Nodos sin ver:** sin héroe de esa clase al nivel, el nodo sale como «?» con «falta un guerrero
+    de nivel X para verlo».
+  - **Nodos secretos** (idea del usuario): algunos «?» se encuentran en pergaminos (expediciones,
+    historias, misiones). Propuesta: pocos, uno o dos por rama; el pergamino lo descubre y luego se
+    investiga (por decidir: o lo abre directamente).
+  - **Coste de investigar:** oro y tiempo; en algunos, materiales (hierbas), y en los altos,
+    cristales. Ver con la economía (`docs/economia.md`).
+  - **Mejoras:** propuesta: una vez investigada, la tiene todo héroe de la clase que llegue a su
+    nivel y lleve esa habilidad, sin equiparla. Solo las maestrías se eligen (una activa).
 
 ## Pendientes fuera de R1–R4 (no perder)
 
