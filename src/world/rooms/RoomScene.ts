@@ -1037,6 +1037,15 @@ export class RoomScene {
     return out;
   }
 
+  /**
+   * Pinta de antemano (en la caché de dibujos) lo caro de un edificio que aún no se ve: el corte
+   * de un borrador de obras guardado, para que abrir obras no tenga que pintarlo.
+   */
+  prewarm(model: SceneModel): void {
+    if (!model.building) return;
+    facade(roomsLayout(model.building), model.look ?? {}, model.crest);
+  }
+
   setModel(model: SceneModel): void {
     const prev = this.model?.building;
     this.model = model;
@@ -6369,16 +6378,19 @@ export class RoomScene {
     this.roomDrag = null;
     // Cogida y soltada sin moverla: se deja como estaba, sin aviso.
     if (held && Math.hypot(p.x - held.x, p.y - held.y) < 8) return void this.cb.onRoomDrop?.();
+    // Soltada sobre una zona de la interfaz que la recoge (el cajón), manda esa zona aunque
+    // debajo haya una casilla.
+    const c = this.canvas.getBoundingClientRect();
+    const at = { x: p.x + c.left, y: p.y + c.top };
+    if (document.elementFromPoint(at.x, at.y)?.closest('[data-drop]'))
+      return void this.cb.onRoomDrop?.(at);
     const t = this.moveTargetAt(p.x, p.y);
     if (t) {
       const w = this.camera.toWorld(p.x, p.y);
       this.lastTap = w;
       this.cb.onHotspot?.(t.id, t.label, { x: p.x, y: p.y, wx: w.x, wy: w.y });
       this.cb.onSound?.('build', 0.5);
-    } else {
-      const c = this.canvas.getBoundingClientRect();
-      this.cb.onRoomDrop?.({ x: p.x + c.left, y: p.y + c.top });
-    }
+    } else this.cb.onRoomDrop?.(at);
   }
 
   /** El andamio de las salas que se levantan: lo que falta por subir, en sombra, y el polvo. */

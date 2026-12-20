@@ -6307,6 +6307,61 @@ button.crew-alert {
   background: rgba(228, 166, 114, 0.4);
   box-shadow: 0 0 0 2px var(--ink);
 }
+/* Héroes: el filtro por clase, una fila fina (se desliza si no cabe). */
+.cls-filter {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.cls-filter::-webkit-scrollbar {
+  display: none;
+}
+.cls-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 0;
+  background: var(--sombra);
+  box-shadow: inset 0 0 0 1px var(--steel);
+  color: var(--mist);
+  font: inherit;
+  font-size: var(--t-s);
+  cursor: pointer;
+}
+.cls-chip small {
+  opacity: 0.7;
+}
+.cls-chip[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--gold);
+  color: var(--papel);
+}
+.cls-dot {
+  width: 8px;
+  height: 8px;
+  background: var(--pf);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.crew-slot-wrap {
+  position: relative;
+  display: grid;
+  min-width: 0;
+}
+.crew-slot-wrap.has-x .crew-slot {
+  padding-right: 32px;
+}
+.crew-rest {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 26px;
+  height: 26px;
+  border-width: 6px;
+}
 .crew-slot.is-hero {
   box-shadow:
     0 0 0 2px var(--ink),
@@ -6597,9 +6652,69 @@ select.crew-free {
 }
 .works-card-pic .works-need {
   position: absolute;
-  top: 3px;
+  bottom: 3px;
   left: 3px;
   margin: 0;
+}
+/* La etiqueta de una tarjeta con el ratón encima (PC): lo que hace, encima de la tira. */
+.works-tip {
+  position: fixed;
+  z-index: 200;
+  transform: translate(-50%, -100%);
+  display: grid;
+  gap: 2px;
+  width: max-content;
+  max-width: 220px;
+  padding: 6px 8px;
+  font-size: var(--t-s);
+  color: var(--ink);
+  background: var(--sand);
+  box-shadow:
+    0 0 0 2px var(--ink),
+    0 4px 0 2px var(--velo);
+  pointer-events: none;
+}
+.works-tip b {
+  font-family: var(--pixel);
+  font-weight: normal;
+}
+/* La miniatura que va con el dedo al arrastrar una tarjeta a la escena. */
+.works-ghost {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 99;
+  margin: -46px 0 0 -55px;
+  pointer-events: none;
+  box-shadow:
+    0 0 0 3px var(--gold),
+    0 6px 0 2px var(--velo);
+}
+.works-ghost img {
+  display: block;
+  width: 110px;
+  height: 90px;
+  image-rendering: pixelated;
+}
+/* La tira corre de lado con el dedo; hacia arriba, la tarjeta se arrastra a la escena. */
+.works-card {
+  touch-action: pan-x;
+}
+/* El icono de la sala, en un cuadradito arriba a la izquierda de la miniatura. */
+.works-card-ico {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  color: var(--ink);
+  background: var(--tan);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.works-card.is-off .works-card-ico {
+  filter: grayscale(0.7);
 }
 .works-card-name {
   overflow: hidden;
@@ -6656,33 +6771,149 @@ select.crew-free {
   flex: 1;
   min-width: 0;
 }
-/* El cajón del modo obras: las salas sacadas, para volver a colocarlas. */
-.works-stash {
+/* El cajón del modo obras, en el lateral izquierdo de la escena (ver WorksDrawer): la pestaña
+   y, abierto, el panel con las salas guardadas, por encima de la cinta. */
+.works-drawer {
+  position: absolute;
+  left: 0;
+  top: 8px;
+  z-index: 4;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
+  align-items: flex-start;
+  max-height: calc(100% - var(--works-top, 140px) - 16px);
+  pointer-events: none;
 }
-.works-stash-name {
-  font-size: var(--t-s);
+.works-drawer > * {
+  pointer-events: auto;
 }
-.works-stash-item {
-  display: inline-flex;
-  align-items: center;
+.works-drawer-tab {
+  position: relative;
+  display: grid;
+  place-items: center;
   gap: 2px;
+  width: 40px;
+  min-height: 52px;
+  padding: 6px 0;
+  color: var(--letra-clara);
+  background: var(--velo-fuerte);
+  box-shadow:
+    0 0 0 2px var(--ink),
+    inset 0 0 0 1px var(--gold);
+  border-radius: 0 6px 6px 0;
 }
-/* Se arrastran a la escena: sin que el dedo desplace la página. */
-.works-stash-item .btn {
+.works-drawer.is-open .works-drawer-tab {
+  color: var(--gold);
+}
+.works-drawer-tab.is-bump {
+  animation: drawer-bump 0.4s ease-out;
+}
+@keyframes drawer-bump {
+  40% {
+    transform: scale(1.25);
+  }
+}
+.works-drawer-n {
+  min-width: 18px;
+  padding: 0 3px;
+  font-family: var(--pixel);
+  font-weight: normal;
+  font-size: var(--t-s);
+  color: var(--ink);
+  background: var(--gold);
+}
+.works-drawer-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 100%;
+  width: 132px;
+  padding: 6px 8px 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--velo-fuerte);
+  box-shadow: 0 0 0 2px var(--ink);
+  animation: drawer-in 0.18s ease-out both;
+}
+@keyframes drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+.works-drawer-name {
+  font-family: var(--pixel);
+  font-weight: normal;
+  font-size: var(--t-s);
+  color: var(--letra-clara);
+}
+.works-drawer-empty {
+  margin: 0;
+  font-size: var(--t-s);
+  line-height: 1.35;
+  color: var(--letra-clara);
+}
+/* Cada sala guardada, una tarjeta como las de la tira: miniatura, icono y nombre; la papelera,
+   dentro de la tarjeta (arriba a la derecha). Se arrastra a la escena: sin desplazar la página. */
+.works-drawer-item {
+  position: relative;
+}
+.works-drawer-card {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 4px;
+  text-align: left;
+  color: var(--ink);
+  background: var(--tan);
+  box-shadow: 0 0 0 2px var(--ink);
   touch-action: none;
 }
-/* Mientras se mueve una sala: el cajón, para soltarla ahí (o tocarlo). */
-.works-to-stash {
-  border: 2px dashed var(--ink);
+.works-drawer-card .works-card-pic {
+  width: 100%;
+  height: 84px;
+}
+.works-drawer-del {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  color: var(--ink);
+  background: var(--tan);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+/* Mientras se mueve una sala: el hueco del cajón, para soltarla ahí (o tocarlo). */
+.works-drawer-drop {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: 112px;
+  margin-left: 6px;
+  padding: 10px 6px;
+  font-size: var(--t-s);
+  line-height: 1.3;
+  text-align: center;
+  color: var(--letra-clara);
+  background: var(--velo-fuerte);
+  outline: 2px dashed var(--gold);
+  outline-offset: -5px;
+  box-shadow: 0 0 0 2px var(--ink);
+  animation: drawer-in 0.18s ease-out both;
+}
+/* En pantallas anchas la cinta va centrada y no llega al lateral: el cajón baja hasta abajo. */
+@media (min-width: 1100px) {
+  .works-drawer {
+    max-height: calc(100% - 16px);
+  }
+  .works-drawer-panel {
+    width: 150px;
+  }
 }
 /* La sala que vuela al cajón, encogida en una tarjetita. */
 .fly-card {
   position: fixed;
-  z-index: 50;
+  z-index: 150;
   display: grid;
   place-items: center;
   overflow: hidden;
@@ -6691,8 +6922,13 @@ select.crew-free {
   color: var(--ink);
   white-space: nowrap;
   pointer-events: none;
-  background: var(--tan);
-  box-shadow: 0 0 0 2px var(--ink);
+  background: var(--ink);
+  box-shadow: 0 0 0 2px var(--gold);
+}
+.fly-card img {
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
 }
 .works-foot-row {
   display: flex;
@@ -6786,9 +7022,6 @@ select.crew-free {
   }
   .works-foot-head {
     flex: 1 1 100%;
-  }
-  .works-stash {
-    flex: 0 1 auto;
   }
   .works-foot-row {
     flex: 1 1 200px;
@@ -6923,28 +7156,52 @@ select.crew-free {
   align-self: stretch;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 4px;
+}
+.room-menu-name {
+  flex: 1;
 }
 .room-menu-name {
   color: var(--plum);
   font-size: var(--t-m);
 }
-.room-menu-x {
-  min-width: 28px;
-  min-height: 28px;
+.room-menu .room-menu-x {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
 }
-/* U15: botones con palabra (mejorar con su precio, mover, tirar). */
+/* Una fila de botones pequeños: icono arriba y palabra corta debajo (lo largo, en su ayuda). */
 .room-menu-row {
   display: flex;
-  flex-wrap: wrap;
   justify-content: center;
-  gap: 4px;
-  max-width: min(320px, calc(100vw - 32px));
+  gap: 3px;
+  max-width: calc(100vw - 24px);
 }
-.room-menu-btn {
-  min-height: 40px;
+.room-menu .room-menu-btn {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  min-width: 50px;
+  min-height: 44px;
+  padding: 0 2px;
+  border-width: 6px;
+  line-height: 1;
+}
+.room-menu-ico {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
   font-size: var(--t-s);
+}
+.room-menu .room-menu-say {
+  font-size: 10px;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.room-menu-bin {
+  margin-left: 5px;
 }
 .room-menu.is-below {
   transform: translate(-50%, 6px);
@@ -6958,11 +7215,6 @@ select.crew-free {
 }
 .room-menu-warn {
   color: var(--red);
-}
-.room-menu-more {
-  align-self: flex-end;
-  min-height: 32px;
-  font-size: var(--t-s);
 }
 
 /* Beta del combate nuevo: botón pequeño en la esquina del título. */
@@ -8300,7 +8552,11 @@ select.crew-free {
   color: var(--ink);
   background:
     linear-gradient(90deg, transparent 20px, rgba(162, 38, 51, 0.35) 20px 21px, transparent 21px),
-    repeating-linear-gradient(transparent 0 25px, rgba(58, 68, 102, 0.18) 25px 26px), var(--sand);
+    repeating-linear-gradient(
+      transparent 0 calc(var(--renglon, 26px) - 1px),
+      rgba(58, 68, 102, 0.18) calc(var(--renglon, 26px) - 1px) var(--renglon, 26px)
+    ),
+    var(--sand);
   box-shadow:
     0 0 0 2px var(--bark),
     0 6px 0 2px var(--velo);
@@ -8438,6 +8694,13 @@ p.notebook-close {
 }
 /* Pantallas bajas: la nota, más arriba y sin el retrato (menos alta, no tapa lo que señala). */
 @media (max-height: 700px) {
+  .notebook {
+    --renglon: 22px;
+  }
+  .notebook p {
+    font-size: calc(var(--t-m) + 1px);
+    line-height: 22px;
+  }
   .notebook.up {
     top: calc(env(safe-area-inset-top, 0px) + 60px);
   }
@@ -11322,6 +11585,30 @@ div.item-count {
   gap: 4px;
   justify-items: stretch;
 }
+/* El que se unió por el camino: con su marca de «nuevo» y sin ficha todavía. */
+.exp-member.is-guest {
+  position: relative;
+  background: var(--sombra);
+  outline: 1px dashed var(--gold);
+  outline-offset: -5px;
+}
+.exp-big-member.is-guest {
+  cursor: default;
+}
+.exp-guest-tag {
+  padding: 0 4px;
+  background: var(--gold);
+  color: var(--ink);
+  font-size: 10px;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+.exp-member .exp-guest-tag {
+  position: absolute;
+  z-index: 1;
+  top: 2px;
+  right: 2px;
+}
 .exp-drink {
   font-size: var(--t-s);
   padding: 2px 6px;
@@ -12180,6 +12467,8 @@ div.item-count {
 [data-estilo='cristal']
   :is(
     .hold-help,
+    .works-tip,
+    .works-drawer-del,
     .hud-tip,
     .hud-pop,
     .room-ask,
@@ -12246,6 +12535,8 @@ div.item-count {
     .ribbon-tab.is-on,
     .ribbon-room,
     .works-card,
+    .works-drawer-card,
+    .works-drawer-del,
     .alerts-title,
     .alerts-go,
     .alerts-x,
@@ -12288,7 +12579,8 @@ div.item-count {
   background: var(--sand);
 }
 /* Fondos tintados de pergamino (casillas de tareas, cintas, selectores): velo claro de vidrio. */
-[data-estilo='cristal'] :is(.crew-slot, .job-select, .ribbon-tab.is-on, .ribbon-room, .works-card) {
+[data-estilo='cristal']
+  :is(.crew-slot, .job-select, .ribbon-tab.is-on, .ribbon-room, .works-card, .works-drawer-card) {
   background: rgb(233 228 242 / 0.1);
 }
 /* Los botones sobre el pergamino del mapa (+, −, casa, cerrar la ficha de un lugar): vidrio
@@ -12571,9 +12863,25 @@ div.item-count {
   background: var(--fondo-oscuro-2);
   box-shadow: 0 0 0 2px var(--ink);
   color: var(--papel);
-  touch-action: none;
+  /* Hacia los lados, el dedo desplaza la tira; hacia arriba, arrastra al héroe a una nota. */
+  touch-action: pan-x;
   user-select: none;
   cursor: grab;
+}
+/* Con ratón, una barra fina para ver que hay más héroes a la derecha. */
+@media (hover: hover) and (pointer: fine) {
+  .tray-chips {
+    scrollbar-width: thin;
+    scrollbar-color: var(--steel) transparent;
+    padding-bottom: 4px;
+  }
+  .tray-chips::-webkit-scrollbar {
+    display: block;
+    height: 6px;
+  }
+  .tray-chips::-webkit-scrollbar-thumb {
+    background: var(--steel);
+  }
 }
 .tablon-tray .tray-hero b {
   color: var(--papel);
@@ -12687,6 +12995,34 @@ div.item-count {
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+}
+/* El que vuelve de una expedición: con «a la barra», tres botones; en dos filas si no caben. */
+.herocard-actions.is-joined {
+  flex-wrap: wrap;
+}
+.herocard-actions.is-joined .btn {
+  flex: 1 1 40%;
+}
+.ad-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 6px 8px;
+  box-shadow: inset 0 0 0 1px var(--tan);
+}
+.ad-text {
+  flex: 1;
+  min-width: 0;
+}
+.ad-pick {
+  flex: 1;
+  min-width: 140px;
+  min-height: 36px;
+}
+.gear-lock {
+  margin: 4px 0 0;
 }
 .tray-ghost {
   position: fixed;

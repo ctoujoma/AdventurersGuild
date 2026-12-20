@@ -25,10 +25,26 @@ internos.
 3. Textos en `src/textos/{es,en}/novedades.yaml`: `<id>.nombre` y `<id>.<clave>.titulo`/`texto`.
 4. El test `src/core/novedades.test.ts` comprueba que cada aviso tiene diapositivas y textos.
 
+**Varios pendientes:** salen de uno en uno, del más viejo al más nuevo; al cerrar uno, el siguiente
+sale en cuanto la taberna vuelve a estar tranquila. Si un aviso nuevo repite lo que ya cuenta uno
+viejo (porque las diapositivas del viejo salen de la guía, que se ha rehecho), pon el nuevo en
+`covers` del viejo: quien aún no vio el viejo lo ve ya al día y el nuevo queda visto con él
+(`seenWith`); quien ya vio el viejo ve solo el nuevo. Si el aviso viejo usa imágenes propias o
+textos que ya no son verdad, ponlos al día también.
+
 Sale en `App.tsx` cuando la taberna está tranquila (sin amanecer, carta, suceso, panel, obras ni
-tutorial). Al cerrarlo (×, fuera o «¡Entendido!») queda en `GameState.seenNews`.
+tutorial). Al cerrarlo (×, fuera o «¡Entendido!») queda en `GameState.seenNews` y en el dispositivo
+(`localStorage` `jarro:novedades-vistas`): con otra partida en el mismo móvil ya no sale.
 
 ## Avisos hechos
 
 - `obras-cajon` (19 dic): obras renovadas: ampliar empujando, el cajón, mantener pulsada,
   encoger, la tira con dibujos y guardar el borrador.
+- `obras-lateral` (19 dic): el cajón en un lateral (con hueco para soltar), el menú de sala en una
+  fila de botones pequeños y la tira con iconos, únicas en gris y arrastrar a la escena. Lo cubre
+  `obras-cajon` (al día: con la guía rehecha y la diapositiva del menú de sala).
+- `gremio-detalles` (20 dic): el que se une en una expedición (en el visor como «Nuevo» y su ficha
+  al volver para decidir), el anuncio de la barra, la × para dejar de entrenar y el equipo de los
+  que están fuera. Imágenes propias en `src/assets/novedades/detalles-*.jpg` (sin `when`).
+- `heroes-filtro` (20 dic): el filtro por clase de la lista de héroes (una diapositiva, imagen
+  propia `src/assets/novedades/heroes-filtro.jpg`).

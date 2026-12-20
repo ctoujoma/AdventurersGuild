@@ -20,9 +20,12 @@ obras:
   ampliar:
     titulo: "Amplía una sala"
     texto: "Toca la sala y luego el «+» de su lado: ocupa un hueco más y rinde más. Si ahí hay otra sala, la casilla lo dice y esa va al cajón."
+  sala:
+    titulo: "Lo que haces con una sala"
+    texto: "Toca una sala: sale su fila de botones. Mejorar (con su precio), Mover, Cajón, Encoger y, aparte, Tirar. La ⓘ abre la sala entera; mantén pulsado un botón para saber qué hace."
   cajon:
     titulo: "El cajón"
-    texto: "Lo que estorba, o lo que guardas con «Al cajón», espera abajo. Arrástralo a la escena o tócalo y elige el hueco. Con algo dentro no se puede pagar."
+    texto: "Lo que estorba, o lo que guardas con «Cajón», espera en el cajón: la pestaña de la izquierda. Arrastra la sala a la escena o tócala y elige el hueco. Con algo dentro no se puede pagar."
   mover:
     titulo: "Mueve una sala"
     texto: "Toca la sala y «Mover», o deja el dedo quieto encima y arrástrala. Si la sueltas sobre otra del mismo tamaño, se cambian de sitio."
@@ -37,7 +40,7 @@ obras:
     texto: "Bajo tierra no hay solares: hay roca. Toca un hueco de roca para excavarlo. Cuanto más hondo, más caro."
   construir:
     titulo: "Construye una sala nueva"
-    texto: "Abajo, elige una sala de la tira y toca dónde ponerla. «Única» se hace una vez; las demás dicen cuántas tienes. Mantén pulsada una para ver qué hace."
+    texto: "Abajo, la tira con las salas que puedes hacer (el icono de la esquina dice cuál es). Tócala y elige dónde, o arrástrala hacia arriba hasta la escena. Las únicas que ya tienes salen en gris."
   pagar:
     titulo: "Paga las obras"
     texto: "Abajo ves lo que cuesta todo junto. «Pagar» y se levanta en un momento; «Deshacer» quita la última obra."

@@ -313,3 +313,34 @@ recorrido en el navegador (tutorial entero en móvil, guía, tallas).
   menú de la sala nunca fuera de la pantalla. Tutorial de obras jugable de 360 × 640 a tumbado
   (740 × 360): sin catálogo ni botones del menú, y la nota encima de la barra (o a la derecha,
   tumbado) contando como lo que tapa. La bandeja del tablón, tumbada, en una fila baja.
+
+### Retoques tras #371 (feedback del usuario, 19 dic)
+
+- [x] **Tirón al abrir obras con borrador:** la fachada del borrador se precalienta en un rato
+  libre (`RoomScene.prewarm`, desde `App`). Medido con la CPU 6× más lenta: de ~1,4 s a ~0,9–1 s el
+  primer fotograma. **Pendiente:** lo que queda es repintar `roomBox`/patio y subir texturas al
+  cambiar el edificio; pide un `rebuild` por partes (solo lo que cambia), no un parche.
+- [x] **Catálogo:** las únicas ya puestas salen en gris con «Ya la tienes» (al final de su
+  pestaña; Comida: despensa, cocina y bodega; Talleres: los cuatro). Cada miniatura lleva el icono
+  de su sala en un cuadradito arriba a la izquierda.
+- [x] **Descripción:** con ratón, una etiqueta al pasar por la tarjeta; en el móvil, al tocarla, un
+  aviso con la descripción y (las 3 primeras veces) que se puede arrastrar. La tarjeta se arrastra
+  hacia arriba a la escena con su miniatura siguiendo el dedo.
+- [x] **Cajón lateral** (`WorksDrawer`): pestaña a la izquierda de la escena con cuántas hay; abre
+  un panel con tarjetas (miniatura, icono, nombre y papelera dentro). Al mover una sala (o
+  cogerla con pulsación larga) sale un hueco «Suéltala aquí» (`data-drop`: la escena cede la
+  suelta a la interfaz aunque debajo haya casilla). Lo que va al cajón vuela con su miniatura
+  hasta la pestaña, que da un saltito. En el tutorial de obras se ve abierto si hay algo dentro.
+- [x] **Menú de sala compacto:** una fila de botones pequeños con icono y palabra corta (Mejorar
+  con precio, Mover, Cajón, Encoger, Tirar al final, un poco aparte); lo largo, en su ayuda
+  (`title` / pulsación larga). «Ver toda la sala», icono ⓘ junto a cerrar.
+- [x] **Miniaturas:** faltaba la del almacén (salía con su icono); sacada con la galería (`SLOTS`
+  de `galeria.mjs` la incluye) y un test que pide una para cada sala (`ui/miniaturas.test.ts`).
+
+### Pendiente para al acabar todo (pedido del usuario, 19 dic)
+
+- **Jardín:** revisar su construcción y personalización. Sus decoraciones (`GARDEN_PIECES`), con
+  miniatura sobre fondo sólido, como las salas; y ver cómo quitar las que ya están puestas.
+- **¿Animaciones en la guía?** En vez de capturas fijas, bucles cortos solo para los gestos
+  (arrastrar al cajón, arrastrar una tarjeta, pulsación larga). Pendiente de decidir; ver la
+  recomendación en la conversación del PR #373.

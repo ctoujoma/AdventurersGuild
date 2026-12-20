@@ -1,9 +1,12 @@
 import type { ComponentChildren } from 'preact';
+import { useState } from 'preact/hooks';
 import { hpOf, isLight } from '../../core/health';
 import { canHire, roster, salaries } from '../../core/game';
 import type { GameState, Hero } from '../../core/model';
+import type { ClassId } from '../../core/party';
 import type { Task } from '../drop';
 import { BedNote, CrewList, SeekerList } from './CrewList';
+import type { Trade } from '../../data/workers';
 import { crewAlerts, taskLabel } from '../crew';
 import { moraleBand } from '../../core/party';
 import { beds } from '../../core/rooms';
@@ -32,6 +35,8 @@ interface Props {
   /** Que se vaya de la barra quien pide entrar o trabajo (pregunta antes). */
   onReject?: (id: string) => void;
   onFireWorker: (id: string) => void;
+  /** El anuncio de la barra: pedir un oficio (o quitarlo, con `null`). */
+  onAd?: (trade: Trade | null) => void;
   onTask: (who: string, task: Task) => void;
   /** Abre las obras con un dormitorio elegido (U11): el de los héroes o el del servicio. */
   onBeds?: (type: 'dormitorio' | 'servicio') => void;
@@ -74,12 +79,20 @@ export function HeroesPanel({
   onHireWorker,
   onReject,
   onFireWorker,
+  onAd,
   onTask,
   onBeds,
   focus,
   equipo,
 }: Props) {
-  const mine = game.heroes.filter((h) => h.status !== 'muerto');
+  const all = game.heroes.filter((h) => h.status !== 'muerto');
+  // Filtro por clase (fila fina sobre la lista): solo con héroes de dos clases o más.
+  const [cls, setCls] = useState<ClassId | null>(null);
+  const classes = (Object.keys(CLASS_NAMES) as ClassId[])
+    .map((c) => ({ c, n: all.filter((h) => h.cls === c).length }))
+    .filter((x) => x.n > 0);
+  const byClass = classes.length > 1 && cls && classes.some((x) => x.c === cls) ? cls : null;
+  const mine = byClass ? all.filter((h) => h.cls === byClass) : all;
   const cands = game.candidates;
   const cap = beds(game.building);
   const full = cands.length > 0 && roster(game).length >= cap;
@@ -217,6 +230,24 @@ export function HeroesPanel({
         <CrewList game={game} onOpen={onOpen} onTask={onTask} onFire={onFireWorker} focus={focus} />
       ) : filter === 'todos' ? (
         <>
+          {classes.length > 1 && (
+            <div class="cls-filter" role="group" aria-label={t('paneles.heroes.filtro_clase')}>
+              <button class="cls-chip" aria-pressed={!byClass} onClick={() => setCls(null)}>
+                {t('paneles.heroes.filtro_todos', { n: all.length })}
+              </button>
+              {classes.map(({ c, n }) => (
+                <button
+                  key={c}
+                  class={`cls-chip pf-${c}`}
+                  aria-pressed={byClass === c}
+                  onClick={() => setCls(byClass === c ? null : c)}
+                >
+                  <i class="cls-dot" aria-hidden="true" />
+                  {CLASS_NAMES[c].m} <small>{n}</small>
+                </button>
+              ))}
+            </div>
+          )}
           <div class="rows">{mine.map((h) => row(h, false))}</div>
           {!mine.length && <EmptyNote text={t('paneles.heroes.no_te_queda_nadie')} />}
           {mine.length > 0 && (
@@ -252,6 +283,7 @@ export function HeroesPanel({
             onHire={onHireWorker}
             onReject={onReject}
             onBeds={onBeds && (() => onBeds('servicio'))}
+            onAd={onAd}
           />
         </>
       )}

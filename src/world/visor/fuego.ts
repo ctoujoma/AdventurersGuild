@@ -60,7 +60,11 @@ export function drawCamp(c: Ctx): Fire {
       shadow(b, gx, fy, 5);
       const blink = Math.floor(time * 3 + i * 5) % 17 === 0;
       const look = Math.floor(time / 3.5) % 3 === 0;
-      const img = blink ? spr.blink : look ? spr.walk[0]! : spr.idle[Math.floor(time * 1.5) % 2]!;
+      const img = blink
+        ? spr.blink
+        : look
+          ? spr.walk[0]!
+          : spr.idle[Math.abs(Math.floor(time * 1.5)) % 2]!;
       put(b, tinted(img, l, lk), gx, fy, 9, FEET_Y, look ? right : false);
     } else if (phase === 'alba' && i === (guard + 1) % n) {
       // Al alba, uno ya despierto, estirándose junto a su petate.

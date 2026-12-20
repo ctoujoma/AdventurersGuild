@@ -4,6 +4,11 @@
  * Las imágenes pueden ser las de una guía (como aquí) o propias, en `src/assets/novedades/`.
  */
 import { GUIDES, type GuideCard, type GuideId } from './guides';
+import viajero from '../assets/novedades/detalles-viajero.jpg';
+import anuncio from '../assets/novedades/detalles-anuncio.jpg';
+import entreno from '../assets/novedades/detalles-entreno.jpg';
+import equipo from '../assets/novedades/detalles-equipo.jpg';
+import filtro from '../assets/novedades/heroes-filtro.jpg';
 
 export interface NewsSlide {
   card: GuideCard;
@@ -16,6 +21,12 @@ export interface NewsDeck {
   guide?: GuideId;
 }
 
+/** Una diapositiva con imagen propia (sin marco: no señala nada). */
+const own = (img: string, key: string): NewsSlide => ({
+  card: { img, box: [0, 0, 0, 0], key },
+  key,
+});
+
 const of = (guide: GuideId, key: string): NewsSlide => ({
   card: GUIDES[guide].find((c) => c.key === key)!,
   key,
@@ -27,10 +38,26 @@ export const NEWS_DECKS: Record<string, NewsDeck> = {
     slides: [
       of('obras', 'ampliar'),
       of('obras', 'cajon'),
+      of('obras', 'sala'),
       of('obras', 'mover'),
       of('obras', 'encoger'),
       of('obras', 'construir'),
       of('obras', 'guardar'),
     ],
+  },
+  'obras-lateral': {
+    guide: 'obras',
+    slides: [of('obras', 'cajon'), of('obras', 'sala'), of('obras', 'construir')],
+  },
+  'gremio-detalles': {
+    slides: [
+      own(viajero, 'viajero'),
+      own(anuncio, 'anuncio'),
+      own(entreno, 'entreno'),
+      own(equipo, 'equipo'),
+    ],
+  },
+  'heroes-filtro': {
+    slides: [own(filtro, 'filtro')],
   },
 };

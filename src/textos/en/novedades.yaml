@@ -11,7 +11,10 @@ obras-cajon:
     texto: "If another room is in the way when you extend, you no longer have to move it first: the spot tells you, that room goes to the drawer and yours grows."
   cajon:
     titulo: "The drawer"
-    texto: "Rooms that are in the way, or that you put away with “To the drawer”, wait at the bottom. Drag them to their new place, or tap them and pick the spot. You can't pay with anything inside."
+    texto: "Rooms that are in the way, or that you put away with “Drawer”, wait in the drawer: the tab on the left. Drag them to their new place, or tap them and pick the spot. You can't pay with anything inside."
+  sala:
+    titulo: "A room's buttons"
+    texto: "Tap a room: a row of small buttons with Upgrade, Move, Drawer, Shrink and Demolish. Hold one to see what it does."
   mover:
     titulo: "Press, hold and drag"
     texto: "Keep your finger still on a room to pick it up without selecting it first. Drop it on another room of the same size and they swap places."
@@ -20,7 +23,37 @@ obras-cajon:
     texto: "Got a spare cell? Tap the room, “Shrink” and the edge you want to remove: you get back what it cost."
   construir:
     titulo: "Rooms with pictures"
-    texto: "At the bottom are the rooms you can build, with their picture. “One of a kind” if there can only be one; “You have N” if you already have some."
+    texto: "At the bottom are the rooms you can build, with their picture and icon. One-of-a-kind rooms you already have are greyed out. Tap them, or drag them up into the scene."
   guardar:
     titulo: "Save it for later"
     texto: "If you're short of gold, leave with the × and tap “Save”: the draft will be waiting next time you open building mode."
+obras-lateral:
+  nombre: "Easier building"
+  cajon:
+    titulo: "The drawer, on the side"
+    texto: "The drawer is now the tab on the left: tap it to see what you've stored. When you pick up a room to move it, a slot opens to drop it there, and whatever goes in flies to the tab."
+  sala:
+    titulo: "Smaller buttons"
+    texto: "Tapping a room shows a single row: Upgrade with its price, Move, Drawer, Shrink and, set apart, Demolish. The ⓘ opens the whole room; hold a button to see what it does."
+  construir:
+    titulo: "A clearer strip"
+    texto: "Each room has its icon in the corner, and one-of-a-kind rooms you already have are greyed out. Tap one to see what it does, or drag it up into the scene."
+gremio-detalles:
+  nombre: "Guild details"
+  viajero:
+    titulo: "Whoever joins on the road"
+    texto: "If a traveller joins an expedition, they show up in the viewer marked «New». When the party is back you see their sheet (numbers and traits, one hidden) and decide: hire them, let them wait at the bar or send them away."
+  anuncio:
+    titulo: "A notice at the bar"
+    texto: "In Heroes › Bar, under the workers, ask for the trade you lack: each night someone of that trade is more likely to come. It comes down by itself when you hire one, or with the ×."
+  entreno:
+    titulo: "Stop training"
+    texto: "In a training room's sheet, the × on each hero takes them off and sends them to rest."
+  equipo:
+    titulo: "Gear of those away"
+    texto: "On a quest or an expedition you can see what each one wears, but it cannot be changed until they are back."
+heroes-filtro:
+  nombre: "Filter by class"
+  filtro:
+    titulo: "Heroes by class"
+    texto: "In Heroes, above the list, tap a class to see only those of that class (with how many there are). Tap it again, or «All», to see everyone. It shows up when you have heroes of two classes or more."

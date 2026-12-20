@@ -22,6 +22,9 @@ interface Props {
   onSkipAll: () => void;
 }
 
+/** Pantalla baja (móvil pequeño o tumbado): la nota ocupa mucho de ella. */
+const SHORT = typeof matchMedia === 'function' && matchMedia('(max-height: 700px)').matches;
+
 const LABEL: Record<'seguir' | TutorialSkip, string> = {
   seguir: t('pantallas.tutorialnote.seguir'),
   vuelta: t('pantallas.tutorialnote.saltar_hasta_que_vuelvan'),
@@ -111,7 +114,8 @@ export function TutorialNote({
       <span class="notebook-head">
         <Icon name="libro" size={12} /> {t('pantallas.tutorialnote.del_cuaderno_de_fausto')}
       </span>
-      <Typed text={text} voice={VOICE.fausto} render={marked} />
+      {/* En pantallas bajas, entera de golpe: el hueco del texto no se queda vacío. */}
+      <Typed text={text} voice={VOICE.fausto} render={marked} still={SHORT || undefined} />
       {closing && (
         <p class="notebook-close">
           <Icon name="close" size={12} /> {t('pantallas.tutorialnote.antes_cierra_lo_que')}

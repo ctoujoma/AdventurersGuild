@@ -694,6 +694,8 @@ export const SKILL_XP = 5;
 /** Probabilidad base de que alguien pida trabajo cada día (desde que se paga la deuda) y cuántos esperan. */
 export const SEEKER_CHANCE = 0.2;
 export const MAX_SEEKERS = 3;
+/** Con un anuncio en la barra: cada noche, probabilidad de que venga alguien del oficio pedido. */
+export const AD_CHANCE = 0.5;
 
 // ---------- Salón y visitantes ----------
 /**

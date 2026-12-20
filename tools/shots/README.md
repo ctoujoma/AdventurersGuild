@@ -52,8 +52,10 @@ para preparar cualquier situación antes de la captura: subir salas de nivel, pr
 
 9. Tamaños de pantalla: `node tools/shots/tallas.mjs <carpeta> [tamaños] [puerto]` abre las
    pantallas principales en 13 tamaños (de 320 × 568 a 1366 × 768, en vertical y tumbado) y dice
-   qué botones quedan fuera o recortados; sale con error si queda alguno. Pasarlo tras tocar la
-   barra de arriba, la del día, las pestañas o los paneles.
+   qué botones quedan fuera o recortados; sale con error si queda alguno. También el modo obras
+   (con borrador y con una sala elegida) y el tutorial de obras jugado entero: avisa si el foco
+   de algún paso queda tapado (la nota, la barra o el menú) o si no se acaba. Pasarlo tras tocar
+   la barra de arriba, la del día, las pestañas, los paneles, el modo obras o su tutorial.
 
 10. Clima: `node tools/shots/clima.mjs <carpeta> [tiempos] [vistas]` fuerza cada tiempo
     (`despejado,nubes,nublado,niebla`, …) y saca la vista desde fuera, el patio y una sala con

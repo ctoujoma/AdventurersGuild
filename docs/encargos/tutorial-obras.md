@@ -141,5 +141,7 @@ Pasos: martillo, solar, salón, **cajón** (`o-cajon`: foco en la cocina del caj
 `cajon-cocina`, y luego en la casilla del solar), excavar, cámara, pagar y fin. `o-mudar` ya no
 existe. Capturas de la guía: `SOLO=obras node tools/shots/guia.mjs` (juega este tutorial).
 
-Pendiente de ver con el usuario: si el paso de excavar, con el salón aún elegido, debería
-quitar la selección solo (ahora la nota pide cerrar el menú).
+~~Pendiente: si el paso de excavar, con el salón aún elegido, debería quitar la selección
+solo.~~ Resuelto (tras #371): durante el tutorial el menú de la sala es solo su nombre y la ×, así
+que ya no tapa la casilla de excavar; y la nota va encima de la barra contando como lo que tapa.
+`tools/shots/tallas.mjs` juega el tutorial entero en cada tamaño y avisa si el foco queda tapado.

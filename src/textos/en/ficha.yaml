@@ -1,6 +1,7 @@
 herocard:
   ver: "See"
   ahora: "Now"
+  equipo_fuera: "{nombre} is {exp, select, true {on an expedition} other {on a quest}}: they wear what you see and it cannot be changed until they are back."
   elige_abajo: "Pick below"
   buscar: "Find in the tavern"
   vacio: "empty"
