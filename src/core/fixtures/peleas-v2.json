@@ -3250,14 +3250,9 @@
       "setup": "ref-cuatro-reina",
       "mode": "auto",
       "expect": {
-        "result": {
-          "won": true,
-          "downed": ["h-cuatro-1"],
-          "steps": 355,
-          "over": { "h-cuatro-1": 0.114 }
-        },
-        "hp": [56, 0, 95, 88, 0, 0, 0, 0],
-        "events": { "n": 247, "hash": "9c763769" },
+        "result": { "won": true, "downed": [], "steps": 350, "over": {} },
+        "hp": [38, 1, 95, 88, 0, 0, 0, 0],
+        "events": { "n": 198, "hash": "47ad16f9" },
         "orders": []
       }
     },
@@ -3266,14 +3261,9 @@
       "setup": "ref-cuatro-reina",
       "mode": "idle",
       "expect": {
-        "result": {
-          "won": true,
-          "downed": ["h-cuatro-1"],
-          "steps": 355,
-          "over": { "h-cuatro-1": 0.114 }
-        },
-        "hp": [56, 0, 95, 88, 0, 0, 0, 0],
-        "events": { "n": 247, "hash": "9c763769" },
+        "result": { "won": true, "downed": [], "steps": 350, "over": {} },
+        "hp": [38, 1, 95, 88, 0, 0, 0, 0],
+        "events": { "n": 198, "hash": "47ad16f9" },
         "orders": []
       }
     },
@@ -3284,8 +3274,8 @@
       "player": { "target": true, "skill": true, "respond": true },
       "expect": {
         "result": { "won": true, "downed": [], "steps": 307, "over": {} },
-        "hp": [81, 39, 111, 104, 0, 0, 0, 0],
-        "events": { "n": 210, "hash": "33f63bbb" },
+        "hp": [81, 38, 111, 104, 0, 0, 0, 0],
+        "events": { "n": 173, "hash": "8c3b9a0f" },
         "orders": [
           { "who": "h-cuatro-3", "kind": "respond", "step": 0 },
           { "who": "h-cuatro-0", "kind": "target", "to": "esbirro-0", "step": 7 },
@@ -3319,9 +3309,9 @@
       "mode": "player",
       "player": { "target": true },
       "expect": {
-        "result": { "won": true, "downed": [], "steps": 345, "over": {} },
-        "hp": [65, 36, 107, 100, 0, 0, 0, 0],
-        "events": { "n": 218, "hash": "23ec65a7" },
+        "result": { "won": true, "downed": [], "steps": 335, "over": {} },
+        "hp": [65, 45, 107, 100, 0, 0, 0, 0],
+        "events": { "n": 175, "hash": "1183a540" },
         "orders": [
           { "who": "h-cuatro-0", "kind": "target", "to": "esbirro-0", "step": 7 },
           { "who": "h-cuatro-1", "kind": "target", "to": "esbirro-1", "step": 30 },
@@ -3330,7 +3320,7 @@
           { "who": "h-cuatro-0", "kind": "target", "to": "esbirro-0", "step": 99 },
           { "who": "h-cuatro-1", "kind": "target", "to": "esbirro-1", "step": 122 },
           { "who": "h-cuatro-2", "kind": "target", "to": "esbirro-1", "step": 145 },
-          { "who": "h-cuatro-3", "kind": "target", "to": "esbirro-2", "step": 168 },
+          { "who": "h-cuatro-3", "kind": "target", "to": "jefe", "step": 168 },
           { "who": "h-cuatro-0", "kind": "target", "to": "esbirro-2", "step": 191 },
           { "who": "h-cuatro-1", "kind": "target", "to": "jefe", "step": 214 },
           { "who": "h-cuatro-2", "kind": "target", "to": "jefe", "step": 237 },
@@ -3350,11 +3340,11 @@
         "result": {
           "won": true,
           "downed": ["h-cuatro-1"],
-          "steps": 355,
-          "over": { "h-cuatro-1": 0.114 }
+          "steps": 352,
+          "over": { "h-cuatro-1": 0.057 }
         },
-        "hp": [26, 0, 95, 88, 0, 0, 0, 0],
-        "events": { "n": 244, "hash": "927cb53a" },
+        "hp": [38, 0, 95, 67, 0, 0, 0, 0],
+        "events": { "n": 195, "hash": "1ec4fb3d" },
         "orders": [
           { "who": "h-cuatro-1", "kind": "skill", "step": 96 },
           { "who": "h-cuatro-2", "kind": "skill", "step": 123 },
@@ -3369,9 +3359,9 @@
       "mode": "player",
       "player": { "respond": true },
       "expect": {
-        "result": { "won": true, "downed": [], "steps": 347, "over": {} },
-        "hp": [79, 5, 111, 104, 0, 0, 0, 0],
-        "events": { "n": 261, "hash": "1c1d319" },
+        "result": { "won": true, "downed": [], "steps": 338, "over": {} },
+        "hp": [54, 28, 111, 104, 0, 0, 0, 0],
+        "events": { "n": 195, "hash": "e958829a" },
         "orders": [
           { "who": "h-cuatro-3", "kind": "respond", "step": 0 },
           { "who": "h-cuatro-2", "kind": "respond", "step": 100 },
@@ -3388,7 +3378,7 @@
       "expect": {
         "result": { "won": true, "downed": [], "steps": 235, "over": {} },
         "hp": [124, 126, 119, 81, 0],
-        "events": { "n": 92, "hash": "8a006eb9" },
+        "events": { "n": 83, "hash": "a5689064" },
         "orders": []
       }
     },
@@ -3399,7 +3389,7 @@
       "expect": {
         "result": { "won": true, "downed": [], "steps": 235, "over": {} },
         "hp": [124, 126, 119, 81, 0],
-        "events": { "n": 92, "hash": "8a006eb9" },
+        "events": { "n": 83, "hash": "a5689064" },
         "orders": []
       }
     },
@@ -3411,7 +3401,7 @@
       "expect": {
         "result": { "won": true, "downed": [], "steps": 193, "over": {} },
         "hp": [129, 126, 119, 104, 0],
-        "events": { "n": 84, "hash": "344fb9a0" },
+        "events": { "n": 78, "hash": "2b253930" },
         "orders": [
           { "who": "h-cuatro-3", "kind": "respond", "step": 0 },
           { "who": "h-cuatro-0", "kind": "target", "to": "jefe", "step": 7 },
@@ -3439,7 +3429,7 @@
       "expect": {
         "result": { "won": true, "downed": [], "steps": 235, "over": {} },
         "hp": [124, 126, 119, 81, 0],
-        "events": { "n": 92, "hash": "8a006eb9" },
+        "events": { "n": 83, "hash": "a5689064" },
         "orders": [
           { "who": "h-cuatro-0", "kind": "target", "to": "jefe", "step": 7 },
           { "who": "h-cuatro-1", "kind": "target", "to": "jefe", "step": 30 },
@@ -3462,7 +3452,7 @@
       "expect": {
         "result": { "won": true, "downed": [], "steps": 235, "over": {} },
         "hp": [124, 126, 119, 104, 0],
-        "events": { "n": 94, "hash": "da4dba7c" },
+        "events": { "n": 85, "hash": "acd6fe9c" },
         "orders": [
           { "who": "h-cuatro-1", "kind": "skill", "step": 96 },
           { "who": "h-cuatro-2", "kind": "skill", "step": 123 },
@@ -3478,7 +3468,7 @@
       "expect": {
         "result": { "won": true, "downed": [], "steps": 205, "over": {} },
         "hp": [124, 126, 119, 81, 0],
-        "events": { "n": 83, "hash": "b104e198" },
+        "events": { "n": 76, "hash": "bd60cd88" },
         "orders": [
           { "who": "h-cuatro-3", "kind": "respond", "step": 0 },
           { "who": "h-cuatro-3", "kind": "respond", "step": 183 }

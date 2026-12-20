@@ -506,7 +506,9 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
     const carga = i?.move === 'carga';
     const to = carga ? this.unit(i.to[0] ?? '') : this.targetOf(u);
     if (!to || !alive(to)) return;
-    const dest = this.linea(to) === 0 ? FRENTE : to.id;
+    // El que sale y vuelve (el cobarde) cuenta en su línea: si no, quien va a por él cambia de
+    // puesto cada vez que sale al hueco y vuelve (iban y venían los dos).
+    const dest = (to.vuelve ? (to.row ?? 0) : this.linea(to)) === 0 ? FRENTE : to.id;
     if (this.puesto.get(u.id) === dest) return;
     const a = dest === FRENTE ? HUECO / 2 : HUECO + ENTRE * (to.row ?? 0);
     const go = Math.abs(a - this.donde(u)) / (CORRE * (carga ? CARGA : 1));

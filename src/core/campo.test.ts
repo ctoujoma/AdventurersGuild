@@ -4,6 +4,7 @@ import { tx } from '../textos';
 import {
   AGUANTE,
   avisosDe,
+  grupoMano,
   grupoPrueba,
   juzgar,
   peleaMontada,
@@ -12,6 +13,7 @@ import {
 } from './campo';
 import { FOES, type FoeId } from '../data/enemigos';
 import { engineFor } from './motor';
+import { Combat } from './combat';
 import { newGame } from './game';
 import { setBeta } from './motor/beta';
 import type { Heading } from './model';
@@ -104,5 +106,47 @@ describe('el Muñeco', () => {
     for (const id of Object.keys(FOES) as FoeId[])
       for (const m of avisosDe(id)) expect(m.warn).toBeGreaterThan(0);
     expect(avisosDe('bestia').map((m) => m.name ?? m.id)).toContain('zarpazo');
+  });
+});
+
+describe('el cobarde en las dos líneas (R1)', () => {
+  beforeAll(() => setBeta(true));
+  afterAll(() => setBeta(false));
+
+  it('el grupo de serie y el de a mano, sin rasgos', () => {
+    const m = grupoMano([
+      { cls: 'mago', lvl: 5 },
+      { cls: 'clerigo', lvl: 5 },
+      { cls: 'picaro', lvl: 5 },
+    ]);
+    expect(m.every((h) => h.traits.length === 0)).toBe(true);
+    expect(grupoPrueba(null, 5).every((h) => h.traits.length === 0)).toBe(true);
+  });
+
+  it('quien va a por un cobarde no cambia de puesto cada vez que este sale y vuelve', () => {
+    const s = newGame('cobardes');
+    s.heroes = grupoMano([
+      { cls: 'mago', lvl: 5 },
+      { cls: 'clerigo', lvl: 5 },
+      { cls: 'picaro', lvl: 5 },
+    ]).map((h) => ({ ...h, traits: [{ id: 'cobarde' as const }] }));
+    const m: Montaje = {
+      pelea: { kind: 'expedicion', heading: 'ruinas', foe: 2, many: 5, dist: 6 },
+      grupo: 'guardado',
+      mano: [],
+      lvl: null,
+      hora: null,
+      tiempo: null,
+      semilla: 'cobardes',
+      aguante: 'nadie',
+    };
+    const c = new Combat(peleaMontada(m, s).sim!.setup, [], true);
+    while (!c.result && c.t < 120) c.tick();
+    const viajes = new Map<string, number>();
+    for (const e of c.events)
+      if (e.kind === 'trip' && e.stay) viajes.set(e.from, (viajes.get(e.from) ?? 0) + 1);
+    // Antes: más de 30 viajes por rata (iba y venía con el cobarde). Ahora, uno o pocos más
+    // (cuando cae su blanco y va a por otro).
+    for (const n of viajes.values()) expect(n).toBeLessThan(8);
   });
 });
