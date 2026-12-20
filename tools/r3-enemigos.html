@@ -354,6 +354,10 @@
             n: '4 · Enemigos variantes nuevos',
             d: 'Para que haya acechadores en cada zona. Sin arte propio al principio: el dibujo de su familia con otros colores (lo afina luego el agente de arte).',
           },
+          barridos: {
+            n: '5 · El Barrido, separado (ronda 2)',
+            d: 'Tu nota: cada uno, su especial, con su mecánica y su efecto. Todos azules (a varios) salvo que se diga. Ronda 2: las secciones 1 a 4 ya están respondidas.',
+          },
         };
         // s: sección. col: color propuesto. was: color de hoy. who: quién lo usa.
         const P = [
@@ -586,6 +590,70 @@
             col: 'rojo',
             h: 'Trasgo acechador, junto a los de la pedrada.',
             who: 'Trasgos.',
+          },
+          {
+            id: 'b_aliento',
+            s: 'barridos',
+            n: 'Aliento de fuego',
+            col: 'azul',
+            h: 'Un cono a los de delante, fuerte; deja Brasas bajo uno.',
+            who: 'Dragona de ceniza.',
+          },
+          {
+            id: 'b_aliento_helado',
+            s: 'barridos',
+            n: 'Aliento helado',
+            col: 'azul',
+            h: 'A todos; los deja ateridos: pegan más lento un rato.',
+            who: 'Dragona de la Corona Blanca.',
+          },
+          {
+            id: 'b_lamento',
+            s: 'barridos',
+            n: 'Lamento',
+            col: 'azul',
+            h: 'A todos, poco daño; les baja el golpe un rato.',
+            who: 'Reina de la Cripta.',
+          },
+          {
+            id: 'b_ola',
+            s: 'barridos',
+            n: 'Ola negra',
+            col: 'azul',
+            h: 'A todos; empuja a los de delante fuera de su sitio: tardan en volver a pegar.',
+            who: 'Ahogados, Rey Ahogado.',
+          },
+          {
+            id: 'b_zarpazo',
+            s: 'barridos',
+            n: 'Zarpazo',
+            col: 'azul',
+            h: 'Solo a la primera línea, fuerte.',
+            who: 'Bestia, viejo colmillo.',
+          },
+          {
+            id: 'b_granizo',
+            s: 'barridos',
+            n: 'Granizo',
+            col: 'azul',
+            h: 'Golpes sueltos al azar sobre varios durante unos segundos.',
+            who: 'Dragona (fase 2).',
+          },
+          {
+            id: 'b_lluvia',
+            s: 'barridos',
+            n: 'Lluvia de ceniza',
+            col: 'azul',
+            h: 'Una zona que dura: los que quedan debajo pierden vida poco a poco.',
+            who: 'Dragona de ceniza (fase 2).',
+          },
+          {
+            id: 'b_barrido',
+            s: 'barridos',
+            n: 'Barrido (el de siempre)',
+            col: 'azul',
+            h: 'Un golpe de arma o de cola a todos a la vez.',
+            who: 'Gigante, troles, gólem, cabecilla, sierpes, jabalíes.',
           },
         ];
 

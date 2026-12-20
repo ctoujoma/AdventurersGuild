@@ -195,6 +195,22 @@ atraviesa, pisotón, maldición, desgarro, brasas) y variantes (degollador, tras
 acechadores). Ojo: el texto de la Carga dice «a uno de los de atrás», pero solo alcanza a la primera
 línea.
 
+Respuestas (20 dic): «vale» a todo salvo dos cambios. Decidido y notas:
+
+- **Clases de enemigo:** las siete, vale.
+- **Lobo acechador:** tipo nuevo (los lobos de siempre siguen igual), con un filtro de color (p. ej.
+  pardo) sobre el dibujo del lobo, que valga para los normales y los de la sierra. **Trasgo
+  cuchillero:** tipo nuevo, un poco más amarillento. **Degollador:** vale.
+- **Acechador:** con aviso de no abusar (pocos por pelea). Propuesta: al saltar queda fuera de su
+  línea y cualquiera de los héroes, también los de delante, puede atacarlo (el jugador lo marca; en
+  Auto van a por él).
+- **Barrido:** no agrupar; cada uno su especial (ronda 2 en la página, sección 5).
+- **Catálogo común (propuesta):** un solo tipo de datos de «especial» para héroes y enemigos (color,
+  aviso, a quién, potencia, efecto, efecto visual); en código, pocos efectos; en datos, muchos
+  especiales. Hoy van separados (`core/clases.ts` y `core/movimientos.ts`).
+- **Furia:** amarilla o negra, por decidir. **Brasas:** también el jabalí de ceniza. **Agarre:** pide
+  un buen efecto visual (R3c).
+
 ## Pendientes fuera de R1–R4 (no perder)
 
 Para luego u otros agentes:
