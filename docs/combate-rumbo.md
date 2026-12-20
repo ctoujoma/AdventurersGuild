@@ -225,6 +225,10 @@ Página: https://claude.ai/artifact/LFHD54Tst3GyroPoKB8u8E (fuente: `tools/r3-ar
 preguntas (cuántas lleva un héroe, forma, cómo se abre, mejoras, cambiar lo equipado, huecos
 «próximamente») con el árbol del guerrero de ejemplo. Después, el árbol de cada clase.
 
+- **Decidido (20 dic):** cada árbol empieza en un **nodo inicial común** (la pasiva de la clase y su
+  especial y su reacción de salida) del que salen las ramas. El **segundo especial**, al nivel 15 (el
+  máximo de hoy).
+
 ## Pendientes fuera de R1–R4 (no perder)
 
 Para luego u otros agentes:
@@ -237,6 +241,11 @@ Para luego u otros agentes:
   bastón, armas distintas** (decidido). Se craftean. Cada arma mejora las habilidades «va con» ella
   (ver R3, parte 2).
 - **Multijugador:** sin «Auto», con la pausa de objetivos. Al final.
+
+- **Veterano al nivel 10 (idea del usuario, por valorar):** hoy `VET_LEVEL = 8` (`core/balance.ts`)
+  manda en sueldo (subida ×3), caché, cuartos de veteranos y abrir expediciones (`EXPEDITION_LEVEL`);
+  el maestro, al 12. Moverlo toca la economía (`npm run auditoria`) y las partidas guardadas
+  (`core/ladder.ts`). Fuera de R3; decidir si las expediciones siguen al 8.
 
 Cabos sueltos de R1–R2:
 

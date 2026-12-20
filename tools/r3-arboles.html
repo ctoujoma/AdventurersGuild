@@ -376,6 +376,18 @@
         border-left-style: solid;
         color: var(--soft);
       }
+      .raiz {
+        grid-column: 2 / 4;
+        justify-content: center;
+        align-items: center;
+        border: 2px solid var(--acc);
+        border-radius: 8px;
+        padding: 8px;
+      }
+      .raiz .h {
+        width: 100%;
+        text-align: center;
+      }
       .leyenda {
         display: flex;
         flex-wrap: wrap;
@@ -416,8 +428,9 @@
         <section class="color">
           <h2>Ejemplo: el guerrero, con las recomendadas</h2>
           <p>
-            Dos ramas de estilo (nombres provisionales). Cada fila, el nivel al que se puede
-            equipar; la sala lo investiga para toda la clase. Las mejoras, por definir.
+            Un nodo inicial común (la pasiva de la clase y su especial y su reacción de salida) del
+            que salen dos ramas de estilo (nombres provisionales). Cada fila, el nivel al que se
+            puede equipar; la sala lo investiga para toda la clase. Las mejoras, por definir.
           </p>
           <div class="leyenda" id="leyenda"></div>
           <div class="arbol" id="arbol"></div>
@@ -450,7 +463,7 @@
               ],
               [
                 'D',
-                '1 y 1; al nivel 8 (veterano), un segundo especial',
+                '1 y 1; al nivel 15 (el máximo de hoy), un segundo especial',
                 'Empieza fácil y crece con el héroe.',
                 1,
               ],
@@ -551,8 +564,9 @@
         };
         // [nivel, rama, nombre, tipo, color]
         const A = [
-          [1, 0, 'Interponerse', 'reacción', 'rojo'],
-          [1, 1, 'Golpe brutal', 'especial', 'rojo'],
+          [1, 'r', 'Aguanta', 'pasiva', 'mejora'],
+          [1, 'r', 'Golpe brutal', 'especial', 'rojo'],
+          [1, 'r', 'Interponerse', 'reacción', 'rojo'],
           [3, 0, 'Provocar', 'especial', 'amarillo'],
           [3, 1, 'Embestida', 'especial', 'rojo'],
           [5, 0, 'Muro', 'reacción', 'azul'],
@@ -589,13 +603,22 @@
         document.getElementById('leyenda').innerHTML = Object.entries(COL)
           .map(
             ([k, c]) =>
-              `<span><i style="background:${c}"></i>${k === 'mejora' ? 'mejora / próximamente' : k}</span>`,
+              `<span><i style="background:${c}"></i>${k === 'mejora' ? 'pasiva / mejora / próximamente' : k}</span>`,
           )
           .join('');
         const niveles = [...new Set(A.map((a) => a[0]))];
         document.getElementById('arbol').innerHTML =
-          '<span></span><span class="h">Muralla (protege)</span><span class="h">Rompedor (pega)</span>' +
+          `<span class="lv">Nv 1</span><div class="cel raiz"><span class="h">Inicial (común)</span>${A.filter(
+            (a) => a[1] === 'r',
+          )
+            .map(
+              ([, , n, t, c]) =>
+                `<div class="n" style="--col:${COL[c]}">${esc(n)}<em>${t}</em></div>`,
+            )
+            .join('')}</div>` +
+          '<span></span><span class="h">↙ Muralla (protege)</span><span class="h">↘ Rompedor (pega)</span>' +
           niveles
+            .filter((lv) => lv > 1)
             .map(
               (lv) =>
                 `<span class="lv">Nv ${lv}</span>` +
