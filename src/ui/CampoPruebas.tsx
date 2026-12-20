@@ -9,6 +9,7 @@ import { BOSSES, type BossKind } from '../data/bosses';
 import { CLASS_NAMES } from '../data/labels';
 import { hasGuardian2 } from '../data/rivales';
 import { t } from '../textos';
+import { CampoEfectos } from './CampoEfectos';
 
 /**
  * El Campo de pruebas (solo con Beta; `docs/combate-rumbo.md`): una pantalla aparte, desde el
@@ -487,7 +488,13 @@ export function CampoPruebas(props: Props) {
       </nav>
       <div class="campo-cuerpo">
         <p class="tiny">{t('campo.ayuda')}</p>
-        {tab === 'pelea' ? pelea : <p>{t('campo.proximamente')}</p>}
+        {tab === 'pelea' ? (
+          pelea
+        ) : tab === 'efectos' ? (
+          <CampoEfectos />
+        ) : (
+          <p>{t('campo.proximamente')}</p>
+        )}
       </div>
     </section>
   );
