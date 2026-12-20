@@ -57,3 +57,16 @@ heroes-filtro:
   filtro:
     titulo: "Héroes por clase"
     texto: "En Héroes, encima de la lista, toca una clase para ver solo a los de esa clase (con cuántos hay). Vuelve a tocarla, o «Todos», para verlos a todos. Sale cuando tienes héroes de dos clases o más."
+almacen-vender:
+  nombre: "Vender en el almacén"
+  vender:
+    titulo: "Vender lo que sobra"
+    texto: "En el almacén, toca un tarro y vende 1, 5 o todo. Lo común se paga a 10, las hierbas y la madera buena a 25 y el cristal a 40."
+recibidor-alto:
+  nombre: "El recibidor, a dos alturas"
+  subir:
+    titulo: "El recibidor ya crece"
+    texto: "En obras, toca la casilla de encima del recibidor para subirlo a dos alturas. Lo que hubiera arriba va al cajón, y sus mejoras no se encarecen."
+  pasarela:
+    titulo: "Pasarela y balcón"
+    texto: "Dentro sigue alto hasta el techo, con una pasarela de la escalera al balcón, que da al patio sobre la puerta. Pronto, ahí se pondrán los tiradores en los asaltos."

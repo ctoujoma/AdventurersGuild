@@ -779,7 +779,7 @@ button:focus-visible {
   color: var(--text-light);
 }
 
-.btn-icon .icon rect[fill='#181425'] {
+.btn-icon .icon [fill='#181425'] {
   fill: var(--text-light);
 }
 
@@ -2068,16 +2068,11 @@ button:focus-visible {
 .qs-who .qs-sub {
   margin: 0;
 }
-.qs-repeat,
-.qs-unguard {
+.qs-repeat {
   justify-content: flex-start;
   max-width: 100%;
 }
-.qs-unguard {
-  align-self: flex-start;
-}
-.qs-repeat span,
-.qs-unguard span {
+.qs-repeat span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2196,6 +2191,10 @@ button:focus-visible {
 }
 .pick[aria-pressed='true'] .pick-guard {
   background: var(--wine);
+}
+/* «Entrenando»: la misma chapa, en verde (deja su sala para ir y la retoma al volver). */
+.pick-train {
+  background: var(--leaf);
 }
 
 /* El aviso de equipo olvidado: una línea discreta por héroe que va. */
@@ -3511,6 +3510,55 @@ button.trait[aria-pressed='true'] {
 }
 
 /* ---------- Fase 3a: habilidades de clase y moral ---------- */
+/*
+ * Las notas de la lista de héroes, en etiquetas de color (caben dos o tres). En madera, macizas
+ * como las pastillas; en cristal, borde y letra de su color sobre un velo suyo.
+ */
+.row-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  max-width: 100%;
+}
+.row-tag {
+  --bg: var(--plum);
+  --c: var(--letra-clara);
+  font-family: var(--pixel);
+  font-size: var(--t-s);
+  line-height: 1.2;
+  padding: 1px 5px;
+  white-space: nowrap;
+  color: var(--text-light);
+  background: var(--bg);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+[data-estilo='cristal'] .row-tag {
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 16%, transparent);
+  box-shadow: inset 0 0 0 1px var(--c);
+}
+.tag-request {
+  --bg: var(--aviso);
+  --c: var(--letra-aviso);
+}
+.tag-herido,
+.tag-harto {
+  --bg: var(--mal);
+  --c: var(--letra-mal);
+}
+.tag-animado {
+  --bg: var(--bien);
+  --c: var(--letra-bien);
+}
+.tag-desanimado {
+  --bg: var(--steel);
+  --c: var(--letra-info);
+}
+.tag-cansado {
+  --bg: var(--grape);
+  --c: var(--letra-uva);
+}
 .pill-request {
   background: var(--aviso);
   color: var(--ink);
@@ -6307,8 +6355,12 @@ button.crew-alert {
   background: rgba(228, 166, 114, 0.4);
   box-shadow: 0 0 0 2px var(--ink);
 }
-/* Héroes: el filtro por clase, una fila fina (se desliza si no cabe). */
+/*
+ * Héroes: el filtro por clase, una fila fina (se desliza si no cabe). `flex: none`: en el panel
+ * (columna flex) con muchos héroes, el `overflow-x` lo dejaba encoger a 0 de alto (no se veía en PC).
+ */
 .cls-filter {
+  flex: none;
   display: flex;
   gap: 4px;
   margin: 0 0 6px;
@@ -6909,6 +6961,15 @@ select.crew-free {
   .works-drawer-panel {
     width: 150px;
   }
+}
+/* Con el cajón abierto, los avisos de arriba se apartan a su derecha. */
+.stage:has(.works-drawer.is-open) .hint-toast {
+  left: 184px;
+  right: 56px;
+  width: fit-content;
+  max-width: none;
+  margin: 0 auto;
+  transform: none;
 }
 /* La sala que vuela al cajón, encogida en una tarjetita. */
 .fly-card {
@@ -7674,7 +7735,7 @@ select.crew-free {
   box-shadow: 0 0 0 2px var(--ink);
 }
 
-.alerts-ico .icon rect[fill='#181425'] {
+.alerts-ico .icon [fill='#181425'] {
   fill: var(--ink);
 }
 
@@ -10824,6 +10885,13 @@ div.item-count {
   min-width: 44px;
   font-size: var(--t-l);
 }
+.exp-rations-slider {
+  display: block;
+  width: 100%;
+  min-height: 32px;
+  margin: 2px 0 0;
+  accent-color: var(--orange);
+}
 .exp-rations-n {
   display: flex;
   align-items: center;
@@ -13003,7 +13071,60 @@ div.item-count {
 .herocard-actions.is-joined .btn {
   flex: 1 1 40%;
 }
-.ad-row {
+.mat-sell {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+}
+.mat-sell-label {
+  flex: none;
+  font-family: var(--pixel);
+  font-size: var(--t-m);
+  color: var(--text-soft);
+}
+.mat-sell .btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 3px;
+  padding-inline: 3px;
+  font-size: var(--t-m);
+}
+.mat-sell .btn .icon {
+  flex: none;
+}
+.gain-pop {
+  /* pintura: lo cobrado */
+  position: fixed;
+  z-index: 61;
+  pointer-events: none;
+  font-family: var(--pixel);
+  font-size: var(--t-xl);
+  color: var(--lemon);
+  text-shadow:
+    2px 2px 0 var(--madera-negra),
+    -1px -1px 0 var(--madera-negra),
+    1px -1px 0 var(--madera-negra),
+    -1px 1px 0 var(--madera-negra);
+}
+.mat-jar.is-sold {
+  animation: jar-sold 0.45s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+@keyframes jar-sold {
+  30% {
+    transform: scale(1.18, 0.86);
+  }
+  60% {
+    transform: scale(0.94, 1.08) translateY(-3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mat-jar.is-sold {
+    animation: none;
+  }
+}
+/* El cartel de la barra: nada de `ad-…` en las clases, que lo esconden los bloqueadores. */
+.cartel-fila {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -13012,11 +13133,11 @@ div.item-count {
   padding: 6px 8px;
   box-shadow: inset 0 0 0 1px var(--tan);
 }
-.ad-text {
+.cartel-texto {
   flex: 1;
   min-width: 0;
 }
-.ad-pick {
+.cartel-oficio {
   flex: 1;
   min-width: 140px;
   min-height: 36px;

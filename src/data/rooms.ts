@@ -62,7 +62,8 @@ export const ROOMS: Record<RoomType, RoomDef> = {
     name: t('salas.salas.recibidor.nombre'),
     desc: t('salas.salas.recibidor.desc'),
     maxW: 1,
-    maxH: 1,
+    // A dos alturas: con la pasarela de la escalera al balcón del patio (ver `pasarela.ts`).
+    maxH: 2,
     place: 'baja',
     unique: true,
     keep: true,

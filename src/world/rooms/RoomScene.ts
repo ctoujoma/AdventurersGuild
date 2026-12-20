@@ -35,6 +35,7 @@ import {
   PlaneGeometry,
   Scene,
   Vector3,
+  Texture,
   Vector4,
   WebGLRenderer,
   WebGLRenderTarget,
@@ -70,7 +71,15 @@ import { chalkPlan } from './ruina';
 import { NOTE_AT, awayGroups, awayNote, awayPaper, bedNote, cloakOf, madeBed } from './fuera';
 import { quiltRamp } from './salas/camas';
 import { towerLampY, watchtower } from './salas/torre';
-import { BLIND, CANDLE, takeWallActs, type ActId, type PoiKind, type Round } from './salas/kit';
+import {
+  BLIND,
+  CANDLE,
+  markWall,
+  takeWallActs,
+  type ActId,
+  type PoiKind,
+  type Round,
+} from './salas/kit';
 import { FLIGHT_Z, flightArt, goesRight } from './stairs';
 import { dress } from './salas/tintes';
 import {
@@ -131,12 +140,24 @@ import {
   deckEnd,
   deckTop,
   deckUnder,
+  fascia,
   galleryOf,
+  railing,
   shadeFloor,
   shadeWall,
   spiralPiece,
   type Gallery,
 } from './galeria';
+import {
+  BALC_OUT,
+  BALC_Z0,
+  BALC_Z1,
+  WALK_Z0,
+  WALK_Z1,
+  balconyEnd,
+  bracket,
+  hasWalk,
+} from './pasarela';
 import {
   FEW_LIGHTS,
   Look,
@@ -264,6 +285,20 @@ const BOTTOM_UI = 52;
 
 type Tint = readonly [number, number, number];
 
+/** Cada árbol del patio, dibujado una vez (los dos estilos; no cambia con las obras). */
+const treeArt = (t: { conifer: boolean; x: number; h: number }) =>
+  memo(`arbol:${t.conifer}:${t.x}:${t.h}`, () =>
+    t.conifer
+      ? [Prop.pine(`pino${t.x}`, t.h), pineCnc(`pino${t.x}`, t.h)]
+      : [Prop.oakTree(`roble${t.x}`, t.h), oakCnc(`roble${t.x}`, t.h)],
+  );
+/** Cada mata del patio, igual. */
+const bushArt = (seed: string) => memo(`mata:${seed}`, () => [Prop.bush(seed), bushCnc(seed)]);
+/** El corte de la fachada en dos (lo de encima del suelo y la tierra), uno por corte. */
+const cutOf = (F: { buf: PixelBuffer }, cut: number) => ({
+  top: memoOf(F.buf, 'arriba', () => F.buf.crop(0, 0, F.buf.w, cut)),
+  bottom: memoOf(F.buf, 'abajo', () => F.buf.crop(0, cut, F.buf.w, F.buf.h - cut)),
+});
 /** El suelo de un trozo de terreno (`groundTex`), hecho una vez por medida y semilla. */
 const soil = (w: number, d: number, patio: boolean, seed: string, road = patio) =>
   memo(`suelo:${w}:${d}:${patio}:${seed}:${road}`, () => groundTex(w, d, patio, seed, road));
@@ -638,6 +673,7 @@ export class RoomScene {
   /** Hace la tapa (ver `rebuild`): se llama la primera vez que hace falta. */
   private coverMake: (() => void) | null = null;
   private coverGlass: Mesh | null = null;
+  private coverIdleId: number | null = null;
   private coverAt = 0;
   private grassTick = -1;
   /** El fuego de cada forja, para avivarlo o bajarlo según haya trabajo (ver `workshop`). */
@@ -1043,7 +1079,13 @@ export class RoomScene {
    */
   prewarm(model: SceneModel): void {
     if (!model.building) return;
-    facade(roomsLayout(model.building), model.look ?? {}, model.crest);
+    // Lo caro y puro que cambia con el borrador: la fachada y su corte, y los árboles y las
+    // matas (se corren con un solar nuevo). Las salas que no cambian ya están guardadas.
+    const L = roomsLayout(model.building);
+    const F = facade(L, model.look ?? {}, model.crest);
+    cutOf(F, GROUND - F.y);
+    for (const t of yardTrees(L)) treeArt(t);
+    for (const bu of yardBushes(L)) bushArt(bu.seed);
   }
 
   setModel(model: SceneModel): void {
@@ -1851,7 +1893,47 @@ export class RoomScene {
   }
 
   /** Suelta lo que la escena tiene en la tarjeta gráfica. */
+  /**
+   * La tapa, en un rato libre y con su textura ya en la GPU: hacerla al alejar del todo congelaba
+   * el móvil un segundo. Sin la luz con ambiente no se ve nunca: se deja para cuando se pida.
+   */
+  private coverIdle(): void {
+    if (this.coverIdleId !== null || typeof requestIdleCallback !== 'function') return;
+    this.coverIdleId = requestIdleCallback(
+      () => {
+        this.coverIdleId = null;
+        this.warmPrograms();
+        if (!this.moodLight || !this.coverMake) return;
+        this.coverMake();
+        this.coverMake = null;
+        for (const m of [this.cover, this.coverGlass])
+          for (const u of Object.values(
+            (m?.material as ShaderMaterial | undefined)?.uniforms ?? {},
+          ))
+            if (u.value instanceof Texture) this.renderer.initTexture(u.value);
+      },
+      { timeout: 4000 },
+    );
+  }
+
+  /**
+   * Compila de antemano los sombreadores de lo que aún no se ve (halos de farol, la tapa...):
+   * compilarlos el día que aparecen, como al pagar obras con la cámara yendo a la sala, congelaba.
+   */
+  private warmPrograms(): void {
+    const hidden: Object3D[] = [];
+    this.scene.traverse((o) => {
+      if (!o.visible) {
+        hidden.push(o);
+        o.visible = true;
+      }
+    });
+    this.renderer.compile(this.scene, this.cam3);
+    for (const o of hidden) o.visible = false;
+  }
+
   dispose(): void {
+    if (this.coverIdleId !== null) cancelIdleCallback(this.coverIdleId);
     this.stop();
     this.look.dispose();
     this.keep.dispose();
@@ -2732,16 +2814,17 @@ export class RoomScene {
       this.coverGlass.visible = false;
       g.add(this.coverGlass);
     };
+    this.coverIdle();
     // Los trozos del corte, como el corte: los mismos mientras no cambie (y su textura también).
     this.plane(
       g,
-      memoOf(F.buf, 'arriba', () => F.buf.crop(0, 0, F.buf.w, cut)),
+      cutOf(F, cut).top,
       [at(F.x, GROUND, 0), at(fx1, GROUND, 0), at(fx1, F.y, 0), at(F.x, F.y, 0)],
       { ambient: OUTDOOR, sun: 1 },
     );
     this.plane(
       g,
-      memoOf(F.buf, 'abajo', () => F.buf.crop(0, cut, F.buf.w, F.buf.h - cut)),
+      cutOf(F, cut).bottom,
       [at(F.x, fy1, 0), at(fx1, fy1, 0), at(fx1, GROUND, 0), at(F.x, GROUND, 0)],
       { ambient: EARTH, sun: 0 },
     );
@@ -3056,14 +3139,26 @@ export class RoomScene {
       ? backWall(dress(plain, job.tint ? { [plain.id]: job.tint } : {}), r.w, r.h, this.salonLook())
       : null;
     if (fresh) takeWindows();
-    const back = backWall(room, r.w, r.h, this.salonLook());
     // La galería del salón de dos alturas: su sombra en la pared y en el suelo de debajo.
     const gal = galleryOf(room, r.w);
-    if (gal) shadeWall(back, gal, r.h);
+    // La pared del fondo, con sus ventanas y lo tocable que pinta: igual mientras la sala sea
+    // igual (al abrir obras casi todas lo son). La que se está pintando, nueva: el pintado
+    // escribe en su textura.
+    const wall = () => {
+      const buf = backWall(room, r.w, r.h, this.salonLook());
+      if (gal) shadeWall(buf, gal, r.h);
+      return { buf, panes: takeWindows(), acts: takeWallActs() };
+    };
+    const made = job
+      ? wall()
+      : memo(`pared:${JSON.stringify(room)}:${r.w}:${r.h}:${this.lookKey(room)}`, wall);
+    const back = made.buf;
+    takeWallActs();
+    for (const a of made.acts) markWall(a);
     this.boxes.set(room.id, { r, back, ambient, sun, room });
     // La luz que entra por cada ventana: un foco del color del día un poco por delante de la
     // pared, a la altura del alféizar (solo se enciende con luz con ambiente y de día).
-    const panes = takeWindows();
+    const panes = made.panes;
     if (room.floor >= 0)
       for (const p of panes) {
         const at = new Vector3(
@@ -3142,8 +3237,12 @@ export class RoomScene {
           y1: r.y + (a.y + a.h) * ty,
           z: DEPTH,
         });
-    const ground = floorTex(room, theme, r.w, seed);
-    if (gal) shadeFloor(ground, gal);
+    // El suelo, como la pared: el mismo mientras la sala sea igual.
+    const ground = memo(`suelo-sala:${JSON.stringify(room)}:${theme}:${r.w}`, () => {
+      const f = floorTex(room, theme, r.w, seed);
+      if (gal) shadeFloor(f, gal);
+      return f;
+    });
     this.box(rect, theme, ambient, sun, seed, {
       back,
       floorTex: ground,
@@ -3201,7 +3300,11 @@ export class RoomScene {
     const zone = this.zoneOf(rect);
     const floor3 = GROUND - (r.y + r.h);
     const ceil3 = GROUND - r.y;
-    for (const th of furnish(room, r.w, this.salonLook())) {
+    // Los muebles, como la pared: los mismos mientras la sala sea igual (se leen, no se pintan).
+    const things = memo(`muebles:${JSON.stringify(room)}:${r.w}:${this.lookKey(room)}`, () =>
+      furnish(room, r.w, this.salonLook()),
+    );
+    for (const th of things) {
       const k = scaleAt(th.z);
       const h = th.img.h / k;
       const x = r.x + th.x;
@@ -3254,6 +3357,7 @@ export class RoomScene {
         this.shafts.push({ x, y0: GROUND - bottom - h, y1: GROUND - bottom, z: th.z });
     }
     if (gal) this.gallery(gal, r, ambient, sun);
+    if (hasWalk(room)) this.walkway(r, ambient, sun);
     if (ruin) {
       // El plano en tiza de lo que tendrá al repararla, en la pared del fondo.
       const plan = chalkPlan(
@@ -3377,6 +3481,23 @@ export class RoomScene {
     };
   }
 
+  /**
+   * Lo del aspecto que cambia el dibujo de una sala (para las claves de la caché): el oro de la
+   * cámara solo al tesoro, las materias solo al almacén y el equipo suelto solo a la sala donde
+   * se guarda. Con todo, al pagar unas obras (baja el oro) se repintaban y subían todas las salas.
+   */
+  private lookKey(room: Room): string {
+    const { vault, mats, gear, gearRoom, ...rest } = this.salonLook();
+    const mine = gearRoom === room.id;
+    return JSON.stringify({
+      ...rest,
+      vault: room.type === 'tesoro' ? vault : 0,
+      mats: room.type === 'almacen' ? mats : 0,
+      gear: mine ? gear : 0,
+      mine,
+    });
+  }
+
   /** Zona que alumbran los focos de un hueco: su interior y media pared de cada lado. */
   private zoneOf(rect: Rect): [number, number, number, number] {
     return [
@@ -3495,12 +3616,15 @@ export class RoomScene {
     // Ventanas a la calle en los muros de los lados: cada planta que da al aire y no tiene la
     // puerta de la calle o la del jardín (ni en las salas sin ventanas).
     const blind = !!o.room && (BLIND.has(o.room.type) || o.room.type === 'torre');
+    // El recibidor de dos alturas: arriba a la izquierda, la puerta del balcón (no ventana).
+    const balc = o.room && hasWalk(o.room) && o.sides.left[1] === 'aire' ? [1] : [];
     const wins = (side: 'left' | 'right') =>
       blind
         ? []
         : o.sides[side].flatMap((x, i) =>
             x !== 'aire' ||
-            (i === 0 && ((side === 'left' && o.door !== undefined) || !!o.garden?.[side]))
+            (i === 0 && ((side === 'left' && o.door !== undefined) || !!o.garden?.[side])) ||
+            (side === 'left' && balc.includes(i))
               ? []
               : [i],
           );
@@ -3519,6 +3643,7 @@ export class RoomScene {
         o.door,
         room,
         winL,
+        balc,
       ] as const;
       return keep([...args], () => sideTex(...args));
     };
@@ -3613,11 +3738,12 @@ export class RoomScene {
         const bottom = floorY(f) + (i === 0 && o.hang?.[side] ? SLAB : 0);
         const street = !doorDone && i === 0;
         if (street) doorDone = true;
+        const toBalc = side === 'left' && balc.includes(i);
         const hasWin = (side === 'left' ? winL : winR).includes(i);
         const args = [
           themeOf(f),
           bottom - top,
-          street || (i === 0 && !!o.garden?.[side]),
+          street || toBalc || (i === 0 && !!o.garden?.[side]),
           `${seed}f${side}${i}`,
           street ? o.door : 1,
           this.model?.look?.walls,
@@ -3640,6 +3766,7 @@ export class RoomScene {
             [at(x, bottom, D), at(x, bottom, 0), at(x, top, 0), at(x, top, D)],
             outdoor,
           );
+          if (toBalc) this.balcony(g, x, bottom);
         } else {
           const x = rect.x + rect.w + WALL;
           this.plane(
@@ -3722,11 +3849,7 @@ export class RoomScene {
       const n0 = classic.children.length;
       const n1 = mood.children.length;
       // Cada árbol, dibujado una vez (no cambia con las obras).
-      const [a, b] = memo(`arbol:${t.conifer}:${t.x}:${t.h}`, () =>
-        t.conifer
-          ? [Prop.pine(`pino${t.x}`, t.h), pineCnc(`pino${t.x}`, t.h)]
-          : [Prop.oakTree(`roble${t.x}`, t.h), oakCnc(`roble${t.x}`, t.h)],
-      );
+      const [a, b] = treeArt(t);
       both(a, b, t.x, t.depth);
       // Los árboles se mecen con el viento (ver `stepWind`): los altos, más.
       for (const m of [...classic.children.slice(n0), ...mood.children.slice(n1)]) {
@@ -3736,7 +3859,7 @@ export class RoomScene {
     }
     this.plantGrass(L, classic, mood);
     for (const bu of yardBushes(L)) {
-      const [a, b] = memo(`mata:${bu.seed}`, () => [Prop.bush(bu.seed), bushCnc(bu.seed)]);
+      const [a, b] = bushArt(bu.seed);
       both(a, b, bu.x, bu.depth);
     }
     for (let i = 0; i < Math.min(2, y.patio); i++) put(dummy(), px + 110 + i * 30, 40 + i * 16);
@@ -5029,6 +5152,110 @@ export class RoomScene {
           this.pins.push({ mesh, x: 0, y: 0, k, wx: 0, wy: 0, axis });
       });
     }
+  }
+
+  /**
+   * El suelo de la pasarela del recibidor de dos alturas (ver `pasarela.ts`), en 3D: por encima
+   * y por debajo, de pared a pared (sus extremos dan a las puertas de los lados).
+   */
+  private walkway(r: Rect, ambient: Tint, sun: number): void {
+    const x0 = r.x;
+    const x1 = r.x + r.w;
+    const top = r.y + r.h - PITCH;
+    const under = top + DECK;
+    const rows = Math.round((WALK_Z1 - WALK_Z0) / 2);
+    const w = Math.round(r.w);
+    const shade = [ambient[0] * 0.5, ambient[1] * 0.5, ambient[2] * 0.5] as const;
+    this.plane(
+      this.world,
+      memo(`pasarela:${w}:${rows}`, () => deckTop(w, rows)),
+      [at(x0, top, WALK_Z0), at(x1, top, WALK_Z0), at(x1, top, WALK_Z1), at(x0, top, WALK_Z1)],
+      { ambient, sun, dither: 0 },
+    );
+    this.plane(
+      this.world,
+      memo(`pasarela-bajo:${w}:${rows}`, () => deckUnder(w, rows)),
+      [
+        at(x0, under, WALK_Z1),
+        at(x1, under, WALK_Z1),
+        at(x1, under, WALK_Z0),
+        at(x0, under, WALK_Z0),
+      ],
+      { ambient: shade, sun: sun * 0.4, dither: 0 },
+    );
+  }
+
+  /**
+   * El balcón del recibidor de dos alturas, fuera, delante de su puerta (en el muro de la
+   * izquierda, a la altura de la planta de arriba): el suelo, que vuela sobre el patio, su canto,
+   * la barandilla (delante y en la punta) y las ménsulas que lo sujetan contra el muro (`xw`). `yb`: su suelo.
+   */
+  private balcony(g: Group, xw: number, yb: number): void {
+    const xa = xw - BALC_OUT;
+    const under = yb + DECK;
+    const rows = Math.round((BALC_Z1 - BALC_Z0) / 2);
+    const o = { ambient: OUTDOOR, sun: 1, dither: 0 };
+    this.plane(
+      g,
+      memo(`balcon:${rows}`, () => deckTop(BALC_OUT, rows)),
+      [at(xa, yb, BALC_Z0), at(xw, yb, BALC_Z0), at(xw, yb, BALC_Z1), at(xa, yb, BALC_Z1)],
+      o,
+    );
+    this.plane(
+      g,
+      memo(`balcon-bajo:${rows}`, () => deckUnder(BALC_OUT, rows)),
+      [
+        at(xa, under, BALC_Z1),
+        at(xw, under, BALC_Z1),
+        at(xw, under, BALC_Z0),
+        at(xa, under, BALC_Z0),
+      ],
+      {
+        ...o,
+        ambient: [OUTDOOR[0] * 0.55, OUTDOOR[1] * 0.55, OUTDOOR[2] * 0.55] as const,
+        sun: 0.4,
+      },
+    );
+    this.plane(
+      g,
+      memo(`balcon-punta:${rows}`, () => deckEnd(rows, DECK)),
+      [at(xa, under, BALC_Z1), at(xa, under, BALC_Z0), at(xa, yb, BALC_Z0), at(xa, yb, BALC_Z1)],
+      o,
+    );
+    // La barandilla del extremo, a lo largo del fondo (con sus huecos: se ve el patio).
+    const end = memo(`balcon-baranda:${BALC_Z1 - BALC_Z0}`, () => balconyEnd(BALC_Z1 - BALC_Z0));
+    const rh = end.h;
+    this.plane(
+      g,
+      end,
+      [
+        at(xa, yb, BALC_Z1),
+        at(xa, yb, BALC_Z0),
+        at(xa, yb - rh, BALC_Z0),
+        at(xa, yb - rh, BALC_Z1),
+      ],
+      { ...o, side: DoubleSide },
+    );
+    const mid = (xa + xw) / 2;
+    const kf = scaleAt(BALC_Z0);
+    const fa = memo(`balcon-canto`, () => fascia(Math.round(BALC_OUT * kf), Math.round(DECK * kf)));
+    this.figure(g, fa, mid, under + 3 / kf, BALC_Z0, OUTDOOR, 1, { mat: 'madera' });
+    // Las barandillas de los lados: la de delante y la de detrás (contra el fondo del patio).
+    for (const z of [BALC_Z0 + 1, BALC_Z1 - 1]) {
+      const n = Math.round(BALC_OUT * scaleAt(z));
+      this.figure(
+        g,
+        memo(`balcon-baranda:${n}`, () => railing(n)),
+        mid,
+        yb,
+        z,
+        OUTDOOR,
+        1,
+      );
+    }
+    const br = memo('balcon-mensula', bracket);
+    for (const z of [BALC_Z0 + 2, BALC_Z1 - 2])
+      this.figure(g, br, xw - br.w / 2 / scaleAt(z), under + br.h / scaleAt(z), z, OUTDOOR, 1);
   }
 
   private plane(
@@ -6415,10 +6642,11 @@ export class RoomScene {
       const y = Math.round(r.y - camera.py);
       const w = Math.round(r.w);
       const h = Math.round(r.h);
-      // La sala sube de abajo arriba: lo que falta, en sombra.
+      // La sala sube de abajo arriba: lo que falta, en sombra (que entra poco a poco: de golpe y
+      // con la cámara encima, la pantalla se quedaba a oscuras).
       const up = Math.min(1, k / 0.85);
       const rest = Math.round(h * (1 - up));
-      ctx.globalAlpha = 0.7;
+      ctx.globalAlpha = 0.5 * Math.min(1, k / 0.1);
       ctx.fillStyle = P.black;
       ctx.fillRect(x, y, w, rest);
       // El andamio: postes y tablones de madera, que se van al final.

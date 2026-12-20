@@ -6,7 +6,6 @@
  * que deja ver al grupo en la escena; en el móvil, una hoja abajo que deja ver algo de la escena.
  */
 import type { HeroLook, HeroMarks } from '../art/heroes/look';
-import { generateLook } from '../art/heroes/look';
 import { XP, XP_PER_LEVEL } from '../core/balance';
 import type { FightEvent, FightUnit } from '../core/fight';
 import type { BossFight, GameState, Report } from '../core/model';
@@ -14,6 +13,7 @@ import { CLASS_NAMES } from '../data/labels';
 import { clock, foesLeft, lesson, standout, tallyFight } from './fightLog';
 import { Portrait } from './Portrait';
 import { t, tx } from '../textos';
+import { fighterLook } from './view';
 
 type Tone = 'bien' | 'aviso' | 'mal' | 'oro' | 'raro';
 
@@ -109,7 +109,7 @@ export function resultOf(x: Input): ResultData {
       id: h.id,
       name: h.name.split(' ')[0]!,
       sub: CLASS_NAMES[h.cls][h.sex],
-      look: generateLook(h.seed, h.cls, h.sex),
+      look: fighterLook(game, h),
       marks: { eyepatch: h.eyepatch, scar: h.scar, gear: h.gear },
       dealt: mine.dealt,
       healed: mine.healed,

@@ -587,6 +587,14 @@ describe('expediciones: bloque 5 (rumbos, tiempo, pociones y la carta)', () => {
     expect(['wait', 'camp']).toContain(m.mode);
   });
 
+  it('el que se une por el camino anda con ellos en el visor', () => {
+    const s = out('invitado-visor');
+    const e = s.expeditions![0]!;
+    expect(marchNow(s, e).crew.some((c) => c.id === 'guest1')).toBe(false);
+    e.guest = { ...s.heroes[1]!, id: 'guest1', name: 'Invitado' };
+    expect(marchNow(s, e).crew.at(-1)?.id).toBe('guest1');
+  });
+
   it('de noche, en el campamento, solo pasan cosas de campamento', () => {
     let s = ready('noche-campamento');
     s.expBest = { bosque: 5 };

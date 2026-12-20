@@ -422,11 +422,11 @@ function AdRow({ game, onAd }: { game: GameState; onAd: (trade: Trade | null) =>
   const ad = game.ad;
   if (!ad && !order.length) return null;
   return (
-    <div class="ad-row" {...help(t('trabajadores.anuncio.ayuda'))}>
+    <div class="cartel-fila" {...help(t('trabajadores.anuncio.ayuda'))}>
       <Icon name="pergamino" size={14} />
       {ad ? (
         <>
-          <span class="ad-text">
+          <span class="cartel-texto">
             {t('trabajadores.anuncio.puesto', { oficio: tradeName(ad.trade, true), dia: ad.day })}
           </span>
           <button
@@ -441,7 +441,7 @@ function AdRow({ game, onAd }: { game: GameState; onAd: (trade: Trade | null) =>
       ) : (
         <>
           <select
-            class="ad-pick"
+            class="cartel-oficio"
             aria-label={t('trabajadores.anuncio.elegir')}
             value={pick}
             onChange={(e) => setPick((e.target as HTMLSelectElement).value as Trade | '')}

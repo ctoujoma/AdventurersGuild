@@ -40,6 +40,7 @@ import {
   GARDEN_W,
   MAX_UP,
   MAX_CANDIDATES,
+  MAT_PRICE,
   RAISE_AMOUNT,
   RAISE_CHANCE,
   RAISE_MORALE,
@@ -221,6 +222,7 @@ import {
 import { RECIPE_IDS, type RecipeId } from '../data/recipes';
 import { placeMsg } from '../data/places';
 import type { Trade } from '../data/workers';
+import { matOf, type Material } from './materials';
 import { brawlChance, noisyBeds, visitorList, visitorsOf } from './salon';
 import {
   addSeeker,
@@ -326,6 +328,8 @@ export type Action =
   /** Varias obras seguidas (las del modo plano): se hacen todas o ninguna. */
   | { type: 'works'; steps: Action[] }
   | { type: 'sell'; itemId: string }
+  /** Vender materiales del almacén (a `MAT_PRICE` cada uno). */
+  | { type: 'sellMats'; mat: Material; n: number }
   | { type: 'read'; reportId: string }
   /** Marca leído todo el correo. */
   | { type: 'readAll' }
@@ -894,6 +898,16 @@ function reduceAction(state: GameState, action: Action): GameState {
       if (s.short) s.gold += priceOf(it);
       else earn(s, priceOf(it));
       s.inventory = s.inventory.filter((i) => i.id !== it.id);
+      return s;
+    }
+    case 'sellMats': {
+      const n = Math.min(Math.floor(action.n), matOf(state, action.mat));
+      if (n <= 0) return state;
+      const s = structuredClone(state);
+      s.mats = { ...s.mats, [action.mat]: matOf(s, action.mat) - n };
+      const oro = n * MAT_PRICE[action.mat];
+      if (s.short) s.gold += oro;
+      else earn(s, oro);
       return s;
     }
     case 'read': {
@@ -2176,6 +2190,9 @@ export function endDay(state: GameState, away = false): GameState {
       // De guardia no se duerme: no descansa y va perdiendo moral (hay que ir rotando).
       const was = h.morale;
       h.morale = Math.max(Math.min(was, GUARD_FLOOR), was - GUARD_DROP);
+    } else if (h.guard) {
+      // Con el juego cerrado (o en el tutorial), de guardia ni se agota ni descansa: se queda
+      // como estaba (antes descansaba como los demás y volvía arriba del todo).
     } else if (strain && (h.idle ?? 0) > BORED_AFTER) {
       // Muchos días sin salir de aventura: se aburre.
       if (h.idle === BORED_AFTER + 1) bored.push(h.name);

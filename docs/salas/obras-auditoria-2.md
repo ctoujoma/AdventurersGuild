@@ -64,8 +64,8 @@ Lo que se hace en el modo obras en cada cambio del borrador (y al cambiar de fil
    la pila).
 
 No se puede medir aquí la GPU de un móvil de verdad: falta saber en qué aparato lo notan (y si es
-tirón al tocar o va lento todo el rato). Propongo un contador de fps/ms en `#debug` para que los
-probadores lo digan con cifras.
+tirón al tocar o va lento todo el rato). Para eso está el medidor (Ajustes › Modo prueba ›
+rendimiento), que desde el 20 dic dice también el tirón más largo de los últimos 5 s.
 
 ## 2. Propuesta
 
@@ -181,8 +181,9 @@ balcón, y el arte de la hoja (miniaturas sacadas de la escena, icono o ilustrac
     Cocina y bodega únicas: comprobar antes con `npm run sim` que una de 3 huecos da para el final.
     Partidas con dos cocinas o dos bodegas: se respetan (no se tira nada); solo no se construyen más.
 12. **Recibidor con balcón:** en la tanda de combate; apuntado en
-    [`../encargos/combate.md`](../encargos/combate.md) (F5). En obras, solo dejarlo crecer hacia
-    arriba cuando llegue.
+    [`../encargos/combate.md`](../encargos/combate.md) (F5). **Hecho en obras (20 dic):** crece a
+    dos alturas con una pasarela de la escalera a la puerta del balcón, y el balcón por fuera, sobre
+    el patio (elegido entre bocetos: el balcón de la C y, dentro, solo la pasarela).
 13. **Arte de la hoja:** miniaturas sacadas de la escena (una por sala, a nivel 1, generadas con
     la herramienta de capturas), con nombre, precio y «Única» / «Tienes N» / lo que aporta.
 
@@ -318,8 +319,8 @@ recorrido en el navegador (tutorial entero en móvil, guía, tallas).
 
 - [x] **Tirón al abrir obras con borrador:** la fachada del borrador se precalienta en un rato
   libre (`RoomScene.prewarm`, desde `App`). Medido con la CPU 6× más lenta: de ~1,4 s a ~0,9–1 s el
-  primer fotograma. **Pendiente:** lo que queda es repintar `roomBox`/patio y subir texturas al
-  cambiar el edificio; pide un `rebuild` por partes (solo lo que cambia), no un parche.
+  primer fotograma. Lo que quedaba (repintar `roomBox`/patio al
+  cambiar el edificio), hecho con caché por sala: ver «Rendimiento, segunda parte» abajo.
 - [x] **Catálogo:** las únicas ya puestas salen en gris con «Ya la tienes» (al final de su
   pestaña; Comida: despensa, cocina y bodega; Talleres: los cuatro). Cada miniatura lleva el icono
   de su sala en un cuadradito arriba a la izquierda.
@@ -339,8 +340,48 @@ recorrido en el navegador (tutorial entero en móvil, guía, tallas).
 
 ### Pendiente para al acabar todo (pedido del usuario, 19 dic)
 
-- **Jardín:** revisar su construcción y personalización. Sus decoraciones (`GARDEN_PIECES`), con
-  miniatura sobre fondo sólido, como las salas; y ver cómo quitar las que ya están puestas.
-- **¿Animaciones en la guía?** En vez de capturas fijas, bucles cortos solo para los gestos
-  (arrastrar al cajón, arrastrar una tarjeta, pulsación larga). Pendiente de decidir; ver la
-  recomendación en la conversación del PR #373.
+Orden (usuario, 20 dic): rendimiento → jardín → detalles menores → animaciones de la guía.
+
+- [x] **Jardín** (20 dic). Las piezas y el claustro, con miniatura en la tira (`ui/miniJardin.ts`:
+  su dibujo de la escena sobre césped liso, lo bajo al doble; se hace al vuelo y se guarda). Quitar
+  ya se podía, pero escondido (elegir la misma pieza y tocar su hueco): ahora hay una tarjeta
+  «Quitar» (si hay algo puesto) que marca solo lo puesto, piezas y la planta de arriba del claustro.
+  Las piezas siguen gratis.
+- **¿Animaciones en la guía?** Aplazado (usuario, 20 dic): apuntado como mejora de futuro en
+  [`futuro.md`](../futuro.md) § 2.
+- [x] **Rendimiento, segunda parte** (20 dic). Medido al abrir obras con borrador (CPU 6×, 3
+  pasadas): `setModel` de ~430–460 ms a ~250–285; la tarea más larga de ~440–650 a ~340–440; lo
+  que pasa del fotograma normal, de ~660–1340 ms a ~140–470. Cómo:
+  - La pared del fondo (con sus ventanas y lo tocable), el suelo y los muebles de cada sala, en
+    caché por sala (`memo` con la sala entera y el aspecto del salón en la clave): al abrir obras
+    y en cada obra solo se repintan las salas que cambian. La que se está pintando, fuera (el
+    pintado escribe en su textura).
+  - El precalentado del borrador hace también el corte de la fachada, los árboles y las matas
+    (se corren con un solar nuevo).
+  - Iconos: un `<path>` por color en vez de un `<rect>` por píxel (miles de nodos menos en toda
+    la interfaz; pintar la hoja de obras, de ~60 a ~40 ms sin frenar).
+  - Lo que queda en `rebuild` es crear los objetos de three.js (~50 ms sin frenar); hacerlo por
+    partes pide que cada sala tenga su grupo y sus materiales propios: no compensa por ahora.
+- [x] **Vista desde fuera** (usuario, 20 dic): alejar del todo congelaba ~1 s la primera vez, al
+  pintar la pared de fuera (`outsideFace`, ~140 ms aquí sin frenar). Ahora se hace en un rato
+  libre tras montar la escena (`coverIdle`), con su textura ya subida: el primer fotograma de
+  fuera pasa de ~164 ms a ~21.
+- [x] **Detalles vistos al probar:** la tarjeta que vuela al cajón sale ya de donde se soltó la
+  sala; el menú de sala que no cabe ni encima ni debajo va a un lado de la sala o, si tampoco,
+  dentro de ella (nunca sobre la barra); con el cajón abierto, los avisos de arriba se centran en
+  el hueco entre el cajón y los botones de la derecha.
+- [x] **Pagar obras** (usuario, 20 dic: «la pantalla se queda a oscuras, se congela y luego
+  aparece la sala construyéndose»). Medido aquí (sin GPU): el fotograma de pagar, de ~650 ms a
+  ~380. Cómo:
+  - La escena va con la partida en el mismo render (`shownGame` en `App.tsx`): antes, al pagar,
+    se rehacía el edificio dos veces, la primera con el de antes de las obras. Ahora el
+    borrador que se veía es ya el edificio pagado y no se rehace nada.
+  - Texturas pequeñas compartidas por contenido (`Look.byContent`): umbrales, jambas, hojas de
+    puerta y figuras ya no se suben de nuevo en cada reconstrucción (de ~420 subidas a ~37).
+  - La clave de la caché por sala solo lleva del aspecto del salón lo que esa sala pinta
+    (`lookKey`): el oro del tesoro cambia al pagar y repintaba todas las salas.
+  - Los sombreadores de lo que aún no se ve (halos de farol...) se compilan en un rato libre
+    (`warmPrograms`): uno se compilaba al pagar, con la cámara yendo a la sala.
+  - El velo del andamio entra poco a poco y es más claro (0.5 en vez de 0.7 de golpe).
+- [x] **Barandillas de detrás** en el balcón del recibidor y en la pasarela de dentro (esta, en el
+  borde de las tablas: la pasarela va suelta, lejos de la pared del fondo).

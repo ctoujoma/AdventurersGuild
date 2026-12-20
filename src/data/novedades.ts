@@ -9,6 +9,9 @@ import anuncio from '../assets/novedades/detalles-anuncio.jpg';
 import entreno from '../assets/novedades/detalles-entreno.jpg';
 import equipo from '../assets/novedades/detalles-equipo.jpg';
 import filtro from '../assets/novedades/heroes-filtro.jpg';
+import vender from '../assets/novedades/almacen-vender.jpg';
+import subir from '../assets/novedades/recibidor-subir.jpg';
+import pasarela from '../assets/novedades/recibidor-pasarela.jpg';
 
 export interface NewsSlide {
   card: GuideCard;
@@ -59,5 +62,11 @@ export const NEWS_DECKS: Record<string, NewsDeck> = {
   },
   'heroes-filtro': {
     slides: [own(filtro, 'filtro')],
+  },
+  'almacen-vender': {
+    slides: [own(vender, 'vender')],
+  },
+  'recibidor-alto': {
+    slides: [own(subir, 'subir'), own(pasarela, 'pasarela')],
   },
 };

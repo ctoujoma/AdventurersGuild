@@ -315,6 +315,8 @@ export function App() {
   /** Llevando a alguien con el dedo: qué pasaría si se suelta ahí. */
   const [dragTip, setDragTip] = useState<{ text: string; ok: boolean; at: Point } | null>(null);
   const lastDrop = useRef<Drop | null>(null);
+  // Dónde se soltó la sala que se guarda en el cajón (para que vuele desde ahí).
+  const stashDrop = useRef<{ x: number; y: number } | null>(null);
   const [focusFac, setFocusFac] = useState<keyof Facilities | null>(null);
   /** U1: el gremio abierto en sus salas (la hoja de dentro, con «← El gremio»). */
   const [gremioSalas, setGremioSalas] = useState(false);
@@ -715,8 +717,11 @@ export function App() {
     },
     fly: (rooms) => {
       const s = scene.current;
+      // Soltada a mano en el cajón, sale de donde se soltó (la cámara ya se habrá movido).
+      const drop = stashDrop.current;
+      stashDrop.current = null;
       for (const r of rooms) {
-        const at = s?.roomOnScreen(r.id);
+        const at = drop ? { x: drop.x - 44, y: drop.y - 36, w: 88, h: 72 } : s?.roomOnScreen(r.id);
         if (at) flyToStash(at, ROOMS[r.type].name, MINI[r.type]);
       }
     },
@@ -746,11 +751,17 @@ export function App() {
     const id = requestIdleCallback(run, { timeout: 5000 });
     return () => cancelIdleCallback(id);
   }, [game.worksDraft, works.planning]);
-  // Con el menú de Héroes abierto, se resaltan todos en la taberna para verlos bien.
-  const spotHeroes = panel === 'heroes';
+  // Con el menú de Héroes abierto, se resaltan todos en la taberna para verlos bien; con una sala
+  // elegida (su tarjeta o su ficha), los suyos.
+  const spotHeroes: boolean | string =
+    panel === 'heroes' ||
+    (!works.planning && ((!panel && cardRoom) || (panel === 'sala' && roomId) || false));
+  // Sin amanecer ni pagos en curso, la escena va con la partida ya (no un render después, que al
+  // pagar obras rehacía el edificio dos veces: primero con el de antes).
+  const shownGame = !dawnOpen && !paying && !passing ? game : sceneGame;
   const model = useMemo(
-    () => sceneModel(draft ?? sceneGame, spotHeroes),
-    [sceneGame, draft, spotHeroes],
+    () => sceneModel(draft ?? shownGame, spotHeroes),
+    [shownGame, draft, spotHeroes],
   );
   useEffect(() => {
     const s = scene.current;
@@ -1951,8 +1962,11 @@ export function App() {
             works.cancelPick();
             // Soltada sobre el cajón, se guarda; en otro sitio sin casilla, vuelve a la suya.
             const box = at && document.elementFromPoint(at.x, at.y)?.closest('.works-to-stash');
-            if (box && pick?.kind === 'move') works.work({ type: 'stash', id: pick.id });
-            else if (at) toast(t('pantallas.app.ahi_no_cabe_sueltala'));
+            if (box && pick?.kind === 'move') {
+              stashDrop.current = at;
+              works.work({ type: 'stash', id: pick.id });
+              stashDrop.current = null;
+            } else if (at) toast(t('pantallas.app.ahi_no_cabe_sueltala'));
           }}
           onDrop={(id, room) => {
             setDragTip(null);
@@ -2870,6 +2884,9 @@ export function App() {
         )}
         {news && (
           <NewsSlides
+            // Uno nuevo por aviso: si quedan varios por ver, el siguiente empieza en su primera
+            // diapositiva (con la del anterior, más allá de las suyas, se rompía y no se cerraba).
+            key={news}
             id={news}
             onClose={(guide) => {
               audio.play('close');

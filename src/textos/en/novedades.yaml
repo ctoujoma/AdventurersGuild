@@ -57,3 +57,16 @@ heroes-filtro:
   filtro:
     titulo: "Heroes by class"
     texto: "In Heroes, above the list, tap a class to see only those of that class (with how many there are). Tap it again, or «All», to see everyone. It shows up when you have heroes of two classes or more."
+almacen-vender:
+  nombre: "Selling at the storehouse"
+  vender:
+    titulo: "Sell what you don't need"
+    texto: "In the storehouse, tap a jar and sell 1, 5 or all of it. Common stuff pays 10, herbs and good wood 25, and crystal 40."
+recibidor-alto:
+  nombre: "A two-storey entrance hall"
+  subir:
+    titulo: "The entrance hall can grow"
+    texto: "In building mode, tap the slot above the entrance hall to raise it to two storeys. Whatever was up there goes to the drawer, and its upgrades don't cost more."
+  pasarela:
+    titulo: "Walkway and balcony"
+    texto: "Inside it stays open to the roof, with a walkway from the stairs to the balcony, which looks over the yard above the door. Soon, archers will stand there during raids."

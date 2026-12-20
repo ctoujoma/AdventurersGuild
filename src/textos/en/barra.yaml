@@ -175,6 +175,8 @@ worksbar:
   cambia_la_sala: "Change the room from its card, or tap another."
   salas: "Rooms"
   cajon: "Drawer"
+  quitar_del_jardin: "Remove"
+  quitar_del_jardin_ayuda: "Remove a garden piece or the top floor of the cloister: tap what you want to remove (it's free)."
   sueltala_en_el_cajon: "Drop it here to store it"
   cajon_vacio: "Empty. Rooms you take out (or that get pushed aside) wait here until you place them again."
   abrir_el_cajon: "Open the drawer"
@@ -287,6 +289,9 @@ strangercard:
   vuelve_en_cama_dias: "Comes back bedridden for {veil_bed} days, dispirited ({veil_days} days with morale cap −{veil_cap}) and with a permanent trait:"
   que_se_vaya: "Send him away"
 mats:
+  vender: "Sell"
+  vender_n: "Sell {n}: {oro} coins"
+  vender_todo: "Sell all ({n}): {oro} coins"
   materiales: "Materials"
   parte_de: "What this storeroom holds: the {n} of them share out the house's stock. The total is in the chest."
   sin_almacen_caben_de: "Without a storeroom, {mat_loose} of each fit, in a corner."

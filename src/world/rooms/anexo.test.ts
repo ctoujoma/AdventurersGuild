@@ -163,6 +163,26 @@ describe('el jardín en el modo obras', () => {
     expect(free().some((t) => /Quitar/.test(t.label))).toBe(true);
   });
 
+  it('quitar: solo marca lo que hay puesto, y lo quita', () => {
+    let s = yard();
+    const off = () => targetsFor(s, { kind: 'garden', piece: 'quitar' });
+    expect(off()).toHaveLength(0);
+    s = apply(s, targetsFor(s, { kind: 'garden', piece: 'banco' })[2]!);
+    s = apply(
+      s,
+      targetsFor(s, { kind: 'garden', piece: 'claustro' }).find((t) => !t.blocked)!,
+    );
+    expect(off()).toHaveLength(2);
+    for (const tg of off()) expect(tg.blocked).toBeUndefined();
+    s = apply(
+      s,
+      off().find((t) => /banco/i.test(t.label))!,
+    );
+    expect(s.custom?.garden?.slots).toEqual([null, null, null]);
+    s = apply(s, off()[0]!);
+    expect(off()).toHaveLength(0);
+  });
+
   it('el núcleo no deja plantas raras en el claustro', () => {
     const s = yard();
     const bad = reduce(s, { type: 'gardenLook', patch: { cloister: { edificio: -1 } } });

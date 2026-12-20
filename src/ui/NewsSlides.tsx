@@ -18,8 +18,10 @@ interface Props {
  */
 export function NewsSlides({ id, onClose }: Props) {
   const deck = NEWS_DECKS[id];
-  const [i, setI] = useState(0);
+  const [at, setI] = useState(0);
   if (!deck) return null;
+  // Nunca más allá de las suyas (si el aviso cambia con la ventana abierta).
+  const i = Math.min(at, deck.slides.length - 1);
   const s = deck.slides[i]!;
   const last = i === deck.slides.length - 1;
   const go = (n: number) => setI(Math.max(0, Math.min(deck.slides.length - 1, n)));

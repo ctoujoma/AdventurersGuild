@@ -179,6 +179,8 @@ worksbar:
   cambia_la_sala: "Cambia la sala con su tarjeta, o toca otra."
   salas: "Salas"
   cajon: "Cajón"
+  quitar_del_jardin: "Quitar"
+  quitar_del_jardin_ayuda: "Quita una pieza del jardín o la planta de arriba del claustro: toca lo que quieres quitar (es gratis)."
   sueltala_en_el_cajon: "Suéltala aquí para guardarla"
   cajon_vacio: "Vacío. Las salas que saques (o que se aparten al ampliar) esperan aquí hasta volver a ponerlas."
   abrir_el_cajon: "Abrir el cajón"
@@ -292,6 +294,9 @@ strangercard:
   vuelve_en_cama_dias: "Vuelve en cama {veil_bed} días, sin ánimo ({veil_days} días con la moral −{veil_cap} de tope) y con un rasgo para siempre:"
   que_se_vaya: "Que se vaya"
 mats:
+  vender: "Vender"
+  vender_n: "Vender {n}: {oro} monedas"
+  vender_todo: "Vender todos ({n}): {oro} monedas"
   materiales: "Materiales"
   # En la ficha de un almacén, cuando hay varios.
   parte_de: "Lo que guarda este almacén: entre los {n} se reparten lo de la casa. El total, en el arcón."

@@ -4,12 +4,12 @@ import type { BossFight, GameState } from '../core/model';
 import { ESCRITORIO, type Encuadre, encuadre } from '../world/visor/encuadre';
 import { Visor } from '../world/visor/escena';
 import { WIN_AFTER, fightSpan } from '../world/visor/gente';
-import { generateLook } from '../art/heroes/look';
 import { replayNow } from './expedition';
 import { fightFacts } from './fightFacts';
 import { Icon } from './icons';
 import { Portrait } from './Portrait';
 import { t, tx } from '../textos';
+import { fighterLook } from './view';
 
 interface Props {
   game: GameState;
@@ -134,7 +134,7 @@ export function ExpFightReplayViejo({ game, fight: f, onClose }: Props) {
                 {f.heroes.map((h) => (
                   <li key={h.id} class={`is-${h.fate}`}>
                     <Portrait
-                      look={generateLook(h.seed, h.cls, h.sex)}
+                      look={fighterLook(game, h)}
                       marks={{
                         eyepatch: h.eyepatch,
                         scar: h.scar,

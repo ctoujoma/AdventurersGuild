@@ -71,7 +71,11 @@ const grutaDe = (f: BossFight | undefined): boolean => !!f?.exp?.gruta && isBeta
 
 /** Lo que pinta el visor ahora. */
 export function marchNow(s: GameState, e: Expedition): MarchNow {
-  const heroes = e.heroIds.map((id) => s.heroes.find((h) => h.id === id)).filter((h) => !!h);
+  // El que se ha unido por el camino (`e.guest`) anda con ellos, al final de la fila.
+  const heroes = [
+    ...e.heroIds.map((id) => s.heroes.find((h) => h.id === id)).filter((h) => !!h),
+    ...(e.guest ? [e.guest] : []),
+  ];
   const crew = fightRoster(heroes);
   for (const c of crew) {
     const h = heroes.find((x) => x.id === c.id);

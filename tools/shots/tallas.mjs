@@ -173,7 +173,13 @@ for (const size of SIZES) {
     const id = (t) => s.building.rooms.find((r) => r.type === t).id;
     s.mode = 'libre';
     s.gold = 100;
-    s.seenNews = ['obras-cajon'];
+    s.seenNews = [
+      'obras-cajon',
+      'obras-lateral',
+      'gremio-detalles',
+      'heroes-filtro',
+      'almacen-vender',
+    ];
     s.worksDraft = [{ type: 'buyPlot' }, { type: 'extend', id: id('salon'), dir: 'right' }];
     g.set(s);
   });

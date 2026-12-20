@@ -24,7 +24,7 @@ import { dawnIn, span } from './when';
 import { t, tx } from '../textos';
 import { SheetGrip } from './SheetGrip';
 import { SheetBar } from './SheetBar';
-import { guardNote, HeroPick, pickRank, Unguard } from './HeroPick';
+import { guardNote, HeroPick, pickRank } from './HeroPick';
 
 interface Props {
   game: GameState;
@@ -311,7 +311,6 @@ export function QuestSheet({ game, quest: q, onClose, from, onCloseAll, onSend }
               );
             })}
           </div>
-          <Unguard heroes={ranked} sel={sel} onToggle={toggle} />
         </div>
         {(warn || guardNote_ || sewNote) && (
           <p class="qs-warn" role="status">

@@ -516,9 +516,10 @@ describe('hay que salir de aventura', () => {
     expect(after(endDay(n), h.id).morale).toBe(GUARD_FLOOR);
     // La guardia no cuenta para el aburrimiento.
     expect(after(n, h.id).idle ?? 0).toBe(0);
-    // Con el juego cerrado, no se agota.
+    // Con el juego cerrado, ni se agota ni descansa: se queda como estaba (antes volvía arriba).
     const shut = endDay({ ...s, heroes: s.heroes.map((x) => ({ ...x, morale: 50 })) }, true);
-    expect(after(shut, h.id).morale).toBeGreaterThanOrEqual(50);
+    expect(after(shut, h.id).morale).toBe(50);
+    expect(after(endDay(shut, true), h.id).morale).toBe(50);
   });
 
   it('una semana sin salir: se aburre y la moral baja hasta un suelo', () => {
