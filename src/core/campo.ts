@@ -72,6 +72,15 @@ export const PRUEBA_LEJOS = 6;
 const SERIE: ClassId[] = ['guerrero', 'mago', 'clerigo', 'picaro'];
 
 /** Un héroe a otro nivel: su atributo principal sube (o baja) lo mismo, como al subir de nivel. */
+/**
+ * Los héroes de serie y los montados a mano, sin rasgos: el de su clase, tal cual (un cobarde al
+ * azar iba y venía en cada golpe). Los del guardado llevan los suyos.
+ */
+function sinRasgos(h: Hero): Hero {
+  h.traits = [];
+  return h;
+}
+
 function aNivel(h: Hero, lvl: number): void {
   const n = Math.max(1, Math.min(LEVEL_MAX, lvl));
   const a = MAIN_ATTR[h.cls];
@@ -90,7 +99,7 @@ export function grupoPrueba(s: GameState | null, lvl: number | null): Hero[] {
   const rng = new Rng('campo-de-pruebas');
   const base = vivos.length
     ? [...vivos].sort((a, b) => b.lvl - a.lvl).slice(0, 4)
-    : SERIE.map((cls, i) => generateHero(rng, `prueba-${i}`, { rank: 0, tab: 1, cls }));
+    : SERIE.map((cls, i) => sinRasgos(generateHero(rng, `prueba-${i}`, { rank: 0, tab: 1, cls })));
   return base.map((h) => {
     const c: Hero = structuredClone(h);
     c.status = 'ok';
@@ -105,7 +114,7 @@ export function grupoPrueba(s: GameState | null, lvl: number | null): Hero[] {
 export function grupoMano(mano: readonly HeroeMano[]): Hero[] {
   const rng = new Rng('campo-a-mano');
   return mano.slice(0, 4).map((m, i) => {
-    const h = generateHero(rng, `mano-${i}`, { rank: 0, tab: 1, cls: m.cls });
+    const h = sinRasgos(generateHero(rng, `mano-${i}`, { rank: 0, tab: 1, cls: m.cls }));
     aNivel(h, m.lvl);
     const kit = {
       ...(m.ataque ? { ataque: m.ataque } : {}),
