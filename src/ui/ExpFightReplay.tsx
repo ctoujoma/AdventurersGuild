@@ -12,7 +12,7 @@ import { FightCrew, crewCard, type CrewCard } from './FightCrew';
 import { FightControls, FoeBar, type FoeChip } from './FightHud';
 import { FightResult, reportOf, resultOf } from './FightResult';
 import { timelineOf, unitsAt, type Timeline } from './fightTimeline';
-import { Impact, type BlowKind } from './impact';
+import { Impact, bandas, type BlowKind } from './impact';
 import { FIGHT_WIDE, useMedia } from './useWide';
 import { aumentoQueCabe, pxCtx, sigueHueco } from './lienzo';
 import { nombreDe, recorteCara } from './jefeVisor';
@@ -40,6 +40,8 @@ type Phase = 'fight' | 'banner' | 'result';
 export function ExpFightReplay({ game, fight: f, onClose }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const stage = useRef<HTMLDivElement>(null);
+  /** Las bandas negras de la cámara lenta del golpe final. */
+  const franjas = useRef<HTMLDivElement>(null);
   const [run, setRun] = useState(0);
   const [phase, setPhase] = useState<Phase>('fight');
   const [speed, setSpeed] = useState(1);
@@ -214,6 +216,7 @@ export function ExpFightReplay({ game, fight: f, onClose }: Props) {
           ? `translate(${sh.x.toFixed(1)}px, ${sh.y.toFixed(1)}px) scale(${z.toFixed(3)})`
           : '';
       if (css !== shown) c.style.transform = shown = css;
+      bandas(franjas.current, impact);
       const tick = Math.floor(time * 12);
       if (tick === last) return;
       last = tick;
@@ -299,6 +302,7 @@ export function ExpFightReplay({ game, fight: f, onClose }: Props) {
       </FoeBar>
       <div class="fight-stage" ref={stage}>
         <canvas ref={canvas} class="fight-canvas pixel" role="img" aria-label={foeName} />
+        <div class="fight-bandas" ref={franjas} aria-hidden="true" />
         {phase === 'banner' && (
           <p class={`fight-banner ${f.won ? 'is-won' : 'is-lost'}`} role="status">
             {f.won ? t('expediciones.repeticion.ganan') : t('expediciones.repeticion.pierden')}

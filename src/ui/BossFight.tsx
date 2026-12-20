@@ -34,7 +34,7 @@ import { Icon } from './icons';
 import { FightResult, reportOf, resultOf } from './FightResult';
 import { actsOf, autoNow, byStep, phaseView } from './intenciones';
 import { aCola, type ActView } from './intenciones';
-import { Impact, type BlowKind } from './impact';
+import { Impact, bandas, type BlowKind } from './impact';
 import { FIGHT_WIDE, useMedia } from './useWide';
 import { ORDEN_DURA, ordenPrimerGolpe, ordenTexto } from './fichaCombate';
 import { artesExp, atrasDe, bossNow, dollOf, nombreDe, recorteCara } from './jefeVisor';
@@ -199,6 +199,8 @@ function soundOf(e: CombatEvent, isHero: (id: string) => boolean): [Sfx, number]
 export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const stage = useRef<HTMLDivElement>(null);
+  /** Las bandas negras de la cámara lenta del golpe final. */
+  const franjas = useRef<HTMLDivElement>(null);
   const skipRef = useRef(() => {});
   const combatRef = useRef<CombatRun | null>(null);
   /** La escena: el visor, los muñecos de cada unidad y el aumento del lienzo. */
@@ -565,6 +567,7 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
           ? `translate(${camNow.x.toFixed(1)}px, ${camNow.y.toFixed(1)}px) scale(${camNow.z.toFixed(3)})`
           : '';
       if (css !== shown) c.style.transform = shown = css;
+      bandas(franjas.current, impact);
       const v = sceneRef.current.visor;
       if (v) {
         const script = guion?.script ?? stub!;
@@ -1013,6 +1016,7 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
             {banner}
           </p>
         )}
+        <div class="fight-bandas" ref={franjas} aria-hidden="true" />
         {slow && playing && !colocando && phase === 'fight' && (
           <>
             <span class="fight-slow" aria-hidden="true" />
