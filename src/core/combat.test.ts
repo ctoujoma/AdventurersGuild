@@ -3,6 +3,7 @@ import {
   Combat,
   MAX_TIME,
   STEP,
+  VIDA,
   heroUnit,
   questFoes,
   runCombat,
@@ -110,7 +111,7 @@ describe('la pelea contra un jefe', () => {
         const down = c.events.find((e) => e.kind === 'down' && e.to === id);
         const u = c.unit(id)!;
         expect(down && down.kind === 'down' && down.over).toBe(u.over);
-        expect(r.over![id]).toBeCloseTo(u.over! / u.max, 2);
+        expect(r.over![id]).toBeCloseTo((u.over! * VIDA) / u.max, 2);
       }
       expect(Object.keys(r.over!).sort()).toEqual([...r.downed].sort());
     }

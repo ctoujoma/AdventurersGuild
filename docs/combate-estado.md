@@ -209,3 +209,4 @@ Estados: pendiente · en marcha · PR abierto · fusionado · parado (con nota).
 - Decidido con el usuario el rumbo nuevo (autobattler con momentos clave): [`combate-rumbo.md`](combate-rumbo.md), con lo acordado, la medida de los jefes y el plan R1–R4.
 - R1 (limpieza) en la rama `claude/gifted-mayer-eempkm`: el cuerpo a cuerpo se acerca y se queda (el cobarde sigue yendo y volviendo), formación automática, fuera intenciones con antelación, notas que paran, «Qué para qué» y la formación a mano; la pausa, solo con más de un enemigo.
 - Queda de R1 para después: estilos sin uso de lo quitado (`styles.css`) y la telegrafía del asalto (`world/rooms/raid.ts`), que se rehace en R3.
+- R1 fusionado (PR #372). R2, primer paso: reloj de la pelea ×1,6 y vida ×1,8 (curas al mismo peso); `npm run ritmo` mide cuánto dura cada pelea. Detalle en [`combate-rumbo.md`](combate-rumbo.md).

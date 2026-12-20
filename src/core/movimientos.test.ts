@@ -5,7 +5,15 @@ import { allRivals } from '../data/rivales';
 import { t } from '../textos';
 import { assaultSetup, banditType, isLeader } from './assault';
 import { Fight, alive, type FightEvent, type FightUnit } from './fight';
-import { Combat, foeUnits, heroUnit, packUnits, setupCombat, type CombatSetup } from './combat';
+import {
+  Combat,
+  foeUnits,
+  heroUnit,
+  packUnits,
+  RITMO,
+  setupCombat,
+  type CombatSetup,
+} from './combat';
 import { newGame } from './game';
 import { setBeta } from './motor/beta';
 import { MOVES, intentName, type MoveId } from './movimientos';
@@ -134,7 +142,7 @@ describe('las peleas con fichas (solo con Beta)', () => {
           c.tick();
         }
         if (c.result) break;
-        expect(c.t - at).toBeCloseTo(MOVES.carga.warn, 0);
+        expect(c.t - at).toBeCloseTo(MOVES.carga.warn * RITMO, 0);
         expect(foe.intent).toBeUndefined();
       }
     }
