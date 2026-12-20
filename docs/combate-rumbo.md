@@ -133,6 +133,12 @@ Página: https://claude.ai/artifact/RwSEUhNxz61nQVcoBxifwB (fuente: `tools/r3-re
    el golpe normal, p. ej. pesadas > cortas > mágicas > pesadas; o espada > hacha > lanza > espada). Los
    colores no cambian.
 
+### Parte 2: el pool (borrador, en revisión)
+
+Página: https://claude.ai/artifact/EMJogTvf1yebmci16Lp5sp (fuente: `tools/r3-pool.html`). 25 especiales y
+25 reacciones de héroe, por color y clase (de 4 a 6 de cada cosa por clase), con su aviso, su extra y el
+arma con la que irían. Se aprueba carta a carta. Después: los especiales de los enemigos por color.
+
 - **Curas de los héroes (para el pool):** especiales amarillos (a uno o a todos) o el extra de una
   reacción.
 - **Catálogo de efectos (propuesta, R3c):** por color, una firma común (su luz, sus partículas, su
