@@ -1,0 +1,1065 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>R3 pool de habilidades</title>
+    <meta
+      name="claude:search"
+      content="Borrador del catálogo de habilidades de combate de un juego de gremio de aventureros: especiales y reacciones por color y por clase. Cada carta se aprueba, se cambia con una nota o se quita, y las respuestas se copian. Estilo pixelado con cielo de atardecer."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Alegreya+Sans:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#f6f1e7, #16131f);
+        --ink: light-dark(#1d1a26, #f1ece2);
+        --soft: light-dark(#5d566b, #b8b0c6);
+        --card: light-dark(#fffdf8, #221e2e);
+        --line: light-dark(#ddd3c2, #3a3448);
+        --acc: #f5a623;
+        --sky1: #3b2f63;
+        --sky2: #c9789a;
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          17px/1.5 'Alegreya Sans',
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      h1,
+      h2 {
+        font-family: Silkscreen, monospace;
+        font-weight: 400;
+        line-height: 1.1;
+        margin: 0;
+      }
+      .band {
+        padding: clamp(22px, 4vw, 48px) max(5vw, 16px);
+      }
+      .wrap {
+        max-width: 1180px;
+        margin: 0 auto;
+      }
+      header {
+        background: linear-gradient(180deg, var(--sky1), var(--sky2));
+        color: #fff;
+      }
+      header h1 {
+        font-size: clamp(26px, 4vw, 42px);
+      }
+      header p {
+        max-width: 70ch;
+        margin: 0.6em 0 0;
+        color: #f3e9f2;
+      }
+      .mesa {
+        margin-top: 18px;
+        background: #2a2340;
+        border-radius: 6px;
+        padding: 14px;
+        overflow-x: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        min-width: 560px;
+        color: #f1ece2;
+        font-size: 15px;
+      }
+      th,
+      td {
+        padding: 6px 8px;
+        text-align: center;
+        border-bottom: 1px solid #3d355a;
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+      }
+      td i {
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        border-radius: 2px;
+        margin-right: 6px;
+        vertical-align: -1px;
+      }
+      .filtros {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 14px;
+      }
+      .filtros button {
+        background: rgba(0, 0, 0, 0.28);
+        color: #fff;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        border-radius: 5px;
+        padding: 8px 12px;
+        font:
+          15px 'Alegreya Sans',
+          sans-serif;
+        cursor: pointer;
+        min-height: 44px;
+      }
+      .filtros button[aria-pressed='true'] {
+        background: var(--acc);
+        color: #1d1a26;
+        border-color: var(--acc);
+      }
+      .color {
+        margin-top: 28px;
+      }
+      .color h2 {
+        font-size: 20px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .color h2 i {
+        width: 18px;
+        height: 18px;
+        border-radius: 3px;
+        display: inline-block;
+      }
+      .color > p {
+        margin: 0.4em 0 0;
+        color: var(--soft);
+      }
+      .cols {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+        gap: 14px;
+        margin-top: 12px;
+      }
+      .cols h3 {
+        font:
+          700 15px 'Alegreya Sans',
+          sans-serif;
+        margin: 0 0 6px;
+        color: var(--soft);
+      }
+      .c {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-left: 5px solid var(--col);
+        border-radius: 6px;
+        padding: 12px 14px;
+        margin-bottom: 10px;
+      }
+      .c b {
+        font-size: 18px;
+      }
+      .c .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 4px 0 6px;
+      }
+      .c .meta span {
+        font-size: 14px;
+        background: light-dark(#efe7d8, #2e2840);
+        border-radius: 4px;
+        padding: 1px 7px;
+      }
+      .c p {
+        margin: 0.2em 0;
+        font-size: 16px;
+      }
+      .c .x {
+        color: var(--soft);
+      }
+      .c .x strong {
+        color: var(--ink);
+      }
+      .acc {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 8px;
+      }
+      .acc button {
+        border: 1px solid var(--line);
+        background: transparent;
+        color: inherit;
+        border-radius: 5px;
+        padding: 6px 12px;
+        font:
+          15px 'Alegreya Sans',
+          sans-serif;
+        cursor: pointer;
+        min-height: 44px;
+      }
+      .acc button[aria-pressed='true'][data-v='ok'] {
+        background: #3fae5a;
+        color: #fff;
+        border-color: #3fae5a;
+      }
+      .acc button[aria-pressed='true'][data-v='cambia'] {
+        background: var(--acc);
+        color: #1d1a26;
+        border-color: var(--acc);
+      }
+      .acc button[aria-pressed='true'][data-v='fuera'] {
+        background: #e0443a;
+        color: #fff;
+        border-color: #e0443a;
+      }
+      textarea {
+        width: 100%;
+        font:
+          16px/1.4 'Alegreya Sans',
+          sans-serif;
+        padding: 8px;
+        border-radius: 6px;
+        border: 1px solid var(--line);
+        background: var(--bg);
+        color: var(--ink);
+        margin-top: 8px;
+        min-height: 44px;
+      }
+      .hide {
+        display: none;
+      }
+      button:focus-visible,
+      textarea:focus-visible {
+        outline: 3px solid var(--acc);
+        outline-offset: 2px;
+      }
+      .nota {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 14px 16px;
+        margin-top: 18px;
+      }
+      .nota li {
+        margin: 0.2em 0;
+      }
+      .out {
+        position: sticky;
+        bottom: 0;
+        background: var(--card);
+        border-top: 2px solid var(--acc);
+        padding: 12px max(5vw, 16px);
+      }
+      .out .wrap {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .out button {
+        background: var(--acc);
+        color: #1d1a26;
+        border: 0;
+        border-radius: 6px;
+        padding: 12px 18px;
+        font:
+          700 16px 'Alegreya Sans',
+          sans-serif;
+        cursor: pointer;
+        min-height: 44px;
+      }
+      #estado {
+        color: var(--soft);
+        font-size: 15px;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="band">
+      <div class="wrap">
+        <h1>R3 · Pool de habilidades (borrador)</h1>
+        <p>
+          Parte 2: especiales y reacciones de los héroes, por color. En total, 25 especiales y 25
+          reacciones; cada clase, de 4 a 6 de cada cosa, para repartir luego en sus árboles. Marca
+          cada carta: vale, cambiar (con nota) o fuera, y copia las respuestas al final.
+        </p>
+        <div class="mesa" id="mesa"></div>
+        <div class="filtros" id="filtros"></div>
+      </div>
+    </header>
+
+    <main class="band">
+      <div class="wrap">
+        <div class="nota">
+          <b>Criterios del borrador</b>
+          <ul>
+            <li>
+              <b>El color es lo que más pesa del especial</b>: un golpe que además envenena un poco
+              es rojo; una hoja cuyo daño es el veneno, verde.
+            </li>
+            <li>
+              <b>Aviso</b> (regla 6): rápido 1,5 s, medio 2 s, lento 3 s. Cuanto más lento, más
+              fuerte.
+            </li>
+            <li>
+              <b>Reacción</b>: para siempre un especial de su color; lo que la distingue es su
+              <b>extra</b>.
+            </li>
+            <li><b>Va con</b>: el arma que encajaría, sin efecto hasta el rework de armas.</li>
+            <li>
+              Aprovecha nombres que ya existen en el juego donde encajan (Escudazo, Puñalada, Bola
+              de fuego, Curar…). Las cifras, después.
+            </li>
+          </ul>
+        </div>
+        <div id="lista"></div>
+      </div>
+    </main>
+
+    <div class="out">
+      <div class="wrap">
+        <span id="estado"></span>
+        <button id="copiar" type="button">Copiar respuestas</button>
+      </div>
+    </div>
+
+    <script>
+      {
+        const COL = {
+          rojo: {
+            c: '#e0443a',
+            n: 'Rojo',
+            d: 'Golpe a uno, cuerpo a cuerpo. Se bloquea o se interpone alguien.',
+          },
+          naranja: {
+            c: '#f08a24',
+            n: 'Naranja',
+            d: 'A uno, a distancia: tiros y proyectiles. Se esquiva o se cubre.',
+          },
+          azul: { c: '#3d8bf2', n: 'Azul', d: 'A varios a la vez. Se protege al grupo.' },
+          verde: {
+            c: '#3fae5a',
+            n: 'Verde',
+            d: 'Daño que dura: veneno, sangrado, quemadura. Se limpia.',
+          },
+          morado: {
+            c: '#8e4fd6',
+            n: 'Morado',
+            d: 'Te inmoviliza: agarre, aturdir, raíces, hielo, maldición. Se suelta.',
+          },
+          amarillo: {
+            c: '#e8c21c',
+            n: 'Amarillo',
+            d: 'Hacia los suyos: curar, proteger, enfurecerse, invocar. Se interrumpe.',
+          },
+        };
+        const CL = {
+          guerrero: 'Guerrero',
+          picaro: 'Pícaro',
+          mago: 'Mago',
+          clerigo: 'Clérigo',
+          explorador: 'Explorador',
+        };
+        // t: e especial, r reacción. a: aviso (solo especiales). x: extra (solo reacciones). v: va con. ya: existe hoy.
+        const P = [
+          {
+            id: 'escudazo',
+            t: 'e',
+            col: 'rojo',
+            cl: 'guerrero',
+            n: 'Escudazo',
+            a: 'rápido',
+            v: 'escudo',
+            ya: 1,
+            h: 'Golpe con el escudo que aturde un instante.',
+          },
+          {
+            id: 'golpe_brutal',
+            t: 'e',
+            col: 'rojo',
+            cl: 'guerrero',
+            n: 'Golpe brutal',
+            a: 'lento',
+            v: 'arma pesada',
+            h: 'Un golpe enorme a uno; tarda en llegar y pega como pocos.',
+          },
+          {
+            id: 'punalada',
+            t: 'e',
+            col: 'rojo',
+            cl: 'picaro',
+            n: 'Puñalada',
+            a: 'rápido',
+            v: 'puñal',
+            ya: 1,
+            h: 'Golpe certero: crítico seguro si el blanco está pegando a otro.',
+          },
+          {
+            id: 'castigo',
+            t: 'e',
+            col: 'rojo',
+            cl: 'clerigo',
+            n: 'Castigo',
+            a: 'medio',
+            v: 'maza',
+            ya: 1,
+            h: 'Golpe sagrado a uno; pega más a no muertos y a los que se curan.',
+          },
+
+          {
+            id: 'disparo_apuntado',
+            t: 'e',
+            col: 'naranja',
+            cl: 'explorador',
+            n: 'Disparo apuntado',
+            a: 'medio',
+            v: 'arco',
+            h: 'Un tiro al punto débil: mucho daño a uno, a cualquier distancia.',
+          },
+          {
+            id: 'rayo',
+            t: 'e',
+            col: 'naranja',
+            cl: 'mago',
+            n: 'Rayo',
+            a: 'rápido',
+            v: 'bastón',
+            ya: 1,
+            h: 'Un rayo a uno que salta a otro si lo tumba.',
+          },
+          {
+            id: 'cuchillo',
+            t: 'e',
+            col: 'naranja',
+            cl: 'picaro',
+            n: 'Cuchillo arrojadizo',
+            a: 'rápido',
+            v: 'puñal',
+            h: 'Lanza un cuchillo al de más atrás (los de lejos y los que curan).',
+          },
+          {
+            id: 'lanza_luz',
+            t: 'e',
+            col: 'naranja',
+            cl: 'clerigo',
+            n: 'Lanza de luz',
+            a: 'medio',
+            v: 'báculo',
+            h: 'Un haz de luz a uno de lejos; si es un no muerto, lo ciega un momento.',
+          },
+
+          {
+            id: 'tajo',
+            t: 'e',
+            col: 'azul',
+            cl: 'guerrero',
+            n: 'Tajo amplio',
+            a: 'medio',
+            v: 'espada o hacha',
+            ya: 1,
+            h: 'Un barrido a todos los que tiene delante.',
+          },
+          {
+            id: 'bola',
+            t: 'e',
+            col: 'azul',
+            cl: 'mago',
+            n: 'Bola de fuego',
+            a: 'lento',
+            v: 'bastón',
+            ya: 1,
+            h: 'Explota entre los enemigos: daño a todos y rompe barreras.',
+          },
+          {
+            id: 'lluvia',
+            t: 'e',
+            col: 'azul',
+            cl: 'explorador',
+            n: 'Lluvia de flechas',
+            a: 'lento',
+            v: 'arco',
+            ya: 1,
+            h: 'Flechas sobre todos los enemigos, poco a cada uno.',
+          },
+          {
+            id: 'luz_sagrada',
+            t: 'e',
+            col: 'azul',
+            cl: 'clerigo',
+            n: 'Luz sagrada',
+            a: 'medio',
+            v: 'báculo',
+            h: 'Un destello a todos: poco daño y deslumbra (fallan más un rato).',
+          },
+
+          {
+            id: 'hoja_veneno',
+            t: 'e',
+            col: 'verde',
+            cl: 'picaro',
+            n: 'Hoja envenenada',
+            a: 'rápido',
+            v: 'puñal',
+            ya: 1,
+            h: 'Un corte que envenena: el daño llega poco a poco.',
+          },
+          {
+            id: 'flecha_fuego',
+            t: 'e',
+            col: 'verde',
+            cl: 'explorador',
+            n: 'Flecha incendiaria',
+            a: 'medio',
+            v: 'arco',
+            h: 'Prende al blanco: quema unos segundos.',
+          },
+          {
+            id: 'desgarro',
+            t: 'e',
+            col: 'verde',
+            cl: 'guerrero',
+            n: 'Desgarro',
+            a: 'medio',
+            v: 'hacha',
+            h: 'Un corte profundo que sangra; más si el blanco se mueve.',
+          },
+          {
+            id: 'plaga',
+            t: 'e',
+            col: 'verde',
+            cl: 'mago',
+            n: 'Nube tóxica',
+            a: 'lento',
+            v: 'bastón',
+            h: 'Una nube que envenena a los que están juntos.',
+          },
+
+          {
+            id: 'trampa',
+            t: 'e',
+            col: 'morado',
+            cl: 'explorador',
+            n: 'Trampa',
+            a: 'medio',
+            v: '—',
+            ya: 1,
+            h: 'Una trampa a los pies del blanco: lo atrapa unos segundos.',
+          },
+          {
+            id: 'golpe_bajo',
+            t: 'e',
+            col: 'morado',
+            cl: 'picaro',
+            n: 'Golpe bajo',
+            a: 'rápido',
+            v: 'puñal',
+            ya: 1,
+            h: 'Lo derriba: no ataca un momento y recibe más.',
+          },
+          {
+            id: 'escarcha',
+            t: 'e',
+            col: 'morado',
+            cl: 'mago',
+            n: 'Escarcha',
+            a: 'medio',
+            v: 'bastón',
+            h: 'Lo congela: quieto un rato; un golpe fuerte lo rompe antes.',
+          },
+          {
+            id: 'atadura',
+            t: 'e',
+            col: 'morado',
+            cl: 'clerigo',
+            n: 'Atadura sagrada',
+            a: 'lento',
+            v: 'báculo',
+            h: 'Cadenas de luz: inmoviliza a un enemigo fuerte un buen rato.',
+          },
+
+          {
+            id: 'curar',
+            t: 'e',
+            col: 'amarillo',
+            cl: 'clerigo',
+            n: 'Curar',
+            a: 'medio',
+            v: 'báculo',
+            ya: 1,
+            h: 'Cura mucho al aliado más herido.',
+          },
+          {
+            id: 'bendicion',
+            t: 'e',
+            col: 'amarillo',
+            cl: 'clerigo',
+            n: 'Bendición',
+            a: 'lento',
+            v: 'báculo',
+            ya: 1,
+            h: 'Cura un poco a todo el grupo y le da algo de defensa.',
+          },
+          {
+            id: 'provocar',
+            t: 'e',
+            col: 'amarillo',
+            cl: 'guerrero',
+            n: 'Provocar',
+            a: 'rápido',
+            v: 'escudo',
+            ya: 1,
+            h: 'Atrae los golpes hacia sí unos segundos y aguanta más.',
+          },
+          {
+            id: 'barrera',
+            t: 'e',
+            col: 'amarillo',
+            cl: 'mago',
+            n: 'Barrera',
+            a: 'medio',
+            v: 'bastón',
+            ya: 1,
+            h: 'Un escudo mágico al aliado que más lo necesita.',
+          },
+          {
+            id: 'grito',
+            t: 'e',
+            col: 'amarillo',
+            cl: 'explorador',
+            n: 'Silbido de caza',
+            a: 'rápido',
+            v: '—',
+            h: 'Señala una presa: todo el grupo le pega más un rato.',
+          },
+
+          {
+            id: 'interponerse',
+            t: 'r',
+            col: 'rojo',
+            cl: 'guerrero',
+            n: 'Interponerse',
+            v: 'escudo',
+            ya: 1,
+            h: 'Se pone delante del golpe.',
+            x: 'Devuelve parte del daño al que pegó.',
+          },
+          {
+            id: 'esquivar',
+            t: 'r',
+            col: 'rojo',
+            cl: 'picaro',
+            n: 'Esquivar',
+            ya: 1,
+            h: 'Se aparta del golpe.',
+            x: 'Contraataque crítico inmediato.',
+          },
+          {
+            id: 'escudo_fe',
+            t: 'r',
+            col: 'rojo',
+            cl: 'clerigo',
+            n: 'Escudo de fe',
+            v: 'escudo',
+            ya: 1,
+            h: 'Un escudo de luz para el golpe.',
+            x: 'Cura un poco al que iba a recibirlo.',
+          },
+          {
+            id: 'paso_atras',
+            t: 'r',
+            col: 'rojo',
+            cl: 'explorador',
+            n: 'Paso atrás',
+            h: 'Retrocede a tiempo.',
+            x: 'Su siguiente disparo es crítico.',
+          },
+
+          {
+            id: 'desviar',
+            t: 'r',
+            col: 'naranja',
+            cl: 'guerrero',
+            n: 'Desviar',
+            v: 'escudo',
+            h: 'Para el proyectil con el escudo.',
+            x: 'Se lleva también el siguiente tiro de ese enemigo.',
+          },
+          {
+            id: 'rodar',
+            t: 'r',
+            col: 'naranja',
+            cl: 'explorador',
+            n: 'Rodar',
+            ya: 1,
+            h: 'Rueda fuera del tiro.',
+            x: 'Recarga de golpe la mitad de su especial.',
+          },
+          {
+            id: 'parpadeo',
+            t: 'r',
+            col: 'naranja',
+            cl: 'mago',
+            n: 'Parpadeo',
+            v: 'bastón',
+            ya: 1,
+            h: 'Desaparece y reaparece a un paso.',
+            x: 'El tiro sigue de largo y da a otro enemigo.',
+          },
+          {
+            id: 'al_vuelo',
+            t: 'r',
+            col: 'naranja',
+            cl: 'picaro',
+            n: 'Atrapar al vuelo',
+            v: 'puñal',
+            h: 'Coge el cuchillo o la flecha en el aire.',
+            x: 'Se lo devuelve al que lo lanzó.',
+          },
+
+          {
+            id: 'muro',
+            t: 'r',
+            col: 'azul',
+            cl: 'guerrero',
+            n: 'Muro',
+            v: 'escudo',
+            ya: 1,
+            h: 'Planta el escudo delante del grupo.',
+            x: 'Provoca: el siguiente golpe del enemigo va a él.',
+          },
+          {
+            id: 'escudo_arcano',
+            t: 'r',
+            col: 'azul',
+            cl: 'mago',
+            n: 'Escudo arcano',
+            v: 'bastón',
+            ya: 1,
+            h: 'Una cúpula sobre el grupo.',
+            x: 'Lo que absorbe recarga su especial.',
+          },
+          {
+            id: 'egida',
+            t: 'r',
+            col: 'azul',
+            cl: 'clerigo',
+            n: 'Égida',
+            ya: 1,
+            h: 'Una luz que cubre a todos.',
+            x: 'Cura un poco a todo el grupo.',
+          },
+          {
+            id: 'cuerpo_tierra',
+            t: 'r',
+            col: 'azul',
+            cl: 'explorador',
+            n: '¡Cuerpo a tierra!',
+            h: 'Avisa a tiempo: todos se agachan.',
+            x: 'El grupo esquiva más un rato.',
+          },
+
+          {
+            id: 'purificar',
+            t: 'r',
+            col: 'verde',
+            cl: 'clerigo',
+            n: 'Purificar',
+            ya: 1,
+            h: 'Limpia el veneno, el fuego o la sangre.',
+            x: 'Además cura lo que había hecho.',
+          },
+          {
+            id: 'antidoto',
+            t: 'r',
+            col: 'verde',
+            cl: 'picaro',
+            n: 'Antídoto',
+            ya: 1,
+            h: 'Un frasco a tiempo.',
+            x: 'Inmune a lo verde un rato.',
+          },
+          {
+            id: 'hierbas',
+            t: 'r',
+            col: 'verde',
+            cl: 'explorador',
+            n: 'Hierbas',
+            ya: 1,
+            h: 'Un emplasto del monte.',
+            x: 'Regenera vida unos segundos.',
+          },
+          {
+            id: 'sudor_frio',
+            t: 'r',
+            col: 'verde',
+            cl: 'guerrero',
+            n: 'Aguantar',
+            h: 'Se lo sacude a fuerza de aguante.',
+            x: 'Se enfurece: pega más un rato.',
+          },
+
+          {
+            id: 'romper',
+            t: 'r',
+            col: 'morado',
+            cl: 'guerrero',
+            n: 'Romper ataduras',
+            h: 'Se suelta a la fuerza.',
+            x: 'Aturde al que lo agarraba.',
+          },
+          {
+            id: 'contrahechizo',
+            t: 'r',
+            col: 'morado',
+            cl: 'mago',
+            n: 'Contrahechizo',
+            v: 'bastón',
+            ya: 1,
+            h: 'Deshace el hechizo o el hielo.',
+            x: 'Se lo devuelve al que lo lanzó.',
+          },
+          {
+            id: 'escapista',
+            t: 'r',
+            col: 'morado',
+            cl: 'picaro',
+            n: 'Escapista',
+            h: 'Se escurre del agarre o la trampa.',
+            x: 'Queda oculto un momento: no le pegan.',
+          },
+          {
+            id: 'liberar',
+            t: 'r',
+            col: 'morado',
+            cl: 'clerigo',
+            n: 'Liberar',
+            v: 'báculo',
+            h: 'Una plegaria que rompe la maldición.',
+            x: 'Protege de lo morado un rato.',
+          },
+
+          {
+            id: 'arremeter',
+            t: 'r',
+            col: 'amarillo',
+            cl: 'guerrero',
+            n: 'Arremeter',
+            ya: 1,
+            h: 'Carga contra el que se prepara.',
+            x: 'Lo deja aturdido.',
+          },
+          {
+            id: 'tiro_certero',
+            t: 'r',
+            col: 'amarillo',
+            cl: 'explorador',
+            n: 'Tiro certero',
+            v: 'arco',
+            ya: 1,
+            h: 'Un tiro a tiempo que lo interrumpe.',
+            x: 'Lo marca: recibe más un rato.',
+          },
+          {
+            id: 'disipar',
+            t: 'r',
+            col: 'amarillo',
+            cl: 'mago',
+            n: 'Disipar',
+            v: 'bastón',
+            h: 'Deshace la cura o la mejora antes de que entre.',
+            x: 'Le quita también las que ya tenía.',
+          },
+          {
+            id: 'silencio',
+            t: 'r',
+            col: 'amarillo',
+            cl: 'clerigo',
+            n: 'Silencio',
+            h: 'Una palabra sagrada que corta su plegaria.',
+            x: 'No puede usar lo amarillo un rato.',
+          },
+          {
+            id: 'zancadilla',
+            t: 'r',
+            col: 'amarillo',
+            cl: 'picaro',
+            n: 'Zancadilla',
+            ya: 1,
+            h: 'Lo hace tropezar cuando se prepara.',
+            x: 'Le roba algo de vida: el pícaro se cura.',
+          },
+        ];
+        const key = 'r3-pool-v1';
+        let st = {};
+        try {
+          st = JSON.parse(localStorage.getItem(key) || '{}');
+        } catch (e) {}
+        const save = () => {
+          try {
+            localStorage.setItem(key, JSON.stringify(st));
+          } catch (e) {}
+        };
+        const esc = (s) =>
+          String(s).replace(
+            /[&<>"']/g,
+            (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+          );
+        // Tabla: por clase y color, cuántos especiales / reacciones.
+        const cls = Object.keys(CL),
+          cols = Object.keys(COL);
+        document.getElementById('mesa').innerHTML =
+          `<table><thead><tr><th>Clase</th>${cols.map((c) => `<th><i style="background:${COL[c].c}"></i>${COL[c].n}</th>`).join('')}<th>Total</th></tr></thead><tbody>${cls
+            .map((k) => {
+              const row = cols
+                .map((c) => {
+                  const e = P.filter((p) => p.cl === k && p.col === c && p.t === 'e').length,
+                    r = P.filter((p) => p.cl === k && p.col === c && p.t === 'r').length;
+                  return `<td>${e || '·'} / ${r || '·'}</td>`;
+                })
+                .join('');
+              const te = P.filter((p) => p.cl === k && p.t === 'e').length,
+                tr = P.filter((p) => p.cl === k && p.t === 'r').length;
+              return `<tr><td>${CL[k]}</td>${row}<td><b>${te} / ${tr}</b></td></tr>`;
+            })
+            .join(
+              '',
+            )}</tbody></table><p style="margin:8px 0 0;font-size:14px;color:#cfc6dc">Especiales / reacciones de cada clase en cada color.</p>`;
+        let filtro = 'todas';
+        const fil = document.getElementById('filtros');
+        fil.innerHTML = ['todas', ...cls]
+          .map(
+            (k) =>
+              `<button type="button" data-f="${k}" aria-pressed="${k === filtro}">${k === 'todas' ? 'Todas las clases' : CL[k]}</button>`,
+          )
+          .join('');
+        const carta = (p) => `<div class="c" style="--col:${COL[p.col].c}" data-cl="${p.cl}">
+<b>${esc(p.n)}</b>
+<div class="meta"><span>${CL[p.cl]}</span>${p.a ? `<span>aviso ${p.a}</span>` : ''}${p.v && p.v !== '—' ? `<span>va con ${esc(p.v)}</span>` : ''}${p.ya ? '<span>ya existe</span>' : '<span>nueva</span>'}</div>
+<p>${esc(p.h)}</p>${p.x ? `<p class="x"><strong>Extra:</strong> ${esc(p.x)}</p>` : ''}
+<div class="acc">${[
+          ['ok', 'Vale'],
+          ['cambia', 'Cambiar'],
+          ['fuera', 'Fuera'],
+        ]
+          .map(
+            ([v, l]) =>
+              `<button type="button" data-id="${p.id}" data-v="${v}" aria-pressed="false">${l}</button>`,
+          )
+          .join('')}</div>
+<textarea id="n-${p.id}" rows="1" placeholder="Nota (qué cambiarías)"></textarea>
+</div>`;
+        document.getElementById('lista').innerHTML = cols
+          .map(
+            (
+              c,
+            ) => `<section class="color"><h2><i style="background:${COL[c].c}"></i>${COL[c].n}</h2><p>${COL[c].d}</p>
+<div class="cols"><div><h3>Especiales</h3>${P.filter((p) => p.col === c && p.t === 'e')
+              .map(carta)
+              .join('')}</div><div><h3>Reacciones (lo paran)</h3>${P.filter(
+              (p) => p.col === c && p.t === 'r',
+            )
+              .map(carta)
+              .join('')}</div></div></section>`,
+          )
+          .join('');
+        const pinta = () => {
+          document
+            .querySelectorAll('.acc button')
+            .forEach((b) =>
+              b.setAttribute(
+                'aria-pressed',
+                st[b.dataset.id]?.v === b.dataset.v ? 'true' : 'false',
+              ),
+            );
+          document
+            .querySelectorAll('.c')
+            .forEach((c) =>
+              c.classList.toggle('hide', filtro !== 'todas' && c.dataset.cl !== filtro),
+            );
+          fil
+            .querySelectorAll('button')
+            .forEach((b) =>
+              b.setAttribute('aria-pressed', b.dataset.f === filtro ? 'true' : 'false'),
+            );
+          const n = P.filter((p) => st[p.id]?.v).length;
+          document.getElementById('estado').textContent = `Marcadas ${n} de ${P.length}.`;
+          save();
+        };
+        document.querySelectorAll('textarea').forEach((a) => {
+          const id = a.id.slice(2);
+          a.value = st[id]?.nota || '';
+          a.addEventListener('input', () => {
+            st[id] = { ...st[id], nota: a.value };
+            save();
+          });
+        });
+        document.getElementById('lista').addEventListener('click', (e) => {
+          const b = e.target.closest('.acc button');
+          if (!b) return;
+          st[b.dataset.id] = { ...st[b.dataset.id], v: b.dataset.v };
+          pinta();
+        });
+        fil.addEventListener('click', (e) => {
+          const b = e.target.closest('button');
+          if (!b) return;
+          filtro = b.dataset.f;
+          pinta();
+        });
+        const L = { ok: 'vale', cambia: 'cambiar', fuera: 'fuera' };
+        const texto = () =>
+          P.map((p) => {
+            const s = st[p.id] || {};
+            return `${p.t === 'e' ? 'Especial' : 'Reacción'} ${COL[p.col].n.toLowerCase()} · ${p.n} (${CL[p.cl]}): ${s.v ? L[s.v] : 'sin marcar'}${s.nota?.trim() ? ` · nota: ${s.nota.trim()}` : ''}`;
+          }).join('\n');
+        document.getElementById('copiar').addEventListener('click', async () => {
+          const t = texto();
+          try {
+            await navigator.clipboard.writeText(t);
+            document.getElementById('estado').textContent = 'Copiado. Pégalo en el chat.';
+          } catch (e) {
+            document.getElementById('estado').textContent =
+              'No se pudo copiar: selecciona el texto de abajo.';
+            let q = document.getElementById('crudo');
+            if (!q) {
+              q = document.createElement('pre');
+              q.id = 'crudo';
+              q.style.whiteSpace = 'pre-wrap';
+              document.getElementById('lista').append(q);
+            }
+            q.textContent = t;
+          }
+        });
+        addEventListener('claude:export', (e) =>
+          e.detail.setRows(
+            '#lista',
+            P.map((p) => ({
+              Tipo: p.t === 'e' ? 'Especial' : 'Reacción',
+              Color: COL[p.col].n,
+              Nombre: p.n,
+              Clase: CL[p.cl],
+              Qué: p.h,
+              Extra: p.x || '',
+              Aviso: p.a || '',
+              Respuesta: L[st[p.id]?.v] || '',
+              Nota: st[p.id]?.nota || '',
+            })),
+          ),
+        );
+        pinta();
+      }
+    </script>
+  </body>
+</html>

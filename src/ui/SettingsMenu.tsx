@@ -3,10 +3,6 @@ import { audio } from '../audio/audio';
 import type { Cheat } from '../core/cheats';
 import type { BossKind } from '../data/bosses';
 import { BOSSES } from '../data/bosses';
-import { expFoes } from '../data/rivales';
-import { EXP_FOE_COUNT } from '../core/expedition';
-import type { Prueba } from '../core/campo';
-import type { Heading } from '../core/model';
 import { GLOSSARY } from '../data/glossary';
 import { isBeta } from '../core/motor/beta';
 import { canVibrate } from '../platform/haptics';
@@ -30,53 +26,9 @@ interface Props {
   weather?: WeatherKind | null;
   onWeather?: (k: WeatherKind | null) => void;
   onLightning?: () => void;
-  /**
-   * El campo de pruebas (con Beta): abre una pelea de prueba. `guardado`: hay partida (su grupo);
-   * `asalto`: se puede probar el asalto (la partida abierta, en la taberna).
-   */
-  onPrueba?: (p: PruebaElegida) => void;
-  guardado?: boolean;
-  asalto?: boolean;
+  /** El Campo de pruebas (con Beta): su pantalla (`ui/CampoPruebas.tsx`). */
+  onCampo?: () => void;
 }
-
-/** Lo que se elige en el campo de pruebas. */
-export interface PruebaElegida {
-  pelea: Prueba | { kind: 'asalto' };
-  /** Con el grupo del guardado (si no, el de serie). */
-  guardado: boolean;
-  /** El nivel (null: el suyo). */
-  lvl: number | null;
-}
-
-const RUMBOS: Heading[] = ['bosque', 'sierra', 'marismas', 'ruinas'];
-/** Las peleas del campo de pruebas: los jefes, una de expedición por rumbo (su grande) y el asalto. */
-const PRUEBAS: { id: string; pelea: PruebaElegida['pelea'] }[] = [
-  ...(Object.keys(BOSSES) as BossKind[]).map((boss) => ({
-    id: boss,
-    pelea: { kind: 'jefe' as const, boss },
-  })),
-  ...RUMBOS.map((heading) => ({
-    id: `exp-${heading}`,
-    pelea: { kind: 'expedicion' as const, heading, foe: expFoes(heading, true)[0] ?? 0 },
-  })),
-  // Y una manada por rumbo (varios a la vez: las dos líneas de T4.4).
-  ...RUMBOS.flatMap((heading) => {
-    const foe = expFoes(heading, false).find((i) => (EXP_FOE_COUNT[heading][i] ?? 1) > 1);
-    return foe === undefined
-      ? []
-      : [{ id: `exp-${heading}-manada`, pelea: { kind: 'expedicion' as const, heading, foe } }];
-  }),
-  { id: 'asalto', pelea: { kind: 'asalto' } },
-];
-const pruebaNombre = (p: PruebaElegida['pelea']): string =>
-  p.kind === 'jefe'
-    ? BOSSES[p.boss].name
-    : p.kind === 'asalto'
-      ? t('pantallas.settingsmenu.campo.asalto')
-      : t('pantallas.settingsmenu.campo.exp_opcion', {
-          rumbo: t(`expediciones.rumbos.${p.heading}.titulo`),
-          enemigo: t(`expediciones.enemigos.${p.heading}.${p.foe}`),
-        });
 
 const CHEATS: { kind: Cheat; label: string }[] = [
   { kind: 'oro', label: t('pantallas.settingsmenu.n_500_monedas') },
@@ -105,9 +57,7 @@ export function SettingsMenu({
   weather,
   onWeather,
   onLightning,
-  onPrueba,
-  guardado = false,
-  asalto = false,
+  onCampo,
 }: Props) {
   const set = (patch: Partial<Settings>) => onChange({ ...s, ...patch });
   // Silenciar o no está aquí (en el móvil ya no hay botón arriba).
@@ -121,10 +71,6 @@ export function SettingsMenu({
     if (n >= 5 && !s.tester) set({ tester: true });
   };
   const [won, setWon] = useState(true);
-  const [prueba, setPrueba] = useState(PRUEBAS[0]!.id);
-  const [suyo, setSuyo] = useState(guardado);
-  const [lvl, setLvl] = useState<number | null>(guardado ? null : 5);
-  const elegida = PRUEBAS.find((p) => p.id === prueba)!.pelea;
   const [note, setNote] = useState<string | null>(null);
   const [guides, setGuides] = useState(false);
   const slider = (key: 'music' | 'sfx' | 'ambient', label: string) => (
@@ -281,87 +227,16 @@ export function SettingsMenu({
               </span>
             </label>
           )}
-          {isBeta() && onPrueba && (
-            <details class="set-fold campo">
-              <summary class="qs-sub">{t('pantallas.settingsmenu.campo.titulo')}</summary>
-              <p class="tiny">{t('pantallas.settingsmenu.campo.ayuda')}</p>
-              <label class="set-row">
-                <span>{t('pantallas.settingsmenu.campo.pelea')}</span>
-                <select value={prueba} onChange={(e) => setPrueba(e.currentTarget.value)}>
-                  <optgroup label={t('pantallas.settingsmenu.campo.jefes')}>
-                    {PRUEBAS.filter((p) => p.pelea.kind === 'jefe').map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {pruebaNombre(p.pelea)}
-                      </option>
-                    ))}
-                  </optgroup>
-                  <optgroup label={t('pantallas.settingsmenu.campo.expedicion')}>
-                    {PRUEBAS.filter((p) => p.pelea.kind === 'expedicion').map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {pruebaNombre(p.pelea)}
-                      </option>
-                    ))}
-                  </optgroup>
-                  <option value="asalto" disabled={!asalto}>
-                    {pruebaNombre({ kind: 'asalto' })}
-                  </option>
-                </select>
-              </label>
-              {!asalto && <p class="tiny">{t('pantallas.settingsmenu.campo.sin_taberna')}</p>}
-              {guardado && elegida.kind !== 'asalto' && (
-                <div class="set-row">
-                  <span>{t('pantallas.settingsmenu.campo.grupo')}</span>
-                  <div
-                    class="set-choices"
-                    role="radiogroup"
-                    aria-label={t('pantallas.settingsmenu.campo.grupo')}
-                  >
-                    {[false, true].map((v) => (
-                      <button
-                        key={String(v)}
-                        role="radio"
-                        aria-checked={suyo === v}
-                        class="btn btn-wood"
-                        onClick={() => setSuyo(v)}
-                      >
-                        {v
-                          ? t('pantallas.settingsmenu.campo.guardado')
-                          : t('pantallas.settingsmenu.campo.de_serie')}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-              <label class="set-row">
-                <span>{t('pantallas.settingsmenu.campo.nivel')}</span>
-                <select
-                  value={lvl === null ? '' : String(lvl)}
-                  onChange={(e) =>
-                    setLvl(e.currentTarget.value ? Number(e.currentTarget.value) : null)
-                  }
-                >
-                  <option value="">{t('pantallas.settingsmenu.campo.su_nivel')}</option>
-                  {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
-                    <option key={n} value={String(n)}>
-                      {t('pantallas.settingsmenu.campo.nivel_n', { n })}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button
-                class="btn btn-gold"
-                disabled={elegida.kind === 'asalto' && !asalto}
-                onClick={() =>
-                  onPrueba({
-                    pelea: elegida,
-                    guardado: elegida.kind === 'asalto' || (guardado && suyo),
-                    lvl,
-                  })
-                }
-              >
-                {t('pantallas.settingsmenu.campo.pelear')}
+          {isBeta() && onCampo && (
+            <div class="set-row">
+              <span>
+                {t('campo.titulo')}
+                <small class="set-hint">{t('campo.abrir_ayuda')}</small>
+              </span>
+              <button class="btn btn-wood" onClick={onCampo}>
+                {t('campo.abrir')}
               </button>
-            </details>
+            </div>
           )}
           {canVibrate() && (
             <label class="set-check">

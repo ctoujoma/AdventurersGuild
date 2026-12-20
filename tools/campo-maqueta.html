@@ -1,0 +1,725 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Maqueta del Campo de pruebas</title>
+    <meta
+      name="claude:search"
+      content="Maqueta de la pantalla Campo de pruebas de un juego de gremio de aventureros, solo con Beta: tres modos (pelea montada a mano, muñeco para probar especiales y reacciones, y galería de efectos por color), con su menú de configuración."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Alegreya+Sans:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --ink: #181425;
+        --navy: #262b44;
+        --slate: #3a4466;
+        --fog: #8b9bb4;
+        --sand: #ead4aa;
+        --gold: #feae34;
+        --madera: #733e39;
+        --madera-osc: #3e2731;
+        --madera-negra: #2e1f27;
+        --letra: #e9e4f2;
+        --suave: #a9b3c8;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--ink);
+        color: var(--letra);
+        font:
+          17px/1.45 'Alegreya Sans',
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: Silkscreen, monospace;
+        font-weight: 400;
+        margin: 0;
+        line-height: 1.15;
+      }
+      .wrap {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 0 max(4vw, 14px);
+      }
+      .intro {
+        padding: 26px 0 8px;
+      }
+      .intro p {
+        color: var(--suave);
+        max-width: 72ch;
+        margin: 0.5em 0 0;
+      }
+      .pantalla {
+        margin: 18px 0 30px;
+        border: 4px solid var(--madera);
+        border-radius: 6px;
+        background: var(--madera-negra);
+        box-shadow: 0 0 0 2px #000;
+      }
+      .barra {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px;
+        background: var(--madera-osc);
+        border-bottom: 3px solid var(--madera);
+        flex-wrap: wrap;
+      }
+      .barra h2 {
+        font-size: 18px;
+        color: var(--gold);
+        flex: 1;
+      }
+      .beta {
+        font:
+          13px Silkscreen,
+          monospace;
+        background: #68386c;
+        color: #fff;
+        padding: 2px 8px;
+        border-radius: 3px;
+      }
+      .btn {
+        font:
+          700 16px 'Alegreya Sans',
+          sans-serif;
+        border: 2px solid #000;
+        border-radius: 4px;
+        padding: 8px 14px;
+        cursor: pointer;
+        min-height: 44px;
+        background: #945a3c;
+        color: #fff;
+      }
+      .btn.oro {
+        background: var(--gold);
+        color: var(--ink);
+      }
+      .btn.chico {
+        padding: 4px 10px;
+        min-height: 36px;
+        font-size: 15px;
+      }
+      .tabs {
+        display: flex;
+        gap: 4px;
+        padding: 8px 12px 0;
+        background: var(--madera-osc);
+        flex-wrap: wrap;
+      }
+      .tabs button {
+        font:
+          700 16px 'Alegreya Sans',
+          sans-serif;
+        border: 0;
+        border-radius: 5px 5px 0 0;
+        padding: 10px 16px;
+        background: #4f2f2d;
+        color: var(--suave);
+        cursor: pointer;
+        min-height: 44px;
+      }
+      .tabs button[aria-selected='true'] {
+        background: var(--madera-negra);
+        color: var(--gold);
+      }
+      .cuerpo {
+        display: grid;
+        grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+        gap: 12px;
+        padding: 12px;
+      }
+      @media (max-width: 760px) {
+        .cuerpo {
+          grid-template-columns: 1fr;
+        }
+      }
+      .panel {
+        background: var(--navy);
+        border: 2px solid #000;
+        border-radius: 5px;
+        padding: 10px 12px;
+      }
+      .panel + .panel {
+        margin-top: 10px;
+      }
+      .panel h3 {
+        font-size: 14px;
+        color: var(--gold);
+        margin-bottom: 6px;
+      }
+      label.f {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        align-items: center;
+        margin: 4px 0;
+        font-size: 15px;
+      }
+      select,
+      input[type='number'] {
+        font:
+          15px 'Alegreya Sans',
+          sans-serif;
+        background: var(--ink);
+        color: var(--letra);
+        border: 1px solid var(--slate);
+        border-radius: 4px;
+        padding: 6px 8px;
+        min-height: 36px;
+        max-width: 60%;
+      }
+      .slot {
+        border: 1px solid var(--slate);
+        border-radius: 4px;
+        padding: 6px 8px;
+        margin-top: 6px;
+        background: rgba(0, 0, 0, 0.18);
+      }
+      .slot b {
+        font-size: 15px;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin-top: 4px;
+      }
+      .chip {
+        font-size: 13px;
+        border-radius: 3px;
+        padding: 1px 7px;
+        color: #fff;
+        border: 1px solid rgba(0, 0, 0, 0.5);
+      }
+      .escena {
+        background: #10121e;
+        border: 2px solid #000;
+        border-radius: 5px;
+        display: flex;
+        flex-direction: column;
+      }
+      canvas {
+        width: 100%;
+        aspect-ratio: 16 / 8;
+        image-rendering: pixelated;
+        display: block;
+        border-radius: 3px 3px 0 0;
+      }
+      .mandos {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 8px;
+        align-items: center;
+        border-top: 2px solid #000;
+        background: var(--madera-osc);
+      }
+      .mandos .sep {
+        flex: 1;
+      }
+      .mandos small {
+        color: var(--suave);
+      }
+      .lista {
+        max-height: 330px;
+        overflow: auto;
+      }
+      .item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 8px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 15px;
+        min-height: 40px;
+        width: 100%;
+        background: none;
+        border: 0;
+        color: inherit;
+        text-align: left;
+        font-family: inherit;
+      }
+      .item:hover,
+      .item[aria-pressed='true'] {
+        background: var(--slate);
+      }
+      .item i {
+        width: 12px;
+        height: 12px;
+        border-radius: 2px;
+        flex: none;
+      }
+      .item small {
+        color: var(--suave);
+        margin-left: auto;
+      }
+      .item .soon {
+        color: #f6757a;
+      }
+      .nota {
+        background: var(--navy);
+        border-left: 4px solid var(--gold);
+        padding: 10px 14px;
+        border-radius: 4px;
+        margin: 10px 0;
+      }
+      .nota li {
+        margin: 0.25em 0;
+      }
+      .ventana {
+        font-size: 15px;
+        color: var(--suave);
+        padding: 6px 8px;
+      }
+      .ventana b {
+        color: var(--gold);
+      }
+      [hidden] {
+        display: none !important;
+      }
+      button:focus-visible,
+      select:focus-visible {
+        outline: 3px solid var(--gold);
+        outline-offset: 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap intro">
+      <h1>Maqueta · Campo de pruebas</h1>
+      <p>
+        Una pantalla aparte, a la que se entra desde el menú principal (botón «Campo de pruebas»,
+        solo con Beta; se quita de Ajustes). Tres modos. Todo sale de los datos del juego: cuando
+        haya enemigos, jefes o especiales nuevos, aparecen solos en las listas. Es una maqueta: los
+        dibujos de la escena son de relleno.
+      </p>
+    </div>
+    <div class="wrap">
+      <div class="pantalla">
+        <div class="barra">
+          <button class="btn chico" type="button">← Menú</button>
+          <h2>Campo de pruebas</h2>
+          <span class="beta">BETA</span>
+        </div>
+        <div class="tabs" role="tablist">
+          <button role="tab" aria-selected="true" data-tab="pelea">Pelea</button>
+          <button role="tab" aria-selected="false" data-tab="muneco">Muñeco</button>
+          <button role="tab" aria-selected="false" data-tab="efectos">Efectos</button>
+        </div>
+
+        <!-- PELEA -->
+        <div class="cuerpo" data-panel="pelea">
+          <div>
+            <div class="panel">
+              <h3>Grupo</h3>
+              <label class="f"
+                >Partir de
+                <select>
+                  <option>A mano</option>
+                  <option>El de mi partida</option>
+                  <option>De serie</option>
+                </select></label
+              >
+              <div id="slots"></div>
+              <button class="btn chico" type="button" style="margin-top: 6px">+ Héroe</button>
+            </div>
+            <div class="panel">
+              <h3>Enemigos</h3>
+              <label class="f"
+                >Filtro
+                <select>
+                  <option>Todos</option>
+                  <option>Jefes y guardianes</option>
+                  <option>Por zona: Sierra Parda</option>
+                  <option>Por clase: acechador</option>
+                </select></label
+              >
+              <div class="slot">
+                <b>Lobos grises</b> × 3 · delante
+                <div class="chips">
+                  <span class="chip" style="background: #e0443a">Carga</span>
+                </div>
+              </div>
+              <div class="slot">
+                <b>Lobo acechador</b> × 1 · delante
+                <div class="chips">
+                  <span class="chip" style="background: #e0443a">Salto</span>
+                  <span class="chip" style="background: #555">nuevo</span>
+                </div>
+              </div>
+              <button class="btn chico" type="button" style="margin-top: 6px">+ Enemigo</button>
+            </div>
+            <div class="panel">
+              <h3>Ajustes de la prueba</h3>
+              <label class="f"
+                >Lugar
+                <select>
+                  <option>Bosque</option>
+                  <option>Pantano</option>
+                  <option>Cripta</option>
+                </select></label
+              >
+              <label class="f"
+                >Auto
+                <select>
+                  <option>Sí</option>
+                  <option>No (juego yo)</option>
+                </select></label
+              >
+              <label class="f"
+                >Semilla <input type="number" value="42" style="width: 90px"
+              /></label>
+              <label class="f"
+                >Nadie muere
+                <select>
+                  <option>No</option>
+                  <option>Los héroes</option>
+                  <option>Todos</option>
+                </select></label
+              >
+            </div>
+          </div>
+          <div class="escena">
+            <canvas id="c1" width="320" height="160"></canvas>
+            <div class="mandos">
+              <button class="btn oro chico" type="button">▶ Pelear</button>
+              <button class="btn chico" type="button">⏸</button>
+              <button class="btn chico" type="button">↺ Repetir</button>
+              <span class="sep"></span>
+              <small>Velocidad</small>
+              <button class="btn chico" type="button">¼</button>
+              <button class="btn chico" type="button">½</button>
+              <button class="btn chico" type="button" style="outline: 2px solid var(--gold)">
+                1
+              </button>
+              <button class="btn chico" type="button">2</button>
+            </div>
+            <div class="ventana">
+              Abajo, la pelea de verdad con su interfaz (vida, botones, avisos). Al acabar, el
+              resumen de daño y <b>«Repetir con la misma semilla»</b> para ver el mismo combate otra
+              vez.
+            </div>
+          </div>
+        </div>
+
+        <!-- MUÑECO -->
+        <div class="cuerpo" data-panel="muneco" hidden>
+          <div>
+            <div class="panel">
+              <h3>El héroe y quién ataca</h3>
+              <label class="f"
+                >Lado
+                <select id="lado">
+                  <option value="h">Un héroe al muñeco</option>
+                  <option value="e">Un enemigo a mi héroe</option>
+                </select></label
+              >
+              <label class="f"
+                >Clase
+                <select>
+                  <option>Guerrero</option>
+                  <option>Pícaro</option>
+                  <option>Mago</option>
+                  <option>Clérigo</option>
+                  <option>Explorador</option>
+                </select></label
+              >
+              <label class="f"
+                >Rama
+                <select>
+                  <option>Muralla</option>
+                  <option>Rompedor</option>
+                </select></label
+              >
+            </div>
+            <div class="panel">
+              <h3 id="ltit">Especiales</h3>
+              <div class="lista" id="lesp"></div>
+            </div>
+          </div>
+          <div class="escena">
+            <canvas id="c2" width="320" height="160"></canvas>
+            <div class="mandos">
+              <button class="btn oro chico" type="button" id="lanzar">▶ Lanzar</button>
+              <button class="btn chico" type="button">⟳ En bucle</button>
+              <span class="sep"></span>
+              <small>Velocidad</small>
+              <button class="btn chico" type="button">¼</button>
+              <button class="btn chico" type="button" style="outline: 2px solid var(--gold)">
+                1
+              </button>
+            </div>
+            <div class="mandos" id="reac" hidden><small>Reacción de tu héroe:</small></div>
+            <div class="ventana" id="vtxt"></div>
+          </div>
+        </div>
+
+        <!-- EFECTOS -->
+        <div class="cuerpo" data-panel="efectos" hidden>
+          <div>
+            <div class="panel">
+              <h3>Galería</h3>
+              <label class="f"
+                >Agrupar
+                <select>
+                  <option>Por color</option>
+                  <option>Por momento (aviso, golpe, parado, lo que deja)</option>
+                  <option>Por quién lo usa</option>
+                </select></label
+              >
+              <div class="lista" id="lfx"></div>
+            </div>
+          </div>
+          <div class="escena">
+            <canvas id="c3" width="320" height="160"></canvas>
+            <div class="mandos">
+              <button class="btn chico" type="button">⏸</button>
+              <small>Instante</small>
+              <input type="range" min="0" max="100" value="40" aria-label="Instante del efecto" />
+              <span class="sep"></span>
+              <small>Luz</small>
+              <button class="btn chico" type="button">Día</button>
+              <button class="btn chico" type="button">Noche</button>
+              <button class="btn chico" type="button">Cueva</button>
+            </div>
+            <div class="ventana">
+              Cada efecto solo, en bucle, sin pelea. La barra «Instante» lo para en cualquier
+              momento. En rojo, los del catálogo que aún no existen (R3c): la lista de lo que falta.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="nota">
+        <b>Qué propone la maqueta</b>
+        <ul>
+          <li>
+            <b>Entrada:</b> en el menú principal, debajo de «Ajustes», solo con Beta. Sale del menú
+            de Ajustes.
+          </li>
+          <li>
+            <b>Pelea:</b> el grupo a mano (clase, nivel, rama, especial, reacción), el de tu partida
+            o el de serie; los enemigos que quieras, cuántos y en qué línea; lugar, Auto, semilla
+            (para repetir la misma pelea) y «nadie muere» para mirar con calma. Cámara lenta y
+            pausa.
+          </li>
+          <li>
+            <b>Muñeco:</b> un héroe lanza sus especiales a un muñeco que no muere; o un enemigo
+            lanza los suyos a tu héroe y tú pruebas la reacción: la pantalla dice si llegaste a
+            tiempo, tarde o con el color equivocado.
+          </li>
+          <li>
+            <b>Efectos:</b> la galería, cada efecto solo y en bucle, con luz de día, noche o cueva.
+            Los que faltan, marcados.
+          </li>
+          <li>
+            No toca la partida: copias y nada se gana ni se pierde. Todo sale de los datos (crece
+            solo con enemigos y jefes nuevos).
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <script>
+      {
+        const COL = {
+          rojo: '#e0443a',
+          naranja: '#f08a24',
+          azul: '#3d8bf2',
+          verde: '#3fae5a',
+          morado: '#8e4fd6',
+          amarillo: '#e8c21c',
+          negro: '#2b2733',
+        };
+        document.getElementById('slots').innerHTML = [
+          ['Guerrero', 8, 'Muralla', 'Provocar', 'amarillo', 'Muro', 'azul'],
+          ['Pícaro', 8, 'Sombra', 'Golpe bajo', 'morado', 'Zancadilla', 'amarillo'],
+          ['Mago', 8, 'Arcano', 'Escarcha', 'morado', 'Contrahechizo', 'morado'],
+          ['Explorador', 8, 'Trampero', 'Trampa', 'morado', 'Paso atrás', 'rojo'],
+        ]
+          .map(
+            ([c, n, r, e, ec, q, qc]) =>
+              `<div class="slot"><b>${c}</b> · nivel ${n} · ${r}<div class="chips"><span class="chip" style="background:${COL[ec]}">${e}</span><span class="chip" style="background:${COL[qc]}">${q}</span></div></div>`,
+          )
+          .join('');
+        const ESP = {
+          h: [
+            ['Golpe brutal', 'rojo', 'inicial'],
+            ['Provocar', 'amarillo', 'Muralla'],
+            ['Embestida', 'rojo', 'Muralla'],
+          ],
+          e: [
+            ['Salto (lobo acechador)', 'rojo', 'nuevo'],
+            ['Aliento helado (dragona)', 'azul', 'jefe'],
+            ['Abrazo de oso', 'morado', ''],
+            ['Mordisco', 'verde', ''],
+          ],
+        };
+        const FX = [
+          ['rojo', 'Estela del arma (slash)', 1],
+          ['rojo', 'Embestida (rush)', 1],
+          ['rojo', 'Salto a la segunda línea', 0],
+          ['naranja', 'Flecha / orbe / luz (bolt)', 1],
+          ['naranja', 'Desviar el proyectil', 0],
+          ['azul', 'Aliento (breath)', 1],
+          ['azul', 'Ola negra', 1],
+          ['azul', 'Muro: barrera del grupo', 0],
+          ['verde', 'Veneno', 1],
+          ['verde', 'Brasas', 1],
+          ['verde', 'Purificar: el veneno sale', 0],
+          ['morado', 'Agarre', 1],
+          ['morado', 'Escarcha', 1],
+          ['morado', 'Trampa: el cepo se cierra', 0],
+          ['amarillo', 'Invocar', 1],
+          ['amarillo', 'Barrera', 1],
+          ['amarillo', 'Interrumpir: el conjuro se rompe', 0],
+          ['negro', 'Furia', 1],
+        ];
+        let lado = 'h',
+          sel = 0,
+          fsel = 0;
+        const lesp = document.getElementById('lesp');
+        const pintaEsp = () => {
+          document.getElementById('ltit').textContent =
+            lado === 'h' ? 'Sus especiales (rama y nivel elegidos)' : 'Especiales del enemigo';
+          lesp.innerHTML = ESP[lado]
+            .map(
+              ([n, c, t], i) =>
+                `<button class="item" type="button" data-i="${i}" aria-pressed="${i === sel}"><i style="background:${COL[c]}"></i>${n}<small>${t}</small></button>`,
+            )
+            .join('');
+          const reac = document.getElementById('reac');
+          reac.hidden = lado !== 'e';
+          reac.innerHTML =
+            '<small>Reacción de tu héroe:</small>' +
+            [
+              ['Interponerse', 'rojo'],
+              ['Muro', 'azul'],
+              ['Romper ataduras', 'morado'],
+            ]
+              .map(
+                ([n, c]) =>
+                  `<button class="btn chico" type="button" style="background:${COL[c]}">${n}</button>`,
+              )
+              .join('');
+          document.getElementById('vtxt').innerHTML =
+            lado === 'h'
+              ? 'El héroe lanza el especial al muñeco: aviso, golpe y lo que deja. El muñeco no muere y enseña el daño.'
+              : 'El enemigo avisa y lanza el especial a tu héroe. Pulsa la reacción: <b>«¡A tiempo!»</b>, «Tarde», «Antes de tiempo» o «Color equivocado».';
+        };
+        lesp.addEventListener('click', (e) => {
+          const b = e.target.closest('.item');
+          if (!b) return;
+          sel = +b.dataset.i;
+          pintaEsp();
+        });
+        document.getElementById('lado').addEventListener('change', (e) => {
+          lado = e.target.value;
+          sel = 0;
+          pintaEsp();
+        });
+        const lfx = document.getElementById('lfx');
+        const pintaFx = () => {
+          lfx.innerHTML = FX.map(
+            ([c, n, ya], i) =>
+              `<button class="item" type="button" data-i="${i}" aria-pressed="${i === fsel}"><i style="background:${COL[c]}"></i>${n}<small class="${ya ? '' : 'soon'}">${ya ? 'existe' : 'falta'}</small></button>`,
+          ).join('');
+        };
+        lfx.addEventListener('click', (e) => {
+          const b = e.target.closest('.item');
+          if (!b) return;
+          fsel = +b.dataset.i;
+          pintaFx();
+        });
+        pintaEsp();
+        pintaFx();
+        document.querySelectorAll('.tabs button').forEach((b) =>
+          b.addEventListener('click', () => {
+            document
+              .querySelectorAll('.tabs button')
+              .forEach((x) => x.setAttribute('aria-selected', x === b ? 'true' : 'false'));
+            document
+              .querySelectorAll('[data-panel]')
+              .forEach((p) => (p.hidden = p.dataset.panel !== b.dataset.tab));
+          }),
+        );
+        // Escenas de relleno: muñecos de píxeles y un efecto del color elegido.
+        const fig = (x, w, h, col, g) => {
+          g.fillStyle = col;
+          g.fillRect(x, 120 - h, w, h);
+          g.fillStyle = '#000';
+          g.fillRect(x + 2, 120 - h + 3, 2, 2);
+        };
+        const suelo = (g, cueva) => {
+          g.fillStyle = cueva ? '#1b1a26' : '#22314a';
+          g.fillRect(0, 0, 320, 120);
+          g.fillStyle = '#3e2731';
+          g.fillRect(0, 120, 320, 40);
+        };
+        const draw = (t) => {
+          const g1 = document.getElementById('c1').getContext('2d');
+          suelo(g1);
+          [40, 62, 18, 84].forEach((x, i) =>
+            fig(x, 10, 18 + (i % 2) * 2, ['#c0cbdc', '#5a6988', '#68386c', '#3e8948'][i], g1),
+          );
+          [210, 232, 254].forEach((x) => fig(x, 14, 12, '#8b9bb4', g1));
+          fig(196 - ((t / 20) % 120), 14, 12, '#945a3c', g1);
+          const g2 = document.getElementById('c2').getContext('2d');
+          suelo(g2);
+          const atk = lado === 'h' ? 70 : 230,
+            def = lado === 'h' ? 230 : 70;
+          fig(atk, 12, 20, lado === 'h' ? '#c0cbdc' : '#8b9bb4', g2);
+          if (lado === 'h') {
+            g2.fillStyle = '#b86f50';
+            g2.fillRect(def + 5, 96, 3, 24);
+            g2.fillRect(def, 100, 13, 3);
+            fig(def + 2, 9, 12, '#e4a672', g2);
+          } else fig(def, 12, 20, '#c0cbdc', g2);
+          const c = COL[ESP[lado][sel][1]];
+          const a = (t % 1400) / 1400;
+          g2.globalAlpha = a < 0.5 ? a * 2 : 1 - (a - 0.5) * 2;
+          g2.fillStyle = c;
+          if (a < 0.45) {
+            g2.fillRect(atk - 4, 92, 20, 2);
+            g2.fillRect(atk - 4, 124, 20, 2);
+          } else {
+            const x = atk + (def - atk) * Math.min(1, (a - 0.45) * 3);
+            g2.beginPath();
+            g2.arc(x + 6, 108, 6 + 8 * Math.max(0, a - 0.8), 0, 7);
+            g2.fill();
+          }
+          g2.globalAlpha = 1;
+          const g3 = document.getElementById('c3').getContext('2d');
+          suelo(g3, true);
+          const fc = COL[FX[fsel][0]];
+          const b = (t % 1600) / 1600;
+          for (let i = 0; i < 26; i++) {
+            const an = i * 0.7 + b * 4,
+              r = 6 + b * 50 * ((i % 5) / 5 + 0.4);
+            g3.globalAlpha = 1 - b;
+            g3.fillStyle = i % 3 ? fc : '#fff';
+            g3.fillRect(160 + Math.cos(an) * r, 96 + Math.sin(an) * r * 0.5, 3, 3);
+          }
+          g3.globalAlpha = 1;
+          requestAnimationFrame(draw);
+        };
+        requestAnimationFrame(draw);
+      }
+    </script>
+  </body>
+</html>

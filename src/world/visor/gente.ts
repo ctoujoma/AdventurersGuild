@@ -81,7 +81,7 @@ export function heroOf(c: Crew, dress?: Dress): Hero {
   return h;
 }
 
-const MAIN: Record<string, WeaponId> = {
+export const MAIN: Record<string, WeaponId> = {
   guerrero: 'espada',
   picaro: 'daga',
   mago: 'baston',
@@ -89,7 +89,13 @@ const MAIN: Record<string, WeaponId> = {
   explorador: 'arco',
 };
 /** Ángulo del arma en cada pose (grados, desde arriba y en el sentido del reloj). */
-const SWING: Record<FightPose, number> = { ready: 25, windup: -50, strike: 80, up: 0, thrust: 90 };
+export const SWING: Record<FightPose, number> = {
+  ready: 25,
+  windup: -50,
+  strike: 80,
+  up: 0,
+  thrust: 90,
+};
 
 /** Separación entre los del grupo. */
 export const GAP = 13;

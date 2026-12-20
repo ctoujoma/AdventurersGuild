@@ -15521,3 +15521,233 @@ div.item-count {
     right: 8px;
   }
 }
+
+/* ---- Campo de pruebas (solo con Beta; ui/CampoPruebas.tsx): pantalla aparte del menú. ---- */
+.campo-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  background: var(--madera-negra);
+  color: var(--letra-clara);
+  overflow: hidden;
+}
+.campo-barra {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  padding-top: max(8px, env(safe-area-inset-top));
+  background: var(--madera-osc);
+  border-bottom: 3px solid var(--madera);
+}
+.campo-barra h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 18px;
+  color: var(--gold);
+}
+.campo-beta {
+  font-size: 12px;
+  background: var(--grape);
+  color: var(--white);
+  padding: 2px 8px;
+  border-radius: 3px;
+}
+.campo-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 6px 12px 0;
+  background: var(--madera-osc);
+}
+.campo-tabs button {
+  border: 0;
+  border-radius: 5px 5px 0 0;
+  padding: 10px 16px;
+  min-height: 44px;
+  background: var(--bark);
+  color: var(--letra-suave);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.campo-tabs button[aria-selected='true'] {
+  background: var(--madera-negra);
+  color: var(--gold);
+}
+.campo-cuerpo {
+  flex: 1;
+  overflow: auto;
+  padding: 10px 12px 24px;
+}
+.campo-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 12px;
+  max-width: 980px;
+}
+.campo-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.campo-caja {
+  margin: 0;
+  background: var(--navy);
+  border: 2px solid var(--ink);
+  border-radius: 5px;
+  padding: 8px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.campo-caja legend {
+  color: var(--gold);
+  font-weight: 700;
+  padding: 0 4px;
+}
+.campo-fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.campo-fila select,
+.campo-heroe select,
+.campo-semilla input {
+  min-height: 40px;
+  background: var(--ink);
+  color: var(--letra-clara);
+  border: 1px solid var(--slate);
+  border-radius: 4px;
+  padding: 4px 8px;
+  font: inherit;
+  max-width: 62%;
+}
+.campo-heroe {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid var(--slate);
+  border-radius: 4px;
+  position: relative;
+}
+.campo-heroe select {
+  max-width: none;
+}
+.campo-quitar {
+  position: absolute;
+  top: -10px;
+  right: -8px;
+  min-height: 32px;
+  min-width: 32px;
+  padding: 0;
+}
+.campo-semilla {
+  display: flex;
+  gap: 4px;
+  max-width: 62%;
+}
+.campo-semilla input {
+  max-width: none;
+  width: 100%;
+}
+.campo-pelear {
+  min-height: 52px;
+  font-size: 20px;
+}
+.campo-lienzo {
+  width: 100%;
+  image-rendering: pixelated;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--ink);
+}
+.campo-galeria {
+  max-height: 70vh;
+  overflow: auto;
+}
+.campo-color h4 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 2px;
+  font-size: 14px;
+  color: var(--letra-suave);
+}
+.campo-color h4 i {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  border: 1px solid var(--ink);
+}
+.campo-item {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.campo-item:hover,
+.campo-item[aria-pressed='true'] {
+  background: var(--slate);
+}
+.campo-item small {
+  color: var(--letra-suave);
+}
+.campo-item small.falta {
+  color: var(--coral);
+}
+
+/* Campo de pruebas: el Muñeco. */
+.campo-muestra {
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  margin-right: 0.4em;
+  vertical-align: middle;
+}
+.campo-reacciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.campo-reaccion {
+  color: var(--ink);
+  font-weight: bold;
+}
+.campo-reaccion kbd {
+  font-size: 0.75em;
+  opacity: 0.7;
+}
+.campo-veredicto {
+  margin: 0.6rem 0 0.2rem;
+  font-weight: bold;
+}
+.campo-veredicto.es-a_tiempo {
+  color: var(--lime);
+}
+.campo-veredicto.es-antes,
+.campo-veredicto.es-tarde {
+  color: var(--gold);
+}
+.campo-veredicto.es-color {
+  color: var(--coral);
+}
+.campo-registro {
+  margin: 0;
+  padding-left: 1.2rem;
+  font-size: 0.85em;
+  opacity: 0.8;
+}
