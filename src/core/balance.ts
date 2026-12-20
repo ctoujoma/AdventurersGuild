@@ -863,6 +863,18 @@ export const PAINT_SLOTS = [0, 1, 1, 2] as const;
 export const MAT_LOOSE = 10;
 export const STORE_CAP = [0, 15, 30, 50] as const;
 export const MAT_SELL = 3;
+/**
+ * Lo que paga el almacén al vender a mano (`sellMats`): los básicos, los raros (hierbas y madera
+ * buena) y el cristal. Lo que se vende solo por no caber sigue a `MAT_SELL`.
+ */
+export const MAT_PRICE = {
+  hierro: 10,
+  cuero: 10,
+  tela: 10,
+  hierbas: 25,
+  madera: 25,
+  cristal: 40,
+} as const;
 /** Las expediciones se abren con el primer veterano de verdad (el primer héroe a este nivel). */
 export const EXPEDITION_LEVEL = VET_LEVEL;
 /**

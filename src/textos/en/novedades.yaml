@@ -57,3 +57,8 @@ heroes-filtro:
   filtro:
     titulo: "Heroes by class"
     texto: "In Heroes, above the list, tap a class to see only those of that class (with how many there are). Tap it again, or «All», to see everyone. It shows up when you have heroes of two classes or more."
+almacen-vender:
+  nombre: "Selling at the storehouse"
+  vender:
+    titulo: "Sell what you don't need"
+    texto: "In the storehouse, tap a jar and sell 1, 5 or all of it. Common stuff pays 10, herbs and good wood 25, and crystal 40."

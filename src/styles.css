@@ -6307,8 +6307,12 @@ button.crew-alert {
   background: rgba(228, 166, 114, 0.4);
   box-shadow: 0 0 0 2px var(--ink);
 }
-/* Héroes: el filtro por clase, una fila fina (se desliza si no cabe). */
+/*
+ * Héroes: el filtro por clase, una fila fina (se desliza si no cabe). `flex: none`: en el panel
+ * (columna flex) con muchos héroes, el `overflow-x` lo dejaba encoger a 0 de alto (no se veía en PC).
+ */
 .cls-filter {
+  flex: none;
   display: flex;
   gap: 4px;
   margin: 0 0 6px;
@@ -13011,6 +13015,58 @@ div.item-count {
 }
 .herocard-actions.is-joined .btn {
   flex: 1 1 40%;
+}
+.mat-sell {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+}
+.mat-sell-label {
+  flex: none;
+  font-family: var(--pixel);
+  font-size: var(--t-m);
+  color: var(--text-soft);
+}
+.mat-sell .btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 3px;
+  padding-inline: 3px;
+  font-size: var(--t-m);
+}
+.mat-sell .btn .icon {
+  flex: none;
+}
+.gain-pop {
+  /* pintura: lo cobrado */
+  position: fixed;
+  z-index: 61;
+  pointer-events: none;
+  font-family: var(--pixel);
+  font-size: var(--t-xl);
+  color: var(--lemon);
+  text-shadow:
+    2px 2px 0 var(--madera-negra),
+    -1px -1px 0 var(--madera-negra),
+    1px -1px 0 var(--madera-negra),
+    -1px 1px 0 var(--madera-negra);
+}
+.mat-jar.is-sold {
+  animation: jar-sold 0.45s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+@keyframes jar-sold {
+  30% {
+    transform: scale(1.18, 0.86);
+  }
+  60% {
+    transform: scale(0.94, 1.08) translateY(-3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mat-jar.is-sold {
+    animation: none;
+  }
 }
 .ad-row {
   display: flex;

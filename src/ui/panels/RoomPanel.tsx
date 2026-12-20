@@ -772,7 +772,11 @@ export function RoomPanel({
     ) : room.type === 'armeria' ? (
       <StockShelf row items={arconStock(game, onLink)} />
     ) : room.level === 0 ? null : room.type === 'almacen' ? (
-      <MatShelf game={game} room={room} />
+      <MatShelf
+        game={game}
+        room={room}
+        onSell={onAct && ((mat, n) => onAct({ type: 'sellMats', mat, n }))}
+      />
     ) : keeps ? (
       <StockShelf items={larderStock(game, room)} />
     ) : room.type === 'alquimia' && workshop ? (

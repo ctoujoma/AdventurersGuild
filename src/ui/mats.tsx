@@ -2,8 +2,8 @@
  * Los materiales en la interfaz: su dibujo, lo que cuesta algo (en verde si lo hay, en gris con
  * lo que falta) y el estante de arriba del Arcón.
  */
-import { useState } from 'preact/hooks';
-import { MAT_LOOSE } from '../core/balance';
+import { useRef, useState } from 'preact/hooks';
+import { MAT_LOOSE, MAT_PRICE } from '../core/balance';
 import {
   BASIC,
   MATERIAL_LIST,
@@ -17,9 +17,11 @@ import {
   type Mats,
 } from '../core/materials';
 import type { GameState, Room } from '../core/model';
-import type { IconName } from './icons';
+import { Icon, type IconName } from './icons';
 import { BufferImage } from './BufferImage';
 import { materialIcon } from '../art/materials';
+import { audio } from '../audio/audio';
+import { flyCoins, popGain } from './coinFlight';
 import { idText, t, type Txt } from '../textos';
 
 export const MAT_ICON: Record<Material, IconName> = {
@@ -98,8 +100,18 @@ export function MatCost({ game, mats }: { game: GameState; mats?: Mats }) {
  * El estante del Arcón: un tarro por material con su dibujo, cuántos hay y cuántos caben. Al
  * tocarlo, de dónde sale y para qué sirve. Los raros, solo si hay sitio para ellos o alguno.
  */
-export function MatShelf({ game, room }: { game: GameState; room?: Room }) {
+export function MatShelf({
+  game,
+  room,
+  onSell,
+}: {
+  game: GameState;
+  room?: Room;
+  /** Vender del material abierto (en la ficha del almacén): `n` de los de la casa. */
+  onSell?: (m: Material, n: number) => void;
+}) {
   const [open, setOpen] = useState<Material | null>(null);
+  const shelf = useRef<HTMLDivElement>(null);
   // En la ficha de un almacén, si hay varios: solo su parte (el arcón enseña el total).
   const stores = game.building.rooms.filter((r) => r.type === 'almacen' && r.level > 0).length;
   const own = room && stores > 1 ? room.id : null;
@@ -113,7 +125,7 @@ export function MatShelf({ game, room }: { game: GameState; room?: Room }) {
       : BASIC.includes(m) || matCap(game, m) > 0 || matOf(game, m) > 0,
   );
   return (
-    <div class="mat-shelf">
+    <div class="mat-shelf" ref={shelf}>
       <div class="mat-jars" role="group" aria-label={t('barra.mats.materiales')}>
         {list.map((m) => {
           const { n, cap } = amount(m);
@@ -140,12 +152,74 @@ export function MatShelf({ game, room }: { game: GameState; room?: Room }) {
           <b>{MATERIALS[open].name}.</b> {MATERIALS[open].from} {MATERIALS[open].uses}
         </p>
       )}
+      {open && onSell && matOf(game, open) > 0 && (
+        <SellRow
+          have={matOf(game, open)}
+          price={MAT_PRICE[open]}
+          onSell={(n) => {
+            onSell(open, n);
+            // El tarro da un respingo al vaciarse un poco.
+            const jar = shelf.current?.querySelector('.mat-jar.is-open');
+            if (jar) {
+              jar.classList.remove('is-sold');
+              void (jar as HTMLElement).offsetWidth;
+              jar.classList.add('is-sold');
+            }
+          }}
+        />
+      )}
       {own && <small class="mat-loose">{t('barra.mats.parte_de', { n: stores })}</small>}
       {!storeLevel(game) && (
         <small class="mat-loose">
           {t('barra.mats.sin_almacen_caben_de', { mat_loose: MAT_LOOSE })}
         </small>
       )}
+    </div>
+  );
+}
+
+/**
+ * Vender del material abierto, en una fila: «Vender» y luego ×1, ×5 y ×todos (de los de la casa),
+ * cada uno con lo que se cobra a `MAT_PRICE`. Al vender, las monedas vuelan al oro de arriba y
+ * sube un «+n» del botón.
+ */
+function SellRow({
+  have,
+  price,
+  onSell,
+}: {
+  have: number;
+  price: number;
+  onSell: (n: number) => void;
+}) {
+  const steps = [...[1, 5].filter((n) => n < have), have];
+  const sell = (n: number, e: MouseEvent) => {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const at = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    onSell(n);
+    audio.play('coin', 0.12);
+    popGain(at, `+${n * price}`);
+    flyCoins(at, Math.min(8, Math.max(2, Math.ceil((n * price) / 25))), () =>
+      audio.play('coin', 0.06),
+    );
+  };
+  return (
+    <div class="mat-sell" role="group" aria-label={t('barra.mats.vender')}>
+      <span class="mat-sell-label">{t('barra.mats.vender')}</span>
+      {steps.map((n) => (
+        <button
+          key={n}
+          class="btn btn-wood"
+          aria-label={t(n === have ? 'barra.mats.vender_todo' : 'barra.mats.vender_n', {
+            n,
+            oro: n * price,
+          })}
+          onClick={(e) => sell(n, e)}
+        >
+          ×{n} <Icon name="coin" size={10} />
+          {n * price}
+        </button>
+      ))}
     </div>
   );
 }
