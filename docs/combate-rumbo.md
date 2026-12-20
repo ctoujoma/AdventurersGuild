@@ -104,7 +104,7 @@ su visto bueno; para decidir y poner ejemplos, una página sencilla.
 
 - **Regla 1 (decidida, A):** todos los especiales tienen color, de héroes y de enemigos; algunos
   enemigos (sobre todo jefes) tienen reacciones. Prepara el multijugador.
-- **Reglas 2–6 (pendientes):** qué colores quedan, cuándo se pulsa una reacción, quién puede
+- **Reglas 2–6 (pendientes):** qué significan los colores (repensados desde cero: por lo que hace el especial, piedra-papel-tijera, o lo primero y el ciclo para las armas), cuándo se pulsa una reacción, quién puede
   reaccionar, qué pasa al reaccionar y cuánto dura el aviso. Página:
   https://claude.ai/artifact/RwSEUhNxz61nQVcoBxifwB (fuente: `tools/r3-reglas.html`).
 - **Armas (propuesta):** dejar la puerta abierta. Cada habilidad lleva un campo opcional «va con…»

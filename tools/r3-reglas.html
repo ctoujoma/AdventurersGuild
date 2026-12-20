@@ -278,14 +278,15 @@
             </g>
           </svg>
           <div class="pal">
-            <span><i style="background: var(--naranja)"></i>naranja · a uno</span>
-            <span><i style="background: var(--azul)"></i>azul · área</span>
-            <span><i style="background: var(--violeta)"></i>violeta · se corta</span>
-            <span><i style="background: var(--verde)"></i>verde · veneno</span>
-            <span><i style="background: var(--amarillo)"></i>amarillo · huir con botín</span>
-            <span><i style="background: var(--rojo)"></i>rojo · furia, no se para</span>
-            <span><i style="background: var(--gris)"></i>gris · golpe normal, sin aviso</span>
+            <span><i style="background: var(--rojo)"></i>rojo · golpe fuerte a uno</span>
+            <span><i style="background: var(--azul)"></i>azul · a varios</span>
+            <span><i style="background: var(--verde)"></i>verde · deja algo que dura</span>
+            <span><i style="background: var(--amarillo)"></i>amarillo · se prepara</span>
+            <span><i style="background: #111; outline: 1px solid #fff"></i>negro · imparable</span>
           </div>
+          <p style="margin: 8px 0 0; font-size: 15px; color: #e9e2f3">
+            Colores de la propuesta A de la regla 2 (sin atarnos a los de antes).
+          </p>
         </div>
       </div>
     </header>
@@ -318,20 +319,25 @@
           },
           {
             id: 'r2',
-            t: '2. ¿Qué colores quedan?',
-            q: 'Hoy hay seis colores de amenaza (más el gris del golpe normal). Con héroes y enemigos en el mismo sistema, cada color tiene que valer para los dos.',
-            ej: 'Un héroe no «huye con botín», así que el amarillo solo tendría sentido en enemigos.',
+            t: '2. ¿Qué significan los colores?',
+            q: 'Repensados desde cero. El color de un especial tiene que decirte, de un vistazo y en plena pelea, qué reacción lo para.',
+            ej: 'A: el gólem prepara un barrido (azul, a varios); lo para quien lleve una reacción azul, que protege al grupo. B: el gólem prepara un golpe de Fuerza (rojo); lo para una reacción de Magia (azul), porque la Magia vence a la Fuerza.',
             o: [
               {
                 k: 'A',
-                b: 'Los seis de hoy',
-                s: 'Naranja, azul, violeta, verde, amarillo y rojo. El amarillo, solo en enemigos.',
+                b: 'Por lo que hace el especial (y cómo te defiendes)',
+                rec: 1,
+                s: 'Rojo: golpe fuerte a uno (se bloquea o se interpone alguien). Azul: a varios (se protege al grupo). Verde: deja algo que dura, como veneno, sangrado o agarre (se limpia o se suelta). Amarillo: tarda en prepararse, como un conjuro o invocar (se interrumpe con un golpe rápido). Negro: imparable, no se para, se aguanta. Se lee mirando el ataque, sin aprender nada.',
               },
               {
                 k: 'B',
-                b: 'Cuatro que se paran y el rojo',
-                rec: 1,
-                s: 'Naranja (a uno), azul (área), violeta (se corta) y verde (veneno); el rojo no se para, se aguanta. Huir con botín deja de ser color y pasa a ser una regla del ladrón.',
+                b: 'Piedra, papel o tijera',
+                s: 'Tres colores en ciclo: Fuerza (rojo) vence a Astucia (verde), Astucia vence a Magia (azul) y Magia vence a Fuerza. Cada especial tiene uno y lo para la reacción del color que le gana. Más estratégico en el multijugador, pero hay que aprenderse el ciclo y no dice nada de qué hace el ataque.',
+              },
+              {
+                k: 'C',
+                b: 'La A ahora y el piedra, papel o tijera, para las armas',
+                s: 'Los colores, como en la A. El ciclo de ventajas queda para el rework de armas (una ventaja pasiva entre tipos de arma, sin botones). Cada cosa en su capa.',
               },
             ],
           },
@@ -358,7 +364,7 @@
             id: 'r4',
             t: '4. ¿Quién puede reaccionar?',
             q: 'El especial va a un héroe; la reacción la lleva otro.',
-            ej: 'El gólem carga contra el mago (naranja). La guerrera lleva la reacción naranja; el mago, la azul.',
+            ej: 'El gólem carga contra el mago (rojo). La guerrera lleva la reacción roja; el mago, la azul.',
             o: [
               {
                 k: 'A',
@@ -412,7 +418,7 @@
             ],
           },
         ];
-        const key = 'r3-reglas';
+        const key = 'r3-reglas-v2';
         let sel = {};
         try {
           sel = JSON.parse(localStorage.getItem(key) || '{}');
