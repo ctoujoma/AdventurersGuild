@@ -15683,6 +15683,17 @@ div.item-count {
   border-radius: 2px;
   border: 1px solid var(--ink);
 }
+/* El color de la firma (los cuatro momentos): una muestra por color. */
+.campo-firma {
+  min-width: 0;
+  padding: 4px 6px;
+}
+.campo-firma i {
+  display: block;
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--ink);
+}
 .campo-item {
   display: flex;
   width: 100%;

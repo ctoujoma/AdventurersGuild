@@ -10,6 +10,7 @@
  */
 import { bayer, type PixelBuffer } from '../../art/pixel';
 import type { Fx } from './vfx';
+import { TONO_R3, type ColorR3 } from './vfx-r3';
 import { origin, type Spr } from './vfx-util';
 
 /** Una luz: dónde está, su color, su alcance y su fuerza (0–1). */
@@ -263,6 +264,12 @@ const VIOLETA = '#c27ce8';
 const ORBE = '#8be9ff';
 const SOL = '#fee761';
 
+/** La luz de un color de R3 (la de su tono claro; el negro, apagada y fría). */
+const luzR3 = (c: ColorR3) =>
+  c === 'negro' ? '#8b9bb4' : TONO_R3[c].claro === '#ffffff' ? SOL : TONO_R3[c].claro;
+/** Lo que late la firma mientras avisa. */
+const late = (a: number) => 0.75 + 0.25 * Math.sin(a * Math.PI * 8);
+
 /** El medio de un muñeco en la pantalla (para lo que le sale del cuerpo). */
 function medio(s: Spr): [number, number] {
   const [ox, oy] = origin(s);
@@ -370,6 +377,71 @@ export function lucesDe(fx: readonly Fx[]): LuzFx[] {
         break;
       case 'helada':
         push(f.x, f.floor - 2, HIELO, 50, Math.min(1, f.a) * 0.4);
+        break;
+      // ---- R3 (`vfx-r3.ts`): la luz es la del color de la firma.
+      case 'firma':
+        push(
+          f.x,
+          f.floor - 2,
+          luzR3(f.color),
+          18 + f.rx,
+          brillo(f.a, 0.15, 0.85) * 0.35 * late(f.a),
+        );
+        break;
+      case 'icono':
+        push(f.x, f.y - 4, luzR3(f.color), 20, brillo(f.a, 0.1, 0.85) * 0.5 * late(f.a));
+        break;
+      case 'golpe': {
+        const k = f.a < 0 || f.a >= 1 ? 0 : (1 - f.a) ** 1.5;
+        push(f.x, f.y, f.a < 0.12 ? '#ffffff' : luzR3(f.color), f.big ? 56 : 40, k * 0.9);
+        break;
+      }
+      case 'parado': {
+        const k = f.a < 0 || f.a >= 1 ? 0 : (1 - f.a) ** 1.2;
+        push(f.x, f.y, f.a < 0.08 ? '#ffffff' : luzR3(f.color), 70, k);
+        break;
+      }
+      case 'estado':
+        if (f.estado === 'veneno') {
+          const [x, y] = medio(f.spr);
+          push(x, y - 10, '#a8e86a', 18, 0.3);
+        } else if (f.estado === 'aturdido') {
+          const [x] = medio(f.spr);
+          push(x, f.spr.feet - f.spr.fy - 2, SOL, 16, 0.35);
+        } else if (f.estado === 'clavado') push(f.spr.x, f.spr.feet, VIOLETA, 20, 0.35);
+        break;
+      case 'arco':
+        push(f.x1, f.floor - 2, luzR3(f.color), 22, brillo(f.a, 0.2, 0.9) * 0.4);
+        break;
+      case 'escudo':
+        push(f.x, f.y, luzR3(f.color), 34, brillo(f.a, 0.03, 0.3));
+        break;
+      case 'muro':
+        push(
+          f.x,
+          f.floor - f.h / 2,
+          HIELO,
+          46,
+          brillo(f.a, 0.2, 0.85) * (f.golpe >= 0 && f.golpe < 0.3 ? 1 : 0.55),
+        );
+        break;
+      case 'columna':
+        push(f.x, f.floor - 10, SOL, 60, brillo(f.a, 0.12, 0.75));
+        break;
+      case 'cepo':
+        if (f.cierra >= 0) push(f.x, f.floor - 3, VIOLETA, 36, brillo(f.cierra, 0.03, 0.3));
+        break;
+      case 'onda':
+        push(f.x - (4 + f.a * f.len), f.floor - 2, VIOLETA, 30, brillo(f.a, 0.05, 0.6) * 0.7);
+        break;
+      case 'circulo':
+        push(
+          f.x,
+          f.floor - 2,
+          luzR3(f.color),
+          20 + f.r,
+          brillo(f.a, 0.25, 0.9) * 0.6 * tiembla(f.t, 0.2),
+        );
         break;
       default:
         break;

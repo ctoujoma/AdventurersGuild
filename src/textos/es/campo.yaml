@@ -73,6 +73,13 @@ colores:
   amarillo: "Amarillo: hacia los suyos"
   negro: "Negro: imparable"
 efectos:
+  m_aviso: "El aviso"
+  m_golpe: "El golpe"
+  m_parado: "El parado (la reacción buena)"
+  m_veneno: "Lo que deja: veneno"
+  m_clavado: "Lo que deja: clavado"
+  m_aturdido: "Lo que deja: aturdido"
+  m_sangrado: "Lo que deja: sangrado"
   tajo: "Tajo (golpe del héroe)"
   golpe_fuerte: "Golpe fuerte (crítico)"
   embestida: "Embestida (carga)"
@@ -106,6 +113,8 @@ efectos:
   interrumpir: "Interrumpir: el conjuro se rompe"
   furia: "Furia (rugido)"
 efectos_ui:
+  momentos: "Los cuatro momentos (con el color que elijas)"
+  firma: "Color de la firma"
   galeria: "Galería"
   existe: "existe"
   falta: "falta"
