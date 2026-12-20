@@ -4,7 +4,13 @@ import { t } from '../textos';
 import { ESCRITORIO } from '../world/visor/encuadre';
 import { Visor } from '../world/visor/escena';
 import { HORAS, RUMBOS, VELOCIDADES, velocidadTexto } from './campoComun';
-import { COLORES_R3, GALERIA, drawGaleria, type ColorR3 } from '../world/visor/galeria';
+import {
+  COLORES_R3,
+  GALERIA,
+  drawGaleria,
+  type ColorR3,
+  type EfectoGaleria,
+} from '../world/visor/galeria';
 
 /** El color de cada uno de R3 en la lista (la muestra). */
 export const COLOR_R3: Record<ColorR3, string> = {
@@ -28,14 +34,15 @@ export function CampoEfectos() {
   const [gruta, setGruta] = useState(false);
   const [hour, setHour] = useState(13);
   const [vel, setVel] = useState(1);
+  const [firma, setFirma] = useState<ColorR3>('rojo');
   const [pausa, setPausa] = useState(false);
   const [instante, setInstante] = useState(0);
   const canvas = useRef<HTMLCanvasElement>(null);
   const visor = useRef<Visor | null>(null);
   const ef = GALERIA.find((g) => g.id === sel)!;
   // Lo que se lee en el bucle (sin rehacerlo a cada cambio).
-  const estado = useRef({ ef, heading, gruta, hour, vel, pausa, instante });
-  estado.current = { ef, heading, gruta, hour, vel, pausa, instante };
+  const estado = useRef({ ef, heading, gruta, hour, vel, pausa, instante, firma });
+  estado.current = { ef, heading, gruta, hour, vel, pausa, instante, firma };
 
   useEffect(() => {
     const c = canvas.current;
@@ -60,7 +67,12 @@ export function CampoEfectos() {
       const b = drawGaleria(
         visor.current!,
         st.ef,
-        { heading: st.heading, hour: st.hour, gruta: st.gruta },
+        {
+          heading: st.heading,
+          hour: st.hour,
+          gruta: st.gruta,
+          ...(st.ef.momento ? { color: st.firma } : {}),
+        },
         s,
         clock,
       );
@@ -77,24 +89,20 @@ export function CampoEfectos() {
       <div class="campo-col">
         <fieldset class="campo-caja campo-galeria">
           <legend>{t('campo.efectos_ui.galeria')}</legend>
+          <div class="campo-color">
+            <h4>{t('campo.efectos_ui.momentos')}</h4>
+            {GALERIA.filter((g) => g.momento).map((g) => (
+              <Item key={g.id} g={g} sel={sel} setSel={setSel} />
+            ))}
+          </div>
           {COLORES_R3.map((c) => (
             <div key={c} class="campo-color">
               <h4>
                 <i style={{ background: COLOR_R3[c] }} />
                 {t(`campo.colores.${c}`)}
               </h4>
-              {GALERIA.filter((g) => g.color === c).map((g) => (
-                <button
-                  key={g.id}
-                  class="campo-item"
-                  aria-pressed={sel === g.id}
-                  onClick={() => setSel(g.id)}
-                >
-                  <span>{t(`campo.efectos.${g.id}`)}</span>
-                  <small class={g.make ? '' : 'falta'}>
-                    {t(g.make ? 'campo.efectos_ui.existe' : 'campo.efectos_ui.falta')}
-                  </small>
-                </button>
+              {GALERIA.filter((g) => g.color === c && !g.momento).map((g) => (
+                <Item key={g.id} g={g} sel={sel} setSel={setSel} />
               ))}
             </div>
           ))}
@@ -144,6 +152,26 @@ export function CampoEfectos() {
               ))}
             </div>
           </div>
+          {ef.momento && (
+            <div class="campo-fila">
+              <span>{t('campo.efectos_ui.firma')}</span>
+              <div class="set-choices" role="radiogroup" aria-label={t('campo.efectos_ui.firma')}>
+                {COLORES_R3.map((c) => (
+                  <button
+                    key={c}
+                    role="radio"
+                    aria-checked={firma === c}
+                    aria-label={t(`campo.colores.${c}`)}
+                    title={t(`campo.colores.${c}`)}
+                    class="btn btn-wood campo-firma"
+                    onClick={() => setFirma(c)}
+                  >
+                    <i style={{ background: COLOR_R3[c] }} />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <label class="campo-fila">
             <span>{t('campo.pelea.hora')}</span>
             <select value={String(hour)} onChange={(e) => setHour(Number(e.currentTarget.value))}>
@@ -175,5 +203,17 @@ export function CampoEfectos() {
         </fieldset>
       </div>
     </div>
+  );
+}
+
+/** Un efecto de la lista (con «existe» o «falta»). */
+function Item({ g, sel, setSel }: { g: EfectoGaleria; sel: string; setSel: (id: string) => void }) {
+  return (
+    <button class="campo-item" aria-pressed={sel === g.id} onClick={() => setSel(g.id)}>
+      <span>{t(`campo.efectos.${g.id}`)}</span>
+      <small class={g.make ? '' : 'falta'}>
+        {t(g.make ? 'campo.efectos_ui.existe' : 'campo.efectos_ui.falta')}
+      </small>
+    </button>
   );
 }

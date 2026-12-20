@@ -72,6 +72,13 @@ colores:
   amarillo: "Yellow: toward their own"
   negro: "Black: unstoppable"
 efectos:
+  m_aviso: "The warning"
+  m_golpe: "The hit"
+  m_parado: "Blocked (the good reaction)"
+  m_veneno: "What it leaves: poison"
+  m_clavado: "What it leaves: pinned"
+  m_aturdido: "What it leaves: stunned"
+  m_sangrado: "What it leaves: bleeding"
   tajo: "Slash (hero hit)"
   golpe_fuerte: "Heavy hit (critical)"
   embestida: "Charge"
@@ -105,6 +112,8 @@ efectos:
   interrumpir: "Interrupt: the spell breaks"
   furia: "Fury (roar)"
 efectos_ui:
+  momentos: "The four moments (in the colour you pick)"
+  firma: "Signature colour"
   galeria: "Gallery"
   existe: "exists"
   falta: "missing"

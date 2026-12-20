@@ -318,6 +318,8 @@ combate:
   # En la pelea (Beta): lo que sale donde iría el número, y el cartel de Alerta.
   falla: "¡Falla!"
   esquiva: "¡Esquiva!"
+  # La reacción buena de R3 (el especial se rompe).
+  parado: "¡Parado!"
   orden: "{n}º {s} s"
   alerta_titulo: "¡Alerta!"
   alerta: "{nombres} {varios, select, si {pegan} other {pega}} al instante"

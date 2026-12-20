@@ -11,6 +11,7 @@ import type { Luz } from './luz';
 import { tintColor } from './luz';
 import { hash } from './tonos';
 import { drawJefeGlow, drawJefeScene, isJefe, type FxJefe } from './vfx-jefes';
+import { drawR3Glow, drawR3Suelo, isR3, type FxR3 } from './vfx-r3';
 import { blend, clamp01, col, dot, puff } from './vfx-util';
 
 export type Fx =
@@ -63,7 +64,9 @@ export type Fx =
   /** Polvo del suelo (un pisotón, un golpe contra el suelo, uno que cae). */
   | { k: 'dust'; x: number; y: number; a: number; w: number }
   /** Los de los jefes (`vfx-jefes.ts`). */
-  | FxJefe;
+  | FxJefe
+  /** Los de R3: la firma del color, los cuatro momentos y los diez (`vfx-r3.ts`). */
+  | FxR3;
 
 const WHITE = rgba('#ffffff');
 const YELLOW = rgba('#fee761');
@@ -76,6 +79,15 @@ const STEEL = rgba('#c0cbdc');
 const SHADE = rgba('#8b9bb4');
 /** La sangre de las bestias (oscura, que no chille). */
 export const BLOOD = [rgba('#a22633'), rgba('#6b1a26')];
+
+/**
+ * Lo que va en el suelo, bajo la gente (antes de pegar los muñecos): las marcas de R3 (aros,
+ * runas, el cepo, la onda), para no taparle a nadie los pies.
+ */
+export function drawFxSuelo(b: PixelBuffer, fx: Fx[], l: Luz): void {
+  const r3 = fx.filter(isR3);
+  if (r3.length) drawR3Suelo(b, r3, l);
+}
 
 /** Lo que va con la escena (y su luz): sangre, pelo y polvo. */
 export function drawFxScene(b: PixelBuffer, fx: Fx[], l: Luz): void {
@@ -100,6 +112,8 @@ export function drawFxGlow(b: PixelBuffer, fx: Fx[], l: Luz): void {
     else if (f.k === 'breath') breath(b, f);
     else if (isJefe(f)) drawJefeGlow(b, f, l);
   }
+  const r3 = fx.filter(isR3);
+  if (r3.length) drawR3Glow(b, r3, l);
 }
 
 /**

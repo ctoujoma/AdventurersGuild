@@ -151,6 +151,21 @@ arma con la que irían. Se aprueba carta a carta. Después: los especiales de lo
   los diez que faltan. Después, en otra página, el gesto y el efecto propio de cada ataque del héroe.
   Effekseer (editor de partículas 3D, propuesto por el usuario): no encaja en el visor, que pinta al
   píxel; como mucho, de referencia de ritmo.
+- **R3c aprobado (20 dic):** todo «vale»; color B (su elemento, con firma del color), los cuatro
+  momentos, los diez y el orden. Nota del usuario: efectos lindos, con *juice*, sin tapar mucho a los
+  héroes.
+- **R3c pasos 1 y 2 hechos (20 dic):** `world/visor/vfx-r3.ts` con la firma y los cuatro momentos
+  (`firma`, `icono`, `golpe` con `lado` para no tapar al golpeado, `parado` con «¡Parado!»,
+  `estado`: veneno, clavado, aturdido, sangrado con cifra) y los diez (`arco`, `estela`, `escudo`,
+  `desviada`, `muro`, `columna`, `cepo`, `onda`, `circulo`, `daga`; atrapar al vuelo y desgarro, con
+  piezas que ya había). Su luz en `lucesDe`. Una capa nueva, `drawFxSuelo` (`vfx.ts`), para lo que va
+  en el suelo bajo la gente. La galería mueve a los suyos (`actores`: posturas, pasos, saltos y
+  temblor), lleva un segundo héroe si hace falta, el arma en la mano, y un grupo «Los cuatro momentos»
+  con el color de la firma a elegir. Ya no falta ninguno. Hojas de fotogramas sin navegador:
+  `node tools/textos/esbuild.mjs tools/visor-galeria.ts galeria <carpeta> [ids] [hora] [rumbo]`.
+  **Pendiente (parte 4):** llevarlos a la pelea de verdad (`gente.ts`: `drawFxSuelo` antes de pegar a
+  la gente, y que el motor diga cuándo avisa, para, deja estado…). **Paso 3:** página aparte con el
+  gesto y el efecto propio de cada ataque del héroe, para aprobar antes de hacer nada.
 - **Armas y habilidades:** cada habilidad lleva un campo opcional «va con…» (tipo de arma), sin
   efecto hasta el rework de armas.
 - **Pool aprobado (20 dic):** «vale» a las 50 salvo Zancadilla (pendiente). Notas abiertas, a
@@ -281,7 +296,7 @@ copiarlos y se desfasaría). Va al principio de la parte 4: con él se hacen y s
 **Hecho (20 dic, rama `claude/gifted-mayer-eempkm`):** pantalla desde el título y Ajustes (Beta) con sus tres
 pestañas. *Pelea*: contra jefe, enemigo o guardián de rumbo (cuántos, lejanía, fuerza), grupo de serie, del
 guardado o a mano (clase, nivel, ataque, respuesta), hora, tiempo, semilla, aguante y Auto. *Efectos*: la
-galería por color (lo que existe y lo que falta de R3c), con hora, lugar, velocidad e instante, y la luz de
+galería por color (desde R3c, con los cuatro momentos y todos los que faltaban), con hora, lugar, velocidad e instante, y la luz de
 los ataques (`luces.ts`: cada efecto nuevo necesita su luz en `lucesDe`). *Muñeco*: un enemigo lanza un
 movimiento que avisa (de su ficha y fases) a tu héroe y pruebas la reacción con ratón o teclas 1–3 (a
 tiempo / antes / tarde / color equivocado, juzgado como el motor; la buena rompe el movimiento), o tu héroe

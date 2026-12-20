@@ -291,6 +291,8 @@ combate:
   pieza_ventaja_sola: "An accessory with a perk gives nothing else in a fight."
   falla: "Miss!"
   esquiva: "Dodge!"
+  # The good R3 reaction (the special breaks).
+  parado: "Blocked!"
   orden: "{n} · {s} s"
   alerta_titulo: "Alert!"
   alerta: "{nombres} {varios, select, si {strike} other {strikes}} at once"
