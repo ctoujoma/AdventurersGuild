@@ -751,8 +751,11 @@ export function App() {
     const id = requestIdleCallback(run, { timeout: 5000 });
     return () => cancelIdleCallback(id);
   }, [game.worksDraft, works.planning]);
-  // Con el menú de Héroes abierto, se resaltan todos en la taberna para verlos bien.
-  const spotHeroes = panel === 'heroes';
+  // Con el menú de Héroes abierto, se resaltan todos en la taberna para verlos bien; con una sala
+  // elegida (su tarjeta o su ficha), los suyos.
+  const spotHeroes: boolean | string =
+    panel === 'heroes' ||
+    (!works.planning && ((!panel && cardRoom) || (panel === 'sala' && roomId) || false));
   const model = useMemo(
     () => sceneModel(draft ?? sceneGame, spotHeroes),
     [sceneGame, draft, spotHeroes],

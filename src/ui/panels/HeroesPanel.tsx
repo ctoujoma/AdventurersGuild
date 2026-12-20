@@ -22,6 +22,7 @@ import { Tabs } from '../Tabs';
 import { lookOf, marksOf, heroFrame } from '../view';
 import { t, tx } from '../../textos';
 import { EmptyNote } from '../EmptyNote';
+import { GUARD_TIRED } from '../../core/balance';
 
 export type HeroFilter = 'todos' | 'candidatos' | 'trabajadores' | 'equipo';
 
@@ -46,24 +47,30 @@ interface Props {
   equipo: ComponentChildren;
 }
 
-/** Lo que más importa de un héroe, en una chapa: si pide algo, su ánimo o si está de guardia. */
-function heroFlag(h: Hero): { text: string; cls: string } | null {
+/**
+ * Lo que más importa de un héroe, en etiquetas de color (caben dos o tres): si pide algo, si está
+ * herido leve, su ánimo y, de guardia con la moral bajando, «Cansado» (toca rotarlo).
+ */
+function heroFlags(h: Hero): { text: string; cls: string }[] {
+  const out: { text: string; cls: string }[] = [];
+  if (h.status === 'muerto') return out;
   if (h.request)
-    return {
+    out.push({
       text:
         h.request === 'cache' ? t('paneles.heroes.pide_cache') : t('paneles.heroes.pide_aumento'),
       cls: 'request',
-    };
-  // Herido leve (en pie): se ve antes que el ánimo.
+    });
   if (isLight(h) && h.status === 'ok')
-    return {
+    out.push({
       text: t('paneles.heroes.leve', { sexo: h.sex, pct: Math.round(hpOf(h) * 100) }),
       cls: 'herido',
-    };
+    });
   const band = moraleBand(h.morale);
-  if (h.status !== 'muerto' && band !== 'normal')
-    return { text: MORALE_INFO[band].label[h.sex].replace('.', ''), cls: band };
-  return null;
+  if (band !== 'normal')
+    out.push({ text: MORALE_INFO[band].label[h.sex].replace('.', ''), cls: band });
+  else if (h.guard && h.status === 'ok' && h.morale < GUARD_TIRED)
+    out.push({ text: t('paneles.heroes.cansado', { sexo: h.sex }), cls: 'cansado' });
+  return out;
 }
 
 /**
@@ -99,7 +106,7 @@ export function HeroesPanel({
 
   const row = (h: Hero, candidate: boolean) => {
     const why = candidate ? canHire(game, h.id) : null;
-    const flag = candidate ? null : heroFlag(h);
+    const flags = candidate ? [] : heroFlags(h);
     // Lo que hace: su tarea si está en casa («Entrena Fuerza»), o su estado si está fuera.
     const doing = candidate ? statusLabel(h, true) : taskLabel(game, h.id);
     const pill = h.status === 'ok' ? (h.guard ? 'guard' : 'ok') : h.status;
@@ -116,8 +123,8 @@ export function HeroesPanel({
             clase: CLASS_NAMES[h.cls][h.sex],
             nivel: h.lvl,
             doing,
-            hay_aviso: !!flag,
-            aviso: flag?.text ?? '',
+            hay_aviso: flags.length > 0,
+            aviso: flags.map((f) => f.text).join('. '),
             hay_pista: !!gearHint,
             pista: gearHint ?? '',
           })}
@@ -158,9 +165,13 @@ export function HeroesPanel({
               {doing}
             </span>
           )}
-          {flag && (
-            <span class={`pill pill-${flag.cls}`} aria-hidden="true">
-              {flag.text}
+          {flags.length > 0 && (
+            <span class="row-tags" aria-hidden="true">
+              {flags.map((f) => (
+                <span key={f.cls} class={`row-tag tag-${f.cls}`}>
+                  {f.text}
+                </span>
+              ))}
             </span>
           )}
           {candidate && (

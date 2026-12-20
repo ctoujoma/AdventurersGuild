@@ -1108,6 +1108,8 @@ export const BOARD_TIERS: readonly { k: number; w: number }[] = [
 /** Quien está de guardia no duerme: pierde esta moral cada noche (sin bajar de `GUARD_FLOOR`). */
 export const GUARD_DROP = 3;
 export const GUARD_FLOOR = 15;
+/** Por debajo de esta moral, quien está de guardia sale «Cansado» en la lista (toca rotarlo). */
+export const GUARD_TIRED = 55;
 /** Noches en casa sin salir de aventura antes de aburrirse; luego, moral que pierde cada noche. */
 export const BORED_AFTER = 7;
 export const BORED_DROP = 2;

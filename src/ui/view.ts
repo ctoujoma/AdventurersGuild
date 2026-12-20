@@ -10,6 +10,7 @@ import { RECIPES } from '../data/recipes';
 import { generateLook, type HeroLook, type HeroMarks, type OutfitId } from '../art/heroes/look';
 import type { Facilities, GameState, Hero, Worker } from '../core/model';
 import { customOf, gearInStock } from '../core/game';
+import { postOf } from '../core/guards';
 import { onWay, staffBeds, workerTitle } from '../core/workers';
 import { visitorsOf } from '../core/salon';
 import { MORALE_LOW } from '../core/party';
@@ -200,8 +201,12 @@ function awayOf(s: GameState): SceneAway[] {
   });
 }
 
-/** `spot`: con el menú de Héroes abierto, se resalta a todos los héroes que están en casa. */
-export function sceneModel(s: GameState, spot = false): SceneModel {
+/**
+ * `spot`: con el menú de Héroes abierto (`true`), se resalta a todos los héroes que están en casa;
+ * con una sala elegida (su id), a los suyos: quien trabaja o entrena en ella, la guarda (la puerta
+ * en el recibidor, la cámara en el tesoro), duerme en ella o está en uno de sus catres.
+ */
+export function sceneModel(s: GameState, spot: boolean | string = false): SceneModel {
   const heroes: SceneHero[] = [];
   const queued = queuedIds(s);
   // Quien va a arreglar un incidente corre a esa sala.
@@ -214,8 +219,19 @@ export function sceneModel(s: GameState, spot = false): SceneModel {
   const callStaff = asks.includes('alguien') || undefined;
   const plan = sleepPlan(s);
   const cots = infirmaryPlan(s);
+  const spotRoom = typeof spot === 'string' ? s.building.rooms.find((r) => r.id === spot) : null;
+  const inRoom = (id: string, work: string | undefined, guard?: 'puerta' | 'tesoro') =>
+    !!spotRoom &&
+    (work === spotRoom.id ||
+      plan.get(id) === spotRoom.id ||
+      cots.get(id) === spotRoom.id ||
+      (guard === 'puerta' && spotRoom.type === 'recibidor') ||
+      (guard === 'tesoro' && spotRoom.type === 'tesoro'));
   for (const h of s.heroes) {
     if (h.status === 'muerto' || h.status === 'desaparecido') continue;
+    // Mientras lo visten, está en la sastrería.
+    const work = dressingOf(s, h.id)?.room ?? h.job;
+    const mine = h.status !== 'mision' && inRoom(h.id, work, h.guard ? postOf(h) : undefined);
     heroes.push({
       id: h.id,
       name: fullName(h),
@@ -228,17 +244,22 @@ export function sceneModel(s: GameState, spot = false): SceneModel {
       sentry: h.guard ? { lvl: h.lvl, morale: h.morale } : undefined,
       dorm: plan.get(h.id),
       cot: cots.get(h.id),
-      // Mientras lo visten, está en la sastrería.
-      work: dressingOf(s, h.id)?.room ?? h.job,
+      work,
       goTo: goTo(h.id),
-      callout: (h.status === 'ok' && callHeroes) || (spot && h.status !== 'mision') || undefined,
+      callout:
+        (h.status === 'ok' && callHeroes) ||
+        (spot === true && h.status !== 'mision') ||
+        mine ||
+        undefined,
       due: h.walk !== undefined || undefined,
       train: trainBar(s, h),
     });
   }
   // Los trabajadores: los que tienen cama en el servicio duermen en casa; los demás, en el pueblo.
   let beds = staffBeds(s.building);
-  for (const w of s.workers)
+  for (const w of s.workers) {
+    // El pintor que está pintando una sala, en ella (y no en su taller).
+    const work = painterAt(s, w.id) ?? w.room;
     heroes.push({
       id: w.id,
       name: workerTitle(w),
@@ -246,14 +267,14 @@ export function sceneModel(s: GameState, spot = false): SceneModel {
       status: 'ok',
       look: workerLook(w),
       marks: {},
-      // El pintor que está pintando una sala, en ella (y no en su taller).
-      work: painterAt(s, w.id) ?? w.room,
+      work,
       goTo: goTo(w.id),
-      callout: callStaff,
+      callout: callStaff || inRoom(w.id, work) || undefined,
       due: w.walk !== undefined || undefined,
       staff: beds-- > 0 ? 'casa' : 'pueblo',
       dorm: plan.get(w.id),
     });
+  }
   for (const h of s.candidates)
     heroes.push({
       id: h.id,

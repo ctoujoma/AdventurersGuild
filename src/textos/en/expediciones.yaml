@@ -197,6 +197,7 @@ expeditionsheet:
   mas: "More rations"
   raciones_ayuda: "One per hero per day, from the pantry. They come back on their own when only the rations for the way back are left; more can be found out there."
   de_despensa: "of {n} in the pantry"
+  de_despensa_n: "{n} of {max} rations"
   dias: "Enough for about {dias, plural, =0 {zero days} one {# day} other {# days}} out and the way back (which takes half as long)."
   elige: "Choose who goes."
   salir: "Set out"

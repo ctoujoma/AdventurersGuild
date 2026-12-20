@@ -25,7 +25,7 @@ import { daysOut } from './expedition';
 import { listNames } from './text';
 import { t } from '../textos';
 import { SheetGrip } from './SheetGrip';
-import { guardNote, HeroPick, pickRank, Unguard } from './HeroPick';
+import { guardNote, HeroPick, pickRank } from './HeroPick';
 
 interface Props {
   game: GameState;
@@ -139,6 +139,23 @@ export function ExpeditionSheet({ game, start, onClose, onSend, onDrink }: Props
               +
             </button>
           </div>
+          {/* Para cantidades grandes, a la vista: de 0 a toda la despensa. */}
+          {game.food > 0 && (
+            <input
+              type="range"
+              class="exp-rations-slider"
+              min={0}
+              max={game.food}
+              step={1}
+              value={rations}
+              aria-label={t('expediciones.expeditionsheet.raciones')}
+              aria-valuetext={t('expediciones.expeditionsheet.de_despensa_n', {
+                n: rations,
+                max: game.food,
+              })}
+              onInput={(e) => setRations(Number(e.currentTarget.value))}
+            />
+          )}
           {potMax > 0 && (
             <>
               <h4 class="qs-sub">{t('expediciones.expeditionsheet.pociones')}</h4>
@@ -237,7 +254,6 @@ export function ExpeditionSheet({ game, start, onClose, onSend, onDrink }: Props
               />
             ))}
           </div>
-          <Unguard heroes={heroes} sel={sel} onToggle={toggle} />
           {party.some((h) => canDrink(game, h.id)) && (
             <div class="chips exp-drinks">
               {party
