@@ -53,6 +53,8 @@ export function TablonTray({
     moved: boolean;
     ghost: HTMLElement | null;
     over: string | null;
+    /** Arrastrando hacia un lado con el ratón: se desplaza la tira (desde este `scrollLeft`). */
+    pan?: number;
   } | null>(null);
   const end = () => {
     drag.current?.ghost?.remove();
@@ -67,7 +69,21 @@ export function TablonTray({
   const move = (e: PointerEvent) => {
     const d = drag.current;
     if (!d) return;
-    if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8) return;
+    const chips = (e.currentTarget as HTMLElement).parentElement!;
+    if (d.pan !== undefined) {
+      chips.scrollLeft = d.pan - (e.clientX - d.x);
+      return;
+    }
+    const dx = e.clientX - d.x;
+    const dy = e.clientY - d.y;
+    if (!d.moved && Math.hypot(dx, dy) < 8) return;
+    // Hacia los lados no se arrastra al héroe: se desplaza la tira (con el dedo lo hace el
+    // navegador, por `touch-action: pan-x`; con el ratón, a mano).
+    if (!d.moved && Math.abs(dx) > Math.abs(dy)) {
+      if (e.pointerType === 'mouse') d.pan = chips.scrollLeft + dx;
+      else end();
+      return;
+    }
     if (!d.moved) {
       d.moved = true;
       const g = document.createElement('div');
@@ -104,6 +120,7 @@ export function TablonTray({
     if (!d) return;
     const id = d.id;
     const moved = d.moved;
+    if (d.pan !== undefined) return end();
     const over = moved ? noteAt(e.clientX, e.clientY) : null;
     end();
     if (moved) onDrop(id, over);
@@ -119,7 +136,17 @@ export function TablonTray({
           </span>
         )}
       </div>
-      <div class="tray-chips">
+      <div
+        class="tray-chips"
+        onWheel={(e) => {
+          // La rueda (arriba y abajo) también desplaza la tira, si no cabe.
+          const el = e.currentTarget as HTMLElement;
+          if (!e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+          if (el.scrollWidth <= el.clientWidth) return;
+          el.scrollLeft += e.deltaY;
+          e.preventDefault();
+        }}
+      >
         {heroes.map((h) => (
           <div
             key={h.id}

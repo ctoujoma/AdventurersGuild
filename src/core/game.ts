@@ -272,6 +272,8 @@ export type Action =
   /** El ladrón nocturno llega a su sala (lo dice la escena): empieza su plazo. */
   | { type: 'thiefIn'; id: string }
   | { type: 'hire'; id: string }
+  /** El que se unió en una expedición: contratarlo, que espere en la barra o que se vaya. */
+  | { type: 'joiner'; id: string; op: 'hire' | 'bar' | 'bye' }
   /** Rechazar a quien espera en la barra (héroe o trabajador): se va y deja sitio a otro. */
   | { type: 'reject'; id: string }
   | { type: 'fire'; id: string }
@@ -417,7 +419,7 @@ export const requestAmount = (h: Hero) =>
 export const upgradeCost = (s: GameState, k: keyof Facilities) => facilityCost(s, k);
 
 export function canHire(s: GameState, id: string): string | null {
-  const c = s.candidates.find((x) => x.id === id);
+  const c = s.candidates.find((x) => x.id === id) ?? s.joiners?.find((x) => x.id === id);
   if (!c) return t('partida.error.candidato');
   if (roster(s).length >= beds(s.building)) return t('partida.error.sin_sitio');
   if (s.gold < c.fee) return t('partida.error.prima', { n: c.fee - s.gold });
@@ -710,6 +712,24 @@ function reduceAction(state: GameState, action: Action): GameState {
       s.candidates = s.candidates.filter((x) => x !== c);
       c.history.push(msg('partida.historial.contratado', { dia: s.day, sexo: c.sex }));
       s.heroes.push(c);
+      return s;
+    }
+    case 'joiner': {
+      const c = state.joiners?.find((x) => x.id === action.id);
+      if (!c || (action.op === 'hire' && canHire(state, c.id))) return state;
+      const s = structuredClone(state);
+      s.joiners = s.joiners!.filter((x) => x.id !== c.id);
+      if (!s.joiners.length) delete s.joiners;
+      const h = structuredClone(c);
+      if (action.op === 'hire') {
+        s.gold -= h.fee;
+        h.history.push(msg('partida.historial.contratado', { dia: s.day, sexo: h.sex }));
+        s.heroes.push(h);
+      } else if (action.op === 'bar') {
+        // Como al amanecer: con la barra llena, se va el que lleva más tiempo esperando.
+        if (s.candidates.length >= MAX_CANDIDATES) s.candidates.shift();
+        s.candidates.push(h);
+      }
       return s;
     }
     case 'reject': {

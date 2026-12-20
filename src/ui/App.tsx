@@ -64,6 +64,7 @@ import { Icon } from './icons';
 import { Letter } from './Letter';
 import { EventCard } from './EventCard';
 import { StrangerCard } from './StrangerCard';
+import { JoinerAsk } from './JoinerAsk';
 import { MESSENGER_ID, STRANGER_ID } from '../world/scene';
 import { Opening } from './Opening';
 import { NameTavern } from './NameTavern';
@@ -1400,6 +1401,22 @@ export function App() {
     saveMenu ||
     !!watching;
   busyRef.current = busy;
+  // El que se unió en una expedición: al volver (tras su informe y con nada más abierto), se le
+  // pregunta si se queda; el reloj espera.
+  const joiner =
+    screen === 'game' &&
+    !game.over &&
+    !busy &&
+    !bye &&
+    !expIntro &&
+    !expId &&
+    !dawnOpen &&
+    !paying &&
+    !passing &&
+    !homecoming &&
+    !bagQueue.length
+      ? (game.joiners?.[0] ?? null)
+      : null;
   // Vuelven de un encargo: con la mañana y nada delante, la cámara al patio y su informe en el
   // centro (el reloj espera); al cerrarlo, el siguiente y, al acabar, entran y se les sigue.
   useEffect(() => {
@@ -1621,6 +1638,7 @@ export function App() {
     !works.pick &&
     !watching &&
     !bossCall &&
+    !joiner &&
     !settingsOpen &&
     !saveMenu;
   useEffect(() => {
@@ -2971,6 +2989,21 @@ export function App() {
             }
           />
         )}
+      {joiner && (
+        <JoinerAsk
+          key={joiner.id}
+          game={game}
+          hero={joiner}
+          onAnswer={(op) => {
+            dispatch({ type: 'joiner', id: joiner.id, op });
+            if (op === 'hire') {
+              audio.play('coin');
+              toast(t('pantallas.app.se_une_al_gremio', { nombre: joiner.name }));
+              setTimeout(() => scene.current?.focusHero(joiner.id), 60);
+            } else audio.play('close');
+          }}
+        />
+      )}
       {strangerOpen && game.stranger && !game.over && (
         <StrangerCard
           game={game}

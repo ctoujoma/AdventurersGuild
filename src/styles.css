@@ -11530,6 +11530,30 @@ div.item-count {
   gap: 4px;
   justify-items: stretch;
 }
+/* El que se unió por el camino: con su marca de «nuevo» y sin ficha todavía. */
+.exp-member.is-guest {
+  position: relative;
+  background: var(--sombra);
+  outline: 1px dashed var(--gold);
+  outline-offset: -5px;
+}
+.exp-big-member.is-guest {
+  cursor: default;
+}
+.exp-guest-tag {
+  padding: 0 4px;
+  background: var(--gold);
+  color: var(--ink);
+  font-size: 10px;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+.exp-member .exp-guest-tag {
+  position: absolute;
+  z-index: 1;
+  top: 2px;
+  right: 2px;
+}
 .exp-drink {
   font-size: var(--t-s);
   padding: 2px 6px;
@@ -12784,9 +12808,25 @@ div.item-count {
   background: var(--fondo-oscuro-2);
   box-shadow: 0 0 0 2px var(--ink);
   color: var(--papel);
-  touch-action: none;
+  /* Hacia los lados, el dedo desplaza la tira; hacia arriba, arrastra al héroe a una nota. */
+  touch-action: pan-x;
   user-select: none;
   cursor: grab;
+}
+/* Con ratón, una barra fina para ver que hay más héroes a la derecha. */
+@media (hover: hover) and (pointer: fine) {
+  .tray-chips {
+    scrollbar-width: thin;
+    scrollbar-color: var(--steel) transparent;
+    padding-bottom: 4px;
+  }
+  .tray-chips::-webkit-scrollbar {
+    display: block;
+    height: 6px;
+  }
+  .tray-chips::-webkit-scrollbar-thumb {
+    background: var(--steel);
+  }
 }
 .tablon-tray .tray-hero b {
   color: var(--papel);
