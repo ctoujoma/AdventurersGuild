@@ -70,7 +70,15 @@ import { chalkPlan } from './ruina';
 import { NOTE_AT, awayGroups, awayNote, awayPaper, bedNote, cloakOf, madeBed } from './fuera';
 import { quiltRamp } from './salas/camas';
 import { towerLampY, watchtower } from './salas/torre';
-import { BLIND, CANDLE, takeWallActs, type ActId, type PoiKind, type Round } from './salas/kit';
+import {
+  BLIND,
+  CANDLE,
+  markWall,
+  takeWallActs,
+  type ActId,
+  type PoiKind,
+  type Round,
+} from './salas/kit';
 import { FLIGHT_Z, flightArt, goesRight } from './stairs';
 import { dress } from './salas/tintes';
 import {
@@ -264,6 +272,20 @@ const BOTTOM_UI = 52;
 
 type Tint = readonly [number, number, number];
 
+/** Cada árbol del patio, dibujado una vez (los dos estilos; no cambia con las obras). */
+const treeArt = (t: { conifer: boolean; x: number; h: number }) =>
+  memo(`arbol:${t.conifer}:${t.x}:${t.h}`, () =>
+    t.conifer
+      ? [Prop.pine(`pino${t.x}`, t.h), pineCnc(`pino${t.x}`, t.h)]
+      : [Prop.oakTree(`roble${t.x}`, t.h), oakCnc(`roble${t.x}`, t.h)],
+  );
+/** Cada mata del patio, igual. */
+const bushArt = (seed: string) => memo(`mata:${seed}`, () => [Prop.bush(seed), bushCnc(seed)]);
+/** El corte de la fachada en dos (lo de encima del suelo y la tierra), uno por corte. */
+const cutOf = (F: { buf: PixelBuffer }, cut: number) => ({
+  top: memoOf(F.buf, 'arriba', () => F.buf.crop(0, 0, F.buf.w, cut)),
+  bottom: memoOf(F.buf, 'abajo', () => F.buf.crop(0, cut, F.buf.w, F.buf.h - cut)),
+});
 /** El suelo de un trozo de terreno (`groundTex`), hecho una vez por medida y semilla. */
 const soil = (w: number, d: number, patio: boolean, seed: string, road = patio) =>
   memo(`suelo:${w}:${d}:${patio}:${seed}:${road}`, () => groundTex(w, d, patio, seed, road));
@@ -1043,7 +1065,13 @@ export class RoomScene {
    */
   prewarm(model: SceneModel): void {
     if (!model.building) return;
-    facade(roomsLayout(model.building), model.look ?? {}, model.crest);
+    // Lo caro y puro que cambia con el borrador: la fachada y su corte, y los árboles y las
+    // matas (se corren con un solar nuevo). Las salas que no cambian ya están guardadas.
+    const L = roomsLayout(model.building);
+    const F = facade(L, model.look ?? {}, model.crest);
+    cutOf(F, GROUND - F.y);
+    for (const t of yardTrees(L)) treeArt(t);
+    for (const bu of yardBushes(L)) bushArt(bu.seed);
   }
 
   setModel(model: SceneModel): void {
@@ -2735,13 +2763,13 @@ export class RoomScene {
     // Los trozos del corte, como el corte: los mismos mientras no cambie (y su textura también).
     this.plane(
       g,
-      memoOf(F.buf, 'arriba', () => F.buf.crop(0, 0, F.buf.w, cut)),
+      cutOf(F, cut).top,
       [at(F.x, GROUND, 0), at(fx1, GROUND, 0), at(fx1, F.y, 0), at(F.x, F.y, 0)],
       { ambient: OUTDOOR, sun: 1 },
     );
     this.plane(
       g,
-      memoOf(F.buf, 'abajo', () => F.buf.crop(0, cut, F.buf.w, F.buf.h - cut)),
+      cutOf(F, cut).bottom,
       [at(F.x, fy1, 0), at(fx1, fy1, 0), at(fx1, GROUND, 0), at(F.x, GROUND, 0)],
       { ambient: EARTH, sun: 0 },
     );
@@ -3056,14 +3084,29 @@ export class RoomScene {
       ? backWall(dress(plain, job.tint ? { [plain.id]: job.tint } : {}), r.w, r.h, this.salonLook())
       : null;
     if (fresh) takeWindows();
-    const back = backWall(room, r.w, r.h, this.salonLook());
     // La galería del salón de dos alturas: su sombra en la pared y en el suelo de debajo.
     const gal = galleryOf(room, r.w);
-    if (gal) shadeWall(back, gal, r.h);
+    // La pared del fondo, con sus ventanas y lo tocable que pinta: igual mientras la sala sea
+    // igual (al abrir obras casi todas lo son). La que se está pintando, nueva: el pintado
+    // escribe en su textura.
+    const wall = () => {
+      const buf = backWall(room, r.w, r.h, this.salonLook());
+      if (gal) shadeWall(buf, gal, r.h);
+      return { buf, panes: takeWindows(), acts: takeWallActs() };
+    };
+    const made = job
+      ? wall()
+      : memo(
+          `pared:${JSON.stringify(room)}:${r.w}:${r.h}:${JSON.stringify(this.salonLook())}`,
+          wall,
+        );
+    const back = made.buf;
+    takeWallActs();
+    for (const a of made.acts) markWall(a);
     this.boxes.set(room.id, { r, back, ambient, sun, room });
     // La luz que entra por cada ventana: un foco del color del día un poco por delante de la
     // pared, a la altura del alféizar (solo se enciende con luz con ambiente y de día).
-    const panes = takeWindows();
+    const panes = made.panes;
     if (room.floor >= 0)
       for (const p of panes) {
         const at = new Vector3(
@@ -3142,8 +3185,12 @@ export class RoomScene {
           y1: r.y + (a.y + a.h) * ty,
           z: DEPTH,
         });
-    const ground = floorTex(room, theme, r.w, seed);
-    if (gal) shadeFloor(ground, gal);
+    // El suelo, como la pared: el mismo mientras la sala sea igual.
+    const ground = memo(`suelo-sala:${JSON.stringify(room)}:${theme}:${r.w}`, () => {
+      const f = floorTex(room, theme, r.w, seed);
+      if (gal) shadeFloor(f, gal);
+      return f;
+    });
     this.box(rect, theme, ambient, sun, seed, {
       back,
       floorTex: ground,
@@ -3201,7 +3248,12 @@ export class RoomScene {
     const zone = this.zoneOf(rect);
     const floor3 = GROUND - (r.y + r.h);
     const ceil3 = GROUND - r.y;
-    for (const th of furnish(room, r.w, this.salonLook())) {
+    // Los muebles, como la pared: los mismos mientras la sala sea igual (se leen, no se pintan).
+    const things = memo(
+      `muebles:${JSON.stringify(room)}:${r.w}:${JSON.stringify(this.salonLook())}`,
+      () => furnish(room, r.w, this.salonLook()),
+    );
+    for (const th of things) {
       const k = scaleAt(th.z);
       const h = th.img.h / k;
       const x = r.x + th.x;
@@ -3722,11 +3774,7 @@ export class RoomScene {
       const n0 = classic.children.length;
       const n1 = mood.children.length;
       // Cada árbol, dibujado una vez (no cambia con las obras).
-      const [a, b] = memo(`arbol:${t.conifer}:${t.x}:${t.h}`, () =>
-        t.conifer
-          ? [Prop.pine(`pino${t.x}`, t.h), pineCnc(`pino${t.x}`, t.h)]
-          : [Prop.oakTree(`roble${t.x}`, t.h), oakCnc(`roble${t.x}`, t.h)],
-      );
+      const [a, b] = treeArt(t);
       both(a, b, t.x, t.depth);
       // Los árboles se mecen con el viento (ver `stepWind`): los altos, más.
       for (const m of [...classic.children.slice(n0), ...mood.children.slice(n1)]) {
@@ -3736,7 +3784,7 @@ export class RoomScene {
     }
     this.plantGrass(L, classic, mood);
     for (const bu of yardBushes(L)) {
-      const [a, b] = memo(`mata:${bu.seed}`, () => [Prop.bush(bu.seed), bushCnc(bu.seed)]);
+      const [a, b] = bushArt(bu.seed);
       both(a, b, bu.x, bu.depth);
     }
     for (let i = 0; i < Math.min(2, y.patio); i++) put(dummy(), px + 110 + i * 30, 40 + i * 16);

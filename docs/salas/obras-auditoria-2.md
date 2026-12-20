@@ -339,12 +339,26 @@ recorrido en el navegador (tutorial entero en móvil, guía, tallas).
 
 ### Pendiente para al acabar todo (pedido del usuario, 19 dic)
 
+Orden (usuario, 20 dic): rendimiento → jardín → detalles menores → animaciones de la guía.
+
 - **Jardín:** revisar su construcción y personalización. Sus decoraciones (`GARDEN_PIECES`), con
   miniatura sobre fondo sólido, como las salas; y ver cómo quitar las que ya están puestas.
 - **¿Animaciones en la guía?** En vez de capturas fijas, bucles cortos solo para los gestos
   (arrastrar al cajón, arrastrar una tarjeta, pulsación larga). **Decidido:** sí, en un PR aparte
   tras #373: WebP animado (o vídeo en bucle) grabado con Playwright y ffmpeg; el resto, fijas.
-- **Rendimiento, segunda parte:** `rebuild` por partes (solo lo que cambia del edificio).
+- [x] **Rendimiento, segunda parte** (20 dic). Medido al abrir obras con borrador (CPU 6×, 3
+  pasadas): `setModel` de ~430–460 ms a ~250–285; la tarea más larga de ~440–650 a ~340–440; lo
+  que pasa del fotograma normal, de ~660–1340 ms a ~140–470. Cómo:
+  - La pared del fondo (con sus ventanas y lo tocable), el suelo y los muebles de cada sala, en
+    caché por sala (`memo` con la sala entera y el aspecto del salón en la clave): al abrir obras
+    y en cada obra solo se repintan las salas que cambian. La que se está pintando, fuera (el
+    pintado escribe en su textura).
+  - El precalentado del borrador hace también el corte de la fachada, los árboles y las matas
+    (se corren con un solar nuevo).
+  - Iconos: un `<path>` por color en vez de un `<rect>` por píxel (miles de nodos menos en toda
+    la interfaz; pintar la hoja de obras, de ~60 a ~40 ms sin frenar).
+  - Lo que queda en `rebuild` es crear los objetos de three.js (~50 ms sin frenar); hacerlo por
+    partes pide que cada sala tenga su grupo y sus materiales propios: no compensa por ahora.
 - **Detalles vistos al probar:** la tarjeta que vuela al cajón sale de donde estaba la sala
   antes de que se mueva la cámara (a veces lejos de donde se soltó); en el móvil tumbado y bajo el
   menú de sala tapa un poco la barra; un aviso arriba puede quedar encima del cajón abierto.

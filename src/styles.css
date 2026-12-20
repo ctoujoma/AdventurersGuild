@@ -779,7 +779,7 @@ button:focus-visible {
   color: var(--text-light);
 }
 
-.btn-icon .icon rect[fill='#181425'] {
+.btn-icon .icon [fill='#181425'] {
   fill: var(--text-light);
 }
 
@@ -7619,7 +7619,7 @@ select.crew-free {
   box-shadow: 0 0 0 2px var(--ink);
 }
 
-.alerts-ico .icon rect[fill='#181425'] {
+.alerts-ico .icon [fill='#181425'] {
   fill: var(--ink);
 }
 
