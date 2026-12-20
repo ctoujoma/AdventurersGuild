@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>R3 reglas del combate</title>
+    <meta
+      name="claude:search"
+      content="Hoja de decisiones para las reglas de los especiales y reacciones con color de un juego de gremio de aventureros. Cada regla trae opciones, un ejemplo y una recomendación; se marca una por regla y se copian las respuestas. Estilo de juego pixelado, cielo de atardecer."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Alegreya+Sans:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#f6f1e7, #16131f);
+        --ink: light-dark(#1d1a26, #f1ece2);
+        --soft: light-dark(#5d566b, #b8b0c6);
+        --card: light-dark(#fffdf8, #221e2e);
+        --line: light-dark(#ddd3c2, #3a3448);
+        --acc: #f5a623;
+        --sky1: #3b2f63;
+        --sky2: #c9789a;
+        --naranja: #f08a24;
+        --azul: #3d8bf2;
+        --violeta: #9a5cf0;
+        --verde: #3fae5a;
+        --amarillo: #e8c21c;
+        --rojo: #e0443a;
+        --gris: #8c8796;
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          17px/1.55 'Alegreya Sans',
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: Silkscreen, monospace;
+        font-weight: 400;
+        line-height: 1.1;
+        margin: 0;
+      }
+      .band {
+        padding: clamp(24px, 4vw, 56px) max(5vw, 16px);
+      }
+      .wrap {
+        max-width: 1100px;
+        margin: 0 auto;
+      }
+      header {
+        background: linear-gradient(180deg, var(--sky1), var(--sky2));
+        color: #fff;
+      }
+      header h1 {
+        font-size: clamp(28px, 4.4vw, 44px);
+      }
+      header p {
+        max-width: 62ch;
+        margin: 0.6em 0 0;
+        color: #f3e9f2;
+      }
+      .scene {
+        margin-top: 22px;
+        background: #2a2340;
+        border-radius: 6px;
+        padding: 16px;
+        overflow-x: auto;
+      }
+      .scene svg {
+        display: block;
+        width: 100%;
+        min-width: 560px;
+        height: auto;
+      }
+      .pal {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 14px;
+      }
+      .pal span {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: rgba(0, 0, 0, 0.25);
+        padding: 4px 10px;
+        border-radius: 4px;
+        font-size: 15px;
+      }
+      .pal i {
+        width: 14px;
+        height: 14px;
+        border-radius: 2px;
+        display: inline-block;
+      }
+      .d {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 20px;
+        margin-top: 18px;
+      }
+      .d h2 {
+        font-size: 20px;
+      }
+      .d .q {
+        margin: 0.5em 0 0.2em;
+      }
+      .d .ej {
+        color: var(--soft);
+        font-size: 16px;
+        margin: 0.4em 0 0;
+        border-left: 3px solid var(--line);
+        padding-left: 10px;
+      }
+      .ops {
+        display: grid;
+        gap: 10px;
+        margin-top: 14px;
+      }
+      .op {
+        display: block;
+        border: 2px solid var(--line);
+        border-radius: 6px;
+        padding: 12px 14px;
+        cursor: pointer;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        text-align: left;
+        min-height: 44px;
+      }
+      .op b {
+        display: block;
+      }
+      .op small {
+        display: block;
+        color: var(--soft);
+        font-size: 15px;
+      }
+      .op.rec b::after {
+        content: ' · recomendada';
+        color: var(--acc);
+        font-weight: 700;
+        font-size: 15px;
+      }
+      .op[aria-pressed='true'] {
+        border-color: var(--acc);
+        background: light-dark(#fff4dd, #33291a);
+      }
+      .op:focus-visible,
+      button:focus-visible,
+      textarea:focus-visible {
+        outline: 3px solid var(--acc);
+        outline-offset: 2px;
+      }
+      .done {
+        display: inline-block;
+        background: var(--verde);
+        color: #fff;
+        border-radius: 4px;
+        padding: 2px 8px;
+        font-size: 15px;
+        margin-left: 8px;
+        vertical-align: middle;
+      }
+      textarea {
+        width: 100%;
+        font:
+          16px/1.4 'Alegreya Sans',
+          sans-serif;
+        padding: 10px;
+        border-radius: 6px;
+        border: 1px solid var(--line);
+        background: var(--bg);
+        color: var(--ink);
+        margin-top: 10px;
+        min-height: 44px;
+      }
+      .out {
+        position: sticky;
+        bottom: 0;
+        background: var(--card);
+        border-top: 2px solid var(--acc);
+        padding: 14px max(5vw, 16px);
+      }
+      .out .wrap {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .out button {
+        background: var(--acc);
+        color: #1d1a26;
+        border: 0;
+        border-radius: 6px;
+        padding: 12px 18px;
+        font:
+          700 16px 'Alegreya Sans',
+          sans-serif;
+        cursor: pointer;
+        min-height: 44px;
+      }
+      #estado {
+        color: var(--soft);
+        font-size: 15px;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="band">
+      <div class="wrap">
+        <h1>R3 · Reglas de especiales y reacciones</h1>
+        <p>
+          Parte 1: la forma del sistema, sin habilidades concretas todavía. Marca una opción en cada
+          regla y copia las respuestas al final. La regla 1 ya está decidida.
+        </p>
+        <div
+          class="scene"
+          aria-label="Ejemplo: un especial azul con su aviso y la reacción que lo para"
+        >
+          <svg viewBox="0 0 760 210" role="img">
+            <rect x="0" y="0" width="760" height="210" fill="#2a2340" />
+            <rect x="0" y="150" width="760" height="60" fill="#6b4f3a" />
+            <!-- héroes -->
+            <g font-family="Silkscreen" font-size="11" fill="#fff">
+              <rect x="70" y="104" width="22" height="46" fill="#c9c2d6" />
+              <rect x="72" y="92" width="18" height="16" fill="#f0c7a0" />
+              <text x="56" y="172">Guerrera</text>
+              <rect x="130" y="104" width="22" height="46" fill="#7a5fd0" />
+              <rect x="132" y="92" width="18" height="16" fill="#f0c7a0" />
+              <text x="124" y="172">Mago</text>
+              <!-- enemigo -->
+              <rect x="560" y="70" width="70" height="80" fill="#7d7f8a" />
+              <rect x="575" y="52" width="40" height="26" fill="#9a9ca6" />
+              <text x="562" y="172">Gólem</text>
+              <!-- aviso en el suelo -->
+              <ellipse
+                cx="111"
+                cy="152"
+                rx="90"
+                ry="10"
+                fill="none"
+                stroke="#3d8bf2"
+                stroke-width="3"
+                stroke-dasharray="8 5"
+              />
+              <rect x="470" y="20" width="250" height="26" rx="3" fill="#3d8bf2" />
+              <text x="482" y="38" fill="#fff">Barrido · especial azul</text>
+              <!-- reacción -->
+              <rect x="20" y="20" width="250" height="26" rx="3" fill="#3d8bf2" />
+              <text x="32" y="38">Muro · reacción azul</text>
+              <path d="M270 33 H470" stroke="#fff" stroke-width="2" stroke-dasharray="4 4" />
+              <text x="300" y="66" fill="#f5a623">aviso corto: 2 s</text>
+              <text x="300" y="86" fill="#e9e2f3">pulsa a tiempo y lo para</text>
+            </g>
+          </svg>
+          <div class="pal">
+            <span><i style="background: var(--naranja)"></i>naranja · a uno</span>
+            <span><i style="background: var(--azul)"></i>azul · área</span>
+            <span><i style="background: var(--violeta)"></i>violeta · se corta</span>
+            <span><i style="background: var(--verde)"></i>verde · veneno</span>
+            <span><i style="background: var(--amarillo)"></i>amarillo · huir con botín</span>
+            <span><i style="background: var(--rojo)"></i>rojo · furia, no se para</span>
+            <span><i style="background: var(--gris)"></i>gris · golpe normal, sin aviso</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="band"><div class="wrap" id="lista"></div></main>
+
+    <div class="out">
+      <div class="wrap">
+        <span id="estado">Marcadas 0 de 6.</span>
+        <button id="copiar" type="button">Copiar respuestas</button>
+      </div>
+    </div>
+
+    <script>
+      {
+        const R = [
+          {
+            id: 'r1',
+            t: '1. ¿Quién tiene color?',
+            hecha: 'A',
+            q: 'Decidido: todos los especiales tienen color, de héroes y de enemigos.',
+            ej: 'El especial de la maga también se ve venir con su color; un rival del multijugador, o un jefe con reacción, puede pararlo.',
+            o: [
+              {
+                k: 'A',
+                b: 'Todos los especiales tienen color',
+                s: 'Algunos enemigos (sobre todo jefes) tienen reacciones. Prepara el multijugador.',
+              },
+            ],
+          },
+          {
+            id: 'r2',
+            t: '2. ¿Qué colores quedan?',
+            q: 'Hoy hay seis colores de amenaza (más el gris del golpe normal). Con héroes y enemigos en el mismo sistema, cada color tiene que valer para los dos.',
+            ej: 'Un héroe no «huye con botín», así que el amarillo solo tendría sentido en enemigos.',
+            o: [
+              {
+                k: 'A',
+                b: 'Los seis de hoy',
+                s: 'Naranja, azul, violeta, verde, amarillo y rojo. El amarillo, solo en enemigos.',
+              },
+              {
+                k: 'B',
+                b: 'Cuatro que se paran y el rojo',
+                rec: 1,
+                s: 'Naranja (a uno), azul (área), violeta (se corta) y verde (veneno); el rojo no se para, se aguanta. Huir con botín deja de ser color y pasa a ser una regla del ladrón.',
+              },
+            ],
+          },
+          {
+            id: 'r3',
+            t: '3. ¿Cuándo se puede pulsar una reacción?',
+            q: 'Qué hace el botón de reacción cuando no viene nada de su color.',
+            ej: 'La guerrera lleva una reacción azul. El gólem prepara un barrido azul: su botón se enciende hasta que el barrido sale.',
+            o: [
+              {
+                k: 'A',
+                b: 'Solo con un especial de su color en aviso',
+                rec: 1,
+                s: 'El botón se enciende cuando toca. No se falla por elegir mal el color en plena pelea; la estrategia está en qué color llevas.',
+              },
+              {
+                k: 'B',
+                b: 'Cuando quieras',
+                s: 'Sin especial delante hace algo menor (como el Esquivar de hoy). Más libertad, más cosas que mirar.',
+              },
+            ],
+          },
+          {
+            id: 'r4',
+            t: '4. ¿Quién puede reaccionar?',
+            q: 'El especial va a un héroe; la reacción la lleva otro.',
+            ej: 'El gólem carga contra el mago (naranja). La guerrera lleva la reacción naranja; el mago, la azul.',
+            o: [
+              {
+                k: 'A',
+                b: 'Cualquiera del grupo con ese color',
+                rec: 1,
+                s: 'La guerrera se interpone por el mago. Da juego de equipo: repartir colores en el grupo importa.',
+              },
+              {
+                k: 'B',
+                b: 'Solo a quien va el especial',
+                s: 'Cada uno se defiende a sí mismo. Más simple, pero el mago queda vendido.',
+              },
+            ],
+          },
+          {
+            id: 'r5',
+            t: '5. ¿Qué pasa al reaccionar a tiempo?',
+            q: 'Hoy, al parar, el enemigo queda aturdido un momento y le entra un contraataque crítico.',
+            ej: 'Con la B, una reacción azul puede parar y curar, otra parar y aturdir: lo que la distingue es su extra.',
+            o: [
+              {
+                k: 'A',
+                b: 'Siempre lo mismo: parar, aturdir y contraataque',
+                s: 'Fácil de leer; todas las reacciones de un color se parecen mucho.',
+              },
+              {
+                k: 'B',
+                b: 'Para siempre; el extra lo pone cada reacción',
+                rec: 1,
+                s: 'La base es parar. Aturdir, contraatacar, curar o devolverlo es lo que diferencia a cada reacción del árbol.',
+              },
+            ],
+          },
+          {
+            id: 'r6',
+            t: '6. ¿Cuánto dura el aviso?',
+            q: 'Tiempo entre que se ve venir el especial y que sale (segundos de verdad, con el ritmo de R2).',
+            ej: 'Un tiro rápido avisa 1,5 s; un aliento de dragona, 3 s.',
+            o: [
+              {
+                k: 'A',
+                b: 'Igual para todos (unos 2 s)',
+                s: 'Se aprende una sola vez. Menos variedad.',
+              },
+              {
+                k: 'B',
+                b: 'Cada especial el suyo, entre 1,5 y 3 s',
+                rec: 1,
+                s: 'Los rápidos son más difíciles de parar y pegan menos; los lentos, al revés.',
+              },
+            ],
+          },
+        ];
+        const key = 'r3-reglas';
+        let sel = {};
+        try {
+          sel = JSON.parse(localStorage.getItem(key) || '{}');
+        } catch (e) {}
+        let nt = {};
+        try {
+          nt = JSON.parse(localStorage.getItem(key + '-notas') || '{}');
+        } catch (e) {}
+        for (const r of R) if (r.hecha) sel[r.id] = r.hecha;
+        const lista = document.getElementById('lista');
+        const esc = (s) =>
+          String(s).replace(
+            /[&<>"']/g,
+            (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+          );
+        lista.innerHTML = R.map(
+          (r) => `<section class="d" id="${r.id}">
+<h2>${esc(r.t)}${r.hecha ? '<span class="done">decidida</span>' : ''}</h2>
+<p class="q">${esc(r.q)}</p><p class="ej">Ejemplo: ${esc(r.ej)}</p>
+<div class="ops">${r.o.map((o) => `<button type="button" class="op${o.rec ? ' rec' : ''}" data-r="${r.id}" data-k="${o.k}" aria-pressed="false"${r.hecha ? ' disabled' : ''}><b>${o.k}. ${esc(o.b)}</b><small>${esc(o.s)}</small></button>`).join('')}</div>
+${r.hecha ? '' : `<textarea id="n-${r.id}" rows="1" placeholder="Nota (opcional)"></textarea>`}
+</section>`,
+        ).join('');
+        const pinta = () => {
+          document
+            .querySelectorAll('.op')
+            .forEach((b) =>
+              b.setAttribute('aria-pressed', sel[b.dataset.r] === b.dataset.k ? 'true' : 'false'),
+            );
+          const n = R.filter((r) => sel[r.id]).length;
+          document.getElementById('estado').textContent = `Marcadas ${n} de ${R.length}.`;
+          try {
+            localStorage.setItem(key, JSON.stringify(sel));
+          } catch (e) {}
+        };
+        lista.addEventListener('click', (e) => {
+          const b = e.target.closest('.op');
+          if (!b || b.disabled) return;
+          sel[b.dataset.r] = b.dataset.k;
+          pinta();
+        });
+        document.querySelectorAll('textarea').forEach((a) => {
+          a.value = nt[a.id] || '';
+          a.addEventListener('input', () => {
+            nt[a.id] = a.value;
+            try {
+              localStorage.setItem(key + '-notas', JSON.stringify(nt));
+            } catch (e) {}
+          });
+        });
+        const texto = () =>
+          R.map((r) => {
+            const k = sel[r.id];
+            const o = r.o.find((x) => x.k === k);
+            const nota = document.getElementById('n-' + r.id)?.value.trim();
+            return `${r.t} ${o ? `${k} (${o.b})` : 'sin marcar'}${nota ? ` · nota: ${nota}` : ''}`;
+          }).join('\n');
+        document.getElementById('copiar').addEventListener('click', async () => {
+          const t = texto();
+          try {
+            await navigator.clipboard.writeText(t);
+            document.getElementById('estado').textContent = 'Copiado. Pégalo en el chat.';
+          } catch (e) {
+            document.getElementById('estado').textContent =
+              'No se pudo copiar: selecciona el texto de abajo.';
+            let p = document.getElementById('crudo');
+            if (!p) {
+              p = document.createElement('pre');
+              p.id = 'crudo';
+              p.style.whiteSpace = 'pre-wrap';
+              lista.append(p);
+            }
+            p.textContent = t;
+          }
+        });
+        addEventListener('claude:export', (e) =>
+          e.detail.setRows(
+            '#lista',
+            R.map((r) => ({
+              Regla: r.t,
+              Elegida: sel[r.id] || '',
+              Nota: document.getElementById('n-' + r.id)?.value || '',
+            })),
+          ),
+        );
+        pinta();
+      }
+    </script>
+  </body>
+</html>

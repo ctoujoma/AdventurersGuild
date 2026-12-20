@@ -96,6 +96,20 @@ con maqueta antes.
 | R3b | **Calibrar la pelea normal** a ~85 % con «Auto» y 30–45 s (hoy 100 %, 26–33 s), ya con R3 para poder jugar en directo. Toca el oro de los encargos con Beta: mirarlo con `npm run auditoria`. | R3 |
 | R4  | **Jefes.** Suelo y a la medida (escalan con el grupo hasta nivel máximo); 2–4 especiales por jefe; calibrar a 60–90 s y ~60–70 % con «Auto».                                                                                                                                                              | R3         |
 
+## R3: especiales y reacciones (en curso)
+
+Por partes, cada una con el visto bueno del usuario: (1) reglas del sistema, (2) el pool de
+habilidades, (3) los árboles por clase (diseño; la sala va después), (4) implementar. Nada creativo sin
+su visto bueno; para decidir y poner ejemplos, una página sencilla.
+
+- **Regla 1 (decidida, A):** todos los especiales tienen color, de héroes y de enemigos; algunos
+  enemigos (sobre todo jefes) tienen reacciones. Prepara el multijugador.
+- **Reglas 2–6 (pendientes):** qué colores quedan, cuándo se pulsa una reacción, quién puede
+  reaccionar, qué pasa al reaccionar y cuánto dura el aviso. Página:
+  https://claude.ai/artifact/RwSEUhNxz61nQVcoBxifwB (fuente: `tools/r3-reglas.html`).
+- **Armas (propuesta):** dejar la puerta abierta. Cada habilidad lleva un campo opcional «va con…»
+  (tipo de arma) sin efecto hasta el rework de armas.
+
 ## Pendientes fuera de R1–R4 (no perder)
 
 Para luego u otros agentes:
