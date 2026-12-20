@@ -267,7 +267,7 @@ const FOES: Record<Heading, readonly (() => ExpFoe)[]> = {
           idle: [0, 1, 2, 3, 4, 3, 2, 1],
           windup: [5, 6, 7],
           strike: [8, 9, 10],
-          hurt: [11, 12, 13, 14],
+          hurt: [12, 11, 13, 14],
           down: [15, 16, 17, 18],
         },
       ),
@@ -282,7 +282,7 @@ const FOES: Record<Heading, readonly (() => ExpFoe)[]> = {
         // Muere: se encabrita, agacha la cabeza, se desploma, se oscurece y queda en ceniza, que se
         // lleva el viento.
         // Herido, se encabrita aullando (el primero de la muerte) y vuelve.
-        { hurt: [8, 8, 1], down: [8, 9, 10, 11, 12, 13, 13] },
+        { hurt: [8, 8, 1], down: [8, 9, 10, 11, 12, 13, 13], idle: [0, 14], windup: [3, 2, 5] },
         { ash: 6 },
       ),
       count: 1,
@@ -338,7 +338,7 @@ const FOES: Record<Heading, readonly (() => ExpFoe)[]> = {
           idle: [0, 1, 2, 3, 4, 3, 2, 1],
           windup: [5, 6, 7],
           strike: [8, 9, 10],
-          hurt: [11, 12, 13, 14],
+          hurt: [12, 11, 13, 14],
           down: [15, 16, 17, 18],
         },
         { ramp: (r) => recolor(r, { hue: 30, sat: 0.72, lift: 0.1 }) },
@@ -563,17 +563,23 @@ function dragonArt(
       idle: [13, 14, 15, 16, 17, 16, 15, 14],
       windup: [18, 6],
       // Con la cabeza adelante, echando el aliento (el chorro es un efecto, no viene en el dibujo:
-      // `art/aliento.ts`). Sin el 7, que tiene otra postura y la boca en otro sitio (usuario, 30 de
-      // noviembre).
-      strike: [8],
-      hurt: [23],
+      // `art/aliento.ts`): el 29 (del taller de enemigos, 20 de diciembre) y el 8. Sin el 7, que
+      // tiene otra postura y la boca en otro sitio (usuario, 30 de noviembre).
+      strike: [29, 8],
+      // Herido: el 23 y el 28 (del taller).
+      hurt: [23, 28],
       down: [19, 20, 21, 22, 24, 24],
     },
     { ...(motes ? { ash: 7, motes } : { fade: 4 }), ...(ramp ? { ramp } : {}) },
   );
-  // La boca en el 8 (`dragones_calco.py`, `BOCAS`), en el dibujo entero (abajo a ras).
+  // Una boca por fotograma del golpe, en el dibujo entero (abajo a ras): la del 8
+  // (`dragones_calco.py`, `BOCAS`) y la del 29, con la cabeza 6 px más atrás y 1 más abajo.
   const h = art.poses.idle.h;
-  art.breath = { kind: breath, mouths: [{ x: 65, y: h - CALCOS[what]!.frames[8]!.length + 26 }] };
+  const at = (i: number, x: number, y: number) => ({
+    x,
+    y: h - CALCOS[what]!.frames[i]!.length + y,
+  });
+  art.breath = { kind: breath, mouths: [at(29, 59, 27), at(8, 65, 26)] };
   return art;
 }
 
