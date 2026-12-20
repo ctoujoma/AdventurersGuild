@@ -208,7 +208,11 @@ Respuestas (20 dic): «vale» a todo salvo dos cambios. Decidido y notas:
 - **Catálogo común (propuesta):** un solo tipo de datos de «especial» para héroes y enemigos (color,
   aviso, a quién, potencia, efecto, efecto visual); en código, pocos efectos; en datos, muchos
   especiales. Hoy van separados (`core/clases.ts` y `core/movimientos.ts`).
-- **Furia:** amarilla o negra, por decidir. **Brasas:** también el jabalí de ceniza. **Agarre:** pide
+- **Furia: negra** (imparable; decidido). **Barrido separado (sección 5):** los ocho, vale.
+- **Especiales de dos colores (propuesta del usuario, por confirmar):** pocos, sobre todo de jefes; lo
+  para una reacción de cualquiera de los dos colores, y a cambio pegan más. Candidatos: Lluvia de
+  ceniza (azul y verde) y, de los héroes, Nube tóxica (verde y azul). El aviso enseña los dos colores.
+- **Brasas:** también el jabalí de ceniza. **Agarre:** pide
   un buen efecto visual (R3c).
 
 ## Pendientes fuera de R1–R4 (no perder)
