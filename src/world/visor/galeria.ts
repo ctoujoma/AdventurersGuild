@@ -718,6 +718,41 @@ export const GALERIA: readonly EfectoGaleria[] = [
     ],
   },
   {
+    // La nube tóxica del mago (R3c, paso 3): se posa sobre la zona, densa, y se queda un rato.
+    id: 'nube_toxica',
+    color: 'verde',
+    dur: 2.6,
+    de: 'heroe',
+    cls: 'mago',
+    actores: (s) => ({
+      heroe: entre(s, 0, 0.3) ? { pose: 'strike' } : {},
+      enemigo: entre(s, 0.4, 2) ? { foe: 'hurt' } : {},
+    }),
+    make: (p, s) => [
+      {
+        k: 'nube',
+        x: p.enemigo.x + 6,
+        floor: p.floor,
+        w: 56,
+        h: 20,
+        a: at(s, 0.2, 2.2),
+        t: s,
+        seed: 6,
+      },
+      {
+        k: 'veneno',
+        x: p.enemigo.x,
+        top: cabeza(p.enemigo),
+        feet: p.floor,
+        a: at(s, 0.05, 1.1),
+        seed: 3,
+      },
+      ...(s > 0.5
+        ? [{ k: 'estado' as const, estado: 'veneno' as const, spr: p.enemigo, t: s, seed: 4 }]
+        : []),
+    ],
+  },
+  {
     // Una columna de luz cae sobre el envenenado; las burbujas se vuelven blancas y revientan.
     id: 'purificar',
     color: 'verde',

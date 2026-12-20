@@ -116,7 +116,22 @@ export type FxR3 =
    * Una bola de fuego en (`x`, `y`) de radio `r`: núcleo macizo (blanco y amarillo), naranja y el
    * borde rojo, que tiembla como una llama (`t` en s; `dir`, hacia dónde va: la cola, detrás).
    */
-  | { k: 'bola'; x: number; y: number; r: number; t: number; dir: number };
+  | { k: 'bola'; x: number; y: number; r: number; t: number; dir: number }
+  /**
+   * Una nube tóxica sobre la zona (`x` en medio, `w` de ancho, `h` de alto desde el suelo): bocanadas
+   * verdes tramadas que se arremolinan despacio, más densas abajo y en el medio; entra (`a` 0–0.2),
+   * se queda y se deshace (desde 0.8). `t`, en s, para el remolino.
+   */
+  | {
+      k: 'nube';
+      x: number;
+      floor: number;
+      w: number;
+      h: number;
+      a: number;
+      t: number;
+      seed: number;
+    };
 
 const KINDS = new Set([
   'firma',
@@ -135,6 +150,7 @@ const KINDS = new Set([
   'circulo',
   'daga',
   'bola',
+  'nube',
 ]);
 export const isR3 = (f: { k: string }): f is FxR3 => KINDS.has(f.k);
 
@@ -197,6 +213,7 @@ export function drawR3Glow(b: PixelBuffer, fx: readonly FxR3[], l: Luz): void {
     else if (f.k === 'columna') columna(b, f);
     else if (f.k === 'daga') daga(b, f);
     else if (f.k === 'bola') bola(b, f);
+    else if (f.k === 'nube') nube(b, f, l);
   }
 }
 
@@ -785,4 +802,51 @@ function bola(b: PixelBuffer, f: Extract<FxR3, { k: 'bola' }>): void {
       if (k === capas.length - 1 && bayer(f.x + dx, f.y + dy) < 0.35) continue;
       dot(b, f.x + dx, f.y + dy, capas[k]!);
     }
+}
+
+/**
+ * La nube tóxica: bocanadas redondas (de oscuro a claro hacia arriba) que se mueven en círculos
+ * pequeños, tramadas para que se vea lo de dentro; más densa en el centro y a ras de suelo.
+ */
+function nube(b: PixelBuffer, f: Extract<FxR3, { k: 'nube' }>, l: Luz): void {
+  if (f.a < 0 || f.a >= 1) return;
+  const entra = 1 - (1 - clamp01(f.a / 0.2)) ** 2;
+  const sale = f.a > 0.8 ? (f.a - 0.8) / 0.2 : 0;
+  const tonos = [col('#265c42'), col('#3e8948'), col('#63c74d'), col('#b4e86a')].map((c) =>
+    tintColor(c, l),
+  );
+  const N = Math.max(8, Math.round(f.w / 3));
+  for (let i = 0; i < N; i++) {
+    const h1 = hash(f.seed * 13 + i * 7);
+    const h2 = hash(f.seed * 5 + i * 11);
+    // Dónde va cada bocanada: repartidas a lo ancho, las de los lados más bajas.
+    const u = (i + 0.5) / N - 0.5;
+    const giro = f.t * (0.8 + h1) + h2 * 6.28;
+    const cx = f.x + u * f.w * entra + Math.cos(giro) * 2;
+    const alto = (1 - Math.abs(u) * 1.2) * f.h * (0.15 + h1 * 0.6);
+    const cy = f.floor - 3 - alto * entra + Math.sin(giro) * 1.5;
+    const r = (4.5 + h2 * 3.5) * (0.5 + 0.5 * entra) * (1 - Math.abs(u) * 0.4);
+    const R = Math.ceil(r);
+    for (let dy = -R; dy <= R; dy++)
+      for (let dx = -R; dx <= R; dx++) {
+        const d2 = (dx * dx + dy * dy) / (r * r);
+        if (d2 > 1) continue;
+        const X = Math.round(cx + dx);
+        const Y = Math.round(cy + dy);
+        if (Y > f.floor) continue;
+        // Densidad: más en el centro de la bocanada y de la nube, menos arriba; se va al final.
+        const dens = (1 - d2 * 0.6) * (1 - Math.abs(u) * 0.5) * (1 - sale) * 0.8;
+        if (bayer(X, Y) >= dens) continue;
+        // El tono: oscuro abajo, claro arriba (la luz de arriba en cada bocanada).
+        const k = Math.max(0, Math.min(3, Math.round(1.5 - dy / R + (dx < 0 ? -0.3 : 0))));
+        dot(b, X, Y, tonos[k]!);
+      }
+  }
+  // Motas claras que suben de dentro.
+  for (let i = 0; i < 6; i++) {
+    const q = (f.t * 0.6 + hash(f.seed + i * 3)) % 1;
+    const X = f.x + (hash(f.seed + i * 9) - 0.5) * f.w * 0.8;
+    if (bayer(i, 2) < sale) continue;
+    dot(b, X, f.floor - 2 - q * f.h, tonos[3]!);
+  }
 }

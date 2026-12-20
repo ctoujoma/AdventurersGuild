@@ -101,6 +101,7 @@ efectos:
   muro: "Wall: the party shielded"
   veneno: "Poison"
   brasas: "Embers"
+  nube_toxica: "Toxic cloud"
   purificar: "Purify: the poison leaves"
   desgarro: "Rend (bleeding)"
   agarre: "Grab"

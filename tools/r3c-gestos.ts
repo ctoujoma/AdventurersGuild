@@ -627,13 +627,24 @@ const CARTAS: Carta[] = [
     arma: 'baston',
     gesto: 'Hace girar el bastón sobre la cabeza y lo clava en el suelo apuntando a los enemigos.',
     efecto:
-      'Una nube verde cae sobre los enemigos (el salivazo, sin boca: de arriba) y se quedan con burbujas.',
+      'Una nube verde cae sobre los enemigos (el salivazo, sin boca: de arriba) y se posa alrededor de la zona, densa y arremolinada, un rato; se quedan con burbujas.',
     carga: (k) => ({ pose: 'up', giro: Math.round(k * 720) % 360 }),
     accion: (u) => ({
       heroe: { pose: entre(u, 0, 0.4) ? 'strike' : 'ready' },
       enemigo: entre(u, 0.4, 1) ? { foe: 'hurt' } : {},
     }),
+    dura: 1.8,
     fx: (p, u) => [
+      {
+        k: 'nube',
+        x: p.enemigo.x + 6,
+        floor: p.floor,
+        w: 56,
+        h: 20,
+        a: at(u, 0.3, 1.5),
+        t: u,
+        seed: 6,
+      },
       {
         k: 'veneno',
         x: p.enemigo.x,

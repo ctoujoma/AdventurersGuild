@@ -176,8 +176,11 @@ arma con la que irían. Se aprueba carta a carta. Después: los especiales de lo
 - **R3c paso 3, respuestas (20 dic):** «vale» a 23 de los 25 gestos. **Bola de fuego:** vale con
   nota (faltaba la bola en sí: era una nube de puntos): hecha, `bola` en `vfx-r3.ts`, maciza por capas
   (blanco, amarillo, naranja y borde rojo), con el borde que tiembla y su cola; las ascuas, de contorno.
-  **Sin marcar, por decidir:** G1 (gestos sin dibujar nada nuevo en los héroes), G2 (los especiales de
-  los héroes también avisan) y Nube tóxica.
+  **Después (20 dic):** G1 A (gestos sin dibujar nada nuevo en los héroes: las cinco posturas,
+  moverse y el ángulo del arma; B solo si alguna carta se queda corta), G2 sí (los especiales de los
+  héroes avisan como los de los enemigos) y Nube tóxica vale con más densidad alrededor de la zona:
+  hecha, `nube` en `vfx-r3.ts`. **R3c cerrado:** los 25 gestos aprobados; llevarlos a la pelea es la
+  parte 4 (cada especial, su entrada como las de `tools/r3c-gestos.ts`).
 - **Armas y habilidades:** cada habilidad lleva un campo opcional «va con…» (tipo de arma), sin
   efecto hasta el rework de armas.
 - **Pool aprobado (20 dic):** «vale» a las 50 salvo Zancadilla (pendiente). Notas abiertas, a

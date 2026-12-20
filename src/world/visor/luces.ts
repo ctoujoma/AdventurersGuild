@@ -434,6 +434,9 @@ export function lucesDe(fx: readonly Fx[]): LuzFx[] {
       case 'onda':
         push(f.x - (4 + f.a * f.len), f.floor - 2, VIOLETA, 30, brillo(f.a, 0.05, 0.6) * 0.7);
         break;
+      case 'nube':
+        push(f.x, f.floor - f.h / 2, '#a8e86a', 20 + f.w / 2, brillo(f.a, 0.2, 0.8) * 0.35);
+        break;
       case 'bola':
         push(f.x, f.y, FUEGO, 26 + f.r * 6, 0.9 * tiembla(f.t, 0.25));
         break;
