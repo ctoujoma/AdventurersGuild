@@ -145,8 +145,17 @@ arma con la que irían. Se aprueba carta a carta. Después: los especiales de lo
   sonido) en cuatro momentos: el aviso, el golpe, el «parado» por la reacción y lo que deja (veneno,
   agarre…); y dentro de cada color, la variante de cada especial. Hoy el visor tiene 10 efectos
   (`world/visor/vfx.ts`).
-- **Armas (propuesta):** dejar la puerta abierta. Cada habilidad lleva un campo opcional «va con…»
-  (tipo de arma) sin efecto hasta el rework de armas.
+- **Armas y habilidades:** cada habilidad lleva un campo opcional «va con…» (tipo de arma), sin
+  efecto hasta el rework de armas.
+- **Decidido en la revisión del pool (20 dic):**
+  - **El color es cómo llega el golpe, no el arma.** Un naranja (a distancia) no pide arma a
+    distancia: el pícaro lanza un cuchillo; la maga y el clérigo, un conjuro.
+  - **El arma mejora, no se exige:** sin ella la habilidad funciona; con ella, pega más o recarga antes,
+    y se ve (la flecha con arco, el golpe con escudo). Así nadie pierde habilidades del árbol al cambiar
+    de equipo. Con el escudo (Interponerse, Escudazo…), igual.
+  - **Colores por clase (propuesta, por confirmar):** especiales limitados a 4–5 colores por clase
+    (identidad); reacciones: a cada clase le faltan 1–2 colores y entre todas cubren los 6 (el grupo
+    importa). El árbol recorta más: un héroe lleva solo unas pocas.
 
 ## Pendientes fuera de R1–R4 (no perder)
 
@@ -156,6 +165,9 @@ Para luego u otros agentes:
 - **Rasgos en el combate:** repasarlos uno a uno (el cobarde y los demás), decidir cómo afecta cada uno
   y crear muchos más. Puede empezar ya como propuesta (solo docs).
 - **Armas:** el arma decide el ataque normal (alcance, ritmo y tipo) y la línea de la formación. Tras R1.
+  Armas nuevas que pide el pool (hoy no existen): **arco, puñal, maza, bastón y báculo**; **varita y
+  bastón, armas distintas** (decidido). Se craftean. Cada arma mejora las habilidades «va con» ella
+  (ver R3, parte 2).
 - **Multijugador:** sin «Auto», con la pausa de objetivos. Al final.
 
 Cabos sueltos de R1–R2:
