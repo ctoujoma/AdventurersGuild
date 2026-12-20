@@ -362,6 +362,7 @@ Orden (usuario, 20 dic): rendimiento → jardín → detalles menores → animac
     la interfaz; pintar la hoja de obras, de ~60 a ~40 ms sin frenar).
   - Lo que queda en `rebuild` es crear los objetos de three.js (~50 ms sin frenar); hacerlo por
     partes pide que cada sala tenga su grupo y sus materiales propios: no compensa por ahora.
-- **Detalles vistos al probar:** la tarjeta que vuela al cajón sale de donde estaba la sala
-  antes de que se mueva la cámara (a veces lejos de donde se soltó); en el móvil tumbado y bajo el
-  menú de sala tapa un poco la barra; un aviso arriba puede quedar encima del cajón abierto.
+- [x] **Detalles vistos al probar:** la tarjeta que vuela al cajón sale ya de donde se soltó la
+  sala; el menú de sala que no cabe ni encima ni debajo va a un lado de la sala o, si tampoco,
+  dentro de ella (nunca sobre la barra); con el cajón abierto, los avisos de arriba se centran en
+  el hueco entre el cajón y los botones de la derecha.

@@ -6910,6 +6910,15 @@ select.crew-free {
     width: 150px;
   }
 }
+/* Con el cajón abierto, los avisos de arriba se apartan a su derecha. */
+.stage:has(.works-drawer.is-open) .hint-toast {
+  left: 184px;
+  right: 56px;
+  width: fit-content;
+  max-width: none;
+  margin: 0 auto;
+  transform: none;
+}
 /* La sala que vuela al cajón, encogida en una tarjetita. */
 .fly-card {
   position: fixed;

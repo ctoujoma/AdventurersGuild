@@ -315,6 +315,8 @@ export function App() {
   /** Llevando a alguien con el dedo: qué pasaría si se suelta ahí. */
   const [dragTip, setDragTip] = useState<{ text: string; ok: boolean; at: Point } | null>(null);
   const lastDrop = useRef<Drop | null>(null);
+  // Dónde se soltó la sala que se guarda en el cajón (para que vuele desde ahí).
+  const stashDrop = useRef<{ x: number; y: number } | null>(null);
   const [focusFac, setFocusFac] = useState<keyof Facilities | null>(null);
   /** U1: el gremio abierto en sus salas (la hoja de dentro, con «← El gremio»). */
   const [gremioSalas, setGremioSalas] = useState(false);
@@ -715,8 +717,11 @@ export function App() {
     },
     fly: (rooms) => {
       const s = scene.current;
+      // Soltada a mano en el cajón, sale de donde se soltó (la cámara ya se habrá movido).
+      const drop = stashDrop.current;
+      stashDrop.current = null;
       for (const r of rooms) {
-        const at = s?.roomOnScreen(r.id);
+        const at = drop ? { x: drop.x - 44, y: drop.y - 36, w: 88, h: 72 } : s?.roomOnScreen(r.id);
         if (at) flyToStash(at, ROOMS[r.type].name, MINI[r.type]);
       }
     },
@@ -1951,8 +1956,11 @@ export function App() {
             works.cancelPick();
             // Soltada sobre el cajón, se guarda; en otro sitio sin casilla, vuelve a la suya.
             const box = at && document.elementFromPoint(at.x, at.y)?.closest('.works-to-stash');
-            if (box && pick?.kind === 'move') works.work({ type: 'stash', id: pick.id });
-            else if (at) toast(t('pantallas.app.ahi_no_cabe_sueltala'));
+            if (box && pick?.kind === 'move') {
+              stashDrop.current = at;
+              works.work({ type: 'stash', id: pick.id });
+              stashDrop.current = null;
+            } else if (at) toast(t('pantallas.app.ahi_no_cabe_sueltala'));
           }}
           onDrop={(id, room) => {
             setDragTip(null);

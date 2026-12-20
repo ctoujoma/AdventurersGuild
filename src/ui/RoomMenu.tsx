@@ -58,14 +58,28 @@ export function RoomMenu({
         // y si no, encima (así casi nunca tapa la casilla «+» de encima).
         const floor = Math.min(low.y, box - foot - 6);
         let where = low.y + h < box - foot ? 'below' : floor - top.y > h ? 'inside' : 'above';
-        // Si tampoco cabe encima, donde se salga menos (debajo, tapa un poco la barra; encima,
-        // bajaría y taparía la sala).
+        // Si tampoco cabe encima, se toma lo que se salga menos (y abajo se mira de lado).
         if (where === 'above' && h - top.y > low.y + h - (box - foot)) where = 'below';
-        const p = where === 'above' ? top : where === 'inside' ? { x: low.x, y: floor } : low;
-        // Nunca fuera de la pantalla (el móvil tumbado es bajo): si no cabe arriba, baja y tapa
-        // un poco la barra; de lado, dentro.
         const half = el.offsetWidth / 2 + 4;
         const wide = el.offsetParent?.clientWidth ?? innerWidth;
+        let p = where === 'above' ? top : where === 'inside' ? { x: low.x, y: floor } : low;
+        // Ni encima ni debajo (el móvil tumbado es bajo): a un lado de la sala, sobre la barra,
+        // si cabe ahí entero.
+        if ((where === 'above' && top.y < h) || (where === 'below' && low.y + h > box - foot)) {
+          const l = scene.screenOf(r.x, r.y + r.h).x - half - 6;
+          const rr = scene.screenOf(r.x + r.w, r.y + r.h).x + half + 6;
+          const sx = rr + half <= wide ? rr : l - half >= 0 ? l : null;
+          if (sx !== null && box - foot - 6 >= h) {
+            where = 'inside';
+            p = { x: sx, y: box - foot - 6 };
+          }
+        }
+        // Tampoco de lado: mejor tapar la propia sala que la barra.
+        if (where === 'below' && low.y + h > box - foot) {
+          where = 'inside';
+          p = { x: low.x, y: floor };
+        }
+        // Nunca fuera de la pantalla; de lado, dentro.
         const x = Math.max(half, Math.min(wide - half, p.x));
         const y = where === 'below' ? Math.min(p.y, box - h) : Math.max(h, Math.min(box - 6, p.y));
         el.classList.toggle('is-below', where === 'below');
