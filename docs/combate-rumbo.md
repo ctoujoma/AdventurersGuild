@@ -245,10 +245,23 @@ preguntas (cuántas lleva un héroe, forma, cómo se abre, mejoras, cambiar lo e
     cristales. Ver con la economía (`docs/economia.md`).
   - **Mejoras (decidido):** una vez investigada, la tiene todo héroe de la clase que llegue a su
     nivel y lleve esa habilidad, sin equiparla. Solo las maestrías se eligen (una activa).
-  - **¿Mezclar ramas? (propuesta, por confirmar):** el héroe se compromete con una rama a la vez: lo
+  - **Una rama a la vez (decidido):** el héroe se compromete con una rama a la vez: lo
     que lleva sale de esa rama o del nodo inicial; se cambia de rama libre fuera de la pelea. Pide
     ramas equilibradas: cada una con al menos 2 especiales y 3 reacciones de colores distintos (el
     ejemplo del guerrero hay que rehacerlo: «Muralla» solo tiene un especial).
+    Cada rama es una **subclase**: se enseña en la ficha, junto a la clase.
+
+### Parte 3b: los árboles de las cinco clases (borrador, en revisión)
+
+Página: https://claude.ai/artifact/KvqXYx4eLZFnwQNgw9WRGh (fuente: `tools/r3-arboles-clases.html`).
+Ramas propuestas: guerrero Muralla / Rompedor; pícaro Sombra / Ponzoña; mago Elementos / Arcano;
+clérigo Sanador / Inquisidor; explorador Arquero / Trampero. Huecos: a Sombra le falta un especial y a
+Elementos, una reacción.
+
+Lo que queda de R3, en orden: árboles de cada clase → R3c catálogo de efectos (para el agente de
+arte) → parte 4, implementar (PR nuevo tras #376): catálogo común de especiales, colores, reacciones,
+ramas y subclase en la ficha, Auto, telegrafía del asalto y respuesta visual al marcar blancos → la
+sala del árbol (investigar) va después.
 
 ## Pendientes fuera de R1–R4 (no perder)
 
