@@ -64,13 +64,6 @@ se puede jugar o dejar en «Auto»; el reto está en preparar bien y en aguantar
 - **Especiales:** los lanza en cuanto están listos, sobre el objetivo de su regla de serie. No guarda el
   especial para el mejor momento: eso es lo que gana quien juega en directo.
 
-## Tareas aparte (para luego u otro agente)
-
-- **Rasgos en el combate:** repasarlos uno a uno (el cobarde y los demás) y decidir cómo afecta cada uno
-  a la pelea; crear muchos más para dar variedad.
-- **Rework de armas:** el arma decide el ataque normal (alcance, ritmo y tipo).
-- **Jefes y escalado:** medir a nivel máximo y añadir niveles de enemigo o escalar donde tenga sentido.
-
 ## Medida de los jefes (19 dic, con Beta)
 
 Cada jefe a la fuerza de su rango (la carta de su historia llega con 8, 140, 200, 250, 320 y 420 de
@@ -98,18 +91,30 @@ con maqueta antes.
 | #   | Tarea                                                                                                                                                                                                                                                          | Depende de |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
 | R1  | **Limpieza** (hecha). Formación automática (por la clase, hasta tener armas); el cuerpo a cuerpo se acerca y se queda; fuera tarjetas e intenciones, notas que paran, «Qué para qué», la formación a mano y la pausa (se queda solo en jefes con esbirros). | —          |
-| R2  | **Ritmo** (en curso). Golpes más pausados y más vida para todos; calibrar a 30–45 s y ~85 % con «Auto» en la pelea normal.                                                                                                                                                | R1         |
+| R2  | **Ritmo** (hecho, PR #376). Golpes ×1,6 más pausados y vida ×1,8 para todos. La calibración del % pasa a R3b.                                                                                                                                                | R1         |
 | R3  | **Especiales y reacciones con color** (un solo sistema para héroes y enemigos): los movimientos de los enemigos pasan a especiales y las respuestas, a reacciones. Aviso corto en la escena, casilla «Auto» con el abanico de la Alerta, especial en cola. De serie, uno de cada por clase. | R2         |
-| R4  | **Jefes.** Suelo y a la medida; 2–4 especiales por jefe; calibrar a 60–90 s y ~60–70 % con «Auto».                                                                                                                                                              | R3         |
+| R3b | **Calibrar la pelea normal** a ~85 % con «Auto» y 30–45 s (hoy 100 %, 26–33 s), ya con R3 para poder jugar en directo. Toca el oro de los encargos con Beta: mirarlo con `npm run auditoria`. | R3 |
+| R4  | **Jefes.** Suelo y a la medida (escalan con el grupo hasta nivel máximo); 2–4 especiales por jefe; calibrar a 60–90 s y ~60–70 % con «Auto».                                                                                                                                                              | R3         |
+
+## Pendientes fuera de R1–R4 (no perder)
 
 Para luego u otros agentes:
 
 - **Árbol de habilidades** por clase y su sala (especiales y reacciones para elegir). Tras R3.
-- **Rasgos en el combate** (repaso y nuevos). Puede empezar ya como propuesta (solo docs).
-- **Armas:** ataque normal y línea de la formación por el arma. Tras R1.
+- **Rasgos en el combate:** repasarlos uno a uno (el cobarde y los demás), decidir cómo afecta cada uno
+  y crear muchos más. Puede empezar ya como propuesta (solo docs).
+- **Armas:** el arma decide el ataque normal (alcance, ritmo y tipo) y la línea de la formación. Tras R1.
 - **Multijugador:** sin «Auto», con la pausa de objetivos. Al final.
 
-## R2: el ritmo (hecho el primer paso)
+Cabos sueltos de R1–R2:
+
+- **Estilos sin uso** de lo quitado en R1 (`styles.css`): limpiar.
+- **Telegrafía del asalto** (`world/rooms/raid.ts`): se rehace en R3.
+- **El asalto a la taberna** no tiene el ritmo de R2 (va con su propio motor): decidir si se le aplica.
+- **Enemigos que «mueren dos veces» al acabar:** arreglado en el repetido y en las emboscadas (#376);
+  en directo no se ha reproducido. Esperar aviso del usuario.
+
+## R2: el ritmo (hecho)
 
 - **Reloj de la pelea ×1,6 (`RITMO`, `core/combat.ts`):** golpes, recargas, avisos y efectos van 1,6
   veces más lentos; los viajes y la escena, en segundos de verdad. Un héroe pega cada ~2 s.
@@ -118,5 +123,5 @@ Para luego u otros agentes:
 - **Medida (`npm run ritmo`, trío G+C+M con el equipo de su nivel):** las peleas duran ×2,8 con casi el
   mismo % de victorias. Encargo normal: 100 %, 26–33 s. Encargo ×1,5: 85–90 %, 38–46 s. Jefes de nv5:
   31–49 s.
-- **Falta:** calibrar el % de la pelea normal (hoy 100 %); el asalto no cambia (va con su motor).
+- **Falta:** calibrar el % de la pelea normal (R3b). El asalto no cambia (ver pendientes).
 
