@@ -13884,6 +13884,29 @@ div.item-count {
 .fight-stage.is-slow .fight-canvas {
   filter: saturate(0.55) brightness(0.85);
 }
+/* La cámara lenta del golpe final: dos bandas negras que entran arriba y abajo (`impact.bands`). */
+.fight-bandas {
+  --b: 0;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.fight-bandas::before,
+.fight-bandas::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: calc(8% * var(--b));
+  background: var(--negro);
+}
+.fight-bandas::before {
+  top: 0;
+}
+.fight-bandas::after {
+  bottom: 0;
+}
 .fight-slow {
   position: absolute;
   inset: 0;
