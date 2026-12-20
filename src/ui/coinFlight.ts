@@ -90,3 +90,24 @@ export function flyTo(
     anim.oncancel = () => el.remove();
   }
 }
+
+/** Un «+n» dorado que sube de `at` y se desvanece (lo que se acaba de cobrar). */
+export function popGain(at: { x: number; y: number }, text: string): void {
+  if (reduced() || typeof Element.prototype.animate !== 'function') return;
+  const el = document.createElement('span');
+  el.className = 'gain-pop';
+  el.textContent = text;
+  el.style.left = `${at.x}px`;
+  el.style.top = `${at.y}px`;
+  document.body.appendChild(el);
+  const anim = el.animate(
+    [
+      { transform: 'translate(-50%, -50%) scale(0.5)', opacity: 0 },
+      { transform: 'translate(-50%, calc(-50% - 18px)) scale(1.3)', opacity: 1, offset: 0.25 },
+      { transform: 'translate(-50%, calc(-50% - 30px)) scale(1)', opacity: 1, offset: 0.6 },
+      { transform: 'translate(-50%, calc(-50% - 52px)) scale(0.95)', opacity: 0 },
+    ],
+    { duration: 1100, easing: 'cubic-bezier(0.2, 0.8, 0.4, 1)' },
+  );
+  anim.onfinish = anim.oncancel = () => el.remove();
+}
