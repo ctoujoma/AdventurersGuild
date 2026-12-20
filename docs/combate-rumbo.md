@@ -156,6 +156,8 @@ arma con la que irían. Se aprueba carta a carta. Después: los especiales de lo
     al que lo lanzó. Depende de buenos efectos (R3c) para que no quede pobre.
   - **Zancadilla y Puñalada (decidido):** el pícaro salta hasta el blanco aunque esté en la segunda
     línea, pega y vuelve. Es la gracia de la clase (Cuchillo arrojadizo ya llega por ser a distancia).
+  - **Llegar a la segunda línea enemiga:** entre los héroes, solo el pícaro (propuesta: exclusiva,
+    es su gracia; el guerrero protege y atrae con Provocar). Por confirmar.
   - **Trampa (decidido):** el explorador la pone cuando quiera entre su primera y su segunda línea.
     Protege a los de detrás: el primero que pase a la segunda línea (salto, carga, embestida) cae y
     queda clavado unos segundos sin llegar. Propuesta de detalle: se queda hasta que alguien cae; la
@@ -183,6 +185,15 @@ arma con la que irían. Se aprueba carta a carta. Después: los especiales de lo
   - **Colores por clase (propuesta, por confirmar):** especiales limitados a 4–5 colores por clase
     (identidad); reacciones: a cada clase le faltan 1–2 colores y entre todas cubren los 6 (el grupo
     importa). El árbol recorta más: un héroe lleva solo unas pocas.
+
+### Parte 2b: especiales de los enemigos (borrador, en revisión)
+
+Página: https://claude.ai/artifact/3SHQcjDdYndXvqXvGx4gxy (fuente: `tools/r3-enemigos.html`). Clases de
+enemigo de uso interno (idea del usuario: bruto, tirador, acechador, brujo, sostén, ponzoñoso, jefe),
+los 12 movimientos de hoy a los colores nuevos, movimientos nuevos (Salto a la segunda línea, carga que
+atraviesa, pisotón, maldición, desgarro, brasas) y variantes (degollador, trasgo cuchillero; los lobos,
+acechadores). Ojo: el texto de la Carga dice «a uno de los de atrás», pero solo alcanza a la primera
+línea.
 
 ## Pendientes fuera de R1–R4 (no perder)
 

@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>R3 especiales de los enemigos</title>
+    <meta
+      name="claude:search"
+      content="Propuesta de clases de enemigo y de especiales de los enemigos por color para el combate de un juego de gremio: los movimientos de hoy a los colores nuevos, movimientos nuevos y variantes. Cada carta se aprueba, se cambia o se quita."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Alegreya+Sans:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#f6f1e7, #16131f);
+        --ink: light-dark(#1d1a26, #f1ece2);
+        --soft: light-dark(#5d566b, #b8b0c6);
+        --card: light-dark(#fffdf8, #221e2e);
+        --line: light-dark(#ddd3c2, #3a3448);
+        --acc: #f5a623;
+        --sky1: #3b2f63;
+        --sky2: #c9789a;
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          17px/1.5 'Alegreya Sans',
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      h1,
+      h2 {
+        font-family: Silkscreen, monospace;
+        font-weight: 400;
+        line-height: 1.1;
+        margin: 0;
+      }
+      .band {
+        padding: clamp(22px, 4vw, 48px) max(5vw, 16px);
+      }
+      .wrap {
+        max-width: 1180px;
+        margin: 0 auto;
+      }
+      header {
+        background: linear-gradient(180deg, var(--sky1), var(--sky2));
+        color: #fff;
+      }
+      header h1 {
+        font-size: clamp(26px, 4vw, 42px);
+      }
+      header p {
+        max-width: 70ch;
+        margin: 0.6em 0 0;
+        color: #f3e9f2;
+      }
+      .mesa {
+        margin-top: 18px;
+        background: #2a2340;
+        border-radius: 6px;
+        padding: 14px;
+        overflow-x: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        min-width: 560px;
+        color: #f1ece2;
+        font-size: 15px;
+      }
+      th,
+      td {
+        padding: 6px 8px;
+        text-align: center;
+        border-bottom: 1px solid #3d355a;
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+      }
+      td i {
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        border-radius: 2px;
+        margin-right: 6px;
+        vertical-align: -1px;
+      }
+      .filtros {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 14px;
+      }
+      .filtros button {
+        background: rgba(0, 0, 0, 0.28);
+        color: #fff;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        border-radius: 5px;
+        padding: 8px 12px;
+        font:
+          15px 'Alegreya Sans',
+          sans-serif;
+        cursor: pointer;
+        min-height: 44px;
+      }
+      .filtros button[aria-pressed='true'] {
+        background: var(--acc);
+        color: #1d1a26;
+        border-color: var(--acc);
+      }
+      .color {
+        margin-top: 28px;
+      }
+      .color h2 {
+        font-size: 20px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .color h2 i {
+        width: 18px;
+        height: 18px;
+        border-radius: 3px;
+        display: inline-block;
+      }
+      .color > p {
+        margin: 0.4em 0 0;
+        color: var(--soft);
+      }
+      .cols {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+        gap: 14px;
+        margin-top: 12px;
+      }
+      .cols h3 {
+        font:
+          700 15px 'Alegreya Sans',
+          sans-serif;
+        margin: 0 0 6px;
+        color: var(--soft);
+      }
+      .c {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-left: 5px solid var(--col);
+        border-radius: 6px;
+        padding: 12px 14px;
+        margin-bottom: 10px;
+      }
+      .c b {
+        font-size: 18px;
+      }
+      .c .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 4px 0 6px;
+      }
+      .c .meta span {
+        font-size: 14px;
+        background: light-dark(#efe7d8, #2e2840);
+        border-radius: 4px;
+        padding: 1px 7px;
+      }
+      .c p {
+        margin: 0.2em 0;
+        font-size: 16px;
+      }
+      .c .x {
+        color: var(--soft);
+      }
+      .c .x strong {
+        color: var(--ink);
+      }
+      .acc {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 8px;
+      }
+      .acc button {
+        border: 1px solid var(--line);
+        background: transparent;
+        color: inherit;
+        border-radius: 5px;
+        padding: 6px 12px;
+        font:
+          15px 'Alegreya Sans',
+          sans-serif;
+        cursor: pointer;
+        min-height: 44px;
+      }
+      .acc button[aria-pressed='true'][data-v='ok'] {
+        background: #3fae5a;
+        color: #fff;
+        border-color: #3fae5a;
+      }
+      .acc button[aria-pressed='true'][data-v='cambia'] {
+        background: var(--acc);
+        color: #1d1a26;
+        border-color: var(--acc);
+      }
+      .acc button[aria-pressed='true'][data-v='fuera'] {
+        background: #e0443a;
+        color: #fff;
+        border-color: #e0443a;
+      }
+      textarea {
+        width: 100%;
+        font:
+          16px/1.4 'Alegreya Sans',
+          sans-serif;
+        padding: 8px;
+        border-radius: 6px;
+        border: 1px solid var(--line);
+        background: var(--bg);
+        color: var(--ink);
+        margin-top: 8px;
+        min-height: 44px;
+      }
+      .hide {
+        display: none;
+      }
+      button:focus-visible,
+      textarea:focus-visible {
+        outline: 3px solid var(--acc);
+        outline-offset: 2px;
+      }
+      .nota {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 14px 16px;
+        margin-top: 18px;
+      }
+      .nota li {
+        margin: 0.2em 0;
+      }
+      .out {
+        position: sticky;
+        bottom: 0;
+        background: var(--card);
+        border-top: 2px solid var(--acc);
+        padding: 12px max(5vw, 16px);
+      }
+      .out .wrap {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .out button {
+        background: var(--acc);
+        color: #1d1a26;
+        border: 0;
+        border-radius: 6px;
+        padding: 12px 18px;
+        font:
+          700 16px 'Alegreya Sans',
+          sans-serif;
+        cursor: pointer;
+        min-height: 44px;
+      }
+      #estado {
+        color: var(--soft);
+        font-size: 15px;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="band">
+      <div class="wrap">
+        <h1>R3 · Especiales de los enemigos (borrador)</h1>
+        <p>
+          Los colores nuevos también para los enemigos: sus clases, sus movimientos de hoy
+          reasignados y lo nuevo para que alguien llegue a la segunda línea. Marca cada carta: vale,
+          cambiar (con nota) o fuera, y copia las respuestas al final.
+        </p>
+      </div>
+    </header>
+    <main class="band">
+      <div class="wrap">
+        <div class="nota">
+          <b>Criterios</b>
+          <ul>
+            <li>
+              <b>El color</b> es lo que hace el especial y dice qué reacción lo para (reglas de la
+              parte 1).
+            </li>
+            <li>
+              <b>El golpe de siempre</b> no avisa ni tiene color. <b>Huir con botín</b>, tampoco.
+            </li>
+            <li>
+              <b>El negro</b> (imparable) y las <b>reacciones de los enemigos</b> quedan para los
+              jefes, en R4.
+            </li>
+            <li>Nombres de hoy donde encajan; las cifras, después.</li>
+          </ul>
+        </div>
+        <div id="lista"></div>
+      </div>
+    </main>
+    <div class="out">
+      <div class="wrap">
+        <span id="estado"></span><button id="copiar" type="button">Copiar respuestas</button>
+      </div>
+    </div>
+    <script>
+      {
+        const COL = {
+          rojo: { c: '#e0443a', n: 'Rojo' },
+          naranja: { c: '#f08a24', n: 'Naranja' },
+          azul: { c: '#3d8bf2', n: 'Azul' },
+          verde: { c: '#3fae5a', n: 'Verde' },
+          morado: { c: '#8e4fd6', n: 'Morado' },
+          amarillo: { c: '#e8c21c', n: 'Amarillo' },
+          negro: { c: '#2b2733', n: 'Negro' },
+          sin: { c: '#9a93a8', n: 'Sin color' },
+        };
+        const SEC = {
+          roles: {
+            n: '1 · Clases de enemigo (uso interno)',
+            d: 'Tu idea: cada enemigo tiene una clase que decide su línea, qué colores usa y su marca. Se ve poco (un icono pequeño en el Bestiario y en la barra de la pelea), pero ordena el diseño y sirve para crear enemigos nuevos sin reinventar. La familia de hoy (bestia, trasgo, muerto…) sigue: dice qué es; la clase, cómo pelea.',
+          },
+          hoy: {
+            n: '2 · Los movimientos de hoy, a los colores nuevos',
+            d: 'Los 12 que existen. El golpe de siempre no avisa y no tiene color.',
+          },
+          nuevos: {
+            n: '3 · Nuevos: a la segunda línea y colores con pocos',
+            d: 'Hoy ningún enemigo llega a la segunda línea (la carga solo alcanza a la primera, aunque su texto diga «a uno de los de atrás»), y el verde y el morado tienen un movimiento cada uno.',
+          },
+          variantes: {
+            n: '4 · Enemigos variantes nuevos',
+            d: 'Para que haya acechadores en cada zona. Sin arte propio al principio: el dibujo de su familia con otros colores (lo afina luego el agente de arte).',
+          },
+        };
+        // s: sección. col: color propuesto. was: color de hoy. who: quién lo usa.
+        const P = [
+          {
+            id: 'r_bruto',
+            s: 'roles',
+            n: 'Bruto',
+            col: 'rojo',
+            h: 'Delante. Aguanta y pega: rojo (cargas, embestidas), azul (barridos) y a veces furia.',
+            who: 'Matón, jabalíes, osos, gigantes, troles, gólem, esqueletos, ahogados.',
+          },
+          {
+            id: 'r_tirador',
+            s: 'roles',
+            n: 'Tirador',
+            col: 'naranja',
+            h: 'Detrás. Tira al más tocado: naranja.',
+            who: 'Arquero, trasgos.',
+          },
+          {
+            id: 'r_acechador',
+            s: 'roles',
+            n: 'Acechador',
+            col: 'rojo',
+            h: 'Salta a la segunda línea y se queda allí pegando (lo para la Trampa). Su marca le distingue: un icono de colmillo o daga y, al avisar, una línea curva que cruza hasta su blanco.',
+            who: 'Hoy ninguno. Propuesta: los lobos y las variantes nuevas (sección 4).',
+          },
+          {
+            id: 'r_brujo',
+            s: 'roles',
+            n: 'Brujo',
+            col: 'morado',
+            h: 'Detrás. Conjuros: naranja (a uno), azul (a varios) y morado (atar, maldecir).',
+            who: 'Hoy solo la Reina en su fase. Hueco para enemigos futuros.',
+          },
+          {
+            id: 'r_sosten',
+            s: 'roles',
+            n: 'Sostén',
+            col: 'amarillo',
+            h: 'Detrás. Cura, protege o levanta a los suyos: amarillo. El primero a cortar.',
+            who: 'Cabecilla (se venda); los que invocan.',
+          },
+          {
+            id: 'r_ponzona',
+            s: 'roles',
+            n: 'Ponzoñoso',
+            col: 'verde',
+            h: 'Delante. Poco golpe y mucho daño que dura: verde.',
+            who: 'Sanguijuelas, ratas, culebra, sierpes.',
+          },
+          {
+            id: 'r_jefe',
+            s: 'roles',
+            n: 'Jefe',
+            col: 'negro',
+            h: 'Mezcla de clases, de 2 a 4 especiales, alguna reacción y el negro (imparable). Se diseña en R4.',
+            who: 'Los seis jefes y los guardianes.',
+          },
+
+          {
+            id: 'm_tiro',
+            s: 'hoy',
+            n: 'Tiro (Pedrada, Flecha)',
+            col: 'naranja',
+            was: 'naranja',
+            h: 'A uno, a distancia.',
+            who: 'Trasgos, arquero.',
+          },
+          {
+            id: 'm_carga',
+            s: 'hoy',
+            n: 'Carga (Embestida, Dentellada)',
+            col: 'rojo',
+            was: 'naranja',
+            h: 'Golpe fuerte a uno de la primera línea. Antes «a uno» (naranja); ahora es cuerpo a cuerpo, rojo.',
+            who: 'Jabalíes, lobos, bestia, dragonas.',
+          },
+          {
+            id: 'm_agarre',
+            s: 'hoy',
+            n: 'Agarre (Abrazo de oso)',
+            col: 'morado',
+            was: 'naranja',
+            h: 'Le pega y no le deja hacer nada un rato: inmoviliza, morado.',
+            who: 'Osos, ahogados.',
+          },
+          {
+            id: 'm_barrido',
+            s: 'hoy',
+            n: 'Barrido (Aliento, Lamento, Ola negra, Zarpazo, Granizo, Lluvia de ceniza)',
+            col: 'azul',
+            was: 'azul',
+            h: 'A todos a la vez.',
+            who: 'Casi todos los jefes, gigante, troles, gólem, cabecilla.',
+          },
+          {
+            id: 'm_conjuro',
+            s: 'hoy',
+            n: 'Conjuro',
+            col: 'naranja',
+            was: 'violeta (se corta)',
+            h: 'Un conjuro a uno desde lejos: es un proyectil, naranja. Ya no «se corta».',
+            who: 'La Reina (fase 2).',
+          },
+          {
+            id: 'm_veneno',
+            s: 'hoy',
+            n: 'Veneno (Mordisco)',
+            col: 'verde',
+            was: 'verde',
+            h: 'Le va quitando vida unos segundos.',
+            who: 'Sierpes, sanguijuelas, ratas, culebra.',
+          },
+          {
+            id: 'm_cura',
+            s: 'hoy',
+            n: 'Cura (Se regenera, Se venda)',
+            col: 'amarillo',
+            was: 'violeta (se corta)',
+            h: 'Cura al suyo que esté peor. Se interrumpe.',
+            who: 'Troles, cabecilla.',
+          },
+          {
+            id: 'm_invocar',
+            s: 'hoy',
+            n: 'Invocar (Levanta a los suyos)',
+            col: 'amarillo',
+            was: 'violeta (se corta)',
+            h: 'Levanta a uno caído o trae uno nuevo. Se interrumpe.',
+            who: 'Reina, ahogados, reina del juncal.',
+          },
+          {
+            id: 'm_barrera',
+            s: 'hoy',
+            n: 'Barrera (Muda la piel, Piel de piedra)',
+            col: 'amarillo',
+            was: 'azul',
+            h: 'Se cubre con una barrera. Se interrumpe (o se rompe con Disipar).',
+            who: 'Sierpes, gólem.',
+          },
+          {
+            id: 'm_furia',
+            s: 'hoy',
+            n: 'Furia',
+            col: 'amarillo',
+            was: 'rojo (no se para)',
+            h: 'Malherido, se enfurece. La regla 2 pone «enfurecerse» en amarillo: se puede interrumpir. La otra opción: dejarla negra (imparable).',
+            who: 'Bestia, jabalíes, lobo enorme, gigante.',
+          },
+          {
+            id: 'm_huir',
+            s: 'hoy',
+            n: 'Huir con botín',
+            col: 'sin',
+            was: 'amarillo',
+            h: 'Sin color: la regla del ladrón (se le tumba o se le marca antes).',
+            who: 'Ganzúa.',
+          },
+
+          {
+            id: 'n_salto',
+            s: 'nuevos',
+            n: 'Salto',
+            col: 'rojo',
+            h: 'Nuevo movimiento del acechador: salta por encima de la primera línea hasta uno de detrás, le pega fuerte y se queda allí. Aviso medio, con la línea curva. Lo para una reacción roja; la Trampa lo atrapa antes de llegar.',
+            who: 'Acechadores.',
+          },
+          {
+            id: 'n_carga_larga',
+            s: 'nuevos',
+            n: 'Carga que atraviesa',
+            col: 'rojo',
+            h: 'La Embestida de los jefes grandes cruza la primera línea y llega al de detrás (los de delante, apartados). La Trampa también la para.',
+            who: 'Jabalí de ceniza, viejo jabalí.',
+          },
+          {
+            id: 'n_pisoton',
+            s: 'nuevos',
+            n: 'Pisotón',
+            col: 'morado',
+            h: 'Aturde un momento a los de la primera línea.',
+            who: 'Gigante, gólem.',
+          },
+          {
+            id: 'n_maldicion',
+            s: 'nuevos',
+            n: 'Maldición',
+            col: 'morado',
+            h: 'A uno: no puede usar especiales un rato.',
+            who: 'Reina (en vez de Lamento en una fase), brujos futuros.',
+          },
+          {
+            id: 'n_desgarro',
+            s: 'nuevos',
+            n: 'Desgarro',
+            col: 'verde',
+            h: 'Zarpazo que deja sangrando a uno.',
+            who: 'Lobo enorme, osos.',
+          },
+          {
+            id: 'n_quemadura',
+            s: 'nuevos',
+            n: 'Brasas',
+            col: 'verde',
+            h: 'Deja el suelo ardiendo bajo uno: le quema unos segundos.',
+            who: 'Dragona de ceniza (fase 2).',
+          },
+
+          {
+            id: 'v_lobos',
+            s: 'variantes',
+            n: 'Los lobos pasan a acechadores',
+            col: 'rojo',
+            h: 'Sin variante nueva: su Dentellada se convierte en Salto (cazan al débil, ya preferían al más tocado).',
+            who: 'Lobos, lobos grises.',
+          },
+          {
+            id: 'v_degollador',
+            s: 'variantes',
+            n: 'Degollador (bandido)',
+            col: 'rojo',
+            h: 'Un bandido nuevo de cuchillos: acechador. Entra en bandas y asaltos.',
+            who: 'Saqueadores, contrabandistas, asalto.',
+          },
+          {
+            id: 'v_trasgo',
+            s: 'variantes',
+            n: 'Trasgo cuchillero',
+            col: 'rojo',
+            h: 'Trasgo acechador, junto a los de la pedrada.',
+            who: 'Trasgos.',
+          },
+        ];
+
+        const key = 'r3-enemigos-v1';
+        let st = {};
+        try {
+          st = JSON.parse(localStorage.getItem(key) || '{}');
+        } catch (e) {}
+        const save = () => {
+          try {
+            localStorage.setItem(key, JSON.stringify(st));
+          } catch (e) {}
+        };
+        const esc = (s) =>
+          String(s).replace(
+            /[&<>"']/g,
+            (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+          );
+        const carta = (p) => `<div class="c" style="--col:${COL[p.col].c}">
+<b>${esc(p.n)}</b>
+<div class="meta"><span>${COL[p.col].n}</span>${p.was ? `<span>hoy: ${esc(p.was)}</span>` : ''}</div>
+<p>${esc(p.h)}</p><p class="x"><strong>Quién:</strong> ${esc(p.who)}</p>
+<div class="acc">${[
+          ['ok', 'Vale'],
+          ['cambia', 'Cambiar'],
+          ['fuera', 'Fuera'],
+        ]
+          .map(
+            ([v, l]) =>
+              `<button type="button" data-id="${p.id}" data-v="${v}" aria-pressed="false">${l}</button>`,
+          )
+          .join('')}</div>
+<textarea id="n-${p.id}" rows="1" placeholder="Nota (qué cambiarías)"></textarea>
+</div>`;
+        document.getElementById('lista').innerHTML = Object.entries(SEC)
+          .map(
+            ([k, s]) =>
+              `<section class="color"><h2>${s.n}</h2><p>${s.d}</p><div class="cols">${P.filter(
+                (p) => p.s === k,
+              )
+                .map(carta)
+                .join('')}</div></section>`,
+          )
+          .join('');
+        const pinta = () => {
+          document
+            .querySelectorAll('.acc button')
+            .forEach((b) =>
+              b.setAttribute(
+                'aria-pressed',
+                st[b.dataset.id]?.v === b.dataset.v ? 'true' : 'false',
+              ),
+            );
+          document.getElementById('estado').textContent =
+            `Marcadas ${P.filter((p) => st[p.id]?.v).length} de ${P.length}.`;
+          save();
+        };
+        document.querySelectorAll('textarea').forEach((a) => {
+          const id = a.id.slice(2);
+          a.value = st[id]?.nota || '';
+          a.addEventListener('input', () => {
+            st[id] = { ...st[id], nota: a.value };
+            save();
+          });
+        });
+        document.getElementById('lista').addEventListener('click', (e) => {
+          const b = e.target.closest('.acc button');
+          if (!b) return;
+          st[b.dataset.id] = { ...st[b.dataset.id], v: b.dataset.v };
+          pinta();
+        });
+        const L = { ok: 'vale', cambia: 'cambiar', fuera: 'fuera' };
+        const texto = () =>
+          P.map((p) => {
+            const s = st[p.id] || {};
+            return `${p.n} (${COL[p.col].n.toLowerCase()}): ${s.v ? L[s.v] : 'sin marcar'}${s.nota?.trim() ? ` · nota: ${s.nota.trim()}` : ''}`;
+          }).join('\n');
+        document.getElementById('copiar').addEventListener('click', async () => {
+          const t = texto();
+          try {
+            await navigator.clipboard.writeText(t);
+            document.getElementById('estado').textContent = 'Copiado. Pégalo en el chat.';
+          } catch (e) {
+            document.getElementById('estado').textContent =
+              'No se pudo copiar: selecciona el texto de abajo.';
+            let q = document.getElementById('crudo');
+            if (!q) {
+              q = document.createElement('pre');
+              q.id = 'crudo';
+              q.style.whiteSpace = 'pre-wrap';
+              document.getElementById('lista').append(q);
+            }
+            q.textContent = t;
+          }
+        });
+        addEventListener('claude:export', (e) =>
+          e.detail.setRows(
+            '#lista',
+            P.map((p) => ({
+              Sección: SEC[p.s].n,
+              Nombre: p.n,
+              Color: COL[p.col].n,
+              Hoy: p.was || '',
+              Qué: p.h,
+              Quién: p.who,
+              Respuesta: L[st[p.id]?.v] || '',
+              Nota: st[p.id]?.nota || '',
+            })),
+          ),
+        );
+        pinta();
+      }
+    </script>
+  </body>
+</html>
