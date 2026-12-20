@@ -292,7 +292,7 @@ const TERRENO: Record<Heading, MarchNow['terrain']> = {
 };
 
 /** La escena de fondo: el rumbo a esa hora, sin gente (los dos de la galería van aparte). */
-function escenaDe(v: VistaGaleria): MarchNow {
+export function escenaDe(v: VistaGaleria): MarchNow {
   return {
     seed: `galeria-${v.heading}`,
     terrain: TERRENO[v.heading],

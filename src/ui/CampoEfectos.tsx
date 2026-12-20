@@ -3,6 +3,7 @@ import type { Heading } from '../core/model';
 import { t } from '../textos';
 import { ESCRITORIO } from '../world/visor/encuadre';
 import { Visor } from '../world/visor/escena';
+import { HORAS, RUMBOS, VELOCIDADES, velocidadTexto } from './campoComun';
 import { COLORES_R3, GALERIA, drawGaleria, type ColorR3 } from '../world/visor/galeria';
 
 /** El color de cada uno de R3 en la lista (la muestra). */
@@ -15,18 +16,6 @@ export const COLOR_R3: Record<ColorR3, string> = {
   amarillo: '#fee761',
   negro: '#262b44',
 };
-
-const RUMBOS: Heading[] = ['bosque', 'sierra', 'marismas', 'ruinas'];
-const HORAS: [string, number][] = [
-  ['madrugada', 3],
-  ['alba', 6.5],
-  ['manana', 9.5],
-  ['mediodia', 13],
-  ['tarde', 17.5],
-  ['ocaso', 20.3],
-  ['noche', 23],
-];
-const VELOCIDADES = [0.25, 0.5, 1];
 
 /**
  * La pestaña «Efectos» del Campo de pruebas: cada efecto de la pelea solo y en bucle, sin pelea,
@@ -150,7 +139,7 @@ export function CampoEfectos() {
                   class="btn btn-wood"
                   onClick={() => setVel(v)}
                 >
-                  {v === 1 ? '1' : v === 0.5 ? '½' : '¼'}
+                  {velocidadTexto(v)}
                 </button>
               ))}
             </div>

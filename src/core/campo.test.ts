@@ -1,7 +1,16 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BOSSES, type BossKind } from '../data/bosses';
 import { tx } from '../textos';
-import { AGUANTE, grupoPrueba, peleaMontada, peleaPrueba, type Montaje } from './campo';
+import {
+  AGUANTE,
+  avisosDe,
+  grupoPrueba,
+  juzgar,
+  peleaMontada,
+  peleaPrueba,
+  type Montaje,
+} from './campo';
+import { FOES, type FoeId } from '../data/enemigos';
 import { engineFor } from './motor';
 import { newGame } from './game';
 import { setBeta } from './motor/beta';
@@ -78,5 +87,22 @@ describe('el campo de pruebas', () => {
     expect(JSON.stringify(peleaMontada(m, null).sim)).toBe(JSON.stringify(f.sim));
     const c = engineFor(f.sim!.setup).combat(f.sim!.setup, [], true);
     expect(c.run().steps).toBeGreaterThan(0);
+  });
+});
+
+describe('el Muñeco', () => {
+  it('juzga la reacción como el motor: color, antes, a tiempo y tarde', () => {
+    const carga = { family: 'uno' as const, warn: 2.5 };
+    expect(juzgar('interponerse', carga, 1).v).toBe('a_tiempo');
+    expect(juzgar('interponerse', carga, 1).margen).toBeCloseTo(1.5);
+    expect(juzgar('interponerse', carga, -0.3).v).toBe('antes');
+    expect(juzgar('interponerse', carga, 2.7).v).toBe('tarde');
+    expect(juzgar('muro', carga, 1).v).toBe('color');
+  });
+
+  it('saca los movimientos que avisan de cada enemigo, también los de sus fases', () => {
+    for (const id of Object.keys(FOES) as FoeId[])
+      for (const m of avisosDe(id)) expect(m.warn).toBeGreaterThan(0);
+    expect(avisosDe('bestia').map((m) => m.name ?? m.id)).toContain('zarpazo');
   });
 });

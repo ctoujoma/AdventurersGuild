@@ -272,6 +272,16 @@ cualquier especial; cámara lenta, pausa y repetir; y una galería de efectos po
 juego y no en una página aparte, para usar el motor y el visor de verdad (una página tendría que
 copiarlos y se desfasaría). Va al principio de la parte 4: con él se hacen y se revisan los efectos.
 
+**Hecho (20 dic, rama `claude/gifted-mayer-eempkm`):** pantalla desde el título y Ajustes (Beta) con sus tres
+pestañas. *Pelea*: contra jefe, enemigo o guardián de rumbo (cuántos, lejanía, fuerza), grupo de serie, del
+guardado o a mano (clase, nivel, ataque, respuesta), hora, tiempo, semilla, aguante y Auto. *Efectos*: la
+galería por color (lo que existe y lo que falta de R3c), con hora, lugar, velocidad e instante, y la luz de
+los ataques (`luces.ts`: cada efecto nuevo necesita su luz en `lucesDe`). *Muñeco*: un enemigo lanza un
+movimiento que avisa (de su ficha y fases) a tu héroe y pruebas la reacción con ratón o teclas 1–3 (a
+tiempo / antes / tarde / color equivocado, juzgado como el motor; la buena rompe el movimiento), o tu héroe
+lanza su ataque al enemigo, que no muere. Pendiente: los jefes de historia en el Muñeco (hoy, solo rumbos y
+guardianes; en Pelea sí están) y los gestos de cada ataque (hoy, por arma: es R3c).
+
 Lo que queda de R3, en orden: árboles de cada clase → R3c catálogo de efectos (para el agente de
 arte) → parte 4, implementar (PR nuevo tras #376): catálogo común de especiales, colores, reacciones,
 ramas y subclase en la ficha, Auto, telegrafía del asalto y respuesta visual al marcar blancos → la

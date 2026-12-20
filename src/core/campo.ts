@@ -16,7 +16,9 @@ import { ATTR_MAX, LEVEL_MAX } from './balance';
 import { MAIN_ATTR, equip } from './resolve';
 import { Rng } from './rng';
 import type { BossFight, Expedition, ExpWeather, GameState, Heading, Hero } from './model';
-import type { AtaqueId, RespuestaId } from './clases';
+import { RESPUESTAS, type AtaqueId, type RespuestaId } from './clases';
+import { moveOf, type MoveDef, type MoveUse } from './movimientos';
+import { FOES, type FoeDef, type FoeId } from '../data/enemigos';
 import type { ClassId } from './party';
 
 /**
@@ -221,4 +223,41 @@ export function peleaPrueba(
       ...(p.guardian ? { guardian: true } : {}),
     },
   };
+}
+
+/**
+ * El Muñeco: lo que dijo la reacción. Con el color de la intención que no para, «color equivocado»
+ * (aunque fuera a tiempo); si no, antes de que avisara, mientras avisaba (a tiempo) o ya soltada.
+ */
+export type Veredicto = 'a_tiempo' | 'antes' | 'tarde' | 'color';
+
+/**
+ * Juzga una reacción como el motor (`RESPUESTAS[r].paran`, la familia de la intención): `t`,
+ * segundos desde que empezó a avisar; `warn`, lo que avisa. `margen`: lo que le sobraba (a tiempo:
+ * lo que faltaba para soltarlo) o le faltaba (antes y tarde), en s.
+ */
+export function juzgar(
+  r: RespuestaId,
+  m: Pick<MoveDef, 'family' | 'warn'>,
+  t: number,
+): { v: Veredicto; margen: number } {
+  const margen = t < 0 ? -t : t > m.warn ? t - m.warn : m.warn - t;
+  if (!RESPUESTAS[r].paran.includes(m.family)) return { v: 'color', margen };
+  return { v: t < 0 ? 'antes' : t > m.warn ? 'tarde' : 'a_tiempo', margen };
+}
+
+/**
+ * Los movimientos que avisan de un enemigo (su ficha y sus fases, sin repetir): los que se pueden
+ * lanzar en el Muñeco. Uno nuevo en la ficha sale solo.
+ */
+export function avisosDe(foe: FoeId): (MoveDef & MoveUse)[] {
+  const d: FoeDef = FOES[foe];
+  const todos = [...d.moves, ...(d.fases ?? []).flatMap((f) => f.moves)].map(moveOf);
+  const vistos = new Set<string>();
+  return todos.filter((m) => {
+    const k = `${m.id}:${m.name ?? ''}`;
+    if (m.warn <= 0 || vistos.has(k)) return false;
+    vistos.add(k);
+    return true;
+  });
 }

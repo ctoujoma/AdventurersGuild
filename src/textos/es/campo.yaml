@@ -117,3 +117,23 @@ efectos_ui:
   velocidad: "Velocidad"
   lugar: "Lugar"
   gruta: "Gruta (cueva)"
+# La pestaña «Muñeco».
+muneco:
+  quien: "Quién lanza"
+  lado_enemigo: "Un enemigo a tu héroe"
+  lado_heroe: "Tu héroe al muñeco"
+  rumbo: "Rumbo"
+  clase: "Clase"
+  movimientos: "Lo que lanza el enemigo"
+  avisa: "avisa {s} s"
+  sin_avisos: "Este enemigo solo pega: no tiene nada que avise."
+  ataques: "Su ataque"
+  abre: "nivel {n}"
+  cada: "cada {s} s"
+  reacciona: "Reacción de tu héroe (teclas 1–3)"
+  prueba_ayuda: "Pulsa la reacción mientras avisa. Lo para la de su color: {familia}."
+  veredicto:
+    a_tiempo: "¡A tiempo! (le sobraban {ms} ms)"
+    antes: "Antes de tiempo ({ms} ms antes de que avisara)"
+    tarde: "Tarde ({ms} ms después de soltarlo)"
+    color: "Color equivocado: esa reacción no para esto"

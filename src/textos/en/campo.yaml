@@ -116,3 +116,23 @@ efectos_ui:
   velocidad: "Speed"
   lugar: "Place"
   gruta: "Grotto (cave)"
+# The «Dummy» tab.
+muneco:
+  quien: "Who attacks"
+  lado_enemigo: "An enemy at your hero"
+  lado_heroe: "Your hero at the dummy"
+  rumbo: "Route"
+  clase: "Class"
+  movimientos: "What the enemy throws"
+  avisa: "warns {s} s"
+  sin_avisos: "This enemy only hits: nothing of it warns."
+  ataques: "Their attack"
+  abre: "level {n}"
+  cada: "every {s} s"
+  reacciona: "Your hero's reaction (keys 1–3)"
+  prueba_ayuda: "Press the reaction while it warns. The one of its colour stops it: {familia}."
+  veredicto:
+    a_tiempo: "In time! ({ms} ms to spare)"
+    antes: "Too early ({ms} ms before it warned)"
+    tarde: "Too late ({ms} ms after it struck)"
+    color: "Wrong colour: that reaction doesn't stop this"

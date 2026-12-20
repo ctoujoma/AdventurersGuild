@@ -7,9 +7,10 @@ import { CLASSES } from '../core/generate';
 import type { ClassId } from '../core/party';
 import { BOSSES, type BossKind } from '../data/bosses';
 import { CLASS_NAMES } from '../data/labels';
-import { hasGuardian2 } from '../data/rivales';
 import { t } from '../textos';
 import { CampoEfectos } from './CampoEfectos';
+import { CampoMuneco } from './CampoMuneco';
+import { HORAS, RUMBOS, enemigosDe } from './campoComun';
 
 /**
  * El Campo de pruebas (solo con Beta; `docs/combate-rumbo.md`): una pantalla aparte, desde el
@@ -29,18 +30,7 @@ interface Props {
   onClose: () => void;
 }
 
-const RUMBOS: Heading[] = ['bosque', 'sierra', 'marismas', 'ruinas'];
 const TIEMPOS: ExpWeather[] = ['claro', 'lluvia', 'niebla', 'nieve', 'viento', 'polvo', 'tormenta'];
-/** Las horas que se pueden elegir (la del visor: de 0 a 24). */
-const HORAS: [string, number][] = [
-  ['madrugada', 3],
-  ['alba', 6.5],
-  ['manana', 9.5],
-  ['mediodia', 13],
-  ['tarde', 17.5],
-  ['ocaso', 20.3],
-  ['noche', 23],
-];
 const NIVELES = Array.from({ length: 15 }, (_, i) => i + 1);
 const FUERZAS: [string, number][] = [
   ['floja', 0.1],
@@ -77,22 +67,6 @@ function leer(): Montaje {
     // Sin navegador o con algo roto: lo de serie.
   }
   return { ...DE_SERIE, semilla: nuevaSemilla() };
-}
-
-/** Los enemigos de un rumbo: los de siempre y sus guardianes (índices con `g`). */
-function enemigosDe(h: Heading): { id: string; nombre: string }[] {
-  const n = EXP_FOE_COUNT[h].length;
-  const normales = Array.from({ length: n }, (_, i) => ({
-    id: String(i),
-    nombre: t(`expediciones.enemigos.${h}.${i}`),
-  }));
-  const guardianes = [0, ...(hasGuardian2(h) ? [1] : [])].map((g) => ({
-    id: `g${g}`,
-    nombre: t('campo.pelea.guardian', {
-      nombre: t(g ? `expediciones.guardianes.${h}_2` : `expediciones.guardianes.${h}`),
-    }),
-  }));
-  return [...normales, ...guardianes];
 }
 
 /** El valor del desplegable «Contra»: un jefe, un rumbo o el asalto. */
@@ -488,13 +462,7 @@ export function CampoPruebas(props: Props) {
       </nav>
       <div class="campo-cuerpo">
         <p class="tiny">{t('campo.ayuda')}</p>
-        {tab === 'pelea' ? (
-          pelea
-        ) : tab === 'efectos' ? (
-          <CampoEfectos />
-        ) : (
-          <p>{t('campo.proximamente')}</p>
-        )}
+        {tab === 'pelea' ? pelea : tab === 'efectos' ? <CampoEfectos /> : <CampoMuneco />}
       </div>
     </section>
   );
