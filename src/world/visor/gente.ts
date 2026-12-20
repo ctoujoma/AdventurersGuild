@@ -1470,7 +1470,10 @@ function mainFoes(m: MarchNow): FoeArt[] {
     // Con varias muertes dibujadas, cada uno la suya, y con varios colores, cada uno el suyo
     // (siempre los mismos en la misma pelea).
     const pick = Math.floor(hash(h + 5) * 97);
-    return Array.from({ length: count }, (_, j) =>
+    // Uno por unidad de la pelea de verdad (la emboscada trae más que los de siempre): así cada
+    // muñeco cae cuando cae la suya, y no todos a la vez al final.
+    const units = m.sim?.units.filter((u) => u.side === 'e' && u.kind !== 'esbirro').length;
+    return Array.from({ length: units || count }, (_, j) =>
       deathOf(
         looks?.length ? looks[(pick + j) % looks.length]! : art,
         Math.floor(hash(h + j * 17) * 97),
