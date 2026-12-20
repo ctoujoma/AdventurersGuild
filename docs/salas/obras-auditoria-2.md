@@ -361,6 +361,10 @@ Orden (usuario, 20 dic): rendimiento → jardín → detalles menores → animac
     la interfaz; pintar la hoja de obras, de ~60 a ~40 ms sin frenar).
   - Lo que queda en `rebuild` es crear los objetos de three.js (~50 ms sin frenar); hacerlo por
     partes pide que cada sala tenga su grupo y sus materiales propios: no compensa por ahora.
+- [x] **Vista desde fuera** (usuario, 20 dic): alejar del todo congelaba ~1 s la primera vez, al
+  pintar la pared de fuera (`outsideFace`, ~140 ms aquí sin frenar). Ahora se hace en un rato
+  libre tras montar la escena (`coverIdle`), con su textura ya subida: el primer fotograma de
+  fuera pasa de ~164 ms a ~21.
 - [x] **Detalles vistos al probar:** la tarjeta que vuela al cajón sale ya de donde se soltó la
   sala; el menú de sala que no cabe ni encima ni debajo va a un lado de la sala o, si tampoco,
   dentro de ella (nunca sobre la barra); con el cajón abierto, los avisos de arriba se centran en

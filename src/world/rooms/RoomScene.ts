@@ -35,6 +35,7 @@ import {
   PlaneGeometry,
   Scene,
   Vector3,
+  Texture,
   Vector4,
   WebGLRenderer,
   WebGLRenderTarget,
@@ -660,6 +661,7 @@ export class RoomScene {
   /** Hace la tapa (ver `rebuild`): se llama la primera vez que hace falta. */
   private coverMake: (() => void) | null = null;
   private coverGlass: Mesh | null = null;
+  private coverIdleId: number | null = null;
   private coverAt = 0;
   private grassTick = -1;
   /** El fuego de cada forja, para avivarlo o bajarlo según haya trabajo (ver `workshop`). */
@@ -1879,7 +1881,30 @@ export class RoomScene {
   }
 
   /** Suelta lo que la escena tiene en la tarjeta gráfica. */
+  /**
+   * La tapa, en un rato libre y con su textura ya en la GPU: hacerla al alejar del todo congelaba
+   * el móvil un segundo. Sin la luz con ambiente no se ve nunca: se deja para cuando se pida.
+   */
+  private coverIdle(): void {
+    if (this.coverIdleId !== null || typeof requestIdleCallback !== 'function') return;
+    this.coverIdleId = requestIdleCallback(
+      () => {
+        this.coverIdleId = null;
+        if (!this.moodLight || !this.coverMake) return;
+        this.coverMake();
+        this.coverMake = null;
+        for (const m of [this.cover, this.coverGlass])
+          for (const u of Object.values(
+            (m?.material as ShaderMaterial | undefined)?.uniforms ?? {},
+          ))
+            if (u.value instanceof Texture) this.renderer.initTexture(u.value);
+      },
+      { timeout: 4000 },
+    );
+  }
+
   dispose(): void {
+    if (this.coverIdleId !== null) cancelIdleCallback(this.coverIdleId);
     this.stop();
     this.look.dispose();
     this.keep.dispose();
@@ -2760,6 +2785,7 @@ export class RoomScene {
       this.coverGlass.visible = false;
       g.add(this.coverGlass);
     };
+    this.coverIdle();
     // Los trozos del corte, como el corte: los mismos mientras no cambie (y su textura también).
     this.plane(
       g,
