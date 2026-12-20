@@ -2068,16 +2068,11 @@ button:focus-visible {
 .qs-who .qs-sub {
   margin: 0;
 }
-.qs-repeat,
-.qs-unguard {
+.qs-repeat {
   justify-content: flex-start;
   max-width: 100%;
 }
-.qs-unguard {
-  align-self: flex-start;
-}
-.qs-repeat span,
-.qs-unguard span {
+.qs-repeat span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2196,6 +2191,10 @@ button:focus-visible {
 }
 .pick[aria-pressed='true'] .pick-guard {
   background: var(--wine);
+}
+/* «Entrenando»: la misma chapa, en verde (deja su sala para ir y la retoma al volver). */
+.pick-train {
+  background: var(--leaf);
 }
 
 /* El aviso de equipo olvidado: una línea discreta por héroe que va. */
@@ -10836,6 +10835,13 @@ div.item-count {
 .exp-rations .btn {
   min-width: 44px;
   font-size: var(--t-l);
+}
+.exp-rations-slider {
+  display: block;
+  width: 100%;
+  min-height: 32px;
+  margin: 2px 0 0;
+  accent-color: var(--orange);
 }
 .exp-rations-n {
   display: flex;

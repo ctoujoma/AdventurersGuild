@@ -222,6 +222,7 @@ expeditionsheet:
   mas: "Más raciones"
   raciones_ayuda: "Una por héroe y día, de la despensa. Vuelven solos cuando solo les quedan las de la vuelta; fuera se encuentran más."
   de_despensa: "de {n} en la despensa"
+  de_despensa_n: "{n} de {max} raciones"
   dias: "Dan para unos {dias, plural, =0 {cero días} one {# día} other {# días}} de ida y la vuelta (que tarda la mitad)."
   elige: "Elige quién va."
   salir: "{n, plural, one {Que salga} other {Que salgan}}"
