@@ -6307,8 +6307,12 @@ button.crew-alert {
   background: rgba(228, 166, 114, 0.4);
   box-shadow: 0 0 0 2px var(--ink);
 }
-/* Héroes: el filtro por clase, una fila fina (se desliza si no cabe). */
+/*
+ * Héroes: el filtro por clase, una fila fina (se desliza si no cabe). `flex: none`: en el panel
+ * (columna flex) con muchos héroes, el `overflow-x` lo dejaba encoger a 0 de alto (no se veía en PC).
+ */
 .cls-filter {
+  flex: none;
   display: flex;
   gap: 4px;
   margin: 0 0 6px;
