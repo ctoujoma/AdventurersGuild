@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BOSSES, type BossKind } from '../data/bosses';
 import { tx } from '../textos';
-import { grupoPrueba, peleaPrueba } from './campo';
+import { AGUANTE, grupoPrueba, peleaMontada, peleaPrueba, type Montaje } from './campo';
 import { engineFor } from './motor';
 import { newGame } from './game';
 import { setBeta } from './motor/beta';
@@ -49,5 +49,34 @@ describe('el campo de pruebas', () => {
       if (p.kind === 'expedicion') expect(tx(f.foe!)).not.toBe('');
       else expect(f.place).not.toBe('');
     }
+  });
+
+  it('un montaje: el grupo a mano, la hora, el tiempo, el guardián y el aguante', () => {
+    const m: Montaje = {
+      pelea: { kind: 'expedicion', heading: 'marismas', foe: 1, guardian: true, dist: 8 },
+      grupo: 'mano',
+      mano: [
+        { cls: 'explorador', lvl: 9, ataque: 'trampa' },
+        { cls: 'guerrero', lvl: 3 },
+      ],
+      lvl: null,
+      hora: 23,
+      tiempo: 'niebla',
+      semilla: 'misma',
+      aguante: 'heroes',
+    };
+    const f = peleaMontada(m, null);
+    expect(f.hora).toBe(23);
+    expect(f.exp!.weather).toBe('niebla');
+    expect(f.exp!.guardian).toBe(true);
+    const hs = f.sim!.setup.units.filter((u) => u.side === 'h');
+    expect(hs).toHaveLength(2);
+    const sin = peleaMontada({ ...m, aguante: 'nadie' }, null);
+    const h0 = sin.sim!.setup.units.find((u) => u.side === 'h')!;
+    expect(hs[0]!.max).toBe(h0.max * AGUANTE);
+    // La misma semilla, la misma pelea.
+    expect(JSON.stringify(peleaMontada(m, null).sim)).toBe(JSON.stringify(f.sim));
+    const c = engineFor(f.sim!.setup).combat(f.sim!.setup, [], true);
+    expect(c.run().steps).toBeGreaterThan(0);
   });
 });

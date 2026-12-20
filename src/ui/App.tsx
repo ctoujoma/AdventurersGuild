@@ -28,7 +28,7 @@ import { canClose, canHire, customOf, newGame, reduce, tryWorks, type Action } f
 import { hasUnlock } from '../core/goals';
 import type { UnlockId } from '../data/unlocks';
 import { assaultSetup, likelyStrength, newAssault, raidRoute, raidSeed } from '../core/assault';
-import { grupoPrueba, peleaPrueba } from '../core/campo';
+import { peleaMontada, type Montaje } from '../core/campo';
 import { notoriety } from '../core/raids';
 import { Rng } from '../core/rng';
 import { canHireWorker } from '../core/workers';
@@ -77,7 +77,8 @@ import { HistoryButton, LibroPanel } from './panels/LibroPanel';
 import { MapPanel } from './panels/MapPanel';
 import { SaveMenu } from './SaveMenu';
 import { UpdateBar } from './UpdateBar';
-import { SettingsMenu, type PruebaElegida } from './SettingsMenu';
+import { SettingsMenu } from './SettingsMenu';
+import { CampoPruebas } from './CampoPruebas';
 import { PerfMeter } from './PerfMeter';
 import type { WeatherKind } from '../world/weather';
 import {
@@ -365,6 +366,8 @@ export function App() {
   // Las piezas que se ganan; en el modo prueba, todas.
   const has = (id: UnlockId) => settings.tester || hasUnlock(game, id);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  /** El Campo de pruebas (con Beta): su pantalla, abierta desde el menú principal o Ajustes. */
+  const [campoOpen, setCampoOpen] = useState(false);
   /** Modo prueba: el tiempo forzado (solo en esta sesión). */
   const [forcedWeather, setForcedWeather] = useState<WeatherKind | null>(null);
   const [records, setRecords] = useState(loadRecords);
@@ -1058,46 +1061,46 @@ export function App() {
     !!panel ||
     !!works.pick;
   /**
-   * El campo de pruebas (con Beta): una pelea de prueba en directo, con la pantalla nueva, sin
-   * tocar la partida. El asalto, en la taberna, con la gente de casa (copias, a su nivel o al
-   * elegido); al acabar no amanece ni se apunta nada.
+   * El Campo de pruebas (con Beta; `ui/CampoPruebas.tsx`): peleas de prueba en directo, con la
+   * pantalla nueva, sin tocar la partida. El asalto, en la taberna, con la gente de casa (copias, a
+   * su nivel o al elegido); al acabar no amanece ni se apunta nada.
    */
-  const pruebaCampo = (p: PruebaElegida) => {
-    // La partida: la guardada o la que está abierta.
-    const s = hasGame || screen === 'game' ? gameRef.current : null;
+  const pruebaAsalto = (lvl: number | null) => {
+    const s = gameRef.current;
+    if (screen !== 'game' || !scene.current || raidLiveRef.current) return;
+    setCampoOpen(false);
     setSettingsOpen(false);
-    if (p.pelea.kind === 'asalto') {
-      if (!s || !scene.current || raidLiveRef.current) return;
-      const copia = structuredClone(s);
-      for (const h of copia.heroes) {
-        if (p.lvl !== null) h.lvl = p.lvl;
-        delete h.hp;
-      }
-      const rng = new Rng(`prueba-asalto-${Date.now()}`);
-      const fight = newAssault(
-        assaultSetup(copia, likelyStrength(copia, notoriety(copia)), rng),
-        rng,
-      );
-      clearScreen();
-      setPassing(true);
-      setRaiding(true);
-      setRaidLive(true);
-      raidLiveRef.current = true;
-      audio.play('horn');
-      scene.current.raidNight(
-        { plan: fight.plan() },
-        () => {
-          setRaidLive(false);
-          raidLiveRef.current = false;
-          setRaiding(false);
-          setPassing(false);
-        },
-        fight,
-      );
-      return;
+    const copia = structuredClone(s);
+    for (const h of copia.heroes) {
+      if (lvl !== null) h.lvl = lvl;
+      delete h.hp;
     }
-    const heroes = grupoPrueba(p.guardado ? s : null, p.lvl);
-    const fight = peleaPrueba(p.pelea, heroes, s, `prueba-${Date.now()}`);
+    const rng = new Rng(`prueba-asalto-${Date.now()}`);
+    const fight = newAssault(
+      assaultSetup(copia, likelyStrength(copia, notoriety(copia)), rng),
+      rng,
+    );
+    clearScreen();
+    setPassing(true);
+    setRaiding(true);
+    setRaidLive(true);
+    raidLiveRef.current = true;
+    audio.play('horn');
+    scene.current.raidNight(
+      { plan: fight.plan() },
+      () => {
+        setRaidLive(false);
+        raidLiveRef.current = false;
+        setRaiding(false);
+        setPassing(false);
+      },
+      fight,
+    );
+  };
+  /** Una pelea montada en el Campo de pruebas: al cerrarla se vuelve al campo. */
+  const pruebaMontada = (m: Montaje) => {
+    const s = hasGame || screen === 'game' ? gameRef.current : null;
+    const fight = peleaMontada(m, s);
     audio.play('horn');
     setWatching({ fight, dawn: false, prueba: true });
   };
@@ -3123,7 +3126,18 @@ export function App() {
           onOff={() => dispatch({ type: 'tip', id: '*' })}
         />
       )}
-      {screen === 'title' && !watching?.prueba && (
+      {campoOpen && settings.beta && !watching && (
+        <CampoPruebas
+          guardado={hasGame || screen === 'game'}
+          asalto={screen === 'game' && !!scene.current && !raidLive}
+          auto={settings.auto}
+          onAuto={(on) => setSettings((x) => ({ ...x, auto: on }))}
+          onPelea={pruebaMontada}
+          onAsalto={pruebaAsalto}
+          onClose={() => setCampoOpen(false)}
+        />
+      )}
+      {screen === 'title' && !watching?.prueba && !campoOpen && (
         <Title
           saved={hasGame ? game : null}
           onContinue={() => {
@@ -3135,6 +3149,7 @@ export function App() {
           onNew={restart}
           onSaves={() => setSaveMenu(true)}
           onSettings={() => setSettingsOpen(true)}
+          onCampo={() => setCampoOpen(true)}
           beta={settings.beta}
           onBeta={() => setSettings({ ...settings, beta: !settings.beta })}
         />
@@ -3199,9 +3214,10 @@ export function App() {
             setForcedWeather(k);
             if (scene.current) scene.current.forceWeather = k;
           }}
-          onPrueba={pruebaCampo}
-          guardado={hasGame || screen === 'game'}
-          asalto={screen === 'game' && !!scene.current && !raidLive}
+          onCampo={() => {
+            setSettingsOpen(false);
+            setCampoOpen(true);
+          }}
           onBoss={(boss, won) => {
             const fight = testFight(gameRef.current, boss, won);
             if (!fight) return toast(t('pantallas.app.no_hay_nadie_en'));

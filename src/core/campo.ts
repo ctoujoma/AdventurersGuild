@@ -15,12 +15,53 @@ import { generateHero, homePower } from './generate';
 import { ATTR_MAX, LEVEL_MAX } from './balance';
 import { MAIN_ATTR, equip } from './resolve';
 import { Rng } from './rng';
-import type { BossFight, Expedition, GameState, Heading, Hero } from './model';
+import type { BossFight, Expedition, ExpWeather, GameState, Heading, Hero } from './model';
+import type { AtaqueId, RespuestaId } from './clases';
 import type { ClassId } from './party';
 
-/** Lo que se puede probar. */
+/**
+ * Lo que se puede probar. En las de expedición, lo que se puede elegir (Campo de pruebas, pantalla
+ * aparte): el guardián del rumbo (`foe`, su índice), cuántos, la lejanía y lo fuerte que sale.
+ */
 export type Prueba =
-  { kind: 'jefe'; boss: BossKind } | { kind: 'expedicion'; heading: Heading; foe: number };
+  | { kind: 'jefe'; boss: BossKind }
+  | {
+      kind: 'expedicion';
+      heading: Heading;
+      foe: number;
+      guardian?: boolean;
+      many?: number;
+      dist?: number;
+      roll?: number;
+    };
+
+/** Un héroe montado a mano: su clase, su nivel y, si se elige, su ataque y su respuesta. */
+export interface HeroeMano {
+  cls: ClassId;
+  lvl: number;
+  ataque?: AtaqueId;
+  respuesta?: RespuestaId;
+}
+
+/** Quién aguanta en la prueba (para mirar con calma): nadie, los héroes o todos (vida ×`AGUANTE`). */
+export type Aguante = 'nadie' | 'heroes' | 'todos';
+export const AGUANTE = 20;
+
+/** Lo que se elige en el Campo de pruebas para una pelea. */
+export interface Montaje {
+  pelea: Prueba;
+  /** El grupo: el de serie, el del guardado o a mano (`mano`). */
+  grupo: 'serie' | 'guardado' | 'mano';
+  mano: HeroeMano[];
+  /** El nivel del de serie o del guardado (null: el suyo). */
+  lvl: number | null;
+  /** La hora del día (null: la de la partida) y el tiempo (null: el del sitio). */
+  hora: number | null;
+  tiempo: ExpWeather | null;
+  /** La semilla: la misma, la misma pelea (con las mismas órdenes). */
+  semilla: string;
+  aguante: Aguante;
+}
 
 /** La lejanía de las peleas de expedición de prueba (días): con sus esbirros, los grandes. */
 export const PRUEBA_LEJOS = 6;
@@ -56,6 +97,47 @@ export function grupoPrueba(s: GameState | null, lvl: number | null): Hero[] {
     else if (!vivos.length) aNivel(c, 5);
     return c;
   });
+}
+
+/** El grupo montado a mano (copias nuevas, a su nivel y con lo que se eligió). */
+export function grupoMano(mano: readonly HeroeMano[]): Hero[] {
+  const rng = new Rng('campo-a-mano');
+  return mano.slice(0, 4).map((m, i) => {
+    const h = generateHero(rng, `mano-${i}`, { rank: 0, tab: 1, cls: m.cls });
+    aNivel(h, m.lvl);
+    const kit = {
+      ...(m.ataque ? { ataque: m.ataque } : {}),
+      ...(m.respuesta ? { respuesta: m.respuesta } : {}),
+    };
+    if (Object.keys(kit).length) h.kit = kit;
+    return h;
+  });
+}
+
+/** El grupo de un montaje. */
+export function grupoDe(m: Montaje, s: GameState | null): Hero[] {
+  if (m.grupo === 'mano' && m.mano.length) return grupoMano(m.mano);
+  return grupoPrueba(m.grupo === 'guardado' ? s : null, m.lvl);
+}
+
+/**
+ * La pelea de un montaje del Campo de pruebas: la de `peleaPrueba`, con su semilla, la hora y el
+ * tiempo elegidos y, si se pide, más vida a los héroes o a todos (no cambia el motor).
+ */
+export function peleaMontada(m: Montaje, s: GameState | null): BossFight {
+  const f = peleaPrueba(m.pelea, grupoDe(m, s), s, m.semilla || 'campo');
+  if (m.hora !== null) f.hora = m.hora;
+  if (m.tiempo !== null) {
+    f.tiempo = m.tiempo;
+    if (f.exp) f.exp.weather = m.tiempo;
+  }
+  if (m.aguante !== 'nadie')
+    for (const u of f.sim!.setup.units)
+      if (m.aguante === 'todos' || u.side === 'h') {
+        u.max *= AGUANTE;
+        u.hp *= AGUANTE;
+      }
+  return f;
 }
 
 /** El sitio de cada jefe (el del paso de su historia). */
@@ -115,8 +197,11 @@ export function peleaPrueba(
     won: 0,
     lost: 0,
   };
-  const setup = battleSetup(m, e, PRUEBA_LEJOS, p.foe, 1, false, 0.5);
-  const enemigos = msg(`expediciones.enemigos.${p.heading}.${p.foe}`);
+  const dist = p.dist ?? PRUEBA_LEJOS;
+  const setup = battleSetup(m, e, dist, p.foe, 1, !!p.guardian, p.roll ?? 0.5, p.many);
+  const enemigos = p.guardian
+    ? msg(p.foe ? `expediciones.guardianes.${p.heading}_2` : `expediciones.guardianes.${p.heading}`)
+    : msg(`expediciones.enemigos.${p.heading}.${p.foe}`);
   return {
     boss: setup.boss,
     place: '',
@@ -124,15 +209,16 @@ export function peleaPrueba(
     heroes: roster,
     sim: { setup, orders: [] },
     foe: msg('expediciones.pelea.nombre', { enemigos }),
-    where: msg('expediciones.pelea.donde', { rumbo: p.heading, dias: PRUEBA_LEJOS }),
+    where: msg('expediciones.pelea.donde', { rumbo: p.heading, dias: dist }),
     terrain: TERRAIN[p.heading],
     exp: {
       heading: p.heading,
       foe: p.foe,
-      dist: PRUEBA_LEJOS,
+      dist,
       home: false,
       at: 0,
       weather: 'claro',
+      ...(p.guardian ? { guardian: true } : {}),
     },
   };
 }

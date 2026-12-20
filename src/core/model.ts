@@ -518,6 +518,9 @@ export interface BossFight {
    * la escena del visor va a esa hora (J5). Sin ella, la que se resolvió sola: de noche.
    */
   clock?: number;
+  /** Campo de pruebas: la hora del día y el tiempo elegidos (la escena; la pelea no cambia). */
+  hora?: number;
+  tiempo?: ExpWeather;
   /** Pelea de expedición: contra quién (en vez del nombre del jefe), dónde y el paisaje. */
   foe?: Txt;
   where?: Txt;
