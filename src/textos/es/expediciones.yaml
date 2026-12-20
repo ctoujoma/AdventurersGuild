@@ -229,13 +229,8 @@ expeditionsheet:
 
 # El visor de una expedición (ui/ExpeditionView.tsx).
 joiner:
-  titulo: "{nombre} quiere quedarse"
-  eyebrow: "Vuelve con la expedición"
-  nivel: "{clase} · nivel {nivel}"
   texto: "{nombre} se unió al grupo por el camino y ha vuelto con ellos. Quiere quedarse en el gremio."
-  prima: "Su prima: {n} monedas"
-  contratar: "Contratar"
-  barra: "Que espere en la barra"
+  barra: "A la barra"
   que_se_vaya: "Que se vaya"
 expeditionview:
   nuevo: "Nuevo"

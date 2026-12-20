@@ -1100,6 +1100,8 @@ export interface GameState {
   /** Trabajadores de la casa y gente que ha venido a pedir trabajo. */
   workers: Worker[];
   seekers: Worker[];
+  /** El anuncio de la barra: qué oficio se busca y desde qué día. Se quita al contratar a uno. */
+  ad?: { trade: Trade; day: number };
   quests: Quest[];
   missions: Mission[];
   reports: Report[];

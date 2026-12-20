@@ -202,13 +202,8 @@ expeditionsheet:
   salir: "Set out"
   elige_quien: "Choose who goes"
 joiner:
-  titulo: "{nombre} wants to stay"
-  eyebrow: "Back with the expedition"
-  nivel: "{clase} · level {nivel}"
   texto: "{nombre} joined the group on the road and came back with them. They want to stay in the guild."
-  prima: "Their fee: {n} coins"
-  contratar: "Hire"
-  barra: "Wait at the bar"
+  barra: "To the bar"
   que_se_vaya: "Send away"
 expeditionview:
   nuevo: "New"

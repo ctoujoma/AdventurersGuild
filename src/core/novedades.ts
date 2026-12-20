@@ -23,6 +23,7 @@ export interface Aviso {
 export const AVISOS: readonly Aviso[] = [
   { id: 'obras-cajon', when: worksOpen, covers: ['obras-lateral'] },
   { id: 'obras-lateral', when: worksOpen },
+  { id: 'gremio-detalles' },
 ];
 
 /** Lo que queda visto al cerrar un aviso: él y los más nuevos que ya cuenta. */

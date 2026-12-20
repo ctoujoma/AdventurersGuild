@@ -4,6 +4,7 @@
 herocard:
   ver: "Ver"
   ahora: "Ahora"
+  equipo_fuera: "{nombre} está {exp, select, true {de expedición} other {de encargo}}: lleva puesto lo que ves y no se puede cambiar hasta que vuelva."
   elige_abajo: "Elige abajo"
   buscar: "Buscar en la taberna"
   vacio: "vacío"

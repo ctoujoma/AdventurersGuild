@@ -15,6 +15,7 @@ import {
   JOB_WALK,
   WORK_END,
   WORK_START,
+  AD_CHANCE,
   MAX_SEEKERS,
   NURSE_WORK,
   SEEKER_CHANCE,
@@ -341,6 +342,10 @@ export function seekerTrades(s: GameState, rng: Rng): Trade[] {
   return empty.length && rng.chance(2 / 3) ? empty : open;
 }
 
+/** Los oficios que se pueden pedir con un anuncio: los de las salas que hay (en uso). */
+export const adTrades = (s: GameState): Trade[] =>
+  TRADE_LIST.filter((t) => s.building.rooms.some((r) => r.type === t && active(r).level > 0));
+
 /** Llega alguien a pedir trabajo; si ya esperan muchos, el primero se cansa. */
 export function addSeeker(s: GameState, rng: Rng, events: DawnEvent[]): void {
   const w = generateWorker(rng, `w${s.uid++}`, namesIn(s), seekerTrades(s, rng));
@@ -367,6 +372,23 @@ export function stepWorkers(s: GameState, rng: Rng, events: DawnEvent[], visitor
     events.push({ t: msg('trabajadores.aviso.mana', { nombre: w.name, n: w.skill }), k: 'good' });
   }
   if (s.mode !== 'libre') return;
+  // El anuncio de la barra: a veces viene alguien de lo que se pide (si no espera ya uno).
+  const ad = s.ad?.trade;
+  if (ad && !s.seekers.some((w) => w.trade === ad) && s.workers.length < workerCap(s)) {
+    if (rng.chance(AD_CHANCE)) {
+      const w = generateWorker(rng, `w${s.uid++}`, namesIn(s), [ad]);
+      if (s.seekers.length >= MAX_SEEKERS) {
+        const left = s.seekers.shift()!;
+        events.push({ t: msg('trabajadores.aviso.se_cansa', { nombre: left.name }) });
+      }
+      s.seekers.push(w);
+      events.push({
+        t: msg('trabajadores.aviso.anuncio', { quien: workerTitleMsg(w), n: w.skill }),
+        k: 'good',
+      });
+      return;
+    }
+  }
   // Una sala nueva sin nadie de su oficio: se corre la voz y viene alguien a la mañana siguiente.
   const lack = TRADE_LIST.find(
     (t) =>

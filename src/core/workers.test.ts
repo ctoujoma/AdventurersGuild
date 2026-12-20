@@ -195,6 +195,42 @@ describe('trabajadores', () => {
     expect(u.seekers).toHaveLength(0);
   });
 
+  it('el anuncio de la barra trae a alguien del oficio pedido y se quita al contratarlo', () => {
+    let s = libre('anuncio');
+    s.building.rooms.push({
+      id: 'srv',
+      type: 'servicio',
+      col: 4,
+      floor: 1,
+      w: 1,
+      h: 1,
+      level: 3,
+      spent: 0,
+    });
+    // Solo con la partida libre y un oficio de las salas que hay.
+    expect(
+      reduce({ ...s, mode: 'deuda' } as GameState, { type: 'ad', trade: 'cocina' }).ad,
+    ).toBeUndefined();
+    expect(reduce(s, { type: 'ad', trade: 'pintor' }).ad).toBeUndefined();
+    s = reduce(s, { type: 'ad', trade: 'cocina' });
+    expect(s.ad).toEqual({ trade: 'cocina', day: s.day });
+    // Unas noches: llega alguien de la cocina (sin pasar del tope de la barra).
+    const rng = new Rng(7);
+    for (let i = 0; i < 12 && !s.seekers.some((w) => w.trade === 'cocina'); i++)
+      stepWorkers(s, rng, []);
+    const cook = s.seekers.find((w) => w.trade === 'cocina')!;
+    expect(cook).toBeDefined();
+    // Contratar a otro oficio no lo quita; a uno de la cocina, sí.
+    s.seekers.push({ ...structuredClone(cook), id: 'otro', trade: 'salon' });
+    s = reduce(s, { type: 'hireWorker', id: 'otro' });
+    expect(s.ad?.trade).toBe('cocina');
+    s = reduce(s, { type: 'hireWorker', id: cook.id });
+    expect(s.ad).toBeUndefined();
+    // Y con la X, también.
+    s = reduce(s, { type: 'ad', trade: 'bodega' });
+    expect(reduce(s, { type: 'ad', trade: null }).ad).toBeUndefined();
+  });
+
   it('quien se queda sin sala tras una obra busca sitio en otra', () => {
     const s = newGame('obra');
     s.building.rooms = s.building.rooms.filter((r) => r.type !== 'cocina');

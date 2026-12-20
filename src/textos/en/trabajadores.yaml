@@ -79,7 +79,16 @@ error:
   sin_cama: "No beds left: build or expand the staff quarters."
   basta: "For now the three villagers are enough."
 aviso:
+  anuncio: "They saw your notice: {quien} comes asking for work (Skill {n})."
   se_cansa: "{nombre} got tired of waiting for work and went to another inn."
   viene: "{quien} comes asking for work (Skill {n})."
   mana: "{nombre} has got the knack of the job: Skill {n}."
   voz: "Word has spread: {quien} comes asking for work (Skill {n})."
+anuncio:
+  titulo: "Notice at the bar"
+  ayuda: "Ask for a trade you lack: each night someone of that trade is more likely to come. It comes down by itself when you hire one."
+  oficio: "{igual, select, true {{m}} other {{m} or {f}}}"
+  elegir: "Which trade you need"
+  poner: "Put up a notice"
+  puesto: "Wanted: {oficio} (since day {dia})."
+  quitar: "Take the notice down"

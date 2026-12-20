@@ -220,9 +220,11 @@ import {
 } from './crafting';
 import { RECIPE_IDS, type RecipeId } from '../data/recipes';
 import { placeMsg } from '../data/places';
+import type { Trade } from '../data/workers';
 import { brawlChance, noisyBeds, visitorList, visitorsOf } from './salon';
 import {
   addSeeker,
+  adTrades,
   assign,
   arrivedAt,
   newShift,
@@ -278,6 +280,8 @@ export type Action =
   | { type: 'reject'; id: string }
   | { type: 'fire'; id: string }
   | { type: 'hireWorker'; id: string }
+  /** Poner en la barra un anuncio pidiendo un oficio (o quitarlo, con `null`). */
+  | { type: 'ad'; trade: Trade | null }
   | { type: 'fireWorker'; id: string }
   /** Hacer algo con un incidente: mandar a alguien, pagar, tocar o elegir. */
   | { type: 'incident'; id: string; act: IncidentAct }
@@ -756,10 +760,22 @@ function reduceAction(state: GameState, action: Action): GameState {
       s.gold -= w.fee;
       s.seekers = s.seekers.filter((x) => x !== w);
       s.workers.push(w);
+      // Ya se tiene lo que pedía el anuncio: se quita.
+      if (s.ad?.trade === w.trade) delete s.ad;
       // Va andando desde la barra: empieza a contar cuando llega.
       const room = freeRoomFor(s, w.trade)?.id;
       if (room) assign(s, w.id, room);
       return s;
+    }
+    case 'ad': {
+      if (action.trade === null) {
+        if (!state.ad) return state;
+        const s = { ...state };
+        delete s.ad;
+        return s;
+      }
+      if (state.mode !== 'libre' || !adTrades(state).includes(action.trade)) return state;
+      return { ...state, ad: { trade: action.trade, day: state.day } };
     }
     case 'fireWorker': {
       if (!state.workers.some((w) => w.id === action.id)) return state;
