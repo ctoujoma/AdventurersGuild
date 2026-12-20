@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>R3 forma de los árboles</title>
+    <meta
+      name="claude:search"
+      content="Preguntas para decidir la forma de los árboles de habilidades por clase de un juego de gremio de aventureros: cuántas habilidades lleva un héroe, forma del árbol, cómo se abre, mejoras y huecos próximamente, con un ejemplo del guerrero."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Alegreya+Sans:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#f6f1e7, #16131f);
+        --ink: light-dark(#1d1a26, #f1ece2);
+        --soft: light-dark(#5d566b, #b8b0c6);
+        --card: light-dark(#fffdf8, #221e2e);
+        --line: light-dark(#ddd3c2, #3a3448);
+        --acc: #f5a623;
+        --sky1: #3b2f63;
+        --sky2: #c9789a;
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          17px/1.5 'Alegreya Sans',
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      h1,
+      h2 {
+        font-family: Silkscreen, monospace;
+        font-weight: 400;
+        line-height: 1.1;
+        margin: 0;
+      }
+      .band {
+        padding: clamp(22px, 4vw, 48px) max(5vw, 16px);
+      }
+      .wrap {
+        max-width: 1180px;
+        margin: 0 auto;
+      }
+      header {
+        background: linear-gradient(180deg, var(--sky1), var(--sky2));
+        color: #fff;
+      }
+      header h1 {
+        font-size: clamp(26px, 4vw, 42px);
+      }
+      header p {
+        max-width: 70ch;
+        margin: 0.6em 0 0;
+        color: #f3e9f2;
+      }
+      .mesa {
+        margin-top: 18px;
+        background: #2a2340;
+        border-radius: 6px;
+        padding: 14px;
+        overflow-x: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        min-width: 560px;
+        color: #f1ece2;
+        font-size: 15px;
+      }
+      th,
+      td {
+        padding: 6px 8px;
+        text-align: center;
+        border-bottom: 1px solid #3d355a;
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+      }
+      td i {
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        border-radius: 2px;
+        margin-right: 6px;
+        vertical-align: -1px;
+      }
+      .filtros {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 14px;
+      }
+      .filtros button {
+        background: rgba(0, 0, 0, 0.28);
+        color: #fff;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        border-radius: 5px;
+        padding: 8px 12px;
+        font:
+          15px 'Alegreya Sans',
+          sans-serif;
+        cursor: pointer;
+        min-height: 44px;
+      }
+      .filtros button[aria-pressed='true'] {
+        background: var(--acc);
+        color: #1d1a26;
+        border-color: var(--acc);
+      }
+      .color {
+        margin-top: 28px;
+      }
+      .color h2 {
+        font-size: 20px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .color h2 i {
+        width: 18px;
+        height: 18px;
+        border-radius: 3px;
+        display: inline-block;
+      }
+      .color > p {
+        margin: 0.4em 0 0;
+        color: var(--soft);
+      }
+      .cols {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+        gap: 14px;
+        margin-top: 12px;
+      }
+      .cols h3 {
+        font:
+          700 15px 'Alegreya Sans',
+          sans-serif;
+        margin: 0 0 6px;
+        color: var(--soft);
+      }
+      .c {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-left: 5px solid var(--col);
+        border-radius: 6px;
+        padding: 12px 14px;
+        margin-bottom: 10px;
+      }
+      .c b {
+        font-size: 18px;
+      }
+      .c .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 4px 0 6px;
+      }
+      .c .meta span {
+        font-size: 14px;
+        background: light-dark(#efe7d8, #2e2840);
+        border-radius: 4px;
+        padding: 1px 7px;
+      }
+      .c p {
+        margin: 0.2em 0;
+        font-size: 16px;
+      }
+      .c .x {
+        color: var(--soft);
+      }
+      .c .x strong {
+        color: var(--ink);
+      }
+      .acc {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 8px;
+      }
+      .acc button {
+        border: 1px solid var(--line);
+        background: transparent;
+        color: inherit;
+        border-radius: 5px;
+        padding: 6px 12px;
+        font:
+          15px 'Alegreya Sans',
+          sans-serif;
+        cursor: pointer;
+        min-height: 44px;
+      }
+      .acc button[aria-pressed='true'][data-v='ok'] {
+        background: #3fae5a;
+        color: #fff;
+        border-color: #3fae5a;
+      }
+      .acc button[aria-pressed='true'][data-v='cambia'] {
+        background: var(--acc);
+        color: #1d1a26;
+        border-color: var(--acc);
+      }
+      .acc button[aria-pressed='true'][data-v='fuera'] {
+        background: #e0443a;
+        color: #fff;
+        border-color: #e0443a;
+      }
+      textarea {
+        width: 100%;
+        font:
+          16px/1.4 'Alegreya Sans',
+          sans-serif;
+        padding: 8px;
+        border-radius: 6px;
+        border: 1px solid var(--line);
+        background: var(--bg);
+        color: var(--ink);
+        margin-top: 8px;
+        min-height: 44px;
+      }
+      .hide {
+        display: none;
+      }
+      button:focus-visible,
+      textarea:focus-visible {
+        outline: 3px solid var(--acc);
+        outline-offset: 2px;
+      }
+      .nota {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 14px 16px;
+        margin-top: 18px;
+      }
+      .nota li {
+        margin: 0.2em 0;
+      }
+      .out {
+        position: sticky;
+        bottom: 0;
+        background: var(--card);
+        border-top: 2px solid var(--acc);
+        padding: 12px max(5vw, 16px);
+      }
+      .out .wrap {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .out button {
+        background: var(--acc);
+        color: #1d1a26;
+        border: 0;
+        border-radius: 6px;
+        padding: 12px 18px;
+        font:
+          700 16px 'Alegreya Sans',
+          sans-serif;
+        cursor: pointer;
+        min-height: 44px;
+      }
+      #estado {
+        color: var(--soft);
+        font-size: 15px;
+      }
+
+      .q {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 14px 16px;
+        margin-top: 14px;
+      }
+      .q h3 {
+        margin: 0 0 6px;
+        font-size: 19px;
+      }
+      .q > p {
+        margin: 0 0 8px;
+        color: var(--soft);
+      }
+      .op {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        padding: 8px 10px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        margin-top: 6px;
+        cursor: pointer;
+        min-height: 44px;
+      }
+      .op input {
+        margin-top: 5px;
+        accent-color: var(--acc);
+        width: 18px;
+        height: 18px;
+        flex: none;
+      }
+      .op:has(input:checked) {
+        border-color: var(--acc);
+        background: light-dark(#fff5e3, #2c2535);
+      }
+      .op small {
+        display: block;
+        color: var(--soft);
+        font-size: 15px;
+      }
+      .rec {
+        font-size: 13px;
+        background: var(--acc);
+        color: #1d1a26;
+        border-radius: 4px;
+        padding: 0 6px;
+        margin-left: 6px;
+      }
+      .arbol {
+        display: grid;
+        grid-template-columns: 56px 1fr 1fr;
+        gap: 8px;
+        margin-top: 12px;
+      }
+      .arbol .h {
+        font-weight: 700;
+        color: var(--soft);
+      }
+      .arbol .lv {
+        font-family: Silkscreen, monospace;
+        font-size: 13px;
+        color: var(--soft);
+        align-self: center;
+      }
+      .cel {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .n {
+        border: 1px solid var(--line);
+        border-left: 6px solid var(--col);
+        border-radius: 5px;
+        padding: 5px 9px;
+        background: var(--card);
+        font-size: 15px;
+      }
+      .n em {
+        font-style: normal;
+        color: var(--soft);
+        font-size: 13px;
+        display: block;
+      }
+      .n.soon {
+        border-style: dashed;
+        border-left-style: solid;
+        color: var(--soft);
+      }
+      .leyenda {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        font-size: 14px;
+        color: var(--soft);
+        margin-top: 8px;
+      }
+      .leyenda i {
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        border-radius: 2px;
+        vertical-align: -1px;
+        margin-right: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="band">
+      <div class="wrap">
+        <h1>R3 · Parte 3: la forma de los árboles</h1>
+        <p>
+          Antes de repartir las habilidades, la forma: cuántas lleva un héroe, cómo es el árbol y
+          cómo se abre. Elige una opción en cada pregunta (la recomendada va marcada) y copia las
+          respuestas. Abajo, el árbol del guerrero con las recomendadas, como ejemplo.
+        </p>
+      </div>
+    </header>
+    <main class="band">
+      <div class="wrap">
+        <div class="nota">
+          <b>Lo de hoy</b>: cada clase tiene 3 ataques y 3 respuestas que se abren a los niveles 1,
+          4 y 8; el héroe lleva uno de cada, elegido en «Tácticas» de su ficha. Nivel máximo, 15.
+          Con el pool aprobado cada clase tendrá de 4 a 6 especiales y otras tantas reacciones.
+        </div>
+        <div id="qs"></div>
+        <section class="color">
+          <h2>Ejemplo: el guerrero, con las recomendadas</h2>
+          <p>
+            Dos ramas de estilo (nombres provisionales). Cada fila, el nivel al que se puede
+            equipar; la sala lo investiga para toda la clase. Las mejoras, por definir.
+          </p>
+          <div class="leyenda" id="leyenda"></div>
+          <div class="arbol" id="arbol"></div>
+        </section>
+      </div>
+    </main>
+    <div class="out">
+      <div class="wrap">
+        <span id="estado"></span><button id="copiar" type="button">Copiar respuestas</button>
+      </div>
+    </div>
+    <script>
+      {
+        const Q = [
+          {
+            id: 'ranuras',
+            n: '1. Cuántas lleva un héroe a la pelea',
+            d: 'Cuantas más, menos pesa repartir colores en el grupo.',
+            o: [
+              ['A', '1 especial y 1 reacción (como hoy)', 'Sencillo; el grupo importa mucho.'],
+              [
+                'B',
+                '2 especiales y 1 reacción',
+                'Más que hacer con cada héroe; la reacción sigue escasa.',
+              ],
+              [
+                'C',
+                '2 especiales y 2 reacciones',
+                'Un grupo de cuatro cubre casi todo: los colores pesan menos.',
+              ],
+              [
+                'D',
+                '1 y 1; al nivel 8 (veterano), un segundo especial',
+                'Empieza fácil y crece con el héroe.',
+                1,
+              ],
+            ],
+          },
+          {
+            id: 'forma',
+            n: '2. La forma del árbol',
+            d: 'Cómo se ordenan las habilidades de cada clase.',
+            o: [
+              [
+                'A',
+                'Dos listas: especiales y reacciones, por nivel',
+                'Como hoy, más largo. Claro, pero sin elecciones.',
+              ],
+              [
+                'B',
+                'Dos ramas de estilo por clase, que mezclan especiales, reacciones y mejoras',
+                'Cada rama, un modo de jugar la clase (el guerrero que protege o el que rompe). Se puede tomar de las dos.',
+                1,
+              ],
+              [
+                'C',
+                'Una rama por color',
+                'Muy ordenado, pero cada clase tiene 4–5 colores y ramas de una sola pieza.',
+              ],
+            ],
+          },
+          {
+            id: 'abre',
+            n: '3. Cómo se abre',
+            d: 'La sala del árbol ya estaba prevista.',
+            o: [
+              ['A', 'Por nivel del héroe, sin más (como hoy)', 'Sin coste ni decisión.'],
+              [
+                'B',
+                'Cada héroe gana puntos al subir y los gasta',
+                'Cada héroe distinto, pero perder a uno duele más y hay mucho que gestionar con muchos héroes.',
+              ],
+              [
+                'C',
+                'La sala lo investiga para toda la clase (oro, tiempo); el héroe necesita el nivel para equiparlo',
+                'El progreso es del gremio; el nivel sigue contando. Encaja con la sala prevista.',
+                1,
+              ],
+            ],
+          },
+          {
+            id: 'mejoras',
+            n: '4. Qué más hay en el árbol',
+            d: 'Con 4–6 habilidades por tipo, el árbol queda corto.',
+            o: [
+              ['A', 'Solo habilidades (y huecos «próximamente»)', 'Lo mínimo.'],
+              [
+                'B',
+                'Habilidades y mejoras de habilidad',
+                'Una mejora cambia algo de una habilidad que ya tienes (más extra, menos recarga, otro blanco). Da progreso sin inventar tantas habilidades.',
+                1,
+              ],
+              [
+                'C',
+                'Habilidades, mejoras y pasivas de cifras (+vida, +golpe)',
+                'Más relleno, pero las cifras ya van por nivel, equipo y entrenamiento.',
+              ],
+            ],
+          },
+          {
+            id: 'cambio',
+            n: '5. Cambiar lo que lleva',
+            d: 'Para adaptarse al enemigo (el Bestiario dice sus colores).',
+            o: [
+              ['A', 'Libre, fuera de la pelea, en su ficha', 'Anima a preparar cada pelea.', 1],
+              [
+                'B',
+                'Cuesta algo (oro o un día)',
+                'Más peso a cada elección, menos a preparar cada pelea.',
+              ],
+            ],
+          },
+          {
+            id: 'soon',
+            n: '6. Los huecos «próximamente»',
+            d: 'Para ir rellenando el árbol.',
+            o: [
+              ['A', 'Visibles, con candado y «próximamente»', 'Se ve que el árbol crecerá.', 1],
+              ['B', 'Ocultos hasta que existan', 'Más limpio, pero el árbol parece corto.'],
+            ],
+          },
+        ];
+        const COL = {
+          rojo: '#e0443a',
+          naranja: '#f08a24',
+          azul: '#3d8bf2',
+          verde: '#3fae5a',
+          morado: '#8e4fd6',
+          amarillo: '#e8c21c',
+          mejora: '#9a93a8',
+        };
+        // [nivel, rama, nombre, tipo, color]
+        const A = [
+          [1, 0, 'Interponerse', 'reacción', 'rojo'],
+          [1, 1, 'Golpe brutal', 'especial', 'rojo'],
+          [3, 0, 'Provocar', 'especial', 'amarillo'],
+          [3, 1, 'Embestida', 'especial', 'rojo'],
+          [5, 0, 'Muro', 'reacción', 'azul'],
+          [5, 1, 'Tajo amplio', 'especial', 'azul'],
+          [8, 0, 'Aguantar', 'reacción', 'verde'],
+          [8, 1, 'Desgarro', 'especial', 'verde'],
+          [10, 0, 'Mejora de Interponerse', 'mejora', 'mejora'],
+          [10, 1, 'Mejora de Golpe brutal', 'mejora', 'mejora'],
+          [12, 0, 'Desviar', 'reacción', 'naranja'],
+          [12, 1, 'Romper ataduras', 'reacción', 'morado'],
+          [12, 1, 'Arremeter', 'reacción', 'amarillo'],
+          [15, 0, 'Próximamente', 'soon', 'mejora'],
+          [15, 1, 'Próximamente', 'soon', 'mejora'],
+        ];
+        const key = 'r3-arboles-v1';
+        let st = {};
+        try {
+          st = JSON.parse(localStorage.getItem(key) || '{}');
+        } catch (e) {}
+        const save = () => {
+          try {
+            localStorage.setItem(key, JSON.stringify(st));
+          } catch (e) {}
+        };
+        const esc = (s) =>
+          String(s).replace(
+            /[&<>"']/g,
+            (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+          );
+        document.getElementById('qs').innerHTML = Q.map(
+          (q) =>
+            `<div class="q"><h3>${q.n}</h3><p>${q.d}</p>${q.o.map(([k, t, d, r]) => `<label class="op"><input type="radio" name="${q.id}" value="${k}"><span><b>${k}.</b> ${esc(t)}${r ? '<span class="rec">recomendada</span>' : ''}<small>${esc(d)}</small></span></label>`).join('')}<textarea id="n-${q.id}" rows="1" placeholder="Nota"></textarea></div>`,
+        ).join('');
+        document.getElementById('leyenda').innerHTML = Object.entries(COL)
+          .map(
+            ([k, c]) =>
+              `<span><i style="background:${c}"></i>${k === 'mejora' ? 'mejora / próximamente' : k}</span>`,
+          )
+          .join('');
+        const niveles = [...new Set(A.map((a) => a[0]))];
+        document.getElementById('arbol').innerHTML =
+          '<span></span><span class="h">Muralla (protege)</span><span class="h">Rompedor (pega)</span>' +
+          niveles
+            .map(
+              (lv) =>
+                `<span class="lv">Nv ${lv}</span>` +
+                [0, 1]
+                  .map(
+                    (r) =>
+                      `<div class="cel">${A.filter((a) => a[0] === lv && a[1] === r)
+                        .map(
+                          ([, , n, t, c]) =>
+                            `<div class="n${t === 'soon' ? ' soon' : ''}" style="--col:${COL[c]}">${t === 'soon' ? '🔒 ' : ''}${esc(n)}${t !== 'soon' ? `<em>${t}</em>` : ''}</div>`,
+                        )
+                        .join('')}</div>`,
+                  )
+                  .join(''),
+            )
+            .join('');
+        const pinta = () => {
+          document.getElementById('estado').textContent =
+            `Respondidas ${Q.filter((q) => st[q.id]?.v).length} de ${Q.length}.`;
+          save();
+        };
+        Q.forEach((q) => {
+          const v = st[q.id]?.v;
+          if (v) document.querySelector(`input[name="${q.id}"][value="${v}"]`).checked = true;
+          const a = document.getElementById('n-' + q.id);
+          a.value = st[q.id]?.nota || '';
+          a.addEventListener('input', () => {
+            st[q.id] = { ...st[q.id], nota: a.value };
+            save();
+          });
+        });
+        document.getElementById('qs').addEventListener('change', (e) => {
+          if (e.target.type !== 'radio') return;
+          st[e.target.name] = { ...st[e.target.name], v: e.target.value };
+          pinta();
+        });
+        const texto = () =>
+          Q.map((q) => {
+            const s = st[q.id] || {};
+            const o = q.o.find((x) => x[0] === s.v);
+            return `${q.n}: ${o ? `${o[0]} (${o[1]})` : 'sin responder'}${s.nota?.trim() ? ` · nota: ${s.nota.trim()}` : ''}`;
+          }).join('\n');
+        document.getElementById('copiar').addEventListener('click', async () => {
+          const t = texto();
+          try {
+            await navigator.clipboard.writeText(t);
+            document.getElementById('estado').textContent = 'Copiado. Pégalo en el chat.';
+          } catch (e) {
+            document.getElementById('estado').textContent =
+              'No se pudo copiar: selecciona el texto de abajo.';
+            let q = document.getElementById('crudo');
+            if (!q) {
+              q = document.createElement('pre');
+              q.id = 'crudo';
+              q.style.whiteSpace = 'pre-wrap';
+              document.getElementById('qs').append(q);
+            }
+            q.textContent = t;
+          }
+        });
+        addEventListener('claude:export', (e) =>
+          e.detail.setRows(
+            '#qs',
+            Q.map((q) => ({
+              Pregunta: q.n,
+              Respuesta: st[q.id]?.v || '',
+              Nota: st[q.id]?.nota || '',
+            })),
+          ),
+        );
+        pinta();
+      }
+    </script>
+  </body>
+</html>

@@ -219,6 +219,12 @@ Respuestas (20 dic): «vale» a todo salvo dos cambios. Decidido y notas:
 - **Brasas:** también el jabalí de ceniza. **Agarre:** pide
   un buen efecto visual (R3c).
 
+### Parte 3: la forma de los árboles (en revisión)
+
+Página: https://claude.ai/artifact/LFHD54Tst3GyroPoKB8u8E (fuente: `tools/r3-arboles.html`). Seis
+preguntas (cuántas lleva un héroe, forma, cómo se abre, mejoras, cambiar lo equipado, huecos
+«próximamente») con el árbol del guerrero de ejemplo. Después, el árbol de cada clase.
+
 ## Pendientes fuera de R1–R4 (no perder)
 
 Para luego u otros agentes:
