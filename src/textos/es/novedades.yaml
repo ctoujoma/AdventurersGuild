@@ -52,3 +52,8 @@ gremio-detalles:
   equipo:
     titulo: "El equipo de los que están fuera"
     texto: "De encargo o de expedición se ve lo que lleva cada uno, pero no se puede cambiar hasta que vuelva."
+heroes-filtro:
+  nombre: "Filtro por clase"
+  filtro:
+    titulo: "Héroes por clase"
+    texto: "En Héroes, encima de la lista, toca una clase para ver solo a los de esa clase (con cuántos hay). Vuelve a tocarla, o «Todos», para verlos a todos. Sale cuando tienes héroes de dos clases o más."

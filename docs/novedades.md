@@ -46,3 +46,5 @@ tutorial). Al cerrarlo (×, fuera o «¡Entendido!») queda en `GameState.seenNe
 - `gremio-detalles` (20 dic): el que se une en una expedición (en el visor como «Nuevo» y su ficha
   al volver para decidir), el anuncio de la barra, la × para dejar de entrenar y el equipo de los
   que están fuera. Imágenes propias en `src/assets/novedades/detalles-*.jpg` (sin `when`).
+- `heroes-filtro` (20 dic): el filtro por clase de la lista de héroes (una diapositiva, imagen
+  propia `src/assets/novedades/heroes-filtro.jpg`).

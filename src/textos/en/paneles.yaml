@@ -110,6 +110,8 @@ gremio:
   notoriedad_cuanto_mas_famoso: "Notoriety: the more famous and rich the guild, the more it tempts the bandits."
   mejora: "Upgrade: {efecto}"
 heroes:
+  filtro_clase: "Filter by class"
+  filtro_todos: "All {n}"
   ampliar_dormitorios: "Make room"
   leve: "Lightly wounded · {pct} %"
   pide_cache: "Asks for a fee"
