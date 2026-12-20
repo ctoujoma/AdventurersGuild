@@ -260,7 +260,12 @@ Elementos, una reacción.
 
 **Aprobados los cinco (20 dic).** Más adelante se podrán ampliar o añadir ramas nuevas.
 
-**Campo de pruebas ampliado (propuesta, por confirmar):** un modo para desarrollador dentro del juego
+**Campo de pruebas ampliado (decidido, 20 dic; maqueta en revisión):** pantalla aparte desde el menú
+principal, solo con Beta (sale de Ajustes), con buen menú de configuración y que crezca sola con
+enemigos y jefes nuevos. Tres modos: **Pelea** (montada a mano), **Muñeco** (un héroe lanza sus
+especiales a un muñeco, o un enemigo a tu héroe para probar la reacción) y **Efectos** (cada uno solo,
+en bucle, sin pelea). Maqueta: https://claude.ai/artifact/9W4sLSZZdgXdW6HFXRWAAj (fuente:
+`tools/campo-maqueta.html`). Se hace sobre el motor de hoy y crece con R3. Antes: un modo para desarrollador dentro del juego
 (con Beta), sobre el Campo de pruebas de hoy (`core/campo.ts`, en Ajustes): elegir héroes (clase,
 nivel, rama, especial y reacción) y enemigos (cualquiera, cuántos, en qué línea); lanzar a mano
 cualquier especial; cámara lenta, pausa y repetir; y una galería de efectos por color. Dentro del
