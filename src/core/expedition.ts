@@ -29,7 +29,6 @@ import {
   EXP_FIGHT_WAIT,
   EXP_ESCAPE_HP,
   EXP_UNLOCK,
-  MAX_CANDIDATES,
   EXP_POTION_FIND,
   EXP_RAIN_SLOW,
   EXP_SNOW_EAT,
@@ -1699,14 +1698,9 @@ function arrive(s: GameState, e: Expedition, news: DawnEvent[]): string[] {
     s.inventory.push(it);
     chip('chip_objeto', { objeto: it.name }, 'good');
   }
-  // El que se les unió pide entrar: espera en la barra, como los demás candidatos.
+  // El que se les unió pide entrar: al volver, se le dice que sí, que espere o que se vaya.
   if (e.guest) {
-    // Como al amanecer: con la barra llena, se va el que lleva más tiempo esperando.
-    if (s.candidates.length >= MAX_CANDIDATES) {
-      const left = s.candidates.shift()!;
-      news.push({ t: msg('partida.noche.se_cansa', { heroe: left.name }) });
-    }
-    s.candidates.push({ ...e.guest, status: 'ok' });
+    (s.joiners ??= []).push({ ...e.guest, status: 'ok' });
     chip('chip_invitado', { heroe: e.guest.name }, 'info');
   }
   if (e.potions) {

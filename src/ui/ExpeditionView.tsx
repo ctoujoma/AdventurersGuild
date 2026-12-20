@@ -193,6 +193,11 @@ export function ExpeditionView({
   }, [e.log.length]);
 
   const heroes = e.heroIds.map((id) => game.heroes.find((h) => h.id === id)).filter((h) => !!h);
+  // El que se les unió por el camino: va con ellos, aún sin ficha (al volver se decide si se queda).
+  const guest = e.guest;
+  const guestTip = guest
+    ? t('expediciones.expeditionview.nuevo_ayuda', { nombre: guest.name })
+    : '';
   const dist = distAt(e);
   const risk = riskNow(game, e);
   const sky = expWeather(e);
@@ -245,6 +250,15 @@ export function ExpeditionView({
                 <LifeBar hero={h} />
               </button>
             ))}
+            {guest && (
+              <div class="exp-big-member is-guest" title={guestTip}>
+                <span class="pick-name">
+                  {guest.name.split(' ')[0]}{' '}
+                  <span class="exp-guest-tag">{t('expediciones.expeditionview.nuevo')}</span>
+                </span>
+                <LifeBar hero={guest} />
+              </div>
+            )}
           </div>
           <button
             class="btn-icon"
@@ -408,6 +422,22 @@ export function ExpeditionView({
                 )}
               </div>
             ))}
+            {guest && (
+              <div class="exp-member-wrap">
+                <div class="exp-member is-guest" title={guestTip} aria-label={guestTip}>
+                  <span class="exp-guest-tag">{t('expediciones.expeditionview.nuevo')}</span>
+                  <Portrait
+                    look={lookOf(guest)}
+                    marks={marksOf(guest)}
+                    frame={heroFrame(guest)}
+                    scale={1}
+                    alive={false}
+                  />
+                  <span class="pick-name">{guest.name.split(' ')[0]}</span>
+                  <LifeBar hero={guest} />
+                </div>
+              </div>
+            )}
           </div>
           <h4 class="qs-sub" ref={diaryRef}>
             {t('expediciones.expeditionview.diario')}

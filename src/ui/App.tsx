@@ -1400,6 +1400,22 @@ export function App() {
     saveMenu ||
     !!watching;
   busyRef.current = busy;
+  // El que se unió en una expedición: al volver (tras su informe y con nada más abierto), se le
+  // pregunta si se queda; el reloj espera.
+  const joiner =
+    screen === 'game' &&
+    !game.over &&
+    !busy &&
+    !bye &&
+    !expIntro &&
+    !expId &&
+    !dawnOpen &&
+    !paying &&
+    !passing &&
+    !homecoming &&
+    !bagQueue.length
+      ? (game.joiners?.[0] ?? null)
+      : null;
   // Vuelven de un encargo: con la mañana y nada delante, la cámara al patio y su informe en el
   // centro (el reloj espera); al cerrarlo, el siguiente y, al acabar, entran y se les sigue.
   useEffect(() => {
@@ -1575,10 +1591,12 @@ export function App() {
   // Con el tiempo que corre solo, acelerar el día solo se puede mientras dura «La deuda» (y en el
   // modo prueba): luego el reloj es el de verdad. La noche se puede pasar siempre.
   // Con una decisión a la vista (el mensajero que llama, un robo u otro incidente, un rumor, el
-  // forastero, un grupo ante su jefe), el reloj acelerado
+  // forastero, una expedición que pregunta, un grupo ante su jefe), el reloj acelerado
   // baja a x½ hasta contestar: a x8 no daría tiempo a pensarlo.
   // Qué espera respuesta (lo primero que haya), para que la barra lo diga y lleve a ello.
   const firstInc = incs[0];
+  // Una expedición pregunta qué hacer (salvo silenciada: entonces eligen ellos).
+  const expAsk = (game.expeditions ?? []).find((e) => !!e.pending && !e.mute);
   const decision: { what: string; go: () => void } | null =
     strangerOpen && !!game.stranger
       ? { what: 'forastero', go: () => setStrangerOpen(true) }
@@ -1601,9 +1619,17 @@ export function App() {
                   if (r) scene.current?.focus(r);
                 },
               }
-            : !!waitMission && !!bossOf(waitMission.quest) && !busy
-              ? { what: 'jefe', go: () => goTo({ trip: waitMission.id }) }
-              : null;
+            : expAsk
+              ? {
+                  what: 'expedicion',
+                  go: () => {
+                    audio.play('open');
+                    setExpId(expAsk.id);
+                  },
+                }
+              : !!waitMission && !!bossOf(waitMission.quest) && !busy
+                ? { what: 'jefe', go: () => goTo({ trip: waitMission.id }) }
+                : null;
   const deciding = !!decision;
   const runPace = nightRush && isNight ? NIGHT_RUSH : realTime && !canRush ? 1 : clockSpeed;
   const clockPace = deciding && runPace > 1 ? 0.5 : runPace;
@@ -1621,6 +1647,7 @@ export function App() {
     !works.pick &&
     !watching &&
     !bossCall &&
+    !joiner &&
     !settingsOpen &&
     !saveMenu;
   useEffect(() => {
@@ -2291,6 +2318,10 @@ export function App() {
               onOpen={(id) => setCard(id)}
               onHire={hire}
               onHireWorker={hireWorker}
+              onAd={(trade) => {
+                dispatch({ type: 'ad', trade });
+                audio.play(trade ? 'select' : 'close');
+              }}
               onReject={(id) => {
                 audio.play('close');
                 dispatch({ type: 'reject', id });
@@ -2971,6 +3002,39 @@ export function App() {
             }
           />
         )}
+      {joiner && (
+        // La ficha de candidato (números y rasgos, el oculto sin saberse), que pide respuesta.
+        <HeroCard
+          key={joiner.id}
+          game={game}
+          hero={joiner}
+          candidate
+          joined
+          onClose={() => {}}
+          onHire={() => {
+            const why = canHire(game, joiner.id);
+            if (why) return toast(why);
+            dispatch({ type: 'joiner', id: joiner.id, op: 'hire' });
+            audio.play('coin');
+            toast(t('pantallas.app.se_une_al_gremio', { nombre: joiner.name }));
+            setTimeout(() => scene.current?.focusHero(joiner.id), 60);
+          }}
+          onBar={() => {
+            dispatch({ type: 'joiner', id: joiner.id, op: 'bar' });
+            audio.play('close');
+          }}
+          onReject={() => {
+            dispatch({ type: 'joiner', id: joiner.id, op: 'bye' });
+            audio.play('close');
+          }}
+          onFire={() => {}}
+          onLocate={() => {}}
+          onAnswer={() => {}}
+          onPayOwed={() => {}}
+          onEquip={() => {}}
+          onUnequip={() => {}}
+        />
+      )}
       {strangerOpen && game.stranger && !game.over && (
         <StrangerCard
           game={game}

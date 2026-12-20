@@ -170,7 +170,7 @@ informe:
   chip_caido: "{heroe} didn't come back"
   chip_perdido: "Lost: {objeto}"
   chip_objeto: "Brought back: {objeto}"
-  chip_invitado: "{heroe} wants to stay: waiting at the bar"
+  chip_invitado: "{heroe} wants to stay in the guild"
 aviso:
   abierto: "New heading open: {rumbo, select, bosque {the forest} sierra {the mountains} marismas {the marshes} other {the ruins}}! You can send expeditions there now."
   herido: "Expedition to {rumbo, select, bosque {the forest} sierra {the mountains} marismas {the marshes} other {the ruins}}: {heroe} is wounded. Maybe call them back."
@@ -201,7 +201,13 @@ expeditionsheet:
   elige: "Choose who goes."
   salir: "Set out"
   elige_quien: "Choose who goes"
+joiner:
+  texto: "{nombre} joined the group on the road and came back with them. They want to stay in the guild."
+  barra: "To the bar"
+  que_se_vaya: "Send away"
 expeditionview:
+  nuevo: "New"
+  nuevo_ayuda: "{nombre} joined on the road. When they are back you decide whether they stay in the guild."
   agrandar: "Show the viewer big"
   achicar: "Back to the small viewer"
   nada_aun: "Nothing has happened yet."

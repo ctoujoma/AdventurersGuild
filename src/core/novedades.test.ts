@@ -5,10 +5,13 @@ import { NEWS_DECKS } from '../data/novedades';
 import { newGame, reduce } from './game';
 import { AVISOS, pendingNews, seenWith } from './novedades';
 
-/** Una partida de antes de los avisos (sin el campo), ya en modo libre y sin tutorial. */
+/** Los avisos que vienen tras los de obras (estos tests miran solo los de obras). */
+const LATER = AVISOS.map((a) => a.id).filter((id) => !id.startsWith('obras-'));
+
+/** Una partida de antes de los avisos de obras, ya en modo libre y sin tutorial. */
 function old() {
   const s = newGame('aviso');
-  delete s.seenNews;
+  s.seenNews = [...LATER];
   delete s.tutorial;
   s.mode = 'libre';
   return s;
@@ -30,7 +33,7 @@ describe('avisos de novedades', () => {
   });
 
   it('de uno en uno: quien ya vio el de las obras ve luego el del cajón lateral', () => {
-    const s = { ...old(), seenNews: ['obras-cajon'] };
+    const s = { ...old(), seenNews: ['obras-cajon', ...LATER] };
     expect(pendingNews(s)).toBe('obras-lateral');
     expect(pendingNews(reduce(s, { type: 'newsSeen', id: 'obras-lateral' }))).toBeNull();
   });
@@ -48,6 +51,12 @@ describe('avisos de novedades', () => {
   it('el de obras espera a que estén abiertas las obras', () => {
     const s = old();
     expect(pendingNews({ ...s, mode: 'deuda' })).toBeNull();
+  });
+
+  it('el de los detalles del gremio sale tras los de obras, y sin obras abiertas también', () => {
+    const s = { ...old(), seenNews: ['obras-cajon', 'obras-lateral'] };
+    expect(pendingNews(s)).toBe('gremio-detalles');
+    expect(pendingNews({ ...old(), seenNews: [], mode: 'deuda' })).toBe('gremio-detalles');
   });
 
   it('cada aviso tiene sus diapositivas y sus textos en todos los idiomas', () => {

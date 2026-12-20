@@ -78,6 +78,11 @@ interface Props {
   onKit?: (kit: Kit | null) => void;
   /** Darle una poción de la alquimia (en casa, si le falta vida). */
   onDrink?: () => void;
+  /** Candidato que vuelve con una expedición (se les unió por el camino): hay que responder (no se
+   * cierra), en vez de su frase se dice de dónde viene y, si no se le puede contratar, «que espere
+   * en la barra» (`onBar`). */
+  joined?: boolean;
+  onBar?: () => void;
 }
 
 /**
@@ -229,10 +234,13 @@ function GearDoll({
   onEquip,
   onUnequip,
   start,
+  lock,
 }: {
   game: GameState;
   hero: Hero;
   canGear: boolean;
+  /** Por qué no se le puede cambiar el equipo ahora (está fuera): se ve lo que lleva y esto. */
+  lock?: string | null;
   onEquip: (itemId: string) => void;
   onUnequip: (slot: Slot) => void;
   /** En la ventana de equipar (U12): la ranura elegida, sin la fila de ranuras y con el retrato. */
@@ -283,17 +291,21 @@ function GearDoll({
         />
         <small>{t('ficha.herocard.ahora')}</small>
       </span>
-      <b class="equip-arrow">→</b>
-      <span class={picked ? 'is-new' : ''}>
-        <Portrait
-          look={lookOf(h)}
-          marks={marksOf(picked ? { ...h, worn: after } : h)}
-          frame={heroFrame(h)}
-          scale={2}
-          alive={false}
-        />
-        <small>{picked ? itemName(picked) : t('ficha.herocard.elige_abajo')}</small>
-      </span>
+      {!lock && (
+        <>
+          <b class="equip-arrow">→</b>
+          <span class={picked ? 'is-new' : ''}>
+            <Portrait
+              look={lookOf(h)}
+              marks={marksOf(picked ? { ...h, worn: after } : h)}
+              frame={heroFrame(h)}
+              scale={2}
+              alive={false}
+            />
+            <small>{picked ? itemName(picked) : t('ficha.herocard.elige_abajo')}</small>
+          </span>
+        </>
+      )}
     </div>
   );
   return (
@@ -390,6 +402,7 @@ function GearDoll({
                 {canGear && !picked && fits.length > 0 && (
                   <small class="swap-hint">{t('ficha.herocard.toca_uno_del_arcon')}</small>
                 )}
+                {lock && <small class="swap-hint">{lock}</small>}
               </span>
             </div>
             {canGear && (was || picked) && (
@@ -485,6 +498,8 @@ export function HeroCard({
   onRename,
   onDrink,
   onKit,
+  joined = false,
+  onBar,
 }: Props) {
   const [open, setOpen] = useState<Open>(null);
   /** El combate nuevo (Beta): la ficha de combate a la vista (T2.3). */
@@ -509,6 +524,14 @@ export function HeroCard({
   const [history, setHistory] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const canGear = !candidate && (h.status === 'ok' || h.status === 'herido');
+  // De encargo o de expedición: se ve lo que lleva, pero no se cambia hasta que vuelva.
+  const gearLock =
+    !candidate && h.status === 'mision'
+      ? t('ficha.herocard.equipo_fuera', {
+          nombre: h.name.split(' ')[0]!,
+          exp: !!game.expeditions?.some((e) => e.heroIds.includes(h.id)),
+        })
+      : null;
   // Equipo olvidado: lo mejor del arcón para sus ranuras (marca en el botón del equipo).
   const ups = candidate ? [] : upgradesFor(game, h);
   const gearHint = ups.length ? gearHintText(h.name.split(' ')[0]!, ups, h, game) : null;
@@ -541,13 +564,14 @@ export function HeroCard({
   const shown = chips.find((c) => c.id === chip);
 
   return (
-    <div class="card-backdrop as-sheet" onClick={onClose}>
+    <div class="card-backdrop as-sheet" onClick={joined ? undefined : onClose}>
       <article
         class="herocard herosheet"
+        role={joined ? 'alertdialog' : undefined}
         onClick={(e) => e.stopPropagation()}
         aria-label={t('ficha.herocard.ficha_de', { nombre: h.name })}
       >
-        <SheetGrip onDown={onClose} />
+        {!joined && <SheetGrip onDown={onClose} />}
         <SheetBar
           title={
             onRename && !candidate && !naming ? (
@@ -564,7 +588,7 @@ export function HeroCard({
             )
           }
           back={from ? { label: from, onBack: onClose } : undefined}
-          onClose={onCloseAll ?? onClose}
+          onClose={joined ? undefined : (onCloseAll ?? onClose)}
           closeLabel={t('ficha.herocard.cerrar')}
         />
         <div class="qs-scroll">
@@ -721,7 +745,11 @@ export function HeroCard({
               ]}
             />
           )}
-          {candidate && <p class="quote">{tx(h.quote)}</p>}
+          {joined ? (
+            <p class="quote">{t('expediciones.joiner.texto', { nombre: h.name })}</p>
+          ) : (
+            candidate && <p class="quote">{tx(h.quote)}</p>
+          )}
           {dressing && (
             <DressMenu
               game={game}
@@ -880,6 +908,7 @@ export function HeroCard({
                   })}
                 </div>
               )}
+              {gearLock && <p class="row-sub gear-lock">{gearLock}</p>}
               {open === 'trabajo' && canTask && (
                 <TaskSelect game={game} who={h.id} name={h.name} onTask={(_, t) => onTask!(t)} />
               )}
@@ -913,6 +942,7 @@ export function HeroCard({
                       game={game}
                       hero={h}
                       canGear={canGear}
+                      lock={gearLock}
                       start={equipSlot}
                       onEquip={(id) => {
                         onEquip(id);
@@ -1005,22 +1035,29 @@ export function HeroCard({
             </div>
           </div>
         ) : (
-          <div class="herocard-actions">
+          <div class={`herocard-actions ${joined ? 'is-joined' : ''}`}>
             {candidate && (
               <button class="btn btn-gold" {...apagado(why)} onClick={onHire}>
                 <Icon name="coin" size={14} /> {t('ficha.herocard.contratar', { paga: h.fee })}
               </button>
             )}
+            {joined && why && onBar && (
+              <button class="btn btn-wood" onClick={onBar}>
+                {t('expediciones.joiner.barra')}
+              </button>
+            )}
             {candidate && onReject && (
               <button
                 class="btn btn-wood"
-                {...help(t('ficha.herocard.rechazar_ayuda'))}
+                {...help(
+                  t(joined ? 'expediciones.joiner.que_se_vaya' : 'ficha.herocard.rechazar_ayuda'),
+                )}
                 onClick={onReject}
               >
-                {t('ficha.herocard.rechazar')}
+                {t(joined ? 'expediciones.joiner.que_se_vaya' : 'ficha.herocard.rechazar')}
               </button>
             )}
-            {candidate && (
+            {candidate && !joined && (
               <button class="btn btn-wood" onClick={onLocate}>
                 <Icon name="home" size={14} /> {t('ficha.herocard.ver')}
               </button>

@@ -6307,6 +6307,22 @@ button.crew-alert {
   background: rgba(228, 166, 114, 0.4);
   box-shadow: 0 0 0 2px var(--ink);
 }
+.crew-slot-wrap {
+  position: relative;
+  display: grid;
+  min-width: 0;
+}
+.crew-slot-wrap.has-x .crew-slot {
+  padding-right: 32px;
+}
+.crew-rest {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 26px;
+  height: 26px;
+  border-width: 6px;
+}
 .crew-slot.is-hero {
   box-shadow:
     0 0 0 2px var(--ink),
@@ -11530,6 +11546,30 @@ div.item-count {
   gap: 4px;
   justify-items: stretch;
 }
+/* El que se unió por el camino: con su marca de «nuevo» y sin ficha todavía. */
+.exp-member.is-guest {
+  position: relative;
+  background: var(--sombra);
+  outline: 1px dashed var(--gold);
+  outline-offset: -5px;
+}
+.exp-big-member.is-guest {
+  cursor: default;
+}
+.exp-guest-tag {
+  padding: 0 4px;
+  background: var(--gold);
+  color: var(--ink);
+  font-size: 10px;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+.exp-member .exp-guest-tag {
+  position: absolute;
+  z-index: 1;
+  top: 2px;
+  right: 2px;
+}
 .exp-drink {
   font-size: var(--t-s);
   padding: 2px 6px;
@@ -12784,9 +12824,25 @@ div.item-count {
   background: var(--fondo-oscuro-2);
   box-shadow: 0 0 0 2px var(--ink);
   color: var(--papel);
-  touch-action: none;
+  /* Hacia los lados, el dedo desplaza la tira; hacia arriba, arrastra al héroe a una nota. */
+  touch-action: pan-x;
   user-select: none;
   cursor: grab;
+}
+/* Con ratón, una barra fina para ver que hay más héroes a la derecha. */
+@media (hover: hover) and (pointer: fine) {
+  .tray-chips {
+    scrollbar-width: thin;
+    scrollbar-color: var(--steel) transparent;
+    padding-bottom: 4px;
+  }
+  .tray-chips::-webkit-scrollbar {
+    display: block;
+    height: 6px;
+  }
+  .tray-chips::-webkit-scrollbar-thumb {
+    background: var(--steel);
+  }
 }
 .tablon-tray .tray-hero b {
   color: var(--papel);
@@ -12900,6 +12956,34 @@ div.item-count {
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+}
+/* El que vuelve de una expedición: con «a la barra», tres botones; en dos filas si no caben. */
+.herocard-actions.is-joined {
+  flex-wrap: wrap;
+}
+.herocard-actions.is-joined .btn {
+  flex: 1 1 40%;
+}
+.ad-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 6px 8px;
+  box-shadow: inset 0 0 0 1px var(--tan);
+}
+.ad-text {
+  flex: 1;
+  min-width: 0;
+}
+.ad-pick {
+  flex: 1;
+  min-width: 140px;
+  min-height: 36px;
+}
+.gear-lock {
+  margin: 4px 0 0;
 }
 .tray-ghost {
   position: fixed;

@@ -38,3 +38,17 @@ obras-lateral:
   construir:
     titulo: "A clearer strip"
     texto: "Each room has its icon in the corner, and one-of-a-kind rooms you already have are greyed out. Tap one to see what it does, or drag it up into the scene."
+gremio-detalles:
+  nombre: "Guild details"
+  viajero:
+    titulo: "Whoever joins on the road"
+    texto: "If a traveller joins an expedition, they show up in the viewer marked «New». When the party is back you see their sheet (numbers and traits, one hidden) and decide: hire them, let them wait at the bar or send them away."
+  anuncio:
+    titulo: "A notice at the bar"
+    texto: "In Heroes › Bar, under the workers, ask for the trade you lack: each night someone of that trade is more likely to come. It comes down by itself when you hire one, or with the ×."
+  entreno:
+    titulo: "Stop training"
+    texto: "In a training room's sheet, the × on each hero takes them off and sends them to rest."
+  equipo:
+    titulo: "Gear of those away"
+    texto: "On a quest or an expedition you can see what each one wears, but it cannot be changed until they are back."

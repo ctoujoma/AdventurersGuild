@@ -4,6 +4,7 @@ import { canHire, roster, salaries } from '../../core/game';
 import type { GameState, Hero } from '../../core/model';
 import type { Task } from '../drop';
 import { BedNote, CrewList, SeekerList } from './CrewList';
+import type { Trade } from '../../data/workers';
 import { crewAlerts, taskLabel } from '../crew';
 import { moraleBand } from '../../core/party';
 import { beds } from '../../core/rooms';
@@ -32,6 +33,8 @@ interface Props {
   /** Que se vaya de la barra quien pide entrar o trabajo (pregunta antes). */
   onReject?: (id: string) => void;
   onFireWorker: (id: string) => void;
+  /** El anuncio de la barra: pedir un oficio (o quitarlo, con `null`). */
+  onAd?: (trade: Trade | null) => void;
   onTask: (who: string, task: Task) => void;
   /** Abre las obras con un dormitorio elegido (U11): el de los héroes o el del servicio. */
   onBeds?: (type: 'dormitorio' | 'servicio') => void;
@@ -74,6 +77,7 @@ export function HeroesPanel({
   onHireWorker,
   onReject,
   onFireWorker,
+  onAd,
   onTask,
   onBeds,
   focus,
@@ -252,6 +256,7 @@ export function HeroesPanel({
             onHire={onHireWorker}
             onReject={onReject}
             onBeds={onBeds && (() => onBeds('servicio'))}
+            onAd={onAd}
           />
         </>
       )}

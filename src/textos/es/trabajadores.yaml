@@ -81,7 +81,16 @@ error:
   sin_cama: "No queda cama: construye o amplía el dormitorio del servicio."
   basta: "De momento basta con los tres del pueblo."
 aviso:
+  anuncio: "Ha visto tu anuncio: viene a pedir trabajo {quien} (Maña {n})."
   se_cansa: "{nombre} se cansó de esperar trabajo y se fue a otra posada."
   viene: "Viene a pedir trabajo {quien} (Maña {n})."
   mana: "{nombre} le ha cogido el truco al trabajo: Maña {n}."
   voz: "Se ha corrido la voz: viene a pedir trabajo {quien} (Maña {n})."
+anuncio:
+  titulo: "Anuncio en la barra"
+  ayuda: "Pide un oficio que te falte: cada noche es más fácil que venga alguien de ese oficio. Se quita solo al contratar a uno."
+  oficio: "{igual, select, true {{m}} other {{m} o {f}}}"
+  elegir: "Qué oficio buscas"
+  poner: "Poner un anuncio"
+  puesto: "Se busca: {oficio} (desde el día {dia})."
+  quitar: "Quitar el anuncio"
