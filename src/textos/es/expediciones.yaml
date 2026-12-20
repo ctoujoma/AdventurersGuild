@@ -192,7 +192,7 @@ informe:
   chip_caido: "{heroe} no ha vuelto"
   chip_perdido: "Perdido: {objeto}"
   chip_objeto: "Traen: {objeto}"
-  chip_invitado: "{heroe} quiere quedarse: espera en la barra"
+  chip_invitado: "{heroe} quiere quedarse en el gremio"
 
 aviso:
   abierto: "¡Se abre {rumbo, select, bosque {el bosque} sierra {la sierra} marismas {las marismas} other {las ruinas}}! Ya se pueden mandar expediciones."
@@ -228,7 +228,13 @@ expeditionsheet:
   elige_quien: "Elige quién va"
 
 # El visor de una expedición (ui/ExpeditionView.tsx).
+joiner:
+  texto: "{nombre} se unió al grupo por el camino y ha vuelto con ellos. Quiere quedarse en el gremio."
+  barra: "A la barra"
+  que_se_vaya: "Que se vaya"
 expeditionview:
+  nuevo: "Nuevo"
+  nuevo_ayuda: "{nombre} se unió por el camino. Al volver decides si se queda en el gremio."
   agrandar: "Ver el visor en grande"
   achicar: "Volver al visor pequeño"
   nada_aun: "Aún no ha pasado nada."

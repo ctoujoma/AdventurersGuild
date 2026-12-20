@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { GameState } from '../../core/model';
-import { canHireWorker, workerCap } from '../../core/workers';
-import { TRADES } from '../../data/workers';
+import { adTrades, canHireWorker, workerCap } from '../../core/workers';
+import { TRADES, type Trade } from '../../data/workers';
 import {
   candidatesFor,
   crewAlerts,
@@ -177,11 +177,15 @@ export function CrewGroup({
   onOpen,
   onTask,
   onFire,
+  rest = false,
 }: {
   game: GameState;
   g: Group;
   /** Otro título (en la ficha de sala: «Trabajan aquí»). */
   title?: string;
+  /** Una X en cada héroe para quitarle de ahí y que descanse (en la ficha de una sala: los que
+   * entrenan, trabajan o hacen guardia en ella). A los trabajadores, no. */
+  rest?: boolean;
   sel: string | null;
   setSel: (id: string | null) => void;
   onOpen: (id: string) => void;
@@ -203,30 +207,48 @@ export function CrewGroup({
       {g.note && <span class="row-sub">{g.note}</span>}
       <div class="crew-slots">
         {g.people.map((p) => (
-          <button
-            key={p.id}
-            class={`crew-slot ${p.hero ? 'is-hero' : ''} ${sel === p.id ? 'is-sel' : ''}`}
-            aria-expanded={sel === p.id}
-            onClick={() => setSel(sel === p.id ? null : p.id)}
-          >
-            <Face game={game} id={p.id} />
-            <span class="crew-who">
-              <b>{p.name}</b>
-              <small>{p.sub}</small>
-              {p.off && <small class="crew-off">{t('paneles.crewlist.no_es_su_oficio')}</small>}
-              {p.gives && <small class={`crew-gives ${p.maxed ? 'is-max' : ''}`}>{p.gives}</small>}
-              {p.progress !== undefined && (
-                <span
-                  class={`train-bar ${p.maxed ? 'is-max' : ''}`}
-                  aria-label={
-                    p.maxed ? t('paneles.crewlist.al_maximo') : `${Math.round(p.progress * 100)} %`
-                  }
-                >
-                  <i style={{ width: `${Math.round(p.progress * 100)}%` }} />
-                </span>
-              )}
-            </span>
-          </button>
+          <div key={p.id} class={`crew-slot-wrap ${rest && p.hero ? 'has-x' : ''}`}>
+            <button
+              class={`crew-slot ${p.hero ? 'is-hero' : ''} ${sel === p.id ? 'is-sel' : ''}`}
+              aria-expanded={sel === p.id}
+              onClick={() => setSel(sel === p.id ? null : p.id)}
+            >
+              <Face game={game} id={p.id} />
+              <span class="crew-who">
+                <b>{p.name}</b>
+                <small>{p.sub}</small>
+                {p.off && <small class="crew-off">{t('paneles.crewlist.no_es_su_oficio')}</small>}
+                {p.gives && (
+                  <small class={`crew-gives ${p.maxed ? 'is-max' : ''}`}>{p.gives}</small>
+                )}
+                {p.progress !== undefined && (
+                  <span
+                    class={`train-bar ${p.maxed ? 'is-max' : ''}`}
+                    aria-label={
+                      p.maxed
+                        ? t('paneles.crewlist.al_maximo')
+                        : `${Math.round(p.progress * 100)} %`
+                    }
+                  >
+                    <i style={{ width: `${Math.round(p.progress * 100)}%` }} />
+                  </span>
+                )}
+              </span>
+            </button>
+            {rest && p.hero && (
+              <button
+                class="btn-icon crew-rest"
+                aria-label={t('paneles.crewlist.a_descansar', { nombre: p.name })}
+                {...help(t('paneles.crewlist.a_descansar', { nombre: p.name }))}
+                onClick={() => {
+                  if (sel === p.id) setSel(null);
+                  onTask(p.id, null);
+                }}
+              >
+                <Icon name="close" size={12} />
+              </button>
+            )}
+          </div>
         ))}
         {Array.from({ length: free }, (_, i) => (
           <FreeSlot key={i} game={game} task={g.task ?? null} onTask={onTask} />
@@ -303,6 +325,7 @@ export function SeekerList({
   onHire,
   onReject,
   onBeds,
+  onAd,
 }: {
   game: GameState;
   onHire: (id: string) => void;
@@ -310,6 +333,8 @@ export function SeekerList({
   onReject?: (id: string) => void;
   /** Abre las obras con el dormitorio del servicio elegido (U11). */
   onBeds?: () => void;
+  /** Poner un anuncio pidiendo un oficio, o quitarlo (`null`). */
+  onAd?: (trade: Trade | null) => void;
 }) {
   const full = game.seekers.length > 0 && game.workers.length >= workerCap(game);
   return (
@@ -372,7 +397,68 @@ export function SeekerList({
             : t('paneles.crewlist.cuando_el_gremio_sea')}
         </p>
       )}
+      {onAd && game.mode === 'libre' && <AdRow game={game} onAd={onAd} />}
     </section>
+  );
+}
+
+/** «Cocinero o cocinera» (o uno solo si se dice igual). */
+const tradeName = (tr: Trade, lower = false) => {
+  const n = TRADES[tr].name;
+  const x = t('trabajadores.anuncio.oficio', { m: n.m, f: n.f.toLowerCase(), igual: n.m === n.f });
+  return lower ? x.toLowerCase() : x;
+};
+
+/**
+ * El anuncio de la barra: pedir un oficio que falte (de las salas que hay). Puesto, dice qué se
+ * busca y una X para quitarlo; se quita solo al contratar a alguien de ese oficio.
+ */
+function AdRow({ game, onAd }: { game: GameState; onAd: (trade: Trade | null) => void }) {
+  const trades = adTrades(game);
+  // Primero los oficios que aún no tiene nadie en casa.
+  const lack = trades.filter((tr) => !game.workers.some((w) => w.trade === tr));
+  const order = [...lack, ...trades.filter((tr) => !lack.includes(tr))];
+  const [pick, setPick] = useState<Trade | ''>('');
+  const ad = game.ad;
+  if (!ad && !order.length) return null;
+  return (
+    <div class="ad-row" {...help(t('trabajadores.anuncio.ayuda'))}>
+      <Icon name="pergamino" size={14} />
+      {ad ? (
+        <>
+          <span class="ad-text">
+            {t('trabajadores.anuncio.puesto', { oficio: tradeName(ad.trade, true), dia: ad.day })}
+          </span>
+          <button
+            class="btn-icon"
+            aria-label={t('trabajadores.anuncio.quitar')}
+            title={t('trabajadores.anuncio.quitar')}
+            onClick={() => onAd(null)}
+          >
+            <Icon name="close" size={12} />
+          </button>
+        </>
+      ) : (
+        <>
+          <select
+            class="ad-pick"
+            aria-label={t('trabajadores.anuncio.elegir')}
+            value={pick}
+            onChange={(e) => setPick((e.target as HTMLSelectElement).value as Trade | '')}
+          >
+            <option value="">{t('trabajadores.anuncio.elegir')}</option>
+            {order.map((tr) => (
+              <option key={tr} value={tr}>
+                {tradeName(tr)}
+              </option>
+            ))}
+          </select>
+          <button class="btn btn-wood" disabled={!pick} onClick={() => pick && onAd(pick)}>
+            {t('trabajadores.anuncio.poner')}
+          </button>
+        </>
+      )}
+    </div>
   );
 }
 

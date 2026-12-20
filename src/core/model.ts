@@ -1094,9 +1094,14 @@ export interface GameState {
   fac: Facilities;
   heroes: Hero[];
   candidates: Hero[];
+  /** Los que se unieron en una expedición y, a la vuelta, esperan tu respuesta: contratarlos, que
+   * esperen en la barra o que se vayan. */
+  joiners?: Hero[];
   /** Trabajadores de la casa y gente que ha venido a pedir trabajo. */
   workers: Worker[];
   seekers: Worker[];
+  /** El anuncio de la barra: qué oficio se busca y desde qué día. Se quita al contratar a uno. */
+  ad?: { trade: Trade; day: number };
   quests: Quest[];
   missions: Mission[];
   reports: Report[];

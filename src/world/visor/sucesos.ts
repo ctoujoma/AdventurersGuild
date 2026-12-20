@@ -552,7 +552,7 @@ function stranger(
   faceLeft: boolean,
 ) {
   const look = generateLook(seed, cls, hash(seed.length * 7) < 0.5 ? 'm' : 'f');
-  const img = heroSprites(look, {}).idle[Math.floor(c.time * 2) % 2]!;
+  const img = heroSprites(look, {}).idle[Math.abs(Math.floor(c.time * 2)) % 2]!;
   shadow(c.b, x, c.e.feet, 5);
   put(c.b, tinted(img, c.l, c.lk), x, c.e.feet, 9, FEET_Y, faceLeft);
 }

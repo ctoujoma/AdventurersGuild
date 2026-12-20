@@ -220,9 +220,11 @@ import {
 } from './crafting';
 import { RECIPE_IDS, type RecipeId } from '../data/recipes';
 import { placeMsg } from '../data/places';
+import type { Trade } from '../data/workers';
 import { brawlChance, noisyBeds, visitorList, visitorsOf } from './salon';
 import {
   addSeeker,
+  adTrades,
   assign,
   arrivedAt,
   newShift,
@@ -272,10 +274,14 @@ export type Action =
   /** El ladrón nocturno llega a su sala (lo dice la escena): empieza su plazo. */
   | { type: 'thiefIn'; id: string }
   | { type: 'hire'; id: string }
+  /** El que se unió en una expedición: contratarlo, que espere en la barra o que se vaya. */
+  | { type: 'joiner'; id: string; op: 'hire' | 'bar' | 'bye' }
   /** Rechazar a quien espera en la barra (héroe o trabajador): se va y deja sitio a otro. */
   | { type: 'reject'; id: string }
   | { type: 'fire'; id: string }
   | { type: 'hireWorker'; id: string }
+  /** Poner en la barra un anuncio pidiendo un oficio (o quitarlo, con `null`). */
+  | { type: 'ad'; trade: Trade | null }
   | { type: 'fireWorker'; id: string }
   /** Hacer algo con un incidente: mandar a alguien, pagar, tocar o elegir. */
   | { type: 'incident'; id: string; act: IncidentAct }
@@ -417,7 +423,7 @@ export const requestAmount = (h: Hero) =>
 export const upgradeCost = (s: GameState, k: keyof Facilities) => facilityCost(s, k);
 
 export function canHire(s: GameState, id: string): string | null {
-  const c = s.candidates.find((x) => x.id === id);
+  const c = s.candidates.find((x) => x.id === id) ?? s.joiners?.find((x) => x.id === id);
   if (!c) return t('partida.error.candidato');
   if (roster(s).length >= beds(s.building)) return t('partida.error.sin_sitio');
   if (s.gold < c.fee) return t('partida.error.prima', { n: c.fee - s.gold });
@@ -712,6 +718,24 @@ function reduceAction(state: GameState, action: Action): GameState {
       s.heroes.push(c);
       return s;
     }
+    case 'joiner': {
+      const c = state.joiners?.find((x) => x.id === action.id);
+      if (!c || (action.op === 'hire' && canHire(state, c.id))) return state;
+      const s = structuredClone(state);
+      s.joiners = s.joiners!.filter((x) => x.id !== c.id);
+      if (!s.joiners.length) delete s.joiners;
+      const h = structuredClone(c);
+      if (action.op === 'hire') {
+        s.gold -= h.fee;
+        h.history.push(msg('partida.historial.contratado', { dia: s.day, sexo: h.sex }));
+        s.heroes.push(h);
+      } else if (action.op === 'bar') {
+        // Como al amanecer: con la barra llena, se va el que lleva más tiempo esperando.
+        if (s.candidates.length >= MAX_CANDIDATES) s.candidates.shift();
+        s.candidates.push(h);
+      }
+      return s;
+    }
     case 'reject': {
       // Un héroe que pide entrar o un trabajador que pide trabajo: se va de la barra.
       if (state.candidates.some((x) => x.id === action.id))
@@ -736,10 +760,22 @@ function reduceAction(state: GameState, action: Action): GameState {
       s.gold -= w.fee;
       s.seekers = s.seekers.filter((x) => x !== w);
       s.workers.push(w);
+      // Ya se tiene lo que pedía el anuncio: se quita.
+      if (s.ad?.trade === w.trade) delete s.ad;
       // Va andando desde la barra: empieza a contar cuando llega.
       const room = freeRoomFor(s, w.trade)?.id;
       if (room) assign(s, w.id, room);
       return s;
+    }
+    case 'ad': {
+      if (action.trade === null) {
+        if (!state.ad) return state;
+        const s = { ...state };
+        delete s.ad;
+        return s;
+      }
+      if (state.mode !== 'libre' || !adTrades(state).includes(action.trade)) return state;
+      return { ...state, ad: { trade: action.trade, day: state.day } };
     }
     case 'fireWorker': {
       if (!state.workers.some((w) => w.id === action.id)) return state;

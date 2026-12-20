@@ -24,6 +24,11 @@ import {
   type Drafts,
 } from '../tablonDraft';
 import { TablonTray } from './TablonTray';
+import { useMedia } from '../useWide';
+
+/** Móvil tumbado y bajo: la bandeja se quedaría casi con la mitad del corcho, así que no sale
+ * (los héroes se eligen tocando la nota, en su hoja). */
+const LOW = '(orientation: landscape) and (max-height: 460px)';
 
 interface Props {
   game: GameState;
@@ -129,8 +134,9 @@ export function TablonPanel({ game, quests, seeAll, onOpen, onSend, onHero }: Pr
   const [tip, setTip] = useState('');
   const drafts = liveDrafts(game, rawDrafts);
   const home = trayHeroes(game);
+  const low = useMedia(LOW);
   // Sin bandeja durante el tutorial del principio (sus pasos van por la hoja del encargo).
-  const tray = home.length > 0 && (!game.tutorial || game.tutorial.track === 'obras');
+  const tray = !low && home.length > 0 && (!game.tutorial || game.tutorial.track === 'obras');
   // El orden del corcho: historias, rumores, urgentes, robos y el resto; dentro de cada montón,
   // las que caducan hoy, primero (U13; el orden es estable).
   const ordered = [

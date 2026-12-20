@@ -440,19 +440,36 @@ describe('expediciones: bloque 5 (rumbos, tiempo, pociones y la carta)', () => {
     return reduce(s, { type: 'expedition', heading: 'bosque', heroIds: [h.id], rations: 20 });
   };
 
-  it('el que se une no pasa del tope de la barra, y sin nadie en pie el suceso queda en el diario', () => {
+  it('el que se une espera respuesta al volver: contratarlo, a la barra (sin pasar del tope) o que se vaya', () => {
     let s = out('arreglos');
     const e = s.expeditions![0]!;
-    const g = { ...s.heroes[1]!, id: 'guest1', name: 'Invitado' };
+    const g = { ...s.heroes[1]!, id: 'guest1', name: 'Invitado', fee: 10 };
     e.guest = g;
     while (s.candidates.length < MAX_CANDIDATES)
       s.candidates.push({ ...g, id: `c${s.candidates.length}` });
     const first = s.candidates[0]!.id;
     s = reduce(s, { type: 'expBack', id: e.id });
     s = play(s, 2);
-    // (Al amanecer pueden llegar otros: nunca pasa del tope y el primero ya se fue.)
-    expect(s.candidates.length).toBeLessThanOrEqual(MAX_CANDIDATES);
-    expect(s.candidates.some((c) => c.id === first)).toBe(false);
+    // Vuelve con ellos y espera: ni en la barra ni en el gremio.
+    expect(s.joiners?.map((j) => j.id)).toEqual(['guest1']);
+    expect(s.candidates.some((c) => c.id === 'guest1')).toBe(false);
+    // Que se vaya.
+    expect(reduce(s, { type: 'joiner', id: 'guest1', op: 'bye' }).joiners).toBeUndefined();
+    // Contratarlo: cobra su prima y entra.
+    const rich = { ...s, gold: 999 };
+    const hired = reduce(rich, { type: 'joiner', id: 'guest1', op: 'hire' });
+    expect(hired.heroes.some((h) => h.id === 'guest1')).toBe(true);
+    expect(hired.gold).toBe(999 - 10);
+    // Sin oro para la prima, no.
+    expect(reduce({ ...s, gold: 0 }, { type: 'joiner', id: 'guest1', op: 'hire' })).toEqual({
+      ...s,
+      gold: 0,
+    });
+    // A la barra: nunca pasa del tope y el primero ya se fue.
+    const bar = reduce(s, { type: 'joiner', id: 'guest1', op: 'bar' });
+    expect(bar.candidates.length).toBeLessThanOrEqual(MAX_CANDIDATES);
+    expect(bar.candidates.some((c) => c.id === 'guest1')).toBe(true);
+    expect(bar.candidates.some((c) => c.id === first)).toBe(false);
     // Todos en el suelo con un suceso esperando.
     let t = out('nadie');
     const x = t.expeditions![0]!;
