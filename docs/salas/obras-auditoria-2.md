@@ -318,8 +318,8 @@ recorrido en el navegador (tutorial entero en móvil, guía, tallas).
 
 - [x] **Tirón al abrir obras con borrador:** la fachada del borrador se precalienta en un rato
   libre (`RoomScene.prewarm`, desde `App`). Medido con la CPU 6× más lenta: de ~1,4 s a ~0,9–1 s el
-  primer fotograma. **Pendiente:** lo que queda es repintar `roomBox`/patio y subir texturas al
-  cambiar el edificio; pide un `rebuild` por partes (solo lo que cambia), no un parche.
+  primer fotograma. Lo que quedaba (repintar `roomBox`/patio al
+  cambiar el edificio), hecho con caché por sala: ver «Rendimiento, segunda parte» abajo.
 - [x] **Catálogo:** las únicas ya puestas salen en gris con «Ya la tienes» (al final de su
   pestaña; Comida: despensa, cocina y bodega; Talleres: los cuatro). Cada miniatura lleva el icono
   de su sala en un cuadradito arriba a la izquierda.
