@@ -39,6 +39,27 @@ export function lookOf(h: Hero): HeroLook {
   return h.dress?.dye || h.dress?.garment ? { ...l, ...h.dress } : l;
 }
 
+const dressed = new Map<string, HeroLook>();
+/**
+ * El retrato de quien sale en una pelea guardada (`BossFight.heroes`, sin la ropa): con la de la
+ * sastrería que lleva el héroe de casa, como en la taberna y en la escena. Hecho una vez por
+ * semilla y ropa (las barras de la pelea se repintan diez veces por segundo).
+ */
+export function fighterLook(
+  game: GameState,
+  h: { id: string; seed: string; cls: Hero['cls']; sex: Hero['sex'] },
+): HeroLook {
+  const dress = game.heroes.find((x) => x.id === h.id)?.dress;
+  const key = `${h.seed}:${h.cls}:${dress?.dye ?? ''}:${dress?.garment ?? ''}`;
+  let l = dressed.get(key);
+  if (!l) {
+    const base = generateLook(h.seed, h.cls, h.sex);
+    l = dress?.dye || dress?.garment ? { ...base, ...dress } : base;
+    dressed.set(key, l);
+  }
+  return l;
+}
+
 /** El traje de cada oficio de taller (los demás, de taberna). */
 const TRADE_LOOK: Partial<Record<Worker['trade'], OutfitId>> = {
   forja: 'herrero',
