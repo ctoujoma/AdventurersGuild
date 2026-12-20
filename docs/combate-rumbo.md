@@ -258,6 +258,15 @@ Ramas propuestas: guerrero Muralla / Rompedor; pícaro Sombra / Ponzoña; mago E
 clérigo Sanador / Inquisidor; explorador Arquero / Trampero. Huecos: a Sombra le falta un especial y a
 Elementos, una reacción.
 
+**Aprobados los cinco (20 dic).** Más adelante se podrán ampliar o añadir ramas nuevas.
+
+**Campo de pruebas ampliado (propuesta, por confirmar):** un modo para desarrollador dentro del juego
+(con Beta), sobre el Campo de pruebas de hoy (`core/campo.ts`, en Ajustes): elegir héroes (clase,
+nivel, rama, especial y reacción) y enemigos (cualquiera, cuántos, en qué línea); lanzar a mano
+cualquier especial; cámara lenta, pausa y repetir; y una galería de efectos por color. Dentro del
+juego y no en una página aparte, para usar el motor y el visor de verdad (una página tendría que
+copiarlos y se desfasaría). Va al principio de la parte 4: con él se hacen y se revisan los efectos.
+
 Lo que queda de R3, en orden: árboles de cada clase → R3c catálogo de efectos (para el agente de
 arte) → parte 4, implementar (PR nuevo tras #376): catálogo común de especiales, colores, reacciones,
 ramas y subclase en la ficha, Auto, telegrafía del asalto y respuesta visual al marcar blancos → la
