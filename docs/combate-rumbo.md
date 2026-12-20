@@ -149,10 +149,19 @@ arma con la que irían. Se aprueba carta a carta. Después: los especiales de lo
   efecto hasta el rework de armas.
 - **Pool aprobado (20 dic):** «vale» a las 50 salvo Zancadilla (pendiente). Notas abiertas, a
   resolver con propuestas y a probar en el campo de pruebas:
-  - Escudazo y Desviar: confunden si no se lleva escudo (¿pedir escudo para Desviar?).
-  - Trampa: decir qué hace «atrapado» (¿no se mueve?, ¿deja de atacar?) frente a Escarcha y Atadura.
-  - Atrapar al vuelo: difícil de dibujar.
-  - Zancadilla: ¿el pícaro va hasta el blanco? Hoy el cuerpo a cuerpo solo alcanza a la primera línea.
+  - **Escudazo y Desviar (decidido, de momento):** nombre que valga con y sin escudo (Escudazo →
+    «Embestida»); el escudo da un extra y se ve, y la ficha marca la sinergia. Si el catálogo crece,
+    se puede pasar a exigir equipo en algunas.
+  - **Trampa (pendiente):** propuesta: «atrapado» = no se mueve pero ataca (el cuerpo a cuerpo sin
+    nadie al lado no pega; el de distancia sigue tirando). Se distingue de Escarcha y Atadura.
+  - **Atrapar al vuelo (vale, a probar):** el proyectil se para en su mano con un destello y vuelve
+    al que lo lanzó. Depende de buenos efectos (R3c) para que no quede pobre.
+  - **Zancadilla (decidido: B):** el pícaro salta hasta el blanco aunque esté en la segunda línea y
+    vuelve. Gracia de la clase: algunas habilidades del pícaro llegan a la segunda línea (cuáles, por
+    decidir).
+  - **Blanco tapado:** hoy, un héroe de cuerpo a cuerpo marcado contra uno de la segunda línea guarda
+    la marca, pega a uno de delante mientras tanto y va a por su blanco cuando cae la primera línea.
+    En pantalla no se ve: avisarlo (p. ej. «tapado») en R3.
   - Árboles: con 5+5 por clase faltan piezas; rellenar con «próximamente» e ir añadiendo.
 - **Decidido en la revisión del pool (20 dic):**
   - **El color es cómo llega el golpe, no el arma.** Un naranja (a distancia) no pide arma a
