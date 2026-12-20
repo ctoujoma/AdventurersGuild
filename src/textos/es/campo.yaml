@@ -97,6 +97,7 @@ efectos:
   ola: "Ola negra"
   zarpazo: "Zarpazo"
   granizo: "Granizo"
+  bola_fuego: "Bola de fuego (maciza)"
   barrido: "Barrido (coletazo)"
   muro: "Muro: el grupo protegido"
   veneno: "Veneno"

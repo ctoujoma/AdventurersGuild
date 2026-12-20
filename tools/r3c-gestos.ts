@@ -560,10 +560,12 @@ const CARTAS: Carta[] = [
     gesto:
       'Alza el bastón con un círculo de runas a sus pies y la bola crece en la punta; la lanza con todo el brazo.',
     efecto:
-      'La bola cruza (el orbe) y revienta: golpe grande, ceniza y brasas por el suelo de toda la línea enemiga.',
+      'Una bola maciza (blanca y amarilla por dentro, naranja y el borde rojo, que tiembla como una llama) cruza con su estela de ascuas y revienta: golpe grande, ceniza y brasas por el suelo de toda la línea enemiga.',
     carga: () => ({ pose: 'up' }),
     cargaFx: (p, k, s) => [
       { k: 'circulo', x: p.heroe.x, floor: p.floor, r: 10, color: 'azul', a: k * 0.9, t: s },
+      // La bola crece en la punta del bastón, con ascuas alrededor.
+      { k: 'bola', x: p.heroe.x + 1, y: cabeza(p.heroe) - 12, r: 0.5 + k * 3, t: s, dir: 0 },
       {
         k: 'ascuas',
         x: p.heroe.x + 1,
@@ -580,7 +582,7 @@ const CARTAS: Carta[] = [
       tiembla: entre(u, 0.4, 0.6) ? 3 : 0,
     }),
     fx: (p, u) => {
-      // La bola: un nudo de ascuas que cruza, con su estela de fuego.
+      // La bola: maciza, con las ascuas de contorno y su estela de fuego.
       const x = (t: number) =>
         p.heroe.x + 10 + (p.enemigo.x - 16 - p.heroe.x) * tramo(t, 0.05, 0.4);
       const y = (t: number) => pecho(p.heroe) - 4 - Math.sin(tramo(t, 0.05, 0.4) * Math.PI) * 6;
@@ -588,8 +590,9 @@ const CARTAS: Carta[] = [
       return [
         ...(vuela
           ? [
-              { k: 'ascuas' as const, x: x(u), y: y(u), w: 5, t: u * 3, f: 1, seed: 7 },
               { k: 'estela' as const, pts: rastro(u, x, y), color: 'naranja' as const },
+              { k: 'ascuas' as const, x: x(u), y: y(u), w: 5, t: u * 3, f: 1, seed: 7 },
+              { k: 'bola' as const, x: x(u), y: y(u), r: 3.5, t: u * 2, dir: 1 },
             ]
           : []),
         {

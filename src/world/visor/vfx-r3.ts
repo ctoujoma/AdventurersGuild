@@ -111,7 +111,12 @@ export type FxR3 =
   /** El círculo de quien conjura, cura o invoca: runas del color que giran a sus pies. */
   | { k: 'circulo'; x: number; floor: number; r: number; color: ColorR3; a: number; t: number }
   /** El cuchillo que vuela (interrumpir), de `x0` a `x1`. */
-  | { k: 'daga'; x0: number; x1: number; y: number; a: number };
+  | { k: 'daga'; x0: number; x1: number; y: number; a: number }
+  /**
+   * Una bola de fuego en (`x`, `y`) de radio `r`: núcleo macizo (blanco y amarillo), naranja y el
+   * borde rojo, que tiembla como una llama (`t` en s; `dir`, hacia dónde va: la cola, detrás).
+   */
+  | { k: 'bola'; x: number; y: number; r: number; t: number; dir: number };
 
 const KINDS = new Set([
   'firma',
@@ -129,6 +134,7 @@ const KINDS = new Set([
   'onda',
   'circulo',
   'daga',
+  'bola',
 ]);
 export const isR3 = (f: { k: string }): f is FxR3 => KINDS.has(f.k);
 
@@ -190,6 +196,7 @@ export function drawR3Glow(b: PixelBuffer, fx: readonly FxR3[], l: Luz): void {
     else if (f.k === 'muro') muro(b, f);
     else if (f.k === 'columna') columna(b, f);
     else if (f.k === 'daga') daga(b, f);
+    else if (f.k === 'bola') bola(b, f);
   }
 }
 
@@ -753,4 +760,29 @@ function daga(b: PixelBuffer, f: Extract<FxR3, { k: 'daga' }>): void {
     dot(b, x + Math.cos(an) * d, f.y + Math.sin(an) * d, d === 2 ? WHITE : d < 0 ? SHADE : STEEL);
   // Rastro.
   for (const d of [5, 8]) if ((d + Math.floor(f.a * 16)) % 2 === 0) dot(b, x - dir * d, f.y, SHADE);
+}
+
+/**
+ * La bola de fuego: un disco macizo por capas (blanco en el centro, amarillo, naranja y el borde
+ * rojo), con el borde que se mueve como una llama y una cola corta detrás.
+ */
+function bola(b: PixelBuffer, f: Extract<FxR3, { k: 'bola' }>): void {
+  const BLANCO = WHITE;
+  const capas = [BLANCO, LEMON, GOLD, col('#f77622'), col('#e43b44')];
+  const R = f.r + 1.5;
+  for (let dy = -Math.ceil(R) - 1; dy <= Math.ceil(R) + 1; dy++)
+    for (let dx = -Math.ceil(R) - 4; dx <= Math.ceil(R) + 1; dx++) {
+      // Detrás (contra `dir`) el borde se estira: la cola.
+      const atras = dx * f.dir < 0 ? -dx * f.dir : 0;
+      const ex = dx / (1 + Math.min(1.2, atras / (R * 1.5)));
+      // El borde tiembla: un poco de ruido que cambia con el tiempo y el ángulo.
+      const an = Math.atan2(dy, dx);
+      const ruido = 0.9 * Math.sin(an * 5 + f.t * 23) * Math.sin(an * 3 - f.t * 17);
+      const d = Math.sqrt(ex * ex + dy * dy) - ruido;
+      if (d > R) continue;
+      const k = Math.min(capas.length - 1, Math.max(0, Math.floor((d / R) * capas.length)));
+      // La capa de fuera, tramada: no es un círculo de lata.
+      if (k === capas.length - 1 && bayer(f.x + dx, f.y + dy) < 0.35) continue;
+      dot(b, f.x + dx, f.y + dy, capas[k]!);
+    }
 }

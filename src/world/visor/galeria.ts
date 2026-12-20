@@ -609,6 +609,48 @@ export const GALERIA: readonly EfectoGaleria[] = [
   { id: 'granizo', color: 'azul', dur: 2.6, de: 'enemigo', make: mov('barrido', 'granizo') },
   { id: 'barrido', color: 'azul', dur: 1.8, de: 'enemigo', make: mov('barrido') },
   {
+    // La bola de fuego del mago (R3c, paso 3): maciza, cruza y revienta en ceniza y brasas.
+    id: 'bola_fuego',
+    color: 'azul',
+    dur: 2,
+    de: 'heroe',
+    cls: 'mago',
+    actores: (s) => ({
+      heroe: entre(s, 0, 0.6) ? { pose: 'up' } : entre(s, 0.6, 0.9) ? { pose: 'strike' } : {},
+      enemigo: entre(s, 1, 1.5) ? { foe: 'hurt', dx: 6 } : {},
+      tiembla: entre(s, 1, 1.2) ? 3 : 0,
+    }),
+    make: (p, s) => {
+      const u = tramo(s, 0.65, 1);
+      const x = p.heroe.x + 10 + (p.enemigo.x - 16 - p.heroe.x) * u;
+      const y = pecho(p.heroe) - 4 - Math.sin(u * Math.PI) * 6;
+      const out: Fx[] = [];
+      if (s < 0.65)
+        out.push({
+          k: 'bola',
+          x: p.heroe.x + 1,
+          y: cabeza(p.heroe) - 12,
+          r: 0.5 + (s / 0.65) * 3,
+          t: s,
+          dir: 0,
+        });
+      else if (s < 1) out.push({ k: 'bola', x, y, r: 3.5, t: s, dir: 1 });
+      out.push(
+        {
+          k: 'golpe',
+          x: p.enemigo.x - 4,
+          y: pecho(p.enemigo),
+          color: 'naranja',
+          a: at(s, 1, 0.5),
+          big: true,
+          seed: 2,
+        },
+        { k: 'ceniza', x: p.enemigo.x, floor: p.floor, w: 30, a: at(s, 1, 0.9), seed: 4 },
+      );
+      return out;
+    },
+  },
+  {
     // Un muro de escudos delante del grupo; la ola de frío rompe contra él.
     id: 'muro',
     color: 'azul',
