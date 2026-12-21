@@ -44,6 +44,7 @@ import {
   TACTICAS,
   claseDe,
   claseDeAtaque,
+  type Apunta,
   type AtaqueId,
   type RespuestaId,
   type Tactica,
@@ -97,7 +98,7 @@ export const REMATA = 1.5;
 export const DEF_SCALE = 20;
 export const MISS = 0.05;
 /** Lo que cura «Curar» (parte de la vida entera de quien la recibe, por la Mente de quien cura). */
-export const HEAL = 0.3;
+export const HEAL = ATAQUES.curar.cura!;
 
 /** Los ataques de los héroes (`core/clases.ts`; desde T4.5, tres por clase). */
 export type AbilityId = AtaqueId;
@@ -1574,9 +1575,10 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
 
   /** A quién va un especial (para el visor): el más tocado de los suyos (Curar, Barrera) o `to`. */
   private aQuien(u: U, id: AbilityId, to: U | undefined): U | undefined {
-    if (id === 'curar' || id === 'barrera')
-      return [...this.alliesOf(u)].sort((a, b) => a.hp / a.max - b.hp / b.max)[0];
-    if (id === 'cuchillo') return this.atras(u) ?? to;
+    const a = ATAQUES[id].a;
+    if (a === 'suyo_bajo')
+      return [...this.alliesOf(u)].sort((x, y) => x.hp / x.max - y.hp / y.max)[0];
+    if (a === 'atras') return this.atras(u) ?? to;
     return to;
   }
 
@@ -1614,146 +1616,72 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     }
   }
 
+  /**
+   * El catálogo común (4d): junta las piezas del especial (`ATAQUES`). Por cada uno al que va:
+   * corta, pega (las veces que toque, si sigue en pie) y deja lo suyo (aturdido, marca, veneno…).
+   */
   private efectoDe(u: U, id: AbilityId, to: U | undefined): void {
+    const k = ATAQUES[id];
     // La Mente (desde la v2) da más peso a habilidades y curas.
     const mind = u.mind ?? 1;
-    if (id === 'provocar') u.taunt = 6;
-    else if (id === 'punalada' && to) {
-      // Remata al que está tocado y corta lo que se corta (T3.2).
-      const low = this.rules >= 2 && u.response && to.hp < to.max * REMATA_BAJO ? REMATA : 1;
-      if (u.response) this.strikeBack(u, to, 'punalada');
-      this.hit(u, to, u.atk * 3 * mind * low, false);
-    } else if (id === 'andanada' && to) {
-      this.hit(u, to, u.atk * 1.1 * mind, false);
-      if (alive(to)) this.hit(u, to, u.atk * 1.1 * mind, false);
-    } else if (id === 'bola')
-      for (const f of this.foesOf(u)) {
-        if (u.response) this.strikeBack(u, f, 'bola');
-        this.hit(u, f, u.atk * 1.4 * mind, false);
+    if (k.provoca) u.taunt = k.provoca;
+    for (const f of this.blancos(u, k.a, to)) {
+      if (k.cura) {
+        const amount = Math.round((f.max * k.cura * mind * (u.care ?? 1)) / this.vida);
+        const dealt = Math.min(f.max - f.hp, amount);
+        f.hp = Math.min(f.max, f.hp + amount);
+        this.emit({ kind: 'heal', from: u.id, to: f.id, amount, dealt });
       }
-    else if (id === 'curar') {
-      const low = this.alliesOf(u).sort((a, b) => a.hp / a.max - b.hp / b.max)[0];
-      if (low) {
-        const amount = Math.round((low.max * HEAL * mind * (u.care ?? 1)) / this.vida);
-        const dealt = Math.min(low.max - low.hp, amount);
-        low.hp = Math.min(low.max, low.hp + amount);
-        this.emit({ kind: 'heal', from: u.id, to: low.id, amount, dealt });
+      if (k.barrera) {
+        f.barrier = Math.round((f.max * k.barrera * mind) / this.vida);
+        f.barrierLeft = k.lasts ?? 6;
       }
-    } else this.newSkill(u, id, to);
+      if (u.side === f.side) continue;
+      // Remata al que está tocado (T3.2; se mira antes de cortar y pegar).
+      const low = k.remata && this.rules >= 2 && u.response && f.hp < f.max * REMATA_BAJO;
+      if (k.corta && u.response) this.strikeBack(u, f, id as 'punalada' | 'bola');
+      if (k.golpe) {
+        const golpe = u.atk * k.golpe * mind * (low ? REMATA : 1);
+        for (let i = 0; i < (k.veces ?? 1) && alive(f); i++) this.hit(u, f, golpe, false);
+      }
+      if (!alive(f)) continue;
+      if (k.stun) {
+        // Aturdido: ni pega ni avanza lo suyo (su intención espera).
+        f.stun = Math.max(f.stun ?? 0, k.stun);
+        if (k.congela) f.frozen = true;
+      }
+      if (k.marca) {
+        f.marked = RESPUESTA.markFor;
+        this.emit({ kind: 'mark', from: u.id, to: f.id });
+      }
+      if (k.deja)
+        f[k.deja] = { dmg: u.atk * (k.dot ?? 0) * mind, left: k.lasts ?? 6, from: u.id, acc: 0 };
+      if (k.ciega && foeDef(f.foe)?.kin === 'muerto') f.blind = Math.max(f.blind ?? 0, k.ciega);
+      if (k.deslumbra) f.dazzle = Math.max(f.dazzle ?? 0, k.lasts ?? 0);
+    }
   }
 
-  /** Los ataques de T4.5 (`ATAQUES` en `core/clases.ts`), con lo que el motor ya tenía. */
-  private newSkill(u: U, id: AbilityId, to: U | undefined): void {
-    const k = ATAQUES[id];
-    const mind = u.mind ?? 1;
-    const golpe = u.atk * (k.power ?? 1) * mind;
-    /** Lo que quita poco a poco (veneno, sangre, fuego): `dot` veces su golpe en `lasts` s. */
-    const dot = (): Dot => ({
-      dmg: u.atk * (k.dot ?? 0) * mind,
-      left: k.lasts ?? 6,
-      from: u.id,
-      acc: 0,
-    });
-    const stun = (f: U) => {
-      // Aturdido: ni pega ni avanza lo suyo (su intención espera).
-      if (k.stun && alive(f)) f.stun = Math.max(f.stun ?? 0, k.stun);
-    };
-    switch (id) {
-      case 'escudazo':
-      case 'castigo':
-      case 'trampa':
-        if (!to) return;
-        this.hit(u, to, golpe, false);
-        stun(to);
-        return;
-      case 'golpe_bajo':
-        if (!to) return;
-        this.hit(u, to, golpe, false);
-        if (alive(to)) {
-          to.marked = RESPUESTA.markFor;
-          this.emit({ kind: 'mark', from: u.id, to: to.id });
-        }
-        return;
-      case 'hoja_veneno':
-        if (!to) return;
-        this.hit(u, to, golpe, false);
-        if (alive(to))
-          to.poison = { dmg: u.atk * 1.5 * mind, left: k.lasts ?? 6, from: u.id, acc: 0 };
-        return;
-      case 'rayo':
-        if (to) this.hit(u, to, golpe, false);
-        return;
-      case 'tajo':
-        for (const f of this.reach(u, this.foesOf(u), 'golpe')) this.hit(u, f, golpe, false);
-        return;
-      case 'lluvia':
-        for (const f of this.foesOf(u)) this.hit(u, f, golpe, false);
-        return;
-      case 'barrera': {
-        const low = this.alliesOf(u).sort((a, b) => a.hp / a.max - b.hp / b.max)[0];
-        if (!low) return;
-        low.barrier = Math.round((low.max * (k.power ?? 0) * mind) / this.vida);
-        low.barrierLeft = k.lasts ?? 6;
-        return;
-      }
-      case 'bendicion':
-        for (const a of this.alliesOf(u)) {
-          const amount = Math.round((a.max * (k.power ?? 0) * mind * (u.care ?? 1)) / this.vida);
-          const dealt = Math.min(a.max - a.hp, amount);
-          a.hp = Math.min(a.max, a.hp + amount);
-          this.emit({ kind: 'heal', from: u.id, to: a.id, amount, dealt });
-        }
-        return;
-      // Los de 4b (solo en el Campo, `NUEVOS`).
-      case 'golpe_brutal':
-      case 'disparo_apuntado':
-        if (to) this.hit(u, to, golpe, false);
-        return;
-      case 'cuchillo': {
+  /** A quiénes va un especial (`Apunta` en `core/clases.ts`). */
+  private blancos(u: U, a: Apunta, to: U | undefined): U[] {
+    switch (a) {
+      case 'uno':
+        return to ? [to] : [];
+      case 'todos':
+        return this.foesOf(u);
+      case 'alcance':
+        return this.reach(u, this.foesOf(u), 'golpe');
+      case 'atras': {
         const f = this.atras(u) ?? to;
-        if (f) this.hit(u, f, golpe, false);
-        return;
+        return f ? [f] : [];
       }
-      case 'desgarro':
-      case 'flecha_fuego':
-        if (!to) return;
-        this.hit(u, to, golpe, false);
-        if (alive(to)) to[id === 'desgarro' ? 'bleed' : 'burn'] = dot();
-        return;
-      case 'plaga':
-        for (const f of this.foesOf(u)) f.poison = dot();
-        return;
-      case 'escarcha':
-        if (!to) return;
-        this.hit(u, to, golpe, false);
-        if (alive(to)) {
-          stun(to);
-          to.frozen = true;
-        }
-        return;
-      case 'lanza_luz':
-        if (!to) return;
-        this.hit(u, to, golpe, false);
-        if (alive(to) && foeDef(to.foe)?.kin === 'muerto')
-          to.blind = Math.max(to.blind ?? 0, k.ciega ?? 0);
-        return;
-      case 'luz_sagrada':
-        for (const f of this.foesOf(u)) {
-          this.hit(u, f, golpe, false);
-          if (alive(f)) f.dazzle = Math.max(f.dazzle ?? 0, k.lasts ?? 0);
-        }
-        return;
-      case 'atadura':
-        if (to) stun(to);
-        return;
-      case 'grito':
-        if (to) {
-          to.marked = RESPUESTA.markFor;
-          this.emit({ kind: 'mark', from: u.id, to: to.id });
-        }
-        return;
-      default:
-        return;
+      case 'suyo_bajo': {
+        const low = this.alliesOf(u).sort((x, y) => x.hp / x.max - y.hp / y.max)[0];
+        return low ? [low] : [];
+      }
+      case 'suyos':
+        return this.alliesOf(u);
+      case 'yo':
+        return [];
     }
   }
 

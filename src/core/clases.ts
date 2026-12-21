@@ -217,63 +217,49 @@ export const nuevasDe = (cls: ClassId): RespuestaId[] =>
   (Object.keys(NUEVAS) as RespuestaId[]).filter((r) => NUEVAS[r] === cls);
 
 /**
- * Los ataques: su recarga (s) y lo que hacen (perillas; las de salida, como siempre en
- * `core/fight.ts`). Las veces son de su golpe (por la Mente).
+ * Los ataques (los especiales de los héroes): desde 4d, el **catálogo común**. Cada uno se describe
+ * por piezas (`AtaqueDef`) y el motor las junta (`efectoDe` en `core/fight.ts`): así, uno nuevo es
+ * casi siempre solo datos, textos y arte. Los golpes son veces su golpe (por la Mente).
  *
- * - `escudazo`: golpe ×1,5 a su blanco y lo aturde `stun` s.
- * - `tajo`: golpe ×0,9 a todos los que alcanza su cuerpo a cuerpo (la primera línea).
- * - `hoja_veneno`: golpe ×1 y lo envenena (×1,5 de su golpe en `lasts` s, sin defensa).
- * - `golpe_bajo`: golpe ×2 y lo marca (recibe más, como el Tiro certero).
- * - `rayo`: golpe ×2,6 a uno.
- * - `barrera`: al más tocado de los suyos, una barrera de esta parte de su vida (`lasts` s).
- * - `bendicion`: cura a todos los suyos esta parte de su vida.
- * - `castigo`: golpe ×2 y lo aturde.
- * - `lluvia`: golpe ×0,8 a todos los que tiene delante.
- * - `trampa`: golpe ×0,8 y lo aturde `stun` s.
- *
- * Los de 4b (solo en el Campo, `NUEVOS`):
- *
- * - `golpe_brutal`: golpe ×3,2 a su blanco.
- * - `desgarro`: golpe ×1 y sangra (`dot` en `lasts` s); mientras está fuera de su línea, el doble.
- * - `cuchillo`: golpe ×1,6 al de más atrás (llega a cualquier línea).
- * - `plaga`: veneno a todos los que tiene delante (`dot` en `lasts` s), sin golpe.
- * - `escarcha`: golpe ×0,6 y congelado `stun` s (un crítico o un especial lo rompen antes).
- * - `lanza_luz`: golpe ×2 a uno, a cualquier línea; a los no muertos los ciega `ciega` s (no pegan).
- * - `luz_sagrada`: golpe ×0,5 a todos y fallan más (`DESLUMBRA`) `lasts` s.
- * - `atadura`: sin golpe, inmoviliza `stun` s (también a los jefes).
- * - `disparo_apuntado`: golpe ×2,4 a uno, a cualquier línea, sin fallo.
- * - `flecha_fuego`: golpe ×1 y quema (`dot` en `lasts` s).
- * - `grito`: lo marca (recibe más, como el Golpe bajo), sin golpe.
+ * Las cifras de 4b (aprobadas el 21 de diciembre) y las de antes se calibran en R3b.
  */
 export const ATAQUES: Readonly<Record<AtaqueId, AtaqueDef>> = {
-  provocar: { every: 12, aviso: 'rapido' },
-  punalada: { every: 10, aviso: 'rapido' },
-  bola: { every: 14, aviso: 'lento' },
-  curar: { every: 12, aviso: 'medio' },
-  // La Andanada no está en el pool: sin aviso, como siempre, hasta los árboles (4b, pregunta 5).
-  andanada: { every: 10 },
-  escudazo: { every: 12, power: 1.5, stun: 1.5, aviso: 'rapido' },
-  tajo: { every: 14, power: 0.9, aviso: 'medio' },
-  hoja_veneno: { every: 12, power: 1, lasts: 6, aviso: 'rapido' },
-  golpe_bajo: { every: 12, power: 2, aviso: 'rapido' },
-  rayo: { every: 12, power: 2.6, aviso: 'rapido' },
-  barrera: { every: 16, power: 0.25, lasts: 6, aviso: 'medio' },
-  bendicion: { every: 16, power: 0.12, aviso: 'lento' },
-  castigo: { every: 12, power: 2, stun: 1.5, aviso: 'medio' },
-  lluvia: { every: 14, power: 0.8, aviso: 'lento' },
-  trampa: { every: 12, power: 0.8, stun: 2.5, aviso: 'medio' },
-  // R3, parte 4b (cifras aprobadas el 21 de diciembre; se calibran en R3b).
-  golpe_brutal: { every: 14, power: 3.2, aviso: 'lento' },
-  desgarro: { every: 12, power: 1, dot: 2, lasts: 6, aviso: 'medio' },
-  cuchillo: { every: 10, power: 1.6, aviso: 'rapido' },
-  plaga: { every: 16, dot: 1, lasts: 6, aviso: 'lento' },
-  escarcha: { every: 14, power: 0.6, stun: 3, aviso: 'medio' },
-  lanza_luz: { every: 12, power: 2, ciega: 1.5, aviso: 'medio' },
-  luz_sagrada: { every: 14, power: 0.5, lasts: 5, aviso: 'medio' },
-  atadura: { every: 18, stun: 5, aviso: 'lento' },
-  disparo_apuntado: { every: 12, power: 2.4, aviso: 'medio' },
-  flecha_fuego: { every: 12, power: 1, dot: 1.5, lasts: 5, aviso: 'medio' },
-  grito: { every: 14, aviso: 'rapido' },
+  provocar: { every: 12, aviso: 'rapido', a: 'yo', provoca: 6 },
+  punalada: { every: 10, aviso: 'rapido', a: 'uno', golpe: 3, remata: true, corta: true },
+  bola: { every: 14, aviso: 'lento', a: 'todos', golpe: 1.4, corta: true },
+  curar: { every: 12, aviso: 'medio', a: 'suyo_bajo', cura: 0.3 },
+  // La Andanada no está en el pool: sin aviso, como siempre (deja sitio al Disparo apuntado).
+  andanada: { every: 10, a: 'uno', golpe: 1.1, veces: 2 },
+  escudazo: { every: 12, aviso: 'rapido', a: 'uno', golpe: 1.5, stun: 1.5 },
+  tajo: { every: 14, aviso: 'medio', a: 'alcance', golpe: 0.9 },
+  hoja_veneno: {
+    every: 12,
+    aviso: 'rapido',
+    a: 'uno',
+    golpe: 1,
+    deja: 'poison',
+    dot: 1.5,
+    lasts: 6,
+  },
+  golpe_bajo: { every: 12, aviso: 'rapido', a: 'uno', golpe: 2, marca: true },
+  rayo: { every: 12, aviso: 'rapido', a: 'uno', golpe: 2.6 },
+  barrera: { every: 16, aviso: 'medio', a: 'suyo_bajo', barrera: 0.25, lasts: 6 },
+  bendicion: { every: 16, aviso: 'lento', a: 'suyos', cura: 0.12 },
+  castigo: { every: 12, aviso: 'medio', a: 'uno', golpe: 2, stun: 1.5 },
+  lluvia: { every: 14, aviso: 'lento', a: 'todos', golpe: 0.8 },
+  trampa: { every: 12, aviso: 'medio', a: 'uno', golpe: 0.8, stun: 2.5 },
+  // R3, parte 4b.
+  golpe_brutal: { every: 14, aviso: 'lento', a: 'uno', golpe: 3.2 },
+  desgarro: { every: 12, aviso: 'medio', a: 'uno', golpe: 1, deja: 'bleed', dot: 2, lasts: 6 },
+  cuchillo: { every: 10, aviso: 'rapido', a: 'atras', golpe: 1.6 },
+  plaga: { every: 16, aviso: 'lento', a: 'todos', deja: 'poison', dot: 1, lasts: 6 },
+  escarcha: { every: 14, aviso: 'medio', a: 'uno', golpe: 0.6, stun: 3, congela: true },
+  lanza_luz: { every: 12, aviso: 'medio', a: 'uno', golpe: 2, ciega: 1.5 },
+  luz_sagrada: { every: 14, aviso: 'medio', a: 'todos', golpe: 0.5, deslumbra: true, lasts: 5 },
+  atadura: { every: 18, aviso: 'lento', a: 'uno', stun: 5 },
+  disparo_apuntado: { every: 12, aviso: 'medio', a: 'uno', golpe: 2.4 },
+  flecha_fuego: { every: 12, aviso: 'medio', a: 'uno', golpe: 1, deja: 'burn', dot: 1.5, lasts: 5 },
+  grito: { every: 14, aviso: 'rapido', a: 'uno', marca: true },
 };
 
 /**
@@ -309,18 +295,45 @@ export const AVISO = { rapido: 1.5, medio: 2.2, lento: 3 } as const;
 export const DESLUMBRA = 0.25;
 export type Aviso = keyof typeof AVISO;
 
-/** Las cifras de un ataque (ver arriba). */
+/**
+ * A quién va un especial: `uno`, su blanco; `todos`, los que tiene delante; `alcance`, los que
+ * alcanza su cuerpo a cuerpo (la primera línea); `atras`, el de más atrás; `suyo_bajo`, el más
+ * tocado de los suyos; `suyos`, todos los suyos; `yo`, él mismo.
+ */
+export type Apunta = 'uno' | 'todos' | 'alcance' | 'atras' | 'suyo_bajo' | 'suyos' | 'yo';
+
+/** Las piezas de un especial (catálogo común, 4d). */
 export interface AtaqueDef {
   every: number;
-  power?: number;
-  stun?: number;
-  lasts?: number;
-  /** Lo que quita en `lasts` s, sin defensa (veces su golpe): veneno, sangre o fuego. */
-  dot?: number;
-  /** Segundos que deja ciegos (sin pegar) a los no muertos (la Lanza de luz). */
-  ciega?: number;
   /** Su aviso (sin él, sale al momento). */
   aviso?: Aviso;
+  a: Apunta;
+  /** Veces su golpe (por la Mente) a cada uno, y cuántas veces seguidas (si sigue en pie). */
+  golpe?: number;
+  veces?: number;
+  /** Aturde estos s; con `congela`, congelado (un crítico o un especial lo rompen antes). */
+  stun?: number;
+  congela?: true;
+  /** Lo que deja: veneno, sangre o fuego, `dot` veces su golpe en `lasts` s, sin defensa. */
+  deja?: 'poison' | 'bleed' | 'burn';
+  dot?: number;
+  /** Lo que dura lo que deja (y la barrera y el deslumbrado). */
+  lasts?: number;
+  /** Lo marca: recibe más (como el Tiro certero). */
+  marca?: true;
+  /** Segundos que deja ciegos (sin pegar) a los no muertos (la Lanza de luz). */
+  ciega?: number;
+  /** Deslumbra (fallan más, `DESLUMBRA`) `lasts` s. */
+  deslumbra?: true;
+  /** Cura esta parte de su vida (por la Mente y la pasiva Cura). */
+  cura?: number;
+  /** Una barrera de esta parte de su vida (por la Mente) durante `lasts` s. */
+  barrera?: number;
+  /** Atrae los golpes estos s (y se defiende más). */
+  provoca?: number;
+  /** Remata (×`REMATA` al que está bajo `REMATA_BAJO`) y corta lo que se corta (T3.2). */
+  remata?: true;
+  corta?: true;
 }
 
 /**
