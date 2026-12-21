@@ -412,7 +412,32 @@ Por tramos, un PR cada uno, todo tras Beta:
   Barrera), Escudazo o Embestida y los héroes de ahora. (2) Iconos de quién en el recuadro.
   (3) Auto con el abanico (50 % + Destreza hasta +20 + Alerta +15, tope 85 %) y su efecto en el
   balance. (4) La flecha al arrastrar, la marca, un color por héroe y el tapado. (5) El asalto avisa
-  como la pelea. (6) Orden en cuatro PR. Esperando respuestas.
+  como la pelea. (6) Orden en cuatro PR.
+  **Respuestas (21 dic):** «vale» a casi todo. Cambios y notas:
+  - **Sin parche hasta la sala:** hasta que exista la sala del árbol, cada héroe lleva solo el nodo
+    inicial de su clase (pasiva, especial y reacción de salida). Nada se abre por nivel mientras tanto.
+  - **Rama:** sin marcar; el usuario propone elegirla al nivel 5 (muchos héroes se contratan al 3 o
+    al 4). Dudas: a qué niveles pasa cada cosa y cómo se elige cada habilidad.
+  - **Dónde:** vale, provisional; le preocupa llenar la ficha: ¿panel aparte, con su ventana, para
+    elegir qué llevar del árbol?
+  - **Más variedad:** pregunta si hacer ramas con más habilidades, cómo quedaría y si el sistema
+    está preparado.
+  - **Escudazo:** vale, pero ¿qué pasa sin escudo? Queda raro.
+  - **Especiales cargados:** vale; un recurso más para dar variedad a los especiales.
+  - **Iconos:** vale; dicen también cómo se elige el blanco de la reacción.
+  - **Auto:** vale. **Hacia el final de R3, revisar con el usuario si satisface cómo responde Auto**
+    (ajustar tras probar).
+  - **La marca:** no se queda (todo se llenaría de marcas). Se ve el blanco de un héroe al
+    elegirlo. Se mantiene la cámara lenta al elegir un héroe en las peleas sin conexión.
+  - **Asalto:** vale; además, **separar a los enemigos** entre ellos (salen apilados y no se ve
+    cuántos hay ni qué hace cada uno).
+  - **Orden:** vale; pregunta cuándo viene la sala de las ramas.
+  - **Segunda vuelta** (dudas de arriba): `tools/r3-4d2.html`
+    (https://claude.ai/artifact/5bEq5EpE4zrXqTPqgrMh7v). Cinco puntos: niveles (1 inicial, 5 rama y
+    sus dos primeros, 8, 10 mejora, 12, 15 segunda ranura y su nodo), panel «Habilidades» aparte,
+    ramas más grandes (primero el sistema: árbol como datos y catálogo común; meta 4+4 por rama),
+    Embestida que no pide escudo (con escudo aturde más) y la sala justo después del árbol (4d-2).
+    Esperando respuestas.
 
 ## Pendientes fuera de R1–R4 (no perder)
 
