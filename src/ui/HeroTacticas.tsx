@@ -13,7 +13,6 @@ import {
   RESPUESTAS,
   condicionDeSerie,
   kitDe,
-  levanta,
   mismasReglas,
   reglasDeSerie,
   tacticasDe,
@@ -77,7 +76,6 @@ function opciones(
   const out: { v: string; label: string }[] = [];
   for (const c of CONDICIONES) {
     if (!c.usa.includes(usa)) continue;
-    if (c.si === 'caido' && !levanta(kit.respuesta)) continue;
     if (c.si === 'intencion') {
       const movs = paraQue(usa, kit);
       if (!movs.length) continue;
@@ -200,9 +198,7 @@ export function HeroTacticas({ hero: h, onKit }: Props) {
           const abierto = nivel <= h.lvl;
           const lleva = id === puesto;
           const fam =
-            kind === 'respuesta'
-              ? RESPUESTAS[id as RespuestaId].paran[0]
-              : ATK_FAMILY[id as AtaqueId];
+            kind === 'respuesta' ? RESPUESTAS[id as RespuestaId].color : ATK_FAMILY[id as AtaqueId];
           const color = fam ? FAMILY_HEX[fam] : '#feae34';
           const icon = kind === 'ataque' ? ATK_ICON[id as AtaqueId] : RESP_ICON[id as RespuestaId];
           const name =
@@ -232,7 +228,7 @@ export function HeroTacticas({ hero: h, onKit }: Props) {
                   : abierto
                     ? kind === 'respuesta'
                       ? t('ficha.tacticas.para', {
-                          familias: fams(RESPUESTAS[id as RespuestaId].paran),
+                          familias: fams([RESPUESTAS[id as RespuestaId].color]),
                         })
                       : t('ficha.tacticas.elegir')
                     : t('ficha.tacticas.abre', { n: nivel })}
@@ -265,7 +261,7 @@ export function HeroTacticas({ hero: h, onKit }: Props) {
 
       <h4 class="ficha-sec">{t('ficha.tacticas.respuesta_titulo')}</h4>
       {tarjetas('respuesta')}
-      <p class="htac-desc" style={{ '--c': FAMILY_HEX[resp.paran[0]!] }}>
+      <p class="htac-desc" style={{ '--c': FAMILY_HEX[resp.color] }}>
         <b>{t(`peleas.respuestas.${kit.respuesta}.nombre`)}</b> ·{' '}
         {t(`peleas.respuestas.${kit.respuesta}.texto`)}
       </p>

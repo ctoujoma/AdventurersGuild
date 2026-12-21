@@ -17,6 +17,7 @@ import {
   STEP,
   alive,
   overOf,
+  type AbilityId,
   type FightEvent,
   type FightOrder,
   type OrderInput,
@@ -24,6 +25,7 @@ import {
   type Unit,
 } from './fight';
 import { heroUnit } from './ficha';
+import { ATAQUES, AVISO } from './clases';
 import {
   CARGA,
   CORRE,
@@ -392,12 +394,24 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
       STEP / RITMO,
     );
     this.vida = VIDA;
+    this.ritmo = RITMO;
     this.filas = this.units.some((u) => u.row !== undefined);
     for (const u of this.units) u.target = this.defaultTarget(u);
   }
 
   get t(): number {
     return this.step * STEP;
+  }
+
+  /** Desde 4b (R3): los especiales de los héroes avisan (lo de su carta, `ATAQUES`). */
+  protected override avisoDe(id: AbilityId): number {
+    const a = ATAQUES[id].aviso;
+    return a ? AVISO[a] : 0;
+  }
+
+  /** De camino (ha salido de su línea y aún no ha llegado ni vuelto): el Desgarro sangra el doble. */
+  protected override fuera(u: Unit): boolean {
+    return (u.away ?? 0) > 0 && u.away !== Infinity;
   }
 
   heroes(): Unit[] {

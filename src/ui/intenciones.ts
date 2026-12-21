@@ -14,8 +14,9 @@ import {
   type FightEvent,
   type FightUnit,
   type HeroChoices,
+  strikes,
 } from '../core/fight';
-import { MOVES, type MoveFamily } from '../core/movimientos';
+import type { MoveFamily } from '../core/movimientos';
 import { phaseMarks } from '../data/enemigos';
 import { t } from '../textos';
 
@@ -86,18 +87,17 @@ export function actsOf(
   if (a && u.ability) {
     const id = u.ability as AtaqueId;
     const fam = u.response ? ATK_FAMILY[id] : undefined;
-    // El ataque que también responde: la Puñalada contra lo que se corta; la Bola, la barrera.
-    const hits = fam
-      ? foes.filter(
-          (f) =>
-            alive(f) &&
-            a.to.includes(f.id) &&
-            ((f.intent &&
-              (MOVES[f.intent.move].corta.includes(id as 'punalada') ||
-                MOVES[f.intent.move].rompe.includes(id as 'bola'))) ||
-              (id === 'bola' && (f.barrier ?? 0) > 0)),
-        )
-      : [];
+    // El ataque que también para (4c): la Puñalada, lo amarillo; la Bola, la barrera.
+    const by = id === 'punalada' || id === 'bola' ? id : undefined;
+    const hits =
+      fam && by
+        ? foes.filter(
+            (f) =>
+              alive(f) &&
+              a.to.includes(f.id) &&
+              ((f.intent && strikes(by, f.intent.move)) || (by === 'bola' && (f.barrier ?? 0) > 0)),
+          )
+        : [];
     const left = u.charge ?? 0;
     out.push({
       kind: 'ataque',
@@ -119,7 +119,7 @@ export function actsOf(
   }
   const r = ch.respuesta;
   if (r) {
-    const fam = RESPUESTAS[r.id].paran[0]!;
+    const fam = RESPUESTAS[r.id].color;
     const left = u.rcharge ?? 0;
     out.push({
       kind: 'respuesta',

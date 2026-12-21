@@ -13708,6 +13708,22 @@ div.item-count {
     0 0 0 2px var(--c),
     0 0 14px var(--c);
 }
+/* La reacción con un aviso de su color (4c): late mientras dura la ventana. */
+.tc-act.is-resp.is-now {
+  animation: tc-late 0.6s steps(3) infinite alternate;
+}
+@keyframes tc-late {
+  to {
+    box-shadow:
+      0 0 0 4px var(--c),
+      0 0 20px var(--c);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tc-act.is-resp.is-now {
+    animation: none;
+  }
+}
 .tc-act.is-off {
   opacity: 0.45;
 }

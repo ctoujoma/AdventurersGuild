@@ -11,7 +11,7 @@ import { PixIcon } from './PixIcon';
 
 export function HeroKit({ hero: h }: { hero: Hero }) {
   const kit = kitDe(h.cls, h.lvl, h.kit);
-  const paran = RESPUESTAS[kit.respuesta].paran;
+  const paran = [RESPUESTAS[kit.respuesta].color];
   const rc = FAMILY_HEX[paran[0]!];
   const af = ATK_FAMILY[kit.ataque];
   const ac = af ? FAMILY_HEX[af] : '#feae34';

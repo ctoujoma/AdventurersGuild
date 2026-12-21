@@ -7,15 +7,15 @@
  * Se escriben con el enemigo a la derecha (`dir` 1) y en distancias de la escena (`Sitio`); con el
  * enemigo a la izquierda, `espejo` les da la vuelta.
  */
+import type { Aviso } from '../../core/clases';
 import type { ColorR3 } from './vfx-r3';
 import type { Actor, Actores, Puesto } from './galeria';
 import type { Fx } from './vfx';
 import type { Spr } from './vfx-util';
 import type { WeaponId } from '../weapons';
 
-/** Lo que dura el aviso (s de verdad; regla 6: entre 1,5 y 3). */
-export const AVISO = { rapido: 1.5, medio: 2.2, lento: 3 } as const;
-export type Aviso = keyof typeof AVISO;
+/** Lo que dura el aviso (s de verdad): el de `core/clases.ts`, el mismo que usa el motor. */
+export { AVISO, type Aviso } from '../../core/clases';
 
 /**
  * Dónde está todo antes de moverse: el héroe (`x0`) y lo que hay hasta su blanco (`dist`, px), con
@@ -47,6 +47,19 @@ export interface Gesto {
 
 /** Lo que dura la acción de un gesto. */
 export const duraDe = (g: Gesto): number => g.dura ?? 1.2;
+
+/** Su postura mientras avisa (`k`, de 0 a 1; sin la suya, agachado con el arma atrás). */
+export const posturaCarga = (g: Gesto, k: number): Actor =>
+  g.carga?.(k) ?? { pose: 'windup', dy: 1 };
+
+/** Lo que se ve mientras avisa: la firma a sus pies, el icono sobre la cabeza y lo suyo. */
+export function fxCarga(g: Gesto, p: Puesto, k: number, s: number): Fx[] {
+  return [
+    { k: 'firma', x: p.heroe.x, floor: p.floor, rx: 9, color: g.color, a: k * 0.98 },
+    { k: 'icono', x: p.heroe.x, y: cabeza(p.heroe) - 4, color: g.color, a: k * 0.98 },
+    ...(g.cargaFx?.(p, k, s) ?? []),
+  ];
+}
 
 /** Lo que separa a un héroe pegado de su enemigo (px). */
 const CONTACTO = 34;

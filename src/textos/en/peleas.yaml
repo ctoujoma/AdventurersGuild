@@ -44,6 +44,39 @@ habilidades:
   trampa:
     nombre: "Trap"
     texto: "A trap that leaves the enemy stunned for a good while."
+  golpe_brutal:
+    nombre: "Brutal blow"
+    texto: "Slowly charges a huge blow against its target."
+  desgarro:
+    nombre: "Rend"
+    texto: "A cut that makes it bleed; if the wounded one leaves its line, it bleeds twice as fast."
+  cuchillo:
+    nombre: "Throwing knife"
+    texto: "A knife at the one furthest back, whatever line it is in."
+  plaga:
+    nombre: "Toxic cloud"
+    texto: "A cloud that poisons every enemy."
+  escarcha:
+    nombre: "Frost"
+    texto: "Little damage, but it freezes it; a crit or a special breaks it."
+  lanza_luz:
+    nombre: "Spear of light"
+    texto: "A spear of light to any line; it also blinds the undead."
+  luz_sagrada:
+    nombre: "Holy light"
+    texto: "Light over every enemy: it barely hurts and they miss more for a while."
+  atadura:
+    nombre: "Holy binding"
+    texto: "No damage: holds it still for a good while, bosses too."
+  disparo_apuntado:
+    nombre: "Aimed shot"
+    texto: "A strong shot to any line that never misses."
+  flecha_fuego:
+    nombre: "Fire arrow"
+    texto: "An arrow that leaves its target burning."
+  grito:
+    nombre: "Hunting whistle"
+    texto: "Marks its target: the whole party hits it harder for a while."
 esbirro: "Minion"
 # El nombre de cada clase de esbirro (`MinionKind`), en la barra de la pelea (T3.4).
 esbirros:
@@ -67,16 +100,16 @@ movimientos:
     texto: "Rushes one of those at the back and hits hard."
   barrido:
     nombre: "Sweep"
-    texto: "A blow to everyone at once. The Arcane shield makes it small."
+    texto: "A blow to everyone at once. Blue: a blue reaction stops it."
   conjuro:
     nombre: "Spell"
-    texto: "A spell against one. It can be cut off before it is finished."
+    texto: "A spell against one. Orange: dodge or cover it like a shot."
   cura:
     nombre: "Heal"
-    texto: "Heals whichever of its own is worst off. It can be cut off before it is finished."
+    texto: "Heals whichever of its own is worst off. Yellow: interrupt it before it is finished."
   invocar:
     nombre: "Summon"
-    texto: "Raises one of its own that has fallen or, if none has, brings a new one. It can be cut off."
+    texto: "Raises one of its own that has fallen or, if none has, brings a new one. Yellow: it can be interrupted."
   barrera:
     nombre: "Barrier"
     texto: "Covers itself with a barrier that soaks up blows for a while."
@@ -146,7 +179,7 @@ pasivas:
     texto: "Strikes from the back: enemies go for them less and their blow never misses."
 ataques:
   provocar: "Draws blows onto themselves for a few seconds and holds out longer."
-  punalada: "A blow from behind: triple damage. Finishes off the wounded and cuts off spells."
+  punalada: "A blow from behind: triple damage. Finishes off the wounded and stops yellow."
   bola: "Burns every enemy at once and breaks barriers."
   curar: "Heals whoever in the party is worst off."
   andanada: "Two arrows in a row at the same target."
@@ -160,52 +193,93 @@ ataques:
   castigo: "Double damage and stuns it for a moment."
   lluvia: "A bit less than a blow to every enemy in front."
   trampa: "Little damage, but it stays stunned longer than with anything else."
+  golpe_brutal: "More than triple damage to one, with a slow warning."
+  desgarro: "Normal damage and it bleeds twice its blow; out of its line, faster."
+  cuchillo: "Over one and a half times the damage to the one furthest back."
+  plaga: "Poisons every enemy, no blow."
+  escarcha: "Little damage and freezes it for 3 s, until it takes a crit or a special."
+  lanza_luz: "Double damage to one; it also blinds the undead."
+  luz_sagrada: "Half a blow to all and they miss more for 5 s."
+  atadura: "No damage: held still for 5 s, bosses too."
+  disparo_apuntado: "More than double damage to one, any line, never misses."
+  flecha_fuego: "Normal damage and it burns for one and a half times its blow."
+  grito: "No damage: marks it and everyone hits it harder for a while."
 respuestas:
   interponerse:
     nombre: "Intercept"
-    texto: "Takes the charge or grab meant for someone else, and it barely hurts."
+    texto: "Red, for anyone in the group: steps in front of the blow and returns half of it to the attacker."
   esquivar:
     nombre: "Dodge"
-    texto: "Voids the charge or shot coming at them; if nothing is coming, the next blow that lands."
-  escudo_arcano:
-    nombre: "Arcane shield"
-    texto: "The incoming area blow barely hurts."
-  purificar:
-    nombre: "Purify"
-    texto: "Stops the poison and clears it; if there is none, raises a fallen ally (once per fight)."
-  tiro_certero:
-    nombre: "Sure shot"
-    texto: "A marking shot: the marked one takes more. Cuts off spells and stops whoever flees with the loot."
-  muro:
-    nombre: "Shield wall"
-    texto: "The incoming area blow barely hurts (like Arcane shield)."
-  arremeter:
-    nombre: "Rush"
-    texto: "Charges whoever casts or flees: cuts them off, hits and marks (like Sure shot)."
-  zancadilla:
-    nombre: "Trip"
-    texto: "Cuts off spells and stops whoever flees with the loot; hits and marks (like Sure shot)."
-  antidoto:
-    nombre: "Antidote"
-    texto: "Stops the poison and removes it (doesn't raise the fallen)."
-  parpadeo:
-    nombre: "Blink"
-    texto: "Cancels the charge or shot aimed at her; if nothing comes, the next blow (like Dodge)."
-  contrahechizo:
-    nombre: "Counterspell"
-    texto: "Cuts off spells, heals and summons; hits and marks."
-  egida:
-    nombre: "Aegis"
-    texto: "The incoming area blow barely hurts (like Arcane shield)."
+    texto: "Red, only if it comes at them: sidesteps and counters with a critical."
   escudo_fe:
     nombre: "Shield of faith"
-    texto: "Takes the charge or grab meant for someone else, and it barely hurts (like Intercept)."
+    texto: "Red, for anyone in the group: a shield of light against the blow that also heals the protected one a little."
+  paso_atras:
+    nombre: "Step back"
+    texto: "Red, only if it comes at them: steps back in time and their next shot is a critical."
+  desviar:
+    nombre: "Deflect"
+    texto: "Orange, for anyone in the group: stops the projectile with the shield, and that enemy's next shot too."
   rodar:
     nombre: "Roll"
-    texto: "Cancels the charge or shot aimed at him; if nothing comes, the next blow (like Dodge)."
+    texto: "Orange, only if it comes at them: rolls out of the shot and instantly recharges half of their special."
+  parpadeo:
+    nombre: "Blink"
+    texto: "Orange, only if it comes at her: vanishes a step away and the shot hits another enemy."
+  al_vuelo:
+    nombre: "Catch"
+    texto: "Orange, only if it comes at them: catches the knife or arrow in mid-air and sends it back to the thrower."
+  muro:
+    nombre: "Shield wall"
+    texto: "Blue: plants the shield in front of the group and taunts: that enemy's blows go to them for a while."
+  escudo_arcano:
+    nombre: "Arcane shield"
+    texto: "Blue: a dome over the group; what it stops recharges their special."
+  egida:
+    nombre: "Aegis"
+    texto: "Blue: a light that covers everyone and heals them a little."
+  cuerpo_tierra:
+    nombre: "Hit the deck!"
+    texto: "Blue: warns in time and the group dodges more for a while."
+  purificar:
+    nombre: "Purify"
+    texto: "Green, for anyone in the group: stops it, clears the green (poison, bleeding, fire) and heals what it did. Without a warning, clears the green."
+  antidoto:
+    nombre: "Antidote"
+    texto: "Green, for anyone in the group: a flask that makes them immune to green for a while. Without a warning, clears the green."
   hierbas:
     nombre: "Herbs"
-    texto: "Stops the poison and removes it (doesn't raise the fallen)."
+    texto: "Green, for anyone in the group: a poultice that regenerates health for a few seconds. Without a warning, clears the green."
+  sudor_frio:
+    nombre: "Endure"
+    texto: "Green, only if it comes at them: shrugs it off and gets enraged (hits harder for a while). Without a warning, clears the green."
+  romper:
+    nombre: "Break free"
+    texto: "Purple, only if it comes at them: breaks loose and stuns whoever was grabbing them."
+  contrahechizo:
+    nombre: "Counterspell"
+    texto: "Purple, for anyone in the group: undoes the spell or grab and turns it back (holds the caster still)."
+  escapista:
+    nombre: "Escape artist"
+    texto: "Purple, only if it comes at them: slips away and hides for a moment (no one targets them)."
+  liberar:
+    nombre: "Release"
+    texto: "Purple, for anyone in the group: frees them and protects them from purple for a while."
+  arremeter:
+    nombre: "Rush"
+    texto: "Yellow, against whoever is preparing (if in reach): charges them and leaves them stunned."
+  tiro_certero:
+    nombre: "Sure shot"
+    texto: "Yellow, against whoever is preparing: interrupts them with a shot and marks them (they take more). Also stops whoever flees with the loot."
+  disipar:
+    nombre: "Dispel"
+    texto: "Yellow, against whoever is preparing: undoes the heal or buff and also strips the barrier they had."
+  silencio:
+    nombre: "Silence"
+    texto: "Yellow, against whoever is preparing: cuts off their prayer and they can't use anything yellow for a while."
+  zancadilla:
+    nombre: "Trip"
+    texto: "Yellow, against whoever is preparing: leaps to them, trips them and steals health."
 respuesta:
   contraataque: "Counter"
   no_puede:
@@ -228,18 +302,22 @@ elegido:
   lenta: "Slow motion ×0.3 · tap outside to resume"
 leyenda:
   familias:
-    uno:
-      nombre: "At one"
-    area:
-      nombre: "Area and barrier"
-    corte:
-      nombre: "Can be cut"
-    veneno:
-      nombre: "Poison"
+    rojo:
+      nombre: "Red (one target, melee)"
+    naranja:
+      nombre: "Orange (one target, ranged)"
+    azul:
+      nombre: "Blue (several)"
+    verde:
+      nombre: "Green (lasting damage)"
+    morado:
+      nombre: "Purple (holds still)"
+    amarillo:
+      nombre: "Yellow (toward their own)"
+    negro:
+      nombre: "Black (unstoppable)"
     botin:
       nombre: "Flees with loot"
-    furia:
-      nombre: "Fury"
 nota:
   entendido: "Got it"
 kit:

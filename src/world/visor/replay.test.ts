@@ -56,6 +56,44 @@ describe('la repetición del visor es la pelea de verdad', () => {
     }
   });
 
+  it('las cargas de los especiales (4b, con Beta): cuándo empiezan, lo que avisan y las que se pierden', () => {
+    setBeta(true);
+    const { setup, ids } = fight('sierra', 3);
+    setBeta(false);
+    const c = engineFor(setup).combat(setup, [], true);
+    c.run();
+    const cargas = c.events.filter((e) => e.kind === 'carga' && ids.includes(e.from));
+    const perdidas = c.events.filter((e) => e.kind === 'lost' && ids.includes(e.from));
+    expect(cargas.length).toBeGreaterThan(0);
+    const sc = scriptOf(setup, ids, 1);
+    const todas = sc.heroes.flatMap((h) => h.cargas ?? []);
+    expect(todas.length).toBe(cargas.length);
+    expect(todas.filter((x) => x.lost !== undefined).length).toBe(perdidas.length);
+    for (const x of todas) {
+      expect(x.warn).toBeGreaterThanOrEqual(1.5);
+      if (x.lost !== undefined) expect(x.lost).toBeGreaterThanOrEqual(x.at);
+    }
+  });
+
+  it('los «¡Parado!» (4c, con Beta): uno por cada especial parado por un héroe, con su color', () => {
+    let n = 0;
+    for (const k of [0, 1, 2, 3]) {
+      setBeta(true);
+      const { setup, ids } = fight('sierra', k);
+      setBeta(false);
+      const c = engineFor(setup).combat(setup, [], true);
+      c.run();
+      const paradas = c.events.filter(
+        (e) => e.kind === 'answer' && ids.includes(e.from) && e.color,
+      );
+      const sc = scriptOf(setup, ids, 1);
+      const todos = sc.heroes.flatMap((h) => h.parados ?? []);
+      expect(todos.length).toBe(paradas.length);
+      n += todos.length;
+    }
+    expect(n).toBeGreaterThan(0);
+  });
+
   it('una manada (una unidad, tres muñecos) cae de uno en uno, a su parte de vida', () => {
     const { setup, ids } = fight('bosque', 0);
     const sc = scriptOf(setup, ids, 3);

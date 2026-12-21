@@ -241,7 +241,7 @@ export function peleaPrueba(
 export type Veredicto = 'a_tiempo' | 'antes' | 'tarde' | 'color';
 
 /**
- * Juzga una reacción como el motor (`RESPUESTAS[r].paran`, la familia de la intención): `t`,
+ * Juzga una reacción como el motor (`RESPUESTAS[r].color`, el color de la intención): `t`,
  * segundos desde que empezó a avisar; `warn`, lo que avisa. `margen`: lo que le sobraba (a tiempo:
  * lo que faltaba para soltarlo) o le faltaba (antes y tarde), en s.
  */
@@ -251,7 +251,7 @@ export function juzgar(
   t: number,
 ): { v: Veredicto; margen: number } {
   const margen = t < 0 ? -t : t > m.warn ? t - m.warn : m.warn - t;
-  if (!RESPUESTAS[r].paran.includes(m.family)) return { v: 'color', margen };
+  if (RESPUESTAS[r].color !== m.family) return { v: 'color', margen };
   return { v: t < 0 ? 'antes' : t > m.warn ? 'tarde' : 'a_tiempo', margen };
 }
 

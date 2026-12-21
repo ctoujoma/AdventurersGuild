@@ -232,7 +232,7 @@ combate:
     def: "Each blow they take lands {n} % softer."
     every: "Seconds between blows: less is faster."
     dodge: "How many blows aimed at them they dodge (and everyone misses {fallo} % of the time)."
-    crit: "What it adds to the counter-blow after a good response (hits ×{mult} plus this). No more random criticals."
+    crit: "What it adds to the criticals of Dodge and Step back (they hit ×{mult} plus this). No random criticals."
     cool: "How long they take to land their first blow when the fight starts."
     cool_alerta: "With Alert they strike first, at once."
   habilidad: "{texto} Now: {nota}, every {s} s."
@@ -293,6 +293,7 @@ combate:
   esquiva: "Dodge!"
   # The good R3 reaction (the special breaks).
   parado: "Blocked!"
+  fallo: "Wasted!"
   orden: "{n} · {s} s"
   alerta_titulo: "Alert!"
   alerta: "{nombres} {varios, select, si {strike} other {strikes}} at once"

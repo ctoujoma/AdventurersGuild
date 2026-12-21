@@ -355,9 +355,100 @@ Por tramos, un PR cada uno, todo tras Beta:
   marca a un enemigo (la carta parecía ir a un aliado). **Desgarro:** «sale de su línea» es el
   enemigo que sangra, no el guerrero. Idea del usuario para los árboles: especiales que empiezan
   la pelea ya cargados.
-- **4c, reacciones con color** (las 25 del pool) y su momento «parado».
+- **4b hecho (rama `claude/gifted-mayer-eempkm`):** los especiales de los héroes avisan (motor en uso,
+  con Beta; `Combat.avisoDe`): al pulsarlo (o la IA) empieza la recarga y se queda cargándolo lo de su
+  carta (`ATAQUES[id].aviso`, `AVISO` en `core/clases.ts`: 1,5 / 2,2 / 3 s de verdad), quieto y sin
+  golpes normales; aturdido, agarrado o caído, lo pierde (suceso `lost`); al acabar sale (`skill`, con
+  el efecto de siempre). Suceso `carga` (con `warn` en s de verdad y a quién va). La Andanada, sin
+  aviso (pregunta 5). El asalto, aún sin avisos (su pelea no los pide: `avisoDe` da 0). El visor
+  apunta las cargas en el guion (`Track.cargas`) y pinta la postura de carga, la firma y el icono de
+  la carta (y su `cargaFx`) hasta que empieza la acción, que pega cuando el motor lo suelta: en
+  directo el gesto ya sale entero. Los once nuevos, en el motor (`efectoDe` en `core/fight.ts`) con
+  las cifras aprobadas, sus textos (es y en) y solo en el Campo (grupo a mano, «Nuevos (solo
+  aquí)»; `NUEVOS`, `kitDe` los acepta de su clase). Pruebas: `core/avisos.test.ts`. Peleas de
+  referencia v2 grabadas de nuevo.
+  **Para R3b (calibrar), no olvidar:** con el aviso los héroes pegan menos (quietos mientras cargan):
+  contra los jefes, el punto en que se gana la mitad de las veces baja un 10–15 % (`npm run combate
+  -- --modo jefe`). Desgarro: «fuera de su línea» es de camino (ha salido y aún no ha llegado); los
+  de cuerpo a cuerpo que se quedan en el frente (R1) no cuentan. Los iconos de los botones de los
+  nuevos son prestados (`ATK_ICON`). La tarjeta del héroe no dice aún «cargando» (la recarga baja
+  desde que se pulsa).
+- **4c, reacciones con color** (las 25 del pool) y su momento «parado». Página para decidir:
+  `tools/r3-4c.html` (https://claude.ai/artifact/RqWfiXrFKPBmRzErjw51DT): diez preguntas (colores de
+  los enemigos, qué pasa siempre al parar, quién puede, pulsar en falso, usos sin aviso, ataques que
+  paran, dónde salen, el «¡Parado!», la IA y los enemigos que cortan avisos), el botón y las 25 cartas.
+  **Respuestas (21 dic):** «vale» a todo salvo la 4 (pulsar en falso): se prueba como se propuso
+  (se gasta y recarga) y el usuario dice cómo sienta; pero el botón sin aviso no se ve «apagado»
+  (raro si se puede pulsar): se ve normal y se enciende y late con el aviso de su color. Notas:
+  - Con el árbol (4d): iconos en el recuadro de cada reacción (p. ej. si responde por sí mismo o
+    por el grupo).
+  - Zancadilla salta a la segunda línea (ya decidido con la Puñalada). Arremeter: solo a los que
+    alcanza (primera línea); aprobado al empezar 4c.
+  - Para 4d (marcar blancos): en el móvil, arrastrar del héroe al enemigo con una flecha que sigue
+    al dedo y se marca al soltar. Propuesta en la página de 4d, con maqueta.
+
+  **4c hecho (21 dic, en el PR del motor 4b):**
+  - Motor v2 (solo Beta): familias por color (`ColorR3` en `movimientos.ts`), `RESPUESTAS` con
+    color y quién (`el`/`grupo`/`contra`) y las cifras en `RESPUESTA` (`clases.ts`). Al parar:
+    el enemigo no suelta, vuelve a recargar y tambalea 0,5 s; fuera el aturdido de 1,5 s y la
+    contra ×1,8. Pulsar en falso: evento `fallo`, se gasta y recarga entera («¡Fallo!» gris).
+    Sin aviso solo actúan las verdes (limpian el verde del grupo). Puñalada para amarillo; Bola
+    rompe la barrera. La IA nunca pulsa en falso.
+  - Fuera: levantar caídos (pasa a los árboles), la condición «caído» de las tácticas, `evade`.
+  - Visor: «¡Parado!» con el efecto de la galería en el color de la reacción, pausa 0,12 s,
+    temblor y sonido `parry`. Botón: se ve normal y late con el aviso de su color.
+  - Las 10 nuevas solo en el Campo (`NUEVAS`/`nuevasDe`), con iconos prestados hasta los árboles.
+    La Zancadilla no se anima saltando (solo el efecto).
+  - El crítico de la ficha ya solo cuenta en Esquivar y Paso atrás.
+  - Balance (`npm run combate -- --rapido --modo jefe`): con IA casi igual (±1 s de mediana); el
+    jugador que «sabe» pierde bastante (p. ej. dragona G+C+M 34→30 s, ahogado G+C+M 29→22 s) por
+    quitar el aturdido y la contra. A calibrar en R3b.
 - **4d, la ficha:** ramas y subclase, Auto con el abanico, telegrafía del asalto, marcar blancos
-  (y el «tapado»).
+  (y el «tapado»). Página para decidir: `tools/r3-4d.html`
+  (https://claude.ai/artifact/41Sf5vKN1P6YTxHx5xKn6Q; la escena de la maqueta, `escena.webp`, no
+  está en el repo): 20 puntos, en seis bloques. (1) El árbol en la ficha, con maqueta: cómo se abre
+  hasta la sala, rama al 3, dónde se ve, segundo especial al 15, mejoras, los dos huecos (propuesta
+  Danza de hojas y Muro de llamas), Levantar en el Sanador al 15, especiales cargados (Trampa y
+  Barrera), Escudazo o Embestida y los héroes de ahora. (2) Iconos de quién en el recuadro.
+  (3) Auto con el abanico (50 % + Destreza hasta +20 + Alerta +15, tope 85 %) y su efecto en el
+  balance. (4) La flecha al arrastrar, la marca, un color por héroe y el tapado. (5) El asalto avisa
+  como la pelea. (6) Orden en cuatro PR.
+  **Respuestas (21 dic):** «vale» a casi todo. Cambios y notas:
+  - **Sin parche hasta la sala:** hasta que exista la sala del árbol, cada héroe lleva solo el nodo
+    inicial de su clase (pasiva, especial y reacción de salida). Nada se abre por nivel mientras tanto.
+  - **Rama:** sin marcar; el usuario propone elegirla al nivel 5 (muchos héroes se contratan al 3 o
+    al 4). Dudas: a qué niveles pasa cada cosa y cómo se elige cada habilidad.
+  - **Dónde:** vale, provisional; le preocupa llenar la ficha: ¿panel aparte, con su ventana, para
+    elegir qué llevar del árbol?
+  - **Más variedad:** pregunta si hacer ramas con más habilidades, cómo quedaría y si el sistema
+    está preparado.
+  - **Escudazo:** vale, pero ¿qué pasa sin escudo? Queda raro.
+  - **Especiales cargados:** vale; un recurso más para dar variedad a los especiales.
+  - **Iconos:** vale; dicen también cómo se elige el blanco de la reacción.
+  - **Auto:** vale. **Hacia el final de R3, revisar con el usuario si satisface cómo responde Auto**
+    (ajustar tras probar).
+  - **La marca:** no se queda (todo se llenaría de marcas). Se ve el blanco de un héroe al
+    elegirlo. Se mantiene la cámara lenta al elegir un héroe en las peleas sin conexión.
+  - **Asalto:** vale; además, **separar a los enemigos** entre ellos (salen apilados y no se ve
+    cuántos hay ni qué hace cada uno).
+  - **Orden:** vale; pregunta cuándo viene la sala de las ramas.
+  - **Segunda vuelta** (dudas de arriba): `tools/r3-4d2.html`
+    (https://claude.ai/artifact/5bEq5EpE4zrXqTPqgrMh7v). Cinco puntos: niveles (1 inicial, 5 rama y
+    sus dos primeros, 8, 10 mejora, 12, 15 segunda ranura y su nodo), panel «Habilidades» aparte,
+    ramas más grandes (primero el sistema: árbol como datos y catálogo común; meta 4+4 por rama),
+    Embestida que no pide escudo (con escudo aturde más) y la sala justo después del árbol (4d-2).
+    **Respuestas (21 dic): vale a los cinco.** La sala la hace otro agente: encargo en
+    [`encargos/sala-arbol.md`](encargos/sala-arbol.md) (reparto: el principal hace 4d-1, el árbol
+    como datos, el catálogo común, el nodo inicial y el panel «Habilidades»; el otro, la sala, la
+    cola de investigación y llenar lo investigado).
+  - **Desbloquear por otras vías (21 dic, decidido):** los **pergaminos son como planos**: cada uno es
+    de una habilidad concreta de una clase concreta; quita el «?» de ese nodo y permite
+    investigarlo. **Siempre se investiga** en la sala (de momento, también lo que dé una historia o
+    un encargo, que lo que da es un pergamino). Todo es para la clase. Pergaminos de expediciones y
+    de recompensas de encargos o historias. En 4d-1, cada nodo lleva una **lista de requisitos** en
+    sus datos (nivel, investigado, descubierto por pergamino con su id) y la partida guarda qué
+    pergaminos se han encontrado y de dónde: una fuente nueva será un dato, sin tocar el árbol
+    ni el panel, que dice qué falta («falta un pergamino»).
 
 ## Pendientes fuera de R1–R4 (no perder)
 

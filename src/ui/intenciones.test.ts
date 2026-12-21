@@ -129,6 +129,6 @@ describe('los botones y la escena (T3.3)', () => {
       () => ({ move: 'carga', to: ['h2'], left: 1, warn: 2 }),
     );
     expect(r.ids).toEqual(['h2']);
-    expect(r.color).toBe(FAMILY_HEX.uno);
+    expect(r.color).toBe(FAMILY_HEX.rojo);
   });
 });

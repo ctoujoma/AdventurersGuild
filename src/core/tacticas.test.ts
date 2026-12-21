@@ -4,12 +4,13 @@ import {
   ATAQUES,
   CLASES,
   MAX_REGLAS,
+  NUEVAS,
+  NUEVOS,
   RESPUESTAS,
   TACTICAS,
   abanico,
-  baseDe,
+  claseDe,
   kitDe,
-  levanta,
   limpiaKit,
   reglasDeSerie,
   tacticasDe,
@@ -51,30 +52,38 @@ describe('el abanico de cada clase (T4.5)', () => {
 
   it('cada ataque y respuesta es de una sola clase, con sus textos', () => {
     const atk = CLS.flatMap((c) => CLASES[c].ataques.map((a) => a.id));
+    // Los nuevos de 4b (solo en el Campo, `NUEVOS`), con su clase.
+    const nuevos = Object.keys(NUEVOS) as (keyof typeof NUEVOS)[];
+    expect(nuevos.filter((a) => atk.includes(a))).toEqual([]);
     const res = CLS.flatMap((c) => CLASES[c].respuestas.map((a) => a.id));
     expect(new Set(atk).size).toBe(15);
     expect(new Set(res).size).toBe(15);
-    expect(atk.sort()).toEqual(Object.keys(ATAQUES).sort());
-    expect(res.sort()).toEqual(Object.keys(RESPUESTAS).sort());
-    for (const a of atk) {
+    expect([...atk, ...nuevos].sort()).toEqual(Object.keys(ATAQUES).sort());
+    // Y las nuevas de 4c (también solo en el Campo, `NUEVAS`).
+    const nuevas = Object.keys(NUEVAS) as (keyof typeof NUEVAS)[];
+    expect(nuevas.filter((r) => res.includes(r))).toEqual([]);
+    expect([...res, ...nuevas].sort()).toEqual(Object.keys(RESPUESTAS).sort());
+    for (const r of nuevas) expect(claseDe(r)).toBe(NUEVAS[r]);
+    for (const a of [...atk, ...nuevos]) {
       expect(ABILITIES[a].every).toBe(ATAQUES[a].every);
       expect(t(`peleas.habilidades.${a}.nombre`)).not.toContain('peleas.');
       expect(t(`peleas.ataques.${a}`)).not.toContain('peleas.');
     }
   });
 
-  it('las respuestas nuevas paran lo mismo que la de salida a la que se parecen', () => {
+  it('cada reacción para algo de su color (4c)', () => {
     const movs = Object.keys(MOVES) as MoveId[];
     for (const r of Object.keys(RESPUESTAS) as (keyof typeof RESPUESTAS)[]) {
-      const b = baseDe(r);
-      for (const m of movs) if (stops(r, m)) expect(RESPUESTAS[r].paran).toContain(MOVES[m].family);
-      // Para al menos algo.
-      expect(movs.some((m) => stops(r, m))).toBe(true);
-      if (r !== b) expect(RESPUESTAS[b].como).toBeUndefined();
+      for (const m of movs)
+        if (stops(r, m) && m !== 'huir') expect(MOVES[m].family).toBe(RESPUESTAS[r].color);
+      expect(
+        movs.some((m) => stops(r, m)),
+        r,
+      ).toBe(true);
     }
-    expect(levanta('purificar')).toBe(true);
-    expect(levanta('antidoto')).toBe(false);
-    expect(levanta('hierbas')).toBe(false);
+    // Las nuevas se eligen en el Campo a cualquier nivel (solo las de su clase).
+    expect(kitDe('guerrero', 1, { respuesta: 'romper' }).respuesta).toBe('romper');
+    expect(kitDe('mago', 1, { respuesta: 'romper' }).respuesta).toBe('escudo_arcano');
   });
 
   it('lo elegido solo vale si está abierto; lo guardado se limpia', () => {
@@ -91,11 +100,11 @@ describe('el abanico de cada clase (T4.5)', () => {
     expect(limpiaKit({ cls: 'mago', lvl: 1 }, { tacticas: muchas })!.tacticas).toHaveLength(
       MAX_REGLAS,
     );
-    // «Caído» con el ataque no tiene sentido: fuera.
+    // «Caído» ya no existe (4c: levantar pasa a los árboles): fuera, la de una partida vieja.
     expect(
       limpiaKit(
         { cls: 'mago', lvl: 1 },
-        { tacticas: [{ usa: 'ataque', cuando: { si: 'caido' } }] },
+        { tacticas: [{ usa: 'respuesta', cuando: { si: 'caido' } } as unknown as Tactica] },
       )!.tacticas,
     ).toEqual([]);
   });
@@ -131,6 +140,8 @@ describe('las tácticas en la pelea (T4.5, con Beta)', () => {
       h.charge = 0;
       for (const x of c.heroes()) x.hp = Math.round(x.max * 0.4);
       expect(c.order({ who: h.id, kind: 'skill' })).toBe(true);
+      // Desde 4b avisa antes de salir: hasta que lo suelta.
+      while (!c.result && !c.events.some((e) => e.kind === 'skill' && e.from === h.id)) c.tick();
       return { c, h };
     };
     {
@@ -153,8 +164,10 @@ describe('las tácticas en la pelea (T4.5, con Beta)', () => {
         .some((f) => (f.stun ?? 0) >= 2),
     ).toBe(true);
     {
-      const { c } = lanza('explorador', 'lluvia');
-      const hit = new Set(c.events.filter((e) => e.kind === 'hit').map((e) => e.to));
+      const { c, h } = lanza('explorador', 'lluvia');
+      const hit = new Set(
+        c.events.flatMap((e) => (e.kind === 'hit' && e.from === h.id ? [e.to] : [])),
+      );
       expect(hit.size).toBe(c.foes().length);
     }
     {
@@ -200,21 +213,34 @@ describe('las tácticas en la pelea (T4.5, con Beta)', () => {
     expect(m.qRespuesta).toBeUndefined();
   });
 
-  it('condiciones nuevas: «si su vida baja de…» con la respuesta (Esquivar sola)', () => {
+  it('condiciones nuevas: «si su vida baja de…» con la respuesta (sin aviso, solo las verdes)', () => {
     const tacticas: Tactica[] = [
       { usa: 'respuesta', cuando: { si: 'yo_bajo', bajo: 0.5 } },
       { usa: 'ataque', cuando: { si: 'enemigos', n: 99 } },
     ];
+    // Esquivar sin nada que parar: la IA nunca la gasta en falso (4c).
     const c = pelea([heroe('picaro', 5, 0, { tacticas })], 'lobos', 30, 'yo');
     const p = c.heroes()[0]!;
-    // Con la vida entera no esquiva; con poca, sí (y el ataque, con 99 enemigos, nunca).
+    p.hp = Math.round(p.max * 0.3);
     for (let k = 0; k < 5; k++) c.tick();
     expect(c.events.some((e) => e.kind === 'respond' && e.from === p.id)).toBe(false);
-    p.hp = Math.round(p.max * 0.3);
-    c.tick();
-    expect(c.events.some((e) => e.kind === 'respond' && e.from === p.id)).toBe(true);
     while (!c.result) c.tick();
     expect(c.events.some((e) => e.kind === 'skill' && e.from === p.id)).toBe(false);
+    // El Antídoto (verde): con poca vida y envenenado, se lo quita.
+    const v = pelea(
+      [heroe('picaro', 15, 0, { respuesta: 'antidoto', tacticas })],
+      'lobos',
+      30,
+      'yo2',
+    );
+    const q = v.heroes()[0]!;
+    q.poison = { dmg: 50, left: 6, from: v.foes()[0]!.id, acc: 0 };
+    v.tick();
+    expect(v.events.some((e) => e.kind === 'respond' && e.from === q.id)).toBe(false);
+    q.hp = Math.round(q.max * 0.3);
+    v.tick();
+    expect(v.events.some((e) => e.kind === 'respond' && e.from === q.id)).toBe(true);
+    expect(q.poison).toBeUndefined();
   });
 
   it('«si tiene delante a un jefe»: solo contra jefes, y va contra él', () => {

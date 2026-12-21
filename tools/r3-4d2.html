@@ -1,0 +1,1069 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>R3 4d, segunda vuelta: niveles, elegir y ramas más grandes</title>
+    <meta
+      name="claude:search"
+      content="Segunda vuelta de la propuesta de árboles de habilidades de un juego de gremio: a qué nivel se abre cada cosa, el panel para elegir habilidades, ramas más grandes, Embestida sin escudo y cuándo llega la sala de investigar."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Alegreya+Sans:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#f6f1e7, #16131f);
+        --ink: light-dark(#1d1a26, #f1ece2);
+        --soft: light-dark(#5d566b, #b8b0c6);
+        --card: light-dark(#fffdf8, #221e2e);
+        --line: light-dark(#ddd3c2, #3a3448);
+        --acc: #f5a623;
+        --sky1: #3b2f63;
+        --sky2: #c9789a;
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          17px/1.5 'Alegreya Sans',
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      h1,
+      h2 {
+        font-family: Silkscreen, monospace;
+        font-weight: 400;
+        line-height: 1.1;
+        margin: 0;
+      }
+      .band {
+        padding: clamp(22px, 4vw, 48px) max(5vw, 16px);
+      }
+      .wrap {
+        max-width: 1180px;
+        margin: 0 auto;
+      }
+      header {
+        background: linear-gradient(180deg, var(--sky1), var(--sky2));
+        color: #fff;
+      }
+      header h1 {
+        font-size: clamp(26px, 4vw, 42px);
+      }
+      header p {
+        max-width: 70ch;
+        margin: 0.6em 0 0;
+        color: #f3e9f2;
+      }
+      .mesa {
+        margin-top: 18px;
+        background: #2a2340;
+        border-radius: 6px;
+        padding: 14px;
+        overflow-x: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        min-width: 560px;
+        color: #f1ece2;
+        font-size: 15px;
+      }
+      th,
+      td {
+        padding: 6px 8px;
+        text-align: center;
+        border-bottom: 1px solid #3d355a;
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+      }
+      td i {
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        border-radius: 2px;
+        margin-right: 6px;
+        vertical-align: -1px;
+      }
+      .filtros {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 14px;
+      }
+      .filtros button {
+        background: rgba(0, 0, 0, 0.28);
+        color: #fff;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        border-radius: 5px;
+        padding: 8px 12px;
+        font:
+          15px 'Alegreya Sans',
+          sans-serif;
+        cursor: pointer;
+        min-height: 44px;
+      }
+      .filtros button[aria-pressed='true'] {
+        background: var(--acc);
+        color: #1d1a26;
+        border-color: var(--acc);
+      }
+      .color {
+        margin-top: 28px;
+      }
+      .color h2 {
+        font-size: 20px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .color h2 i {
+        width: 18px;
+        height: 18px;
+        border-radius: 3px;
+        display: inline-block;
+      }
+      .color > p {
+        margin: 0.4em 0 0;
+        color: var(--soft);
+      }
+      .cols {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+        gap: 14px;
+        margin-top: 12px;
+      }
+      .cols h3 {
+        font:
+          700 15px 'Alegreya Sans',
+          sans-serif;
+        margin: 0 0 6px;
+        color: var(--soft);
+      }
+      .c {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-left: 5px solid var(--col);
+        border-radius: 6px;
+        padding: 12px 14px;
+        margin-bottom: 10px;
+      }
+      .c b {
+        font-size: 18px;
+      }
+      .c .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 4px 0 6px;
+      }
+      .c .meta span {
+        font-size: 14px;
+        background: light-dark(#efe7d8, #2e2840);
+        border-radius: 4px;
+        padding: 1px 7px;
+      }
+      .c p {
+        margin: 0.2em 0;
+        font-size: 16px;
+      }
+      .c .x {
+        color: var(--soft);
+      }
+      .c .x strong {
+        color: var(--ink);
+      }
+      .acc {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 8px;
+      }
+      .acc button {
+        border: 1px solid var(--line);
+        background: transparent;
+        color: inherit;
+        border-radius: 5px;
+        padding: 6px 12px;
+        font:
+          15px 'Alegreya Sans',
+          sans-serif;
+        cursor: pointer;
+        min-height: 44px;
+      }
+      .acc button[aria-pressed='true'][data-v='ok'] {
+        background: #3fae5a;
+        color: #fff;
+        border-color: #3fae5a;
+      }
+      .acc button[aria-pressed='true'][data-v='cambia'] {
+        background: var(--acc);
+        color: #1d1a26;
+        border-color: var(--acc);
+      }
+      .acc button[aria-pressed='true'][data-v='fuera'] {
+        background: #e0443a;
+        color: #fff;
+        border-color: #e0443a;
+      }
+      textarea {
+        width: 100%;
+        font:
+          16px/1.4 'Alegreya Sans',
+          sans-serif;
+        padding: 8px;
+        border-radius: 6px;
+        border: 1px solid var(--line);
+        background: var(--bg);
+        color: var(--ink);
+        margin-top: 8px;
+        min-height: 44px;
+      }
+      .hide {
+        display: none;
+      }
+      button:focus-visible,
+      textarea:focus-visible {
+        outline: 3px solid var(--acc);
+        outline-offset: 2px;
+      }
+      .nota {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 14px 16px;
+        margin-top: 18px;
+      }
+      .nota li {
+        margin: 0.2em 0;
+      }
+      .out {
+        position: sticky;
+        bottom: 0;
+        background: var(--card);
+        border-top: 2px solid var(--acc);
+        padding: 12px max(5vw, 16px);
+      }
+      .out .wrap {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .out button {
+        background: var(--acc);
+        color: #1d1a26;
+        border: 0;
+        border-radius: 6px;
+        padding: 12px 18px;
+        font:
+          700 16px 'Alegreya Sans',
+          sans-serif;
+        cursor: pointer;
+        min-height: 44px;
+      }
+      #estado {
+        color: var(--soft);
+        font-size: 15px;
+      }
+      .c img {
+        display: block;
+        width: 100%;
+        height: auto;
+        image-rendering: pixelated;
+        border-radius: 4px;
+        margin: 6px 0 8px;
+        background: #1a1630;
+      }
+      .opc {
+        font-family: Silkscreen, monospace;
+        font-size: 14px;
+        color: var(--acc);
+      }
+      .fila {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+        gap: 10px;
+        margin-top: 10px;
+      }
+      .fila figure {
+        margin: 0;
+      }
+      .fila figcaption {
+        font-size: 14px;
+        color: var(--soft);
+      }
+      .c img.anim {
+        background: #1a1630;
+      }
+      .mock {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+        gap: 12px;
+        margin-top: 10px;
+      }
+      .heroe {
+        background: #2a2340;
+        color: #f1ece2;
+        border-radius: 6px;
+        padding: 10px;
+      }
+      .heroe .t {
+        font-size: 13px;
+        color: #b8b0c6;
+        margin-bottom: 6px;
+      }
+      .heroe .nom {
+        font-family: Silkscreen, monospace;
+        font-size: 14px;
+      }
+      .vida {
+        height: 7px;
+        background: #3d355a;
+        border-radius: 2px;
+        margin: 5px 0 8px;
+      }
+      .vida i {
+        display: block;
+        height: 100%;
+        width: 72%;
+        background: #63c74d;
+        border-radius: 2px;
+      }
+      .bts {
+        display: flex;
+        gap: 6px;
+      }
+      .bt {
+        flex: 1;
+        position: relative;
+        border: 2px solid #4a4166;
+        background: #1d1830;
+        color: #f1ece2;
+        border-radius: 5px;
+        padding: 6px 6px 6px 12px;
+        font-size: 13px;
+        line-height: 1.2;
+        overflow: hidden;
+        min-height: 44px;
+      }
+      .bt::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 6px;
+        background: var(--col, #4a4166);
+      }
+      .bt.apagado {
+        opacity: 0.55;
+      }
+      .bt.vivo {
+        border-color: var(--col);
+        box-shadow: 0 0 0 2px var(--col);
+        animation: late 0.6s ease-in-out infinite alternate;
+      }
+      .bt .rec {
+        position: absolute;
+        left: 6px;
+        right: 0;
+        bottom: 0;
+        height: 4px;
+        background: #3d355a;
+      }
+      .bt .rec i {
+        display: block;
+        height: 100%;
+        width: 40%;
+        background: #b8b0c6;
+      }
+      @keyframes late {
+        to {
+          box-shadow: 0 0 0 5px var(--col);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .bt.vivo {
+          animation: none;
+        }
+      }
+      .tabla {
+        margin-top: 10px;
+        background: #2a2340;
+        border-radius: 6px;
+        padding: 10px;
+        overflow-x: auto;
+      }
+      /* 4d */
+      .ficha {
+        background: #2a2340;
+        color: #f1ece2;
+        border-radius: 6px;
+        padding: 14px;
+        margin-top: 10px;
+      }
+      .ficha .cab {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 8px;
+      }
+      .ficha .cab b {
+        font-family: Silkscreen, monospace;
+        font-size: 18px;
+      }
+      .ficha .sub {
+        background: #f5a623;
+        color: #1d1a26;
+        border-radius: 4px;
+        padding: 0 8px;
+        font-weight: 700;
+        font-size: 14px;
+      }
+      .ficha .lleva {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+        gap: 8px;
+        margin: 10px 0;
+      }
+      .hab {
+        position: relative;
+        background: #1d1830;
+        border: 2px solid #4a4166;
+        border-radius: 5px;
+        padding: 6px 8px 6px 14px;
+        font-size: 14px;
+        line-height: 1.25;
+      }
+      .hab::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 6px;
+        background: var(--col);
+      }
+      .hab small {
+        color: #b8b0c6;
+        display: block;
+      }
+      .hab .ic {
+        position: absolute;
+        right: 6px;
+        top: 6px;
+      }
+      .arbol {
+        display: grid;
+        grid-template-columns: 48px 1fr 1fr;
+        gap: 6px;
+        margin-top: 10px;
+        font-size: 13px;
+      }
+      .arbol .lv {
+        color: #b8b0c6;
+        font-family: Silkscreen, monospace;
+        font-size: 11px;
+        align-self: center;
+      }
+      .arbol .rama {
+        font-weight: 700;
+        text-align: center;
+        padding: 4px;
+        border-radius: 4px;
+        background: #3a3354;
+      }
+      .arbol .rama.on {
+        background: #f5a623;
+        color: #1d1a26;
+      }
+      .arbol .raiz {
+        grid-column: 2 / 4;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        justify-content: center;
+      }
+      .arbol .cel {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .nd {
+        background: #1d1830;
+        border: 2px solid #4a4166;
+        border-left: 6px solid var(--col);
+        border-radius: 4px;
+        padding: 3px 6px;
+      }
+      .nd.eq {
+        border-color: #f5a623;
+        border-left-color: var(--col);
+        box-shadow: 0 0 0 1px #f5a623;
+      }
+      .nd.eq::after {
+        content: ' · lleva';
+        color: #f5a623;
+        font-weight: 700;
+      }
+      .nd.no {
+        opacity: 0.45;
+      }
+      .nd.lk {
+        opacity: 0.45;
+        border-style: dashed;
+      }
+      .nd.otra {
+        opacity: 0.55;
+      }
+      .escena {
+        position: relative;
+        max-width: 720px;
+        margin-top: 10px;
+        border-radius: 6px;
+        overflow: hidden;
+        background: #1a1630;
+      }
+      .escena img {
+        display: block;
+        width: 100%;
+        height: auto;
+        image-rendering: pixelated;
+      }
+      .escena svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .iconos {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        margin-top: 10px;
+      }
+      .iconos div {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 8px 12px;
+      }
+      .pie {
+        font-size: 14px;
+        color: var(--soft);
+        margin-top: 6px;
+      }
+      .opts {
+        margin: 6px 0 0;
+        padding-left: 1.2em;
+      }
+      .opts li {
+        margin: 0.15em 0;
+      }
+      .tl {
+        display: grid;
+        grid-template-columns: 64px 1fr;
+        gap: 6px 12px;
+        margin-top: 10px;
+        background: #2a2340;
+        color: #f1ece2;
+        border-radius: 6px;
+        padding: 14px;
+      }
+      .tl .lv {
+        font-family: Silkscreen, monospace;
+        font-size: 13px;
+        color: #f5a623;
+      }
+      .tl small {
+        color: #b8b0c6;
+      }
+      .panel {
+        background: #2a2340;
+        color: #f1ece2;
+        border-radius: 6px;
+        padding: 14px;
+        margin-top: 10px;
+        max-width: 760px;
+      }
+      .panel .top {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 8px;
+        align-items: center;
+      }
+      .ran {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+        gap: 8px;
+        margin: 10px 0;
+      }
+      .ran .hab span {
+        font-size: 11px;
+        font-family: Silkscreen, monospace;
+        color: #b8b0c6;
+        display: block;
+      }
+      .nd.inv {
+        opacity: 0.6;
+        border-style: dashed;
+        border-color: #9b5fc0;
+      }
+      .nd.sec {
+        opacity: 0.6;
+        text-align: center;
+      }
+      .nd small {
+        color: #b8b0c6;
+        display: block;
+        font-size: 11px;
+      }
+      .ley {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 14px;
+        font-size: 13px;
+        color: #b8b0c6;
+        margin-top: 8px;
+      }
+      .duo {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+        gap: 12px;
+        margin-top: 10px;
+      }
+      .duo > div {
+        background: #2a2340;
+        color: #f1ece2;
+        border-radius: 6px;
+        padding: 12px;
+      }
+      .duo h3 {
+        margin: 0 0 8px;
+        font:
+          700 15px 'Alegreya Sans',
+          sans-serif;
+        color: #f5a623;
+      }
+      .duo .cel {
+        display: grid;
+        grid-template-columns: 40px 1fr 1fr;
+        gap: 4px;
+        font-size: 12px;
+        align-items: center;
+      }
+      .duo .cel .lv {
+        font-family: Silkscreen, monospace;
+        font-size: 10px;
+        color: #b8b0c6;
+      }
+      .coste {
+        margin: 8px 0 0;
+        padding-left: 1.2em;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="band">
+      <div class="wrap">
+        <h1>R3 4d, segunda vuelta: niveles, elegir y ramas más grandes</h1>
+        <p>
+          Tus dudas de la página 4d. Ya apuntado: sin parche hasta la sala (cada héroe, solo el nodo
+          inicial), la marca solo al elegir al héroe (con la cámara lenta), separar a los enemigos
+          en el asalto y revisar «Auto» al final. Aquí, cinco puntos.
+        </p>
+      </div>
+    </header>
+    <main class="band" id="lista">
+      <div class="wrap">
+        <section class="color">
+          <h2>1. A qué nivel pasa cada cosa</h2>
+          <p>
+            Con la rama al 5, como propones. El nivel máximo es el 15. Ejemplo: guerrero, Muralla.
+          </p>
+          <div class="tl">
+            <span class="lv">Nv 1</span>
+            <span
+              >El nodo inicial: su pasiva (Aguanta), su especial (Golpe brutal) y su reacción
+              (Interponerse). Los contratados al 3 o al 4 llegan con esto.</span
+            >
+            <span class="lv">Nv 5</span>
+            <span
+              ><b>Elige rama</b> (subclase) y se abren sus dos primeros: un especial y una reacción
+              (Provocar y Muro de escudos). <small>Antes estaban al 3 y al 5.</small></span
+            >
+            <span class="lv">Nv 8</span>
+            <span>El segundo especial de la rama (Escudazo o Embestida).</span>
+            <span class="lv">Nv 10</span>
+            <span>La mejora (de Interponerse): no se elige, se tiene.</span>
+            <span class="lv">Nv 12</span>
+            <span>Las reacciones altas (Desviar y Aguantar).</span>
+            <span class="lv">Nv 15</span>
+            <span
+              >Una <b>segunda ranura de especial</b> y el nodo del 15 (hoy «próximamente»; en el
+              Sanador, Levantar).</span
+            >
+          </div>
+          <p class="pie">
+            «Se abre» quiere decir: el héroe ya tiene el nivel. Además, la sala tiene que haberlo
+            investigado para la clase (una vez, para todos los de esa clase).
+          </p>
+          <div class="cols" id="q-niveles"></div>
+        </section>
+
+        <section class="color">
+          <h2>2. Cómo se elige cada habilidad</h2>
+          <p>
+            Un panel aparte, «Habilidades», con su ventana (como el equipo), para no llenar la
+            ficha. En la ficha queda solo una línea: «Muralla · Provocar · Muro de escudos» y el
+            botón «Habilidades».
+          </p>
+          <div class="panel" aria-label="Maqueta del panel de habilidades">
+            <div class="top">
+              <b style="font-family: Silkscreen, monospace">Brena · Guerrero</b>
+              <span
+                class="sub"
+                style="
+                  background: #f5a623;
+                  color: #1d1a26;
+                  border-radius: 4px;
+                  padding: 0 8px;
+                  font-weight: 700;
+                "
+                >Muralla · cambiar rama</span
+              >
+            </div>
+            <div class="ran">
+              <div class="hab" style="--col: #fee761"><span>Especial</span><b>Provocar</b></div>
+              <div class="hab" style="--col: #0099db">
+                <span>Reacción</span><b>Muro de escudos</b>
+              </div>
+              <div class="hab" style="--col: #4a4166; opacity: 0.5">
+                <span>Especial 2 · al 15</span><b>—</b>
+              </div>
+            </div>
+            <div class="arbol" id="arbol2"></div>
+            <div class="ley">
+              <span>Borde naranja: lo lleva</span
+              ><span>Normal: tócalo y lo lleva (va a su ranura)</span>
+              <span>Raya morada: falta investigarlo en la sala</span
+              ><span>Raya gris: falta nivel</span>
+              <span>«?»: secreto (un pergamino lo descubre)</span>
+            </div>
+          </div>
+          <div class="cols" id="q-elegir"></div>
+        </section>
+
+        <section class="color">
+          <h2>3. Ramas más grandes</h2>
+          <p>
+            Un héroe lleva pocas cosas a la vez (1 especial y 1 reacción; 2 especiales al 15). Por
+            eso, más habilidades en una rama no le dan más fuerza: le dan <b>más donde elegir</b>
+            (para cada enemigo, otro reparto de colores). Así quedaría Muralla:
+          </p>
+          <div class="duo">
+            <div>
+              <h3>Hoy (aprobado): 2 especiales, 3 reacciones, 1 mejora</h3>
+              <div class="cel" id="hoy"></div>
+            </div>
+            <div>
+              <h3>Más grande: 4 especiales, 4 reacciones, 2 mejoras, 1 secreto</h3>
+              <div class="cel" id="grande"></div>
+            </div>
+          </div>
+          <p>
+            <b>¿Está preparado el sistema?</b> En parte. El árbol se hará como datos (lista de nodos
+            con nivel y rama), y ahí cabe cualquier cantidad. Lo que cuesta es cada habilidad nueva:
+          </p>
+          <ul class="coste">
+            <li>sus cifras, sus textos (español e inglés) y su icono;</li>
+            <li>su gesto en la pelea y su efecto visual (el agente de arte, con la galería);</li>
+            <li>y, si hace algo que no hace ninguna, código en el motor.</li>
+          </ul>
+          <p>
+            Hoy cada especial tiene su trozo de código (muchos lo comparten: «golpe y aturde» sirve
+            al Escudazo, al Castigo y a la Trampa). El «catálogo común» que decidimos (un especial =
+            piezas: golpe ×N, a quién, aturde, dura, marca, cura…) haría que casi todas las nuevas
+            fueran solo datos, textos y arte.
+          </p>
+          <div class="cols" id="q-grande"></div>
+        </section>
+
+        <section class="color">
+          <h2>4. Escudazo sin escudo</h2>
+          <div class="cols" id="q-escudo"></div>
+        </section>
+
+        <section class="color">
+          <h2>5. Cuándo llega la sala</h2>
+          <p>
+            Hoy no está en el plan con fecha: el rumbo la dejaba «después de R3». Pero con «solo el
+            nodo inicial hasta la sala», sin sala no hay nada que elegir: el panel y las ramas no se
+            pueden probar. Ojo: con Beta, los héroes de hoy ya abren 3 especiales y 3 reacciones por
+            nivel; con el cambio, hasta la sala, se quedan con el nodo inicial.
+          </p>
+          <div class="cols" id="q-sala"></div>
+        </section>
+      </div>
+    </main>
+    <div class="out">
+      <div class="wrap">
+        <span id="estado"></span><button id="copiar" type="button">Copiar respuestas</button>
+      </div>
+    </div>
+    <script>
+      {
+        const C = {
+          rojo: '#e43b44',
+          naranja: '#f77622',
+          azul: '#0099db',
+          verde: '#63c74d',
+          morado: '#9b5fc0',
+          amarillo: '#fee761',
+          gris: '#8b9bb4',
+        };
+        const esc = (s) =>
+          String(s).replace(
+            /[&<>"']/g,
+            (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+          );
+        const nd = (n, c, k = '', sub = '') =>
+          `<div class="nd ${k}" style="--col:${C[c]}">${esc(n)}${sub ? `<small>${esc(sub)}</small>` : ''}</div>`;
+        // El panel: Brena, nivel 9.
+        const R2 = [
+          [
+            [5, 'Provocar', 'amarillo', 'eq', 'especial'],
+            [5, 'Muro de escudos', 'azul', 'eq', 'reacción'],
+            [8, 'Escudazo', 'rojo', '', 'especial'],
+            [10, 'Mejora de Interponerse', 'gris', 'inv', 'falta investigar'],
+            [12, 'Desviar', 'naranja', 'lk', 'nivel 12'],
+            [12, 'Aguantar', 'verde', 'lk', 'nivel 12'],
+            [15, '?', 'gris', 'sec', ''],
+          ],
+          [
+            [5, 'Tajo amplio', 'azul', 'otra', 'otra rama'],
+            [5, 'Romper ataduras', 'morado', 'otra', 'otra rama'],
+            [8, 'Desgarro', 'verde', 'otra', 'otra rama'],
+            [10, 'Mejora de Golpe brutal', 'gris', 'otra', 'otra rama'],
+            [12, 'Arremeter', 'amarillo', 'lk', 'nivel 12'],
+            [15, 'Próximamente', 'gris', 'lk', ''],
+          ],
+        ];
+        const niv = [5, 8, 10, 12, 15];
+        document.getElementById('arbol2').innerHTML =
+          `<span class="lv">Nv 1</span><div class="raiz">${nd('Aguanta', 'gris', '', 'pasiva')}${nd('Golpe brutal', 'rojo', '', 'especial')}${nd('Interponerse', 'rojo', '', 'reacción')}</div>` +
+          `<span></span><div class="rama on">Muralla</div><div class="rama">Rompedor</div>` +
+          niv
+            .map(
+              (lv) =>
+                `<span class="lv">Nv ${lv}</span>` +
+                R2.map(
+                  (r) =>
+                    `<div class="cel">${r
+                      .filter((x) => x[0] === lv)
+                      .map(([, n, c, k, s]) => nd(n, c, k, s))
+                      .join('')}</div>`,
+                ).join(''),
+            )
+            .join('');
+        // Hoy y más grande (Muralla). Columnas: especiales | reacciones.
+        const fila = (lv, a, b) =>
+          `<span class="lv">Nv ${lv}</span><div>${a.map(([n, c, k]) => nd(n, c, k)).join('')}</div><div>${b.map(([n, c, k]) => nd(n, c, k)).join('')}</div>`;
+        const cab = `<span></span><b style="font-size:12px">Especiales</b><b style="font-size:12px">Reacciones y mejoras</b>`;
+        document.getElementById('hoy').innerHTML =
+          cab +
+          fila(5, [['Provocar', 'amarillo']], [['Muro de escudos', 'azul']]) +
+          fila(8, [['Escudazo', 'rojo']], []) +
+          fila(10, [], [['Mejora de Interponerse', 'gris']]) +
+          fila(
+            12,
+            [],
+            [
+              ['Desviar', 'naranja'],
+              ['Aguantar', 'verde'],
+            ],
+          ) +
+          fila(15, [['Próximamente', 'gris', 'lk']], []);
+        document.getElementById('grande').innerHTML =
+          cab +
+          fila(5, [['Provocar', 'amarillo']], [['Muro de escudos', 'azul']]) +
+          fila(
+            7,
+            [['Nuevo (p. ej. morado)', 'morado', 'lk']],
+            [['Nueva (p. ej. verde)', 'verde', 'lk']],
+          ) +
+          fila(8, [['Escudazo', 'rojo']], []) +
+          fila(
+            10,
+            [],
+            [
+              ['Mejora de Interponerse', 'gris'],
+              ['Mejora de Provocar', 'gris', 'lk'],
+            ],
+          ) +
+          fila(
+            12,
+            [['Nuevo (p. ej. naranja)', 'naranja', 'lk']],
+            [
+              ['Desviar', 'naranja'],
+              ['Aguantar', 'verde'],
+            ],
+          ) +
+          fila(15, [['Próximamente', 'gris', 'lk']], [['?', 'gris', 'sec']]);
+
+        const Q = {
+          'q-niveles': [
+            [
+              'niveles',
+              'Los niveles',
+              'Como la línea de arriba: 1 el nodo inicial; 5 la rama y sus dos primeros; 8 el segundo especial; 10 la mejora; 12 las reacciones altas; 15 la segunda ranura de especial y su nodo.',
+            ],
+          ],
+          'q-elegir': [
+            [
+              'panel',
+              'El panel «Habilidades»',
+              'Ventana aparte desde la ficha (en la ficha, una línea y el botón). Arriba las ranuras; abajo el árbol. Tocar un nodo abierto lo pone en su ranura (al 15, si hay dos especiales, pregunta cuál cambia). Cambiar de rama, desde el mismo panel y fuera de la pelea.',
+            ],
+          ],
+          'q-grande': [
+            [
+              'grande',
+              'Ramas más grandes',
+              'Primero el sistema: en 4d-1, el árbol como datos y el catálogo común, con las ramas aprobadas. Luego se amplían con calma (meta: 4 especiales y 4 reacciones por rama), cada habilidad nueva con su página para aprobar y su arte. Los «próximamente» marcan dónde.',
+            ],
+          ],
+          'q-escudo': [
+            [
+              'escudo',
+              'Que no pida escudo',
+              'Como dijimos: «el arma mejora, no se exige». Se llama «Embestida»: carga con el hombro y aturde 1 s. Con escudo, el gesto es con el escudo y aturde 1,5 s (lo de hoy). Así no queda raro sin escudo.',
+            ],
+          ],
+          'q-sala': [
+            [
+              'sala',
+              'La sala, justo después del árbol',
+              'Orden nuevo: 4d-1, el árbol como datos, el catálogo común y el nodo inicial; 4d-2, la sala (investigar con oro y tiempo; maqueta y arte antes) con el panel «Habilidades»; luego Auto, la flecha y el asalto. La otra opción: la sala al final de R3 (hasta entonces, solo el nodo inicial con Beta).',
+            ],
+          ],
+        };
+        const acc = (id) => `<div class="acc">
+            <button type="button" data-id="${id}" data-v="ok">vale</button>
+            <button type="button" data-id="${id}" data-v="cambia">cambiar</button>
+            <button type="button" data-id="${id}" data-v="fuera">fuera</button>
+          </div>
+          <textarea id="n-${id}" aria-label="Nota" placeholder="Nota (opcional)"></textarea>`;
+        const todos = [];
+        for (const [sec, qs] of Object.entries(Q)) {
+          document.getElementById(sec).innerHTML = qs
+            .map(([id, n, p]) => {
+              todos.push({ id, n, p });
+              return `<div class="c" style="--col:var(--acc)"><b>${esc(n)}</b><p>${esc(p)}</p>${acc(id)}</div>`;
+            })
+            .join('');
+        }
+        const key = 'r3-4d2-v1';
+        let st = {};
+        try {
+          st = JSON.parse(localStorage.getItem(key) || '{}');
+        } catch (e) {}
+        const save = () => {
+          try {
+            localStorage.setItem(key, JSON.stringify(st));
+          } catch (e) {}
+        };
+        const L = { ok: 'vale', cambia: 'cambiar', fuera: 'fuera' };
+        const marca = () => {
+          document
+            .querySelectorAll('.acc button')
+            .forEach((b) =>
+              b.setAttribute(
+                'aria-pressed',
+                st[b.dataset.id]?.v === b.dataset.v ? 'true' : 'false',
+              ),
+            );
+          document.getElementById('estado').textContent =
+            `Marcadas ${todos.filter((p) => st[p.id]?.v).length} de ${todos.length}.`;
+          save();
+        };
+        document.querySelectorAll('textarea').forEach((a) => {
+          const id = a.id.slice(2);
+          a.value = st[id]?.nota || '';
+          a.addEventListener('input', () => {
+            st[id] = { ...st[id], nota: a.value };
+            save();
+          });
+        });
+        document.getElementById('lista').addEventListener('click', (e) => {
+          const b = e.target.closest('.acc button');
+          if (!b) return;
+          st[b.dataset.id] = { ...st[b.dataset.id], v: b.dataset.v };
+          marca();
+        });
+        const texto = () =>
+          'R3 4d (2):\n' +
+          todos
+            .map((p) => {
+              const s = st[p.id] || {};
+              return `${p.n}: ${s.v ? L[s.v] : 'sin marcar'}${s.nota?.trim() ? ` · nota: ${s.nota.trim()}` : ''}`;
+            })
+            .join('\n');
+        document.getElementById('copiar').addEventListener('click', async () => {
+          const t = texto();
+          try {
+            await navigator.clipboard.writeText(t);
+            document.getElementById('estado').textContent = 'Copiado. Pégalo en el chat.';
+          } catch (e) {
+            document.getElementById('estado').textContent =
+              'No se pudo copiar: selecciona el texto de abajo.';
+            let q = document.getElementById('crudo');
+            if (!q) {
+              q = document.createElement('pre');
+              q.id = 'crudo';
+              q.style.whiteSpace = 'pre-wrap';
+              document.getElementById('lista').append(q);
+            }
+            q.textContent = t;
+          }
+        });
+        addEventListener('claude:export', (e) =>
+          e.detail.setRows(
+            '#lista',
+            todos.map((p) => ({
+              Punto: p.n,
+              Propuesta: p.p,
+              Respuesta: L[st[p.id]?.v] || '',
+              Nota: st[p.id]?.nota || '',
+            })),
+          ),
+        );
+        marca();
+      }
+    </script>
+  </body>
+</html>

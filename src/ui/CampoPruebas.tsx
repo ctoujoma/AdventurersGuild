@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { abanico } from '../core/clases';
+import { abanico, nuevasDe, nuevosDe } from '../core/clases';
 import { AGUANTE, type Aguante, type HeroeMano, type Montaje, type Prueba } from '../core/campo';
 import { EXP_FOE_COUNT } from '../core/expedition';
 import type { ExpWeather, Heading } from '../core/model';
@@ -247,6 +247,10 @@ export function CampoPruebas(props: Props) {
             !asalto &&
             m.mano.map((h, i) => {
               const a = abanico(h.cls, h.lvl);
+              // Los especiales nuevos de 4b: solo aquí, a cualquier nivel, hasta los árboles.
+              const nuevos = nuevosDe(h.cls);
+              // Y las reacciones nuevas de 4c, igual.
+              const nuevas = nuevasDe(h.cls);
               return (
                 <div class="campo-heroe" key={i}>
                   <select
@@ -274,9 +278,13 @@ export function CampoPruebas(props: Props) {
                       const b = abanico(h.cls, lvl);
                       setMano(i, {
                         lvl,
-                        ataque: h.ataque && b.ataques.includes(h.ataque) ? h.ataque : undefined,
+                        ataque:
+                          h.ataque && (b.ataques.includes(h.ataque) || nuevos.includes(h.ataque))
+                            ? h.ataque
+                            : undefined,
                         respuesta:
-                          h.respuesta && b.respuestas.includes(h.respuesta)
+                          h.respuesta &&
+                          (b.respuestas.includes(h.respuesta) || nuevas.includes(h.respuesta))
                             ? h.respuesta
                             : undefined,
                       });
@@ -303,6 +311,15 @@ export function CampoPruebas(props: Props) {
                         {t(`peleas.habilidades.${x}.nombre`)}
                       </option>
                     ))}
+                    {nuevos.length > 0 && (
+                      <optgroup label={t('campo.pelea.nuevos')}>
+                        {nuevos.map((x) => (
+                          <option key={x} value={x}>
+                            {t(`peleas.habilidades.${x}.nombre`)}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
                   </select>
                   <select
                     aria-label={t('campo.pelea.respuesta')}
@@ -319,6 +336,15 @@ export function CampoPruebas(props: Props) {
                         {t(`peleas.respuestas.${x}.nombre`)}
                       </option>
                     ))}
+                    {nuevas.length > 0 && (
+                      <optgroup label={t('campo.pelea.nuevos')}>
+                        {nuevas.map((x) => (
+                          <option key={x} value={x}>
+                            {t(`peleas.respuestas.${x}.nombre`)}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
                   </select>
                   {m.mano.length > 1 && (
                     <button

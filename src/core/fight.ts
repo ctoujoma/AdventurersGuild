@@ -31,22 +31,20 @@ import {
   MOVES,
   SUMMON_TOPE,
   moveOf,
-  type Counter,
+  type ColorR3,
   type Intent,
   type MoveId,
   type MoveUse,
 } from './movimientos';
 import {
   ATAQUES,
+  DESLUMBRA,
   RESPUESTA,
   RESPUESTAS,
   TACTICAS,
-  baseDe,
   claseDe,
   claseDeAtaque,
-  levanta,
   type AtaqueId,
-  type RespuestaBase,
   type RespuestaId,
   type Tactica,
 } from './clases';
@@ -65,7 +63,7 @@ export const CRIT_MULT = 1.8;
  * Críticos de los héroes, con gesto (hasta T3.1): tras un golpe, a veces queda abierta la ocasión
  * de un crítico en el siguiente; si el jugador lo toca a tiempo (orden `crit`), entra. La ocasión
  * que el jugador no toca la lleva la IA, que acierta esta parte de las veces. Desde T3.2 (CB7) ya no
- * hay rombo: el crítico de los héroes es el contraataque de responder bien (`RESPUESTA.counter`).
+ * hay rombo: desde 4c, los críticos de los héroes son los de Esquivar y Paso atrás (`RESPUESTA.critico`).
  */
 export const CRIT_OPEN = 0.2;
 export const AI_CRIT = 0.5;
@@ -186,7 +184,20 @@ export interface FightUnit {
   /** En qué fase va (los jefes; 0, la primera). */
   phase?: number;
   /** Envenenado: lo que le queda por quitar, en cuántos segundos y quién se lo echó. */
-  poison?: { dmg: number; left: number; from: string; acc: number };
+  poison?: Dot;
+  /** Desde 4b: sangra (el Desgarro; el doble mientras está fuera de su línea) y quema. */
+  bleed?: Dot;
+  burn?: Dot;
+  /** Desde 4b: ciego (s: no pega; la Lanza de luz a los no muertos) y deslumbrado (falla más). */
+  blind?: number;
+  dazzle?: number;
+  /** Desde 4b: el aturdido es un congelado (la Escarcha): un crítico o un especial lo rompen. */
+  frozen?: boolean;
+  /**
+   * Desde 4b (R3): el especial que está cargando (el aviso, como los enemigos): lo que le falta (s
+   * de la pelea) y contra quién va. Mientras, no da golpes normales.
+   */
+  aviso?: { left: number; to?: string };
   /** Agarrado: segundos que le quedan sin poder pegar ni lanzar nada. */
   held?: number;
   /** Barrera: lo que aún se come del daño y cuánto le dura. */
@@ -206,12 +217,15 @@ export interface FightUnit {
    */
   qAtaque?: string;
   qRespuesta?: string;
-  /** Contraataque: su próximo golpe entra crítico y no falla (por responder bien). */
+  /** Su próximo golpe entra crítico y no falla (Paso atrás, 4c, mientras le dura `ef.pasoAtras`). */
   counter?: boolean;
-  /** Esquivar sin intención delante: segundos en que anula el próximo golpe que le llegue. */
-  evade?: number;
-  /** Ya ha levantado a un caído (Purificar: una vez por pelea). */
-  raised?: boolean;
+  /** Desde 4c: lo que dejan las reacciones (s que le quedan; `RESPUESTA`). */
+  ef?: Partial<Record<EfectoR3, number>>;
+  /** Quién le provoca (el Muro) y quién le desviará el próximo tiro (Desviar). */
+  provocadoPor?: string;
+  desviaPor?: string;
+  /** Regenera (las Hierbas): como un veneno, pero cura. */
+  regen?: Dot;
   /** Pasiva Área: su golpe salpica a los demás que tiene delante con esta parte. */
   splash?: number;
   /** Pasiva Cura: lo que multiplica sus curas. */
@@ -239,6 +253,32 @@ export interface FightUnit {
 
 /** Un movimiento con sus cifras en la ficha. */
 type Move = ReturnType<typeof moveOf>;
+
+/** Lo que quita poco a poco, sin defensa: lo que queda, en cuántos s, quién lo echó y lo acumulado. */
+export interface Dot {
+  dmg: number;
+  left: number;
+  from: string;
+  acc: number;
+  /** Lo que ya ha quitado (Purificar lo cura). */
+  hecho?: number;
+}
+
+/**
+ * Lo que dejan las reacciones de 4c, en s: provocado (el Muro), su tiro desviado (Desviar), el grupo
+ * agachado (¡Cuerpo a tierra!), enfurecido (Aguantar), inmune a lo verde (Antídoto) o a lo morado
+ * (Liberar), oculto (Escapista), sin poder lo amarillo (Silencio) y el disparo crítico (Paso atrás).
+ */
+export type EfectoR3 =
+  | 'provocado'
+  | 'desvia'
+  | 'agacha'
+  | 'furor'
+  | 'inmuneVerde'
+  | 'inmuneMorado'
+  | 'oculto'
+  | 'silencio'
+  | 'pasoAtras';
 
 /** Un movimiento de la ficha en marcha: cuál, lo que falta para soltarlo y cuántas veces lo hizo. */
 export interface MoveSlot {
@@ -321,6 +361,12 @@ export type FightEvent =
   /** Cae; `over`: el sobredaño del golpe que le tumbó (puntos por debajo de 0; CB5). */
   | { kind: 'down'; from: string; to: string; over?: number }
   | { kind: 'skill'; from: string; skill: AbilityId; to?: string }
+  /**
+   * Desde 4b (R3): un héroe empieza a cargar su especial (`warn`: s de verdad de aviso; `to`: a
+   * quién va) y, si le aturden o cae antes de soltarlo, lo pierde (`lost`). Al soltarlo, `skill`.
+   */
+  | { kind: 'carga'; from: string; skill: AbilityId; warn: number; to?: string }
+  | { kind: 'lost'; from: string; skill: AbilityId }
   /** Una cura: lo que cura (`amount`) y lo que le faltaba para estar entero (`dealt`). */
   | { kind: 'heal'; from: string; to: string; amount: number; dealt: number }
   /** Se abre la ocasión de crítico de un héroe (hasta su siguiente golpe). */
@@ -350,15 +396,26 @@ export type FightEvent =
   /** Un héroe usa su respuesta (T3.2; `to`: contra quién, si va contra uno). */
   | { kind: 'respond'; from: string; response: RespuestaId; to?: string }
   /**
-   * Responde bien (T3.2): el héroe `from` rompe la intención `move` del enemigo `to` con `by` (su
-   * respuesta, o la Puñalada o la Bola), que queda aturdido `stun` segundos, y gana el contraataque.
+   * Para a tiempo (T3.2; desde 4c, por color): el héroe `from` rompe la intención `move` del enemigo
+   * `to` con `by` (su reacción, o la Puñalada o la Bola), que queda aturdido `stun` segundos. `color`:
+   * el de lo que paró (desde 4c; el «¡Parado!»). En peleas viejas, `by` es el gancho de entonces.
    */
-  | { kind: 'answer'; from: string; to: string; move: MoveId; by: Counter; stun: number }
+  | {
+      kind: 'answer';
+      from: string;
+      to: string;
+      move: MoveId;
+      by: RespuestaId | 'punalada' | 'bola' | 'marcar';
+      stun: number;
+      color?: ColorR3;
+    }
+  /** Desde 4c: pulsa su reacción sin nada de su color que parar: se gasta (en falso). */
+  | { kind: 'fallo'; from: string; response: RespuestaId }
   /** Tiro certero: marca a un enemigo (recibe más un rato). */
   | { kind: 'mark'; from: string; to: string }
-  /** Purificar: le quita el veneno. */
+  /** Le quita lo verde (veneno, sangre, fuego): Purificar y, desde 4c, las verdes. */
   | { kind: 'purge'; from: string; to: string }
-  /** Purificar: levanta a un caído (una vez por pelea). */
+  /** Purificar levantaba a un caído (hasta 4c; pasa a los árboles): en peleas viejas. */
   | { kind: 'raise'; from: string; to: string; amount: number }
   /**
    * Desde T4.4 (CB8): sale de su línea a por `to` (cuerpo a cuerpo o carga), llega en `go` s, pega
@@ -389,9 +446,9 @@ export interface HeroChoices {
     id: RespuestaId;
     ready: boolean;
     charge: number;
-    /** Los enemigos cuya intención pararía ahora (el primero, el que toca). */
+    /** Los enemigos cuya intención pararía ahora (el primero, el que toca): se enciende. */
     para: string[];
-    /** Contra quién puede ir sin intención (Tiro certero) o a quién levantaría (Purificar). */
+    /** Sin nada que parar, a quién le quitaría lo verde (las verdes). */
     to: string[];
     why?: ChoiceWhy;
   };
@@ -400,32 +457,26 @@ export interface HeroChoices {
 /** Por qué no se puede: recargando, agarrado, nadie delante o nada que parar. */
 export type ChoiceWhy = 'recarga' | 'agarrado' | 'nadie' | 'nada';
 
-/** Con qué para cada respuesta (los ganchos de los movimientos, `MoveDef.para` y `corta`). */
-const COUNTERS: Readonly<Record<RespuestaBase, readonly Counter[]>> = {
-  interponerse: ['interponerse'],
-  esquivar: ['esquivar'],
-  escudo_arcano: ['escudo_arcano'],
-  purificar: ['purificar'],
-  tiro_certero: ['tiro_certero', 'marcar'],
-};
-
-/** Si una respuesta para un movimiento (por su familia y sus ganchos). */
+/**
+ * Si una reacción para un movimiento (4c): el de su color; huir con botín, el Tiro certero (regla
+ * del ladrón). Quién puede (contra él o por el grupo) lo mira la pelea.
+ */
 export function stops(r: RespuestaId, move: MoveId): boolean {
-  const m = MOVES[move];
-  return (
-    RESPUESTAS[r].paran.includes(m.family) &&
-    COUNTERS[baseDe(r)].some((c) => m.para.includes(c) || m.corta.includes(c))
-  );
+  const f = MOVES[move].family;
+  return f === 'botin' ? r === 'tiro_certero' : f === RESPUESTAS[r].color;
 }
 
 /**
- * Si un ataque que también responde (T3.2) rompe un movimiento: la Puñalada corta (conjuro, cura,
- * invocar) y la Bola de fuego rompe la barrera. Lo usan la pelea (`strikeBack`) y la leyenda.
+ * Si un ataque que también para (T3.2; desde 4c, por color) rompe un movimiento: la Puñalada, lo
+ * amarillo (curarse, invocar, la barrera); la Bola de fuego, la barrera. Lo usan la pelea
+ * (`strikeBack`) y la leyenda.
  */
 export function strikes(by: 'punalada' | 'bola', move: MoveId): boolean {
-  const m = MOVES[move];
-  return m.corta.includes(by) || m.rompe.includes(by);
+  return by === 'punalada' ? MOVES[move].family === 'amarillo' : move === 'barrera';
 }
+
+/** Lo verde que lleva encima (veneno, sangre, fuego). */
+const verdes = ['poison', 'bleed', 'burn'] as const;
 
 /**
  * Una pelea en marcha: se avanza paso a paso (`tick`, que pone cada pelea) y se le pueden dar
@@ -449,8 +500,6 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
   private aiCover = false;
   /** Las intenciones que la IA parará (por enemigo; decidido al avisar, «a veces»). */
   private aiAnswer = new Map<string, boolean>();
-  /** Los caídos: desde qué paso y si la IA los levantará (decidido al caer, «a veces»). */
-  private downAt = new Map<string, { step: number; raise: boolean }>();
 
   /**
    * Con qué reglas pelea (la versión del motor): desde la 2, defensa que multiplica, fallos,
@@ -463,6 +512,10 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
    * partes de la vida (curas, escudos, levantadas) se divide por esto, para que pese lo mismo.
    */
   protected vida = 1;
+  /** Segundos de verdad por cada segundo del reloj de la pelea (R2, `RITMO`): para los avisos. */
+  protected ritmo = 1;
+  /** Dentro del efecto de un especial (rompe el congelado). */
+  private enEspecial = false;
 
   /**
    * `orders`: las de una pelea ya jugada (se aplican en su paso). `auto`: sin jugador (las
@@ -527,31 +580,20 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       };
     }
     if (u.response) {
+      // Desde 4c se puede pulsar siempre que esté lista (en falso, se gasta): `para`, si se enciende.
       const r = u.response;
-      const b = baseDe(r);
       const ready = (u.rcharge ?? 0) <= 0;
       const para = alive(u) ? this.answerable(u, r).map((f) => f.id) : [];
-      const to = !alive(u)
-        ? []
-        : b === 'tiro_certero'
-          ? foes.map((f) => f.id)
-          : b === 'purificar'
-            ? [
-                ...this.alliesOf(u).filter((a) => a.poison),
-                ...(u.raised || !levanta(r) ? [] : this.fallenBeside(u)),
-              ].map((a) => a.id)
-            : [];
-      const free = b === 'esquivar' ? foes.length > 0 : to.length > 0;
-      const ok = ready && !held && alive(u) && (para.length > 0 || free);
+      const to =
+        alive(u) && RESPUESTAS[r].color === 'verde' ? this.enfermos(u).map((a) => a.id) : [];
+      const ok = ready && !held && alive(u);
       out.respuesta = {
         id: r,
         ready: ok,
         charge: responseCharge(u),
         para,
         to,
-        ...(ok
-          ? {}
-          : { why: held ? 'agarrado' : !ready ? 'recarga' : foes.length ? 'nada' : 'nadie' }),
+        ...(ok ? {} : { why: held ? 'agarrado' : !ready ? 'recarga' : 'nadie' }),
       };
     }
     return out;
@@ -578,6 +620,21 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     return foes;
   }
 
+  /**
+   * Lo que avisa un especial de héroe antes de salir (s de verdad; 0, al momento). Desde 4b, en
+   * las peleas del motor nuevo (`Combat`); el resto, como siempre.
+   */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  protected avisoDe(_id: AbilityId): number {
+    return 0;
+  }
+
+  /** Si está fuera de su línea (con las dos líneas; sin ellas, nunca). */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  protected fuera(_u: U): boolean {
+    return false;
+  }
+
   /** Segundos entre golpe y golpe (con las dos líneas, el que sale y vuelve tarda más). */
   protected pace(u: U): number {
     return u.every;
@@ -600,16 +657,6 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
   /** Cae: se apunta, con su sobredaño (y cada pelea hace lo suyo). */
   protected downed(from: U, to: U): void {
     this.emit({ kind: 'down', from: from.id, to: to.id, over: to.over ?? 0 });
-  }
-
-  /** Se levanta (Purificar): cada pelea hace lo suyo (el asalto lo quita de los caídos). */
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  protected up(_u: U): void {}
-
-  /** Si un caído está a su lado (en el asalto, en su sala). */
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  protected beside(_u: U, _f: U): boolean {
-    return true;
   }
 
   /** Uno nuevo de los suyos para quien invoca (sin caídos que levantar); sin él, nada. */
@@ -686,25 +733,35 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     const dt = this.dt;
     if (u.taunt) u.taunt = Math.max(0, u.taunt - dt);
     if (u.marked) u.marked = Math.max(0, u.marked - dt);
-    if (u.evade) u.evade = Math.max(0, u.evade - dt);
-    if (u.poison) this.venom(u);
+    if (u.ef) this.pasa(u, dt);
+    if (u.regen && alive(u)) u.regen = this.sana(u, u.regen);
+    if (u.blind) u.blind = Math.max(0, u.blind - dt);
+    if (u.dazzle) u.dazzle = Math.max(0, u.dazzle - dt);
+    if (u.poison) u.poison = this.venom(u, u.poison);
+    if (u.bleed && alive(u)) u.bleed = this.venom(u, u.bleed, this.fuera(u) ? 2 : 1);
+    if (u.burn && alive(u)) u.burn = this.venom(u, u.burn);
     if (!alive(u)) return;
     if (u.barrierLeft !== undefined && (u.barrierLeft -= dt) <= 0) {
       u.barrier = 0;
       u.barrierLeft = undefined;
     }
+    // Agarrado o aturdido mientras carga su especial (4b): lo pierde (la recarga sigue).
+    if (u.aviso && ((u.held ?? 0) > 0 || (u.stun ?? 0) > 0)) this.pierde(u);
     // Agarrado: ni pega ni lanza nada mientras le dura. Aturdido (T3.2), igual.
     if (u.held && (u.held = Math.max(0, u.held - dt)) > 0) return;
     if (u.stun && (u.stun = Math.max(0, u.stun - dt)) > 0) return;
+    u.frozen = undefined;
     if (u.response !== undefined) {
       // La Mente también la recarga antes.
       if ((u.rcharge ?? 0) > 0) u.rcharge = Math.max(0, u.rcharge! - dt * (u.mind ?? 1));
       // En cola (T4.5): sale en cuanto puede.
       else if (u.qRespuesta !== undefined) {
-        if (this.respond(u, this.queuedTo(u.qRespuesta))) u.qRespuesta = undefined;
+        if (this.respond(u, this.queuedTo(u.qRespuesta), true)) u.qRespuesta = undefined;
       } else if (!this.manual.has(u.id)) this.aiRespuesta(u);
     }
     if (u.ability !== undefined) {
+      // Su especial cargando (4b): al acabar el aviso, sale.
+      if (u.aviso && (u.aviso.left -= dt) <= 1e-9) this.suelta(u);
       // La Mente (desde la v2) también la recarga antes.
       if ((u.charge ?? 0) > 0) u.charge = Math.max(0, u.charge! - dt * (u.mind ?? 1));
       else {
@@ -719,26 +776,36 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     if (u.special !== undefined) this.special(u);
     if (u.slots) this.moves(u);
     if (!alive(u)) return;
+    // Cargando su especial: quieto, sin golpes normales (4b).
+    if (u.aviso) return;
     u.cool -= dt;
     if (u.cool > 0) return;
     u.cool += this.pace(u);
     const to = this.targetOf(u);
     if (!to) return;
-    // El contraataque (T3.2): entra crítico y no falla.
+    // Ciego (la Lanza de luz a los no muertos, 4b): no pega.
+    if (u.blind) {
+      this.emit({ kind: 'miss', from: u.id, to: to.id, dodge: false });
+      return;
+    }
+    // El disparo de Paso atrás (4c): entra crítico y no falla.
     const counter = !!u.counter;
     u.counter = false;
+    if (counter) delete u.ef?.pasoAtras;
     if (this.rules >= 2 && !counter) {
       // Falla (todos, a veces; más con un gafe en el grupo; nunca De lejos) o lo esquiva quien lo
       // recibe (su Destreza).
       const r = this.rng.next();
-      const miss = u.sure ? 0 : MISS + (u.miss ?? 0);
-      if (r < miss + (to.dodge ?? 0)) {
+      const miss = (u.sure ? 0 : MISS + (u.miss ?? 0)) + (u.dazzle ? DESLUMBRA : 0);
+      // ¡Cuerpo a tierra! (4c): el grupo esquiva más.
+      const agacha = to.ef?.agacha ? RESPUESTA.agacha : 0;
+      if (r < miss + (to.dodge ?? 0) + agacha) {
         this.emit({ kind: 'miss', from: u.id, to: to.id, dodge: r >= miss });
         return;
       }
     }
     const crit = counter || this.crit(u);
-    const mult = counter ? RESPUESTA.counter + (u.crit ?? 0) : crit ? CRIT_MULT : 1;
+    const mult = counter ? RESPUESTA.critico + (u.crit ?? 0) : crit ? CRIT_MULT : 1;
     const raw = u.atk * this.boost(u) * (0.85 + this.rng.next() * 0.3) * mult;
     this.hit(u, to, raw, crit, counter);
     // Área (la pasiva del mago): salpica a los demás que tiene delante.
@@ -814,6 +881,8 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       }
       s.left = m.every;
       s.used++;
+      // Desviar (4c): también para el siguiente tiro de ese enemigo.
+      if (this.desviado(u, m)) continue;
       this.release(u, u.intent!, m);
       if (!alive(u)) return;
     }
@@ -821,6 +890,8 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
 
   /** Si puede empezar ese movimiento ahora. */
   private ready(u: U, s: MoveSlot, m: Move): boolean {
+    // Silencio (4c): nada amarillo mientras le dura.
+    if (m.family === 'amarillo' && u.ef?.silencio) return false;
     switch (m.id) {
       case 'barrido':
         return true;
@@ -861,7 +932,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       ...(m.name ? { name: m.name } : {}),
     });
     // IA justa (principio 3): cada intención tiene su tirada, la pare luego el jugador o no.
-    if (m.family !== 'furia') this.aiAnswer.set(u.id, this.rng.chance(IA_HEROES.responde));
+    if (m.family !== 'negro') this.aiAnswer.set(u.id, this.rng.chance(IA_HEROES.responde));
   }
 
   /** A quién apunta un movimiento (los de enfrente o los suyos); vacío, a todos o a sí mismo. */
@@ -883,11 +954,11 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
         return to ? [to] : [];
       }
       case 'debil': {
-        const to = low(this.reach(u, this.foesOf(u), m.id));
+        const to = low(this.visibles(u, this.reach(u, this.foesOf(u), m.id)));
         return to ? [to] : [];
       }
       case 'lejos': {
-        const foes = this.reach(u, this.foesOf(u), m.id);
+        const foes = this.visibles(u, this.reach(u, this.foesOf(u), m.id));
         const far = foes.filter((f) => f.ranged);
         const to = low(far.length ? far : foes);
         return to ? [to] : [];
@@ -930,14 +1001,16 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
         break;
       case 'agarre':
         for (const h of to) {
-          const evaded = !!h.evade;
           this.hit(u, h, atk, false);
-          if (alive(h) && !evaded) h.held = m.lasts ?? 0;
+          // Liberar (4c): inmune a lo morado un rato.
+          if (alive(h) && !h.ef?.inmuneMorado) h.held = m.lasts ?? 0;
         }
         break;
       case 'veneno':
+        // Antídoto (4c): inmune a lo verde un rato.
         for (const h of to)
-          h.poison = { dmg: atk * (1 - (h.brace ?? 0)), left: m.lasts ?? 1, from: u.id, acc: 0 };
+          if (!h.ef?.inmuneVerde)
+            h.poison = { dmg: atk * (1 - (h.brace ?? 0)), left: m.lasts ?? 1, from: u.id, acc: 0 };
         break;
       case 'cura':
         for (const a of to) {
@@ -985,9 +1058,12 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
   }
 
   /** El veneno quita lo suyo poco a poco (sin defensa), a puntos enteros. */
-  private venom(u: U): void {
-    const p = u.poison!;
-    const dt = Math.min(this.dt, p.left);
+  /**
+   * Lo que quita en este paso lo que va poco a poco (veneno, sangre o fuego; `x`: más deprisa) y lo
+   * que queda (nada, si se acabó).
+   */
+  private venom(u: U, p: Dot, x = 1): Dot | undefined {
+    const dt = Math.min(this.dt * x, p.left);
     p.acc += (p.dmg * dt) / Math.max(dt, p.left);
     p.dmg -= (p.dmg * dt) / Math.max(dt, p.left);
     p.left -= dt;
@@ -995,21 +1071,74 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     if (n >= 1 || p.left <= 1e-9) {
       const amount = Math.max(n, p.left <= 1e-9 ? Math.round(p.acc) : 0);
       p.acc -= amount;
-      if (amount > 0) this.wound(this.unit(p.from) ?? u, u, amount, false);
+      if (amount > 0) {
+        p.hecho = (p.hecho ?? 0) + amount;
+        this.wound(this.unit(p.from) ?? u, u, amount, false);
+      }
     }
-    if (p.left <= 1e-9) u.poison = undefined;
+    return p.left <= 1e-9 ? undefined : p;
+  }
+
+  /** Lo que cura en este paso lo que regenera (las Hierbas) y lo que queda. */
+  private sana(u: U, p: Dot): Dot | undefined {
+    const dt = Math.min(this.dt, p.left);
+    const x = (p.dmg * dt) / Math.max(dt, p.left);
+    p.acc += x;
+    p.dmg -= x;
+    p.left -= dt;
+    const n = Math.floor(p.acc + 1e-9);
+    if (n >= 1 || p.left <= 1e-9) {
+      const amount = Math.max(n, p.left <= 1e-9 ? Math.round(p.acc) : 0);
+      p.acc -= amount;
+      if (amount > 0) this.cura(this.unit(p.from) ?? u, u, amount);
+    }
+    return p.left <= 1e-9 ? undefined : p;
+  }
+
+  /** Cura `amount` puntos (sin pasar de su vida entera) y lo apunta. */
+  private cura(from: U, to: U, amount: number): void {
+    const dealt = Math.min(to.max - to.hp, amount);
+    to.hp = Math.min(to.max, to.hp + amount);
+    this.emit({ kind: 'heal', from: from.id, to: to.id, amount, dealt });
+  }
+
+  /** Lo que cura una reacción: `parte` de su vida entera (con la Mente y la pasiva Cura). */
+  private curaParte(from: U, to: U, parte: number): void {
+    if (!alive(to)) return;
+    const n = Math.round((to.max * parte * (from.mind ?? 1) * (from.care ?? 1)) / this.vida);
+    this.cura(from, to, Math.max(1, n));
+  }
+
+  /** Pasa el tiempo de lo que dejan las reacciones (4c). */
+  private pasa(u: U, dt: number): void {
+    const ef = u.ef!;
+    for (const k of Object.keys(ef) as EfectoR3[]) {
+      const v = (ef[k] ?? 0) - dt;
+      if (v > 1e-9) ef[k] = v;
+      else {
+        delete ef[k];
+        if (k === 'provocado') u.provocadoPor = undefined;
+        if (k === 'desvia') u.desviaPor = undefined;
+        if (k === 'pasoAtras') u.counter = false;
+      }
+    }
+  }
+
+  /** Le pone lo que deja una reacción (`s` segundos; si ya lo tenía, lo que más dure). */
+  private pon(u: U, k: EfectoR3, s: number): void {
+    u.ef = { ...u.ef, [k]: Math.max(u.ef?.[k] ?? 0, s) };
+  }
+
+  /** Los que no están ocultos (el Escapista): si todos lo están, todos. */
+  private visibles(u: U, xs: U[]): U[] {
+    if (u.side !== 'e') return xs;
+    const v = xs.filter((x) => !x.ef?.oculto);
+    return v.length ? v : xs;
   }
 
   /** Uno de los suyos que ha caído (y no se ha ido), para levantarlo. */
   private fallen(u: U): U | undefined {
     return this.units.find((f) => f.side === u.side && f !== u && f.hp <= 0 && !f.gone && f.foe);
-  }
-
-  /** Los suyos caídos a su lado (los héroes, para Purificar). */
-  private fallenBeside(u: U): U[] {
-    return this.units.filter(
-      (f) => f.side === u.side && f !== u && f.hp <= 0 && !f.gone && this.beside(u, f),
-    );
   }
 
   /** Lo que lleva encima (el botín de un bandido): sin él no huye. */
@@ -1048,31 +1177,40 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     this.emit({ kind: 'phase', from: u.id, phase: k });
   }
 
-  // ---------- Las respuestas de los héroes (T3.2) ----------
+  // ---------- Las reacciones de los héroes (T3.2; por color desde 4c) ----------
 
   /**
-   * Los enemigos que tiene delante con una intención que su respuesta para ahora (la más próxima
-   * primero; `to`, solo ese). Esquivar, solo lo que va contra él; Interponerse, lo que va contra
-   * cualquiera de los suyos.
+   * Los enemigos que tiene delante con una intención que su reacción para ahora (la más próxima
+   * primero; `to`, solo ese): la de su color, y según quién puede (`RESPUESTAS[r].quien`): las de
+   * apartarse, solo lo que va contra él; las de cubrir, lo que va contra cualquiera de los suyos; las
+   * amarillas, al que se prepara. Arremeter, solo a los que alcanza (llegar atrás es cosa del
+   * pícaro). Huir con botín no tiene color: lo para el Tiro certero (regla del ladrón).
    */
   private answerable(u: U, r: RespuestaId, to?: string): U[] {
-    return this.foesOf(u)
+    const R = RESPUESTAS[r];
+    const foes = r === 'arremeter' ? this.reach(u, this.foesOf(u), 'golpe') : this.foesOf(u);
+    return foes
       .filter((e) => {
         const i = e.intent;
-        if (!i || (to !== undefined && e.id !== to) || !stops(r, i.move)) return false;
-        const b = baseDe(r);
-        if (b === 'esquivar') return i.to.includes(u.id);
-        if (b === 'interponerse') return i.to.length > 0 && i.to[0] !== e.id;
+        if (!i || (to !== undefined && e.id !== to)) return false;
+        if (!stops(r, i.move)) return false;
+        if (MOVES[i.move].family === 'botin') return true;
+        if (R.quien === 'el') return i.to.includes(u.id);
+        if (R.quien === 'grupo')
+          return i.to.length
+            ? i.to.some((id) => this.unit(id)?.side === u.side)
+            : MOVES[i.move].aim === 'todos';
         return true;
       })
       .sort((a, b) => a.intent!.left - b.intent!.left);
   }
 
   /**
-   * Usa su respuesta: para la intención de un enemigo (`to` o la más próxima) o, sin ninguna, lo que
-   * hace sola. Devuelve si la usó.
+   * Usa su reacción: para la intención de un enemigo (`to` o la más próxima). Sin ninguna, las
+   * verdes quitan lo verde que ya tenga el grupo; si no, se gasta en falso (4c, pregunta 4), salvo
+   * en cola (`cola`: espera a que haya algo). Devuelve si la usó.
    */
-  private respond(u: U, toId?: string): boolean {
+  private respond(u: U, toId?: string, cola = false): boolean {
     const r = u.response;
     if (!r || (u.rcharge ?? 0) > 0 || (u.held ?? 0) > 0) return false;
     const e = this.answerable(u, r, toId)[0];
@@ -1080,89 +1218,204 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       this.answer(u, r, e);
       return true;
     }
-    return this.free(u, r, toId);
+    if (this.limpia(u, r)) return true;
+    if (cola) return false;
+    this.spend(u, r);
+    this.emit({ kind: 'fallo', from: u.id, response: r });
+    return true;
   }
 
-  /** Lo que hace su respuesta sin intención delante (Esquivar, Tiro certero, Purificar). */
-  private free(u: U, r: RespuestaId, toId?: string): boolean {
-    const foes = this.foesOf(u);
-    switch (baseDe(r)) {
-      case 'esquivar':
-        // Sin nada que esquivar: anula el próximo golpe que le llegue (y deja el contraataque).
-        if (!foes.length) return false;
-        this.spend(u, r);
-        u.evade = RESPUESTA.evade;
-        return true;
-      case 'tiro_certero': {
-        // Un tiro que marca.
-        const to = toId !== undefined ? foes.find((f) => f.id === toId) : this.targetOf(u);
-        if (!to) return false;
-        this.spend(u, r, to);
-        this.shoot(u, to);
-        return true;
+  /** Los suyos con algo verde encima (veneno, sangre, fuego). */
+  private enfermos(u: U): U[] {
+    return this.alliesOf(u).filter((a) => verdes.some((k) => a[k]));
+  }
+
+  /**
+   * Una verde sin nada que parar (4c, pregunta 5): quita lo verde que ya tenga el grupo (Purificar
+   * cura además lo que había hecho). Devuelve si lo hizo.
+   */
+  private limpia(u: U, r: RespuestaId): boolean {
+    if (RESPUESTAS[r].color !== 'verde') return false;
+    const sick = this.enfermos(u);
+    if (!sick.length) return false;
+    this.spend(u, r, sick.length === 1 ? sick[0] : undefined);
+    this.quitaVerde(u, sick, r === 'purificar');
+    return true;
+  }
+
+  /** Les quita lo verde y, con `sana`, les cura lo que había hecho. */
+  private quitaVerde(u: U, xs: U[], sana: boolean): void {
+    for (const a of xs) {
+      let hecho = 0;
+      for (const k of verdes) {
+        hecho += a[k]?.hecho ?? 0;
+        a[k] = undefined;
       }
-      case 'purificar': {
-        // Quita el veneno a los suyos; si no hay, levanta a un caído (una vez por pelea).
-        const sick = this.alliesOf(u).filter(
-          (a) => a.poison && (toId === undefined || a.id === toId),
-        );
-        if (sick.length) {
-          this.spend(u, r, sick.length === 1 ? sick[0] : undefined);
-          for (const a of sick) {
-            a.poison = undefined;
-            this.emit({ kind: 'purge', from: u.id, to: a.id });
-          }
-          return true;
-        }
-        if (u.raised || !levanta(r)) return false;
-        const f = this.fallenBeside(u).find((x) => toId === undefined || x.id === toId);
-        if (!f) return false;
-        this.spend(u, r, f);
-        this.raise(u, f);
-        return true;
-      }
-      default:
-        return false;
+      this.emit({ kind: 'purge', from: u.id, to: a.id });
+      if (sana && hecho > 0) this.cura(u, a, Math.round(hecho));
     }
   }
 
-  /** Gasta la respuesta (recarga) y lo apunta. */
+  /** Gasta la reacción (recarga) y lo apunta. */
   private spend(u: U, r: RespuestaId, to?: U): void {
     u.rcharge = RESPUESTAS[r].every;
     this.emit({ kind: 'respond', from: u.id, response: r, ...(to ? { to: to.id } : {}) });
   }
 
   /**
-   * Responde bien: rompe la intención de `e` (no la suelta y vuelve a su recarga), le aturde y deja
-   * el contraataque. Lo que aún llega: el golpe que se queda el guerrero o el de área con el Escudo
-   * arcano, en poco; el Tiro certero, además, pega y marca.
+   * Para a tiempo: rompe la intención de `e` (no la suelta, vuelve a su recarga y se tambalea) y da
+   * el extra de su reacción (`extra`).
    */
   private answer(u: U, r: RespuestaId, e: U): void {
     const i = e.intent!;
     const s = e.slots![i.slot!]!;
     const m = moveOf(s.use);
     this.spend(u, r, e);
-    const b = baseDe(r);
-    const by = COUNTERS[b].find(
-      (c) => MOVES[i.move].para.includes(c) || MOVES[i.move].corta.includes(c),
-    )!;
-    this.broken(u, e, i.move, by);
+    const stun =
+      r === 'arremeter' || r === 'romper'
+        ? RESPUESTA.aturde
+        : r === 'contrahechizo'
+          ? Math.min(m.lasts ?? RESPUESTA.devuelveMax, RESPUESTA.devuelveMax)
+          : RESPUESTA.tambalea;
+    this.broken(u, e, i.move, r, stun);
     s.left = m.every;
-    const atk = e.atk * m.power * RESPUESTA.poco;
-    if (b === 'interponerse') this.hit(e, u, atk, false);
-    else if (b === 'escudo_arcano') {
-      this.emit({ kind: 'special', from: e.id, covered: true });
-      for (const h of this.foesOf(e)) this.hit(e, h, atk * (1 - (h.brace ?? 0)), false);
-    } else if (b === 'tiro_certero') this.shoot(u, e);
+    this.extra(u, r, e, i, m);
   }
 
-  /** La intención de `e`, rota por `u`: no la suelta, queda aturdido y `u` gana el contraataque. */
-  private broken(u: U, e: U, move: MoveId, by: Counter): void {
+  /** La intención de `e`, rota por `u`: no la suelta y queda aturdido `stun` s. */
+  private broken(
+    u: U,
+    e: U,
+    move: MoveId,
+    by: RespuestaId | 'punalada' | 'bola',
+    stun = RESPUESTA.tambalea,
+  ): void {
     e.intent = undefined;
-    e.stun = RESPUESTA.stun;
-    u.counter = true;
+    e.stun = Math.max(e.stun ?? 0, stun);
     this.aiAnswer.delete(e.id);
-    this.emit({ kind: 'answer', from: u.id, to: e.id, move, by, stun: RESPUESTA.stun });
+    const fam = MOVES[move].family;
+    this.emit({
+      kind: 'answer',
+      from: u.id,
+      to: e.id,
+      move,
+      by,
+      stun,
+      ...(fam !== 'golpe' && fam !== 'botin' ? { color: fam } : {}),
+    });
+  }
+
+  /** El extra de cada reacción al parar (4c; cifras en `RESPUESTA`). */
+  private extra(u: U, r: RespuestaId, e: U, i: Intent, m: Move): void {
+    const mind = u.mind ?? 1;
+    // Lo que iba a pegar y a quién (el de los suyos al que iba; si no, él).
+    const golpe = e.atk * m.power;
+    const blanco =
+      i.to.map((id) => this.unit(id)).find((x): x is U => !!x && x.side === u.side && alive(x)) ??
+      u;
+    switch (r) {
+      case 'interponerse':
+        this.hit(u, e, golpe * RESPUESTA.devuelve, false);
+        return;
+      case 'esquivar':
+        this.hit(u, e, u.atk * (RESPUESTA.critico + (u.crit ?? 0)) * mind, true, true);
+        return;
+      case 'escudo_fe':
+        this.curaParte(u, blanco, RESPUESTA.cura);
+        return;
+      case 'paso_atras':
+        u.counter = true;
+        this.pon(u, 'pasoAtras', RESPUESTA.pasoAtras);
+        return;
+      case 'desviar':
+        this.pon(e, 'desvia', RESPUESTA.desvia);
+        e.desviaPor = u.id;
+        return;
+      case 'rodar':
+        if (u.ability)
+          u.charge = Math.max(0, (u.charge ?? 0) - ABILITIES[u.ability].every * RESPUESTA.rodar);
+        return;
+      case 'parpadeo': {
+        // El tiro sigue de largo y da a otro de los suyos.
+        const otro = this.foesOf(u).find((f) => f !== e);
+        if (otro) this.hit(e, otro, golpe, false);
+        return;
+      }
+      case 'al_vuelo':
+        this.hit(u, e, golpe, false);
+        return;
+      case 'muro':
+        this.pon(e, 'provocado', RESPUESTA.provoca);
+        e.provocadoPor = u.id;
+        return;
+      case 'escudo_arcano':
+        if (u.ability)
+          u.charge = Math.max(0, (u.charge ?? 0) - RESPUESTA.arcano * this.foesOf(e).length);
+        return;
+      case 'egida':
+        for (const a of this.alliesOf(u)) this.curaParte(u, a, RESPUESTA.curaTodos);
+        return;
+      case 'cuerpo_tierra':
+        for (const a of this.alliesOf(u)) this.pon(a, 'agacha', RESPUESTA.agachaS);
+        return;
+      case 'purificar':
+        this.quitaVerde(u, this.enfermos(u), true);
+        return;
+      case 'antidoto':
+        this.pon(blanco, 'inmuneVerde', RESPUESTA.inmune);
+        return;
+      case 'hierbas':
+        blanco.regen = {
+          dmg: (blanco.max * RESPUESTA.hierbas * RESPUESTA.hierbasS * mind) / this.vida,
+          left: RESPUESTA.hierbasS,
+          from: u.id,
+          acc: 0,
+        };
+        return;
+      case 'sudor_frio':
+        this.pon(u, 'furor', RESPUESTA.furorS);
+        return;
+      case 'escapista':
+        this.pon(u, 'oculto', RESPUESTA.oculto);
+        return;
+      case 'liberar':
+        this.pon(blanco, 'inmuneMorado', RESPUESTA.inmune);
+        return;
+      case 'tiro_certero':
+        this.shoot(u, e);
+        return;
+      case 'disipar':
+        e.barrier = 0;
+        e.barrierLeft = undefined;
+        return;
+      case 'silencio':
+        this.pon(e, 'silencio', RESPUESTA.silencio);
+        return;
+      case 'zancadilla': {
+        const antes = e.hp;
+        this.hit(u, e, u.atk * RESPUESTA.roba * mind, false);
+        const robado = antes - e.hp;
+        if (robado > 0 && alive(u)) this.cura(u, u, robado);
+        return;
+      }
+      // Arremeter, Romper ataduras y Contrahechizo: su extra es el aturdido (`answer`).
+      default:
+        return;
+    }
+  }
+
+  /**
+   * Desviar (4c): el siguiente tiro (naranja) de ese enemigo, si llega mientras le dura, tampoco
+   * sale. Devuelve si lo paró.
+   */
+  private desviado(e: U, m: Move): boolean {
+    if (m.family !== 'naranja' || !e.ef?.desvia) return false;
+    const h = e.desviaPor ? this.unit(e.desviaPor) : undefined;
+    delete e.ef.desvia;
+    e.desviaPor = undefined;
+    if (!h || !alive(h)) return false;
+    this.broken(h, e, m.id, 'desviar');
+    return true;
   }
 
   /** El Tiro certero: pega y marca (el marcado recibe más un rato). */
@@ -1172,25 +1425,9 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     this.hit(u, to, u.atk * RESPUESTA.shot * (u.mind ?? 1), false);
   }
 
-  /** Purificar levanta a un caído (una vez por pelea), con algo de vida. */
-  private raise(u: U, f: U): void {
-    u.raised = true;
-    const amount = Math.max(
-      1,
-      Math.round((f.max * RESPUESTA.raise * (u.mind ?? 1) * (u.care ?? 1)) / this.vida),
-    );
-    f.hp = Math.min(f.max, amount);
-    f.over = undefined;
-    f.poison = undefined;
-    f.held = undefined;
-    this.downAt.delete(f.id);
-    this.emit({ kind: 'raise', from: u.id, to: f.id, amount: f.hp });
-    this.up(f);
-  }
-
   /**
-   * Un ataque que también responde (T3.2): la Puñalada corta conjuros, curas e invocaciones; la
-   * Bola de fuego rompe la barrera (la que tiene puesta y la que avisa). Cuenta como responder bien.
+   * Un ataque que también para (T3.2; 4c, pregunta 6): la Puñalada, lo amarillo; la Bola de fuego,
+   * la barrera (la que tiene puesta y la que avisa). Cuenta como parar (sale el «¡Parado!»).
    */
   private strikeBack(u: U, e: U, by: 'punalada' | 'bola'): void {
     const i = e.intent;
@@ -1198,7 +1435,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       const s = e.slots![i.slot!]!;
       s.left = moveOf(s.use).every;
       this.broken(u, e, i.move, by);
-    } else if (by === 'bola' && e.barrier && MOVES.barrera.rompe.includes(by)) {
+    } else if (by === 'bola' && e.barrier) {
       e.barrier = 0;
       e.barrierLeft = undefined;
       this.broken(u, e, 'barrera', by);
@@ -1218,8 +1455,8 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
 
   /**
    * Si se cumple una condición de sus tácticas (T4.5): `true`, o contra quién (el jefe que tiene
-   * delante; el que avisa de algo que su ataque corta). La intención y el caído de la respuesta van
-   * aparte (`aiStops`, `aiRaise`: a veces y tarde).
+   * delante; el que avisa de algo que su ataque corta). La intención de la reacción va aparte
+   * (`aiStops`: a veces y tarde).
    */
   private holds(u: U, t: Tactica): boolean | U {
     const c = t.cuando;
@@ -1247,8 +1484,6 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
           ) ?? false
         );
       }
-      case 'caido':
-        return false;
     }
   }
 
@@ -1294,34 +1529,15 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
   }
 
   /**
-   * La IA con su respuesta lista, por sus tácticas de arriba abajo: levantar a un caído (a veces y
-   * tarde) y, desde T4.5, lo que hace sola cuando se cumple otra condición (Esquivar si le queda
-   * poca vida, el Tiro certero contra el jefe…). Parar intenciones va aparte (`aiStops`).
+   * La IA con su reacción lista, por sus tácticas de arriba abajo: desde 4c, sin nada que parar
+   * solo usa las verdes, para quitar lo verde que ya tenga el grupo (nunca en falso). Parar
+   * intenciones va aparte (`aiStops`).
    */
   private aiRespuesta(u: U): void {
     for (const t of this.tacticsOf(u)) {
       if (t.usa !== 'respuesta' || t.cuando.si === 'intencion') continue;
-      if (t.cuando.si === 'caido') {
-        if (this.aiRaise(u)) return;
-        continue;
-      }
-      const w = this.holds(u, t);
-      if (w && this.free(u, u.response!, w === true ? undefined : w.id)) return;
+      if (this.holds(u, t) && this.limpia(u, u.response!)) return;
     }
-  }
-
-  /** La IA levanta a un caído (Purificar), a veces y cuando lleva un rato en el suelo. */
-  private aiRaise(u: U): boolean {
-    if (!levanta(u.response) || u.raised) return false;
-    const late = IA_HEROES.levanta / this.dt;
-    const f = this.fallenBeside(u).find((x) => {
-      const d = this.downAt.get(x.id);
-      return !!d && d.raise && this.step - d.step >= late;
-    });
-    if (!f || this.alliesOf(u).some((a) => a.poison)) return false;
-    this.spend(u, u.response!, f);
-    this.raise(u, f);
-    return true;
   }
 
   /** Si la IA lanza su ataque (por sus tácticas, de arriba abajo) y contra quién. */
@@ -1338,17 +1554,67 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     return false;
   }
 
+  /**
+   * Lanza su especial: la recarga empieza ya (4b, pregunta 2) y, si avisa, se queda cargándolo
+   * (`aviso`) y sale al acabar (`suelta`); si no, sale ahora.
+   */
   private useSkill(u: U, at?: U): void {
     const id = u.ability!;
     u.charge = ABILITIES[id].every;
     u.readyFor = 0;
+    const warn = this.avisoDe(id);
+    if (warn > 0) {
+      const to = this.aQuien(u, id, at ?? this.targetOf(u));
+      u.aviso = { left: warn / this.ritmo, ...(at ? { to: at.id } : {}) };
+      this.emit({ kind: 'carga', from: u.id, skill: id, warn, ...(to ? { to: to.id } : {}) });
+      return;
+    }
+    this.efecto(u, at);
+  }
+
+  /** A quién va un especial (para el visor): el más tocado de los suyos (Curar, Barrera) o `to`. */
+  private aQuien(u: U, id: AbilityId, to: U | undefined): U | undefined {
+    if (id === 'curar' || id === 'barrera')
+      return [...this.alliesOf(u)].sort((a, b) => a.hp / a.max - b.hp / b.max)[0];
+    if (id === 'cuchillo') return this.atras(u) ?? to;
+    return to;
+  }
+
+  /** El de más atrás de los que tiene delante (el Cuchillo arrojadizo). */
+  private atras(u: U): U | undefined {
+    const foes = this.foesOf(u);
+    return [...foes].sort((a, b) => (b.row ?? 0) - (a.row ?? 0))[0];
+  }
+
+  /** Acaba el aviso: sale contra quien iba (si sigue delante; si no, contra su blanco). */
+  private suelta(u: U): void {
+    const id = u.aviso!.to;
+    u.aviso = undefined;
+    const to = id ? this.foesOf(u).find((f) => f.id === id) : undefined;
+    this.efecto(u, to);
+  }
+
+  /** Le aturden, le agarran o cae mientras carga: lo pierde (la recarga sigue; 4b, pregunta 3). */
+  private pierde(u: U): void {
+    u.aviso = undefined;
+    this.emit({ kind: 'lost', from: u.id, skill: u.ability! });
+  }
+
+  /** Lo que hace el especial al salir. */
+  private efecto(u: U, at?: U): void {
+    const id = u.ability!;
     const to = at ?? this.targetOf(u);
-    // A quién va (para el visor): el más tocado de los suyos (Curar, Barrera) o su blanco.
-    const low =
-      id === 'curar' || id === 'barrera'
-        ? [...this.alliesOf(u)].sort((a, b) => a.hp / a.max - b.hp / b.max)[0]
-        : to;
+    const low = this.aQuien(u, id, to);
     this.emit({ kind: 'skill', from: u.id, skill: id, ...(low ? { to: low.id } : {}) });
+    this.enEspecial = true;
+    try {
+      this.efectoDe(u, id, to);
+    } finally {
+      this.enEspecial = false;
+    }
+  }
+
+  private efectoDe(u: U, id: AbilityId, to: U | undefined): void {
     // La Mente (desde la v2) da más peso a habilidades y curas.
     const mind = u.mind ?? 1;
     if (id === 'provocar') u.taunt = 6;
@@ -1381,6 +1647,13 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     const k = ATAQUES[id];
     const mind = u.mind ?? 1;
     const golpe = u.atk * (k.power ?? 1) * mind;
+    /** Lo que quita poco a poco (veneno, sangre, fuego): `dot` veces su golpe en `lasts` s. */
+    const dot = (): Dot => ({
+      dmg: u.atk * (k.dot ?? 0) * mind,
+      left: k.lasts ?? 6,
+      from: u.id,
+      acc: 0,
+    });
     const stun = (f: U) => {
       // Aturdido: ni pega ni avanza lo suyo (su intención espera).
       if (k.stun && alive(f)) f.stun = Math.max(f.stun ?? 0, k.stun);
@@ -1431,18 +1704,66 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
           this.emit({ kind: 'heal', from: u.id, to: a.id, amount, dealt });
         }
         return;
+      // Los de 4b (solo en el Campo, `NUEVOS`).
+      case 'golpe_brutal':
+      case 'disparo_apuntado':
+        if (to) this.hit(u, to, golpe, false);
+        return;
+      case 'cuchillo': {
+        const f = this.atras(u) ?? to;
+        if (f) this.hit(u, f, golpe, false);
+        return;
+      }
+      case 'desgarro':
+      case 'flecha_fuego':
+        if (!to) return;
+        this.hit(u, to, golpe, false);
+        if (alive(to)) to[id === 'desgarro' ? 'bleed' : 'burn'] = dot();
+        return;
+      case 'plaga':
+        for (const f of this.foesOf(u)) f.poison = dot();
+        return;
+      case 'escarcha':
+        if (!to) return;
+        this.hit(u, to, golpe, false);
+        if (alive(to)) {
+          stun(to);
+          to.frozen = true;
+        }
+        return;
+      case 'lanza_luz':
+        if (!to) return;
+        this.hit(u, to, golpe, false);
+        if (alive(to) && foeDef(to.foe)?.kin === 'muerto')
+          to.blind = Math.max(to.blind ?? 0, k.ciega ?? 0);
+        return;
+      case 'luz_sagrada':
+        for (const f of this.foesOf(u)) {
+          this.hit(u, f, golpe, false);
+          if (alive(f)) f.dazzle = Math.max(f.dazzle ?? 0, k.lasts ?? 0);
+        }
+        return;
+      case 'atadura':
+        if (to) stun(to);
+        return;
+      case 'grito':
+        if (to) {
+          to.marked = RESPUESTA.markFor;
+          this.emit({ kind: 'mark', from: u.id, to: to.id });
+        }
+        return;
       default:
         return;
     }
   }
 
   protected hit(from: U, to: U, raw: number, crit: boolean, counter = false): void {
-    // Esquivar (T3.2): anula el próximo golpe y deja el contraataque.
-    if (to.evade && from.side !== to.side) {
-      to.evade = 0;
-      to.counter = true;
-      this.emit({ kind: 'miss', from: from.id, to: to.id, dodge: true });
-      return;
+    // Aguantar (4c): enfurecido, pega más.
+    if (from.ef?.furor) raw *= 1 + RESPUESTA.furor;
+    // Congelado (la Escarcha): un crítico o un especial lo rompen.
+    if (to.frozen && (crit || this.enEspecial)) {
+      to.frozen = undefined;
+      to.stun = 0;
     }
     // Marcado (Tiro certero): recibe más.
     if (to.marked) raw *= 1 + RESPUESTA.mark;
@@ -1489,11 +1810,11 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       to.over = amount - dealt;
       to.intent = undefined;
       to.poison = undefined;
+      to.bleed = undefined;
+      to.burn = undefined;
+      if (to.aviso) this.pierde(to);
       to.counter = false;
-      to.evade = 0;
-      // Un héroe que cae: la IA de su clérigo lo levantará a veces (y tarde).
-      if (to.side === 'h' && this.units.some((x) => levanta(x.response) && !x.raised))
-        this.downAt.set(to.id, { step: this.step, raise: this.rng.chance(IA_HEROES.responde) });
+      to.regen = undefined;
       this.downed(from, to);
     } else {
       const fd = foeDef(to.foe);
@@ -1511,8 +1832,18 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     const foes = this.reach(u, all, 'golpe');
     if (!foes.length) return undefined;
     if (u.side === 'e') {
+      // El Muro (4c): sus golpes van al que le provoca.
+      const muro = u.provocadoPor ? foes.find((f) => f.id === u.provocadoPor) : undefined;
+      if (muro) return muro;
       const taunter = foes.find((f) => f.taunt);
       if (taunter) return taunter;
+      // El Escapista (4c): al oculto no le apuntan.
+      const vis = this.visibles(u, foes);
+      const t = vis.find((f) => f.id === u.target);
+      if (t) return t;
+      const pick = this.pick(u, vis);
+      if (foes === all || !all.some((f) => f.id === u.target)) u.target = pick.id;
+      return pick;
     }
     const t = foes.find((f) => f.id === u.target);
     if (t) return t;
