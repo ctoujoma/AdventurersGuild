@@ -36,6 +36,7 @@ pelea:
   ataque: "Attack"
   respuesta: "Response"
   de_serie_kit: "Default"
+  nuevos: "New (only here)"
   anadir: "+ Hero"
   quitar: "Remove"
   escena: "Scene"

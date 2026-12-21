@@ -27,7 +27,16 @@ import { pack, tintColor, unpack } from './luz';
 import { isBeta } from '../../core/motor/beta';
 import { iluminar, lucesDe } from './luces';
 import { BLOOD, drawFxGlow, drawFxScene, drawFxSuelo, furOf, type Fx } from './vfx';
-import { GESTOS, duraDe, espejo, espejoSpr, type Gesto, type Sitio } from './gestos';
+import {
+  GESTOS,
+  duraDe,
+  espejo,
+  espejoSpr,
+  fxCarga,
+  posturaCarga,
+  type Gesto,
+  type Sitio,
+} from './gestos';
 import type { Actores, Puesto } from './galeria';
 import type { MarchNow } from './marcha';
 import type { Encuadre } from './encuadre';
@@ -112,6 +121,8 @@ interface EnGesto {
   ally: number;
   d: Sitio;
   act: Actores;
+  /** Aún cargándolo (su aviso, 4b): por dónde va (0–1); `u` no cuenta. */
+  carga?: number;
 }
 /** Ganada la pelea: los que quedaban en pie caen y el grupo lo celebra (s); luego siguen. */
 const AFTER = 3.6;
@@ -551,6 +562,30 @@ export class Gente {
     const gestos: (EnGesto | null)[] = crew.map((_, i) => {
       const tr = sc.heroes[i];
       if (!isBeta() || !tr || !foes.length || end !== undefined || heroDown(i)) return null;
+      /** El gesto con su enemigo, su sitio y su aliado. */
+      const con = (g: Gesto, u: number, foe: number, ally: number | undefined, k?: number) => {
+        const j = Math.max(0, Math.min(foes.length - 1, foe));
+        const x0 = heroX(i);
+        const d: Sitio = { x0, dist: Math.max(0, dir * ((foeXs[j] ?? x0) - x0)) };
+        // El aliado: al que va (Curar, Barrera) o, si va a todos, otro de los suyos en pie.
+        const otro = crew.findIndex((_, o) => o !== i && !heroDown(o));
+        const a = ally ?? (otro >= 0 ? otro : i);
+        if (k !== undefined)
+          return { g, u: 0, j, d, ally: a, carga: k, act: { heroe: posturaCarga(g, k) } };
+        return { g, u, j, d, ally: a, act: g.accion(u, d) };
+      };
+      // El especial que carga (4b): quieto en su postura hasta que empieza la acción, que acaba
+      // de pegar cuando el motor lo suelta (así en directo se ve entero, aunque aún no haya
+      // salido).
+      const cg = [...(tr.cargas ?? [])].reverse().find((x) => x.at <= ct);
+      const gc = cg && GESTOS[cg.skill];
+      if (cg && gc && (cg.lost === undefined || ct < cg.lost)) {
+        const R = cg.at + cg.warn;
+        const u = ct - R + gc.pega;
+        if (u < 0)
+          return con(gc, 0, cg.foe ?? 0, cg.ally, (ct - cg.at) / Math.max(0.1, cg.warn - gc.pega));
+        if (u < duraDe(gc)) return con(gc, u, cg.foe ?? 0, cg.ally);
+      }
       for (let k = tr.acts.length - 1; k >= 0; k--) {
         const a = tr.acts[k]!;
         const g = a.skill ? GESTOS[a.skill] : undefined;
@@ -558,12 +593,7 @@ export class Gente {
         const u = ct - a.at + g.pega;
         if (u < 0) continue;
         if (u >= duraDe(g)) return null;
-        const j = Math.max(0, Math.min(foes.length - 1, a.foe ?? a.blows[0]?.to ?? 0));
-        const x0 = heroX(i);
-        const d: Sitio = { x0, dist: Math.max(0, dir * ((foeXs[j] ?? x0) - x0)) };
-        // El aliado: al que va (Curar, Barrera) o, si va a todos, otro de los suyos en pie.
-        const otro = crew.findIndex((_, o) => o !== i && !heroDown(o));
-        return { g, u, j, d, ally: a.ally ?? (otro >= 0 ? otro : i), act: g.accion(u, d) };
+        return con(g, u, a.foe ?? a.blows[0]?.to ?? 0, a.ally);
       }
       return null;
     });
@@ -615,7 +645,10 @@ export class Gente {
     };
     /** Sus efectos, ya del lado que toca. */
     const gestoFx = (i: number, G: EnGesto, real: boolean): Fx[] =>
-      G.g.fx(puesto(i, G, real), G.u, G.d).map((f) => (dir < 0 ? espejo(f, G.d.x0) : f));
+      (G.carga !== undefined
+        ? fxCarga(G.g, puesto(i, G, real), G.carga, t)
+        : G.g.fx(puesto(i, G, real), G.u, G.d)
+      ).map((f) => (dir < 0 ? espejo(f, G.d.x0) : f));
     const heroSprs: (Spr | null)[] = crew.map(() => null);
     // Lo que va en el suelo, bajo la gente (la telegrafía de T3.3 y lo de los gestos).
     c.m.suelo?.(b);

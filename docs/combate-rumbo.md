@@ -355,6 +355,24 @@ Por tramos, un PR cada uno, todo tras Beta:
   marca a un enemigo (la carta parecía ir a un aliado). **Desgarro:** «sale de su línea» es el
   enemigo que sangra, no el guerrero. Idea del usuario para los árboles: especiales que empiezan
   la pelea ya cargados.
+- **4b hecho (rama `claude/gifted-mayer-eempkm`):** los especiales de los héroes avisan (motor en uso,
+  con Beta; `Combat.avisoDe`): al pulsarlo (o la IA) empieza la recarga y se queda cargándolo lo de su
+  carta (`ATAQUES[id].aviso`, `AVISO` en `core/clases.ts`: 1,5 / 2,2 / 3 s de verdad), quieto y sin
+  golpes normales; aturdido, agarrado o caído, lo pierde (suceso `lost`); al acabar sale (`skill`, con
+  el efecto de siempre). Suceso `carga` (con `warn` en s de verdad y a quién va). La Andanada, sin
+  aviso (pregunta 5). El asalto, aún sin avisos (su pelea no los pide: `avisoDe` da 0). El visor
+  apunta las cargas en el guion (`Track.cargas`) y pinta la postura de carga, la firma y el icono de
+  la carta (y su `cargaFx`) hasta que empieza la acción, que pega cuando el motor lo suelta: en
+  directo el gesto ya sale entero. Los once nuevos, en el motor (`efectoDe` en `core/fight.ts`) con
+  las cifras aprobadas, sus textos (es y en) y solo en el Campo (grupo a mano, «Nuevos (solo
+  aquí)»; `NUEVOS`, `kitDe` los acepta de su clase). Pruebas: `core/avisos.test.ts`. Peleas de
+  referencia v2 grabadas de nuevo.
+  **Para R3b (calibrar), no olvidar:** con el aviso los héroes pegan menos (quietos mientras cargan):
+  contra los jefes, el punto en que se gana la mitad de las veces baja un 10–15 % (`npm run combate
+  -- --modo jefe`). Desgarro: «fuera de su línea» es de camino (ha salido y aún no ha llegado); los
+  de cuerpo a cuerpo que se quedan en el frente (R1) no cuentan. Los iconos de los botones de los
+  nuevos son prestados (`ATK_ICON`). La tarjeta del héroe no dice aún «cargando» (la recarga baja
+  desde que se pulsa).
 - **4c, reacciones con color** (las 25 del pool) y su momento «parado».
 - **4d, la ficha:** ramas y subclase, Auto con el abanico, telegrafía del asalto, marcar blancos
   (y el «tapado»).

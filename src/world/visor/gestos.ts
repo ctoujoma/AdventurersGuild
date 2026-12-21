@@ -48,6 +48,19 @@ export interface Gesto {
 /** Lo que dura la acción de un gesto. */
 export const duraDe = (g: Gesto): number => g.dura ?? 1.2;
 
+/** Su postura mientras avisa (`k`, de 0 a 1; sin la suya, agachado con el arma atrás). */
+export const posturaCarga = (g: Gesto, k: number): Actor =>
+  g.carga?.(k) ?? { pose: 'windup', dy: 1 };
+
+/** Lo que se ve mientras avisa: la firma a sus pies, el icono sobre la cabeza y lo suyo. */
+export function fxCarga(g: Gesto, p: Puesto, k: number, s: number): Fx[] {
+  return [
+    { k: 'firma', x: p.heroe.x, floor: p.floor, rx: 9, color: g.color, a: k * 0.98 },
+    { k: 'icono', x: p.heroe.x, y: cabeza(p.heroe) - 4, color: g.color, a: k * 0.98 },
+    ...(g.cargaFx?.(p, k, s) ?? []),
+  ];
+}
+
 /** Lo que separa a un héroe pegado de su enemigo (px). */
 const CONTACTO = 34;
 /** Lo que avanza un héroe hasta pegar a su blanco. */

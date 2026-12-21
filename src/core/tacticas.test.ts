@@ -161,7 +161,7 @@ describe('las tácticas en la pelea (T4.5, con Beta)', () => {
     {
       const { c, h } = lanza('explorador', 'lluvia');
       const hit = new Set(
-        c.events.filter((e) => e.kind === 'hit' && e.from === h.id).map((e) => e.to),
+        c.events.flatMap((e) => (e.kind === 'hit' && e.from === h.id ? [e.to] : [])),
       );
       expect(hit.size).toBe(c.foes().length);
     }
