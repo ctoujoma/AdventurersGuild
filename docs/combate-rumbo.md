@@ -404,7 +404,15 @@ Por tramos, un PR cada uno, todo tras Beta:
     jugador que «sabe» pierde bastante (p. ej. dragona G+C+M 34→30 s, ahogado G+C+M 29→22 s) por
     quitar el aturdido y la contra. A calibrar en R3b.
 - **4d, la ficha:** ramas y subclase, Auto con el abanico, telegrafía del asalto, marcar blancos
-  (y el «tapado»).
+  (y el «tapado»). Página para decidir: `tools/r3-4d.html`
+  (https://claude.ai/artifact/41Sf5vKN1P6YTxHx5xKn6Q; la escena de la maqueta, `escena.webp`, no
+  está en el repo): 20 puntos, en seis bloques. (1) El árbol en la ficha, con maqueta: cómo se abre
+  hasta la sala, rama al 3, dónde se ve, segundo especial al 15, mejoras, los dos huecos (propuesta
+  Danza de hojas y Muro de llamas), Levantar en el Sanador al 15, especiales cargados (Trampa y
+  Barrera), Escudazo o Embestida y los héroes de ahora. (2) Iconos de quién en el recuadro.
+  (3) Auto con el abanico (50 % + Destreza hasta +20 + Alerta +15, tope 85 %) y su efecto en el
+  balance. (4) La flecha al arrastrar, la marca, un color por héroe y el tapado. (5) El asalto avisa
+  como la pelea. (6) Orden en cuatro PR. Esperando respuestas.
 
 ## Pendientes fuera de R1–R4 (no perder)
 
