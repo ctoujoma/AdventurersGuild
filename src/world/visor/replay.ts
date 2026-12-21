@@ -10,6 +10,7 @@
  * el golpe que se lleva su parte, y el último con el que acaba la pelea.
  */
 import type { CombatEvent, CombatSetup } from '../../core/combat';
+import type { AbilityId } from '../../core/fight';
 import type { MoveId } from '../../core/movimientos';
 import type { Linea } from '../../core/filas';
 import { engineFor } from '../../core/motor';
@@ -31,6 +32,13 @@ export interface Act {
   name?: string;
   /** A quiénes va (índices de héroe), aunque no les quite nada (el veneno, el agarre). */
   aim?: number[];
+  /**
+   * R3 (parte 4): el especial que lanza un héroe (para su gesto y su efecto, `gestos.ts`) y a
+   * quién va: un enemigo (`foe`, su muñeco) o uno de los suyos (`ally`, Curar y Barrera).
+   */
+  skill?: AbilityId;
+  foe?: number;
+  ally?: number;
 }
 
 /** Lo que recibe uno: un golpe (con quién se lo da) o una cura. */
@@ -192,9 +200,17 @@ export class Guion {
     const heroIx = this.heroIx;
     if (at > this.script.T) this.script.T = at;
     if (e.kind === 'special') this.bigAt = at;
-    else if (e.kind === 'skill' && this.isHero(e.from) && e.skill !== 'curar')
-      this.actAt(heroes[heroIx.get(e.from)!]!, at, 'habilidad');
-    else if (e.kind === 'respond' && this.isHero(e.from))
+    else if (e.kind === 'skill' && this.isHero(e.from)) {
+      // Curar: su gesto es el de la cura (la cura llega en este mismo paso y se junta).
+      const a = this.actAt(
+        heroes[heroIx.get(e.from)!]!,
+        at,
+        e.skill === 'curar' ? 'cura' : 'habilidad',
+      );
+      a.skill = e.skill;
+      if (e.to !== undefined && this.isHero(e.to)) a.ally = heroIx.get(e.to)!;
+      else if (e.to !== undefined && this.isFoe(e.to)) a.foe = this.foeTo(e.to, at);
+    } else if (e.kind === 'respond' && this.isHero(e.from))
       this.actAt(heroes[heroIx.get(e.from)!]!, at, 'habilidad');
     else if (e.kind === 'heal' && this.isHero(e.from) && this.isHero(e.to)) {
       const from = heroIx.get(e.from)!;

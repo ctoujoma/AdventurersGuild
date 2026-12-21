@@ -87,9 +87,22 @@ function canon(v: unknown): string {
   return JSON.stringify(v ?? null);
 }
 
+/**
+ * Lo que solo sirve al visor no cuenta: a quién va un especial (`to` en `skill`, R3 parte 4) no
+ * cambia la pelea.
+ */
+const sinVisor = (e: unknown): unknown => {
+  if (e && typeof e === 'object' && (e as { kind?: string }).kind === 'skill') {
+    const rest = { ...(e as Record<string, unknown>) };
+    delete rest.to;
+    return rest;
+  }
+  return e;
+};
+
 const digest = (log: readonly unknown[]) => ({
   n: log.length,
-  hash: hashString(canon(log)).toString(16),
+  hash: hashString(canon(log.map(sinVisor))).toString(16),
 });
 
 // ---------- Los registros de antes ----------

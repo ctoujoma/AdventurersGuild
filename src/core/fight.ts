@@ -320,7 +320,7 @@ export type FightEvent =
   | { kind: 'miss'; from: string; to: string; dodge: boolean }
   /** Cae; `over`: el sobredaño del golpe que le tumbó (puntos por debajo de 0; CB5). */
   | { kind: 'down'; from: string; to: string; over?: number }
-  | { kind: 'skill'; from: string; skill: AbilityId }
+  | { kind: 'skill'; from: string; skill: AbilityId; to?: string }
   /** Una cura: lo que cura (`amount`) y lo que le faltaba para estar entero (`dealt`). */
   | { kind: 'heal'; from: string; to: string; amount: number; dealt: number }
   /** Se abre la ocasión de crítico de un héroe (hasta su siguiente golpe). */
@@ -1342,8 +1342,13 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     const id = u.ability!;
     u.charge = ABILITIES[id].every;
     u.readyFor = 0;
-    this.emit({ kind: 'skill', from: u.id, skill: id });
     const to = at ?? this.targetOf(u);
+    // A quién va (para el visor): el más tocado de los suyos (Curar, Barrera) o su blanco.
+    const low =
+      id === 'curar' || id === 'barrera'
+        ? [...this.alliesOf(u)].sort((a, b) => a.hp / a.max - b.hp / b.max)[0]
+        : to;
+    this.emit({ kind: 'skill', from: u.id, skill: id, ...(low ? { to: low.id } : {}) });
     // La Mente (desde la v2) da más peso a habilidades y curas.
     const mind = u.mind ?? 1;
     if (id === 'provocar') u.taunt = 6;
