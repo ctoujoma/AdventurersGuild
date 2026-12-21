@@ -361,6 +361,8 @@ Por tramos, un PR cada uno, todo tras Beta:
 
 ## Pendientes fuera de R1–R4 (no perder)
 
+**«Ver la pelea» de expediciones y encargos (21 dic, hecho):** con Beta iba a una pantalla aparte y vieja (`ExpFightReplay`, ya borrada), sin líneas, gestos ni nada de R1–R3. Ahora va a la pelea de los jefes como repetición (`BossFight`, con `artesExp` también para los encargos). **Queda:** la tira de la expedición (lo que se ve mientras viajan) pinta la pelea a la antigua (sin líneas): `coloca` solo usa las líneas en directo (`vivo.filas`).
+
 **Con los árboles (4d), no olvidar:** los especiales nuevos pasan del Campo a la partida (cada uno
 en su rama); la Andanada deja sitio al Disparo apuntado; los añadidos del pool a los de hoy (Rayo
 que salta, Castigo contra no muertos, Bendición con defensa, Provocar que aguanta, Puñalada con

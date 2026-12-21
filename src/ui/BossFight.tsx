@@ -292,7 +292,7 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
     const d = { arts: [] as FoeArt[], atras: [] as boolean[] };
     dolls.current = d;
     // De una pelea de expedición (el campo de pruebas), los dibujos de su enemigo y sus esbirros.
-    const exp = fight.exp ? artesExp(game, fight) : null;
+    const exp = fight.exp || fight.quest ? artesExp(game, fight) : null;
     const addDoll = (u: Parameters<typeof dollOf>[1] & Parameters<typeof atrasDe>[0]) => {
       d.arts.push(exp ? exp(u) : dollOf(fight.boss, u));
       d.atras.push(atrasDe(u));
