@@ -323,6 +323,31 @@ arte) → parte 4, implementar (PR nuevo tras #376): catálogo común de especia
 ramas y subclase en la ficha, Auto, telegrafía del asalto y respuesta visual al marcar blancos → la
 sala del árbol (investigar) va después.
 
+### Parte 4: implementar (en curso, 21 dic)
+
+Por tramos, un PR cada uno, todo tras Beta:
+
+- **4a, los gestos en la pelea (hecho, rama `claude/gifted-mayer-eempkm`):** el motor dice a quién va
+  cada especial (`to` en el suceso `skill`, sin cambiar la pelea: las de referencia, iguales) y el
+  guion lo apunta (`Act.skill`, `foe`, `ally`). Las 25 cartas aprobadas pasan al juego
+  (`world/visor/gestos.ts`: gesto, efecto y `pega`, cuándo cae el golpe del motor), escritas en
+  distancias de la escena (`Sitio`) y con `espejo` para el otro lado; la página de gestos las saca de
+  ahí (mismos fotogramas que antes). El visor (`gente.ts`) pinta el gesto del especial (postura,
+  paso, salto, ángulo del arma, el blanco que retrocede, temblor) y sus efectos, con la capa del
+  suelo debajo de la gente. Los 14 del motor de hoy tienen el suyo; la Andanada (no está en el pool)
+  sigue como estaba. Hojas sin navegador: `node tools/textos/esbuild.mjs tools/r3-pelea.ts pelea
+  <carpeta> [clase:ataque,…] [jefe]` (con `AGUANTE=nadie` sale también Curar).
+  **A revisar en el Campo:** el cuerpo a cuerpo ya está pegado (R1), así que la carrera de Embestida
+  o Castigo casi no se ve; la Trampa del motor es golpe y aturdir (el cepo, la carta, va con 4b); en
+  directo la pelea se sabe 0,4 s antes, así que los que pegan tarde (Trampa, Atadura, Lluvia)
+  empiezan algo empezados hasta que haya aviso (4b).
+- **4b, el catálogo común y los avisos** (propuesta en revisión: https://claude.ai/artifact/K3QycDG399URgEczVfyPuk, fuente `tools/r3-4b.html`; seis preguntas y las cifras de los once nuevos): un solo tipo de especial para héroes y enemigos (color,
+  aviso, a quién, potencia, efecto); los de los héroes avisan como los de los enemigos (G2), con la
+  firma y el icono de la carta y su postura de carga; los especiales del pool que faltan en el motor.
+- **4c, reacciones con color** (las 25 del pool) y su momento «parado».
+- **4d, la ficha:** ramas y subclase, Auto con el abanico, telegrafía del asalto, marcar blancos
+  (y el «tapado»).
+
 ## Pendientes fuera de R1–R4 (no perder)
 
 Para luego u otros agentes:

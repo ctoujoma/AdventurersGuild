@@ -40,6 +40,22 @@ describe('la repetición del visor es la pelea de verdad', () => {
     expect(sc.foes[0]!.taken.some((x) => x.at === at && !x.heal)).toBe(true);
   });
 
+  it('cada especial de un héroe sale en el guion con su id y su blanco (R3, parte 4)', () => {
+    const { setup, ids } = fight('sierra', 3);
+    const c = engineFor(setup).combat(setup, [], true);
+    c.run();
+    const real = c.events.filter((e) => e.kind === 'skill' && ids.includes(e.from));
+    expect(real.length).toBeGreaterThan(0);
+    const sc = scriptOf(setup, ids, 1);
+    const acts = sc.heroes.flatMap((h) => h.acts.filter((a) => a.skill));
+    expect(acts.length).toBe(real.length);
+    for (const a of acts) {
+      // Va a un enemigo o a uno de los suyos (Curar y Barrera), o a nadie en concreto.
+      if (a.skill === 'curar' || a.skill === 'barrera') expect(a.foe).toBeUndefined();
+      if (a.skill === 'curar') expect(a.kind).toBe('cura');
+    }
+  });
+
   it('una manada (una unidad, tres muñecos) cae de uno en uno, a su parte de vida', () => {
     const { setup, ids } = fight('bosque', 0);
     const sc = scriptOf(setup, ids, 3);
