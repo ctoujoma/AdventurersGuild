@@ -14,8 +14,11 @@ export const SHAKE = { px: 3, dur: 0.15 };
 /** La cámara lenta del final: a qué ritmo, cuánto dura (s de reloj, a ×1) y cuánto se acerca. */
 export const SLOW = { k: 0.3, dur: 0.8, zoom: 1.15 };
 
-/** Qué golpe: el de siempre, o uno de los que tiemblan. */
-export type BlowKind = 'golpe' | 'critico' | 'fuerte' | 'final';
+/** Lo que se para la escena al parar un especial (el «¡Parado!» de R3, 4c; s, a ×1). */
+export const PAUSE_PARADO = 0.12;
+
+/** Qué golpe: el de siempre, o uno de los que tiemblan (también el «¡Parado!», 4c). */
+export type BlowKind = 'golpe' | 'critico' | 'fuerte' | 'final' | 'parado';
 
 /** Menos movimiento: el ajuste del juego o lo que pide el sistema. */
 export function calmMotion(): boolean {
@@ -41,7 +44,7 @@ export class Impact {
 
   /** Un golpe: siempre la pausa; el temblor, si es de los que importan. */
   blow(kind: BlowKind): void {
-    this.pause = Math.max(this.pause, PAUSE / this.speed);
+    this.pause = Math.max(this.pause, (kind === 'parado' ? PAUSE_PARADO : PAUSE) / this.speed);
     if (kind !== 'golpe' && !this.calm) {
       this.shakeT = this.shakeFrom = SHAKE.dur / this.speed;
     }

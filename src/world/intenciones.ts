@@ -135,7 +135,7 @@ export function choiceRings(
     if (to && !ids.includes(to)) ids.push(to);
   }
   for (const id of r.to) if (!ids.includes(id)) ids.push(id);
-  return { color: FAMILY_HEX[RESPUESTAS[r.id].paran[0]!], ids };
+  return { color: FAMILY_HEX[RESPUESTAS[r.id].color], ids };
 }
 
 // ---------- El dibujo (píxeles de la escena, sin transparencias) ----------

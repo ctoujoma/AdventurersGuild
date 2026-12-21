@@ -173,7 +173,9 @@ function soundOf(e: CombatEvent, isHero: (id: string) => boolean): [Sfx, number]
                 ? ['whoosh', 0.7]
                 : null;
     case 'answer':
-      return ['thud', 0.9];
+      return ['parry', 0.9];
+    case 'fallo':
+      return ['deselect', 0.5];
     case 'down':
       return ['thud', 0.7];
     case 'heal':
@@ -435,6 +437,8 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
         const snd = soundOf(e, isHero);
         if (snd) audio.play(snd[0], snd[1]);
         if (e.kind === 'special') bigStep = e.step;
+        // El «¡Parado!» (4c): la escena se para un instante y tiembla.
+        else if (e.kind === 'answer') impact.blow('parado');
         else if (e.kind === 'phase') {
           // El rótulo de la fase nueva (T3.3), un par de segundos.
           const name = phaseMarks(combat.unit(e.from)?.foe)[e.phase - 1]?.name;

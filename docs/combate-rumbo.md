@@ -382,11 +382,27 @@ Por tramos, un PR cada uno, todo tras Beta:
   (raro si se puede pulsar): se ve normal y se enciende y late con el aviso de su color. Notas:
   - Con el árbol (4d): iconos en el recuadro de cada reacción (p. ej. si responde por sí mismo o
     por el grupo).
-  - Zancadilla salta a la segunda línea (ya decidido con la Puñalada). Arremeter: pendiente de
-    confirmar si llega a la segunda línea (propuesta: no, solo a los que alcanza; llegar atrás es la
-    gracia del pícaro).
+  - Zancadilla salta a la segunda línea (ya decidido con la Puñalada). Arremeter: solo a los que
+    alcanza (primera línea); aprobado al empezar 4c.
   - Para 4d (marcar blancos): en el móvil, arrastrar del héroe al enemigo con una flecha que sigue
     al dedo y se marca al soltar. Propuesta en la página de 4d, con maqueta.
+
+  **4c hecho (21 dic, en el PR del motor 4b):**
+  - Motor v2 (solo Beta): familias por color (`ColorR3` en `movimientos.ts`), `RESPUESTAS` con
+    color y quién (`el`/`grupo`/`contra`) y las cifras en `RESPUESTA` (`clases.ts`). Al parar:
+    el enemigo no suelta, vuelve a recargar y tambalea 0,5 s; fuera el aturdido de 1,5 s y la
+    contra ×1,8. Pulsar en falso: evento `fallo`, se gasta y recarga entera («¡Fallo!» gris).
+    Sin aviso solo actúan las verdes (limpian el verde del grupo). Puñalada para amarillo; Bola
+    rompe la barrera. La IA nunca pulsa en falso.
+  - Fuera: levantar caídos (pasa a los árboles), la condición «caído» de las tácticas, `evade`.
+  - Visor: «¡Parado!» con el efecto de la galería en el color de la reacción, pausa 0,12 s,
+    temblor y sonido `parry`. Botón: se ve normal y late con el aviso de su color.
+  - Las 10 nuevas solo en el Campo (`NUEVAS`/`nuevasDe`), con iconos prestados hasta los árboles.
+    La Zancadilla no se anima saltando (solo el efecto).
+  - El crítico de la ficha ya solo cuenta en Esquivar y Paso atrás.
+  - Balance (`npm run combate -- --rapido --modo jefe`): con IA casi igual (±1 s de mediana); el
+    jugador que «sabe» pierde bastante (p. ej. dragona G+C+M 34→30 s, ahogado G+C+M 29→22 s) por
+    quitar el aturdido y la contra. A calibrar en R3b.
 - **4d, la ficha:** ramas y subclase, Auto con el abanico, telegrafía del asalto, marcar blancos
   (y el «tapado»).
 

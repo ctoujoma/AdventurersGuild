@@ -5,10 +5,10 @@
  *   en área, el clérigo cura con más peso y el explorador pelea de lejos. Va en su ficha
  *   (`core/ficha.ts`, `combatStats`).
  * - **Ataque** (el de siempre: `AbilityId`): se lanza a mano; si no tocas a ese héroe, lo lanza la IA.
- * - **Respuesta** (la que hay que jugar): para la intención de un enemigo de su familia (su color en
- *   la interfaz, el del botón que la para; `MoveFamily` en `core/movimientos.ts`). Responder bien
- *   rompe la intención, aturde al enemigo un momento y deja un contraataque crítico (CB7: sustituye
- *   al rombo de crítico y a «¡Cubríos!»).
+ * - **Respuesta** o reacción (la que hay que jugar): desde 4c (R3), cada una tiene un color y para
+ *   la intención de un enemigo de ese color (`MoveFamily` en `core/movimientos.ts`). Parar a tiempo
+ *   rompe la intención (vuelve a su recarga y se tambalea un momento) y da el extra de cada una
+ *   (`RESPUESTAS`; lo que hace, en `core/fight.ts`).
  *
  * **Abanico (CB9, T4.5):** cada clase tiene 3 ataques y 3 respuestas que se abren con el nivel
  * (`ABRE`), y cada héroe lleva uno de cada (el que elija en la pestaña «Tácticas» de su ficha,
@@ -22,7 +22,7 @@
  *
  * Solo en el motor nuevo (v2, con Beta): la v1 no las conoce.
  */
-import type { MoveFamily, MoveId } from './movimientos';
+import type { ColorR3, MoveId } from './movimientos';
 import type { ClassId } from './party';
 
 /**
@@ -79,7 +79,18 @@ export type RespuestaId =
   | 'egida'
   | 'escudo_fe'
   | 'rodar'
-  | 'hierbas';
+  | 'hierbas'
+  // R3, parte 4c: las del pool que faltaban (de momento, solo en el Campo de pruebas: `NUEVAS`).
+  | 'paso_atras'
+  | 'desviar'
+  | 'al_vuelo'
+  | 'cuerpo_tierra'
+  | 'sudor_frio'
+  | 'romper'
+  | 'escapista'
+  | 'liberar'
+  | 'disipar'
+  | 'silencio';
 
 /** Las pasivas. */
 export type PasivaId = 'aguanta' | 'esquiva' | 'area' | 'cura' | 'lejos';
@@ -131,7 +142,7 @@ export const CLASES: Readonly<Record<ClassId, ClaseDef>> = {
  * - Aguanta: el guerrero se quita esta parte de cada golpe (se suma al Bloqueo).
  * - Esquiva: el pícaro esquiva esta parte de más.
  * - Área: el golpe del mago salpica a los demás enemigos que tiene delante con esta parte.
- * - Cura: lo que multiplica las curas del clérigo (Curar y levantar a un caído).
+ * - Cura: lo que multiplica las curas del clérigo (Curar y las demás).
  * - De lejos: el explorador pega desde atrás (le pegan menos: `ranged`) y su golpe no falla.
  */
 export const PASIVA = {
@@ -141,49 +152,69 @@ export const PASIVA = {
   cura: 1.05,
 };
 
-/** Las cinco respuestas de salida: lo que hace cada respuesta es lo de una de ellas. */
-export type RespuestaBase =
-  'interponerse' | 'esquivar' | 'escudo_arcano' | 'purificar' | 'tiro_certero';
+/**
+ * Quién puede parar con una reacción (4c, pregunta 3): `el`, solo lo que va contra él (las de
+ * apartarse); `grupo`, lo que va contra cualquiera de los suyos (las de cubrir); `contra`, al enemigo
+ * que se prepara (las amarillas, que van contra lo que hace por los suyos).
+ */
+export type Quien = 'el' | 'grupo' | 'contra';
 
 /**
- * Las respuestas: su recarga (s) y la familia de intenciones que paran (el color). Las que también
- * valen sin intención delante: Esquivar (anula el próximo golpe que le llegue), Purificar (quita el
- * veneno o levanta a un caído, una vez) y Tiro certero (marca a uno).
- *
- * Las de T4.5 (`como`) hacen lo de una de salida; `levanta: false`, como Purificar pero sin levantar
- * a los caídos (solo quita el veneno).
+ * Las reacciones (4c, cifras aprobadas el 21 de diciembre; se calibran en R3b): su recarga (s), su
+ * color (para lo de ese color) y quién puede. Lo que hace cada una al parar, su extra, en
+ * `core/fight.ts` (`extra`) con las cifras de `RESPUESTA`. Sin aviso de su color, se gasta (en
+ * falso) salvo las verdes, que quitan lo verde que ya tenga el grupo.
  */
 export const RESPUESTAS: Readonly<
-  Record<
-    RespuestaId,
-    { every: number; paran: readonly MoveFamily[]; como?: RespuestaBase; levanta?: false }
-  >
+  Record<RespuestaId, { every: number; color: Exclude<ColorR3, 'negro'>; quien: Quien }>
 > = {
-  interponerse: { every: 8, paran: ['uno'] },
-  esquivar: { every: 8, paran: ['uno'] },
-  escudo_arcano: { every: 10, paran: ['area'] },
-  purificar: { every: 12, paran: ['veneno'] },
-  tiro_certero: { every: 9, paran: ['corte', 'botin'] },
-  // T4.5: el guerrero puede cubrir las áreas o cortar; el pícaro, cortar o el veneno; el mago,
-  // esquivar o cortar; el clérigo, las áreas o un golpe a otro; el explorador, esquivar o el veneno.
-  muro: { every: 10, paran: ['area'], como: 'escudo_arcano' },
-  arremeter: { every: 9, paran: ['corte', 'botin'], como: 'tiro_certero' },
-  zancadilla: { every: 9, paran: ['corte', 'botin'], como: 'tiro_certero' },
-  antidoto: { every: 12, paran: ['veneno'], como: 'purificar', levanta: false },
-  parpadeo: { every: 8, paran: ['uno'], como: 'esquivar' },
-  contrahechizo: { every: 9, paran: ['corte'], como: 'tiro_certero' },
-  egida: { every: 10, paran: ['area'], como: 'escudo_arcano' },
-  escudo_fe: { every: 8, paran: ['uno'], como: 'interponerse' },
-  rodar: { every: 8, paran: ['uno'], como: 'esquivar' },
-  hierbas: { every: 12, paran: ['veneno'], como: 'purificar', levanta: false },
+  interponerse: { every: 8, color: 'rojo', quien: 'grupo' },
+  esquivar: { every: 8, color: 'rojo', quien: 'el' },
+  escudo_fe: { every: 8, color: 'rojo', quien: 'grupo' },
+  paso_atras: { every: 8, color: 'rojo', quien: 'el' },
+  desviar: { every: 9, color: 'naranja', quien: 'grupo' },
+  rodar: { every: 8, color: 'naranja', quien: 'el' },
+  parpadeo: { every: 8, color: 'naranja', quien: 'el' },
+  al_vuelo: { every: 9, color: 'naranja', quien: 'el' },
+  muro: { every: 10, color: 'azul', quien: 'grupo' },
+  escudo_arcano: { every: 10, color: 'azul', quien: 'grupo' },
+  egida: { every: 10, color: 'azul', quien: 'grupo' },
+  cuerpo_tierra: { every: 10, color: 'azul', quien: 'grupo' },
+  purificar: { every: 12, color: 'verde', quien: 'grupo' },
+  antidoto: { every: 12, color: 'verde', quien: 'grupo' },
+  hierbas: { every: 12, color: 'verde', quien: 'grupo' },
+  sudor_frio: { every: 12, color: 'verde', quien: 'el' },
+  romper: { every: 10, color: 'morado', quien: 'el' },
+  contrahechizo: { every: 10, color: 'morado', quien: 'grupo' },
+  escapista: { every: 10, color: 'morado', quien: 'el' },
+  liberar: { every: 12, color: 'morado', quien: 'grupo' },
+  arremeter: { every: 9, color: 'amarillo', quien: 'contra' },
+  tiro_certero: { every: 9, color: 'amarillo', quien: 'contra' },
+  disipar: { every: 10, color: 'amarillo', quien: 'contra' },
+  silencio: { every: 12, color: 'amarillo', quien: 'contra' },
+  zancadilla: { every: 9, color: 'amarillo', quien: 'contra' },
 };
 
-/** Lo que hace una respuesta (la de salida a la que se parece). */
-export const baseDe = (r: RespuestaId): RespuestaBase => RESPUESTAS[r].como ?? (r as RespuestaBase);
+/**
+ * Las reacciones nuevas de 4c, con su clase: de momento solo se eligen en el Campo de pruebas
+ * (grupo a mano); en la partida, con los árboles (4d).
+ */
+export const NUEVAS: Readonly<Partial<Record<RespuestaId, ClassId>>> = {
+  paso_atras: 'explorador',
+  desviar: 'guerrero',
+  al_vuelo: 'picaro',
+  cuerpo_tierra: 'explorador',
+  sudor_frio: 'guerrero',
+  romper: 'guerrero',
+  escapista: 'picaro',
+  liberar: 'clerigo',
+  disipar: 'mago',
+  silencio: 'clerigo',
+};
 
-/** Si una respuesta levanta a los caídos (Purificar; no las que solo quitan el veneno). */
-export const levanta = (r: RespuestaId | undefined): boolean =>
-  !!r && baseDe(r) === 'purificar' && RESPUESTAS[r].levanta !== false;
+/** Las reacciones nuevas de una clase (las del Campo). */
+export const nuevasDe = (cls: ClassId): RespuestaId[] =>
+  (Object.keys(NUEVAS) as RespuestaId[]).filter((r) => NUEVAS[r] === cls);
 
 /**
  * Los ataques: su recarga (s) y lo que hacen (perillas; las de salida, como siempre en
@@ -293,26 +324,54 @@ export interface AtaqueDef {
 }
 
 /**
- * Lo que hacen al responder (perillas, en `core/fight.ts`):
+ * Lo que hacen al parar (perillas, en `core/fight.ts`; 4c):
  *
- * - `stun`: segundos que el enemigo queda aturdido (ni pega ni avanza lo suyo).
- * - `poco`: lo que queda del golpe que se queda el guerrero (Interponerse) o del de área con el
- *   Escudo arcano.
- * - `evade`: segundos que Esquivar espera el próximo golpe (sin intención delante).
- * - `mark` y `markFor`: lo que recibe de más el marcado y cuánto le dura.
- * - `shot`: el Tiro certero pega esto (veces su golpe).
- * - `raise`: con cuánta vida levanta Purificar a un caído (parte de la entera, por la Mente).
- * - `counter`: lo que multiplica el contraataque (más su crítico de la ficha: Destreza y Trampas).
+ * - `tambalea`: lo de siempre al parar: el enemigo se tambalea (aturdido) estos s.
+ * - `aturde`: Arremeter y Romper ataduras lo dejan aturdido estos s.
+ * - `devuelve`: Interponerse devuelve esta parte del golpe al que pegó.
+ * - `critico`: el crítico de Esquivar y del disparo de Paso atrás (veces su golpe); `pasoAtras`, s
+ *   que espera ese disparo.
+ * - `cura`, `curaTodos`: Escudo de fe (al protegido) y Égida (a todos), parte de su vida.
+ * - `desvia`: Desviar también para el siguiente tiro de ese enemigo si llega en estos s.
+ * - `rodar`: Rodar quita esta parte de la recarga de su especial; `arcano`, s que quita el Escudo
+ *   arcano por cada héroe al que iba a dar.
+ * - `provoca`: s que los golpes de ese enemigo van al del Muro.
+ * - `agacha` y `agachaS`: lo que esquiva de más el grupo con ¡Cuerpo a tierra! y cuánto.
+ * - `inmune`: s de Antídoto (a lo verde) y Liberar (a lo morado).
+ * - `hierbas` y `hierbasS`: lo que regeneran las Hierbas por s (parte de su vida) y cuánto.
+ * - `furor` y `furorS`: lo que pega de más con Aguantar y cuánto.
+ * - `devuelveMax`: lo más que inmoviliza el Contrahechizo al que lo lanzó (s).
+ * - `oculto`: s que nadie apunta al del Escapista.
+ * - `silencio`: s sin poder usar nada amarillo.
+ * - `mark` y `markFor`: lo que recibe de más el marcado y cuánto le dura; `shot`, lo que pega el
+ *   Tiro certero (veces su golpe); `roba`, lo que roba la Zancadilla (veces su golpe).
  */
 export const RESPUESTA = {
-  stun: 1.5,
-  poco: 0.3,
-  evade: 3,
+  tambalea: 0.5,
+  aturde: 2,
+  devuelve: 0.5,
+  critico: 2,
+  pasoAtras: 5,
+  cura: 0.1,
+  curaTodos: 0.08,
+  desvia: 8,
+  rodar: 0.5,
+  arcano: 1,
+  provoca: 4,
+  agacha: 0.2,
+  agachaS: 4,
+  inmune: 8,
+  hierbas: 0.03,
+  hierbasS: 5,
+  furor: 0.3,
+  furorS: 6,
+  devuelveMax: 3,
+  oculto: 3,
+  silencio: 8,
   mark: 0.25,
   markFor: 6,
   shot: 1.2,
-  raise: 0.2,
-  counter: 1.8,
+  roba: 1,
 };
 
 /** Lo que tiene abierto un héroe de su clase a su nivel. */
@@ -345,7 +404,8 @@ export function kitDe(
         ? elegido.ataque
         : c.ataques[0]!.id,
     respuesta:
-      elegido.respuesta && a.respuestas.includes(elegido.respuesta)
+      elegido.respuesta &&
+      (a.respuestas.includes(elegido.respuesta) || NUEVAS[elegido.respuesta] === cls)
         ? elegido.respuesta
         : c.respuestas[0]!.id,
   };
@@ -360,7 +420,6 @@ export function kitDe(
  *   movimiento: «guárdala para las cargas»). La IA lo hace **a veces y tarde** (`IA_HEROES` en
  *   `core/fight.ts`): jugar a tiempo sale mejor. Con el ataque, si es uno que también para algo
  *   (la Puñalada corta, la Bola rompe la barrera).
- * - `caido`: levantar a uno de los suyos que lleva un rato en el suelo (a veces y tarde).
  *
  * Nuevas de T4.5 (propuestas al usuario; baratas, con lo que el motor ya sabe):
  *
@@ -373,7 +432,6 @@ export type Condicion =
   | { si: 'listo' }
   | { si: 'aliado_bajo'; bajo: number }
   | { si: 'intencion'; mov?: MoveId }
-  | { si: 'caido' }
   | { si: 'yo_bajo'; bajo: number }
   | { si: 'jefe' }
   | { si: 'enemigos'; n: number }
@@ -394,7 +452,6 @@ export const CONDICIONES: readonly { si: CondicionId; usa: readonly Tactica['usa
   { si: 'listo', usa: ['ataque', 'respuesta'] },
   { si: 'aliado_bajo', usa: ['ataque', 'respuesta'] },
   { si: 'intencion', usa: ['ataque', 'respuesta'] },
-  { si: 'caido', usa: ['respuesta'] },
   { si: 'yo_bajo', usa: ['ataque', 'respuesta'] },
   { si: 'jefe', usa: ['ataque', 'respuesta'] },
   { si: 'enemigos', usa: ['ataque', 'respuesta'] },
@@ -436,7 +493,6 @@ export const TACTICAS: Readonly<Record<ClassId, readonly Tactica[]>> = {
   clerigo: [
     { usa: 'ataque', cuando: { si: 'aliado_bajo', bajo: 0.6 } },
     { usa: 'respuesta', cuando: { si: 'intencion' } },
-    { usa: 'respuesta', cuando: { si: 'caido' } },
   ],
   explorador: [
     { usa: 'ataque', cuando: { si: 'listo' } },
@@ -446,6 +502,7 @@ export const TACTICAS: Readonly<Record<ClassId, readonly Tactica[]>> = {
 
 /** La clase de una respuesta (para las tácticas de serie). */
 export const claseDe = (r: RespuestaId): ClassId =>
+  NUEVAS[r] ??
   (Object.keys(CLASES) as ClassId[]).find((c) => CLASES[c].respuestas.some((x) => x.id === r))!;
 
 /** La clase de un ataque. */

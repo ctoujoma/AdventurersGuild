@@ -75,6 +75,25 @@ describe('la repetición del visor es la pelea de verdad', () => {
     }
   });
 
+  it('los «¡Parado!» (4c, con Beta): uno por cada especial parado por un héroe, con su color', () => {
+    let n = 0;
+    for (const k of [0, 1, 2, 3]) {
+      setBeta(true);
+      const { setup, ids } = fight('sierra', k);
+      setBeta(false);
+      const c = engineFor(setup).combat(setup, [], true);
+      c.run();
+      const paradas = c.events.filter(
+        (e) => e.kind === 'answer' && ids.includes(e.from) && e.color,
+      );
+      const sc = scriptOf(setup, ids, 1);
+      const todos = sc.heroes.flatMap((h) => h.parados ?? []);
+      expect(todos.length).toBe(paradas.length);
+      n += todos.length;
+    }
+    expect(n).toBeGreaterThan(0);
+  });
+
   it('una manada (una unidad, tres muñecos) cae de uno en uno, a su parte de vida', () => {
     const { setup, ids } = fight('bosque', 0);
     const sc = scriptOf(setup, ids, 3);

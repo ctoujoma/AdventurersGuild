@@ -143,6 +143,12 @@ export interface Caja {
   half: number;
 }
 
+/** Lo que dura el «¡Parado!» y el «¡Fallo!» de una reacción (4c; s de pelea). */
+const PARADO = 0.9;
+const FALLO = 0.8;
+/** Las palabras de la pelea (`t` aquí dentro es el reloj). */
+const texto = (k: 'parado' | 'fallo') => t(`ficha.combate.${k}`);
+
 interface Pop {
   text: string;
   x: number;
@@ -1093,6 +1099,30 @@ export class Gente {
           color: hit.heal ? '#63c74d' : '#f6757a',
         });
       });
+      // Para un especial (4c): el «¡Parado!» del color de lo parado, entre él y el enemigo.
+      const pd = [...(tr?.parados ?? [])].reverse().find((x) => x.at <= ct && ct < x.at + PARADO);
+      if (pd)
+        this.fx.push({
+          k: 'parado',
+          x: x0 + dir * 12,
+          y: hf - 14,
+          floor: hf,
+          color: pd.color,
+          a: (ct - pd.at) / PARADO,
+          seed: Math.round(pd.at * 10) + i * 7,
+          texto: texto('parado'),
+        });
+      // La gasta en falso (4c): «¡Fallo!», gris, encima.
+      const fl = [...(tr?.fallos ?? [])].reverse().find((x) => x <= ct && ct < x + FALLO);
+      if (fl !== undefined)
+        this.pops.push({
+          text: texto('fallo'),
+          x: x0,
+          y: hf - 38,
+          u: (ct - fl) / FALLO,
+          color: '#8b9bb4',
+          word: true,
+        });
     }
     // Los efectos de los gestos (R3), con los dibujos ya pegados.
     gestos.forEach((G, i) => {

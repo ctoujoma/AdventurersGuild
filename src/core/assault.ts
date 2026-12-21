@@ -692,17 +692,6 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
     super.downed(from, to);
   }
 
-  /** Se levanta (Purificar, T3.2): ya no cuenta entre los caídos. */
-  protected override up(u: Fighter): void {
-    u.down = false;
-    this.fell = this.fell.filter((id) => id !== u.id);
-  }
-
-  /** Un caído está a su lado si está en su sala (y ninguno va de camino). */
-  protected override beside(u: Fighter, f: Fighter): boolean {
-    return !u.to && !f.to && u.node === f.node;
-  }
-
   /** Lo que pasa en la pelea va al registro tal cual (`FightEvent`), con su segundo. */
   protected emit(e: FightEvent): void {
     this.log.push({ ...e, t: this.t });

@@ -102,16 +102,16 @@ movimientos:
     texto: "Se lanza contra uno de los de atrás y le pega fuerte."
   barrido:
     nombre: "Barrido"
-    texto: "Un golpe a todos a la vez. El Escudo arcano lo deja en poco."
+    texto: "Un golpe a todos a la vez. Azul: lo para una reacción azul."
   conjuro:
     nombre: "Conjuro"
-    texto: "Un conjuro contra uno. Se puede cortar antes de que lo acabe."
+    texto: "Un conjuro contra uno. Naranja: se esquiva o se cubre como un tiro."
   cura:
     nombre: "Cura"
-    texto: "Cura al suyo que esté peor. Se puede cortar antes de que la acabe."
+    texto: "Cura al suyo que esté peor. Amarillo: se interrumpe antes de que la acabe."
   invocar:
     nombre: "Invocar"
-    texto: "Levanta a uno de los suyos que haya caído o, si no hay, trae uno nuevo. Se puede cortar."
+    texto: "Levanta a uno de los suyos que haya caído o, si no hay, trae uno nuevo. Amarillo: se interrumpe."
   barrera:
     nombre: "Barrera"
     texto: "Se cubre con una barrera que se come los golpes un rato."
@@ -187,7 +187,7 @@ pasivas:
     texto: "Pega desde atrás: le buscan menos y su golpe no falla."
 ataques:
   provocar: "Atrae los golpes hacia sí unos segundos y aguanta más."
-  punalada: "Un golpe por la espalda: el triple de daño. Remata al que está tocado y corta conjuros."
+  punalada: "Un golpe por la espalda: el triple de daño. Remata al que está tocado y para lo amarillo."
   bola: "Quema a todos los enemigos a la vez y rompe la barrera."
   curar: "Cura al que esté peor del grupo."
   andanada: "Dos flechas seguidas al mismo blanco."
@@ -215,49 +215,79 @@ ataques:
 respuestas:
   interponerse:
     nombre: "Interponerse"
-    texto: "Se queda la carga o el agarre que iba a otro, y le hace poco."
+    texto: "Rojo, por cualquiera del grupo: se pone delante del golpe y devuelve la mitad al que pegó."
   esquivar:
     nombre: "Esquivar"
-    texto: "Anula la carga o el tiro que va a por él; si no viene nada, el próximo golpe que le llegue."
-  escudo_arcano:
-    nombre: "Escudo arcano"
-    texto: "El golpe de área que viene hace poco."
-  purificar:
-    nombre: "Purificar"
-    texto: "Para el veneno y lo quita; si no hay, levanta a un caído (una vez por pelea)."
-  tiro_certero:
-    nombre: "Tiro certero"
-    texto: "Un tiro que marca: el marcado recibe más. Corta conjuros y para al que huye con el botín."
-  muro:
-    nombre: "Muro de escudos"
-    texto: "El golpe de área que viene hace poco (como el Escudo arcano)."
-  arremeter:
-    nombre: "Arremeter"
-    texto: "Se lanza contra el que conjura o huye: lo corta, pega y lo marca (como el Tiro certero)."
-  zancadilla:
-    nombre: "Zancadilla"
-    texto: "Corta conjuros y para al que huye con el botín; pega y marca (como el Tiro certero)."
-  antidoto:
-    nombre: "Antídoto"
-    texto: "Para el veneno y lo quita (no levanta a los caídos)."
-  parpadeo:
-    nombre: "Parpadeo"
-    texto: "Anula la carga o el tiro que va a por ella; si no viene nada, el próximo golpe (como Esquivar)."
-  contrahechizo:
-    nombre: "Contrahechizo"
-    texto: "Corta conjuros, curas e invocaciones; pega y marca."
-  egida:
-    nombre: "Égida"
-    texto: "El golpe de área que viene hace poco (como el Escudo arcano)."
+    texto: "Rojo, solo si va contra él: se aparta y contraataca con un crítico."
   escudo_fe:
     nombre: "Escudo de fe"
-    texto: "Se queda la carga o el agarre que iba a otro, y le hace poco (como Interponerse)."
+    texto: "Rojo, por cualquiera del grupo: un escudo de luz para el golpe, que además cura un poco al protegido."
+  paso_atras:
+    nombre: "Paso atrás"
+    texto: "Rojo, solo si va contra él: retrocede a tiempo y su siguiente disparo es crítico."
+  desviar:
+    nombre: "Desviar"
+    texto: "Naranja, por cualquiera del grupo: para el proyectil con el escudo, y también el siguiente tiro de ese enemigo."
   rodar:
     nombre: "Rodar"
-    texto: "Anula la carga o el tiro que va a por él; si no viene nada, el próximo golpe (como Esquivar)."
+    texto: "Naranja, solo si va contra él: rueda fuera del tiro y recarga de golpe la mitad de su especial."
+  parpadeo:
+    nombre: "Parpadeo"
+    texto: "Naranja, solo si va contra ella: desaparece un paso y el tiro da a otro enemigo."
+  al_vuelo:
+    nombre: "Atrapar al vuelo"
+    texto: "Naranja, solo si va contra él: coge el cuchillo o la flecha en el aire y se lo devuelve al que lo lanzó."
+  muro:
+    nombre: "Muro de escudos"
+    texto: "Azul: planta el escudo delante del grupo y provoca: los golpes de ese enemigo van a él un rato."
+  escudo_arcano:
+    nombre: "Escudo arcano"
+    texto: "Azul: una cúpula sobre el grupo; lo que para recarga su especial."
+  egida:
+    nombre: "Égida"
+    texto: "Azul: una luz que cubre a todos y les cura un poco."
+  cuerpo_tierra:
+    nombre: "¡Cuerpo a tierra!"
+    texto: "Azul: avisa a tiempo y el grupo esquiva más un rato."
+  purificar:
+    nombre: "Purificar"
+    texto: "Verde, por cualquiera del grupo: lo para, quita lo verde (veneno, sangre, fuego) y cura lo que había hecho. Sin aviso, quita lo verde."
+  antidoto:
+    nombre: "Antídoto"
+    texto: "Verde, por cualquiera del grupo: un frasco que lo deja inmune a lo verde un rato. Sin aviso, quita lo verde."
   hierbas:
     nombre: "Hierbas"
-    texto: "Para el veneno y lo quita (no levanta a los caídos)."
+    texto: "Verde, por cualquiera del grupo: un emplasto que regenera vida unos segundos. Sin aviso, quita lo verde."
+  sudor_frio:
+    nombre: "Aguantar"
+    texto: "Verde, solo si va contra él: se lo sacude y se enfurece (pega más un rato). Sin aviso, quita lo verde."
+  romper:
+    nombre: "Romper ataduras"
+    texto: "Morado, solo si va contra él: se suelta a la fuerza y aturde al que lo agarraba."
+  contrahechizo:
+    nombre: "Contrahechizo"
+    texto: "Morado, por cualquiera del grupo: deshace el hechizo o el agarre y se lo devuelve (lo deja inmovilizado)."
+  escapista:
+    nombre: "Escapista"
+    texto: "Morado, solo si va contra él: se escurre y queda oculto un momento (nadie le apunta)."
+  liberar:
+    nombre: "Liberar"
+    texto: "Morado, por cualquiera del grupo: lo suelta y lo protege de lo morado un rato."
+  arremeter:
+    nombre: "Arremeter"
+    texto: "Amarillo, contra el que se prepara (si lo alcanza): carga contra él y lo deja aturdido."
+  tiro_certero:
+    nombre: "Tiro certero"
+    texto: "Amarillo, contra el que se prepara: lo interrumpe de un tiro y lo marca (recibe más). También para al que huye con el botín."
+  disipar:
+    nombre: "Disipar"
+    texto: "Amarillo, contra el que se prepara: deshace la cura o la mejora y le quita también la barrera que tenía."
+  silencio:
+    nombre: "Silencio"
+    texto: "Amarillo, contra el que se prepara: corta su plegaria y no puede usar nada amarillo un rato."
+  zancadilla:
+    nombre: "Zancadilla"
+    texto: "Amarillo, contra el que se prepara: salta hasta él, lo hace tropezar y le roba vida."
 # Lo que dice la pelea de las respuestas (para la interfaz de T3.3).
 respuesta:
   contraataque: "Contraataque"
@@ -290,18 +320,22 @@ elegido:
 # Los nombres de las familias de intención (la ficha del héroe: lo que para cada botón).
 leyenda:
   familias:
-    uno:
-      nombre: "A uno"
-    area:
-      nombre: "Área y barrera"
-    corte:
-      nombre: "Se corta"
-    veneno:
-      nombre: "Veneno"
+    rojo:
+      nombre: "Rojo (a uno, cuerpo a cuerpo)"
+    naranja:
+      nombre: "Naranja (a uno, a distancia)"
+    azul:
+      nombre: "Azul (a varios)"
+    verde:
+      nombre: "Verde (daño que dura)"
+    morado:
+      nombre: "Morado (inmoviliza)"
+    amarillo:
+      nombre: "Amarillo (hacia los suyos)"
+    negro:
+      nombre: "Negro (imparable)"
     botin:
       nombre: "Huir con botín"
-    furia:
-      nombre: "Furia"
 # Las notas de Fausto en la pelea (hoy, la pista de la cámara).
 nota:
   entendido: "Entendido"

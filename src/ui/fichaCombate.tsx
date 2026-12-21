@@ -157,7 +157,7 @@ export function explicaCifra(
       : c === 'dodge'
         ? t('ficha.combate.porque.dodge', { fallo: Math.round(MISS * 100) })
         : c === 'crit'
-          ? t('ficha.combate.porque.crit', { mult: numero(RESPUESTA.counter, 1) })
+          ? t('ficha.combate.porque.crit', { mult: numero(RESPUESTA.critico, 1) })
           : c === 'cool' && f.first
             ? t('ficha.combate.porque.cool_alerta')
             : t(`ficha.combate.porque.${c}`);

@@ -11,7 +11,7 @@
  */
 import type { CombatEvent, CombatSetup } from '../../core/combat';
 import type { AbilityId } from '../../core/fight';
-import type { MoveId } from '../../core/movimientos';
+import type { ColorR3, MoveId } from '../../core/movimientos';
 import type { Linea } from '../../core/filas';
 import { engineFor } from '../../core/motor';
 
@@ -81,6 +81,10 @@ export interface Track {
   trips?: Trip[];
   /** Desde 4b (R3): los especiales que carga un héroe (su aviso), en su orden. */
   cargas?: Carga[];
+  /** Desde 4c: cuándo para un especial (el «¡Parado!», del color de lo parado) y a quién. */
+  parados?: { at: number; color: ColorR3; foe: number }[];
+  /** Desde 4c: cuándo gasta su reacción en falso («¡Fallo!»). */
+  fallos?: number[];
 }
 
 /**
@@ -280,11 +284,22 @@ export class Guion {
       foes[from]!.acts.push(a);
       if (e.move === 'furia') foes[from]!.furyAt ??= at;
       if (e.move === 'barrera') (foes[from]!.barrier ??= []).push({ from: at, to: Infinity });
-    } else if (e.kind === 'answer' && this.isFoe(e.to) && e.move === 'barrera') {
-      // La barrera, rota (la Bola de fuego).
-      const tr = foes[this.foeTo(e.to, at)]!;
-      this.barrierOff(tr, at);
-      (tr.brokeAt ??= []).push(at);
+    } else if (e.kind === 'answer' && this.isFoe(e.to)) {
+      // Para a tiempo (4c): el «¡Parado!» sobre quien para, del color de lo parado.
+      if (this.isHero(e.from) && e.color)
+        (heroes[heroIx.get(e.from)!]!.parados ??= []).push({
+          at,
+          color: e.color,
+          foe: this.foeTo(e.to, at),
+        });
+      if (e.move === 'barrera') {
+        // La barrera, rota (la Bola de fuego).
+        const tr = foes[this.foeTo(e.to, at)]!;
+        this.barrierOff(tr, at);
+        (tr.brokeAt ??= []).push(at);
+      }
+    } else if (e.kind === 'fallo' && this.isHero(e.from)) {
+      (heroes[heroIx.get(e.from)!]!.fallos ??= []).push(at);
     } else if (e.kind === 'phase' && this.isFoe(e.from))
       (foes[this.foeFrom(e.from, at)]!.phases ??= []).push(at);
     else if (e.kind === 'summon' && this.oneToOne) {

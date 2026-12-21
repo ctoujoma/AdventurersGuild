@@ -6,6 +6,7 @@ import {
   CLASES,
   RESPUESTAS,
   abanico,
+  nuevasDe,
   type AtaqueId,
   type RespuestaId,
 } from '../core/clases';
@@ -155,7 +156,8 @@ export function CampoMuneco() {
   };
 
   // Las teclas 1–3: las reacciones del héroe.
-  const resp = ab.respuestas;
+  // Con las nuevas de 4c (solo en el Campo, hasta los árboles).
+  const resp = [...ab.respuestas, ...nuevasDe(cls)];
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
       const k = Number(e.key) - 1;
@@ -168,7 +170,7 @@ export function CampoMuneco() {
     return () => window.removeEventListener('keydown', on);
   }, [lado, resp.join()]);
 
-  const colorDe = (r: RespuestaId) => FAMILY_HEX[RESPUESTAS[r].paran[0]!];
+  const colorDe = (r: RespuestaId) => FAMILY_HEX[RESPUESTAS[r].color];
   const ultimo = registro[0];
 
   return (

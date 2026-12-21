@@ -94,7 +94,7 @@ describe('el campo de pruebas', () => {
 
 describe('el Muñeco', () => {
   it('juzga la reacción como el motor: color, antes, a tiempo y tarde', () => {
-    const carga = { family: 'uno' as const, warn: 2.5 };
+    const carga = { family: 'rojo' as const, warn: 2.5 };
     expect(juzgar('interponerse', carga, 1).v).toBe('a_tiempo');
     expect(juzgar('interponerse', carga, 1).margen).toBeCloseTo(1.5);
     expect(juzgar('interponerse', carga, -0.3).v).toBe('antes');
