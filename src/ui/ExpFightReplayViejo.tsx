@@ -97,6 +97,7 @@ export function ExpFightReplayViejo({ game, fight: f, onClose }: Props) {
         cancelAnimationFrame(raf);
         setDone(true);
         audio.play(f.won ? 'cheer' : 'thud', 0.6);
+        if (!f.won) audio.sting('derrota');
         return;
       }
       visor.draw(ctx, time < span || !f.won ? now : after, time);
