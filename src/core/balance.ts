@@ -685,6 +685,8 @@ export const HEAL_IN_BED = 1;
  * las peleas del motor (encargos y expediciones) traen más heridas a casa que la tirada.
  */
 export const HP_LIGHT = 0.5;
+/** Quien está de guardia va solo a un catre libre por debajo de esta vida (si no, sigue en su puesto). */
+export const GUARD_COT = 0.7;
 export const HP_GRAVE = 0.2;
 export const HP_DAY = 0.1;
 export const HP_DAY_BETA = 0.2;
