@@ -1,45 +1,37 @@
 /**
- * En la ficha del héroe (T3.3, con Beta): sus dos botones de la pelea, el ataque y la respuesta,
- * con el icono y el color de la familia que paran (el mismo que en la pelea y en la leyenda «Qué
- * para qué»), y qué hace cada uno.
+ * En la ficha del héroe (con Beta): lo que lleva a la pelea en una línea («Muralla · Provocar ·
+ * Muro de escudos») y el botón del panel «Habilidades» (R3 4d: lo demás, en el panel, para no
+ * llenar la ficha).
  */
-import { ATK_FAMILY, ATK_ICON, FAMILY_HEX, RESP_ICON } from '../art/intenciones';
-import { RESPUESTAS, kitDe } from '../core/clases';
+import type { ArbolState } from '../core/arboles';
+import { kitDe } from '../core/clases';
 import type { Hero } from '../core/model';
-import { list, t } from '../textos';
-import { PixIcon } from './PixIcon';
+import { t } from '../textos';
 
-export function HeroKit({ hero: h }: { hero: Hero }) {
-  const kit = kitDe(h.cls, h.lvl, h.kit);
-  const paran = [RESPUESTAS[kit.respuesta].color];
-  const rc = FAMILY_HEX[paran[0]!];
-  const af = ATK_FAMILY[kit.ataque];
-  const ac = af ? FAMILY_HEX[af] : '#feae34';
-  const fams = (f: readonly string[]) =>
-    list(
-      f.map((x) => t(`peleas.leyenda.familias.${x}.nombre`).toLowerCase()),
-      'y',
-    );
+export function HeroKit({
+  hero: h,
+  arbol,
+  onOpen,
+}: {
+  hero: Hero;
+  arbol?: ArbolState;
+  onOpen: () => void;
+}) {
+  const kit = kitDe(h.cls, h.lvl, h.kit, arbol);
+  const partes = [
+    ...(kit.rama ? [t(`peleas.ramas.${kit.rama}.nombre`)] : []),
+    t(`peleas.habilidades.${kit.ataque}.nombre`),
+    ...(kit.ataque2 ? [t(`peleas.habilidades.${kit.ataque2}.nombre`)] : []),
+    t(`peleas.respuestas.${kit.respuesta}.nombre`),
+  ];
   return (
     <section class="herokit" aria-label={t('peleas.kit.titulo')}>
       <h4 class="ficha-sec">{t('peleas.kit.titulo')}</h4>
-      <p class="herokit-row" style={{ '--c': ac }}>
-        <PixIcon id={ATK_ICON[kit.ataque]} color={ac} size={16} />
-        <span>
-          <b>{t(`peleas.habilidades.${kit.ataque}.nombre`)}</b>{' '}
-          <small>
-            {af ? t('peleas.kit.ataque_para', { familias: fams([af]) }) : t('peleas.kit.ataque')}
-          </small>
-          <i>{t(`peleas.ataques.${kit.ataque}`)}</i>
-        </span>
-      </p>
-      <p class="herokit-row" style={{ '--c': rc }}>
-        <PixIcon id={RESP_ICON[kit.respuesta]} color={rc} size={16} />
-        <span>
-          <b>{t(`peleas.respuestas.${kit.respuesta}.nombre`)}</b>{' '}
-          <small>{t('peleas.kit.respuesta', { familias: fams(paran) })}</small>
-          <i>{t(`peleas.respuestas.${kit.respuesta}.texto`)}</i>
-        </span>
+      <p class="herokit-linea">
+        <span>{partes.join(' · ')}</span>
+        <button type="button" class="btn btn-wood btn-sm" onClick={onOpen}>
+          {t('ficha.habilidades.boton')}
+        </button>
       </p>
     </section>
   );

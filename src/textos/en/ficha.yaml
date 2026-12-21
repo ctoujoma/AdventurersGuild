@@ -297,6 +297,41 @@ combate:
   orden: "{n} · {s} s"
   alerta_titulo: "Alert!"
   alerta: "{nombres} {varios, select, si {strike} other {strikes}} at once"
+# El panel «Habilidades» del héroe (R3 4d, `ui/HeroHabilidades.tsx`; maqueta en `tools/r3-4d2.html`).
+# {nombre}: el héroe; {n}: un nivel.
+habilidades:
+  boton: "Skills"
+  titulo: "{nombre}'s skills"
+  nivel: "level {n}"
+  nv: "Lv {n}"
+  rama: "Branch"
+  rama_al: "Choose a branch at level {n}"
+  especial2: "Special 2"
+  especial2_al: "Special 2 · at level {n}"
+  quitar: "Remove"
+  cual: "Which special does it replace?"
+  "no": "Neither"
+  mejora: "{nombre} upgrade"
+  pronto: "Coming soon"
+  fuera: "{nombre} is away: change their skills when they're back."
+  tipo:
+    pasiva: "passive"
+    especial: "special"
+    reaccion: "response"
+    mejora: "upgrade"
+  estado:
+    lleva: "equipped"
+    otra_rama: "other branch"
+    elige_rama: "choose a branch"
+    nivel: "level {n}"
+    investigar: "needs research"
+    pergamino: "needs a scroll"
+  ley:
+    lleva: "Gold border: equipped"
+    toca: "Tap it to equip it (goes to its slot)"
+    investigar: "Purple dash: needs research in the hall"
+    nivel: "Grey: level too low"
+    secreto: "“?”: secret (a scroll reveals it)"
 # The «Tactics» tab of the hero sheet (T4.5, CB9).
 tacticas:
   pestana: "Tactics"

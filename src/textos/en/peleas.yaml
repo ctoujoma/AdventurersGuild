@@ -353,11 +353,13 @@ leyenda:
       nombre: "Flees with loot"
 nota:
   entendido: "Got it"
+# Por quién va una reacción (4d): el icono de la esquina de su recuadro.
+quien:
+  el: "Only for themself"
+  grupo: "For the party"
+  contra: "Against whoever is preparing"
 kit:
   titulo: "In the fight"
-  ataque: "· attack"
-  ataque_para: "· attack · also stops: {familias}"
-  respuesta: "· answer · stops: {familias}"
 pausa:
   titulo: "Choose who to attack"
   texto: "Tap a hero and then an enemy to send them after it first. The fight starts when you press “Ready!”; otherwise in {s} s."

@@ -325,6 +325,41 @@ combate:
   orden: "{n}º {s} s"
   alerta_titulo: "¡Alerta!"
   alerta: "{nombres} {varios, select, si {pegan} other {pega}} al instante"
+# El panel «Habilidades» del héroe (R3 4d, `ui/HeroHabilidades.tsx`; maqueta en `tools/r3-4d2.html`).
+# {nombre}: el héroe; {n}: un nivel.
+habilidades:
+  boton: "Habilidades"
+  titulo: "Habilidades de {nombre}"
+  nivel: "nivel {n}"
+  nv: "Nv {n}"
+  rama: "Rama"
+  rama_al: "Elige rama al nivel {n}"
+  especial2: "Especial 2"
+  especial2_al: "Especial 2 · al nivel {n}"
+  quitar: "Quitar"
+  cual: "¿Qué especial cambia?"
+  "no": "Ninguno"
+  mejora: "Mejora de {nombre}"
+  pronto: "Próximamente"
+  fuera: "{nombre} está fuera: cambia sus habilidades cuando vuelva."
+  tipo:
+    pasiva: "pasiva"
+    especial: "especial"
+    reaccion: "reacción"
+    mejora: "mejora"
+  estado:
+    lleva: "lo lleva"
+    otra_rama: "otra rama"
+    elige_rama: "elige rama"
+    nivel: "nivel {n}"
+    investigar: "falta investigar"
+    pergamino: "falta un pergamino"
+  ley:
+    lleva: "Borde dorado: lo lleva"
+    toca: "Tócalo y lo lleva (va a su ranura)"
+    investigar: "Raya morada: falta investigarlo en la sala"
+    nivel: "Gris: falta nivel"
+    secreto: "«?»: secreto (un pergamino lo descubre)"
 # La pestaña «Tácticas» de la ficha del héroe (T4.5, CB9; maquetas de F4, láminas e1 y e2).
 # {nombre}: el héroe; {n}: el número de la regla o el nivel; {pct}: el umbral; {clase}: su clase.
 tacticas:

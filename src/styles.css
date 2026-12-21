@@ -15045,6 +15045,182 @@ div.item-count {
   font-size: var(--t-s);
   opacity: 0.85;
 }
+/* La ficha: lo que lleva en una línea y el botón del panel «Habilidades» (R3 4d). */
+.herokit-linea {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  margin: 4px 0;
+}
+/* Por quién va una reacción (4d): en la esquina de su recuadro. */
+.quien-ic {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  line-height: 0;
+  opacity: 0.85;
+  pointer-events: none;
+}
+.hab-ranura,
+.hab-nodo {
+  position: relative;
+}
+/* El panel «Habilidades» (R3 4d; maqueta en tools/r3-4d2.html). */
+.hab-pop {
+  width: min(560px, 100%);
+}
+.hab-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.hab-ramas {
+  display: flex;
+  gap: 4px;
+}
+.hab-rama {
+  font: var(--t-s) / 1.2 var(--pixel);
+  padding: 4px 8px;
+  color: inherit;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  border: 2px solid color-mix(in srgb, currentColor 40%, transparent);
+  cursor: pointer;
+}
+.hab-rama.is-on {
+  color: var(--ink);
+  background: var(--gold);
+  border-color: var(--gold);
+}
+.hab-rama:disabled {
+  cursor: default;
+}
+.hab-ranuras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 6px;
+}
+.hab-ranura {
+  display: grid;
+  gap: 2px;
+  padding: 6px 8px;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  box-shadow: inset 3px 0 0 var(--c);
+}
+.hab-ranura.is-vacia {
+  opacity: 0.55;
+}
+.hab-ranura span {
+  font: var(--t-s) / 1.2 var(--pixel);
+  opacity: 0.7;
+}
+.hab-ranura b {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.hab-ranura i {
+  font-style: normal;
+  font-size: var(--t-s);
+  opacity: 0.85;
+}
+.hab-ranura-2 {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+.hab-cual {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.hab-arbol {
+  display: grid;
+  grid-template-columns: 34px repeat(var(--n), 1fr);
+  gap: 4px;
+  align-items: start;
+}
+.hab-raiz {
+  grid-column: 2 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+.hab-nv {
+  font: 10px / 1.2 var(--pixel);
+  opacity: 0.7;
+  padding-top: 6px;
+}
+.hab-rama-tit {
+  font: var(--t-s) / 1.2 var(--pixel);
+  text-align: center;
+  padding: 2px;
+  opacity: 0.6;
+}
+.hab-rama-tit.is-on {
+  opacity: 1;
+  color: var(--gold);
+}
+.hab-celda {
+  display: grid;
+  gap: 4px;
+}
+.hab-nodo {
+  font: var(--t-s) / 1.2 inherit;
+  font-weight: 700;
+  text-align: left;
+  padding: 4px 6px;
+  color: inherit;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  border: 2px solid var(--c);
+  cursor: pointer;
+}
+.hab-nodo small {
+  display: block;
+  font-weight: 400;
+  opacity: 0.75;
+}
+.hab-nodo:disabled {
+  cursor: default;
+}
+.hab-nodo.is-eq {
+  background: color-mix(in srgb, var(--gold) 22%, transparent);
+  box-shadow: 0 0 0 2px var(--gold);
+}
+.hab-nodo.is-ok:hover {
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
+.hab-nodo.is-otra,
+.hab-nodo.is-pronto {
+  opacity: 0.45;
+}
+.hab-nodo.is-inv {
+  opacity: 0.7;
+  border-style: dashed;
+  border-color: var(--grape);
+}
+.hab-nodo.is-lk {
+  opacity: 0.6;
+  border-color: var(--fog);
+  filter: grayscale(0.6);
+}
+.hab-nodo.is-sec {
+  opacity: 0.6;
+  text-align: center;
+  border-color: var(--fog);
+}
+.hab-ley {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: var(--t-s);
+  opacity: 0.75;
+}
 /* La pestaña «Tácticas» de la ficha (T4.5; maquetas de F4, láminas e1 y e2). */
 .htac-intro {
   margin: 4px 0 8px;

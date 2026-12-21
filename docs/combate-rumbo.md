@@ -449,6 +449,21 @@ Por tramos, un PR cada uno, todo tras Beta:
     sus datos (nivel, investigado, descubierto por pergamino con su id) y la partida guarda qué
     pergaminos se han encontrado y de dónde: una fuente nueva será un dato, sin tocar el árbol
     ni el panel, que dice qué falta («falta un pergamino»).
+- **4d-1 hecho (21 dic):** el árbol como datos (`core/arboles.ts`: nodos con requisitos, ramas,
+  `puede`/`falta`/`visible`, `ArbolState` en la partida, `LIBRE` para el Campo); el catálogo común
+  (cada especial, piezas en `ATAQUES`); `kitDe` por rama, nivel e investigado (sin sala, solo el
+  nodo inicial: guerrero Golpe brutal, explorador Disparo apuntado); los héroes de antes guardan la
+  rama por lo que llevaban (`migraKit`). Motor: segunda ranura (botón 2 en la carta, `r: 2`,
+  `cola 'ataque2'`), mejoras (+25 % y −1 s), Embestida (1 s; con escudo 1,5 s), Trampa y Barrera
+  cargadas, y los nuevos Danza de hojas, Levantar y Muro de llamas (con gesto en el visor). Interfaz:
+  la línea de la ficha y su botón, el panel «Habilidades» (ranuras, árbol, cambiar rama, al 15
+  pregunta cuál cambia; bloqueado si está fuera), iconos de quién (él, grupo, contra) en las
+  reacciones, y el truco «Investigar todo el árbol» (Ajustes, modo prueba).
+  - **Queda (no perder):** la sala (4d-2, otro agente); los nodos del 15 siguen «próximamente»
+    salvo Levantar; los gestos de Danza y Levantar son míos (provisionales hasta el agente de arte);
+    los iconos de los nuevos (`ATK_ICON`/`RESP_ICON`) reusan otros; peleas de referencia sin
+    cambios (los montajes guardan las unidades); medir balance con el nodo inicial nuevo antes de
+    cerrar R3. Luego: Auto, la flecha y el asalto.
 
 ## Pendientes fuera de R1–R4 (no perder)
 

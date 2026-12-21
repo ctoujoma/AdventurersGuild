@@ -374,11 +374,13 @@ nota:
   entendido: "Entendido"
 # En la ficha del héroe (con Beta): sus dos botones de la pelea. {familias}: las familias de
 # intención que para («a uno», «se corta y huir con botín»), en minúscula.
+# Por quién va una reacción (4d): el icono de la esquina de su recuadro.
+quien:
+  el: "Solo por él"
+  grupo: "Por el grupo"
+  contra: "Contra el que prepara"
 kit:
   titulo: "En la pelea"
-  ataque: "· ataque"
-  ataque_para: "· ataque · también para: {familias}"
-  respuesta: "· respuesta · para: {familias}"
 # La pausa al empezar una pelea en directo con más de un enemigo (T4.4; R1): marcar a quién ataca
 # primero; empieza con «¡Listo!» o al acabar la cuenta. {s}: los segundos que quedan.
 pausa:
