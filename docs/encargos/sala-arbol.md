@@ -25,8 +25,12 @@ Todo va con **Beta** (como el resto de R3). Sin Beta, el juego no cambia.
   esa habilidad (no se eligen).
 - **Nodos sin ver:** sin héroe de esa clase al nivel del nodo, sale «?» con «falta un guerrero de
   nivel X para verlo».
-- **Nodos secretos:** algunos «?» los descubre un pergamino (expediciones, historias, misiones) y
-  luego se investigan. Pocos, uno o dos por rama. (El pergamino puede ir en un PR posterior.)
+- **Nodos secretos y pergaminos:** los pergaminos son como planos: cada uno es de una habilidad
+  concreta de una clase concreta; quita el «?» de su nodo y permite investigarlo (siempre se
+  investiga). Salen de expediciones y de recompensas de encargos o historias. Pocos nodos así, uno o
+  dos por rama. Los requisitos de cada nodo (nivel, investigado, pergamino) y los pergaminos
+  encontrados los deja 4d-1 en los datos y en la partida; dar pergaminos (botín, recompensas) puede
+  ir en un PR posterior.
 - Elegir qué lleva cada héroe **no** es cosa de la sala: es el panel «Habilidades» de la ficha (lo
   hace el agente principal en 4d-1).
 

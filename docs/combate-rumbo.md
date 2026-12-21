@@ -441,6 +441,14 @@ Por tramos, un PR cada uno, todo tras Beta:
     [`encargos/sala-arbol.md`](encargos/sala-arbol.md) (reparto: el principal hace 4d-1, el árbol
     como datos, el catálogo común, el nodo inicial y el panel «Habilidades»; el otro, la sala, la
     cola de investigación y llenar lo investigado).
+  - **Desbloquear por otras vías (21 dic, decidido):** los **pergaminos son como planos**: cada uno es
+    de una habilidad concreta de una clase concreta; quita el «?» de ese nodo y permite
+    investigarlo. **Siempre se investiga** en la sala (de momento, también lo que dé una historia o
+    un encargo, que lo que da es un pergamino). Todo es para la clase. Pergaminos de expediciones y
+    de recompensas de encargos o historias. En 4d-1, cada nodo lleva una **lista de requisitos** en
+    sus datos (nivel, investigado, descubierto por pergamino con su id) y la partida guarda qué
+    pergaminos se han encontrado y de dónde: una fuente nueva será un dato, sin tocar el árbol
+    ni el panel, que dice qué falta («falta un pergamino»).
 
 ## Pendientes fuera de R1–R4 (no perder)
 
