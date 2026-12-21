@@ -152,7 +152,8 @@ const TEXTOS: Record<string, Texto> = {
     cls: 'clerigo',
     armaNota: 'báculo: hoy, el bastón del mago',
     gesto: 'Echa el báculo atrás como una jabalina y lo empuja hacia delante.',
-    efecto: 'Una lanza de luz dorada cruza recta y se clava: golpe naranja con chispas blancas.',
+    efecto:
+      'Una lanza de luz dorada, recta y con su punta, cruza y se clava: golpe naranja con chispas blancas. (Retocada: con forma de lanza.)',
   },
   luz_sagrada: {
     nombre: 'Luz sagrada',
@@ -160,7 +161,7 @@ const TEXTOS: Record<string, Texto> = {
     armaNota: 'báculo: hoy, el bastón del mago',
     gesto: 'Alza el báculo al cielo y lo mantiene.',
     efecto:
-      'Una columna de luz cae sobre cada enemigo de delante, una tras otra; golpe azul en cada uno.',
+      'Una columna de luz, estrecha y rellena, baja despacio sobre cada enemigo de delante, una tras otra; golpe azul en cada uno. (Retocada: más estrecha, rellena y más lenta.)',
   },
   atadura: {
     nombre: 'Atadura sagrada',
@@ -221,8 +222,7 @@ const TEXTOS: Record<string, Texto> = {
     cls: 'explorador',
     gesto: 'Se lleva la mano a la boca (la postura de levantar) y silba.',
     efecto:
-      'Ondas amarillas cortas que salen de su cabeza; al aliado, un destello y su aro amarillo un rato (los anima).',
-    segundo: { cls: 'guerrero', x: 0.5 },
+      'Ondas amarillas cortas que salen de su cabeza y corren hasta su blanco: se le queda el icono amarillo encima y su aro a los pies (marcado: todo el grupo le pega más). (Retocado: antes parecía ir a un aliado.)',
   },
 };
 

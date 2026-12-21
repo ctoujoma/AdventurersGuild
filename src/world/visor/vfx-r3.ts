@@ -103,7 +103,16 @@ export type FxR3 =
   /** El muro de escudos que sube delante del grupo (en `x`), con su destello al recibir. */
   | { k: 'muro'; x: number; floor: number; h: number; a: number; golpe: number; seed: number }
   /** La columna de luz que cae sobre uno (purificar). */
-  | { k: 'columna'; x: number; floor: number; top: number; a: number; seed: number }
+  | {
+      k: 'columna';
+      x: number;
+      floor: number;
+      top: number;
+      a: number;
+      seed: number;
+      /** Luz sagrada: más estrecha, rellena de luz (tramada, deja ver) y cae más despacio. */
+      lleno?: boolean;
+    }
   /** El cepo en el suelo: `cierra` (0–1) lo que lleva cerrándose (antes de 0, abierto). */
   | { k: 'cepo'; x: number; floor: number; cierra: number; t: number }
   /** La onda del pisotón que corre por el suelo desde `x` hacia `dir`. */
@@ -607,13 +616,22 @@ function muro(b: PixelBuffer, f: Extract<FxR3, { k: 'muro' }>): void {
  */
 function columna(b: PixelBuffer, f: Extract<FxR3, { k: 'columna' }>): void {
   if (f.a < 0 || f.a >= 1) return;
-  const cae = 1 - (1 - clamp01(f.a / 0.15)) ** 2;
+  const cae = 1 - (1 - clamp01(f.a / (f.lleno ? 0.35 : 0.15))) ** 2;
   const apaga = f.a > 0.75 ? (f.a - 0.75) / 0.25 : 0;
   const y1 = f.top + (f.floor - f.top) * cae;
-  const W = 7;
+  const W = f.lleno ? 4 : 7;
   for (let y = f.top; y <= y1; y++) {
     const Y = Math.round(y);
     const ola = Math.floor(f.a * 40);
+    // Rellena: el alma blanca en medio y la luz tramada hasta los bordes (más densa al centro).
+    if (f.lleno)
+      for (let dx = 1 - W; dx < W; dx++) {
+        const X = f.x + dx;
+        if (bayer(X, Y) < apaga) continue;
+        if (Math.abs(dx) < 1) dot(b, X, Y, (Y + ola) % 5 < 2 ? LEMON : WHITE);
+        else
+          dith(b, X, Y, Math.abs(dx) < 2 ? WHITE : LEMON, 0.75 - Math.abs(dx) * 0.12 - apaga * 0.5);
+      }
     for (const s of [-1, 1]) {
       const X = f.x + s * W;
       if (bayer(X, Y) < apaga) continue;
