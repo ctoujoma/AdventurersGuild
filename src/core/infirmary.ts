@@ -14,6 +14,7 @@
 import {
   CLERIC_NURSE,
   COTS_EXTRA,
+  GUARD_COT,
   HEAL_IN_BED,
   HERO_WORK,
   HP_GRAVE,
@@ -110,8 +111,8 @@ export function leaveCot(h: Hero, up: (h: Hero) => void, off = false): void {
 
 /**
  * Pone en orden los catres: saca a quien ya no puede estar (la sala se cerró o encogió: se
- * levantan los que más vida tienen) y llena los libres con los heridos de casa, el de menos vida
- * primero. Devuelve si ha cambiado algo. Muta.
+ * levantan los que más vida tienen) y llena los libres con los heridos de casa (los de guardia,
+ * solo por debajo de `GUARD_COT`), el de menos vida primero. Devuelve si ha cambiado algo. Muta.
  */
 export function admit(s: GameState, up: (h: Hero) => void): boolean {
   let changed = false;
@@ -133,8 +134,12 @@ export function admit(s: GameState, up: (h: Hero) => void): boolean {
     }
     used.set(r.id, Math.min(here.length, cap.get(r.id)!));
   }
+  // Quien está de guardia no deja su puesto por un rasguño (p. ej. al ganarle al ladrón): va solo
+  // por debajo de `GUARD_COT` y vuelve a la guardia al curarse. A mano, se le acuesta igual.
   const waiting = s.heroes
-    .filter((h) => wantsCot(h) && !h.cotOff)
+    .filter(
+      (h) => wantsCot(h) && !h.cotOff && !(h.status === 'ok' && h.guard && hpOf(h) >= GUARD_COT),
+    )
     .sort((a, b) => hpOf(a) - hpOf(b) || a.id.localeCompare(b.id));
   for (const h of waiting) {
     const r = rooms.find((x) => used.get(x.id)! < cap.get(x.id)!);
