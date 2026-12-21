@@ -22,6 +22,11 @@ music:
   colmillos_en_la_maleza: "Fangs in the Brush"
   niebla_en_la_empalizada: "Mist on the Palisade"
   victoria: "Victory!"
+  ventisca_en_el_paso: "Blizzard on the Pass"
+  hoguera_del_campamento: "Campfire"
+  al_paso_de_la_mula: "At the Mule's Pace"
+  tambores_en_la_colina: "Drums on the Hill"
+  la_furia_del_jefe: "The Boss's Fury"
 parallax:
   bosque_lejano: "distant forest"
   arboleda_cercana: "nearby grove"

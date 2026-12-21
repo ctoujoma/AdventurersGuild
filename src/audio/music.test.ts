@@ -23,9 +23,16 @@ describe('música', () => {
 
   it('cada ambiente tiene algo que sonar y la taberna no repite siempre lo mismo', () => {
     for (const list of Object.values(PLAYLISTS)) expect(list.length).toBeGreaterThan(0);
-    // Para más adelante: música de viaje y de pelea, con más de un tema cada una.
-    expect(PLAYLISTS.expedicion.length).toBeGreaterThanOrEqual(3);
-    expect(PLAYLISTS.combate.length).toBeGreaterThanOrEqual(2);
+    // Música de viaje y de pelea: el visor puede estar abierto mucho rato.
+    expect(PLAYLISTS.expedicion.length).toBeGreaterThanOrEqual(6);
+    expect(PLAYLISTS.combate.length).toBeGreaterThanOrEqual(5);
+    expect(PLAYLISTS.expedicion.filter((id) => TUNES[id].calm).length).toBeGreaterThanOrEqual(2);
+    // Entre todos los de viaje, más de cinco minutos sin repetir.
+    const secs = (id: keyof typeof TUNES) => {
+      const t = TUNES[id];
+      return t.melody.length * (t.parts > 1 ? 2 : 1) * t.repeats * t.step;
+    };
+    expect(PLAYLISTS.expedicion.reduce((a, id) => a + secs(id), 0)).toBeGreaterThan(300);
     expect(PLAYLISTS.combate.every((id) => TUNES[id].drum && TUNES[id].ostinato)).toBe(true);
     expect(PLAYLISTS.taberna.length).toBeGreaterThanOrEqual(3);
     expect(PLAYLISTS.libre.length).toBeGreaterThan(PLAYLISTS.taberna.length);
