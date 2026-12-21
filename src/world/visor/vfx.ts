@@ -26,7 +26,15 @@ export type Fx =
   /** Estela del arma al dar un tajo (arco delante de quien golpea). */
   | { k: 'slash'; x: number; y: number; dir: number; a: number; big: boolean }
   /** Lo que vuela de uno a otro: flecha, orbe del mago, luz del clérigo. */
-  | { k: 'bolt'; what: 'flecha' | 'orbe' | 'luz'; x0: number; x1: number; y: number; a: number }
+  | {
+      k: 'bolt';
+      /** `lanza`: la Lanza de luz (R3), un astil de luz recto con su punta. */
+      what: 'flecha' | 'orbe' | 'luz' | 'lanza';
+      x0: number;
+      x1: number;
+      y: number;
+      a: number;
+    }
   /** Sangre y pelo que saltan del golpeado y caen al suelo. */
   | {
       k: 'bits';
@@ -247,7 +255,35 @@ function bolt(b: PixelBuffer, f: Extract<Fx, { k: 'bolt' }>, l: Luz): void {
     dot(b, fx - dir, fy + 1, WHITE);
     return;
   }
-  const core = what === 'orbe' ? WHITE : WHITE;
+  if (what === 'lanza') {
+    // Recta, sin bambolearse: el astil dorado con el alma blanca, la punta en rombo y un brillo
+    // que la recorre; detrás, motas que se quedan.
+    const L = 16;
+    const yy = Math.round(y);
+    const xi = Math.round(x);
+    for (let d = 0; d <= L; d++) {
+      const px = xi - dir * d;
+      const vivo = (d + Math.floor(a * 30)) % 6 === 0;
+      dot(b, px, yy, vivo || d < 6 ? WHITE : YELLOW);
+      if (d > 2 && d < L - 2) {
+        dot(b, px, yy - 1, d % 2 ? GOLD : YELLOW);
+        dot(b, px, yy + 1, d % 2 ? YELLOW : GOLD);
+      }
+    }
+    // La punta: un rombo blanco con borde amarillo.
+    for (let k = 1; k <= 3; k++) {
+      dot(b, xi + dir * k, yy, k < 3 ? WHITE : YELLOW);
+      if (k < 3) {
+        dot(b, xi + dir * (k - 1), yy - (3 - k), YELLOW);
+        dot(b, xi + dir * (k - 1), yy + (3 - k), YELLOW);
+      }
+    }
+    for (let d = L + 2; d <= L + 10; d += 2)
+      if ((d + Math.floor(a * 20)) % 4 === 0)
+        dot(b, xi - dir * d, yy + ((d >> 1) % 2 ? 1 : -1), GOLD);
+    return;
+  }
+  const core = WHITE;
   const halo = what === 'orbe' ? CYAN : YELLOW;
   const tailC = what === 'orbe' ? BLUE : GOLD;
   const yy = y + Math.sin(a * Math.PI * 4) * (what === 'orbe' ? 1 : 0);

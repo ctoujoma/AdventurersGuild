@@ -38,9 +38,10 @@ const NOCHE = 23;
  * directo (`fight.clock`) o, si se resolvió sola, de noche con más luna (J5).
  */
 export function bossNow(game: GameState, f: BossFight, live: boolean): MarchNow {
-  // Una pelea de expedición (el campo de pruebas; T4.3): la escena de la expedición, con su
-  // rumbo y su enemigo; los muñecos van aparte (`artesExp`).
-  const ex = f.exp ? replayNow(game, f) : null;
+  // Una pelea de expedición (el campo de pruebas, T4.3, o su «Ver la pelea») o de un encargo sin
+  // jefe: la escena de la expedición o del encargo, con su enemigo; los muñecos van aparte
+  // (`artesExp`).
+  const ex = f.exp || f.quest ? replayNow(game, f) : null;
   if (ex) {
     const hour = f.hora ?? (live ? visorHour(game) : (ex.hour ?? NOCHE));
     return {
