@@ -344,11 +344,30 @@ Por tramos, un PR cada uno, todo tras Beta:
 - **4b, el catálogo común y los avisos** (propuesta en revisión: https://claude.ai/artifact/K3QycDG399URgEczVfyPuk, fuente `tools/r3-4b.html`; seis preguntas y las cifras de los once nuevos): un solo tipo de especial para héroes y enemigos (color,
   aviso, a quién, potencia, efecto); los de los héroes avisan como los de los enemigos (G2), con la
   firma y el icono de la carta y su postura de carga; los especiales del pool que faltan en el motor.
+  **Respuestas (21 dic):** 1 vale (quieto en su carga, sin golpes normales); 2 la recarga cuenta
+  desde que lo pulsa (el ritmo de hoy no cambia); 3 vale (aturdido o caído: lo pierde y recarga);
+  4 vale (los nuevos, solo en el Campo hasta los árboles); 5 vale (la Andanada, hasta los árboles);
+  6 vale (los añadidos del pool a los de hoy, con R3b). Cartas: vale Golpe brutal, Desgarro,
+  Cuchillo, Nube tóxica, Escarcha, Lanza de luz, Atadura, Disparo apuntado, Flecha incendiaria,
+  Silbido y Luz sagrada (cifras). Los especiales a uno van al blanco del héroe (el marcado o el de
+  Auto), salvo los que dicen otra cosa. **Retoques de dibujo pedidos:** Lanza de luz con forma de
+  lanza; Luz sagrada, columna más estrecha, rellena de luz y más lenta; Silbido, que se vea que
+  marca a un enemigo (la carta parecía ir a un aliado). **Desgarro:** «sale de su línea» es el
+  enemigo que sangra, no el guerrero. Idea del usuario para los árboles: especiales que empiezan
+  la pelea ya cargados.
 - **4c, reacciones con color** (las 25 del pool) y su momento «parado».
 - **4d, la ficha:** ramas y subclase, Auto con el abanico, telegrafía del asalto, marcar blancos
   (y el «tapado»).
 
 ## Pendientes fuera de R1–R4 (no perder)
+
+**«Ver la pelea» de expediciones y encargos (21 dic, hecho):** con Beta iba a una pantalla aparte y vieja (`ExpFightReplay`, ya borrada), sin líneas, gestos ni nada de R1–R3. Ahora va a la pelea de los jefes como repetición (`BossFight`, con `artesExp` también para los encargos). **Queda:** la tira de la expedición (lo que se ve mientras viajan) pinta la pelea a la antigua (sin líneas): `coloca` solo usa las líneas en directo (`vivo.filas`).
+
+**Con los árboles (4d), no olvidar:** los especiales nuevos pasan del Campo a la partida (cada uno
+en su rama); la Andanada deja sitio al Disparo apuntado; los añadidos del pool a los de hoy (Rayo
+que salta, Castigo contra no muertos, Bendición con defensa, Provocar que aguanta, Puñalada con
+crítico seguro) van con R3b; especiales que empiezan la pelea ya cargados (idea del usuario).
+
 
 Para luego u otros agentes:
 

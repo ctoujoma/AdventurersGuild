@@ -714,7 +714,7 @@ export const GESTOS: Readonly<Record<string, Gesto>> = {
     fx: (p, u) => [
       {
         k: 'bolt',
-        what: 'luz',
+        what: 'lanza',
         x0: p.heroe.x + 10,
         x1: p.enemigo.x - 6,
         y: pecho(p.heroe),
@@ -731,13 +731,14 @@ export const GESTOS: Readonly<Record<string, Gesto>> = {
     ],
   },
   luz_sagrada: {
-    pega: 0.3,
+    pega: 0.5,
+    dura: 1.5,
     color: 'azul',
     aviso: 'medio',
     arma: 'baston',
     accion: (u) => ({
       heroe: { pose: u < 0.9 ? 'up' : 'ready' },
-      enemigo: tocado(u, 0.3) ?? {},
+      enemigo: tocado(u, 0.5) ?? {},
     }),
     fx: (p, u) => [
       { k: 'charge', x: p.heroe.x + 1, y: cabeza(p.heroe) - 12, a: at(u, 0, 0.4) },
@@ -746,23 +747,25 @@ export const GESTOS: Readonly<Record<string, Gesto>> = {
         x: p.enemigo.x,
         floor: p.floor,
         top: cabeza(p.enemigo) - 40,
-        a: at(u, 0.2, 0.8),
+        a: at(u, 0.15, 1.1),
         seed: 1,
+        lleno: true,
       },
       {
         k: 'columna',
         x: p.enemigo.x + 26,
         floor: p.floor,
         top: cabeza(p.enemigo) - 40,
-        a: at(u, 0.35, 0.8),
+        a: at(u, 0.35, 1.1),
         seed: 3,
+        lleno: true,
       },
       {
         k: 'golpe',
         x: p.enemigo.x,
         y: pecho(p.enemigo),
         color: 'azul',
-        a: at(u, 0.3, 0.4),
+        a: at(u, 0.5, 0.4),
         seed: 4,
       },
     ],
@@ -1050,32 +1053,62 @@ export const GESTOS: Readonly<Record<string, Gesto>> = {
     color: 'amarillo',
     aviso: 'rapido',
     arma: 'arco',
+    dura: 1.6,
     accion: (u) => ({ heroe: { pose: u < 0.6 ? 'up' : 'ready', giro: 0 } }),
-    fx: (p, u) => {
-      const sg = p.segundo!;
-      return [
-        {
-          k: 'golpe',
-          x: p.heroe.x + 4,
-          y: cabeza(p.heroe) + 2,
-          color: 'amarillo',
-          a: at(u, 0, 0.4),
-          seed: 1,
-          lado: 1,
-        },
-        {
-          k: 'golpe',
-          x: p.heroe.x + 4,
-          y: cabeza(p.heroe) + 2,
-          color: 'amarillo',
-          a: at(u, 0.2, 0.4),
-          seed: 2,
-          lado: 1,
-        },
-        { k: 'golpe', x: sg.x, y: cabeza(sg) - 2, color: 'amarillo', a: at(u, 0.4, 0.4), seed: 3 },
-        { k: 'firma', x: sg.x, floor: p.floor, rx: 8, color: 'amarillo', a: at(u, 0.45, 0.8) },
-      ];
-    },
+    // Silba (ondas de su cabeza) y marca a su blanco: la onda corre hasta él y se le queda el
+    // icono amarillo encima y su aro a los pies (todo el grupo le pega más).
+    fx: (p, u) => [
+      {
+        k: 'golpe',
+        x: p.heroe.x + 4,
+        y: cabeza(p.heroe) + 2,
+        color: 'amarillo',
+        a: at(u, 0, 0.4),
+        seed: 1,
+        lado: 1,
+      },
+      {
+        k: 'golpe',
+        x: p.heroe.x + 4,
+        y: cabeza(p.heroe) + 2,
+        color: 'amarillo',
+        a: at(u, 0.2, 0.4),
+        seed: 2,
+        lado: 1,
+      },
+      {
+        k: 'onda',
+        x: p.heroe.x + 8,
+        floor: p.floor,
+        dir: 1,
+        len: p.enemigo.x - p.heroe.x - 8,
+        a: at(u, 0.1, 0.4),
+        seed: 4,
+      },
+      {
+        k: 'golpe',
+        x: p.enemigo.x,
+        y: cabeza(p.enemigo) - 2,
+        color: 'amarillo',
+        a: at(u, 0.4, 0.4),
+        seed: 3,
+      },
+      {
+        k: 'icono',
+        x: p.enemigo.x,
+        y: cabeza(p.enemigo) - 4,
+        color: 'amarillo',
+        a: at(u, 0.4, 1.2),
+      },
+      {
+        k: 'firma',
+        x: p.enemigo.x,
+        floor: p.floor,
+        rx: ancho(p.enemigo),
+        color: 'amarillo',
+        a: at(u, 0.45, 1.15),
+      },
+    ],
   },
 };
 

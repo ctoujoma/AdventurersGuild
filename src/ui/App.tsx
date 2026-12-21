@@ -102,7 +102,6 @@ import { NextStep } from './NextStep';
 import { RoomCard } from './RoomCard';
 import { nextSteps } from './nextStep';
 import { ExpIntro } from './ExpIntro';
-import { ExpFightReplay } from './ExpFightReplay';
 import { expOf } from './expedition';
 import { GLOW_SFX, type GlowLevel } from './glow';
 import { TutorialNote } from './TutorialNote';
@@ -3004,22 +3003,27 @@ export function App() {
         !watching.play &&
         !watching.playExp &&
         !watching.prueba &&
-        // La cara nueva del combate (T1.2), solo con Beta; sin ella, la de antes.
-        (settings.beta ? (
-          <ExpFightReplay game={game} fight={watching.fight} onClose={closeWatch} />
-        ) : (
+        !settings.beta && (
           <ExpFightReplayViejo game={game} fight={watching.fight} onClose={closeWatch} />
-        ))}
+        )}
       {watching &&
-        !(
-          (expOf(watching.fight) || watching.fight.quest) &&
-          !watching.play &&
-          !watching.playExp &&
-          !watching.prueba
-        ) && (
+        // Con Beta, «Ver la pelea» de una expedición o de un encargo va también a la pelea de los
+        // jefes (la de en directo, como repetición): con las líneas, los gestos y lo demás nuevo.
+        (settings.beta ||
+          !(
+            (expOf(watching.fight) || watching.fight.quest) &&
+            !watching.play &&
+            !watching.playExp &&
+            !watching.prueba
+          )) && (
           <FightPick
             beta={settings.beta}
-            fight={watching.fight}
+            fight={
+              // Las de expedición guardadas sin `exp` (de antes): se saca de dónde fue.
+              watching.fight.exp || !expOf(watching.fight)
+                ? watching.fight
+                : { ...watching.fight, exp: expOf(watching.fight)! }
+            }
             game={game}
             onClose={closeWatch}
             auto={settings.auto}

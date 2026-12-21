@@ -292,7 +292,7 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
     const d = { arts: [] as FoeArt[], atras: [] as boolean[] };
     dolls.current = d;
     // De una pelea de expedición (el campo de pruebas), los dibujos de su enemigo y sus esbirros.
-    const exp = fight.exp ? artesExp(game, fight) : null;
+    const exp = fight.exp || fight.quest ? artesExp(game, fight) : null;
     const addDoll = (u: Parameters<typeof dollOf>[1] & Parameters<typeof atrasDe>[0]) => {
       d.arts.push(exp ? exp(u) : dollOf(fight.boss, u));
       d.atras.push(atrasDe(u));
@@ -550,6 +550,8 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
       if (impact.settled && at >= T + TRAS && bannerLeft < 0) {
         bannerLeft = BANNER;
         setPhase('banner');
+        // Perdida: con el cartel, el remate de la derrota.
+        if (!(combat?.result?.won ?? fight.won)) audio.sting('derrota');
       } else if (bannerLeft > 0 && !ctl.current.paused) {
         bannerLeft -= real;
         if (bannerLeft <= 0) {
@@ -623,6 +625,8 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
       impact.skip();
       setPaused(false);
       setCartel(false);
+      // Sin haber llegado al cartel, el remate suena aquí.
+      if (bannerLeft < 0 && !(combat?.result?.won ?? fight.won)) audio.sting('derrota');
       bannerLeft = 0;
       setPhase('result');
     };
