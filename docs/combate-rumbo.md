@@ -373,7 +373,10 @@ Por tramos, un PR cada uno, todo tras Beta:
   de cuerpo a cuerpo que se quedan en el frente (R1) no cuentan. Los iconos de los botones de los
   nuevos son prestados (`ATK_ICON`). La tarjeta del héroe no dice aún «cargando» (la recarga baja
   desde que se pulsa).
-- **4c, reacciones con color** (las 25 del pool) y su momento «parado».
+- **4c, reacciones con color** (las 25 del pool) y su momento «parado». Página para decidir:
+  `tools/r3-4c.html` (https://claude.ai/artifact/RqWfiXrFKPBmRzErjw51DT): diez preguntas (colores de
+  los enemigos, qué pasa siempre al parar, quién puede, pulsar en falso, usos sin aviso, ataques que
+  paran, dónde salen, el «¡Parado!», la IA y los enemigos que cortan avisos), el botón y las 25 cartas.
 - **4d, la ficha:** ramas y subclase, Auto con el abanico, telegrafía del asalto, marcar blancos
   (y el «tapado»).
 
