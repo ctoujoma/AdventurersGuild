@@ -437,7 +437,10 @@ Por tramos, un PR cada uno, todo tras Beta:
     sus dos primeros, 8, 10 mejora, 12, 15 segunda ranura y su nodo), panel «Habilidades» aparte,
     ramas más grandes (primero el sistema: árbol como datos y catálogo común; meta 4+4 por rama),
     Embestida que no pide escudo (con escudo aturde más) y la sala justo después del árbol (4d-2).
-    Esperando respuestas.
+    **Respuestas (21 dic): vale a los cinco.** La sala la hace otro agente: encargo en
+    [`encargos/sala-arbol.md`](encargos/sala-arbol.md) (reparto: el principal hace 4d-1, el árbol
+    como datos, el catálogo común, el nodo inicial y el panel «Habilidades»; el otro, la sala, la
+    cola de investigación y llenar lo investigado).
 
 ## Pendientes fuera de R1–R4 (no perder)
 
