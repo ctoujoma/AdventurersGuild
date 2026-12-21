@@ -114,6 +114,8 @@ export const RESP_ICON: Readonly<Record<RespuestaId, IconId>> = {
   liberar: 'purificar',
   disipar: 'certero',
   silencio: 'certero',
+  // 4d: el hueco de Elementos (prestado).
+  muro_llamas: 'fuego',
 };
 
 export const ATK_ICON: Readonly<Record<AtaqueId, IconId>> = {
@@ -145,6 +147,9 @@ export const ATK_ICON: Readonly<Record<AtaqueId, IconId>> = {
   disparo_apuntado: 'certero',
   flecha_fuego: 'fuego',
   grito: 'debil',
+  // 4d (prestados): la Danza de hojas y Levantar.
+  danza: 'punal',
+  levantar: 'invocar',
 };
 
 /**

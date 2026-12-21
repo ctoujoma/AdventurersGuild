@@ -1,21 +1,19 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
-  ABRE,
   ATAQUES,
   CLASES,
   MAX_REGLAS,
-  NUEVAS,
-  NUEVOS,
   RESPUESTAS,
   TACTICAS,
-  abanico,
   claseDe,
+  delArbol,
   kitDe,
   limpiaKit,
   reglasDeSerie,
   tacticasDe,
   type Tactica,
 } from './clases';
+import { LIBRE } from './arboles';
 import { Combat, heroUnit, packUnits, setupCombat } from './combat';
 import { ABILITIES, stops } from './fight';
 import { generateHero } from './generate';
@@ -33,38 +31,23 @@ const heroe = (cls: ClassId, lvl: number, i = 0, kit?: Parameters<typeof limpiaK
   const h = generateHero(new Rng(`t45-${cls}-${i}`), `${cls}-${i}`, { rank: 1, tab: 2, cls });
   h.lvl = lvl;
   h.traits = h.traits.filter((x) => x.id !== 'cobarde');
-  return heroUnit({ ...h, fila: 'delante', ...(kit ? { kit } : {}) });
+  return heroUnit({ ...h, fila: 'delante', ...(kit ? { kit } : {}) }, { arbol: LIBRE });
 };
 
 const montaje = (heroes: ReturnType<typeof heroe>[], foe: FoeId, diff = 10, seed = 's') =>
   setupCombat(seed, 'bestia', heroes, packUnits('bestia', diff, 1, 0, { foe }));
 const pelea = (...a: Parameters<typeof montaje>) => new Combat(montaje(...a), [], false);
 
-describe('el abanico de cada clase (T4.5)', () => {
-  it('3 ataques y 3 respuestas por clase, que se abren a los niveles de ABRE', () => {
-    for (const c of CLS) {
-      expect(CLASES[c].ataques.map((a) => a.nivel)).toEqual([...ABRE]);
-      expect(CLASES[c].respuestas.map((a) => a.nivel)).toEqual([...ABRE]);
-      expect(abanico(c, ABRE[1]).ataques).toHaveLength(2);
-      expect(abanico(c, 15).respuestas).toHaveLength(3);
-    }
-  });
-
-  it('cada ataque y respuesta es de una sola clase, con sus textos', () => {
-    const atk = CLS.flatMap((c) => CLASES[c].ataques.map((a) => a.id));
-    // Los nuevos de 4b (solo en el Campo, `NUEVOS`), con su clase.
-    const nuevos = Object.keys(NUEVOS) as (keyof typeof NUEVOS)[];
-    expect(nuevos.filter((a) => atk.includes(a))).toEqual([]);
-    const res = CLS.flatMap((c) => CLASES[c].respuestas.map((a) => a.id));
-    expect(new Set(atk).size).toBe(15);
-    expect(new Set(res).size).toBe(15);
-    expect([...atk, ...nuevos].sort()).toEqual(Object.keys(ATAQUES).sort());
-    // Y las nuevas de 4c (también solo en el Campo, `NUEVAS`).
-    const nuevas = Object.keys(NUEVAS) as (keyof typeof NUEVAS)[];
-    expect(nuevas.filter((r) => res.includes(r))).toEqual([]);
-    expect([...res, ...nuevas].sort()).toEqual(Object.keys(RESPUESTAS).sort());
-    for (const r of nuevas) expect(claseDe(r)).toBe(NUEVAS[r]);
-    for (const a of [...atk, ...nuevos]) {
+describe('lo de cada clase, en su árbol (4d)', () => {
+  it('cada especial y cada reacción es de un solo árbol, con sus textos; están todos', () => {
+    const atk = CLS.flatMap((c) => delArbol(c).ataques);
+    const res = CLS.flatMap((c) => delArbol(c).respuestas);
+    // (La Andanada, fuera de los árboles: deja sitio al Disparo apuntado.)
+    expect([...atk, 'andanada'].sort()).toEqual(Object.keys(ATAQUES).sort());
+    expect(new Set(res).size).toBe(res.length);
+    expect([...res].sort()).toEqual(Object.keys(RESPUESTAS).sort());
+    for (const c of CLS) for (const r of delArbol(c).respuestas) expect(claseDe(r)).toBe(c);
+    for (const a of atk) {
       expect(ABILITIES[a].every).toBe(ATAQUES[a].every);
       expect(t(`peleas.habilidades.${a}.nombre`)).not.toContain('peleas.');
       expect(t(`peleas.ataques.${a}`)).not.toContain('peleas.');
@@ -81,18 +64,24 @@ describe('el abanico de cada clase (T4.5)', () => {
         r,
       ).toBe(true);
     }
-    // Las nuevas se eligen en el Campo a cualquier nivel (solo las de su clase).
-    expect(kitDe('guerrero', 1, { respuesta: 'romper' }).respuesta).toBe('romper');
-    expect(kitDe('mago', 1, { respuesta: 'romper' }).respuesta).toBe('escudo_arcano');
+    // En el Campo (todo abierto) se eligen a cualquier nivel (solo las de su clase).
+    expect(kitDe('guerrero', 1, { respuesta: 'romper' }, LIBRE).respuesta).toBe('romper');
+    expect(kitDe('mago', 1, { respuesta: 'romper' }, LIBRE).respuesta).toBe('escudo_arcano');
   });
 
   it('lo elegido solo vale si está abierto; lo guardado se limpia', () => {
-    expect(kitDe('mago', 3, { ataque: 'rayo' }).ataque).toBe('bola');
-    expect(kitDe('mago', 4, { ataque: 'rayo' }).ataque).toBe('rayo');
-    expect(limpiaKit({ cls: 'mago', lvl: 4 }, { ataque: 'barrera' })).toBeUndefined();
-    expect(limpiaKit({ cls: 'mago', lvl: 9 }, { ataque: 'barrera', respuesta: 'muro' })).toEqual({
-      ataque: 'barrera',
-    });
+    const st = { investigado: { mago: ['rayo', 'barrera'] }, pergaminos: [] };
+    expect(kitDe('mago', 5, { rama: 'elementos', ataque: 'rayo' }, st).ataque).toBe('rayo');
+    expect(kitDe('mago', 4, { rama: 'elementos', ataque: 'rayo' }, st).ataque).toBe('bola');
+    expect(kitDe('mago', 5, { rama: 'elementos', ataque: 'rayo' }).ataque).toBe('bola');
+    expect(limpiaKit({ cls: 'mago', lvl: 4 }, { ataque: 'barrera' }, st)).toBeUndefined();
+    expect(
+      limpiaKit(
+        { cls: 'mago', lvl: 9 },
+        { rama: 'arcano', ataque: 'barrera', respuesta: 'muro' },
+        st,
+      ),
+    ).toEqual({ rama: 'arcano', ataque: 'barrera' });
     const muchas: Tactica[] = Array.from({ length: 6 }, () => ({
       usa: 'ataque',
       cuando: { si: 'listo' },

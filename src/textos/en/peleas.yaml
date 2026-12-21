@@ -15,8 +15,8 @@ habilidades:
     nombre: "Volley"
     texto: "Two arrows in a row at the same target."
   escudazo:
-    nombre: "Shield bash"
-    texto: "A blow with the shield that stuns."
+    nombre: "Charge"
+    texto: "Rams with the shoulder and stuns for 1 s; with a shield, 1.5 s."
   tajo:
     nombre: "Wide slash"
     texto: "A slash at everyone in front."
@@ -77,6 +77,12 @@ habilidades:
   grito:
     nombre: "Hunting whistle"
     texto: "Marks its target: the whole party hits it harder for a while."
+  danza:
+    nombre: "Dance of blades"
+    texto: "Leaps to the second line, wounds everyone there and comes back."
+  levantar:
+    nombre: "Raise"
+    texto: "Raises a fallen companion with a quarter of their health."
 esbirro: "Minion"
 # El nombre de cada clase de esbirro (`MinionKind`), en la barra de la pelea (T3.4).
 esbirros:
@@ -161,6 +167,28 @@ bandidos:
   ganzua: "Lockpick"
   cabecilla: "Ringleader"
 
+# Las ramas de cada árbol (4d, `core/arboles.ts`): las subclases.
+ramas:
+  muralla:
+    nombre: "Bulwark"
+  rompedor:
+    nombre: "Breaker"
+  sombra:
+    nombre: "Shadow"
+  ponzona:
+    nombre: "Venom"
+  elementos:
+    nombre: "Elements"
+  arcano:
+    nombre: "Arcane"
+  sanador:
+    nombre: "Healer"
+  inquisidor:
+    nombre: "Inquisitor"
+  arquero:
+    nombre: "Archer"
+  trampero:
+    nombre: "Trapper"
 pasivas:
   aguanta:
     nombre: "Steadfast"
@@ -183,7 +211,7 @@ ataques:
   bola: "Burns every enemy at once and breaks barriers."
   curar: "Heals whoever in the party is worst off."
   andanada: "Two arrows in a row at the same target."
-  escudazo: "One and a half blows to its target, which is stunned for a moment (no hits, no progress)."
+  escudazo: "One and a half blows to its target, which is stunned for 1 s (1.5 s with a shield)."
   tajo: "A bit less than a blow to everyone in the enemy front line."
   hoja_veneno: "A blow plus poison: one and a half blows over time, ignoring defence."
   golpe_bajo: "Double damage and marks it: the marked one takes more for a while."
@@ -204,6 +232,8 @@ ataques:
   disparo_apuntado: "More than double damage to one, any line, never misses."
   flecha_fuego: "Normal damage and it burns for one and a half times its blow."
   grito: "No damage: marks it and everyone hits it harder for a while."
+  danza: "Almost a blow to each one in the second line (or to all, if there is none)."
+  levantar: "Raises the first fallen companion with a quarter of their health. Slow warning."
 respuestas:
   interponerse:
     nombre: "Intercept"
@@ -280,6 +310,9 @@ respuestas:
   zancadilla:
     nombre: "Trip"
     texto: "Yellow, against whoever is preparing: leaps to them, trips them and steals health."
+  muro_llamas:
+    nombre: "Wall of flames"
+    texto: "Red, for the party: stops the charge and the charger burns for one of their own blows over 4 s."
 respuesta:
   contraataque: "Counter"
   no_puede:

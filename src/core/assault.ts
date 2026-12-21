@@ -11,7 +11,7 @@
  * abierto se juega en directo (`Assault`, con órdenes del jugador) y, si no, solo. La escena
  * enseña la lista de pasos que sale (RaidPlan).
  */
-import { CLASES } from './clases';
+import type { ClassId } from './party';
 import { hpOf } from './health';
 import { guardSlots } from './guards';
 import {
@@ -250,7 +250,14 @@ export interface Defender {
 type AbilityV1 = 'provocar' | 'punalada' | 'bola' | 'curar' | 'andanada';
 
 /** El ataque de salida de la clase de un ataque (para la v1). */
-const salida = (a: AbilityId): AbilityV1 => CLASES[ABILITIES[a].cls].ataques[0]!.id as AbilityV1;
+const SALIDA_V1: Record<ClassId, AbilityV1> = {
+  guerrero: 'provocar',
+  picaro: 'punalada',
+  mago: 'bola',
+  clerigo: 'curar',
+  explorador: 'andanada',
+};
+const salida = (a: AbilityId): AbilityV1 => SALIDA_V1[ABILITIES[a].cls];
 
 export interface Bandit {
   id: string;
@@ -384,7 +391,10 @@ export function assaultSetup(s: GameState, strength: number, rng: Rng): AssaultS
     const k = sleepers.indexOf(h);
     const bed = beds[Math.floor((k * beds.length) / Math.max(1, sleepers.length))];
     // Las mismas cuentas que contra los jefes; los de guardia, vestidos y armados.
-    const u = heroUnit({ ...armed[i]!, id: h.id, name: h.name }, { fac: s.fac, party: armed });
+    const u = heroUnit(
+      { ...armed[i]!, id: h.id, name: h.name },
+      { fac: s.fac, party: armed, arbol: s.arbol },
+    );
     const sleepy = armedUp ? 0 : wake + rng.next() * (wake < RAID_WAKE ? 1 : 2);
     // Alerta (v2, efecto `ambush`): no le pillan dormido, despierta al momento.
     const alert = u.dodge !== undefined && u.cool === 0;
@@ -681,6 +691,11 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
   }
 
   /** La empalizada ayuda a los de casa que pelean en el patio. */
+  /** En el asalto no se levanta a nadie (Levantar, 4d): el caído sale de la sala. */
+  protected override levantable(): undefined {
+    return undefined;
+  }
+
   protected override boost(u: Fighter): number {
     return u.side === 'h' && u.node === YARD ? 1 + this.setup.yard : 1;
   }

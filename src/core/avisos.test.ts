@@ -1,9 +1,10 @@
 /**
  * R3, parte 4b: los especiales de los héroes avisan (se cargan, quietos, y luego salen) y los
- * nuevos del pool (solo en el Campo de pruebas, `NUEVOS`) hacen lo suyo.
+ * del árbol hacen lo suyo (con el árbol abierto, `LIBRE`, como en el Campo).
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { ATAQUES, AVISO, NUEVOS, kitDe, nuevosDe, type AtaqueId } from './clases';
+import { LIBRE } from './arboles';
+import { ATAQUES, AVISO, delArbol, kitDe, type AtaqueId } from './clases';
 import { Combat, RITMO, STEP, heroUnit, packUnits, setupCombat } from './combat';
 import type { FightUnit } from './fight';
 import { generateHero } from './generate';
@@ -16,7 +17,10 @@ const heroe = (cls: ClassId, ataque?: AtaqueId, i = 0) => {
   const h = generateHero(new Rng(`4b-${cls}-${i}`), `${cls}-${i}`, { rank: 1, tab: 2, cls });
   h.lvl = 12;
   h.traits = h.traits.filter((x) => x.id !== 'cobarde');
-  return heroUnit({ ...h, fila: 'delante', ...(ataque ? { kit: { ataque } } : {}) });
+  return heroUnit(
+    { ...h, fila: 'delante', ...(ataque ? { kit: { ataque } } : {}) },
+    { arbol: LIBRE },
+  );
 };
 
 /** Una pelea del héroe (y un guerrero) contra unos enemigos; vida de sobra para mirar con calma. */
@@ -83,29 +87,20 @@ describe('los avisos de los héroes (4b, con Beta)', () => {
     expect(c.events.some((e) => e.kind === 'skill' && e.from === h.id)).toBe(false);
     expect(h.charge!).toBeLessThan(left);
   });
-
-  it('la Andanada (fuera del pool) sale al momento, como siempre', () => {
-    const { c, h } = pelea('explorador', 'andanada');
-    h.charge = 0;
-    c.order({ who: h.id, kind: 'skill' });
-    expect(c.events.some((e) => e.kind === 'skill' && e.from === h.id)).toBe(true);
-  });
 });
 
 describe('los especiales nuevos de 4b (con Beta)', () => {
   beforeAll(() => setBeta(true));
   afterAll(() => setBeta(false));
 
-  it('son once, de su clase, y el kit los acepta (solo el Campo los pone)', () => {
-    expect(Object.keys(NUEVOS)).toHaveLength(11);
-    for (const a of Object.keys(NUEVOS) as AtaqueId[]) {
-      const cls = NUEVOS[a]!;
-      expect(nuevosDe(cls)).toContain(a);
-      expect(kitDe(cls, 1, { ataque: a }).ataque).toBe(a);
-      expect(ATAQUES[a].aviso).toBeDefined();
-    }
+  it('los de cada árbol avisan y, con el árbol abierto, el kit los acepta', () => {
+    for (const cls of ['guerrero', 'picaro', 'mago', 'clerigo', 'explorador'] as const)
+      for (const a of delArbol(cls).ataques) {
+        expect(kitDe(cls, 1, { ataque: a }, LIBRE).ataque).toBe(a);
+        expect(ATAQUES[a].aviso, a).toBeDefined();
+      }
     // De otra clase, no.
-    expect(kitDe('mago', 1, { ataque: 'golpe_brutal' }).ataque).toBe('bola');
+    expect(kitDe('mago', 1, { ataque: 'golpe_brutal' }, LIBRE).ataque).toBe('bola');
   });
 
   it('Golpe brutal y Disparo apuntado: un golpe grande a su blanco', () => {

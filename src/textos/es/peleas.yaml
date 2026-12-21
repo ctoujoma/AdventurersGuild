@@ -15,8 +15,8 @@ habilidades:
     nombre: "Andanada"
     texto: "Dos flechas seguidas al mismo blanco."
   escudazo:
-    nombre: "Escudazo"
-    texto: "Un golpe con el escudo que aturde."
+    nombre: "Embestida"
+    texto: "Carga con el hombro y aturde 1 s; con escudo, 1,5 s."
   tajo:
     nombre: "Tajo amplio"
     texto: "Un tajo a todos los que tiene delante."
@@ -77,6 +77,12 @@ habilidades:
   grito:
     nombre: "Silbido de caza"
     texto: "Marca a su blanco: todo el grupo le pega más un rato."
+  danza:
+    nombre: "Danza de hojas"
+    texto: "Salta a la segunda línea, hiere a todos los de allí y vuelve."
+  levantar:
+    nombre: "Levantar"
+    texto: "Levanta a un compañero caído con un cuarto de su vida."
 esbirro: "Esbirro"
 # El nombre de cada clase de esbirro (`MinionKind`), en la barra de la pelea (T3.4).
 esbirros:
@@ -169,6 +175,28 @@ bandidos:
 
 # Las clases en tres capas (T3.2, `core/clases.ts`; con Beta): la pasiva, el ataque (las
 # `habilidades` de arriba; aquí, lo que hacen desde T3.2) y la respuesta, con los nombres de U5.
+# Las ramas de cada árbol (4d, `core/arboles.ts`): las subclases.
+ramas:
+  muralla:
+    nombre: "Muralla"
+  rompedor:
+    nombre: "Rompedor"
+  sombra:
+    nombre: "Sombra"
+  ponzona:
+    nombre: "Ponzoña"
+  elementos:
+    nombre: "Elementos"
+  arcano:
+    nombre: "Arcano"
+  sanador:
+    nombre: "Sanador"
+  inquisidor:
+    nombre: "Inquisidor"
+  arquero:
+    nombre: "Arquero"
+  trampero:
+    nombre: "Trampero"
 pasivas:
   aguanta:
     nombre: "Aguanta"
@@ -191,7 +219,7 @@ ataques:
   bola: "Quema a todos los enemigos a la vez y rompe la barrera."
   curar: "Cura al que esté peor del grupo."
   andanada: "Dos flechas seguidas al mismo blanco."
-  escudazo: "Golpe y medio a su blanco, que queda aturdido un momento (ni pega ni avanza lo suyo)."
+  escudazo: "Golpe y medio a su blanco, que queda aturdido 1 s (1,5 s si lleva escudo)."
   tajo: "Algo menos que su golpe a todos los de la primera línea enemiga."
   hoja_veneno: "Su golpe y, además, veneno: golpe y medio poco a poco, sin defensa."
   golpe_bajo: "El doble de daño y lo marca: el marcado recibe más un rato."
@@ -212,6 +240,8 @@ ataques:
   disparo_apuntado: "Más del doble de daño a uno, a cualquier línea, sin fallo."
   flecha_fuego: "Daño normal y quema una vez y media su golpe."
   grito: "Sin daño: lo marca y todos le pegan más un rato."
+  danza: "Casi un golpe a cada uno de la segunda línea (o a todos, si no la hay)."
+  levantar: "Levanta al primer compañero caído con un cuarto de su vida. Aviso lento."
 respuestas:
   interponerse:
     nombre: "Interponerse"
@@ -288,6 +318,9 @@ respuestas:
   zancadilla:
     nombre: "Zancadilla"
     texto: "Amarillo, contra el que se prepara: salta hasta él, lo hace tropezar y le roba vida."
+  muro_llamas:
+    nombre: "Muro de llamas"
+    texto: "Rojo, por el grupo: para la carga y el que cargaba se quema un golpe suyo en 4 s."
 # Lo que dice la pelea de las respuestas (para la interfaz de T3.3).
 respuesta:
   contraataque: "Contraataque"

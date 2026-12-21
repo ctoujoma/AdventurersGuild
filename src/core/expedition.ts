@@ -345,7 +345,7 @@ export function partyPower(s: GameState, e: Expedition): number {
   const armed = equip(up, s.fac);
   const sum =
     engineNuevo() >= 2
-      ? armed.reduce((a, h) => a + poderFicha(h, { fac: s.fac, party: armed }), 0)
+      ? armed.reduce((a, h) => a + poderFicha(h, { fac: s.fac, party: armed, arbol: s.arbol }), 0)
       : armed.reduce((a, h) => a + Math.max(0, skill(h, 'Combate', true) - 3 * (1 - hpOf(h))), 0);
   return sum / up.length + EXP_GROUP * (up.length - 1);
 }
@@ -762,7 +762,7 @@ export function battleSetup(
   const up = standing(e, s);
   const party = [...up, ...(e.guest ? [e.guest] : [])];
   const armed = equip(party, s.fac);
-  const units = armed.map((h) => heroUnit(h, { fac: s.fac, party: armed }));
+  const units = armed.map((h) => heroUnit(h, { fac: s.fac, party: armed, arbol: s.arbol }));
   // Lo que pide la pelea, en la escala de los desafíos (suma del grupo); ver `EXP_FOE`.
   const n = Math.max(1, party.length);
   const pide = Math.max(1, n * (fightDiff(dist) * mult - EXP_GROUP * (n - 1)));

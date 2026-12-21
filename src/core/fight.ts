@@ -49,6 +49,7 @@ import {
   type RespuestaId,
   type Tactica,
 } from './clases';
+import { MEJORA } from './arboles';
 
 /** Paso fijo de la simulación (s). */
 export const STEP = 0.1;
@@ -88,6 +89,8 @@ export const AI_COVER = 0.4;
 export const IA_HEROES = { responde: 0.3, tarde: 0.6, levanta: 16 };
 /** La Puñalada remata: contra uno por debajo de esta parte de su vida, pega esto de más. */
 export const REMATA_BAJO = 1 / 3;
+/** Los que cuidan (curas y barreras) en el segundo especial: si alguno de los suyos baja de esto. */
+const CUIDA_BAJO = 0.6;
 export const REMATA = 1.5;
 
 /**
@@ -139,6 +142,14 @@ export interface FightUnit {
   ability?: AbilityId;
   charge?: number;
   readyFor?: number;
+  /** El segundo especial (4d, desde el nivel 15), su recarga y su cola. */
+  ability2?: AbilityId;
+  charge2?: number;
+  qAtaque2?: string;
+  /** Lo que lleva con su mejora del árbol (4d): más cifra y menos recarga (`MEJORA`). */
+  mejoras?: readonly (AbilityId | RespuestaId)[];
+  /** Lleva escudo (la Embestida aturde más). */
+  escudo?: boolean;
   /** Provocando: le pegan a él (s que quedan). */
   taunt?: number;
   /** Ocasión de crítico abierta para su próximo golpe, y si el jugador la ha cogido. */
@@ -198,7 +209,7 @@ export interface FightUnit {
    * Desde 4b (R3): el especial que está cargando (el aviso, como los enemigos): lo que le falta (s
    * de la pelea) y contra quién va. Mientras, no da golpes normales.
    */
-  aviso?: { left: number; to?: string };
+  aviso?: { left: number; to?: string; r?: Ranura };
   /** Agarrado: segundos que le quedan sin poder pegar ni lanzar nada. */
   held?: number;
   /** Barrera: lo que aún se come del daño y cuánto le dura. */
@@ -303,9 +314,20 @@ export const alive = (u: FightUnit) => u.hp > 0 && !u.gone;
 export const overOf = (over: number, max: number) =>
   Math.round((1000 * Math.max(0, over)) / Math.max(1, max)) / 1000;
 
+/** La ranura de especial: la de siempre (1) o la segunda (2, desde el nivel 15; 4d). */
+export type Ranura = 1 | 2;
+
+/** El especial de una ranura. */
+export const abilityOf = (u: FightUnit, r: Ranura = 1) => (r === 2 ? u.ability2 : u.ability);
+
+/** Lo que le falta a una ranura para estar lista (s). */
+const chargeOf = (u: FightUnit, r: Ranura) => (r === 2 ? u.charge2 : u.charge) ?? 0;
+
 /** Lo que lleva cargada la habilidad (0–1; 1, lista), para las barras de las interfaces. */
-export const skillCharge = (u: FightUnit) =>
-  u.ability ? 1 - (u.charge ?? 0) / ABILITIES[u.ability].every : 0;
+export const skillCharge = (u: FightUnit, r: Ranura = 1) => {
+  const a = abilityOf(u, r);
+  return a ? 1 - chargeOf(u, r) / ABILITIES[a].every : 0;
+};
 
 /** Lo que lleva cargada la respuesta (0–1; 1, lista), para las barras de las interfaces. */
 export const responseCharge = (u: FightUnit) =>
@@ -318,7 +340,7 @@ export const critReady = (u: FightUnit) => alive(u) && !!u.critOpen && !u.critTa
 export type FightOrder = { step: number; who: string } & (
   | { kind: 'target'; to: string }
   /** Su ataque; `to` (desde T3.2): contra ese enemigo (y pasa a ser su blanco). */
-  | { kind: 'skill'; to?: string }
+  | { kind: 'skill'; to?: string; r?: Ranura }
   /**
    * Su respuesta (T3.2): para la intención de un enemigo (`to`, si se elige; si no, la más próxima
    * que pare) o, sin ninguna, lo que haga sola (Esquivar, Purificar, Tiro certero).
@@ -334,7 +356,7 @@ export type FightOrder = { step: number; who: string } & (
    * En cola (T4.5): deja su ataque o su respuesta para que salga en cuanto se pueda (si recarga,
    * o en la pausa del principio); otra vez, la quita.
    */
-  | { kind: 'cola'; act: 'ataque' | 'respuesta'; to?: string }
+  | { kind: 'cola'; act: 'ataque' | 'ataque2' | 'respuesta'; to?: string }
 );
 
 /** Una orden tal como la da el jugador (el paso lo pone la pelea). */
@@ -442,7 +464,9 @@ export type FightEvent =
  * cuánto lleva cargado, contra quién puede ir y, si no puede, por qué.
  */
 export interface HeroChoices {
-  ataque?: { ready: boolean; charge: number; to: string[]; why?: ChoiceWhy };
+  ataque?: { id: AbilityId; ready: boolean; charge: number; to: string[]; why?: ChoiceWhy };
+  /** El segundo especial (4d, desde el nivel 15). */
+  ataque2?: { id: AbilityId; ready: boolean; charge: number; to: string[]; why?: ChoiceWhy };
   respuesta?: {
     id: RespuestaId;
     ready: boolean;
@@ -570,12 +594,16 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     const foes = alive(u) ? this.foesOf(u) : [];
     const held = (u.held ?? 0) > 0;
     const out: HeroChoices = {};
-    if (u.ability) {
-      const ready = (u.charge ?? 0) <= 0;
-      const ok = ready && !held && foes.length > 0;
-      out.ataque = {
+    for (const r of [1, 2] as const) {
+      const a = abilityOf(u, r);
+      if (!a) continue;
+      const ready = chargeOf(u, r) <= 0;
+      const hay = foes.length > 0 && (ATAQUES[a].a !== 'caido' || !!this.levantable(u));
+      const ok = ready && !held && hay && (r === 1 || !u.aviso);
+      out[r === 2 ? 'ataque2' : 'ataque'] = {
+        id: a,
         ready: ok,
-        charge: skillCharge(u),
+        charge: skillCharge(u, r),
         to: foes.map((f) => f.id),
         ...(ok ? {} : { why: held ? 'agarrado' : !ready ? 'recarga' : 'nadie' }),
       };
@@ -699,9 +727,13 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       case 'cover':
         return false;
       case 'skill': {
-        if (!u.ability || (u.charge ?? 0) > 0 || (u.held ?? 0) > 0) return false;
+        const r = o.r ?? 1;
+        const a = abilityOf(u, r);
+        if (!a || chargeOf(u, r) > 0 || (u.held ?? 0) > 0) return false;
+        // La segunda ranura espera a que salga lo que carga la otra.
+        if (r === 2 && u.aviso) return false;
         const foes = this.foesOf(u);
-        if (!foes.length) return false;
+        if (!foes.length || !this.puedeUsar(u, a)) return false;
         let to: U | undefined;
         if (o.to !== undefined) {
           to = foes.find((f) => f.id === o.to);
@@ -709,7 +741,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
           u.target = to.id;
         }
         this.manual.add(u.id);
-        this.useSkill(u, to);
+        this.useSkill(u, to, r);
         return true;
       }
       case 'respond': {
@@ -719,8 +751,10 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       }
       case 'cola': {
         // T4.5: en cola (o fuera de ella, si ya estaba). Cuenta como tocarle.
-        const q = o.act === 'ataque' ? 'qAtaque' : 'qRespuesta';
-        if (o.act === 'ataque' ? !u.ability : !u.response) return false;
+        const q = o.act === 'ataque' ? 'qAtaque' : o.act === 'ataque2' ? 'qAtaque2' : 'qRespuesta';
+        const tiene =
+          o.act === 'ataque' ? u.ability : o.act === 'ataque2' ? u.ability2 : u.response;
+        if (!tiene) return false;
         if (u[q] !== undefined) u[q] = undefined;
         else u[q] = o.to ?? '';
         this.manual.add(u.id);
@@ -767,11 +801,19 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       if ((u.charge ?? 0) > 0) u.charge = Math.max(0, u.charge! - dt * (u.mind ?? 1));
       else {
         u.readyFor = (u.readyFor ?? 0) + dt;
-        if (u.qAtaque !== undefined) this.queuedSkill(u);
+        if (u.qAtaque !== undefined) this.queuedSkill(u, 1);
         else {
           const w = this.wantsSkill(u);
           if (w) this.useSkill(u, w === true ? undefined : w);
         }
+      }
+    }
+    // El segundo especial (4d): igual, pero espera a que salga lo que carga el primero.
+    if (u.ability2 !== undefined) {
+      if ((u.charge2 ?? 0) > 0) u.charge2 = Math.max(0, u.charge2! - dt * (u.mind ?? 1));
+      else if (!u.aviso && alive(u)) {
+        if (u.qAtaque2 !== undefined) this.queuedSkill(u, 2);
+        else if (!this.manual.has(u.id) && this.quiereSegundo(u)) this.useSkill(u, undefined, 2);
       }
     }
     if (u.special !== undefined) this.special(u);
@@ -1259,7 +1301,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
 
   /** Gasta la reacción (recarga) y lo apunta. */
   private spend(u: U, r: RespuestaId, to?: U): void {
-    u.rcharge = RESPUESTAS[r].every;
+    u.rcharge = RESPUESTAS[r].every - (this.mejor(u, r) ? MEJORA.recarga : 0);
     this.emit({ kind: 'respond', from: u.id, response: r, ...(to ? { to: to.id } : {}) });
   }
 
@@ -1316,7 +1358,16 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       u;
     switch (r) {
       case 'interponerse':
-        this.hit(u, e, golpe * RESPUESTA.devuelve, false);
+        this.hit(u, e, golpe * RESPUESTA.devuelve * this.mej(u, r), false);
+        return;
+      case 'muro_llamas':
+        // 4d: el que cargaba se quema.
+        e.burn = {
+          dmg: u.atk * RESPUESTA.llamas * mind * this.mej(u, r),
+          left: RESPUESTA.llamasS,
+          from: u.id,
+          acc: 0,
+        };
         return;
       case 'esquivar':
         this.hit(u, e, u.atk * (RESPUESTA.critico + (u.crit ?? 0)) * mind, true, true);
@@ -1351,7 +1402,10 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
         return;
       case 'escudo_arcano':
         if (u.ability)
-          u.charge = Math.max(0, (u.charge ?? 0) - RESPUESTA.arcano * this.foesOf(e).length);
+          u.charge = Math.max(
+            0,
+            (u.charge ?? 0) - RESPUESTA.arcano * this.mej(u, r) * this.foesOf(e).length,
+          );
         return;
       case 'egida':
         for (const a of this.alliesOf(u)) this.curaParte(u, a, RESPUESTA.curaTodos);
@@ -1423,7 +1477,8 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
   private shoot(u: U, to: U): void {
     to.marked = RESPUESTA.markFor;
     this.emit({ kind: 'mark', from: u.id, to: to.id });
-    this.hit(u, to, u.atk * RESPUESTA.shot * (u.mind ?? 1), false);
+    const m = this.mej(u, 'tiro_certero');
+    this.hit(u, to, u.atk * RESPUESTA.shot * (u.mind ?? 1) * m, false);
   }
 
   /**
@@ -1495,14 +1550,36 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
   }
 
   /** El ataque en cola (T4.5): sale en cuanto hay alguien delante. */
-  private queuedSkill(u: U): void {
+  private queuedSkill(u: U, r: Ranura): void {
     const foes = this.foesOf(u);
-    if (!foes.length) return;
-    const id = this.queuedTo(u.qAtaque!);
+    if (!foes.length || !this.puedeUsar(u, abilityOf(u, r)!)) return;
+    const q = r === 2 ? 'qAtaque2' : 'qAtaque';
+    const id = this.queuedTo(u[q]!);
     const to = id !== undefined ? foes.find((f) => f.id === id) : undefined;
     if (to) u.target = to.id;
-    u.qAtaque = undefined;
-    this.useSkill(u, to);
+    u[q] = undefined;
+    this.useSkill(u, to, r);
+  }
+
+  /**
+   * Si puede lanzar ese especial ahora (además de recarga y enemigos delante): Levantar, solo con
+   * alguien caído.
+   */
+  private puedeUsar(u: U, a: AbilityId): boolean {
+    return ATAQUES[a].a !== 'caido' || !!this.levantable(u);
+  }
+
+  /**
+   * La IA con el segundo especial (4d): las reglas de serie de lo que es (los que cuidan, si alguno
+   * de los suyos baja; Levantar, con alguien caído; los demás, en cuanto esté listo). Las tácticas
+   * a mano son del primero.
+   */
+  private quiereSegundo(u: U): boolean {
+    const a = u.ability2!;
+    if (!this.foesOf(u).length || !this.puedeUsar(u, a)) return false;
+    const k = ATAQUES[a];
+    if (k.cura || k.barrera) return this.alliesOf(u).some((h) => h.hp < h.max * CUIDA_BAJO);
+    return true;
   }
 
   /**
@@ -1547,6 +1624,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     if (this.manual.has(u.id)) return false;
     // Sin tocar: sus tácticas (las de serie: curar solo si hace falta; lo demás, en cuanto se
     // puede).
+    if (!this.puedeUsar(u, u.ability!)) return false;
     for (const t of this.tacticsOf(u)) {
       if (t.usa !== 'ataque') continue;
       const w = this.holds(u, t);
@@ -1559,18 +1637,37 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
    * Lanza su especial: la recarga empieza ya (4b, pregunta 2) y, si avisa, se queda cargándolo
    * (`aviso`) y sale al acabar (`suelta`); si no, sale ahora.
    */
-  private useSkill(u: U, at?: U): void {
-    const id = u.ability!;
-    u.charge = ABILITIES[id].every;
-    u.readyFor = 0;
+  private useSkill(u: U, at?: U, r: Ranura = 1): void {
+    const id = abilityOf(u, r)!;
+    // La recarga (con su mejora, algo menos).
+    const every = ABILITIES[id].every - (this.mejor(u, id) ? MEJORA.recarga : 0);
+    if (r === 2) u.charge2 = every;
+    else {
+      u.charge = every;
+      u.readyFor = 0;
+    }
     const warn = this.avisoDe(id);
     if (warn > 0) {
       const to = this.aQuien(u, id, at ?? this.targetOf(u));
-      u.aviso = { left: warn / this.ritmo, ...(at ? { to: at.id } : {}) };
+      u.aviso = {
+        left: warn / this.ritmo,
+        ...(at ? { to: at.id } : {}),
+        ...(r === 2 ? { r } : {}),
+      };
       this.emit({ kind: 'carga', from: u.id, skill: id, warn, ...(to ? { to: to.id } : {}) });
       return;
     }
-    this.efecto(u, at);
+    this.efecto(u, at, id);
+  }
+
+  /** Si lleva esa habilidad mejorada (el árbol, 4d). */
+  private mejor(u: U, id: AbilityId | RespuestaId): boolean {
+    return !!u.mejoras?.includes(id);
+  }
+
+  /** Lo que multiplica la mejora (1 sin ella). */
+  private mej(u: U, id: AbilityId | RespuestaId): number {
+    return this.mejor(u, id) ? MEJORA.cifra : 1;
   }
 
   /** A quién va un especial (para el visor): el más tocado de los suyos (Curar, Barrera) o `to`. */
@@ -1579,6 +1676,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     if (a === 'suyo_bajo')
       return [...this.alliesOf(u)].sort((x, y) => x.hp / x.max - y.hp / y.max)[0];
     if (a === 'atras') return this.atras(u) ?? to;
+    if (a === 'caido') return this.levantable(u);
     return to;
   }
 
@@ -1590,21 +1688,21 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
 
   /** Acaba el aviso: sale contra quien iba (si sigue delante; si no, contra su blanco). */
   private suelta(u: U): void {
-    const id = u.aviso!.to;
+    const { to: id, r } = u.aviso!;
     u.aviso = undefined;
     const to = id ? this.foesOf(u).find((f) => f.id === id) : undefined;
-    this.efecto(u, to);
+    this.efecto(u, to, abilityOf(u, r ?? 1)!);
   }
 
   /** Le aturden, le agarran o cae mientras carga: lo pierde (la recarga sigue; 4b, pregunta 3). */
   private pierde(u: U): void {
+    const r = u.aviso?.r ?? 1;
     u.aviso = undefined;
-    this.emit({ kind: 'lost', from: u.id, skill: u.ability! });
+    this.emit({ kind: 'lost', from: u.id, skill: abilityOf(u, r)! });
   }
 
   /** Lo que hace el especial al salir. */
-  private efecto(u: U, at?: U): void {
-    const id = u.ability!;
+  private efecto(u: U, at: U | undefined, id: AbilityId): void {
     const to = at ?? this.targetOf(u);
     const low = this.aQuien(u, id, to);
     this.emit({ kind: 'skill', from: u.id, skill: id, ...(low ? { to: low.id } : {}) });
@@ -1622,10 +1720,18 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
    */
   private efectoDe(u: U, id: AbilityId, to: U | undefined): void {
     const k = ATAQUES[id];
-    // La Mente (desde la v2) da más peso a habilidades y curas.
-    const mind = u.mind ?? 1;
+    // La Mente (desde la v2) da más peso a habilidades y curas; la mejora del árbol (4d), a lo que
+    // hace (golpe, lo que deja, cura y barrera).
+    const mind = (u.mind ?? 1) * this.mej(u, id);
     if (k.provoca) u.taunt = k.provoca;
     for (const f of this.blancos(u, k.a, to)) {
+      if (k.levanta) {
+        f.hp = Math.max(1, Math.round(f.max * k.levanta * this.mej(u, id)));
+        f.over = undefined;
+        f.target = undefined;
+        this.emit({ kind: 'raise', from: u.id, to: f.id, amount: f.hp });
+        continue;
+      }
       if (k.cura) {
         const amount = Math.round((f.max * k.cura * mind * (u.care ?? 1)) / this.vida);
         const dealt = Math.min(f.max - f.hp, amount);
@@ -1647,7 +1753,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       if (!alive(f)) continue;
       if (k.stun) {
         // Aturdido: ni pega ni avanza lo suyo (su intención espera).
-        f.stun = Math.max(f.stun ?? 0, k.stun);
+        f.stun = Math.max(f.stun ?? 0, (u.escudo && k.stunEscudo) || k.stun);
         if (k.congela) f.frozen = true;
       }
       if (k.marca) {
@@ -1682,7 +1788,25 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
         return this.alliesOf(u);
       case 'yo':
         return [];
+      case 'segunda': {
+        // La Danza de hojas: salta a la segunda línea (sin ella, a todos los de delante).
+        const foes = this.foesOf(u);
+        const atras = foes.filter((f) => (f.row ?? 0) >= 1);
+        return atras.length ? atras : foes;
+      }
+      case 'caido': {
+        const f = this.levantable(u);
+        return f ? [f] : [];
+      }
     }
+  }
+
+  /**
+   * Uno de los suyos caído al que levantar (Levantar, 4d): el primero que cayó y sigue ahí. Donde
+   * no se puede (el asalto), nadie.
+   */
+  protected levantable(u: U): U | undefined {
+    return this.units.find((f) => f.side === u.side && f !== u && f.hp <= 0 && !f.gone && !f.foe);
   }
 
   protected hit(from: U, to: U, raw: number, crit: boolean, counter = false): void {
@@ -1831,8 +1955,8 @@ class ClockDuel extends Fight<FightUnit, never, { won: boolean }> {
   ) {
     super(
       [
-        { ...a, side: 'h', ability: undefined, target: b.id },
-        { ...b, side: 'e', ability: undefined, target: a.id },
+        { ...a, side: 'h', ability: undefined, ability2: undefined, target: b.id },
+        { ...b, side: 'e', ability: undefined, ability2: undefined, target: a.id },
       ],
       new Rng(seed),
       [],
