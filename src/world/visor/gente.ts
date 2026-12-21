@@ -26,7 +26,9 @@ import type { Ctx } from './ctx';
 import { pack, tintColor, unpack } from './luz';
 import { isBeta } from '../../core/motor/beta';
 import { iluminar, lucesDe } from './luces';
-import { BLOOD, drawFxGlow, drawFxScene, furOf, type Fx } from './vfx';
+import { BLOOD, drawFxGlow, drawFxScene, drawFxSuelo, furOf, type Fx } from './vfx';
+import { GESTOS, duraDe, espejo, espejoSpr, type Gesto, type Sitio } from './gestos';
+import type { Actores, Puesto } from './galeria';
 import type { MarchNow } from './marcha';
 import type { Encuadre } from './encuadre';
 import { digits, palabra, put, putRot, tinted } from './pintar';
@@ -101,6 +103,16 @@ export const SWING: Record<FightPose, number> = {
 export const GAP = 13;
 /** Lo que dura un turno de la pelea (s). */
 const TURN = 0.95;
+/** Un héroe en mitad del gesto de su especial (R3): cuál, por dónde va, a quién y cómo se mueven. */
+interface EnGesto {
+  g: Gesto;
+  u: number;
+  /** El enemigo al que va (muñeco) y el aliado (para los que van a los suyos). */
+  j: number;
+  ally: number;
+  d: Sitio;
+  act: Actores;
+}
 /** Ganada la pelea: los que quedaban en pie caen y el grupo lo celebra (s); luego siguen. */
 const AFTER = 3.6;
 /** En directo, lo más que dura la pelea en el visor (s): si la de verdad duró más, va más deprisa. */
@@ -534,8 +546,83 @@ export class Gente {
     const foeXs = foeMv.map((mv) => (entra ? mv.x + dir * entra : mv.x));
     // Al ir y volver, el enemigo va algo más cerca de la cámara (no pisa a los suyos).
     const yOf = (j: number) => pos.ys[j]! + (foeMv[j]?.fase ? 2 : 0);
-    // Lo que va en el suelo, bajo la gente (la telegrafía de T3.3).
+    // R3 (parte 4, con Beta): el especial que hace ahora cada héroe, con su gesto y su efecto
+    // (`gestos.ts`): empieza un poco antes del golpe del motor (`pega`) y dura lo suyo.
+    const gestos: (EnGesto | null)[] = crew.map((_, i) => {
+      const tr = sc.heroes[i];
+      if (!isBeta() || !tr || !foes.length || end !== undefined || heroDown(i)) return null;
+      for (let k = tr.acts.length - 1; k >= 0; k--) {
+        const a = tr.acts[k]!;
+        const g = a.skill ? GESTOS[a.skill] : undefined;
+        if (!g) continue;
+        const u = ct - a.at + g.pega;
+        if (u < 0) continue;
+        if (u >= duraDe(g)) return null;
+        const j = Math.max(0, Math.min(foes.length - 1, a.foe ?? a.blows[0]?.to ?? 0));
+        const x0 = heroX(i);
+        const d: Sitio = { x0, dist: Math.max(0, dir * ((foeXs[j] ?? x0) - x0)) };
+        // El aliado: al que va (Curar, Barrera) o, si va a todos, otro de los suyos en pie.
+        const otro = crew.findIndex((_, o) => o !== i && !heroDown(o));
+        return { g, u, j, d, ally: a.ally ?? (otro >= 0 ? otro : i), act: g.accion(u, d) };
+      }
+      return null;
+    });
+    /** El gesto que le cae a un enemigo (el último que le apunta). */
+    const gestoEn = (j: number) =>
+      gestos.filter((x): x is EnGesto => !!x && x.j === j && !!x.act.enemigo).at(-1);
+    /** Dónde están (con el enemigo a la derecha, como se escriben los gestos). */
+    const puesto = (i: number, G: EnGesto, real: boolean): Puesto => {
+      const c0 = G.d.x0;
+      const local = (s0: Spr) => (dir < 0 ? espejoSpr(s0, c0) : s0);
+      const ha = G.act.heroe ?? {};
+      const h = crew[i]!;
+      const heroe = (real && heroSprs[i]) || {
+        img: fightSprites(h.look, h.marks)[ha.pose ?? 'ready'],
+        x: Math.round(heroX(i) + dir * (ha.dx ?? 0)),
+        feet: Math.round(e.feet + heroY(i) + (ha.dy ?? 0)),
+        fx: 9,
+        fy: FEET_Y,
+        left: dir < 0,
+      };
+      const f = foes[G.j]!;
+      const ea = G.act.enemigo ?? {};
+      const fimg = foeFrame(f, ea.foe ?? 'idle', ea.u ?? 0, t);
+      const enemigo = (real && sprs[G.j]) || {
+        img: fimg,
+        x: Math.round(foeXs[G.j]! + dir * (ea.dx ?? 0)),
+        feet: Math.round(e.feet + yOf(G.j) + (ea.dy ?? 0)),
+        fx: f.foot,
+        fy: fimg.h - 1,
+        left: dir > 0,
+      };
+      const a2 = crew[G.ally]!;
+      const segundo = (real && heroSprs[G.ally]) || {
+        img: fightSprites(a2.look, a2.marks).ready,
+        x: heroX(G.ally),
+        feet: e.feet + heroY(G.ally),
+        fx: 9,
+        fy: FEET_Y,
+        left: dir < 0,
+      };
+      return {
+        heroe: local(heroe),
+        enemigo: local(enemigo),
+        segundo: local(segundo),
+        floor: e.feet + heroY(i),
+        dir: 1,
+        color: G.g.color,
+      };
+    };
+    /** Sus efectos, ya del lado que toca. */
+    const gestoFx = (i: number, G: EnGesto, real: boolean): Fx[] =>
+      G.g.fx(puesto(i, G, real), G.u, G.d).map((f) => (dir < 0 ? espejo(f, G.d.x0) : f));
+    const heroSprs: (Spr | null)[] = crew.map(() => null);
+    // Lo que va en el suelo, bajo la gente (la telegrafía de T3.3 y lo de los gestos).
     c.m.suelo?.(b);
+    const sueloGestos = gestos.flatMap((G, i) => (G ? gestoFx(i, G, false) : []));
+    if (sueloGestos.length) drawFxSuelo(b, sueloGestos, l);
+    for (const G of gestos)
+      if (G?.act.tiembla) this.shake = (Math.floor(t * 40) % 2 ? 1 : -1) * G.act.tiembla;
     // De atrás adelante (y los caídos, debajo).
     const order = foes
       .map((_, j) => j)
@@ -560,7 +647,9 @@ export class Gente {
       const suelo = e.feet + yOf(j);
       const down = isDown(j);
       // En el aire, si salta (T4.4): los pies, sobre su sombra.
-      const feet = suelo - (down ? 0 : foeMv[j]!.alto);
+      // Le cae el gesto de un héroe (R3): su postura y lo que se mueve.
+      const ge = down ? undefined : gestoEn(j)?.act.enemigo;
+      const feet = suelo - (down ? 0 : foeMv[j]!.alto) + Math.round(ge?.dy ?? 0);
       const act = down ? null : actOf(tr);
       const p = act?.p ?? 0;
       // Sale (nuevo) o se levanta (caído): asoma del suelo o su caída al revés, con su luz violeta.
@@ -597,6 +686,7 @@ export class Gente {
       // De viaje (T4.4): salta a la ida y a la vuelta (de cara a los héroes); la carga, lanzada a la
       // ida y andando a la vuelta; el golpe, con su gesto.
       const mvF = foeMv[j]!;
+      if (ge?.foe) pose = ge.foe;
       const anda =
         !down &&
         !struck &&
@@ -625,8 +715,9 @@ export class Gente {
             : pose === 'strike'
               ? (ph - 0.3) / 0.28
               : (hp - 0.32) / 0.3;
-      const img = tinted(foeFrame(f, pose, u, t + j * 0.7), l, lk);
-      const back = struck ? dir * Math.round(2 + (hp < 0.45 ? 1 : 0)) : 0;
+      const img = tinted(foeFrame(f, pose, ge?.foe ? (ge.u ?? 0) : u, t + j * 0.7), l, lk);
+      const back =
+        (struck ? dir * Math.round(2 + (hp < 0.45 ? 1 : 0)) : 0) + dir * Math.round(ge?.dx ?? 0);
       // Los que traen su golpe dibujado (`seq.strike`) ya se echan adelante: sin embestida.
       // El jabalí se lanza de verdad unos píxeles al embestir (y vuelve despacio).
       const rams = !!act && (RAMS.has(f.what) || (!!vivo && embiste(act.a)));
@@ -796,7 +887,6 @@ export class Gente {
         });
     }
     // El grupo, de atrás adelante.
-    const heroSprs: (Spr | null)[] = crew.map(() => null);
     // (Los de más al fondo, antes.)
     const horder = crew.map((_, i) => i).sort((a, z) => heroY(a) - heroY(z) || z - a);
     for (const i of horder) {
@@ -805,8 +895,11 @@ export class Gente {
       const x0 = heroX(i);
       const mvH = heroMv[i]!;
       const suelo = e.feet + heroY(i);
+      // Con su gesto (R3), la postura, el paso, el salto y el arma son los del gesto.
+      const G = gestos[i];
+      const ga = G?.act.heroe;
       // En el aire, si salta (T4.4): los pies, sobre su sombra.
-      const hf = suelo - (tr && heroDown(i) ? 0 : mvH.alto);
+      const hf = suelo - (tr && heroDown(i) ? 0 : mvH.alto) + Math.round(ga?.dy ?? 0);
       // En directo: llegan andando (la entrada) o, perdida, se retiran los que siguen en pie.
       if (vivo && (entra || (retreat > 0 && !heroDown(i)))) {
         const away = retreat > 0;
@@ -830,30 +923,34 @@ export class Gente {
         put(b, tinted(heroSprites(h.look, h.marks).cheer, l, lk), x0, hf - hop, 9, FEET_Y);
         continue;
       }
-      const act = end === undefined ? heroActs[i] : null;
+      const act = end === undefined && !G ? heroActs[i] : null;
       const p = act?.p ?? 0;
       const heal = act?.a.kind === 'cura';
-      const pose: FightPose = !act
-        ? 'ready'
-        : heal
-          ? p < 0.6
-            ? 'up'
-            : 'ready'
-          : p < 0.3
-            ? 'windup'
-            : p < 0.58
-              ? 'strike'
-              : 'ready';
+      const pose: FightPose = G
+        ? (ga?.pose ?? 'ready')
+        : !act
+          ? 'ready'
+          : heal
+            ? p < 0.6
+              ? 'up'
+              : 'ready'
+            : p < 0.3
+              ? 'windup'
+              : p < 0.58
+                ? 'strike'
+                : 'ready';
       const taken = tr && end === undefined ? takenOf(tr) : [];
       const hitNow = taken.find(({ x, p: q }) => !x.heal && !x.miss && q < 0.62);
       const struck = !!hitNow;
       // De viaje (T4.4): salta adelante a la ida y atrás a la vuelta, de cara a los enemigos; el
       // golpe, con su gesto.
-      const anda = mvH.fase === 'ida' ? !act : mvH.fase === 'vuelta' && (!act || p >= 0.58);
+      const anda = !G && (mvH.fase === 'ida' ? !act : mvH.fase === 'vuelta' && (!act || p >= 0.58));
       const izq = dir < 0;
-      const x = mvH.fase
-        ? x0 - (struck ? dir * 2 : 0)
-        : x0 + dir * (act && !heal ? lunge(p) : 0) - (struck ? dir * 2 : 0);
+      const x =
+        (mvH.fase
+          ? x0 - (struck ? dir * 2 : 0)
+          : x0 + dir * (act && !heal ? lunge(p) : 0) - (struck ? dir * 2 : 0)) +
+        dir * Math.round(ga?.dx ?? 0);
       shadow(b, x, suelo, mvH.alto > 2 ? 4 : 5);
       const poses = fightSprites(h.look, h.marks);
       const himg = tinted(
@@ -914,7 +1011,7 @@ export class Gente {
       const wp = WEAPONS[wid];
       const hd = HAND[pose];
       // (Andando, sin el arma en la mano: como por el camino.)
-      if (!anda)
+      if (!anda && !ga?.sinArma)
         putRot(
           b,
           wp.img,
@@ -922,7 +1019,7 @@ export class Gente {
           hf - FEET_Y + hd.y,
           wp.px,
           wp.py,
-          wid === 'arco' ? 0 : SWING[pose],
+          ga?.giro ?? (wid === 'arco' ? 0 : SWING[pose]),
           dir < 0,
           (col) => tintColor(col, l),
         );
@@ -964,6 +1061,10 @@ export class Gente {
         });
       });
     }
+    // Los efectos de los gestos (R3), con los dibujos ya pegados.
+    gestos.forEach((G, i) => {
+      if (G) this.fx.push(...gestoFx(i, G, true));
+    });
     // En directo: los efectos de cada movimiento, de las fases, la furia y la barrera (T3.4).
     if (vivo) {
       const esc: Escena = { floor: e.feet, dir, heroes: heroSprs, agua: water };
