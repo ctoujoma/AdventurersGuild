@@ -166,6 +166,21 @@ arma con la que irían. Se aprueba carta a carta. Después: los especiales de lo
   **Pendiente (parte 4):** llevarlos a la pelea de verdad (`gente.ts`: `drawFxSuelo` antes de pegar a
   la gente, y que el motor diga cuándo avisa, para, deja estado…). **Paso 3:** página aparte con el
   gesto y el efecto propio de cada ataque del héroe, para aprobar antes de hacer nada.
+- **R3c paso 3 en revisión (20 dic):** página https://claude.ai/artifact/Ca5Jf2nfQfhZ6v2nkF8sSL (fuente:
+  `tools/r3c-gestos.html`; las animaciones, de `tools/r3c-gestos.ts`, que pinta cada gesto con el visor
+  de verdad y la galería: `node tools/textos/esbuild.mjs tools/r3c-gestos.ts gestos <carpeta>` y después
+  ffmpeg a WebP). Los 25 especiales de héroe del pool, cada uno con gesto y efecto, y dos preguntas: G1,
+  gestos sin dibujar nada nuevo en los héroes (las cinco posturas, moverse, el ángulo del arma);
+  G2, los especiales de los héroes también avisan. Provisional: la Lluvia usa el granizo; el báculo
+  es el bastón.
+- **R3c paso 3, respuestas (20 dic):** «vale» a 23 de los 25 gestos. **Bola de fuego:** vale con
+  nota (faltaba la bola en sí: era una nube de puntos): hecha, `bola` en `vfx-r3.ts`, maciza por capas
+  (blanco, amarillo, naranja y borde rojo), con el borde que tiembla y su cola; las ascuas, de contorno.
+  **Después (20 dic):** G1 A (gestos sin dibujar nada nuevo en los héroes: las cinco posturas,
+  moverse y el ángulo del arma; B solo si alguna carta se queda corta), G2 sí (los especiales de los
+  héroes avisan como los de los enemigos) y Nube tóxica vale con más densidad alrededor de la zona:
+  hecha, `nube` en `vfx-r3.ts`. **R3c cerrado:** los 25 gestos aprobados; llevarlos a la pelea es la
+  parte 4 (cada especial, su entrada como las de `tools/r3c-gestos.ts`).
 - **Armas y habilidades:** cada habilidad lleva un campo opcional «va con…» (tipo de arma), sin
   efecto hasta el rework de armas.
 - **Pool aprobado (20 dic):** «vale» a las 50 salvo Zancadilla (pendiente). Notas abiertas, a

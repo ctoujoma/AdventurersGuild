@@ -126,3 +126,13 @@ export class Impact {
     this.at = null;
   }
 }
+
+/**
+ * Las bandas negras de la cámara lenta, sobre la escena (fuera del lienzo, que se acerca): las
+ * pinta en `el` (un `.fight-bandas`) solo si cambian.
+ */
+export function bandas(el: HTMLElement | null, i: Impact): void {
+  if (!el) return;
+  const b = i.bands.toFixed(2);
+  if (el.style.getPropertyValue('--b') !== b) el.style.setProperty('--b', b);
+}

@@ -15,7 +15,7 @@ import type { MoveId } from '../../core/movimientos';
 import type { ClassId } from '../../core/party';
 import type { Heading } from '../../core/model';
 import { t } from '../../textos';
-import { WEAPONS } from '../weapons';
+import { WEAPONS, type WeaponId } from '../weapons';
 import type { Visor } from './escena';
 import { foeFrame, foesOf, heroOf, MAIN, SWING } from './gente';
 import { golpeFx, invocarFx, rugidoFx, type Escena } from './jefe-vivo';
@@ -59,6 +59,10 @@ export interface Actor {
   foe?: FoePose;
   /** Lo que lleva la postura del enemigo (0–1), para las que tienen fotogramas. */
   u?: number;
+  /** El ángulo del arma (grados; sin esto, el de la postura). */
+  giro?: number;
+  /** Sin el arma en la mano (la ha lanzado). */
+  sinArma?: boolean;
 }
 
 /** Lo que se mueven los de la galería en el segundo `s` (y el temblor de la escena, en px). */
@@ -78,6 +82,8 @@ export interface EfectoGaleria {
   /** Quién lo hace: el héroe (de qué clase, para su muñeco) o el enemigo. */
   de: 'heroe' | 'enemigo';
   cls?: ClassId;
+  /** El arma del héroe (sin esto, la de su clase). */
+  arma?: WeaponId;
   /** De los cuatro momentos (valen para todos: con el color que se elija). */
   momento?: boolean;
   /** El de la segunda línea (o el aliado): su clase y dónde está (fracción del ancho). */
@@ -603,6 +609,48 @@ export const GALERIA: readonly EfectoGaleria[] = [
   { id: 'granizo', color: 'azul', dur: 2.6, de: 'enemigo', make: mov('barrido', 'granizo') },
   { id: 'barrido', color: 'azul', dur: 1.8, de: 'enemigo', make: mov('barrido') },
   {
+    // La bola de fuego del mago (R3c, paso 3): maciza, cruza y revienta en ceniza y brasas.
+    id: 'bola_fuego',
+    color: 'azul',
+    dur: 2,
+    de: 'heroe',
+    cls: 'mago',
+    actores: (s) => ({
+      heroe: entre(s, 0, 0.6) ? { pose: 'up' } : entre(s, 0.6, 0.9) ? { pose: 'strike' } : {},
+      enemigo: entre(s, 1, 1.5) ? { foe: 'hurt', dx: 6 } : {},
+      tiembla: entre(s, 1, 1.2) ? 3 : 0,
+    }),
+    make: (p, s) => {
+      const u = tramo(s, 0.65, 1);
+      const x = p.heroe.x + 10 + (p.enemigo.x - 16 - p.heroe.x) * u;
+      const y = pecho(p.heroe) - 4 - Math.sin(u * Math.PI) * 6;
+      const out: Fx[] = [];
+      if (s < 0.65)
+        out.push({
+          k: 'bola',
+          x: p.heroe.x + 1,
+          y: cabeza(p.heroe) - 12,
+          r: 0.5 + (s / 0.65) * 3,
+          t: s,
+          dir: 0,
+        });
+      else if (s < 1) out.push({ k: 'bola', x, y, r: 3.5, t: s, dir: 1 });
+      out.push(
+        {
+          k: 'golpe',
+          x: p.enemigo.x - 4,
+          y: pecho(p.enemigo),
+          color: 'naranja',
+          a: at(s, 1, 0.5),
+          big: true,
+          seed: 2,
+        },
+        { k: 'ceniza', x: p.enemigo.x, floor: p.floor, w: 30, a: at(s, 1, 0.9), seed: 4 },
+      );
+      return out;
+    },
+  },
+  {
     // Un muro de escudos delante del grupo; la ola de frío rompe contra él.
     id: 'muro',
     color: 'azul',
@@ -667,6 +715,41 @@ export const GALERIA: readonly EfectoGaleria[] = [
         seed: 5,
         n: 18,
       },
+    ],
+  },
+  {
+    // La nube tóxica del mago (R3c, paso 3): se posa sobre la zona, densa, y se queda un rato.
+    id: 'nube_toxica',
+    color: 'verde',
+    dur: 2.6,
+    de: 'heroe',
+    cls: 'mago',
+    actores: (s) => ({
+      heroe: entre(s, 0, 0.3) ? { pose: 'strike' } : {},
+      enemigo: entre(s, 0.4, 2) ? { foe: 'hurt' } : {},
+    }),
+    make: (p, s) => [
+      {
+        k: 'nube',
+        x: p.enemigo.x + 6,
+        floor: p.floor,
+        w: 56,
+        h: 20,
+        a: at(s, 0.2, 2.2),
+        t: s,
+        seed: 6,
+      },
+      {
+        k: 'veneno',
+        x: p.enemigo.x,
+        top: cabeza(p.enemigo),
+        feet: p.floor,
+        a: at(s, 0.05, 1.1),
+        seed: 3,
+      },
+      ...(s > 0.5
+        ? [{ k: 'estado' as const, estado: 'veneno' as const, spr: p.enemigo, t: s, seed: 4 }]
+        : []),
     ],
   },
   {
@@ -998,26 +1081,30 @@ function pegaHeroe(
   cls: ClassId,
   x: number,
   floor: number,
-  pose: FightPose,
+  a: Actor,
   l: ReturnType<Visor['luz']>,
+  arma?: WeaponId,
 ): Spr {
+  const pose = a.pose ?? 'ready';
   const h = heroeDe(cls);
   const img = tinted(fightSprites(h.look, h.marks)[pose], l, luzKey(l));
   put(b, img, x, floor, 9, FEET_Y, false);
-  const wid = MAIN[cls] ?? 'espada';
-  const wp = WEAPONS[wid];
-  const hd = HAND[pose];
-  putRot(
-    b,
-    wp.img,
-    x + (hd.x - 9),
-    floor - FEET_Y + hd.y,
-    wp.px,
-    wp.py,
-    wid === 'arco' ? 0 : SWING[pose],
-    false,
-    (c) => tintColor(c, l),
-  );
+  const wid = arma ?? MAIN[cls] ?? 'espada';
+  if (!a.sinArma) {
+    const wp = WEAPONS[wid];
+    const hd = HAND[pose];
+    putRot(
+      b,
+      wp.img,
+      x + (hd.x - 9),
+      floor - FEET_Y + hd.y,
+      wp.px,
+      wp.py,
+      a.giro ?? (wid === 'arco' ? 0 : SWING[pose]),
+      false,
+      (c) => tintColor(c, l),
+    );
+  }
   return { img, x, feet: floor, fx: 9, fy: FEET_Y };
 }
 
@@ -1090,10 +1177,9 @@ export function drawGaleria(
   const fxs = ef.make ? ef.make(p, s) : [];
   drawFxSuelo(b, fxs, l);
   // De atrás adelante: el de la segunda línea, el enemigo y el héroe.
-  if (segundo && ef.segundo)
-    pegaHeroe(b, ef.segundo.cls, segundo.x, segundo.feet, sa.pose ?? 'ready', l);
+  if (segundo && ef.segundo) pegaHeroe(b, ef.segundo.cls, segundo.x, segundo.feet, sa, l);
   put(b, fimg, fx, ff, foe.foot, fy, true);
-  pegaHeroe(b, cls, hx, hf, ha.pose ?? 'ready', l);
+  pegaHeroe(b, cls, hx, hf, ha, l, ef.arma);
   drawFxScene(b, fxs, l);
   iluminar(b, segundo ? [heroe, enemigo, segundo] : [heroe, enemigo], lucesDe(fxs), floor, l.night);
   drawFxGlow(b, fxs, l);
