@@ -6,10 +6,7 @@ import { t } from '../textos';
  * silencio. El motor (audio.ts) los baraja y cambia el arreglo cada vez que suena uno.
  */
 
-/**
- * Ambientes. `expedicion` (de viaje) y `combate` (pelea en la expedición) aún no se piden desde
- * la interfaz: están listos para cuando se usen (`audio.setMood('expedicion')`).
- */
+/** Ambientes: los pide `App.tsx` según lo que pasa (ver el `mood` de allí). */
 export type Mood = 'taberna' | 'libre' | 'tension' | 'asalto' | 'fiesta' | 'expedicion' | 'combate';
 export type Voice = 'laud' | 'flauta' | 'violin';
 
@@ -494,3 +491,74 @@ export function scaleStep(note: number, scale: number[], steps: number): number 
   }
   return n;
 }
+
+/**
+ * Remates: frases de 2 a 4 s que suenan por encima del tema (que baja un poco mientras tanto)
+ * cuando pasa algo: así la fiesta (`brindis`, `victoria`) queda para lo gordo.
+ */
+export type Sting = 'derrota' | 'caido' | 'encargo' | 'nivel' | 'vuelta';
+
+export interface StingScore {
+  voice: Voice;
+  step: number;
+  melody: (number | null)[];
+  rests: Set<number>;
+  /** Acorde arpegiado sobre la última nota. */
+  chord: number[];
+  /** Bordón grave todo el rato. */
+  drone?: number;
+  /** Un golpe de pandero al empezar. */
+  drum?: boolean;
+}
+
+function sting(
+  o: Omit<StingScore, 'melody' | 'rests' | 'chord'> & { score: string; chord: string },
+) {
+  const { score, chord, ...rest } = o;
+  return { ...parse(score), chord: chord.split(/\s+/).map(noteOf), ...rest };
+}
+
+/** Si suenan varios a la vez, el primero de esta lista (ver `audio.sting`). */
+export const STING_ORDER: Sting[] = ['derrota', 'caido', 'encargo', 'nivel', 'vuelta'];
+
+export const STINGS: Record<Sting, StingScore> = {
+  // Se pierde una pelea o el asalto: baja en re frigio y queda en el aire.
+  derrota: sting({
+    voice: 'laud',
+    step: 0.2,
+    drum: true,
+    drone: noteOf('D2'),
+    score: 'D5 . C5 . Bb4 . A4 . . . . -',
+    chord: 'D3 A3 D4 F4',
+  }),
+  // Cae un héroe: un lamento de flauta sobre bordón.
+  caido: sting({
+    voice: 'flauta',
+    step: 0.26,
+    drone: noteOf('D3'),
+    score: 'A4 . . G4 . F4 E4 . . D4 . . . . -',
+    chord: 'D3 A3 F4',
+  }),
+  // Encargo cumplido: cadencia que se cierra en casa.
+  encargo: sting({
+    voice: 'laud',
+    step: 0.13,
+    score: 'D5 . B4 . A4 B4 G5 . . . -',
+    chord: 'G3 D4 G4 B4',
+  }),
+  // Sube de nivel: un arpegio que sube.
+  nivel: sting({
+    voice: 'laud',
+    step: 0.1,
+    score: 'D5 F#5 A5 D6 . . . -',
+    chord: 'D4 F#4 A4 D5',
+  }),
+  // Vuelve una expedición: la llamada de quien llega de lejos.
+  vuelta: sting({
+    voice: 'flauta',
+    step: 0.17,
+    drone: noteOf('D3'),
+    score: 'A4 . . D5 . . E5 F#5 . . . -',
+    chord: 'D3 A3 D4 F#4',
+  }),
+};

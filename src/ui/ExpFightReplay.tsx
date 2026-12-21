@@ -225,6 +225,7 @@ export function ExpFightReplay({ game, fight: f, onClose }: Props) {
         bars();
         setPhase('result');
         audio.play(f.won ? 'cheer' : 'thud', 0.6);
+        if (!f.won) audio.sting('derrota');
         return;
       }
       // `fightU`: por dónde va la pelea, para el visor nuevo cuando cambia el hueco (al salir el

@@ -16,7 +16,7 @@ import { Held } from './held';
 import { HoldHelp } from './HoldHelp';
 import { haptic, setHaptics } from '../platform/haptics';
 import { loadHushed, saveHushed } from '../platform/hushed';
-import { audio, type Mood } from '../audio/audio';
+import { audio, type Mood, type Sting } from '../audio/audio';
 import { catchUp, waitText } from '../core/away';
 import { dawnIn } from './when';
 import { IncidentHelpers, IncidentMark } from './IncidentMark';
@@ -435,10 +435,22 @@ export function App() {
       return m;
     });
   };
+  /** Los remates que esperan al amanecer. */
+  const stingQueue = useRef<Sting[]>([]);
+
   const dispatch = (a: Action): GameState => {
     const before = gameRef.current;
     const next = reduce(before, a);
-    if (next !== before) commit(next);
+    if (next !== before) {
+      commit(next);
+      // Lo que pasa de noche suena al amanecer (ver `dawnAfter`); de día, al momento.
+      const st = stingsOf(before, next);
+      if (st.length) {
+        if (a.type === 'endDay' || a.type === 'raidFought' || a.type === 'tutorial')
+          stingQueue.current.push(...st);
+        else audio.sting(...st);
+      }
+    }
     // Lo que pasa con los incidentes (empieza uno, se arregla o sale mal) se avisa al momento.
     const news = next.incidentNews;
     if (news?.length && news !== before.incidentNews) {
@@ -1247,6 +1259,13 @@ export function App() {
       setPassing(false);
       setRaiding(false);
       audio.play('dawn');
+      // Lo de la noche, tras el gallo: un asalto perdido o lo que les pasó a los héroes. Con
+      // brindis, solo si cayó alguien (lo demás ya lo celebra la fiesta).
+      const queued = stingQueue.current;
+      stingQueue.current = [];
+      if (next.lastRaid && !next.lastRaid.won) queued.push('derrota');
+      const sting = party ? queued.filter((k) => k === 'caido') : queued;
+      if (sting.length) setTimeout(() => audio.sting(...sting), 900);
       // Si esta noche un grupo ha dado con un jefe, primero el aviso (verlo o no).
       const open = () => {
         if (next.lastFight) setBossCall(next.lastFight);
@@ -3249,4 +3268,31 @@ function FightPick({
   ...p
 }: { beta: boolean } & Parameters<typeof BossFight>[0]) {
   return beta ? <BossFight {...p} auto={auto} onAuto={onAuto} /> : <BossFightViejo {...p} />;
+}
+
+/**
+ * Los remates de música de un cambio (ver `audio.sting`): cae un héroe, sube de nivel, vuelve
+ * una expedición o sale bien un encargo.
+ */
+function stingsOf(before: GameState, next: GameState): Sting[] {
+  const out: Sting[] = [];
+  const was = new Map(before.heroes.map((h) => [h.id, h]));
+  for (const h of next.heroes) {
+    const b = was.get(h.id);
+    if (!b) continue;
+    if (h.status === 'muerto' && b.status !== 'muerto') out.push('caido');
+    else if (h.lvl > b.lvl) out.push('nivel');
+  }
+  if (before.expeditions?.some((e) => !next.expeditions?.some((x) => x.id === e.id)))
+    out.push('vuelta');
+  if (
+    next.reports.some(
+      (r) =>
+        r.outcome.startsWith('Éxito') &&
+        r.outcome !== 'Éxito parcial' &&
+        !before.reports.some((x) => x.id === r.id),
+    )
+  )
+    out.push('encargo');
+  return out;
 }
