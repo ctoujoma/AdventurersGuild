@@ -377,6 +377,16 @@ Por tramos, un PR cada uno, todo tras Beta:
   `tools/r3-4c.html` (https://claude.ai/artifact/RqWfiXrFKPBmRzErjw51DT): diez preguntas (colores de
   los enemigos, qué pasa siempre al parar, quién puede, pulsar en falso, usos sin aviso, ataques que
   paran, dónde salen, el «¡Parado!», la IA y los enemigos que cortan avisos), el botón y las 25 cartas.
+  **Respuestas (21 dic):** «vale» a todo salvo la 4 (pulsar en falso): se prueba como se propuso
+  (se gasta y recarga) y el usuario dice cómo sienta; pero el botón sin aviso no se ve «apagado»
+  (raro si se puede pulsar): se ve normal y se enciende y late con el aviso de su color. Notas:
+  - Con el árbol (4d): iconos en el recuadro de cada reacción (p. ej. si responde por sí mismo o
+    por el grupo).
+  - Zancadilla salta a la segunda línea (ya decidido con la Puñalada). Arremeter: pendiente de
+    confirmar si llega a la segunda línea (propuesta: no, solo a los que alcanza; llegar atrás es la
+    gracia del pícaro).
+  - Para 4d (marcar blancos): en el móvil, arrastrar del héroe al enemigo con una flecha que sigue
+    al dedo y se marca al soltar. Propuesta en la página de 4d, con maqueta.
 - **4d, la ficha:** ramas y subclase, Auto con el abanico, telegrafía del asalto, marcar blancos
   (y el «tapado»).
 
