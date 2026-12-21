@@ -550,6 +550,8 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
       if (impact.settled && at >= T + TRAS && bannerLeft < 0) {
         bannerLeft = BANNER;
         setPhase('banner');
+        // Perdida: con el cartel, el remate de la derrota.
+        if (!(combat?.result?.won ?? fight.won)) audio.sting('derrota');
       } else if (bannerLeft > 0 && !ctl.current.paused) {
         bannerLeft -= real;
         if (bannerLeft <= 0) {
@@ -623,6 +625,8 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
       impact.skip();
       setPaused(false);
       setCartel(false);
+      // Sin haber llegado al cartel, el remate suena aquí.
+      if (bannerLeft < 0 && !(combat?.result?.won ?? fight.won)) audio.sting('derrota');
       bannerLeft = 0;
       setPhase('result');
     };
