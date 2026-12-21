@@ -341,7 +341,7 @@ Por tramos, un PR cada uno, todo tras Beta:
   o Castigo casi no se ve; la Trampa del motor es golpe y aturdir (el cepo, la carta, va con 4b); en
   directo la pelea se sabe 0,4 s antes, así que los que pegan tarde (Trampa, Atadura, Lluvia)
   empiezan algo empezados hasta que haya aviso (4b).
-- **4b, el catálogo común y los avisos:** un solo tipo de especial para héroes y enemigos (color,
+- **4b, el catálogo común y los avisos** (propuesta en revisión: https://claude.ai/artifact/K3QycDG399URgEczVfyPuk, fuente `tools/r3-4b.html`; seis preguntas y las cifras de los once nuevos): un solo tipo de especial para héroes y enemigos (color,
   aviso, a quién, potencia, efecto); los de los héroes avisan como los de los enemigos (G2), con la
   firma y el icono de la carta y su postura de carga; los especiales del pool que faltan en el motor.
 - **4c, reacciones con color** (las 25 del pool) y su momento «parado».
