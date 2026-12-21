@@ -124,6 +124,25 @@ describe('enfermería', () => {
     expect(x.heroes[0]!.cot).toBeUndefined();
   });
 
+  it('de guardia no deja su puesto por un rasguño (al ganarle al ladrón); herido leve, sí', () => {
+    const { s } = ward('guardia', 1, 1);
+    const h = s.heroes[0]!;
+    h.status = 'ok';
+    h.hp = 0.88;
+    h.guard = true;
+    h.post = 'tesoro';
+    const x = tick({ ...s, clock: 0 }, DAY_SECONDS / 24);
+    expect(x.heroes[0]!.status).toBe('ok');
+    expect(x.heroes[0]!.guard).toBe(true);
+    expect(x.heroes[0]!.cot).toBeUndefined();
+    // Por debajo del 50 % ya no hace guardia (`setHp`): entonces va al catre.
+    const y = tick(
+      { ...x, heroes: [{ ...x.heroes[0]!, hp: 0.4, guard: undefined }] },
+      (x.clock ?? 0) + DAY_SECONDS / 24,
+    );
+    expect(y.heroes[0]!.cot).toBeDefined();
+  });
+
   it('a mano: se cambia a quién se cura en un catre y se da el alta', () => {
     const { s, enf } = ward('mano2', 1, 3);
     let x = tick({ ...s, clock: 0 }, DAY_SECONDS / 24);
