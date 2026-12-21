@@ -464,6 +464,22 @@ Por tramos, un PR cada uno, todo tras Beta:
     los iconos de los nuevos (`ATK_ICON`/`RESP_ICON`) reusan otros; peleas de referencia sin
     cambios (los montajes guardan las unidades); medir balance con el nodo inicial nuevo antes de
     cerrar R3. Luego: Auto, la flecha y el asalto.
+- **Revisión del usuario (21 dic), 4d-1 sin PR hasta rehacerlo:**
+  - **No gusta cómo se ve** el panel, y el agente no pidió indicación creativa para su aspecto.
+    Encargo para una IA de diseño, con capturas y lo que debe caber:
+    [`encargos/diseno-habilidades/`](encargos/diseno-habilidades/README.md).
+  - **Una rama es una colección de opciones, no un pack:** más de 2 especiales y más de 1 reacción
+    por rama (ya era la meta de 4+4; hoy hay 2+2).
+  - **Maestría de arma** (*proficiency*; nota del usuario a la forma del árbol, que se había perdido):
+    en cada árbol, las de las armas con sentido para la clase; el héroe lleva **una activa**.
+    Reservar ya su ranura en el panel y en los datos (`Pieza`).
+  - **El árbol, más largo:** con todos al 15 (el máximo) el juego se haría repetitivo.
+  - **Fallo:** en móvil, el panel queda bajo la barra de arriba (no se ve cerrar).
+  - **Abierto, para el usuario** (después de las propuestas visuales): cómo se alarga más allá del
+    15 (más niveles, escalones por investigación o pergaminos…), qué da una maestría de arma y cómo
+    se gana, cuántas opciones por rama, y si una mejora investigada vale para toda la clase o solo
+    desde su nivel (pregunta suya en la forma del árbol). También los materiales al investigar
+    (hierbas; cristales en lo alto), que van a la sala.
 
 ## Pendientes fuera de R1–R4 (no perder)
 
