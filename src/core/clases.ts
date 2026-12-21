@@ -45,7 +45,19 @@ export type AtaqueId =
   | 'bendicion'
   | 'castigo'
   | 'lluvia'
-  | 'trampa';
+  | 'trampa'
+  // R3, parte 4b: los del pool que faltaban (de momento, solo en el Campo de pruebas: `NUEVOS`).
+  | 'golpe_brutal'
+  | 'desgarro'
+  | 'cuchillo'
+  | 'plaga'
+  | 'escarcha'
+  | 'lanza_luz'
+  | 'luz_sagrada'
+  | 'atadura'
+  | 'disparo_apuntado'
+  | 'flecha_fuego'
+  | 'grito';
 
 /**
  * Las respuestas (nombres de U5: la del guerrero es Interponerse). Las de T4.5 hacen lo mismo que
@@ -187,26 +199,98 @@ export const levanta = (r: RespuestaId | undefined): boolean =>
  * - `castigo`: golpe ×2 y lo aturde.
  * - `lluvia`: golpe ×0,8 a todos los que tiene delante.
  * - `trampa`: golpe ×0,8 y lo aturde `stun` s.
+ *
+ * Los de 4b (solo en el Campo, `NUEVOS`):
+ *
+ * - `golpe_brutal`: golpe ×3,2 a su blanco.
+ * - `desgarro`: golpe ×1 y sangra (`dot` en `lasts` s); mientras está fuera de su línea, el doble.
+ * - `cuchillo`: golpe ×1,6 al de más atrás (llega a cualquier línea).
+ * - `plaga`: veneno a todos los que tiene delante (`dot` en `lasts` s), sin golpe.
+ * - `escarcha`: golpe ×0,6 y congelado `stun` s (un crítico o un especial lo rompen antes).
+ * - `lanza_luz`: golpe ×2 a uno, a cualquier línea; a los no muertos los ciega `ciega` s (no pegan).
+ * - `luz_sagrada`: golpe ×0,5 a todos y fallan más (`DESLUMBRA`) `lasts` s.
+ * - `atadura`: sin golpe, inmoviliza `stun` s (también a los jefes).
+ * - `disparo_apuntado`: golpe ×2,4 a uno, a cualquier línea, sin fallo.
+ * - `flecha_fuego`: golpe ×1 y quema (`dot` en `lasts` s).
+ * - `grito`: lo marca (recibe más, como el Golpe bajo), sin golpe.
  */
-export const ATAQUES: Readonly<
-  Record<AtaqueId, { every: number; power?: number; stun?: number; lasts?: number }>
-> = {
-  provocar: { every: 12 },
-  punalada: { every: 10 },
-  bola: { every: 14 },
-  curar: { every: 12 },
+export const ATAQUES: Readonly<Record<AtaqueId, AtaqueDef>> = {
+  provocar: { every: 12, aviso: 'rapido' },
+  punalada: { every: 10, aviso: 'rapido' },
+  bola: { every: 14, aviso: 'lento' },
+  curar: { every: 12, aviso: 'medio' },
+  // La Andanada no está en el pool: sin aviso, como siempre, hasta los árboles (4b, pregunta 5).
   andanada: { every: 10 },
-  escudazo: { every: 12, power: 1.5, stun: 1.5 },
-  tajo: { every: 14, power: 0.9 },
-  hoja_veneno: { every: 12, power: 1, lasts: 6 },
-  golpe_bajo: { every: 12, power: 2 },
-  rayo: { every: 12, power: 2.6 },
-  barrera: { every: 16, power: 0.25, lasts: 6 },
-  bendicion: { every: 16, power: 0.12 },
-  castigo: { every: 12, power: 2, stun: 1.5 },
-  lluvia: { every: 14, power: 0.8 },
-  trampa: { every: 12, power: 0.8, stun: 2.5 },
+  escudazo: { every: 12, power: 1.5, stun: 1.5, aviso: 'rapido' },
+  tajo: { every: 14, power: 0.9, aviso: 'medio' },
+  hoja_veneno: { every: 12, power: 1, lasts: 6, aviso: 'rapido' },
+  golpe_bajo: { every: 12, power: 2, aviso: 'rapido' },
+  rayo: { every: 12, power: 2.6, aviso: 'rapido' },
+  barrera: { every: 16, power: 0.25, lasts: 6, aviso: 'medio' },
+  bendicion: { every: 16, power: 0.12, aviso: 'lento' },
+  castigo: { every: 12, power: 2, stun: 1.5, aviso: 'medio' },
+  lluvia: { every: 14, power: 0.8, aviso: 'lento' },
+  trampa: { every: 12, power: 0.8, stun: 2.5, aviso: 'medio' },
+  // R3, parte 4b (cifras aprobadas el 21 de diciembre; se calibran en R3b).
+  golpe_brutal: { every: 14, power: 3.2, aviso: 'lento' },
+  desgarro: { every: 12, power: 1, dot: 2, lasts: 6, aviso: 'medio' },
+  cuchillo: { every: 10, power: 1.6, aviso: 'rapido' },
+  plaga: { every: 16, dot: 1, lasts: 6, aviso: 'lento' },
+  escarcha: { every: 14, power: 0.6, stun: 3, aviso: 'medio' },
+  lanza_luz: { every: 12, power: 2, ciega: 1.5, aviso: 'medio' },
+  luz_sagrada: { every: 14, power: 0.5, lasts: 5, aviso: 'medio' },
+  atadura: { every: 18, stun: 5, aviso: 'lento' },
+  disparo_apuntado: { every: 12, power: 2.4, aviso: 'medio' },
+  flecha_fuego: { every: 12, power: 1, dot: 1.5, lasts: 5, aviso: 'medio' },
+  grito: { every: 14, aviso: 'rapido' },
 };
+
+/**
+ * Los especiales nuevos de 4b, con su clase: de momento solo se eligen en el Campo de pruebas
+ * (grupo a mano); en la partida, con los árboles (4d).
+ */
+export const NUEVOS: Readonly<Partial<Record<AtaqueId, ClassId>>> = {
+  golpe_brutal: 'guerrero',
+  desgarro: 'guerrero',
+  cuchillo: 'picaro',
+  plaga: 'mago',
+  escarcha: 'mago',
+  lanza_luz: 'clerigo',
+  luz_sagrada: 'clerigo',
+  atadura: 'clerigo',
+  disparo_apuntado: 'explorador',
+  flecha_fuego: 'explorador',
+  grito: 'explorador',
+};
+
+/** Los especiales nuevos de una clase (los del Campo). */
+export const nuevosDe = (cls: ClassId): AtaqueId[] =>
+  (Object.keys(NUEVOS) as AtaqueId[]).filter((a) => NUEVOS[a] === cls);
+
+/**
+ * Lo que dura el aviso de un especial (s de verdad; regla 6 de R3: entre 1,5 y 3). Desde 4b, los
+ * héroes avisan como los enemigos: el especial se carga ese rato (quieto, sin golpes normales) y
+ * luego sale.
+ */
+export const AVISO = { rapido: 1.5, medio: 2.2, lento: 3 } as const;
+
+/** Lo que fallan de más los deslumbrados (la Luz sagrada, 4b). */
+export const DESLUMBRA = 0.25;
+export type Aviso = keyof typeof AVISO;
+
+/** Las cifras de un ataque (ver arriba). */
+export interface AtaqueDef {
+  every: number;
+  power?: number;
+  stun?: number;
+  lasts?: number;
+  /** Lo que quita en `lasts` s, sin defensa (veces su golpe): veneno, sangre o fuego. */
+  dot?: number;
+  /** Segundos que deja ciegos (sin pegar) a los no muertos (la Lanza de luz). */
+  ciega?: number;
+  /** Su aviso (sin él, sale al momento). */
+  aviso?: Aviso;
+}
 
 /**
  * Lo que hacen al responder (perillas, en `core/fight.ts`):
@@ -257,7 +341,9 @@ export function kitDe(
   return {
     pasiva: c.pasiva,
     ataque:
-      elegido.ataque && a.ataques.includes(elegido.ataque) ? elegido.ataque : c.ataques[0]!.id,
+      elegido.ataque && (a.ataques.includes(elegido.ataque) || NUEVOS[elegido.ataque] === cls)
+        ? elegido.ataque
+        : c.ataques[0]!.id,
     respuesta:
       elegido.respuesta && a.respuestas.includes(elegido.respuesta)
         ? elegido.respuesta
@@ -364,6 +450,7 @@ export const claseDe = (r: RespuestaId): ClassId =>
 
 /** La clase de un ataque. */
 export const claseDeAtaque = (a: AtaqueId): ClassId =>
+  NUEVOS[a] ??
   (Object.keys(CLASES) as ClassId[]).find((c) => CLASES[c].ataques.some((x) => x.id === a))!;
 
 /**

@@ -37,6 +37,12 @@ const contra = (cls: ClassId[], foe: keyof typeof FOES, diff = 8, seed = 'c', de
   setupCombat(seed, 'bestia', grupo(cls, seed, delante), packUnits('bestia', diff, 1, 0, { foe }));
 
 /** Avanza hasta que un enemigo avisa de ese movimiento (o acaba). */
+/** Juega hasta que el héroe suelta su especial (desde 4b, avisa antes de salir). */
+function suelta(c: Combat, id: string): void {
+  const n = c.events.length;
+  while (!c.result && !c.events.slice(n).some((e) => e.kind === 'skill' && e.from === id)) c.tick();
+}
+
 function hasta(c: Combat, move: MoveId): FightUnit | undefined {
   while (!c.result) {
     const f = c.foes().find((x) => x.intent?.move === move);
@@ -197,6 +203,7 @@ describe('las peleas con clases (solo con Beta)', () => {
     const p = c.heroes()[0]!;
     p.charge = 0;
     expect(c.order({ who: p.id, kind: 'skill', to: trol.id })).toBe(true);
+    suelta(c, p.id);
     expect(trol.intent).toBeUndefined();
     expect(c.events).toContainEqual(
       expect.objectContaining({ kind: 'answer', move: 'cura', by: 'punalada' }),
@@ -209,6 +216,7 @@ describe('las peleas con clases (solo con Beta)', () => {
     const m = g.heroes()[0]!;
     m.charge = 0;
     expect(g.order({ who: m.id, kind: 'skill' })).toBe(true);
+    suelta(g, m.id);
     expect(golem.barrier).toBe(0);
     expect(g.events).toContainEqual(
       expect.objectContaining({ kind: 'answer', move: 'barrera', by: 'bola' }),

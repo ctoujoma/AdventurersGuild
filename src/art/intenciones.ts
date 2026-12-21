@@ -117,6 +117,18 @@ export const ATK_ICON: Readonly<Record<AtaqueId, IconId>> = {
   castigo: 'golpe',
   lluvia: 'tiro',
   trampa: 'agarre',
+  // 4b (solo en el Campo): también con iconos que ya hay.
+  golpe_brutal: 'golpe',
+  desgarro: 'zarpazo',
+  cuchillo: 'punal',
+  plaga: 'veneno',
+  escarcha: 'conjuro',
+  lanza_luz: 'certero',
+  luz_sagrada: 'conjuro',
+  atadura: 'agarre',
+  disparo_apuntado: 'certero',
+  flecha_fuego: 'fuego',
+  grito: 'debil',
 };
 
 /**

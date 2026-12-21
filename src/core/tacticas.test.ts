@@ -4,6 +4,7 @@ import {
   ATAQUES,
   CLASES,
   MAX_REGLAS,
+  NUEVOS,
   RESPUESTAS,
   TACTICAS,
   abanico,
@@ -51,12 +52,15 @@ describe('el abanico de cada clase (T4.5)', () => {
 
   it('cada ataque y respuesta es de una sola clase, con sus textos', () => {
     const atk = CLS.flatMap((c) => CLASES[c].ataques.map((a) => a.id));
+    // Los nuevos de 4b (solo en el Campo, `NUEVOS`), con su clase.
+    const nuevos = Object.keys(NUEVOS) as (keyof typeof NUEVOS)[];
+    expect(nuevos.filter((a) => atk.includes(a))).toEqual([]);
     const res = CLS.flatMap((c) => CLASES[c].respuestas.map((a) => a.id));
     expect(new Set(atk).size).toBe(15);
     expect(new Set(res).size).toBe(15);
-    expect(atk.sort()).toEqual(Object.keys(ATAQUES).sort());
+    expect([...atk, ...nuevos].sort()).toEqual(Object.keys(ATAQUES).sort());
     expect(res.sort()).toEqual(Object.keys(RESPUESTAS).sort());
-    for (const a of atk) {
+    for (const a of [...atk, ...nuevos]) {
       expect(ABILITIES[a].every).toBe(ATAQUES[a].every);
       expect(t(`peleas.habilidades.${a}.nombre`)).not.toContain('peleas.');
       expect(t(`peleas.ataques.${a}`)).not.toContain('peleas.');
@@ -131,6 +135,8 @@ describe('las tácticas en la pelea (T4.5, con Beta)', () => {
       h.charge = 0;
       for (const x of c.heroes()) x.hp = Math.round(x.max * 0.4);
       expect(c.order({ who: h.id, kind: 'skill' })).toBe(true);
+      // Desde 4b avisa antes de salir: hasta que lo suelta.
+      while (!c.result && !c.events.some((e) => e.kind === 'skill' && e.from === h.id)) c.tick();
       return { c, h };
     };
     {
@@ -153,8 +159,10 @@ describe('las tácticas en la pelea (T4.5, con Beta)', () => {
         .some((f) => (f.stun ?? 0) >= 2),
     ).toBe(true);
     {
-      const { c } = lanza('explorador', 'lluvia');
-      const hit = new Set(c.events.filter((e) => e.kind === 'hit').map((e) => e.to));
+      const { c, h } = lanza('explorador', 'lluvia');
+      const hit = new Set(
+        c.events.filter((e) => e.kind === 'hit' && e.from === h.id).map((e) => e.to),
+      );
       expect(hit.size).toBe(c.foes().length);
     }
     {

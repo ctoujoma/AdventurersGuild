@@ -44,6 +44,39 @@ habilidades:
   trampa:
     nombre: "Trampa"
     texto: "Una trampa que deja al enemigo aturdido un buen rato."
+  golpe_brutal:
+    nombre: "Golpe brutal"
+    texto: "Carga despacio un golpe enorme contra su blanco."
+  desgarro:
+    nombre: "Desgarro"
+    texto: "Un tajo que hace sangrar; si el herido sale de su línea, sangra el doble."
+  cuchillo:
+    nombre: "Cuchillo arrojadizo"
+    texto: "Un cuchillo al de más atrás, esté en la línea que esté."
+  plaga:
+    nombre: "Nube tóxica"
+    texto: "Una nube que envenena a todos los enemigos."
+  escarcha:
+    nombre: "Escarcha"
+    texto: "Poco daño, pero lo congela; un crítico o un especial lo rompe."
+  lanza_luz:
+    nombre: "Lanza de luz"
+    texto: "Una lanza de luz a cualquier línea; a los no muertos, además, los ciega."
+  luz_sagrada:
+    nombre: "Luz sagrada"
+    texto: "Luz sobre todos los enemigos: les hace poco y fallan más un rato."
+  atadura:
+    nombre: "Atadura sagrada"
+    texto: "Sin daño: lo deja inmóvil un buen rato, también a los jefes."
+  disparo_apuntado:
+    nombre: "Disparo apuntado"
+    texto: "Un disparo fuerte a cualquier línea que no falla."
+  flecha_fuego:
+    nombre: "Flecha incendiaria"
+    texto: "Una flecha que deja ardiendo a su blanco."
+  grito:
+    nombre: "Silbido de caza"
+    texto: "Marca a su blanco: todo el grupo le pega más un rato."
 esbirro: "Esbirro"
 # El nombre de cada clase de esbirro (`MinionKind`), en la barra de la pelea (T3.4).
 esbirros:
@@ -168,6 +201,17 @@ ataques:
   castigo: "El doble de daño y lo deja aturdido un momento."
   lluvia: "Algo menos que su golpe a todos los enemigos que tiene delante."
   trampa: "Poco daño, pero lo deja aturdido más rato que nadie."
+  golpe_brutal: "Más del triple de daño a uno, con un aviso lento."
+  desgarro: "Daño normal y sangra el doble de su golpe; fuera de su línea, más deprisa."
+  cuchillo: "Más de una vez y media de daño al de más atrás."
+  plaga: "Envenena a todos los enemigos, sin golpe."
+  escarcha: "Poco daño y lo congela 3 s, hasta que le dan un crítico o un especial."
+  lanza_luz: "El doble de daño a uno; a los no muertos, además, los ciega."
+  luz_sagrada: "Medio golpe a todos y fallan más durante 5 s."
+  atadura: "Sin daño: inmóvil 5 s, también los jefes."
+  disparo_apuntado: "Más del doble de daño a uno, a cualquier línea, sin fallo."
+  flecha_fuego: "Daño normal y quema una vez y media su golpe."
+  grito: "Sin daño: lo marca y todos le pegan más un rato."
 respuestas:
   interponerse:
     nombre: "Interponerse"

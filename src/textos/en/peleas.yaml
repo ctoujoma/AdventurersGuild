@@ -44,6 +44,39 @@ habilidades:
   trampa:
     nombre: "Trap"
     texto: "A trap that leaves the enemy stunned for a good while."
+  golpe_brutal:
+    nombre: "Brutal blow"
+    texto: "Slowly charges a huge blow against its target."
+  desgarro:
+    nombre: "Rend"
+    texto: "A cut that makes it bleed; if the wounded one leaves its line, it bleeds twice as fast."
+  cuchillo:
+    nombre: "Throwing knife"
+    texto: "A knife at the one furthest back, whatever line it is in."
+  plaga:
+    nombre: "Toxic cloud"
+    texto: "A cloud that poisons every enemy."
+  escarcha:
+    nombre: "Frost"
+    texto: "Little damage, but it freezes it; a crit or a special breaks it."
+  lanza_luz:
+    nombre: "Spear of light"
+    texto: "A spear of light to any line; it also blinds the undead."
+  luz_sagrada:
+    nombre: "Holy light"
+    texto: "Light over every enemy: it barely hurts and they miss more for a while."
+  atadura:
+    nombre: "Holy binding"
+    texto: "No damage: holds it still for a good while, bosses too."
+  disparo_apuntado:
+    nombre: "Aimed shot"
+    texto: "A strong shot to any line that never misses."
+  flecha_fuego:
+    nombre: "Fire arrow"
+    texto: "An arrow that leaves its target burning."
+  grito:
+    nombre: "Hunting whistle"
+    texto: "Marks its target: the whole party hits it harder for a while."
 esbirro: "Minion"
 # El nombre de cada clase de esbirro (`MinionKind`), en la barra de la pelea (T3.4).
 esbirros:
@@ -160,6 +193,17 @@ ataques:
   castigo: "Double damage and stuns it for a moment."
   lluvia: "A bit less than a blow to every enemy in front."
   trampa: "Little damage, but it stays stunned longer than with anything else."
+  golpe_brutal: "More than triple damage to one, with a slow warning."
+  desgarro: "Normal damage and it bleeds twice its blow; out of its line, faster."
+  cuchillo: "Over one and a half times the damage to the one furthest back."
+  plaga: "Poisons every enemy, no blow."
+  escarcha: "Little damage and freezes it for 3 s, until it takes a crit or a special."
+  lanza_luz: "Double damage to one; it also blinds the undead."
+  luz_sagrada: "Half a blow to all and they miss more for 5 s."
+  atadura: "No damage: held still for 5 s, bosses too."
+  disparo_apuntado: "More than double damage to one, any line, never misses."
+  flecha_fuego: "Normal damage and it burns for one and a half times its blow."
+  grito: "No damage: marks it and everyone hits it harder for a while."
 respuestas:
   interponerse:
     nombre: "Intercept"

@@ -7,15 +7,15 @@
  * Se escriben con el enemigo a la derecha (`dir` 1) y en distancias de la escena (`Sitio`); con el
  * enemigo a la izquierda, `espejo` les da la vuelta.
  */
+import type { Aviso } from '../../core/clases';
 import type { ColorR3 } from './vfx-r3';
 import type { Actor, Actores, Puesto } from './galeria';
 import type { Fx } from './vfx';
 import type { Spr } from './vfx-util';
 import type { WeaponId } from '../weapons';
 
-/** Lo que dura el aviso (s de verdad; regla 6: entre 1,5 y 3). */
-export const AVISO = { rapido: 1.5, medio: 2.2, lento: 3 } as const;
-export type Aviso = keyof typeof AVISO;
+/** Lo que dura el aviso (s de verdad): el de `core/clases.ts`, el mismo que usa el motor. */
+export { AVISO, type Aviso } from '../../core/clases';
 
 /**
  * Dónde está todo antes de moverse: el héroe (`x0`) y lo que hay hasta su blanco (`dist`, px), con

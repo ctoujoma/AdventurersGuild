@@ -38,6 +38,7 @@ import {
 } from './movimientos';
 import {
   ATAQUES,
+  DESLUMBRA,
   RESPUESTA,
   RESPUESTAS,
   TACTICAS,
@@ -186,7 +187,20 @@ export interface FightUnit {
   /** En qué fase va (los jefes; 0, la primera). */
   phase?: number;
   /** Envenenado: lo que le queda por quitar, en cuántos segundos y quién se lo echó. */
-  poison?: { dmg: number; left: number; from: string; acc: number };
+  poison?: Dot;
+  /** Desde 4b: sangra (el Desgarro; el doble mientras está fuera de su línea) y quema. */
+  bleed?: Dot;
+  burn?: Dot;
+  /** Desde 4b: ciego (s: no pega; la Lanza de luz a los no muertos) y deslumbrado (falla más). */
+  blind?: number;
+  dazzle?: number;
+  /** Desde 4b: el aturdido es un congelado (la Escarcha): un crítico o un especial lo rompen. */
+  frozen?: boolean;
+  /**
+   * Desde 4b (R3): el especial que está cargando (el aviso, como los enemigos): lo que le falta (s
+   * de la pelea) y contra quién va. Mientras, no da golpes normales.
+   */
+  aviso?: { left: number; to?: string };
   /** Agarrado: segundos que le quedan sin poder pegar ni lanzar nada. */
   held?: number;
   /** Barrera: lo que aún se come del daño y cuánto le dura. */
@@ -239,6 +253,14 @@ export interface FightUnit {
 
 /** Un movimiento con sus cifras en la ficha. */
 type Move = ReturnType<typeof moveOf>;
+
+/** Lo que quita poco a poco, sin defensa: lo que queda, en cuántos s, quién lo echó y lo acumulado. */
+export interface Dot {
+  dmg: number;
+  left: number;
+  from: string;
+  acc: number;
+}
 
 /** Un movimiento de la ficha en marcha: cuál, lo que falta para soltarlo y cuántas veces lo hizo. */
 export interface MoveSlot {
@@ -321,6 +343,12 @@ export type FightEvent =
   /** Cae; `over`: el sobredaño del golpe que le tumbó (puntos por debajo de 0; CB5). */
   | { kind: 'down'; from: string; to: string; over?: number }
   | { kind: 'skill'; from: string; skill: AbilityId; to?: string }
+  /**
+   * Desde 4b (R3): un héroe empieza a cargar su especial (`warn`: s de verdad de aviso; `to`: a
+   * quién va) y, si le aturden o cae antes de soltarlo, lo pierde (`lost`). Al soltarlo, `skill`.
+   */
+  | { kind: 'carga'; from: string; skill: AbilityId; warn: number; to?: string }
+  | { kind: 'lost'; from: string; skill: AbilityId }
   /** Una cura: lo que cura (`amount`) y lo que le faltaba para estar entero (`dealt`). */
   | { kind: 'heal'; from: string; to: string; amount: number; dealt: number }
   /** Se abre la ocasión de crítico de un héroe (hasta su siguiente golpe). */
@@ -463,6 +491,10 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
    * partes de la vida (curas, escudos, levantadas) se divide por esto, para que pese lo mismo.
    */
   protected vida = 1;
+  /** Segundos de verdad por cada segundo del reloj de la pelea (R2, `RITMO`): para los avisos. */
+  protected ritmo = 1;
+  /** Dentro del efecto de un especial (rompe el congelado). */
+  private enEspecial = false;
 
   /**
    * `orders`: las de una pelea ya jugada (se aplican en su paso). `auto`: sin jugador (las
@@ -578,6 +610,21 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     return foes;
   }
 
+  /**
+   * Lo que avisa un especial de héroe antes de salir (s de verdad; 0, al momento). Desde 4b, en
+   * las peleas del motor nuevo (`Combat`); el resto, como siempre.
+   */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  protected avisoDe(_id: AbilityId): number {
+    return 0;
+  }
+
+  /** Si está fuera de su línea (con las dos líneas; sin ellas, nunca). */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  protected fuera(_u: U): boolean {
+    return false;
+  }
+
   /** Segundos entre golpe y golpe (con las dos líneas, el que sale y vuelve tarda más). */
   protected pace(u: U): number {
     return u.every;
@@ -687,15 +734,22 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     if (u.taunt) u.taunt = Math.max(0, u.taunt - dt);
     if (u.marked) u.marked = Math.max(0, u.marked - dt);
     if (u.evade) u.evade = Math.max(0, u.evade - dt);
-    if (u.poison) this.venom(u);
+    if (u.blind) u.blind = Math.max(0, u.blind - dt);
+    if (u.dazzle) u.dazzle = Math.max(0, u.dazzle - dt);
+    if (u.poison) u.poison = this.venom(u, u.poison);
+    if (u.bleed && alive(u)) u.bleed = this.venom(u, u.bleed, this.fuera(u) ? 2 : 1);
+    if (u.burn && alive(u)) u.burn = this.venom(u, u.burn);
     if (!alive(u)) return;
     if (u.barrierLeft !== undefined && (u.barrierLeft -= dt) <= 0) {
       u.barrier = 0;
       u.barrierLeft = undefined;
     }
+    // Agarrado o aturdido mientras carga su especial (4b): lo pierde (la recarga sigue).
+    if (u.aviso && ((u.held ?? 0) > 0 || (u.stun ?? 0) > 0)) this.pierde(u);
     // Agarrado: ni pega ni lanza nada mientras le dura. Aturdido (T3.2), igual.
     if (u.held && (u.held = Math.max(0, u.held - dt)) > 0) return;
     if (u.stun && (u.stun = Math.max(0, u.stun - dt)) > 0) return;
+    u.frozen = undefined;
     if (u.response !== undefined) {
       // La Mente también la recarga antes.
       if ((u.rcharge ?? 0) > 0) u.rcharge = Math.max(0, u.rcharge! - dt * (u.mind ?? 1));
@@ -705,6 +759,8 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       } else if (!this.manual.has(u.id)) this.aiRespuesta(u);
     }
     if (u.ability !== undefined) {
+      // Su especial cargando (4b): al acabar el aviso, sale.
+      if (u.aviso && (u.aviso.left -= dt) <= 1e-9) this.suelta(u);
       // La Mente (desde la v2) también la recarga antes.
       if ((u.charge ?? 0) > 0) u.charge = Math.max(0, u.charge! - dt * (u.mind ?? 1));
       else {
@@ -719,11 +775,18 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     if (u.special !== undefined) this.special(u);
     if (u.slots) this.moves(u);
     if (!alive(u)) return;
+    // Cargando su especial: quieto, sin golpes normales (4b).
+    if (u.aviso) return;
     u.cool -= dt;
     if (u.cool > 0) return;
     u.cool += this.pace(u);
     const to = this.targetOf(u);
     if (!to) return;
+    // Ciego (la Lanza de luz a los no muertos, 4b): no pega.
+    if (u.blind) {
+      this.emit({ kind: 'miss', from: u.id, to: to.id, dodge: false });
+      return;
+    }
     // El contraataque (T3.2): entra crítico y no falla.
     const counter = !!u.counter;
     u.counter = false;
@@ -731,7 +794,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       // Falla (todos, a veces; más con un gafe en el grupo; nunca De lejos) o lo esquiva quien lo
       // recibe (su Destreza).
       const r = this.rng.next();
-      const miss = u.sure ? 0 : MISS + (u.miss ?? 0);
+      const miss = (u.sure ? 0 : MISS + (u.miss ?? 0)) + (u.dazzle ? DESLUMBRA : 0);
       if (r < miss + (to.dodge ?? 0)) {
         this.emit({ kind: 'miss', from: u.id, to: to.id, dodge: r >= miss });
         return;
@@ -985,9 +1048,12 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
   }
 
   /** El veneno quita lo suyo poco a poco (sin defensa), a puntos enteros. */
-  private venom(u: U): void {
-    const p = u.poison!;
-    const dt = Math.min(this.dt, p.left);
+  /**
+   * Lo que quita en este paso lo que va poco a poco (veneno, sangre o fuego; `x`: más deprisa) y lo
+   * que queda (nada, si se acabó).
+   */
+  private venom(u: U, p: Dot, x = 1): Dot | undefined {
+    const dt = Math.min(this.dt * x, p.left);
     p.acc += (p.dmg * dt) / Math.max(dt, p.left);
     p.dmg -= (p.dmg * dt) / Math.max(dt, p.left);
     p.left -= dt;
@@ -997,7 +1063,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       p.acc -= amount;
       if (amount > 0) this.wound(this.unit(p.from) ?? u, u, amount, false);
     }
-    if (p.left <= 1e-9) u.poison = undefined;
+    return p.left <= 1e-9 ? undefined : p;
   }
 
   /** Uno de los suyos que ha caído (y no se ha ido), para levantarlo. */
@@ -1338,17 +1404,67 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     return false;
   }
 
+  /**
+   * Lanza su especial: la recarga empieza ya (4b, pregunta 2) y, si avisa, se queda cargándolo
+   * (`aviso`) y sale al acabar (`suelta`); si no, sale ahora.
+   */
   private useSkill(u: U, at?: U): void {
     const id = u.ability!;
     u.charge = ABILITIES[id].every;
     u.readyFor = 0;
+    const warn = this.avisoDe(id);
+    if (warn > 0) {
+      const to = this.aQuien(u, id, at ?? this.targetOf(u));
+      u.aviso = { left: warn / this.ritmo, ...(at ? { to: at.id } : {}) };
+      this.emit({ kind: 'carga', from: u.id, skill: id, warn, ...(to ? { to: to.id } : {}) });
+      return;
+    }
+    this.efecto(u, at);
+  }
+
+  /** A quién va un especial (para el visor): el más tocado de los suyos (Curar, Barrera) o `to`. */
+  private aQuien(u: U, id: AbilityId, to: U | undefined): U | undefined {
+    if (id === 'curar' || id === 'barrera')
+      return [...this.alliesOf(u)].sort((a, b) => a.hp / a.max - b.hp / b.max)[0];
+    if (id === 'cuchillo') return this.atras(u) ?? to;
+    return to;
+  }
+
+  /** El de más atrás de los que tiene delante (el Cuchillo arrojadizo). */
+  private atras(u: U): U | undefined {
+    const foes = this.foesOf(u);
+    return [...foes].sort((a, b) => (b.row ?? 0) - (a.row ?? 0))[0];
+  }
+
+  /** Acaba el aviso: sale contra quien iba (si sigue delante; si no, contra su blanco). */
+  private suelta(u: U): void {
+    const id = u.aviso!.to;
+    u.aviso = undefined;
+    const to = id ? this.foesOf(u).find((f) => f.id === id) : undefined;
+    this.efecto(u, to);
+  }
+
+  /** Le aturden, le agarran o cae mientras carga: lo pierde (la recarga sigue; 4b, pregunta 3). */
+  private pierde(u: U): void {
+    u.aviso = undefined;
+    this.emit({ kind: 'lost', from: u.id, skill: u.ability! });
+  }
+
+  /** Lo que hace el especial al salir. */
+  private efecto(u: U, at?: U): void {
+    const id = u.ability!;
     const to = at ?? this.targetOf(u);
-    // A quién va (para el visor): el más tocado de los suyos (Curar, Barrera) o su blanco.
-    const low =
-      id === 'curar' || id === 'barrera'
-        ? [...this.alliesOf(u)].sort((a, b) => a.hp / a.max - b.hp / b.max)[0]
-        : to;
+    const low = this.aQuien(u, id, to);
     this.emit({ kind: 'skill', from: u.id, skill: id, ...(low ? { to: low.id } : {}) });
+    this.enEspecial = true;
+    try {
+      this.efectoDe(u, id, to);
+    } finally {
+      this.enEspecial = false;
+    }
+  }
+
+  private efectoDe(u: U, id: AbilityId, to: U | undefined): void {
     // La Mente (desde la v2) da más peso a habilidades y curas.
     const mind = u.mind ?? 1;
     if (id === 'provocar') u.taunt = 6;
@@ -1381,6 +1497,13 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     const k = ATAQUES[id];
     const mind = u.mind ?? 1;
     const golpe = u.atk * (k.power ?? 1) * mind;
+    /** Lo que quita poco a poco (veneno, sangre, fuego): `dot` veces su golpe en `lasts` s. */
+    const dot = (): Dot => ({
+      dmg: u.atk * (k.dot ?? 0) * mind,
+      left: k.lasts ?? 6,
+      from: u.id,
+      acc: 0,
+    });
     const stun = (f: U) => {
       // Aturdido: ni pega ni avanza lo suyo (su intención espera).
       if (k.stun && alive(f)) f.stun = Math.max(f.stun ?? 0, k.stun);
@@ -1431,6 +1554,54 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
           this.emit({ kind: 'heal', from: u.id, to: a.id, amount, dealt });
         }
         return;
+      // Los de 4b (solo en el Campo, `NUEVOS`).
+      case 'golpe_brutal':
+      case 'disparo_apuntado':
+        if (to) this.hit(u, to, golpe, false);
+        return;
+      case 'cuchillo': {
+        const f = this.atras(u) ?? to;
+        if (f) this.hit(u, f, golpe, false);
+        return;
+      }
+      case 'desgarro':
+      case 'flecha_fuego':
+        if (!to) return;
+        this.hit(u, to, golpe, false);
+        if (alive(to)) to[id === 'desgarro' ? 'bleed' : 'burn'] = dot();
+        return;
+      case 'plaga':
+        for (const f of this.foesOf(u)) f.poison = dot();
+        return;
+      case 'escarcha':
+        if (!to) return;
+        this.hit(u, to, golpe, false);
+        if (alive(to)) {
+          stun(to);
+          to.frozen = true;
+        }
+        return;
+      case 'lanza_luz':
+        if (!to) return;
+        this.hit(u, to, golpe, false);
+        if (alive(to) && foeDef(to.foe)?.kin === 'muerto')
+          to.blind = Math.max(to.blind ?? 0, k.ciega ?? 0);
+        return;
+      case 'luz_sagrada':
+        for (const f of this.foesOf(u)) {
+          this.hit(u, f, golpe, false);
+          if (alive(f)) f.dazzle = Math.max(f.dazzle ?? 0, k.lasts ?? 0);
+        }
+        return;
+      case 'atadura':
+        if (to) stun(to);
+        return;
+      case 'grito':
+        if (to) {
+          to.marked = RESPUESTA.markFor;
+          this.emit({ kind: 'mark', from: u.id, to: to.id });
+        }
+        return;
       default:
         return;
     }
@@ -1443,6 +1614,11 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       to.counter = true;
       this.emit({ kind: 'miss', from: from.id, to: to.id, dodge: true });
       return;
+    }
+    // Congelado (la Escarcha): un crítico o un especial lo rompen.
+    if (to.frozen && (crit || this.enEspecial)) {
+      to.frozen = undefined;
+      to.stun = 0;
     }
     // Marcado (Tiro certero): recibe más.
     if (to.marked) raw *= 1 + RESPUESTA.mark;
@@ -1489,6 +1665,9 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       to.over = amount - dealt;
       to.intent = undefined;
       to.poison = undefined;
+      to.bleed = undefined;
+      to.burn = undefined;
+      if (to.aviso) this.pierde(to);
       to.counter = false;
       to.evade = 0;
       // Un héroe que cae: la IA de su clérigo lo levantará a veces (y tarde).

@@ -137,11 +137,17 @@ describe('las peleas con fichas (solo con Beta)', () => {
         expect(foe.intent!.warn).toBe(MOVES.carga.warn);
         const at = c.t;
         const n = c.events.length;
-        while (!c.result && !c.events.slice(n).some((x) => x.kind === 'unleash')) {
+        // (Si un héroe la para, no se suelta: a por la siguiente.)
+        const parada = () => c.events.slice(n).some((x) => x.kind === 'answer' && x.to === foe.id);
+        while (!c.result && !parada() && !c.events.slice(n).some((x) => x.kind === 'unleash')) {
           expect(foe.intent!.left).toBeLessThanOrEqual(MOVES.carga.warn);
           c.tick();
         }
         if (c.result) break;
+        if (parada()) {
+          seen--;
+          continue;
+        }
         expect(c.t - at).toBeCloseTo(MOVES.carga.warn * RITMO, 0);
         expect(foe.intent).toBeUndefined();
       }
