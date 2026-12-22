@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel Habilidades: tres propuestas</title>
+<meta name="claude:search" content="Tres propuestas de diseño para el panel «Habilidades» (árbol de habilidades por clase) de un juego de gremio en pixel art. Se tocan: se elige propuesta, héroe, móvil o escritorio y tema; debajo hay láminas de cada caso, los estados de un nodo y un cuestionario para copiar las respuestas.">
+<style>
+{{css}}
+* { box-sizing: border-box; }
+body { margin: 0; background: #262b44; color: #f7ecd0; font: 17px/1.45 'Alegreya Sans', sans-serif; overflow-x: clip; }
+.pg { max-width: 1240px; margin: 0 auto; padding: 0 16px; }
+.pg > * { min-width: 0; }
+h1, h2, .q-t { font-family: Cifras, 'Pixelify Sans', monospace; font-weight: 400; line-height: 1.05; margin: 0; }
+h1 { font-size: clamp(32px, 6vw, 48px); padding-top: 28px; }
+h2 { font-size: 30px; color: #feae34; }
+.intro { max-width: 68ch; margin: 10px 0 18px; }
+.mandos { position: sticky; top: 0; z-index: 50; background: #181425; padding: 8px 0; }
+.mandos .pg { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.gr { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+.gr button, .bt { min-height: 44px; padding: 4px 12px; border: 0; background: #3a4466; color: #f7ecd0; font: 400 16px/1.1 Cifras, 'Pixelify Sans', monospace; cursor: pointer; white-space: nowrap; }
+.gr button[aria-pressed='true'], .bt.si { background: #feae34; color: #181425; }
+:is(.gr button, .bt, textarea):focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+.escena { background: #181425; padding: 14px 0 26px; }
+.escena .pg { display: grid; justify-items: center; }
+.mov-t { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 40px; align-items: center; }
+#vivo { justify-self: center; }
+.nota { max-width: 60ch; justify-self: end; }
+.nota h2 { font-size: 36px; }
+.nota dl { margin: 14px 0 0; display: grid; gap: 10px; }
+.nota dt { font: 400 17px/1.1 Cifras, 'Pixelify Sans', monospace; color: #feae34; }
+.nota dd { margin: 2px 0 0; }
+.nota p { margin: 8px 0 0; }
+.escritorio .mov-t { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.escritorio .nota { justify-self: start; max-width: none; }
+.escritorio .nota dl { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px 28px; }
+section.bl { padding: 34px 0; }
+.lams { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 26px 20px; margin-top: 18px; }
+.lam { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.lam p { margin: 0; line-height: 1.25; flex: 1; }
+.lam.gr2 { grid-column: 1 / -1; }
+.ests { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 18px; margin-top: 18px; }
+.ests > div { padding: 14px; background: var(--fondo); color: var(--letra); font-variant-numeric: lining-nums; }
+.ests .r { display: grid; grid-template-columns: 58px 58px 1fr; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--raya); }
+.ests .r:first-child { border: 0; }
+.ests b { display: block; }
+.ests small { color: var(--suave); font-size: 15px; display: block; line-height: 1.25; }
+.pre { background: #f7ecd0; color: #3e2731; }
+.pre h2 { color: #733e39; }
+.pq { border-top: 2px solid #b86f50; padding: 16px 0; display: grid; gap: 8px; }
+.pq .q-t { font-size: 20px; }
+.pq p { margin: 0; max-width: 70ch; }
+.ops { display: flex; flex-wrap: wrap; gap: 4px; }
+.pre .bt { background: #ead4aa; color: #3e2731; }
+.pre .bt.si { background: #733e39; color: #fff; }
+textarea { width: 100%; min-height: 48px; font: 17px/1.3 'Alegreya Sans', sans-serif; padding: 10px; border: 2px solid #b86f50; background: #fff; color: #3e2731; }
+.pre #copia { background: #181425; color: #fff; }
+@media (max-width: 900px) { .mov-t { grid-template-columns: minmax(0, 1fr); gap: 20px; } .nota { justify-self: start; } #vivo { order: -1; } .mandos { position: static; } .mandos .pg { gap: 6px 8px; } .gr button { padding: 4px 9px; } }
+</style>
+</head>
+<body>
+<header class="pg">
+<h1>Panel Habilidades: tres propuestas</h1>
+<p class="intro">Se tocan de verdad: pon habilidades en sus ranuras, cambia de rama y toca lo bloqueado. Las tres usan los mismos datos, colores e iconos del juego. <b>Recomiendo la A</b>.</p>
+</header>
+<nav class="mandos" aria-label="Qué se ve"><div class="pg" id="mandos"></div></nav>
+<div class="escena" id="escena"><div class="pg"><div class="mov-t"><div class="nota" id="nota"></div><div id="vivo"></div></div></div></div>
+<section class="bl"><div class="pg"><h2 id="lt"></h2><div class="lams" id="lams"></div></div></section>
+<section class="bl" style="background:#181425"><div class="pg"><h2>Forma, color y estado no se mezclan</h2>
+<p class="intro">Igual en las tres propuestas. La <b>forma</b> dice el tipo: cuadrado, especial; escudo, reacción; redondo, maestría; rombo con +, mejora. La <b>barra</b> dice el color del juego. El <b>marco y el fondo</b> dicen el estado, sin usar color: lo que lleva se da la vuelta, claro sobre oscuro (y al revés en Madera).</p>
+<div class="ests" id="ests"></div></div></section>
+<section class="bl pre"><div class="pg"><h2>Qué te parece</h2><div id="pregs"></div><button class="bt" id="copia">Copiar respuestas</button></div></section>
+<script>
+{{js}}
+</script>
+</body>
+</html>
