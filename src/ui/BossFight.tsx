@@ -78,6 +78,40 @@ const ENTRADA = 2.6;
  * entra a un tercio del gesto, `gente.ts`).
  */
 const LAG = 0.4;
+/**
+ * Las flechas (4d) en su capa: lisas, a la resolución de la pantalla. La capa calca la caja del
+ * lienzo (su sitio, su tamaño y su zoom), así que un px de escena son `ancho de la capa / ancho del
+ * lienzo` px suyos. Sin flechas, se vacía una vez y no se toca más.
+ */
+function pintaFlechas(
+  c: HTMLCanvasElement,
+  capa: HTMLCanvasElement,
+  flechas: readonly [number, number, number, number, string, boolean][],
+): void {
+  if (!flechas.length && !capa.dataset.sucia) return;
+  const st = capa.style;
+  const caja = (v: string) => `${v}px`;
+  st.left = caja(String(c.offsetLeft));
+  st.top = caja(String(c.offsetTop));
+  st.width = caja(String(c.offsetWidth));
+  st.height = caja(String(c.offsetHeight));
+  st.transform = c.style.transform;
+  const dpr = window.devicePixelRatio || 1;
+  const w = Math.max(1, Math.round(c.offsetWidth * dpr));
+  const h = Math.max(1, Math.round(c.offsetHeight * dpr));
+  if (capa.width !== w || capa.height !== h) {
+    capa.width = w;
+    capa.height = h;
+  }
+  const g = capa.getContext('2d');
+  if (!g) return;
+  g.clearRect(0, 0, w, h);
+  const k = w / (c.width || 1);
+  for (const f of flechas) drawFlecha(g, k, ...f);
+  if (flechas.length) capa.dataset.sucia = '1';
+  else delete capa.dataset.sucia;
+}
+
 /** Píxeles de suelo por segundo al andar (`WALK_SPEED` del visor). */
 const PASO = 16;
 /**
@@ -218,6 +252,8 @@ function ultimoGolpe(events: readonly FightEvent[], id: string): string | undefi
 
 export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  /** La capa de las flechas (4d), a la resolución de la pantalla, encima del lienzo. */
+  const capa = useRef<HTMLCanvasElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   /** Las bandas negras de la cámara lenta del golpe final. */
   const franjas = useRef<HTMLDivElement>(null);
@@ -659,7 +695,7 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
           suelo: (b) => suelo(b, at),
         };
         v.draw(ctx, m, wall, { travel: Math.min(0, at) * PASO });
-        for (const f of flechas) drawFlecha(ctx, ...f);
+        if (capa.current) pintaFlechas(c, capa.current, flechas);
         if (palabra) drawWord(ctx, t('peleas.blanco.tapado'), palabra.x, palabra.y, palabra.color);
       }
       // Las barras, unas diez veces por segundo.
@@ -1139,6 +1175,7 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
             gesto.current = null;
           }}
         />
+        <canvas ref={capa} class="fight-flechas" aria-hidden="true" />
         {cartel && phase === 'fight' && (
           <div class="fight-cartel" role="status">
             <b>{foeName}</b>

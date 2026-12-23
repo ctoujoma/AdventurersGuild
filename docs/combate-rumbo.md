@@ -567,8 +567,9 @@ Por tramos, un PR cada uno, todo tras Beta:
   quien lo apagó a propósito). Con Auto, la pelea no tiene pausas de tutorial ni cámara lenta.
 - **4d-3, la flecha (hecho, 23 dic; pelea del jefe y Campo, con Beta):** al arrastrar desde un
   héroe (su carta o él en la escena, a partir de 8 px) sale una flecha de su color, **en arco y a
-  trazos como la maqueta** (sube sobre la recta, hasta 18 px; `FLECHA`), pintada encima de todo
-  (los aros, en el suelo), que sigue al
+  trazos como la maqueta** (sube sobre la recta, hasta 18 px; `FLECHA`), lisa (no al píxel: va
+  en su capa, `.fight-flechas`, a la resolución de la pantalla, calcando caja y zoom del lienzo),
+  con la punta en la dirección en que acaba el arco, encima de todo (los aros, en el suelo), que sigue al
   dedo y se engancha al enemigo más cercano (a 14 px de su caja), con un aro de su color; al
   soltar encima, ese es su blanco (orden `target`, que apaga Auto); en el vacío, nada. Tocarlo sin
   arrastrar lo elige o lo suelta (como antes). **La marca no se queda:** con el héroe elegido se ve

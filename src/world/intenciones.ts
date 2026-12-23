@@ -357,13 +357,19 @@ export function drawSummon(
 export const COLOR_HEROE: readonly string[] = [P.gold, P.cyan, P.coral, P.white, P.tan];
 export const colorHeroe = (i: number): string => COLOR_HEROE[Math.max(0, i) % COLOR_HEROE.length]!;
 
+/** El arco de la flecha: lo más que sube (px de escena) y qué parte de lo largo. */
+export const FLECHA = { alto: 18, curva: 0.3 };
+
 /**
- * La flecha de marcar blanco (4d, como la maqueta aprobada): un arco que sube sobre la recta del
- * héroe (`a`) a donde va (`b`), a trazos, con su borde oscuro y la punta. `fina`: la del tapado (sin
- * borde y con trazos cortos, al que pega mientras tanto).
+ * La flecha de marcar blanco (4d, como la maqueta aprobada): un arco liso que sube sobre la recta
+ * del héroe (`a`) a donde va (`b`), a trazos, con su borde oscuro y la punta en la dirección en
+ * que acaba el arco. Va en su capa, a la resolución de la pantalla (no al píxel de la escena): `k`,
+ * px de esa capa por px de escena; las coordenadas, de escena. `fina`: la del tapado (sin borde,
+ * más delgada y con trazos cortos, al que pega mientras tanto).
  */
 export function drawFlecha(
   ctx: CanvasRenderingContext2D,
+  k: number,
   ax: number,
   ay: number,
   bx: number,
@@ -373,57 +379,46 @@ export function drawFlecha(
 ): void {
   const len = Math.hypot(bx - ax, by - ay);
   if (len < 4) return;
-  // El arco: el punto de control, sobre el medio y por encima del más alto de los dos.
   const cx = (ax + bx) / 2;
   const cy = Math.min(ay, by) - Math.min(FLECHA.alto, len * FLECHA.curva);
-  const en = (t: number): [number, number] => {
-    const u = 1 - t;
-    return [u * u * ax + 2 * u * t * cx + t * t * bx, u * u * ay + 2 * u * t * cy + t * t * by];
+  // Hacia dónde acaba el arco (la tangente en `b`), para la punta.
+  const tl = Math.hypot(bx - cx, by - cy) || 1;
+  const ux = (bx - cx) / tl;
+  const uy = (by - cy) / tl;
+  const largo = fina ? 3 : 4.5;
+  const ancho = fina ? 2 : 3;
+  ctx.save();
+  ctx.scale(k, k);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const arco = () => {
+    ctx.beginPath();
+    ctx.moveTo(ax, ay);
+    ctx.quadraticCurveTo(cx, cy, bx - ux * largo * 0.6, by - uy * largo * 0.6);
   };
-  // Los puntos, a un píxel más o menos, y lo andado (para los trazos); sin pisar a ninguno.
-  const pts: [number, number, number][] = [];
-  const n = Math.ceil(len * 1.6) + 8;
-  let andado = 0;
-  let prev = en(0);
-  for (let i = 0; i <= n; i++) {
-    const p = en(i / n);
-    andado += Math.hypot(p[0] - prev[0], p[1] - prev[1]);
-    prev = p;
-    pts.push([p[0], p[1], andado]);
+  ctx.setLineDash(fina ? [1.6, 1.8] : [4, 2.4]);
+  if (!fina) {
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.6;
+    arco();
+    ctx.stroke();
   }
-  const total = andado;
-  const tramo = pts.filter(([, , d]) => d >= 3 && d <= total - 3);
-  if (!tramo.length) return;
-  const [on, off] = fina ? [2, 2] : [4, 2];
-  const lleno = (d: number) => (d - 3) % (on + off) < on;
-  // La punta: hacia donde va el final del arco.
-  const [ex, ey] = tramo[tramo.length - 1]!;
-  const [qx, qy] = tramo[Math.max(0, tramo.length - 4)]!;
-  const dl = Math.hypot(ex - qx, ey - qy) || 1;
-  const ux = (ex - qx) / dl;
-  const uy = (ey - qy) / dl;
-  const punta = (px: (x: number, y: number) => void, grosor: number) => {
-    for (let k = 0; k <= 4; k++)
-      for (let w = -k + grosor; w <= k - grosor; w++)
-        px(ex - ux * (4 - k) * 1.2 - uy * w * 0.9, ey - uy * (4 - k) * 1.2 + ux * w * 0.9);
-  };
-  const cuerpo = tramo.filter(([, , d]) => d <= total - 7);
-  if (!fina)
-    paint(ctx, INK, (px) => {
-      for (const [x, y, d] of cuerpo) {
-        if (!lleno(d)) continue;
-        px(x - 1, y);
-        px(x + 1, y);
-        px(x, y - 1);
-        px(x, y + 1);
-      }
-      punta(px, -1);
-    });
-  paint(ctx, color, (px) => {
-    for (const [x, y, d] of cuerpo) if (lleno(d)) px(x, y);
-    punta(px, 0);
-  });
+  ctx.strokeStyle = color;
+  ctx.lineWidth = fina ? 0.8 : 1.3;
+  arco();
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.moveTo(bx, by);
+  ctx.lineTo(bx - ux * largo - uy * ancho, by - uy * largo + ux * ancho);
+  ctx.lineTo(bx - ux * largo + uy * ancho, by - uy * largo - ux * ancho);
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+  if (!fina) {
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 0.7;
+    ctx.stroke();
+  }
+  ctx.restore();
 }
-
-/** El arco de la flecha: lo más que sube (px de escena) y qué parte de lo largo. */
-export const FLECHA = { alto: 18, curva: 0.3 };
