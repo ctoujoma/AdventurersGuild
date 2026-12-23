@@ -10,6 +10,8 @@ import { queuesShowing, tillReady, tillShows } from '../core/collect';
 import { itemIcon, potionIcon } from '../art/items';
 import { flyCoins } from './coinFlight';
 import { SHEETS, coverOf } from './cover';
+import { hideLoader } from './loader';
+import { useMapAhead } from './mapAhead';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useBackButton } from '../platform/back';
 import { Held } from './held';
@@ -748,6 +750,12 @@ export function App() {
     },
     targetAt: (x, y) => scene.current?.targetAtPage(x, y) ?? null,
   });
+  // La pantalla de carga la quita el logo; sin él (con #debug), al empezar.
+  useEffect(() => {
+    if (screen !== 'splash') hideLoader();
+  }, [screen]);
+  // El mapa se va dibujando mientras salen el logo y el título; ya jugando, más despacio.
+  useMapAhead(game, screen === 'game' ? 8 : 50);
   const draft = works.planning ? works.view : null;
   // Con un borrador guardado, la escena pinta su corte en un rato libre: al abrir obras ya está
   // hecho (pintarlo al tocar el martillo congelaba el móvil más de un segundo).

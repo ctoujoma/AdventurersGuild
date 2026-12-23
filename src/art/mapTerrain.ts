@@ -6,6 +6,7 @@
  */
 import { Rng } from '../core/rng';
 import { MAP_H, MAP_W, PLACE_INFO, TAVERN } from '../data/places';
+import { Paced } from './paced';
 
 export const W = MAP_W;
 export const H = MAP_H;
@@ -342,8 +343,6 @@ export interface Ruin {
   kind: string;
 }
 
-let cached: Terrain | null = null;
-
 const idx = (x: number, y: number) => y * W + x;
 export const inside = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H;
 
@@ -418,8 +417,11 @@ export function reliefAt(x: number, y: number): { v: number; range: number } {
   return { v, range };
 }
 
-export function terrain(): Terrain {
-  if (cached) return cached;
+/** La comarca, a ratos o de golpe (`terrain`). */
+export const terrainWork = new Paced(terrainSteps());
+export const terrain = (): Terrain => terrainWork.get();
+
+function* terrainSteps(): Generator<void, Terrain> {
   const h = new Float32Array(W * H);
   const range = new Uint8Array(W * H);
   const water = new Uint8Array(W * H);
@@ -435,7 +437,8 @@ export function terrain(): Terrain {
     [36, 58, 4],
     [14, 210, 3],
   ];
-  for (let y = 0; y < H; y++)
+  for (let y = 0; y < H; y++) {
+    yield;
     for (let x = 0; x < W; x++) {
       const edge =
         coastAt(y) + (fbm(x / 18, y / 18, 7) - 0.5) * 16 + (fbm(x / 5, y / 5, 9) - 0.5) * 3;
@@ -444,19 +447,24 @@ export function terrain(): Terrain {
         if (Math.hypot((x - ix) / 1.3, y - iy) < r + (fbm(x / 3, y / 3, 13) - 0.5) * 3) sea = false;
       if (sea) water[idx(x, y)] = SEA;
     }
+  }
   const shore = distField((i) => water[i] === SEA);
+  yield;
   const toLand = distField((i) => water[i] !== SEA);
 
   // La marisma.
-  for (let y = 0; y < H; y++)
+  for (let y = 0; y < H; y++) {
+    yield;
     for (let x = 0; x < W; x++) {
       if (water[idx(x, y)]) continue;
       const e = Math.hypot((x - 142) / 40, (y - 222) / 26) + (fbm(x / 10, y / 10, 21) - 0.5) * 0.6;
       if (e < 1) marsh[idx(x, y)] = 1;
     }
+  }
 
   // La altura: llanura ondulada, sierras con crestas, lomas sueltas.
-  for (let y = 0; y < H; y++)
+  for (let y = 0; y < H; y++) {
+    yield;
     for (let x = 0; x < W; x++) {
       const i = idx(x, y);
       const r = reliefAt(x, y);
@@ -467,6 +475,7 @@ export function terrain(): Terrain {
       if (marsh[i]) v = Math.min(v, 0.11 + 0.02 * fbm(x / 6, y / 6, 4));
       h[i] = water[i] === SEA ? 0 : v;
     }
+  }
 
   // Ríos (se ensanchan hacia el mar) y lagos.
   const disk = (x: number, y: number, r: number, kind: number) => {
@@ -497,11 +506,13 @@ export function terrain(): Terrain {
   lake(126, 249, 10, 5, BLACK);
   lake(148, 259, 9, 5.5, LAKE, 2.4);
   // Charcas de la marisma.
-  for (let y = 0; y < H; y++)
+  for (let y = 0; y < H; y++) {
+    yield;
     for (let x = 0; x < W; x++) {
       const i = idx(x, y);
       if (marsh[i] && !water[i] && fbm(x / 4, y / 3, 23) > 0.6) water[i] = POOL;
     }
+  }
 
   // Bosques.
   for (const g of GROVES)
@@ -511,7 +522,8 @@ export function terrain(): Terrain {
         const e = Math.hypot((x - g.x) / 1.35, y - g.y) / g.r + (fbm(x / 7, y / 7, 51) - 0.5) * 0.7;
         if (e < 1 && !water[idx(x, y)]) forest[idx(x, y)] = g.kind;
       }
-  for (let y = 0; y < H; y++)
+  for (let y = 0; y < H; y++) {
+    yield;
     for (let x = 0; x < W; x++) {
       const i = idx(x, y);
       if (water[i] || forest[i] || marsh[i]) continue;
@@ -521,6 +533,7 @@ export function terrain(): Terrain {
       else if (h[i]! < 0.3 && n > 0.7 && Math.hypot(x - TAVERN.x, y - TAVERN.y) > 14)
         forest[i] = BROAD;
     }
+  }
 
   // Las parcelas: una rejilla girada, de anchos desiguales.
   const crops: { kind: number; dir: number }[] = [];
@@ -555,7 +568,8 @@ export function terrain(): Terrain {
       along.push([x, y]);
     }),
   );
-  Object.values(PLACE_INFO).forEach((p, k) => {
+  for (const [k, p] of Object.values(PLACE_INFO).entries()) {
+    yield;
     // Del punto del camino más a mano, contando caro el agua que haya que vadear.
     const cost = (q: Pt) => {
       const e = Math.hypot(p.x - q[0], p.y - q[1]);
@@ -575,11 +589,11 @@ export function terrain(): Terrain {
       if (e < c) [best, c] = [q, e];
     }
     const d = Math.hypot(p.x - best[0], p.y - best[1]);
-    if (d < 5) return;
+    if (d < 5) continue;
     trace([best, [p.x, p.y]], Math.min(3, d / 8), 120 + k, (x, y) => {
       if (inside(x, y) && !road[idx(x, y)]) road[idx(x, y)] = SENDA;
     });
-  });
+  }
 
   // Las casas: aldeas en los pueblos, junto a la taberna y algún caserío.
   const houses: House[] = [];
@@ -609,7 +623,7 @@ export function terrain(): Terrain {
   for (let i = 0; i < W * H; i++)
     depth[i] = Math.min(255, Math.round(water[i] === SEA ? toLand[i]! : shore[i]!));
 
-  cached = {
+  return {
     x0: 0,
     y0: 0,
     W,
@@ -627,7 +641,6 @@ export function terrain(): Terrain {
     houses,
     crop: (id) => crops[id] ?? { kind: 0, dir: 0 },
   };
-  return cached;
 }
 
 /** La luz de una ladera (0 sombra – 1 luz), con el sol al noroeste. */

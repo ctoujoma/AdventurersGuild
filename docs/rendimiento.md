@@ -16,13 +16,19 @@ Los probadores con 20 héroes o más esperaban más de 10 segundos en el móvil 
 - **Las luces**: cada píxel miraba todos los focos a la vista (unos 100). Ahora hay una rejilla y cada
   píxel mira solo los que le llegan (`world/rooms/lightGrid.ts`). La imagen es la misma.
 - **El mapa, la primera vez**: menos cuentas por píxel (`art/mapTerrain.ts`, `art/mapColor.ts`), con
-  el mismo dibujo.
+  el mismo dibujo, y se adelanta a ratos mientras salen el logo y el título (`ui/mapAhead.ts`,
+  `art/paced.ts`). Si se abre antes de acabar, se hace lo que falte. La niebla se guarda entre una
+  vez y la siguiente.
+- **El arranque**: montar la escena tenía el móvil entre 12 y 16 segundos en negro. Ahora sale
+  enseguida una pantalla de carga (en `index.html`; la quita `ui/loader.ts`), y pintar los búferes
+  (`PixelBuffer.rect`) cuesta menos: unos 4 segundos menos hasta el logo.
 
 **Si se toca `estimate` o `canSend`, hay que tocar también `partyScorer`** (el test avisa).
 
 ## Lo que queda
 
-- El mapa sigue tardando la primera vez que se abre en cada sesión: se dibuja entero de golpe.
+- **El arranque sigue siendo largo** (14 s con ×6): se pintan de golpe el cielo y los montes de fondo,
+  el terreno, la fachada y todas las salas. Se puede repartir o guardar ya pintado.
 - En cada fotograma se sube a la gráfica la lámina de delante (chispas, humo, barras): un tercio de lo
   que gasta el procesador en la escena.
 - Con un panel abierto, la escena de detrás se sigue pintando a todo ritmo. Bajarla a la mitad daría
