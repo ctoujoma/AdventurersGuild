@@ -121,5 +121,16 @@ tenga su arte.
 6. **El patio** de 2 huecos y, sin anexo, el camino hasta El Roble.
 7. **Vida**: el cronista, el héroe que medita, pájaros, luces de noche.
 
+### Extra: el terreno sin anexo (pedido por el usuario, 23 dic)
+
+Sin anexo, entre la casa y El Roble quedan **13 huecos** de terreno (paso `terreno` en
+`RoomsLayout.pasos`), y hoy es hierba lisa: se ve muy largo y vacío. Que se lea como **los solares
+sin comprar** de camino a una ruina: un camino pisado de tierra de la casa a El Roble (por donde
+cruza la gente, hacia `WALK_Z`), y a los lados cosas de solar en venta: mojones o estacas con
+cuerda marcando las parcelas, algún cartel de «se vende», maleza alta, piedras, un tocón, un muro
+bajo caído cerca de la ruina. Al comprar el anexo, los huecos del anexo y del jardín dejan de ser
+terreno (el paso se parte en jardín y patio): el camino y los mojones tienen que salir de
+`pasos`, no de huecos fijos. En la captura de inicio (`NIVELES=i ANCHO=3000`) se ve entero.
+
 Comprueba antes de subir: `npm run lint && npm run format:check && npm run typecheck && npm test &&
 npm run build`. Hojas de cada paso en `capturas/roble/`; apunta lo hecho en `plan-arte.md`.
