@@ -534,6 +534,14 @@ Por tramos, un PR cada uno, todo tras Beta:
      nuevo) y avisar al agente de la sala de estas funciones (mensaje al usuario para pasarle).
   6. Pruebas (umbral, alcanzado que no baja, migración, maestría en `limpiaKit`), textos es/en, y
      un PR (preguntar novedades: probablemente no, sin sala no se nota).
+  **Hecho (23 dic):** `alcanzado` en `ArbolState` (se apunta en `reduce` tras cada acción que
+  cambia algo, en `newGame` y al cargar); `llegado`, `vista`, `investigado`, `investigable`,
+  `investiga(st, id)` y `alcanza(st, héroes)` en `core/arboles.ts`; estado `oculto` en la ficha («?»
+  «Sin descubrir», con candado, en «Falta nivel» y en el árbol; texto «Ningún héroe de esta clase ha
+  llegado aún al nivel N»); `Pieza` `maestria` (sin nodos) y `maestria?` en `Kit`/`KitPelea`, que
+  `kitDe` y `limpiaKit` solo guardan si es un nodo de maestría que puede llevar. Pruebas en
+  `core/arbolSala.test.ts`. Las pastillas de color de cada rama siguen enseñando todos sus colores
+  (son la seña de la rama, no de cada nodo).
 
 ## Pendientes fuera de R1–R4 (no perder)
 

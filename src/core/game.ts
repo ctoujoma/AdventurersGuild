@@ -161,6 +161,7 @@ import {
 } from './model';
 import { MORALE_LOW, MORALE_QUIT } from './party';
 import { limpiaKit, type Kit } from './clases';
+import { alcanza } from './arboles';
 import { outcomeMsg, resolveMission } from './resolve';
 import {
   applyPlan,
@@ -646,6 +647,7 @@ export function newGame(seed: string, opts: { tutorial?: boolean } = {}): GameSt
   s.keepsake = true;
   checkGoals(s, rng, []);
   s.rng = rng.save();
+  s.arbol = alcanza(s.arbol, s.heroes);
   return s;
 }
 
@@ -674,7 +676,9 @@ function quest(s: GameState, rng: Rng): Quest {
 // ---------- Acciones ----------
 
 export function reduce(state: GameState, action: Action): GameState {
-  const next = reduceAction(state, action);
+  const hecho = reduceAction(state, action);
+  // Una acción rechazada devuelve el mismo estado, sin tocar.
+  const next = hecho === state ? state : conAlcanzado(hecho);
   if (next === state || !tutorialOn(next)) return next;
   // Tutorial: lo hecho cuenta para el paso en curso, y se pasa al siguiente si toca.
   const t = structuredClone(next);
@@ -688,6 +692,15 @@ export function reduce(state: GameState, action: Action): GameState {
       ...msgs.map((m) => ({ t: m, k: 'good' as const })),
     ];
   return t;
+}
+
+/**
+ * El árbol (4d-1b): el nivel más alto de cada clase en el gremio sube al contratar o al subir de
+ * nivel, y no baja. En un solo sitio para no perder ninguna vía de entrada de héroes.
+ */
+function conAlcanzado(s: GameState): GameState {
+  const arbol = alcanza(s.arbol, s.heroes);
+  return arbol === s.arbol ? s : { ...s, arbol };
 }
 
 function reduceAction(state: GameState, action: Action): GameState {

@@ -24,8 +24,10 @@ import {
   SEGUNDO_ESPECIAL,
   falta,
   puede,
-  ramasDe,
+  llegado,
   visible,
+  ramasDe,
+  vista,
   type ArbolState,
   type Nodo,
   type RamaId,
@@ -88,6 +90,7 @@ export function iconoNodo(n: Nodo): IconId | null {
       return iconDe(n.de);
     case 'pasiva':
       return PASIVA_ICON[n.pasiva];
+    case 'maestria':
     case 'pronto':
       return null;
   }
@@ -107,6 +110,8 @@ export function nombreNodo(n: Nodo): string {
       return t(`peleas.respuestas.${n.respuesta}.nombre`);
     case 'mejora':
       return t('ficha.habilidades.mejora', { nombre: nombreDe(n.de) });
+    case 'maestria':
+      return t('ficha.habilidades.ranura.a');
     case 'pronto':
       return t('ficha.habilidades.tipo.pronto');
   }
@@ -122,20 +127,43 @@ function textoNodo(n: Nodo): string {
       return t(`peleas.respuestas.${n.respuesta}.texto`);
     case 'mejora':
       return t('ficha.habilidades.mejora_texto', { nombre: nombreDe(n.de) });
+    case 'maestria':
+      return t('ficha.habilidades.maestria_nada');
     case 'pronto':
       return t('ficha.habilidades.pronto_texto');
   }
 }
 
-/** Cómo está un nodo para este héroe. */
-export type Estado = 'lleva' | 'abierto' | 'rama' | 'inv' | 'nivel' | 'secreto' | 'pronto';
+/**
+ * Cómo está un nodo para este héroe. `oculto`: nadie de la clase ha llegado a su nivel (el gremio
+ * no lo ve); `nivel`: el gremio lo ve, pero este héroe aún no tiene el nivel.
+ */
+export type Estado =
+  'lleva' | 'abierto' | 'rama' | 'inv' | 'nivel' | 'oculto' | 'secreto' | 'pronto';
+
+/** Si sale «?» (sin nombre): secreto sin pergamino o sin descubrir. */
+export const tapado = (e: Estado | 'hueco') => e === 'secreto' || e === 'oculto';
+
+/** El nombre y el texto, con el «?» si está tapado. */
+function nomTapado(n: Nodo, e: Estado): string {
+  if (e === 'secreto') return t('ficha.habilidades.secreto');
+  if (e === 'oculto') return t('ficha.habilidades.oculto');
+  return nombreNodo(n);
+}
+function txTapado(n: Nodo, e: Estado): string {
+  if (e === 'secreto') return t('ficha.habilidades.secreto_texto');
+  if (e === 'oculto') return t('ficha.habilidades.oculto_texto', { n: n.nivel });
+  return textoNodo(n);
+}
 
 export function estadoDe(n: Nodo, h: Hero, k: KitPelea, st?: ArbolState): Estado {
   if (n.k === 'pronto') return 'pronto';
   if (n.k === 'pasiva') return 'lleva';
+  if (!llegado(n, st) && h.lvl < n.nivel) return 'oculto';
   if (!visible(n, st)) return 'secreto';
   if (n.k === 'especial' && (n.ataque === k.ataque || n.ataque === k.ataque2)) return 'lleva';
   if (n.k === 'reaccion' && n.respuesta === k.respuesta) return 'lleva';
+  if (n.k === 'maestria' && n.id === k.maestria) return 'lleva';
   if (n.rama && k.rama && n.rama !== k.rama) return 'rama';
   const q = { cls: h.cls, lvl: h.lvl, rama: k.rama };
   if (puede(n, q, st)) return n.k === 'mejora' ? 'lleva' : 'abierto';
@@ -145,16 +173,18 @@ export function estadoDe(n: Nodo, h: Hero, k: KitPelea, st?: ArbolState): Estado
   return 'rama';
 }
 
-const FORMAS: Record<Nodo['k'], 'E' | 'R' | 'M' | 'P'> = {
+const FORMAS: Record<Nodo['k'], 'E' | 'R' | 'M' | 'P' | 'A'> = {
   especial: 'E',
   reaccion: 'R',
   mejora: 'M',
   pasiva: 'P',
+  maestria: 'A',
   pronto: 'E',
 };
 const MARCA: Partial<Record<Estado, IconId>> = {
   inv: 'matraz',
   nivel: 'candado',
+  oculto: 'candado',
   lleva: 'hecho',
   secreto: 'rollo',
 };
@@ -173,11 +203,11 @@ export function Ficha({
   /** Una ranura vacía: su forma y lo que pinta dentro. */
   hueco?: { forma: 'E' | 'R' | 'A'; icono?: IconId };
 }) {
-  const forma = hueco ? hueco.forma : e === 'secreto' ? 'S' : FORMAS[n!.k];
+  const forma = hueco ? hueco.forma : tapado(e) ? 'S' : FORMAS[n!.k];
   const c = n ? hex(tonoDe(n)) : hex('gris');
-  const ic = hueco ? hueco.icono : e === 'secreto' ? 'duda' : n && iconoNodo(n);
+  const ic = hueco ? hueco.icono : tapado(e) ? 'duda' : n && iconoNodo(n);
   const marca = e === 'hueco' ? undefined : MARCA[e];
-  const tenue = !!hueco || e === 'secreto';
+  const tenue = !!hueco || tapado(e);
   return (
     <span class={`hf hf-${forma} he-${e}`} style={{ '--c': c }}>
       <span class="hf-pl">
@@ -422,7 +452,7 @@ export function HeroHabilidades({
     const e = est(n);
     const r = ranuraDe(n, k);
     const c = tonoDe(n);
-    const secreto = e === 'secreto';
+    const secreto = tapado(e);
     const f = falta(n, { cls: h.cls, lvl: h.lvl, rama: k.rama }, arbol);
     const mej =
       n.k === 'especial' || n.k === 'reaccion'
@@ -464,7 +494,7 @@ export function HeroHabilidades({
           </button>
         );
     }
-    if (!enArbol && (e === 'inv' || e === 'secreto'))
+    if (!enArbol && (e === 'inv' || tapado(e)))
       bot = (
         <button type="button" class="hab-b-liso" onClick={() => setArb({ sel: n.id })}>
           {t('ficha.habilidades.ver_en_arbol')}
@@ -475,11 +505,11 @@ export function HeroHabilidades({
         <div class="hab-det-c">
           <Ficha n={n} e={e} sola />
           <div>
-            <h4>{secreto ? t('ficha.habilidades.secreto') : nombreNodo(n)}</h4>
+            <h4>{nomTapado(n, e)}</h4>
             <p class="hab-tipo">
               {c !== 'gris' && !secreto && <i class="hab-cuad" style={{ background: hex(c) }} />}
               {secreto
-                ? t('ficha.habilidades.tipo.secreto')
+                ? t(`ficha.habilidades.tipo.${e === 'oculto' ? 'oculto' : 'secreto'}`)
                 : c !== 'gris'
                   ? t('ficha.habilidades.tipo_color', {
                       tipo: t(`ficha.habilidades.tipo.${n.k}`),
@@ -489,7 +519,7 @@ export function HeroHabilidades({
             </p>
           </div>
         </div>
-        <p class="hab-tx">{secreto ? t('ficha.habilidades.secreto_texto') : textoNodo(n)}</p>
+        <p class="hab-tx">{txTapado(n, e)}</p>
         {recarga !== null && !secreto && (
           <p class="hab-datos">
             <span>
@@ -557,7 +587,7 @@ export function HeroHabilidades({
         </div>
       );
     if (!mira || mira === k.rama) return null;
-    const ns = todos.filter((n) => n.rama === mira && visible(n, arbol));
+    const ns = todos.filter((n) => n.rama === mira && vista(n, arbol));
     const suya = k.rama && nomRama(k.rama);
     const deja = [enRanura('e1', k, todos), enRanura('e2', k, todos), enRanura('r', k, todos)]
       .filter((n): n is Nodo => !!n?.rama && n.rama === k.rama)
@@ -629,12 +659,13 @@ export function HeroHabilidades({
   const fila = (n: Nodo) => {
     const e = est(n);
     const on = ranuraDe(n, k);
-    const secreto = e === 'secreto';
-    const pide = secreto
-      ? t('ficha.habilidades.pergamino')
-      : e === 'nivel'
-        ? t('ficha.habilidades.nv', { n: n.nivel })
-        : '';
+    const secreto = tapado(e);
+    const pide =
+      e === 'secreto'
+        ? t('ficha.habilidades.pergamino')
+        : e === 'nivel' || e === 'oculto'
+          ? t('ficha.habilidades.nv', { n: n.nivel })
+          : '';
     const recarga = recargaDe(n);
     return (
       <div
@@ -644,8 +675,8 @@ export function HeroHabilidades({
         <button type="button" aria-expanded={sel === n.id} onClick={() => tocaFila(n)}>
           <Ficha n={n} e={e} />
           <span class="hab-fi-t">
-            <b>{secreto ? t('ficha.habilidades.secreto') : nombreNodo(n)}</b>
-            <small>{secreto ? t('ficha.habilidades.secreto_texto') : textoNodo(n)}</small>
+            <b>{nomTapado(n, e)}</b>
+            <small>{txTapado(n, e)}</small>
           </span>
           <span class="hab-fi-d">
             {on ? (
@@ -679,11 +710,11 @@ export function HeroHabilidades({
     let xs = kind ? de.filter((n) => n.k === kind) : [];
     const tira = kind
       ? TONOS.map((c) => {
-          const ys = xs.filter((n) => tonoDe(n) === c && est(n) !== 'secreto');
+          const ys = xs.filter((n) => tonoDe(n) === c && !tapado(est(n)));
           return { c, n: ys.length, ab: ys.some((n) => ['lleva', 'abierto'].includes(est(n))) };
         })
       : null;
-    if (color) xs = xs.filter((n) => tonoDe(n) === color);
+    if (color) xs = xs.filter((n) => tonoDe(n) === color && !tapado(est(n)));
     const visibles = xs.filter((n) => est(n) !== 'secreto');
     const sec = kind && !color ? xs.filter((n) => est(n) === 'secreto') : [];
     const grupo = (tit: string, es: Estado[], sub?: string) => {
@@ -785,7 +816,7 @@ export function HeroHabilidades({
                   ['inv'],
                   t('ficha.habilidades.grupo.investigar_sub'),
                 )}
-                {grupo(t('ficha.habilidades.grupo.nivel'), ['nivel'])}
+                {grupo(t('ficha.habilidades.grupo.nivel'), ['nivel', 'oculto'])}
                 {sec.length > 0 && (
                   <>
                     <h5>
@@ -814,7 +845,7 @@ export function HeroHabilidades({
                     onClick={() => setSel(sel === n.id ? null : n.id)}
                   >
                     <Ficha n={n} e={e} />
-                    <span>{nombreNodo(n)}</span>
+                    <span>{nomTapado(n, e)}</span>
                   </button>
                 );
               })}
@@ -833,7 +864,7 @@ export function HeroHabilidades({
     const niveles = [...new Set(ns.map((n) => n.nivel))].sort((a, b) => a - b);
     const nodoA = (n: Nodo) => {
       const e = est(n);
-      const nom = e === 'secreto' ? t('ficha.habilidades.secreto') : nombreNodo(n);
+      const nom = nomTapado(n, e);
       return (
         <button
           key={n.id}

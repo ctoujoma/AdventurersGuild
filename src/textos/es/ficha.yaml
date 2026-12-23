@@ -367,6 +367,8 @@ habilidades:
   seg: "{n} s"
   secreto: "Habilidad secreta"
   secreto_texto: "Nadie en el gremio sabe qué es. Un pergamino lo descubre: búscalo en expediciones, historias y encargos."
+  oculto: "Sin descubrir"
+  oculto_texto: "Ningún héroe de esta clase ha llegado aún al nivel {n}. Cuando llegue uno, se descubrirá."
   pronto_texto: "Aquí irá una habilidad que aún no existe."
   mejora: "{nombre} +"
   mejora_texto: "{nombre} hace un 25 % más y recarga 1 s antes. Se tiene siempre: no ocupa ranura."
@@ -376,6 +378,8 @@ habilidades:
     mejora: "Mejora"
     pasiva: "Pasiva"
     secreto: "Secreto"
+    oculto: "Sin descubrir"
+    maestria: "Maestría"
     pronto: "Próximamente"
   tipo_color: "{tipo} · {color}"
   color:
