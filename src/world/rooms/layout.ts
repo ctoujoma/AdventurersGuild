@@ -4,7 +4,7 @@
  * dibujan lo que diga este fichero.
  */
 import type { RoomType } from '../../data/rooms';
-import { GARDEN_W, MAX_DOWN, MAX_UP, WING_COL } from '../../core/balance';
+import { GARDEN_W, MAX_DOWN, MAX_UP, WING_COL, WING_MAX } from '../../core/balance';
 import type { Building, Room } from '../../core/model';
 import { isShaft, landing, shafts, spanOf } from '../../core/rooms';
 import { GROUND } from '../geometry';
@@ -32,6 +32,15 @@ export const PATIO_W = 200;
  */
 export const YARD_D = 220;
 const RIGHT = 120;
+/**
+ * El Roble (la sala del árbol, ver `roble/`): un edificio aparte de tres huecos, a la derecha del
+ * todo, pasados el anexo más ancho posible y un patio de dos huecos. No está en la cuadrícula.
+ */
+export const ROBLE_GAP = 2;
+export const ROBLE_W = 3;
+export const ROBLE_COL = WING_COL + WING_MAX + ROBLE_GAP;
+/** Lo que se ve de terreno pasado El Roble. */
+const ROBLE_RIGHT = 150;
 /** Cielo que se deja por encima del tejado o de la torre. */
 const SKY = 120;
 /** Lo más alto que puede subir un tejado y lo que asoma la torre por encima de su sala. */
@@ -72,6 +81,10 @@ export interface RoomsLayout {
    * fuera de un muro a la del otro y a la altura de la planta baja. Por él se anda (planta 0).
    */
   garden: Rect | null;
+  /** El Roble (solo con Beta): de la cara de fuera de un muro a la del otro, a sus tres plantas. */
+  roble: Rect | null;
+  /** Hasta dónde llega el mundo por la derecha (con El Roble, mucho más que el corte, `x1`). */
+  far: number;
 }
 
 /** Una columna de escalera: dónde va, sus tramos, sus rellanos y sus pasillos. */
@@ -149,7 +162,14 @@ function shaftOf(b: Building, at: number): Shaft {
   return { at, x: stairX(b, at), flights, floors, halls };
 }
 
-export function roomsLayout(b: Building): RoomsLayout {
+/** Dónde cae El Roble: siempre pasado el último hueco posible del anexo y el patio. */
+export function robleRect(b: Building): Rect {
+  const y = floorTop(2);
+  return { x: colX(b, ROBLE_COL) - WALL, y, w: ROBLE_W * CELL_W + 2 * WALL, h: GROUND - y };
+}
+
+/** `roble`: si se ve El Roble. */
+export function roomsLayout(b: Building, roble = false): RoomsLayout {
   const plain = b.rooms.filter((r) => r.type !== 'torre');
   const top = Math.max(0, ...plain.map((r) => r.floor + r.h - 1));
   const deepest = Math.min(0, ...b.dug.map((k) => Number(k.split(',')[1])));
@@ -158,11 +178,13 @@ export function roomsLayout(b: Building): RoomsLayout {
   const sky = tower ? floorTop(tower.floor) - TOWER_H : floorTop(top) - SLAB - ROOF_H;
   // Una planta de roca por debajo de lo excavado (para ver dónde se puede seguir cavando).
   const bottom = Math.max(deepest - 1, -MAX_DOWN);
+  const tree = roble ? robleRect(b) : null;
   return {
     b,
     x0: -PATIO_W - 40,
     x1: right + RIGHT,
-    y0: Math.min(0, sky - SKY),
+    // (Con El Roble, sitio para su copa.)
+    y0: Math.min(0, sky - SKY, tree ? tree.y - 230 : 0),
     // Debajo, sitio para que la barra de abajo no tape la última planta.
     y1: floorY(bottom) + SLAB + 90,
     left: 0,
@@ -173,6 +195,8 @@ export function roomsLayout(b: Building): RoomsLayout {
     stairs: shafts(b).map((at) => shaftOf(b, at)),
     patio: { x: -PATIO_W, y: floorTop(0), w: PATIO_W, h: ROOM_H },
     garden: gardenRect(b),
+    roble: tree,
+    far: tree ? tree.x + tree.w + ROBLE_RIGHT : right + RIGHT,
   };
 }
 
@@ -216,6 +240,7 @@ export function focusPoint(L: RoomsLayout, name: string): Point | null {
   if (byId) return centerOf(byId.rect);
   const kind = LEGACY[name] ?? name;
   if (kind === 'patio') return centerOf(L.patio);
+  if (name === 'roble') return L.roble ? centerOf(L.roble) : null;
   if (name === 'jardin') return L.garden ? centerOf(L.garden) : null;
   // El anexo: la mitad de su planta baja (sin anexo, no hay).
   if (name === 'anexo' && L.b.wing) {
