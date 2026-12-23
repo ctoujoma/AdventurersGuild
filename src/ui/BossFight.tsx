@@ -509,10 +509,13 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
     /** Hasta cuándo sale la palabra «tapado» (la primera vez de la pelea), y dónde va. */
     let tapadoHasta = -1;
     let palabra: { x: number; y: number; color: string } | null = null;
+    /** Las flechas (4d): se pintan encima de todo, como en la maqueta (los aros, en el suelo). */
+    let flechas: [number, number, number, number, string, boolean][] = [];
     let fi: FoeIntent[] = [];
     const suelo = (b: PixelBuffer, at: number) => {
       plan = null;
       palabra = null;
+      flechas = [];
       if (!combat?.choices || reported || at < 0) return;
       const heroes = combat
         .heroes()
@@ -537,8 +540,8 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
           drawAro(g, me.x, me.feet, 7, col, false);
           if (to) {
             drawAro(g, to.x, to.feet, Math.max(8, to.half + 3), col, false);
-            drawFlecha(g, me.x, me.feet, to.x, to.feet, col);
-          } else drawFlecha(g, me.x, me.feet, ap.x, ap.y, col);
+            flechas.push([me.x, me.feet, to.x, to.feet, col, false]);
+          } else flechas.push([me.x, me.feet, ap.x, ap.y, col, false]);
         }
       }
       const who = ap ? null : ctl.current.chosen;
@@ -552,11 +555,11 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
         const bl = ch.blanco ? bodyOf(ch.blanco.id) : null;
         if (me && bl && ch.blanco) {
           drawAro(g, bl.x, bl.feet, Math.max(8, bl.half + 3), col, ch.blanco.tapado);
-          if (!ch.blanco.tapado) drawFlecha(g, me.x, me.feet, bl.x, bl.feet, col);
+          if (!ch.blanco.tapado) flechas.push([me.x, me.feet, bl.x, bl.feet, col, false]);
           else {
             const pega = ultimoGolpe(combat.events, who);
             const pb = pega && pega !== ch.blanco.id ? bodyOf(pega) : null;
-            if (pb) drawFlecha(g, me.x, me.feet, pb.x, pb.feet, col, true);
+            if (pb) flechas.push([me.x, me.feet, pb.x, pb.feet, col, true]);
             if (tapadoHasta < 0) tapadoHasta = at + TAPADO_S;
             // Bajo su aro (encima, los grandes se salen del cuadro).
             const ry = Math.max(2, Math.round(Math.max(8, bl.half + 3) * 0.34));
@@ -656,6 +659,7 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
           suelo: (b) => suelo(b, at),
         };
         v.draw(ctx, m, wall, { travel: Math.min(0, at) * PASO });
+        for (const f of flechas) drawFlecha(ctx, ...f);
         if (palabra) drawWord(ctx, t('peleas.blanco.tapado'), palabra.x, palabra.y, palabra.color);
       }
       // Las barras, unas diez veces por segundo.
