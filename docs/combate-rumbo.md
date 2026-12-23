@@ -562,6 +562,9 @@ Por tramos, un PR cada uno, todo tras Beta:
   jefe y el asalto mandan `auto` al empezar si está apagado y al tocar el interruptor, y lo apagan
   en los ajustes al tocar un botón. Textos `peleas.auto.texto` y `pantallas…peleas_auto`. Peleas
   de referencia v2 grabadas de nuevo (las de órdenes, ya sin IA tras la primera).
+  **«Auto» encendido de serie (usuario, 23 dic):** `DEFAULT_SETTINGS.auto` a `true` y `AUTO_V`
+  (como `MOOD_LIGHT_V`): se enciende una vez a todos los que lo tenían guardado (no se distingue a
+  quien lo apagó a propósito). Con Auto, la pelea no tiene pausas de tutorial ni cámara lenta.
 
 ## Pendientes fuera de R1–R4 (no perder)
 
