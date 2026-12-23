@@ -3,6 +3,7 @@
  * El núcleo no conoce el DOM ni el arte; el aspecto de cada héroe sale de su `seed`.
  */
 import type { ArbolState } from './arboles';
+import type { RobleState } from './roble';
 import type { IncidentKind } from '../data/incidents';
 import type { BossKind } from '../data/bosses';
 import type {
@@ -1075,6 +1076,8 @@ export interface GameState {
    * sala del árbol; sin él, cada héroe lleva solo el nodo inicial de su clase.
    */
   arbol?: ArbolState;
+  /** El Roble, la sala que investiga el árbol (`core/roble.ts`); sin él, en ruinas y sin cola. */
+  roble?: RobleState;
   day: number;
   gold: number;
   rep: number;

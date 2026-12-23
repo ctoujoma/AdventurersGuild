@@ -1,3 +1,4 @@
+import type { RobleScene } from '../core/roble';
 import type { Material } from '../core/materials';
 import type { HeroLook, HeroMarks } from '../art/heroes/look';
 import type { Building, Duel, IncidentEnd, ItemIcon, Rarity, Sex, TrophyIcon } from '../core/model';
@@ -103,6 +104,11 @@ export interface SceneModel {
   look?: FacadeLook;
   /** El jardín de entre el edificio y el anexo (si lo hay: `building.wing`). */
   garden?: GardenLook;
+  /**
+   * El Roble, la sala del árbol (solo con Beta; ver `docs/encargos/arte-roble.md`): su nivel (0, en
+   * ruinas), los orbes por clase, el último investigado y quién trabaja. Sin él, no se pinta.
+   */
+  roble?: RobleScene;
   /** Tema de color de las telas de cada sala (por id). */
   tints?: Record<string, TintId>;
   visitors?: SceneVisitors;

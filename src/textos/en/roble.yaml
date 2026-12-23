@@ -1,0 +1,16 @@
+# The Old Oak, the room that researches the skill tree (core/roble.ts).
+
+nombre: "The Old Oak"
+error:
+  beta: "The Old Oak is only in Beta."
+  tope: "The Old Oak is fully restored."
+  deuda: "Pay off the debt first."
+  rango: "Level {nivel} of the Old Oak needs the {rango} rank."
+  ruina: "The Old Oak lies in ruins: restore it to research."
+  no_se_puede: "That can't be researched right now."
+  ya_en_cola: "It's already in the queue."
+  planta: "Needs the Old Oak at level {nivel}."
+  cola_llena: "The queue is full."
+  materiales: "Not enough materials."
+aviso:
+  hecho: "The Old Oak has unravelled {habilidad} ({clase, minus}): anyone at level {nivel} can now take it."

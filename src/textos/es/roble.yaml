@@ -1,0 +1,16 @@
+# El Roble, la sala que investiga el árbol de habilidades (core/roble.ts).
+
+nombre: "El Roble"
+error:
+  beta: "El Roble solo está con Beta."
+  tope: "El Roble ya está arreglado del todo."
+  deuda: "Antes hay que pagar la deuda."
+  rango: "El nivel {nivel} de El Roble pide el rango {rango}."
+  ruina: "El Roble está en ruinas: arréglalo para investigar."
+  no_se_puede: "Eso no se puede investigar ahora."
+  ya_en_cola: "Ya está en la cola."
+  planta: "Pide El Roble a nivel {nivel}."
+  cola_llena: "La cola está llena."
+  materiales: "Faltan materiales."
+aviso:
+  hecho: "El Roble ha descifrado {habilidad} ({clase, minus}): ya la puede llevar quien tenga nivel {nivel}."

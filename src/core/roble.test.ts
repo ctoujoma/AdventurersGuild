@@ -1,0 +1,148 @@
+/** El Roble: arreglarlo, la cola, el precio por umbral, el ritmo del cronista y las noticias. */
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { DAY_SECONDS, ROBLE_COST, RANKS } from './balance';
+import { endDay, newGame, reduce } from './game';
+import type { GameState } from './model';
+import { setBeta } from './motor/beta';
+import {
+  plantaDe,
+  porQueNo,
+  precioDe,
+  quedan,
+  ritmo,
+  robleDe,
+  robleScene,
+  stepRoble,
+} from './roble';
+import { tx } from '../textos';
+
+/** Partida con la deuda pagada, rango de oro, mucho oro, guerreros de nivel 12 y El Roble a `nivel`. */
+function partida(nivel = 1, cronista = true): GameState {
+  const s = newGame('roble');
+  s.mode = 'libre';
+  s.rep = RANKS[3]!.at;
+  s.gold = 20000;
+  s.mats = { ...s.mats, hierbas: 20, cristal: 10 };
+  s.arbol = { investigado: {}, pergaminos: [], alcanzado: { guerrero: 12 } };
+  s.roble = {
+    nivel,
+    cola: [],
+    hecho: 0,
+    at: 0,
+    ...(cronista ? { cronista: { name: 'Rosendo', sex: 'm' as const, seed: 'c', skill: 4 } } : {}),
+  };
+  return s;
+}
+
+beforeEach(() => setBeta(true));
+afterEach(() => setBeta(false));
+
+describe('El Roble', () => {
+  it('sin Beta no se toca', () => {
+    setBeta(false);
+    const s = partida();
+    expect(reduce(s, { type: 'robleInvestiga', id: 'provocar' })).toBe(s);
+    expect(reduce(s, { type: 'robleObra' })).toBe(s);
+  });
+
+  it('se arregla tras la deuda, con el rango y pagando', () => {
+    const s = newGame('roble-obra');
+    s.gold = 5000;
+    expect(reduce(s, { type: 'robleObra' })).toBe(s); // la deuda sin pagar
+    s.mode = 'libre';
+    s.rep = RANKS[1]!.at;
+    const a = reduce(s, { type: 'robleObra' });
+    expect(robleDe(a).nivel).toBe(1);
+    expect(a.gold).toBe(5000 - ROBLE_COST[1]);
+    // El nivel 2 pide plata.
+    expect(reduce(a, { type: 'robleObra' })).toBe(a);
+  });
+
+  it('el precio va por umbral; la maestría, a mitad', () => {
+    expect(precioDe({ nivel: 5, k: 'especial' })).toEqual({ gold: 150, need: 1, mats: {} });
+    expect(precioDe({ nivel: 8, k: 'especial' })).toEqual({
+      gold: 350,
+      need: 2,
+      mats: { hierbas: 3 },
+    });
+    expect(precioDe({ nivel: 12, k: 'maestria' })).toEqual({
+      gold: 500,
+      need: 3,
+      mats: { cristal: 1 },
+    });
+    expect(plantaDe({ nivel: 8 })).toBe(1);
+    expect(plantaDe({ nivel: 12 })).toBe(2);
+    expect(plantaDe({ nivel: 15 })).toBe(3);
+  });
+
+  it('cada planta abre umbrales más altos', () => {
+    const s = partida(1);
+    expect(porQueNo(s, 'escudazo')).toBeNull(); // nivel 8
+    expect(porQueNo(s, 'desviar')).toMatch(/nivel 2/); // nivel 12
+    expect(porQueNo(partida(2), 'desviar')).toBeNull();
+  });
+
+  it('pide que el gremio vea el nodo', () => {
+    const s = partida();
+    s.arbol = { investigado: {}, pergaminos: [], alcanzado: { guerrero: 5 } };
+    expect(porQueNo(s, 'provocar')).toBeNull();
+    expect(porQueNo(s, 'escudazo')).not.toBeNull();
+  });
+
+  it('se paga al ponerlo en cola; lo que espera se devuelve entero, lo empezado a mitad', () => {
+    let s = partida();
+    s = reduce(s, { type: 'robleInvestiga', id: 'provocar' });
+    s = reduce(s, { type: 'robleInvestiga', id: 'escudazo' });
+    expect(s.gold).toBe(20000 - 150 - 350);
+    expect(s.mats?.hierbas).toBe(17);
+    expect(porQueNo(s, 'provocar')).not.toBeNull(); // ya en cola
+    const q = reduce(s, { type: 'robleQuita', i: 1 });
+    expect(q.gold).toBe(20000 - 150);
+    expect(q.mats?.hierbas).toBe(20);
+    // A media jornada, lo empezado devuelve la mitad.
+    const mid = reduce(s, { type: 'tick', to: DAY_SECONDS * 0.3 } as never);
+    expect(robleDe(mid).hecho).toBeGreaterThan(0);
+    const q0 = reduce(mid, { type: 'robleQuita', i: 0 });
+    expect(q0.gold).toBe(mid.gold + 75);
+  });
+
+  it('una sola a la vez: acaba en su tiempo y pasa a la siguiente', () => {
+    let s = partida();
+    s = reduce(s, { type: 'robleInvestiga', id: 'provocar' }); // 1 día
+    s = reduce(s, { type: 'robleInvestiga', id: 'muro' }); // 1 día
+    expect(quedan(s)).toBeCloseTo(1);
+    s = endDay(s);
+    expect(s.arbol?.investigado.guerrero).toEqual(['provocar']);
+    expect(robleDe(s).cola.map((x) => x.id)).toEqual(['muro']);
+    s = endDay(s);
+    expect(s.arbol?.investigado.guerrero).toEqual(['provocar', 'muro']);
+    expect(robleScene(s).orbes.find((o) => o.cls === 'guerrero')?.n).toBe(2);
+  });
+
+  it('sin cronista no avanza; la Maña, la planta y el héroe que ayuda aceleran', () => {
+    expect(ritmo(partida(1, false))).toBe(0);
+    const s = partida(1);
+    expect(ritmo(s)).toBeCloseTo(1);
+    s.roble!.cronista!.skill = 6;
+    expect(ritmo(s)).toBeCloseTo(1.2);
+    s.roble!.nivel = 3;
+    expect(ritmo(s)).toBeCloseTo(1.2 * 1.5);
+    const h = s.heroes[0]!;
+    s.roble!.ayuda = h.id;
+    h.status = 'ok';
+    expect(ritmo(s)).toBeCloseTo(1.2 * 1.5 * 1.15);
+    h.status = 'mision';
+    expect(ritmo(s)).toBeCloseTo(1.2 * 1.5);
+  });
+
+  it('avisa con el nombre de la habilidad y la escena sabe cuál es nuevo', () => {
+    const s = reduce(partida(), { type: 'robleInvestiga', id: 'escudazo' });
+    s.roble!.hecho = 2;
+    const news = stepRoble(s, 0.5);
+    expect(news).toHaveLength(1);
+    const txt = tx(news[0]!.t);
+    expect(txt).toContain('Embestida (guerrero)');
+    expect(txt).not.toMatch(/\{|roble\.|peleas\./);
+    expect(robleScene(s).nuevo).toEqual({ cls: 'guerrero', i: 0 });
+  });
+});

@@ -162,6 +162,16 @@ import {
 import { MORALE_LOW, MORALE_QUIT } from './party';
 import { limpiaKit, type Kit } from './clases';
 import { alcanza } from './arboles';
+import {
+  adelanta,
+  encola,
+  nightRoble,
+  obraRoble,
+  porQueNo,
+  quita,
+  stepRoble,
+  subeRoble,
+} from './roble';
 import { outcomeMsg, resolveMission } from './resolve';
 import {
   applyPlan,
@@ -270,6 +280,12 @@ export type Action =
   /** Pintar una sala de un color (null: los de la casa), con el pintor del taller. */
   | { type: 'paint'; room: string; tint: TintId | null }
   | { type: 'cancelPaint'; id: string }
+  /** El Roble: arreglarlo o subirlo, investigar un nodo, quitar o adelantar en la cola y quién ayuda. */
+  | { type: 'robleObra' }
+  | { type: 'robleInvestiga'; id: string }
+  | { type: 'robleQuita'; i: number }
+  | { type: 'robleAdelanta'; i: number }
+  | { type: 'robleAyuda'; heroId: string | null }
   /** Sastrería: vestir a un héroe (tinte y prenda). */
   | { type: 'dressAt'; room: string; heroId: string; dress: Dress }
   /** La escena: un héroe ha llegado andando a una sala (la sastrería empieza a coser). */
@@ -1225,6 +1241,7 @@ function reduceAction(state: GameState, action: Action): GameState {
         ...cured,
         ...(next.crafts?.length ? stepCrafts(next, part) : []),
         ...(next.paints?.length ? stepPaints(next, part) : []),
+        ...(next.roble?.cola.length ? stepRoble(next, part) : []),
       ];
       // Los incidentes solo corren con el juego abierto (la simulación de fuera no pasa por aquí).
       // En el tutorial no hay sueltos: los suyos llegan preparados.
@@ -1380,6 +1397,32 @@ function reduceAction(state: GameState, action: Action): GameState {
     case 'paint': {
       const s = structuredClone(state);
       return startPaint(s, action.room, action.tint) ? s : state;
+    }
+    case 'robleObra': {
+      if (obraRoble(state).why) return state;
+      const s = structuredClone(state);
+      subeRoble(s);
+      return s;
+    }
+    case 'robleInvestiga': {
+      if (porQueNo(state, action.id)) return state;
+      const s = structuredClone(state);
+      encola(s, action.id);
+      return s;
+    }
+    case 'robleQuita': {
+      const s = structuredClone(state);
+      return quita(s, action.i) ? s : state;
+    }
+    case 'robleAdelanta': {
+      const s = structuredClone(state);
+      return adelanta(s, action.i) ? s : state;
+    }
+    case 'robleAyuda': {
+      if (!state.roble?.nivel) return state;
+      const h = action.heroId ? state.heroes.find((x) => x.id === action.heroId) : null;
+      if (action.heroId && h?.status !== 'ok') return state;
+      return { ...state, roble: { ...state.roble, ayuda: action.heroId ?? undefined } };
     }
     case 'cancelPaint': {
       if (!state.paints?.some((p) => p.id === action.id)) return state;
@@ -1930,6 +1973,7 @@ export function endDay(state: GameState, away = false): GameState {
   // Los talleres cuentan lo que quedaba del día (con la gente de hoy, antes de que cambie).
   events.push(...nightCrafts(s, rng, away));
   events.push(...nightPaints(s, away));
+  events.push(...nightRoble(s));
   // El rumor que no se ha tocado se pierde con la noche.
   s.rumor = undefined;
   // El forastero de una noche anterior ya se fue a mediodía; el suceso de esta noche, si no se

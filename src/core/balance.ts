@@ -1239,3 +1239,39 @@ export const NIGHTMARE_LOSS = 8;
 /** El gato cazador: días entre una caza y otra y raciones que se salvan. */
 export const CAT_NIGHT_EVERY = 4;
 export const CAT_NIGHT_FOOD = 2;
+
+/**
+ * El Roble, la sala del árbol (`core/roble.ts`, `docs/sala-arbol.md`). Un edificio aparte, fijo, a
+ * la derecha del todo: coste de cada nivel (el 1 es arreglarlo), el rango que pide cada uno y hasta
+ * qué nivel de nodo investiga (cada nivel, una planta más). Se abre tras la deuda (las obras).
+ */
+export const ROBLE_COST = [0, 250, 550, 1000] as const;
+export const ROBLE_RANK = [0, 1, 2, 3] as const;
+export const ROBLE_TOPE = [0, 8, 12, 15] as const;
+/**
+ * Lo que cuesta investigar un nodo según su nivel (usuario, 23 dic: «como la tabla»): el primer
+ * umbral que lo cubre da oro, días de jornada (con un cronista de Maña 4 en la planta baja) y
+ * materiales. Las maestrías, a mitad de oro y materiales.
+ */
+export const ROBLE_PRECIO: readonly {
+  hasta: number;
+  oro: number;
+  dias: number;
+  hierbas: number;
+  cristal: number;
+}[] = [
+  { hasta: 5, oro: 150, dias: 1, hierbas: 0, cristal: 0 },
+  { hasta: 8, oro: 350, dias: 2, hierbas: 3, cristal: 0 },
+  { hasta: 10, oro: 600, dias: 2, hierbas: 5, cristal: 0 },
+  { hasta: 12, oro: 1000, dias: 3, hierbas: 0, cristal: 2 },
+  { hasta: Infinity, oro: 2000, dias: 4, hierbas: 0, cristal: 4 },
+];
+export const ROBLE_MAESTRIA = 0.5;
+/** Investigaciones en espera, aparte de la que está en marcha (una sola a la vez). */
+export const ROBLE_COLA = 5;
+/** Ritmo: cada punto de Maña del cronista sobre 4, cada planta de más y el héroe que ayuda. */
+export const ROBLE_MANA = 0.1;
+export const ROBLE_PLANTA = 0.25;
+export const ROBLE_AYUDA = 0.15;
+/** Lo que se devuelve al quitar lo que ya se estaba investigando (lo que espera, entero). */
+export const ROBLE_DEVUELVE = 0.5;

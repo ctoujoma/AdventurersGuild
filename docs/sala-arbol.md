@@ -90,3 +90,27 @@ encargo de arte, que el usuario pasa a otro agente. 4d-1 y 4d-1b ya están en `m
 
 Siguiente: el código (paso 4). A la escena le paso `SceneModel.roble` (nivel, orbes por clase, el
 nuevo, cronista y ayuda), como dice el encargo de arte.
+
+## Paso 4: el código
+
+**Tanda 1, el núcleo (hecho, 23 dic):** `src/core/roble.ts` (con `roble.test.ts`). El Roble va
+**fuera de la cuadrícula de obras** (`GameState.roble`, `RobleState`): es un edificio aparte y
+fijo, así no toca `layout.ts` ni las reglas de obra. Nivel 0 = ruina; `obraRoble`/`subeRoble`
+(tras la deuda, `ROBLE_RANK` hierro, plata y oro; `ROBLE_COST` 250 / 550 / 1.000). Cola de una a
+la vez más `ROBLE_COLA` en espera: `porQueNo` (Beta, ruina, `investigable` del árbol, planta
+`plantaDe` por `ROBLE_TOPE`, oro, materiales), `encola` (paga), `quita` (lo que espera, entero;
+lo empezado, `ROBLE_DEVUELVE`), `adelanta`. Precio por umbral (`ROBLE_PRECIO`, maestría a
+`ROBLE_MAESTRIA`). Avanza en la jornada (`stepRoble` en el `tick`, `nightRoble` al cerrar el día,
+también con el juego cerrado) a `ritmo`: sin cronista, 0; Maña ±10 % por punto sobre 4, +25 % por
+planta, +15 % con el héroe que ayuda (en casa y sano). Al acabar, `investiga` en `s.arbol` y aviso
+(`roble.aviso.hecho`). Acciones: `robleObra`, `robleInvestiga`, `robleQuita`, `robleAdelanta`,
+`robleAyuda`. Sin Beta no se toca ni avanza. A la escena: `SceneModel.roble` (`robleScene`: nivel,
+orbes por clase, el nuevo, cronista y ayuda), solo con Beta. Sin subir `SAVE_VERSION`.
+
+- **El cronista** es un personaje aparte (`RobleState.cronista`: nombre, sexo, semilla y Maña), no
+  un trabajador de la nómina: llega con la historia y no cobra. Falta la historia.
+
+**Siguiente:** tanda 2, la historia «Rescatar al cronista» y el aviso al arreglar; tanda 3, la
+ventana (sobre la maqueta elegida, en `src/ui`) y la entrada desde la ficha; la escena la pinta el
+agente de arte con `SceneModel.roble`.
+
