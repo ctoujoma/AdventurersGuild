@@ -78,20 +78,22 @@ cuajada.
 
 ## Lo que te da el núcleo (lo hace el agente de la sala, en paralelo)
 
-El agente de la sala pone la sala en el juego (sitio fijo, niveles, la cola de investigación, el
-cronista). A la escena le llegará en `SceneModel` (`src/world/scene.ts`) algo así (los nombres
-pueden cambiar; mira `docs/sala-arbol.md`):
+El agente de la sala pone la sala en el juego (`src/core/roble.ts`: niveles, la cola de
+investigación, el cronista). A la escena ya le llega, solo con Beta, `SceneModel.roble`
+(`src/world/scene.ts`, tipo `RobleScene`; lo rellena `robleScene` desde `ui/view.ts`):
 
 ```ts
 roble?: {
-  nivel: 0 | 1 | 2 | 3;          // 0: ruina sin construir
-  orbes: { cls: ClassId; n: number }[]; // investigadas por clase, en orden
-  nuevo?: { cls: ClassId; i: number };  // el que acaba de salir (para animarlo)
-  cronista: boolean;               // trabaja alguien en el atril
-  ayuda: boolean;                  // hay un héroe en el segundo puesto
+  nivel: number; // 0: ruina sin arreglar; 1 a 3, las plantas
+  orbes: { cls: ClassId; n: number }[]; // habilidades investigadas por clase (un orbe cada una)
+  nuevo?: { cls: ClassId; i: number }; // la última investigada hoy (para animar su orbe)
+  cronista: boolean; // hay cronista
+  ayuda: boolean; // hay un héroe ayudando
 };
 ```
 
+Si `docs/sala-arbol.md` dice que ese núcleo aún no está en `main`, trae la rama
+`claude/stoic-noether-u9qqil` o finge el dato.
 Mientras no esté, **empieza con una hoja de pruebas** que lo finja (todos los niveles, de día y
 de noche, con 0, 20 y 150 orbes), como las de `tools/shots/` (ver su README; Chromium ya está en el
 contenedor). Para el sitio en la cuadrícula, El Roble ocupa los huecos 17 a 19 (`WING_COL` +
