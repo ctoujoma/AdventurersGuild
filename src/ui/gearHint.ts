@@ -14,11 +14,26 @@ import { t } from '../textos';
 /** Lo mejor del arcón para cada ranura de un héroe que puede cambiarse de equipo. */
 export function upgradesFor(game: GameState, h: Hero): Upgrade[] {
   if (h.status !== 'ok' && h.status !== 'herido') return [];
-  // El consejo de toda la casa: cada objeto, a quien más gana con él (y le sirve a su clase).
+  return houseAdvice(game).get(h.id) ?? [];
+}
+
+/** El último consejo y con qué se hizo: vale mientras no cambien los héroes, el arcón ni la casa. */
+let last: { of: readonly unknown[]; advice: Map<string, Upgrade[]> } | null = null;
+
+/**
+ * El consejo de toda la casa: cada objeto, a quien más gana con él (y le sirve a su clase). Es el
+ * mismo para todos, así que se hace una vez: con sesenta héroes, una por fila tardaba segundos.
+ */
+function houseAdvice(game: GameState): Map<string, Upgrade[]> {
+  const of = [game.heroes, game.inventory, game.fac, isBeta()];
+  if (last && of.every((x, i) => x === last!.of[i])) return last.advice;
   const home = game.heroes.filter((x) => x.status === 'ok' || x.status === 'herido');
   // Con Beta (T2.3), por la ficha de combate y según su papel (desde un 5 %).
-  if (isBeta()) return consejoFicha(home, gearInStock(game), { fac: game.fac }).get(h.id) ?? [];
-  return gearAdvice(home, gearInStock(game)).get(h.id) ?? [];
+  const advice: Map<string, Upgrade[]> = isBeta()
+    ? consejoFicha(home, gearInStock(game), { fac: game.fac })
+    : gearAdvice(home, gearInStock(game));
+  last = { of, advice };
+  return advice;
 }
 
 /** Cómo se nombra una pieza en la frase del aviso, y si va en plural («unas botas»). */

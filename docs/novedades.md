@@ -53,6 +53,9 @@ tutorial). Al cerrarlo (×, fuera o «¡Entendido!») queda en `GameState.seenNe
   `src/assets/novedades/recibidor-*.jpg`.
 - `fluidez` (23 dic): los menús se abren antes con muchos héroes y la pantalla de carga. Imágenes
   propias `src/assets/novedades/fluidez-*.jpg` (sin `when`).
+- `fluidez-heroes` (23 dic): Héroes va suelto con muchos héroes, los consejos en la carga y el ajuste
+  de fotogramas. Imágenes propias `src/assets/novedades/fluidez-{heroes,consejos,fotogramas}.jpg`
+  (sin `when`).
 - `habilidades` (23 dic, solo con Beta: `when: () => isBeta()`): la línea «En la pelea» de la
   ficha, el panel «Habilidades» (primero la ranura), la rama al nivel 5 con su telón y «Ver el
   árbol» para mirar hasta que esté la sala. Imágenes propias `src/assets/novedades/habilidades-*.jpg`.

@@ -1748,8 +1748,14 @@ export function healFor(
   if (part <= 0 || !state.heroes.some(needsCare)) return { s: state, cured: [], news: [] };
   // Primero, los catres en orden: se acuesta a los heridos que quepan.
   const news0: DawnEvent[] = [];
-  const sorted = structuredClone(state);
-  if (admit(sorted, (h) => backToJob(sorted, h, news0))) state = sorted;
+  // Se mira antes con una copia ligera: casi nunca cambia nada, y copiar la partida entera en cada
+  // paso del reloj, en una larga, se notaba.
+  const probe = { ...state, heroes: state.heroes.map((h) => ({ ...h })) };
+  if (admit(probe, () => {})) {
+    const sorted = structuredClone(state);
+    admit(sorted, (h) => backToJob(sorted, h, news0));
+    state = sorted;
+  }
   const plan = infirmaryPlan(state);
   const next = new Map(
     state.heroes

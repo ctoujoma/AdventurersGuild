@@ -78,6 +78,17 @@ fluidez:
   carga:
     titulo: "A mug while it loads"
     texto: "When you open the game the screen no longer stays black: you see the mug while the tavern gets ready, which now takes less time."
+fluidez-heroes:
+  nombre: "Lighter still"
+  heroes:
+    titulo: "Heroes, right away"
+    texto: "With many heroes and a full chest, opening and closing Heroes got stuck on phones. Now it runs much more smoothly."
+  consejos:
+    titulo: "Tips while it loads"
+    texto: "While the tavern gets ready you see tips for the guild. And the wait is shorter than before."
+  fotogramas:
+    titulo: "Less battery, if you like"
+    texto: "In Settings › Performance you can choose 60 or 30 frames per second. At 30 it uses less battery and runs easier on slow phones."
 habilidades:
   nombre: "Heroes' skills (Beta)"
   linea:

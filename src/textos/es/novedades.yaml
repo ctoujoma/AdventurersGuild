@@ -78,6 +78,17 @@ fluidez:
   carga:
     titulo: "Una jarra mientras carga"
     texto: "Al abrir el juego ya no se queda la pantalla en negro: sale la jarra mientras se prepara la taberna, que ahora tarda menos."
+fluidez-heroes:
+  nombre: "Más ligero todavía"
+  heroes:
+    titulo: "Héroes, al momento"
+    texto: "Con muchos héroes y el arcón lleno, abrir y cerrar Héroes se atascaba en el móvil. Ahora va mucho más suelto."
+  consejos:
+    titulo: "Consejos mientras carga"
+    texto: "Mientras se prepara la taberna salen consejos para el gremio. Y la espera es más corta que antes."
+  fotogramas:
+    titulo: "Menos batería, si quieres"
+    texto: "En Ajustes › Rendimiento puedes elegir 60 o 30 fotogramas por segundo. Con 30 gasta menos batería y va más desahogado en móviles lentos."
 habilidades:
   nombre: "Las habilidades de los héroes (Beta)"
   linea:

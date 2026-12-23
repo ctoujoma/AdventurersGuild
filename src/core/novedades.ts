@@ -29,6 +29,7 @@ export const AVISOS: readonly Aviso[] = [
   { id: 'almacen-vender' },
   { id: 'recibidor-alto', when: worksOpen },
   { id: 'fluidez' },
+  { id: 'fluidez-heroes' },
   // Solo con Beta (el combate nuevo): sin ella, ni la línea de la ficha ni el panel salen.
   { id: 'habilidades', when: () => isBeta() },
 ];
