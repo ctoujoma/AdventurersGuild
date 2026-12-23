@@ -336,3 +336,28 @@ h5 em { font: 400 14px/1 'Alegreya Sans', sans-serif; color: var(--suave); }
 .copa + .copa { border-left: 2px solid var(--raya); }
 .copa .tit { display: flex; gap: 10px; justify-content: center; align-items: center; padding: 10px; font: 400 18px/1 Cifras, 'Pixelify Sans', monospace; color: var(--titulo); }
 .copa .tit b { font-weight: 400; }
+
+/* El telón para elegir rama. */
+.petate { position: relative; }
+.telon { position: absolute; inset: 0; z-index: 6; background: conic-gradient(var(--tra) 25%, var(--fondo) 0 50%, var(--tra) 0 75%, var(--fondo) 0) 0 0 / 8px 8px; overflow: auto; display: grid; padding: 14px; animation: baja 0.2s steps(5); }
+@keyframes baja { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+.t-in { margin: auto; width: 100%; max-width: 350px; background: var(--fondo); box-shadow: 0 0 0 2px var(--filo), 0 0 0 4px #181425; padding: 20px 16px 16px; display: grid; justify-items: center; gap: 10px; text-align: center; }
+.t-in h4 { font: 400 34px/1 Cifras, 'Pixelify Sans', monospace; color: var(--titulo); }
+.t-in > p { font-size: 17px; }
+.t-in .pips i { width: 12px; height: 14px; }
+.t-que { display: grid; gap: 12px; justify-items: center; margin: 6px 0; }
+.t-que > div { display: grid; gap: 5px; justify-items: center; }
+.t-que small { font-size: 14px; color: var(--suave); }
+.t-que span:not(.f, .pl) { display: flex; gap: 8px; }
+.marco .t-in > button { width: 100%; }
+.marco .t-in .b-oro { min-height: 54px; font-size: 19px; }
+.marco .t-in .t-deja { font-size: 15px; font-weight: 700; }
+.marco .t-in .t-pie { font-size: 14px; color: var(--suave); }
+.t-no { display: flex; align-items: center; gap: 10px; font-weight: 700; padding: 10px 0; }
+.telon.abre { background: none; padding: 0; overflow: hidden; pointer-events: none; animation: none; }
+.telon.abre i { position: absolute; top: 0; bottom: 0; width: 50%; background: conic-gradient(var(--tra) 25%, var(--fondo) 0 50%, var(--tra) 0 75%, var(--fondo) 0) 0 0 / 8px 8px; transform: translateX(-101%); animation: iz 0.45s steps(8); }
+.telon.abre i + i { right: 0; transform: translateX(101%); animation-name: de; }
+@keyframes iz { from { transform: none; } }
+@keyframes de { from { transform: none; } }
+.marco .elige { padding: 9px 12px; text-align: center; font-weight: 700; background: var(--alto); flex: none; }
+.marco .elige.ya { background: #feae34; color: #181425; }

@@ -40,7 +40,8 @@ class Proto {
     const h = HEROE[o.hero];
     Object.assign(this, { p: 'A', vista: 'movil', tema: 'c', sel: null, ran: null, filtro: null, color: null, aviso: '', sala: null, pant: 'panel', fresco: true }, o);
     this.h = { ...h, inv: new Set(h.inv), ran: { ...h.ran } };
-    this.mira = o.mira || h.rama || Object.keys(ARBOL[h.arbol].ramas)[0];
+    this.mira = o.mira || h.rama || (this.sala ? null : Object.keys(ARBOL[h.arbol].ramas)[0]);
+    this.abre = false;
     if (this.p === 'B') this.ran = o.ran || 'e1';
     this.pinta();
   }
@@ -71,7 +72,7 @@ class Proto {
     return x.k === 'M' ? 'lleva' : 'abierto';
   }
   hace(a, v) {
-    this.fresco = false; this.nueva = null;
+    this.fresco = false; this.nueva = null; this.abre = false;
     const h = this.h;
     if (a === 'sel') {
       const x = this.busca(v);
@@ -88,9 +89,9 @@ class Proto {
       this.di(`${this.busca(id).n}, en ${RANURA[r][1].toLowerCase()}`);
     }
     if (a === 'quita') { delete h.ran[v]; this.di('Ranura vacía'); }
-    if (a === 'mira') { this.mira = v; this.sel = null; this.fresco = this.p === 'B'; }
+    if (a === 'mira') { this.mira = v || null; this.sel = null; this.fresco = this.p === 'B'; }
     if (a === 'rama') {
-      h.rama = v; this.mira = v; this.sel = null;
+      h.rama = v; this.mira = v; this.sel = null; this.abre = true;
       const cae = [];
       for (const k of Object.keys(h.ran)) {
         const x = this.busca(h.ran[k]);
@@ -140,7 +141,22 @@ class Proto {
     return `<span class="pips">${cs.map((c) => `<i style="background:${hex(c)}"></i>`).join('')}</span>`;
   }
   pestanas() {
-    return `<div class="tabs" role="group" aria-label="Ramas">${this.ramas.map(([k, r]) => `<button class="tab ${this.mira === k ? 'on' : ''}" data-a="mira" data-v="${k}" aria-pressed="${this.mira === k}"><b>${this.h.rama === k ? svg('hecho', 'currentColor', 1.5, false) : ''}${r.n}</b>${this.pips(k)}</button>`).join('')}</div>${this.cartel()}`;
+    return `<div class="tabs" role="group" aria-label="Ramas">${this.ramas.map(([k, r]) => `<button class="tab ${this.mira === k ? 'on' : ''}" data-a="mira" data-v="${k}" aria-pressed="${this.mira === k}"><b>${this.h.rama === k ? svg('hecho', 'currentColor', 1.5, false) : ''}${r.n}</b>${this.pips(k)}</button>`).join('')}</div>${this.sala ? '' : this.cartel()}`;
+  }
+  /** El telón: al mirar una rama que no es la suya, tapa las habilidades y pide elegirla. */
+  telon() {
+    const h = this.h, k = this.mira;
+    if (!this.sala) return '';
+    if (this.abre) return '<div class="telon abre" aria-hidden="true"><i></i><i></i></div>';
+    if (!k || k === h.rama) return '';
+    const r = this.arbol.ramas[k], suya = h.rama && this.arbol.ramas[h.rama].n;
+    const deja = Object.values(h.ran).map((id) => this.busca(id)).filter((x) => x.rama === h.rama && x.rama).map((x) => x.n);
+    const grupo = (t, n) => { const xs = r.nodos.filter((x) => x.k === t); return xs.length ? `<div><small>${n}</small><span>${xs.map((x) => ficha(x, 'abierto', 'sola')).join('')}</span></div>` : ''; };
+    const joven = h.lv < 5;
+    return `<div class="telon" role="group" aria-label="Rama ${r.n}"><div class="t-in">${this.pips(k)}<h4>${r.n}</h4><p>${r.tx}</p><div class="t-que">${grupo('E', 'Especiales')}${grupo('R', 'Reacciones')}</div>
+      ${deja.length ? `<p class="t-deja">Dejará de llevar ${deja.join(' y ')}.</p>` : ''}
+      ${joven ? `<p class="t-no">${svg('candado', 'currentColor', 2, false)}${h.n} elige rama al nivel 5</p>` : `<button class="b-oro" data-a="rama" data-v="${k}">${suya ? 'Cambiar a' : 'Elegir'} ${r.n}</button>`}
+      <button class="b-liso" data-a="mira" data-v="${h.rama || ''}">${suya ? `Seguir en ${suya}` : 'Volver'}</button>${joven ? '' : '<p class="t-pie">Se puede cambiar siempre, fuera de la pelea.</p>'}</div></div>`;
   }
   cartel(k = this.mira) {
     const h = this.h, r = this.arbol.ramas[k];
@@ -217,7 +233,7 @@ class Proto {
   /* ---- B: el petate, primero la ranura ---- */
   verB() {
     const h = this.h, t = RANURA[this.ran][0], k = this.mira;
-    const raiz = this.arbol.raiz, rama = this.arbol.ramas[k].nodos.map((x) => ({ ...x, rama: k }));
+    const raiz = this.arbol.raiz, rama = (k ? this.arbol.ramas[k].nodos : []).map((x) => ({ ...x, rama: k }));
     let xs = [...raiz, ...rama].filter((x) => x.k === t);
     const cs = Object.keys(COLOR).filter((c) => c !== 'gris');
     const tira = t === 'A' ? '' : `<div class="cols" role="group" aria-label="Filtrar por color">${cs.map((c) => { const de = xs.filter((x) => x.c === c), ab = de.some((x) => ['lleva', 'abierto'].includes(this.estado(x))); return `<button data-a="color" data-v="${c}" class="${this.color === c ? 'on' : ''} ${ab ? 'ab' : ''}" style="--c:${hex(c)}" aria-pressed="${this.color === c}" aria-label="${COLOR[c][1]}: ${de.length}"><i></i>${de.length}</button>`; }).join('')}</div>`;
@@ -226,7 +242,7 @@ class Proto {
     const sec = rama.filter((x) => x.k === 'S').length && t !== 'A' ? rama.filter((x) => x.k === 'S') : [];
     const sm = rama.filter((x) => x.k === 'M');
     const lista = g('Puede llevar', ['lleva', 'abierto']) + g(h.rama ? 'De la otra rama' : 'Al elegir rama', ['rama']) + g('Falta investigar', ['inv'], 'en la sala del gremio') + g('Falta nivel', ['nivel']) + (sec.length && !this.color ? `<h5>Secretos<span>${sec.length}</span></h5>${sec.map((x) => this.fila(x)).join('')}` : '');
-    return `${this.pestanas()}<div class="petate">${this.ranuras('grandes')}<div class="hoja">${tira}<div class="scroll" data-s="lista">${lista || `<p class="nada">${t === 'A' ? 'Las maestrías de arma aún no existen. Esta ranura las espera.' : 'Nada de este color en esta rama.'}</p>`}
+    return `${this.pestanas()}<div class="petate">${this.telon()}${this.sala && !h.rama && !k ? `<p class="elige ${h.lv < 5 ? '' : 'ya'}">${h.lv < 5 ? `${h.n} elige rama al nivel 5. Toca una para verla.` : `${h.n} ya puede elegir su rama: toca una.`}</p>` : ''}${this.ranuras('grandes')}<div class="hoja">${tira}<div class="scroll" data-s="lista">${lista || `<p class="nada">${t === 'A' ? 'Las maestrías de arma aún no existen. Esta ranura las espera.' : 'Nada de este color en esta rama.'}</p>`}
       <h5>Siempre con él</h5><div class="siempre">${[raiz[1], ...sm].map((x) => `<button data-a="sel" data-v="${x.id}" class="${this.estado(x) === 'lleva' ? '' : 'aun'} ${this.sel === x.id ? 'on' : ''}">${ficha(x, this.estado(x))}<span>${x.n}</span></button>`).join('')}</div>${this.sel && 'MP'.includes(this.busca(this.sel).k) ? this.detalle() : ''}</div></div></div>`;
   }
   fila(x) {

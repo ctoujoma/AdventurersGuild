@@ -4,6 +4,9 @@
 para la sala (investigar). La ficha lleva un botón «Ver el árbol» que abre la sala en la clase y la
 rama del héroe; allí, «atrás» vuelve al mismo héroe, en la ranura donde estaba.
 
+Elegir rama: al tocar en la ficha una rama que no es la suya, un telón tapa ranuras y habilidades, la
+presenta y pide elegirla (`telon` en `motor.js`).
+
 `elegida.html` es la maqueta de las dos pantallas, conectadas (https://claude.ai/artifact/9Sq2ZAPPSBPvfomh9dzZ1n).
 Para el agente principal: la ficha (`verB` y `fila` en `motor.js`). Para el de la sala: `sala.js`, con
 sus reglas de `docs/sala-arbol.md` (rama `claude/stoic-noether-u9qqil`), que siguen por aprobar.

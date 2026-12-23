@@ -64,12 +64,12 @@ const CLASE = [
   ['guerrero', 'Guerrero', 'interponerse', 'Telmo', 9, 'guerrero'],
   ['picaro', 'Pícaro', 'punal', 'Ramiro', 6],
   ['maga', 'Mago', 'fuego', 'Quiteria', 15, 'maga'],
-  ['cleriga', 'Clérigo', 'curar', 'Rosalía', 4, 'cleriga'],
+  ['cleriga', 'Clérigo', 'curar', 'Rosalía', 5, 'cleriga'],
   ['explorador', 'Explorador', 'tiro', null, 5],
 ];
 const mundo = () => ({
   sala: 2, oro: 1840, hierbas: 6, cristal: 2,
-  hecho: new Set(['guerrero:provocar', 'guerrero:tajo', 'maga:rayo', 'maga:parpadeo', 'maga:varita', 'maga:escarcha', 'maga:contra', 'maga:baston', 'maga:barrera', 'maga:m_escudo', 'explorador:lluvia']),
+  hecho: new Set(['guerrero:provocar', 'guerrero:tajo', 'maga:rayo', 'maga:parpadeo', 'maga:varita', 'maga:escarcha', 'maga:contra', 'maga:baston', 'maga:barrera', 'maga:m_escudo', 'explorador:lluvia', 'cleriga:bendicion', 'cleriga:castigo']),
   curso: [['guerrero:muro', 0.4, 1], ['picaro:bajo', 1, 1]],
   cola: ['picaro:antidoto'],
 });
@@ -84,7 +84,7 @@ const ES = {
 class Sala extends Proto {
   pon(o) {
     this.w = o.w; this.cls = o.cls || 'guerrero'; this.verCola = o.verCola || false; this.vuelve = o.vuelve || null;
-    super.pon({ hero: 'telmo', sel: null, ...o, p: 'S' });
+    super.pon({ hero: 'telmo', sel: null, ...o, p: 'S', sala: null });
     this.clase(this.cls); this.mira = o.mira || Object.keys(this.arbol.ramas)[0];
     this.fresco = true; this.pinta();
   }
@@ -144,7 +144,7 @@ class Sala extends Proto {
     if (e === 'puede') bot = paga ? `<button class="b-oro" data-a="inv" data-v="${x.id}">${lib ? 'Investigar' : 'Poner en espera'}</button>` : '<span class="ya-l">No llega: falta lo marcado en rojo</span>';
     if (e === 'cola') bot = `<button class="b-liso" data-a="saca" data-v="${this.key(x)}">Quitar de la espera</button>`;
     const quienes = Object.values(HEROE).filter((z) => z.arbol === this.cls);
-    const si = quienes.filter((z) => z.lv >= x.lv).map((z) => z.n);
+    const si = [...new Set(quienes.filter((z) => z.lv >= x.lv).map((z) => z.n))];
     const ayuda = x.lv === 1 ? 'Todos la tienen desde el principio.' : tapa || x.k === 'X' ? '' : si.length ? `${x.k === 'M' ? 'La tendrá ya' : 'La podrá llevar ya'}: ${si.join(', ')}.` : `Nadie la puede llevar aún: pide nivel ${x.lv}.`;
     return `<section class="det" aria-live="polite"><div class="d-c"><span class="fw">${this.dibujo(x)}</span><div><h4>${e === 'oculto' ? 'Aún no se ha visto' : e === 'secreto' ? 'Habilidad secreta' : x.largo || x.n}</h4><p class="tipo">${tapa ? `Nivel ${x.lv}` : `${x.c !== 'gris' ? `<i class="cuad" style="background:${hex(x.c)}"></i>` : ''}${TIPO[x.k]}${x.c !== 'gris' ? ` · ${COLOR[x.c][1].toLowerCase()}, ${COLOR[x.c][2]}` : ''}`}</p></div><button class="b-x" data-a="cierra" aria-label="Cerrar el detalle">${svg('equis', 'currentColor', 1.5, false)}</button></div>
       ${tapa ? '' : `<p class="tx">${x.tx}</p>`}

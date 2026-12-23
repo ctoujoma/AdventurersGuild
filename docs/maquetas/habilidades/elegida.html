@@ -350,6 +350,31 @@ h5 em { font: 400 14px/1 'Alegreya Sans', sans-serif; color: var(--suave); }
 .copa .tit { display: flex; gap: 10px; justify-content: center; align-items: center; padding: 10px; font: 400 18px/1 Cifras, 'Pixelify Sans', monospace; color: var(--titulo); }
 .copa .tit b { font-weight: 400; }
 
+/* El telón para elegir rama. */
+.petate { position: relative; }
+.telon { position: absolute; inset: 0; z-index: 6; background: conic-gradient(var(--tra) 25%, var(--fondo) 0 50%, var(--tra) 0 75%, var(--fondo) 0) 0 0 / 8px 8px; overflow: auto; display: grid; padding: 14px; animation: baja 0.2s steps(5); }
+@keyframes baja { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+.t-in { margin: auto; width: 100%; max-width: 350px; background: var(--fondo); box-shadow: 0 0 0 2px var(--filo), 0 0 0 4px #181425; padding: 20px 16px 16px; display: grid; justify-items: center; gap: 10px; text-align: center; }
+.t-in h4 { font: 400 34px/1 Cifras, 'Pixelify Sans', monospace; color: var(--titulo); }
+.t-in > p { font-size: 17px; }
+.t-in .pips i { width: 12px; height: 14px; }
+.t-que { display: grid; gap: 12px; justify-items: center; margin: 6px 0; }
+.t-que > div { display: grid; gap: 5px; justify-items: center; }
+.t-que small { font-size: 14px; color: var(--suave); }
+.t-que span:not(.f, .pl) { display: flex; gap: 8px; }
+.marco .t-in > button { width: 100%; }
+.marco .t-in .b-oro { min-height: 54px; font-size: 19px; }
+.marco .t-in .t-deja { font-size: 15px; font-weight: 700; }
+.marco .t-in .t-pie { font-size: 14px; color: var(--suave); }
+.t-no { display: flex; align-items: center; gap: 10px; font-weight: 700; padding: 10px 0; }
+.telon.abre { background: none; padding: 0; overflow: hidden; pointer-events: none; animation: none; }
+.telon.abre i { position: absolute; top: 0; bottom: 0; width: 50%; background: conic-gradient(var(--tra) 25%, var(--fondo) 0 50%, var(--tra) 0 75%, var(--fondo) 0) 0 0 / 8px 8px; transform: translateX(-101%); animation: iz 0.45s steps(8); }
+.telon.abre i + i { right: 0; transform: translateX(101%); animation-name: de; }
+@keyframes iz { from { transform: none; } }
+@keyframes de { from { transform: none; } }
+.marco .elige { padding: 9px 12px; text-align: center; font-weight: 700; background: var(--alto); flex: none; }
+.marco .elige.ya { background: #feae34; color: #181425; }
+
 * { box-sizing: border-box; }
 body { margin: 0; background: #262b44; color: #f7ecd0; font: 17px/1.45 'Alegreya Sans', sans-serif; overflow-x: clip; }
 .pg { max-width: 1240px; margin: 0 auto; padding: 0 16px; }
@@ -684,7 +709,8 @@ class Proto {
     const h = HEROE[o.hero];
     Object.assign(this, { p: 'A', vista: 'movil', tema: 'c', sel: null, ran: null, filtro: null, color: null, aviso: '', sala: null, pant: 'panel', fresco: true }, o);
     this.h = { ...h, inv: new Set(h.inv), ran: { ...h.ran } };
-    this.mira = o.mira || h.rama || Object.keys(ARBOL[h.arbol].ramas)[0];
+    this.mira = o.mira || h.rama || (this.sala ? null : Object.keys(ARBOL[h.arbol].ramas)[0]);
+    this.abre = false;
     if (this.p === 'B') this.ran = o.ran || 'e1';
     this.pinta();
   }
@@ -715,7 +741,7 @@ class Proto {
     return x.k === 'M' ? 'lleva' : 'abierto';
   }
   hace(a, v) {
-    this.fresco = false; this.nueva = null;
+    this.fresco = false; this.nueva = null; this.abre = false;
     const h = this.h;
     if (a === 'sel') {
       const x = this.busca(v);
@@ -732,9 +758,9 @@ class Proto {
       this.di(`${this.busca(id).n}, en ${RANURA[r][1].toLowerCase()}`);
     }
     if (a === 'quita') { delete h.ran[v]; this.di('Ranura vacía'); }
-    if (a === 'mira') { this.mira = v; this.sel = null; this.fresco = this.p === 'B'; }
+    if (a === 'mira') { this.mira = v || null; this.sel = null; this.fresco = this.p === 'B'; }
     if (a === 'rama') {
-      h.rama = v; this.mira = v; this.sel = null;
+      h.rama = v; this.mira = v; this.sel = null; this.abre = true;
       const cae = [];
       for (const k of Object.keys(h.ran)) {
         const x = this.busca(h.ran[k]);
@@ -784,7 +810,22 @@ class Proto {
     return `<span class="pips">${cs.map((c) => `<i style="background:${hex(c)}"></i>`).join('')}</span>`;
   }
   pestanas() {
-    return `<div class="tabs" role="group" aria-label="Ramas">${this.ramas.map(([k, r]) => `<button class="tab ${this.mira === k ? 'on' : ''}" data-a="mira" data-v="${k}" aria-pressed="${this.mira === k}"><b>${this.h.rama === k ? svg('hecho', 'currentColor', 1.5, false) : ''}${r.n}</b>${this.pips(k)}</button>`).join('')}</div>${this.cartel()}`;
+    return `<div class="tabs" role="group" aria-label="Ramas">${this.ramas.map(([k, r]) => `<button class="tab ${this.mira === k ? 'on' : ''}" data-a="mira" data-v="${k}" aria-pressed="${this.mira === k}"><b>${this.h.rama === k ? svg('hecho', 'currentColor', 1.5, false) : ''}${r.n}</b>${this.pips(k)}</button>`).join('')}</div>${this.sala ? '' : this.cartel()}`;
+  }
+  /** El telón: al mirar una rama que no es la suya, tapa las habilidades y pide elegirla. */
+  telon() {
+    const h = this.h, k = this.mira;
+    if (!this.sala) return '';
+    if (this.abre) return '<div class="telon abre" aria-hidden="true"><i></i><i></i></div>';
+    if (!k || k === h.rama) return '';
+    const r = this.arbol.ramas[k], suya = h.rama && this.arbol.ramas[h.rama].n;
+    const deja = Object.values(h.ran).map((id) => this.busca(id)).filter((x) => x.rama === h.rama && x.rama).map((x) => x.n);
+    const grupo = (t, n) => { const xs = r.nodos.filter((x) => x.k === t); return xs.length ? `<div><small>${n}</small><span>${xs.map((x) => ficha(x, 'abierto', 'sola')).join('')}</span></div>` : ''; };
+    const joven = h.lv < 5;
+    return `<div class="telon" role="group" aria-label="Rama ${r.n}"><div class="t-in">${this.pips(k)}<h4>${r.n}</h4><p>${r.tx}</p><div class="t-que">${grupo('E', 'Especiales')}${grupo('R', 'Reacciones')}</div>
+      ${deja.length ? `<p class="t-deja">Dejará de llevar ${deja.join(' y ')}.</p>` : ''}
+      ${joven ? `<p class="t-no">${svg('candado', 'currentColor', 2, false)}${h.n} elige rama al nivel 5</p>` : `<button class="b-oro" data-a="rama" data-v="${k}">${suya ? 'Cambiar a' : 'Elegir'} ${r.n}</button>`}
+      <button class="b-liso" data-a="mira" data-v="${h.rama || ''}">${suya ? `Seguir en ${suya}` : 'Volver'}</button>${joven ? '' : '<p class="t-pie">Se puede cambiar siempre, fuera de la pelea.</p>'}</div></div>`;
   }
   cartel(k = this.mira) {
     const h = this.h, r = this.arbol.ramas[k];
@@ -861,7 +902,7 @@ class Proto {
   /* ---- B: el petate, primero la ranura ---- */
   verB() {
     const h = this.h, t = RANURA[this.ran][0], k = this.mira;
-    const raiz = this.arbol.raiz, rama = this.arbol.ramas[k].nodos.map((x) => ({ ...x, rama: k }));
+    const raiz = this.arbol.raiz, rama = (k ? this.arbol.ramas[k].nodos : []).map((x) => ({ ...x, rama: k }));
     let xs = [...raiz, ...rama].filter((x) => x.k === t);
     const cs = Object.keys(COLOR).filter((c) => c !== 'gris');
     const tira = t === 'A' ? '' : `<div class="cols" role="group" aria-label="Filtrar por color">${cs.map((c) => { const de = xs.filter((x) => x.c === c), ab = de.some((x) => ['lleva', 'abierto'].includes(this.estado(x))); return `<button data-a="color" data-v="${c}" class="${this.color === c ? 'on' : ''} ${ab ? 'ab' : ''}" style="--c:${hex(c)}" aria-pressed="${this.color === c}" aria-label="${COLOR[c][1]}: ${de.length}"><i></i>${de.length}</button>`; }).join('')}</div>`;
@@ -870,7 +911,7 @@ class Proto {
     const sec = rama.filter((x) => x.k === 'S').length && t !== 'A' ? rama.filter((x) => x.k === 'S') : [];
     const sm = rama.filter((x) => x.k === 'M');
     const lista = g('Puede llevar', ['lleva', 'abierto']) + g(h.rama ? 'De la otra rama' : 'Al elegir rama', ['rama']) + g('Falta investigar', ['inv'], 'en la sala del gremio') + g('Falta nivel', ['nivel']) + (sec.length && !this.color ? `<h5>Secretos<span>${sec.length}</span></h5>${sec.map((x) => this.fila(x)).join('')}` : '');
-    return `${this.pestanas()}<div class="petate">${this.ranuras('grandes')}<div class="hoja">${tira}<div class="scroll" data-s="lista">${lista || `<p class="nada">${t === 'A' ? 'Las maestrías de arma aún no existen. Esta ranura las espera.' : 'Nada de este color en esta rama.'}</p>`}
+    return `${this.pestanas()}<div class="petate">${this.telon()}${this.sala && !h.rama && !k ? `<p class="elige ${h.lv < 5 ? '' : 'ya'}">${h.lv < 5 ? `${h.n} elige rama al nivel 5. Toca una para verla.` : `${h.n} ya puede elegir su rama: toca una.`}</p>` : ''}${this.ranuras('grandes')}<div class="hoja">${tira}<div class="scroll" data-s="lista">${lista || `<p class="nada">${t === 'A' ? 'Las maestrías de arma aún no existen. Esta ranura las espera.' : 'Nada de este color en esta rama.'}</p>`}
       <h5>Siempre con él</h5><div class="siempre">${[raiz[1], ...sm].map((x) => `<button data-a="sel" data-v="${x.id}" class="${this.estado(x) === 'lleva' ? '' : 'aun'} ${this.sel === x.id ? 'on' : ''}">${ficha(x, this.estado(x))}<span>${x.n}</span></button>`).join('')}</div>${this.sel && 'MP'.includes(this.busca(this.sel).k) ? this.detalle() : ''}</div></div></div>`;
   }
   fila(x) {
@@ -1006,12 +1047,12 @@ const CLASE = [
   ['guerrero', 'Guerrero', 'interponerse', 'Telmo', 9, 'guerrero'],
   ['picaro', 'Pícaro', 'punal', 'Ramiro', 6],
   ['maga', 'Mago', 'fuego', 'Quiteria', 15, 'maga'],
-  ['cleriga', 'Clérigo', 'curar', 'Rosalía', 4, 'cleriga'],
+  ['cleriga', 'Clérigo', 'curar', 'Rosalía', 5, 'cleriga'],
   ['explorador', 'Explorador', 'tiro', null, 5],
 ];
 const mundo = () => ({
   sala: 2, oro: 1840, hierbas: 6, cristal: 2,
-  hecho: new Set(['guerrero:provocar', 'guerrero:tajo', 'maga:rayo', 'maga:parpadeo', 'maga:varita', 'maga:escarcha', 'maga:contra', 'maga:baston', 'maga:barrera', 'maga:m_escudo', 'explorador:lluvia']),
+  hecho: new Set(['guerrero:provocar', 'guerrero:tajo', 'maga:rayo', 'maga:parpadeo', 'maga:varita', 'maga:escarcha', 'maga:contra', 'maga:baston', 'maga:barrera', 'maga:m_escudo', 'explorador:lluvia', 'cleriga:bendicion', 'cleriga:castigo']),
   curso: [['guerrero:muro', 0.4, 1], ['picaro:bajo', 1, 1]],
   cola: ['picaro:antidoto'],
 });
@@ -1026,7 +1067,7 @@ const ES = {
 class Sala extends Proto {
   pon(o) {
     this.w = o.w; this.cls = o.cls || 'guerrero'; this.verCola = o.verCola || false; this.vuelve = o.vuelve || null;
-    super.pon({ hero: 'telmo', sel: null, ...o, p: 'S' });
+    super.pon({ hero: 'telmo', sel: null, ...o, p: 'S', sala: null });
     this.clase(this.cls); this.mira = o.mira || Object.keys(this.arbol.ramas)[0];
     this.fresco = true; this.pinta();
   }
@@ -1086,7 +1127,7 @@ class Sala extends Proto {
     if (e === 'puede') bot = paga ? `<button class="b-oro" data-a="inv" data-v="${x.id}">${lib ? 'Investigar' : 'Poner en espera'}</button>` : '<span class="ya-l">No llega: falta lo marcado en rojo</span>';
     if (e === 'cola') bot = `<button class="b-liso" data-a="saca" data-v="${this.key(x)}">Quitar de la espera</button>`;
     const quienes = Object.values(HEROE).filter((z) => z.arbol === this.cls);
-    const si = quienes.filter((z) => z.lv >= x.lv).map((z) => z.n);
+    const si = [...new Set(quienes.filter((z) => z.lv >= x.lv).map((z) => z.n))];
     const ayuda = x.lv === 1 ? 'Todos la tienen desde el principio.' : tapa || x.k === 'X' ? '' : si.length ? `${x.k === 'M' ? 'La tendrá ya' : 'La podrá llevar ya'}: ${si.join(', ')}.` : `Nadie la puede llevar aún: pide nivel ${x.lv}.`;
     return `<section class="det" aria-live="polite"><div class="d-c"><span class="fw">${this.dibujo(x)}</span><div><h4>${e === 'oculto' ? 'Aún no se ha visto' : e === 'secreto' ? 'Habilidad secreta' : x.largo || x.n}</h4><p class="tipo">${tapa ? `Nivel ${x.lv}` : `${x.c !== 'gris' ? `<i class="cuad" style="background:${hex(x.c)}"></i>` : ''}${TIPO[x.k]}${x.c !== 'gris' ? ` · ${COLOR[x.c][1].toLowerCase()}, ${COLOR[x.c][2]}` : ''}`}</p></div><button class="b-x" data-a="cierra" aria-label="Cerrar el detalle">${svg('equis', 'currentColor', 1.5, false)}</button></div>
       ${tapa ? '' : `<p class="tx">${x.tx}</p>`}
@@ -1172,13 +1213,15 @@ class Sala extends Proto {
 
 const $ = (s) => document.querySelector(s);
 const W = mundo();
+HEROE.rosalia4 = { ...HEROE.rosalia };
+HEROE.rosalia.lv = 5;
 // La ficha lee lo que la sala tiene investigado.
-const pasa = (w = W) => { for (const k of ['telmo', 'quiteria', 'rosalia']) { const h = HEROE[k]; h.inv = [...w.hecho].filter((x) => x.startsWith(`${h.arbol}:`)).map((x) => x.split(':')[1]); } };
+const pasa = (w = W) => { for (const k of ['telmo', 'quiteria', 'rosalia', 'rosalia4']) { const h = HEROE[k]; h.inv = [...w.hecho].filter((x) => x.startsWith(`${h.arbol}:`)).map((x) => x.split(':')[1]); } };
 Object.assign(HEROE.quiteria.ran, { r: 'contra' });
 const st = { pan: 'ficha', hero: 'telmo', vista: 'movil', tema: 'c' };
 const MANDOS = [
   ['pan', [['ficha', 'Ficha: elegir'], ['sala', 'Sala: investigar']]],
-  ['hero', [['telmo', 'Guerrero 9'], ['quiteria', 'Maga 15'], ['rosalia', 'Clériga 4']]],
+  ['hero', [['telmo', 'Guerrero 9'], ['quiteria', 'Maga 15'], ['rosalia', 'Clériga 5, sin rama']]],
   ['vista', [['movil', 'Móvil'], ['escritorio', 'Escritorio']]],
   ['tema', [['c', 'Cristal'], ['m', 'Madera']]],
 ];
@@ -1186,6 +1229,7 @@ const NOTA = {
   ficha: ['En la ficha: ¿qué lleva?', 'Primero la ranura; debajo, lo que cabe en ella. Un toque y lo lleva.', [
     ['Arriba, lo que ya puede llevar', 'Lo que falta va después, con lo que pide: investigarlo, su nivel o un pergamino.'],
     ['«Ver el árbol»', 'Abre la sala en su clase y su rama. Allí, la flecha con su cara vuelve al héroe, en la ranura donde estabas. En algo sin investigar, «Ver en la sala» abre su nodo.'],
+    ['Elegir rama es un momento', 'Al tocar una rama que no es la suya, un telón tapa las habilidades y la presenta. Al elegirla, se abre.'],
     ['Por color', 'La tira de seis colores dice cuántas hay y filtra. Rellena, si ya puede llevar alguna.'],
   ]],
   sala: ['En la sala: ¿qué aprendemos?', 'El árbol de cada clase, que crece hacia arriba. La madera está viva donde ya hay algo investigado.', [
@@ -1234,6 +1278,9 @@ const w3 = mundo(); w3.cola = ['picaro:antidoto', 'guerrero:embestida', 'maga:nu
 const LAM = [
   ['Ficha, nivel 9: solo Provocar y Golpe brutal, y lo que viene.', { hero: 'telmo' }],
   ['Ficha: algo sin investigar, con su atajo a la sala.', { hero: 'telmo', sel: 'embestida' }],
+  ['Ficha: el telón al tocar la otra rama.', { hero: 'telmo', mira: 'rompedor' }],
+  ['Ficha, nivel 5: elegir su primera rama.', { hero: 'rosalia', mira: 'inquisidor' }],
+  ['Ficha, nivel 4: ya puede verla, aún no elegirla.', { hero: 'rosalia4', mira: 'sanador' }],
   ['Ficha, nivel 15: la ranura tocada es la que cambia.', { hero: 'quiteria', ran: 'e2' }],
   ['Sala, abierta desde la ficha: la flecha con su cara vuelve al héroe.', { cls: 'guerrero', vuelve: { n: 'Telmo', cara: 'guerrero', fn() {} } }, 1],
   ['Sala: un nodo que se puede investigar, con puesto libre.', { cls: 'guerrero', sel: 'embestida', w: wl }, 1],
@@ -1270,7 +1317,7 @@ const PREG = [
   ['sala', 'La sala, así', 'La A, con puestos, clases y ramas arriba.', VCF],
   ['sinsala', 'Sin la sala, «Ver el árbol» también se abre', 'Solo para mirar, con «Construye la sala para investigar» donde van los puestos. Así se sabe lo que viene.', VCF],
   ['ancha', 'En escritorio, la sala a lo ancho', 'Las dos ramas a la vez y, a la izquierda, puestos y detalle. La ficha sigue en su ancho de siempre.', VCF],
-  ['otra', 'En la ficha, la otra rama se puede mirar', 'Con su pestaña. También podría quitarse de aquí y verse solo en la sala.', VCF],
+  ['telon', 'El telón de la rama', 'Tapa ranuras y habilidades hasta que eliges. Enseña qué trae la rama y qué dejaría de llevar.', VCF],
 ];
 let res = {};
 try { res = JSON.parse(localStorage.getItem('habilidades-elegida-v1')) || {}; } catch { /* sin guardado */ }

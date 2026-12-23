@@ -1,12 +1,14 @@
 const $ = (s) => document.querySelector(s);
 const W = mundo();
+HEROE.rosalia4 = { ...HEROE.rosalia };
+HEROE.rosalia.lv = 5;
 // La ficha lee lo que la sala tiene investigado.
-const pasa = (w = W) => { for (const k of ['telmo', 'quiteria', 'rosalia']) { const h = HEROE[k]; h.inv = [...w.hecho].filter((x) => x.startsWith(`${h.arbol}:`)).map((x) => x.split(':')[1]); } };
+const pasa = (w = W) => { for (const k of ['telmo', 'quiteria', 'rosalia', 'rosalia4']) { const h = HEROE[k]; h.inv = [...w.hecho].filter((x) => x.startsWith(`${h.arbol}:`)).map((x) => x.split(':')[1]); } };
 Object.assign(HEROE.quiteria.ran, { r: 'contra' });
 const st = { pan: 'ficha', hero: 'telmo', vista: 'movil', tema: 'c' };
 const MANDOS = [
   ['pan', [['ficha', 'Ficha: elegir'], ['sala', 'Sala: investigar']]],
-  ['hero', [['telmo', 'Guerrero 9'], ['quiteria', 'Maga 15'], ['rosalia', 'Clériga 4']]],
+  ['hero', [['telmo', 'Guerrero 9'], ['quiteria', 'Maga 15'], ['rosalia', 'Clériga 5, sin rama']]],
   ['vista', [['movil', 'Móvil'], ['escritorio', 'Escritorio']]],
   ['tema', [['c', 'Cristal'], ['m', 'Madera']]],
 ];
@@ -14,6 +16,7 @@ const NOTA = {
   ficha: ['En la ficha: ¿qué lleva?', 'Primero la ranura; debajo, lo que cabe en ella. Un toque y lo lleva.', [
     ['Arriba, lo que ya puede llevar', 'Lo que falta va después, con lo que pide: investigarlo, su nivel o un pergamino.'],
     ['«Ver el árbol»', 'Abre la sala en su clase y su rama. Allí, la flecha con su cara vuelve al héroe, en la ranura donde estabas. En algo sin investigar, «Ver en la sala» abre su nodo.'],
+    ['Elegir rama es un momento', 'Al tocar una rama que no es la suya, un telón tapa las habilidades y la presenta. Al elegirla, se abre.'],
     ['Por color', 'La tira de seis colores dice cuántas hay y filtra. Rellena, si ya puede llevar alguna.'],
   ]],
   sala: ['En la sala: ¿qué aprendemos?', 'El árbol de cada clase, que crece hacia arriba. La madera está viva donde ya hay algo investigado.', [
@@ -62,6 +65,9 @@ const w3 = mundo(); w3.cola = ['picaro:antidoto', 'guerrero:embestida', 'maga:nu
 const LAM = [
   ['Ficha, nivel 9: solo Provocar y Golpe brutal, y lo que viene.', { hero: 'telmo' }],
   ['Ficha: algo sin investigar, con su atajo a la sala.', { hero: 'telmo', sel: 'embestida' }],
+  ['Ficha: el telón al tocar la otra rama.', { hero: 'telmo', mira: 'rompedor' }],
+  ['Ficha, nivel 5: elegir su primera rama.', { hero: 'rosalia', mira: 'inquisidor' }],
+  ['Ficha, nivel 4: ya puede verla, aún no elegirla.', { hero: 'rosalia4', mira: 'sanador' }],
   ['Ficha, nivel 15: la ranura tocada es la que cambia.', { hero: 'quiteria', ran: 'e2' }],
   ['Sala, abierta desde la ficha: la flecha con su cara vuelve al héroe.', { cls: 'guerrero', vuelve: { n: 'Telmo', cara: 'guerrero', fn() {} } }, 1],
   ['Sala: un nodo que se puede investigar, con puesto libre.', { cls: 'guerrero', sel: 'embestida', w: wl }, 1],
@@ -98,7 +104,7 @@ const PREG = [
   ['sala', 'La sala, así', 'La A, con puestos, clases y ramas arriba.', VCF],
   ['sinsala', 'Sin la sala, «Ver el árbol» también se abre', 'Solo para mirar, con «Construye la sala para investigar» donde van los puestos. Así se sabe lo que viene.', VCF],
   ['ancha', 'En escritorio, la sala a lo ancho', 'Las dos ramas a la vez y, a la izquierda, puestos y detalle. La ficha sigue en su ancho de siempre.', VCF],
-  ['otra', 'En la ficha, la otra rama se puede mirar', 'Con su pestaña. También podría quitarse de aquí y verse solo en la sala.', VCF],
+  ['telon', 'El telón de la rama', 'Tapa ranuras y habilidades hasta que eliges. Enseña qué trae la rama y qué dejaría de llevar.', VCF],
 ];
 let res = {};
 try { res = JSON.parse(localStorage.getItem('habilidades-elegida-v1')) || {}; } catch { /* sin guardado */ }
