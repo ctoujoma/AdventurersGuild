@@ -27,6 +27,7 @@ import {
 } from './mapTerrain';
 import { Paced, allAtOnce } from './paced';
 import { P } from './palette';
+import { PINTADO } from './pintado';
 import { PixelBuffer, bayer, type Color } from './pixel';
 
 const INK = P.umber;
@@ -37,6 +38,8 @@ export const inkWork = new Paced(comarca());
 export const inkMap = (): PixelBuffer => inkWork.get();
 
 function* comarca(): Generator<void, PixelBuffer> {
+  const done = PINTADO.get('mapa-tinta');
+  if (done) return done;
   while (!terrainWork.step(0)) yield;
   return yield* inkSteps(terrain());
 }

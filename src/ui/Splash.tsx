@@ -20,14 +20,22 @@ const HOLD = ANIM - 1300;
 const LOAD_TIMEOUT = 6000;
 
 interface Props {
+  /** Ya está todo preparado: hasta entonces sigue la pantalla de carga. */
+  ready: boolean;
   onDone: () => void;
 }
 
-export function Splash({ onDone }: Props) {
+export function Splash({ ready, onDone }: Props) {
   const [phase, setPhase] = useState<'load' | 'in' | 'out'>('load');
+
+  // Se va trayendo, pero no se pone hasta que se va a ver: la animación es de una sola vuelta.
+  useEffect(() => {
+    new Image().src = splashUrl;
+  }, []);
 
   useEffect(() => {
     if (phase !== 'load') hideLoader();
+    else if (!ready) return;
     const t =
       phase === 'load'
         ? setTimeout(() => setPhase('out'), LOAD_TIMEOUT)
@@ -35,7 +43,7 @@ export function Splash({ onDone }: Props) {
           ? setTimeout(() => setPhase('out'), HOLD)
           : setTimeout(onDone, OUT);
     return () => clearTimeout(t);
-  }, [phase]);
+  }, [phase, ready]);
 
   return (
     <div
@@ -44,12 +52,14 @@ export function Splash({ onDone }: Props) {
       aria-label={t('pantallas.splash.presenta_el_desarrollador')}
       onClick={() => setPhase('out')}
     >
-      <img
-        src={splashUrl}
-        alt=""
-        draggable={false}
-        onLoad={() => setPhase((p) => (p === 'load' ? 'in' : p))}
-      />
+      {ready && (
+        <img
+          src={splashUrl}
+          alt=""
+          draggable={false}
+          onLoad={() => setPhase((p) => (p === 'load' ? 'in' : p))}
+        />
+      )}
     </div>
   );
 }

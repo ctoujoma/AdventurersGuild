@@ -11,6 +11,8 @@ encargos sueltos, en [`encargos/`](encargos/).
   la rama se rehace desde `main`.
 - Antes de subir: `npm run lint && npm run format:check && npm run typecheck && npm test &&
 npm run build`.
+- **Si cambia el dibujo del fondo** (cielo, nubes, montes, bosque, lago) **o del mapa de la comarca:
+  `npm run fondo`**, que rehace la hoja ya pintada que lleva el juego ([`rendimiento.md`](rendimiento.md)).
 - **Capturas en cada PR** (con `npx vite preview --port 4173`):
   - salas: `node tools/shots/galeria.mjs <carpeta> 4173 <tipos>` (`NIVELES=3` para ir rápido);
   - fondo y patio: `node tools/shots/fondo.mjs <carpeta>` (`FOTOGRAMAS=40` para un GIF);

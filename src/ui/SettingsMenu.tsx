@@ -6,7 +6,7 @@ import { BOSSES } from '../data/bosses';
 import { GLOSSARY } from '../data/glossary';
 import { isBeta } from '../core/motor/beta';
 import { canVibrate } from '../platform/haptics';
-import { UI_STYLES, saveSettings, type Settings } from '../platform/settings';
+import { FPS, UI_STYLES, saveSettings, type Settings } from '../platform/settings';
 import { WEATHER_KINDS, WEATHER_LABEL, type WeatherKind } from '../world/weather';
 import { VERSION } from '../version';
 import { GuideCards } from './GuideCards';
@@ -320,6 +320,27 @@ export function SettingsMenu({
             />
             <span>{t('pantallas.settingsmenu.pocas_luces_solo_las')}</span>
           </label>
+          <div class="set-row">
+            <span>{t('pantallas.settingsmenu.fotogramas')}</span>
+            <div
+              class="set-choices"
+              role="radiogroup"
+              aria-label={t('pantallas.settingsmenu.fotogramas')}
+            >
+              {FPS.map((v) => (
+                <button
+                  key={v}
+                  role="radio"
+                  aria-checked={s.fps === v}
+                  class={`btn btn-wood`}
+                  onClick={() => set({ fps: v })}
+                >
+                  {v}
+                </button>
+              ))}
+            </div>
+          </div>
+          <p class="tiny">{t('pantallas.settingsmenu.fotogramas_ayuda')}</p>
           {s.tester && (
             <>
               <h4 class="qs-sub">{t('pantallas.settingsmenu.modo_prueba')}</h4>

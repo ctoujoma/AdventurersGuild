@@ -33,7 +33,7 @@
         width: 96px;
         height: 96px;
       }
-      #carga div {
+      #carga .barra {
         width: 128px;
         height: 8px;
         overflow: hidden;
@@ -46,6 +46,35 @@
         background: #ece5d3;
         will-change: transform;
         animation: carga 1.4s steps(28) infinite;
+      }
+      /* Los consejos, uno encima de otro: se turnan solo con `opacity`, por lo mismo que la barra. */
+      #carga .consejos {
+        display: grid;
+        width: min(300px, 84vw);
+        height: 96px;
+        color: #ece5d3;
+        font:
+          18px/1.35 'Alegreya Sans',
+          sans-serif;
+        text-align: center;
+        text-wrap: balance;
+      }
+      #carga .consejos p {
+        grid-area: 1 / 1;
+        margin: 0;
+        opacity: 0;
+        will-change: opacity;
+        animation: consejo 30s infinite;
+      }
+      @keyframes consejo {
+        1.5%,
+        18.5% {
+          opacity: 1;
+        }
+        20%,
+        100% {
+          opacity: 0;
+        }
       }
       @keyframes carga {
         from {
@@ -71,7 +100,8 @@
         <path fill="#1b1424" d="M6 7h1v2H6zM7 9h1v2H7z" />
         <path fill="#5e3b22" d="M4 12h6v1H4z" />
       </svg>
-      <div><i></i></div>
+      <div class="barra"><i></i></div>
+      <div class="consejos"></div>
     </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -17,6 +17,7 @@ import {
 import { P } from '../../art/palette';
 import { PixelBuffer } from '../../art/pixel';
 import { GROUND, WORLD_X0 } from '../geometry';
+import { lazy, pieza } from './fondo';
 import { hillLife, skyLife, treeLife } from './life';
 import {
   FAR_FOREST_FX,
@@ -241,33 +242,42 @@ const noise = (a: number, b: number) => {
 };
 
 export class Sky {
-  private skyC = bufferCanvas(buildSky());
-  private moonC = bufferCanvas(buildMoon());
-  private parallax: { c: HTMLCanvasElement; d: HTMLCanvasElement; l: ParallaxLayer }[] =
-    parallaxLayers().map((l) => ({ c: bufferCanvas(l.buf), d: bufferCanvas(l.day), l }));
+  private skyC = pieza('noche', buildSky);
+  private moonC = pieza('luna', buildMoon);
+  /** Las capas lejanas; con «luz con ambiente» solo hacen falta algunas: cada una, al pedirla. */
+  private parallax: { c: () => HTMLCanvasElement; d: () => HTMLCanvasElement; l: ParallaxLayer }[] =
+    parallaxLayers().map((l, i) => ({
+      c: lazy(() => pieza(`capa-${i}-noche`, () => l.buf)),
+      d: lazy(() => bufferCanvas(l.day)),
+      l,
+    }));
   private starList: Star[] = stars();
   private cloudLayers = [...upperLayers(), ...CLOUD_LAYERS].map((l, li) => ({
     ...l,
     list: l.list.map((c, i) => {
       const seed = `nube-${li}-${i}`;
-      const shape =
+      const shape = lazy(() =>
         c.kind === 'cumulus'
           ? cumulus(seed, c.w, c.h, c.tower)
           : c.kind === 'bank'
             ? bank(seed, c.w, c.h)
-            : null;
+            : null,
+      );
       const img = {} as Record<SkyPhase, HTMLCanvasElement>;
       for (const ph of PHASES)
-        img[ph] = bufferCanvas(shape ? paintCloud(shape, ph) : cirrus(seed, c.w, c.h, ph));
+        img[ph] = pieza(`${seed}-${ph}`, () => {
+          const s = shape();
+          return s ? paintCloud(s, ph) : cirrus(seed, c.w, c.h, ph);
+        });
       // Cada una a su paso: unas algo más deprisa que otras.
       return { ...c, img, fade: fadeAt(c.y), speed: l.speed * (0.8 + ((i * 7) % 5) * 0.1) };
     }),
   }));
-  private strips = {
+  private strips = lazy(() => ({
     day: bufferCanvas(wide(skyStrip(SKY_BANDS.day, STRIP_H, 30, GROUND - 20))),
     dusk: bufferCanvas(wide(skyStrip(SKY_BANDS.dusk, STRIP_H, 10, GROUND - 25))),
     dawn: bufferCanvas(wide(skyStrip(SKY_BANDS.dawn, STRIP_H, 10, GROUND - 25))),
-  };
+  }));
   /** Con «luz con ambiente», el fondo nuevo (ver `paisaje.ts`). */
   mood = false;
   /** El tiempo (ver `weather.ts`): nubes (0–1) y niebla (0–1). */
@@ -333,32 +343,46 @@ export class Sky {
     /** Las capas que cambian también de noche (las arboledas); las demás, las de siempre. */
     nights: (HTMLCanvasElement | null)[];
   };
+  /** Pinta ya todo el fondo (lo que va en la hoja de `fondo.ts`). */
+  prepare(): void {
+    const { nights } = this.cnc;
+    this.parallax.forEach((p, i) => i > 0 && !nights[i] && p.c());
+  }
+
   /** Se pinta la primera vez que hace falta. */
   private get cnc() {
     if (!this.cncCache) {
-      const m = mountainsCnc();
+      const m = lazy(mountainsCnc);
+      const f = lazy(() => farForestCnc({ day: m().right, night: m().night }));
+      const lake = (at: 'day' | 'night') =>
+        Array.from({ length: LAKE_FRAMES }, (_, i) =>
+          pieza(`lago-${at}-${i}`, () => f().lake[at][i]!),
+        );
+      const woods = {
+        day: pieza('bosque-day', () => f().day),
+        night: pieza('bosque-night', () => f().night),
+      };
+      const water = { day: lake('day'), night: lake('night') };
       this.cncCache = {
         strips: {
-          day: bufferCanvas(skyStripCnc(SKY_BANDS.day, STRIP_W, STRIP_H, 30, GROUND - 20)),
-          dusk: bufferCanvas(skyStripCnc(SKY_BANDS.dusk, STRIP_W, STRIP_H, 10, GROUND - 25)),
-          dawn: bufferCanvas(skyStripCnc(SKY_BANDS.dawn, STRIP_W, STRIP_H, 10, GROUND - 25)),
+          day: pieza('cielo-day', () =>
+            skyStripCnc(SKY_BANDS.day, STRIP_W, STRIP_H, 30, GROUND - 20),
+          ),
+          dusk: pieza('cielo-dusk', () =>
+            skyStripCnc(SKY_BANDS.dusk, STRIP_W, STRIP_H, 10, GROUND - 25),
+          ),
+          dawn: pieza('cielo-dawn', () =>
+            skyStripCnc(SKY_BANDS.dawn, STRIP_W, STRIP_H, 10, GROUND - 25),
+          ),
         },
-        right: bufferCanvas(m.right),
-        left: bufferCanvas(m.left),
-        night: bufferCanvas(m.night),
-        dusk: bufferCanvas(m.dusk),
-        dawn: bufferCanvas(m.dawn),
-        ...(() => {
-          const f = farForestCnc({ day: m.right, night: m.night });
-          return {
-            woods: { day: bufferCanvas(f.day), night: bufferCanvas(f.night) },
-            lake: {
-              y0: f.lake.y0,
-              day: f.lake.day.map(bufferCanvas),
-              night: f.lake.night.map(bufferCanvas),
-            },
-          };
-        })(),
+        right: pieza('montes-right', () => m().right),
+        left: pieza('montes-left', () => m().left),
+        night: pieza('montes-night', () => m().night),
+        dusk: pieza('montes-dusk', () => m().dusk),
+        dawn: pieza('montes-dawn', () => m().dawn),
+        woods,
+        // El agua llega hasta el pie de la capa del bosque.
+        lake: { y0: woods.day.height - water.day[0]!.height, ...water },
         ...this.moodLayers(),
       };
     }
@@ -371,15 +395,21 @@ export class Sky {
    */
   private moodLayers() {
     const HAZE = [0, 0.3, 0.2, 0.1, 0.04];
-    const groves: Record<number, { day: PixelBuffer; night: PixelBuffer }> = {
-      3: groveCnc(treelineTrees(), GROUND + 2, 0.12),
-      4: groveCnc(groveTrees(), GROUND + 4, 0.03),
+    const groves: Record<number, () => { day: PixelBuffer; night: PixelBuffer }> = {
+      3: lazy(() => groveCnc(treelineTrees(), GROUND + 2, 0.12)),
+      4: lazy(() => groveCnc(groveTrees(), GROUND + 4, 0.03)),
     };
     return {
       day: this.parallax.map(({ l }, i) =>
-        bufferCanvas(groves[i]?.day ?? hazed(i === 1 ? untrammed(l.day) : l.day, HAZE[i] ?? 0)),
+        pieza(
+          `fondo-${i}-day`,
+          () => groves[i]?.().day ?? hazed(i === 1 ? untrammed(l.day) : l.day, HAZE[i] ?? 0),
+        ),
       ),
-      nights: this.parallax.map((_, i) => (groves[i] ? bufferCanvas(groves[i].night) : null)),
+      nights: this.parallax.map((_, i) => {
+        const g = groves[i];
+        return g ? pieza(`fondo-${i}-night`, () => g().night) : null;
+      }),
     };
   }
 
@@ -437,7 +467,7 @@ export class Sky {
       ctx.globalAlpha = 1;
     }
     // Encima de la noche, el cielo de cada luz (opaco): día, atardecer y alba.
-    const strips = this.mood ? this.cnc.strips : this.strips;
+    const strips = this.mood ? this.cnc.strips : this.strips();
     this.strip(ctx, strips.day, dl.day, top, vw, vh);
     this.strip(ctx, strips.dusk, dl.dusk, top, vw, vh);
     this.strip(ctx, strips.dawn, nl.warm, top, vw, vh);
@@ -603,11 +633,11 @@ export class Sky {
       }
       const night = this.mood ? this.cnc.nights[i] : null;
       if (night) repeat(ctx, night, x, top, vw);
-      else tile(ctx, c, x, top, vw);
+      else tile(ctx, c(), x, top, vw);
       if (dayK > 0) {
         ctx.globalAlpha = dayK;
         if (night) repeat(ctx, this.cnc.day[i]!, x, top, vw);
-        else tile(ctx, this.mood ? this.cnc.day[i]! : d, x, top, vw);
+        else tile(ctx, this.mood ? this.cnc.day[i]! : d(), x, top, vw);
         ctx.globalAlpha = 1;
       }
       // Con nieve posada, la misma capa nevada encima (por cuartos: no se funde en degradado).
