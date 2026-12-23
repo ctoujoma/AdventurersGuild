@@ -51,3 +51,5 @@ tutorial). Al cerrarlo (×, fuera o «¡Entendido!») queda en `GameState.seenNe
 - `recibidor-alto` (20 dic, con las obras abiertas): el recibidor crece a dos alturas (la casilla
   de encima) y, dentro, la pasarela de la escalera al balcón del patio. Imágenes propias
   `src/assets/novedades/recibidor-*.jpg`.
+- `fluidez` (23 dic): los menús se abren antes con muchos héroes y la pantalla de carga. Imágenes
+  propias `src/assets/novedades/fluidez-*.jpg` (sin `when`).
