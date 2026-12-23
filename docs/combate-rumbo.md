@@ -500,9 +500,9 @@ Por tramos, un PR cada uno, todo tras Beta:
     (pasiva y mejoras); un toque en lo que puede llevar lo pone en la ranura abierta; el detalle
     dice recarga, aviso, por quién y lo que le falta. «Ver el árbol»: la A solo para mirar, con
     «aquí está» a su nivel. La línea de la ficha, con sus fichas y «N más para elegir».
-    **Provisional, pendiente del visto bueno del usuario:** los lemas de las ramas de pícaro y
-    explorador (Sombra, Ponzoña, Arquero, Trampero), que la maqueta no traía; los iconos de las
-    pasivas de pícaro, mago y explorador (reusan otros).
+    Los lemas de Sombra, Ponzoña, Arquero y Trampero (que la maqueta no traía), aprobados por el
+    usuario el 23 dic. **Provisional:** los iconos de las pasivas de pícaro, mago y explorador
+    (reusan otros).
 - **Umbrales de nivel (nota del usuario, 23 dic):** el árbol va por **umbrales de nivel**, y entre
   un umbral y el siguiente puede haber **varias casillas**. Cuando un héroe de la clase pasa un
   umbral, esas casillas se ven y la sala ya puede investigarlas (tarda un tiempo); los héroes por
