@@ -6,7 +6,7 @@
     <title>Sala del árbol: decidir</title>
     <meta
       name="claude:search"
-      content="Página para decidir la sala que investiga habilidades en un juego de gremio de aventureros en pixel art: nombre, dirección artística, tamaño, cuándo se construye, quién trabaja, cola y costes. Arriba, una maqueta jugable de la ventana de la sala con el árbol de cada clase; debajo, preguntas con vale, cambiar o fuera y un botón para copiar las respuestas."
+      content="Página para decidir la sala que investiga habilidades en un juego de gremio de aventureros en pixel art: nombre, dirección artística, tamaño, cuándo se construye, quién trabaja, cola y costes. Arriba, la maqueta en vivo de la ventana elegida, un árbol que crece hacia arriba; debajo, catorce preguntas con vale, cambiar o fuera y un botón para copiar las respuestas."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link
@@ -93,278 +93,11 @@
       header b {
         color: #ffd77a;
       }
-      /* La ventana del juego */
-      .win {
-        background: var(--perg);
-        color: #2a1d17;
-        border: 4px solid var(--wood);
-        border-radius: 6px;
-        box-shadow:
-          0 0 0 3px #b07a3c inset,
-          0 10px 30px rgba(0, 0, 0, 0.45);
-        padding: 14px 12px 12px;
-        font-size: 15px;
-        position: relative;
+      .vivo {
+        min-height: 70vh;
       }
-      .win b,
-      .win li {
-        color: #2a1d17;
-      }
-      .win h2 {
-        font-size: 20px;
-        color: #3a2216;
-      }
-      .win .sub {
-        margin: 2px 0 10px;
-        color: #6b4a33;
-        font-size: 14px;
-      }
-      .x {
-        position: absolute;
-        top: 8px;
-        right: 8px;
-        width: 34px;
-        height: 34px;
-        background: var(--wood);
-        color: #f3e2bf;
-        border-radius: 4px;
-        display: grid;
-        place-items: center;
-        font-family: Silkscreen;
-      }
-      .win h3 {
-        font-size: 13px;
-        color: #7a4a26;
-        margin: 10px 0 6px;
-      }
-      .slots {
-        display: grid;
-        gap: 6px;
-      }
-      .slot {
-        display: grid;
-        grid-template-columns: 1fr auto;
-        gap: 2px 8px;
-        background: #fff4dc;
-        border: 2px solid #b07a3c;
-        border-radius: 4px;
-        padding: 6px 8px;
-      }
-      .slot small {
-        color: #7a5a40;
-      }
-      .slot.libre {
-        border-style: dashed;
-        color: #7a5a40;
-        background: transparent;
-      }
-      .slot.cerrado {
-        border-style: dashed;
-        border-color: #c9b48f;
-        color: #a08a6c;
-        background: transparent;
-      }
-      .bar {
-        grid-column: 1 / -1;
-        height: 8px;
-        background: #e2cfa6;
-        border: 1px solid #8a5a33;
-        border-radius: 2px;
-        overflow: hidden;
-      }
-      .bar i {
-        display: block;
-        height: 100%;
-        background: var(--acc);
-      }
-      .cola {
-        list-style: none;
-        margin: 0;
-        padding: 0;
-        display: grid;
-        gap: 4px;
-      }
-      .cola li {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        background: #f8ead0;
-        border: 1px solid #d2b98e;
-        border-radius: 4px;
-        padding: 2px 4px 2px 8px;
-      }
-      .cola li span {
-        flex: 1;
-      }
-      .mini {
-        border: 1px solid #8a5a33;
-        background: #fff4dc;
-        color: #3a2216;
-        border-radius: 3px;
-        min-width: 34px;
-        min-height: 34px;
-        font: 14px Silkscreen;
-        cursor: pointer;
-      }
-      .tabs {
-        display: grid;
-        grid-template-columns: repeat(5, minmax(0, 1fr));
-        gap: 4px;
-        margin-top: 10px;
-      }
-      .tabs button {
-        min-height: 48px;
-        border: 2px solid var(--wood);
-        background: #7a4a2e;
-        color: #f3e2bf;
-        border-radius: 4px;
-        font: 700 13px 'Alegreya Sans';
-        cursor: pointer;
-        padding: 2px;
-      }
-      .tabs button[aria-pressed='true'] {
-        background: var(--acc);
-        color: #2a1d17;
-      }
-      .tabs b {
-        display: block;
-        color: inherit;
-        font: 400 12px 'Alegreya Sans';
-      }
-      .quien {
-        font-size: 13px;
-        color: #6b4a33;
-        margin: 6px 0 2px;
-      }
-      .arbol {
-        display: grid;
-        grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1fr);
-        gap: 5px;
-        align-items: stretch;
-      }
-      .arbol .lv {
-        font: 11px Silkscreen;
-        color: #7a4a26;
-        align-self: center;
-      }
-      .arbol .raiz {
-        grid-column: 2 / 4;
-        display: flex;
-        gap: 5px;
-      }
-      .arbol .rama {
-        font: 12px Silkscreen;
-        color: #3a2216;
-        text-align: center;
-        padding-top: 4px;
-      }
-      .cel {
-        display: grid;
-        gap: 4px;
-      }
-      .n {
-        position: relative;
-        flex: 1;
-        border: 2px solid #8a5a33;
-        border-left: 6px solid var(--col);
-        background: #fff4dc;
-        border-radius: 4px;
-        padding: 4px 6px;
-        text-align: left;
-        font: 13px/1.2 'Alegreya Sans';
-        color: #2a1d17;
-        cursor: pointer;
-        min-height: 44px;
-      }
-      .n em {
-        display: block;
-        font-style: normal;
-        font-size: 11px;
-        color: #7a5a40;
-      }
-      .n.hecho {
-        background: #dff0cf;
-        border-color: #4f8a3a;
-      }
-      .n.hecho::after {
-        content: '✓';
-        position: absolute;
-        right: 5px;
-        top: 3px;
-        color: #2f7a22;
-        font-weight: 700;
-      }
-      .n.puede {
-        border-color: #c98a1a;
-        box-shadow: 0 0 0 2px #f5c45a;
-      }
-      .n.curso,
-      .n.espera {
-        background: #fde7b8;
-      }
-      .n.cand {
-        opacity: 0.6;
-      }
-      .n.oculto {
-        background: #d9c8a6;
-        border-left-color: #8a7a62;
-        color: #5a4a3a;
-      }
-      .n[aria-pressed='true'] {
-        outline: 3px solid #2a1d17;
-        outline-offset: 1px;
-      }
-      .ficha {
-        margin-top: 10px;
-        background: #fff4dc;
-        border: 2px solid var(--wood);
-        border-radius: 4px;
-        padding: 8px 10px;
-        min-height: 120px;
-      }
-      .ficha h4 {
-        margin: 0;
-        font: 15px Silkscreen;
-      }
-      .ficha ul {
-        margin: 4px 0;
-        padding-left: 1.1em;
-      }
-      .ficha .ok {
-        color: #2f7a22;
-      }
-      .ficha .no {
-        color: #b0321e;
-      }
-      .big {
-        width: 100%;
-        min-height: 46px;
-        border: 3px solid var(--wood);
-        background: var(--acc);
-        color: #2a1d17;
-        font: 15px Silkscreen;
-        border-radius: 4px;
-        cursor: pointer;
-        margin-top: 6px;
-      }
-      .big:disabled {
-        background: #d8c7a6;
-        color: #8a7a62;
-        cursor: default;
-      }
-      .pie {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 4px 12px;
-        font-size: 13px;
-        margin-top: 8px;
-        color: #4a3224;
-        align-items: center;
-      }
-      .pie .mini {
-        margin-left: auto;
-        font-size: 11px;
-        padding: 0 8px;
+      .vivo > a {
+        color: #ffd77a;
       }
       .muestra {
         font-size: 13px;
@@ -542,11 +275,12 @@
           </p>
           <ul>
             <li>
-              La <b>maqueta de la ventana</b> se puede tocar (nodos, «Investigar», la cola y «Pasar
-              un día»).
+              <b>La ventana ya está elegida</b> (23 dic): el árbol que crece hacia arriba, la
+              propuesta A del panel «Habilidades». Es la maqueta de esta página (arriba, «Sala:
+              investigar»); sustituye a la que había aquí y usa las reglas de esta página.
             </li>
             <li>
-              Debajo, <b>12 puntos</b>. Lo creativo (nombre, estilo) es tuyo; en lo demás va una
+              Debajo, <b>14 puntos</b>. Lo creativo (nombre, estilo) es tuyo; en lo demás va una
               propuesta con «vale / cambiar / fuera».
             </li>
             <li>
@@ -556,22 +290,14 @@
             </li>
           </ul>
           <p class="muestra">
-            Nombres de sala y héroes de la maqueta: de ejemplo («El Roble», la propuesta 1).
+            Nombres de sala y héroes de la maqueta: de ejemplo («El Roble», la propuesta 1). Las
+            maestrías que salen en ella también son de ejemplo (punto 14).
           </p>
         </div>
-        <div class="win" id="win" aria-label="Maqueta de la ventana de la sala">
-          <span class="x" aria-hidden="true">✕</span>
-          <h2 id="w-nom">El Roble · nivel 2</h2>
-          <p class="sub" id="w-sub"></p>
-          <h3>Investigando</h3>
-          <div class="slots" id="slots"></div>
-          <h3>En espera</h3>
-          <ul class="cola" id="cola"></ul>
-          <div class="tabs" id="tabs"></div>
-          <p class="quien" id="quien"></p>
-          <div class="arbol" id="arbol"></div>
-          <div class="ficha" id="ficha"></div>
-          <div class="pie" id="pie"></div>
+        <div class="vivo" id="vivo" title="Panel «Habilidades»: la sala">
+          <a href="https://claude.ai/artifact/9Sq2ZAPPSBPvfomh9dzZ1n"
+            >Abrir la maqueta de la ventana elegida (arriba, «Sala: investigar»)</a
+          >
         </div>
       </div>
     </header>
@@ -587,16 +313,6 @@
 
     <script>
       {
-        // ---------- Maqueta ----------
-        const COL = {
-          rojo: '#e0443a',
-          naranja: '#f08a24',
-          azul: '#3a7be0',
-          verde: '#3fae5a',
-          morado: '#8e4fd6',
-          amarillo: '#e8c21c',
-          gris: '#9a93a8',
-        };
         // Coste por nivel del nodo: oro, días de jornada, hierbas, cristales.
         const COSTE = {
           5: [150, 1, 0, 0],
@@ -605,380 +321,11 @@
           12: [1000, 3, 0, 2],
           15: [2000, 4, 0, 4],
         };
-        // Hasta qué nivel de nodo investiga cada nivel de sala.
-        const TOPE = [0, 8, 12, 15];
-        const SALA = 2;
-        // Clases: héroe más alto (null: ninguno) y su nombre; ramas con [nivel, nombre, tipo, color, extra].
-        // extra: 'hecho' | 'secreto' | 'pergamino' (secreto con pergamino encontrado).
-        const T = [
-          {
-            id: 'guerrero',
-            n: 'Guerrero',
-            pl: 'guerreros',
-            top: [9, 'Brunilda'],
-            raiz: [
-              ['Aguanta', 'pasiva', 'gris'],
-              ['Golpe brutal', 'especial', 'rojo'],
-              ['Interponerse', 'reacción', 'rojo'],
-            ],
-            ramas: [
-              [
-                'Muralla',
-                [
-                  [5, 'Provocar', 'especial', 'amarillo', 'hecho'],
-                  [5, 'Muro', 'reacción', 'azul'],
-                  [8, 'Embestida', 'especial', 'rojo'],
-                  [10, 'Mejora de Interponerse', 'mejora', 'gris'],
-                  [12, 'Desviar', 'reacción', 'naranja'],
-                  [12, 'Aguantar', 'reacción', 'verde'],
-                  [15, 'Nodo del 15', 'especial', 'gris'],
-                ],
-              ],
-              [
-                'Rompedor',
-                [
-                  [5, 'Tajo amplio', 'especial', 'azul', 'hecho'],
-                  [5, 'Romper ataduras', 'reacción', 'morado'],
-                  [8, 'Desgarro', 'especial', 'verde'],
-                  [10, 'Mejora de Golpe brutal', 'mejora', 'gris'],
-                  [12, 'Arremeter', 'reacción', 'amarillo', 'secreto'],
-                  [15, 'Nodo del 15', 'especial', 'gris'],
-                ],
-              ],
-            ],
-          },
-          {
-            id: 'picaro',
-            n: 'Pícaro',
-            pl: 'pícaros',
-            top: [6, 'Ramiro'],
-            raiz: [
-              ['Esquiva', 'pasiva', 'gris'],
-              ['Puñalada', 'especial', 'rojo'],
-              ['Esquivar', 'reacción', 'rojo'],
-            ],
-            ramas: [
-              [
-                'Sombra',
-                [
-                  [5, 'Golpe bajo', 'especial', 'morado'],
-                  [5, 'Zancadilla', 'reacción', 'amarillo'],
-                  [8, 'Danza de hojas', 'especial', 'azul'],
-                  [10, 'Mejora de Puñalada', 'mejora', 'gris'],
-                  [12, 'Escapista', 'reacción', 'morado'],
-                  [15, 'Nodo del 15', 'especial', 'gris'],
-                ],
-              ],
-              [
-                'Ponzoña',
-                [
-                  [5, 'Hoja envenenada', 'especial', 'verde'],
-                  [5, 'Antídoto', 'reacción', 'verde'],
-                  [8, 'Cuchillo arrojadizo', 'especial', 'naranja'],
-                  [10, 'Mejora de Hoja envenenada', 'mejora', 'gris'],
-                  [12, 'Atrapar al vuelo', 'reacción', 'naranja'],
-                  [15, 'Nodo del 15', 'especial', 'gris'],
-                ],
-              ],
-            ],
-          },
-          {
-            id: 'mago',
-            n: 'Mago',
-            pl: 'magos',
-            top: null,
-            raiz: [
-              ['Área', 'pasiva', 'gris'],
-              ['Bola de fuego', 'especial', 'azul'],
-              ['Escudo arcano', 'reacción', 'azul'],
-            ],
-            ramas: [
-              [
-                'Elementos',
-                [
-                  [5, 'Rayo', 'especial', 'naranja', 'hecho'],
-                  [5, 'Parpadeo', 'reacción', 'naranja', 'hecho'],
-                  [8, 'Nube tóxica', 'especial', 'verde', 'visto'],
-                  [10, 'Mejora de Bola de fuego', 'mejora', 'gris'],
-                  [12, 'Muro de llamas', 'reacción', 'azul'],
-                  [15, 'Nodo del 15', 'especial', 'gris'],
-                ],
-              ],
-              [
-                'Arcano',
-                [
-                  [5, 'Escarcha', 'especial', 'morado', 'visto'],
-                  [5, 'Contrahechizo', 'reacción', 'morado', 'visto'],
-                  [8, 'Barrera', 'especial', 'amarillo', 'visto'],
-                  [10, 'Mejora de Escudo arcano', 'mejora', 'gris'],
-                  [12, 'Disipar', 'reacción', 'amarillo'],
-                  [15, 'Nodo del 15', 'especial', 'gris'],
-                ],
-              ],
-            ],
-          },
-          {
-            id: 'clerigo',
-            n: 'Clérigo',
-            pl: 'clérigos',
-            top: [12, 'Sor Amparo'],
-            raiz: [
-              ['Cura', 'pasiva', 'gris'],
-              ['Curar', 'especial', 'amarillo'],
-              ['Purificar', 'reacción', 'verde'],
-            ],
-            ramas: [
-              [
-                'Sanador',
-                [
-                  [5, 'Bendición', 'especial', 'amarillo', 'hecho'],
-                  [5, 'Égida', 'reacción', 'azul', 'hecho'],
-                  [8, 'Luz sagrada', 'especial', 'azul', 'hecho'],
-                  [10, 'Mejora de Curar', 'mejora', 'gris'],
-                  [12, 'Escudo de fe', 'reacción', 'rojo'],
-                  [15, 'Nodo del 15', 'especial', 'gris'],
-                ],
-              ],
-              [
-                'Inquisidor',
-                [
-                  [5, 'Castigo', 'especial', 'rojo'],
-                  [5, 'Liberar', 'reacción', 'morado'],
-                  [8, 'Lanza de luz', 'especial', 'naranja'],
-                  [10, 'Mejora de Castigo', 'mejora', 'gris'],
-                  [12, 'Silencio', 'reacción', 'amarillo'],
-                  [15, 'Nodo del 15', 'especial', 'gris'],
-                ],
-              ],
-            ],
-          },
-          {
-            id: 'explorador',
-            n: 'Explorador',
-            pl: 'exploradores',
-            top: [5, 'Nilo'],
-            raiz: [
-              ['De lejos', 'pasiva', 'gris'],
-              ['Disparo apuntado', 'especial', 'naranja'],
-              ['Tiro certero', 'reacción', 'amarillo'],
-            ],
-            ramas: [
-              [
-                'Arquero',
-                [
-                  [5, 'Lluvia de flechas', 'especial', 'azul'],
-                  [5, 'Rodar', 'reacción', 'naranja'],
-                  [8, 'Flecha incendiaria', 'especial', 'verde'],
-                  [10, 'Mejora de Disparo apuntado', 'mejora', 'gris'],
-                  [12, '¡Cuerpo a tierra!', 'reacción', 'azul'],
-                  [15, 'Nodo del 15', 'especial', 'gris'],
-                ],
-              ],
-              [
-                'Trampero',
-                [
-                  [5, 'Trampa', 'especial', 'morado'],
-                  [5, 'Paso atrás', 'reacción', 'rojo'],
-                  [8, 'Silbido de caza', 'especial', 'amarillo'],
-                  [10, 'Mejora de Tiro certero', 'mejora', 'gris'],
-                  [12, 'Hierbas', 'reacción', 'verde', 'pergamino'],
-                  [15, 'Nodo del 15', 'especial', 'gris'],
-                ],
-              ],
-            ],
-          },
-        ];
-        const nodos = {};
-        T.forEach((c) =>
-          c.ramas.forEach(([rn, xs], r) =>
-            xs.forEach(([lv, n, tipo, col, ex], i) => {
-              const id = `${c.id}-${r}-${i}`;
-              nodos[id] = { id, c, rama: rn, lv, n, tipo, col, ex, hecho: ex === 'hecho' };
-            }),
-          ),
-        );
-        const M = { oro: 1840, hierbas: 6, cristal: 1, pergaminos: 1 };
-        // Investigando: [id, días que faltan, días en total]; cola: ids.
-        let curso = [
-          ['guerrero-0-1', 0.4, 1],
-          ['picaro-0-0', 1, 1],
-        ];
-        let cola = ['clerigo-0-4'];
-        let tab = 'guerrero';
-        let sel = 'guerrero-0-2';
         const esc = (s) =>
           String(s).replace(
             /[&<>"']/g,
             (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
           );
-        const dias = (d) =>
-          d <= 0.5 ? 'medio día' : `${Math.ceil(d)} ${Math.ceil(d) === 1 ? 'día' : 'días'}`;
-        const coste = (n) => {
-          const [o, d, h, k] = COSTE[n.lv];
-          return [`${o} oro`, dias(d), h && `${h} hierbas`, k && `${k} cristal${k > 1 ? 'es' : ''}`]
-            .filter(Boolean)
-            .join(' · ');
-        };
-        // Lo que dice cada nodo: [clase css, texto corto, razón para no investigar o null].
-        const estado = (n) => {
-          const enCurso = curso.find((x) => x[0] === n.id);
-          if (n.hecho) return ['hecho', 'investigado', 'Ya investigado.'];
-          if (enCurso) return ['curso', `faltan ${dias(enCurso[1])}`, 'Se está investigando.'];
-          if (cola.includes(n.id)) return ['espera', 'en espera', 'Ya está en la cola.'];
-          const visto =
-            n.ex === 'pergamino' ||
-            (n.c.top ? n.c.top[0] >= n.lv : n.ex === 'visto' || n.ex === 'hecho');
-          if (!visto)
-            return ['oculto', '?', `Falta un ${n.c.n.toLowerCase()} de nivel ${n.lv} para verlo.`];
-          if (n.ex === 'secreto') return ['oculto', '? secreto', 'Falta un pergamino.'];
-          if (TOPE[SALA] < n.lv)
-            return [
-              'cand',
-              `sala nv ${TOPE.findIndex((t) => t >= n.lv)}`,
-              `Pide la sala a nivel ${TOPE.findIndex((t) => t >= n.lv)}.`,
-            ];
-          const [o, , h, k] = COSTE[n.lv];
-          if (M.oro < o || M.hierbas < h || M.cristal < k)
-            return ['cand', coste(n), 'No llega el oro o faltan materiales.'];
-          return ['puede', coste(n), null];
-        };
-        const huecos = SALA + 0; // un hueco por cada uno de ancho: la de ejemplo mide 2
-        const pinta = () => {
-          const c = T.find((x) => x.id === tab);
-          document.getElementById('w-sub').textContent =
-            `Investiga para toda la clase. ${huecos} a la vez (uno por hueco). Trabaja Rosendo, el cronista (Maña 5).`;
-          document.getElementById('slots').innerHTML = [0, 1, 2]
-            .map((i) => {
-              if (i >= huecos)
-                return `<div class="slot cerrado">Tercer puesto: amplía la sala a 3 huecos</div>`;
-              const x = curso[i];
-              if (!x) return `<div class="slot libre">Libre: toca un nodo y «Investigar»</div>`;
-              const n = nodos[x[0]];
-              return `<div class="slot"><span><b>${esc(n.n)}</b> <small>${esc(n.c.n)} · ${esc(n.rama)}</small></span><small>faltan ${dias(x[1])}</small><span class="bar"><i style="width:${Math.round(100 * (1 - x[1] / x[2]))}%"></i></span></div>`;
-            })
-            .join('');
-          document.getElementById('cola').innerHTML = cola.length
-            ? cola
-                .map((id, i) => {
-                  const n = nodos[id];
-                  return `<li><span>${i + 1}. ${esc(n.n)} <small>(${esc(n.c.n)}, ${dias(COSTE[n.lv][1])})</small></span><button class="mini" data-sube="${i}" aria-label="Subir">↑</button><button class="mini" data-quita="${i}" aria-label="Quitar de la cola">✕</button></li>`;
-                })
-                .join('')
-            : '<li><span>Nada. Lo que pongas entra solo al quedar un puesto libre.</span></li>';
-          document.getElementById('tabs').innerHTML = T.map((x) => {
-            const tiene = Object.values(nodos).filter((n) => n.c === x && n.hecho).length;
-            const todos = Object.values(nodos).filter((n) => n.c === x).length;
-            return `<button type="button" data-tab="${x.id}" aria-pressed="${x.id === tab}">${esc(x.n)}<b>${tiene}/${todos}</b></button>`;
-          }).join('');
-          document.getElementById('quien').textContent = c.top
-            ? `El ${c.n.toLowerCase()} más alto: ${c.top[1]}, nivel ${c.top[0]}. Ve hasta los nodos de su nivel.`
-            : `No hay ${c.pl} en el gremio: se ve lo que ya se vio y se puede seguir investigando.`;
-          const lv = [5, 8, 10, 12, 15];
-          const nodo = (n) => {
-            const [k, t] = estado(n);
-            const nom = k === 'oculto' ? '?' : esc(n.n);
-            const sub =
-              k === 'oculto'
-                ? esc(t === '?' ? `nivel ${n.lv}` : 'secreto')
-                : `${n.tipo} · ${esc(t)}`;
-            return `<button type="button" class="n ${k}" data-n="${n.id}" aria-pressed="${n.id === sel}" style="--col:${k === 'oculto' ? '#8a7a62' : COL[n.col]}">${nom}<em>${sub}</em></button>`;
-          };
-          document.getElementById('arbol').innerHTML =
-            `<span class="lv">Nv 1</span><div class="raiz">${c.raiz
-              .map(
-                ([n, t, col]) =>
-                  `<div class="n hecho" style="--col:${COL[col]}">${esc(n)}<em>${t} · inicial</em></div>`,
-              )
-              .join('')}</div>` +
-            `<span></span>${c.ramas.map(([rn]) => `<span class="rama">${esc(rn)}</span>`).join('')}` +
-            lv
-              .map(
-                (l) =>
-                  `<span class="lv">Nv ${l}</span>` +
-                  c.ramas
-                    .map(
-                      (_, r) =>
-                        `<div class="cel">${Object.values(nodos)
-                          .filter((n) => n.c === c && n.rama === c.ramas[r][0] && n.lv === l)
-                          .map(nodo)
-                          .join('')}</div>`,
-                    )
-                    .join(''),
-              )
-              .join('');
-          const n = nodos[sel];
-          if (n && n.c === c) {
-            const [k, , por] = estado(n);
-            const oculto = k === 'oculto';
-            const sala = TOPE[SALA] >= n.lv;
-            const visto = !(oculto && estado(n)[1] === '?');
-            const req = [
-              n.ex === 'pergamino'
-                ? [true, 'Lo ha dado a conocer un pergamino']
-                : [
-                    visto,
-                    c.top
-                      ? `Un ${c.n.toLowerCase()} de nivel ${n.lv} (${c.top[1]} es ${c.top[0]})`
-                      : `Visto antes (no hay ${c.pl} ahora)`,
-                  ],
-              [sala, `La sala a nivel ${TOPE.findIndex((t) => t >= n.lv)} (es ${SALA})`],
-            ];
-            if (n.ex === 'secreto') req.push([false, 'Un pergamino de esta habilidad']);
-            if (n.ex === 'pergamino')
-              req.push([true, 'Pergamino encontrado (en la cueva del Tejo)']);
-            if (n.ex === 'pergamino' && c.top && c.top[0] < n.lv)
-              req.push([true, `Para llevarlo, un ${c.n.toLowerCase()} de nivel ${n.lv}`]);
-            document.getElementById('ficha').innerHTML =
-              `<h4>${oculto ? '?' : esc(n.n)}</h4><small>${esc(c.n)} · ${esc(n.rama)} · nivel ${n.lv}${oculto ? '' : ` · ${n.tipo} ${n.col !== 'gris' ? n.col : ''}`}</small>` +
-              `<ul>${req.map(([ok, t]) => `<li class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✗'} ${esc(t)}</li>`).join('')}</ul>` +
-              `<div>Cuesta: <b>${coste(n)}</b>${n.tipo === 'mejora' ? '<br><small>Las mejoras no se eligen: la tiene todo el que lleve la habilidad y llegue al nivel.</small>' : ''}</div>` +
-              `<button type="button" class="big" id="inv" ${por ? 'disabled' : ''}>${por ? esc(por) : curso.length < huecos ? 'Investigar' : 'Poner en espera'}</button>`;
-          } else
-            document.getElementById('ficha').innerHTML =
-              '<small>Toca un nodo para ver qué pide y cuánto cuesta.</small>';
-          document.getElementById('pie').innerHTML =
-            `<span>Oro <b>${M.oro}</b></span><span>Hierbas <b>${M.hierbas}</b></span><span>Cristal <b>${M.cristal}</b></span><span>Pergaminos <b>${M.pergaminos}</b></span><button class="mini" id="dia" type="button">Pasar un día</button>`;
-        };
-        const entra = () => {
-          while (curso.length < huecos && cola.length) {
-            const id = cola.shift();
-            curso.push([id, COSTE[nodos[id].lv][1], COSTE[nodos[id].lv][1]]);
-          }
-        };
-        document.getElementById('win').addEventListener('click', (e) => {
-          const b = e.target.closest('button');
-          if (!b) return;
-          if (b.dataset.tab) {
-            tab = b.dataset.tab;
-            sel = null;
-          } else if (b.dataset.n) sel = b.dataset.n;
-          else if (b.id === 'inv') {
-            const n = nodos[sel];
-            const [o, , h, k] = COSTE[n.lv];
-            M.oro -= o;
-            M.hierbas -= h;
-            M.cristal -= k;
-            cola.push(sel);
-            entra();
-          } else if (b.dataset.quita) {
-            const n = nodos[cola[+b.dataset.quita]];
-            const [o, , h, k] = COSTE[n.lv];
-            M.oro += o;
-            M.hierbas += h;
-            M.cristal += k;
-            cola.splice(+b.dataset.quita, 1);
-          } else if (b.dataset.sube) {
-            const i = +b.dataset.sube;
-            if (i > 0) [cola[i - 1], cola[i]] = [cola[i], cola[i - 1]];
-          } else if (b.id === 'dia') {
-            curso.forEach((x) => (x[1] -= 1));
-            curso.filter((x) => x[1] <= 0).forEach((x) => (nodos[x[0]].hecho = true));
-            curso = curso.filter((x) => x[1] > 0);
-            entra();
-          }
-          pinta();
-        });
-        pinta();
 
         // ---------- Preguntas ----------
         const sk = (fondo, cosas) =>
@@ -1156,19 +503,19 @@
           },
           {
             id: 'verse',
-            n: '9. Cómo se ve la ventana',
-            d: 'La de la maqueta: arriba los puestos con su barra y lo que falta; debajo la cola (subir, quitar); una pestaña por clase con lo investigado; el árbol con cada nodo en su estado (investigado, se puede, en curso, en espera, pide más sala, «?» por nivel, «?» secreto) y, al tocarlo, qué pide, cuánto cuesta y «Investigar». Al acabar, aviso en la campanita y en la carta del amanecer si es de noche («El Roble ha descifrado Muro: los guerreros de nivel 5 ya lo pueden llevar»).',
+            n: '9. La ventana (elegida) y el escritorio',
+            d: 'Elegida: la de la maqueta de arriba. Arriba, los puestos con su barra, la espera (subir y quitar) y las cinco clases con cuántas llevan investigadas. El árbol crece hacia arriba: especiales a la izquierda, reacciones a la derecha y en el tronco las mejoras y los secretos; el héroe de más nivel de la clase marca en el tronco hasta dónde se ve. El precio va bajo el nodo solo si ya se puede investigar, en rojo si no llega. El detalle dice qué hace, qué pide, cuánto cuesta y qué héroes la podrán llevar. Desde la ficha («Ver el árbol», «Ver en la sala») se abre en la clase, la rama o el nodo del héroe, con una flecha con su cara que vuelve a él. Al acabar una investigación, aviso en la campanita (y en la carta del amanecer si acaba de noche). Queda por decidir solo esto: en el móvil, una rama cada vez; en el escritorio, ¿ventana ancha con las dos ramas a la vez?',
             p: 1,
           },
           {
             id: 'sinheroes',
             n: '10. Una clase sin héroes',
-            d: 'Lo investigado nunca se pierde. La duda es qué se ve y qué se puede investigar si hoy no hay nadie de esa clase (pestaña «Mago» de la maqueta).',
+            d: 'Lo investigado nunca se pierde. La duda es qué se ve y qué se puede investigar si hoy no hay nadie de esa clase (en la maqueta, el Explorador). El agente principal ya prevé guardar los nodos vistos por clase, así que la A no pide nada más.',
             o: [
               [
                 'A',
                 'Lo ya visto sigue visto y se puede investigar',
-                'Se puede preparar el árbol antes de contratar. Pide guardar qué nodos se han visto (lo pediría a 4d-1).',
+                'Se puede preparar el árbol antes de contratar. Usa los nodos vistos que guarda el árbol (4d-1).',
                 1,
               ],
               [
@@ -1186,7 +533,7 @@
           {
             id: 'pergaminos',
             n: '11. Los pergaminos en la ventana',
-            d: 'Ya decidido que un pergamino quita el «?» de su nodo y deja investigarlo. Propuesta de cómo se ve: el contador en el pie de la ventana y, en el nodo, «Pergamino encontrado (de dónde)». Los secretos sin pergamino dicen solo «? secreto · falta un pergamino», sin pista del nombre. Dar pergaminos (botín, recompensas), en otro PR.',
+            d: 'Ya decidido que un pergamino quita el «?» de su nodo y deja investigarlo. Propuesta de cómo se ve: en el nodo, «Pergamino encontrado» (y de dónde) en el detalle; los secretos sin pergamino van en el tronco como «Secreto», con «Encontrar su pergamino», sin pista del nombre. Dar pergaminos (botín, recompensas), en otro PR.',
             p: 1,
           },
           {
@@ -1194,6 +541,47 @@
             n: '12. Sin Beta y partidas guardadas',
             d: 'Sin Beta la sala no sale en obras y nada cambia. Con Beta, la sala y la cola se guardan sin subir SAVE_VERSION (campos nuevos que, si faltan, salen vacíos). Si se quita Beta con la sala hecha, la sala se queda pero no hace nada (como una vacía).',
             p: 1,
+          },
+          {
+            id: 'sinsala',
+            n: '13. «Ver el árbol» sin la sala construida',
+            d: 'Desde la ficha del héroe se puede abrir el árbol aunque no haya sala. Qué se enseña entonces.',
+            o: [
+              [
+                'A',
+                'Se abre solo para mirar',
+                'El árbol entero (con sus «?»), y donde van los puestos, «Construye El Roble para investigar» con un botón que lleva a obras. Enseña lo que viene y anima a construirla.',
+                1,
+              ],
+              [
+                'B',
+                'No se abre: el botón dice «Construye El Roble»',
+                'Más simple, pero el jugador no ve qué gana con la sala.',
+              ],
+            ],
+          },
+          {
+            id: 'maestrias',
+            n: '14. Las maestrías de arma en el árbol',
+            d: 'Irán en el árbol (las de la maqueta son de ejemplo). Falta decidir si se investigan y qué cuestan.',
+            o: [
+              [
+                'A',
+                'Se investigan, a la mitad del precio de su nivel',
+                'Pasan por la sala como el resto, pero baratas: son una elección (una activa), no un poder más. Ej.: la del 8, 175 oro y 1 día.',
+                1,
+              ],
+              [
+                'B',
+                'Se investigan al precio de su nivel',
+                'Lo mismo que cualquier nodo; sube el total del árbol.',
+              ],
+              [
+                'C',
+                'No se investigan: se abren al llegar al nivel',
+                'La sala queda solo para especiales, reacciones y mejoras; la maestría depende del arma y del héroe.',
+              ],
+            ],
           },
         ];
         const key = 'r3-sala-arbol-v1';
@@ -1216,7 +604,7 @@
               '',
             )}</div><p class="nota">Por rama: 2 del 5, 1 del 8, la mejora del 10, 2 del 12 y 1 del 15 (con la meta de 4+4, más). Hierbas y cristal valen 25 y 40 en el almacén; el cristal sale de expediciones de 3 días o más.</p>`;
         document.getElementById('qs').innerHTML =
-          '<h2 style="font-size:clamp(22px,3vw,30px)">Los 12 puntos</h2>' +
+          '<h2 style="font-size:clamp(22px,3vw,30px)">Los 14 puntos</h2>' +
           Q.map((q) => {
             const extra =
               (q.estilos
@@ -1313,6 +701,14 @@
         );
         marca();
       }
+    </script>
+    <script type="module">
+      const embed = await window.claude?.use?.('embed');
+      await embed?.render?.(document.getElementById('vivo'), {
+        server: 'Artifacts',
+        tool: 'render_artifact',
+        input: { slug: 'https://claude.ai/artifact/9Sq2ZAPPSBPvfomh9dzZ1n' },
+      });
     </script>
   </body>
 </html>

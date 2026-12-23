@@ -30,4 +30,22 @@ hierbas; 12: 1.000, 3 días y 2 cristales; 15: 2.000, 4 días y 4 cristales: ~52
 héroes (lo visto sigue visto: pediría a 4d-1 guardar los nodos vistos), pergaminos en la ventana
 y Beta/guardado.
 
+**Ventana elegida (23 dic):** la propuesta A del panel «Habilidades», el árbol que crece hacia
+arriba (maqueta https://claude.ai/artifact/9Sq2ZAPPSBPvfomh9dzZ1n; fuente en la rama
+`claude/gifted-tesla-pg151d`, `docs/maquetas/habilidades/`: `sala.js`, `estilo.css`, se abre con
+`elegida.html`). Sustituye a la maqueta de mi página, que ahora la enseña en vivo; el punto 9 queda
+como decidido salvo el escritorio (¿ventana ancha con las dos ramas?). Puntos nuevos: 13 («Ver el
+árbol» sin sala: propuesta, abrirlo solo para mirar con «Construye El Roble para investigar» donde
+van los puestos) y 14 (maestrías: propuesta, se investigan a mitad de precio). Es una maqueta: el
+código saldrá de lo que ya hay en el juego, y no se empieza hasta tener las respuestas.
+
+**Cómo se abre desde la ficha (propuesta para el agente principal, por acordar):** la ventana de la
+sala recibe `{ cls: ClassId; rama?: RamaId; nodo?: string; vuelve?: { heroId: string; ranura?: string } }`.
+«Ver el árbol» pasa `cls` y la `rama` del héroe; «Ver en la sala», además, el `nodo` (id de
+`arboles.ts`), que sale elegido con su detalle abierto. Con `vuelve`, la ventana pinta la flecha con
+la cara del héroe y al tocarla vuelve a su ficha, a «Habilidades», con esa ranura marcada. Sin
+`rama`, la primera de la clase; sin sala construida, la misma ventana solo para mirar (punto 13).
+Los vistos por clase, en `ArbolState` (los guarda 4d-1); la cola y los puestos, en un campo mío
+aparte.
+
 Siguiente: con las respuestas, el encargo de arte (paso 3).
