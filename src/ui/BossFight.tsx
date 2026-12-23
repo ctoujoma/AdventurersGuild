@@ -14,7 +14,7 @@ import { placeName } from '../data/places';
 import {
   choiceRings,
   colorHeroe,
-  drawAro,
+  drawAroLiso,
   drawFlecha,
   drawTele,
   planIntents,
@@ -87,8 +87,10 @@ function pintaFlechas(
   c: HTMLCanvasElement,
   capa: HTMLCanvasElement,
   flechas: readonly [number, number, number, number, string, boolean][],
+  aros: readonly [number, number, number, string, boolean][],
 ): void {
-  if (!flechas.length && !capa.dataset.sucia) return;
+  const hay = flechas.length + aros.length > 0;
+  if (!hay && !capa.dataset.sucia) return;
   const st = capa.style;
   const caja = (v: string) => `${v}px`;
   st.left = caja(String(c.offsetLeft));
@@ -107,8 +109,9 @@ function pintaFlechas(
   if (!g) return;
   g.clearRect(0, 0, w, h);
   const k = w / (c.width || 1);
+  for (const a of aros) drawAroLiso(g, k, ...a);
   for (const f of flechas) drawFlecha(g, k, ...f);
-  if (flechas.length) capa.dataset.sucia = '1';
+  if (hay) capa.dataset.sucia = '1';
   else delete capa.dataset.sucia;
 }
 
@@ -547,11 +550,14 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
     let palabra: { x: number; y: number; color: string } | null = null;
     /** Las flechas (4d): se pintan encima de todo, como en la maqueta (los aros, en el suelo). */
     let flechas: [number, number, number, number, string, boolean][] = [];
+    /** Los aros de elegir, lisos en la misma capa (x, pies, radio, color, a trazos). */
+    let aros: [number, number, number, string, boolean][] = [];
     let fi: FoeIntent[] = [];
     const suelo = (b: PixelBuffer, at: number) => {
       plan = null;
       palabra = null;
       flechas = [];
+      aros = [];
       if (!combat?.choices || reported || at < 0) return;
       const heroes = combat
         .heroes()
@@ -573,9 +579,9 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
         const col = colorHeroe(heroIds.indexOf(ap.who));
         const to = ap.to ? bodyOf(ap.to) : null;
         if (me) {
-          drawAro(g, me.x, me.feet, 7, col, false);
+          aros.push([me.x, me.feet, 7, col, false]);
           if (to) {
-            drawAro(g, to.x, to.feet, Math.max(8, to.half + 3), col, false);
+            aros.push([to.x, to.feet, Math.max(8, to.half + 3), col, false]);
             flechas.push([me.x, me.feet, to.x, to.feet, col, false]);
           } else flechas.push([me.x, me.feet, ap.x, ap.y, col, false]);
         }
@@ -585,12 +591,12 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
       if (who && ch) {
         const me = bodyOf(who);
         const col = colorHeroe(heroIds.indexOf(who));
-        if (me) drawAro(g, me.x, me.feet, 7, col, false);
+        if (me) aros.push([me.x, me.feet, 7, col, false]);
         // Su blanco (la marca no se queda: solo con el héroe elegido). Tapado: a trazos, con la
         // palabra la primera vez, y una flecha fina al que pega mientras tanto.
         const bl = ch.blanco ? bodyOf(ch.blanco.id) : null;
         if (me && bl && ch.blanco) {
-          drawAro(g, bl.x, bl.feet, Math.max(8, bl.half + 3), col, ch.blanco.tapado);
+          aros.push([bl.x, bl.feet, Math.max(8, bl.half + 3), col, ch.blanco.tapado]);
           if (!ch.blanco.tapado) flechas.push([me.x, me.feet, bl.x, bl.feet, col, false]);
           else {
             const pega = ultimoGolpe(combat.events, who);
@@ -608,7 +614,7 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
         rings.ids.forEach((id, k) => {
           const bd = bodyOf(id);
           if (bd && id !== who)
-            drawAro(g, bd.x, bd.feet, Math.max(6, bd.half + 1), rings.color, k > 0);
+            aros.push([bd.x, bd.feet, Math.max(6, bd.half + 1), rings.color, k > 0]);
         });
       }
     };
@@ -695,7 +701,7 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
           suelo: (b) => suelo(b, at),
         };
         v.draw(ctx, m, wall, { travel: Math.min(0, at) * PASO });
-        if (capa.current) pintaFlechas(c, capa.current, flechas);
+        if (capa.current) pintaFlechas(c, capa.current, flechas, aros);
         if (palabra) drawWord(ctx, t('peleas.blanco.tapado'), palabra.x, palabra.y, palabra.color);
       }
       // Las barras, unas diez veces por segundo.

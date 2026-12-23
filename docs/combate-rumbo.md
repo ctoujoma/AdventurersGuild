@@ -569,7 +569,10 @@ Por tramos, un PR cada uno, todo tras Beta:
   héroe (su carta o él en la escena, a partir de 8 px) sale una flecha de su color, **en arco y a
   trazos como la maqueta** (sube sobre la recta, hasta 18 px; `FLECHA`), lisa (no al píxel: va
   en su capa, `.fight-flechas`, a la resolución de la pantalla, calcando caja y zoom del lienzo),
-  con la punta en la dirección en que acaba el arco, encima de todo (los aros, en el suelo), que sigue al
+  con la punta en la dirección en que acaba el arco, encima de todo; **los aros de elegir,
+  igual de lisos en esa capa** (`drawAroLiso`; a petición del usuario: pixelados se veían raros),
+  con la mitad de atrás tenue para que parezcan rodear los pies (en el asalto siguen al píxel hasta
+  4d-4), que sigue al
   dedo y se engancha al enemigo más cercano (a 14 px de su caja), con un aro de su color; al
   soltar encima, ese es su blanco (orden `target`, que apaga Auto); en el vacío, nada. Tocarlo sin
   arrastrar lo elige o lo suelta (como antes). **La marca no se queda:** con el héroe elegido se ve

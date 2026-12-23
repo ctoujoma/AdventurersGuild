@@ -357,6 +357,46 @@ export function drawSummon(
 export const COLOR_HEROE: readonly string[] = [P.gold, P.cyan, P.coral, P.white, P.tan];
 export const colorHeroe = (i: number): string => COLOR_HEROE[Math.max(0, i) % COLOR_HEROE.length]!;
 
+/**
+ * El aro de elegir, liso (en la capa de las flechas, como ellas; `k` igual): una elipse en el suelo
+ * con su borde oscuro. Como va encima de la gente, la mitad de atrás (la que pasaría tras los
+ * tobillos) se pinta más tenue, para que parezca que rodea los pies. `dashed`: a trazos (el tapado,
+ * los aros de quién para).
+ */
+export function drawAroLiso(
+  ctx: CanvasRenderingContext2D,
+  k: number,
+  x: number,
+  y: number,
+  rx: number,
+  color: string,
+  dashed: boolean,
+): void {
+  const ry = Math.max(2, rx * 0.34);
+  ctx.save();
+  ctx.scale(k, k);
+  ctx.lineCap = 'round';
+  ctx.setLineDash(dashed ? [2.4, 1.8] : []);
+  // La mitad de atrás (de π a 2π, arriba) y la de delante (de 0 a π, abajo).
+  for (const [ini, fin, alfa] of [
+    [Math.PI, Math.PI * 2, 0.45],
+    [0, Math.PI, 1],
+  ] as const) {
+    ctx.globalAlpha = alfa;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, 0, ini, fin);
+    ctx.stroke();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, 0, ini, fin);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 /** El arco de la flecha: lo más que sube (px de escena) y qué parte de lo largo. */
 export const FLECHA = { alto: 18, curva: 0.3 };
 
