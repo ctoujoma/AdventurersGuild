@@ -29,6 +29,12 @@ Los probadores con 20 héroes o más esperaban más de 10 segundos en el móvil 
   ahí; el logo y el título ya no preparan nada.
 - **Límite de fotogramas** (`platform/frames.ts`, Ajustes › Rendimiento): 60 o 30 por segundo, en la
   taberna y en las peleas. En una pantalla de 120 Hz se pintaba el doble.
+- **Con una partida de verdad** (la de un tester: día 284, 61 héroes, 61 de servicio, 34 salas y 52
+  objetos en el arcón), Héroes aún tardaba de 3 a 8 s con ×6: el consejo de equipo, que es el mismo
+  para toda la casa, se hacía entero por cada fila y en cada repintado. Ahora se hace una vez y vale
+  mientras no cambien los héroes ni el arcón (`ui/gearHint.ts`): 0,5 s. Y el reloj ya no copia la
+  partida entera en cada paso si hay heridos (`healFor`). La de `taberna-grande.ts` no lo enseñaba:
+  su arcón va casi vacío.
 
 **Si se toca `estimate` o `canSend`, hay que tocar también `partyScorer`** (el test avisa).
 
@@ -38,6 +44,10 @@ Los probadores con 20 héroes o más esperaban más de 10 segundos en el móvil 
   terreno, fachada y gente. Repartirlo en trozos dejaría poner una barra que avance de verdad.
 - **Un logo de carga más entretenido** que la jarra quieta (idea del usuario, para más adelante; en
   `index.html`, y animado solo con `transform` y `opacity`, o se para con el procesador ocupado).
+- **El historial de los héroes no tiene límite**: en esa partida es más de la mitad de lo guardado
+  (0,55 de 0,96 MB). Aún no se nota al jugar, pero crece con los días.
+- La escena hace unos 1000 dibujos por fotograma, casi igual con la taberna grande que con la
+  mediana. Juntarlos es lo que más fluidez daría en reposo.
 - En cada fotograma se sube a la gráfica la lámina de delante (chispas, humo, barras): un tercio de lo
   que gasta el procesador en la escena.
 - Con un panel abierto, la escena de detrás se sigue pintando a todo ritmo. Bajarla a la mitad daría

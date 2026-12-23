@@ -14,6 +14,9 @@ import subir from '../assets/novedades/recibidor-subir.jpg';
 import pasarela from '../assets/novedades/recibidor-pasarela.jpg';
 import menus from '../assets/novedades/fluidez-menus.jpg';
 import carga from '../assets/novedades/fluidez-carga.jpg';
+import lista from '../assets/novedades/fluidez-heroes.jpg';
+import consejos from '../assets/novedades/fluidez-consejos.jpg';
+import fotogramas from '../assets/novedades/fluidez-fotogramas.jpg';
 
 export interface NewsSlide {
   card: GuideCard;
@@ -73,5 +76,8 @@ export const NEWS_DECKS: Record<string, NewsDeck> = {
   },
   fluidez: {
     slides: [own(menus, 'menus'), own(carga, 'carga')],
+  },
+  'fluidez-heroes': {
+    slides: [own(lista, 'heroes'), own(consejos, 'consejos'), own(fotogramas, 'fotogramas')],
   },
 };
