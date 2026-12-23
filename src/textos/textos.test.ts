@@ -127,6 +127,7 @@ const ALLOWED: Record<string, string> = {
   'art/sprite.ts': 'avisos de dibujos mal hechos, para quien programa',
   'world/rooms/gl.ts': 'shaders (GLSL)',
   'world/rooms/lluvia.ts': 'shaders (GLSL)',
+  'world/rooms/roble/orbes3d.ts': 'shaders (GLSL)',
 };
 
 /** Ids del juego que están en español y se usan como tales (se enseñan con su etiqueta). */

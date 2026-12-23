@@ -47,6 +47,23 @@ npm run build`.
 
 ## En curso
 
+- [x] **El Roble, la sala del árbol** (con Beta; encargo en [`encargos/arte-roble.md`](encargos/arte-roble.md),
+      hojas en `capturas/roble/`). Todo en `src/world/rooms/roble/`, aparte del resto de la escena: solo
+      se rehace si cambia él, y no se monta ni se pinta hasta que la cámara se acerca.
+  - `arbol.ts`: el roble (ramas como hilos con grueso, vetas que las siguen, musgo; hojas en racimos).
+  - `orbes.ts`: los sitios (40 por clase, 200 en total; fijos por clase y número: los dos primeros en
+    la planta baja, luego suben, y desde el octavo ya hay en la copa) y tres paletas (`ORB_SETS`).
+    `orbes3d.ts`: todos en dos dibujos, con el halo a escalones pegado a su orbe, y el que nace (yema,
+    crece, destello, chispas y hojas).
+  - `casa.ts` y `enseres.ts`: la ruina, las plantas, la cubierta, lo de dentro, el patio y el camino.
+  - `vida.ts`: el cronista (escribe; va a ver el orbe nuevo y, a ratos, otro, por las escaleras de
+    mano), quien ayuda, meditando, y los pájaros de la copa (de noche no salen).
+  - Rendimiento: de delante a atrás (`renderOrder`) y cada luz con su zona justa; sin eso, un tercio más.
+  - **Falta**: que el usuario elija la paleta (`capturas/roble/colores.webp`; puesta, «Frutos»); la vista
+    desde fuera (al alejar del todo sigue en corte); que quien ayuda y el cronista salgan con su cara
+    (el dato aún no dice quiénes son) y crucen el patio al llegar; las cintas, quietas; y la ventana de la
+    sala al tocarlo (`onHotspot('roble')`, del agente de la sala).
+
 - [x] **La tira de los encargos con calcos** (usuario, 29 de noviembre): los muertos que no
       descansan, esqueletos o, con agua de por medio, ahogados (`Journey.wet`); el trol de piedra
       de las bestias enormes, el gigante de la sierra. Encargos: 4 de 6 familias calcadas.

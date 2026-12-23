@@ -73,7 +73,8 @@ export function pathTo(w: Walk, x: number, floor: number, top: number): Leg[] {
   }
   const up = upOf(f);
   const wing = w.half - DECK.wing;
-  if (x < -wing + 6) legs.push({ x: Math.max(-w.half + 16, Math.min(-wing - 10, x)), up, z: WING_Z });
+  if (x < -wing + 6)
+    legs.push({ x: Math.max(-w.half + 16, Math.min(-wing - 10, x)), up, z: WING_Z });
   else {
     legs.push({ x: -wing - 12, up, z: WING_Z });
     legs.push({ x: -wing - 4, up, z: BACK_Z });
@@ -225,14 +226,18 @@ class Figure implements Spot3 {
     private light: { ambient: readonly [number, number, number]; sun: number },
   ) {
     const o = new Vector3();
-    this.mat = look.surface(img, [o, new Vector3(1, 0, 0), new Vector3(1, 1, 0), new Vector3(0, 1, 0)], {
-      ...light,
-      wrap: 0.6,
-      halo: 0.3,
-      noWeather: true,
-      outdoor: true,
-      frames: n * 2,
-    });
+    this.mat = look.surface(
+      img,
+      [o, new Vector3(1, 0, 0), new Vector3(1, 1, 0), new Vector3(0, 1, 0)],
+      {
+        ...light,
+        wrap: 0.6,
+        halo: 0.3,
+        noWeather: true,
+        outdoor: true,
+        frames: n * 2,
+      },
+    );
     this.w = img.w / (n * 2);
     this.h = img.h;
     this.m = mesh(geo, this.mat);
@@ -313,7 +318,14 @@ export class RobleLife {
     const inside = { ambient: [0.34, 0.29, 0.3] as const, sun: 0.75 };
     if (cron && nivel > 0) {
       if (!this.cron) {
-        this.cron = new Figure(this.look, this.geo, both(cronistaStrip(), N_CRON), N_CRON, SPRITE_H - 1 - FEET_Y, inside);
+        this.cron = new Figure(
+          this.look,
+          this.geo,
+          both(cronistaStrip(), N_CRON),
+          N_CRON,
+          SPRITE_H - 1 - FEET_Y,
+          inside,
+        );
         this.group.add(this.cron.m);
       }
       this.home = { x: w.lectern - 17, up: FLOOR, z: 15 };
@@ -375,7 +387,13 @@ export class RobleLife {
   }
 
   /** `dark`: 0 de día, 1 de noche; `orb`, uno cualquiera de los que cuelgan (para sus paseos). */
-  update(dt: number, t: number, cx: number, dark: number, orb: () => { x: number; floor: number } | null): void {
+  update(
+    dt: number,
+    t: number,
+    cx: number,
+    dark: number,
+    orb: () => { x: number; floor: number } | null,
+  ): void {
     const c = this.cron;
     if (c) {
       this.step(c, dt, t, orb);
@@ -388,14 +406,23 @@ export class RobleLife {
     for (const b of this.birds) this.bird(b, dt, t, dark, cx);
   }
 
-  private step(c: Figure, dt: number, t: number, orb: () => { x: number; floor: number } | null): void {
+  private step(
+    c: Figure,
+    dt: number,
+    t: number,
+    orb: () => { x: number; floor: number } | null,
+  ): void {
     if (this.state === 'write') {
       this.timer -= dt;
       const beat = Math.floor(t * 3.2);
       // Unas líneas, la mano en alto y, a ratos, levanta la vista del libro.
       const rest = Math.floor(t / 9) % 3 === 2 && t % 9 > 5;
       c.flip = false;
-      c.frame = rest ? (t % 3 > 2.8 ? F.blink : F.idle) : F.write + ([0, 1, 0, 1, 0, 2] as const)[beat % 6]!;
+      c.frame = rest
+        ? t % 3 > 2.8
+          ? F.blink
+          : F.idle
+        : F.write + ([0, 1, 0, 1, 0, 2] as const)[beat % 6]!;
       if (this.timer <= 0) {
         const o = orb();
         this.timer = TOUR[0];
@@ -467,8 +494,7 @@ export class RobleLife {
       b.k = Math.min(1, b.k + dt / b.dur);
       const e = b.k * b.k * (3 - 2 * b.k);
       b.f.x = b.from.x + (b.to.x - b.from.x) * e;
-      b.f.up =
-        b.from.up + (b.to.up - b.from.up) * e + Math.sin(Math.PI * b.k) * (10 + b.dur * 9);
+      b.f.up = b.from.up + (b.to.up - b.from.up) * e + Math.sin(Math.PI * b.k) * (10 + b.dur * 9);
       b.f.z = b.from.z + (b.to.z - b.from.z) * e;
       b.f.frame = 3 + (Math.floor(t * 9) % 2);
       if (b.k >= 1) {

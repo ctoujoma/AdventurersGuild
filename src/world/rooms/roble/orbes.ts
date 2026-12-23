@@ -109,6 +109,8 @@ function makeSpots(): Record<ClassId, OrbSpot[]> {
         const x = Math.round(m.x + Math.cos(a) * d * (m.rx - 4));
         // Más hacia la panza (cuelgan) que hacia la cresta.
         const up = Math.round(m.up - 3 + Math.sin(a) * d * (m.ry - 2));
+        // En la copa, por encima del tejado (si no, su viga y las tejas los tapan).
+        if (floor === 3 && up < 368 - Math.abs(x) * 0.36) continue;
         if (pts.some((p) => Math.hypot(p.x - x, p.up - up) < gap)) continue;
         pts.push({ x, up, floor, mass: i, small: floor === 3 });
       }
@@ -131,9 +133,11 @@ function makeSpots(): Record<ClassId, OrbSpot[]> {
         if (ORB_CLASSES.every((c) => !left[c])) break;
         continue;
       }
+      // El primero de cada clase, lejos de los de las demás: con pocos, se reparten por la planta.
+      const mine = seeds[cls].length ? seeds[cls] : Object.values(seeds).flat();
       const far = (p: OrbSpot) =>
-        Math.min(200, ...seeds[cls].map((s) => Math.hypot(s.x - p.x, s.up - p.up)));
-      const seed = seeds[cls].length
+        Math.min(200, ...mine.map((s) => Math.hypot(s.x - p.x, s.up - p.up)));
+      const seed = mine.length
         ? free.reduce((a, b) => (far(b) > far(a) ? b : a))
         : free[rng.int(0, free.length - 1)]!;
       seeds[cls].push(seed);

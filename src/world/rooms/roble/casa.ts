@@ -276,7 +276,8 @@ export function backWallArt(w: number, h: number, nivel: number): PixelBuffer {
         const ry = rng.int(3, 7);
         for (let y = cy - ry - 2; y <= cy + ry + 2; y++)
           for (let x = cx - rx - 2; x <= cx + rx + 2; x++) {
-            const d = Math.hypot((x - cx) / rx, (y - cy) / ry) + (hash(x >> 1, y >> 1, k) - 0.5) * 0.4;
+            const d =
+              Math.hypot((x - cx) / rx, (y - cy) / ry) + (hash(x >> 1, y >> 1, k) - 0.5) * 0.4;
             if (d < 0.85) b.clear(x, y);
             else if (d < 1.15 && alpha(b.get(x, y))) b.set(x, y, CREAM[0]);
           }
@@ -383,7 +384,7 @@ function sideDoor(b: PixelBuffer, y1: number, ok: boolean): void {
 
 /**
  * Un muro de fuera (de lado): enlucido claro con bandas de madera en cada forjado, sus ventanas
- * oscuras y, en el de la izquierda, la puerta. `lit`: con luz en las ventanas arregladas.
+ * oscuras y, en el de la izquierda, la puerta.
  */
 export function outerWallArt(w: number, h: number, nivel: number, door: boolean): PixelBuffer {
   const b = new PixelBuffer(w, h);
@@ -415,7 +416,14 @@ export function outerWallArt(w: number, h: number, nivel: number, door: boolean)
       const row = Math.floor((h - 1 - y) / 6);
       const joint = (h - 1 - y) % 6 === 5 || (x + row * 5) % 11 === 0;
       b.level = joint ? 2 : 5;
-      b.set(x, y, tone(STONE, joint ? 0.1 : 0.45 + (hash(Math.floor((x + row * 5) / 11), row, 4) - 0.5) * 0.3));
+      b.set(
+        x,
+        y,
+        tone(
+          STONE,
+          joint ? 0.1 : 0.45 + (hash(Math.floor((x + row * 5) / 11), row, 4) - 0.5) * 0.3,
+        ),
+      );
     }
   if (nivel < 3)
     for (let x = 0; x < w; x++) {
@@ -483,7 +491,10 @@ export function floorArt(w: number, d: number, nivel: number, cx: number, cz: nu
         b.set(
           x,
           y,
-          tone(nivel > 0 ? ['#4b3a34', '#614a3e', '#7a5e4b', '#93745a'] : DIRT, 0.32 + v * 0.42 + (n - 0.5) * 0.3),
+          tone(
+            nivel > 0 ? ['#4b3a34', '#614a3e', '#7a5e4b', '#93745a'] : DIRT,
+            0.32 + v * 0.42 + (n - 0.5) * 0.3,
+          ),
         );
       } else {
         b.level = 1;
@@ -518,11 +529,19 @@ export function underArt(w: number, h: number, cx: number, wall: number): PixelB
       const inWall = side < wall + 8 + row * 1.5 && y > 5;
       if (inWall) {
         const joint = y % 6 === 5 || (x + (row % 2) * 6) % 12 === 11;
-        b.set(x, y, tone(NAVY, joint ? 0 : 0.18 + hash(Math.floor((x + (row % 2) * 6) / 12), row, 2) * 0.3));
+        b.set(
+          x,
+          y,
+          tone(NAVY, joint ? 0 : 0.18 + hash(Math.floor((x + (row % 2) * 6) / 12), row, 2) * 0.3),
+        );
       } else {
         const n = noise(x / 15, y / 5, 4) * 0.7 + hash(x >> 1, y, 5) * 0.3;
         const deep = y / h;
-        b.set(x, y, tone(['#181018', '#211519', '#2c1d1d', '#3b2822'], 0.75 * n + 0.42 * (1 - deep) - 0.1));
+        b.set(
+          x,
+          y,
+          tone(['#181018', '#211519', '#2c1d1d', '#3b2822'], 0.75 * n + 0.42 * (1 - deep) - 0.1),
+        );
       }
       if (y < 3 && !inWall) b.set(x, y, tone(GRASS, 0.5 - y * 0.2 + hash(x, y, 8) * 0.3));
     }
@@ -531,9 +550,12 @@ export function underArt(w: number, h: number, cx: number, wall: number): PixelB
   const root = (x: number, y: number, dx: number, t: number) => {
     while (t > 0.5 && y < h - 4) {
       const r = Math.max(0, Math.round(t / 2));
-      for (let i = -r; i <= r; i++) b.set(x + i, y, i <= -r ? '#8a6242' : i < r ? '#5f4231' : '#2f1e1e');
+      for (let i = -r; i <= r; i++)
+        b.set(x + i, y, i <= -r ? '#8a6242' : i < r ? '#5f4231' : '#2f1e1e');
       if (rng.chance(0.75)) y++;
-      x += Math.sign(dx) * (rng.chance(Math.min(0.95, Math.abs(dx))) ? 1 : 0) + (rng.chance(0.1) ? 1 : 0);
+      x +=
+        Math.sign(dx) * (rng.chance(Math.min(0.95, Math.abs(dx))) ? 1 : 0) +
+        (rng.chance(0.1) ? 1 : 0);
       t -= 0.055;
       if (t > 1.6 && rng.chance(0.045)) root(x, y, dx > 0 ? dx - 0.7 : dx + 0.7, t * 0.7);
     }
@@ -669,7 +691,14 @@ export function glassRoofArt(w: number, d: number): PixelBuffer {
       } else if (tiles) {
         const lip = x % 5 === 0;
         b.level = lip ? 5 : 3;
-        b.set(x, y, tone(['#321c22', '#54292a', '#7a3a30', '#9a5038'], (lip ? 0.75 : 0.3) + (hash(x / 5, y >> 2, 2) - 0.5) * 0.3));
+        b.set(
+          x,
+          y,
+          tone(
+            ['#321c22', '#54292a', '#7a3a30', '#9a5038'],
+            (lip ? 0.75 : 0.3) + (hash(x / 5, y >> 2, 2) - 0.5) * 0.3,
+          ),
+        );
       } else if (purlin) {
         b.level = 4;
         b.set(x, y, TIMBER[3]);
@@ -690,11 +719,12 @@ export function trussArt(w: number, h: number, tie: number, front: boolean): Pix
   const t = front ? 9 : 6;
   const lum = front ? 0 : -0.14;
   // Tornapuntas y pendolón.
-  brace(b, mid, h - 4, mid - w * 0.2, h - (mid - w * 0.2) * slope * 0 - h * 0.52, t - 2, 21, lum);
+  brace(b, mid, h - 4, mid - w * 0.2, h - h * 0.52, t - 2, 21, lum);
   brace(b, mid, h - 4, mid + w * 0.2, h - h * 0.52, t - 2, 22, lum);
   timber(b, Math.round(mid - t / 2), 4, t, h, 23, lum);
   // Los pares, siguiendo la pendiente.
-  for (const s of [-1, 1]) brace(b, mid, t * 0.75, mid + s * mid, h + t * 0.75, t, 24 + s, lum + 0.04);
+  for (const s of [-1, 1])
+    brace(b, mid, t * 0.75, mid + s * mid, h + t * 0.75, t, 24 + s, lum + 0.04);
   timber(b, 0, h, w, tie, 27, lum);
   if (front) {
     // El canto de las tejas, por encima de los pares.
@@ -738,7 +768,8 @@ export function rubbleArt(w: number, h: number, seed: number): PixelBuffer {
     b.hline(x, y + 2, rw, tone(ramp, v - 0.25));
   }
   for (let x = 0; x < w; x++)
-    if (hash(x, seed, 3) < 0.4) b.vline(x, h - rng.int(2, 5), 5, tone(GRASS, 0.3 + rng.next() * 0.6));
+    if (hash(x, seed, 3) < 0.4)
+      b.vline(x, h - rng.int(2, 5), 5, tone(GRASS, 0.3 + rng.next() * 0.6));
   b.level = 0;
   return b;
 }

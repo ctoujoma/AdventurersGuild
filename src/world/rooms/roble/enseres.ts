@@ -24,9 +24,7 @@ export const CANDLE_FRAMES = FLAME.length;
 export function candleFlame(): PixelBuffer {
   const b = new PixelBuffer(5 * FLAME.length, 5);
   FLAME.forEach((f, i) =>
-    f.forEach((line, y) =>
-      [...line].forEach((ch, x) => FIRE[ch] && b.set(i * 5 + x, y, FIRE[ch])),
-    ),
+    f.forEach((line, y) => [...line].forEach((ch, x) => FIRE[ch] && b.set(i * 5 + x, y, FIRE[ch]))),
   );
   return b;
 }
@@ -170,7 +168,7 @@ export function cushionArt(color: 0 | 1 | 2): PixelBuffer {
   return b;
 }
 
-/** Cintas atadas a una rama, que el viento mueve: tres largos y tres colores. */
+/** Cintas atadas a una rama: tres largos y tres colores. */
 export function ribbonsArt(seed: number): PixelBuffer {
   const b = new PixelBuffer(16, 30);
   const rng = new Rng(`cintas${seed}`);
@@ -263,10 +261,7 @@ export function marksArt(n: number): PixelBuffer {
 export function brokenDeckArt(w: number, d: number, seed: number, under: boolean): PixelBuffer {
   const b = deckArt(w, d, under);
   const rng = new Rng(`hundido${seed}`);
-  const reach = Array.from({ length: Math.ceil(d / 5) }, () => [
-    rng.int(14, 54),
-    rng.int(10, 46),
-  ]);
+  const reach = Array.from({ length: Math.ceil(d / 5) }, () => [rng.int(14, 54), rng.int(10, 46)]);
   for (let y = 0; y < d; y++) {
     const [a, c] = reach[Math.floor(y / 5)]!;
     for (let x = a!; x < w - c!; x++) b.clear(x, y);
@@ -289,7 +284,15 @@ export function pathArt(w: number, d: number, yard: number): PixelBuffer {
       const mid = d * 0.62 + wave(x0);
       const off = Math.abs(y0 + 3 - mid);
       const near = Math.min(1, (x0 - (w - yard)) / 40);
-      const keep = inYard ? (off < 14 + near * d ? 0.93 : 0.2) : off < 10 ? 0.86 : off < 15 ? 0.3 : 0;
+      const keep = inYard
+        ? off < 14 + near * d
+          ? 0.93
+          : 0.2
+        : off < 10
+          ? 0.86
+          : off < 15
+            ? 0.3
+            : 0;
       if (!rng.chance(keep)) continue;
       const rw = cell - 1 - rng.int(0, 2);
       const rh = 5 + rng.int(0, 1);
@@ -357,7 +360,11 @@ export function outRootArt(): PixelBuffer {
     const top = Math.round(13 - hump);
     for (let y = top; y < 14; y++) {
       b.level = Math.min(8, y - top + 3);
-      b.set(x, y, y === top ? '#98724b' : y < top + 3 ? '#7b583c' : y < top + 5 ? '#5f4231' : '#46302a');
+      b.set(
+        x,
+        y,
+        y === top ? '#98724b' : y < top + 3 ? '#7b583c' : y < top + 5 ? '#5f4231' : '#46302a',
+      );
     }
     if (hump > 5 && (x * 7) % 3 === 0) b.set(x, top, '#66863a');
   }

@@ -32,9 +32,29 @@ const FORMS: readonly (readonly string[])[] = [
   // Los de la copa.
   ['....s....', '...lbb...', '..lwbbd..', '..bbbbd..', '..bbbdd..', '...ddd...'],
   // El orbe.
-  ['....s....', '...sgg...', '...bbb...', '..lwlbd..', '.blllbbd.', '.bblbbbd.', '.bbbbbdd.', '..bbddd..', '...ddd...'],
+  [
+    '....s....',
+    '...sgg...',
+    '...bbb...',
+    '..lwlbd..',
+    '.blllbbd.',
+    '.bblbbbd.',
+    '.bbbbbdd.',
+    '..bbddd..',
+    '...ddd...',
+  ],
   // El destello al abrirse.
-  ['....w....', '....w....', '...www...', '..wwwww..', 'wwwwwwwww', '..wwwww..', '...www...', '....w....', '....w....'],
+  [
+    '....w....',
+    '....w....',
+    '...www...',
+    '..wwwww..',
+    'wwwwwwwww',
+    '..wwwww..',
+    '...www...',
+    '....w....',
+    '....w....',
+  ],
 ];
 
 function atlas(set: OrbSet): PixelBuffer {
@@ -82,8 +102,8 @@ const VERT = /* glsl */ `
     if (aNew > 0.5) {
       if (uBorn < 1.0) {
         form = uBorn < 0.3 ? 0.0 : uBorn < 0.42 ? 1.0 : uBorn < 0.52 ? 2.0 : uBorn < 0.62 ? 4.0 : aData.y;
-        grow = uBorn < 0.52 ? uBorn : 1.0 + 1.5 * (1.0 - smoothstep(0.52, 1.0, uBorn));
-        k = uBorn < 0.52 ? uBorn : 1.0 + 1.2 * (1.0 - smoothstep(0.52, 1.0, uBorn));
+        grow = uBorn < 0.52 ? uBorn : 1.0 + 0.8 * (1.0 - smoothstep(0.52, 1.0, uBorn));
+        k = uBorn < 0.52 ? uBorn : 1.0 + 0.5 * (1.0 - smoothstep(0.52, 1.0, uBorn));
       } else k = 1.05 + 0.3 * sin(uTime * 2.2);   // lo que queda de día, late más vivo
     }
     vK = k;

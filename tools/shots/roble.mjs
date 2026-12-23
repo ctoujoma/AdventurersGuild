@@ -43,7 +43,7 @@ const page = await browser.newPage({
 });
 page.on('pageerror', (e) => console.log('PAGEERROR', e.stack));
 page.on('console', (m) => m.type() === 'error' && console.log(m.text().slice(0, 400)));
-await page.addInitScript((mood) => {
+await page.addInitScript(() => {
   localStorage.setItem(
     'jarro:ajustes',
     JSON.stringify({
@@ -54,10 +54,9 @@ await page.addInitScript((mood) => {
       pace: 1,
       tester: true,
       beta: true,
-      moodLight: mood,
     }),
   );
-}, !env.CLASICO);
+});
 await page.goto(`http://localhost:${env.PUERTO ?? '4173'}/#debug`);
 await page.waitForFunction(() => window.__scene?.layout, null, { timeout: 20000 });
 await page.waitForTimeout(1200);
@@ -84,6 +83,7 @@ await page.evaluate(() => {
   const set = sc.setModel.bind(sc);
   sc.setModel = (m) => set(window.__roble ? { ...m, roble: window.__roble } : m);
 });
+if (env.CLASICO) await page.evaluate(() => (window.__scene.moodLight = false));
 // Solo la escena, sin la interfaz por encima.
 await page.addStyleTag({ content: 'body *:not(:has(canvas)):not(canvas){visibility:hidden}' });
 const canvas = page.locator('canvas').first();
@@ -128,7 +128,12 @@ for (const hour of hours) {
       }
       if (env.NUEVO) {
         await show(n, o, { cls: env.NUEVO_CLASE ?? 'mago', i: Number(env.NUEVO_I ?? 3) });
-        await page.evaluate(() => window.__scene.roble.freeze(0));
+        await page.evaluate(() => {
+          const sc = window.__scene;
+          sc.roble.freeze(0);
+          const p = sc.roble.newest();
+          sc.camera.centerOn(p.x, p.y, false);
+        });
         for (const [i, k] of [0.12, 0.28, 0.4, 0.5, 0.58, 0.75].entries()) {
           await page.evaluate((k) => window.__scene.roble.freeze(k), k);
           await page.waitForTimeout(350);
@@ -140,8 +145,15 @@ for (const hour of hours) {
       if (env.PASEO) {
         const [floor, x] = env.PASEO.split(',').map(Number);
         await page.evaluate(([floor, x]) => window.__scene.roble.life.visit(x, floor), [floor, x]);
+        // (Adelantando el reloj de El Roble, que el paseo es largo.)
         for (let i = 0; i < 9; i++) {
-          await page.waitForTimeout(Number(env.CADA ?? 3000));
+          await page.evaluate(
+            (s) => {
+              for (let t = 0; t < s; t += 0.05) window.__scene.roble.update(0.05);
+            },
+            Number(env.CADA ?? 4),
+          );
+          await page.waitForTimeout(150);
           await shot(`paseo-${i}`);
         }
         continue;

@@ -98,8 +98,8 @@ const LANTERNS: readonly (readonly (readonly [x: number, up: number, drop: numbe
     [112, 138, 12],
   ],
   [
-    [-108, 214, 16],
-    [-72, 210, 12],
+    [-94, 206, 10],
+    [-60, 208, 18],
     [82, 194, 14],
     [128, 246, 22],
   ],
@@ -218,7 +218,12 @@ export class RobleArt {
    * los halos. `k`: la fuerza de los faroles y la de las luces solo de noche; `dark`, lo de noche
    * que es; `mood`, con luz con ambiente.
    */
-  draw(view: { x0: number; x1: number }, k: { lamp: number; night: number }, dark: number, mood: boolean): void {
+  draw(
+    view: { x0: number; x1: number },
+    k: { lamp: number; night: number },
+    dark: number,
+    mood: boolean,
+  ): void {
     const r = this.rect;
     if (!r || !this.data) return;
     const seen = view.x1 > this.from - 60 && view.x0 < r.x + r.w + 220;
@@ -302,6 +307,9 @@ export class RobleArt {
 
   private add(img: PixelBuffer, corners: Corners, o: SurfaceOpts): Mesh {
     const m = mesh(quad(corners, this.look), this.look.surface(img, corners, o));
+    // De delante a atrás (y antes que el terreno): lo tapado no se pinta dos veces. Con tantas
+    // láminas y tantas luces, se nota.
+    m.renderOrder = -2 - corners.reduce((n, c) => n + c.z, 0) / 4 / 200;
     this.house.add(m);
     return m;
   }
@@ -339,7 +347,15 @@ export class RobleArt {
       color,
       power,
       flicker: o.flicker ?? 0.1,
-      zone: o.out ? [x - r, 0, x + r, up + r] : [R.x + THICK, -4, R.x + R.w - THICK, WALL_H + 190],
+      // Solo hasta donde llega: cada trozo de la casa mira pocas luces.
+      zone: o.out
+        ? [x - r, 0, x + r, up + r]
+        : [
+            Math.max(R.x + THICK, x - r),
+            Math.max(-4, up - r),
+            Math.min(R.x + R.w - THICK, x + r),
+            up + r,
+          ],
       seed: Math.round(x * 7 + up * 13),
       fire: false,
       halo: o.halo ?? 0,
@@ -403,12 +419,21 @@ export class RobleArt {
       [at(x0, 0, D), at(x1, 0, D), at(x1, WALL_H, D), at(x0, WALL_H, D)],
       { ...inside, ...dbl },
     );
-    const flat = (name: string, make: () => PixelBuffer, x: number, right: boolean, o: SurfaceOpts) => {
+    const flat = (
+      name: string,
+      make: () => PixelBuffer,
+      x: number,
+      right: boolean,
+      o: SurfaceOpts,
+    ) => {
       // `right`: la cara mira a la derecha (del corte al fondo, como está pintada); si no, al revés.
       const src = art(name, make);
       const img = right ? src : art(`${name}-vuelta`, () => flipped(src));
       const [a, b] = right ? [0, D] : [D, 0];
-      this.add(img, [at(x, 0, a), at(x, 0, b), at(x, WALL_H, b), at(x, WALL_H, a)], { ...o, ...dbl });
+      this.add(img, [at(x, 0, a), at(x, 0, b), at(x, WALL_H, b), at(x, WALL_H, a)], {
+        ...o,
+        ...dbl,
+      });
     };
     flat(`izq${nivel}`, () => sideWallArt(D, WALL_H, nivel, false), x0, true, inside);
     flat(`der${nivel}`, () => sideWallArt(D, WALL_H, nivel, true), x1, false, inside);
@@ -437,7 +462,12 @@ export class RobleArt {
     this.tree(T.wood, TREE_Z, { ...inside, sun: 0.78, wrap: 0.45 });
     this.tree(T.front, FRONT_Z, leafy);
     this.tree(T.crown, FRONT_Z, { ...OUT, wrap: 0.6 });
-    this.tree(art('raices', rootsArt), ROOT_Z, { ...inside, sun: 0.78, wrap: 0.45 }, scaleAt(ROOT_Z));
+    this.tree(
+      art('raices', rootsArt),
+      ROOT_Z,
+      { ...inside, sun: 0.78, wrap: 0.45 },
+      scaleAt(ROOT_Z),
+    );
     if (marks)
       this.stand(
         art(`marcas${marks}`, () => marksArt(marks)),
@@ -456,7 +486,13 @@ export class RobleArt {
         [3, cx + 34, 8, 40, 14],
         [4, x0 + 110, 66, 60, 24],
       ] as const)
-        this.stand(art(`cascotes${k}`, () => rubbleArt(w, h, k)), x, 0, z, COLD);
+        this.stand(
+          art(`cascotes${k}`, () => rubbleArt(w, h, k)),
+          x,
+          0,
+          z,
+          COLD,
+        );
     this.outside(R, nivel, art);
     // La luz de los ventanales arreglados, que entra de día.
     for (let f = 0; f < nivel; f++) {
@@ -484,7 +520,8 @@ export class RobleArt {
       [at(x0, y - beam, 0), at(x1, y - beam, 0), at(x1, y - beam, D), at(x0, y - beam, D)],
       { ...o, side: DoubleSide },
     );
-    const edge = (img: PixelBuffer, x: number, z: number) => this.stand(img, x, y - beam / scaleAt(z), z, o);
+    const edge = (img: PixelBuffer, x: number, z: number) =>
+      this.stand(img, x, y - beam / scaleAt(z), z, o);
     // Los cantos: los de las alas, de frente; el del fondo, y los de dentro de las alas, de lado.
     const kf = scaleAt(DECK.front);
     const kb = scaleAt(DECK.back);
@@ -571,7 +608,9 @@ export class RobleArt {
     );
     const kb = scaleAt(ROBLE_D - 1);
     this.stand(
-      art('cercha-fondo', () => trussArt(Math.round((xr - xl) * kb), Math.round(RIDGE_H * kb), 7, false)),
+      art('cercha-fondo', () =>
+        trussArt(Math.round((xr - xl) * kb), Math.round(RIDGE_H * kb), 7, false),
+      ),
       mid,
       WALL_H - 7 / kb,
       ROBLE_D - 1,
@@ -591,7 +630,12 @@ export class RobleArt {
   private inside(nivel: number, x0: number, x1: number, art: Art): void {
     const cx = this.cx;
     const flame = art('llama', candleFlame);
-    const candles = (list: readonly (readonly [number, number])[], x: number, up: number, z: number) => {
+    const candles = (
+      list: readonly (readonly [number, number])[],
+      x: number,
+      up: number,
+      z: number,
+    ) => {
       const k = scaleAt(z);
       const img = art(`velas${list.join('/')}`, () => candlesArt(list));
       this.stand(img, x, up, z, WARM);
@@ -632,15 +676,36 @@ export class RobleArt {
       const z = TREE_Z + Math.sin(a) * 31;
       candles(list, x, 0.5, z);
       if (list.length > 1)
-        this.light(x, 12, z - 2, 62, 0.62, CANDLE, { halo: list.length > 2 ? 13 : 9, flicker: 0.22 });
+        this.light(x, 12, z - 2, 62, 0.62, CANDLE, {
+          halo: list.length > 2 ? 13 : 9,
+          flicker: 0.22,
+        });
     }
     // El atril del cronista, a la derecha, y los cuencos de ofrendas al pie del tronco.
     this.stand(art('atril', lecternArt), x1 - LECTERN, 0.5, 16, WARM);
     candles([[1, 8]], x1 - LECTERN + 26, 0.5, 18);
     this.light(x1 - LECTERN + 26, 16, 14, 70, 0.8, CANDLE, { halo: 11, flicker: 0.2 });
-    this.stand(art('fruta', () => bowlArt('fruta')), cx - 34, 0.5, 10, WARM);
-    this.stand(art('monedas', () => bowlArt('monedas')), cx + 38, 0.5, 11, WARM);
-    this.stand(art('cojin0', () => cushionArt(0)), cx + CUSHION, 0.5, 9, WARM);
+    this.stand(
+      art('fruta', () => bowlArt('fruta')),
+      cx - 34,
+      0.5,
+      10,
+      WARM,
+    );
+    this.stand(
+      art('monedas', () => bowlArt('monedas')),
+      cx + 38,
+      0.5,
+      11,
+      WARM,
+    );
+    this.stand(
+      art('cojin0', () => cushionArt(0)),
+      cx + CUSHION,
+      0.5,
+      9,
+      WARM,
+    );
 
     const glass = art('cristal', lanternGlow);
     for (let f = 0; f < nivel; f++)
@@ -658,8 +723,20 @@ export class RobleArt {
     if (nivel > 1) {
       const y = PITCH;
       this.stand(art('estante', shelfArt), x0 + 34, y, 72, WARM);
-      this.stand(art('agua', () => bowlArt('agua')), x1 - 22, y, 22, WARM);
-      this.stand(art('cojin1', () => cushionArt(1)), x1 - 44, y, 30, WARM);
+      this.stand(
+        art('agua', () => bowlArt('agua')),
+        x1 - 22,
+        y,
+        22,
+        WARM,
+      );
+      this.stand(
+        art('cojin1', () => cushionArt(1)),
+        x1 - 44,
+        y,
+        30,
+        WARM,
+      );
       candles(pair, x1 - 20, y, 40);
       this.light(x1 - 20, y + 12, 38, 60, 0.6, CANDLE, { halo: 9, flicker: 0.22 });
       this.ribbons(0, -92, 130, art);
@@ -667,9 +744,27 @@ export class RobleArt {
     }
     if (nivel > 2) {
       const y = 2 * PITCH;
-      this.stand(art('cojin2', () => cushionArt(2)), x0 + 34, y, 26, WARM);
-      this.stand(art('cojin0', () => cushionArt(0)), x1 - 34, y, 24, WARM);
-      this.stand(art('cojin1', () => cushionArt(1)), cx + 62, y, 64, WARM);
+      this.stand(
+        art('cojin2', () => cushionArt(2)),
+        x0 + 34,
+        y,
+        26,
+        WARM,
+      );
+      this.stand(
+        art('cojin0', () => cushionArt(0)),
+        x1 - 34,
+        y,
+        24,
+        WARM,
+      );
+      this.stand(
+        art('cojin1', () => cushionArt(1)),
+        cx + 62,
+        y,
+        64,
+        WARM,
+      );
       candles(trio, x1 - 16, y, 36);
       candles(pair, x0 + 14, y, 40);
       this.light(x1 - 16, y + 12, 34, 60, 0.6, CANDLE, { halo: 9, flicker: 0.22 });
@@ -679,8 +774,7 @@ export class RobleArt {
     }
   }
 
-  /** Cintas atadas a una rama (en píxeles del árbol), que mueve el aire. */
-  readonly sway: { u: { value: number }; x: number; k: number; seed: number }[] = [];
+  /** Cintas atadas a una rama (en píxeles del árbol). */
   private ribbons(n: number, px: number, pup: number, art: Art): void {
     const img = art(`cintas${n}`, () => ribbonsArt(n));
     this.stand(img, this.cx + px / K, pup / K - img.h / K, FRONT_Z - 3, WARM, K);
@@ -709,7 +803,11 @@ export class RobleArt {
       if (!nivel) continue;
       const k = scaleAt(z);
       this.shine(art('cristal', lanternGlow), x, STONE_LAMP_UP / k, z - 0.4, 1);
-      this.light(x, (STONE_LAMP_UP + 3) / k, z - 4, 90, 0.9, LANTERN, { halo: 17, night: true, out: true });
+      this.light(x, (STONE_LAMP_UP + 3) / k, z - 4, 90, 0.9, LANTERN, {
+        halo: 17,
+        night: true,
+        out: true,
+      });
     }
     stand(art('banco', logBenchArt), R.x - 110, 58);
   }

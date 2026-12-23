@@ -56,8 +56,8 @@ export function yardTrees(L: RoomsLayout): YardTree[] {
   return [...near, ...far].filter((o) => clearOfRoble(R, o.x, treeHalf(o), o.depth));
 }
 
-/** Lo que ocupa el patio de El Roble (dos huecos). */
-export const ROBLE_YARD = 252;
+/** Lo que ocupa el patio de El Roble: dos huecos, de cara a cara de los muros. */
+export const ROBLE_YARD = 236;
 
 /** Si algo de medio ancho `half` en (`x`, `depth`) no cae en El Roble ni en su patio. */
 const clearOfRoble = (R: Rect, x: number, half: number, depth: number) =>

@@ -5770,7 +5770,13 @@ export class RoomScene {
     const y0 = GROUND - (view.py + view.vh + 40);
     const y1 = GROUND - (view.py - 40);
     this.roble.draw({ x0, x1 }, { lamp: lampK, night: nightK }, 1 - dl.day, this.moodLight);
-    const near = [...this.lamps, ...this.roble.lamps, ...this.incidentLamps, ...this.raidLamps(), ...this.nightLamps()]
+    const near = [
+      ...this.lamps,
+      ...this.roble.lamps,
+      ...this.incidentLamps,
+      ...this.raidLamps(),
+      ...this.nightLamps(),
+    ]
       .filter((l) => l.zone[2] > x0 && l.zone[0] < x1 && l.zone[3] > y0 && l.zone[1] < y1)
       .filter((l) => (!l.sun || sunLampK > 0.02) && (!l.night || nightK > 0.02))
       .sort(

@@ -3,7 +3,7 @@ import { MAX_COLS, WING_COL, WING_MAX, WING_START } from '../../core/balance';
 import type { Building, Room } from '../../core/model';
 import { uncleBuilding } from '../../core/rooms';
 import { DEPTH, roomsLayout } from './layout';
-import { LAWN_D, treeHalf, tuftAllowed, yardBushes, yardTrees } from './patio';
+import { LAWN_D, ROBLE_YARD, treeHalf, tuftAllowed, yardBushes, yardTrees } from './patio';
 
 const sala = (id: string, type: Room['type'], col: number): Room => ({
   id,
@@ -44,4 +44,31 @@ describe('lo de fuera no se cuela en el jardín ni en el anexo', () => {
       // Detrás del jardín, en su borde sin segar, sí.
       expect(tuftAllowed(L, g.x + g.w / 2, LAWN_D - 4)).toBe(true);
     });
+});
+
+describe('El Roble', () => {
+  for (const wing of [0, WING_START, WING_MAX])
+    it(`siempre pasado el anexo y su patio, y sin árboles dentro (anexo de ${wing})`, () => {
+      const b = wing ? withWing(wing) : uncleBuilding();
+      const L = roomsLayout(b, true);
+      const R = L.roble!;
+      expect(R.x - L.right).toBeGreaterThanOrEqual(ROBLE_YARD);
+      expect(R.w).toBe(3 * 126 + 16);
+      expect(L.far).toBeGreaterThan(R.x + R.w);
+      for (const t of yardTrees(L)) {
+        const h = treeHalf(t);
+        const inYard = t.x + h > R.x - ROBLE_YARD && t.x - h < R.x + R.w;
+        expect(inYard && (t.depth <= 100 || t.x > R.x)).toBe(false);
+      }
+      for (const o of yardBushes(L)) expect(o.x < R.x - 11 || o.x > R.x + R.w + 11).toBe(true);
+      for (let x = R.x; x < R.x + R.w; x += 9) expect(tuftAllowed(L, x, 40)).toBe(false);
+    });
+
+  it('sin Beta, la escena queda como estaba', () => {
+    const L = roomsLayout(withWing(WING_MAX));
+    expect(L.roble).toBeNull();
+    expect(L.far).toBe(L.x1);
+    expect(yardTrees(L)).toHaveLength(11);
+    expect(yardBushes(L)).toHaveLength(3);
+  });
 });

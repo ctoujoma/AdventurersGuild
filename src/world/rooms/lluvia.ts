@@ -238,7 +238,10 @@ export function emptyMask(): DataTexture {
  * Dónde no llueve: las salas con sus muros y forjados (y `dry`, El Roble con su cubierta), en
  * téxeles del mundo (1 = dentro). Devuelve la textura y su rectángulo en el mundo.
  */
-export function rainMask(L: RoomsLayout, dry: Rect | null = null): { tex: DataTexture; at: Vector4 } {
+export function rainMask(
+  L: RoomsLayout,
+  dry: Rect | null = null,
+): { tex: DataTexture; at: Vector4 } {
   const pad = Math.max(WALL, SLAB);
   const x0 = Math.floor(L.left - pad - 8);
   const x1 = Math.ceil((dry ? dry.x + dry.w : L.right) + pad + 8);

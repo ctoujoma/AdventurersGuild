@@ -236,15 +236,7 @@ export const MASSES: readonly Mass[] = [
 
 const BARK = ['#1c1218', '#2f1e1e', '#46302a', '#5f4231', '#7b583c', '#98724b', '#b8925f'];
 const MOSS = ['#1f2f1f', '#2f4a27', '#48682e', '#66863a', '#8fa84c'];
-export const LEAVES = [
-  '#16281f',
-  '#1f3d28',
-  '#2d582d',
-  '#437532',
-  '#64953b',
-  '#8db54a',
-  '#bcd568',
-];
+export const LEAVES = ['#16281f', '#1f3d28', '#2d582d', '#437532', '#64953b', '#8db54a', '#bcd568'];
 
 const hash = (x: number, y: number, s: number) => {
   let h = Math.imul(x * 374761393 + y * 668265263 + s * 982451653, 1274126177);
@@ -293,7 +285,13 @@ function strand(pts: readonly Pt[]): Knot[] {
           (p2[j] - p0[j]) * t +
           (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t * t +
           (3 * p1[j] - p0[j] - 3 * p2[j] + p3[j]) * t * t * t);
-      out.push({ x: c(0), up: c(1), r: Math.max(0.6, c(2)), out: (p1[3] ?? 0) * (1 - t) + (p2[3] ?? 0) * t, s: s + len * t });
+      out.push({
+        x: c(0),
+        up: c(1),
+        r: Math.max(0.6, c(2)),
+        out: (p1[3] ?? 0) * (1 - t) + (p2[3] ?? 0) * t,
+        s: s + len * t,
+      });
     }
     s += len;
   }
@@ -386,7 +384,10 @@ export function woodArt(
       const step = Math.max(at(x + 1, y), at(x - 1, y), at(x, y - 1)) - z;
       if (edge) v = Math.min(v - 0.18, 0.3);
       else if (step > 3.5) v -= 0.22;
-      b.level = Math.max(1, Math.round(2 + Math.min(24, z) * 0.5 + (fib - 0.5) * 3 - (deep ? 3 : 0)));
+      b.level = Math.max(
+        1,
+        Math.round(2 + Math.min(24, z) * 0.5 + (fib - 0.5) * 3 - (deep ? 3 : 0)),
+      );
       // El musgo, en lo que mira arriba y a rodales por el tronco.
       const up = gy / nl;
       const m = noise(x / 9, y / 13, seed + 53) * 0.65 + noise(x / 3, y / 4, seed + 57) * 0.35;
@@ -429,7 +430,10 @@ export function leafMass(
   for (const t of tufts)
     for (let y = Math.floor(t.y - t.r); y <= t.y + t.r; y++)
       for (let x = Math.floor(t.x - t.r); x <= t.x + t.r; x++)
-        if (Math.hypot(x - t.x, (y - t.y) * 1.25) < t.r - 0.6 + (hash(x >> 1, y >> 1, seed) - 0.5) * 2)
+        if (
+          Math.hypot(x - t.x, (y - t.y) * 1.25) <
+          t.r - 0.6 + (hash(x >> 1, y >> 1, seed) - 0.5) * 2
+        )
           b.set(x, y, LEAVES[hash(x, y, seed) < 0.3 ? 1 : 0]!);
   for (const t of tufts) {
     const whole = (cy - t.y) / ry; // arriba del racimo, 1; abajo, −1
@@ -504,7 +508,15 @@ function loose(b: PixelBuffer, m: Mass, seed: number): void {
     const side = k % 2 ? 1 : -1;
     const x = m.x + side * m.rx * (0.62 + rng.next() * 0.42);
     const up = m.up + m.ry * (rng.next() * 1.3 - 0.85);
-    leafMass(b, TREE_CX + x, TREE_H - up, 9 + rng.int(0, 5), 6 + rng.int(0, 3), seed * 9 + k, shade);
+    leafMass(
+      b,
+      TREE_CX + x,
+      TREE_H - up,
+      9 + rng.int(0, 5),
+      6 + rng.int(0, 3),
+      seed * 9 + k,
+      shade,
+    );
   }
   if (m.back) return;
   for (let k = 0; k < Math.round(m.rx / 5); k++) {
@@ -537,15 +549,7 @@ export function treeArt(): TreeArt {
   const sheet = (m: Mass) => (m.back ? back : m.floor === 3 ? crown : front);
   MASSES.forEach((m, i) => loose(sheet(m), m, i));
   MASSES.forEach((m, i) =>
-    leafMass(
-      sheet(m),
-      TREE_CX + m.x,
-      TREE_H - m.up,
-      m.rx,
-      m.ry,
-      100 + i,
-      m.back ? 0.14 : 0,
-    ),
+    leafMass(sheet(m), TREE_CX + m.x, TREE_H - m.up, m.rx, m.ry, 100 + i, m.back ? 0.14 : 0),
   );
   return {
     back: cut(back),
