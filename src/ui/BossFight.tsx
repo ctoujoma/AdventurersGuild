@@ -289,6 +289,8 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
             : engine.combat(setup, sim!.orders, !!sim!.auto)
         : null;
     combatRef.current = combat;
+    // «Auto» apagado (4d): especiales y reacciones solo a mano; va en las órdenes de la pelea.
+    if (isLive && combat && !ctl.current.auto) combat.order({ kind: 'auto', who: '', on: false });
     const step = engine?.STEP ?? STEP;
     const kind: BossKind | undefined = fight.foe ? undefined : fight.boss;
     // Un muñeco por enemigo (el jefe, primero; los que invoque nuevos, al final).
@@ -724,6 +726,8 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
   const order = (o: Parameters<CombatRun['order']>[0]) => {
     if (!playing) return false;
     const ok = combatRef.current?.order(o) ?? false;
+    // Tocar cualquier botón apaga «Auto» entero (4d).
+    if (ok && auto && combatRef.current?.autoOn === false) onAuto?.(false);
     if (ok) {
       haptic('select');
       setParty(crewOf(game, combatRef.current!, fight));
@@ -908,7 +912,14 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
           paused={paused}
           onPause={!live ? () => setPaused((p) => !p) : undefined}
           auto={auto}
-          onAuto={onAuto ? () => onAuto(!auto) : undefined}
+          onAuto={
+            onAuto
+              ? () => {
+                  if (playing) combatRef.current?.order({ kind: 'auto', who: '', on: !auto });
+                  onAuto(!auto);
+                }
+              : undefined
+          }
           onSkip={() => skipRef.current()}
         />
       )

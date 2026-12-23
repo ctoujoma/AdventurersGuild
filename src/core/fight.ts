@@ -369,6 +369,8 @@ export type FightOrder = { step: number; who: string } & (
    * o en la pausa del principio); otra vez, la quita.
    */
   | { kind: 'cola'; act: 'ataque' | 'ataque2' | 'respuesta'; to?: string }
+  /** «Auto» encendido o apagado (4d; `who` vacío): sin él, especiales y reacciones solo a mano. */
+  | { kind: 'auto'; on: boolean }
 );
 
 /** Una orden tal como la da el jugador (el paso lo pone la pelea). */
@@ -533,6 +535,23 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
    * IA no los lanza; CB4, §6). Elegir blanco no cuenta.
    */
   private manual = new Set<string>();
+  /**
+   * «Auto» (4d, usuario 23 dic): encendido, la IA lleva los especiales y las reacciones de los
+   * héroes sin tocar; apagado, solo los usa el jugador (el golpe de siempre sigue solo). Tocar
+   * cualquier botón (especial, reacción, cola o blanco) lo apaga entero; se vuelve a encender con
+   * la orden `auto`. Las peleas que se juegan solas no dan órdenes: siempre encendido.
+   */
+  private ia = true;
+
+  /** Si «Auto» sigue encendido (lo apaga tocar un botón; para la interfaz). */
+  get autoOn(): boolean {
+    return this.ia;
+  }
+
+  /** Si la IA no lleva sus botones: Auto apagado o tocado por el jugador (solo héroes). */
+  private mano(u: U): boolean {
+    return u.side === 'h' && (!this.ia || this.manual.has(u.id));
+  }
   /** El golpe fuerte de siempre (montajes sin ficha): si la IA se cubrirá (decidido al avisar). */
   private aiCover = false;
   /**
@@ -596,7 +615,8 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
 
   /** Si el jugador ha tocado a ese héroe (sus botones ya no los usa la IA). */
   touched(id: string): boolean {
-    return this.manual.has(id);
+    const u = this.unit(id);
+    return u ? this.mano(u) : this.manual.has(id);
   }
 
   /**
@@ -726,6 +746,12 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
   }
 
   protected apply(o: O): boolean {
+    if (o.kind === 'auto') {
+      // Al volver a encenderlo, la IA lleva otra vez a todos.
+      if (o.on) this.manual.clear();
+      this.ia = o.on;
+      return true;
+    }
     const u = this.unit(o.who);
     if (!u || u.side !== 'h' || !alive(u)) return false;
     switch (o.kind) {
@@ -735,6 +761,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
         const to = this.unit(o.to);
         if (!to || to.side !== 'e' || !alive(to)) return false;
         u.target = to.id;
+        this.ia = false;
         return true;
       }
       // Desde T3.2 no hay rombo de crítico ni «¡Cubríos!» (CB7): las sustituyen las respuestas.
@@ -756,12 +783,14 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
           u.target = to.id;
         }
         this.manual.add(u.id);
+        this.ia = false;
         this.useSkill(u, to, r);
         return true;
       }
       case 'respond': {
         if (!this.respond(u, o.to)) return false;
         this.manual.add(u.id);
+        this.ia = false;
         return true;
       }
       case 'cola': {
@@ -773,6 +802,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
         if (u[q] !== undefined) u[q] = undefined;
         else u[q] = o.to ?? '';
         this.manual.add(u.id);
+        this.ia = false;
         return true;
       }
     }
@@ -807,7 +837,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       // En cola (T4.5): sale en cuanto puede.
       else if (u.qRespuesta !== undefined) {
         if (this.respond(u, this.queuedTo(u.qRespuesta), true)) u.qRespuesta = undefined;
-      } else if (!this.manual.has(u.id)) this.aiRespuesta(u);
+      } else if (!this.mano(u)) this.aiRespuesta(u);
     }
     if (u.ability !== undefined) {
       // Su especial cargando (4b): al acabar el aviso, sale.
@@ -828,7 +858,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       if ((u.charge2 ?? 0) > 0) u.charge2 = Math.max(0, u.charge2! - dt * (u.mind ?? 1));
       else if (!u.aviso && alive(u)) {
         if (u.qAtaque2 !== undefined) this.queuedSkill(u, 2);
-        else if (!this.manual.has(u.id) && this.quiereSegundo(u)) this.useSkill(u, undefined, 2);
+        else if (!this.mano(u) && this.quiereSegundo(u)) this.useSkill(u, undefined, 2);
       }
     }
     if (u.special !== undefined) this.special(u);
@@ -1002,7 +1032,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     this.aiAnswer.delete(e.id);
     let best: { left: number; quien: string } | undefined;
     for (const h of this.units) {
-      if (h.side === e.side || !alive(h) || !h.response || this.manual.has(h.id)) continue;
+      if (h.side === e.side || !alive(h) || !h.response || this.mano(h)) continue;
       if (!this.quiereParar(h, m.id)) continue;
       const p = h.reflejo ?? IA_HEROES.responde;
       if (!this.rng.chance(p)) continue;
@@ -1639,7 +1669,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     const hs = [...this.units].sort((a, b) => +(b.id === primero) - +(a.id === primero));
     for (const h of hs) {
       if (h.side === e.side || !alive(h) || !h.response || (h.rcharge ?? 0) > 0) continue;
-      if ((h.held ?? 0) > 0 || (h.stun ?? 0) > 0 || this.manual.has(h.id)) continue;
+      if ((h.held ?? 0) > 0 || (h.stun ?? 0) > 0 || this.mano(h)) continue;
       if (!this.quiereParar(h, move)) continue;
       if (!this.answerable(h, h.response, e.id).length) continue;
       this.answer(h, h.response, e);
@@ -1663,7 +1693,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
   /** Si la IA lanza su ataque (por sus tácticas, de arriba abajo) y contra quién. */
   private wantsSkill(u: U): boolean | U {
     // Si el jugador ya ha tocado a ese héroe, sus botones solo los usa él (CB4, §6).
-    if (this.manual.has(u.id)) return false;
+    if (this.mano(u)) return false;
     // Sin tocar: sus tácticas (las de serie: curar solo si hace falta; lo demás, en cuanto se
     // puede).
     if (!this.puedeUsar(u, u.ability!)) return false;

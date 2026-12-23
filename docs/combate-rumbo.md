@@ -552,9 +552,16 @@ Por tramos, un PR cada uno, todo tras Beta:
   Peleas de referencia v2 grabadas de nuevo. **Efecto** (`npm run combate`, gigante, G+M): «IA»
   46 → 60 % en la dificultad de base y 18,5 → 20,9 de dificultad al 50 %; «sabe» casi igual
   (72 → 70 %): la ventaja de jugar en directo se acorta, como se preveía. Asalto: con 2 guardias,
-  al 50 % pasa de 46 a más de 52. Se ajusta en R3b. **Queda abierto:** «sin Auto, los usas tú» y
-  «tocar un botón apaga Auto entera» (aprobados en «Aprobado después»): hoy, sin Auto, la IA sigue
-  llevando a los héroes que no has tocado (texto `peleas.auto.texto`). Preguntar al usuario.
+  al 50 % pasa de 46 a más de 52. Se ajusta en R3b.
+- **Sin Auto, los usas tú (usuario, 23 dic; hecho):** el motor tiene la orden `auto` (`who` vacío,
+  `on`), que va en las órdenes de la pelea (se repite igual). Apagado, la IA no lanza especiales ni
+  reacciones de ningún héroe (el golpe de siempre sigue solo); cualquier orden del jugador
+  (especial, reacción, cola o blanco) lo apaga entero (`autoOn`), y volver a marcarlo hace que la
+  IA lleve otra vez a todos. Moverse de sala en el asalto no lo apaga. Las peleas que se juegan
+  solas (encargos, expediciones, saltar) no dan órdenes: siempre con Auto. Interfaz: la pelea del
+  jefe y el asalto mandan `auto` al empezar si está apagado y al tocar el interruptor, y lo apagan
+  en los ajustes al tocar un botón. Textos `peleas.auto.texto` y `pantallas…peleas_auto`. Peleas
+  de referencia v2 grabadas de nuevo (las de órdenes, ya sin IA tras la primera).
 
 ## Pendientes fuera de R1–R4 (no perder)
 

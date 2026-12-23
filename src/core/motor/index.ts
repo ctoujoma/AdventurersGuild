@@ -57,6 +57,8 @@ export interface CombatRun {
   choices?(id: string): HeroChoices;
   /** Si el jugador ha tocado a ese héroe (desde T3.2; la IA ya no usa sus botones). */
   touched?(id: string): boolean;
+  /** Desde 4d: si «Auto» sigue encendido (tocar un botón lo apaga). */
+  readonly autoOn?: boolean;
   tick(): void;
   run(): CombatResult;
 }

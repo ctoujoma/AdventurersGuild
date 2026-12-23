@@ -270,7 +270,7 @@ settingsmenu:
   carta_del_amanecer_de: "Carta del amanecer de golpe (sin abrir las noticias una a una)"
   vibracion_en_golpes_monedas: "Vibración en golpes, monedas y asaltos"
   enviar_mi_partida_a: "Enviar mi partida a los desarrolladores (día, oro, tiempo jugado), para mejorar el juego"
-  peleas_auto: "Peleas en «Auto»: se juegan solas, sin pausas ni cámara lenta (tocar a un héroe sigue mandando)"
+  peleas_auto: "Peleas en «Auto»: los héroes usan solos sus especiales y reacciones, sin pausas ni cámara lenta (tocar un botón lo apaga)"
   avisa_peleas: "Avisar de todas las peleas de las expediciones"
   avisa_peleas_ayuda: "Sin marcar, solo avisan las importantes (guardianes, emboscadas grandes y élites); las demás se resuelven solas y quedan en el diario con «Ver la pelea»."
   imagen: "Imagen"

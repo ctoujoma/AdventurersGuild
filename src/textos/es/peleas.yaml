@@ -343,7 +343,7 @@ respuesta:
 # que lanza la IA.
 auto:
   nombre: "Auto"
-  texto: "La pelea se juega sola con las tácticas de cada héroe, sin pausas ni cámara lenta. Tocar a un héroe sigue mandando sobre él."
+  texto: "Los héroes usan solos sus especiales y reacciones, sin pausas ni cámara lenta. Sin «Auto», los usas tú. Tocar cualquier botón lo apaga."
   marca: "Auto"
 # Los botones de las tarjetas y la chapa de fase (T3.3).
 intencion:

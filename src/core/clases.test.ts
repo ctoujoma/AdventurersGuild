@@ -342,6 +342,35 @@ describe('las peleas con clases (solo con Beta)', () => {
     expect(c.events.filter((e) => e.kind === 'skill' && e.from === p.id)).toHaveLength(1);
   });
 
+  it('sin «Auto», especiales y reacciones solo a mano; tocar un botón lo apaga entero', () => {
+    const st = contra(['mago', 'guerrero'], 'gigante', 10, 'auto');
+    const de = (c: Combat) => {
+      c.run();
+      const hs = new Set(c.heroes().map((h) => h.id));
+      return c.events.filter((e) => (e.kind === 'skill' || e.kind === 'answer') && hs.has(e.from))
+        .length;
+    };
+    expect(de(new Combat(st, [], false))).toBeGreaterThan(0);
+    const sin = new Combat(st, [], false);
+    expect(sin.order({ kind: 'auto', who: '', on: false })).toBe(true);
+    expect(sin.autoOn).toBe(false);
+    expect(sin.touched(sin.heroes()[0]!.id)).toBe(true);
+    expect(de(sin)).toBe(0);
+    // Repetida con sus órdenes (la de «Auto» va en ellas), igual.
+    const otra = new Combat(st, sin.orders, false);
+    expect(otra.run()).toEqual(sin.result);
+    // Tocar un botón apaga «Auto» para todos; volver a marcarlo lo enciende para todos.
+    const c = new Combat(st, [], false);
+    const [m, g] = c.heroes();
+    m!.charge = 0;
+    expect(c.order({ who: m!.id, kind: 'skill' })).toBe(true);
+    expect(c.autoOn).toBe(false);
+    expect(c.touched(g!.id)).toBe(true);
+    c.order({ kind: 'auto', who: '', on: true });
+    expect(c.autoOn).toBe(true);
+    expect(c.touched(m!.id)).toBe(false);
+  });
+
   it('repetida con sus órdenes (respuestas y ataques a un blanco), sale igual', () => {
     const st = contra(['picaro', 'mago', 'clerigo'], 'trol', 12, 'rep');
     const live = new Combat(st, [], false);
