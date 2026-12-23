@@ -1,6 +1,7 @@
 /** El Roble: arreglarlo, la cola, el precio por umbral, el ritmo del cronista y las noticias. */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DAY_SECONDS, ROBLE_COST, RANKS } from './balance';
+import { problem } from './rooms';
 import { endDay, newGame, reduce } from './game';
 import type { GameState } from './model';
 import { setBeta } from './motor/beta';
@@ -12,6 +13,7 @@ import {
   ritmo,
   robleDe,
   robleScene,
+  ponRoble,
   stepRoble,
 } from './roble';
 import { tx } from '../textos';
@@ -24,8 +26,9 @@ function partida(nivel = 1, cronista = true): GameState {
   s.gold = 20000;
   s.mats = { ...s.mats, hierbas: 20, cristal: 10 };
   s.arbol = { investigado: {}, pergaminos: [], alcanzado: { guerrero: 12 } };
+  s.building = ponRoble(s.building);
+  s.building.rooms.find((r) => r.type === 'roble')!.level = nivel;
   s.roble = {
-    nivel,
     cola: [],
     hecho: 0,
     at: 0,
@@ -38,24 +41,52 @@ beforeEach(() => setBeta(true));
 afterEach(() => setBeta(false));
 
 describe('El Roble', () => {
-  it('sin Beta no se toca', () => {
+  it('sin Beta no se toca ni se pone', () => {
     setBeta(false);
     const s = partida();
     expect(reduce(s, { type: 'robleInvestiga', id: 'provocar' })).toBe(s);
-    expect(reduce(s, { type: 'robleObra' })).toBe(s);
+    const sala = s.building.rooms.find((r) => r.type === 'roble')!;
+    expect(reduce(s, { type: 'works', steps: [{ type: 'upgradeRoom', id: sala.id }] })).toBe(s);
+    const g = newGame('sin-beta');
+    expect(reduce(g, { type: 'ponRoble' })).toBe(g);
   });
 
-  it('se arregla tras la deuda, con el rango y pagando', () => {
-    const s = newGame('roble-obra');
+  it('se pone en su sitio, en ruinas, y el edificio sigue cuadrando', () => {
+    const g = reduce(newGame('roble-pone'), { type: 'ponRoble' });
+    const sala = g.building.rooms.find((r) => r.type === 'roble')!;
+    expect(sala).toMatchObject({ col: 17, floor: 0, w: 3, h: 3, level: 0 });
+    expect(problem(g.building)).toBeNull();
+    // Una vez: la segunda no cambia nada.
+    expect(reduce(g, { type: 'ponRoble' })).toBe(g);
+  });
+
+  it('se arregla en obras tras la deuda, con el rango y pagando', () => {
+    const s = reduce(newGame('roble-obra'), { type: 'ponRoble' });
     s.gold = 5000;
-    expect(reduce(s, { type: 'robleObra' })).toBe(s); // la deuda sin pagar
+    const id = s.building.rooms.find((r) => r.type === 'roble')!.id;
+    const up = (x: GameState) => reduce(x, { type: 'works', steps: [{ type: 'upgradeRoom', id }] });
+    expect(up(s)).toBe(s); // con la deuda sin pagar, no
     s.mode = 'libre';
     s.rep = RANKS[1]!.at;
-    const a = reduce(s, { type: 'robleObra' });
-    expect(robleDe(a).nivel).toBe(1);
-    expect(a.gold).toBe(5000 - ROBLE_COST[1]);
-    // El nivel 2 pide plata.
-    expect(reduce(a, { type: 'robleObra' })).toBe(a);
+    const a = up(s);
+    expect(a.gold).toBe(5000 - ROBLE_COST[1]!);
+    expect(a.building.rooms.find((r) => r.id === id)?.level).toBe(1);
+    expect(problem(a.building)).toBeNull();
+    // El nivel 2 pide rango de plata.
+    expect(up(a)).toBe(a);
+  });
+
+  it('su solar es solo suyo y no se mueve ni se encoge', () => {
+    const s = reduce(newGame('roble-solar'), { type: 'ponRoble' });
+    s.mode = 'libre';
+    s.gold = 5000;
+    const id = s.building.rooms.find((r) => r.type === 'roble')!.id;
+    const w = (a: Parameters<typeof reduce>[1]) =>
+      reduce(s, { type: 'works', steps: [a] as never });
+    expect(w({ type: 'build', room: 'cocina', col: 17, floor: 1 } as never)).toBe(s);
+    expect(w({ type: 'move', id, col: 0, floor: 1 } as never)).toBe(s);
+    expect(w({ type: 'shrink', id, dir: 'left' } as never)).toBe(s);
+    expect(w({ type: 'demolish', id } as never)).toBe(s);
   });
 
   it('el precio va por umbral; la maestría, a mitad', () => {
@@ -122,10 +153,11 @@ describe('El Roble', () => {
   it('sin cronista no avanza; la Maña, la planta y el héroe que ayuda aceleran', () => {
     expect(ritmo(partida(1, false))).toBe(0);
     const s = partida(1);
+    const sala = s.building.rooms.find((r) => r.type === 'roble')!;
     expect(ritmo(s)).toBeCloseTo(1);
     s.roble!.cronista!.skill = 6;
     expect(ritmo(s)).toBeCloseTo(1.2);
-    s.roble!.nivel = 3;
+    sala.level = 3;
     expect(ritmo(s)).toBeCloseTo(1.2 * 1.5);
     const h = s.heroes[0]!;
     s.roble!.ayuda = h.id;

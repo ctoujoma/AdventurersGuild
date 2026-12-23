@@ -19,7 +19,7 @@ import { CLEAR, approach, weatherAt, weatherOf, type Weather, type WeatherKind }
 import { tinyDigits } from '../../art/digits';
 import { GRASS_FRAMES, grassTuft, lawnTex, type TuftKind } from '../../art/grass';
 import { Rng } from '../../core/rng';
-import { inGarden, isShaft } from '../../core/rooms';
+import { inPaso, isShaft } from '../../core/rooms';
 import {
   BufferGeometry,
   CanvasTexture,
@@ -2900,8 +2900,8 @@ export class RoomScene {
           floor: s.floor,
           // En el rellano de la planta baja de una escalera al borde, la puerta al jardín.
           garden: {
-            left: s.floor === 0 && s.steps && inGarden(b, s.s - 1),
-            right: s.floor === 0 && s.steps && inGarden(b, s.s),
+            left: s.floor === 0 && s.steps && inPaso(b, s.s - 1),
+            right: s.floor === 0 && s.steps && inPaso(b, s.s),
           },
         },
       );
@@ -3229,7 +3229,7 @@ export class RoomScene {
       }
     // Puerta al jardín en la planta baja, si no hay en medio una escalera sin rellano (que tapa
     // el paso; con rellano, la puerta va en ella). Como `opens` en `cutOff` (`core/rooms.ts`).
-    const gate = (c: number, x: number) => room.floor === 0 && inGarden(b, c) && !isShaft(b, x);
+    const gate = (c: number, x: number) => room.floor === 0 && inPaso(b, c) && !isShaft(b, x);
     // Lo tocable que se ha pintado en la pared (en sus píxeles), pasado al mundo.
     const live = room.level > 0 && !(room.works && room.works.kind !== 'extend');
     const tx = r.w / back.w;

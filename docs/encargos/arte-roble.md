@@ -99,6 +99,17 @@ de noche, con 0, 20 y 150 orbes), como las de `tools/shots/` (ver su README; Chr
 contenedor). Para el sitio en la cuadrícula, El Roble ocupa los huecos 17 a 19 (`WING_COL` +
 `WING_MAX` + el patio de 2); el patio, el 15 y el 16. Si te falta algo del núcleo, pídelo en el PR.
 
+**Ya en la rama (23 dic): El Roble es una sala más de las obras.** Es el tipo `roble` de
+`data/rooms.ts` (una `Room` de 3 × 3 en el hueco 17, planta 0, id `roble`; su `level` es el nivel),
+con su propio solar (`lotes`/`pasos` en `core/rooms.ts`). Hoy se pinta con lo genérico (fachada,
+tejado, salas vacías): te toca registrar su arte en `ART` de `world/rooms/salas/index.ts` como las
+demás salas (y su fachada y tejado aparte, con la copa del roble). Lo de entre solares sale en
+`RoomsLayout.pasos` (`tipo` `jardin` / `patio` / `terreno`, con su `rect`): el patio y el terreno
+hoy son hierba lisa con el suelo de siempre. Capturas: `node tools/shots/roble.mjs <carpeta>` (con
+`ANCHO=3000` se ve todo; `NIVELES=i,0,1,2,3`, `NOCHE=1`). La miniatura de la hoja de obras
+(`src/assets/miniaturas/roble.png`) es provisional: rehazla con `tools/shots/miniaturas.py` cuando
+tenga su arte.
+
 ## En este orden
 
 1. **El roble**: tronco que sube las tres plantas con sus brazos y la copa por encima del tejado,

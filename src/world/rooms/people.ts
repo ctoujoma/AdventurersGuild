@@ -105,7 +105,7 @@ export function segments(L: RoomsLayout): Segments {
   for (const s of L.stairs) for (const f of [...s.floors, ...s.halls]) push(f, s.x, s.x + STAIR_W);
   // El patio, delante del recibidor, y el jardín de entre los dos edificios.
   push(0, OUT_X - 2, 0);
-  if (L.garden) push(0, L.garden.x, L.garden.x + L.garden.w);
+  for (const p of L.pasos) push(0, p.rect.x, p.rect.x + p.rect.w);
   const out: Segments = new Map();
   for (const [f, list] of raw) {
     list.sort((a, b) => a[0] - b[0]);

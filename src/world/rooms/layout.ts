@@ -6,7 +6,8 @@
 import type { RoomType } from '../../data/rooms';
 import { GARDEN_W, MAX_DOWN, MAX_UP, WING_COL } from '../../core/balance';
 import type { Building, Room } from '../../core/model';
-import { isShaft, landing, shafts, spanOf } from '../../core/rooms';
+import { isShaft, landing, pasos, shafts, spanOf } from '../../core/rooms';
+import type { Paso, PasoTipo } from '../../core/rooms';
 import { GROUND } from '../geometry';
 
 /** Paredes entre salas: la mitad del grosor cae dentro de cada hueco. */
@@ -72,6 +73,11 @@ export interface RoomsLayout {
    * fuera de un muro a la del otro y a la altura de la planta baja. Por él se anda (planta 0).
    */
   garden: Rect | null;
+  /**
+   * Todos los pasos entre solares (el jardín, el patio de El Roble, el terreno sin comprar), igual
+   * que el jardín: de muro a muro y a la altura de la planta baja. Por ellos se anda (planta 0).
+   */
+  pasos: { tipo: PasoTipo; rect: Rect }[];
 }
 
 /** Una columna de escalera: dónde va, sus tramos, sus rellanos y sus pasillos. */
@@ -104,11 +110,16 @@ export const stairX = (b: Building, s: number) =>
 
 export const innerWidth = (b: Building) => spanOf(b) * CELL_W + shafts(b).length * STAIR_W;
 
+/** Lo de entre dos solares, de la cara de fuera de un muro a la del otro (planta baja). */
+const pasoRect = (b: Building, p: Paso): Rect => {
+  const x = colX(b, p.desde) + WALL;
+  return { x, y: floorTop(0), w: stairX(b, p.hasta) - WALL - x, h: ROOM_H };
+};
+
 /** El jardín de entre los dos edificios (sin anexo, no hay). */
 export function gardenRect(b: Building): Rect | null {
-  if (!b.wing) return null;
-  const x = colX(b, b.cols) + WALL;
-  return { x, y: floorTop(0), w: stairX(b, WING_COL) - WALL - x, h: ROOM_H };
+  const p = pasos(b).find((x) => x.tipo === 'jardin');
+  return p ? pasoRect(b, p) : null;
 }
 
 /**
@@ -173,6 +184,7 @@ export function roomsLayout(b: Building): RoomsLayout {
     stairs: shafts(b).map((at) => shaftOf(b, at)),
     patio: { x: -PATIO_W, y: floorTop(0), w: PATIO_W, h: ROOM_H },
     garden: gardenRect(b),
+    pasos: pasos(b).map((p) => ({ tipo: p.tipo, rect: pasoRect(b, p) })),
   };
 }
 
@@ -220,7 +232,8 @@ export function focusPoint(L: RoomsLayout, name: string): Point | null {
   // El anexo: la mitad de su planta baja (sin anexo, no hay).
   if (name === 'anexo' && L.b.wing) {
     const x = colX(L.b, WING_COL);
-    return centerOf({ x, y: floorTop(0), w: L.right - WALL - x, h: ROOM_H });
+    const end = stairX(L.b, WING_COL + L.b.wing);
+    return centerOf({ x, y: floorTop(0), w: end - x, h: ROOM_H });
   }
   const hit = L.rooms.find((x) => x.room.type === kind);
   return hit ? centerOf(hit.rect) : null;

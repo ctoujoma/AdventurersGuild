@@ -144,7 +144,7 @@ import { RoomMenu } from './RoomMenu';
 import { flyToStash } from './flyCard';
 import { roomRect } from '../world/rooms/layout';
 import { useWorks } from './works';
-import { LOCKED, worksOpen } from '../core/rooms';
+import { LOCKED, hasRoble, worksOpen } from '../core/rooms';
 import { ROOMS } from '../data/rooms';
 import { AwayList } from './AwayList';
 import { ExpAskMark } from './ExpAskMark';
@@ -400,6 +400,12 @@ export function App() {
   useEffect(() => {
     if (!dawnOpen && !paying && !passing) setSceneGame(game);
   }, [game, dawnOpen, paying, passing]);
+
+  // Con Beta, El Roble está en su sitio (en ruinas) en toda partida: al empezar, al cargar y al
+  // encender Beta (`ponRoble`). Sin Beta se queda lo que hubiera, quieto (ver `core/roble.ts`).
+  useEffect(() => {
+    if (settings.beta && !hasRoble(game.building)) dispatch({ type: 'ponRoble' });
+  }, [settings.beta, game.building]);
 
   useEffect(() => {
     const unlock = () => audio.unlock();
