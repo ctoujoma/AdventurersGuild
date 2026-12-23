@@ -480,6 +480,14 @@ Por tramos, un PR cada uno, todo tras Beta:
     se gana, cuántas opciones por rama, y si una mejora investigada vale para toda la clase o solo
     desde su nivel (pregunta suya en la forma del árbol). También los materiales al investigar
     (hierbas; cristales en lo alto), que van a la sala.
+- **Diseño elegido (23 dic):** la **B** en la ficha (elegir qué lleva) y la **A** en la sala
+  (investigar), unidas por «Ver el árbol»; telón para elegir o cambiar de rama. Maqueta en
+  `docs/maquetas/habilidades/` (rama `claude/gifted-tesla-pg151d`).
+- **Umbrales de nivel (nota del usuario, 23 dic):** el árbol va por **umbrales de nivel**, y entre
+  un umbral y el siguiente puede haber **varias casillas**. Cuando un héroe de la clase pasa un
+  umbral, esas casillas se ven y la sala ya puede investigarlas (tarda un tiempo); los héroes por
+  debajo del umbral no pueden llevarlas. Encaja con lo de la sala: guardar los nodos **vistos** por
+  clase (`ArbolState`), y lo no visto sale como «?» con «falta un <clase> de nivel X».
 
 ## Pendientes fuera de R1–R4 (no perder)
 
