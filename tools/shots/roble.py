@@ -2,7 +2,8 @@
 
 Uso: python3 tools/shots/roble.py <carpeta de capturas> <salida>
 
-En la carpeta, por subcarpetas: `hoja` (todos los niveles, de día y de noche, con 0, 20 y 150 orbes),
+En la carpeta, por subcarpetas: `hoja` (todos los niveles, de día y de noche, con 0, 20 y 150 orbes), `niveles`
+(cada nivel en grande, con los orbes de `BY_LEVEL`),
 `color` (COLORES=1), `nace` (NUEVO=1), `paseo` (PASEO=…) y sueltas (`lejos`, `patio`, `cerca`).
 """
 
@@ -52,6 +53,14 @@ sheet(
     ],
 )
 # (En orden: guerrero, pícaro, mago, clérigo, explorador.)
+BY_LEVEL = {0: 0, 1: 15, 2: 40, 3: 77}
+TITLES = {0: "Nivel 0: la ruina", 1: "Nivel 1", 2: "Nivel 2", 3: "Nivel 3"}
+for k in HOUR:
+    ims = [
+        (f"{TITLES[n]}, con {o} orbes", src / "niveles" / f"n{n}-o{o}-{k}.png")
+        for n, o in BY_LEVEL.items()
+    ]
+    sheet(f"niveles-{k}", [ims[:2], ims[2:]])
 NAMES = {
     "frutos": "Frutos (puesta): coral, orquídea, añil, miel, menta",
     "heraldica": "Heráldica: rojo, morado, azul, dorado, verde",

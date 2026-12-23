@@ -53,8 +53,9 @@ npm run build`.
   - `arbol.ts`: el roble (ramas como hilos con grueso, vetas que las siguen, musgo; hojas en racimos).
   - `orbes.ts`: los sitios (40 por clase, 200 en total; fijos por clase y número: los dos primeros en
     la planta baja, luego suben, y desde el octavo ya hay en la copa) y tres paletas (`ORB_SETS`).
-    `orbes3d.ts`: todos en dos dibujos, con el halo a escalones pegado a su orbe, y el que nace (yema,
-    crece, destello, chispas y hojas).
+    `orbes3d.ts`: todos en dos dibujos. Son luz, no fruta (usuario, 23 de diciembre: «menos sólidos, más
+    concentrado el punto que brilla»): una chispa casi blanca con su color apretado, halo que se deshace,
+    un destello en cruz de vez en cuando y motas que suben; el que nace crece, destella y suelta hojas.
   - `casa.ts` y `enseres.ts`: la ruina, las plantas, la cubierta, lo de dentro, el patio y el camino.
   - `vida.ts`: el cronista (escribe; va a ver el orbe nuevo y, a ratos, otro, por las escaleras de
     mano), quien ayuda, meditando, y los pájaros de la copa (de noche no salen).

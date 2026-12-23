@@ -819,7 +819,7 @@ export class RobleArt {
     const by = new Map<number, { n: number; x: number; up: number; c: RGB }>();
     for (const o of orbsOf(orbes)) {
       const q = by.get(o.spot.mass) ?? { n: 0, x: 0, up: 0, c: [0, 0, 0] };
-      const hex = this.colors[o.cls].base;
+      const hex = this.colors[o.cls];
       q.n++;
       q.x += o.spot.x;
       q.up += o.spot.up;
