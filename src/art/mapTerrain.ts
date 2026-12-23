@@ -16,7 +16,7 @@ export type Pt = readonly [number, number];
 export function hash2(x: number, y: number, s = 0): number {
   let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s, 982451653)) | 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  return ((h ^ (h >>> 16)) >>> 0) * 2.3283064365386963e-10;
 }
 
 function vnoise(x: number, y: number, s: number): number {
@@ -56,18 +56,24 @@ const smooth = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 
-/** Distancia de un punto a una polilínea. */
+/** Distancia de un punto a una polilínea (se llama siete veces por píxel: la raíz, solo al final). */
 function distTo(pts: readonly Pt[], x: number, y: number): number {
   let best = Infinity;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const [ax, ay] = pts[i]!;
-    const [bx, by] = pts[i + 1]!;
-    const dx = bx - ax;
-    const dy = by - ay;
+  let ax = pts[0]![0];
+  let ay = pts[0]![1];
+  for (let i = 1; i < pts.length; i++) {
+    const p = pts[i]!;
+    const dx = p[0] - ax;
+    const dy = p[1] - ay;
     const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
-    best = Math.min(best, Math.hypot(x - ax - dx * t, y - ay - dy * t));
+    const ex = x - ax - dx * t;
+    const ey = y - ay - dy * t;
+    const d = ex * ex + ey * ey;
+    if (d < best) best = d;
+    ax = p[0];
+    ay = p[1];
   }
-  return best;
+  return Math.sqrt(best);
 }
 
 /** Recorre una polilínea punto a punto, con un vaivén suave. */
@@ -390,8 +396,9 @@ export function reliefAt(x: number, y: number): { v: number; range: number } {
   let range = 0;
   let v = 0.13 + 0.1 * fbm(x / 50, y / 50, 1) + 0.04 * fbm(x / 10, y / 10, 2);
   let m = 0;
+  const wave = (fbm(x / 20, y / 20, 5) - 0.5) * 14;
   for (const r of RANGES) {
-    const d = distTo(r.pts, x, y) + (fbm(x / 20, y / 20, 5) - 0.5) * 14;
+    const d = distTo(r.pts, x, y) + wave;
     const f = Math.exp(-((d / r.w) ** 2)) * r.top;
     if (f > m) {
       m = f;
@@ -405,7 +412,8 @@ export function reliefAt(x: number, y: number): { v: number; range: number } {
     if (d < 1) v += 0.1 * (1 - d * d) ** 2;
   }
   // Los ríos abren valles.
-  const dr = Math.min(...RIVERS.map((r) => distTo(r, x, y)));
+  let dr = Infinity;
+  for (const r of RIVERS) dr = Math.min(dr, distTo(r, x, y));
   v = 0.12 + (v - 0.12) * (1 - 0.65 * Math.exp(-((dr / 8) ** 2)));
   return { v, range };
 }

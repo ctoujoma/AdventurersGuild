@@ -132,7 +132,7 @@ export function moraleMod(m: Member): number {
 }
 
 /** El gafe empeora todas las tiradas del grupo. */
-const JINX = 0.05;
+export const JINX = 0.05;
 
 export const RISK_LABELS = tl('etiquetas.riesgo');
 export type RiskLevel = 0 | 1 | 2 | 3;
@@ -180,6 +180,10 @@ export function chance(power: number, diff: number): number {
   return clamp(0.5 + (power - diff) * 0.09, 0.05, 0.95);
 }
 
+/** La de una prueba con lo que resta el gafe (`jinx`), entre el 3 y el 95 %. */
+export const passChance = (power: number, diff: number, jinx: number) =>
+  clamp(chance(power, diff) - jinx, 0.03, 0.95);
+
 export interface EstimateRow extends Challenge {
   power: number;
   p: number;
@@ -198,7 +202,7 @@ export function estimate(challenges: readonly Challenge[], party: readonly Membe
   const jinx = jinxed && !party.some((m) => m.perks?.includes('ward')) ? JINX : 0;
   const rows = challenges.map((c) => {
     const power = party.reduce((sum, m) => sum + skill(m, c.skill), 0);
-    const p = party.length ? clamp(chance(power, c.diff) - jinx, 0.03, 0.95) : 0;
+    const p = party.length ? passChance(power, c.diff, jinx) : 0;
     return { ...c, power, p };
   });
   const total = party.length ? rows.reduce((acc, r) => acc * r.p, 1) : 0;

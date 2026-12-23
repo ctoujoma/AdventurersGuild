@@ -102,6 +102,8 @@ gremio:
   dia: "día {dia} · {cantidad}"
   tregua_hasta_el_dia: "Tregua hasta el día {truce}"
   defensa_10: "Defensa {def}/10"
+  defensa_contando: "Defensa …"
+  defensa_contando_ayuda: "Echando cuentas de cuántos asaltos se pararían esta noche."
   si_asaltaran_esta_noche: "Si asaltaran esta noche, se pararían {def} de cada 10 ({home} en casa, {guards} de guardia). Se pelea sala a sala: los de guardia salen al patio y los demás acuden desde la cama. La puerta y la cerradura de la cámara les dan tiempo."
   notoriedad: "Notoriedad {notoriety}"
   amenaza: "Amenaza {threat}"

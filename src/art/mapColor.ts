@@ -374,8 +374,16 @@ export function colorFog(known: readonly { x: number; y: number; r: number }[]):
   const b = new PixelBuffer(MAP_W, MAP_H);
   for (let y = 0; y < MAP_H; y++)
     for (let x = 0; x < MAP_W; x++) {
-      let best = Infinity;
-      for (const k of known) best = Math.min(best, Math.hypot(x - k.x, y - k.y) - k.r);
+      // Más allá de 18 de lo conocido da igual cuánto: la nube ya es toda la que es.
+      let best = 18;
+      for (const k of known) {
+        const dx = x - k.x;
+        const dy = y - k.y;
+        const far = k.r + best;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < far * far) best = Math.sqrt(d2) - k.r;
+        if (best <= 0) break;
+      }
       if (best <= 0) continue;
       // Bancos de nubes: espesas lejos de lo conocido, con borde tramado y panza en sombra.
       const dens = (x2: number, y2: number) =>

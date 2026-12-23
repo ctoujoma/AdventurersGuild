@@ -32,7 +32,7 @@ import {
   TRAIN_PER_LEVEL,
 } from '../../core/balance';
 import { raidRoute, routeTime } from '../../core/assault';
-import { defense } from '../../core/raids';
+import { useDefense } from '../useDefense';
 import { doorTime, goldCap, lockTime } from '../../core/vault';
 import type { GameState, Hero, Room } from '../../core/model';
 import { beds, roomBeds, upgradeCostOf } from '../../core/rooms';
@@ -392,7 +392,8 @@ function VaultInfo({ game }: { game: GameState }) {
     const r = game.building.rooms.find((x) => x.id === id);
     return r ? ROOMS[r.type].name.toLowerCase() : '';
   });
-  const odds = Math.round(defense(game) * 10);
+  const held = useDefense(game);
+  const odds = held === null ? null : Math.round(held * 10);
   return (
     <>
       <div class="chips">
@@ -408,11 +409,13 @@ function VaultInfo({ game }: { game: GameState }) {
           {t('paneles.room.camino_s', { route_time: routeTime(game.building) })}
         </Fact>
         <Fact
-          info={t('paneles.room.si_asaltaran_esta_noche', {
-            odds,
-          })}
+          info={
+            odds === null
+              ? t('paneles.gremio.defensa_contando_ayuda')
+              : t('paneles.room.si_asaltaran_esta_noche', { odds })
+          }
         >
-          <Icon name="escudo" size={12} /> {odds}/10
+          <Icon name="escudo" size={12} /> {odds ?? '…'}/10
         </Fact>
       </div>
     </>

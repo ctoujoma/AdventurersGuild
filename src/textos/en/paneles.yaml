@@ -98,6 +98,8 @@ gremio:
   dia: "day {dia} · {cantidad}"
   tregua_hasta_el_dia: "Truce until day {truce}"
   defensa_10: "Defence {def}/10"
+  defensa_contando: "Defence …"
+  defensa_contando_ayuda: "Working out how many raids would be stopped tonight."
   si_asaltaran_esta_noche: "If they raided tonight, {def} in 10 would be stopped ({home} at home, {guards} on guard). The fight goes room by room: those on guard go out to the yard and the rest come from their beds. The door and the vault lock buy them time."
   notoriedad: "Notoriety {notoriety}"
   amenaza: "Threat {threat}"
