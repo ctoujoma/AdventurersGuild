@@ -307,26 +307,32 @@ describe('las peleas con clases (solo con Beta)', () => {
     expect(f.log.some((e) => e.kind === 'flee')).toBe(false);
   });
 
-  it('la IA responde a veces y tarde; el héroe que tocas ya no lo lleva la IA', () => {
+  it('la IA responde con el abanico (no siempre, ni siempre al final); el que tocas, no', () => {
     let ai = 0;
-    let early = 0;
+    let avisos = 0;
+    let pronto = 0;
     for (const seed of ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7', 'a8']) {
       const c = new Combat(contra(['mago', 'guerrero'], 'gigante', 10, seed));
       const seen = new Map<string, number>();
       while (!c.result) {
         c.tick();
         for (const e of c.events.filter((x) => x.step === c.step - 1)) {
-          if (e.kind === 'intent') seen.set(e.from, e.step);
+          if (e.kind === 'intent') {
+            seen.set(e.from, e.step);
+            avisos++;
+          }
           if (e.kind === 'answer') {
             ai++;
             const at = seen.get(e.to)!;
-            if ((e.step - at) * 0.1 < MOVES.barrido.warn - 0.7) early++;
+            if ((e.step - at) * 0.1 < MOVES.barrido.warn - 0.7) pronto++;
           }
         }
       }
     }
     expect(ai).toBeGreaterThan(0);
-    expect(early).toBe(0);
+    expect(ai).toBeLessThan(avisos);
+    // Con el abanico, a veces reacciona pronto (antes, solo a 0,6 s del final).
+    expect(pronto).toBeGreaterThan(0);
     // Tocado: su ataque ya no sale solo.
     const c = new Combat(contra(['picaro', 'guerrero'], 'lobos', 30, 't'), [], false);
     const p = c.heroes()[0]!;

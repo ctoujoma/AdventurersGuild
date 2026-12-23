@@ -412,8 +412,8 @@ export function kitDe(cls: ClassId, lvl: number, elegido: Kit = {}, st?: ArbolSt
  * - `listo`: en cuanto esté listo.
  * - `aliado_bajo`: si alguno de los suyos baja de `bajo` de su vida.
  * - `intencion`: si un enemigo avisa de algo que este botón para (con `mov`, solo de ese
- *   movimiento: «guárdala para las cargas»). La IA lo hace **a veces y tarde** (`IA_HEROES` en
- *   `core/fight.ts`): jugar a tiempo sale mejor. Con el ataque, si es uno que también para algo
+ *   movimiento: «guárdala para las cargas»). La IA lo hace **con el abanico** (4d: `reflejo` del
+ *   héroe e `IA_HEROES` en `core/fight.ts`): jugar a tiempo sale mejor. Con el ataque, si es uno que también para algo
  *   (la Puñalada corta, la Bola rompe la barrera).
  *
  * Nuevas de T4.5 (propuestas al usuario; baratas, con lo que el motor ya sabe):

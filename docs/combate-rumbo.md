@@ -542,6 +542,19 @@ Por tramos, un PR cada uno, todo tras Beta:
   `kitDe` y `limpiaKit` solo guardan si es un nodo de maestría que puede llevar. Pruebas en
   `core/arbolSala.test.ts`. Las pastillas de color de cada rama siguen enseñando todos sus colores
   (son la seña de la rama, no de cada nodo).
+- **4d-2, Auto con el abanico (hecho, 23 dic):** cada héroe tiene su `reflejo` (`reflejoDe` en
+  `core/ficha.ts`, `FICHA.reflejo`): 50 % de base, la Destreza suma +2 % por punto sobre 5 (hasta
+  +20 %, con 15), la Alerta (`ambush`) +15 %, tope 85 %. Al avisar un enemigo, cada héroe sin tocar
+  que lo pararía (sus tácticas) tira su reflejo; de los que llegan, reacciona el que antes, en un
+  momento al azar dentro del aviso (`momento` en `core/fight.ts`: con el 50 %, todo el aviso; con
+  el 85 %, el primer 65 %), nunca a menos de 0,1 s del final. Si nadie llega, no pulsa. Antes: 30 %
+  a 0,6 s del final. Vale para toda pelea que se juega sola (encargos y expediciones también).
+  Peleas de referencia v2 grabadas de nuevo. **Efecto** (`npm run combate`, gigante, G+M): «IA»
+  46 → 60 % en la dificultad de base y 18,5 → 20,9 de dificultad al 50 %; «sabe» casi igual
+  (72 → 70 %): la ventaja de jugar en directo se acorta, como se preveía. Asalto: con 2 guardias,
+  al 50 % pasa de 46 a más de 52. Se ajusta en R3b. **Queda abierto:** «sin Auto, los usas tú» y
+  «tocar un botón apaga Auto entera» (aprobados en «Aprobado después»): hoy, sin Auto, la IA sigue
+  llevando a los héroes que no has tocado (texto `peleas.auto.texto`). Preguntar al usuario.
 
 ## Pendientes fuera de R1–R4 (no perder)
 
