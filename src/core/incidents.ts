@@ -445,7 +445,11 @@ export function thiefDuel(s: GameState, who: string, seed: string, at: number): 
   const h = s.heroes.find((x) => x.id === who && x.status === 'ok');
   if (!h) return null;
   const engine = engineNuevo();
-  const u = heroUnit({ ...equip([h], s.fac)[0]!, id: h.id, name: h.name }, { fac: s.fac }, engine);
+  const u = heroUnit(
+    { ...equip([h], s.fac)[0]!, id: h.id, name: h.name },
+    { fac: s.fac, arbol: s.arbol },
+    engine,
+  );
   const rank = rankIndex(s.rep);
   const hp = THIEF_HP + THIEF_HP_RANK * rank;
   const every = 1.1;

@@ -6,8 +6,9 @@
  * respuesta, con el color de la familia que paran). Solo con el motor nuevo (v2, con Beta).
  */
 import { ATK_FAMILY, ATK_ICON, FAMILY_HEX, RESP_ICON, type IconId } from '../art/intenciones';
-import { RESPUESTAS, type AtaqueId, type RespuestaId } from '../core/clases';
+import { RESPUESTAS, type AtaqueId, type Quien, type RespuestaId } from '../core/clases';
 import {
+  abilityOf,
   ABILITIES,
   alive,
   type ChoiceWhy,
@@ -40,7 +41,8 @@ export function phaseView(u: FightUnit): { marks: number[]; badge?: string } | u
 
 /** Un botón de la tarjeta de un héroe (ataque o respuesta). */
 export interface ActView {
-  kind: 'ataque' | 'respuesta';
+  /** `ataque2`: el segundo especial (4d, desde el nivel 15). */
+  kind: 'ataque' | 'ataque2' | 'respuesta';
   id: AtaqueId | RespuestaId;
   name: string;
   /** El texto de ayuda (qué hace). */
@@ -66,6 +68,8 @@ export interface ActView {
   auto?: boolean;
   /** En cola (T4.5): sale sola en cuanto se pueda; tocarlo otra vez la quita. */
   queued?: boolean;
+  /** La reacción: por quién va (4d: solo por él, por el grupo o contra el que prepara). */
+  quien?: Quien;
 }
 
 /**
@@ -83,9 +87,11 @@ export function actsOf(
   auto = false,
 ): ActView[] {
   const out: ActView[] = [];
-  const a = ch.ataque;
-  if (a && u.ability) {
-    const id = u.ability as AtaqueId;
+  for (const r of [1, 2] as const) {
+    const a = r === 1 ? ch.ataque : ch.ataque2;
+    const ab = abilityOf(u, r);
+    if (!a || !ab) continue;
+    const id = ab as AtaqueId;
     const fam = u.response ? ATK_FAMILY[id] : undefined;
     // El ataque que también para (4c): la Puñalada, lo amarillo; la Bola, la barrera.
     const by = id === 'punalada' || id === 'bola' ? id : undefined;
@@ -98,13 +104,15 @@ export function actsOf(
               ((f.intent && strikes(by, f.intent.move)) || (by === 'bola' && (f.barrier ?? 0) > 0)),
           )
         : [];
-    const left = u.charge ?? 0;
+    const left = (r === 1 ? u.charge : u.charge2) ?? 0;
+    // El contraataque va en el primero.
+    const counter = r === 1 && !!u.counter;
     out.push({
-      kind: 'ataque',
+      kind: r === 1 ? 'ataque' : 'ataque2',
       id,
-      name: ABILITIES[u.ability].name,
+      name: ABILITIES[ab].name,
       text: t(`peleas.ataques.${id}`),
-      icon: u.counter ? 'golpe' : ATK_ICON[id],
+      icon: counter ? 'golpe' : ATK_ICON[id],
       ...(fam ? { fam, color: FAMILY_HEX[fam] } : {}),
       charge: a.charge,
       ready: a.ready,
@@ -113,27 +121,28 @@ export function actsOf(
       ...(a.ready && hits.length
         ? { now: true, ...(id === 'punalada' ? { to: hits[0]!.id } : {}) }
         : {}),
-      ...(u.counter ? { counter: true } : {}),
-      ...(u.qAtaque !== undefined ? { queued: true } : {}),
+      ...(counter ? { counter: true } : {}),
+      ...((r === 1 ? u.qAtaque : u.qAtaque2) !== undefined ? { queued: true } : {}),
     });
   }
-  const r = ch.respuesta;
-  if (r) {
-    const fam = RESPUESTAS[r.id].color;
+  const rs = ch.respuesta;
+  if (rs) {
+    const fam = RESPUESTAS[rs.id].color;
     const left = u.rcharge ?? 0;
     out.push({
       kind: 'respuesta',
-      id: r.id,
-      name: t(`peleas.respuestas.${r.id}.nombre`),
-      text: t(`peleas.respuestas.${r.id}.texto`),
-      icon: RESP_ICON[r.id],
+      id: rs.id,
+      name: t(`peleas.respuestas.${rs.id}.nombre`),
+      text: t(`peleas.respuestas.${rs.id}.texto`),
+      icon: RESP_ICON[rs.id],
+      quien: RESPUESTAS[rs.id].quien,
       fam,
       color: FAMILY_HEX[fam],
-      charge: r.charge,
-      ready: r.ready,
+      charge: rs.charge,
+      ready: rs.ready,
       ...(left > 0 ? { secs: Math.ceil(left) } : {}),
-      ...(r.why ? { why: r.why } : {}),
-      ...(r.ready && r.para.length ? { now: true, to: r.para[0] } : {}),
+      ...(rs.why ? { why: rs.why } : {}),
+      ...(rs.ready && rs.para.length ? { now: true, to: rs.para[0] } : {}),
       ...(auto ? { auto: true } : {}),
       ...(u.qRespuesta !== undefined ? { queued: true } : {}),
     });

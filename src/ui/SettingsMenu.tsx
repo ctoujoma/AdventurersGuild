@@ -43,6 +43,7 @@ const CHEATS: { kind: Cheat; label: string }[] = [
   { kind: 'mensajero', label: t('pantallas.settingsmenu.mensajero_tardio') },
   { kind: 'pesadilla', label: t('pantallas.settingsmenu.pesadilla') },
   { kind: 'gato', label: t('pantallas.settingsmenu.gato_cazador') },
+  { kind: 'arbol', label: t('pantallas.settingsmenu.investigar_arbol') },
 ];
 
 const SPEEDS: Settings['speed'][] = [1, 1.5, 2];

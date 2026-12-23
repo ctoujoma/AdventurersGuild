@@ -17,6 +17,10 @@ import carga from '../assets/novedades/fluidez-carga.jpg';
 import lista from '../assets/novedades/fluidez-heroes.jpg';
 import consejos from '../assets/novedades/fluidez-consejos.jpg';
 import fotogramas from '../assets/novedades/fluidez-fotogramas.jpg';
+import habLinea from '../assets/novedades/habilidades-linea.jpg';
+import habRanura from '../assets/novedades/habilidades-ranura.jpg';
+import habTelon from '../assets/novedades/habilidades-telon.jpg';
+import habArbol from '../assets/novedades/habilidades-arbol.jpg';
 
 export interface NewsSlide {
   card: GuideCard;
@@ -79,5 +83,13 @@ export const NEWS_DECKS: Record<string, NewsDeck> = {
   },
   'fluidez-heroes': {
     slides: [own(lista, 'heroes'), own(consejos, 'consejos'), own(fotogramas, 'fotogramas')],
+  },
+  habilidades: {
+    slides: [
+      own(habLinea, 'linea'),
+      own(habRanura, 'ranura'),
+      own(habTelon, 'telon'),
+      own(habArbol, 'arbol'),
+    ],
   },
 };

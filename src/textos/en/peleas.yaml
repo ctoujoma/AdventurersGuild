@@ -15,8 +15,8 @@ habilidades:
     nombre: "Volley"
     texto: "Two arrows in a row at the same target."
   escudazo:
-    nombre: "Shield bash"
-    texto: "A blow with the shield that stuns."
+    nombre: "Charge"
+    texto: "Rams with the shoulder and stuns for 1 s; with a shield, 1.5 s."
   tajo:
     nombre: "Wide slash"
     texto: "A slash at everyone in front."
@@ -77,6 +77,12 @@ habilidades:
   grito:
     nombre: "Hunting whistle"
     texto: "Marks its target: the whole party hits it harder for a while."
+  danza:
+    nombre: "Dance of blades"
+    texto: "Leaps to the second line, wounds everyone there and comes back."
+  levantar:
+    nombre: "Raise"
+    texto: "Raises a fallen companion with a quarter of their health."
 esbirro: "Minion"
 # El nombre de cada clase de esbirro (`MinionKind`), en la barra de la pelea (T3.4).
 esbirros:
@@ -161,6 +167,38 @@ bandidos:
   ganzua: "Lockpick"
   cabecilla: "Ringleader"
 
+# Las ramas de cada árbol (4d, `core/arboles.ts`): las subclases.
+ramas:
+  muralla:
+    nombre: "Bulwark"
+    lema: "Holds on and covers the party"
+  rompedor:
+    nombre: "Breaker"
+    lema: "Breaks the lines and makes them bleed"
+  sombra:
+    nombre: "Shadow"
+    lema: "Strikes from where they can’t see"
+  ponzona:
+    nombre: "Venom"
+    lema: "Poisons and shrugs poison off"
+  elementos:
+    nombre: "Elements"
+    lema: "Deals damage in every form"
+  arcano:
+    nombre: "Arcane"
+    lema: "Slows, shields and undoes"
+  sanador:
+    nombre: "Healer"
+    lema: "Heals and covers their own"
+  inquisidor:
+    nombre: "Inquisitor"
+    lema: "Punishes and binds"
+  arquero:
+    nombre: "Archer"
+    lema: "Shoots farther and harder"
+  trampero:
+    nombre: "Trapper"
+    lema: "Lays the ground and holds it"
 pasivas:
   aguanta:
     nombre: "Steadfast"
@@ -183,7 +221,7 @@ ataques:
   bola: "Burns every enemy at once and breaks barriers."
   curar: "Heals whoever in the party is worst off."
   andanada: "Two arrows in a row at the same target."
-  escudazo: "One and a half blows to its target, which is stunned for a moment (no hits, no progress)."
+  escudazo: "One and a half blows to its target, which is stunned for 1 s (1.5 s with a shield)."
   tajo: "A bit less than a blow to everyone in the enemy front line."
   hoja_veneno: "A blow plus poison: one and a half blows over time, ignoring defence."
   golpe_bajo: "Double damage and marks it: the marked one takes more for a while."
@@ -204,6 +242,8 @@ ataques:
   disparo_apuntado: "More than double damage to one, any line, never misses."
   flecha_fuego: "Normal damage and it burns for one and a half times its blow."
   grito: "No damage: marks it and everyone hits it harder for a while."
+  danza: "Almost a blow to each one in the second line (or to all, if there is none)."
+  levantar: "Raises the first fallen companion with a quarter of their health. Slow warning."
 respuestas:
   interponerse:
     nombre: "Intercept"
@@ -280,6 +320,9 @@ respuestas:
   zancadilla:
     nombre: "Trip"
     texto: "Yellow, against whoever is preparing: leaps to them, trips them and steals health."
+  muro_llamas:
+    nombre: "Wall of flames"
+    texto: "Red, for the party: stops the charge and the charger burns for one of their own blows over 4 s."
 respuesta:
   contraataque: "Counter"
   no_puede:
@@ -320,11 +363,13 @@ leyenda:
       nombre: "Flees with loot"
 nota:
   entendido: "Got it"
+# Por quién va una reacción (4d): el icono de la esquina de su recuadro.
+quien:
+  el: "Only for themself"
+  grupo: "For the party"
+  contra: "Against whoever is preparing"
 kit:
   titulo: "In the fight"
-  ataque: "· attack"
-  ataque_para: "· attack · also stops: {familias}"
-  respuesta: "· answer · stops: {familias}"
 pausa:
   titulo: "Choose who to attack"
   texto: "Tap a hero and then an enemy to send them after it first. The fight starts when you press “Ready!”; otherwise in {s} s."

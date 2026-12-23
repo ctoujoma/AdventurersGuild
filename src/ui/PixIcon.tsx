@@ -4,6 +4,8 @@
  * atrás (8 trozos que se apagan; el último segundo late; al pararla, gris y partido).
  */
 import { INK, iconCells, iconInk, type IconId } from '../art/intenciones';
+import type { Quien } from '../core/clases';
+import { t } from '../textos';
 
 /** Un icono de la pelea, del color de su familia (`color`), con su contorno oscuro. */
 export function PixIcon({ id, color, size = 14 }: { id: IconId; color: string; size?: number }) {
@@ -104,6 +106,31 @@ export function IntentRing({ icon, color, frac, secs, size = 38, broken, plain }
       )}
       <PixIcon id={icon} color={broken ? '#8b9bb4' : color} size={Math.round(size * 0.5)} />
       {secs !== undefined && !broken && !plain && <b class="iring-cnt">{secs}</b>}
+    </span>
+  );
+}
+
+/**
+ * Por quién va una reacción (4d; maqueta aprobada en `tools/r3-4d.html`): una figura (solo por
+ * él), tres (por el grupo) o una diana (contra el que prepara), en la esquina de su recuadro y en
+ * el color de la tinta.
+ */
+export function QuienIcon({
+  quien,
+  color,
+  size = 10,
+}: {
+  quien: Quien;
+  color: string;
+  size?: number;
+}) {
+  return (
+    <span
+      class="quien-ic"
+      title={t(`peleas.quien.${quien}`)}
+      aria-label={t(`peleas.quien.${quien}`)}
+    >
+      <PixIcon id={`quien_${quien}`} color={color} size={size} />
     </span>
   );
 }

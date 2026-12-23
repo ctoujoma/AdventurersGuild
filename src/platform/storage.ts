@@ -4,6 +4,7 @@ import { emptyStats } from '../core/feats';
 import { SAVE_VERSION, type GameState } from '../core/model';
 import { facOf } from '../core/rooms';
 import { migrateGear } from '../core/gear';
+import { migraKit } from '../core/clases';
 import { cleanTexts, engineV1, raidGrades } from '../core/convert';
 import { newLadder } from '../core/ladder';
 
@@ -86,7 +87,11 @@ export function parseSave(raw: string | null): GameState | null {
     s.feats ??= {};
     s.food ??= START_FOOD;
     s.beer ??= START_BEER;
-    for (const h of s.heroes) migrateGear(h);
+    for (const h of s.heroes) {
+      migrateGear(h);
+      // Los árboles (4d): la rama por lo que llevaba; lo que ya no puede llevar, fuera.
+      migraKit(h, s.arbol);
+    }
     // Partidas de antes de los abalorios de Fausto: se los encuentran en el arcón (si aún deben).
     if (!s.keepsake && s.mode === 'deuda' && !s.over)
       s.inventory.push(keepsake(`i${s.uid++}`, KEEPSAKE_VALUE));

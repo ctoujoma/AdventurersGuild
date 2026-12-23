@@ -2,6 +2,7 @@
  * Modelo de la partida. Todo es JSON serializable: guardar es `JSON.stringify(state)`.
  * El núcleo no conoce el DOM ni el arte; el aspecto de cada héroe sale de su `seed`.
  */
+import type { ArbolState } from './arboles';
 import type { IncidentKind } from '../data/incidents';
 import type { BossKind } from '../data/bosses';
 import type {
@@ -1069,6 +1070,11 @@ export interface GameState {
   /** Estado del generador aleatorio: la partida es reproducible. */
   rng: number;
   uid: number;
+  /**
+   * El árbol de habilidades (4d): lo investigado por clase y los pergaminos encontrados. Lo llena la
+   * sala del árbol; sin él, cada héroe lleva solo el nodo inicial de su clase.
+   */
+  arbol?: ArbolState;
   day: number;
   gold: number;
   rep: number;

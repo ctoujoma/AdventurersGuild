@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
-import { abanico, nuevasDe, nuevosDe } from '../core/clases';
+import { delArbol } from '../core/clases';
+import { SEGUNDO_ESPECIAL } from '../core/arboles';
 import { AGUANTE, type Aguante, type HeroeMano, type Montaje, type Prueba } from '../core/campo';
 import { EXP_FOE_COUNT } from '../core/expedition';
 import type { ExpWeather, Heading } from '../core/model';
@@ -246,11 +247,8 @@ export function CampoPruebas(props: Props) {
           {m.grupo === 'mano' &&
             !asalto &&
             m.mano.map((h, i) => {
-              const a = abanico(h.cls, h.lvl);
-              // Los especiales nuevos de 4b: solo aquí, a cualquier nivel, hasta los árboles.
-              const nuevos = nuevosDe(h.cls);
-              // Y las reacciones nuevas de 4c, igual.
-              const nuevas = nuevasDe(h.cls);
+              // Del árbol entero de su clase (el Campo lo tiene todo abierto).
+              const a = delArbol(h.cls);
               return (
                 <div class="campo-heroe" key={i}>
                   <select
@@ -260,6 +258,7 @@ export function CampoPruebas(props: Props) {
                       setMano(i, {
                         cls: e.currentTarget.value as ClassId,
                         ataque: undefined,
+                        ataque2: undefined,
                         respuesta: undefined,
                       })
                     }
@@ -275,18 +274,9 @@ export function CampoPruebas(props: Props) {
                     value={String(h.lvl)}
                     onChange={(e) => {
                       const lvl = Number(e.currentTarget.value);
-                      const b = abanico(h.cls, lvl);
                       setMano(i, {
                         lvl,
-                        ataque:
-                          h.ataque && (b.ataques.includes(h.ataque) || nuevos.includes(h.ataque))
-                            ? h.ataque
-                            : undefined,
-                        respuesta:
-                          h.respuesta &&
-                          (b.respuestas.includes(h.respuesta) || nuevas.includes(h.respuesta))
-                            ? h.respuesta
-                            : undefined,
+                        ...(lvl < SEGUNDO_ESPECIAL ? { ataque2: undefined } : {}),
                       });
                     }}
                   >
@@ -311,16 +301,25 @@ export function CampoPruebas(props: Props) {
                         {t(`peleas.habilidades.${x}.nombre`)}
                       </option>
                     ))}
-                    {nuevos.length > 0 && (
-                      <optgroup label={t('campo.pelea.nuevos')}>
-                        {nuevos.map((x) => (
-                          <option key={x} value={x}>
-                            {t(`peleas.habilidades.${x}.nombre`)}
-                          </option>
-                        ))}
-                      </optgroup>
-                    )}
                   </select>
+                  {h.lvl >= SEGUNDO_ESPECIAL && (
+                    <select
+                      aria-label={t('campo.pelea.ataque2')}
+                      value={h.ataque2 ?? ''}
+                      onChange={(e) =>
+                        setMano(i, {
+                          ataque2: (e.currentTarget.value || undefined) as HeroeMano['ataque2'],
+                        })
+                      }
+                    >
+                      <option value="">{t('campo.pelea.sin_segundo')}</option>
+                      {a.ataques.map((x) => (
+                        <option key={x} value={x}>
+                          {t(`peleas.habilidades.${x}.nombre`)}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                   <select
                     aria-label={t('campo.pelea.respuesta')}
                     value={h.respuesta ?? ''}
@@ -336,15 +335,6 @@ export function CampoPruebas(props: Props) {
                         {t(`peleas.respuestas.${x}.nombre`)}
                       </option>
                     ))}
-                    {nuevas.length > 0 && (
-                      <optgroup label={t('campo.pelea.nuevos')}>
-                        {nuevas.map((x) => (
-                          <option key={x} value={x}>
-                            {t(`peleas.respuestas.${x}.nombre`)}
-                          </option>
-                        ))}
-                      </optgroup>
-                    )}
                   </select>
                   {m.mano.length > 1 && (
                     <button

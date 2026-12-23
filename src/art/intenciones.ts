@@ -56,7 +56,21 @@ export const ICONS = {
   provocar: ['.##.', '.##.', '.##.', '.##.', '....', '.##.'],
   fuego: ['...##...', '..####..', '.##ww##.', '##wwww##', '.##ww##.', '..####..'],
   curar: ['.##.##.', '#######', '##w####', '.#####.', '..###..', '...#...'],
+  // 4d: a quién protege una reacción (maqueta aprobada en tools/r3-4d.html), en tinta.
+  quien_el: ['...###...', '...###...', '...###...', '....#....', '..#####..', '...###...', '...###...', '...#.#...', '...#.#...'],
+  quien_grupo: ['.........', '.#.....#.', '###.#.###', '.#.###.#.', '###.#.###', '#########', '.#######.', '.#.#.#.#.', '.#.#.#.#.'],
+  quien_contra: ['...###...', '.##...##.', '.#..#..#.', '#..###..#', '#.##.##.#', '#..###..#', '.#..#..#.', '.##...##.', '...###...'],
   punal: ['......#', '.....##', '....##.', '...##..', '#.##...', '.##....', '#.#....'],
+  // El panel «Habilidades» (maqueta elegida, docs/maquetas/habilidades): la pasiva del guerrero y
+  // las marcas de estado de una ficha (falta nivel, falta investigar, la lleva, secreto, vacía).
+  aguanta: ['..####..', '.#....#.', '#..##..#', '#.####.#', '#.####.#', '#..##..#', '.#....#.', '..####..'],
+  candado: ['..###..', '.#...#.', '.#...#.', '#######', '###.###', '###.###', '#######'],
+  matraz: ['.#####.', '..#.#..', '..#.#..', '.#...#.', '#.###.#', '#######', '.#####.'],
+  rollo: ['######..', '#....##.', '#.##..#.', '#.....#.', '#.###.#.', '##....#.', '.######.'],
+  hecho: ['......#', '.....##', '#...##.', '##.##..', '.###...', '..#....'],
+  mas: ['..#..', '..#..', '#####', '..#..', '..#..'],
+  duda: ['.####.', '##..##', '....##', '...##.', '..##..', '......', '..##..'],
+  equis: ['##...##', '.##.##.', '..###..', '..###..', '.##.##.', '##...##'],
 } as const satisfies Record<string, readonly string[]>;
 
 export type IconId = keyof typeof ICONS;
@@ -114,6 +128,8 @@ export const RESP_ICON: Readonly<Record<RespuestaId, IconId>> = {
   liberar: 'purificar',
   disipar: 'certero',
   silencio: 'certero',
+  // 4d: el hueco de Elementos (prestado).
+  muro_llamas: 'fuego',
 };
 
 export const ATK_ICON: Readonly<Record<AtaqueId, IconId>> = {
@@ -145,6 +161,9 @@ export const ATK_ICON: Readonly<Record<AtaqueId, IconId>> = {
   disparo_apuntado: 'certero',
   flecha_fuego: 'fuego',
   grito: 'debil',
+  // 4d (prestados): la Danza de hojas y Levantar.
+  danza: 'punal',
+  levantar: 'invocar',
 };
 
 /**

@@ -15,7 +15,7 @@ import { ABILITIES, alive, skillCharge, type AbilityId } from '../core/fight';
 import type { FightUnit } from '../core/fight';
 import { Life } from './FightHud';
 import { aCola, whyText, type ActView } from './intenciones';
-import { PixIcon } from './PixIcon';
+import { PixIcon, QuienIcon } from './PixIcon';
 import { Portrait } from './Portrait';
 import { t } from '../textos';
 
@@ -140,6 +140,7 @@ function ActButton({
       {a.now && <em class="tc-act-now">{t('peleas.intencion.ahora')}</em>}
       {a.auto && <em class="tc-act-auto">{t('peleas.auto.marca')}</em>}
       {a.queued && <em class="tc-act-cola">{t('peleas.cola.marca')}</em>}
+      {a.quien && <QuienIcon quien={a.quien} color="#e9e4f2" />}
     </button>
   );
 }

@@ -89,3 +89,17 @@ fluidez-heroes:
   fotogramas:
     titulo: "Less battery, if you like"
     texto: "In Settings › Performance you can choose 60 or 30 frames per second. At 30 it uses less battery and runs easier on slow phones."
+habilidades:
+  nombre: "Heroes' skills (Beta)"
+  linea:
+    titulo: "«In the fight», on the sheet"
+    texto: "Each hero's sheet shows what they take to a fight. Tap it to open their skills."
+  ranura:
+    titulo: "Slot first"
+    texto: "At the top, their slots: special, reaction and, at level 15, a second special. Tap one and what fits in it shows below; tap something they can take and they take it."
+  telon:
+    titulo: "Their branch, at level 5"
+    texto: "Each class has two branches. At level 5 the hero picks one, and can always change it outside a fight."
+  arbol:
+    titulo: "The tree, to look at"
+    texto: "Each branch's new skills will be researched in a hall that's still to come. Meanwhile, «See the tree» shows everything that's coming."

@@ -740,8 +740,8 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
       return;
     }
     const ok =
-      a.kind === 'ataque'
-        ? order({ who: id, kind: 'skill', ...to })
+      a.kind !== 'respuesta'
+        ? order({ who: id, kind: 'skill', r: a.kind === 'ataque2' ? 2 : 1, ...to })
         : order({ who: id, kind: 'respond', ...to });
     if (ok) {
       if (a.now) {

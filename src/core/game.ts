@@ -1242,7 +1242,7 @@ function reduceAction(state: GameState, action: Action): GameState {
     case 'heroKit': {
       const h = state.heroes.find((x) => x.id === action.id);
       if (!h) return state;
-      const kit = action.kit ? limpiaKit(h, action.kit) : undefined;
+      const kit = action.kit ? limpiaKit(h, action.kit, state.arbol) : undefined;
       return {
         ...state,
         heroes: state.heroes.map((x) => {

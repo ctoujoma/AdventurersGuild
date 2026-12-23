@@ -89,3 +89,17 @@ fluidez-heroes:
   fotogramas:
     titulo: "Menos batería, si quieres"
     texto: "En Ajustes › Rendimiento puedes elegir 60 o 30 fotogramas por segundo. Con 30 gasta menos batería y va más desahogado en móviles lentos."
+habilidades:
+  nombre: "Las habilidades de los héroes (Beta)"
+  linea:
+    titulo: "«En la pelea», en la ficha"
+    texto: "La ficha de cada héroe dice lo que lleva a la pelea. Tócalo para abrir sus habilidades."
+  ranura:
+    titulo: "Primero la ranura"
+    texto: "Arriba, sus ranuras: especial, reacción y, al nivel 15, un segundo especial. Toca una y debajo sale lo que cabe en ella; un toque en lo que puede llevar y lo lleva."
+  telon:
+    titulo: "Su rama, al nivel 5"
+    texto: "Cada clase tiene dos ramas. Al nivel 5 el héroe elige una, y la puede cambiar siempre, fuera de la pelea."
+  arbol:
+    titulo: "El árbol, para mirar"
+    texto: "Lo nuevo de cada rama se investigará en una sala que aún está por llegar. Mientras, «Ver el árbol» enseña todo lo que vendrá."

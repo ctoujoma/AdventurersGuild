@@ -679,7 +679,7 @@ export function missionCombat(s: GameState, m: Mission, boss: BossKind): CombatS
     .filter((h) => !!h && h.status !== 'muerto' && h.status !== 'desaparecido');
   const armed = equip(party as NonNullable<(typeof party)[number]>[], s.fac);
   // Cada uno en la fila con que salió (T4.4: la formación de esta salida).
-  const heroes = armed.map((h) => heroUnit(h, { fac: s.fac, party: armed }));
+  const heroes = armed.map((h) => heroUnit(h, { fac: s.fac, party: armed, arbol: s.arbol }));
   const seed = `pelea-${m.id}`;
   const setup = setupCombat(seed, boss, heroes, questFoes(boss, m.quest.challenges, seed));
   // Cada héroe entra con la vida que le queda (la que se guarda entre peleas).

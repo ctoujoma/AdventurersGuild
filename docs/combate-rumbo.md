@@ -449,6 +449,65 @@ Por tramos, un PR cada uno, todo tras Beta:
     sus datos (nivel, investigado, descubierto por pergamino con su id) y la partida guarda qué
     pergaminos se han encontrado y de dónde: una fuente nueva será un dato, sin tocar el árbol
     ni el panel, que dice qué falta («falta un pergamino»).
+- **4d-1 hecho (21 dic):** el árbol como datos (`core/arboles.ts`: nodos con requisitos, ramas,
+  `puede`/`falta`/`visible`, `ArbolState` en la partida, `LIBRE` para el Campo); el catálogo común
+  (cada especial, piezas en `ATAQUES`); `kitDe` por rama, nivel e investigado (sin sala, solo el
+  nodo inicial: guerrero Golpe brutal, explorador Disparo apuntado); los héroes de antes guardan la
+  rama por lo que llevaban (`migraKit`). Motor: segunda ranura (botón 2 en la carta, `r: 2`,
+  `cola 'ataque2'`), mejoras (+25 % y −1 s), Embestida (1 s; con escudo 1,5 s), Trampa y Barrera
+  cargadas, y los nuevos Danza de hojas, Levantar y Muro de llamas (con gesto en el visor). Interfaz:
+  la línea de la ficha y su botón, el panel «Habilidades» (ranuras, árbol, cambiar rama, al 15
+  pregunta cuál cambia; bloqueado si está fuera), iconos de quién (él, grupo, contra) en las
+  reacciones, y el truco «Investigar todo el árbol» (Ajustes, modo prueba).
+  - **Queda (no perder):** la sala (4d-2, otro agente); los nodos del 15 siguen «próximamente»
+    salvo Levantar; los gestos de Danza y Levantar son míos (provisionales hasta el agente de arte);
+    los iconos de los nuevos (`ATK_ICON`/`RESP_ICON`) reusan otros; peleas de referencia sin
+    cambios (los montajes guardan las unidades); medir balance con el nodo inicial nuevo antes de
+    cerrar R3. Luego: Auto, la flecha y el asalto.
+- **Revisión del usuario (21 dic), 4d-1 sin PR hasta rehacerlo:**
+  - **No gusta cómo se ve** el panel, y el agente no pidió indicación creativa para su aspecto.
+    Encargo para una IA de diseño, con capturas y lo que debe caber:
+    [`encargos/diseno-habilidades/`](encargos/diseno-habilidades/README.md).
+  - **Una rama es una colección de opciones, no un pack:** más de 2 especiales y más de 1 reacción
+    por rama (ya era la meta de 4+4; hoy hay 2+2).
+  - **Maestría de arma** (*proficiency*; nota del usuario a la forma del árbol, que se había perdido):
+    en cada árbol, las de las armas con sentido para la clase; el héroe lleva **una activa**.
+    Reservar ya su ranura en el panel y en los datos (`Pieza`).
+  - **El árbol, más largo:** con todos al 15 (el máximo) el juego se haría repetitivo.
+  - **Fallo:** en móvil, el panel queda bajo la barra de arriba (no se ve cerrar).
+  - **Abierto, para el usuario** (después de las propuestas visuales): cómo se alarga más allá del
+    15 (más niveles, escalones por investigación o pergaminos…), qué da una maestría de arma y cómo
+    se gana, cuántas opciones por rama, y si una mejora investigada vale para toda la clase o solo
+    desde su nivel (pregunta suya en la forma del árbol). También los materiales al investigar
+    (hierbas; cristales en lo alto), que van a la sala.
+- **Diseño elegido (23 dic)**, maqueta en `docs/maquetas/habilidades/` (rama
+  `claude/gifted-tesla-pg151d`; `elegida.html`, https://claude.ai/artifact/9Sq2ZAPPSBPvfomh9dzZ1n):
+  - **Ficha del héroe: la B.** Primero la ranura; debajo, lo que cabe en ella.
+  - **Sala de investigar: la A**, el árbol que crece hacia arriba (la hace su agente, rama
+    `claude/stoic-noether-u9qqil`: `sala.js` en la misma carpeta; su nombre, costes, puestos y cola
+    siguen sin aprobar).
+  - **«Ver el árbol»** en la ficha abre la sala en la clase y la rama del héroe; «atrás» vuelve al
+    mismo héroe, en la ranura donde estaba. **Mientras no haya sala** (decidido el 23 dic): abre el
+    árbol de la clase solo para mirar.
+  - **Elegir o cambiar de rama:** al tocar una rama que no es la suya, un telón tapa ranuras y
+    habilidades, la presenta y pide elegirla; al elegir, se abre.
+  - Inventado para la maqueta, **no es contenido**: la «rama grande», los escalones I a III y las
+    maestrías de arma (la ranura sí se queda, reservada). La carta de la pelea no se ha rediseñado.
+  - **Hecho (23 dic, `ui/HeroHabilidades.tsx` y `ui/HeroKit.tsx`):** la ficha B en Cristal y Madera,
+    móvil y escritorio. Tapa la ficha entera (arregla lo de quedar bajo la barra en móvil). Ranuras
+    especial, especial 2, reacción y maestría (vacía, «esperando»); tira de colores; lista por
+    estado (puede llevar, otra rama, falta investigar, falta nivel, secretos) y «Siempre con él»
+    (pasiva y mejoras); un toque en lo que puede llevar lo pone en la ranura abierta; el detalle
+    dice recarga, aviso, por quién y lo que le falta. «Ver el árbol»: la A solo para mirar, con
+    «aquí está» a su nivel. La línea de la ficha, con sus fichas y «N más para elegir».
+    Los lemas de Sombra, Ponzoña, Arquero y Trampero (que la maqueta no traía), aprobados por el
+    usuario el 23 dic. **Provisional:** los iconos de las pasivas de pícaro, mago y explorador
+    (reusan otros).
+- **Umbrales de nivel (nota del usuario, 23 dic):** el árbol va por **umbrales de nivel**, y entre
+  un umbral y el siguiente puede haber **varias casillas**. Cuando un héroe de la clase pasa un
+  umbral, esas casillas se ven y la sala ya puede investigarlas (tarda un tiempo); los héroes por
+  debajo del umbral no pueden llevarlas. Encaja con lo de la sala: guardar los nodos **vistos** por
+  clase (`ArbolState`), y lo no visto sale como «?» con «falta un <clase> de nivel X».
 
 ## Pendientes fuera de R1–R4 (no perder)
 

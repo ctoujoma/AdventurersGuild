@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FoeId } from '../data/enemigos';
+import { LIBRE } from './arboles';
 import { RESPUESTA, RESPUESTAS, type RespuestaId } from './clases';
 import { Combat, heroUnit, packUnits, setupCombat } from './combat';
 import { ABILITIES, type FightUnit } from './fight';
@@ -15,7 +16,7 @@ const heroe = (cls: ClassId, r: RespuestaId, i = 0) => {
   const h = generateHero(new Rng(`r4c-${cls}-${i}`), `${cls}-${i}`, { rank: 1, tab: 2, cls });
   h.lvl = 15;
   h.traits = h.traits.filter((x) => x.id !== 'cobarde');
-  return heroUnit({ ...h, fila: 'delante', kit: { respuesta: r } });
+  return heroUnit({ ...h, fila: 'delante', kit: { respuesta: r } }, { arbol: LIBRE });
 };
 
 /** Una pelea a mano (la IA no responde por los que tocas) contra uno de esa ficha. */

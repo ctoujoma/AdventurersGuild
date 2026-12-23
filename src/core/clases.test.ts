@@ -8,7 +8,7 @@ import {
   RESPUESTA,
   RESPUESTAS,
   TACTICAS,
-  abanico,
+  delArbol,
   kitDe,
   type RespuestaId,
 } from './clases';
@@ -58,30 +58,29 @@ const RESPS = Object.keys(RESPUESTAS) as RespuestaId[];
 describe('cada clase en tres capas (T3.2)', () => {
   it('cada clase tiene su pasiva y, de salida, un ataque y una respuesta', () => {
     const want: Record<ClassId, [string, string, string]> = {
-      guerrero: ['aguanta', 'provocar', 'interponerse'],
+      guerrero: ['aguanta', 'golpe_brutal', 'interponerse'],
       picaro: ['esquiva', 'punalada', 'esquivar'],
       mago: ['area', 'bola', 'escudo_arcano'],
       clerigo: ['cura', 'curar', 'purificar'],
-      explorador: ['lejos', 'andanada', 'tiro_certero'],
+      explorador: ['lejos', 'disparo_apuntado', 'tiro_certero'],
     };
     for (const [cls, [p, a, r]] of Object.entries(want) as [ClassId, string[]][]) {
-      expect(kitDe(cls, 1)).toEqual({ pasiva: p, ataque: a, respuesta: r });
-      expect(abanico(cls, 1)).toEqual({ ataques: [a], respuestas: [r] });
+      expect(kitDe(cls, 1)).toEqual({ pasiva: p, ataque: a, respuesta: r, mejoras: [] });
       expect(TACTICAS[cls].some((x) => x.usa === 'respuesta')).toBe(true);
     }
   });
 
-  it('el abanico se abre con el nivel y lo elegido solo vale si está abierto (CB9)', () => {
-    expect(abanico('guerrero', 0)).toEqual({ ataques: [], respuestas: [] });
+  it('lo elegido solo vale si está abierto (CB9)', () => {
     // Algo que no tiene: lleva lo primero de su clase.
     expect(kitDe('mago', 10, { respuesta: 'interponerse' }).respuesta).toBe('escudo_arcano');
     expect(kitDe('mago', 10, { respuesta: 'escudo_arcano' }).respuesta).toBe('escudo_arcano');
   });
 
   it('sus textos existen (pasivas, ataques, respuestas y el interruptor «Auto»)', () => {
-    for (const c of Object.values(CLASES)) {
+    for (const [cls, c] of Object.entries(CLASES) as [ClassId, (typeof CLASES)[ClassId]][]) {
       expect(t(`peleas.pasivas.${c.pasiva}.nombre`)).not.toContain('peleas.');
-      for (const a of c.ataques) expect(t(`peleas.ataques.${a.id}`)).not.toContain('peleas.');
+      for (const a of delArbol(cls).ataques)
+        expect(t(`peleas.ataques.${a}`)).not.toContain('peleas.');
     }
     for (const r of RESPS) {
       expect(t(`peleas.respuestas.${r}.nombre`)).not.toContain('peleas.');
@@ -104,8 +103,10 @@ describe('cada clase en tres capas (T3.2)', () => {
       const n = RESPS.filter((r) => RESPUESTAS[r].color === col).length;
       expect(n, col).toBeGreaterThanOrEqual(4);
     }
-    for (const c of Object.values(CLASES))
-      expect(new Set(c.respuestas.map((r) => RESPUESTAS[r.id].color)).size).toBe(3);
+    for (const c of Object.keys(CLASES) as ClassId[])
+      expect(
+        new Set(delArbol(c).respuestas.map((r) => RESPUESTAS[r].color)).size,
+      ).toBeGreaterThanOrEqual(3);
     // Los ataques que también paran: la Puñalada, lo amarillo; la Bola, la barrera.
     expect(strikes('punalada', 'cura')).toBe(true);
     expect(strikes('punalada', 'conjuro')).toBe(false);
