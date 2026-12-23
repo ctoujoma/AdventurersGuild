@@ -6,6 +6,7 @@
  */
 import { Rng } from '../core/rng';
 import { MAP_H, MAP_W, PLACE_INFO, TAVERN } from '../data/places';
+import { Paced } from './paced';
 
 export const W = MAP_W;
 export const H = MAP_H;
@@ -16,7 +17,7 @@ export type Pt = readonly [number, number];
 export function hash2(x: number, y: number, s = 0): number {
   let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s, 982451653)) | 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  return ((h ^ (h >>> 16)) >>> 0) * 2.3283064365386963e-10;
 }
 
 function vnoise(x: number, y: number, s: number): number {
@@ -56,18 +57,24 @@ const smooth = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 
-/** Distancia de un punto a una polilínea. */
+/** Distancia de un punto a una polilínea (se llama siete veces por píxel: la raíz, solo al final). */
 function distTo(pts: readonly Pt[], x: number, y: number): number {
   let best = Infinity;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const [ax, ay] = pts[i]!;
-    const [bx, by] = pts[i + 1]!;
-    const dx = bx - ax;
-    const dy = by - ay;
+  let ax = pts[0]![0];
+  let ay = pts[0]![1];
+  for (let i = 1; i < pts.length; i++) {
+    const p = pts[i]!;
+    const dx = p[0] - ax;
+    const dy = p[1] - ay;
     const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
-    best = Math.min(best, Math.hypot(x - ax - dx * t, y - ay - dy * t));
+    const ex = x - ax - dx * t;
+    const ey = y - ay - dy * t;
+    const d = ex * ex + ey * ey;
+    if (d < best) best = d;
+    ax = p[0];
+    ay = p[1];
   }
-  return best;
+  return Math.sqrt(best);
 }
 
 /** Recorre una polilínea punto a punto, con un vaivén suave. */
@@ -336,8 +343,6 @@ export interface Ruin {
   kind: string;
 }
 
-let cached: Terrain | null = null;
-
 const idx = (x: number, y: number) => y * W + x;
 export const inside = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H;
 
@@ -390,8 +395,9 @@ export function reliefAt(x: number, y: number): { v: number; range: number } {
   let range = 0;
   let v = 0.13 + 0.1 * fbm(x / 50, y / 50, 1) + 0.04 * fbm(x / 10, y / 10, 2);
   let m = 0;
+  const wave = (fbm(x / 20, y / 20, 5) - 0.5) * 14;
   for (const r of RANGES) {
-    const d = distTo(r.pts, x, y) + (fbm(x / 20, y / 20, 5) - 0.5) * 14;
+    const d = distTo(r.pts, x, y) + wave;
     const f = Math.exp(-((d / r.w) ** 2)) * r.top;
     if (f > m) {
       m = f;
@@ -405,13 +411,17 @@ export function reliefAt(x: number, y: number): { v: number; range: number } {
     if (d < 1) v += 0.1 * (1 - d * d) ** 2;
   }
   // Los ríos abren valles.
-  const dr = Math.min(...RIVERS.map((r) => distTo(r, x, y)));
+  let dr = Infinity;
+  for (const r of RIVERS) dr = Math.min(dr, distTo(r, x, y));
   v = 0.12 + (v - 0.12) * (1 - 0.65 * Math.exp(-((dr / 8) ** 2)));
   return { v, range };
 }
 
-export function terrain(): Terrain {
-  if (cached) return cached;
+/** La comarca, a ratos o de golpe (`terrain`). */
+export const terrainWork = new Paced(terrainSteps());
+export const terrain = (): Terrain => terrainWork.get();
+
+function* terrainSteps(): Generator<void, Terrain> {
   const h = new Float32Array(W * H);
   const range = new Uint8Array(W * H);
   const water = new Uint8Array(W * H);
@@ -427,7 +437,8 @@ export function terrain(): Terrain {
     [36, 58, 4],
     [14, 210, 3],
   ];
-  for (let y = 0; y < H; y++)
+  for (let y = 0; y < H; y++) {
+    yield;
     for (let x = 0; x < W; x++) {
       const edge =
         coastAt(y) + (fbm(x / 18, y / 18, 7) - 0.5) * 16 + (fbm(x / 5, y / 5, 9) - 0.5) * 3;
@@ -436,19 +447,24 @@ export function terrain(): Terrain {
         if (Math.hypot((x - ix) / 1.3, y - iy) < r + (fbm(x / 3, y / 3, 13) - 0.5) * 3) sea = false;
       if (sea) water[idx(x, y)] = SEA;
     }
+  }
   const shore = distField((i) => water[i] === SEA);
+  yield;
   const toLand = distField((i) => water[i] !== SEA);
 
   // La marisma.
-  for (let y = 0; y < H; y++)
+  for (let y = 0; y < H; y++) {
+    yield;
     for (let x = 0; x < W; x++) {
       if (water[idx(x, y)]) continue;
       const e = Math.hypot((x - 142) / 40, (y - 222) / 26) + (fbm(x / 10, y / 10, 21) - 0.5) * 0.6;
       if (e < 1) marsh[idx(x, y)] = 1;
     }
+  }
 
   // La altura: llanura ondulada, sierras con crestas, lomas sueltas.
-  for (let y = 0; y < H; y++)
+  for (let y = 0; y < H; y++) {
+    yield;
     for (let x = 0; x < W; x++) {
       const i = idx(x, y);
       const r = reliefAt(x, y);
@@ -459,6 +475,7 @@ export function terrain(): Terrain {
       if (marsh[i]) v = Math.min(v, 0.11 + 0.02 * fbm(x / 6, y / 6, 4));
       h[i] = water[i] === SEA ? 0 : v;
     }
+  }
 
   // Ríos (se ensanchan hacia el mar) y lagos.
   const disk = (x: number, y: number, r: number, kind: number) => {
@@ -489,11 +506,13 @@ export function terrain(): Terrain {
   lake(126, 249, 10, 5, BLACK);
   lake(148, 259, 9, 5.5, LAKE, 2.4);
   // Charcas de la marisma.
-  for (let y = 0; y < H; y++)
+  for (let y = 0; y < H; y++) {
+    yield;
     for (let x = 0; x < W; x++) {
       const i = idx(x, y);
       if (marsh[i] && !water[i] && fbm(x / 4, y / 3, 23) > 0.6) water[i] = POOL;
     }
+  }
 
   // Bosques.
   for (const g of GROVES)
@@ -503,7 +522,8 @@ export function terrain(): Terrain {
         const e = Math.hypot((x - g.x) / 1.35, y - g.y) / g.r + (fbm(x / 7, y / 7, 51) - 0.5) * 0.7;
         if (e < 1 && !water[idx(x, y)]) forest[idx(x, y)] = g.kind;
       }
-  for (let y = 0; y < H; y++)
+  for (let y = 0; y < H; y++) {
+    yield;
     for (let x = 0; x < W; x++) {
       const i = idx(x, y);
       if (water[i] || forest[i] || marsh[i]) continue;
@@ -513,6 +533,7 @@ export function terrain(): Terrain {
       else if (h[i]! < 0.3 && n > 0.7 && Math.hypot(x - TAVERN.x, y - TAVERN.y) > 14)
         forest[i] = BROAD;
     }
+  }
 
   // Las parcelas: una rejilla girada, de anchos desiguales.
   const crops: { kind: number; dir: number }[] = [];
@@ -547,7 +568,8 @@ export function terrain(): Terrain {
       along.push([x, y]);
     }),
   );
-  Object.values(PLACE_INFO).forEach((p, k) => {
+  for (const [k, p] of Object.values(PLACE_INFO).entries()) {
+    yield;
     // Del punto del camino más a mano, contando caro el agua que haya que vadear.
     const cost = (q: Pt) => {
       const e = Math.hypot(p.x - q[0], p.y - q[1]);
@@ -567,11 +589,11 @@ export function terrain(): Terrain {
       if (e < c) [best, c] = [q, e];
     }
     const d = Math.hypot(p.x - best[0], p.y - best[1]);
-    if (d < 5) return;
+    if (d < 5) continue;
     trace([best, [p.x, p.y]], Math.min(3, d / 8), 120 + k, (x, y) => {
       if (inside(x, y) && !road[idx(x, y)]) road[idx(x, y)] = SENDA;
     });
-  });
+  }
 
   // Las casas: aldeas en los pueblos, junto a la taberna y algún caserío.
   const houses: House[] = [];
@@ -601,7 +623,7 @@ export function terrain(): Terrain {
   for (let i = 0; i < W * H; i++)
     depth[i] = Math.min(255, Math.round(water[i] === SEA ? toLand[i]! : shore[i]!));
 
-  cached = {
+  return {
     x0: 0,
     y0: 0,
     W,
@@ -619,7 +641,6 @@ export function terrain(): Terrain {
     houses,
     crop: (id) => crops[id] ?? { kind: 0, dir: 0 },
   };
-  return cached;
 }
 
 /** La luz de una ladera (0 sombra – 1 luz), con el sol al noroeste. */

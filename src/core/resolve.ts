@@ -73,10 +73,12 @@ import type {
   Report,
 } from './model';
 import {
+  JINX,
   MORALE_HIGH,
   MORALE_LOW,
   chance,
   estimate,
+  passChance,
   skill,
   type Estimate,
   type Member,
@@ -90,7 +92,7 @@ import { QUEST_MATERIAL, gainMats, matMsg } from './materials';
 import { applyFight, duelo, type Fallen } from './applyFight';
 import { bossOf } from './chains';
 import { questPlan } from './pruebas';
-import { fightChance, poderGrupo } from './poder';
+import { fightChance, poderFicha, poderGrupo } from './poder';
 
 const has = (h: Hero, id: string) => h.traits.some((t) => t.id === id);
 /** Claves de una lista de textos (`base.0`, `base.1`…), para elegir una por posición. */
@@ -157,6 +159,72 @@ export function questEstimate(
   const total = rows.reduce((acc, r) => acc * r.p, 1);
   const level: Estimate['level'] = total >= 0.75 ? 0 : total >= 0.5 ? 1 : total >= 0.25 ? 2 : 3;
   return { rows, total, level, reveal };
+}
+
+/** Las cuentas de un grupo que crece de uno en uno (ver `partyScorer`). */
+export interface PartyScorer {
+  /** Añade al héroe `i` (su sitio en la lista) y da la estimación del grupo que queda. */
+  push(i: number): number;
+  /** Quita al último que se añadió. */
+  pop(): void;
+}
+
+/**
+ * Lo mismo que `questEstimate(q, grupo, fac).total`, para probar miles de grupos seguidos (el
+ * sugerido, `core/suggest.ts`): lo que aporta cada héroe se calcula una sola vez y cada grupo solo
+ * suma números. Con 34 héroes y cuatro plazas son más de 50.000 grupos por encargo: rehaciendo
+ * cada uno entero (equipo, habilidades, ficha) el móvil se quedaba congelado más de diez segundos.
+ * Si cambia la cuenta de `questEstimate`, cambia aquí: `suggest.test.ts` comprueba que coinciden.
+ */
+export function partyScorer(
+  q: Quest,
+  members: readonly (Member & { worn?: Gear })[],
+  fac?: Facilities,
+): PartyScorer {
+  const all = equip(members, fac);
+  const n = q.challenges.length;
+  const beta = engineNuevo() >= 2 && !bossOf(q);
+  // Lo que suma cada uno a cada prueba. Con Beta, a la de Combate, su poder en la pelea (el gafe y
+  // el Amparo del grupo no lo cambian: `poderFicha` no mira los fallos).
+  const fight = q.challenges.map((c) => beta && c.skill === 'Combate');
+  const adds = all.map((m) =>
+    q.challenges.map((c, k) => (fight[k] ? poderFicha(m, { fac }) : skill(m, c.skill))),
+  );
+  // Lo de cada uno que cuenta para todo el grupo, en bits: gafe, Amparo y quien ve el giro.
+  const GAFE = 1;
+  const WARD = 2;
+  const SEER = 4;
+  const marks = all.map(
+    (m) =>
+      (m.traits.some((t) => t.id === 'gafe' && !t.hidden) ? GAFE : 0) |
+      (m.perks?.includes('ward') ? WARD : 0) |
+      (q.twist && partyMods([m]).seer ? SEER : 0),
+  );
+  const flat = Float64Array.from(adds.flat());
+  const diffs = q.challenges.map((c) => c.diff);
+  // Una fila de sumas por cada tamaño del grupo: quitar al último es volver a la fila de antes.
+  const sums = new Float64Array((all.length + 1) * n);
+  const has = new Uint8Array(all.length + 1);
+  let size = 0;
+  return {
+    push(i) {
+      const from = size * n;
+      const mark = has[size]! | marks[i]!;
+      has[++size] = mark;
+      const jinx = (mark & (GAFE | WARD)) === GAFE ? JINX : 0;
+      let total = 1;
+      for (let k = 0; k < n; k++) {
+        const power = sums[from + k]! + flat[i * n + k]!;
+        sums[from + n + k] = power;
+        const diff = k === 0 && mark & SEER ? diffs[k]! + TWIST_DIFF : diffs[k]!;
+        total *= fight[k] ? fightChance(power, diff) : passChance(power, diff, jinx);
+      }
+      return total;
+    },
+    pop() {
+      size--;
+    },
+  };
 }
 
 /** Sube de nivel si toca (mejora su atributo, sube el sueldo, quizá pide caché). */

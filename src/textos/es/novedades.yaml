@@ -70,3 +70,11 @@ recibidor-alto:
   pasarela:
     titulo: "Pasarela y balcón"
     texto: "Dentro sigue alto hasta el techo, con una pasarela de la escalera al balcón, que da al patio sobre la puerta. Pronto, ahí se pondrán los tiradores en los asaltos."
+fluidez:
+  nombre: "El juego va más ligero"
+  menus:
+    titulo: "Tabernas grandes, menos esperas"
+    texto: "Con muchos héroes, abrir el tablón o el gremio en el móvil podía tardar varios segundos. Ahora se abren mucho antes, y el mapa también."
+  carga:
+    titulo: "Una jarra mientras carga"
+    texto: "Al abrir el juego ya no se queda la pantalla en negro: sale la jarra mientras se prepara la taberna, que ahora tarda menos."

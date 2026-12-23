@@ -7,6 +7,7 @@ import '@fontsource/alegreya-sans/latin-700.css';
 import '@fontsource/silkscreen/latin-400.css';
 import './styles.css';
 import { App } from './ui/App';
+import { afterLoaderPaint } from './ui/loader';
 import { installPixelUi } from './ui/pixelui';
 import { loadSettings } from './platform/settings';
 import { setBeta } from './core/motor/beta';
@@ -18,7 +19,7 @@ document.documentElement.lang = currentLang();
 document.title = t('pantallas.title.app');
 installPixelUi(loadSettings().style);
 setBeta(loadSettings().beta);
-render(<App />, document.getElementById('app')!);
+afterLoaderPaint(() => render(<App />, document.getElementById('app')!));
 
 // PWA: en la web publicada se guarda para abrirse sin conexión e instalarse como app.
 if (

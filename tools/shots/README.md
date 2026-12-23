@@ -46,6 +46,11 @@ pelea de cada jefe (por defecto, los tres nuevos) y la saca a media pelea.
    recorre todas las pantallas (por ejemplo a `420 860` y `1280 760`) y deja un PNG de cada una
    y `medidas.json` (cuánto tapa la taberna, letras, tamaños de letra, scroll, tarjetas).
 
+9b. Rendimiento con una taberna grande: `node tools/textos/esbuild.mjs tools/taberna-grande.ts grande
+grande.json [héroes] [días]` hace la partida; `PARTIDA=grande.json node tools/shots/rendimiento.mjs
+[freno] [puerto]` dice cuánto tarda en abrirse cada pantalla con el procesador frenado (×6, un móvil
+modesto), y `node tools/shots/gpu.mjs <puerto> grande.json nueva` lo que cuesta pintar la escena.
+
 El juego deja a mano `window.__game` (`get()`/`set(estado)`) y `window.__scene` (la escena)
 para preparar cualquier situación antes de la captura: subir salas de nivel, provocar un asalto
 (`s.raid = {…}` y terminar el día), abrir el modo obras, etc.

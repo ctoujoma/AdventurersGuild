@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import splashUrl from '../assets/splash.webp';
 import { t } from '../textos';
+import { hideLoader } from './loader';
 
 /**
  * Pantalla del desarrollador antes del título. La animación es `assets-src/splash-logo.gif`
@@ -26,6 +27,7 @@ export function Splash({ onDone }: Props) {
   const [phase, setPhase] = useState<'load' | 'in' | 'out'>('load');
 
   useEffect(() => {
+    if (phase !== 'load') hideLoader();
     const t =
       phase === 'load'
         ? setTimeout(() => setPhase('out'), LOAD_TIMEOUT)

@@ -24,8 +24,10 @@ import {
   hash2,
   shadeAt,
   terrain,
+  terrainWork,
   type Terrain,
 } from './mapTerrain';
+import { Paced, allAtOnce } from './paced';
 import { P } from './palette';
 import { PixelBuffer, bayer, type Color } from './pixel';
 
@@ -53,19 +55,23 @@ const CROPS: [Color, Color][] = [
   [P.tan, P.clay],
 ];
 
-let cached: PixelBuffer | null = null;
+/** La comarca a color, a ratos o de golpe (`colorMap`). */
+export const colorWork = new Paced(comarca());
+export const colorMap = (): PixelBuffer => colorWork.get();
 
-/** La comarca a color. */
-export function colorMap(): PixelBuffer {
-  cached ??= colorRender(terrain());
-  return cached;
+function* comarca(): Generator<void, PixelBuffer> {
+  while (!terrainWork.step(0)) yield;
+  return yield* colorSteps(terrain());
 }
 
 /**
  * Un terreno a color (la comarca o el mapa de rumbos, que la lleva dentro), en coordenadas de la
  * comarca. `deco` pinta lo suyo antes del marco.
  */
-export function colorRender(t: Terrain, deco?: (b: PixelBuffer) => void): PixelBuffer {
+export const colorRender = (t: Terrain, deco?: (b: PixelBuffer) => void): PixelBuffer =>
+  allAtOnce(colorSteps(t, deco));
+
+function* colorSteps(t: Terrain, deco?: (b: PixelBuffer) => void): Generator<void, PixelBuffer> {
   const { W, H } = t;
   const X0 = t.x0;
   const Y0 = t.y0;
@@ -78,7 +84,8 @@ export function colorRender(t: Terrain, deco?: (b: PixelBuffer) => void): PixelB
   const wat = (x: number, y: number) => (inside(x, y) ? t.water[at(x, y)]! : SEA);
 
   // ---------- El suelo ----------
-  for (let y = Y0; y < Y1; y++)
+  for (let y = Y0; y < Y1; y++) {
+    yield;
     for (let x = X0; x < X1; x++) {
       const i = at(x, y);
       const w = t.water[i]!;
@@ -142,9 +149,11 @@ export function colorRender(t: Terrain, deco?: (b: PixelBuffer) => void): PixelB
         c = h > 0.5 ? P.slate : P.forest;
       b.set(x, y, c);
     }
+  }
 
   // ---------- Las parcelas, con surcos y setos ----------
-  for (let y = Y0; y < Y1; y++)
+  for (let y = Y0; y < Y1; y++) {
+    yield;
     for (let x = X0; x < X1; x++) {
       const f = t.field[at(x, y)]!;
       if (!f) continue;
@@ -159,9 +168,11 @@ export function colorRender(t: Terrain, deco?: (b: PixelBuffer) => void): PixelB
       const line = crop.dir ? x % 2 === 0 : y % 2 === 0;
       b.set(x, y, line ? furrow : base);
     }
+  }
 
   // ---------- Caminos y puentes ----------
-  for (let y = Y0; y < Y1; y++)
+  for (let y = Y0; y < Y1; y++) {
+    yield;
     for (let x = X0; x < X1; x++) {
       const r = t.road[at(x, y)]!;
       if (!r) continue;
@@ -190,10 +201,12 @@ export function colorRender(t: Terrain, deco?: (b: PixelBuffer) => void): PixelB
           b.set(x, y + 2, P.cocoa);
       } else if (below) b.set(x, y + 1, P.cocoa);
     }
+  }
 
   // ---------- Bosques, copa a copa ----------
   const trees: [number, number, number][] = [];
-  for (let gy = from(Y0, 2); gy < Y1; gy += 2)
+  for (let gy = from(Y0, 2); gy < Y1; gy += 2) {
+    yield;
     for (let gx = from(X0, 3) + ((gy / 2) % 2 ? 1 : 0); gx < X1; gx += 3) {
       const x = gx + Math.floor(hash2(gx, gy, 11) * 3) - 1;
       const y = gy + Math.floor(hash2(gx, gy, 12) * 2);
@@ -203,6 +216,7 @@ export function colorRender(t: Terrain, deco?: (b: PixelBuffer) => void): PixelB
       if (f === BURNT && hash2(x, y, 13) < 0.45) continue;
       trees.push([x, y, f]);
     }
+  }
   trees.sort((a, c) => a[1] - c[1]);
   for (const [x, y, f] of trees) {
     // En lo hondo del bosque (mapa de rumbos), copas más oscuras.
@@ -246,7 +260,8 @@ export function colorRender(t: Terrain, deco?: (b: PixelBuffer) => void): PixelB
   }
 
   // ---------- Charcas y juncos de la marisma ----------
-  for (let y = Y0; y < Y1; y++)
+  for (let y = Y0; y < Y1; y++) {
+    yield;
     for (let x = X0; x < X1; x++) {
       const i = at(x, y);
       if (!t.marsh[i] || t.water[i] || t.forest[i] || t.road[i]) continue;
@@ -255,6 +270,7 @@ export function colorRender(t: Terrain, deco?: (b: PixelBuffer) => void): PixelB
         if (inside(x, y - 1)) b.set(x, y - 1, hash2(x, y, 17) < 0.5 ? P.lime : P.oak);
       }
     }
+  }
 
   // ---------- Aldeas y lugares ----------
   for (const o of [...t.houses].sort((a, c) => a.y - c.y)) house(b, o.x, o.y, o.roof, P.black);
@@ -370,12 +386,23 @@ function frame(b: PixelBuffer): void {
 }
 
 /** Lo no explorado, cubierto de nubes (más espesas cuanto más lejos de lo conocido). */
-export function colorFog(known: readonly { x: number; y: number; r: number }[]): PixelBuffer {
+export function* colorFog(
+  known: readonly { x: number; y: number; r: number }[],
+): Generator<void, PixelBuffer> {
   const b = new PixelBuffer(MAP_W, MAP_H);
-  for (let y = 0; y < MAP_H; y++)
+  for (let y = 0; y < MAP_H; y++) {
+    yield;
     for (let x = 0; x < MAP_W; x++) {
-      let best = Infinity;
-      for (const k of known) best = Math.min(best, Math.hypot(x - k.x, y - k.y) - k.r);
+      // Más allá de 18 de lo conocido da igual cuánto: la nube ya es toda la que es.
+      let best = 18;
+      for (const k of known) {
+        const dx = x - k.x;
+        const dy = y - k.y;
+        const far = k.r + best;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < far * far) best = Math.sqrt(d2) - k.r;
+        if (best <= 0) break;
+      }
       if (best <= 0) continue;
       // Bancos de nubes: espesas lejos de lo conocido, con borde tramado y panza en sombra.
       const dens = (x2: number, y2: number) =>
@@ -394,5 +421,6 @@ export function colorFog(known: readonly { x: number; y: number; r: number }[]):
       const c = belly ? P.fog : lit || p > 0.6 ? P.white : P.mist;
       b.set(x, y, c);
     }
+  }
   return b;
 }
