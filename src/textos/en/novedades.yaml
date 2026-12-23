@@ -78,3 +78,17 @@ fluidez:
   carga:
     titulo: "A mug while it loads"
     texto: "When you open the game the screen no longer stays black: you see the mug while the tavern gets ready, which now takes less time."
+habilidades:
+  nombre: "Heroes' skills (Beta)"
+  linea:
+    titulo: "«In the fight», on the sheet"
+    texto: "Each hero's sheet shows what they take to a fight. Tap it to open their skills."
+  ranura:
+    titulo: "Slot first"
+    texto: "At the top, their slots: special, reaction and, at level 15, a second special. Tap one and what fits in it shows below; tap something they can take and they take it."
+  telon:
+    titulo: "Their branch, at level 5"
+    texto: "Each class has two branches. At level 5 the hero picks one, and can always change it outside a fight."
+  arbol:
+    titulo: "The tree, to look at"
+    texto: "Each branch's new skills will be researched in a hall that's still to come. Meanwhile, «See the tree» shows everything that's coming."

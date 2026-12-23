@@ -14,6 +14,10 @@ import subir from '../assets/novedades/recibidor-subir.jpg';
 import pasarela from '../assets/novedades/recibidor-pasarela.jpg';
 import menus from '../assets/novedades/fluidez-menus.jpg';
 import carga from '../assets/novedades/fluidez-carga.jpg';
+import habLinea from '../assets/novedades/habilidades-linea.jpg';
+import habRanura from '../assets/novedades/habilidades-ranura.jpg';
+import habTelon from '../assets/novedades/habilidades-telon.jpg';
+import habArbol from '../assets/novedades/habilidades-arbol.jpg';
 
 export interface NewsSlide {
   card: GuideCard;
@@ -73,5 +77,13 @@ export const NEWS_DECKS: Record<string, NewsDeck> = {
   },
   fluidez: {
     slides: [own(menus, 'menus'), own(carga, 'carga')],
+  },
+  habilidades: {
+    slides: [
+      own(habLinea, 'linea'),
+      own(habRanura, 'ranura'),
+      own(habTelon, 'telon'),
+      own(habArbol, 'arbol'),
+    ],
   },
 };

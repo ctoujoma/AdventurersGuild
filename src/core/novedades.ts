@@ -5,6 +5,7 @@
  * los dan por vistos (lo aprenden jugando). Cómo añadir uno: `docs/novedades.md`.
  */
 import type { GameState } from './model';
+import { isBeta } from './motor/beta';
 import { worksOpen } from './rooms';
 import { tutorialOn } from './tutorial';
 
@@ -28,6 +29,8 @@ export const AVISOS: readonly Aviso[] = [
   { id: 'almacen-vender' },
   { id: 'recibidor-alto', when: worksOpen },
   { id: 'fluidez' },
+  // Solo con Beta (el combate nuevo): sin ella, ni la línea de la ficha ni el panel salen.
+  { id: 'habilidades', when: () => isBeta() },
 ];
 
 /** Lo que queda visto al cerrar un aviso: él y los más nuevos que ya cuenta. */
