@@ -1,71 +1,112 @@
 # Encargo (arte): El Roble, la sala del árbol
 
-Para el agente de arte. Antes, lee [`../../CLAUDE.md`](../../CLAUDE.md),
-[`../salas/README.md`](../salas/README.md), [`../plan-arte.md`](../plan-arte.md),
-[`arte-anexo-jardin.md`](arte-anexo-jardin.md) (el jardín y el anexo, al lado) y el estado de la
-sala en [`../sala-arbol.md`](../sala-arbol.md). Todo va con **Beta**: sin Beta, El Roble no sale.
+Para un agente de arte. Léelo entero; antes, [`../../CLAUDE.md`](../../CLAUDE.md),
+[`../salas/README.md`](../salas/README.md) (sobre todo «Mapa del código» y «Vida en las salas»),
+[`../plan-arte.md`](../plan-arte.md), [`../salas/encargo-arte.md`](../salas/encargo-arte.md) (cómo se
+hizo el arte de las demás salas) y [`arte-anexo-jardin.md`](arte-anexo-jardin.md) (el anexo y su
+jardín, que quedan al lado). El estado de la sala y sus reglas: [`../sala-arbol.md`](../sala-arbol.md).
+
+Trabaja en tu rama, PR contra `main`, en español. Todo va con **Beta** (Ajustes): sin Beta, El
+Roble no sale y la escena queda como hoy.
 
 ## Qué es (decidido con el usuario, 23 dic)
 
-**El Roble** (en inglés, _The Old Oak_) es la sala que investiga las habilidades del árbol de
+**El Roble** (_The Old Oak_) es la sala donde el gremio **investiga las habilidades** del árbol de
 cada clase. Es un **edificio aparte, a la derecha del todo**, pasado el anexo: un roble enorme y
-antiguo que atraviesa una casa grande. Siempre está en el mismo sitio (no se mueve ni se
-destruye) y **se ve desde el principio, en ruinas**, con el roble asomando: es la promesa de lo
-que viene. Se paga para arreglarlo (tras la deuda, con rango hierro).
+antiguo que atraviesa una casa grande de tres plantas. Está siempre en el mismo sitio (no se
+mueve ni se destruye) y **se ve desde el principio, en ruinas**, con el roble asomando: es la
+promesa de lo que viene. Se arregla pagando (tras la deuda) y al mejorarlo **crece hacia arriba**,
+una planta por nivel.
 
-- **Referencia** (la hizo otra IA para el usuario; es El Roble **a nivel 3**, el máximo, con el
-  anexo y su jardín a la izquierda): [`capturas/roble-referencia.webp`](capturas/roble-referencia.webp).
-  Es el ambiente, no el estilo: el arte va en el de las demás salas (3D pixelado, «entre el actual
-  y la dirección A», VGA) y con la paleta.
-- **3 huecos de ancho**, fijo. **Crece hacia arriba** al mejorarlo: cada nivel arregla una planta
-  más (y abre umbrales más altos del árbol).
-- **Dentro, ritual y aprendizaje**, sin ser un aula ni una biblioteca (palabras del usuario).
-- Entre el anexo y El Roble, **un patio o jardín** (como el de en medio).
+- **Referencia** (la hizo otra IA para el usuario: El Roble **a nivel 3**, el máximo, con el anexo
+  y su jardín a la izquierda): [`capturas/roble-referencia.webp`](capturas/roble-referencia.webp).
+  Tómala como **composición y ambiente**: el roble en el centro, las galerías de madera alrededor
+  del tronco con escaleras de mano, ventanales en arco a un lado, cubierta de cristal con vigas por
+  la que sale la copa, raíces que levantan el suelo, luz cálida de farolillos.
+- **El estilo es el del juego**, no el de la referencia: 3D pixelado (cámara lateral, render a baja
+  resolución con la paleta y su trama), «entre el actual y la dirección A» (aventura gráfica VGA),
+  como las demás salas. Una sala mide 110 × 90 px de juego por dentro: El Roble entero son unos
+  380 × 320 px, con menos píxeles que la referencia. El listón: que **a la escala del juego** se
+  lea igual de bien y con el mismo encanto; no hace falta (ni se puede) el mismo detalle fino.
+- **3 huecos de ancho y 3 plantas**, fijo. Entre el anexo y El Roble, **un patio de 2 huecos**.
+- **Dentro, ritual y aprendizaje**, sin ser un aula ni una biblioteca (palabras del usuario): poca
+  estantería; aquí se aprende **del roble**.
+
+## La pieza clave: los orbes (el progreso, a la vista)
+
+Por el árbol, **como frutos**, cuelgan **orbes que brillan**: **uno por cada habilidad
+investigada**, del **color de su clase**. Así El Roble enseña de un vistazo cuánto lleva
+investigado el gremio y de qué clases. Sin nada investigado, ninguno; con el árbol lleno, la copa
+cuajada.
+
+- Colores de clase (propuesta tuya, que no choque con los siete colores del combate en la medida
+  de lo posible; da una hoja para que el usuario elija): por ejemplo guerrero rojo, pícaro morado,
+  mago azul, clérigo dorado, explorador verde.
+- Brillo con halo, como los focos (`haloOf`, `glow` en `RoomScene.ts`): que se tramen como el resto
+  de luces y no se corran al mover la cámara. De noche, más.
+- Sitio estable: cada orbe nuevo sale siempre en el mismo sitio (por orden de clase y número), así
+  no bailan al investigar otro. Reparto por las ramas de las plantas que estén arregladas y, con
+  muchos, también la copa. Los árboles serán **extensos** (decenas de habilidades por clase): que
+  quepan unos 150 sin que se vea un empacho (más pequeños o agrupados en racimos si hace falta).
+- Al acabar una investigación, el orbe nuevo **aparece** (crece desde una yema, destello, unas
+  hojas que caen) y el cronista lo mira.
 
 ## Cómo se ve cada nivel
 
 | Nivel | Plantas en uso | Lo que se ve |
 | --- | --- | --- |
-| 0 (ruina) | ninguna | La casa de 3 plantas sin tejado, forjados hundidos, el tronco subiendo por el hueco y la copa al aire. Tablas, cascotes, raíces que levantan el suelo. Hiedra. Las salas rotas de siempre (`ruina.ts`: luz fría, plano en tiza) como base. |
-| 1 | la baja | Planta baja arreglada alrededor del tronco: suelo nuevo entre las raíces, el atril del cronista. Arriba sigue roto. |
+| 0, ruina (sin construir) | ninguna | La casa de 3 plantas sin tejado, forjados hundidos, el tronco subiendo por el hueco y la copa al aire. Tablas, cascotes, hiedra, raíces que levantan el suelo. Como base, lo de las salas rotas (`ruina.ts`: luz fría, plano en tiza de lo que tendrá). Se ve de lejos en la partida nueva. |
+| 1 | la baja | Planta baja arreglada alrededor del tronco: suelo nuevo entre las raíces, el círculo, el atril del cronista. Arriba sigue roto. |
 | 2 | baja y primera | Forjado y galería de madera con barandilla alrededor del tronco, escalera de mano. |
-| 3 | las tres y la cubierta | Como la referencia: tres plantas con galerías, ventanales en arco a un lado y una cubierta de cristal con vigas por la que sale la copa. |
+| 3 | las tres y la cubierta | Como la referencia: tres plantas con galerías, ventanales en arco y la cubierta de cristal por la que sale la copa. |
 
-## Dentro: ritual y aprendizaje (ideas, a elegir con el usuario)
+## Dentro: ritual y aprendizaje
 
-Que se note que aquí se **aprende del roble**, no de libros:
-
-- un círculo tallado en el suelo alrededor del tronco, con velas entre las raíces;
-- **cintas o tablillas votivas** colgadas de las ramas, del color o con el emblema de cada clase
-  (guerrero, pícaro, mago, clérigo, explorador): **una por habilidad investigada** (dato que da el
-  núcleo), así el árbol se llena según se juega;
-- marcas talladas en la corteza: la señal de cada héroe que ha aprendido allí;
-- el **atril con el libro del cronista**, con su vela; cuencos de ofrendas; farolillos colgados;
-- en las galerías altas, más recogimiento (cojines, un telar, un cuenco de agua), no estanterías.
+- un **círculo tallado** en el suelo alrededor del tronco, con velas entre las raíces;
+- el **atril con el libro del cronista**, con su vela;
+- marcas talladas en la corteza (la señal de los héroes que han aprendido allí);
+- cuencos de ofrendas, farolillos colgados de las ramas;
+- en las galerías altas, recogimiento: cojines para meditar, un cuenco de agua, cintas al aire.
 
 ## Gente y vida
 
-- **El cronista**, el trabajador de la sala (oficio nuevo; llega con un encargo de historia,
-  «Rescatar al cronista»): en el atril escribiendo, sube a colgar una cinta al acabar una
-  investigación.
-- Un **héroe** puede ir a ayudar (segundo puesto): sentado en el círculo, meditando.
-- Al acabar una investigación: la tablilla nueva se ilumina un momento, caen unas hojas.
-- Pájaros en la copa; de noche, las velas y los farolillos encendidos (con su halo, como los
-  demás focos).
+- **El cronista** (trabajador nuevo, único; llega con un encargo de historia, «Rescatar al
+  cronista»): en el atril escribiendo; sube por las escaleras de mano a mirar el orbe nuevo.
+- **Un héroe** puede ir a ayudar (segundo puesto): sentado en el círculo, meditando.
+- Pájaros en la copa; de noche, velas y farolillos encendidos con su halo.
+- La gente llega por la planta baja, cruzando el patio (y, sin anexo, el terreno de en medio).
 
-## Qué falta (en este orden, cuando exista el núcleo)
+## Lo que te da el núcleo (lo hace el agente de la sala, en paralelo)
 
-El núcleo (sitio en la cuadrícula, niveles, puestos) lo hace el agente de la sala, paso 4 de
-[`../sala-arbol.md`](../sala-arbol.md). Hasta entonces se puede empezar por lo que no depende de él
-(el roble y las piezas, en una hoja de pruebas).
+El agente de la sala pone la sala en el juego (sitio fijo, niveles, la cola de investigación, el
+cronista). A la escena le llegará en `SceneModel` (`src/world/scene.ts`) algo así (los nombres
+pueden cambiar; mira `docs/sala-arbol.md`):
 
-1. **El roble:** tronco que sube las tres plantas con sus brazos y la copa por encima del tejado;
-   las raíces en el suelo de la planta baja. Una pieza que se vea bien rota y arreglada.
-2. **La ruina** (nivel 0), que se ve de lejos desde la partida nueva.
-3. **Las plantas** una a una (niveles 1 a 3) y la cubierta de cristal del nivel 3.
-4. **Dentro:** el círculo, el atril, las cintas o tablillas por habilidad investigada, las
-   galerías y escaleras de mano.
-5. **El patio** entre el anexo y El Roble y, sin anexo, el camino que llega a él por la planta baja.
-6. **Vida:** el cronista, el héroe que ayuda, el destello al acabar, pájaros y luces de noche.
+```ts
+roble?: {
+  nivel: 0 | 1 | 2 | 3;          // 0: ruina sin construir
+  orbes: { cls: ClassId; n: number }[]; // investigadas por clase, en orden
+  nuevo?: { cls: ClassId; i: number };  // el que acaba de salir (para animarlo)
+  cronista: boolean;               // trabaja alguien en el atril
+  ayuda: boolean;                  // hay un héroe en el segundo puesto
+};
+```
 
-Hoja y capturas, como las demás salas (`tools/shots/`); apunta en `plan-arte.md` lo hecho.
+Mientras no esté, **empieza con una hoja de pruebas** que lo finja (todos los niveles, de día y
+de noche, con 0, 20 y 150 orbes), como las de `tools/shots/` (ver su README; Chromium ya está en el
+contenedor). Para el sitio en la cuadrícula, El Roble ocupa los huecos 17 a 19 (`WING_COL` +
+`WING_MAX` + el patio de 2); el patio, el 15 y el 16. Si te falta algo del núcleo, pídelo en el PR.
+
+## En este orden
+
+1. **El roble**: tronco que sube las tres plantas con sus brazos y la copa por encima del tejado,
+   raíces en la planta baja. Que se vea bien roto y arreglado.
+2. **Los orbes**: reparto, colores, brillo y la aparición. Es lo que más le importa al usuario.
+3. **La ruina** (nivel 0), desde lejos en la partida nueva.
+4. **Las plantas** (niveles 1 a 3) y la cubierta de cristal.
+5. **Dentro**: el círculo, el atril, galerías y escaleras de mano.
+6. **El patio** de 2 huecos y, sin anexo, el camino hasta El Roble.
+7. **Vida**: el cronista, el héroe que medita, pájaros, luces de noche.
+
+Comprueba antes de subir: `npm run lint && npm run format:check && npm run typecheck && npm test &&
+npm run build`. Hojas de cada paso en `capturas/roble/`; apunta lo hecho en `plan-arte.md`.

@@ -78,9 +78,15 @@ principio, a la derecha del todo, y se llega por la planta baja). Referencia de 
 hecho: encargo de arte en [`encargos/arte-roble.md`](encargos/arte-roble.md) (nivel 0 en ruina, 1 a
 3 una planta más cada uno, dentro ritual y aprendizaje, una cinta por habilidad investigada).
 
-Por confirmar con el usuario: el cronista (aviso de tutorial y encargo «Rescatar al cronista»,
-único, el encargo vuelve si sale mal; el héroe ayuda un 15 %), el ritmo con una sola a la vez
-(precio por umbral, +25 % de rapidez por planta), el ancho del patio entre el anexo y El Roble, y el
-punto 9 (escritorio).
+**Tercera tanda (23 dic):** vale al cronista (aviso de tutorial, encargo «Rescatar al cronista»,
+único; el héroe ayuda un 15 %) y al ritmo (precio por umbral, +25 % por planta); patio de **2
+huecos** entre el anexo y El Roble (huecos 15 y 16; El Roble, del 17 al 19); en escritorio,
+**ventana ancha** con las dos ramas. Idea del usuario: **orbes que brillan como frutos por el
+árbol, uno por habilidad investigada, del color de su clase** (el progreso, a la vista): en el
+encargo de arte, que el usuario pasa a otro agente. 4d-1 y 4d-1b ya están en `main`: en
+`core/arboles.ts`, `ArbolState.alcanzado` (nivel alcanzado por clase, nunca baja), `vista`,
+`investigable` (sin planta, cola ni oro: eso lo pongo yo) e `investiga`; la maestría es pieza
+(`k: 'maestria'`) sin nodos todavía.
 
-Siguiente: con eso, el código (paso 4), cuando 4d-1 esté en `main`.
+Siguiente: el código (paso 4). A la escena le paso `SceneModel.roble` (nivel, orbes por clase, el
+nuevo, cronista y ayuda), como dice el encargo de arte.
