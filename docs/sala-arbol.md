@@ -72,5 +72,15 @@ aparte.
 10. **A**, pero no lo tenía claro: explicarlo mejor.
 11. Vale. 12. Vale. 13. **A** (solo mirar). 14. **A** (maestrías a mitad de precio).
 
-Siguiente: segunda vuelta (sitio y acceso, plantas y umbrales, cronista, ritmo con una sola a la
-vez) con las imágenes de referencia; después, el encargo de arte (paso 3).
+**Segunda tanda (23 dic):** **3 huecos** y **sin pedir el anexo** (se ve en ruinas desde el
+principio, a la derecha del todo, y se llega por la planta baja). Referencia de cómo queda a nivel
+3, con un patio entre el anexo y El Roble: `encargos/capturas/roble-referencia.webp`. Paso 3
+hecho: encargo de arte en [`encargos/arte-roble.md`](encargos/arte-roble.md) (nivel 0 en ruina, 1 a
+3 una planta más cada uno, dentro ritual y aprendizaje, una cinta por habilidad investigada).
+
+Por confirmar con el usuario: el cronista (aviso de tutorial y encargo «Rescatar al cronista»,
+único, el encargo vuelve si sale mal; el héroe ayuda un 15 %), el ritmo con una sola a la vez
+(precio por umbral, +25 % de rapidez por planta), el ancho del patio entre el anexo y El Roble, y el
+punto 9 (escritorio).
+
+Siguiente: con eso, el código (paso 4), cuando 4d-1 esté en `main`.
