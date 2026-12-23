@@ -15,6 +15,7 @@ import { RESPUESTAS } from '../core/clases';
 import type { HeroChoices } from '../core/fight';
 import { MOVES, type Intent } from '../core/movimientos';
 import { FAMILY_HEX } from '../art/intenciones';
+import { P } from '../art/palette';
 
 /** Dónde está uno en la escena (sus píxeles): el centro, los pies, la cabeza y medio ancho. */
 export interface Body {
@@ -346,4 +347,66 @@ export function drawSummon(
     ctx.fillStyle = i % 2 ? '#ffffff' : '#c27ce8';
     ctx.fillRect(sx, sy, 1, i % 3 ? 1 : 2);
   }
+}
+
+/**
+ * El color de cada héroe por su puesto en el grupo (4d, aprobado: oro, cian, rosa y blanco; el
+ * quinto, cuero, provisional): en el borde de su carta, su aro, su flecha y el aro de su blanco.
+ * No usa los colores de las reacciones.
+ */
+export const COLOR_HEROE: readonly string[] = [P.gold, P.cyan, P.coral, P.white, P.tan];
+export const colorHeroe = (i: number): string => COLOR_HEROE[Math.max(0, i) % COLOR_HEROE.length]!;
+
+/**
+ * La flecha de marcar blanco (4d): del héroe (`a`) a donde va (`b`), al píxel, con su borde
+ * oscuro y la punta. `fina`: la del tapado (sin borde, a trazos, al que pega mientras tanto).
+ */
+export function drawFlecha(
+  ctx: CanvasRenderingContext2D,
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+  color: string,
+  fina = false,
+): void {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const len = Math.hypot(dx, dy);
+  if (len < 4) return;
+  const ux = dx / len;
+  const uy = dy / len;
+  // Sin pisar al héroe ni al blanco: empieza y acaba un poco antes.
+  const x0 = ax + ux * 3;
+  const y0 = ay + uy * 3;
+  const n = Math.max(1, Math.round(len - 4));
+  const punto = (k: number): [number, number] => [
+    x0 + (ux * k * (len - 4)) / n,
+    y0 + (uy * k * (len - 4)) / n,
+  ];
+  const punta = (px: (x: number, y: number) => void, grosor: number) => {
+    const [ex, ey] = punto(n);
+    for (let k = 0; k <= 4; k++)
+      for (let w = -k + grosor; w <= k - grosor; w++)
+        px(ex - ux * (4 - k) * 1.2 - uy * w * 0.9, ey - uy * (4 - k) * 1.2 + ux * w * 0.9);
+  };
+  if (!fina)
+    paint(ctx, INK, (px) => {
+      for (let k = 0; k <= n - 3; k++) {
+        const [x, y] = punto(k);
+        px(x - 1, y);
+        px(x + 1, y);
+        px(x, y - 1);
+        px(x, y + 1);
+      }
+      punta(px, -1);
+    });
+  paint(ctx, color, (px) => {
+    for (let k = 0; k <= n - 3; k++) {
+      if (fina && Math.floor(k / 2) % 2) continue;
+      const [x, y] = punto(k);
+      px(x, y);
+    }
+    punta(px, 0);
+  });
 }

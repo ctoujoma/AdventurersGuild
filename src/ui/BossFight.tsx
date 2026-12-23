@@ -6,20 +6,22 @@ import { haptic } from '../platform/haptics';
 import { RITMO, STEP, type CombatEvent, type Order } from '../core/combat';
 import { engineFor, type CombatRun } from '../core/motor';
 import { isBeta } from '../core/motor/beta';
-import { alive } from '../core/fight';
+import { alive, type FightEvent } from '../core/fight';
 import { phaseMarks } from '../data/enemigos';
 import type { BossFight as Fight, GameState } from '../core/model';
 import { BOSSES, type BossKind } from '../data/bosses';
 import { placeName } from '../data/places';
 import {
   choiceRings,
+  colorHeroe,
   drawAro,
+  drawFlecha,
   drawTele,
   planIntents,
   type Body,
   type FoeIntent,
 } from '../world/intenciones';
-import { CRIT_SOUND } from '../world/fightLook';
+import { CRIT_SOUND, drawWord } from '../world/fightLook';
 import { AUMENTO, type Encuadre } from '../world/visor/encuadre';
 import { Visor } from '../world/visor/escena';
 import { coloca, conFilas, foeFrame, type Caja } from '../world/visor/gente';
@@ -199,6 +201,21 @@ function soundOf(e: CombatEvent, isHero: (id: string) => boolean): [Sfx, number]
  * juega, el jugador toca o arrastra para elegir blancos y usa los dos botones de cada héroe (T3.3).
  * Cada golpe pesa (`impact.ts`) y el que la acaba va a cámara lenta; luego, el cartel y el resultado.
  */
+/** La flecha (4d): cuánto hay que mover el dedo para que salga, y a cuánto se engancha (px). */
+const ARRASTRA_PX = 8;
+const ENGANCHA = 14;
+/** Lo que dura la palabra «tapado» la primera vez (s de escena). */
+const TAPADO_S = 2.5;
+
+/** A quién pegó por última vez un héroe (el de delante, si su blanco está tapado). */
+function ultimoGolpe(events: readonly FightEvent[], id: string): string | undefined {
+  for (let i = events.length - 1, n = 0; i >= 0 && n < 400; i--, n++) {
+    const e = events[i]!;
+    if ((e.kind === 'hit' || e.kind === 'miss') && e.from === id) return e.to;
+  }
+  return undefined;
+}
+
 export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -226,6 +243,11 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
   /** Los que llevan Alerta, mientras sale su cartel al empezar (T2.3). */
   const [alerta, setAlerta] = useState<string[] | null>(null);
   const [chosen, setChosen] = useState<string | null>(null);
+  /**
+   * La flecha (4d): mientras se arrastra desde un héroe (su carta o él en la escena), dónde va el
+   * dedo (píxeles de la escena) y el enemigo al que se engancha.
+   */
+  const apunta = useRef<{ who: string; x: number; y: number; to: string | null } | null>(null);
   const [won, setWon] = useState(fight.won);
   const [speed, setSpeed] = useState(1);
   const [paused, setPaused] = useState(false);
@@ -484,9 +506,13 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
      * dos intenciones más próximas y los aros del héroe elegido y de sus blancos.
      */
     let plan: ReturnType<typeof planIntents> | null = null;
+    /** Hasta cuándo sale la palabra «tapado» (la primera vez de la pelea), y dónde va. */
+    let tapadoHasta = -1;
+    let palabra: { x: number; y: number; color: string } | null = null;
     let fi: FoeIntent[] = [];
     const suelo = (b: PixelBuffer, at: number) => {
       plan = null;
+      palabra = null;
       if (!combat?.choices || reported || at < 0) return;
       const heroes = combat
         .heroes()
@@ -501,11 +527,43 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
       plan = planIntents(fi, heroes);
       const g = pxCtx(b);
       drawTele(g, plan.tele, at);
-      const who = ctl.current.chosen;
+      // La flecha mientras se arrastra (4d): del héroe al dedo, o al enemigo al que se engancha.
+      const ap = apunta.current;
+      if (ap) {
+        const me = bodyOf(ap.who);
+        const col = colorHeroe(heroIds.indexOf(ap.who));
+        const to = ap.to ? bodyOf(ap.to) : null;
+        if (me) {
+          drawAro(g, me.x, me.feet, 7, col, false);
+          if (to) {
+            drawAro(g, to.x, to.feet, Math.max(8, to.half + 3), col, false);
+            drawFlecha(g, me.x, me.feet, to.x, to.feet, col);
+          } else drawFlecha(g, me.x, me.feet, ap.x, ap.y, col);
+        }
+      }
+      const who = ap ? null : ctl.current.chosen;
       const ch = who ? combat.choices(who) : null;
       if (who && ch) {
         const me = bodyOf(who);
-        if (me) drawAro(g, me.x, me.feet, 7, '#feae34', false);
+        const col = colorHeroe(heroIds.indexOf(who));
+        if (me) drawAro(g, me.x, me.feet, 7, col, false);
+        // Su blanco (la marca no se queda: solo con el héroe elegido). Tapado: a trazos, con la
+        // palabra la primera vez, y una flecha fina al que pega mientras tanto.
+        const bl = ch.blanco ? bodyOf(ch.blanco.id) : null;
+        if (me && bl && ch.blanco) {
+          drawAro(g, bl.x, bl.feet, Math.max(8, bl.half + 3), col, ch.blanco.tapado);
+          if (!ch.blanco.tapado) drawFlecha(g, me.x, me.feet, bl.x, bl.feet, col);
+          else {
+            const pega = ultimoGolpe(combat.events, who);
+            const pb = pega && pega !== ch.blanco.id ? bodyOf(pega) : null;
+            if (pb) drawFlecha(g, me.x, me.feet, pb.x, pb.feet, col, true);
+            if (tapadoHasta < 0) tapadoHasta = at + TAPADO_S;
+            // Bajo su aro (encima, los grandes se salen del cuadro).
+            const ry = Math.max(2, Math.round(Math.max(8, bl.half + 3) * 0.34));
+            // (Se escribe encima de todo, tras pintar la escena: que no la tape nada delante.)
+            if (at < tapadoHasta) palabra = { x: bl.x, y: bl.feet + ry + 3, color: col };
+          }
+        }
         const run = combat;
         const rings = choiceRings(ch, (id) => run.unit(id)?.intent);
         rings.ids.forEach((id, k) => {
@@ -598,6 +656,7 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
           suelo: (b) => suelo(b, at),
         };
         v.draw(ctx, m, wall, { travel: Math.min(0, at) * PASO });
+        if (palabra) drawWord(ctx, t('peleas.blanco.tapado'), palabra.x, palabra.y, palabra.color);
       }
       // Las barras, unas diez veces por segundo.
       if ((ui += real) > 0.1) {
@@ -697,6 +756,30 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
     return null;
   };
   const foeAt = (x: number, y: number) => who(x, y, 'e');
+  /** El enemigo al que se engancha la flecha: el más cercano al dedo, si está a mano (4d). */
+  const foeNear = (clientX: number, clientY: number): string | null => {
+    const combat = combatRef.current;
+    const v = sceneRef.current.visor;
+    const g = sceneRef.current.guion;
+    const p = toScene(clientX, clientY);
+    if (!combat || !v || !g || !p) return null;
+    let best: string | null = null;
+    let bd = Infinity;
+    for (const f of combat.foes().filter(alive)) {
+      const j = g.foeOf(f.id);
+      const b = j !== undefined ? v.cajas.foes[j] : null;
+      if (!b) continue;
+      const cy = (b.top + b.feet) / 2;
+      const dx = Math.max(0, Math.abs(p.x - b.x) - b.half);
+      const dy = Math.max(0, Math.abs(p.y - cy) - (b.feet - b.top) / 2);
+      const d = Math.hypot(dx, dy);
+      if (d <= ENGANCHA && d < bd) {
+        bd = d;
+        best = f.id;
+      }
+    }
+    return best;
+  };
   const heroAt = (x: number, y: number) => who(x, y, 'h');
 
   /** La ficha de un enemigo: su propio dibujo (quieto), la cabeza. */
@@ -847,21 +930,48 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
   const colocando = colocar !== null;
 
   // Arrastrar un héroe hasta un enemigo: ese es su blanco.
+  // Desde 4d, con la flecha: sale al arrastrar (desde su carta o desde él en la escena), sigue al
+  // dedo y se engancha al enemigo más cercano; al soltar encima, ese es su blanco; en el vacío, nada.
   const drag = useRef<string | null>(null);
+  /** Desde la escena: dónde empezó (si no se mueve, es tocarlo: elegirlo o soltarlo). */
+  const dragIni = useRef<{ x: number; y: number } | null>(null);
   useEffect(() => {
     if (!playing) return;
+    const move = (e: PointerEvent) => {
+      const who = drag.current;
+      if (!who) return;
+      const ini = dragIni.current;
+      if (ini && Math.hypot(e.clientX - ini.x, e.clientY - ini.y) < ARRASTRA_PX) return;
+      const p = toScene(e.clientX, e.clientY);
+      apunta.current = p ? { who, x: p.x, y: p.y, to: foeNear(e.clientX, e.clientY) } : null;
+    };
     const up = (e: PointerEvent) => {
       const who = drag.current;
+      const ini = dragIni.current;
+      const ap = apunta.current;
       drag.current = null;
+      dragIni.current = null;
+      apunta.current = null;
       if (!who) return;
-      const to = foeAt(e.clientX, e.clientY);
+      if (ini && !ap) {
+        // Tocarlo en la escena: lo elige (cámara lenta) o lo suelta (T3.3).
+        setChosen((c) => (c === who ? null : who));
+        return;
+      }
+      const to = ap?.to ?? foeAt(e.clientX, e.clientY);
       if (to) {
         order({ who, kind: 'target', to });
         setChosen(null);
       }
     };
+    window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
-    return () => window.removeEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+    return () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+    };
   });
 
   const report = reportOf(game, fight);
@@ -965,7 +1075,12 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
             if (playing) {
               // Tocar a un héroe en la escena lo elige (cámara lenta); con uno elegido, tocar a un
               // enemigo le manda a por él, y tocar fuera lo suelta (T3.3).
-              if (hero) return setChosen(chosen === hero ? null : hero);
+              if (hero) {
+                // Tocarlo lo elige; arrastrarlo saca la flecha (4d).
+                drag.current = hero;
+                dragIni.current = { x: e.clientX, y: e.clientY };
+                return;
+              }
               const to = chosen ? foeAt(e.clientX, e.clientY) : null;
               if (chosen && to) {
                 order({ who: chosen, kind: 'target', to });

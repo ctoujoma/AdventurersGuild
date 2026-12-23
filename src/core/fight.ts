@@ -478,6 +478,11 @@ export type FightEvent =
  * cuánto lleva cargado, contra quién puede ir y, si no puede, por qué.
  */
 export interface HeroChoices {
+  /**
+   * A quién va su golpe (4d, la flecha): su blanco y si está tapado (cuerpo a cuerpo contra uno de
+   * la segunda línea: mientras tanto pega al de delante).
+   */
+  blanco?: { id: string; tapado: boolean };
   ataque?: { id: AbilityId; ready: boolean; charge: number; to: string[]; why?: ChoiceWhy };
   /** El segundo especial (4d, desde el nivel 15). */
   ataque2?: { id: AbilityId; ready: boolean; charge: number; to: string[]; why?: ChoiceWhy };
@@ -629,6 +634,13 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     const foes = alive(u) ? this.foesOf(u) : [];
     const held = (u.held ?? 0) > 0;
     const out: HeroChoices = {};
+    // Su blanco (sin tocar nada: se puede mirar a cada paso sin cambiar la pelea).
+    const marcado = u.target !== undefined ? foes.find((f) => f.id === u.target) : undefined;
+    if (marcado)
+      out.blanco = {
+        id: marcado.id,
+        tapado: !this.reach(u, foes, 'golpe').includes(marcado),
+      };
     for (const r of [1, 2] as const) {
       const a = abilityOf(u, r);
       if (!a) continue;

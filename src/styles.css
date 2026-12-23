@@ -13499,6 +13499,17 @@ div.item-count {
   background: var(--vidrio);
   box-shadow: 0 0 0 2px var(--filo-suave);
 }
+/* Su color (4d): una franja abajo, la de su flecha y su aro en la escena. */
+.tc-card::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--hc, transparent);
+  pointer-events: none;
+}
 .tc-card.is-chosen {
   box-shadow:
     0 0 0 2px var(--gold),

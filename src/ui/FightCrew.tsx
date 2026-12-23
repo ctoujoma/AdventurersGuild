@@ -18,6 +18,7 @@ import { aCola, whyText, type ActView } from './intenciones';
 import { PixIcon, QuienIcon } from './PixIcon';
 import { Portrait } from './Portrait';
 import { t } from '../textos';
+import { colorHeroe } from '../world/intenciones';
 
 /** Lo que la barra enseña de cada uno. */
 export interface CrewCard {
@@ -168,7 +169,7 @@ export function FightCrew({
         aria-label={label}
         style={{ '--cols': Math.min(crew.length, 6), '--colsw': Math.min(crew.length, 6) + 1 }}
       >
-        {crew.map((h) => {
+        {crew.map((h, i) => {
           const ready = h.charge >= 1 && !h.down;
           const skill = h.skill ? ABILITIES[h.skill] : null;
           const state = h.down
@@ -183,6 +184,8 @@ export function FightCrew({
           return (
             <li
               key={h.id}
+              // Su color (4d, por su puesto en el grupo): el borde de abajo, como su flecha y su aro.
+              style={{ '--hc': colorHeroe(i) }}
               class={`tc-card ${h.down ? 'is-down' : ''} ${ready ? 'is-ready' : ''} ${chosen === h.id ? 'is-chosen' : ''} ${h.hp < 0.35 ? 'is-low' : ''}`}
             >
               {h.orden && (

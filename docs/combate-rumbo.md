@@ -565,6 +565,18 @@ Por tramos, un PR cada uno, todo tras Beta:
   **«Auto» encendido de serie (usuario, 23 dic):** `DEFAULT_SETTINGS.auto` a `true` y `AUTO_V`
   (como `MOOD_LIGHT_V`): se enciende una vez a todos los que lo tenían guardado (no se distingue a
   quien lo apagó a propósito). Con Auto, la pelea no tiene pausas de tutorial ni cámara lenta.
+- **4d-3, la flecha (hecho, 23 dic; pelea del jefe y Campo, con Beta):** al arrastrar desde un
+  héroe (su carta o él en la escena, a partir de 8 px) sale una flecha de su color que sigue al
+  dedo y se engancha al enemigo más cercano (a 14 px de su caja), con un aro de su color; al
+  soltar encima, ese es su blanco (orden `target`, que apaga Auto); en el vacío, nada. Tocarlo sin
+  arrastrar lo elige o lo suelta (como antes). **La marca no se queda:** con el héroe elegido se ve
+  su aro, una flecha a su blanco y el aro del blanco. **Tapado** (`HeroChoices.blanco`, sin tocar
+  la pelea): aro a trazos, la palabra «tapado» bajo el aro los primeros 2,5 s la primera vez de la
+  pelea (escrita encima de todo) y una flecha fina, a trazos, al que pegó por última vez. **Colores
+  por puesto** (`COLOR_HEROE` en `world/intenciones.ts`): oro, cian, rosa (coral), blanco y, el
+  quinto, cuero (`P.tan`), **provisional: pedir el visto bueno**; franja abajo en su carta. Se
+  mantiene la cámara lenta al elegir. **Falta:** la flecha en el asalto (va con 4d-4); la
+  «cabecita» sobre el blanco no se hace (era de la marca que se queda).
 
 ## Pendientes fuera de R1–R4 (no perder)
 
