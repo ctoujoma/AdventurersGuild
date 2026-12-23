@@ -91,10 +91,17 @@ const WEIGHTS: Record<ClassId, Record<SkillId, readonly [number, number, number]
  * saber si un objeto le sirve (a un mago, una espada casi nada).
  */
 export function skillUse(cls: ClassId, sk: SkillId): number {
-  const sum = (s: SkillId) => WEIGHTS[cls][s].reduce((a, b) => a + b, 0);
-  const max = Math.max(...SKILLS.map(sum));
-  return max ? sum(sk) / max : 0;
+  return USE[cls][sk];
 }
+
+/** La tabla de `skillUse`, hecha una vez: se pregunta miles de veces al mirar el arcón. */
+const USE = Object.fromEntries(
+  Object.entries(WEIGHTS).map(([cls, by]) => {
+    const sum = (s: SkillId) => by[s].reduce((a, b) => a + b, 0);
+    const max = Math.max(...SKILLS.map(sum));
+    return [cls, Object.fromEntries(SKILLS.map((s) => [s, max ? sum(s) / max : 0]))];
+  }),
+) as Record<ClassId, Record<SkillId, number>>;
 
 /** Lo que cada rasgo suma o resta a atributos y habilidades. */
 const TRAIT_EFFECTS: Partial<
