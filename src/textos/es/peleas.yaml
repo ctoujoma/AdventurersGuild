@@ -179,24 +179,34 @@ bandidos:
 ramas:
   muralla:
     nombre: "Muralla"
+    lema: "Aguanta y cubre al grupo"
   rompedor:
     nombre: "Rompedor"
+    lema: "Abre las filas y hace sangrar"
   sombra:
     nombre: "Sombra"
+    lema: "Golpea desde donde no le ven"
   ponzona:
     nombre: "Ponzoña"
+    lema: "Envenena y aguanta el veneno"
   elementos:
     nombre: "Elementos"
+    lema: "Hace daño de todas las formas"
   arcano:
     nombre: "Arcano"
+    lema: "Frena, protege y deshace"
   sanador:
     nombre: "Sanador"
+    lema: "Cura y cubre a los suyos"
   inquisidor:
     nombre: "Inquisidor"
+    lema: "Castiga y ata"
   arquero:
     nombre: "Arquero"
+    lema: "Dispara más lejos y más fuerte"
   trampero:
     nombre: "Trampero"
+    lema: "Prepara el terreno y lo aguanta"
 pasivas:
   aguanta:
     nombre: "Aguanta"

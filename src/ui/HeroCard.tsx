@@ -594,6 +594,19 @@ export function HeroCard({
           onClose={joined ? undefined : (onCloseAll ?? onClose)}
           closeLabel={t('ficha.herocard.cerrar')}
         />
+        {habs && (
+          <HeroHabilidades
+            hero={h}
+            arbol={game.arbol}
+            lock={
+              !candidate && h.status === 'mision'
+                ? t('ficha.habilidades.fuera', { nombre: h.name.split(' ')[0]! })
+                : null
+            }
+            {...(onKit && !candidate ? { onKit } : {})}
+            onClose={() => setHabs(false)}
+          />
+        )}
         <div class="qs-scroll">
           <div class="herocard-top">
             <Portrait
@@ -971,19 +984,6 @@ export function HeroCard({
               </div>
               {beta && <CombateFicha game={game} hero={h} />}
               {beta && <HeroKit hero={h} arbol={game.arbol} onOpen={() => setHabs(true)} />}
-              {habs && (
-                <HeroHabilidades
-                  hero={h}
-                  arbol={game.arbol}
-                  lock={
-                    !candidate && h.status === 'mision'
-                      ? t('ficha.habilidades.fuera', { nombre: h.name.split(' ')[0]! })
-                      : null
-                  }
-                  {...(onKit && !candidate ? { onKit } : {})}
-                  onClose={() => setHabs(false)}
-                />
-              )}
               {beta && (
                 <h4 class="ficha-sec">
                   {t('ficha.combate.encargos')} <small>· {t('ficha.combate.encargos_sub')}</small>

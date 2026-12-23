@@ -1,12 +1,13 @@
 /**
- * En la ficha del héroe (con Beta): lo que lleva a la pelea en una línea («Muralla · Provocar ·
- * Muro de escudos») y el botón del panel «Habilidades» (R3 4d: lo demás, en el panel, para no
- * llenar la ficha).
+ * En la ficha del héroe (con Beta): lo que lleva a la pelea en una línea, con sus fichas, y el
+ * botón del panel «Habilidades» (R3 4d; la línea de la maqueta elegida, `docs/maquetas/habilidades/`).
+ * Toda la línea abre el panel.
  */
-import type { ArbolState } from '../core/arboles';
+import { ARBOLES, ELIGE_RAMA, SEGUNDO_ESPECIAL, type ArbolState } from '../core/arboles';
 import { kitDe } from '../core/clases';
 import type { Hero } from '../core/model';
 import { t } from '../textos';
+import { Ficha, enRanura, estadoDe, nombreNodo } from './HeroHabilidades';
 
 export function HeroKit({
   hero: h,
@@ -17,22 +18,39 @@ export function HeroKit({
   arbol?: ArbolState;
   onOpen: () => void;
 }) {
-  const kit = kitDe(h.cls, h.lvl, h.kit, arbol);
-  const partes = [
-    ...(kit.rama ? [t(`peleas.ramas.${kit.rama}.nombre`)] : []),
-    t(`peleas.habilidades.${kit.ataque}.nombre`),
-    ...(kit.ataque2 ? [t(`peleas.habilidades.${kit.ataque2}.nombre`)] : []),
-    t(`peleas.respuestas.${kit.respuesta}.nombre`),
-  ];
+  const k = kitDe(h.cls, h.lvl, h.kit, arbol);
+  const todos = ARBOLES[h.cls];
+  const ranuras =
+    h.lvl >= SEGUNDO_ESPECIAL ? (['e1', 'e2', 'r', 'a'] as const) : (['e1', 'r', 'a'] as const);
+  const lleva = (['e1', 'e2', 'r'] as const).flatMap((r) => enRanura(r, k, todos) ?? []);
+  const mas = k.rama
+    ? todos.filter((n) => n.rama === k.rama && estadoDe(n, h, k, arbol) === 'abierto').length
+    : 0;
   return (
     <section class="herokit" aria-label={t('peleas.kit.titulo')}>
       <h4 class="ficha-sec">{t('peleas.kit.titulo')}</h4>
-      <p class="herokit-linea">
-        <span>{partes.join(' · ')}</span>
-        <button type="button" class="btn btn-wood btn-sm" onClick={onOpen}>
-          {t('ficha.habilidades.boton')}
-        </button>
-      </p>
+      <button type="button" class="herokit-linea" onClick={onOpen}>
+        <span class="herokit-fichas" aria-hidden="true">
+          {ranuras.map((r) => {
+            const x = enRanura(r, k, todos);
+            return x ? (
+              <Ficha key={r} n={x} e="lleva" sola />
+            ) : (
+              <Ficha key={r} e="hueco" hueco={{ forma: r === 'r' ? 'R' : r === 'a' ? 'A' : 'E' }} />
+            );
+          })}
+        </span>
+        <span class="herokit-t">
+          <b>{lleva.map(nombreNodo).join(' · ')}</b>
+          <small>
+            {k.rama
+              ? t(`peleas.ramas.${k.rama}.nombre`)
+              : t('ficha.habilidades.linea.sin_rama', { n: ELIGE_RAMA })}
+            {mas > 0 && ` · ${t('ficha.habilidades.linea.mas', { n: mas })}`}
+          </small>
+        </span>
+        <span class="herokit-b">{t('ficha.habilidades.boton')}</span>
+      </button>
     </section>
   );
 }

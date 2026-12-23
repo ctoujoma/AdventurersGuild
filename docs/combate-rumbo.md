@@ -480,9 +480,29 @@ Por tramos, un PR cada uno, todo tras Beta:
     se gana, cuántas opciones por rama, y si una mejora investigada vale para toda la clase o solo
     desde su nivel (pregunta suya en la forma del árbol). También los materiales al investigar
     (hierbas; cristales en lo alto), que van a la sala.
-- **Diseño elegido (23 dic):** la **B** en la ficha (elegir qué lleva) y la **A** en la sala
-  (investigar), unidas por «Ver el árbol»; telón para elegir o cambiar de rama. Maqueta en
-  `docs/maquetas/habilidades/` (rama `claude/gifted-tesla-pg151d`).
+- **Diseño elegido (23 dic)**, maqueta en `docs/maquetas/habilidades/` (rama
+  `claude/gifted-tesla-pg151d`; `elegida.html`, https://claude.ai/artifact/9Sq2ZAPPSBPvfomh9dzZ1n):
+  - **Ficha del héroe: la B.** Primero la ranura; debajo, lo que cabe en ella.
+  - **Sala de investigar: la A**, el árbol que crece hacia arriba (la hace su agente, rama
+    `claude/stoic-noether-u9qqil`: `sala.js` en la misma carpeta; su nombre, costes, puestos y cola
+    siguen sin aprobar).
+  - **«Ver el árbol»** en la ficha abre la sala en la clase y la rama del héroe; «atrás» vuelve al
+    mismo héroe, en la ranura donde estaba. **Mientras no haya sala** (decidido el 23 dic): abre el
+    árbol de la clase solo para mirar.
+  - **Elegir o cambiar de rama:** al tocar una rama que no es la suya, un telón tapa ranuras y
+    habilidades, la presenta y pide elegirla; al elegir, se abre.
+  - Inventado para la maqueta, **no es contenido**: la «rama grande», los escalones I a III y las
+    maestrías de arma (la ranura sí se queda, reservada). La carta de la pelea no se ha rediseñado.
+  - **Hecho (23 dic, `ui/HeroHabilidades.tsx` y `ui/HeroKit.tsx`):** la ficha B en Cristal y Madera,
+    móvil y escritorio. Tapa la ficha entera (arregla lo de quedar bajo la barra en móvil). Ranuras
+    especial, especial 2, reacción y maestría (vacía, «esperando»); tira de colores; lista por
+    estado (puede llevar, otra rama, falta investigar, falta nivel, secretos) y «Siempre con él»
+    (pasiva y mejoras); un toque en lo que puede llevar lo pone en la ranura abierta; el detalle
+    dice recarga, aviso, por quién y lo que le falta. «Ver el árbol»: la A solo para mirar, con
+    «aquí está» a su nivel. La línea de la ficha, con sus fichas y «N más para elegir».
+    **Provisional, pendiente del visto bueno del usuario:** los lemas de las ramas de pícaro y
+    explorador (Sombra, Ponzoña, Arquero, Trampero), que la maqueta no traía; los iconos de las
+    pasivas de pícaro, mago y explorador (reusan otros).
 - **Umbrales de nivel (nota del usuario, 23 dic):** el árbol va por **umbrales de nivel**, y entre
   un umbral y el siguiente puede haber **varias casillas**. Cuando un héroe de la clase pasa un
   umbral, esas casillas se ven y la sala ya puede investigarlas (tarda un tiempo); los héroes por

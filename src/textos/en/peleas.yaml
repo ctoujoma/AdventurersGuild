@@ -171,24 +171,34 @@ bandidos:
 ramas:
   muralla:
     nombre: "Bulwark"
+    lema: "Holds on and covers the party"
   rompedor:
     nombre: "Breaker"
+    lema: "Breaks the lines and makes them bleed"
   sombra:
     nombre: "Shadow"
+    lema: "Strikes from where they can’t see"
   ponzona:
     nombre: "Venom"
+    lema: "Poisons and shrugs poison off"
   elementos:
     nombre: "Elements"
+    lema: "Deals damage in every form"
   arcano:
     nombre: "Arcane"
+    lema: "Slows, shields and undoes"
   sanador:
     nombre: "Healer"
+    lema: "Heals and covers their own"
   inquisidor:
     nombre: "Inquisitor"
+    lema: "Punishes and binds"
   arquero:
     nombre: "Archer"
+    lema: "Shoots farther and harder"
   trampero:
     nombre: "Trapper"
+    lema: "Lays the ground and holds it"
 pasivas:
   aguanta:
     nombre: "Steadfast"
