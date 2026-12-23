@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { canSend, endDay, newGame, reduce } from './game';
 import type { GameState } from './model';
-import { notoriety, raidChance, stepRaids } from './raids';
-import { assaultSetup, raidSeed, simulate } from './assault';
+import { defense, defenseRun, notoriety, raidChance, stepRaids } from './raids';
+import { assaultSetup, gradeOf, likelyStrength, raidSeed, simulate } from './assault';
 import type { AssaultOutcome } from './model';
 import { Rng } from './rng';
 import { t, tr } from '../textos';
@@ -194,5 +194,42 @@ describe('asalto por grados', () => {
     expect(r.outcome).toBe('Desastre');
     expect(mine().length).toBeLessThan(3);
     expect(s.rep).toBe(47);
+  });
+});
+
+describe('la defensa, de asalto en asalto', () => {
+  afterEach(() => setBeta(false));
+
+  for (const beta of [false, true])
+    it(`da lo mismo que diez asaltos sueltos${beta ? ' (con Beta)' : ''}`, () => {
+      setBeta(beta);
+      const s = newGame('defensa');
+      for (const strength of [8, 20, 40]) {
+        s.raid = { day: 2, band: BANDS[0]!, strength, warned: true };
+        let held = 0;
+        for (let i = 0; i < 10; i++) {
+          const rng = new Rng(`aguante-${s.day}-${i}`);
+          // (Cada uno con su plano de la casa: la cuenta comparte uno y no debe notarse.)
+          const r = simulate(assaultSetup(s, likelyStrength(s, notoriety(s)), rng), rng);
+          if (gradeOf(r) === 'repelido') held++;
+        }
+        expect(defense(s)).toBe(held / 10);
+      }
+    });
+
+  it('la clave cambia con lo que cuenta y no con unas monedas más', () => {
+    const s = newGame('clave');
+    s.gold = 900;
+    s.raid = { day: 2, band: BANDS[0]!, strength: 20, warned: true };
+    const key = defenseRun(s).key;
+    expect(defenseRun({ ...s, gold: 905, clock: 30, reports: [] }).key).toBe(key);
+    expect(defenseRun({ ...s, gold: 0 }).key).not.toBe(key);
+    expect(defenseRun({ ...s, day: s.day + 1 }).key).not.toBe(key);
+    const guard = structuredClone(s);
+    guard.heroes[0]!.guard = true;
+    expect(defenseRun(guard).key).not.toBe(key);
+    const hurt = structuredClone(s);
+    hurt.heroes[0]!.hp = 0.3;
+    expect(defenseRun(hurt).key).not.toBe(key);
   });
 });

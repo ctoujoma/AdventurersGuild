@@ -42,6 +42,7 @@ import type { MinionKind } from '../data/rivales';
 import { aumentoQueCabe, pxCtx, sigueHueco } from './lienzo';
 import { list, t, tx } from '../textos';
 import { fighterLook } from './view';
+import { frameGate } from '../platform/frames';
 
 interface Props {
   fight: Fight;
@@ -522,8 +523,10 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
     let ui = 0;
     let bannerLeft = -1;
     let shown = '';
+    const due = frameGate();
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
+      if (!due(now)) return;
       const real = Math.max(0, Math.min(0.05, (now - last) / 1000));
       last = now;
       impact.speed = ctl.current.speed * (ctl.current.slow ? SLOW : 1);

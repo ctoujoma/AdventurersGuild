@@ -15,6 +15,7 @@ import { lightSprite } from '../world/lighting';
 import { Particles } from '../world/particles';
 import { FightCrew, crewCard, type CrewCard } from './FightCrewViejo';
 import { t, tx } from '../textos';
+import { frameGate } from '../platform/frames';
 
 interface Props {
   fight: Fight;
@@ -185,7 +186,12 @@ export function BossFightViejo({ fight, onClose, onResult }: Props) {
     let t = 0;
     let shown = 1;
     let ui = 0;
+    const due = frameGate();
     const frame = (now: number) => {
+      if (!due(now)) {
+        raf = requestAnimationFrame(frame);
+        return;
+      }
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       t += dt;

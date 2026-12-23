@@ -728,10 +728,31 @@ export function dayGrove(): PixelBuffer {
  */
 export function parallaxLayers(): ParallaxLayer[] {
   return [
-    { buf: buildMountains(), day: dayMountains(), fx: 0.2, fy: 0.5 },
-    { buf: buildHills(), day: dayHills(), fx: 0.27, fy: 0.65 },
-    { buf: buildForest(), day: dayForest(), fx: 0.35, fy: 0.78 },
-    { buf: buildTreeline(), day: dayTreeline(), fx: 0.42, fy: 0.88 },
-    { buf: buildGrove(), day: dayGrove(), fx: 0.48, fy: 0.95 },
+    layer(buildMountains, dayMountains, 0.2, 0.5),
+    layer(buildHills, dayHills, 0.27, 0.65),
+    layer(buildForest, dayForest, 0.35, 0.78),
+    layer(buildTreeline, dayTreeline, 0.42, 0.88),
+    layer(buildGrove, dayGrove, 0.48, 0.95),
   ];
+}
+
+/** Una capa: cada dibujo se hace una vez, cuando se pide (con el fondo ya pintado, nunca). */
+function layer(
+  night: () => PixelBuffer,
+  day: () => PixelBuffer,
+  fx: number,
+  fy: number,
+): ParallaxLayer {
+  let n: PixelBuffer | null = null;
+  let d: PixelBuffer | null = null;
+  return {
+    get buf() {
+      return (n ??= night());
+    },
+    get day() {
+      return (d ??= day());
+    },
+    fx,
+    fy,
+  };
 }

@@ -168,7 +168,11 @@ export class PixelBuffer {
     const x1 = Math.min(this.w, (x + w) | 0);
     const y1 = Math.min(this.h, (y + h) | 0);
     for (let j = y0; j < y1; j++) {
-      this.data.fill(c, j * this.w + x0, j * this.w + Math.max(x0, x1));
+      const a = j * this.w + x0;
+      const b = a + Math.max(0, x1 - x0);
+      // Casi todos son de un par de píxeles: a mano sale mucho más barato que con `fill`.
+      if (b - a < 16) for (let i = a; i < b; i++) this.data[i] = c;
+      else this.data.fill(c, a, b);
       if (this.relief || this.level) {
         this.lift(j * this.w + x0, this.level);
         this.relief!.fill(this.level, j * this.w + x0, j * this.w + Math.max(x0, x1));

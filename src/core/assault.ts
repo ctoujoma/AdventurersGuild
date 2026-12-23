@@ -362,8 +362,12 @@ const fxOf = (u: FightUnit): NonNullable<Defender['fx']> => ({
 });
 
 /** Prepara el asalto con lo que hay en casa esta noche. */
-export function assaultSetup(s: GameState, strength: number, rng: Rng): AssaultSetup {
-  const graph = raidGraph(s.building);
+export function assaultSetup(
+  s: GameState,
+  strength: number,
+  rng: Rng,
+  graph = raidGraph(s.building),
+): AssaultSetup {
   const route = raidRoute(s.building, graph);
   const rooms = s.building.rooms;
   const door = rooms.find((r) => r.type === 'recibidor')?.id ?? YARD;
@@ -1036,14 +1040,46 @@ export function simulate(
 
 /**
  * De cada diez asaltos como el que podría venir esta noche, cuántos se repelerían (sin que nadie
- * se lleve nada). Sirve para planear la defensa (no cambia la partida).
+ * se lleve nada). Sirve para planear la defensa (no cambia la partida). Con mucha gente en casa
+ * cada asalto cuesta lo suyo: se juegan de uno en uno (`next`), para que la interfaz los reparta
+ * sin quedarse parada (`ui/useDefense.ts`), y `key` dice cuándo saldría lo mismo.
  */
-export function holdOdds(s: GameState, strength: number, tries = 10): number {
+export interface OddsRun {
+  /** Con la misma clave, el mismo resultado: todo lo que entra en la cuenta. */
+  key: string;
+  /** Juega el siguiente asalto; al acabar el último, lo que se aguanta (0–1). */
+  next(): number | null;
+}
+
+export function holdRun(s: GameState, strength: number, tries = 10): OddsRun {
+  const graph = raidGraph(s.building);
+  const seed = (i: number) => new Rng(`aguante-${s.day}-${i}`);
+  // El primer montaje lleva todo lo de casa (los demás solo cambian por los dados). Del oro solo
+  // importa cuántos bandidos podrían cargar: si no, cada moneda de la caja obligaba a repetirlo.
+  const first = assaultSetup(s, strength, seed(0), graph);
+  const loads = Math.min(first.bandits.length + 1, Math.ceil(first.gold / first.carry));
+  const key = JSON.stringify([
+    s.day,
+    strength,
+    tries,
+    { ...first, graph: [...graph], gold: loads },
+  ]);
+  let i = 0;
   let held = 0;
-  for (let i = 0; i < tries; i++) {
-    const rng = new Rng(`aguante-${s.day}-${i}`);
-    const r = simulate(assaultSetup(s, strength, rng), rng);
-    if (gradeOf(r) === 'repelido') held++;
-  }
-  return held / tries;
+  return {
+    key,
+    next() {
+      const rng = seed(i);
+      const r = simulate(assaultSetup(s, strength, rng, graph), rng);
+      if (gradeOf(r) === 'repelido') held++;
+      return ++i >= tries ? held / tries : null;
+    },
+  };
+}
+
+export function holdOdds(s: GameState, strength: number, tries = 10): number {
+  const run = holdRun(s, strength, tries);
+  let out = run.next();
+  while (out === null) out = run.next();
+  return out;
 }

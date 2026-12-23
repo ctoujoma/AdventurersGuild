@@ -70,3 +70,11 @@ recibidor-alto:
   pasarela:
     titulo: "Walkway and balcony"
     texto: "Inside it stays open to the roof, with a walkway from the stairs to the balcony, which looks over the yard above the door. Soon, archers will stand there during raids."
+fluidez:
+  nombre: "The game runs lighter"
+  menus:
+    titulo: "Big taverns, shorter waits"
+    texto: "With many heroes, opening the board or the guild on a phone could take several seconds. Now they open much sooner, and so does the map."
+  carga:
+    titulo: "A mug while it loads"
+    texto: "When you open the game the screen no longer stays black: you see the mug while the tavern gets ready, which now takes less time."

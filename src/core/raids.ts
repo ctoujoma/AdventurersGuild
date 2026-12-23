@@ -41,6 +41,7 @@ import {
   banditCount,
   gradeOf,
   holdOdds,
+  holdRun,
   likelyStrength,
   raidLog,
   raidSeed,
@@ -79,6 +80,9 @@ const defendersOf = (s: GameState) => s.heroes.filter((h) => h.status === 'ok');
 
 /** De cada diez asaltos como el que vendría esta noche, cuántos se pararían en seco. */
 export const defense = (s: GameState) => holdOdds(s, likelyStrength(s, notoriety(s)));
+
+/** Lo mismo que `defense`, de asalto en asalto (para la interfaz: `ui/useDefense.ts`). */
+export const defenseRun = (s: GameState) => holdRun(s, likelyStrength(s, notoriety(s)));
 
 /** Chivatazo: más fácil con un explorador en casa o con la sala de mapas. */
 function tipoff(s: GameState, rng: Rng, events: DawnEvent[], firstTry: boolean): void {
