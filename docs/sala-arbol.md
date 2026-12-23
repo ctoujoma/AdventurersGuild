@@ -48,4 +48,29 @@ la cara del héroe y al tocarla vuelve a su ficha, a «Habilidades», con esa ra
 Los vistos por clase, en `ArbolState` (los guarda 4d-1); la cola y los puestos, en un campo mío
 aparte.
 
-Siguiente: con las respuestas, el encargo de arte (paso 3).
+## Respuestas del usuario (23 dic)
+
+1. **Nombre: El Roble** (The Old Oak). Idea suya: una extensión a la derecha de la escena, detrás
+   del segundo edificio (el anexo): un roble grande y antiguo que atraviesa un edificio grande y
+   roto; se paga para arreglarlo. Mandará imágenes de referencia.
+2. **Estilo:** ninguno del todo. Que el roble atraviese la sala o que la sala esté hecha alrededor
+   del roble, y dentro algo de **ritual y aprendizaje** (como la de los maestros, pero sin ser un
+   aula).
+3. **Tamaño:** única, de 2 o 3 huecos (por decidir), fija. Al mejorarla **crece hacia arriba**, y
+   cada planta abre más hondo el árbol: los umbrales de nivel del árbol se combinan con el nivel de
+   la sala.
+4. **Desde cuándo:** tras la deuda, con hierro (2 y 3 con plata y oro). Siempre en el mismo sitio,
+   no se mueve. Duda: ¿pide el anexo o se llega sin él?
+5. **Quién:** el **cronista** y un héroe que ayuda **muy poco** (no es especialista). Al arreglarla,
+   aviso como los del tutorial («hace falta un cronista») y una carta con un encargo de historia,
+   «Rescatar al cronista».
+6. **Una sola investigación a la vez**, con cola.
+7. **Costes:** como la tabla, pero vigilar el reparto por niveles: los árboles serán extensos (lo
+   quiere así).
+8. Ver 3.
+9. Sin responder (escritorio).
+10. **A**, pero no lo tenía claro: explicarlo mejor.
+11. Vale. 12. Vale. 13. **A** (solo mirar). 14. **A** (maestrías a mitad de precio).
+
+Siguiente: segunda vuelta (sitio y acceso, plantas y umbrales, cronista, ritmo con una sola a la
+vez) con las imágenes de referencia; después, el encargo de arte (paso 3).
