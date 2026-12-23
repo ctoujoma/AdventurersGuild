@@ -1,4 +1,12 @@
-# Maqueta: el panel «Habilidades» (tres propuestas)
+# Maqueta: el panel «Habilidades» (tres propuestas) y lo elegido
+
+**Decidido por el usuario (23 dic):** la **B** para la ficha del héroe (elegir qué lleva) y la **A**
+para la sala (investigar). La ficha lleva un botón «Ver el árbol» que abre la sala en la clase y la
+rama del héroe; allí, «atrás» vuelve al mismo héroe, en la ranura donde estaba.
+
+`elegida.html` es la maqueta de las dos pantallas, conectadas (https://claude.ai/artifact/9Sq2ZAPPSBPvfomh9dzZ1n).
+Para el agente principal: la ficha (`verB` y `fila` en `motor.js`). Para el de la sala: `sala.js`, con
+sus reglas de `docs/sala-arbol.md` (rama `claude/stoic-noether-u9qqil`), que siguen por aprobar.
 
 Respuesta al encargo `docs/encargos/diseno-habilidades/` (rama `claude/gifted-mayer-eempkm`). Es una
 maqueta para decidir: no toca el código del juego.

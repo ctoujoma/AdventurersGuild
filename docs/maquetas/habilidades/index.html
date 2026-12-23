@@ -26,7 +26,7 @@
 .hud img, .nav img { width: 100%; height: 100%; }
 .t-m .hud, .t-m .nav { background: #262b44; }
 .t-m :is(.hud, .nav) img { mix-blend-mode: lighten; }
-.medio { position: relative; min-height: 0; }
+.medio { overflow: hidden; position: relative; min-height: 0; }
 .esc { width: 1280px; height: 760px; }
 .fondo { position: absolute; inset: 0; width: 100%; height: 100%; }
 .win { min-width: 0; background: var(--velo); display: flex; flex-direction: column; min-height: 0; }
@@ -285,6 +285,70 @@ h5 em { font: 400 14px/1 'Alegreya Sans', sans-serif; color: var(--suave); }
 .campa .nom { background: none; }
 .c-n { top: auto; }
 .esc .hitos .h0 { width: 88px; }
+
+.marco .b-arb { display: flex; align-items: center; gap: 6px; padding: 4px 8px; font-size: 14px; flex: none; }
+.marco .b-atras { display: flex; align-items: center; gap: 6px; padding: 0 6px 0 8px; flex: none; }
+.marco .cab .b-atras img { width: 30px; height: 36px; }
+
+/* La sala de habilidades: el árbol para investigar. */
+.icab { flex: none; }
+.marco .cab .icab { display: grid; }
+.coste { display: flex; flex-wrap: wrap; gap: 4px 12px; font: 400 15px/1 Cifras, 'Pixelify Sans', monospace; align-items: center; }
+.coste span { display: flex; align-items: center; gap: 5px; }
+.bolsa { gap: 9px; flex-wrap: nowrap; }
+.t-c .corto { color: #ff8a8a; }
+.t-m .corto { color: #a22633; }
+.w-S .cab div { min-width: 78px; }
+.puestos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 8px; flex: none; }
+.pu, .marco button.pu { position: relative; display: grid; justify-items: center; align-content: start; gap: 3px; min-height: 88px; padding: 5px 3px 9px; background: var(--alto); text-align: center; font-size: 13px; line-height: 1.05; }
+.pu small { font-size: 13px; color: var(--suave); }
+.pu .f { --z: 38px; }
+.pu .f .px { transform: scale(0.85); }
+.pu > .px, .num { margin: 10px 0 8px; }
+.pu > span:last-of-type { font-weight: 700; }
+.pu:is(.cerr, .libre) > span { font-weight: 400; color: var(--suave); }
+.pu:is(.cerr, .libre) { background: none; box-shadow: inset 0 0 0 1px var(--raya); }
+.num { font: 400 24px/1 Cifras, 'Pixelify Sans', monospace; }
+.marco .pu.on { box-shadow: inset 0 0 0 2px var(--letra); }
+.barra { height: 8px; background: var(--fondo); box-shadow: 0 0 0 1px var(--marco); width: 100%; }
+.barra i { display: block; height: 100%; background: #feae34; }
+.pu .barra { position: absolute; left: 4px; right: 4px; bottom: 3px; width: auto; height: 5px; }
+.det .barra { margin-top: 10px; }
+.espera { margin: 0; padding: 0 8px 8px; list-style: none; flex: none; }
+.espera li { display: flex; align-items: center; gap: 8px; background: var(--alto); padding: 4px; margin-bottom: 3px; }
+.espera li > span:nth-child(2) { flex: 1; }
+.espera small { display: block; color: var(--suave); font-size: 14px; }
+.espera .f { --z: 38px; }
+.espera .f .px { transform: scale(0.85); }
+.espera .b-x { --alto: var(--fondo); }
+.marco .espera .b-x:disabled { opacity: 0.35; }
+.clases { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 0 8px 8px; flex: none; }
+.marco .clases button { min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; font: 400 14px/1 Cifras, 'Pixelify Sans', monospace; color: var(--suave); box-shadow: inset 0 0 0 1px var(--raya); }
+.marco .clases .on { background: var(--marco); color: #fff; box-shadow: none; }
+.marco .tab.on .al { color: #fff; }
+.fw { position: relative; display: block; flex: none; }
+.e-oculto { --fr: var(--raya); --pl: var(--fondo); }
+.e-oculto .px { opacity: 0.55; }
+.e-curso { --fr: #feae34; }
+.prog { position: absolute; left: -3px; right: -3px; bottom: -4px; height: 9px; background: linear-gradient(90deg, #feae34 var(--p), var(--fondo) 0); box-shadow: 0 0 0 2px #181425; z-index: 1; }
+.turno { position: absolute; right: -8px; top: -6px; background: #feae34; color: #181425; font: 400 14px/1 Cifras, 'Pixelify Sans', monospace; padding: 2px 4px; box-shadow: 0 0 0 1px #181425; }
+.n .nom em { display: flex; justify-content: center; align-items: center; gap: 3px; font: 400 14px/1 Cifras, 'Pixelify Sans', monospace; padding-top: 2px; color: var(--letra); }
+.n .nom em.corto { color: #ff8a8a; }
+.t-m .n .nom em.corto { color: #a22633; }
+.s-oculto .nom { min-height: 0; padding: 0; }
+.sincara { width: 8px; height: 30px; }
+.marco .aqui .sincara { position: static; background: none; }
+.pagar { margin-top: 10px; padding: 8px 0 0; border-top: 1px solid var(--raya); }
+.pagar .coste { font-size: 17px; }
+.ayuda { margin-top: 8px !important; color: var(--suave); }
+.esc .w-S.w-S { width: 1066px; }
+.s-der { display: flex; flex-direction: column; min-height: 0; padding-top: 8px; }
+.esc .clases { padding-bottom: 0; }
+.dos { display: grid; grid-template-columns: 1fr 1fr; flex: 1; min-height: 0; }
+.copa { display: flex; flex-direction: column; min-height: 0; }
+.copa + .copa { border-left: 2px solid var(--raya); }
+.copa .tit { display: flex; gap: 10px; justify-content: center; align-items: center; padding: 10px; font: 400 18px/1 Cifras, 'Pixelify Sans', monospace; color: var(--titulo); }
+.copa .tit b { font-weight: 400; }
 
 * { box-sizing: border-box; }
 body { margin: 0; background: #262b44; color: #f7ecd0; font: 17px/1.45 'Alegreya Sans', sans-serif; overflow-x: clip; }
@@ -615,7 +679,7 @@ class Proto {
   }
   pon(o) {
     const h = HEROE[o.hero];
-    Object.assign(this, { p: 'A', vista: 'movil', tema: 'c', sel: null, ran: null, filtro: null, color: null, aviso: '', pant: 'panel', fresco: true }, o);
+    Object.assign(this, { p: 'A', vista: 'movil', tema: 'c', sel: null, ran: null, filtro: null, color: null, aviso: '', sala: null, pant: 'panel', fresco: true }, o);
     this.h = { ...h, inv: new Set(h.inv), ran: { ...h.ran } };
     this.mira = o.mira || h.rama || Object.keys(ARBOL[h.arbol].ramas)[0];
     if (this.p === 'B') this.ran = o.ran || 'e1';
@@ -683,6 +747,7 @@ class Proto {
       else if (this.p === 'B') { this.ran = v; this.sel = null; this.color = null; this.fresco = true; }
       else { this.filtro = this.filtro === v ? null : v; this.sel = null; }
     }
+    if (a === 'sala') return this.sala(v);
     if (a === 'color') this.color = this.color === v ? null : v;
     if (a === 'panel') { this.pant = v; this.sel = null; this.fresco = true; }
     this.pinta();
@@ -699,7 +764,7 @@ class Proto {
   /* ---- Piezas comunes ---- */
   cabeza(t) {
     const h = this.h;
-    return `<header class="cab"><img src="{{${h.cara}}}" alt=""><div><h3>${t || h.n}</h3><p>${h.clase} · nivel ${h.lv}</p></div><button class="b-x" data-a="panel" data-v="ficha" aria-label="Cerrar">${svg('equis', 'currentColor', 2, false)}</button></header>`;
+    return `<header class="cab"><img src="{{${h.cara}}}" alt=""><div><h3>${t || h.n}</h3><p>${h.clase} · nivel ${h.lv}</p></div>${this.sala && this.pant === 'panel' ? `<button class="b-liso b-arb" data-a="sala" data-v="">${svg('roble', '#b86f50', 2)}Ver el árbol</button>` : ''}<button class="b-x" data-a="panel" data-v="ficha" aria-label="Cerrar">${svg('equis', 'currentColor', 2, false)}</button></header>`;
   }
   ranuras(cls = '') {
     const h = this.h;
@@ -751,6 +816,7 @@ class Proto {
       bot = s.map((k) => { const y = h.ran[k] && this.busca(h.ran[k]); return `<button class="b-oro" data-a="pon" data-v="${k}:${id}">${s.length > 1 ? `En vez de ${y.n}` : 'Llevar'}</button>`; }).join('');
     } else if (e === 'lleva' && (r === 'e2' || r === 'a')) bot = `<button class="b-liso" data-a="quita" data-v="${r}">Quitar</button>`;
     else if (e === 'rama' && h.rama) bot = `<button class="b-liso" data-a="rama" data-v="${x.rama}">Cambiar a ${this.arbol.ramas[x.rama].n}</button>`;
+    if (this.sala && (e === 'inv' || e === 'secreto')) bot = `<button class="b-liso" data-a="sala" data-v="${id}">Ver en la sala</button>`;
     const mej = x.k !== 'M' && this.ramas.flatMap(([k, v]) => v.nodos.filter((n) => n.k === 'M' && n.de === id).map((n) => ({ ...n, rama: k }))).find((n) => n.rama === h.rama);
     return `<section class="det" aria-live="polite"><div class="d-c">${ficha(x, e)}<div><h4>${e === 'secreto' ? 'Habilidad secreta' : x.largo || x.n}</h4><p class="tipo">${x.c !== 'gris' ? `<i class="cuad" style="background:${hex(x.c)}"></i>${TIPO[x.k]} · ${COLOR[x.c][1].toLowerCase()}, ${COLOR[x.c][2]}` : x.k === 'S' ? ESTADO[e] : TIPO[x.k]}</p></div><button class="b-x" data-a="cierra" aria-label="Cerrar el detalle">${svg('equis', 'currentColor', 1.5, false)}</button></div>
       <p class="tx">${x.tx}</p>
@@ -761,15 +827,17 @@ class Proto {
 
   /* ---- A: el árbol, que crece hacia arriba ---- */
   pisos(ns) { const m = new Map(); for (const x of ns) m.set(x.lv, [...(m.get(x.lv) || []), x]); return [...m]; }
-  verA() {
-    const h = this.h, k = this.mira, ns = this.arbol.ramas[k].nodos.map((x) => ({ ...x, rama: k }));
+  letrero() { const h = this.h; return `<img src="{{${h.cara}}}" alt="">${h.n} · nivel ${h.lv}`; }
+  viva(lv, xs) { return lv <= 15 ? this.h.lv >= lv : xs.some((x) => this.h.inv.has(x.id)); }
+  tronco(k) {
+    const h = this.h, ns = this.arbol.ramas[k].nodos.map((x) => ({ ...x, rama: k }));
     const pisos = this.pisos(ns);
     const trozos = (a, n) => { const o = []; for (let i = 0; i < a.length; i += n) o.push(a.slice(i, i + n)); return o; };
     let puesto = false;
     const out = [`<div class="piso raiz viva"><div class="fila"><div class="iz">${this.nodo(this.arbol.raiz[0])}</div><div class="ce">${this.nodo(this.arbol.raiz[1])}</div><div class="de">${this.nodo(this.arbol.raiz[2])}</div><i class="rm" style="left:28.5%;right:28.5%"></i></div><div class="cepa"></div></div>`];
-    const heroe = () => { puesto = true; return `<div class="aqui"><i class="tr t-v"></i><i class="tr t-a"></i><span><img src="{{${h.cara}}}" alt="">${h.n} · nivel ${h.lv}</span></div>`; };
+    const heroe = () => { puesto = true; return `<div class="aqui"><i class="tr t-v"></i><i class="tr t-a"></i><span>${this.letrero()}</span></div>`; };
     for (const [lv, xs] of pisos) {
-      const viva = lv <= 15 ? h.lv >= lv : xs.some((x) => h.inv.has(x.id));
+      const viva = this.viva(lv, xs);
       if (!puesto && (lv > 15 || h.lv < lv)) out.push(heroe());
       const es = trozos(xs.filter((x) => x.k === 'E'), 2), rs = trozos(xs.filter((x) => x.k === 'R'), 2), cs = trozos(xs.filter((x) => 'MASX'.includes(x.k)), 1);
       const n = Math.max(es.length, rs.length, cs.length), filas = [], placa = `<div class="placa"><span>${nivel(lv)}</span></div>`;
@@ -780,7 +848,11 @@ class Proto {
       out.push(`<div class="piso ${viva ? 'viva' : ''}">${cs.length ? placa : ''}${filas.join('')}</div>`);
     }
     if (!puesto) out.push(heroe());
-    return `${this.pestanas()}<div class="scroll arb ${h.rama && h.rama !== k ? 'otra' : ''}" data-s="arb"><div class="ley"><span>Especiales</span><span>Reacciones</span></div>${out.reverse().join('')}</div>`;
+    return out.reverse().join('');
+  }
+  verA() {
+    const h = this.h, k = this.mira;
+    return `${this.pestanas()}<div class="scroll arb ${h.rama && h.rama !== k ? 'otra' : ''}" data-s="arb"><div class="ley"><span>Especiales</span><span>Reacciones</span></div>${this.tronco(k)}</div>`;
   }
 
   /* ---- B: el petate, primero la ranura ---- */
@@ -839,7 +911,7 @@ class Proto {
       const cuerpo = p === 'A' ? this.verA() : p === 'B' ? this.verB() : this.verC();
       const lado = p === 'A' && esc && this.sel ? `<div class="win lado">${this.detalle()}</div>` : '';
       const pie = p !== 'B' && !esc ? this.detalle() : '';
-      dentro = `${lado}<div class="win w-${p} ${pie ? 'conpie' : ''}">${this.cabeza(`Habilidades de ${this.h.n}`)}${p === 'A' || (p === 'C' && !esc) ? this.ranuras() : ''}${cuerpo}${pie}</div>`;
+      dentro = `${lado}<div class="win w-${p} ${pie ? 'conpie' : ''}">${this.cabeza(this.sala ? this.h.n : `Habilidades de ${this.h.n}`)}${p === 'A' || (p === 'C' && !esc) ? this.ranuras() : ''}${cuerpo}${pie}</div>`;
     }
     const av = this.aviso ? `<div class="aviso" role="status">${this.aviso}</div>` : '';
     const html = esc

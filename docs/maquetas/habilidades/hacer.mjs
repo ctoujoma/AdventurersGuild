@@ -21,8 +21,17 @@ const img = {};
 for (const f of readdirSync(aqui + 'recursos'))
   if (/\.(png|webp)$/.test(f))
     img[f.replace(/\.\w+$/, '')] = `data:image/${f.split('.').pop()};base64,${b64('recursos/' + f)}`;
-const js = ['iconos.js', 'datos.js', 'motor.js', 'pagina.js'].map(lee).join('\n');
-const html = lee('pagina.html')
-  .replace('{{css}}', () => letras + '\n' + lee('estilo.css'))
-  .replace('{{js}}', () => `{\nconst IMG = ${JSON.stringify(img)};\n${js}\n}`);
-writeFileSync(aqui + 'index.html', html);
+const junta = (molde, partes, sale) =>
+  writeFileSync(
+    aqui + sale,
+    lee(molde)
+      .replace('{{css}}', () => letras + '\n' + lee('estilo.css'))
+      .replace(
+        '{{js}}',
+        () => `{\nconst IMG = ${JSON.stringify(img)};\n${partes.map(lee).join('\n')}\n}`,
+      ),
+  );
+const base = ['iconos.js', 'datos.js', 'motor.js'];
+// Las tres propuestas, y la elegida: la B en la ficha y la A en la sala.
+junta('pagina.html', [...base, 'pagina.js'], 'index.html');
+junta('elegida-pagina.html', [...base, 'sala.js', 'elegida-pagina.js'], 'elegida.html');

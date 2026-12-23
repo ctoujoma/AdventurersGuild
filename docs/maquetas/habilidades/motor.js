@@ -38,7 +38,7 @@ class Proto {
   }
   pon(o) {
     const h = HEROE[o.hero];
-    Object.assign(this, { p: 'A', vista: 'movil', tema: 'c', sel: null, ran: null, filtro: null, color: null, aviso: '', pant: 'panel', fresco: true }, o);
+    Object.assign(this, { p: 'A', vista: 'movil', tema: 'c', sel: null, ran: null, filtro: null, color: null, aviso: '', sala: null, pant: 'panel', fresco: true }, o);
     this.h = { ...h, inv: new Set(h.inv), ran: { ...h.ran } };
     this.mira = o.mira || h.rama || Object.keys(ARBOL[h.arbol].ramas)[0];
     if (this.p === 'B') this.ran = o.ran || 'e1';
@@ -106,6 +106,7 @@ class Proto {
       else if (this.p === 'B') { this.ran = v; this.sel = null; this.color = null; this.fresco = true; }
       else { this.filtro = this.filtro === v ? null : v; this.sel = null; }
     }
+    if (a === 'sala') return this.sala(v);
     if (a === 'color') this.color = this.color === v ? null : v;
     if (a === 'panel') { this.pant = v; this.sel = null; this.fresco = true; }
     this.pinta();
@@ -122,7 +123,7 @@ class Proto {
   /* ---- Piezas comunes ---- */
   cabeza(t) {
     const h = this.h;
-    return `<header class="cab"><img src="{{${h.cara}}}" alt=""><div><h3>${t || h.n}</h3><p>${h.clase} · nivel ${h.lv}</p></div><button class="b-x" data-a="panel" data-v="ficha" aria-label="Cerrar">${svg('equis', 'currentColor', 2, false)}</button></header>`;
+    return `<header class="cab"><img src="{{${h.cara}}}" alt=""><div><h3>${t || h.n}</h3><p>${h.clase} · nivel ${h.lv}</p></div>${this.sala && this.pant === 'panel' ? `<button class="b-liso b-arb" data-a="sala" data-v="">${svg('roble', '#b86f50', 2)}Ver el árbol</button>` : ''}<button class="b-x" data-a="panel" data-v="ficha" aria-label="Cerrar">${svg('equis', 'currentColor', 2, false)}</button></header>`;
   }
   ranuras(cls = '') {
     const h = this.h;
@@ -174,6 +175,7 @@ class Proto {
       bot = s.map((k) => { const y = h.ran[k] && this.busca(h.ran[k]); return `<button class="b-oro" data-a="pon" data-v="${k}:${id}">${s.length > 1 ? `En vez de ${y.n}` : 'Llevar'}</button>`; }).join('');
     } else if (e === 'lleva' && (r === 'e2' || r === 'a')) bot = `<button class="b-liso" data-a="quita" data-v="${r}">Quitar</button>`;
     else if (e === 'rama' && h.rama) bot = `<button class="b-liso" data-a="rama" data-v="${x.rama}">Cambiar a ${this.arbol.ramas[x.rama].n}</button>`;
+    if (this.sala && (e === 'inv' || e === 'secreto')) bot = `<button class="b-liso" data-a="sala" data-v="${id}">Ver en la sala</button>`;
     const mej = x.k !== 'M' && this.ramas.flatMap(([k, v]) => v.nodos.filter((n) => n.k === 'M' && n.de === id).map((n) => ({ ...n, rama: k }))).find((n) => n.rama === h.rama);
     return `<section class="det" aria-live="polite"><div class="d-c">${ficha(x, e)}<div><h4>${e === 'secreto' ? 'Habilidad secreta' : x.largo || x.n}</h4><p class="tipo">${x.c !== 'gris' ? `<i class="cuad" style="background:${hex(x.c)}"></i>${TIPO[x.k]} · ${COLOR[x.c][1].toLowerCase()}, ${COLOR[x.c][2]}` : x.k === 'S' ? ESTADO[e] : TIPO[x.k]}</p></div><button class="b-x" data-a="cierra" aria-label="Cerrar el detalle">${svg('equis', 'currentColor', 1.5, false)}</button></div>
       <p class="tx">${x.tx}</p>
@@ -184,15 +186,17 @@ class Proto {
 
   /* ---- A: el árbol, que crece hacia arriba ---- */
   pisos(ns) { const m = new Map(); for (const x of ns) m.set(x.lv, [...(m.get(x.lv) || []), x]); return [...m]; }
-  verA() {
-    const h = this.h, k = this.mira, ns = this.arbol.ramas[k].nodos.map((x) => ({ ...x, rama: k }));
+  letrero() { const h = this.h; return `<img src="{{${h.cara}}}" alt="">${h.n} · nivel ${h.lv}`; }
+  viva(lv, xs) { return lv <= 15 ? this.h.lv >= lv : xs.some((x) => this.h.inv.has(x.id)); }
+  tronco(k) {
+    const h = this.h, ns = this.arbol.ramas[k].nodos.map((x) => ({ ...x, rama: k }));
     const pisos = this.pisos(ns);
     const trozos = (a, n) => { const o = []; for (let i = 0; i < a.length; i += n) o.push(a.slice(i, i + n)); return o; };
     let puesto = false;
     const out = [`<div class="piso raiz viva"><div class="fila"><div class="iz">${this.nodo(this.arbol.raiz[0])}</div><div class="ce">${this.nodo(this.arbol.raiz[1])}</div><div class="de">${this.nodo(this.arbol.raiz[2])}</div><i class="rm" style="left:28.5%;right:28.5%"></i></div><div class="cepa"></div></div>`];
-    const heroe = () => { puesto = true; return `<div class="aqui"><i class="tr t-v"></i><i class="tr t-a"></i><span><img src="{{${h.cara}}}" alt="">${h.n} · nivel ${h.lv}</span></div>`; };
+    const heroe = () => { puesto = true; return `<div class="aqui"><i class="tr t-v"></i><i class="tr t-a"></i><span>${this.letrero()}</span></div>`; };
     for (const [lv, xs] of pisos) {
-      const viva = lv <= 15 ? h.lv >= lv : xs.some((x) => h.inv.has(x.id));
+      const viva = this.viva(lv, xs);
       if (!puesto && (lv > 15 || h.lv < lv)) out.push(heroe());
       const es = trozos(xs.filter((x) => x.k === 'E'), 2), rs = trozos(xs.filter((x) => x.k === 'R'), 2), cs = trozos(xs.filter((x) => 'MASX'.includes(x.k)), 1);
       const n = Math.max(es.length, rs.length, cs.length), filas = [], placa = `<div class="placa"><span>${nivel(lv)}</span></div>`;
@@ -203,7 +207,11 @@ class Proto {
       out.push(`<div class="piso ${viva ? 'viva' : ''}">${cs.length ? placa : ''}${filas.join('')}</div>`);
     }
     if (!puesto) out.push(heroe());
-    return `${this.pestanas()}<div class="scroll arb ${h.rama && h.rama !== k ? 'otra' : ''}" data-s="arb"><div class="ley"><span>Especiales</span><span>Reacciones</span></div>${out.reverse().join('')}</div>`;
+    return out.reverse().join('');
+  }
+  verA() {
+    const h = this.h, k = this.mira;
+    return `${this.pestanas()}<div class="scroll arb ${h.rama && h.rama !== k ? 'otra' : ''}" data-s="arb"><div class="ley"><span>Especiales</span><span>Reacciones</span></div>${this.tronco(k)}</div>`;
   }
 
   /* ---- B: el petate, primero la ranura ---- */
@@ -262,7 +270,7 @@ class Proto {
       const cuerpo = p === 'A' ? this.verA() : p === 'B' ? this.verB() : this.verC();
       const lado = p === 'A' && esc && this.sel ? `<div class="win lado">${this.detalle()}</div>` : '';
       const pie = p !== 'B' && !esc ? this.detalle() : '';
-      dentro = `${lado}<div class="win w-${p} ${pie ? 'conpie' : ''}">${this.cabeza(`Habilidades de ${this.h.n}`)}${p === 'A' || (p === 'C' && !esc) ? this.ranuras() : ''}${cuerpo}${pie}</div>`;
+      dentro = `${lado}<div class="win w-${p} ${pie ? 'conpie' : ''}">${this.cabeza(this.sala ? this.h.n : `Habilidades de ${this.h.n}`)}${p === 'A' || (p === 'C' && !esc) ? this.ranuras() : ''}${cuerpo}${pie}</div>`;
     }
     const av = this.aviso ? `<div class="aviso" role="status">${this.aviso}</div>` : '';
     const html = esc
