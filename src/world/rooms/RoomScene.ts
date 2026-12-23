@@ -51,6 +51,8 @@ import { INCIDENTS } from '../../data/incidents';
 import { TINTS, type GardenEdgeId, type RoofId, type TintId } from '../../data/custom';
 import { paintOver, stripeOf } from './pintura';
 import { Camera, MAX_ZOOM, ZOOM_TIME, crispBelow, crispNear, stepZoom } from '../camera';
+import { frameGate } from '../../platform/frames';
+import { dropFondo } from './fondo';
 import { memo, memoOf } from './memo';
 import { GROUND } from '../geometry';
 import { Particles, WEARY_OUT, type Particle, type PKind } from '../particles';
@@ -1875,7 +1877,12 @@ export class RoomScene {
 
   start(): void {
     if (this.raf) return;
+    const due = frameGate();
     const loop = (now: number) => {
+      if (!due(now)) {
+        this.raf = requestAnimationFrame(loop);
+        return;
+      }
       const dt = Math.max(0, Math.min(0.05, (now - (this.last || now)) / 1000));
       this.last = now;
       this.stepZoomAnim(now);
@@ -5838,6 +5845,7 @@ export class RoomScene {
         st.mood.visible = this.moodLight;
       }
       this.sky.draw(this.skyCtx, view.px, view.vw, view.vh, t, dl, nl, hz);
+      dropFondo();
       this.skyTex.needsUpdate = true;
     }
 

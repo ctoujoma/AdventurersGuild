@@ -19,10 +19,11 @@ export const seenIn = (level: number, explored: readonly string[]) => [
 ];
 
 /**
- * Dibuja el mapa antes de que se abra, un rato en cada fotograma (`ms`): de golpe, la primera vez
- * congelaba el móvil un par de segundos. Si se abre antes de acabar, el panel hace lo que falte.
+ * Dibuja el mapa antes de que se abra, un rato en cada fotograma (`ms`), y avisa al acabar: de
+ * golpe, la primera vez congelaba el móvil un par de segundos. Si se abre antes de acabar, el panel
+ * hace lo que falte.
  */
-export function useMapAhead(game: GameState, ms: number): void {
+export function useMapAhead(game: GameState, ms: number, onDone: () => void): void {
   const level = game.fac.mapas;
   const explored = game.explored ?? [];
   useEffect(() => {
@@ -34,7 +35,8 @@ export function useMapAhead(game: GameState, ms: number): void {
       // Después de pintar, para no retrasar el fotograma.
       frame = requestAnimationFrame(() => {
         wait = window.setTimeout(() => {
-          if (!prepareMap(known, style, ms)) next();
+          if (prepareMap(known, style, ms)) onDone();
+          else next();
         });
       });
     };

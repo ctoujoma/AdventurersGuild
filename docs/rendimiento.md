@@ -16,19 +16,28 @@ Los probadores con 20 héroes o más esperaban más de 10 segundos en el móvil 
 - **Las luces**: cada píxel miraba todos los focos a la vista (unos 100). Ahora hay una rejilla y cada
   píxel mira solo los que le llegan (`world/rooms/lightGrid.ts`). La imagen es la misma.
 - **El mapa, la primera vez**: menos cuentas por píxel (`art/mapTerrain.ts`, `art/mapColor.ts`), con
-  el mismo dibujo, y se adelanta a ratos mientras salen el logo y el título (`ui/mapAhead.ts`,
-  `art/paced.ts`). Si se abre antes de acabar, se hace lo que falte. La niebla se guarda entre una
+  el mismo dibujo, y se prepara durante la carga (`ui/mapAhead.ts`, `art/paced.ts`). La niebla se guarda entre una
   vez y la siguiente.
 - **El arranque**: montar la escena tenía el móvil entre 12 y 16 segundos en negro. Ahora sale
   enseguida una pantalla de carga (en `index.html`; la quita `ui/loader.ts`), y pintar los búferes
   (`PixelBuffer.rect`) cuesta menos: unos 4 segundos menos hasta el logo.
+- **El fondo, como imagen**: el cielo, las nubes, los montes, el bosque y el lago, y los dos dibujos
+  del mapa, van ya pintados en `src/assets/fondo.webp` (906 KB, sin pérdida: sale idéntico). Era casi
+  la mitad del arranque. **Al cambiar su dibujo: `npm run fondo`** (un test avisa si no está al día).
+  Sin la hoja, se pinta como antes. Código: `world/rooms/fondo.ts`.
+- **La carga, con consejos** (`textos/*/carga.yaml`): cinco al azar que se turnan. Todo el trabajo va
+  ahí; el logo y el título ya no preparan nada.
+- **Límite de fotogramas** (`platform/frames.ts`, Ajustes › Rendimiento): 60 o 30 por segundo, en la
+  taberna y en las peleas. En una pantalla de 120 Hz se pintaba el doble.
 
 **Si se toca `estimate` o `canSend`, hay que tocar también `partyScorer`** (el test avisa).
 
 ## Lo que queda
 
-- **El arranque sigue siendo largo** (14 s con ×6): se pintan de golpe el cielo y los montes de fondo,
-  el terreno, la fachada y todas las salas. Se puede repartir o guardar ya pintado.
+- **El arranque**: de 15,8 a 11,8 s con ×6 y 34 héroes. Lo que queda es montar la taberna: salas,
+  terreno, fachada y gente. Repartirlo en trozos dejaría poner una barra que avance de verdad.
+- **Un logo de carga más entretenido** que la jarra quieta (idea del usuario, para más adelante; en
+  `index.html`, y animado solo con `transform` y `opacity`, o se para con el procesador ocupado).
 - En cada fotograma se sube a la gráfica la lámina de delante (chispas, humo, barras): un tercio de lo
   que gasta el procesador en la escena.
 - Con un panel abierto, la escena de detrás se sigue pintando a todo ritmo. Bajarla a la mitad daría

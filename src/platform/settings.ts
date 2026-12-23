@@ -27,6 +27,10 @@ export function paceLabel(p: number): string {
 export const UI_STYLES = ['cristal', 'madera'] as const;
 export type UiStyle = (typeof UI_STYLES)[number];
 
+/** Lo más que se puede elegir de fotogramas por segundo. */
+export const FPS = [60, 30] as const;
+export type Fps = (typeof FPS)[number];
+
 /** Ajustes del jugador: se guardan en este navegador, aparte de la partida. */
 export interface Settings {
   /** Estilo de la interfaz (por defecto, cristal: el que están probando los testers). */
@@ -51,6 +55,8 @@ export interface Settings {
   vibrate: boolean;
   /** Pocas luces en la escena (solo las más cercanas al centro), para móviles lentos. */
   fewLights: boolean;
+  /** Fotogramas por segundo como mucho: en las pantallas de 90 o 120 Hz, ir más allá solo gasta. */
+  fps: Fps;
   /**
    * Luz con ambiente: las salas con menos luz de fondo y los fuegos, faroles y velas más
    * fuertes (charcos de luz). Sin marcar, la luz de siempre.
@@ -111,6 +117,7 @@ export const DEFAULT_SETTINGS: Settings = {
   tips: true,
   vibrate: true,
   fewLights: false,
+  fps: 60,
   moodLight: true,
   moodLightV: MOOD_LIGHT_V,
   weather: 'normal',
@@ -142,6 +149,7 @@ export function parseSettings(raw: unknown): Settings {
     tips: r.tips !== false,
     vibrate: r.vibrate !== false,
     fewLights: r.fewLights === true,
+    fps: r.fps === 30 ? 30 : 60,
     moodLight: r.moodLight !== false || r.moodLightV !== MOOD_LIGHT_V,
     moodLightV: MOOD_LIGHT_V,
     weather: r.weather === 'clear' ? 'clear' : 'normal',

@@ -29,6 +29,7 @@ import {
 } from './mapTerrain';
 import { Paced, allAtOnce } from './paced';
 import { P } from './palette';
+import { PINTADO } from './pintado';
 import { PixelBuffer, bayer, type Color } from './pixel';
 
 /** Escoge de una rampa (de sombra a luz) con trama ordenada, para que las bandas no se vean. */
@@ -60,6 +61,8 @@ export const colorWork = new Paced(comarca());
 export const colorMap = (): PixelBuffer => colorWork.get();
 
 function* comarca(): Generator<void, PixelBuffer> {
+  const done = PINTADO.get('mapa-color');
+  if (done) return done;
   while (!terrainWork.step(0)) yield;
   return yield* colorSteps(terrain());
 }
