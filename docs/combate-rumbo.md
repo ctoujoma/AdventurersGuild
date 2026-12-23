@@ -355,9 +355,193 @@ Por tramos, un PR cada uno, todo tras Beta:
   marca a un enemigo (la carta parecía ir a un aliado). **Desgarro:** «sale de su línea» es el
   enemigo que sangra, no el guerrero. Idea del usuario para los árboles: especiales que empiezan
   la pelea ya cargados.
-- **4c, reacciones con color** (las 25 del pool) y su momento «parado».
+- **4b hecho (rama `claude/gifted-mayer-eempkm`):** los especiales de los héroes avisan (motor en uso,
+  con Beta; `Combat.avisoDe`): al pulsarlo (o la IA) empieza la recarga y se queda cargándolo lo de su
+  carta (`ATAQUES[id].aviso`, `AVISO` en `core/clases.ts`: 1,5 / 2,2 / 3 s de verdad), quieto y sin
+  golpes normales; aturdido, agarrado o caído, lo pierde (suceso `lost`); al acabar sale (`skill`, con
+  el efecto de siempre). Suceso `carga` (con `warn` en s de verdad y a quién va). La Andanada, sin
+  aviso (pregunta 5). El asalto, aún sin avisos (su pelea no los pide: `avisoDe` da 0). El visor
+  apunta las cargas en el guion (`Track.cargas`) y pinta la postura de carga, la firma y el icono de
+  la carta (y su `cargaFx`) hasta que empieza la acción, que pega cuando el motor lo suelta: en
+  directo el gesto ya sale entero. Los once nuevos, en el motor (`efectoDe` en `core/fight.ts`) con
+  las cifras aprobadas, sus textos (es y en) y solo en el Campo (grupo a mano, «Nuevos (solo
+  aquí)»; `NUEVOS`, `kitDe` los acepta de su clase). Pruebas: `core/avisos.test.ts`. Peleas de
+  referencia v2 grabadas de nuevo.
+  **Para R3b (calibrar), no olvidar:** con el aviso los héroes pegan menos (quietos mientras cargan):
+  contra los jefes, el punto en que se gana la mitad de las veces baja un 10–15 % (`npm run combate
+  -- --modo jefe`). Desgarro: «fuera de su línea» es de camino (ha salido y aún no ha llegado); los
+  de cuerpo a cuerpo que se quedan en el frente (R1) no cuentan. Los iconos de los botones de los
+  nuevos son prestados (`ATK_ICON`). La tarjeta del héroe no dice aún «cargando» (la recarga baja
+  desde que se pulsa).
+- **4c, reacciones con color** (las 25 del pool) y su momento «parado». Página para decidir:
+  `tools/r3-4c.html` (https://claude.ai/artifact/RqWfiXrFKPBmRzErjw51DT): diez preguntas (colores de
+  los enemigos, qué pasa siempre al parar, quién puede, pulsar en falso, usos sin aviso, ataques que
+  paran, dónde salen, el «¡Parado!», la IA y los enemigos que cortan avisos), el botón y las 25 cartas.
+  **Respuestas (21 dic):** «vale» a todo salvo la 4 (pulsar en falso): se prueba como se propuso
+  (se gasta y recarga) y el usuario dice cómo sienta; pero el botón sin aviso no se ve «apagado»
+  (raro si se puede pulsar): se ve normal y se enciende y late con el aviso de su color. Notas:
+  - Con el árbol (4d): iconos en el recuadro de cada reacción (p. ej. si responde por sí mismo o
+    por el grupo).
+  - Zancadilla salta a la segunda línea (ya decidido con la Puñalada). Arremeter: solo a los que
+    alcanza (primera línea); aprobado al empezar 4c.
+  - Para 4d (marcar blancos): en el móvil, arrastrar del héroe al enemigo con una flecha que sigue
+    al dedo y se marca al soltar. Propuesta en la página de 4d, con maqueta.
+
+  **4c hecho (21 dic, en el PR del motor 4b):**
+  - Motor v2 (solo Beta): familias por color (`ColorR3` en `movimientos.ts`), `RESPUESTAS` con
+    color y quién (`el`/`grupo`/`contra`) y las cifras en `RESPUESTA` (`clases.ts`). Al parar:
+    el enemigo no suelta, vuelve a recargar y tambalea 0,5 s; fuera el aturdido de 1,5 s y la
+    contra ×1,8. Pulsar en falso: evento `fallo`, se gasta y recarga entera («¡Fallo!» gris).
+    Sin aviso solo actúan las verdes (limpian el verde del grupo). Puñalada para amarillo; Bola
+    rompe la barrera. La IA nunca pulsa en falso.
+  - Fuera: levantar caídos (pasa a los árboles), la condición «caído» de las tácticas, `evade`.
+  - Visor: «¡Parado!» con el efecto de la galería en el color de la reacción, pausa 0,12 s,
+    temblor y sonido `parry`. Botón: se ve normal y late con el aviso de su color.
+  - Las 10 nuevas solo en el Campo (`NUEVAS`/`nuevasDe`), con iconos prestados hasta los árboles.
+    La Zancadilla no se anima saltando (solo el efecto).
+  - El crítico de la ficha ya solo cuenta en Esquivar y Paso atrás.
+  - Balance (`npm run combate -- --rapido --modo jefe`): con IA casi igual (±1 s de mediana); el
+    jugador que «sabe» pierde bastante (p. ej. dragona G+C+M 34→30 s, ahogado G+C+M 29→22 s) por
+    quitar el aturdido y la contra. A calibrar en R3b.
 - **4d, la ficha:** ramas y subclase, Auto con el abanico, telegrafía del asalto, marcar blancos
-  (y el «tapado»).
+  (y el «tapado»). Página para decidir: `tools/r3-4d.html`
+  (https://claude.ai/artifact/41Sf5vKN1P6YTxHx5xKn6Q; la escena de la maqueta, `escena.webp`, no
+  está en el repo): 20 puntos, en seis bloques. (1) El árbol en la ficha, con maqueta: cómo se abre
+  hasta la sala, rama al 3, dónde se ve, segundo especial al 15, mejoras, los dos huecos (propuesta
+  Danza de hojas y Muro de llamas), Levantar en el Sanador al 15, especiales cargados (Trampa y
+  Barrera), Escudazo o Embestida y los héroes de ahora. (2) Iconos de quién en el recuadro.
+  (3) Auto con el abanico (50 % + Destreza hasta +20 + Alerta +15, tope 85 %) y su efecto en el
+  balance. (4) La flecha al arrastrar, la marca, un color por héroe y el tapado. (5) El asalto avisa
+  como la pelea. (6) Orden en cuatro PR.
+  **Respuestas (21 dic):** «vale» a casi todo. Cambios y notas:
+  - **Sin parche hasta la sala:** hasta que exista la sala del árbol, cada héroe lleva solo el nodo
+    inicial de su clase (pasiva, especial y reacción de salida). Nada se abre por nivel mientras tanto.
+  - **Rama:** sin marcar; el usuario propone elegirla al nivel 5 (muchos héroes se contratan al 3 o
+    al 4). Dudas: a qué niveles pasa cada cosa y cómo se elige cada habilidad.
+  - **Dónde:** vale, provisional; le preocupa llenar la ficha: ¿panel aparte, con su ventana, para
+    elegir qué llevar del árbol?
+  - **Más variedad:** pregunta si hacer ramas con más habilidades, cómo quedaría y si el sistema
+    está preparado.
+  - **Escudazo:** vale, pero ¿qué pasa sin escudo? Queda raro.
+  - **Especiales cargados:** vale; un recurso más para dar variedad a los especiales.
+  - **Iconos:** vale; dicen también cómo se elige el blanco de la reacción.
+  - **Auto:** vale. **Hacia el final de R3, revisar con el usuario si satisface cómo responde Auto**
+    (ajustar tras probar).
+  - **La marca:** no se queda (todo se llenaría de marcas). Se ve el blanco de un héroe al
+    elegirlo. Se mantiene la cámara lenta al elegir un héroe en las peleas sin conexión.
+  - **Asalto:** vale; además, **separar a los enemigos** entre ellos (salen apilados y no se ve
+    cuántos hay ni qué hace cada uno).
+  - **Orden:** vale; pregunta cuándo viene la sala de las ramas.
+  - **Segunda vuelta** (dudas de arriba): `tools/r3-4d2.html`
+    (https://claude.ai/artifact/5bEq5EpE4zrXqTPqgrMh7v). Cinco puntos: niveles (1 inicial, 5 rama y
+    sus dos primeros, 8, 10 mejora, 12, 15 segunda ranura y su nodo), panel «Habilidades» aparte,
+    ramas más grandes (primero el sistema: árbol como datos y catálogo común; meta 4+4 por rama),
+    Embestida que no pide escudo (con escudo aturde más) y la sala justo después del árbol (4d-2).
+    **Respuestas (21 dic): vale a los cinco.** La sala la hace otro agente: encargo en
+    [`encargos/sala-arbol.md`](encargos/sala-arbol.md) (reparto: el principal hace 4d-1, el árbol
+    como datos, el catálogo común, el nodo inicial y el panel «Habilidades»; el otro, la sala, la
+    cola de investigación y llenar lo investigado).
+  - **Desbloquear por otras vías (21 dic, decidido):** los **pergaminos son como planos**: cada uno es
+    de una habilidad concreta de una clase concreta; quita el «?» de ese nodo y permite
+    investigarlo. **Siempre se investiga** en la sala (de momento, también lo que dé una historia o
+    un encargo, que lo que da es un pergamino). Todo es para la clase. Pergaminos de expediciones y
+    de recompensas de encargos o historias. En 4d-1, cada nodo lleva una **lista de requisitos** en
+    sus datos (nivel, investigado, descubierto por pergamino con su id) y la partida guarda qué
+    pergaminos se han encontrado y de dónde: una fuente nueva será un dato, sin tocar el árbol
+    ni el panel, que dice qué falta («falta un pergamino»).
+- **4d-1 hecho (21 dic):** el árbol como datos (`core/arboles.ts`: nodos con requisitos, ramas,
+  `puede`/`falta`/`visible`, `ArbolState` en la partida, `LIBRE` para el Campo); el catálogo común
+  (cada especial, piezas en `ATAQUES`); `kitDe` por rama, nivel e investigado (sin sala, solo el
+  nodo inicial: guerrero Golpe brutal, explorador Disparo apuntado); los héroes de antes guardan la
+  rama por lo que llevaban (`migraKit`). Motor: segunda ranura (botón 2 en la carta, `r: 2`,
+  `cola 'ataque2'`), mejoras (+25 % y −1 s), Embestida (1 s; con escudo 1,5 s), Trampa y Barrera
+  cargadas, y los nuevos Danza de hojas, Levantar y Muro de llamas (con gesto en el visor). Interfaz:
+  la línea de la ficha y su botón, el panel «Habilidades» (ranuras, árbol, cambiar rama, al 15
+  pregunta cuál cambia; bloqueado si está fuera), iconos de quién (él, grupo, contra) en las
+  reacciones, y el truco «Investigar todo el árbol» (Ajustes, modo prueba).
+  - **Queda (no perder):** la sala (4d-2, otro agente); los nodos del 15 siguen «próximamente»
+    salvo Levantar; los gestos de Danza y Levantar son míos (provisionales hasta el agente de arte);
+    los iconos de los nuevos (`ATK_ICON`/`RESP_ICON`) reusan otros; peleas de referencia sin
+    cambios (los montajes guardan las unidades); medir balance con el nodo inicial nuevo antes de
+    cerrar R3. Luego: Auto, la flecha y el asalto.
+- **Revisión del usuario (21 dic), 4d-1 sin PR hasta rehacerlo:**
+  - **No gusta cómo se ve** el panel, y el agente no pidió indicación creativa para su aspecto.
+    Encargo para una IA de diseño, con capturas y lo que debe caber:
+    [`encargos/diseno-habilidades/`](encargos/diseno-habilidades/README.md).
+  - **Una rama es una colección de opciones, no un pack:** más de 2 especiales y más de 1 reacción
+    por rama (ya era la meta de 4+4; hoy hay 2+2).
+  - **Maestría de arma** (*proficiency*; nota del usuario a la forma del árbol, que se había perdido):
+    en cada árbol, las de las armas con sentido para la clase; el héroe lleva **una activa**.
+    Reservar ya su ranura en el panel y en los datos (`Pieza`).
+  - **El árbol, más largo:** con todos al 15 (el máximo) el juego se haría repetitivo.
+  - **Fallo:** en móvil, el panel queda bajo la barra de arriba (no se ve cerrar).
+  - **Abierto, para el usuario** (después de las propuestas visuales): cómo se alarga más allá del
+    15 (más niveles, escalones por investigación o pergaminos…), qué da una maestría de arma y cómo
+    se gana, cuántas opciones por rama, y si una mejora investigada vale para toda la clase o solo
+    desde su nivel (pregunta suya en la forma del árbol). También los materiales al investigar
+    (hierbas; cristales en lo alto), que van a la sala.
+- **Diseño elegido (23 dic)**, maqueta en `docs/maquetas/habilidades/` (rama
+  `claude/gifted-tesla-pg151d`; `elegida.html`, https://claude.ai/artifact/9Sq2ZAPPSBPvfomh9dzZ1n):
+  - **Ficha del héroe: la B.** Primero la ranura; debajo, lo que cabe en ella.
+  - **Sala de investigar: la A**, el árbol que crece hacia arriba (la hace su agente, rama
+    `claude/stoic-noether-u9qqil`: `sala.js` en la misma carpeta; su nombre, costes, puestos y cola
+    siguen sin aprobar).
+  - **«Ver el árbol»** en la ficha abre la sala en la clase y la rama del héroe; «atrás» vuelve al
+    mismo héroe, en la ranura donde estaba. **Mientras no haya sala** (decidido el 23 dic): abre el
+    árbol de la clase solo para mirar.
+  - **Elegir o cambiar de rama:** al tocar una rama que no es la suya, un telón tapa ranuras y
+    habilidades, la presenta y pide elegirla; al elegir, se abre.
+  - Inventado para la maqueta, **no es contenido**: la «rama grande», los escalones I a III y las
+    maestrías de arma (la ranura sí se queda, reservada). La carta de la pelea no se ha rediseñado.
+  - **Hecho (23 dic, `ui/HeroHabilidades.tsx` y `ui/HeroKit.tsx`):** la ficha B en Cristal y Madera,
+    móvil y escritorio. Tapa la ficha entera (arregla lo de quedar bajo la barra en móvil). Ranuras
+    especial, especial 2, reacción y maestría (vacía, «esperando»); tira de colores; lista por
+    estado (puede llevar, otra rama, falta investigar, falta nivel, secretos) y «Siempre con él»
+    (pasiva y mejoras); un toque en lo que puede llevar lo pone en la ranura abierta; el detalle
+    dice recarga, aviso, por quién y lo que le falta. «Ver el árbol»: la A solo para mirar, con
+    «aquí está» a su nivel. La línea de la ficha, con sus fichas y «N más para elegir».
+    Los lemas de Sombra, Ponzoña, Arquero y Trampero (que la maqueta no traía), aprobados por el
+    usuario el 23 dic. **Provisional:** los iconos de las pasivas de pícaro, mago y explorador
+    (reusan otros).
+- **Umbrales de nivel (nota del usuario, 23 dic):** el árbol va por **umbrales de nivel**, y entre
+  un umbral y el siguiente puede haber **varias casillas**. Cuando un héroe de la clase pasa un
+  umbral, esas casillas se ven y la sala ya puede investigarlas (tarda un tiempo); los héroes por
+  debajo del umbral no pueden llevarlas. Encaja con lo de la sala: guardar los nodos **vistos** por
+  clase (`ArbolState`), y lo no visto sale como «?» con «falta un <clase> de nivel X».
+  **Precisado (23 dic):** se pueden **investigar** en cuanto un héroe de la clase pasa el umbral,
+  pero solo los héroes que tienen **ese nivel mínimo** pueden llevarlas.
+- **4d-1 fusionado (#398, 23 dic).** Orden acordado: **primero 4d-1b (datos para la sala), luego el
+  resto de 4d** (Auto con el abanico, la flecha al elegir blanco, el asalto) y después R3b y R4.
+- **4d-1b, datos para la sala (siguiente, agente principal):** lo que la sala del árbol
+  (`claude/stoic-noether-u9qqil`, `docs/sala-arbol.md`) leerá y escribirá, en `core/arboles.ts`:
+  1. **Alcanzado por clase:** `ArbolState.alcanzado: Partial<Record<ClassId, number>>`, el nivel
+     más alto al que ha llegado un héroe de esa clase en el gremio. Sube al contratar o al subir de
+     nivel (reductor de `game.ts`) y **no baja** (si el héroe se va o muere, lo visto sigue visto).
+     Al cargar una partida vieja se llena con los héroes que tiene (`storage.ts`).
+  2. **Umbrales:** cada nodo tiene su `nivel` (el umbral) y puede haber varios por umbral (el modelo
+     ya lo admite). Tres preguntas, tres funciones: `vista(n, st)`: alcanzado ≥ umbral (si no, «?»
+     con «falta un <clase> de nivel X»); `investigable(n, st)`: vista, con el pergamino si es
+     secreto, y aún sin investigar; `puede(n, héroe, st)`: investigado, de su rama y **su propio**
+     nivel ≥ umbral (como hoy).
+  3. **Estado nuevo en la ficha B:** `oculto` (nadie de la clase ha llegado), distinto de `nivel`
+     (lo ve el gremio, pero este héroe aún no tiene el nivel); en la lista, grupo «Nadie ha
+     llegado» o dentro de «Falta nivel» con el «?» (decidir viéndolo; mismo dibujo que la maqueta,
+     `e-oculto`).
+  4. **Maestría de arma, reservada en datos:** `Pieza` `{ k: 'maestria'; arma: ArmaId }`, campo
+     `maestria?` en `Kit` y `KitPelea` (una activa), la ranura «a» de la ficha la usa; `limpiaKit`
+     la cuida. Sin nodos ni efecto todavía (qué da y cómo se gana: abierto, para el usuario).
+  5. **Para la sala:** una función para investigar (`investiga(st, cls, id)`, devuelve el estado
+     nuevo) y avisar al agente de la sala de estas funciones (mensaje al usuario para pasarle).
+  6. Pruebas (umbral, alcanzado que no baja, migración, maestría en `limpiaKit`), textos es/en, y
+     un PR (preguntar novedades: probablemente no, sin sala no se nota).
+  **Hecho (23 dic):** `alcanzado` en `ArbolState` (se apunta en `reduce` tras cada acción que
+  cambia algo, en `newGame` y al cargar); `llegado`, `vista`, `investigado`, `investigable`,
+  `investiga(st, id)` y `alcanza(st, héroes)` en `core/arboles.ts`; estado `oculto` en la ficha («?»
+  «Sin descubrir», con candado, en «Falta nivel» y en el árbol; texto «Ningún héroe de esta clase ha
+  llegado aún al nivel N»); `Pieza` `maestria` (sin nodos) y `maestria?` en `Kit`/`KitPelea`, que
+  `kitDe` y `limpiaKit` solo guardan si es un nodo de maestría que puede llevar. Pruebas en
+  `core/arbolSala.test.ts`. Las pastillas de color de cada rama siguen enseñando todos sus colores
+  (son la seña de la rama, no de cada nodo).
 
 ## Pendientes fuera de R1–R4 (no perder)
 

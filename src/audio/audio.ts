@@ -46,6 +46,7 @@ export type Sfx =
   | 'whoosh'
   | 'tac'
   | 'glint'
+  | 'parry'
   | 'shimmer'
   | 'fanfare';
 
@@ -579,6 +580,14 @@ class AudioEngine {
         // Algo cae en la mochila: un golpecito de madera.
         this.tone('triangle', 520, 300, t, 0.05, 0.06 * v);
         this.crackle(t, 0.06 * v);
+        break;
+      case 'parry':
+        // ¡Parado! (R3, 4c): choque de acero que resuena y un destello que sube.
+        this.thump(t, 0.18 * v);
+        this.ping(2200, t, 0.35, 0.07 * v);
+        this.ping(3300, t + 0.01, 0.25, 0.04 * v);
+        this.tone('sine', 900, 1800, t + 0.04, 0.18, 0.03 * v);
+        this.ping(midi(91), t + 0.09, 0.4, 0.03 * v);
         break;
       case 'glint':
         // Destello: dos campanillas agudas.

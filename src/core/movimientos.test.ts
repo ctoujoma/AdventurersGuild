@@ -42,25 +42,26 @@ describe('las fichas de los enemigos (T3.1)', () => {
       for (const moves of movesByPhase(id)) expect(moves.length, id).toBeLessThanOrEqual(2);
   });
 
-  it('cada familia, con lo que la para (maquetas de T3.3 aprobadas)', () => {
-    const para: Record<string, string[]> = {
-      uno: ['interponerse', 'esquivar'],
-      area: [],
-      corte: [],
-      veneno: ['purificar'],
-      botin: ['marcar'],
-      furia: [],
+  it('cada movimiento, con su color de R3 (aprobados en 2b; 4c)', () => {
+    const color: Record<MoveId, string> = {
+      golpe: 'golpe',
+      tiro: 'naranja',
+      carga: 'rojo',
+      barrido: 'azul',
+      conjuro: 'naranja',
+      cura: 'amarillo',
+      invocar: 'amarillo',
+      barrera: 'amarillo',
+      veneno: 'verde',
+      agarre: 'morado',
+      huir: 'botin',
+      furia: 'negro',
     };
     for (const [id, m] of Object.entries(MOVES)) {
+      expect(m.family, id).toBe(color[id as MoveId]);
       if (m.family === 'golpe') expect(m.warn, id).toBe(0);
       else expect(m.warn, id).toBeGreaterThan(0);
-      for (const c of para[m.family] ?? []) expect(m.para, id).toContain(c);
-      if (m.family === 'corte') expect(m.corta, id).toEqual(['punalada', 'tiro_certero']);
-      if (m.family === 'furia') expect([...m.para, ...m.corta, ...m.rompe], id).toEqual([]);
     }
-    expect(MOVES.agarre.family).toBe('uno');
-    expect(MOVES.barrido.para).toEqual(['escudo_arcano']);
-    expect(MOVES.barrera.rompe).toEqual(['bola']);
   });
 
   it('todos sus textos existen (movimientos, nombres propios, fases y tipos de bandido)', () => {
@@ -137,11 +138,17 @@ describe('las peleas con fichas (solo con Beta)', () => {
         expect(foe.intent!.warn).toBe(MOVES.carga.warn);
         const at = c.t;
         const n = c.events.length;
-        while (!c.result && !c.events.slice(n).some((x) => x.kind === 'unleash')) {
+        // (Si un héroe la para, no se suelta: a por la siguiente.)
+        const parada = () => c.events.slice(n).some((x) => x.kind === 'answer' && x.to === foe.id);
+        while (!c.result && !parada() && !c.events.slice(n).some((x) => x.kind === 'unleash')) {
           expect(foe.intent!.left).toBeLessThanOrEqual(MOVES.carga.warn);
           c.tick();
         }
         if (c.result) break;
+        if (parada()) {
+          seen--;
+          continue;
+        }
         expect(c.t - at).toBeCloseTo(MOVES.carga.warn * RITMO, 0);
         expect(foe.intent).toBeUndefined();
       }

@@ -10,10 +10,13 @@ import { queuesShowing, tillReady, tillShows } from '../core/collect';
 import { itemIcon, potionIcon } from '../art/items';
 import { flyCoins } from './coinFlight';
 import { SHEETS, coverOf } from './cover';
+import { hideLoader } from './loader';
+import { useMapAhead } from './mapAhead';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useBackButton } from '../platform/back';
 import { Held } from './held';
 import { HoldHelp } from './HoldHelp';
+import { setFpsCap } from '../platform/frames';
 import { haptic, setHaptics } from '../platform/haptics';
 import { loadHushed, saveHushed } from '../platform/hushed';
 import { audio, type Mood, type Sting } from '../audio/audio';
@@ -379,6 +382,7 @@ export function App() {
     applyLook(settings);
     applyUiStyle(settings.style);
     setHaptics(settings.vibrate);
+    setFpsCap(settings.fps);
     setBeta(settings.beta);
     setAvisarPeleas(settings.avisaPeleas);
     if (scene.current) {
@@ -748,6 +752,14 @@ export function App() {
     },
     targetAt: (x, y) => scene.current?.targetAtPage(x, y) ?? null,
   });
+  // La pantalla de carga la quita el logo; sin él (con #debug), al empezar.
+  useEffect(() => {
+    if (screen !== 'splash') hideLoader();
+  }, [screen]);
+  // El mapa se dibuja de una vez durante la pantalla de carga (que no se para por ello); si luego cambia,
+  // poco a poco mientras se juega.
+  const [ready, setReady] = useState(screen !== 'splash');
+  useMapAhead(game, ready ? 8 : Infinity, () => setReady(true));
   const draft = works.planning ? works.view : null;
   // Con un borrador guardado, la escena pinta su corte en un rato libre: al abrir obras ya está
   // hecho (pintarlo al tocar el martillo congelaba el móvil más de un segundo).
@@ -3177,7 +3189,7 @@ export function App() {
           onBeta={() => setSettings({ ...settings, beta: !settings.beta })}
         />
       )}
-      {screen === 'splash' && <Splash onDone={() => setScreen('title')} />}
+      {screen === 'splash' && <Splash ready={ready} onDone={() => setScreen('title')} />}
       {settings.tester && settings.perf && <PerfMeter scene={scene} />}
       {sellIt && (
         <div class="card-backdrop confirm-backdrop" onClick={() => setSelling(null)}>

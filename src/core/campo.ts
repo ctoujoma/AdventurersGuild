@@ -4,6 +4,7 @@
  * guardado y al nivel que se elija. No toca la partida: el grupo es una copia y la pelea no da ni
  * quita nada.
  */
+import { LIBRE } from './arboles';
 import type { BossKind } from '../data/bosses';
 import { msg } from '../textos';
 import { CHAINS } from '../data/chains';
@@ -37,11 +38,15 @@ export type Prueba =
       roll?: number;
     };
 
-/** Un héroe montado a mano: su clase, su nivel y, si se elige, su ataque y su respuesta. */
+/**
+ * Un héroe montado a mano: su clase, su nivel y, si se elige, su ataque y su respuesta (y, desde el
+ * nivel 15, su segundo especial). Del árbol entero de su clase, sin rama ni nivel (`LIBRE`).
+ */
 export interface HeroeMano {
   cls: ClassId;
   lvl: number;
   ataque?: AtaqueId;
+  ataque2?: AtaqueId;
   respuesta?: RespuestaId;
 }
 
@@ -118,6 +123,7 @@ export function grupoMano(mano: readonly HeroeMano[]): Hero[] {
     aNivel(h, m.lvl);
     const kit = {
       ...(m.ataque ? { ataque: m.ataque } : {}),
+      ...(m.ataque2 ? { ataque2: m.ataque2 } : {}),
       ...(m.respuesta ? { respuesta: m.respuesta } : {}),
     };
     if (Object.keys(kit).length) h.kit = kit;
@@ -158,7 +164,8 @@ const sitioDe = (boss: BossKind): string =>
 /** Los héroes de la pelea, armados (como en un encargo). */
 function battleUnits(m: GameState) {
   const armed = equip(m.heroes, m.fac);
-  return armed.map((h) => heroUnit(h, { fac: m.fac, party: armed }));
+  // El Campo lo tiene todo abierto (sin sala, sin rama ni nivel).
+  return armed.map((h) => heroUnit(h, { fac: m.fac, party: armed, arbol: LIBRE }));
 }
 
 /** Una partida de usar y tirar con el grupo de la prueba (para montar la pelea). */
@@ -241,7 +248,7 @@ export function peleaPrueba(
 export type Veredicto = 'a_tiempo' | 'antes' | 'tarde' | 'color';
 
 /**
- * Juzga una reacción como el motor (`RESPUESTAS[r].paran`, la familia de la intención): `t`,
+ * Juzga una reacción como el motor (`RESPUESTAS[r].color`, el color de la intención): `t`,
  * segundos desde que empezó a avisar; `warn`, lo que avisa. `margen`: lo que le sobraba (a tiempo:
  * lo que faltaba para soltarlo) o le faltaba (antes y tarde), en s.
  */
@@ -251,7 +258,7 @@ export function juzgar(
   t: number,
 ): { v: Veredicto; margen: number } {
   const margen = t < 0 ? -t : t > m.warn ? t - m.warn : m.warn - t;
-  if (!RESPUESTAS[r].paran.includes(m.family)) return { v: 'color', margen };
+  if (RESPUESTAS[r].color !== m.family) return { v: 'color', margen };
   return { v: t < 0 ? 'antes' : t > m.warn ? 'tarde' : 'a_tiempo', margen };
 }
 

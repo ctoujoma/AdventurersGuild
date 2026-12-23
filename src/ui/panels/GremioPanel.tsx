@@ -9,7 +9,8 @@ import {
   salaries,
   upgradeCost,
 } from '../../core/game';
-import { defense, notoriety } from '../../core/raids';
+import { notoriety } from '../../core/raids';
+import { useDefense } from '../useDefense';
 import type { Facilities, GameState } from '../../core/model';
 import { FACILITY_INFO } from '../../data/labels';
 import { YARD } from '../../data/rooms';
@@ -72,7 +73,8 @@ export function GremioPanel({
   const next = nextPayment(game);
   const home = game.heroes.filter((h) => h.status === 'ok').length;
   const guards = game.heroes.filter((h) => h.guard).length;
-  const def = Math.round(defense(game) * 10);
+  const odds = useDefense(game);
+  const def = odds === null ? null : Math.round(odds * 10);
   const nights = game.raid ? Math.max(0, game.raid.day - game.day) : 0;
 
   const facility = (k: keyof Facilities) => {
@@ -242,9 +244,16 @@ export function GremioPanel({
         )}
         <span
           class="fact"
-          {...help(t('paneles.gremio.si_asaltaran_esta_noche', { def, home, guards }))}
+          {...help(
+            def === null
+              ? t('paneles.gremio.defensa_contando_ayuda')
+              : t('paneles.gremio.si_asaltaran_esta_noche', { def, home, guards }),
+          )}
         >
-          <Icon name="escudo" size={12} /> {t('paneles.gremio.defensa_10', { def })}
+          <Icon name="escudo" size={12} />{' '}
+          {def === null
+            ? t('paneles.gremio.defensa_contando')
+            : t('paneles.gremio.defensa_10', { def })}
         </span>
         <span class="fact" {...help(t('paneles.gremio.notoriedad_cuanto_mas_famoso'))}>
           <Icon name="star" size={12} />{' '}

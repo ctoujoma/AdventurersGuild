@@ -42,6 +42,7 @@ import type { MinionKind } from '../data/rivales';
 import { aumentoQueCabe, pxCtx, sigueHueco } from './lienzo';
 import { list, t, tx } from '../textos';
 import { fighterLook } from './view';
+import { frameGate } from '../platform/frames';
 
 interface Props {
   fight: Fight;
@@ -173,7 +174,9 @@ function soundOf(e: CombatEvent, isHero: (id: string) => boolean): [Sfx, number]
                 ? ['whoosh', 0.7]
                 : null;
     case 'answer':
-      return ['thud', 0.9];
+      return ['parry', 0.9];
+    case 'fallo':
+      return ['deselect', 0.5];
     case 'down':
       return ['thud', 0.7];
     case 'heal':
@@ -435,6 +438,8 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
         const snd = soundOf(e, isHero);
         if (snd) audio.play(snd[0], snd[1]);
         if (e.kind === 'special') bigStep = e.step;
+        // El «¡Parado!» (4c): la escena se para un instante y tiembla.
+        else if (e.kind === 'answer') impact.blow('parado');
         else if (e.kind === 'phase') {
           // El rótulo de la fase nueva (T3.3), un par de segundos.
           const name = phaseMarks(combat.unit(e.from)?.foe)[e.phase - 1]?.name;
@@ -518,8 +523,10 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
     let ui = 0;
     let bannerLeft = -1;
     let shown = '';
+    const due = frameGate();
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
+      if (!due(now)) return;
       const real = Math.max(0, Math.min(0.05, (now - last) / 1000));
       last = now;
       impact.speed = ctl.current.speed * (ctl.current.slow ? SLOW : 1);
@@ -733,8 +740,8 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
       return;
     }
     const ok =
-      a.kind === 'ataque'
-        ? order({ who: id, kind: 'skill', ...to })
+      a.kind !== 'respuesta'
+        ? order({ who: id, kind: 'skill', r: a.kind === 'ataque2' ? 2 : 1, ...to })
         : order({ who: id, kind: 'respond', ...to });
     if (ok) {
       if (a.now) {

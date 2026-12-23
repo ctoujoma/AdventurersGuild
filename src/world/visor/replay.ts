@@ -11,7 +11,7 @@
  */
 import type { CombatEvent, CombatSetup } from '../../core/combat';
 import type { AbilityId } from '../../core/fight';
-import type { MoveId } from '../../core/movimientos';
+import type { ColorR3, MoveId } from '../../core/movimientos';
 import type { Linea } from '../../core/filas';
 import { engineFor } from '../../core/motor';
 
@@ -79,6 +79,25 @@ export interface Track {
   row?: Linea;
   lines?: { at: number; row: Linea }[];
   trips?: Trip[];
+  /** Desde 4b (R3): los especiales que carga un héroe (su aviso), en su orden. */
+  cargas?: Carga[];
+  /** Desde 4c: cuándo para un especial (el «¡Parado!», del color de lo parado) y a quién. */
+  parados?: { at: number; color: ColorR3; foe: number }[];
+  /** Desde 4c: cuándo gasta su reacción en falso («¡Fallo!»). */
+  fallos?: number[];
+}
+
+/**
+ * Un especial que se carga (4b): cuándo empieza, lo que avisa (s), cuál, a quién va (un enemigo,
+ * `foe`, o uno de los suyos, `ally`) y, si le aturden o cae antes, cuándo lo pierde (`lost`).
+ */
+export interface Carga {
+  at: number;
+  warn: number;
+  skill: AbilityId;
+  foe?: number;
+  ally?: number;
+  lost?: number;
 }
 
 /** Un viaje de ir, pegar y volver (T4.4): segundos de la pelea. */
@@ -210,6 +229,15 @@ export class Guion {
       a.skill = e.skill;
       if (e.to !== undefined && this.isHero(e.to)) a.ally = heroIx.get(e.to)!;
       else if (e.to !== undefined && this.isFoe(e.to)) a.foe = this.foeTo(e.to, at);
+    } else if (e.kind === 'carga' && this.isHero(e.from)) {
+      const t = heroes[heroIx.get(e.from)!]!;
+      const c: Carga = { at, warn: e.warn, skill: e.skill };
+      if (e.to !== undefined && this.isHero(e.to)) c.ally = heroIx.get(e.to)!;
+      else if (e.to !== undefined && this.isFoe(e.to)) c.foe = this.foeTo(e.to, at);
+      (t.cargas ??= []).push(c);
+    } else if (e.kind === 'lost' && this.isHero(e.from)) {
+      const c = heroes[heroIx.get(e.from)!]!.cargas?.at(-1);
+      if (c && c.lost === undefined) c.lost = at;
     } else if (e.kind === 'respond' && this.isHero(e.from))
       this.actAt(heroes[heroIx.get(e.from)!]!, at, 'habilidad');
     else if (e.kind === 'heal' && this.isHero(e.from) && this.isHero(e.to)) {
@@ -256,11 +284,22 @@ export class Guion {
       foes[from]!.acts.push(a);
       if (e.move === 'furia') foes[from]!.furyAt ??= at;
       if (e.move === 'barrera') (foes[from]!.barrier ??= []).push({ from: at, to: Infinity });
-    } else if (e.kind === 'answer' && this.isFoe(e.to) && e.move === 'barrera') {
-      // La barrera, rota (la Bola de fuego).
-      const tr = foes[this.foeTo(e.to, at)]!;
-      this.barrierOff(tr, at);
-      (tr.brokeAt ??= []).push(at);
+    } else if (e.kind === 'answer' && this.isFoe(e.to)) {
+      // Para a tiempo (4c): el «¡Parado!» sobre quien para, del color de lo parado.
+      if (this.isHero(e.from) && e.color)
+        (heroes[heroIx.get(e.from)!]!.parados ??= []).push({
+          at,
+          color: e.color,
+          foe: this.foeTo(e.to, at),
+        });
+      if (e.move === 'barrera') {
+        // La barrera, rota (la Bola de fuego).
+        const tr = foes[this.foeTo(e.to, at)]!;
+        this.barrierOff(tr, at);
+        (tr.brokeAt ??= []).push(at);
+      }
+    } else if (e.kind === 'fallo' && this.isHero(e.from)) {
+      (heroes[heroIx.get(e.from)!]!.fallos ??= []).push(at);
     } else if (e.kind === 'phase' && this.isFoe(e.from))
       (foes[this.foeFrom(e.from, at)]!.phases ??= []).push(at);
     else if (e.kind === 'summon' && this.oneToOne) {

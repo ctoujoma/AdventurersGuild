@@ -7,15 +7,15 @@
  * Se escriben con el enemigo a la derecha (`dir` 1) y en distancias de la escena (`Sitio`); con el
  * enemigo a la izquierda, `espejo` les da la vuelta.
  */
+import type { Aviso } from '../../core/clases';
 import type { ColorR3 } from './vfx-r3';
 import type { Actor, Actores, Puesto } from './galeria';
 import type { Fx } from './vfx';
 import type { Spr } from './vfx-util';
 import type { WeaponId } from '../weapons';
 
-/** Lo que dura el aviso (s de verdad; regla 6: entre 1,5 y 3). */
-export const AVISO = { rapido: 1.5, medio: 2.2, lento: 3 } as const;
-export type Aviso = keyof typeof AVISO;
+/** Lo que dura el aviso (s de verdad): el de `core/clases.ts`, el mismo que usa el motor. */
+export { AVISO, type Aviso } from '../../core/clases';
 
 /**
  * Dónde está todo antes de moverse: el héroe (`x0`) y lo que hay hasta su blanco (`dist`, px), con
@@ -47,6 +47,19 @@ export interface Gesto {
 
 /** Lo que dura la acción de un gesto. */
 export const duraDe = (g: Gesto): number => g.dura ?? 1.2;
+
+/** Su postura mientras avisa (`k`, de 0 a 1; sin la suya, agachado con el arma atrás). */
+export const posturaCarga = (g: Gesto, k: number): Actor =>
+  g.carga?.(k) ?? { pose: 'windup', dy: 1 };
+
+/** Lo que se ve mientras avisa: la firma a sus pies, el icono sobre la cabeza y lo suyo. */
+export function fxCarga(g: Gesto, p: Puesto, k: number, s: number): Fx[] {
+  return [
+    { k: 'firma', x: p.heroe.x, floor: p.floor, rx: 9, color: g.color, a: k * 0.98 },
+    { k: 'icono', x: p.heroe.x, y: cabeza(p.heroe) - 4, color: g.color, a: k * 0.98 },
+    ...(g.cargaFx?.(p, k, s) ?? []),
+  ];
+}
 
 /** Lo que separa a un héroe pegado de su enemigo (px). */
 const CONTACTO = 34;
@@ -365,6 +378,56 @@ export const GESTOS: Readonly<Record<string, Gesto>> = {
       },
       { k: 'dust', x: p.enemigo.x + 46, y: p.floor, a: at(u, 0.3, 0.4), w: 6 },
       { k: 'dust', x: p.heroe.x, y: p.floor, a: at(u, 1, 0.4), w: 6 },
+    ],
+  },
+  // La Danza de hojas (4d, rama Sombra): salta por encima de la primera línea, da vueltas
+  // entre los de la segunda y vuelve.
+  danza: {
+    pega: 0.38,
+    color: 'azul',
+    aviso: 'medio',
+    arma: 'daga',
+    dura: 1.3,
+    accion: (u, d) => {
+      const lejos = pega(d) + 60;
+      const ida = tramo(u, 0, 0.34);
+      const vuelta = tramo(u, 0.8, 1.1);
+      const x = u < 0.8 ? lejos * suave(ida) : lejos * (1 - suave(vuelta));
+      const y = u < 0.8 ? -Math.sin(ida * Math.PI) * 34 : -Math.sin(vuelta * Math.PI) * 24;
+      return {
+        heroe: {
+          dx: x,
+          dy: y,
+          pose: entre(u, 0.34, 0.8) ? (Math.floor(u * 12) % 2 ? 'thrust' : 'ready') : 'up',
+        },
+        enemigo: tocado(u, 0.38, -6) ?? {},
+        tiembla: entre(u, 0.38, 0.48) ? 2 : 0,
+      };
+    },
+    fx: (p, u, d) => [
+      ...(entre(u, 0.02, 0.38)
+        ? [
+            {
+              k: 'estela' as const,
+              pts: rastro(
+                u,
+                (t) => d.x0 + (pega(d) + 60) * suave(tramo(t, 0, 0.34)),
+                (t) => p.floor - 10 - Math.sin(tramo(t, 0, 0.34) * Math.PI) * 34,
+              ),
+              color: 'azul' as const,
+            },
+          ]
+        : []),
+      ...[0.38, 0.52, 0.66].map((t0, i) => ({
+        k: 'golpe' as const,
+        x: p.heroe.x + (i % 2 ? -8 : 10),
+        y: pecho(p.heroe) - i * 3,
+        color: 'azul' as const,
+        a: at(u, t0, 0.3),
+        seed: 5 + i,
+      })),
+      { k: 'dust', x: p.heroe.x, y: p.floor, a: at(u, 0.34, 0.4), w: 8 },
+      { k: 'dust', x: p.heroe.x, y: p.floor, a: at(u, 1.1, 0.4), w: 6 },
     ],
   },
   cuchillo: {
@@ -829,6 +892,46 @@ export const GESTOS: Readonly<Record<string, Gesto>> = {
           seed: 4,
         },
         { k: 'golpe', x: sg.x, y: cabeza(sg) - 4, color: 'amarillo', a: at(u, 0.3, 0.4), seed: 1 },
+      ];
+    },
+  },
+  // Levantar (4d, Sanador al 15): una columna de luz sobre el caído, que se pone en pie.
+  levantar: {
+    pega: 0.5,
+    color: 'amarillo',
+    aviso: 'lento',
+    arma: 'baston',
+    dura: 1.4,
+    accion: (u) => ({ heroe: { pose: u < 0.9 ? 'up' : 'ready' } }),
+    fx: (p, u) => {
+      const sg = p.segundo!;
+      return [
+        {
+          k: 'bolt',
+          what: 'luz',
+          x0: p.heroe.x + 6,
+          x1: sg.x - 4,
+          y: pecho(sg) - 4,
+          a: at(u, 0.1, 0.4),
+        },
+        {
+          k: 'columna',
+          x: sg.x,
+          floor: p.floor,
+          top: cabeza(sg) - 30,
+          a: at(u, 0.4, 1),
+          seed: 7,
+        },
+        {
+          k: 'golpe',
+          x: sg.x,
+          y: cabeza(sg) - 4,
+          color: 'amarillo',
+          a: at(u, 0.5, 0.5),
+          big: true,
+          seed: 2,
+        },
+        { k: 'dust', x: sg.x, y: p.floor, a: at(u, 0.5, 0.5), w: 10 },
       ];
     },
   },

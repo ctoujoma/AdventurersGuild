@@ -65,14 +65,19 @@ while (!c.result && c.t < 60) {
 const base = bossNow(s, fight, true);
 const visor = new Visor(ESCRITORIO);
 const e = visor.e;
-const N = 8;
+const N = 10;
 const hecho = new Set<string>();
 for (const ev of c.events) {
   if (ev.kind !== 'skill' || !heroIds.includes(ev.from) || hecho.has(ev.skill)) continue;
   const ge = GESTOS[ev.skill];
   if (!ge) continue;
   hecho.add(ev.skill);
-  const at0 = ev.step * STEP - ge.pega;
+  // Desde 4b, con su carga (el aviso) delante: de que empieza a cargar a que acaba la acción.
+  const cg = [...c.events]
+    .reverse()
+    .find((x) => x.kind === 'carga' && x.from === ev.from && x.step <= ev.step);
+  const at0 = cg ? cg.step * STEP : ev.step * STEP - ge.pega;
+  const largo = ev.step * STEP - ge.pega + duraDe(ge) - at0;
   const y0 = Math.max(0, e.feet - 70);
   const y1 = Math.min(e.h, e.feet + 10);
   const x0 = Math.round(e.w * 0.22);
@@ -81,7 +86,7 @@ for (const ev of c.events) {
   const out = new PixelBuffer(W * 2 + 1, (H + 1) * (N / 2));
   out.data.fill(0xff251418);
   for (let i = 0; i < N; i++) {
-    const at = at0 + ((i + 0.5) / N) * duraDe(ge);
+    const at = at0 + ((i + 0.5) / N) * largo;
     const b = visor.frame(
       {
         ...base,

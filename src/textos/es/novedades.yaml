@@ -70,3 +70,36 @@ recibidor-alto:
   pasarela:
     titulo: "Pasarela y balcón"
     texto: "Dentro sigue alto hasta el techo, con una pasarela de la escalera al balcón, que da al patio sobre la puerta. Pronto, ahí se pondrán los tiradores en los asaltos."
+fluidez:
+  nombre: "El juego va más ligero"
+  menus:
+    titulo: "Tabernas grandes, menos esperas"
+    texto: "Con muchos héroes, abrir el tablón o el gremio en el móvil podía tardar varios segundos. Ahora se abren mucho antes, y el mapa también."
+  carga:
+    titulo: "Una jarra mientras carga"
+    texto: "Al abrir el juego ya no se queda la pantalla en negro: sale la jarra mientras se prepara la taberna, que ahora tarda menos."
+fluidez-heroes:
+  nombre: "Más ligero todavía"
+  heroes:
+    titulo: "Héroes, al momento"
+    texto: "Con muchos héroes y el arcón lleno, abrir y cerrar Héroes se atascaba en el móvil. Ahora va mucho más suelto."
+  consejos:
+    titulo: "Consejos mientras carga"
+    texto: "Mientras se prepara la taberna salen consejos para el gremio. Y la espera es más corta que antes."
+  fotogramas:
+    titulo: "Menos batería, si quieres"
+    texto: "En Ajustes › Rendimiento puedes elegir 60 o 30 fotogramas por segundo. Con 30 gasta menos batería y va más desahogado en móviles lentos."
+habilidades:
+  nombre: "Las habilidades de los héroes (Beta)"
+  linea:
+    titulo: "«En la pelea», en la ficha"
+    texto: "La ficha de cada héroe dice lo que lleva a la pelea. Tócalo para abrir sus habilidades."
+  ranura:
+    titulo: "Primero la ranura"
+    texto: "Arriba, sus ranuras: especial, reacción y, al nivel 15, un segundo especial. Toca una y debajo sale lo que cabe en ella; un toque en lo que puede llevar y lo lleva."
+  telon:
+    titulo: "Su rama, al nivel 5"
+    texto: "Cada clase tiene dos ramas. Al nivel 5 el héroe elige una, y la puede cambiar siempre, fuera de la pelea."
+  arbol:
+    titulo: "El árbol, para mirar"
+    texto: "Lo nuevo de cada rama se investigará en una sala que aún está por llegar. Mientras, «Ver el árbol» enseña todo lo que vendrá."

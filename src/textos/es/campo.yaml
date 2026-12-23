@@ -37,6 +37,8 @@ pelea:
   ataque: "Ataque"
   respuesta: "Respuesta"
   de_serie_kit: "El de serie"
+  ataque2: "Segundo especial"
+  sin_segundo: "Ninguno"
   anadir: "+ Héroe"
   quitar: "Quitar"
   escena: "Escena"

@@ -43,7 +43,16 @@ import {
   type SkillId,
 } from './party';
 import { ABILITIES, type AbilityId, type Unit } from './fight';
-import { PASIVA, kitDe, tacticasDe, type Kit, type PasivaId, type RespuestaId } from './clases';
+import {
+  ATAQUES,
+  PASIVA,
+  kitDe,
+  tacticasDe,
+  type Kit,
+  type PasivaId,
+  type RespuestaId,
+} from './clases';
+import type { ArbolState } from './arboles';
 
 /** Uno del grupo, para lo que vale para todos (el gafe y el Amparo). */
 type Companion = Pick<Member, 'traits' | 'perks'> & { worn?: Gear };
@@ -55,6 +64,8 @@ type Companion = Pick<Member, 'traits' | 'perks'> & { worn?: Gear };
 export interface FichaCtx {
   fac?: Pick<Facilities, 'arm'>;
   party?: readonly Companion[];
+  /** Lo investigado del árbol (4d): sin ello, cada héroe lleva solo su nodo inicial. */
+  arbol?: ArbolState;
 }
 
 /** Las cifras de pelea de un héroe (lo que entra en su `Unit`). */
@@ -87,6 +98,10 @@ export interface Ficha {
   miss: number;
   ranged: boolean;
   ability: AbilityId;
+  /** Desde 4d: su segundo especial (desde el nivel 15), lo que lleva mejorado y si lleva escudo. */
+  ability2?: AbilityId;
+  mejoras: (AbilityId | RespuestaId)[];
+  escudo: boolean;
   /** Desde T3.2 (`core/clases.ts`): su pasiva, su respuesta y lo que da la pasiva. */
   pasiva: PasivaId;
   response: RespuestaId;
@@ -291,7 +306,7 @@ export function combatStats(
     !party.some((m) => m.perks?.includes('ward') || gearList(m).some((i) => i.perk === 'ward')) &&
     !perks.has('ward');
   // La pasiva de su clase (T3.2): Aguanta, Esquiva, Área, Cura o De lejos.
-  const kit = kitDe(c, h.lvl, elegido(h));
+  const kit = kitDe(c, h.lvl, elegido(h), ctx.arbol);
   if (kit.pasiva === 'esquiva') dodge += PASIVA.esquiva;
   dodge = Math.max(0, dodge);
   const every = Math.round(F.every[c] * rate * 100) / 100;
@@ -312,6 +327,9 @@ export function combatStats(
     miss: jinxed ? F.gafe : 0,
     ranged: c === 'mago' || c === 'explorador',
     ability: kit.ataque,
+    ...(kit.ataque2 ? { ability2: kit.ataque2 } : {}),
+    mejoras: kit.mejoras,
+    escudo: worn?.cuerpo?.icon === 'escudo',
     pasiva: kit.pasiva,
     response: kit.respuesta,
     aguanta: kit.pasiva === 'aguanta' ? PASIVA.aguanta : 0,
@@ -366,7 +384,11 @@ export function heroUnit(
     every: f.every,
     cool: f.cool,
     ability: f.ability,
-    charge: ABILITIES[f.ability].every * 0.6,
+    charge: primera(f.ability),
+    // 4d: el segundo especial, lo mejorado del árbol y el escudo (la Embestida).
+    ...(f.ability2 ? { ability2: f.ability2, charge2: primera(f.ability2) } : {}),
+    ...(f.mejoras.length ? { mejoras: f.mejoras } : {}),
+    ...(f.escudo ? { escudo: true } : {}),
     ranged: f.ranged,
     dodge: f.dodge,
     crit: f.crit,
@@ -380,7 +402,7 @@ export function heroUnit(
     response: f.response,
     rcharge: 0,
     // Desde T4.5: sus tácticas (las suyas o las de serie, con lo que lleva).
-    tactics: tacticasDe(h.cls, h.lvl, h.kit),
+    tactics: tacticasDe(h.cls, h.lvl, h.kit, ctx.arbol),
     ...(f.splash ? { splash: f.splash } : {}),
     ...(f.care !== 1 ? { care: f.care } : {}),
     ...(f.sure ? { sure: true } : {}),
@@ -388,6 +410,9 @@ export function heroUnit(
     ...lineaHeroe(h),
   };
 }
+
+/** Lo que tarda en estar listo un especial al empezar (los de preparar la pelea, ya cargados; 4d). */
+const primera = (a: AbilityId) => (ATAQUES[a].cargado ? 0 : ABILITIES[a].every * 0.6);
 
 /**
  * La cuenta de la v1 (la de antes de CB2; congelada: no tocar). La Fuerza da vida y golpe, el

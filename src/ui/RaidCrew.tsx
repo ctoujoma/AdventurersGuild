@@ -275,8 +275,8 @@ export function RaidCards({ game, scene, wide, auto, onAuto }: Props) {
       return;
     }
     const ok =
-      a.kind === 'ataque'
-        ? live?.order({ kind: 'skill', who: id, ...to })
+      a.kind !== 'respuesta'
+        ? live?.order({ kind: 'skill', who: id, r: a.kind === 'ataque2' ? 2 : 1, ...to })
         : live?.order({ kind: 'respond', who: id, ...to });
     if (ok && scene.current) scene.current.raidChosen = null;
   };

@@ -36,6 +36,8 @@ pelea:
   ataque: "Attack"
   respuesta: "Response"
   de_serie_kit: "Default"
+  ataque2: "Second special"
+  sin_segundo: "None"
   anadir: "+ Hero"
   quitar: "Remove"
   escena: "Scene"

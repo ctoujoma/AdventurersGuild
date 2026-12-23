@@ -1,0 +1,18 @@
+# Tips on the loading screen (ui/loader.ts): five at random, a few seconds each.
+consejos:
+  - "Hold a button to find out what it does."
+  - "The wounded heal in the infirmary. Those who rest get their morale back."
+  - "With very low morale, a hero performs worse and may leave any night."
+  - "If a hero falls, their gear is lost with them."
+  - "The treasure vault has a limit: gold that doesn't fit is lost."
+  - "From day 12, a gang may raid the tavern at night. Leave someone on guard."
+  - "A tip from Merlo: pay on time. Another tip from Merlo: pay."
+  - "On an expedition they eat every night. Without rations, they turn back."
+  - "The further an expedition goes, the greater the danger and the better the loot."
+  - "In building mode everything is a draft: nothing is paid until you tap «Pay»."
+  - "Short of gold for the works? Save the draft and carry on another day."
+  - "In the storehouse, tap a jar to sell what you don't need."
+  - "A brilliant success on a dangerous quest leaves a trophy. Hang it up: it draws customers."
+  - "A story step forgotten on the board stirs up the region every night."
+  - "From level 8 a hero is a veteran. And they know it: they'll ask for their fee."
+  - "Nobody hired the cat. It still works the night shift."

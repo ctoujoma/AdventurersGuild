@@ -51,6 +51,8 @@ import { INCIDENTS } from '../../data/incidents';
 import { TINTS, type GardenEdgeId, type RoofId, type TintId } from '../../data/custom';
 import { paintOver, stripeOf } from './pintura';
 import { Camera, MAX_ZOOM, ZOOM_TIME, crispBelow, crispNear, stepZoom } from '../camera';
+import { frameGate } from '../../platform/frames';
+import { dropFondo } from './fondo';
 import { memo, memoOf } from './memo';
 import { GROUND } from '../geometry';
 import { Particles, WEARY_OUT, type Particle, type PKind } from '../particles';
@@ -168,6 +170,7 @@ import {
   sharedUniforms,
   type Corners,
 } from './gl';
+import type { LightZone } from './lightGrid';
 import { route, type Place } from './people';
 import {
   CELL_W,
@@ -1874,7 +1877,12 @@ export class RoomScene {
 
   start(): void {
     if (this.raf) return;
+    const due = frameGate();
     const loop = (now: number) => {
+      if (!due(now)) {
+        this.raf = requestAnimationFrame(loop);
+        return;
+      }
       const dt = Math.max(0, Math.min(0.05, (now - (this.last || now)) / 1000));
       this.last = now;
       this.stepZoomAnim(now);
@@ -4486,7 +4494,7 @@ export class RoomScene {
       const [a, c] = [runs[k]!, runs[k + 1]!];
       runs = [...runs.slice(0, k), [a[0], c[1], Math.max(a[2], c[2])], ...runs.slice(k + 2)];
     }
-    runs.forEach((r, i) => this.shared.uBox.value[i]!.set(r[0], r[1], r[2], 0));
+    runs.forEach((r, i) => this.shared.uBox.value.set([r[0], r[1], r[2], 0], i * 4));
     this.shared.uBoxN.value = runs.length;
     this.shared.uBoxZ.value.set(-DEPTH, 0);
   }
@@ -5767,7 +5775,18 @@ export class RoomScene {
       data.set(l.zone, 2 * row + i * 4);
       data.set([l.glow.x, l.glow.y, l.glow.z, l.walled ? 0 : 1], 3 * row + i * 4);
     }
-    s.uLightCount.value = n;
+    // Qué focos alumbran cada trozo del mundo (la zona, ensanchada como en el shader).
+    const pad = this.moodLight ? WALL + PARTITION / 2 : 0;
+    const grid = s.uGrid.grid;
+    const zones = near.slice(0, n).map((l): LightZone => {
+      const p = l.walled ? 0 : pad;
+      return [l.zone[0] - p, l.zone[1], l.zone[2] + p, l.zone[3]];
+    });
+    if (grid.build(zones)) {
+      s.uGrid.value.needsUpdate = true;
+      s.uGridList.value.needsUpdate = true;
+      s.uGridAt.value.set(...grid.at);
+    }
     // Los halos de los faroles de fuera (con luz con ambiente): flotan delante y se suman a lo
     // de detrás, sea lo que sea (también el cielo); así no se cortan donde se acaba lo que hay
     // alrededor. Mismo cálculo que el de las superficies.
@@ -5826,6 +5845,7 @@ export class RoomScene {
         st.mood.visible = this.moodLight;
       }
       this.sky.draw(this.skyCtx, view.px, view.vw, view.vh, t, dl, nl, hz);
+      dropFondo();
       this.skyTex.needsUpdate = true;
     }
 

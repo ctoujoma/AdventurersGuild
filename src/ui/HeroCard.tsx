@@ -19,6 +19,7 @@ import { CLASS_NAMES, MORALE_INFO, statusLabel } from '../data/labels';
 import { HIDDEN_TRAIT_HINT, TRAIT_INFO, traitDesc, traitLabel } from '../data/traits';
 import { isBeta } from '../core/motor/beta';
 import { FICHA } from '../core/ficha';
+import { HeroHabilidades } from './HeroHabilidades';
 import { HeroKit } from './HeroKit';
 import { HeroTacticas } from './HeroTacticas';
 import type { Kit } from '../core/clases';
@@ -506,6 +507,8 @@ export function HeroCard({
   const beta = isBeta();
   /** La ventana de equipar, abierta en una ranura (U12). */
   const [equipSlot, setEquipSlot] = useState<Slot | null>(null);
+  /** El panel «Habilidades» (R3 4d), abierto. */
+  const [habs, setHabs] = useState(false);
   /** La ropa que se está mirando en «Ropa y colores» (el retrato la enseña). */
   const [draft, setDraft] = useState<Dress>(h.dress ?? {});
   /** Pestaña: la ficha de siempre o «Ropa y colores». */
@@ -591,6 +594,19 @@ export function HeroCard({
           onClose={joined ? undefined : (onCloseAll ?? onClose)}
           closeLabel={t('ficha.herocard.cerrar')}
         />
+        {habs && (
+          <HeroHabilidades
+            hero={h}
+            arbol={game.arbol}
+            lock={
+              !candidate && h.status === 'mision'
+                ? t('ficha.habilidades.fuera', { nombre: h.name.split(' ')[0]! })
+                : null
+            }
+            {...(onKit && !candidate ? { onKit } : {})}
+            onClose={() => setHabs(false)}
+          />
+        )}
         <div class="qs-scroll">
           <div class="herocard-top">
             <Portrait
@@ -760,7 +776,7 @@ export function HeroCard({
               onDress={onDress}
             />
           )}
-          {view === 'tacticas' && <HeroTacticas hero={h} onKit={onKit} />}
+          {view === 'tacticas' && <HeroTacticas hero={h} arbol={game.arbol} onKit={onKit} />}
           {view === 'ficha' && (
             <>
               {h.request && !candidate && (
@@ -967,7 +983,7 @@ export function HeroCard({
                 ))}
               </div>
               {beta && <CombateFicha game={game} hero={h} />}
-              {beta && <HeroKit hero={h} />}
+              {beta && <HeroKit hero={h} arbol={game.arbol} onOpen={() => setHabs(true)} />}
               {beta && (
                 <h4 class="ficha-sec">
                   {t('ficha.combate.encargos')} <small>· {t('ficha.combate.encargos_sub')}</small>

@@ -5,9 +5,8 @@
  *
  * Todos menos el golpe **avisan**: el enemigo enseña su intención (qué, a quién y cuánto falta;
  * `Intent`, en `FightUnit.intent`) durante `warn` segundos y luego lo suelta. Eso es lo que pinta la
- * interfaz (T3.3) y lo que paran las respuestas de las clases (T3.2, `core/clases.ts`). Aquí van los
- * ganchos de esas respuestas (`para`, `corta`, `rompe`); lo que hace cada una, en `core/fight.ts`.
- * Desde T3.2 ya no hay «¡Cubríos!»: el golpe a todos (`barrido`) lo para el Escudo arcano.
+ * interfaz (T3.3) y lo que paran las reacciones de los héroes (`core/clases.ts`): desde 4c, por su
+ * color (`family`); lo que hace cada una, en `core/fight.ts`.
  *
  * Solo en el motor nuevo (v2, con Beta): las peleas de la v1 no los conocen.
  */
@@ -35,44 +34,26 @@ export type MoveId =
 export type Aim = 'blanco' | 'debil' | 'lejos' | 'todos' | 'yo' | 'aliado';
 
 /**
- * La familia de la intención: qué la para y, con ello, su color en la interfaz (maquetas de T3.3,
- * aprobadas: el color de la intención es el del botón que la para; la telegrafía del suelo, siempre
- * roja). A uno: carga, agarre y tiro (naranja; Interponerse o Esquivar). Área y barrera: barrido y
- * barrera (azul; Escudo arcano; la Bola de fuego rompe la barrera). Se corta: conjuro,
- * cura e invocar (violeta; Puñalada o Tiro certero). Veneno (verde; Purificar). Huir con botín
- * (amarillo; Marcar o tumbarlo antes). Furia (rojo: no se para, se aguanta). El golpe de siempre
- * (gris, sin aviso).
+ * Los siete colores de R3 (`docs/combate-rumbo.md`, regla 2): lo que hace un especial, de héroe o
+ * de enemigo. Una reacción del mismo color lo para. Rojo, a uno cuerpo a cuerpo; naranja, a uno a
+ * distancia; azul, a varios; verde, daño que dura; morado, inmoviliza; amarillo, hacia los suyos;
+ * negro, imparable (se aguanta).
  */
-export type MoveFamily = 'golpe' | 'uno' | 'area' | 'corte' | 'veneno' | 'botin' | 'furia';
+export type ColorR3 = 'rojo' | 'naranja' | 'azul' | 'verde' | 'morado' | 'amarillo' | 'negro';
 
-/** El color de cada familia (el del botón que la para; `FAMILY_COLOR`, para la interfaz). */
-export const FAMILY_COLOR: Readonly<Record<MoveFamily, string>> = {
-  golpe: 'gris',
-  uno: 'naranja',
-  area: 'azul',
-  corte: 'violeta',
-  veneno: 'verde',
-  botin: 'amarillo',
-  furia: 'rojo',
-};
+/**
+ * La familia de la intención: desde 4c, su color (R3, aprobado en 2b): carga, rojo; tiro y conjuro,
+ * naranja; barrido, azul; veneno, verde; agarre, morado; cura, invocar y barrera, amarillo; furia,
+ * negro. Sin color: el golpe de siempre (sin aviso) y huir con botín (regla del ladrón: lo para el
+ * Tiro certero, que lo marca).
+ */
+export type MoveFamily = 'golpe' | ColorR3 | 'botin';
+
+/** Si una familia es un color (lo que paran las reacciones; el negro no lo para nadie). */
+export const esColor = (f: MoveFamily): f is ColorR3 => f !== 'golpe' && f !== 'botin';
 
 /** La telegrafía en el suelo: ninguna, línea de carga, zona de área, círculo de runas o tiro. */
 export type Telegraph = 'nada' | 'linea' | 'zona' | 'circulo' | 'arco';
-
-/**
- * Las respuestas y ataques de los héroes que paran algo (ids; las respuestas son de T3.2, con los
- * nombres de U5: `interponerse` es la del guerrero). El Tiro certero del explorador vale por
- * `tiro_certero` (corta) y por `marcar` (para al que huye).
- */
-export type Counter =
-  | 'interponerse'
-  | 'esquivar'
-  | 'escudo_arcano'
-  | 'purificar'
-  | 'marcar'
-  | 'punalada'
-  | 'tiro_certero'
-  | 'bola';
 
 /** Un movimiento del repertorio, con sus parámetros de serie (cada ficha puede cambiarlos). */
 export interface MoveDef {
@@ -89,12 +70,6 @@ export interface MoveDef {
   first?: number;
   /** Cuánto dura lo que deja (veneno, agarre, barrera; s). */
   lasts?: number;
-  /** Lo para (lo deja en poco o se lo queda otro): interponerse, escudo arcano… */
-  para: readonly Counter[];
-  /** Lo corta (no llega a soltarlo) si le pegan con esto mientras avisa. */
-  corta: readonly Counter[];
-  /** Rompe lo que deja (la barrera). */
-  rompe: readonly Counter[];
   /** Invocar: cuántos nuevos trae como mucho en toda la pelea (sin él, `SUMMON_TOPE`). */
   tope?: number;
 }
@@ -109,122 +84,91 @@ export const MOVES: Readonly<Record<MoveId, MoveDef>> = {
     power: 1,
     every: 1.8,
     warn: 0,
-    para: [],
-    corta: [],
-    rompe: [],
   },
   // Un tiro al más tocado (el arquero).
   tiro: {
-    family: 'uno',
+    family: 'naranja',
     aim: 'debil',
     shape: 'arco',
     power: 1.6,
     every: 8,
     warn: 1.6,
-    para: ['interponerse', 'esquivar'],
-    corta: [],
-    rompe: [],
   },
   // Se lanza contra uno (el de más atrás) y le pega fuerte.
   carga: {
-    family: 'uno',
+    family: 'rojo',
     aim: 'lejos',
     shape: 'linea',
     power: 2.2,
     every: 10,
     warn: 2.5,
-    para: ['interponerse', 'esquivar'],
-    corta: [],
-    rompe: [],
   },
   // El golpe fuerte de siempre: a todos (barrido, aliento, Lamento). El Escudo arcano lo deja en poco.
   barrido: {
-    family: 'area',
+    family: 'azul',
     aim: 'todos',
     shape: 'zona',
     power: 1.1,
     every: 9,
     warn: 2.2,
     first: 8,
-    para: ['escudo_arcano'],
-    corta: [],
-    rompe: [],
   },
-  // Un conjuro a uno, que se puede cortar.
+  // Un conjuro a uno (naranja: se esquiva o se cubre, como un tiro).
   conjuro: {
-    family: 'corte',
+    family: 'naranja',
     aim: 'debil',
     shape: 'circulo',
     power: 2,
     every: 11,
     warn: 3,
-    para: [],
-    corta: ['punalada', 'tiro_certero'],
-    rompe: [],
   },
   // Cura al suyo más tocado (parte de su vida entera), si alguno baja de la mitad.
   cura: {
-    family: 'corte',
+    family: 'amarillo',
     aim: 'aliado',
     shape: 'circulo',
     power: 0.25,
     every: 14,
     warn: 3,
-    para: [],
-    corta: ['punalada', 'tiro_certero'],
-    rompe: [],
   },
   // Levanta a uno de los suyos que haya caído (el mismo) o, si no hay, trae uno nuevo (con tope).
   invocar: {
-    family: 'corte',
+    family: 'amarillo',
     aim: 'yo',
     shape: 'circulo',
     power: 1,
     every: 16,
     warn: 3,
-    para: [],
-    corta: ['punalada', 'tiro_certero'],
-    rompe: [],
   },
   // Se cubre con una barrera que se come el daño (parte de su vida entera) un rato.
   barrera: {
-    family: 'area',
+    family: 'amarillo',
     aim: 'yo',
     shape: 'nada',
     power: 0.2,
     every: 15,
     warn: 1.5,
     lasts: 6,
-    para: [],
-    corta: [],
-    rompe: ['bola'],
   },
   // Envenena a uno: le quita su fuerza (veces su golpe) poco a poco, en `lasts` segundos.
   veneno: {
-    family: 'veneno',
+    family: 'verde',
     aim: 'blanco',
     shape: 'nada',
     power: 2,
     every: 10,
     warn: 2,
     lasts: 6,
-    para: ['purificar'],
-    corta: [],
-    rompe: [],
   },
-  // Agarra a uno: le pega y no le deja pegar ni lanzar nada un rato. Como la carga (usuario, maquetas
-  // de T3.3): «a uno», lo para Interponerse (o Esquivar).
+  // Agarra a uno: le pega y no le deja pegar ni lanzar nada un rato (morado: se suelta).
   agarre: {
-    family: 'uno',
+    family: 'morado',
     aim: 'blanco',
     shape: 'linea',
     power: 1.2,
     every: 12,
     warn: 2.5,
     lasts: 3,
-    para: ['interponerse', 'esquivar'],
-    corta: [],
-    rompe: [],
   },
   // Se escabulle con lo que lleva (solo si lleva botín).
   huir: {
@@ -234,21 +178,15 @@ export const MOVES: Readonly<Record<MoveId, MoveDef>> = {
     power: 0,
     every: 30,
     warn: 4,
-    para: ['marcar'],
-    corta: [],
-    rompe: [],
   },
   // Por debajo de `power` de su vida, se enfurece: pega más fuerte y más deprisa. Una vez.
   furia: {
-    family: 'furia',
+    family: 'negro',
     aim: 'yo',
     shape: 'nada',
     power: 0.3,
     every: 0,
     warn: 1,
-    para: [],
-    corta: [],
-    rompe: [],
   },
 };
 
@@ -309,7 +247,7 @@ export interface Intent {
   slot?: number;
 }
 
-/** Las cifras de la intención para la interfaz: familia (color), telegrafía y ganchos. */
+/** Las cifras de la intención para la interfaz: familia (color) y telegrafía. */
 export const intentLook = (i: Pick<Intent, 'move'>): MoveDef => MOVES[i.move];
 
 /** El nombre de una intención: el propio de la ficha (el aliento) o el del movimiento (barrido). */

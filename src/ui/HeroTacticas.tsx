@@ -1,19 +1,19 @@
 /**
  * La pestaña «Tácticas» de la ficha del héroe (T4.5, CB9, con Beta; maquetas de F4, láminas e1 y
- * e2, y L14–L17): qué ataque y qué respuesta lleva, del abanico de su clase (se abren con el
- * nivel), y sus reglas («macros»: si pasa esto, haz esto), de arriba abajo, que se reordenan
- * arrastrando. Las sigue cuando no le tocas: en las peleas que se resuelven solas y con «Auto».
+ * e2, y L14–L17): qué ataque y qué respuesta lleva (desde 4d se eligen en el panel «Habilidades»,
+ * del árbol de su clase) y sus reglas («macros»: si pasa esto, haz esto), de arriba abajo, que se
+ * reordenan arrastrando. Las sigue cuando no le tocas: en las peleas que se resuelven solas y con
+ * «Auto».
  */
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { ATK_FAMILY, ATK_ICON, FAMILY_HEX, RESP_ICON } from '../art/intenciones';
+import { ATK_FAMILY, FAMILY_HEX } from '../art/intenciones';
+import type { ArbolState } from '../core/arboles';
 import {
-  CLASES,
   CONDICIONES,
   MAX_REGLAS,
   RESPUESTAS,
   condicionDeSerie,
   kitDe,
-  levanta,
   mismasReglas,
   reglasDeSerie,
   tacticasDe,
@@ -27,9 +27,8 @@ import { stops, strikes } from '../core/fight';
 import type { Hero } from '../core/model';
 import { CLASS_NAMES } from '../data/labels';
 import { MOVES, type MoveId } from '../core/movimientos';
-import { list, t } from '../textos';
+import { t } from '../textos';
 import { Icon } from './icons';
-import { PixIcon } from './PixIcon';
 
 const MOVS = Object.keys(MOVES) as MoveId[];
 
@@ -77,7 +76,6 @@ function opciones(
   const out: { v: string; label: string }[] = [];
   for (const c of CONDICIONES) {
     if (!c.usa.includes(usa)) continue;
-    if (c.si === 'caido' && !levanta(kit.respuesta)) continue;
     if (c.si === 'intencion') {
       const movs = paraQue(usa, kit);
       if (!movs.length) continue;
@@ -113,25 +111,20 @@ function ajusta(c: Condicion, d: number): Condicion {
   return c;
 }
 
-const fams = (f: readonly string[]) =>
-  list(
-    f.map((x) => t(`peleas.leyenda.familias.${x}.nombre`).toLowerCase()),
-    'y',
-  );
-
 interface Props {
   hero: Hero;
   /** Guardar lo que lleva (`null`: todo de serie). Sin esto, solo se mira. */
   onKit?: (kit: Kit | null) => void;
+  /** Lo investigado del árbol (lo que puede llevar). */
+  arbol?: ArbolState;
 }
 
-export function HeroTacticas({ hero: h, onKit }: Props) {
-  const kit = kitDe(h.cls, h.lvl, h.kit);
-  const reglas = tacticasDe(h.cls, h.lvl, h.kit);
+export function HeroTacticas({ hero: h, onKit, arbol }: Props) {
+  const kit = kitDe(h.cls, h.lvl, h.kit, arbol);
+  const reglas = tacticasDe(h.cls, h.lvl, h.kit, arbol);
   const serie = reglasDeSerie(h.cls, kit.ataque);
   const propias = !!h.kit?.tacticas && !mismasReglas(reglas, serie);
   const nombre = h.name.split(' ')[0]!;
-  const clase = CLASES[h.cls];
   /** Mientras se arrastra una regla: su orden provisional y cuál se lleva. */
   const [arrastre, setArrastre] = useState<{ from: number; orden: Tactica[] } | null>(null);
   const lista = useRef<HTMLOListElement>(null);
@@ -139,7 +132,7 @@ export function HeroTacticas({ hero: h, onKit }: Props) {
   const guarda = (k: Kit) => {
     const limpio: Kit = { ...k };
     if (limpio.tacticas) {
-      const nk = kitDe(h.cls, h.lvl, limpio);
+      const nk = kitDe(h.cls, h.lvl, limpio, arbol);
       const s = reglasDeSerie(h.cls, nk.ataque);
       // Las de serie (con lo que lleva) no se guardan: así siguen al ataque que elija.
       const ts = limpio.tacticas.filter((x) => vale(x, nk));
@@ -191,59 +184,6 @@ export function HeroTacticas({ hero: h, onKit }: Props) {
   };
   const cambia = (i: number, x: Tactica) => reglasGuarda(reglas.map((r, k) => (k === i ? x : r)));
 
-  const tarjetas = (kind: 'ataque' | 'respuesta') => {
-    const items = kind === 'ataque' ? clase.ataques : clase.respuestas;
-    const puesto = kind === 'ataque' ? kit.ataque : kit.respuesta;
-    return (
-      <div class="htac-abanico" role="radiogroup" aria-label={t(`ficha.tacticas.${kind}_titulo`)}>
-        {items.map(({ id, nivel }) => {
-          const abierto = nivel <= h.lvl;
-          const lleva = id === puesto;
-          const fam =
-            kind === 'respuesta'
-              ? RESPUESTAS[id as RespuestaId].paran[0]
-              : ATK_FAMILY[id as AtaqueId];
-          const color = fam ? FAMILY_HEX[fam] : '#feae34';
-          const icon = kind === 'ataque' ? ATK_ICON[id as AtaqueId] : RESP_ICON[id as RespuestaId];
-          const name =
-            kind === 'ataque'
-              ? t(`peleas.habilidades.${id}.nombre`)
-              : t(`peleas.respuestas.${id}.nombre`);
-          return (
-            <button
-              key={id}
-              type="button"
-              role="radio"
-              aria-checked={lleva}
-              class={`htac-card ${lleva ? 'is-on' : ''} ${abierto ? '' : 'is-locked'}`}
-              style={{ '--c': color }}
-              disabled={!abierto || !onKit}
-              onClick={() => guarda({ ...h.kit, [kind]: id })}
-            >
-              {abierto ? (
-                <PixIcon id={icon} color={color} size={16} />
-              ) : (
-                <Icon name="candado" size={14} />
-              )}
-              <b>{name}</b>
-              <small>
-                {lleva
-                  ? t('ficha.tacticas.lleva')
-                  : abierto
-                    ? kind === 'respuesta'
-                      ? t('ficha.tacticas.para', {
-                          familias: fams(RESPUESTAS[id as RespuestaId].paran),
-                        })
-                      : t('ficha.tacticas.elegir')
-                    : t('ficha.tacticas.abre', { n: nivel })}
-              </small>
-            </button>
-          );
-        })}
-      </div>
-    );
-  };
-
   const nombreDe = (usa: Tactica['usa']) =>
     usa === 'ataque'
       ? t(`peleas.habilidades.${kit.ataque}.nombre`)
@@ -255,7 +195,6 @@ export function HeroTacticas({ hero: h, onKit }: Props) {
       <p class="htac-intro">{t('ficha.tacticas.intro', { nombre })}</p>
 
       <h4 class="ficha-sec">{t('ficha.tacticas.ataque_titulo')}</h4>
-      {tarjetas('ataque')}
       <p
         class="htac-desc"
         style={{ '--c': ATK_FAMILY[kit.ataque] ? FAMILY_HEX[ATK_FAMILY[kit.ataque]!] : '#feae34' }}
@@ -264,8 +203,7 @@ export function HeroTacticas({ hero: h, onKit }: Props) {
       </p>
 
       <h4 class="ficha-sec">{t('ficha.tacticas.respuesta_titulo')}</h4>
-      {tarjetas('respuesta')}
-      <p class="htac-desc" style={{ '--c': FAMILY_HEX[resp.paran[0]!] }}>
+      <p class="htac-desc" style={{ '--c': FAMILY_HEX[resp.color] }}>
         <b>{t(`peleas.respuestas.${kit.respuesta}.nombre`)}</b> ·{' '}
         {t(`peleas.respuestas.${kit.respuesta}.texto`)}
       </p>

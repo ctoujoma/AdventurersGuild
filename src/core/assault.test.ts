@@ -330,7 +330,7 @@ describe('el asalto sala a sala', () => {
     expect(r.over!.h).toBeCloseTo((down as { over: number }).over / 50, 2);
   });
 
-  it('el cabecilla avisa de su golpe a todos y, si el mago pone el Escudo arcano, hace mucho menos', () => {
+  it('el cabecilla avisa de su golpe a todos y, si el mago pone el Escudo arcano, lo para', () => {
     const s = newGame('cabecilla');
     const door = roomOf(s, 'recibidor').id;
     const set = setup(s, {
@@ -356,6 +356,9 @@ describe('el asalto sala a sala', () => {
       }
       const log = a.log;
       const intent = log.findIndex((e) => e.kind === 'intent' && e.move === 'barrido');
+      // Parado (4c): no lo suelta.
+      const parado = log.find((e) => e.kind === 'answer' && e.move === 'barrido');
+      if (parado) return { hits: 0, parado: parado.kind === 'answer' && parado.by };
       const special = log.find((e) => e.kind === 'special')!;
       // Sin «¡Cubríos!»: avisa con su intención.
       expect(log.some((e) => e.kind === 'warn')).toBe(false);
@@ -364,12 +367,12 @@ describe('el asalto sala a sala', () => {
       const hits = log
         .filter((e) => e.kind === 'hit' && e.t === special.t && e.from === special.from)
         .reduce((n, e) => n + (e.kind === 'hit' ? e.amount : 0), 0);
-      return { hits, covered: special.kind === 'special' && special.covered };
+      return { hits, parado: undefined };
     };
     // Sin jugador, la IA responde a veces: una semilla en la que no.
-    const seed = ['c', 'd', 'e', 'f', 'g'].find((x) => !hurt(x, false).covered)!;
-    expect(hurt(seed, true).covered).toBe(true);
-    expect(hurt(seed, true).hits).toBeLessThan(hurt(seed, false).hits * 0.6);
+    const seed = ['c', 'd', 'e', 'f', 'g'].find((x) => !hurt(x, false).parado)!;
+    expect(hurt(seed, false).hits).toBeGreaterThan(0);
+    expect(hurt(seed, true)).toEqual({ hits: 0, parado: 'escudo_arcano' });
   });
 });
 

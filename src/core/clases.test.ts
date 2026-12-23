@@ -8,12 +8,12 @@ import {
   RESPUESTA,
   RESPUESTAS,
   TACTICAS,
-  abanico,
+  delArbol,
   kitDe,
   type RespuestaId,
 } from './clases';
 import { Combat, foeUnits, heroUnit, packUnits, runCombat, setupCombat } from './combat';
-import { Fight, alive, stops, type FightEvent, type FightUnit } from './fight';
+import { Fight, alive, stops, strikes, type FightEvent, type FightUnit } from './fight';
 import { generateHero } from './generate';
 import { setBeta } from './motor/beta';
 import { MOVES, type MoveId } from './movimientos';
@@ -37,6 +37,12 @@ const contra = (cls: ClassId[], foe: keyof typeof FOES, diff = 8, seed = 'c', de
   setupCombat(seed, 'bestia', grupo(cls, seed, delante), packUnits('bestia', diff, 1, 0, { foe }));
 
 /** Avanza hasta que un enemigo avisa de ese movimiento (o acaba). */
+/** Juega hasta que el héroe suelta su especial (desde 4b, avisa antes de salir). */
+function suelta(c: Combat, id: string): void {
+  const n = c.events.length;
+  while (!c.result && !c.events.slice(n).some((e) => e.kind === 'skill' && e.from === id)) c.tick();
+}
+
 function hasta(c: Combat, move: MoveId): FightUnit | undefined {
   while (!c.result) {
     const f = c.foes().find((x) => x.intent?.move === move);
@@ -46,60 +52,65 @@ function hasta(c: Combat, move: MoveId): FightUnit | undefined {
   return undefined;
 }
 
-/** Las respuestas de salida (las de T4.5 hacen lo de una de ellas: `como`). */
-const RESPS = (Object.keys(RESPUESTAS) as RespuestaId[]).filter((r) => !RESPUESTAS[r].como);
+/** Todas las reacciones (las 25 del pool desde 4c). */
+const RESPS = Object.keys(RESPUESTAS) as RespuestaId[];
 
 describe('cada clase en tres capas (T3.2)', () => {
   it('cada clase tiene su pasiva y, de salida, un ataque y una respuesta', () => {
     const want: Record<ClassId, [string, string, string]> = {
-      guerrero: ['aguanta', 'provocar', 'interponerse'],
+      guerrero: ['aguanta', 'golpe_brutal', 'interponerse'],
       picaro: ['esquiva', 'punalada', 'esquivar'],
       mago: ['area', 'bola', 'escudo_arcano'],
       clerigo: ['cura', 'curar', 'purificar'],
-      explorador: ['lejos', 'andanada', 'tiro_certero'],
+      explorador: ['lejos', 'disparo_apuntado', 'tiro_certero'],
     };
     for (const [cls, [p, a, r]] of Object.entries(want) as [ClassId, string[]][]) {
-      expect(kitDe(cls, 1)).toEqual({ pasiva: p, ataque: a, respuesta: r });
-      expect(abanico(cls, 1)).toEqual({ ataques: [a], respuestas: [r] });
+      expect(kitDe(cls, 1)).toEqual({ pasiva: p, ataque: a, respuesta: r, mejoras: [] });
       expect(TACTICAS[cls].some((x) => x.usa === 'respuesta')).toBe(true);
     }
   });
 
-  it('el abanico se abre con el nivel y lo elegido solo vale si está abierto (CB9)', () => {
-    expect(abanico('guerrero', 0)).toEqual({ ataques: [], respuestas: [] });
+  it('lo elegido solo vale si está abierto (CB9)', () => {
     // Algo que no tiene: lleva lo primero de su clase.
     expect(kitDe('mago', 10, { respuesta: 'interponerse' }).respuesta).toBe('escudo_arcano');
     expect(kitDe('mago', 10, { respuesta: 'escudo_arcano' }).respuesta).toBe('escudo_arcano');
   });
 
   it('sus textos existen (pasivas, ataques, respuestas y el interruptor «Auto»)', () => {
-    for (const c of Object.values(CLASES)) {
+    for (const [cls, c] of Object.entries(CLASES) as [ClassId, (typeof CLASES)[ClassId]][]) {
       expect(t(`peleas.pasivas.${c.pasiva}.nombre`)).not.toContain('peleas.');
-      for (const a of c.ataques) expect(t(`peleas.ataques.${a.id}`)).not.toContain('peleas.');
-      for (const r of c.respuestas) {
-        expect(t(`peleas.respuestas.${r.id}.nombre`)).not.toContain('peleas.');
-        expect(t(`peleas.respuestas.${r.id}.texto`)).not.toContain('peleas.');
-      }
+      for (const a of delArbol(cls).ataques)
+        expect(t(`peleas.ataques.${a}`)).not.toContain('peleas.');
+    }
+    for (const r of RESPS) {
+      expect(t(`peleas.respuestas.${r}.nombre`)).not.toContain('peleas.');
+      expect(t(`peleas.respuestas.${r}.texto`)).not.toContain('peleas.');
     }
     expect(t('peleas.respuestas.interponerse.nombre')).toBe('Interponerse');
     expect(t('peleas.auto.marca')).toBe('Auto');
   });
 
-  it('qué para qué, por colores (maquetas de T3.3 aprobadas)', () => {
+  it('qué para qué, por colores (4c): cada reacción, lo de su color', () => {
     const para = (m: MoveId) => RESPS.filter((r) => stops(r, m));
-    expect(para('carga')).toEqual(['interponerse', 'esquivar']);
-    expect(para('agarre')).toEqual(['interponerse', 'esquivar']);
-    expect(para('tiro')).toEqual(['interponerse', 'esquivar']);
-    expect(para('barrido')).toEqual(['escudo_arcano']);
-    for (const m of ['conjuro', 'cura', 'invocar'] as const)
-      expect(para(m)).toEqual(['tiro_certero']);
-    expect(para('veneno')).toEqual(['purificar']);
-    expect(para('huir')).toEqual(['tiro_certero']);
-    expect(para('furia')).toEqual([]);
-    expect(para('golpe')).toEqual([]);
-    // Los ataques que también responden: la Puñalada corta; la Bola rompe la barrera.
-    expect(MOVES.conjuro.corta).toContain('punalada');
-    expect(MOVES.barrera.rompe).toContain('bola');
+    for (const m of Object.keys(MOVES) as MoveId[]) {
+      const f = MOVES[m].family;
+      if (f === 'golpe' || f === 'negro') expect(para(m), m).toEqual([]);
+      else if (f === 'botin') expect(para(m), m).toEqual(['tiro_certero']);
+      else expect(para(m), m).toEqual(RESPS.filter((r) => RESPUESTAS[r].color === f));
+    }
+    // De cada color hay cuatro o cinco (el pool), y cada clase lleva tres colores distintos.
+    for (const col of ['rojo', 'naranja', 'azul', 'verde', 'morado', 'amarillo'] as const) {
+      const n = RESPS.filter((r) => RESPUESTAS[r].color === col).length;
+      expect(n, col).toBeGreaterThanOrEqual(4);
+    }
+    for (const c of Object.keys(CLASES) as ClassId[])
+      expect(
+        new Set(delArbol(c).respuestas.map((r) => RESPUESTAS[r].color)).size,
+      ).toBeGreaterThanOrEqual(3);
+    // Los ataques que también paran: la Puñalada, lo amarillo; la Bola, la barrera.
+    expect(strikes('punalada', 'cura')).toBe(true);
+    expect(strikes('punalada', 'conjuro')).toBe(false);
+    expect(strikes('bola', 'barrera')).toBe(true);
   });
 });
 
@@ -138,7 +149,7 @@ describe('las peleas con clases (solo con Beta)', () => {
     }
   });
 
-  it('Interponerse: el guerrero se queda la carga que iba a otro; rota, aturdido y contraataque', () => {
+  it('Interponerse: el guerrero se pone delante de la carga que iba a otro y devuelve la mitad', () => {
     let done = false;
     for (const seed of ['i1', 'i2', 'i3', 'i4', 'i5', 'i6']) {
       // (Los dos delante: a la maga, detrás, no le llegan las cargas; T4.4.)
@@ -148,11 +159,12 @@ describe('las peleas con clases (solo con Beta)', () => {
       const g = c.heroes()[0]!;
       if (foe.intent!.to[0] === g.id) continue;
       const before = c.heroes()[1]!.hp;
+      const foeHp = foe.hp;
       expect(c.choices(g.id).respuesta).toMatchObject({ ready: true, para: [foe.id] });
       expect(c.order({ who: g.id, kind: 'respond' })).toBe(true);
       expect(foe.intent).toBeUndefined();
-      expect(foe.stun).toBe(RESPUESTA.stun);
-      expect(g.counter).toBe(true);
+      expect(foe.stun).toBe(RESPUESTA.tambalea);
+      expect(foe.hp).toBeLessThan(foeHp);
       expect(c.events).toContainEqual(
         expect.objectContaining({
           kind: 'answer',
@@ -160,23 +172,20 @@ describe('las peleas con clases (solo con Beta)', () => {
           to: foe.id,
           move: 'carga',
           by: 'interponerse',
+          color: 'rojo',
         }),
       );
       expect(c.heroes()[1]!.hp).toBe(before);
       expect(c.touched(g.id)).toBe(true);
       // Su respuesta, a recargar.
       expect(c.choices(g.id).respuesta).toMatchObject({ ready: false, why: 'recarga' });
-      // El siguiente golpe del guerrero, crítico (contraataque) y sin fallar.
-      while (!c.result && !c.events.some((e) => e.kind === 'hit' && e.from === g.id && e.counter))
-        c.tick();
-      expect(g.counter).toBe(false);
       done = true;
       break;
     }
     expect(done).toBe(true);
   });
 
-  it('el Escudo arcano deja en poco el golpe a todos', () => {
+  it('el Escudo arcano para el golpe a todos', () => {
     const hurt = (respond: boolean) => {
       const c = new Combat(contra(['mago', 'guerrero'], 'gigante', 10, 'esc'), [], false);
       const foe = hasta(c, 'barrido')!;
@@ -197,11 +206,11 @@ describe('las peleas con clases (solo con Beta)', () => {
     const p = c.heroes()[0]!;
     p.charge = 0;
     expect(c.order({ who: p.id, kind: 'skill', to: trol.id })).toBe(true);
+    suelta(c, p.id);
     expect(trol.intent).toBeUndefined();
     expect(c.events).toContainEqual(
-      expect.objectContaining({ kind: 'answer', move: 'cura', by: 'punalada' }),
+      expect.objectContaining({ kind: 'answer', move: 'cura', by: 'punalada', color: 'amarillo' }),
     );
-    expect(p.counter).toBe(true);
 
     const g = new Combat(contra(['mago', 'guerrero'], 'golem', 15, 'b1'), [], false);
     const golem = g.foes()[0]!;
@@ -209,44 +218,41 @@ describe('las peleas con clases (solo con Beta)', () => {
     const m = g.heroes()[0]!;
     m.charge = 0;
     expect(g.order({ who: m.id, kind: 'skill' })).toBe(true);
+    suelta(g, m.id);
     expect(golem.barrier).toBe(0);
     expect(g.events).toContainEqual(
       expect.objectContaining({ kind: 'answer', move: 'barrera', by: 'bola' }),
     );
   });
 
-  it('Purificar quita el veneno y, una vez por pelea, levanta a un caído', () => {
+  it('sin aviso, las verdes quitan lo verde del grupo; Purificar cura lo que había hecho', () => {
     const c = new Combat(contra(['clerigo', 'guerrero'], 'culebra', 30, 'v'), [], false);
     const [cl, g] = c.heroes() as unknown as [FightUnit, FightUnit];
-    while (!c.result && !g.poison && !cl.poison) c.tick();
+    while (!c.result && !(g.poison?.hecho ?? cl.poison?.hecho)) c.tick();
+    const sick = g.poison ? g : cl;
+    const hp = sick.hp;
     cl.rcharge = 0;
+    expect(c.choices(cl.id).respuesta!.to).toEqual([sick.id]);
     expect(c.order({ who: cl.id, kind: 'respond' })).toBe(true);
-    expect(g.poison ?? cl.poison).toBeUndefined();
+    expect(sick.poison).toBeUndefined();
+    expect(sick.hp).toBeGreaterThan(hp);
     expect(c.events.some((e) => e.kind === 'purge')).toBe(true);
-    // Uno en el suelo: lo levanta, solo una vez.
-    g.hp = 0;
-    cl.rcharge = 0;
-    expect(c.choices(cl.id).respuesta!.to).toEqual([g.id]);
-    expect(c.order({ who: cl.id, kind: 'respond' })).toBe(true);
-    expect(alive(g)).toBe(true);
-    expect(c.events.at(-1)).toMatchObject({ kind: 'raise', from: cl.id, to: g.id });
-    g.hp = 0;
-    cl.rcharge = 0;
-    expect(c.order({ who: cl.id, kind: 'respond' })).toBe(false);
+    expect(c.events.some((e) => e.kind === 'raise')).toBe(false);
   });
 
-  it('Esquivar sin nada delante anula el próximo golpe y deja el contraataque', () => {
+  it('pulsada en falso (nada de su color que parar) se gasta: recarga entera y «fallo»', () => {
     const c = new Combat(contra(['picaro'], 'lobos', 6, 'e1'), [], false);
     const p = c.heroes()[0]!;
+    expect(c.choices(p.id).respuesta).toMatchObject({ ready: true, para: [] });
     expect(c.order({ who: p.id, kind: 'respond' })).toBe(true);
-    expect(p.evade).toBe(RESPUESTA.evade);
-    const n = c.events.length;
-    // (El primer golpe que le llega; el viaje del lobo, T4.4, no cuenta.)
-    const golpe = (e: FightEvent) => (e.kind === 'hit' || e.kind === 'miss') && e.to === p.id;
-    while (!c.result && !c.events.slice(n).some(golpe)) c.tick();
-    const e = c.events.slice(n).find(golpe)!;
-    expect(e).toMatchObject({ kind: 'miss', dodge: true });
-    expect(p.counter).toBe(true);
+    expect(p.rcharge).toBe(RESPUESTAS.esquivar.every);
+    expect(c.events.at(-1)).toMatchObject({ kind: 'fallo', from: p.id, response: 'esquivar' });
+    // En cola no se gasta en falso: espera a que haya algo.
+    p.rcharge = 0;
+    expect(c.order({ who: p.id, kind: 'cola', act: 'respuesta' })).toBe(true);
+    c.tick();
+    expect(p.qRespuesta).toBe('');
+    expect(p.rcharge).toBe(0);
   });
 
   it('el Tiro certero marca y para al que huye con el botín', () => {
@@ -297,7 +303,7 @@ describe('las peleas con clases (solo con Beta)', () => {
     expect(f.order({ who: 'h', kind: 'respond' })).toBe(true);
     expect(b.intent).toBeUndefined();
     expect(b.marked).toBe(RESPUESTA.markFor);
-    expect(f.log.some((e) => e.kind === 'answer' && e.by === 'marcar')).toBe(true);
+    expect(f.log.some((e) => e.kind === 'answer' && e.by === 'tiro_certero')).toBe(true);
     expect(f.log.some((e) => e.kind === 'flee')).toBe(false);
   });
 
@@ -380,7 +386,13 @@ describe('las peleas con clases (solo con Beta)', () => {
     const c = new Combat(st, [], false);
     let at = -1;
     while (!c.result) {
-      if (at < 0 && c.order({ who: c.heroes()[0]!.id, kind: 'respond' })) at = c.step;
+      const m = c.heroes()[0]!;
+      if (
+        at < 0 &&
+        c.choices(m.id).respuesta?.para.length &&
+        c.order({ who: m.id, kind: 'respond' })
+      )
+        at = c.step;
       c.tick();
     }
     expect(at).toBeGreaterThanOrEqual(0);
@@ -403,8 +415,7 @@ describe('las peleas con clases (solo con Beta)', () => {
       while (!c.result) {
         for (const h of c.heroes()) {
           const r = c.choices(h.id).respuesta;
-          if (r?.ready && (r.para.length || (r.id === 'purificar' && r.to.length)))
-            c.order({ who: h.id, kind: 'respond' });
+          if (r?.ready && (r.para.length || r.to.length)) c.order({ who: h.id, kind: 'respond' });
           const a = c.choices(h.id).ataque;
           if (a?.ready && (h.readyFor ?? 0) >= 0.5) c.order({ who: h.id, kind: 'skill' });
         }
