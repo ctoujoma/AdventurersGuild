@@ -508,6 +508,40 @@ Por tramos, un PR cada uno, todo tras Beta:
   umbral, esas casillas se ven y la sala ya puede investigarlas (tarda un tiempo); los héroes por
   debajo del umbral no pueden llevarlas. Encaja con lo de la sala: guardar los nodos **vistos** por
   clase (`ArbolState`), y lo no visto sale como «?» con «falta un <clase> de nivel X».
+  **Precisado (23 dic):** se pueden **investigar** en cuanto un héroe de la clase pasa el umbral,
+  pero solo los héroes que tienen **ese nivel mínimo** pueden llevarlas.
+- **4d-1 fusionado (#398, 23 dic).** Orden acordado: **primero 4d-1b (datos para la sala), luego el
+  resto de 4d** (Auto con el abanico, la flecha al elegir blanco, el asalto) y después R3b y R4.
+- **4d-1b, datos para la sala (siguiente, agente principal):** lo que la sala del árbol
+  (`claude/stoic-noether-u9qqil`, `docs/sala-arbol.md`) leerá y escribirá, en `core/arboles.ts`:
+  1. **Alcanzado por clase:** `ArbolState.alcanzado: Partial<Record<ClassId, number>>`, el nivel
+     más alto al que ha llegado un héroe de esa clase en el gremio. Sube al contratar o al subir de
+     nivel (reductor de `game.ts`) y **no baja** (si el héroe se va o muere, lo visto sigue visto).
+     Al cargar una partida vieja se llena con los héroes que tiene (`storage.ts`).
+  2. **Umbrales:** cada nodo tiene su `nivel` (el umbral) y puede haber varios por umbral (el modelo
+     ya lo admite). Tres preguntas, tres funciones: `vista(n, st)`: alcanzado ≥ umbral (si no, «?»
+     con «falta un <clase> de nivel X»); `investigable(n, st)`: vista, con el pergamino si es
+     secreto, y aún sin investigar; `puede(n, héroe, st)`: investigado, de su rama y **su propio**
+     nivel ≥ umbral (como hoy).
+  3. **Estado nuevo en la ficha B:** `oculto` (nadie de la clase ha llegado), distinto de `nivel`
+     (lo ve el gremio, pero este héroe aún no tiene el nivel); en la lista, grupo «Nadie ha
+     llegado» o dentro de «Falta nivel» con el «?» (decidir viéndolo; mismo dibujo que la maqueta,
+     `e-oculto`).
+  4. **Maestría de arma, reservada en datos:** `Pieza` `{ k: 'maestria'; arma: ArmaId }`, campo
+     `maestria?` en `Kit` y `KitPelea` (una activa), la ranura «a» de la ficha la usa; `limpiaKit`
+     la cuida. Sin nodos ni efecto todavía (qué da y cómo se gana: abierto, para el usuario).
+  5. **Para la sala:** una función para investigar (`investiga(st, cls, id)`, devuelve el estado
+     nuevo) y avisar al agente de la sala de estas funciones (mensaje al usuario para pasarle).
+  6. Pruebas (umbral, alcanzado que no baja, migración, maestría en `limpiaKit`), textos es/en, y
+     un PR (preguntar novedades: probablemente no, sin sala no se nota).
+  **Hecho (23 dic):** `alcanzado` en `ArbolState` (se apunta en `reduce` tras cada acción que
+  cambia algo, en `newGame` y al cargar); `llegado`, `vista`, `investigado`, `investigable`,
+  `investiga(st, id)` y `alcanza(st, héroes)` en `core/arboles.ts`; estado `oculto` en la ficha («?»
+  «Sin descubrir», con candado, en «Falta nivel» y en el árbol; texto «Ningún héroe de esta clase ha
+  llegado aún al nivel N»); `Pieza` `maestria` (sin nodos) y `maestria?` en `Kit`/`KitPelea`, que
+  `kitDe` y `limpiaKit` solo guardan si es un nodo de maestría que puede llevar. Pruebas en
+  `core/arbolSala.test.ts`. Las pastillas de color de cada rama siguen enseñando todos sus colores
+  (son la seña de la rama, no de cada nodo).
 
 ## Pendientes fuera de R1–R4 (no perder)
 

@@ -13,8 +13,14 @@
  * especial (`SEGUNDO_ESPECIAL`) y el nodo del 15.
  *
  * Lo investigado y los pergaminos encontrados se guardan en la partida (`GameState.arbol`); los
- * llena la sala del árbol (`docs/encargos/sala-arbol.md`). Sin sala, cada héroe lleva solo el nodo
- * inicial (decidido: sin parches intermedios).
+ * llena la sala del árbol (`docs/sala-arbol.md`). Sin sala, cada héroe lleva solo el nodo inicial
+ * (decidido: sin parches intermedios).
+ *
+ * **Umbrales (4d-1b):** el nivel de un nodo es su umbral, y puede haber varios por umbral. Tres
+ * preguntas: si el gremio lo **ve** (`vista`: un héroe de la clase ha llegado a ese nivel alguna
+ * vez, `alcanzado`, y tiene su pergamino si es secreto); si la sala lo puede **investigar**
+ * (`investigable`), y si un héroe lo puede **llevar** (`puede`: investigado, de su rama y con
+ * **su propio** nivel).
  */
 import type { AtaqueId, PasivaId, RespuestaId } from './clases';
 import type { ClassId } from './party';
@@ -41,6 +47,8 @@ export type Pieza =
   | { k: 'especial'; ataque: AtaqueId }
   | { k: 'reaccion'; respuesta: RespuestaId }
   | { k: 'mejora'; de: AtaqueId | RespuestaId }
+  /** Maestría de arma: reservada (qué da y cómo se gana, por decidir); una activa por héroe. */
+  | { k: 'maestria'; arma: string }
   | { k: 'pronto' };
 
 export type Nodo = Pieza & {
@@ -64,6 +72,11 @@ export const MEJORA = { cifra: 1.25, recarga: 1 };
 export interface ArbolState {
   investigado: Partial<Record<ClassId, readonly string[]>>;
   pergaminos: readonly { id: string; de: string }[];
+  /**
+   * El nivel más alto al que ha llegado un héroe de cada clase en el gremio (`alcanza`). No baja:
+   * si el héroe se va o muere, lo visto sigue visto.
+   */
+  alcanzado?: Partial<Record<ClassId, number>>;
   /** Todo abierto, sin rama ni nivel (el Campo de pruebas y el truco de pruebas). */
   libre?: boolean;
 }
@@ -296,11 +309,61 @@ export function puede(n: Nodo, h: Quien, st?: ArbolState): boolean {
   return falta(n, h, st).length === 0;
 }
 
-/** Si un héroe ve un nodo o le sale «?» (sin el pergamino de un secreto). */
+/** Si tiene el pergamino de un secreto (sin él, «?»). */
 export const visible = (n: Nodo, st?: ArbolState): boolean =>
   n.requisitos.every(
     (r) => r.k !== 'pergamino' || (st?.pergaminos ?? []).some((p) => p.id === r.id),
   );
+
+/** El nivel más alto al que ha llegado un héroe de la clase (0: ninguno). */
+export const alcanzadoDe = (cls: ClassId, st?: ArbolState): number => st?.alcanzado?.[cls] ?? 0;
+
+/**
+ * Si un héroe de la clase ha llegado al umbral del nodo (si no, «?» con «falta un <clase> de
+ * nivel X»). Sin estado de la partida (pruebas), como si sí.
+ */
+export const llegado = (n: Nodo, st?: ArbolState): boolean =>
+  !st || !!st.libre || n.nivel <= 1 || alcanzadoDe(n.cls, st) >= n.nivel;
+
+/** Si el gremio ve el nodo: han llegado a su umbral y, si es secreto, tiene su pergamino. */
+export const vista = (n: Nodo, st?: ArbolState): boolean => llegado(n, st) && visible(n, st);
+
+/** Si lo ha investigado la sala para su clase. */
+export const investigado = (n: Nodo, st?: ArbolState): boolean =>
+  (st?.investigado[n.cls] ?? []).includes(n.id);
+
+/**
+ * Si la sala lo puede investigar ya: pide investigarse, el gremio lo ve y aún no está. La sala
+ * añade sus propios límites (su planta, la cola, el oro).
+ */
+export const investigable = (n: Nodo, st?: ArbolState): boolean =>
+  n.requisitos.some((r) => r.k === 'investigado') && vista(n, st) && !investigado(n, st);
+
+/** El estado con un nodo más investigado para su clase (el mismo si ya estaba o no existe). */
+export function investiga(st: ArbolState, id: string): ArbolState {
+  const n = nodo(id);
+  if (!n || investigado(n, st)) return st;
+  return {
+    ...st,
+    investigado: { ...st.investigado, [n.cls]: [...(st.investigado[n.cls] ?? []), id] },
+  };
+}
+
+/** El estado con el nivel de estos héroes apuntado en `alcanzado` (el mismo si nada sube). */
+export function alcanza(
+  st: ArbolState | undefined,
+  heroes: readonly { cls: ClassId; lvl: number }[],
+): ArbolState | undefined {
+  let out = st;
+  for (const h of heroes) {
+    if (alcanzadoDe(h.cls, out) >= h.lvl) continue;
+    out = {
+      ...(out ?? { investigado: {}, pergaminos: [] }),
+      alcanzado: { ...out?.alcanzado, [h.cls]: h.lvl },
+    };
+  }
+  return out;
+}
 
 /** Las mejoras que tiene un héroe (ids de habilidad mejorada): las de su rama que puede llevar. */
 export function mejorasDe(h: Quien, st?: ArbolState): (AtaqueId | RespuestaId)[] {

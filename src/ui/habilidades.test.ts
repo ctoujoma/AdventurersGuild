@@ -11,6 +11,7 @@ describe('panel Habilidades: el estado de cada nodo', () => {
   const st: ArbolState = {
     investigado: { guerrero: ['provocar', 'muro', 'escudazo'] },
     pergaminos: [],
+    alcanzado: { guerrero: 12 },
   };
   const de = (h: Hero) => {
     const k = kitDe(h.cls, h.lvl, h.kit, st);
@@ -45,11 +46,29 @@ describe('panel Habilidades: el estado de cada nodo', () => {
   });
 
   it('la mejora se tiene sola cuando puede llevarla', () => {
-    const st2: ArbolState = { investigado: { guerrero: ['mejora_interponerse'] }, pergaminos: [] };
+    const st2: ArbolState = {
+      investigado: { guerrero: ['mejora_interponerse'] },
+      pergaminos: [],
+      alcanzado: { guerrero: 10 },
+    };
     const h = heroe(10, 'muralla');
     const k = kitDe(h.cls, h.lvl, h.kit, st2);
     const m = ARBOLES.guerrero.find((n) => n.id === 'mejora_interponerse')!;
     expect(estadoDe(m, h, k, st2)).toBe('lleva');
     expect(estadoDe(m, heroe(9, 'muralla'), k, st2)).toBe('nivel');
+  });
+
+  it('sin descubrir: nadie de la clase ha llegado a su nivel', () => {
+    const h = heroe(7, 'muralla');
+    const solo: ArbolState = { ...st, alcanzado: { guerrero: 7 } };
+    const e = (id: string) =>
+      estadoDe(
+        ARBOLES.guerrero.find((n) => n.id === id)!,
+        h,
+        kitDe(h.cls, h.lvl, h.kit, solo),
+        solo,
+      );
+    expect(e('escudazo')).toBe('oculto');
+    expect(e('provocar')).toBe('abierto');
   });
 });

@@ -339,6 +339,8 @@ habilidades:
   seg: "{n} s"
   secreto: "Secret skill"
   secreto_texto: "Nobody in the guild knows what it is. A scroll reveals it: look for it on expeditions, stories and jobs."
+  oculto: "Undiscovered"
+  oculto_texto: "No hero of this class has reached level {n} yet. When one does, it will be revealed."
   pronto_texto: "A skill that doesn't exist yet will go here."
   mejora: "{nombre} +"
   mejora_texto: "{nombre} does 25 % more and recharges 1 s sooner. Always on: takes no slot."
@@ -348,6 +350,8 @@ habilidades:
     mejora: "Upgrade"
     pasiva: "Passive"
     secreto: "Secret"
+    oculto: "Undiscovered"
+    maestria: "Mastery"
     pronto: "Coming soon"
   tipo_color: "{tipo} · {color}"
   color:
