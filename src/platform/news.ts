@@ -5,7 +5,7 @@ export interface NewsItem {
   title: string;
 }
 
-/** Lo pone Vite al compilar, sacado de los «Merge pull request» de git. */
+/** Lo pone Vite al compilar, sacado de los PR fusionados que hay en git. */
 declare const __NEWS__: NewsItem[] | undefined;
 
 export const NEWS: NewsItem[] = typeof __NEWS__ !== 'undefined' ? __NEWS__ : [];
@@ -13,17 +13,20 @@ export const NEWS: NewsItem[] = typeof __NEWS__ !== 'undefined' ? __NEWS__ : [];
 const KEY = 'jarro:novedades';
 
 /**
- * Convierte la salida de `git log --merges --format=%cs%x1f%s%x1f%b%x1e` en novedades:
- * de cada fusión de PR, el número y la primera línea del cuerpo (el título del PR).
+ * Convierte la salida de `git log --first-parent --format=%cs%x1f%s%x1f%b%x1e` en novedades:
+ * de cada fusión de PR, el número y la primera línea del cuerpo (el título del PR). También las
+ * hechas con squash, que llevan el título y el número en el asunto: «Título (#415)».
  */
 export function parseNews(log: string, max = 8): NewsItem[] {
   const out: NewsItem[] = [];
   for (const rec of log.split('\x1e')) {
     const [date, subject, body] = rec.trim().split('\x1f');
     const m = /^Merge pull request #(\d+)/.exec(subject ?? '');
-    if (!m) continue;
-    const title = (body ?? '').split('\n')[0].trim() || `PR ${m[1]}`;
-    out.push({ pr: Number(m[1]), date: date ?? '', title });
+    const squash = /^(.+?)\s*\(#(\d+)\)$/.exec(subject ?? '');
+    if (m) {
+      const title = (body ?? '').split('\n')[0].trim() || `PR ${m[1]}`;
+      out.push({ pr: Number(m[1]), date: date ?? '', title });
+    } else if (squash) out.push({ pr: Number(squash[2]), date: date ?? '', title: squash[1]! });
     if (out.length >= max) break;
   }
   return out;
