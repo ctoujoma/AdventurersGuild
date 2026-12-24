@@ -678,9 +678,16 @@ van por lejanía × `EXP_GUARDIAN_MULT` (1,6) o `EXP_GUARDIAN2_MULT` (1,75) y po
 Medido (`expedicion-rumbos`, tríos de referencia, con equipo; salen desde el día 4, el 2.º desde
 el 6): a nivel 8 ganan el 1.º el 43–83 % el día 4 y el 8–43 % el 6; el 2.º, el 5–22 % el día 6 (el
 de las marismas, el más duro). A nivel 10: el 1.º, 62–100 % el día 4; el 2.º, 22–55 % el día 6.
-Decidido: se quedan como están de fuerza. **Por decidir** (página «Guardianes de las expediciones»,
-`tools/guardianes.html`, https://claude.ai/artifact/FuJBUT284DV1xC4otSt1Gr): el 2.º que falta en la
-sierra y las ruinas, a qué día sale el 2.º, un 3.º más fuerte y si vuelven más grandes al vencerlos.
+Decidido (24 dic): fuerza como está; el 2.º de la sierra y las ruinas, con algo ya dibujado ahora
+y uno nuevo cuando llegue su hoja; el 1.º sale los días 4–6 y el 2.º los 9–10; un 3.º, de momento
+no (si llega, días 15–17); de una expedición a otra vuelven igual, pero **dentro** de una expedición
+larga (15–20 días) pueden volver a salir con escalado y/o más esbirros. Hoy: aviso cada 2 días
+(`EXP_STEP`); el fondo de la tira es lo más salvaje el día 8 (`wild = dist / 8`) y ya no cambia.
+**Por decidir** (página «Guardianes de las expediciones», `tools/guardianes.html`,
+https://claude.ai/artifact/FuJBUT284DV1xC4otSt1Gr, 2.ª ronda): qué criatura es el 2.º de la sierra
+(dragona de la Corona Blanca o gigante crecido) y de las ruinas (Reina de la Cripta o gólem
+crecido), con qué tonos, cuánto pesa el 2.º en los días 9–10 (con la fórmula de hoy, a nivel 10 se
+gana el 0–10 %), cada cuánto vuelven en la misma expedición y el fondo pasado el día 8.
 
 Cabos sueltos de R1–R2:
 
