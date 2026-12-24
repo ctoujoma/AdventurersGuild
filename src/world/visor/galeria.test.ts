@@ -33,7 +33,8 @@ describe('la galería de efectos (R3c)', () => {
           const b = drawGaleria(visor, ef, { heading: 'ruinas', hour, color: 'morado' }, s, s);
           expect(b.w).toBe(ESCRITORIO.w);
         }
-  });
+    // Pinta cientos de escenas: solo, 2,5 s; con todos los tests a la vez, más de los 5 de serie.
+  }, 20_000);
 
   it('el golpe y el parado alumbran con el color de su firma', () => {
     for (const color of COLORES_R3) {

@@ -8,6 +8,7 @@ import type { ExpWeather, Heading } from '../core/model';
 import { CLASSES } from '../core/generate';
 import type { ClassId } from '../core/party';
 import { BOSSES, type BossKind } from '../data/bosses';
+import { LEYENDAS, LEYENDA_IDS } from '../data/hilos';
 import { CLASS_NAMES } from '../data/labels';
 import { t } from '../textos';
 import { CampoEfectos } from './CampoEfectos';
@@ -262,6 +263,7 @@ export function CampoPruebas(props: Props) {
                         ataque2: undefined,
                         respuesta: undefined,
                         arma: undefined,
+                        leyenda: undefined,
                       })
                     }
                   >
@@ -290,15 +292,30 @@ export function CampoPruebas(props: Props) {
                   </select>
                   <select
                     aria-label={t('campo.pelea.arma')}
-                    value={h.arma ?? ARMAS_DE[h.cls][0]}
-                    disabled={ARMAS_DE[h.cls].length < 2}
-                    onChange={(e) => setMano(i, { arma: e.currentTarget.value as ArmaId })}
+                    value={h.leyenda ?? h.arma ?? ARMAS_DE[h.cls][0]}
+                    onChange={(e) => {
+                      const v = e.currentTarget.value;
+                      const leyenda = LEYENDA_IDS.find((id) => id === v);
+                      setMano(
+                        i,
+                        leyenda
+                          ? { leyenda, arma: undefined }
+                          : { arma: v as ArmaId, leyenda: undefined },
+                      );
+                    }}
                   >
                     {ARMAS_DE[h.cls].map((x) => (
                       <option key={x} value={x}>
                         {t(`peleas.armas.nombre.${x}`)}
                       </option>
                     ))}
+                    {LEYENDA_IDS.filter((id) => ARMAS_DE[h.cls].includes(LEYENDAS[id].arma)).map(
+                      (id) => (
+                        <option key={id} value={id}>
+                          ★ {t(`objetos.equipo.${id}.nombre`)}
+                        </option>
+                      ),
+                    )}
                   </select>
                   <select
                     aria-label={t('campo.pelea.ataque')}

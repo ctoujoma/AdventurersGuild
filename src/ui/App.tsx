@@ -2943,6 +2943,7 @@ export function App() {
             onTask={works.planning ? undefined : (task) => setTask(cardHero.id, task)}
             onRename={(name) => dispatch({ type: 'renameHero', id: cardHero.id, name })}
             onKit={(kit) => dispatch({ type: 'heroKit', id: cardHero.id, kit })}
+            onGesta={(rasgo, quita) => dispatch({ type: 'gesta', id: cardHero.id, rasgo, quita })}
             {...(settings.beta
               ? {
                   onArbol: ({ ranura, ...x }) =>
@@ -3232,6 +3233,7 @@ export function App() {
             !watching.prueba
           )) && (
           <FightPick
+            onGesta={(id, rasgo, quita) => dispatch({ type: 'gesta', id, rasgo, quita })}
             beta={settings.beta}
             fight={
               // Las de expedición guardadas sin `exp` (de antes): se saca de dónde fue.

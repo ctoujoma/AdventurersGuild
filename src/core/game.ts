@@ -3,6 +3,7 @@
  * `reduce(state, action)` nunca muta el estado que recibe: copia y devuelve uno nuevo.
  */
 import { clasesDe, faltanHilos, pasaAHilos } from './hilos';
+import { chapas, hermanos, responde, secuela } from './gestas';
 import { earn, spill, vaultNews } from './vault';
 import { pastDusk, stepQueues, takeQueue, takeTill } from './collect';
 import { dormIssue, sleepPlan, isVet } from './beds';
@@ -162,7 +163,7 @@ import {
   type QuestLogEntry,
   type Report,
 } from './model';
-import { MORALE_LOW, MORALE_QUIT } from './party';
+import { MORALE_LOW, MORALE_QUIT, type TraitId } from './party';
 import { limpiaKit, type Kit } from './clases';
 import { alcanza } from './arboles';
 import {
@@ -424,6 +425,8 @@ export type Action =
   | { type: 'renameHero'; id: string; name: string }
   /** Lo que lleva a la pelea (T4.5): ataque, respuesta y tácticas (`null`: volver a las de serie). */
   | { type: 'heroKit'; id: string; kit: Kit | null }
+  /** La gesta que esperaba (`core/gestas.ts`): el rasgo que deja por ella (null: se queda como está). */
+  | { type: 'gesta'; id: string; rasgo: TraitId; quita: TraitId | null }
   | { type: 'tutorial'; op: 'carta' | 'ok' | 'saltar' | 'listo' | TutorialSkip }
   /** El forastero de la tormenta: traer de vuelta a ese caído (null: decirle que no). */
   | { type: 'stranger'; heroId: string | null }
@@ -1336,6 +1339,11 @@ function reduceAction(state: GameState, action: Action): GameState {
       g.next.incidentNews = all.length ? all : undefined;
       return g.next;
     }
+    case 'gesta': {
+      const s = structuredClone(state);
+      const h = s.heroes.find((x) => x.id === action.id);
+      return h && responde(s, h, action.rasgo, action.quita) ? s : state;
+    }
     case 'heroKit': {
       const h = state.heroes.find((x) => x.id === action.id);
       if (!h) return state;
@@ -2224,7 +2232,8 @@ export function endDay(state: GameState, away = false): GameState {
         h.morale = Math.max(0, h.morale - 10);
         h.history.push(msg('partida.historial.volvio', { dia: s.day }));
         const toughened = !h.traits.some((t) => t.id === 'curtido');
-        if (toughened) h.traits.push({ id: 'curtido' });
+        if (toughened && engineNuevo() >= 2) secuela(s, h, 'curtido');
+        else if (toughened) h.traits.push({ id: 'curtido' });
         events.push({
           t: msg('partida.noche.vuelve_perdido', {
             heroe: h.name,
@@ -2247,6 +2256,9 @@ export function endDay(state: GameState, away = false): GameState {
       }
     }
   }
+
+  // Los hermanos de armas de quien ha muerto o se ha ido (Beta).
+  if (engineNuevo() >= 2) for (const c of chapas(s, hermanos(s))) events.push({ t: c.t, k: 'bad' });
 
   // Patio de entrenamiento: quien descansa en casa aprende un poco, pero de nivel se sube
   // peleando (encargos y asaltos): se queda a un punto.

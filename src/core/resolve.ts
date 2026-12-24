@@ -4,6 +4,8 @@
  * (que se recibe ya copiado: aquí se muta). Devuelve el informe para el amanecer.
  */
 import { clasesDe } from './hilos';
+import type { Kin } from '../data/enemigos';
+import { chapas, duelos, juntos, secuela, trasPelea, type Tumbados } from './gestas';
 import { healthOf, hpOf, setHp, woundChip, woundParams } from './health';
 import { clientMsg } from '../data/quests';
 import { msg, type Msg, type Params, type Txt } from '../textos';
@@ -53,6 +55,7 @@ import {
   CACHE,
   CARAVAN_REP,
   LEVEL_MAX,
+  PAGA_ALTA,
   levelRaise,
   TWIST_DIFF,
   XP,
@@ -72,6 +75,7 @@ import type {
   Outcome,
   Quest,
   Report,
+  Gana,
 } from './model';
 import {
   JINX,
@@ -85,7 +89,7 @@ import {
   type Member,
   type SkillId,
 } from './party';
-import type { Rng } from './rng';
+import { Rng } from './rng';
 import { SLOTS, gearList, hasPerk, shownItem, type Gear } from './gear';
 import { engineNuevo } from './motor/beta';
 import { FICHA } from './ficha';
@@ -261,6 +265,11 @@ export interface FightOutcome {
   hp?: Readonly<Record<string, number>>;
   /** El sobredaño de cada caído (CB5; las peleas de la v1 no lo traen). */
   over?: Readonly<Record<string, number>>;
+  /** Lo que ha sacado cada codicioso de los que ha tumbado (monedas). */
+  monedas?: Readonly<Record<string, number>>;
+  /** Lo que ha tumbado cada uno y contra qué familias (para las gestas). */
+  mata?: Readonly<Record<string, Tumbados>>;
+  contra?: readonly (Kin | 'reina')[];
 }
 
 export function resolveMission(
@@ -483,6 +492,14 @@ export function resolveMission(
     gold -= cut;
     chip('chip_codicioso', { heroe: greedy.name, n: cut }, 'warn');
   }
+  // Lo que el codicioso les ha sacado a los que tumbó en la pelea (con Beta): para la casa.
+  for (const [id, n] of Object.entries(fight?.monedas ?? {})) {
+    const h = party.find((x) => x.id === id);
+    if (!h) continue;
+    state.gold += n;
+    stats.goldEarned += n;
+    chip('chip_codicioso_pelea', { heroe: h.name, n }, 'good');
+  }
   state.gold += gold;
   stats.missions++;
   stats.goldEarned += gold;
@@ -598,7 +615,8 @@ export function resolveMission(
       setHp(victim, DOWNED_HP[0]);
       if (options.length) {
         const scar = rng.pick(options);
-        victim.traits.push({ id: scar.trait });
+        if (motor) secuela(state, victim, scar.trait);
+        else victim.traits.push({ id: scar.trait });
         const nick = victim.nick ?? msg(`relatos.cicatrices.${scar.i}.nick.${victim.sex}`);
         victim.nick = nick;
         tell('secuela', {
@@ -699,7 +717,7 @@ export function resolveMission(
     chips.push(...levelUp(state, h));
     let dMorale = MORALE[outcome] - TRIP_FATIGUE * q.days;
     if (fallen) dMorale -= duelo(h, state.fac);
-    if (has(h, 'codicioso') && q.reward >= 200 && PAY[outcome] >= 1) dMorale += 5;
+    if (has(h, 'codicioso') && q.reward >= PAGA_ALTA && PAY[outcome] >= 1) dMorale += 5;
     if (dMorale < 0) dMorale = Math.round(dMorale * mods.solace);
     h.morale = clamp(h.morale + dMorale, 0, 100);
     h.history.push(
@@ -724,6 +742,16 @@ export function resolveMission(
     }
   }
 
+  // Los rasgos que se ganan (Beta): por la pelea, por quien ha muerto y por los encargos juntos.
+  const gana: Gana[] = [];
+  if (engineNuevo() >= 2) {
+    const vivos = party.filter((h) => h.status !== 'muerto' && h.status !== 'desaparecido');
+    if (fight) gana.push(...trasPelea(state, vivos, party.length, fight, new Rng(`gesta-${m.id}`)));
+    gana.push(...duelos(state, vivos, fallen ? [fallen] : []));
+    gana.push(...juntos(state, vivos));
+    chips.push(...chapas(state, gana));
+  }
+
   return {
     id: `r${state.uid++}`,
     day: state.day,
@@ -733,6 +761,7 @@ export function resolveMission(
     outcome,
     body,
     chips,
+    ...(gana.length ? { gana } : {}),
     read: false,
   };
 }

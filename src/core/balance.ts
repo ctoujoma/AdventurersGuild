@@ -1336,3 +1336,6 @@ export const CRONISTA_MANA = 6;
 export const CRONISTA_VUELVE = 2;
 /** Lo que se devuelve al quitar lo que ya se estaba investigando (lo que espera, entero). */
 export const ROBLE_DEVUELVE = 0.5;
+
+/** Desde lo que paga un encargo, el codicioso rinde más (moral al volver y, en la pelea, golpe). */
+export const PAGA_ALTA = 200;

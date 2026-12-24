@@ -1,7 +1,7 @@
 /**
- * Los efectos de las 14 armas legendarias (`data/hilos.ts`). **Propuesta, sin enganchar al juego:**
- * hoy solo los pinta `tools/leyendas.ts` para enseñarlos; al aprobarse, `gente.ts` los pone en
- * lugar del tajo, el proyectil y el destello de siempre.
+ * Los efectos de las 14 armas legendarias (`data/hilos.ts`), en lugar del tajo, el proyectil y el
+ * destello de siempre: los pone `gente.ts` (`leyendaFx`) en los golpes normales de quien la lleva;
+ * sus especiales se ven como siempre.
  *
  * Cada arma tiene su viaje (`filo`, el tajo; o `vuelo`, lo que lanza) y su `golpe`. Para que no se
  * tomen por un especial de R3 (`vfx-r3.ts`), no llevan aro en el suelo, ni icono ni palabra, y duran
@@ -13,6 +13,7 @@ import { hash } from './tonos';
 import { blend, clamp01, col, dith, dot } from './vfx-util';
 
 export interface FxLeyenda {
+  k: 'leyenda';
   id: LeyendaId;
   fase: 'filo' | 'vuelo' | 'golpe';
   /** El tajo: su centro. El vuelo: por dónde va. El golpe: dónde da. */
@@ -808,4 +809,32 @@ export function luzLeyenda(
     r: f.big ? 54 : 26,
     k: (f.big ? k : k * 0.5) * (clara ? 0.8 : 0.35),
   };
+}
+
+/** Los del golpe de una legendaria: `p`, lo que lleva el golpe (0–1; da en 0,32). */
+export function leyendaFx(
+  id: LeyendaId,
+  p: number,
+  g: {
+    /** Lo que lanza (arco o magia) o un tajo. */
+    vuela: boolean;
+    /** De dónde sale y por dónde pasa el filo (o, si vuela, la mano). */
+    x0: number;
+    /** El centro del golpeado y la altura a la que le da. */
+    x: number;
+    y: number;
+    dir: number;
+    floor: number;
+    crit: boolean;
+    seed: number;
+  },
+): FxLeyenda[] {
+  const base = { k: 'leyenda' as const, id, dir: g.dir, floor: g.floor, big: g.crit, seed: g.seed };
+  const x = g.x - g.dir * 2;
+  return [
+    g.vuela
+      ? { ...base, fase: 'vuelo', x0: g.x0, x, y: g.y, a: (p - 0.1) / 0.24 }
+      : { ...base, fase: 'filo', x0: g.x0, x: g.x0, y: g.y, a: (p - 0.24) / 0.24 },
+    { ...base, fase: 'golpe', x0: g.x0, x, y: g.y, a: (p - 0.32) / 0.66 },
+  ];
 }

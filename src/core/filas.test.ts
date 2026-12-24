@@ -26,8 +26,7 @@ const heroe = (
 ) => {
   const h = generateHero(new Rng(`fila-${i}`), `${cls}-${i}`, { rank: 1, tab: 2, cls });
   h.lvl = 5;
-  h.traits = h.traits.filter((t) => t.id !== 'cobarde');
-  if (more.cobarde) h.traits = [...h.traits, COBARDE];
+  h.traits = more.cobarde ? [COBARDE] : [];
   return heroUnit(more.fila ? { ...h, fila: more.fila } : h);
 };
 
@@ -43,7 +42,7 @@ describe('la fila de cada héroe (T4.4, dato para la formación)', () => {
     );
   });
 
-  it('la guardada manda, salvo el cobarde, que va siempre detrás y no avanza', () => {
+  it('la guardada manda, salvo el cobarde, que sin mirar su arma va siempre detrás', () => {
     expect(filaDe({ cls: 'mago', traits: [], fila: 'delante' })).toBe('delante');
     expect(filaDe({ cls: 'guerrero', traits: [], fila: 'detras' })).toBe('detras');
     expect(filaDe({ cls: 'guerrero', traits: [COBARDE], fila: 'delante' })).toBe('detras');
@@ -175,26 +174,17 @@ describe('las dos líneas en la pelea (solo con Beta)', () => {
     expect(det.primero).toBeGreaterThanOrEqual(del.primero);
   });
 
-  it('el cobarde sigue saliendo, pegando y volviendo en cada golpe', () => {
-    const c = new Combat(
-      setupCombat(
-        'g',
-        'bestia',
-        [heroe('guerrero', 0, { cobarde: true })],
-        foeUnits('bestia', 30, 3),
-      ),
-    );
-    const g = c.heroes()[0]!;
-    let golpes = 0;
-    while (!c.result && golpes < 4) {
-      const n = c.events.length;
-      c.tick();
-      for (const e of c.events.slice(n))
-        if ((e.kind === 'hit' || e.kind === 'miss') && e.from === g.id) golpes++;
-    }
+  it('el cobarde va a la línea de su arma y se queda en el frente, como los demás', () => {
+    expect(lineaHeroe({ cls: 'guerrero', traits: [COBARDE] }, 'espada')).toEqual({
+      row: 0,
+      forward: true,
+    });
+    const g = heroe('guerrero', 0, { cobarde: true });
+    const c = new Combat(setupCombat('g', 'bestia', [g], foeUnits('bestia', 30, 3)));
+    for (let k = 0; k < 60 && !c.result; k++) c.tick();
     const trips = c.events.filter((e) => e.kind === 'trip' && e.from === g.id);
-    expect(trips.length).toBeGreaterThanOrEqual(golpes);
-    expect(trips.every((e) => e.kind === 'trip' && !e.stay && e.back > 0)).toBe(true);
+    expect(trips.length).toBeGreaterThan(0);
+    expect(trips.every((e) => e.kind === 'trip' && e.stay)).toBe(true);
   });
 
   it('los de lejos tiran desde su sitio y alcanzan la segunda línea', () => {
@@ -205,25 +195,19 @@ describe('las dos líneas en la pelea (solo con Beta)', () => {
     expect(c.events.some((e) => e.kind === 'hit' && e.from === m.id && e.to === 'jefe')).toBe(true);
   });
 
-  it('si se vacía la línea de delante, avanzan los que prefieren ir delante; el cobarde, no', () => {
+  it('si se vacía la línea de delante, avanzan los que prefieren ir delante', () => {
     const s = setupCombat(
       'v',
       'bestia',
-      [
-        heroe('picaro', 0),
-        heroe('guerrero', 1, { fila: 'detras' }),
-        heroe('guerrero', 2, { cobarde: true }),
-        heroe('mago', 3),
-      ],
+      [heroe('picaro', 0), heroe('guerrero', 1, { fila: 'detras' }), heroe('mago', 3)],
       packUnits('bestia', 6, 3),
     );
     const c = new Combat(s);
-    const [p, g, cob, m] = c.heroes();
+    const [p, g, m] = c.heroes();
     c.tick();
     p!.hp = 0;
     c.tick();
     expect(g!.row).toBe(0);
-    expect(cob!.row).toBe(1);
     expect(m!.row).toBe(1);
     expect(c.events).toContainEqual(expect.objectContaining({ kind: 'line', from: g!.id, row: 0 }));
   });

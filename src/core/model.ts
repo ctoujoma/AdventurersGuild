@@ -3,6 +3,7 @@
  * El núcleo no conoce el DOM ni el arte; el aspecto de cada héroe sale de su `seed`.
  */
 import type { HiloId, LeyendaId } from '../data/hilos';
+import type { Tumbados } from './gestas';
 import type { ArmaId } from './armas';
 import type { ArbolState } from './arboles';
 import type { RobleState } from './roble';
@@ -24,7 +25,7 @@ import type { RoomType } from '../data/rooms';
 import type { RecipeId } from '../data/recipes';
 import type { UnlockId } from '../data/unlocks';
 import type { Tutorial } from './tutorial';
-import type { Attrs, Challenge, ClassId, SkillId, Trait } from './party';
+import type { Attrs, Challenge, ClassId, SkillId, Trait, TraitId } from './party';
 import type { AbilityId, CombatSetup, Order } from './combat';
 import type { FightEvent } from './fight';
 import type { Gear } from './gear';
@@ -85,6 +86,17 @@ export interface Hero {
   worn?: Gear;
   /** Sin su arma de serie (Beta, `core/armas.ts`): si no lleva otra, pelea a puñetazos. */
   sinArma?: boolean;
+  /**
+   * Los rasgos que se ganan (Beta, `core/gestas.ts`): lo que lleva contado (tumbados y encargos con
+   * cada compañero), las gestas que esperan a que se elija cuál deja y las que se rechazaron.
+   */
+  gestas?: {
+    bandidos?: number;
+    bestias?: number;
+    juntos?: Record<string, number>;
+    espera?: Trait[];
+    no?: TraitId[];
+  };
   /**
    * Dónde quiere ir en la pelea (CB8, T4.4): delante o detrás. Sin esto, la de serie de su clase
    * (`FILA_DE_SERIE`, `core/filas.ts`); el cobarde, siempre detrás. La interfaz no lo escribe: la
@@ -432,6 +444,8 @@ export interface Expedition {
    * por un suceso, con la v1 o partidas de antes), la del sitio tal cual.
    */
   fall?: Record<string, number>;
+  /** Los rasgos ganados por el camino (se cuentan al volver). */
+  gana?: Gana[];
   /** A quién ya se avisó de que va herido (una vez cada uno). */
   hurtWarned?: string[];
   /** Lo que traen. */
@@ -497,6 +511,8 @@ export interface Report {
   outcome: Outcome;
   body: Txt[];
   chips: { t: Txt; k: ChipKind }[];
+  /** Los rasgos ganados (Beta), para el resultado de la pelea. */
+  gana?: Gana[];
   read: boolean;
   /** Informe de un asalto a la taberna (con su propio titular). */
   raid?: { won: boolean; grade?: RaidGrade };
@@ -518,11 +534,25 @@ export interface Report {
   };
 }
 
+/** Un rasgo ganado (`core/gestas.ts`): quién y cuál; `elige`, si espera a que se diga cuál deja. */
+export interface Gana {
+  id: string;
+  rasgo: TraitId;
+  tipo: 'gesta' | 'secuela';
+  elige?: true;
+  /** El que ha perdido por ella (con cuatro, el ganado más antiguo). */
+  quita?: TraitId;
+  /** El hermano de armas del que habla. */
+  de?: { id: string; name: string };
+}
+
 /** Quién peleó contra el jefe y cómo acabó cada uno (para pintar la pelea más tarde). */
 export interface BossFight {
   boss: BossKind;
   place: string;
   won: boolean;
+  /** Los rasgos ganados en ella, si no tiene informe propio (las de expedición). */
+  gana?: Gana[];
   heroes: {
     id: string;
     name: string;
@@ -534,6 +564,8 @@ export interface BossFight {
     gear?: { icon: ItemIcon; rarity: Rarity };
     /** Con qué va (Beta, `core/armas.ts`): lo que lleva en la mano en la escena. */
     arma?: ArmaId;
+    /** Si es una legendaria, cuál: pone sus efectos en la escena (`visor/vfx-leyendas.ts`). */
+    leyenda?: LeyendaId;
     /** Cómo quedó tras la pelea. */
     fate: HeroStatus;
   }[];
@@ -984,6 +1016,8 @@ export interface AssaultOutcome {
   grade?: RaidGrade;
   /** El sobredaño de cada héroe que cayó (CB5), en partes de su vida entera. */
   over?: Record<string, number>;
+  /** Lo que ha tumbado cada héroe (para las gestas). */
+  mata?: Record<string, Tumbados>;
 }
 
 export interface RaidPlan {

@@ -13,6 +13,9 @@ import { foeUnits, heroUnit, setupCombat } from './combat';
 import { fightRoster } from './chains';
 import { battleSetup, TERRAIN } from './expedition';
 import { newGame } from './game';
+import { deLeyenda } from './hilos';
+import { isBeta } from './motor/beta';
+import type { LeyendaId } from '../data/hilos';
 import { generateHero, homePower } from './generate';
 import { ATTR_MAX, LEVEL_MAX } from './balance';
 import { MAIN_ATTR, equip } from './resolve';
@@ -52,6 +55,8 @@ export interface HeroeMano {
   respuesta?: RespuestaId;
   /** Con qué arma pelea (Armas); sin elegir, la primera de su clase. */
   arma?: ArmaId;
+  /** O con una legendaria (para ver sus efectos). */
+  leyenda?: LeyendaId;
 }
 
 /** Quién aguanta en la prueba (para mirar con calma): nadie, los héroes o todos (vida ×`AGUANTE`). */
@@ -131,6 +136,10 @@ export function grupoMano(mano: readonly HeroeMano[]): Hero[] {
       ...(m.respuesta ? { respuesta: m.respuesta } : {}),
     };
     if (Object.keys(kit).length) h.kit = kit;
+    if (m.leyenda && isBeta()) {
+      h.worn = { ...h.worn, arma: { id: `mano-${i}-arma`, ...deLeyenda(m.leyenda) } };
+      return h;
+    }
     return Object.assign(h, { serie: m.arma ?? ARMAS_DE[m.cls][0]! });
   });
 }

@@ -602,6 +602,16 @@ Por tramos, un PR cada uno, todo tras Beta:
     en las cartas. Tocar a un bandido sigue mandando a por él a todos los de su sala. Desde su carta
     no se arrastra (en el asalto, la carta no lleva flecha).
 
+## Reparto (24 dic)
+
+Esta sesión («Orquestrador sistema de combate») coordina; dos sesiones hijas trabajan y le avisan al
+crear una página, abrir un PR o acabar una parte:
+
+| Sesión | Qué hace | Estado |
+| --- | --- | --- |
+| «Armas del combate» | Armas: ataque normal, formación, armas nuevas, «va con», piedra-papel-tijera, maestrías, crafteo (sección «Armas») | Partes 1–2 (motor e interfaz) fusionadas en #419; sigue la parte 3 (tipos y niveles, fabricación, botín) |
+| «Rasgos en combate» | Rasgos: repaso y muchos nuevos (sección «Rasgos»). Solo propuesta hasta que se fusione el motor de las armas | Fase 1 (catálogo) fusionada en #418; fase 2 (programarlo) en curso |
+
 ## Armas (en curso, 24 dic)
 
 Agente propio (sesión hija del orquestador del combate). Encargo: el arma decide el golpe normal
@@ -809,18 +819,39 @@ normal y 2–5 con un jefe (el usuario pedía de 1 a 3). Victorias a nivel 10 co
 15→27; ahogado 51→57 y 21→35; sierpe 47→53 y 40→49.
 **Los especiales no pueden quedar por debajo:** muestra de tres (Golpe brutal, Rayo y Lluvia de flechas) en
 `vfx-especiales.ts` y `gestos-nuevos.ts`, sin enganchar (`NUEVOS=1` en `tools/r3c-gestos.ts`). Por decidir, en la
-misma página: esos tres y si se rehacen los demás, antes de poner las legendarias en el juego.
+misma página: esos tres y si se rehacen los demás.
 
-**Efectos de las legendarias (24 dic, segunda ronda):** página
-https://claude.ai/artifact/85juppsY16ydz9nxk3LMUY (`tools/leyendas.html`). Los 14 están
-dibujados en `src/world/visor/vfx-leyendas.ts` **sin enganchar al juego**: solo los pinta `tools/leyendas.ts`, en el
-visor de verdad (`node tools/textos/esbuild.mjs tools/leyendas.ts leyendas <carpeta> dia`). Sin aro, icono ni
-palabra, para que no se confundan con los especiales. Al aprobarse: `gente.ts` los pone en lugar del tajo, el
-proyectil y el destello (avisar antes a Rasgos), con su luz en `luces.ts`, y la escena tiene que saber qué
-legendaria lleva cada uno.
+**Efectos de las legendarias en el juego (24 dic, en la rama):** página
+https://claude.ai/artifact/85juppsY16ydz9nxk3LMUY (`tools/leyendas.html`). El grupo lleva `leyenda` (`fightRoster`)
+y, en sus golpes normales, `gente.ts` pone lo de `vfx-leyendas.ts` (`leyendaFx`) en lugar del tajo, el proyectil y
+el destello, con su luz. Sus especiales, como siempre. Sin aro, icono ni palabra, para que no se confundan. En el
+Campo de pruebas, a mano, se elige cualquier legendaria (★). `tools/leyendas.ts` saca sus animaciones.
 
-**Antes del PR (orquestador):** con `main` y Rasgos dentro, volver a medir `ritmo`, `ritmo --jefes` y el oro (la
-auditoría juega sin Beta: hace falta que juegue con ella), con tabla de antes y después; jefes, al 60–70 %.
+**Medido con Rasgos dentro (24 dic; `main` → rama):** ver la tabla de abajo. El ajuste de jefes y oro lo hace el
+orquestador después, con todo junto.
+
+Trío guerrero, clérigo y mago; 60 peleas por punto (jefes, 100). Los cambios de los jefes son sobre todo del
+triángulo: con los hilos, la herramienta equipa otro tipo de arma.
+
+| Victorias (%) | nv 1 | nv 5 | nv 10 | nv 15 |
+|---|---|---|---|---|
+| encargo normal | 90 → 91 | 91 → 95 | 97 → 96 | 97 → 95 |
+| encargo difícil (×1,5) | 61 → 62 | 63 → 64 | 68 → 66 | 67 → 66 |
+| expedición dist 2 | 93 → 100 | 100 → 100 | 100 → 100 | 100 → 100 |
+| expedición dist 6 | 18 → 23 | 68 → 60 | 100 → 100 | 100 → 100 |
+| expedición dist 10 | 0 → 0 | 23 → 23 | 82 → 72 | 97 → 97 |
+| expedición dist 14 | 0 → 0 | 3 → 2 | 42 → 42 | 68 → 57 |
+| expedición gorda d10 | 0 → 0 | 7 → 7 | 58 → 48 | 83 → 75 |
+| jefe bestia (rango 0) | 71 → 77 | 55 → 56 | 74 → 55 | 76 → 60 |
+| jefe ahogado (rango 2) | 48 → 56 | 58 → 63 | 67 → 58 | 70 → 63 |
+| jefe sierpe (rango 3) | 60 → 66 | 58 → 55 | 70 → 51 | 73 → 54 |
+| jefe jabali (rango 3) | 52 → 53 | 58 → 44 | 80 → 49 | 79 → 52 |
+| jefe reina (rango 4) | 18 → 26 | 66 → 64 | 57 → 77 | 59 → 83 |
+| jefe dragona (rango 4) | 46 → 44 | 72 → 50 | 71 → 89 | 76 → 87 |
+
+Oro (`npm run auditoria -- <salida> 14 45 --beta`; nuevo `--beta`; 14 partidas): por partida, encargos 33.391 →
+33.787, ventas 1.477 → 1.268, expediciones 346 → 265. Guardado el día 40, 3.811 → 2.986; el 60, 15.162 → 14.298; el
+70, 21.678 → 21.058. Ninguna en quiebra. La auditoría no fabrica armas ni lleva legendarias a propósito.
 
 **Pendiente de la parte 3:** un dibujo por hilo
 (hoy los tres de un arma comparten el suyo; `docs/encargos/arte-armas.md`).
@@ -883,7 +914,16 @@ Sesión propia (agente de los rasgos en combate). Auditoría, propuestas, cifras
 - **Ronda 3, decidida; catálogo cerrado** (https://claude.ai/artifact/Q84hkJnm5U1TpTXMCD6hCJ,
   `tools/rasgos-3.html`): Remolón, Aletargado y Quejica; el hermano de armas que muere deja Pesadillas (y se
   dice por qué); Defensor de la casa, con 25 bandidos tumbados; Marcado por la cripta, secuela de quien cae;
-  Matagigantes, para quien da el último golpe a un jefe, con aviso al acabar la pelea. **Siguiente:** fase 2.
+  Matagigantes, para quien da el último golpe a un jefe, con aviso al acabar la pelea.
+- **Fase 2, programada** (rama `claude/rasgos-combate-motor`): motor, rasgos de nacimiento, textos, palabras y destellos,
+  monedas del codicioso, gestas y secuelas con su interfaz.
+- **Ronda 4, decidida** (https://claude.ai/artifact/Fdas4QxC2aNeESu25DJ58w, `tools/rasgos-4.html`): interfaz de los que
+  se ganan, como la maqueta (se elige cuándo se quiera; el camino de una gesta, translúcido y con el progreso al
+  tocarlo; más adelante se oculta); velo, 10 % de vida; cobarde, 3 s al 20 %; bebedor, a suertes en cada pelea, +20 o −20 % de golpe; Mordido,
+  el 20 % de las veces; las monedas del
+  codicioso, para el gremio; críticos, solo esos rasgos. Palabras: valen, acercando al rasgo las dispares; plan B, el
+  nombre del rasgo.
+- **Pendiente: fuego.** Que la Bola de fuego queme y que haya enemigos que quemen; entonces entran Pirómano y Quemado.
 
 Para luego u otros agentes:
 

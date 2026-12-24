@@ -6,17 +6,17 @@ rasgos:
     f: "Valiente"
     desc: "+2 Combate. Nunca huye, aunque debería."
     # Con Beta: la frase que vale en todas partes (U3, U8). Huecos: lo que da en la pelea.
-    beta: "+2 Combate: +{golpe} de golpe en la pelea. Se arriesga más: en los encargos se hiere más a menudo."
+    beta: "+2 Combate: +{golpe} de golpe en la pelea. +15 % de reflejo con las reacciones rojas y los agarres le duran un 30 % menos. Se arriesga más: en los encargos se hiere más a menudo."
   cobarde:
     m: "Cobarde"
     f: "Cobarde"
     desc: "−2 Combate. Cuando todo se tuerce, a veces huye a tiempo… y sobrevive."
-    beta: "−2 Combate: −{golpe} de golpe en la pelea. Si le toca caer en un encargo, a veces huye a tiempo y se salva."
+    beta: "−2 Combate: −{golpe} de golpe en la pelea. +15 % de reflejo con las reacciones que solo le cubren a él y −15 % con las de grupo. La primera vez que baja del 20 % de vida huye 3 s a la segunda línea. Si le toca morir, a veces huye a tiempo y se salva."
   codicioso:
     m: "Codicioso"
     f: "Codiciosa"
     desc: "Se queda el 10 % del oro. Rinde más si la paga es alta."
-    beta: "Se queda el 10 % del oro de los encargos. Rinde más si la paga es alta."
+    beta: "Se queda el 10 % del oro de los encargos. En la pelea saca 10 monedas de cada enemigo que tumba, y si la paga es alta pega algo más fuerte. En los asaltos, +20 % de golpe en la cámara y contra quien lleva oro, y va a por él primero."
   afortunado:
     m: "Afortunado"
     f: "Afortunada"
@@ -31,47 +31,235 @@ rasgos:
     m: "Bebedor"
     f: "Bebedora"
     desc: "−1 Destreza. Más moral si la taberna está mejorada."
-    beta: "−1 Destreza (algo menos de ritmo, esquiva y crítico). Más moral si la taberna está mejorada."
+    beta: "−1 Destreza (algo menos de ritmo, esquiva y crítico). En cada pelea, a suertes: +20 % de golpe, o resaca y −20 %. Más moral si la taberna está mejorada."
   leal:
     m: "Leal"
     f: "Leal"
     desc: "Nunca deserta. Sufre el doble si cae un compañero."
-    beta: "Nunca deserta. Sufre el doble si cae un compañero."
+    beta: "Nunca deserta. +10 % de reflejo con las reacciones de grupo. Si cae un compañero, +20 % de golpe el resto de la pelea, y sufre el doble si muere."
   arrogante:
     m: "Arrogante"
     f: "Arrogante"
     desc: "No acepta ir con héroes de menor nivel."
-    beta: "No acepta ir con héroes de menor nivel."
+    beta: "No acepta ir con héroes de menor nivel. +15 % de golpe contra el jefe o el enemigo con más vida; −10 % de reflejo con las reacciones de grupo."
   supersticioso:
     m: "Supersticioso"
     f: "Supersticiosa"
     desc: "−2 Arcano. Odia las criptas."
-    # Con Beta, sin «odia las criptas»: aún no hace nada (las familias de enemigos llegan en F3).
-    beta: "−2 Arcano: sus habilidades y curas, un {mente} % más flojas en la pelea."
+    beta: "−2 Arcano: sus habilidades y curas, un {mente} % más flojas en la pelea. Contra no muertos, −15 % de golpe y da el primero 1 s más tarde."
   tuerto:
     m: "Tuerto"
     f: "Tuerta"
     desc: "Secuela. −1 Destreza, +1 Combate: da más miedo."
-    beta: "Secuela. −1 Destreza, +1 Combate (+{golpe1} de golpe): da más miedo."
+    beta: "Secuela. −1 Destreza, +1 Combate (+{golpe1} de golpe) y un 5 % de críticos: da más miedo. No ve venir los tiros: −15 % de reflejo con las reacciones naranjas."
   cojo:
     m: "Cojo"
     f: "Coja"
     desc: "Secuela. −2 Supervivencia: los caminos largos se le hacen eternos."
-    beta: "Secuela. −2 Supervivencia: los caminos largos se le hacen eternos y tiene {vida} de vida menos en la pelea."
+    beta: "Secuela. −2 Supervivencia: los caminos largos se le hacen eternos y tiene {vida} de vida menos en la pelea. −20 % de esquiva y, cuerpo a cuerpo, tarda un 30 % más en llegar."
   curtido:
     m: "Curtido"
     f: "Curtida"
     desc: "Sobrevivió perdido en la comarca. +2 Supervivencia."
-    beta: "Sobrevivió perdido en la comarca. +2 Supervivencia: {vida} de vida más en la pelea."
+    beta: "Sobrevivió perdido en la comarca. +2 Supervivencia: {vida} de vida más en la pelea. El veneno, el sangrado y las quemaduras le hacen un 30 % menos."
   cortado:
     m: "Cara cortada"
     f: "Cara cortada"
     desc: "Secuela. +1 Combate: con esa cara, nadie quiere pelea."
-    beta: "Secuela. +1 Combate (+{golpe1} de golpe): con esa cara, nadie quiere pelea."
+    beta: "Secuela. +1 Combate (+{golpe1} de golpe): con esa cara, nadie quiere pelea. Los enemigos le eligen menos."
   velo:
     m: "Vuelto del velo"
     f: "Vuelta del velo"
     desc: "Secuela: murió y volvió. +2 Arcano (ha visto el otro lado), −1 Fuerza (algo se quedó allí)."
-    beta: "Secuela: murió y volvió. +2 Arcano (sus habilidades, un {mente} % más fuertes) y −1 Fuerza (algo se quedó allí)."
+    beta: "Secuela: murió y volvió. +2 Arcano (sus habilidades, un {mente} % más fuertes) y −1 Fuerza (algo se quedó allí). Una vez por pelea, al caer, se levanta a los 3 s con un 10 % de vida."
+  # Los nuevos, solo con Beta (docs/rasgos.md): de nacimiento y, desde matagigantes, los que se ganan.
+  paciente:
+    m: "Paciente"
+    f: "Paciente"
+    desc: "Empieza la pelea con su especial cargado."
+  protector:
+    m: "Protector"
+    f: "Protectora"
+    desc: "+20 % de reflejo con las reacciones de grupo. Al cubrir a los suyos, +3 de defensa durante 3 s."
+  rencoroso:
+    m: "Rencoroso"
+    f: "Rencorosa"
+    desc: "+25 % de golpe contra el último que le hirió."
+  herrero:
+    m: "Hijo de herrero"
+    f: "Hija de herrero"
+    desc: "Con maza, +10 % de golpe, y su especial, si va con ella, recarga un 10 % antes."
+  testarudo:
+    m: "Testarudo"
+    f: "Testaruda"
+    desc: "Los agarres le duran un 40 % menos. En Auto no cambia de blanco hasta tumbarlo."
+  corpulento:
+    m: "Corpulento"
+    f: "Corpulenta"
+    desc: "+10 de vida; −10 % de esquiva."
+  piadoso:
+    m: "Piadoso"
+    f: "Piadosa"
+    desc: "Las curas que recibe le dan un 15 % más. +10 % de golpe contra no muertos."
+  calculador:
+    m: "Calculador"
+    f: "Calculadora"
+    desc: "+10 % de críticos contra un enemigo aturdido, clavado, envenenado o sangrando."
+  remolon:
+    m: "Remolón"
+    f: "Remolona"
+    desc: "−10 % de reflejo en todo."
+  manazas:
+    m: "Manazas"
+    f: "Manazas"
+    desc: "Falla un 8 % más de golpes normales."
+  asmatico:
+    m: "Asmático"
+    f: "Asmática"
+    desc: "Tras soltar su especial, se queda 1 s sin pegar, recuperando el aire."
+  enfermizo:
+    m: "Enfermizo"
+    f: "Enfermiza"
+    desc: "El veneno, el sangrado y las quemaduras le duran un 30 % más."
+  aletargado:
+    m: "Aletargado"
+    f: "Aletargada"
+    desc: "Empieza tarde: los primeros 2 s de la pelea no hace nada."
+  quejica:
+    m: "Quejica"
+    f: "Quejica"
+    desc: "Por debajo de media vida se queja tanto que atrae más a los enemigos."
+  impulsivo:
+    m: "Impulsivo"
+    f: "Impulsiva"
+    desc: "Su especial recarga un 15 % antes; −10 % de reflejo."
+  solitario:
+    m: "Solitario"
+    f: "Solitaria"
+    desc: "+15 % de golpe si está a solas en su línea; −10 % si tiene a alguien al lado."
+  fanfarron:
+    m: "Fanfarrón"
+    f: "Fanfarrona"
+    desc: "Los primeros 6 s atrae más a los enemigos; mientras, +3 de defensa."
+  sanguinario:
+    m: "Sanguinario"
+    f: "Sanguinaria"
+    desc: "Al tumbar a un enemigo recupera un 5 % de vida; −2 de defensa."
+  menudo:
+    m: "Menudo"
+    f: "Menuda"
+    desc: "+6 % de esquiva; −8 de vida."
+  zurdo:
+    m: "Zurdo"
+    f: "Zurda"
+    desc: "+8 % de críticos; −5 % de golpe."
+  duro_oido:
+    m: "Duro de oído"
+    f: "Dura de oído"
+    desc: "Los agarres y el aturdimiento le duran la mitad; −15 % de reflejo con las reacciones azules (las de los golpes a varios)."
+  vista_cansada:
+    m: "Vista cansada"
+    f: "Vista cansada"
+    desc: "Ve bien de lejos y mal de cerca: +15 % de reflejo con las reacciones naranjas, −15 % con las rojas."
+  perfeccionista:
+    m: "Perfeccionista"
+    f: "Perfeccionista"
+    desc: "Su especial hace un 20 % más; tarda un 20 % más en prepararlo."
+  temerario:
+    m: "Temerario"
+    f: "Temeraria"
+    desc: "Por debajo de media vida, +20 % de golpe y −3 de defensa."
+  compasivo:
+    m: "Compasivo"
+    f: "Compasiva"
+    desc: "Sus curas y protecciones dan un 15 % más; −15 % de golpe a enemigos con menos del 30 % de vida."
+  piromano:
+    m: "Pirómano"
+    f: "Pirómana"
+    desc: "Las quemaduras que causa hacen un 25 % más; las que recibe, también."
+  envidioso:
+    m: "Envidioso"
+    f: "Envidiosa"
+    desc: "Cuando un compañero tumba a un enemigo, +15 % de golpe 6 s; −10 % de reflejo con las reacciones de grupo."
+  matagigantes:
+    m: "Matagigantes"
+    f: "Matagigantes"
+    desc: "Dio el golpe final a un jefe. +10 % de golpe contra jefes."
+  superviviente:
+    m: "Superviviente"
+    f: "Superviviente"
+    desc: "Ganó una pelea siendo el único héroe en pie. La primera vez que baja del 30 % de vida, +3 de defensa durante 5 s."
+  hermano:
+    m: "Hermano de armas"
+    f: "Hermana de armas"
+    desc: "Si va con su compañero de armas, +10 % de reflejo con las reacciones de grupo los dos."
+  defensor:
+    m: "Defensor de la casa"
+    f: "Defensora de la casa"
+    desc: "+2 de defensa en los asaltos a la taberna."
+  domador:
+    m: "Domador"
+    f: "Domadora"
+    desc: "Las bestias le eligen menos de blanco."
+  cripta:
+    m: "Marcado por la cripta"
+    f: "Marcada por la cripta"
+    desc: "Secuela: cayó ante la Reina de la Cripta. +15 % de golpe contra no muertos; las curas que recibe le dan un 10 % menos."
+  quemado:
+    m: "Quemado"
+    f: "Quemada"
+    desc: "Secuela. Las quemaduras le hacen la mitad; −5 de vida."
+  mordido:
+    m: "Mordido"
+    f: "Mordida"
+    desc: "Secuela. +10 % de golpe contra bestias; −5 de vida."
+  pesadillas:
+    m: "Pesadillas"
+    f: "Pesadillas"
+    desc: "Secuela: vio morir a un compañero. −10 % de reflejo en todo."
+# La palabra que sale sobre quien lleva el rasgo cuando salta en la pelea.
+palabras:
+  cobarde: "¡Huye!"
+  afortunado: "¡Suerte!"
+  gafe: "¡Gafe!"
+  bebedor: "¡Hip!"
+  resaca: "¡Qué resaca!"
+  leal: "¡Por los suyos!"
+  supersticioso: "¡Mal fario!"
+  velo: "¡Vuelve!"
+  codicioso: "+{oro}"
+  protector: "¡Os protejo!"
+  asmatico: "¡Sin aire!"
+  aletargado: "Zzz"
+  quejica: "¡Ay, ay, ay!"
+  fanfarron: "¡Soy el mejor!"
+  temerario: "¡Sin miedo!"
+  envidioso: "¡Qué envidia!"
+  superviviente: "¡Resiste!"
 pista_oculto: "Rasgo oculto: se descubre tras su primera misión"
 oculto: "¿?"
+# Los rasgos que se ganan (`core/gestas.ts`): avisos, ficha y elegir cuál deja.
+gestas:
+  chip_gesta: "Gesta: {heroe}, {rasgo}"
+  chip_secuela: "Secuela: {heroe}, {rasgo}"
+  chip_elige: "Gesta: {heroe} puede ser {rasgo}. Elige en su ficha"
+  historial_gana: "Día {dia}: gana el rasgo «{rasgo}»"
+  historial_pierde: "Día {dia}: pierde el rasgo «{rasgo}»"
+  marca: "Tiene una gesta por elegir"
+  nuevos: "Rasgos nuevos"
+  gesta: "Gesta"
+  secuela: "Secuela"
+  gana: "{nombre} gana «{rasgo}»"
+  puede: "{nombre} puede ganar «{rasgo}»"
+  pierde: "Deja de tener «{rasgo}»."
+  luego: "Ya lleva cuatro rasgos: elige aquí o en su ficha."
+  cual: "Ya lleva cuatro. ¿Cuál deja?"
+  fijos: "De nacimiento, no se cambian: {xs}."
+  dejar: "Dejar «{rasgo}»"
+  quedarse: "Quedarse como está"
+  de: "{rasgo} de {nombre}"
+  pesadillas_de: "Secuela: por la muerte de {nombre}, con quien compartía hermandad de armas. −10 % de reflejo en todo."
+  camino:
+    defensor: "Camino de una gesta. Bandidos tumbados en asaltos: {n} de {de}."
+    domador: "Camino de una gesta. Bestias tumbadas: {n} de {de}."
+    hermano: "Camino de una gesta. Encargos con {con}: {n} de {de}."
