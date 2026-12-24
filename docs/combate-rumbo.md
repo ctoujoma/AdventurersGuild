@@ -604,6 +604,15 @@ Por tramos, un PR cada uno, todo tras Beta:
 
 ## Pendientes fuera de R1–R4 (no perder)
 
+**R4, jefes a la medida (24 dic, hecho en la rama):** el jefe de historia toma lo mayor entre su
+suelo (lo que pide su encargo, por el rango) y la fuerza del grupo que va (`homeFight`) ×
+`JEFE_MEDIDA` 2,7 × su peso (`JEFE_PESO`: bestia 1, ahogado 0,84, sierpe 0,96, jabalí 1, reina 0,83,
+dragona 1,08) × una rampa por el nivel medio (0,74 a nv1, entera a nv10). `jefeMedida` en
+`core/combat.ts`; solo con Beta. Medido (`npm run ritmo -- --jefes`, trío G+C+M con su equipo): de
+nv5 a nv15, 53–78 % y 59–86 s; a nv1, 47–65 % y 77–103 s (la Sierpe y la Reina a nv1 las pone su
+suelo: 45 % y 10 %, caso que no se da en partida). Los especiales: ya tenían tres cada uno (dos y el
+de su fase), dentro de los 2–4 del plan; no se han tocado.
+
 **R3b, pausa y dificultad (24 dic):** elegido B, golpe normal ×1,15 (`PAUSA_GOLPE`, `core/combat.ts`:
 un golpe cada ~2,3 s; los especiales, reacciones y avisos igual; el asalto no). Hecho, con los
 añadidos del pool (cifras mías, por revisar en el Campo): Rayo salta a otro con ×0,5 si tumba al

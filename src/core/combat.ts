@@ -42,7 +42,9 @@ import {
 import type { MoveId } from './movimientos';
 import { engineNuevo } from './motor/beta';
 import { equip } from './resolve';
-import type { GameState, Mission } from './model';
+import { homeFight } from './generate';
+import { JEFE_MEDIDA, JEFE_PESO, JEFE_RAMPA, JEFE_RAMPA_NV } from './balance';
+import type { Facilities, GameState, Hero, Mission } from './model';
 import { Rng } from './rng';
 import { t } from '../textos';
 
@@ -325,9 +327,12 @@ export function questFoes(
   boss: BossKind,
   challenges: readonly { diff: number }[],
   seed?: string,
+  medida?: number,
 ): Unit[] {
   const n = Math.max(1, challenges.length);
-  const diff = challenges.reduce((a, c) => a + c.diff, 0) / n;
+  const suelo = challenges.reduce((a, c) => a + c.diff, 0) / n;
+  // R4: a la medida del grupo (`jefeMedida`, con Beta), sin bajar del suelo de su encargo.
+  const diff = medida !== undefined ? Math.max(suelo, medida) : suelo;
   return foeUnits(boss, diff, n, seed ? templeRoll(seed) : 0.5);
 }
 
@@ -676,6 +681,22 @@ export function runCombat(setup: CombatSetup, orders?: readonly Order[]): Combat
 }
 
 /**
+ * R4 (con Beta; sin ella, nada): la dificultad del jefe a la medida del grupo que va: su fuerza en la
+ * pelea (`homeFight`) por `JEFE_MEDIDA`, el peso de ese jefe y la rampa por su nivel medio.
+ */
+export function jefeMedida(
+  boss: BossKind,
+  party: readonly Hero[],
+  fac?: Pick<Facilities, 'arm'>,
+): number | undefined {
+  const fuerza = homeFight(party, fac);
+  if (fuerza === undefined || !party.length) return undefined;
+  const nv = party.reduce((a, h) => a + h.lvl, 0) / party.length;
+  const rampa = Math.min(1, JEFE_RAMPA + ((1 - JEFE_RAMPA) * (nv - 1)) / (JEFE_RAMPA_NV - 1));
+  return fuerza * JEFE_MEDIDA * (JEFE_PESO[boss] ?? 1) * rampa;
+}
+
+/**
  * La pelea de un grupo contra el jefe de su encargo (o null si no hay jefe). La semilla sale
  * del grupo: la interfaz y el núcleo arman la misma.
  */
@@ -687,7 +708,12 @@ export function missionCombat(s: GameState, m: Mission, boss: BossKind): CombatS
   // Cada uno en la fila con que salió (T4.4: la formación de esta salida).
   const heroes = armed.map((h) => heroUnit(h, { fac: s.fac, party: armed, arbol: s.arbol }));
   const seed = `pelea-${m.id}`;
-  const setup = setupCombat(seed, boss, heroes, questFoes(boss, m.quest.challenges, seed));
+  const setup = setupCombat(
+    seed,
+    boss,
+    heroes,
+    questFoes(boss, m.quest.challenges, seed, jefeMedida(boss, armed, s.fac)),
+  );
   // Cada héroe entra con la vida que le queda (la que se guarda entre peleas).
   for (const u of setup.units) {
     const h = party.find((x) => x?.id === u.id);
