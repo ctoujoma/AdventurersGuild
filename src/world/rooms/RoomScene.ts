@@ -632,7 +632,12 @@ export class RoomScene {
    * Lo último que se ha enfocado (una sala o alguien), hasta que se toque la escena: si cambia
    * lo que tapan los paneles, se vuelve a encuadrar en lo que queda libre.
    */
-  private aim: { room: string } | { hero: string } | null = null;
+  private aim:
+    | { room: string }
+    | { hero: string }
+    /** Los sitios de la obra que se coloca (`moved`: la cámara ya ha tenido que ir a ellos). */
+    | { spots: true; moved: boolean }
+    | null = null;
   /** Al alejar para que una sala quepa sobre un panel: el zoom de antes y el puesto. */
   private zoomBack: { from: number; to: number } | null = null;
   private world = new Group();
@@ -804,7 +809,8 @@ export class RoomScene {
   /** Sitios para una obra: mientras los hay, solo se tocan ellos. */
   private targets: Spot[] | null = null;
   private chosen: string | null = null;
-  private targetsKey = '';
+  /** La obra que se está colocando (ver `setTargets`). */
+  private placing: object | null = null;
   /** Lo que dio cada sala anoche: cifras que suben y se desvanecen encima de la sala. */
   /** Cifras que suben: comida o cerveza del día y, en obras, el precio (`coin`) de lo apuntado. */
   private floats: {
@@ -991,12 +997,19 @@ export class RoomScene {
 
   // ---------- API (la misma que la taberna dibujada) ----------
 
-  /** Marca los sitios donde se puede hacer una obra (y el elegido), o los quita con null. */
-  setTargets(list: Spot[] | null, chosen: string | null = null, soft = false): void {
-    // Elegir uno no mueve la cámara: solo una lista nueva de sitios.
-    const key = list?.map((t) => `${t.id}:${t.rect.x},${t.rect.y}`).join(' ') ?? '';
-    const fresh = key !== this.targetsKey;
-    this.targetsKey = key;
+  /**
+   * Marca los sitios donde se puede hacer una obra (y el elegido), o los quita con null. `pick` es
+   * la obra que se está colocando: la cámara busca sus sitios al empezarla (salvo con `soft`), y
+   * ya no se mueve sola aunque cambien (tras poner un tramo de escalera se sigue eligiendo).
+   */
+  setTargets(
+    list: Spot[] | null,
+    chosen: string | null = null,
+    soft = false,
+    pick: object | null = null,
+  ): void {
+    const fresh = !!pick && pick !== this.placing;
+    this.placing = pick;
     this.targets = list;
     this.chosen = chosen;
     this.soft = soft;
@@ -1004,20 +1017,44 @@ export class RoomScene {
     this.hoverProp = null;
     this.topLive = true;
     this.topDirty = true;
-    // Si no se ven todos, la cámara se aleja lo justo (sin pasarse) y los centra.
-    if (soft || !fresh || !list?.length || !this.cssW) return;
+    // Al empezar a colocar mandan los sitios: al cambiar de alto la barra no se vuelve a lo
+    // último enfocado (el patio, una sala…), que dejaba la vista en una esquina.
+    if (fresh || (this.aim && 'spots' in this.aim && (!pick || soft))) this.aim = null;
+    if (!fresh || soft || !list?.length || !this.cssW) return;
+    this.aim = { spots: true, moved: false };
+    // La hoja de salas se va a cerrar: se cuenta solo con la barra (luego, `setCover` lo ajusta).
+    this.frameSpots(0, 0);
+  }
+
+  /**
+   * Si no se ven todos los sitios marcados en lo que no tapan los paneles (`right` y `bottom`, en
+   * píxeles CSS), la cámara se aleja lo justo (sin pasarse) y los centra ahí.
+   */
+  private frameSpots(right: number, bottom: number): void {
+    const aim = this.aim;
+    const list = this.targets;
+    if (!aim || !('spots' in aim) || !list?.length) return;
     const x0 = Math.min(...list.map((t) => t.rect.x)) - 16;
     const y0 = Math.min(...list.map((t) => t.rect.y)) - 16;
     const x1 = Math.max(...list.map((t) => t.rect.x + t.rect.w)) + 16;
     const y1 = Math.max(...list.map((t) => t.rect.y + t.rect.h)) + 16;
-    const { px, py, vw, vh } = this.camera;
-    // Abajo queda sitio para la barra de la obra (unos 90 píxeles de pantalla).
-    const bar = 90 / this.camera.zoom;
-    if (x0 >= px && x1 <= px + vw && y0 >= py && y1 <= py + vh - bar) return;
-    const fit = Math.floor(Math.min(this.cssW / (x1 - x0), (this.cssH - 120) / (y1 - y0)));
-    const z = Math.max(this.minZoom(this.cssW, this.cssH), Math.min(this.camera.zoom, fit));
-    if (z !== this.camera.zoom) this.zoomTo(z);
-    this.camera.centerOn((x0 + x1) / 2, (y0 + y1) / 2 + 45 / z);
+    // Abajo queda sitio, como poco, para la barra de la obra (unos 90 píxeles de pantalla).
+    const low = Math.max(90, bottom);
+    const cur = this.zoomAnim?.to ?? this.camera.zoom;
+    if (!aim.moved) {
+      const { x, y } = this.camera.goal;
+      const w = this.cssW / 2 / cur;
+      const h = this.cssH / 2 / cur;
+      if (x0 >= x - w && x1 <= x + w - right / cur && y0 >= y - h && y1 <= y + h - low / cur)
+        return;
+    }
+    aim.moved = true;
+    const fit = Math.floor(
+      Math.min((this.cssW - right) / (x1 - x0), (this.cssH - low - 30) / (y1 - y0)),
+    );
+    const z = Math.max(this.minZoom(this.cssW, this.cssH), Math.min(cur, fit));
+    if (z !== cur) this.zoomTo(z);
+    this.camera.centerOn((x0 + x1) / 2 + right / 2 / z, (y0 + y1) / 2 + low / 2 / z);
   }
 
   /** En el modo obras, la sala elegida se puede coger con el dedo para moverla (o ninguna). */
@@ -1692,8 +1729,7 @@ export class RoomScene {
     const fits = (q: Rect) =>
       q.x >= px && q.x + q.w <= px + vw - dx && q.y >= py && q.y + q.h <= py + vh - dy;
     if (fits(r)) return;
-    cam.lift = Math.max(cam.lift, dy / 2);
-    cam.liftX = Math.max(cam.liftX, dx / 2);
+    cam.setLift(this.covered.right / 2, this.covered.bottom / 2, z);
     cam.centerOn(r.x + r.w / 2 + dx / 2, r.y + r.h / 2 + dy / 2);
   }
 
@@ -1777,12 +1813,13 @@ export class RoomScene {
     }
     const aim = this.aim;
     if (aim && 'room' in aim) this.focus(aim.room);
-    else if (aim) this.focusHero(aim.hero, false);
+    else if (aim && 'hero' in aim) this.focusHero(aim.hero, false);
     else if (!open) this.camera.unlift();
     else if (c.works && c.bottom !== was.bottom) {
       const z = this.zoomAnim?.to ?? this.camera.zoom;
-      this.camera.liftTo(c.bottom / 2 / z, c.right / 2 / z);
+      this.camera.liftTo(c.right / 2, c.bottom / 2, z);
     }
+    if (open) this.frameSpots(c.right, c.bottom);
     if (!open) this.aim = null;
   }
 
@@ -1817,8 +1854,7 @@ export class RoomScene {
     // revés. Los límites se estiran lo mismo, para poder encuadrar también lo de los bordes.
     const dx = right / 2 / z;
     const dy = bottom / 2 / z;
-    cam.liftX = dx;
-    cam.lift = dy;
+    cam.setLift(right / 2, bottom / 2, z);
     cam.centerOn(p.x + dx, p.y + dy);
   }
 
