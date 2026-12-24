@@ -155,6 +155,17 @@ export function traitDesc(id: TraitId): string {
 
 export const HIDDEN_TRAIT_HINT = t('rasgos.pista_oculto');
 
-export function traitLabel(t: Trait, sex: Sex): string {
-  return t.hidden ? tr('rasgos.oculto') : TRAIT_INFO[t.id][sex];
+export function traitLabel(x: Trait, sex: Sex): string {
+  if (x.hidden) return tr('rasgos.oculto');
+  const rasgo = TRAIT_INFO[x.id][sex];
+  // El hermano de armas dice de quién.
+  return x.id === 'hermano' && x.de
+    ? t('rasgos.gestas.de', { rasgo, nombre: x.de.name.split(' ')[0]! })
+    : rasgo;
 }
+
+/** Lo que hace el rasgo de un héroe: las Pesadillas por su hermano de armas lo dicen. */
+export const rasgoDesc = (x: Trait): string =>
+  x.id === 'pesadillas' && x.de
+    ? t('rasgos.gestas.pesadillas_de', { nombre: x.de.name.split(' ')[0]! })
+    : traitDesc(x.id);

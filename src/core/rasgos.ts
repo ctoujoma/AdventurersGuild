@@ -80,7 +80,7 @@ export const RASGOS_PELEA: Readonly<Partial<Record<TraitId, RasgoPelea>>> = {
   sanguinario: { defensa: -2 },
   menudo: { esquiva: 0.06, vida: -8 },
   zurdo: { critico: 0.08, golpe: 0.95 },
-  duro_oido: { aturde: 0.5, color: { azul: -0.15 } },
+  duro_oido: { aturde: 0.5, agarre: 0.5, color: { azul: -0.15 } },
   vista_cansada: { color: { naranja: 0.15, rojo: -0.15 } },
   perfeccionista: { especial: 1.2, aviso: 1.2 },
   compasivo: { cuida: 1.15 },
@@ -98,13 +98,13 @@ export const RASGOS_PELEA: Readonly<Partial<Record<TraitId, RasgoPelea>>> = {
 
 /** Los que pasan en un momento (`core/fight.ts`): segundos (`s`), partes de la vida y cifras. */
 export const MOMENTO = {
-  cobarde: { bajo: 0.3, s: 4 },
+  cobarde: { bajo: 0.2, s: 3 },
   codicioso: { golpe: 1.2, oro: 10, paga: 0.8 },
-  bebedor: { s: 8, golpe: 1.15, reflejo: -0.05 },
+  bebedor: { s: 5, golpe: 1.1, reflejo: -0.05 },
   leal: { golpe: 1.2 },
   arrogante: { golpe: 1.15 },
   supersticioso: { s: 1 },
-  velo: { s: 3, vida: 0.15 },
+  velo: { s: 3, vida: 0.1 },
   protector: { s: 3, defensa: 3 },
   rencoroso: { golpe: 1.25 },
   herrero: { golpe: 1.1, recarga: 0.9 },

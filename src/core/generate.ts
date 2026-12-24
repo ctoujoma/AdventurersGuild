@@ -68,7 +68,7 @@ const BORN_BETA: readonly TraitId[] = [
   'perfeccionista',
   'temerario',
   'compasivo',
-  'piromano',
+  // (El pirómano espera a que haya enemigos y armas de fuego: `docs/rasgos.md`, pendientes.)
   'envidioso',
 ];
 /** Los que se contradicen: no nacen juntos. */

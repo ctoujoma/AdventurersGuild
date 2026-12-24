@@ -3,6 +3,8 @@
  * Tira un dado por desafío, clasifica el resultado y aplica las consecuencias al estado
  * (que se recibe ya copiado: aquí se muta). Devuelve el informe para el amanecer.
  */
+import type { Kin } from '../data/enemigos';
+import { chapas, duelos, juntos, secuela, trasPelea, type Tumbados } from './gestas';
 import { healthOf, hpOf, setHp, woundChip, woundParams } from './health';
 import { clientMsg } from '../data/quests';
 import { msg, type Msg, type Params, type Txt } from '../textos';
@@ -72,6 +74,7 @@ import type {
   Outcome,
   Quest,
   Report,
+  Gana,
 } from './model';
 import {
   JINX,
@@ -85,7 +88,7 @@ import {
   type Member,
   type SkillId,
 } from './party';
-import type { Rng } from './rng';
+import { Rng } from './rng';
 import { SLOTS, gearList, hasPerk, shownItem, type Gear } from './gear';
 import { engineNuevo } from './motor/beta';
 import { FICHA } from './ficha';
@@ -263,6 +266,9 @@ export interface FightOutcome {
   over?: Readonly<Record<string, number>>;
   /** Lo que ha sacado cada codicioso de los que ha tumbado (monedas). */
   monedas?: Readonly<Record<string, number>>;
+  /** Lo que ha tumbado cada uno y contra qué familias (para las gestas). */
+  mata?: Readonly<Record<string, Tumbados>>;
+  contra?: readonly (Kin | 'reina')[];
 }
 
 export function resolveMission(
@@ -608,7 +614,8 @@ export function resolveMission(
       setHp(victim, DOWNED_HP[0]);
       if (options.length) {
         const scar = rng.pick(options);
-        victim.traits.push({ id: scar.trait });
+        if (motor) secuela(state, victim, scar.trait);
+        else victim.traits.push({ id: scar.trait });
         const nick = victim.nick ?? msg(`relatos.cicatrices.${scar.i}.nick.${victim.sex}`);
         victim.nick = nick;
         tell('secuela', {
@@ -733,6 +740,16 @@ export function resolveMission(
     }
   }
 
+  // Los rasgos que se ganan (Beta): por la pelea, por quien ha muerto y por los encargos juntos.
+  const gana: Gana[] = [];
+  if (engineNuevo() >= 2) {
+    const vivos = party.filter((h) => h.status !== 'muerto' && h.status !== 'desaparecido');
+    if (fight) gana.push(...trasPelea(state, vivos, party.length, fight, new Rng(`gesta-${m.id}`)));
+    gana.push(...duelos(state, vivos, fallen ? [fallen] : []));
+    gana.push(...juntos(state, vivos));
+    chips.push(...chapas(state, gana));
+  }
+
   return {
     id: `r${state.uid++}`,
     day: state.day,
@@ -742,6 +759,7 @@ export function resolveMission(
     outcome,
     body,
     chips,
+    ...(gana.length ? { gana } : {}),
     read: false,
   };
 }

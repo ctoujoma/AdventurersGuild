@@ -8,7 +8,7 @@ rasgos:
     m: "Cowardly"
     f: "Cowardly"
     desc: "−2 Combat. When it all goes wrong, sometimes flees in time… and survives."
-    beta: "−2 Combat: −{golpe} hit in a fight. +15% reflex with reactions that only cover them, −15% with group ones. The first time they drop below 30% health, they flee to the second line for 4 s. When death comes calling, they sometimes run just in time and survive."
+    beta: "−2 Combat: −{golpe} hit in a fight. +15% reflex with reactions that only cover them, −15% with group ones. The first time they drop below 20% health, they flee to the second line for 3 s. When death comes calling, they sometimes run just in time and survive."
   codicioso:
     m: "Greedy"
     f: "Greedy"
@@ -28,7 +28,7 @@ rasgos:
     m: "Hard-drinking"
     f: "Hard-drinking"
     desc: "−1 Dexterity. More morale if the tavern is upgraded."
-    beta: "−1 Dexterity (slightly less pace, dodge and crit). For the first 8 s of a fight, +15% hit; after that, −5% reflex. More morale if the tavern is upgraded."
+    beta: "−1 Dexterity (slightly less pace, dodge and crit). For the first 5 s of a fight, +10% hit; after that, −5% reflex. More morale if the tavern is upgraded."
   leal:
     m: "Loyal"
     f: "Loyal"
@@ -68,7 +68,7 @@ rasgos:
     m: "Back from the veil"
     f: "Back from the veil"
     desc: "Scar: died and came back. +2 Arcana (has seen the other side), −1 Strength (something stayed there)."
-    beta: "Lasting injury: died and came back. +2 Arcana (their skills are {mente}% stronger) and −1 Strength (something stayed behind). Once per fight, when they fall, they get up after 3 s with 15% health."
+    beta: "Lasting injury: died and came back. +2 Arcana (their skills are {mente}% stronger) and −1 Strength (something stayed behind). Once per fight, when they fall, they get up after 3 s with 10% health."
   paciente:
     m: "Patient"
     f: "Patient"
@@ -152,7 +152,7 @@ rasgos:
   duro_oido:
     m: "Hard of hearing"
     f: "Hard of hearing"
-    desc: "Stuns last half as long; −15% reflex with blue reactions (the ones for hits on several)."
+    desc: "Grapples and stuns last half as long; −15% reflex with blue reactions (the ones for hits on several)."
   vista_cansada:
     m: "Farsighted"
     f: "Farsighted"
@@ -219,16 +219,41 @@ palabras:
   gafe: "Jinx!"
   bebedor: "Hic!"
   leal: "For my friends!"
-  supersticioso: "Touch wood!"
+  supersticioso: "Bad omen!"
   velo: "Back again!"
   codicioso: "+{oro}"
-  protector: "Behind me!"
-  asmatico: "Phew!"
+  protector: "I'll guard you!"
+  asmatico: "No air!"
   aletargado: "Zzz"
   quejica: "Ow, ow, ow!"
-  fanfarron: "Over here!"
-  temerario: "All in!"
-  envidioso: "Me too!"
-  superviviente: "Not yet!"
+  fanfarron: "I'm the best!"
+  temerario: "No fear!"
+  envidioso: "So jealous!"
+  superviviente: "Endures!"
 pista_oculto: "Hidden trait: revealed after their first quest"
 oculto: "??"
+# Los rasgos que se ganan (`core/gestas.ts`): avisos, ficha y elegir cuál deja.
+gestas:
+  chip_gesta: "Feat: {heroe}, {rasgo}"
+  chip_secuela: "Scar: {heroe}, {rasgo}"
+  chip_elige: "Feat: {heroe} could become {rasgo}. Choose on their sheet"
+  historial_gana: 'Day {dia}: gains the trait "{rasgo}"'
+  historial_pierde: 'Day {dia}: loses the trait "{rasgo}"'
+  marca: "Has a feat waiting for your choice"
+  nuevos: "New traits"
+  gesta: "Feat"
+  secuela: "Scar"
+  gana: '{nombre} gains "{rasgo}"'
+  puede: '{nombre} can gain "{rasgo}"'
+  pierde: 'No longer has "{rasgo}".'
+  luego: "They already have four traits: choose here or on their sheet."
+  cual: "They already have four. Which one goes?"
+  fijos: "Born with, can't be swapped: {xs}."
+  dejar: 'Drop "{rasgo}"'
+  quedarse: "Stay as they are"
+  de: "{rasgo} of {nombre}"
+  pesadillas_de: "Scar: over the death of {nombre}, their comrade in arms. −10% reflexes in everything."
+  camino:
+    defensor: "On the way to a feat. Bandits downed in raids: {n} of {de}."
+    domador: "On the way to a feat. Beasts downed: {n} of {de}."
+    hermano: "On the way to a feat. Quests with {con}: {n} of {de}."

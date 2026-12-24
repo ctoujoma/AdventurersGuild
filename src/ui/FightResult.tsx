@@ -8,12 +8,15 @@
 import type { HeroLook, HeroMarks } from '../art/heroes/look';
 import { XP, XP_PER_LEVEL } from '../core/balance';
 import type { FightEvent, FightUnit } from '../core/fight';
-import type { BossFight, GameState, Report } from '../core/model';
+import type { BossFight, Gana, GameState, Hero, Report } from '../core/model';
+import type { Trait, TraitId } from '../core/party';
+import { rasgoDesc, traitLabel } from '../data/traits';
+import { EligeGesta } from './EligeGesta';
 import { CLASS_NAMES } from '../data/labels';
 import { clock, foesLeft, lesson, standout, tallyFight } from './fightLog';
 import { Portrait } from './Portrait';
 import { t, tx } from '../textos';
-import { fighterLook } from './view';
+import { fighterLook, lookOf, marksOf } from './view';
 
 type Tone = 'bien' | 'aviso' | 'mal' | 'oro' | 'raro';
 
@@ -42,6 +45,37 @@ export interface ResultData {
   /** El botín (null: esta pelea no da botín propio, como las de expedición). */
   loot: { text: string; k: Tone }[] | null;
   lesson?: string;
+  /** Los rasgos ganados en ella (Beta). */
+  gana: Nuevo[];
+}
+
+/** Un rasgo ganado, como se enseña; `elige`, si aún espera a que se diga cuál deja. */
+interface Nuevo {
+  g: Gana;
+  rasgo: Trait;
+  hero: Hero;
+  elige: boolean;
+}
+
+/** Los rasgos ganados en una pelea: de su informe o, en las de expedición, de lo guardado en ella. */
+function ganados(game: GameState, f: BossFight, report?: Report): Nuevo[] {
+  const seed = f.sim?.setup.seed;
+  const enDiario = () => {
+    const logs = [
+      ...(game.expeditions ?? []).map((e) => e.log),
+      ...game.reports.flatMap((r) => (r.exp ? [r.exp.log] : [])),
+    ];
+    for (const l of logs.flat()) if (seed && l.fight?.sim?.setup.seed === seed) return l.fight.gana;
+    return undefined;
+  };
+  return (report?.gana ?? enDiario() ?? f.gana ?? []).flatMap((g) => {
+    const hero = game.heroes.find((h) => h.id === g.id);
+    if (!hero) return [];
+    const elige = !!g.elige && !!hero.gestas?.espera?.some((x) => x.id === g.rasgo);
+    // La que se rechazó en la ficha ya no se enseña.
+    if (g.elige && !elige && !hero.traits.some((x) => x.id === g.rasgo)) return [];
+    return [{ g, rasgo: { id: g.rasgo, ...(g.de ? { de: g.de } : {}) }, hero, elige }];
+  });
 }
 
 /** El informe de una pelea guardada, si lo hay (por su semilla: la partida se copia a cada paso). */
@@ -169,7 +203,7 @@ export function resultOf(x: Input): ResultData {
         .filter(
           (c) =>
             typeof c.t === 'string' ||
-            !/^informes\.(sube_nivel|chip_herida|chip_herido|chip_grave|chip_desaparecido|chip_caido)$/.test(
+            !/^informes\.(sube_nivel|chip_herida|chip_herido|chip_grave|chip_desaparecido|chip_caido)$|^rasgos\.gestas\./.test(
               c.t.k,
             ),
         )
@@ -181,16 +215,26 @@ export function resultOf(x: Input): ResultData {
               : (TONE[c.k] ?? 'bien'),
         }))
     : null;
-  return { won: x.won, eyebrow: x.eyebrow, sub, best, rows, loot, lesson: line };
+  return {
+    won: x.won,
+    eyebrow: x.eyebrow,
+    sub,
+    best,
+    rows,
+    loot,
+    lesson: line,
+    gana: ganados(game, f, report),
+  };
 }
 
 interface Props {
   data: ResultData;
   onAgain: () => void;
   onClose: () => void;
+  onGesta?: (id: string, rasgo: TraitId, quita: TraitId | null) => void;
 }
 
-export function FightResult({ data: d, onAgain, onClose }: Props) {
+export function FightResult({ data: d, onAgain, onClose, onGesta }: Props) {
   const best = d.best && d.rows.find((r) => r.id === d.best!.id);
   return (
     <section
@@ -215,6 +259,43 @@ export function FightResult({ data: d, onAgain, onClose }: Props) {
                 <span>{d.best.detail}</span>
               </span>
             </div>
+          </>
+        )}
+        {d.gana.length > 0 && (
+          <>
+            <h3 class="fres-sec">{t('rasgos.gestas.nuevos')}</h3>
+            {d.gana.map(({ g, rasgo, hero, elige }) =>
+              elige && onGesta ? (
+                <EligeGesta
+                  key={`${g.id}-${g.rasgo}`}
+                  hero={hero}
+                  gesta={rasgo}
+                  onElige={(q) => onGesta(g.id, g.rasgo, q)}
+                />
+              ) : (
+                <div
+                  key={`${g.id}-${g.rasgo}`}
+                  class={`fres-best ${g.tipo === 'secuela' ? 'is-secuela' : ''}`}
+                >
+                  <Portrait look={lookOf(hero)} marks={marksOf(hero)} scale={1} />
+                  <span>
+                    <small>{t(`rasgos.gestas.${g.tipo}`)}</small>
+                    <b>
+                      {t(`rasgos.gestas.${elige ? 'puede' : 'gana'}`, {
+                        nombre: hero.name.split(' ')[0]!,
+                        rasgo: traitLabel(rasgo, hero.sex),
+                      })}
+                    </b>
+                    <span>
+                      {rasgoDesc(rasgo)}
+                      {g.quita &&
+                        ` ${t('rasgos.gestas.pierde', { rasgo: traitLabel({ id: g.quita }, hero.sex) })}`}
+                      {elige && ` ${t('rasgos.gestas.luego')}`}
+                    </span>
+                  </span>
+                </div>
+              ),
+            )}
           </>
         )}
         <h3 class="fres-sec">{t('paneles.resultado.el_grupo')}</h3>

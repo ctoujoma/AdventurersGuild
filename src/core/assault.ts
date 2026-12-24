@@ -997,6 +997,7 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
       looted: this.looters.size,
       away: this.away,
       grade: raidGrade(this.looters.size, this.away),
+      ...(Object.keys(this.mata).length ? { mata: this.mata } : {}),
       over: Object.fromEntries(
         this.setup.defenders
           .filter((d) => !d.worker && this.fell.includes(d.id))

@@ -71,18 +71,18 @@ describe('los rasgos en la pelea (solo con Beta)', () => {
     expect(heroUnit({ ...h, serie: 'maza' }).rasgos).toEqual(['herrero']);
   });
 
-  it('el cobarde: al bajar del 30 %, 4 s atrás sin pegar, una vez', () => {
+  it('el cobarde: al bajar del 20 %, 3 s atrás sin pegar, una vez', () => {
     const c = contra([heroe('guerrero', 3, 'cobarde'), heroe('guerrero', 4)], 'oso');
     const [cob] = c.heroes();
     corre(c, 6);
-    cob!.hp = Math.round(cob!.max * 0.2);
+    cob!.hp = Math.round(cob!.max * 0.15);
     cob!.rs!.rencor = 'jefe';
     const desde = c.step;
     corre(c, 12);
     const [h, ...mas] = saltan(c, 'cobarde');
     expect(mas).toEqual([]);
-    expect(h!.s).toBe(4);
-    const dura = (e: { step: number }) => e.step > h!.step && e.step < h!.step + 39;
+    expect(h!.s).toBe(3);
+    const dura = (e: { step: number }) => e.step > h!.step && e.step < h!.step + 29;
     expect(h!.step - desde).toBeLessThan(40);
     const en = c.events.filter(dura);
     expect(en.some((e) => e.kind === 'hit' && e.from === cob!.id)).toBe(false);
@@ -90,7 +90,7 @@ describe('los rasgos en la pelea (solo con Beta)', () => {
     expect(en.some((e) => e.kind === 'hit' && e.to === cob!.id)).toBe(false);
     // Luego vuelve a pegar.
     expect(
-      c.events.some((e) => e.step > h!.step + 39 && e.kind === 'hit' && e.from === cob!.id),
+      c.events.some((e) => e.step > h!.step + 29 && e.kind === 'hit' && e.from === cob!.id),
     ).toBe(true);
   });
 
@@ -243,7 +243,9 @@ describe('los rasgos en la pelea (solo con Beta)', () => {
       if ([a, b].includes('herrero')) expect(['guerrero', 'clerigo']).toContain(cls);
       vistos.add(a).add(b);
     }
-    expect(vistos.size).toBe(36);
+    // (36 menos el pirómano, que espera a que haya fuego.)
+    expect(vistos.size).toBe(35);
+    expect(vistos.has('piromano')).toBe(false);
   });
 });
 

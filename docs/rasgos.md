@@ -268,7 +268,7 @@ Puntos de victoria (60 peleas por casilla, ruido de unos ±3), antes → despué
 
 | Rasgo | Antes | Después | | Nuevo | Puntos | | Nuevo | Puntos |
 | --- | ---: | ---: | --- | --- | ---: | --- | --- | ---: |
-| Velo | +6,2 | +24,9 | | Corpulento | +12,3 | | Superviviente | +2,3 |
+| Velo | +6,2 | +20,4 | | Corpulento | +12,3 | | Superviviente | +2,3 |
 | Valiente | +12,1 | +13,9 | | Rencoroso | +10,9 | | Hermano | +2,2 |
 | Curtido | +9,4 | +10,6 | | Perfeccionista | +10,7 | | Solitario | +2,1 |
 | Arrogante | 0 | +10,3 | | Piadoso | +9,0 | | Envidioso, cripta | +1,3 |
@@ -276,13 +276,16 @@ Puntos de victoria (60 peleas por casilla, ruido de unos ±3), antes → despué
 | Afortunado | +9,4 | +9,3 | | Paciente | +7,7 | | Domador | −2,0 |
 | Leal | 0 | +8,8 | | Impulsivo | +6,8 | | Aletargado | −2,2 |
 | Cortado | +6,9 | +5,7 | | Herrero | +5,5 | | Menudo | −2,3 |
-| Bebedor | +2,8 | +4,8 | | Fanfarrón | +4,9 | | Asmático | −3,3 |
+| Bebedor | +2,8 | +1,5 | | Fanfarrón | +4,9 | | Asmático | −3,3 |
 | Gafe | +0,3 | +0,7 | | Zurdo | +4,6 | | Quemado | −5,8 |
 | Cojo | −6,8 | −8,2 | | Matagigantes | +3,6 | | Sanguinario | −6,2 |
 | Supersticioso | −4,8 | −8,7 | | Compasivo | +2,6 | | Los demás | entre −1 y +1 |
-| Cobarde | −9,4 | −13,7 | | | | | | |
+| Cobarde | −9,4 | −12,8 | | | | | | |
 
-- **Alternativas medidas:** velo que se levanta con un 5 % de vida, +19,7; cobarde que recupera un 10 % de vida al
+- **Tras la ronda 4** (90 peleas): velo, cobarde y bebedor de la tabla ya son los nuevos (10 % de vida; 3 s al 20 %; 5 s y
+  +10 %). Del cobarde, huir cuesta unos 3 puntos (sin huir, −10,1): el resto es su −2 de Combate de siempre. Bebedor con
+  azar (cada pelea, a cara o cruz, +20 % o −20 % de golpe): +1,5, lo mismo de media; sin meter, a la espera del usuario.
+- **Alternativas medidas antes:** velo que se levanta con un 5 % de vida, +19,7; cobarde que recupera un 10 % de vida al
   huir, −6,4; cobarde con 2,5 s y al 20 %, −11,7; bebedor con 5 s y +10 %, +3,2.
 - **Oro del codicioso:** unas 10 monedas por encargo (paga media de 100 a 150, de la que se queda el 10 %) y de 2 a 10
   por pelea de expedición: casi se compensa.
@@ -290,3 +293,22 @@ Puntos de victoria (60 peleas por casilla, ruido de unos ±3), antes → despué
   y ladrón, menos de 1 punto de victorias de diferencia; asalto, aguantan 70,1 → 70,7 % y les saquean 29,9 → 29,3 %.
   Con `npm run ritmo` (trío fijo, 20 peleas), los encargos normales ganan de 1 a 6 puntos más y las peleas duran casi lo
   mismo.
+
+### Los que se ganan (`core/gestas.ts`)
+
+Solo con Beta. Lo contado va en `Hero.gestas`; lo ganado, en `Report.gana` (o en la pelea del diario de una expedición),
+en las chapas del informe y en el resultado de la pelea (`ui/FightResult.tsx`). Elegir cuál deja: `ui/EligeGesta.tsx`,
+en el resultado y en la ficha, cuando se quiera (acción `gesta`); mientras, una marca «!» en su retrato.
+
+- **Gestas:** Matagigantes (último golpe a un jefe, si se gana), Superviviente (ganar siendo el último en pie, con al
+  menos dos en el grupo), Defensor (25 bandidos en asaltos), Domador (35 bestias) y Hermano (10 encargos juntos).
+- **Secuelas:** Tuerto, Cojo, Cortado, Curtido y Velo (como hoy), Cripta (caer ante la Reina en una pelea ganada),
+  Mordido (caer ante bestias, el 25 % de las veces: **criterio propio, por confirmar**) y Pesadillas (ver morir a otro).
+- **Con cuatro:** la gesta espera; una secuela quita el ganado más antiguo. Los de nacimiento no se tocan. Una gesta
+  rechazada no vuelve, salvo Hermano: la pierden los dos y vuelven a contar.
+- **Camino de una gesta:** en la ficha, translúcido; al tocarlo, el progreso. Más adelante se oculta (lo pidió así para probar).
+
+### Pendiente: fuego
+
+Hoy solo quema el Muro de llamas del mago (a los enemigos). Falta que la Bola de fuego queme y que haya enemigos que
+quemen (alientos y demás). Hasta entonces **Pirómano** no sale al nacer y **Quemado** no se gana; están hechos en el motor.

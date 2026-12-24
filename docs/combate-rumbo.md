@@ -823,11 +823,14 @@ Sesión propia (agente de los rasgos en combate). Auditoría, propuestas, cifras
   `tools/rasgos-3.html`): Remolón, Aletargado y Quejica; el hermano de armas que muere deja Pesadillas (y se
   dice por qué); Defensor de la casa, con 25 bandidos tumbados; Marcado por la cripta, secuela de quien cae;
   Matagigantes, para quien da el último golpe a un jefe, con aviso al acabar la pelea.
-- **Fase 2, en curso** (rama `claude/rasgos-combate-motor`): hechos el motor, los rasgos de nacimiento, los
-  textos, las palabras y destellos en el visor y en el asalto, y las monedas del codicioso. Faltan ganar los
-  rasgos (gestas y secuelas) y su interfaz.
-- **Ronda 4, por decidir** (https://claude.ai/artifact/Fdas4QxC2aNeESu25DJ58w, `tools/rasgos-4.html`): maqueta
-  de los que se ganan, palabras nuevas, críticos, velo, cobarde, bebedor, codicioso y los que hoy no hacen nada.
+- **Fase 2, programada** (rama `claude/rasgos-combate-motor`): motor, rasgos de nacimiento, textos, palabras y destellos,
+  monedas del codicioso, gestas y secuelas con su interfaz.
+- **Ronda 4, decidida** (https://claude.ai/artifact/Fdas4QxC2aNeESu25DJ58w, `tools/rasgos-4.html`): interfaz de los que
+  se ganan, como la maqueta (se elige cuándo se quiera; el camino de una gesta, translúcido y con el progreso al
+  tocarlo; más adelante se oculta); velo, 10 % de vida; cobarde, 3 s al 20 %; bebedor, 5 s y +10 %; las monedas del
+  codicioso, para el gremio; críticos, solo esos rasgos. Palabras: valen, acercando al rasgo las dispares; plan B, el
+  nombre del rasgo.
+- **Pendiente: fuego.** Que la Bola de fuego queme y que haya enemigos que quemen; entonces entran Pirómano y Quemado.
 
 Para luego u otros agentes:
 

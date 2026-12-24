@@ -33,7 +33,7 @@
           "tipo": "ligera",
           "row": 0,
           "forward": true,
-          "rasgos": ["rencoroso", "valiente"]
+          "rasgos": ["protector", "valiente"]
         },
         {
           "id": "h-pareja-1",
@@ -65,7 +65,7 @@
           "tipo": "magica",
           "row": 1,
           "forward": false,
-          "rasgos": ["gafe", "vista_cansada"]
+          "rasgos": ["gafe", "duro_oido"]
         },
         {
           "id": "jefe",
@@ -118,7 +118,7 @@
           "tipo": "ligera",
           "row": 0,
           "forward": true,
-          "rasgos": ["rencoroso", "valiente"]
+          "rasgos": ["protector", "valiente"]
         },
         {
           "id": "h-pareja-1",
@@ -150,7 +150,7 @@
           "tipo": "magica",
           "row": 1,
           "forward": false,
-          "rasgos": ["gafe", "vista_cansada"]
+          "rasgos": ["gafe", "duro_oido"]
         },
         {
           "id": "jefe",
@@ -282,7 +282,7 @@
           "forward": false,
           "vuelve": true,
           "lento": 1.35,
-          "rasgos": ["afortunado", "calculador"]
+          "rasgos": ["afortunado", "piadoso"]
         },
         {
           "id": "h-trio-2",
@@ -431,7 +431,7 @@
           "forward": false,
           "vuelve": true,
           "lento": 1.35,
-          "rasgos": ["afortunado", "calculador"]
+          "rasgos": ["afortunado", "piadoso"]
         },
         {
           "id": "h-trio-2",
@@ -549,7 +549,7 @@
           "forward": false,
           "vuelve": true,
           "lento": 1.35,
-          "rasgos": ["vista_cansada", "bebedor"]
+          "rasgos": ["duro_oido", "bebedor"]
         },
         {
           "id": "h-cuatro-2",
@@ -580,7 +580,7 @@
           "tipo": "magica",
           "row": 1,
           "forward": false,
-          "rasgos": ["supersticioso", "compasivo"]
+          "rasgos": ["supersticioso", "temerario"]
         },
         {
           "id": "h-cuatro-3",
@@ -612,7 +612,7 @@
           "conArma": ["disparo_apuntado", "tiro_certero"],
           "row": 1,
           "forward": false,
-          "rasgos": ["rencoroso", "fanfarron"]
+          "rasgos": ["protector", "solitario"]
         },
         {
           "id": "jefe",
@@ -743,7 +743,7 @@
           "forward": false,
           "vuelve": true,
           "lento": 1.35,
-          "rasgos": ["vista_cansada", "bebedor"]
+          "rasgos": ["duro_oido", "bebedor"]
         },
         {
           "id": "h-cuatro-2",
@@ -774,7 +774,7 @@
           "tipo": "magica",
           "row": 1,
           "forward": false,
-          "rasgos": ["supersticioso", "compasivo"]
+          "rasgos": ["supersticioso", "temerario"]
         },
         {
           "id": "h-cuatro-3",
@@ -806,7 +806,7 @@
           "conArma": ["disparo_apuntado", "tiro_certero"],
           "row": 1,
           "forward": false,
-          "rasgos": ["rencoroso", "fanfarron"]
+          "rasgos": ["protector", "solitario"]
         },
         {
           "id": "jefe",
@@ -859,7 +859,7 @@
           "tipo": "ligera",
           "row": 0,
           "forward": true,
-          "rasgos": ["fanfarron", "vista_cansada"]
+          "rasgos": ["solitario", "vista_cansada"]
         },
         {
           "id": "h-cinco-1",
@@ -890,7 +890,7 @@
           "conArma": ["punalada"],
           "row": 0,
           "forward": true,
-          "rasgos": ["vista_cansada", "paciente"]
+          "rasgos": ["duro_oido", "paciente"]
         },
         {
           "id": "h-cinco-2",
@@ -922,7 +922,7 @@
           "tipo": "magica",
           "row": 1,
           "forward": false,
-          "rasgos": ["gafe", "piromano"]
+          "rasgos": ["gafe", "compasivo"]
         },
         {
           "id": "h-cinco-3",
@@ -987,7 +987,7 @@
           "conArma": ["disparo_apuntado", "tiro_certero"],
           "row": 1,
           "forward": false,
-          "rasgos": ["impulsivo", "calculador"]
+          "rasgos": ["quejica", "calculador"]
         },
         {
           "id": "jefe",
@@ -1040,7 +1040,7 @@
           "tipo": "ligera",
           "row": 0,
           "forward": true,
-          "rasgos": ["fanfarron", "vista_cansada"]
+          "rasgos": ["solitario", "vista_cansada"]
         },
         {
           "id": "h-cinco-1",
@@ -1071,7 +1071,7 @@
           "conArma": ["punalada"],
           "row": 0,
           "forward": true,
-          "rasgos": ["vista_cansada", "paciente"]
+          "rasgos": ["duro_oido", "paciente"]
         },
         {
           "id": "h-cinco-2",
@@ -1103,7 +1103,7 @@
           "tipo": "magica",
           "row": 1,
           "forward": false,
-          "rasgos": ["gafe", "piromano"]
+          "rasgos": ["gafe", "compasivo"]
         },
         {
           "id": "h-cinco-3",
@@ -1168,7 +1168,7 @@
           "conArma": ["disparo_apuntado", "tiro_certero"],
           "row": 1,
           "forward": false,
-          "rasgos": ["impulsivo", "calculador"]
+          "rasgos": ["quejica", "calculador"]
         },
         {
           "id": "jefe",
@@ -1221,7 +1221,7 @@
           "conArma": ["punalada"],
           "row": 0,
           "forward": true,
-          "rasgos": ["vista_cansada", "aletargado"]
+          "rasgos": ["vista_cansada", "enfermizo"]
         },
         {
           "id": "jefe",
@@ -1274,7 +1274,7 @@
           "conArma": ["punalada"],
           "row": 0,
           "forward": true,
-          "rasgos": ["vista_cansada", "aletargado"]
+          "rasgos": ["vista_cansada", "enfermizo"]
         },
         {
           "id": "jefe",
@@ -1570,7 +1570,7 @@
             ],
             "golpe": 0.95,
             "tipo": "ligera",
-            "rasgos": ["piromano", "perfeccionista"]
+            "rasgos": ["compasivo", "vista_cansada"]
           },
           "at": "t4",
           "guard": false,
@@ -1746,7 +1746,7 @@
             ],
             "golpe": 0.95,
             "tipo": "ligera",
-            "rasgos": ["rencoroso", "perfeccionista"]
+            "rasgos": ["protector", "vista_cansada"]
           },
           "at": "t6",
           "guard": true,
@@ -1755,14 +1755,14 @@
         {
           "id": "h2",
           "power": 11.9,
-          "hp": 81,
-          "full": 81,
+          "hp": 96,
+          "full": 96,
           "def": 1,
           "every": 1.2,
           "ability": "andanada",
           "ranged": true,
           "fx": {
-            "dodge": 0.042,
+            "dodge": 0,
             "crit": 0.204,
             "mind": 0.88,
             "cool": 0.83,
@@ -1776,7 +1776,7 @@
             "golpe": 1.134,
             "tipo": "ligera",
             "conArma": ["disparo_apuntado", "tiro_certero"],
-            "rasgos": ["valiente", "piadoso"]
+            "rasgos": ["valiente", "corpulento"]
           },
           "at": "t6",
           "guard": true,
@@ -1922,7 +1922,7 @@
             ],
             "golpe": 0.95,
             "tipo": "ligera",
-            "rasgos": ["impulsivo", "calculador"]
+            "rasgos": ["quejica", "piadoso"]
           },
           "at": "t6",
           "guard": true,
@@ -1934,14 +1934,14 @@
           "hp": 52,
           "full": 52,
           "def": 1,
-          "every": 1.11,
+          "every": 1.13,
           "ability": "bola",
           "ranged": true,
           "fx": {
-            "dodge": 0.024,
-            "crit": 0.168,
+            "dodge": 0.018,
+            "crit": 0.156,
             "mind": 1,
-            "cool": 0.87,
+            "cool": 0.92,
             "response": "escudo_arcano",
             "ability": "bola",
             "tactics": [
@@ -1951,7 +1951,7 @@
             "splash": 0.07,
             "golpe": 0.705,
             "tipo": "magica",
-            "rasgos": ["leal", "cobarde"]
+            "rasgos": ["bebedor", "cobarde"]
           },
           "at": "t4",
           "guard": false,
@@ -1981,7 +1981,7 @@
             ],
             "golpe": 0.95,
             "tipo": "ligera",
-            "rasgos": ["afortunado", "solitario"]
+            "rasgos": ["afortunado", "impulsivo"]
           },
           "at": "t12",
           "guard": false,
@@ -2130,7 +2130,7 @@
             ],
             "golpe": 0.95,
             "tipo": "ligera",
-            "rasgos": ["impulsivo", "rencoroso"]
+            "rasgos": ["impulsivo", "protector"]
           },
           "at": "t4",
           "guard": false,
@@ -2148,7 +2148,7 @@
           "fx": {
             "dodge": 0.09,
             "crit": 0.18,
-            "mind": 0.9,
+            "mind": 1,
             "cool": 0.74,
             "response": "esquivar",
             "ability": "punalada",
@@ -2159,7 +2159,7 @@
             "golpe": 0.975,
             "tipo": "ligera",
             "conArma": ["punalada"],
-            "rasgos": ["duro_oido", "supersticioso"]
+            "rasgos": ["duro_oido", "arrogante"]
           },
           "at": "t4",
           "guard": false,
@@ -2197,15 +2197,15 @@
         },
         {
           "id": "h-casa-asalto-perro y clases-2",
-          "power": 13.7,
-          "hp": 60,
-          "full": 60,
+          "power": 14.4,
+          "hp": 52,
+          "full": 52,
           "def": 1,
           "every": 1.07,
           "ability": "bola",
           "ranged": true,
           "fx": {
-            "dodge": 0.036,
+            "dodge": 0.096,
             "crit": 0.192,
             "mind": 1.2,
             "cool": 0.77,
@@ -2218,7 +2218,7 @@
             "splash": 0.07,
             "golpe": 0.705,
             "tipo": "magica",
-            "rasgos": ["zurdo", "valiente"]
+            "rasgos": ["menudo", "valiente"]
           },
           "at": "t4",
           "guard": false,
@@ -2379,14 +2379,14 @@
           "hp": 66,
           "full": 66,
           "def": 3,
-          "every": 1.23,
+          "every": 1.25,
           "ability": "provocar",
           "ranged": false,
           "fx": {
-            "dodge": 0.036,
-            "crit": 0.192,
+            "dodge": 0.03,
+            "crit": 0.18,
             "mind": 0.96,
-            "cool": 0.89,
+            "cool": 0.94,
             "shield": 0.06000000000000005,
             "response": "interponerse",
             "ability": "golpe_brutal",
@@ -2396,7 +2396,7 @@
             ],
             "golpe": 0.95,
             "tipo": "ligera",
-            "rasgos": ["leal", "paciente"]
+            "rasgos": ["bebedor", "paciente"]
           },
           "at": "t4",
           "guard": false,
@@ -2426,7 +2426,7 @@
             "golpe": 1.032,
             "tipo": "magica",
             "conArma": ["curar"],
-            "rasgos": ["quejica", "impulsivo"]
+            "rasgos": ["aletargado", "impulsivo"]
           },
           "at": "t4",
           "guard": false,
@@ -2456,7 +2456,7 @@
             "golpe": 1.032,
             "tipo": "magica",
             "conArma": ["curar"],
-            "rasgos": ["compasivo", "manazas"]
+            "rasgos": ["temerario", "remolon"]
           },
           "at": "t6",
           "guard": true,
@@ -2634,7 +2634,7 @@
             ],
             "golpe": 0.95,
             "tipo": "ligera",
-            "rasgos": ["enfermizo", "piadoso"]
+            "rasgos": ["asmatico", "piadoso"]
           },
           "at": "t4",
           "guard": false,
@@ -2664,7 +2664,7 @@
             "golpe": 1.032,
             "tipo": "magica",
             "conArma": ["curar"],
-            "rasgos": ["calculador", "leal"]
+            "rasgos": ["piadoso", "leal"]
           },
           "at": "t6",
           "guard": true,
@@ -2723,7 +2723,7 @@
             ],
             "golpe": 0.95,
             "tipo": "ligera",
-            "rasgos": ["cobarde", "quejica"]
+            "rasgos": ["cobarde", "aletargado"]
           },
           "at": "t4",
           "guard": false,
@@ -2765,11 +2765,12 @@
         "result": {
           "won": false,
           "downed": ["h-pareja-0", "h-pareja-1"],
-          "steps": 761,
-          "over": { "h-pareja-0": 0.094, "h-pareja-1": 0.164 }
+          "steps": 755,
+          "over": { "h-pareja-0": 0.016, "h-pareja-1": 0.127 },
+          "contra": ["bestia"]
         },
-        "hp": [0, 0, 142],
-        "events": { "n": 125, "hash": "8c4f9b60" },
+        "hp": [0, 0, 212],
+        "events": { "n": 126, "hash": "eb6a1396" },
         "orders": []
       }
     },
@@ -2781,11 +2782,12 @@
         "result": {
           "won": false,
           "downed": ["h-pareja-0", "h-pareja-1"],
-          "steps": 761,
-          "over": { "h-pareja-0": 0.094, "h-pareja-1": 0.164 }
+          "steps": 755,
+          "over": { "h-pareja-0": 0.016, "h-pareja-1": 0.127 },
+          "contra": ["bestia"]
         },
-        "hp": [0, 0, 142],
-        "events": { "n": 125, "hash": "8c4f9b60" },
+        "hp": [0, 0, 212],
+        "events": { "n": 126, "hash": "eb6a1396" },
         "orders": []
       }
     },
@@ -2798,11 +2800,12 @@
         "result": {
           "won": false,
           "downed": ["h-pareja-0", "h-pareja-1"],
-          "steps": 675,
-          "over": { "h-pareja-0": 0.094, "h-pareja-1": 0.127 }
+          "steps": 640,
+          "over": { "h-pareja-0": 0.094, "h-pareja-1": 0.109 },
+          "contra": ["bestia"]
         },
-        "hp": [0, 0, 243],
-        "events": { "n": 118, "hash": "157d02ff" },
+        "hp": [0, 0, 288],
+        "events": { "n": 120, "hash": "c8cf770e" },
         "orders": [
           { "who": "h-pareja-0", "kind": "respond", "step": 0 },
           { "who": "h-pareja-0", "kind": "target", "to": "jefe", "step": 7 },
@@ -2826,12 +2829,13 @@
           { "who": "h-pareja-1", "kind": "respond", "step": 284 },
           { "who": "h-pareja-1", "kind": "target", "to": "jefe", "step": 306 },
           { "who": "h-pareja-0", "kind": "target", "to": "jefe", "step": 329 },
+          { "who": "h-pareja-0", "kind": "respond", "step": 337 },
           { "who": "h-pareja-1", "kind": "target", "to": "jefe", "step": 352 },
-          { "who": "h-pareja-0", "kind": "respond", "step": 358 },
           { "who": "h-pareja-0", "kind": "target", "to": "jefe", "step": 375 },
           { "who": "h-pareja-0", "kind": "skill", "step": 375 },
           { "who": "h-pareja-1", "kind": "target", "to": "jefe", "step": 398 },
           { "who": "h-pareja-0", "kind": "target", "to": "jefe", "step": 421 },
+          { "who": "h-pareja-0", "kind": "respond", "step": 427 },
           { "who": "h-pareja-1", "kind": "skill", "step": 436 },
           { "who": "h-pareja-1", "kind": "target", "to": "jefe", "step": 444 },
           { "who": "h-pareja-1", "kind": "target", "to": "jefe", "step": 467 },
@@ -2842,11 +2846,7 @@
           { "who": "h-pareja-1", "kind": "target", "to": "jefe", "step": 559 },
           { "who": "h-pareja-1", "kind": "target", "to": "jefe", "step": 582 },
           { "who": "h-pareja-1", "kind": "target", "to": "jefe", "step": 605 },
-          { "who": "h-pareja-1", "kind": "target", "to": "jefe", "step": 628 },
-          { "who": "h-pareja-1", "kind": "skill", "step": 650 },
-          { "who": "h-pareja-1", "kind": "target", "to": "jefe", "step": 651 },
-          { "who": "h-pareja-1", "kind": "respond", "step": 655 },
-          { "who": "h-pareja-1", "kind": "target", "to": "jefe", "step": 674 }
+          { "who": "h-pareja-1", "kind": "target", "to": "jefe", "step": 628 }
         ]
       }
     },
@@ -2860,10 +2860,11 @@
           "won": false,
           "downed": ["h-pareja-0", "h-pareja-1"],
           "steps": 554,
-          "over": { "h-pareja-0": 0.063, "h-pareja-1": 0.145 }
+          "over": { "h-pareja-0": 0.063, "h-pareja-1": 0.145 },
+          "contra": ["bestia"]
         },
-        "hp": [0, 0, 354],
-        "events": { "n": 86, "hash": "e90804f5" },
+        "hp": [0, 0, 381],
+        "events": { "n": 86, "hash": "9796fc53" },
         "orders": [
           { "who": "h-pareja-0", "kind": "target", "to": "jefe", "step": 7 },
           { "who": "h-pareja-1", "kind": "target", "to": "jefe", "step": 30 },
@@ -2902,10 +2903,11 @@
           "won": false,
           "downed": ["h-pareja-0", "h-pareja-1"],
           "steps": 455,
-          "over": { "h-pareja-0": 0.031, "h-pareja-1": 0.073 }
+          "over": { "h-pareja-0": 0.031, "h-pareja-1": 0.073 },
+          "contra": ["bestia"]
         },
-        "hp": [0, 0, 355],
-        "events": { "n": 77, "hash": "75970860" },
+        "hp": [0, 0, 380],
+        "events": { "n": 77, "hash": "a32e2d5d" },
         "orders": [
           { "who": "h-pareja-1", "kind": "skill", "step": 129 },
           { "who": "h-pareja-0", "kind": "skill", "step": 141 },
@@ -2922,20 +2924,20 @@
         "result": {
           "won": false,
           "downed": ["h-pareja-0", "h-pareja-1"],
-          "steps": 642,
-          "over": { "h-pareja-0": 0.063, "h-pareja-1": 0.164 }
+          "steps": 602,
+          "over": { "h-pareja-0": 0.063, "h-pareja-1": 0.127 },
+          "contra": ["bestia"]
         },
-        "hp": [0, 0, 291],
-        "events": { "n": 106, "hash": "fada0a29" },
+        "hp": [0, 0, 332],
+        "events": { "n": 105, "hash": "194550b9" },
         "orders": [
           { "who": "h-pareja-0", "kind": "respond", "step": 0 },
           { "who": "h-pareja-1", "kind": "respond", "step": 61 },
           { "who": "h-pareja-0", "kind": "respond", "step": 122 },
           { "who": "h-pareja-0", "kind": "respond", "step": 244 },
           { "who": "h-pareja-1", "kind": "respond", "step": 284 },
-          { "who": "h-pareja-0", "kind": "respond", "step": 358 },
-          { "who": "h-pareja-1", "kind": "respond", "step": 442 },
-          { "who": "h-pareja-1", "kind": "respond", "step": 610 }
+          { "who": "h-pareja-0", "kind": "respond", "step": 337 },
+          { "who": "h-pareja-1", "kind": "respond", "step": 488 }
         ]
       }
     },
@@ -2948,10 +2950,11 @@
           "won": false,
           "downed": ["h-pareja-0", "h-pareja-1"],
           "steps": 347,
-          "over": { "h-pareja-0": 0.031, "h-pareja-1": 0.055 }
+          "over": { "h-pareja-0": 0.031, "h-pareja-1": 0.055 },
+          "contra": ["muerto", "reina"]
         },
-        "hp": [0, 0, 384, 47, 48, 69],
-        "events": { "n": 130, "hash": "1a08ee9b" },
+        "hp": [0, 0, 384, 46, 48, 69],
+        "events": { "n": 131, "hash": "32d46a45" },
         "orders": []
       }
     },
@@ -2964,10 +2967,11 @@
           "won": false,
           "downed": ["h-pareja-0", "h-pareja-1"],
           "steps": 347,
-          "over": { "h-pareja-0": 0.031, "h-pareja-1": 0.055 }
+          "over": { "h-pareja-0": 0.031, "h-pareja-1": 0.055 },
+          "contra": ["muerto", "reina"]
         },
-        "hp": [0, 0, 384, 47, 48, 69],
-        "events": { "n": 130, "hash": "1a08ee9b" },
+        "hp": [0, 0, 384, 46, 48, 69],
+        "events": { "n": 131, "hash": "32d46a45" },
         "orders": []
       }
     },
@@ -2981,10 +2985,11 @@
           "won": false,
           "downed": ["h-pareja-0", "h-pareja-1"],
           "steps": 283,
-          "over": { "h-pareja-0": 0.031, "h-pareja-1": 0.073 }
+          "over": { "h-pareja-0": 0.031, "h-pareja-1": 0.073 },
+          "contra": ["muerto", "reina"]
         },
-        "hp": [0, 0, 428, 35, 65, 59],
-        "events": { "n": 121, "hash": "dd5a72df" },
+        "hp": [0, 0, 428, 39, 65, 62],
+        "events": { "n": 121, "hash": "9a0569c6" },
         "orders": [
           { "who": "h-pareja-0", "kind": "respond", "step": 0 },
           { "who": "h-pareja-0", "kind": "target", "to": "esbirro-0", "step": 7 },
@@ -3017,10 +3022,11 @@
           "won": false,
           "downed": ["h-pareja-0", "h-pareja-1"],
           "steps": 272,
-          "over": { "h-pareja-0": 0.016, "h-pareja-1": 0.145 }
+          "over": { "h-pareja-0": 0.016, "h-pareja-1": 0.145 },
+          "contra": ["muerto", "reina"]
         },
-        "hp": [0, 0, 449, 46, 69, 54],
-        "events": { "n": 107, "hash": "fe713f18" },
+        "hp": [0, 0, 449, 50, 69, 60],
+        "events": { "n": 107, "hash": "22c6a675" },
         "orders": [
           { "who": "h-pareja-0", "kind": "target", "to": "esbirro-0", "step": 7 },
           { "who": "h-pareja-1", "kind": "target", "to": "esbirro-1", "step": 30 },
@@ -3047,10 +3053,11 @@
           "won": false,
           "downed": ["h-pareja-0", "h-pareja-1"],
           "steps": 342,
-          "over": { "h-pareja-0": 0.031, "h-pareja-1": 0.036 }
+          "over": { "h-pareja-0": 0.031, "h-pareja-1": 0.036 },
+          "contra": ["muerto", "reina"]
         },
         "hp": [0, 0, 385, 47, 48, 69],
-        "events": { "n": 129, "hash": "1a68ce75" },
+        "events": { "n": 129, "hash": "f89fd9fd" },
         "orders": [
           { "who": "h-pareja-1", "kind": "skill", "step": 98 },
           { "who": "h-pareja-0", "kind": "skill", "step": 141 },
@@ -3068,10 +3075,11 @@
           "won": false,
           "downed": ["h-pareja-0", "h-pareja-1"],
           "steps": 278,
-          "over": { "h-pareja-0": 0.016, "h-pareja-1": 0.018 }
+          "over": { "h-pareja-0": 0.016, "h-pareja-1": 0.018 },
+          "contra": ["muerto", "reina"]
         },
-        "hp": [0, 0, 410, 21, 94, 94],
-        "events": { "n": 118, "hash": "cefc943b" },
+        "hp": [0, 0, 410, 25, 94, 94],
+        "events": { "n": 118, "hash": "52855c03" },
         "orders": [
           { "who": "h-pareja-0", "kind": "respond", "step": 0 },
           { "who": "h-pareja-1", "kind": "respond", "step": 61 },
@@ -3088,11 +3096,12 @@
         "result": {
           "won": false,
           "downed": ["h-trio-0", "h-trio-1", "h-trio-2"],
-          "steps": 521,
-          "over": { "h-trio-0": 0.067, "h-trio-1": 0.145, "h-trio-2": 0.017 }
+          "steps": 496,
+          "over": { "h-trio-0": 0.1, "h-trio-1": 0.289, "h-trio-2": 0.173 },
+          "contra": ["muerto"]
         },
-        "hp": [0, 0, 0, 350, 0, 17],
-        "events": { "n": 128, "hash": "281390d5" },
+        "hp": [0, 0, 0, 254, 0, 13],
+        "events": { "n": 133, "hash": "b55a727f" },
         "orders": []
       }
     },
@@ -3104,11 +3113,12 @@
         "result": {
           "won": false,
           "downed": ["h-trio-0", "h-trio-1", "h-trio-2"],
-          "steps": 521,
-          "over": { "h-trio-0": 0.067, "h-trio-1": 0.145, "h-trio-2": 0.017 }
+          "steps": 496,
+          "over": { "h-trio-0": 0.1, "h-trio-1": 0.289, "h-trio-2": 0.173 },
+          "contra": ["muerto"]
         },
-        "hp": [0, 0, 0, 350, 0, 17],
-        "events": { "n": 128, "hash": "281390d5" },
+        "hp": [0, 0, 0, 254, 0, 13],
+        "events": { "n": 133, "hash": "b55a727f" },
         "orders": []
       }
     },
@@ -3122,10 +3132,11 @@
           "won": false,
           "downed": ["h-trio-0", "h-trio-1", "h-trio-2"],
           "steps": 455,
-          "over": { "h-trio-0": 0.083, "h-trio-1": 0.161, "h-trio-2": 0.173 }
+          "over": { "h-trio-0": 0.083, "h-trio-1": 0.161, "h-trio-2": 0.173 },
+          "contra": ["muerto"]
         },
-        "hp": [0, 0, 0, 288, 0, 37],
-        "events": { "n": 147, "hash": "d555de2d" },
+        "hp": [0, 0, 0, 283, 0, 32],
+        "events": { "n": 147, "hash": "18e98196" },
         "orders": [
           { "who": "h-trio-0", "kind": "respond", "step": 0 },
           { "who": "h-trio-0", "kind": "target", "to": "esbirro-0", "step": 7 },
@@ -3171,10 +3182,11 @@
           "won": false,
           "downed": ["h-trio-0", "h-trio-1", "h-trio-2"],
           "steps": 367,
-          "over": { "h-trio-0": 0.033, "h-trio-1": 0.064, "h-trio-2": 0.121 }
+          "over": { "h-trio-0": 0.033, "h-trio-1": 0.064, "h-trio-2": 0.121 },
+          "contra": ["muerto"]
         },
-        "hp": [0, 0, 0, 355, 16, 28],
-        "events": { "n": 105, "hash": "a1bf4c8b" },
+        "hp": [0, 0, 0, 353, 13, 23],
+        "events": { "n": 105, "hash": "eb95ee6b" },
         "orders": [
           { "who": "h-trio-0", "kind": "target", "to": "esbirro-0", "step": 7 },
           { "who": "h-trio-1", "kind": "target", "to": "esbirro-1", "step": 30 },
@@ -3204,16 +3216,19 @@
         "result": {
           "won": false,
           "downed": ["h-trio-0", "h-trio-1", "h-trio-2"],
-          "steps": 521,
-          "over": { "h-trio-0": 0.067, "h-trio-1": 0.161, "h-trio-2": 0.069 }
+          "steps": 588,
+          "over": { "h-trio-0": 0.133, "h-trio-1": 0.145, "h-trio-2": 0.017 },
+          "contra": ["muerto"]
         },
-        "hp": [0, 0, 0, 317, 0, 44],
-        "events": { "n": 131, "hash": "b7ca1f60" },
+        "hp": [0, 0, 0, 278, 0, 0],
+        "events": { "n": 148, "hash": "99f1b70b" },
         "orders": [
           { "who": "h-trio-0", "kind": "skill", "step": 101 },
           { "who": "h-trio-1", "kind": "skill", "step": 111 },
           { "who": "h-trio-2", "kind": "skill", "step": 138 },
-          { "who": "h-trio-1", "kind": "skill", "step": 296 }
+          { "who": "h-trio-1", "kind": "skill", "step": 296 },
+          { "who": "h-trio-2", "kind": "skill", "step": 397 },
+          { "who": "h-trio-1", "kind": "skill", "step": 481 }
         ]
       }
     },
@@ -3227,10 +3242,11 @@
           "won": false,
           "downed": ["h-trio-0", "h-trio-1", "h-trio-2"],
           "steps": 455,
-          "over": { "h-trio-0": 0.033, "h-trio-1": 0.129, "h-trio-2": 0.035 }
+          "over": { "h-trio-0": 0.033, "h-trio-1": 0.129, "h-trio-2": 0.035 },
+          "contra": ["muerto"]
         },
-        "hp": [0, 0, 0, 352, 0, 36],
-        "events": { "n": 120, "hash": "2121274a" },
+        "hp": [0, 0, 0, 352, 0, 27],
+        "events": { "n": 120, "hash": "82dbac3e" },
         "orders": [
           { "who": "h-trio-0", "kind": "respond", "step": 0 },
           { "who": "h-trio-1", "kind": "respond", "step": 61 },
@@ -3248,10 +3264,11 @@
           "won": false,
           "downed": ["h-trio-0", "h-trio-1", "h-trio-2"],
           "steps": 681,
-          "over": { "h-trio-0": 0.133, "h-trio-1": 0.241, "h-trio-2": 0.329 }
+          "over": { "h-trio-0": 0.133, "h-trio-1": 0.241, "h-trio-2": 0.329 },
+          "contra": ["dragon"]
         },
         "hp": [0, 0, 0, 466],
-        "events": { "n": 140, "hash": "4204888d" },
+        "events": { "n": 140, "hash": "c9a517eb" },
         "orders": []
       }
     },
@@ -3264,10 +3281,11 @@
           "won": false,
           "downed": ["h-trio-0", "h-trio-1", "h-trio-2"],
           "steps": 681,
-          "over": { "h-trio-0": 0.133, "h-trio-1": 0.241, "h-trio-2": 0.329 }
+          "over": { "h-trio-0": 0.133, "h-trio-1": 0.241, "h-trio-2": 0.329 },
+          "contra": ["dragon"]
         },
         "hp": [0, 0, 0, 466],
-        "events": { "n": 140, "hash": "4204888d" },
+        "events": { "n": 140, "hash": "c9a517eb" },
         "orders": []
       }
     },
@@ -3281,10 +3299,11 @@
           "won": false,
           "downed": ["h-trio-0", "h-trio-1", "h-trio-2"],
           "steps": 661,
-          "over": { "h-trio-0": 0.2, "h-trio-1": 0.289, "h-trio-2": 0.017 }
+          "over": { "h-trio-0": 0.2, "h-trio-1": 0.289, "h-trio-2": 0.017 },
+          "contra": ["dragon"]
         },
         "hp": [0, 0, 0, 331],
-        "events": { "n": 165, "hash": "9bbaf95b" },
+        "events": { "n": 165, "hash": "c2fd316b" },
         "orders": [
           { "who": "h-trio-0", "kind": "respond", "step": 0 },
           { "who": "h-trio-0", "kind": "target", "to": "jefe", "step": 7 },
@@ -3344,7 +3363,8 @@
           "won": false,
           "downed": ["h-trio-0", "h-trio-1", "h-trio-2"],
           "steps": 455,
-          "over": { "h-trio-0": 0.167, "h-trio-1": 0.257, "h-trio-2": 0.017 }
+          "over": { "h-trio-0": 0.167, "h-trio-1": 0.257, "h-trio-2": 0.017 },
+          "contra": ["dragon"]
         },
         "hp": [0, 0, 0, 582],
         "events": { "n": 89, "hash": "609e129d" },
@@ -3382,10 +3402,11 @@
           "won": false,
           "downed": ["h-trio-0", "h-trio-1", "h-trio-2"],
           "steps": 588,
-          "over": { "h-trio-0": 0.033, "h-trio-1": 0.418, "h-trio-2": 0.138 }
+          "over": { "h-trio-0": 0.033, "h-trio-1": 0.241, "h-trio-2": 0.138 },
+          "contra": ["dragon"]
         },
         "hp": [0, 0, 0, 450],
-        "events": { "n": 126, "hash": "e8969ed3" },
+        "events": { "n": 127, "hash": "46fc6061" },
         "orders": [
           { "who": "h-trio-0", "kind": "skill", "step": 101 },
           { "who": "h-trio-1", "kind": "skill", "step": 111 },
@@ -3406,7 +3427,8 @@
           "won": false,
           "downed": ["h-trio-0", "h-trio-1", "h-trio-2"],
           "steps": 559,
-          "over": { "h-trio-0": 0.117, "h-trio-1": 0.241, "h-trio-2": 0.467 }
+          "over": { "h-trio-0": 0.117, "h-trio-1": 0.241, "h-trio-2": 0.467 },
+          "contra": ["dragon"]
         },
         "hp": [0, 0, 0, 507],
         "events": { "n": 124, "hash": "b129092d" },
@@ -3426,9 +3448,16 @@
       "setup": "ref-cuatro-reina",
       "mode": "auto",
       "expect": {
-        "result": { "won": true, "downed": [], "steps": 373, "over": {} },
-        "hp": [79, 126, 51, 112, 0, 0, 0, 0],
-        "events": { "n": 156, "hash": "ab2461dd" },
+        "result": {
+          "won": true,
+          "downed": [],
+          "steps": 395,
+          "over": {},
+          "mata": { "h-cuatro-3": { "jefe": 1 } },
+          "contra": ["muerto", "reina"]
+        },
+        "hp": [79, 45, 119, 112, 0, 0, 0, 0],
+        "events": { "n": 161, "hash": "c78da05d" },
         "orders": []
       }
     },
@@ -3437,9 +3466,16 @@
       "setup": "ref-cuatro-reina",
       "mode": "idle",
       "expect": {
-        "result": { "won": true, "downed": [], "steps": 373, "over": {} },
-        "hp": [79, 126, 51, 112, 0, 0, 0, 0],
-        "events": { "n": 156, "hash": "ab2461dd" },
+        "result": {
+          "won": true,
+          "downed": [],
+          "steps": 395,
+          "over": {},
+          "mata": { "h-cuatro-3": { "jefe": 1 } },
+          "contra": ["muerto", "reina"]
+        },
+        "hp": [79, 45, 119, 112, 0, 0, 0, 0],
+        "events": { "n": 161, "hash": "c78da05d" },
         "orders": []
       }
     },
@@ -3451,12 +3487,14 @@
       "expect": {
         "result": {
           "won": true,
-          "downed": ["h-cuatro-2"],
-          "steps": 372,
-          "over": { "h-cuatro-2": 0.015 }
+          "downed": ["h-cuatro-1"],
+          "steps": 362,
+          "over": { "h-cuatro-1": 0.071 },
+          "mata": { "h-cuatro-2": { "jefe": 1 } },
+          "contra": ["muerto", "reina"]
         },
-        "hp": [101, 126, 0, 112, 0, 0, 0, 0],
-        "events": { "n": 170, "hash": "15863bfe" },
+        "hp": [101, 0, 119, 112, 0, 0, 0, 0],
+        "events": { "n": 164, "hash": "415ae30b" },
         "orders": [
           { "who": "h-cuatro-0", "kind": "respond", "step": 0 },
           { "who": "h-cuatro-0", "kind": "target", "to": "esbirro-0", "step": 7 },
@@ -3482,13 +3520,12 @@
           { "who": "h-cuatro-2", "kind": "respond", "step": 246 },
           { "who": "h-cuatro-2", "kind": "skill", "step": 249 },
           { "who": "h-cuatro-3", "kind": "target", "to": "jefe", "step": 260 },
+          { "who": "h-cuatro-3", "kind": "respond", "step": 268 },
           { "who": "h-cuatro-0", "kind": "target", "to": "jefe", "step": 283 },
-          { "who": "h-cuatro-3", "kind": "respond", "step": 305 },
           { "who": "h-cuatro-1", "kind": "target", "to": "jefe", "step": 306 },
           { "who": "h-cuatro-3", "kind": "skill", "step": 324 },
           { "who": "h-cuatro-2", "kind": "target", "to": "jefe", "step": 329 },
-          { "who": "h-cuatro-3", "kind": "target", "to": "jefe", "step": 352 },
-          { "who": "h-cuatro-0", "kind": "respond", "step": 366 }
+          { "who": "h-cuatro-0", "kind": "target", "to": "jefe", "step": 352 }
         ]
       }
     },
@@ -3500,12 +3537,14 @@
       "expect": {
         "result": {
           "won": true,
-          "downed": ["h-cuatro-2"],
-          "steps": 410,
-          "over": { "h-cuatro-2": 0.076 }
+          "downed": ["h-cuatro-0", "h-cuatro-1"],
+          "steps": 499,
+          "over": { "h-cuatro-0": 0.05, "h-cuatro-1": 0.129 },
+          "mata": { "h-cuatro-3": { "jefe": 1 } },
+          "contra": ["muerto", "reina"]
         },
-        "hp": [37, 93, 0, 46, 0, 0, 0, 0],
-        "events": { "n": 165, "hash": "4d050afe" },
+        "hp": [0, 0, 83, 67, 0, 0, 0, 0],
+        "events": { "n": 179, "hash": "a9df45b4" },
         "orders": [
           { "who": "h-cuatro-0", "kind": "target", "to": "esbirro-0", "step": 7 },
           { "who": "h-cuatro-1", "kind": "target", "to": "esbirro-1", "step": 30 },
@@ -3513,18 +3552,22 @@
           { "who": "h-cuatro-3", "kind": "target", "to": "jefe", "step": 76 },
           { "who": "h-cuatro-0", "kind": "target", "to": "esbirro-0", "step": 99 },
           { "who": "h-cuatro-1", "kind": "target", "to": "esbirro-1", "step": 122 },
-          { "who": "h-cuatro-2", "kind": "target", "to": "esbirro-1", "step": 145 },
+          { "who": "h-cuatro-2", "kind": "target", "to": "esbirro-2", "step": 145 },
           { "who": "h-cuatro-3", "kind": "target", "to": "esbirro-2", "step": 168 },
-          { "who": "h-cuatro-0", "kind": "target", "to": "esbirro-2", "step": 191 },
-          { "who": "h-cuatro-1", "kind": "target", "to": "jefe", "step": 214 },
+          { "who": "h-cuatro-0", "kind": "target", "to": "jefe", "step": 191 },
+          { "who": "h-cuatro-1", "kind": "target", "to": "esbirro-1", "step": 214 },
           { "who": "h-cuatro-2", "kind": "target", "to": "jefe", "step": 237 },
           { "who": "h-cuatro-3", "kind": "target", "to": "jefe", "step": 260 },
           { "who": "h-cuatro-0", "kind": "target", "to": "jefe", "step": 283 },
-          { "who": "h-cuatro-1", "kind": "target", "to": "jefe", "step": 306 },
+          { "who": "h-cuatro-2", "kind": "target", "to": "jefe", "step": 306 },
           { "who": "h-cuatro-3", "kind": "target", "to": "jefe", "step": 329 },
           { "who": "h-cuatro-0", "kind": "target", "to": "jefe", "step": 352 },
-          { "who": "h-cuatro-1", "kind": "target", "to": "jefe", "step": 375 },
-          { "who": "h-cuatro-3", "kind": "target", "to": "jefe", "step": 398 }
+          { "who": "h-cuatro-2", "kind": "target", "to": "jefe", "step": 375 },
+          { "who": "h-cuatro-3", "kind": "target", "to": "jefe", "step": 398 },
+          { "who": "h-cuatro-0", "kind": "target", "to": "jefe", "step": 421 },
+          { "who": "h-cuatro-3", "kind": "target", "to": "jefe", "step": 444 },
+          { "who": "h-cuatro-2", "kind": "target", "to": "jefe", "step": 467 },
+          { "who": "h-cuatro-3", "kind": "target", "to": "jefe", "step": 490 }
         ]
       }
     },
@@ -3536,18 +3579,22 @@
       "expect": {
         "result": {
           "won": true,
-          "downed": ["h-cuatro-2"],
-          "steps": 371,
-          "over": { "h-cuatro-2": 0.015 }
+          "downed": ["h-cuatro-1"],
+          "steps": 421,
+          "over": { "h-cuatro-1": 0.057 },
+          "mata": { "h-cuatro-0": { "jefe": 1 } },
+          "contra": ["muerto", "reina"]
         },
-        "hp": [61, 104, 0, 88, 0, 0, 0, 0],
-        "events": { "n": 159, "hash": "f342f8b" },
+        "hp": [35, 0, 83, 76, 0, 0, 0, 0],
+        "events": { "n": 174, "hash": "78e1d784" },
         "orders": [
           { "who": "h-cuatro-1", "kind": "skill", "step": 96 },
           { "who": "h-cuatro-2", "kind": "skill", "step": 123 },
           { "who": "h-cuatro-3", "kind": "skill", "step": 123 },
           { "who": "h-cuatro-0", "kind": "skill", "step": 147 },
-          { "who": "h-cuatro-3", "kind": "skill", "step": 324 }
+          { "who": "h-cuatro-3", "kind": "skill", "step": 324 },
+          { "who": "h-cuatro-2", "kind": "skill", "step": 327 },
+          { "who": "h-cuatro-0", "kind": "skill", "step": 391 }
         ]
       }
     },
@@ -3559,12 +3606,14 @@
       "expect": {
         "result": {
           "won": true,
-          "downed": ["h-cuatro-2"],
+          "downed": [],
           "steps": 414,
-          "over": { "h-cuatro-2": 0.045 }
+          "over": {},
+          "mata": { "h-cuatro-0": { "jefe": 1 } },
+          "contra": ["muerto", "reina"]
         },
-        "hp": [50, 115, 0, 100, 0, 0, 0, 0],
-        "events": { "n": 177, "hash": "a3055cc" },
+        "hp": [60, 4, 119, 112, 0, 0, 0, 0],
+        "events": { "n": 175, "hash": "97ca82fc" },
         "orders": [
           { "who": "h-cuatro-0", "kind": "respond", "step": 0 },
           { "who": "h-cuatro-1", "kind": "respond", "step": 61 },
@@ -3572,8 +3621,10 @@
           { "who": "h-cuatro-3", "kind": "respond", "step": 122 },
           { "who": "h-cuatro-0", "kind": "respond", "step": 183 },
           { "who": "h-cuatro-1", "kind": "respond", "step": 244 },
-          { "who": "h-cuatro-2", "kind": "respond", "step": 305 },
-          { "who": "h-cuatro-0", "kind": "respond", "step": 366 }
+          { "who": "h-cuatro-2", "kind": "respond", "step": 246 },
+          { "who": "h-cuatro-3", "kind": "respond", "step": 305 },
+          { "who": "h-cuatro-0", "kind": "respond", "step": 366 },
+          { "who": "h-cuatro-2", "kind": "respond", "step": 392 }
         ]
       }
     },
@@ -3582,9 +3633,16 @@
       "setup": "ref-cuatro-sierpe",
       "mode": "auto",
       "expect": {
-        "result": { "won": true, "downed": [], "steps": 224, "over": {} },
-        "hp": [99, 126, 119, 112, 0],
-        "events": { "n": 64, "hash": "5369b38e" },
+        "result": {
+          "won": true,
+          "downed": [],
+          "steps": 233,
+          "over": {},
+          "mata": { "h-cuatro-0": { "jefe": 1 } },
+          "contra": ["alimana"]
+        },
+        "hp": [93, 126, 119, 112, 0],
+        "events": { "n": 65, "hash": "8ca5cfd7" },
         "orders": []
       }
     },
@@ -3593,9 +3651,16 @@
       "setup": "ref-cuatro-sierpe",
       "mode": "idle",
       "expect": {
-        "result": { "won": true, "downed": [], "steps": 224, "over": {} },
-        "hp": [99, 126, 119, 112, 0],
-        "events": { "n": 64, "hash": "5369b38e" },
+        "result": {
+          "won": true,
+          "downed": [],
+          "steps": 233,
+          "over": {},
+          "mata": { "h-cuatro-0": { "jefe": 1 } },
+          "contra": ["alimana"]
+        },
+        "hp": [93, 126, 119, 112, 0],
+        "events": { "n": 65, "hash": "8ca5cfd7" },
         "orders": []
       }
     },
@@ -3605,9 +3670,16 @@
       "mode": "player",
       "player": { "target": true, "skill": true, "respond": true },
       "expect": {
-        "result": { "won": true, "downed": [], "steps": 236, "over": {} },
+        "result": {
+          "won": true,
+          "downed": [],
+          "steps": 243,
+          "over": {},
+          "mata": { "h-cuatro-2": { "jefe": 1 } },
+          "contra": ["alimana"]
+        },
         "hp": [127, 126, 119, 112, 0],
-        "events": { "n": 78, "hash": "f44b8f50" },
+        "events": { "n": 78, "hash": "9405139e" },
         "orders": [
           { "who": "h-cuatro-0", "kind": "respond", "step": 0 },
           { "who": "h-cuatro-0", "kind": "target", "to": "jefe", "step": 7 },
@@ -3627,7 +3699,8 @@
           { "who": "h-cuatro-3", "kind": "target", "to": "jefe", "step": 168 },
           { "who": "h-cuatro-0", "kind": "respond", "step": 183 },
           { "who": "h-cuatro-0", "kind": "target", "to": "jefe", "step": 191 },
-          { "who": "h-cuatro-1", "kind": "target", "to": "jefe", "step": 214 }
+          { "who": "h-cuatro-1", "kind": "target", "to": "jefe", "step": 214 },
+          { "who": "h-cuatro-2", "kind": "target", "to": "jefe", "step": 237 }
         ]
       }
     },
@@ -3637,9 +3710,16 @@
       "mode": "player",
       "player": { "target": true },
       "expect": {
-        "result": { "won": true, "downed": [], "steps": 245, "over": {} },
+        "result": {
+          "won": true,
+          "downed": [],
+          "steps": 254,
+          "over": {},
+          "mata": { "h-cuatro-1": { "jefe": 1 } },
+          "contra": ["alimana"]
+        },
         "hp": [91, 118, 111, 104, 0],
-        "events": { "n": 67, "hash": "5be21762" },
+        "events": { "n": 69, "hash": "61b41c8" },
         "orders": [
           { "who": "h-cuatro-0", "kind": "target", "to": "jefe", "step": 7 },
           { "who": "h-cuatro-1", "kind": "target", "to": "jefe", "step": 30 },
@@ -3661,9 +3741,16 @@
       "mode": "player",
       "player": { "skill": true },
       "expect": {
-        "result": { "won": true, "downed": [], "steps": 232, "over": {} },
+        "result": {
+          "won": true,
+          "downed": [],
+          "steps": 243,
+          "over": {},
+          "mata": { "h-cuatro-2": { "jefe": 1 } },
+          "contra": ["alimana"]
+        },
         "hp": [111, 118, 111, 104, 0],
-        "events": { "n": 72, "hash": "520b61e8" },
+        "events": { "n": 74, "hash": "cbb9f5fd" },
         "orders": [
           { "who": "h-cuatro-1", "kind": "skill", "step": 96 },
           { "who": "h-cuatro-2", "kind": "skill", "step": 123 },
@@ -3678,9 +3765,16 @@
       "mode": "player",
       "player": { "respond": true },
       "expect": {
-        "result": { "won": true, "downed": [], "steps": 250, "over": {} },
+        "result": {
+          "won": true,
+          "downed": [],
+          "steps": 254,
+          "over": {},
+          "mata": { "h-cuatro-1": { "jefe": 1 } },
+          "contra": ["alimana"]
+        },
         "hp": [93, 126, 119, 112, 0],
-        "events": { "n": 74, "hash": "b0f36c5c" },
+        "events": { "n": 75, "hash": "1b918b8a" },
         "orders": [
           { "who": "h-cuatro-0", "kind": "respond", "step": 0 },
           { "who": "h-cuatro-1", "kind": "respond", "step": 61 },
@@ -3699,11 +3793,13 @@
         "result": {
           "won": true,
           "downed": ["h-cinco-1"],
-          "steps": 492,
-          "over": { "h-cinco-1": 0.22 }
+          "steps": 513,
+          "over": { "h-cinco-1": 0.14 },
+          "mata": { "h-cinco-4": { "jefe": 1 } },
+          "contra": ["dragon"]
         },
-        "hp": [77, 0, 87, 92, 98, 0],
-        "events": { "n": 172, "hash": "81b89b61" },
+        "hp": [90, 0, 87, 92, 98, 0],
+        "events": { "n": 176, "hash": "9946a84a" },
         "orders": []
       }
     },
@@ -3715,11 +3811,13 @@
         "result": {
           "won": true,
           "downed": ["h-cinco-1"],
-          "steps": 492,
-          "over": { "h-cinco-1": 0.22 }
+          "steps": 513,
+          "over": { "h-cinco-1": 0.14 },
+          "mata": { "h-cinco-4": { "jefe": 1 } },
+          "contra": ["dragon"]
         },
-        "hp": [77, 0, 87, 92, 98, 0],
-        "events": { "n": 172, "hash": "81b89b61" },
+        "hp": [90, 0, 87, 92, 98, 0],
+        "events": { "n": 176, "hash": "9946a84a" },
         "orders": []
       }
     },
@@ -3732,11 +3830,13 @@
         "result": {
           "won": true,
           "downed": ["h-cinco-1"],
-          "steps": 487,
-          "over": { "h-cinco-1": 0.28 }
+          "steps": 495,
+          "over": { "h-cinco-1": 0.28 },
+          "mata": { "h-cinco-0": { "jefe": 1 } },
+          "contra": ["dragon"]
         },
         "hp": [90, 0, 87, 92, 98, 0],
-        "events": { "n": 182, "hash": "2c61e3c4" },
+        "events": { "n": 185, "hash": "f60c4da0" },
         "orders": [
           { "who": "h-cinco-1", "kind": "skill", "step": 0 },
           { "who": "h-cinco-0", "kind": "respond", "step": 0 },
@@ -3764,10 +3864,10 @@
           { "who": "h-cinco-1", "kind": "target", "to": "jefe", "step": 260 },
           { "who": "h-cinco-3", "kind": "skill", "step": 267 },
           { "who": "h-cinco-0", "kind": "target", "to": "jefe", "step": 283 },
-          { "who": "h-cinco-4", "kind": "skill", "step": 294 },
           { "who": "h-cinco-2", "kind": "skill", "step": 302 },
           { "who": "h-cinco-2", "kind": "respond", "step": 305 },
           { "who": "h-cinco-2", "kind": "target", "to": "jefe", "step": 306 },
+          { "who": "h-cinco-4", "kind": "skill", "step": 324 },
           { "who": "h-cinco-3", "kind": "target", "to": "jefe", "step": 329 },
           { "who": "h-cinco-4", "kind": "target", "to": "jefe", "step": 352 },
           { "who": "h-cinco-0", "kind": "respond", "step": 366 },
@@ -3778,8 +3878,10 @@
           { "who": "h-cinco-3", "kind": "skill", "step": 423 },
           { "who": "h-cinco-3", "kind": "respond", "step": 427 },
           { "who": "h-cinco-4", "kind": "target", "to": "jefe", "step": 444 },
-          { "who": "h-cinco-4", "kind": "skill", "step": 465 },
-          { "who": "h-cinco-0", "kind": "target", "to": "jefe", "step": 467 }
+          { "who": "h-cinco-2", "kind": "respond", "step": 448 },
+          { "who": "h-cinco-0", "kind": "target", "to": "jefe", "step": 467 },
+          { "who": "h-cinco-4", "kind": "respond", "step": 488 },
+          { "who": "h-cinco-2", "kind": "target", "to": "jefe", "step": 490 }
         ]
       }
     },
@@ -3792,11 +3894,13 @@
         "result": {
           "won": true,
           "downed": ["h-cinco-0", "h-cinco-1", "h-cinco-3"],
-          "steps": 607,
-          "over": { "h-cinco-0": 0.025, "h-cinco-1": 0.18, "h-cinco-3": 0.117 }
+          "steps": 614,
+          "over": { "h-cinco-0": 0.025, "h-cinco-1": 0.18, "h-cinco-3": 0.117 },
+          "mata": { "h-cinco-4": { "jefe": 1 } },
+          "contra": ["dragon"]
         },
         "hp": [0, 0, 36, 0, 47, 0],
-        "events": { "n": 179, "hash": "2cbbb0c8" },
+        "events": { "n": 180, "hash": "125979a4" },
         "orders": [
           { "who": "h-cinco-0", "kind": "target", "to": "jefe", "step": 7 },
           { "who": "h-cinco-1", "kind": "target", "to": "jefe", "step": 30 },
@@ -3837,11 +3941,13 @@
         "result": {
           "won": true,
           "downed": ["h-cinco-1"],
-          "steps": 495,
-          "over": { "h-cinco-1": 0.62 }
+          "steps": 511,
+          "over": { "h-cinco-1": 0.62 },
+          "mata": { "h-cinco-4": { "jefe": 1 } },
+          "contra": ["dragon"]
         },
-        "hp": [59, 0, 53, 41, 64, 0],
-        "events": { "n": 189, "hash": "5c38bb49" },
+        "hp": [69, 0, 53, 41, 64, 0],
+        "events": { "n": 190, "hash": "ad3f861e" },
         "orders": [
           { "who": "h-cinco-1", "kind": "skill", "step": 0 },
           { "who": "h-cinco-3", "kind": "skill", "step": 111 },
@@ -3849,11 +3955,10 @@
           { "who": "h-cinco-4", "kind": "skill", "step": 123 },
           { "who": "h-cinco-0", "kind": "skill", "step": 153 },
           { "who": "h-cinco-3", "kind": "skill", "step": 267 },
-          { "who": "h-cinco-4", "kind": "skill", "step": 294 },
           { "who": "h-cinco-2", "kind": "skill", "step": 320 },
+          { "who": "h-cinco-4", "kind": "skill", "step": 324 },
           { "who": "h-cinco-0", "kind": "skill", "step": 408 },
-          { "who": "h-cinco-3", "kind": "skill", "step": 423 },
-          { "who": "h-cinco-4", "kind": "skill", "step": 465 }
+          { "who": "h-cinco-3", "kind": "skill", "step": 423 }
         ]
       }
     },
@@ -3866,11 +3971,13 @@
         "result": {
           "won": true,
           "downed": ["h-cinco-1"],
-          "steps": 530,
-          "over": { "h-cinco-1": 0.18 }
+          "steps": 545,
+          "over": { "h-cinco-1": 0.18 },
+          "mata": { "h-cinco-2": { "jefe": 1 } },
+          "contra": ["dragon"]
         },
-        "hp": [41, 0, 70, 76, 81, 0],
-        "events": { "n": 176, "hash": "c990dfa9" },
+        "hp": [29, 0, 70, 76, 81, 0],
+        "events": { "n": 180, "hash": "90a3e162" },
         "orders": [
           { "who": "h-cinco-0", "kind": "respond", "step": 0 },
           { "who": "h-cinco-1", "kind": "respond", "step": 61 },
@@ -3879,6 +3986,7 @@
           { "who": "h-cinco-0", "kind": "respond", "step": 168 },
           { "who": "h-cinco-4", "kind": "respond", "step": 183 },
           { "who": "h-cinco-2", "kind": "respond", "step": 244 },
+          { "who": "h-cinco-4", "kind": "respond", "step": 305 },
           { "who": "h-cinco-0", "kind": "respond", "step": 366 },
           { "who": "h-cinco-2", "kind": "respond", "step": 427 },
           { "who": "h-cinco-3", "kind": "respond", "step": 488 }
@@ -3890,9 +3998,16 @@
       "setup": "ref-cinco-bestia",
       "mode": "auto",
       "expect": {
-        "result": { "won": true, "downed": [], "steps": 291, "over": {} },
-        "hp": [144, 22, 104, 108, 115, 0],
-        "events": { "n": 112, "hash": "f4a7e1f7" },
+        "result": {
+          "won": true,
+          "downed": [],
+          "steps": 314,
+          "over": {},
+          "mata": { "h-cinco-2": { "bestia": 1, "jefe": 1 } },
+          "contra": ["bestia"]
+        },
+        "hp": [144, 29, 104, 108, 115, 0],
+        "events": { "n": 120, "hash": "86785381" },
         "orders": []
       }
     },
@@ -3901,9 +4016,16 @@
       "setup": "ref-cinco-bestia",
       "mode": "idle",
       "expect": {
-        "result": { "won": true, "downed": [], "steps": 291, "over": {} },
-        "hp": [144, 22, 104, 108, 115, 0],
-        "events": { "n": 112, "hash": "f4a7e1f7" },
+        "result": {
+          "won": true,
+          "downed": [],
+          "steps": 314,
+          "over": {},
+          "mata": { "h-cinco-2": { "bestia": 1, "jefe": 1 } },
+          "contra": ["bestia"]
+        },
+        "hp": [144, 29, 104, 108, 115, 0],
+        "events": { "n": 120, "hash": "86785381" },
         "orders": []
       }
     },
@@ -3913,9 +4035,16 @@
       "mode": "player",
       "player": { "target": true, "skill": true, "respond": true },
       "expect": {
-        "result": { "won": true, "downed": [], "steps": 306, "over": {} },
-        "hp": [144, 39, 104, 108, 115, 0],
-        "events": { "n": 126, "hash": "1f598aea" },
+        "result": {
+          "won": true,
+          "downed": [],
+          "steps": 318,
+          "over": {},
+          "mata": { "h-cinco-2": { "bestia": 1, "jefe": 1 } },
+          "contra": ["bestia"]
+        },
+        "hp": [144, 36, 104, 108, 115, 0],
+        "events": { "n": 127, "hash": "16b41639" },
         "orders": [
           { "who": "h-cinco-1", "kind": "skill", "step": 0 },
           { "who": "h-cinco-0", "kind": "respond", "step": 0 },
@@ -3944,8 +4073,8 @@
           { "who": "h-cinco-2", "kind": "respond", "step": 274 },
           { "who": "h-cinco-2", "kind": "skill", "step": 276 },
           { "who": "h-cinco-2", "kind": "target", "to": "jefe", "step": 283 },
-          { "who": "h-cinco-4", "kind": "skill", "step": 294 },
-          { "who": "h-cinco-4", "kind": "respond", "step": 305 }
+          { "who": "h-cinco-4", "kind": "respond", "step": 305 },
+          { "who": "h-cinco-3", "kind": "target", "to": "jefe", "step": 306 }
         ]
       }
     },
@@ -3958,11 +4087,13 @@
         "result": {
           "won": true,
           "downed": ["h-cinco-1"],
-          "steps": 323,
-          "over": { "h-cinco-1": 0.14 }
+          "steps": 333,
+          "over": { "h-cinco-1": 0.14 },
+          "mata": { "h-cinco-3": { "bestia": 1, "jefe": 1 } },
+          "contra": ["bestia"]
         },
         "hp": [112, 0, 81, 85, 92, 0],
-        "events": { "n": 116, "hash": "c10eb60c" },
+        "events": { "n": 117, "hash": "36ca7d03" },
         "orders": [
           { "who": "h-cinco-0", "kind": "target", "to": "jefe", "step": 7 },
           { "who": "h-cinco-1", "kind": "target", "to": "jefe", "step": 30 },
@@ -3977,7 +4108,8 @@
           { "who": "h-cinco-0", "kind": "target", "to": "jefe", "step": 237 },
           { "who": "h-cinco-1", "kind": "target", "to": "jefe", "step": 260 },
           { "who": "h-cinco-0", "kind": "target", "to": "jefe", "step": 283 },
-          { "who": "h-cinco-2", "kind": "target", "to": "jefe", "step": 306 }
+          { "who": "h-cinco-2", "kind": "target", "to": "jefe", "step": 306 },
+          { "who": "h-cinco-3", "kind": "target", "to": "jefe", "step": 329 }
         ]
       }
     },
@@ -3990,11 +4122,13 @@
         "result": {
           "won": true,
           "downed": ["h-cinco-1"],
-          "steps": 316,
-          "over": { "h-cinco-1": 0.08 }
+          "steps": 326,
+          "over": { "h-cinco-1": 0.08 },
+          "mata": { "h-cinco-0": { "bestia": 1, "jefe": 1 } },
+          "contra": ["bestia"]
         },
-        "hp": [114, 0, 91, 85, 92, 0],
-        "events": { "n": 125, "hash": "71ef9ad4" },
+        "hp": [112, 0, 91, 85, 92, 0],
+        "events": { "n": 126, "hash": "2d149a0a" },
         "orders": [
           { "who": "h-cinco-1", "kind": "skill", "step": 0 },
           { "who": "h-cinco-3", "kind": "skill", "step": 111 },
@@ -4002,7 +4136,8 @@
           { "who": "h-cinco-4", "kind": "skill", "step": 123 },
           { "who": "h-cinco-0", "kind": "skill", "step": 153 },
           { "who": "h-cinco-3", "kind": "skill", "step": 267 },
-          { "who": "h-cinco-4", "kind": "skill", "step": 294 }
+          { "who": "h-cinco-2", "kind": "skill", "step": 320 },
+          { "who": "h-cinco-4", "kind": "skill", "step": 324 }
         ]
       }
     },
@@ -4012,9 +4147,16 @@
       "mode": "player",
       "player": { "respond": true },
       "expect": {
-        "result": { "won": true, "downed": [], "steps": 320, "over": {} },
-        "hp": [144, 7, 104, 108, 115, 0],
-        "events": { "n": 115, "hash": "5d25f839" },
+        "result": {
+          "won": true,
+          "downed": [],
+          "steps": 323,
+          "over": {},
+          "mata": { "h-cinco-4": { "bestia": 1, "jefe": 1 } },
+          "contra": ["bestia"]
+        },
+        "hp": [144, 10, 104, 108, 115, 0],
+        "events": { "n": 116, "hash": "d161ab8a" },
         "orders": [
           { "who": "h-cinco-0", "kind": "respond", "step": 0 },
           { "who": "h-cinco-1", "kind": "respond", "step": 61 },
@@ -4022,7 +4164,7 @@
           { "who": "h-cinco-3", "kind": "respond", "step": 122 },
           { "who": "h-cinco-0", "kind": "respond", "step": 183 },
           { "who": "h-cinco-1", "kind": "respond", "step": 244 },
-          { "who": "h-cinco-2", "kind": "respond", "step": 272 },
+          { "who": "h-cinco-2", "kind": "respond", "step": 278 },
           { "who": "h-cinco-4", "kind": "respond", "step": 305 }
         ]
       }
@@ -4035,11 +4177,12 @@
         "result": {
           "won": false,
           "downed": ["h-solo-0"],
-          "steps": 356,
-          "over": { "h-solo-0": 0.074 }
+          "steps": 289,
+          "over": { "h-solo-0": 0.037 },
+          "contra": ["alimana"]
         },
-        "hp": [0, 352],
-        "events": { "n": 65, "hash": "61fd6d7b" },
+        "hp": [0, 377],
+        "events": { "n": 55, "hash": "38947366" },
         "orders": []
       }
     },
@@ -4051,11 +4194,12 @@
         "result": {
           "won": false,
           "downed": ["h-solo-0"],
-          "steps": 356,
-          "over": { "h-solo-0": 0.074 }
+          "steps": 289,
+          "over": { "h-solo-0": 0.037 },
+          "contra": ["alimana"]
         },
-        "hp": [0, 352],
-        "events": { "n": 65, "hash": "61fd6d7b" },
+        "hp": [0, 377],
+        "events": { "n": 55, "hash": "38947366" },
         "orders": []
       }
     },
@@ -4068,11 +4212,12 @@
         "result": {
           "won": false,
           "downed": ["h-solo-0"],
-          "steps": 304,
-          "over": { "h-solo-0": 0.019 }
+          "steps": 300,
+          "over": { "h-solo-0": 0 },
+          "contra": ["alimana"]
         },
-        "hp": [0, 368],
-        "events": { "n": 64, "hash": "6f20ba4" },
+        "hp": [0, 379],
+        "events": { "n": 62, "hash": "7b9477c4" },
         "orders": [
           { "who": "h-solo-0", "kind": "respond", "step": 0 },
           { "who": "h-solo-0", "kind": "target", "to": "jefe", "step": 7 },
@@ -4080,7 +4225,7 @@
           { "who": "h-solo-0", "kind": "target", "to": "jefe", "step": 53 },
           { "who": "h-solo-0", "kind": "target", "to": "jefe", "step": 76 },
           { "who": "h-solo-0", "kind": "target", "to": "jefe", "step": 99 },
-          { "who": "h-solo-0", "kind": "skill", "step": 120 },
+          { "who": "h-solo-0", "kind": "skill", "step": 101 },
           { "who": "h-solo-0", "kind": "target", "to": "jefe", "step": 122 },
           { "who": "h-solo-0", "kind": "target", "to": "jefe", "step": 145 },
           { "who": "h-solo-0", "kind": "target", "to": "jefe", "step": 168 },
@@ -4089,8 +4234,8 @@
           { "who": "h-solo-0", "kind": "target", "to": "jefe", "step": 214 },
           { "who": "h-solo-0", "kind": "target", "to": "jefe", "step": 237 },
           { "who": "h-solo-0", "kind": "target", "to": "jefe", "step": 260 },
-          { "who": "h-solo-0", "kind": "target", "to": "jefe", "step": 283 },
-          { "who": "h-solo-0", "kind": "skill", "step": 287 }
+          { "who": "h-solo-0", "kind": "skill", "step": 268 },
+          { "who": "h-solo-0", "kind": "target", "to": "jefe", "step": 283 }
         ]
       }
     },
@@ -4103,11 +4248,12 @@
         "result": {
           "won": false,
           "downed": ["h-solo-0"],
-          "steps": 323,
-          "over": { "h-solo-0": 0.056 }
+          "steps": 304,
+          "over": { "h-solo-0": 0.056 },
+          "contra": ["alimana"]
         },
-        "hp": [0, 398],
-        "events": { "n": 57, "hash": "dfa17bef" },
+        "hp": [0, 402],
+        "events": { "n": 56, "hash": "ebfb7905" },
         "orders": [
           { "who": "h-solo-0", "kind": "target", "to": "jefe", "step": 7 },
           { "who": "h-solo-0", "kind": "target", "to": "jefe", "step": 30 },
@@ -4121,8 +4267,7 @@
           { "who": "h-solo-0", "kind": "target", "to": "jefe", "step": 214 },
           { "who": "h-solo-0", "kind": "target", "to": "jefe", "step": 237 },
           { "who": "h-solo-0", "kind": "target", "to": "jefe", "step": 260 },
-          { "who": "h-solo-0", "kind": "target", "to": "jefe", "step": 283 },
-          { "who": "h-solo-0", "kind": "target", "to": "jefe", "step": 306 }
+          { "who": "h-solo-0", "kind": "target", "to": "jefe", "step": 283 }
         ]
       }
     },
@@ -4135,14 +4280,15 @@
         "result": {
           "won": false,
           "downed": ["h-solo-0"],
-          "steps": 356,
-          "over": { "h-solo-0": 0.056 }
+          "steps": 294,
+          "over": { "h-solo-0": 0 },
+          "contra": ["alimana"]
         },
-        "hp": [0, 354],
-        "events": { "n": 65, "hash": "ad249bac" },
+        "hp": [0, 377],
+        "events": { "n": 56, "hash": "49823992" },
         "orders": [
-          { "who": "h-solo-0", "kind": "skill", "step": 120 },
-          { "who": "h-solo-0", "kind": "skill", "step": 287 }
+          { "who": "h-solo-0", "kind": "skill", "step": 101 },
+          { "who": "h-solo-0", "kind": "skill", "step": 268 }
         ]
       }
     },
@@ -4155,11 +4301,12 @@
         "result": {
           "won": false,
           "downed": ["h-solo-0"],
-          "steps": 323,
-          "over": { "h-solo-0": 0.056 }
+          "steps": 304,
+          "over": { "h-solo-0": 0.056 },
+          "contra": ["alimana"]
         },
-        "hp": [0, 398],
-        "events": { "n": 61, "hash": "d6ebcc15" },
+        "hp": [0, 402],
+        "events": { "n": 60, "hash": "302bb6bb" },
         "orders": [
           { "who": "h-solo-0", "kind": "respond", "step": 0 },
           { "who": "h-solo-0", "kind": "respond", "step": 183 }
@@ -4174,11 +4321,12 @@
         "result": {
           "won": false,
           "downed": ["h-solo-0"],
-          "steps": 128,
-          "over": { "h-solo-0": 0.093 }
+          "steps": 136,
+          "over": { "h-solo-0": 0.056 },
+          "contra": ["muerto"]
         },
-        "hp": [0, 452, 85, 113],
-        "events": { "n": 30, "hash": "988883ad" },
+        "hp": [0, 452, 64, 113],
+        "events": { "n": 33, "hash": "cd4f43fb" },
         "orders": []
       }
     },
@@ -4190,11 +4338,12 @@
         "result": {
           "won": false,
           "downed": ["h-solo-0"],
-          "steps": 128,
-          "over": { "h-solo-0": 0.093 }
+          "steps": 136,
+          "over": { "h-solo-0": 0.056 },
+          "contra": ["muerto"]
         },
-        "hp": [0, 452, 85, 113],
-        "events": { "n": 30, "hash": "988883ad" },
+        "hp": [0, 452, 64, 113],
+        "events": { "n": 33, "hash": "cd4f43fb" },
         "orders": []
       }
     },
@@ -4207,11 +4356,12 @@
         "result": {
           "won": false,
           "downed": ["h-solo-0"],
-          "steps": 124,
-          "over": { "h-solo-0": 0.26 }
+          "steps": 128,
+          "over": { "h-solo-0": 0.019 },
+          "contra": ["muerto"]
         },
-        "hp": [0, 448, 100, 104],
-        "events": { "n": 29, "hash": "ef1ab10f" },
+        "hp": [0, 447, 95, 92],
+        "events": { "n": 32, "hash": "95fe2b47" },
         "orders": [
           { "who": "h-solo-0", "kind": "respond", "step": 0 },
           { "who": "h-solo-0", "kind": "target", "to": "esbirro-0", "step": 7 },
@@ -4219,7 +4369,7 @@
           { "who": "h-solo-0", "kind": "target", "to": "jefe", "step": 53 },
           { "who": "h-solo-0", "kind": "target", "to": "esbirro-0", "step": 76 },
           { "who": "h-solo-0", "kind": "target", "to": "esbirro-1", "step": 99 },
-          { "who": "h-solo-0", "kind": "skill", "step": 120 },
+          { "who": "h-solo-0", "kind": "skill", "step": 101 },
           { "who": "h-solo-0", "kind": "target", "to": "jefe", "step": 122 }
         ]
       }
@@ -4233,11 +4383,12 @@
         "result": {
           "won": false,
           "downed": ["h-solo-0"],
-          "steps": 124,
-          "over": { "h-solo-0": 0.26 }
+          "steps": 128,
+          "over": { "h-solo-0": 0.019 },
+          "contra": ["muerto"]
         },
-        "hp": [0, 448, 100, 104],
-        "events": { "n": 25, "hash": "fb95c4c9" },
+        "hp": [0, 447, 95, 104],
+        "events": { "n": 28, "hash": "2b615715" },
         "orders": [
           { "who": "h-solo-0", "kind": "target", "to": "esbirro-0", "step": 7 },
           { "who": "h-solo-0", "kind": "target", "to": "esbirro-1", "step": 30 },
@@ -4257,12 +4408,13 @@
         "result": {
           "won": false,
           "downed": ["h-solo-0"],
-          "steps": 128,
-          "over": { "h-solo-0": 0.093 }
+          "steps": 136,
+          "over": { "h-solo-0": 0.056 },
+          "contra": ["muerto"]
         },
-        "hp": [0, 452, 85, 113],
-        "events": { "n": 30, "hash": "988883ad" },
-        "orders": [{ "who": "h-solo-0", "kind": "skill", "step": 120 }]
+        "hp": [0, 452, 64, 113],
+        "events": { "n": 33, "hash": "dc6a1ca" },
+        "orders": [{ "who": "h-solo-0", "kind": "skill", "step": 101 }]
       }
     },
     {
@@ -4274,11 +4426,12 @@
         "result": {
           "won": false,
           "downed": ["h-solo-0"],
-          "steps": 124,
-          "over": { "h-solo-0": 0.26 }
+          "steps": 128,
+          "over": { "h-solo-0": 0.019 },
+          "contra": ["muerto"]
         },
-        "hp": [0, 452, 87, 113],
-        "events": { "n": 27, "hash": "6860fbd" },
+        "hp": [0, 452, 81, 113],
+        "events": { "n": 30, "hash": "38dd9321" },
         "orders": [{ "who": "h-solo-0", "kind": "respond", "step": 0 }]
       }
     }
@@ -4322,26 +4475,26 @@
         "result": {
           "fell": ["h2", "h1"],
           "fought": ["h1", "h2"],
-          "downed": 1,
-          "escaped": 2,
-          "stolen": 116,
+          "downed": 0,
+          "escaped": 3,
+          "stolen": 174,
           "recovered": 0,
-          "looted": 2,
-          "away": 2,
+          "looted": 3,
+          "away": 3,
           "grade": "saqueo",
-          "over": { "h1": 0.072, "h2": 0.011 }
+          "over": { "h1": 0.018, "h2": 0.011 }
         },
-        "end": 59.5,
+        "end": 56.9,
         "start": { "h1": "t4", "h2": "t4", "b0": "fuera", "b1": "fuera", "b2": "fuera" },
         "hp": { "h1": 112, "h2": 94, "b0": 153, "b1": 106, "b2": 77 },
         "route": ["t6", "t10", "t11", "t12"],
-        "log": { "n": 88, "hash": "706e8b55" },
+        "log": { "n": 88, "hash": "a3489d05" },
         "left": [
           ["h1", 0, "t10"],
           ["h2", 0, "t10"],
           ["b0", 150, "fuera"],
-          ["b1", 90, "fuera"],
-          ["b2", 0, "t10"]
+          ["b1", 103, "fuera"],
+          ["b2", 5, "fuera"]
         ],
         "orders": []
       }
@@ -4355,12 +4508,12 @@
         "result": {
           "fell": ["h2"],
           "fought": ["h1", "h2"],
-          "downed": 1,
-          "escaped": 2,
-          "stolen": 116,
+          "downed": 0,
+          "escaped": 3,
+          "stolen": 174,
           "recovered": 0,
-          "looted": 2,
-          "away": 2,
+          "looted": 3,
+          "away": 3,
           "grade": "saqueo",
           "over": { "h2": 0.011 }
         },
@@ -4368,13 +4521,13 @@
         "start": { "h1": "t4", "h2": "t4", "b0": "fuera", "b1": "fuera", "b2": "fuera" },
         "hp": { "h1": 112, "h2": 94, "b0": 153, "b1": 106, "b2": 77 },
         "route": ["t6", "t10", "t11", "t12"],
-        "log": { "n": 86, "hash": "40a68d42" },
+        "log": { "n": 87, "hash": "9ad8c9a4" },
         "left": [
           ["h1", 46, "t12"],
           ["h2", 0, "t10"],
           ["b0", 151, "fuera"],
-          ["b1", 106, "fuera"],
-          ["b2", 0, "t10"]
+          ["b1", 104, "fuera"],
+          ["b2", 13, "fuera"]
         ],
         "orders": [
           { "kind": "respond", "who": "h1", "step": 0 },
@@ -4396,7 +4549,7 @@
           { "kind": "target", "who": "h1", "to": "b2", "step": 258 },
           { "kind": "target", "who": "h1", "to": "b2", "step": 275 },
           { "kind": "skill", "who": "h1", "step": 284 },
-          { "kind": "target", "who": "h1", "to": "b1", "step": 292 },
+          { "kind": "target", "who": "h1", "to": "b2", "step": 292 },
           { "kind": "move", "who": "h1", "to": "patio", "step": 300 },
           { "kind": "respond", "who": "h1", "step": 305 },
           { "kind": "move", "who": "h1", "to": "t12", "step": 420 }
@@ -4449,12 +4602,12 @@
         "result": {
           "fell": ["h2"],
           "fought": ["h1", "h2"],
-          "downed": 1,
-          "escaped": 2,
-          "stolen": 116,
+          "downed": 0,
+          "escaped": 3,
+          "stolen": 174,
           "recovered": 0,
-          "looted": 2,
-          "away": 2,
+          "looted": 3,
+          "away": 3,
           "grade": "saqueo",
           "over": { "h2": 0.011 }
         },
@@ -4462,13 +4615,13 @@
         "start": { "h1": "t4", "h2": "t4", "b0": "fuera", "b1": "fuera", "b2": "fuera" },
         "hp": { "h1": 112, "h2": 94, "b0": 153, "b1": 106, "b2": 77 },
         "route": ["t6", "t10", "t11", "t12"],
-        "log": { "n": 82, "hash": "cd420069" },
+        "log": { "n": 83, "hash": "cd6f8fd8" },
         "left": [
           ["h1", 52, "t12"],
           ["h2", 0, "t10"],
           ["b0", 150, "fuera"],
-          ["b1", 106, "fuera"],
-          ["b2", 0, "t10"]
+          ["b1", 103, "fuera"],
+          ["b2", 16, "fuera"]
         ],
         "orders": [
           { "kind": "move", "who": "h2", "to": "t10", "step": 15 },
@@ -4486,26 +4639,26 @@
         "result": {
           "fell": ["h2", "h1"],
           "fought": ["h1", "h2"],
-          "downed": 1,
-          "escaped": 2,
-          "stolen": 116,
+          "downed": 0,
+          "escaped": 3,
+          "stolen": 174,
           "recovered": 0,
-          "looted": 2,
-          "away": 2,
+          "looted": 3,
+          "away": 3,
           "grade": "saqueo",
-          "over": { "h1": 0.045, "h2": 0.011 }
+          "over": { "h1": 0.072, "h2": 0.011 }
         },
-        "end": 59.5,
+        "end": 56.9,
         "start": { "h1": "t4", "h2": "t4", "b0": "fuera", "b1": "fuera", "b2": "fuera" },
         "hp": { "h1": 112, "h2": 94, "b0": 153, "b1": 106, "b2": 77 },
         "route": ["t6", "t10", "t11", "t12"],
-        "log": { "n": 86, "hash": "82be3241" },
+        "log": { "n": 86, "hash": "332b883e" },
         "left": [
           ["h1", 0, "t10"],
           ["h2", 0, "t10"],
           ["b0", 151, "fuera"],
-          ["b1", 88, "fuera"],
-          ["b2", 0, "t10"]
+          ["b1", 104, "fuera"],
+          ["b2", 2, "fuera"]
         ],
         "orders": [
           { "kind": "target", "who": "h1", "to": "b2", "step": 139 },
@@ -4524,12 +4677,10 @@
           { "kind": "target", "who": "h1", "to": "b2", "step": 258 },
           { "kind": "target", "who": "h1", "to": "b2", "step": 275 },
           { "kind": "skill", "who": "h1", "step": 284 },
-          { "kind": "target", "who": "h1", "to": "b1", "step": 292 },
-          { "kind": "target", "who": "h1", "to": "b1", "step": 309 },
-          { "kind": "target", "who": "h1", "to": "b1", "step": 326 },
-          { "kind": "target", "who": "h1", "to": "b1", "step": 343 },
-          { "kind": "target", "who": "h1", "to": "b1", "step": 360 },
-          { "kind": "target", "who": "h1", "to": "b1", "step": 377 }
+          { "kind": "target", "who": "h1", "to": "b2", "step": 292 },
+          { "kind": "target", "who": "h1", "to": "b2", "step": 309 },
+          { "kind": "target", "who": "h1", "to": "b2", "step": 326 },
+          { "kind": "target", "who": "h1", "to": "b2", "step": 343 }
         ]
       }
     },
@@ -4548,16 +4699,17 @@
           "looted": 0,
           "away": 0,
           "grade": "repelido",
+          "mata": { "h1": { "bandido": 2 } },
           "over": {}
         },
         "end": 22.3,
         "start": { "h1": "t6", "h2": "t6", "b0": "fuera", "b1": "fuera" },
-        "hp": { "h1": 184, "h2": 146, "b0": 131, "b1": 92 },
+        "hp": { "h1": 184, "h2": 173, "b0": 131, "b1": 92 },
         "route": ["t6", "t10", "t11", "t12"],
-        "log": { "n": 42, "hash": "e8d83b60" },
+        "log": { "n": 42, "hash": "1db84a8d" },
         "left": [
           ["h1", 116, "patio"],
-          ["h2", 138, "patio"],
+          ["h2", 165, "patio"],
           ["b0", 0, "patio"],
           ["b1", 0, "patio"]
         ],
@@ -4580,16 +4732,17 @@
           "looted": 0,
           "away": 0,
           "grade": "repelido",
+          "mata": { "h1": { "bandido": 2 } },
           "over": {}
         },
         "end": 47.8,
         "start": { "h1": "t6", "h2": "t6", "b0": "fuera", "b1": "fuera" },
-        "hp": { "h1": 184, "h2": 146, "b0": 131, "b1": 92 },
+        "hp": { "h1": 184, "h2": 173, "b0": 131, "b1": 92 },
         "route": ["t6", "t10", "t11", "t12"],
-        "log": { "n": 73, "hash": "99a6a4fa" },
+        "log": { "n": 73, "hash": "d589cb21" },
         "left": [
           ["h1", 11, "patio"],
-          ["h2", 146, "t12"],
+          ["h2", 173, "t12"],
           ["b0", 0, "patio"],
           ["b1", 0, "patio"]
         ],
@@ -4631,16 +4784,17 @@
           "looted": 0,
           "away": 0,
           "grade": "repelido",
+          "mata": { "h2": { "bandido": 2 } },
           "over": {}
         },
-        "end": 33.8,
+        "end": 34.8,
         "start": { "h1": "t6", "h2": "t6", "b0": "fuera", "b1": "fuera" },
-        "hp": { "h1": 184, "h2": 146, "b0": 131, "b1": 92 },
+        "hp": { "h1": 184, "h2": 173, "b0": 131, "b1": 92 },
         "route": ["t6", "t10", "t11", "t12"],
-        "log": { "n": 60, "hash": "63eb9793" },
+        "log": { "n": 66, "hash": "45bba3e9" },
         "left": [
-          ["h1", 86, "patio"],
-          ["h2", 138, "patio"],
+          ["h1", 79, "patio"],
+          ["h2", 157, "patio"],
           ["b0", 0, "patio"],
           ["b1", 0, "patio"]
         ],
@@ -4668,16 +4822,17 @@
           "looted": 0,
           "away": 0,
           "grade": "repelido",
+          "mata": { "h1": { "bandido": 2 } },
           "over": {}
         },
-        "end": 47.9,
+        "end": 49.9,
         "start": { "h1": "t6", "h2": "t6", "b0": "fuera", "b1": "fuera" },
-        "hp": { "h1": 184, "h2": 146, "b0": 131, "b1": 92 },
+        "hp": { "h1": 184, "h2": 173, "b0": 131, "b1": 92 },
         "route": ["t6", "t10", "t11", "t12"],
-        "log": { "n": 65, "hash": "9b82b78" },
+        "log": { "n": 71, "hash": "fd04f157" },
         "left": [
-          ["h1", 18, "patio"],
-          ["h2", 146, "t12"],
+          ["h1", 3, "patio"],
+          ["h2", 173, "t12"],
           ["b0", 0, "patio"],
           ["b1", 0, "patio"]
         ],
@@ -4704,16 +4859,17 @@
           "looted": 0,
           "away": 0,
           "grade": "repelido",
+          "mata": { "h2": { "bandido": 2 } },
           "over": {}
         },
-        "end": 24.6,
+        "end": 28.1,
         "start": { "h1": "t6", "h2": "t6", "b0": "fuera", "b1": "fuera" },
-        "hp": { "h1": 184, "h2": 146, "b0": 131, "b1": 92 },
+        "hp": { "h1": 184, "h2": 173, "b0": 131, "b1": 92 },
         "route": ["t6", "t10", "t11", "t12"],
-        "log": { "n": 44, "hash": "7dbe4d0e" },
+        "log": { "n": 48, "hash": "92a68384" },
         "left": [
-          ["h1", 100, "patio"],
-          ["h2", 138, "patio"],
+          ["h1", 92, "patio"],
+          ["h2", 165, "patio"],
           ["b0", 0, "patio"],
           ["b1", 0, "patio"]
         ],
@@ -4750,9 +4906,13 @@
           "looted": 0,
           "away": 0,
           "grade": "repelido",
-          "over": { "h1": 0.017, "h2": 0.053 }
+          "mata": {
+            "h1": { "bandido": 1 },
+            "h-casa-asalto-guardia en la camara-1": { "bandido": 3 }
+          },
+          "over": { "h1": 0.011, "h2": 0.064 }
         },
-        "end": 85.7,
+        "end": 89.2,
         "start": {
           "h1": "t6",
           "h2": "t4",
@@ -4772,11 +4932,11 @@
           "b3": 74
         },
         "route": ["t6", "t10", "t11", "t12"],
-        "log": { "n": 177, "hash": "4f788c99" },
+        "log": { "n": 186, "hash": "2712815d" },
         "left": [
           ["h1", 0, "patio"],
           ["h2", 0, "patio"],
-          ["h-casa-asalto-guardia en la camara-1", 78, "t12"],
+          ["h-casa-asalto-guardia en la camara-1", 66, "t12"],
           ["b0", 0, "t12"],
           ["b1", 0, "t12"],
           ["b2", 0, "patio"],
@@ -4801,9 +4961,14 @@
           "looted": 0,
           "away": 0,
           "grade": "repelido",
-          "over": { "h1": 0.011, "h2": 0.032 }
+          "mata": {
+            "h1": { "bandido": 1 },
+            "h2": { "bandido": 1 },
+            "h-casa-asalto-guardia en la camara-1": { "bandido": 2 }
+          },
+          "over": { "h1": 0.017, "h2": 0.053 }
         },
-        "end": 77.8,
+        "end": 82.8,
         "start": {
           "h1": "t6",
           "h2": "t4",
@@ -4823,11 +4988,11 @@
           "b3": 74
         },
         "route": ["t6", "t10", "t11", "t12"],
-        "log": { "n": 176, "hash": "db70f461" },
+        "log": { "n": 195, "hash": "82ebf336" },
         "left": [
           ["h1", 0, "patio"],
           ["h2", 0, "patio"],
-          ["h-casa-asalto-guardia en la camara-1", 134, "t12"],
+          ["h-casa-asalto-guardia en la camara-1", 125, "t12"],
           ["b0", 0, "t12"],
           ["b1", 0, "t12"],
           ["b2", 0, "patio"],
@@ -4864,33 +5029,23 @@
           { "kind": "skill", "who": "h2", "step": 220 },
           { "kind": "target", "who": "h1", "to": "b2", "step": 224 },
           { "kind": "target", "who": "h2", "to": "b2", "step": 224 },
+          { "kind": "target", "who": "h1", "to": "b2", "step": 241 },
           { "kind": "target", "who": "h2", "to": "b2", "step": 241 },
           { "kind": "target", "who": "h2", "to": "b2", "step": 258 },
           { "kind": "target", "who": "h2", "to": "b2", "step": 275 },
-          { "kind": "target", "who": "h2", "to": "b1", "step": 292 },
+          { "kind": "target", "who": "h2", "to": "b2", "step": 292 },
           { "kind": "move", "who": "h2", "to": "patio", "step": 300 },
           { "kind": "respond", "who": "h2", "step": 305 },
           { "kind": "target", "who": "h2", "to": "b1", "step": 309 },
           { "kind": "target", "who": "h2", "to": "b1", "step": 326 },
           { "kind": "target", "who": "h2", "to": "b1", "step": 343 },
           { "kind": "target", "who": "h2", "to": "b1", "step": 360 },
+          { "kind": "target", "who": "h2", "to": "b1", "step": 377 },
           {
             "kind": "move",
             "who": "h-casa-asalto-guardia en la camara-1",
             "to": "t12",
             "step": 420
-          },
-          {
-            "kind": "target",
-            "who": "h-casa-asalto-guardia en la camara-1",
-            "to": "b1",
-            "step": 513
-          },
-          {
-            "kind": "target",
-            "who": "h-casa-asalto-guardia en la camara-1",
-            "to": "b1",
-            "step": 530
           },
           {
             "kind": "target",
@@ -4910,8 +5065,32 @@
             "to": "b1",
             "step": 581
           },
-          { "kind": "skill", "who": "h-casa-asalto-guardia en la camara-1", "step": 647 },
-          { "kind": "respond", "who": "h-casa-asalto-guardia en la camara-1", "step": 671 }
+          {
+            "kind": "target",
+            "who": "h-casa-asalto-guardia en la camara-1",
+            "to": "b1",
+            "step": 598
+          },
+          {
+            "kind": "target",
+            "who": "h-casa-asalto-guardia en la camara-1",
+            "to": "b1",
+            "step": 615
+          },
+          {
+            "kind": "target",
+            "who": "h-casa-asalto-guardia en la camara-1",
+            "to": "b1",
+            "step": 632
+          },
+          {
+            "kind": "target",
+            "who": "h-casa-asalto-guardia en la camara-1",
+            "to": "b1",
+            "step": 649
+          },
+          { "kind": "skill", "who": "h-casa-asalto-guardia en la camara-1", "step": 673 },
+          { "kind": "respond", "who": "h-casa-asalto-guardia en la camara-1", "step": 732 }
         ]
       }
     },
@@ -4931,9 +5110,13 @@
           "looted": 0,
           "away": 0,
           "grade": "repelido",
-          "over": { "h1": 0.011, "h2": 0.011 }
+          "mata": {
+            "h1": { "bandido": 1 },
+            "h-casa-asalto-guardia en la camara-1": { "bandido": 3 }
+          },
+          "over": { "h1": 0, "h2": 0.032 }
         },
-        "end": 103.4,
+        "end": 106,
         "start": {
           "h1": "t6",
           "h2": "t4",
@@ -4953,7 +5136,7 @@
           "b3": 74
         },
         "route": ["t6", "t10", "t11", "t12"],
-        "log": { "n": 203, "hash": "bf7d6ae1" },
+        "log": { "n": 206, "hash": "fb87d613" },
         "left": [
           ["h1", 0, "patio"],
           ["h2", 0, "patio"],
@@ -4967,9 +5150,10 @@
           { "kind": "respond", "who": "h1", "step": 0 },
           { "kind": "respond", "who": "h2", "step": 61 },
           { "kind": "respond", "who": "h-casa-asalto-guardia en la camara-1", "step": 122 },
-          { "kind": "respond", "who": "h2", "step": 305 },
+          { "kind": "respond", "who": "h2", "step": 317 },
           { "kind": "respond", "who": "h-casa-asalto-guardia en la camara-1", "step": 671 },
-          { "kind": "respond", "who": "h-casa-asalto-guardia en la camara-1", "step": 854 }
+          { "kind": "respond", "who": "h-casa-asalto-guardia en la camara-1", "step": 854 },
+          { "kind": "respond", "who": "h-casa-asalto-guardia en la camara-1", "step": 1037 }
         ]
       }
     },
@@ -4989,9 +5173,13 @@
           "looted": 0,
           "away": 0,
           "grade": "repelido",
-          "over": { "h1": 0.022, "h2": 0.011 }
+          "mata": {
+            "h2": { "bandido": 2 },
+            "h-casa-asalto-guardia en la camara-1": { "bandido": 2 }
+          },
+          "over": { "h1": 0.022, "h2": 0.053 }
         },
-        "end": 76.5,
+        "end": 80.4,
         "start": {
           "h1": "t6",
           "h2": "t4",
@@ -5011,11 +5199,11 @@
           "b3": 74
         },
         "route": ["t6", "t10", "t11", "t12"],
-        "log": { "n": 175, "hash": "738321ce" },
+        "log": { "n": 172, "hash": "acaefd14" },
         "left": [
           ["h1", 0, "patio"],
           ["h2", 0, "patio"],
-          ["h-casa-asalto-guardia en la camara-1", 168, "t12"],
+          ["h-casa-asalto-guardia en la camara-1", 130, "t12"],
           ["b0", 0, "t12"],
           ["b1", 0, "t12"],
           ["b2", 0, "patio"],
@@ -5054,9 +5242,13 @@
           "looted": 0,
           "away": 0,
           "grade": "repelido",
-          "over": { "h1": 0.011, "h2": 0.032 }
+          "mata": {
+            "h1": { "bandido": 1 },
+            "h-casa-asalto-guardia en la camara-1": { "bandido": 3 }
+          },
+          "over": { "h1": 0.006, "h2": 0.032 }
         },
-        "end": 84.7,
+        "end": 82,
         "start": {
           "h1": "t6",
           "h2": "t4",
@@ -5076,11 +5268,11 @@
           "b3": 74
         },
         "route": ["t6", "t10", "t11", "t12"],
-        "log": { "n": 175, "hash": "42763458" },
+        "log": { "n": 175, "hash": "abbc506a" },
         "left": [
           ["h1", 0, "patio"],
           ["h2", 0, "patio"],
-          ["h-casa-asalto-guardia en la camara-1", 98, "t12"],
+          ["h-casa-asalto-guardia en la camara-1", 107, "t12"],
           ["b0", 0, "t12"],
           ["b1", 0, "t12"],
           ["b2", 0, "t12"],
@@ -5104,7 +5296,6 @@
           { "kind": "skill", "who": "h1", "step": 217 },
           { "kind": "target", "who": "h1", "to": "b2", "step": 224 },
           { "kind": "target", "who": "h2", "to": "b2", "step": 224 },
-          { "kind": "target", "who": "h1", "to": "b2", "step": 241 },
           { "kind": "target", "who": "h2", "to": "b2", "step": 241 },
           { "kind": "target", "who": "h2", "to": "b2", "step": 258 },
           { "kind": "skill", "who": "h2", "step": 268 },
@@ -5160,7 +5351,8 @@
             "to": "b1",
             "step": 615
           },
-          { "kind": "skill", "who": "h-casa-asalto-guardia en la camara-1", "step": 622 }
+          { "kind": "skill", "who": "h-casa-asalto-guardia en la camara-1", "step": 621 },
+          { "kind": "skill", "who": "h-casa-asalto-guardia en la camara-1", "step": 820 }
         ]
       }
     },
@@ -5185,9 +5377,14 @@
           "looted": 0,
           "away": 0,
           "grade": "repelido",
-          "over": { "h1": 0.042 }
+          "mata": {
+            "h-casa-asalto-perro y clases-2": { "bandido": 2 },
+            "h2": { "bandido": 2 },
+            "h-casa-asalto-perro y clases-1": { "bandido": 1 }
+          },
+          "over": { "h1": 0.025 }
         },
-        "end": 38.3,
+        "end": 35.4,
         "start": {
           "h1": "t4",
           "h2": "t4",
@@ -5204,7 +5401,7 @@
           "h1": 119,
           "h2": 97,
           "h-casa-asalto-perro y clases-1": 108,
-          "h-casa-asalto-perro y clases-2": 108,
+          "h-casa-asalto-perro y clases-2": 94,
           "h-casa-asalto-perro y clases-3": 97,
           "b0": 153,
           "b1": 106,
@@ -5213,13 +5410,13 @@
           "b4": 106
         },
         "route": ["t6", "t10", "t11", "t12"],
-        "log": { "n": 149, "hash": "7f2319d" },
+        "log": { "n": 144, "hash": "13753f21" },
         "left": [
           ["h1", 0, "t6"],
-          ["h2", 97, "t6"],
-          ["h-casa-asalto-perro y clases-1", 74, "t6"],
-          ["h-casa-asalto-perro y clases-2", 108, "t6"],
-          ["h-casa-asalto-perro y clases-3", 82, "t6"],
+          ["h2", 59, "t6"],
+          ["h-casa-asalto-perro y clases-1", 108, "t6"],
+          ["h-casa-asalto-perro y clases-2", 94, "t6"],
+          ["h-casa-asalto-perro y clases-3", 97, "t6"],
           ["b0", 0, "t6"],
           ["b1", 0, "t6"],
           ["b2", 0, "t6"],
@@ -5250,9 +5447,14 @@
           "looted": 0,
           "away": 0,
           "grade": "repelido",
-          "over": { "h1": 0.042 }
+          "mata": {
+            "h-casa-asalto-perro y clases-2": { "bandido": 3 },
+            "h2": { "bandido": 1 },
+            "h-casa-asalto-perro y clases-1": { "bandido": 1 }
+          },
+          "over": { "h1": 0.008 }
         },
-        "end": 53.6,
+        "end": 48.4,
         "start": {
           "h1": "t4",
           "h2": "t4",
@@ -5269,7 +5471,7 @@
           "h1": 119,
           "h2": 97,
           "h-casa-asalto-perro y clases-1": 108,
-          "h-casa-asalto-perro y clases-2": 108,
+          "h-casa-asalto-perro y clases-2": 94,
           "h-casa-asalto-perro y clases-3": 97,
           "b0": 153,
           "b1": 106,
@@ -5278,12 +5480,12 @@
           "b4": 106
         },
         "route": ["t6", "t10", "t11", "t12"],
-        "log": { "n": 189, "hash": "6fb6145c" },
+        "log": { "n": 178, "hash": "333e80c3" },
         "left": [
           ["h1", 0, "t6"],
-          ["h2", 91, "patio"],
-          ["h-casa-asalto-perro y clases-1", 40, "t6"],
-          ["h-casa-asalto-perro y clases-2", 89, "t6"],
+          ["h2", 74, "patio"],
+          ["h-casa-asalto-perro y clases-1", 97, "t6"],
+          ["h-casa-asalto-perro y clases-2", 66, "t6"],
           ["h-casa-asalto-perro y clases-3", 97, "t12"],
           ["b0", 0, "t6"],
           ["b1", 0, "t6"],
@@ -5325,10 +5527,12 @@
           { "kind": "target", "who": "h2", "to": "b3", "step": 224 },
           { "kind": "target", "who": "h-casa-asalto-perro y clases-1", "to": "b3", "step": 224 },
           { "kind": "target", "who": "h-casa-asalto-perro y clases-2", "to": "b3", "step": 224 },
-          { "kind": "target", "who": "h2", "to": "b3", "step": 241 },
-          { "kind": "target", "who": "h-casa-asalto-perro y clases-1", "to": "b3", "step": 241 },
-          { "kind": "target", "who": "h-casa-asalto-perro y clases-2", "to": "b3", "step": 241 },
-          { "kind": "skill", "who": "h2", "step": 244 },
+          { "kind": "skill", "who": "h2", "step": 233 },
+          { "kind": "target", "who": "h1", "to": "b2", "step": 241 },
+          { "kind": "target", "who": "h2", "to": "b2", "step": 241 },
+          { "kind": "target", "who": "h-casa-asalto-perro y clases-1", "to": "b2", "step": 241 },
+          { "kind": "target", "who": "h-casa-asalto-perro y clases-2", "to": "b2", "step": 241 },
+          { "kind": "respond", "who": "h1", "step": 244 },
           { "kind": "target", "who": "h2", "to": "b2", "step": 258 },
           { "kind": "target", "who": "h-casa-asalto-perro y clases-1", "to": "b2", "step": 258 },
           { "kind": "target", "who": "h-casa-asalto-perro y clases-2", "to": "b2", "step": 258 },
@@ -5350,8 +5554,7 @@
           { "kind": "target", "who": "h-casa-asalto-perro y clases-2", "to": "b1", "step": 343 },
           { "kind": "skill", "who": "h-casa-asalto-perro y clases-2", "step": 360 },
           { "kind": "respond", "who": "h-casa-asalto-perro y clases-1", "step": 366 },
-          { "kind": "move", "who": "h-casa-asalto-perro y clases-3", "to": "t12", "step": 420 },
-          { "kind": "respond", "who": "h-casa-asalto-perro y clases-2", "step": 488 }
+          { "kind": "move", "who": "h-casa-asalto-perro y clases-3", "to": "t12", "step": 420 }
         ]
       }
     },
@@ -5377,7 +5580,11 @@
           "looted": 0,
           "away": 0,
           "grade": "repelido",
-          "over": { "h1": 0.042 }
+          "mata": {
+            "h-casa-asalto-perro y clases-3": { "bandido": 1 },
+            "h-casa-asalto-perro y clases-1": { "bandido": 4 }
+          },
+          "over": { "h1": 0.017 }
         },
         "end": 49.8,
         "start": {
@@ -5396,7 +5603,7 @@
           "h1": 119,
           "h2": 97,
           "h-casa-asalto-perro y clases-1": 108,
-          "h-casa-asalto-perro y clases-2": 108,
+          "h-casa-asalto-perro y clases-2": 94,
           "h-casa-asalto-perro y clases-3": 97,
           "b0": 153,
           "b1": 106,
@@ -5405,13 +5612,13 @@
           "b4": 106
         },
         "route": ["t6", "t10", "t11", "t12"],
-        "log": { "n": 197, "hash": "f9c32d28" },
+        "log": { "n": 202, "hash": "230905b2" },
         "left": [
           ["h1", 0, "t6"],
-          ["h2", 97, "t6"],
-          ["h-casa-asalto-perro y clases-1", 108, "t6"],
-          ["h-casa-asalto-perro y clases-2", 56, "t6"],
-          ["h-casa-asalto-perro y clases-3", 45, "t6"],
+          ["h2", 15, "t6"],
+          ["h-casa-asalto-perro y clases-1", 67, "t6"],
+          ["h-casa-asalto-perro y clases-2", 72, "t6"],
+          ["h-casa-asalto-perro y clases-3", 91, "t6"],
           ["b0", 0, "t6"],
           ["b1", 0, "t6"],
           ["b2", 0, "t6"],
@@ -5428,6 +5635,7 @@
           { "kind": "respond", "who": "h-casa-asalto-perro y clases-2", "step": 328 },
           { "kind": "respond", "who": "h-casa-asalto-perro y clases-1", "step": 366 },
           { "kind": "respond", "who": "h-casa-asalto-perro y clases-3", "step": 427 },
+          { "kind": "respond", "who": "h-casa-asalto-perro y clases-2", "step": 462 },
           { "kind": "respond", "who": "h2", "step": 488 }
         ]
       }
@@ -5453,9 +5661,14 @@
           "looted": 0,
           "away": 0,
           "grade": "repelido",
+          "mata": {
+            "h-casa-asalto-perro y clases-2": { "bandido": 2 },
+            "h-casa-asalto-perro y clases-1": { "bandido": 2 },
+            "h2": { "bandido": 1 }
+          },
           "over": { "h1": 0 }
         },
-        "end": 52.3,
+        "end": 49.8,
         "start": {
           "h1": "t4",
           "h2": "t4",
@@ -5472,7 +5685,7 @@
           "h1": 119,
           "h2": 97,
           "h-casa-asalto-perro y clases-1": 108,
-          "h-casa-asalto-perro y clases-2": 108,
+          "h-casa-asalto-perro y clases-2": 94,
           "h-casa-asalto-perro y clases-3": 97,
           "b0": 153,
           "b1": 106,
@@ -5481,12 +5694,12 @@
           "b4": 106
         },
         "route": ["t6", "t10", "t11", "t12"],
-        "log": { "n": 162, "hash": "a5d50e8f" },
+        "log": { "n": 164, "hash": "e90686b1" },
         "left": [
           ["h1", 0, "t6"],
-          ["h2", 59, "patio"],
-          ["h-casa-asalto-perro y clases-1", 108, "t6"],
-          ["h-casa-asalto-perro y clases-2", 68, "t6"],
+          ["h2", 82, "patio"],
+          ["h-casa-asalto-perro y clases-1", 72, "t6"],
+          ["h-casa-asalto-perro y clases-2", 94, "t6"],
           ["h-casa-asalto-perro y clases-3", 97, "t12"],
           ["b0", 0, "t6"],
           ["b1", 0, "t6"],
@@ -5523,6 +5736,10 @@
           "looted": 0,
           "away": 0,
           "grade": "repelido",
+          "mata": {
+            "h-casa-asalto-perro y clases-1": { "bandido": 2 },
+            "h-casa-asalto-perro y clases-3": { "bandido": 3 }
+          },
           "over": { "h1": 0.008 }
         },
         "end": 38.7,
@@ -5542,7 +5759,7 @@
           "h1": 119,
           "h2": 97,
           "h-casa-asalto-perro y clases-1": 108,
-          "h-casa-asalto-perro y clases-2": 108,
+          "h-casa-asalto-perro y clases-2": 94,
           "h-casa-asalto-perro y clases-3": 97,
           "b0": 153,
           "b1": 106,
@@ -5551,13 +5768,13 @@
           "b4": 106
         },
         "route": ["t6", "t10", "t11", "t12"],
-        "log": { "n": 174, "hash": "94abd684" },
+        "log": { "n": 171, "hash": "fb7d94d9" },
         "left": [
           ["h1", 0, "t6"],
-          ["h2", 83, "t6"],
-          ["h-casa-asalto-perro y clases-1", 49, "t6"],
-          ["h-casa-asalto-perro y clases-2", 86, "t6"],
-          ["h-casa-asalto-perro y clases-3", 78, "t6"],
+          ["h2", 39, "t6"],
+          ["h-casa-asalto-perro y clases-1", 80, "t6"],
+          ["h-casa-asalto-perro y clases-2", 80, "t6"],
+          ["h-casa-asalto-perro y clases-3", 84, "t6"],
           ["b0", 0, "t6"],
           ["b1", 0, "t6"],
           ["b2", 0, "t6"],
@@ -5597,11 +5814,11 @@
           { "kind": "target", "who": "h-casa-asalto-perro y clases-2", "to": "b3", "step": 224 },
           { "kind": "target", "who": "h-casa-asalto-perro y clases-3", "to": "b3", "step": 224 },
           { "kind": "skill", "who": "h-casa-asalto-perro y clases-3", "step": 231 },
+          { "kind": "skill", "who": "h2", "step": 233 },
           { "kind": "target", "who": "h2", "to": "b2", "step": 241 },
           { "kind": "target", "who": "h-casa-asalto-perro y clases-1", "to": "b2", "step": 241 },
           { "kind": "target", "who": "h-casa-asalto-perro y clases-2", "to": "b2", "step": 241 },
           { "kind": "target", "who": "h-casa-asalto-perro y clases-3", "to": "b2", "step": 241 },
-          { "kind": "skill", "who": "h2", "step": 244 },
           { "kind": "skill", "who": "h-casa-asalto-perro y clases-2", "step": 249 },
           { "kind": "target", "who": "h2", "to": "b1", "step": 258 },
           { "kind": "target", "who": "h-casa-asalto-perro y clases-1", "to": "b1", "step": 258 },
@@ -5640,9 +5857,13 @@
           "looted": 0,
           "away": 0,
           "grade": "repelido",
+          "mata": {
+            "h-casa-asalto-guardia con clerigo y mago-2": { "bandido": 3 },
+            "h-casa-asalto-guardia con clerigo y mago-1": { "bandido": 1 }
+          },
           "over": {}
         },
-        "end": 30.1,
+        "end": 31.1,
         "start": {
           "h1": "t4",
           "h2": "t4",
@@ -5664,12 +5885,12 @@
           "b3": 88
         },
         "route": ["t6", "t10", "t11", "t12"],
-        "log": { "n": 99, "hash": "af02ede" },
+        "log": { "n": 105, "hash": "21feb3a5" },
         "left": [
-          ["h1", 88, "patio"],
-          ["h2", 104, "patio"],
-          ["h-casa-asalto-guardia con clerigo y mago-1", 134, "patio"],
-          ["h-casa-asalto-guardia con clerigo y mago-2", 119, "patio"],
+          ["h1", 91, "patio"],
+          ["h2", 95, "patio"],
+          ["h-casa-asalto-guardia con clerigo y mago-1", 113, "patio"],
+          ["h-casa-asalto-guardia con clerigo y mago-2", 97, "patio"],
           ["b0", 0, "patio"],
           ["b1", 0, "patio"],
           ["b2", 0, "patio"],
@@ -5685,7 +5906,7 @@
       "player": { "move": true, "target": true, "skill": true, "respond": true },
       "expect": {
         "result": {
-          "fell": ["h-casa-asalto-guardia con clerigo y mago-1", "h2"],
+          "fell": [],
           "fought": ["h1", "h2", "h-casa-asalto-guardia con clerigo y mago-1"],
           "downed": 4,
           "escaped": 0,
@@ -5694,9 +5915,13 @@
           "looted": 0,
           "away": 0,
           "grade": "repelido",
-          "over": { "h2": 0.019, "h-casa-asalto-guardia con clerigo y mago-1": 0.006 }
+          "mata": {
+            "h-casa-asalto-guardia con clerigo y mago-1": { "bandido": 2 },
+            "h1": { "bandido": 2 }
+          },
+          "over": {}
         },
-        "end": 54.6,
+        "end": 44,
         "start": {
           "h1": "t4",
           "h2": "t4",
@@ -5718,12 +5943,12 @@
           "b3": 88
         },
         "route": ["t6", "t10", "t11", "t12"],
-        "log": { "n": 162, "hash": "a6bf3478" },
+        "log": { "n": 143, "hash": "df6998b" },
         "left": [
-          ["h1", 53, "patio"],
-          ["h2", 0, "patio"],
-          ["h-casa-asalto-guardia con clerigo y mago-1", 0, "patio"],
-          ["h-casa-asalto-guardia con clerigo y mago-2", 151, "t12"],
+          ["h1", 65, "patio"],
+          ["h2", 26, "patio"],
+          ["h-casa-asalto-guardia con clerigo y mago-1", 20, "patio"],
+          ["h-casa-asalto-guardia con clerigo y mago-2", 151, "t11"],
           ["b0", 0, "patio"],
           ["b1", 0, "patio"],
           ["b2", 0, "patio"],
@@ -5787,16 +6012,15 @@
             "step": 156
           },
           { "kind": "skill", "who": "h-casa-asalto-guardia con clerigo y mago-1", "step": 171 },
-          { "kind": "target", "who": "h1", "to": "b2", "step": 173 },
-          { "kind": "target", "who": "h2", "to": "b2", "step": 173 },
+          { "kind": "target", "who": "h1", "to": "b3", "step": 173 },
+          { "kind": "target", "who": "h2", "to": "b3", "step": 173 },
           {
             "kind": "target",
             "who": "h-casa-asalto-guardia con clerigo y mago-1",
-            "to": "b2",
+            "to": "b3",
             "step": 173
           },
           { "kind": "respond", "who": "h-casa-asalto-guardia con clerigo y mago-2", "step": 183 },
-          { "kind": "skill", "who": "h2", "step": 189 },
           { "kind": "target", "who": "h1", "to": "b2", "step": 190 },
           { "kind": "target", "who": "h2", "to": "b2", "step": 190 },
           {
@@ -5813,6 +6037,7 @@
             "to": "b2",
             "step": 207
           },
+          { "kind": "skill", "who": "h2", "step": 208 },
           { "kind": "target", "who": "h1", "to": "b2", "step": 224 },
           { "kind": "target", "who": "h2", "to": "b2", "step": 224 },
           {
@@ -5866,14 +6091,14 @@
             "step": 309
           },
           { "kind": "skill", "who": "h1", "step": 315 },
-          { "kind": "respond", "who": "h1", "step": 366 },
+          { "kind": "respond", "who": "h-casa-asalto-guardia con clerigo y mago-1", "step": 366 },
           {
             "kind": "move",
             "who": "h-casa-asalto-guardia con clerigo y mago-2",
             "to": "t12",
             "step": 420
           },
-          { "kind": "respond", "who": "h1", "step": 488 }
+          { "kind": "respond", "who": "h1", "step": 427 }
         ]
       }
     },
@@ -5898,9 +6123,14 @@
           "looted": 0,
           "away": 0,
           "grade": "repelido",
+          "mata": {
+            "h1": { "bandido": 1 },
+            "h-casa-asalto-guardia con clerigo y mago-2": { "bandido": 2 },
+            "h2": { "bandido": 1 }
+          },
           "over": {}
         },
-        "end": 35.4,
+        "end": 37.3,
         "start": {
           "h1": "t4",
           "h2": "t4",
@@ -5922,12 +6152,12 @@
           "b3": 88
         },
         "route": ["t6", "t10", "t11", "t12"],
-        "log": { "n": 111, "hash": "6896ce9" },
+        "log": { "n": 123, "hash": "293cf981" },
         "left": [
-          ["h1", 94, "patio"],
+          ["h1", 82, "patio"],
           ["h2", 104, "patio"],
-          ["h-casa-asalto-guardia con clerigo y mago-1", 106, "patio"],
-          ["h-casa-asalto-guardia con clerigo y mago-2", 47, "patio"],
+          ["h-casa-asalto-guardia con clerigo y mago-1", 107, "patio"],
+          ["h-casa-asalto-guardia con clerigo y mago-2", 14, "patio"],
           ["b0", 0, "patio"],
           ["b1", 0, "patio"],
           ["b2", 0, "patio"],
@@ -5940,7 +6170,8 @@
           { "kind": "respond", "who": "h-casa-asalto-guardia con clerigo y mago-2", "step": 123 },
           { "kind": "respond", "who": "h1", "step": 244 },
           { "kind": "respond", "who": "h-casa-asalto-guardia con clerigo y mago-2", "step": 294 },
-          { "kind": "respond", "who": "h2", "step": 305 }
+          { "kind": "respond", "who": "h2", "step": 305 },
+          { "kind": "respond", "who": "h-casa-asalto-guardia con clerigo y mago-1", "step": 366 }
         ]
       }
     },
@@ -5960,9 +6191,13 @@
           "looted": 0,
           "away": 0,
           "grade": "repelido",
+          "mata": {
+            "h1": { "bandido": 3 },
+            "h-casa-asalto-guardia con clerigo y mago-1": { "bandido": 1 }
+          },
           "over": {}
         },
-        "end": 46.8,
+        "end": 44,
         "start": {
           "h1": "t4",
           "h2": "t4",
@@ -5984,12 +6219,12 @@
           "b3": 88
         },
         "route": ["t6", "t10", "t11", "t12"],
-        "log": { "n": 128, "hash": "fe960f90" },
+        "log": { "n": 123, "hash": "2cafb095" },
         "left": [
-          ["h1", 78, "patio"],
-          ["h2", 47, "patio"],
-          ["h-casa-asalto-guardia con clerigo y mago-1", 85, "patio"],
-          ["h-casa-asalto-guardia con clerigo y mago-2", 151, "t12"],
+          ["h1", 75, "patio"],
+          ["h2", 62, "patio"],
+          ["h-casa-asalto-guardia con clerigo y mago-1", 76, "patio"],
+          ["h-casa-asalto-guardia con clerigo y mago-2", 151, "t11"],
           ["b0", 0, "patio"],
           ["b1", 0, "patio"],
           ["b2", 0, "patio"],
@@ -6033,9 +6268,15 @@
           "looted": 0,
           "away": 0,
           "grade": "repelido",
+          "mata": {
+            "h1": { "bandido": 1 },
+            "h2": { "bandido": 1 },
+            "h-casa-asalto-guardia con clerigo y mago-2": { "bandido": 1 },
+            "h-casa-asalto-guardia con clerigo y mago-1": { "bandido": 1 }
+          },
           "over": {}
         },
-        "end": 31.5,
+        "end": 31.1,
         "start": {
           "h1": "t4",
           "h2": "t4",
@@ -6057,12 +6298,12 @@
           "b3": 88
         },
         "route": ["t6", "t10", "t11", "t12"],
-        "log": { "n": 109, "hash": "1cf2f0e" },
+        "log": { "n": 108, "hash": "9c25eff6" },
         "left": [
-          ["h1", 90, "patio"],
+          ["h1", 92, "patio"],
           ["h2", 95, "patio"],
-          ["h-casa-asalto-guardia con clerigo y mago-1", 97, "patio"],
-          ["h-casa-asalto-guardia con clerigo y mago-2", 103, "patio"],
+          ["h-casa-asalto-guardia con clerigo y mago-1", 98, "patio"],
+          ["h-casa-asalto-guardia con clerigo y mago-2", 117, "patio"],
           ["b0", 0, "patio"],
           ["b1", 0, "patio"],
           ["b2", 0, "patio"],
@@ -6124,18 +6365,18 @@
             "to": "b3",
             "step": 122
           },
-          { "kind": "target", "who": "h1", "to": "b2", "step": 139 },
-          { "kind": "target", "who": "h2", "to": "b2", "step": 139 },
+          { "kind": "target", "who": "h1", "to": "b3", "step": 139 },
+          { "kind": "target", "who": "h2", "to": "b3", "step": 139 },
           {
             "kind": "target",
             "who": "h-casa-asalto-guardia con clerigo y mago-1",
-            "to": "b2",
+            "to": "b3",
             "step": 139
           },
           {
             "kind": "target",
             "who": "h-casa-asalto-guardia con clerigo y mago-2",
-            "to": "b2",
+            "to": "b3",
             "step": 139
           },
           { "kind": "target", "who": "h1", "to": "b2", "step": 156 },
@@ -6167,7 +6408,6 @@
             "to": "b2",
             "step": 173
           },
-          { "kind": "skill", "who": "h2", "step": 189 },
           { "kind": "target", "who": "h1", "to": "b1", "step": 190 },
           { "kind": "target", "who": "h2", "to": "b1", "step": 190 },
           {
@@ -6197,6 +6437,7 @@
             "to": "b1",
             "step": 207
           },
+          { "kind": "skill", "who": "h2", "step": 208 },
           { "kind": "target", "who": "h1", "to": "b1", "step": 224 },
           { "kind": "target", "who": "h2", "to": "b1", "step": 224 },
           {
@@ -6211,8 +6452,7 @@
             "to": "b1",
             "step": 224
           },
-          { "kind": "skill", "who": "h-casa-asalto-guardia con clerigo y mago-1", "step": 306 },
-          { "kind": "skill", "who": "h1", "step": 315 }
+          { "kind": "skill", "who": "h-casa-asalto-guardia con clerigo y mago-1", "step": 306 }
         ]
       }
     },
@@ -6223,8 +6463,8 @@
       "expect": {
         "result": {
           "fell": [
-            "h-casa-asalto-banda grande y trabajador-2",
             "h2",
+            "h-casa-asalto-banda grande y trabajador-2",
             "h1",
             "h-casa-asalto-banda grande y trabajador-1",
             "w-ref"
@@ -6243,14 +6483,18 @@
           "looted": 4,
           "away": 4,
           "grade": "saqueo",
+          "mata": {
+            "h2": { "bandido": 1 },
+            "h-casa-asalto-banda grande y trabajador-1": { "bandido": 1 }
+          },
           "over": {
-            "h1": 0.018,
-            "h2": 0,
+            "h1": 0.036,
+            "h2": 0.031,
             "h-casa-asalto-banda grande y trabajador-1": 0.076,
-            "h-casa-asalto-banda grande y trabajador-2": 0.041
+            "h-casa-asalto-banda grande y trabajador-2": 0.047
           }
         },
-        "end": 71.8,
+        "end": 71.4,
         "start": {
           "h1": "t4",
           "h2": "t6",
@@ -6278,19 +6522,19 @@
           "b5": 117
         },
         "route": ["t6", "t10", "t11", "t12"],
-        "log": { "n": 178, "hash": "fcfa63b" },
+        "log": { "n": 181, "hash": "6b4a0017" },
         "left": [
           ["h1", 0, "patio"],
           ["h2", 0, "patio"],
           ["h-casa-asalto-banda grande y trabajador-1", 0, "patio"],
           ["h-casa-asalto-banda grande y trabajador-2", 0, "patio"],
           ["w-ref", 0, "t10"],
-          ["b0", 234, "fuera"],
+          ["b0", 224, "fuera"],
           ["b1", 162, "fuera"],
           ["b2", 0, "patio"],
           ["b3", 0, "patio"],
           ["b4", 162, "fuera"],
-          ["b5", 4, "fuera"]
+          ["b5", 13, "fuera"]
         ],
         "orders": []
       }
@@ -6311,9 +6555,10 @@
           "looted": 5,
           "away": 5,
           "grade": "saqueo",
-          "over": { "h1": 0.063, "h2": 0.012, "h-casa-asalto-banda grande y trabajador-1": 0.051 }
+          "mata": { "h-casa-asalto-banda grande y trabajador-1": { "bandido": 1 } },
+          "over": { "h1": 0.063, "h2": 0.062, "h-casa-asalto-banda grande y trabajador-1": 0.051 }
         },
-        "end": 56.5,
+        "end": 56.9,
         "start": {
           "h1": "t4",
           "h2": "t6",
@@ -6341,7 +6586,7 @@
           "b5": 117
         },
         "route": ["t6", "t10", "t11", "t12"],
-        "log": { "n": 139, "hash": "2ea93b24" },
+        "log": { "n": 140, "hash": "e44d8be1" },
         "left": [
           ["h1", 0, "patio"],
           ["h2", 0, "patio"],
@@ -6350,7 +6595,7 @@
           ["w-ref", 0, "t10"],
           ["b0", 234, "fuera"],
           ["b1", 162, "fuera"],
-          ["b2", 113, "fuera"],
+          ["b2", 114, "fuera"],
           ["b3", 117, "fuera"],
           ["b4", 121, "fuera"],
           ["b5", 0, "patio"]
@@ -6431,6 +6676,7 @@
           },
           { "kind": "skill", "who": "h-casa-asalto-banda grande y trabajador-1", "step": 208 },
           { "kind": "target", "who": "h2", "to": "b4", "step": 224 },
+          { "kind": "target", "who": "h2", "to": "b4", "step": 241 },
           {
             "kind": "move",
             "who": "h-casa-asalto-banda grande y trabajador-2",
@@ -6474,10 +6720,14 @@
           "looted": 4,
           "away": 4,
           "grade": "saqueo",
+          "mata": {
+            "h2": { "bandido": 1 },
+            "h-casa-asalto-banda grande y trabajador-2": { "bandido": 1 }
+          },
           "over": {
-            "h1": 0.045,
+            "h1": 0.054,
             "h2": 0.019,
-            "h-casa-asalto-banda grande y trabajador-1": 0.067,
+            "h-casa-asalto-banda grande y trabajador-1": 0.008,
             "h-casa-asalto-banda grande y trabajador-2": 0.041
           }
         },
@@ -6509,7 +6759,7 @@
           "b5": 117
         },
         "route": ["t6", "t10", "t11", "t12"],
-        "log": { "n": 174, "hash": "4fcc5eb" },
+        "log": { "n": 176, "hash": "d7e1f6ef" },
         "left": [
           ["h1", 0, "patio"],
           ["h2", 0, "patio"],
@@ -6521,7 +6771,7 @@
           ["b2", 0, "patio"],
           ["b3", 0, "patio"],
           ["b4", 162, "fuera"],
-          ["b5", 104, "fuera"]
+          ["b5", 73, "fuera"]
         ],
         "orders": [
           { "kind": "respond", "who": "h1", "step": 0 },
@@ -6561,14 +6811,15 @@
           "looted": 5,
           "away": 5,
           "grade": "saqueo",
+          "mata": { "h-casa-asalto-banda grande y trabajador-1": { "bandido": 1 } },
           "over": {
             "h1": 0.054,
-            "h2": 0.056,
+            "h2": 0.031,
             "h-casa-asalto-banda grande y trabajador-1": 0.084,
-            "h-casa-asalto-banda grande y trabajador-2": 0.02
+            "h-casa-asalto-banda grande y trabajador-2": 0.075
           }
         },
-        "end": 64.6,
+        "end": 66.5,
         "start": {
           "h1": "t4",
           "h2": "t6",
@@ -6596,7 +6847,7 @@
           "b5": 117
         },
         "route": ["t6", "t10", "t11", "t12"],
-        "log": { "n": 158, "hash": "d7ba7112" },
+        "log": { "n": 158, "hash": "617ed924" },
         "left": [
           ["h1", 0, "patio"],
           ["h2", 0, "patio"],
@@ -6606,7 +6857,7 @@
           ["b0", 224, "fuera"],
           ["b1", 162, "fuera"],
           ["b2", 0, "patio"],
-          ["b3", 34, "fuera"],
+          ["b3", 37, "fuera"],
           ["b4", 162, "fuera"],
           ["b5", 117, "fuera"]
         ],
@@ -6635,8 +6886,8 @@
         "result": {
           "fell": [
             "h2",
-            "h-casa-asalto-banda grande y trabajador-2",
             "h1",
+            "h-casa-asalto-banda grande y trabajador-2",
             "h-casa-asalto-banda grande y trabajador-1",
             "w-ref"
           ],
@@ -6654,14 +6905,18 @@
           "looted": 4,
           "away": 4,
           "grade": "saqueo",
+          "mata": {
+            "h2": { "bandido": 1 },
+            "h-casa-asalto-banda grande y trabajador-1": { "bandido": 1 }
+          },
           "over": {
-            "h1": 0.09,
-            "h2": 0.012,
-            "h-casa-asalto-banda grande y trabajador-1": 0.025,
-            "h-casa-asalto-banda grande y trabajador-2": 0.041
+            "h1": 0.072,
+            "h2": 0.037,
+            "h-casa-asalto-banda grande y trabajador-1": 0.008,
+            "h-casa-asalto-banda grande y trabajador-2": 0.034
           }
         },
-        "end": 69.4,
+        "end": 71.7,
         "start": {
           "h1": "t4",
           "h2": "t6",
@@ -6689,7 +6944,7 @@
           "b5": 117
         },
         "route": ["t6", "t10", "t11", "t12"],
-        "log": { "n": 180, "hash": "ff06baf7" },
+        "log": { "n": 182, "hash": "43a7dfc1" },
         "left": [
           ["h1", 0, "patio"],
           ["h2", 0, "patio"],
@@ -6698,8 +6953,8 @@
           ["w-ref", 0, "t10"],
           ["b0", 234, "fuera"],
           ["b1", 162, "fuera"],
-          ["b2", 100, "fuera"],
-          ["b3", 32, "fuera"],
+          ["b2", 110, "fuera"],
+          ["b3", 44, "fuera"],
           ["b4", 0, "patio"],
           ["b5", 0, "patio"]
         ],
@@ -6834,7 +7089,6 @@
             "step": 224
           },
           { "kind": "skill", "who": "h1", "step": 229 },
-          { "kind": "skill", "who": "h-casa-asalto-banda grande y trabajador-2", "step": 231 },
           { "kind": "target", "who": "h1", "to": "b4", "step": 241 },
           {
             "kind": "target",
@@ -6848,6 +7102,7 @@
             "to": "b4",
             "step": 241
           },
+          { "kind": "skill", "who": "h-casa-asalto-banda grande y trabajador-2", "step": 249 },
           { "kind": "target", "who": "h1", "to": "b3", "step": 258 },
           {
             "kind": "target",
@@ -6874,7 +7129,6 @@
             "to": "b3",
             "step": 275
           },
-          { "kind": "target", "who": "h1", "to": "b3", "step": 292 },
           {
             "kind": "target",
             "who": "h-casa-asalto-banda grande y trabajador-1",
@@ -6887,7 +7141,6 @@
             "to": "b3",
             "step": 292
           },
-          { "kind": "target", "who": "h1", "to": "b3", "step": 309 },
           {
             "kind": "target",
             "who": "h-casa-asalto-banda grande y trabajador-1",
@@ -6900,14 +7153,12 @@
             "to": "b3",
             "step": 309
           },
-          { "kind": "target", "who": "h1", "to": "b3", "step": 326 },
           {
             "kind": "target",
             "who": "h-casa-asalto-banda grande y trabajador-1",
             "to": "b3",
             "step": 326
           },
-          { "kind": "target", "who": "h1", "to": "b3", "step": 343 },
           {
             "kind": "target",
             "who": "h-casa-asalto-banda grande y trabajador-1",
@@ -6919,6 +7170,12 @@
             "who": "h-casa-asalto-banda grande y trabajador-1",
             "to": "b3",
             "step": 360
+          },
+          {
+            "kind": "target",
+            "who": "h-casa-asalto-banda grande y trabajador-1",
+            "to": "b3",
+            "step": 377
           }
         ]
       }
@@ -6936,7 +7193,7 @@
         "lvl": 1,
         "xp": 0,
         "attrs": { "F": 6, "D": 4, "M": 4 },
-        "traits": [{ "id": "herrero" }, { "id": "sanguinario", "hidden": true }],
+        "traits": [{ "id": "rencoroso" }, { "id": "sanguinario", "hidden": true }],
         "morale": 66,
         "salary": 10,
         "fee": 30,
@@ -6969,11 +7226,11 @@
         "won": true,
         "hits": [
           { "t": 0.8, "by": "l", "amount": 3 },
-          { "t": 0.9, "by": "h", "amount": 7 },
+          { "t": 0.9, "by": "h", "amount": 9 },
           { "t": 1.9, "by": "l", "amount": 3 },
-          { "t": 2.2, "by": "h", "amount": 7 },
+          { "t": 2.2, "by": "h", "amount": 9 },
           { "t": 3, "by": "l", "amount": 3 },
-          { "t": 3.5, "by": "h", "amount": 6 }
+          { "t": 3.5, "by": "h", "amount": 2 }
         ],
         "hp": { "h": 64, "l": 20 }
       }
@@ -6989,7 +7246,7 @@
         "lvl": 1,
         "xp": 0,
         "attrs": { "F": 7, "D": 5, "M": 3 },
-        "traits": [{ "id": "perfeccionista" }, { "id": "solitario", "hidden": true }],
+        "traits": [{ "id": "perfeccionista" }, { "id": "impulsivo", "hidden": true }],
         "morale": 66,
         "salary": 10,
         "fee": 33,
@@ -7018,19 +7275,21 @@
       "expect": {
         "who": "h-ladron-guerrero-120",
         "at": 100,
-        "end": 6.6,
+        "end": 7.8,
         "won": true,
         "hits": [
           { "t": 0.8, "by": "l", "amount": 4 },
-          { "t": 0.9, "by": "h", "amount": 10 },
+          { "t": 0.9, "by": "h", "amount": 9 },
           { "t": 1.9, "by": "l", "amount": 5 },
-          { "t": 2.1, "by": "h", "amount": 8 },
+          { "t": 2.1, "by": "h", "amount": 7 },
           { "t": 3, "by": "l", "amount": 5 },
-          { "t": 3.4, "by": "h", "amount": 10 },
+          { "t": 3.4, "by": "h", "amount": 9 },
           { "t": 4.1, "by": "l", "amount": 4 },
-          { "t": 4.6, "by": "h", "amount": 8 },
+          { "t": 4.6, "by": "h", "amount": 7 },
           { "t": 5.2, "by": "l", "amount": 5 },
-          { "t": 5.9, "by": "h", "amount": 4 }
+          { "t": 5.9, "by": "h", "amount": 7 },
+          { "t": 6.3, "by": "l", "amount": 4 },
+          { "t": 7.1, "by": "h", "amount": 1 }
         ],
         "hp": { "h": 66, "l": 40 }
       }
@@ -7046,7 +7305,7 @@
         "lvl": 1,
         "xp": 0,
         "attrs": { "F": 6, "D": 4, "M": 2 },
-        "traits": [{ "id": "envidioso" }, { "id": "piadoso", "hidden": true }],
+        "traits": [{ "id": "envidioso" }, { "id": "corpulento", "hidden": true }],
         "morale": 73,
         "salary": 10,
         "fee": 30,
@@ -7092,7 +7351,7 @@
           { "t": 7.3, "by": "h", "amount": 6 },
           { "t": 7.4, "by": "l", "amount": 6 }
         ],
-        "hp": { "h": 64, "l": 60 }
+        "hp": { "h": 74, "l": 60 }
       }
     },
     {
@@ -7159,7 +7418,7 @@
         "lvl": 1,
         "xp": 0,
         "attrs": { "F": 3, "D": 5, "M": 6 },
-        "traits": [{ "id": "bebedor" }, { "id": "codicioso", "hidden": true }],
+        "traits": [{ "id": "gafe" }, { "id": "codicioso", "hidden": true }],
         "morale": 68,
         "salary": 10,
         "fee": 30,
@@ -7188,22 +7447,22 @@
       "expect": {
         "who": "h-ladron-picaro-120",
         "at": 101,
-        "end": 8.4,
-        "won": true,
+        "end": 8.6,
+        "won": false,
         "hits": [
           { "t": 0.7, "by": "h", "amount": 5 },
           { "t": 1.7, "by": "h", "amount": 4 },
           { "t": 1.9, "by": "l", "amount": 5 },
           { "t": 2.7, "by": "h", "amount": 5 },
           { "t": 3, "by": "l", "amount": 5 },
-          { "t": 3.7, "by": "h", "amount": 5 },
-          { "t": 4.7, "by": "h", "amount": 5 },
+          { "t": 3.6, "by": "h", "amount": 4 },
+          { "t": 4.6, "by": "h", "amount": 4 },
           { "t": 5.2, "by": "l", "amount": 5 },
-          { "t": 5.7, "by": "h", "amount": 5 },
+          { "t": 5.6, "by": "h", "amount": 4 },
           { "t": 6.3, "by": "l", "amount": 6 },
-          { "t": 6.7, "by": "h", "amount": 9, "crit": true },
+          { "t": 6.6, "by": "h", "amount": 8, "crit": true },
           { "t": 7.4, "by": "l", "amount": 6 },
-          { "t": 7.7, "by": "h", "amount": 2 }
+          { "t": 7.6, "by": "h", "amount": 4 }
         ],
         "hp": { "h": 52, "l": 40 }
       }
@@ -7219,7 +7478,7 @@
         "lvl": 3,
         "xp": 0,
         "attrs": { "F": 3, "D": 7, "M": 5 },
-        "traits": [{ "id": "vista_cansada" }, { "id": "rencoroso", "hidden": true }],
+        "traits": [{ "id": "duro_oido" }, { "id": "rencoroso", "hidden": true }],
         "morale": 61,
         "salary": 18,
         "fee": 63,
@@ -7330,7 +7589,7 @@
         "lvl": 2,
         "xp": 0,
         "attrs": { "F": 4, "D": 5, "M": 9 },
-        "traits": [{ "id": "codicioso" }, { "id": "asmatico", "hidden": true }],
+        "traits": [{ "id": "codicioso" }, { "id": "manazas", "hidden": true }],
         "morale": 73,
         "salary": 17,
         "fee": 57,
@@ -7359,16 +7618,20 @@
       "expect": {
         "who": "h-ladron-mago-120",
         "at": 102,
-        "end": 4.699999999999999,
+        "end": 8,
         "won": true,
         "hits": [
-          { "t": 0.8, "by": "h", "amount": 8 },
-          { "t": 0.8, "by": "l", "amount": 5 },
+          { "t": 0.8, "by": "l", "amount": 6 },
           { "t": 1.9, "by": "h", "amount": 7 },
-          { "t": 1.9, "by": "l", "amount": 6 },
-          { "t": 3, "by": "h", "amount": 17, "crit": true },
-          { "t": 3, "by": "l", "amount": 6 },
-          { "t": 4, "by": "h", "amount": 8 }
+          { "t": 1.9, "by": "l", "amount": 5 },
+          { "t": 3, "by": "h", "amount": 8 },
+          { "t": 4, "by": "h", "amount": 8 },
+          { "t": 4.1, "by": "l", "amount": 6 },
+          { "t": 5.1, "by": "h", "amount": 8 },
+          { "t": 5.2, "by": "l", "amount": 6 },
+          { "t": 6.2, "by": "h", "amount": 8 },
+          { "t": 6.3, "by": "l", "amount": 6 },
+          { "t": 7.3, "by": "h", "amount": 1 }
         ],
         "hp": { "h": 60, "l": 40 }
       }
@@ -7384,13 +7647,13 @@
         "lvl": 3,
         "xp": 0,
         "attrs": { "F": 3, "D": 5, "M": 10 },
-        "traits": [{ "id": "arrogante" }, { "id": "valiente", "hidden": true }],
-        "morale": 63,
+        "traits": [{ "id": "leal" }, { "id": "paciente", "hidden": true }],
+        "morale": 60,
         "salary": 21,
         "fee": 72,
         "status": "ok",
         "days": 0,
-        "quote": { "k": "nombres.citas.mago.1" },
+        "quote": { "k": "nombres.citas.mago.0" },
         "history": []
       },
       "fac": {
@@ -7414,15 +7677,15 @@
         "who": "h-ladron-mago-600",
         "at": 102,
         "end": 8.6,
-        "won": true,
+        "won": false,
         "hits": [
           { "t": 0.8, "by": "l", "amount": 8 },
-          { "t": 2.9, "by": "h", "amount": 18 },
+          { "t": 2.9, "by": "h", "amount": 14 },
           { "t": 4.1, "by": "l", "amount": 8 },
-          { "t": 6.2, "by": "h", "amount": 21 },
+          { "t": 6.2, "by": "h", "amount": 17 },
           { "t": 6.3, "by": "l", "amount": 8 },
           { "t": 7.4, "by": "l", "amount": 10 },
-          { "t": 7.9, "by": "h", "amount": 21 }
+          { "t": 7.9, "by": "h", "amount": 16 }
         ],
         "hp": { "h": 62, "l": 60 }
       }
@@ -7546,7 +7809,7 @@
         "lvl": 4,
         "xp": 0,
         "attrs": { "F": 4, "D": 4, "M": 10 },
-        "traits": [{ "id": "protector" }, { "id": "zurdo", "hidden": true }],
+        "traits": [{ "id": "paciente" }, { "id": "menudo", "hidden": true }],
         "morale": 71,
         "salary": 25,
         "fee": 87,
@@ -7575,21 +7838,21 @@
       "expect": {
         "who": "h-ladron-clerigo-600",
         "at": 103,
-        "end": 8.6,
-        "won": false,
+        "end": 7.1,
+        "won": true,
         "hits": [
           { "t": 0.8, "by": "l", "amount": 9 },
-          { "t": 1.3, "by": "h", "amount": 15 },
-          { "t": 1.9, "by": "l", "amount": 7 },
-          { "t": 3, "by": "h", "amount": 14 },
-          { "t": 3, "by": "l", "amount": 9 },
+          { "t": 1.3, "by": "h", "amount": 16 },
+          { "t": 1.9, "by": "l", "amount": 9 },
+          { "t": 3, "by": "h", "amount": 16 },
+          { "t": 3, "by": "l", "amount": 8 },
           { "t": 4.1, "by": "l", "amount": 9 },
           { "t": 4.7, "by": "h", "amount": 15 },
-          { "t": 6.3, "by": "l", "amount": 9 },
-          { "t": 6.4, "by": "h", "amount": 15 },
-          { "t": 7.4, "by": "l", "amount": 8 }
+          { "t": 5.2, "by": "l", "amount": 9 },
+          { "t": 6.3, "by": "l", "amount": 7 },
+          { "t": 6.4, "by": "h", "amount": 13 }
         ],
-        "hp": { "h": 70, "l": 60 }
+        "hp": { "h": 62, "l": 60 }
       }
     },
     {
@@ -7603,7 +7866,7 @@
         "lvl": 3,
         "xp": 0,
         "attrs": { "F": 6, "D": 10, "M": 2 },
-        "traits": [{ "id": "vista_cansada" }, { "id": "solitario", "hidden": true }],
+        "traits": [{ "id": "vista_cansada" }, { "id": "impulsivo", "hidden": true }],
         "morale": 60,
         "salary": 21,
         "fee": 72,
@@ -7635,9 +7898,9 @@
         "end": 2.5,
         "won": true,
         "hits": [
-          { "t": 0.6, "by": "h", "amount": 15 },
+          { "t": 0.6, "by": "h", "amount": 13 },
           { "t": 0.8, "by": "l", "amount": 3 },
-          { "t": 1.8, "by": "h", "amount": 5, "crit": true }
+          { "t": 1.8, "by": "h", "amount": 7, "crit": true }
         ],
         "hp": { "h": 66, "l": 20 }
       }
@@ -7653,8 +7916,8 @@
         "lvl": 4,
         "xp": 0,
         "attrs": { "F": 5, "D": 10, "M": 3 },
-        "traits": [{ "id": "sanguinario" }, { "id": "piromano", "hidden": true }],
-        "morale": 62,
+        "traits": [{ "id": "sanguinario" }, { "id": "gafe", "hidden": true }],
+        "morale": 69,
         "salary": 25,
         "fee": 87,
         "status": "ok",
@@ -7705,7 +7968,7 @@
         "lvl": 4,
         "xp": 0,
         "attrs": { "F": 4, "D": 10, "M": 2 },
-        "traits": [{ "id": "quejica" }, { "id": "zurdo", "hidden": true }],
+        "traits": [{ "id": "aletargado" }, { "id": "menudo", "hidden": true }],
         "morale": 69,
         "salary": 23,
         "fee": 81,
@@ -7734,18 +7997,21 @@
       "expect": {
         "who": "h-ladron-explorador-600",
         "at": 104,
-        "end": 4.699999999999999,
-        "won": true,
+        "end": 8.6,
+        "won": false,
         "hits": [
-          { "t": 0.6, "by": "h", "amount": 20, "crit": true },
           { "t": 0.8, "by": "l", "amount": 8 },
-          { "t": 1.8, "by": "h", "amount": 18, "crit": true },
-          { "t": 1.9, "by": "l", "amount": 8 },
-          { "t": 2.9, "by": "h", "amount": 11 },
-          { "t": 3, "by": "l", "amount": 9 },
-          { "t": 4, "by": "h", "amount": 11 }
+          { "t": 2.5, "by": "h", "amount": 11 },
+          { "t": 3, "by": "l", "amount": 7 },
+          { "t": 3.7, "by": "h", "amount": 11 },
+          { "t": 4.1, "by": "l", "amount": 10 },
+          { "t": 4.8, "by": "h", "amount": 10 },
+          { "t": 5.2, "by": "l", "amount": 9 },
+          { "t": 5.9, "by": "h", "amount": 11 },
+          { "t": 7.1, "by": "h", "amount": 11 },
+          { "t": 7.4, "by": "l", "amount": 10 }
         ],
-        "hp": { "h": 66, "l": 60 }
+        "hp": { "h": 58, "l": 60 }
       }
     }
   ]

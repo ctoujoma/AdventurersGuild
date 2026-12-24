@@ -7,6 +7,7 @@
  * Corren por horas de juego: cada hora tira con su propia semilla, así que pasa lo mismo con el
  * juego abierto que cerrado (`away.ts` pasa por `endDay`, que las pone al día).
  */
+import { chapas, duelos, trasPelea } from './gestas';
 import { healthOf, hpOf, setHp, woundChip } from './health';
 import {
   CLERIC_SAVE,
@@ -956,6 +957,28 @@ function battle(
   const last = e.log.at(-1)!;
   last.foe = foe;
   last.fight = record;
+  // Los rasgos que se ganan en ella (Beta): se avisa en el diario, en el resultado y al volver.
+  if ((setup.engine ?? 1) >= 2) {
+    const gana = trasPelea(
+      s,
+      up,
+      setup.units.filter((u) => u.side === 'h').length,
+      res,
+      new Rng(`gesta-${setup.seed}`),
+    );
+    if (gana.length) record.gana = gana;
+    for (const g of gana) {
+      const h = up.find((x) => x.id === g.id)!;
+      (e.gana ??= []).push(g);
+      line(
+        e,
+        'aviso',
+        `rasgos.gestas.${g.elige ? 'chip_elige' : `chip_${g.tipo}`}`,
+        { heroe: h.name, rasgo: msg(`rasgos.rasgos.${g.rasgo}.${h.sex}`) },
+        h.id,
+      );
+    }
+  }
   // El gafe oculto se descubre tras su primera pelea (con Beta, T2.4).
   for (const h of descubreGafe(up, setup.engine ?? 1))
     line(e, 'aviso', 'expediciones.diario.gafe', { heroe: h.name, sexo: h.sex }, h.id);
@@ -1866,6 +1889,18 @@ function arrive(s: GameState, e: Expedition, news: DawnEvent[]): string[] {
     back.push(h.id);
   }
   chips.push({ t: msg('expediciones.informe.chip_xp', { n: xp }), k: 'info' });
+  // Los rasgos ganados por el camino y, si alguien no ha vuelto, las pesadillas de los demás.
+  if (beta)
+    chips.push(
+      ...chapas(s, [
+        ...(e.gana ?? []).filter((g) => back.includes(g.id)),
+        ...duelos(
+          s,
+          party.filter((h) => back.includes(h.id)),
+          fallen,
+        ),
+      ]),
+    );
   const r: Report = {
     id: `r${s.uid++}`,
     day: s.day,

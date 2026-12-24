@@ -19,6 +19,7 @@
  * (`motor/index.ts`). Para cambiar reglas u orden de tiradas, sube antes `ENGINE`. Las peleas de
  * referencia (`peleas.test.ts`) lo comprueban.
  */
+import type { Tumbados } from './gestas';
 import type { ClassId, TraitId } from './party';
 import type { Linea } from './filas';
 import { Rng } from './rng';
@@ -628,6 +629,9 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
   private pagados = new Set<string>();
   /** Lo que ha sacado cada codicioso de los que tumba (monedas; no en los asaltos). */
   readonly monedas: Record<string, number> = {};
+  /** Lo que ha tumbado cada héroe (cada enemigo, una vez), para las gestas. */
+  readonly mata: Record<string, Tumbados> = {};
+  private contados = new Set<string>();
   /** Dentro del efecto de un especial (rompe el congelado). */
   private enEspecial = false;
 
@@ -1444,6 +1448,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       return;
     }
     if (from.side !== 'h') return;
+    this.apunta(from, to);
     if (this.tiene(from, 'sanguinario') && alive(from) && from.hp < from.max)
       this.cura(from, from, Math.max(1, Math.round(from.max * MOMENTO.sanguinario.vida)));
     if (this.tiene(from, 'codicioso') && !this.enCasa && !this.pagados.has(to.id)) {
@@ -1457,6 +1462,21 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
         this.estado(a).envidia = MOMENTO.envidioso.s;
         this.salta(a, 'envidioso', MOMENTO.envidioso.s);
       }
+  }
+
+  /** Apunta a quién ha tumbado (bestias, jefes y, en los asaltos, bandidos). */
+  private apunta(from: U, to: U): void {
+    if (from.worker || this.contados.has(to.id)) return;
+    this.contados.add(to.id);
+    const fd = foeDef(to.foe);
+    const k: (keyof Tumbados)[] = [
+      ...(fd?.kin === 'bestia' ? ['bestia' as const] : []),
+      ...(this.enCasa ? ['bandido' as const] : []),
+      ...(fd?.fases?.length ? ['jefe' as const] : []),
+    ];
+    if (!k.length) return;
+    const m = (this.mata[from.id] ??= {});
+    for (const x of k) m[x] = (m[x] ?? 0) + 1;
   }
 
   /** Los caídos que vuelven del velo (cada paso, lo llama la pelea; `ya`: se acaba, que se levante). */
