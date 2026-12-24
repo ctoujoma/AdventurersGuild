@@ -16,14 +16,18 @@ import {
   upgradeCost,
   settleAuto,
 } from '../src/core/game';
-import type { GameState, Hero, Outcome } from '../src/core/model';
+import type { GameState, Hero, Outcome, Report } from '../src/core/model';
+import { bossOf } from '../src/core/chains';
 import { questEstimate } from '../src/core/resolve';
 import { vaultFull, vaultOf } from '../src/core/vault';
 import { settleWalks } from '../src/core/workers';
 import { roughNight } from '../src/core/sky';
-import { slotOf } from '../src/core/gear';
-import { setBeta } from '../src/core/motor/beta';
-import { idText } from '../src/textos';
+import { gearAdvice, slotOf } from '../src/core/gear';
+import { noPuede } from '../src/core/equipar';
+import { ARBOLES, puede, ramasDe, type Nodo } from '../src/core/arboles';
+import { porQueNo, precioDe, robleDe, salaRoble } from '../src/core/roble';
+import { isBeta, setBeta } from '../src/core/motor/beta';
+import { idText, type Txt } from '../src/textos';
 import {
   canExpedition,
   HEADINGS,
@@ -41,6 +45,14 @@ setBeta(process.argv.includes('--beta'));
 const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 /** `--solo=<texto>`: solo las estrategias cuyo nombre lo contiene (p. ej. `--solo=normal`). */
 const solo = process.argv.find((a) => a.startsWith('--solo='))?.slice(7);
+
+/**
+ * `--jugador`: juega más como una persona: cada pieza, a quien más gana con ella (también si ya
+ * lleva otra), y con Beta arregla El Roble al pagar la deuda e investiga para las clases que tiene.
+ */
+const JUGADOR = process.argv.includes('--jugador');
+/** `--desde=<n>`: la primera partida (para repartir la simulación en varios procesos). */
+const DESDE = Number(process.argv.find((a) => a.startsWith('--desde='))?.slice(8) ?? 0);
 
 interface Strategy {
   name: string;
@@ -74,12 +86,56 @@ function reserve(s: GameState): number {
   return p.day - s.day <= 3 ? need : need * 0.5;
 }
 
+/** Lo que hace a diario una persona y no las estrategias sencillas (`--jugador`). */
+function comoJugador(s: GameState): GameState {
+  // Los consejos del arcón, como los ve el jugador (cada pieza que se cambia vuelve al arcón).
+  for (let k = 0; k < 4; k++) {
+    const sanos = s.heroes.filter((h) => h.status === 'ok');
+    const antes = s;
+    for (const [heroId, ups] of gearAdvice(sanos, s.inventory))
+      for (const u of ups) s = reduce(s, { type: 'equip', heroId, itemId: u.item.id });
+    if (s === antes) break;
+  }
+  const sala = salaRoble(s);
+  if (!isBeta() || s.mode !== 'libre' || !sala) return s;
+  // El Roble: arreglarlo y mejorarlo con oro de sobra, y la cola llena con lo más barato.
+  const obra = reduce(s, { type: 'upgradeRoom', id: sala.id });
+  if (obra !== s && obra.gold > salaries(s)) s = obra;
+  const clases = new Set(s.heroes.filter((h) => h.status !== 'muerto').map((h) => h.cls));
+  const nodos = [...clases]
+    .flatMap((c) => ARBOLES[c])
+    .sort((a, b) => a.nivel - b.nivel || precioDe(a).gold - precioDe(b).gold);
+  for (const n of nodos) {
+    if (robleDe(s).cola.length > 1) break;
+    if (!porQueNo(s, n.id) && s.gold - precioDe(n).gold > salaries(s))
+      s = reduce(s, { type: 'robleInvestiga', id: n.id });
+  }
+  // Y cada uno, con la rama que más le da y lo más alto que tenga de ella.
+  for (const h of s.heroes) {
+    if (h.status !== 'ok' || h.lvl < 5) continue;
+    const mejor = ramasDe(h.cls)
+      .map((rama) => {
+        const suyos = ARBOLES[h.cls]
+          .filter((n) => puede(n, { cls: h.cls, lvl: h.lvl, rama }, s.arbol))
+          .sort((a, b) => b.nivel - a.nivel);
+        const de = (k: Nodo['k']) => suyos.filter((n) => n.k === k).map((n) => n.id);
+        const [ataque, ataque2] = de('especial');
+        const kit = { rama, ataque, ataque2, respuesta: de('reaccion')[0] };
+        return { kit, n: suyos.length };
+      })
+      .sort((a, b) => b.n - a.n)[0]!;
+    s = reduce(s, { type: 'heroKit', id: h.id, kit: mejor.kit as never });
+  }
+  return s;
+}
+
 function playDay(s: GameState, st: Strategy): GameState {
+  if (JUGADOR && st.equip) s = comoJugador(s);
   // El equipo se reparte entre quien no lleva nada; lo demás se vende.
   for (const it of s.inventory) {
     const bare =
       st.equip && it.kind && it.kind !== 'tesoro' && slotOf(it)
-        ? s.heroes.find((h) => h.status === 'ok' && !h.worn?.[slotOf(it)!])
+        ? s.heroes.find((h) => h.status === 'ok' && !h.worn?.[slotOf(it)!] && !noPuede(h, it))
         : undefined;
     s = bare
       ? reduce(s, { type: 'equip', heroId: bare.id, itemId: it.id })
@@ -147,6 +203,19 @@ function playDay(s: GameState, st: Strategy): GameState {
         SENT.heroes += pick.length;
         SENT.p += bestP;
         SENT.hp += pick.reduce((a, h) => a + (h.hp ?? 1), 0) / pick.length;
+        const pelea = q.challenges.some((c) => c.skill === 'Combate');
+        MANDADOS.set(
+          claveDe(
+            q.title,
+            pick.map((h) => h.id),
+          ),
+          {
+            p: bestP,
+            k: bossOf(q)
+              ? 'jefe'
+              : `${pelea ? 'con pelea' : 'sin pelea'} ${q.danger >= 2 ? 'difícil' : 'fácil'}`,
+          },
+        );
         s = reduce(s, { type: 'send', questId: q.id, heroIds: pick.map((h) => h.id) });
       }
     }
@@ -198,6 +267,26 @@ function playDay(s: GameState, st: Strategy): GameState {
     EXP.heroes += last.heroIds.length;
   }
   return next;
+}
+
+/**
+ * Lo que promete el tablón y lo que pasa, por clase de encargo: por tramo de lo estimado, cuántos,
+ * la suma de lo estimado, los que salen bien (éxito o brillante), los que salen mal, y muertos.
+ */
+const PROMESA: Record<string, number[][]> = {};
+const MANDADOS = new Map<string, { p: number; k: string }>();
+const claveDe = (title: Txt, ids: readonly string[]) =>
+  `${idText(title)}|${[...ids].sort().join()}`;
+function apunta(r: Report): void {
+  const m = MANDADOS.get(claveDe(r.title, r.heroIds));
+  if (!m) return;
+  const tramo = m.p >= 0.9 ? 3 : m.p >= 0.75 ? 2 : m.p >= 0.6 ? 1 : 0;
+  const f = (PROMESA[m.k] ??= [0, 1, 2, 3].map(() => [0, 0, 0, 0, 0]))[tramo]!;
+  f[0]!++;
+  f[1]! += m.p;
+  if (r.outcome === 'Éxito' || r.outcome === 'Éxito brillante') f[2]!++;
+  if (r.outcome === 'Fracaso' || r.outcome === 'Desastre') f[3]!++;
+  f[4]! += r.chips.filter((c) => /: (caíd|desaparecid)[oa]$/.test(idText(c.t))).length;
 }
 
 /** Lo que se cuenta de los encargos mandados y de la gente en casa (para `--detalle`). */
@@ -327,6 +416,7 @@ function tracked(s: GameState, st: Strategy, acc: Rooms): GameState {
   }
   for (const r of next.reports.filter((x) => !seen.has(x.id))) {
     acc.outcomes[r.outcome]++;
+    if (!r.raid) apunta(r);
     if (!r.raid) {
       const hard = (acc.danger.get(idText(r.title)) ?? 0) >= 2 ? 1 : 0;
       acc.sentBy[hard]!++;
@@ -370,9 +460,12 @@ for (const st of STRATEGIES.filter((x) => !solo || x.name.includes(solo))) {
   const reps: number[] = [];
   const stories: number[] = [];
   const rooms = newRooms();
+  /** Al acabar cada partida: el nivel medio de los vivos y los nodos investigados. */
+  const niveles: number[] = [];
+  const investigados: number[] = [];
   const outcomes = rooms.outcomes;
-  for (let i = 0; i < N; i++) {
-    let s = newGame(`sim-${i}`);
+  for (let i = DESDE; i < DESDE + N; i++) {
+    let s = reduce(newGame(`sim-${i}`), { type: 'ponRoble' });
     const start = s.heroes.length;
     while (!s.over && s.mode !== 'libre') s = tracked(s, st, rooms);
     if (s.mode === 'libre') {
@@ -391,9 +484,16 @@ for (const st of STRATEGIES.filter((x) => !solo || x.name.includes(solo))) {
     hired.push(s.heroes.length - start);
     sent.push(s.stats?.missions ?? 0);
     reps.push(s.rep);
+    niveles.push(avg(roster(s).map((h) => h.lvl)));
+    investigados.push(Object.values(s.arbol?.investigado ?? {}).flat().length);
     stories.push((s.chains ?? []).filter((c) => c.status === 'hecha').length);
   }
   const total = Object.values(outcomes).reduce((a, b) => a + b, 0);
+  // Para juntar varios procesos (`--desde`): lo básico en una línea.
+  if (process.argv.includes('--json'))
+    console.log(
+      `JSON ${JSON.stringify({ n: N, gold: avg(golds), free: avg(freeGold), wins, broke, deaths, stories, lvl: niveles, arbol: investigados, ...rooms, danger: undefined, promesa: PROMESA, exp: { ...EXP } })}`,
+    );
   console.log(`■ ${st.name}`);
   console.log(`  victorias ${pct(wins, N)} · oro final medio ${avg(golds).toFixed(0)}`);
   if (lossDays.length) console.log(`  derrota media el día ${avg(lossDays).toFixed(1)}`);

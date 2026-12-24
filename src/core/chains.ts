@@ -10,7 +10,7 @@ import { CHAINS, CRONISTA, HISTORIAS, type StoryDef } from '../data/chains';
 import { GEAR } from '../data/items';
 import { clientLabelMsg } from '../data/quests';
 import { PLACE_INFO } from '../data/places';
-import { rankIndex } from './balance';
+import { JEFE_PLAZAS, rankIndex } from './balance';
 import { emptyStats } from './feats';
 import { generateQuest, homeFight, homePower } from './generate';
 import type { BossFight, DawnEvent, GameState, Hero, Quest, Report } from './model';
@@ -67,6 +67,8 @@ export function chainQuest(
     reward: Math.round((q.reward * 1.6) / 5) * 5,
     challenges: q.challenges.map((c) => ({ ...c, diff: c.diff + twists * 2 })),
     chain: { id: def.id, step },
+    // Con Beta, al jefe pueden ir hasta cuatro (va a la medida de los que vayan).
+    ...(st.boss && isBeta() ? { slots: JEFE_PLAZAS } : {}),
   };
 }
 

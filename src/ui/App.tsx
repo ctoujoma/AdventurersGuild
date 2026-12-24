@@ -2807,6 +2807,7 @@ export function App() {
             key={openExp.id}
             game={game}
             exp={openExp}
+            reloj={clockPace}
             onClose={() => setExpId(null)}
             onHero={(id) => setCard(id)}
             onBack={() => {

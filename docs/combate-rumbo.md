@@ -602,7 +602,52 @@ Por tramos, un PR cada uno, todo tras Beta:
     en las cartas. Tocar a un bandido sigue mandando a por él a todos los de su sala. Desde su carta
     no se arrastra (en el asalto, la carta no lleva flecha).
 
+## Equilibrio de la partida entera con Beta (24 dic)
+
+`npm run sim -- <partidas> 40 --beta --jugador --solo=normal` (`--jugador`: reparte el equipo como
+los consejos del arcón y, con Beta, arregla El Roble, investiga y elige rama; `--desde=<n>`: para
+repartirla en procesos; `--json`: para juntarlos). 64 partidas por columna, 40 días libres:
+
+| | Sin Beta | Beta, antes | Beta, ahora |
+|---|---|---|---|
+| Muertos por partida | 1,42 | 3,2 | 1,20 |
+| Historias acabadas | 3,6 | 2,1 | 4,5 |
+| Jefes de historia ganados | ~59 % | 10 % | 66 % |
+| Encargos difíciles que salen mal | 3 % | 22 % | 11 % |
+| Asaltos ganados | 75 % | 69 % | 71 % |
+| Oro al acabar | 29.400 | 20.900 | 24.400 |
+
+(«Beta, antes»: 48 partidas. En los asaltos, la diferencia cabe en el error de la muestra.)
+
+- **Lo que fallaba: los jefes de historia.** (1) Su fuerza no miraba cuántos iban: con uno se ganaba
+  el 0 %, con dos el 7 %, con tres el 53 % y con cuatro el 92 %, y el encargo salía con una o dos
+  plazas la mitad de las veces. (2) El tablón seguía con la cuenta de antes: prometía un 79 % y se
+  ganaba el 10 %.
+- **Lo hecho (aprobado por el usuario, 24 dic):** `JEFE_CUANTOS` (0,3 / 0,62 / 1 / 1,3: uno
+  ~24 %, dos ~50, tres ~53, cuatro ~66, sanos o casi y con grupos al azar), `JEFE_PLAZAS` (siempre
+  cuatro, con Beta) y `bossChance` (`core/poder.ts`): el riesgo de la hoja y el grupo sugerido salen
+  de su pelea (cuántos van, vida, armas y si el suelo del encargo les queda grande). Ajustado con
+  10.000 peleas (`tools/jefe-riesgo.ts`); en las partidas promete 66 % y se gana el 66 %.
+- **Lo que queda distinto:** los encargos con pelea salen mal del todo más a menudo que sin Beta
+  (13 % frente al 1–3 %), porque perder la pelea es fracaso y antes solía quedar en éxito parcial.
+  Lo que promete el tablón se cumple (78 % → 81 %).
+
+## La pelea nueva en la tira de la expedición (24 dic)
+
+Con Beta, la tira pinta las dos líneas, el acercamiento y los gestos del motor nuevo (`coloca` con el
+guion; el paso, el mayor que quepa). Como una pelea de un minuto pasa en 12 s, `pasoTira` enseña la
+entrada y el desenlace a ×1,6 y lo de en medio deprisa, con una sola cifra por personaje.
+
+La pelea cabe en lo que dura su hora según el paso del reloj de la taberna (`MarchNow.reloj`): 24 s a
+×½, 12 a ×1, 6 a ×2 y, a ×4 o más, solo el desenlace. Si el reloj cambia a media pelea sigue por
+donde va (`replanTira`), y si se abre a media hora la coge por ahí (`parteDeHora`). También sin Beta,
+donde va toda al mismo paso. Lo demás de la tira (andar, el paisaje) va siempre a su paso. El visor
+completo no cambia: el reloj de la taberna se para y lleva su propia velocidad.
+
 ## Reparto (24 dic)
+
+**Al día:** Armas parte 3 (#425), Rasgos fase 2, el fuego y los cielos de fase (#426), en `main`.
+Armas sigue con los especiales por clase; el veterano de nivel 10, aparcado por el usuario.
 
 Esta sesión («Orquestrador sistema de combate») coordina; dos sesiones hijas trabajan y le avisan al
 crear una página, abrir un PR o acabar una parte:
@@ -885,6 +930,22 @@ Propuesta sin decidir: templar sube el número con materiales; juntar repetidas 
 
 ## Pendientes fuera de R1–R4 (no perder)
 
+**El triángulo, que se aprenda (24 dic, para más adelante; idea del usuario):**
+
+- **Nota de Fausto** (como las del tutorial) tras perder contra un jefe si la mayoría del grupo llevaba
+  armas en desventaja: explica que hay tres tipos (ligera, pesada y mágica) y manda al bestiario, que
+  dice qué conviene llevar al próximo intento.
+- **Hace falta antes:** el bestiario solo apunta a los vencidos (`core/bestiary.ts`) y no enseña el
+  tipo. Tendría que apuntar también a aquellos con los que se ha perdido y enseñar, de los conocidos,
+  su tipo y el que le gana.
+- **Propuesto, sin decidir:** avisar en el tablón y en la hoja de que el último paso de una historia es
+  un jefe; que su tipo se descubra con los pasos de antes o al perder con él; marcar en la hoja quién va
+  a favor y en contra.
+- **Encargos normales con pelea, sin decidir:** el riesgo no mira el triángulo (el de los jefes, sí,
+  desde #427). Contarlo (`questEstimate`, `partyScorer`) y decir la familia del enemigo (`foeOf`); hay
+  que volver a medir el equilibrio.
+- Antes de hacerlo: maqueta y textos de Fausto para el visto bueno.
+
 **Guardianes con tormenta (24 dic, hecho):** página `tools/guardianes-tormenta.html`. Elegido: el
 cielo se cierra al llegar el guardián, siempre con el 3.º (y sus vueltas) y, con el 1.º y el 2.º, 1
 de cada 4 (`EXP_GUARDIAN_TORMENTA`, `guardianTormenta` en `core/expedition.ts`, guardado en la pelea
@@ -892,7 +953,7 @@ como `exp.tormenta` para que la repetición sea igual). Tormenta en todos, con e
 (`climaTormenta` en `world/visor/tiempo.ts`): bosque, aguacero con relámpagos; sierra, ventisca;
 marismas, niebla cerrada bajo nubes negras; ruinas, arena densa que apaga la luz. Se cierra en
 segundos al empezar la pelea y escampa al acabar (`TORMENTA_TAU`). Solo se ve. **Idea del usuario,
-por hacer:** guardianes y jefes de historia que **invocan** la tormenta o la oscuridad en una fase
+hecho (#426):** guardianes y jefes de historia que **invocan** la tormenta o la oscuridad en una fase
 de su pelea (p. ej. a media vida): pide que el guion del motor marque la fase y que el visor cambie
 el cielo en ese momento.
 
