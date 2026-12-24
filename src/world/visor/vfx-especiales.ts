@@ -252,7 +252,8 @@ export function drawEspecial(b: PixelBuffer, f: FxEspecial): void {
     const alReves = Object.create(b) as PixelBuffer;
     alReves.set = (x, y, c) => b.set(2 * Math.round(f.x) - Math.round(x), y, c);
     alReves.get = (x, y) => b.get(2 * Math.round(f.x) - Math.round(x), y);
-    return drawEspecial(alReves, { ...f, dir: 1, x0: 2 * f.x - f.x0 });
+    const spr = f.spr && { ...f.spr, x: 2 * f.x - f.spr.x, left: !f.spr.left };
+    return drawEspecial(alReves, { ...f, dir: 1, x0: 2 * f.x - f.x0, ...(spr ? { spr } : {}) });
   }
   ({
     junta,

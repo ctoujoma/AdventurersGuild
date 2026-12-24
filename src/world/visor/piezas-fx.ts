@@ -5,7 +5,7 @@
 import { hash } from './tonos';
 import type { PixelBuffer } from '../../art/pixel';
 import { pack, unpack } from './luz';
-import { clamp01, col, dith, dot } from './vfx-util';
+import { clamp01, col, dith, dot, type Spr } from './vfx-util';
 
 /** De lo más claro a lo más oscuro. */
 export const TONOS = {
@@ -59,6 +59,8 @@ export type FxEspecial = {
   /** Hacia dónde pega (1: a la derecha, como están escritos). */
   dir: number;
   floor: number;
+  /** El muñeco al que se ciñe (la Barrera). */
+  spr?: Spr;
   /** Segundos de la acción (en `junta`, de 0 a 1). */
   u: number;
   seed: number;
@@ -705,5 +707,62 @@ export function estrella(
         [e, -d],
       ] as const)
         if (y + Y < f.floor + 3) dot(b, x + X, y + Y, tono(f, (d / L) * 2.2));
+  }
+}
+
+/** Una cúpula de losetas de luz que se cierra de abajo arriba (`t`, en s). */
+export function cupula(
+  b: PixelBuffer,
+  f: FxEspecial,
+  x: number,
+  t: number,
+  RX: number,
+  RY: number,
+): void {
+  const { floor } = f;
+  if (t < 0 || t > 0.85) return;
+  const sube = out(t * 3.4);
+  const k = clamp01((0.85 - t) * 3);
+  for (let v = 0; v <= RY; v++) {
+    const z = v / RY;
+    if (z > sube) break;
+    const n = RX * Math.sqrt(1 - z ** 2.6);
+    for (let e = -n; e <= n; e++) {
+      const borde = Math.abs(e) > n - 1.2 || v > RY - 1.5;
+      // Juntas de las losetas, en ladrillo.
+      const fila = Math.floor(v / 6);
+      const junta = v % 6 === 0 || (Math.round(e) + 60 + (fila % 2) * 4) % 8 === 0;
+      const frente = sube < 1 && z > sube - 0.09;
+      if (borde || frente)
+        dith(b, x + e, floor + 1 - v, tono(f, frente ? 0 : e < 0 ? 1 : 2), k * 1.2);
+      else velo(b, x + e, floor + 1 - v, tono(f, junta ? 1 : 2), k * (junta ? 0.5 : 0.22));
+    }
+  }
+}
+
+/** Una hoguera de una pieza: medio ancho `W` y alto `H`, con las lenguas unidas por abajo. */
+export function hoguera(b: PixelBuffer, f: FxEspecial, x: number, W: number, H: number): void {
+  if (H < 1) return;
+  const t = f.u;
+  for (let e = -W; e <= W; e++) {
+    const orilla = Math.sqrt(Math.max(0, 1 - (e / W) ** 2));
+    // Lenguas desiguales que se mueven a distinto paso.
+    const l =
+      0.55 +
+      0.27 * Math.sin(e * 0.62 + t * 9 + f.seed) +
+      0.2 * Math.sin(e * 0.31 - t * 13) +
+      0.16 * Math.sin(e * 1.35 + t * 21);
+    const n = H * orilla * Math.max(0.25, l) * 1.25;
+    for (let v = 0; v < n; v++) {
+      const z = v / n;
+      const alto = v / H;
+      dith(
+        b,
+        x + e,
+        f.floor + orilla * 2.5 - v,
+        tono(f, 1 + (1 - orilla) * 1.3 + z * 1.4 + alto * 1.1),
+        z > 0.82 ? 0.7 : 1,
+      );
+    }
   }
 }

@@ -23,7 +23,7 @@ El usuario (24 dic): habrá más habilidades pronto, no se tira nada que se pued
 | `dagaDeLuz` | Daga de acero en cualquier ángulo | Cuchillo, Danza de hojas |
 | `gotas` | Gotas que saltan, caen y manchan (sangre, veneno) | Desgarro, Puñalada, Hoja envenenada |
 | `calavera` | Calavera de humo que sube | Hoja envenenada, Plaga |
-| `llama` | Lengua de fuego de pie | Bola de fuego, Flecha de fuego |
+| `llama` | Lengua de fuego de pie | Flecha de fuego |
 | `estallidoDeFuego` | Explosión con anillo, ascuas y humo, del radio que se pida | Bola de fuego, Flecha de fuego |
 | `cristal` | Cristal de hielo que brota inclinado | Escarcha |
 | `haz` | Haz de luz transparente, recto o inclinado | Luz sagrada, Levantar |
@@ -34,6 +34,8 @@ El usuario (24 dic): habrá más habilidades pronto, no se tira nada que se pued
 | `destellos` | Destellos que suben y parpadean | Escarcha, Lanza de luz, Luz sagrada |
 | `estrella` | Estrella larga de cuatro puntas | Lanza de luz, Luz sagrada, Bendición |
 | `alas` | Alas de luz que se abren | Levantar |
+| `hoguera` | Fuego de una pieza, a lo ancho | Bola de fuego |
+| `cupula` | Cúpula de losetas de luz que se cierra (descartada para Barrera por artificial) | libre |
 
 Además están las piezas de R3 (`vfx-r3.ts`: columna, runas, burbuja, cadenas, estados…) y las de las legendarias
 (`vfx-leyendas.ts`).

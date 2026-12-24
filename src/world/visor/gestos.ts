@@ -371,7 +371,7 @@ export const GESTOS: Readonly<Record<string, Gesto>> = {
     aviso: 'rapido',
     arma: 'baston',
     carga: () => ({ pose: 'up' }),
-    cargaFx: (p, k) => [junta(p, k, 'naranja')],
+    cargaFx: (p, k) => [junta(p, k, 'naranja', 4, 25)],
     accion: (u) => ({
       heroe: { pose: entre(u, 0, 0.45) ? 'thrust' : 'ready', dx: entre(u, 0.02, 0.15) ? -2 : 0 },
       enemigo: tocado(u, 0.05, 6) ?? {},
@@ -389,11 +389,11 @@ export const GESTOS: Readonly<Record<string, Gesto>> = {
     cargaFx: (p, k, s) => [
       { k: 'circulo', x: p.heroe.x, floor: p.floor, r: 10, color: 'azul', a: k * 0.9, t: s },
       // La bola crece en la punta del bastón, con ascuas alrededor.
-      { k: 'bola', x: p.heroe.x + 1, y: cabeza(p.heroe) - 12, r: 0.5 + k * 3, t: s, dir: 0 },
+      { k: 'bola', x: p.heroe.x + 4, y: p.heroe.feet - 29, r: 0.5 + k * 3, t: s, dir: 0 },
       {
         k: 'ascuas',
-        x: p.heroe.x + 1,
-        y: cabeza(p.heroe) - 12,
+        x: p.heroe.x + 4,
+        y: p.heroe.feet - 29,
         w: 2 + Math.round(k * 4),
         t: s,
         f: Math.min(1, k * 1.5),
@@ -441,7 +441,7 @@ export const GESTOS: Readonly<Record<string, Gesto>> = {
     color: 'morado',
     aviso: 'medio',
     arma: 'baston',
-    cargaFx: (p, k) => [junta(p, k, 'morado', -8, 14)],
+    cargaFx: (p, k) => [junta(p, k, 'morado', 4, 25)],
     accion: (u) => ({
       heroe: { pose: entre(u, 0, 0.35) ? 'strike' : 'ready' },
       enemigo: entre(u, 0.4, 1.4) ? { foe: 'hurt', dx: Math.round(Math.sin(u * 60)) } : {},
@@ -478,9 +478,9 @@ export const GESTOS: Readonly<Record<string, Gesto>> = {
           y: pecho(sg),
           a: at(u, 0, 0.3),
         },
-        { ...especial('barrera', 'amarillo', p, u), x: sg.x, y: pecho(sg) },
-        ...(u > 0.7
-          ? [{ k: 'barrera' as const, t: u, f: Math.min(1, (u - 0.7) / 0.3), spr: sg }]
+        { ...especial('barrera', 'amarillo', p, u), x: sg.x, y: pecho(sg), spr: sg },
+        ...(u > 0.95
+          ? [{ k: 'barrera' as const, t: u, f: Math.min(1, (u - 0.95) / 0.2), spr: sg }]
           : []),
       ];
     },
@@ -533,7 +533,7 @@ export const GESTOS: Readonly<Record<string, Gesto>> = {
     color: 'naranja',
     aviso: 'medio',
     arma: 'baston',
-    cargaFx: (p, k) => [junta(p, k, 'naranja', -8, 14)],
+    cargaFx: (p, k) => [junta(p, k, 'naranja', 4, 25)],
     accion: (u) => ({
       heroe: { pose: entre(u, 0, 0.1) ? 'windup' : entre(u, 0.1, 0.4) ? 'thrust' : 'ready' },
       enemigo: tocado(u, 0.35) ?? {},
@@ -546,7 +546,7 @@ export const GESTOS: Readonly<Record<string, Gesto>> = {
     color: 'azul',
     aviso: 'medio',
     arma: 'baston',
-    cargaFx: (p, k) => [junta(p, k, 'azul')],
+    cargaFx: (p, k) => [junta(p, k, 'azul', 4, 25)],
     carga: () => ({ pose: 'up' }),
     accion: (u) => ({
       heroe: { pose: u < 0.9 ? 'up' : 'ready' },
@@ -565,7 +565,7 @@ export const GESTOS: Readonly<Record<string, Gesto>> = {
     color: 'morado',
     aviso: 'lento',
     arma: 'baston',
-    cargaFx: (p, k) => [junta(p, k, 'morado', -8, 14)],
+    cargaFx: (p, k) => [junta(p, k, 'morado', 4, 25)],
     accion: (u) => ({
       heroe: { pose: u < 1 ? 'thrust' : 'ready' },
       enemigo: entre(u, 0.5, 1.4) ? { foe: 'hurt', dx: Math.round(Math.sin(u * 70)) } : {},

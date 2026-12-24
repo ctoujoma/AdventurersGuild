@@ -8,16 +8,16 @@ import {
   fogonazo,
   type FxEspecial,
   h,
-  llama,
+  hoguera,
   out,
   tono,
   velo,
 } from './piezas-fx';
-import { clamp01, dith, dot } from './vfx-util';
+import { clamp01, dith, dot, origin, solid } from './vfx-util';
 
 /** Bola de fuego: cruza creciendo con una cola de llamas, revienta y deja el suelo ardiendo. */
 export function bola(b: PixelBuffer, f: FxEspecial): void {
-  const { x, y, x0, y0, floor, u } = f;
+  const { x, y, x0, y0, u } = f;
   const p = (u - 0.05) / 0.35;
   if (p >= 0 && p < 1) {
     const en = (q: number) =>
@@ -46,12 +46,8 @@ export function bola(b: PixelBuffer, f: FxEspecial): void {
   if (t < 0) return;
   estallidoDeFuego(b, f, x + 2, y + 2, 21, t);
   if (t < 0.08) fogonazo(b, f, x + 2, y + 2, 12, 26, 0.2);
-  // El suelo arde un rato.
-  if (t > 0.18)
-    for (let i = 0; i < 7; i++) {
-      const H = (5 + 6 * h(f.seed, i)) * clamp01((t - 0.18) * 7) * clamp01((0.85 - t) * 3.5);
-      if (H > 1) llama(b, f, x - 20 + i * 7.5, floor + 1, H, i);
-    }
+  // El suelo arde un rato, en una sola hoguera.
+  if (t > 0.12) hoguera(b, f, x + 2, 24, 16 * clamp01((t - 0.12) * 6) * clamp01((0.95 - t) * 2.8));
 }
 
 /** Plaga: el veneno corre por el suelo desde el bastón y, donde llega, borbotea y suelta calaveras. */
@@ -164,28 +160,33 @@ export function escarcha(b: PixelBuffer, f: FxEspecial): void {
   destellos(b, f, cx, floor - 2, 40, 24, 7, t, clamp01((1.1 - t) * 3));
 }
 
-/** Barrera (`x`, `y`: el aliado): una cúpula de losetas de luz que se cierra de abajo arriba. */
+/** Barrera (`spr`: el aliado): una funda de luz con su silueta, que le sube de los pies a la cabeza. */
 export function barreraFx(b: PixelBuffer, f: FxEspecial): void {
-  const { x, floor, u } = f;
+  const { spr, u } = f;
   const t = u - 0.26;
-  if (t < 0 || t > 0.85) return;
-  const RX = 13;
-  const RY = 31;
-  const sube = out(t * 3.4);
-  const k = clamp01((0.85 - t) * 3);
-  for (let v = 0; v <= RY; v++) {
-    const z = v / RY;
-    if (z > sube) break;
-    const n = RX * Math.sqrt(1 - z ** 2.6);
-    for (let e = -n; e <= n; e++) {
-      const borde = Math.abs(e) > n - 1.2 || v > RY - 1.5;
-      // Juntas de las losetas, en ladrillo.
-      const fila = Math.floor(v / 6);
-      const junta = v % 6 === 0 || (Math.round(e) + 60 + (fila % 2) * 4) % 8 === 0;
-      const frente = sube < 1 && z > sube - 0.09;
-      if (borde || frente)
-        dith(b, x + e, floor + 1 - v, tono(f, frente ? 0 : e < 0 ? 1 : 2), k * 1.2);
-      else velo(b, x + e, floor + 1 - v, tono(f, junta ? 1 : 2), k * (junta ? 0.5 : 0.22));
+  if (!spr || t < 0 || t > 0.9) return;
+  const [ox, oy] = origin(spr);
+  const { w, h: H } = spr.img;
+  const k = clamp01((0.9 - t) * 3.2);
+  const G = 3;
+  const sube = H + G - (H + 2 * G) * out(t * 3);
+  for (let v = -G; v < H + 1; v++) {
+    if (v < sube) continue;
+    for (let q = -G; q < w + G; q++) {
+      // Lo que hay hasta el cuerpo.
+      let d = solid(spr, q, v) ? 0 : 9;
+      for (let a = -G; a <= G && d; a++)
+        for (let c = -G; c <= G; c++)
+          if (solid(spr, q + c, v + a)) d = Math.min(d, Math.hypot(a, c));
+      if (d > 2.4) continue;
+      const X = ox + q;
+      const Y = oy + v;
+      // Un brillo que la recorre en diagonal.
+      const brillo = Math.abs(((q + v * 0.6 - t * 70) % 46) + 6) < 2.5;
+      if (v < sube + 1.5) velo(b, X, Y, tono(f, 0), k * (d ? 0.95 : 0.5));
+      else if (d > 1.5) velo(b, X, Y, tono(f, brillo ? 0 : 2), k * 0.95);
+      else if (d > 0) velo(b, X, Y, tono(f, brillo ? 0 : 2), k * (brillo ? 0.6 : 0.34));
+      else velo(b, X, Y, tono(f, 1), k * (brillo ? 0.35 : 0.1));
     }
   }
 }
