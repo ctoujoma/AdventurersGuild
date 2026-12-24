@@ -134,7 +134,7 @@ encarezca), con **su propio solar**. Para eso los solares se generalizan en `cor
 **Decidido por el usuario:** el cronista es **fray Ovidio**, monje anciano, viejo conocido de la
 taberna, con tono seco y con humor. **Dos encargos**, rastro y rescate, y el rescate acaba en una pelea con un jefe.
 Con cronista, **+20 %** (Maña 6); el héroe que ayuda, **+5 %** (antes 15 %: `ROBLE_AYUDA`). El
-premio es **solo el cronista**. Lo de subir o no los tiempos base, con cifras en «Cuánto cuesta».
+premio es **solo el cronista**. Los tiempos base se quedan (24 dic); cifras en «Cuánto cuesta».
 
 **Lo hecho** (`core/cronista.ts`, con su test; la historia, `CRONISTA` en `data/chains.ts`):
 
@@ -225,13 +225,14 @@ juega sin Beta: no gasta en El Roble, así que es lo que hay para gastar, no lo 
 **Lectura:** el oro aprieta al principio (día 30–45, con p10 de unos 400: arreglarla son 250 y el
 primer nodo, 150) y sobra del 80 en adelante, donde El Roble es un buen sumidero. El tiempo no
 aprieta: con la cola llena, la planta 1 se acaba hacia el día 65–70 y todo hacia el 105, cuando el
-mejor héroe ya está a 15 desde el 80, pero la media va por detrás (12–13). **Propuesta: no subir
-los tiempos base.** Si se quiere que dure más, mejor más nodos (las maestrías y lo «próximamente»
+mejor héroe ya está a 15 desde el 80, pero la media va por detrás (12–13). **Decidido (24 dic): no se
+suben los tiempos base.** Si se quiere que dure más, mejor más nodos (las maestrías y lo «próximamente»
 del 15) que días.
 
 ## Lo que queda
 
-- **Tiempos base:** propuesta de arriba, por decidir con el usuario.
+- **Tiempos base: se quedan como están** (decidido por el usuario, 24 dic). Si se quiere que dure
+  más, más nodos.
 - **Maestrías:** la pieza está (a mitad de precio), sin nodos: los pone quien haga los árboles.
 - **Dónde se abre el árbol** (abajo del todo, «de momento»): revisarlo con muchos investigados.
 - **Probarlo jugando** con Beta: arreglarla tras la deuda, rescatar a fray Ovidio y el ritmo de los
