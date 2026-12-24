@@ -635,7 +635,15 @@ maestrías. Orden: (1) auditoría y decisiones, (2) motor, (3) interfaz y visor 
 `tools/armas.html`). Nueve preguntas: catálogo de ocho armas con ritmo, golpe, tipo y atributo;
 qué decide el arma; quién lleva qué (y sin arma); dos manos y escudo; cómo se consiguen (recetas y
 las varitas de hoy); cuánto mejora el «va con» y la varita; piedra-papel-tijera y cuánto pesa;
-maestrías (qué dan y cómo se ganan); dibujos y orden. **Pendiente:** respuestas del usuario.
+maestrías (qué dan y cómo se ganan); dibujos y orden.
+
+**Ideas del usuario (24 dic), ya en la página:** el arma da variedad **dentro** de la clase.
+Guerrero y pícaro, siempre cuerpo a cuerpo; maga, siempre de lejos; clérigo, maza (cuerpo a
+cuerpo) o báculo (de lejos); explorador, arco o cuchillo (con cuchillo, primera línea). Clérigo con
+maza: si sale de la segunda línea a pegar y vuelve, menos ritmo para que no parezca cutre; sin
+saltos (como mucho, salto de ida y vuelta a pie); **probar varias opciones viéndolas** antes de
+decidir. Pulir la interfaz de los talleres que hacen armas (más clara y bonita) y decidir qué arma
+se hace en qué sala. **Pendiente:** sus respuestas y la prueba animada del clérigo con maza.
 
 ## Pendientes fuera de R1–R4 (no perder)
 

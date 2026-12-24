@@ -230,8 +230,10 @@
         <p class="lead">
           El plan es que el arma decida el golpe normal del héroe (alcance, ritmo y tipo de golpe) y
           su línea en la formación, que se fabrique y que mejore las habilidades que «van con» ella.
-          Abajo tienes lo que hay hoy y nueve preguntas. Todo iría detrás de Beta: sin Beta, el
-          juego no cambia. Las cifras son de partida: se miden y se ajustan antes de cada PR.
+          Abajo tienes lo que hay hoy y nueve preguntas (actualizada con tus ideas del 24 dic: armas
+          por clase, el clérigo con maza, qué taller hace cada una y pulir los talleres). Todo iría
+          detrás de Beta: sin Beta, el juego no cambia. Las cifras son de partida: se miden y se
+          ajustan antes de cada PR.
         </p>
       </div>
     </section>
@@ -335,9 +337,9 @@
       <div class="wrap">
         <h2>1. El catálogo: ocho armas</h2>
         <p class="lead">
-          Propuesta: las cinco que pide el pool más las tres que ya hay. Ritmo y golpe, frente a la
-          espada; están pensados para que pegar por segundo quede parecido y las de lejos, algo
-          menos (van más seguras detrás).
+          Propuesta: las cinco que pide el pool más las tres que ya hay (cuántas lleva cada clase,
+          en la pregunta 3). Ritmo y golpe, frente a la espada; están pensados para que pegar por
+          segundo quede parecido y las de lejos, algo menos (van más seguras detrás).
         </p>
         <div class="scroll">
           <table>
@@ -363,7 +365,7 @@
                 <td class="si">hay</td>
               </tr>
               <tr>
-                <td><b>Puñal</b></td>
+                <td><b>Puñal</b> (o cuchillo)</td>
                 <td>Cuerpo a cuerpo, delante</td>
                 <td class="n">1,8 s</td>
                 <td class="n">×0,75</td>
@@ -516,70 +518,96 @@
 
     <section>
       <div class="wrap">
-        <h2>3. Quién puede llevar qué</h2>
+        <h2>3. Las armas de cada clase</h2>
         <p class="lead">
-          Hoy cualquiera lleva cualquier arma, pero los bonos cuentan según lo que use su clase. Con
-          la armadura pesada ya se decidió que es un intercambio, no un veto.
+          <b>Tu idea (24 dic):</b> el arma da variedad <b>dentro</b> de la clase. Guerrero y pícaro,
+          siempre cuerpo a cuerpo; la maga, siempre de lejos; el clérigo elige maza (cuerpo a
+          cuerpo) o báculo (de lejos); el explorador, arco o cuchillo (con cuchillo pasa a la
+          primera línea).
         </p>
         <div class="scroll">
           <table>
             <thead>
               <tr>
                 <th>Clase</th>
-                <th>Sus armas (pegan enteras)</th>
+                <th>Cuerpo a cuerpo</th>
+                <th>De lejos</th>
               </tr>
             </thead>
             <tbody>
               <tr>
                 <td>Guerrero</td>
-                <td>espada, hacha, maza</td>
+                <td>espada, hacha <i>(¿y maza?)</i></td>
+                <td>—</td>
               </tr>
               <tr>
                 <td>Pícaro</td>
-                <td>puñal, espada, arco</td>
+                <td>puñal <i>(¿y espada?)</i></td>
+                <td>—</td>
               </tr>
               <tr>
                 <td>Maga</td>
+                <td>—</td>
                 <td>bastón, varita</td>
               </tr>
               <tr>
                 <td>Clérigo</td>
-                <td>maza, báculo</td>
+                <td>maza</td>
+                <td>báculo</td>
               </tr>
               <tr>
                 <td>Explorador</td>
-                <td>arco, puñal, hacha</td>
+                <td>cuchillo</td>
+                <td>arco</td>
               </tr>
             </tbody>
           </table>
         </div>
+        <div class="ej">
+          <b>El cuchillo del explorador</b> sería un puñal (misma arma, su nombre en cada pieza:
+          «cuchillo de monte»), así no hay una novena arma. Las «Cuchilladas» del pícaro le valdrían
+          también al explorador con cuchillo, pero sus habilidades van con el arco.
+        </div>
+        <h3>¿Y las armas de otra clase?</h3>
         <div class="ops">
           <label class="op"
             ><input
               type="radio"
               name="quien"
-              id="quien-aptitud"
-              value="A. Cualquiera, las suyas enteras y las demás al 70 %"
-            /><b>A. Cualquiera lleva cualquiera</b><span class="rec">recomendada</span>
+              id="quien-veto"
+              value="A. Cada clase solo las suyas (la tabla)"
+            /><b>A. Solo las suyas</b><span class="rec">recomendada</span>
             <p>
-              Las de su clase pegan enteras; las demás, al 70 %. El arcón marca cuáles son las
-              suyas.
+              Como dices: la clase marca el abanico y el arma elige dentro. El arcón solo deja
+              ponerle las suyas y lo dice.
             </p></label
           >
           <label class="op"
             ><input
               type="radio"
               name="quien"
-              id="quien-veto"
-              value="B. Cada clase solo las suyas"
-            /><b>B. Cada clase solo las suyas</b>
-            <p>Más claro, menos libertad. El arcón no deja equipar las demás.</p></label
+              id="quien-aptitud"
+              value="B. Las de otra clase se pueden poner, al 70 % y sin cambiar de línea"
+            /><b>B. Las demás, al 70 %</b>
+            <p>
+              Se pueden poner, pegan al 70 % y no cambian su línea (la maga con espada sigue detrás
+              y pega de lejos). Más libertad, menos claro.
+            </p></label
+          >
+        </div>
+        <h3>Dudas de la tabla</h3>
+        <div class="ops">
+          <label class="op"
+            ><input type="checkbox" id="guerrero-maza" value="El guerrero también con maza" /><b
+              >El guerrero, también con maza</b
+            >
+            <p>Más variedad para él; la maza dejaría de ser solo del clérigo.</p></label
           >
           <label class="op"
-            ><input type="radio" name="quien" id="quien-libre" value="C. Libre, sin castigo" /><b
-              >C. Libre del todo</b
+            ><input type="checkbox" id="picaro-espada" value="El pícaro también con espada" /><b
+              >El pícaro, también con espada</b
             >
-            <p>Cualquier arma, entera. La clase solo se nota en sus habilidades.</p></label
+            <p>Una corta: algo más lenta y fuerte que el puñal.</p></label
           >
         </div>
         <h3>Sin arma puesta</h3>
@@ -603,6 +631,59 @@
           >
         </div>
         <textarea id="nota-quien" placeholder="Nota (opcional)"></textarea>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2>3c. El clérigo con maza: cómo se mueve</h2>
+        <p class="lead">
+          Con maza pega cuerpo a cuerpo. Lo que se vea, antes de elegir: haré una prueba animada de
+          las tres con el visor de verdad (y lo mismo para el explorador con cuchillo, si lo quieres
+          en segunda línea). Sin saltos de ida y vuelta.
+        </p>
+        <div class="ops">
+          <label class="op"
+            ><input
+              type="radio"
+              name="maza"
+              id="maza-delante"
+              value="A. Con maza va a la primera línea y se queda (como el explorador con cuchillo)"
+            /><b>A. Pasa a la primera línea</b><span class="rec">recomendada</span>
+            <p>
+              Con maza, delante desde el principio, como el explorador con cuchillo. Lo más limpio y
+              la misma regla para los dos.
+            </p></label
+          >
+          <label class="op"
+            ><input
+              type="radio"
+              name="maza"
+              id="maza-pie"
+              value="B. Sale de la segunda, pega y vuelve a pie, con menos ritmo"
+            /><b>B. Sale, pega y vuelve a pie</b>
+            <p>
+              Sigue detrás (más seguro) y cada golpe es un viaje andando; pega más despacio para que
+              no vaya y venga todo el rato. El motor ya sabe hacerlo (el cobarde).
+            </p></label
+          >
+          <label class="op"
+            ><input
+              type="radio"
+              name="maza"
+              id="maza-salto"
+              value="C. Salta adelante a pegar y vuelve a pie, con menos ritmo"
+            /><b>C. Salta adelante y vuelve a pie</b>
+            <p>Como B, pero la ida es un salto corto: más vistoso, igual de lento.</p></label
+          >
+          <label class="op"
+            ><input type="radio" name="maza" id="maza-prueba" value="Decido al ver la prueba" /><b
+              >Decido al ver la prueba</b
+            >
+            <p>Hago la prueba de las tres y eliges entonces.</p></label
+          >
+        </div>
+        <textarea id="nota-maza" placeholder="Nota (opcional)"></textarea>
       </div>
     </section>
 
@@ -638,85 +719,137 @@
 
     <section>
       <div class="wrap">
-        <h2>5. Cómo se consiguen</h2>
+        <h2>5. Cómo se consiguen y en qué taller</h2>
         <p class="lead">
-          Se fabrican en los talleres de hoy y salen en el botín y con el buhonero.
+          Se fabrican y salen también en el botín y con el buhonero. Cada clase, con sus armas de
+          serie desde el principio; la versión buena de cada una se aprende (premio o desmontando).
+          Precios y horas, como las de hoy del mismo nivel (se revisan con la auditoría del oro).
+          Hoy hay tres talleres: forja, sastrería y alquimia.
         </p>
         <div class="scroll">
           <table>
             <thead>
               <tr>
-                <th>Receta nueva</th>
-                <th>Taller</th>
-                <th>Material</th>
-                <th>Se sabe</th>
+                <th>Arma</th>
+                <th>A</th>
+                <th>B</th>
+                <th>C</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td>Puñal</td>
-                <td>Forja</td>
-                <td>hierro</td>
-                <td>de serie</td>
+                <td>Espada</td>
+                <td>forja</td>
+                <td>forja</td>
+                <td>forja</td>
+              </tr>
+              <tr>
+                <td>Hacha</td>
+                <td>forja</td>
+                <td>forja</td>
+                <td>forja</td>
+              </tr>
+              <tr>
+                <td>Puñal / cuchillo</td>
+                <td>forja</td>
+                <td>forja</td>
+                <td>forja</td>
               </tr>
               <tr>
                 <td>Maza</td>
-                <td>Forja</td>
-                <td>hierro</td>
-                <td>de serie</td>
+                <td>forja</td>
+                <td>forja</td>
+                <td>forja</td>
               </tr>
               <tr>
                 <td>Arco</td>
-                <td>Forja</td>
-                <td>madera y cuero</td>
-                <td>de serie</td>
+                <td>forja</td>
+                <td>sastrería (cuerda y cuero)</td>
+                <td>carpintería</td>
               </tr>
               <tr>
                 <td>Bastón</td>
-                <td>Alquimia</td>
-                <td>madera</td>
-                <td>de serie</td>
+                <td>alquimia</td>
+                <td>alquimia</td>
+                <td>carpintería</td>
               </tr>
               <tr>
                 <td>Báculo</td>
-                <td>Alquimia</td>
-                <td>madera y hierbas</td>
-                <td>de serie</td>
+                <td>alquimia</td>
+                <td>alquimia</td>
+                <td>carpintería</td>
               </tr>
               <tr>
-                <td>Versión buena de cada una</td>
-                <td>la misma</td>
-                <td>más, y cristal</td>
-                <td>se aprende (premio o desmontando)</td>
+                <td>Varita</td>
+                <td>alquimia</td>
+                <td>alquimia</td>
+                <td>alquimia</td>
               </tr>
             </tbody>
           </table>
         </div>
-        <p class="lead">
-          Así cada clase tiene su arma desde el principio. Precios y horas, como las de ahora del
-          mismo nivel (se revisan con la auditoría del oro).
-        </p>
         <div class="ops">
           <label class="op"
             ><input
               type="radio"
               name="consigue"
               id="consigue-talleres"
-              value="A. En los talleres de hoy (tabla)"
-            /><b>A. En los talleres de hoy</b><span class="rec">recomendada</span>
-            <p>La tabla. Sin obras nuevas.</p></label
+              value="A. Forja el metal y el arco; alquimia lo mágico"
+            /><b>A. Forja y alquimia</b><span class="rec">recomendada</span>
+            <p>
+              La forja hace todo lo de metal y el arco (madera y cuero); la alquimia, bastón, báculo
+              y varita. Sin obras nuevas; la forja queda como el taller de las armas.
+            </p></label
+          >
+          <label class="op"
+            ><input
+              type="radio"
+              name="consigue"
+              id="consigue-sastre"
+              value="B. Como A, pero el arco en la sastrería"
+            /><b>B. El arco, en la sastrería</b>
+            <p>
+              Cuerda y cuero: da a la sastrería un arma y reparte el trabajo entre los tres
+              talleres.
+            </p></label
           >
           <label class="op"
             ><input
               type="radio"
               name="consigue"
               id="consigue-sala"
-              value="B. Un taller nuevo para arcos y bastones (carpintería)"
-            /><b>B. Un taller nuevo</b>
+              value="C. Un taller nuevo (carpintería) para arco, bastón y báculo"
+            /><b>C. Un taller nuevo</b>
             <p>
-              Una carpintería para arcos, bastones y báculos. Más obra, arte y oro: sería otro
-              encargo.
+              Una carpintería para lo de madera. Más obra, arte y oro: sería otro encargo, aparte.
             </p></label
+          >
+        </div>
+        <h3>Pulir los talleres que hacen armas</h3>
+        <p class="lead">
+          Tu idea: que las salas que crean armas se vean más claras y bonitas. Propuesta: con la
+          parte de fabricación, primero repaso cómo se ven hoy forja, sastrería y alquimia (con
+          capturas, móvil y escritorio) y lo que cuesta entender, y te traigo maquetas para elegir
+          antes de tocar nada.
+        </p>
+        <div class="ops">
+          <label class="op"
+            ><input
+              type="radio"
+              name="talleres"
+              id="talleres-si"
+              value="Sí: repaso con capturas y maquetas, en la parte de fabricación"
+            /><b>Sí, en la parte de fabricación</b><span class="rec">recomendada</span>
+            <p>Repaso con capturas y maquetas para elegir; luego el PR.</p></label
+          >
+          <label class="op"
+            ><input
+              type="radio"
+              name="talleres"
+              id="talleres-antes"
+              value="Sí, y antes que el resto"
+            /><b>Sí, y antes que lo demás</b>
+            <p>Empiezo por ahí, antes del motor.</p></label
           >
         </div>
         <h3>Las varitas de hoy</h3>
@@ -988,7 +1121,8 @@
             <b>Orden, un PR cada uno:</b> (1) motor: el arma en la ficha, la línea, el «va con» y,
             si va, el piedra-papel-tijera, con cifras de antes y después; (2) interfaz y visor, con
             maqueta antes (el arma en la mano, el arcón y la ficha); (3) fabricación, botín y oro,
-            con la auditoría; (4) maestrías, cuando esté la sala del árbol.
+            con la auditoría, y los talleres más claros (maqueta antes); (4) maestrías, cuando esté
+            la sala del árbol.
           </li>
         </ul>
         <div class="ops">
@@ -1028,10 +1162,14 @@
         const P = [
           ['1. Catálogo', 'cat', 'nota-cat'],
           ['2. Qué decide el arma', 'decide', 'nota-decide'],
-          ['3. Quién lleva qué', 'quien', null],
+          ['3. Armas de otra clase', 'quien', null],
+          ['3. Guerrero con maza', 'guerrero-maza', null],
+          ['3. Pícaro con espada', 'picaro-espada', null],
           ['3b. Sin arma', 'sin', 'nota-quien'],
+          ['3c. Clérigo con maza', 'maza', 'nota-maza'],
           ['4. Dos manos', 'manos', 'nota-manos'],
-          ['5. Cómo se consiguen', 'consigue', null],
+          ['5. En qué taller', 'consigue', null],
+          ['5. Pulir los talleres', 'talleres', null],
           ['5b. Las varitas de hoy', 'hoy', 'nota-consigue'],
           ['6. Va con, cuánto', 'mejora', null],
           ['6b. La varita', 'varita', 'nota-mejora'],
@@ -1041,8 +1179,11 @@
           ['8b. Maestrías, cómo se ganan', 'gana', 'nota-maes'],
           ['9. Dibujos y orden', 'orden', 'nota-orden'],
         ];
-        const val = (n) =>
-          document.querySelector(`input[name="${n}"]:checked`)?.value ?? '(sin elegir)';
+        const val = (n) => {
+          const c = document.getElementById(n);
+          if (c?.type === 'checkbox') return c.checked ? 'sí' : 'no';
+          return document.querySelector(`input[name="${n}"]:checked`)?.value ?? '(sin elegir)';
+        };
         const texto = () => {
           const out = ['Armas: respuestas'];
           for (const [t, n, nota] of P) {
