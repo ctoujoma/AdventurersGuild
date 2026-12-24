@@ -1633,7 +1633,7 @@ function minionsOf(m: MarchNow): FoeArt[] {
 
 /** El enemigo de la pelea (el jefe, el guardián o la manada), sin sus esbirros. */
 function mainFoes(m: MarchNow): FoeArt[] {
-  if (m.rival?.guardian) return [expGuardianArt(m.rival.heading, m.rival.idx)];
+  if (m.rival?.guardian) return [expGuardianArt(m.rival.heading, m.rival.idx, m.rival.vuelta)];
   if (m.rival) {
     const { art, count, looks } = expFoeArt(m.rival.heading, m.rival.idx);
     const h = seedNum(`${m.seed}:${m.day ?? 0}:${m.hour}`);

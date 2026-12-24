@@ -148,6 +148,12 @@ guardianes:
   marismas: "the Reed Queen"
   marismas_2: "the Drowned King"
   ruinas: "the Ash Dragon"
+  jabali_ceniza: "the Ash Boar"
+  guardian_nieves: "the Snow Warden"
+  corona_blanca: "the Dragon of the White Crown"
+  ahogado_colosal: "the Colossal Drowned"
+  reina_cripta: "the Crypt Queen"
+  viejo_golem: "the Old Golem"
 pelea:
   nombre: "{enemigos, mayus}"
   donde: "In {rumbo, select, bosque {the forest} sierra {the mountains} marismas {the marshes} other {the ruins}}, {dias, plural, =0 {less than a day} one {one day} other {# days}} from home"
@@ -400,6 +406,22 @@ sucesos:
     titulo: "the guardian of this heading"
     texto: "{rumbo, select, bosque {The ground shakes: Old Tusk, the huge wolf that guards the deepest forest, blocks their way.} sierra {The snow creaks: the White Serpent, asleep in the drifts, uncoils before them.} marismas {The reeds part: the Reed Queen rises from the black water and blocks their way.} other {A cloud of ash rises: the Ash Dragon wakes among the broken columns.}}"
     texto_2: "{rumbo, select, bosque {Branches snap and the ground rumbles: the Old Boar, bigger than a cart and with scarred tusks, comes out of the thicket.} marismas {The black water boils and a bell tolls beneath the reeds: the Drowned King rises with his anchor and his crown, and two drowned men crawl out of the mud beside him.} other {Something even bigger blocks their way.}}"
+    # Each guardian's arrival, by its key (`data/rivales.ts`); `vuelve`, one coming back bigger,
+    # after the 3rd. (`texto` and `texto_2`, for older logs.)
+    llega:
+      bosque_2: "Branches snap and the ground rumbles: the Old Boar, bigger than a cart and with scarred tusks, comes out of the thicket."
+      bosque: "The ground shakes: Old Tusk, the huge wolf that guards the deepest forest, blocks their way."
+      jabali_ceniza: "Something burns among the trees: the Ash Boar comes out of the smoke, embers on its back."
+      sierra: "The snow creaks: the White Serpent, asleep in the drifts, uncoils before them."
+      guardian_nieves: "A shadow blots out the sun: the Snow Warden, a giant taller than a pine, comes down from the peaks."
+      corona_blanca: "A roar splits the blizzard: the Dragon of the White Crown lands before them."
+      ahogado_colosal: "The mud swells and rises: the Colossal Drowned climbs out of the bog, covered in leeches."
+      marismas_2: "The black water boils and a bell tolls beneath the reeds: the Drowned King rises with his anchor and his crown, and two drowned men crawl out of the mud beside him."
+      marismas: "The reeds part: the Reed Queen rises from the black water and blocks their way."
+      ruinas: "A cloud of ash rises: the Ash Dragon wakes among the broken columns."
+      reina_cripta: "A slab grinds open: the Crypt Queen climbs out of her tomb, with her skeletons."
+      viejo_golem: "The stones of a wall come together and stand up: the Old Golem, bigger than a tower, blocks their way."
+    vuelve: "{que, mayus} is back, bigger than before and with more of its own!"
     pelear:
       nombre: "Fight it live"
       bien: "{heroe} shouts and they charge at the guardian."

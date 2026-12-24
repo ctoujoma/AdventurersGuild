@@ -33,7 +33,13 @@ import { FOE_NAMES, type FoeKind } from '../src/data/journey';
 import { HEADING_FOES } from '../src/core/expedition';
 import { t, tl, tx } from '../src/textos';
 import type { Heading } from '../src/core/model';
-import { MINIONS_FROM, expRival, type MinionKind, type Rival } from '../src/data/rivales';
+import {
+  MINIONS_FROM,
+  expRival,
+  guardiansOf,
+  type MinionKind,
+  type Rival,
+} from '../src/data/rivales';
 
 // Con `artefacto` detrás, sin la cabecera del documento (la pone quien lo publica).
 const [out, bare] = process.argv.slice(2);
@@ -414,34 +420,6 @@ const MORE: Record<string, string[]> = {
   ],
 };
 
-/**
- * Otros guardianes de un rumbo (los que no da `expGuardianArt(h)`): el Viejo Jabalí, segundo
- * guardián del bosque, y el Rey Ahogado, de las marismas (`expGuardianArt(rumbo, 1)`).
- */
-const MORE_GUARDIANS: Partial<
-  Record<Heading, { name: string; art: () => FoeArt; where: string[] }[]>
-> = {
-  bosque: [
-    {
-      name: 'El Viejo Jabalí',
-      art: () => expGuardianArt('bosque', 1),
-      where: [
-        'Expediciones: segundo guardián del bosque (el jabalí de ceniza con los tonos del jabalí del bosque)',
-      ],
-    },
-  ],
-  marismas: [
-    {
-      name: 'El Rey Ahogado',
-      art: () => expGuardianArt('marismas', 1),
-      where: [
-        'Expediciones: segundo guardián de las marismas',
-        'Encargos: jefe de la historia «El Rey Ahogado»',
-      ],
-    },
-  ],
-};
-
 /** Cómo se llama cada esbirro en el glosario (`data/rivales.ts`). */
 const MINION_NAME: Record<MinionKind, string> = {
   lobo: 'lobos del bosque',
@@ -478,34 +456,20 @@ const exp: { heading: string; foes: Entry[] }[] = HEADINGS.map((h) => {
       anims: foeAnims(art),
     };
   });
-  const g = expGuardianArt(h);
-  const gName = t(`expediciones.guardianes.${h}`).replace(/^./, (c) => c.toUpperCase());
-  // Las guardianas sin hoja todavía (de momento salen con el lobo enorme): en el bosque, el lobo
-  // enorme es su guardián de verdad (el Viejo Colmillo).
-  if (g === expFoeArt('bosque', 3).art && h !== 'bosque')
+  // Sus tres guardianes, en el orden en que salen (usuario, 24 de diciembre).
+  const PUESTO = ['primer', 'segundo', 'tercer'];
+  guardiansOf(h).forEach((gd, n) => {
+    const g = expGuardianArt(h, n);
     foes.push({
-      name: gName,
-      calco: false,
-      where: [`Expediciones: guardián de ${rumbo(h)} (sin hoja: de momento sale el lobo enorme)`],
-      anims: foeAnims(g),
-    });
-  if (g !== expFoeArt('bosque', 3).art)
-    foes.push({
-      name: t(`expediciones.guardianes.${h}`).replace(/^./, (c) => c.toUpperCase()),
+      name: t(`expediciones.guardianes.${gd.key}`).replace(/^./, (c) => c.toUpperCase()),
       calco: g.what in CALCOS,
       where: [
-        `Expediciones: guardián de ${rumbo(h)} (raro, espera a la vista)`,
-        ...minionLine(expRival(h, 0, 0)),
+        `Expediciones: ${PUESTO[n]} guardián de ${rumbo(h)} (raro, espera a la vista)${gd.crece ? `; el mismo dibujo, ×${gd.crece} de grande` : ''}`,
+        ...minionLine(expRival(h, 0, n)),
       ],
       anims: foeAnims(g),
     });
-  for (const x of MORE_GUARDIANS[h] ?? [])
-    foes.push({
-      name: x.name,
-      calco: true,
-      where: [...x.where, ...minionLine(expRival(h, 0, 1))],
-      anims: foeAnims(x.art()),
-    });
+  });
   return { heading: rumbo(h), foes };
 });
 

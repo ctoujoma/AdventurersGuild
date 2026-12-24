@@ -712,9 +712,18 @@ la vuelta cada 4 días está por hacer y seguirá también después del 3.º.
 - Pasado el 3.º, si siguen, cada 4 días vuelve uno de los tres, más grande y con un esbirro más
   cada vez (interpretación: las vueltas empiezan tras el 3.º, para no pisarse con él).
 - Fondo: lo más salvaje hacia el día 16; encargo de arte: un paso más allá desde el día 12–14.
-- **Ojo al hacerlo:** el bestiario y los textos van por criatura (`guardian:bosque` es el Viejo
-  Colmillo aunque pase a 2.º), para no romper partidas guardadas; las repeticiones de peleas viejas
-  de guardianes pueden salir con el dibujo del nuevo orden (solo el bosque cambia de orden).
+- **Hecho (24 dic):** `GUARDIANS` con tres por rumbo y su clave por criatura (`data/rivales.ts`;
+  `guardian:<clave>` en el bestiario, las de antes siguen), `EXP_GUARDIANS` con su ventana y su
+  `mult` (1,6 · 1,375 · 1,1), `nextGuardian` (repartido por la ventana, seguro al final) y las
+  vueltas (`EXP_GUARDIAN_VUELTA` 4 días, +10 % de fuerza y un esbirro más por vuelta, hasta 4;
+  ×1,15 de grande en el visor). Los crecidos, con `art/crecido.ts` (vecino más cercano): Viejo
+  Colmillo ×1,25, Guardián de las Nieves ×1,4, Ahogado Colosal ×1,2, Viejo Gólem ×1,4. Textos de
+  llegada de cada uno (`sucesos.guardian.llega.<clave>`, borrador para que el usuario los mire) y
+  `vuelve`. Fondo: `wildAt` hasta el día 16; el paso más allá, en `plan-arte.md`.
+- Medido (`npm run combate -- --motor 2 --tabla expedicion-guardianes`, media de los tríos, con
+  equipo): el 2.º el día 9 a nivel 10, 24–46 % (antes, el día 6: 22–55 %); el 3.º los días 15–17 a
+  nivel 15, 17–50 %. El 1.º el día 4–6 a nivel 10, 54–96 %.
+- Pendiente de ver con el usuario: el tamaño de los crecidos (capturas) y los textos de llegada.
 
 Cabos sueltos de R1–R2:
 
