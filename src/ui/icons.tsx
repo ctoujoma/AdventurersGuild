@@ -338,6 +338,18 @@ const ICONS = {
     '..kwkk..',
     '..kkkk..',
   ],
+  lapiz: [
+    '.......kk.',
+    '......kCRk',
+    '.....kmRRk',
+    '....kGmmk.',
+    '...kGggk..',
+    '..kGggk...',
+    '.knggk....',
+    '.knnk.....',
+    'kkkk......',
+    'kk........',
+  ],
   historia: [
     '.kkkkkk.',
     'knnnnnnk',

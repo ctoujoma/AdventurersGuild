@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { Room } from '../../core/model';
 import { deepReach, knock, stepSwing, swingReach, wallStop, type Swing } from './balanceo';
 import { furnish } from './furniture';
+import { P } from '../../art/palette';
+import { rgba } from '../../art/pixel';
+import { TURNS, snuffable } from './salas/kit';
 
 const make = (o: Partial<Swing> = {}): Swing => ({
   kind: 'lampara',
@@ -99,5 +102,45 @@ describe('lo que se mueve al tocarlo', () => {
     expect(kinds.filter((k) => k === 'lampara')).toHaveLength(2);
     const groups = furnish(room(2), 236, look).filter((t) => t.swing?.group);
     expect(groups).toHaveLength(2);
+  });
+});
+
+describe('lo que cambia de dibujo al tocarlo', () => {
+  const look = {
+    crest: { field: '#a22633', dark: '#3e2731', symbol: 'jarra' },
+    decor: [],
+    gear: [],
+    trophies: [],
+    vault: 1,
+    mats: { fill: {}, pile: {} },
+  } as unknown as Parameters<typeof furnish>[2];
+  const things = (type: string, level: number) =>
+    furnish({ id: 's', type, col: 0, floor: 0, w: 3, h: 1, level, spent: 0 } as Room, 360, look);
+
+  it('las velas de las mesas se apagan: mismo mueble, sin la llama', () => {
+    const lit = things('salon', 2).map(snuffable);
+    const candles = lit.filter((t) => t.touch?.react === 'vela');
+    expect(candles.length).toBeGreaterThan(1);
+    for (const t of candles) {
+      const [off] = t.frames!;
+      expect([off!.w, off!.h]).toEqual([t.img.w, t.img.h]);
+      const flames = (b: typeof off) =>
+        Array.from(b!.data).filter((c) => c === rgba(P.lemon)).length;
+      expect(flames(off)).toBeLessThan(flames(t.img));
+    }
+  });
+
+  it('el oro del tesoro no es una vela', () => {
+    const gold = things('tesoro', 2).map(snuffable);
+    for (const t of gold) if (t.mound) expect(t.touch).toBeUndefined();
+  });
+
+  it('las bolas del mundo traen todas sus posturas, cada una distinta', () => {
+    const globes = things('mapas', 2).filter((t) => t.touch?.react === 'globo');
+    expect(globes.length).toBe(2);
+    for (const t of globes) {
+      const all = [t.img, ...t.frames!].map((b) => Array.from(b.data).join());
+      expect(new Set(all).size).toBe(TURNS);
+    }
   });
 });

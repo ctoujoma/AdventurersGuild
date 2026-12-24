@@ -40,6 +40,8 @@ export const AVISOS: readonly Aviso[] = [
   { id: 'toques' },
   // Los tres guardianes de cada rumbo: solo a quien ya ha ido de expedición.
   { id: 'guardianes', when: expeditionsKnown },
+  // Lo que hace algo al tocarlo: la diana, las velas, los calderos, las bolas del mundo.
+  { id: 'trastos' },
 ];
 
 /** Si la partida ya ha ido (o está) de expedición. */

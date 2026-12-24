@@ -22,6 +22,7 @@ export type Sfx =
   | 'lute'
   | 'splash'
   | 'hojas'
+  | 'burbujas'
   | 'creak'
   | 'chain'
   | 'squeak'
@@ -469,6 +470,13 @@ class AudioEngine {
         break;
       case 'splash':
         this.splash(t, 0.14 * v);
+        break;
+      case 'burbujas':
+        // Borboteo: glups cortos que suben de tono.
+        for (let i = 0; i < 6; i++) {
+          const f = 220 + Math.random() * 260;
+          this.tone('sine', f, f * 2.1, t + i * 0.09 + Math.random() * 0.04, 0.08, 0.06 * v);
+        }
         break;
       case 'hojas':
         // Hojarasca: tres roces cortos y agudos.

@@ -37,6 +37,10 @@ import guardConocidos from '../assets/novedades/guardianes-conocidos.jpg';
 import guardTercero from '../assets/novedades/guardianes-tercero.jpg';
 import guardVuelven from '../assets/novedades/guardianes-vuelven.jpg';
 import guardSalvaje from '../assets/novedades/guardianes-salvaje.jpg';
+import trastosDiana from '../assets/novedades/trastos-diana.jpg';
+import trastosVela from '../assets/novedades/trastos-vela.jpg';
+import trastosCaldero from '../assets/novedades/trastos-caldero.jpg';
+import trastosGlobo from '../assets/novedades/trastos-globo.jpg';
 
 export interface NewsSlide {
   card: GuideCard;
@@ -130,6 +134,14 @@ export const NEWS_DECKS: Record<string, NewsDeck> = {
       own(guardTercero, 'tercero'),
       own(guardVuelven, 'vuelven'),
       own(guardSalvaje, 'salvaje'),
+    ],
+  },
+  trastos: {
+    slides: [
+      own(trastosDiana, 'diana'),
+      own(trastosVela, 'vela'),
+      own(trastosCaldero, 'caldero'),
+      own(trastosGlobo, 'globo'),
     ],
   },
 };

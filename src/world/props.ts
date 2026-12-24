@@ -412,6 +412,17 @@ export function lute(): PixelBuffer {
   });
 }
 
+/** Un dardo clavado: la punta, en su esquina de abajo a la izquierda. */
+export function dart(): PixelBuffer {
+  const b = new PixelBuffer(5, 5);
+  b.set(0, 4, P.black);
+  b.set(1, 3, P.white);
+  b.set(2, 2, P.white);
+  b.rect(3, 0, 2, 2, P.leaf);
+  b.set(4, 0, P.lime);
+  return b;
+}
+
 export function dartboard(): PixelBuffer {
   return piece(13, 13, (b) => {
     b.ellipse(6.5, 6.5, 6.5, 6.5, P.black);

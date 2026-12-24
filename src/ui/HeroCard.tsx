@@ -591,7 +591,10 @@ export function HeroCard({
                 aria-label={t('ficha.herocard.cambiar_el_nombre_de', { nombre: h.name })}
                 onClick={() => setNaming(true)}
               >
-                {h.name}
+                <span class="rename-name">{h.name}</span>
+                <span class="rename-pen">
+                  <Icon name="lapiz" size={20} />
+                </span>
               </button>
             ) : (
               h.name

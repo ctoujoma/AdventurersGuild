@@ -159,3 +159,17 @@ guardianes:
   salvaje:
     titulo: "Más camino antes de lo salvaje"
     texto: "El paisaje se vuelve salvaje más despacio: no llega a lo más hondo hasta el día 16."
+trastos:
+  nombre: "Más cosas que tocar"
+  diana:
+    titulo: "Tira unos dardos"
+    texto: "Toca la diana del salón y clava hasta tres. Se clavan cerca de donde apuntas: a ver si das en el centro."
+  vela:
+    titulo: "Apaga una vela"
+    texto: "Las velas de las mesas se apagan al tocarlas, con su luz, y con otro toque se encienden."
+  caldero:
+    titulo: "Aviva el caldero"
+    texto: "Los calderos borbotean, la olla echa vapor y los barriles de la bodega gotean. Prueba también con los fuegos y el pozo del patio."
+  globo:
+    titulo: "Da la vuelta al mundo"
+    texto: "Las bolas del mundo giran hacia donde las empujas. Cuantos más toques, más deprisa."
