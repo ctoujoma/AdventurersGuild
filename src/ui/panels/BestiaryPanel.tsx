@@ -1,7 +1,8 @@
-import { useState } from 'preact/hooks';
-import { bossStill } from '../../art/bossCalco';
+import { useEffect, useState } from 'preact/hooks';
+import { bossArtFor, bossStill } from '../../art/bossCalco';
 import { bandit, type FoeArt } from '../../art/foes';
 import { expFoeArt, expGuardianArt } from '../../art/expFoes';
+import { breathe } from '../../art/heroes/hero';
 import type { PixelBuffer } from '../../art/pixel';
 import { HEADINGS } from '../../core/expedition';
 import type { GameState, Heading } from '../../core/model';
@@ -26,12 +27,17 @@ interface Entry {
   name: Txt;
   hint: Txt;
   art: () => PixelBuffer;
+  /** En guardia, respirando (para la ficha). */
+  idle: () => readonly PixelBuffer[];
 }
 
 type Section = { id: string; entries: Entry[] };
 
 /** El primer fotograma en guardia (los calcados respiran: el primero de su bucle). */
 const still = (a: FoeArt) => a.seq?.idle?.[0] ?? a.poses.idle;
+
+/** En guardia, su bucle; sin él (las bandas, con cuerpo de héroe), respira como los héroes. */
+const breath = (a: FoeArt) => a.seq?.idle ?? [a.poses.idle, breathe(a.poses.idle)];
 
 /** Todo lo que se puede vencer, por secciones (los jefes, cada rumbo y las bandas). */
 function sections(): Section[] {
@@ -46,6 +52,7 @@ function sections(): Section[] {
         lugar: step ? placeMsg(step.place) : '',
       }),
       art: () => bossStill(k),
+      idle: () => bossArtFor(k).seq?.ready ?? [bossStill(k)],
     };
   });
   const rumbo = (h: Heading) => msg(`expediciones.rumbos.${h}.nombre`);
@@ -57,6 +64,7 @@ function sections(): Section[] {
         name: msg(`expediciones.enemigos.${h}.${i}`),
         hint: msg('bestiario.pista.exp', { rumbo: rumbo(h) }),
         art: () => still(expFoeArt(h, i).art),
+        idle: () => breath(expFoeArt(h, i).art),
       }),
     );
     // Sus tres guardianes, en el orden en que salen (la clave, por criatura).
@@ -65,6 +73,7 @@ function sections(): Section[] {
       name: msg(`expediciones.guardianes.${g.key}`),
       hint: msg('bestiario.pista.guardian', { rumbo: rumbo(h) }),
       art: () => still(expGuardianArt(h, i)),
+      idle: () => breath(expGuardianArt(h, i)),
     }));
     return { id: h, entries: [...foes, ...guardians] };
   });
@@ -73,6 +82,7 @@ function sections(): Section[] {
     name: msg(`asaltos.bandas.${i}.nombre`),
     hint: msg('bestiario.pista.banda'),
     art: () => still(bandit(new Rng(`bestiario-banda-${i}`))),
+    idle: () => breath(bandit(new Rng(`bestiario-banda-${i}`))),
   }));
   return [{ id: 'jefes', entries: bosses }, ...byHeading, { id: 'bandas', entries: bands }];
 }
@@ -112,7 +122,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
  * El bestiario (usuario, 27 de noviembre), como un cuaderno de cazador: cada enemigo vencido con su
  * dibujo y las veces; lo que aún no, en sombra con una pista. Al tocar uno, su ficha arriba.
  */
-export function BestiaryPanel({ game }: { game: GameState }) {
+export function BestiaryPanel({ game, calm }: { game: GameState; calm: boolean }) {
   const beta = isBeta();
   // Los conocidos: los vencidos y, con Beta, los que han ganado al gremio.
   const seen: Record<string, Visto> = Object.fromEntries(
@@ -130,7 +140,9 @@ export function BestiaryPanel({ game }: { game: GameState }) {
   return (
     <div class="bestiary">
       <p class="row-sub">{t('bestiario.intro', { n: got, total })}</p>
-      {chosen && <Card entry={chosen} seen={seen[chosen.key]} beta={beta} />}
+      {chosen && (
+        <Card key={chosen.key} entry={chosen} seen={seen[chosen.key]} beta={beta} calm={calm} />
+      )}
       {all.map((sec) => (
         <section key={sec.id}>
           <h3 class="sec-title">{t(`bestiario.seccion.${sec.id}`)}</h3>
@@ -175,24 +187,40 @@ export function BestiaryPanel({ game }: { game: GameState }) {
   );
 }
 
+/** El fotograma de ahora de uno en guardia (con solo dos, más pausado); en sombra o en calma, ninguno. */
+function useBreath(entry: Entry, on: boolean): PixelBuffer | undefined {
+  const [frames] = useState(() => (on ? entry.idle() : []));
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    if (!on || frames.length < 2) return;
+    const id = setInterval(() => setI((n) => n + 1), frames.length > 2 ? 200 : 500);
+    return () => clearInterval(id);
+  }, [on, frames]);
+  return on ? frames[i % frames.length] : undefined;
+}
+
 /** La ficha de uno: grande, con su nombre y cuántas veces (o, si no, la pista). */
 function Card({
   entry,
   seen,
   beta,
+  calm,
 }: {
   entry: Entry;
   seen?: Visto;
   /** Con Beta: su tipo, a quién ataca y lo que sabe hacer (en sombra hasta conocerle). */
   beta: boolean;
+  /** «Menos movimiento»: quieto. */
+  calm: boolean;
 }) {
   const b = artOf(entry);
+  const now = useBreath(entry, !!seen && !calm) ?? b;
   const presa = presaDe(entry.key);
   const moves = beta ? movesOfEntry(entry.key) : [];
   return (
     <article class={`bestiary-card ${seen ? '' : 'is-unknown'}`}>
       <span class="bestiary-art is-big">
-        <BufferImage buf={b} scale={Math.min(3, 150 / b.w, 110 / b.h)} />
+        <BufferImage buf={now} scale={Math.min(3, 150 / b.w, 110 / b.h)} />
       </span>
       <div>
         <b>{seen ? cap(tx(entry.name)) : t('bestiario.desconocido')}</b>

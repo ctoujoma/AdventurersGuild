@@ -939,7 +939,8 @@ De esto depende que la Trampa del explorador tenga a quién parar. Cuando estén
 entrada en el bestiario. Orden y encargo, por decidir con el usuario.
 
 **Bestiario (24 dic):** con Beta, el tipo de cada enemigo y el que le gana, a quién ataca, y también los
-que han ganado al gremio (`beatenBy`, `lost`), con «Sin vencer». Arreglado de paso: faltaban el trol, el
+que han ganado al gremio (`beatenBy`, `lost`), con «Sin vencer». En la ficha, el enemigo respira (su
+bucle de reposo; quieto con «menos movimiento»). Arreglado de paso: faltaban el trol, el
 ahogado gigante y el trol del pantano, y la ficha de los guardianes se buscaba por el rumbo
 (`ui/bestiario.ts`, ahora por su clave). Los enemigos de los encargos no cuentan en el bestiario.
 
