@@ -6,7 +6,7 @@
  * ella. Todo se aplica sobre el estado ya copiado al terminar el día.
  */
 import { chapas, duelos, trasPelea } from './gestas';
-import { bandKey, defeated } from './bestiary';
+import { bandKey, beatenBy, defeated } from './bestiary';
 import { healthOf, hpOf, setHp, woundChip } from './health';
 import { DOG_TIPOFF } from '../data/custom';
 import {
@@ -154,8 +154,8 @@ function resolveRaid(s: GameState, rng: Rng, events: DawnEvent[]): Report {
   const grade = gradeOf(fight);
   const won = grade === 'repelido';
   const sacked = grade === 'saqueo';
-  const key = won ? bandKey(raid.band) : null;
-  if (key) defeated(s, key);
+  const key = bandKey(raid.band);
+  if (key) (won ? defeated : beatenBy)(s, key);
   const hurt = s.heroes.filter((h) => fallen.has(h.id));
   const steps = raidLog(fight.plan);
   const guards = s.heroes.filter((h) => fight.plan.start[h.id] === fight.plan.route[0] && h.guard);

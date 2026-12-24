@@ -12102,6 +12102,32 @@ div.item-count {
   color: var(--text-light);
   font-size: var(--t-s);
 }
+.bestiary-count.is-lost {
+  background: var(--red, #a22633);
+}
+.bestiary-tipos {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  background: var(--ink);
+}
+.bestiary-tipo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--t-s);
+}
+.bestiary-tipo .tipo-ic {
+  padding: 2px;
+  background: var(--ink);
+}
+.bestiary-card .bestiary-lost {
+  color: #ff7a80;
+}
 .bestiary-card {
   display: flex;
   gap: 12px;

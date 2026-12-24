@@ -8,14 +8,15 @@ import type { GameState, Heading } from '../../core/model';
 import { Rng } from '../../core/rng';
 import { BOSSES, type BossKind } from '../../data/bosses';
 import { HISTORIAS } from '../../data/chains';
-import { guardiansOf } from '../../data/rivales';
+import { expFoes, guardiansOf } from '../../data/rivales';
 import { placeMsg } from '../../data/places';
 import { isBeta } from '../../core/motor/beta';
 import { MOVES, intentName, type MoveId } from '../../core/movimientos';
-import { FOES, movesByPhase } from '../../data/enemigos';
-import { expRival } from '../../data/rivales';
+import { movesByPhase } from '../../data/enemigos';
 import { FAMILY_HEX, intentIcon } from '../../art/intenciones';
 import { BufferImage } from '../BufferImage';
+import { fichasDe, presaDe, tiposDe } from '../bestiario';
+import { TipoIcon, tipoNombre } from '../armaVista';
 import { PixIcon } from '../PixIcon';
 import { msg, t, tl, tx, type Txt } from '../../textos';
 
@@ -31,8 +32,6 @@ type Section = { id: string; entries: Entry[] };
 
 /** El primer fotograma en guardia (los calcados respiran: el primero de su bucle). */
 const still = (a: FoeArt) => a.seq?.idle?.[0] ?? a.poses.idle;
-
-const FOES_PER_HEADING = 4;
 
 /** Todo lo que se puede vencer, por secciones (los jefes, cada rumbo y las bandas). */
 function sections(): Section[] {
@@ -51,12 +50,15 @@ function sections(): Section[] {
   });
   const rumbo = (h: Heading) => msg(`expediciones.rumbos.${h}.nombre`);
   const byHeading = HEADINGS.map((h): Section => {
-    const foes = Array.from({ length: FOES_PER_HEADING }, (_, i): Entry => ({
-      key: `exp:${h}:${i}`,
-      name: msg(`expediciones.enemigos.${h}.${i}`),
-      hint: msg('bestiario.pista.exp', { rumbo: rumbo(h) }),
-      art: () => still(expFoeArt(h, i).art),
-    }));
+    const foes = Array.from(
+      { length: expFoes(h, false).length + expFoes(h, true).length },
+      (_, i): Entry => ({
+        key: `exp:${h}:${i}`,
+        name: msg(`expediciones.enemigos.${h}.${i}`),
+        hint: msg('bestiario.pista.exp', { rumbo: rumbo(h) }),
+        art: () => still(expFoeArt(h, i).art),
+      }),
+    );
     // Sus tres guardianes, en el orden en que salen (la clave, por criatura).
     const guardians = guardiansOf(h).map((g, i): Entry => ({
       key: `guardian:${g.key}`,
@@ -75,23 +77,10 @@ function sections(): Section[] {
   return [{ id: 'jefes', entries: bosses }, ...byHeading, { id: 'bandas', entries: bands }];
 }
 
-/** Las fichas de pelea de una entrada (`data/enemigos.ts`; la banda, sus cuatro tipos). */
-function foesOf(key: string): string[] {
-  const [kind, a, b] = key.split(':');
-  if (kind === 'jefe') return a && a in FOES ? [a] : [];
-  if (kind === 'exp') return [expRival(a as Heading, Number(b)).foe];
-  if (kind === 'guardian') {
-    const second = a!.endsWith('_2');
-    return [expRival(a!.replace(/_2$/, '') as Heading, 0, second ? 1 : 0).foe];
-  }
-  if (kind === 'banda') return ['maton', 'arquero', 'ganzua', 'cabecilla'];
-  return [];
-}
-
 /** Lo que sabe hacer (las intenciones de todas sus fases, sin repetir), con su nombre propio. */
 function movesOfEntry(key: string): { foe: string; move: MoveId; name?: string }[] {
   const out: { foe: string; move: MoveId; name?: string }[] = [];
-  for (const foe of foesOf(key))
+  for (const foe of fichasDe(key))
     for (const phase of movesByPhase(foe))
       for (const m of phase)
         if (
@@ -101,6 +90,9 @@ function movesOfEntry(key: string): { foe: string; move: MoveId; name?: string }
           out.push({ foe, move: m.id, ...(m.name ? { name: m.name } : {}) });
   return out;
 }
+
+/** Lo apuntado de uno conocido. */
+type Visto = NonNullable<GameState['bestiary']>[string];
 
 /** Cada dibujo, una vez (son caros de hacer). */
 const drawn = new Map<string, PixelBuffer>();
@@ -121,17 +113,20 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
  * dibujo y las veces; lo que aún no, en sombra con una pista. Al tocar uno, su ficha arriba.
  */
 export function BestiaryPanel({ game }: { game: GameState }) {
-  const seen = game.bestiary ?? {};
+  const beta = isBeta();
+  // Los conocidos: los vencidos y, con Beta, los que han ganado al gremio.
+  const seen: Record<string, Visto> = Object.fromEntries(
+    Object.entries(game.bestiary ?? {}).filter(([, x]) => x.n > 0 || (beta && !!x.lost)),
+  );
   // El Archivero es de la historia del cronista: sin Beta no se enseña (salvo si ya se ha vencido).
   const all = sections().map((x) => ({
     ...x,
     entries: x.entries.filter((e) => e.key !== 'jefe:archivero' || isBeta() || seen[e.key]),
   }));
   const total = all.reduce((a, s) => a + s.entries.length, 0);
-  const got = all.reduce((a, s) => a + s.entries.filter((e) => seen[e.key]).length, 0);
+  const got = all.reduce((a, s) => a + s.entries.filter((e) => seen[e.key]?.n).length, 0);
   const [pick, setPick] = useState<string | null>(null);
   const chosen = all.flatMap((s) => s.entries).find((e) => e.key === pick);
-  const beta = isBeta();
   return (
     <div class="bestiary">
       <p class="row-sub">{t('bestiario.intro', { n: got, total })}</p>
@@ -157,7 +152,19 @@ export function BestiaryPanel({ game }: { game: GameState }) {
                   <span class="bestiary-name">
                     {s ? cap(tx(e.name)) : t('bestiario.desconocido')}
                   </span>
-                  {s && <span class="bestiary-count">{t('bestiario.veces', { n: s.n })}</span>}
+                  {beta && s && (
+                    <span class="bestiary-tipos">
+                      {tiposDe(e.key).map((x) => (
+                        <TipoIcon key={x.tipo} tipo={x.tipo} size={12} />
+                      ))}
+                    </span>
+                  )}
+                  {s && s.n > 0 && (
+                    <span class="bestiary-count">{t('bestiario.veces', { n: s.n })}</span>
+                  )}
+                  {s && !s.n && (
+                    <span class="bestiary-count is-lost">{t('bestiario.sin_vencer')}</span>
+                  )}
                 </button>
               );
             })}
@@ -175,11 +182,12 @@ function Card({
   beta,
 }: {
   entry: Entry;
-  seen?: { n: number; day: number };
-  /** Con Beta: lo que sabe hacer (en sombra hasta vencerle). */
+  seen?: Visto;
+  /** Con Beta: su tipo, a quién ataca y lo que sabe hacer (en sombra hasta conocerle). */
   beta: boolean;
 }) {
   const b = artOf(entry);
+  const presa = presaDe(entry.key);
   const moves = beta ? movesOfEntry(entry.key) : [];
   return (
     <article class={`bestiary-card ${seen ? '' : 'is-unknown'}`}>
@@ -188,12 +196,25 @@ function Card({
       </span>
       <div>
         <b>{seen ? cap(tx(entry.name)) : t('bestiario.desconocido')}</b>
-        {seen && (
+        {!!seen?.n && (
           <span class="row-sub">{t('bestiario.vencido', { n: seen.n, dia: seen.day })}</span>
         )}
+        {beta && !!seen?.lost && (
+          <span class="row-sub bestiary-lost">{t('bestiario.te_gano', { n: seen.lost })}</span>
+        )}
         <span class="row-sub">{tx(entry.hint)}</span>
+        {beta &&
+          seen &&
+          tiposDe(entry.key).map((x) => (
+            <span key={x.tipo} class="bestiary-tipo">
+              <TipoIcon tipo={x.tipo} size={16} /> {tipoNombre(x.tipo)}
+              <small>{t('bestiario.llevar')}</small>
+              <TipoIcon tipo={x.gana} size={16} /> <b>{tipoNombre(x.gana)}</b>
+            </span>
+          ))}
+        {beta && seen && presa && <span class="row-sub">{t(`bestiario.presa.${presa}`)}</span>}
         {moves.length > 0 && (
-          // T3.3: lo que sabe hacer, con el color del botón que lo para; en sombra hasta vencerle.
+          // T3.3: lo que sabe hacer, con el color del botón que lo para; en sombra hasta conocerle.
           <span class="bestiary-moves">
             <small>{t('bestiario.sabe')}</small>
             {moves.map((m) => {

@@ -127,6 +127,10 @@ const GANA: Readonly<Record<TipoArma, TipoArma>> = {
 /** Lo que multiplica el golpe normal a favor y en contra (por revisar al medir el equilibrio). */
 export const VENTAJA = { favor: 1.2, contra: 0.9 } as const;
 
+/** El tipo que gana a ese. */
+export const ganaA = (x: TipoArma): TipoArma =>
+  (Object.keys(GANA) as TipoArma[]).find((k) => GANA[k] === x)!;
+
 export function ventaja(de: TipoArma | undefined, a: TipoArma | undefined): number {
   if (!de || !a) return 1;
   return GANA[de] === a ? VENTAJA.favor : GANA[a] === de ? VENTAJA.contra : 1;
