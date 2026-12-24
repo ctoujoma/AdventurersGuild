@@ -685,12 +685,12 @@ export class Gente {
     const lunge = (p: number) => (p > 0.3 && p < 0.58 ? 3 : 0);
     const heroActs = sc.heroes.map(actOf);
     // Los enemigos (los caídos, debajo).
-    for (const j of order) {
+    const pintaEnemigo = (j: number): void => {
       const f = foes[j]!;
       const tr = sc.foes[j];
-      if (!tr) continue;
+      if (!tr) return;
       // Uno nuevo que invocan: no está hasta que sale del suelo.
-      if (tr.bornAt !== undefined && ct < tr.bornAt) continue;
+      if (tr.bornAt !== undefined && ct < tr.bornAt) return;
       const suelo = e.feet + yOf(j);
       const down = isDown(j);
       // En el aire, si salta (T4.4): los pies, sobre su sombra.
@@ -711,7 +711,7 @@ export class Gente {
           : tinted(foeFrame(f, 'down', Math.max(0, 1 - (u * RISE - 0.3) / 0.9), t), l, lk);
         if (nuevo) asoma(b, img, foeXs[j]!, feet, f.foot, img.h - 1, dir > 0, (u * RISE - 0.3) / 1);
         else put(b, img, foeXs[j]!, feet + (u < 0.3 ? 1 : 0), f.foot, img.h - 1, dir > 0);
-        continue;
+        return;
       }
       // La entrada: el jefe ruge cuando llega el grupo (sin pose nueva: con la de carga).
       const roar = vivo?.jefe && j === 0 && ct >= -1.5 && ct < 0 ? ct + 1.5 : -1;
@@ -932,11 +932,11 @@ export class Gente {
             color: hit.crit ? '#fee761' : hit.vent ? VENT_HEX[hit.vent] : '#ffffff',
           });
         });
-    }
+    };
     // El grupo, de atrás adelante.
     // (Los de más al fondo, antes.)
     const horder = crew.map((_, i) => i).sort((a, z) => heroY(a) - heroY(z) || z - a);
-    for (const i of horder) {
+    const pintaHeroe = (i: number): void => {
       const h = crew[i]!;
       const tr = sc.heroes[i];
       const x0 = heroX(i);
@@ -955,20 +955,20 @@ export class Gente {
         const x = away ? x0 - dir * Math.round(retreat * PASO * 1.5) : x0;
         shadow(b, x, hf, 5);
         put(b, tinted(spr.walk[f]!, l, lk), x, hf, 9, FEET_Y, away ? dir > 0 : dir < 0);
-        continue;
+        return;
       }
       // Caído en la pelea: tumbado en el suelo, de espaldas a los enemigos.
       if (tr && heroDown(i)) {
         const img = tinted(fightSprites(h.look, h.marks).ready, l, lk);
         putRot(b, img, x0, hf - 4, 9, FEET_Y - 9, dir > 0 ? -90 : 90, dir < 0);
-        continue;
+        return;
       }
       // Ganada: de frente con los brazos en alto, cada uno a su ritmo, dando saltitos.
       if (end !== undefined && end > 0.12 + i * 0.06) {
         const hop = Math.round(Math.abs(Math.sin(c.time * 7 + i * 1.9)) * 3);
         shadow(b, x0, hf, hop > 1 ? 4 : 5);
         put(b, tinted(heroSprites(h.look, h.marks).cheer, l, lk), x0, hf - hop, 9, FEET_Y);
-        continue;
+        return;
       }
       const act = end === undefined && !G ? heroActs[i] : null;
       const p = act?.p ?? 0;
@@ -1133,7 +1133,18 @@ export class Gente {
           color: '#8b9bb4',
           word: true,
         });
-    }
+    };
+    // El grupo y los enemigos, juntos de atrás adelante: el de más al fondo, antes (así un
+    // enemigo grande que avanza queda entre el héroe del fondo y el de delante). Los caídos, debajo.
+    const capas = [
+      ...order.map((j) => ({ y: isDown(j) ? -1e3 : yOf(j), k: 0, n: j })),
+      ...horder.map((i) => ({ y: heroDown(i) ? -1e3 + 0.5 : heroY(i), k: 1, n: i })),
+    ];
+    // (Orden estable: a igual fondo, los enemigos antes, como hasta ahora.)
+    capas
+      .map((c, o) => ({ ...c, o }))
+      .sort((a, z) => a.y - z.y || a.k - z.k || a.o - z.o)
+      .forEach((c) => (c.k ? pintaHeroe(c.n) : pintaEnemigo(c.n)));
     // Los efectos de los gestos (R3), con los dibujos ya pegados.
     gestos.forEach((G, i) => {
       if (G) this.fx.push(...gestoFx(i, G, true));
