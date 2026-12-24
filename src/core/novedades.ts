@@ -44,6 +44,8 @@ export const AVISOS: readonly Aviso[] = [
   { id: 'trastos' },
   // Las armas: la de cada héroe, los tipos y a quién le va mejor cada pieza (solo con Beta).
   { id: 'armas', when: () => isBeta() },
+  // Los modelos de cada arma, su taller y las legendarias (solo con Beta).
+  { id: 'armas-modelos', when: () => isBeta() },
 ];
 
 /** Si la partida ya ha ido (o está) de expedición. */

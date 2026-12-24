@@ -80,3 +80,6 @@ tutorial). Al cerrarlo (×, fuera o «¡Entendido!») queda en `GameState.seenNe
 - `armas` (24 dic, solo con Beta: `when: () => isBeta()`): el arma de cada héroe, los tres tipos y su
   ventaja, a quién le va mejor cada pieza, «va con» y las piezas en iconos. Imágenes propias
   `src/assets/novedades/armas-*.jpg` (sin `mejor ↑`, que en la captura no tenía flecha).
+- `armas-modelos` (24 dic, solo con Beta: `when: () => isBeta()`): los tres modelos de cada arma, el taller por
+  filas, las legendarias con su efecto y las armas de antes. Imágenes propias `src/assets/novedades/hilos-*.jpg`
+  (las de las legendarias, de `tools/leyendas.ts`).

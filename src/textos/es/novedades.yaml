@@ -190,3 +190,17 @@ armas:
   leer:
     titulo: "Menos texto, más iconos"
     texto: "Las piezas enseñan sus cifras con iconos. Mantén pulsada una para leerlo todo, o toca «?» en el arcón para ver qué es cada icono."
+armas-modelos:
+  nombre: "Más armas (Beta)"
+  modelos:
+    titulo: "Tres modelos de cada arma"
+    texto: "Unos lo dan todo a golpe; otros cambian parte por vida, por crítico o por Mente. Con un arma de crítico, cualquier golpe normal puede entrar crítico."
+  taller:
+    titulo: "Elige qué fabricar"
+    texto: "En «Crear», una fila por arma. Toca un modelo para ver quién lo usa y qué puede salir. Los que salen «sin saber» se aprenden desmontando uno o como premio."
+  legendarias:
+    titulo: "Catorce legendarias"
+    texto: "Dos por arma, y solo salen en el botín. Cada una tiene su propio efecto en la pelea, y en los críticos se luce de verdad."
+  arcon:
+    titulo: "Tus armas de antes"
+    texto: "Han pasado al modelo que más se les parece, con su calidad y sus mejoras. Y en el botín salen más armas para las clases que tienes."

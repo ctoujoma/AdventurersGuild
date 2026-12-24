@@ -818,8 +818,10 @@ normal y 2–5 con un jefe (el usuario pedía de 1 a 3). Victorias a nivel 10 co
 (100 grupos, dos tríos): encargo 91→96 y 88→95; difícil 64→67 y 61→66; expedición d10 76→79 y 69→63; jabalí 41→44 y
 15→27; ahogado 51→57 y 21→35; sierpe 47→53 y 40→49.
 **Los especiales no pueden quedar por debajo:** muestra de tres (Golpe brutal, Rayo y Lluvia de flechas) en
-`vfx-especiales.ts` y `gestos-nuevos.ts`, sin enganchar (`NUEVOS=1` en `tools/r3c-gestos.ts`). Por decidir, en la
-misma página: esos tres y si se rehacen los demás.
+`vfx-especiales.ts` y `gestos-nuevos.ts`, sin enganchar (`NUEVOS=1` en `tools/r3c-gestos.ts`). **Decidido (usuario,
+24 dic):** esos tres se quedan para todos como nuevo estándar. Siguiente PR: ponerlos en el juego, llevar los demás
+a ese nivel y proponer algo sencillo para que un especial lanzado con una legendaria se vea **combinado** con el
+efecto de esa arma, distinto del mismo especial con un arma normal, sin desechar lo hecho.
 
 **Efectos de las legendarias en el juego (24 dic, en la rama):** página
 https://claude.ai/artifact/85juppsY16ydz9nxk3LMUY (`tools/leyendas.html`). El grupo lleva `leyenda` (`fightRoster`)
