@@ -1,16 +1,38 @@
 import { describe, expect, it } from 'vitest';
 import { packUnits } from '../core/combat';
 import { BOSSES } from './bosses';
-import { expFoes, expRival, minionsAt } from './rivales';
+import { expFoes, expRival, guardianOf, guardiansOf, minionsAt } from './rivales';
 
 describe('esbirros de cada jefe', () => {
   it('los guardianes y los grandes traen los suyos con la lejanía; los demás, ninguno', () => {
-    const colmillo = expRival('bosque', 0, 0);
+    const colmillo = expRival('bosque', 0, 1);
     expect(colmillo.minion).toBe('lobo');
     expect([3, 6, 9].map((d) => minionsAt(colmillo, d))).toEqual([0, 1, 2]);
     expect(minionsAt(expRival('bosque', 0), 12)).toBe(0);
     expect(expRival('bosque', 3).minion).toBe('lobo');
-    expect(expRival('bosque', 0, 1).minion).toBe('jabato');
+    expect(expRival('bosque', 0, 0).minion).toBe('jabato');
+  });
+
+  it('tres guardianes por rumbo, cada uno con su clave; los crecidos, más grandes', () => {
+    for (const h of ['bosque', 'sierra', 'marismas', 'ruinas'] as const)
+      expect(guardiansOf(h)).toHaveLength(3);
+    expect(guardiansOf('bosque').map((g) => g.key)).toEqual([
+      'bosque_2',
+      'bosque',
+      'jabali_ceniza',
+    ]);
+    expect(guardianOf('marismas', 0)).toMatchObject({
+      foe: 'ahogado_gigante',
+      minion: 'sanguijuela',
+    });
+    expect(guardianOf('ruinas', 2).crece).toBeGreaterThan(1);
+    // Las claves de antes siguen (el bestiario de las partidas guardadas).
+    const keys = (['bosque', 'sierra', 'marismas', 'ruinas'] as const).flatMap((h) =>
+      guardiansOf(h).map((g) => g.key),
+    );
+    for (const k of ['bosque', 'bosque_2', 'sierra', 'marismas', 'marismas_2', 'ruinas'])
+      expect(keys).toContain(k);
+    expect(new Set(keys).size).toBe(keys.length);
   });
 
   it('el Rey Ahogado, segundo guardián de las marismas, siempre con dos ahogados', () => {

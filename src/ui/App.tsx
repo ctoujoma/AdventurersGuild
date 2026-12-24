@@ -1185,6 +1185,9 @@ export function App() {
   };
   const closeWatch = () => {
     if (watching?.dawn) setDawnChip(gameRef.current.day);
+    // Vista (o jugada) entera: la tira de la expedición ya la pinta acabada.
+    const seed = watching?.fight.sim?.setup.seed;
+    if (seed) dispatch({ type: 'peleaVista', seed });
     setWatching(null);
   };
   const closeTop = () => {

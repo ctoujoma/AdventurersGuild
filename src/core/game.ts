@@ -331,6 +331,8 @@ export type Action =
   /** `orders`: la pelea jugada en directo («Jugar», T4.3). */
   | { type: 'expChoose'; id: string; option: string; orders?: Order[] }
   | { type: 'expMute'; id: string; on: boolean }
+  /** La pelea de esa semilla, vista entera en el visor: la tira la pinta acabada. */
+  | { type: 'peleaVista'; seed: string }
   /** Darle una poción a un héroe: de las de su expedición (`expId`) o de la alquimia. */
   | { type: 'drink'; heroId: string; expId?: string }
   | { type: 'upgrade'; fac: keyof Facilities }
@@ -921,6 +923,16 @@ function reduceAction(state: GameState, action: Action): GameState {
     case 'drink': {
       const s = structuredClone(state);
       return drinkPotion(s, action.heroId, action.expId) ? s : state;
+    }
+    case 'peleaVista': {
+      const hit = (s: GameState) =>
+        s.expeditions?.flatMap((e) =>
+          e.log.filter((l) => !l.vista && l.fight?.sim?.setup.seed === action.seed),
+        ) ?? [];
+      if (!hit(state).length) return state;
+      const s = structuredClone(state);
+      for (const l of hit(s)) l.vista = true;
+      return s;
     }
     case 'expMute': {
       const s = structuredClone(state);

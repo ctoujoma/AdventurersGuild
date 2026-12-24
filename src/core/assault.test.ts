@@ -1,3 +1,4 @@
+import { VIDA } from './combat';
 import { describe, expect, it } from 'vitest';
 import { LOCK_TIME, VAULT_STORE } from './balance';
 import {
@@ -161,7 +162,7 @@ describe('el asalto sala a sala', () => {
     const bed = roomOf(s, 'dormitorio').id;
     // Llegan tarde (se despiertan cuando ya han abierto la cámara), pero pegan fuerte.
     const set = setup(s, {
-      defenders: [{ id: 'h', power: 60, hp: 80, at: bed, wake: 17 }],
+      defenders: [{ id: 'h', power: 90, hp: 80, at: bed, wake: 17 }],
       lock: 3,
       door: 1,
     });
@@ -326,8 +327,9 @@ describe('el asalto sala a sala', () => {
     expect(r.fell).toEqual(['h']);
     const down = r.plan.log!.find((e) => e.kind === 'down' && e.to === 'h');
     expect(down).toMatchObject({ over: expect.any(Number) });
-    // En partes de su vida entera (`full`), no de la que tenía al empezar.
-    expect(r.over!.h).toBeCloseTo((down as { over: number }).over / 50, 2);
+    // En partes de su vida entera (`full`), no de la que tenía al empezar (en el registro, en la
+    // vida de la pelea, ×`VIDA`).
+    expect(r.over!.h).toBeCloseTo((down as { over: number }).over / (50 * VIDA), 2);
   });
 
   it('el cabecilla avisa de su golpe a todos y, si el mago pone el Escudo arcano, lo para', () => {

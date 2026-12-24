@@ -334,6 +334,11 @@ export interface ExpLine {
   foe?: number;
   /** La pelea, para verla luego («Ver la pelea»): se vuelve a jugar igual. */
   fight?: BossFight;
+  /**
+   * Ya vista entera en el visor (jugada o «Ver la pelea»): la tira no la repite, la pinta acabada
+   * (usuario, 24 dic: al cerrar el visor seguían peleando un rato en la tira).
+   */
+  vista?: true;
   /** Brillo de lo que se encontró (bloque 4): 1 bueno, 2 raro, 3 legendario (común, sin él). */
   g?: Glow;
 }
@@ -355,6 +360,8 @@ export interface ExpChoice {
   n?: number;
   /** Y lo fuerte que es (por defecto, 1; el ataque al campamento, menos). */
   mult?: number;
+  /** El guardián que vuelve: qué vuelta es (1, 2…; más grande y con más esbirros). */
+  vuelta?: number;
 }
 
 /** Un paraje que queda en el mapa para siempre (bloque 3): dónde y si ya se entró. */
@@ -434,10 +441,14 @@ export interface Expedition {
   mute?: boolean;
   /** Alguien que se les ha unido por el camino (al volver, pide entrar en el gremio). */
   guest?: Hero;
-  /** Ya les salió el guardián (uno por expedición). */
+  /** Ya les salió el guardián (de partidas de antes: el 1.º; ahora, `guardians`). */
   guardian?: boolean;
-  /** Y el segundo, más adelante (donde lo hay: el bosque). */
+  /** Y el segundo (de partidas de antes; ahora, `guardians`). */
   guardian2?: boolean;
+  /** Cuántos de los tres guardianes les han salido ya, y vueltas (usuario, 24 dic). */
+  guardians?: number;
+  /** La lejanía a la que salió el último guardián (para las vueltas, cada `EXP_GUARDIAN_VUELTA`). */
+  guardAt?: number;
   /** Parajes y fardos del mapa por los que ya han pasado (bloque 3). */
   passed?: string[];
   /** Ya pasaron el récord del rumbo (se apunta una vez en el diario). */
@@ -541,6 +552,8 @@ export interface BossFight {
     at: number;
     weather: ExpWeather;
     guardian?: boolean;
+    /** El guardián que vuelve: qué vuelta (más grande en el visor). */
+    vuelta?: number;
     /** Pelearon dentro de una cueva (al entrar, `cueva.entrar`): la escena, en la gruta (T3.4). */
     gruta?: boolean;
   };

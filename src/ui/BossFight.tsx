@@ -71,6 +71,8 @@ const say = (key: string) => t(key);
 
 /** Tocar a un héroe: la pelea va a esta velocidad mientras está elegido (CB6). */
 const SLOW = 0.3;
+/** Lo que dura (s de verdad) la cámara lenta al empezar un aviso que se puede parar (R4). */
+const PARA_LENTO = 1.2;
 
 /** La pelea, el cartel del final (tras la cámara lenta) y la pantalla de resultado. */
 type Phase = 'fight' | 'banner' | 'result';
@@ -587,13 +589,19 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
     let ui = 0;
     let bannerLeft = -1;
     let shown = '';
+    // R4: al empezar cada aviso que algún héroe puede parar, un momento a cámara lenta (hasta
+    // `lentoHasta`, en s de verdad), también con «Auto» (si no lo tocas, para él).
+    let lentoHasta = -1;
+    const avisados = new WeakSet<object>();
     const due = frameGate();
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
       if (!due(now)) return;
       const real = Math.max(0, Math.min(0.05, (now - last) / 1000));
       last = now;
-      impact.speed = ctl.current.speed * (ctl.current.slow ? SLOW : 1);
+      // Elegido un héroe, o al empezar un aviso que alguien puede parar (R4), a cámara lenta.
+      const lento = ctl.current.slow || (wall < lentoHasta && !muted);
+      impact.speed = ctl.current.speed * (lento ? SLOW : 1);
       const dt = ctl.current.paused ? 0 : impact.step(real);
       at += dt;
       wall += ctl.current.paused ? 0 : real;
@@ -667,6 +675,17 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
       if ((ui += real) > 0.1) {
         ui = 0;
         if (combat) {
+          // (Solo en directo: en una repetición no hay nada que tocar.)
+          if (isLive && pausa.current.done && at >= 0 && !combat.result)
+            for (const h of combat.units) {
+              if (h.side !== 'h' || !alive(h)) continue;
+              const rs = combat.choices?.(h.id).respuesta;
+              const it = rs?.ready && rs.para[0] ? combat.unit(rs.para[0])?.intent : undefined;
+              if (it && !avisados.has(it)) {
+                avisados.add(it);
+                lentoHasta = wall + PARA_LENTO;
+              }
+            }
           setParty(crewOf(game, combat, fight, first?.orden, !pausa.current.done));
           // La pausa: la cuenta.
           if (pausa.current.on) setColocar(Math.max(0, Math.ceil(pausa.current.left)));

@@ -652,9 +652,83 @@ Para luego u otros agentes:
   el maestro, al 12. Moverlo toca la economía (`npm run auditoria`) y las partidas guardadas
   (`core/ladder.ts`). Fuera de R3; decidir si las expediciones siguen al 8.
 
+**Decidido (24 dic) al probar un jefe** (no se veía cuándo parar):
+- **A, hecho en esta tanda:** al empezar cada aviso que algún héroe puede parar, ~1 s de cámara
+  lenta, con el botón latiendo y «¡Para!» en su tarjeta, también con «Auto» (si no lo tocas, Auto
+  para solo). Hecho: 1,2 s a ×0,3 (`PARA_LENTO`, `BossFight`, solo en directo y una vez por
+  aviso); «¡Para!» parpadeando dentro del botón (`.tc-act-para`; sale también en el asalto, sin la
+  cámara lenta).
+- **Para el multijugador (por valorar):** ahí no se puede ralentizar a uno solo; en su lugar, más
+  aviso en el héroe y el botón más visible cuando se puede actuar (la opción «solo más llamativo»).
+- **La tira de la expedición:** se queda con su bucle (es ambiente), pero tiene que ir al compás de
+  la pelea de verdad: si la ves entera en el visor y lo cierras, la tira ya la enseña acabada
+  (celebrando o como toque), no peleando un rato más. Hecho: al cerrar el visor, la línea del diario
+  queda `vista` (acción `peleaVista`, por la semilla de la pelea); la tira, en esa hora, celebra si
+  se ganó o pinta el final si se perdió. (Los encargos ya iban bien: la tira de un encargo repite la
+  pelea de verdad desde donde va, y la del jefe se para hasta jugarla.)
+- **El asalto:** probar con el ritmo nuevo (R2 y R3b); **pendiente de confirmar** tras jugarlo.
+  Hecho: reloj de la pelea `RITMO` veces más lento (viajes, puerta y cerradura siguen en segundos de
+  verdad), vida ×`VIDA` y golpe ×`PAUSA_GOLPE`. Aguantaba algo más (≈ +5 % de fuerza al 50 %): los
+  bandidos de la v2 pegan ×1,06 (`BANDIT_V2.hit`) y queda donde estaba (±1 de fuerza,
+  `npm run combate -- --tabla asalto-aguante`).
+
+**Guardianes de las expediciones (24 dic, por decidir):** ya pelean con el motor nuevo (ritmo, vida,
+reacciones y la cámara lenta de A al jugarlos), pero no escalan con el grupo como los jefes (R4):
+van por lejanía × `EXP_GUARDIAN_MULT` (1,6) o `EXP_GUARDIAN2_MULT` (1,75) y por cuántos van.
+Medido (`expedicion-rumbos`, tríos de referencia, con equipo; salen desde el día 4, el 2.º desde
+el 6): a nivel 8 ganan el 1.º el 43–83 % el día 4 y el 8–43 % el 6; el 2.º, el 5–22 % el día 6 (el
+de las marismas, el más duro). A nivel 10: el 1.º, 62–100 % el día 4; el 2.º, 22–55 % el día 6.
+Decidido (24 dic): fuerza como está; el 2.º de la sierra y las ruinas, con algo ya dibujado ahora
+y uno nuevo cuando llegue su hoja; el 1.º sale los días 4–6 y el 2.º los 9–10; un 3.º, de momento
+no (si llega, días 15–17); de una expedición a otra vuelven igual, pero **dentro** de una expedición
+larga (15–20 días) pueden volver a salir con escalado y/o más esbirros. Hoy: aviso cada 2 días
+(`EXP_STEP`); el fondo de la tira es lo más salvaje el día 8 (`wild = dist / 8`) y ya no cambia.
+2.ª ronda (24 dic): **sierra** 1.º Sierpe Blanca, 2.º gigante crecido, 3.º dragona de la Corona
+Blanca; **ruinas** 1.º Dragona de Ceniza, 2.º Reina de la Cripta, 3.º gólem crecido; las jefas de
+historia salen tal cual (la misma criatura, como el Rey Ahogado). El 2.º, en los días 9–10, pesa al
+aparecer como hoy el día 6 (bajar `EXP_GUARDIAN2_MULT` para compensar la lejanía); el 3.º, días
+15–17. En la misma expedición vuelve uno cada 4 días, más grande y con un esbirro más. Fondo de la
+tira: lo más salvaje hacia el día 16 (`wild = dist / 16`) y **encargo de arte**: un paso más allá
+desde el día 12–14 en cada rumbo, para expediciones «pro» de veteranos.
+3.ª ronda (24 dic): de 3.º del bosque gustan la sierpe de Sierra Parda y el jabalí de ceniza;
+marismas reordenadas a propuesta del usuario (1.º ahogado gigante crecido, 2.º Rey Ahogado, 3.º
+Reina del Juncal); los crecidos llevan el nombre del mismo enemigo con algo que diga que es mayor
+(no son enemigos nuevos). Hoy, tras el 1.º y el 2.º no sale ningún guardián más en esa expedición:
+la vuelta cada 4 días está por hacer y seguirá también después del 3.º.
+4.ª ronda, **todo decidido** (24 dic):
+
+| Rumbo | 1.º (días 4–6) | 2.º (días 9–10) | 3.º (días 15–17) |
+| --- | --- | --- | --- |
+| Bosque | el Viejo Jabalí | el Viejo Colmillo (un poco más grande) | el jabalí de ceniza |
+| Sierra | la Sierpe Blanca | el gigante crecido: «el Guardián de las Nieves» | la dragona de la Corona Blanca |
+| Marismas | el ahogado gigante crecido, con sanguijuelas: «el Ahogado Colosal» | el Rey Ahogado | la Reina del Juncal |
+| Ruinas | la Dragona de Ceniza | la Reina de la Cripta | el gólem crecido: «el Viejo Gólem» |
+
+- Las jefas de historia salen tal cual (misma criatura y nombre). Los crecidos son el mismo
+  enemigo en grande, no uno nuevo.
+- Peso al aparecer: el 1.º como hoy; el 2.º como hoy el 2.º el día 6; el 3.º igual que el 2.º al
+  aparecer, pensado para el final de partida (héroes de nivel 15 con equipo). Luego, la lejanía.
+- Cada uno sale dentro de su ventana (desde el primer día, seguro antes de acabar el último).
+- Pasado el 3.º, si siguen, cada 4 días vuelve uno de los tres, más grande y con un esbirro más
+  cada vez (interpretación: las vueltas empiezan tras el 3.º, para no pisarse con él).
+- Fondo: lo más salvaje hacia el día 16; encargo de arte: un paso más allá desde el día 12–14.
+- **Hecho (24 dic):** `GUARDIANS` con tres por rumbo y su clave por criatura (`data/rivales.ts`;
+  `guardian:<clave>` en el bestiario, las de antes siguen), `EXP_GUARDIANS` con su ventana y su
+  `mult` (1,6 · 1,375 · 1,1), `nextGuardian` (repartido por la ventana, seguro al final) y las
+  vueltas (`EXP_GUARDIAN_VUELTA` 4 días, +10 % de fuerza y un esbirro más por vuelta, hasta 4;
+  ×1,15 de grande en el visor). Los crecidos, con `art/crecido.ts` (vecino más cercano): Viejo
+  Colmillo ×1,25, Guardián de las Nieves ×1,4, Ahogado Colosal ×1,2, Viejo Gólem ×1,4. Textos de
+  llegada de cada uno (`sucesos.guardian.llega.<clave>`) y
+  `vuelve`. Fondo: `wildAt` hasta el día 16; el paso más allá, en `plan-arte.md`.
+- Medido (`npm run combate -- --motor 2 --tabla expedicion-guardianes`, media de los tríos, con
+  equipo): el 2.º el día 9 a nivel 10, 24–46 % (antes, el día 6: 22–55 %); el 3.º los días 15–17 a
+  nivel 15, 17–50 %. El 1.º el día 4–6 a nivel 10, 54–96 %.
+- El usuario da por buenos (24 dic) el tamaño de los crecidos y los textos de llegada.
+
 Cabos sueltos de R1–R2:
 
-- **Estilos sin uso** de lo quitado en R1 (`styles.css`): limpiar.
+- **Estilos sin uso** de lo quitado en R1 (`styles.css`): hecho (24 dic; formación a mano, «Qué para
+  qué», notas de ayuda, intenciones y marcas viejas: 84 reglas).
 - **Telegrafía del asalto** (`world/rooms/raid.ts`): hecha en 4d-4 (es la de la pelea).
 - **El asalto a la taberna** no tiene el ritmo de R2 (va con su propio motor): decidir si se le aplica.
 - **Enemigos que «mueren dos veces» al acabar:** arreglado en el repetido y en las emboscadas (#376);

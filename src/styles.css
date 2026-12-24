@@ -4233,9 +4233,6 @@ button.trait[aria-pressed='true'] {
 .pill-guard {
   background: var(--wine);
 }
-.raid-warn {
-  animation: glow 1.2s steps(2) infinite;
-}
 /* ---------- Mapa de la comarca ---------- */
 .map-wrap {
   flex: 1;
@@ -13199,8 +13196,7 @@ div.item-count {
 .fight,
 .raid-hud,
 .raid-tira,
-.fres,
-.qpq {
+.fres {
   --vidrio: rgb(17 14 28 / 0.84);
   --vidrio-fuerte: rgb(17 14 28 / 0.95);
   --filo: rgb(254 174 52 / 0.55);
@@ -13794,6 +13790,35 @@ div.item-count {
     0 0 0 2px var(--c),
     0 0 14px var(--c);
 }
+/* «¡Para!» en la reacción que puede parar el aviso (R4: que se vea, también con Auto); dentro,
+   que la tarjeta recorta lo que sobresale. */
+.tc-act-para {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  right: 3px;
+  padding: 3px 6px;
+  font: 11px/1 var(--silk);
+  font-style: normal;
+  white-space: nowrap;
+  color: var(--white);
+  background: var(--ink);
+  box-shadow: 0 0 0 1px var(--white);
+  transform: translateY(-50%);
+  pointer-events: none;
+  animation: tc-para 0.5s steps(1) infinite alternate;
+}
+@keyframes tc-para {
+  to {
+    color: var(--ink);
+    background: var(--white);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tc-act-para {
+    animation: none;
+  }
+}
 /* La reacción con un aviso de su color (4c): late mientras dura la ventana. */
 .tc-act.is-resp.is-now {
   animation: tc-late 0.6s steps(3) infinite alternate;
@@ -13860,7 +13885,6 @@ div.item-count {
     0 0 0 2px var(--gold),
     0 0 0 4px var(--c);
 }
-.tc-aimed,
 .tc-crit {
   position: absolute;
   z-index: 3;
@@ -13925,45 +13949,6 @@ div.item-count {
 .pix-ic {
   display: inline-block;
   vertical-align: middle;
-}
-.fintent {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 8px;
-  padding: 2px 8px 2px 4px;
-  background: color-mix(in srgb, var(--c) 14%, transparent);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 60%, transparent);
-}
-.fintent b:not(.iring-cnt) {
-  display: block;
-  font: 11px/1.1 var(--silk);
-  font-weight: 400;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-  color: var(--c);
-}
-.fintent small {
-  display: block;
-  margin-top: 2px;
-  font: var(--t-s) / 1.1 var(--body);
-  color: var(--letra-clara);
-  white-space: nowrap;
-}
-.fintent.is-broken b {
-  color: var(--letra-suave);
-  text-decoration: line-through;
-}
-.fintent.is-broken small {
-  font-weight: 700;
-  color: var(--c);
-}
-.fintent.is-plain {
-  opacity: 0.7;
-}
-.fintent-mini {
-  flex: none;
-  margin-left: 2px;
 }
 .fvida-fase {
   position: absolute;
@@ -14293,12 +14278,6 @@ div.item-count {
   min-width: 140px;
   min-height: 34px;
 }
-.fres-old {
-  padding-top: 18px;
-}
-.fres-old .fres-title {
-  padding: 0 22px;
-}
 
 /* El asalto en directo: la barra de bandidos arriba, la cámara abajo a la derecha y la otra
    pelea en una ventanita; las tarjetas en la columna de la izquierda (PC) o en una fila baja. */
@@ -14476,10 +14455,6 @@ div.item-count {
   }
   .tc-list.is-wide .tc-card.is-chosen .tc-act {
     font-size: 11px;
-  }
-  .fintent {
-    gap: 6px;
-    padding: 2px 6px 2px 3px;
   }
   .fight-rotulo {
     font-size: 18px;
@@ -14834,92 +14809,9 @@ div.item-count {
 }
 
 /* T3.3: los iconos de la intención sobre la escena (`IntentOverlay`). */
-.fscene-badge,
-.fscene-diana,
-.fscene-roto {
-  position: absolute;
-  z-index: 2;
-  pointer-events: none;
-}
-.fscene-badge {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  transform: translate(-50%, -100%);
-}
-.fscene-badge .iring {
-  background: var(--velo-fuerte);
-  border-radius: 50%;
-}
-.fscene-badge > i {
-  font: 11px/1 var(--silk);
-  font-style: normal;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-  white-space: nowrap;
-  text-shadow:
-    1px 1px 0 var(--ink),
-    -1px 1px 0 var(--ink),
-    1px -1px 0 var(--ink),
-    -1px -1px 0 var(--ink);
-}
-.fscene-stem {
-  position: absolute;
-  z-index: 1;
-  width: 2px;
-  margin-left: -1px;
-  box-shadow: 0 0 0 1px var(--ink);
-  transform-origin: 50% 0;
-  pointer-events: none;
-}
-.fscene-diana {
-  transform: translate(-50%, -100%);
-  animation: iring-late 0.5s steps(2) infinite;
-}
-.fscene-roto {
-  font: 18px/1 var(--silk);
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  white-space: nowrap;
-  color: var(--c);
-  text-shadow:
-    0 3px 0 var(--ink),
-    2px 0 0 var(--ink),
-    -2px 0 0 var(--ink),
-    0 -2px 0 var(--ink);
-  transform: translate(-50%, -100%);
-  animation: note-in 220ms ease-out both;
-}
-.raid-hud > .raid-marks {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
 
 /* T3.3, segunda parte: la nota de la primera vez de cada intención y la leyenda «Qué para qué»
    (`FightHelp.tsx`), las dos con la pelea en pausa. */
-.fctl .fctl-info {
-  font: bold 16px/1 var(--body);
-  text-transform: none;
-  letter-spacing: 0;
-}
-.fhelp-pause {
-  position: absolute;
-  z-index: 14;
-  left: 50%;
-  top: 72px;
-  padding: 4px 10px;
-  font: 11px/1.2 var(--silk);
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  white-space: nowrap;
-  color: var(--letra-info);
-  background: var(--velo-fuerte);
-  box-shadow: 0 0 0 1px var(--letra-info);
-  transform: translateX(-50%);
-  pointer-events: none;
-}
 .notebook.fhelp-note {
   position: absolute;
   z-index: 14;
@@ -14936,148 +14828,9 @@ div.item-count {
 .fhelp-note b {
   color: var(--c);
 }
-.fhelp-back {
-  position: absolute;
-  inset: 0;
-  z-index: 14;
-  display: grid;
-  place-items: center;
-  padding: 104px 12px 12px;
-  background: var(--velo);
-}
-.fhelp-legend {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  width: min(620px, 100%);
-  max-height: 100%;
-  overflow: auto;
-  padding: 12px 14px;
-  color: var(--letra-clara);
-  background: var(--vidrio-fuerte, var(--velo-fuerte));
-  box-shadow: 0 0 0 2px var(--filo, var(--gold));
-}
-.fhelp-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font: 16px/1 var(--silk);
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  color: var(--gold);
-}
-.fhelp-rule,
-.fhelp-foot {
-  margin: 0;
-  font: var(--t-s) / 1.35 var(--body);
-  color: var(--letra-suave);
-}
-.fhelp-foot b {
-  color: var(--letra-clara);
-}
-.fhelp-go {
-  align-self: flex-end;
-}
-.qpq {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.qpq-row {
-  display: grid;
-  grid-template-columns: 76px minmax(0, 1fr) auto;
-  gap: 8px;
-  align-items: center;
-  padding: 6px 0;
-  border-top: 1px solid var(--linea);
-}
-.qpq-moves {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px;
-}
-.qpq-move.is-shadow {
-  opacity: 0.7;
-}
-.qpq-what {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-}
-.qpq-what b {
-  font: 12px/1.2 var(--silk);
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  color: var(--c);
-}
-.qpq-what small {
-  font: var(--t-s) / 1.3 var(--body);
-  color: var(--letra-clara);
-}
-.qpq-what .qpq-text {
-  color: var(--letra-suave);
-}
-.qpq-btns {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 3px;
-  min-width: 132px;
-}
-.qpq-btn {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 6px;
-  font: 11px/1.1 var(--silk);
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  color: var(--letra-clara);
-  background: var(--ink);
-  box-shadow: inset 3px 0 0 var(--c);
-}
-.qpq-btn small {
-  margin-left: auto;
-  font: 11px/1 var(--body);
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--letra-suave);
-}
-.qpq-btn.is-off {
-  color: var(--fog);
-  box-shadow: inset 3px 0 0 var(--slate);
-  opacity: 0.7;
-}
-.qpq-none {
-  max-width: 160px;
-  font: var(--t-s) / 1.3 var(--body);
-  color: var(--letra-suave);
-}
 @media (max-width: 560px) {
-  .fhelp-back {
-    place-items: end stretch;
-    padding: 96px 0 0;
-  }
-  .fhelp-legend {
-    width: 100%;
-  }
-  .qpq-row {
-    grid-template-columns: 54px minmax(0, 1fr) auto;
-  }
-  .qpq-btns {
-    min-width: 112px;
-  }
   .notebook.fhelp-note {
     top: 30%;
-  }
-  .fhelp-pause {
-    max-width: calc(100% - 16px);
-    letter-spacing: 1px;
-    white-space: normal;
-    text-align: center;
   }
 }
 /* Ajustes › «Repetir tutoriales» › «Combate»: la leyenda, en oscuro como en la pelea. */
@@ -15100,14 +14853,6 @@ div.item-count {
   margin: 0;
   font: var(--t-s) / 1.35 var(--body);
   color: var(--letra-suave);
-}
-.guide-combate .qpq-row {
-  grid-template-columns: 54px minmax(0, 1fr);
-}
-.guide-combate .qpq-btns {
-  grid-column: 2;
-  flex-flow: row wrap;
-  min-width: 0;
 }
 .guide:has(.guide-combate) {
   width: min(560px, calc(100% - 24px));
@@ -16729,41 +16474,6 @@ div.item-count {
   font-size: var(--t-s);
   opacity: 0.9;
 }
-.htac-abanico {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-}
-.htac-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  min-height: 64px;
-  padding: 6px 4px;
-  color: var(--letra-clara);
-  text-align: center;
-  background: var(--sombra);
-  border: 2px solid color-mix(in srgb, var(--letra-clara) 15%, transparent);
-  cursor: pointer;
-}
-.htac-card b {
-  font-size: var(--t-s);
-}
-.htac-card small {
-  font-size: 11px;
-  opacity: 0.8;
-}
-.htac-card.is-on {
-  border-color: var(--c);
-  box-shadow: inset 0 0 0 1px var(--c);
-  background: color-mix(in srgb, var(--c) 18%, transparent);
-}
-.htac-card.is-locked {
-  border-style: dashed;
-  opacity: 0.55;
-  cursor: default;
-}
 .htac-desc {
   margin: 6px 0 10px;
   padding: 5px 8px;
@@ -16901,174 +16611,6 @@ div.item-count {
   flex-direction: column;
   gap: 6px;
   margin-top: 6px;
-}
-.fm-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-}
-.fm-head small {
-  font-family: var(--body);
-  font-size: var(--t-m);
-  color: var(--letra-suave);
-}
-.fm-modo {
-  display: inline-flex;
-}
-.fm-modo .btn {
-  min-height: 30px;
-  padding: 0 10px;
-  font-size: var(--t-s);
-}
-.fm-modo .btn + .btn {
-  margin-left: -2px;
-}
-.fm-modo .btn[aria-pressed='true'] {
-  color: var(--ink);
-  background: var(--gold);
-}
-.fm-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 18px;
-  gap: 8px;
-  padding: 8px;
-  background: var(--slate);
-  box-shadow: 0 0 0 2px var(--filo);
-}
-.fm-col {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-.fm-col.is-over {
-  box-shadow: 0 0 0 2px var(--gold);
-}
-.fm-col-head {
-  display: grid;
-  justify-items: center;
-  text-align: center;
-}
-.fm-col-head b {
-  font: var(--t-s) / 1.2 var(--silk);
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  color: var(--gold);
-}
-.fm-col-head small {
-  font-size: var(--t-s);
-  color: var(--letra-suave);
-}
-.fm-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.fm-card {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 52px;
-  padding: 4px 6px;
-  text-align: left;
-  color: var(--letra-clara);
-  background: var(--ink);
-  border: 0;
-  box-shadow: 0 0 0 2px var(--filo);
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-}
-.fm-card.is-fixed {
-  cursor: not-allowed;
-  box-shadow: 0 0 0 2px var(--oro-hondo);
-}
-.fm-card.is-lifting {
-  opacity: 0.35;
-}
-.fm-card-txt {
-  display: grid;
-  min-width: 0;
-}
-.fm-card-txt b {
-  font-family: var(--pixel);
-  font-weight: 400;
-}
-.fm-card-txt small {
-  font-size: var(--t-s);
-  color: var(--letra-suave);
-}
-.fm-card-txt .fm-sale {
-  color: var(--gold);
-}
-.fm-lock {
-  position: absolute;
-  top: 2px;
-  right: 4px;
-  color: var(--letra-suave);
-}
-.fm-free {
-  display: grid;
-  place-items: center;
-  min-height: 40px;
-  font-size: var(--t-s);
-  color: var(--letra-suave);
-  border: 2px dashed var(--steel);
-}
-.fm-free.is-drop {
-  color: var(--gold);
-  border-color: var(--gold);
-  background: var(--oro-velo);
-}
-.fm-foes {
-  writing-mode: vertical-rl;
-  display: grid;
-  place-items: center;
-  font: var(--t-s) / 1 var(--silk);
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  color: var(--letra-mal);
-  border-left: 2px dashed var(--letra-mal);
-}
-.fm-aviso {
-  display: grid;
-  gap: 2px;
-  margin: 0;
-  padding: 6px 10px;
-  font-size: var(--t-m);
-  color: var(--letra-clara);
-  background: var(--ink);
-  box-shadow: 0 0 0 2px var(--gold);
-}
-.fm-aviso b {
-  color: var(--gold);
-}
-.fm-aviso.is-bad {
-  box-shadow: 0 0 0 2px var(--letra-mal);
-}
-.fm-serie,
-.fm-tope {
-  margin: 0;
-}
-.fm-ghost {
-  position: fixed;
-  z-index: 200;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 8px 3px 3px;
-  color: var(--letra-clara);
-  background: var(--slate);
-  box-shadow: 0 0 0 2px var(--gold);
-  transform: translate(-50%, -60%) rotate(-3deg);
-  pointer-events: none;
 }
 
 /* T4.4 · La pausa al empezar una pelea en directo (lámina b): la cuenta y «¡Listo!» en la fila de
@@ -17210,13 +16752,6 @@ div.item-count {
   transform: rotate(-0.6deg);
 }
 @media (max-width: 720px) {
-  .fm-grid {
-    gap: 6px;
-    padding: 6px;
-  }
-  .fm-card {
-    gap: 4px;
-  }
   .fpausa-barra {
     width: 60px;
   }

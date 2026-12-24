@@ -5,7 +5,7 @@
  */
 import { EXP_FOE_COUNT } from '../core/expedition';
 import type { Heading } from '../core/model';
-import { hasGuardian2 } from '../data/rivales';
+import { guardiansOf } from '../data/rivales';
 import { t } from '../textos';
 
 export const RUMBOS: readonly Heading[] = ['bosque', 'sierra', 'marismas', 'ruinas'];
@@ -32,11 +32,9 @@ export function enemigosDe(h: Heading): { id: string; nombre: string }[] {
     id: String(i),
     nombre: t(`expediciones.enemigos.${h}.${i}`),
   }));
-  const guardianes = [0, ...(hasGuardian2(h) ? [1] : [])].map((g) => ({
-    id: `g${g}`,
-    nombre: t('campo.pelea.guardian', {
-      nombre: t(g ? `expediciones.guardianes.${h}_2` : `expediciones.guardianes.${h}`),
-    }),
+  const guardianes = guardiansOf(h).map((g, i) => ({
+    id: `g${i}`,
+    nombre: t('campo.pelea.guardian', { nombre: t(`expediciones.guardianes.${g.key}`) }),
   }));
   return [...normales, ...guardianes];
 }

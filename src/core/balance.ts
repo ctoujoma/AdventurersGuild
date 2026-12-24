@@ -678,9 +678,10 @@ export const BANDIT_SPREAD = 0.25;
 /**
  * Perillas de los bandidos en la v2 (ficha de combate, CB2): lo que multiplica su vida y su golpe,
  * y su defensa (desde la v2 quita una parte de cada golpe). De momento, como en la v1: el asalto
- * de referencia queda casi donde estaba (`npm run combate`); la recalibración es T2.2.
+ * de referencia queda casi donde estaba (`npm run combate`); la recalibración es T2.2. Golpe ×1,06
+ * desde el ritmo nuevo en el asalto (24 dic): así aguanta lo mismo que antes (±1 de fuerza).
  */
-export const BANDIT_V2 = { hp: 1, hit: 1, def: 1 };
+export const BANDIT_V2 = { hp: 1, hit: 1.06, def: 1 };
 /**
  * El cabecilla (el primero de la banda): más vida y un golpe fuerte a todos los de su sala, con
  * aviso (como el jefe); el primero, a estos segundos de pelea.
@@ -1043,19 +1044,29 @@ export const EXP_FOE = 0.85;
 /** Cuánto más o menos fuerte sale cada enemigo (± esta parte). */
 export const EXP_FOE_SPREAD = 0.35;
 /**
- * El guardián: desde `EXP_EVENTS_DEF.guardian.from` días, cada hora con `EXP_GUARDIAN` × (días − 3)
- * de probabilidad (uno por expedición); pelea por `EXP_GUARDIAN_MULT` y espera `EXP_GUARDIAN_WAIT`
- * horas (unos 3 minutos con el juego abierto) a que se mire.
+ * Los tres guardianes de cada rumbo (usuario, 24 de diciembre; `data/rivales.ts`): en qué lejanía
+ * (días) sale cada uno, de `from` a `to` (repartido por la ventana, y seguro al llegar a `to`), uno
+ * tras otro; y lo fuerte que pelea (`mult`, sobre la pelea de esa lejanía). El 1.º, como siempre;
+ * el 2.º pesa al aparecer lo que el 2.º de antes (×1,75) el día 6; el 3.º, lo mismo que el 2.º al
+ * aparecer, para el final de partida: a nivel 15 con equipo, se le gana lo que al 2.º a nivel 10
+ * (un 20–50 %; `npm run combate -- --tabla expedicion-guardianes`).
+ * Esperan `EXP_GUARDIAN_WAIT` horas (unos 3 minutos con el juego abierto) a que se mire.
  */
-export const EXP_GUARDIAN = 0.006;
-export const EXP_GUARDIAN_MULT = 1.6;
+export const EXP_GUARDIANS = [
+  { from: 4, to: 6, mult: 1.6 },
+  { from: 9, to: 10, mult: 1.375 },
+  { from: 15, to: 17, mult: 1.1 },
+] as const;
 export const EXP_GUARDIAN_WAIT = EXP_HOURS;
 /**
- * El segundo guardián (el bosque: el Viejo Jabalí): pasado el primero, desde `EXP_GUARDIAN2_FROM`
- * días, con la misma probabilidad por hora; pelea por `EXP_GUARDIAN2_MULT` y su objeto es mejor.
+ * Pasado el 3.º, si siguen: cada `EXP_GUARDIAN_VUELTA` días vuelve uno de los tres (por orden),
+ * más fuerte (`EXP_GUARDIAN_VUELTA_MULT` por vuelta, sobre su `mult`), con un esbirro más por
+ * vuelta (hasta `EXP_GUARDIAN_VUELTA_MAX`) y más grande en el visor (`GUARDIAN_VUELTA_CRECE`).
  */
-export const EXP_GUARDIAN2_FROM = 6;
-export const EXP_GUARDIAN2_MULT = 1.75;
+export const EXP_GUARDIAN_VUELTA = 4;
+export const EXP_GUARDIAN_VUELTA_MULT = 0.1;
+export const EXP_GUARDIAN_VUELTA_MAX = 4;
+export const GUARDIAN_VUELTA_CRECE = 0.15;
 /**
  * Un jefe a la vista (B11): cuando la pelea es contra el enemigo grande del rumbo (el último de
  * `expediciones.enemigos.<rumbo>`), con esta probabilidad lo ven de lejos y esperan al jugador (de

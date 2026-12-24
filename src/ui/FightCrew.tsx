@@ -138,7 +138,14 @@ function ActButton({
         a.secs !== undefined &&
         !a.ready && <small>{t('peleas.intencion.recarga', { s: a.secs })}</small>
       )}
-      {a.now && <em class="tc-act-now">{t('peleas.intencion.ahora')}</em>}
+      {a.now &&
+        (resp ? (
+          <em class="tc-act-para" aria-hidden="true">
+            {t('peleas.intencion.para')}
+          </em>
+        ) : (
+          <em class="tc-act-now">{t('peleas.intencion.ahora')}</em>
+        ))}
       {a.auto && <em class="tc-act-auto">{t('peleas.auto.marca')}</em>}
       {a.queued && <em class="tc-act-cola">{t('peleas.cola.marca')}</em>}
       {a.quien && <QuienIcon quien={a.quien} color="#e9e4f2" />}

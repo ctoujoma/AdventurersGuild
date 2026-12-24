@@ -38,7 +38,14 @@ export const AVISOS: readonly Aviso[] = [
   { id: 'roble-ui', when: () => isBeta() },
   // El letrero con el nombre y lo que se mueve al tocarlo.
   { id: 'toques' },
+  // Los tres guardianes de cada rumbo: solo a quien ya ha ido de expedición.
+  { id: 'guardianes', when: expeditionsKnown },
 ];
+
+/** Si la partida ya ha ido (o está) de expedición. */
+function expeditionsKnown(s: GameState): boolean {
+  return !!s.expeditions?.length || Object.keys(s.expBest ?? {}).length > 0;
+}
 
 /** Lo que queda visto al cerrar un aviso: él y los más nuevos que ya cuenta. */
 export function seenWith(id: string): string[] {

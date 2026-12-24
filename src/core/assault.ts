@@ -58,6 +58,7 @@ import {
   type OrderInput,
 } from './fight';
 import { heroUnit } from './ficha';
+import { PAUSA_GOLPE, RITMO, VIDA } from './combat';
 import { foeDef, type FoeId } from '../data/enemigos';
 import type {
   AssaultOutcome,
@@ -603,8 +604,17 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
       typeof seed === 'string' ? new Rng(seed) : seed,
       orders,
       false,
-      RAID_STEP,
+      // El ritmo de las demás peleas (usuario, 24 dic; por confirmar tras jugarlo): el reloj de
+      // la pelea va `RITMO` veces más lento (los viajes y la puerta, en segundos de verdad), la vida
+      // de todos ×`VIDA` y el golpe normal más espaciado (`PAUSA_GOLPE`).
+      RAID_STEP / RITMO,
     );
+    this.ritmo = RITMO;
+    this.vida = VIDA;
+    for (const u of this.units) {
+      u.max = Math.round(u.max * VIDA);
+      u.hp = Math.round(u.hp * VIDA);
+    }
     ({ next: this.next, dist: this.dist } = hops(setup.graph));
     this.door = setup.door;
     this.doorOpen = !setup.route.length;
@@ -621,6 +631,11 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
     this.note({ kind: 'move', ids: bands.map((b) => b.id), to: YARD, dur: setup.arrive });
     const guards = this.defs().filter((d) => d.guard);
     if (guards.length && setup.route.length) this.move(guards, YARD);
+  }
+
+  /** El golpe normal, como en las demás peleas (`PAUSA_GOLPE`). */
+  protected override pace(u: Fighter): number {
+    return u.every * PAUSA_GOLPE;
   }
 
   /** Segundos de asalto. */
@@ -938,7 +953,7 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
           .filter((d) => !d.worker)
           .map((d) => {
             const u = this.units.find((x) => x.id === d.id);
-            return [d.id, u ? Math.max(0, u.hp) / (d.full ?? d.hp) : 1];
+            return [d.id, u ? Math.max(0, u.hp) / VIDA / (d.full ?? d.hp) : 1];
           }),
       ),
       stolen: this.stolen,
@@ -949,7 +964,7 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
       over: Object.fromEntries(
         this.setup.defenders
           .filter((d) => !d.worker && this.fell.includes(d.id))
-          .map((d) => [d.id, overOf(this.unit(d.id)?.over ?? 0, full(d))] as const),
+          .map((d) => [d.id, overOf(this.unit(d.id)?.over ?? 0, full(d) * VIDA)] as const),
       ),
     };
   }
