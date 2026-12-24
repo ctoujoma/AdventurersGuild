@@ -22,6 +22,7 @@ const PLACE: Record<BossKind, string> = {
   jabali: 'la loma de Ceniza',
   reina: 'la cripta de la Reina',
   dragona: 'la Corona Blanca',
+  archivero: 'la torre caída',
 };
 
 describe('los jefes pelean en el visor (T3.4)', () => {

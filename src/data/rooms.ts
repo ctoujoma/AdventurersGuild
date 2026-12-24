@@ -28,7 +28,8 @@ export type RoomType =
   | 'sastreria'
   | 'alquimia'
   | 'pintor'
-  | 'almacen';
+  | 'almacen'
+  | 'roble';
 
 /** Dónde puede ir: en la planta baja, encima de otra sala (la torre) o en cualquier planta. */
 export type RoomPlace = 'baja' | 'tejado' | 'libre';
@@ -240,6 +241,21 @@ export const ROOMS: Record<RoomType, RoomDef> = {
     maxW: 3,
     maxH: 1,
     place: 'libre',
+  },
+  // El Roble, la sala del árbol (`core/roble.ts`): con Beta está siempre, en ruinas desde el
+  // principio, en su solar propio (`ROBLE_COL`), de 3 huecos y 3 plantas. No se mueve ni se
+  // destruye, ni se amplía: al mejorarla se arregla una planta más.
+  roble: {
+    name: t('salas.salas.roble.nombre'),
+    desc: t('salas.salas.roble.desc'),
+    maxW: 3,
+    maxH: 3,
+    place: 'baja',
+    unique: true,
+    keep: true,
+    fixed: true,
+    // Sus 3 × 3 huecos no encarecen: el coste es el de `ROBLE_COST`.
+    base: 9,
   },
 };
 

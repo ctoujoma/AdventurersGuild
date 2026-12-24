@@ -247,6 +247,9 @@ clientes:
   tres_pueblos:
     etiqueta: "The three northern villages"
     prosa: "the spokesman of the three northern villages"
+  fray_ovidio:
+    etiqueta: "Brother Ovidio, chronicler"
+    prosa: "Brother Ovidio, the chronicler,"
   gremio:
     etiqueta: "The guild itself"
     prosa: "the guild itself"

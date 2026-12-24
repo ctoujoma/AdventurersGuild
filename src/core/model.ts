@@ -2,6 +2,8 @@
  * Modelo de la partida. Todo es JSON serializable: guardar es `JSON.stringify(state)`.
  * El núcleo no conoce el DOM ni el arte; el aspecto de cada héroe sale de su `seed`.
  */
+import type { ArbolState } from './arboles';
+import type { RobleState } from './roble';
 import type { IncidentKind } from '../data/incidents';
 import type { BossKind } from '../data/bosses';
 import type {
@@ -840,6 +842,8 @@ export interface ChainState {
   twists: number;
   /** Quién fue al último paso (para mandar al mismo grupo al siguiente). */
   party?: string[];
+  /** La del cronista, tras salir mal: el día en que el paso vuelve al tablón. */
+  vuelve?: number;
 }
 
 export interface Raid {
@@ -1069,6 +1073,13 @@ export interface GameState {
   /** Estado del generador aleatorio: la partida es reproducible. */
   rng: number;
   uid: number;
+  /**
+   * El árbol de habilidades (4d): lo investigado por clase y los pergaminos encontrados. Lo llena la
+   * sala del árbol; sin él, cada héroe lleva solo el nodo inicial de su clase.
+   */
+  arbol?: ArbolState;
+  /** El Roble, la sala que investiga el árbol (`core/roble.ts`); sin él, en ruinas y sin cola. */
+  roble?: RobleState;
   day: number;
   gold: number;
   rep: number;

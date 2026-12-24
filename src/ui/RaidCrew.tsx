@@ -189,6 +189,11 @@ export function RaidHud({ game, scene, wide, auto, onAuto }: Props) {
   useEffect(() => {
     if (scene.current) scene.current.raidAuto = !!auto;
   }, [auto, scene]);
+  // Marcar un blanco en la escena también apaga «Auto» (4d): el motor lo dice.
+  const apagado = !!auto && scene.current?.liveRaid?.live?.autoOn === false;
+  useEffect(() => {
+    if (apagado) onAuto?.(false);
+  }, [apagado, onAuto]);
   if (!view.foes.length) return null;
   const s = () => scene.current;
   const [now, other] = view.fights;
@@ -271,14 +276,16 @@ export function RaidCards({ game, scene, wide, auto, onAuto }: Props) {
     const to = a.to ? { to: a.to } : {};
     // T4.5: si recarga o ya está en cola, en cola (o fuera de ella).
     if (aCola(a)) {
-      live?.order({ kind: 'cola', act: a.kind, who: id, ...to });
+      if (live?.order({ kind: 'cola', act: a.kind, who: id, ...to }) && auto) onAuto?.(false);
       return;
     }
     const ok =
-      a.kind === 'ataque'
-        ? live?.order({ kind: 'skill', who: id, ...to })
+      a.kind !== 'respuesta'
+        ? live?.order({ kind: 'skill', who: id, r: a.kind === 'ataque2' ? 2 : 1, ...to })
         : live?.order({ kind: 'respond', who: id, ...to });
     if (ok && scene.current) scene.current.raidChosen = null;
+    // Tocar cualquier botón apaga «Auto» entero (4d).
+    if (ok && auto && live?.autoOn === false) onAuto?.(false);
   };
   return (
     <div class={`raid-tira ${wide ? 'is-column' : 'is-row'}`}>

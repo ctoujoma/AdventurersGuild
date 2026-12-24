@@ -32,7 +32,7 @@ import {
   TRAIN_PER_LEVEL,
 } from '../../core/balance';
 import { raidRoute, routeTime } from '../../core/assault';
-import { defense } from '../../core/raids';
+import { useDefense } from '../useDefense';
 import { doorTime, goldCap, lockTime } from '../../core/vault';
 import type { GameState, Hero, Room } from '../../core/model';
 import { beds, roomBeds, upgradeCostOf } from '../../core/rooms';
@@ -53,6 +53,10 @@ import { arconStock, potionStock, StockShelf, type Stock } from '../StockShelf';
 import { crewGroups } from '../crew';
 import { GUARD, GUARD_VAULT, type Task } from '../drop';
 import { dawnIn } from '../when';
+import { nodo } from '../../core/arboles';
+import { quedan, robleDe } from '../../core/roble';
+import { nombreNodo } from '../nodos';
+import { diasTexto, parada } from '../robleVista';
 import { RoomCustom, canCustomize, feastPending } from './RoomCustom';
 import { Tabs, type TabItem } from '../Tabs';
 import { t } from '../../textos';
@@ -128,6 +132,8 @@ interface Props {
   onDecor?: (id: DecorId, on: boolean) => void;
   /** Montar la fiesta de la comarca (en «Personalizar» del salón). */
   onFeast?: () => void;
+  /** El Roble: abrir su ventana (investigar o, en ruinas, mirar el árbol). */
+  onRoble?: () => void;
   /** Abrir con la ventana de mejorar ya a la vista (desde la tarjeta de la sala, I6). */
   askUpgrade?: boolean;
   /** Abrir en una pestaña del taller («Crear» desde la tarjeta de la sala). */
@@ -392,7 +398,8 @@ function VaultInfo({ game }: { game: GameState }) {
     const r = game.building.rooms.find((x) => x.id === id);
     return r ? ROOMS[r.type].name.toLowerCase() : '';
   });
-  const odds = Math.round(defense(game) * 10);
+  const held = useDefense(game);
+  const odds = held === null ? null : Math.round(held * 10);
   return (
     <>
       <div class="chips">
@@ -408,11 +415,13 @@ function VaultInfo({ game }: { game: GameState }) {
           {t('paneles.room.camino_s', { route_time: routeTime(game.building) })}
         </Fact>
         <Fact
-          info={t('paneles.room.si_asaltaran_esta_noche', {
-            odds,
-          })}
+          info={
+            odds === null
+              ? t('paneles.gremio.defensa_contando_ayuda')
+              : t('paneles.room.si_asaltaran_esta_noche', { odds })
+          }
         >
-          <Icon name="escudo" size={12} /> {odds}/10
+          <Icon name="escudo" size={12} /> {odds ?? '…'}/10
         </Fact>
       </div>
     </>
@@ -651,6 +660,29 @@ function RoomCrew({
   );
 }
 
+/** El Roble: por dónde va lo que investiga (o por qué está parado) y el botón de su ventana. */
+function RobleInfo({ game, onRoble }: { game: GameState; onRoble: () => void }) {
+  const para = parada(game);
+  const n = nodo(robleDe(game).cola[0]?.id ?? '');
+  const faltan = quedan(game);
+  return (
+    <>
+      {para?.k !== 'ruina' && (
+        <p class="room-state">
+          {para
+            ? t('roble.ventana.falta_cronista')
+            : n && faltan !== null
+              ? t('roble.sala.en_marcha', { nombre: nombreNodo(n), tiempo: diasTexto(faltan) })
+              : t('roble.sala.libre')}
+        </p>
+      )}
+      <button class={`btn ${para ? 'btn-wood' : 'btn-gold'}`} onClick={onRoble}>
+        <Icon name="arbol" size={14} /> {t(para ? 'roble.sala.mirar' : 'roble.sala.abrir')}
+      </button>
+    </>
+  );
+}
+
 /** Las pestañas de la ficha: «Sala» siempre; las del taller y «Personalizar», según la sala. */
 type RoomTab = 'sala' | WorkTab | 'custom';
 
@@ -671,6 +703,7 @@ export function RoomPanel({
   onPreview,
   onDecor,
   onFeast,
+  onRoble,
   askUpgrade,
   startTab,
 }: Props) {
@@ -864,6 +897,7 @@ export function RoomPanel({
       {room.type === 'enfermeria' && room.level > 0 && (
         <InfirmaryInfo game={game} room={room} onOpen={onOpen} onAct={onAct} />
       )}
+      {room.type === 'roble' && onRoble && <RobleInfo game={game} onRoble={onRoble} />}
       {room.type === 'tesoro' && <VaultInfo game={game} />}
       {room.type === 'recibidor' && <DoorInfo game={game} />}
       {(room.type === 'dormitorio' || room.type === 'veteranos') && room.level > 0 && (

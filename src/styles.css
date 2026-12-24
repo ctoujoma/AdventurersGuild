@@ -187,6 +187,11 @@ button:focus-visible {
 
 /* Arriba a la izquierda (no centrado): así un punto del lienzo cae en el mismo sitio de la
    escena aunque el lienzo cambie de tamaño (el zoom animado) o vaya corrido (`placeCanvas`). */
+/* La capa lisa del asalto (4d-4): la flecha y los aros encima del lienzo, sin coger el dedo. */
+.scene-capa {
+  position: absolute;
+  pointer-events: none;
+}
 .scene-canvas {
   position: absolute;
   left: 0;
@@ -13209,6 +13214,12 @@ div.item-count {
   touch-action: none;
   transform-origin: 50% 72%;
 }
+/* La capa de las flechas de marcar blanco (4d): lisa, encima del lienzo, sin coger el dedo. */
+.fight-flechas {
+  position: absolute;
+  pointer-events: none;
+  transform-origin: 50% 72%;
+}
 .fight-canvas.is-aiming {
   cursor: crosshair;
 }
@@ -13385,6 +13396,42 @@ div.item-count {
   font: 13px var(--pixel);
   white-space: nowrap;
 }
+/* Los pequeños (todos menos el jefe; usuario, 24 dic): cara en fila, con el nombre en pequeño
+   encima y una barra fina debajo, para que la lista no se coma la pantalla en el móvil. */
+.fbar-foes {
+  gap: 6px;
+}
+.fchip:not(.is-big) {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  width: 44px;
+  padding: 2px;
+}
+.fchip:not(.is-big) .fchip-body {
+  display: contents;
+}
+.fchip:not(.is-big) .fchip-name {
+  order: -1;
+  font-size: 9px;
+  text-align: center;
+}
+.fchip:not(.is-big) .fchip-name small,
+.fchip:not(.is-big) .fchip-fase {
+  display: none;
+}
+.fchip:not(.is-big) .fchip-face {
+  /* El retrato entero (40×48), sin recortar: antes salía cortado, como con zoom. */
+  align-self: center;
+  width: 30px;
+  height: 36px;
+  object-fit: contain;
+  object-position: 50% 100%;
+  box-shadow: 0 0 0 1px var(--wine);
+}
+.fchip:not(.is-big) .fvida {
+  height: 4px;
+}
 /* El hueco de la intención (las peleas sin fichas de enemigo). */
 .fchip-intent {
   flex: none;
@@ -13498,6 +13545,17 @@ div.item-count {
   padding: 6px;
   background: var(--vidrio);
   box-shadow: 0 0 0 2px var(--filo-suave);
+}
+/* Su color (4d): una franja abajo, la de su flecha y su aro en la escena. */
+.tc-card::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--hc, transparent);
+  pointer-events: none;
 }
 .tc-card.is-chosen {
   box-shadow:
@@ -13707,6 +13765,22 @@ div.item-count {
   box-shadow:
     0 0 0 2px var(--c),
     0 0 14px var(--c);
+}
+/* La reacción con un aviso de su color (4c): late mientras dura la ventana. */
+.tc-act.is-resp.is-now {
+  animation: tc-late 0.6s steps(3) infinite alternate;
+}
+@keyframes tc-late {
+  to {
+    box-shadow:
+      0 0 0 4px var(--c),
+      0 0 20px var(--c);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tc-act.is-resp.is-now {
+    animation: none;
+  }
 }
 .tc-act.is-off {
   opacity: 0.45;
@@ -15010,24 +15084,1558 @@ div.item-count {
 .guide:has(.guide-combate) {
   width: min(560px, calc(100% - 24px));
 }
-/* La ficha del héroe (con Beta): su ataque y su respuesta, con el color de su familia. */
-.herokit-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin: 4px 0;
-  padding-left: 6px;
-  box-shadow: inset 3px 0 0 var(--c);
+/* Por quién va una reacción (4d): en la esquina de su recuadro. */
+.quien-ic {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  line-height: 0;
+  opacity: 0.85;
+  pointer-events: none;
 }
-.herokit-row .pix-ic {
+/* El panel «Habilidades» (R3 4d): la propuesta B de la maqueta elegida (docs/maquetas/habilidades/,
+   estilo.css). Tapa la ficha entera. Sus colores, por tema: madera (papel) y cristal (oscuro). */
+.hab {
+  --h-fondo: #ead4aa;
+  --h-alto: #f7ecd0;
+  --h-letra: #3e2731;
+  --h-suave: #6e4232;
+  --h-marco: #945a3c;
+  --h-raya: color-mix(in srgb, #733e39 35%, transparent);
+  --h-filo: #733e39;
+  --h-titulo: #733e39;
+  --h-ll: #3a4466;
+  --h-llm: #181425;
+  --h-lll: #ffffff;
+  --h-mk: #733e39;
+  --h-tra: #d3b58b;
+  --h-tra2: #c4a37a;
+  --h-tr: #733e39;
+  --h-tr2: #945a3c;
+  --h-oro: #feae34;
+  --h-oro-alto: #fee761;
+  --h-oro-bajo: #b86f50;
+  --h-sel: #a22633;
+  --h-tinta: #181425;
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--h-fondo);
+  color: var(--h-letra);
+  font: 15px/1.3 var(--body);
+  text-align: left;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+[data-estilo='cristal'] .hab {
+  --h-fondo: #110e1c;
+  --h-alto: #1f1b2e;
+  --h-letra: #e9e4f2;
+  --h-suave: #a9b3c8;
+  --h-marco: #5a6988;
+  --h-raya: color-mix(in srgb, #e9e4f2 16%, transparent);
+  --h-filo: #feae34;
+  --h-titulo: #feae34;
+  --h-ll: #ead4aa;
+  --h-llm: #ffffff;
+  --h-lll: #181425;
+  --h-mk: #3a4466;
+  --h-tra: #2b2740;
+  --h-tra2: #37324f;
+  --h-sel: #feae34;
+}
+.hab button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-align: inherit;
+}
+.hab button:focus-visible {
+  outline: 2px solid var(--h-letra);
+  outline-offset: 2px;
+}
+.hab :is(h3, h4, h5, p, ul) {
+  margin: 0;
+  padding: 0;
+}
+.hab-cab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 6px 6px 10px;
+  border-bottom: 1px solid var(--h-raya);
   flex: none;
+}
+.hab-cab > div {
+  flex: 1;
+  min-width: 0;
+}
+.hab-cab h3 {
+  font: 400 17px/1.15 var(--pixel);
+  color: var(--h-titulo);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hab-cab p {
+  color: var(--h-suave);
+  font-size: var(--t-m);
+}
+.hab-cab canvas,
+.hab-cab svg:not(.pix-ic) {
+  flex: none;
+}
+.hab .hab-b-x {
+  color: var(--h-letra);
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  background: var(--h-alto);
+  box-shadow: inset 0 0 0 2px var(--h-raya);
+  flex: none;
+}
+.hab .hab-b-oro,
+.hab .hab-b-liso {
+  min-height: 44px;
+  padding: 6px 14px;
+  font: 600 15px/1.1 var(--pixel);
+  text-align: center;
+}
+.hab .hab-b-oro {
+  background: var(--h-oro);
+  color: var(--h-tinta);
+  box-shadow:
+    inset 0 2px 0 var(--h-oro-alto),
+    inset 0 -3px 0 var(--h-oro-bajo);
+}
+.hab .hab-b-liso {
+  background: var(--h-alto);
+  box-shadow: inset 0 0 0 2px var(--h-marco);
+}
+.hab :is(.hab-b-oro, .hab-b-liso, .hab-b-x):active {
+  transform: translateY(2px);
+}
+.hab .hab-b-arb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  font-size: var(--t-m);
+  flex: none;
+}
+.hab .hab-atras {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px 0 4px;
+  min-height: 44px;
+  flex: none;
+  font: 400 22px/1 var(--pixel);
+  background: var(--h-alto);
+  box-shadow: inset 0 0 0 2px var(--h-marco);
+}
+
+/* La ficha de un nodo: forma = tipo, barra = color, marco = estado. */
+.hf {
+  --z: 48px;
+  --fr: var(--h-marco);
+  --pl: var(--h-alto);
+  --sh: polygon(
+    0 4px,
+    4px 4px,
+    4px 0,
+    calc(100% - 4px) 0,
+    calc(100% - 4px) 4px,
+    100% 4px,
+    100% calc(100% - 4px),
+    calc(100% - 4px) calc(100% - 4px),
+    calc(100% - 4px) 100%,
+    4px 100%,
+    4px calc(100% - 4px),
+    0 calc(100% - 4px)
+  );
+  position: relative;
+  display: block;
+  width: var(--z);
+  height: var(--z);
+  flex: none;
+}
+.hf::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--fr);
+  clip-path: var(--sh);
+}
+.hf-pl {
+  position: absolute;
+  inset: 3px;
+  background: var(--pl);
+  clip-path: var(--sh);
+  display: grid;
+  place-items: center;
+}
+.hf-R {
+  --sh: polygon(
+    0 0,
+    100% 0,
+    100% 62%,
+    92% 62%,
+    92% 76%,
+    80% 76%,
+    80% 88%,
+    66% 88%,
+    66% 100%,
+    34% 100%,
+    34% 88%,
+    20% 88%,
+    20% 76%,
+    8% 76%,
+    8% 62%,
+    0 62%
+  );
+}
+.hf-A {
+  --sh: polygon(
+    34% 0,
+    66% 0,
+    66% 8%,
+    82% 8%,
+    82% 18%,
+    92% 18%,
+    92% 34%,
+    100% 34%,
+    100% 66%,
+    92% 66%,
+    92% 82%,
+    82% 82%,
+    82% 92%,
+    66% 92%,
+    66% 100%,
+    34% 100%,
+    34% 92%,
+    18% 92%,
+    18% 82%,
+    8% 82%,
+    8% 66%,
+    0 66%,
+    0 34%,
+    8% 34%,
+    8% 18%,
+    18% 18%,
+    18% 8%,
+    34% 8%
+  );
+}
+.hf-P {
+  --sh: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+  --z: 40px;
+}
+.hf-M {
+  --sh: polygon(
+    42% 0,
+    58% 0,
+    58% 8%,
+    67% 8%,
+    67% 17%,
+    75% 17%,
+    75% 25%,
+    83% 25%,
+    83% 33%,
+    92% 33%,
+    92% 42%,
+    100% 42%,
+    100% 58%,
+    92% 58%,
+    92% 67%,
+    83% 67%,
+    83% 75%,
+    75% 75%,
+    75% 83%,
+    67% 83%,
+    67% 92%,
+    58% 92%,
+    58% 100%,
+    42% 100%,
+    42% 92%,
+    33% 92%,
+    33% 83%,
+    25% 83%,
+    25% 75%,
+    17% 75%,
+    17% 67%,
+    8% 67%,
+    8% 58%,
+    0 58%,
+    0 42%,
+    8% 42%,
+    8% 33%,
+    17% 33%,
+    17% 25%,
+    25% 25%,
+    25% 17%,
+    33% 17%,
+    33% 8%,
+    42% 8%
+  );
+}
+.hf-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 6px;
+  background: var(--c);
+}
+.hf-R .hf-bar {
+  bottom: auto;
+  top: 0;
+}
+.hf-R .pix-ic {
   margin-top: 2px;
 }
-.herokit-row i {
+.hf-E .pix-ic {
+  margin-bottom: 5px;
+}
+.hf-mas,
+.hf-mk {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  line-height: 0;
+}
+.hf-mas {
+  right: 0;
+  bottom: 0;
+}
+.hf-mk {
+  right: -5px;
+  top: -5px;
+  background: var(--h-mk);
+  padding: 1px;
+}
+.he-lleva {
+  --fr: var(--h-llm);
+  --pl: var(--h-ll);
+}
+.he-lleva .hf-mk {
+  background: var(--h-tinta);
+  box-shadow: 0 0 0 2px var(--white);
+}
+.he-inv {
+  --fr: repeating-linear-gradient(90deg, var(--h-marco) 0 5px, transparent 5px 9px);
+  --pl: var(--h-fondo);
+}
+.he-inv .hf-pl {
+  box-shadow: inset 0 0 0 1px var(--h-raya);
+}
+:is(.he-inv, .he-nivel) .hf-pl .pix-ic {
+  opacity: 0.72;
+}
+.he-nivel,
+.he-secreto {
+  --pl: var(--h-fondo);
+}
+.he-rama {
+  --pl: repeating-linear-gradient(135deg, var(--h-fondo) 0 4px, var(--h-raya) 4px 6px);
+  --fr: var(--h-raya);
+}
+.he-rama .hf-pl .pix-ic {
+  opacity: 0.6;
+}
+.hf-S .hf-pl {
+  background: conic-gradient(
+      var(--h-tra) 25%,
+      var(--h-fondo) 0 50%,
+      var(--h-tra) 0 75%,
+      var(--h-fondo) 0
+    )
+    0 0 / 8px 8px;
+}
+.he-pronto,
+.he-hueco {
+  --pl: var(--h-fondo);
+  --fr: repeating-linear-gradient(90deg, var(--h-marco) 0 3px, transparent 3px 8px);
+}
+.he-pronto {
+  opacity: 0.6;
+}
+
+/* Las ramas, en pestañas. */
+.hab-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 0 8px;
+  border-bottom: 2px solid var(--h-marco);
+  flex: none;
+}
+.hab .hab-tab {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--h-suave);
+}
+.hab-tab b {
+  font: 400 16px/1 var(--pixel);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.hab .hab-tab.is-on {
+  background: var(--h-marco);
+  color: var(--white);
+}
+.hab-pips {
+  display: flex;
+  gap: 2px;
+}
+.hab-pips i {
+  width: 6px;
+  height: 12px;
+  box-shadow: 0 0 0 1px var(--h-tinta);
+}
+
+/* B: el petate, primero la ranura. */
+.hab-petate {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.hab-rans {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 10px 8px 0;
+  flex: none;
+}
+.hab .hab-ran {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 2px;
+  text-align: center;
+  min-height: 92px;
+}
+.hab .hab-ran.is-on {
+  background: var(--h-alto);
+}
+.hab-ran small {
+  font-size: 13px;
+  color: var(--h-suave);
+  line-height: 1;
+}
+.hab-ran .hf {
+  --z: 42px;
+}
+.hab-ran-n {
+  font-size: 13px;
+  line-height: 1.05;
+  font-weight: 700;
+  min-height: 27px;
+  display: grid;
+  place-items: center;
+}
+.hab-ran.is-cerr .hab-ran-n {
+  color: var(--h-suave);
+  font-weight: 400;
+}
+.hab-ran.is-nueva .hf {
+  animation: hab-cae 0.32s steps(4);
+}
+@keyframes hab-cae {
+  from {
+    transform: translateY(46px) scale(1.25);
+  }
+  70% {
+    transform: translateY(-5px);
+  }
+  to {
+    transform: none;
+  }
+}
+.hab-lock {
+  padding: 4px 10px;
+  font-size: var(--t-m);
+  color: var(--h-suave);
+  background: var(--h-alto);
+}
+.hab-hoja {
+  background: var(--h-alto);
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.hab-hoja .hf {
+  --h-alto: var(--h-fondo);
+}
+.hab-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--h-marco) transparent;
+  padding: 0 8px 14px;
+}
+.hab-cols {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+  padding: 6px 8px;
+  flex: none;
+}
+.hab .hab-cols button {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--h-suave);
+  font: 400 15px/1 var(--pixel);
+  box-shadow: inset 0 0 0 1px var(--h-raya);
+}
+.hab-cols i {
+  width: 16px;
+  height: 16px;
+  box-shadow: inset 0 0 0 3px var(--c);
+}
+.hab .hab-cols .is-ab {
+  color: var(--h-letra);
+}
+.hab-cols .is-ab i {
+  background: var(--c);
+}
+.hab .hab-cols .is-on {
+  box-shadow: inset 0 0 0 2px var(--h-letra);
+  background: var(--h-fondo);
+}
+.hab h5 {
+  font: 400 15px/1 var(--pixel);
+  color: var(--h-titulo);
+  padding: 12px 2px 7px;
+  margin: 0;
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.hab h5 span {
+  color: var(--h-suave);
+}
+.hab h5 em {
+  font: 400 14px/1 var(--body);
+  color: var(--h-suave);
+}
+.hab-fi {
+  margin-bottom: 4px;
+  background: var(--h-fondo);
+}
+.hab .hab-fi > button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px 7px 8px;
+  min-height: 60px;
+}
+.hab-fi .hf {
+  --z: 44px;
+}
+.hab-fi-t {
+  flex: 1;
+  min-width: 0;
+}
+.hab-fi-t b {
   display: block;
+  font-size: var(--t-l);
+  line-height: 1.15;
+}
+.hab-fi-t small {
+  display: block;
+  font-size: var(--t-m);
+  color: var(--h-suave);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hab-fi-d {
+  text-align: right;
+  font-size: var(--t-m);
+  color: var(--h-suave);
+  flex: none;
+}
+.hab-fi-d > span {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  align-items: center;
+}
+.hab-fi-d em {
   font-style: normal;
-  font-size: var(--t-s);
-  opacity: 0.85;
+  font-weight: 700;
+  display: block;
+  color: var(--h-letra);
+}
+.hab-fi :is(.quien-ic, .hab-datos .quien-ic),
+.hab-det .quien-ic {
+  position: static;
+  opacity: 1;
+}
+.hab-fi:is(.is-inv, .is-nivel, .is-rama, .is-secreto) .hab-fi-t b {
+  font-weight: 400;
+}
+.hab-fi.is-esta {
+  background: var(--h-ll);
+}
+.hab .hab-fi.is-esta > button,
+.hab .hab-fi.is-esta > button :is(em, small, b, span) {
+  color: var(--h-lll);
+}
+.hab-fi.is-esta .he-lleva {
+  --pl: var(--h-fondo);
+  --fr: var(--h-lll);
+}
+.hab-fi .hab-det {
+  background: transparent;
+  padding-top: 0;
+}
+.hab-fi.is-esta .hab-det {
+  color: var(--h-lll);
+  --h-letra: var(--h-lll);
+  --h-suave: var(--h-lll);
+}
+.hab-fi .hab-det-c {
+  display: none;
+}
+.hab .hab-fi.is-esta .hab-b-liso {
+  background: transparent;
+  color: var(--h-lll);
+  box-shadow: inset 0 0 0 2px var(--h-lll);
+}
+.hab-siempre {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.hab .hab-siempre button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 2px 10px 2px 4px;
+  background: var(--h-fondo);
+  font-weight: 700;
+}
+.hab-siempre .hf {
+  --z: 38px;
+}
+.hab .hab-siempre .is-aun {
+  color: var(--h-suave);
+  font-weight: 400;
+}
+.hab .hab-siempre .is-on {
+  box-shadow: inset 0 0 0 2px var(--h-letra);
+}
+.hab-scroll > .hab-det {
+  margin-top: 6px;
+  background: var(--h-fondo);
+}
+.hab-nada {
+  padding: 18px 8px;
+  text-align: center;
+  color: var(--h-suave);
+}
+.hab-elige {
+  padding: 9px 12px;
+  text-align: center;
+  font-weight: 700;
+  background: var(--h-alto);
+  flex: none;
+}
+.hab-elige.is-ya {
+  background: var(--h-oro);
+  color: var(--h-tinta);
+}
+
+/* El detalle de un nodo. */
+.hab-det {
+  padding: 10px;
+  background: var(--h-alto);
+  flex: none;
+}
+.hab > .hab-det {
+  border-top: 2px solid var(--h-marco);
+  animation: hab-sube 0.16s steps(4);
+}
+@keyframes hab-sube {
+  from {
+    transform: translateY(40px);
+  }
+}
+.hab-det-c {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.hab-det-c > div {
+  flex: 1;
+  min-width: 0;
+}
+.hab-det h4 {
+  font: 400 18px/1.1 var(--pixel);
+}
+.hab-tipo {
+  font-size: var(--t-m);
+  color: var(--h-suave);
+}
+.hab-cuad {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  box-shadow: 0 0 0 1px var(--h-tinta);
+}
+.hab .hab-tx {
+  margin-top: 8px;
+  font-size: var(--t-l);
+}
+.hab .hab-datos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 6px;
+  font-size: var(--t-m);
+  color: var(--h-suave);
+}
+.hab-datos span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.hab-datos b {
+  color: var(--h-letra);
+}
+.hab .hab-reqs {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 8px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.hab-reqs li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.hab-reqs i {
+  width: 10px;
+  height: 10px;
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+.hab-reqs .is-ok {
+  color: var(--h-suave);
+  font-weight: 400;
+}
+.hab-bots {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 8px;
+}
+.hab-bots button {
+  flex: 1;
+}
+.hab-ya {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-weight: 700;
+  flex: 1;
+}
+
+/* El telón para elegir rama. */
+.hab-telon {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  background: conic-gradient(
+      var(--h-tra) 25%,
+      var(--h-fondo) 0 50%,
+      var(--h-tra) 0 75%,
+      var(--h-fondo) 0
+    )
+    0 0 / 8px 8px;
+  overflow: auto;
+  display: grid;
+  padding: 14px;
+  animation: hab-baja 0.2s steps(5);
+}
+@keyframes hab-baja {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+.hab-t-in {
+  margin: auto;
+  width: 100%;
+  max-width: 350px;
+  background: var(--h-fondo);
+  box-shadow:
+    0 0 0 2px var(--h-filo),
+    0 0 0 4px var(--h-tinta);
+  padding: 20px 16px 16px;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  text-align: center;
+}
+.hab-t-in h4 {
+  font: 400 34px/1 var(--pixel);
+  color: var(--h-titulo);
+}
+.hab-t-in > p {
+  font-size: 17px;
+}
+.hab-t-in .hab-pips i {
+  width: 12px;
+  height: 14px;
+}
+.hab-t-que {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  margin: 6px 0;
+}
+.hab-t-que > div {
+  display: grid;
+  gap: 5px;
+  justify-items: center;
+}
+.hab-t-que small {
+  font-size: var(--t-m);
+  color: var(--h-suave);
+}
+.hab-t-que > div > span {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.hab .hab-t-in > button {
+  width: 100%;
+}
+.hab .hab-t-in .hab-b-oro {
+  min-height: 54px;
+  font-size: 19px;
+}
+.hab .hab-t-in .hab-t-deja {
+  font-size: 15px;
+  font-weight: 700;
+}
+.hab .hab-t-in .hab-t-pie {
+  font-size: var(--t-m);
+  color: var(--h-suave);
+}
+.hab-t-no {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  padding: 10px 0;
+}
+.hab-telon.is-abre {
+  background: none;
+  padding: 0;
+  overflow: hidden;
+  pointer-events: none;
+  animation: none;
+}
+.hab-telon.is-abre i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  background: conic-gradient(
+      var(--h-tra) 25%,
+      var(--h-fondo) 0 50%,
+      var(--h-tra) 0 75%,
+      var(--h-fondo) 0
+    )
+    0 0 / 8px 8px;
+  transform: translateX(-101%);
+  animation: hab-iz 0.45s steps(8);
+}
+.hab-telon.is-abre i + i {
+  right: 0;
+  transform: translateX(101%);
+  animation-name: hab-de;
+}
+@keyframes hab-iz {
+  from {
+    transform: none;
+  }
+}
+@keyframes hab-de {
+  from {
+    transform: none;
+  }
+}
+
+/* A: el árbol de la clase, que crece hacia arriba (solo para mirar, hasta la sala). */
+.hab-arb {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--h-marco) transparent;
+  position: relative;
+  padding: 0 6px 8px;
+}
+.hab-ley {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+  /* De lado a lado y opaca: lo que sube por detrás no asoma cortado. */
+  margin: 0 -6px;
+  padding: 6px 8px;
+  background: var(--h-fondo);
+}
+.hab-ley span {
+  color: var(--h-suave);
+  font-size: 13px;
+  padding: 1px 6px;
+}
+.hab-piso {
+  position: relative;
+  padding-top: 14px;
+}
+.hab-piso::before,
+.hab-aqui::before {
+  content: '';
+  position: absolute;
+  left: calc(50% - 9px);
+  width: 18px;
+  top: 0;
+  bottom: 0;
+  background: linear-gradient(
+    90deg,
+    var(--h-tinta) 2px,
+    var(--h-tra2) 2px 6px,
+    var(--h-tra) 6px 16px,
+    var(--h-tinta) 16px
+  );
+}
+.hab-piso.is-viva::before {
+  background: linear-gradient(
+    90deg,
+    var(--h-tinta) 2px,
+    var(--h-tr2) 2px 6px,
+    var(--h-tr) 6px 16px,
+    var(--h-tinta) 16px
+  );
+}
+.hab-fila {
+  position: relative;
+  display: grid;
+  grid-template-columns: 38% 24% 38%;
+  min-height: 84px;
+}
+.hab-fila > div {
+  display: flex;
+}
+.hab-fila[style]::before {
+  content: '';
+  position: absolute;
+  top: 19px;
+  left: var(--l);
+  right: var(--r);
+  height: 10px;
+  background: linear-gradient(
+    var(--h-tinta) 2px,
+    var(--h-tra2) 2px 4px,
+    var(--h-tra) 4px 8px,
+    var(--h-tinta) 8px
+  );
+}
+.is-viva > .hab-fila[style]::before {
+  background: linear-gradient(
+    var(--h-tinta) 2px,
+    var(--h-tr2) 2px 4px,
+    var(--h-tr) 4px 8px,
+    var(--h-tinta) 8px
+  );
+}
+.hab-iz {
+  justify-content: flex-end;
+}
+.hab-ce {
+  justify-content: center;
+}
+:is(.hab-iz, .hab-de) .hab-n {
+  width: 50%;
+  max-width: none;
+}
+.hab .hab-n {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  width: 100%;
+  max-width: 84px;
+  text-align: center;
+}
+.hab-n-nom {
+  font-size: 13px;
+  line-height: 1.05;
+  background: var(--h-fondo);
+  padding: 1px 2px;
+  min-height: 28px;
+  overflow-wrap: break-word;
+}
+.hab-n.is-lleva .hab-n-nom {
+  font-weight: 700;
+}
+.hab-n:is(.is-inv, .is-nivel, .is-rama, .is-secreto, .is-pronto) .hab-n-nom {
+  color: var(--h-suave);
+}
+.hab-n.is-sel .hf {
+  outline: 3px solid var(--h-sel);
+  outline-offset: 3px;
+}
+.hab-placa {
+  position: relative;
+  z-index: 1;
+  align-self: center;
+  justify-self: center;
+  display: block;
+  width: max-content;
+  margin: 0 auto 10px;
+  font: 400 14px/1 var(--pixel);
+  background: var(--h-fondo);
+  color: var(--h-suave);
+  padding: 4px 8px;
+  box-shadow: 0 0 0 2px var(--h-marco);
+}
+.hab-ce .hab-placa {
+  margin: 12px auto;
+}
+.is-viva .hab-placa {
+  color: var(--h-letra);
+}
+.hab-aqui {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 14px 0 4px;
+}
+.hab-aqui span {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--h-oro);
+  color: var(--h-tinta);
+  padding: 2px 10px 2px 2px;
+  font: 400 15px/1 var(--pixel);
+  box-shadow: 0 0 0 2px var(--h-tinta);
+}
+.hab-cepa {
+  height: 26px;
+  background:
+    linear-gradient(var(--h-tr) 0 0) 50% 0 / 34px 8px,
+    linear-gradient(var(--h-tr) 0 0) 50% 8px / 66px 6px,
+    linear-gradient(var(--h-tr) 0 0) 50% 14px / 120px 5px;
+  background-repeat: no-repeat;
+}
+
+.hab-aviso {
+  position: absolute;
+  left: 50%;
+  top: 62px;
+  transform: translateX(-50%);
+  z-index: 9;
+  width: max-content;
+  max-width: 90%;
+  padding: 8px 14px;
+  font-weight: 700;
+  background: var(--white);
+  color: var(--h-tinta);
+  box-shadow: 0 0 0 2px var(--h-tinta);
+  pointer-events: none;
+}
+
+/* La ventana de El Roble (ui/RobleVentana.tsx): las piezas de «Habilidades», en su propio marco. En
+   el móvil, a pantalla entera con una rama (tumbado, con una columna para el detalle y la cola); en
+   ancho, la columna y las dos ramas. */
+.rob-fondo {
+  padding: 0;
+}
+.hab.rob {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: 100%;
+}
+.hab.rob.is-ancha {
+  width: min(1120px, calc(100% - 24px));
+  height: min(860px, calc(100% - 24px));
+  box-shadow:
+    0 0 0 2px var(--h-filo),
+    0 0 0 4px var(--h-tinta);
+}
+.rob-bolsa {
+  display: flex;
+  gap: 4px 10px;
+  flex: none;
+  font-weight: 700;
+  font-size: var(--t-m);
+}
+.rob-bolsa span {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.rob-aviso {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  flex: none;
+  background: var(--h-oro);
+  color: var(--h-tinta);
+}
+.rob-aviso p {
+  flex: 1;
+  min-width: 0;
+}
+.rob-aviso p b {
+  display: block;
+  font: 400 17px/1.15 var(--pixel);
+}
+.rob-aviso button {
+  flex: none;
+  box-shadow: inset 0 0 0 2px var(--h-tinta);
+}
+.hab .rob-aviso button {
+  background: var(--white);
+  color: var(--h-tinta);
+}
+
+/* Lo que se investiga, la espera y quién ayuda. */
+.rob-obra {
+  flex: none;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--h-raya);
+}
+.rob-obra-f {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rob-obra-f > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.rob-obra-l {
+  max-height: 38vh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.hab .rob-curso {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+}
+.rob-curso > span:last-child {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.rob-curso b {
+  font: 400 16px/1.1 var(--pixel);
+}
+.rob-curso small,
+.rob-cola small,
+.hab .rob-nota,
+.hab .rob-nada {
+  color: var(--h-suave);
+  font-size: var(--t-m);
+}
+.rob-barra {
+  display: block;
+  height: 8px;
+  background: var(--h-tra2);
+  box-shadow: 0 0 0 2px var(--h-tinta);
+  margin: 3px 2px;
+}
+.rob-barra i {
+  display: block;
+  height: 100%;
+  background: var(--h-oro);
+}
+.hab .rob-mas {
+  flex: none;
+  padding: 4px 10px;
+  font-size: var(--t-m);
+}
+.rob-mas b {
+  display: block;
+  font-size: 16px;
+}
+.hab .rob-mas.is-on {
+  background: var(--h-ll);
+  color: var(--h-lll);
+}
+.hab .rob-obra h5 {
+  margin-top: 10px;
+}
+.hab .rob-cola {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.rob-cola li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.hab .rob-cola-n {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.rob-cola-n .hf {
+  --z: 36px;
+}
+.rob-cola-n span:last-child {
+  min-width: 0;
+}
+.rob-cola-n :is(b, small) {
+  display: block;
+}
+.rob-ayuda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0;
+  max-height: 150px;
+  overflow: auto;
+}
+.hab .rob-ayuda button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 66px;
+  padding: 4px 2px 3px;
+  font-size: 13px;
+  line-height: 1.1;
+  text-align: center;
+  background: var(--h-alto);
+  box-shadow: inset 0 0 0 1px var(--h-raya);
+}
+.rob-ayuda button > :first-child {
+  flex: none;
+}
+.rob-ayuda button > span:last-child {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hab .rob-ayuda .is-on {
+  background: var(--h-ll);
+  color: var(--h-lll);
+}
+
+/* Las clases. */
+.rob-clases {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  flex: none;
+  border-bottom: 1px solid var(--h-raya);
+}
+.hab .rob-clases button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 1px;
+  min-width: 0;
+  min-height: 56px;
+  padding: 5px 1px;
+  text-align: center;
+}
+.rob-clases span {
+  font-size: 13px;
+  line-height: 1.1;
+}
+.rob-clases small,
+.rob-tit small,
+.rob-tab small {
+  color: var(--h-suave);
+  font-size: 13px;
+}
+.hab .rob-clases .is-on {
+  background: var(--h-ll);
+  color: var(--h-lll);
+}
+.rob-clases .is-on small,
+.rob-tab.is-on small {
+  color: inherit;
+}
+
+/* El árbol. */
+.rob-f {
+  position: relative;
+  display: block;
+  flex: none;
+}
+.rob-f .rob-barra {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 6px;
+  margin: 0;
+}
+.rob-f.is-curso .hf,
+.rob-f.is-cola .hf {
+  --fr: var(--h-oro);
+}
+.rob-turno {
+  position: absolute;
+  right: -6px;
+  top: -6px;
+  padding: 1px 4px;
+  font-size: 13px;
+  line-height: 1.1;
+  background: var(--h-oro);
+  color: var(--h-tinta);
+  box-shadow: 0 0 0 1px var(--h-tinta);
+}
+.rob-n:is(.is-planta, .is-oculto, .is-secreto, .is-pronto) .hab-n-nom {
+  color: var(--h-suave);
+}
+.rob-n.is-hecho .hab-n-nom {
+  font-weight: 700;
+}
+.rob-n em {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-style: normal;
+  font-weight: 700;
+}
+.rob .is-corto {
+  color: var(--h-corto);
+}
+.rob {
+  --h-corto: #a22633;
+}
+[data-estilo='cristal'] .rob {
+  --h-corto: #ff8a8a;
+}
+.hab-aqui span.rob-aqui {
+  padding: 4px 8px;
+  box-shadow: none;
+}
+.rob-precio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  font-weight: 700;
+}
+.hab .rob-precio {
+  margin-top: 8px;
+}
+.rob-precio > span:not(.mat-cost) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.hab .rob-nota {
+  margin-top: 6px;
+}
+.hab.rob .hab-b-oro:disabled {
+  background: var(--h-tra);
+  color: var(--h-suave);
+  box-shadow: inset 0 0 0 2px var(--h-raya);
+  cursor: default;
+  transform: none;
+}
+.rob > .hab-det {
+  max-height: 52%;
+  overflow: auto;
+}
+
+/* En ancho: a la izquierda, el detalle y la cola; a la derecha, las clases y las dos ramas. */
+.rob-ancho {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(280px, 34%) 1fr;
+}
+.rob :is(aside, .rob-obra-l, .rob-ayuda, .hab-det) {
+  scrollbar-width: thin;
+  scrollbar-color: var(--h-marco) transparent;
+}
+.rob-ancho > aside {
+  overflow: auto;
+  border-right: 1px solid var(--h-raya);
+}
+.rob-ancho .rob-obra {
+  border: 0;
+}
+.rob-ancho .hab-det {
+  border-bottom: 1px solid var(--h-raya);
+}
+.hab .rob-toca {
+  padding: 14px 10px;
+  border-bottom: 1px solid var(--h-raya);
+}
+.rob-der > .hab-tabs {
+  margin-top: 0;
+}
+/* El móvil tumbado: a toda la pantalla y las clases sin icono, para que se vea el árbol. */
+@media (max-height: 520px) {
+  .hab.rob.is-ancha {
+    width: 100%;
+    height: 100%;
+    box-shadow: none;
+  }
+  .rob-clases svg {
+    display: none;
+  }
+  .hab .rob-clases button {
+    min-height: 40px;
+  }
+}
+.rob-der,
+.rob-dos > section {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.rob-dos {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.rob-dos > section + section {
+  border-left: 1px solid var(--h-raya);
+}
+.hab .rob-tit {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px;
+  font: 400 17px/1.1 var(--pixel);
+  color: var(--h-titulo);
+}
+
+/* La línea de la ficha: lo que lleva, con sus fichas, y el botón del panel. */
+.herokit .herokit-linea {
+  --h-fondo: var(--sand);
+  --h-alto: var(--sand);
+  --h-marco: var(--rust);
+  --h-ll: var(--fondo-oscuro-2);
+  --h-llm: var(--ink);
+  --h-suave: var(--text-soft);
+  --h-tinta: var(--ink);
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 12px;
+  margin: 4px 0;
+  padding: 8px;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  background: var(--sand);
+  border: 0;
+  box-shadow: inset 0 0 0 2px var(--rust);
+  cursor: pointer;
+}
+[data-estilo='cristal'] .herokit .herokit-linea {
+  --h-fondo: #110e1c;
+  --h-alto: #1f1b2e;
+  --h-marco: #5a6988;
+  --h-ll: var(--papel);
+  --h-llm: var(--white);
+  --h-suave: var(--letra-suave);
+  background: var(--h-alto);
+  box-shadow: inset 0 0 0 2px var(--h-marco);
+}
+.herokit-fichas {
+  display: flex;
+  gap: 4px;
+}
+.herokit-fichas .hf {
+  --z: 36px;
+}
+.herokit-fichas .pix-ic {
+  transform: scale(0.8);
+}
+.herokit-t b {
+  display: block;
+  line-height: 1.15;
+}
+.herokit-t small {
+  font-size: var(--t-m);
+  color: var(--h-suave);
+}
+.herokit-b {
+  grid-column: 1 / -1;
+  font: 600 15px/1 var(--pixel);
+  text-align: center;
+  padding: 14px 10px;
+  background: var(--gold);
+  color: var(--ink);
+  box-shadow:
+    inset 0 2px 0 var(--lemon),
+    inset 0 -3px 0 var(--clay);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hab * {
+    animation: none !important;
+  }
 }
 /* La pestaña «Tácticas» de la ficha (T4.5; maquetas de F4, láminas e1 y e2). */
 .htac-intro {

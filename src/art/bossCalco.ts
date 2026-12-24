@@ -19,6 +19,8 @@ const BOSS_CALCO: Partial<Record<BossKind, () => FoeArt>> = {
   sierpe: sierpeArt,
   reina: reinaArt,
   dragona: dragonaArt,
+  // El gólem de piedra de las ruinas.
+  archivero: () => expFoeArt('ruinas', 3).art,
 };
 
 /**

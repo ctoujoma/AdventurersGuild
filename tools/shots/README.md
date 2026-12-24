@@ -46,6 +46,11 @@ pelea de cada jefe (por defecto, los tres nuevos) y la saca a media pelea.
    recorre todas las pantallas (por ejemplo a `420 860` y `1280 760`) y deja un PNG de cada una
    y `medidas.json` (cuánto tapa la taberna, letras, tamaños de letra, scroll, tarjetas).
 
+9b. Rendimiento con una taberna grande: `node tools/textos/esbuild.mjs tools/taberna-grande.ts grande
+grande.json [héroes] [días]` hace la partida; `PARTIDA=grande.json node tools/shots/rendimiento.mjs
+[freno] [puerto]` dice cuánto tarda en abrirse cada pantalla con el procesador frenado (×6, un móvil
+modesto), y `node tools/shots/gpu.mjs <puerto> grande.json nueva` lo que cuesta pintar la escena.
+
 El juego deja a mano `window.__game` (`get()`/`set(estado)`) y `window.__scene` (la escena)
 para preparar cualquier situación antes de la captura: subir salas de nivel, provocar un asalto
 (`s.raid = {…}` y terminar el día), abrir el modo obras, etc.
@@ -94,3 +99,15 @@ para preparar cualquier situación antes de la captura: subir salas de nivel, pr
     `node tools/shots/combate-ficha.mjs <carpeta> <ancho> <alto> [puerto] [piezas]` saca cómo se ven
     hoy la ficha, el equipar, el arcón, el consejo del arcón y la pelea, con los héroes de
     `docs/maquetas/combate-ficha/cifras.json`.
+
+18. El Roble (con Beta), con la partida de verdad: `ANCHO=3000 node tools/shots/roble.mjs <carpeta>`,
+    al principio (el terreno sin anexo) y con el anexo, a cada nivel (`NIVELES=i,0,1,2,3`, `NOCHE=1`).
+    De cerca: `NIVELES=3 ORBES=20 node tools/shots/roble-hojas.mjs <carpeta>` lo saca con el dato
+    fingido, a cada nivel, de día y de noche, con los orbes que se pidan (más opciones en su
+    cabecera: de lejos, clásico, el orbe que nace, el paseo del cronista, las paletas). Un proceso por
+    nivel a la vez va mucho más rápido. `python3 tools/shots/roble.py <carpeta> capturas/roble` junta
+    las hojas.
+
+19. La ventana de El Roble: `node tools/shots/roble-ventana.mjs <carpeta> [pc,movil,tumbado]` la
+    saca (con cola, sin cronista, en ruinas y desde la ficha de un héroe) y avisa con «NO» si algún
+    toque no lleva adonde debe. `ESTILO=madera` y `IDIOMA=en`.

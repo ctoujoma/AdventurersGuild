@@ -2,7 +2,7 @@
  * Modo prueba (oculto en Ajustes): atajos para ver lo que normalmente tarda días en llegar.
  * No forma parte de la partida normal ni del simulador.
  */
-import { CHAINS } from '../data/chains';
+import { CHAINS, HISTORIAS } from '../data/chains';
 import type { BossKind } from '../data/bosses';
 import { INCIDENTS } from '../data/incidents';
 import { BANDS } from '../data/raids';
@@ -13,6 +13,8 @@ import { MESSENGER_EVENT } from './messenger';
 import { startThief } from './thief';
 import type { BossFight, GameState, Report } from './model';
 import { Rng } from './rng';
+import { ARBOLES } from './arboles';
+import type { ClassId } from './party';
 import { MORALE_LOW } from './party';
 import { huntRooms } from './nightCat';
 import { restless } from './nightmare';
@@ -31,7 +33,9 @@ export type Cheat =
   | 'ladron'
   | 'mensajero'
   | 'pesadilla'
-  | 'gato';
+  | 'gato'
+  /** 4d: todo el árbol de cada clase, investigado (hasta que haya sala). */
+  | 'arbol';
 
 /** Lleva el reloj a la hora de los sucesos de la noche (si aún no ha llegado) y da la noche por tirada. */
 function toNight(s: GameState): GameState {
@@ -136,6 +140,15 @@ export function cheat(state: GameState, kind: Cheat): { state: GameState; note: 
       n.nightmare = { day: n.day, hero: h.id };
       return { state: n, note: t('trucos.pesadilla', { heroe: h.name }) };
     }
+    case 'arbol': {
+      s.arbol = {
+        pergaminos: s.arbol?.pergaminos ?? [],
+        investigado: Object.fromEntries(
+          (Object.keys(ARBOLES) as ClassId[]).map((c) => [c, ARBOLES[c].map((n) => n.id)]),
+        ),
+      };
+      return { state: s, note: t('trucos.arbol') };
+    }
     case 'gato': {
       const room = huntRooms(s)[0];
       if (!room) return { state, note: t('trucos.sin_despensa') };
@@ -186,7 +199,7 @@ export function cheat(state: GameState, kind: Cheat): { state: GameState; note: 
 export function testFight(s: GameState, boss: BossKind, won: boolean): BossFight | null {
   const heroes = s.heroes.filter((h) => h.status === 'ok').slice(0, 4);
   if (!heroes.length) return null;
-  const chain = CHAINS.find((c) => c.steps.some((st) => st.boss === boss))!;
+  const chain = HISTORIAS.find((c) => c.steps.some((st) => st.boss === boss))!;
   const roster = fightRoster(heroes);
   if (!won && roster.length > 1) roster[roster.length - 1]!.fate = 'herido';
   return { boss, place: chain.steps.find((st) => st.boss === boss)!.place, won, heroes: roster };

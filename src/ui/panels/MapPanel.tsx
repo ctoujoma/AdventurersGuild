@@ -5,12 +5,10 @@ import { customOf } from '../../core/game';
 import type { GameState, Heading, Hero, Quest } from '../../core/model';
 import { dangerClass } from '../../data/labels';
 import {
-  KNOWN_RADIUS,
   MAP_H,
   MAP_W,
   PLACE_INFO,
   REGIONS,
-  REVEAL_RADIUS,
   TAVERN,
   placeAt,
   placeName,
@@ -18,6 +16,7 @@ import {
 } from '../../data/places';
 import { audio } from '../../audio/audio';
 import { BufferImage } from '../BufferImage';
+import { knownAround, seenIn } from '../mapAhead';
 import { dawnIn, nightIn, shortSpan, span } from '../when';
 import { Icon, type IconName } from '../icons';
 import { listNames, shortGold } from '../text';
@@ -152,24 +151,13 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
   const wide = useWide();
   const level = game.fac.mapas;
   const explored = game.explored ?? [];
-  const knownRadius = KNOWN_RADIUS + (level >= 1 ? 20 : 0);
+  const knownRadius = knownAround(level);
   const known = (name: string) =>
     level >= 2 ||
     explored.includes(name) ||
     Math.hypot(placeAt(name).x - TAVERN.x, placeAt(name).y - TAVERN.y) < knownRadius;
   const fogKey = `${level}|${explored.join(',')}`;
-  // Lo conocido: alrededor de la taberna y de lo explorado. Con la sala de mapas completa
-  // se ve toda la comarca, pero las tierras de más allá siguen en la niebla.
-  const seen = useMemo(
-    () => [
-      { x: TAVERN.x, y: TAVERN.y, r: knownRadius + (level >= 2 ? 30 : 0) },
-      ...(level >= 2 ? Object.keys(PLACE_INFO) : explored).map((n) => ({
-        ...placeAt(n),
-        r: REVEAL_RADIUS,
-      })),
-    ],
-    [fogKey],
-  );
+  const seen = useMemo(() => seenIn(level, explored), [fogKey]);
   // El dibujo: pergamino con la sala de mapas rota o a nivel 1; a color desde el nivel 2.
   const style = mapStyleFor(level);
   const fog = useMemo(() => fogBuffer(seen, style), [seen, style]);
@@ -179,7 +167,8 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
   // La amenaza nace donde termina la historia en marcha (o la última).
   const threat = game.threat ?? 0;
   const trend = threatTrend(game);
-  const lastChain = [...(game.chains ?? [])].reverse()[0];
+  // (La del cronista no trae amenaza.)
+  const lastChain = (game.chains ?? []).filter((c) => c.id !== 'cronista').at(-1);
   const threatAt = lastChain ? placeAt(chainDef(lastChain.id).steps.at(-1)!.place) : null;
   const missing = game.heroes.filter((h) => h.status === 'desaparecido');
   const exps = game.expeditions ?? [];

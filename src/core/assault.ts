@@ -11,7 +11,7 @@
  * abierto se juega en directo (`Assault`, con órdenes del jugador) y, si no, solo. La escena
  * enseña la lista de pasos que sale (RaidPlan).
  */
-import { CLASES } from './clases';
+import type { ClassId } from './party';
 import { hpOf } from './health';
 import { guardSlots } from './guards';
 import {
@@ -250,7 +250,14 @@ export interface Defender {
 type AbilityV1 = 'provocar' | 'punalada' | 'bola' | 'curar' | 'andanada';
 
 /** El ataque de salida de la clase de un ataque (para la v1). */
-const salida = (a: AbilityId): AbilityV1 => CLASES[ABILITIES[a].cls].ataques[0]!.id as AbilityV1;
+const SALIDA_V1: Record<ClassId, AbilityV1> = {
+  guerrero: 'provocar',
+  picaro: 'punalada',
+  mago: 'bola',
+  clerigo: 'curar',
+  explorador: 'andanada',
+};
+const salida = (a: AbilityId): AbilityV1 => SALIDA_V1[ABILITIES[a].cls];
 
 export interface Bandit {
   id: string;
@@ -355,8 +362,12 @@ const fxOf = (u: FightUnit): NonNullable<Defender['fx']> => ({
 });
 
 /** Prepara el asalto con lo que hay en casa esta noche. */
-export function assaultSetup(s: GameState, strength: number, rng: Rng): AssaultSetup {
-  const graph = raidGraph(s.building);
+export function assaultSetup(
+  s: GameState,
+  strength: number,
+  rng: Rng,
+  graph = raidGraph(s.building),
+): AssaultSetup {
   const route = raidRoute(s.building, graph);
   const rooms = s.building.rooms;
   const door = rooms.find((r) => r.type === 'recibidor')?.id ?? YARD;
@@ -384,7 +395,10 @@ export function assaultSetup(s: GameState, strength: number, rng: Rng): AssaultS
     const k = sleepers.indexOf(h);
     const bed = beds[Math.floor((k * beds.length) / Math.max(1, sleepers.length))];
     // Las mismas cuentas que contra los jefes; los de guardia, vestidos y armados.
-    const u = heroUnit({ ...armed[i]!, id: h.id, name: h.name }, { fac: s.fac, party: armed });
+    const u = heroUnit(
+      { ...armed[i]!, id: h.id, name: h.name },
+      { fac: s.fac, party: armed, arbol: s.arbol },
+    );
     const sleepy = armedUp ? 0 : wake + rng.next() * (wake < RAID_WAKE ? 1 : 2);
     // Alerta (v2, efecto `ambush`): no le pillan dormido, despierta al momento.
     const alert = u.dodge !== undefined && u.cool === 0;
@@ -681,6 +695,11 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
   }
 
   /** La empalizada ayuda a los de casa que pelean en el patio. */
+  /** En el asalto no se levanta a nadie (Levantar, 4d): el caído sale de la sala. */
+  protected override levantable(): undefined {
+    return undefined;
+  }
+
   protected override boost(u: Fighter): number {
     return u.side === 'h' && u.node === YARD ? 1 + this.setup.yard : 1;
   }
@@ -690,17 +709,6 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
     if (to.side === 'h') this.fell.push(to.id);
     else this.recovered += to.gold;
     super.downed(from, to);
-  }
-
-  /** Se levanta (Purificar, T3.2): ya no cuenta entre los caídos. */
-  protected override up(u: Fighter): void {
-    u.down = false;
-    this.fell = this.fell.filter((id) => id !== u.id);
-  }
-
-  /** Un caído está a su lado si está en su sala (y ninguno va de camino). */
-  protected override beside(u: Fighter, f: Fighter): boolean {
-    return !u.to && !f.to && u.node === f.node;
   }
 
   /** Lo que pasa en la pelea va al registro tal cual (`FightEvent`), con su segundo. */
@@ -1004,6 +1012,10 @@ export interface AssaultRun {
   /** Desde T3.2 (v2): lo que puede hacer ahora cada uno de casa y si se le ha tocado. */
   choices?(id: string): HeroChoices;
   touched?(id: string): boolean;
+  /** Desde 4d: si «Auto» sigue encendido (tocar un botón lo apaga). */
+  readonly autoOn?: boolean;
+  /** Los sucesos de la pelea (v2; a quién pegó cada uno, para la flecha fina del tapado). */
+  readonly events?: readonly FightEvent[];
 }
 
 /**
@@ -1032,14 +1044,46 @@ export function simulate(
 
 /**
  * De cada diez asaltos como el que podría venir esta noche, cuántos se repelerían (sin que nadie
- * se lleve nada). Sirve para planear la defensa (no cambia la partida).
+ * se lleve nada). Sirve para planear la defensa (no cambia la partida). Con mucha gente en casa
+ * cada asalto cuesta lo suyo: se juegan de uno en uno (`next`), para que la interfaz los reparta
+ * sin quedarse parada (`ui/useDefense.ts`), y `key` dice cuándo saldría lo mismo.
  */
-export function holdOdds(s: GameState, strength: number, tries = 10): number {
+export interface OddsRun {
+  /** Con la misma clave, el mismo resultado: todo lo que entra en la cuenta. */
+  key: string;
+  /** Juega el siguiente asalto; al acabar el último, lo que se aguanta (0–1). */
+  next(): number | null;
+}
+
+export function holdRun(s: GameState, strength: number, tries = 10): OddsRun {
+  const graph = raidGraph(s.building);
+  const seed = (i: number) => new Rng(`aguante-${s.day}-${i}`);
+  // El primer montaje lleva todo lo de casa (los demás solo cambian por los dados). Del oro solo
+  // importa cuántos bandidos podrían cargar: si no, cada moneda de la caja obligaba a repetirlo.
+  const first = assaultSetup(s, strength, seed(0), graph);
+  const loads = Math.min(first.bandits.length + 1, Math.ceil(first.gold / first.carry));
+  const key = JSON.stringify([
+    s.day,
+    strength,
+    tries,
+    { ...first, graph: [...graph], gold: loads },
+  ]);
+  let i = 0;
   let held = 0;
-  for (let i = 0; i < tries; i++) {
-    const rng = new Rng(`aguante-${s.day}-${i}`);
-    const r = simulate(assaultSetup(s, strength, rng), rng);
-    if (gradeOf(r) === 'repelido') held++;
-  }
-  return held / tries;
+  return {
+    key,
+    next() {
+      const rng = seed(i);
+      const r = simulate(assaultSetup(s, strength, rng, graph), rng);
+      if (gradeOf(r) === 'repelido') held++;
+      return ++i >= tries ? held / tries : null;
+    },
+  };
+}
+
+export function holdOdds(s: GameState, strength: number, tries = 10): number {
+  const run = holdRun(s, strength, tries);
+  let out = run.next();
+  while (out === null) out = run.next();
+  return out;
 }

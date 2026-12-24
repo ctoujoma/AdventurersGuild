@@ -32,6 +32,7 @@ import {
 import { P } from '../../art/palette';
 import { bevelRelief, type PixelBuffer } from '../../art/pixel';
 import { GROUND } from '../geometry';
+import { GRID, LIST_H, LIST_W, LightGrid } from './lightGrid';
 import { memoOf } from './memo';
 import { PARTITION, SLAB } from './layout';
 
@@ -44,7 +45,8 @@ export const MAX_BOXES = 16;
 
 /**
  * Focos que caben a la vez: van en una textura (una columna por foco: posición y alcance, color
- * y halo, zona), así que pueden ser muchos; el shader solo recorre los que haya (`uLightCount`).
+ * y halo, zona), así que pueden ser muchos; cada píxel solo mira los de su casilla
+ * (`lightGrid.ts`).
  */
 export const MAX_LIGHTS = 256;
 /** Con «pocas luces» en Ajustes: solo los más cercanos al centro de la vista. */
@@ -93,7 +95,10 @@ const SURFACE_FRAG = /* glsl */ `
   uniform float uHalo;
   uniform vec3 uDaylight;
   uniform highp sampler2D uLights;
-  uniform int uLightCount;
+  // Los focos de cada trozo del mundo (ver lightGrid.ts).
+  uniform highp sampler2D uGrid;
+  uniform highp sampler2D uGridList;
+  uniform vec4 uGridAt;
   uniform vec3 uPalette[COLORS];
   uniform vec2 uUvOffset;
   uniform vec2 uUvScale;
@@ -316,8 +321,16 @@ const SURFACE_FRAG = /* glsl */ `
     vec3 halo = vec3(0.0);
     float dbg = 0.0;
     vec2 seen = cameraPosition.xy + (world.xy - cameraPosition.xy) * (cameraPosition.z / (cameraPosition.z - world.z));
-    for (int i = 0; i < LIGHTS; i++) {
-      if (i >= uLightCount) break;
+    vec2 gc = floor((world.xy - uGridAt.xy) / uGridAt.zw);
+    ivec4 cell = ivec4(0);
+    if (gc.x >= 0.0 && gc.y >= 0.0 && gc.x < ${GRID}.0 && gc.y < ${GRID}.0)
+      cell = ivec4(texelFetch(uGrid, ivec2(gc), 0) * 255.0 + 0.5);
+    int first = cell.r + cell.g * 256;
+    int many = cell.b + cell.a * 256;
+    for (int j = 0; j < LIGHTS; j++) {
+      if (j >= many) break;
+      int e = first + j;
+      int i = int(texelFetch(uGridList, ivec2(e % ${LIST_W}, e / ${LIST_W}), 0).r * 255.0 + 0.5);
       vec4 z = texelFetch(uLights, ivec2(i, 2), 0);
       // Con luz con ambiente, la zona se ensancha al grueso del muro: de noche, el corte
       // alrededor de una sala encendida recibe su luz. Las de fuera que acaban en el muro, no
@@ -665,13 +678,32 @@ function lightsTexture(): DataTexture {
   return t;
 }
 
+/** Una textura de números de un byte (la rejilla de focos), sin suavizado. */
+function byteTexture(
+  data: Uint8Array<ArrayBuffer>,
+  w: number,
+  h: number,
+  red: boolean,
+): DataTexture {
+  const t = new DataTexture(data, w, h, red ? RedFormat : RGBAFormat, UnsignedByteType);
+  t.magFilter = NearestFilter;
+  t.minFilter = NearestFilter;
+  t.generateMipmaps = false;
+  t.needsUpdate = true;
+  return t;
+}
+
 /** Uniformes que comparten todos los materiales de una escena: día, focos y paleta. */
 export function sharedUniforms() {
+  const grid = new LightGrid();
   return {
+    uGrid: { value: byteTexture(grid.cells, GRID, GRID, false), grid },
+    uGridList: { value: byteTexture(grid.list, LIST_W, LIST_H, true) },
+    uGridAt: { value: new Vector4(0, 0, 1, 1) },
     uDaylight: { value: new Vector3() },
     uLights: { value: lightsTexture() },
-    uLightCount: { value: 0 },
-    uPalette: { value: PALETTE },
+    // (En listas de números y no de vectores: three.js las copiaba enteras en cada dibujo.)
+    uPalette: { value: Float32Array.from(PALETTE.flatMap((c) => [c.x, c.y, c.z])) },
     uDepth: { value: NO_DEPTH as Texture },
     uShadows: { value: 0 },
     uProj: { value: new Matrix4() },
@@ -689,7 +721,7 @@ export function sharedUniforms() {
     uSnowCover: { value: 0 },
     uSkyRefl: { value: new Vector3(0.5, 0.55, 0.65) },
     uClock: { value: 0 },
-    uBox: { value: Array.from({ length: MAX_BOXES }, () => new Vector4()) },
+    uBox: { value: new Float32Array(MAX_BOXES * 4) },
     uBoxN: { value: 0 },
     uBoxZ: { value: new Vector2() },
     uShadowDir: { value: new Vector3(0, 1, 0) },
@@ -976,3 +1008,16 @@ export function quad(corners: Corners, look: Look): BufferGeometry {
 }
 
 export const mesh = (g: BufferGeometry, m: ShaderMaterial) => new Mesh(g, m);
+
+/** El halo de un farol de fuera (de radio `R`), delante de su llama (`g`). */
+export function haloMesh(look: Look, g: Vector3, R: number): Mesh {
+  const corners: Corners = [
+    new Vector3(g.x - R, g.y - R, g.z + 2),
+    new Vector3(g.x + R, g.y - R, g.z + 2),
+    new Vector3(g.x + R, g.y + R, g.z + 2),
+    new Vector3(g.x - R, g.y + R, g.z + 2),
+  ];
+  const m = mesh(quad(corners, look), look.halo(R * 2));
+  m.visible = false;
+  return m;
+}

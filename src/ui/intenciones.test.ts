@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ATK_ICON, FAMILY_HEX, ICONS, RESP_ICON, iconCells, intentIcon } from '../art/intenciones';
+import { RESPUESTAS, type RespuestaId } from '../core/clases';
 import { Combat, foeUnits, heroUnit, packUnits, setupCombat } from '../core/combat';
 import { newGame } from '../core/game';
 import { setBeta } from '../core/motor/beta';
@@ -91,6 +92,13 @@ describe('los botones y la escena (T3.3)', () => {
     expect(acts.map((a) => a.kind)).toEqual(['ataque', 'respuesta']);
     const r = acts[1]!;
     expect(r.color).toBe(FAMILY_HEX[r.fam!]);
+    expect(r.quien).toBe(RESPUESTAS[r.id as RespuestaId].quien);
+    // Con un segundo especial (4d, desde el 15), tres: el segundo, debajo del primero.
+    h.ability2 = 'golpe_brutal';
+    h.charge2 = 0;
+    const tres = actsOf(h, c.choices(h.id), c.foes());
+    expect(tres.map((a) => a.kind)).toEqual(['ataque', 'ataque2', 'respuesta']);
+    expect(tres[1]).toMatchObject({ id: 'golpe_brutal' });
   });
 
   it('en la escena, solo las dos más próximas; la carga, línea al blanco y su diana', () => {
@@ -129,6 +137,6 @@ describe('los botones y la escena (T3.3)', () => {
       () => ({ move: 'carga', to: ['h2'], left: 1, warn: 2 }),
     );
     expect(r.ids).toEqual(['h2']);
-    expect(r.color).toBe(FAMILY_HEX.uno);
+    expect(r.color).toBe(FAMILY_HEX.rojo);
   });
 });

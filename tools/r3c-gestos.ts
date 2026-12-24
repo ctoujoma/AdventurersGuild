@@ -10,11 +10,17 @@ import type { ClassId } from '../src/core/party';
 import { ESCRITORIO } from '../src/world/visor/encuadre';
 import { Visor } from '../src/world/visor/escena';
 import { drawGaleria, type EfectoGaleria } from '../src/world/visor/galeria';
-import { AVISO, GESTOS, duraDe, type Gesto, type Sitio } from '../src/world/visor/gestos';
+import {
+  AVISO,
+  GESTOS,
+  duraDe,
+  fxCarga,
+  posturaCarga,
+  type Gesto,
+  type Sitio,
+} from '../src/world/visor/gestos';
 import type { Fx } from '../src/world/visor/vfx';
-import type { Spr } from '../src/world/visor/vfx-util';
 
-const cabeza = (x: Spr) => x.feet - x.fy + 2;
 import { png } from './visor-png';
 
 /** Lo que dice la carta de cada especial (el gesto y el efecto, en `GESTOS`). */
@@ -232,7 +238,6 @@ const CARTAS: Carta[] = Object.entries(TEXTOS).map(([id, t]) => ({ id, ...t, ...
 function entrada(c: Carta): EfectoGaleria {
   const A = AVISO[c.aviso];
   const D = duraDe(c);
-  const carga = c.carga ?? (() => ({ pose: 'windup' as const, dy: 1 }));
   return {
     id: c.id,
     color: c.color,
@@ -243,20 +248,14 @@ function entrada(c: Carta): EfectoGaleria {
     ...(c.segundo ? { segundo: c.segundo } : {}),
     actores: (s) => {
       const k = (s - 0.3) / A;
-      if (k >= 0 && k < 1) return { heroe: carga(k) };
+      if (k >= 0 && k < 1) return { heroe: posturaCarga(c, k) };
       if (k >= 1) return c.accion(s - 0.3 - A, SITIO);
       return {};
     },
     make: (p, s) => {
       const k = (s - 0.3) / A;
       const out: Fx[] = [];
-      if (k >= 0 && k < 1) {
-        out.push(
-          { k: 'firma', x: p.heroe.x, floor: p.floor, rx: 9, color: c.color, a: k * 0.98 },
-          { k: 'icono', x: p.heroe.x, y: cabeza(p.heroe) - 4, color: c.color, a: k * 0.98 },
-        );
-        if (c.cargaFx) out.push(...c.cargaFx(p, k, s));
-      }
+      if (k >= 0 && k < 1) out.push(...fxCarga(c, p, k, s));
       if (k >= 1) out.push(...c.fx(p, s - 0.3 - A, SITIO));
       return out;
     },

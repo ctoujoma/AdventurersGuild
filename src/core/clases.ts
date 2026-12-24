@@ -5,10 +5,10 @@
  *   en área, el clérigo cura con más peso y el explorador pelea de lejos. Va en su ficha
  *   (`core/ficha.ts`, `combatStats`).
  * - **Ataque** (el de siempre: `AbilityId`): se lanza a mano; si no tocas a ese héroe, lo lanza la IA.
- * - **Respuesta** (la que hay que jugar): para la intención de un enemigo de su familia (su color en
- *   la interfaz, el del botón que la para; `MoveFamily` en `core/movimientos.ts`). Responder bien
- *   rompe la intención, aturde al enemigo un momento y deja un contraataque crítico (CB7: sustituye
- *   al rombo de crítico y a «¡Cubríos!»).
+ * - **Respuesta** o reacción (la que hay que jugar): desde 4c (R3), cada una tiene un color y para
+ *   la intención de un enemigo de ese color (`MoveFamily` en `core/movimientos.ts`). Parar a tiempo
+ *   rompe la intención (vuelve a su recarga y se tambalea un momento) y da el extra de cada una
+ *   (`RESPUESTAS`; lo que hace, en `core/fight.ts`).
  *
  * **Abanico (CB9, T4.5):** cada clase tiene 3 ataques y 3 respuestas que se abren con el nivel
  * (`ABRE`), y cada héroe lleva uno de cada (el que elija en la pestaña «Tácticas» de su ficha,
@@ -22,7 +22,20 @@
  *
  * Solo en el motor nuevo (v2, con Beta): la v1 no las conoce.
  */
-import type { MoveFamily, MoveId } from './movimientos';
+import {
+  ARBOLES,
+  ELIGE_RAMA,
+  SEGUNDO_ESPECIAL,
+  mejorasDe,
+  nodo,
+  puede,
+  raizDe,
+  ramaDe,
+  ramasDe,
+  type ArbolState,
+  type RamaId,
+} from './arboles';
+import type { ColorR3, MoveId } from './movimientos';
 import type { ClassId } from './party';
 
 /**
@@ -45,7 +58,22 @@ export type AtaqueId =
   | 'bendicion'
   | 'castigo'
   | 'lluvia'
-  | 'trampa';
+  | 'trampa'
+  // R3, parte 4b: los del pool que faltaban (de momento, solo en el Campo de pruebas: `NUEVOS`).
+  | 'golpe_brutal'
+  | 'desgarro'
+  | 'cuchillo'
+  | 'plaga'
+  | 'escarcha'
+  | 'lanza_luz'
+  | 'luz_sagrada'
+  | 'atadura'
+  | 'disparo_apuntado'
+  | 'flecha_fuego'
+  | 'grito'
+  // R3, parte 4d: los que faltaban en los árboles (los dos huecos y Levantar).
+  | 'danza'
+  | 'levantar';
 
 /**
  * Las respuestas (nombres de U5: la del guerrero es Interponerse). Las de T4.5 hacen lo mismo que
@@ -67,50 +95,31 @@ export type RespuestaId =
   | 'egida'
   | 'escudo_fe'
   | 'rodar'
-  | 'hierbas';
+  | 'hierbas'
+  // R3, parte 4c: las del pool que faltaban (de momento, solo en el Campo de pruebas: `NUEVAS`).
+  | 'paso_atras'
+  | 'desviar'
+  | 'al_vuelo'
+  | 'cuerpo_tierra'
+  | 'sudor_frio'
+  | 'romper'
+  | 'escapista'
+  | 'liberar'
+  | 'disipar'
+  | 'silencio'
+  // R3, parte 4d: el hueco de Elementos.
+  | 'muro_llamas';
 
 /** Las pasivas. */
 export type PasivaId = 'aguanta' | 'esquiva' | 'area' | 'cura' | 'lejos';
 
-/** Lo que tiene cada clase: su pasiva y su abanico de ataques y respuestas, por nivel. */
-export interface ClaseDef {
-  pasiva: PasivaId;
-  ataques: readonly { id: AtaqueId; nivel: number }[];
-  respuestas: readonly { id: RespuestaId; nivel: number }[];
-}
-
-/** A qué nivel se abren el segundo y el tercero del abanico (T4.5; propuesta, duda al usuario). */
-export const ABRE = [1, 4, 8] as const;
-
-const abre = <T extends string>(ids: readonly [T, T, T]) =>
-  ids.map((id, i) => ({ id, nivel: ABRE[i]! }));
-
-export const CLASES: Readonly<Record<ClassId, ClaseDef>> = {
-  guerrero: {
-    pasiva: 'aguanta',
-    ataques: abre(['provocar', 'escudazo', 'tajo']),
-    respuestas: abre(['interponerse', 'muro', 'arremeter']),
-  },
-  picaro: {
-    pasiva: 'esquiva',
-    ataques: abre(['punalada', 'hoja_veneno', 'golpe_bajo']),
-    respuestas: abre(['esquivar', 'zancadilla', 'antidoto']),
-  },
-  mago: {
-    pasiva: 'area',
-    ataques: abre(['bola', 'rayo', 'barrera']),
-    respuestas: abre(['escudo_arcano', 'parpadeo', 'contrahechizo']),
-  },
-  clerigo: {
-    pasiva: 'cura',
-    ataques: abre(['curar', 'bendicion', 'castigo']),
-    respuestas: abre(['purificar', 'egida', 'escudo_fe']),
-  },
-  explorador: {
-    pasiva: 'lejos',
-    ataques: abre(['andanada', 'lluvia', 'trampa']),
-    respuestas: abre(['tiro_certero', 'rodar', 'hierbas']),
-  },
+/** La pasiva de cada clase (desde 4d, lo demás sale de su árbol: `core/arboles.ts`). */
+export const CLASES: Readonly<Record<ClassId, { pasiva: PasivaId }>> = {
+  guerrero: { pasiva: 'aguanta' },
+  picaro: { pasiva: 'esquiva' },
+  mago: { pasiva: 'area' },
+  clerigo: { pasiva: 'cura' },
+  explorador: { pasiva: 'lejos' },
 };
 
 /**
@@ -119,7 +128,7 @@ export const CLASES: Readonly<Record<ClassId, ClaseDef>> = {
  * - Aguanta: el guerrero se quita esta parte de cada golpe (se suma al Bloqueo).
  * - Esquiva: el pícaro esquiva esta parte de más.
  * - Área: el golpe del mago salpica a los demás enemigos que tiene delante con esta parte.
- * - Cura: lo que multiplica las curas del clérigo (Curar y levantar a un caído).
+ * - Cura: lo que multiplica las curas del clérigo (Curar y las demás).
  * - De lejos: el explorador pega desde atrás (le pegan menos: `ranged`) y su golpe no falla.
  */
 export const PASIVA = {
@@ -129,139 +138,271 @@ export const PASIVA = {
   cura: 1.05,
 };
 
-/** Las cinco respuestas de salida: lo que hace cada respuesta es lo de una de ellas. */
-export type RespuestaBase =
-  'interponerse' | 'esquivar' | 'escudo_arcano' | 'purificar' | 'tiro_certero';
+/**
+ * Quién puede parar con una reacción (4c, pregunta 3): `el`, solo lo que va contra él (las de
+ * apartarse); `grupo`, lo que va contra cualquiera de los suyos (las de cubrir); `contra`, al enemigo
+ * que se prepara (las amarillas, que van contra lo que hace por los suyos).
+ */
+export type Quien = 'el' | 'grupo' | 'contra';
 
 /**
- * Las respuestas: su recarga (s) y la familia de intenciones que paran (el color). Las que también
- * valen sin intención delante: Esquivar (anula el próximo golpe que le llegue), Purificar (quita el
- * veneno o levanta a un caído, una vez) y Tiro certero (marca a uno).
- *
- * Las de T4.5 (`como`) hacen lo de una de salida; `levanta: false`, como Purificar pero sin levantar
- * a los caídos (solo quita el veneno).
+ * Las reacciones (4c, cifras aprobadas el 21 de diciembre; se calibran en R3b): su recarga (s), su
+ * color (para lo de ese color) y quién puede. Lo que hace cada una al parar, su extra, en
+ * `core/fight.ts` (`extra`) con las cifras de `RESPUESTA`. Sin aviso de su color, se gasta (en
+ * falso) salvo las verdes, que quitan lo verde que ya tenga el grupo.
  */
 export const RESPUESTAS: Readonly<
-  Record<
-    RespuestaId,
-    { every: number; paran: readonly MoveFamily[]; como?: RespuestaBase; levanta?: false }
-  >
+  Record<RespuestaId, { every: number; color: Exclude<ColorR3, 'negro'>; quien: Quien }>
 > = {
-  interponerse: { every: 8, paran: ['uno'] },
-  esquivar: { every: 8, paran: ['uno'] },
-  escudo_arcano: { every: 10, paran: ['area'] },
-  purificar: { every: 12, paran: ['veneno'] },
-  tiro_certero: { every: 9, paran: ['corte', 'botin'] },
-  // T4.5: el guerrero puede cubrir las áreas o cortar; el pícaro, cortar o el veneno; el mago,
-  // esquivar o cortar; el clérigo, las áreas o un golpe a otro; el explorador, esquivar o el veneno.
-  muro: { every: 10, paran: ['area'], como: 'escudo_arcano' },
-  arremeter: { every: 9, paran: ['corte', 'botin'], como: 'tiro_certero' },
-  zancadilla: { every: 9, paran: ['corte', 'botin'], como: 'tiro_certero' },
-  antidoto: { every: 12, paran: ['veneno'], como: 'purificar', levanta: false },
-  parpadeo: { every: 8, paran: ['uno'], como: 'esquivar' },
-  contrahechizo: { every: 9, paran: ['corte'], como: 'tiro_certero' },
-  egida: { every: 10, paran: ['area'], como: 'escudo_arcano' },
-  escudo_fe: { every: 8, paran: ['uno'], como: 'interponerse' },
-  rodar: { every: 8, paran: ['uno'], como: 'esquivar' },
-  hierbas: { every: 12, paran: ['veneno'], como: 'purificar', levanta: false },
-};
-
-/** Lo que hace una respuesta (la de salida a la que se parece). */
-export const baseDe = (r: RespuestaId): RespuestaBase => RESPUESTAS[r].como ?? (r as RespuestaBase);
-
-/** Si una respuesta levanta a los caídos (Purificar; no las que solo quitan el veneno). */
-export const levanta = (r: RespuestaId | undefined): boolean =>
-  !!r && baseDe(r) === 'purificar' && RESPUESTAS[r].levanta !== false;
-
-/**
- * Los ataques: su recarga (s) y lo que hacen (perillas; las de salida, como siempre en
- * `core/fight.ts`). Las veces son de su golpe (por la Mente).
- *
- * - `escudazo`: golpe ×1,5 a su blanco y lo aturde `stun` s.
- * - `tajo`: golpe ×0,9 a todos los que alcanza su cuerpo a cuerpo (la primera línea).
- * - `hoja_veneno`: golpe ×1 y lo envenena (×1,5 de su golpe en `lasts` s, sin defensa).
- * - `golpe_bajo`: golpe ×2 y lo marca (recibe más, como el Tiro certero).
- * - `rayo`: golpe ×2,6 a uno.
- * - `barrera`: al más tocado de los suyos, una barrera de esta parte de su vida (`lasts` s).
- * - `bendicion`: cura a todos los suyos esta parte de su vida.
- * - `castigo`: golpe ×2 y lo aturde.
- * - `lluvia`: golpe ×0,8 a todos los que tiene delante.
- * - `trampa`: golpe ×0,8 y lo aturde `stun` s.
- */
-export const ATAQUES: Readonly<
-  Record<AtaqueId, { every: number; power?: number; stun?: number; lasts?: number }>
-> = {
-  provocar: { every: 12 },
-  punalada: { every: 10 },
-  bola: { every: 14 },
-  curar: { every: 12 },
-  andanada: { every: 10 },
-  escudazo: { every: 12, power: 1.5, stun: 1.5 },
-  tajo: { every: 14, power: 0.9 },
-  hoja_veneno: { every: 12, power: 1, lasts: 6 },
-  golpe_bajo: { every: 12, power: 2 },
-  rayo: { every: 12, power: 2.6 },
-  barrera: { every: 16, power: 0.25, lasts: 6 },
-  bendicion: { every: 16, power: 0.12 },
-  castigo: { every: 12, power: 2, stun: 1.5 },
-  lluvia: { every: 14, power: 0.8 },
-  trampa: { every: 12, power: 0.8, stun: 2.5 },
+  interponerse: { every: 8, color: 'rojo', quien: 'grupo' },
+  esquivar: { every: 8, color: 'rojo', quien: 'el' },
+  escudo_fe: { every: 8, color: 'rojo', quien: 'grupo' },
+  paso_atras: { every: 8, color: 'rojo', quien: 'el' },
+  desviar: { every: 9, color: 'naranja', quien: 'grupo' },
+  rodar: { every: 8, color: 'naranja', quien: 'el' },
+  parpadeo: { every: 8, color: 'naranja', quien: 'el' },
+  al_vuelo: { every: 9, color: 'naranja', quien: 'el' },
+  muro: { every: 10, color: 'azul', quien: 'grupo' },
+  escudo_arcano: { every: 10, color: 'azul', quien: 'grupo' },
+  egida: { every: 10, color: 'azul', quien: 'grupo' },
+  cuerpo_tierra: { every: 10, color: 'azul', quien: 'grupo' },
+  purificar: { every: 12, color: 'verde', quien: 'grupo' },
+  antidoto: { every: 12, color: 'verde', quien: 'grupo' },
+  hierbas: { every: 12, color: 'verde', quien: 'grupo' },
+  sudor_frio: { every: 12, color: 'verde', quien: 'el' },
+  romper: { every: 10, color: 'morado', quien: 'el' },
+  contrahechizo: { every: 10, color: 'morado', quien: 'grupo' },
+  escapista: { every: 10, color: 'morado', quien: 'el' },
+  liberar: { every: 12, color: 'morado', quien: 'grupo' },
+  arremeter: { every: 9, color: 'amarillo', quien: 'contra' },
+  tiro_certero: { every: 9, color: 'amarillo', quien: 'contra' },
+  disipar: { every: 10, color: 'amarillo', quien: 'contra' },
+  silencio: { every: 12, color: 'amarillo', quien: 'contra' },
+  zancadilla: { every: 9, color: 'amarillo', quien: 'contra' },
+  // 4d: el hueco de Elementos (rojo, por el grupo: el que cargaba se quema).
+  muro_llamas: { every: 9, color: 'rojo', quien: 'grupo' },
 };
 
 /**
- * Lo que hacen al responder (perillas, en `core/fight.ts`):
+ * Los ataques (los especiales de los héroes): desde 4d, el **catálogo común**. Cada uno se describe
+ * por piezas (`AtaqueDef`) y el motor las junta (`efectoDe` en `core/fight.ts`): así, uno nuevo es
+ * casi siempre solo datos, textos y arte. Los golpes son veces su golpe (por la Mente).
  *
- * - `stun`: segundos que el enemigo queda aturdido (ni pega ni avanza lo suyo).
- * - `poco`: lo que queda del golpe que se queda el guerrero (Interponerse) o del de área con el
- *   Escudo arcano.
- * - `evade`: segundos que Esquivar espera el próximo golpe (sin intención delante).
- * - `mark` y `markFor`: lo que recibe de más el marcado y cuánto le dura.
- * - `shot`: el Tiro certero pega esto (veces su golpe).
- * - `raise`: con cuánta vida levanta Purificar a un caído (parte de la entera, por la Mente).
- * - `counter`: lo que multiplica el contraataque (más su crítico de la ficha: Destreza y Trampas).
+ * Las cifras de 4b (aprobadas el 21 de diciembre) y las de antes se calibran en R3b.
  */
-export const RESPUESTA = {
-  stun: 1.5,
-  poco: 0.3,
-  evade: 3,
-  mark: 0.25,
-  markFor: 6,
-  shot: 1.2,
-  raise: 0.2,
-  counter: 1.8,
+export const ATAQUES: Readonly<Record<AtaqueId, AtaqueDef>> = {
+  provocar: { every: 12, aviso: 'rapido', a: 'yo', provoca: 6 },
+  punalada: { every: 10, aviso: 'rapido', a: 'uno', golpe: 3, remata: true, corta: true },
+  bola: { every: 14, aviso: 'lento', a: 'todos', golpe: 1.4, corta: true },
+  curar: { every: 12, aviso: 'medio', a: 'suyo_bajo', cura: 0.3 },
+  // La Andanada no está en el pool: sin aviso, como siempre (deja sitio al Disparo apuntado).
+  andanada: { every: 10, a: 'uno', golpe: 1.1, veces: 2 },
+  // La Embestida (4d: el nombre; sin escudo aturde menos, «el arma mejora, no se exige»).
+  escudazo: { every: 12, aviso: 'rapido', a: 'uno', golpe: 1.5, stun: 1, stunEscudo: 1.5 },
+  tajo: { every: 14, aviso: 'medio', a: 'alcance', golpe: 0.9 },
+  hoja_veneno: {
+    every: 12,
+    aviso: 'rapido',
+    a: 'uno',
+    golpe: 1,
+    deja: 'poison',
+    dot: 1.5,
+    lasts: 6,
+  },
+  golpe_bajo: { every: 12, aviso: 'rapido', a: 'uno', golpe: 2, marca: true },
+  rayo: { every: 12, aviso: 'rapido', a: 'uno', golpe: 2.6 },
+  barrera: { every: 16, aviso: 'medio', a: 'suyo_bajo', barrera: 0.25, lasts: 6, cargado: true },
+  bendicion: { every: 16, aviso: 'lento', a: 'suyos', cura: 0.12 },
+  castigo: { every: 12, aviso: 'medio', a: 'uno', golpe: 2, stun: 1.5 },
+  lluvia: { every: 14, aviso: 'lento', a: 'todos', golpe: 0.8 },
+  trampa: { every: 12, aviso: 'medio', a: 'uno', golpe: 0.8, stun: 2.5, cargado: true },
+  // R3, parte 4b.
+  golpe_brutal: { every: 14, aviso: 'lento', a: 'uno', golpe: 3.2 },
+  desgarro: { every: 12, aviso: 'medio', a: 'uno', golpe: 1, deja: 'bleed', dot: 2, lasts: 6 },
+  cuchillo: { every: 10, aviso: 'rapido', a: 'atras', golpe: 1.6 },
+  plaga: { every: 16, aviso: 'lento', a: 'todos', deja: 'poison', dot: 1, lasts: 6 },
+  escarcha: { every: 14, aviso: 'medio', a: 'uno', golpe: 0.6, stun: 3, congela: true },
+  lanza_luz: { every: 12, aviso: 'medio', a: 'uno', golpe: 2, ciega: 1.5 },
+  luz_sagrada: { every: 14, aviso: 'medio', a: 'todos', golpe: 0.5, deslumbra: true, lasts: 5 },
+  atadura: { every: 18, aviso: 'lento', a: 'uno', stun: 5 },
+  disparo_apuntado: { every: 12, aviso: 'medio', a: 'uno', golpe: 2.4 },
+  flecha_fuego: { every: 12, aviso: 'medio', a: 'uno', golpe: 1, deja: 'burn', dot: 1.5, lasts: 5 },
+  grito: { every: 14, aviso: 'rapido', a: 'uno', marca: true },
+  // R3, parte 4d (aprobados el 21 de diciembre).
+  danza: { every: 14, aviso: 'medio', a: 'segunda', golpe: 0.8 },
+  levantar: { every: 20, aviso: 'lento', a: 'caido', levanta: 0.25 },
 };
 
-/** Lo que tiene abierto un héroe de su clase a su nivel. */
-export function abanico(
-  cls: ClassId,
-  lvl: number,
-): { ataques: AtaqueId[]; respuestas: RespuestaId[] } {
-  const c = CLASES[cls];
-  return {
-    ataques: c.ataques.filter((a) => a.nivel <= lvl).map((a) => a.id),
-    respuestas: c.respuestas.filter((r) => r.nivel <= lvl).map((r) => r.id),
-  };
+/**
+ * Lo que dura el aviso de un especial (s de verdad; regla 6 de R3: entre 1,5 y 3). Desde 4b, los
+ * héroes avisan como los enemigos: el especial se carga ese rato (quieto, sin golpes normales) y
+ * luego sale.
+ */
+export const AVISO = { rapido: 1.5, medio: 2.2, lento: 3 } as const;
+
+/** Lo que fallan de más los deslumbrados (la Luz sagrada, 4b). */
+export const DESLUMBRA = 0.25;
+export type Aviso = keyof typeof AVISO;
+
+/**
+ * A quién va un especial: `uno`, su blanco; `todos`, los que tiene delante; `alcance`, los que
+ * alcanza su cuerpo a cuerpo (la primera línea); `atras`, el de más atrás; `suyo_bajo`, el más
+ * tocado de los suyos; `suyos`, todos los suyos; `yo`, él mismo; `segunda`, los de la segunda
+ * línea (sin ella, todos; la Danza de hojas); `caido`, uno de los suyos caído (Levantar).
+ */
+export type Apunta =
+  'uno' | 'todos' | 'alcance' | 'atras' | 'suyo_bajo' | 'suyos' | 'yo' | 'segunda' | 'caido';
+
+/** Las piezas de un especial (catálogo común, 4d). */
+export interface AtaqueDef {
+  every: number;
+  /** Su aviso (sin él, sale al momento). */
+  aviso?: Aviso;
+  a: Apunta;
+  /** Veces su golpe (por la Mente) a cada uno, y cuántas veces seguidas (si sigue en pie). */
+  golpe?: number;
+  veces?: number;
+  /** Aturde estos s; con `congela`, congelado (un crítico o un especial lo rompen antes). */
+  stun?: number;
+  congela?: true;
+  /** Lo que deja: veneno, sangre o fuego, `dot` veces su golpe en `lasts` s, sin defensa. */
+  deja?: 'poison' | 'bleed' | 'burn';
+  dot?: number;
+  /** Lo que dura lo que deja (y la barrera y el deslumbrado). */
+  lasts?: number;
+  /** Lo marca: recibe más (como el Tiro certero). */
+  marca?: true;
+  /** Segundos que deja ciegos (sin pegar) a los no muertos (la Lanza de luz). */
+  ciega?: number;
+  /** Deslumbra (fallan más, `DESLUMBRA`) `lasts` s. */
+  deslumbra?: true;
+  /** Cura esta parte de su vida (por la Mente y la pasiva Cura). */
+  cura?: number;
+  /** Una barrera de esta parte de su vida (por la Mente) durante `lasts` s. */
+  barrera?: number;
+  /** Atrae los golpes estos s (y se defiende más). */
+  provoca?: number;
+  /** Remata (×`REMATA` al que está bajo `REMATA_BAJO`) y corta lo que se corta (T3.2). */
+  remata?: true;
+  corta?: true;
+  /** Con escudo puesto, aturde esto en lugar de `stun` (la Embestida). */
+  stunEscudo?: number;
+  /** Levanta a un caído con esta parte de su vida. */
+  levanta?: number;
+  /** Empieza la pelea ya cargado (los de preparar la pelea: Trampa y Barrera). */
+  cargado?: true;
 }
 
 /**
- * Lo que lleva un héroe: su pasiva, y el ataque y la respuesta que ha elegido (si los tiene
- * abiertos; si no, los primeros de su clase).
+ * Lo que hacen al parar (perillas, en `core/fight.ts`; 4c):
+ *
+ * - `tambalea`: lo de siempre al parar: el enemigo se tambalea (aturdido) estos s.
+ * - `aturde`: Arremeter y Romper ataduras lo dejan aturdido estos s.
+ * - `devuelve`: Interponerse devuelve esta parte del golpe al que pegó.
+ * - `critico`: el crítico de Esquivar y del disparo de Paso atrás (veces su golpe); `pasoAtras`, s
+ *   que espera ese disparo.
+ * - `cura`, `curaTodos`: Escudo de fe (al protegido) y Égida (a todos), parte de su vida.
+ * - `desvia`: Desviar también para el siguiente tiro de ese enemigo si llega en estos s.
+ * - `rodar`: Rodar quita esta parte de la recarga de su especial; `arcano`, s que quita el Escudo
+ *   arcano por cada héroe al que iba a dar.
+ * - `provoca`: s que los golpes de ese enemigo van al del Muro.
+ * - `agacha` y `agachaS`: lo que esquiva de más el grupo con ¡Cuerpo a tierra! y cuánto.
+ * - `inmune`: s de Antídoto (a lo verde) y Liberar (a lo morado).
+ * - `hierbas` y `hierbasS`: lo que regeneran las Hierbas por s (parte de su vida) y cuánto.
+ * - `furor` y `furorS`: lo que pega de más con Aguantar y cuánto.
+ * - `devuelveMax`: lo más que inmoviliza el Contrahechizo al que lo lanzó (s).
+ * - `oculto`: s que nadie apunta al del Escapista.
+ * - `silencio`: s sin poder usar nada amarillo.
+ * - `mark` y `markFor`: lo que recibe de más el marcado y cuánto le dura; `shot`, lo que pega el
+ *   Tiro certero (veces su golpe); `roba`, lo que roba la Zancadilla (veces su golpe).
+ * - `llamas` y `llamasS`: lo que quema el Muro de llamas al que cargaba (veces su golpe) y en
+ *   cuántos s (4d).
  */
-export function kitDe(
-  cls: ClassId,
-  lvl: number,
-  elegido: { ataque?: AtaqueId; respuesta?: RespuestaId } = {},
-): { pasiva: PasivaId; ataque: AtaqueId; respuesta: RespuestaId } {
-  const a = abanico(cls, lvl);
-  const c = CLASES[cls];
+export const RESPUESTA = {
+  tambalea: 0.5,
+  aturde: 2,
+  devuelve: 0.5,
+  critico: 2,
+  pasoAtras: 5,
+  cura: 0.1,
+  curaTodos: 0.08,
+  desvia: 8,
+  rodar: 0.5,
+  arcano: 1,
+  provoca: 4,
+  agacha: 0.2,
+  agachaS: 4,
+  inmune: 8,
+  hierbas: 0.03,
+  hierbasS: 5,
+  furor: 0.3,
+  furorS: 6,
+  devuelveMax: 3,
+  oculto: 3,
+  silencio: 8,
+  mark: 0.25,
+  markFor: 6,
+  shot: 1.2,
+  roba: 1,
+  llamas: 1,
+  llamasS: 4,
+};
+
+/** Todo lo del árbol de una clase (el Campo de pruebas, que lo tiene todo). */
+export function delArbol(cls: ClassId): { ataques: AtaqueId[]; respuestas: RespuestaId[] } {
+  const ns = ARBOLES[cls];
   return {
-    pasiva: c.pasiva,
-    ataque:
-      elegido.ataque && a.ataques.includes(elegido.ataque) ? elegido.ataque : c.ataques[0]!.id,
-    respuesta:
-      elegido.respuesta && a.respuestas.includes(elegido.respuesta)
-        ? elegido.respuesta
-        : c.respuestas[0]!.id,
+    ataques: ns.flatMap((n) => (n.k === 'especial' ? [n.ataque] : [])),
+    respuestas: ns.flatMap((n) => (n.k === 'reaccion' ? [n.respuesta] : [])),
+  };
+}
+
+/** Lo que lleva un héroe en la pelea (`kitDe`). */
+export interface KitPelea {
+  pasiva: PasivaId;
+  ataque: AtaqueId;
+  respuesta: RespuestaId;
+  /** El segundo especial (desde el nivel 15). */
+  ataque2?: AtaqueId;
+  rama?: RamaId;
+  /** Lo que lleva con su mejora. */
+  mejoras: (AtaqueId | RespuestaId)[];
+  /** La maestría de arma que lleva (id de nodo; reservada, aún sin nodos ni efecto). */
+  maestria?: string;
+}
+
+/**
+ * Lo que lleva un héroe (4d): su pasiva y, de lo que ha elegido, lo que puede llevar de su árbol
+ * (`puede` en `core/arboles.ts`: su rama o el nodo inicial, su nivel y lo investigado en `st`);
+ * si no, lo del nodo inicial. Sin `st`, nada investigado: solo el nodo inicial.
+ */
+export function kitDe(cls: ClassId, lvl: number, elegido: Kit = {}, st?: ArbolState): KitPelea {
+  const raiz = raizDe(cls);
+  const rama =
+    elegido.rama && lvl >= ELIGE_RAMA && ramasDe(cls).includes(elegido.rama)
+      ? elegido.rama
+      : undefined;
+  const quien = { cls, lvl, rama };
+  const vale = (id: string | undefined, k: 'especial' | 'reaccion' | 'maestria') => {
+    const n = id ? nodo(id) : undefined;
+    return !!n && n.k === k && puede(n, quien, st);
+  };
+  const ataque = vale(elegido.ataque, 'especial') ? elegido.ataque! : raiz.ataque;
+  const ataque2 =
+    lvl >= SEGUNDO_ESPECIAL && elegido.ataque2 !== ataque && vale(elegido.ataque2, 'especial')
+      ? elegido.ataque2
+      : undefined;
+  const respuesta = vale(elegido.respuesta, 'reaccion') ? elegido.respuesta! : raiz.respuesta;
+  const lleva: string[] = [ataque, respuesta, ...(ataque2 ? [ataque2] : [])];
+  const maestria = vale(elegido.maestria, 'maestria') ? elegido.maestria : undefined;
+  return {
+    pasiva: raiz.pasiva,
+    ataque,
+    respuesta,
+    ...(ataque2 ? { ataque2 } : {}),
+    ...(rama ? { rama } : {}),
+    mejoras: mejorasDe(quien, st).filter((m) => lleva.includes(m)),
+    ...(maestria ? { maestria } : {}),
   };
 }
 
@@ -271,10 +412,9 @@ export function kitDe(
  * - `listo`: en cuanto esté listo.
  * - `aliado_bajo`: si alguno de los suyos baja de `bajo` de su vida.
  * - `intencion`: si un enemigo avisa de algo que este botón para (con `mov`, solo de ese
- *   movimiento: «guárdala para las cargas»). La IA lo hace **a veces y tarde** (`IA_HEROES` en
- *   `core/fight.ts`): jugar a tiempo sale mejor. Con el ataque, si es uno que también para algo
+ *   movimiento: «guárdala para las cargas»). La IA lo hace **con el abanico** (4d: `reflejo` del
+ *   héroe e `IA_HEROES` en `core/fight.ts`): jugar a tiempo sale mejor. Con el ataque, si es uno que también para algo
  *   (la Puñalada corta, la Bola rompe la barrera).
- * - `caido`: levantar a uno de los suyos que lleva un rato en el suelo (a veces y tarde).
  *
  * Nuevas de T4.5 (propuestas al usuario; baratas, con lo que el motor ya sabe):
  *
@@ -287,7 +427,6 @@ export type Condicion =
   | { si: 'listo' }
   | { si: 'aliado_bajo'; bajo: number }
   | { si: 'intencion'; mov?: MoveId }
-  | { si: 'caido' }
   | { si: 'yo_bajo'; bajo: number }
   | { si: 'jefe' }
   | { si: 'enemigos'; n: number }
@@ -308,7 +447,6 @@ export const CONDICIONES: readonly { si: CondicionId; usa: readonly Tactica['usa
   { si: 'listo', usa: ['ataque', 'respuesta'] },
   { si: 'aliado_bajo', usa: ['ataque', 'respuesta'] },
   { si: 'intencion', usa: ['ataque', 'respuesta'] },
-  { si: 'caido', usa: ['respuesta'] },
   { si: 'yo_bajo', usa: ['ataque', 'respuesta'] },
   { si: 'jefe', usa: ['ataque', 'respuesta'] },
   { si: 'enemigos', usa: ['ataque', 'respuesta'] },
@@ -350,7 +488,6 @@ export const TACTICAS: Readonly<Record<ClassId, readonly Tactica[]>> = {
   clerigo: [
     { usa: 'ataque', cuando: { si: 'aliado_bajo', bajo: 0.6 } },
     { usa: 'respuesta', cuando: { si: 'intencion' } },
-    { usa: 'respuesta', cuando: { si: 'caido' } },
   ],
   explorador: [
     { usa: 'ataque', cuando: { si: 'listo' } },
@@ -359,12 +496,11 @@ export const TACTICAS: Readonly<Record<ClassId, readonly Tactica[]>> = {
 };
 
 /** La clase de una respuesta (para las tácticas de serie). */
-export const claseDe = (r: RespuestaId): ClassId =>
-  (Object.keys(CLASES) as ClassId[]).find((c) => CLASES[c].respuestas.some((x) => x.id === r))!;
+export const claseDe = (r: RespuestaId): ClassId => nodo(r)!.cls;
 
-/** La clase de un ataque. */
+/** La clase de un ataque (la Andanada, del explorador, ya no está en ningún árbol). */
 export const claseDeAtaque = (a: AtaqueId): ClassId =>
-  (Object.keys(CLASES) as ClassId[]).find((c) => CLASES[c].ataques.some((x) => x.id === a))!;
+  a === 'andanada' ? 'explorador' : nodo(a)!.cls;
 
 /**
  * Lo que un héroe guarda de lo suyo para la pelea (CB9, T4.5): el ataque y la respuesta que lleva
@@ -373,6 +509,11 @@ export const claseDeAtaque = (a: AtaqueId): ClassId =>
 export interface Kit {
   ataque?: AtaqueId;
   respuesta?: RespuestaId;
+  /** El segundo especial (desde el nivel 15) y la rama (la subclase, desde el 5). */
+  ataque2?: AtaqueId;
+  rama?: RamaId;
+  /** La maestría de arma (id de nodo; una activa). */
+  maestria?: string;
   tacticas?: readonly Tactica[];
 }
 
@@ -384,10 +525,7 @@ const CUIDA: readonly AtaqueId[] = ['curar', 'bendicion', 'barrera'];
  * (los que cuidan, cuando alguno de los suyos baja; los demás, en cuanto estén listos). Con el de
  * salida, las de `TACTICAS` tal cual.
  */
-export function reglasDeSerie(
-  cls: ClassId,
-  ataque: AtaqueId = CLASES[cls].ataques[0]!.id,
-): Tactica[] {
+export function reglasDeSerie(cls: ClassId, ataque: AtaqueId = raizDe(cls).ataque): Tactica[] {
   const cuando: Condicion = CUIDA.includes(ataque)
     ? { si: 'aliado_bajo', bajo: 0.6 }
     : { si: 'listo' };
@@ -395,10 +533,10 @@ export function reglasDeSerie(
 }
 
 /** Las tácticas con que pelea un héroe (con lo que lleva): las suyas o las de serie. */
-export function tacticasDe(cls: ClassId, lvl: number, kit?: Kit): Tactica[] {
+export function tacticasDe(cls: ClassId, lvl: number, kit?: Kit, st?: ArbolState): Tactica[] {
   return kit?.tacticas
     ? limpiaTacticas(kit.tacticas)
-    : reglasDeSerie(cls, kitDe(cls, lvl, kit).ataque);
+    : reglasDeSerie(cls, kitDe(cls, lvl, kit, st).ataque);
 }
 
 /**
@@ -413,16 +551,41 @@ export function limpiaTacticas(ts: readonly Tactica[]): Tactica[] {
 }
 
 /**
- * Lo que guarda un héroe, limpio (la acción `heroKit`): el ataque y la respuesta, si son de su
- * abanico (aunque aún no los tenga abiertos no se guardan); las tácticas, limpias. Sin nada,
- * `undefined` (lo de serie).
+ * Lo que guarda un héroe, limpio (la acción `heroKit`): la rama (de su clase, desde el nivel 5),
+ * y los especiales y la reacción que puede llevar de su árbol (`kitDe`; lo del nodo inicial no se
+ * guarda: es lo de serie); las tácticas, limpias. Sin nada, `undefined` (lo de serie).
  */
-export function limpiaKit(h: { cls: ClassId; lvl: number }, kit: Kit): Kit | undefined {
-  const a = abanico(h.cls, h.lvl);
+export function limpiaKit(
+  h: { cls: ClassId; lvl: number },
+  kit: Kit,
+  st?: ArbolState,
+): Kit | undefined {
+  const k = kitDe(h.cls, h.lvl, kit, st);
+  const raiz = raizDe(h.cls);
   const out: Kit = {
-    ...(kit.ataque && a.ataques.includes(kit.ataque) ? { ataque: kit.ataque } : {}),
-    ...(kit.respuesta && a.respuestas.includes(kit.respuesta) ? { respuesta: kit.respuesta } : {}),
+    ...(k.rama ? { rama: k.rama } : {}),
+    ...(k.ataque !== raiz.ataque ? { ataque: k.ataque } : {}),
+    ...(k.ataque2 ? { ataque2: k.ataque2 } : {}),
+    ...(k.respuesta !== raiz.respuesta ? { respuesta: k.respuesta } : {}),
+    ...(k.maestria ? { maestria: k.maestria } : {}),
     ...(kit.tacticas ? { tacticas: limpiaTacticas(kit.tacticas) } : {}),
   };
   return Object.keys(out).length ? out : undefined;
+}
+
+/**
+ * Lo que guardaba un héroe de antes de los árboles (4d): la rama, por lo que llevaba (si era de una
+ * rama); lo que ya no puede llevar, fuera (sin sala, se queda con el nodo inicial). Las tácticas,
+ * igual. Muta el héroe.
+ */
+export function migraKit(h: { cls: ClassId; lvl: number; kit?: Kit }, st?: ArbolState): void {
+  if (!h.kit) return;
+  const rama =
+    h.kit.rama ??
+    (h.lvl >= ELIGE_RAMA
+      ? [h.kit.ataque, h.kit.respuesta].map((id) => (id ? ramaDe(id) : undefined)).find((r) => r)
+      : undefined);
+  const kit = limpiaKit(h, { ...h.kit, ...(rama ? { rama } : {}) }, st);
+  if (kit) h.kit = kit;
+  else delete h.kit;
 }

@@ -1,12 +1,12 @@
 /**
  * El grupo sugerido para un encargo: prueba todos los grupos posibles entre quienes pueden ir
- * (con 13 héroes y 4 plazas son 1.092) y se queda con el mejor. Uno más solo va si mejora de
- * verdad la estimación: a igualdad, cuantos menos, mejor (quedan libres para otra cosa).
+ * (con 13 héroes y 4 plazas son 1.092; con 34, más de 50.000) y se queda con el mejor. Uno más
+ * solo va si mejora de verdad la estimación: a igualdad, cuantos menos, mejor (quedan libres para
+ * otra cosa).
  */
-import { canSend } from './game';
 import type { GameState, Hero, Quest } from './model';
 import { MORALE_LOW, skill, type Estimate, type Member } from './party';
-import { questEstimate } from './resolve';
+import { partyScorer, questEstimate } from './resolve';
 import { t } from '../textos';
 
 /** Lo que tiene que mejorar la estimación para que merezca la pena llevar a uno más. */
@@ -32,31 +32,34 @@ export function suggestParty(s: GameState, questId: string): Suggestion {
   const score = (party: Hero[]) =>
     questEstimate(q, party, s.fac).total -
     party.filter((h) => h.morale < MORALE_LOW).length * LOW_MORALE;
-  // El mejor grupo de cada tamaño, probando todas las combinaciones.
+  // El mejor grupo de cada tamaño, probando todas las combinaciones. Las cuentas van sumando
+  // números ya hechos (`partyScorer`): con muchos héroes son decenas de miles de grupos.
   const bestOf: { party: Hero[]; v: number }[] = [];
-  const pick: Hero[] = [];
-  const walk = (from: number) => {
-    if (pick.length) {
-      if (
-        canSend(
-          s,
-          q.id,
-          pick.map((h) => h.id),
-        )
-      )
-        return; // Y con más gente tampoco (arrogante).
-      const v = score(pick);
-      const k = pick.length - 1;
-      if (!bestOf[k] || v > bestOf[k].v) bestOf[k] = { party: [...pick], v };
-    }
+  const sums = partyScorer(q, pool, s.fac);
+  const low = pool.map((h) => h.morale < MORALE_LOW);
+  const proud = pool.map((h) => h.traits.some((x) => x.id === 'arrogante' && !x.hidden));
+  const pick: number[] = [];
+  /** `boss`: el nivel del primer arrogante del grupo (0, ninguno); `min`: el nivel más bajo. */
+  const walk = (from: number, lows: number, boss: number, min: number) => {
     if (pick.length >= q.slots) return;
     for (let i = from; i < pool.length; i++) {
-      pick.push(pool[i]!);
-      walk(i + 1);
+      const h = pool[i]!;
+      const nowBoss = boss || (proud[i] ? h.lvl : 0);
+      const nowMin = Math.min(min, h.lvl);
+      // Un arrogante no va con nadie de menos nivel (como `canSend`), ni con más gente tampoco.
+      if (nowBoss && nowMin < nowBoss) continue;
+      const nowLows = lows + (low[i] ? 1 : 0);
+      const total = sums.push(i);
+      pick.push(i);
+      const v = total - nowLows * LOW_MORALE;
+      const k = pick.length - 1;
+      if (!bestOf[k] || v > bestOf[k].v) bestOf[k] = { party: pick.map((x) => pool[x]!), v };
+      walk(i + 1, nowLows, nowBoss, nowMin);
       pick.pop();
+      sums.pop();
     }
   };
-  walk(0);
+  walk(0, 0, 0, Infinity);
   // De menos a más gente: cada uno de más tiene que ganar lo suyo.
   let chosen: { party: Hero[]; v: number } | undefined;
   for (const b of bestOf) {

@@ -26,16 +26,12 @@ export function jugarBien(c: CombatRun): void {
   for (const u of hs) {
     const ch = c.choices!(u.id);
     const r = ch.respuesta;
-    if (r?.ready && (r.para.length || (r.id === 'purificar' && r.to.length)))
-      c.order({ who: u.id, kind: 'respond' });
+    if (r?.ready && (r.para.length || r.to.length)) c.order({ who: u.id, kind: 'respond' });
     const a = ch.ataque;
     if (!a?.ready) continue;
-    // Un ataque que también responde: la Puñalada al que lanza algo que se corta; la Bola, a la
-    // barrera.
-    const corte = fs.find((f) => f.intent && MOVES[f.intent.move].corta.includes('punalada'));
-    const barrera = fs.some(
-      (f) => f.barrier || (f.intent && MOVES[f.intent.move].rompe.includes('bola')),
-    );
+    // Un ataque que también para: la Puñalada, lo amarillo; la Bola, la barrera.
+    const corte = fs.find((f) => f.intent && MOVES[f.intent.move].family === 'amarillo');
+    const barrera = fs.some((f) => f.barrier || f.intent?.move === 'barrera');
     const low = hs.some((h) => h.hp < h.max * 0.5);
     if (u.ability === 'punalada' && corte) c.order({ who: u.id, kind: 'skill', to: corte.id });
     else if (u.ability === 'bola' && barrera) c.order({ who: u.id, kind: 'skill' });

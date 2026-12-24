@@ -12,6 +12,20 @@ import filtro from '../assets/novedades/heroes-filtro.jpg';
 import vender from '../assets/novedades/almacen-vender.jpg';
 import subir from '../assets/novedades/recibidor-subir.jpg';
 import pasarela from '../assets/novedades/recibidor-pasarela.jpg';
+import menus from '../assets/novedades/fluidez-menus.jpg';
+import carga from '../assets/novedades/fluidez-carga.jpg';
+import lista from '../assets/novedades/fluidez-heroes.jpg';
+import consejos from '../assets/novedades/fluidez-consejos.jpg';
+import fotogramas from '../assets/novedades/fluidez-fotogramas.jpg';
+import habLinea from '../assets/novedades/habilidades-linea.jpg';
+import habRanura from '../assets/novedades/habilidades-ranura.jpg';
+import habTelon from '../assets/novedades/habilidades-telon.jpg';
+import habArbol from '../assets/novedades/habilidades-arbol.jpg';
+import robleRuina from '../assets/novedades/roble-ruina.jpg';
+import roblePlantas from '../assets/novedades/roble-plantas.jpg';
+import robleCronista from '../assets/novedades/roble-cronista.jpg';
+import robleInvestigar from '../assets/novedades/roble-investigar.jpg';
+import robleOrbes from '../assets/novedades/roble-orbes.jpg';
 
 export interface NewsSlide {
   card: GuideCard;
@@ -68,5 +82,28 @@ export const NEWS_DECKS: Record<string, NewsDeck> = {
   },
   'recibidor-alto': {
     slides: [own(subir, 'subir'), own(pasarela, 'pasarela')],
+  },
+  fluidez: {
+    slides: [own(menus, 'menus'), own(carga, 'carga')],
+  },
+  'fluidez-heroes': {
+    slides: [own(lista, 'heroes'), own(consejos, 'consejos'), own(fotogramas, 'fotogramas')],
+  },
+  habilidades: {
+    slides: [
+      own(habLinea, 'linea'),
+      own(habRanura, 'ranura'),
+      own(habTelon, 'telon'),
+      own(habArbol, 'arbol'),
+    ],
+  },
+  roble: {
+    slides: [
+      own(robleRuina, 'ruina'),
+      own(roblePlantas, 'plantas'),
+      own(robleCronista, 'cronista'),
+      own(robleInvestigar, 'investigar'),
+      own(robleOrbes, 'orbes'),
+    ],
   },
 };

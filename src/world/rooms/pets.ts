@@ -259,7 +259,7 @@ export class Pets {
     const want = new Map<PetId, { area: Area; bat: boolean; hx: number; floor: number }>();
     let rats = 0;
     let bats = 0;
-    for (const { room, rect } of L.rooms) {
+    for (const { room, rect } of L.todas) {
       const r = interior(rect);
       const area: Area = {
         x0: r.x + 8,

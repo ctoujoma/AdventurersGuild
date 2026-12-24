@@ -93,6 +93,8 @@ export const TRAINING_XP = [0, 1, 2] as const;
 export const RAID_XP = 25;
 export const facilityMax = (k: keyof Facilities) => UPGRADE_COST[k].length - 1;
 
+/** El Roble: coste de cada nivel (el 1 es arreglarlo de la ruina; ver `core/roble.ts`). */
+export const ROBLE_COST = [0, 250, 550, 1000];
 /**
  * Salas: coste de cada nivel (índice = nivel nuevo; el 1 es construirla o arreglarla). Las
  * que sustituyen a una instalación de antes cuestan lo mismo que ella.
@@ -120,6 +122,7 @@ export const ROOM_COST: Record<RoomType, readonly number[]> = {
   pintor: [0, 140, 300, 520],
   almacen: [0, 90, 200, 400],
   alquimia: [0, 220, 420, 700],
+  roble: ROBLE_COST,
 };
 export const roomMax = (t: RoomType) => ROOM_COST[t].length - 1;
 /** Mejorar una sala más ancha que la de serie cuesta este recargo por hueco de más. */
@@ -147,6 +150,14 @@ export const WING_COL = MAX_COLS + GARDEN_W;
 /** Huecos del anexo al comprarlo y como mucho (los de más, con solares como los de siempre). */
 export const WING_START = 3;
 export const WING_MAX = 5;
+/**
+ * Su sitio en la cuadrícula: pasado el anexo más ancho, con un patio de `ROBLE_PATIO` huecos en
+ * medio; mide `ROBLE_W` huecos y `ROBLE_H` plantas (cada nivel arregla una: ver `roble.ts`).
+ */
+export const ROBLE_PATIO = 2;
+export const ROBLE_COL = WING_COL + WING_MAX + ROBLE_PATIO;
+export const ROBLE_W = 3;
+export const ROBLE_H = 3;
 /** Rango que pide (índice de `RANKS`: plata) y lo que cuesta. */
 export const WING_RANK = 2;
 export const WING_COST = 1200;
@@ -264,6 +275,8 @@ export const LEVEL_RANK: Partial<Record<RoomType, Partial<Record<number, number>
   alquimia: { 1: 2, 3: 3 },
   pintor: { 1: 1, 3: 2 },
   almacen: { 3: 2 },
+  // El Roble: hierro, plata y oro (además, tras la deuda: ver `roble.ts`).
+  roble: { 1: 1, 2: 2, 3: 3 },
 };
 /** Rango que pide un nivel de sala (0: ninguno). */
 export const levelRank = (t: RoomType, level: number) => LEVEL_RANK[t]?.[level] ?? 0;
@@ -1239,3 +1252,40 @@ export const NIGHTMARE_LOSS = 8;
 /** El gato cazador: días entre una caza y otra y raciones que se salvan. */
 export const CAT_NIGHT_EVERY = 4;
 export const CAT_NIGHT_FOOD = 2;
+
+/**
+ * El Roble, la sala del árbol (`core/roble.ts`, `docs/sala-arbol.md`): hasta qué nivel de nodo
+ * investiga cada nivel de la sala (cada uno, una planta más). Coste y rango: `ROBLE_COST` y
+ * `LEVEL_RANK`; su sitio, `ROBLE_COL`.
+ */
+export const ROBLE_TOPE = [0, 8, 12, 15] as const;
+/**
+ * Lo que cuesta investigar un nodo según su nivel (usuario, 23 dic: «como la tabla»): el primer
+ * umbral que lo cubre da oro, días de jornada (con un cronista de Maña 4 en la planta baja) y
+ * materiales. Las maestrías, a mitad de oro y materiales.
+ */
+export const ROBLE_PRECIO: readonly {
+  hasta: number;
+  oro: number;
+  dias: number;
+  hierbas: number;
+  cristal: number;
+}[] = [
+  { hasta: 5, oro: 150, dias: 1, hierbas: 0, cristal: 0 },
+  { hasta: 8, oro: 350, dias: 2, hierbas: 3, cristal: 0 },
+  { hasta: 10, oro: 600, dias: 2, hierbas: 5, cristal: 0 },
+  { hasta: 12, oro: 1000, dias: 3, hierbas: 0, cristal: 2 },
+  { hasta: Infinity, oro: 2000, dias: 4, hierbas: 0, cristal: 4 },
+];
+export const ROBLE_MAESTRIA = 0.5;
+/** Investigaciones en espera, aparte de la que está en marcha (una sola a la vez). */
+export const ROBLE_COLA = 5;
+/** Ritmo: cada punto de Maña del cronista sobre 4, cada planta de más y el héroe que ayuda. */
+export const ROBLE_MANA = 0.1;
+export const ROBLE_PLANTA = 0.25;
+export const ROBLE_AYUDA = 0.05;
+/** Maña del cronista (6: un 20 % más de ritmo) y días que tarda en volver su historia si sale mal. */
+export const CRONISTA_MANA = 6;
+export const CRONISTA_VUELVE = 2;
+/** Lo que se devuelve al quitar lo que ya se estaba investigando (lo que espera, entero). */
+export const ROBLE_DEVUELVE = 0.5;

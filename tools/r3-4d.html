@@ -1,0 +1,1125 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>R3 4d: el árbol en la ficha, Auto, marcar blancos y el asalto</title>
+    <meta
+      name="claude:search"
+      content="Propuesta para el combate de un juego de gremio en pixel art: cómo se llevan los árboles de habilidades en la ficha del héroe, cómo reacciona el modo Auto, cómo se marca a quién ataca cada héroe con una flecha y cómo avisa el asalto. Cada punto se aprueba, se cambia con una nota o se quita, y las respuestas se copian para pegarlas en el chat."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Alegreya+Sans:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#f6f1e7, #16131f);
+        --ink: light-dark(#1d1a26, #f1ece2);
+        --soft: light-dark(#5d566b, #b8b0c6);
+        --card: light-dark(#fffdf8, #221e2e);
+        --line: light-dark(#ddd3c2, #3a3448);
+        --acc: #f5a623;
+        --sky1: #3b2f63;
+        --sky2: #c9789a;
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          17px/1.5 'Alegreya Sans',
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      h1,
+      h2 {
+        font-family: Silkscreen, monospace;
+        font-weight: 400;
+        line-height: 1.1;
+        margin: 0;
+      }
+      .band {
+        padding: clamp(22px, 4vw, 48px) max(5vw, 16px);
+      }
+      .wrap {
+        max-width: 1180px;
+        margin: 0 auto;
+      }
+      header {
+        background: linear-gradient(180deg, var(--sky1), var(--sky2));
+        color: #fff;
+      }
+      header h1 {
+        font-size: clamp(26px, 4vw, 42px);
+      }
+      header p {
+        max-width: 70ch;
+        margin: 0.6em 0 0;
+        color: #f3e9f2;
+      }
+      .mesa {
+        margin-top: 18px;
+        background: #2a2340;
+        border-radius: 6px;
+        padding: 14px;
+        overflow-x: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        min-width: 560px;
+        color: #f1ece2;
+        font-size: 15px;
+      }
+      th,
+      td {
+        padding: 6px 8px;
+        text-align: center;
+        border-bottom: 1px solid #3d355a;
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+      }
+      td i {
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        border-radius: 2px;
+        margin-right: 6px;
+        vertical-align: -1px;
+      }
+      .filtros {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 14px;
+      }
+      .filtros button {
+        background: rgba(0, 0, 0, 0.28);
+        color: #fff;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        border-radius: 5px;
+        padding: 8px 12px;
+        font:
+          15px 'Alegreya Sans',
+          sans-serif;
+        cursor: pointer;
+        min-height: 44px;
+      }
+      .filtros button[aria-pressed='true'] {
+        background: var(--acc);
+        color: #1d1a26;
+        border-color: var(--acc);
+      }
+      .color {
+        margin-top: 28px;
+      }
+      .color h2 {
+        font-size: 20px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .color h2 i {
+        width: 18px;
+        height: 18px;
+        border-radius: 3px;
+        display: inline-block;
+      }
+      .color > p {
+        margin: 0.4em 0 0;
+        color: var(--soft);
+      }
+      .cols {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+        gap: 14px;
+        margin-top: 12px;
+      }
+      .cols h3 {
+        font:
+          700 15px 'Alegreya Sans',
+          sans-serif;
+        margin: 0 0 6px;
+        color: var(--soft);
+      }
+      .c {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-left: 5px solid var(--col);
+        border-radius: 6px;
+        padding: 12px 14px;
+        margin-bottom: 10px;
+      }
+      .c b {
+        font-size: 18px;
+      }
+      .c .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 4px 0 6px;
+      }
+      .c .meta span {
+        font-size: 14px;
+        background: light-dark(#efe7d8, #2e2840);
+        border-radius: 4px;
+        padding: 1px 7px;
+      }
+      .c p {
+        margin: 0.2em 0;
+        font-size: 16px;
+      }
+      .c .x {
+        color: var(--soft);
+      }
+      .c .x strong {
+        color: var(--ink);
+      }
+      .acc {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 8px;
+      }
+      .acc button {
+        border: 1px solid var(--line);
+        background: transparent;
+        color: inherit;
+        border-radius: 5px;
+        padding: 6px 12px;
+        font:
+          15px 'Alegreya Sans',
+          sans-serif;
+        cursor: pointer;
+        min-height: 44px;
+      }
+      .acc button[aria-pressed='true'][data-v='ok'] {
+        background: #3fae5a;
+        color: #fff;
+        border-color: #3fae5a;
+      }
+      .acc button[aria-pressed='true'][data-v='cambia'] {
+        background: var(--acc);
+        color: #1d1a26;
+        border-color: var(--acc);
+      }
+      .acc button[aria-pressed='true'][data-v='fuera'] {
+        background: #e0443a;
+        color: #fff;
+        border-color: #e0443a;
+      }
+      textarea {
+        width: 100%;
+        font:
+          16px/1.4 'Alegreya Sans',
+          sans-serif;
+        padding: 8px;
+        border-radius: 6px;
+        border: 1px solid var(--line);
+        background: var(--bg);
+        color: var(--ink);
+        margin-top: 8px;
+        min-height: 44px;
+      }
+      .hide {
+        display: none;
+      }
+      button:focus-visible,
+      textarea:focus-visible {
+        outline: 3px solid var(--acc);
+        outline-offset: 2px;
+      }
+      .nota {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 14px 16px;
+        margin-top: 18px;
+      }
+      .nota li {
+        margin: 0.2em 0;
+      }
+      .out {
+        position: sticky;
+        bottom: 0;
+        background: var(--card);
+        border-top: 2px solid var(--acc);
+        padding: 12px max(5vw, 16px);
+      }
+      .out .wrap {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .out button {
+        background: var(--acc);
+        color: #1d1a26;
+        border: 0;
+        border-radius: 6px;
+        padding: 12px 18px;
+        font:
+          700 16px 'Alegreya Sans',
+          sans-serif;
+        cursor: pointer;
+        min-height: 44px;
+      }
+      #estado {
+        color: var(--soft);
+        font-size: 15px;
+      }
+      .c img {
+        display: block;
+        width: 100%;
+        height: auto;
+        image-rendering: pixelated;
+        border-radius: 4px;
+        margin: 6px 0 8px;
+        background: #1a1630;
+      }
+      .opc {
+        font-family: Silkscreen, monospace;
+        font-size: 14px;
+        color: var(--acc);
+      }
+      .fila {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+        gap: 10px;
+        margin-top: 10px;
+      }
+      .fila figure {
+        margin: 0;
+      }
+      .fila figcaption {
+        font-size: 14px;
+        color: var(--soft);
+      }
+      .c img.anim {
+        background: #1a1630;
+      }
+      .mock {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+        gap: 12px;
+        margin-top: 10px;
+      }
+      .heroe {
+        background: #2a2340;
+        color: #f1ece2;
+        border-radius: 6px;
+        padding: 10px;
+      }
+      .heroe .t {
+        font-size: 13px;
+        color: #b8b0c6;
+        margin-bottom: 6px;
+      }
+      .heroe .nom {
+        font-family: Silkscreen, monospace;
+        font-size: 14px;
+      }
+      .vida {
+        height: 7px;
+        background: #3d355a;
+        border-radius: 2px;
+        margin: 5px 0 8px;
+      }
+      .vida i {
+        display: block;
+        height: 100%;
+        width: 72%;
+        background: #63c74d;
+        border-radius: 2px;
+      }
+      .bts {
+        display: flex;
+        gap: 6px;
+      }
+      .bt {
+        flex: 1;
+        position: relative;
+        border: 2px solid #4a4166;
+        background: #1d1830;
+        color: #f1ece2;
+        border-radius: 5px;
+        padding: 6px 6px 6px 12px;
+        font-size: 13px;
+        line-height: 1.2;
+        overflow: hidden;
+        min-height: 44px;
+      }
+      .bt::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 6px;
+        background: var(--col, #4a4166);
+      }
+      .bt.apagado {
+        opacity: 0.55;
+      }
+      .bt.vivo {
+        border-color: var(--col);
+        box-shadow: 0 0 0 2px var(--col);
+        animation: late 0.6s ease-in-out infinite alternate;
+      }
+      .bt .rec {
+        position: absolute;
+        left: 6px;
+        right: 0;
+        bottom: 0;
+        height: 4px;
+        background: #3d355a;
+      }
+      .bt .rec i {
+        display: block;
+        height: 100%;
+        width: 40%;
+        background: #b8b0c6;
+      }
+      @keyframes late {
+        to {
+          box-shadow: 0 0 0 5px var(--col);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .bt.vivo {
+          animation: none;
+        }
+      }
+      .tabla {
+        margin-top: 10px;
+        background: #2a2340;
+        border-radius: 6px;
+        padding: 10px;
+        overflow-x: auto;
+      }
+      /* 4d */
+      .ficha {
+        background: #2a2340;
+        color: #f1ece2;
+        border-radius: 6px;
+        padding: 14px;
+        margin-top: 10px;
+      }
+      .ficha .cab {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 8px;
+      }
+      .ficha .cab b {
+        font-family: Silkscreen, monospace;
+        font-size: 18px;
+      }
+      .ficha .sub {
+        background: #f5a623;
+        color: #1d1a26;
+        border-radius: 4px;
+        padding: 0 8px;
+        font-weight: 700;
+        font-size: 14px;
+      }
+      .ficha .lleva {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+        gap: 8px;
+        margin: 10px 0;
+      }
+      .hab {
+        position: relative;
+        background: #1d1830;
+        border: 2px solid #4a4166;
+        border-radius: 5px;
+        padding: 6px 8px 6px 14px;
+        font-size: 14px;
+        line-height: 1.25;
+      }
+      .hab::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 6px;
+        background: var(--col);
+      }
+      .hab small {
+        color: #b8b0c6;
+        display: block;
+      }
+      .hab .ic {
+        position: absolute;
+        right: 6px;
+        top: 6px;
+      }
+      .arbol {
+        display: grid;
+        grid-template-columns: 48px 1fr 1fr;
+        gap: 6px;
+        margin-top: 10px;
+        font-size: 13px;
+      }
+      .arbol .lv {
+        color: #b8b0c6;
+        font-family: Silkscreen, monospace;
+        font-size: 11px;
+        align-self: center;
+      }
+      .arbol .rama {
+        font-weight: 700;
+        text-align: center;
+        padding: 4px;
+        border-radius: 4px;
+        background: #3a3354;
+      }
+      .arbol .rama.on {
+        background: #f5a623;
+        color: #1d1a26;
+      }
+      .arbol .raiz {
+        grid-column: 2 / 4;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        justify-content: center;
+      }
+      .arbol .cel {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .nd {
+        background: #1d1830;
+        border: 2px solid #4a4166;
+        border-left: 6px solid var(--col);
+        border-radius: 4px;
+        padding: 3px 6px;
+      }
+      .nd.eq {
+        border-color: #f5a623;
+        border-left-color: var(--col);
+        box-shadow: 0 0 0 1px #f5a623;
+      }
+      .nd.eq::after {
+        content: ' · lleva';
+        color: #f5a623;
+        font-weight: 700;
+      }
+      .nd.no {
+        opacity: 0.45;
+      }
+      .nd.lk {
+        opacity: 0.45;
+        border-style: dashed;
+      }
+      .nd.otra {
+        opacity: 0.55;
+      }
+      .escena {
+        position: relative;
+        max-width: 720px;
+        margin-top: 10px;
+        border-radius: 6px;
+        overflow: hidden;
+        background: #1a1630;
+      }
+      .escena img {
+        display: block;
+        width: 100%;
+        height: auto;
+        image-rendering: pixelated;
+      }
+      .escena svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .iconos {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        margin-top: 10px;
+      }
+      .iconos div {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 8px 12px;
+      }
+      .pie {
+        font-size: 14px;
+        color: var(--soft);
+        margin-top: 6px;
+      }
+      .opts {
+        margin: 6px 0 0;
+        padding-left: 1.2em;
+      }
+      .opts li {
+        margin: 0.15em 0;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="band">
+      <div class="wrap">
+        <h1>R3, parte 4d: el árbol en la ficha, Auto, marcar blancos y el asalto</h1>
+        <p>
+          El último tramo de R3. Los árboles de las cinco clases ya están aprobados (20 dic); aquí
+          se decide cómo se llevan en la ficha y qué pasa del Campo de pruebas a la partida, cómo
+          reacciona «Auto», cómo se marca a quién va cada héroe (con la flecha que pediste) y cómo
+          avisa el asalto. Todo con Beta. Cada punto se aprueba, se cambia con una nota o se quita;
+          abajo, «Copiar respuestas».
+        </p>
+      </div>
+    </header>
+    <main class="band" id="lista">
+      <div class="wrap">
+        <section class="color">
+          <h2>1. El árbol en la ficha</h2>
+          <p>
+            Maqueta: la sección «En la pelea» de la ficha. Arriba, la clase con su subclase (la
+            rama). Debajo, lo que lleva. «Cambiar» abre el árbol: en el móvil, a pantalla entera.
+          </p>
+          <div class="ficha" aria-label="Maqueta de la ficha con el árbol del guerrero">
+            <div class="cab">
+              <b>Brena</b><span>Guerrero · nivel 9</span><span class="sub">Muralla</span>
+            </div>
+            <div class="lleva">
+              <div class="hab" style="--col: #fee761">
+                <b>Provocar</b><small>Especial · amarillo · recarga 12 s</small>
+              </div>
+              <div class="hab" style="--col: #0099db">
+                <b>Muro de escudos</b><small>Reacción · azul · por el grupo</small
+                ><span class="ic" id="icMuro"></span>
+              </div>
+            </div>
+            <div class="arbol" id="arbol"></div>
+            <p class="pie" style="color: #b8b0c6">
+              Con borde naranja, lo que lleva. Atenuado: de la otra rama (para llevarlo, cambia de
+              rama). Con raya: aún no llega al nivel. Al 15, el segundo especial.
+            </p>
+          </div>
+          <div class="cols" id="q-arbol"></div>
+        </section>
+
+        <section class="color">
+          <h2>2. Iconos en el recuadro de la reacción</h2>
+          <p>Tu nota de 4c: un icono que diga para quién responde cada reacción.</p>
+          <div class="iconos" id="iconos"></div>
+          <div class="cols" id="q-iconos"></div>
+        </section>
+
+        <section class="color">
+          <h2>3. «Auto» con el abanico</h2>
+          <p>
+            Hoy «Auto» (la IA) responde «a veces y tarde»: un 30 % de las veces, a falta de 0,6 s.
+            Lo aprobado es el abanico: elige un momento al azar dentro del aviso y, cuanta más
+            Alerta, antes y más veces llega.
+          </p>
+          <div class="cols" id="q-auto"></div>
+        </section>
+
+        <section class="color">
+          <h2>4. Marcar blancos: la flecha</h2>
+          <p>
+            Ya se puede arrastrar de un héroe a un enemigo, pero mientras arrastras no se ve nada, y
+            luego casi no se nota a quién va. Maqueta en bucle sobre la pelea de verdad: el dedo
+            sale de Zacarías, la flecha lo sigue, se engancha al lobo y al soltar queda la marca.
+          </p>
+          <div class="escena">
+            <img
+              src="escena.webp"
+              width="480"
+              height="280"
+              alt="La pelea contra la bestia: cuatro héroes a la izquierda y el lobo a la derecha"
+            />
+            <svg viewBox="0 0 480 280" aria-hidden="true" id="flecha"></svg>
+          </div>
+          <p class="pie">
+            Cada héroe tiene su color (el de su puesto en el grupo, también en el borde de su carta
+            abajo). El aro bajo el enemigo y la cabecita encima son de ese color.
+          </p>
+          <div class="cols" id="q-marca"></div>
+          <h3 style="margin-top: 18px">El «tapado»</h3>
+          <p>
+            Un héroe de cuerpo a cuerpo marcado contra uno de la segunda línea no llega: pega al de
+            delante mientras tanto y va a por su blanco cuando cae la primera línea. Hoy no se ve.
+          </p>
+          <div class="escena" style="max-width: 560px">
+            <svg
+              viewBox="0 0 280 120"
+              id="tapado"
+              role="img"
+              aria-label="Esquema del tapado: el héroe pega al bandido de delante; su marca, punteada y con la palabra tapado, está sobre el arquero de detrás"
+              style="position: static; display: block; height: auto"
+            ></svg>
+          </div>
+          <div class="cols" id="q-tapado"></div>
+        </section>
+
+        <section class="color">
+          <h2>5. El asalto</h2>
+          <p>
+            El asalto a la taberna aún avisa a la antigua (T3.3): iconos de intención encima de los
+            bandidos y el suelo siempre rojo, de las dos más próximas.
+          </p>
+          <div class="cols" id="q-asalto"></div>
+        </section>
+
+        <section class="color">
+          <h2>6. Cómo lo hago</h2>
+          <div class="cols" id="q-orden"></div>
+        </section>
+      </div>
+    </main>
+    <div class="out">
+      <div class="wrap">
+        <span id="estado"></span><button id="copiar" type="button">Copiar respuestas</button>
+      </div>
+    </div>
+    <script>
+      {
+        const C = {
+          rojo: '#e43b44',
+          naranja: '#f77622',
+          azul: '#0099db',
+          verde: '#63c74d',
+          morado: '#9b5fc0',
+          amarillo: '#fee761',
+          gris: '#8b9bb4',
+        };
+        // El árbol del guerrero (aprobado el 20 dic), con los colores de 4c.
+        const raiz = [
+          ['Aguanta', 'gris', 'pasiva'],
+          ['Golpe brutal', 'rojo', 'especial'],
+          ['Interponerse', 'rojo', 'reacción'],
+        ];
+        const ramas = [
+          [
+            [3, 'Provocar', 'amarillo', 'eq'],
+            [5, 'Muro de escudos', 'azul', 'eq'],
+            [8, 'Escudazo', 'rojo', ''],
+            [10, 'Mejora de Interponerse', 'gris', ''],
+            [12, 'Desviar', 'naranja', 'lk'],
+            [12, 'Aguantar', 'verde', 'lk'],
+            [15, 'Próximamente', 'gris', 'lk'],
+          ],
+          [
+            [3, 'Tajo amplio', 'azul', 'otra'],
+            [5, 'Romper ataduras', 'morado', 'otra'],
+            [8, 'Desgarro', 'verde', 'otra'],
+            [10, 'Mejora de Golpe brutal', 'gris', 'otra'],
+            [12, 'Arremeter', 'amarillo', 'lk'],
+            [15, 'Próximamente', 'gris', 'lk'],
+          ],
+        ];
+        const esc = (s) =>
+          String(s).replace(
+            /[&<>"']/g,
+            (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+          );
+        const nd = (n, c, k) => `<div class="nd ${k}" style="--col:${C[c]}">${esc(n)}</div>`;
+        const niv = [3, 5, 8, 10, 12, 15];
+        document.getElementById('arbol').innerHTML =
+          `<span class="lv">Nv 1</span><div class="raiz">${raiz.map(([n, c]) => nd(n, c, '')).join('')}</div>` +
+          `<span></span><div class="rama on">Muralla</div><div class="rama">Rompedor · cambiar</div>` +
+          niv
+            .map(
+              (lv) =>
+                `<span class="lv">Nv ${lv}</span>` +
+                ramas
+                  .map(
+                    (r) =>
+                      `<div class="cel">${r
+                        .filter((x) => x[0] === lv)
+                        .map(([, n, c, k]) => nd(n, c, k))
+                        .join('')}</div>`,
+                  )
+                  .join(''),
+            )
+            .join('');
+
+        // Iconos de quién: pixel art 9×9 (1 = tinta).
+        const PIX = {
+          el: [
+            '000111000',
+            '000111000',
+            '000111000',
+            '000010000',
+            '001111100',
+            '000111000',
+            '000111000',
+            '000101000',
+            '000101000',
+          ],
+          grupo: [
+            '000000000',
+            '010000010',
+            '111010111',
+            '010111010',
+            '111010111',
+            '111111111',
+            '011111110',
+            '010101010',
+            '010101010',
+          ],
+          contra: [
+            '000111000',
+            '011000110',
+            '010010010',
+            '100111001',
+            '101101101',
+            '100111001',
+            '010010010',
+            '011000110',
+            '000111000',
+          ],
+        };
+        const icono = (k, col = '#f1ece2', s = 3) =>
+          `<svg width="${9 * s}" height="${9 * s}" viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true">${PIX[
+            k
+          ]
+            .flatMap((f, y) =>
+              [...f].map((b, x) =>
+                b === '1' ? `<rect x="${x}" y="${y}" width="1" height="1" fill="${col}"/>` : '',
+              ),
+            )
+            .join('')}</svg>`;
+        document.getElementById('icMuro').innerHTML = icono('grupo', '#f1ece2', 2);
+        document.getElementById('iconos').innerHTML = [
+          ['el', 'Solo por él', 'Esquivar, Paso atrás, Rodar, Parpadeo…'],
+          ['grupo', 'Por el grupo', 'Interponerse, Muro, Purificar…'],
+          ['contra', 'Contra el que prepara', 'las amarillas'],
+        ]
+          .map(
+            ([k, n, d]) =>
+              `<div>${icono(k, 'currentColor', 3)}<span><b>${n}</b><br /><small>${d}</small></span></div>`,
+          )
+          .join('');
+
+        // Las preguntas: [id, título, propuesta, (opciones)].
+        const Q = {
+          'q-arbol': [
+            [
+              'abre',
+              'Cómo se abre hasta la sala',
+              'Hasta que llegue la sala del árbol (investigar), todo lo de la clase se abre con el nivel, sin investigar. Cuando llegue la sala, lo que ya está abierto se queda.',
+            ],
+            [
+              'rama',
+              'Elegir la rama (subclase)',
+              'Al nivel 3, la ficha avisa: «Brena puede elegir rama». Antes, solo lo inicial y sin subclase. Se cambia libre fuera de la pelea; al cambiar, lo que llevaba de la otra rama vuelve a lo inicial.',
+            ],
+            [
+              'donde',
+              'Dónde se ve',
+              'Como la maqueta: en la ficha, la subclase junto a la clase y lo que lleva; «Cambiar» abre el árbol (tocar un nodo abierto lo lleva). La subclase sale también en la lista del gremio y en la carta de la pelea.',
+            ],
+            [
+              'segundo',
+              'El segundo especial (nivel 15)',
+              'La carta de la pelea pasa a tener tres botones: los dos especiales arriba, en la misma fila, y la reacción debajo. En «Auto», los lanza los dos.',
+            ],
+            [
+              'mejoras',
+              'Las mejoras (nivel 10)',
+              'Cada mejora sube un 25 % la cifra principal de su habilidad (golpe, cura, lo que dura) y le quita 1 s de recarga. En su recuadro sale un «+». Las cifras se ajustan en R3b.',
+            ],
+            [
+              'huecos',
+              'Los dos huecos',
+              'A Sombra (pícaro) le falta un especial al 8 y a Elementos (mago) una reacción al 12. Propuesta: Sombra, «Danza de hojas» (azul: salta a la segunda línea y pega ×0,8 a todos los de esa línea, y vuelve). Elementos, «Muro de llamas» (rojo, por el grupo: para la carga y el que cargaba se quema, ×1 de su golpe en 4 s). La otra opción: dejarlos «próximamente».',
+            ],
+            [
+              'levantar',
+              'Levantar a los caídos',
+              'Pasa al nivel 15 del Sanador (clérigo), en lugar de su «próximamente»: «Levantar», especial amarillo de aviso lento (3 s) que levanta a un caído con el 25 % de su vida. Al ser amarillo, la Puñalada o el Silencio de un enemigo lo pueden parar. «Auto» lo usa si hay alguien caído.',
+            ],
+            [
+              'cargados',
+              'Especiales que empiezan cargados (tu idea)',
+              'De serie, solo los de preparar la pelea: Trampa (la pone antes) y Barrera. El resto, como hoy. Más adelante, alguna mejora del 15 podría ser «empieza cargado».',
+            ],
+            [
+              'nombres',
+              'Escudazo o Embestida',
+              'En el árbol pusimos «Embestida» y en el juego se llama «Escudazo» (golpe con el escudo y aturde). Propuesta: se queda «Escudazo».',
+            ],
+            [
+              'viejos',
+              'Los héroes de ahora',
+              'La rama se pone sola por lo que llevan (un guerrero con Tajo amplio pasa a Rompedor); si no llevan nada de una rama, sin subclase hasta que la elijan. La Andanada deja sitio al Disparo apuntado. Los especiales y reacciones del Campo pasan a la partida, cada uno en su rama.',
+            ],
+          ],
+          'q-iconos': [
+            [
+              'iconos',
+              'Los tres iconos',
+              'En la esquina del recuadro de cada reacción (ficha, árbol y carta de la pelea), en el color de la tinta, no del color de la reacción, para no liar: una figura (solo por él), tres (por el grupo) y una diana (contra el que prepara).',
+            ],
+          ],
+          'q-auto': [
+            [
+              'abanico',
+              'Cuánto llega',
+              'Llega a tiempo un 50 % de las veces de base; la Destreza suma hasta +20 y llevar Alerta (el efecto del equipo), +15; como mucho, un 85 %. El momento, al azar dentro del aviso; con más, antes. Si no llega, no pulsa (Auto nunca pulsa en falso).',
+            ],
+            [
+              'autoBalance',
+              'Lo que cambia',
+              'Hoy responde un 30 %; con esto, del 50 al 85 %. Las peleas con «Auto» saldrán más fáciles (expediciones y encargos también, porque pelean solos): se mide y se ajusta la vida de los enemigos en R3b, no antes.',
+            ],
+          ],
+          'q-marca': [
+            [
+              'flecha',
+              'La flecha',
+              'Al arrastrar desde un héroe sale una flecha de su color que sigue al dedo. Cerca de un enemigo se engancha a él (y lo resalta). Al soltar encima, queda marcado; al soltar en el vacío, nada. Igual con el ratón. Si no, tocar al héroe y luego al enemigo.',
+            ],
+            [
+              'marca',
+              'La marca que se queda',
+              'Un aro de su color bajo el enemigo y su cabecita encima (si son varios, en fila). La flecha solo se ve mientras arrastras o tienes al héroe elegido.',
+            ],
+            [
+              'colores',
+              'Un color por héroe',
+              'Por su puesto en el grupo: oro, cian, rosa y blanco. Sale en el borde de su carta abajo, en el aro y en la flecha. No usa los colores de las reacciones.',
+            ],
+          ],
+          'q-tapado': [
+            [
+              'tapado',
+              'Cómo se ve',
+              'Como el esquema: su marca sobre el de detrás sale punteada y con la palabra «tapado» la primera vez; una flecha fina va al de delante, al que pega mientras tanto. Cuando cae la primera línea, la marca se vuelve entera y va a por él.',
+            ],
+          ],
+          'q-asalto': [
+            [
+              'asalto',
+              'Avisar como en la pelea',
+              'Los bandidos avisan como los enemigos de la pelea (4b y 4c): el aviso corto de su color encima y en el suelo, y los botones de reacción en las cartas. Fuera los iconos de intención encima y el suelo siempre rojo. Las reacciones y el «¡Parado!», igual que en la pelea.',
+            ],
+            [
+              'asaltoMarca',
+              'Marcar en el asalto',
+              'La flecha y la marca, también en el asalto (allí se arrastra en la sala).',
+            ],
+          ],
+          'q-orden': [
+            [
+              'orden',
+              'Por partes, un PR cada una',
+              '4d-1, el árbol y la ficha (con lo que pasa del Campo, Levantar, los huecos y los héroes de ahora); 4d-2, Auto con el abanico; 4d-3, la flecha y la marca (y el tapado); 4d-4, el asalto. Antes de cada una, si hay algo de interfaz, maqueta en el Campo o captura.',
+            ],
+          ],
+        };
+        const acc = (id) => `<div class="acc">
+            <button type="button" data-id="${id}" data-v="ok">vale</button>
+            <button type="button" data-id="${id}" data-v="cambia">cambiar</button>
+            <button type="button" data-id="${id}" data-v="fuera">fuera</button>
+          </div>
+          <textarea id="n-${id}" aria-label="Nota" placeholder="Nota (opcional)"></textarea>`;
+        const todos = [];
+        for (const [sec, qs] of Object.entries(Q)) {
+          document.getElementById(sec).innerHTML = qs
+            .map(([id, n, p]) => {
+              todos.push({ id, n, p });
+              return `<div class="c" style="--col:var(--acc)"><b>${esc(n)}</b><p>${esc(p)}</p>${acc(id)}</div>`;
+            })
+            .join('');
+        }
+
+        // La flecha, en bucle (3,2 s): el dedo sale de Zacarías, se engancha al lobo y queda la marca.
+        const SVG = 'http://www.w3.org/2000/svg';
+        const svg = document.getElementById('flecha');
+        const col = '#2ce8f5';
+        svg.innerHTML = `
+          <ellipse id="aroH" cx="245" cy="246" rx="22" ry="5" fill="none" stroke="${col}" stroke-width="2"/>
+          <path id="linea" fill="none" stroke="${col}" stroke-width="3" stroke-dasharray="6 4" stroke-linecap="square"/>
+          <polygon id="punta" fill="${col}"/>
+          <circle id="dedo" r="9" fill="rgba(255,255,255,.35)" stroke="#fff" stroke-width="2"/>
+          <ellipse id="aro" cx="400" cy="222" rx="58" ry="9" fill="none" stroke="${col}" stroke-width="3"/>
+          <g id="cab"><rect x="391" y="14" width="18" height="18" fill="#1d1830" stroke="${col}" stroke-width="2"/><rect x="396" y="19" width="8" height="8" fill="#f3c9a0"/><rect x="396" y="19" width="8" height="2" fill="#7a4a2a"/></g>`;
+        const $ = (id) => svg.querySelector('#' + id);
+        const A = { x: 252, y: 176 };
+        const B = { x: 398, y: 140 };
+        const ease = (t) => 1 - (1 - t) ** 3;
+        const pinta = (t) => {
+          // 0–1,6: arrastra (con un rodeo); 1,6–2: se engancha; 2–3,2: marcado.
+          let p,
+            snap = false,
+            hecho = false;
+          if (t < 1.6) {
+            const k = ease(t / 1.6);
+            p = {
+              x: A.x + (B.x - 30 - A.x) * k,
+              y: A.y + (B.y + 50 - A.y) * k - Math.sin(k * Math.PI) * 30,
+            };
+          } else if (t < 2) {
+            snap = true;
+            p = B;
+          } else {
+            hecho = true;
+            p = B;
+          }
+          const mx = (A.x + p.x) / 2,
+            my = Math.min(A.y, p.y) - 40;
+          const ang = Math.atan2(p.y - my, p.x - mx);
+          const tip =
+            snap || hecho ? { x: p.x - Math.cos(ang) * 6, y: p.y - Math.sin(ang) * 6 } : p;
+          $('linea').setAttribute('d', `M${A.x} ${A.y} Q${mx} ${my} ${tip.x} ${tip.y}`);
+          const s = 9;
+          $('punta').setAttribute(
+            'points',
+            [
+              [tip.x + Math.cos(ang) * s, tip.y + Math.sin(ang) * s],
+              [tip.x + Math.cos(ang + 2.4) * s, tip.y + Math.sin(ang + 2.4) * s],
+              [tip.x + Math.cos(ang - 2.4) * s, tip.y + Math.sin(ang - 2.4) * s],
+            ]
+              .map((q) => q.join(','))
+              .join(' '),
+          );
+          const vis = (id, v) => $(id).setAttribute('opacity', v);
+          vis('linea', hecho ? 0 : 1);
+          vis('punta', hecho ? 0 : 1);
+          vis('dedo', hecho ? 0 : 1);
+          $('dedo').setAttribute('cx', snap ? p.x - 10 : p.x);
+          $('dedo').setAttribute('cy', snap ? p.y + 22 : p.y);
+          vis('aro', snap ? 0.5 + 0.5 * Math.sin(t * 30) : hecho ? 1 : 0);
+          vis('cab', hecho ? 1 : 0);
+          vis('aroH', hecho ? 0 : 1);
+        };
+        const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (quieto) pinta(2.5);
+        else {
+          const t0 = performance.now();
+          const loop = (now) => {
+            pinta(((now - t0) / 1000) % 3.2);
+            requestAnimationFrame(loop);
+          };
+          requestAnimationFrame(loop);
+        }
+
+        // El esquema del tapado.
+        const tp = document.getElementById('tapado');
+        const fig = (x, y, c, n) =>
+          `<rect x="${x - 6}" y="${y - 22}" width="12" height="22" fill="${c}"/><rect x="${x - 4}" y="${y - 30}" width="8" height="8" fill="${c}"/><text x="${x}" y="${y + 12}" fill="#b8b0c6" font-size="8" text-anchor="middle" font-family="Alegreya Sans, sans-serif">${n}</text>`;
+        tp.innerHTML = `<rect width="280" height="120" fill="#2a2340"/>
+          <rect y="88" width="280" height="32" fill="#3a4a2e"/>
+          ${fig(50, 92, '#c0cbdc', 'Brena')}
+          ${fig(160, 92, '#9b6b4a', 'bandido')}
+          ${fig(230, 92, '#7a5a8a', 'arquero')}
+          <ellipse cx="50" cy="94" rx="12" ry="3" fill="none" stroke="#feae34" stroke-width="1.5"/>
+          <path d="M60 70 Q105 52 148 70" fill="none" stroke="#feae34" stroke-width="1.5"/>
+          <polygon points="150,71 142,66 145,74" fill="#feae34"/>
+          <ellipse cx="230" cy="94" rx="14" ry="3.5" fill="none" stroke="#feae34" stroke-width="2" stroke-dasharray="3 3"/>
+          <rect x="224" y="40" width="12" height="12" fill="#1d1830" stroke="#feae34" stroke-width="1.5" stroke-dasharray="2 2"/>
+          <text x="230" y="34" fill="#feae34" font-size="10" text-anchor="middle" font-family="Silkscreen, monospace">tapado</text>`;
+
+        const key = 'r3-4d-v1';
+        let st = {};
+        try {
+          st = JSON.parse(localStorage.getItem(key) || '{}');
+        } catch (e) {}
+        const save = () => {
+          try {
+            localStorage.setItem(key, JSON.stringify(st));
+          } catch (e) {}
+        };
+        const L = { ok: 'vale', cambia: 'cambiar', fuera: 'fuera' };
+        const marca = () => {
+          document
+            .querySelectorAll('.acc button')
+            .forEach((b) =>
+              b.setAttribute(
+                'aria-pressed',
+                st[b.dataset.id]?.v === b.dataset.v ? 'true' : 'false',
+              ),
+            );
+          document.getElementById('estado').textContent =
+            `Marcadas ${todos.filter((p) => st[p.id]?.v).length} de ${todos.length}.`;
+          save();
+        };
+        document.querySelectorAll('textarea').forEach((a) => {
+          const id = a.id.slice(2);
+          a.value = st[id]?.nota || '';
+          a.addEventListener('input', () => {
+            st[id] = { ...st[id], nota: a.value };
+            save();
+          });
+        });
+        document.getElementById('lista').addEventListener('click', (e) => {
+          const b = e.target.closest('.acc button');
+          if (!b) return;
+          st[b.dataset.id] = { ...st[b.dataset.id], v: b.dataset.v };
+          marca();
+        });
+        const texto = () =>
+          'R3 4d:\n' +
+          todos
+            .map((p) => {
+              const s = st[p.id] || {};
+              return `${p.n}: ${s.v ? L[s.v] : 'sin marcar'}${s.nota?.trim() ? ` · nota: ${s.nota.trim()}` : ''}`;
+            })
+            .join('\n');
+        document.getElementById('copiar').addEventListener('click', async () => {
+          const t = texto();
+          try {
+            await navigator.clipboard.writeText(t);
+            document.getElementById('estado').textContent = 'Copiado. Pégalo en el chat.';
+          } catch (e) {
+            document.getElementById('estado').textContent =
+              'No se pudo copiar: selecciona el texto de abajo.';
+            let q = document.getElementById('crudo');
+            if (!q) {
+              q = document.createElement('pre');
+              q.id = 'crudo';
+              q.style.whiteSpace = 'pre-wrap';
+              document.getElementById('lista').append(q);
+            }
+            q.textContent = t;
+          }
+        });
+        addEventListener('claude:export', (e) =>
+          e.detail.setRows(
+            '#lista',
+            todos.map((p) => ({
+              Punto: p.n,
+              Propuesta: p.p,
+              Respuesta: L[st[p.id]?.v] || '',
+              Nota: st[p.id]?.nota || '',
+            })),
+          ),
+        );
+        marca();
+      }
+    </script>
+  </body>
+</html>

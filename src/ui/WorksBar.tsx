@@ -72,6 +72,7 @@ const ICON: Record<RoomType, IconName> = {
   alquimia: 'vela',
   pintor: 'brocha',
   almacen: 'cofre',
+  roble: 'bosque',
 };
 
 /** El último filtro de la hoja (-1: todas); la hoja se rehace al volver de elegir sitio. */

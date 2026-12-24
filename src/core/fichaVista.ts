@@ -124,8 +124,8 @@ const num = (f: Ficha, c: Cifra): number => f[c] as number;
 export const quitaDe = (def: number) => 1 - DEF_SCALE / (DEF_SCALE + def);
 
 /**
- * Parte de sus golpes que son contragolpe tras responder bien (T3.2), a ojo: el crítico ya no sale
- * al azar, sube el contragolpe (`RESPUESTA.counter` más el crítico de su ficha).
+ * Parte de sus golpes que son críticos de reacción (Esquivar, Paso atrás; 4c), a ojo: el crítico ya
+ * no sale al azar, sube esos golpes (`RESPUESTA.critico` más el crítico de su ficha).
  */
 export const CONTRA_PARTE = 0.15;
 
@@ -134,7 +134,7 @@ export const CONTRA_PARTE = 0.15;
  * contragolpes. Para comparar, no para enseñar.
  */
 export const pegadaDe = (f: Ficha) =>
-  ((f.atk * (1 - MISS)) / f.every) * (1 + CONTRA_PARTE * (RESPUESTA.counter - 1 + f.crit));
+  ((f.atk * (1 - MISS)) / f.every) * (1 + CONTRA_PARTE * (RESPUESTA.critico - 1 + f.crit));
 
 /** Cuánto aguanta: su vida entre lo que le entra de cada golpe (defensa, bloqueo, fallos y esquiva). */
 export const aguanteDe = (f: Ficha) =>

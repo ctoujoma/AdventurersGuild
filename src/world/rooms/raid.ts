@@ -26,9 +26,12 @@ import type { View } from './view3d';
 import { isBeta } from '../../core/motor/beta';
 import {
   choiceRings,
-  drawAro,
+  colorHeroe,
   drawTele,
   planIntents,
+  ultimoGolpe,
+  type AroCapa,
+  type FlechaCapa,
   type Body,
   type FoeIntent,
 } from '../intenciones';
@@ -38,6 +41,12 @@ type FallStep = Extract<RaidEntry, { kind: 'down' }>;
 
 /** Quien pelea a distancia se queda a esta distancia del blanco (si no, se arrima a 11). */
 const RANGED_REACH = 34;
+/** A cuántos px del mundo se engancha la flecha a un bandido al arrastrar (4d-4). */
+const ENGANCHA = 12;
+/** Lo que se separan los del mismo bando en la pelea de una sala (px; 4d-4). */
+const SEPARA = 12;
+/** Los fondos de cada fila al pelear en una sala, según cuántas filas hagan falta (4d-4). */
+const FONDOS: readonly (readonly number[])[] = [[21], [17, 27], [15, 23, 31]];
 /** El efecto en el blanco de cada golpe cuerpo a cuerpo. */
 const MELEE_FX: Partial<Record<Blow, FxKind>> = {
   tajo: 'slash',
@@ -173,6 +182,13 @@ export class RaidShow {
    * próximas (para los iconos de encima, `RaidHud`) y los héroes a por quienes van.
    */
   intents: { shown: FoeIntent[]; aimed: Body[] } = { shown: [], aimed: [] };
+  /**
+   * La flecha mientras se arrastra a un héroe (4d-4; la pone la escena): el dedo (en el mundo) y
+   * el bandido al que se engancha, si lo hay.
+   */
+  apunta: { who: string; x: number; y: number; to: string | null } | null = null;
+  /** Lo de la capa lisa (flechas y aros, en px de la vista), para que lo pinte la escena. */
+  capa: { flechas: FlechaCapa[]; aros: AroCapa[] } = { flechas: [], aros: [] };
 
   constructor(
     private plan: RaidPlan,
@@ -192,7 +208,7 @@ export class RaidShow {
       this.hp.set(id, n);
       this.max.set(id, n);
     }
-    for (const { room, rect } of L.rooms) {
+    for (const { room, rect } of L.todas) {
       if (room.type === 'torre') continue;
       const i = interior(rect);
       this.areas.set(room.id, { x0: i.x + 14, x1: i.x + i.w - 14, floor: room.floor });
@@ -257,6 +273,37 @@ export class RaidShow {
   /** En directo: suelta a un héroe en una sala (va corriendo y se queda allí). */
   send(id: string, room: string): boolean {
     return !!this.live?.order({ kind: 'move', who: id, to: room });
+  }
+
+  /**
+   * El bandido en pie más cerca de un punto del mundo (a `ENGANCHA` px de sus pies o de su
+   * cuerpo), para enganchar la flecha al arrastrar (4d-4); null si no hay ninguno tan cerca.
+   */
+  foeNear(x: number, y: number): string | null {
+    const live = this.live;
+    if (!live || live.result) return null;
+    let best: string | null = null;
+    let bd = ENGANCHA;
+    for (const b of live.bands()) {
+      if (b.down || b.gone || b.hp <= 0) continue;
+      const w = this.crowd.where(b.id);
+      if (!w || w.down) continue;
+      // Del cuerpo: de los pies a la cabeza (unos 27 px).
+      const dy = y > w.y ? y - w.y : y < w.y - 27 ? w.y - 27 - y : 0;
+      const d = Math.hypot(x - w.x, dy);
+      if (d < bd) {
+        bd = d;
+        best = b.id;
+      }
+    }
+    return best;
+  }
+
+  /** En directo: ese héroe va a por ese bandido (la flecha, 4d-4). */
+  marca(who: string, bandit: string): boolean {
+    const ok = !!this.live?.order({ kind: 'target', who, to: bandit });
+    if (ok) this.hooks.sound('click', 0.6);
+    return ok;
   }
 
   /** En directo: los nuestros que están en la sala de ese bandido van a por él. */
@@ -495,6 +542,8 @@ export class RaidShow {
    */
   private drawIntents(ctx: CanvasRenderingContext2D, px: number, py: number): void {
     const live = this.live!;
+    const capa: { flechas: FlechaCapa[]; aros: AroCapa[] } = { flechas: [], aros: [] };
+    this.capa = capa;
     if (live.result) {
       this.intents = { shown: [], aimed: [] };
       return;
@@ -519,18 +568,55 @@ export class RaidShow {
     ctx.save();
     ctx.translate(Math.round(-px), Math.round(-py));
     drawTele(ctx, plan.tele, this.t);
-    const who = this.chosen;
+    ctx.restore();
+    // La flecha y los aros (4d-4, como en la pelea): lisos, en la capa de encima, en px de la vista
+    // y del color de cada héroe (por su puesto en las cartas).
+    const ox = Math.round(-px);
+    const oy = Math.round(-py);
+    const crew = live
+      .defs()
+      .filter((d) => !d.worker)
+      .map((d) => d.id);
+    const color = (id: string) => colorHeroe(Math.max(0, crew.indexOf(id)));
+    const aro = (b: Body, r: number, col: string, trazos: boolean) =>
+      capa.aros.push([b.x + ox, b.feet + oy, r, col, trazos]);
+    const flecha = (a: Body, x: number, y: number, col: string, fina = false) =>
+      capa.flechas.push([a.x + ox, a.feet + oy, x + ox, y + oy, col, fina]);
+    const ap = this.apunta;
+    const me0 = ap ? body(ap.who) : null;
+    if (ap && me0) {
+      const col = color(ap.who);
+      aro(me0, 7, col, false);
+      const to = ap.to ? body(ap.to) : null;
+      if (to) {
+        aro(to, 8, col, false);
+        flecha(me0, to.x, to.feet, col);
+      }
+    }
+    const who = ap ? null : this.chosen;
     const ch = who ? live.choices?.(who) : undefined;
     if (who && ch) {
       const me = body(who);
-      if (me) drawAro(ctx, me.x, me.feet, 7, '#feae34', false);
+      const col = color(who);
+      if (me) aro(me, 7, col, false);
+      // Su blanco (la marca no se queda: solo con él elegido); tapado, a trazos y una flecha fina
+      // al que pega mientras tanto.
+      const bl = ch.blanco ? body(ch.blanco.id) : null;
+      if (me && bl && ch.blanco) {
+        aro(bl, 8, col, ch.blanco.tapado);
+        if (!ch.blanco.tapado) flecha(me, bl.x, bl.feet, col);
+        else {
+          const pega = ultimoGolpe(live.events ?? [], who);
+          const pb = pega && pega !== ch.blanco.id ? body(pega) : null;
+          if (pb) flecha(me, pb.x, pb.feet, col, true);
+        }
+      }
       const rings = choiceRings(ch, (id) => live.unit(id)?.intent);
       rings.ids.forEach((id, k) => {
         const bd = body(id);
-        if (bd && id !== who) drawAro(ctx, bd.x, bd.feet, 7, rings.color, k > 0);
+        if (bd && id !== who && id !== ch.blanco?.id) aro(bd, 7, rings.color, k > 0);
       });
     }
-    ctx.restore();
   }
 
   /**
@@ -1028,6 +1114,12 @@ export class RaidShow {
 
   /** Donde se pelea: cada uno se arrima al enemigo más cercano y le atiza. */
   private brawl(dt: number): void {
+    // Una sala con gente de los dos bandos es pelea, aunque se diera por acabada en un momento en
+    // que uno aún no había entrado (el paso `fight` llega una vez): si no, se quedan amontonados.
+    const lados = new Map<string, number>();
+    for (const [id, node] of this.at)
+      lados.set(node, (lados.get(node) ?? 0) | (isBandit(id) ? 1 : 2));
+    for (const [node, l] of lados) if (l === 3 && this.areas.has(node)) this.fights.add(node);
     for (const node of this.fights) {
       const a = this.areas.get(node);
       if (!a) continue;
@@ -1056,12 +1148,40 @@ export class RaidShow {
         // Quien dispara o lanza hechizos se queda a distancia (si cabe en la sala).
         const o = this.crowd.outfit(u.id);
         const b = o ? blowOf(o) : 'tajo';
-        const reach =
-          (b === 'tiro' || b === 'conjuro') && Math.abs(dx) <= RANGED_REACH + 30
-            ? RANGED_REACH
-            : 11;
+        const lejos = (b === 'tiro' || b === 'conjuro') && Math.abs(dx) <= RANGED_REACH + 30;
+        // Separados (4d-4): los del mismo bando que pelean igual hacen cola, uno tras otro, en vez
+        // de amontonarse sobre el mismo enemigo (se ve cuántos son y qué hace cada uno).
+        const suyos = here.filter((o) => {
+          if (o.id === u.id || isBandit(o.id) !== isBandit(u.id)) return false;
+          const ob = this.crowd.outfit(o.id);
+          const ol = !!ob && (blowOf(ob) === 'tiro' || blowOf(ob) === 'conjuro');
+          return ol === lejos;
+        });
+        const yo = Math.abs(dx);
+        const puesto = suyos.filter((o) => {
+          const d = Math.abs(o.w!.x - foe.w!.x);
+          return d < yo - 0.5 || (Math.abs(d - yo) <= 0.5 && o.id < u.id);
+        }).length;
+        // En fondo (usuario, 24 dic), héroes y bandidos: de dos en adelante, en dos filas al
+        // tresbolillo; si no caben hasta la pared, en tres. Solo cambia dónde se pintan.
+        const base = lejos ? RANGED_REACH : 11;
+        const sitio = dir > 0 ? foe.w!.x - base - a.x0 : a.x1 - (foe.w!.x + base);
+        const porFila = Math.max(1, Math.floor(Math.max(0, sitio) / SEPARA) + 1);
+        const n = suyos.length + 1;
+        const filas = n < 2 ? 1 : n <= porFila * 2 ? 2 : 3;
+        const fila = puesto % filas;
+        const col = Math.floor(puesto / filas);
+        this.crowd.fondo(u.id, FONDOS[filas - 1]![fila]!, dt);
+        // (Cada fila, un poco más atrás que la de delante: el orden por distancia no cambia.)
+        const reach = base + col * SEPARA + (fila * SEPARA) / filas;
         if (Math.abs(dx) > reach)
           this.crowd.nudge(u.id, dir * Math.min(Math.abs(dx) - reach + 1, 40 * dt));
+        else if (Math.abs(dx) < reach - 3) {
+          // Hacia atrás, sin salirse de la sala (si no cabe, se queda donde está).
+          const paso = -dir * Math.min(reach - Math.abs(dx), 24 * dt);
+          const x = u.w!.x + paso;
+          if (x > a.x0 + 2 && x < a.x1 - 2) this.crowd.nudge(u.id, paso, dir);
+        }
       }
       if (!any && !here.some((u) => u.w!.moving)) this.fights.delete(node);
     }

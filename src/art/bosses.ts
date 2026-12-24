@@ -899,6 +899,8 @@ const ART: Record<BossKind, () => Omit<BossArt, 'downFoot'>> = {
   jabali: () => beastArt(ASH),
   reina: queenArt,
   dragona: () => wyrmArt(DRAGONA),
+  // (No se ve: sale siempre de su calco, el gólem de piedra; ver `bossCalco.ts`.)
+  archivero: () => beastArt(ASH),
 };
 
 export function bossArt(kind: BossKind): BossArt {

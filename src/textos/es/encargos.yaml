@@ -252,6 +252,9 @@ clientes:
   tres_pueblos:
     etiqueta: "Los tres pueblos del norte"
     prosa: "el portavoz de los tres pueblos del norte"
+  fray_ovidio:
+    etiqueta: "Fray Ovidio, cronista"
+    prosa: "fray Ovidio, el cronista,"
   gremio:
     etiqueta: "El propio gremio"
     prosa: "el propio gremio"

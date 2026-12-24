@@ -1,14 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { FAMILY_HEX } from '../art/intenciones';
 import { avisosDe, juzgar, type Veredicto } from '../core/campo';
-import {
-  ATAQUES,
-  CLASES,
-  RESPUESTAS,
-  abanico,
-  type AtaqueId,
-  type RespuestaId,
-} from '../core/clases';
+import { ATAQUES, RESPUESTAS, delArbol, type AtaqueId, type RespuestaId } from '../core/clases';
 import { CLASSES } from '../core/generate';
 import type { Heading } from '../core/model';
 import { intentName } from '../core/movimientos';
@@ -55,7 +48,8 @@ export function CampoMuneco() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const visor = useRef<Visor | null>(null);
 
-  const ab = abanico(cls, lvl);
+  // Del árbol entero de su clase (el Campo lo tiene todo abierto, sin nivel).
+  const ab = delArbol(cls);
   const guardian = enemigo.startsWith('g');
   const idx = Number(enemigo.replace('g', ''));
   const rival = expRival(heading, idx, guardian ? idx : null);
@@ -168,7 +162,7 @@ export function CampoMuneco() {
     return () => window.removeEventListener('keydown', on);
   }, [lado, resp.join()]);
 
-  const colorDe = (r: RespuestaId) => FAMILY_HEX[RESPUESTAS[r].paran[0]!];
+  const colorDe = (r: RespuestaId) => FAMILY_HEX[RESPUESTAS[r].color];
   const ultimo = registro[0];
 
   return (
@@ -268,20 +262,15 @@ export function CampoMuneco() {
         ) : (
           <fieldset class="campo-caja">
             <legend>{t('campo.muneco.ataques')}</legend>
-            {CLASES[cls].ataques.map(({ id, nivel }) => (
+            {ab.ataques.map((id) => (
               <button
                 key={id}
                 class="campo-item"
                 aria-pressed={id === atq}
-                disabled={nivel > lvl}
                 onClick={() => setAtaque(id)}
               >
                 <span>{t(`peleas.habilidades.${id}.nombre`)}</span>
-                <small>
-                  {nivel > lvl
-                    ? t('campo.muneco.abre', { n: nivel })
-                    : t('campo.muneco.cada', { s: ATAQUES[id].every })}
-                </small>
+                <small>{t('campo.muneco.cada', { s: ATAQUES[id].every })}</small>
               </button>
             ))}
             <p class="tiny">{t(`peleas.ataques.${atq}`)}</p>

@@ -10,15 +10,20 @@
 import type { MoveFamily, MoveId } from '../core/movimientos';
 import type { AtaqueId, RespuestaId } from '../core/clases';
 
-/** El color de cada familia (`FAMILY_COLOR` de `core/movimientos.ts`, en hex). */
+/**
+ * El color de cada familia, en hex: desde 4c, los siete de R3 (los mismos tonos que `TONO_R3` de
+ * `world/visor/vfx-r3.ts`); el golpe, gris; huir con botín, blanco (sin color).
+ */
 export const FAMILY_HEX: Readonly<Record<MoveFamily, string>> = {
   golpe: '#8b9bb4',
-  uno: '#f77622',
-  area: '#2ca8f0',
-  corte: '#c27ce8',
-  veneno: '#63c74d',
-  botin: '#fee761',
-  furia: '#e43b44',
+  rojo: '#e43b44',
+  naranja: '#f77622',
+  azul: '#0099db',
+  verde: '#63c74d',
+  morado: '#9b5fc0',
+  amarillo: '#fee761',
+  negro: '#3a4466',
+  botin: '#c0cbdc',
 };
 
 /** El rojo del suelo (la telegrafía, siempre roja: duda 1 de las maquetas) y la tinta. */
@@ -51,7 +56,21 @@ export const ICONS = {
   provocar: ['.##.', '.##.', '.##.', '.##.', '....', '.##.'],
   fuego: ['...##...', '..####..', '.##ww##.', '##wwww##', '.##ww##.', '..####..'],
   curar: ['.##.##.', '#######', '##w####', '.#####.', '..###..', '...#...'],
+  // 4d: a quién protege una reacción (maqueta aprobada en tools/r3-4d.html), en tinta.
+  quien_el: ['...###...', '...###...', '...###...', '....#....', '..#####..', '...###...', '...###...', '...#.#...', '...#.#...'],
+  quien_grupo: ['.........', '.#.....#.', '###.#.###', '.#.###.#.', '###.#.###', '#########', '.#######.', '.#.#.#.#.', '.#.#.#.#.'],
+  quien_contra: ['...###...', '.##...##.', '.#..#..#.', '#..###..#', '#.##.##.#', '#..###..#', '.#..#..#.', '.##...##.', '...###...'],
   punal: ['......#', '.....##', '....##.', '...##..', '#.##...', '.##....', '#.#....'],
+  // El panel «Habilidades» (maqueta elegida, docs/maquetas/habilidades): la pasiva del guerrero y
+  // las marcas de estado de una ficha (falta nivel, falta investigar, la lleva, secreto, vacía).
+  aguanta: ['..####..', '.#....#.', '#..##..#', '#.####.#', '#.####.#', '#..##..#', '.#....#.', '..####..'],
+  candado: ['..###..', '.#...#.', '.#...#.', '#######', '###.###', '###.###', '#######'],
+  matraz: ['.#####.', '..#.#..', '..#.#..', '.#...#.', '#.###.#', '#######', '.#####.'],
+  rollo: ['######..', '#....##.', '#.##..#.', '#.....#.', '#.###.#.', '##....#.', '.######.'],
+  hecho: ['......#', '.....##', '#...##.', '##.##..', '.###...', '..#....'],
+  mas: ['..#..', '..#..', '#####', '..#..', '..#..'],
+  duda: ['.####.', '##..##', '....##', '...##.', '..##..', '......', '..##..'],
+  equis: ['##...##', '.##.##.', '..###..', '..###..', '.##.##.', '##...##'],
 } as const satisfies Record<string, readonly string[]>;
 
 export type IconId = keyof typeof ICONS;
@@ -98,6 +117,19 @@ export const RESP_ICON: Readonly<Record<RespuestaId, IconId>> = {
   escudo_fe: 'interponerse',
   rodar: 'esquivar',
   hierbas: 'purificar',
+  // 4c: prestados de las de salida (hasta que el arte haga los suyos).
+  paso_atras: 'esquivar',
+  desviar: 'interponerse',
+  al_vuelo: 'esquivar',
+  cuerpo_tierra: 'escudo',
+  sudor_frio: 'purificar',
+  romper: 'certero',
+  escapista: 'esquivar',
+  liberar: 'purificar',
+  disipar: 'certero',
+  silencio: 'certero',
+  // 4d: el hueco de Elementos (prestado).
+  muro_llamas: 'fuego',
 };
 
 export const ATK_ICON: Readonly<Record<AtaqueId, IconId>> = {
@@ -117,15 +149,30 @@ export const ATK_ICON: Readonly<Record<AtaqueId, IconId>> = {
   castigo: 'golpe',
   lluvia: 'tiro',
   trampa: 'agarre',
+  // 4b (solo en el Campo): también con iconos que ya hay.
+  golpe_brutal: 'golpe',
+  desgarro: 'zarpazo',
+  cuchillo: 'punal',
+  plaga: 'veneno',
+  escarcha: 'conjuro',
+  lanza_luz: 'certero',
+  luz_sagrada: 'conjuro',
+  atadura: 'agarre',
+  disparo_apuntado: 'certero',
+  flecha_fuego: 'fuego',
+  grito: 'debil',
+  // 4d (prestados): la Danza de hojas y Levantar.
+  danza: 'punal',
+  levantar: 'invocar',
 };
 
 /**
- * Los ataques que también responden (T3.2): la Puñalada corta (violeta) y la Bola de fuego rompe
- * la barrera (azul). Llevan el color de esa familia.
+ * Los ataques que también paran (T3.2; 4c): la Puñalada, lo amarillo, y la Bola de fuego, la
+ * barrera (amarilla). Llevan ese color.
  */
 export const ATK_FAMILY: Readonly<Partial<Record<AtaqueId, MoveFamily>>> = {
-  punalada: 'corte',
-  bola: 'area',
+  punalada: 'amarillo',
+  bola: 'amarillo',
 };
 
 /** Las celdas de un icono: ancho, alto y qué hay en cada una ('#', 'w' o nada). */
