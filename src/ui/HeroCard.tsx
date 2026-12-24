@@ -24,8 +24,9 @@ import { HeroKit } from './HeroKit';
 import { HeroTacticas } from './HeroTacticas';
 import type { RamaId } from '../core/arboles';
 import type { Kit } from '../core/clases';
-import { CombateCompara, CombateFicha, avisoPieza, piezaResumen, sirveTexto } from './fichaCombate';
-import { Casilla } from './Casilla';
+import { CombateCompara, CombateFicha, avisoPieza, sirveTexto } from './fichaCombate';
+import { CasillaEquipo } from './CasillaEquipo';
+import { LeyendaEquipo } from './PiezaCifras';
 import { ArmaCompara } from './ArmaCompara';
 import { ArmaDibujo, ArmaTipo, SinArma, armaVista, clasesDe, nombreSerie } from './armaVista';
 import { armaDeObjeto } from '../core/armas';
@@ -281,7 +282,7 @@ function GearDoll({
   };
   const fits = deRanura.filter((it) => !noPuede(h, it));
   const otras = deRanura.filter((it) => noPuede(h, it));
-  // Con Beta, la ranura del arma nunca está vacía: la suya de serie o los aPunos.
+  // Con Beta, la ranura del arma nunca está vacía: la suya de serie o los puños.
   const suya = isBeta() && sel === 'arma' && !was ? armaVista(h) : null;
   // El elegido en la rejilla (un toque); debajo sale lo que cambia y «Ponérselo».
   const [pick, setPick] = useState<string | null>(null);
@@ -964,50 +965,44 @@ export function HeroCard({
                 <div
                   class="gear-row"
                   data-tut="equipo"
-                  {...(gearHint ? help(gearHint) : {})}
+                  {...(gearHint && !beta ? help(gearHint) : {})}
                   role="group"
                   aria-label={t('ficha.herocard.equipo')}
                 >
                   {SLOTS.map((sl) => {
                     const it = h.worn?.[sl];
                     const better = ups.some((u) => u.slot === sl);
-                    // Con Beta (Armas): el arma, siempre a la vista, también la de serie.
-                    const av = beta && sl === 'arma' ? armaVista(h) : null;
-                    const aPunos = av?.arma === 'punos';
+                    if (beta)
+                      return (
+                        <CasillaEquipo
+                          key={sl}
+                          hero={h}
+                          slot={sl}
+                          mejor={better}
+                          nota={gearHint}
+                          onOpen={() => setEquipSlot(sl)}
+                        />
+                      );
                     return (
                       <button
                         key={sl}
                         data-tut={`equipo-${sl}`}
-                        class={`doll-slot gear-cell tier-${tierOf(it?.rarity)} ${it || av ? '' : 'is-empty'} ${aPunos ? 'is-sin-arma' : ''} ${better ? 'has-better' : ''} ${beta ? `gc gc-${(globalThis as any).__v ?? 'a'}` : ''}`}
+                        class={`doll-slot gear-cell tier-${tierOf(it?.rarity)} ${it ? '' : 'is-empty'} ${better ? 'has-better' : ''}`}
                         aria-label={t('ficha.herocard.ranura', {
                           ranura: SLOT_NAMES[sl],
-                          lleva: !!it || !!av,
-                          objeto: av ? av.nombre : it ? itemName(it) : '',
+                          lleva: !!it,
+                          objeto: it ? itemName(it) : '',
                           mejor: better,
                         })}
                         onClick={() => setEquipSlot(sl)}
                       >
-                        {beta && (it || av?.serie) ? (
-                          <Casilla it={it} av={av} />
-                        ) : it ? (
+                        {it ? (
                           <ItemImage {...itemProps(it, SILHOUETTE[sl])} scale={2} />
-                        ) : aPunos ? (
-                          <SinArma hero={h} />
-                        ) : av ? (
-                          <ArmaDibujo arma={av.arma} />
                         ) : (
                           <BufferImage buf={slotIcon(sl, 16)} scale={2} />
                         )}
-                        <b>{av ? av.nombre : it ? itemName(it) : SLOT_NAMES[sl]}</b>
-                        <small hidden={beta && !aPunos && !!(it || av)}>
-                          {aPunos
-                            ? t('ficha.arma.sin_nota')
-                            : it
-                              ? beta
-                                ? piezaResumen(it)
-                                : itemEffect(it, true)
-                              : t('ficha.herocard.vacio')}
-                        </small>
+                        <b>{it ? itemName(it) : SLOT_NAMES[sl]}</b>
+                        <small>{it ? itemEffect(it, true) : t('ficha.herocard.vacio')}</small>
                         {better && <span class="gear-better">{t('ficha.herocard.mejor')}</span>}
                       </button>
                     );
@@ -1034,6 +1029,7 @@ export function HeroCard({
                         ranura: SLOT_NAMES[equipSlot],
                         nombre: h.name.split(' ')[0]!,
                       })}
+                      {beta && <LeyendaEquipo />}
                       <button
                         class="btn-icon"
                         data-tut="cerrar"

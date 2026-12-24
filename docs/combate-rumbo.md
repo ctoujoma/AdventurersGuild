@@ -749,6 +749,11 @@ lenta ya pega más despacio (antes el clérigo con maza pegaba un 30 % más sin 
 gana el 45 % (en `main`, el 43 %): `PODER.clase` se queda. Guerrero con hacha o maza gana unos 10 puntos
 más de lo que dice su poder; se mira con el equilibrio del triángulo.
 
+**Casillas de equipo (usuario, 24 dic):** demasiado texto. De tres versiones probadas eligió la de
+iconos con número: dibujo, nombre y dos cifras como mucho, en la ficha, el arcón y la ventana de
+equipar (`ui/PiezaCifras.tsx`, `ui/CasillaEquipo.tsx`). Pidió, y está, un «?» con la leyenda (arcón,
+ventana de equipar y mejoras del taller) y el texto entero al mantener pulsada la pieza.
+
 **Pendiente:** los segundos de las descripciones de habilidades («aturde 1 s») siguen en el reloj de la
 pelea, no en los de verdad; iconos de tipo y dibujos de báculo y varita, provisionales (arte); tipos y
 niveles de armas, en la parte 3; el equilibrio del triángulo.

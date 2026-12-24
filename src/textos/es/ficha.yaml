@@ -283,27 +283,8 @@ combate:
   # El entreno: lo que da el punto en la pelea («+2 de vida y +0,8 de golpe»).
   entreno: "Con ese punto, en la pelea: {gana}."
   entreno_nada: "Ese punto aún no se notará en la pelea."
-  # Las chapas de las casillas de equipo (en el arcón y al equipar): sin espacio antes del %,
-  # porque no caben.
-  chapa:
-    max: "VID {n}"
-    atk: "GOL {n}"
-    def: "DEF {n}"
-    crit: "CRÍ {n}%"
-    mind: "MEN {n}%"
-    dodge: "ESQ {n}%"
-    every: "RIT {n}"
-    cool: "1º {n}"
-  # El nombre corto de cada chapa (en el recuadro de una pieza).
-  corto:
-    max: "VID"
-    atk: "GOL"
-    def: "DEF"
-    crit: "CRÍ"
-    mind: "MEN"
-    dodge: "ESQ"
-    every: "RIT"
-    cool: "1º"
+  # Un % en las casillas de equipo: sin espacio, porque no cabe.
+  pct_corto: "{n}%"
   # En el recuadro de una pieza: lo que da en la pelea, por su ranura.
   pieza:
     max: "{n} de vida"
@@ -501,3 +482,17 @@ arma:
   va_con: "Va con: {arma}"
   con_tu: "{lleva, select, si {Con su {arma}: {da, select, cifra {un 20 % más} other {recarga un 20 % antes}}} other {Con {arma}: {da, select, cifra {un 20 % más} other {recargaría un 20 % antes}}}}"
   otras: "Las que salen en gris son de otras clases."
+leyenda:
+  titulo: "Qué dice cada icono"
+  cifra:
+    atk: "Golpe: lo que quita con cada golpe."
+    def: "Defensa: le entra menos daño."
+    max: "Vida: aguanta más."
+    crit: "Crítico: pega más fuerte en los críticos."
+    mind: "Mente: habilidades y curas más fuertes."
+    dodge: "Esquiva: evita más golpes."
+    every: "Ritmo: segundos entre golpes."
+  ventaja: "Ventaja: tiene un efecto especial."
+  tipos: "Tipo de arma"
+  gana: "{tipo}: pega más fuerte a los de tipo {a}."
+  manten: "Mantén pulsada una pieza para leerlo todo."

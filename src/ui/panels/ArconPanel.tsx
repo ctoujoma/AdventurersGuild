@@ -21,6 +21,7 @@ import { t, tx } from '../../textos';
 import { placeName } from '../../data/places';
 import { EmptyNote } from '../EmptyNote';
 import { isBeta } from '../../core/motor/beta';
+import { LeyendaEquipo } from '../PiezaCifras';
 import { noPuede } from '../../core/equipar';
 import { avisoPieza } from '../fichaCombate';
 
@@ -292,6 +293,7 @@ export function ArconPanel({
                 ))}
               </span>
             )}
+            {isBeta() && <LeyendaEquipo />}
           </div>
           {!entries.length && (
             <EmptyNote

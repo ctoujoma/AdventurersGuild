@@ -32,6 +32,7 @@ import { CLASS_NAMES } from '../data/labels';
 import { itemName, perkName, perkText } from '../data/items';
 import { list, numero, t } from '../textos';
 import { Icon } from './icons';
+import { CifraIcono } from './PiezaCifras';
 
 /** Decimales con que se enseña cada cifra (la duda 2: con un decimal). */
 const DEC: Record<Cifra, number> = {
@@ -325,8 +326,8 @@ export function CombateCompara({
 }
 const valorDe = (k: Cifra, f: F) => (k === 'mind' ? -recarga(f) : num(f, k));
 
-/** Las chapas de pelea de una casilla de equipo (c): dos como mucho; sin cifras, su ventaja. */
-export function chapasPelea(it: Item): { k: string; texto: string }[] {
+/** Las cifras de una casilla de equipo (c): dos como mucho; sin cifras, su ventaja. */
+export function chapasPelea(it: Item): ({ k: Cifra; n: string } | { k: 'perk'; n: string })[] {
   const da = piezaDa(it);
   // Lo que viene de su ventaja ya lo dice la estrella (o su nombre, si no da nada más).
   const sin = it.perk ? piezaDa({ ...it, perk: undefined }) : da;
@@ -334,18 +335,20 @@ export function chapasPelea(it: Item): { k: string; texto: string }[] {
   const out = orden
     .filter((k) => da[k] !== undefined && da[k] === sin[k] && seVe(k, da[k]!))
     .slice(0, 2)
-    .map((k) => ({ k, texto: t(`ficha.combate.chapa.${k}`, { n: chapaNum(k, da[k]!) }) }));
-  if (!out.length && it.perk) return [{ k: 'perk', texto: perkName(it.perk).toUpperCase() }];
+    .map((k) => ({ k, n: chapaNum(k, da[k]!) }));
+  if (!out.length && it.perk) return [{ k: 'perk', n: perkName(it.perk).toUpperCase() }];
   return out;
 }
 /** Lo que se dice de una pieza (el primer golpe de la Alerta ya lo dice su ventaja). */
 const EN_PIEZA = CIFRAS.filter((k) => k !== 'cool');
 const chapaNum = (k: Cifra, v: number) =>
-  PCT[k] || k === 'mind' ? numero(v * 100, 0) : numero(v, k === 'max' ? 0 : 1);
+  PCT[k] || k === 'mind'
+    ? t('ficha.combate.pct_corto', { n: numero(v * 100, 0) })
+    : numero(v, k === 'max' ? 0 : 1);
 
 /**
  * Lo que da una pieza en la pelea, en su recuadro del arcón (c): una línea por cifra (con su
- * chapa), su ventaja y, si no da nada más que su ventaja, que lo diga.
+ * icono), su ventaja y, si no da nada más que su ventaja, que lo diga.
  */
 export function PiezaPelea({ it }: { it: Item }) {
   const da = piezaDa(it);
@@ -354,7 +357,7 @@ export function PiezaPelea({ it }: { it: Item }) {
     <div class="item-tip-stats pieza-pelea">
       {filas.map((k) => (
         <span key={k}>
-          <b class={`item-chip chapa-${k}`}>{t(`ficha.combate.corto.${k}`)}</b>{' '}
+          <CifraIcono k={k} size={16} />{' '}
           {t(`ficha.combate.pieza.${k}`, {
             n: PCT[k] || k === 'mind' ? numero(da[k]! * 100, 0, true) : numero(da[k]!, 1, true),
           })}

@@ -17208,61 +17208,119 @@ div.item-count {
   padding: 2px;
   background: var(--ink);
 }
-.gc {
+/* Una pieza con sus cifras en iconos (Beta): en la ficha, el arcón y al equipar. */
+.gear-cell.pz {
   align-content: start;
-  min-height: 118px;
-  padding: 8px 2px 0;
+  min-height: 132px;
+  padding: 8px 2px 4px;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
-.gc > b:not(.item-plus) {
+.pz-dibujo {
+  display: grid;
+  place-items: center;
+  height: 54px;
+}
+.pz > b {
   display: -webkit-box;
+  overflow: hidden;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
-  overflow: hidden;
-  order: 2;
 }
-.gc > .item-perk {
+.pz > .item-perk {
   top: 4px;
   left: 4px;
 }
-.gc > .item-perk ~ .tipo-ic {
-  top: 22px;
-}
-.gc > .tipo-ic {
+.pz > .tipo-ic {
   position: absolute;
   top: 2px;
   left: 2px;
   padding: 2px;
   background: var(--ink);
 }
-.gc-a .item-chips {
-  bottom: -6px;
+.pz > .item-perk ~ .tipo-ic {
+  top: 20px;
 }
-.gc-a .item-chip {
-  overflow: hidden;
-}
-.gc-a .item-chip:not([class*='chapa-']) {
-  background: var(--slate);
-}
-.gc-a .item-chip {
-  padding-inline: 0;
-  letter-spacing: -0.5px;
-}
-.gc-b {
-  min-height: 132px;
-}
-.gc-nums {
-  order: 3;
+.pz-cifras {
   display: flex;
   gap: 8px;
+  align-items: center;
+  justify-content: center;
   margin-top: 4px;
 }
-.gc-nums > span {
+.pz-cifras > span:not(.item-chip) {
   display: inline-flex;
   gap: 3px;
   align-items: center;
-  font: var(--t-m, 16px) / 1 var(--pixel);
+  font: var(--t-m) / 1 var(--pixel);
   color: var(--plum);
 }
-.gc > .gear-better {
-  z-index: 2;
+.item-tile > .pz-cifras {
+  position: absolute;
+  right: -6px;
+  bottom: 0;
+  left: -6px;
+  gap: 5px;
+}
+.item-tile > .pz-cifras > span:not(.item-chip) {
+  gap: 2px;
+  /* Sobre pergamino, siempre oscuro. */
+  color: var(--ink);
+  font-size: var(--t-s);
+}
+.leyenda-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  font: var(--t-l) / 1 var(--pixel);
+  color: var(--ink);
+  background: var(--lemon);
+  border: 2px solid var(--ink);
+  cursor: pointer;
+}
+.equip-pop h4 .leyenda-btn {
+  margin: 0 10px 0 auto;
+}
+.leyenda-velo {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  background: var(--velo);
+}
+.item-tip.leyenda {
+  position: static;
+  width: min(360px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+}
+.leyenda h4 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  font: var(--t-l) / 1.2 var(--pixel);
+}
+.leyenda ul {
+  display: grid;
+  gap: 7px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.leyenda li {
+  display: grid;
+  grid-template-columns: 26px 1fr;
+  gap: 8px;
+  align-items: center;
+  font-size: var(--t-m);
+  line-height: 1.25;
+}
+.leyenda li > :first-child {
+  justify-self: center;
 }
