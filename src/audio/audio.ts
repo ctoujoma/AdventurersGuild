@@ -277,7 +277,7 @@ class AudioEngine {
       if (n === null) return;
       last = i;
       const len = holdOf(s.melody, s.rests, i);
-      this.voice(s.voice, n, t0 + i * s.step, len * s.step, 1.15, out);
+      this.voice(s.voice, n, t0 + i * s.step, len * s.step, 0.95, out);
     });
     const total = s.melody.length * s.step;
     const tc = t0 + last * s.step;
@@ -287,7 +287,7 @@ class AudioEngine {
     // El tema baja mientras tanto y vuelve despacio al acabar.
     const g = this.musicIn.gain;
     g.cancelScheduledValues(ctx.currentTime);
-    g.setTargetAtTime(0.3, ctx.currentTime, 0.08);
+    g.setTargetAtTime(0.06, ctx.currentTime, 0.06);
     g.setTargetAtTime(1, t0 + total, 0.6);
   }
 
@@ -326,7 +326,8 @@ class AudioEngine {
     const gap = soft
       ? 1.6
       : mood === 'asalto' || mood === 'combate' || mood === 'fiesta'
-        ? 0.25
+        ? // Más que lo programado por delante (0,4 s): si no, se pisan los dos temas.
+          0.5
         : 0.7;
     this.musicBus.gain.cancelScheduledValues(now);
     this.musicBus.gain.setTargetAtTime(0, now, soft ? 0.45 : 0.12);
@@ -404,9 +405,9 @@ class AudioEngine {
         break;
       case 'bell':
         // Campanilla de aviso: dos golpes, el segundo más agudo, con su eco.
-        this.ping(1568, t, 0.5, 0.07 * v);
+        this.ping(1568, t, 0.5, 0.05 * v);
         this.ping(2349, t, 0.35, 0.025 * v);
-        this.ping(2093, t + 0.13, 0.7, 0.07 * v);
+        this.ping(2093, t + 0.13, 0.7, 0.045 * v);
         this.ping(3136, t + 0.13, 0.4, 0.02 * v);
         break;
       case 'tab':
@@ -422,8 +423,8 @@ class AudioEngine {
         this.tone('triangle', 520, 360, t, 0.08, 0.04 * v);
         break;
       case 'coin':
-        this.ping(1318, t, 0.35, 0.09 * v);
-        this.ping(1760, t + 0.08, 0.5, 0.08 * v);
+        this.ping(1318, t, 0.35, 0.065 * v);
+        this.ping(1760, t + 0.08, 0.5, 0.055 * v);
         break;
       case 'build':
         for (let i = 0; i < 3; i++) {
@@ -463,8 +464,8 @@ class AudioEngine {
         for (let i = 0; i < 18; i++) this.crackle(t + Math.random() * 0.5, 0.25 * v);
         break;
       case 'lute':
-        [62, 65, 69, 74].forEach((n, i) => this.pluck(n, t + i * 0.035, 0.35 * v));
-        [74, 72, 69, 67, 69].forEach((n, i) => this.pluck(n, t + 0.45 + i * 0.22, 0.32 * v));
+        [62, 65, 69, 74].forEach((n, i) => this.pluck(n, t + i * 0.035, 0.2 * v));
+        [74, 72, 69, 67, 69].forEach((n, i) => this.pluck(n, t + 0.45 + i * 0.22, 0.19 * v));
         break;
       case 'splash':
         this.splash(t, 0.14 * v);
@@ -496,15 +497,15 @@ class AudioEngine {
         this.tone('sine', 1500, 600, t, 0.06, 0.02 * v);
         break;
       case 'select':
-        this.pluck(74, t, 0.24 * v);
-        this.pluck(81, t + 0.06, 0.16 * v);
+        this.pluck(74, t, 0.17 * v);
+        this.pluck(81, t + 0.06, 0.1 * v);
         break;
       case 'deselect':
         this.pluck(69, t, 0.18 * v);
         break;
       case 'dawn':
         // Amanece: acorde de laúd que sube y unos pájaros.
-        [50, 57, 62, 66, 69].forEach((n, i) => this.pluck(n, t + i * 0.09, 0.26 * v));
+        [50, 57, 62, 66, 69].forEach((n, i) => this.pluck(n, t + i * 0.09, 0.15 * v));
         for (let i = 0; i < 5; i++) {
           const at = t + 0.7 + i * 0.16 + (i > 2 ? 0.3 : 0);
           this.tone('sine', 3400 + (i % 2) * 500, 4300 + (i % 3) * 300, at, 0.07, 0.025 * v);
@@ -575,14 +576,16 @@ class AudioEngine {
         break;
       case 'night':
         // Cae la noche: dos notas graves y el búho a lo lejos.
-        [45, 40].forEach((n, i) => this.pluck(n, t + i * 0.35, 0.22 * v));
-        this.hoot(t + 0.6, 0.4, 0.07 * v);
-        this.hoot(t + 1.1, 0.6, 0.07 * v);
+        [45, 40].forEach((n, i) => this.pluck(n, t + i * 0.35, 0.15 * v));
+        this.hoot(t + 0.6, 0.4, 0.045 * v);
+        this.hoot(t + 1.1, 0.6, 0.045 * v);
         break;
       case 'cheer':
         // Brindis en la barra: jarras que chocan y una tonada alegre.
         for (let i = 0; i < 4; i++) this.ping(2600 + i * 180, t + i * 0.06, 0.12, 0.04 * v);
-        [62, 66, 69, 74, 69, 74, 78].forEach((n, i) => this.pluck(n, t + 0.25 + i * 0.12, 0.3 * v));
+        [62, 66, 69, 74, 69, 74, 78].forEach((n, i) =>
+          this.pluck(n, t + 0.25 + i * 0.12, 0.17 * v),
+        );
         this.thump(t + 0.25, 0.1 * v);
         this.thump(t + 0.61, 0.1 * v);
         break;
@@ -626,9 +629,9 @@ class AudioEngine {
         break;
       case 'depart':
         // Pequeña fanfarria de laúd: el grupo sale a la aventura.
-        [50, 57, 62].forEach((n, i) => this.pluck(n, t + i * 0.02, 0.3 * v));
-        [69, 74].forEach((n, i) => this.pluck(n, t + 0.18 + i * 0.16, 0.34 * v));
-        [74, 78, 81, 86].forEach((n, i) => this.pluck(n, t + 0.52 + i * 0.03, 0.28 * v));
+        [50, 57, 62].forEach((n, i) => this.pluck(n, t + i * 0.02, 0.17 * v));
+        [69, 74].forEach((n, i) => this.pluck(n, t + 0.18 + i * 0.16, 0.19 * v));
+        [74, 78, 81, 86].forEach((n, i) => this.pluck(n, t + 0.52 + i * 0.03, 0.14 * v));
         this.thump(t + 0.52, 0.08 * v);
         break;
     }
@@ -1115,8 +1118,8 @@ class AudioEngine {
   }
 
   /**
-   * Una corchea del tema. La primera vuelta suena tal cual; las siguientes varían: adornos,
-   * notas de paso, el bajo arpegiado, una segunda voz en terceras o otro instrumento doblando.
+   * Una corchea del tema. La primera vuelta suena tal cual; las siguientes varían: el bajo
+   * arpegiado, una segunda voz del acorde u otro instrumento doblando. Nada al azar.
    * Todo va subido o bajado de tono según el arreglo de esta vez (`arr.tr`).
    */
   private playStep(tune: Tune, s: number, t: number, rep: number): void {
@@ -1188,9 +1191,12 @@ class AudioEngine {
    * `out`, cada uno por su sitio del estéreo.
    */
   private voice(v: Voice, note: number, t: number, dur: number, k: number, out?: AudioNode): void {
-    if (v === 'flauta') this.flute(note, t, dur, 0.06 * k, out ?? this.sec.flauta);
-    else if (v === 'violin') this.fiddle(note, t, dur, 0.05 * k, out ?? this.sec.violin);
-    else this.pluck(note, t, 0.28 * k, out ?? this.sec.cuerda);
+    if (v === 'flauta') this.flute(note, t, dur, 0.055 * k, out ?? this.sec.flauta);
+    else if (v === 'violin') {
+      // Cuanto más grave, algo más fuerte: si no, se pierde (y en un móvil, del todo).
+      const low = Math.min(1, Math.max(0, (72 - note) / 12));
+      this.fiddle(note, t, dur, (0.05 + 0.028 * low) * k, out ?? this.sec.violin);
+    } else this.pluck(note, t, 0.28 * k, out ?? this.sec.cuerda);
   }
 
   /**
@@ -1265,12 +1271,22 @@ class AudioEngine {
     src.start(t);
   }
 
+  private fluteTone?: PeriodicWave;
+  private fluteWave(): PeriodicWave {
+    return (this.fluteTone ??= this.ctx!.createPeriodicWave(
+      new Float32Array(5),
+      new Float32Array([0, 1, 0.24, 0.1, 0.03]),
+    ));
+  }
+
   /** Flauta de madera: seno con vibrato que entra tarde y un soplo al principio. */
   private flute(note: number, t: number, dur: number, vol: number, out: AudioNode): void {
     const ctx = this.ctx!;
     const f = midi(note);
     const o = ctx.createOscillator();
     o.frequency.value = f;
+    // Un poco de armónicos: sola, la onda pura no se oye en el altavoz de un móvil.
+    if (typeof ctx.createPeriodicWave === 'function') o.setPeriodicWave(this.fluteWave());
     const vib = ctx.createOscillator();
     vib.frequency.value = 5.2;
     const vibAmt = ctx.createGain();
@@ -1307,7 +1323,7 @@ class AudioEngine {
     vib.connect(vibAmt).connect(o.frequency);
     const lp = ctx.createBiquadFilter();
     lp.type = 'lowpass';
-    lp.frequency.value = Math.min(1800, f * 3);
+    lp.frequency.value = Math.min(1800, Math.max(1200, f * 3));
     lp.Q.value = 0.7;
     const g = ctx.createGain();
     g.gain.value = 0;

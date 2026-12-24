@@ -55,6 +55,28 @@ describe('música', () => {
     expect(PLAYLISTS.taberna.filter((id) => !TUNES[id].calm).length).toBeGreaterThanOrEqual(4);
   });
 
+  it('en el primer golpe de cada compás, la melodía cae en el acorde del bajo', () => {
+    for (const [id, t] of Object.entries(TUNES)) {
+      t.bass.forEach(([root], i) => {
+        const n = t.melody[i * t.bar];
+        const chord = [root, scaleStep(root, t.scale, 2), root + 7].map((x) => x % 12);
+        if (n) expect(chord, `${id}, compás ${i + 1}`).toContain(n % 12);
+      });
+    }
+  });
+
+  it('nada demasiado agudo ni cargado para tenerlo de fondo', () => {
+    for (const [id, t] of Object.entries(TUNES)) {
+      const notes = t.melody.filter((n): n is number => !!n);
+      expect(Math.max(...notes), id).toBeLessThanOrEqual(77); // fa5
+    }
+    for (const id of [...PLAYLISTS.libre, ...PLAYLISTS.expedicion]) {
+      const t = TUNES[id];
+      const perSec = t.melody.filter(Boolean).length / (t.melody.length * t.step);
+      expect(perSec, id).toBeLessThan(2.7);
+    }
+  });
+
   it('las terceras y adornos siguen la escala', () => {
     const dorian = [2, 4, 5, 7, 9, 11, 0];
     expect(scaleStep(69, dorian, -2)).toBe(65); // la → fa
