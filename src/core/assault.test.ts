@@ -310,6 +310,7 @@ describe('el asalto sala a sala', () => {
         s.heroes.forEach((h, i) => {
           h.guard = i < 1 || undefined;
           h.post = i < 1 ? post : undefined;
+          h.traits = [];
         });
         const rng = new Rng(`r-${k}`);
         const fell = simulate(assaultSetup(s, 22, rng), rng).fell.length;

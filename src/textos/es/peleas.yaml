@@ -338,6 +338,7 @@ respuesta:
   no_puede:
     recarga: "Recargando"
     agarrado: "Agarrado"
+    huye: "Huyendo"
     nadie: "Nadie delante"
     nada: "Nada que parar"
 # El interruptor «Auto» de la pelea (aprobado por el usuario el 12 de diciembre) y la marca de lo

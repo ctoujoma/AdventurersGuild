@@ -9,6 +9,7 @@
  * arrastrar a un héroe a una sala, tocar a un bandido (a por él) o a un héroe (crítico o
  * habilidad).
  */
+import { RASGO_HEX, dichoRasgo } from '../rasgos';
 import { P } from '../../art/palette';
 import { tinyDigits } from '../../art/digits';
 import { isLeader, raidLog, type AssaultRun } from '../../core/assault';
@@ -729,6 +730,26 @@ export class RaidShow {
         this.hooks.sound('holy', 0.7);
         const n = numberOf(s, (id) => !isBandit(id))!;
         this.float(s.to, n.text, NUMBER_COLOR[n.kind], this.t + 0.25);
+        break;
+      }
+      case 'raise': {
+        // El del velo se levanta.
+        this.held.delete(s.to);
+        this.downAt.delete(s.to);
+        this.hp.set(s.to, s.amount);
+        this.crowd.wake(s.to);
+        if (skip) break;
+        this.fx.add('pillar', s.to);
+        this.hooks.sound('holy', 0.6);
+        break;
+      }
+      case 'rasgo': {
+        // Salta un rasgo: su palabra encima y, si se celebra, unas chispas.
+        const c = RASGO_HEX[s.rasgo];
+        if (skip || !c) break;
+        this.float(s.from, dichoRasgo(s.rasgo, s.oro, s.mal), c.hex, this.t, true);
+        const w = this.crowd.where(s.from);
+        if (w && c.brilla) this.hooks.burst('glint', w.x, w.y - 16, 5);
         break;
       }
       case 'warn':

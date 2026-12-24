@@ -19,7 +19,8 @@
  * (`motor/index.ts`). Para cambiar reglas u orden de tiradas, sube antes `ENGINE`. Las peleas de
  * referencia (`peleas.test.ts`) lo comprueban.
  */
-import type { ClassId } from './party';
+import type { Tumbados } from './gestas';
+import type { ClassId, TraitId } from './party';
 import type { Linea } from './filas';
 import { Rng } from './rng';
 import { t } from '../textos';
@@ -50,6 +51,7 @@ import {
   type Tactica,
 } from './clases';
 import { MEJORA } from './arboles';
+import { MOMENTO, RASGOS_PELEA, rasgoMult, rasgoSuma } from './rasgos';
 import { CON_ARMA, VA_CON, ventaja, type TipoArma } from './armas';
 
 /** Paso fijo de la simulación (s). */
@@ -97,6 +99,8 @@ export const IA_HEROES = { responde: 0.3, tarde: 0.1, levanta: 16 };
  * 85 %, el primer 65 %).
  */
 export const momento = (reflejo: number, u: number) => u * Math.min(1, 1.5 - reflejo);
+/** Lo más que llega el reflejo de Auto, con sus rasgos (como `FICHA.reflejo.tope`). */
+const REFLEJO_TOPE = 0.85;
 /** La Puñalada remata: contra uno por debajo de esta parte de su vida, pega esto de más. */
 export const REMATA_BAJO = 1 / 3;
 /** Los que cuidan (curas y barreras) en el segundo especial: si alguno de los suyos baja de esto. */
@@ -286,6 +290,29 @@ export interface FightUnit {
    * acercan una vez y se quedan en el frente (rumbo nuevo, R1).
    */
   vuelve?: boolean;
+  /** Sus rasgos de pelea (`core/rasgos.ts`), su hermano de armas (id) y cómo van. */
+  rasgos?: readonly TraitId[];
+  hermano?: string;
+  rs?: EstadoRasgos;
+}
+
+/** Cómo van los rasgos de uno en esta pelea (segundos de verdad). */
+export interface EstadoRasgos {
+  /** Lo que lleva peleando. */
+  t: number;
+  /** Le han hecho daño (hasta entonces no salta nada por la vida) y quién fue el último. */
+  rencor?: string;
+  /** Huye (el cobarde), lo que le queda; se siente aludido (protector), aguanta (superviviente)… */
+  huye?: number;
+  cubre?: number;
+  aguanta?: number;
+  envidia?: number;
+  /** Lo que falta para que se levante quien volvió del velo. */
+  velo?: number;
+  /** El bebedor ha empezado la pelea con resaca. */
+  resaca?: true;
+  /** Los que ya han saltado (una vez por pelea). */
+  hechos: TraitId[];
 }
 
 /** Un movimiento con sus cifras en la ficha. */
@@ -486,7 +513,12 @@ export type FightEvent =
       frente?: boolean;
     }
   /** Pasa a otra línea (avanza a la de delante, que se ha vaciado). */
-  | { kind: 'line'; from: string; row: Linea };
+  | { kind: 'line'; from: string; row: Linea }
+  /**
+   * Salta un rasgo de `from` (para su palabra y su destello): `s`, lo que dura; `oro`, las monedas
+   * que saca el codicioso.
+   */
+  | { kind: 'rasgo'; from: string; rasgo: TraitId; s?: number; oro?: number; mal?: true };
 
 /**
  * Lo que puede hacer ahora un héroe con sus dos botones (para la interfaz, T3.3): si está listo,
@@ -513,8 +545,8 @@ export interface HeroChoices {
   };
 }
 
-/** Por qué no se puede: recargando, agarrado, nadie delante o nada que parar. */
-export type ChoiceWhy = 'recarga' | 'agarrado' | 'nadie' | 'nada';
+/** Por qué no se puede: recargando, agarrado, huyendo (el cobarde), nadie delante o nada que parar. */
+export type ChoiceWhy = 'recarga' | 'agarrado' | 'huye' | 'nadie' | 'nada';
 
 /**
  * Si una reacción para un movimiento (4c): el de su color; huir con botín, el Tiro certero (regla
@@ -593,6 +625,15 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
   protected vida = 1;
   /** Segundos de verdad por cada segundo del reloj de la pelea (R2, `RITMO`): para los avisos. */
   protected ritmo = 1;
+  /** Mientras dura la orden de reaccionar (aún con Auto encendido, ya cuenta como a mano). */
+  private pulsa = false;
+  /** Los enemigos que ya le han dado sus monedas al codicioso. */
+  private pagados = new Set<string>();
+  /** Lo que ha sacado cada codicioso de los que tumba (monedas; no en los asaltos). */
+  readonly monedas: Record<string, number> = {};
+  /** Lo que ha tumbado cada héroe (cada enemigo, una vez), para las gestas. */
+  readonly mata: Record<string, Tumbados> = {};
+  private contados = new Set<string>();
   /** Dentro del efecto de un especial (rompe el congelado). */
   private enEspecial = false;
 
@@ -661,13 +702,14 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       if (!a) continue;
       const ready = chargeOf(u, r) <= 0;
       const hay = foes.length > 0 && (ATAQUES[a].a !== 'caido' || !!this.levantable(u));
-      const ok = ready && !held && hay && (r === 1 || !u.aviso);
+      const huye = this.huyendo(u);
+      const ok = ready && !held && !huye && hay && (r === 1 || !u.aviso);
       out[r === 2 ? 'ataque2' : 'ataque'] = {
         id: a,
         ready: ok,
         charge: skillCharge(u, r),
         to: foes.map((f) => f.id),
-        ...(ok ? {} : { why: held ? 'agarrado' : !ready ? 'recarga' : 'nadie' }),
+        ...(ok ? {} : { why: held ? 'agarrado' : huye ? 'huye' : !ready ? 'recarga' : 'nadie' }),
       };
     }
     if (u.response) {
@@ -798,7 +840,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       case 'skill': {
         const r = o.r ?? 1;
         const a = abilityOf(u, r);
-        if (!a || chargeOf(u, r) > 0 || (u.held ?? 0) > 0) return false;
+        if (!a || chargeOf(u, r) > 0 || (u.held ?? 0) > 0 || this.huyendo(u)) return false;
         // La segunda ranura espera a que salga lo que carga la otra.
         if (r === 2 && u.aviso) return false;
         const foes = this.foesOf(u);
@@ -815,7 +857,10 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
         return true;
       }
       case 'respond': {
-        if (!this.respond(u, o.to)) return false;
+        this.pulsa = true;
+        const ok = this.respond(u, o.to);
+        this.pulsa = false;
+        if (!ok) return false;
         this.manual.add(u.id);
         this.ia = false;
         return true;
@@ -838,6 +883,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
   /** Lo que hace uno en pie en un paso: ataque, respuesta, movimientos y su golpe, a su ritmo. */
   protected act(u: U): void {
     const dt = this.dt;
+    if (u.rasgos) this.vaRasgos(u, dt);
     if (u.taunt) u.taunt = Math.max(0, u.taunt - dt);
     if (u.bendito && (u.bendito.left -= dt) <= 0) u.bendito = undefined;
     if (u.marked) u.marked = Math.max(0, u.marked - dt);
@@ -859,6 +905,10 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     if (u.held && (u.held = Math.max(0, u.held - dt)) > 0) return;
     if (u.stun && (u.stun = Math.max(0, u.stun - dt)) > 0) return;
     u.frozen = undefined;
+    // Aletargado: los primeros segundos, nada.
+    if (this.tiene(u, 'aletargado') && (u.rs?.t ?? 0) <= MOMENTO.aletargado.s) return;
+    // El cobarde que huye: ni pega ni lanza nada (su reacción, sí).
+    const huye = this.huyendo(u);
     if (u.response !== undefined) {
       // La Mente también la recarga antes.
       if ((u.rcharge ?? 0) > 0) u.rcharge = Math.max(0, u.rcharge! - dt * (u.mind ?? 1));
@@ -872,7 +922,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       if (u.aviso && (u.aviso.left -= dt) <= 1e-9) this.suelta(u);
       // La Mente (desde la v2) también la recarga antes.
       if ((u.charge ?? 0) > 0) u.charge = Math.max(0, u.charge! - dt * (u.mind ?? 1));
-      else {
+      else if (!huye) {
         u.readyFor = (u.readyFor ?? 0) + dt;
         if (u.qAtaque !== undefined) this.queuedSkill(u, 1);
         else {
@@ -884,7 +934,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     // El segundo especial (4d): igual, pero espera a que salga lo que carga el primero.
     if (u.ability2 !== undefined) {
       if ((u.charge2 ?? 0) > 0) u.charge2 = Math.max(0, u.charge2! - dt * (u.mind ?? 1));
-      else if (!u.aviso && alive(u)) {
+      else if (!u.aviso && !huye && alive(u)) {
         if (u.qAtaque2 !== undefined) this.queuedSkill(u, 2);
         else if (!this.mano(u) && this.quiereSegundo(u)) this.useSkill(u, undefined, 2);
       }
@@ -893,7 +943,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     if (u.slots) this.moves(u);
     if (!alive(u)) return;
     // Cargando su especial: quieto, sin golpes normales (4b).
-    if (u.aviso) return;
+    if (u.aviso || huye) return;
     u.cool -= dt;
     if (u.cool > 0) return;
     u.cool += this.pace(u);
@@ -912,15 +962,21 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       // Falla (todos, a veces; más con un gafe en el grupo; nunca De lejos) o lo esquiva quien lo
       // recibe (su Destreza).
       const r = this.rng.next();
-      const miss = (u.sure ? 0 : MISS + (u.miss ?? 0)) + (u.dazzle ? DESLUMBRA : 0);
+      const base = u.sure ? 0 : MISS + (u.miss ?? 0);
+      const miss = base + rasgoSuma(u.rasgos, 'falla') + (u.dazzle ? DESLUMBRA : 0);
       // ¡Cuerpo a tierra! (4c): el grupo esquiva más.
       const agacha = to.ef?.agacha ? RESPUESTA.agacha : 0;
       if (r < miss + (to.dodge ?? 0) + agacha) {
         this.emit({ kind: 'miss', from: u.id, to: to.id, dodge: r >= miss });
+        // El fallo es culpa del gafe: la palabra sale sobre él.
+        if (u.miss && r >= MISS && r < base) {
+          const gafe = this.units.find((h) => h.side === u.side && this.tiene(h, 'gafe'));
+          if (gafe) this.emit({ kind: 'rasgo', from: gafe.id, rasgo: 'gafe' });
+        }
         return;
       }
     }
-    const crit = counter || this.crit(u);
+    const crit = counter || this.crit(u) || this.critRasgo(u, to);
     const mult = counter ? RESPUESTA.critico + (u.crit ?? 0) : crit ? CRIT_MULT : 1;
     const raw = u.atk * (u.golpe ?? 1) * this.boost(u) * (0.85 + this.rng.next() * 0.3) * mult;
     this.golpea(u, to, raw, crit, counter);
@@ -1062,7 +1118,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     for (const h of this.units) {
       if (h.side === e.side || !alive(h) || !h.response || this.mano(h)) continue;
       if (!this.quiereParar(h, m.id)) continue;
-      const p = h.reflejo ?? IA_HEROES.responde;
+      const p = this.reflejoCon(h);
       if (!this.rng.chance(p)) continue;
       const pasa = momento(p, this.rng.next());
       const left = Math.max(IA_HEROES.tarde, m.warn * (1 - pasa));
@@ -1149,14 +1205,15 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
         for (const h of to) {
           this.hit(u, h, atk, false);
           // Liberar (4c): inmune a lo morado un rato.
-          if (alive(h) && !h.ef?.inmuneMorado) h.held = m.lasts ?? 0;
+          if (alive(h) && !h.ef?.inmuneMorado)
+            h.held = (m.lasts ?? 0) * rasgoMult(h.rasgos, 'agarre');
         }
         break;
       case 'veneno':
         // Antídoto (4c): inmune a lo verde un rato.
         for (const h of to)
           if (!h.ef?.inmuneVerde)
-            h.poison = { dmg: atk * (1 - (h.brace ?? 0)), left: m.lasts ?? 1, from: u.id, acc: 0 };
+            h.poison = this.dot(u, h, 'poison', atk * (1 - (h.brace ?? 0)), m.lasts ?? 1);
         break;
       case 'cura':
         for (const a of to) {
@@ -1251,7 +1308,8 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
   /** Lo que cura una reacción: `parte` de su vida entera (con la Mente y la pasiva Cura). */
   private curaParte(from: U, to: U, parte: number): void {
     if (!alive(to)) return;
-    const n = Math.round((to.max * parte * (from.mind ?? 1) * (from.care ?? 1)) / this.vida);
+    const x = this.cuidados(from, to);
+    const n = Math.round((to.max * parte * (from.mind ?? 1) * (from.care ?? 1) * x) / this.vida);
     this.cura(from, to, Math.max(1, n));
   }
 
@@ -1285,6 +1343,291 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
   /** Uno de los suyos que ha caído (y no se ha ido), para levantarlo. */
   private fallen(u: U): U | undefined {
     return this.units.find((f) => f.side === u.side && f !== u && f.hp <= 0 && !f.gone && f.foe);
+  }
+
+  // ---------- Los rasgos (`core/rasgos.ts`) ----------
+
+  private tiene(u: U, id: TraitId): boolean {
+    return !!u.rasgos?.includes(id);
+  }
+
+  private estado(u: U): EstadoRasgos {
+    return (u.rs ??= { t: 0, hechos: [] });
+  }
+
+  /** Salta un rasgo: se apunta para su palabra y su destello. */
+  private salta(u: U, rasgo: TraitId, s?: number): void {
+    this.emit({ kind: 'rasgo', from: u.id, rasgo, ...(s ? { s } : {}) });
+  }
+
+  /** La primera vez en la pelea (y lo apunta); las demás, no. */
+  private estrena(u: U, rasgo: TraitId): boolean {
+    const r = this.estado(u);
+    if (!this.tiene(u, rasgo) || r.hechos.includes(rasgo)) return false;
+    r.hechos.push(rasgo);
+    return true;
+  }
+
+  /** El cobarde que se ha retirado: atrás, sin pegar, unos segundos. */
+  protected huyendo(u: U): boolean {
+    return (u.rs?.huye ?? 0) > 0;
+  }
+
+  /** Se retira (con las dos líneas, deja su puesto). */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  protected retira(_u: U): void {}
+
+  /** Si está solo en su línea (sin líneas, si no tiene a nadie al lado). */
+  protected solo(u: U): boolean {
+    return this.alliesOf(u).every((a) => a === u);
+  }
+
+  /** Si pelea en la cámara del tesoro, y si la pelea es en casa (los asaltos). */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  protected enCamara(_u: U): boolean {
+    return false;
+  }
+  protected readonly enCasa: boolean = false;
+
+  /** Pasa el tiempo de sus rasgos y saltan los de empezar y los de quedarse con poca vida. */
+  private vaRasgos(u: U, dt: number): void {
+    const s = dt * this.ritmo;
+    const r = this.estado(u);
+    if (!r.t) {
+      if (
+        this.tiene(u, 'supersticioso') &&
+        this.units.some((f) => f.side !== u.side && foeDef(f.foe)?.kin === 'muerto')
+      ) {
+        u.cool += MOMENTO.supersticioso.s / this.ritmo;
+        this.salta(u, 'supersticioso', MOMENTO.supersticioso.s);
+      }
+      if (this.tiene(u, 'bebedor')) {
+        if (this.rng.chance(0.5)) r.resaca = true;
+        this.emit({
+          kind: 'rasgo',
+          from: u.id,
+          rasgo: 'bebedor',
+          ...(r.resaca ? { mal: true } : {}),
+        });
+      }
+      for (const id of ['fanfarron', 'aletargado'] as const)
+        if (this.tiene(u, id)) this.salta(u, id, MOMENTO[id].s);
+    }
+    const antes = r.t;
+    r.t += s;
+    for (const k of ['huye', 'cubre', 'aguanta', 'envidia'] as const)
+      if (r[k]) r[k] = Math.max(0, r[k] - s);
+    // Al fanfarrón se le acaba la función: los que iban a por él eligen otra vez.
+    const f = MOMENTO.fanfarron.s;
+    if (antes < f && r.t >= f && this.tiene(u, 'fanfarron'))
+      for (const e of this.units) if (e.side !== u.side && e.target === u.id) e.target = undefined;
+    if (r.rencor === undefined || !alive(u)) return;
+    const vida = u.hp / u.max;
+    if (vida < MOMENTO.temerario.bajo && this.estrena(u, 'temerario')) this.salta(u, 'temerario');
+    if (vida < MOMENTO.quejica.bajo && this.estrena(u, 'quejica')) {
+      this.salta(u, 'quejica');
+      for (const e of this.units)
+        if (e.side !== u.side && alive(e) && e.target !== u.id && this.foesOf(e).includes(u))
+          if (this.rng.chance(MOMENTO.quejica.cambia)) e.target = u.id;
+    }
+    if (vida < MOMENTO.superviviente.bajo && this.estrena(u, 'superviviente')) {
+      r.aguanta = MOMENTO.superviviente.s;
+      this.salta(u, 'superviviente', r.aguanta);
+    }
+    // Huye si puede (ni agarrado ni aturdido) y si queda alguien detrás de quien ponerse.
+    if (
+      vida < MOMENTO.cobarde.bajo &&
+      !u.held &&
+      !u.stun &&
+      this.alliesOf(u).some((a) => a !== u) &&
+      this.estrena(u, 'cobarde')
+    ) {
+      r.huye = MOMENTO.cobarde.s;
+      if (u.aviso) this.pierde(u);
+      this.retira(u);
+      this.salta(u, 'cobarde', r.huye);
+    }
+  }
+
+  /** Lo que mueven los rasgos cuando cae uno: los suyos se crecen, saca sus monedas… */
+  private caeRasgos(from: U, to: U): void {
+    if (to.side === 'h') {
+      if (this.estrena(to, 'velo')) this.estado(to).velo = MOMENTO.velo.s;
+      if (to.worker) return;
+      for (const a of this.alliesOf(to))
+        if (a !== to && alive(a) && this.estrena(a, 'leal')) this.salta(a, 'leal');
+      return;
+    }
+    if (from.side !== 'h') return;
+    this.apunta(from, to);
+    if (this.tiene(from, 'sanguinario') && alive(from) && from.hp < from.max)
+      this.cura(from, from, Math.max(1, Math.round(from.max * MOMENTO.sanguinario.vida)));
+    if (this.tiene(from, 'codicioso') && !this.enCasa && !this.pagados.has(to.id)) {
+      this.pagados.add(to.id);
+      const oro = MOMENTO.codicioso.oro;
+      this.monedas[from.id] = (this.monedas[from.id] ?? 0) + oro;
+      this.emit({ kind: 'rasgo', from: from.id, rasgo: 'codicioso', oro });
+    }
+    for (const a of this.alliesOf(from))
+      if (a !== from && alive(a) && this.tiene(a, 'envidioso')) {
+        this.estado(a).envidia = MOMENTO.envidioso.s;
+        this.salta(a, 'envidioso', MOMENTO.envidioso.s);
+      }
+  }
+
+  /** Apunta a quién ha tumbado (bestias, jefes y, en los asaltos, bandidos). */
+  private apunta(from: U, to: U): void {
+    if (from.worker || this.contados.has(to.id)) return;
+    this.contados.add(to.id);
+    const fd = foeDef(to.foe);
+    const k: (keyof Tumbados)[] = [
+      ...(fd?.kin === 'bestia' ? ['bestia' as const] : []),
+      ...(this.enCasa ? ['bandido' as const] : []),
+      ...(fd?.fases?.length ? ['jefe' as const] : []),
+    ];
+    if (!k.length) return;
+    const m = (this.mata[from.id] ??= {});
+    for (const x of k) m[x] = (m[x] ?? 0) + 1;
+  }
+
+  /** Los caídos que vuelven del velo (cada paso, lo llama la pelea; `ya`: se acaba, que se levante). */
+  protected vuelven(ya = false): void {
+    for (const u of this.units) {
+      const r = u.rs;
+      if (!r?.velo) continue;
+      r.velo = alive(u) ? 0 : Math.max(0, r.velo - this.dt * this.ritmo);
+      if (alive(u) || (r.velo > 0 && !ya)) continue;
+      r.velo = 0;
+      u.hp = Math.max(1, Math.round(u.max * MOMENTO.velo.vida));
+      u.over = undefined;
+      u.target = undefined;
+      this.levantado(u);
+      this.emit({ kind: 'raise', from: u.id, to: u.id, amount: u.hp });
+      this.salta(u, 'velo');
+    }
+  }
+
+  /** Se ha levantado del velo (cada pelea hace lo suyo). */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  protected levantado(_u: U): void {}
+
+  /** Si va a levantarse (la pelea no se ha perdido aún). */
+  protected volvera(u: U): boolean {
+    return (u.rs?.velo ?? 0) > 0;
+  }
+
+  /** Lo que suman sus rasgos al reflejo con esa reacción (puntos; negativo, resta). */
+  private reflejoMas(u: U, r: RespuestaId): number {
+    if (!u.rasgos) return 0;
+    const { color, quien } = RESPUESTAS[r];
+    let x = 0;
+    for (const id of u.rasgos) {
+      const k = RASGOS_PELEA[id];
+      x += (k?.reflejo ?? 0) + (k?.color?.[color] ?? 0) + (k?.quien?.[quien] ?? 0);
+    }
+    if (quien === 'grupo' && u.hermano !== undefined) {
+      const h = this.unit(u.hermano);
+      if (h && h.side === u.side && alive(h)) x += MOMENTO.hermano.reflejo;
+    }
+    return x;
+  }
+
+  /** Su reflejo con Auto (`reflejoDe`), con lo que ponen sus rasgos. */
+  private reflejoCon(u: U): number {
+    const p = u.reflejo ?? IA_HEROES.responde;
+    if (!u.rasgos || !u.response) return p;
+    const x = this.reflejoMas(u, u.response);
+    return x ? Math.max(0.05, Math.min(REFLEJO_TOPE, p + x)) : p;
+  }
+
+  /** Lo que multiplican sus rasgos el golpe contra ese. */
+  private golpeRasgos(u: U, to: U): number {
+    const r = this.estado(u);
+    const vida = u.hp / u.max;
+    const fd = foeDef(to.foe);
+    const jefe = !!fd?.fases?.length;
+    let x = jefe ? rasgoMult(u.rasgos, 'jefe') : 1;
+    for (const id of u.rasgos!) {
+      if (fd) x *= RASGOS_PELEA[id]?.contra?.[fd.kin] ?? 1;
+      switch (id) {
+        case 'codicioso':
+          if (this.loot(to) > 0 || this.enCamara(u)) x *= MOMENTO.codicioso.golpe;
+          break;
+        case 'bebedor':
+          x *= r.resaca ? MOMENTO.bebedor.resaca : MOMENTO.bebedor.bien;
+          break;
+        case 'leal':
+          if (r.hechos.includes('leal')) x *= MOMENTO.leal.golpe;
+          break;
+        case 'arrogante':
+          if (jefe || this.foesOf(u).every((f) => f.hp <= to.hp)) x *= MOMENTO.arrogante.golpe;
+          break;
+        case 'rencoroso':
+          if (r.rencor === to.id) x *= MOMENTO.rencoroso.golpe;
+          break;
+        case 'solitario':
+          x *= this.solo(u) ? MOMENTO.solitario.solo : MOMENTO.solitario.juntos;
+          break;
+        case 'temerario':
+          if (vida < MOMENTO.temerario.bajo) x *= MOMENTO.temerario.golpe;
+          break;
+        case 'compasivo':
+          if (to.hp < to.max * MOMENTO.compasivo.bajo) x *= MOMENTO.compasivo.golpe;
+          break;
+        case 'envidioso':
+          if (r.envidia) x *= MOMENTO.envidioso.golpe;
+          break;
+      }
+    }
+    return x;
+  }
+
+  /** La defensa que le ponen (o quitan) ahora sus rasgos. */
+  private defensaRasgos(u: U): number {
+    if (!u.rasgos) return 0;
+    const r = u.rs;
+    let x = this.enCasa ? rasgoSuma(u.rasgos, 'enCasa') : 0;
+    if (r?.cubre) x += MOMENTO.protector.defensa;
+    if (r?.aguanta) x += MOMENTO.superviviente.defensa;
+    if (this.tiene(u, 'fanfarron') && (r?.t ?? 0) < MOMENTO.fanfarron.s)
+      x += MOMENTO.fanfarron.defensa;
+    if (this.tiene(u, 'temerario') && u.hp < u.max * MOMENTO.temerario.bajo)
+      x += MOMENTO.temerario.defensa;
+    return x;
+  }
+
+  /** Los críticos de sus golpes normales por sus rasgos (sin ellos, ni se tira). */
+  private critRasgo(u: U, to: U): boolean {
+    if (!u.rasgos) return false;
+    let p = rasgoSuma(u.rasgos, 'critico');
+    if (this.tiene(u, 'calculador') && (to.stun || to.held || to.poison || to.bleed))
+      p += MOMENTO.calculador.critico;
+    return p > 0 && this.rng.chance(p);
+  }
+
+  /** Lo que pesa uno cuando un enemigo elige blanco (1, lo normal). */
+  private pesoRasgos(e: U, f: U): number {
+    if (!f.rasgos) return 1;
+    const kin = foeDef(e.foe)?.kin;
+    let x = rasgoMult(f.rasgos, 'peso');
+    if (kin) for (const id of f.rasgos) x *= RASGOS_PELEA[id]?.pesoDe?.[kin] ?? 1;
+    if (this.tiene(f, 'fanfarron') && (f.rs?.t ?? 0) < MOMENTO.fanfarron.s)
+      x *= MOMENTO.fanfarron.peso;
+    if (this.tiene(f, 'quejica') && f.hp < f.max * MOMENTO.quejica.bajo) x *= MOMENTO.quejica.peso;
+    return x;
+  }
+
+  /** Lo que multiplican las curas los rasgos de quien cura y de quien la recibe. */
+  private cuidados(from: U, to: U): number {
+    return rasgoMult(from.rasgos, 'cuida') * rasgoMult(to.rasgos, 'recibe');
+  }
+
+  /** Un veneno, sangrado o quemadura, con lo que cambian los rasgos de los dos. */
+  private dot(from: U, to: U, k: 'poison' | 'bleed' | 'burn', dmg: number, left: number): Dot {
+    const dura = rasgoMult(to.rasgos, 'verdeDura');
+    let x = rasgoMult(to.rasgos, 'verde') * dura;
+    if (k === 'burn') x *= rasgoMult(to.rasgos, 'quema') * rasgoMult(from.rasgos, 'incendia');
+    return { dmg: dmg * x, left: left * dura, from: from.id, acc: 0 };
   }
 
   /** Lo que lleva encima (el botín de un bandido): sin él no huye. */
@@ -1404,7 +1747,10 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
 
   /** Gasta la reacción (recarga) y lo apunta. */
   private spend(u: U, r: RespuestaId, to?: U): void {
-    u.rcharge = this.recarga(u, r, RESPUESTAS[r].every);
+    // Sin Auto (o en su mano), el reflejo de sus rasgos cambia lo que tarda en volver a tenerla.
+    const mano = this.pulsa || this.mano(u);
+    const every = RESPUESTAS[r].every * (mano ? 1 - this.reflejoMas(u, r) : 1);
+    u.rcharge = this.recarga(u, r, every);
     this.emit({ kind: 'respond', from: u.id, response: r, ...(to ? { to: to.id } : {}) });
   }
 
@@ -1426,6 +1772,10 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     this.broken(u, e, i.move, r, stun);
     s.left = m.every;
     this.extra(u, r, e, i, m);
+    if (this.tiene(u, 'protector') && RESPUESTAS[r].quien === 'grupo') {
+      this.estado(u).cubre = MOMENTO.protector.s;
+      this.salta(u, 'protector', MOMENTO.protector.s);
+    }
   }
 
   /** La intención de `e`, rota por `u`: no la suelta y queda aturdido `stun` s. */
@@ -1465,12 +1815,13 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
         return;
       case 'muro_llamas':
         // 4d: el que cargaba se quema.
-        e.burn = {
-          dmg: u.atk * RESPUESTA.llamas * mind * this.mej(u, r),
-          left: RESPUESTA.llamasS,
-          from: u.id,
-          acc: 0,
-        };
+        e.burn = this.dot(
+          u,
+          e,
+          'burn',
+          u.atk * RESPUESTA.llamas * mind * this.mej(u, r),
+          RESPUESTA.llamasS,
+        );
         return;
       case 'esquivar':
         this.hit(u, e, u.atk * (RESPUESTA.critico + (u.crit ?? 0)) * mind, true, true);
@@ -1524,7 +1875,13 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
         return;
       case 'hierbas':
         blanco.regen = {
-          dmg: (blanco.max * RESPUESTA.hierbas * RESPUESTA.hierbasS * mind) / this.vida,
+          dmg:
+            (blanco.max *
+              RESPUESTA.hierbas *
+              RESPUESTA.hierbasS *
+              mind *
+              this.cuidados(u, blanco)) /
+            this.vida,
           left: RESPUESTA.hierbasS,
           from: u.id,
           acc: 0,
@@ -1746,7 +2103,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       u.charge = every;
       u.readyFor = 0;
     }
-    const warn = this.avisoDe(id);
+    const warn = this.avisoDe(id) * rasgoMult(u.rasgos, 'aviso');
     if (warn > 0) {
       const to = this.aQuien(u, id, at ?? this.targetOf(u));
       u.aviso = {
@@ -1772,7 +2129,12 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
 
   /** Lo que tarda en recargar, con su mejora del árbol y con su arma. */
   private recarga(u: U, id: AbilityId | RespuestaId, every: number): number {
-    const s = every - (this.mejor(u, id) ? MEJORA.recarga : 0);
+    let s = every - (this.mejor(u, id) ? MEJORA.recarga : 0);
+    if (u.rasgos && id in ATAQUES) {
+      s *= rasgoMult(u.rasgos, 'recarga');
+      // El hijo de herrero, con la maza (`heroUnit` solo le pone el rasgo si la lleva).
+      if (this.tiene(u, 'herrero') && u.conArma?.includes(id)) s *= MOMENTO.herrero.recarga;
+    }
     return this.conArma(u, id, 'recarga') ? s * CON_ARMA.recarga : s;
   }
 
@@ -1834,6 +2196,10 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     } finally {
       this.enEspecial = false;
     }
+    if (this.tiene(u, 'asmatico')) {
+      u.cool += MOMENTO.asmatico.s / this.ritmo;
+      this.salta(u, 'asmatico', MOMENTO.asmatico.s);
+    }
   }
 
   /**
@@ -1844,7 +2210,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     const k = ATAQUES[id];
     // La Mente (desde la v2) da más peso a habilidades y curas; la mejora del árbol (4d), a lo que
     // hace (golpe, lo que deja, cura y barrera).
-    const mind = (u.mind ?? 1) * this.mej(u, id);
+    const mind = (u.mind ?? 1) * this.mej(u, id) * rasgoMult(u.rasgos, 'especial');
     if (k.provoca) u.taunt = k.provoca;
     for (const f of this.blancos(u, k.a, to)) {
       if (k.levanta) {
@@ -1855,17 +2221,22 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
         continue;
       }
       if (k.cura) {
-        const amount = Math.round((f.max * k.cura * mind * (u.care ?? 1)) / this.vida);
+        const cuida = (u.care ?? 1) * this.cuidados(u, f);
+        const amount = Math.round((f.max * k.cura * mind * cuida) / this.vida);
         const dealt = Math.min(f.max - f.hp, amount);
         f.hp = Math.min(f.max, f.hp + amount);
         this.emit({ kind: 'heal', from: u.id, to: f.id, amount, dealt });
       }
       if (k.barrera) {
-        f.barrier = Math.round((f.max * k.barrera * mind) / this.vida);
+        const x = mind * rasgoMult(u.rasgos, 'cuida');
+        f.barrier = Math.round((f.max * k.barrera * x) / this.vida);
         f.barrierLeft = k.lasts ?? 6;
       }
       if (k.bendice && u.side === f.side && alive(f))
-        f.bendito = { def: k.bendice * mind, left: k.lasts ?? 6 };
+        f.bendito = {
+          def: k.bendice * mind * rasgoMult(u.rasgos, 'cuida'),
+          left: k.lasts ?? 6,
+        };
       if (u.side === f.side) continue;
       // Remata al que está tocado (T3.2; se mira antes de cortar y pegar).
       const low = k.remata && this.rules >= 2 && u.response && f.hp < f.max * REMATA_BAJO;
@@ -1886,15 +2257,15 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       if (!alive(f)) continue;
       if (k.stun) {
         // Aturdido: ni pega ni avanza lo suyo (su intención espera).
-        f.stun = Math.max(f.stun ?? 0, (u.escudo && k.stunEscudo) || k.stun);
+        const s = (u.escudo && k.stunEscudo) || k.stun;
+        f.stun = Math.max(f.stun ?? 0, s * rasgoMult(f.rasgos, 'aturde'));
         if (k.congela) f.frozen = true;
       }
       if (k.marca) {
         f.marked = RESPUESTA.markFor;
         this.emit({ kind: 'mark', from: u.id, to: f.id });
       }
-      if (k.deja)
-        f[k.deja] = { dmg: u.atk * (k.dot ?? 0) * mind, left: k.lasts ?? 6, from: u.id, acc: 0 };
+      if (k.deja) f[k.deja] = this.dot(u, f, k.deja, u.atk * (k.dot ?? 0) * mind, k.lasts ?? 6);
       if (k.ciega && foeDef(f.foe)?.kin === 'muerto') f.blind = Math.max(f.blind ?? 0, k.ciega);
       if (k.deslumbra) f.dazzle = Math.max(f.dazzle ?? 0, k.lasts ?? 0);
     }
@@ -1945,6 +2316,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
   protected hit(from: U, to: U, raw: number, crit: boolean, counter = false): void {
     // Aguantar (4c): enfurecido, pega más.
     if (from.ef?.furor) raw *= 1 + RESPUESTA.furor;
+    if (from.rasgos) raw *= this.golpeRasgos(from, to);
     // Congelado (la Escarcha): un crítico o un especial lo rompen.
     if (to.frozen && (crit || this.enEspecial)) {
       to.frozen = undefined;
@@ -1953,7 +2325,8 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     // Marcado (Tiro certero): recibe más.
     if (to.marked) raw *= 1 + RESPUESTA.mark;
     // Provocando aguanta más (R3b: de 3 a 6); bendecido, lo suyo.
-    const def = to.def + (to.taunt ? PROVOCA_DEF : 0) + (to.bendito?.def ?? 0);
+    const pose = (to.taunt ? PROVOCA_DEF : 0) + (to.bendito?.def ?? 0);
+    const def = Math.max(0, to.def + pose + this.defensaRasgos(to));
     // v2: la defensa quita una parte (y la guardia, otra); v1 (el ladrón sin Beta): resta fija.
     const amount =
       this.rules >= 2
@@ -1993,6 +2366,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       ...(this.vent ? { vent: this.vent } : {}),
     });
     this.vent = undefined;
+    if (to.rasgos && from !== to) this.estado(to).rencor = from.id;
     if (to.hp <= 0) {
       // Lo que le sobró al golpe por debajo de 0: el sobredaño (CB5).
       to.over = amount - dealt;
@@ -2004,6 +2378,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       to.counter = false;
       to.regen = undefined;
       this.downed(from, to);
+      this.caeRasgos(from, to);
     } else {
       const fd = foeDef(to.foe);
       if (fd?.fases) this.phaseUp(to, fd);
@@ -2033,6 +2408,13 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       if (foes === all || !all.some((f) => f.id === u.target)) u.target = pick.id;
       return pick;
     }
+    // El codicioso, con Auto: primero, quien lleva oro encima.
+    const saco =
+      this.tiene(u, 'codicioso') && !this.mano(u) ? foes.find((f) => this.loot(f) > 0) : undefined;
+    if (saco) {
+      u.target = saco.id;
+      return saco;
+    }
     const t = foes.find((f) => f.id === u.target);
     if (t) return t;
     const pick = this.pick(u, foes);
@@ -2043,16 +2425,20 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
   /** Blanco nuevo: los de fuera, a uno cualquiera (más a los de delante). */
   protected pick(u: U, foes: U[]): U {
     if (u.side === 'h') return this.heroPick(u, foes);
+    // Los rasgos que le hacen elegir a unos más que a otros (cara cortada, fanfarrón…).
+    const peso = (f: U) => this.pesoRasgos(u, f);
     // Los de ficha, a quien prefieren (v2, T3.1); el de siempre, más a los de delante.
     switch (foeDef(u.foe)?.prefer) {
       case 'debil':
-        return foes.reduce((a, b) => (b.hp / b.max < a.hp / a.max ? b : a));
+        return foes.reduce((a, b) => (b.hp / b.max / peso(b) < a.hp / a.max / peso(a) ? b : a));
       case 'lejos':
-        return this.rng.weighted(foes.map((f) => [f, f.ranged ? 2 : 1] as const));
+        return this.rng.weighted(foes.map((f) => [f, (f.ranged ? 2 : 1) * peso(f)] as const));
       case 'azar':
-        return this.rng.pick(foes);
+        return foes.some((f) => peso(f) !== 1)
+          ? this.rng.weighted(foes.map((f) => [f, peso(f)] as const))
+          : this.rng.pick(foes);
       default:
-        return this.rng.weighted(foes.map((f) => [f, f.ranged ? 1 : 2] as const));
+        return this.rng.weighted(foes.map((f) => [f, (f.ranged ? 1 : 2) * peso(f)] as const));
     }
   }
 }

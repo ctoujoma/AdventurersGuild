@@ -5,6 +5,7 @@
  * botín), se llevaron algo o saqueo; solo se llevan lo que sacan de la cámara los que llegan a
  * ella. Todo se aplica sobre el estado ya copiado al terminar el día.
  */
+import { chapas, duelos, trasPelea } from './gestas';
 import { bandKey, defeated } from './bestiary';
 import { healthOf, hpOf, setHp, woundChip } from './health';
 import { DOG_TIPOFF } from '../data/custom';
@@ -49,7 +50,7 @@ import {
 } from './assault';
 import { THREAT_RAIDS, threatOf } from './events';
 import { emptyStats } from './feats';
-import type { DawnEvent, GameState, Report } from './model';
+import type { DawnEvent, Gana, GameState, Report } from './model';
 import { levelUp } from './resolve';
 import { descubreGafe } from './ficha';
 import { applyFight, duelo } from './applyFight';
@@ -291,6 +292,26 @@ function resolveRaid(s: GameState, rng: Rng, events: DawnEvent[]): Report {
       else continue;
       if (healthOf(h) !== 'sano') chips.push({ t: woundChip(h), k: 'bad' });
     }
+  // Los rasgos que se ganan (Beta).
+  const gana: Gana[] = [];
+  if (graded) {
+    const vivos = ds.filter((h) => h.status !== 'muerto');
+    gana.push(
+      ...trasPelea(
+        s,
+        vivos,
+        ds.length,
+        { won, downed: ds.filter((h) => fallen.has(h.id)).map((h) => h.id), mata: fight.mata },
+        new Rng(`gesta-${s.day}`),
+      ),
+      ...duelos(
+        s,
+        vivos,
+        ds.filter((h) => h.status === 'muerto'),
+      ),
+    );
+    chips.push(...chapas(s, gana));
+  }
   for (const w of s.workers) if (fallen.has(w.id)) chip('chip_golpes', { nombre: w.name }, 'bad');
   for (const h of ds) h.history.push(msg('asaltos.historial', { dia: s.day, banda: raid.band }));
 
@@ -323,6 +344,7 @@ function resolveRaid(s: GameState, rng: Rng, events: DawnEvent[]): Report {
     outcome: won ? 'Éxito' : sacked ? 'Desastre' : 'Fracaso',
     body,
     chips,
+    ...(gana.length ? { gana } : {}),
     read: false,
     raid: graded ? { won, grade } : { won },
   };

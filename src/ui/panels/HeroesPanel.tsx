@@ -16,6 +16,7 @@ import { gearHintText, upgradesFor } from '../gearHint';
 import { apagado, Why } from '../Why';
 import { Icon } from '../icons';
 import { RejectAsk } from '../RejectAsk';
+import { GestaEspera } from '../EligeGesta';
 import { Portrait } from '../Portrait';
 import { LifeBar } from '../LifeBar';
 import { Tabs } from '../Tabs';
@@ -143,6 +144,7 @@ export function HeroesPanel({
               alive={false}
             />
             {!candidate && <SinArma hero={h} />}
+            {!candidate && <GestaEspera hero={h} />}
             {!candidate &&
               (h.status === 'ok' || h.status === 'herido' || h.status === 'mision') && (
                 <LifeBar hero={h} bare />

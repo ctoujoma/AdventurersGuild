@@ -9,6 +9,7 @@ trampa: "Una trampa les mordió antes de la pelea; llegaron con sangre en las bo
 alarma: "Tocaron una alarma sin querer y acudieron más de los que esperaban."
 picaro: "{heroe} volvió con los bolsillos más llenos de lo que cuenta el contrato."
 chip_codicioso: "{heroe} se queda {n}"
+chip_codicioso_pelea: "{heroe} les saca {n} a los que tumba"
 chip_mapa: "En el mapa: {lugares}"
 chip_monedas: "+{n} monedas"
 chip_sin_cobrar: "Sin cobrar"

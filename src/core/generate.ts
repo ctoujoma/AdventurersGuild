@@ -8,7 +8,8 @@ import { msg } from '../textos';
 import { FIRST_NAMES, QUOTES, SURNAMES } from '../data/names';
 import { BOARD_TIERS, FREE_PAY, PELEA_MEDIDA, REWARD_PER_POINT } from './balance';
 import type { Danger, Facilities, Hero, Item, Quest, QuestType, Sex } from './model';
-import { engineNuevo } from './motor/beta';
+import { ARMAS_DE } from './armas';
+import { engineNuevo, isBeta } from './motor/beta';
 import { poderFicha } from './poder';
 import { equip } from './resolve';
 import { skill } from './party';
@@ -39,15 +40,63 @@ const BORN_TRAITS: readonly TraitId[] = [
   'arrogante',
   'supersticioso',
 ];
-const CLASHES: readonly [TraitId, TraitId][] = [['valiente', 'cobarde']];
+/** Con Beta, además (`docs/rasgos.md`): 36 en total, 9 buenos, 9 malos y 18 mixtos. */
+const BORN_BETA: readonly TraitId[] = [
+  ...BORN_TRAITS,
+  'paciente',
+  'protector',
+  'rencoroso',
+  'herrero',
+  'testarudo',
+  'corpulento',
+  'piadoso',
+  'calculador',
+  'remolon',
+  'manazas',
+  'asmatico',
+  'enfermizo',
+  'aletargado',
+  'quejica',
+  'impulsivo',
+  'solitario',
+  'fanfarron',
+  'sanguinario',
+  'menudo',
+  'zurdo',
+  'duro_oido',
+  'vista_cansada',
+  'perfeccionista',
+  'temerario',
+  'compasivo',
+  // (El pirómano espera a que haya enemigos y armas de fuego: `docs/rasgos.md`, pendientes.)
+  'envidioso',
+];
+/** Los que se contradicen: no nacen juntos. */
+const CLASHES: readonly [TraitId, TraitId][] = [
+  ['valiente', 'cobarde'],
+  ['temerario', 'cobarde'],
+  ['fanfarron', 'cobarde'],
+  ['protector', 'cobarde'],
+  ['corpulento', 'menudo'],
+  ['paciente', 'impulsivo'],
+  ['paciente', 'aletargado'],
+  ['protector', 'arrogante'],
+  ['protector', 'envidioso'],
+  ['compasivo', 'sanguinario'],
+  ['leal', 'solitario'],
+];
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
-function pickTraits(rng: Rng): Trait[] {
-  const a = rng.pick(BORN_TRAITS);
-  let b = rng.pick(BORN_TRAITS);
+/** Dos rasgos: uno a la vista y otro oculto. «Hijo de herrero» (maza), solo quien la lleva. */
+function pickTraits(rng: Rng, cls: ClassId): Trait[] {
+  const born = isBeta()
+    ? BORN_BETA.filter((id) => id !== 'herrero' || ARMAS_DE[cls].includes('maza'))
+    : BORN_TRAITS;
+  const a = rng.pick(born);
+  let b = rng.pick(born);
   while (b === a || CLASHES.some(([x, y]) => (x === a && y === b) || (x === b && y === a)))
-    b = rng.pick(BORN_TRAITS);
+    b = rng.pick(born);
   return [{ id: a }, { id: b, hidden: true }];
 }
 
@@ -86,7 +135,7 @@ export function generateHero(rng: Rng, id: string, opts: HeroOptions): Hero {
     lvl,
     xp: 0,
     attrs,
-    traits: pickTraits(rng),
+    traits: pickTraits(rng, cls),
     morale: rng.int(60, 75),
     salary: 6 + lvl * 4 + Math.max(0, quality - 15),
     fee: 15 + lvl * 15 + Math.max(0, quality - 14) * 3,

@@ -78,6 +78,17 @@ export type FxR3 =
       seed: number;
       texto?: string;
     }
+  /** Salta un rasgo: un aro fino de su color y chispas que suben (`moneda`: una que gira). */
+  | {
+      k: 'rasgo';
+      x: number;
+      y: number;
+      floor: number;
+      hex: string;
+      a: number;
+      seed: number;
+      moneda?: boolean;
+    }
   /**
    * Un estado en el cuerpo de `spr` (`t`: segundos desde que empezó, en bucle). `cifra`: lo que
    * quita cada gota del sangrado (sale pequeña, encima).
@@ -147,6 +158,7 @@ const KINDS = new Set([
   'icono',
   'golpe',
   'parado',
+  'rasgo',
   'estado',
   'arco',
   'estela',
@@ -212,6 +224,7 @@ export function drawR3Glow(b: PixelBuffer, fx: readonly FxR3[], l: Luz): void {
     if (f.k === 'icono') icono(b, f);
     else if (f.k === 'golpe') golpe(b, f);
     else if (f.k === 'parado') parado(b, f);
+    else if (f.k === 'rasgo') rasgo(b, f);
     else if (f.k === 'estado' && f.estado !== 'clavado') estado(b, f, l);
     else if (f.k === 'estela') estela(b, f);
     // El cepo cerrado, por encima: muerde la pata.
@@ -376,6 +389,41 @@ function parado(b: PixelBuffer, f: Extract<FxR3, { k: 'parado' }>): void {
   // El texto, encima, que sube un poco y se va.
   if (f.texto && a > 0.05 && a < 0.75)
     palabra(b, f.texto, x, y - 22 - Math.round(a * 6), TONO_R3[f.color].claro, '#181425');
+}
+
+/** Salta un rasgo: el aro se abre a sus pies y sube, con chispas; al codicioso, además, la moneda. */
+function rasgo(b: PixelBuffer, f: Extract<FxR3, { k: 'rasgo' }>): void {
+  const { x, a } = f;
+  if (a < 0 || a >= 1) return;
+  const c = col(f.hex);
+  const u = clamp01(a / 0.45);
+  if (u < 1) {
+    const y = f.floor - 2 - u * 18;
+    const r = 7 + u * 3;
+    aro(b, x, y, r, r * 0.35, (i) => (bayer(i, 1) < u * u ? null : i % 3 ? c : WHITE), 26);
+  }
+  for (let i = 0; i < 8; i++) {
+    const h1 = hash(f.seed * 13 + i * 7);
+    const h2 = hash(f.seed * 5 + i * 3);
+    const t = a * 1.5 - h2 * 0.4;
+    if (t < 0 || t > 1 || bayer(i, 3) < t - 0.5) continue;
+    const px = x + (h1 - 0.5) * 20;
+    const py = f.floor - 4 - t * (16 + h2 * 10);
+    dot(b, px, py, i % 3 ? c : WHITE);
+    if (i % 2) dot(b, px, py + 1, c);
+  }
+  if (f.moneda && a < 0.8) {
+    // La moneda: salta, gira (ancha, estrecha, canto) y cae en su mano.
+    const t = a / 0.8;
+    const cy = f.y - 14 - Math.round(56 * t * (1 - t));
+    const w = [2, 1, 0, 1][Math.floor(a * 26) % 4]!;
+    const osc = col('#c28a1e');
+    for (let dy = -2; dy <= 2; dy++)
+      for (let dx = -w; dx <= w; dx++) {
+        if (Math.abs(dy) === 2 && Math.abs(dx) === 2) continue;
+        dot(b, x + dx, cy + dy, dx === -w && dy < 1 ? WHITE : dx === w || dy === 2 ? osc : c);
+      }
+  }
 }
 
 /** Una burbuja hueca (`r` 1 o 2) con su brillo. */
