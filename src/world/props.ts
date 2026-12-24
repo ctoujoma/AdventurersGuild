@@ -1095,25 +1095,22 @@ export function signLines(name: string): string[] {
 }
 
 /**
- * Letrero con el nombre de la taberna en letras doradas, colgado con dos cadenas de un brazo de
- * hierro que sale de la pared (a la derecha).
+ * Letrero de pie con el nombre de la taberna en letras doradas, en dos partes para que la tabla se
+ * balancee: el marco (dos postes y el travesaño) y lo que cuelga de él (`hang` píxeles por debajo
+ * de arriba): las cadenas y la tabla.
  */
-export function nameBoard(name: string): PixelBuffer {
+export function nameSign(name: string): { frame: PixelBuffer; board: PixelBuffer; hang: number } {
   const lines = signLines(name);
-  const w = Math.max(44, Math.max(...lines.map(tinyTextWidth)) + 12);
+  const w = Math.max(40, Math.max(...lines.map(tinyTextWidth)) + 10);
   // Cada línea, 5 de letra y 3 de aire (ahí va la virgulilla de la eñe).
   const h = lines.length * 8 + 5;
-  const top = 5;
-  return piece(w, top + h, (b) => {
-    b.hline(0, 1, w, P.slate);
-    b.hline(0, 2, w, P.black);
-    b.rect(w - 2, 0, 2, 4, P.slate);
-    b.set(0, 1, P.fog);
-    for (const x of [6, w - 7]) for (let y = 3; y < top; y++) b.set(x, y, y % 2 ? P.fog : P.slate);
-    b.rect(0, top, w, h, W[2]!);
+  const top = 3;
+  const hang = 5;
+  const board = piece(w, top + h, (b) => {
+    for (const x of [5, w - 6]) for (let y = 0; y < top; y++) b.set(x, y, y % 2 ? P.slate : P.fog);
+    b.rect(0, top, w, h, W[3]!);
     b.rect(1, top + 1, w - 2, h - 2, W[1]!);
-    b.hline(1, top + 1, w - 2, W[3]!);
-    for (const x of [2, w - 3]) b.set(x, top + Math.floor(h / 2), P.gold);
+    b.hline(0, top, w, W[4]!);
     lines.forEach((line, n) => {
       const mask = tinyMask(line);
       const x0 = Math.floor((w - mask.w) / 2);
@@ -1126,4 +1123,19 @@ export function nameBoard(name: string): PixelBuffer {
       });
     });
   });
+  // Los postes, a los lados de la tabla (sin rozarla), y 8 de aire por debajo de ella.
+  const fw = w + 12;
+  const fh = hang + top + h + 8;
+  const frame = piece(fw, fh, (b) => {
+    for (const x of [1, fw - 4]) {
+      b.rect(x, 0, 3, fh, W[3]!);
+      b.vline(x, 0, fh, W[4]!);
+      b.vline(x + 2, 0, fh, W[2]!);
+      b.hline(x, 0, 3, W[5]!);
+    }
+    b.rect(0, 2, fw, 3, W[3]!);
+    b.hline(0, 2, fw, W[5]!);
+    b.hline(0, 4, fw, W[2]!);
+  });
+  return { frame, board, hang };
 }

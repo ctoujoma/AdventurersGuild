@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { tinyTextWidth } from '../art/digits';
-import { nameBoard, signLines } from './props';
+import { nameSign, signLines } from './props';
 import { tapestrySpots } from './rooms/salon';
 
 describe('el letrero con el nombre', () => {
   it('lleva el nombre: cambia con él', () => {
-    expect(nameBoard('La Oca').data).not.toEqual(nameBoard('El Oso').data);
+    expect(nameSign('La Oca').board.data).not.toEqual(nameSign('El Oso').board.data);
     // La eñe, con su virgulilla.
-    expect(nameBoard('Peña').data).not.toEqual(nameBoard('Pena').data);
+    expect(nameSign('Peña').board.data).not.toEqual(nameSign('Pena').board.data);
   });
 
   it('parte en dos los largos, sin perder palabras, y crece para que quepan', () => {
@@ -16,7 +16,7 @@ describe('el letrero con el nombre', () => {
     expect(lines).toHaveLength(2);
     expect(lines.join(' ')).toBe('Taberna del Ñandú Güero');
     for (const n of ['Taberna del Ñandú Güero', 'W'.repeat(24)])
-      expect(nameBoard(n).w).toBeGreaterThan(Math.max(...signLines(n).map(tinyTextWidth)));
+      expect(nameSign(n).board.w).toBeGreaterThan(Math.max(...signLines(n).map(tinyTextWidth)));
   });
 });
 

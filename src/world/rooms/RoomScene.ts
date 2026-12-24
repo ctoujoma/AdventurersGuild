@@ -456,6 +456,20 @@ export interface Lamp {
  * suelo en el dibujo). En el mundo se divide por `scaleAt` de su profundidad, como el dibujo.
  */
 const LANTERN_UP = 34;
+/** Algo que cuelga y se balancea al tocarlo (ver `hangSign`). */
+interface Hanging {
+  pivots: Group[];
+  shades: { u: Vector3; base: Vector3 }[];
+  rect: Rect;
+  depth: number;
+  angle: number;
+  spin: number;
+  /** El cuervo se posa en él (grazna si se le da). */
+  raven: boolean;
+}
+/** El letrero de pie con el nombre: a qué x del patio y a qué profundidad. */
+const NAME_X = 123;
+const NAME_Z = 30;
 
 const haloOf = (r: number, power: number, fire: boolean) =>
   fire ? 22 : r >= 70 ? Math.round(14 * Math.sqrt(power)) : Math.max(7, Math.round(r / 4));
@@ -618,17 +632,11 @@ export class RoomScene {
   >();
   private perch: Perch | null = null;
   /**
-   * El rótulo que cuelga (ver `hangSign`): sus dos versiones (de siempre y con ambiente), giran
-   * sobre el gancho; dónde se toca (en el plano de corte) y cómo se balancea (ángulo y velocidad).
+   * Lo que cuelga y se balancea (ver `hangSign`): el rótulo y el letrero con el nombre. Sus dos
+   * versiones (de siempre y con ambiente) giran sobre el gancho; dónde se toca (en el plano de
+   * corte) y cómo se balancea (ángulo y velocidad).
    */
-  private sign: {
-    pivots: Group[];
-    shades: { u: Vector3; base: Vector3 }[];
-    rect: Rect;
-    depth: number;
-    angle: number;
-    spin: number;
-  } | null = null;
+  private signs: Hanging[] = [];
   /** Persona señalada con el ratón y la que se ha buscado desde su ficha (un rato). */
   private hoverHero: string | null = null;
   private marker: { id: string; until: number } | null = null;
@@ -2855,7 +2863,7 @@ export class RoomScene {
     this.walls.clear();
     this.pins = [];
     this.perch = null;
-    this.sign = null;
+    this.signs = [];
     this.shafts = [];
     this.pinnedAt = '';
     this.towerRect = null;
@@ -4017,13 +4025,13 @@ export class RoomScene {
       perch(lantern, dx - 8, 4, 46, 0, 1);
       if (sign === 'tablero') {
         const img = Prop.crestBoard(field, dark, symbol);
-        this.hangSign(classic, mood, soft, img, dx - 22, 6, 54, img.w / 2);
+        this.hangSign(classic, mood, soft, img, dx - 22, 6, 54, img.w / 2, true);
         perch(img, dx - 22, 6, 54, 5, 1);
       } else if (sign === 'hierro') {
         // El brazo, fijo; la tabla con sus cadenas, colgando (se balancea al tocarla).
         const { arm, board, hook } = Prop.ironSignParts(field, dark, symbol);
         put(arm, dx - 17, 2, 50);
-        this.hangSign(classic, mood, soft, board, dx - 17, 2, 50, hook);
+        this.hangSign(classic, mood, soft, board, dx - 17, 2, 50, hook, true);
         // En el brazo de hierro, hacia la punta.
         perch(arm, dx - 17, 2, 50, -8, 3);
       }
@@ -4044,23 +4052,27 @@ export class RoomScene {
           });
       // La fachada: lo que se ve desde el camino.
       const facade = model.facade ?? [];
-      if (facade.includes('letrero') && model.name) {
-        // Encima del rótulo (el de hierro es más alto), pegado a la pared; el cuervo, en su brazo.
-        const img = Prop.nameBoard(model.name);
-        const up = sign === 'hierro' ? 84 : 75;
-        const x = dx - 3 - img.w / 2 / scaleAt(3);
-        put(img, x, 3, up);
-        perch(img, x, 3, up, 0, 2);
+      const named = facade.includes('letrero') && !!model.name;
+      if (named) {
+        // De pie en el patio, delante de la entrada; la tabla cuelga del travesaño.
+        const { frame, board, hang } = Prop.nameSign(model.name!);
+        const nx = px + NAME_X;
+        const k = scaleAt(NAME_Z);
+        put(frame, nx, NAME_Z);
+        const up = (frame.h - hang - board.h) / k;
+        this.hangSign(classic, mood, soft, board, nx, NAME_Z - 1, up, board.w / 2);
       }
       if (facade.includes('flores')) {
-        put(Prop.flowerPot('flores1'), dx - 36, 5);
-        put(Prop.flowerPot('flores2'), dx - 50, 9);
+        // (Con el letrero, más cerca de la puerta.)
+        const fx = named ? dx - 25 : dx - 36;
+        put(Prop.flowerPot('flores1'), fx, 5);
+        put(Prop.flowerPot('flores2'), fx - 14, 9);
       }
       if (facade.includes('banderines'))
         put(Prop.bunting(120, model.crest.field, P.lemon), dx - 70, 30, 62);
       if (facade.includes('faroles'))
-        // (Entre el pozo y las macetas, sin tapar ninguno.)
-        for (const lx of [px + 88, px + 140]) {
+        // (Entre el pozo y las macetas, sin tapar ninguno; con el letrero, uno a cada lado.)
+        for (const lx of named ? [px + 90, px + 156] : [px + 88, px + 140]) {
           put(Prop.lampPost(), lx, 24);
           this.lamps.push({
             pos: at(lx, GROUND - LANTERN_UP / scaleAt(24), 24),
@@ -4704,12 +4716,12 @@ export class RoomScene {
       s.u.value = Math.round(g * (0.4 + 2.4 * W) * s.k);
     }
     this.particles.wind = W;
-    // El rótulo: con rachas, se balancea solo (empujones al ritmo del viento en su sitio).
-    const sg = this.sign;
-    if (sg && W > 0.3) {
-      const push = Math.max(0, this.gust(this.layout?.left ?? 0, t) - 0.6);
-      sg.spin += push * (W - 0.3) * 1.6 * dt;
-    }
+    // El rótulo y el letrero: con rachas, se balancean solos (empujones al ritmo del viento ahí).
+    if (W > 0.3)
+      for (const s of this.signs) {
+        const push = Math.max(0, this.gust(s.rect.x + s.rect.w, t) - 0.6);
+        s.spin += push * (W - 0.3) * 1.6 * dt;
+      }
     // Hojas sueltas que cruzan el patio (no por dentro de las salas: ahí se acaban).
     const L = this.layout;
     if (!L) return;
@@ -4804,6 +4816,7 @@ export class RoomScene {
     depth: number,
     up: number,
     hook: number,
+    raven = false,
   ): void {
     const k = scaleAt(depth);
     const base = GROUND - up;
@@ -4833,27 +4846,29 @@ export class RoomScene {
         const u = ((o as Mesh).material as ShaderMaterial | undefined)?.uniforms?.uAmbient;
         if (u) shades.push({ u: u.value as Vector3, base: (u.value as Vector3).clone() });
       });
-    this.sign = {
+    this.signs.push({
       pivots,
       shades,
       rect: { x: left, y: top, w: img.w / k, h: img.h / k },
       depth,
       angle: 0,
       spin: 0,
-    };
+      raven,
+    });
   }
 
-  /** Si un punto de la pantalla cae en el rótulo que cuelga (con algo de margen, para el dedo). */
-  private signAt(cssX: number, cssY: number): boolean {
-    const s = this.sign;
-    if (!s || this.targets || this.raid) return false;
+  /** El rótulo o letrero que cuelga en un punto de la pantalla (con algo de margen, para el dedo). */
+  private signAt(cssX: number, cssY: number): Hanging | undefined {
+    if (this.targets || this.raid) return undefined;
     const { camera } = this;
     const v: View = { px: camera.px, py: camera.py, vw: camera.vw, vh: camera.vh };
-    const p0 = project(v, s.rect.x - 2, s.rect.y, s.depth);
-    const p1 = project(v, s.rect.x + s.rect.w + 2, s.rect.y + s.rect.h + 3, s.depth);
     const x = cssX / camera.zoom;
     const y = cssY / camera.zoom;
-    return x >= p0.x && x < p1.x && y >= p0.y && y < p1.y;
+    return this.signs.find((s) => {
+      const p0 = project(v, s.rect.x - 2, s.rect.y, s.depth);
+      const p1 = project(v, s.rect.x + s.rect.w + 2, s.rect.y + s.rect.h + 3, s.depth);
+      return x >= p0.x && x < p1.x && y >= p0.y && y < p1.y;
+    });
   }
 
   /**
@@ -4861,18 +4876,15 @@ export class RoomScene {
    * como una tabla colgada de su gancho (más si ya iba hacia atrás), con un tintineo de cadenas;
    * si el cuervo estaba encima, grazna.
    */
-  private knockSign(): void {
-    const s = this.sign;
-    if (!s) return;
+  private knockSign(s: Hanging): void {
     s.spin = Math.min(SIGN_SPIN_MAX, Math.max(s.spin, 0) + SIGN_KNOCK);
     this.cb.onSound?.('chain', 0.7);
-    this.pets.touch('cuervo');
+    if (s.raven) this.pets.touch('cuervo');
   }
 
   /** El rótulo, como un péndulo con roce: unas oscilaciones que se apagan en unos 3 s. */
-  private swingSign(dt: number): void {
-    const s = this.sign;
-    if (!s || (!s.angle && !s.spin)) return;
+  private swingSign(s: Hanging, dt: number): void {
+    if (!s.angle && !s.spin) return;
     const was = s.spin;
     // Paso a paso (a pocos fotogramas por segundo, el péndulo se desbocaría).
     const n = Math.max(1, Math.ceil(dt / (1 / 120)));
@@ -5479,7 +5491,7 @@ export class RoomScene {
     this.edgePan(dt);
     this.stepWind(dt);
     this.stepStorm(dt);
-    this.swingSign(dt);
+    for (const s of this.signs) this.swingSign(s, dt);
     if (this.marker && this.t > this.marker.until) this.marker = null;
     this.stepBye();
     this.stepFollow();
@@ -6639,8 +6651,9 @@ export class RoomScene {
       });
       return;
     }
-    if (this.signAt(cssX, cssY)) {
-      this.knockSign();
+    const sign = this.signAt(cssX, cssY);
+    if (sign) {
+      this.knockSign(sign);
       return;
     }
     const prop = this.propAt(cssX, cssY);
