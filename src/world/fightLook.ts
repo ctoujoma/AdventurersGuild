@@ -9,13 +9,16 @@ import type { FightEvent } from '../core/fight';
 import { t } from '../textos';
 
 /** Daño a los de fuera, crítico, daño a los nuestros y cura. */
-export type NumberKind = 'hit' | 'crit' | 'hurt' | 'heal';
+export type NumberKind = 'hit' | 'crit' | 'hurt' | 'heal' | 'favor' | 'contra';
 
 export const NUMBER_COLOR: Record<NumberKind, string> = {
   hit: P.white,
   crit: P.lemon,
   hurt: P.red,
   heal: P.lime,
+  // El triángulo de las armas (Beta): a favor, en verde; en contra, en gris (con su flecha).
+  favor: P.lime,
+  contra: P.fog,
 };
 
 /** El sonido de un crítico que entra (además del golpe). */
@@ -32,8 +35,16 @@ export function numberOf(
   if (e.kind === 'hit')
     return {
       id: e.to,
-      text: String(Math.max(0, Math.round(e.amount))),
-      kind: e.crit ? 'crit' : isHero(e.to) ? 'hurt' : 'hit',
+      text: `${Math.max(0, Math.round(e.amount))}${e.vent ? (e.vent > 0 ? '▲' : '▼') : ''}`,
+      kind: e.crit
+        ? 'crit'
+        : e.vent === -1
+          ? 'contra'
+          : isHero(e.to)
+            ? 'hurt'
+            : e.vent
+              ? 'favor'
+              : 'hit',
     };
   if (e.kind === 'heal') return { id: e.to, text: String(Math.round(e.dealt)), kind: 'heal' };
   return null;

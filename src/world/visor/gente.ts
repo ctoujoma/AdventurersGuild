@@ -22,6 +22,7 @@ import { PixelBuffer, alpha, rgba } from '../../art/pixel';
 import { cart, loot } from '../../art/tripProps';
 import { Rng } from '../../core/rng';
 import { WEAPONS, type WeaponId } from '../weapons';
+import { manoDe } from '../armaMano';
 import type { Ctx } from './ctx';
 import { pack, tintColor, unpack } from './luz';
 import { isBeta } from '../../core/motor/beta';
@@ -75,7 +76,7 @@ export interface Hero {
 const heroCache = new Map<string, Hero>();
 export function heroOf(c: Crew, dress?: Dress): Hero {
   const hurt = c.fate === 'herido';
-  const key = `${c.id}:${c.seed}:${c.cls}:${hurt}:${c.gear?.icon ?? ''}:${dress?.dye ?? ''}:${dress?.garment ?? ''}`;
+  const key = `${c.id}:${c.seed}:${c.cls}:${c.arma ?? ''}:${hurt}:${c.gear?.icon ?? ''}:${dress?.dye ?? ''}:${dress?.garment ?? ''}`;
   let h = heroCache.get(key);
   if (!h) {
     const base = generateLook(c.seed, c.cls, c.sex);
@@ -92,13 +93,6 @@ export function heroOf(c: Crew, dress?: Dress): Hero {
   return h;
 }
 
-export const MAIN: Record<string, WeaponId> = {
-  guerrero: 'espada',
-  picaro: 'daga',
-  mago: 'baston',
-  clerigo: 'maza',
-  explorador: 'arco',
-};
 /** Ángulo del arma en cada pose (grados, desde arriba y en el sentido del reloj). */
 export const SWING: Record<FightPose, number> = {
   ready: 25,
@@ -159,6 +153,14 @@ interface Pop {
   /** Una palabra («¡Falla!») en vez de cifras. */
   word?: boolean;
 }
+
+/** Un golpe normal con ventaja (verde, con ▲) o en contra (gris, con ▼): el triángulo de las armas. */
+const VENT_HEX = { [1]: '#63c74d', [-1]: '#a9b4c8' } as const;
+const conVentaja = (hit: { amount: number; vent?: 1 | -1 }): Pick<Pop, 'text' | 'word'> =>
+  hit.vent
+    ? { text: `${hit.amount}${hit.vent > 0 ? '▲' : '▼'}`, word: true }
+    : { text: String(hit.amount) };
+const esMagia = (w: WeaponId | null) => w === 'baston' || w === 'varita';
 
 /** La palabra de un golpe que no entra (como en la arena: gris si falla, azul si se esquiva). */
 const missPop = (miss: 'falla' | 'esquiva', x: number, y: number, q: number): Pop => ({
@@ -414,7 +416,8 @@ export class Gente {
     const { b, e, l, lk } = c;
     const img = fightSprites(h.look, h.marks, true)[pose];
     put(b, tinted(img, l, lk), x, e.feet, 9, FEET_Y, dir < 0);
-    const wid = MAIN[h.crew.cls] ?? 'espada';
+    const wid = manoDe(h.crew);
+    if (!wid) return;
     const wp = WEAPONS[wid];
     const hd = HAND[pose];
     putRot(
@@ -536,14 +539,19 @@ export class Gente {
       fil && foes.length
         ? fil.centro + dir * 2 - -delante(fil.xs.map((x, j) => -(x - dir * bulto(foes[j]!).cara)))
         : 0;
-    const heroMv = crew.map((_, i) =>
+    const heroMv = crew.map((h, i) =>
       fil
-        ? sitioDe(sc.heroes[i], cuando(sc.heroes[i]), heroBase(i), (j, frente) =>
-            frente
-              ? heroBase(i) + frenteH
-              : foes[j]
-                ? foeBase(j) - dir * (bulto(foes[j]!).cara + HH + 1)
-                : heroBase(i),
+        ? sitioDe(
+            sc.heroes[i],
+            cuando(sc.heroes[i]),
+            heroBase(i),
+            (j, frente) =>
+              frente
+                ? heroBase(i) + frenteH
+                : foes[j]
+                  ? foeBase(j) - dir * (bulto(foes[j]!).cara + HH + 1)
+                  : heroBase(i),
+            vuelveAndando(h.crew),
           )
         : { x: heroBase(i), d: 0, alto: 0 },
     );
@@ -833,7 +841,7 @@ export class Gente {
           y: feet - f.chest,
           a: (hp - 0.32) / 0.16,
           big: f.big || hitNow!.x.crit,
-          magia: !!by && MAIN[by.crew.cls] === 'baston',
+          magia: !!by && esMagia(manoDe(by.crew)),
         });
         this.fx.push({
           k: 'bits',
@@ -917,11 +925,11 @@ export class Gente {
             );
           if (!hit.amount) return;
           this.pops.push({
-            text: String(hit.amount),
+            ...conVentaja(hit),
             x: foeXs[j]!,
             y: feet - f.poses.idle.h - 3 - k * 7,
             u: (q - 0.32) / 0.68,
-            color: hit.crit ? '#fee761' : '#ffffff',
+            color: hit.crit ? '#fee761' : hit.vent ? VENT_HEX[hit.vent] : '#ffffff',
           });
         });
     }
@@ -984,7 +992,8 @@ export class Gente {
       // De viaje (T4.4): salta adelante a la ida y atrás a la vuelta, de cara a los enemigos; el
       // golpe, con su gesto.
       const anda = !G && (mvH.fase === 'ida' ? !act : mvH.fase === 'vuelta' && (!act || p >= 0.58));
-      const izq = dir < 0;
+      const aPie = anda && mvH.fase === 'vuelta' && vuelveAndando(h.crew);
+      const izq = aPie ? dir > 0 : dir < 0;
       const x =
         (mvH.fase
           ? x0 - (struck ? dir * 2 : 0)
@@ -994,9 +1003,11 @@ export class Gente {
       const poses = fightSprites(h.look, h.marks);
       const himg = tinted(
         anda
-          ? mvH.fase === 'ida'
-            ? heroSprites(h.look, h.marks).walk[ZANCADA]!
-            : poses.ready
+          ? aPie
+            ? heroSprites(h.look, h.marks).walk[Math.floor(mvH.d / 3) % 8]!
+            : mvH.fase === 'ida'
+              ? heroSprites(h.look, h.marks).walk[ZANCADA]!
+              : poses.ready
           : poses[pose],
         l,
         lk,
@@ -1005,7 +1016,7 @@ export class Gente {
       cajas.heroes[i] = { x: x0, feet: hf, top: hf - FEET_Y + 4, half: 6 };
       put(b, himg, x, hf, 9, FEET_Y, izq, struck && hitNow!.p < 0.44 && flash ? white : undefined);
       this.sprs.push({ img: himg, x, feet: hf, fx: 9, fy: FEET_Y, left: izq });
-      const wid = MAIN[h.crew.cls] ?? 'espada';
+      const wid = manoDe(h.crew);
       // Lo que lleva su golpe hasta el enemigo: la flecha y el orbe vuelan; el resto, un tajo.
       // La cura: una luz que va al herido.
       if (act && heal) {
@@ -1025,9 +1036,9 @@ export class Gente {
           const fxX = foeXs[tj]!;
           const near = fxX - dir * Math.round(tf.span / 2);
           const y = hf - Math.min(14, tf.chest + 2);
-          if (wid === 'baston')
+          if (esMagia(wid))
             this.fx.push({ k: 'charge', x: x - dir * 7, y: hf - 15, a: (p - 0.04) / 0.2 });
-          if (wid === 'arco' || wid === 'baston')
+          if (wid === 'arco' || esMagia(wid))
             this.fx.push({
               k: 'bolt',
               what: wid === 'arco' ? 'flecha' : 'orbe',
@@ -1043,21 +1054,20 @@ export class Gente {
               y: hf - tf.chest,
               dir,
               a: (p - 0.27) / 0.13,
-              big: wid === 'maza' || act.a.kind === 'habilidad',
+              big: wid === 'maza' || wid === 'hacha' || act.a.kind === 'habilidad',
             });
         }
       }
-      const wp = WEAPONS[wid];
       const hd = HAND[pose];
       // (Andando, sin el arma en la mano: como por el camino.)
-      if (!anda && !ga?.sinArma)
+      if (wid && !anda && !ga?.sinArma)
         putRot(
           b,
-          wp.img,
+          WEAPONS[wid].img,
           x + dir * (hd.x - 9),
           hf - FEET_Y + hd.y,
-          wp.px,
-          wp.py,
+          WEAPONS[wid].px,
+          WEAPONS[wid].py,
           ga?.giro ?? (wid === 'arco' ? 0 : SWING[pose]),
           dir < 0,
           (col) => tintColor(col, l),
@@ -1092,11 +1102,11 @@ export class Gente {
         if (hit.miss) return this.pops.push(missPop(hit.miss, x0, hf - 30 - k * 7, q));
         if (!hit.amount) return;
         this.pops.push({
-          text: hit.heal ? `+${hit.amount}` : String(hit.amount),
+          ...(hit.heal ? { text: `+${hit.amount}` } : conVentaja(hit)),
           x: x0,
           y: hf - 30 - k * 7,
           u: (q - 0.32) / 0.68,
-          color: hit.heal ? '#63c74d' : '#f6757a',
+          color: hit.heal ? '#63c74d' : hit.vent === -1 ? VENT_HEX[-1] : '#f6757a',
         });
       });
       // Para un especial (4c): el «¡Parado!» del color de lo parado, entre él y el enemigo.
@@ -1467,12 +1477,16 @@ const ZANCADA = 2;
 /** Lo alto (px) del salto de quien recorre `d` px: bajo, pero legible a ×2 en el móvil. */
 const saltoAlto = (d: number): number => Math.max(4, Math.min(7, Math.round(d / 5)));
 
+/** El clérigo con maza sale de la segunda línea saltando y vuelve a paso, de espaldas a ellos. */
+const vuelveAndando = (c: Crew) => c.cls === 'clerigo' && c.arma === 'maza';
+
 /** Dónde está de viaje (si lo está) quien tiene su sitio en `x` (ya con lo que haya avanzado). */
 function sitioDe(
   tr: Track | undefined,
   ct: number,
   x: number,
   dest: (to: number, frente: boolean) => number,
+  andando = false,
 ): { x: number; fase?: 'ida' | 'golpe' | 'vuelta'; charge?: boolean; d: number; alto: number } {
   const trips = tr?.trips?.filter((v) => v.at <= ct) ?? [];
   const trip = trips.at(-1);
@@ -1506,7 +1520,8 @@ function sitioDe(
   const dx = Math.round((to - x) * k);
   // El cuerpo a cuerpo salta (usuario): un arco bajo a la ida y a la vuelta (de espaldas, sin
   // volverse); la carga corre a la ida y vuelve andando, en el suelo.
-  const vuela = fase !== 'golpe' && !trip.charge;
+  // El clérigo con maza salta a la ida y vuelve andando (Armas).
+  const vuela = fase !== 'golpe' && !trip.charge && !(andando && fase === 'vuelta');
   const alto = vuela ? Math.round(saltoAlto(Math.abs(to - x)) * 4 * k * (1 - k)) : 0;
   return { x: x + dx, fase, ...(trip.charge ? { charge: true } : {}), d: Math.abs(dx), alto };
 }

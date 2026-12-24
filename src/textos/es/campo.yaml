@@ -35,6 +35,7 @@ pelea:
   nivel_n: "Nivel {n}"
   clase: "Clase"
   ataque: "Ataque"
+  arma: "Arma"
   respuesta: "Respuesta"
   de_serie_kit: "El de serie"
   ataque2: "Segundo especial"

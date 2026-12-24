@@ -4,6 +4,8 @@
  * una sola rejilla) y, en la sastrería, Vestir (tinte y prenda de un héroe). Lo que se está
  * haciendo sale en «Sala» y encima de cada pestaña, para ver al momento lo que se encarga.
  */
+import { LeyendaEquipo } from '../PiezaCifras';
+import { isBeta } from '../../core/motor/beta';
 import { useState } from 'preact/hooks';
 import { ItemImage } from '../ItemImage';
 import { DRESS_GOLD, DRESS_HOURS, POTION_GOLD, POTION_HOURS } from '../../core/balance';
@@ -357,7 +359,9 @@ function TemperGrid({
   const sel = work.find((w) => w.it.id === pick);
   return (
     <>
-      <span class="row-sub">{t('paneles.workshopinfo.lo_del_arcon_que')}</span>
+      <span class="row-sub">
+        {t('paneles.workshopinfo.lo_del_arcon_que')} {isBeta() && <LeyendaEquipo />}
+      </span>
       <ItemGrid
         label={t('paneles.workshopinfo.lo_del_arcon_para')}
         entries={work.map(({ it }) => ({ it, key: it.id }))}

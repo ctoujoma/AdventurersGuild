@@ -6,7 +6,8 @@
  * - **Fuerza:** vida y golpe cuerpo a cuerpo (pícaro y explorador, a medias con la Destreza).
  * - **Destreza:** ritmo (segundos entre golpes), esquiva, crítico e iniciativa.
  * - **Mente:** habilidades y curas (y el golpe del mago, que es un conjuro).
- * - **Clase:** su base de vida, golpe, defensa y ritmo; el guerrero arriba, pero no al doble.
+ * - **Clase:** su base de vida, golpe y defensa; el guerrero arriba, pero no al doble.
+ * - **Arma** (`core/armas.ts`): alcance, ritmo, golpe normal, atributo con que se pega y línea.
  * - **Lo demás, por una tabla fija** (`FICHA.tabla`; U3 de `docs/propuesta-unificar.md`): lo que
  *   rasgos, moral, armería y bonos de los complementos suman a una habilidad pasa a la pelea así:
  *   Combate, golpe; Supervivencia, vida; Arcano, Mente; Trampas, crítico.
@@ -30,7 +31,8 @@
 import { gearList, gearPower, slotOf, type Gear } from './gear';
 import type { Facilities, Item } from './model';
 import { engineNuevo } from './motor/beta';
-import { lineaHeroe, type Fila } from './filas';
+import { ARMAS, armaDe, vaCon, type ArmaId, type ConArma, type TipoArma } from './armas';
+import { GOLPE_LENTO, lineaHeroe, type Fila } from './filas';
 import { ARMORY } from './balance';
 import {
   attr,
@@ -75,6 +77,15 @@ export interface Ficha {
   def: number;
   /** Segundos entre golpes. */
   every: number;
+  /** Con qué pega y su tipo (`core/armas.ts`). */
+  arma: ArmaId;
+  tipo?: TipoArma;
+  /** Lo que multiplica su golpe normal: el arma y la clase (los especiales, no). */
+  golpe: number;
+  /** Lo de más entre golpes si va y vuelve (el clérigo con maza). */
+  lento: number;
+  /** Las habilidades que lleva y van con su arma. */
+  conArma: (AbilityId | RespuestaId)[];
   /** Lo que tarda en dar el primer golpe (iniciativa). */
   cool: number;
   /** Probabilidad de esquivar un golpe (aparte de los fallos de todos, `MISS`). */
@@ -152,11 +163,15 @@ export const FICHA = {
   tabla: { Combate: 0.8, Supervivencia: 3, Arcano: 0.05, Trampas: 0.03 } as Record<SkillId, number>,
   /** Defensa de la clase (sin equipo). */
   def: { guerrero: 3, clerigo: 2, picaro: 1, explorador: 1, mago: 1 } as Record<ClassId, number>,
-  /** Ritmo de la clase (s entre golpes, con Destreza 5) y lo que cambia cada punto de Destreza. */
-  every: { guerrero: 1.3, picaro: 1.0, mago: 1.5, clerigo: 1.5, explorador: 1.1 } as Record<
+  /**
+   * Lo que multiplica la clase su golpe normal: con el arma de la tabla (`ARMAS`), cada una pega por
+   * segundo casi lo de antes de las armas.
+   */
+  golpe: { guerrero: 0.95, picaro: 1.3, mago: 0.94, clerigo: 0.86, explorador: 1.26 } as Record<
     ClassId,
     number
   >,
+  /** Lo que cambia el ritmo del arma cada punto de Destreza sobre 5. */
   everyD: 0.02,
   /** Lo más rápido y lo más lento que deja la Destreza (partes del ritmo de la clase). */
   everyMin: 0.75,
@@ -221,29 +236,22 @@ const VIDA_EN_ARMA: readonly SkillId[] = ['Supervivencia'];
 const powerOf = (it: Item) => gearPower(it) - (it.perk ? 1 : 0);
 
 /**
- * Con qué atributos pega cada clase su golpe de siempre (pesos de Fuerza, Destreza y Mente): cuerpo
- * a cuerpo, la Fuerza; armas ligeras y arco (pícaro y explorador), Fuerza y Destreza a medias; el
- * conjuro del mago, la Mente.
- */
-const ATK_ATTR: Record<ClassId, readonly [number, number, number]> = {
-  guerrero: [1, 0, 0],
-  clerigo: [0.5, 0, 0.5],
-  picaro: [0.5, 0.3, 0],
-  explorador: [0.5, 0.3, 0],
-  mago: [0, 0, 1],
-};
-
-/**
  * La ficha de combate de un héroe (v2). `worn`: lo que lleva puesto (por defecto, lo suyo);
  * `ctx`: la armería de la casa.
  */
 export function combatStats(
-  h: Member & { worn?: Gear },
-  worn: Gear | undefined = h.worn,
+  h: Member & { worn?: Gear } & ConArma,
+  puesto: Gear | undefined = h.worn,
   ctx: FichaCtx = {},
 ): Ficha {
   const F = FICHA;
   const c = h.cls;
+  // Con qué pega. Lo que no le toca a su clase no cuenta, ni el escudo sin mano libre.
+  const { arma: con, puesta } = armaDe(h, puesto?.arma);
+  const A = ARMAS[con];
+  const worn: Gear = { ...puesto };
+  if (!puesta) delete worn.arma;
+  if (A.dos && worn.cuerpo?.icon === 'escudo') delete worn.cuerpo;
   const fu = attr(h, 'F', true);
   const de = attr(h, 'D', true);
   const me = attr(h, 'M', true);
@@ -251,7 +259,7 @@ export function combatStats(
   let max = F.hp[c] + F.hpF * fu + F.hpLvl * lvl;
   let atk =
     F.atk[c] +
-    F.atkAttr * (ATK_ATTR[c][0] * fu + ATK_ATTR[c][1] * de + ATK_ATTR[c][2] * me) +
+    F.atkAttr * Math.max(...A.attr.map(([f, d, m]) => f * fu + d * de + m * me)) +
     F.atkLvl * lvl;
   let def = F.def[c];
   let rate = clamp(1 - F.everyD * (de - 5), F.everyMin, F.everyMax);
@@ -326,13 +334,22 @@ export function combatStats(
   const kit = kitDe(c, h.lvl, elegido(h), ctx.arbol);
   if (kit.pasiva === 'esquiva') dodge += PASIVA.esquiva;
   dodge = Math.max(0, dodge);
-  const every = Math.round(F.every[c] * rate * 100) / 100;
+  const every = Math.round(A.every * rate * 100) / 100;
+  const escudo = worn.cuerpo?.icon === 'escudo';
+  const linea = lineaHeroe(h, con);
   const startAt = first ? 0 : Math.max(F.firstMin, F.first - F.firstD * (de - 5));
   return {
     max: Math.round(max),
     atk: Math.round(atk * 10) / 10,
     def,
     every,
+    arma: con,
+    ...(A.tipo ? { tipo: A.tipo } : {}),
+    golpe: Math.round(A.golpe * F.golpe[c] * (linea.lento ? GOLPE_LENTO : 1) * 1000) / 1000,
+    lento: linea.lento ?? 1,
+    conArma: [kit.ataque, kit.ataque2, kit.respuesta].filter(
+      (x): x is AbilityId | RespuestaId => !!x && vaCon(x, con, escudo),
+    ),
     cool: Math.round(every * startAt * 100) / 100,
     dodge: Math.round(dodge * 1000) / 1000,
     crit: Math.round(crit * 1000) / 1000,
@@ -343,17 +360,17 @@ export function combatStats(
     reflejo: reflejoDe(de, first),
     luck,
     miss: jinxed ? F.gafe : 0,
-    ranged: c === 'mago' || c === 'explorador',
+    ranged: !!A.lejos,
     ability: kit.ataque,
     ...(kit.ataque2 ? { ability2: kit.ataque2 } : {}),
     mejoras: kit.mejoras,
-    escudo: worn?.cuerpo?.icon === 'escudo',
+    escudo,
     pasiva: kit.pasiva,
     response: kit.respuesta,
     aguanta: kit.pasiva === 'aguanta' ? PASIVA.aguanta : 0,
-    splash: kit.pasiva === 'area' ? PASIVA.area : 0,
+    splash: kit.pasiva === 'area' && A.tipo === 'magica' ? PASIVA.area : 0,
     care: kit.pasiva === 'cura' ? PASIVA.cura : 1,
-    sure: kit.pasiva === 'lejos',
+    sure: kit.pasiva === 'lejos' && !!A.lejos,
   };
 }
 
@@ -384,7 +401,7 @@ export function descubreGafe<T extends Pick<Member, 'traits'>>(
  * v2, su ficha (`combatStats`).
  */
 export function heroUnit(
-  h: Member & { id: string; name: string; worn?: Gear; fila?: Fila },
+  h: Member & { id: string; name: string; worn?: Gear; fila?: Fila } & ConArma,
   ctx: FichaCtx = {},
   engine = engineNuevo(),
 ): Unit {
@@ -425,8 +442,12 @@ export function heroUnit(
     ...(f.splash ? { splash: f.splash } : {}),
     ...(f.care !== 1 ? { care: f.care } : {}),
     ...(f.sure ? { sure: true } : {}),
-    // Desde T4.4: su línea (su fila guardada o la de serie; el cobarde, detrás).
-    ...lineaHeroe(h),
+    // Su arma: el golpe normal, el triángulo y lo que va con ella.
+    golpe: f.golpe,
+    ...(f.tipo ? { tipo: f.tipo } : {}),
+    ...(f.conArma.length ? { conArma: f.conArma } : {}),
+    // Su línea (la de su arma; el cobarde, detrás).
+    ...lineaHeroe(h, f.arma),
   };
 }
 

@@ -10,6 +10,8 @@ error:
   arrogante: "{heroe} won't go with lower-level heroes."
   objeto: "That item is gone."
   no_se_equipa: "This can't be equipped: it's for selling."
+  arma_clase: "{heroe} can't use that weapon."
+  arma_manos: "{heroe} has no free hand: that weapon takes both."
   fuera: "{heroe} isn't in the guild."
   no_es_obra: "That isn't building work."
   faltan: "You're {n} gold short."

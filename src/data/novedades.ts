@@ -41,6 +41,11 @@ import trastosDiana from '../assets/novedades/trastos-diana.jpg';
 import trastosVela from '../assets/novedades/trastos-vela.jpg';
 import trastosCaldero from '../assets/novedades/trastos-caldero.jpg';
 import trastosGlobo from '../assets/novedades/trastos-globo.jpg';
+import armasMano from '../assets/novedades/armas-mano.jpg';
+import armasTipos from '../assets/novedades/armas-tipos.jpg';
+import armasMejor from '../assets/novedades/armas-mejor.jpg';
+import armasVa from '../assets/novedades/armas-va.jpg';
+import armasLeer from '../assets/novedades/armas-leer.jpg';
 
 export interface NewsSlide {
   card: GuideCard;
@@ -142,6 +147,15 @@ export const NEWS_DECKS: Record<string, NewsDeck> = {
       own(trastosVela, 'vela'),
       own(trastosCaldero, 'caldero'),
       own(trastosGlobo, 'globo'),
+    ],
+  },
+  armas: {
+    slides: [
+      own(armasMano, 'mano'),
+      own(armasTipos, 'tipos'),
+      own(armasMejor, 'mejor'),
+      own(armasVa, 'va'),
+      own(armasLeer, 'leer'),
     ],
   },
 };

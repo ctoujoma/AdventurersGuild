@@ -23,6 +23,8 @@ import { bunkQuilt } from '../props';
 import { HEADROOM } from '../../art/heroes/layers';
 import { TINTS, TINT_IDS, type TintId } from '../../data/custom';
 import { generateLook, messengerLook, strangerLook, type OutfitId } from '../../art/heroes/look';
+import type { ArmaId } from '../../core/armas';
+import { ARMA_MANO } from '../armaMano';
 import { WEAPONS, type WeaponId } from '../weapons';
 import { MESSENGER_ID, STRANGER_ID, type SceneHero, type SceneVisitors } from '../scene';
 import { GROUND } from '../geometry';
@@ -699,6 +701,18 @@ const BLOW: Partial<Record<OutfitId, Blow>> = {
   explorador: 'tiro',
 };
 export const blowOf = (outfit: OutfitId): Blow => BLOW[outfit] ?? 'maza';
+/** El golpe de cada arma (Beta); a puñetazos, una estocada. */
+const BLOW_ARMA: Record<ArmaId, Blow> = {
+  espada: 'tajo',
+  punal: 'estocada',
+  hacha: 'maza',
+  maza: 'maza',
+  arco: 'tiro',
+  baculo: 'conjuro',
+  varita: 'conjuro',
+  punos: 'estocada',
+};
+const golpeDe = (h: SceneHero): Blow => (h.arma ? BLOW_ARMA[h.arma] : blowOf(h.look.outfit));
 
 /** Cómo se entrena en cada sala: golpes al aire, tiro con arco o leer. */
 type Drill = 'armas' | 'tiro' | 'biblioteca';
@@ -992,7 +1006,9 @@ export function atlas(spr: HeroSprites, h: SceneHero): PixelBuffer {
   const pose = fightSprites(h.look, h.marks);
   // Trabajando, charlando o junto al fuego: los pies quietos.
   const still = fightSprites(h.look, h.marks, true);
-  const melee = DRILL_WEAPON[h.look.outfit];
+  // Con Beta, la suya (el arco tiene su sala; en la de armas, y a puñetazos, la de siempre).
+  const suya = h.arma && h.arma !== 'arco' ? ARMA_MANO[h.arma] : null;
+  const melee = suya ?? DRILL_WEAPON[h.look.outfit];
   const swing = h.look.outfit === 'mago' ? [0, -40, 110] : [30, -45, 125];
   (['ready', 'windup', 'strike'] as const).forEach((p, i) => {
     const img = drillCell(pose, p, melee, swing[i]!);
@@ -1190,7 +1206,7 @@ function bedFrame(
 }
 
 /** Lo que decide el dibujo de alguien (si cambia, hay que rehacer su atlas). */
-const skinOf = (h: SceneHero) => JSON.stringify([h.look, h.marks]);
+const skinOf = (h: SceneHero) => JSON.stringify([h.look, h.marks, h.arma]);
 
 /** Punto 3D a partir de una x y una y del mundo 2D (y hacia abajo) y una profundidad. */
 const at = (x: number, y: number, depth: number) => new Vector3(x, GROUND - y, -depth);
@@ -2278,7 +2294,7 @@ export class Crowd {
     if (!a || a.pose === 'down') return;
     a.dir = dir;
     a.swing = 1;
-    a.blow = blow ?? blowOf(a.hero.look.outfit);
+    a.blow = blow ?? golpeDe(a.hero);
   }
 
   /** En guardia, de perfil hacia `dir` con el arma lista, durante `dur` segundos. */
@@ -2314,6 +2330,12 @@ export class Crowd {
   }
 
   /** El traje de alguien (para saber cómo pelea). */
+  /** Cómo pega (por su arma o, sin saberla, por su clase). */
+  blowOf(id: string): Blow | null {
+    const h = this.actors.get(id)?.hero;
+    return h ? golpeDe(h) : null;
+  }
+
   outfit(id: string): OutfitId | null {
     return this.actors.get(id)?.hero.look.outfit ?? null;
   }

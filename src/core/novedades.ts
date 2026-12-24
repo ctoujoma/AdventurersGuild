@@ -42,6 +42,8 @@ export const AVISOS: readonly Aviso[] = [
   { id: 'guardianes', when: expeditionsKnown },
   // Lo que hace algo al tocarlo: la diana, las velas, los calderos, las bolas del mundo.
   { id: 'trastos' },
+  // Las armas: la de cada héroe, los tipos y a quién le va mejor cada pieza (solo con Beta).
+  { id: 'armas', when: () => isBeta() },
 ];
 
 /** Si la partida ya ha ido (o está) de expedición. */

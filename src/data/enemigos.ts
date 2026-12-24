@@ -10,6 +10,7 @@
  *
  * Solo en el motor nuevo (v2, con Beta): las peleas de la v1 se montan como siempre.
  */
+import type { TipoArma } from '../core/armas';
 import { LEADER_SPECIAL } from '../core/balance';
 import type { MoveUse } from '../core/movimientos';
 
@@ -235,6 +236,39 @@ export const FOES = {
 } satisfies Record<string, FoeDef>;
 
 export type FoeId = keyof typeof FOES;
+
+/** El tipo de arma de cada enemigo, para el triángulo (aprobado): por lo que es… */
+const TIPO_KIN: Readonly<Record<Kin, TipoArma>> = {
+  bestia: 'pesada',
+  muerto: 'pesada',
+  alimana: 'ligera',
+  gente: 'pesada',
+  trasgo: 'ligera',
+  gigante: 'pesada',
+  dragon: 'magica',
+};
+/** … y los que no son como los suyos. */
+const TIPO_FOE: Readonly<Partial<Record<FoeId, TipoArma>>> = {
+  bestia: 'ligera',
+  esbirro_lobo: 'ligera',
+  esbirro_lobo_gris: 'ligera',
+  lobos: 'ligera',
+  lobos_grises: 'ligera',
+  lobo_enorme: 'ligera',
+  viejo_colmillo: 'ligera',
+  reina: 'magica',
+  reina_juncal: 'magica',
+  esqueletos: 'magica',
+  esbirro_esqueleto: 'magica',
+  archivero: 'magica',
+  arquero: 'ligera',
+  ganzua: 'ligera',
+};
+/** El tipo de una unidad con ficha (nada: héroes y peleas de la v1). */
+export function tipoDe(id: string | undefined): TipoArma | undefined {
+  const d = foeDef(id);
+  return d && (TIPO_FOE[id as FoeId] ?? TIPO_KIN[d.kin]);
+}
 
 /** La ficha de una unidad (o nada: héroes y peleas de la v1). */
 export const foeDef = (id: string | undefined): FoeDef | undefined =>

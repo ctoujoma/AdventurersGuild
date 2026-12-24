@@ -9,7 +9,7 @@ import { RITMO, STEP, type CombatEvent, type Order } from '../core/combat';
 import { engineFor, type CombatRun } from '../core/motor';
 import { isBeta } from '../core/motor/beta';
 import { alive } from '../core/fight';
-import { phaseMarks } from '../data/enemigos';
+import { phaseMarks, tipoDe } from '../data/enemigos';
 import type { BossFight as Fight, GameState } from '../core/model';
 import { BOSSES, type BossKind } from '../data/bosses';
 import { placeName } from '../data/places';
@@ -155,6 +155,7 @@ function foesOf(c: CombatRun, name: string, minion?: MinionKind): FoeChip[] {
     max: Math.round(u.max),
     down: !alive(u),
     big: u.kind === 'jefe',
+    tipo: tipoDe(u.foe),
     phase: phaseView(u),
   }));
 }

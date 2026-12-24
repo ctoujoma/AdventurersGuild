@@ -301,7 +301,9 @@ describe('el asalto sala a sala', () => {
   it('con guardia en la cámara, los que despiertan acuden allí: no caen más que con guardia en la puerta', () => {
     let door = 0;
     let vault = 0;
-    for (let k = 0; k < 12; k++)
+    // Con 12 partidas, el azar pesaba más que el margen.
+    const n = 60;
+    for (let k = 0; k < n; k++)
       for (const post of [undefined, 'tesoro'] as const) {
         const s = newGame(`camara-${k}`);
         s.day = 20;
@@ -314,7 +316,7 @@ describe('el asalto sala a sala', () => {
         if (post) vault += fell;
         else door += fell;
       }
-    expect(vault).toBeLessThanOrEqual(door + 2);
+    expect(vault).toBeLessThanOrEqual(door + 0.1 * n);
   });
 
   it('el sobredaño de cada héroe que cae queda en el resultado y en el registro (CB5)', () => {

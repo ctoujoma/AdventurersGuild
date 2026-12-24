@@ -602,11 +602,178 @@ Por tramos, un PR cada uno, todo tras Beta:
     en las cartas. Tocar a un bandido sigue mandando a por él a todos los de su sala. Desde su carta
     no se arrastra (en el asalto, la carta no lleva flecha).
 
+## Armas (en curso, 24 dic)
+
+Agente propio (sesión hija del orquestador del combate). Encargo: el arma decide el golpe normal
+(alcance, ritmo y tipo) y la línea; armas nuevas (arco, puñal, maza, bastón, báculo; varita y bastón,
+distintas); se fabrican; «va con» de cada habilidad; piedra-papel-tijera (R3, parte 1, punto 7);
+maestrías. Orden: (1) auditoría y decisiones, (2) motor, (3) interfaz y visor (maqueta antes),
+(4) fabricación y oro, (5) maestrías con la sala del árbol. Un PR cada parte, todo tras Beta.
+
+**Auditoría (24 dic):**
+
+- El arma solo suma golpe (`combatStats`, `core/ficha.ts`: fijo por llevarla y sus bonos según
+  `skillUse`). Ritmo (`FICHA.every`), alcance (`ranged`: maga y explorador), atributo de golpe
+  (`ATK_ATTR`) y línea (`FILA_DE_SERIE`, `core/filas.ts`) van por la clase. El clérigo va detrás pero
+  pega cuerpo a cuerpo (sale con la maza).
+- En la mano, el arma de la clase (`MAIN` en `world/visor/gente.ts`), no la que lleva. `WeaponId`
+  (`world/weapons.ts`) ya tiene espada, daga, bastón, maza, arco, hacha (y garrote, cuchillo,
+  antorcha, escudo); faltan varita y báculo.
+- Objetos de arma: tres dibujos (`ItemIcon`: espada, hacha, varita). Botín (`GEAR`): 4 espadas, 2
+  hachas y 4 varitas («Báculo de ceniza» es varita). Recetas (`data/recipes.ts`): forja espada (de
+  serie), espada larga, hacha, hacha de roble; alquimia varita y varita de cristal.
+- «Va con» del pool (`tools/r3-pool.html`, sin dato en el código): escudo 6, bastón 9, báculo 6,
+  puñal 5, arco 4, maza 1, hacha 1, «espada o hacha» 1, «arma pesada» 1, nada 16. Ninguna con varita.
+- Maestría: `Pieza` `{ k: 'maestria'; arma }` y la ranura, sin nodos ni efecto.
+- Los enemigos no tienen arma (solo `Kin` y `FoeFx`).
+- Golpe normal por segundo (con equipo de su nivel, nv 1 / 5 / 10): guerrero 4,3 / 6,0 / 8,0;
+  pícaro 3,2 / 5,2 / 7,1; maga 3,3 / 4,9 / 6,3; clérigo 4,0 / 5,5 / 6,9; explorador 4,1 / 5,6 / 8,1.
+  Un golpe cada 2,4 / 2,0 / 3,1 / 2,9 / 2,2 s. A nivel 1 todos llevan la espada oxidada (la única
+  común).
+
+**Página de decisiones:** https://claude.ai/artifact/EpZwzjDkNdvexzRWAVbYgJ (fuente:
+`tools/armas.html`). Nueve preguntas: catálogo de ocho armas con ritmo, golpe, tipo y atributo;
+qué decide el arma; quién lleva qué (y sin arma); dos manos y escudo; cómo se consiguen (recetas y
+las varitas de hoy); cuánto mejora el «va con» y la varita; piedra-papel-tijera y cuánto pesa;
+maestrías (qué dan y cómo se ganan); dibujos y orden.
+
+**Ideas del usuario (24 dic), ya en la página:** el arma da variedad **dentro** de la clase.
+Guerrero y pícaro, siempre cuerpo a cuerpo; maga, siempre de lejos; clérigo, maza (cuerpo a
+cuerpo) o báculo (de lejos); explorador, arco o cuchillo (con cuchillo, primera línea). Clérigo con
+maza: si sale de la segunda línea a pegar y vuelve, menos ritmo para que no parezca cutre; sin
+saltos (como mucho, salto de ida y vuelta a pie); **probar varias opciones viéndolas** antes de
+decidir. Pulir la interfaz de los talleres que hacen armas (más clara y bonita) y decidir qué arma
+se hace en qué sala.
+
+**Prueba del clérigo con maza (24 dic), en la página (sección 3c):** motor y visor de verdad (G+C+M+E
+contra la bestia, 12 s), cuatro WebP: hoy (sale y se queda delante), A (empieza delante), B (va y
+vuelve andando, de espaldas a la vuelta) y C (salto corto a la ida, vuelve andando); B y C con el
+golpe ×1,35 más lento (11 golpes en 40 s en vez de 14). Hecho con un ajuste temporal del visor
+(`sitioDe` sin salto o solo a la ida, y paso de andar a la vuelta) que no está en el repo: si se elige
+B o C, se hace bien en la parte de motor. Hallazgo: contra un enemigo grande solo cabe uno pegado; el
+segundo de cuerpo a cuerpo espera detrás del guerrero (pasa ya hoy).
+
+**Decidido por el usuario (1.ª ronda, 24 dic):**
+
+- **Siete armas:** espada, puñal (o cuchillo), hacha, maza, arco, báculo y varita. El bastón y el
+  báculo son la misma: **báculo**, de maga y clérigo, se hace donde las varitas (alquimia).
+- **El arma decide** alcance, línea, ritmo, golpe y atributo. El efecto propio llega con la maestría.
+- **Cada clase, solo las suyas:** guerrero espada, hacha, maza; pícaro puñal, espada; maga báculo,
+  varita; clérigo maza, báculo; explorador arco (el cuchillo cayó en la 2.ª ronda).
+- **Todos llegan con una básica de serie**, que se puede quitar; sin arma, a puñetazos (flojo).
+- **Clérigo con maza: C** (salta adelante, pega y vuelve a pie, con menos ritmo). **Abierto:** saltar o
+  ir andando (B); el usuario lo dice cuando esté integrado y lo pruebe.
+- **Arco y báculo, a dos manos:** en la ranura del cuerpo, los escudos en gris con «Sin mano libre».
+- **Talleres:** forja, el metal y el arco; alquimia, báculo y varita. Pulir su interfaz, con capturas y
+  maquetas, en la parte de fabricación.
+- **Piezas de hoy:** «Vara de avellano» y «Báculo de ceniza» pasan a báculo; las varitas, igual.
+- **«Va con»:** cada carta dice cuál (+20 % o recarga un 20 % antes); las rápidas de la maga con
+  varita y las lentas con báculo.
+- **Triángulo:** pesadas > ligeras > mágicas > pesadas; +20 % a favor, −10 % en contra. **Pendiente
+  para después:** comprobar el equilibrio y ajustarlo cuando esté hecho.
+- **Maestrías:** dos nodos del árbol (manejo: +10 % de golpe y 10 % más rápido; y más arriba, el
+  efecto propio del arma). Los efectos, carta a carta, antes de su PR.
+- **Orden:** los cuatro PR (motor; interfaz y visor; fabricación, oro y talleres; maestrías) y el
+  encargo de dibujos: [`encargos/arte-armas.md`](encargos/arte-armas.md).
+
+**Decidido por el usuario (2.ª ronda, 24 dic):** página https://claude.ai/artifact/1Z37nwW6v4wYQBEQ7MxK93
+(fuente: `tools/armas-2.html`).
+
+- **Un puñal**; la maestría da el segundo. **De serie**, clérigo y maga traen al azar una de las suyas.
+- **Explorador, solo arco** (fuera el cuchillo): Trampa, Paso atrás y Hierbas no van con ninguna.
+- **«Va con»**, carta a carta, como la tabla (`VA_CON`, `core/armas.ts`).
+- **Tipo de cada enemigo**, como la tabla y el gólem pesado (`tipoDe`, `data/enemigos.ts`). La ventaja
+  va **en los dos sentidos**.
+- **Aviso de «sin arma»:** un icono de alerta en los héroes que no llevan, en la lista y donde sea
+  coherente (PR 2).
+
+**PR 1, motor (24 dic, hecho en la rama, sin PR abierto):** `core/armas.ts` (tabla, arma de serie,
+triángulo y «va con»), la ficha y la línea salen del arma. Solo con Beta; la v1 y las peleas guardadas
+no cambian. Detalles que no se ven en las tarjetas:
+
+- El arma de serie sale del id del héroe (no se guarda): guerrero espada, pícaro puñal, explorador arco.
+- Un arma que no es de la clase no cuenta, ni un escudo con arco o báculo. **Hasta el PR 2 la interfaz
+  no lo dice:** mejor juntar los dos en `main` seguidos.
+- El multiplicador del arma va solo al golpe normal; los especiales pegan como antes. Cada clase lleva
+  un ajuste (`FICHA.golpe`) y el clérigo con maza pega ×1,3 (`GOLPE_LENTO`) porque tarda ×1,35: así
+  cada clase hace por segundo lo de antes (±4 %; el pícaro con espada, hasta un 10 % menos a nivel 1).
+- La maza pega con la Fuerza o, si da más, a medias con la Mente. Sin arma, la mitad de golpe, sin
+  tipo y delante; la salpicadura de la maga, solo con arma mágica.
+- Medido (`npm run ritmo`, G+C+M, nv10): encargo normal 94 → 97 %, difícil 64 → 68 %, expedición d10
+  72 → 82 %. Los jefes subían a 70–88 % a nv10; retocados `JEFE_PESO`, `JEFE_RAMPA` (0,7) y el arranque
+  propio de cuatro (`JEFE_RAMPA_DE`). Con 150 peleas por punto (antes → ahora):
+
+  | Jefe    | nv5       | nv10      | nv15      |
+  | ------- | --------- | --------- | --------- |
+  | Bestia  | 59 → 57 % | 61 → 71 % | 62 → 71 % |
+  | Ahogado | 60 → 58 % | 60 → 65 % | 66 → 70 % |
+  | Sierpe  | 57 → 52 % | 62 → 68 % | 65 → 69 % |
+  | Jabalí  | 55 → 53 % | 56 → 63 % | 57 → 64 % |
+  | Reina   | 52 → 69 % | 59 → 55 % | 61 → 60 % |
+  | Dragona | 57 → 64 % | 61 → 62 % | 63 → 64 % |
+
+  Asalto y ladrón, igual dentro del azar.
+- `npm run armas` (nuevo): cada clase con cada arma contra un enemigo de cada tipo.
+
+**Equilibrio, por revisar** (`npm run armas`, dificultad 32): guerrero con hacha o maza 74 % y con
+espada 58 %, pero los tres enemigos de la prueba no son el reparto del juego; clérigo con báculo 86 % y
+con maza 79 %; pícaro puñal 59 % y espada 52 %; maga báculo 37 % y varita 35 %. A puñetazos, 19–50 %.
+**Para la parte 2:** `PODER.clase`
+(`core/poder.ts`) no cuenta el «va con» ni el triángulo, y de él sale el riesgo que enseñan los encargos
+y las expediciones: medirlo de nuevo.
+
+**PR (usuario, 24 dic):** el motor no se abre solo; espera a la interfaz y entran juntos.
+
+**PR 2, interfaz y visor (24 dic, hecho en la rama; entra con el motor).** Maqueta y preguntas:
+https://claude.ai/artifact/7i7wPhZpM9nrgvxRL5dcsL (`tools/armas-3.html`). Respuestas del usuario:
+
+- Ritmo y recargas en **segundos de verdad** (los de la pelea).
+- Las armas de otras clases **salen en gris**, con quién las usa; los escudos sin mano libre, igual.
+- Nombres de las de serie: **bolsa de nombres mixtos** («de aprendiz», «vieja»…), seis por arma en
+  `objetos.armas_serie`.
+- «Va con»: **icono en todas** las que mejoran con un arma, y **texto solo en las que mejora la que
+  lleva**.
+- Ventaja: no le convencen los iconos con varios enemigos. Hecho: cada enemigo lleva su tipo fijo junto
+  al nombre y la ventaja se ve **solo en el número del golpe** (verde ▲, gris ▼), a los dos lados.
+- **Sin elegir, con mi propuesta puesta (por confirmar):** el aviso de «sin arma», en la esquina del
+  retrato (ficha, lista y elegir grupo); la casilla del arma en la ficha; el tipo del arma en el retrato
+  de cada héroe en la pelea.
+
+También: ventana de equipar con tipo, línea y golpe frente a lo de ahora; quitarle la suya y volverla a
+coger; aviso cuando un arma a dos manos devuelve el escudo; las de otra clase, al arcón con aviso al
+activar Beta; el arma puesta en la mano (taberna, pelea y asalto); el clérigo con maza salta y vuelve
+andando (**por confirmar viéndolo**); el arma en el Campo de pruebas («A mano»). En el asalto, el arma
+lenta ya pega más despacio (antes el clérigo con maza pegaba un 30 % más sin pagarlo).
+
+**Medido:** `npm run poder` (nuevo) mira si el riesgo que se enseña es verdad. Con un 50 % enseñado se
+gana el 45 % (en `main`, el 43 %): `PODER.clase` se queda. Guerrero con hacha o maza gana unos 10 puntos
+más de lo que dice su poder; se mira con el equilibrio del triángulo.
+
+**Casillas de equipo (usuario, 24 dic):** demasiado texto. De tres versiones probadas eligió la de
+iconos con número: dibujo, nombre y dos cifras como mucho, en la ficha, el arcón y la ventana de
+equipar (`ui/PiezaCifras.tsx`, `ui/CasillaEquipo.tsx`). Pidió, y está, un «?» con la leyenda (arcón,
+ventana de equipar y mejoras del taller) y el texto entero al mantener pulsada la pieza.
+
+**A quién le va mejor (usuario, 24 dic):** al equipar y al «Dar» del arcón, cada pieza o héroe lleva lo que
+mejora en la pelea («▲ 24 %», rojo si empeora), van de más a menos y el que más gana, resaltado; el icono
+del arma dice si va con una habilidad que ya lleva (`core/provecho.ts`). Cuenta la clase: el bono del
+arma por lo que la usa, la armadura pesada (10 % más lentos pícaro, mago y explorador), el papel y la
+Mente (`MENTE`, medido). El +20 % de «va con», la Alerta y el Amparo no van en el %. El aviso «mejor» de
+la ficha sigue con la cuenta de antes, sin la Mente.
+
+**Pendiente:** los segundos de las descripciones de habilidades («aturde 1 s») siguen en el reloj de la
+pelea, no en los de verdad; iconos de tipo y dibujos de báculo y varita, provisionales (arte); tipos y
+niveles de armas, en la parte 3; el equilibrio del triángulo.
+
+**Cobarde (aviso del orquestador, 24 dic):** irá a la línea de su arma y se retirará 4 s al 30 % de vida;
+lo hace la sesión de Rasgos tras las partes 1 y 2. La interfaz saca la línea de cualquiera, también la
+suya, de `lineaHeroe`, para que baste con cambiar la regla allí.
+
 ## Pendientes fuera de R1–R4 (no perder)
 
 **R4, jefes a la medida (24 dic, hecho en la rama):** el jefe de historia toma lo mayor entre su
 suelo (lo que pide su encargo, por el rango) y la fuerza del grupo que va (`homeFight`) ×
-`JEFE_MEDIDA` 2,7 × su peso (`JEFE_PESO`: bestia 1, ahogado 0,84, sierpe 0,96, jabalí 1, reina 0,83,
+`JEFE_MEDIDA` 2,7 × su peso (`JEFE_PESO`, retocado después con las armas: bestia 1, ahogado 0,84, sierpe 0,96, jabalí 1, reina 0,83,
 dragona 1,08) × una rampa por el nivel medio (0,74 a nv1, entera a nv10). `jefeMedida` en
 `core/combat.ts`; solo con Beta. Medido (`npm run ritmo -- --jefes`, trío G+C+M con su equipo): de
 nv5 a nv15, 53–78 % y 59–86 s; a nv1, 47–65 % y 77–103 s (la Sierpe y la Reina a nv1 las pone su
@@ -662,10 +829,7 @@ Para luego u otros agentes:
 - **Árbol de habilidades** por clase y su sala (especiales y reacciones para elegir). Tras R3.
 - **Rasgos en el combate:** repasarlos uno a uno (el cobarde y los demás), decidir cómo afecta cada uno
   y crear muchos más. Puede empezar ya como propuesta (solo docs).
-- **Armas:** el arma decide el ataque normal (alcance, ritmo y tipo) y la línea de la formación. Tras R1.
-  Armas nuevas que pide el pool (hoy no existen): **arco, puñal, maza, bastón y báculo**; **varita y
-  bastón, armas distintas** (decidido). Se craftean. Cada arma mejora las habilidades «va con» ella
-  (ver R3, parte 2).
+- **Armas:** en curso, ver la sección «Armas». El arma decide el ataque normal (alcance, ritmo y tipo) y la línea de la formación. Tras R1.
 - **Multijugador:** sin «Auto», con la pausa de objetivos. Al final.
 
 - **Veterano al nivel 10 (idea del usuario, por valorar):** hoy `VET_LEVEL = 8` (`core/balance.ts`)
