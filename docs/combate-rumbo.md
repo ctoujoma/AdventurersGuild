@@ -602,6 +602,16 @@ Por tramos, un PR cada uno, todo tras Beta:
     en las cartas. Tocar a un bandido sigue mandando a por él a todos los de su sala. Desde su carta
     no se arrastra (en el asalto, la carta no lleva flecha).
 
+## Reparto (24 dic)
+
+Esta sesión («Orquestrador sistema de combate») coordina; dos sesiones hijas trabajan y le avisan al
+crear una página, abrir un PR o acabar una parte:
+
+| Sesión | Qué hace | Estado |
+| --- | --- | --- |
+| «Armas del combate» | Armas: ataque normal, formación, armas nuevas, «va con», piedra-papel-tijera, maestrías, crafteo (sección «Armas») | Partes 1–2 (motor e interfaz) fusionadas en #419; sigue la parte 3 (tipos y niveles, fabricación, botín) |
+| «Rasgos en combate» | Rasgos: repaso y muchos nuevos (sección «Rasgos»). Solo propuesta hasta que se fusione el motor de las armas | Fase 1 (catálogo) fusionada en #418; fase 2 (programarlo) en curso |
+
 ## Armas (en curso, 24 dic)
 
 Agente propio (sesión hija del orquestador del combate). Encargo: el arma decide el golpe normal
