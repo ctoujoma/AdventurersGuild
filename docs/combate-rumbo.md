@@ -652,7 +652,35 @@ golpe ×1,35 más lento (11 golpes en 40 s en vez de 14). Hecho con un ajuste te
 (`sitioDe` sin salto o solo a la ida, y paso de andar a la vuelta) que no está en el repo: si se elige
 B o C, se hace bien en la parte de motor. Hallazgo: contra un enemigo grande solo cabe uno pegado; el
 segundo de cuerpo a cuerpo espera detrás del guerrero (pasa ya hoy).
-**Pendiente:** sus respuestas.
+
+**Decidido por el usuario (1.ª ronda, 24 dic):**
+
+- **Siete armas:** espada, puñal (o cuchillo), hacha, maza, arco, báculo y varita. El bastón y el
+  báculo son la misma: **báculo**, de maga y clérigo, se hace donde las varitas (alquimia).
+- **El arma decide** alcance, línea, ritmo, golpe y atributo. El efecto propio llega con la maestría.
+- **Cada clase, solo las suyas:** guerrero espada, hacha, maza; pícaro puñal, espada; maga báculo,
+  varita; clérigo maza, báculo; explorador arco, cuchillo (con él, primera línea).
+- **Todos llegan con una básica de serie**, que se puede quitar; sin arma, a puñetazos (flojo).
+- **Clérigo con maza: C** (salta adelante, pega y vuelve a pie, con menos ritmo). **Abierto:** saltar o
+  ir andando (B); el usuario lo dice cuando esté integrado y lo pruebe.
+- **Arco y báculo, a dos manos:** en la ranura del cuerpo, los escudos en gris con «Sin mano libre».
+- **Talleres:** forja, el metal y el arco; alquimia, báculo y varita. Pulir su interfaz, con capturas y
+  maquetas, en la parte de fabricación.
+- **Piezas de hoy:** «Vara de avellano» y «Báculo de ceniza» pasan a báculo; las varitas, igual.
+- **«Va con»:** cada carta dice cuál (+20 % o recarga un 20 % antes); las rápidas de la maga con
+  varita y las lentas con báculo.
+- **Triángulo:** pesadas > ligeras > mágicas > pesadas; +20 % a favor, −10 % en contra. **Pendiente
+  para después:** comprobar el equilibrio y ajustarlo cuando esté hecho.
+- **Maestrías:** dos nodos del árbol (manejo: +10 % de golpe y 10 % más rápido; y más arriba, el
+  efecto propio del arma). Los efectos, carta a carta, antes de su PR.
+- **Orden:** los cuatro PR (motor; interfaz y visor; fabricación, oro y talleres; maestrías) y el
+  encargo de dibujos: [`encargos/arte-armas.md`](encargos/arte-armas.md).
+
+**2.ª ronda, en revisión:** https://claude.ai/artifact/1Z37nwW6v4wYQBEQ7MxK93 (fuente:
+`tools/armas-2.html`): uno o dos puñales; qué arma de serie traen clérigo y maga; qué se ve en las
+habilidades de arco con cuchillo en la mano; «va con» carta a carta; el tipo de cada enemigo (con las
+clases internas casi ninguno sería mágico) y si la ventaja va en los dos sentidos. **Pendiente:** sus
+respuestas; con ellas empieza el motor.
 
 ## Pendientes fuera de R1–R4 (no perder)
 

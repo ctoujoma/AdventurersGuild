@@ -1,0 +1,764 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Armas: segunda ronda</title>
+    <meta
+      name="claude:search"
+      content="Segunda ronda de decisiones sobre las armas de un juego de gremio en pixel art: uno o dos puñales, el arma de serie de cada héroe, qué arma mejora cada habilidad, y el tipo de cada enemigo para el piedra, papel o tijera. Se eligen opciones y se copian las respuestas."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Alegreya+Sans:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#f6f1e7, #16131f);
+        --ink: light-dark(#1d1a26, #f1ece2);
+        --soft: light-dark(#5d566b, #b8b0c6);
+        --card: light-dark(#fffdf8, #221e2e);
+        --line: light-dark(#ddd3c2, #3a3448);
+        --acc: #f5a623;
+        --rojo: #e43b44;
+        --verde: #3e8948;
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          17px/1.5 'Alegreya Sans',
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: Silkscreen, monospace;
+        font-weight: 400;
+        line-height: 1.1;
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(24px, 5vw, 40px);
+      }
+      h2 {
+        font-size: clamp(19px, 3.2vw, 26px);
+        margin-bottom: 10px;
+      }
+      h3 {
+        font-size: 15px;
+        margin: 22px 0 8px;
+      }
+      section {
+        padding: clamp(20px, 4vw, 44px) max(5vw, 16px);
+        border-top: 1px solid var(--line);
+      }
+      .wrap {
+        max-width: 1100px;
+        margin: 0 auto;
+      }
+      .lead {
+        max-width: 70ch;
+        color: var(--soft);
+      }
+      ul.hoy {
+        max-width: 80ch;
+        padding-left: 20px;
+      }
+      ul.hoy li {
+        margin: 6px 0;
+      }
+      .ops {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+        gap: 14px;
+        margin-top: 10px;
+      }
+      label.op {
+        display: block;
+        background: var(--card);
+        border: 2px solid var(--line);
+        border-radius: 6px;
+        padding: 14px;
+        cursor: pointer;
+      }
+      label.op:has(input:checked) {
+        border-color: var(--acc);
+        box-shadow: 0 0 0 2px var(--acc);
+      }
+      label.op input {
+        width: 20px;
+        height: 20px;
+        accent-color: var(--acc);
+        vertical-align: -4px;
+        margin-right: 6px;
+      }
+      .op p {
+        margin: 8px 0 0;
+        color: var(--soft);
+        font-size: 16px;
+      }
+      .rec {
+        font:
+          11px Silkscreen,
+          monospace;
+        color: var(--acc);
+        margin-left: 4px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 16px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 7px 9px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+      th {
+        font:
+          12px Silkscreen,
+          monospace;
+        color: var(--soft);
+      }
+      td.n {
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .scroll {
+        overflow-x: auto;
+      }
+      .si {
+        color: var(--verde);
+        font-weight: 700;
+      }
+      .no {
+        color: var(--rojo);
+        font-weight: 700;
+      }
+      .vids {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+        gap: 14px;
+        margin: 12px 0;
+      }
+      figure {
+        margin: 0;
+      }
+      .vids img {
+        width: 100%;
+        height: auto;
+        image-rendering: pixelated;
+        border: 3px solid #0e0c14;
+        display: block;
+      }
+      figcaption {
+        font-size: 15px;
+        color: var(--soft);
+        margin-top: 4px;
+      }
+      .ej {
+        background: var(--card);
+        border-left: 4px solid var(--acc);
+        padding: 10px 14px;
+        margin: 12px 0;
+        max-width: 80ch;
+      }
+      .tri {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        font:
+          13px Silkscreen,
+          monospace;
+        margin: 10px 0;
+      }
+      .tri span {
+        background: var(--card);
+        border: 2px solid var(--line);
+        padding: 6px 10px;
+        border-radius: 4px;
+      }
+      textarea {
+        width: 100%;
+        min-height: 64px;
+        font: inherit;
+        font-size: 16px;
+        padding: 10px;
+        border: 2px solid var(--line);
+        border-radius: 6px;
+        background: var(--card);
+        color: var(--ink);
+        margin-top: 12px;
+      }
+      .fin {
+        background: var(--card);
+      }
+      button {
+        font:
+          14px Silkscreen,
+          monospace;
+        padding: 12px 18px;
+        min-height: 44px;
+        background: var(--acc);
+        color: #1d1a26;
+        border: 0;
+        border-radius: 4px;
+        cursor: pointer;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      textarea:focus-visible {
+        outline: 3px solid var(--acc);
+        outline-offset: 2px;
+      }
+      pre {
+        white-space: pre-wrap;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        padding: 12px;
+        font-size: 14px;
+      }
+      @media (max-width: 600px) {
+        table {
+          font-size: 14px;
+        }
+      }
+      select {
+        font: inherit;
+        font-size: 16px;
+        min-height: 44px;
+        max-width: 100%;
+        background: var(--card);
+        color: var(--ink);
+        border: 2px solid var(--line);
+        border-radius: 4px;
+      }
+      td input[type='checkbox'] {
+        width: 24px;
+        height: 24px;
+        accent-color: var(--acc);
+      }
+      .nuevo {
+        color: var(--acc);
+        font-weight: 700;
+      }
+    </style>
+  </head>
+  <body>
+    <section style="border: 0">
+      <div class="wrap">
+        <h1>Armas: segunda ronda</h1>
+        <p class="lead">
+          Lo que ha quedado abierto al juntar tus respuestas con los datos del juego. Seis
+          preguntas; con ellas se puede hacer el motor.
+        </p>
+        <h3>Cómo queda el catálogo: siete armas</h3>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Arma</th>
+                <th>Tipo</th>
+                <th>Quién</th>
+                <th>Golpe</th>
+                <th>Manos</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Espada</td>
+                <td>Ligera</td>
+                <td>guerrero, pícaro</td>
+                <td>2,3 s · ×1</td>
+                <td>una</td>
+              </tr>
+              <tr>
+                <td>Puñal (cuchillo)</td>
+                <td>Ligera</td>
+                <td>pícaro, explorador</td>
+                <td>1,8 s · ×0,75</td>
+                <td>pregunta 1</td>
+              </tr>
+              <tr>
+                <td>Hacha</td>
+                <td>Pesada</td>
+                <td>guerrero</td>
+                <td>2,7 s · ×1,2</td>
+                <td>una</td>
+              </tr>
+              <tr>
+                <td>Maza</td>
+                <td>Pesada</td>
+                <td>guerrero, clérigo</td>
+                <td>2,7 s · ×1,2</td>
+                <td>una</td>
+              </tr>
+              <tr>
+                <td>Arco</td>
+                <td>Ligera</td>
+                <td>explorador</td>
+                <td>2,3 s · ×0,9</td>
+                <td>dos</td>
+              </tr>
+              <tr>
+                <td>Báculo</td>
+                <td>Mágica</td>
+                <td>maga, clérigo</td>
+                <td>3,1 s · ×1,2</td>
+                <td>dos</td>
+              </tr>
+              <tr>
+                <td>Varita</td>
+                <td>Mágica</td>
+                <td>maga</td>
+                <td>2,0 s · ×0,75</td>
+                <td>una</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Lo que se deduce de tus respuestas</h3>
+        <ul class="hoy">
+          <li>
+            <b>Báculo:</b> uno solo para maga y clérigo; el golpe de la maga sale como su orbe y el
+            del clérigo, como luz. «Vara de avellano» y «Báculo de ceniza» pasan a báculo. Sirve el
+            dibujo del bastón de hoy.
+          </li>
+          <li>
+            <b>A puñetazos:</b> cuerpo a cuerpo, así que la maga sin arma se iría a la primera
+            línea. De partida, un golpe cada 2,3 s a la mitad de fuerza.
+          </li>
+          <li>
+            <b>Dos manos:</b> con arco o báculo, los escudos salen en gris con «Sin mano libre». Si
+            lleva escudo y le pones un arco, el escudo vuelve al arcón y se avisa antes.
+          </li>
+          <li>
+            <b>Armas que ya no les tocan</b> (una maga con espada): al activar Beta vuelven al arcón
+            y el héroe se queda con la de serie.
+          </li>
+        </ul>
+        <textarea
+          id="nota-base"
+          aria-label="Nota"
+          placeholder="Nota (opcional): si algo de esto no te cuadra"
+        ></textarea>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>1. ¿Un puñal o dos?</h2>
+        <p class="lead">Hoy se dibuja uno, en una mano.</p>
+        <div class="ops">
+          <label class="op"
+            ><input
+              type="radio"
+              name="punal"
+              id="punal-0"
+              value="Uno, y la maestría da el segundo"
+            /><b>Uno, y la maestría da el segundo</b><span class="rec">recomendada</span>
+            <p>
+              Uno de serie, con escudo posible. Al llegar a la maestría de puñal saca el segundo y a
+              veces da un golpe extra: se ve que ha subido.
+            </p></label
+          >
+          <label class="op"
+            ><input type="radio" name="punal" id="punal-1" value="Siempre dos" /><b>Siempre dos</b>
+            <p>
+              El pícaro y el explorador llevan uno en cada mano, sin escudo. Mismo daño por segundo,
+              repartido en golpes alternos.
+            </p></label
+          >
+          <label class="op"
+            ><input type="radio" name="punal" id="punal-2" value="Siempre uno" /><b>Siempre uno</b>
+            <p>Lo más simple, como hoy.</p></label
+          >
+        </div>
+        <textarea id="nota-punal" aria-label="Nota" placeholder="Nota (opcional)"></textarea>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>2. El arma de serie</h2>
+        <p class="lead">
+          Todos llegan con una básica, sin bonos; se puede quitar, pero no vender ni desmontar (para
+          que contratar no dé oro). Guerrero, espada; pícaro, puñal; explorador, arco. ¿Y los que
+          tienen dos estilos?
+        </p>
+        <div class="ops">
+          <label class="op"
+            ><input type="radio" name="serie" id="serie-0" value="Al azar entre las suyas" /><b
+              >Al azar entre las suyas</b
+            ><span class="rec">recomendada</span>
+            <p>
+              Un clérigo puede llegar con maza y otro con báculo; una maga, con báculo o varita. Los
+              recién llegados ya son distintos entre sí.
+            </p></label
+          >
+          <label class="op"
+            ><input
+              type="radio"
+              name="serie"
+              id="serie-1"
+              value="Fija: clérigo báculo, maga báculo"
+            /><b>Fija: clérigo báculo, maga báculo</b>
+            <p>
+              Predecible. El clérigo empieza detrás, y su primera habilidad (Curar) va con báculo.
+            </p></label
+          >
+          <label class="op"
+            ><input
+              type="radio"
+              name="serie"
+              id="serie-2"
+              value="Fija: clérigo maza, maga báculo"
+            /><b>Fija: clérigo maza, maga báculo</b>
+            <p>Lo que se ve hoy en la mano de cada uno.</p></label
+          >
+        </div>
+        <textarea id="nota-serie" aria-label="Nota" placeholder="Nota (opcional)"></textarea>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>3. Habilidades de arco con un cuchillo en la mano</h2>
+        <p class="lead">
+          La primera habilidad del explorador es Disparo apuntado, y las habilidades funcionan sin
+          su arma (solo que sin la mejora). ¿Qué se ve si lleva cuchillo?
+        </p>
+        <div class="ops">
+          <label class="op"
+            ><input type="radio" name="disparo" id="disparo-0" value="Saca el arco un momento" /><b
+              >Saca el arco un momento</b
+            ><span class="rec">recomendada</span>
+            <p>
+              Dispara con el arco y vuelve al cuchillo. Vale para todas sus flechas, también la
+              Lluvia.
+            </p></label
+          >
+          <label class="op"
+            ><input type="radio" name="disparo" id="disparo-1" value="Lanza el cuchillo" /><b
+              >Lanza el cuchillo</b
+            >
+            <p>
+              El Disparo se ve como un cuchillo lanzado; la Lluvia y la Flecha incendiaria quedarían
+              raras.
+            </p></label
+          >
+          <label class="op"
+            ><input
+              type="radio"
+              name="disparo"
+              id="disparo-2"
+              value="Con cuchillo, otra habilidad de salida"
+            /><b>Con cuchillo, otra habilidad de salida</b>
+            <p>
+              Empezaría con una propia del cuchillo. Hay que diseñarla y complica el árbol.
+            </p></label
+          >
+        </div>
+        <textarea id="nota-disparo" aria-label="Nota" placeholder="Nota (opcional)"></textarea>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>4. Qué arma mejora cada habilidad</h2>
+        <p class="lead">
+          Con su arma: <b>+20 %</b> a lo que hace o <b>recarga un 20 % antes</b>. Las reacciones,
+          siempre recarga. En naranja, lo que cambio o añado frente al pool: la espada, la maza del
+          clérigo y el cuchillo del explorador casi no mejoraban nada. Marca las que quieras cambiar
+          y dilo en la nota.
+        </p>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Habilidad</th>
+                <th>Va con</th>
+                <th>Mejora</th>
+                <th>Cambiar</th>
+              </tr>
+            </thead>
+            <tbody id="cartas"></tbody>
+          </table>
+        </div>
+        <p class="lead">
+          Sin arma: Aguantar, Romper ataduras, Esquivar, Antídoto, Escapista, Zancadilla, Purificar,
+          Égida, Rodar, ¡Cuerpo a tierra! y Silbido de caza.
+        </p>
+        <textarea id="nota-cartas" aria-label="Nota" placeholder="Nota (opcional)"></textarea>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>5. El tipo de cada enemigo</h2>
+        <p class="lead">
+          Pesadas ganan a ligeras, ligeras a mágicas y mágicas a pesadas. Con las clases internas
+          solo la Reina de la Cripta sería mágica, y espada, puñal y arco casi nunca tendrían
+          ventaja. Por eso propongo como mágicos también a los que se mueven o atacan por magia:
+          gólems, esqueletos y dragonas.
+        </p>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Enemigo</th>
+                <th>Tipo</th>
+              </tr>
+            </thead>
+            <tbody id="tipos"></tbody>
+          </table>
+        </div>
+        <textarea id="nota-tipos" aria-label="Nota" placeholder="Nota (opcional)"></textarea>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>6. ¿La ventaja va en los dos sentidos?</h2>
+        <p class="lead">
+          +20 % con ventaja y −10 % en contra, solo en el golpe normal. Queda anotado revisar el
+          equilibrio cuando esté hecho.
+        </p>
+        <div class="ops">
+          <label class="op"
+            ><input type="radio" name="sentido" id="sentido-0" value="En los dos sentidos" /><b
+              >En los dos sentidos</b
+            ><span class="rec">recomendada</span>
+            <p>
+              También los enemigos pegan más o menos al héroe según el arma que lleve. Un solo
+              sistema para los dos bandos, como en el resto del combate, y listo para el
+              multijugador.
+            </p></label
+          >
+          <label class="op"
+            ><input
+              type="radio"
+              name="sentido"
+              id="sentido-1"
+              value="Solo pegan distinto los héroes"
+            /><b>Solo pegan distinto los héroes</b>
+            <p>Más suave: elegir mal el arma solo te quita daño, no te hace recibir más.</p></label
+          >
+        </div>
+        <textarea id="nota-sentido" aria-label="Nota" placeholder="Nota (opcional)"></textarea>
+      </div>
+    </section>
+    <section class="fin">
+      <div class="wrap">
+        <button id="copiar" type="button">Copiar respuestas</button>
+        <span id="estado" role="status"></span>
+        <pre id="texto"></pre>
+      </div>
+    </section>
+    <script>
+      {
+        // id, nombre, va con, mejora (c: +20 %, r: recarga), 1 si cambia frente al pool
+        const C = [
+          ['Guerrero'],
+          ['golpe_brutal', 'Golpe brutal', 'hacha o maza', '+20 % de golpe'],
+          ['tajo', 'Tajo amplio', 'espada', '+20 % de golpe', 1],
+          ['desgarro', 'Desgarro', 'hacha', '+20 % de sangrado'],
+          ['provocar', 'Provocar', 'escudo', 'recarga antes'],
+          ['escudazo', 'Embestida', 'escudo', 'aturde más (como ya hace)'],
+          ['arremeter', 'Arremeter (reacción)', 'espada', 'recarga antes', 1],
+          ['g_escudo', 'Interponerse, Desviar y Muro (reacciones)', 'escudo', 'recarga antes'],
+          ['Pícaro'],
+          ['punalada', 'Puñalada', 'puñal', '+20 % de golpe'],
+          ['hoja_veneno', 'Hoja envenenada', 'puñal', '+20 % de veneno'],
+          ['cuchillo', 'Cuchillo arrojadizo', 'puñal', 'recarga antes'],
+          ['golpe_bajo', 'Golpe bajo', 'espada', 'recarga antes', 1],
+          ['danza', 'Danza de hojas', 'espada', '+20 % de golpe', 1],
+          ['al_vuelo', 'Atrapar al vuelo (reacción)', 'puñal', 'recarga antes'],
+          ['Maga'],
+          ['rayo', 'Rayo', 'varita', '+20 % de golpe'],
+          ['escarcha', 'Escarcha', 'varita', 'recarga antes'],
+          ['m_varita', 'Parpadeo y Contrahechizo (reacciones)', 'varita', 'recarga antes'],
+          ['bola', 'Bola de fuego', 'báculo', '+20 % de golpe'],
+          ['plaga', 'Nube tóxica', 'báculo', '+20 % de veneno'],
+          ['barrera', 'Barrera', 'báculo', 'recarga antes'],
+          [
+            'm_baculo',
+            'Escudo arcano, Disipar y Muro de llamas (reacciones)',
+            'báculo',
+            'recarga antes',
+          ],
+          ['Clérigo'],
+          ['castigo', 'Castigo', 'maza', '+20 % de golpe'],
+          ['silencio', 'Silencio (reacción)', 'maza', 'recarga antes', 1],
+          ['curar', 'Curar', 'báculo', 'recarga antes'],
+          ['bendicion', 'Bendición', 'báculo', 'recarga antes'],
+          ['lanza_luz', 'Lanza de luz', 'báculo', '+20 % de golpe'],
+          ['luz_sagrada', 'Luz sagrada', 'báculo', 'recarga antes'],
+          ['atadura', 'Atadura sagrada', 'báculo', 'recarga antes'],
+          ['levantar', 'Levantar', 'báculo', 'recarga antes', 1],
+          ['liberar', 'Liberar (reacción)', 'báculo', 'recarga antes'],
+          ['escudo_fe', 'Escudo de fe (reacción)', 'escudo', 'recarga antes'],
+          ['Explorador'],
+          ['disparo', 'Disparo apuntado', 'arco', '+20 % de golpe'],
+          ['lluvia', 'Lluvia de flechas', 'arco', '+20 % de golpe'],
+          ['flecha_fuego', 'Flecha incendiaria', 'arco', '+20 % de quemadura'],
+          ['tiro_certero', 'Tiro certero (reacción)', 'arco', 'recarga antes'],
+          ['trampa', 'Trampa', 'cuchillo', 'recarga antes', 1],
+          ['e_cuchillo', 'Paso atrás y Hierbas (reacciones)', 'cuchillo', 'recarga antes', 1],
+        ];
+        const E = [
+          ['Jefes de historia'],
+          ['bestia', 'La bestia de Hondogrís', 'Ligera'],
+          ['ahogado', 'El Rey Ahogado', 'Pesada'],
+          ['sierpe', 'La sierpe de Sierra Parda', 'Ligera'],
+          ['jabali', 'El jabalí de ceniza', 'Pesada'],
+          ['reina', 'La Reina de la Cripta', 'Mágica'],
+          ['dragona', 'La dragona de la Corona Blanca', 'Mágica'],
+          ['archivero', 'El Archivero', 'Mágica'],
+          ['Guardianes y expediciones'],
+          ['lobos', 'Lobos y el Viejo Colmillo', 'Ligera'],
+          ['osos', 'Osos, jabalíes y el Viejo Jabalí', 'Pesada'],
+          ['troles', 'Troles, gigantes y el Guardián de las Nieves', 'Pesada'],
+          ['trasgos', 'Trasgos', 'Ligera'],
+          ['alimanas', 'Sanguijuelas, culebra y ratas', 'Ligera'],
+          ['sierpe_blanca', 'La Sierpe Blanca', 'Ligera'],
+          ['reina_juncal', 'La Reina del Juncal', 'Mágica'],
+          ['ahogados', 'Ahogados y el Ahogado Colosal', 'Pesada'],
+          ['esqueletos', 'Esqueletos', 'Mágica'],
+          ['golem', 'Gólems', 'Mágica'],
+          ['dragona_ceniza', 'La Dragona de Ceniza', 'Mágica'],
+          ['Bandidos y asaltos'],
+          ['maton', 'Matón y cabecilla', 'Pesada'],
+          ['arquero', 'Arquero y ganzúa', 'Ligera'],
+        ];
+        const $ = (i) => document.getElementById(i);
+        const cab = (t, n) => `<tr><th colspan="${n}">${t}</th></tr>`;
+        $('cartas').innerHTML = C.map((c) =>
+          c.length < 2
+            ? cab(c[0], 4)
+            : `<tr><td>${c[1]}</td><td class="${c[4] ? 'nuevo' : ''}">${c[2]}</td><td>${c[3]}</td><td><input type="checkbox" id="c-${c[0]}" aria-label="Cambiar ${c[1]}"></td></tr>`,
+        ).join('');
+        $('tipos').innerHTML = E.map((c) =>
+          c.length < 2
+            ? cab(c[0], 2)
+            : `<tr><td>${c[1]}</td><td><select id="t-${c[0]}" aria-label="Tipo: ${c[1]}">${['Pesada', 'Ligera', 'Mágica'].map((x) => `<option${x === c[2] ? ' selected' : ''}>${x}</option>`).join('')}</select></td></tr>`,
+        ).join('');
+        const val = (n) =>
+          document.querySelector(`input[name="${n}"]:checked`)?.value ?? '(sin elegir)';
+        const texto = () => {
+          const out = ['Armas, segunda ronda: respuestas'];
+          const nota = (n) => {
+            const v = $('nota-' + n).value.trim();
+            if (v) out.push(`   Nota: ${v}`);
+          };
+          out.push('0. Lo que se deduce:' + ($('nota-base').value.trim() ? '' : ' sin notas.'));
+          nota('base');
+          out.push(`1. Puñal: ${val('punal')}.`);
+          nota('punal');
+          out.push(`2. Arma de serie: ${val('serie')}.`);
+          nota('serie');
+          out.push(`3. Flechas con cuchillo: ${val('disparo')}.`);
+          nota('disparo');
+          const cam = C.filter((c) => c.length > 1 && $('c-' + c[0]).checked).map((c) => c[1]);
+          out.push(
+            `4. Va con: ${cam.length ? 'cambiar ' + cam.join('; ') : 'ninguna marcada para cambiar'}.`,
+          );
+          nota('cartas');
+          const tip = E.filter((c) => c.length > 1 && $('t-' + c[0]).value !== c[2]).map(
+            (c) => `${c[1]}: ${$('t-' + c[0]).value}`,
+          );
+          out.push(`5. Tipos: ${tip.length ? tip.join('; ') : 'como se proponen'}.`);
+          nota('tipos');
+          out.push(`6. Ventaja: ${val('sentido')}.`);
+          nota('sentido');
+          return out.join('\n');
+        };
+        const pinta = () => ($('texto').textContent = texto());
+        document.addEventListener('input', pinta);
+        document.addEventListener('change', pinta);
+        pinta();
+        $('copiar').addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(texto());
+            $('estado').textContent = 'Copiado.';
+          } catch {
+            $('estado').textContent = 'No se pudo copiar: selecciona el texto de abajo.';
+          }
+        });
+      }
+    </script>
+    <script type="module">
+      const h = self.claude?.hot,
+        $ = (i) => document.getElementById(i),
+        v = (e) => (/checkbox|radio/.test(e.type) ? e.checked : e.value),
+        was = {},
+        t = {},
+        L = new Promise((r) => addEventListener('DOMContentLoaded', r)).then(() =>
+          document.querySelectorAll('input,textarea,select').forEach((e) => {
+            if (
+              /^[cr]|-o/.test(e.type) ||
+              !/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(
+                [
+                  '',
+                  e.type,
+                  e.id,
+                  e.name,
+                  e.autocomplete,
+                  e.ariaLabel,
+                  e.placeholder,
+                  e.labels?.[0]?.textContent,
+                  '',
+                ]
+                  .join()
+                  .replace(/[A-Z]+/g, (c) => ' ' + c),
+              )
+            )
+              was[e.id] = v(e);
+          }),
+        );
+      let n = 0;
+      for (const x of ['keydown', 'pointerdown'])
+        addEventListener(x, (e) => e.isTrusted && (n = 0), true);
+      addEventListener(
+        'input',
+        (e) => {
+          t[e.target.id] = 1;
+          h?.snapshot(() => ({
+            _: Object.keys(t)
+              .filter((i) => i in was && $(i))
+              .map((i) => [i, was[i], v($(i))]),
+            n: n + 1,
+          }));
+        },
+        true,
+      );
+      h?.ready(async (d) => {
+        await L;
+        if ((n = d.n | 0) < 9)
+          d._?.forEach(([i, a, b]) => {
+            const e = $(i),
+              c = e && v(e);
+            if (e && was[i] === a && c !== b)
+              if (b === !!b) e.click();
+              else if (((e.value = b), e.value !== b)) e.value = c;
+              else
+                for (const x of ['input', 'change'])
+                  e.dispatchEvent(new Event(x, { bubbles: true }));
+          });
+      });
+    </script>
+  </body>
+</html>
