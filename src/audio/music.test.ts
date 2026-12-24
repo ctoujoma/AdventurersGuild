@@ -42,6 +42,14 @@ describe('música', () => {
       const secs = t.melody.length * (t.parts > 1 ? 2 : 1) * t.repeats * t.step;
       expect(secs, t.name).toBeGreaterThan(60);
     }
+    // Y unos cuantos largos: más de dos minutos y medio sin dar una segunda vuelta.
+    const largos = PLAYLISTS.taberna.filter((id) => TUNES[id].parts >= 6);
+    expect(largos.length).toBeGreaterThanOrEqual(3);
+    for (const id of largos) {
+      expect(TUNES[id].repeats).toBe(1);
+      expect(TUNES[id].voices).toHaveLength(TUNES[id].parts);
+      expect(secs(id), id).toBeGreaterThan(150);
+    }
     // Para el atardecer hay temas tranquilos, y para el resto del día, alegres.
     expect(PLAYLISTS.taberna.filter((id) => TUNES[id].calm).length).toBeGreaterThanOrEqual(3);
     expect(PLAYLISTS.taberna.filter((id) => !TUNES[id].calm).length).toBeGreaterThanOrEqual(4);

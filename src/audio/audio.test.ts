@@ -75,8 +75,8 @@ describe('motor de música', () => {
       if (eng.restUntil > t) silent += 0.12;
     }
     expect(new Set(tunes).size).toBeGreaterThanOrEqual(6);
-    // Nunca el mismo tema dos veces seguidas.
-    for (let i = 1; i < tunes.length; i++) expect(tunes[i]).not.toBe(tunes[i - 1]);
+    // Ningún tema vuelve hasta que han sonado al menos otros cinco.
+    tunes.forEach((id, i) => expect(tunes.slice(Math.max(0, i - 5), i)).not.toContain(id));
     expect(leads.size).toBeGreaterThanOrEqual(2);
     expect(keys.size).toBeGreaterThanOrEqual(2);
     // Hay ratos sin música (más de un minuto en una hora), pero no demasiados.

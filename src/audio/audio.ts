@@ -1050,14 +1050,16 @@ class AudioEngine {
   }
 
   /**
-   * El siguiente tema del ambiente: al azar, sin repetir los dos últimos y, al atardecer, mejor
+   * El siguiente tema del ambiente: al azar, sin repetir los últimos (media lista) y, al atardecer, mejor
    * uno tranquilo (y uno alegre por la mañana).
    */
   private pick(mood: Mood): TuneId {
     const list = PLAYLISTS[mood];
     if (list.length === 1) return list[0]!;
-    // Con pocos temas basta con no repetir el último.
-    const recent = this.played.slice(list.length > 2 ? -2 : -1);
+    // Fuera la última mitad de la lista que ha sonado: ninguno vuelve hasta pasados unos cuantos.
+    const recent = this.played
+      .filter((id) => list.includes(id))
+      .slice(-Math.floor(list.length / 2));
     const fresh = list.filter((id) => !recent.includes(id));
     const pool = fresh.length ? fresh : list;
     const evening = this.hour > 0.62;
@@ -1074,7 +1076,7 @@ class AudioEngine {
   private start(id: TuneId): void {
     const tune = TUNES[id];
     this.cur = { id, rep: 0 };
-    this.played = [...this.played.slice(-3), id];
+    this.played = [...this.played.slice(-23), id];
     const urgent = this.urgent();
     const pick = <T>(list: T[]) => list[Math.floor(Math.random() * list.length)]!;
     // La mitad de las veces, con su instrumento; si no, otro al frente.
@@ -1115,7 +1117,8 @@ class AudioEngine {
     const n = tune.melody[s];
     const vary = rep > 0;
     const tr = this.arr.tr;
-    const lead = this.arr.lead;
+    // En los temas largos, cada parte la lleva un instrumento.
+    const lead = tune.voices?.[Math.floor(s / (tune.melody.length / tune.parts))] ?? this.arr.lead;
     const step = tune.step / this.arr.tempo;
     // El acompañamiento de cuerda (bajo, rasgueos, segundas voces) va por debajo de la melodía,
     // y más aún si la lleva la flauta o el violín, que suenan más suaves que el laúd.
@@ -1159,7 +1162,8 @@ class AudioEngine {
       if (inBar === half) this.pluck(bass[1] + tr, t, acc(0.2), low);
     }
     if (inBar === 0 && bar % 2 === 0 && !tune.ostinato && lead === 'laud')
-      [bass[0] + 12, bass[0] + 15, bass[0] + 19].forEach((m, i) =>
+      // La tercera, la de la escala: mayor o menor según el acorde.
+      [bass[0] + 12, scaleStep(bass[0] + 12, tune.scale, 2), bass[0] + 19].forEach((m, i) =>
         this.pluck(m + tr, t + 0.02 + i * 0.03, acc(0.08), bus),
       );
     const d = tune.drum?.[inBar];
