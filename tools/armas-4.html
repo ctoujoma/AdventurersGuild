@@ -6,7 +6,7 @@
     <title>Armas: tipos y fabricación</title>
     <meta
       name="claude:search"
-      content="Página de decisiones de un juego de gremio en pixel art: catálogo de armas por calidad, nombres, botín, recetas y maquetas de los talleres. Se eligen opciones y se copian las respuestas."
+      content="Página de decisiones de un juego de gremio en pixel art: hilos (modelos) de cada arma, calidades, legendarias, botín, recetas y maquetas de los talleres. Se eligen opciones y se copian las respuestas."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link
@@ -398,6 +398,83 @@
       .bars b {
         white-space: nowrap;
       }
+
+      .hil {
+        display: grid;
+        gap: 18px;
+        margin: 18px 0;
+      }
+      .hil article {
+        display: grid;
+        grid-template-columns: 150px 1fr;
+        gap: 6px 18px;
+        border-top: 1px solid var(--line);
+        padding-top: 12px;
+      }
+      .hil header {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        align-self: start;
+      }
+      .hil header img {
+        width: 54px;
+        height: 54px;
+        image-rendering: pixelated;
+        background: #3a3448;
+        border-radius: 6px;
+        padding: 4px;
+        flex: none;
+      }
+      .hil ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+        gap: 12px 18px;
+      }
+      .hil small {
+        display: block;
+        color: var(--soft);
+        font-size: 15px;
+      }
+      .hil li b {
+        display: block;
+      }
+      .hil .luego {
+        opacity: 0.75;
+      }
+      .hil .luego b::after {
+        content: ' · más adelante';
+        font-weight: 400;
+        font-size: 14px;
+      }
+      .k {
+        display: inline-block;
+        font-size: 14px;
+        border-radius: 3px;
+        padding: 0 6px;
+        margin-right: 4px;
+        color: #fff;
+      }
+      .kg {
+        background: #b8303a;
+      }
+      .kv {
+        background: #2f7038;
+      }
+      .kc {
+        background: #9a3d22;
+      }
+      .km {
+        background: #68386c;
+      }
+      @media (max-width: 600px) {
+        .hil article {
+          grid-template-columns: 1fr;
+        }
+      }
     </style>
   </head>
   <body>
@@ -405,55 +482,25 @@
       <div class="wrap">
         <h1>Armas: tipos y fabricación</h1>
         <p class="lead">
-          Siete preguntas para que todas las clases puedan encontrar y fabricar armas. Elige en cada
-          una, apunta lo que quieras y copia las respuestas al final. Todo va solo con Beta.
+          Rehecha con tu idea de los hilos. Ocho preguntas: elige en cada una, apunta lo que quieras
+          y copia las respuestas al final. Todo va solo con Beta.
         </p>
       </div>
     </section>
     <section>
       <div class="wrap">
-        <h2>1. Cuántas armas hay</h2>
+        <h2>1. Con cuántos hilos empezar</h2>
         <p class="lead">
-          Hoy el botín tiene 11 armas y ninguna es un puñal, una maza o un arco. El explorador no
-          puede encontrar nada mejor que su arco de serie; el clérigo, solo dos báculos.
+          Un hilo es un modelo de arma con su nombre y su carácter. Todos dan golpe; algunos cambian
+          parte de ese golpe por otra cosa. No hay tope: esto es solo el principio, y añadir más
+          después será fácil.
         </p>
-        <div class="ops">
-          <label class="op"
-            ><input
-              type="radio"
-              name="cuantas"
-              id="cuantas-1"
-              value="Las siete, en las cinco calidades"
-            /><b>Las siete, en las cinco calidades</b><span class="rec">mi propuesta</span>
-            <p>
-              Cada arma tiene al menos una de cada calidad: 25 nuevas. Todas las clases mejoran
-              igual de seguido.
-            </p></label
-          ><label class="op"
-            ><input type="radio" name="cuantas" id="cuantas-2" value="Solo las que no existen" /><b
-              >Solo las que no existen</b
-            >
-            <p>
-              Puñal, maza y arco en las cinco calidades: 15 nuevas. A la maga y al clérigo les
-              siguen faltando peldaños.
-            </p></label
-          >
-        </div>
-        <textarea
-          id="nota-cuantas"
-          aria-label="Nota: Cuántas armas hay"
-          placeholder="Nota (opcional)"
-        ></textarea>
-      </div>
-    </section>
-    <section>
-      <div class="wrap">
-        <h2>2. Los nombres</h2>
         <p class="lead">
-          Las que llevan «nueva» son propuesta mía; las demás ya están en el juego. Apunta en la
-          nota las que cambiarías.
+          <span class="k kg">Golpe</span>pega más. <span class="k kv">Vida</span>aguanta más.
+          <span class="k kc">Crítico</span>más golpes fuertes. <span class="k km">Mente</span>mejora
+          las habilidades y las curas.
         </p>
-        <div class="arms">
+        <div class="hil">
           <article>
             <header>
               <img
@@ -462,15 +509,19 @@
               />
               <div><b>Espada</b><small>Guerrero y pícaro</small></div>
             </header>
-            <ol>
-              <li class="c0"><i>Común</i><span>Espada oxidada</span></li>
-              <li class="c1"><i>Buena</i><span>Espada de soldado</span></li>
-              <li class="c2">
-                <i>Rara</i><span>Espada del capitán <em>nueva</em></span>
+            <ul>
+              <li>
+                <b>Espada de soldado</b><span class="k kg">Golpe</span><small>La de siempre</small>
               </li>
-              <li class="c3"><i>Épica</i><span>Mandoble de Hierronegro</span></li>
-              <li class="c4"><i>Legendaria</i><span>Hoja de Vadoverde</span></li>
-            </ol>
+              <li>
+                <b>Espada de guardia</b><span class="k kv">Golpe y vida</span
+                ><small>Para el guerrero que aguanta</small>
+              </li>
+              <li>
+                <b>Espada ropera</b><span class="k kc">Golpe y crítico</span
+                ><small>Para el pícaro</small>
+              </li>
+            </ul>
           </article>
           <article>
             <header>
@@ -480,23 +531,20 @@
               />
               <div><b>Puñal</b><small>Pícaro</small></div>
             </header>
-            <ol>
-              <li class="c0">
-                <i>Común</i><span>Puñal sin vaina <em>nueva</em></span>
+            <ul>
+              <li>
+                <b>Puñal de contrabandista</b><span class="k kg">Golpe</span
+                ><small>El que pega</small>
               </li>
-              <li class="c1">
-                <i>Buena</i><span>Puñal de contrabandista <em>nueva</em></span>
+              <li>
+                <b>Estilete</b><span class="k kc">Golpe y crítico</span
+                ><small>Busca el hueco</small>
               </li>
-              <li class="c2">
-                <i>Rara</i><span>Estilete de plata <em>nueva</em></span>
+              <li class="luego">
+                <b>Cuchillo de monte</b><span class="k kv">Golpe y vida</span
+                ><small>Para durar en las expediciones</small>
               </li>
-              <li class="c3">
-                <i>Épica</i><span>Colmillo de víbora <em>nueva</em></span>
-              </li>
-              <li class="c4">
-                <i>Legendaria</i><span>La Última Palabra <em>nueva</em></span>
-              </li>
-            </ol>
+            </ul>
           </article>
           <article>
             <header>
@@ -506,19 +554,19 @@
               />
               <div><b>Hacha</b><small>Guerrero</small></div>
             </header>
-            <ol>
-              <li class="c0">
-                <i>Común</i><span>Hacha de cortar setos <em>nueva</em></span>
+            <ul>
+              <li>
+                <b>Hacha de guerra</b><span class="k kg">Golpe</span><small>La que más pega</small>
               </li>
-              <li class="c1">
-                <i>Buena</i><span>Hacha de carpintero <em>nueva</em></span>
+              <li>
+                <b>Hacha de leñador</b><span class="k kv">Golpe y vida</span
+                ><small>Pesada y de fiar</small>
               </li>
-              <li class="c2"><i>Rara</i><span>Hacha de leñador enano</span></li>
-              <li class="c3"><i>Épica</i><span>Hacha de guerra rúnica</span></li>
-              <li class="c4">
-                <i>Legendaria</i><span>Partecumbres <em>nueva</em></span>
+              <li class="luego">
+                <b>Hacha de verdugo</b><span class="k kc">Golpe y crítico</span
+                ><small>Un golpe y listo</small>
               </li>
-            </ol>
+            </ul>
           </article>
           <article>
             <header>
@@ -528,23 +576,19 @@
               />
               <div><b>Maza</b><small>Guerrero y clérigo</small></div>
             </header>
-            <ol>
-              <li class="c0">
-                <i>Común</i><span>Garrote con clavos <em>nueva</em></span>
+            <ul>
+              <li>
+                <b>Maza de guerra</b><span class="k kg">Golpe</span><small>Para el guerrero</small>
               </li>
-              <li class="c1">
-                <i>Buena</i><span>Maza de sacristán <em>nueva</em></span>
+              <li>
+                <b>Maza de sacristán</b><span class="k km">Golpe y Mente</span
+                ><small>Para el clérigo: cura mejor</small>
               </li>
-              <li class="c2">
-                <i>Rara</i><span>Badajo de campana <em>nueva</em></span>
+              <li class="luego">
+                <b>Maza de peregrino</b><span class="k kv">Golpe y vida</span
+                ><small>Para los viajes largos</small>
               </li>
-              <li class="c3">
-                <i>Épica</i><span>Maza del penitente <em>nueva</em></span>
-              </li>
-              <li class="c4">
-                <i>Legendaria</i><span>Amén <em>nueva</em></span>
-              </li>
-            </ol>
+            </ul>
           </article>
           <article>
             <header>
@@ -554,23 +598,17 @@
               />
               <div><b>Arco</b><small>Explorador</small></div>
             </header>
-            <ol>
-              <li class="c0">
-                <i>Común</i><span>Arco de rama verde <em>nueva</em></span>
+            <ul>
+              <li><b>Arco largo</b><span class="k kg">Golpe</span><small>El que pega</small></li>
+              <li>
+                <b>Arco de caza</b><span class="k kc">Golpe y crítico</span
+                ><small>Apunta bien</small>
               </li>
-              <li class="c1">
-                <i>Buena</i><span>Arco de cazador <em>nueva</em></span>
+              <li class="luego">
+                <b>Arco de montaraz</b><span class="k kv">Golpe y vida</span
+                ><small>Para durar en las expediciones</small>
               </li>
-              <li class="c2">
-                <i>Rara</i><span>Arco de tejo <em>nueva</em></span>
-              </li>
-              <li class="c3">
-                <i>Épica</i><span>Arco de los Dos Vientos <em>nueva</em></span>
-              </li>
-              <li class="c4">
-                <i>Legendaria</i><span>Arco de la Luna Vieja <em>nueva</em></span>
-              </li>
-            </ol>
+            </ul>
           </article>
           <article>
             <header>
@@ -580,19 +618,20 @@
               />
               <div><b>Báculo</b><small>Maga y clérigo</small></div>
             </header>
-            <ol>
-              <li class="c0">
-                <i>Común</i><span>Palo de caminante <em>nueva</em></span>
+            <ul>
+              <li>
+                <b>Báculo de fresno</b><span class="k kg">Golpe</span
+                ><small>Para la maga que ataca</small>
               </li>
-              <li class="c1"><i>Buena</i><span>Vara de avellano</span></li>
-              <li class="c2">
-                <i>Rara</i><span>Báculo de fresno y cobre <em>nueva</em></span>
+              <li>
+                <b>Báculo de cristal</b><span class="k km">Golpe y Mente</span
+                ><small>Habilidades más fuertes</small>
               </li>
-              <li class="c3"><i>Épica</i><span>Báculo de ceniza</span></li>
-              <li class="c4">
-                <i>Legendaria</i><span>Báculo del Primer Invierno <em>nueva</em></span>
+              <li>
+                <b>Vara de avellano</b><span class="k kv">Golpe y vida</span
+                ><small>Para el clérigo</small>
               </li>
-            </ol>
+            </ul>
           </article>
           <article>
             <header>
@@ -602,114 +641,220 @@
               />
               <div><b>Varita</b><small>Maga</small></div>
             </header>
-            <ol>
-              <li class="c0">
-                <i>Común</i><span>Varita astillada <em>nueva</em></span>
+            <ul>
+              <li>
+                <b>Varita de serbal</b><span class="k kg">Golpe</span><small>La que pega</small>
               </li>
-              <li class="c1">
-                <i>Buena</i><span>Varita de saúco <em>nueva</em></span>
+              <li>
+                <b>Varita de cristal</b><span class="k km">Golpe y Mente</span
+                ><small>Habilidades más fuertes</small>
               </li>
-              <li class="c2"><i>Rara</i><span>Varita de serbal</span></li>
-              <li class="c3">
-                <i>Épica</i><span>Varita del rayo embotellado <em>nueva</em></span>
+              <li class="luego">
+                <b>Varita de hueso</b><span class="k kc">Golpe y crítico</span
+                ><small>Impredecible</small>
               </li>
-              <li class="c4">
-                <i>Legendaria</i><span>Varita de la abuela Tormenta y Cetro de la Reina</span>
-              </li>
-            </ol>
+            </ul>
           </article>
         </div>
         <div class="ops">
           <label class="op"
-            ><input type="radio" name="nombres" id="nombres-3" value="Me valen" /><b>Me valen</b>
+            ><input type="radio" name="hilos" id="hilos-1" value="Dieciséis" /><b>Dieciséis</b
+            ><span class="rec">mi propuesta</span>
+            <p>
+              Dos por arma, y tres en la espada y el báculo, que las usan dos clases distintas. Los
+              «más adelante» se quedan para después.
+            </p></label
+          ><label class="op"
+            ><input type="radio" name="hilos" id="hilos-2" value="Veintiuno" /><b>Veintiuno</b>
+            <p>Tres en todas desde el principio, con los «más adelante».</p></label
+          ><label class="op"
+            ><input type="radio" name="hilos" id="hilos-3" value="Catorce" /><b>Catorce</b>
+            <p>Dos en todas. Sin la espada ropera ni la vara de avellano.</p></label
+          >
+        </div>
+        <textarea
+          id="nota-hilos"
+          aria-label="Nota: Con cuántos hilos empezar"
+          placeholder="Nota (opcional)"
+        ></textarea>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>2. Los nombres y el carácter</h2>
+        <p class="lead">
+          ¿Cambiarías algún nombre, o lo que da algún hilo? ¿Se te ocurre otro? Apúntalo en la nota.
+        </p>
+        <div class="ops">
+          <label class="op"
+            ><input type="radio" name="nombres" id="nombres-4" value="Me valen" /><b>Me valen</b>
             <p>Se quedan así, con los cambios que apuntes.</p></label
           ><label class="op"
-            ><input type="radio" name="nombres" id="nombres-4" value="Otro tono" /><b>Otro tono</b>
+            ><input type="radio" name="nombres" id="nombres-5" value="Otro tono" /><b>Otro tono</b>
             <p>Di en la nota cuál: más serio, más de broma, más de leyenda…</p></label
           >
         </div>
         <textarea
           id="nota-nombres"
-          aria-label="Nota: Los nombres"
+          aria-label="Nota: Los nombres y el carácter"
           placeholder="Nota (opcional)"
         ></textarea>
       </div>
     </section>
     <section>
       <div class="wrap">
-        <h2>3. La legendaria</h2>
+        <h2>3. Lo que sube cada calidad</h2>
         <p class="lead">
-          Hoy pega lo mismo que una épica: solo añade una ventaja, como Suerte o Amparo. Golpe de un
-          guerrero de nivel 8 con hacha:
+          El mismo hilo puede salir común, bueno, raro o épico: cambian el color del marco y las
+          cifras, no el nombre. Hoy hay calidades que no mejoran el golpe. Golpe de un guerrero de
+          nivel 8 con un hacha solo de golpe:
         </p>
+        <h3>Hoy</h3>
         <div class="bars">
-          <div><span>De serie</span><i style="width: 34%" class="c0"></i><b>14,9</b></div>
-          <div><span>Común</span><i style="width: 39%" class="c0"></i><b>16,9</b></div>
-          <div><span>Buena</span><i style="width: 39%" class="c1"></i><b>16,9</b></div>
-          <div><span>Rara</span><i style="width: 41%" class="c2"></i><b>17,9</b></div>
-          <div><span>Épica</span><i style="width: 44%" class="c3"></i><b>18,9</b></div>
-          <div><span>Legendaria, hoy</span><i style="width: 44%" class="c4"></i><b>18,9</b></div>
-          <div>
-            <span>Legendaria, propuesta</span><i style="width: 46%" class="c4"></i><b>19,9</b>
-          </div>
+          <div><span>Común</span><i style="width: 37%" class="c0"></i><b>16,9</b></div>
+          <div><span>Buena</span><i style="width: 37%" class="c1"></i><b>16,9</b></div>
+          <div><span>Rara</span><i style="width: 39%" class="c2"></i><b>17,9</b></div>
+          <div><span>Épica</span><i style="width: 41%" class="c3"></i><b>18,9</b></div>
+          <div><span>Legendaria</span><i style="width: 41%" class="c4"></i><b>18,9</b></div>
+        </div>
+        <h3>Propuesta</h3>
+        <div class="bars">
+          <div><span>Común</span><i style="width: 37%" class="c0"></i><b>16,9</b></div>
+          <div><span>Buena</span><i style="width: 39%" class="c1"></i><b>17,9</b></div>
+          <div><span>Rara</span><i style="width: 41%" class="c2"></i><b>18,9</b></div>
+          <div><span>Épica</span><i style="width: 44%" class="c3"></i><b>19,9</b></div>
+          <div><span>Legendaria</span><i style="width: 46%" class="c4"></i><b>20,9</b></div>
         </div>
         <p class="lead">
-          La buena pega como la común, pero da además algo de vida o de otra habilidad.
+          En los otros hilos, los puntos se reparten entre el golpe y lo suyo. Mediré las peleas
+          para que ningún hilo sea siempre el mejor.
         </p>
         <div class="ops">
           <label class="op"
-            ><input
-              type="radio"
-              name="legendaria"
-              id="legendaria-5"
-              value="Un punto más y su ventaja"
-            /><b>Un punto más de golpe, y su ventaja</b><span class="rec">mi propuesta</span>
-            <p>La mejor arma es la que más pega, sin discusión.</p></label
+            ><input type="radio" name="calidad" id="calidad-6" value="Un punto más cada una" /><b
+              >Un punto más cada una</b
+            ><span class="rec">mi propuesta</span>
+            <p>
+              Cada color es mejor que el anterior, y la legendaria tiene además su ventaja.
+            </p></label
           ><label class="op"
-            ><input type="radio" name="legendaria" id="legendaria-6" value="Como hoy" /><b
-              >Como hoy</b
-            >
-            <p>Pega como la épica; la diferencia es la ventaja.</p></label
+            ><input type="radio" name="calidad" id="calidad-7" value="Como hoy" /><b>Como hoy</b>
+            <p>Menos diferencia entre calidades.</p></label
           >
         </div>
         <textarea
-          id="nota-legendaria"
-          aria-label="Nota: La legendaria"
+          id="nota-calidad"
+          aria-label="Nota: Lo que sube cada calidad"
           placeholder="Nota (opcional)"
         ></textarea>
       </div>
     </section>
     <section>
       <div class="wrap">
-        <h2>4. El explorador y su arco</h2>
+        <h2>4. Las legendarias</h2>
         <p class="lead">
-          Cada punto de Combate de un arma le suma entero al guerrero, pero solo dos tercios al
-          explorador (al pícaro le pasa igual, pero sus puñales van con Trampas, que le suma
-          entero). Lo que gana cada uno al pasar del arma de serie a la épica:
+          No tienen hilo: son únicas, con su nombre y su ventaja, y solo salen en el botín. Propongo
+          dos por arma para empezar. Tres de ellas son las épicas con nombre de hoy, que suben a
+          legendarias.
+        </p>
+        <div class="arms">
+          <article>
+            <b>Espada</b>
+            <ol>
+              <li style="display: block">Hoja de Vadoverde</li>
+              <li style="display: block">Mandoble de Hierronegro</li>
+            </ol>
+          </article>
+          <article>
+            <b>Puñal</b>
+            <ol>
+              <li style="display: block">La Última Palabra <em>nueva</em></li>
+              <li style="display: block">Colmillo de víbora <em>nueva</em></li>
+            </ol>
+          </article>
+          <article>
+            <b>Hacha</b>
+            <ol>
+              <li style="display: block">Partecumbres <em>nueva</em></li>
+              <li style="display: block">Hacha de guerra rúnica</li>
+            </ol>
+          </article>
+          <article>
+            <b>Maza</b>
+            <ol>
+              <li style="display: block">Amén <em>nueva</em></li>
+              <li style="display: block">La Penitente <em>nueva</em></li>
+            </ol>
+          </article>
+          <article>
+            <b>Arco</b>
+            <ol>
+              <li style="display: block">Arco de la Luna Vieja <em>nueva</em></li>
+              <li style="display: block">Arco de los Dos Vientos <em>nueva</em></li>
+            </ol>
+          </article>
+          <article>
+            <b>Báculo</b>
+            <ol>
+              <li style="display: block">Báculo del Primer Invierno <em>nueva</em></li>
+              <li style="display: block">Báculo de ceniza</li>
+            </ol>
+          </article>
+          <article>
+            <b>Varita</b>
+            <ol>
+              <li style="display: block">Varita de la abuela Tormenta</li>
+              <li style="display: block">Cetro de la Reina</li>
+            </ol>
+          </article>
+        </div>
+        <div class="ops">
+          <label class="op"
+            ><input type="radio" name="legendarias" id="legendarias-8" value="Dos por arma" /><b
+              >Dos por arma</b
+            ><span class="rec">mi propuesta</span>
+            <p>Catorce en total: seis ya están en el juego y ocho son nuevas.</p></label
+          ><label class="op"
+            ><input type="radio" name="legendarias" id="legendarias-9" value="Una por arma" /><b
+              >Una por arma</b
+            >
+            <p>Siete, y las demás se quedan para más adelante.</p></label
+          >
+        </div>
+        <textarea
+          id="nota-legendarias"
+          aria-label="Nota: Las legendarias"
+          placeholder="Nota (opcional)"
+        ></textarea>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>5. El explorador y su arco</h2>
+        <p class="lead">
+          Un punto de golpe de un arma le suma entero al guerrero, pero solo dos tercios al
+          explorador (y al pícaro con la espada). Lo que ganan hoy del arma de serie a la épica:
         </p>
         <div class="bars">
-          <div><span>Guerrero, hacha</span><i style="width: 32%" class="c2"></i><b>27 %</b></div>
-          <div>
-            <span>Pícaro, puñal de Trampas</span><i style="width: 43%" class="c2"></i><b>37 %</b>
-          </div>
-          <div><span>Maga, varita</span><i style="width: 29%" class="c2"></i><b>25 %</b></div>
-          <div><span>Clérigo, maza</span><i style="width: 30%" class="c2"></i><b>26 %</b></div>
-          <div><span>Explorador, arco</span><i style="width: 23%" class="c4"></i><b>20 %</b></div>
+          <div><span>Guerrero, hacha</span><i style="width: 41%" class="c2"></i><b>27 %</b></div>
+          <div><span>Maga, varita</span><i style="width: 38%" class="c2"></i><b>25 %</b></div>
+          <div><span>Clérigo, maza</span><i style="width: 40%" class="c2"></i><b>26 %</b></div>
+          <div><span>Explorador, arco</span><i style="width: 31%" class="c4"></i><b>20 %</b></div>
         </div>
         <div class="ops">
           <label class="op"
             ><input
               type="radio"
               name="aprovecha"
-              id="aprovecha-7"
+              id="aprovecha-10"
               value="Su arma le suma entera"
             /><b>Su arma le suma entera</b><span class="rec">mi propuesta</span>
             <p>
-              Un arma de su clase le aprovecha del todo. El explorador deja de quedarse atrás; luego
-              vuelvo a medir las peleas.
+              Un arma de su clase le aprovecha del todo, a todas las clases por igual. Luego vuelvo
+              a medir las peleas.
             </p></label
           ><label class="op"
-            ><input type="radio" name="aprovecha" id="aprovecha-8" value="Como hoy" /><b
+            ><input type="radio" name="aprovecha" id="aprovecha-11" value="Como hoy" /><b
               >Como hoy</b
             >
             <p>El explorador saca menos de sus armas que los demás.</p></label
@@ -724,18 +869,16 @@
     </section>
     <section>
       <div class="wrap">
-        <h2>5. Qué arma sale en el botín</h2>
+        <h2>6. Qué arma sale en el botín</h2>
         <p class="lead">
-          Si añado 25 armas sin más, casi dos de cada tres piezas de equipo serían armas. Lo evito
-          eligiendo primero si sale arma o no, con la proporción de hoy (una de cada tres). Falta
-          decidir qué arma es:
+          Una de cada tres piezas de equipo será un arma, como hoy. Falta decidir cuál:
         </p>
         <div class="ops">
           <label class="op"
             ><input
               type="radio"
               name="botin"
-              id="botin-9"
+              id="botin-12"
               value="La mitad de las veces, para los tuyos"
             /><b>La mitad de las veces, para los tuyos</b><span class="rec">mi propuesta</span>
             <p>
@@ -743,15 +886,15 @@
               gremio). El resto, al azar.
             </p></label
           ><label class="op"
-            ><input type="radio" name="botin" id="botin-10" value="Siempre al azar" /><b
+            ><input type="radio" name="botin" id="botin-13" value="Siempre al azar" /><b
               >Siempre al azar</b
             >
             <p>
-              Con siete armas, al explorador le toca un arco una de cada siete veces. Lo demás se
-              vende o espera a otro héroe.
+              Al explorador le toca un arco una de cada siete veces. Lo demás se vende o espera a
+              otro héroe.
             </p></label
           ><label class="op"
-            ><input type="radio" name="botin" id="botin-11" value="Siempre para los tuyos" /><b
+            ><input type="radio" name="botin" id="botin-14" value="Siempre para los tuyos" /><b
               >Siempre para los tuyos</b
             >
             <p>
@@ -768,69 +911,38 @@
     </section>
     <section>
       <div class="wrap">
-        <h2>6. Las recetas</h2>
+        <h2>7. Las recetas</h2>
         <p class="lead">
-          Dos por arma: una sencilla, solo con oro, y otra mejor, con materiales. Las que salen
-          raras son mejores, como ahora. Los precios son un punto de partida: los mido antes de
-          darlos por buenos. El hacha sencilla baja de precio y pega un punto menos, para que la de
-          roble tenga sentido.
+          Cada receta es un hilo. El primero de cada arma cuesta solo oro; los demás piden también
+          materiales. En el taller sale común, bueno o raro, según la sala y el artesano; lo épico y
+          lo legendario, solo en el botín. Precios orientativos, entre 20 y 50 de oro: los mido
+          antes de darlos por buenos.
         </p>
-        <div class="recs">
-          <div>
-            <b>Espada</b><span>25 oro</span><b>Espada larga</b><span>35 oro, 2 hierro</span
-            ><small>Forja</small>
-          </div>
-          <div>
-            <b>Puñal</b><span>20 oro</span><b>Puñal largo</b><span>30 oro, 1 hierro, 1 cuero</span
-            ><small>Forja</small>
-          </div>
-          <div>
-            <b>Hacha</b><span>30 oro (hoy 45)</span><b>Hacha de roble</b
-            ><span>35 oro, 1 hierro, 2 madera</span><small>Forja</small>
-          </div>
-          <div>
-            <b>Maza</b><span>30 oro</span><b>Maza de aletas</b><span>35 oro, 3 hierro</span
-            ><small>Forja</small>
-          </div>
-          <div>
-            <b>Arco</b><span>25 oro</span><b>Arco largo</b><span>35 oro, 2 madera, 1 cuero</span
-            ><small>Forja</small>
-          </div>
-          <div>
-            <b>Báculo</b><span>30 oro</span><b>Báculo de cristal</b
-            ><span>50 oro, 1 cristal, 2 madera</span><small>Alquimia</small>
-          </div>
-          <div>
-            <b>Varita</b><span>30 oro (hoy 45)</span><b>Varita de cristal</b
-            ><span>50 oro, 1 cristal, 1 madera</span><small>Alquimia</small>
-          </div>
-        </div>
         <div class="ops">
           <label class="op"
             ><input
               type="radio"
               name="recetas"
-              id="recetas-12"
-              value="Sencillas sabidas, buenas por aprender"
-            /><b>Las sencillas se saben; las buenas se aprenden</b
-            ><span class="rec">mi propuesta</span>
+              id="recetas-15"
+              value="El primero se sabe, los demás se aprenden"
+            /><b>El primero se sabe, los demás se aprenden</b><span class="rec">mi propuesta</span>
             <p>
-              Se aprenden desmontando un arma de ese tipo o como premio. Las tres buenas que hoy ya
-              se saben (espada larga, hacha de roble y varita de cristal) se quedan sabidas.
+              Se aprenden desmontando un arma de ese hilo o como premio. Encontrar un hilo nuevo
+              hace ilusión aunque salga común. Lo que ya sabes no se pierde.
             </p></label
           ><label class="op"
-            ><input type="radio" name="recetas" id="recetas-13" value="Todas sabidas" /><b
-              >Todas sabidas desde el principio</b
+            ><input type="radio" name="recetas" id="recetas-16" value="Todas sabidas" /><b
+              >Todas sabidas</b
             >
-            <p>Más fácil. Desmontar armas deja de enseñar nada.</p></label
+            <p>Más fácil, pero desmontar armas ya no enseña nada.</p></label
           ><label class="op"
             ><input
               type="radio"
               name="recetas"
-              id="recetas-14"
-              value="Todas por aprender menos la espada"
+              id="recetas-17"
+              value="Todas por aprender, menos la espada"
             /><b>Todas por aprender, menos la espada</b>
-            <p>Descubrirlas es parte del juego, pero al principio solo hay espadas.</p></label
+            <p>Al principio solo se pueden hacer espadas de soldado.</p></label
           >
         </div>
         <textarea
@@ -842,10 +954,10 @@
     </section>
     <section>
       <div class="wrap">
-        <h2>7. Cómo se ve el taller</h2>
+        <h2>8. Cómo se ve el taller</h2>
         <p class="lead">
-          Vale para la forja, la alquimia y la sastrería. Las dos maquetas usan las tarjetas que
-          elegiste para el equipo; los dibujos de las armas son provisionales.
+          Vale para la forja, la alquimia y la sastrería. Las cifras son de ejemplo y los dibujos de
+          las armas, provisionales.
         </p>
         <details>
           <summary>Ver la forja de hoy</summary>
@@ -858,25 +970,27 @@
         </details>
         <div class="ops">
           <label class="op"
-            ><input type="radio" name="taller" id="taller-15" value="A, rejilla" /><b>A. Rejilla</b
-            ><span class="rec">mi propuesta</span>
+            ><input type="radio" name="taller" id="taller-18" value="A. Rejilla" /><b>A. Rejilla</b>
             <p>
-              Se ven muchas de un vistazo. Tocas una y abajo salen quién la usa, cómo puede salir,
-              lo que tarda y «Crear».
+              Todas seguidas. Ocupa menos, pero los hilos de un arma quedan mezclados con los de
+              otra.
             </p>
             <img
               src="taller-a.webp"
-              alt="Rejilla de recetas con la ficha de la maza abajo"
+              alt="Rejilla de hilos con la ficha de la maza de sacristán abajo"
               loading="lazy" /></label
           ><label class="op"
-            ><input type="radio" name="taller" id="taller-16" value="B, por arma" /><b
+            ><input type="radio" name="taller" id="taller-19" value="B. Por arma" /><b
               >B. Por arma</b
-            >
+            ><span class="rec">mi propuesta</span>
             <p>
-              Cada arma en su fila, con la sencilla y la buena al lado. Se crea con un toque, pero
-              hay que bajar más.
+              Cada arma en su fila con sus hilos, y la ficha se abre justo debajo. Si hay más hilos,
+              la fila sigue.
             </p>
-            <img src="taller-b.webp" alt="Una fila por arma con sus dos recetas" loading="lazy"
+            <img
+              src="taller-b.webp"
+              alt="Una fila por arma con sus hilos y la ficha abierta bajo la maza"
+              loading="lazy"
           /></label>
         </div>
         <textarea
@@ -888,11 +1002,16 @@
     </section>
     <section>
       <div class="wrap">
-        <h2>Algo más</h2>
+        <h2>Para más adelante: templar y mejorar</h2>
+        <p class="lead">
+          No se decide aquí. Después de esto habrá una revisión a fondo del templado, para que
+          fabricar, encontrar, desmontar y mejorar encajen y sean divertidos. Por ahora sigue como
+          está (de +1 a +4) y funciona con los hilos.
+        </p>
         <textarea
           id="nota-resto"
-          aria-label="Algo más"
-          placeholder="Lo que quieras añadir (opcional)"
+          aria-label="Ideas para el templado o algo más"
+          placeholder="Ideas para el templado, o algo más (opcional)"
         ></textarea>
       </div>
     </section>
@@ -908,16 +1027,17 @@
       {
         const $ = (i) => document.getElementById(i);
         const Q = [
-          [1, 'cuantas', 'Cuántas armas hay'],
-          [2, 'nombres', 'Los nombres'],
-          [3, 'legendaria', 'La legendaria'],
-          [4, 'aprovecha', 'El explorador y su arco'],
-          [5, 'botin', 'Qué arma sale en el botín'],
-          [6, 'recetas', 'Las recetas'],
-          [7, 'taller', 'Cómo se ve el taller'],
+          [1, 'hilos', 'Con cuántos hilos empezar'],
+          [2, 'nombres', 'Los nombres y el carácter'],
+          [3, 'calidad', 'Lo que sube cada calidad'],
+          [4, 'legendarias', 'Las legendarias'],
+          [5, 'aprovecha', 'El explorador y su arco'],
+          [6, 'botin', 'Qué arma sale en el botín'],
+          [7, 'recetas', 'Las recetas'],
+          [8, 'taller', 'Cómo se ve el taller'],
         ];
         const texto = () => {
-          const out = ['Armas, tipos y fabricación: respuestas'];
+          const out = ['Armas, hilos y fabricación: respuestas'];
           for (const [n, q, t] of Q) {
             out.push(
               `${n}. ${t}: ${document.querySelector(`input[name="${q}"]:checked`)?.value ?? '(sin elegir)'}.`,

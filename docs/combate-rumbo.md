@@ -783,6 +783,19 @@ https://claude.ai/artifact/WQc9ceFbR96iWxvGAexLnX (`tools/armas-4.html`). Nada d
   al 25–37 % de las demás clases. Igualarlo toca `core/ficha.ts`: ordenar con la sesión de Rasgos.
 - Recetas: faltan puñal, maza, arco y báculo; los talleres son una lista con párrafos.
 
+**Hilos (idea del usuario, 24 dic; aceptada, el detalle en la página, rehecha):** dentro de cada arma hay varios
+**hilos** (modelos con nombre y carácter), **sin tope: puede haber más de dos**, así que van como datos y añadir uno
+no toca reglas. El mismo hilo sale en varias calidades (marco y cifras, no el nombre). Las legendarias van
+aparte: únicas, con nombre y ventaja, y puede haber varias por arma. Por decidir: con cuántos hilos se empieza
+(propuesta: 16), nombres, cuánto sube cada calidad, legendarias, botín, recetas (una por hilo) y taller.
+
+- El carácter (vida, crítico, Mente) pide que los bonos de Trampas y Arcano de un arma vayan por la tabla de
+  `core/ficha.ts`, como ya va Supervivencia; hoy suman golpe. Medir para que ningún hilo sea siempre el mejor.
+
+**Pendiente, después de la parte 3 (usuario, 24 dic):** revisión a fondo del **templado y la mejora**, para que
+fabricar, encontrar, desmontar y mejorar encajen de forma coherente y divertida. Idea sin decidir: que una
+pieza a +4 pueda subir de calidad con materiales caros.
+
 ## Pendientes fuera de R1–R4 (no perder)
 
 **R4, jefes a la medida (24 dic, hecho en la rama):** el jefe de historia toma lo mayor entre su
