@@ -7,7 +7,7 @@ barra:
   texto: "Con dos espadas no se llega lejos: en la barra, *contrata a uno*. La prima se paga una vez; el sueldo, cada semana."
   regalo: "En la caja de puros de la barra había {n} monedas: «Para la primera prima»."
 nombre:
-  texto: "A veces el nombre que traen no les pega. *Abre la ficha del nuevo y toca su nombre*: que sea de la casa."
+  texto: "A veces el nombre que traen no les pega. *Abre la ficha del nuevo y toca el lápiz junto a su nombre*: que sea de la casa."
 enfermeria:
   texto: "La enfermería se vino abajo el invierno pasado. *Arréglala*: en una cama de verdad se cura el doble de rápido."
   regalo: "Entre las hojas del cuaderno había {n} monedas, con una nota: «Para la enfermería. No te las bebas»."

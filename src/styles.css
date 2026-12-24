@@ -1873,8 +1873,28 @@ button:focus-visible {
   text-transform: inherit;
   text-shadow: inherit;
   text-align: left;
-  text-decoration: underline dotted;
-  text-underline-offset: 3px;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+}
+.rename-name {
+  min-width: 0;
+}
+/* El lápiz, con su recuadro: que se vea que el nombre se cambia. */
+.rename-pen {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--gold);
+  background: color-mix(in srgb, var(--gold) 18%, transparent);
+}
+.rename-btn:hover .rename-pen,
+.rename-btn:focus-visible .rename-pen {
+  background: color-mix(in srgb, var(--gold) 40%, transparent);
 }
 /* U1: la flecha de una hoja dentro de otra, a la izquierda del título. */
 .panel-back {
@@ -8072,15 +8092,7 @@ select.crew-free {
   background: var(--lemon);
 }
 
-/* Ficha del héroe: tocar el nombre para cambiarlo. */
-.rename-btn {
-  text-align: left;
-  text-decoration: none;
-}
-.rename-btn h3 {
-  text-decoration: underline dotted;
-  text-underline-offset: 3px;
-}
+/* Ficha del héroe: el campo para cambiar el nombre. */
 .rename {
   /* A todo lo ancho: la ficha alinea a la izquierda y, sin esto, el campo se quedaba en nada. */
   align-self: stretch;
