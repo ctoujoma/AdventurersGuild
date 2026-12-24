@@ -120,3 +120,14 @@ roble:
   orbes:
     titulo: "One orb per skill"
     texto: "Every skill researched lights an orb on the tree, in its class colour. From afar you can see everything the guild has learned."
+roble-ui:
+  nombre: "The Old Oak's new tree (Beta)"
+  arbol:
+    titulo: "A real oak"
+    texto: "Skills now hang from the branches of the oak. What's researched glows and grows leaves; what's being researched fills with sap. The beams show how far each floor reaches."
+  codice:
+    titulo: "A codex, in the wood style"
+    texto: "With that style, which you pick in Settings, the window is Brother Ovidio's codex. In both, the queue sits on a shelf: tap a skill to take it off or move it up."
+  lema:
+    titulo: "What each branch does"
+    texto: "Next to each branch's name you can now read what it's about, in the Old Oak and in “Skills” on the hero sheet."

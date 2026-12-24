@@ -249,6 +249,12 @@ Respuestas del usuario en la base de esa página, colección `respuestas` (un do
   títulos del panel de detrás). Un día con más de tres cosas no estira la semana: su columna se
   desplaza por dentro (lo de abajo, difuminado) y debajo pone «N más».
 
+## Pasada de calidad de El Roble (24 dic, del usuario)
+
+La ventana de investigar y el árbol de «Habilidades», con relieve y un árbol de verdad: el roble de la
+escena en cristal y un códice en madera. Es la primera ventana con un acabado propio por estilo
+(`.rob-piel`). Detalle en [`sala-arbol.md`](sala-arbol.md), «Pasada de calidad».
+
 ## Lo que queda después
 
 - **Sin hacer de la tanda 4** (el usuario no lo ve claro): V4 (una barra de progreso), V7 (ángulo

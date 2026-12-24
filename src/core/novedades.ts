@@ -34,6 +34,8 @@ export const AVISOS: readonly Aviso[] = [
   { id: 'habilidades', when: () => isBeta() },
   // El Roble, la sala que investiga las habilidades (también solo con Beta).
   { id: 'roble', when: () => isBeta() },
+  // Su ventana y su árbol, rehechos (solo con Beta).
+  { id: 'roble-ui', when: () => isBeta() },
 ];
 
 /** Lo que queda visto al cerrar un aviso: él y los más nuevos que ya cuenta. */

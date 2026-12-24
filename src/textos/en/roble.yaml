@@ -51,14 +51,16 @@ ventana:
   de: "{n}/{de}"
   # One in the queue: its class and when it'll be ready.
   lista_en: "{clase} · ready in {tiempo}"
-  adelantar: "Move {nombre} up"
-  quitar_de: "Take {nombre} off the queue"
+  adelanta: "Move up"
+  lista: "Ready in {tiempo}"
   ayuda: "Helper"
   ayuda_sub: "a hero at home: +{pct}%"
   ayuda_no: "{nombre} can't help now: it counts again once they're home and fit."
   ritmo: "{cronista} researches at {pct}% pace."
   clases: "Classes"
   turno: "#{n}"
+  # The beam of each floor of the room, across the tree.
+  planta: "Floor {n} · up to Lv {tope}"
   visto: "{clase}: seen up to level {n}"
   nodo: "{nombre}: {estado}"
   estado:
