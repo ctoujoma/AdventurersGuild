@@ -15976,10 +15976,12 @@ div.item-count {
   display: flex;
   justify-content: space-between;
   pointer-events: none;
-  padding: 6px 2px;
+  /* De lado a lado y opaca: lo que sube por detrás no asoma cortado. */
+  margin: 0 -6px;
+  padding: 6px 8px;
+  background: var(--h-fondo);
 }
 .hab-ley span {
-  background: var(--h-fondo);
   color: var(--h-suave);
   font-size: 13px;
   padding: 1px 6px;
