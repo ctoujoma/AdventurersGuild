@@ -695,8 +695,26 @@ marismas reordenadas a propuesta del usuario (1.º ahogado gigante crecido, 2.º
 Reina del Juncal); los crecidos llevan el nombre del mismo enemigo con algo que diga que es mayor
 (no son enemigos nuevos). Hoy, tras el 1.º y el 2.º no sale ningún guardián más en esa expedición:
 la vuelta cada 4 días está por hacer y seguirá también después del 3.º.
-**Por decidir** (4.ª ronda): el 3.º del bosque, confirmar las marismas, el peso del 3.º al aparecer
-(propuesta: igual que el 2.º) y el patrón de nombre de los crecidos. Luego, a hacerlo.
+4.ª ronda, **todo decidido** (24 dic):
+
+| Rumbo | 1.º (días 4–6) | 2.º (días 9–10) | 3.º (días 15–17) |
+| --- | --- | --- | --- |
+| Bosque | el Viejo Jabalí | el Viejo Colmillo (un poco más grande) | el jabalí de ceniza |
+| Sierra | la Sierpe Blanca | el gigante crecido: «el Guardián de las Nieves» | la dragona de la Corona Blanca |
+| Marismas | el ahogado gigante crecido, con sanguijuelas: «el Ahogado Colosal» | el Rey Ahogado | la Reina del Juncal |
+| Ruinas | la Dragona de Ceniza | la Reina de la Cripta | el gólem crecido: «el Viejo Gólem» |
+
+- Las jefas de historia salen tal cual (misma criatura y nombre). Los crecidos son el mismo
+  enemigo en grande, no uno nuevo.
+- Peso al aparecer: el 1.º como hoy; el 2.º como hoy el 2.º el día 6; el 3.º igual que el 2.º al
+  aparecer, pensado para el final de partida (héroes de nivel 15 con equipo). Luego, la lejanía.
+- Cada uno sale dentro de su ventana (desde el primer día, seguro antes de acabar el último).
+- Pasado el 3.º, si siguen, cada 4 días vuelve uno de los tres, más grande y con un esbirro más
+  cada vez (interpretación: las vueltas empiezan tras el 3.º, para no pisarse con él).
+- Fondo: lo más salvaje hacia el día 16; encargo de arte: un paso más allá desde el día 12–14.
+- **Ojo al hacerlo:** el bestiario y los textos van por criatura (`guardian:bosque` es el Viejo
+  Colmillo aunque pase a 2.º), para no romper partidas guardadas; las repeticiones de peleas viejas
+  de guardianes pueden salir con el dibujo del nuevo orden (solo el bosque cambia de orden).
 
 Cabos sueltos de R1–R2:
 
