@@ -823,6 +823,7 @@ export function App() {
       null,
       // Los huecos de siempre del modo obras (los de ampliar y los de mudanza) no mueven la cámara.
       !works.pick || works.pick.kind === 'move',
+      works.pick,
     );
     // En obras, cualquier sala que se pueda mover se coge dejando el dedo quieto encima.
     const movable =
