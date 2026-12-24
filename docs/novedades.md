@@ -71,3 +71,5 @@ tutorial). Al cerrarlo (×, fuera o «¡Entendido!») queda en `GameState.seenNe
 - `toques` (24 dic): el letrero de pie con el nombre y los faroles en fila, lo que cuelga se balancea y
   lo que se golpea tiembla al tocarlo. Imágenes propias `src/assets/novedades/toques-*.jpg` (sin
   `when`).
+- `trastos` (24 dic): lo que hace algo al tocarlo: la diana, las velas de las mesas, los calderos y
+  barriles y las bolas del mundo. Imágenes propias `src/assets/novedades/trastos-*.jpg` (sin `when`).

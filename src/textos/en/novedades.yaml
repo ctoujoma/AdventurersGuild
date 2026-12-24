@@ -142,3 +142,17 @@ toques:
   golpe:
     titulo: "And hit the dummies"
     texto: "Training dummies, the punching bag and the tailor's mannequin take the hit and wobble for a moment."
+trastos:
+  nombre: "More things to tap"
+  diana:
+    titulo: "Throw some darts"
+    texto: "Tap the dartboard in the hall and land up to three. They stick close to where you aim: see if you can hit the bullseye."
+  vela:
+    titulo: "Snuff out a candle"
+    texto: "Candles on tables go out when you tap them, light and all. Tap again to relight them."
+  caldero:
+    titulo: "Stir up the cauldron"
+    texto: "Cauldrons bubble, the stew pot steams and the cellar barrels drip. Try the fires and the yard well too."
+  globo:
+    titulo: "Spin the world"
+    texto: "Globes spin whichever way you push them. The more you tap, the faster they go."

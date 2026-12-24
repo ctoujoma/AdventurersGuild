@@ -38,6 +38,8 @@ export const AVISOS: readonly Aviso[] = [
   { id: 'roble-ui', when: () => isBeta() },
   // El letrero con el nombre y lo que se mueve al tocarlo.
   { id: 'toques' },
+  // Lo que hace algo al tocarlo: la diana, las velas, los calderos, las bolas del mundo.
+  { id: 'trastos' },
 ];
 
 /** Lo que queda visto al cerrar un aviso: él y los más nuevos que ya cuenta. */
