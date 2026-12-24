@@ -122,6 +122,13 @@ const TEXTOS: Record<string, Texto> = {
     gesto: 'Salta por encima hasta la segunda línea, gira tres veces y vuelve.',
     efecto: 'Tres giros de filo azul a su alrededor, con hojas que salen en abanico.',
   },
+  levantar: {
+    nombre: 'Levantar',
+    cls: 'clerigo',
+    gesto: 'Alza el báculo y lo mantiene hacia el compañero caído.',
+    efecto: 'Un haz suave baja sobre él y dos alas de luz lo ponen en pie.',
+    segundo: { cls: 'guerrero', x: 0.52 },
+  },
   rayo: {
     nombre: 'Rayo',
     cls: 'mago',

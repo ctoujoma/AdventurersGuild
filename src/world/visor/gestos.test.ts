@@ -5,7 +5,7 @@ import { GESTOS, duraDe, espejo, espejoSpr, remateFx, type Sitio } from './gesto
 import { GUARDADOS } from './gestos-guardados';
 import { luzAt } from './luz';
 import { drawFxGlow, drawFxScene, drawFxSuelo } from './vfx';
-import { drawEspecial, type FxEspecial } from './vfx-especiales';
+import { drawEspecial } from './vfx-especiales';
 import type { Puesto } from './galeria';
 import type { Spr } from './vfx-util';
 
@@ -52,21 +52,22 @@ describe('los gestos de los especiales (R3, parte 4)', () => {
   });
 
   it('un especial hacia la izquierda es el mismo, dado la vuelta', () => {
-    const pinta = (dir: 1 | -1) => {
-      const b = new PixelBuffer(121, 100);
-      const [f] = GESTOS.golpe_brutal!.fx({ ...P, enemigo: { ...P.enemigo, x: 64 } }, 0.3, D);
-      drawEspecial(b, { ...(f as FxEspecial), dir });
-      return b;
-    };
-    const [a, z] = [pinta(1), pinta(-1)];
-    const lleno = (b: PixelBuffer, x: number, y: number) => b.get(x, y) !== 0;
-    let n = 0;
-    for (let y = 0; y < 100; y++)
-      for (let x = 0; x < 121; x++) {
-        if (lleno(a, x, y)) n++;
-        expect(lleno(z, 120 - x, y)).toBe(lleno(a, x, y));
-      }
-    expect(n).toBeGreaterThan(50);
+    for (const [id, g] of Object.entries(GESTOS))
+      for (const u of [0.3, 0.6, g.pega + 0.1])
+        for (const f of g.fx({ ...P, enemigo: spr(64, true), segundo: spr(50) }, u, D)) {
+          if (f.k !== 'especial') continue;
+          const pinta = (dir: 1 | -1) => {
+            const b = new PixelBuffer(2 * f.x + 1, 110);
+            b.data.fill(0xff405060);
+            drawEspecial(b, { ...f, dir, x0: dir > 0 ? f.x0 : 2 * f.x - f.x0 });
+            return b;
+          };
+          const [a, z] = [pinta(1), pinta(-1)];
+          let mal = 0;
+          for (let y = 0; y < a.h; y++)
+            for (let x = 0; x < a.w; x++) if (z.get(a.w - 1 - x, y) !== a.get(x, y)) mal++;
+          expect(mal, `${id} ${u}`).toBe(0);
+        }
   });
 
   it('los guardados se siguen pudiendo usar, y no son los que usa el juego', () => {

@@ -20,6 +20,9 @@ import {
 } from './piezas-fx';
 import { desgarro, escudazo, provocar, tajo } from './vfx-guerrero';
 import { cuchillo, danza, golpeBajo, hojaVeneno, punalada } from './vfx-picaro';
+import { barreraFx, bola, escarcha, plaga } from './vfx-mago';
+import { atadura, bendicion, curar, lanzaLuz, levantar, luzSagrada } from './vfx-clerigo';
+import { apunta, disparo, flechaFuego, grito, trampaFx } from './vfx-explorador';
 import { col, dith, dot } from './vfx-util';
 
 export type { FxEspecial };
@@ -248,6 +251,7 @@ export function drawEspecial(b: PixelBuffer, f: FxEspecial): void {
     // Hacia la izquierda: el mismo dibujo, dado la vuelta en torno a donde da.
     const alReves = Object.create(b) as PixelBuffer;
     alReves.set = (x, y, c) => b.set(2 * Math.round(f.x) - Math.round(x), y, c);
+    alReves.get = (x, y) => b.get(2 * Math.round(f.x) - Math.round(x), y);
     return drawEspecial(alReves, { ...f, dir: 1, x0: 2 * f.x - f.x0 });
   }
   ({
@@ -264,6 +268,21 @@ export function drawEspecial(b: PixelBuffer, f: FxEspecial): void {
     hojaVeneno,
     golpeBajo,
     danza,
+    bola,
+    plaga,
+    escarcha,
+    barrera: barreraFx,
+    lanzaLuz,
+    luzSagrada,
+    atadura,
+    curar,
+    bendicion,
+    levantar,
+    apunta,
+    disparo,
+    flechaFuego,
+    trampa: trampaFx,
+    grito,
   })[f.que](b, f);
 }
 
@@ -278,6 +297,45 @@ export function lucesEspecial(
   if (f.que === 'junta') return u < 1 ? luz(f.x, f.y, 24 + u * 26, u) : [];
   if (f.que === 'brutal')
     return luz(f.x - 4, f.floor - 8, 92, u < 0.15 ? 0.3 : 1.2 - (u - 0.15) * 1.7);
+  const viaja = (t: number) => f.x0 + (f.x - f.x0) * Math.max(0, Math.min(1, t));
+  switch (f.que) {
+    case 'bola':
+      return u < 0.4
+        ? luz(viaja((u - 0.05) / 0.35), f.y0, 46, 0.8)
+        : luz(f.x, f.y, 100, 1.2 - (u - 0.4) * 1.3);
+    case 'plaga':
+      return luz(viaja(u / 0.42), f.floor - 8, 60, Math.min(0.8, 1.7 - u));
+    case 'escarcha':
+      return luz(
+        viaja(u / 0.38),
+        f.floor - 8,
+        u < 0.38 ? 40 : 60,
+        0.9 - Math.max(0, u - 0.4) * 0.8,
+      );
+    case 'barrera':
+    case 'curar':
+    case 'bendicion':
+      return luz(f.x, f.floor - 14, 40, u < 0.2 ? 0 : 0.8 - (u - 0.2) * 0.8);
+    case 'levantar':
+      return luz(f.x, f.floor - 18, 66, u < 0.3 ? 0 : 1 - (u - 0.3) * 0.9);
+    case 'lanzaLuz':
+      return luz(viaja((u - 0.1) / 0.25), f.y0, u < 0.35 ? 44 : 84, u < 0.1 ? 0 : 1.2 - u * 1.3);
+    case 'luzSagrada':
+      return luz(f.x + 10, f.floor - 20, 100, u < 0.2 ? 0 : 1.1 - Math.abs(u - 0.6) * 1.6);
+    case 'atadura':
+      return luz(f.x + 4, f.y, 54, 0.9 - Math.abs(u - 0.6) * 1.1);
+    case 'disparo':
+      return luz(f.x, f.y0, 80, 1.1 - u * 2.4);
+    case 'flechaFuego':
+      return u < 0.25
+        ? luz(viaja(u / 0.25), f.y0, 38, 0.8)
+        : luz(f.x + 4, f.floor - 8, 74, 1.1 - (u - 0.25) * 1.1);
+    case 'trampa':
+      return luz(f.x, f.floor - 8, 44, 0.9 - u * 2);
+    case 'grito':
+    case 'apunta':
+      return [];
+  }
   if (f.que === 'punalada') return luz(f.x + 6, f.y, 58, u < 0.3 ? 0 : 1 - (u - 0.32) * 2.4);
   if (f.que === 'cuchillo')
     return u < 0.4

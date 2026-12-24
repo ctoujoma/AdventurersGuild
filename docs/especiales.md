@@ -12,8 +12,8 @@ El usuario (24 dic): habrá más habilidades pronto, no se tira nada que se pued
 | Pieza | Qué es | La usa |
 |---|---|---|
 | `escudoDeLuz` | Escudo redondo transparente, de frente o en escorzo | Escudazo, Provocar |
-| `aroDePie` | Onda de pie que va hacia delante | Escudazo |
-| `arcoDeOnda` | Arco que se abre, como una voz | Provocar |
+| `aroDePie` | Onda de pie que va hacia delante | Escudazo, Disparo apuntado |
+| `arcoDeOnda` | Arco que se abre, como una voz | Provocar, Grito |
 | `fogonazo` | Estallido de puntas desiguales | Escudazo, Provocar, Puñalada, Cuchillo, Golpe bajo |
 | `barrido` | Media luna en redondo | Tajo, Cuchillo, Golpe bajo, Danza de hojas |
 | `corte` | Tajo afilado y algo curvo, en cualquier ángulo | Desgarro, Puñalada, Hoja envenenada |
@@ -22,15 +22,25 @@ El usuario (24 dic): habrá más habilidades pronto, no se tira nada que se pued
 | `estelaDeSalto` | Estela gorda de un salto en arco | Puñalada, Danza de hojas |
 | `dagaDeLuz` | Daga de acero en cualquier ángulo | Cuchillo, Danza de hojas |
 | `gotas` | Gotas que saltan, caen y manchan (sangre, veneno) | Desgarro, Puñalada, Hoja envenenada |
-| `calavera` | Calavera de humo que sube | Hoja envenenada |
+| `calavera` | Calavera de humo que sube | Hoja envenenada, Plaga |
+| `llama` | Lengua de fuego de pie | Bola de fuego, Flecha de fuego |
+| `estallidoDeFuego` | Explosión con anillo, ascuas y humo, del radio que se pida | Bola de fuego, Flecha de fuego |
+| `cristal` | Cristal de hielo que brota inclinado | Escarcha |
+| `haz` | Haz de luz transparente, recto o inclinado | Luz sagrada, Levantar |
+| `velo` | Luz transparente de verdad (mezcla, sin tramado) | `haz`, Barrera |
+| `cadena` | Cadena de luz, floja o tensa | Atadura |
+| `mira` | Mira que gira y se cierra | Disparo apuntado, Grito |
+| `aureola` | Aro de luz tumbado | Bendición, Luz sagrada |
+| `destellos` | Destellos que suben y parpadean | Escarcha, Lanza de luz, Luz sagrada |
+| `estrella` | Estrella larga de cuatro puntas | Lanza de luz, Luz sagrada, Bendición |
+| `alas` | Alas de luz que se abren | Levantar |
 
 Además están las piezas de R3 (`vfx-r3.ts`: columna, runas, burbuja, cadenas, estados…) y las de las legendarias
 (`vfx-leyendas.ts`).
 
 ## Especiales guardados
 
-Golpe brutal, Rayo, Lluvia de flechas, Escudazo, Tajo, Desgarro y Provocar; Puñalada, Cuchillo arrojadizo, Hoja
-envenenada, Golpe bajo y Danza de hojas, con su dibujo de antes.
+Todos los especiales de héroe con su dibujo de antes, menos el Castigo, que conserva el suyo.
 La Lluvia guardada es la de gotas blancas; la de flechas clavadas es la que usa el juego.
 
 Descartado por grande, pero bueno para un grito o una provocación a todo el grupo: el Provocar con ondas que llegaban
