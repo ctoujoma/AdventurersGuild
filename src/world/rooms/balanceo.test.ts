@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Room } from '../../core/model';
-import { knock, stepSwing, swingReach, type Swing } from './balanceo';
+import { deepReach, knock, stepSwing, swingReach, wallStop, type Swing } from './balanceo';
 import { furnish } from './furniture';
 
 const make = (o: Partial<Swing> = {}): Swing => ({
@@ -52,6 +52,36 @@ describe('lo que se mueve al tocarlo', () => {
     knock(a, 1);
     knock(b, 1);
     expect(run(b).t).toBeLessThan(run(a).t);
+  });
+
+  it('lo que cuelga de la pared viene hacia delante, rebota en ella y se para', () => {
+    const s = make({ kind: 'tela', len: 26, deep: 0.4, stop: 0 });
+    knock(s, -1);
+    let min = 0;
+    for (let i = 0; i < 600 && (s.tilt || s.spin); i++) {
+      stepSwing(s, 1 / 60);
+      expect(s.tilt).toBeLessThanOrEqual(0);
+      min = Math.min(min, s.tilt);
+    }
+    expect(min).toBeLessThan(-0.2);
+    expect(s.spin).toBe(0);
+  });
+
+  it('lo que gira hacia el fondo no atraviesa la pared, por mucho que se toque', () => {
+    for (const [len, room] of [
+      [32, 13],
+      [19, 13],
+      [60, 8],
+    ] as const) {
+      const s = make({ kind: 'letrero', len, deep: deepReach(len), stop: wallStop(len, room) });
+      for (let i = 0; i < 40; i++) {
+        knock(s, 1);
+        for (let j = 0; j < 6; j++) {
+          stepSwing(s, 1 / 30);
+          expect(len * Math.sin(s.tilt)).toBeLessThan(room + 0.01);
+        }
+      }
+    }
   });
 
   it('en el salón se mueven la lámpara y lo que cuelga; la adicional, con su cadena', () => {

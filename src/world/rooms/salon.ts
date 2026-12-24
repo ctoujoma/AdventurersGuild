@@ -15,7 +15,7 @@ import { gallerySeats } from '../../core/salon';
 import { stoneWall } from '../paint';
 import * as Prop from '../props';
 import { CELL_W, DEPTH, PITCH, ROOM_H } from './layout';
-import { markWall, sconce as wallSconce, windowX } from './salas/kit';
+import { hangOnWall, markWall, sconce as wallSconce, windowX } from './salas/kit';
 import { salonTint } from './salas/acabados';
 import { BACK, scaleAt } from './view3d';
 
@@ -274,7 +274,7 @@ function braces(b: PixelBuffer, x0: number, x1: number, top: number, bottom: num
  * Lo propio del salón en la pared del fondo (`b` ya lleva el yeso, el zócalo y las ventanas):
  * la alacena detrás de la barra, el tablón, tornapuntas, trofeos, tapices, apliques y ristras.
  * `windows` son las x (en el fondo) de las ventanas de cada planta, de arriba abajo; `cell` lo
- * que mide un hueco en el fondo. Devuelve lo que va encima de la cenefa pintada (pendones y trofeos).
+ * que mide un hueco en el fondo. Devuelve lo que va encima de la cenefa pintada (los trofeos).
  */
 export function salonWall(
   b: PixelBuffer,
@@ -348,7 +348,8 @@ export function salonWall(
         ? hallTapestry(look.crest, long)
         : banner(look.crest.field, look.crest.dark, long, lvl >= 4 ? 'oro' : 'gremio');
   const hang = () => {
-    if (hanging) for (const x of flags) b.blit(hanging, x - Math.floor(hanging.w / 2), 4);
+    if (hanging)
+      for (const x of flags) hangOnWall({ img: hanging, x: x - Math.floor(hanging.w / 2), y: 4 });
   };
   hang();
   // Altura de la fila de trofeos (en el de dos alturas, a media pared de arriba).
@@ -381,7 +382,8 @@ export function salonWall(
     // Sin pisar tampoco lo de encima de la alacena ni los apliques, si queda sitio.
     const clean = tapestrySpots(flueLeft, [...hard, ...soft]);
     hung = clean.length ? clean : tapestrySpots(flueLeft, hard);
-    for (const x of hung) b.blit(tapestry(look.crest.field, look.crest.dark), x, y);
+    const img = tapestry(look.crest.field, look.crest.dark);
+    for (const x of hung) hangOnWall({ img, x, y });
   }
   // Trofeos de las misiones, en fila arriba (en el de dos alturas, a media pared de arriba).
   const shelf: number[] = [];
@@ -394,11 +396,8 @@ export function salonWall(
   }
   const hangTrophies = () => shelf.forEach((x, i) => b.blit(trophyIcon(look.trophies[i]!), x, ty));
   hangTrophies();
-  // Pendones y trofeos cuelgan por delante de la cenefa (que se pinta después).
-  return () => {
-    hang();
-    hangTrophies();
-  };
+  // Los trofeos cuelgan por delante de la cenefa (que se pinta después).
+  return hangTrophies;
 }
 
 // ---------- Muebles de delante ----------
@@ -692,6 +691,15 @@ export function stage(): PixelBuffer {
     b.blit(Prop.lute(), 18, 0);
   });
 }
+
+/** Dónde está el laúd en la tarima y, desde el nivel 3, colgado en la chimenea (con su `rise`). */
+export const STAGE_LUTE: [number, number, number, number] = [18, 0, 30, 26];
+export const hearthLute = (rise: number): [number, number, number, number] => [
+  42,
+  1 + rise,
+  54,
+  27 + rise,
+];
 
 /**
  * La chimenea del salón: la de siempre con el tiro más alto y, encima de la repisa, el escudo del
