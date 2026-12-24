@@ -19,6 +19,11 @@ aviso:
   hecho: "El Roble ha descifrado {habilidad} ({clase, minus}): ya la puede llevar quien tenga nivel {nivel}."
 cronista:
   nombre: "Fray Ovidio"
+  # En la escena (al pasar el ratón) y en Héroes › Trabajadores, en el grupo de El Roble.
+  sub_corto: "Cronista"
+  sub: "Cronista · Maña {n}"
+  ritmo: "Investiga al {pct} % de ritmo."
+  abrir: "Abrir El Roble"
 
 # La ventana de investigar (ui/RobleVentana.tsx). {n}/{tope}: niveles; {nombre}: una habilidad;
 # {clase}: una clase; {tiempo}: «2 días y medio».

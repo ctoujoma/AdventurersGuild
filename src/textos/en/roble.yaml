@@ -19,6 +19,11 @@ aviso:
   hecho: "The Old Oak has unravelled {habilidad} ({clase, minus}): anyone at level {nivel} can now take it."
 cronista:
   nombre: "Brother Ovidio"
+  # In the scene (on hover) and in Heroes › Workers, in the Old Oak group.
+  sub_corto: "Chronicler"
+  sub: "Chronicler · Knack {n}"
+  ritmo: "Researches at {pct}% pace."
+  abrir: "Open the Old Oak"
 
 # The research window (ui/RobleVentana.tsx). {n}/{tope}: levels; {nombre}: a skill;
 # {clase}: a class; {tiempo}: "2½ days".

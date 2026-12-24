@@ -43,6 +43,8 @@ interface Props {
   onBeds?: (type: 'dormitorio' | 'servicio') => void;
   /** En Tareas, a quién elegir al abrir. */
   focus?: string | null;
+  /** Abre El Roble (desde su cronista, en Tareas). */
+  onRoble?: () => void;
   /** La pestaña Equipo: el arcón (lo monta `App`, con sus acciones). */
   equipo: ComponentChildren;
 }
@@ -90,6 +92,7 @@ export function HeroesPanel({
   onTask,
   onBeds,
   focus,
+  onRoble,
   equipo,
 }: Props) {
   const all = game.heroes.filter((h) => h.status !== 'muerto');
@@ -238,7 +241,14 @@ export function HeroesPanel({
       {filter === 'equipo' ? (
         equipo
       ) : filter === 'trabajadores' ? (
-        <CrewList game={game} onOpen={onOpen} onTask={onTask} onFire={onFireWorker} focus={focus} />
+        <CrewList
+          game={game}
+          onOpen={onOpen}
+          onTask={onTask}
+          onFire={onFireWorker}
+          focus={focus}
+          onRoble={onRoble}
+        />
       ) : filter === 'todos' ? (
         <>
           {classes.length > 1 && (

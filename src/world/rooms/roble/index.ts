@@ -179,6 +179,11 @@ export class RobleArt {
     this.hung = '';
   }
 
+  /** El cronista, para tocarle: su caja en el mundo (hacia abajo) y a lo hondo; nulo si no está. */
+  cronista(): { x: number; y: number; w: number; h: number; z: number } | null {
+    return this.rect && this.data?.cronista ? this.life.box(this.cx, GROUND) : null;
+  }
+
   /** El orbe nuevo, en el mundo (hacia abajo) y a lo hondo; nulo si hoy no hay. */
   newest(): { x: number; y: number; z: number } | null {
     const n = this.data?.nuevo;

@@ -267,6 +267,15 @@ mejor héroe ya está a 15 desde el 80, pero la media va por detrás (12–13). 
 suben los tiempos base.** Si se quiere que dure más, mejor más nodos (las maestrías y lo «próximamente»
 del 15) que días.
 
+## El cronista, tocable (24 dic)
+
+Lo pidió el usuario: fray Ovidio se marca como los demás al pasar el ratón (esquinas doradas y
+«Fray Ovidio · Cronista») y al tocarle se abre el panel de siempre, como con un trabajador: Héroes ›
+Trabajadores, con él elegido, en un grupo «El Roble» (lo que investiga, su Maña y su ritmo, y «Abrir
+El Roble»; sin tareas ni despedir: no es de la nómina). En la escena: `RobleLife.box` y
+`RobleArt.cronista()` dan su caja; `RoomScene.cronAt` la toca (hotspot `cronista`). En la lista:
+`CRONISTA_ID` y `Member.fijo` en `ui/crew.ts`. Su cara, `cronistaLook()` en `art/heroes/look.ts`.
+
 ## Lo que queda
 
 - **Tiempos base: se quedan como están** (decidido por el usuario, 24 dic). Si se quiere que dure
