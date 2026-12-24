@@ -83,12 +83,14 @@ export interface Settings {
   /** Beta: el combate nuevo, en pruebas (botón de la esquina del título; ver `core/motor/beta.ts`). */
   beta: boolean;
   /**
-   * «Auto» en las peleas (con Beta; el usuario, 12 de diciembre): la pelea se juega sola con las
-   * tácticas de cada héroe, sin pausas de tutorial ni cámara lenta; tocar a un héroe sigue mandando
-   * sobre él. El motor no cambia: es la IA de siempre (`core/clases.ts`). El botón va en la pelea
-   * (T3.3); aquí se recuerda la elección.
+   * «Auto» en las peleas (con Beta; el usuario, 12 y 23 de diciembre): la IA usa los especiales y
+   * las reacciones (con el abanico), sin pausas de tutorial ni cámara lenta; sin él, solo a mano, y
+   * tocar un botón lo apaga (orden `auto` del motor, `core/fight.ts`). Encendido de serie. El botón
+   * va en la pelea (T3.3); aquí se recuerda la elección.
    */
   auto: boolean;
+  /** Versión de «Auto» con que se guardó (`AUTO_V`): al subirla, se enciende a todos una vez. */
+  autoV: number;
   /**
    * «Avisar de todas las peleas de las expediciones» (con Beta, T4.3; Ajustes › Lectura): sin él,
    * solo avisan las importantes (guardianes, grandes y emboscadas grandes). Ver `core/expedition.ts`.
@@ -104,6 +106,11 @@ export interface Settings {
 const KEY = 'jarro:ajustes';
 /** Sube esto para volver a encender la luz con ambiente a todos una vez (8 de noviembre: 1). */
 export const MOOD_LIGHT_V = 1;
+/**
+ * Sube esto para volver a encender «Auto» a todos una vez (23 de diciembre: 1, porque sin él los
+ * especiales y las reacciones ya solo salen a mano).
+ */
+export const AUTO_V = 1;
 export const DEFAULT_SETTINGS: Settings = {
   style: 'cristal',
   music: 1,
@@ -126,7 +133,8 @@ export const DEFAULT_SETTINGS: Settings = {
   tester: false,
   perf: false,
   beta: false,
-  auto: false,
+  auto: true,
+  autoV: AUTO_V,
   avisaPeleas: false,
 };
 
@@ -158,7 +166,8 @@ export function parseSettings(raw: unknown): Settings {
     tester: r.tester === true,
     perf: r.perf === true,
     beta: r.beta === true,
-    auto: r.auto === true,
+    auto: r.auto !== false || r.autoV !== AUTO_V,
+    autoV: AUTO_V,
     avisaPeleas: r.avisaPeleas === true,
     ...(typeof r.lang === 'string' && /^[a-z]{2}(-[A-Z]{2})?$/.test(r.lang)
       ? { lang: r.lang }

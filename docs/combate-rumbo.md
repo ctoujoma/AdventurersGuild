@@ -542,6 +542,47 @@ Por tramos, un PR cada uno, todo tras Beta:
   `kitDe` y `limpiaKit` solo guardan si es un nodo de maestría que puede llevar. Pruebas en
   `core/arbolSala.test.ts`. Las pastillas de color de cada rama siguen enseñando todos sus colores
   (son la seña de la rama, no de cada nodo).
+- **4d-2, Auto con el abanico (hecho, 23 dic):** cada héroe tiene su `reflejo` (`reflejoDe` en
+  `core/ficha.ts`, `FICHA.reflejo`): 50 % de base, la Destreza suma +2 % por punto sobre 5 (hasta
+  +20 %, con 15), la Alerta (`ambush`) +15 %, tope 85 %. Al avisar un enemigo, cada héroe sin tocar
+  que lo pararía (sus tácticas) tira su reflejo; de los que llegan, reacciona el que antes, en un
+  momento al azar dentro del aviso (`momento` en `core/fight.ts`: con el 50 %, todo el aviso; con
+  el 85 %, el primer 65 %), nunca a menos de 0,1 s del final. Si nadie llega, no pulsa. Antes: 30 %
+  a 0,6 s del final. Vale para toda pelea que se juega sola (encargos y expediciones también).
+  Peleas de referencia v2 grabadas de nuevo. **Efecto** (`npm run combate`, gigante, G+M): «IA»
+  46 → 60 % en la dificultad de base y 18,5 → 20,9 de dificultad al 50 %; «sabe» casi igual
+  (72 → 70 %): la ventaja de jugar en directo se acorta, como se preveía. Asalto: con 2 guardias,
+  al 50 % pasa de 46 a más de 52. Se ajusta en R3b.
+- **Sin Auto, los usas tú (usuario, 23 dic; hecho):** el motor tiene la orden `auto` (`who` vacío,
+  `on`), que va en las órdenes de la pelea (se repite igual). Apagado, la IA no lanza especiales ni
+  reacciones de ningún héroe (el golpe de siempre sigue solo); cualquier orden del jugador
+  (especial, reacción, cola o blanco) lo apaga entero (`autoOn`), y volver a marcarlo hace que la
+  IA lleve otra vez a todos. Moverse de sala en el asalto no lo apaga. Las peleas que se juegan
+  solas (encargos, expediciones, saltar) no dan órdenes: siempre con Auto. Interfaz: la pelea del
+  jefe y el asalto mandan `auto` al empezar si está apagado y al tocar el interruptor, y lo apagan
+  en los ajustes al tocar un botón. Textos `peleas.auto.texto` y `pantallas…peleas_auto`. Peleas
+  de referencia v2 grabadas de nuevo (las de órdenes, ya sin IA tras la primera).
+  **«Auto» encendido de serie (usuario, 23 dic):** `DEFAULT_SETTINGS.auto` a `true` y `AUTO_V`
+  (como `MOOD_LIGHT_V`): se enciende una vez a todos los que lo tenían guardado (no se distingue a
+  quien lo apagó a propósito). Con Auto, la pelea no tiene pausas de tutorial ni cámara lenta.
+- **4d-3, la flecha (hecho, 23 dic; pelea del jefe y Campo, con Beta):** al arrastrar desde un
+  héroe (su carta o él en la escena, a partir de 8 px) sale una flecha de su color, **en arco y a
+  trazos como la maqueta** (sube sobre la recta, hasta 18 px; `FLECHA`), lisa (no al píxel: va
+  en su capa, `.fight-flechas`, a la resolución de la pantalla, calcando caja y zoom del lienzo),
+  con la punta en la dirección en que acaba el arco, encima de todo; **los aros de elegir,
+  igual de lisos en esa capa** (`drawAroLiso`; a petición del usuario: pixelados se veían raros),
+  con la mitad de atrás tenue para que parezcan rodear los pies (en el asalto siguen al píxel hasta
+  4d-4), que sigue al
+  dedo y se engancha al enemigo más cercano (a 14 px de su caja), con un aro de su color; al
+  soltar encima, ese es su blanco (orden `target`, que apaga Auto); en el vacío, nada. Tocarlo sin
+  arrastrar lo elige o lo suelta (como antes). **La marca no se queda:** con el héroe elegido se ve
+  su aro, una flecha a su blanco y el aro del blanco. **Tapado** (`HeroChoices.blanco`, sin tocar
+  la pelea): aro a trazos, la palabra «tapado» bajo el aro los primeros 2,5 s la primera vez de la
+  pelea (escrita encima de todo) y una flecha fina, a trazos, al que pegó por última vez. **Colores
+  por puesto** (`COLOR_HEROE` en `world/intenciones.ts`): oro, cian, rosa (coral), blanco y, el
+  quinto, cuero (`P.tan`, aprobado por el usuario el 23 dic); franja abajo en su carta. Se
+  mantiene la cámara lenta al elegir. **Falta:** la flecha en el asalto (va con 4d-4); la
+  «cabecita» sobre el blanco no se hace (era de la marca que se queda).
 
 ## Pendientes fuera de R1–R4 (no perder)
 

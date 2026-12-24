@@ -261,7 +261,7 @@ settingsmenu:
   carta_del_amanecer_de: "Dawn letter all at once (without opening the news one by one)"
   vibracion_en_golpes_monedas: "Vibration on hits, coins and raids"
   enviar_mi_partida_a: "Send my game to the developers (day, gold, time played) to improve the game"
-  peleas_auto: "Fights on “Auto”: they play out on their own, with no pauses or slow motion (tapping a hero still gives orders)"
+  peleas_auto: "Fights on “Auto”: heroes use their specials and reactions on their own, with no pauses or slow motion (tapping a button turns it off)"
   avisa_peleas: "Warn me about every expedition fight"
   avisa_peleas_ayuda: "Unticked, only the important ones warn you (guardians, big ambushes and elites); the rest resolve on their own and stay in the diary with “Watch the fight”."
   imagen: "Image"

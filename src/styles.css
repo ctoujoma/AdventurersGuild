@@ -13209,6 +13209,12 @@ div.item-count {
   touch-action: none;
   transform-origin: 50% 72%;
 }
+/* La capa de las flechas de marcar blanco (4d): lisa, encima del lienzo, sin coger el dedo. */
+.fight-flechas {
+  position: absolute;
+  pointer-events: none;
+  transform-origin: 50% 72%;
+}
 .fight-canvas.is-aiming {
   cursor: crosshair;
 }
@@ -13498,6 +13504,17 @@ div.item-count {
   padding: 6px;
   background: var(--vidrio);
   box-shadow: 0 0 0 2px var(--filo-suave);
+}
+/* Su color (4d): una franja abajo, la de su flecha y su aro en la escena. */
+.tc-card::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--hc, transparent);
+  pointer-events: none;
 }
 .tc-card.is-chosen {
   box-shadow:

@@ -100,6 +100,16 @@ describe('las dos líneas en la pelea (solo con Beta)', () => {
     expect(s.units.filter((u) => u.kind === 'esbirro').every((u) => u.row === 0)).toBe(true);
   });
 
+  it('la flecha (4d): marcar a la Reina, detrás de sus esqueletos, sale «tapado» al guerrero', () => {
+    const c = new Combat(reina([heroe('guerrero', 0), heroe('mago', 1)]), [], false);
+    const [g, m] = c.heroes();
+    expect(c.order({ who: g!.id, kind: 'target', to: 'jefe' })).toBe(true);
+    expect(c.order({ who: m!.id, kind: 'target', to: 'jefe' })).toBe(true);
+    expect(c.choices(g!.id).blanco).toEqual({ id: 'jefe', tapado: true });
+    // El mago tira de lejos: a él no le tapa nadie.
+    expect(c.choices(m!.id).blanco).toEqual({ id: 'jefe', tapado: false });
+  });
+
   it('sin Beta, ni líneas ni viajes (la v1 sigue igual)', () => {
     setBeta(false);
     try {
