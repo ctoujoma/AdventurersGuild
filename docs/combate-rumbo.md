@@ -773,7 +773,7 @@ la ficha sigue con la cuenta de antes, sin la Mente.
 
 **Pendiente:** los segundos de las descripciones de habilidades («aturde 1 s») siguen en el reloj de la
 pelea, no en los de verdad; iconos de tipo y dibujos de báculo y varita, provisionales (arte); tipos y
-niveles de armas, en la parte 3; el equilibrio del triángulo.
+niveles de armas, en la parte 3.
 
 **Cobarde (aviso del orquestador, 24 dic):** irá a la línea de su arma y se retirará 4 s al 30 % de vida;
 lo hace la sesión de Rasgos tras las partes 1 y 2. La interfaz saca la línea de cualquiera, también la
@@ -807,7 +807,7 @@ Medido (24 dic):
 - `npm run ritmo`, con las mismas armas antes y después (120 peleas por punto): de nv 5 a nv 15, 6 puntos o menos
   de diferencia (desde nv 10, hasta 4); a nv 1 se gana algo más (hasta +12), porque clérigo y mago antes no tenían arma común.
   **Ojo:** con el equipo que elige la herramienta sale otra arma (espada en vez de hacha) y los jefes cambian de −25 a
-  +20 puntos: es el triángulo, no los hilos (pendiente de equilibrar).
+  +20 puntos: es el triángulo, no los hilos (se queda así: ver abajo).
 - Oro: un arma de hilo se vende como una de antes de su calidad. Fabricar para vender, con el mejor taller, deja
   de −14 a +10 por pieza (antes, de −10 a +10). `npm run auditoria` no se ha pasado: juega sin Beta.
 
@@ -852,6 +852,9 @@ triángulo: con los hilos, la herramienta equipa otro tipo de arma.
 Oro (`npm run auditoria -- <salida> 14 45 --beta`; nuevo `--beta`; 14 partidas): por partida, encargos 33.391 →
 33.787, ventas 1.477 → 1.268, expediciones 346 → 265. Guardado el día 40, 3.811 → 2.986; el 60, 15.162 → 14.298; el
 70, 21.678 → 21.058. Ninguna en quiebra. La auditoría no fabrica armas ni lleva legendarias a propósito.
+
+**Triángulo de armas (24 dic, usuario, por el orquestador):** se queda **fuerte**, sin suavizar: «es la gracia:
+pierdes y vuelves equipado para la ruta». Los jefes se ajustan después al grupo típico (orquestador).
 
 **Pendiente de la parte 3:** un dibujo por hilo
 (hoy los tres de un arma comparten el suyo; `docs/encargos/arte-armas.md`).
