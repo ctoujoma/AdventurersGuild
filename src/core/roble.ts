@@ -1,8 +1,9 @@
 /**
  * El Roble, la sala del árbol (ver `docs/sala-arbol.md`): investiga los nodos del árbol de cada
- * clase para toda la clase (`arbol.investigado`). Es un edificio aparte y fijo, a la derecha del
- * todo, que no entra en la cuadrícula de obras: se ve en ruinas desde el principio y se arregla
- * pagando (nivel 1), y cada nivel arregla una planta más y abre umbrales más altos del árbol.
+ * clase para toda la clase (`arbol.investigado`). Es una sala del edificio (`roble` en
+ * `data/rooms.ts`) con su solar propio a la derecha del todo (`lotes` en `rooms.ts`): con Beta se
+ * pone sola, en ruinas (`ponRoble`), y se arregla y se mejora en obras como las demás, pero solo
+ * tras la deuda. Cada nivel arregla una planta más y abre umbrales más altos del árbol.
  *
  * Una sola investigación a la vez, con cola: se paga al ponerla y avanza en la jornada (también
  * con el juego cerrado), al ritmo del cronista. Sin cronista no avanza. Todo va con Beta: sin
@@ -10,25 +11,24 @@
  */
 import {
   ROBLE_AYUDA,
+  ROBLE_COL,
   ROBLE_COLA,
-  ROBLE_COST,
   ROBLE_DEVUELVE,
+  ROBLE_H,
   ROBLE_MAESTRIA,
   ROBLE_MANA,
   ROBLE_PLANTA,
   ROBLE_PRECIO,
-  ROBLE_RANK,
   ROBLE_TOPE,
-  rankIndex,
-  rankMsg,
+  ROBLE_W,
 } from './balance';
 import { investiga, investigable, nodo, type ArbolState, type Nodo } from './arboles';
 import { RESPUESTAS } from './clases';
 import { hasMats, spendMats, type Mats } from './materials';
-import type { DawnEvent, GameState, Sex } from './model';
+import type { Building, DawnEvent, GameState, Room, Sex } from './model';
 import { isBeta } from './motor/beta';
 import type { ClassId } from './party';
-import { worksOpen } from './rooms';
+import { active } from './rooms';
 import { workedIn } from './workers';
 import { msg, t, type Msg } from '../textos';
 
@@ -51,8 +51,6 @@ export interface Investigacion {
 }
 
 export interface RobleState {
-  /** 0: ruina; 1 a 3, las plantas arregladas. */
-  nivel: number;
   /** La primera es la que se investiga; el resto espera. */
   cola: Investigacion[];
   /** Lo hecho de la primera, en días de jornada a ritmo normal. */
@@ -88,8 +86,36 @@ const esRespuesta = (id: string) => id in RESPUESTAS;
 
 const VACIO: ArbolState = { investigado: {}, pergaminos: [] };
 
-export const robleDe = (s: GameState): RobleState =>
-  s.roble ?? { nivel: 0, cola: [], hecho: 0, at: 0 };
+export const robleDe = (s: GameState): RobleState => s.roble ?? { cola: [], hecho: 0, at: 0 };
+
+/** La sala de El Roble en el edificio, si está. */
+export const salaRoble = (s: GameState): Room | undefined =>
+  s.building.rooms.find((r) => r.type === 'roble');
+
+/** Nivel de El Roble en uso (0: en ruinas o sin poner; mientras se arregla, el de antes). */
+export const nivelRoble = (s: GameState): number => {
+  const r = salaRoble(s);
+  return r ? active(r).level : 0;
+};
+
+/**
+ * El edificio con El Roble en su sitio, en ruinas (el mismo si ya estaba). Con Beta, al empezar
+ * y al cargar o encender Beta en una partida que no lo tiene (acción `ponRoble`).
+ */
+export function ponRoble(b: Building): Building {
+  if (b.rooms.some((r) => r.type === 'roble')) return b;
+  const room: Room = {
+    id: 'roble',
+    type: 'roble',
+    col: ROBLE_COL,
+    floor: 0,
+    w: ROBLE_W,
+    h: ROBLE_H,
+    level: 0,
+    spent: 0,
+  };
+  return { ...b, rooms: [...b.rooms, room] };
+}
 
 /** Nivel de El Roble que hace falta para investigar un nodo (su planta). */
 export const plantaDe = (n: Pick<Nodo, 'nivel'>) => {
@@ -107,41 +133,21 @@ export function precioDe(n: Pick<Nodo, 'nivel' | 'k'>): { gold: number; need: nu
   return { gold: Math.round(p.oro * k), need: p.dias, mats };
 }
 
-/** Por qué no se puede arreglar o subir El Roble (null = se puede), y lo que cuesta. */
-export function obraRoble(s: GameState): { why: string | null; cost: number } {
-  const r = robleDe(s);
-  const to = r.nivel + 1;
-  const cost = ROBLE_COST[to] ?? 0;
-  if (!isBeta()) return { why: t('roble.error.beta'), cost };
-  if (to >= ROBLE_COST.length) return { why: t('roble.error.tope'), cost };
-  if (!worksOpen(s)) return { why: t('roble.error.deuda'), cost };
-  if (rankIndex(s.rep) < ROBLE_RANK[to]!)
-    return { why: t('roble.error.rango', { nivel: to, rango: rankMsg(ROBLE_RANK[to]!) }), cost };
-  if (s.gold < cost) return { why: t('partida.error.faltan', { n: cost - s.gold }), cost };
-  return { why: null, cost };
-}
-
 /** Por qué no se puede poner a investigar un nodo (null = se puede). */
 export function porQueNo(s: GameState, id: string): string | null {
   const r = robleDe(s);
   const n = nodo(id);
+  const nivel = nivelRoble(s);
   if (!isBeta()) return t('roble.error.beta');
-  if (r.nivel < 1) return t('roble.error.ruina');
+  if (nivel < 1) return t('roble.error.ruina');
   if (!n || !investigable(n, s.arbol)) return t('roble.error.no_se_puede');
   if (r.cola.some((x) => x.id === id)) return t('roble.error.ya_en_cola');
-  if (r.nivel < plantaDe(n)) return t('roble.error.planta', { nivel: plantaDe(n) });
+  if (nivel < plantaDe(n)) return t('roble.error.planta', { nivel: plantaDe(n) });
   if (r.cola.length > ROBLE_COLA) return t('roble.error.cola_llena');
   const p = precioDe(n);
   if (s.gold < p.gold) return t('partida.error.faltan', { n: p.gold - s.gold });
   if (!hasMats(s, p.mats)) return t('roble.error.materiales');
   return null;
-}
-
-/** Arregla o sube un nivel El Roble (ya comprobado con `obraRoble`). Muta el estado. */
-export function subeRoble(s: GameState): void {
-  const r = robleDe(s);
-  s.gold -= ROBLE_COST[r.nivel + 1]!;
-  s.roble = { ...r, nivel: r.nivel + 1 };
 }
 
 /** Pone un nodo en la cola y lo paga (ya comprobado con `porQueNo`). Muta el estado. */
@@ -193,9 +199,10 @@ const ayudante = (s: GameState, r: RobleState) =>
 /** Días de jornada (a ritmo normal) que se investigan en una jornada entera ahora mismo. */
 export function ritmo(s: GameState): number {
   const r = robleDe(s);
-  if (!r.cronista || r.nivel < 1) return 0;
+  const nivel = nivelRoble(s);
+  if (!r.cronista || nivel < 1) return 0;
   const mana = Math.max(0.3, 1 + ROBLE_MANA * (r.cronista.skill - 4));
-  const planta = 1 + ROBLE_PLANTA * (r.nivel - 1);
+  const planta = 1 + ROBLE_PLANTA * (nivel - 1);
   return mana * planta * (ayudante(s, r) ? 1 + ROBLE_AYUDA : 1);
 }
 
@@ -263,7 +270,7 @@ export function robleScene(s: GameState): RobleScene {
   const inv = s.arbol?.investigado ?? {};
   const n = r.nuevo ? nodo(r.nuevo) : undefined;
   return {
-    nivel: r.nivel,
+    nivel: nivelRoble(s),
     orbes: CLASES.map((cls) => ({ cls, n: inv[cls]?.length ?? 0 })),
     ...(n ? { nuevo: { cls: n.cls, i: (inv[n.cls] ?? []).indexOf(n.id) } } : {}),
     cronista: !!r.cronista,

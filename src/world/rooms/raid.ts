@@ -192,7 +192,7 @@ export class RaidShow {
       this.hp.set(id, n);
       this.max.set(id, n);
     }
-    for (const { room, rect } of L.rooms) {
+    for (const { room, rect } of L.todas) {
       if (room.type === 'torre') continue;
       const i = interior(rect);
       this.areas.set(room.id, { x0: i.x + 14, x1: i.x + i.w - 14, floor: room.floor });

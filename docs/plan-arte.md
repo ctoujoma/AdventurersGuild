@@ -56,17 +56,24 @@ npm run build`.
     `orbes3d.ts`: todos en dos dibujos. Son luz, no fruta (usuario, 23 de diciembre: «menos sólidos, más
     concentrado el punto que brilla»): una chispa casi blanca con su color apretado, halo que se deshace,
     un destello en cruz de vez en cuando y motas que suben; el que nace crece, destella y suelta hojas.
-  - `casa.ts` y `enseres.ts`: la ruina, las plantas, la cubierta, lo de dentro, el patio y el camino.
+  - `casa.ts` y `enseres.ts`: la ruina, las plantas, la cubierta, lo de dentro y el patio.
   - `vida.ts`: el cronista (escribe; va a ver el orbe nuevo y, a ratos, otro, por las escaleras de
     mano), quien ayuda, meditando, y los pájaros de la copa (de noche no salen).
+  - Es una **sala de las obras** (24 de diciembre), pero no va en `ART`: `RoomsLayout.rooms` son las que
+    se pintan en el corte y `todas`, con ella, las que se tocan, se enfocan y se andan; `L.roble`, su
+    casa; `L.right`, el final del gremio sin ella. Su nivel es el de la sala, también en un borrador.
+  - `terreno.ts`: el terreno sin anexo (usuario, 23 de diciembre), a partir de `L.pasos`: una parcela
+    por solar sin comprar, con mojones, estacas y cuerda, carteles de «se vende» (`roble.se_vende`),
+    maleza que mueve el viento, piedras, tocones y la tapia caída junto a la ruina. Contadas desde El
+    Roble: al comprar un solar, las demás no cambian. El camino sale de lo último construido; con el
+    anexo solo queda el camino (hojas `terreno*.webp` y `con-anexo.webp`).
   - Rendimiento: de delante a atrás (`renderOrder`) y cada luz con su zona justa; sin eso, un tercio más.
   - Los muros de los lados son dos láminas: cada hueco lleva su grueso (`opening` en `index.ts`), que si
     no se veía el muro por dentro (usuario, 24 de diciembre).
   - El usuario da por buenos los orbes con la paleta «Frutos» (las otras, en `capturas/roble/colores.webp`).
   - **Falta**: la vista
     desde fuera (al alejar del todo sigue en corte); que quien ayuda y el cronista salgan con su cara
-    (el dato aún no dice quiénes son) y crucen el patio al llegar; las cintas, quietas; y la ventana de la
-    sala al tocarlo (`onHotspot('roble')`, del agente de la sala).
+    (el dato aún no dice quiénes son) y crucen el patio al llegar; y las cintas, quietas.
 
 - [x] **La tira de los encargos con calcos** (usuario, 29 de noviembre): los muertos que no
       descansan, esqueletos o, con agua de por medio, ahogados (`Journey.wet`); el trol de piedra

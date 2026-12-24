@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_COLS, WING_COL, WING_MAX, WING_START } from '../../core/balance';
 import type { Building, Room } from '../../core/model';
+import { ponRoble } from '../../core/roble';
 import { uncleBuilding } from '../../core/rooms';
 import { DEPTH, roomsLayout } from './layout';
 import { LAWN_D, ROBLE_YARD, treeHalf, tuftAllowed, yardBushes, yardTrees } from './patio';
@@ -49,8 +50,7 @@ describe('lo de fuera no se cuela en el jardín ni en el anexo', () => {
 describe('El Roble', () => {
   for (const wing of [0, WING_START, WING_MAX])
     it(`siempre pasado el anexo y su patio, y sin árboles dentro (anexo de ${wing})`, () => {
-      const b = wing ? withWing(wing) : uncleBuilding();
-      const L = roomsLayout(b, true);
+      const L = roomsLayout(ponRoble(wing ? withWing(wing) : uncleBuilding()));
       const R = L.roble!;
       expect(R.x - L.right).toBeGreaterThanOrEqual(ROBLE_YARD);
       expect(R.w).toBe(3 * 126 + 16);
@@ -64,7 +64,7 @@ describe('El Roble', () => {
       for (let x = R.x; x < R.x + R.w; x += 9) expect(tuftAllowed(L, x, 40)).toBe(false);
     });
 
-  it('sin Beta, la escena queda como estaba', () => {
+  it('sin él, la escena queda como estaba', () => {
     const L = roomsLayout(withWing(WING_MAX));
     expect(L.roble).toBeNull();
     expect(L.far).toBe(L.x1);

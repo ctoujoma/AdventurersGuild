@@ -166,11 +166,12 @@ import {
   adelanta,
   encola,
   nightRoble,
-  obraRoble,
+  nivelRoble,
+  ponRoble,
   porQueNo,
   quita,
+  robleDe,
   stepRoble,
-  subeRoble,
 } from './roble';
 import { outcomeMsg, resolveMission } from './resolve';
 import {
@@ -206,7 +207,7 @@ import { fightDue, questFight, questFightRecord, resolverRng } from './questFigh
 import { planFights, questPlan, rollPlan } from './pruebas';
 import { missionCombat, type Order } from './combat';
 import { replayCombat } from './motor';
-import { engineNuevo } from './motor/beta';
+import { engineNuevo, isBeta } from './motor/beta';
 import { stepLarder } from './larder';
 import { stepTraining } from './training';
 import { customOf } from './custom';
@@ -280,8 +281,11 @@ export type Action =
   /** Pintar una sala de un color (null: los de la casa), con el pintor del taller. */
   | { type: 'paint'; room: string; tint: TintId | null }
   | { type: 'cancelPaint'; id: string }
-  /** El Roble: arreglarlo o subirlo, investigar un nodo, quitar o adelantar en la cola y quién ayuda. */
-  | { type: 'robleObra' }
+  /**
+   * El Roble: ponerlo en su sitio (con Beta, en las partidas que no lo tienen), investigar un nodo,
+   * quitar o adelantar en la cola y quién ayuda. Se arregla y se mejora en obras (`upgrade`).
+   */
+  | { type: 'ponRoble' }
   | { type: 'robleInvestiga'; id: string }
   | { type: 'robleQuita'; i: number }
   | { type: 'robleAdelanta'; i: number }
@@ -1398,11 +1402,10 @@ function reduceAction(state: GameState, action: Action): GameState {
       const s = structuredClone(state);
       return startPaint(s, action.room, action.tint) ? s : state;
     }
-    case 'robleObra': {
-      if (obraRoble(state).why) return state;
-      const s = structuredClone(state);
-      subeRoble(s);
-      return s;
+    case 'ponRoble': {
+      if (!isBeta()) return state;
+      const building = ponRoble(state.building);
+      return building === state.building ? state : { ...state, building };
     }
     case 'robleInvestiga': {
       if (porQueNo(state, action.id)) return state;
@@ -1419,10 +1422,10 @@ function reduceAction(state: GameState, action: Action): GameState {
       return adelanta(s, action.i) ? s : state;
     }
     case 'robleAyuda': {
-      if (!state.roble?.nivel) return state;
+      if (!nivelRoble(state)) return state;
       const h = action.heroId ? state.heroes.find((x) => x.id === action.heroId) : null;
       if (action.heroId && h?.status !== 'ok') return state;
-      return { ...state, roble: { ...state.roble, ayuda: action.heroId ?? undefined } };
+      return { ...state, roble: { ...robleDe(state), ayuda: action.heroId ?? undefined } };
     }
     case 'cancelPaint': {
       if (!state.paints?.some((p) => p.id === action.id)) return state;

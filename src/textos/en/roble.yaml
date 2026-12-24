@@ -1,6 +1,8 @@
 # The Old Oak, the room that researches the skill tree (core/roble.ts).
 
 nombre: "The Old Oak"
+# The sign on the plots for sale, on the way to The Old Oak (3×5 letters: short, no punctuation).
+se_vende: "For sale"
 error:
   beta: "The Old Oak is only in Beta."
   tope: "The Old Oak is fully restored."

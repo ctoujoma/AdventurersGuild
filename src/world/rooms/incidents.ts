@@ -255,7 +255,7 @@ export class IncidentArt {
     this.L = L;
     const want = new Map<string, { inc: SceneIncident; r: Rect; floor: number; level: number }>();
     for (const inc of list) {
-      const spot = L.rooms.find(({ room }) => room.id === inc.room);
+      const spot = L.todas.find(({ room }) => room.id === inc.room);
       if (!spot || !b.rooms.some((r) => r.id === inc.room)) continue;
       const r = interior(spot.rect);
       // La clave lleva el sitio: si la sala se mueve, se vuelve a poner.

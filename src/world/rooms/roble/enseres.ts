@@ -269,8 +269,8 @@ export function brokenDeckArt(w: number, d: number, seed: number, under: boolean
   return b;
 }
 
-/** El camino hasta El Roble y, en los últimos `yard`, su patio de losas (`d`: a lo hondo). */
-export function pathArt(w: number, d: number, yard: number): PixelBuffer {
+/** El patio de losas de El Roble, de `w` × `d` (a lo hondo); se entra por la izquierda. */
+export function pathArt(w: number, d: number): PixelBuffer {
   const b = new PixelBuffer(w, d);
   const rng = new Rng('camino-roble');
   // Losas sueltas del camino: piedras irregulares que se juntan hacia el patio.
@@ -280,19 +280,11 @@ export function pathArt(w: number, d: number, yard: number): PixelBuffer {
     for (let row = 0; row * 7 < d; row++) {
       const x0 = cx * cell + (row % 2) * 6 + rng.int(-1, 1);
       const y0 = row * 7 + rng.int(0, 1);
-      const inYard = x0 > w - yard;
       const mid = d * 0.62 + wave(x0);
       const off = Math.abs(y0 + 3 - mid);
-      const near = Math.min(1, (x0 - (w - yard)) / 40);
-      const keep = inYard
-        ? off < 14 + near * d
-          ? 0.93
-          : 0.2
-        : off < 10
-          ? 0.86
-          : off < 15
-            ? 0.3
-            : 0;
+      // Por donde se llega, solo el paso; enseguida, todo el patio.
+      const near = Math.min(1, x0 / 40);
+      const keep = off < 10 + near * d ? 0.93 : 0.2 * near;
       if (!rng.chance(keep)) continue;
       const rw = cell - 1 - rng.int(0, 2);
       const rh = 5 + rng.int(0, 1);

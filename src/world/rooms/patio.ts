@@ -39,12 +39,14 @@ export function yardTrees(L: RoomsLayout): YardTree[] {
   const R = L.roble;
   if (!R) return near;
   // Con El Roble: ninguno en él ni en su patio (sí muy al fondo), unos cuantos por el camino,
-  // detrás de él, y otros a su derecha.
+  // detrás de las parcelas, y otros a su derecha.
+  for (const o of near)
+    if (o.x > L.right && o.depth < 112) o.depth = 112 + Math.round(o.depth * 0.6);
   const end = R.x + R.w;
   const far: YardTree[] = [];
   const kinds = [true, false, false, true, false] as const;
   for (let x = L.right + 440, i = 0; x < R.x - ROBLE_YARD - 40; x += 92, i++)
-    far.push(t(x + ((i * 37) % 23), 84 + ((i * 53) % 118), kinds[i % 5]!, 70 + ((i * 17) % 28)));
+    far.push(t(x + ((i * 37) % 23), 112 + ((i * 53) % 92), kinds[i % 5]!, 70 + ((i * 17) % 28)));
   far.push(
     t(end + 74, 70, false, 76),
     t(end + 118, 34, true, 92),
@@ -71,8 +73,13 @@ export function yardBushes(L: RoomsLayout): { seed: string; x: number; depth: nu
   const R = L.roble;
   return [
     { seed: 'patio1', x: L.left - 30, depth: 12 },
-    { seed: 'patio2', x: L.right + 40, depth: 30 },
-    { seed: 'patio3', x: L.right + 80, depth: 90 },
+    // (Con El Roble, por ahí van el camino y su patio.)
+    ...(R
+      ? []
+      : [
+          { seed: 'patio2', x: L.right + 40, depth: 30 },
+          { seed: 'patio3', x: L.right + 80, depth: 90 },
+        ]),
     ...(R
       ? [
           { seed: 'roble1', x: R.x - 150, depth: 84 },
@@ -95,7 +102,7 @@ export function tuftAllowed(L: RoomsLayout, x: number, z: number): boolean {
   const R = L.roble;
   if (R && x > R.x - 6 && x < R.x + R.w + 6 && z < 90) return false;
   if (R && x > R.x - ROBLE_YARD && x < R.x && z < 64) return false;
-  if (R && x > L.right && x < R.x && z > 14 && z < 42) return false;
+  if (R && x > L.right && x < R.x && z > 9 && z < 46) return false;
   const g = L.garden;
   if (g && x > g.x + 8 && x < g.x + g.w - 8 && z < LAWN_D - 10) return false;
   const well = { x: L.patio.x + 40, z: 70 };

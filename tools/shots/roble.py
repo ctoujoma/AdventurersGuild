@@ -1,4 +1,4 @@
-"""Junta las capturas de `roble.mjs` en las hojas de `capturas/roble/`.
+"""Junta las capturas de `roble-hojas.mjs` en las hojas de `capturas/roble/`.
 
 Uso: python3 tools/shots/roble.py <carpeta de capturas> <salida>
 
@@ -81,3 +81,18 @@ sheet("ruina-lejos", [[("Partida nueva: la ruina, de lejos", src / "lejos" / "le
 sheet("patio", [[(HOUR[k], src / "patio" / f"n3-o20-{k}.png") for k in HOUR]])
 sheet("dentro", [[(HOUR[k], src / "cerca" / f"n3-o77-{k}.png") for k in HOUR]])
 sheet("grande", [[(HOUR[k], src / "grande" / f"n3-o77-{k}.png") for k in HOUR]])
+# El terreno sin anexo, entero y de cerca, y la partida real por niveles (`roble.mjs`, en `obras`).
+real = lambda n, k: src / "obras" / f"roble-{n}-{k}.png"
+sheet("terreno-lejos", [[(f"Partida nueva, {HOUR[k]}", real("inicio", k))] for k in HOUR])
+sheet(
+    "terreno",
+    [
+        [(f"{t}, {HOUR[k]}", src / d / f"n0-o0-{k}.png")]
+        for d, t in (("terreno-casa", "Junto a la casa"), ("terreno-ruina", "Junto a la ruina"))
+        for k in HOUR
+    ],
+)
+sheet(
+    "con-anexo",
+    [[(f"{TITLES[n]}, {HOUR[k]}", real(f"n{n}", k))] for n, k in ((0, "dia"), (1, "noche"), (3, "dia"))],
+)

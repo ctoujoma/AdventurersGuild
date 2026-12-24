@@ -99,6 +99,17 @@ de noche, con 0, 20 y 150 orbes), como las de `tools/shots/` (ver su README; Chr
 contenedor). Para el sitio en la cuadrícula, El Roble ocupa los huecos 17 a 19 (`WING_COL` +
 `WING_MAX` + el patio de 2); el patio, el 15 y el 16. Si te falta algo del núcleo, pídelo en el PR.
 
+**Ya en la rama (23 dic): El Roble es una sala más de las obras.** Es el tipo `roble` de
+`data/rooms.ts` (una `Room` de 3 × 3 en el hueco 17, planta 0, id `roble`; su `level` es el nivel),
+con su propio solar (`lotes`/`pasos` en `core/rooms.ts`). Hoy se pinta con lo genérico (fachada,
+tejado, salas vacías): te toca registrar su arte en `ART` de `world/rooms/salas/index.ts` como las
+demás salas (y su fachada y tejado aparte, con la copa del roble). Lo de entre solares sale en
+`RoomsLayout.pasos` (`tipo` `jardin` / `patio` / `terreno`, con su `rect`): el patio y el terreno
+hoy son hierba lisa con el suelo de siempre. Capturas: `node tools/shots/roble.mjs <carpeta>` (con
+`ANCHO=3000` se ve todo; `NIVELES=i,0,1,2,3`, `NOCHE=1`). La miniatura de la hoja de obras
+(`src/assets/miniaturas/roble.png`) es provisional: rehazla con `tools/shots/miniaturas.py` cuando
+tenga su arte.
+
 ## En este orden
 
 1. **El roble**: tronco que sube las tres plantas con sus brazos y la copa por encima del tejado,
@@ -109,6 +120,17 @@ contenedor). Para el sitio en la cuadrícula, El Roble ocupa los huecos 17 a 19 
 5. **Dentro**: el círculo, el atril, galerías y escaleras de mano.
 6. **El patio** de 2 huecos y, sin anexo, el camino hasta El Roble.
 7. **Vida**: el cronista, el héroe que medita, pájaros, luces de noche.
+
+### Extra: el terreno sin anexo (pedido por el usuario, 23 dic)
+
+Sin anexo, entre la casa y El Roble quedan **13 huecos** de terreno (paso `terreno` en
+`RoomsLayout.pasos`), y hoy es hierba lisa: se ve muy largo y vacío. Que se lea como **los solares
+sin comprar** de camino a una ruina: un camino pisado de tierra de la casa a El Roble (por donde
+cruza la gente, hacia `WALK_Z`), y a los lados cosas de solar en venta: mojones o estacas con
+cuerda marcando las parcelas, algún cartel de «se vende», maleza alta, piedras, un tocón, un muro
+bajo caído cerca de la ruina. Al comprar el anexo, los huecos del anexo y del jardín dejan de ser
+terreno (el paso se parte en jardín y patio): el camino y los mojones tienen que salir de
+`pasos`, no de huecos fijos. En la captura de inicio (`NIVELES=i ANCHO=3000`) se ve entero.
 
 Comprueba antes de subir: `npm run lint && npm run format:check && npm run typecheck && npm test &&
 npm run build`. Hojas de cada paso en `capturas/roble/`; apunta lo hecho en `plan-arte.md`.

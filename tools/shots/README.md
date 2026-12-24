@@ -100,8 +100,10 @@ para preparar cualquier situación antes de la captura: subir salas de nivel, pr
     hoy la ficha, el equipar, el arcón, el consejo del arcón y la pelea, con los héroes de
     `docs/maquetas/combate-ficha/cifras.json`.
 
-18. El Roble (con Beta): `NIVELES=3 ORBES=20 node tools/shots/roble.mjs <carpeta>` lo saca con el
-    dato fingido, a cada nivel, de día y de noche, con los orbes que se pidan (más opciones en su
+18. El Roble (con Beta), con la partida de verdad: `ANCHO=3000 node tools/shots/roble.mjs <carpeta>`,
+    al principio (el terreno sin anexo) y con el anexo, a cada nivel (`NIVELES=i,0,1,2,3`, `NOCHE=1`).
+    De cerca: `NIVELES=3 ORBES=20 node tools/shots/roble-hojas.mjs <carpeta>` lo saca con el dato
+    fingido, a cada nivel, de día y de noche, con los orbes que se pidan (más opciones en su
     cabecera: de lejos, clásico, el orbe que nace, el paseo del cronista, las paletas). Un proceso por
     nivel a la vez va mucho más rápido. `python3 tools/shots/roble.py <carpeta> capturas/roble` junta
     las hojas.

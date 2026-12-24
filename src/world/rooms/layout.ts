@@ -4,9 +4,10 @@
  * dibujan lo que diga este fichero.
  */
 import type { RoomType } from '../../data/rooms';
-import { GARDEN_W, MAX_DOWN, MAX_UP, WING_COL, WING_MAX } from '../../core/balance';
+import { GARDEN_W, MAX_DOWN, MAX_UP, WING_COL } from '../../core/balance';
 import type { Building, Room } from '../../core/model';
-import { isShaft, landing, shafts, spanOf } from '../../core/rooms';
+import { isShaft, landing, lotes, pasos, shafts, spanOf } from '../../core/rooms';
+import type { Paso, PasoTipo } from '../../core/rooms';
 import { GROUND } from '../geometry';
 
 /** Paredes entre salas: la mitad del grosor cae dentro de cada hueco. */
@@ -32,13 +33,6 @@ export const PATIO_W = 200;
  */
 export const YARD_D = 220;
 const RIGHT = 120;
-/**
- * El Roble (la sala del árbol, ver `roble/`): un edificio aparte de tres huecos, a la derecha del
- * todo, pasados el anexo más ancho posible y un patio de dos huecos. No está en la cuadrícula.
- */
-export const ROBLE_GAP = 2;
-export const ROBLE_W = 3;
-export const ROBLE_COL = WING_COL + WING_MAX + ROBLE_GAP;
 /** Lo que se ve de terreno pasado El Roble. */
 const ROBLE_RIGHT = 150;
 /** Cielo que se deja por encima del tejado o de la torre. */
@@ -59,6 +53,12 @@ export interface Point {
   y: number;
 }
 
+/** Una sala y el hueco que ocupa. */
+export interface Placed {
+  room: Room;
+  rect: Rect;
+}
+
 export interface RoomsLayout {
   b: Building;
   /** Límites del mundo visible. */
@@ -66,13 +66,19 @@ export interface RoomsLayout {
   x1: number;
   y0: number;
   y1: number;
-  /** Cara de fuera de los muros del edificio. */
+  /**
+   * Cara de fuera de los muros del gremio: el edificio y el anexo, con sus solares (sin El Roble,
+   * que va aparte).
+   */
   left: number;
   right: number;
   /** Planta más alta con salas (sin la torre) y la más honda excavada. */
   top: number;
   deepest: number;
-  rooms: { room: Room; rect: Rect }[];
+  /** Las salas del gremio, las que se pintan en el corte (sin El Roble). */
+  rooms: Placed[];
+  /** Todas, con El Roble: las que se tocan, se enfocan y se andan. */
+  todas: Placed[];
   /** Columnas de escalera, de izquierda a derecha. */
   stairs: Shaft[];
   patio: Rect;
@@ -81,10 +87,18 @@ export interface RoomsLayout {
    * fuera de un muro a la del otro y a la altura de la planta baja. Por él se anda (planta 0).
    */
   garden: Rect | null;
-  /** El Roble (solo con Beta): de la cara de fuera de un muro a la del otro, a sus tres plantas. */
+  /**
+   * El Roble, si está: de la cara de fuera de un muro a la del otro, a sus tres plantas. Es una sala
+   * más de las obras, pero su casa se pinta aparte (`roble/`), no con el corte ni los tejados.
+   */
   roble: Rect | null;
   /** Hasta dónde llega el mundo por la derecha (con El Roble, mucho más que el corte, `x1`). */
   far: number;
+  /**
+   * Todos los pasos entre solares (el jardín, el patio de El Roble, el terreno sin comprar), igual
+   * que el jardín: de muro a muro y a la altura de la planta baja. Por ellos se anda (planta 0).
+   */
+  pasos: { tipo: PasoTipo; rect: Rect }[];
 }
 
 /** Una columna de escalera: dónde va, sus tramos, sus rellanos y sus pasillos. */
@@ -117,11 +131,16 @@ export const stairX = (b: Building, s: number) =>
 
 export const innerWidth = (b: Building) => spanOf(b) * CELL_W + shafts(b).length * STAIR_W;
 
+/** Lo de entre dos solares, de la cara de fuera de un muro a la del otro (planta baja). */
+const pasoRect = (b: Building, p: Paso): Rect => {
+  const x = colX(b, p.desde) + WALL;
+  return { x, y: floorTop(0), w: stairX(b, p.hasta) - WALL - x, h: ROOM_H };
+};
+
 /** El jardín de entre los dos edificios (sin anexo, no hay). */
 export function gardenRect(b: Building): Rect | null {
-  if (!b.wing) return null;
-  const x = colX(b, b.cols) + WALL;
-  return { x, y: floorTop(0), w: stairX(b, WING_COL) - WALL - x, h: ROOM_H };
+  const p = pasos(b).find((x) => x.tipo === 'jardin');
+  return p ? pasoRect(b, p) : null;
 }
 
 /**
@@ -162,23 +181,28 @@ function shaftOf(b: Building, at: number): Shaft {
   return { at, x: stairX(b, at), flights, floors, halls };
 }
 
-/** Dónde cae El Roble: siempre pasado el último hueco posible del anexo y el patio. */
-export function robleRect(b: Building): Rect {
-  const y = floorTop(2);
-  return { x: colX(b, ROBLE_COL) - WALL, y, w: ROBLE_W * CELL_W + 2 * WALL, h: GROUND - y };
+/** La casa de El Roble, con sus muros de fuera (nulo si no está). */
+export function robleRect(b: Building): Rect | null {
+  const room = b.rooms.find((r) => r.type === 'roble');
+  if (!room) return null;
+  const r = roomRect(b, room);
+  return { ...r, x: r.x - WALL, w: r.w + 2 * WALL };
 }
 
-/** `roble`: si se ve El Roble. */
-export function roomsLayout(b: Building, roble = false): RoomsLayout {
-  const plain = b.rooms.filter((r) => r.type !== 'torre');
+export function roomsLayout(b: Building): RoomsLayout {
+  const plain = b.rooms.filter((r) => r.type !== 'torre' && r.type !== 'roble');
   const top = Math.max(0, ...plain.map((r) => r.floor + r.h - 1));
   const deepest = Math.min(0, ...b.dug.map((k) => Number(k.split(',')[1])));
   const tower = b.rooms.find((r) => r.type === 'torre');
-  const right = 2 * WALL + innerWidth(b);
+  const last = lotes(b)
+    .filter((l) => l.tipo !== 'roble')
+    .at(-1)!;
+  const right = colX(b, last.desde + last.w) + WALL;
   const sky = tower ? floorTop(tower.floor) - TOWER_H : floorTop(top) - SLAB - ROOF_H;
   // Una planta de roca por debajo de lo excavado (para ver dónde se puede seguir cavando).
   const bottom = Math.max(deepest - 1, -MAX_DOWN);
-  const tree = roble ? robleRect(b) : null;
+  const tree = robleRect(b);
+  const todas = b.rooms.map((room) => ({ room, rect: roomRect(b, room) }));
   return {
     b,
     x0: -PATIO_W - 40,
@@ -191,19 +215,21 @@ export function roomsLayout(b: Building, roble = false): RoomsLayout {
     right,
     top,
     deepest,
-    rooms: b.rooms.map((room) => ({ room, rect: roomRect(b, room) })),
+    rooms: todas.filter(({ room }) => room.type !== 'roble'),
+    todas,
     stairs: shafts(b).map((at) => shaftOf(b, at)),
     patio: { x: -PATIO_W, y: floorTop(0), w: PATIO_W, h: ROOM_H },
     garden: gardenRect(b),
     roble: tree,
     far: tree ? tree.x + tree.w + ROBLE_RIGHT : right + RIGHT,
+    pasos: pasos(b).map((p) => ({ tipo: p.tipo, rect: pasoRect(b, p) })),
   };
 }
 
 export const centerOf = (r: Rect): Point => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
 
 export function roomAtPoint(L: RoomsLayout, x: number, y: number): Room | null {
-  const hit = L.rooms.find(
+  const hit = L.todas.find(
     ({ rect }) => x >= rect.x && x < rect.x + rect.w && y >= rect.y && y < rect.y + rect.h,
   );
   return hit?.room ?? null;
@@ -236,18 +262,18 @@ const LEGACY: Record<string, RoomType | 'patio'> = {
 
 /** Punto al que mirar para un sitio: una sala por su id o tipo, o un nombre de antes. */
 export function focusPoint(L: RoomsLayout, name: string): Point | null {
-  const byId = L.rooms.find((x) => x.room.id === name);
+  const byId = L.todas.find((x) => x.room.id === name);
   if (byId) return centerOf(byId.rect);
   const kind = LEGACY[name] ?? name;
   if (kind === 'patio') return centerOf(L.patio);
-  if (name === 'roble') return L.roble ? centerOf(L.roble) : null;
   if (name === 'jardin') return L.garden ? centerOf(L.garden) : null;
   // El anexo: la mitad de su planta baja (sin anexo, no hay).
   if (name === 'anexo' && L.b.wing) {
     const x = colX(L.b, WING_COL);
-    return centerOf({ x, y: floorTop(0), w: L.right - WALL - x, h: ROOM_H });
+    const end = stairX(L.b, WING_COL + L.b.wing);
+    return centerOf({ x, y: floorTop(0), w: end - x, h: ROOM_H });
   }
-  const hit = L.rooms.find((x) => x.room.type === kind);
+  const hit = L.todas.find((x) => x.room.type === kind);
   return hit ? centerOf(hit.rect) : null;
 }
 

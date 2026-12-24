@@ -93,19 +93,41 @@ nuevo, cronista y ayuda), como dice el encargo de arte.
 
 ## Paso 4: el código
 
-**Tanda 1, el núcleo (hecho, 23 dic):** `src/core/roble.ts` (con `roble.test.ts`). El Roble va
-**fuera de la cuadrícula de obras** (`GameState.roble`, `RobleState`): es un edificio aparte y
-fijo, así no toca `layout.ts` ni las reglas de obra. Nivel 0 = ruina; `obraRoble`/`subeRoble`
-(tras la deuda, `ROBLE_RANK` hierro, plata y oro; `ROBLE_COST` 250 / 550 / 1.000). Cola de una a
+**Tanda 1, el núcleo (hecho, 23 dic):** `src/core/roble.ts` (con `roble.test.ts`). Cola de una a
 la vez más `ROBLE_COLA` en espera: `porQueNo` (Beta, ruina, `investigable` del árbol, planta
 `plantaDe` por `ROBLE_TOPE`, oro, materiales), `encola` (paga), `quita` (lo que espera, entero;
 lo empezado, `ROBLE_DEVUELVE`), `adelanta`. Precio por umbral (`ROBLE_PRECIO`, maestría a
 `ROBLE_MAESTRIA`). Avanza en la jornada (`stepRoble` en el `tick`, `nightRoble` al cerrar el día,
 también con el juego cerrado) a `ritmo`: sin cronista, 0; Maña ±10 % por punto sobre 4, +25 % por
 planta, +15 % con el héroe que ayuda (en casa y sano). Al acabar, `investiga` en `s.arbol` y aviso
-(`roble.aviso.hecho`). Acciones: `robleObra`, `robleInvestiga`, `robleQuita`, `robleAdelanta`,
+(`roble.aviso.hecho`). Acciones: `ponRoble`, `robleInvestiga`, `robleQuita`, `robleAdelanta`,
 `robleAyuda`. Sin Beta no se toca ni avanza. A la escena: `SceneModel.roble` (`robleScene`: nivel,
 orbes por clase, el nuevo, cronista y ayuda), solo con Beta. Sin subir `SAVE_VERSION`.
+
+**Dentro de las obras (23 dic, lo pidió el usuario):** El Roble es una **sala del edificio**
+(`roble` en `data/rooms.ts`: única, fija, no se quita, 3 × 3, `base: 9` para que el tamaño no
+encarezca), con **su propio solar**. Para eso los solares se generalizan en `core/rooms.ts`:
+
+- `lotes(b)`: el edificio `[0, cols)`, el anexo `[WING_COL, +wing)` si se ha comprado y El Roble
+  `[ROBLE_COL, +ROBLE_W)` si está (`ROBLE_COL = WING_COL + WING_MAX + ROBLE_PATIO` = 17). Entre dos
+  solares, un `paso` (`pasos(b)`): el **jardín** (edificio–anexo, el que se adorna), el **patio**
+  (anexo–El Roble, 2 huecos con el anexo entero) o el **terreno** (edificio–El Roble sin anexo).
+  `inPaso` sustituye a `inGarden` donde se cruza o no se construye (`problem`, `spotIssue`,
+  `cutOff`, las puertas y escaleras de la escena, `freeCells`); `inGarden` sigue siendo solo el
+  jardín (para su aspecto). El paso por la planta baja se cruza de un borde a otro (`cutOff`), y la
+  gente anda por todos los pasos (`L.pasos` en `layout.ts`, `segments` en `people.ts`).
+- Sin El Roble (sin Beta), los solares y los pasos son los de antes: nada cambia.
+- El solar de El Roble es **solo suyo** y él no sale de él (`obras.solar_roble`); no lleva
+  escaleras (`stairFits`), no se mueve, no se encoge ni se amplía. Si no se llega a él (no hay
+  camino por la planta baja), no tumba las obras (`cutOff` no lo cuenta).
+- **Se pone solo con Beta** (`ponRoble`, en ruinas, nivel 0): `App` lo lanza al empezar, al cargar
+  y al encender Beta. Sin Beta se queda donde está y no hace nada (punto 12).
+- **Se arregla y se mejora en obras** como las demás (`upgradeRoom`), con `ROOM_COST.roble` =
+  `ROBLE_COST` (250 / 550 / 1.000) y `LEVEL_RANK.roble` (hierro, plata, oro), pero además solo con
+  Beta y **tras la deuda** (las salas rotas del tío se arreglan desde el primer día).
+  `nivelRoble(s)` lee el nivel de la sala (mientras se arregla, el de antes, con `active`).
+- Lo que dice en la hoja: `salas.efecto.roble` (hasta qué nivel de nodo y cuánto más rápido).
+- Capturas: `node tools/shots/roble.mjs <carpeta>` (inicio sin anexo; con anexo a nivel 0–3).
 
 - **El cronista** es un personaje aparte (`RobleState.cronista`: nombre, sexo, semilla y Maña), no
   un trabajador de la nómina: llega con la historia y no cobra. Falta la historia.

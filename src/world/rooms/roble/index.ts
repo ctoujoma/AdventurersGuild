@@ -128,7 +128,6 @@ export class RobleArt {
   private orbs = new OrbField();
   private life: RobleLife;
   private rect: Rect | null = null;
-  private from = 0;
   private data: RobleScene | null = null;
   private built = '';
   private hung = '';
@@ -148,10 +147,9 @@ export class RobleArt {
     this.group.visible = false;
   }
 
-  /** Dónde está (nulo: no se ve), de dónde sale el camino y cómo va. */
-  set(rect: Rect | null, from: number, data: RobleScene | null | undefined): void {
+  /** Dónde está (nulo: no se ve) y cómo va. */
+  set(rect: Rect | null, data: RobleScene | null | undefined): void {
     this.rect = rect;
-    this.from = from;
     const next = data ?? null;
     const id = next?.nuevo ? `${next.nuevo.cls}:${next.nuevo.i}` : '';
     // El orbe nuevo sale de su yema solo si lo es estando delante (no al abrir el juego).
@@ -231,7 +229,7 @@ export class RobleArt {
   ): void {
     const r = this.rect;
     if (!r || !this.data) return;
-    const seen = view.x1 > this.from - 60 && view.x0 < r.x + r.w + 220;
+    const seen = view.x1 > r.x - ROBLE_YARD - 60 && view.x0 < r.x + r.w + 220;
     this.group.visible = seen;
     if (!seen) return;
     this.dark = dark;
@@ -260,7 +258,7 @@ export class RobleArt {
     const r = this.rect!;
     const total = orbes.reduce((n, o) => n + o.n, 0);
     const marks = nivel ? Math.min(14, Math.ceil(total / 2)) : 0;
-    const key = [nivel, r.x, this.from, marks].join();
+    const key = [nivel, r.x, marks].join();
     const { cronista, ayuda } = this.data!;
     const hang = `${key}|${cronista}${ayuda}|${orbes.map((o) => `${o.cls}${o.n}`).join()}|${nuevo?.cls}${nuevo?.i}`;
     if (hang === this.hung) return;
@@ -855,17 +853,16 @@ export class RobleArt {
     this.stand(img, this.cx + px / K, pup / K - img.h / K, FRONT_Z - 3, WARM, K);
   }
 
-  /** El patio de la entrada (dos huecos) y el camino que llega desde el gremio. */
+  /** El patio de la entrada (dos huecos): las losas, los faroles y el banco. */
   private outside(R: Rect, nivel: number, art: Art): void {
     const at = (x: number, up: number, z: number) => new Vector3(x, up, -z);
-    const w = Math.round(R.x - this.from);
+    const x0 = R.x - ROBLE_YARD;
     const [z0, z1] = [4, 62];
-    if (w > 0)
-      this.add(
-        art(`camino${w}`, () => pathArt(w, z1 - z0, ROBLE_YARD)),
-        [at(this.from, 0.3, z0), at(R.x, 0.3, z0), at(R.x, 0.3, z1), at(this.from, 0.3, z1)],
-        OUT,
-      );
+    this.add(
+      art('losas', () => pathArt(ROBLE_YARD, z1 - z0)),
+      [at(x0, 0.3, z0), at(R.x, 0.3, z0), at(R.x, 0.3, z1), at(x0, 0.3, z1)],
+      OUT,
+    );
     const stand = (img: PixelBuffer, x: number, z: number) =>
       this.stand(img, x, 0, z, { ...OUT, wrap: 0.6 });
     stand(art('raiz-fuera', outRootArt), R.x - 32, 10);

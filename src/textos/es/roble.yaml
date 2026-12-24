@@ -1,6 +1,8 @@
 # El Roble, la sala que investiga el árbol de habilidades (core/roble.ts).
 
 nombre: "El Roble"
+# El cartel de los solares sin comprar, de camino a El Roble (letras de 3×5: corto, sin signos).
+se_vende: "Se vende"
 error:
   beta: "El Roble solo está con Beta."
   tope: "El Roble ya está arreglado del todo."

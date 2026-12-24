@@ -19,7 +19,7 @@ import { CLEAR, approach, weatherAt, weatherOf, type Weather, type WeatherKind }
 import { tinyDigits } from '../../art/digits';
 import { GRASS_FRAMES, grassTuft, lawnTex, type TuftKind } from '../../art/grass';
 import { Rng } from '../../core/rng';
-import { inGarden, isShaft } from '../../core/rooms';
+import { inPaso, isShaft } from '../../core/rooms';
 import {
   BufferGeometry,
   CanvasTexture,
@@ -126,6 +126,7 @@ import {
   verge,
 } from './jardin';
 import { RobleArt } from './roble';
+import { TerrenoArt } from './roble/terreno';
 import { Pets, kindOf, type Perch, type PetId } from './pets';
 import { IncidentArt } from './incidents';
 import { FLAME_FRAMES, FLAME_H, FLAME_W, flameStrip } from './flame';
@@ -602,6 +603,8 @@ export class RoomScene {
   private incidents = new IncidentArt(this.shared, (x, floor) => this.tintAt(x, floor));
   /** El Roble, la sala del árbol: un edificio aparte, a la derecha del todo (con Beta). */
   private roble = new RobleArt(this.shared);
+  /** El terreno sin comprar de entre la casa y él. */
+  private terreno = new TerrenoArt(this.shared);
   private incidentLamps: Lamp[] = [];
   /** Donde se posa el cuervo: encima del rótulo (o del farol, si el rótulo va pintado). */
   /**
@@ -959,7 +962,7 @@ export class RoomScene {
     this.scene.add(this.crowd.group);
     this.scene.add(this.pets.group);
     this.scene.add(this.incidents.group);
-    this.scene.add(this.roble.group);
+    this.scene.add(this.roble.group, this.terreno.group);
     this.incidents.sound = (name, v) => this.cb.onSound?.(name, v);
     this.incidents.emit = (kind, x, y, z, o = {}) => {
       // (Las partículas se pintan sin perspectiva: se pasa el punto del mundo a la vista.)
@@ -1063,7 +1066,7 @@ export class RoomScene {
     if (!L) return null;
     const centers: Place[] = [{ x: -PATIO_W + 30, floor: 0 }];
     for (const id of ids) {
-      const r = L.rooms.find((x) => x.room.id === id);
+      const r = L.todas.find((x) => x.room.id === id);
       if (!r) continue;
       const i = interior(r.rect);
       centers.push({ x: i.x + i.w / 2, floor: r.room.floor });
@@ -1090,7 +1093,7 @@ export class RoomScene {
     if (!model.building) return;
     // Lo caro y puro que cambia con el borrador: la fachada y su corte, y los árboles y las
     // matas (se corren con un solar nuevo). Las salas que no cambian ya están guardadas.
-    const L = roomsLayout(model.building, !!model.roble);
+    const L = roomsLayout(model.building);
     const F = facade(L, model.look ?? {}, model.crest);
     cutOf(F, GROUND - F.y);
     for (const t of yardTrees(L)) treeArt(t);
@@ -1117,8 +1120,6 @@ export class RoomScene {
       vaultStep(model.vault),
       matsStep(model.mats),
       (model.paints ?? []).map((p) => [p.room, p.tint]),
-      // (De El Roble, solo si se ve y si llueve dentro: lo demás lo rehace él.)
-      model.roble ? model.roble.nivel > 2 : null,
     ]);
     if (model.visitors) this.crowd.setVisitors(model.visitors);
     this.crowd.setStranger(!!model.stranger);
@@ -1137,7 +1138,7 @@ export class RoomScene {
     // Lo que se mira (la sala en el centro de la vista): si las obras la corren (una escalera
     // nueva a su izquierda ensancha el edificio), la cámara se corre con ella.
     const seen = this.centerRoom();
-    const L = roomsLayout(b, !!model.roble);
+    const L = roomsLayout(b);
     this.layout = L;
     this.rebuild(L, model);
     this.showRoble();
@@ -1158,7 +1159,7 @@ export class RoomScene {
     this.showIncidents();
     if (this.routePts) this.routePts = this.routePoints(this.routeIds.split(' '));
     // (Solo si sigue en su hueco: si es la sala que se ha movido, la vista se queda donde está.)
-    const now = seen && L.rooms.find((r) => r.room.id === seen.id);
+    const now = seen && L.todas.find((r) => r.room.id === seen.id);
     if (seen && now && now.room.col === seen.col && now.room.floor === seen.floor)
       this.camera.shiftBy(now.rect.x - seen.rect.x, now.rect.y - seen.rect.y);
     this.camera.world = { x0: L.x0, x1: L.far, y0: L.y0, y1: L.y1 };
@@ -1170,12 +1171,11 @@ export class RoomScene {
       y1: floorY(L.deepest),
     };
     // La torre se toca donde se ve, encima del tejado.
-    this.spots = L.rooms.map(({ room, rect }) => ({
+    this.spots = L.todas.map(({ room, rect }) => ({
       id: `sala:${room.id}`,
       label: roomLabel(b, room.id),
       rect: room.type === 'torre' ? (this.towerRect ?? rect) : rect,
     }));
-    if (L.roble) this.spots.push({ id: 'roble', label: t('roble.nombre'), rect: L.roble });
     if (this.cssW) this.resize(this.cssW, this.cssH);
     if (!this.framed && this.cssW) this.frame();
     // Polvo y monedas donde algo ha mejorado o se ha construido.
@@ -1186,10 +1186,18 @@ export class RoomScene {
       }
   }
 
-  /** El Roble, con lo de hoy (solo con Beta). */
+  /** El Roble, con lo de hoy, y el terreno de camino a él. */
   private showRoble(): void {
     const L = this.layout;
-    this.roble.set(L?.roble ?? null, L?.right ?? 0, this.model?.roble);
+    const room = L?.todas.find((r) => r.room.type === 'roble')?.room;
+    const now = this.model?.roble;
+    // El nivel, el de la sala (también el de un borrador de obras); sin Beta, la casa sin más.
+    const data = room && {
+      ...(now ?? { orbes: [], cronista: false, ayuda: false }),
+      nivel: room.level,
+    };
+    this.roble.set(L?.roble ?? null, data);
+    this.terreno.set(L);
   }
 
   /** Duelos con el ladrón ya empezados (la cámara ya ha ido) y acabados (`<sala>#fin`). */
@@ -1346,7 +1354,7 @@ export class RoomScene {
     color: RGB,
   ): Lamp {
     const L = this.layout!;
-    const room = L.rooms.find(
+    const room = L.todas.find(
       ({ room: r, rect }) => r.floor === l.floor && l.x >= rect.x && l.x < rect.x + rect.w,
     );
     // Fuera (el patio y el camino): hasta donde llegue la luz, pero no dentro del edificio
@@ -1434,7 +1442,7 @@ export class RoomScene {
     const L = this.layout;
     if (!this.raid || !L) return [];
     return this.raid.lights().map((l) => {
-      const room = L.rooms.find(
+      const room = L.todas.find(
         ({ room: r, rect }) => r.floor === l.floor && l.x >= rect.x && l.x < rect.x + rect.w,
       );
       // Fuera (el patio y el camino): hasta donde llegue la luz, pero no dentro del edificio
@@ -1477,12 +1485,12 @@ export class RoomScene {
     const rats = (m.incidents ?? []).find(
       (i) => i.kind === 'ratas' && catHunts(m.building, i.room),
     );
-    const den = rats ? L.rooms.find((r) => r.room.id === rats.room) : undefined;
+    const den = rats ? L.todas.find((r) => r.room.id === rats.room) : undefined;
     this.pets.setHunt(
       den ? [interior(den.rect).x + 14, interior(den.rect).x + interior(den.rect).w - 14] : null,
     );
     // De noche, el gato de caza por la despensa o la bodega (`core/nightCat.ts`).
-    const lair = m.nightCat ? L.rooms.find((r) => r.room.id === m.nightCat!.room) : undefined;
+    const lair = m.nightCat ? L.todas.find((r) => r.room.id === m.nightCat!.room) : undefined;
     const li = lair ? interior(lair.rect) : null;
     this.pets.setNightHunt(
       li && lair ? { x0: li.x + 10, x1: li.x + li.w - 10, floor: lair.room.floor } : null,
@@ -1768,7 +1776,7 @@ export class RoomScene {
     const p = L ? focusPoint(L, id) : null;
     if (!L || !p) return;
     this.aim = { room: id };
-    const hit = L.rooms.find((x) => x.room.id === id) ?? L.rooms.find((x) => x.room.type === id);
+    const hit = L.todas.find((x) => x.room.id === id) ?? L.todas.find((x) => x.room.type === id);
     this.aimAt(p, hit?.rect ?? null);
   }
 
@@ -1844,7 +1852,7 @@ export class RoomScene {
     const cy = this.camera.y + this.camera.vh / 2;
     let best: { id: string; rect: Rect; col: number; floor: number } | null = null;
     let far = Infinity;
-    for (const { room, rect } of L.rooms) {
+    for (const { room, rect } of L.todas) {
       const dx = Math.max(rect.x - cx, 0, cx - rect.x - rect.w);
       const dy = Math.max(rect.y - cy, 0, cy - rect.y - rect.h);
       const d = dx * dx + dy * dy;
@@ -1858,7 +1866,7 @@ export class RoomScene {
 
   /** Si se ve el centro de una sala, con algo de margen por los bordes. */
   private inView(id: string): boolean {
-    const r = this.layout?.rooms.find((x) => x.room.id === id)?.rect;
+    const r = this.layout?.todas.find((x) => x.room.id === id)?.rect;
     if (!r) return false;
     const { px, py, vw, vh, zoom } = this.camera;
     const cx = r.x + r.w / 2;
@@ -1970,6 +1978,7 @@ export class RoomScene {
     this.crowd.dispose();
     this.pets.dispose();
     this.roble.dispose();
+    this.terreno.dispose();
     this.incidents.dispose();
     this.skyTex.dispose();
     this.topTex.dispose();
@@ -2020,8 +2029,13 @@ export class RoomScene {
   /** Luz de fondo donde está alguien: fuera, en una sala o bajo tierra. */
   private tintAt(x: number, floor: number): { ambient: Tint; sun: number } {
     if (x < 0) return { ambient: OUTDOOR, sun: 1 };
+    // El terreno y el patio de El Roble también son la calle.
+    const out = this.layout?.pasos.some(
+      ({ tipo, rect }) => tipo !== 'jardin' && x >= rect.x && x < rect.x + rect.w,
+    );
+    if (floor === 0 && out) return { ambient: OUTDOOR, sun: 1 };
     // En una sala rota, la luz fría de la sala (lo que pasa por ella, a oscuras como ella).
-    const room = this.layout?.rooms.find(
+    const room = this.layout?.todas.find(
       ({ room: r, rect }) =>
         r.level === 0 &&
         !r.works &&
@@ -2560,7 +2574,8 @@ export class RoomScene {
   /** Dónde no llueve (las salas), dónde salpica y qué aleros gotean: cambia con el edificio. */
   private setRain(L: RoomsLayout): void {
     // (En El Roble llueve por dentro hasta que tiene cubierta.)
-    const dry = (this.model?.roble?.nivel ?? 0) > 2 ? L.roble : null;
+    const level = L.b.rooms.find((r) => r.type === 'roble')?.level ?? 0;
+    const dry = level > 2 ? L.roble : null;
     const { tex, at } = rainMask(L, dry);
     this.rainMask.dispose();
     this.rainMask = tex;
@@ -2925,8 +2940,8 @@ export class RoomScene {
           floor: s.floor,
           // En el rellano de la planta baja de una escalera al borde, la puerta al jardín.
           garden: {
-            left: s.floor === 0 && s.steps && inGarden(b, s.s - 1),
-            right: s.floor === 0 && s.steps && inGarden(b, s.s),
+            left: s.floor === 0 && s.steps && inPaso(b, s.s - 1),
+            right: s.floor === 0 && s.steps && inPaso(b, s.s),
           },
         },
       );
@@ -3254,7 +3269,7 @@ export class RoomScene {
       }
     // Puerta al jardín en la planta baja, si no hay en medio una escalera sin rellano (que tapa
     // el paso; con rellano, la puerta va en ella). Como `opens` en `cutOff` (`core/rooms.ts`).
-    const gate = (c: number, x: number) => room.floor === 0 && inGarden(b, c) && !isShaft(b, x);
+    const gate = (c: number, x: number) => room.floor === 0 && inPaso(b, c) && !isShaft(b, x);
     // Lo tocable que se ha pintado en la pared (en sus píxeles), pasado al mundo.
     const live = room.level > 0 && !(room.works && room.works.kind !== 'extend');
     const tx = r.w / back.w;
@@ -5451,7 +5466,7 @@ export class RoomScene {
     // Los golpes de la gente: martillazo (chispas), temple (vapor), tijeretazo (hilachas), tinte
     // y caldero (burbujas y vapor), la gota del alambique (destello); con su sonido si se ven.
     for (const h of this.crowd.hits.splice(0)) {
-      const room = this.layout?.rooms.find(
+      const room = this.layout?.todas.find(
         (r) => r.rect.x <= h.x && h.x <= r.rect.x + r.rect.w && floorY(r.room.floor) === h.y,
       )?.room.id;
       const at = HIT_AT[h.kind];
@@ -5770,6 +5785,7 @@ export class RoomScene {
     const y0 = GROUND - (view.py + view.vh + 40);
     const y1 = GROUND - (view.py - 40);
     this.roble.draw({ x0, x1 }, { lamp: lampK, night: nightK }, 1 - dl.day, this.moodLight);
+    this.terreno.draw({ x0, x1 }, this.moodLight, t, (x) => this.gust(x, t));
     const near = [
       ...this.lamps,
       ...this.roble.lamps,

@@ -93,6 +93,8 @@ export const TRAINING_XP = [0, 1, 2] as const;
 export const RAID_XP = 25;
 export const facilityMax = (k: keyof Facilities) => UPGRADE_COST[k].length - 1;
 
+/** El Roble: coste de cada nivel (el 1 es arreglarlo de la ruina; ver `core/roble.ts`). */
+export const ROBLE_COST = [0, 250, 550, 1000];
 /**
  * Salas: coste de cada nivel (índice = nivel nuevo; el 1 es construirla o arreglarla). Las
  * que sustituyen a una instalación de antes cuestan lo mismo que ella.
@@ -120,6 +122,7 @@ export const ROOM_COST: Record<RoomType, readonly number[]> = {
   pintor: [0, 140, 300, 520],
   almacen: [0, 90, 200, 400],
   alquimia: [0, 220, 420, 700],
+  roble: ROBLE_COST,
 };
 export const roomMax = (t: RoomType) => ROOM_COST[t].length - 1;
 /** Mejorar una sala más ancha que la de serie cuesta este recargo por hueco de más. */
@@ -147,6 +150,14 @@ export const WING_COL = MAX_COLS + GARDEN_W;
 /** Huecos del anexo al comprarlo y como mucho (los de más, con solares como los de siempre). */
 export const WING_START = 3;
 export const WING_MAX = 5;
+/**
+ * Su sitio en la cuadrícula: pasado el anexo más ancho, con un patio de `ROBLE_PATIO` huecos en
+ * medio; mide `ROBLE_W` huecos y `ROBLE_H` plantas (cada nivel arregla una: ver `roble.ts`).
+ */
+export const ROBLE_PATIO = 2;
+export const ROBLE_COL = WING_COL + WING_MAX + ROBLE_PATIO;
+export const ROBLE_W = 3;
+export const ROBLE_H = 3;
 /** Rango que pide (índice de `RANKS`: plata) y lo que cuesta. */
 export const WING_RANK = 2;
 export const WING_COST = 1200;
@@ -264,6 +275,8 @@ export const LEVEL_RANK: Partial<Record<RoomType, Partial<Record<number, number>
   alquimia: { 1: 2, 3: 3 },
   pintor: { 1: 1, 3: 2 },
   almacen: { 3: 2 },
+  // El Roble: hierro, plata y oro (además, tras la deuda: ver `roble.ts`).
+  roble: { 1: 1, 2: 2, 3: 3 },
 };
 /** Rango que pide un nivel de sala (0: ninguno). */
 export const levelRank = (t: RoomType, level: number) => LEVEL_RANK[t]?.[level] ?? 0;
@@ -1241,12 +1254,10 @@ export const CAT_NIGHT_EVERY = 4;
 export const CAT_NIGHT_FOOD = 2;
 
 /**
- * El Roble, la sala del árbol (`core/roble.ts`, `docs/sala-arbol.md`). Un edificio aparte, fijo, a
- * la derecha del todo: coste de cada nivel (el 1 es arreglarlo), el rango que pide cada uno y hasta
- * qué nivel de nodo investiga (cada nivel, una planta más). Se abre tras la deuda (las obras).
+ * El Roble, la sala del árbol (`core/roble.ts`, `docs/sala-arbol.md`): hasta qué nivel de nodo
+ * investiga cada nivel de la sala (cada uno, una planta más). Coste y rango: `ROBLE_COST` y
+ * `LEVEL_RANK`; su sitio, `ROBLE_COL`.
  */
-export const ROBLE_COST = [0, 250, 550, 1000] as const;
-export const ROBLE_RANK = [0, 1, 2, 3] as const;
 export const ROBLE_TOPE = [0, 8, 12, 15] as const;
 /**
  * Lo que cuesta investigar un nodo según su nivel (usuario, 23 dic: «como la tabla»): el primer
