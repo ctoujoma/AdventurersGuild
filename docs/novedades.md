@@ -64,3 +64,7 @@ tutorial). Al cerrarlo (×, fuera o «¡Entendido!») queda en `GameState.seenNe
   arregla en obras tras la deuda (una planta por nivel), falta un cronista (fray Ovidio), investigar
   con la cola y un orbe por habilidad. Imágenes propias `src/assets/novedades/roble-*.jpg` (de
   `tools/shots/roble-hojas.mjs`, `roble.mjs` y `roble-ventana.mjs`).
+- `roble-ui` (24 dic, solo con Beta: `when: () => isBeta()`): el árbol nuevo de El Roble, el códice del
+  estilo de madera (y la repisa de la espera) y el lema de cada rama. Imágenes propias
+  `src/assets/novedades/roble-ui-*.jpg`, de `tools/shots/roble-novedades.mjs`, que también saca las de
+  `habilidades` y `roble-investigar` (puestas al día con el aspecto nuevo).
