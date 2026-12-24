@@ -268,7 +268,7 @@ export function lucesEspecial(
   if (f.que === 'tajo') return luz(f.x + (u - 0.2) * 60, f.y0, 70, 0.95 - Math.abs(u - 0.25) * 1.8);
   if (f.que === 'desgarro')
     return luz(f.x + 4, f.y, u < 0.76 ? 44 : 74, u < 0.18 ? 0 : 1.7 - u * 1.3);
-  if (f.que === 'provocar') return luz(f.x0, f.floor - 24, 70, u < 0.12 ? 0 : 1.1 - u * 0.75);
+  if (f.que === 'provocar') return luz(f.x0, f.floor - 13, 38, u < 0.12 ? 0 : 0.8 - u * 0.65);
   if (f.que === 'rayo')
     return u < 0.45
       ? [

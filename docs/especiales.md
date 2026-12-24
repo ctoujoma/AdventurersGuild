@@ -26,6 +26,10 @@ Además están las piezas de R3 (`vfx-r3.ts`: columna, runas, burbuja, cadenas, 
 ## Especiales guardados
 
 Golpe brutal, Rayo, Lluvia de flechas, Escudazo, Tajo, Desgarro y Provocar, con su dibujo de antes.
+La Lluvia guardada es la de gotas blancas; la de flechas clavadas es la que usa el juego.
+
+Descartado por grande, pero bueno para un grito o una provocación a todo el grupo: el Provocar con ondas que llegaban
+hasta el enemigo y un escudo de oro enorme (`provocar` de `vfx-guerrero.ts` en el commit `24161b68`).
 
 - **Verlos:** `GUARDADOS=1 node tools/textos/esbuild.mjs tools/r3c-gestos.ts guardados <carpeta> escudazo,tajo`
 - **Usar uno:** pasarlo a `GESTOS` con el id de la habilidad nueva y cambiarle el color si hace falta.

@@ -27,18 +27,18 @@ export function escudazo(b: PixelBuffer, f: FxEspecial): void {
       for (let d = 0; d < L * Math.min(1, u * 9); d++)
         dith(b, x0 - 8 - d, Y, tono(f, 1 + (d / L) * 3), 1.1 - d / L);
     }
-    escudoDeLuz(b, f, x0 + 2, cy, 8, 6 + 12 * out(u * 9), 1);
+    escudoDeLuz(b, f, x0 + 2, cy, 7, 6 + 9 * out(u * 9), 1);
     return;
   }
   const t = u - 0.2;
   // El escudo empuja un instante más y se apaga.
-  if (t < 0.22) escudoDeLuz(b, f, x - 6 + out(t * 5) * 5, cy, 8 + t * 14, 18 + t * 24, 1 - t * 3.6);
+  if (t < 0.22) escudoDeLuz(b, f, x - 6 + out(t * 5) * 5, cy, 7 + t * 6, 15 + t * 8, 1 - t * 4.5);
   // El fogonazo del choque.
-  if (t < 0.1) fogonazo(b, f, x, y, 14, 24, 0.2);
+  if (t < 0.1) fogonazo(b, f, x, y, 14, 18, 0.2);
   // Dos ondas que siguen hacia delante.
   for (const z of [0, 0.1]) {
     const p = (t - z) / 0.42;
-    if (p > 0 && p < 1) aroDePie(b, f, x + 2 + out(p) * 34, cy, 9 + out(p) * 17, 1.2 - p);
+    if (p > 0 && p < 1) aroDePie(b, f, x + 4 + out(p) * 20, cy + 3, 5 + out(p) * 6, 1.2 - p);
   }
   // Los pedazos del escudo.
   for (let i = 0; i < 18; i++) {
@@ -175,47 +175,26 @@ export function desgarro(b: PixelBuffer, f: FxEspecial): void {
   }
 }
 
-/** Provocar: dos golpes al escudo. Cada uno, una onda que corre hasta el enemigo; un escudo de oro queda delante de él. */
+/** Provocar: dos golpes al escudo, con una onda corta cada uno; un escudo de oro se le enciende delante. */
 export function provocar(b: PixelBuffer, f: FxEspecial): void {
-  const { x, x0, floor, u } = f;
-  const cy = floor - 14;
-  const lejos = Math.max(20, x - x0);
+  const { x0, floor, u } = f;
+  const cy = floor - 13;
   [0.12, 0.42].forEach((t, i) => {
     const p = u - t;
     if (p < 0) return;
-    // El chasquido en el escudo.
-    if (p < 0.12)
-      for (let q = 0; q < 10; q++) {
-        const an = (q * Math.PI) / 5 + i * 0.3;
-        const L = (q % 2 ? 7 : 12) + i * 5;
-        for (let d = 2; d < L; d++)
-          dot(b, x0 + Math.cos(an) * d, cy + Math.sin(an) * d, tono(f, (d / L) * 2.6));
-      }
-    // Las ondas: arcos que se abren hacia el enemigo.
-    for (let n = 0; n < 3; n++) {
-      const z = (p - n * 0.07) / 0.42;
-      if (z <= 0 || z >= 1) continue;
-      arcoDeOnda(b, f, x0, cy, 6 + z * (lejos + 6), 0.62 - n * 0.06, 3 + i, n + z, 1.2 - z * 0.7);
-    }
-    // El polvo que levantan por el suelo.
-    for (let q = 0; q < 14; q++) {
-      const gx = q * (lejos / 13);
-      const z = (p - (gx / lejos) * 0.36) / 0.35;
-      if (z <= 0 || z >= 1) continue;
-      for (let w = 0; w < 3; w++)
-        dith(
-          b,
-          x0 + gx + w,
-          floor + 1 - z * (5 + 4 * h(f.seed + i, q)) + (w % 2),
-          TIERRA[w % 2]!,
-          1.1 - z,
-        );
+    if (p < 0.1) fogonazo(b, f, x0, cy, 8, 8 + i * 2, i * 0.4);
+    // La onda: nace en el escudo y se apaga a medio camino.
+    const z = p / 0.32;
+    if (z < 1) arcoDeOnda(b, f, x0 - 2, cy, 5 + out(z) * 19, 0.6, 2, 1 + z * 2, 1.15 - z);
+    // El polvo de los pies.
+    for (let q = 0; q < 5; q++) {
+      const w = (p - q * 0.03) / 0.3;
+      if (w > 0 && w < 1)
+        dith(b, x0 + 2 + q * 4, floor + 1 - w * 4 * h(f.seed + i, q), TIERRA[q % 2]!, 1.1 - w);
     }
   });
-  // Un escudo de oro, enorme, se planta delante de él y late: «aquí estoy».
   const g = u - 0.42;
-  if (g < 0 || g > 0.95) return;
-  const k = clamp01(Math.min(g / 0.08, (0.95 - g) / 0.3));
-  const r = 17 + (g < 0.14 ? (0.14 - g) * 70 : 0) + Math.sin(g * 14) * 0.7;
-  escudoDeLuz(b, f, x0 + 4, floor - 16, r * 0.42, r, k);
+  if (g < 0 || g > 0.7) return;
+  const k = clamp01(Math.min(g / 0.08, (0.7 - g) / 0.25));
+  escudoDeLuz(b, f, x0 + 2, cy, 4.5, 9 + Math.sin(g * 14) * 0.5, k);
 }
