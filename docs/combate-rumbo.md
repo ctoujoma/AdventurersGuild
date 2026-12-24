@@ -683,11 +683,15 @@ y uno nuevo cuando llegue su hoja; el 1.º sale los días 4–6 y el 2.º los 9�
 no (si llega, días 15–17); de una expedición a otra vuelven igual, pero **dentro** de una expedición
 larga (15–20 días) pueden volver a salir con escalado y/o más esbirros. Hoy: aviso cada 2 días
 (`EXP_STEP`); el fondo de la tira es lo más salvaje el día 8 (`wild = dist / 8`) y ya no cambia.
-**Por decidir** (página «Guardianes de las expediciones», `tools/guardianes.html`,
-https://claude.ai/artifact/FuJBUT284DV1xC4otSt1Gr, 2.ª ronda): qué criatura es el 2.º de la sierra
-(dragona de la Corona Blanca o gigante crecido) y de las ruinas (Reina de la Cripta o gólem
-crecido), con qué tonos, cuánto pesa el 2.º en los días 9–10 (con la fórmula de hoy, a nivel 10 se
-gana el 0–10 %), cada cuánto vuelven en la misma expedición y el fondo pasado el día 8.
+2.ª ronda (24 dic): **sierra** 1.º Sierpe Blanca, 2.º gigante crecido, 3.º dragona de la Corona
+Blanca; **ruinas** 1.º Dragona de Ceniza, 2.º Reina de la Cripta, 3.º gólem crecido; las jefas de
+historia salen tal cual (la misma criatura, como el Rey Ahogado). El 2.º, en los días 9–10, pesa al
+aparecer como hoy el día 6 (bajar `EXP_GUARDIAN2_MULT` para compensar la lejanía); el 3.º, días
+15–17. En la misma expedición vuelve uno cada 4 días, más grande y con un esbirro más. Fondo de la
+tira: lo más salvaje hacia el día 16 (`wild = dist / 16`) y **encargo de arte**: un paso más allá
+desde el día 12–14 en cada rumbo, para expediciones «pro» de veteranos.
+**Por decidir** (3.ª ronda de la misma página): el 3.º del bosque y de las marismas, cuánto pesa el 3.º
+al aparecer y los nombres de los crecidos. Luego, a hacerlo.
 
 Cabos sueltos de R1–R2:
 
