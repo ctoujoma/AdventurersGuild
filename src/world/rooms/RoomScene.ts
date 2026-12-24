@@ -452,10 +452,19 @@ export interface Lamp {
  * las velas y los apliques.
  */
 /**
- * Lo alto del farol en su poste (`Prop.lampPost`, 52 de alto: el centro del cristal, a 43 del
- * suelo en el dibujo). En el mundo se divide por `scaleAt` de su profundidad, como el dibujo.
+ * El centro del cristal del farol de camino (`Prop.lampPost`): a cuánto del suelo y del centro
+ * del dibujo. En el mundo se divide por `scaleAt` de su profundidad, como el dibujo.
  */
-const LANTERN_UP = 43;
+const LANTERN_UP = 35;
+const LANTERN_DX = 4;
+const lanternAt = (x: number, z: number) =>
+  at(x + LANTERN_DX / scaleAt(z), GROUND - LANTERN_UP / scaleAt(z), z);
+/**
+ * Los faroles del patio, en fila por el camino desde la entrada hasta donde empieza la escena: el
+ * primero, entre el letrero y el pozo (x desde la izquierda del patio).
+ */
+const ROAD_LAMPS = [90, 10, -70, -150, -230];
+const ROAD_LAMP_Z = 24;
 /** Algo que cuelga y se balancea al tocarlo (ver `hangSign`). */
 interface Hanging {
   pivots: Group[];
@@ -468,7 +477,7 @@ interface Hanging {
   raven: boolean;
 }
 /** El letrero de pie con el nombre: a qué x del patio y a qué profundidad. */
-const NAME_X = 123;
+const NAME_X = 138;
 const NAME_Z = 30;
 
 const haloOf = (r: number, power: number, fire: boolean) =>
@@ -4071,15 +4080,14 @@ export class RoomScene {
       if (facade.includes('banderines'))
         put(Prop.bunting(120, model.crest.field, P.lemon), dx - 70, 30, 62);
       if (facade.includes('faroles'))
-        // (Entre el pozo y las macetas, sin tapar ninguno; con el letrero, uno a cada lado.)
-        for (const lx of named ? [px + 89, px + 157] : [px + 88, px + 140]) {
-          put(Prop.lampPost(), lx, 24);
+        for (const lx of ROAD_LAMPS.map((x) => px + x)) {
+          put(Prop.lampPost(), lx, ROAD_LAMP_Z);
           this.lamps.push({
-            pos: at(lx, GROUND - LANTERN_UP / scaleAt(24), 24),
-            glow: at(lx, GROUND - LANTERN_UP / scaleAt(24), 24),
-            r: 50,
+            pos: lanternAt(lx, ROAD_LAMP_Z),
+            glow: lanternAt(lx, ROAD_LAMP_Z),
+            r: 60,
             color: LANTERN,
-            power: 0.9,
+            power: 1,
             flicker: 0.1,
             zone: [lx - 60, -SLAB, lx + 60, 140],
             seed: lx,
@@ -4181,8 +4189,8 @@ export class RoomScene {
         const lx = r.x;
         this.figure(g, Prop.lampPost(), lx, GROUND, LAMP_Z, OUTDOOR, 1);
         this.lamps.push({
-          pos: at(lx, GROUND - LANTERN_UP / scaleAt(LAMP_Z), LAMP_Z),
-          glow: at(lx, GROUND - LANTERN_UP / scaleAt(LAMP_Z), LAMP_Z),
+          pos: lanternAt(lx, LAMP_Z),
+          glow: lanternAt(lx, LAMP_Z),
           r: 72,
           color: LANTERN,
           power: 1.1,

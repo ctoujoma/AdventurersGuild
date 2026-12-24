@@ -1050,26 +1050,36 @@ export function flowerPot(seed: string): PixelBuffer {
   });
 }
 
-/** Farol de patio en su poste: más alto que una persona y que el letrero de pie. */
+/**
+ * Farol de camino: un poste fino de hierro con un brazo hacia la derecha, su voluta y, colgando
+ * de él, un farol como el de la entrada (el centro del cristal, a 4 a la derecha del centro del
+ * dibujo y a 35 del suelo).
+ */
 export function lampPost(): PixelBuffer {
-  return piece(11, 52, (b) => {
-    // Remate y sombrerete.
-    b.set(5, 0, P.slate);
-    b.rect(3, 1, 5, 1, P.slate);
-    b.rect(1, 2, 9, 2, P.slate);
-    b.hline(2, 2, 7, P.steel);
-    // El cristal, con su luz, entre las varillas.
-    b.rect(1, 4, 9, 10, P.navy);
-    b.rect(2, 4, 7, 9, P.gold);
-    b.rect(3, 5, 5, 7, P.lemon);
-    b.vline(5, 7, 4, P.white);
-    b.rect(2, 14, 7, 2, P.slate);
-    // El poste, con luz por la izquierda y un anillo a media altura.
-    b.rect(4, 16, 3, 33, P.slate);
-    b.vline(4, 16, 33, P.steel);
-    b.rect(3, 30, 5, 2, P.navy);
-    b.rect(3, 47, 5, 2, P.navy);
-    b.rect(2, 49, 7, 3, P.navy);
+  return piece(17, 50, (b) => {
+    // El poste, con luz por la izquierda, su remate y la basa.
+    b.rect(3, 2, 2, 46, P.slate);
+    b.vline(3, 2, 46, P.steel);
+    b.rect(3, 0, 2, 2, P.fog);
+    b.rect(2, 26, 4, 1, P.steel);
+    b.rect(2, 43, 4, 2, P.slate);
+    b.rect(1, 45, 6, 5, P.slate);
+    b.hline(1, 45, 6, P.steel);
+    b.hline(1, 49, 6, P.navy);
+    // El brazo y la voluta que lo sujeta.
+    b.hline(5, 4, 9, P.steel);
+    b.set(14, 3, P.steel);
+    b.line(5, 10, 9, 5, P.slate);
+    b.set(12, 5, P.fog);
+    b.set(12, 6, P.slate);
+    // El farol.
+    b.rect(11, 7, 3, 1, P.slate);
+    b.rect(10, 8, 5, 2, P.slate);
+    b.rect(9, 10, 7, 9, P.navy);
+    b.rect(10, 11, 5, 7, P.gold);
+    b.rect(11, 12, 3, 5, P.lemon);
+    b.vline(12, 11, 7, P.slate);
+    b.rect(10, 19, 5, 1, P.slate);
   });
 }
 
