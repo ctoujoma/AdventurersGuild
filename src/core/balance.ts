@@ -446,8 +446,8 @@ export const JEFE_PESO: Readonly<Record<string, number>> = {
   ahogado: 0.87,
   sierpe: 1.1,
   jabali: 1.08,
-  reina: 0.79,
-  dragona: 1.1,
+  reina: 0.75,
+  dragona: 1.07,
 };
 /**
  * A nivel bajo el grupo tiene menos con qué (menos especiales y reacciones): la medida del jefe
@@ -455,6 +455,13 @@ export const JEFE_PESO: Readonly<Record<string, number>> = {
  */
 export const JEFE_RAMPA = 0.7;
 export const JEFE_RAMPA_NV = 10;
+/** Los que a nivel medio se ganaban de más o de menos con la común, con su propio arranque. */
+export const JEFE_RAMPA_DE: Readonly<Record<string, number>> = {
+  bestia: 0.62,
+  sierpe: 0.6,
+  reina: 0.8,
+  dragona: 0.95,
+};
 /**
  * De lo que pierden en la pelea de un encargo, la parte que se traen a casa (el resto se pasa al
  * recobrar el aliento, como `EXP_FIGHT_WEAR`). Quien cae vuelve grave igual. (Recalibrado: de

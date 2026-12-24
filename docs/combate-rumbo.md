@@ -700,15 +700,27 @@ no cambian. Detalles que no se ven en las tarjetas:
 - La maza pega con la Fuerza o, si da más, a medias con la Mente. Sin arma, la mitad de golpe, sin
   tipo y delante; la salpicadura de la maga, solo con arma mágica.
 - Medido (`npm run ritmo`, G+C+M, nv10): encargo normal 94 → 97 %, difícil 64 → 68 %, expedición d10
-  72 → 82 %. Los jefes subían a 70–88 %; con su peso retocado (`JEFE_PESO`, `JEFE_RAMPA` 0,7) quedan
-  en 52–75 % (antes 57–68 %). A nv5 la Reina (53 → 73 %) y la Dragona (65 → 87 %) salen más fáciles.
+  72 → 82 %. Los jefes subían a 70–88 % a nv10; retocados `JEFE_PESO`, `JEFE_RAMPA` (0,7) y el arranque
+  propio de cuatro (`JEFE_RAMPA_DE`). Con 150 peleas por punto (antes → ahora):
+
+  | Jefe    | nv5       | nv10      | nv15      |
+  | ------- | --------- | --------- | --------- |
+  | Bestia  | 59 → 57 % | 61 → 71 % | 62 → 71 % |
+  | Ahogado | 60 → 58 % | 60 → 65 % | 66 → 70 % |
+  | Sierpe  | 57 → 52 % | 62 → 68 % | 65 → 69 % |
+  | Jabalí  | 55 → 53 % | 56 → 63 % | 57 → 64 % |
+  | Reina   | 52 → 69 % | 59 → 55 % | 61 → 60 % |
+  | Dragona | 57 → 64 % | 61 → 62 % | 63 → 64 % |
+
   Asalto y ladrón, igual dentro del azar.
 - `npm run armas` (nuevo): cada clase con cada arma contra un enemigo de cada tipo.
 
 **Equilibrio, por revisar** (`npm run armas`, dificultad 32): guerrero con hacha o maza 74 % y con
 espada 58 %, pero los tres enemigos de la prueba no son el reparto del juego; clérigo con báculo 86 % y
 con maza 79 %; pícaro puñal 59 % y espada 52 %; maga báculo 37 % y varita 35 %. A puñetazos, 19–50 %.
-**Pendiente:** Reina y Dragona a nv5, y `PODER.clase` (`core/poder.ts`) no cuenta el «va con».
+**Para la parte 2:** `PODER.clase`
+(`core/poder.ts`) no cuenta el «va con» ni el triángulo, y de él sale el riesgo que enseñan los encargos
+y las expediciones: medirlo de nuevo.
 
 ## Pendientes fuera de R1–R4 (no perder)
 
