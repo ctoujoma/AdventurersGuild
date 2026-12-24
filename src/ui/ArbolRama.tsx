@@ -19,6 +19,8 @@ export const luzDe = (cls: ClassId): string => ORB_SETS.frutos[cls];
 /** Lo que tarda la savia en subir hasta un nodo recién investigado (ms), y lo que tarda en abrirse. */
 const SUBE = 1100;
 const ABRE = 900;
+/** Del borde de arriba de un sitio al centro de su ficha (px; ver `.hab-sitio` en styles.css). */
+const CENTRO = 26;
 const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function ArbolRama({
@@ -129,6 +131,16 @@ export function ArbolRama({
     else if (r.top < z.top + 12) el.scrollTop -= z.top - r.top + 36;
   }, [sel]);
 
+  // Elegida una mejora, se marca la habilidad que mejora, con un hilo de una a otra.
+  const elegido = sel ? todos.find((n) => n.id === sel) : undefined;
+  const mejora = elegido?.k === 'mejora' ? elegido : undefined;
+  const de = mejora && p.sitios.find((x) => x.n.id === mejora.de);
+  const desde = mejora && p.sitios.find((x) => x.n.id === mejora.id);
+  const punto = (x: { x: number; up: number }) => ({
+    x: (w / 2 + x.x) * ESCALA,
+    y: (p.alto - x.up) * ESCALA + CENTRO,
+  });
+
   const izq = (x: number) => `${(w / 2 + x) * ESCALA}px`;
   const sube = (up: number, mas = 0) => `${up * ESCALA + mas}px`;
   return (
@@ -170,15 +182,21 @@ export function ArbolRama({
         <div class="hab-aqui" style={{ bottom: sube(p.aqui) }}>
           <span>{aqui}</span>
         </div>
+        {de && desde && (
+          <svg class="hab-hilo" aria-hidden="true">
+            <line x1={punto(desde).x} y1={punto(desde).y} x2={punto(de).x} y2={punto(de).y} />
+          </svg>
+        )}
         {p.sitios.map((s) => {
           const nuevo = nace?.id === s.n.id ? (nace.abre ? 'is-nace' : 'is-sube') : '';
           return (
             <div
               key={s.n.id}
-              class={`hab-sitio ${s.lado ? '' : 'is-ce'} ${nuevo}`}
+              class={`hab-sitio ${s.lado ? '' : 'is-ce'} ${nuevo} ${de === s ? 'is-mejorada' : ''}`}
               style={{ left: izq(s.x), top: `${(p.alto - s.up) * ESCALA}px` }}
             >
               {vida(s.n) === 'hecho' && <i class="hab-halo" />}
+              {de === s && <span class="hab-mejorada">{t('ficha.habilidades.la_mejora')}</span>}
               {pinta(s.n)}
             </div>
           );
