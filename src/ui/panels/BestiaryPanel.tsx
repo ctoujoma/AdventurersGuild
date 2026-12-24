@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { bossArtFor } from '../../art/bossCalco';
+import { bossStill } from '../../art/bossCalco';
 import { bandit, type FoeArt } from '../../art/foes';
 import { expFoeArt, expGuardianArt } from '../../art/expFoes';
 import type { PixelBuffer } from '../../art/pixel';
@@ -46,11 +46,7 @@ function sections(): Section[] {
         historia: chain?.name ?? '',
         lugar: step ? placeMsg(step.place) : '',
       }),
-      art: () => {
-        // El de la pelea: los que ya tienen calco, con él (`bossCalco.ts`).
-        const a = bossArtFor(k);
-        return a.seq?.ready?.[0] ?? a.poses.ready;
-      },
+      art: () => bossStill(k),
     };
   });
   const rumbo = (h: Heading) => msg(`expediciones.rumbos.${h}.nombre`);

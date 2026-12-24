@@ -434,17 +434,30 @@ export function callBack(s: GameState, id: string): boolean {
 }
 
 /**
- * Se lo piensa mejor: siguen adelante desde donde van (solo si la vuelta fue por su recado; las
- * que deciden ellos, por heridas o raciones, no). Las horas ya andadas de vuelta se cuentan como
- * paradas (`idle`), así que la lejanía sigue en el punto en que están. Muta `s`.
+ * Si, ya de vuelta, pueden seguir explorando: cuando la vuelta fue por el recado del jugador o
+ * cuando fue por un herido grave y ya no queda ninguno (lo mismo que les hizo volver). Las demás
+ * (raciones, hambre, todos caídos…), no.
+ */
+export function canKeepOn(s: GameState, e: Expedition): boolean {
+  if (!e.turn || distAt(e) <= 0) return false;
+  if (e.turn.why === 'jugador') return true;
+  return e.turn.why === 'herido' && party(s, e).every((h) => hpOf(h) >= HP_GRAVE);
+}
+
+/**
+ * Media vuelta: siguen adelante desde donde van (si se puede: `canKeepOn`). Las horas ya andadas
+ * de vuelta se cuentan como paradas (`idle`), así que la lejanía sigue en el punto en que están.
+ * Muta `s`.
  */
 export function keepOn(s: GameState, id: string): boolean {
   const e = s.expeditions?.find((x) => x.id === id);
-  if (!e?.turn || e.turn.why !== 'jugador' || distAt(e) <= 0) return false;
+  if (!e?.turn || !canKeepOn(s, e)) return false;
+  const healed = e.turn.why === 'herido';
   const lost = moved(e) - Math.round(distAt(e) * EXP_HOURS);
   e.idle = (e.idle ?? 0) + lost;
   delete e.turn;
-  line(e, 'camino', 'expediciones.diario.sigue');
+  // De los que se ven siempre en el diario (`aviso`), como la decisión de volver.
+  line(e, 'aviso', `expediciones.diario.${healed ? 'retoma' : 'sigue'}`);
   return true;
 }
 

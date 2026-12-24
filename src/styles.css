@@ -5208,6 +5208,12 @@ button.trait[aria-pressed='true'] {
 .eventcard {
   max-width: 420px;
 }
+/* El jefe, en el aviso de que han dado con él (ui/BossFight.tsx). */
+.bosscall-art {
+  display: grid;
+  place-items: center;
+  margin: 10px 0;
+}
 .event-text {
   margin: 4px 0 10px;
   font-size: var(--t-l);
@@ -5226,6 +5232,7 @@ button.trait[aria-pressed='true'] {
 }
 .event-options .btn small {
   font-family: var(--body);
+  white-space: normal;
   font-size: var(--t-s);
   opacity: 0.85;
 }
@@ -11036,6 +11043,13 @@ div.item-count {
 .exp-line.is-aviso {
   font-weight: bold;
 }
+/* Dan la vuelta: con fondo propio, como las peleas, que se encuentre de un vistazo. */
+.exp-line.is-vuelta {
+  padding: 6px;
+  margin-inline: -4px;
+  background: color-mix(in srgb, var(--oro-claro) 40%, transparent);
+  box-shadow: inset 3px 0 0 var(--rust);
+}
 .exp-new {
   width: 100%;
   justify-content: center;
@@ -12672,6 +12686,10 @@ div.item-count {
   background: rgb(17 14 28 / 0.85);
   background-clip: padding-box;
   color: var(--letra-clara);
+}
+[data-estilo='cristal'] .exp-line.is-vuelta {
+  background: color-mix(in srgb, var(--oro-claro) 18%, transparent);
+  box-shadow: inset 3px 0 0 var(--oro-claro);
 }
 [data-estilo='cristal'] .exp-line.has-fight {
   background: rgba(254, 174, 52, 0.08);
