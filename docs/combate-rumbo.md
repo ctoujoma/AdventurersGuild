@@ -827,9 +827,12 @@ efecto de esa arma, distinto del mismo especial con un arma normal, sin desechar
 (usuario, 24 dic):** los remates de Golpe brutal con Partecumbres, Bola de fuego con Báculo de ceniza y Puñalada con
 La Última Palabra; el dibujo de cada modelo (`src/art/hiloGrids.ts`) y de las 11 legendarias que no lo tenían
 (`src/art/legendaries.ts`), menos los cinco que siguen; y que el arma se vea en la mano como en su tarjeta.
-**Segunda ronda, por aprobar:** el Rayo ya no cae del cielo; con el Arco de la Luna Vieja, la luna sale en lo alto y
-las flechas vienen de ella; las columnas de luz van rellenas y transparentes; hacha de verdugo, maza de peregrino y
-los tres báculos, redibujados; el arma en la mano (`src/world/enMano.ts`) y cómo gira. **Los demás especiales
+**Aprobados en la
+segunda ronda:** Castigo con Amén (las columnas de luz, rellenas y transparentes) y las cinco armas redibujadas (hacha
+de verdugo, maza de peregrino y los tres báculos). El arma **gira seguido** entre posturas, dentro de la rejilla; si en
+unos días no encaja con los enemigos, que van por fotogramas, se vuelve a los saltos (`GIRA` en
+`src/world/visor/gente.ts`). **Tercera ronda, por aprobar:** el arco, más pequeño, que se tensa con su flecha antes de
+soltar (`src/world/enMano.ts`); la luna que mengua en lo alto; y el Rayo, que ya no cae del cielo. **Los demás especiales
 esperan** a cerrar las armas y su arte. Falta el icono pequeño del tablero de la bodega (`rackIcon`).
 
 **Efectos de las legendarias en el juego (24 dic, en la rama):** página

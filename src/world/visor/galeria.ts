@@ -8,7 +8,7 @@
  * verdad (`golpeFx` de los movimientos, los de los héroes de `gente.ts`). Las que aún no existen
  * (el catálogo de efectos, R3c) van sin `make`: la lista de lo que falta.
  */
-import { pegaMano, type ConMano } from '../enMano';
+import { giroDe, pegaMano, tiroDe, type ConMano } from '../enMano';
 import { fightSprites, FEET_Y, HAND, type FightPose } from '../../art/heroes/hero';
 import type { FoePose } from '../../art/foes';
 import type { PixelBuffer } from '../../art/pixel';
@@ -63,6 +63,8 @@ export interface Actor {
   u?: number;
   /** El ángulo del arma (grados; sin esto, el de la postura). */
   giro?: number;
+  /** Cuánto tensa el arco (0–1), con la flecha puesta. */
+  tensa?: number;
   /** Sin el arma en la mano (la ha lanzado). */
   sinArma?: boolean;
 }
@@ -1101,9 +1103,10 @@ function pegaHeroe(
       mano,
       x + (HAND[pose].x - 9),
       floor - FEET_Y + HAND[pose].y,
-      a.giro ?? (wid === 'arco' ? 0 : SWING[pose]),
+      a.giro ?? giroDe(wid, pose, SWING),
       false,
       (c) => tintColor(c, l),
+      tiroDe(img, a.tensa),
     );
   else if (!a.sinArma) {
     const wp = WEAPONS[wid];

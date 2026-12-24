@@ -159,6 +159,18 @@ function rowsPal(icon: Dibujo, rarity: Rarity): [string[], Record<string, string
   return [rows, pal];
 }
 
+/** Un arco sin su cuerda ni lo que cuelga de ella (en la mano se dibuja aparte, para tensarla). */
+export function arcoSinCuerda(cual: HiloId | string, rarity: Rarity): PixelBuffer {
+  const L = LEGENDS[cual];
+  const { rows, pal } = L ?? tierRows(cual as HiloId, tierOf(rarity));
+  const sin = rows.map((r, y) =>
+    [...r]
+      .map((c, x) => (x + y >= 13 && x > 2 && y > 2 && c !== 'T' && c !== 'G' ? '.' : c))
+      .join(''),
+  );
+  return fromRows(sin, pal, 1);
+}
+
 /** Mezcla un color con otro (`k`: 0–1). */
 function mix(c: number, to: string, k: number): string {
   const a = toHex(c);

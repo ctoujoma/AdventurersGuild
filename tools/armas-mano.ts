@@ -9,12 +9,15 @@ import { PixelBuffer, alpha, toHex } from '../src/art/pixel';
 import { ARMAS_DE } from '../src/core/armas';
 import type { ClassId } from '../src/core/party';
 import { HILOS, HILO_IDS, LEYENDAS, LEYENDA_IDS, type ArmaReal } from '../src/data/hilos';
-import { pegaMano, type ConMano } from '../src/world/enMano';
+import { ARMA_MANO } from '../src/world/armaMano';
+import { setBeta } from '../src/core/motor/beta';
+import { giroDe, pegaMano, tiroDe, type ConMano } from '../src/world/enMano';
 import { SWING, heroOf } from '../src/world/visor/gente';
 import { put } from '../src/world/visor/pintar';
 
 const claseDe = (a: ArmaReal) =>
   (Object.keys(ARMAS_DE) as ClassId[]).find((c) => ARMAS_DE[c].includes(a))!;
+setBeta(true);
 const W = 46;
 const H = 46;
 const celda = (
@@ -23,18 +26,23 @@ const celda = (
   m: Partial<ConMano> | null,
   pose: FightPose,
   deg?: number,
+  tensa = 0,
 ) => {
   const h = heroOf({ id: `g-${cls}`, name: '', seed: `galeria-${cls}`, cls, sex: 'f', fate: 'ok' });
   const b = new PixelBuffer(W, H);
   put(b, fightSprites(h.look, h.marks)[pose], 18, 42, 9, FEET_Y, false);
   const hd = HAND[pose];
+  const img = fightSprites(h.look, h.marks)[pose];
   if (m)
     pegaMano(
       b,
       { cls, arma, ...m },
       9 + hd.x,
       42 - FEET_Y + hd.y,
-      deg ?? (arma === 'arco' ? 0 : SWING[pose]),
+      deg ?? giroDe(ARMA_MANO[arma]!, pose, SWING),
+      false,
+      undefined,
+      tiroDe(img, tensa),
     );
   return Array.from(b.data, (c) => (alpha(c) ? toHex(c) : null));
 };
@@ -65,7 +73,14 @@ const icono = (id: (typeof HILO_IDS)[number]) =>
 const POSES: FightPose[] = ['ready', 'windup', 'strike'];
 const fila = (id: string, arma: ArmaReal, m: Partial<ConMano>) => ({
   id,
-  px: POSES.map((p) => celda(claseDe(arma), arma, m, p)),
+  px:
+    arma === 'arco'
+      ? [
+          celda(claseDe(arma), arma, m, 'ready'),
+          celda(claseDe(arma), arma, m, 'thrust', undefined, 1),
+          celda(claseDe(arma), arma, m, 'thrust'),
+        ]
+      : POSES.map((p) => celda(claseDe(arma), arma, m, p)),
 });
 writeFileSync(
   process.argv[2]!,

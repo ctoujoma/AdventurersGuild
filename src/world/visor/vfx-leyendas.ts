@@ -569,23 +569,35 @@ const GOLPE: Record<LeyendaId, Pinta> = {
       for (let i = -L * 1.4; i <= L * 1.4; i++)
         dith(b, f.x + i * out(f.a * 4), f.floor + 1, c(f.id, 1), 1 - f.a * 1.4);
   },
-  // La luna sale en lo alto y de ella caen flechas de plata.
+  // La luna llena que mengua, en lo alto, y las flechas de plata que caen de ella.
   arco_de_la_luna_vieja: (b, f) => {
-    const r = S(f, 7);
+    const r = S(f, 8);
     const lx = f.x - f.dir * 28;
-    const ly = Math.max(r + 2, f.floor - 58);
-    const k = Math.min(1, f.a * 6) * (f.a > 0.7 ? 1 - (f.a - 0.7) / 0.3 : 1);
-    for (let v = -r - 4; v <= r + 4; v++)
-      for (let u = -r - 4; u <= r + 4; u++) {
+    const ly = Math.max(r + 2, f.floor - 56);
+    const k = f.a > 0.75 ? 1 - (f.a - 0.75) / 0.25 : Math.min(1, f.a * 12);
+    const corte = out(f.a * 1.1) * r * 1.5;
+    for (let v = -r; v <= r; v++)
+      for (let u = -r; u <= r; u++) {
         const d = Math.hypot(u, v);
-        // El halo, y la luna con sus mares.
-        if (d > r + 0.2) {
-          if (d < r + 4) blend(b, lx + u, ly + v, c(f.id, 2), 0.3 * k * (1 - (d - r) / 4));
-          continue;
-        }
+        if (d > r + 0.2 || Math.hypot(u + f.dir * (r * 2 - corte), v) < r) continue;
         const mar = Math.hypot(u - 3, v + 2) < r * 0.28 || Math.hypot(u + 2, v - 4) < r * 0.2;
-        blend(b, lx + u, ly + v, c(f.id, d > r - 1.3 ? 0 : mar ? 2 : 1), k);
+        if (d > r - 1.3) dith(b, lx + u, ly + v, c(f.id, 0), k);
+        else blend(b, lx + u, ly + v, c(f.id, mar ? 2 : 1), 0.78 * k);
       }
+    // Las estrellas que parpadean a su alrededor.
+    for (let i = 0; i < S(f, 7); i++) {
+      const an = h(f.seed, i) * 6.28;
+      const d = r + 3 + h(f.seed, i + 9) * 9;
+      const x = lx + Math.cos(an) * d;
+      const y = ly + Math.sin(an) * d;
+      if (Math.floor(f.a * 8 + i) % 3 === 0 || f.a > 0.9) continue;
+      dot(b, x, y, c(f.id, 0));
+      if (i % 2)
+        for (const e of [-1, 1]) {
+          dot(b, x + e, y, c(f.id, 2));
+          dot(b, x, y + e, c(f.id, 2));
+        }
+    }
     for (let i = 0; i < (f.big ? 6 : 3); i++) {
       const t = (f.a - 0.12 - i * 0.08) / 0.2;
       if (t < 0) continue;
@@ -832,6 +844,8 @@ export function leyendaFx(
   g: {
     /** Lo que lanza (arco o magia) o un tajo. */
     vuela: boolean;
+    /** Cuándo sale lo que vuela (el arco, al soltar la cuerda). */
+    sale?: number;
     /** De dónde sale y por dónde pasa el filo (o, si vuela, la mano). */
     x0: number;
     /** El centro del golpeado y la altura a la que le da. */
@@ -847,7 +861,14 @@ export function leyendaFx(
   const x = g.x - g.dir * 2;
   return [
     g.vuela
-      ? { ...base, fase: 'vuelo', x0: g.x0, x, y: g.y, a: (p - 0.1) / 0.24 }
+      ? {
+          ...base,
+          fase: 'vuelo',
+          x0: g.x0,
+          x,
+          y: g.y,
+          a: (p - (g.sale ?? 0.1)) / (0.34 - (g.sale ?? 0.1)),
+        }
       : { ...base, fase: 'filo', x0: g.x0, x: g.x0, y: g.y, a: (p - 0.24) / 0.24 },
     { ...base, fase: 'golpe', x0: g.x0, x, y: g.y, a: (p - 0.32) / 0.66 },
   ];

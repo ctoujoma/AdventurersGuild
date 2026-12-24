@@ -974,7 +974,7 @@ export const GESTOS: Readonly<Record<string, Gesto>> = {
     color: 'naranja',
     aviso: 'medio',
     arma: 'arco',
-    carga: () => ({ pose: 'thrust' }),
+    carga: (k) => ({ pose: 'thrust', tensa: Math.min(1, k * 1.3) }),
     cargaFx: (p, k) => [
       {
         k: 'firma',
@@ -994,9 +994,9 @@ export const GESTOS: Readonly<Record<string, Gesto>> = {
       {
         k: 'bolt',
         what: 'flecha',
-        x0: p.heroe.x + 8,
+        x0: p.heroe.x + 12,
         x1: p.enemigo.x - 6,
-        y: pecho(p.heroe),
+        y: p.heroe.feet - 9,
         a: at(u, 0, 0.12),
       },
       {
@@ -1016,18 +1016,20 @@ export const GESTOS: Readonly<Record<string, Gesto>> = {
     dura: 1.6,
     aviso: 'lento',
     arma: 'arco',
-    carga: () => ({ pose: 'up', giro: -45 }),
-    cargaFx: (p, k) => [junta(p, k, 'azul', 7, 24)],
+    carga: (k) => ({ pose: 'thrust', giro: -50, tensa: Math.min(1, k * 1.3) }),
+    cargaFx: (p, k) => [junta(p, k, 'azul', 11, 16)],
     accion: (u) => ({
       heroe: {
-        pose: u < 0.5 ? 'up' : 'ready',
-        giro: -45,
+        pose: u < 0.6 ? 'thrust' : 'ready',
+        ...(u < 0.6 ? { giro: -50 } : {}),
+        // Tres tiros seguidos.
+        ...(u < 0.36 ? { tensa: 1 - ((u / 0.13) % 1) } : {}),
         dy: Math.floor(u * 10) % 2 && u < 0.5 ? 1 : 0,
       },
       enemigo: entre(u, 0.55, 1.2) ? { foe: 'hurt', dx: Math.floor(u * 14) % 2 } : {},
       tiembla: entre(u, 0.55, 1.05) ? 1 : 0,
     }),
-    fx: (p, u) => [especial('flechas', 'azul', p, u, 6, 22)],
+    fx: (p, u) => [especial('flechas', 'azul', p, u, 11, 16)],
   },
 
   flecha_fuego: {
@@ -1035,7 +1037,7 @@ export const GESTOS: Readonly<Record<string, Gesto>> = {
     color: 'verde',
     aviso: 'medio',
     arma: 'arco',
-    carga: () => ({ pose: 'thrust' }),
+    carga: (k) => ({ pose: 'thrust', tensa: Math.min(1, k * 1.3) }),
     cargaFx: (p, k, s) => [
       {
         k: 'ascuas',
@@ -1055,9 +1057,9 @@ export const GESTOS: Readonly<Record<string, Gesto>> = {
       {
         k: 'bolt',
         what: 'flecha',
-        x0: p.heroe.x + 8,
+        x0: p.heroe.x + 12,
         x1: p.enemigo.x - 6,
-        y: pecho(p.heroe),
+        y: p.heroe.feet - 9,
         a: at(u, 0, 0.25),
       },
       ...(u < 0.25

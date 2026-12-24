@@ -6,6 +6,7 @@
 // deja en la carpeta los fotogramas (`<id>/0000.png…`) y `gestos.json` (lo que dice cada carta).
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { PixelBuffer } from '../src/art/pixel';
+import { setBeta } from '../src/core/motor/beta';
 import { ARMA_MANO } from '../src/world/armaMano';
 import { LEYENDAS, type LeyendaId } from '../src/data/hilos';
 import type { ClassId } from '../src/core/party';
@@ -254,7 +255,11 @@ function entrada(c: Carta): EfectoGaleria {
     de: 'heroe',
     cls: c.cls,
     arma: LEY ? ARMA_MANO[LEYENDAS[LEY].arma]! : c.arma,
-    ...(LEY ? { mano: { cls: c.cls, leyenda: LEY } } : {}),
+    ...(LEY
+      ? { mano: { cls: c.cls, leyenda: LEY } }
+      : c.arma === 'arco'
+        ? { mano: { cls: c.cls, arma: 'arco' as const } }
+        : {}),
     ...(c.segundo ? { segundo: c.segundo } : {}),
     actores: (s) => {
       const k = (s - 0.3) / A;
@@ -276,6 +281,7 @@ function entrada(c: Carta): EfectoGaleria {
 // ---------------- Salida ----------------
 const [dir, ids, hora] = process.argv.slice(2);
 mkdirSync(dir!, { recursive: true });
+setBeta(true);
 const visor = new Visor(ESCRITORIO);
 const FPS = 15;
 const lista = ids ? CARTAS.filter((c) => ids.split(',').includes(c.id)) : CARTAS;

@@ -40,6 +40,20 @@ describe('el arma en la mano (Beta)', () => {
       for (let x = 0; x < 61; x++) expect(z.get(60 - x, y)).toBe(a.get(x, y));
   });
 
+  it('el arco se tensa: la cuerda va atrás y lleva la flecha', () => {
+    const arco = (tensa: number) => {
+      const b = new PixelBuffer(61, 61);
+      pegaMano(b, { cls: 'explorador', arma: 'arco' }, 30, 30, 0, false, undefined, {
+        tensa,
+        flecha: tensa > 0,
+      });
+      const xs = [...b.data].flatMap((c, i) => (c ? [i % 61] : []));
+      return [Math.min(...xs), Math.max(...xs)] as const;
+    };
+    expect(arco(1)[0]).toBeLessThan(arco(0)[0]);
+    expect(arco(1)[1]).toBeGreaterThanOrEqual(arco(0)[1]);
+  });
+
   it('a la pelea se lleva el modelo y su calidad', () => {
     const [h] = grupoMano([{ cls: 'guerrero', lvl: 5 }]);
     const con = { ...h!, worn: { arma: { id: 'x', ...deHilo('espada_ropera', 2) } } };
