@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  AUTO_V,
   DEFAULT_SETTINGS,
   MOOD_LIGHT_V,
   nextPace,
@@ -62,5 +63,12 @@ describe('lo más deprisa del reloj', () => {
     expect(paceMax(true)).toBe(8);
     expect(nextPace(4, 4)).toBe(0.5);
     expect(nextPace(4, 8)).toBe(8);
+  });
+
+  it('«Auto» viene encendido; se enciende una vez a quien lo tenía apagado de antes', () => {
+    expect(DEFAULT_SETTINGS.auto).toBe(true);
+    expect(parseSettings({}).auto).toBe(true);
+    expect(parseSettings({ auto: false }).auto).toBe(true);
+    expect(parseSettings({ auto: false, autoV: AUTO_V }).auto).toBe(false);
   });
 });

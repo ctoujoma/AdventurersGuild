@@ -332,7 +332,7 @@ respuesta:
     nada: "Nothing to stop"
 auto:
   nombre: "Auto"
-  texto: "The fight plays itself with each hero's tactics, without pauses or slow motion. Touching a hero still puts you in charge of them."
+  texto: "Heroes use their specials and reactions on their own, with no pauses or slow motion. Without “Auto”, you use them. Tapping any button turns it off."
   marca: "Auto"
 # Los botones de las tarjetas y la chapa de fase (T3.3).
 intencion:
@@ -386,3 +386,6 @@ camara:
 # En cola (T4.5): la habilidad tocada mientras recarga sale sola en cuanto esté lista.
 cola:
   marca: "Queued"
+# La flecha de marcar blanco (4d): el blanco de un cuerpo a cuerpo que no llega (pega al de delante).
+blanco:
+  tapado: "blocked"

@@ -856,7 +856,15 @@ export class RoomScene {
    * lo está (CB6), salvo con «Auto» (`raidAuto`), y sus blancos marcados en la escena.
    */
   raidChosen: string | null = null;
-  raidAuto = false;
+  private raidAutoOn = false;
+  /** «Auto» (4d): sin él, los especiales y las reacciones solo los usa el jugador (orden `auto`). */
+  get raidAuto(): boolean {
+    return this.raidAutoOn;
+  }
+  set raidAuto(on: boolean) {
+    if (on !== this.raidAutoOn) this.raidLive?.order({ kind: 'auto', who: '', on });
+    this.raidAutoOn = on;
+  }
   /** T3.3 (con Beta): la pelea, parada del todo (la nota de la primera vez o la leyenda «i»). */
   raidHold = false;
   /** Va a cámara lenta (ver `RAID_SLOW`). */
@@ -2035,6 +2043,7 @@ export class RoomScene {
     this.raidPlan = raid.plan;
     this.raidWon = raid.won;
     this.raidLive = live ?? null;
+    if (!this.raidAutoOn) this.raidLive?.order({ kind: 'auto', who: '', on: false });
     this.nightfall(done, 2.6, Infinity);
   }
 

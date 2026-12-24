@@ -307,26 +307,32 @@ describe('las peleas con clases (solo con Beta)', () => {
     expect(f.log.some((e) => e.kind === 'flee')).toBe(false);
   });
 
-  it('la IA responde a veces y tarde; el héroe que tocas ya no lo lleva la IA', () => {
+  it('la IA responde con el abanico (no siempre, ni siempre al final); el que tocas, no', () => {
     let ai = 0;
-    let early = 0;
+    let avisos = 0;
+    let pronto = 0;
     for (const seed of ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7', 'a8']) {
       const c = new Combat(contra(['mago', 'guerrero'], 'gigante', 10, seed));
       const seen = new Map<string, number>();
       while (!c.result) {
         c.tick();
         for (const e of c.events.filter((x) => x.step === c.step - 1)) {
-          if (e.kind === 'intent') seen.set(e.from, e.step);
+          if (e.kind === 'intent') {
+            seen.set(e.from, e.step);
+            avisos++;
+          }
           if (e.kind === 'answer') {
             ai++;
             const at = seen.get(e.to)!;
-            if ((e.step - at) * 0.1 < MOVES.barrido.warn - 0.7) early++;
+            if ((e.step - at) * 0.1 < MOVES.barrido.warn - 0.7) pronto++;
           }
         }
       }
     }
     expect(ai).toBeGreaterThan(0);
-    expect(early).toBe(0);
+    expect(ai).toBeLessThan(avisos);
+    // Con el abanico, a veces reacciona pronto (antes, solo a 0,6 s del final).
+    expect(pronto).toBeGreaterThan(0);
     // Tocado: su ataque ya no sale solo.
     const c = new Combat(contra(['picaro', 'guerrero'], 'lobos', 30, 't'), [], false);
     const p = c.heroes()[0]!;
@@ -334,6 +340,35 @@ describe('las peleas con clases (solo con Beta)', () => {
     expect(c.order({ who: p.id, kind: 'skill' })).toBe(true);
     for (let i = 0; i < 200 && !c.result; i++) c.tick();
     expect(c.events.filter((e) => e.kind === 'skill' && e.from === p.id)).toHaveLength(1);
+  });
+
+  it('sin «Auto», especiales y reacciones solo a mano; tocar un botón lo apaga entero', () => {
+    const st = contra(['mago', 'guerrero'], 'gigante', 10, 'auto');
+    const de = (c: Combat) => {
+      c.run();
+      const hs = new Set(c.heroes().map((h) => h.id));
+      return c.events.filter((e) => (e.kind === 'skill' || e.kind === 'answer') && hs.has(e.from))
+        .length;
+    };
+    expect(de(new Combat(st, [], false))).toBeGreaterThan(0);
+    const sin = new Combat(st, [], false);
+    expect(sin.order({ kind: 'auto', who: '', on: false })).toBe(true);
+    expect(sin.autoOn).toBe(false);
+    expect(sin.touched(sin.heroes()[0]!.id)).toBe(true);
+    expect(de(sin)).toBe(0);
+    // Repetida con sus órdenes (la de «Auto» va en ellas), igual.
+    const otra = new Combat(st, sin.orders, false);
+    expect(otra.run()).toEqual(sin.result);
+    // Tocar un botón apaga «Auto» para todos; volver a marcarlo lo enciende para todos.
+    const c = new Combat(st, [], false);
+    const [m, g] = c.heroes();
+    m!.charge = 0;
+    expect(c.order({ who: m!.id, kind: 'skill' })).toBe(true);
+    expect(c.autoOn).toBe(false);
+    expect(c.touched(g!.id)).toBe(true);
+    c.order({ kind: 'auto', who: '', on: true });
+    expect(c.autoOn).toBe(true);
+    expect(c.touched(m!.id)).toBe(false);
   });
 
   it('repetida con sus órdenes (respuestas y ataques a un blanco), sale igual', () => {

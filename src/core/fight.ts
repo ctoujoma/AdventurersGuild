@@ -79,14 +79,21 @@ export const COVERED = 0.3;
 /** Ante un aviso del golpe fuerte de siempre, la IA se cubre a tiempo esta parte de las veces. */
 export const AI_COVER = 0.4;
 /**
- * La IA y las respuestas (T3.2, «a veces y tarde», según las tácticas; perillas): ante cada
- * intención que pueda parar alguno de los suyos que no has tocado, la IA la para esta parte de las
- * veces (`responde`, decidido al avisar) y solo cuando le quedan `tarde` segundos. A un caído lo
- * levanta (el clérigo, con Purificar) con la misma probabilidad (decidida al caer) y cuando lleva
- * `levanta` segundos en el suelo. Así jugar a tiempo sale claramente mejor (`npm run combate`,
- * «sabe»).
+ * La IA y las respuestas (T3.2; desde 4d, el abanico): al avisar un enemigo, cada héroe que no has
+ * tocado y que lo pararía tira su `reflejo` (sin él, `responde`); si alguno llega, la IA lo para
+ * en un momento al azar dentro del aviso, antes cuanto más reflejo (`momento`). Nunca a menos de
+ * `tarde` s del final: sin pulsar en falso, pero sin el último instante. A un caído lo levanta (el
+ * clérigo, con Purificar) con `responde` (decidido al caer) y cuando lleva `levanta` s en el
+ * suelo. Jugar a tiempo sigue saliendo mejor: siempre llega (`npm run combate`, «sabe»).
  */
-export const IA_HEROES = { responde: 0.3, tarde: 0.6, levanta: 16 };
+export const IA_HEROES = { responde: 0.3, tarde: 0.1, levanta: 16 };
+
+/**
+ * Cuánto del aviso ha pasado cuando reacciona la IA (0, al empezar; 1, al final): al azar (`u`
+ * de 0 a 1), dentro de un tramo que se acorta con el reflejo (con el 50 %, todo el aviso; con el
+ * 85 %, el primer 65 %).
+ */
+export const momento = (reflejo: number, u: number) => u * Math.min(1, 1.5 - reflejo);
 /** La Puñalada remata: contra uno por debajo de esta parte de su vida, pega esto de más. */
 export const REMATA_BAJO = 1 / 3;
 /** Los que cuidan (curas y barreras) en el segundo especial: si alguno de los suyos baja de esto. */
@@ -186,6 +193,11 @@ export interface FightUnit {
   luck?: number;
   /** Fallos de más en sus golpes (el gafe de su grupo, U3). */
   miss?: number;
+  /**
+   * El abanico de «Auto» (4d, `reflejoDe` en `core/ficha.ts`): la parte de los avisos que su
+   * reacción para sola; sin él, `IA_HEROES.responde`.
+   */
+  reflejo?: number;
   // Desde la v2, los enemigos con ficha (T3.1, `data/enemigos.ts`): sus movimientos y fases.
   /** Su ficha (`FOES`): de ella salen sus movimientos, a quién prefiere y sus fases. */
   foe?: string;
@@ -357,6 +369,8 @@ export type FightOrder = { step: number; who: string } & (
    * o en la pausa del principio); otra vez, la quita.
    */
   | { kind: 'cola'; act: 'ataque' | 'ataque2' | 'respuesta'; to?: string }
+  /** «Auto» encendido o apagado (4d; `who` vacío): sin él, especiales y reacciones solo a mano. */
+  | { kind: 'auto'; on: boolean }
 );
 
 /** Una orden tal como la da el jugador (el paso lo pone la pelea). */
@@ -464,6 +478,11 @@ export type FightEvent =
  * cuánto lleva cargado, contra quién puede ir y, si no puede, por qué.
  */
 export interface HeroChoices {
+  /**
+   * A quién va su golpe (4d, la flecha): su blanco y si está tapado (cuerpo a cuerpo contra uno de
+   * la segunda línea: mientras tanto pega al de delante).
+   */
+  blanco?: { id: string; tapado: boolean };
   ataque?: { id: AbilityId; ready: boolean; charge: number; to: string[]; why?: ChoiceWhy };
   /** El segundo especial (4d, desde el nivel 15). */
   ataque2?: { id: AbilityId; ready: boolean; charge: number; to: string[]; why?: ChoiceWhy };
@@ -521,10 +540,30 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
    * IA no los lanza; CB4, §6). Elegir blanco no cuenta.
    */
   private manual = new Set<string>();
+  /**
+   * «Auto» (4d, usuario 23 dic): encendido, la IA lleva los especiales y las reacciones de los
+   * héroes sin tocar; apagado, solo los usa el jugador (el golpe de siempre sigue solo). Tocar
+   * cualquier botón (especial, reacción, cola o blanco) lo apaga entero; se vuelve a encender con
+   * la orden `auto`. Las peleas que se juegan solas no dan órdenes: siempre encendido.
+   */
+  private ia = true;
+
+  /** Si «Auto» sigue encendido (lo apaga tocar un botón; para la interfaz). */
+  get autoOn(): boolean {
+    return this.ia;
+  }
+
+  /** Si la IA no lleva sus botones: Auto apagado o tocado por el jugador (solo héroes). */
+  private mano(u: U): boolean {
+    return u.side === 'h' && (!this.ia || this.manual.has(u.id));
+  }
   /** El golpe fuerte de siempre (montajes sin ficha): si la IA se cubrirá (decidido al avisar). */
   private aiCover = false;
-  /** Las intenciones que la IA parará (por enemigo; decidido al avisar, «a veces»). */
-  private aiAnswer = new Map<string, boolean>();
+  /**
+   * Las intenciones que la IA parará (por enemigo; decidido al avisar): a cuántos s del final y
+   * qué héroe llega primero.
+   */
+  private aiAnswer = new Map<string, { left: number; quien: string }>();
 
   /**
    * Con qué reglas pelea (la versión del motor): desde la 2, defensa que multiplica, fallos,
@@ -581,7 +620,8 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
 
   /** Si el jugador ha tocado a ese héroe (sus botones ya no los usa la IA). */
   touched(id: string): boolean {
-    return this.manual.has(id);
+    const u = this.unit(id);
+    return u ? this.mano(u) : this.manual.has(id);
   }
 
   /**
@@ -594,6 +634,13 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     const foes = alive(u) ? this.foesOf(u) : [];
     const held = (u.held ?? 0) > 0;
     const out: HeroChoices = {};
+    // Su blanco (sin tocar nada: se puede mirar a cada paso sin cambiar la pelea).
+    const marcado = u.target !== undefined ? foes.find((f) => f.id === u.target) : undefined;
+    if (marcado)
+      out.blanco = {
+        id: marcado.id,
+        tapado: !this.reach(u, foes, 'golpe').includes(marcado),
+      };
     for (const r of [1, 2] as const) {
       const a = abilityOf(u, r);
       if (!a) continue;
@@ -711,6 +758,12 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
   }
 
   protected apply(o: O): boolean {
+    if (o.kind === 'auto') {
+      // Al volver a encenderlo, la IA lleva otra vez a todos.
+      if (o.on) this.manual.clear();
+      this.ia = o.on;
+      return true;
+    }
     const u = this.unit(o.who);
     if (!u || u.side !== 'h' || !alive(u)) return false;
     switch (o.kind) {
@@ -720,6 +773,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
         const to = this.unit(o.to);
         if (!to || to.side !== 'e' || !alive(to)) return false;
         u.target = to.id;
+        this.ia = false;
         return true;
       }
       // Desde T3.2 no hay rombo de crítico ni «¡Cubríos!» (CB7): las sustituyen las respuestas.
@@ -741,12 +795,14 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
           u.target = to.id;
         }
         this.manual.add(u.id);
+        this.ia = false;
         this.useSkill(u, to, r);
         return true;
       }
       case 'respond': {
         if (!this.respond(u, o.to)) return false;
         this.manual.add(u.id);
+        this.ia = false;
         return true;
       }
       case 'cola': {
@@ -758,6 +814,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
         if (u[q] !== undefined) u[q] = undefined;
         else u[q] = o.to ?? '';
         this.manual.add(u.id);
+        this.ia = false;
         return true;
       }
     }
@@ -792,7 +849,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       // En cola (T4.5): sale en cuanto puede.
       else if (u.qRespuesta !== undefined) {
         if (this.respond(u, this.queuedTo(u.qRespuesta), true)) u.qRespuesta = undefined;
-      } else if (!this.manual.has(u.id)) this.aiRespuesta(u);
+      } else if (!this.mano(u)) this.aiRespuesta(u);
     }
     if (u.ability !== undefined) {
       // Su especial cargando (4b): al acabar el aviso, sale.
@@ -813,7 +870,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       if ((u.charge2 ?? 0) > 0) u.charge2 = Math.max(0, u.charge2! - dt * (u.mind ?? 1));
       else if (!u.aviso && alive(u)) {
         if (u.qAtaque2 !== undefined) this.queuedSkill(u, 2);
-        else if (!this.manual.has(u.id) && this.quiereSegundo(u)) this.useSkill(u, undefined, 2);
+        else if (!this.mano(u) && this.quiereSegundo(u)) this.useSkill(u, undefined, 2);
       }
     }
     if (u.special !== undefined) this.special(u);
@@ -919,7 +976,8 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       s.left -= this.dt;
       u.intent!.left = Math.max(0, s.left);
       if (s.left > 0) {
-        if (s.left <= IA_HEROES.tarde && this.aiAnswer.get(u.id) && this.aiStops(u)) return;
+        const ai = this.aiAnswer.get(u.id);
+        if (ai && s.left <= ai.left && this.aiStops(u, ai.quien)) return;
         continue;
       }
       s.left = m.every;
@@ -975,7 +1033,36 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       ...(m.name ? { name: m.name } : {}),
     });
     // IA justa (principio 3): cada intención tiene su tirada, la pare luego el jugador o no.
-    if (m.family !== 'negro') this.aiAnswer.set(u.id, this.rng.chance(IA_HEROES.responde));
+    if (m.family !== 'negro') this.aiTira(u, m);
+  }
+
+  /**
+   * El abanico (4d): cada héroe de enfrente que la pararía tira su reflejo; de los que llegan, el
+   * que antes. Se decide al avisar (`aiAnswer`); al llegar el momento, `aiStops`.
+   */
+  private aiTira(e: U, m: Move): void {
+    this.aiAnswer.delete(e.id);
+    let best: { left: number; quien: string } | undefined;
+    for (const h of this.units) {
+      if (h.side === e.side || !alive(h) || !h.response || this.mano(h)) continue;
+      if (!this.quiereParar(h, m.id)) continue;
+      const p = h.reflejo ?? IA_HEROES.responde;
+      if (!this.rng.chance(p)) continue;
+      const pasa = momento(p, this.rng.next());
+      const left = Math.max(IA_HEROES.tarde, m.warn * (1 - pasa));
+      if (!best || left > best.left) best = { left, quien: h.id };
+    }
+    if (best) this.aiAnswer.set(e.id, best);
+  }
+
+  /** Si sus tácticas le piden parar ese movimiento con su reacción. */
+  private quiereParar(h: U, move: MoveId): boolean {
+    return this.tacticsOf(h).some(
+      (t) =>
+        t.usa === 'respuesta' &&
+        t.cuando.si === 'intencion' &&
+        (!t.cuando.mov || t.cuando.mov === move),
+    );
   }
 
   /** A quién apunta un movimiento (los de enfrente o los suyos); vacío, a todos o a sí mismo. */
@@ -1587,18 +1674,15 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
    * enfrente que no has tocado, con la respuesta lista y que lo tenga en sus tácticas (con `mov`,
    * solo ese movimiento).
    */
-  private aiStops(e: U): boolean {
+  private aiStops(e: U, primero?: string): boolean {
     const move = e.intent?.move;
-    for (const h of this.units) {
+    if (!move) return false;
+    // El que llegó en la tirada, primero; si ya no puede, el siguiente que pueda.
+    const hs = [...this.units].sort((a, b) => +(b.id === primero) - +(a.id === primero));
+    for (const h of hs) {
       if (h.side === e.side || !alive(h) || !h.response || (h.rcharge ?? 0) > 0) continue;
-      if ((h.held ?? 0) > 0 || (h.stun ?? 0) > 0 || this.manual.has(h.id)) continue;
-      const quiere = this.tacticsOf(h).some(
-        (t) =>
-          t.usa === 'respuesta' &&
-          t.cuando.si === 'intencion' &&
-          (!t.cuando.mov || t.cuando.mov === move),
-      );
-      if (!quiere) continue;
+      if ((h.held ?? 0) > 0 || (h.stun ?? 0) > 0 || this.mano(h)) continue;
+      if (!this.quiereParar(h, move)) continue;
       if (!this.answerable(h, h.response, e.id).length) continue;
       this.answer(h, h.response, e);
       return true;
@@ -1621,7 +1705,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
   /** Si la IA lanza su ataque (por sus tácticas, de arriba abajo) y contra quién. */
   private wantsSkill(u: U): boolean | U {
     // Si el jugador ya ha tocado a ese héroe, sus botones solo los usa él (CB4, §6).
-    if (this.manual.has(u.id)) return false;
+    if (this.mano(u)) return false;
     // Sin tocar: sus tácticas (las de serie: curar solo si hace falta; lo demás, en cuanto se
     // puede).
     if (!this.puedeUsar(u, u.ability!)) return false;

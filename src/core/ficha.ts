@@ -92,6 +92,11 @@ export interface Ficha {
   mind: number;
   /** Pega el primero (Alerta, `ambush`). */
   first: boolean;
+  /**
+   * El abanico de «Auto» (4d): la parte de los avisos que su reacción para cuando no la tocas
+   * (`FICHA.reflejo`: base, Destreza y Alerta, con tope). Con más, también reacciona antes.
+   */
+  reflejo: number;
   /** Veces que se libra de caer en una pelea (afortunado y Suerte, `luck`; se suman). */
   luck: number;
   /** Fallos de más en sus golpes (un gafe en el grupo, sin Amparo). */
@@ -188,6 +193,11 @@ export const FICHA = {
    */
   pesada: 1.1,
   pesadaCls: ['picaro', 'mago', 'explorador'] as readonly ClassId[],
+  /**
+   * El abanico de «Auto» (4d, aprobado): llega a tiempo la mitad de las veces; la Destreza suma por
+   * punto sobre 5 (hasta +20 %) y la Alerta (`ambush`), +15 %; como mucho, el 85 %.
+   */
+  reflejo: { base: 0.5, porD: 0.02, maxD: 0.2, alerta: 0.15, tope: 0.85 },
   /** Efectos del equipo (U4): Bloqueo y Amparo (partes que quitan). */
   guard: 0.15,
   ward: 0.4,
@@ -196,6 +206,13 @@ export const FICHA = {
 } as const;
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+
+/** El abanico de «Auto» con esa Destreza y con Alerta o sin ella (`FICHA.reflejo`). */
+export function reflejoDe(de: number, alerta: boolean): number {
+  const R = FICHA.reflejo;
+  const p = R.base + clamp(R.porD * (de - 5), 0, R.maxD) + (alerta ? R.alerta : 0);
+  return Math.round(Math.min(R.tope, p) * 1000) / 1000;
+}
 
 /** Los bonos de un arma que no son de golpe: van por la tabla (Supervivencia, a vida; T2.4). */
 const VIDA_EN_ARMA: readonly SkillId[] = ['Supervivencia'];
@@ -323,6 +340,7 @@ export function combatStats(
     brace,
     mind: Math.round(Math.max(F.mindMin, mind) * 100) / 100,
     first,
+    reflejo: reflejoDe(de, first),
     luck,
     miss: jinxed ? F.gafe : 0,
     ranged: c === 'mago' || c === 'explorador',
@@ -393,6 +411,7 @@ export function heroUnit(
     dodge: f.dodge,
     crit: f.crit,
     mind: f.mind,
+    reflejo: f.reflejo,
     // El Bloqueo y, el guerrero, Aguanta (su pasiva): cada uno quita su parte.
     ...(f.guard || f.aguanta ? { shield: 1 - (1 - f.guard) * (1 - f.aguanta) } : {}),
     ...(f.brace ? { brace: f.brace } : {}),

@@ -15,6 +15,7 @@ import { RESPUESTAS } from '../core/clases';
 import type { HeroChoices } from '../core/fight';
 import { MOVES, type Intent } from '../core/movimientos';
 import { FAMILY_HEX } from '../art/intenciones';
+import { P } from '../art/palette';
 
 /** Dónde está uno en la escena (sus píxeles): el centro, los pies, la cabeza y medio ancho. */
 export interface Body {
@@ -346,4 +347,118 @@ export function drawSummon(
     ctx.fillStyle = i % 2 ? '#ffffff' : '#c27ce8';
     ctx.fillRect(sx, sy, 1, i % 3 ? 1 : 2);
   }
+}
+
+/**
+ * El color de cada héroe por su puesto en el grupo (4d, aprobado: oro, cian, rosa y blanco; el
+ * quinto, cuero, provisional): en el borde de su carta, su aro, su flecha y el aro de su blanco.
+ * No usa los colores de las reacciones.
+ */
+export const COLOR_HEROE: readonly string[] = [P.gold, P.cyan, P.coral, P.white, P.tan];
+export const colorHeroe = (i: number): string => COLOR_HEROE[Math.max(0, i) % COLOR_HEROE.length]!;
+
+/**
+ * El aro de elegir, liso (en la capa de las flechas, como ellas; `k` igual): una elipse en el suelo
+ * con su borde oscuro. Como va encima de la gente, la mitad de atrás (la que pasaría tras los
+ * tobillos) se pinta más tenue, para que parezca que rodea los pies. `dashed`: a trazos (el tapado,
+ * los aros de quién para).
+ */
+export function drawAroLiso(
+  ctx: CanvasRenderingContext2D,
+  k: number,
+  x: number,
+  y: number,
+  rx: number,
+  color: string,
+  dashed: boolean,
+): void {
+  const ry = Math.max(2, rx * 0.34);
+  ctx.save();
+  ctx.scale(k, k);
+  ctx.lineCap = 'round';
+  ctx.setLineDash(dashed ? [2.4, 1.8] : []);
+  // La mitad de atrás (de π a 2π, arriba) y la de delante (de 0 a π, abajo).
+  for (const [ini, fin, alfa] of [
+    [Math.PI, Math.PI * 2, 0.45],
+    [0, Math.PI, 1],
+  ] as const) {
+    ctx.globalAlpha = alfa;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, 0, ini, fin);
+    ctx.stroke();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, 0, ini, fin);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** El arco de la flecha: lo más que sube (px de escena) y qué parte de lo largo. */
+export const FLECHA = { alto: 18, curva: 0.3 };
+
+/**
+ * La flecha de marcar blanco (4d, como la maqueta aprobada): un arco liso que sube sobre la recta
+ * del héroe (`a`) a donde va (`b`), a trazos, con su borde oscuro y la punta en la dirección en
+ * que acaba el arco. Va en su capa, a la resolución de la pantalla (no al píxel de la escena): `k`,
+ * px de esa capa por px de escena; las coordenadas, de escena. `fina`: la del tapado (sin borde,
+ * más delgada y con trazos cortos, al que pega mientras tanto).
+ */
+export function drawFlecha(
+  ctx: CanvasRenderingContext2D,
+  k: number,
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+  color: string,
+  fina = false,
+): void {
+  const len = Math.hypot(bx - ax, by - ay);
+  if (len < 4) return;
+  const cx = (ax + bx) / 2;
+  const cy = Math.min(ay, by) - Math.min(FLECHA.alto, len * FLECHA.curva);
+  // Hacia dónde acaba el arco (la tangente en `b`), para la punta.
+  const tl = Math.hypot(bx - cx, by - cy) || 1;
+  const ux = (bx - cx) / tl;
+  const uy = (by - cy) / tl;
+  const largo = fina ? 3 : 4.5;
+  const ancho = fina ? 2 : 3;
+  ctx.save();
+  ctx.scale(k, k);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const arco = () => {
+    ctx.beginPath();
+    ctx.moveTo(ax, ay);
+    ctx.quadraticCurveTo(cx, cy, bx - ux * largo * 0.6, by - uy * largo * 0.6);
+  };
+  ctx.setLineDash(fina ? [1.6, 1.8] : [4, 2.4]);
+  if (!fina) {
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.6;
+    arco();
+    ctx.stroke();
+  }
+  ctx.strokeStyle = color;
+  ctx.lineWidth = fina ? 0.8 : 1.3;
+  arco();
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.moveTo(bx, by);
+  ctx.lineTo(bx - ux * largo - uy * ancho, by - uy * largo + ux * ancho);
+  ctx.lineTo(bx - ux * largo + uy * ancho, by - uy * largo - ux * ancho);
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+  if (!fina) {
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 0.7;
+    ctx.stroke();
+  }
+  ctx.restore();
 }
