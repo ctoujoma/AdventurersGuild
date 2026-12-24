@@ -12103,7 +12103,7 @@ div.item-count {
   font-size: var(--t-s);
 }
 .bestiary-count.is-lost {
-  background: var(--red, #a22633);
+  background: var(--red);
 }
 .bestiary-tipos {
   position: absolute;
@@ -12126,7 +12126,7 @@ div.item-count {
   background: var(--ink);
 }
 .bestiary-card .bestiary-lost {
-  color: #ff7a80;
+  color: var(--text-bad);
 }
 .bestiary-card {
   display: flex;

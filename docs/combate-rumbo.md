@@ -932,7 +932,7 @@ Propuesta sin decidir: templar sube el número con materiales; juntar repetidas 
 
 - los tipos nuevos: **lobo acechador** (y el de la sierra), **trasgo cuchillero** y **degollador**;
 - el **salto a la segunda línea** (y que solo se gire uno a por el que se cuela, tras ~2 s), la carga
-  que atraviesa, el pisotón, la maldición y el desgarro;
+  que atraviesa, el pisotón (su efecto ya está en el Campo), la maldición y el desgarro;
 - los especiales de **dos colores**.
 
 De esto depende que la Trampa del explorador tenga a quién parar. Cuando estén, cada tipo nuevo, con su
