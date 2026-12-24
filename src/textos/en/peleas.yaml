@@ -4,7 +4,7 @@ habilidades:
     texto: "Draws blows onto themselves for a few seconds and holds out longer."
   punalada:
     nombre: "Backstab"
-    texto: "A blow from behind: triple damage."
+    texto: "A blow from behind: triple damage, and a crit if it is hitting someone else."
   bola:
     nombre: "Fireball"
     texto: "Burns every enemy at once."
@@ -28,16 +28,16 @@ habilidades:
     texto: "A double blow that marks the enemy."
   rayo:
     nombre: "Lightning"
-    texto: "A strong bolt against one."
+    texto: "A strong bolt against one; if it drops it, it jumps to another."
   barrera:
     nombre: "Barrier"
     texto: "A barrier for the most hurt of their own."
   bendicion:
     nombre: "Blessing"
-    texto: "Heals the whole party a little."
+    texto: "Heals the whole party a little and gives them some defence."
   castigo:
     nombre: "Smite"
-    texto: "A holy blow that stuns."
+    texto: "A holy blow that stuns; hits the undead harder."
   lluvia:
     nombre: "Arrow rain"
     texto: "Arrows over every enemy."
@@ -218,7 +218,7 @@ pasivas:
     texto: "Strikes from the back: enemies go for them less and their blow never misses."
 ataques:
   provocar: "Draws blows onto themselves for a few seconds and holds out longer."
-  punalada: "A blow from behind: triple damage. Finishes off the wounded and stops yellow."
+  punalada: "A blow from behind: triple damage, and a sure crit if the target is hitting someone else. Finishes off the wounded and stops yellow."
   bola: "Burns every enemy at once and breaks barriers."
   curar: "Heals whoever in the party is worst off."
   andanada: "Two arrows in a row at the same target."
@@ -226,10 +226,10 @@ ataques:
   tajo: "A bit less than a blow to everyone in the enemy front line."
   hoja_veneno: "A blow plus poison: one and a half blows over time, ignoring defence."
   golpe_bajo: "Double damage and marks it: the marked one takes more for a while."
-  rayo: "Almost triple damage against one."
+  rayo: "Almost triple damage against one; if it drops it, it jumps to another at half."
   barrera: "A barrier on the most hurt ally that soaks a quarter of their life in damage (6 s)."
-  bendicion: "Heals all allies a little at once."
-  castigo: "Double damage and stuns it for a moment."
+  bendicion: "Heals all allies a little at once and gives them some defence for a few seconds."
+  castigo: "Double damage and stuns it for a moment; more against the undead."
   lluvia: "A bit less than a blow to every enemy in front."
   trampa: "Little damage, but it stays stunned longer than with anything else."
   golpe_brutal: "More than triple damage to one, with a slow warning."

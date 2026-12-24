@@ -136,16 +136,32 @@ describe('las peleas con clases (solo con Beta)', () => {
   });
 
   it('sin rombo de crítico ni «¡Cubríos!» (CB7): los héroes no meten críticos sin contraataque', () => {
+    // (Salvo la Puñalada certera, R3b: crítico seguro si el blanco pega a otro.)
+    const certera = (c: Combat, i: number): boolean => {
+      const e = c.events[i]!;
+      if (e.kind !== 'hit') return false;
+      for (let j = i - 1; j >= 0; j--) {
+        const x = c.events[j]!;
+        if (x.kind === 'skill' && x.from === e.from) return x.skill === 'punalada';
+        if (x.kind === 'hit' && x.from === e.from) return false;
+      }
+      return false;
+    };
     for (const seed of ['a', 'b', 'c']) {
       const c = new Combat(
         setupCombat(seed, 'bestia', grupo(['picaro', 'picaro'], seed), foeUnits('bestia', 8, 2)),
       );
       c.run();
       expect(c.events.some((e) => e.kind === 'chance')).toBe(false);
-      const crits = c.events.filter(
-        (e) => e.kind === 'hit' && e.crit && c.unit(e.from)?.side === 'h',
+      const malos = c.events.filter(
+        (e, i) =>
+          e.kind === 'hit' &&
+          e.crit &&
+          c.unit(e.from)?.side === 'h' &&
+          !e.counter &&
+          !certera(c, i),
       );
-      expect(crits.every((e) => e.kind === 'hit' && e.counter)).toBe(true);
+      expect(malos).toEqual([]);
     }
   });
 

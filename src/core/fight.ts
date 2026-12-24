@@ -61,6 +61,8 @@ export const AUTO_SKILL = 5;
 /** Probabilidad de crítico de los enemigos y cuánto multiplica. */
 export const CRIT = 0.1;
 export const CRIT_MULT = 1.8;
+/** La defensa de más mientras provoca (Provocar; R3b: aguanta más, de 3 a 6). */
+export const PROVOCA_DEF = 6;
 /**
  * Críticos de los héroes, con gesto (hasta T3.1): tras un golpe, a veces queda abierta la ocasión
  * de un crítico en el siguiente; si el jugador lo toca a tiempo (orden `crit`), entra. La ocasión
@@ -159,6 +161,8 @@ export interface FightUnit {
   escudo?: boolean;
   /** Provocando: le pegan a él (s que quedan). */
   taunt?: number;
+  /** Bendecido (la Bendición, R3b): esta defensa de más y los s que le quedan. */
+  bendito?: { def: number; left: number };
   /** Ocasión de crítico abierta para su próximo golpe, y si el jugador la ha cogido. */
   critOpen?: boolean;
   critTaken?: boolean;
@@ -824,6 +828,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
   protected act(u: U): void {
     const dt = this.dt;
     if (u.taunt) u.taunt = Math.max(0, u.taunt - dt);
+    if (u.bendito && (u.bendito.left -= dt) <= 0) u.bendito = undefined;
     if (u.marked) u.marked = Math.max(0, u.marked - dt);
     if (u.ef) this.pasa(u, dt);
     if (u.regen && alive(u)) u.regen = this.sana(u, u.regen);
@@ -1826,13 +1831,24 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
         f.barrier = Math.round((f.max * k.barrera * mind) / this.vida);
         f.barrierLeft = k.lasts ?? 6;
       }
+      if (k.bendice && u.side === f.side && alive(f))
+        f.bendito = { def: k.bendice * mind, left: k.lasts ?? 6 };
       if (u.side === f.side) continue;
       // Remata al que está tocado (T3.2; se mira antes de cortar y pegar).
       const low = k.remata && this.rules >= 2 && u.response && f.hp < f.max * REMATA_BAJO;
       if (k.corta && u.response) this.strikeBack(u, f, id as 'punalada' | 'bola');
       if (k.golpe) {
-        const golpe = u.atk * k.golpe * mind * (low ? REMATA : 1);
-        for (let i = 0; i < (k.veces ?? 1) && alive(f); i++) this.hit(u, f, golpe, false);
+        const muerto = k.muertos && foeDef(f.foe)?.kin === 'muerto' ? k.muertos : 1;
+        // Certera: si el blanco está pegando a otro, crítico seguro.
+        const certera = !!k.certera && !!f.target && f.target !== u.id;
+        const golpe =
+          u.atk * k.golpe * mind * (low ? REMATA : 1) * muerto * (certera ? CRIT_MULT : 1);
+        for (let i = 0; i < (k.veces ?? 1) && alive(f); i++) this.hit(u, f, golpe, certera);
+        // El Rayo: si lo tumba, salta al siguiente en pie.
+        if (k.salta && !alive(f)) {
+          const otro = this.foesOf(u).find((o) => o !== f);
+          if (otro) this.hit(u, otro, u.atk * k.golpe * k.salta * mind, false);
+        }
       }
       if (!alive(f)) continue;
       if (k.stun) {
@@ -1903,7 +1919,8 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     }
     // Marcado (Tiro certero): recibe más.
     if (to.marked) raw *= 1 + RESPUESTA.mark;
-    const def = to.def + (to.taunt ? 3 : 0);
+    // Provocando aguanta más (R3b: de 3 a 6); bendecido, lo suyo.
+    const def = to.def + (to.taunt ? PROVOCA_DEF : 0) + (to.bendito?.def ?? 0);
     // v2: la defensa quita una parte (y la guardia, otra); v1 (el ladrón sin Beta): resta fija.
     const amount =
       this.rules >= 2

@@ -76,6 +76,11 @@ export const MAX_TIME = 180;
  */
 export const RITMO = 1.6;
 export const VIDA = 1.8;
+/**
+ * El golpe normal, más espaciado que el resto (R3b, usuario: más pausa para ver los efectos): un
+ * héroe pega cada ~2,3 s en vez de ~2 s. Los especiales, reacciones y avisos no cambian.
+ */
+export const PAUSA_GOLPE = 1.15;
 /** Segundos del reloj de la pelea a segundos de verdad (los viajes y la escena van en de verdad). */
 const real = (s: number) => s * RITMO;
 
@@ -491,8 +496,9 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
 
   /** Quien sale, pega y vuelve: lo mayor entre su ritmo y el viaje (R1). */
   protected override pace(u: Unit): number {
-    if (!this.filas || !cuerpoACuerpo(u) || u.trip === undefined) return u.every;
-    return ritmoConViaje(u.every, u.trip / RITMO);
+    const every = u.every * PAUSA_GOLPE;
+    if (!this.filas || !cuerpoACuerpo(u) || u.trip === undefined) return every;
+    return ritmoConViaje(every, u.trip / RITMO);
   }
 
   protected override act(u: Unit): void {

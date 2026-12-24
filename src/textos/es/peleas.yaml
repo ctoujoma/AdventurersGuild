@@ -4,7 +4,7 @@ habilidades:
     texto: "Atrae los golpes hacia sí unos segundos y aguanta más."
   punalada:
     nombre: "Puñalada"
-    texto: "Un golpe por la espalda: el triple de daño."
+    texto: "Un golpe por la espalda: el triple de daño, y crítico si pega a otro."
   bola:
     nombre: "Bola de fuego"
     texto: "Quema a todos los enemigos a la vez."
@@ -28,16 +28,16 @@ habilidades:
     texto: "Un golpe doble que marca al enemigo."
   rayo:
     nombre: "Rayo"
-    texto: "Un rayo fuerte contra uno."
+    texto: "Un rayo fuerte contra uno; si lo tumba, salta a otro."
   barrera:
     nombre: "Barrera"
     texto: "Una barrera para el más tocado de los suyos."
   bendicion:
     nombre: "Bendición"
-    texto: "Cura un poco a todo el grupo."
+    texto: "Cura un poco a todo el grupo y le da algo de defensa."
   castigo:
     nombre: "Castigo"
-    texto: "Un golpe sagrado que aturde."
+    texto: "Un golpe sagrado que aturde; pega más a los no muertos."
   lluvia:
     nombre: "Lluvia de flechas"
     texto: "Flechas sobre todos los enemigos."
@@ -226,7 +226,7 @@ pasivas:
     texto: "Pega desde atrás: le buscan menos y su golpe no falla."
 ataques:
   provocar: "Atrae los golpes hacia sí unos segundos y aguanta más."
-  punalada: "Un golpe por la espalda: el triple de daño. Remata al que está tocado y para lo amarillo."
+  punalada: "Un golpe por la espalda: el triple de daño, y crítico seguro si el blanco está pegando a otro. Remata al que está tocado y para lo amarillo."
   bola: "Quema a todos los enemigos a la vez y rompe la barrera."
   curar: "Cura al que esté peor del grupo."
   andanada: "Dos flechas seguidas al mismo blanco."
@@ -234,10 +234,10 @@ ataques:
   tajo: "Algo menos que su golpe a todos los de la primera línea enemiga."
   hoja_veneno: "Su golpe y, además, veneno: golpe y medio poco a poco, sin defensa."
   golpe_bajo: "El doble de daño y lo marca: el marcado recibe más un rato."
-  rayo: "Casi el triple de daño contra uno."
+  rayo: "Casi el triple de daño contra uno; si lo tumba, salta a otro con la mitad."
   barrera: "Al más tocado de los suyos, una barrera que se come una cuarta parte de su vida en daño (6 s)."
-  bendicion: "Cura un poco a todos los suyos a la vez."
-  castigo: "El doble de daño y lo deja aturdido un momento."
+  bendicion: "Cura un poco a todos los suyos a la vez y les da algo de defensa unos segundos."
+  castigo: "El doble de daño y lo deja aturdido un momento; a los no muertos, más."
   lluvia: "Algo menos que su golpe a todos los enemigos que tiene delante."
   trampa: "Poco daño, pero lo deja aturdido más rato que nadie."
   golpe_brutal: "Más del triple de daño a uno, con un aviso lento."

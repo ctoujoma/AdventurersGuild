@@ -604,11 +604,15 @@ Por tramos, un PR cada uno, todo tras Beta:
 
 ## Pendientes fuera de R1–R4 (no perder)
 
-**R3b, pausa y dificultad (24 dic, en revisión):** el usuario pide más pausa entre golpes para ver
-los efectos. Medido (`npm run ritmo`): la pausa no cambia quién gana, solo alarga; para el 85 % hace
-falta `PELEA_MEDIDA` ~0,8–0,85 (hoy 0,57), y con más pausa la pelea normal pasa de 45 s. Página:
-`tools/r3b-ritmo.html` (https://claude.ai/artifact/CAp7QuzKAy9g64gLqHxPof): pausa A hoy, B golpes ×1,15,
-C ×1,3; y si se mantiene el tope de 45 s o se admite 45–60 s.
+**R3b, pausa y dificultad (24 dic):** elegido B, golpe normal ×1,15 (`PAUSA_GOLPE`, `core/combat.ts`:
+un golpe cada ~2,3 s; los especiales, reacciones y avisos igual; el asalto no). Hecho, con los
+añadidos del pool (cifras mías, por revisar en el Campo): Rayo salta a otro con ×0,5 si tumba al
+blanco; Castigo ×1,5 a no muertos; Bendición +3 de defensa 6 s; Provocar +6 de defensa (antes +3);
+Puñalada crítico seguro (×1,8) si el blanco pega a otro. **Pendiente de decidir:** endurecer la pelea
+del encargo (`PELEA_MEDIDA`, hoy 0,57). Para el 85 % con «Auto» hace falta 0,83, pero el encargo
+entero «a su medida» pasa de salir bien un 60–72 % a un 51–60 %, y se pierde la pelea (fracaso) un
+13–15 % (`npm run combate -- --motor 2 --tabla encargo-tablon`). La auditoría del oro no juega las
+peleas: no lo ve. Página: `tools/r3b-ritmo.html`.
 
 **Enemigos en el móvil y bandidos en fondo (24 dic, hecho):** página `tools/r3-enemigos-movil.html`.
 Elegido: A, caras en fila con el nombre en pequeño encima y una barra fina (en todas las pantallas,
