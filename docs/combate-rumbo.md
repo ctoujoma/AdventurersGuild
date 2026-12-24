@@ -827,7 +827,8 @@ Sesión propia (agente de los rasgos en combate). Auditoría, propuestas, cifras
   monedas del codicioso, gestas y secuelas con su interfaz.
 - **Ronda 4, decidida** (https://claude.ai/artifact/Fdas4QxC2aNeESu25DJ58w, `tools/rasgos-4.html`): interfaz de los que
   se ganan, como la maqueta (se elige cuándo se quiera; el camino de una gesta, translúcido y con el progreso al
-  tocarlo; más adelante se oculta); velo, 10 % de vida; cobarde, 3 s al 20 %; bebedor, 5 s y +10 %; las monedas del
+  tocarlo; más adelante se oculta); velo, 10 % de vida; cobarde, 3 s al 20 %; bebedor, a suertes en cada pelea, +20 o −20 % de golpe; Mordido,
+  el 20 % de las veces; las monedas del
   codicioso, para el gremio; críticos, solo esos rasgos. Palabras: valen, acercando al rasgo las dispares; plan B, el
   nombre del rasgo.
 - **Pendiente: fuego.** Que la Bola de fuego queme y que haya enemigos que quemen; entonces entran Pirómano y Quemado.

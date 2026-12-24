@@ -28,7 +28,7 @@ rasgos:
     m: "Hard-drinking"
     f: "Hard-drinking"
     desc: "−1 Dexterity. More morale if the tavern is upgraded."
-    beta: "−1 Dexterity (slightly less pace, dodge and crit). For the first 5 s of a fight, +10% hit; after that, −5% reflex. More morale if the tavern is upgraded."
+    beta: "−1 Dexterity (slightly less pace, dodge and crit). Each fight, by luck: +20% hit, or a hangover and −20%. More morale if the tavern is upgraded."
   leal:
     m: "Loyal"
     f: "Loyal"
@@ -218,6 +218,7 @@ palabras:
   afortunado: "Lucky!"
   gafe: "Jinx!"
   bebedor: "Hic!"
+  resaca: "My head!"
   leal: "For my friends!"
   supersticioso: "Bad omen!"
   velo: "Back again!"

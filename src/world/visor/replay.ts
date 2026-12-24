@@ -89,7 +89,7 @@ export interface Track {
   /** Desde 4c: cuándo gasta su reacción en falso («¡Fallo!»). */
   fallos?: number[];
   /** Sus rasgos que saltan (`core/rasgos.ts`): cuándo, lo que dura (s) y las monedas del codicioso. */
-  rasgos?: { at: number; rasgo: TraitId; s?: number; oro?: number }[];
+  rasgos?: { at: number; rasgo: TraitId; s?: number; oro?: number; mal?: true }[];
 }
 
 /**
@@ -295,6 +295,7 @@ export class Guion {
         rasgo: e.rasgo,
         ...(e.s ? { s: e.s } : {}),
         ...(e.oro ? { oro: e.oro } : {}),
+        ...(e.mal ? { mal: true } : {}),
       });
       if (e.rasgo === 'cobarde')
         (tr.trips ??= []).push({ at, go: 0.45, back: e.s ?? 0, to: 0, stay: true, atras: true });

@@ -100,7 +100,8 @@ export const RASGOS_PELEA: Readonly<Partial<Record<TraitId, RasgoPelea>>> = {
 export const MOMENTO = {
   cobarde: { bajo: 0.2, s: 3 },
   codicioso: { golpe: 1.2, oro: 10, paga: 0.8 },
-  bebedor: { s: 5, golpe: 1.1, reflejo: -0.05 },
+  // A cara o cruz al empezar, para toda la pelea: con el puntillo o con resaca.
+  bebedor: { bien: 1.2, resaca: 0.8 },
   leal: { golpe: 1.2 },
   arrogante: { golpe: 1.15 },
   supersticioso: { s: 1 },

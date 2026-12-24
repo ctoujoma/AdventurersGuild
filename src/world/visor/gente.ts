@@ -1175,7 +1175,7 @@ export class Gente {
         if (!palabra) return;
         const a = (ct - r.at) / RASGO;
         this.pops.push({
-          text: dichoRasgo(r.rasgo, r.oro),
+          text: dichoRasgo(r.rasgo, r.oro, r.mal),
           x: x0,
           y: hf - 40 - k * 8,
           u: a,

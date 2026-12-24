@@ -276,15 +276,17 @@ Puntos de victoria (60 peleas por casilla, ruido de unos ±3), antes → despué
 | Afortunado | +9,4 | +9,3 | | Paciente | +7,7 | | Domador | −2,0 |
 | Leal | 0 | +8,8 | | Impulsivo | +6,8 | | Aletargado | −2,2 |
 | Cortado | +6,9 | +5,7 | | Herrero | +5,5 | | Menudo | −2,3 |
-| Bebedor | +2,8 | +1,5 | | Fanfarrón | +4,9 | | Asmático | −3,3 |
+| Bebedor | +2,8 | −1,8 | | Fanfarrón | +4,9 | | Asmático | −3,3 |
 | Gafe | +0,3 | +0,7 | | Zurdo | +4,6 | | Quemado | −5,8 |
 | Cojo | −6,8 | −8,2 | | Matagigantes | +3,6 | | Sanguinario | −6,2 |
 | Supersticioso | −4,8 | −8,7 | | Compasivo | +2,6 | | Los demás | entre −1 y +1 |
 | Cobarde | −9,4 | −12,8 | | | | | | |
 
 - **Tras la ronda 4** (90 peleas): velo, cobarde y bebedor de la tabla ya son los nuevos (10 % de vida; 3 s al 20 %; 5 s y
-  +10 %). Del cobarde, huir cuesta unos 3 puntos (sin huir, −10,1): el resto es su −2 de Combate de siempre. Bebedor con
-  azar (cada pelea, a cara o cruz, +20 % o −20 % de golpe): +1,5, lo mismo de media; sin meter, a la espera del usuario.
+  +10 %). Del cobarde, huir cuesta unos 3 puntos (sin huir, −10,1): el resto es su −2 de Combate de siempre. El bebedor quedó
+  luego con azar (abajo).
+- **Bebedor, con azar (decidido):** a cara o cruz en cada pelea, +20 % de golpe («¡Hip!») o −20 % («¡Qué resaca!»), toda la
+  pelea; de media, −1,8 puntos (150 peleas): dentro del ruido, casi nada.
 - **Alternativas medidas antes:** velo que se levanta con un 5 % de vida, +19,7; cobarde que recupera un 10 % de vida al
   huir, −6,4; cobarde con 2,5 s y al 20 %, −11,7; bebedor con 5 s y +10 %, +3,2.
 - **Oro del codicioso:** unas 10 monedas por encargo (paga media de 100 a 150, de la que se queda el 10 %) y de 2 a 10
@@ -322,12 +324,12 @@ en el resultado y en la ficha, cuando se quiera (acción `gesta`); mientras, una
 - **Gestas:** Matagigantes (último golpe a un jefe, si se gana), Superviviente (ganar siendo el último en pie, con al
   menos dos en el grupo), Defensor (25 bandidos en asaltos), Domador (35 bestias) y Hermano (10 encargos juntos).
 - **Secuelas:** Tuerto, Cojo, Cortado, Curtido y Velo (como hoy), Cripta (caer ante la Reina en una pelea ganada),
-  Mordido (caer ante bestias, el 25 % de las veces: **criterio propio, por confirmar**) y Pesadillas (ver morir a otro).
+  Mordido (caer ante bestias, el 20 % de las veces, decidido) y Pesadillas (ver morir a otro).
 - **Con cuatro:** la gesta espera; una secuela quita el ganado más antiguo. Los de nacimiento no se tocan. Una gesta
   rechazada no vuelve, salvo Hermano: la pierden los dos y vuelven a contar.
 - **Camino de una gesta:** en la ficha, translúcido; al tocarlo, el progreso. Más adelante se oculta (lo pidió así para probar).
 
 ### Pendiente: fuego
 
-Hoy solo quema el Muro de llamas del mago (a los enemigos). Falta que la Bola de fuego queme y que haya enemigos que
-quemen (alientos y demás). Hasta entonces **Pirómano** no sale al nacer y **Quemado** no se gana; están hechos en el motor.
+Hoy queman el Muro de llamas del mago y la Flecha incendiaria del explorador (1,5 veces su golpe en 5 s). Falta que la
+Bola de fuego queme y que haya enemigos que quemen (alientos y demás). Hasta entonces **Pirómano** no sale al nacer y **Quemado** no se gana; están hechos en el motor.

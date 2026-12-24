@@ -25,5 +25,5 @@ export const RASGO_HEX: Partial<Record<TraitId, { hex: string; brilla?: boolean 
 };
 
 /** La palabra de un rasgo; al codicioso, lo que saca. */
-export const dichoRasgo = (id: TraitId, oro?: number): string =>
-  t(`rasgos.palabras.${id}`, { oro: oro ?? 0 });
+export const dichoRasgo = (id: TraitId, oro?: number, mal?: boolean): string =>
+  t(`rasgos.palabras.${mal ? 'resaca' : id}`, { oro: oro ?? 0 });

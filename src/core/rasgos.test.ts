@@ -139,6 +139,20 @@ describe('los rasgos en la pelea (solo con Beta)', () => {
     expect(saltan(c, 'leal')).toHaveLength(1);
   });
 
+  it('el bebedor: a suertes en cada pelea, +20 % o resaca y −20 % de golpe, y se dice cuál', () => {
+    const visto = new Set<boolean>();
+    for (let i = 0; i < 12; i++) {
+      const c = contra([heroe('guerrero', 5, 'bebedor')], 'oso', 1, `b-${i}`);
+      const [u] = c.heroes();
+      corre(c, 1);
+      const [e, ...mas] = saltan(c, 'bebedor');
+      expect(mas).toEqual([]);
+      expect(!!e!.mal).toBe(!!u!.rs!.resaca);
+      visto.add(!!e!.mal);
+    }
+    expect(visto.size).toBe(2);
+  });
+
   it('el codicioso saca 10 monedas por enemigo que tumba él, y quedan en el resultado', () => {
     const c = contra([heroe('guerrero', 10, 'codicioso')], 'lobos', 3, 's', 1);
     for (const f of c.foes()) f.hp = f.max = 1;

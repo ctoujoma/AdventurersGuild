@@ -31,7 +31,7 @@ rasgos:
     m: "Bebedor"
     f: "Bebedora"
     desc: "−1 Destreza. Más moral si la taberna está mejorada."
-    beta: "−1 Destreza (algo menos de ritmo, esquiva y crítico). Los primeros 5 s de la pelea, +10 % de golpe; después, −5 % de reflejo. Más moral si la taberna está mejorada."
+    beta: "−1 Destreza (algo menos de ritmo, esquiva y crítico). En cada pelea, a suertes: +20 % de golpe, o resaca y −20 %. Más moral si la taberna está mejorada."
   leal:
     m: "Leal"
     f: "Leal"
@@ -223,6 +223,7 @@ palabras:
   afortunado: "¡Suerte!"
   gafe: "¡Gafe!"
   bebedor: "¡Hip!"
+  resaca: "¡Qué resaca!"
   leal: "¡Por los suyos!"
   supersticioso: "¡Mal fario!"
   velo: "¡Vuelve!"

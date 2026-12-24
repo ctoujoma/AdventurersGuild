@@ -747,7 +747,7 @@ export class RaidShow {
         // Salta un rasgo: su palabra encima y, si se celebra, unas chispas.
         const c = RASGO_HEX[s.rasgo];
         if (skip || !c) break;
-        this.float(s.from, dichoRasgo(s.rasgo, s.oro), c.hex, this.t, true);
+        this.float(s.from, dichoRasgo(s.rasgo, s.oro, s.mal), c.hex, this.t, true);
         const w = this.crowd.where(s.from);
         if (w && c.brilla) this.hooks.burst('glint', w.x, w.y - 16, 5);
         break;

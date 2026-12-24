@@ -309,6 +309,8 @@ export interface EstadoRasgos {
   envidia?: number;
   /** Lo que falta para que se levante quien volvió del velo. */
   velo?: number;
+  /** El bebedor ha empezado la pelea con resaca. */
+  resaca?: true;
   /** Los que ya han saltado (una vez por pelea). */
   hechos: TraitId[];
 }
@@ -516,7 +518,7 @@ export type FightEvent =
    * Salta un rasgo de `from` (para su palabra y su destello): `s`, lo que dura; `oro`, las monedas
    * que saca el codicioso.
    */
-  | { kind: 'rasgo'; from: string; rasgo: TraitId; s?: number; oro?: number };
+  | { kind: 'rasgo'; from: string; rasgo: TraitId; s?: number; oro?: number; mal?: true };
 
 /**
  * Lo que puede hacer ahora un héroe con sus dos botones (para la interfaz, T3.3): si está listo,
@@ -1399,7 +1401,16 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
         u.cool += MOMENTO.supersticioso.s / this.ritmo;
         this.salta(u, 'supersticioso', MOMENTO.supersticioso.s);
       }
-      for (const id of ['bebedor', 'fanfarron', 'aletargado'] as const)
+      if (this.tiene(u, 'bebedor')) {
+        if (this.rng.chance(0.5)) r.resaca = true;
+        this.emit({
+          kind: 'rasgo',
+          from: u.id,
+          rasgo: 'bebedor',
+          ...(r.resaca ? { mal: true } : {}),
+        });
+      }
+      for (const id of ['fanfarron', 'aletargado'] as const)
         if (this.tiene(u, id)) this.salta(u, id, MOMENTO[id].s);
     }
     const antes = r.t;
@@ -1514,8 +1525,6 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       const k = RASGOS_PELEA[id];
       x += (k?.reflejo ?? 0) + (k?.color?.[color] ?? 0) + (k?.quien?.[quien] ?? 0);
     }
-    if (this.tiene(u, 'bebedor') && (u.rs?.t ?? 0) > MOMENTO.bebedor.s)
-      x += MOMENTO.bebedor.reflejo;
     if (quien === 'grupo' && u.hermano !== undefined) {
       const h = this.unit(u.hermano);
       if (h && h.side === u.side && alive(h)) x += MOMENTO.hermano.reflejo;
@@ -1545,7 +1554,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
           if (this.loot(to) > 0 || this.enCamara(u)) x *= MOMENTO.codicioso.golpe;
           break;
         case 'bebedor':
-          if (r.t <= MOMENTO.bebedor.s) x *= MOMENTO.bebedor.golpe;
+          x *= r.resaca ? MOMENTO.bebedor.resaca : MOMENTO.bebedor.bien;
           break;
         case 'leal':
           if (r.hechos.includes('leal')) x *= MOMENTO.leal.golpe;

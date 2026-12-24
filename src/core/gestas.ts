@@ -34,7 +34,7 @@ export const RASGOS_MAX = 4;
 /** Lo que piden las gestas que se cuentan. */
 export const META = { bandidos: 25, bestias: 35, juntos: 10 } as const;
 /** De cada herida grave ante una bestia, las veces que deja «Mordido». */
-export const MORDISCO = 0.25;
+export const MORDISCO = 0.2;
 
 /** Lo que ha tumbado un héroe en una pelea (sale del motor). */
 export interface Tumbados {
