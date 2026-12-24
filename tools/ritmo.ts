@@ -9,7 +9,7 @@
  */
 import { generateHero, generateQuest, homeFight, homePower } from '../src/core/generate';
 import { Rng } from '../src/core/rng';
-import { foeUnits, heroUnit, setupCombat, templeRoll } from '../src/core/combat';
+import { heroUnit, jefeMedida, questFoes, setupCombat } from '../src/core/combat';
 import { newGame } from '../src/core/game';
 import { battleSetup } from '../src/core/expedition';
 import { equip, MAIN_ATTR } from '../src/core/resolve';
@@ -164,14 +164,25 @@ const perHero = (r: number) => 4.4 + r * 1.7;
 function jefe(b: BossKind, rank: number, lvl: number): Punto {
   const m = perHero(rank) * 3;
   const cs = [m, m * 0.55, m * 0.45];
-  const diff = cs.reduce((a, c) => a + c, 0) / cs.length;
   const p = new Punto();
   for (let k = 0; k < N; k++) {
     const hs = equip(grupo(k, lvl), BASE.fac);
     const us = hs.map((h) => heroUnit(h, { fac: BASE.fac, party: hs }));
     const seed = `m-${b}-${k}`;
+    // R4: a la medida del grupo (como `missionCombat`).
+    const medida = jefeMedida(b, hs, BASE.fac);
     const r = replayCombat(
-      setupCombat(seed, b, us, foeUnits(b, diff, cs.length, templeRoll(seed))),
+      setupCombat(
+        seed,
+        b,
+        us,
+        questFoes(
+          b,
+          cs.map((d) => ({ diff: d })),
+          seed,
+          medida,
+        ),
+      ),
     );
     p.add(r.won, r.steps);
   }
@@ -185,13 +196,16 @@ const fila = (nombre: string, f: (lvl: number) => Punto) =>
 
 console.log(`Trío G+C+M con el equipo de su nivel, ${N} peleas por punto. «gana% segundos».\n`);
 console.log(`${'pelea'.padEnd(22)} | ${NIVELES.map((l) => `nv${l}`.padEnd(9)).join(' | ')}`);
-fila('encargo normal', (l) => encargo(l, 1));
-fila('encargo difícil (×1,5)', (l) => encargo(l, 1.5));
-for (const d of [2, 6, 10, 14]) fila(`expedición dist ${d}`, (l) => expedicion(l, d));
-fila('expedición gorda d10', (l) => expedicion(l, 10, true));
+if (!process.argv.includes('--jefes')) {
+  fila('encargo normal', (l) => encargo(l, 1));
+  fila('encargo difícil (×1,5)', (l) => encargo(l, 1.5));
+  for (const d of [2, 6, 10, 14]) fila(`expedición dist ${d}`, (l) => expedicion(l, d));
+  fila('expedición gorda d10', (l) => expedicion(l, 10, true));
+}
 const JEFES: [BossKind, number][] = [
   ['bestia', 0],
   ['ahogado', 2],
+  ['sierpe', 3],
   ['jabali', 3],
   ['reina', 4],
   ['dragona', 4],

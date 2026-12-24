@@ -432,6 +432,30 @@ export const QUEST_DEATH = [0.03, 0.1, 0.25, 0.4] as const;
  */
 export const PELEA_MEDIDA = 0.76;
 /**
+ * R4 (con Beta): el jefe de historia, a la medida del grupo que va. Su dificultad es lo mayor entre
+ * la de su encargo (el suelo, por el rango) y la fuerza en la pelea del grupo (`homeFight` de los
+ * que van) por esto.
+ */
+export const JEFE_MEDIDA = 2.7;
+/**
+ * Lo que pesa cada jefe sobre `JEFE_MEDIDA` (R4: los que traen más de lo suyo, menos), para que
+ * todos se ganen parecido.
+ */
+export const JEFE_PESO: Readonly<Record<string, number>> = {
+  bestia: 1,
+  ahogado: 0.84,
+  sierpe: 0.96,
+  jabali: 1,
+  reina: 0.83,
+  dragona: 1.08,
+};
+/**
+ * A nivel bajo el grupo tiene menos con qué (menos especiales y reacciones): la medida del jefe
+ * empieza en esta parte a nivel 1 y llega entera a `JEFE_RAMPA_NV`.
+ */
+export const JEFE_RAMPA = 0.74;
+export const JEFE_RAMPA_NV = 10;
+/**
  * De lo que pierden en la pelea de un encargo, la parte que se traen a casa (el resto se pasa al
  * recobrar el aliento, como `EXP_FIGHT_WEAR`). Quien cae vuelve grave igual. (Recalibrado: de
  * 0,5 a 0,25.)
