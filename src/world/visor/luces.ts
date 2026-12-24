@@ -377,8 +377,11 @@ export function lucesDe(fx: readonly Fx[]): LuzFx[] {
         break;
       }
       case 'arde': {
+        // La que arde entera, desde los pies: que alumbre el suelo y a los demás, no su cuerpo.
         const [x, y] = medio(f.spr);
-        push(x, y, FUEGO, f.entera ? 70 : 34, f.f * (f.entera ? 0.8 : 0.55) * tiembla(f.t, 0.25));
+        const k = f.f * tiembla(f.t, 0.25);
+        if (f.entera) push(x, f.spr.feet - 2, FUEGO, 58, k * 0.5);
+        else push(x, y, FUEGO, 34, k * 0.55);
         break;
       }
       case 'ascuas':

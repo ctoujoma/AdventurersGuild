@@ -984,9 +984,10 @@ Sesión propia (agente de los rasgos en combate). Auditoría, propuestas, cifras
   - Dibujo: arder se ve con llamitas; la Dragona de Ceniza va siempre en llamas (solo adorno, no pierde vida). A media
     vida, y solo para verse: la dragona de hielo trae la ventisca; la Reina, oscuridad con nubes (no noche); el jabalí,
     nubes y ceniza en el aire.
-    Hechos los efectos (`world/visor/vfx-fuego.ts`; las brasas del cuerpo de la dragona laten y brillan), los cielos en la pelea en directo (`cielo-fase.ts`) y cuándo arde cada
-    uno (`Track.arde`). **Falta** engancharlo en `gente.ts` (llamitas, la dragona, `FoeArt.arde`) y los cielos en la
-    pelea de los guardianes, cuando entre en `main` `claude/especiales-remate`. Capturas: `tools/fuego-visor.ts`.
+    Hecho: las llamas (`world/visor/vfx-fuego.ts`: nacen y se apagan, las del contorno por detrás; las brasas del cuerpo
+    de la dragona laten), quién arde y cuándo (`Track.arde`) y los cielos (`cielo-fase.ts`), también en los guardianes; si
+    llegaron con tormenta se suman a ella (con la ceniza, deja de llover). Lo que quita la quemadura sale en naranja, sin
+    parpadeo ni gesto. Capturas de peleas de verdad: `tools/fuego-visor.ts`.
 
 Para luego u otros agentes:
 

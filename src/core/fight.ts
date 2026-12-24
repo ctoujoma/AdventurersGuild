@@ -437,6 +437,8 @@ export type FightEvent =
       counter?: boolean;
       /** El triángulo de las armas (Armas): a favor (1) o en contra (-1), en el golpe normal. */
       vent?: 1 | -1;
+      /** Lo que le quita la quemadura que lleva encima (no es un golpe). */
+      quema?: true;
     }
   /** Desde la v2, un golpe que no entra: falla (`dodge` false) o lo esquiva quien lo recibe. */
   | { kind: 'miss'; from: string; to: string; dodge: boolean }
@@ -901,7 +903,11 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     if (u.dazzle) u.dazzle = Math.max(0, u.dazzle - dt);
     if (u.poison) u.poison = this.venom(u, u.poison);
     if (u.bleed && alive(u)) u.bleed = this.venom(u, u.bleed, this.fuera(u) ? 2 : 1);
-    if (u.burn && alive(u)) u.burn = this.venom(u, u.burn);
+    if (u.burn && alive(u)) {
+      this.tic = true;
+      u.burn = this.venom(u, u.burn);
+      this.tic = false;
+    }
     if (!alive(u)) return;
     if (u.barrierLeft !== undefined && (u.barrierLeft -= dt) <= 0) {
       u.barrier = 0;
@@ -2185,6 +2191,8 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     this.vent = undefined;
   }
   private vent: 1 | -1 | undefined;
+  /** Lo que quita ahora es la quemadura (`quema`). */
+  private tic = false;
 
   /** A quién va un especial (para el visor): el más tocado de los suyos (Curar, Barrera) o `to`. */
   private aQuien(u: U, id: AbilityId, to: U | undefined): U | undefined {
@@ -2400,6 +2408,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       ...(saved ? { saved } : {}),
       ...(counter ? { counter } : {}),
       ...(this.vent ? { vent: this.vent } : {}),
+      ...(this.tic ? { quema: true as const } : {}),
     });
     this.vent = undefined;
     if (to.rasgos && from !== to) this.estado(to).rencor = from.id;

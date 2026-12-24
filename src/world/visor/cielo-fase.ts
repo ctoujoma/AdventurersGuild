@@ -30,6 +30,20 @@ export function invocado(m: MarchNow, fase: number | undefined, ct: number): Inv
   return invocaDe(m);
 }
 
+/**
+ * Con el guardián que ya llegó con tormenta (`rival.tormenta`), lo que trae se suma a la suya; la
+ * ceniza del jabalí, no: deja de llover.
+ */
+export function conTormenta(i: Invoca, tormenta: Clima): Clima {
+  const suyo = climaFase(i);
+  if (i === 'ceniza') return suyo;
+  const out: Clima = { ...tormenta };
+  for (const k of Object.keys(suyo) as (keyof Clima)[]) out[k] = Math.max(out[k] ?? 0, suyo[k]!);
+  // (La tormenta ya oscurece: con las dos enteras no se vería a nadie.)
+  if (out.sombra) out.sombra *= 0.7;
+  return out;
+}
+
 /** El tiempo de cada uno. */
 export function climaFase(i: Invoca): Clima {
   switch (i) {

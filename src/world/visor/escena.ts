@@ -24,7 +24,7 @@ import { smooth } from './tonos';
 import { drawRays, drawVida } from './vida';
 import { drawCumbres, drawDelanteSierra } from './vida-sierra';
 import { isBeta } from '../../core/motor/beta';
-import { climaFase, invocado, type Invoca } from './cielo-fase';
+import { climaFase, conTormenta, invocado, type Invoca } from './cielo-fase';
 import { cuevaPieza, drawEscondite, drawSuceso, drawSucesoFondo } from './sucesos';
 
 /** Para forzar la hora o el tiempo (pruebas, capturas). */
@@ -145,11 +145,12 @@ export class Visor {
   /** La luz y el tiempo de ahora. */
   luz(m: MarchNow, f: VisorForce = {}): Luz {
     const hour = f.hour ?? m.hour ?? (m.night ? 23 : 12);
+    const tormenta = cerrado(m, f) ? climaTormenta(m.rival?.heading) : undefined;
     const clima: Clima = this.invoca
-      ? climaFase(this.invoca)
-      : cerrado(m, f)
-        ? climaTormenta(m.rival?.heading)
-        : climaOf(f.weather ?? m.weather ?? 'claro', hour, m.wild, m.day ?? 1, m.seed);
+      ? tormenta
+        ? conTormenta(this.invoca, tormenta)
+        : climaFase(this.invoca)
+      : (tormenta ?? climaOf(f.weather ?? m.weather ?? 'claro', hour, m.wild, m.day ?? 1, m.seed));
     // Los pinares quemados (pelea de jefe, con Beta): el aire, de ceniza.
     if (m.lugar === 'quemado') clima.ash = Math.max(clima.ash ?? 0, 0.75);
     const l = luzAt(hour, clima);
@@ -198,10 +199,9 @@ export class Visor {
     if (walking) this.travel += dt * speed * (m.home ? -1 : 1);
     const travel = f.travel ?? this.travel;
     // Con el guardián que llega con tormenta, el cielo se cierra (y escampa) más deprisa.
-    this.invoca =
-      isBeta() && !f.weather && m.vivo
-        ? invocado(m, m.vivo.script.foes[0]?.phases?.[0], m.vivo.at)
-        : undefined;
+    // (Por dónde iba la pelea en el fotograma de antes.)
+    const fase = this.gente.fase;
+    this.invoca = isBeta() && !f.weather && fase ? invocado(m, fase.at, fase.ct) : undefined;
     const deprisa = cerrado(m, f) || !!this.invoca;
     if (deprisa) this.rapido = 5;
     const fuera = this.smoothed(

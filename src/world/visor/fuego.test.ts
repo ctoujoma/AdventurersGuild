@@ -2,7 +2,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { dragonaArt, dragonaCenizaArt, sierpeArt } from '../../art/expFoes';
 import type { CombatEvent } from '../../core/combat';
 import { setBeta } from '../../core/motor/beta';
-import { climaFase, invocado } from './cielo-fase';
+import { climaFase, conTormenta, invocado } from './cielo-fase';
+import { climaTormenta } from './tiempo';
 import type { MarchNow } from './marcha';
 import { Guion } from './replay';
 
@@ -36,6 +37,22 @@ describe('arder y los cielos de los jefes (Beta)', () => {
     da(3, { kind: 'down', from: 'h', to: 'e' });
     expect(h.arde).toEqual([{ from: 1, to: 2 }]);
     expect(e.arde).toEqual([{ from: 1, to: 3 }]);
+  });
+
+  it('lo que quita la quemadura no es un golpe: sin gesto de nadie, solo su cifra', () => {
+    const { da, h, e } = guion();
+    da(1, { kind: 'hit', from: 'e', to: 'h', amount: 9, dealt: 9, crit: false });
+    da(2, { kind: 'hit', from: 'e', to: 'h', amount: 1, dealt: 1, crit: false, quema: true });
+    expect(e.acts).toHaveLength(1);
+    expect(h.taken.map((x) => !!x.quema)).toEqual([false, true]);
+  });
+
+  it('con la tormenta del guardián: se suma a la suya, y con la ceniza deja de llover', () => {
+    const arena = climaTormenta('ruinas');
+    const reina = conTormenta('sombra', arena);
+    expect(reina.dust).toBe(arena.dust);
+    expect(reina.sombra).toBeGreaterThan(0);
+    expect(conTormenta('ceniza', climaTormenta('bosque')).rain).toBe(0);
   });
 
   it('solo la Dragona de Ceniza va siempre en llamas', () => {
