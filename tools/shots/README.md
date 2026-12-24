@@ -99,3 +99,7 @@ para preparar cualquier situación antes de la captura: subir salas de nivel, pr
     `node tools/shots/combate-ficha.mjs <carpeta> <ancho> <alto> [puerto] [piezas]` saca cómo se ven
     hoy la ficha, el equipar, el arcón, el consejo del arcón y la pelea, con los héroes de
     `docs/maquetas/combate-ficha/cifras.json`.
+
+El Roble: `node tools/shots/roble-ventana.mjs <carpeta> [pc,movil,tumbado]` saca su ventana (con cola,
+sin cronista, en ruinas y desde la ficha de un héroe) y avisa con «NO» si algún toque no lleva adonde
+debe. `ESTILO=madera` y `IDIOMA=en`.

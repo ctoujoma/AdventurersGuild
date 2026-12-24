@@ -20,6 +20,8 @@ interface Props {
   /** Abrir la ficha entera; con la ventana de mejorar ya abierta, o en la pestaña «Crear». */
   onOpen: (id: string, as?: 'mejorar' | 'crear') => void;
   onClose: () => void;
+  /** El Roble: abrir su ventana (investigar o, en ruinas, mirar el árbol). */
+  onRoble?: () => void;
 }
 
 /**
@@ -27,7 +29,7 @@ interface Props {
  * nivel, cómo va y lo del día. En los talleres, «Crear» lleva a esa pestaña. Mejorar, en pequeño
  * (no se hace cada día); la ficha entera, con un botón a lo ancho que dice adónde lleva.
  */
-export function RoomCard({ scene, game, roomId, onAct, onOpen, onClose }: Props) {
+export function RoomCard({ scene, game, roomId, onAct, onOpen, onClose, onRoble }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let raf = 0;
@@ -41,7 +43,10 @@ export function RoomCard({ scene, game, roomId, onAct, onOpen, onClose }: Props)
         el.style.left = `${Math.max(half, Math.min(box.width - half, p.x))}px`;
         // Debajo de la sala; si no cabe, encima.
         const below = p.y + 10 + el.offsetHeight < box.height - 60;
-        const top = below ? scene.screenOf(r.x, r.y + r.h).y + 10 : scene.screenOf(r.x, r.y).y - 10;
+        // Ni debajo ni encima (El Roble, de tres plantas, llena el móvil): sobre ella, a la vista.
+        const top = below
+          ? scene.screenOf(r.x, r.y + r.h).y + 10
+          : Math.max(el.offsetHeight + 8, scene.screenOf(r.x, r.y).y - 10);
         el.style.top = `${top}px`;
         el.classList.toggle('is-above', !below);
       }
@@ -114,6 +119,12 @@ export function RoomCard({ scene, game, roomId, onAct, onOpen, onClose }: Props)
             onClick={() => onOpen(room.id, 'crear')}
           >
             <Icon name="martillo" size={12} /> {t('paneles.roomcard.crear')}
+          </button>
+        )}
+        {room.type === 'roble' && onRoble && (
+          <button class={`btn ${room.level ? 'btn-gold' : 'btn-wood'}`} onClick={onRoble}>
+            <Icon name="arbol" size={12} />{' '}
+            {t(room.level ? 'roble.sala.abrir' : 'roble.sala.mirar')}
           </button>
         )}
         {cost !== null && (
