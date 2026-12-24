@@ -187,6 +187,11 @@ button:focus-visible {
 
 /* Arriba a la izquierda (no centrado): así un punto del lienzo cae en el mismo sitio de la
    escena aunque el lienzo cambie de tamaño (el zoom animado) o vaya corrido (`placeCanvas`). */
+/* La capa lisa del asalto (4d-4): la flecha y los aros encima del lienzo, sin coger el dedo. */
+.scene-capa {
+  position: absolute;
+  pointer-events: none;
+}
 .scene-canvas {
   position: absolute;
   left: 0;

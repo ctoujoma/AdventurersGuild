@@ -130,6 +130,7 @@ import { IncidentArt } from './incidents';
 import { FLAME_FRAMES, FLAME_H, FLAME_W, flameStrip } from './flame';
 import { faces, sideTexel, type Mat } from './volume';
 import { RaidShow, isBandit } from './raid';
+import { pintaCapa } from '../intenciones';
 import { DAY_SECONDS, WORK_END } from '../../core/balance';
 import { catHunts, duelLog, nappers } from '../../core/incidents';
 import { CRIT_SOUND, NUMBER_COLOR, numberOf } from '../fightLook';
@@ -856,6 +857,8 @@ export class RoomScene {
    * lo está (CB6), salvo con «Auto» (`raidAuto`), y sus blancos marcados en la escena.
    */
   raidChosen: string | null = null;
+  /** La capa lisa del asalto (flechas y aros, 4d-4), creada la primera vez que hace falta. */
+  private capa: HTMLCanvasElement | null = null;
   private raidAutoOn = false;
   /** «Auto» (4d): sin él, los especiales y las reacciones solo los usa el jugador (orden `auto`). */
   get raidAuto(): boolean {
@@ -893,6 +896,8 @@ export class RoomScene {
     ok: boolean;
     /** De dónde se le ha cogido (sus pies) y el camino de muestra hasta donde caería. */
     from?: Place | null;
+    /** En el asalto (4d-4): el bandido al que se engancha la flecha (soltarlo ahí, su blanco). */
+    foe?: string | null;
     trail?: { key: string; pts: Place[] | null };
   } | null = null;
   /**
@@ -5937,6 +5942,7 @@ export class RoomScene {
       this.topLive = live;
     }
 
+    this.pintaCapa();
     const r = this.renderer;
     // Primera pasada (prueba de sombras): la escena a una textura, solo por su profundidad.
     const w = window as unknown as {
@@ -6519,6 +6525,25 @@ export class RoomScene {
     }
     if (!d.moved) return;
     const { camera } = this;
+    // En el asalto (4d-4, un solo gesto): cerca de un bandido, el héroe se queda en su sitio y sale
+    // la flecha enganchada a él (soltar ahí: su blanco); si no, se le lleva a otra sala, como antes.
+    const show = this.liveRaid;
+    if (show && isBeta() && show.live?.choices) {
+      const w = camera.toWorld(p.x, p.y);
+      const foe = show.foeNear(w.x, w.y);
+      if (foe) {
+        if (!d.foe) this.crowd.drop(d.id, null);
+        d.foe = foe;
+        d.room = null;
+        d.ok = false;
+        show.apunta = { who: d.id, x: w.x, y: w.y, to: foe };
+        this.hover = null;
+        this.cb.onHover?.(null, null);
+        return;
+      }
+      d.foe = null;
+      show.apunta = null;
+    }
     const v: View = { px: camera.px, py: camera.py, vw: camera.vw, vh: camera.vh };
     this.crowd.hold(d.id, v, p.x / camera.zoom, p.y / camera.zoom);
     d.room = this.roomAt(p.x, p.y);
@@ -6535,6 +6560,12 @@ export class RoomScene {
     // En el asalto: la orden de ir a esa sala (va corriendo por su camino y se queda allí).
     const live = this.liveRaid;
     if (live) {
+      live.apunta = null;
+      // Soltado sobre un bandido (la flecha, 4d-4): ese es su blanco.
+      if (d.foe) {
+        live.marca(d.id, d.foe);
+        return;
+      }
       this.crowd.drop(d.id, null);
       if (d.room && live.send(d.id, d.room)) {
         const r = this.layout?.rooms.find((x) => x.room.id === d.room);
@@ -6732,9 +6763,34 @@ export class RoomScene {
     ctx.fillRect(x + rw - 2, y, 2, rh);
   }
 
+  /**
+   * La capa lisa del asalto (4d-4, como la de la pelea): la flecha y los aros a la resolución de
+   * la pantalla, encima del lienzo. Se crea la primera vez que hace falta, junto al lienzo.
+   */
+  private pintaCapa(): void {
+    const raid = this.raid;
+    const nada = !raid || (!raid.capa.flechas.length && !raid.capa.aros.length);
+    if (nada && !this.capa) return;
+    if (!this.capa) {
+      const c = document.createElement('canvas');
+      c.className = 'scene-capa';
+      c.setAttribute('aria-hidden', 'true');
+      this.canvas.parentElement?.appendChild(c);
+      this.capa = c;
+    }
+    pintaCapa(
+      this.canvas,
+      this.capa,
+      this.camera.vw,
+      nada ? [] : raid!.capa.flechas,
+      nada ? [] : raid!.capa.aros,
+    );
+  }
+
   private cancelDrag(): void {
     if (!this.drag) return;
     this.drag.ok = false;
+    this.drag.foe = null;
     this.endDrag();
   }
 

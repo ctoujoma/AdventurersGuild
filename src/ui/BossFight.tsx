@@ -6,7 +6,7 @@ import { haptic } from '../platform/haptics';
 import { RITMO, STEP, type CombatEvent, type Order } from '../core/combat';
 import { engineFor, type CombatRun } from '../core/motor';
 import { isBeta } from '../core/motor/beta';
-import { alive, type FightEvent } from '../core/fight';
+import { alive } from '../core/fight';
 import { phaseMarks } from '../data/enemigos';
 import type { BossFight as Fight, GameState } from '../core/model';
 import { BOSSES, type BossKind } from '../data/bosses';
@@ -14,8 +14,10 @@ import { placeName } from '../data/places';
 import {
   choiceRings,
   colorHeroe,
-  drawAroLiso,
-  drawFlecha,
+  pintaCapa,
+  ultimoGolpe,
+  type AroCapa,
+  type FlechaCapa,
   drawTele,
   planIntents,
   type Body,
@@ -78,43 +80,6 @@ const ENTRADA = 2.6;
  * entra a un tercio del gesto, `gente.ts`).
  */
 const LAG = 0.4;
-/**
- * Las flechas (4d) en su capa: lisas, a la resolución de la pantalla. La capa calca la caja del
- * lienzo (su sitio, su tamaño y su zoom), así que un px de escena son `ancho de la capa / ancho del
- * lienzo` px suyos. Sin flechas, se vacía una vez y no se toca más.
- */
-function pintaFlechas(
-  c: HTMLCanvasElement,
-  capa: HTMLCanvasElement,
-  flechas: readonly [number, number, number, number, string, boolean][],
-  aros: readonly [number, number, number, string, boolean][],
-): void {
-  const hay = flechas.length + aros.length > 0;
-  if (!hay && !capa.dataset.sucia) return;
-  const st = capa.style;
-  const caja = (v: string) => `${v}px`;
-  st.left = caja(String(c.offsetLeft));
-  st.top = caja(String(c.offsetTop));
-  st.width = caja(String(c.offsetWidth));
-  st.height = caja(String(c.offsetHeight));
-  st.transform = c.style.transform;
-  const dpr = window.devicePixelRatio || 1;
-  const w = Math.max(1, Math.round(c.offsetWidth * dpr));
-  const h = Math.max(1, Math.round(c.offsetHeight * dpr));
-  if (capa.width !== w || capa.height !== h) {
-    capa.width = w;
-    capa.height = h;
-  }
-  const g = capa.getContext('2d');
-  if (!g) return;
-  g.clearRect(0, 0, w, h);
-  const k = w / (c.width || 1);
-  for (const a of aros) drawAroLiso(g, k, ...a);
-  for (const f of flechas) drawFlecha(g, k, ...f);
-  if (hay) capa.dataset.sucia = '1';
-  else delete capa.dataset.sucia;
-}
-
 /** Píxeles de suelo por segundo al andar (`WALK_SPEED` del visor). */
 const PASO = 16;
 /**
@@ -243,15 +208,6 @@ const ARRASTRA_PX = 8;
 const ENGANCHA = 14;
 /** Lo que dura la palabra «tapado» la primera vez (s de escena). */
 const TAPADO_S = 2.5;
-
-/** A quién pegó por última vez un héroe (el de delante, si su blanco está tapado). */
-function ultimoGolpe(events: readonly FightEvent[], id: string): string | undefined {
-  for (let i = events.length - 1, n = 0; i >= 0 && n < 400; i--, n++) {
-    const e = events[i]!;
-    if ((e.kind === 'hit' || e.kind === 'miss') && e.from === id) return e.to;
-  }
-  return undefined;
-}
 
 export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -549,9 +505,9 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
     let tapadoHasta = -1;
     let palabra: { x: number; y: number; color: string } | null = null;
     /** Las flechas (4d): se pintan encima de todo, como en la maqueta (los aros, en el suelo). */
-    let flechas: [number, number, number, number, string, boolean][] = [];
+    let flechas: FlechaCapa[] = [];
     /** Los aros de elegir, lisos en la misma capa (x, pies, radio, color, a trazos). */
-    let aros: [number, number, number, string, boolean][] = [];
+    let aros: AroCapa[] = [];
     let fi: FoeIntent[] = [];
     const suelo = (b: PixelBuffer, at: number) => {
       plan = null;
@@ -701,7 +657,7 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
           suelo: (b) => suelo(b, at),
         };
         v.draw(ctx, m, wall, { travel: Math.min(0, at) * PASO });
-        if (capa.current) pintaFlechas(c, capa.current, flechas, aros);
+        if (capa.current) pintaCapa(c, capa.current, c.width, flechas, aros);
         if (palabra) drawWord(ctx, t('peleas.blanco.tapado'), palabra.x, palabra.y, palabra.color);
       }
       // Las barras, unas diez veces por segundo.

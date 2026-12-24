@@ -12,7 +12,7 @@
  */
 import { INK, TELE_RED } from '../art/intenciones';
 import { RESPUESTAS } from '../core/clases';
-import type { HeroChoices } from '../core/fight';
+import type { FightEvent, HeroChoices } from '../core/fight';
 import { MOVES, type Intent } from '../core/movimientos';
 import { FAMILY_HEX } from '../art/intenciones';
 import { P } from '../art/palette';
@@ -461,4 +461,56 @@ export function drawFlecha(
     ctx.stroke();
   }
   ctx.restore();
+}
+
+/** Una flecha de la capa lisa: de (x, y) a (x, y), su color y si es la fina. */
+export type FlechaCapa = [number, number, number, number, string, boolean];
+/** Un aro de la capa lisa: x, pies, radio, color y si va a trazos. */
+export type AroCapa = [number, number, number, string, boolean];
+
+/**
+ * La capa lisa (4d; la pelea y el asalto): flechas y aros a la resolución de la pantalla, encima
+ * del lienzo al píxel. La capa calca la caja del lienzo (su sitio, su tamaño y su desplazamiento o
+ * zoom), así que un px de escena son `ancho de la capa / ancho` px suyos (`ancho`: el de la escena
+ * en sus px). Sin nada, se vacía una vez y no se toca más.
+ */
+export function pintaCapa(
+  base: HTMLCanvasElement,
+  capa: HTMLCanvasElement,
+  ancho: number,
+  flechas: readonly FlechaCapa[],
+  aros: readonly AroCapa[],
+): void {
+  const hay = flechas.length + aros.length > 0;
+  if (!hay && !capa.dataset.sucia) return;
+  const st = capa.style;
+  st.left = `${base.offsetLeft}px`;
+  st.top = `${base.offsetTop}px`;
+  st.width = `${base.offsetWidth}px`;
+  st.height = `${base.offsetHeight}px`;
+  st.transform = base.style.transform;
+  const dpr = window.devicePixelRatio || 1;
+  const w = Math.max(1, Math.round(base.offsetWidth * dpr));
+  const h = Math.max(1, Math.round(base.offsetHeight * dpr));
+  if (capa.width !== w || capa.height !== h) {
+    capa.width = w;
+    capa.height = h;
+  }
+  const g = capa.getContext('2d');
+  if (!g) return;
+  g.clearRect(0, 0, w, h);
+  const k = w / (ancho || 1);
+  for (const a of aros) drawAroLiso(g, k, ...a);
+  for (const f of flechas) drawFlecha(g, k, ...f);
+  if (hay) capa.dataset.sucia = '1';
+  else delete capa.dataset.sucia;
+}
+
+/** A quién pegó por última vez un héroe (el de delante, si su blanco está tapado). */
+export function ultimoGolpe(events: readonly FightEvent[], id: string): string | undefined {
+  for (let i = events.length - 1, n = 0; i >= 0 && n < 400; i--, n++) {
+    const e = events[i]!;
+    if ((e.kind === 'hit' || e.kind === 'miss') && e.from === id) return e.to;
+  }
+  return undefined;
 }
