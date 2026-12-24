@@ -68,3 +68,6 @@ tutorial). Al cerrarlo (×, fuera o «¡Entendido!») queda en `GameState.seenNe
   estilo de madera (y la repisa de la espera) y el lema de cada rama. Imágenes propias
   `src/assets/novedades/roble-ui-*.jpg`, de `tools/shots/roble-novedades.mjs`, que también saca las de
   `habilidades` y `roble-investigar` (puestas al día con el aspecto nuevo).
+- `toques` (24 dic): el letrero de pie con el nombre y los faroles en fila, lo que cuelga se balancea y
+  lo que se golpea tiembla al tocarlo. Imágenes propias `src/assets/novedades/toques-*.jpg` (sin
+  `when`).

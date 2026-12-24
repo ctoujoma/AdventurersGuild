@@ -29,6 +29,9 @@ import robleOrbes from '../assets/novedades/roble-orbes.jpg';
 import robleUiArbol from '../assets/novedades/roble-ui-arbol.jpg';
 import robleUiCodice from '../assets/novedades/roble-ui-codice.jpg';
 import robleUiLema from '../assets/novedades/roble-ui-lema.jpg';
+import toquesCalle from '../assets/novedades/toques-calle.jpg';
+import toquesCuelga from '../assets/novedades/toques-cuelga.jpg';
+import toquesGolpe from '../assets/novedades/toques-golpe.jpg';
 
 export interface NewsSlide {
   card: GuideCard;
@@ -111,5 +114,8 @@ export const NEWS_DECKS: Record<string, NewsDeck> = {
   },
   'roble-ui': {
     slides: [own(robleUiArbol, 'arbol'), own(robleUiCodice, 'codice'), own(robleUiLema, 'lema')],
+  },
+  toques: {
+    slides: [own(toquesCalle, 'calle'), own(toquesCuelga, 'cuelga'), own(toquesGolpe, 'golpe')],
   },
 };

@@ -131,3 +131,14 @@ roble-ui:
   lema:
     titulo: "Qué hace cada rama"
     texto: "Junto al nombre de cada rama se lee ahora a qué se dedica, en El Roble y en «Habilidades» de la ficha."
+toques:
+  nombre: "Cosas que se mueven al tocarlas"
+  calle:
+    titulo: "Tu nombre, a la entrada"
+    texto: "El adorno «Letrero» es ahora un cartel de pie con el nombre de tu taberna, y los faroles van en fila por el camino. Se ponen en «Adornos»."
+  cuelga:
+    titulo: "Toca lo que cuelga"
+    texto: "Lámparas, faroles, embutidos, letreros… se balancean al tocarlos, y las lámparas, con su luz. Prueba también la campana del recibidor."
+  golpe:
+    titulo: "Y dale a los muñecos"
+    texto: "Los muñecos de entrenamiento, el saco y el maniquí se llevan el golpe y tiemblan un momento."

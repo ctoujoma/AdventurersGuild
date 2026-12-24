@@ -131,3 +131,14 @@ roble-ui:
   lema:
     titulo: "What each branch does"
     texto: "Next to each branch's name you can now read what it's about, in the Old Oak and in “Skills” on the hero sheet."
+toques:
+  nombre: "Things that move when you tap them"
+  calle:
+    titulo: "Your name at the entrance"
+    texto: "The “Sign” decoration is now a standing sign with your tavern's name, and the lanterns line the road. You'll find them in “Decorations”."
+  cuelga:
+    titulo: "Tap whatever hangs"
+    texto: "Lamps, lanterns, sausages, signs… swing when you tap them, and lamps take their light along. Try the bell in the entrance hall too."
+  golpe:
+    titulo: "And hit the dummies"
+    texto: "Training dummies, the punching bag and the tailor's mannequin take the hit and wobble for a moment."
