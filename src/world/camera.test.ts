@@ -70,6 +70,23 @@ describe('Camera', () => {
     expect(c.x + c.vw / 2).toBeCloseTo(250, 0);
     expect(c.y + c.vh / 2).toBeCloseTo(200, 0);
   });
+
+  it('al cambiar de alto un panel, la vista corre lo mismo en la pantalla aunque haya cambiado el zoom', () => {
+    const c = new Camera();
+    c.world = { x0: -5000, x1: 5000, y0: -5000, y1: 5000 };
+    c.setView(400, 800, 0.5);
+    c.centerOn(100, 100, false);
+    // Con la vista alejada sube la hoja de las salas (300 px)…
+    c.liftTo(0, 150);
+    for (let i = 0; i < 300; i++) c.update(1 / 60);
+    expect(c.goal.y).toBeCloseTo(100 + 150 / 0.5, 0);
+    // …se acerca y la hoja se queda en 100 px: solo se corren los 100 px de la diferencia.
+    c.zoomAround(2, 200, 400);
+    const y = c.goal.y;
+    c.liftTo(0, 50);
+    expect(c.goal.y - y).toBeCloseTo(-100 / 2, 6);
+    expect(c.lift).toBe(50 / 2);
+  });
 });
 
 describe('zoom nítido', () => {
