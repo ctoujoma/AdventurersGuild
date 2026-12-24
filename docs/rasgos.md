@@ -164,13 +164,22 @@ Uno por familia de arma (espada, hacha, maza, lanza, arco, puñal, bastón, vari
 (maza/martillo), «Cazador» (arco), «Navajero» (puñal)… +10 % de golpe o −10 % de recarga del especial
 «va con» esa arma. Pendiente de lo que decida la sesión de Armas.
 
-## Preguntas de la ronda 1
+## Ronda 1, respuestas (24 dic)
 
-1. Cuánto pesan en la pelea (sutil, notable o que cambien la conducta).
-2. Qué pueden tocar (solo cifras; cifras y reflejo/colores; también formación, Auto y especiales).
-3. Si se ven en la pelea (palabra y destello al saltar).
-4. Cuántos lleva un héroe (dos, como hoy; o tres).
-5. Rasgos que se ganan con la historia (gestas además de secuelas).
-6. El cobarde y la formación por el arma.
-7. Los 14 de hoy, uno a uno (vale, cambiar, quitar).
-8. El tono del catálogo nuevo (muestra de ocho).
+1. **Peso:** notable (su cifra y un detalle de conducta). 2. **Tocan:** todo, con mesura (como mucho una
+   cosa de conducta por rasgo). 3. **Se ven:** palabra y destello al saltar los que pasan en un momento.
+4. **Cuántos:** dos al nacer; con los ganados, hasta cuatro. 5. **Se ganan:** también gestas.
+6. **Cobarde:** la línea de su arma y huye a tiempo (al 30 %, 4 s a la segunda línea); sale su palabra y
+   una animación o efecto de miedo mientras dura.
+7. **Los 14:** vale a todas las propuestas de arriba, que se **suman** a lo de hoy. Gafe, la A («¡Gafe!»
+   sale sobre el que lleva el rasgo, solo si el fallo es culpa suya). Vuelto del velo, la B (se levanta
+   una vez a los 3 s con un 15 % de vida). Codicioso: vale, pero solo se huye con botín en los asaltos
+   (`core/assault.ts`); se rehace en la ronda 2.
+8. **Nuevos aprobados:** Paciente, Protector, Rencoroso, Testarudo, Corpulento, Matagigantes e Hijo de
+   herrero (este, según la sesión de Armas). Templado, fuera. **Mezcla:** 25 % buenos, 25 % malos, 50 % mixtos.
+
+## Ronda 2 (en revisión)
+
+`tools/rasgos-2.html`: el codicioso, cómo se ve el miedo, qué pasa con cuatro ya, el reflejo sin Auto, y el
+catálogo. **Sustituye al borrador de arriba:** 36 de nacimiento (9 buenos, 9 malos, 18 mixtos, con los 9 de
+hoy) y 8 ganados más. La mezcla se aplica a los de nacimiento (interpretación, dicha en la página).

@@ -638,11 +638,18 @@ crítico seguro) van con R3b; especiales que empiezan la pelea ya cargados (idea
 
 ## Rasgos (en curso, 24 dic)
 
-Sesión propia (agente de los rasgos en combate). Auditoría, propuesta y catálogo borrador en
-[`rasgos.md`](rasgos.md). Ronda 1 en revisión: https://claude.ai/artifact/AmFFNPb74SLLN6kbGerMvd
-(fuente `tools/rasgos-1.html`): cuánto pesan, qué tocan, si se ven, cuántos por héroe, rasgos que se
-ganan, el cobarde y la formación por el arma, los 14 de hoy uno a uno y una muestra de nuevos.
-Nada decidido aún. Programarlo (fase 2), solo tras fusionar el PR de las armas.
+Sesión propia (agente de los rasgos en combate). Auditoría, propuestas, cifras y respuestas en
+[`rasgos.md`](rasgos.md). Programarlo (fase 2), solo tras fusionar el PR de las armas.
+
+- **Ronda 1, decidida** (https://claude.ai/artifact/AmFFNPb74SLLN6kbGerMvd, `tools/rasgos-1.html`): peso
+  notable, su cifra y como mucho un detalle de conducta (colores, estados, especial, Auto, formación); los
+  que saltan en un momento se ven (palabra y destello); dos al nacer y hasta cuatro con los ganados;
+  se ganan también con gestas. **El cobarde va a la línea de su arma** y, al 30 % de vida, se retira 4 s a la
+  segunda con un efecto de miedo. Los 14 de hoy, aprobados (se suma a lo que ya hacen); siete nuevos
+  aprobados y Templado fuera. Mezcla: 25 % buenos, 25 % malos y 50 % mixtos.
+- **Ronda 2, en revisión** (https://claude.ai/artifact/95HnYij6ixCspRG4MyaGu3, `tools/rasgos-2.html`): el
+  codicioso (el botín solo existe en los asaltos), cómo se ve el miedo, qué pasa al pasar de cuatro, el
+  reflejo cuando no hay Auto y el catálogo (21 de nacimiento y 8 ganados).
 
 Para luego u otros agentes:
 
