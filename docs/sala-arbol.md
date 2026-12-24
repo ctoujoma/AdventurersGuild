@@ -209,3 +209,16 @@ propuesta, `RobleEntrada` = `{ cls, rama?, nodo?, vuelve?: { heroId, ranura? } }
 **Decidido por el usuario (24 dic):** tocar El Roble arreglado abre la ventana directamente, sin pasar
 por su tarjeta. Y el árbol se abre siempre abajo del todo, en el nivel más bajo («de momento»);
 si se llega con una habilidad elegida, esa queda a la vista.
+
+## Pasada de calidad (en curso, 24 dic; rama `claude/roble-ui-premium`)
+
+Encargo del usuario: la ventana «se ve muy plana» y el árbol «cutre y muy recto»; además, el lema de
+cada rama tiene que salir también en el árbol (la ventana y «Habilidades»).
+
+**Fase 1, la página para decidir (hecha, esperando respuestas):** https://claude.ai/artifact/BGv4TbP9JVZiorxdPbtLQN. Maqueta tocable en tres
+acabados (A, el roble vivo, la propuesta; B, el códice de fray Ovidio; C, la talla), en escritorio,
+móvil y tumbado, junto a la ventana de ahora, y once puntos. Fuente: `tools/roble-premium/`; se monta
+con `node tools/roble-premium/monta.mjs <salida.html>`. La madera y las hojas las pintan `woodArt` y
+`leafMass` de la escena (`src/world/rooms/roble/arbol.ts`), así que en el juego se puede hacer igual.
+
+**Fase 2, montar lo elegido:** pendiente de las respuestas. Sin tocar `src/core`.
