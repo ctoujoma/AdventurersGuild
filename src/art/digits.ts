@@ -59,17 +59,19 @@ const LETTERS: Record<string, string> = {
   Z: '111001010100111',
   '!': '11101',
   '¡': '10111',
+  "'": '11000',
+  '.': '00001',
+  ',': '00011',
+  '-': '000000111000000',
+  '&': '010101010101011',
 };
 /** Sin tildes (las letras de 3×5 no las llevan). */
 const plain = (s: string) =>
   s
     .toUpperCase()
-    .replace(/[ÁÀÄ]/g, 'A')
-    .replace(/[ÉÈË]/g, 'E')
-    .replace(/[ÍÌÏ]/g, 'I')
-    .replace(/[ÓÒÖ]/g, 'O')
-    .replace(/[ÚÙÜ]/g, 'U')
-    .replace(/Ñ/g, 'N');
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/’/g, "'");
 const glyphW = (ch: string) => (ch === ' ' ? 2 : (LETTERS[ch]?.length ?? 15) / 5);
 
 /** Lo que ocupa a lo ancho una palabra de `tinyText` (px). */

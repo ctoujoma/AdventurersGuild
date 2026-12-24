@@ -36,6 +36,8 @@ export const AVISOS: readonly Aviso[] = [
   { id: 'roble', when: () => isBeta() },
   // Su ventana y su árbol, rehechos (solo con Beta).
   { id: 'roble-ui', when: () => isBeta() },
+  // El letrero con el nombre y lo que se mueve al tocarlo.
+  { id: 'toques' },
   // Los tres guardianes de cada rumbo: solo a quien ya ha ido de expedición.
   { id: 'guardianes', when: expeditionsKnown },
 ];

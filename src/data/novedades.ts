@@ -29,6 +29,9 @@ import robleOrbes from '../assets/novedades/roble-orbes.jpg';
 import robleUiArbol from '../assets/novedades/roble-ui-arbol.jpg';
 import robleUiCodice from '../assets/novedades/roble-ui-codice.jpg';
 import robleUiLema from '../assets/novedades/roble-ui-lema.jpg';
+import toquesCalle from '../assets/novedades/toques-calle.jpg';
+import toquesCuelga from '../assets/novedades/toques-cuelga.jpg';
+import toquesGolpe from '../assets/novedades/toques-golpe.jpg';
 import guardTres from '../assets/novedades/guardianes-tres.jpg';
 import guardConocidos from '../assets/novedades/guardianes-conocidos.jpg';
 import guardTercero from '../assets/novedades/guardianes-tercero.jpg';
@@ -116,6 +119,9 @@ export const NEWS_DECKS: Record<string, NewsDeck> = {
   },
   'roble-ui': {
     slides: [own(robleUiArbol, 'arbol'), own(robleUiCodice, 'codice'), own(robleUiLema, 'lema')],
+  },
+  toques: {
+    slides: [own(toquesCalle, 'calle'), own(toquesCuelga, 'cuelga'), own(toquesGolpe, 'golpe')],
   },
   guardianes: {
     slides: [

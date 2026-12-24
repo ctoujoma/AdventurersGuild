@@ -15,7 +15,7 @@ import { gallerySeats } from '../../core/salon';
 import { stoneWall } from '../paint';
 import * as Prop from '../props';
 import { CELL_W, DEPTH, PITCH, ROOM_H } from './layout';
-import { markWall, sconce as wallSconce, windowX } from './salas/kit';
+import { hangOnWall, markWall, sconce as wallSconce, windowX } from './salas/kit';
 import { salonTint } from './salas/acabados';
 import { BACK, scaleAt } from './view3d';
 
@@ -122,9 +122,29 @@ export function backBar(level: number, seed: string): PixelBuffer {
   });
 }
 
+const TAPESTRY_W = 12;
+const TAPESTRY_H = 26;
+
+/**
+ * Dónde cuelgan los tapices (su borde izquierdo): dos como mucho, cada uno en el centro de un
+ * hueco libre de la pared, antes de la chimenea (`end`) y sin pisar nada de `blocks`.
+ */
+export function tapestrySpots(end: number, blocks: { x: number; w: number }[]): number[] {
+  const gaps: [number, number][] = [];
+  let x0 = 2;
+  for (const b of [...blocks, { x: end, w: 0 }].sort((a, c) => a.x - c.x)) {
+    const x1 = Math.min(b.x, end);
+    if (x1 - x0 >= TAPESTRY_W + 2) gaps.push([x0, x1]);
+    x0 = Math.max(x0, b.x + b.w);
+  }
+  const mid = ([a, b]: [number, number]) => Math.round((a + b - TAPESTRY_W) / 2);
+  if (gaps.length > 1) return [mid(gaps[0]!), mid(gaps.at(-1)!)];
+  return gaps.map(mid);
+}
+
 /** Tapiz con los colores del escudo y un fleco dorado. */
 function tapestry(field: string, dark: string): PixelBuffer {
-  return Prop.piece(12, 26, (b) => {
+  return Prop.piece(TAPESTRY_W, TAPESTRY_H, (b) => {
     b.hline(0, 0, 12, W[3]!);
     b.rect(1, 1, 10, 21, field);
     b.vline(1, 1, 21, dark);
@@ -254,7 +274,7 @@ function braces(b: PixelBuffer, x0: number, x1: number, top: number, bottom: num
  * Lo propio del salón en la pared del fondo (`b` ya lleva el yeso, el zócalo y las ventanas):
  * la alacena detrás de la barra, el tablón, tornapuntas, trofeos, tapices, apliques y ristras.
  * `windows` son las x (en el fondo) de las ventanas de cada planta, de arriba abajo; `cell` lo
- * que mide un hueco en el fondo. Devuelve lo que va encima de la cenefa pintada (pendones y trofeos).
+ * que mide un hueco en el fondo. Devuelve lo que va encima de la cenefa pintada (los trofeos).
  */
 export function salonWall(
   b: PixelBuffer,
@@ -328,7 +348,8 @@ export function salonWall(
         ? hallTapestry(look.crest, long)
         : banner(look.crest.field, look.crest.dark, long, lvl >= 4 ? 'oro' : 'gremio');
   const hang = () => {
-    if (hanging) for (const x of flags) b.blit(hanging, x - Math.floor(hanging.w / 2), 4);
+    if (hanging)
+      for (const x of flags) hangOnWall({ img: hanging, x: x - Math.floor(hanging.w / 2), y: 4 });
   };
   hang();
   // Altura de la fila de trofeos (en el de dos alturas, a media pared de arriba).
@@ -339,14 +360,30 @@ export function salonWall(
     flags.every((f) => x + w < f - half - 1 || x > f + half + 1) &&
     // En el de una planta, la fila de arriba no pisa el tablón.
     (tall || !boardOn || x + w < bx || x > bx + board.w) &&
-    // Ni lo de encima de la alacena.
+    // Ni los tapices, ni lo de encima de la alacena.
+    hung.every((t) => x + w < t || x > t + TAPESTRY_W) &&
     spots.every((s) => x + w < s.x || x > s.x + s.w || ty + 14 < s.y || ty > s.y + s.h);
-  // Tapices con el escudo.
+  // Tapices con el escudo, donde se vean enteros.
+  let hung: number[] = [];
   if (look.decor.includes('tapices')) {
-    const spots = [];
-    for (let x = 36; x < b.w - 20 && spots.length < 2; x += 36)
-      if (free(x - 6, 12) && Math.abs(x - bx - 19) > 26) spots.push(x);
-    for (const x of spots) b.blit(tapestry(look.crest.field, look.crest.dark), x - 5, 4);
+    const y = 4;
+    const over = (r: { y: number; h: number }) => r.y < y + TAPESTRY_H && r.y + r.h > y;
+    const hard = [
+      ...windows[0]!.map((wx) => ({ x: wx - 11, w: 22 })),
+      ...flags.map((f) => ({ x: f - half, w: half * 2 })),
+      ...(boardOn && floor - 30 - board.h < y + TAPESTRY_H ? [{ x: bx, w: board.w }] : []),
+    ];
+    const soft = [
+      ...spots.filter(over),
+      ...(low + 22 < y + TAPESTRY_H
+        ? salonSconces(room, b.w).map((x) => ({ x: x - 4, w: 8 }))
+        : []),
+    ];
+    // Sin pisar tampoco lo de encima de la alacena ni los apliques, si queda sitio.
+    const clean = tapestrySpots(flueLeft, [...hard, ...soft]);
+    hung = clean.length ? clean : tapestrySpots(flueLeft, hard);
+    const img = tapestry(look.crest.field, look.crest.dark);
+    for (const x of hung) hangOnWall({ img, x, y });
   }
   // Trofeos de las misiones, en fila arriba (en el de dos alturas, a media pared de arriba).
   const shelf: number[] = [];
@@ -359,11 +396,8 @@ export function salonWall(
   }
   const hangTrophies = () => shelf.forEach((x, i) => b.blit(trophyIcon(look.trophies[i]!), x, ty));
   hangTrophies();
-  // Pendones y trofeos cuelgan por delante de la cenefa (que se pinta después).
-  return () => {
-    hang();
-    hangTrophies();
-  };
+  // Los trofeos cuelgan por delante de la cenefa (que se pinta después).
+  return hangTrophies;
 }
 
 // ---------- Muebles de delante ----------
@@ -657,6 +691,15 @@ export function stage(): PixelBuffer {
     b.blit(Prop.lute(), 18, 0);
   });
 }
+
+/** Dónde está el laúd en la tarima y, desde el nivel 3, colgado en la chimenea (con su `rise`). */
+export const STAGE_LUTE: [number, number, number, number] = [18, 0, 30, 26];
+export const hearthLute = (rise: number): [number, number, number, number] => [
+  42,
+  1 + rise,
+  54,
+  27 + rise,
+];
 
 /**
  * La chimenea del salón: la de siempre con el tiro más alto y, encima de la repisa, el escudo del

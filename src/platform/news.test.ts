@@ -15,6 +15,17 @@ describe('novedades', () => {
     ]);
   });
 
+  it('también los PR fusionados con squash', () => {
+    const log =
+      rec('2026-12-24', 'Letrero con el nombre (#415)', '* Un commit\n\n* Otro') +
+      rec('2026-12-24', 'Arregla lo del #12 en la barra', '') +
+      rec('2026-12-24', 'Merge pull request #413 from x/y', 'Los jefes');
+    expect(parseNews(log)).toEqual([
+      { pr: 415, date: '2026-12-24', title: 'Letrero con el nombre' },
+      { pr: 413, date: '2026-12-24', title: 'Los jefes' },
+    ]);
+  });
+
   it('enseña solo lo no visto', () => {
     const news = [174, 173, 172].map((pr) => ({ pr, date: '', title: '' }));
     expect(unseenNews(news, 172).map((n) => n.pr)).toEqual([174, 173]);

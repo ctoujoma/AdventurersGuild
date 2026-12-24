@@ -71,11 +71,20 @@ const SURFACE_VERT = /* glsl */ `
   uniform vec2 uUvScale;
   // El viento (árboles): cuánto se corre lo de arriba, en píxeles del mundo (lo de abajo, nada).
   uniform float uSway;
+  // Lo que se balancea: cuánto se corre de lado por cada píxel que se aleja de su gancho (x) y a
+  // qué altura del mundo está el gancho (y). Y lo que gira sobre su gancho hacia el fondo (z, en
+  // radianes): lo plano que cuelga, como una tabla. Ver balanceo.ts.
+  uniform vec3 uTilt;
   varying vec2 vUv;
   void main() {
     vUv = uUvOffset + uv * uUvScale;
     vec3 p = position;
-    p.x += uSway * uv.y;
+    p.x += uSway * uv.y + uTilt.x * (p.y - uTilt.y);
+    if (uTilt.z != 0.0) {
+      float d = p.y - uTilt.y;
+      p.y = uTilt.y + d * cos(uTilt.z);
+      p.z += d * sin(uTilt.z);
+    }
     gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
   }
 `;
@@ -844,6 +853,7 @@ export class Look {
           uHasRelief: { value: relief ? 1 : 0 },
           uUvOffset: { value: new Vector2(0, 0) },
           uSway: { value: 0 },
+          uTilt: { value: new Vector3(0, 0, 0) },
           uUvScale: { value: new Vector2((o.repeat ?? 1) / (o.frames ?? 1), 1) },
         },
         vertexShader: SURFACE_VERT,
@@ -862,6 +872,7 @@ export class Look {
           map: { value: map },
           uUvOffset: { value: new Vector2(0, 0) },
           uSway: { value: 0 },
+          uTilt: { value: new Vector3(0, 0, 0) },
           uUvScale: { value: new Vector2(1 / frames, 1) },
           uFade: { value: 1 },
         },
@@ -884,6 +895,7 @@ export class Look {
           uSize: { value: size },
           uUvOffset: { value: new Vector2(0, 0) },
           uSway: { value: 0 },
+          uTilt: { value: new Vector3(0, 0, 0) },
           uUvScale: { value: new Vector2(1, 1) },
         },
         vertexShader: SURFACE_VERT,
@@ -935,6 +947,7 @@ export class Look {
         uPulse: { value: 0 },
         uUvOffset: { value: new Vector2(0, 0) },
         uSway: { value: 0 },
+        uTilt: { value: new Vector3(0, 0, 0) },
         uUvScale: { value: new Vector2(1, 1) },
       },
       vertexShader: SURFACE_VERT,
