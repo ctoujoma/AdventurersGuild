@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DAY_SECONDS, ROBLE_COST, RANKS } from './balance';
 import { problem } from './rooms';
-import { endDay, newGame, reduce } from './game';
+import { endDay, newGame, reduce, tryWorks } from './game';
 import type { GameState } from './model';
 import { setBeta } from './motor/beta';
 import {
@@ -178,5 +178,16 @@ describe('El Roble', () => {
     expect(txt).toContain('Embestida (guerrero)');
     expect(txt).not.toMatch(/\{|roble\.|peleas\./);
     expect(robleScene(s).nuevo).toEqual({ cls: 'guerrero', i: 0 });
+  });
+
+  it('con El Roble puesto, cada sala nueva sale con su id', () => {
+    const s = partida();
+    s.building.cols = 6;
+    const d = tryWorks(s, [
+      { type: 'build', room: 'veteranos', col: 4, floor: 0 },
+      { type: 'build', room: 'despensa', col: 5, floor: 0 },
+    ]);
+    if ('error' in d) throw new Error(d.error);
+    expect(d.building.rooms.slice(-2).map((r) => r.id)).toEqual(['r1', 'r2']);
   });
 });

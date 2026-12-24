@@ -545,12 +545,29 @@ export function freeSpot(b: Building, type: RoomType): { col: number; floor: num
   return null;
 }
 
-function newRoom(b: Building, type: RoomType, col: number, floor: number): Room {
+/** Un id de sala sin usar: `r` y el número siguiente (`roble` y otros con nombre no cuentan). */
+function freeRoomId(b: Building): string {
   const n = [...b.rooms, ...(b.stash ?? [])].reduce(
-    (m, r) => (r.id[0] === 'r' ? Math.max(m, Number(r.id.slice(1))) : m),
+    (m, r) => Math.max(m, Number(/^r(\d+)$/.exec(r.id)?.[1] ?? 0)),
     0,
   );
-  return { id: `r${n + 1}`, type, col, floor, w: 1, h: 1, level: 1, spent: 0 };
+  return `r${n + 1}`;
+}
+
+function newRoom(b: Building, type: RoomType, col: number, floor: number): Room {
+  return { id: freeRoomId(b), type, col, floor, w: 1, h: 1, level: 1, spent: 0 };
+}
+
+/**
+ * Partidas con salas de id repetido (con El Roble puesto, todas las nuevas salían `rNaN` y al
+ * tocar una se elegía otra): la primera se queda con el suyo y las demás estrenan uno.
+ */
+export function fixRoomIds(b: Building): void {
+  const seen = new Set<string>();
+  for (const r of [...b.rooms, ...(b.stash ?? [])]) {
+    if (seen.has(r.id)) r.id = freeRoomId(b);
+    seen.add(r.id);
+  }
 }
 
 /**
