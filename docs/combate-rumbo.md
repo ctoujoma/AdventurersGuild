@@ -647,9 +647,13 @@ Sesión propia (agente de los rasgos en combate). Auditoría, propuestas, cifras
   se ganan también con gestas. **El cobarde va a la línea de su arma** y, al 30 % de vida, se retira 4 s a la
   segunda con un efecto de miedo. Los 14 de hoy, aprobados (se suma a lo que ya hacen); siete nuevos
   aprobados y Templado fuera. Mezcla: 25 % buenos, 25 % malos y 50 % mixtos.
-- **Ronda 2, en revisión** (https://claude.ai/artifact/95HnYij6ixCspRG4MyaGu3, `tools/rasgos-2.html`): el
-  codicioso (el botín solo existe en los asaltos), cómo se ve el miedo, qué pasa al pasar de cuatro, el
-  reflejo cuando no hay Auto y el catálogo (21 de nacimiento y 8 ganados).
+- **Ronda 2, decidida** (https://claude.ai/artifact/95HnYij6ixCspRG4MyaGu3, `tools/rasgos-2.html`): el
+  codicioso guarda la cámara en los asaltos y saca 10 monedas por enemigo que tumba en las demás peleas; el
+  cobarde tiembla, suda y palidece; con cuatro rasgos, una gesta deja elegir cuál sustituye; **sin Auto (y en
+  el multijugador), el reflejo de un rasgo cambia la recarga de su reacción**; catálogo aprobado, con cambios,
+  en `rasgos.md`.
+- **Ronda 3, en revisión** (https://claude.ai/artifact/Q84hkJnm5U1TpTXMCD6hCJ, `tools/rasgos-3.html`): dos
+  nombres, un rasgo malo que falta y cómo se ganan cuatro gestas.
 
 Para luego u otros agentes:
 

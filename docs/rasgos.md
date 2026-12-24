@@ -178,8 +178,61 @@ Uno por familia de arma (espada, hacha, maza, lanza, arco, puñal, bastón, vari
 8. **Nuevos aprobados:** Paciente, Protector, Rencoroso, Testarudo, Corpulento, Matagigantes e Hijo de
    herrero (este, según la sesión de Armas). Templado, fuera. **Mezcla:** 25 % buenos, 25 % malos, 50 % mixtos.
 
-## Ronda 2 (en revisión)
+## Ronda 2, respuestas (24 dic)
 
-`tools/rasgos-2.html`: el codicioso, cómo se ve el miedo, qué pasa con cuatro ya, el reflejo sin Auto, y el
-catálogo. **Sustituye al borrador de arriba:** 36 de nacimiento (9 buenos, 9 malos, 18 mixtos, con los 9 de
-hoy) y 8 ganados más. La mezcla se aplica a los de nacimiento (interpretación, dicha en la página).
+`tools/rasgos-2.html`. Este catálogo **sustituye al borrador de arriba**. La mezcla cuenta los de nacimiento.
+
+- **Codicioso:** en los asaltos, +20 % de golpe en la cámara y contra quien lleva oro, y en Auto va a por ese
+  primero; en las demás peleas, **10 monedas** por enemigo que tumba él (cifra del usuario; medirlo: la
+  auditoría del oro no juega las peleas).
+- **Cobarde:** mientras huye tiembla, suda y palidece.
+- **Con cuatro ya:** una gesta deja elegir qué ganado sustituye, o rechazarla; una secuela quita al ganado más
+  antiguo. Los de nacimiento no se tocan.
+- **Reflejo sin Auto:** cambia la recarga de su reacción (+15 % de reflejo, un 15 % antes; −10 %, un 10 % más
+  tarde). Vale también para el multijugador, que no tiene Auto. Los de un color o de «grupo» solo cuentan si la
+  reacción que lleva es de ese color o de «grupo».
+- **Hijo de herrero** (maza): solo nace en guerreros y clérigos, los que llevan maza (sesión de Armas).
+- **Fuera:** Despistado (y Templado, de la ronda 1).
+
+**De nacimiento, además de los 9 de hoy y los 6 de la ronda 1:**
+
+| Rasgo | Tono | Efecto |
+| --- | --- | --- |
+| Piadoso | + | Las curas que recibe le dan un 15 % más; +10 % de golpe contra no muertos. |
+| Calculador | + | +10 % de crítico contra un enemigo aturdido, clavado, envenenado o sangrando. |
+| Nervioso (nombre en la ronda 3) | − | −10 % de reflejo en todo. |
+| Manazas | − | Falla un 8 % más de golpes normales. |
+| Asmático | − | Tras soltar su especial, se queda 1 s sin pegar, recuperando el aire. |
+| Enfermizo | − | El veneno, el sangrado y las quemaduras le duran un 30 % más. |
+| Dormilón (nombre en la ronda 3) | − | Empieza tarde: los primeros 2 s de la pelea no hace nada. |
+| Impulsivo | ± | Su especial recarga un 15 % antes; −10 % de reflejo. |
+| Solitario | ± | +15 % de golpe si está solo en su línea; −10 % si tiene a alguien al lado. |
+| Fanfarrón | ± | Los primeros 6 s los enemigos van más a por él; mientras, +3 de defensa. |
+| Sanguinario | ± | Al tumbar a un enemigo recupera un 5 % de vida; −2 de defensa. |
+| Menudo | ± | +6 % de esquiva; −8 de vida. |
+| Zurdo | ± | +8 % de crítico; −5 % de golpe. |
+| Duro de oído | ± | El aturdimiento le dura la mitad; −15 % de reflejo en los azules (los que dan a varios). |
+| Vista cansada | ± | Ve bien de lejos y mal de cerca: +15 % de reflejo en los naranjas, −15 % en los rojos. |
+| Perfeccionista | ± | Su especial hace un 20 % más; tarda un 20 % más en prepararlo. |
+| Temerario | ± | Por debajo de media vida, +20 % de golpe y −3 de defensa. |
+| Compasivo | ± | Sus curas y protecciones dan un 15 % más; −15 % de golpe a enemigos con menos del 30 % de vida. |
+| Pirómano | ± | Las quemaduras que causa hacen un 25 % más; las que recibe, también. |
+| Envidioso | ± | Cuando un compañero tumba a un enemigo, +15 % de golpe 6 s; −10 % de reflejo en las reacciones de «grupo». |
+
+**Ganados, además de Matagigantes y las secuelas de hoy:**
+
+| Rasgo | Tono | Efecto | Cómo |
+| --- | --- | --- | --- |
+| Superviviente | + | +3 de defensa durante 5 s la primera vez que baja del 30 % de vida. | Gesta: ganar una pelea siendo el último en pie |
+| Hermano de armas | + | Si va con ese compañero, +10 % de reflejo en las reacciones de «grupo» los dos. | Gesta: 10 encargos con el mismo compañero |
+| Defensor de la casa | + | +2 de defensa en los asaltos a la taberna. | Gesta: al menos 10 asaltos ganados (cómo, en la ronda 3) |
+| Domador | + | Las bestias le eligen menos de blanco (×0,7). | Gesta: tumbar a 35 bestias |
+| Marcado por la cripta | ± | +15 % de golpe contra no muertos; las curas que recibe le dan un 10 % menos. | Gesta: vencer a la Reina de la Cripta, en su historia o en expediciones (ronda 3) |
+| Quemado | ± | Las quemaduras le hacen la mitad; −5 de vida. | Secuela: herida grave ante un enemigo de fuego |
+| Mordido | ± | +10 % de golpe contra bestias; −5 de vida. | Secuela: herida grave ante una bestia |
+| Pesadillas | − | −10 % de reflejo en todo. | Secuela: ver morir a un compañero |
+
+## Ronda 3 (en revisión)
+
+`tools/rasgos-3.html`: dos nombres, el malo que falta, qué pasa si falta el hermano de armas, cómo se gana
+Defensor de la casa, Marcado por la cripta y quién gana la gesta de un jefe.
