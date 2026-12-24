@@ -733,6 +733,10 @@ respuestas. También va en este PR, sin pregunta: el arma puesta en la mano, el 
 del clérigo con maza, las armas de otra clase al arcón con aviso, el arma en el Campo de pruebas («A
 mano») y `PODER.clase`.
 
+**Cobarde (aviso del orquestador, 24 dic):** irá a la línea de su arma y se retirará 4 s al 30 % de vida;
+lo hace la sesión de Rasgos tras las partes 1 y 2. La interfaz saca la línea de cualquiera, también la
+suya, de `lineaHeroe`, para que baste con cambiar la regla allí.
+
 ## Pendientes fuera de R1–R4 (no perder)
 
 **R4, jefes a la medida (24 dic, hecho en la rama):** el jefe de historia toma lo mayor entre su
