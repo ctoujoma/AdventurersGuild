@@ -1,11 +1,13 @@
 /**
  * Arder (Beta): el fuego que lleva encima un muñeco mientras le dura la quemadura (`llamitas`: lenguas
  * cortas en la cabeza y la espalda) y el de la Dragona de Ceniza, que va siempre en llamas
- * (`entera`: solo adorno, no pierde vida). Decidido en `tools/fuego.html`.
+ * (`entera`: solo adorno, no pierde vida) y con las brasas del cuerpo latiendo. Decidido en `tools/fuego.html`.
  */
 import type { PixelBuffer } from '../../art/pixel';
+import { unpack } from './luz';
+import { sinTenir } from './pintar';
 import { hash } from './tonos';
-import { col, dot, eachEdge, type Spr } from './vfx-util';
+import { col, dot, eachEdge, eachSolid, type Spr } from './vfx-util';
 
 export type FxFuego = {
   k: 'arde';
@@ -36,8 +38,49 @@ function lengua(b: PixelBuffer, x: number, y: number, h: number, t: number, i: n
   }
 }
 
+/** Las ascuas del cuerpo, de casi apagada a viva. */
+const ASCUA = ['#6b1a12', '#9d3514', '#d76420', '#f77622', '#feae34', '#fee761', '#fff1a8'].map(
+  col,
+);
+/** Los píxeles de brasa de cada dibujo (los naranjas; ni el gris ni el ojo): 0, no; 1–3, lo viva. */
+const brasas = new WeakMap<PixelBuffer, Uint8Array>();
+function brasasDe(img: PixelBuffer): Uint8Array {
+  let m = brasas.get(img);
+  if (!m) {
+    m = new Uint8Array(img.data.length);
+    img.data.forEach((c, i) => {
+      if (!(c >>> 24)) return;
+      const [r, g, b] = unpack(c);
+      if (r - b > 90 && g < r * 0.6) m![i] = r > 200 ? 3 : r > 170 ? 2 : 1;
+    });
+    brasas.set(img, m);
+  }
+  return m;
+}
+
+/**
+ * Las brasas del cuerpo (la Dragona de Ceniza) laten por zonas, como un rescoldo al que le da el
+ * aire, y de vez en cuando una chisporrotea. Brillan: van por encima de la luz.
+ */
+function rescoldo(b: PixelBuffer, s: Spr, t: number, f: number): void {
+  const m = brasasDe(sinTenir(s.img));
+  const w = s.img.w;
+  eachSolid(s, (X, Y, u, v) => {
+    const x = s.left ? w - 1 - u : u;
+    const k = m[v * w + x]!;
+    if (!k) return;
+    const i = v * w + x;
+    const zona = Math.sin(t * 2.1 + x * 0.21 + v * 0.13) + Math.sin(t * 1.3 - x * 0.09 + v * 0.24);
+    const suya = Math.sin(t * (2.5 + hash(i) * 3) + hash(i + 7) * 6.28);
+    const chispa = hash(i * 3 + Math.floor(t * 9) * 131) < 0.02 ? 2.5 : 0;
+    const c = 0.4 + k * 0.7 + (zona * 0.75 + suya * 0.8) * f + chispa;
+    b.set(X, Y, ASCUA[Math.max(0, Math.min(6, Math.round(c)))]!);
+  });
+}
+
 export function drawFuego(b: PixelBuffer, { spr: s, t, f, seed, entera }: FxFuego): void {
   if (f <= 0) return;
+  if (entera) rescoldo(b, s, t, f);
   const w = s.img.w;
   const arriba: [number, number][] = [];
   eachEdge(s, (x, y, up) => up && arriba.push([x, y]));

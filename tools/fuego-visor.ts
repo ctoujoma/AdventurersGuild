@@ -72,7 +72,38 @@ function foto(
   }
   writeFileSync(`${dir}/${id}.png`, png(b, 2));
 }
+/** La Dragona de Ceniza en movimiento: 40 fotogramas a 10 por segundo. */
+function anima(hour: number) {
+  const v = new Visor(ESCRITORIO);
+  const script: Script = { T: 99, won: false, heroes: crew.map(() => pista()), foes: [pista()] };
+  for (let i = 0; i < 40; i++) {
+    const at = 1 + i / 10;
+    const b = v.frame(
+      {
+        seed: 'fuego',
+        terrain: 'ruina',
+        crew,
+        mode: 'fight',
+        night: false,
+        home: false,
+        foe: 'grande',
+        foes: [dragonaCenizaArt()],
+        wild: 0.7,
+        hour,
+        weather: 'claro',
+        day: 12,
+        vivo: { script, at, entrada: 0, atras: [false] },
+      },
+      at,
+    );
+    const sprs = (v as unknown as { gente: { sprs: Spr[] } }).gente.sprs;
+    const spr = sprs.reduce((a, x) => (x.img.w > a.img.w ? x : a));
+    drawFuego(b, { k: 'arde', spr, t: at, f: 1, seed: 5, entera: true });
+    writeFileSync(`${dir}/anima-${hour}-${String(i).padStart(2, '0')}.png`, png(b, 1));
+  }
+}
 for (const h of [13, 22]) {
+  anima(h);
   foto(`dragona-${h}`, dragonaCenizaArt(), 'ruina', h, { arde: true });
   for (const [jefe, art, terrain, lugar] of [
     ['dragona', dragonaArt(), 'monte', undefined],
