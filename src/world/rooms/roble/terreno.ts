@@ -1,5 +1,5 @@
 /**
- * El terreno de entre la casa y El Roble cuando no hay anexo (paso `terreno` de `RoomsLayout.pasos`):
+ * El terreno de entre lo último comprado (la casa o el anexo) y El Roble (el último de `RoomsLayout.pasos`):
  * los solares sin comprar, de camino a una ruina. Un camino pisado por donde cruza la gente y, a los
  * lados, las parcelas (una por hueco) con sus mojones, estacas y cuerda, algún cartel y lo que ha
  * crecido solo; cuanto más cerca de El Roble, más dejado. Todo se cuenta desde El Roble: al comprar un
@@ -65,7 +65,7 @@ export interface Terreno {
   /** El camino: de lo último construido (o del jardín) al patio de El Roble. */
   x0: number;
   x1: number;
-  /** Los solares sin comprar (con el anexo, ninguno). */
+  /** Los solares sin comprar, de la casa o del anexo (con el anexo entero, ninguno). */
   parcelas: Parcela[];
 }
 
@@ -87,7 +87,8 @@ export function terrenoDe(L: RoomsLayout): Terreno | null {
   const x1 = L.roble.x - ROBLE_YARD;
   const x0 = builtEnd(L);
   if (x1 - x0 < 8) return null;
-  const paso = L.pasos.find((p) => p.tipo === 'terreno')?.rect;
+  // (Con el anexo entero, solo queda el patio y no cabe ninguna.)
+  const paso = L.pasos.find((p) => p.tipo !== 'jardin')?.rect;
   return { x0, x1, parcelas: paso ? parcelasDe(paso.x, x1) : [] };
 }
 
@@ -123,6 +124,10 @@ function parcelasDe(x0: number, x1: number): Parcela[] {
       if (j > 1) cuerdas.push({ x0: b, z0: front, x1: b, z1: back, caida: false });
     }
     if (j % 4 === 2) put('cartel', a + 58, front + 5, (j >> 2) % 2);
+    // Con solo las dos últimas (el anexo sin acabar), el cartel va en la que toca comprar, a un lado
+    // de la tapia; y la de El Roble, si queda sola, con su cuerda, que se vea que es un solar.
+    if (!i && j < 2) put('cartel', a + (j ? 40 : 88), front + 5, 0);
+    if (!i && !j) cuerdas.push({ x0: a + 14, z0: front, x1: b, z1: front, caida: false });
     // Lo que ha crecido: más, cerca de la ruina. Por el fondo y, alguna, al borde del camino.
     const weeds = (['espigas', 'zarza', 'espigas', 'cardos'] as const).slice();
     for (let k = 0; k < (wild ? 7 : 4); k++)
