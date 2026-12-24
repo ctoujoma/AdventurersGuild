@@ -2,7 +2,7 @@ import { KEEPSAKE_VALUE, START_BEER, START_FOOD } from '../core/balance';
 import { keepsake } from '../data/items';
 import { emptyStats } from '../core/feats';
 import { SAVE_VERSION, type GameState } from '../core/model';
-import { facOf } from '../core/rooms';
+import { facOf, fixRoomIds } from '../core/rooms';
 import { migrateGear } from '../core/gear';
 import { migraKit } from '../core/clases';
 import { alcanza } from '../core/arboles';
@@ -79,6 +79,9 @@ export function parseSave(raw: string | null): GameState | null {
       s.version = 9;
     }
     if (s.version !== SAVE_VERSION) return null;
+    fixRoomIds(s.building);
+    // Un borrador de obras con el id malo podría tocar otra sala: fuera (no está pagado).
+    if (JSON.stringify(s.worksDraft ?? null).includes('"rNaN"')) delete s.worksDraft;
     s.fac = facOf(s.building);
     s.trophies ??= [];
     // Partidas de antes del aviso: se les pide nombre una vez.
