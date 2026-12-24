@@ -636,6 +636,14 @@ que salta, Castigo contra no muertos, Bendición con defensa, Provocar que aguan
 crítico seguro) van con R3b; especiales que empiezan la pelea ya cargados (idea del usuario).
 
 
+## Rasgos (en curso, 24 dic)
+
+Sesión propia (agente de los rasgos en combate). Auditoría, propuesta y catálogo borrador en
+[`rasgos.md`](rasgos.md). Ronda 1 en revisión: https://claude.ai/artifact/AmFFNPb74SLLN6kbGerMvd
+(fuente `tools/rasgos-1.html`): cuánto pesan, qué tocan, si se ven, cuántos por héroe, rasgos que se
+ganan, el cobarde y la formación por el arma, los 14 de hoy uno a uno y una muestra de nuevos.
+Nada decidido aún. Programarlo (fase 2), solo tras fusionar el PR de las armas.
+
 Para luego u otros agentes:
 
 - **Árbol de habilidades** por clase y su sala (especiales y reacciones para elegir). Tras R3.

@@ -1,0 +1,176 @@
+# Rasgos en el combate (auditoría y propuesta)
+
+Encargo: «Rasgos en el combate» de [`combate-rumbo.md`](combate-rumbo.md) (pendientes fuera de R1–R4).
+Fase 1, solo propuesta: no toca el código. Lo decidido se copia en `combate-rumbo.md`, sección «Rasgos».
+Páginas para decidir: ronda 1, `tools/rasgos-1.html`.
+
+## Cómo funcionan hoy
+
+- **Dónde:** `core/party.ts` (`TraitId`, `TRAIT_EFFECTS`: lo que suman a atributos y habilidades),
+  `data/traits.ts` (nombre, tono y frase), textos en `src/textos/<idioma>/rasgos.yaml` (`desc` sin
+  Beta, `beta` con Beta).
+- **Cuántos:** cada héroe nace con **dos** de los 9 «de nacimiento» (`BORN_TRAITS`, `core/generate.ts`):
+  uno a la vista y otro **oculto** (se descubre tras su primer encargo; el gafe, tras su primera pelea con
+  Beta). Valiente y cobarde no van juntos. Cada uno de los 9 lo lleva ~2 de cada 9 héroes (22 %).
+  Las **secuelas** se ganan: tuerto, cojo y cara cortada por una herida grave (`data/stories.ts`,
+  `SCARS`), curtido al volver de perdido (`game.ts`) y vuelto del velo al revivir con el forastero
+  (`stranger.ts`).
+- **En la pelea (con Beta):** los puntos de habilidad pasan por la tabla fija (`FICHA.tabla`): 1 de
+  Combate = +0,8 de golpe; 1 de Supervivencia = +3 de vida; 1 de Arcano = +5 % a habilidades y curas.
+  Un héroe de nivel 5 pega ~12 y tiene ~40 de vida: ±2 de Combate es ±13 % de golpe; ±2 de
+  Supervivencia, ±15 % de vida.
+- **Partida v5 del repo** (14 héroes, `core/fixtures/partida-v5.json`): afortunado 6, leal 5,
+  valiente 4, supersticioso 3, gafe 3, arrogante 3, codicioso 2, curtido 2, bebedor 1, cobarde 1.
+
+## Auditoría, uno a uno
+
+| Rasgo | Tono | Fuera de la pelea | En la pelea (Beta) | ¿Pesa? |
+| --- | --- | --- | --- | --- |
+| Valiente | + | +2 Combate en pruebas; +8 % de herirse en encargos | +1,6 de golpe | Algo (cifra) |
+| Cobarde | ± | −2 Combate; si le toca morir, 40 % huye (`COWARD_FLEE`) | −1,6 de golpe; **siempre detrás**, no avanza, sale-pega-vuelve (`core/filas.ts`) | Sí, y choca con «formación por el arma» |
+| Codicioso | ± | Se queda el 10 % del oro; +5 de moral si paga ≥ 200 | Nada | No |
+| Afortunado | + | Repite una prueba fallida por encargo | Una vez por pelea, el golpe que le tumbaría le deja a 1 | Sí (no se ve) |
+| Gafe | − | −5 % a todas las pruebas del grupo (Amparo lo anula) | +3 % de fallos a todo el grupo | Poco y no se ve |
+| Bebedor | − | −1 Destreza; +10 de moral con taberna ≥ 2 | −1 Destreza: algo de ritmo, esquiva, crítico y reflejo | Casi nada |
+| Leal | + | Nunca deserta; pierde el doble de moral si cae un compañero | Nada | No |
+| Arrogante | ± | No va con héroes de menor nivel (grupo y sugerencias) | Nada | No |
+| Supersticioso | − | −2 Arcano; «odia las criptas» no hace nada | −10 % a habilidades y curas | Algo; lo de las criptas, nada |
+| Tuerto | ± | Secuela: −1 Destreza, +1 Combate; parche en el retrato | +0,8 de golpe, −1 Destreza | Casi nada |
+| Cojo | − | Secuela: −2 Supervivencia | −6 de vida | Algo |
+| Curtido | + | +2 Supervivencia | +6 de vida | Algo |
+| Cara cortada | + | Secuela: +1 Combate; cicatriz en el retrato | +0,8 de golpe | Casi nada |
+| Vuelto del velo | ± | +2 Arcano, −1 Fuerza | +10 % a habilidades y curas; −1 Fuerza | Algo |
+
+Conclusiones:
+
+1. **Casi todos son una cifra suelta** (±0,8 a ±1,6 de golpe, ±6 de vida). No cambian cómo pelea el
+   héroe ni se notan al verlo.
+2. **Cuatro no hacen nada en la pelea** (codicioso, leal, arrogante y lo de las criptas).
+3. **Ninguno toca lo nuevo del combate:** colores, reacciones (el abanico de Auto, quién: él, grupo o
+   contra), especiales (recarga, aviso, cargados), formación por el arma, ritmo.
+4. **El cobarde va contra lo acordado** (formación por el arma) y aún usa el «sale, pega y vuelve» que R1
+   quitó a los demás.
+5. **No se ven:** el afortunado se salva sin que se note; el gafe hace fallar sin que se sepa por qué.
+6. **Pocos y repetidos:** con 9 de nacimiento y 2 por héroe, en un gremio de 14 se repiten mucho.
+
+## Ganchos del combate nuevo (de dónde puede tirar un rasgo)
+
+- **Cifras de la ficha:** golpe, vida, defensa, ritmo, esquiva, crítico, Mente, iniciativa.
+- **Reflejo de Auto** (`reflejoDe`: 50 % + Destreza hasta +20 % + Alerta +15 %, tope 85 %): entero, **por
+  color** (rojo, naranja, azul, verde, morado, amarillo) o **por quién** (reacciones «él», «grupo» o
+  «contra»). En directo, si pulsas a tiempo, siempre llega: un rasgo de reflejo solo pesa en Auto; para el
+  directo, mejor la **ventana** (aviso un poco más largo o más corto cuando le apuntan a él).
+- **Estados por color:** cuánto dura el veneno, el sangrado, el agarre, el aturdido…
+- **Su especial:** recarga, aviso, que empiece cargado, que lo pierda menos al aturdirle.
+- **Momentos:** al empezar, al bajar de una parte de la vida (p. ej. 30 %), al caer un compañero, al
+  tumbar a un enemigo, contra un jefe, contra una familia (no muertos, bestias, bandidos).
+- **Formación y Auto:** a qué línea va (si el arma lo deja), a quién elige de blanco en Auto, si se
+  interpone o no.
+- **Armas** (lo que decida la sesión de Armas): afinidad con una familia de arma (más golpe o recarga con
+  ella), como las maestrías pero de nacimiento.
+
+## Propuesta para los 14 de hoy (ronda 1, por decidir)
+
+Cada uno mantiene lo de fuera; en la pelea, su cifra y **un detalle de conducta** con el sistema nuevo.
+Cifras orientativas, a medir con `npm run combate`.
+
+- **Valiente:** +1,6 de golpe. *No retrocede:* +15 % de reflejo en las rojas (bloquear, interponerse) y
+  los morados (agarre, aturdir) le duran un 30 % menos. Fuera, se sigue hiriendo más.
+- **Cobarde:** va a la línea de su arma (acaba el «siempre detrás»). −1,6 de golpe. *Mira por sí mismo:*
+  +15 % de reflejo en las reacciones «él», −15 % en las de «grupo». *Huye a tiempo:* la primera vez que
+  baja del 30 % de vida, se retira a la segunda línea 4 s (no le alcanzan los de cuerpo a cuerpo; no
+  pega). Fuera, se sigue salvando de morir (40 %).
+- **Codicioso:** *Ojo al botín:* +20 % de golpe contra quien huye con botín (regla del ladrón) y en Auto va
+  a por él primero; si el encargo paga ≥ 200, +0,8 de golpe.
+- **Afortunado:** como hoy (una vez, se queda a 1), pero **se ve**: «¡Suerte!» y un destello.
+- **Gafe:** dos opciones: (A) como hoy, +3 % de fallos al grupo, pero cuando falla alguien por él sale
+  «¡Gafe!»; (B) más claro: una vez por pelea, la primera reacción a tiempo de un compañero falla
+  («¡Gafe!»). Amparo lo anula en las dos.
+- **Bebedor:** −1 Destreza. *Valor de taberna:* los primeros 8 s, +15 % de golpe; luego −5 % de reflejo.
+- **Leal:** *Por los suyos:* +10 % de reflejo en las reacciones de «grupo»; al caer un compañero, +20 % de
+  golpe el resto de la pelea.
+- **Arrogante:** *Se luce:* +15 % de golpe contra el jefe o el enemigo con más vida; −10 % de reflejo en
+  las de «grupo» (no se mancha por otros).
+- **Supersticioso:** −10 % a habilidades. *Odia las criptas* (por fin): contra no muertos, −15 % de golpe
+  y su primer golpe sale 1 s más tarde.
+- **Tuerto:** +0,8 de golpe, −1 Destreza. *No ve de lejos:* −15 % de reflejo en las naranjas. *Da
+  miedo:* +5 % de crítico.
+- **Cojo:** −6 de vida. *Lento:* −20 % de esquiva y, si es de cuerpo a cuerpo, tarda un 30 % más en
+  llegar a su sitio.
+- **Curtido:** +6 de vida. *Hecho al monte:* los verdes (veneno, sangrado, quemadura) le hacen un 30 %
+  menos.
+- **Cara cortada:** +0,8 de golpe. *Nadie quiere pelea:* los enemigos le eligen menos de blanco
+  (peso ×0,7; con Provocar manda Provocar).
+- **Vuelto del velo:** +10 % a habilidades, −1 Fuerza. *Ha visto el otro lado:* +20 % de reflejo en los
+  morados (maldición, agarre) y los negros (imparables) le quitan un 15 % menos… *(o, más fuerte: una
+  vez por pelea, al caer, se levanta a los 3 s con un 15 % de vida; choca con el afortunado).*
+
+## Catálogo de rasgos nuevos (borrador para la ronda 2)
+
+Familias: **carácter** (nacen con él), **cuerpo** (nacen o secuelas), **historia** (se ganan: gestas y
+secuelas). Tono: + bueno, − malo, ± mixto. Cifras orientativas.
+
+### Carácter
+
+| Rasgo | Tono | En la pelea | Fuera |
+| --- | --- | --- | --- |
+| Templado | + | +10 % de reflejo en todo (Auto) | — |
+| Impulsivo | ± | Su especial recarga un 15 % antes, pero en Auto a veces lo lanza al blanco equivocado (el más cercano) | — |
+| Paciente | + | Su especial empieza la pelea ya cargado | — |
+| Nervioso | − | −10 % de reflejo; su aviso es un 20 % más largo (se ve venir) | — |
+| Protector | + | +20 % de reflejo en reacciones de «grupo»; si se interpone, +3 de defensa 3 s | — |
+| Solitario | ± | +15 % de golpe si no tiene aliados en su línea; −10 % si los tiene | Moral +5 en encargos de 1–2 |
+| Fanfarrón | ± | Al empezar, los enemigos le eligen más 6 s (como un Provocar corto) | Fama +1 en éxitos |
+| Rencoroso | + | +25 % de golpe contra el último que le hirió | — |
+| Sanguinario | ± | Al tumbar a uno, se cura un 5 %; −2 de defensa | Más heridas |
+| Glotón | − | — | Come más (gasto de cocina) |
+| Charlatán | ± | — | +moral al grupo; −en guardia (se distrae) |
+| Madrugador | + | Primer golpe un 30 % antes | Descansa antes |
+| Testarudo | ± | Los morados le duran un 40 % menos; no cambia de blanco en Auto | — |
+| Piadoso | + | Curas que recibe +15 %; contra no muertos +10 % de golpe | — |
+| Calculador | + | +10 % de crítico al blanco que tiene un estado (aturdido, clavado, sangrando) | — |
+
+### Cuerpo
+
+| Rasgo | Tono | En la pelea | Fuera |
+| --- | --- | --- | --- |
+| Corpulento | ± | +10 de vida, −10 % de esquiva | — |
+| Ágil | + | +5 % de esquiva; las naranjas, +15 % de reflejo | — |
+| Ojo de halcón | + | Con arma a distancia, +10 % de golpe | Caza |
+| Manazas | − | +10 % de fallar el golpe normal | Rompe equipo a veces |
+| Zurdo | ± | +10 % de crítico, −5 % de golpe a los que llevan escudo | — |
+| Sangre fría | + | Los verdes le hacen un 40 % menos | — |
+| Asmático | − | Tras su especial, 1 s sin pegar | — |
+| Sordo | ± | −15 % de reflejo (no oye venir); inmune a gritos/rugidos (azules sonoros) | — |
+| Manco (secuela) | − | Sin escudo; −10 % de golpe | — |
+| Quemado (secuela) | ± | Las quemaduras le hacen un 50 % menos; −5 de vida | — |
+| Mordido (secuela, bestias) | ± | +10 % de golpe a bestias; −5 de vida | — |
+
+### Historia (se ganan)
+
+| Rasgo | Cómo | En la pelea |
+| --- | --- | --- |
+| Matagigantes | Tumba a un jefe | +10 % de golpe contra jefes |
+| Superviviente | Último en pie de una pelea ganada | Una vez, a 30 % de vida, +3 de defensa 5 s |
+| Marcado por la cripta | Vence a la Reina de la Cripta | +15 % de golpe a no muertos, −2 de Arcano |
+| Hermano de armas | 10 encargos con el mismo compañero | Con él en el grupo, +10 % de reflejo de «grupo» por él |
+| Veterano de asedios | Defiende 3 asaltos | En el asalto, +2 de defensa |
+| Pesadillas | Ve morir a un compañero | −10 % de reflejo; desaparece con el tiempo |
+| Domador | Vence a 20 bestias | Las bestias le eligen menos |
+
+### Afines a un arma (si la sesión de Armas lo deja)
+
+Uno por familia de arma (espada, hacha, maza, lanza, arco, puñal, bastón, varita…): «Hijo de herrero»
+(maza/martillo), «Cazador» (arco), «Navajero» (puñal)… +10 % de golpe o −10 % de recarga del especial
+«va con» esa arma. Pendiente de lo que decida la sesión de Armas.
+
+## Preguntas de la ronda 1
+
+1. Cuánto pesan en la pelea (sutil, notable o que cambien la conducta).
+2. Qué pueden tocar (solo cifras; cifras y reflejo/colores; también formación, Auto y especiales).
+3. Si se ven en la pelea (palabra y destello al saltar).
+4. Cuántos lleva un héroe (dos, como hoy; o tres).
+5. Rasgos que se ganan con la historia (gestas además de secuelas).
+6. El cobarde y la formación por el arma.
+7. Los 14 de hoy, uno a uno (vale, cambiar, quitar).
+8. El tono del catálogo nuevo (muestra de ocho).
