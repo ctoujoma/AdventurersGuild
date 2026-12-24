@@ -879,8 +879,11 @@ unos días no encaja con los enemigos, que van por fotogramas, se vuelve a los s
 `src/world/visor/gente.ts`). **Aprobados en la tercera:** el
 arco, más pequeño, que se tensa con su flecha antes de soltar (`src/world/enMano.ts`); la luna que mengua en lo alto;
 el Rayo, que ya no cae del cielo; y todas las armas en la mano. El báculo se alza derecho al coger impulso, sin echarse
-atrás como la espada. **Los demás especiales
-esperan** a cerrar las armas y su arte. Falta el icono pequeño del tablero de la bodega (`rackIcon`).
+atrás como la espada. **Los demás especiales**
+van por clases. Guerrero (Escudazo, Tajo, Desgarro y Provocar, `vfx-guerrero.ts`): aprobado. Pícaro (los cinco, `vfx-picaro.ts`): aprobado. Mago, clérigo y explorador (`vfx-mago.ts`, `vfx-clerigo.ts`,
+`vfx-explorador.ts`): aprobados, https://claude.ai/artifact/XyGgDn32prCvvHgc6pndKW. Todo en un mismo PR. El Castigo no se toca.
+Habrá más habilidades pronto: lo sustituido se guarda y las piezas van sueltas, ver [`especiales.md`](especiales.md).
+Falta el icono pequeño del tablero de la bodega (`rackIcon`).
 
 **Efectos de las legendarias en el juego (24 dic, en la rama):** página
 https://claude.ai/artifact/85juppsY16ydz9nxk3LMUY (`tools/leyendas.html`). El grupo lleva `leyenda` (`fightRoster`)

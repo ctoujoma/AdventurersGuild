@@ -6,6 +6,7 @@
 // deja en la carpeta los fotogramas (`<id>/0000.png…`) y `gestos.json` (lo que dice cada carta).
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { PixelBuffer } from '../src/art/pixel';
+import { GUARDADOS } from '../src/world/visor/gestos-guardados';
 import { setBeta } from '../src/core/motor/beta';
 import { ARMA_MANO } from '../src/world/armaMano';
 import { LEYENDAS, type LeyendaId } from '../src/data/hilos';
@@ -114,6 +115,19 @@ const TEXTOS: Record<string, Texto> = {
     gesto: 'Se agacha mucho, se desliza a ras de suelo hasta las patas y corta abajo.',
     efecto:
       'Polvo del deslizar, un corte morado a la altura de las patas y el aro morado a sus pies.',
+  },
+  danza: {
+    nombre: 'Danza de hojas',
+    cls: 'picaro',
+    gesto: 'Salta por encima hasta la segunda línea, gira tres veces y vuelve.',
+    efecto: 'Tres giros de filo azul a su alrededor, con hojas que salen en abanico.',
+  },
+  levantar: {
+    nombre: 'Levantar',
+    cls: 'clerigo',
+    gesto: 'Alza el báculo y lo mantiene hacia el compañero caído.',
+    efecto: 'Un haz suave baja sobre él y dos alas de luz lo ponen en pie.',
+    segundo: { cls: 'guerrero', x: 0.52 },
   },
   rayo: {
     nombre: 'Rayo',
@@ -241,7 +255,8 @@ const TEXTOS: Record<string, Texto> = {
 const CARTAS: Carta[] = Object.entries(TEXTOS).map(([id, t]) => ({
   id,
   ...t,
-  ...GESTOS[id]!,
+  // `GUARDADOS=1`: los de antes, los que ya no se usan (`gestos-guardados.ts`).
+  ...(process.env.GUARDADOS ? (GUARDADOS[id] ?? GESTOS[id]!) : GESTOS[id]!),
 }));
 
 /** La carta como entrada de la galería: avisa (firma, icono y su postura), actúa y descansa. */
