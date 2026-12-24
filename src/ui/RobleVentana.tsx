@@ -23,17 +23,8 @@ import { nivelRoble, plantaDe, porQueNo, precioDe, quedan, ritmo, robleDe } from
 import { CLASS_NAMES } from '../data/labels';
 import { list, numero, t, tx } from '../textos';
 import type { Go } from './alerts';
-import { ArbolRama } from './ArbolRama';
-import {
-  Ficha,
-  hex,
-  iconoNodo,
-  nombreNodo,
-  recargaDe,
-  textoNodo,
-  tonoDe,
-  type Estado,
-} from './nodos';
+import { ArbolRama, luzDe } from './ArbolRama';
+import { Ficha, hex, nombreNodo, recargaDe, textoNodo, tonoDe, type EstadoFicha } from './nodos';
 import { Icon } from './icons';
 import { MatCost, MatIcon } from './mats';
 import { PixIcon, QuienIcon } from './PixIcon';
@@ -56,15 +47,15 @@ import { apagado, Why } from './Why';
 
 const CLASES = Object.keys(ARBOLES) as ClassId[];
 /** Con este ancho caben las dos ramas a la vez. */
-const DOS = '(min-width: 900px)';
+const DOS = '(min-width: 1100px)';
 /** Con este, la columna de la izquierda (detalle y cola): también el móvil tumbado. */
-const ANCHA = `${DOS}, (orientation: landscape) and (min-width: 640px)`;
+const ANCHA = `(min-width: 900px), (orientation: landscape) and (min-width: 640px)`;
 
 /** El marco de la ficha para cada estado de la sala (los de la ficha del héroe). */
-const MARCO: Record<EstadoRoble, Estado> = {
+const MARCO: Record<EstadoRoble, EstadoFicha> = {
   hecho: 'lleva',
-  curso: 'abierto',
-  cola: 'abierto',
+  curso: 'curso',
+  cola: 'cola',
   puede: 'abierto',
   planta: 'nivel',
   oculto: 'oculto',
@@ -250,7 +241,7 @@ export function RobleVentana({
   );
   const enCurso = curso ? (
     <button type="button" class="rob-curso" onClick={() => verNodo(curso)}>
-      <Ficha n={curso} e="abierto" sola />
+      <Ficha n={curso} e="curso" savia={hecho(game)} />
       <span>
         <small>{t('roble.ventana.investigando', { clase: CLASS_NAMES[curso.cls].m })}</small>
         <b>{nombreNodo(curso)}</b>
@@ -271,57 +262,34 @@ export function RobleVentana({
         {t('roble.ventana.espera')}
         <span>{t('roble.ventana.de', { n: espera.n, de: espera.de })}</span>
       </h5>
-      {espera.n > 0 ? (
-        <ol class="rob-cola">
-          {r.cola.slice(1).map((x, j) => {
-            const n = nodo(x.id);
-            if (!n) return null;
-            const i = j + 1;
-            const nombre = nombreNodo(n);
-            const cuando = tiempos[i];
-            return (
-              <li key={x.id}>
-                <button type="button" class="rob-cola-n" onClick={() => verNodo(n)}>
-                  <Ficha n={n} e="abierto" sola />
-                  <span>
-                    <b>{nombre}</b>
-                    <small>
-                      {cuando == null
-                        ? CLASS_NAMES[n.cls].m
-                        : t('roble.ventana.lista_en', {
-                            clase: CLASS_NAMES[n.cls].m,
-                            tiempo: diasTexto(cuando),
-                          })}
-                    </small>
-                  </span>
-                </button>
-                {i > 1 && (
-                  <button
-                    type="button"
-                    class="hab-b-x"
-                    aria-label={t('roble.ventana.adelantar', { nombre })}
-                    title={t('roble.ventana.adelantar', { nombre })}
-                    onClick={() => onAct({ type: 'robleAdelanta', i })}
-                  >
-                    <Icon name="mejorar" size={14} />
-                  </button>
-                )}
-                <button
-                  type="button"
-                  class="hab-b-x"
-                  aria-label={t('roble.ventana.quitar_de', { nombre })}
-                  title={t('roble.ventana.quitar_de', { nombre })}
-                  onClick={() => quita(x.id)}
-                >
-                  <PixIcon id="equis" color="currentColor" size={12} />
-                </button>
-              </li>
-            );
-          })}
-        </ol>
-      ) : (
-        <p class="rob-nada">{t('roble.ventana.espera_nada')}</p>
-      )}
+      <div class="rob-repisa">
+        {Array.from({ length: espera.de }, (_, j) => {
+          const x = r.cola[j + 1];
+          const n = x && nodo(x.id);
+          if (!n) return <i key={j} />;
+          const cuando = tiempos[j + 1];
+          const tiempo = cuando == null ? t('roble.ventana.parada') : diasTexto(cuando);
+          return (
+            <button
+              key={x.id}
+              type="button"
+              class={sel === n.id ? 'is-on' : ''}
+              aria-label={t('roble.ventana.nodo', {
+                nombre: nombreNodo(n),
+                estado:
+                  cuando == null
+                    ? tiempo
+                    : t('roble.ventana.lista_en', { clase: CLASS_NAMES[n.cls].m, tiempo }),
+              })}
+              onClick={() => verNodo(n)}
+            >
+              <Ficha n={n} e="cola" />
+              <small>{tiempo}</small>
+            </button>
+          );
+        })}
+      </div>
+      {!espera.n && <p class="rob-nada">{t('roble.ventana.espera_nada')}</p>}
       <h5>
         {t('roble.ventana.ayuda')}
         <em>{t('roble.ventana.ayuda_sub', { pct: Math.round(100 * ROBLE_AYUDA) })}</em>
@@ -390,16 +358,16 @@ export function RobleVentana({
     <div class="rob-clases" role="group" aria-label={t('roble.ventana.clases')}>
       {CLASES.map((c) => {
         const q = cuenta(game, c);
-        const pasiva = ARBOLES[c].find((n) => n.k === 'especial')!;
         return (
           <button
             key={c}
             type="button"
             class={cls === c ? 'is-on' : ''}
             aria-pressed={cls === c}
+            style={{ '--luz': luzDe(c) }}
             onClick={() => verClase(c)}
           >
-            <PixIcon id={iconoNodo(pasiva)!} color={hex(tonoDe(pasiva))} size={18} />
+            <i class="rob-orbe" />
             <span>{CLASS_NAMES[c].m}</span>
             <small>{t('roble.ventana.de', q)}</small>
           </button>
@@ -407,12 +375,19 @@ export function RobleVentana({
       })}
     </div>
   );
-  const titRama = (x: RamaId) => (
-    <>
-      <b>{nomRama(x)}</b>
-      <small>{t('roble.ventana.de', cuenta(game, cls, x))}</small>
-    </>
-  );
+  /** El lema de la rama, junto a su nombre. */
+  const lema = (x: RamaId) => <span class="hab-lema">{t(`peleas.ramas.${x}.lema`)}</span>;
+  /** Lo que lleva investigado de la rama, en marcas que se llenan. */
+  const marcas = (x: RamaId) => {
+    const q = cuenta(game, cls, x);
+    return (
+      <span class="rob-marcas" role="img" aria-label={t('roble.ventana.de', q)}>
+        {Array.from({ length: q.de }, (_, i) => (
+          <i key={i} class={i < q.n ? 'is-on' : ''} />
+        ))}
+      </span>
+    );
+  };
 
   const pestanas = (
     <div class="hab-tabs" role="group" aria-label={t('ficha.habilidades.ramas')}>
@@ -427,7 +402,9 @@ export function RobleVentana({
             setSel(null);
           }}
         >
-          {titRama(x)}
+          <b>{nomRama(x)}</b>
+          {marcas(x)}
+          {ancha && !dos && lema(x)}
         </button>
       ))}
     </div>
@@ -439,8 +416,7 @@ export function RobleVentana({
     e === 'oculto' || e === 'secreto' ? t(`ficha.habilidades.${e}`) : nombreNodo(n);
   const dibujo = (n: Nodo, e: EstadoRoble) => (
     <span class={`rob-f is-${e}`}>
-      <Ficha n={n} e={MARCO[e]} sola={e === 'curso' || e === 'cola'} />
-      {e === 'curso' && barra}
+      <Ficha n={n} e={MARCO[e]} {...(e === 'curso' ? { savia: hecho(game) } : {})} />
       {e === 'cola' && (
         <b class="rob-turno">
           {t('roble.ventana.turno', { n: r.cola.findIndex((x) => x.id === n.id) + 1 })}
@@ -469,7 +445,7 @@ export function RobleVentana({
       >
         {dibujo(n, e)}
         <span class="hab-n-nom">
-          {nombre(n, e)}
+          {e !== 'oculto' && nombre(n, e)}
           {e === 'puede' && (
             <em class={game.gold < p.gold || !hasMats(game, p.mats) ? 'is-corto' : ''}>
               <Icon name="coin" size={10} />
@@ -486,10 +462,16 @@ export function RobleVentana({
       raiz={todos.filter((n) => !n.rama)}
       nodos={todos.filter((n) => n.rama === x)}
       lvl={visto}
+      vida={(n) => {
+        const e = est(n);
+        if (e === 'hecho') return 'hecho';
+        return e === 'curso' || e === 'cola' || e === 'puede' ? 'brote' : 'nada';
+      }}
       sel={sel}
       abajo
+      planta={nivel}
       pinta={nodoA}
-      aqui={<span class="rob-aqui">{t('roble.ventana.visto', { clase, n: visto })}</span>}
+      aqui={t('roble.ventana.visto', { clase, n: visto })}
     />
   );
 
@@ -505,6 +487,8 @@ export function RobleVentana({
     const p = precioDe(n);
     const planta = plantaDe(n);
     const why = e === 'puede' ? porQueNo(game, n.id) : null;
+    const sitio = r.cola.findIndex((x) => x.id === n.id);
+    const lista = tiempos[sitio];
     const pergamino = n.requisitos.some((x) => x.k === 'pergamino');
     // Lo que pide la sala, con lo que ya está.
     const reqs: [boolean, string][] = [];
@@ -591,12 +575,15 @@ export function RobleVentana({
             </span>
           </p>
         )}
-        {e === 'curso' && (
-          <p class="hab-datos">
+        {(e === 'curso' || e === 'cola') && (
+          <p class="rob-precio">
             <span>
-              {faltan === null
+              <Icon name="reloj" size={12} />{' '}
+              {lista == null
                 ? t('roble.ventana.parada')
-                : t('roble.ventana.falta', { tiempo: diasTexto(faltan) })}
+                : e === 'curso'
+                  ? t('roble.ventana.falta', { tiempo: diasTexto(lista) })
+                  : t('roble.ventana.lista', { tiempo: diasTexto(lista) })}
             </span>
           </p>
         )}
@@ -631,6 +618,15 @@ export function RobleVentana({
                   ? t('roble.ventana.quitar_seguro')
                   : t(e === 'curso' ? 'roble.ventana.dejar' : 'roble.ventana.quitar')}
               </button>
+              {sitio > 1 && (
+                <button
+                  type="button"
+                  class="hab-b-liso"
+                  onClick={() => onAct({ type: 'robleAdelanta', i: sitio })}
+                >
+                  {t('roble.ventana.adelanta')}
+                </button>
+              )}
             </div>
             <p class="rob-nota">
               {e === 'curso' && r.hecho > 0
@@ -647,7 +643,7 @@ export function RobleVentana({
   return (
     <div class="card-backdrop rob-fondo" onClick={onClose}>
       <div
-        class={`hab rob ${ancha ? 'is-ancha' : ''}`}
+        class={`hab rob rob-piel ${ancha ? 'is-ancha' : ''}`}
         role="dialog"
         aria-label={t('roble.nombre')}
         onClick={(e) => e.stopPropagation()}
@@ -666,7 +662,11 @@ export function RobleVentana({
                 <div class="rob-dos">
                   {ramas.map((x) => (
                     <section key={x} aria-label={nomRama(x)}>
-                      <h4 class="rob-tit">{titRama(x)}</h4>
+                      <header class="rob-tit">
+                        <h4>{nomRama(x)}</h4>
+                        {lema(x)}
+                        {marcas(x)}
+                      </header>
                       {arbol(x)}
                     </section>
                   ))}
@@ -684,6 +684,7 @@ export function RobleVentana({
             {obra}
             {clases}
             {pestanas}
+            {lema(mira)}
             {arbol(mira)}
             {detalle()}
           </>

@@ -1284,6 +1284,9 @@ export const ROBLE_COLA = 5;
 export const ROBLE_MANA = 0.1;
 export const ROBLE_PLANTA = 0.25;
 export const ROBLE_AYUDA = 0.05;
+/** Recordatorio de una historia parada: tras cuántos días en el tablón y cada cuántos después. */
+export const RECUERDA_TRAS = 4;
+export const RECUERDA_CADA = 5;
 /** Maña del cronista (6: un 20 % más de ritmo) y días que tarda en volver su historia si sale mal. */
 export const CRONISTA_MANA = 6;
 export const CRONISTA_VUELVE = 2;

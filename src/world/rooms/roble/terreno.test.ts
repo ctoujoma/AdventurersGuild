@@ -50,13 +50,22 @@ describe('el terreno de camino a El Roble', () => {
     expect(b).toEqual(a);
   });
 
-  it('con el anexo ya no hay parcelas: solo el camino hasta el patio', () => {
-    for (const wing of [WING_START, WING_MAX]) {
+  it('con el anexo, una parcela por solar que le falta, con su cartel; entero, solo el camino', () => {
+    for (let wing = WING_START; wing <= WING_MAX; wing++) {
       const L = con({ cols: MAX_COLS, wing });
       expect(L.pasos.map((p) => p.tipo)).toEqual(['jardin', 'patio']);
       const T = terrenoDe(L)!;
-      expect(T.parcelas).toEqual([]);
+      expect(T.parcelas).toHaveLength(WING_MAX - wing);
       expect(T.x0).toBeGreaterThanOrEqual(L.garden!.x + L.garden!.w);
+      T.parcelas.forEach((p, i) => {
+        expect(p.x0).toBe(L.right - 8 + i * CELL_W);
+        expect(p.cosas.some((c) => c.tipo === 'cartel')).toBe(!i);
+      });
+      if (T.parcelas.length) expect(T.parcelas[0]!.cuerdas.length).toBeGreaterThan(0);
+      // Los árboles, detrás de lo que se vende.
+      for (const t of yardTrees(L))
+        if (T.parcelas.length && t.x + treeHalf(t) > L.right && t.x - treeHalf(t) < T.x1)
+          expect(t.depth).toBeGreaterThan(PLOT.back);
     }
     // Con el anexo construido hasta el final, el patio empieza en su puerta.
     const b = uncleBuilding();

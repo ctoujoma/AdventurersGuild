@@ -5,6 +5,7 @@
  */
 import { nextPayment, salaries } from '../core/game';
 import { queueOf, readyIn } from '../core/collect';
+import { esDelCronista, faltaCronista } from '../core/cronista';
 import type { GameState } from '../core/model';
 import { outlook } from '../core/suggest';
 import { tutorialOn } from '../core/tutorial';
@@ -113,7 +114,20 @@ export function nextSteps(s: GameState): Step[] {
       });
   }
 
-  // 5. Una cocina o una bodega a punto de llenarse: llena, para.
+  // 5. El Roble arreglado y parado: el encargo de fray Ovidio, en el tablón (con Beta).
+  const fray = faltaCronista(s) ? s.quests.find(esDelCronista) : undefined;
+  if (fray && s.heroes.some((h) => h.status === 'ok'))
+    out.push({
+      id: `cronista:${fray.id}`,
+      icon: 'historia',
+      urgent: false,
+      title: t('consejos.cronista.titulo', { titulo: fray.title }),
+      sub: t('consejos.cronista.sub'),
+      act: t('consejos.cronista.boton'),
+      go: { quest: fray.id },
+    });
+
+  // 6. Una cocina o una bodega a punto de llenarse: llena, para.
   for (const r of s.building.rooms) {
     const q = queueOf(s, r);
     const ready = readyIn(s, r);
@@ -129,7 +143,7 @@ export function nextSteps(s: GameState): Step[] {
     });
   }
 
-  // 6. Héroes en casa sin hacer nada y encargos que les van.
+  // 7. Héroes en casa sin hacer nada y encargos que les van.
   const free = s.heroes.filter((h) => h.status === 'ok' && !h.guard && !h.job).map((h) => h.id);
   if (free.length && s.quests.length) {
     const best = bestIdle(s, free);

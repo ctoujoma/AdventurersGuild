@@ -1,6 +1,7 @@
 /**
  * «Rescatar al cronista» (ver `docs/sala-arbol.md`, tanda 2): sin cronista, El Roble no investiga.
- * Con la sala arreglada llega la carta de fray Ovidio y el primer paso va al tablón; el segundo
+ * Con la sala arreglada sale la carta que fray Ovidio escribió a Fausto (al cerrar la nota del tío o,
+ * si no se lee, al amanecer) y el primer paso va al tablón; el segundo
  * acaba con la pelea contra el Archivero. Si sale bien, el fraile se queda en El Roble; si un paso
  * sale mal, vuelve al tablón a los pocos días, igual de difícil (sin él la sala está parada).
  *
@@ -32,7 +33,7 @@ export const esDelCronista = (q: Pick<Quest, 'chain'>) => q.chain?.id === CRONIS
 export const faltaCronista = (s: GameState): boolean =>
   isBeta() && nivelRoble(s) >= 1 && !robleDe(s).cronista;
 
-/** Al amanecer: la carta, la primera vez; tras salir mal, el paso otra vez cuando toca. */
+/** La carta, la primera vez; tras salir mal, el paso otra vez cuando toca. */
 export function offerCronista(s: GameState, rng: Rng, events: DawnEvent[]): void {
   if (!faltaCronista(s)) return;
   const cs = s.chains?.find((c) => c.id === CRONISTA.id);

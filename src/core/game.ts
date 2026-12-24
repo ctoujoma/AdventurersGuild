@@ -141,7 +141,8 @@ import { acceptMessenger, dismissMessenger, messengerGone, stepMessenger } from 
 import { easeIssue, easeNightmare } from './nightmare';
 import { dismiss, revive, reviveIssue, stepStranger, strangerGone } from './stranger';
 import { advanceChain, bossOf, fightRoster, offerChain } from './chains';
-import { advanceCronista, esDelCronista, offerCronista } from './cronista';
+import { advanceCronista, esDelCronista, faltaCronista, offerCronista } from './cronista';
+import { recuerdaHistorias } from './recordatorio';
 import { choose, maybeEvent, scaredClients, stepThreat } from './events';
 import { generateHero, generateQuest, homeFight, homePower } from './generate';
 import {
@@ -368,6 +369,8 @@ export type Action =
   | { type: 'unequip'; heroId: string; slot?: Slot }
   | { type: 'sellTrophy'; id: string }
   | { type: 'tip'; id: string }
+  /** No recordar más una historia a medias. */
+  | { type: 'callaHistoria'; id: string }
   | { type: 'newsSeen'; id: string }
   | { type: 'ackOpening' }
   | { type: 'nameAsked' }
@@ -1206,7 +1209,21 @@ function reduceAction(state: GameState, action: Action): GameState {
       return state.askName ? { ...state, askName: false } : state;
     case 'tip': {
       if (state.tips?.includes(action.id)) return state;
-      return { ...state, tips: [...(state.tips ?? []), action.id] };
+      const next = { ...state, tips: [...(state.tips ?? []), action.id] };
+      // Fausto guardaba la carta del cronista: sale al cerrar su nota (si no se lee, al amanecer).
+      if (action.id !== 'cronista' || !faltaCronista(next)) return next;
+      const s = structuredClone(next);
+      const rng = new Rng(s.rng);
+      offerCronista(s, rng, []);
+      s.rng = rng.save();
+      return s;
+    }
+    case 'callaHistoria': {
+      if (!state.chains?.some((c) => c.id === action.id && !c.callada)) return state;
+      return {
+        ...state,
+        chains: state.chains.map((c) => (c.id === action.id ? { ...c, callada: true } : c)),
+      };
     }
     case 'newsSeen': {
       if (state.seenNews?.includes(action.id)) return state;
@@ -2349,6 +2366,7 @@ export function endDay(state: GameState, away = false): GameState {
   offerChain(s, rng, events);
   // Con Beta y El Roble arreglado, la historia del cronista.
   offerCronista(s, rng, events);
+  recuerdaHistorias(s, events);
 
   // Día de pago (si la deuda se pagó antes, ya no hay cuotas).
   const pay = s.mode !== 'libre' ? SCHEDULE.find((p) => p.day === s.day) : undefined;

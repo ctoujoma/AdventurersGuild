@@ -176,19 +176,19 @@ historias:
       trophy:
         nombre: "White dragon's head"
         desc: "It frosts the wall."
-  # Beta only: after restoring the Old Oak (core/cronista.ts). He writes the letter himself: an old
-  # monk, dry and funny, an old friend of the tavern. The Archivist is a golem who took him for a book.
+  # Beta only: after restoring the Old Oak (core/cronista.ts). He wrote it to Fausto, who kept it
+  # unanswered for lack of money: an old monk, dry and funny. The Archivist is a golem who took him for a book.
   cronista:
     nombre: "Rescue the Chronicler"
-    intro: "“I am not lost. I know exactly where I am; it's leaving they won't allow. I am Brother Ovidio, chronicler, and I have dined at your tavern more nights than you have: Fausto kept me the corner table and I kept his secrets. If someone has finally restored the Old Oak, congratulations: without me, what you have is a very expensive tree. I came to look something up in a book and have been here eleven days, or so my notes say. I'm sending the mule, who knows the way better than I do. Bring rope. And cheese.”"
+    intro: "“Fausto: they tell me the Old Oak is still in ruins and that you're still saying ‘this year for sure’. Speaking as a chronicler: a tree like that, with nobody to read it, gives shade and nothing more. The day you deign to put that place in order, let me know, for I could be a great help to you with it. Tomorrow I leave to look something up in a book, in a half-fallen tower beyond Sotomuro forest. They say something very large walks about up there and doesn't care for visitors. They also say the best cheese in the county is made nearby, so I'm going. If I'm late, follow the mule, who is the sensible one of the two. And keep me the corner table.”"
     steps:
       la_mula_de_fray_ovidio:
         titulo: "Brother Ovidio's mule"
-        texto: "The mule brought the letter in its saddlebag and went back to Sotomuro forest without waiting for an answer. Follow it and find out where the monk is."
+        texto: "The letter is old and nobody has seen Brother Ovidio since, but his mule still wanders alone around Sotomuro forest. Follow it and find out whether the monk ever reached that tower."
       el_fraile_archivado:
         titulo: "The archived monk"
         texto: "The mule stopped at the foot of the fallen tower. There's still a library up there, kept by a stone golem who has decided that Brother Ovidio is a book. He is shelved under O, and it doesn't do loans."
-    ending: "Brother Ovidio is settled in the Old Oak. He looked at the tree, looked at the dust and asked for a broom, a chair and for nobody to speak to him until supper. He says the Archivist, at least, was quiet."
+    ending: "Brother Ovidio is settled in the Old Oak. He looked at the tree, looked at the dust and asked after Fausto. He was quiet for a while. Then he asked for a broom, a chair and for nobody to speak to him until supper. At the corner table."
 
 carta:
   titulo: "Letter from {cliente}"
@@ -217,3 +217,20 @@ cronista:
   vuelve: "Brother Ovidio's mule is back, with a note: “Still here.” On the board, “{titulo}”."
   chip_final: "The Old Oak has a chronicler"
   final: "Brother Ovidio is safe! The Old Oak has its chronicler and research can begin."
+# Una historia que lleva días parada (core/recordatorio.ts): el cliente vuelve a escribir.
+recordatorio:
+  titulo: "Another letter from {cliente}"
+  paso: "Still on the board: “{titulo}”."
+  aviso: "{cliente} has written again: “{titulo}” is still on the board."
+  cartas:
+    hondogris: "Are you still there? The goats aren't. Three more went missing last night, and no shepherd is willing to go up and count them."
+    ormaz: "Two more graves lie open this week. I pray for you, but I'd rather you came. Sister Odile."
+    caravana: "The Ferráns still have no caravan, no salt and no news. The pay still stands; the family's patience, less so."
+    canal: "Another barge has vanished. The Merchants' Guild is starting to wonder whether you're in on it."
+    torre: "Master Quirico has cleared a table for the wizard's maps. He's been staring at the empty table for days. It's a little sad."
+    ahogado: "The bell still rings every midnight and nobody in Juncal sleeps anymore. Nobody fishes, either. Come soon."
+    sierpe: "I've found another book that mentions the wyrm. This one also says to hurry. Abbot Lope."
+    ceniza: "The full moon is near and in Carbonera they sleep with full buckets by the bed. We're still waiting for you."
+    sanvela: "The footsteps in the catacombs can now be heard from the refectory. The brothers eat quickly. Prior Anselmo."
+    corona: "The three villages still agree, and you've no idea how hard that is. Come before it wears off."
+    cronista: "“To whoever is still reading my post: the mule has gone for help twice and come back alone both times. I've made a note of it. The big fellow in this tower won't let me down, the cheese has run out, and books can't be eaten; I've looked it up. Brother Ovidio.”"

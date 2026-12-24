@@ -82,6 +82,7 @@ sheet("patio", [[(HOUR[k], src / "patio" / f"n3-o20-{k}.png") for k in HOUR]])
 sheet("dentro", [[(HOUR[k], src / "cerca" / f"n3-o77-{k}.png") for k in HOUR]])
 sheet("grande", [[(HOUR[k], src / "grande" / f"n3-o77-{k}.png") for k in HOUR]])
 # El terreno sin anexo, entero y de cerca, y la partida real por niveles (`roble.mjs`, en `obras`).
+# (En `parcelas/3`, `4` y `5`, el anexo con esos solares: `SOLARES=3 CX=-300 ZOOM=1.5 NIVELES=0`.)
 real = lambda n, k: src / "obras" / f"roble-{n}-{k}.png"
 sheet("terreno-lejos", [[(f"Partida nueva, {HOUR[k]}", real("inicio", k))] for k in HOUR])
 sheet(
@@ -95,4 +96,11 @@ sheet(
 sheet(
     "con-anexo",
     [[(f"{TITLES[n]}, {HOUR[k]}", real(f"n{n}", k))] for n, k in ((0, "dia"), (1, "noche"), (3, "dia"))],
+)
+sheet(
+    "anexo-parcelas",
+    [
+        [(f"Anexo de {n} solares, {HOUR[k]}", src / "parcelas" / str(n) / f"roble-n0-{k}.png")]
+        for n, k in ((3, "dia"), (3, "noche"), (4, "dia"), (5, "dia"))
+    ],
 )

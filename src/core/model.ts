@@ -238,6 +238,8 @@ export interface Quest {
   rescue?: string;
   /** Paso de una cadena de misiones (no caduca ni cuenta para el tablón). */
   chain?: { id: string; step: number };
+  /** Día del último recordatorio de este paso de historia (`core/recordatorio.ts`). */
+  recordado?: number;
   /** Salió de un rumor de la barra (no cuenta para el tablón; botín bueno o legendario). */
   rumor?: boolean;
   /** Lo trajo el mensajero tardío: urgente, mejor pagado y caduca pronto (no cuenta para el tablón). */
@@ -844,6 +846,8 @@ export interface ChainState {
   party?: string[];
   /** La del cronista, tras salir mal: el día en que el paso vuelve al tablón. */
   vuelve?: number;
+  /** Sin recordatorios: lo pidió el jugador desde la carta. */
+  callada?: boolean;
 }
 
 export interface Raid {

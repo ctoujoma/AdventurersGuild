@@ -583,8 +583,32 @@ Por tramos, un PR cada uno, todo tras Beta:
   quinto, cuero (`P.tan`, aprobado por el usuario el 23 dic); franja abajo en su carta. Se
   mantiene la cámara lenta al elegir. **Falta:** la flecha en el asalto (va con 4d-4); la
   «cabecita» sobre el blanco no se hace (era de la marca que se queda).
+- **4d-4, el asalto (hecho, 24 dic; con Beta):**
+  - **Avisos:** ya eran los de la pelea (mismo motor, `core/fight.ts`): el suelo rojo de las dos
+    más próximas y el botón de la reacción que late con el aviso de su color. Los iconos de intención
+    encima ya no estaban (R1). Nada que cambiar.
+  - **Separados:** en cada sala, los del mismo bando que pelean igual hacen cola tras el primero,
+    a 12 px uno de otro (`SEPARA` en `world/rooms/raid.ts`), sin salirse de la sala al apartarse.
+    Arreglado de paso: la sala dejaba de contar como pelea si en un momento no se veía a los dos
+    bandos (el paso `fight` llega una vez) y se quedaban amontonados; ahora se vuelve a mirar en
+    cada momento. **Límite:** en una sala pequeña con muchos no caben en fila y se juntan contra la
+    pared (podrían repartirse en fondo: idea para luego).
+  - **La flecha (decidido por el usuario: un gesto, se decide al soltar):** al arrastrar a un héroe
+    en la sala, cerca de un bandido (12 px) se queda en su sitio y sale la flecha de su color
+    enganchada al bandido; al soltar, su blanco (orden `target`, solo ese héroe). Lejos de los
+    bandidos, se le lleva a otra sala como antes. Con el héroe elegido: su aro, el aro y la flecha
+    de su blanco (tapado: a trazos y la fina al que pega; sin la palabra). Lisos, en su capa
+    (`.scene-capa`, `pintaCapa` en `world/intenciones.ts`, común con la pelea). Color por su puesto
+    en las cartas. Tocar a un bandido sigue mandando a por él a todos los de su sala. Desde su carta
+    no se arrastra (en el asalto, la carta no lleva flecha).
 
 ## Pendientes fuera de R1–R4 (no perder)
+
+**Enemigos en el móvil y bandidos en fondo (24 dic, hecho):** página `tools/r3-enemigos-movil.html`.
+Elegido: A, caras en fila con el nombre en pequeño encima y una barra fina (en todas las pantallas,
+falta confirmar si solo móvil); el jefe sigue con su barra grande. En fondo, héroes y bandidos: de
+dos en adelante en dos filas (fondos 17 y 27) al tresbolillo, y en tres (15, 23, 31) si no caben
+hasta la pared (`raid.ts` `brawl`, `crowd.fondo`). Ver si en las salas de 82 px se nota bastante.
 
 **«Ver la pelea» de expediciones y encargos (21 dic, hecho):** con Beta iba a una pantalla aparte y vieja (`ExpFightReplay`, ya borrada), sin líneas, gestos ni nada de R1–R3. Ahora va a la pelea de los jefes como repetición (`BossFight`, con `artesExp` también para los encargos). **Queda:** la tira de la expedición (lo que se ve mientras viajan) pinta la pelea a la antigua (sin líneas): `coloca` solo usa las líneas en directo (`vivo.filas`).
 
@@ -613,7 +637,7 @@ Para luego u otros agentes:
 Cabos sueltos de R1–R2:
 
 - **Estilos sin uso** de lo quitado en R1 (`styles.css`): limpiar.
-- **Telegrafía del asalto** (`world/rooms/raid.ts`): se rehace en R3.
+- **Telegrafía del asalto** (`world/rooms/raid.ts`): hecha en 4d-4 (es la de la pelea).
 - **El asalto a la taberna** no tiene el ritmo de R2 (va con su propio motor): decidir si se le aplica.
 - **Enemigos que «mueren dos veces» al acabar:** arreglado en el repetido y en las emboscadas (#376);
   en directo no se ha reproducido. Esperar aviso del usuario.

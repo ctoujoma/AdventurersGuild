@@ -120,3 +120,14 @@ roble:
   orbes:
     titulo: "Un orbe por habilidad"
     texto: "Cada habilidad investigada enciende un orbe en el árbol, del color de su clase. Así se ve de lejos todo lo que ha aprendido el gremio."
+roble-ui:
+  nombre: "El nuevo árbol de El Roble (Beta)"
+  arbol:
+    titulo: "Un roble de verdad"
+    texto: "Las habilidades cuelgan ahora de las ramas del roble. Lo investigado brilla y echa hojas; lo que se investiga se llena de savia. Las vigas marcan hasta qué nivel llega cada planta."
+  codice:
+    titulo: "Con el estilo de madera, un códice"
+    texto: "Con ese estilo, que se elige en Ajustes, la ventana es el códice de fray Ovidio. En los dos, lo que está en espera va en una repisa: toca una habilidad para quitarla o adelantarla."
+  lema:
+    titulo: "Qué hace cada rama"
+    texto: "Junto al nombre de cada rama se lee ahora a qué se dedica, en El Roble y en «Habilidades» de la ficha."
