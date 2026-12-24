@@ -6,6 +6,8 @@
  *
  *   node tools/shots/roble.mjs <carpeta>
  *
+ * `SOLARES` (3, 4 o 5; 4 por defecto): los del anexo, con el resto sin comprar.
+ * `CX`: centra la cámara a tantos píxeles de El Roble (`CX=-300`, su lado del anexo).
  * `ANCHO`, `ALTO`, `ZOOM` y `PUERTO` como en `anexo.mjs` (con `ANCHO=3000` se ve todo); `NIVELES`
  * (por defecto `i,0,1,2,3`; `i` es el inicio) y `NOCHE=1` para sacar también la noche. Saca
  * `roble-<inicio|n0..n3>-<dia|noche>.png`.
@@ -53,58 +55,64 @@ for (let i = 0; i < 4; i++) {
 
 /** `nivel` null: la partida del principio; si no, con el anexo y El Roble a ese nivel. */
 async function prepare(nivel) {
-  const ok = await page.evaluate((nivel) => {
-    const g = window.__game;
-    window.__inicio ??= structuredClone(g.get());
-    const s = structuredClone(window.__inicio);
-    s.tips = ['*'];
-    s.event = null;
-    delete s.tutorial;
-    const go = (a) => {
-      const n = g.get();
-      g.dispatch(a);
-      if (g.get() === n) console.log('NO', JSON.stringify(a));
-    };
-    g.set(s);
-    if (!g.get().building.rooms.some((r) => r.type === 'roble')) go({ type: 'ponRoble' });
-    if (nivel === null) return g.get().building.rooms.some((r) => r.type === 'roble');
-    const t = structuredClone(g.get());
-    t.mode = 'libre';
-    t.gold = 99999;
-    t.rep = 100000; // rango de oro: El Roble a nivel 3
-    g.set(t);
-    const w = (a) => go({ type: 'works', steps: [a] });
-    while (g.get().building.cols < 7) w({ type: 'buyPlot' });
-    w({ type: 'buyWing' });
-    w({ type: 'buyPlot' });
-    for (const col of [4, 5, 6]) w({ type: 'build', room: 'despensa', col, floor: 0 });
-    w({ type: 'build', room: 'armas', col: 10, floor: 0 });
-    w({ type: 'build', room: 'tiro', col: 11, floor: 0 });
-    const id = g.get().building.rooms.find((r) => r.type === 'roble').id;
-    for (let i = 0; i < nivel; i++) w({ type: 'upgradeRoom', id });
-    const u = structuredClone(g.get());
-    for (const r of u.building.rooms) delete r.works;
-    g.set(u);
-    return u.building.rooms.find((r) => r.type === 'roble').level === nivel;
-  }, nivel);
+  const ok = await page.evaluate(
+    ([nivel, solares]) => {
+      const g = window.__game;
+      window.__inicio ??= structuredClone(g.get());
+      const s = structuredClone(window.__inicio);
+      s.tips = ['*'];
+      s.event = null;
+      delete s.tutorial;
+      const go = (a) => {
+        const n = g.get();
+        g.dispatch(a);
+        if (g.get() === n) console.log('NO', JSON.stringify(a));
+      };
+      g.set(s);
+      if (!g.get().building.rooms.some((r) => r.type === 'roble')) go({ type: 'ponRoble' });
+      if (nivel === null) return g.get().building.rooms.some((r) => r.type === 'roble');
+      const t = structuredClone(g.get());
+      t.mode = 'libre';
+      t.gold = 99999;
+      t.rep = 100000; // rango de oro: El Roble a nivel 3
+      g.set(t);
+      const w = (a) => go({ type: 'works', steps: [a] });
+      while (g.get().building.cols < 7) w({ type: 'buyPlot' });
+      w({ type: 'buyWing' });
+      while (g.get().building.wing < solares) w({ type: 'buyPlot' });
+      for (const col of [4, 5, 6]) w({ type: 'build', room: 'despensa', col, floor: 0 });
+      w({ type: 'build', room: 'armas', col: 10, floor: 0 });
+      w({ type: 'build', room: 'tiro', col: 11, floor: 0 });
+      const id = g.get().building.rooms.find((r) => r.type === 'roble').id;
+      for (let i = 0; i < nivel; i++) w({ type: 'upgradeRoom', id });
+      const u = structuredClone(g.get());
+      for (const r of u.building.rooms) delete r.works;
+      g.set(u);
+      return u.building.rooms.find((r) => r.type === 'roble').level === nivel;
+    },
+    [nivel, Number(process.env.SOLARES ?? 4)],
+  );
   if (!ok) console.log('NO nivel', nivel);
   await page.waitForTimeout(1500);
   await page
-    .evaluate((zoom) => {
-      const sc = window.__scene;
-      sc.resize(sc.cssW, sc.cssH, zoom);
-      const L = sc.layout;
-      sc.camera.centerOn((L.left + L.far) / 2, 300 - 140, false);
-      return JSON.stringify({
-        right: L.right,
-        x1: L.x1,
-        rb: L.roble,
-        pasos: L.pasos.map((p) => `${p.tipo} ${p.rect.x}+${p.rect.w}`),
-        n: sc.model.building.rooms.length,
-        cam: [sc.camera.x, sc.camera.zoom],
-        vw: sc.cssW,
-      });
-    }, zoom)
+    .evaluate(
+      ([zoom, cx]) => {
+        const sc = window.__scene;
+        sc.resize(sc.cssW, sc.cssH, zoom);
+        const L = sc.layout;
+        sc.camera.centerOn(cx ? L.roble.x + cx : (L.left + L.far) / 2, 300 - 140, false);
+        return JSON.stringify({
+          right: L.right,
+          x1: L.x1,
+          rb: L.roble,
+          pasos: L.pasos.map((p) => `${p.tipo} ${p.rect.x}+${p.rect.w}`),
+          n: sc.model.building.rooms.length,
+          cam: [sc.camera.x, sc.camera.zoom],
+          vw: sc.cssW,
+        });
+      },
+      [zoom, Number(process.env.CX ?? 0)],
+    )
     .then((x) => console.log('L', x));
   await page.waitForTimeout(900);
 }

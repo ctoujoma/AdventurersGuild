@@ -65,8 +65,9 @@ npm run build`.
   - `terreno.ts`: el terreno sin anexo (usuario, 23 de diciembre), a partir de `L.pasos`: una parcela
     por solar sin comprar, con mojones, estacas y cuerda, carteles de «se vende» (`roble.se_vende`),
     maleza que mueve el viento, piedras, tocones y la tapia caída junto a la ruina. Contadas desde El
-    Roble: al comprar un solar, las demás no cambian. El camino sale de lo último construido; con el
-    anexo solo queda el camino (hojas `terreno*.webp` y `con-anexo.webp`).
+    Roble: al comprar un solar, las demás no cambian. El camino sale de lo último construido. Con el
+    anexo siguen las de los solares que le faltan, con su cartel (usuario, 24 de diciembre); entero, solo
+    queda el camino (hojas `terreno*.webp`, `anexo-parcelas.webp` y `con-anexo.webp`).
   - Rendimiento: de delante a atrás (`renderOrder`) y cada luz con su zona justa; sin eso, un tercio más.
   - Los muros de los lados son dos láminas: cada hueco lleva su grueso (`opening` en `index.ts`), que si
     no se veía el muro por dentro (usuario, 24 de diciembre).
