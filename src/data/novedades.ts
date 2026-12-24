@@ -50,6 +50,9 @@ import hilosModelos from '../assets/novedades/hilos-modelos.jpg';
 import hilosTaller from '../assets/novedades/hilos-taller.jpg';
 import hilosLegendarias from '../assets/novedades/hilos-legendarias.jpg';
 import hilosArcon from '../assets/novedades/hilos-arcon.jpg';
+import especialesClases from '../assets/novedades/especiales-clases.jpg';
+import especialesMano from '../assets/novedades/especiales-mano.jpg';
+import especialesRemate from '../assets/novedades/especiales-remate.jpg';
 
 export interface NewsSlide {
   card: GuideCard;
@@ -168,6 +171,13 @@ export const NEWS_DECKS: Record<string, NewsDeck> = {
       own(hilosTaller, 'taller'),
       own(hilosLegendarias, 'legendarias'),
       own(hilosArcon, 'arcon'),
+    ],
+  },
+  especiales: {
+    slides: [
+      own(especialesClases, 'clases'),
+      own(especialesMano, 'mano'),
+      own(especialesRemate, 'remate'),
     ],
   },
 };

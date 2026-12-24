@@ -836,7 +836,7 @@ arco, más pequeño, que se tensa con su flecha antes de soltar (`src/world/enMa
 el Rayo, que ya no cae del cielo; y todas las armas en la mano. El báculo se alza derecho al coger impulso, sin echarse
 atrás como la espada. **Los demás especiales**
 van por clases. Guerrero (Escudazo, Tajo, Desgarro y Provocar, `vfx-guerrero.ts`): aprobado. Pícaro (los cinco, `vfx-picaro.ts`): aprobado. Mago, clérigo y explorador (`vfx-mago.ts`, `vfx-clerigo.ts`,
-`vfx-explorador.ts`): aprobados once; Bola de fuego, Barrera y Lanza de luz, retocados, por aprobar en https://claude.ai/artifact/XyGgDn32prCvvHgc6pndKW. Todo en un mismo PR. El Castigo no se toca.
+`vfx-explorador.ts`): aprobados, https://claude.ai/artifact/XyGgDn32prCvvHgc6pndKW. Todo en un mismo PR. El Castigo no se toca.
 Habrá más habilidades pronto: lo sustituido se guarda y las piezas van sueltas, ver [`especiales.md`](especiales.md).
 Falta el icono pequeño del tablero de la bodega (`rackIcon`).
 
