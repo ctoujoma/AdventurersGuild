@@ -18,16 +18,21 @@ export interface ChainStep {
   boss?: BossKind;
 }
 
-export interface ChainDef {
+/** Lo que tiene toda historia. */
+export interface StoryDef {
   id: string;
   name: Txt;
   /** Id del cliente (`encargos.clientes.<id>`). */
   client: string;
-  /** Reputación necesaria para que llegue la carta. */
-  rep: number;
   intro: Txt;
   steps: readonly ChainStep[];
   ending: Txt;
+}
+
+/** Una historia de cliente: llega con la fama y acaba con un premio. */
+export interface ChainDef extends StoryDef {
+  /** Reputación necesaria para que llegue la carta. */
+  rep: number;
   reward: {
     gold: number;
     rep: number;
@@ -450,3 +455,35 @@ export const CHAINS: readonly ChainDef[] = [
     },
   },
 ];
+
+/**
+ * «Rescatar al cronista» (con Beta, `core/cronista.ts`): no llega por la fama, sino al arreglar El
+ * Roble, y va aparte de las demás (no espera a que acabe la que esté en marcha ni la retrasa).
+ */
+export const CRONISTA: StoryDef = {
+  id: 'cronista',
+  name: msg('historias.historias.cronista.nombre'),
+  client: 'fray_ovidio',
+  intro: msg('historias.historias.cronista.intro'),
+  steps: [
+    {
+      title: msg('historias.historias.cronista.steps.la_mula_de_fray_ovidio.titulo'),
+      type: 'Investigar',
+      place: 'el bosque de Sotomuro',
+      text: msg('historias.historias.cronista.steps.la_mula_de_fray_ovidio.texto'),
+      danger: 1,
+    },
+    {
+      title: msg('historias.historias.cronista.steps.el_fraile_archivado.titulo'),
+      type: 'Recuperar',
+      place: 'la torre caída',
+      text: msg('historias.historias.cronista.steps.el_fraile_archivado.texto'),
+      danger: 2,
+      boss: 'archivero',
+    },
+  ],
+  ending: msg('historias.historias.cronista.ending'),
+};
+
+/** Todas las historias, la del cronista incluida (para buscar una por su id o por su jefe). */
+export const HISTORIAS: readonly StoryDef[] = [...CHAINS, CRONISTA];

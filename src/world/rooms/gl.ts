@@ -1008,3 +1008,16 @@ export function quad(corners: Corners, look: Look): BufferGeometry {
 }
 
 export const mesh = (g: BufferGeometry, m: ShaderMaterial) => new Mesh(g, m);
+
+/** El halo de un farol de fuera (de radio `R`), delante de su llama (`g`). */
+export function haloMesh(look: Look, g: Vector3, R: number): Mesh {
+  const corners: Corners = [
+    new Vector3(g.x - R, g.y - R, g.z + 2),
+    new Vector3(g.x + R, g.y - R, g.z + 2),
+    new Vector3(g.x + R, g.y + R, g.z + 2),
+    new Vector3(g.x - R, g.y + R, g.z + 2),
+  ];
+  const m = mesh(quad(corners, look), look.halo(R * 2));
+  m.visible = false;
+  return m;
+}

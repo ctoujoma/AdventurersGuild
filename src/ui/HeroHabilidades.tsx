@@ -9,234 +9,53 @@
  *   hay maestrías de arma).
  * - Debajo, lo de esa ranura en la rama que mira: lo que puede llevar (un toque y lo lleva) y luego
  *   lo que le falta (otra rama, investigar, nivel, secretos). Una tira de colores lo filtra.
- * - «Ver el árbol» abre el árbol de su clase (la propuesta A) solo para mirar, mientras no exista
- *   la sala; «atrás» vuelve al mismo héroe, en la misma ranura.
+ * - «Ver el árbol» abre El Roble (`onArbol`) en su clase y su rama; «atrás» vuelve al mismo héroe, en
+ *   la misma ranura. Donde no se puede (quien se quiere unir al volver), el árbol aquí, para mirar.
  *
- * Una ficha (`Ficha`) dibuja cada nodo: la forma dice el tipo, la barra el color y el marco el
- * estado. Lo que puede llevar lo dice `core/arboles.ts`; lo guarda la acción `heroKit`.
+ * Una ficha (`Ficha`, en `nodos.tsx` con lo demás de cada nodo) dibuja cada nodo: la forma dice el
+ * tipo, la barra el color y el marco el estado. Lo que puede llevar lo dice `core/arboles.ts`; lo
+ * guarda la acción `heroKit`.
  */
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { ATK_ICON, FAMILY_HEX, RESP_ICON, type IconId } from '../art/intenciones';
 import {
   ARBOLES,
   ELIGE_RAMA,
   MEJORA,
   SEGUNDO_ESPECIAL,
   falta,
-  puede,
-  llegado,
-  visible,
   ramasDe,
   vista,
   type ArbolState,
   type Nodo,
   type RamaId,
 } from '../core/arboles';
-import {
-  ATAQUES,
-  RESPUESTAS,
-  kitDe,
-  type AtaqueId,
-  type Kit,
-  type KitPelea,
-  type PasivaId,
-  type RespuestaId,
-} from '../core/clases';
+import { ATAQUES, RESPUESTAS, kitDe, type Kit, type KitPelea } from '../core/clases';
 import type { Hero } from '../core/model';
-import type { ColorR3 } from '../core/movimientos';
 import { CLASS_NAMES } from '../data/labels';
 import { t } from '../textos';
-import { GESTOS } from '../world/visor/gestos';
+import { ArbolRama } from './ArbolRama';
 import { Icon } from './icons';
 import { PixIcon, QuienIcon } from './PixIcon';
 import { Portrait } from './Portrait';
 import { lookOf } from './view';
-
-/* ---------- Lo de cada nodo ---------- */
-
-/** El color de un nodo: el del gesto de un especial o el de lo que para una reacción. */
-export type Tono = Exclude<ColorR3, 'negro'> | 'gris';
-const TONOS: Tono[] = ['rojo', 'naranja', 'azul', 'verde', 'morado', 'amarillo'];
-
-const tonoAtk = (a: AtaqueId): Tono => {
-  const c = GESTOS[a]?.color;
-  return c && c !== 'negro' ? c : 'gris';
-};
-export function tonoDe(n: Nodo): Tono {
-  if (n.k === 'especial') return tonoAtk(n.ataque);
-  if (n.k === 'reaccion') return RESPUESTAS[n.respuesta].color;
-  return 'gris';
-}
-const hex = (c: Tono) => FAMILY_HEX[c === 'gris' ? 'golpe' : c];
-
-const PASIVA_ICON: Record<PasivaId, IconId> = {
-  aguanta: 'aguanta',
-  esquiva: 'esquivar',
-  area: 'furia',
-  cura: 'cura',
-  lejos: 'certero',
-};
-const esResp = (id: string): id is RespuestaId => id in RESPUESTAS;
-const iconDe = (id: AtaqueId | RespuestaId): IconId =>
-  esResp(id) ? RESP_ICON[id] : ATK_ICON[id as AtaqueId];
-
-export function iconoNodo(n: Nodo): IconId | null {
-  switch (n.k) {
-    case 'especial':
-      return ATK_ICON[n.ataque];
-    case 'reaccion':
-      return RESP_ICON[n.respuesta];
-    case 'mejora':
-      return iconDe(n.de);
-    case 'pasiva':
-      return PASIVA_ICON[n.pasiva];
-    case 'maestria':
-    case 'pronto':
-      return null;
-  }
-}
-
-const nombreDe = (id: AtaqueId | RespuestaId) =>
-  t(esResp(id) ? `peleas.respuestas.${id}.nombre` : `peleas.habilidades.${id}.nombre`);
-
-/** El nombre corto (en las listas y el árbol). */
-export function nombreNodo(n: Nodo): string {
-  switch (n.k) {
-    case 'pasiva':
-      return t(`peleas.pasivas.${n.pasiva}.nombre`);
-    case 'especial':
-      return t(`peleas.habilidades.${n.ataque}.nombre`);
-    case 'reaccion':
-      return t(`peleas.respuestas.${n.respuesta}.nombre`);
-    case 'mejora':
-      return t('ficha.habilidades.mejora', { nombre: nombreDe(n.de) });
-    case 'maestria':
-      return t('ficha.habilidades.ranura.a');
-    case 'pronto':
-      return t('ficha.habilidades.tipo.pronto');
-  }
-}
-
-function textoNodo(n: Nodo): string {
-  switch (n.k) {
-    case 'pasiva':
-      return t(`peleas.pasivas.${n.pasiva}.texto`);
-    case 'especial':
-      return t(`peleas.ataques.${n.ataque}`);
-    case 'reaccion':
-      return t(`peleas.respuestas.${n.respuesta}.texto`);
-    case 'mejora':
-      return t('ficha.habilidades.mejora_texto', { nombre: nombreDe(n.de) });
-    case 'maestria':
-      return t('ficha.habilidades.maestria_nada');
-    case 'pronto':
-      return t('ficha.habilidades.pronto_texto');
-  }
-}
-
-/**
- * Cómo está un nodo para este héroe. `oculto`: nadie de la clase ha llegado a su nivel (el gremio
- * no lo ve); `nivel`: el gremio lo ve, pero este héroe aún no tiene el nivel.
- */
-export type Estado =
-  'lleva' | 'abierto' | 'rama' | 'inv' | 'nivel' | 'oculto' | 'secreto' | 'pronto';
-
-/** Si sale «?» (sin nombre): secreto sin pergamino o sin descubrir. */
-export const tapado = (e: Estado | 'hueco') => e === 'secreto' || e === 'oculto';
-
-/** El nombre y el texto, con el «?» si está tapado. */
-function nomTapado(n: Nodo, e: Estado): string {
-  if (e === 'secreto') return t('ficha.habilidades.secreto');
-  if (e === 'oculto') return t('ficha.habilidades.oculto');
-  return nombreNodo(n);
-}
-function txTapado(n: Nodo, e: Estado): string {
-  if (e === 'secreto') return t('ficha.habilidades.secreto_texto');
-  if (e === 'oculto') return t('ficha.habilidades.oculto_texto', { n: n.nivel });
-  return textoNodo(n);
-}
-
-export function estadoDe(n: Nodo, h: Hero, k: KitPelea, st?: ArbolState): Estado {
-  if (n.k === 'pronto') return 'pronto';
-  if (n.k === 'pasiva') return 'lleva';
-  if (!llegado(n, st) && h.lvl < n.nivel) return 'oculto';
-  if (!visible(n, st)) return 'secreto';
-  if (n.k === 'especial' && (n.ataque === k.ataque || n.ataque === k.ataque2)) return 'lleva';
-  if (n.k === 'reaccion' && n.respuesta === k.respuesta) return 'lleva';
-  if (n.k === 'maestria' && n.id === k.maestria) return 'lleva';
-  if (n.rama && k.rama && n.rama !== k.rama) return 'rama';
-  const q = { cls: h.cls, lvl: h.lvl, rama: k.rama };
-  if (puede(n, q, st)) return n.k === 'mejora' ? 'lleva' : 'abierto';
-  const f = falta(n, q, st);
-  if (f.some((r) => r.k === 'investigado' || r.k === 'pergamino')) return 'inv';
-  if (f.some((r) => r.k === 'nivel')) return 'nivel';
-  return 'rama';
-}
-
-const FORMAS: Record<Nodo['k'], 'E' | 'R' | 'M' | 'P' | 'A'> = {
-  especial: 'E',
-  reaccion: 'R',
-  mejora: 'M',
-  pasiva: 'P',
-  maestria: 'A',
-  pronto: 'E',
-};
-const MARCA: Partial<Record<Estado, IconId>> = {
-  inv: 'matraz',
-  nivel: 'candado',
-  oculto: 'candado',
-  lleva: 'hecho',
-  secreto: 'rollo',
-};
-
-/** Una ficha: la forma dice el tipo, la barra el color y el marco el estado. */
-export function Ficha({
-  n,
-  e,
-  sola,
-  hueco,
-}: {
-  n?: Nodo;
-  e: Estado | 'hueco';
-  /** Sin la marca de estado (en las ranuras y la línea de la ficha). */
-  sola?: boolean;
-  /** Una ranura vacía: su forma y lo que pinta dentro. */
-  hueco?: { forma: 'E' | 'R' | 'A'; icono?: IconId };
-}) {
-  const forma = hueco ? hueco.forma : tapado(e) ? 'S' : FORMAS[n!.k];
-  const c = n ? hex(tonoDe(n)) : hex('gris');
-  const ic = hueco ? hueco.icono : tapado(e) ? 'duda' : n && iconoNodo(n);
-  const marca = e === 'hueco' ? undefined : MARCA[e];
-  const tenue = !!hueco || tapado(e);
-  return (
-    <span class={`hf hf-${forma} he-${e}`} style={{ '--c': c }}>
-      <span class="hf-pl">
-        {ic && (
-          <PixIcon
-            id={ic}
-            color={tenue ? 'var(--h-suave)' : c}
-            size={forma === 'M' || forma === 'P' || hueco ? 18 : 24}
-          />
-        )}
-        {(forma === 'E' || forma === 'R') && !hueco && e !== 'pronto' && <i class="hf-bar" />}
-      </span>
-      {forma === 'M' && (
-        <b class="hf-mas">
-          <PixIcon id="mas" color="var(--white)" size={9} />
-        </b>
-      )}
-      {marca && !sola && (
-        <b class="hf-mk">
-          <PixIcon id={marca} color="var(--white)" size={11} />
-        </b>
-      )}
-    </span>
-  );
-}
+import {
+  Ficha,
+  TONOS,
+  hex,
+  estadoDe,
+  nombreNodo,
+  nomTapado,
+  recargaDe,
+  tapado,
+  tonoDe,
+  txTapado,
+  type Estado,
+  type Tono,
+} from './nodos';
 
 /* ---------- Las ranuras ---------- */
 
-type Ranura = 'e1' | 'e2' | 'r' | 'a';
+export type Ranura = 'e1' | 'e2' | 'r' | 'a';
 const RANURAS: Ranura[] = ['e1', 'e2', 'r', 'a'];
 const FORMA: Record<Ranura, 'E' | 'R' | 'A'> = { e1: 'E', e2: 'E', r: 'R', a: 'A' };
 const KIND: Record<Ranura, 'especial' | 'reaccion' | null> = {
@@ -258,13 +77,6 @@ function ranuraDe(n: Nodo, k: KitPelea): Ranura | undefined {
   if (n.k === 'reaccion' && n.respuesta === k.respuesta) return 'r';
   return undefined;
 }
-const recargaDe = (n: Nodo): number | null =>
-  n.k === 'especial'
-    ? ATAQUES[n.ataque].every
-    : n.k === 'reaccion'
-      ? RESPUESTAS[n.respuesta].every
-      : null;
-
 /* ---------- El panel ---------- */
 
 export function HeroHabilidades({
@@ -273,6 +85,8 @@ export function HeroHabilidades({
   lock,
   onKit,
   onClose,
+  onArbol,
+  ranura,
 }: {
   hero: Hero;
   arbol?: ArbolState;
@@ -280,6 +94,13 @@ export function HeroHabilidades({
   lock?: string | null;
   onKit?: (kit: Kit | null) => void;
   onClose: () => void;
+  /**
+   * Abrir El Roble (`RobleVentana.tsx`) en su clase y su rama, con un nodo elegido si se viene de
+   * él; `ranura`: dónde estaba, para volver a ella. Sin esto, el árbol se ve aquí, solo para mirar.
+   */
+  onArbol?: (a: { rama?: RamaId; nodo?: string; ranura: Ranura }) => void;
+  /** La ranura marcada al abrir (al volver de El Roble). */
+  ranura?: Ranura;
 }) {
   const k = kitDe(h.cls, h.lvl, h.kit, arbol);
   const todos = ARBOLES[h.cls];
@@ -290,7 +111,7 @@ export function HeroHabilidades({
   const puedeTocar = !!onKit && !lock;
 
   const [mira, setMira] = useState<RamaId | null>(k.rama ?? null);
-  const [ran, setRan] = useState<Ranura>('e1');
+  const [ran, setRan] = useState<Ranura>(ranura ?? 'e1');
   const [color, setColor] = useState<Tono | null>(null);
   const [sel, setSel] = useState<string | null>(null);
   const [nueva, setNueva] = useState<Ranura | null>(null);
@@ -298,6 +119,11 @@ export function HeroHabilidades({
   const [aviso, setAviso] = useState('');
   /** «Ver el árbol»: el árbol de la clase, solo para mirar (sin la sala), con su nodo elegido. */
   const [arb, setArb] = useState<{ sel: string | null } | null>(null);
+  const verArbol = (nodo: string | null) => {
+    if (!onArbol) return setArb({ sel: nodo });
+    const rama = (nodo && todos.find((n) => n.id === nodo)?.rama) || mira;
+    onArbol({ ...(rama ? { rama } : {}), ...(nodo ? { nodo } : {}), ranura: ran });
+  };
   const reloj = useRef(0);
   const reloj2 = useRef(0);
   useEffect(
@@ -430,7 +256,7 @@ export function HeroHabilidades({
         </p>
       </div>
       {!enArbol && (
-        <button type="button" class="hab-b-liso hab-b-arb" onClick={() => setArb({ sel: null })}>
+        <button type="button" class="hab-b-liso hab-b-arb" onClick={() => verArbol(null)}>
           <Icon name="arbol" size={14} />
           {t('ficha.habilidades.ver_arbol')}
         </button>
@@ -496,7 +322,7 @@ export function HeroHabilidades({
     }
     if (!enArbol && (e === 'inv' || tapado(e)))
       bot = (
-        <button type="button" class="hab-b-liso" onClick={() => setArb({ sel: n.id })}>
+        <button type="button" class="hab-b-liso" onClick={() => verArbol(n.id)}>
           {t('ficha.habilidades.ver_en_arbol')}
         </button>
       );
@@ -861,7 +687,6 @@ export function HeroHabilidades({
   const arbolVista = (selId: string | null) => {
     const r = mira ?? k.rama ?? ramas[0]!;
     const ns = todos.filter((n) => n.rama === r);
-    const niveles = [...new Set(ns.map((n) => n.nivel))].sort((a, b) => a - b);
     const nodoA = (n: Nodo) => {
       const e = est(n);
       const nom = nomTapado(n, e);
@@ -878,80 +703,24 @@ export function HeroHabilidades({
         </button>
       );
     };
-    /** La rama horizontal de una fila: del nodo de más a la izquierda al de más a la derecha. */
-    const rm = (l: number, r: number) =>
-      l || r
-        ? { '--l': `${l ? 47.5 - l * 19 : 50}%`, '--r': `${r ? 47.5 - r * 19 : 50}%` }
-        : undefined;
-    const placa = (lv: number) => (
-      <span class="hab-placa">{t('ficha.habilidades.nv', { n: lv })}</span>
-    );
-    const pisos: preact.JSX.Element[] = [
-      <div class="hab-piso is-raiz is-viva" key="raiz">
-        <div class="hab-fila" style={rm(1, 1)}>
-          <div class="hab-iz">{raiz.filter((n) => n.k === 'especial').map(nodoA)}</div>
-          <div class="hab-ce">{raiz.filter((n) => n.k === 'pasiva').map(nodoA)}</div>
-          <div class="hab-de">{raiz.filter((n) => n.k === 'reaccion').map(nodoA)}</div>
-        </div>
-        <div class="hab-cepa" />
-      </div>,
-    ];
-    const aqui = (
-      <div class="hab-aqui" key="aqui">
-        <span>
-          {cara}
-          {t('ficha.habilidades.arbol.aqui', { nombre, n: h.lvl })}
-        </span>
-      </div>
-    );
-    let puesto = false;
-    for (const lv of niveles) {
-      if (!puesto && h.lvl < lv) {
-        pisos.push(aqui);
-        puesto = true;
-      }
-      const xs = ns.filter((n) => n.nivel === lv);
-      const es = xs.filter((n) => n.k === 'especial');
-      const rs = xs.filter((n) => n.k === 'reaccion');
-      const cs = xs.filter((n) => n.k === 'mejora' || n.k === 'pronto');
-      const nf = Math.max(Math.ceil(es.length / 2), Math.ceil(rs.length / 2), cs.length, 1);
-      const filas: preact.JSX.Element[] = [];
-      for (let i = 0; i < nf; i++)
-        filas.push(
-          <div
-            class="hab-fila"
-            key={i}
-            style={rm(es.slice(i * 2, i * 2 + 2).length, rs.slice(i * 2, i * 2 + 2).length)}
-          >
-            <div class="hab-iz">
-              {es
-                .slice(i * 2, i * 2 + 2)
-                .reverse()
-                .map(nodoA)}
-            </div>
-            <div class="hab-ce">{cs[i] ? nodoA(cs[i]!) : i === 0 && placa(lv)}</div>
-            <div class="hab-de">{rs.slice(i * 2, i * 2 + 2).map(nodoA)}</div>
-          </div>,
-        );
-      pisos.push(
-        <div class={`hab-piso ${h.lvl >= lv ? 'is-viva' : ''}`} key={lv}>
-          {cs.length > 0 && placa(lv)}
-          {filas.reverse()}
-        </div>,
-      );
-    }
-    if (!puesto) pisos.push(aqui);
     const selN = selId ? todos.find((n) => n.id === selId) : undefined;
     return (
       <>
         {pestanas}
-        <ArbolScroll key={r}>
-          <div class="hab-ley">
-            <span>{t('ficha.habilidades.especiales')}</span>
-            <span>{t('ficha.habilidades.reacciones')}</span>
-          </div>
-          {pisos.reverse()}
-        </ArbolScroll>
+        <ArbolRama
+          key={r}
+          raiz={raiz}
+          nodos={ns}
+          lvl={h.lvl}
+          sel={selId}
+          pinta={nodoA}
+          aqui={
+            <>
+              {cara}
+              {t('ficha.habilidades.arbol.aqui', { nombre, n: h.lvl })}
+            </>
+          }
+        />
         {selN && detalle(selN, true)}
       </>
     );
@@ -987,21 +756,6 @@ export function HeroHabilidades({
           {aviso}
         </div>
       )}
-    </div>
-  );
-}
-
-/** El árbol con su desplazamiento, que al abrir baja hasta donde está el héroe. */
-function ArbolScroll({ children }: { children: preact.ComponentChildren }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    const a = el?.querySelector<HTMLElement>('.hab-aqui');
-    if (el && a) el.scrollTop = Math.max(0, a.offsetTop - el.clientHeight * 0.34);
-  }, []);
-  return (
-    <div class="hab-arb" ref={ref}>
-      {children}
     </div>
   );
 }

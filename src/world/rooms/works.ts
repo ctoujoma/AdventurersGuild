@@ -26,7 +26,8 @@ import {
   planWing,
   LOCKED,
   planUnstair,
-  inGarden,
+  inPaso,
+  lotes,
   isShaft,
   onLot,
   roomAt,
@@ -49,7 +50,7 @@ import {
   stairX,
   floorTop,
   roomRect,
-  roomsLayout,
+  WALL,
   type Rect,
   gardenRect,
   gardenSlots,
@@ -226,7 +227,7 @@ export function freeCells(b: GameState['building']): [number, number][] {
   const out: [number, number][] = [];
   const span = spanOf(b);
   for (let c = 0; c < span; c++)
-    if (onLot(b, c) && !inGarden(b, c) && !roomAt(b, c, 0)) out.push([c, 0]);
+    if (onLot(b, c) && !inPaso(b, c) && !roomAt(b, c, 0)) out.push([c, 0]);
   for (const k of b.dug) {
     const [c, f] = k.split(',').map(Number) as [number, number];
     if (!roomAt(b, c, f)) out.push([c, f]);
@@ -527,7 +528,12 @@ export function targetsFor(s: GameState, pick: Pick): Target[] {
       out.push(...dig);
       // El solar de al lado: el hueco de la planta baja a la derecha del edificio (o del anexo).
       // Con el edificio a todo lo ancho, en ese hueco se compra el patio trasero.
-      const plot = { x: roomsLayout(b).right + 4, y: floorTop(0), w: CELL_W - 8, h: ROOM_H };
+      // (El solar de El Roble, si está, va aparte: el de al lado es el del último que se compra.)
+      const last = lotes(b)
+        .filter((l) => l.tipo !== 'roble')
+        .at(-1)!;
+      const plotX = colX(b, last.desde + last.w) + WALL + 4;
+      const plot = { x: plotX, y: floorTop(0), w: CELL_W - 8, h: ROOM_H };
       add(planPlot(s), plot, t('escena.works.comprar_solar'), { type: 'buyPlot' });
       // El patio trasero se marca con el jardín: 3 huecos de ancho y 2 plantas de alto, para que se
       // vea que no es un solar más.

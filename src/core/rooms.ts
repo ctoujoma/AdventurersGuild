@@ -28,6 +28,9 @@ import {
   WING_PLOT_COST,
   WING_RANK,
   WING_START,
+  ROBLE_COL,
+  ROBLE_H,
+  ROBLE_W,
   RANKS,
   floorRank,
   floorsFor,
@@ -36,6 +39,7 @@ import {
   roomMax,
 } from './balance';
 import type { Building, DawnEvent, Facilities, GameState, Room } from './model';
+import { isBeta } from './motor/beta';
 import { msg, t } from '../textos';
 
 export type Planned = { b: Building; cost: number };
@@ -83,22 +87,85 @@ export function uncleBuilding(): Building {
 
 // ---------- Consultas ----------
 
-/** Huecos de la cuadrícula: el edificio y, si hay anexo, el jardín y el anexo. */
-export const spanOf = (b: Building) => (b.wing ? WING_COL + b.wing : b.cols);
+/**
+ * Los solares de la cuadrícula, de izquierda a derecha: el edificio (desde el hueco 0), el anexo
+ * (si se ha comprado, desde `WING_COL`) y El Roble (si está, desde `ROBLE_COL`: el sitio fijo de
+ * la sala del árbol). Entre dos solares queda un paso en la planta baja (`pasos`).
+ */
+export type LoteTipo = 'casa' | 'anexo' | 'roble';
+export interface Lote {
+  tipo: LoteTipo;
+  desde: number;
+  w: number;
+}
+
+/** Si el edificio tiene El Roble (con Beta se pone solo, en su sitio). */
+export const hasRoble = (b: Building) => b.rooms.some((r) => r.type === 'roble');
+
+export function lotes(b: Building): Lote[] {
+  const out: Lote[] = [{ tipo: 'casa', desde: 0, w: b.cols }];
+  if (b.wing) out.push({ tipo: 'anexo', desde: WING_COL, w: b.wing });
+  if (hasRoble(b)) out.push({ tipo: 'roble', desde: ROBLE_COL, w: ROBLE_W });
+  return out;
+}
+
+/** El solar del hueco `c`, si lo hay. */
+export const loteDe = (b: Building, c: number): Lote | undefined =>
+  lotes(b).find((l) => c >= l.desde && c < l.desde + l.w);
+
+/**
+ * Lo de entre dos solares, que se cruza por la planta baja y en lo que no se construye: el jardín
+ * (entre el edificio y el anexo, el que se adorna), el patio (entre el anexo y El Roble) o, sin
+ * anexo, el terreno de entre el edificio y El Roble (con los solares sin comprar).
+ */
+export type PasoTipo = 'jardin' | 'patio' | 'terreno';
+export interface Paso {
+  tipo: PasoTipo;
+  desde: number;
+  /** El primer hueco del solar de la derecha. */
+  hasta: number;
+}
+
+export function pasos(b: Building): Paso[] {
+  const ls = lotes(b);
+  const out: Paso[] = [];
+  for (let i = 1; i < ls.length; i++) {
+    const a = ls[i - 1]!;
+    const c = ls[i]!;
+    const tipo: PasoTipo = c.tipo === 'anexo' ? 'jardin' : a.tipo === 'anexo' ? 'patio' : 'terreno';
+    out.push({ tipo, desde: a.desde + a.w, hasta: c.desde });
+  }
+  return out;
+}
+
+/** Huecos de la cuadrícula: del primer solar al final del último (con los pasos de en medio). */
+export const spanOf = (b: Building) => {
+  const l = lotes(b).at(-1)!;
+  return l.desde + l.w;
+};
 
 /** El hueco `c` es del anexo. */
-export const inWing = (b: Building, c: number) =>
-  !!b.wing && c >= WING_COL && c < WING_COL + b.wing;
+export const inWing = (b: Building, c: number) => loteDe(b, c)?.tipo === 'anexo';
 
-/** El hueco `c` es del jardín de entre los dos edificios (ahí no se construye). */
-export const inGarden = (b: Building, c: number) => !!b.wing && c >= b.cols && c < WING_COL;
+/** El hueco `c` es del solar de El Roble (ahí solo va El Roble). */
+export const inRoble = (b: Building, c: number) => loteDe(b, c)?.tipo === 'roble';
 
-/** En el hueco `c` se puede construir: es del edificio o del anexo. */
-export const onLot = (b: Building, c: number) => (c >= 0 && c < b.cols) || inWing(b, c);
+/** El hueco `c` es del jardín de entre el edificio y el anexo (el que se adorna). */
+export const inGarden = (b: Building, c: number) =>
+  pasos(b).some((p) => p.tipo === 'jardin' && c >= p.desde && c < p.hasta);
 
-/** Cabe una columna de escalera a la izquierda del hueco `at` (también al borde de cada edificio). */
+/** El hueco `c` es de un paso entre solares (jardín, patio o terreno): se cruza, no se construye. */
+export const inPaso = (b: Building, c: number) => pasos(b).some((p) => c >= p.desde && c < p.hasta);
+
+/** En el hueco `c` se puede construir: es de un solar (el de El Roble, solo para El Roble). */
+export const onLot = (b: Building, c: number) => !!loteDe(b, c);
+
+/**
+ * Cabe una columna de escalera a la izquierda del hueco `at`: dentro o al borde del edificio o
+ * del anexo (El Roble no lleva escaleras: se sube por dentro del árbol).
+ */
 const stairFits = (b: Building, at: number) =>
-  (at >= 1 && at <= b.cols) || (!!b.wing && at >= WING_COL && at <= WING_COL + b.wing);
+  lotes(b).some((l) => l.tipo !== 'roble' && at >= Math.max(1, l.desde) && at <= l.desde + l.w);
 
 /** Columnas de escalera (la que va a la izquierda del hueco `x`), de izquierda a derecha. */
 export const shafts = (b: Building): number[] =>
@@ -218,7 +285,13 @@ export function extendCostOf(r: Room, cells: number): number {
 let lax = false;
 
 /** Salas que siempre tiene que haber: las que no se pueden tirar fuera del plano. */
-export const MUST = (Object.keys(ROOMS) as RoomType[]).filter((t) => ROOMS[t].keep);
+/**
+ * Las que no pueden faltar en el edificio. El Roble no se quita, pero no se pide: sin Beta no está
+ * (y con Beta se pone solo, `ponRoble`).
+ */
+export const MUST = (Object.keys(ROOMS) as RoomType[]).filter(
+  (t) => ROOMS[t].keep && t !== 'roble',
+);
 
 /**
  * El borrador del modo obras: las salas que ya estaban antes de empezarlo (las demás son nuevas
@@ -299,9 +372,16 @@ export function problem(b: Building): string | null {
     const roof = r.type === 'torre' ? MAX_UP + 1 : MAX_UP;
     if (r.floor < -MAX_DOWN || r.floor + r.h - 1 > roof) return t('obras.fuera_solar');
     for (let c = r.col; c < r.col + r.w; c++) {
-      if (inGarden(b, c)) return t('obras.jardin');
+      if (inPaso(b, c)) return t(inGarden(b, c) ? 'obras.jardin' : 'obras.fuera_solar');
       if (!onLot(b, c)) return t('obras.fuera_solar');
+      // El solar de El Roble es solo suyo, y El Roble no sale de él.
+      if (inRoble(b, c) !== (r.type === 'roble')) return t('obras.solar_roble');
     }
+    if (
+      r.type === 'roble' &&
+      (r.col !== ROBLE_COL || r.floor !== 0 || r.w !== ROBLE_W || r.h !== ROBLE_H)
+    )
+      return t('obras.solar_roble');
     if (inWing(b, r.col)) {
       if (r.floor < 0) return t('obras.anexo_sin_sotano');
       if (NOT_IN_WING.includes(r.type)) return t('obras.no_anexo', { sala: d.name });
@@ -406,33 +486,37 @@ function cutOff(b: Building, at: Map<string, Room>): Room | null {
       const f = todo.pop()!;
       if (landed.has(key(x, f))) continue;
       landed.add(key(x, f));
-      if (opens(x, f)) toGarden();
+      if (opens(x, f)) cross(x);
       visit(at.get(key(x - 1, f)), f);
       visit(at.get(key(x, f)), f);
       if (hasStair(b, x, f)) todo.push(f + 1);
       if (hasStair(b, x, f - 1)) todo.push(f - 1);
     }
   };
-  // El jardín, entre el edificio y el anexo: se cruza por la planta baja. Se entra por la sala
-  // que da a él o por el rellano de una escalera al borde (sin rellano, la escalera tapa el paso).
-  let garden = false;
-  const toGarden = () => {
-    if (garden) return;
-    garden = true;
-    for (const [x, c] of [
-      [b.cols, b.cols - 1],
-      [WING_COL, WING_COL],
-    ] as const) {
-      if (!isShaft(b, x)) visit(at.get(key(c, 0)), 0);
-      climb(x, 0);
+  // Los pasos de entre solares (el jardín, el patio, el terreno): se cruzan por la planta baja. Se
+  // entra por la sala que da a ellos o por el rellano de una escalera al borde (sin rellano, la
+  // escalera tapa el paso), y se sale por el otro lado.
+  const crossed = new Set<Paso>();
+  const ps = pasos(b);
+  const cross = (x: number) => {
+    for (const p of ps) {
+      if ((x !== p.desde && x !== p.hasta) || crossed.has(p)) continue;
+      crossed.add(p);
+      for (const [e, c] of [
+        [p.desde, p.desde - 1],
+        [p.hasta, p.hasta],
+      ] as const) {
+        if (!isShaft(b, e)) visit(at.get(key(c, 0)), 0);
+        climb(e, 0);
+      }
     }
   };
   const opens = (x: number, f: number) =>
-    f === 0 && (inGarden(b, x - 1) || inGarden(b, x)) && (!isShaft(b, x) || landing(b, x, 0));
+    f === 0 && (inPaso(b, x - 1) || inPaso(b, x)) && (!isShaft(b, x) || landing(b, x, 0));
   const side = (x: number, c: number, f: number) => {
     visit(at.get(key(c, f)), f);
     climb(x, f);
-    if (opens(x, f)) toGarden();
+    if (opens(x, f)) cross(x);
   };
   while (queue.length) {
     const r = queue.shift()!;
@@ -443,7 +527,9 @@ function cutOff(b: Building, at: Map<string, Room>): Room | null {
       if (up?.type === 'torre') seen.add(up);
     }
   }
-  const lost = b.rooms.filter((r) => !seen.has(r));
+  // El Roble está siempre (con Beta) y no se mueve: si no se llega a él, no tumba las obras (la
+  // gente no puede ir, nada más; se le llega por la planta baja del edificio o del anexo).
+  const lost = b.rooms.filter((r) => !seen.has(r) && r.type !== 'roble');
   return lost.find((r) => r.type !== 'torre') ?? lost[0] ?? null;
 }
 
@@ -608,6 +694,11 @@ export function planUpgrade(s: GameState, id: string): Plan {
   const got = find(s, id);
   if ('error' in got) return got;
   const { b, r } = got;
+  // El Roble, además: solo con Beta y tras la deuda (las demás se arreglan desde el primer día).
+  if (r.type === 'roble') {
+    if (!isBeta()) return { error: t('roble.error.beta') };
+    if (!worksOpen(s)) return { error: t('roble.error.deuda') };
+  }
   const cost = upgradeCostOf(r);
   if (cost === null) return { error: t('obras.al_maximo') };
   const need = levelRank(r.type, r.level + 1);
@@ -628,8 +719,9 @@ export function spotIssue(b: Building, type: RoomType, col: number, floor: numbe
   const d = ROOMS[type];
   const roof = type === 'torre' ? MAX_UP + 1 : MAX_UP;
   if (floor < -MAX_DOWN || floor > roof) return t('obras.fuera_solar');
-  if (inGarden(b, col)) return t('obras.jardin');
+  if (inPaso(b, col)) return t(inGarden(b, col) ? 'obras.jardin' : 'obras.fuera_solar');
   if (!onLot(b, col)) return t('obras.fuera_solar');
+  if (inRoble(b, col) !== (type === 'roble')) return t('obras.solar_roble');
   if (inWing(b, col)) {
     if (floor < 0) return t('obras.anexo_sin_sotano');
     if (NOT_IN_WING.includes(type)) return t('obras.no_anexo', { sala: d.name });
@@ -713,7 +805,7 @@ export function planShrink(s: GameState, id: string, dir: ExtendDir): Plan {
   if ('error' in got) return got;
   const { b, r } = got;
   const before = r.w * r.h;
-  if (dir === 'up' ? r.h < 2 : r.w < 2)
+  if (r.type === 'roble' || (dir === 'up' ? r.h < 2 : r.w < 2))
     return { error: t('obras.no_encoger', { sala: ROOMS[r.type].name }) };
   // Los huecos que se quitan: la fila de arriba o la columna de ese lado.
   const strip: [number, number][] = [];

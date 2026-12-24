@@ -112,6 +112,7 @@ tips:
   lo_que_hace_remedios: "What Remedios makes in the kitchen and Nico in the cellar piles up over their room during the day: tap it to collect it (at dusk it is collected by itself). It is shown up top: the bread is rations and the jug is beer. Visitors eat and drink from there, and the household has supper before bed. If it's not enough, put someone else in the kitchen or repair it; whoever goes to bed hungry wakes up grumpy."
   ya_tienes_donde_entrenar: "You now have somewhere to train. Grab a hero who's at home and drop them in the room: the bar over their head shows how far they are from the next point. Each room has a cap; upgrading it lets them go further."
   todo_el_oro_se: "All the gold is kept in the treasure vault, and it's almost full: whatever's left over will be lost. Upgrade it (or, once you can build, make it bigger). Its level is also the lock the bandits would have to pick."
+  hace_falta_un_cronista: "If you're reading this, someone has restored the Old Oak. I never had the money, though I had plenty of excuses. But the tree says nothing on its own: it takes a chronicler to read it, and until you have one there's no research. I know one, Brother Ovidio, who used to dine at the corner table. As soon as he hears, he'll write: check the post in the morning."
 when:
   dias: "{n, plural, one {# day} other {# days}}"
   dias_corto: "{n}d"

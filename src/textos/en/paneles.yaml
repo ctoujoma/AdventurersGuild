@@ -159,6 +159,7 @@ libro:
   historias: "Stories"
   cumplida: "Complete"
   en_el_tablon: "On the board: “{titulo}”{vueltas, plural, =0 {} one { (gone wrong # time)} other { (gone wrong # times)}}"
+  vuelve_el_dia: "Back on the board on day {dia}"
   hazanas: "Feats"
   nivel_de: "Level {got} of {length}"
   premio: "{hazana} · {v}/{next} · Reward: {premio}"

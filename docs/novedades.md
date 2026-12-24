@@ -59,3 +59,8 @@ tutorial). Al cerrarlo (×, fuera o «¡Entendido!») queda en `GameState.seenNe
 - `habilidades` (23 dic, solo con Beta: `when: () => isBeta()`): la línea «En la pelea» de la
   ficha, el panel «Habilidades» (primero la ranura), la rama al nivel 5 con su telón y «Ver el
   árbol» para mirar hasta que esté la sala. Imágenes propias `src/assets/novedades/habilidades-*.jpg`.
+  Al día con El Roble: la última diapositiva ya no dice que la sala está por llegar.
+- `roble` (24 dic, solo con Beta: `when: () => isBeta()`): El Roble en ruinas a la derecha, se
+  arregla en obras tras la deuda (una planta por nivel), falta un cronista (fray Ovidio), investigar
+  con la cola y un orbe por habilidad. Imágenes propias `src/assets/novedades/roble-*.jpg` (de
+  `tools/shots/roble-hojas.mjs`, `roble.mjs` y `roble-ventana.mjs`).

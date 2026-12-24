@@ -1,4 +1,6 @@
 import { messengerSex } from '../core/messenger';
+import { isBeta } from '../core/motor/beta';
+import { robleScene } from '../core/roble';
 import { infirmaryPlan, restHours } from '../core/infirmary';
 import { nightCatNow } from '../core/nightCat';
 import { nightmareNow } from '../core/nightmare';
@@ -308,6 +310,7 @@ export function sceneModel(s: GameState, spot: boolean | string = false): SceneM
     tints: customOf(s).colors,
     look: customOf(s).look,
     garden: customOf(s).garden,
+    roble: isBeta() ? robleScene(s) : undefined,
     visitors: { day: s.day, kinds: visitorOrder(s) },
     stranger: !!s.stranger,
     messenger:

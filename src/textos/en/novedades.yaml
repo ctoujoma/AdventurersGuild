@@ -102,4 +102,21 @@ habilidades:
     texto: "Each class has two branches. At level 5 the hero picks one, and can always change it outside a fight."
   arbol:
     titulo: "The tree, to look at"
-    texto: "Each branch's new skills will be researched in a hall that's still to come. Meanwhile, «See the tree» shows everything that's coming."
+    texto: "Each branch's new skills are researched in the Old Oak, to the right of the guild. «See the tree» opens it on the hero's class and branch."
+roble:
+  nombre: "The Old Oak (Beta)"
+  ruina:
+    titulo: "The Old Oak, in ruins"
+    texto: "To the right of the guild, past the empty plots, stands a ruined house with an ancient oak inside. It is the Old Oak: the place where heroes' skills are researched."
+  plantas:
+    titulo: "Repair it in building mode"
+    texto: "Once the debt is paid, repair it in building mode like any other room. Each level repairs one more floor and lets you research higher-level skills."
+  cronista:
+    titulo: "You need a chronicler"
+    texto: "Without someone who understands these things, the Old Oak researches nothing. Once it is repaired, a letter arrives: someone must go and find Brother Ovidio."
+  investigar:
+    titulo: "Research"
+    texto: "Tap the Old Oak: pick a skill, pay for it and add it to the queue. Skills are researched one at a time, and each one works for every hero of that class."
+  orbes:
+    titulo: "One orb per skill"
+    texto: "Every skill researched lights an orb on the tree, in its class colour. From afar you can see everything the guild has learned."

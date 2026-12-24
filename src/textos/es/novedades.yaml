@@ -102,4 +102,21 @@ habilidades:
     texto: "Cada clase tiene dos ramas. Al nivel 5 el héroe elige una, y la puede cambiar siempre, fuera de la pelea."
   arbol:
     titulo: "El árbol, para mirar"
-    texto: "Lo nuevo de cada rama se investigará en una sala que aún está por llegar. Mientras, «Ver el árbol» enseña todo lo que vendrá."
+    texto: "Lo nuevo de cada rama se investiga en El Roble, a la derecha del gremio. «Ver el árbol» lo abre en la clase y la rama del héroe."
+roble:
+  nombre: "El Roble (Beta)"
+  ruina:
+    titulo: "El Roble, en ruinas"
+    texto: "A la derecha del gremio, pasados los solares, hay una casa en ruinas con un roble antiguo dentro. Es El Roble: allí se investigan las habilidades de los héroes."
+  plantas:
+    titulo: "Se arregla en obras"
+    texto: "Con la deuda pagada, arréglalo en el modo obras como cualquier sala. Cada nivel arregla una planta más y deja investigar habilidades de más nivel."
+  cronista:
+    titulo: "Falta un cronista"
+    texto: "Sin alguien que entienda de esto, El Roble no investiga nada. Al arreglarlo llega una carta: hay que ir a buscar a fray Ovidio."
+  investigar:
+    titulo: "Investigar"
+    texto: "Toca El Roble: elige una habilidad, págala y ponla en la cola. Se investigan de una en una, y lo investigado vale para todos los héroes de esa clase."
+  orbes:
+    titulo: "Un orbe por habilidad"
+    texto: "Cada habilidad investigada enciende un orbe en el árbol, del color de su clase. Así se ve de lejos todo lo que ha aprendido el gremio."

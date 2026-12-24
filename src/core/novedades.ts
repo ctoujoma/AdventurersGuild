@@ -32,6 +32,8 @@ export const AVISOS: readonly Aviso[] = [
   { id: 'fluidez-heroes' },
   // Solo con Beta (el combate nuevo): sin ella, ni la línea de la ficha ni el panel salen.
   { id: 'habilidades', when: () => isBeta() },
+  // El Roble, la sala que investiga las habilidades (también solo con Beta).
+  { id: 'roble', when: () => isBeta() },
 ];
 
 /** Lo que queda visto al cerrar un aviso: él y los más nuevos que ya cuenta. */

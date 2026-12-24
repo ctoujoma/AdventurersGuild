@@ -141,10 +141,14 @@ import { ObrasPanel } from './panels/ObrasPanel';
 import { WorksBar, WorksDrawer } from './WorksBar';
 import { MINI } from './miniaturas';
 import { RoomMenu } from './RoomMenu';
+import { RobleVentana } from './RobleVentana';
+import { entradaDeSala, type RobleEntrada } from './robleVista';
+import type { Ranura } from './HeroHabilidades';
 import { flyToStash } from './flyCard';
 import { roomRect } from '../world/rooms/layout';
 import { useWorks } from './works';
-import { LOCKED, worksOpen } from '../core/rooms';
+import { nivelRoble, salaRoble } from '../core/roble';
+import { LOCKED, hasRoble, worksOpen } from '../core/rooms';
 import { ROOMS } from '../data/rooms';
 import { AwayList } from './AwayList';
 import { ExpAskMark } from './ExpAskMark';
@@ -306,6 +310,10 @@ export function App() {
     playExp?: string;
   } | null>(null);
   const [card, setCard] = useState<string | null>(null);
+  /** La ventana de El Roble (con Beta), con la clase y el nodo que enseña. */
+  const [roble, setRoble] = useState<RobleEntrada | null>(null);
+  /** Al volver de El Roble a la ficha: abre en «Habilidades», en esa ranura. */
+  const [cardHabs, setCardHabs] = useState<{ heroId: string; ranura?: Ranura } | null>(null);
   /** La oferta del forastero de la tormenta, abierta (ver `strangerKey`). */
   const [strangerOpen, setStrangerOpen] = useState(false);
   /** El mensajero tardío: su tarjeta, al tocarle a él o su aviso (no para «Pasar la noche»). */
@@ -400,6 +408,12 @@ export function App() {
   useEffect(() => {
     if (!dawnOpen && !paying && !passing) setSceneGame(game);
   }, [game, dawnOpen, paying, passing]);
+
+  // Con Beta, El Roble está en su sitio (en ruinas) en toda partida: al empezar, al cargar y al
+  // encender Beta (`ponRoble`). Sin Beta se queda lo que hubiera, quieto (ver `core/roble.ts`).
+  useEffect(() => {
+    if (settings.beta && !hasRoble(game.building)) dispatch({ type: 'ponRoble' });
+  }, [settings.beta, game.building]);
 
   useEffect(() => {
     const unlock = () => audio.unlock();
@@ -845,6 +859,27 @@ export function App() {
     setBubble(null);
   };
 
+  /** Abre El Roble (tapa lo demás; la ficha de la que se viene se cierra y se vuelve a ella). */
+  const openRoble = (x?: RobleEntrada) => {
+    if (!settings.beta) return;
+    audio.play('open');
+    setCardRoom(null);
+    setCard(null);
+    setRoble(x ?? entradaDeSala(gameRef.current));
+  };
+  const closeRoble = () => {
+    audio.play('close');
+    setRoble(null);
+  };
+  /** «Atrás» en El Roble: a la ficha del héroe, a «Habilidades», en la ranura donde estaba. */
+  const backFromRoble = () => {
+    const v = roble?.vuelve;
+    closeRoble();
+    if (!v) return;
+    setCardHabs({ heroId: v.heroId, ...(v.ranura ? { ranura: v.ranura as Ranura } : {}) });
+    setCard(v.heroId);
+  };
+
   const onHotspot = (id: string, label?: string) => {
     setHint(false);
     if (id.startsWith('bicho:')) {
@@ -893,6 +928,10 @@ export function App() {
       if (tutorialOn(gameRef.current)) {
         setRoomId(id.slice(5));
         openPanel('sala');
+      } else if (settings.beta && id.slice(5) === salaRoble(gameRef.current)?.id) {
+        // El Roble arreglado abre su ventana; en ruinas, su tarjeta (arreglarlo o mirar el árbol).
+        if (nivelRoble(gameRef.current) > 0) openRoble();
+        else setCardRoom(id.slice(5));
       } else setCardRoom(id.slice(5));
     }
   };
@@ -1082,6 +1121,7 @@ export function App() {
     !!reportId ||
     !!questId ||
     !!card ||
+    !!roble ||
     !!panel ||
     !!works.pick;
   /**
@@ -1139,6 +1179,8 @@ export function App() {
     else if (saveMenu) setSaveMenu(false);
     else if (reportId) setReportId(null);
     else if (questId) setQuestId(null);
+    else if (roble?.vuelve) backFromRoble();
+    else if (roble) closeRoble();
     else if (card) setCard(null);
     else if (panel) openPanel(null);
     else if (works.pick) works.cancelPick();
@@ -1177,6 +1219,7 @@ export function App() {
   const clearScreen = () => {
     setPanel(null);
     setCard(null);
+    setRoble(null);
     setQuestId(null);
     setReportId(null);
     setTripId(null);
@@ -1407,6 +1450,10 @@ export function App() {
 
   const cardHero =
     game.heroes.find((h) => h.id === card) ?? game.candidates.find((h) => h.id === card) ?? null;
+  // Lo de volver a «Habilidades» vale una vez: al cerrar esa ficha se olvida.
+  useEffect(() => {
+    if (cardHabs && card !== cardHabs.heroId) setCardHabs(null);
+  }, [card]);
   const cardIsCandidate = !!cardHero && game.candidates.includes(cardHero);
   const openQuest = game.quests.find((q) => q.id === questId) ?? null;
   const openTrip = game.missions.find((m) => m.id === tripId) ?? null;
@@ -1435,6 +1482,7 @@ export function App() {
     !!game.short ||
     !!panel ||
     !!card ||
+    !!roble ||
     !!questId ||
     !!reportId ||
     !!tripId ||
@@ -2298,6 +2346,7 @@ export function App() {
               openPanel('sala');
             }}
             onClose={() => setCardRoom(null)}
+            {...(settings.beta ? { onRoble: () => openRoble() } : {})}
           />
         )}
         {/* Con una nota de Fausto abierta, sin consejo debajo (se montaban). */}
@@ -2444,6 +2493,7 @@ export function App() {
                   : (id, tint) => dispatch({ type: 'tint', id, tint })
               }
               onAct={works.planning ? undefined : dispatch}
+              onRoble={works.planning || !settings.beta ? undefined : () => openRoble()}
               onPreview={works.planning ? undefined : (id, t) => scene.current?.previewTint(id, t)}
               onDecor={
                 works.planning
@@ -2743,6 +2793,36 @@ export function App() {
             }}
           />
         )}
+        {roble && settings.beta && (
+          <RobleVentana
+            // Otra entrada, otra ventana (la clase y el nodo elegidos son de esta).
+            key={`${roble.cls}.${roble.nodo ?? ''}.${roble.vuelve?.heroId ?? ''}`}
+            game={game}
+            entrada={roble}
+            onAct={(a) => {
+              const before = gameRef.current;
+              if (dispatch(a) === before) return;
+              audio.play(
+                a.type === 'robleInvestiga'
+                  ? 'coin'
+                  : a.type === 'robleQuita'
+                    ? 'deselect'
+                    : 'select',
+              );
+            }}
+            onVolver={backFromRoble}
+            onSala={() => {
+              const sala = salaRoble(gameRef.current);
+              setRoble(null);
+              if (sala) goTo({ room: sala.id });
+            }}
+            onIr={(g) => {
+              setRoble(null);
+              goTo(g);
+            }}
+            onClose={closeRoble}
+          />
+        )}
         {cardHero && (
           <HeroCard
             key={cardHero.id}
@@ -2765,6 +2845,17 @@ export function App() {
             onTask={works.planning ? undefined : (task) => setTask(cardHero.id, task)}
             onRename={(name) => dispatch({ type: 'renameHero', id: cardHero.id, name })}
             onKit={(kit) => dispatch({ type: 'heroKit', id: cardHero.id, kit })}
+            {...(settings.beta
+              ? {
+                  onArbol: ({ ranura, ...x }) =>
+                    openRoble({
+                      cls: cardHero.cls,
+                      ...x,
+                      vuelve: { heroId: cardHero.id, ranura },
+                    }),
+                }
+              : {})}
+            {...(cardHabs?.heroId === cardHero.id ? { habs: cardHabs } : {})}
             onDressAt={(room, dress) => {
               dispatch({ type: 'dressAt', room, heroId: cardHero.id, dress });
               audio.play('select');

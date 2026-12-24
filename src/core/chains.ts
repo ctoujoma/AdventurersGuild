@@ -5,7 +5,7 @@
  */
 import { learnRecipe } from './crafting';
 import type { BossKind } from '../data/bosses';
-import { CHAINS, type ChainDef } from '../data/chains';
+import { CHAINS, CRONISTA, HISTORIAS, type StoryDef } from '../data/chains';
 import { GEAR } from '../data/items';
 import { clientLabelMsg } from '../data/quests';
 import { PLACE_INFO } from '../data/places';
@@ -17,18 +17,20 @@ import type { Rng } from './rng';
 import { shownGear } from './gear';
 import { idText, msg } from '../textos';
 
-export const chainDef = (id: string) => CHAINS.find((c) => c.id === id)!;
+export const chainDef = (id: string) => HISTORIAS.find((c) => c.id === id)!;
 
 /** Sube o baja la amenaza regional (0–100). */
 const threat = (s: GameState, d: number) =>
   (s.threat = Math.max(0, Math.min(100, (s.threat ?? 0) + d)));
-export const activeChain = (s: GameState) => s.chains?.find((c) => c.status === 'activa') ?? null;
+/** La historia de cliente en marcha (la del cronista va aparte: `core/cronista.ts`). */
+export const activeChain = (s: GameState) =>
+  s.chains?.find((c) => c.status === 'activa' && c.id !== CRONISTA.id) ?? null;
 
 /** Encargo de un paso de cadena, con la dificultad del rango actual (y de los tropiezos). */
 export function chainQuest(
   s: GameState,
   rng: Rng,
-  def: ChainDef,
+  def: StoryDef,
   step: number,
   twists: number,
 ): Quest {
@@ -120,7 +122,7 @@ export function advanceChain(
 ): void {
   const cs = s.chains?.find((c) => c.id === q.chain!.id);
   if (!cs || cs.status !== 'activa') return;
-  const def = chainDef(cs.id);
+  const def = CHAINS.find((c) => c.id === cs.id)!;
   const failed = r.outcome === 'Fracaso' || r.outcome === 'Desastre';
   if (failed) {
     cs.twists++;

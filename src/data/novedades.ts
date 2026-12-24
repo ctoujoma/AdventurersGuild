@@ -21,6 +21,11 @@ import habLinea from '../assets/novedades/habilidades-linea.jpg';
 import habRanura from '../assets/novedades/habilidades-ranura.jpg';
 import habTelon from '../assets/novedades/habilidades-telon.jpg';
 import habArbol from '../assets/novedades/habilidades-arbol.jpg';
+import robleRuina from '../assets/novedades/roble-ruina.jpg';
+import roblePlantas from '../assets/novedades/roble-plantas.jpg';
+import robleCronista from '../assets/novedades/roble-cronista.jpg';
+import robleInvestigar from '../assets/novedades/roble-investigar.jpg';
+import robleOrbes from '../assets/novedades/roble-orbes.jpg';
 
 export interface NewsSlide {
   card: GuideCard;
@@ -90,6 +95,15 @@ export const NEWS_DECKS: Record<string, NewsDeck> = {
       own(habRanura, 'ranura'),
       own(habTelon, 'telon'),
       own(habArbol, 'arbol'),
+    ],
+  },
+  roble: {
+    slides: [
+      own(robleRuina, 'ruina'),
+      own(roblePlantas, 'plantas'),
+      own(robleCronista, 'cronista'),
+      own(robleInvestigar, 'investigar'),
+      own(robleOrbes, 'orbes'),
     ],
   },
 };

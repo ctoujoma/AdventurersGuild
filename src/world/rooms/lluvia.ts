@@ -17,7 +17,7 @@ import {
   Vector4,
 } from 'three';
 import { GROUND } from '../geometry';
-import { floorTop, roofRuns, SLAB, STAIR_W, WALL, type RoomsLayout } from './layout';
+import { floorTop, roofRuns, SLAB, STAIR_W, WALL, type Rect, type RoomsLayout } from './layout';
 
 export const MAX_SEGS = 16;
 export const MAX_EAVES = 12;
@@ -235,14 +235,17 @@ export function emptyMask(): DataTexture {
 }
 
 /**
- * Dónde no llueve: las salas con sus muros y forjados, en téxeles del mundo (1 = dentro).
- * Devuelve la textura y su rectángulo en el mundo.
+ * Dónde no llueve: las salas con sus muros y forjados (y `dry`, El Roble con su cubierta), en
+ * téxeles del mundo (1 = dentro). Devuelve la textura y su rectángulo en el mundo.
  */
-export function rainMask(L: RoomsLayout): { tex: DataTexture; at: Vector4 } {
+export function rainMask(
+  L: RoomsLayout,
+  dry: Rect | null = null,
+): { tex: DataTexture; at: Vector4 } {
   const pad = Math.max(WALL, SLAB);
   const x0 = Math.floor(L.left - pad - 8);
-  const x1 = Math.ceil(L.right + pad + 8);
-  const y0 = Math.floor(Math.min(...L.rooms.map((r) => r.rect.y)) - pad - 4);
+  const x1 = Math.ceil((dry ? dry.x + dry.w : L.right) + pad + 8);
+  const y0 = Math.floor(Math.min(dry?.y ?? 0, ...L.rooms.map((r) => r.rect.y)) - pad - 4);
   const y1 = GROUND;
   const w = Math.max(1, x1 - x0);
   const h = Math.max(1, y1 - y0);
@@ -256,6 +259,7 @@ export function rainMask(L: RoomsLayout): { tex: DataTexture; at: Vector4 } {
   };
   for (const { rect } of L.rooms)
     fill(rect.x - pad, rect.y - pad, rect.w + pad * 2, rect.h + pad * 2);
+  if (dry) fill(dry.x, dry.y, dry.w, dry.h);
   for (const s of L.stairs) {
     const fl = [...s.floors, ...s.halls];
     if (!fl.length) continue;
@@ -274,7 +278,7 @@ export function rainMask(L: RoomsLayout): { tex: DataTexture; at: Vector4 } {
  * aleros que gotean (el pie de cada vertiente), en coordenadas del mundo.
  */
 export function rainSurfaces(L: RoomsLayout): { segs: Vector4[]; eaves: Vector4[] } {
-  const segs: Vector4[] = [new Vector4(L.x0, GROUND, L.x1, GROUND)];
+  const segs: Vector4[] = [new Vector4(L.x0, GROUND, L.far, GROUND)];
   const eaves: Vector4[] = [];
   for (const run of roofRuns(L)) {
     const mid = (run.x0 + run.x1) / 2;

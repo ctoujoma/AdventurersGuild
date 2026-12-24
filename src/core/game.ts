@@ -141,6 +141,7 @@ import { acceptMessenger, dismissMessenger, messengerGone, stepMessenger } from 
 import { easeIssue, easeNightmare } from './nightmare';
 import { dismiss, revive, reviveIssue, stepStranger, strangerGone } from './stranger';
 import { advanceChain, bossOf, fightRoster, offerChain } from './chains';
+import { advanceCronista, esDelCronista, offerCronista } from './cronista';
 import { choose, maybeEvent, scaredClients, stepThreat } from './events';
 import { generateHero, generateQuest, homeFight, homePower } from './generate';
 import {
@@ -162,6 +163,17 @@ import {
 import { MORALE_LOW, MORALE_QUIT } from './party';
 import { limpiaKit, type Kit } from './clases';
 import { alcanza } from './arboles';
+import {
+  adelanta,
+  encola,
+  nightRoble,
+  nivelRoble,
+  ponRoble,
+  porQueNo,
+  quita,
+  robleDe,
+  stepRoble,
+} from './roble';
 import { outcomeMsg, resolveMission } from './resolve';
 import {
   applyPlan,
@@ -196,7 +208,7 @@ import { fightDue, questFight, questFightRecord, resolverRng } from './questFigh
 import { planFights, questPlan, rollPlan } from './pruebas';
 import { missionCombat, type Order } from './combat';
 import { replayCombat } from './motor';
-import { engineNuevo } from './motor/beta';
+import { engineNuevo, isBeta } from './motor/beta';
 import { stepLarder } from './larder';
 import { stepTraining } from './training';
 import { customOf } from './custom';
@@ -270,6 +282,15 @@ export type Action =
   /** Pintar una sala de un color (null: los de la casa), con el pintor del taller. */
   | { type: 'paint'; room: string; tint: TintId | null }
   | { type: 'cancelPaint'; id: string }
+  /**
+   * El Roble: ponerlo en su sitio (con Beta, en las partidas que no lo tienen), investigar un nodo,
+   * quitar o adelantar en la cola y quién ayuda. Se arregla y se mejora en obras (`upgrade`).
+   */
+  | { type: 'ponRoble' }
+  | { type: 'robleInvestiga'; id: string }
+  | { type: 'robleQuita'; i: number }
+  | { type: 'robleAdelanta'; i: number }
+  | { type: 'robleAyuda'; heroId: string | null }
   /** Sastrería: vestir a un héroe (tinte y prenda). */
   | { type: 'dressAt'; room: string; heroId: string; dress: Dress }
   /** La escena: un héroe ha llegado andando a una sala (la sastrería empieza a coser). */
@@ -1225,6 +1246,7 @@ function reduceAction(state: GameState, action: Action): GameState {
         ...cured,
         ...(next.crafts?.length ? stepCrafts(next, part) : []),
         ...(next.paints?.length ? stepPaints(next, part) : []),
+        ...(next.roble?.cola.length ? stepRoble(next, part) : []),
       ];
       // Los incidentes solo corren con el juego abierto (la simulación de fuera no pasa por aquí).
       // En el tutorial no hay sueltos: los suyos llegan preparados.
@@ -1380,6 +1402,31 @@ function reduceAction(state: GameState, action: Action): GameState {
     case 'paint': {
       const s = structuredClone(state);
       return startPaint(s, action.room, action.tint) ? s : state;
+    }
+    case 'ponRoble': {
+      if (!isBeta()) return state;
+      const building = ponRoble(state.building);
+      return building === state.building ? state : { ...state, building };
+    }
+    case 'robleInvestiga': {
+      if (porQueNo(state, action.id)) return state;
+      const s = structuredClone(state);
+      encola(s, action.id);
+      return s;
+    }
+    case 'robleQuita': {
+      const s = structuredClone(state);
+      return quita(s, action.i) ? s : state;
+    }
+    case 'robleAdelanta': {
+      const s = structuredClone(state);
+      return adelanta(s, action.i) ? s : state;
+    }
+    case 'robleAyuda': {
+      if (!nivelRoble(state)) return state;
+      const h = action.heroId ? state.heroes.find((x) => x.id === action.heroId) : null;
+      if (action.heroId && h?.status !== 'ok') return state;
+      return { ...state, roble: { ...robleDe(state), ayuda: action.heroId ?? undefined } };
     }
     case 'cancelPaint': {
       if (!state.paints?.some((p) => p.id === action.id)) return state;
@@ -1614,7 +1661,8 @@ function settleMission(
         fate: s.heroes.find((h) => h.id === x.id)?.status ?? 'muerto',
       })),
     );
-  if (m.quest.chain) advanceChain(s, rng, m.quest, r, events);
+  if (esDelCronista(m.quest)) advanceCronista(s, rng, m.quest, r, events);
+  else if (m.quest.chain) advanceChain(s, rng, m.quest, r, events);
   // Un éxito brillante a veces trae los planos de algo que no se sabía hacer.
   if (
     r.outcome === 'Éxito brillante' &&
@@ -1930,6 +1978,7 @@ export function endDay(state: GameState, away = false): GameState {
   // Los talleres cuentan lo que quedaba del día (con la gente de hoy, antes de que cambie).
   events.push(...nightCrafts(s, rng, away));
   events.push(...nightPaints(s, away));
+  events.push(...nightRoble(s));
   // El rumor que no se ha tocado se pierde con la noche.
   s.rumor = undefined;
   // El forastero de una noche anterior ya se fue a mediodía; el suceso de esta noche, si no se
@@ -2298,6 +2347,8 @@ export function endDay(state: GameState, away = false): GameState {
 
   // Cadenas de misiones: carta del siguiente cliente cuando toca.
   offerChain(s, rng, events);
+  // Con Beta y El Roble arreglado, la historia del cronista.
+  offerCronista(s, rng, events);
 
   // Día de pago (si la deuda se pagó antes, ya no hay cuotas).
   const pay = s.mode !== 'libre' ? SCHEDULE.find((p) => p.day === s.day) : undefined;

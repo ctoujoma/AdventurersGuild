@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ARBOLES, type ArbolState } from '../core/arboles';
 import { kitDe } from '../core/clases';
 import type { Hero } from '../core/model';
-import { estadoDe } from './HeroHabilidades';
+import { estadoDe } from './nodos';
 
 /** El estado de cada ficha del panel «Habilidades» (R3 4d, la propuesta B). */
 describe('panel Habilidades: el estado de cada nodo', () => {

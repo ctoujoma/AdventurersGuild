@@ -28,7 +28,7 @@ import { BLOOD, drawFxGlow, drawFxScene, furOf, type Fx } from '../src/world/vis
 import { luzAt } from '../src/world/visor/luz';
 import { fightSprites, generateLook, heroSprites } from '../src/art/heroes/hero';
 import { BOSSES, type BossKind } from '../src/data/bosses';
-import { CHAINS } from '../src/data/chains';
+import { HISTORIAS } from '../src/data/chains';
 import { FOE_NAMES, type FoeKind } from '../src/data/journey';
 import { HEADING_FOES } from '../src/core/expedition';
 import { t, tl, tx } from '../src/textos';
@@ -515,7 +515,7 @@ const PENDING: Partial<Record<BossKind, () => FoeArt>> = {};
 const bosses: Entry[] = (Object.keys(BOSSES) as BossKind[]).map((k) => {
   const b = bossArtFor(k);
   const pend = !b.seq ? PENDING[k] : undefined;
-  const chain = CHAINS.find((c) => c.steps.some((s) => s.boss === k));
+  const chain = HISTORIAS.find((c) => c.steps.some((s) => s.boss === k));
   const step = chain?.steps.find((s) => s.boss === k);
   return {
     name: BOSSES[k].name,
