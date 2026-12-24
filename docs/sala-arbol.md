@@ -159,11 +159,12 @@ equilibrarlo.
   50 % en 22,5; de referencia, 21,9).
 - **Si sale bien,** se pone `RobleState.cronista` y El Roble empieza a investigar. Ni oro, ni fama,
   ni planos aparte de la paga de cada encargo; cuenta como historia en las hazañas.
-- **Si sale mal,** el mismo paso vuelve a los 3 días (`CRONISTA_VUELVE`, `ChainState.vuelve`), **sin
+- **Si sale mal,** el mismo paso vuelve a los 2 días (`CRONISTA_VUELVE`, `ChainState.vuelve`), **sin
   ser más difícil** (a diferencia de las otras historias: sin él la sala está parada).
 - **Va aparte de las historias de clientes:** ni espera a la que esté en marcha ni la frena, y no
   mueve la amenaza.
 - **Sin Beta, nada:** ni nota, ni carta, ni gasta dados; el Archivero no sale en el bestiario. Sin
   subir `SAVE_VERSION`. Si se apaga Beta a media historia, el encargo ya puesto se puede acabar.
 
-Mío y por confirmar: el Archivero, los 3 días, que no se endurezca y que vaya en paralelo.
+Confirmado por el usuario (24 dic): el Archivero, que vuelva a los 2 días (eran 3), que no se
+endurezca y que vaya en paralelo.
