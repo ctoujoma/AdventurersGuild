@@ -130,6 +130,12 @@ letter:
   saqueo: "Plundered"
   ver_la_batalla: "Watch the battle"
   anotado_en_el_libro: "— recorded in the guild's book"
+  # Las cartas (historias, fray Ovidio, el veterano): se abren solas.
+  aria_carta: "Letter: {titulo}"
+  aria_informe: "Report: {titulo}"
+  carta_dia: "Letter · day {dia}"
+  ver_en_el_tablon: "See the quest on the board"
+  firma: "— {quien}"
 payday:
   puntual_asi_me_gusta: "“On time. That's how I like it.”"
   ni_una_moneda_de: "“Not a coin short. Until next time, nephew.”"

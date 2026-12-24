@@ -136,6 +136,12 @@ letter:
   saqueo: "Saqueo"
   ver_la_batalla: "Ver la batalla"
   anotado_en_el_libro: "— anotado en el libro del gremio"
+  # Las cartas (historias, fray Ovidio, el veterano): se abren solas.
+  aria_carta: "Carta: {titulo}"
+  aria_informe: "Informe: {titulo}"
+  carta_dia: "Carta · día {dia}"
+  ver_en_el_tablon: "Ver el encargo en el tablón"
+  firma: "— {quien}"
 payday:
   puntual_asi_me_gusta: "«Puntual. Así me gusta.»"
   ni_una_moneda_de: "«Ni una moneda de menos. Hasta la próxima, sobrino.»"

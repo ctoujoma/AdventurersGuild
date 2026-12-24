@@ -72,6 +72,8 @@ import { Opening } from './Opening';
 import { NameTavern } from './NameTavern';
 import { NewsSlides } from './NewsSlides';
 import { GuideCards } from './GuideCards';
+import { cartaPorAbrir, encargoDeCarta } from '../core/cartas';
+import { faltaCronista, esDelCronista } from '../core/cronista';
 import { pendingNews, seenWith } from '../core/novedades';
 import { loadNewsSeenHere, saveNewsSeenHere } from '../platform/news';
 import type { GuideId } from '../data/guides';
@@ -209,6 +211,8 @@ function SpeechBubble({ bubble, scene }: { bubble: Bubble; scene: { current: Gam
   );
 }
 
+/** Respiro antes de que una carta se abra sola (ms): que no salte al cerrar otra cosa. */
+const CARTA_MS = 900;
 /** Segundos de respiro antes del tutorial de obras tras poner nombre a la taberna. */
 const NAME_BREATH = 18;
 /** Lo que dura la despedida de una expedición en la escena (ms). */
@@ -1465,6 +1469,7 @@ export function App() {
     ? (game.missions.find((m) => m.id === bossWait && m.waiting) ?? null)
     : null;
   const report = game.reports.find((r) => r.id === reportId) ?? null;
+  const cartaQuest = report ? encargoDeCarta(game, report) : undefined;
   // Los incidentes a la vista (el nocturno que aún cruza el patio no tiene aviso todavía).
   const incs = (game.incidents ?? []).filter((i) => !i.entering);
   const callReport = bossCall ? game.reports.find((r) => r.id === bossCall) : undefined;
@@ -1642,6 +1647,35 @@ export function App() {
   /** Lo que tapa lo que señala el tutorial hay que cerrarlo antes (la nota lo dice). */
   const [spotClose, setSpotClose] = useState(false);
   const tip = calm && !game.event && !busy && !tutorialOn(game) ? nextTip(game) : null;
+  // Las cartas (historias, fray Ovidio, el veterano) se abren solas, de una en una y las últimas de
+  // la fila: con la taberna tranquila y sin nada más que contar ni que atender. Al abrirse queda
+  // leída; la siguiente, al cerrarla.
+  const carta =
+    calm &&
+    !busy &&
+    !game.over &&
+    !game.event &&
+    !naming &&
+    !news &&
+    !newsGuide &&
+    !tip &&
+    !tutorialOn(game) &&
+    !bye &&
+    !expIntro &&
+    !expId &&
+    !bossCall &&
+    !homecoming &&
+    !bagQueue.length &&
+    !joiner &&
+    !campoOpen &&
+    !incs.length
+      ? cartaPorAbrir(game)?.id
+      : undefined;
+  useEffect(() => {
+    if (!carta) return;
+    const id = setTimeout(() => openReport(carta), CARTA_MS);
+    return () => clearTimeout(id);
+  }, [carta]);
   // La nota del tío mira hacia lo que explica.
   useEffect(() => {
     if (tip?.focus) scene.current?.focus(tip.focus);
@@ -1884,8 +1918,12 @@ export function App() {
     <TabBar
       hidden={works.planning}
       tab={tab}
-      badges={{ mapa: away }}
-      urgent={{ mapa: awayWaits }}
+      // En el tablón, las historias recién llegadas; y «!» mientras espera el cronista de El Roble.
+      badges={{ mapa: away, tablon: game.quests.filter((q) => q.chain && q.fresh).length }}
+      urgent={{
+        mapa: awayWaits,
+        tablon: faltaCronista(game) && game.quests.some(esDelCronista),
+      }}
       locked={tutorialOn(game) ? { mapa: t('tutorial.candado') } : undefined}
       onLocked={(why) => {
         audio.play('thud', 0.4);
@@ -2784,6 +2822,7 @@ export function App() {
               setReportId(null);
               if (report.vet && !gameRef.current.tips?.includes('expediciones')) setExpIntro(true);
             }}
+            onQuest={cartaQuest ? () => goTo({ quest: cartaQuest.id }) : undefined}
             onWatch={
               report.fight ? () => setWatching({ fight: report.fight!, dawn: false }) : undefined
             }

@@ -2986,6 +2986,15 @@ button:focus-visible {
   position: relative;
 }
 
+.letter.is-carta .seal {
+  background: var(--wine);
+}
+/* La carta de alguien: su voz, algo más grande y en cursiva. */
+.letter.is-carta .story p:first-child {
+  font-size: var(--t-l);
+  font-style: italic;
+}
+
 .herocard .tiny {
   color: var(--text-soft);
 }
