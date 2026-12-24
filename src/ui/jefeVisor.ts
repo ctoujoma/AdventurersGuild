@@ -27,6 +27,7 @@ const SITIO: Record<BossKind, { lugar?: Lugar; weather: ExpWeather; wild: number
   jabali: { lugar: 'quemado', weather: 'claro', wild: 0.55 },
   reina: { weather: 'claro', wild: 0.9 },
   dragona: { weather: 'nieve', wild: 1 },
+  archivero: { weather: 'claro', wild: 0.6 },
 };
 
 /** La hora de una pelea que se resolvió sola (de noche). */

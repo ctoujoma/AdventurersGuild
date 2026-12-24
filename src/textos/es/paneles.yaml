@@ -163,6 +163,7 @@ libro:
   historias: "Historias"
   cumplida: "Cumplida"
   en_el_tablon: "En el tablón: «{titulo}»{vueltas, plural, =0 {} one { (se ha torcido # vez)} other { (se ha torcido # veces)}}"
+  vuelve_el_dia: "Vuelve al tablón el día {dia}"
   hazanas: "Hazañas"
   nivel_de: "Nivel {got} de {length}"
   premio: "{hazana} · {v}/{next} · Premio: {premio}"

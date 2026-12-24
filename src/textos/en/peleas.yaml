@@ -160,6 +160,7 @@ fases:
   cripta: "The crypt awakens!"
   lluvia: "Ash rains down!"
   ventisca: "Blizzard!"
+  silencio: "It demands silence!"
 
 bandidos:
   maton: "Thug"

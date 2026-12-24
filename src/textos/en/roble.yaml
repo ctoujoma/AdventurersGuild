@@ -14,3 +14,5 @@ error:
   materiales: "Not enough materials."
 aviso:
   hecho: "The Old Oak has unravelled {habilidad} ({clase, minus}): anyone at level {nivel} can now take it."
+cronista:
+  nombre: "Brother Ovidio"

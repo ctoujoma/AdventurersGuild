@@ -14,3 +14,5 @@ error:
   materiales: "Faltan materiales."
 aviso:
   hecho: "El Roble ha descifrado {habilidad} ({clase, minus}): ya la puede llevar quien tenga nivel {nivel}."
+cronista:
+  nombre: "Fray Ovidio"

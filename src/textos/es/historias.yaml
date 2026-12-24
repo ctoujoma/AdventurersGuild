@@ -178,6 +178,20 @@ historias:
       trophy:
         nombre: "Cabeza de la dragona blanca"
         desc: "Escarcha la pared."
+  # Con Beta: al arreglar El Roble (core/cronista.ts). La carta la escribe él: monje anciano, seco y
+  # con humor, viejo conocido de la taberna. El Archivero es un gólem que lo ha tomado por un libro.
+  cronista:
+    nombre: "Rescatar al cronista"
+    intro: "«No estoy perdido. Sé muy bien dónde estoy; lo que no me dejan es salir. Soy fray Ovidio, cronista, y he cenado en vuestra taberna más noches que vosotros: Fausto me guardaba la mesa del rincón y yo le guardaba los secretos. Si por fin alguien ha arreglado El Roble, enhorabuena: sin mí tenéis un árbol muy caro. Vine a consultar un libro y llevo once días, o eso tengo apuntado. Os mando la mula, que conoce el camino mejor que yo. Traed cuerda. Y queso.»"
+    steps:
+      la_mula_de_fray_ovidio:
+        titulo: "La mula de fray Ovidio"
+        texto: "La mula trajo la carta en la alforja y se ha vuelto al bosque de Sotomuro sin esperar respuesta. Hay que seguirla y averiguar dónde está el fraile."
+      el_fraile_archivado:
+        titulo: "El fraile archivado"
+        texto: "La mula se paró al pie de la torre caída. Arriba queda una biblioteca, y la guarda un gólem de piedra que ha decidido que fray Ovidio es un libro. Lo tiene en la estantería de la O y no hace préstamos."
+    ending: "Fray Ovidio ya está en El Roble. Ha mirado el árbol, ha mirado el polvo y ha pedido una escoba, una silla y que nadie le hable hasta la cena. Dice que el Archivero, por lo menos, no hacía ruido."
+
 carta:
   titulo: "Carta de {cliente}"
   primer_paso: "Primer paso en el tablón: «{titulo}»."
@@ -197,3 +211,11 @@ final:
   chip_legendario: "Legendario: {objeto}"
   chip_mapa: "Mapa completo de la comarca"
   aviso: "¡«{historia}» cumplida! {cliente} paga y cuenta la hazaña."
+# La historia del cronista (core/cronista.ts): lo que no dicen las demás.
+cronista:
+  chip_premio: "Un cronista para El Roble"
+  mal: "Fray Ovidio sigue donde estaba, y bastante molesto. En {dias, plural, one {# día} other {# días}} se podrá volver a intentar."
+  mal_aviso: "«{titulo}» ha salido mal. Fray Ovidio tendrá que esperar: vuelve al tablón en {dias, plural, one {# día} other {# días}}."
+  vuelve: "Ha vuelto la mula de fray Ovidio, con una nota: «Sigo aquí». En el tablón, «{titulo}»."
+  chip_final: "El Roble ya tiene cronista"
+  final: "¡Fray Ovidio está a salvo! El Roble ya tiene cronista y se puede investigar."

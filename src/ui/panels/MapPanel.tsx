@@ -167,7 +167,8 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
   // La amenaza nace donde termina la historia en marcha (o la última).
   const threat = game.threat ?? 0;
   const trend = threatTrend(game);
-  const lastChain = [...(game.chains ?? [])].reverse()[0];
+  // (La del cronista no trae amenaza.)
+  const lastChain = (game.chains ?? []).filter((c) => c.id !== 'cronista').at(-1);
   const threatAt = lastChain ? placeAt(chainDef(lastChain.id).steps.at(-1)!.place) : null;
   const missing = game.heroes.filter((h) => h.status === 'desaparecido');
   const exps = game.expeditions ?? [];

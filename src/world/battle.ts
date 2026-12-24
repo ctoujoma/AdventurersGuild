@@ -522,6 +522,7 @@ const BOSS_MOVES: Record<BossKind, Move[]> = {
   jabali: beastMoves(true),
   reina: drownedMoves(true),
   dragona: wyrmMoves(true),
+  archivero: beastMoves(false),
 };
 
 export const MOVES: Record<Style, Move[]> = {
@@ -923,6 +924,7 @@ const KITS: Record<Style, Kit> = {
   jabali: { main: 'garrote', ready: 0, ranged: false, torch: false },
   reina: { main: 'garrote', ready: 0, ranged: false, torch: false },
   dragona: { main: 'garrote', ready: 0, ranged: false, torch: false },
+  archivero: { main: 'garrote', ready: 0, ranged: false, torch: false },
 };
 
 export const BANDIT_TYPES: Style[] = ['bruto', 'navajero', 'arquero', 'incendiario'];

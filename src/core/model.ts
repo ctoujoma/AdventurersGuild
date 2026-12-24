@@ -842,6 +842,8 @@ export interface ChainState {
   twists: number;
   /** Quién fue al último paso (para mandar al mismo grupo al siguiente). */
   party?: string[];
+  /** La del cronista, tras salir mal: el día en que el paso vuelve al tablón. */
+  vuelve?: number;
 }
 
 export interface Raid {

@@ -138,6 +138,13 @@ export const FOES = {
     // ventisca al entrar en la fase y el granizo.)
     fases: [{ at: 0.5, name: 'ventisca', moves: [{ id: 'barrido', name: 'granizo', every: 7 }] }],
   }),
+  // El bibliotecario de piedra: como el gólem de las ruinas (su mismo cuerpo), con su fase.
+  archivero: def('gigante', [BARRIDO, { id: 'barrera', name: 'piel_piedra' }], {
+    vida: 0.85,
+    golpe: 0.85,
+    fx: { bloqueo: 0.15 },
+    fases: [{ at: 0.5, name: 'silencio', moves: [BARRIDO, FURIA] }],
+  }),
 
   // ---- Esbirros (`MinionKind`): el golpe y nada más.
   esbirro_lobo: def('bestia', []),

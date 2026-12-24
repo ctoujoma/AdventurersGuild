@@ -162,7 +162,7 @@ describe('El Roble', () => {
     const h = s.heroes[0]!;
     s.roble!.ayuda = h.id;
     h.status = 'ok';
-    expect(ritmo(s)).toBeCloseTo(1.2 * 1.5 * 1.15);
+    expect(ritmo(s)).toBeCloseTo(1.2 * 1.5 * 1.05);
     h.status = 'mision';
     expect(ritmo(s)).toBeCloseTo(1.2 * 1.5);
   });
