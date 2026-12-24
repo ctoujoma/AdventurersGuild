@@ -192,7 +192,15 @@ export const RESPUESTAS: Readonly<
  */
 export const ATAQUES: Readonly<Record<AtaqueId, AtaqueDef>> = {
   provocar: { every: 12, aviso: 'rapido', a: 'yo', provoca: 6 },
-  punalada: { every: 10, aviso: 'rapido', a: 'uno', golpe: 3, remata: true, corta: true },
+  punalada: {
+    every: 10,
+    aviso: 'rapido',
+    a: 'uno',
+    golpe: 3,
+    remata: true,
+    corta: true,
+    certera: true,
+  },
   bola: { every: 14, aviso: 'lento', a: 'todos', golpe: 1.4, corta: true },
   curar: { every: 12, aviso: 'medio', a: 'suyo_bajo', cura: 0.3 },
   // La Andanada no está en el pool: sin aviso, como siempre (deja sitio al Disparo apuntado).
@@ -210,10 +218,10 @@ export const ATAQUES: Readonly<Record<AtaqueId, AtaqueDef>> = {
     lasts: 6,
   },
   golpe_bajo: { every: 12, aviso: 'rapido', a: 'uno', golpe: 2, marca: true },
-  rayo: { every: 12, aviso: 'rapido', a: 'uno', golpe: 2.6 },
+  rayo: { every: 12, aviso: 'rapido', a: 'uno', golpe: 2.6, salta: 0.5 },
   barrera: { every: 16, aviso: 'medio', a: 'suyo_bajo', barrera: 0.25, lasts: 6, cargado: true },
-  bendicion: { every: 16, aviso: 'lento', a: 'suyos', cura: 0.12 },
-  castigo: { every: 12, aviso: 'medio', a: 'uno', golpe: 2, stun: 1.5 },
+  bendicion: { every: 16, aviso: 'lento', a: 'suyos', cura: 0.12, bendice: 3, lasts: 6 },
+  castigo: { every: 12, aviso: 'medio', a: 'uno', golpe: 2, stun: 1.5, muertos: 1.5 },
   lluvia: { every: 14, aviso: 'lento', a: 'todos', golpe: 0.8 },
   trampa: { every: 12, aviso: 'medio', a: 'uno', golpe: 0.8, stun: 2.5, cargado: true },
   // R3, parte 4b.
@@ -291,6 +299,15 @@ export interface AtaqueDef {
   levanta?: number;
   /** Empieza la pelea ya cargado (los de preparar la pelea: Trampa y Barrera). */
   cargado?: true;
+  // Los añadidos del pool (R3b).
+  /** Si tumba a su blanco, salta a otro con esta parte del golpe (el Rayo). */
+  salta?: number;
+  /** A los no muertos, el golpe por esto (el Castigo). */
+  muertos?: number;
+  /** Les da esta defensa durante `lasts` s (la Bendición). */
+  bendice?: number;
+  /** Crítico seguro si el blanco está pegando a otro (la Puñalada). */
+  certera?: true;
 }
 
 /**

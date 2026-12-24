@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>R3b: más pausa en los golpes y la dificultad de la pelea normal</title>
+    <meta
+      name="claude:search"
+      content="Propuesta para un juego de gremio en pixel art: cuánto espaciar los golpes normales para que se vean los efectos, y cuánto endurecer la pelea normal para ganar un 85 % con Auto, con las cifras medidas en miles de peleas simuladas."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Alegreya+Sans:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#f6f1e7, #16131f);
+        --ink: light-dark(#1d1a26, #f1ece2);
+        --soft: light-dark(#5d566b, #b8b0c6);
+        --card: light-dark(#fffdf8, #221e2e);
+        --line: light-dark(#ddd3c2, #3a3448);
+        --acc: #f5a623;
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          17px/1.5 'Alegreya Sans',
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: Silkscreen, monospace;
+        font-weight: 400;
+        line-height: 1.1;
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(24px, 5vw, 40px);
+      }
+      h2 {
+        font-size: clamp(19px, 3.2vw, 26px);
+        margin-bottom: 10px;
+      }
+      section {
+        padding: clamp(20px, 4vw, 44px) max(5vw, 16px);
+        border-top: 1px solid var(--line);
+      }
+      .wrap {
+        max-width: 1100px;
+        margin: 0 auto;
+      }
+      .lead {
+        max-width: 68ch;
+        color: var(--soft);
+      }
+      .ops {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+        gap: 16px;
+      }
+      label.op {
+        display: block;
+        background: var(--card);
+        border: 2px solid var(--line);
+        border-radius: 6px;
+        padding: 14px;
+        cursor: pointer;
+      }
+      label.op:has(input:checked) {
+        border-color: var(--acc);
+        box-shadow: 0 0 0 2px var(--acc);
+      }
+      label.op input {
+        width: 20px;
+        height: 20px;
+        accent-color: var(--acc);
+        vertical-align: -4px;
+        margin-right: 6px;
+      }
+      .op p {
+        margin: 8px 0 0;
+        color: var(--soft);
+        font-size: 16px;
+      }
+      .cifra {
+        font-family: Silkscreen, monospace;
+        font-size: 22px;
+        color: var(--acc);
+        display: block;
+        margin-top: 8px;
+      }
+      .pista {
+        background: #1a1625;
+        border: 3px solid #0e0c14;
+        padding: 10px;
+        margin-top: 10px;
+        color: #f1ece2;
+      }
+      .fila {
+        display: grid;
+        grid-template-columns: 74px 1fr;
+        align-items: center;
+        gap: 8px;
+        height: 24px;
+        font:
+          11px Silkscreen,
+          monospace;
+      }
+      .riel {
+        position: relative;
+        height: 14px;
+        background: #2b2633;
+        overflow: hidden;
+      }
+      .riel i {
+        position: absolute;
+        top: 0;
+        width: 4px;
+        height: 14px;
+        background: var(--acc);
+      }
+      .riel i.e {
+        background: #e43b44;
+      }
+      .riel b {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: #fff;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 16px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 8px 10px;
+        border-bottom: 1px solid var(--line);
+      }
+      th {
+        font:
+          12px Silkscreen,
+          monospace;
+        color: var(--soft);
+      }
+      td.n {
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .tabla {
+        overflow-x: auto;
+      }
+      textarea {
+        width: 100%;
+        min-height: 70px;
+        font: inherit;
+        font-size: 16px;
+        padding: 10px;
+        border: 2px solid var(--line);
+        border-radius: 6px;
+        background: var(--card);
+        color: var(--ink);
+        margin-top: 12px;
+      }
+      .fin {
+        background: var(--card);
+      }
+      button {
+        font:
+          14px Silkscreen,
+          monospace;
+        padding: 12px 18px;
+        min-height: 44px;
+        background: var(--acc);
+        color: #1d1a26;
+        border: 0;
+        border-radius: 4px;
+        cursor: pointer;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      textarea:focus-visible {
+        outline: 3px solid var(--acc);
+        outline-offset: 2px;
+      }
+      pre {
+        white-space: pre-wrap;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        padding: 12px;
+        font-size: 14px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .riel b {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <section style="border: 0">
+      <div class="wrap">
+        <h1>Más pausa en los golpes y una pelea normal más dura</h1>
+        <p class="lead">
+          Hoy la pelea normal de un encargo se gana siempre con Auto (100 %) y dura 28–35 s. El
+          objetivo era ~85 % y 30–45 s. Además quieres más pausa entre golpes, para que se vean los
+          efectos. Las dos cosas alargan la pelea, así que chocan con el tope de 45 s. Cifras
+          medidas con el trío guerrero, clérigo y mago, con equipo de su nivel, en cientos de peleas
+          por casilla.
+        </p>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2>Cómo se siente: 10 s de pelea</h2>
+        <p class="lead">
+          Cada raya es un golpe normal (dorado, un héroe; rojo, un enemigo). Los especiales y las
+          reacciones no cambian de ritmo, así que con más hueco entre golpes destacan más.
+        </p>
+        <div class="pista" id="pista"></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2>1. ¿Cuánta pausa?</h2>
+        <div class="ops">
+          <label class="op">
+            <input type="radio" name="pausa" id="pausa-hoy" value="Como hoy" />
+            <b>A. Como hoy</b> <span class="cifra">1 golpe cada 2,0 s</span>
+            <p>Solo se endurece la pelea. Encargo normal: 84–89 % y 38–49 s.</p>
+          </label>
+          <label class="op">
+            <input type="radio" name="pausa" id="pausa-algo" value="Golpes ×1,15 (cada 2,3 s)" />
+            <b>B. Algo más de pausa</b> <span class="cifra">1 golpe cada 2,3 s</span>
+            <p>Encargo normal: 77–86 % y 43–56 s.</p>
+          </label>
+          <label class="op">
+            <input type="radio" name="pausa" id="pausa-mucha" value="Golpes ×1,3 (cada 2,6 s)" />
+            <b>C. Bastante más pausa</b> <span class="cifra">1 golpe cada 2,6 s</span>
+            <p>
+              Encargo normal: 79–87 % y 47–61 s. Todas las peleas, también expediciones y jefes, ~25
+              % más largas.
+            </p>
+          </label>
+        </div>
+
+        <h2 style="margin-top: 30px">2. ¿Y la duración?</h2>
+        <div class="ops">
+          <label class="op">
+            <input
+              type="radio"
+              name="dura"
+              id="dura-tope"
+              value="Mantener el tope de 45 s (si hace falta, menos de 85 %)"
+            />
+            <b>Mantener el tope de 45 s</b>
+            <p>Si la pausa alarga mucho, se gana algo más del 85 % para no pasar de 45 s.</p>
+          </label>
+          <label class="op">
+            <input type="radio" name="dura" id="dura-larga" value="Vale más larga, 45–60 s" />
+            <b>Vale más larga: 45–60 s</b>
+            <p>Se mantiene el 85 %, y la pelea normal dura lo que haga falta, hasta un minuto.</p>
+          </label>
+        </div>
+
+        <h2 style="margin-top: 30px">Lo medido</h2>
+        <div class="tabla">
+          <table>
+            <thead>
+              <tr>
+                <th>Encargo normal</th>
+                <th>nv1</th>
+                <th>nv5</th>
+                <th>nv10</th>
+                <th>nv15</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Hoy</td>
+                <td class="n">100 % 35 s</td>
+                <td class="n">100 % 30 s</td>
+                <td class="n">100 % 28 s</td>
+                <td class="n">100 % 28 s</td>
+              </tr>
+              <tr>
+                <td>A: más duro, sin más pausa</td>
+                <td class="n">84 % 49 s</td>
+                <td class="n">89 % 42 s</td>
+                <td class="n">87 % 38 s</td>
+                <td class="n">89 % 39 s</td>
+              </tr>
+              <tr>
+                <td>B: más duro, golpes ×1,15</td>
+                <td class="n">77 % 56 s</td>
+                <td class="n">84 % 48 s</td>
+                <td class="n">83 % 43 s</td>
+                <td class="n">86 % 46 s</td>
+              </tr>
+              <tr>
+                <td>C: más duro, golpes ×1,3</td>
+                <td class="n">79 % 61 s</td>
+                <td class="n">85 % 53 s</td>
+                <td class="n">84 % 47 s</td>
+                <td class="n">87 % 50 s</td>
+              </tr>
+              <tr>
+                <td>Solo golpes ×1,3 (sin endurecer)</td>
+                <td class="n">100 % 43 s</td>
+                <td class="n">100 % 35 s</td>
+                <td class="n">100 % 33 s</td>
+                <td class="n">100 % 34 s</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="lead">
+          La pausa casi no cambia quién gana: solo alarga. Endurecer sube la vida y el daño de los
+          enemigos del encargo. Al ser más difícil, el oro de los encargos se revisa después con la
+          auditoría.
+        </p>
+        <textarea id="nota" placeholder="Nota (opcional)"></textarea>
+      </div>
+    </section>
+
+    <section class="fin">
+      <div class="wrap">
+        <button id="copiar" type="button">Copiar respuestas</button>
+        <span id="estado" role="status"></span>
+        <pre id="texto"></pre>
+      </div>
+    </section>
+
+    <script>
+      {
+        // 10 s de pelea: tres héroes y tres enemigos, cada uno empieza un poco desfasado.
+        const ritmos = [
+          ['Hoy', 2.0],
+          ['B ×1,15', 2.3],
+          ['C ×1,3', 2.6],
+        ];
+        const pista = document.getElementById('pista');
+        const T = 10;
+        pista.innerHTML = ritmos
+          .map(([n, r]) => {
+            let marcas = '';
+            for (let k = 0; k < 6; k++) {
+              const cada = r * (k < 3 ? 1 : 0.9 / 0.8);
+              for (let t = (k * 0.37) % cada; t < T; t += cada)
+                marcas += `<i class="${k < 3 ? '' : 'e'}" style="left:${(t / T) * 100}%"></i>`;
+            }
+            return `<div class="fila"><span>${n}</span><div class="riel">${marcas}<b></b></div></div>`;
+          })
+          .join('');
+        const cursores = pista.querySelectorAll('.riel b');
+        const t0 = performance.now();
+        const anda = (now) => {
+          const u = (((now - t0) / 1000) % T) / T;
+          cursores.forEach((c) => (c.style.left = `${u * 100}%`));
+          requestAnimationFrame(anda);
+        };
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(anda);
+
+        const val = (n) =>
+          document.querySelector(`input[name="${n}"]:checked`)?.value ?? '(sin elegir)';
+        const texto = () => {
+          const nota = document.getElementById('nota').value.trim();
+          return [
+            'R3b: pausa y dificultad',
+            `1. Pausa: ${val('pausa')}.`,
+            `2. Duración: ${val('dura')}.`,
+          ]
+            .concat(nota ? [`Nota: ${nota}`] : [])
+            .join('\n');
+        };
+        const pinta = () => (document.getElementById('texto').textContent = texto());
+        document.addEventListener('input', pinta);
+        document.addEventListener('change', pinta);
+        pinta();
+        document.getElementById('copiar').addEventListener('click', async () => {
+          const st = document.getElementById('estado');
+          try {
+            await navigator.clipboard.writeText(texto());
+            st.textContent = ' Copiado.';
+          } catch {
+            st.textContent = ' No se pudo copiar: selecciona el texto de abajo.';
+          }
+        });
+      }
+    </script>
+    <script type="module">
+      const h = self.claude?.hot,
+        $ = (i) => document.getElementById(i),
+        v = (e) => (/checkbox|radio/.test(e.type) ? e.checked : e.value),
+        was = {},
+        t = {},
+        L = new Promise((r) => addEventListener('DOMContentLoaded', r)).then(() =>
+          document.querySelectorAll('input,textarea,select').forEach((e) => {
+            if (
+              /^[cr]|-o/.test(e.type) ||
+              !/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(
+                [
+                  '',
+                  e.type,
+                  e.id,
+                  e.name,
+                  e.autocomplete,
+                  e.ariaLabel,
+                  e.placeholder,
+                  e.labels?.[0]?.textContent,
+                  '',
+                ]
+                  .join()
+                  .replace(/[A-Z]+/g, (c) => ' ' + c),
+              )
+            )
+              was[e.id] = v(e);
+          }),
+        );
+      let n = 0;
+      for (const x of ['keydown', 'pointerdown'])
+        addEventListener(x, (e) => e.isTrusted && (n = 0), true);
+      addEventListener(
+        'input',
+        (e) => {
+          t[e.target.id] = 1;
+          h?.snapshot(() => ({
+            _: Object.keys(t)
+              .filter((i) => i in was && $(i))
+              .map((i) => [i, was[i], v($(i))]),
+            n: n + 1,
+          }));
+        },
+        true,
+      );
+      h?.ready(async (d) => {
+        await L;
+        if ((n = d.n | 0) < 9)
+          d._?.forEach(([i, a, b]) => {
+            const e = $(i),
+              c = e && v(e);
+            if (e && was[i] === a && c !== b)
+              if (b === !!b) e.click();
+              else if (((e.value = b), e.value !== b)) e.value = c;
+              else
+                for (const x of ['input', 'change'])
+                  e.dispatchEvent(new Event(x, { bubbles: true }));
+          });
+      });
+    </script>
+  </body>
+</html>

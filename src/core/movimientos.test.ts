@@ -124,7 +124,8 @@ describe('las peleas con fichas (solo con Beta)', () => {
   });
 
   it('cada intención se ve en el estado (qué, a quién y cuánto falta) y luego se suelta', () => {
-    const c = new Combat(contra('jabali_monte'));
+    // (Más duro, para que dure y alguna carga no la pare nadie.)
+    const c = new Combat(contra('jabali_monte', 20));
     let seen = 0;
     while (!c.result && seen < 3) {
       c.tick();

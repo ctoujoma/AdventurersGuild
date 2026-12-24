@@ -426,9 +426,11 @@ export const QUEST_DEATH = [0.03, 0.1, 0.25, 0.4] as const;
  * de casa (`homeFight`). Con 0,92 «a su medida» se ganaba algo más de la mitad, como contra los
  * jefes (T2.2), pero el juego quedaba mucho más duro que con la tirada (perder la pelea es
  * fracaso): a 0,57, el sim con Beta vuelve a las cifras de antes y «a su medida» sale bien el
- * 65–75 % (`npm run combate -- --motor 2 --tabla encargo-tablon`).
+ * 65–75 % (`npm run combate -- --motor 2 --tabla encargo-tablon`). R3b (usuario, punto medio): a
+ * 0,76 la pelea normal se gana un 89–95 % con «Auto» (`npm run ritmo`) y el encargo «a su medida»
+ * sale bien un 55–66 %, con un 6–8 % de fracaso por perder la pelea.
  */
-export const PELEA_MEDIDA = 0.57;
+export const PELEA_MEDIDA = 0.76;
 /**
  * De lo que pierden en la pelea de un encargo, la parte que se traen a casa (el resto se pasa al
  * recobrar el aliento, como `EXP_FIGHT_WEAR`). Quien cae vuelve grave igual. (Recalibrado: de
