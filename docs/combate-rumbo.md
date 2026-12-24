@@ -678,7 +678,9 @@ van por lejanía × `EXP_GUARDIAN_MULT` (1,6) o `EXP_GUARDIAN2_MULT` (1,75) y po
 Medido (`expedicion-rumbos`, tríos de referencia, con equipo; salen desde el día 4, el 2.º desde
 el 6): a nivel 8 ganan el 1.º el 43–83 % el día 4 y el 8–43 % el 6; el 2.º, el 5–22 % el día 6 (el
 de las marismas, el más duro). A nivel 10: el 1.º, 62–100 % el día 4; el 2.º, 22–55 % el día 6.
-Falta que el usuario diga a qué apuntan.
+Decidido: se quedan como están de fuerza. **Por decidir** (página «Guardianes de las expediciones»,
+`tools/guardianes.html`, https://claude.ai/artifact/FuJBUT284DV1xC4otSt1Gr): el 2.º que falta en la
+sierra y las ruinas, a qué día sale el 2.º, un 3.º más fuerte y si vuelven más grandes al vencerlos.
 
 Cabos sueltos de R1–R2:
 
