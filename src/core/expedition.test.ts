@@ -22,6 +22,7 @@ import {
   stepExpeditions,
   battleSetup,
   guardianMult,
+  guardianTormenta,
   nextGuardian,
 } from './expedition';
 import { emptyStats } from './feats';
@@ -790,5 +791,17 @@ describe('expediciones: los tres guardianes y sus vueltas', () => {
     expect(nextGuardian(exp({ guardians: 3, guardAt: 16 }), 20)).toEqual({ n: 0, vuelta: 1, p: 1 });
     expect(nextGuardian(exp({ guardians: 4, guardAt: 20 }), 24)).toMatchObject({ n: 1, vuelta: 2 });
     expect(nextGuardian(exp({ guardians: 6, guardAt: 28 }), 32)).toMatchObject({ n: 0, vuelta: 4 });
+  });
+
+  it('el cielo se cierra siempre con el 3.º y a veces con los otros (por semilla)', () => {
+    const seeds = Array.from({ length: 400 }, (_, i) => `s${i}`);
+    expect(seeds.every((x) => guardianTormenta(x, 2))).toBe(true);
+    expect(seeds.every((x) => guardianTormenta(x, 2, 3))).toBe(true);
+    const share = seeds.filter((x) => guardianTormenta(x, 0)).length / seeds.length;
+    expect(share).toBeGreaterThan(0.15);
+    expect(share).toBeLessThan(0.35);
+    expect(seeds.map((x) => guardianTormenta(x, 1))).toEqual(
+      seeds.map((x) => guardianTormenta(x, 1)),
+    );
   });
 });

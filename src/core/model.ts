@@ -597,6 +597,8 @@ export interface BossFight {
     guardian?: boolean;
     /** El guardián que vuelve: qué vuelta (más grande en el visor). */
     vuelta?: number;
+    /** Llegó con el cielo cerrado (`guardianTormenta`): en el visor, tormenta mientras pelean. */
+    tormenta?: boolean;
     /** Pelearon dentro de una cueva (al entrar, `cueva.entrar`): la escena, en la gruta (T3.4). */
     gruta?: boolean;
   };

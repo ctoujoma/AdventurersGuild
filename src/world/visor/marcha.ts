@@ -52,8 +52,17 @@ export interface MarchNow {
   /** El rumbo (el guardián que sale a la vista es el suyo). */
   heading?: Heading;
   /** El enemigo de verdad (rumbo y número en `expediciones.enemigos`, o el guardián): su dibujo. */
-  /** (`vuelta`: el guardián que vuelve, más grande.) */
-  rival?: { heading: Heading; idx: number; guardian?: boolean; vuelta?: number };
+  /**
+   * (`vuelta`: el guardián que vuelve, más grande; `tormenta`: llegó con el cielo cerrado, y
+   * mientras pelean hay tormenta, la de su rumbo.)
+   */
+  rival?: {
+    heading: Heading;
+    idx: number;
+    guardian?: boolean;
+    vuelta?: number;
+    tormenta?: boolean;
+  };
   /** La pelea de verdad (la que guarda el diario): el visor la repite tal cual (`replay.ts`). */
   sim?: CombatSetup;
   /**
