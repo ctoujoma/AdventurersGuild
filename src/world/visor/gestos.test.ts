@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { ATAQUES } from '../../core/clases';
 import { PixelBuffer } from '../../art/pixel';
 import { GESTOS, duraDe, espejo, espejoSpr, remateFx, type Sitio } from './gestos';
+import { GUARDADOS } from './gestos-guardados';
+import { luzAt } from './luz';
+import { drawFxGlow, drawFxScene, drawFxSuelo } from './vfx';
 import { drawEspecial, type FxEspecial } from './vfx-especiales';
 import type { Puesto } from './galeria';
 import type { Spr } from './vfx-util';
@@ -66,8 +69,21 @@ describe('los gestos de los especiales (R3, parte 4)', () => {
     expect(n).toBeGreaterThan(50);
   });
 
+  it('los guardados se siguen pudiendo usar, y no son los que usa el juego', () => {
+    for (const [id, g] of Object.entries(GUARDADOS)) {
+      expect(GESTOS[id], id).not.toBe(g);
+      const pinta = (u: number) => {
+        const b = new PixelBuffer(330, 120);
+        for (const draw of [drawFxSuelo, drawFxScene, drawFxGlow])
+          draw(b, g.fx(P, u, D), luzAt(13, { rain: 0, fog: 0, cloud: 0 }));
+        return b.data.some((c) => c !== 0);
+      };
+      expect([0.05, 0.2, 0.3, 0.5, 0.8].some(pinta), id).toBe(true);
+    }
+  });
+
   it('el espejo, dos veces, deja cada efecto como estaba', () => {
-    for (const g of Object.values(GESTOS))
+    for (const g of [...Object.values(GESTOS), ...Object.values(GUARDADOS)])
       for (const u of [0, 0.2, 0.5, 1, 1.6])
         for (const f of g.fx(P, u, D)) {
           const back = espejo(espejo(f, 130), 130) as unknown as Record<string, unknown>;

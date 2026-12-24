@@ -66,27 +66,28 @@ export function fxCarga(g: Gesto, p: Puesto, k: number, s: number): Fx[] {
 /** Lo que separa a un héroe pegado de su enemigo (px). */
 const CONTACTO = 34;
 /** Lo que avanza un héroe hasta pegar a su blanco. */
-const pega = (d: Sitio) => Math.max(0, d.dist - CONTACTO);
+export const pega = (d: Sitio) => Math.max(0, d.dist - CONTACTO);
 /** Dónde deja el cepo la Trampa: entre las dos líneas. */
 const cepoDe = (d: Sitio) => Math.min(36, Math.round(d.dist / 2));
 
-const at = (s: number, t0: number, d: number) => (s - t0) / d;
-const entre = (s: number, a: number, b: number) => s >= a && s < b;
-const tramo = (s: number, a: number, b: number) => Math.max(0, Math.min(1, (s - a) / (b - a)));
-const suave = (k: number) => 1 - (1 - k) ** 2;
-const pecho = (x: Spr) => x.feet - 14;
-const cabeza = (x: Spr) => x.feet - x.fy + 2;
+export const at = (s: number, t0: number, d: number) => (s - t0) / d;
+export const entre = (s: number, a: number, b: number) => s >= a && s < b;
+export const tramo = (s: number, a: number, b: number) =>
+  Math.max(0, Math.min(1, (s - a) / (b - a)));
+export const suave = (k: number) => 1 - (1 - k) ** 2;
+export const pecho = (x: Spr) => x.feet - 14;
+export const cabeza = (x: Spr) => x.feet - x.fy + 2;
 const ancho = (x: Spr) => Math.max(8, Math.round(x.img.w / 2) + 2);
 /** El enemigo, tocado: retrocede `d` px y vuelve. */
-const tocado = (u: number, t0: number, d = 8, dura = 0.5): Actor | undefined =>
+export const tocado = (u: number, t0: number, d = 8, dura = 0.5): Actor | undefined =>
   entre(u, t0, t0 + dura)
     ? { foe: 'hurt', dx: Math.round(d * (1 - tramo(u, t0, t0 + dura)) ** 0.5) }
     : undefined;
 /** Ir y volver: de 0 a `d` entre `a` y `b`, quieto, y de vuelta entre `c` y `e`. */
-const vaYVuelve = (u: number, a: number, b: number, c: number, e: number, d: number) =>
+export const vaYVuelve = (u: number, a: number, b: number, c: number, e: number, d: number) =>
   u < b ? d * suave(tramo(u, a, b)) : d * (1 - suave(tramo(u, c, e)));
 /** Una estela detrás de quien corre: `x(t)` y `y(t)` en los instantes de antes. */
-const rastro = (u: number, x: (t: number) => number, y: (t: number) => number) => {
+export const rastro = (u: number, x: (t: number) => number, y: (t: number) => number) => {
   const pts: [number, number][] = [];
   for (let i = 6; i >= 1; i--) pts.push([x(u - i * 0.025), y(u - i * 0.025)]);
   return pts;
@@ -128,6 +129,7 @@ export const GESTOS: Readonly<Record<string, Gesto>> = {
     aviso: 'rapido',
     arma: 'escudo',
     carga: () => ({ pose: 'windup', dy: 1, giro: 0 }),
+    cargaFx: (p, k) => [junta(p, k, 'rojo')],
     accion: (u, d) => ({
       heroe: {
         dx: vaYVuelve(u, 0, 0.18, 0.7, 0.95, pega(d)),
@@ -139,39 +141,10 @@ export const GESTOS: Readonly<Record<string, Gesto>> = {
         : {},
       tiembla: entre(u, 0.18, 0.32) ? 2 : 0,
     }),
-    fx: (p, u, d) => [
-      ...(entre(u, 0, 0.22)
-        ? [
-            {
-              k: 'estela' as const,
-              pts: rastro(
-                u,
-                (t) => d.x0 + pega(d) * suave(tramo(t, 0, 0.18)),
-                () => p.floor - 8,
-              ),
-              color: 'rojo' as const,
-            },
-          ]
-        : []),
-      {
-        k: 'escudo',
-        x: p.heroe.x + 8,
-        y: pecho(p.heroe),
-        dir: 1,
-        color: 'rojo',
-        a: at(u, 0.18, 0.3),
-      },
-      {
-        k: 'golpe',
-        x: p.heroe.x + 10,
-        y: pecho(p.heroe),
-        color: 'rojo',
-        a: at(u, 0.18, 0.45),
-        big: true,
-        seed: 3,
-      },
-      { k: 'dust', x: p.heroe.x, y: p.floor, a: at(u, 0.16, 0.4), w: 8 },
-      ...(u > 0.35
+    fx: (p, u) => [
+      especial('escudazo', 'rojo', p, u),
+      { k: 'dust', x: p.heroe.x, y: p.floor, a: at(u, 0.16, 0.4), w: 12 },
+      ...(u > 0.45
         ? [{ k: 'estado' as const, estado: 'aturdido' as const, spr: p.enemigo, t: u, seed: 1 }]
         : []),
     ],
@@ -202,6 +175,7 @@ export const GESTOS: Readonly<Record<string, Gesto>> = {
     color: 'azul',
     aviso: 'medio',
     arma: 'espada',
+    cargaFx: (p, k) => [junta(p, k, 'azul')],
     accion: (u, d) => ({
       heroe: {
         dx: vaYVuelve(u, 0, 0.15, 0.7, 0.95, Math.max(0, pega(d) - 6)),
@@ -209,31 +183,7 @@ export const GESTOS: Readonly<Record<string, Gesto>> = {
       },
       enemigo: tocado(u, 0.2) ?? {},
     }),
-    fx: (p, u) => [
-      {
-        k: 'estela',
-        pts:
-          u > 0.12 && u < 0.4
-            ? Array.from({ length: 9 }, (_, i) => {
-                const an = -1.2 + (i / 8) * 2.4 * tramo(u, 0.12, 0.25);
-                return [p.heroe.x + 8 + Math.cos(an) * 18, pecho(p.heroe) + Math.sin(an) * 10] as [
-                  number,
-                  number,
-                ];
-              })
-            : [],
-        color: 'azul',
-      },
-      { k: 'slash', x: p.heroe.x + 12, y: pecho(p.heroe), dir: 1, a: at(u, 0.12, 0.3), big: true },
-      {
-        k: 'golpe',
-        x: p.enemigo.x - 8,
-        y: pecho(p.enemigo),
-        color: 'azul',
-        a: at(u, 0.2, 0.45),
-        seed: 2,
-      },
-    ],
+    fx: (p, u) => [especial('tajo', 'azul', p, u, 8, 12)],
   },
   desgarro: {
     pega: 0.2,
@@ -241,6 +191,7 @@ export const GESTOS: Readonly<Record<string, Gesto>> = {
     aviso: 'medio',
     arma: 'hacha',
     dura: 2,
+    cargaFx: (p, k) => [junta(p, k, 'verde')],
     accion: (u, d) => {
       const k = Math.floor(tramo(u, 0.15, 0.75) * 6);
       return {
@@ -253,22 +204,14 @@ export const GESTOS: Readonly<Record<string, Gesto>> = {
       };
     },
     fx: (p, u) => [
-      ...[0.2, 0.4, 0.6].map((t, i): Fx => ({
-        k: 'slash',
-        x: p.enemigo.x - 8,
-        y: pecho(p.enemigo) - 2 + i * 2,
-        dir: i % 2 ? -1 : 1,
-        a: at(u, t, 0.2),
-        big: false,
-      })),
-      { k: 'claw', x: p.enemigo.x - 4, y: pecho(p.enemigo), dir: -1, a: at(u, 0.6, 0.4) },
-      ...(u > 0.8
+      especial('desgarro', 'verde', p, u),
+      ...(u > 1
         ? [
             {
               k: 'estado' as const,
               estado: 'sangrado' as const,
               spr: p.enemigo,
-              t: u - 0.8,
+              t: u - 1,
               seed: 3,
               cifra: 2,
             },
@@ -289,48 +232,13 @@ export const GESTOS: Readonly<Record<string, Gesto>> = {
       tiembla: entre(u, 0.12, 0.2) || entre(u, 0.42, 0.5) ? 1 : 0,
     }),
     fx: (p, u) => [
-      {
-        k: 'golpe',
-        x: p.heroe.x + 7,
-        y: pecho(p.heroe) - 2,
-        color: 'amarillo',
-        a: at(u, 0.12, 0.35),
-        seed: 1,
-        lado: 1,
-      },
-      {
-        k: 'golpe',
-        x: p.heroe.x + 7,
-        y: pecho(p.heroe) - 2,
-        color: 'amarillo',
-        a: at(u, 0.42, 0.35),
-        seed: 2,
-        lado: 1,
-      },
-      {
-        k: 'onda',
-        x: p.heroe.x + 8,
-        floor: p.floor,
-        dir: 1,
-        len: p.enemigo.x - p.heroe.x,
-        a: at(u, 0.15, 0.6),
-        seed: 2,
-      },
+      especial('provocar', 'amarillo', p, u, 8, 14),
       {
         k: 'icono',
         x: p.enemigo.x,
         y: cabeza(p.enemigo) - 2,
         color: 'amarillo',
-        a: at(u, 0.5, 0.7),
-      },
-      {
-        k: 'circulo',
-        x: p.heroe.x,
-        floor: p.floor,
-        r: 9,
-        color: 'amarillo',
-        a: at(u, 0.4, 0.9),
-        t: u,
+        a: at(u, 0.7, 0.7),
       },
     ],
   },

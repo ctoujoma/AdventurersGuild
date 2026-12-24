@@ -7,40 +7,21 @@
  * `u`, los segundos desde que empieza la acción (en la carga, de `a`, de 0 a 1).
  */
 import type { PixelBuffer } from '../../art/pixel';
-import { hash } from './tonos';
-import { clamp01, col, dith, dot } from './vfx-util';
+import {
+  entre,
+  flechaDeLuz,
+  type FxEspecial,
+  h,
+  out,
+  quebrado,
+  TIERRA,
+  tono,
+  TONOS,
+} from './piezas-fx';
+import { desgarro, escudazo, provocar, tajo } from './vfx-guerrero';
+import { col, dith, dot } from './vfx-util';
 
-export type FxEspecial = {
-  k: 'especial';
-  /** `junta`: lo que se le junta al arma en la carga. */
-  que: 'junta' | 'brutal' | 'rayo' | 'flechas';
-  color: 'rojo' | 'naranja' | 'azul';
-  /** Dónde da (o, en la carga, la punta del arma). */
-  x: number;
-  y: number;
-  /** De dónde sale. */
-  x0: number;
-  y0: number;
-  /** Hacia dónde pega (1: a la derecha, como están escritos). */
-  dir: number;
-  floor: number;
-  /** Segundos de la acción (en `junta`, de 0 a 1). */
-  u: number;
-  seed: number;
-};
-
-/** De lo más claro a lo más oscuro. */
-const TONOS = {
-  rojo: ['#ffffff', '#ffe0cc', '#ff8a6a', '#e43b44', '#8a1c2c'],
-  naranja: ['#ffffff', '#fff3c0', '#ffc24a', '#f77622', '#9a3a1a'],
-  azul: ['#ffffff', '#d8f0ff', '#7cc8ff', '#2f86e0', '#1c4488'],
-} as const;
-const TIERRA = ['#c9a27a', '#8f6a4c', '#5c4232', '#38281f'].map((x) => col(x));
-const tono = (f: FxEspecial, i: number) =>
-  col(TONOS[f.color][Math.max(0, Math.min(4, Math.round(i)))]!);
-const h = (s: number, i: number) => hash(s * 7919 + i * 131);
-const out = (t: number) => 1 - (1 - clamp01(t)) ** 2;
-const entre = (u: number, a: number, b: number) => u >= a && u < b;
+export type { FxEspecial };
 
 /** La carga: la fuerza viene de fuera, en rayitas, y el filo se enciende cada vez más. */
 function junta(b: PixelBuffer, f: FxEspecial): void {
@@ -155,47 +136,6 @@ function brutal(b: PixelBuffer, f: FxEspecial): void {
   }
 }
 
-/** Un rayo quebrado y gordo, con sus ramas. */
-function quebrado(
-  b: PixelBuffer,
-  f: FxEspecial,
-  x0: number,
-  y0: number,
-  x1: number,
-  y1: number,
-  fase: number,
-  g: number,
-): void {
-  const L = Math.hypot(x1 - x0, y1 - y0);
-  const n = Math.max(4, Math.round(L / 9));
-  const nx = -(y1 - y0) / (L || 1);
-  const ny = (x1 - x0) / (L || 1);
-  let px = x0;
-  let py = y0;
-  for (let i = 1; i <= n; i++) {
-    const j = i === n ? 0 : (h(f.seed + fase * 17, i) - 0.5) * 13;
-    const x = x0 + ((x1 - x0) * i) / n + nx * j;
-    const y = y0 + ((y1 - y0) * i) / n + ny * j;
-    const m = Math.ceil(Math.max(Math.abs(x - px), Math.abs(y - py)));
-    for (let q = 0; q <= m; q++) {
-      const X = px + ((x - px) * q) / m;
-      const Y = py + ((y - py) * q) / m;
-      for (let e = -g - 1; e <= g + 1; e++) {
-        const c = Math.abs(e) > g ? tono(f, 3) : Math.abs(e) === g ? tono(f, 2) : tono(f, 0);
-        if (Math.abs(e) > g) dith(b, X + nx * e, Y + ny * e, c, 0.55);
-        else dot(b, X + nx * e, Y + ny * e, c);
-      }
-    }
-    // Una rama de cada dos quiebros.
-    if (g > 1 && i % 2 === 1 && i < n) {
-      const s = h(f.seed + fase, i + 30) < 0.5 ? -1 : 1;
-      quebrado(b, f, x, y, x + (x1 - x0) * 0.13 + nx * s * 13, y + ny * s * 13, fase + i, 0);
-    }
-    px = x;
-    py = y;
-  }
-}
-
 /** Rayo: del bastón al blanco, el cielo contesta y al enemigo le quedan chispazos por el cuerpo. */
 function rayo(b: PixelBuffer, f: FxEspecial): void {
   const { x, y, x0, y0, floor, u } = f;
@@ -245,29 +185,8 @@ function rayo(b: PixelBuffer, f: FxEspecial): void {
 /** Lluvia de flechas: suben en haz y caen en diagonal, cada una con su estela; se quedan clavadas. */
 function flechas(b: PixelBuffer, f: FxEspecial): void {
   const { x, x0, y0, floor, u } = f;
-  const flecha = (px: number, py: number, ux: number, uy: number, cola: number, k = 1) => {
-    // La estela: gorda y clara junto a la flecha, se afina y se apaga.
-    for (let d = 0; d < cola; d++) {
-      const w = d / cola;
-      const X = px - ux * (d + 8);
-      const Y = py - uy * (d + 8);
-      dith(b, X, Y, tono(f, w * 3), 1.3 - w);
-      if (w < 0.7) dith(b, X + 1, Y, tono(f, 2 + w * 2), 1.2 - w);
-      if (w < 0.35) dith(b, X - 1, Y, tono(f, 2), 1);
-    }
-    for (let d = 0; d < 12; d++) {
-      const X = px - ux * d;
-      const Y = py - uy * d;
-      dith(b, X + 1, Y, col('#3a2a30'), k);
-      dith(b, X, Y, d < 4 ? tono(f, 0) : col('#e0b07a'), k);
-    }
-    // La punta y las plumas.
-    for (const s of [-1, 1]) {
-      dith(b, px - ux * 2 + uy * s, py - uy * 2 - ux * s, tono(f, 1), k);
-      for (let d = 9; d < 13; d++)
-        dith(b, px - ux * d + uy * s * 1.4, py - uy * d - ux * s * 1.4, tono(f, d % 2 ? 1 : 2), k);
-    }
-  };
+  const flecha = (px: number, py: number, ux: number, uy: number, cola: number, k = 1) =>
+    flechaDeLuz(b, f, px, py, ux, uy, cola, k);
   // Las que suben.
   for (let i = 0; i < 9; i++) {
     const t = (u - Math.floor(i / 3) * 0.13) / 0.32;
@@ -330,7 +249,7 @@ export function drawEspecial(b: PixelBuffer, f: FxEspecial): void {
     alReves.set = (x, y, c) => b.set(2 * Math.round(f.x) - Math.round(x), y, c);
     return drawEspecial(alReves, { ...f, dir: 1, x0: 2 * f.x - f.x0 });
   }
-  ({ junta, brutal, rayo, flechas })[f.que](b, f);
+  ({ junta, brutal, rayo, flechas, escudazo, tajo, desgarro, provocar })[f.que](b, f);
 }
 
 /** La luz que dan (`luces.ts`). */
@@ -344,6 +263,12 @@ export function lucesEspecial(
   if (f.que === 'junta') return u < 1 ? luz(f.x, f.y, 24 + u * 26, u) : [];
   if (f.que === 'brutal')
     return luz(f.x - 4, f.floor - 8, 92, u < 0.15 ? 0.3 : 1.2 - (u - 0.15) * 1.7);
+  if (f.que === 'escudazo')
+    return u < 0.2 ? luz(f.x0, f.y0, 44, 0.8) : luz(f.x, f.y, 84, 1.1 - (u - 0.2) * 2);
+  if (f.que === 'tajo') return luz(f.x + (u - 0.2) * 60, f.y0, 70, 0.95 - Math.abs(u - 0.25) * 1.8);
+  if (f.que === 'desgarro')
+    return luz(f.x + 4, f.y, u < 0.76 ? 44 : 74, u < 0.18 ? 0 : 1.7 - u * 1.3);
+  if (f.que === 'provocar') return luz(f.x0, f.floor - 24, 70, u < 0.12 ? 0 : 1.1 - u * 0.75);
   if (f.que === 'rayo')
     return u < 0.45
       ? [

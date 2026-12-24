@@ -6,6 +6,7 @@
 // deja en la carpeta los fotogramas (`<id>/0000.png…`) y `gestos.json` (lo que dice cada carta).
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { PixelBuffer } from '../src/art/pixel';
+import { GUARDADOS } from '../src/world/visor/gestos-guardados';
 import { setBeta } from '../src/core/motor/beta';
 import { ARMA_MANO } from '../src/world/armaMano';
 import { LEYENDAS, type LeyendaId } from '../src/data/hilos';
@@ -241,7 +242,8 @@ const TEXTOS: Record<string, Texto> = {
 const CARTAS: Carta[] = Object.entries(TEXTOS).map(([id, t]) => ({
   id,
   ...t,
-  ...GESTOS[id]!,
+  // `GUARDADOS=1`: los de antes, los que ya no se usan (`gestos-guardados.ts`).
+  ...(process.env.GUARDADOS ? (GUARDADOS[id] ?? GESTOS[id]!) : GESTOS[id]!),
 }));
 
 /** La carta como entrada de la galería: avisa (firma, icono y su postura), actúa y descansa. */
