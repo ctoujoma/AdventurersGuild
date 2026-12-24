@@ -6,6 +6,8 @@
 // deja en la carpeta los fotogramas (`<id>/0000.png…`) y `gestos.json` (lo que dice cada carta).
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { PixelBuffer } from '../src/art/pixel';
+import { ARMA_MANO } from '../src/world/armaMano';
+import { LEYENDAS, type LeyendaId } from '../src/data/hilos';
 import type { ClassId } from '../src/core/party';
 import { ESCRITORIO } from '../src/world/visor/encuadre';
 import { Visor } from '../src/world/visor/escena';
@@ -16,10 +18,10 @@ import {
   duraDe,
   fxCarga,
   posturaCarga,
+  remateFx,
   type Gesto,
   type Sitio,
 } from '../src/world/visor/gestos';
-import { GESTOS_NUEVOS } from '../src/world/visor/gestos-nuevos';
 import type { Fx } from '../src/world/visor/vfx';
 
 import { png } from './visor-png';
@@ -37,6 +39,8 @@ interface Texto {
 type Carta = Texto & Gesto & { id: string };
 
 const W = ESCRITORIO.w;
+/** `LEY=<id>`: con esa legendaria (y su remate). */
+const LEY = process.env.LEY as LeyendaId | undefined;
 /** Los sitios de la galería: el héroe en 0,36 y el enemigo en 0,66. */
 const SITIO: Sitio = {
   x0: Math.round(W * 0.36),
@@ -236,7 +240,7 @@ const TEXTOS: Record<string, Texto> = {
 const CARTAS: Carta[] = Object.entries(TEXTOS).map(([id, t]) => ({
   id,
   ...t,
-  ...((process.env.NUEVOS && GESTOS_NUEVOS[id]) || GESTOS[id]!),
+  ...GESTOS[id]!,
 }));
 
 /** La carta como entrada de la galería: avisa (firma, icono y su postura), actúa y descansa. */
@@ -249,7 +253,7 @@ function entrada(c: Carta): EfectoGaleria {
     dur: 0.3 + A + D + 0.5,
     de: 'heroe',
     cls: c.cls,
-    arma: c.arma,
+    arma: LEY ? ARMA_MANO[LEYENDAS[LEY].arma]! : c.arma,
     ...(c.segundo ? { segundo: c.segundo } : {}),
     actores: (s) => {
       const k = (s - 0.3) / A;
@@ -262,6 +266,7 @@ function entrada(c: Carta): EfectoGaleria {
       const out: Fx[] = [];
       if (k >= 0 && k < 1) out.push(...fxCarga(c, p, k, s));
       if (k >= 1) out.push(...c.fx(p, s - 0.3 - A, SITIO));
+      if (k >= 1 && LEY) out.push(...remateFx(LEY, GESTOS[c.id]!, p, s - 0.3 - A));
       return out;
     },
   };

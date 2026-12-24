@@ -56,7 +56,7 @@ export function CraftMark({ craft, scene, aside, slot = 0 }: Props) {
             ? scissorsIcon()
             : craft.potion
               ? potionIcon()
-              : itemIcon(craft.icon, craft.rarity)
+              : itemIcon(craft.hilo ?? craft.icon, craft.rarity)
         }
         scale={2}
       />

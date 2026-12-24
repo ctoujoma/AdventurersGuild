@@ -1,14 +1,14 @@
 /**
- * Los especiales de héroe a la altura de las legendarias (`vfx-leyendas.ts`): dibujos propios para
- * los que usaban piezas prestadas. **Muestra, sin enganchar al juego:** los usan los gestos de
- * `gestos-nuevos.ts`, que solo pinta `tools/r3c-gestos.ts`.
+ * Los especiales de héroe con dibujo propio, a la altura de los efectos de las legendarias
+ * (`vfx-leyendas.ts`): el estándar para los demás (usuario, 24 dic). Los ponen los gestos de
+ * `gestos.ts`.
  *
  * El color sigue siendo el de su firma (`TONO_R3`): es lo que dice con qué se para. Todo sale de
  * `u`, los segundos desde que empieza la acción (en la carga, de `a`, de 0 a 1).
  */
 import type { PixelBuffer } from '../../art/pixel';
 import { hash } from './tonos';
-import { blend, clamp01, col, dith, dot } from './vfx-util';
+import { clamp01, col, dith, dot } from './vfx-util';
 
 export type FxEspecial = {
   k: 'especial';
@@ -21,6 +21,8 @@ export type FxEspecial = {
   /** De dónde sale. */
   x0: number;
   y0: number;
+  /** Hacia dónde pega (1: a la derecha, como están escritos). */
+  dir: number;
   floor: number;
   /** Segundos de la acción (en `junta`, de 0 a 1). */
   u: number;
@@ -238,7 +240,7 @@ function rayo(b: PixelBuffer, f: FxEspecial): void {
       const p = (u - 0.45) / 0.75;
       const px = x + 4 + (h(f.seed, i) - 0.5) * 14 + Math.sin(p * 5 + i) * 2;
       const py = floor - 22 - p * 20 - h(f.seed, i + 4) * 8;
-      for (let q = 0; q < 3; q++) blend(b, px + (q % 2), py + q, col('#6a6070'), 0.6 * (1 - p));
+      for (let q = 0; q < 3; q++) dith(b, px + (q % 2), py + q, col('#6a6070'), 0.6 * (1 - p));
     }
 }
 
@@ -324,6 +326,12 @@ function flechas(b: PixelBuffer, f: FxEspecial): void {
 
 export function drawEspecial(b: PixelBuffer, f: FxEspecial): void {
   if (f.u < 0) return;
+  if (f.dir < 0) {
+    // Hacia la izquierda: el mismo dibujo, dado la vuelta en torno a donde da.
+    const alReves = Object.create(b) as PixelBuffer;
+    alReves.set = (x, y, c) => b.set(2 * Math.round(f.x) - Math.round(x), y, c);
+    return drawEspecial(alReves, { ...f, dir: 1, x0: 2 * f.x - f.x0 });
+  }
   ({ junta, brutal, rayo, flechas })[f.que](b, f);
 }
 

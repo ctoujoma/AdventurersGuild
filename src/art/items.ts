@@ -1,6 +1,8 @@
 import type { ItemIcon, Rarity, TrophyIcon } from '../core/model';
 import { P, darker } from './palette';
 import { PixelBuffer, alpha, toHex } from './pixel';
+import type { HiloId } from '../data/hilos';
+import { HILO_GRIDS, HILO_PAL } from './hiloGrids';
 import { GRIDS, ORN } from './itemGrids';
 import { FRAMES, LEGENDS, legendFrame, legendShine } from './legendaries';
 import { ACCENT, CLOTH, FIELD, METAL, TRIM, tierOf, type Tier } from './tiers';
@@ -10,6 +12,10 @@ import { ACCENT, CLOTH, FIELD, METAL, TRIM, tierOf, type Tier } from './tiers';
  * coloreadas por nivel con `tiers.ts`, y los legendarios propios de `legendaries.ts`) van en las
  * fichas; los pequeños de 12 × 12 (`rackIcon`), en la escena. Trofeos, 14 × 14.
  */
+
+/** Lo que se dibuja: el icono de su tipo o, en un arma con modelo, el del modelo. */
+export type Dibujo = ItemIcon | HiloId;
+const esIcono = (d: Dibujo): d is ItemIcon => d in GRIDS;
 
 const cache = new Map<string, PixelBuffer>();
 
@@ -77,7 +83,7 @@ function fit(b: PixelBuffer, size: number): PixelBuffer {
 }
 
 /** Las filas y la paleta de un icono genérico en un nivel (con sus adornos). */
-function tierRows(icon: ItemIcon, t: Tier): { rows: string[]; pal: Record<string, string> } {
+function tierRows(icon: Dibujo, t: Tier): { rows: string[]; pal: Record<string, string> } {
   const [m0, m1, m2, m3] = METAL[t]!;
   const [t0, t1] = TRIM[t]!;
   const [a0, a1] = ACCENT[t]!;
@@ -107,6 +113,11 @@ function tierRows(icon: ItemIcon, t: Tier): { rows: string[]; pal: Record<string
     w: P.white,
     x: P.black,
   };
+  if (!esIcono(icon)) {
+    // El cristal común es transparente, no de cuero.
+    if (t === 0 && icon.endsWith('_cristal')) Object.assign(pal, { a: P.fog, A: P.mist });
+    return { rows: [...HILO_GRIDS[icon]], pal: { ...pal, ...HILO_PAL } };
+  }
   // El escudo común lleva la cruz de hierro, no de cuero.
   if (icon === 'escudo' && t === 0) pal.T = P.steel;
   const rows = GRIDS[icon].map((r) => [...r]);
@@ -123,7 +134,7 @@ const uniqueOf = (rarity: Rarity, unique?: string) =>
  * sus galones.
  */
 export function itemIcon(
-  icon: ItemIcon,
+  icon: Dibujo,
   rarity: Rarity = 0,
   plus = 0,
   unique?: string,
@@ -143,7 +154,7 @@ export function itemIcon(
   return withPlus(base, key, plus);
 }
 
-function rowsPal(icon: ItemIcon, rarity: Rarity): [string[], Record<string, string>] {
+function rowsPal(icon: Dibujo, rarity: Rarity): [string[], Record<string, string>] {
   const { rows, pal } = tierRows(icon, tierOf(rarity));
   return [rows, pal];
 }
@@ -203,7 +214,7 @@ export const itemAnimates = (rarity: Rarity) => tierOf(rarity) >= 3;
  * un brillo morado que cruza; los legendarios, una estrella; los propios, la suya.
  */
 export function itemFrames(
-  icon: ItemIcon,
+  icon: Dibujo,
   rarity: Rarity = 0,
   plus = 0,
   unique?: string,

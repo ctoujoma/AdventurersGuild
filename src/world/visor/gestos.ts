@@ -7,7 +7,9 @@
  * Se escriben con el enemigo a la derecha (`dir` 1) y en distancias de la escena (`Sitio`); con el
  * enemigo a la izquierda, `espejo` les da la vuelta.
  */
-import type { Aviso } from '../../core/clases';
+import { ATAQUES, type Aviso } from '../../core/clases';
+import type { LeyendaId } from '../../data/hilos';
+import type { FxEspecial } from './vfx-especiales';
 import type { ColorR3 } from './vfx-r3';
 import type { Actor, Actores, Puesto } from './galeria';
 import type { Fx } from './vfx';
@@ -90,6 +92,34 @@ const rastro = (u: number, x: (t: number) => number, y: (t: number) => number) =
   return pts;
 };
 
+/** La fuerza que se junta en el arma mientras avisa (`dx`, `alto`: dónde, desde los pies). */
+const junta = (p: Puesto, k: number, color: FxEspecial['color'], dx = 1, alto?: number): Fx => ({
+  ...especial('junta', color, p, k),
+  x: p.heroe.x + dx,
+  y: p.heroe.feet - (alto ?? p.heroe.fy + 9),
+});
+/** Un especial con dibujo propio (`vfx-especiales.ts`); `dx`, `alto`: de dónde sale. */
+const especial = (
+  que: FxEspecial['que'],
+  color: FxEspecial['color'],
+  p: Puesto,
+  u: number,
+  dx = 12,
+  alto = 16,
+): FxEspecial => ({
+  k: 'especial',
+  que,
+  color,
+  x: p.enemigo.x - 4,
+  y: pecho(p.enemigo),
+  x0: p.heroe.x + dx,
+  y0: p.heroe.feet - alto,
+  dir: 1,
+  floor: p.floor,
+  u,
+  seed: 3,
+});
+
 export const GESTOS: Readonly<Record<string, Gesto>> = {
   // ---------------- Guerrero ----------------
   escudazo: {
@@ -152,38 +182,21 @@ export const GESTOS: Readonly<Record<string, Gesto>> = {
     aviso: 'lento',
     arma: 'hacha',
     carga: (k) => ({ pose: 'up', dx: Math.round(Math.sin(k * 80) * (k > 0.6 ? 1 : 0)) }),
-    cargaFx: (p, k) => [
-      { k: 'charge', x: p.heroe.x + 1, y: cabeza(p.heroe) - 10, a: k < 0.2 ? -1 : (k - 0.2) / 0.8 },
-    ],
+    cargaFx: (p, k) => [junta(p, k, 'rojo')],
     accion: (u, d) => ({
       heroe: {
         dx: vaYVuelve(u, 0, 0.15, 0.75, 1.0, pega(d)),
         pose: entre(u, 0, 0.12) ? 'up' : entre(u, 0.12, 0.5) ? 'strike' : 'ready',
       },
       enemigo: tocado(u, 0.15, 10, 0.6) ?? {},
-      tiembla: entre(u, 0.15, 0.4) ? 3 : 0,
+      tiembla: entre(u, 0.15, 0.5) ? 4 : 0,
     }),
     fx: (p, u) => [
-      {
-        k: 'slash',
-        x: p.enemigo.x - 8,
-        y: p.floor - 16,
-        dir: 1,
-        a: at(u, 0.1, 0.3),
-        big: true,
-      },
-      {
-        k: 'golpe',
-        x: p.enemigo.x - 8,
-        y: pecho(p.enemigo),
-        color: 'rojo',
-        a: at(u, 0.15, 0.55),
-        big: true,
-        seed: 5,
-      },
-      { k: 'dust', x: p.enemigo.x - 6, y: p.floor, a: at(u, 0.15, 0.6), w: 16 },
+      especial('brutal', 'rojo', p, u),
+      { k: 'dust', x: p.enemigo.x - 6, y: p.floor, a: at(u, 0.15, 0.7), w: 26 },
     ],
   },
+
   tajo: {
     pega: 0.2,
     color: 'azul',
@@ -533,34 +546,15 @@ export const GESTOS: Readonly<Record<string, Gesto>> = {
     aviso: 'rapido',
     arma: 'baston',
     carga: () => ({ pose: 'up' }),
-    cargaFx: (p, k) => [
-      { k: 'charge', x: p.heroe.x + 1, y: cabeza(p.heroe) - 12, a: k < 0.3 ? -1 : (k - 0.3) / 0.7 },
-    ],
+    cargaFx: (p, k) => [junta(p, k, 'naranja')],
     accion: (u) => ({
       heroe: { pose: entre(u, 0, 0.45) ? 'thrust' : 'ready', dx: entre(u, 0.02, 0.15) ? -2 : 0 },
       enemigo: tocado(u, 0.05, 6) ?? {},
-      tiembla: entre(u, 0.05, 0.15) ? 1 : 0,
+      tiembla: entre(u, 0.05, 0.4) ? 2 : 0,
     }),
-    fx: (p, u) => [
-      {
-        k: 'rayo',
-        x0: p.heroe.x + 12,
-        y0: pecho(p.heroe) - 2,
-        x1: p.enemigo.x - 6,
-        y1: pecho(p.enemigo),
-        a: at(u, 0, 0.45),
-        seed: 3,
-      },
-      {
-        k: 'golpe',
-        x: p.enemigo.x - 6,
-        y: pecho(p.enemigo),
-        color: 'naranja',
-        a: at(u, 0.05, 0.4),
-        seed: 8,
-      },
-    ],
+    fx: (p, u) => [especial('rayo', 'naranja', p, u)],
   },
+
   bola: {
     pega: 0.4,
     color: 'azul',
@@ -1019,36 +1013,23 @@ export const GESTOS: Readonly<Record<string, Gesto>> = {
   lluvia: {
     pega: 0.6,
     color: 'azul',
+    dura: 1.6,
     aviso: 'lento',
     arma: 'arco',
     carga: () => ({ pose: 'up', giro: -45 }),
+    cargaFx: (p, k) => [junta(p, k, 'azul', 7, 24)],
     accion: (u) => ({
       heroe: {
         pose: u < 0.5 ? 'up' : 'ready',
         giro: -45,
         dy: Math.floor(u * 10) % 2 && u < 0.5 ? 1 : 0,
       },
-      enemigo: entre(u, 0.6, 1.1) ? { foe: 'hurt' } : {},
+      enemigo: entre(u, 0.55, 1.2) ? { foe: 'hurt', dx: Math.floor(u * 14) % 2 } : {},
+      tiembla: entre(u, 0.55, 1.05) ? 1 : 0,
     }),
-    fx: (p, u) => [
-      {
-        k: 'granizo',
-        x0: p.enemigo.x - 22,
-        x1: p.enemigo.x + 26,
-        floor: p.floor,
-        a: at(u, 0.4, 0.9),
-        seed: 3,
-      },
-      {
-        k: 'golpe',
-        x: p.enemigo.x,
-        y: pecho(p.enemigo),
-        color: 'azul',
-        a: at(u, 0.6, 0.4),
-        seed: 6,
-      },
-    ],
+    fx: (p, u) => [especial('flechas', 'azul', p, u, 6, 22)],
   },
+
   flecha_fuego: {
     pega: 0.25,
     color: 'verde',
@@ -1216,6 +1197,43 @@ export const GESTOS: Readonly<Record<string, Gesto>> = {
 };
 
 // ---------------- El espejo ----------------
+
+/** Los que pegan al soltarse (la Trampa pega después, cuando la pisan). */
+const REMATAN = new Set(
+  Object.entries(GESTOS)
+    .filter(([id]) => {
+      const a = (ATAQUES as Record<string, { golpe?: number; cargado?: boolean }>)[id];
+      return !!a?.golpe && !a.cargado;
+    })
+    .map(([, g]) => g),
+);
+/** El remate empieza un poco después del golpe (deja ver el especial) y dura esto (s). */
+const REMATE = { tras: 0.1, dura: 0.7 };
+
+/**
+ * El remate de quien lanza su especial con una legendaria: al dar, el efecto entero de su arma
+ * (el de sus críticos) sobre el golpeado. El especial no cambia: su color dice cómo pararlo.
+ */
+export function remateFx(id: LeyendaId, g: Gesto, p: Puesto, u: number): Fx[] {
+  if (!REMATAN.has(g)) return [];
+  const a = (u - g.pega - REMATE.tras) / REMATE.dura;
+  if (a < 0 || a >= 1) return [];
+  return [
+    {
+      k: 'leyenda',
+      id,
+      fase: 'golpe',
+      x0: p.heroe.x,
+      x: p.enemigo.x - 2,
+      y: pecho(p.enemigo),
+      dir: 1,
+      floor: p.floor,
+      a,
+      big: true,
+      seed: 5,
+    },
+  ];
+}
 
 /** Un dibujo al otro lado de `c` (y mirando al otro lado). */
 export const espejoSpr = (s: Spr, c: number): Spr => ({ ...s, x: 2 * c - s.x, left: !s.left });

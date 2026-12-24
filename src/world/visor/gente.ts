@@ -36,6 +36,7 @@ import {
   espejoSpr,
   fxCarga,
   posturaCarga,
+  remateFx,
   type Gesto,
   type Sitio,
 } from './gestos';
@@ -697,11 +698,16 @@ export class Gente {
         color: G.g.color,
       };
     };
+    /** Los de su acción y, con una legendaria, su remate. */
+    const conRemate = (i: number, G: EnGesto, p: Puesto): Fx[] => {
+      const ley = crew[i]!.crew.leyenda;
+      return [...G.g.fx(p, G.u, G.d), ...(ley ? remateFx(ley, G.g, p, G.u) : [])];
+    };
     /** Sus efectos, ya del lado que toca. */
     const gestoFx = (i: number, G: EnGesto, real: boolean): Fx[] =>
       (G.carga !== undefined
         ? fxCarga(G.g, puesto(i, G, real), G.carga, t)
-        : G.g.fx(puesto(i, G, real), G.u, G.d)
+        : conRemate(i, G, puesto(i, G, real))
       ).map((f) => (dir < 0 ? espejo(f, G.d.x0) : f));
     const heroSprs: (Spr | null)[] = crew.map(() => null);
     // Lo que va en el suelo, bajo la gente (la telegrafía de T3.3 y lo de los gestos).

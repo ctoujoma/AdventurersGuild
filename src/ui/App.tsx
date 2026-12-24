@@ -2221,7 +2221,10 @@ export function App() {
                   dispatch({ type: 'collect', what: 'taller', id: c.id });
                 }}
               >
-                <BufferImage buf={c.potion ? potionIcon() : itemIcon(c.icon, c.rarity)} scale={2} />
+                <BufferImage
+                  buf={c.potion ? potionIcon() : itemIcon(c.hilo ?? c.icon, c.rarity)}
+                  scale={2}
+                />
               </CollectMark>
             );
           })}

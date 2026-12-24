@@ -6,7 +6,7 @@ import { RARITY_NAMES, itemName, perkName } from '../../data/items';
 import { tierOf, type Tier } from '../../art/tiers';
 import { MatShelf } from '../mats';
 import { arconStock, StockShelf } from '../StockShelf';
-import { ItemImage } from '../ItemImage';
+import { ItemImage, itemProps } from '../ItemImage';
 import { ItemFacts, ItemGrid, itemScore, type GridEntry } from '../ItemGrid';
 import { CLASS_NAMES, skillName } from '../../data/labels';
 import { skill, type SkillId } from '../../core/party';
@@ -355,12 +355,7 @@ export function ArconPanel({
               )}
               <div class="item-bar-row">
                 <span class={`act-slot tier-${tierOf(chosen.it.rarity)}`} aria-hidden="true">
-                  <ItemImage
-                    icon={chosen.it.icon ?? 'espada'}
-                    rarity={chosen.it.rarity}
-                    name={tx(chosen.it.name)}
-                    scale={1}
-                  />
+                  <ItemImage {...itemProps(chosen.it)} plus={0} scale={1} />
                 </span>
                 <b class="item-bar-name">
                   {itemName(chosen.it)}
