@@ -769,6 +769,20 @@ niveles de armas, en la parte 3; el equilibrio del triángulo.
 lo hace la sesión de Rasgos tras las partes 1 y 2. La interfaz saca la línea de cualquiera, también la
 suya, de `lineaHeroe`, para que baste con cambiar la regla allí.
 
+**#419 en `main` (24 dic):** motor e interfaz, con su aviso de novedades.
+
+**PR 3, tipos, fabricación, botín y talleres (24 dic, por decidir).** Página:
+https://claude.ai/artifact/WQc9ceFbR96iWxvGAexLnX (`tools/armas-4.html`). Nada decidido todavía. Lo que se ha visto:
+
+- Botín: 11 armas de 32 piezas (4 espadas, 2 hachas, 3 varitas, 2 báculos); ni puñal, ni maza, ni arco. Para
+  siete armas en cinco calidades faltan 25. Añadidas sin más, las armas serían el 63 % de las piezas: hay que
+  elegir antes si sale arma o no.
+- La legendaria pega como la épica (solo añade su ventaja). Golpe de un guerrero nv 8 con hacha, de serie a
+  legendaria: 14,9 / 16,9 / 16,9 / 17,9 / 18,9 / 18,9.
+- Al explorador un punto de Combate le suma dos tercios (`skillUse`): de serie a épica gana un 20 %, frente
+  al 25–37 % de las demás clases. Igualarlo toca `core/ficha.ts`: ordenar con la sesión de Rasgos.
+- Recetas: faltan puñal, maza, arco y báculo; los talleres son una lista con párrafos.
+
 ## Pendientes fuera de R1–R4 (no perder)
 
 **R4, jefes a la medida (24 dic, hecho en la rama):** el jefe de historia toma lo mayor entre su

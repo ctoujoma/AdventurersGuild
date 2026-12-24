@@ -1,0 +1,1007 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Armas: tipos y fabricación</title>
+    <meta
+      name="claude:search"
+      content="Página de decisiones de un juego de gremio en pixel art: catálogo de armas por calidad, nombres, botín, recetas y maquetas de los talleres. Se eligen opciones y se copian las respuestas."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Alegreya+Sans:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#f6f1e7, #16131f);
+        --ink: light-dark(#1d1a26, #f1ece2);
+        --soft: light-dark(#5d566b, #b8b0c6);
+        --card: light-dark(#fffdf8, #221e2e);
+        --line: light-dark(#ddd3c2, #3a3448);
+        --acc: #f5a623;
+        --rojo: #e43b44;
+        --verde: #3e8948;
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          17px/1.5 'Alegreya Sans',
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: Silkscreen, monospace;
+        font-weight: 400;
+        line-height: 1.1;
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(24px, 5vw, 40px);
+      }
+      h2 {
+        font-size: clamp(19px, 3.2vw, 26px);
+        margin-bottom: 10px;
+      }
+      h3 {
+        font-size: 15px;
+        margin: 22px 0 8px;
+      }
+      section {
+        padding: clamp(20px, 4vw, 44px) max(5vw, 16px);
+        border-top: 1px solid var(--line);
+      }
+      .wrap {
+        max-width: 1100px;
+        margin: 0 auto;
+      }
+      .lead {
+        max-width: 70ch;
+        color: var(--soft);
+      }
+      ul.hoy {
+        max-width: 80ch;
+        padding-left: 20px;
+      }
+      ul.hoy li {
+        margin: 6px 0;
+      }
+      .ops {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+        gap: 14px;
+        margin-top: 10px;
+      }
+      label.op {
+        display: block;
+        background: var(--card);
+        border: 2px solid var(--line);
+        border-radius: 6px;
+        padding: 14px;
+        cursor: pointer;
+      }
+      label.op:has(input:checked) {
+        border-color: var(--acc);
+        box-shadow: 0 0 0 2px var(--acc);
+      }
+      label.op input {
+        width: 20px;
+        height: 20px;
+        accent-color: var(--acc);
+        vertical-align: -4px;
+        margin-right: 6px;
+      }
+      .op p {
+        margin: 8px 0 0;
+        color: var(--soft);
+        font-size: 16px;
+      }
+      .rec {
+        font:
+          11px Silkscreen,
+          monospace;
+        color: var(--acc);
+        margin-left: 4px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 16px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 7px 9px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+      th {
+        font:
+          12px Silkscreen,
+          monospace;
+        color: var(--soft);
+      }
+      td.n {
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .scroll {
+        overflow-x: auto;
+      }
+      .si {
+        color: var(--verde);
+        font-weight: 700;
+      }
+      .no {
+        color: var(--rojo);
+        font-weight: 700;
+      }
+      .vids {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+        gap: 14px;
+        margin: 12px 0;
+      }
+      figure {
+        margin: 0;
+      }
+      .vids img {
+        width: 100%;
+        height: auto;
+        image-rendering: pixelated;
+        border: 3px solid #0e0c14;
+        display: block;
+      }
+      figcaption {
+        font-size: 15px;
+        color: var(--soft);
+        margin-top: 4px;
+      }
+      .ej {
+        background: var(--card);
+        border-left: 4px solid var(--acc);
+        padding: 10px 14px;
+        margin: 12px 0;
+        max-width: 80ch;
+      }
+      .tri {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        font:
+          13px Silkscreen,
+          monospace;
+        margin: 10px 0;
+      }
+      .tri span {
+        background: var(--card);
+        border: 2px solid var(--line);
+        padding: 6px 10px;
+        border-radius: 4px;
+      }
+      textarea {
+        width: 100%;
+        min-height: 64px;
+        font: inherit;
+        font-size: 16px;
+        padding: 10px;
+        border: 2px solid var(--line);
+        border-radius: 6px;
+        background: var(--card);
+        color: var(--ink);
+        margin-top: 12px;
+      }
+      .fin {
+        background: var(--card);
+      }
+      button {
+        font:
+          14px Silkscreen,
+          monospace;
+        padding: 12px 18px;
+        min-height: 44px;
+        background: var(--acc);
+        color: #1d1a26;
+        border: 0;
+        border-radius: 4px;
+        cursor: pointer;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      textarea:focus-visible {
+        outline: 3px solid var(--acc);
+        outline-offset: 2px;
+      }
+      pre {
+        white-space: pre-wrap;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        padding: 12px;
+        font-size: 14px;
+      }
+      @media (max-width: 600px) {
+        table {
+          font-size: 14px;
+        }
+      }
+      select {
+        font: inherit;
+        font-size: 16px;
+        min-height: 44px;
+        max-width: 100%;
+        background: var(--card);
+        color: var(--ink);
+        border: 2px solid var(--line);
+        border-radius: 4px;
+      }
+      td input[type='checkbox'] {
+        width: 24px;
+        height: 24px;
+        accent-color: var(--acc);
+      }
+      .op img,
+      .ver img {
+        width: 100%;
+        height: auto;
+        display: block;
+        margin-top: 10px;
+        border: 2px solid #0e0c14;
+      }
+      .ver {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+        gap: 14px;
+        margin: 12px 0;
+      }
+      .nuevo {
+        color: var(--acc);
+        font-weight: 700;
+      }
+
+      .arms {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+        gap: 22px 28px;
+        margin: 18px 0;
+      }
+      .arms header {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        margin-bottom: 6px;
+      }
+      .arms header img {
+        width: 54px;
+        height: 54px;
+        image-rendering: pixelated;
+        background: #3a3448;
+        border-radius: 6px;
+        padding: 4px;
+      }
+      .arms small,
+      .recs small {
+        display: block;
+        color: var(--soft);
+        font-size: 15px;
+      }
+      .arms ol {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .arms li {
+        display: grid;
+        grid-template-columns: 92px 1fr;
+        gap: 8px;
+        padding: 5px 0;
+        border-top: 1px solid var(--line);
+      }
+      .arms i {
+        font-style: normal;
+        font-size: 15px;
+        color: var(--c);
+      }
+      .arms em {
+        font-style: normal;
+        font-size: 13px;
+        background: var(--acc);
+        color: #1d1a26;
+        border-radius: 3px;
+        padding: 0 5px;
+        margin-left: 4px;
+        white-space: nowrap;
+      }
+      .c0 {
+        --c: light-dark(#5d566b, #b8b0c6);
+      }
+      .c1 {
+        --c: light-dark(#2f7a3a, #63c74d);
+      }
+      .c2 {
+        --c: light-dark(#0b6fa8, #4cc3f5);
+      }
+      .c3 {
+        --c: light-dark(#7d3d9c, #c98be6);
+      }
+      .c4 {
+        --c: light-dark(#a85f00, #f5a623);
+      }
+      .bars {
+        max-width: 760px;
+        margin: 14px 0;
+      }
+      .bars div {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 7px 0;
+      }
+      .bars span {
+        flex: 0 0 min(36%, 210px);
+        line-height: 1.2;
+      }
+      .bars i {
+        display: block;
+        height: 20px;
+        background: var(--c);
+        border-radius: 2px;
+        flex-shrink: 0;
+      }
+      .recs {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+        gap: 12px 26px;
+        margin: 14px 0;
+      }
+      .recs div {
+        display: grid;
+        border-top: 1px solid var(--line);
+        padding-top: 8px;
+      }
+      .recs span {
+        color: var(--soft);
+        margin-bottom: 4px;
+      }
+      summary {
+        cursor: pointer;
+        padding: 10px 0;
+        font-weight: 700;
+      }
+      .cap {
+        max-width: min(100%, 400px);
+        display: block;
+      }
+      .op img {
+        width: 100%;
+        max-width: 420px;
+        display: block;
+        margin-top: 10px;
+      }
+      .bars b {
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <section>
+      <div class="wrap">
+        <h1>Armas: tipos y fabricación</h1>
+        <p class="lead">
+          Siete preguntas para que todas las clases puedan encontrar y fabricar armas. Elige en cada
+          una, apunta lo que quieras y copia las respuestas al final. Todo va solo con Beta.
+        </p>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>1. Cuántas armas hay</h2>
+        <p class="lead">
+          Hoy el botín tiene 11 armas y ninguna es un puñal, una maza o un arco. El explorador no
+          puede encontrar nada mejor que su arco de serie; el clérigo, solo dos báculos.
+        </p>
+        <div class="ops">
+          <label class="op"
+            ><input
+              type="radio"
+              name="cuantas"
+              id="cuantas-1"
+              value="Las siete, en las cinco calidades"
+            /><b>Las siete, en las cinco calidades</b><span class="rec">mi propuesta</span>
+            <p>
+              Cada arma tiene al menos una de cada calidad: 25 nuevas. Todas las clases mejoran
+              igual de seguido.
+            </p></label
+          ><label class="op"
+            ><input type="radio" name="cuantas" id="cuantas-2" value="Solo las que no existen" /><b
+              >Solo las que no existen</b
+            >
+            <p>
+              Puñal, maza y arco en las cinco calidades: 15 nuevas. A la maga y al clérigo les
+              siguen faltando peldaños.
+            </p></label
+          >
+        </div>
+        <textarea
+          id="nota-cuantas"
+          aria-label="Nota: Cuántas armas hay"
+          placeholder="Nota (opcional)"
+        ></textarea>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>2. Los nombres</h2>
+        <p class="lead">
+          Las que llevan «nueva» son propuesta mía; las demás ya están en el juego. Apunta en la
+          nota las que cambiarías.
+        </p>
+        <div class="arms">
+          <article>
+            <header>
+              <img
+                src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAABICAYAAABV7bNHAAABdklEQVR4nO3bMS9DURiA4RJisanQxKoSm9HSgcQ/sDCabBKRGowGiTQxMRlrYLIaJLpYJCYSaeyV9B8Yau13aV6i516J99k+t+XkzXFy9UapJEmS9D+NFL2Aje2jXv98cbZf+Jr6jRa9gL/OQMBAIPff9+yZ0zyth+uV6WqYO912oWeSOwgYCBgIjKX+AXTm3D28hnllfSvMt1fn4f15n0nuIGAgYCBgIGAgYCBgIGAgYCBgIGAgYCBgIGAgYCBgIGAgYCBgIJD8M+nK03XmK/UvXzfI5mI5zI1W+5cr+hl3EDAQMBAY+jOm3dpyeI51vPM+1O+/dzIe5kbrPulzMncQMBAwEEj+nDt7JjWfu+H6wdpMmA9v3sL8+T4o7ZmT5Q4CBgIGAsn/FsueGbPl+d6g137n/XlzBwEDAQOB5GdQVnVqMsyrcxNhvsxc78Tbpty5g4CBgIFA4f+bVVtYCvdFrZfHwtfUzx0EDAQMJEmSJEn6cz4AiaA7IABTxJoAAAAASUVORK5CYII="
+                alt=""
+              />
+              <div><b>Espada</b><small>Guerrero y pícaro</small></div>
+            </header>
+            <ol>
+              <li class="c0"><i>Común</i><span>Espada oxidada</span></li>
+              <li class="c1"><i>Buena</i><span>Espada de soldado</span></li>
+              <li class="c2">
+                <i>Rara</i><span>Espada del capitán <em>nueva</em></span>
+              </li>
+              <li class="c3"><i>Épica</i><span>Mandoble de Hierronegro</span></li>
+              <li class="c4"><i>Legendaria</i><span>Hoja de Vadoverde</span></li>
+            </ol>
+          </article>
+          <article>
+            <header>
+              <img
+                src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAABICAYAAABV7bNHAAABMklEQVR4nO3asU7CUBjFcTQkLm6WaBNW6+wLdIDoG7iwOvEARAdHBxZXnBhhABLj6mBiZxKmDqRxrwnvUNd+HTwM3t4m/H/byYXw5eRyU25otQAAAAAAAHBIjnwPMBiOi3Kevz56n6ns2PcATUdBAgUJtX/fq2fObPJg1sNOZHK+y7yeSewggYIEChLarj9AnTlf62+Te3f3Jn8up+b9dZ9J7CCBggQKEihIoCCBggQKEihIoCCBggQKEpz/FgvTd5OLt5XJceX18Y3NozQw+SXJ/mu0vbCDBAoSKEio/b73Irg09ztPt+dm/fnjx2TupBuOggQKEpw/B1VFZ6cm97snJi8q6/nO+Uh/YgcJFCRQkOD9vzjx1bV5Lkq2G+8zlbGDBAoSKAgAAAAAAAAAgIb4BehLLuqgFhyaAAAAAElFTkSuQmCC"
+                alt=""
+              />
+              <div><b>Puñal</b><small>Pícaro</small></div>
+            </header>
+            <ol>
+              <li class="c0">
+                <i>Común</i><span>Puñal sin vaina <em>nueva</em></span>
+              </li>
+              <li class="c1">
+                <i>Buena</i><span>Puñal de contrabandista <em>nueva</em></span>
+              </li>
+              <li class="c2">
+                <i>Rara</i><span>Estilete de plata <em>nueva</em></span>
+              </li>
+              <li class="c3">
+                <i>Épica</i><span>Colmillo de víbora <em>nueva</em></span>
+              </li>
+              <li class="c4">
+                <i>Legendaria</i><span>La Última Palabra <em>nueva</em></span>
+              </li>
+            </ol>
+          </article>
+          <article>
+            <header>
+              <img
+                src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAABICAYAAABV7bNHAAABNklEQVR4nO3bMWoCQRhA4Y14hIBewEtYpsgNUlna5QK5gI0XSCFsulSmtFIQ0qe1kvQKNp4g1rPCPhbdfwfyvm5QmOExO7grWxSSJEn/00P0hMPH0V/d54fTPnxNdXpdLyB3BgIGAq1f79Uz5+llWvv97bJMxl2fSe4gYCBgIHD365vOnM/3t2Q8eZ0n4/F5lYxn62Myjj6T3EHAQMBAoB894ffPb/SUN3EHAQMBA4HwM2jx8RU95U3cQcBAwEDg7mdQ9V5puywbPQ/KjTsIGAgYCLT+O4jOpKrx86DdBTXkDgIGAgYC4fdi1TOJ/qvvmjsIGAgYCBgIGAgYCBgIGAgYCBgIGAgYCBgIGAgYCIQ/DyKb3bnrJSTcQcBAwEAgq3eziuL6GbXvamTOQMBAkiRJkqTsXAAk0jM770n6yAAAAABJRU5ErkJggg=="
+                alt=""
+              />
+              <div><b>Hacha</b><small>Guerrero</small></div>
+            </header>
+            <ol>
+              <li class="c0">
+                <i>Común</i><span>Hacha de cortar setos <em>nueva</em></span>
+              </li>
+              <li class="c1">
+                <i>Buena</i><span>Hacha de carpintero <em>nueva</em></span>
+              </li>
+              <li class="c2"><i>Rara</i><span>Hacha de leñador enano</span></li>
+              <li class="c3"><i>Épica</i><span>Hacha de guerra rúnica</span></li>
+              <li class="c4">
+                <i>Legendaria</i><span>Partecumbres <em>nueva</em></span>
+              </li>
+            </ol>
+          </article>
+          <article>
+            <header>
+              <img
+                src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAABICAYAAABV7bNHAAABOklEQVR4nO3ZMUoDQRhA4VEEGzsFLawS1FbBOqKCJ0guoOApLHOKQHIA4wksEvAC2opgHSF30Hb/KfIQ3JkI7+smQ7LLYxh2JylJkiRJkkrbKH3Bg72j7+a4c3oZ5j/f5mG8WH4Uv8emzZoX/w8MBAwEttq+QL7nXA3uwvz9bT+MR5NOGM+m4/D90nuSKwgYCBgI/Pke9Ns95+K8m/1CP61Sek9yBQEDAQOB1p+DcqPJU/ZJ/hyUz9flCgIGAgYCrb/X0HMRmU3HYey72JoxEDAQqH4m/XCzH+aHz19h7Jn0mjMQMBAwEDAQMBAwEDAQMBAwEDAQMBAwEDAQMBAo/r/Y8e5OGF8fbofxYza/WLZ+Syu5goCBgIFA1fPelFLqnZyFM+qX99fq99TkCgIGAgaSJEmSJEmSGn4ApG01O3X9D3IAAAAASUVORK5CYII="
+                alt=""
+              />
+              <div><b>Maza</b><small>Guerrero y clérigo</small></div>
+            </header>
+            <ol>
+              <li class="c0">
+                <i>Común</i><span>Garrote con clavos <em>nueva</em></span>
+              </li>
+              <li class="c1">
+                <i>Buena</i><span>Maza de sacristán <em>nueva</em></span>
+              </li>
+              <li class="c2">
+                <i>Rara</i><span>Badajo de campana <em>nueva</em></span>
+              </li>
+              <li class="c3">
+                <i>Épica</i><span>Maza del penitente <em>nueva</em></span>
+              </li>
+              <li class="c4">
+                <i>Legendaria</i><span>Amén <em>nueva</em></span>
+              </li>
+            </ol>
+          </article>
+          <article>
+            <header>
+              <img
+                src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAABICAYAAABV7bNHAAABAklEQVR4nO3asQqCUBhAYYvmpsC2plp6jehN2l2DRtdeKHqNlprcEpp6AVu9d/AsejU433ZRNA6XHzSzTJIkSZKU2mzoG+z2h6a9fj7uwT3Xq22TdXh/XoP/xi7zMW/+DwwEDAQWfV8wnjmnogiOX89VcPxyzDuvV96y4PzUM8kdBAwEDAR6n0FkmW+CdXmrOs+PZ1TqmeQOAgYCBgLJZ1AsniH0bJaaOwgYCBgIGAgYCBgIGAgYCBgIGAgYCBgIGAgYCBgIGAgYCBgIGAiM/k56au+gY+4gYCBgIJB8Bn3r8L94/j6oDtZ+HzQxBgIGAn4nDdxBwEDAQJIkSZIkSVLLD1SMMctuI8mSAAAAAElFTkSuQmCC"
+                alt=""
+              />
+              <div><b>Arco</b><small>Explorador</small></div>
+            </header>
+            <ol>
+              <li class="c0">
+                <i>Común</i><span>Arco de rama verde <em>nueva</em></span>
+              </li>
+              <li class="c1">
+                <i>Buena</i><span>Arco de cazador <em>nueva</em></span>
+              </li>
+              <li class="c2">
+                <i>Rara</i><span>Arco de tejo <em>nueva</em></span>
+              </li>
+              <li class="c3">
+                <i>Épica</i><span>Arco de los Dos Vientos <em>nueva</em></span>
+              </li>
+              <li class="c4">
+                <i>Legendaria</i><span>Arco de la Luna Vieja <em>nueva</em></span>
+              </li>
+            </ol>
+          </article>
+          <article>
+            <header>
+              <img
+                src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAABICAYAAABV7bNHAAABQUlEQVR4nO3cMWoCQRSAYRVJYS3oBWKjgndIsPVCKXMhW6N3ENTGXCCCjY2FjWnzxuBf7b4t/q8bBnH5GR/TrO1WstH4/f53fTys21nP8p9O9gM0nYGAgUDtv/dy5rxslmH/9rYI6+yZ5AkCBgIGApX/vmnm7Aa9sJ6ermGdPZM8QcBAwECg9jvGsP8aZlJ/vw3758ksrH/O396DmsxAwECgW/UXlDPnYz4I+5/FzHnYX7XC5+ueSZ4gYCBgIJB+D3qcOaew9h7UcAYCBgIGAgYCBgIGAgYCBgIGAgYCBgIGAgYCBgIGAgYCBgIGAgYCBgIGAgYCBgIGAgYCBgIGAgYCBgIGAgYCBgIGAgYCBgIGAgYCBgIGAgYCBgIGApW/L0a+DpfsR3jKEwQMBAwE0v8vrHx/LPv9sJInCBgIGAj8AuKIMt+g56xgAAAAAElFTkSuQmCC"
+                alt=""
+              />
+              <div><b>Báculo</b><small>Maga y clérigo</small></div>
+            </header>
+            <ol>
+              <li class="c0">
+                <i>Común</i><span>Palo de caminante <em>nueva</em></span>
+              </li>
+              <li class="c1"><i>Buena</i><span>Vara de avellano</span></li>
+              <li class="c2">
+                <i>Rara</i><span>Báculo de fresno y cobre <em>nueva</em></span>
+              </li>
+              <li class="c3"><i>Épica</i><span>Báculo de ceniza</span></li>
+              <li class="c4">
+                <i>Legendaria</i><span>Báculo del Primer Invierno <em>nueva</em></span>
+              </li>
+            </ol>
+          </article>
+          <article>
+            <header>
+              <img
+                src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAABICAYAAABV7bNHAAAA7klEQVR4nO3aIW5CQRSGUdqQiuomsIHWkK4CEiR7qa5kQ+i2qyAYUDheggFRUQP2DaK/4g0J57gbBDdf5k2A0OsBAAAAcE8eai/wNpqc2vN69V19p7bH2gvcOoECgYLOn/fLO+fpZ1G8/jeeFXPtO8kJCgQKBAqu/nynO2c5eC7m9+a3mGvfSU5QIFAgUOBzUOAEBQIFAgX9rt/w2GyL+fNjWszzpulyncgJCgQKBAoECgQKBAoECgQKBAoECgQKOv8udulrdai9wr+coECgQKCg+n9xhi+vxW/Uu/2m+k5tTlAgUCAQAAAAAADciDPW9SkQWH4wWAAAAABJRU5ErkJggg=="
+                alt=""
+              />
+              <div><b>Varita</b><small>Maga</small></div>
+            </header>
+            <ol>
+              <li class="c0">
+                <i>Común</i><span>Varita astillada <em>nueva</em></span>
+              </li>
+              <li class="c1">
+                <i>Buena</i><span>Varita de saúco <em>nueva</em></span>
+              </li>
+              <li class="c2"><i>Rara</i><span>Varita de serbal</span></li>
+              <li class="c3">
+                <i>Épica</i><span>Varita del rayo embotellado <em>nueva</em></span>
+              </li>
+              <li class="c4">
+                <i>Legendaria</i><span>Varita de la abuela Tormenta y Cetro de la Reina</span>
+              </li>
+            </ol>
+          </article>
+        </div>
+        <div class="ops">
+          <label class="op"
+            ><input type="radio" name="nombres" id="nombres-3" value="Me valen" /><b>Me valen</b>
+            <p>Se quedan así, con los cambios que apuntes.</p></label
+          ><label class="op"
+            ><input type="radio" name="nombres" id="nombres-4" value="Otro tono" /><b>Otro tono</b>
+            <p>Di en la nota cuál: más serio, más de broma, más de leyenda…</p></label
+          >
+        </div>
+        <textarea
+          id="nota-nombres"
+          aria-label="Nota: Los nombres"
+          placeholder="Nota (opcional)"
+        ></textarea>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>3. La legendaria</h2>
+        <p class="lead">
+          Hoy pega lo mismo que una épica: solo añade una ventaja, como Suerte o Amparo. Golpe de un
+          guerrero de nivel 8 con hacha:
+        </p>
+        <div class="bars">
+          <div><span>De serie</span><i style="width: 34%" class="c0"></i><b>14,9</b></div>
+          <div><span>Común</span><i style="width: 39%" class="c0"></i><b>16,9</b></div>
+          <div><span>Buena</span><i style="width: 39%" class="c1"></i><b>16,9</b></div>
+          <div><span>Rara</span><i style="width: 41%" class="c2"></i><b>17,9</b></div>
+          <div><span>Épica</span><i style="width: 44%" class="c3"></i><b>18,9</b></div>
+          <div><span>Legendaria, hoy</span><i style="width: 44%" class="c4"></i><b>18,9</b></div>
+          <div>
+            <span>Legendaria, propuesta</span><i style="width: 46%" class="c4"></i><b>19,9</b>
+          </div>
+        </div>
+        <p class="lead">
+          La buena pega como la común, pero da además algo de vida o de otra habilidad.
+        </p>
+        <div class="ops">
+          <label class="op"
+            ><input
+              type="radio"
+              name="legendaria"
+              id="legendaria-5"
+              value="Un punto más y su ventaja"
+            /><b>Un punto más de golpe, y su ventaja</b><span class="rec">mi propuesta</span>
+            <p>La mejor arma es la que más pega, sin discusión.</p></label
+          ><label class="op"
+            ><input type="radio" name="legendaria" id="legendaria-6" value="Como hoy" /><b
+              >Como hoy</b
+            >
+            <p>Pega como la épica; la diferencia es la ventaja.</p></label
+          >
+        </div>
+        <textarea
+          id="nota-legendaria"
+          aria-label="Nota: La legendaria"
+          placeholder="Nota (opcional)"
+        ></textarea>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>4. El explorador y su arco</h2>
+        <p class="lead">
+          Cada punto de Combate de un arma le suma entero al guerrero, pero solo dos tercios al
+          explorador (al pícaro le pasa igual, pero sus puñales van con Trampas, que le suma
+          entero). Lo que gana cada uno al pasar del arma de serie a la épica:
+        </p>
+        <div class="bars">
+          <div><span>Guerrero, hacha</span><i style="width: 32%" class="c2"></i><b>27 %</b></div>
+          <div>
+            <span>Pícaro, puñal de Trampas</span><i style="width: 43%" class="c2"></i><b>37 %</b>
+          </div>
+          <div><span>Maga, varita</span><i style="width: 29%" class="c2"></i><b>25 %</b></div>
+          <div><span>Clérigo, maza</span><i style="width: 30%" class="c2"></i><b>26 %</b></div>
+          <div><span>Explorador, arco</span><i style="width: 23%" class="c4"></i><b>20 %</b></div>
+        </div>
+        <div class="ops">
+          <label class="op"
+            ><input
+              type="radio"
+              name="aprovecha"
+              id="aprovecha-7"
+              value="Su arma le suma entera"
+            /><b>Su arma le suma entera</b><span class="rec">mi propuesta</span>
+            <p>
+              Un arma de su clase le aprovecha del todo. El explorador deja de quedarse atrás; luego
+              vuelvo a medir las peleas.
+            </p></label
+          ><label class="op"
+            ><input type="radio" name="aprovecha" id="aprovecha-8" value="Como hoy" /><b
+              >Como hoy</b
+            >
+            <p>El explorador saca menos de sus armas que los demás.</p></label
+          >
+        </div>
+        <textarea
+          id="nota-aprovecha"
+          aria-label="Nota: El explorador y su arco"
+          placeholder="Nota (opcional)"
+        ></textarea>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>5. Qué arma sale en el botín</h2>
+        <p class="lead">
+          Si añado 25 armas sin más, casi dos de cada tres piezas de equipo serían armas. Lo evito
+          eligiendo primero si sale arma o no, con la proporción de hoy (una de cada tres). Falta
+          decidir qué arma es:
+        </p>
+        <div class="ops">
+          <label class="op"
+            ><input
+              type="radio"
+              name="botin"
+              id="botin-9"
+              value="La mitad de las veces, para los tuyos"
+            /><b>La mitad de las veces, para los tuyos</b><span class="rec">mi propuesta</span>
+            <p>
+              Una de cada dos es de las que usa alguien del grupo (en un encargo, alguien del
+              gremio). El resto, al azar.
+            </p></label
+          ><label class="op"
+            ><input type="radio" name="botin" id="botin-10" value="Siempre al azar" /><b
+              >Siempre al azar</b
+            >
+            <p>
+              Con siete armas, al explorador le toca un arco una de cada siete veces. Lo demás se
+              vende o espera a otro héroe.
+            </p></label
+          ><label class="op"
+            ><input type="radio" name="botin" id="botin-11" value="Siempre para los tuyos" /><b
+              >Siempre para los tuyos</b
+            >
+            <p>
+              Nunca sale un arma que nadie use. Menos sorpresas y menos cosas que vender.
+            </p></label
+          >
+        </div>
+        <textarea
+          id="nota-botin"
+          aria-label="Nota: Qué arma sale en el botín"
+          placeholder="Nota (opcional)"
+        ></textarea>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>6. Las recetas</h2>
+        <p class="lead">
+          Dos por arma: una sencilla, solo con oro, y otra mejor, con materiales. Las que salen
+          raras son mejores, como ahora. Los precios son un punto de partida: los mido antes de
+          darlos por buenos. El hacha sencilla baja de precio y pega un punto menos, para que la de
+          roble tenga sentido.
+        </p>
+        <div class="recs">
+          <div>
+            <b>Espada</b><span>25 oro</span><b>Espada larga</b><span>35 oro, 2 hierro</span
+            ><small>Forja</small>
+          </div>
+          <div>
+            <b>Puñal</b><span>20 oro</span><b>Puñal largo</b><span>30 oro, 1 hierro, 1 cuero</span
+            ><small>Forja</small>
+          </div>
+          <div>
+            <b>Hacha</b><span>30 oro (hoy 45)</span><b>Hacha de roble</b
+            ><span>35 oro, 1 hierro, 2 madera</span><small>Forja</small>
+          </div>
+          <div>
+            <b>Maza</b><span>30 oro</span><b>Maza de aletas</b><span>35 oro, 3 hierro</span
+            ><small>Forja</small>
+          </div>
+          <div>
+            <b>Arco</b><span>25 oro</span><b>Arco largo</b><span>35 oro, 2 madera, 1 cuero</span
+            ><small>Forja</small>
+          </div>
+          <div>
+            <b>Báculo</b><span>30 oro</span><b>Báculo de cristal</b
+            ><span>50 oro, 1 cristal, 2 madera</span><small>Alquimia</small>
+          </div>
+          <div>
+            <b>Varita</b><span>30 oro (hoy 45)</span><b>Varita de cristal</b
+            ><span>50 oro, 1 cristal, 1 madera</span><small>Alquimia</small>
+          </div>
+        </div>
+        <div class="ops">
+          <label class="op"
+            ><input
+              type="radio"
+              name="recetas"
+              id="recetas-12"
+              value="Sencillas sabidas, buenas por aprender"
+            /><b>Las sencillas se saben; las buenas se aprenden</b
+            ><span class="rec">mi propuesta</span>
+            <p>
+              Se aprenden desmontando un arma de ese tipo o como premio. Las tres buenas que hoy ya
+              se saben (espada larga, hacha de roble y varita de cristal) se quedan sabidas.
+            </p></label
+          ><label class="op"
+            ><input type="radio" name="recetas" id="recetas-13" value="Todas sabidas" /><b
+              >Todas sabidas desde el principio</b
+            >
+            <p>Más fácil. Desmontar armas deja de enseñar nada.</p></label
+          ><label class="op"
+            ><input
+              type="radio"
+              name="recetas"
+              id="recetas-14"
+              value="Todas por aprender menos la espada"
+            /><b>Todas por aprender, menos la espada</b>
+            <p>Descubrirlas es parte del juego, pero al principio solo hay espadas.</p></label
+          >
+        </div>
+        <textarea
+          id="nota-recetas"
+          aria-label="Nota: Las recetas"
+          placeholder="Nota (opcional)"
+        ></textarea>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>7. Cómo se ve el taller</h2>
+        <p class="lead">
+          Vale para la forja, la alquimia y la sastrería. Las dos maquetas usan las tarjetas que
+          elegiste para el equipo; los dibujos de las armas son provisionales.
+        </p>
+        <details>
+          <summary>Ver la forja de hoy</summary>
+          <img
+            class="cap"
+            src="taller-hoy.webp"
+            alt="La forja de hoy: una lista con párrafos"
+            loading="lazy"
+          />
+        </details>
+        <div class="ops">
+          <label class="op"
+            ><input type="radio" name="taller" id="taller-15" value="A, rejilla" /><b>A. Rejilla</b
+            ><span class="rec">mi propuesta</span>
+            <p>
+              Se ven muchas de un vistazo. Tocas una y abajo salen quién la usa, cómo puede salir,
+              lo que tarda y «Crear».
+            </p>
+            <img
+              src="taller-a.webp"
+              alt="Rejilla de recetas con la ficha de la maza abajo"
+              loading="lazy" /></label
+          ><label class="op"
+            ><input type="radio" name="taller" id="taller-16" value="B, por arma" /><b
+              >B. Por arma</b
+            >
+            <p>
+              Cada arma en su fila, con la sencilla y la buena al lado. Se crea con un toque, pero
+              hay que bajar más.
+            </p>
+            <img src="taller-b.webp" alt="Una fila por arma con sus dos recetas" loading="lazy"
+          /></label>
+        </div>
+        <textarea
+          id="nota-taller"
+          aria-label="Nota: Cómo se ve el taller"
+          placeholder="Nota (opcional)"
+        ></textarea>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>Algo más</h2>
+        <textarea
+          id="nota-resto"
+          aria-label="Algo más"
+          placeholder="Lo que quieras añadir (opcional)"
+        ></textarea>
+      </div>
+    </section>
+    <section class="fin">
+      <div class="wrap">
+        <h2>Tus respuestas</h2>
+        <button id="copiar" type="button">Copiar respuestas</button>
+        <span id="estado" role="status"></span>
+        <pre id="texto"></pre>
+      </div>
+    </section>
+    <script>
+      {
+        const $ = (i) => document.getElementById(i);
+        const Q = [
+          [1, 'cuantas', 'Cuántas armas hay'],
+          [2, 'nombres', 'Los nombres'],
+          [3, 'legendaria', 'La legendaria'],
+          [4, 'aprovecha', 'El explorador y su arco'],
+          [5, 'botin', 'Qué arma sale en el botín'],
+          [6, 'recetas', 'Las recetas'],
+          [7, 'taller', 'Cómo se ve el taller'],
+        ];
+        const texto = () => {
+          const out = ['Armas, tipos y fabricación: respuestas'];
+          for (const [n, q, t] of Q) {
+            out.push(
+              `${n}. ${t}: ${document.querySelector(`input[name="${q}"]:checked`)?.value ?? '(sin elegir)'}.`,
+            );
+            const v = $('nota-' + q).value.trim();
+            if (v) out.push(`   Nota: ${v}`);
+          }
+          const r = $('nota-resto').value.trim();
+          if (r) out.push('Algo más: ' + r);
+          return out.join('\n');
+        };
+        const pinta = () => ($('texto').textContent = texto());
+        document.addEventListener('input', pinta);
+        document.addEventListener('change', pinta);
+        pinta();
+        $('copiar').addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(texto());
+            $('estado').textContent = 'Copiado.';
+          } catch {
+            $('estado').textContent = 'No se pudo copiar: selecciona el texto de abajo.';
+          }
+        });
+      }
+    </script>
+    <script type="module">
+      const h = self.claude?.hot,
+        $ = (i) => document.getElementById(i),
+        v = (e) => (/checkbox|radio/.test(e.type) ? e.checked : e.value),
+        was = {},
+        t = {},
+        L = new Promise((r) => addEventListener('DOMContentLoaded', r)).then(() =>
+          document.querySelectorAll('input,textarea,select').forEach((e) => {
+            if (
+              /^[cr]|-o/.test(e.type) ||
+              !/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(
+                [
+                  '',
+                  e.type,
+                  e.id,
+                  e.name,
+                  e.autocomplete,
+                  e.ariaLabel,
+                  e.placeholder,
+                  e.labels?.[0]?.textContent,
+                  '',
+                ]
+                  .join()
+                  .replace(/[A-Z]+/g, (c) => ' ' + c),
+              )
+            )
+              was[e.id] = v(e);
+          }),
+        );
+      let n = 0;
+      for (const x of ['keydown', 'pointerdown'])
+        addEventListener(x, (e) => e.isTrusted && (n = 0), true);
+      addEventListener(
+        'input',
+        (e) => {
+          t[e.target.id] = 1;
+          h?.snapshot(() => ({
+            _: Object.keys(t)
+              .filter((i) => i in was && $(i))
+              .map((i) => [i, was[i], v($(i))]),
+            n: n + 1,
+          }));
+        },
+        true,
+      );
+      h?.ready(async (d) => {
+        await L;
+        if ((n = d.n | 0) < 9)
+          d._?.forEach(([i, a, b]) => {
+            const e = $(i),
+              c = e && v(e);
+            if (e && was[i] === a && c !== b)
+              if (b === !!b) e.click();
+              else if (((e.value = b), e.value !== b)) e.value = c;
+              else
+                for (const x of ['input', 'change'])
+                  e.dispatchEvent(new Event(x, { bubbles: true }));
+          });
+      });
+    </script>
+  </body>
+</html>
