@@ -602,6 +602,16 @@ Por tramos, un PR cada uno, todo tras Beta:
     en las cartas. Tocar a un bandido sigue mandando a por él a todos los de su sala. Desde su carta
     no se arrastra (en el asalto, la carta no lleva flecha).
 
+## Reparto (24 dic)
+
+Esta sesión («Orquestrador sistema de combate») coordina; dos sesiones hijas trabajan y le avisan al
+crear una página, abrir un PR o acabar una parte:
+
+| Sesión | Qué hace | Estado |
+| --- | --- | --- |
+| «Armas del combate» | Armas: ataque normal, formación, armas nuevas, «va con», piedra-papel-tijera, maestrías, crafteo (sección «Armas») | Fase 1: auditoría y página |
+| «Rasgos en combate» | Rasgos: repaso y muchos nuevos (sección «Rasgos»). Solo propuesta hasta que se fusione el motor de las armas | Fase 1: propuesta |
+
 ## Pendientes fuera de R1–R4 (no perder)
 
 **R4, jefes a la medida (24 dic, hecho en la rama):** el jefe de historia toma lo mayor entre su
