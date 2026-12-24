@@ -659,7 +659,7 @@ segundo de cuerpo a cuerpo espera detrás del guerrero (pasa ya hoy).
   báculo son la misma: **báculo**, de maga y clérigo, se hace donde las varitas (alquimia).
 - **El arma decide** alcance, línea, ritmo, golpe y atributo. El efecto propio llega con la maestría.
 - **Cada clase, solo las suyas:** guerrero espada, hacha, maza; pícaro puñal, espada; maga báculo,
-  varita; clérigo maza, báculo; explorador arco, cuchillo (con él, primera línea).
+  varita; clérigo maza, báculo; explorador arco (el cuchillo cayó en la 2.ª ronda).
 - **Todos llegan con una básica de serie**, que se puede quitar; sin arma, a puñetazos (flojo).
 - **Clérigo con maza: C** (salta adelante, pega y vuelve a pie, con menos ritmo). **Abierto:** saltar o
   ir andando (B); el usuario lo dice cuando esté integrado y lo pruebe.
@@ -676,17 +676,45 @@ segundo de cuerpo a cuerpo espera detrás del guerrero (pasa ya hoy).
 - **Orden:** los cuatro PR (motor; interfaz y visor; fabricación, oro y talleres; maestrías) y el
   encargo de dibujos: [`encargos/arte-armas.md`](encargos/arte-armas.md).
 
-**2.ª ronda, en revisión:** https://claude.ai/artifact/1Z37nwW6v4wYQBEQ7MxK93 (fuente:
-`tools/armas-2.html`): uno o dos puñales; qué arma de serie traen clérigo y maga; qué se ve en las
-habilidades de arco con cuchillo en la mano; «va con» carta a carta; el tipo de cada enemigo (con las
-clases internas casi ninguno sería mágico) y si la ventaja va en los dos sentidos. **Pendiente:** sus
-respuestas; con ellas empieza el motor.
+**Decidido por el usuario (2.ª ronda, 24 dic):** página https://claude.ai/artifact/1Z37nwW6v4wYQBEQ7MxK93
+(fuente: `tools/armas-2.html`).
+
+- **Un puñal**; la maestría da el segundo. **De serie**, clérigo y maga traen al azar una de las suyas.
+- **Explorador, solo arco** (fuera el cuchillo): Trampa, Paso atrás y Hierbas no van con ninguna.
+- **«Va con»**, carta a carta, como la tabla (`VA_CON`, `core/armas.ts`).
+- **Tipo de cada enemigo**, como la tabla y el gólem pesado (`tipoDe`, `data/enemigos.ts`). La ventaja
+  va **en los dos sentidos**.
+- **Aviso de «sin arma»:** un icono de alerta en los héroes que no llevan, en la lista y donde sea
+  coherente (PR 2).
+
+**PR 1, motor (24 dic, hecho en la rama, sin PR abierto):** `core/armas.ts` (tabla, arma de serie,
+triángulo y «va con»), la ficha y la línea salen del arma. Solo con Beta; la v1 y las peleas guardadas
+no cambian. Detalles que no se ven en las tarjetas:
+
+- El arma de serie sale del id del héroe (no se guarda): guerrero espada, pícaro puñal, explorador arco.
+- Un arma que no es de la clase no cuenta, ni un escudo con arco o báculo. **Hasta el PR 2 la interfaz
+  no lo dice:** mejor juntar los dos en `main` seguidos.
+- El multiplicador del arma va solo al golpe normal; los especiales pegan como antes. Cada clase lleva
+  un ajuste (`FICHA.golpe`) y el clérigo con maza pega ×1,3 (`GOLPE_LENTO`) porque tarda ×1,35: así
+  cada clase hace por segundo lo de antes (±4 %; el pícaro con espada, hasta un 10 % menos a nivel 1).
+- La maza pega con la Fuerza o, si da más, a medias con la Mente. Sin arma, la mitad de golpe, sin
+  tipo y delante; la salpicadura de la maga, solo con arma mágica.
+- Medido (`npm run ritmo`, G+C+M, nv10): encargo normal 94 → 97 %, difícil 64 → 68 %, expedición d10
+  72 → 82 %. Los jefes subían a 70–88 %; con su peso retocado (`JEFE_PESO`, `JEFE_RAMPA` 0,7) quedan
+  en 52–75 % (antes 57–68 %). A nv5 la Reina (53 → 73 %) y la Dragona (65 → 87 %) salen más fáciles.
+  Asalto y ladrón, igual dentro del azar.
+- `npm run armas` (nuevo): cada clase con cada arma contra un enemigo de cada tipo.
+
+**Equilibrio, por revisar** (`npm run armas`, dificultad 32): guerrero con hacha o maza 74 % y con
+espada 58 %, pero los tres enemigos de la prueba no son el reparto del juego; clérigo con báculo 86 % y
+con maza 79 %; pícaro puñal 59 % y espada 52 %; maga báculo 37 % y varita 35 %. A puñetazos, 19–50 %.
+**Pendiente:** Reina y Dragona a nv5, y `PODER.clase` (`core/poder.ts`) no cuenta el «va con».
 
 ## Pendientes fuera de R1–R4 (no perder)
 
 **R4, jefes a la medida (24 dic, hecho en la rama):** el jefe de historia toma lo mayor entre su
 suelo (lo que pide su encargo, por el rango) y la fuerza del grupo que va (`homeFight`) ×
-`JEFE_MEDIDA` 2,7 × su peso (`JEFE_PESO`: bestia 1, ahogado 0,84, sierpe 0,96, jabalí 1, reina 0,83,
+`JEFE_MEDIDA` 2,7 × su peso (`JEFE_PESO`, retocado después con las armas: bestia 1, ahogado 0,84, sierpe 0,96, jabalí 1, reina 0,83,
 dragona 1,08) × una rampa por el nivel medio (0,74 a nv1, entera a nv10). `jefeMedida` en
 `core/combat.ts`; solo con Beta. Medido (`npm run ritmo -- --jefes`, trío G+C+M con su equipo): de
 nv5 a nv15, 53–78 % y 59–86 s; a nv1, 47–65 % y 77–103 s (la Sierpe y la Reina a nv1 las pone su
@@ -722,9 +750,6 @@ Para luego u otros agentes:
 - **Rasgos en el combate:** repasarlos uno a uno (el cobarde y los demás), decidir cómo afecta cada uno
   y crear muchos más. Puede empezar ya como propuesta (solo docs).
 - **Armas:** en curso, ver la sección «Armas». El arma decide el ataque normal (alcance, ritmo y tipo) y la línea de la formación. Tras R1.
-  Armas nuevas que pide el pool (hoy no existen): **arco, puñal, maza, bastón y báculo**; **varita y
-  bastón, armas distintas** (decidido). Se craftean. Cada arma mejora las habilidades «va con» ella
-  (ver R3, parte 2).
 - **Multijugador:** sin «Auto», con la pausa de objetivos. Al final.
 
 - **Veterano al nivel 10 (idea del usuario, por valorar):** hoy `VET_LEVEL = 8` (`core/balance.ts`)

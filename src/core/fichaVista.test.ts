@@ -89,16 +89,18 @@ describe('la ficha que ve el jugador (T2.3)', () => {
   });
 
   it('«de dónde sale» de un golpe: la clase, los atributos, el nivel y el arma', () => {
-    const d = desglose(casilda());
+    const c = { ...casilda(), serie: 'baculo' as const };
+    const d = desglose(c, { ...c.worn, arma: item('Vara de avellano') });
     const de = (k: string) => d.atk.find((p) => p.fuente.k === k);
     expect(de('clase')!.v).toBe(5);
     expect(d.atk.filter((p) => p.fuente.k === 'attr').map((p) => p.v)).toEqual([
-      expect.closeTo(2.4, 5),
-      expect.closeTo(3.6, 5),
+      // Con báculo, solo la Mente.
+      expect.closeTo(7.2, 5),
     ]);
     expect(de('nivel')!.v).toBeCloseTo(3.2, 5);
-    // Arma con aptitud (U6): 1 por llevarla y 1 por punto, por lo que usa la clase su habilidad.
-    expect(d.atk.find((p) => p.fuente.k === 'pieza')!.v).toBeCloseTo(2, 5);
+    // Arma con aptitud (U6): 1 por llevarla y 1 por punto (Arcano y Combate), por lo que usa la
+    // clase esa habilidad.
+    expect(d.atk.find((p) => p.fuente.k === 'pieza')!.v).toBeCloseTo(3, 5);
   });
 
   it('los rasgos ocultos no se cuentan (no se delatan)', () => {

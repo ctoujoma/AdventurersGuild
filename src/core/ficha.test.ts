@@ -87,7 +87,10 @@ describe('la ficha de combate (CB2, v2)', () => {
     const h = { ...hero('picaro'), traits: [{ id: 'afortunado' as const }] };
     const luck = item((g) => g.perk === 'luck');
     expect(combatStats(h, {}).luck).toBe(1);
-    expect(combatStats(h, { arma: luck }).luck).toBe(2);
+    // El báculo de ceniza no es de su clase: no cuenta. La hoja de Vadoverde, sí.
+    expect(combatStats(h, { arma: luck }).luck).toBe(1);
+    const hoja = item((g) => g.perk === 'luck' && g.icon === 'espada');
+    expect(combatStats(h, { arma: hoja }).luck).toBe(2);
   });
 
   it('el gafe hace fallar a su grupo, salvo que alguien lleve Amparo', () => {
@@ -126,7 +129,7 @@ describe('la ficha de combate (CB2, v2)', () => {
     // La espada de soldado (Combate 1, Supervivencia 1) frente a la oxidada (Combate 1).
     const soldado = item((g) => g.icon === 'espada' && g.rarity === 1);
     const oxidada = item((g) => g.icon === 'espada' && g.rarity === 0);
-    for (const cls of ['guerrero', 'explorador', 'mago'] as const) {
+    for (const cls of ['guerrero', 'picaro'] as const) {
       const h = hero(cls);
       const a = combatStats(h, { arma: oxidada });
       const b = combatStats(h, { arma: soldado });

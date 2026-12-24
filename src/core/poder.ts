@@ -53,7 +53,7 @@ export function poderFicha(
   const f = combatStats(h, h.worn, ctx);
   const vida = f.max * Math.max(0, hp);
   const ehp = (vida * (20 + f.def)) / 20 / (1 - f.guard) / (1 - Math.min(0.9, f.dodge));
-  const dps = f.atk / f.every;
+  const dps = (f.atk * f.golpe) / (f.every * f.lento);
   return Math.max(0, PODER.clase[h.cls] * Math.sqrt(ehp * dps) + PODER.fijo);
 }
 

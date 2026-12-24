@@ -501,7 +501,7 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
 
   /** Quien sale, pega y vuelve: lo mayor entre su ritmo y el viaje (R1). */
   protected override pace(u: Unit): number {
-    const every = u.every * PAUSA_GOLPE;
+    const every = u.every * PAUSA_GOLPE * (u.lento ?? 1);
     if (!this.filas || !cuerpoACuerpo(u) || u.trip === undefined) return every;
     return ritmoConViaje(every, u.trip / RITMO);
   }

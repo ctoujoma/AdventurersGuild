@@ -9,5 +9,5 @@ dibujos de los héroes no se tocan.
   están.
 - **Icono de objeto** (`ItemIcon`, `src/art/itemGrids.ts` y `src/art/items.ts`): faltan **puñal, maza,
   arco y báculo**, con sus rarezas como los de hoy. Que la varita y el báculo no se confundan.
-- **Por decidir:** si el puñal lleva un segundo en la otra mano (2.ª ronda de decisiones); saldría del
-  mismo dibujo.
+- **Segundo puñal:** lo da la maestría (decidido el 24 de diciembre); sale del mismo dibujo, en la otra
+  mano. El explorador va solo con arco.

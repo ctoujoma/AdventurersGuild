@@ -23,6 +23,7 @@
     "textos:meter": "node tools/textos/tabla.mjs meter",
     "textos:sin-tx": "node tools/textos/sin-tx.mjs",
     "textos:falso": "node tools/textos/falso.mjs",
+    "armas": "node tools/textos/esbuild.mjs tools/armas.ts armas",
     "auditoria": "node tools/textos/esbuild.mjs tools/auditoria-oro.ts auditoria"
   },
   "dependencies": {

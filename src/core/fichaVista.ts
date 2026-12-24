@@ -8,6 +8,7 @@
  * pieza), así que lo que cambie T2.2 en la ficha sale aquí solo y las partes siempre suman la cifra.
  */
 import { combatStats, type Ficha, type FichaCtx } from './ficha';
+import { serieDe, type ConArma } from './armas';
 import { RESPUESTA } from './clases';
 import { DEF_SCALE, MISS } from './fight';
 import { SLOTS, slotOf, type Gear, type Slot } from './gear';
@@ -18,7 +19,7 @@ import { attr, type AttrId, type ClassId, type Member } from './party';
 export const CIFRAS = ['max', 'atk', 'def', 'every', 'dodge', 'crit', 'mind', 'cool'] as const;
 export type Cifra = (typeof CIFRAS)[number];
 
-type Quien = Member & { worn?: Gear };
+type Quien = Member & { worn?: Gear } & ConArma;
 
 /** El héroe con lo que el jugador sabe de él (sin los rasgos ocultos, como las habilidades). */
 export const visible = <T extends Member>(h: T): T => ({
@@ -80,6 +81,8 @@ export function desglose(
     const ef = (a: AttrId) => attr(hv, a);
     const base: Quien = {
       cls: h.cls,
+      serie: serieDe(h),
+      ...(h.sinArma ? { sinArma: true } : {}),
       lvl: 1,
       attrs: { F: desde, D: desde, M: desde },
       traits: [],
@@ -134,7 +137,8 @@ export const CONTRA_PARTE = 0.15;
  * contragolpes. Para comparar, no para enseñar.
  */
 export const pegadaDe = (f: Ficha) =>
-  ((f.atk * (1 - MISS)) / f.every) * (1 + CONTRA_PARTE * (RESPUESTA.critico - 1 + f.crit));
+  ((f.atk * f.golpe * (1 - MISS)) / (f.every * f.lento)) *
+  (1 + CONTRA_PARTE * (RESPUESTA.critico - 1 + f.crit));
 
 /** Cuánto aguanta: su vida entre lo que le entra de cada golpe (defensa, bloqueo, fallos y esquiva). */
 export const aguanteDe = (f: Ficha) =>

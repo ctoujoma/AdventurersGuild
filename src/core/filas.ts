@@ -14,6 +14,7 @@
  * cobarde se queda siempre detrás (U7).
  */
 import { foeDef } from '../data/enemigos';
+import { ARMAS, type ArmaId } from './armas';
 import type { ClassId, Member } from './party';
 
 /** La línea de cada uno: 0, delante; 1, detrás. */
@@ -44,6 +45,11 @@ export const FILA_DE_SERIE: Readonly<Record<ClassId, Fila>> = {
   clerigo: 'detras',
 };
 
+/** Lo que tarda de más entre golpes el clérigo con maza, que va y vuelve. */
+export const LENTO = 1.35;
+/** … y lo que pega de más cada golpe, para que rinda como con báculo. */
+export const GOLPE_LENTO = 1.3;
+
 /** Prefieren ir delante (avanzan si se vacía la línea de delante): guerrero y pícaro. */
 const ADELANTE: readonly ClassId[] = ['guerrero', 'picaro'];
 
@@ -61,11 +67,24 @@ export function filaDe(h: Pick<Member, 'cls' | 'traits'> & { fila?: Fila }): Fil
  * Lo que lleva un héroe a la pelea: su línea, si avanza al vaciarse la de delante y si vuelve a su
  * línea tras cada golpe (el cobarde; los demás se quedan en el frente, R1).
  */
-export function lineaHeroe(h: Pick<Member, 'cls' | 'traits'> & { fila?: Fila }): {
+export function lineaHeroe(
+  h: Pick<Member, 'cls' | 'traits'> & { fila?: Fila },
+  arma?: ArmaId,
+): {
   row: Linea;
   forward: boolean;
   vuelve?: true;
+  lento?: number;
 } {
+  // Desde «Armas», la línea sale del arma: de lejos, detrás; cuerpo a cuerpo, delante. El clérigo
+  // con maza sale de la segunda, pega y vuelve, con menos ritmo.
+  if (arma && !cobarde(h)) {
+    if (arma === 'maza' && h.cls === 'clerigo')
+      return { row: h.fila === 'delante' ? 0 : 1, forward: false, vuelve: true, lento: LENTO };
+    const lejos = !!ARMAS[arma].lejos;
+    const row = h.fila ? (h.fila === 'delante' ? 0 : 1) : lejos ? 1 : 0;
+    return { row, forward: !lejos };
+  }
   return {
     row: filaDe(h) === 'delante' ? 0 : 1,
     forward: ADELANTE.includes(h.cls) && !cobarde(h),
