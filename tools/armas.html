@@ -1,0 +1,1131 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Armas: qué decide el arma en la pelea</title>
+    <meta
+      name="claude:search"
+      content="Página de decisiones para un juego de gremio en pixel art: el catálogo de armas de los héroes (espada, hacha, puñal, maza, arco, bastón, varita y báculo), qué cambia cada una en el golpe normal y en la formación, cómo se fabrican, la ventaja entre familias y las maestrías. Se eligen opciones y se copian las respuestas."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Alegreya+Sans:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#f6f1e7, #16131f);
+        --ink: light-dark(#1d1a26, #f1ece2);
+        --soft: light-dark(#5d566b, #b8b0c6);
+        --card: light-dark(#fffdf8, #221e2e);
+        --line: light-dark(#ddd3c2, #3a3448);
+        --acc: #f5a623;
+        --rojo: #e43b44;
+        --verde: #3e8948;
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          17px/1.5 'Alegreya Sans',
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: Silkscreen, monospace;
+        font-weight: 400;
+        line-height: 1.1;
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(24px, 5vw, 40px);
+      }
+      h2 {
+        font-size: clamp(19px, 3.2vw, 26px);
+        margin-bottom: 10px;
+      }
+      h3 {
+        font-size: 15px;
+        margin: 22px 0 8px;
+      }
+      section {
+        padding: clamp(20px, 4vw, 44px) max(5vw, 16px);
+        border-top: 1px solid var(--line);
+      }
+      .wrap {
+        max-width: 1100px;
+        margin: 0 auto;
+      }
+      .lead {
+        max-width: 70ch;
+        color: var(--soft);
+      }
+      ul.hoy {
+        max-width: 80ch;
+        padding-left: 20px;
+      }
+      ul.hoy li {
+        margin: 6px 0;
+      }
+      .ops {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+        gap: 14px;
+        margin-top: 10px;
+      }
+      label.op {
+        display: block;
+        background: var(--card);
+        border: 2px solid var(--line);
+        border-radius: 6px;
+        padding: 14px;
+        cursor: pointer;
+      }
+      label.op:has(input:checked) {
+        border-color: var(--acc);
+        box-shadow: 0 0 0 2px var(--acc);
+      }
+      label.op input {
+        width: 20px;
+        height: 20px;
+        accent-color: var(--acc);
+        vertical-align: -4px;
+        margin-right: 6px;
+      }
+      .op p {
+        margin: 8px 0 0;
+        color: var(--soft);
+        font-size: 16px;
+      }
+      .rec {
+        font:
+          11px Silkscreen,
+          monospace;
+        color: var(--acc);
+        margin-left: 4px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 16px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 7px 9px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+      th {
+        font:
+          12px Silkscreen,
+          monospace;
+        color: var(--soft);
+      }
+      td.n {
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .scroll {
+        overflow-x: auto;
+      }
+      .si {
+        color: var(--verde);
+        font-weight: 700;
+      }
+      .no {
+        color: var(--rojo);
+        font-weight: 700;
+      }
+      .ej {
+        background: var(--card);
+        border-left: 4px solid var(--acc);
+        padding: 10px 14px;
+        margin: 12px 0;
+        max-width: 80ch;
+      }
+      .tri {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        font:
+          13px Silkscreen,
+          monospace;
+        margin: 10px 0;
+      }
+      .tri span {
+        background: var(--card);
+        border: 2px solid var(--line);
+        padding: 6px 10px;
+        border-radius: 4px;
+      }
+      textarea {
+        width: 100%;
+        min-height: 64px;
+        font: inherit;
+        font-size: 16px;
+        padding: 10px;
+        border: 2px solid var(--line);
+        border-radius: 6px;
+        background: var(--card);
+        color: var(--ink);
+        margin-top: 12px;
+      }
+      .fin {
+        background: var(--card);
+      }
+      button {
+        font:
+          14px Silkscreen,
+          monospace;
+        padding: 12px 18px;
+        min-height: 44px;
+        background: var(--acc);
+        color: #1d1a26;
+        border: 0;
+        border-radius: 4px;
+        cursor: pointer;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      textarea:focus-visible {
+        outline: 3px solid var(--acc);
+        outline-offset: 2px;
+      }
+      pre {
+        white-space: pre-wrap;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        padding: 12px;
+        font-size: 14px;
+      }
+      @media (max-width: 600px) {
+        table {
+          font-size: 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <section style="border: 0">
+      <div class="wrap">
+        <h1>Armas: qué decide el arma en la pelea</h1>
+        <p class="lead">
+          El plan es que el arma decida el golpe normal del héroe (alcance, ritmo y tipo de golpe) y
+          su línea en la formación, que se fabrique y que mejore las habilidades que «van con» ella.
+          Abajo tienes lo que hay hoy y nueve preguntas. Todo iría detrás de Beta: sin Beta, el
+          juego no cambia. Las cifras son de partida: se miden y se ajustan antes de cada PR.
+        </p>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2>Lo que hay hoy</h2>
+        <ul class="hoy">
+          <li>
+            <b>El arma solo suma golpe.</b> El ritmo, el alcance, la línea y el atributo con que se
+            pega van por la <b>clase</b>. Un explorador con espada sigue tirando flechas desde
+            atrás.
+          </li>
+          <li>
+            <b>En la mano se ve el arma de la clase</b>, no la que lleva: guerrero espada, pícaro
+            daga, maga bastón, clérigo maza, explorador arco. Un pícaro con hacha pelea con daga.
+          </li>
+          <li>
+            <b>Objetos de arma: solo tres tipos</b> (espada, hacha y varita). En el botín hay 10: 4
+            espadas, 2 hachas y 4 varitas (una se llama «Báculo de ceniza», pero es una varita).
+            <b>No hay arcos, puñales, mazas, bastones ni báculos</b> como objeto.
+          </li>
+          <li>
+            <b>Se fabrican 6:</b> en la forja, espada (de serie), espada larga, hacha y hacha de
+            roble (hierro); en la alquimia, varita y varita de cristal (madera y cristal). Se pueden
+            templar (+1 a +3).
+          </li>
+          <li>
+            <b>Línea de hoy:</b> guerrero y pícaro delante; maga, explorador y clérigo detrás. Solo
+            maga y explorador pegan de lejos: el clérigo sale de detrás a pegar con la maza.
+          </li>
+          <li>
+            <b>«Va con» en el pool</b> (aún sin efecto ni dato en el código): escudo 6 habilidades,
+            bastón 9, báculo 6, puñal 5, arco 4, maza 1, hacha 1, «espada o hacha» 1, «arma pesada»
+            1; 16 no van con nada. <b>Ninguna va con varita.</b>
+          </li>
+          <li>
+            <b>Maestría de arma:</b> la ranura está en la ficha y en los datos, vacía y sin efecto.
+          </li>
+          <li><b>Los enemigos no tienen arma:</b> tienen de qué son (bestia, muerto, gente…).</li>
+        </ul>
+        <h3>Golpe normal de hoy, con el equipo de su nivel</h3>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Clase</th>
+                <th>Nivel 1</th>
+                <th>Nivel 5</th>
+                <th>Nivel 10</th>
+                <th>Un golpe cada</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Guerrero</td>
+                <td class="n">4,3 /s</td>
+                <td class="n">6,0 /s</td>
+                <td class="n">8,0 /s</td>
+                <td class="n">2,4 s</td>
+              </tr>
+              <tr>
+                <td>Pícaro</td>
+                <td class="n">3,2 /s</td>
+                <td class="n">5,2 /s</td>
+                <td class="n">7,1 /s</td>
+                <td class="n">2,0 s</td>
+              </tr>
+              <tr>
+                <td>Maga</td>
+                <td class="n">3,3 /s</td>
+                <td class="n">4,9 /s</td>
+                <td class="n">6,3 /s</td>
+                <td class="n">3,1 s</td>
+              </tr>
+              <tr>
+                <td>Clérigo</td>
+                <td class="n">4,0 /s</td>
+                <td class="n">5,5 /s</td>
+                <td class="n">6,9 /s</td>
+                <td class="n">2,9 s</td>
+              </tr>
+              <tr>
+                <td>Explorador</td>
+                <td class="n">4,1 /s</td>
+                <td class="n">5,6 /s</td>
+                <td class="n">8,1 /s</td>
+                <td class="n">2,2 s</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="lead">
+          Daño por segundo del golpe normal (sin especiales), media de 40 héroes por casilla. A
+          nivel 1 todos llevan la espada oxidada: es la única arma común.
+        </p>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2>1. El catálogo: ocho armas</h2>
+        <p class="lead">
+          Propuesta: las cinco que pide el pool más las tres que ya hay. Ritmo y golpe, frente a la
+          espada; están pensados para que pegar por segundo quede parecido y las de lejos, algo
+          menos (van más seguras detrás).
+        </p>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Arma</th>
+                <th>Alcance y línea</th>
+                <th>Un golpe cada</th>
+                <th>Golpe</th>
+                <th>Tipo</th>
+                <th>Pega con</th>
+                <th>Dibujo en la mano</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><b>Espada</b></td>
+                <td>Cuerpo a cuerpo, delante</td>
+                <td class="n">2,3 s</td>
+                <td class="n">×1</td>
+                <td>Ligera</td>
+                <td>Fuerza</td>
+                <td class="si">hay</td>
+              </tr>
+              <tr>
+                <td><b>Puñal</b></td>
+                <td>Cuerpo a cuerpo, delante</td>
+                <td class="n">1,8 s</td>
+                <td class="n">×0,75</td>
+                <td>Ligera</td>
+                <td>Destreza y Fuerza</td>
+                <td class="si">hay (daga)</td>
+              </tr>
+              <tr>
+                <td><b>Hacha</b></td>
+                <td>Cuerpo a cuerpo, delante</td>
+                <td class="n">2,7 s</td>
+                <td class="n">×1,2</td>
+                <td>Pesada</td>
+                <td>Fuerza</td>
+                <td class="si">hay</td>
+              </tr>
+              <tr>
+                <td><b>Maza</b></td>
+                <td>Cuerpo a cuerpo, delante</td>
+                <td class="n">2,7 s</td>
+                <td class="n">×1,2</td>
+                <td>Pesada</td>
+                <td>Fuerza y Mente</td>
+                <td class="si">hay</td>
+              </tr>
+              <tr>
+                <td><b>Arco</b></td>
+                <td>De lejos, detrás</td>
+                <td class="n">2,3 s</td>
+                <td class="n">×0,9</td>
+                <td>Ligera</td>
+                <td>Destreza y Fuerza</td>
+                <td class="si">hay</td>
+              </tr>
+              <tr>
+                <td><b>Bastón</b></td>
+                <td>De lejos (conjuro), detrás</td>
+                <td class="n">3,1 s</td>
+                <td class="n">×1,2</td>
+                <td>Mágica</td>
+                <td>Mente</td>
+                <td class="si">hay</td>
+              </tr>
+              <tr>
+                <td><b>Varita</b></td>
+                <td>De lejos (conjuro), detrás</td>
+                <td class="n">2,0 s</td>
+                <td class="n">×0,75</td>
+                <td>Mágica</td>
+                <td>Mente</td>
+                <td class="no">falta</td>
+              </tr>
+              <tr>
+                <td><b>Báculo</b></td>
+                <td>De lejos (luz), detrás</td>
+                <td class="n">2,8 s</td>
+                <td class="n">×1</td>
+                <td>Mágica</td>
+                <td>Mente</td>
+                <td class="no">falta (hoy usa el bastón)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="ej">
+          <b>Bastón, varita y báculo:</b> el bastón es el arma de conjuro lenta y fuerte; la varita,
+          la rápida y floja; el báculo, el del clérigo, con su luz sagrada. Lo que no estaría: la
+          espada larga y el hacha de guerra serían espadas y hachas que pegan más, no otra arma;
+          garrote, cuchillo y antorcha se quedan para enemigos y faenas.
+        </div>
+        <div class="ops">
+          <label class="op"
+            ><input type="radio" name="cat" id="cat-vale" value="Vale, las ocho" /><b
+              >A. Vale, las ocho</b
+            ><span class="rec">recomendada</span>
+            <p>Las cifras de ritmo y golpe, de partida; se ajustan al medir.</p></label
+          >
+          <label class="op"
+            ><input
+              type="radio"
+              name="cat"
+              id="cat-pesada"
+              value="Las ocho y una más: arma a dos manos (mandoble, hacha de guerra)"
+            /><b>B. Las ocho y una más: el arma a dos manos</b>
+            <p>
+              Mandoble y hacha de guerra como familia aparte (aún más lenta y fuerte). Daría su arma
+              al Golpe brutal, que hoy va con «arma pesada».
+            </p></label
+          >
+          <label class="op"
+            ><input type="radio" name="cat" id="cat-cambios" value="Con cambios (en la nota)" /><b
+              >C. Con cambios</b
+            >
+            <p>Quita, añade o cambia alguna en la nota.</p></label
+          >
+        </div>
+        <textarea id="nota-cat" placeholder="Nota (opcional)"></textarea>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2>2. Qué decide el arma</h2>
+        <div class="ops">
+          <label class="op"
+            ><input
+              type="radio"
+              name="decide"
+              id="decide-linea"
+              value="A. Solo alcance y línea"
+            /><b>A. Solo el alcance y la línea</b>
+            <p>
+              El ritmo y el golpe siguen por la clase. Poco cambio: un explorador con puñal va
+              delante, pero pega a su ritmo de siempre.
+            </p></label
+          >
+          <label class="op"
+            ><input
+              type="radio"
+              name="decide"
+              id="decide-todo"
+              value="B. Alcance, línea, ritmo, golpe y atributo"
+            /><b>B. Alcance, línea, ritmo, golpe y atributo</b><span class="rec">recomendada</span>
+            <p>
+              Todo el golpe normal sale del arma (la tabla de arriba). La clase sigue dando vida,
+              defensa, su golpe de base y su pasiva. Cambiar de arma se nota de verdad.
+            </p></label
+          >
+          <label class="op"
+            ><input
+              type="radio"
+              name="decide"
+              id="decide-efecto"
+              value="C. Como B y el tipo de golpe con efecto propio"
+            /><b>C. Como B, y cada tipo con su efecto</b>
+            <p>
+              Además, el golpe normal de cada tipo hace algo (la pesada atraviesa el bloqueo, la
+              ligera critica más, la mágica salpica). Más variedad, más que equilibrar.
+            </p></label
+          >
+        </div>
+        <div class="ej">
+          <b>Ejemplo con B:</b> una maga con varita pega cada 2,0 s y poco; con bastón, cada 3,1 s y
+          fuerte. Un clérigo con maza va delante y pega con la maza; con báculo se queda detrás y
+          lanza luz. Un pícaro con arco se pasa a la segunda línea.
+        </div>
+        <textarea id="nota-decide" placeholder="Nota (opcional)"></textarea>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2>3. Quién puede llevar qué</h2>
+        <p class="lead">
+          Hoy cualquiera lleva cualquier arma, pero los bonos cuentan según lo que use su clase. Con
+          la armadura pesada ya se decidió que es un intercambio, no un veto.
+        </p>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Clase</th>
+                <th>Sus armas (pegan enteras)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Guerrero</td>
+                <td>espada, hacha, maza</td>
+              </tr>
+              <tr>
+                <td>Pícaro</td>
+                <td>puñal, espada, arco</td>
+              </tr>
+              <tr>
+                <td>Maga</td>
+                <td>bastón, varita</td>
+              </tr>
+              <tr>
+                <td>Clérigo</td>
+                <td>maza, báculo</td>
+              </tr>
+              <tr>
+                <td>Explorador</td>
+                <td>arco, puñal, hacha</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="ops">
+          <label class="op"
+            ><input
+              type="radio"
+              name="quien"
+              id="quien-aptitud"
+              value="A. Cualquiera, las suyas enteras y las demás al 70 %"
+            /><b>A. Cualquiera lleva cualquiera</b><span class="rec">recomendada</span>
+            <p>
+              Las de su clase pegan enteras; las demás, al 70 %. El arcón marca cuáles son las
+              suyas.
+            </p></label
+          >
+          <label class="op"
+            ><input
+              type="radio"
+              name="quien"
+              id="quien-veto"
+              value="B. Cada clase solo las suyas"
+            /><b>B. Cada clase solo las suyas</b>
+            <p>Más claro, menos libertad. El arcón no deja equipar las demás.</p></label
+          >
+          <label class="op"
+            ><input type="radio" name="quien" id="quien-libre" value="C. Libre, sin castigo" /><b
+              >C. Libre del todo</b
+            >
+            <p>Cualquier arma, entera. La clase solo se nota en sus habilidades.</p></label
+          >
+        </div>
+        <h3>Sin arma puesta</h3>
+        <div class="ops">
+          <label class="op"
+            ><input
+              type="radio"
+              name="sin"
+              id="sin-serie"
+              value="Pega con la de serie de su clase, sin bonos (como hoy)"
+            /><b>A. La de serie de su clase</b><span class="rec">recomendada</span>
+            <p>Como hoy: va con la de su clase, sin bonos. Nadie se queda sin golpe.</p></label
+          >
+          <label class="op"
+            ><input type="radio" name="sin" id="sin-punos" value="A puñetazos (flojo)" /><b
+              >B. A puñetazos</b
+            >
+            <p>
+              Cuerpo a cuerpo y flojo. Empuja a equipar, pero castiga a los recién llegados.
+            </p></label
+          >
+        </div>
+        <textarea id="nota-quien" placeholder="Nota (opcional)"></textarea>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2>4. Armas a dos manos y escudo</h2>
+        <p class="lead">El escudo va en la ranura del cuerpo, no en la del arma.</p>
+        <div class="ops">
+          <label class="op"
+            ><input
+              type="radio"
+              name="manos"
+              id="manos-libre"
+              value="A. Todo se combina con el escudo"
+            /><b>A. Todo se combina</b><span class="rec">recomendada</span>
+            <p>Arco y escudo, bastón y escudo: se puede. Hoy ya es así.</p></label
+          >
+          <label class="op"
+            ><input
+              type="radio"
+              name="manos"
+              id="manos-dos"
+              value="B. Arco, bastón y báculo a dos manos: con ellos, el escudo no cuenta"
+            /><b>B. Arco, bastón y báculo, a dos manos</b>
+            <p>
+              Con ellos el escudo no da nada (ni defensa ni el extra). Más real, más reglas.
+            </p></label
+          >
+        </div>
+        <textarea id="nota-manos" placeholder="Nota (opcional)"></textarea>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2>5. Cómo se consiguen</h2>
+        <p class="lead">
+          Se fabrican en los talleres de hoy y salen en el botín y con el buhonero.
+        </p>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Receta nueva</th>
+                <th>Taller</th>
+                <th>Material</th>
+                <th>Se sabe</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Puñal</td>
+                <td>Forja</td>
+                <td>hierro</td>
+                <td>de serie</td>
+              </tr>
+              <tr>
+                <td>Maza</td>
+                <td>Forja</td>
+                <td>hierro</td>
+                <td>de serie</td>
+              </tr>
+              <tr>
+                <td>Arco</td>
+                <td>Forja</td>
+                <td>madera y cuero</td>
+                <td>de serie</td>
+              </tr>
+              <tr>
+                <td>Bastón</td>
+                <td>Alquimia</td>
+                <td>madera</td>
+                <td>de serie</td>
+              </tr>
+              <tr>
+                <td>Báculo</td>
+                <td>Alquimia</td>
+                <td>madera y hierbas</td>
+                <td>de serie</td>
+              </tr>
+              <tr>
+                <td>Versión buena de cada una</td>
+                <td>la misma</td>
+                <td>más, y cristal</td>
+                <td>se aprende (premio o desmontando)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="lead">
+          Así cada clase tiene su arma desde el principio. Precios y horas, como las de ahora del
+          mismo nivel (se revisan con la auditoría del oro).
+        </p>
+        <div class="ops">
+          <label class="op"
+            ><input
+              type="radio"
+              name="consigue"
+              id="consigue-talleres"
+              value="A. En los talleres de hoy (tabla)"
+            /><b>A. En los talleres de hoy</b><span class="rec">recomendada</span>
+            <p>La tabla. Sin obras nuevas.</p></label
+          >
+          <label class="op"
+            ><input
+              type="radio"
+              name="consigue"
+              id="consigue-sala"
+              value="B. Un taller nuevo para arcos y bastones (carpintería)"
+            /><b>B. Un taller nuevo</b>
+            <p>
+              Una carpintería para arcos, bastones y báculos. Más obra, arte y oro: sería otro
+              encargo.
+            </p></label
+          >
+        </div>
+        <h3>Las varitas de hoy</h3>
+        <div class="ops">
+          <label class="op"
+            ><input
+              type="radio"
+              name="hoy"
+              id="hoy-nombre"
+              value="Pasan por su nombre: Vara de avellano y Báculo de ceniza a bastón; las varitas, varitas"
+            /><b>A. Por su nombre</b><span class="rec">recomendada</span>
+            <p>
+              «Vara de avellano» y «Báculo de ceniza» pasan a bastón; «Varita de serbal», «de la
+              abuela Tormenta» y las de la alquimia siguen siendo varitas. Las partidas guardadas se
+              convierten solas.
+            </p></label
+          >
+          <label class="op"
+            ><input
+              type="radio"
+              name="hoy"
+              id="hoy-varitas"
+              value="Todas siguen siendo varitas"
+            /><b>B. Todas siguen siendo varitas</b>
+            <p>Y se renombra el «Báculo de ceniza» para no confundir.</p></label
+          >
+        </div>
+        <textarea id="nota-consigue" placeholder="Nota (opcional)"></textarea>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2>6. «Va con»: cuánto mejora</h2>
+        <p class="lead">
+          Decidido: el arma mejora, no se exige. Con ella, la habilidad pega más o recarga antes, y
+          se ve (la flecha con arco). La ficha la marca.
+        </p>
+        <div class="ops">
+          <label class="op"
+            ><input type="radio" name="mejora" id="mejora-golpe" value="A. Todas pegan +20 %" /><b
+              >A. Todas pegan un 20 % más</b
+            >
+            <p>
+              Una sola regla. Las que no pegan (curas, Provocar) curan o duran un 20 % más.
+            </p></label
+          >
+          <label class="op"
+            ><input
+              type="radio"
+              name="mejora"
+              id="mejora-recarga"
+              value="B. Todas recargan un 20 % antes"
+            /><b>B. Todas recargan un 20 % antes</b>
+            <p>Una sola regla, vale para todas igual.</p></label
+          >
+          <label class="op"
+            ><input
+              type="radio"
+              name="mejora"
+              id="mejora-carta"
+              value="C. Cada carta dice cuál (+20 % o −20 % de recarga)"
+            /><b>C. Cada carta dice cuál</b><span class="rec">recomendada</span>
+            <p>
+              Las de pegar mucho, +20 % (Golpe brutal, Disparo apuntado); las de control o cura,
+              recargan antes (Escarcha, Curar). Te lo propongo carta a carta en otra ronda.
+            </p></label
+          >
+        </div>
+        <h3>¿Y la varita?</h3>
+        <div class="ops">
+          <label class="op"
+            ><input
+              type="radio"
+              name="varita"
+              id="varita-reparte"
+              value="A. Se reparte: rápidas con varita, lentas con bastón"
+            /><b>A. Se reparten</b><span class="rec">recomendada</span>
+            <p>
+              Las rápidas del mago van con varita (Rayo, Escarcha, Parpadeo, Contrahechizo); las
+              lentas, con bastón (Bola de fuego, Nube tóxica, Barrera, Escudo arcano, Disipar).
+              Elegir arma es elegir estilo.
+            </p></label
+          >
+          <label class="op"
+            ><input
+              type="radio"
+              name="varita"
+              id="varita-ambas"
+              value="B. Las del mago valen con bastón o con varita"
+            /><b>B. Valen con las dos</b>
+            <p>Más sencillo; la varita y el bastón solo se distinguen en el golpe normal.</p></label
+          >
+        </div>
+        <textarea id="nota-mejora" placeholder="Nota (opcional)"></textarea>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2>7. Piedra, papel o tijera</h2>
+        <p class="lead">
+          Solo en el golpe normal (los colores no cambian). Los enemigos no llevan arma, así que
+          hace falta darles un tipo: saldría de su clase interna, ya aprobada (bruto, tirador,
+          acechador, brujo, sostén, ponzoñoso, jefe). El Bestiario lo diría.
+        </p>
+        <div class="ops">
+          <label class="op"
+            ><input
+              type="radio"
+              name="ppt"
+              id="ppt-tri"
+              value="A. Triángulo: pesadas > ligeras > mágicas > pesadas"
+            /><b>A. Un triángulo de tres tipos</b><span class="rec">recomendada</span>
+            <div class="tri">
+              <span>Pesadas</span>›<span>Ligeras</span>›<span>Mágicas</span>›<span>Pesadas</span>
+            </div>
+            <p>
+              La pesada rompe la guardia de la ligera; la ligera llega antes de que acabe el
+              conjuro; la magia no la para la armadura. Enemigos: bruto, pesada; tirador, acechador
+              y ponzoñoso, ligera; brujo y sostén, mágica; cada jefe, el suyo. Vale igual en el
+              multijugador.
+            </p></label
+          >
+          <label class="op"
+            ><input
+              type="radio"
+              name="ppt"
+              id="ppt-kin"
+              value="B. Por lo que es el enemigo (maza a muertos, hacha a bestias…)"
+            /><b>B. Según de qué es el enemigo</b>
+            <p>
+              Cada arma, buena contra algo: maza a muertos y gólems, hacha a bestias, arco a
+              alimañas, magia a gigantes… Intuitivo, pero no es un círculo y en el multijugador
+              (héroes contra héroes) no sirve.
+            </p></label
+          >
+          <label class="op"
+            ><input type="radio" name="ppt" id="ppt-no" value="C. Sin piedra, papel o tijera" /><b
+              >C. No hacerlo</b
+            >
+            <p>El arma ya cambia bastante con el «va con» y la línea.</p></label
+          >
+        </div>
+        <h3>¿Cuánto pesa la ventaja?</h3>
+        <div class="ops">
+          <label class="op"
+            ><input type="radio" name="cuanto" id="cuanto-10" value="10 %" /><b>10 % más</b>
+            <p>Un detalle: casi no se nota.</p></label
+          >
+          <label class="op"
+            ><input
+              type="radio"
+              name="cuanto"
+              id="cuanto-20"
+              value="20 % más (y 10 % menos en contra)"
+            /><b>20 % más, 10 % menos en contra</b><span class="rec">recomendada</span>
+            <p>Se nota al cambiar de arma, sin obligar.</p></label
+          >
+          <label class="op"
+            ><input
+              type="radio"
+              name="cuanto"
+              id="cuanto-30"
+              value="30 % más (y 15 % menos en contra)"
+            /><b>30 % más, 15 % menos en contra</b>
+            <p>Casi obliga a cambiar de arma según el enemigo.</p></label
+          >
+        </div>
+        <textarea id="nota-ppt" placeholder="Nota (opcional)"></textarea>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2>8. Maestrías de arma</h2>
+        <p class="lead">
+          Decidido: en cada árbol, las de las armas con sentido para la clase (las suyas, pregunta
+          3); el héroe lleva una activa, y solo cuenta si lleva esa arma.
+        </p>
+        <h3>Qué dan</h3>
+        <div class="ops">
+          <label class="op"
+            ><input
+              type="radio"
+              name="maes"
+              id="maes-cifras"
+              value="A. Más del golpe normal (+10 % golpe y −10 % ritmo)"
+            /><b>A. Más golpe y más ritmo</b>
+            <p>+10 % de golpe y un 10 % más rápido con esa arma. Sencillo y claro.</p></label
+          >
+          <label class="op"
+            ><input
+              type="radio"
+              name="maes"
+              id="maes-efecto"
+              value="B. Un efecto propio por arma"
+            /><b>B. Un efecto propio por arma</b>
+            <p>
+              Espada, contraataca a veces; puñal, crítico al que pega a otro; hacha, sangrado; maza,
+              aturde un instante; arco, el primer tiro critica; bastón, salpica; varita, rebota;
+              báculo, cura un poco al más tocado.
+            </p></label
+          >
+          <label class="op"
+            ><input
+              type="radio"
+              name="maes"
+              id="maes-dos"
+              value="C. A en un primer nodo y B en uno más alto"
+            /><b>C. Las dos, en dos escalones</b><span class="rec">recomendada</span>
+            <p>
+              Un nodo de «manejo» (A) y, más arriba, la «maestría» (B). Alarga el árbol, que se
+              pidió más largo. Los efectos de B, carta a carta en otra ronda.
+            </p></label
+          >
+        </div>
+        <h3>Cómo se ganan</h3>
+        <div class="ops">
+          <label class="op"
+            ><input
+              type="radio"
+              name="gana"
+              id="gana-arbol"
+              value="A. Se investigan en el árbol, como los demás nodos"
+            /><b>A. En el árbol, como lo demás</b><span class="rec">recomendada</span>
+            <p>Con su umbral de nivel; se investigan en la sala para toda la clase.</p></label
+          >
+          <label class="op"
+            ><input
+              type="radio"
+              name="gana"
+              id="gana-uso"
+              value="B. Usando el arma (cada héroe, por peleas ganadas con ella)"
+            /><b>B. Usando el arma</b>
+            <p>
+              Cada héroe la gana tras N peleas con esa arma. Más personal, pero otra cuenta que
+              guardar y enseñar.
+            </p></label
+          >
+          <label class="op"
+            ><input
+              type="radio"
+              name="gana"
+              id="gana-mixto"
+              value="C. Se investiga en el árbol y cada héroe la abre usando el arma"
+            /><b>C. Las dos cosas</b>
+            <p>El gremio la investiga y cada héroe, además, la abre usándola.</p></label
+          >
+        </div>
+        <textarea id="nota-maes" placeholder="Nota (opcional)"></textarea>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2>9. Dibujos y orden de trabajo</h2>
+        <ul class="hoy">
+          <li>
+            <b>En la mano:</b> el visor pintaría el arma que lleva (hoy, la de su clase). Faltan la
+            varita y el báculo (y el arma a dos manos si eliges 1 B). Son dibujos de armas, no de
+            los héroes: un encargo al agente de arte, con la propuesta antes.
+          </li>
+          <li>
+            <b>En el arcón:</b> faltan los iconos de objeto de puñal, maza, arco, bastón y báculo
+            (hoy solo hay espada, hacha y varita). Mismo encargo.
+          </li>
+          <li>
+            <b>Orden, un PR cada uno:</b> (1) motor: el arma en la ficha, la línea, el «va con» y,
+            si va, el piedra-papel-tijera, con cifras de antes y después; (2) interfaz y visor, con
+            maqueta antes (el arma en la mano, el arcón y la ficha); (3) fabricación, botín y oro,
+            con la auditoría; (4) maestrías, cuando esté la sala del árbol.
+          </li>
+        </ul>
+        <div class="ops">
+          <label class="op"
+            ><input
+              type="radio"
+              name="orden"
+              id="orden-vale"
+              value="Vale: encargo de dibujos y los cuatro PR en ese orden"
+            /><b>Vale</b><span class="rec">recomendada</span>
+            <p>El encargo de dibujos y los cuatro PR, en ese orden.</p></label
+          >
+          <label class="op"
+            ><input
+              type="radio"
+              name="orden"
+              id="orden-cambios"
+              value="Con cambios (en la nota)"
+            /><b>Con cambios</b>
+            <p>Dime qué en la nota.</p></label
+          >
+        </div>
+        <textarea id="nota-orden" placeholder="Nota (opcional)"></textarea>
+      </div>
+    </section>
+
+    <section class="fin">
+      <div class="wrap">
+        <button id="copiar" type="button">Copiar respuestas</button>
+        <span id="estado" role="status"></span>
+        <pre id="texto"></pre>
+      </div>
+    </section>
+
+    <script>
+      {
+        const P = [
+          ['1. Catálogo', 'cat', 'nota-cat'],
+          ['2. Qué decide el arma', 'decide', 'nota-decide'],
+          ['3. Quién lleva qué', 'quien', null],
+          ['3b. Sin arma', 'sin', 'nota-quien'],
+          ['4. Dos manos', 'manos', 'nota-manos'],
+          ['5. Cómo se consiguen', 'consigue', null],
+          ['5b. Las varitas de hoy', 'hoy', 'nota-consigue'],
+          ['6. Va con, cuánto', 'mejora', null],
+          ['6b. La varita', 'varita', 'nota-mejora'],
+          ['7. Piedra, papel o tijera', 'ppt', null],
+          ['7b. Cuánto pesa', 'cuanto', 'nota-ppt'],
+          ['8. Maestrías, qué dan', 'maes', null],
+          ['8b. Maestrías, cómo se ganan', 'gana', 'nota-maes'],
+          ['9. Dibujos y orden', 'orden', 'nota-orden'],
+        ];
+        const val = (n) =>
+          document.querySelector(`input[name="${n}"]:checked`)?.value ?? '(sin elegir)';
+        const texto = () => {
+          const out = ['Armas: respuestas'];
+          for (const [t, n, nota] of P) {
+            out.push(`${t}: ${val(n)}.`);
+            const v = nota && document.getElementById(nota).value.trim();
+            if (v) out.push(`   Nota: ${v}`);
+          }
+          return out.join('\n');
+        };
+        const pinta = () => (document.getElementById('texto').textContent = texto());
+        document.addEventListener('input', pinta);
+        document.addEventListener('change', pinta);
+        pinta();
+        document.getElementById('copiar').addEventListener('click', async () => {
+          const st = document.getElementById('estado');
+          try {
+            await navigator.clipboard.writeText(texto());
+            st.textContent = ' Copiado.';
+          } catch {
+            st.textContent = ' No se pudo copiar: selecciona el texto de abajo.';
+          }
+        });
+      }
+    </script>
+    <script type="module">
+      const h = self.claude?.hot,
+        $ = (i) => document.getElementById(i),
+        v = (e) => (/checkbox|radio/.test(e.type) ? e.checked : e.value),
+        was = {},
+        t = {},
+        L = new Promise((r) => addEventListener('DOMContentLoaded', r)).then(() =>
+          document.querySelectorAll('input,textarea,select').forEach((e) => {
+            if (
+              /^[cr]|-o/.test(e.type) ||
+              !/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(
+                [
+                  '',
+                  e.type,
+                  e.id,
+                  e.name,
+                  e.autocomplete,
+                  e.ariaLabel,
+                  e.placeholder,
+                  e.labels?.[0]?.textContent,
+                  '',
+                ]
+                  .join()
+                  .replace(/[A-Z]+/g, (c) => ' ' + c),
+              )
+            )
+              was[e.id] = v(e);
+          }),
+        );
+      let n = 0;
+      for (const x of ['keydown', 'pointerdown'])
+        addEventListener(x, (e) => e.isTrusted && (n = 0), true);
+      addEventListener(
+        'input',
+        (e) => {
+          t[e.target.id] = 1;
+          h?.snapshot(() => ({
+            _: Object.keys(t)
+              .filter((i) => i in was && $(i))
+              .map((i) => [i, was[i], v($(i))]),
+            n: n + 1,
+          }));
+        },
+        true,
+      );
+      h?.ready(async (d) => {
+        await L;
+        if ((n = d.n | 0) < 9)
+          d._?.forEach(([i, a, b]) => {
+            const e = $(i),
+              c = e && v(e);
+            if (e && was[i] === a && c !== b)
+              if (b === !!b) e.click();
+              else if (((e.value = b), e.value !== b)) e.value = c;
+              else
+                for (const x of ['input', 'change'])
+                  e.dispatchEvent(new Event(x, { bubbles: true }));
+          });
+      });
+    </script>
+  </body>
+</html>

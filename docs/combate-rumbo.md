@@ -602,6 +602,41 @@ Por tramos, un PR cada uno, todo tras Beta:
     en las cartas. Tocar a un bandido sigue mandando a por él a todos los de su sala. Desde su carta
     no se arrastra (en el asalto, la carta no lleva flecha).
 
+## Armas (en curso, 24 dic)
+
+Agente propio (sesión hija del orquestador del combate). Encargo: el arma decide el golpe normal
+(alcance, ritmo y tipo) y la línea; armas nuevas (arco, puñal, maza, bastón, báculo; varita y bastón,
+distintas); se fabrican; «va con» de cada habilidad; piedra-papel-tijera (R3, parte 1, punto 7);
+maestrías. Orden: (1) auditoría y decisiones, (2) motor, (3) interfaz y visor (maqueta antes),
+(4) fabricación y oro, (5) maestrías con la sala del árbol. Un PR cada parte, todo tras Beta.
+
+**Auditoría (24 dic):**
+
+- El arma solo suma golpe (`combatStats`, `core/ficha.ts`: fijo por llevarla y sus bonos según
+  `skillUse`). Ritmo (`FICHA.every`), alcance (`ranged`: maga y explorador), atributo de golpe
+  (`ATK_ATTR`) y línea (`FILA_DE_SERIE`, `core/filas.ts`) van por la clase. El clérigo va detrás pero
+  pega cuerpo a cuerpo (sale con la maza).
+- En la mano, el arma de la clase (`MAIN` en `world/visor/gente.ts`), no la que lleva. `WeaponId`
+  (`world/weapons.ts`) ya tiene espada, daga, bastón, maza, arco, hacha (y garrote, cuchillo,
+  antorcha, escudo); faltan varita y báculo.
+- Objetos de arma: tres dibujos (`ItemIcon`: espada, hacha, varita). Botín (`GEAR`): 4 espadas, 2
+  hachas y 4 varitas («Báculo de ceniza» es varita). Recetas (`data/recipes.ts`): forja espada (de
+  serie), espada larga, hacha, hacha de roble; alquimia varita y varita de cristal.
+- «Va con» del pool (`tools/r3-pool.html`, sin dato en el código): escudo 6, bastón 9, báculo 6,
+  puñal 5, arco 4, maza 1, hacha 1, «espada o hacha» 1, «arma pesada» 1, nada 16. Ninguna con varita.
+- Maestría: `Pieza` `{ k: 'maestria'; arma }` y la ranura, sin nodos ni efecto.
+- Los enemigos no tienen arma (solo `Kin` y `FoeFx`).
+- Golpe normal por segundo (con equipo de su nivel, nv 1 / 5 / 10): guerrero 4,3 / 6,0 / 8,0;
+  pícaro 3,2 / 5,2 / 7,1; maga 3,3 / 4,9 / 6,3; clérigo 4,0 / 5,5 / 6,9; explorador 4,1 / 5,6 / 8,1.
+  Un golpe cada 2,4 / 2,0 / 3,1 / 2,9 / 2,2 s. A nivel 1 todos llevan la espada oxidada (la única
+  común).
+
+**Página de decisiones:** https://claude.ai/artifact/EpZwzjDkNdvexzRWAVbYgJ (fuente:
+`tools/armas.html`). Nueve preguntas: catálogo de ocho armas con ritmo, golpe, tipo y atributo;
+qué decide el arma; quién lleva qué (y sin arma); dos manos y escudo; cómo se consiguen (recetas y
+las varitas de hoy); cuánto mejora el «va con» y la varita; piedra-papel-tijera y cuánto pesa;
+maestrías (qué dan y cómo se ganan); dibujos y orden. **Pendiente:** respuestas del usuario.
+
 ## Pendientes fuera de R1–R4 (no perder)
 
 **R4, jefes a la medida (24 dic, hecho en la rama):** el jefe de historia toma lo mayor entre su
@@ -641,7 +676,7 @@ Para luego u otros agentes:
 - **Árbol de habilidades** por clase y su sala (especiales y reacciones para elegir). Tras R3.
 - **Rasgos en el combate:** repasarlos uno a uno (el cobarde y los demás), decidir cómo afecta cada uno
   y crear muchos más. Puede empezar ya como propuesta (solo docs).
-- **Armas:** el arma decide el ataque normal (alcance, ritmo y tipo) y la línea de la formación. Tras R1.
+- **Armas:** en curso, ver la sección «Armas». El arma decide el ataque normal (alcance, ritmo y tipo) y la línea de la formación. Tras R1.
   Armas nuevas que pide el pool (hoy no existen): **arco, puñal, maza, bastón y báculo**; **varita y
   bastón, armas distintas** (decidido). Se craftean. Cada arma mejora las habilidades «va con» ella
   (ver R3, parte 2).
