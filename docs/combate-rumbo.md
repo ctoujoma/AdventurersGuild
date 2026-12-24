@@ -927,6 +927,22 @@ Propuesta sin decidir: templar sube el número con materiales; juntar repetidas 
 
 ## Pendientes fuera de R1–R4 (no perder)
 
+**El triángulo, que se aprenda (24 dic, para más adelante; idea del usuario):**
+
+- **Nota de Fausto** (como las del tutorial) tras perder contra un jefe si la mayoría del grupo llevaba
+  armas en desventaja: explica que hay tres tipos (ligera, pesada y mágica) y manda al bestiario, que
+  dice qué conviene llevar al próximo intento.
+- **Hace falta antes:** el bestiario solo apunta a los vencidos (`core/bestiary.ts`) y no enseña el
+  tipo. Tendría que apuntar también a aquellos con los que se ha perdido y enseñar, de los conocidos,
+  su tipo y el que le gana.
+- **Propuesto, sin decidir:** avisar en el tablón y en la hoja de que el último paso de una historia es
+  un jefe; que su tipo se descubra con los pasos de antes o al perder con él; marcar en la hoja quién va
+  a favor y en contra.
+- **Encargos normales con pelea, sin decidir:** el riesgo no mira el triángulo (el de los jefes, sí,
+  desde #427). Contarlo (`questEstimate`, `partyScorer`) y decir la familia del enemigo (`foeOf`); hay
+  que volver a medir el equilibrio.
+- Antes de hacerlo: maqueta y textos de Fausto para el visto bueno.
+
 **Guardianes con tormenta (24 dic, hecho):** página `tools/guardianes-tormenta.html`. Elegido: el
 cielo se cierra al llegar el guardián, siempre con el 3.º (y sus vueltas) y, con el 1.º y el 2.º, 1
 de cada 4 (`EXP_GUARDIAN_TORMENTA`, `guardianTormenta` en `core/expedition.ts`, guardado en la pelea
