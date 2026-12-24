@@ -719,7 +719,10 @@ export function armorStand(): PixelBuffer {
 
 // ---------- Exterior ----------
 
-export function well(): PixelBuffer {
+/** Donde empieza el brocal del pozo, desde arriba. */
+export const WELL_RIM = 38;
+/** El pozo; sin `bucket`, para ponerle el cubo aparte (`wellBucket`), que se balancea. */
+export function well(bucket = true): PixelBuffer {
   return piece(40, 54, (b) => {
     // Tejadillo.
     b.poly(
@@ -746,13 +749,20 @@ export function well(): PixelBuffer {
     b.rect(33, 16, 2, 6, P.slate);
     b.rect(34, 21, 4, 2, P.slate);
     // Cuerda y cubo.
+    if (bucket) b.blit(wellBucket(), 0, 0);
+    // Brocal de piedra.
+    stoneWall(b, 2, 38, 36, 16, 'brocal', { bw: 7, bh: 4, moss: 6 });
+    b.hline(2, 38, 36, P.fog);
+  });
+}
+
+/** El cubo del pozo con su cuerda, en el mismo lienzo que `well`. */
+export function wellBucket(): PixelBuffer {
+  return piece(40, 54, (b) => {
     b.vline(20, 21, 9, P.tan);
     b.rect(17, 30, 7, 6, W[4]!);
     b.hline(17, 30, 7, W[5]!);
     b.hline(17, 33, 7, P.slate);
-    // Brocal de piedra.
-    stoneWall(b, 2, 38, 36, 16, 'brocal', { bw: 7, bh: 4, moss: 6 });
-    b.hline(2, 38, 36, P.fog);
   });
 }
 

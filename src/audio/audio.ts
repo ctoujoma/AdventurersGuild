@@ -21,6 +21,7 @@ export type Sfx =
   | 'sparks'
   | 'lute'
   | 'splash'
+  | 'hojas'
   | 'creak'
   | 'chain'
   | 'squeak'
@@ -468,6 +469,11 @@ class AudioEngine {
         break;
       case 'splash':
         this.splash(t, 0.14 * v);
+        break;
+      case 'hojas':
+        // Hojarasca: tres roces cortos y agudos.
+        for (let i = 0; i < 3; i++)
+          this.burst(t + i * 0.09, 0.14, (0.05 - i * 0.012) * v, 'highpass', 3200, 0.7);
         break;
       case 'creak':
         this.creak(t, 0.5, 0.05 * v);

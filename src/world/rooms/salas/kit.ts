@@ -68,6 +68,8 @@ export interface Thing {
   dim?: number;
   /** Se mueve al tocarlo (ver `balanceo.ts`). */
   swing?: SwingSpec;
+  /** Hace algo al tocar esa zona de su dibujo (x0, y0, x1, y1 en sus píxeles). */
+  touch?: { react: React; at: [number, number, number, number] };
 }
 
 /**
@@ -128,6 +130,22 @@ export interface WallAct {
 const wallActs: WallAct[] = [];
 export const markWall = (a: WallAct) => void wallActs.push(a);
 export const takeWallActs = (): WallAct[] => wallActs.splice(0);
+
+/** Lo que hace al tocarlo algo que no se balancea: soltar chispas, sonar o salpicar. */
+export type React = 'fuego' | 'laud' | 'agua';
+
+/**
+ * Las telas que cuelgan de la pared del fondo (pendones y tapices), en sus píxeles: las coloca
+ * quien pinta la pared y la escena las pone delante de ella, para que se muevan al tocarlas.
+ */
+export interface WallCloth {
+  img: PixelBuffer;
+  x: number;
+  y: number;
+}
+const wallCloths: WallCloth[] = [];
+export const hangOnWall = (c: WallCloth) => void wallCloths.push(c);
+export const takeWallCloths = (): WallCloth[] => wallCloths.splice(0);
 
 /** Filas de la textura del suelo (va a media resolución en profundidad). */
 export const FLOOR_D = DEPTH / 2;
@@ -438,7 +456,7 @@ export const hung = (img: PixelBuffer, x: number, z: number, y = 0, light?: Glow
   y,
   hang: true,
   light,
-  swing: { kind: light ? 'lampara' : 'cuelga' },
+  swing: light ? { kind: 'lampara' } : { kind: 'cuelga', deep: true },
 });
 
 /** Un mueble que se mueve al tocarlo. */

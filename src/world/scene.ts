@@ -246,6 +246,8 @@ export type SoundName =
   | 'sparks'
   | 'lute'
   | 'splash'
+  /** Hojas que se rozan: un árbol, un arbusto o una maceta que se toca. */
+  | 'hojas'
   | 'creak'
   /** Las cadenas del rótulo, al darle un golpe. */
   | 'chain'
