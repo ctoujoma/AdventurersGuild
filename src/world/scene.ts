@@ -248,6 +248,8 @@ export type SoundName =
   | 'splash'
   /** Hojas que se rozan: un árbol, un arbusto o una maceta que se toca. */
   | 'hojas'
+  /** Un caldero que borbotea. */
+  | 'burbujas'
   | 'creak'
   /** Las cadenas del rótulo, al darle un golpe. */
   | 'chain'

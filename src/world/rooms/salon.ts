@@ -320,7 +320,9 @@ export function salonWall(
   const above = floor - 46;
   const spots: { x: number; y: number; w: number; h: number }[] = [];
   if (lvl === 2) {
-    b.blit(Prop.dartboard(), 22, above - 15);
+    const img = Prop.dartboard();
+    b.blit(img, 22, above - 15);
+    hangOnWall({ img, x: 22, y: above - 15, board: true });
     b.blit(chalkboard(), 8, above - 16);
     spots.push({ x: 8, y: above - 16, w: 28, h: 13 });
   } else if (lvl >= 3) {

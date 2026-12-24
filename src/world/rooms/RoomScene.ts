@@ -87,7 +87,9 @@ import {
   CANDLE,
   markWall,
   takeWallActs,
+  snuffable,
   takeWallCloths,
+  TURNS,
   type ActId,
   type PoiKind,
   type React,
@@ -457,6 +459,8 @@ export interface Lamp {
   dx?: number;
   /** El fuego recién tocado: lo que le queda de avivarse (de 1 a 0). */
   flare?: number;
+  /** Una vela apagada de un soplido. */
+  off?: boolean;
   /**
    * Su zona acaba justo en el muro del edificio (lo de fuera junto a la puerta): no se ensancha
    * al grueso del muro como las de las salas, que su luz entraba en la sala con un corte.
@@ -481,6 +485,8 @@ const lanternAt = (x: number, z: number) =>
  * primero, entre el letrero y el pozo (x desde la izquierda del patio).
  */
 const ROAD_LAMPS = [90, 10, -70, -150, -230];
+/** De lo lejos que sale un dardo (hacia la cámara). */
+const FLY = 40;
 const ROAD_LAMP_Z = 24;
 const ROAD_SWING: SwingSpec = { kind: 'lampara', hook: Prop.ROAD_LANTERN_HOOK };
 /** Algo que cuelga y se balancea al tocarlo (ver `hangSign`). */
@@ -508,17 +514,49 @@ interface SceneSwing extends Swing {
   /** Fuera: se mece con el viento. */
   outdoor: boolean;
 }
+/** De dónde sale lo que suelta un mueble (vapor, burbujas…). */
+interface Emitter {
+  kind: PKind;
+  rate: number;
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  z: number;
+}
 /** Algo que hace algo al tocarlo sin moverse (el fuego, el laúd, el agua). */
 interface SceneTouch {
   react: React;
   rect: Rect;
   z: number;
   outdoor: boolean;
-  /** Su luz: con el toque, el fuego se aviva un momento. */
+  /** Su luz: con el toque, el fuego se aviva un momento y la vela se apaga. */
   lamp?: Lamp;
+  /** Sus dibujos (la bola en cada postura; la vela encendida y apagada) y cuál se ve. */
+  faces?: Object3D[][];
+  face: number;
+  /** La bola: lo que ha girado (en posturas) y a cuánto va (posturas por segundo). */
+  turn: number;
+  spin: number;
+  /** Su dibujo, si solo se toca lo pintado (no el aire de alrededor). */
+  img?: PixelBuffer;
+  /** De dónde sale lo que suelta un caldero. */
+  emit?: Emitter;
+  /** La diana: sus dardos y lo que mide un píxel de la pared en el mundo. */
+  darts?: Dart[];
+  texel?: { x: number; y: number };
+}
+/** Un dardo de la diana: `fly`, lo que le queda de vuelo (1 a 0). */
+interface Dart {
+  g: Group;
+  fly: number;
 }
 /** Lo que hay bajo el dedo: dónde se le ha dado (en el plano de corte) y hacia dónde se va. */
-type Tapped = ({ s: SceneSwing; dir: 1 | -1 } | { touch: SceneTouch }) & { x: number; y: number };
+type Tapped = { x: number; y: number } & (
+  | { s: SceneSwing; dir: 1 | -1 }
+  // `u`, `v`: a qué parte de su recuadro (0 a 1).
+  | { touch: SceneTouch; u: number; v: number }
+);
 /** El letrero de pie con el nombre: a qué x del patio y a qué profundidad. */
 const NAME_X = 138;
 const NAME_Z = 30;
@@ -813,15 +851,7 @@ export class RoomScene {
     y: number;
   }[] = [];
   /** Muebles que sueltan partículas (ver `Emit` en `salas/kit.ts`), con su zona en el mundo. */
-  private emitters: {
-    kind: PKind;
-    rate: number;
-    x0: number;
-    y0: number;
-    x1: number;
-    y1: number;
-    z: number;
-  }[] = [];
+  private emitters: Emitter[] = [];
   /** La tira de fotogramas de las llamas (la misma para todas). */
   private flameImg = flameStrip();
   /** Muebles anclados a la pared del fondo de su sala (ver `pin`) y la vista con la que se ajustaron. */
@@ -3498,13 +3528,19 @@ export class RoomScene {
     const ceil3 = GROUND - r.y;
     // Los muebles, como la pared: los mismos mientras la sala sea igual (se leen, no se pintan).
     const things = memo(`muebles:${JSON.stringify(room)}:${r.w}:${this.lookKey(room)}`, () =>
-      furnish(room, r.w, this.salonLook()),
+      furnish(room, r.w, this.salonLook())
+        // (Las de la capilla no se apagan: son por los caídos.)
+        .map((x) => (room.type === 'capilla' ? x : snuffable(x))),
     );
     // Los tapices y pendones, pegados a la pared: al tocarlos vienen hacia delante y rebotan.
     for (const c of made.cloths) {
       const x = r.x + (c.x + c.img.w / 2) * (r.w / back.w);
       const base = r.y + (c.y + c.img.h) * (r.h / back.h);
       const z = DEPTH - 1;
+      if (c.board) {
+        if (live) this.dartboard(c, r, back, ambient, sun);
+        continue;
+      }
       const draw = () =>
         this.figure(this.world, c.img, x, base, z, ambient, sun, { wall: { r, back } });
       if (live) this.swinging({ kind: 'tela', deep: 'pared' }, c.img, x, base, z, draw);
@@ -3519,24 +3555,15 @@ export class RoomScene {
       const lit = th.dim
         ? ([ambient[0] * th.dim, ambient[1] * th.dim, ambient[2] * th.dim] as const)
         : ambient;
-      const draw = () =>
-        this.figure(
-          this.world,
-          th.img,
-          x,
-          GROUND - bottom,
-          th.z,
-          lit,
-          th.dim ? sun * th.dim : sun,
-          {
-            wall: { r, back },
-            box: th.box || !!th.thick,
-            thick: th.thick,
-            round: th.round,
-            mound: th.mound,
-            mat: th.mat,
-          },
-        );
+      const draw = (img = th.img) =>
+        this.figure(this.world, img, x, GROUND - bottom, th.z, lit, th.dim ? sun * th.dim : sun, {
+          wall: { r, back },
+          box: th.box || !!th.thick,
+          thick: th.thick,
+          round: th.round,
+          mound: th.mound,
+          mat: th.mat,
+        });
       let swing: SceneSwing | undefined;
       if (th.swing && live) {
         const g = th.swing.group;
@@ -3550,10 +3577,26 @@ export class RoomScene {
           g ? groups.get(g) : undefined,
         );
         if (g) groups.set(g, swing);
-      } else draw();
+      } else if (!live || !th.frames) draw();
+      let touch: SceneTouch | undefined;
       if (th.touch && live) {
         const [x0, y0, x1, y1] = th.touch.at;
-        this.touches.push({
+        // Sus dibujos, todos en el mismo sitio: solo se ve uno.
+        const faces = th.frames
+          ? [th.img, ...th.frames].map((img, i) => {
+              const n = this.world.children.length;
+              draw(img);
+              const objs = this.world.children.slice(n);
+              for (const o of objs) o.visible = i === 0;
+              return objs;
+            })
+          : undefined;
+        touch = {
+          faces,
+          img: th.touch.react === 'barril' ? th.img : undefined,
+          face: 0,
+          turn: 0,
+          spin: 0,
           react: th.touch.react,
           rect: {
             x: x + (x0 - th.img.w / 2) / k,
@@ -3563,7 +3606,8 @@ export class RoomScene {
           },
           z: th.z,
           outdoor: false,
-        });
+        };
+        this.touches.push(touch);
       }
       // Lo que suelta (destellos, vapor, burbujas): su zona, ya en el mundo.
       if (live)
@@ -3579,6 +3623,20 @@ export class RoomScene {
             y1: top + e.at[3] / k,
             z: th.z,
           });
+          // Lo que borbotea o echa vapor, más al tocarlo (el fuego de debajo, antes).
+          if (touch || (e.kind !== 'bubble' && e.kind !== 'steam')) continue;
+          touch = {
+            react: e.kind === 'bubble' ? 'hierve' : 'vapor',
+            rect: { x: left, y: top, w: th.img.w / k, h },
+            z: th.z + 0.1,
+            outdoor: false,
+            face: 0,
+            turn: 0,
+            spin: 0,
+            img: th.img,
+            emit: this.emitters.at(-1)!,
+          };
+          this.touches.push(touch);
         }
       if ((th.act || th.poi) && live)
         this.props.push({
@@ -3594,6 +3652,7 @@ export class RoomScene {
       if (th.light) {
         this.addLight(th.light, x, bottom, th.z, zone, sun < 0.2 || !!th.light.steady);
         swing?.lamps.push(this.lamps.at(-1)!);
+        if (touch?.react === 'vela') touch.lamp = this.lamps.at(-1)!;
         // Los fuegos (no las velas) sueltan chispas al tocarlos.
         const flames = th.light.flames?.filter((f) => f.size >= 0.5) ?? [];
         if (live && flames.length) {
@@ -3608,6 +3667,9 @@ export class RoomScene {
             rect: { x: x0, y: y1 - tall, w: Math.max(...xs) + half - x0, h: tall },
             z: th.z,
             outdoor: false,
+            face: 0,
+            turn: 0,
+            spin: 0,
             lamp: this.lamps.at(-1)!,
           });
         }
@@ -5106,7 +5168,7 @@ export class RoomScene {
     const k = scaleAt(z);
     const h = (img.h - from) / k;
     const rect = { x: x - img.w / 2 / k, y: GROUND - h, w: img.w / k, h };
-    this.touches.push({ react: 'agua', rect, z, outdoor: true });
+    this.touches.push({ react: 'agua', rect, z, outdoor: true, face: 0, turn: 0, spin: 0 });
   }
 
   /**
@@ -5206,8 +5268,18 @@ export class RoomScene {
       const p0 = project(v, rect.x, rect.y, z);
       const p1 = project(v, rect.x + rect.w, rect.y + rect.h, z);
       if (x < p0.x || x >= p1.x || y < p0.y || y >= p1.y) continue;
+      const u = (x - p0.x) / (p1.x - p0.x);
+      const w = (y - p0.y) / (p1.y - p0.y);
+      const { img } = touch;
+      if (img && !img.get(Math.floor(u * img.w), Math.floor(w * img.h))) continue;
       near = z;
-      best = { touch, x: v.px + x, y: v.py + y };
+      best = {
+        touch,
+        x: v.px + x,
+        y: v.py + y,
+        u,
+        v: w,
+      };
     }
     return best;
   }
@@ -5236,8 +5308,104 @@ export class RoomScene {
     else this.cb.onSound?.(s.kind === 'cuelga' ? 'creak' : 'chain', 0.6);
   }
 
-  /** Un toque al fuego (chispas y un fogonazo), al laúd (suena) o al agua (salpica). */
-  private react(o: SceneTouch, x: number, y: number): void {
+  /** Una diana de la pared: su sitio y sus tres dardos, aún sin tirar. */
+  private dartboard(
+    c: { img: PixelBuffer; x: number; y: number },
+    r: Rect,
+    back: PixelBuffer,
+    ambient: Tint,
+    sun: number,
+  ): void {
+    const texel = { x: r.w / back.w, y: r.h / back.h };
+    const z = DEPTH - 1;
+    // Cada dardo se dibuja con la punta en el centro y se corre con su grupo.
+    const img = Prop.dart();
+    const x = r.x + (c.x + c.img.w / 2 + 2) * texel.x;
+    const y = r.y + (c.y + c.img.h / 2 + 0.5) * texel.y;
+    const darts = Array.from({ length: 3 }, (): Dart => {
+      const g = new Group();
+      g.visible = false;
+      this.world.add(g);
+      this.figure(g, img, x, y, z - 0.5, ambient, sun, { wall: { r, back } });
+      return { g, fly: 0 };
+    });
+    this.touches.push({
+      react: 'diana',
+      rect: {
+        x: r.x + c.x * texel.x,
+        y: r.y + c.y * texel.y,
+        w: c.img.w * texel.x,
+        h: c.img.h * texel.y,
+      },
+      z,
+      outdoor: false,
+      face: 0,
+      turn: 0,
+      spin: 0,
+      darts,
+      texel,
+    });
+  }
+
+  /** Un dardo a la diana, más o menos adonde se apunta; con los tres clavados, se recogen antes. */
+  private throwDart(o: SceneTouch, u: number, v: number): void {
+    const darts = o.darts!;
+    if (darts.some((d) => d.fly > 0)) return;
+    if (darts.every((d) => d.g.visible)) for (const d of darts) d.g.visible = false;
+    const dart = darts.find((d) => !d.g.visible)!;
+    let dx = (u - 0.5) * 13 + (Math.random() - 0.5) * 3;
+    let dy = (v - 0.5) * 13 + (Math.random() - 0.5) * 3;
+    const far = Math.hypot(dx, dy);
+    if (far > 5.5) [dx, dy] = [(dx * 5.5) / far, (dy * 5.5) / far];
+    dx = Math.round(dx);
+    dy = Math.round(dy);
+    dart.g.position.set(dx * o.texel!.x, -dy * o.texel!.y, FLY);
+    dart.g.visible = true;
+    dart.fly = 1;
+    // `face`: si este va al centro (se celebra al clavarse).
+    o.face = Math.hypot(dx, dy) <= 1.5 ? 1 : 0;
+    this.cb.onSound?.('whoosh', 0.3);
+  }
+
+  /** Lo tocado que sigue un rato: los fuegos se calman, las bolas giran y los dardos vuelan. */
+  private stepTouch(o: SceneTouch, dt: number): void {
+    if (o.lamp?.flare) o.lamp.flare = Math.max(0, o.lamp.flare - dt * 1.8);
+    if (o.react === 'globo' && o.spin) {
+      o.turn += o.spin * dt;
+      o.spin *= Math.exp(-dt * 0.9);
+      if (Math.abs(o.spin) < 1.2) o.spin = 0;
+      this.showFace(o, ((Math.floor(o.turn) % TURNS) + TURNS) % TURNS);
+    }
+    for (const d of o.darts ?? []) {
+      if (!d.fly) continue;
+      d.fly = Math.max(0, d.fly - dt / 0.16);
+      d.g.position.z = d.fly * FLY;
+      if (d.fly) continue;
+      this.cb.onSound?.('thud', 0.25);
+      if (!o.face) continue;
+      this.cb.onSound?.('cheer', 0.4);
+      const { camera } = this;
+      const v: View = { px: camera.px, py: camera.py, vw: camera.vw, vh: camera.vh };
+      const p = project(v, o.rect.x + o.rect.w / 2, o.rect.y + o.rect.h / 2, o.z);
+      for (let i = 0; i < 6; i++)
+        this.particles.spawn(
+          'glint',
+          v.px + p.x + (Math.random() - 0.5) * 16,
+          v.py + p.y + (Math.random() - 0.5) * 16,
+        );
+    }
+  }
+
+  /** Enseña el dibujo `i` de una pieza que tiene varios. */
+  private showFace(o: SceneTouch, i: number): void {
+    if (i === o.face || !o.faces) return;
+    for (const m of o.faces[o.face]!) m.visible = false;
+    for (const m of o.faces[i]!) m.visible = true;
+    o.face = i;
+  }
+
+  /** Un toque a algo que no se balancea: cada cosa, lo suyo (ver `React`). */
+  private react(o: SceneTouch, x: number, y: number, u: number, v: number): void {
     const near = (w: number) => x + (Math.random() - 0.5) * w;
     if (o.react === 'fuego') {
       this.cb.onSound?.('sparks', 0.6);
@@ -5247,7 +5415,45 @@ export class RoomScene {
     } else if (o.react === 'agua') {
       this.cb.onSound?.('splash', 0.8);
       for (let i = 0; i < 12; i++) this.particles.spawn('splash', near(8), y);
-    } else if (this.t >= this.luteUntil) {
+    } else if (o.react === 'hierve' || o.react === 'vapor') {
+      const { camera } = this;
+      const view: View = { px: camera.px, py: camera.py, vw: camera.vw, vh: camera.vh };
+      const e = o.emit!;
+      const boil = o.react === 'hierve';
+      this.cb.onSound?.(boil ? 'burbujas' : 'hiss', boil ? 0.8 : 0.4);
+      for (let i = 0; i < 14; i++) {
+        const p = project(
+          view,
+          e.x0 + Math.random() * (e.x1 - e.x0),
+          e.y0 + Math.random() * (e.y1 - e.y0),
+          e.z,
+        );
+        this.particles.spawn(boil && i < 11 ? 'bubble' : 'steam', view.px + p.x, view.py + p.y, {
+          max: 0.5 + Math.random() * 1.1,
+        });
+      }
+    } else if (o.react === 'barril') {
+      this.cb.onSound?.('thud', 0.35);
+      this.cb.onSound?.('drip', 0.8);
+      const { camera } = this;
+      const view: View = { px: camera.px, py: camera.py, vw: camera.vw, vh: camera.vh };
+      const ay = view.py + project(view, o.rect.x, o.rect.y + o.rect.h, o.z).y;
+      for (let i = 0; i < 5; i++)
+        this.particles.spawn('paint', near(5), y - i * 3, { ay, c: i % 2 ? P.gold : P.amber });
+    } else if (o.react === 'vela') {
+      const out = o.face === 0;
+      this.showFace(o, out ? 1 : 0);
+      if (o.lamp) o.lamp.off = out;
+      this.cb.onSound?.(out ? 'whoosh' : 'sparks', out ? 0.3 : 0.15);
+      for (let i = 0; i < 3; i++)
+        this.particles.spawn(out ? 'smoke' : 'spark', near(2), y - 2, { max: out ? 1.2 : 0.4 });
+    } else if (o.react === 'globo') {
+      // Gira hacia donde se empuja; cada toque, más deprisa.
+      const dir = u < 0.5 ? 1 : -1;
+      o.spin = Math.max(-40, Math.min(40, (o.spin * dir > 0 ? o.spin : 0) + dir * 20));
+      this.cb.onSound?.('whoosh', 0.35);
+    } else if (o.react === 'diana') this.throwDart(o, u, v);
+    else if (this.t >= this.luteUntil) {
       this.luteUntil = this.t + 1.8;
       this.cb.onSound?.('lute', 0.8);
       for (let i = 0; i < 4; i++)
@@ -5883,8 +6089,7 @@ export class RoomScene {
     this.stepStorm(dt);
     for (const s of this.signs) this.swingSign(s, dt);
     for (const s of this.swings) this.stepSwing(s, dt);
-    for (const { lamp } of this.touches)
-      if (lamp?.flare) lamp.flare = Math.max(0, lamp.flare - dt * 1.8);
+    for (const o of this.touches) this.stepTouch(o, dt);
     if (this.marker && this.t > this.marker.until) this.marker = null;
     this.stepBye();
     this.stepFollow();
@@ -6285,7 +6490,7 @@ export class RoomScene {
       ...this.nightLamps(),
     ]
       .filter((l) => l.zone[2] > x0 && l.zone[0] < x1 && l.zone[3] > y0 && l.zone[1] < y1)
-      .filter((l) => (!l.sun || sunLampK > 0.02) && (!l.night || nightK > 0.02))
+      .filter((l) => !l.off && (!l.sun || sunLampK > 0.02) && (!l.night || nightK > 0.02))
       .sort(
         (a, b) => Math.hypot(a.pos.x - cx, a.pos.y - cy) - Math.hypot(b.pos.x - cx, b.pos.y - cy),
       );
@@ -7067,7 +7272,7 @@ export class RoomScene {
     // Lo que se mueve al tocarlo: después de la gente y de lo que abre algo, antes que la sala.
     const swing = this.swingAt(cssX, cssY);
     if (swing) {
-      if ('touch' in swing) this.react(swing.touch, swing.x, swing.y);
+      if ('touch' in swing) this.react(swing.touch, swing.x, swing.y, swing.u, swing.v);
       else this.nudge(swing.s, swing.dir, swing.x, swing.y);
       return;
     }
