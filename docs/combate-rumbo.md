@@ -604,6 +604,12 @@ Por tramos, un PR cada uno, todo tras Beta:
 
 ## Pendientes fuera de R1–R4 (no perder)
 
+**Enemigos en el móvil y bandidos en fondo (24 dic, en revisión):** la lista de enemigos ocupa un
+31 % de la pantalla en un iPhone con cinco bandidos. Página para decidir: `tools/r3-enemigos-movil.html`
+(https://claude.ai/artifact/7S88nTAAATDcfdHMeaEwkN): A caras en fila, B nombre y barra en dos
+columnas, C plegada en una línea; dónde (solo móvil o todas); el jefe; y los bandidos en dos filas
+de fondo en las salas pequeñas.
+
 **«Ver la pelea» de expediciones y encargos (21 dic, hecho):** con Beta iba a una pantalla aparte y vieja (`ExpFightReplay`, ya borrada), sin líneas, gestos ni nada de R1–R3. Ahora va a la pelea de los jefes como repetición (`BossFight`, con `artesExp` también para los encargos). **Queda:** la tira de la expedición (lo que se ve mientras viajan) pinta la pelea a la antigua (sin líneas): `coloca` solo usa las líneas en directo (`vivo.filas`).
 
 **Con los árboles (4d), no olvidar:** los especiales nuevos pasan del Campo a la partida (cada uno
