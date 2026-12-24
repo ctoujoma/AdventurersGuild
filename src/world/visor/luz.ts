@@ -63,6 +63,10 @@ export interface Clima {
   storm?: number;
   /** Ceniza en el aire (los pinares quemados): como el polvo, pero gris. */
   ash?: number;
+  /** Oscuridad en pleno día (la Reina): nubes casi negras y poca luz, sin rayos. */
+  sombra?: number;
+  /** Ceniza que cae a la vista, con brasas (el jabalí en su fase). */
+  pavesas?: number;
 }
 
 /** El color del polvo en el aire. */
@@ -121,6 +125,13 @@ export function luzAt(hour: number, clima: Clima): Luz {
   // Tormenta seca: luz plomiza y verdosa.
   const storm = clamp01(clima.storm ?? 0);
   if (storm > 0) tint = mix(tint, [tint[0] * 0.62, tint[1] * 0.64, tint[2] * 0.66], storm);
+  // Oscuridad: apaga hacia el violeta (de noche, menos: ya está oscuro).
+  const sombra = clamp01(clima.sombra ?? 0) * (1 - night * 0.6);
+  if (sombra > 0) {
+    tint = mix(tint, [tint[0] * 0.5, tint[1] * 0.47, tint[2] * 0.6], sombra);
+    haze = mix(haze, [52, 46, 68], sombra * 0.8);
+    fogColor = mix(fogColor, [62, 54, 80], sombra);
+  }
   return {
     hour: h,
     tint,

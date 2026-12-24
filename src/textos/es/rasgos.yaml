@@ -208,7 +208,7 @@ rasgos:
   quemado:
     m: "Quemado"
     f: "Quemada"
-    desc: "Secuela. Las quemaduras le hacen la mitad; −5 de vida."
+    desc: "Secuela. Las quemaduras le hacen la mitad; −2 de vida."
   mordido:
     m: "Mordido"
     f: "Mordida"

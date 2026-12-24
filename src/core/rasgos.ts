@@ -91,7 +91,7 @@ export const RASGOS_PELEA: Readonly<Partial<Record<TraitId, RasgoPelea>>> = {
   defensor: { enCasa: 2 },
   domador: { pesoDe: { bestia: 0.7 } },
   cripta: { contra: { muerto: 1.15 }, recibe: 0.9 },
-  quemado: { quema: 0.5, vida: -5 },
+  quemado: { quema: 0.5, vida: -2 },
   mordido: { contra: { bestia: 1.1 }, vida: -5 },
   pesadillas: { reflejo: -0.1 },
 };

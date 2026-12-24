@@ -224,7 +224,12 @@ export interface MoveUse {
   calls?: string;
   max?: number;
   tope?: number;
+  /** Deja ardiendo a quien le entra (`QUEMA`): las veces que pasa (1, siempre). */
+  quema?: number;
 }
+
+/** Lo que quema un enemigo: veces su golpe, en esos segundos. */
+export const QUEMA = { golpe: 0.4, s: 4 };
 
 /** Las cifras de un movimiento en una ficha: las de serie con lo que cambia la ficha. */
 export const moveOf = (m: MoveUse): MoveDef & MoveUse => ({ ...MOVES[m.id], ...m });
@@ -245,6 +250,8 @@ export interface Intent {
   warn: number;
   /** Cuál de sus movimientos es (el índice en los de su fase; por dentro). */
   slot?: number;
+  /** Este deja ardiendo (`MoveUse.quema`). */
+  quema?: true;
 }
 
 /** Las cifras de la intención para la interfaz: familia (color) y telegrafía. */

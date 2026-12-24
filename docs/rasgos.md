@@ -229,7 +229,7 @@ Uno por familia de arma (espada, hacha, maza, lanza, arco, puñal, bastón, vari
 | Defensor de la casa | + | +2 de defensa en los asaltos a la taberna. | Gesta: tumbar a 25 bandidos en asaltos |
 | Domador | + | Las bestias le eligen menos de blanco (×0,7). | Gesta: tumbar a 35 bestias |
 | Marcado por la cripta | ± | +15 % de golpe contra no muertos; las curas que recibe le dan un 10 % menos. | Secuela: caer al suelo ante la Reina de la Cripta (historia o expediciones) en una pelea que gana el grupo |
-| Quemado | ± | Las quemaduras le hacen la mitad; −5 de vida. | Secuela: herida grave ante un enemigo de fuego |
+| Quemado | ± | Las quemaduras le hacen la mitad; −2 de vida. | Secuela: herida grave ante un enemigo de fuego |
 | Mordido | ± | +10 % de golpe contra bestias; −5 de vida. | Secuela: herida grave ante una bestia |
 | Pesadillas | − | −10 % de reflejo en todo. | Secuela: ver morir a un compañero |
 
@@ -329,7 +329,7 @@ en el resultado y en la ficha, cuando se quiera (acción `gesta`); mientras, una
   rechazada no vuelve, salvo Hermano: la pierden los dos y vuelven a contar.
 - **Camino de una gesta:** en la ficha, translúcido; al tocarlo, el progreso. Más adelante se oculta (lo pidió así para probar).
 
-### Pendiente: fuego
+### Fuego
 
-Hoy queman el Muro de llamas del mago y la Flecha incendiaria del explorador (1,5 veces su golpe en 5 s). Falta que la
-Bola de fuego queme y que haya enemigos que quemen (alientos y demás). Hasta entonces **Pirómano** no sale al nacer y **Quemado** no se gana; están hechos en el motor.
+Hecho con Beta: **Pirómano** nace en magos y exploradores y **Quemado** se gana (20 % al caer en una pelea en la que un
+enemigo quemó a los nuestros). Qué quema y cómo se ve, en [`combate-rumbo.md`](combate-rumbo.md), «Rasgos».

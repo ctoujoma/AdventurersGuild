@@ -7,10 +7,10 @@
  * en que se dieron. La interfaz juega la pelea en directo y el núcleo la vuelve a jugar con las
  * mismas órdenes para sacar el resultado (y el informe la repite igual).
  */
-import type { Tumbados } from './gestas';
+import type { Contra, Tumbados } from './gestas';
 import { hpOf } from './health';
 import { BOSSES, type BossKind } from '../data/bosses';
-import { foeDef, minionFoe, type FoeDef, type FoeId, type Kin } from '../data/enemigos';
+import { foeDef, minionFoe, type FoeDef, type FoeId } from '../data/enemigos';
 import { SUMMON_ATK, SUMMON_HP } from './movimientos';
 import type { MinionKind } from '../data/rivales';
 import {
@@ -123,11 +123,11 @@ export interface CombatResult {
   monedas?: Record<string, number>;
   /** Lo que ha tumbado cada héroe y contra qué familias se peleó (para `core/gestas.ts`). */
   mata?: Record<string, Tumbados>;
-  contra?: (Kin | 'reina')[];
+  contra?: Contra[];
 }
 
 /** Las familias de los enemigos de una pelea (y la Reina de la Cripta, que deja marca). */
-const familias = (fs: readonly Unit[]): (Kin | 'reina')[] => [
+const familias = (fs: readonly Unit[]): Contra[] => [
   ...new Set(
     fs.flatMap((f) => {
       const d = foeDef(f.foe);
@@ -480,7 +480,7 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
         over: over(),
         ...(Object.keys(this.monedas).length ? { monedas: this.monedas } : {}),
         ...(Object.keys(this.mata).length ? { mata: this.mata } : {}),
-        contra: familias(fs),
+        contra: [...familias(fs), ...(this.ardio ? (['fuego'] as const) : [])],
       });
     if (!fs.some(alive)) end(true);
     else if (!hs.some((h) => alive(h) || this.volvera(h)) || this.t >= MAX_TIME) end(false);

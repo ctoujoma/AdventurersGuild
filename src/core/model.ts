@@ -1023,6 +1023,8 @@ export interface AssaultOutcome {
   over?: Record<string, number>;
   /** Lo que ha tumbado cada héroe (para las gestas). */
   mata?: Record<string, Tumbados>;
+  /** Alguno de los nuestros ha ardido. */
+  fuego?: true;
 }
 
 export interface RaidPlan {

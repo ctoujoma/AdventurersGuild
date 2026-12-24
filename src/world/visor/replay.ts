@@ -51,6 +51,8 @@ export interface Taken {
   /** El triángulo de las armas: a favor de quien pega (1) o en contra (-1). */
   vent?: 1 | -1;
   heal?: boolean;
+  /** Lo quita la quemadura: solo la cifra (ni parpadeo ni gesto de nadie). */
+  quema?: true;
   /** El golpe fuerte del jefe (tiembla todo). */
   big?: boolean;
   /** Desde la v2 (Beta): el golpe no entró (falla o lo esquiva); se ve la palabra, no la cifra. */
@@ -72,6 +74,8 @@ export interface Track {
   furyAt?: number;
   /** Con la barrera puesta: de cuándo a cuándo (Infinity, si sigue). */
   barrier?: { from: number; to: number }[];
+  /** Ardiendo (Beta): de cuándo a cuándo. */
+  arde?: { from: number; to: number }[];
   /** Cuándo se la rompen (la Bola de fuego). */
   brokeAt?: number[];
   /**
@@ -263,8 +267,16 @@ export class Guion {
     } else if (e.kind === 'hit' && this.isHero(e.from) && this.isFoe(e.to)) {
       const from = heroIx.get(e.from)!;
       const to = this.foeTo(e.to, at);
-      this.actAt(heroes[from]!, at, 'golpe').blows.push({ to, amount: e.amount, crit: e.crit });
-      foes[to]!.taken.push({ at, from, amount: e.amount, crit: e.crit, ...conVent(e.vent) });
+      if (!e.quema)
+        this.actAt(heroes[from]!, at, 'golpe').blows.push({ to, amount: e.amount, crit: e.crit });
+      foes[to]!.taken.push({
+        at,
+        from,
+        amount: e.amount,
+        crit: e.crit,
+        ...conVent(e.vent),
+        ...(e.quema ? { quema: true } : {}),
+      });
       if (!this.oneToOne) {
         this.lost += e.dealt;
         // Cae el de delante cuando se lleva su parte (el último, con la pelea).
@@ -276,15 +288,20 @@ export class Guion {
       const big = this.bigAt === at;
       const from = this.foeFrom(e.from, at);
       const to = heroIx.get(e.to)!;
-      const a = this.actAt(foes[from]!, at, big ? 'fuerte' : 'golpe');
-      a.blows.push({ to, amount: e.amount, crit: e.crit });
+      if (!e.quema)
+        this.actAt(foes[from]!, at, big ? 'fuerte' : 'golpe').blows.push({
+          to,
+          amount: e.amount,
+          crit: e.crit,
+        });
       heroes[to]!.taken.push({
         at,
         from,
         amount: e.amount,
         crit: e.crit,
-        big,
+        big: big && !e.quema,
         ...conVent(e.vent),
+        ...(e.quema ? { quema: true } : {}),
       });
       // La suerte le deja en pie: su palabra, como los rasgos.
       if (e.saved) (heroes[to]!.rasgos ??= []).push({ at, rasgo: 'afortunado' });
@@ -327,6 +344,14 @@ export class Guion {
         this.barrierOff(tr, at);
         (tr.brokeAt ??= []).push(at);
       }
+    } else if (e.kind === 'arde') {
+      const tr = this.de(e.to);
+      const ya = tr?.arde?.at(-1);
+      // (Si ya ardía, sigue.)
+      if (ya && ya.to >= at) ya.to = Math.max(ya.to, at + e.s);
+      else if (tr) (tr.arde ??= []).push({ from: at, to: at + e.s });
+    } else if (e.kind === 'purge') {
+      this.apaga(e.to, at);
     } else if (e.kind === 'fallo' && this.isHero(e.from)) {
       (heroes[heroIx.get(e.from)!]!.fallos ??= []).push(at);
     } else if (e.kind === 'phase' && this.isFoe(e.from))
@@ -390,6 +415,7 @@ export class Guion {
         });
     } else if (e.kind === 'down') {
       const id = e.to;
+      this.apaga(id, at);
       if (this.isHero(id)) heroes[heroIx.get(id)!]!.downAt = at;
       else if (this.isFoe(id)) {
         if (this.oneToOne) {
@@ -399,6 +425,17 @@ export class Guion {
         } else this.lastDown = at;
       }
     }
+  }
+
+  /** La pista de quien sea (los enemigos, solo si cuadran uno a uno). */
+  private de(id: string): Track | undefined {
+    if (this.isHero(id)) return this.script.heroes[this.heroIx.get(id)!];
+    return this.oneToOne && this.isFoe(id) ? this.script.foes[this.foeIx.get(id)!] : undefined;
+  }
+
+  private apaga(id: string, at: number): void {
+    const a = this.de(id)?.arde?.at(-1);
+    if (a && a.to > at) a.to = at;
   }
 
   private barrierOff(tr: Track, at: number): void {

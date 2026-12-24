@@ -140,8 +140,15 @@ export const QUEMADO_BIOMA_RAMPS: Ramps = { ...RAMPS, ...SIERRA_RAMPS, ...QUEMAD
  * La ceniza en el aire: copos grises que caen despacio meciéndose (cerca, más grandes) y alguna
  * brasa que sube y se apaga. Por encima de todo, con la luz de la escena (las brasas, sin ella).
  */
-export function drawCenizaAire(b: PixelBuffer, e: Encuadre, l: Luz, time: number, travel: number) {
-  const n = Math.round((e.w * e.h) / 160);
+export function drawCenizaAire(
+  b: PixelBuffer,
+  e: Encuadre,
+  l: Luz,
+  time: number,
+  travel: number,
+  k = 1,
+) {
+  const n = Math.round(((e.w * e.h) / 160) * k);
   const pale = tintColor(rgb(196, 190, 184), l);
   const dark = tintColor(rgb(140, 134, 130), l);
   for (let i = 0; i < n; i++) {
@@ -160,7 +167,7 @@ export function drawCenizaAire(b: PixelBuffer, e: Encuadre, l: Luz, time: number
   }
   // Brasas que suben.
   const EMB = [rgb(254, 231, 97), rgb(254, 174, 52), rgb(247, 118, 34), rgb(162, 38, 51)];
-  for (let i = 0; i < 14; i++) {
+  for (let i = 0; i < Math.round(14 * k); i++) {
     const per = 2.4 + hash(i * 13 + 5) * 2;
     const u = (time / per + hash(i * 17 + 6)) % 1;
     const x = Math.round(

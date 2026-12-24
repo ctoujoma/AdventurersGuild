@@ -148,6 +148,7 @@ movimientos_propios:
   venda: "Bandages up"
   pedrada: "Thrown stone"
   flecha: "Arrow"
+  flecha_encendida: "Flaming arrow"
   mordisco: "Gnaw"
   piel_piedra: "Stone skin"
   levanta: "Raises its own"
@@ -219,7 +220,7 @@ pasivas:
 ataques:
   provocar: "Draws blows onto themselves for a few seconds and holds out longer."
   punalada: "A blow from behind: triple damage, and a sure crit if the target is hitting someone else. Finishes off the wounded and stops yellow."
-  bola: "Burns every enemy at once and breaks barriers."
+  bola: "Hits every enemy at once, leaves them burning for 4 s and breaks barriers."
   curar: "Heals whoever in the party is worst off."
   andanada: "Two arrows in a row at the same target."
   escudazo: "One and a half blows to its target, which is stunned for 1 s (1.5 s with a shield)."

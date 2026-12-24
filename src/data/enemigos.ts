@@ -80,7 +80,9 @@ export interface FoeDef {
 /** El golpe fuerte de siempre (a todos, con aviso): lo que hacían todos los jefes hasta T3.1. */
 const BARRIDO: MoveUse = { id: 'barrido' };
 /** Movimientos con su nombre propio (el de la ficha; la regla es la del repertorio). */
-const ALIENTO: MoveUse = { id: 'barrido', name: 'aliento' };
+const ALIENTO: MoveUse = { id: 'barrido', name: 'aliento', quema: 1 };
+/** El barrido de los de fuego (el jabalí de ceniza y la sierpe que quema pastos). */
+const BARRIDO_FUEGO: MoveUse = { id: 'barrido', quema: 1 };
 const ALIENTO_HELADO: MoveUse = { id: 'barrido', name: 'aliento_helado' };
 const LAMENTO: MoveUse = { id: 'barrido', name: 'lamento' };
 const OLA: MoveUse = { id: 'barrido', name: 'ola' };
@@ -117,10 +119,10 @@ export const FOES = {
     golpe: 0.955,
     fases: [{ at: 0.5, name: 'al_fondo', moves: [{ id: 'agarre' }, LEVANTA(2)] }],
   }),
-  sierpe: def('alimana', [BARRIDO, { id: 'veneno' }], {
+  sierpe: def('alimana', [BARRIDO_FUEGO, { id: 'veneno' }], {
     fases: [{ at: 0.5, name: 'muda', moves: [{ id: 'veneno' }, { id: 'barrera', name: 'muda' }] }],
   }),
-  jabali: def('bestia', [EMBESTIDA, BARRIDO], {
+  jabali: def('bestia', [EMBESTIDA, BARRIDO_FUEGO], {
     vida: 0.98,
     golpe: 0.98,
     fases: [{ at: 0.5, name: 'ceniza', moves: [EMBESTIDA, FURIA] }],
@@ -211,7 +213,11 @@ export const FOES = {
   dragona_ceniza: def('dragon', [ALIENTO, { id: 'carga' }], {
     // (Sin vuelo: el usuario lo quitó, no hay arte. En la fase 2 cambia de ataques.)
     fases: [
-      { at: 0.5, name: 'lluvia', moves: [{ id: 'barrido', name: 'lluvia_ceniza', every: 7 }] },
+      {
+        at: 0.5,
+        name: 'lluvia',
+        moves: [{ id: 'barrido', name: 'lluvia_ceniza', every: 7, quema: 1 }],
+      },
     ],
   }),
 
@@ -221,10 +227,15 @@ export const FOES = {
   maton: def('gente', [], { vida: 1.25 }),
   // (En el asalto solo corre el reloj de sus movimientos mientras pelean, y las peleas de cada sala
   // son cortas: los suyos empiezan antes.)
-  arquero: def('gente', [{ id: 'tiro', name: 'flecha', first: 3, every: 6, power: 1.3 }], {
-    vida: 0.9,
-    lejos: true,
-  }),
+  // (De cada cinco flechas, una va encendida: `flecha_encendida`.)
+  arquero: def(
+    'gente',
+    [{ id: 'tiro', name: 'flecha', first: 3, every: 6, power: 1.3, quema: 0.2 }],
+    {
+      vida: 0.9,
+      lejos: true,
+    },
+  ),
   ganzua: def('gente', [{ id: 'huir', first: 4.5 }], {
     vida: 0.9,
     fx: { cerradura: 1.5 },

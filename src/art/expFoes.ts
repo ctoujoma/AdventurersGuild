@@ -630,6 +630,7 @@ export function dragonaCenizaArt(): FoeArt {
     // La de ceniza echa fuego, como la roja (usuario, 30 de noviembre): un aliento menos.
     'fuego',
   );
+  dragonaCeniza.arde = true;
   return dragonaCeniza;
 }
 

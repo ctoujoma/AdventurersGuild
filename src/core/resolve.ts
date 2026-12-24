@@ -4,8 +4,7 @@
  * (que se recibe ya copiado: aquí se muta). Devuelve el informe para el amanecer.
  */
 import { clasesDe } from './hilos';
-import type { Kin } from '../data/enemigos';
-import { chapas, duelos, juntos, secuela, trasPelea, type Tumbados } from './gestas';
+import { chapas, duelos, juntos, secuela, trasPelea, type Contra, type Tumbados } from './gestas';
 import { healthOf, hpOf, setHp, woundChip, woundParams } from './health';
 import { clientMsg } from '../data/quests';
 import { msg, type Msg, type Params, type Txt } from '../textos';
@@ -269,7 +268,7 @@ export interface FightOutcome {
   monedas?: Readonly<Record<string, number>>;
   /** Lo que ha tumbado cada uno y contra qué familias (para las gestas). */
   mata?: Readonly<Record<string, Tumbados>>;
-  contra?: readonly (Kin | 'reina')[];
+  contra?: readonly Contra[];
 }
 
 export function resolveMission(

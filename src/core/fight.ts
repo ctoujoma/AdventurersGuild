@@ -32,6 +32,7 @@ import {
   MOVES,
   SUMMON_TOPE,
   moveOf,
+  QUEMA,
   type ColorR3,
   type Intent,
   type MoveId,
@@ -436,6 +437,8 @@ export type FightEvent =
       counter?: boolean;
       /** El triángulo de las armas (Armas): a favor (1) o en contra (-1), en el golpe normal. */
       vent?: 1 | -1;
+      /** Lo que le quita la quemadura que lleva encima (no es un golpe). */
+      quema?: true;
     }
   /** Desde la v2, un golpe que no entra: falla (`dodge` false) o lo esquiva quien lo recibe. */
   | { kind: 'miss'; from: string; to: string; dodge: boolean }
@@ -494,6 +497,8 @@ export type FightEvent =
   | { kind: 'fallo'; from: string; response: RespuestaId }
   /** Tiro certero: marca a un enemigo (recibe más un rato). */
   | { kind: 'mark'; from: string; to: string }
+  /** Empieza a arder (o sigue), `s` segundos: para verlo. */
+  | { kind: 'arde'; from: string; to: string; s: number }
   /** Le quita lo verde (veneno, sangre, fuego): Purificar y, desde 4c, las verdes. */
   | { kind: 'purge'; from: string; to: string }
   /** Purificar levantaba a un caído (hasta 4c; pasa a los árboles): en peleas viejas. */
@@ -635,6 +640,8 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
   readonly monedas: Record<string, number> = {};
   /** Lo que ha tumbado cada héroe (cada enemigo, una vez), para las gestas. */
   readonly mata: Record<string, Tumbados> = {};
+  /** Algún enemigo ha dejado ardiendo a uno de los suyos (para «Quemado»). */
+  protected ardio = false;
   private contados = new Set<string>();
   /** Dentro del efecto de un especial (rompe el congelado). */
   private enEspecial = false;
@@ -896,7 +903,11 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     if (u.dazzle) u.dazzle = Math.max(0, u.dazzle - dt);
     if (u.poison) u.poison = this.venom(u, u.poison);
     if (u.bleed && alive(u)) u.bleed = this.venom(u, u.bleed, this.fuera(u) ? 2 : 1);
-    if (u.burn && alive(u)) u.burn = this.venom(u, u.burn);
+    if (u.burn && alive(u)) {
+      this.tic = true;
+      u.burn = this.venom(u, u.burn);
+      this.tic = false;
+    }
     if (!alive(u)) return;
     if (u.barrierLeft !== undefined && (u.barrierLeft -= dt) <= 0) {
       u.barrier = 0;
@@ -1091,9 +1102,13 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
   /** Empieza a avisar: decide a quién va, lo enseña y si la IA de enfrente lo parará. */
   private begin(u: U, k: number, m: Move): void {
     const to = this.aimOf(u, m);
+    // Si este quema (siempre o, la flecha encendida, a veces) se sabe ya al avisar.
+    const quema = !!m.quema && (m.quema >= 1 || this.rng.chance(m.quema));
+    const name = quema && m.name === 'flecha' ? 'flecha_encendida' : m.name;
     u.intent = {
       move: m.id,
-      ...(m.name ? { name: m.name } : {}),
+      ...(name ? { name } : {}),
+      ...(quema ? { quema } : {}),
       to: to.map((x) => x.id),
       left: u.slots![k]!.left,
       warn: m.warn,
@@ -1105,7 +1120,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       move: m.id,
       to: u.intent.to,
       warn: m.warn,
-      ...(m.name ? { name: m.name } : {}),
+      ...(name ? { name } : {}),
     });
     // IA justa (principio 3): cada intención tiene su tirada, la pare luego el jugador o no.
     if (m.family !== 'negro') this.aiTira(u, m);
@@ -1171,6 +1186,23 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     }
   }
 
+  /** Le prende fuego; si ya ardía más (la Flecha incendiaria antes que la Bola), sigue con eso. */
+  private prende(u: U, d: Dot): void {
+    if (u.burn && u.burn.dmg >= d.dmg) return;
+    u.burn = d;
+    this.emit({ kind: 'arde', from: d.from, to: u.id, s: d.left });
+  }
+
+  /** El golpe de un movimiento; si quema y le entra, le deja ardiendo (`QUEMA`). */
+  private pega(u: U, h: U, raw: number, i: Intent): void {
+    const antes = h.hp;
+    this.hit(u, h, raw, false);
+    // Antídoto (4c): inmune a lo verde un rato.
+    if (!i.quema || h.hp >= antes || !alive(h) || h.ef?.inmuneVerde) return;
+    this.prende(h, this.dot(u, h, 'burn', u.atk * QUEMA.golpe, QUEMA.s));
+    this.ardio = true;
+  }
+
   /** Lo suelta: lo que hace cada movimiento. */
   private release(u: U, i: Intent, m: Move): void {
     u.intent = undefined;
@@ -1187,7 +1219,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       from: u.id,
       move: m.id,
       to: to.map((x) => x.id),
-      ...(m.name ? { name: m.name } : {}),
+      ...(i.name ? { name: i.name } : {}),
     });
     const atk = u.atk * m.power;
     switch (m.id) {
@@ -1195,11 +1227,11 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
         // El golpe fuerte a todos (sin «¡Cubríos!» desde T3.2: lo para el Escudo arcano).
         this.emit({ kind: 'special', from: u.id, covered: false });
         // El Amparo quita parte del golpe a todos (`brace`).
-        for (const h of foes) this.hit(u, h, atk * (1 - (h.brace ?? 0)), false);
+        for (const h of foes) this.pega(u, h, atk * (1 - (h.brace ?? 0)), i);
         break;
       case 'tiro':
       case 'carga':
-        for (const h of to) this.hit(u, h, atk, false);
+        for (const h of to) this.pega(u, h, atk, i);
         break;
       case 'conjuro':
         for (const h of to) this.hit(u, h, atk * (1 - (h.brace ?? 0)), false);
@@ -1818,12 +1850,15 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
         return;
       case 'muro_llamas':
         // 4d: el que cargaba se quema.
-        e.burn = this.dot(
-          u,
+        this.prende(
           e,
-          'burn',
-          u.atk * RESPUESTA.llamas * mind * this.mej(u, r),
-          RESPUESTA.llamasS,
+          this.dot(
+            u,
+            e,
+            'burn',
+            u.atk * RESPUESTA.llamas * mind * this.mej(u, r),
+            RESPUESTA.llamasS,
+          ),
         );
         return;
       case 'esquivar':
@@ -2156,6 +2191,8 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     this.vent = undefined;
   }
   private vent: 1 | -1 | undefined;
+  /** Lo que quita ahora es la quemadura (`quema`). */
+  private tic = false;
 
   /** A quién va un especial (para el visor): el más tocado de los suyos (Curar, Barrera) o `to`. */
   private aQuien(u: U, id: AbilityId, to: U | undefined): U | undefined {
@@ -2268,7 +2305,11 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
         f.marked = RESPUESTA.markFor;
         this.emit({ kind: 'mark', from: u.id, to: f.id });
       }
-      if (k.deja) f[k.deja] = this.dot(u, f, k.deja, u.atk * (k.dot ?? 0) * mind, k.lasts ?? 6);
+      if (k.deja) {
+        const d = this.dot(u, f, k.deja, u.atk * (k.dot ?? 0) * mind, k.lasts ?? 6);
+        if (k.deja === 'burn') this.prende(f, d);
+        else f[k.deja] = d;
+      }
       if (k.ciega && foeDef(f.foe)?.kin === 'muerto') f.blind = Math.max(f.blind ?? 0, k.ciega);
       if (k.deslumbra) f.dazzle = Math.max(f.dazzle ?? 0, k.lasts ?? 0);
     }
@@ -2367,6 +2408,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       ...(saved ? { saved } : {}),
       ...(counter ? { counter } : {}),
       ...(this.vent ? { vent: this.vent } : {}),
+      ...(this.tic ? { quema: true as const } : {}),
     });
     this.vent = undefined;
     if (to.rasgos && from !== to) this.estado(to).rencor = from.id;

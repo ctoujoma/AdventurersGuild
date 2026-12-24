@@ -67,6 +67,7 @@ import {
   rugidoFx,
   type Escena,
 } from './jefe-vivo';
+import { drawFuego, type FxFuego } from './vfx-fuego';
 
 type Crew = MarchNow['crew'][number];
 
@@ -252,6 +253,9 @@ export class Gente {
   /** Dónde está cada uno en el último fotograma de pelea (null: caído o fuera). */
   cajas: { heroes: (Caja | null)[]; foes: (Caja | null)[] } = { heroes: [], foes: [] };
 
+  /** En la pelea: cuándo pasa de fase el jefe y por dónde va (el cielo que trae, `cielo-fase.ts`). */
+  fase?: { at: number | undefined; ct: number };
+
   /** Parados celebrando (el paisaje no avanza aunque ya anden). */
   holds(m: MarchNow, time: number): boolean {
     if (m.mode !== 'walk') return false;
@@ -259,7 +263,19 @@ export class Gente {
     return !!this.after && time - this.after.from < AFTER;
   }
 
+  /**
+   * El fuego que lleva encima (Beta): se pinta con su muñeco, para que lo tape quien va delante; en
+   * la lista de efectos va solo su luz.
+   */
+  private arde(b: PixelBuffer, spr: Spr, t: number, f: number, seed: number, entera?: true): void {
+    if (f <= 0) return;
+    const fx: FxFuego = { k: 'arde', spr, t, f, seed, ...(entera ? { entera } : {}) };
+    drawFuego(b, fx);
+    this.fx.push(fx);
+  }
+
   draw(c: Ctx): void {
+    this.fase = undefined;
     this.pops = [];
     this.sparks = [];
     this.fx = [];
@@ -344,6 +360,10 @@ export class Gente {
       const img = tinted(foeFrame(f, 'idle', 0, c.time + j * 0.3), l, lk);
       shadow(b, x, e.feet, f.big ? 10 : 6);
       put(b, img, x, e.feet, f.foot, img.h - 1, left);
+      if (f.arde && isBeta()) {
+        const spr: Spr = { img, x, feet: e.feet, fx: f.foot, fy: img.h - 1, left };
+        this.arde(b, spr, c.time, 1, 5, true);
+      }
       if (f.hand) {
         const wp = WEAPONS[f.hand.weapon];
         const hd = HAND.ready;
@@ -554,6 +574,7 @@ export class Gente {
     // En directo, ganada: cuando acaban de caer, lo celebran; perdida, se retiran.
     if (vivo?.fin?.won && ct > vivo.fin.at + 0.9)
       end = Math.min(0.99, (ct - vivo.fin.at - 0.9) / AFTER);
+    if (end === undefined) this.fase = { at: sc.foes[0]?.phases?.[0], ct };
     const retreat = vivo?.fin && !vivo.fin.won ? Math.max(0, ct - vivo.fin.at - 1.2) : 0;
     // La entrada: el grupo llega andando y los enemigos se acercan con el suelo.
     const entra = vivo && ct < 0 ? Math.round(-ct * PASO) : 0;
@@ -801,7 +822,7 @@ export class Gente {
       // La entrada: el jefe ruge cuando llega el grupo (sin pose nueva: con la de carga).
       const roar = vivo?.jefe && j === 0 && ct >= -1.5 && ct < 0 ? ct + 1.5 : -1;
       const taken = takenOf(tr).filter(({ x }) => !x.heal);
-      const hitNow = taken.find(({ x, p: q }) => !x.miss && q < 0.62);
+      const hitNow = taken.find(({ x, p: q }) => !x.miss && !x.quema && q < 0.62);
       const struck = !!hitNow && end === undefined;
       const hp = hitNow?.p ?? 0;
       // El que echa aliento (en directo, solo con su aliento) se queda echándolo más rato.
@@ -883,7 +904,13 @@ export class Gente {
       } else {
         put(b, img, x, feet + (down ? 1 : 0), f.foot, fy, cara, hitFlash ? white : undefined);
         // Para la luz de los efectos (con Beta); el Rey que se hunde, no (lo tapa el agua).
-        this.sprs.push({ img, x, feet: feet + (down ? 1 : 0), fx: f.foot, fy, left: cara });
+        const spr: Spr = { img, x, feet: feet + (down ? 1 : 0), fx: f.foot, fy, left: cara };
+        this.sprs.push(spr);
+        // La Dragona de Ceniza, siempre en llamas (al caer se apagan); los demás, si arden.
+        if (isBeta() && !hitFlash) {
+          if (f.arde) this.arde(b, spr, c.time, down ? 1 - fallP(tr) * 1.6 : 1, 5, true);
+          else if (!down) this.arde(b, spr, c.time, ardiendo(tr, ct), j * 13 + 3);
+        }
       }
       if (!down) {
         sprs[j] = { img, x, feet, fx: f.foot, fy, left: cara };
@@ -1021,7 +1048,13 @@ export class Gente {
             x: foeXs[j]!,
             y: feet - f.poses.idle.h - 3 - k * 7,
             u: (q - 0.32) / 0.68,
-            color: hit.crit ? '#fee761' : hit.vent ? VENT_HEX[hit.vent] : '#ffffff',
+            color: hit.quema
+              ? QUEMA_HEX
+              : hit.crit
+                ? '#fee761'
+                : hit.vent
+                  ? VENT_HEX[hit.vent]
+                  : '#ffffff',
           });
         });
     };
@@ -1088,7 +1121,7 @@ export class Gente {
                     : 'ready',
       );
       const taken = tr && end === undefined ? takenOf(tr) : [];
-      const hitNow = taken.find(({ x, p: q }) => !x.heal && !x.miss && q < 0.62);
+      const hitNow = taken.find(({ x, p: q }) => !x.heal && !x.miss && !x.quema && q < 0.62);
       const struck = !!hitNow;
       // De viaje (T4.4): salta adelante a la ida y atrás a la vuelta, de cara a los enemigos; el
       // golpe, con su gesto.
@@ -1124,6 +1157,8 @@ export class Gente {
       cajas.heroes[i] = { x: x0, feet: hf, top: hf - FEET_Y + 4, half: 6 };
       put(b, himg, x, hf, 9, FEET_Y, izq, struck && hitNow!.p < 0.44 && flash ? white : undefined);
       this.sprs.push({ img: himg, x, feet: hf, fx: 9, fy: FEET_Y, left: izq });
+      if (isBeta() && end === undefined)
+        this.arde(b, heroSprs[i]!, c.time, ardiendo(tr, ct), i * 13 + 2);
       if (miedo) sudor(b, x, hf - FEET_Y + 4, ct - miedo.at, i);
       // Lo que lleva su golpe hasta el enemigo: la flecha y el orbe vuelan; el resto, un tajo.
       // La cura: una luz que va al herido.
@@ -1237,7 +1272,13 @@ export class Gente {
           x: x0,
           y: hf - 30 - k * 7,
           u: (q - 0.32) / 0.68,
-          color: hit.heal ? '#63c74d' : hit.vent === -1 ? VENT_HEX[-1] : '#f6757a',
+          color: hit.heal
+            ? '#63c74d'
+            : hit.quema
+              ? QUEMA_HEX
+              : hit.vent === -1
+                ? VENT_HEX[-1]
+                : '#f6757a',
         });
       });
       // Para un especial (4c): el «¡Parado!» del color de lo parado, entre él y el enemigo.
@@ -1866,6 +1907,15 @@ export function fightSpan(m: MarchNow): number {
     : stubScript(m.crew.length, n, m.won !== false, TURN);
   const pace = m.pace ?? Math.max(1, sc.T / LIVE);
   return sc.T / pace + TURN;
+}
+
+/** La cifra de lo que quita una quemadura. */
+const QUEMA_HEX = '#feae34';
+
+/** Lo que arde uno en `ct` (0–1): prende y se apaga poco a poco. */
+function ardiendo(tr: Track | undefined, ct: number): number {
+  const a = tr?.arde?.find((x) => ct >= x.from && ct < x.to);
+  return a ? Math.min(1, (ct - a.from) / 0.35, (a.to - ct) / 0.6) : 0;
 }
 
 /** Lo que dura, al ganar, la caída de los que quedan y la celebración (s). */
