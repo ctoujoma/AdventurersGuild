@@ -84,6 +84,8 @@ export function marchNow(s: GameState, e: Expedition): MarchNow {
   const last = e.log.at(-1);
   const recent = last && e.hours - last.h <= 1 ? last : undefined;
   const fightLine = [...e.log].reverse().find((l) => l.k === 'pelea');
+  // La pelea de esta hora, ya vista en el visor: acabada (ganada, celebrándolo; perdida, su final).
+  const vista = !!fightLine?.vista && e.hours === fightLine.h;
   const hod = hourOfDay(e);
   const clock = s.clock ?? 0;
   const foes = HEADING_FOES[e.heading] ?? ['bestia'];
@@ -101,7 +103,7 @@ export function marchNow(s: GameState, e: Expedition): MarchNow {
     crew,
     mode:
       // La pelea de esta hora (aunque detrás venga el botín en el diario).
-      fightLine && e.hours === fightLine.h
+      fightLine && e.hours === fightLine.h && !(vista && fightLine.won)
         ? 'fight'
         : // Acampan con la noche de la taberna (de `EXP_CAMP` al alba): de día, andan.
           hod >= EXP_CAMP
@@ -124,6 +126,7 @@ export function marchNow(s: GameState, e: Expedition): MarchNow {
       guardian: !!fightLine?.fight?.exp?.guardian,
     },
     sim: fightLine?.fight?.sim?.setup,
+    ...(vista ? (fightLine.won ? { cheer: true } : { fightU: 1 }) : {}),
     // La pelea al entrar en una cueva, dentro (con Beta, T3.4).
     ...(fightLine && e.hours === fightLine.h && grutaDe(fightLine.fight) ? { lugar: 'gruta' } : {}),
     wild: Math.min(1, distAt(e) / 8),

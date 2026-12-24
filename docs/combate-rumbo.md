@@ -655,13 +655,22 @@ Para luego u otros agentes:
 **Decidido (24 dic) al probar un jefe** (no se veía cuándo parar):
 - **A, hecho en esta tanda:** al empezar cada aviso que algún héroe puede parar, ~1 s de cámara
   lenta, con el botón latiendo y «¡Para!» en su tarjeta, también con «Auto» (si no lo tocas, Auto
-  para solo).
+  para solo). Hecho: 1,2 s a ×0,3 (`PARA_LENTO`, `BossFight`, solo en directo y una vez por
+  aviso); «¡Para!» parpadeando dentro del botón (`.tc-act-para`; sale también en el asalto, sin la
+  cámara lenta).
 - **Para el multijugador (por valorar):** ahí no se puede ralentizar a uno solo; en su lugar, más
   aviso en el héroe y el botón más visible cuando se puede actuar (la opción «solo más llamativo»).
 - **La tira de la expedición:** se queda con su bucle (es ambiente), pero tiene que ir al compás de
   la pelea de verdad: si la ves entera en el visor y lo cierras, la tira ya la enseña acabada
-  (celebrando o como toque), no peleando un rato más.
+  (celebrando o como toque), no peleando un rato más. Hecho: al cerrar el visor, la línea del diario
+  queda `vista` (acción `peleaVista`, por la semilla de la pelea); la tira, en esa hora, celebra si
+  se ganó o pinta el final si se perdió. (Los encargos ya iban bien: la tira de un encargo repite la
+  pelea de verdad desde donde va, y la del jefe se para hasta jugarla.)
 - **El asalto:** probar con el ritmo nuevo (R2 y R3b); **pendiente de confirmar** tras jugarlo.
+  Hecho: reloj de la pelea `RITMO` veces más lento (viajes, puerta y cerradura siguen en segundos de
+  verdad), vida ×`VIDA` y golpe ×`PAUSA_GOLPE`. Aguantaba algo más (≈ +5 % de fuerza al 50 %): los
+  bandidos de la v2 pegan ×1,06 (`BANDIT_V2.hit`) y queda donde estaba (±1 de fuerza,
+  `npm run combate -- --tabla asalto-aguante`).
 
 Cabos sueltos de R1–R2:
 

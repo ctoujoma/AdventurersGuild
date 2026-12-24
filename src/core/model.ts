@@ -334,6 +334,11 @@ export interface ExpLine {
   foe?: number;
   /** La pelea, para verla luego («Ver la pelea»): se vuelve a jugar igual. */
   fight?: BossFight;
+  /**
+   * Ya vista entera en el visor (jugada o «Ver la pelea»): la tira no la repite, la pinta acabada
+   * (usuario, 24 dic: al cerrar el visor seguían peleando un rato en la tira).
+   */
+  vista?: true;
   /** Brillo de lo que se encontró (bloque 4): 1 bueno, 2 raro, 3 legendario (común, sin él). */
   g?: Glow;
 }

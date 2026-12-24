@@ -704,6 +704,19 @@ describe('expediciones: qué se juega (T4.3, con Beta)', () => {
     setBeta(false);
   });
 
+  it('una pelea vista entera en el visor queda marcada (la tira la pinta acabada)', () => {
+    setBeta(true);
+    let s = fighting('pelea');
+    s = play(s, 1);
+    const seed = fightIn(s)!.sim!.setup.seed;
+    s = reduce(s, { type: 'peleaVista', seed });
+    const l = s.expeditions![0]!.log.find((x) => x.fight?.sim?.setup.seed === seed);
+    expect(l?.vista).toBe(true);
+    // Otra vez, nada cambia.
+    expect(reduce(s, { type: 'peleaVista', seed })).toBe(s);
+    setBeta(false);
+  });
+
   it('las peleas avisan con las opciones de jugar o auto-resolver', () => {
     setBeta(true);
     const s = fighting('emboscada');
