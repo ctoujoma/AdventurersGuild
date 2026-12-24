@@ -8082,6 +8082,8 @@ select.crew-free {
   text-underline-offset: 3px;
 }
 .rename {
+  /* A todo lo ancho: la ficha alinea a la izquierda y, sin esto, el campo se quedaba en nada. */
+  align-self: stretch;
   display: flex;
   gap: 6px;
   align-items: center;

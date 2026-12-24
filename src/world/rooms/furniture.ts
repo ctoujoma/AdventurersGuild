@@ -297,7 +297,7 @@ export function furnish(room: Room, w: number, look: SalonLook = NO_LOOK): Thing
         const drop = (room.h - 1) * (PITCH - 24);
         // Con galería, por delante de la escalera (donde no da con nada); si no, a un lado de la
         // lámpara del nivel.
-        const lx = gal ? gal.lamp : w / 2 + (lvl >= 3 ? 34 : 20);
+        const lx = gal ? gal.lamp : w / 2 + (lvl >= 3 ? 34 : 28);
         if (drop)
           t.push({
             img: chain(Math.round(drop * scaleAt(MID))),

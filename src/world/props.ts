@@ -1,5 +1,6 @@
 import { Rng } from '../core/rng';
 import { P, R, darker, type Ramp } from '../art/palette';
+import { tinyMask, tinyTextWidth } from '../art/digits';
 import { PixelBuffer, bayer, toHex } from '../art/pixel';
 import { stoneWall } from './paint';
 
@@ -1081,17 +1082,48 @@ export function bunting(len: number, a: string, c: string): PixelBuffer {
   );
 }
 
-/** Letrero largo con el nombre pintado en letras doradas (rayas, de lejos). */
-export function nameBoard(): PixelBuffer {
-  return piece(44, 11, (b) => {
-    b.rect(0, 0, 44, 11, W[2]!);
-    b.rect(1, 1, 42, 9, W[1]!);
-    b.hline(1, 1, 42, W[3]!);
-    for (let x = 5; x < 39; x += 4) {
-      b.rect(x, 4, 3, 3, P.gold);
-      b.set(x + 1, 4, P.lemon);
-    }
-    b.set(2, 5, P.gold);
-    b.set(41, 5, P.gold);
+/** El nombre en una línea o, si es largo, en dos lo más parejas posible (se corta en un espacio). */
+export function signLines(name: string): string[] {
+  const words = name.trim().split(/\s+/);
+  const whole = words.join(' ');
+  if (tinyTextWidth(whole) <= 42 || words.length < 2) return [whole];
+  const wide = (l: string[]) => Math.max(...l.map(tinyTextWidth));
+  return words
+    .slice(1)
+    .map((_, i) => [words.slice(0, i + 1).join(' '), words.slice(i + 1).join(' ')])
+    .reduce((a, b) => (wide(b) < wide(a) ? b : a));
+}
+
+/**
+ * Letrero con el nombre de la taberna en letras doradas, colgado con dos cadenas de un brazo de
+ * hierro que sale de la pared (a la derecha).
+ */
+export function nameBoard(name: string): PixelBuffer {
+  const lines = signLines(name);
+  const w = Math.max(44, Math.max(...lines.map(tinyTextWidth)) + 12);
+  // Cada línea, 5 de letra y 3 de aire (ahí va la virgulilla de la eñe).
+  const h = lines.length * 8 + 5;
+  const top = 5;
+  return piece(w, top + h, (b) => {
+    b.hline(0, 1, w, P.slate);
+    b.hline(0, 2, w, P.black);
+    b.rect(w - 2, 0, 2, 4, P.slate);
+    b.set(0, 1, P.fog);
+    for (const x of [6, w - 7]) for (let y = 3; y < top; y++) b.set(x, y, y % 2 ? P.fog : P.slate);
+    b.rect(0, top, w, h, W[2]!);
+    b.rect(1, top + 1, w - 2, h - 2, W[1]!);
+    b.hline(1, top + 1, w - 2, W[3]!);
+    for (const x of [2, w - 3]) b.set(x, top + Math.floor(h / 2), P.gold);
+    lines.forEach((line, n) => {
+      const mask = tinyMask(line);
+      const x0 = Math.floor((w - mask.w) / 2);
+      const y0 = top + 4 + n * 8;
+      for (let j = 0; j < 5; j++)
+        for (let i = 0; i < mask.w; i++)
+          if (mask.on(i, j)) b.set(x0 + i, y0 + j, j < 2 ? P.lemon : P.gold);
+      [...line].forEach((ch, i) => {
+        if (/ñ/i.test(ch)) b.hline(x0 + tinyTextWidth(line.slice(0, i)) + 1, y0 - 2, 3, P.lemon);
+      });
+    });
   });
 }

@@ -1185,6 +1185,7 @@ export class RoomScene {
       b,
       model.crest,
       model.facade,
+      model.name,
       model.look,
       model.garden,
       model.decor,
@@ -4043,7 +4044,14 @@ export class RoomScene {
           });
       // La fachada: lo que se ve desde el camino.
       const facade = model.facade ?? [];
-      if (facade.includes('letrero')) put(Prop.nameBoard(), dx - 26, 3, 74);
+      if (facade.includes('letrero') && model.name) {
+        // Encima del rótulo (el de hierro es más alto), pegado a la pared; el cuervo, en su brazo.
+        const img = Prop.nameBoard(model.name);
+        const up = sign === 'hierro' ? 84 : 75;
+        const x = dx - 3 - img.w / 2 / scaleAt(3);
+        put(img, x, 3, up);
+        perch(img, x, 3, up, 0, 2);
+      }
       if (facade.includes('flores')) {
         put(Prop.flowerPot('flores1'), dx - 36, 5);
         put(Prop.flowerPot('flores2'), dx - 50, 9);
@@ -4051,7 +4059,8 @@ export class RoomScene {
       if (facade.includes('banderines'))
         put(Prop.bunting(120, model.crest.field, P.lemon), dx - 70, 30, 62);
       if (facade.includes('faroles'))
-        for (const lx of [px + 70, px + 150]) {
+        // (Entre el pozo y las macetas, sin tapar ninguno.)
+        for (const lx of [px + 88, px + 140]) {
           put(Prop.lampPost(), lx, 24);
           this.lamps.push({
             pos: at(lx, GROUND - LANTERN_UP / scaleAt(24), 24),
