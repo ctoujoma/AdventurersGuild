@@ -200,11 +200,12 @@ Uno por familia de arma (espada, hacha, maza, lanza, arco, puñal, bastón, vari
 | --- | --- | --- |
 | Piadoso | + | Las curas que recibe le dan un 15 % más; +10 % de golpe contra no muertos. |
 | Calculador | + | +10 % de crítico contra un enemigo aturdido, clavado, envenenado o sangrando. |
-| Nervioso (nombre en la ronda 3) | − | −10 % de reflejo en todo. |
+| Remolón | − | −10 % de reflejo en todo. |
 | Manazas | − | Falla un 8 % más de golpes normales. |
 | Asmático | − | Tras soltar su especial, se queda 1 s sin pegar, recuperando el aire. |
 | Enfermizo | − | El veneno, el sangrado y las quemaduras le duran un 30 % más. |
-| Dormilón (nombre en la ronda 3) | − | Empieza tarde: los primeros 2 s de la pelea no hace nada. |
+| Aletargado | − | Empieza tarde: los primeros 2 s de la pelea no hace nada. |
+| Quejica | − | Por debajo de media vida se queja tanto que los enemigos van más a por él. |
 | Impulsivo | ± | Su especial recarga un 15 % antes; −10 % de reflejo. |
 | Solitario | ± | +15 % de golpe si está solo en su línea; −10 % si tiene a alguien al lado. |
 | Fanfarrón | ± | Los primeros 6 s los enemigos van más a por él; mientras, +3 de defensa. |
@@ -225,14 +226,28 @@ Uno por familia de arma (espada, hacha, maza, lanza, arco, puñal, bastón, vari
 | --- | --- | --- | --- |
 | Superviviente | + | +3 de defensa durante 5 s la primera vez que baja del 30 % de vida. | Gesta: ganar una pelea siendo el último en pie |
 | Hermano de armas | + | Si va con ese compañero, +10 % de reflejo en las reacciones de «grupo» los dos. | Gesta: 10 encargos con el mismo compañero |
-| Defensor de la casa | + | +2 de defensa en los asaltos a la taberna. | Gesta: al menos 10 asaltos ganados (cómo, en la ronda 3) |
+| Defensor de la casa | + | +2 de defensa en los asaltos a la taberna. | Gesta: tumbar a 25 bandidos en asaltos |
 | Domador | + | Las bestias le eligen menos de blanco (×0,7). | Gesta: tumbar a 35 bestias |
-| Marcado por la cripta | ± | +15 % de golpe contra no muertos; las curas que recibe le dan un 10 % menos. | Gesta: vencer a la Reina de la Cripta, en su historia o en expediciones (ronda 3) |
+| Marcado por la cripta | ± | +15 % de golpe contra no muertos; las curas que recibe le dan un 10 % menos. | Secuela: caer al suelo ante la Reina de la Cripta (historia o expediciones) en una pelea que gana el grupo |
 | Quemado | ± | Las quemaduras le hacen la mitad; −5 de vida. | Secuela: herida grave ante un enemigo de fuego |
 | Mordido | ± | +10 % de golpe contra bestias; −5 de vida. | Secuela: herida grave ante una bestia |
 | Pesadillas | − | −10 % de reflejo en todo. | Secuela: ver morir a un compañero |
 
-## Ronda 3 (en revisión)
+## Ronda 3, respuestas (24 dic): catálogo cerrado
 
-`tools/rasgos-3.html`: dos nombres, el malo que falta, qué pasa si falta el hermano de armas, cómo se gana
-Defensor de la casa, Marcado por la cripta y quién gana la gesta de un jefe.
+`tools/rasgos-3.html`. Las tablas de arriba ya llevan estos cambios.
+
+- **Nombres:** Nervioso pasa a **Remolón** y Dormilón a **Aletargado**. El malo que faltaba: **Quejica**.
+  Con él, 36 de nacimiento: 9 buenos, 9 malos y 18 mixtos.
+- **Hermano de armas:** lo ganan los dos a la vez, uno por héroe como mucho; se guarda el compañero y la ficha
+  dice «Hermano de armas de {nombre}». Si muere, se convierte en **Pesadillas, y su descripción dice que es por
+  la muerte de su hermano de armas**; si se marcha, se pierde.
+- **Defensor de la casa:** por méritos, 25 bandidos tumbados en asaltos (cada héroe lleva su cuenta).
+- **Marcado por la cripta:** es una secuela, mixta como estaba: solo para quien cae ante la Reina, si el grupo
+  gana. Como secuela, con cuatro rasgos quita al ganado más antiguo.
+- **Matagigantes:** uno por pelea, para quien da el último golpe a un jefe. **Al acabar la pelea se avisa:**
+  tal héroe, por dar el golpe final, ha ganado ese rasgo.
+
+Fase 1 cerrada. **Al programarlo:** guardar por héroe las cuentas de las gestas (encargos con cada compañero,
+bandidos en asaltos, bestias), que hoy no existen; textos es/en; todo tras Beta; medir con `npm run combate` y
+`npm run ritmo`.

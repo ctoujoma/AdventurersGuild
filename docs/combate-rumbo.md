@@ -652,8 +652,10 @@ Sesión propia (agente de los rasgos en combate). Auditoría, propuestas, cifras
   cobarde tiembla, suda y palidece; con cuatro rasgos, una gesta deja elegir cuál sustituye; **sin Auto (y en
   el multijugador), el reflejo de un rasgo cambia la recarga de su reacción**; catálogo aprobado, con cambios,
   en `rasgos.md`.
-- **Ronda 3, en revisión** (https://claude.ai/artifact/Q84hkJnm5U1TpTXMCD6hCJ, `tools/rasgos-3.html`): dos
-  nombres, un rasgo malo que falta y cómo se ganan cuatro gestas.
+- **Ronda 3, decidida; catálogo cerrado** (https://claude.ai/artifact/Q84hkJnm5U1TpTXMCD6hCJ,
+  `tools/rasgos-3.html`): Remolón, Aletargado y Quejica; el hermano de armas que muere deja Pesadillas (y se
+  dice por qué); Defensor de la casa, con 25 bandidos tumbados; Marcado por la cripta, secuela de quien cae;
+  Matagigantes, para quien da el último golpe a un jefe, con aviso al acabar la pelea. **Siguiente:** fase 2.
 
 Para luego u otros agentes:
 
