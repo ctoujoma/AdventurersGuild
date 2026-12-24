@@ -111,7 +111,7 @@ import {
 } from '../data/custom';
 import type { RoomType } from '../data/rooms';
 import { arrival, bump, checkFeats, emptyStats } from './feats';
-import { defeated } from './bestiary';
+import { beatenBy, defeated } from './bestiary';
 import { checkGoals, tickGoals } from './goals';
 import { stepRumors, takeRumor } from './rumors';
 import {
@@ -1720,7 +1720,7 @@ function settleMission(
     if (r.fight.won) {
       bump(s, 'bosses');
       defeated(s, `jefe:${boss}`);
-    }
+    } else beatenBy(s, `jefe:${boss}`);
   }
   // La pelea de un encargo sin jefe (jugada al empezar): también se puede ver desde el informe.
   if (!boss && m.fight)
