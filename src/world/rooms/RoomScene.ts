@@ -805,6 +805,8 @@ export class RoomScene {
   private targets: Spot[] | null = null;
   private chosen: string | null = null;
   private targetsKey = '';
+  /** Hasta dónde se puede poner en el centro de la vista: el edificio (ver `fitReach`). */
+  private baseReach: { x0: number; x1: number; y0: number; y1: number } | null = null;
   /** Lo que dio cada sala anoche: cifras que suben y se desvanecen encima de la sala. */
   /** Cifras que suben: comida o cerveza del día y, en obras, el precio (`coin`) de lo apuntado. */
   private floats: {
@@ -1004,6 +1006,7 @@ export class RoomScene {
     this.hoverProp = null;
     this.topLive = true;
     this.topDirty = true;
+    this.fitReach();
     // Si no se ven todos, la cámara se aleja lo justo (sin pasarse) y los centra.
     if (soft || !fresh || !list?.length || !this.cssW) return;
     const x0 = Math.min(...list.map((t) => t.rect.x)) - 16;
@@ -1018,6 +1021,27 @@ export class RoomScene {
     const z = Math.max(this.minZoom(this.cssW, this.cssH), Math.min(this.camera.zoom, fit));
     if (z !== this.camera.zoom) this.zoomTo(z);
     this.camera.centerOn((x0 + x1) / 2, (y0 + y1) / 2 + 45 / z);
+  }
+
+  /**
+   * Hasta dónde llega la cámara: cualquier sala del edificio puede quedar en el centro y, en obras,
+   * también el centro de cada sitio de obra (el patio trasero y el solar de al lado quedan fuera del
+   * edificio: en una pantalla estrecha o con zoom no se podía llegar a ellos y no se veían).
+   */
+  private fitReach(): void {
+    const r = this.baseReach;
+    if (!r) return;
+    const mid = (this.targets ?? []).map((t) => ({
+      x: t.rect.x + t.rect.w / 2,
+      y: t.rect.y + t.rect.h / 2,
+    }));
+    this.camera.reach = {
+      x0: Math.min(r.x0, ...mid.map((m) => m.x)),
+      x1: Math.max(r.x1, ...mid.map((m) => m.x)),
+      y0: Math.min(r.y0, ...mid.map((m) => m.y)),
+      y1: Math.max(r.y1, ...mid.map((m) => m.y)),
+    };
+    this.camera.clamp();
   }
 
   /** En el modo obras, la sala elegida se puede coger con el dedo para moverla (o ninguna). */
@@ -1161,7 +1185,8 @@ export class RoomScene {
       this.camera.shiftBy(now.rect.x - seen.rect.x, now.rect.y - seen.rect.y);
     this.camera.world = { x0: L.x0, x1: L.x1, y0: L.y0, y1: L.y1 };
     // Cualquier sala puede quedar en el centro (y verse de frente), aunque esté en una esquina.
-    this.camera.reach = { x0: L.left, x1: L.right, y0: floorTop(L.top), y1: floorY(L.deepest) };
+    this.baseReach = { x0: L.left, x1: L.right, y0: floorTop(L.top), y1: floorY(L.deepest) };
+    this.fitReach();
     // La torre se toca donde se ve, encima del tejado.
     this.spots = L.rooms.map(({ room, rect }) => ({
       id: `sala:${room.id}`,
