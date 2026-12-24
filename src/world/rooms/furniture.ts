@@ -196,6 +196,7 @@ export function furnish(room: Room, w: number, look: SalonLook = NO_LOOK): Thing
       y: 0,
       hang: true,
       light: ceilingGlow(w, art ? lvl : 1, 4),
+      swing: { kind: 'lampara' },
     });
   if (art?.things) return [...t, ...art.things(room, w, look)];
   switch (room.type) {
@@ -261,6 +262,7 @@ export function furnish(room: Room, w: number, look: SalonLook = NO_LOOK): Thing
           y: gal ? ceiling - (PITCH - 8) : 0,
           hang: true,
           dim: gal ? 0.7 : undefined,
+          swing: { kind: 'cuelga' },
         });
       const linen = cloth(room, VINO);
       // Los cojines, del color de la pared del nivel (o del que haya elegido el pintor).
@@ -305,6 +307,7 @@ export function furnish(room: Room, w: number, look: SalonLook = NO_LOOK): Thing
             z: MID,
             y: 0,
             hang: true,
+            swing: { kind: 'lampara', group: 'grande' },
           });
         t.push({
           img: Prop.chandelier(),
@@ -313,6 +316,7 @@ export function furnish(room: Room, w: number, look: SalonLook = NO_LOOK): Thing
           y: drop,
           hang: true,
           light: { dy: 4, r: 120, color: WARM, power: 0.9, flicker: 0.06 },
+          swing: { kind: 'lampara', group: 'grande' },
         });
       }
       break;

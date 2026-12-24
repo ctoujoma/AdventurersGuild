@@ -1052,8 +1052,7 @@ export function flowerPot(seed: string): PixelBuffer {
 
 /**
  * Farol de camino: un poste fino de hierro con un brazo hacia la derecha, su voluta y, colgando
- * de él, un farol como el de la entrada (el centro del cristal, a 4 a la derecha del centro del
- * dibujo y a 35 del suelo).
+ * de él (`roadLantern`), un farol como el de la entrada.
  */
 export function lampPost(): PixelBuffer {
   return piece(17, 50, (b) => {
@@ -1070,9 +1069,18 @@ export function lampPost(): PixelBuffer {
     b.hline(5, 4, 9, P.steel);
     b.set(14, 3, P.steel);
     b.line(5, 10, 9, 5, P.slate);
+  });
+}
+
+/**
+ * El farol que cuelga del brazo de `lampPost`, en su mismo lienzo (se balancea aparte, desde
+ * `ROAD_LANTERN_HOOK`): el centro del cristal, a 4 a la derecha del centro y a 35 del suelo.
+ */
+export const ROAD_LANTERN_HOOK = 5;
+export function roadLantern(): PixelBuffer {
+  return piece(17, 50, (b) => {
     b.set(12, 5, P.fog);
     b.set(12, 6, P.slate);
-    // El farol.
     b.rect(11, 7, 3, 1, P.slate);
     b.rect(10, 8, 5, 2, P.slate);
     b.rect(9, 10, 7, 9, P.navy);

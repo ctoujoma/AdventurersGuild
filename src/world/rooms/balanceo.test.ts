@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest';
+import type { Room } from '../../core/model';
+import { knock, stepSwing, swingReach, type Swing } from './balanceo';
+import { furnish } from './furniture';
+
+const make = (o: Partial<Swing> = {}): Swing => ({
+  kind: 'lampara',
+  len: 14,
+  side: -1,
+  tilt: 0,
+  spin: 0,
+  ...o,
+});
+/** Lo que más se inclina y lo que tarda en pararse, a `fps`. */
+const run = (s: Swing, fps = 60) => {
+  let max = 0;
+  let t = 0;
+  while ((s.tilt || s.spin) && t < 20) {
+    stepSwing(s, 1 / fps);
+    max = Math.max(max, Math.abs(s.tilt));
+    t += 1 / fps;
+  }
+  return { max, t };
+};
+
+describe('lo que se mueve al tocarlo', () => {
+  it('se va hacia donde se le da, vuelve y se para', () => {
+    const s = make();
+    knock(s, 1);
+    stepSwing(s, 0.05);
+    expect(s.tilt).toBeGreaterThan(0);
+    const { max, t } = run(s);
+    expect(max).toBeGreaterThan(swingReach(s) * 0.6);
+    expect(t).toBeGreaterThan(1);
+    expect(t).toBeLessThan(6);
+  });
+
+  it('por mucho que se toque y a pocos fotogramas, no se desboca', () => {
+    for (const len of [8, 14, 80]) {
+      const s = make({ len });
+      for (let i = 0; i < 40; i++) {
+        knock(s, i % 2 ? 1 : -1);
+        stepSwing(s, 1 / 8);
+        expect(Math.abs(s.tilt)).toBeLessThan(swingReach(s) * 1.8);
+      }
+    }
+  });
+
+  it('lo golpeado se para antes que lo colgado', () => {
+    const a = make();
+    const b = make({ kind: 'golpe', len: 30, side: 1 });
+    knock(a, 1);
+    knock(b, 1);
+    expect(run(b).t).toBeLessThan(run(a).t);
+  });
+
+  it('en el salón se mueven la lámpara y lo que cuelga; la adicional, con su cadena', () => {
+    const room = (h: number) =>
+      ({ id: 's', type: 'salon', col: 0, floor: 0, w: 2, h, level: 2, spent: 0 }) as Room;
+    const look = {
+      crest: { field: '#a22633', dark: '#3e2731', symbol: 'jarra' },
+      decor: ['lampara'],
+      gear: [],
+      trophies: [],
+      vault: 0,
+    } as unknown as Parameters<typeof furnish>[2];
+    const kinds = furnish(room(1), 236, look).flatMap((t) => (t.swing ? [t.swing.kind] : []));
+    expect(kinds).toContain('cuelga');
+    expect(kinds.filter((k) => k === 'lampara')).toHaveLength(2);
+    const groups = furnish(room(2), 236, look).filter((t) => t.swing?.group);
+    expect(groups).toHaveLength(2);
+  });
+});

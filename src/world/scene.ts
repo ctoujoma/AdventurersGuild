@@ -236,6 +236,8 @@ export interface GearView {
 }
 
 export type SoundName =
+  /** La campana del recibidor. */
+  | 'bell'
   | 'click'
   | 'purr'
   | 'bark'
