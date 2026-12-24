@@ -13788,6 +13788,35 @@ div.item-count {
     0 0 0 2px var(--c),
     0 0 14px var(--c);
 }
+/* «¡Para!» en la reacción que puede parar el aviso (R4: que se vea, también con Auto); dentro,
+   que la tarjeta recorta lo que sobresale. */
+.tc-act-para {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  right: 3px;
+  padding: 3px 6px;
+  font: 11px/1 var(--silk);
+  font-style: normal;
+  white-space: nowrap;
+  color: var(--white);
+  background: var(--ink);
+  box-shadow: 0 0 0 1px var(--white);
+  transform: translateY(-50%);
+  pointer-events: none;
+  animation: tc-para 0.5s steps(1) infinite alternate;
+}
+@keyframes tc-para {
+  to {
+    color: var(--ink);
+    background: var(--white);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tc-act-para {
+    animation: none;
+  }
+}
 /* La reacción con un aviso de su color (4c): late mientras dura la ventana. */
 .tc-act.is-resp.is-now {
   animation: tc-late 0.6s steps(3) infinite alternate;

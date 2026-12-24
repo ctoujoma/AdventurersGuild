@@ -652,6 +652,17 @@ Para luego u otros agentes:
   el maestro, al 12. Moverlo toca la economía (`npm run auditoria`) y las partidas guardadas
   (`core/ladder.ts`). Fuera de R3; decidir si las expediciones siguen al 8.
 
+**Decidido (24 dic) al probar un jefe** (no se veía cuándo parar):
+- **A, hecho en esta tanda:** al empezar cada aviso que algún héroe puede parar, ~1 s de cámara
+  lenta, con el botón latiendo y «¡Para!» en su tarjeta, también con «Auto» (si no lo tocas, Auto
+  para solo).
+- **Para el multijugador (por valorar):** ahí no se puede ralentizar a uno solo; en su lugar, más
+  aviso en el héroe y el botón más visible cuando se puede actuar (la opción «solo más llamativo»).
+- **La tira de la expedición:** se queda con su bucle (es ambiente), pero tiene que ir al compás de
+  la pelea de verdad: si la ves entera en el visor y lo cierras, la tira ya la enseña acabada
+  (celebrando o como toque), no peleando un rato más.
+- **El asalto:** probar con el ritmo nuevo (R2 y R3b); **pendiente de confirmar** tras jugarlo.
+
 Cabos sueltos de R1–R2:
 
 - **Estilos sin uso** de lo quitado en R1 (`styles.css`): hecho (24 dic; formación a mano, «Qué para
