@@ -46,8 +46,6 @@ import {
   EXP_BOSS_MULT,
   EXP_DOWN_DEATH,
   EXP_FALL_DEATH,
-  EXP_GUARDIAN2_MULT,
-  EXP_GUARDIAN_MULT,
   FIGHT_DEATH,
   PELEA_MEDIDA,
   RAID_DEATH,
@@ -60,7 +58,8 @@ import { sabeV2 } from './jugador';
 import { isBeta, setBeta } from '../src/core/motor/beta';
 import { GEAR } from '../src/data/items';
 import { TEMPLATES } from '../src/data/quests';
-import { allRivals, expFoes, hasGuardian2 } from '../src/data/rivales';
+import { allRivals, expFoes } from '../src/data/rivales';
+import { guardianMult } from '../src/core/expedition';
 import { BOSSES, type BossKind } from '../src/data/bosses';
 import { FOES, type FoeDef } from '../src/data/enemigos';
 import type {
@@ -74,7 +73,11 @@ import type {
   QuestType,
 } from '../src/core/model';
 
-declare const process: { argv: string[]; exit(code: number): never };
+declare const process: {
+  argv: string[];
+  env: Record<string, string | undefined>;
+  exit(code: number): never;
+};
 
 // ---------- Opciones ----------
 
@@ -337,13 +340,15 @@ function tablon(
 /** Lo difícil que es el encargo frente a «a su medida» (el eje del tablón). */
 const TIERS = [0.6, 0.75, 0.9, 1, 1.15, 1.3, 1.5];
 
-type Pelea = 'camino' | 'grande' | 'guardian' | 'guardian2';
+type Pelea = 'camino' | 'grande' | 'guardian' | 'guardian2' | 'guardian3';
 const PELEA: Record<Pelea, string> = {
   camino: 'camino',
   grande: 'grande',
   guardian: 'guardián',
   guardian2: 'guardián 2',
+  guardian3: 'guardián 3',
 };
+const GUARD: Partial<Record<Pelea, number>> = { guardian: 0, guardian2: 1, guardian3: 2 };
 const RUMBOS: readonly Heading[] = ['bosque', 'sierra', 'marismas', 'ruinas'];
 
 /**
@@ -365,7 +370,6 @@ function expedicion(
   let n = 0;
   for (let k = 0; k < N; k++) {
     const heading = rumbo ?? RUMBOS[k % RUMBOS.length]!;
-    if (pelea === 'guardian2' && !hasGuardian2(heading)) continue;
     const rng = new Rng(`exp-${heading}-${pelea}-${k}`);
     const s = { ...BASE, heroes: grupo(t, k, lvl, kit) } as GameState;
     const e = {
@@ -375,20 +379,10 @@ function expedicion(
       seed: `exp-${k}`,
       hours: k,
     } as Expedition;
-    const guardian = pelea === 'guardian' || pelea === 'guardian2';
-    const foe = guardian
-      ? pelea === 'guardian2'
-        ? 1
-        : 0
-      : rng.pick(expFoes(heading, pelea === 'grande'));
-    const mult =
-      pelea === 'grande'
-        ? EXP_BOSS_MULT
-        : pelea === 'guardian'
-          ? EXP_GUARDIAN_MULT
-          : pelea === 'guardian2'
-            ? EXP_GUARDIAN2_MULT
-            : 1;
+    const g = GUARD[pelea];
+    const guardian = g !== undefined;
+    const foe = guardian ? g : rng.pick(expFoes(heading, pelea === 'grande'));
+    const mult = pelea === 'grande' ? EXP_BOSS_MULT : guardian ? guardianMult(g) : 1;
     if (replayCombat(battleSetup(s, e, dist, foe, mult, guardian, rng.next())).won) w++;
     n++;
   }
@@ -861,14 +855,36 @@ function defs(): Def[] {
       n: N,
       xs: DIST,
       filas: RUMBOS.flatMap((r) =>
-        (['camino', 'grande', 'guardian', 'guardian2'] as Pelea[])
-          .filter((p) => p !== 'guardian2' || hasGuardian2(r))
-          .flatMap((p) =>
-            REF.map((t) => ({
-              clave: `${r} · ${PELEA[p]} · ${nombre(t)}`,
-              y: (x: number) => expedicion(t, r, p, x, N, 5, false),
-            })),
-          ),
+        (['camino', 'grande', 'guardian', 'guardian2', 'guardian3'] as Pelea[]).flatMap((p) =>
+          REF.map((t) => ({
+            clave: `${r} · ${PELEA[p]} · ${nombre(t)}`,
+            y: (x: number) => expedicion(t, r, p, x, N, 5, false),
+          })),
+        ),
+      ),
+    });
+  }
+  // Los tres guardianes, en su ventana, con héroes altos y equipados (media de los tríos de
+  // referencia): `NV` (por defecto 10 y 15).
+  {
+    const N = nOf(40);
+    const nvs = (process.env.NV ?? '10,15').split(',').map(Number);
+    out.push({
+      id: 'expedicion-guardianes',
+      modo: 'expedicion',
+      titulo: 'Expedición · los tres guardianes, tríos de referencia con equipo, IA (media)',
+      eje: 'lejanía (días)',
+      unidad: '%',
+      n: N,
+      xs: [4, 5, 6, 9, 10, 12, 15, 16, 17, 20],
+      filas: RUMBOS.flatMap((r) =>
+        (['guardian', 'guardian2', 'guardian3'] as Pelea[]).flatMap((p) =>
+          nvs.map((lvl) => ({
+            clave: `${r} · ${PELEA[p]} · nv${lvl}`,
+            y: (x: number) =>
+              REF.reduce((a, t) => a + expedicion(t, r, p, x, N, lvl, true), 0) / REF.length,
+          })),
+        ),
       ),
     });
   }

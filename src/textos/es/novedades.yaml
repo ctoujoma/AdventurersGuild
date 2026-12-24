@@ -142,6 +142,23 @@ toques:
   golpe:
     titulo: "Y dale a los muñecos"
     texto: "Los muñecos de entrenamiento, el saco y el maniquí se llevan el golpe y tiemblan un momento."
+guardianes:
+  nombre: "Los guardianes de las expediciones"
+  tres:
+    titulo: "Tres guardianes por rumbo"
+    texto: "Cada rumbo tiene ahora tres guardianes, que salen uno tras otro: el primero entre los días 4 y 6, el segundo entre el 9 y el 10, y el tercero entre el 15 y el 17. En el bosque, el Viejo Jabalí sale ahora antes que el Viejo Colmillo."
+  conocidos:
+    titulo: "Viejos conocidos"
+    texto: "Entre ellos hay jefas de las historias y enemigos del camino que han crecido: el Guardián de las Nieves, el Ahogado Colosal, el Viejo Gólem…"
+  tercero:
+    titulo: "El tercero, para los mejores"
+    texto: "El tercero es un reto para héroes de nivel 15 con buen equipo."
+  vuelven:
+    titulo: "Vuelven más grandes"
+    texto: "Si siguen más allá del tercero, cada 4 días vuelve uno de ellos, más grande y con más de los suyos."
+  salvaje:
+    titulo: "Más camino antes de lo salvaje"
+    texto: "El paisaje se vuelve salvaje más despacio: no llega a lo más hondo hasta el día 16."
 trastos:
   nombre: "Más cosas que tocar"
   diana:

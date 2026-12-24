@@ -12,6 +12,14 @@ import type { MarchNow } from '../world/visor/marcha';
 import { stripFoes } from '../world/tripStrip';
 
 /**
+ * Lo salvaje del paisaje (0–1) a esa lejanía: lo más salvaje, hacia el día 16 (usuario, 24 de
+ * diciembre; antes, el 8), para las expediciones largas. Más allá, el arte de «un paso más»
+ * (`docs/plan-arte.md`).
+ */
+export const WILD_DIAS = 16;
+export const wildAt = (dist: number) => Math.min(1, Math.max(0, dist) / WILD_DIAS);
+
+/**
  * Días de ida que dan `rations` raciones a `n` héroes, con la regla del núcleo: siguen otro día
  * si les queda para él y para la vuelta (que tarda la mitad).
  */
@@ -84,6 +92,8 @@ export function marchNow(s: GameState, e: Expedition): MarchNow {
   const last = e.log.at(-1);
   const recent = last && e.hours - last.h <= 1 ? last : undefined;
   const fightLine = [...e.log].reverse().find((l) => l.k === 'pelea');
+  // La pelea de esta hora, ya vista en el visor: acabada (ganada, celebrándolo; perdida, su final).
+  const vista = !!fightLine?.vista && e.hours === fightLine.h;
   const hod = hourOfDay(e);
   const clock = s.clock ?? 0;
   const foes = HEADING_FOES[e.heading] ?? ['bestia'];
@@ -101,7 +111,7 @@ export function marchNow(s: GameState, e: Expedition): MarchNow {
     crew,
     mode:
       // La pelea de esta hora (aunque detrás venga el botín en el diario).
-      fightLine && e.hours === fightLine.h
+      fightLine && e.hours === fightLine.h && !(vista && fightLine.won)
         ? 'fight'
         : // Acampan con la noche de la taberna (de `EXP_CAMP` al alba): de día, andan.
           hod >= EXP_CAMP
@@ -122,11 +132,13 @@ export function marchNow(s: GameState, e: Expedition): MarchNow {
       heading: e.heading,
       idx: fightLine?.foe ?? 0,
       guardian: !!fightLine?.fight?.exp?.guardian,
+      vuelta: fightLine?.fight?.exp?.vuelta ?? 0,
     },
     sim: fightLine?.fight?.sim?.setup,
+    ...(vista ? (fightLine.won ? { cheer: true } : { fightU: 1 }) : {}),
     // La pelea al entrar en una cueva, dentro (con Beta, T3.4).
     ...(fightLine && e.hours === fightLine.h && grutaDe(fightLine.fight) ? { lugar: 'gruta' } : {}),
-    wild: Math.min(1, distAt(e) / 8),
+    wild: wildAt(distAt(e)),
     last: recent?.k,
     hour: visorHour(s),
     weather: expWeather(e),
@@ -190,12 +202,12 @@ export function replayNow(s: GameState, f: BossFight): MarchNow | null {
     home: x.home,
     foe: foes[x.foe] ?? 'bestia',
     heading: x.heading,
-    rival: { heading: x.heading, idx: x.foe, guardian: !!x.guardian },
+    rival: { heading: x.heading, idx: x.foe, guardian: !!x.guardian, vuelta: x.vuelta ?? 0 },
     sim: f.sim?.setup,
     ...(grutaDe(f) ? { lugar: 'gruta' } : {}),
     pace: 1,
     won: f.won,
-    wild: Math.min(1, x.dist / 8),
+    wild: wildAt(x.dist),
     hour: hourAt(x.at),
     weather: x.weather,
     day: Math.floor(x.at / DAY_SECONDS) + 1,

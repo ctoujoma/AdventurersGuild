@@ -164,6 +164,12 @@ guardianes:
   marismas: "la Reina del Juncal"
   marismas_2: "el Rey Ahogado"
   ruinas: "la Dragona de Ceniza"
+  jabali_ceniza: "el jabalí de ceniza"
+  guardian_nieves: "el Guardián de las Nieves"
+  corona_blanca: "la dragona de la Corona Blanca"
+  ahogado_colosal: "el Ahogado Colosal"
+  reina_cripta: "la Reina de la Cripta"
+  viejo_golem: "el Viejo Gólem"
 
 # La pelea, para verla luego: el nombre de arriba y dónde fue.
 pelea:
@@ -437,6 +443,22 @@ sucesos:
     titulo: "el guardián del rumbo"
     texto: "{rumbo, select, bosque {Tiembla el suelo: el Viejo Colmillo, el lobo enorme que guarda lo más hondo del bosque, les cierra el paso.} sierra {Cruje la nieve: la Sierpe Blanca, que duerme en los ventisqueros, se desenrosca ante ellos.} marismas {Se abren los juncos: la Reina del Juncal sale del agua negra y les cierra el paso.} other {Se levanta una nube de ceniza: la Dragona de Ceniza despierta entre las columnas rotas.}}"
     texto_2: "{rumbo, select, bosque {Crujen las ramas y el suelo retumba: el Viejo Jabalí, más grande que un carro y con los colmillos llenos de cicatrices, sale de la espesura.} marismas {El agua negra hierve y suena una campana bajo los juncos: el Rey Ahogado se alza con su ancla y su corona, y dos ahogados salen del barro a su lado.} other {Algo aún más grande les cierra el paso.}}"
+    # La llegada de cada guardián, por su clave (`data/rivales.ts`); `vuelve`, el que vuelve más
+    # grande, pasado el 3.º. (`texto` y `texto_2`, de los diarios de antes.)
+    llega:
+      bosque_2: "Crujen las ramas y el suelo retumba: el Viejo Jabalí, más grande que un carro y con los colmillos llenos de cicatrices, sale de la espesura."
+      bosque: "Tiembla el suelo: el Viejo Colmillo, el lobo enorme que guarda lo más hondo del bosque, les cierra el paso."
+      jabali_ceniza: "Huele a quemado entre los árboles: el jabalí de ceniza sale del humo, con brasas en el lomo."
+      sierra: "Cruje la nieve: la Sierpe Blanca, que duerme en los ventisqueros, se desenrosca ante ellos."
+      guardian_nieves: "Una sombra tapa el sol: el Guardián de las Nieves, un gigante más alto que un pino, baja de las cumbres."
+      corona_blanca: "Un rugido parte la ventisca: la dragona de la Corona Blanca se posa ante ellos."
+      ahogado_colosal: "El barro se hincha y se levanta: el Ahogado Colosal sale de la ciénaga, cubierto de sanguijuelas."
+      marismas_2: "El agua negra hierve y suena una campana bajo los juncos: el Rey Ahogado se alza con su ancla y su corona, y dos ahogados salen del barro a su lado."
+      marismas: "Se abren los juncos: la Reina del Juncal sale del agua negra y les cierra el paso."
+      ruinas: "Se levanta una nube de ceniza: la Dragona de Ceniza despierta entre las columnas rotas."
+      reina_cripta: "Se abre una losa con un chirrido: la Reina de la Cripta sale de su tumba, con sus esqueletos."
+      viejo_golem: "Las piedras de un muro se juntan y se ponen en pie: el Viejo Gólem, más grande que una torre, les cierra el paso."
+    vuelve: "¡{que, mayus} vuelve, más grande que antes y con más de los suyos!"
     pelear:
       nombre: "Pelear en directo"
       bien: "{heroe} grita y cargan contra el guardián."

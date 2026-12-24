@@ -598,6 +598,14 @@ shader, apagada. Siguiente: [`plan-luz.md`](plan-luz.md) (fase 1: la fachada con
 
 ## Siguiente (en este orden, salvo que el usuario diga otra cosa)
 
+- **Encargo nuevo (usuario, 24 dic): un paso más allá del paisaje salvaje.** El fondo de la tira y del
+  visor ya llega a lo más salvaje hacia el día 16 (`wildAt`, `ui/expedition.ts`; antes, el 8). Para
+  las expediciones «pro» de veteranos (nivel 15, 15–20 días), cada rumbo necesita una etapa más,
+  desde el día 12–14: algo que se note que es muy lejos (más oscuro, más raro, más grande). Antes de
+  dibujarla, maqueta al usuario (no decidir nada creativo sin su visto bueno). Además, los
+  guardianes «crecidos» (`art/crecido.ts`) son el dibujo de siempre agrandado píxel a píxel a ×1,2–1,4
+  (y más en sus vueltas): si el usuario lo pide, redibujarlos a su tamaño.
+
 0. **Expediciones** ([`encargos/arte-expediciones.md`](encargos/arte-expediciones.md)): el usuario
    pide (23 nov) que el visor y el mapa de rumbos se vean bien de verdad, sin reaprovechar la tira de
    los encargos, y valora un visor propio a más tamaño. Opciones con maquetas en

@@ -358,6 +358,8 @@ intencion:
   critico: "crítico"
   # El botón que para algo ya, listo: «¡ahora!».
   ahora: "¡ahora!"
+  # Encima del botón de la reacción cuando puede parar el aviso (R4: más visible).
+  para: "¡Para!"
 # Tocar a un héroe (CB6): cámara lenta y una línea con qué hacer.
 elegido:
   lenta: "Cámara lenta ×0,3 · toca fuera para seguir"

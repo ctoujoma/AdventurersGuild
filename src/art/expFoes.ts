@@ -6,7 +6,9 @@
  * hacen aquí. El orden de cada rumbo es el de `expediciones.enemigos.<rumbo>` en los textos.
  */
 import type { Heading } from '../core/model';
-import type { MinionKind } from '../data/rivales';
+import { guardianOf, type MinionKind } from '../data/rivales';
+import { GUARDIAN_VUELTA_CRECE } from '../core/balance';
+import { crecido } from './crecido';
 import { trim, upsideDown, type FoeArt, type FoePose, type FoeSeq } from './foes';
 import type { Aliento } from './aliento';
 import { BOCA, CALCOS } from './expCalcos';
@@ -1134,33 +1136,34 @@ export function expFoeArt(heading: Heading, idx: number): ExpFoe {
   return f;
 }
 
+/** El dibujo de cada guardián, por su clave (`data/rivales.ts`), antes de crecer. */
+const GUARDIAN_ART: Record<string, () => FoeArt> = {
+  bosque: () => expFoeArt('bosque', 3).art,
+  bosque_2: viejoJabaliArt,
+  jabali_ceniza: cenizaArt,
+  sierra: () => dragonArt(),
+  guardian_nieves: () => expFoeArt('sierra', 3).art,
+  corona_blanca: dragonaArt,
+  ahogado_colosal: () => expFoeArt('marismas', 4).art,
+  marismas: juncalArt,
+  marismas_2: reyArt,
+  ruinas: dragonaCenizaArt,
+  reina_cripta: reinaArt,
+  viejo_golem: () => expFoeArt('ruinas', 3).art,
+};
+
+const guardianBase = new Map<string, FoeArt>();
+
 /**
- * El guardián del rumbo en las expediciones (el que espera a la vista): el de la sierra, la Sierpe
- * Blanca; el de las marismas, la Reina del Juncal; el de las ruinas, la Dragona de Ceniza; el del
- * bosque, el huargo (el Viejo Colmillo).
+ * El dibujo del guardián de un rumbo en su puesto (0, 1 o 2), ya crecido si lo es; `vuelta`: las
+ * veces que ha vuelto en la misma expedición (cada vez, `GUARDIAN_VUELTA_CRECE` más grande).
  */
-export function expGuardianArt(heading: Heading, n = 0): FoeArt {
-  // El segundo guardián del bosque: el Viejo Jabalí (`viejoJabaliArt`).
-  if (n && heading === 'bosque') return viejoJabaliArt();
-  // El segundo de las marismas: el Rey Ahogado (con sus ahogados; ver `data/rivales.ts`).
-  if (n && heading === 'marismas') return reyArt();
-  const key = `guardian:${heading}`;
-  let f = cache.get(key);
-  if (!f) {
-    f =
-      heading === 'ruinas'
-        ? { art: dragonaCenizaArt(), count: 1 }
-        : heading === 'marismas'
-          ? { art: juncalArt(), count: 1 }
-          : heading === 'sierra'
-            ? {
-                art: dragonArt(),
-                count: 1,
-              }
-            : expFoeArt('bosque', 3);
-    cache.set(key, f);
-  }
-  return f.art;
+export function expGuardianArt(heading: Heading, n = 0, vuelta = 0): FoeArt {
+  const g = guardianOf(heading, n);
+  let base = guardianBase.get(g.key);
+  if (!base) guardianBase.set(g.key, (base = (GUARDIAN_ART[g.key] ?? GUARDIAN_ART.bosque)!()));
+  const k = (g.crece ?? 1) * (1 + GUARDIAN_VUELTA_CRECE * vuelta);
+  return crecido(base, Math.round(k * 100) / 100);
 }
 
 /** El guardián de cada rumbo (su dibujo, en `art/bosses.ts`). */

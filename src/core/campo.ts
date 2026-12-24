@@ -4,6 +4,7 @@
  * guardado y al nivel que se elija. No toca la partida: el grupo es una copia y la pelea no da ni
  * quita nada.
  */
+import { guardianOf } from '../data/rivales';
 import { LIBRE } from './arboles';
 import type { BossKind } from '../data/bosses';
 import { msg } from '../textos';
@@ -218,7 +219,7 @@ export function peleaPrueba(
   const dist = p.dist ?? PRUEBA_LEJOS;
   const setup = battleSetup(m, e, dist, p.foe, 1, !!p.guardian, p.roll ?? 0.5, p.many);
   const enemigos = p.guardian
-    ? msg(p.foe ? `expediciones.guardianes.${p.heading}_2` : `expediciones.guardianes.${p.heading}`)
+    ? msg(`expediciones.guardianes.${guardianOf(p.heading, p.foe).key}`)
     : msg(`expediciones.enemigos.${p.heading}.${p.foe}`);
   return {
     boss: setup.boss,

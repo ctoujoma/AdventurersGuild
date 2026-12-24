@@ -20,10 +20,13 @@ import {
   HOUR,
   expWeather,
   stepExpeditions,
+  battleSetup,
+  guardianMult,
+  nextGuardian,
 } from './expedition';
 import { emptyStats } from './feats';
 import { endDay, newGame, reduce, tick } from './game';
-import type { BossFight, GameState } from './model';
+import type { BossFight, Expedition, GameState } from './model';
 import { GEAR } from '../data/items';
 import { tx } from '../textos';
 import { marchNow, replayNow } from '../ui/expedition';
@@ -254,7 +257,7 @@ describe('expediciones: sucesos con decisión y peleas', () => {
     setBeta(false);
   });
 
-  it('el segundo guardián del bosque es el Viejo Jabalí, con su pelea', () => {
+  it('el segundo guardián del bosque es el Viejo Colmillo, con su pelea', () => {
     let s = waiting('guardian');
     const e = s.expeditions![0]!;
     e.pending!.foe = 1;
@@ -263,7 +266,21 @@ describe('expediciones: sucesos con decisión y peleas', () => {
     const f = lines.find((l) => l.fight)?.fight;
     expect(f?.exp?.guardian).toBe(true);
     expect(f?.exp?.foe).toBe(1);
-    expect(tx(f!.foe)).toMatch(/Viejo Jabalí/);
+    expect(tx(f!.foe)).toMatch(/Viejo Colmillo/);
+  });
+
+  it('el guardián que vuelve pelea más fuerte, con más esbirros, y queda apuntado', () => {
+    let s = waiting('guardian');
+    const e = s.expeditions![0]!;
+    e.pending = { ...e.pending!, foe: 1, vuelta: 2 };
+    expect(guardianMult(1, 2)).toBeGreaterThan(guardianMult(1));
+    const normal = battleSetup(s, e, 12, 1, guardianMult(1), true).units;
+    const vuelve = battleSetup(s, e, 12, 1, guardianMult(1, 2), true, 0.5, undefined, 2).units;
+    const enemigos = (u: typeof normal) => u.filter((x) => x.side === 'e').length;
+    expect(enemigos(vuelve)).toBe(enemigos(normal) + 2);
+    s = reduce(s, { type: 'expChoose', id: e.id, option: 'pelear' });
+    const lines = s.expeditions?.[0]?.log ?? s.reports[0]?.exp?.log ?? [];
+    expect(lines.find((l) => l.fight)?.fight?.exp?.vuelta).toBe(2);
   });
 });
 
@@ -704,6 +721,19 @@ describe('expediciones: qué se juega (T4.3, con Beta)', () => {
     setBeta(false);
   });
 
+  it('una pelea vista entera en el visor queda marcada (la tira la pinta acabada)', () => {
+    setBeta(true);
+    let s = fighting('pelea');
+    s = play(s, 1);
+    const seed = fightIn(s)!.sim!.setup.seed;
+    s = reduce(s, { type: 'peleaVista', seed });
+    const l = s.expeditions![0]!.log.find((x) => x.fight?.sim?.setup.seed === seed);
+    expect(l?.vista).toBe(true);
+    // Otra vez, nada cambia.
+    expect(reduce(s, { type: 'peleaVista', seed })).toBe(s);
+    setBeta(false);
+  });
+
   it('las peleas avisan con las opciones de jugar o auto-resolver', () => {
     setBeta(true);
     const s = fighting('emboscada');
@@ -736,5 +766,29 @@ describe('expediciones: qué se juega (T4.3, con Beta)', () => {
     }
     setAvisarPeleas(false);
     setBeta(false);
+  });
+});
+
+describe('expediciones: los tres guardianes y sus vueltas', () => {
+  const exp = (o: Partial<Expedition> = {}) => ({ heading: 'bosque', ...o }) as Expedition;
+
+  it('cada uno sale en su ventana, uno tras otro, y seguro al acabarla', () => {
+    expect(nextGuardian(exp(), 3.9)).toBeNull();
+    expect(nextGuardian(exp(), 4)).toMatchObject({ n: 0, vuelta: 0 });
+    expect(nextGuardian(exp(), 4)!.p).toBeLessThan(0.5);
+    expect(nextGuardian(exp(), 6)!.p).toBe(1);
+    expect(nextGuardian(exp({ guardians: 1 }), 8)).toBeNull();
+    expect(nextGuardian(exp({ guardians: 1 }), 9)).toMatchObject({ n: 1 });
+    expect(nextGuardian(exp({ guardians: 2 }), 14)).toBeNull();
+    expect(nextGuardian(exp({ guardians: 2 }), 17)).toMatchObject({ n: 2, p: 1 });
+    // Las partidas de antes: con el 1.º y el 2.º ya vistos, toca el 3.º.
+    expect(nextGuardian(exp({ guardian: true, guardian2: true }), 15)).toMatchObject({ n: 2 });
+  });
+
+  it('pasado el 3.º, cada 4 días vuelve uno, por orden y cada vez una vuelta más', () => {
+    expect(nextGuardian(exp({ guardians: 3, guardAt: 16 }), 19)).toBeNull();
+    expect(nextGuardian(exp({ guardians: 3, guardAt: 16 }), 20)).toEqual({ n: 0, vuelta: 1, p: 1 });
+    expect(nextGuardian(exp({ guardians: 4, guardAt: 20 }), 24)).toMatchObject({ n: 1, vuelta: 2 });
+    expect(nextGuardian(exp({ guardians: 6, guardAt: 28 }), 32)).toMatchObject({ n: 0, vuelta: 4 });
   });
 });

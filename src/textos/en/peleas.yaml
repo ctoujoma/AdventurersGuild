@@ -342,6 +342,8 @@ intencion:
   recarga: "{s} s"
   critico: "critical"
   ahora: "now!"
+  # Above the reaction button when it can stop the warning (R4: more visible).
+  para: "Parry!"
 elegido:
   lenta: "Slow motion ×0.3 · tap outside to resume"
 leyenda:

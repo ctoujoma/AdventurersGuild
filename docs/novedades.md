@@ -71,5 +71,9 @@ tutorial). Al cerrarlo (×, fuera o «¡Entendido!») queda en `GameState.seenNe
 - `toques` (24 dic): el letrero de pie con el nombre y los faroles en fila, lo que cuelga se balancea y
   lo que se golpea tiembla al tocarlo. Imágenes propias `src/assets/novedades/toques-*.jpg` (sin
   `when`).
+- `guardianes` (24 dic, solo a quien ya ha ido de expedición: `when: expeditionsKnown`): tres
+  guardianes por rumbo y sus días, viejos conocidos (jefas y crecidos), el tercero para nivel 15,
+  las vueltas más grandes y el paisaje salvaje hasta el día 16. Imágenes propias
+  `src/assets/novedades/guardianes-*.jpg`, de `tools/shots/guardianes-novedades.ts`.
 - `trastos` (24 dic): lo que hace algo al tocarlo: la diana, las velas de las mesas, los calderos y
   barriles y las bolas del mundo. Imágenes propias `src/assets/novedades/trastos-*.jpg` (sin `when`).

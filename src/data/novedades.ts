@@ -32,6 +32,11 @@ import robleUiLema from '../assets/novedades/roble-ui-lema.jpg';
 import toquesCalle from '../assets/novedades/toques-calle.jpg';
 import toquesCuelga from '../assets/novedades/toques-cuelga.jpg';
 import toquesGolpe from '../assets/novedades/toques-golpe.jpg';
+import guardTres from '../assets/novedades/guardianes-tres.jpg';
+import guardConocidos from '../assets/novedades/guardianes-conocidos.jpg';
+import guardTercero from '../assets/novedades/guardianes-tercero.jpg';
+import guardVuelven from '../assets/novedades/guardianes-vuelven.jpg';
+import guardSalvaje from '../assets/novedades/guardianes-salvaje.jpg';
 import trastosDiana from '../assets/novedades/trastos-diana.jpg';
 import trastosVela from '../assets/novedades/trastos-vela.jpg';
 import trastosCaldero from '../assets/novedades/trastos-caldero.jpg';
@@ -121,6 +126,15 @@ export const NEWS_DECKS: Record<string, NewsDeck> = {
   },
   toques: {
     slides: [own(toquesCalle, 'calle'), own(toquesCuelga, 'cuelga'), own(toquesGolpe, 'golpe')],
+  },
+  guardianes: {
+    slides: [
+      own(guardTres, 'tres'),
+      own(guardConocidos, 'conocidos'),
+      own(guardTercero, 'tercero'),
+      own(guardVuelven, 'vuelven'),
+      own(guardSalvaje, 'salvaje'),
+    ],
   },
   trastos: {
     slides: [

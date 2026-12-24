@@ -8,7 +8,7 @@ import type { GameState, Heading } from '../../core/model';
 import { Rng } from '../../core/rng';
 import { BOSSES, type BossKind } from '../../data/bosses';
 import { HISTORIAS } from '../../data/chains';
-import { hasGuardian2 } from '../../data/rivales';
+import { guardiansOf } from '../../data/rivales';
 import { placeMsg } from '../../data/places';
 import { isBeta } from '../../core/motor/beta';
 import { MOVES, intentName, type MoveId } from '../../core/movimientos';
@@ -57,24 +57,14 @@ function sections(): Section[] {
       hint: msg('bestiario.pista.exp', { rumbo: rumbo(h) }),
       art: () => still(expFoeArt(h, i).art),
     }));
-    const guardian: Entry = {
-      key: `guardian:${h}`,
-      name: msg(`expediciones.guardianes.${h}`),
+    // Sus tres guardianes, en el orden en que salen (la clave, por criatura).
+    const guardians = guardiansOf(h).map((g, i): Entry => ({
+      key: `guardian:${g.key}`,
+      name: msg(`expediciones.guardianes.${g.key}`),
       hint: msg('bestiario.pista.guardian', { rumbo: rumbo(h) }),
-      art: () => still(expGuardianArt(h)),
-    };
-    // El segundo guardián, donde lo hay (el Viejo Jabalí, el Rey Ahogado).
-    const second: Entry[] = hasGuardian2(h)
-      ? [
-          {
-            key: `guardian:${h}_2`,
-            name: msg(`expediciones.guardianes.${h}_2`),
-            hint: msg('bestiario.pista.guardian', { rumbo: rumbo(h) }),
-            art: () => still(expGuardianArt(h, 1)),
-          },
-        ]
-      : [];
-    return { id: h, entries: [...foes, guardian, ...second] };
+      art: () => still(expGuardianArt(h, i)),
+    }));
+    return { id: h, entries: [...foes, ...guardians] };
   });
   const bands: Entry[] = tl<readonly unknown[]>('asaltos.bandas').map((_, i) => ({
     key: `banda:${i}`,

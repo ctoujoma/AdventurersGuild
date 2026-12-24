@@ -63,30 +63,68 @@ const FOES: Record<Heading, readonly Rival[]> = {
   ],
 };
 
-/** Los guardianes de cada rumbo: el primero y, donde lo hay, el segundo (más adelante). */
-const GUARDIANS: Record<Heading, readonly Rival[]> = {
-  // El Viejo Colmillo (el huargo) con lobos; el Viejo Jabalí con jabatos.
-  bosque: [
-    { engine: 'bestia', foe: 'viejo_colmillo', minion: 'lobo' },
-    { engine: 'jabali', foe: 'viejo_jabali', minion: 'jabato' },
-  ],
-  // La Sierpe Blanca, con lobos grises.
-  sierra: [{ engine: 'sierpe', foe: 'sierpe_blanca', minion: 'lobo_gris' }],
-  // La Reina del Juncal con sanguijuelas; el Rey Ahogado, siempre con sus dos ahogados.
-  marismas: [
-    { engine: 'sierpe', foe: 'reina_juncal', minion: 'sanguijuela' },
-    { engine: 'ahogado', foe: 'rey_ahogado', minion: 'ahogado', always: 2 },
-  ],
-  // La Dragona de Ceniza, con esqueletos.
-  ruinas: [{ engine: 'dragona', foe: 'dragona_ceniza', minion: 'esqueleto' }],
-};
+/**
+ * Un guardián: un rival con su clave (`expediciones.guardianes.<clave>` y `guardian:<clave>` en el
+ * bestiario; va por criatura, no por puesto, para no romper partidas guardadas) y, si es un
+ * «crecido», cuánto más grande se dibuja.
+ */
+export interface Guardian extends Rival {
+  key: string;
+  /** El mismo enemigo, más grande (`art/crecido.ts`). */
+  crece?: number;
+}
 
 /**
- * La criatura de una pelea de expedición: un enemigo del rumbo (`foe`) o, con `guardian` (0 el
- * primero, 1 el segundo), su guardián.
+ * Los tres guardianes de cada rumbo, en el orden en que salen (usuario, 24 de diciembre): el 1.º
+ * los días 4–6, el 2.º los 9–10 y el 3.º los 15–17 (`EXP_GUARDIANS`). Las jefas de las historias
+ * salen tal cual; los crecidos son el enemigo del camino, en grande.
+ */
+const GUARDIANS: Record<Heading, readonly Guardian[]> = {
+  bosque: [
+    { key: 'bosque_2', engine: 'jabali', foe: 'viejo_jabali', minion: 'jabato' },
+    // El Viejo Colmillo (el huargo), un poco más grande que el lobo enorme.
+    { key: 'bosque', engine: 'bestia', foe: 'viejo_colmillo', minion: 'lobo', crece: 1.25 },
+    { key: 'jabali_ceniza', engine: 'jabali', foe: 'jabali', minion: 'jabato' },
+  ],
+  sierra: [
+    { key: 'sierra', engine: 'sierpe', foe: 'sierpe_blanca', minion: 'lobo_gris' },
+    // El gigante de las nieves, crecido, con sus trasgos.
+    { key: 'guardian_nieves', engine: 'jabali', foe: 'gigante', minion: 'trasgo', crece: 1.4 },
+    { key: 'corona_blanca', engine: 'dragona', foe: 'dragona', minion: 'lobo_gris' },
+  ],
+  marismas: [
+    // El ahogado gigante, crecido, con sanguijuelas (los ahogados son del Rey).
+    {
+      key: 'ahogado_colosal',
+      engine: 'ahogado',
+      foe: 'ahogado_gigante',
+      minion: 'sanguijuela',
+      crece: 1.2,
+    },
+    { key: 'marismas_2', engine: 'ahogado', foe: 'rey_ahogado', minion: 'ahogado', always: 2 },
+    { key: 'marismas', engine: 'sierpe', foe: 'reina_juncal', minion: 'sanguijuela' },
+  ],
+  ruinas: [
+    { key: 'ruinas', engine: 'dragona', foe: 'dragona_ceniza', minion: 'esqueleto' },
+    { key: 'reina_cripta', engine: 'reina', foe: 'reina', minion: 'esqueleto' },
+    // El gólem de piedra, crecido, con esqueletos.
+    { key: 'viejo_golem', engine: 'jabali', foe: 'golem', minion: 'esqueleto', crece: 1.4 },
+  ],
+};
+
+/** El guardián de un rumbo en ese puesto (0, 1 o 2). */
+export const guardianOf = (heading: Heading, n: number): Guardian =>
+  GUARDIANS[heading][n] ?? GUARDIANS[heading][0]!;
+
+/** Los guardianes de un rumbo, en orden. */
+export const guardiansOf = (heading: Heading): readonly Guardian[] => GUARDIANS[heading];
+
+/**
+ * La criatura de una pelea de expedición: un enemigo del rumbo (`foe`) o, con `guardian` (su
+ * puesto: 0, 1 o 2), su guardián.
  */
 export function expRival(heading: Heading, foe: number, guardian: number | null = null): Rival {
-  if (guardian !== null) return GUARDIANS[heading][guardian] ?? GUARDIANS[heading][0]!;
+  if (guardian !== null) return guardianOf(heading, guardian);
   return FOES[heading][foe] ?? { engine: 'bestia', foe: 'lobos' };
 }
 
@@ -94,9 +132,6 @@ export function expRival(heading: Heading, foe: number, guardian: number | null 
 export function expFoes(heading: Heading, big: boolean): number[] {
   return FOES[heading].flatMap((r, i) => (!!r.big === big ? [i] : []));
 }
-
-/** Si el rumbo tiene segundo guardián. */
-export const hasGuardian2 = (heading: Heading) => GUARDIANS[heading].length > 1;
 
 /** Desde qué lejanía (días) trae uno y dos esbirros (los que no los traen siempre). */
 export const MINIONS_FROM = [6, 9] as const;
