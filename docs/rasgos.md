@@ -286,3 +286,7 @@ Puntos de victoria (60 peleas por casilla, ruido de unos ±3), antes → despué
   huir, −6,4; cobarde con 2,5 s y al 20 %, −11,7; bebedor con 5 s y +10 %, +3,2.
 - **Oro del codicioso:** unas 10 monedas por encargo (paga media de 100 a 150, de la que se queda el 10 %) y de 2 a 10
   por pelea de expedición: casi se compensa.
+- **Dificultad general** (`npm run combate -- --rapido`, antes → después, media de cada grupo de tablas): jefes, tablón
+  y ladrón, menos de 1 punto de victorias de diferencia; asalto, aguantan 70,1 → 70,7 % y les saquean 29,9 → 29,3 %.
+  Con `npm run ritmo` (trío fijo, 20 peleas), los encargos normales ganan de 1 a 6 puntos más y las peleas duran casi lo
+  mismo.
