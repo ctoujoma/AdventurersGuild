@@ -128,17 +128,50 @@ const AFTER = 3.6;
 /** En directo, lo más que dura la pelea en el visor (s): si la de verdad duró más, va más deprisa. */
 const LIVE = 12;
 /**
- * En la tira, con el motor nuevo (peleas de un minuto o más en `LIVE`): cómo entran y cómo acaba,
- * casi a su paso (`v`), y lo de en medio, deprisa. `ini`, `fin`: segundos de la tira de cada parte.
+ * En la tira, con el motor nuevo (peleas de un minuto en unos segundos): cómo entran y cómo acaba,
+ * casi a su paso (`v`), y lo de en medio, deprisa. `ini`, `fin`: la parte de su rato de cada una;
+ * si el rato no llega a `corto` s (el reloj a ×4 o más), solo el desenlace.
  */
-const TIRA = { ini: 4, fin: 4.5, v: 1.6 };
-/** Por dónde va la pelea (`ct`, s) y a qué paso, a los `t` segundos de tira (`T`: lo que dura). */
-export function pasoTira(t: number, T: number): { ct: number; pace: number } {
-  const { ini, fin, v } = TIRA;
-  const medio = (T - (ini + fin) * v) / (LIVE - ini - fin);
-  if (t < ini) return { ct: t * v, pace: v };
-  if (t < LIVE - fin) return { ct: ini * v + (t - ini) * medio, pace: medio };
-  return { ct: T - (LIVE - t) * v, pace: v };
+const TIRA = { ini: 1 / 3, fin: 0.375, v: 1.6, corto: 4.5 };
+/** Lo que queda por pintar de una pelea en la tira: desde `ct0` hasta `T` en `R` s de verdad. */
+export interface PlanTira {
+  /** El paso del reloj de la taberna con que se hizo. */
+  reloj: number;
+  t0: number;
+  ct0: number;
+  T: number;
+  R: number;
+  /** Con su entrada (al empezar; no si cambia el reloj a media pelea). */
+  entra: boolean;
+  /** Con partes a su paso (el motor nuevo); si no, toda igual. */
+  partes: boolean;
+}
+export function planTira(T: number, reloj: number, partes: boolean): PlanTira {
+  const R = LIVE / reloj;
+  const ct0 = partes && R < TIRA.corto ? Math.max(0, T - R * TIRA.v) : 0;
+  return { reloj, t0: 0, ct0, T, R, entra: true, partes };
+}
+/** Por dónde va la pelea (`ct`, s) y a qué paso, a los `t` s de verdad desde que empezó. */
+export function pasoTira(t: number, p: PlanTira): { ct: number; pace: number } {
+  const { v } = TIRA;
+  const u = t - p.t0;
+  const F = p.T - p.ct0;
+  if (p.R <= 0) return { ct: p.T + u, pace: 1 };
+  if (!p.partes || F <= p.R * v) {
+    const pace = Math.max(1, F / p.R);
+    return { ct: p.ct0 + u * pace, pace };
+  }
+  const ini = p.entra ? p.R * TIRA.ini : 0;
+  const fin = p.R * TIRA.fin;
+  const medio = (F - (ini + fin) * v) / (p.R - ini - fin);
+  if (u < ini) return { ct: p.ct0 + u * v, pace: v };
+  if (u < p.R - fin) return { ct: p.ct0 + ini * v + (u - ini) * medio, pace: medio };
+  return { ct: p.T - (p.R - u) * v, pace: v };
+}
+/** El reloj cambia de paso a media pelea: sigue por donde va, en lo que queda de su hora. */
+export function replanTira(p: PlanTira, t: number, reloj: number): PlanTira {
+  const R = (Math.max(0, p.R - (t - p.t0)) * p.reloj) / reloj;
+  return { ...p, reloj, t0: t, ct0: pasoTira(t, p).ct, R, entra: false };
 }
 /** En qué punto del gesto entra el golpe (0–1). */
 const IMPACT = 0.32;
@@ -247,6 +280,8 @@ export function shadow(b: PixelBuffer, x: number, y: number, w: number): void {
 }
 
 export class Gente {
+  /** Cómo se reparte la pelea de ahora en la tira. */
+  private plan?: PlanTira;
   private fightFrom = -1;
   /** Al ganar, los que quedaban en pie caen (cuándo acabó y cuánto duró la pelea). */
   private after?: { from: number; t: number; travel: number };
@@ -302,7 +337,10 @@ export class Gente {
     }
     if (c.m.mode === 'fight') {
       // Al abrir con la pelea empezada (`m.fightU`, los encargos), desde donde va.
-      if (this.fightFrom < 0) this.fightFrom = c.time - (c.m.fightU ?? 0) * fightSpan(c.m);
+      if (this.fightFrom < 0) {
+        this.fightFrom = c.time - (c.m.fightU ?? 0) * fightSpan(c.m);
+        this.plan = undefined;
+      }
       this.after = undefined;
       this.fight(c, c.time - this.fightFrom);
     } else {
@@ -575,10 +613,13 @@ export class Gente {
     const sc = vivo?.script ?? this.scriptOf(m, n, foes.length);
     // En directo, la pelea cabe en su hora del camino (más deprisa si hace falta); al repetirla,
     // a su paso (`pace` 1; el botón de acelerar adelanta el reloj).
-    const tira =
-      !vivo && !m.loop && m.pace === undefined && sc.T > LIVE * 1.8 && conFilas(sc)
-        ? pasoTira(t, sc.T)
-        : undefined;
+    let tira: { ct: number; pace: number } | undefined;
+    if (!vivo && !m.loop && m.pace === undefined && end === undefined) {
+      const reloj = m.reloj ?? 1;
+      this.plan ??= planTira(sc.T, reloj, conFilas(sc));
+      if (this.plan.reloj !== reloj) this.plan = replanTira(this.plan, t, reloj);
+      tira = pasoTira(t, this.plan);
+    }
     const pace = vivo ? 1 : (tira?.pace ?? m.pace ?? Math.max(1, sc.T / LIVE));
     // Los encargos, mientras no se sabe cómo acaba: la pelea vuelve a empezar (con un respiro).
     const ct = vivo
@@ -1941,7 +1982,7 @@ export function fightSpan(m: MarchNow): number {
         n,
       )
     : stubScript(m.crew.length, n, m.won !== false, TURN);
-  const pace = m.pace ?? Math.max(1, sc.T / LIVE);
+  const pace = m.pace ?? Math.max(1, (sc.T * (m.reloj ?? 1)) / LIVE);
   return sc.T / pace + TURN;
 }
 

@@ -1,7 +1,7 @@
 // La repetición exacta de una pelea de expedición en el visor (`world/visor/replay.ts`), en
 // fotogramas: `node tools/textos/esbuild.mjs tools/visor-replay.ts replay <carpeta> <rumbo> <n> [lejanía] [guardián]`
 // (`--beta`: con el motor nuevo; `--ancho`: la escena de escritorio; `--tira`: en los
-// segundos que dura en la tira).
+// segundos que dura en la tira, con `--reloj=<n>` el paso de la taberna).
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { png } from './visor-png';
 import { ESCRITORIO, MOVIL } from '../src/world/visor/encuadre';
@@ -16,6 +16,7 @@ import type { Expedition, Heading } from '../src/core/model';
 const BETA = process.argv.includes('--beta');
 const ANCHO = process.argv.includes('--ancho');
 setBeta(BETA);
+const RELOJ = Number(process.argv.find((a) => a.startsWith('--reloj='))?.slice(8) ?? 1);
 const [dir, rumbo = 'sierra', idxS = '3', distS = '3', guard = ''] = process.argv
   .slice(2)
   .filter((a) => !a.startsWith('--'));
@@ -52,7 +53,7 @@ const m: MarchNow = {
   day: 2,
   rival: { heading, idx, guardian: !!guard },
   sim: setup,
-  ...(process.argv.includes('--tira') ? {} : { pace: 1 }),
+  ...(process.argv.includes('--tira') ? { reloj: RELOJ } : { pace: 1 }),
 };
 const span = fightSpan(m);
 const sc = scriptOf(

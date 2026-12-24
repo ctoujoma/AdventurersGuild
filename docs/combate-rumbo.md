@@ -623,7 +623,7 @@ repartirla en procesos; `--json`: para juntarlos). 64 partidas por columna, 40 d
   el 0 %, con dos el 7 %, con tres el 53 % y con cuatro el 92 %, y el encargo salía con una o dos
   plazas la mitad de las veces. (2) El tablón seguía con la cuenta de antes: prometía un 79 % y se
   ganaba el 10 %.
-- **Lo hecho (propuesto al usuario, por confirmar):** `JEFE_CUANTOS` (0,3 / 0,62 / 1 / 1,3: uno
+- **Lo hecho (aprobado por el usuario, 24 dic):** `JEFE_CUANTOS` (0,3 / 0,62 / 1 / 1,3: uno
   ~24 %, dos ~50, tres ~53, cuatro ~66, sanos o casi y con grupos al azar), `JEFE_PLAZAS` (siempre
   cuatro, con Beta) y `bossChance` (`core/poder.ts`): el riesgo de la hoja y el grupo sugerido salen
   de su pelea (cuántos van, vida, armas y si el suelo del encargo les queda grande). Ajustado con
@@ -637,6 +637,12 @@ repartirla en procesos; `--json`: para juntarlos). 64 partidas por columna, 40 d
 Con Beta, la tira pinta las dos líneas, el acercamiento y los gestos del motor nuevo (`coloca` con el
 guion; el paso, el mayor que quepa). Como una pelea de un minuto pasa en 12 s, `pasoTira` enseña la
 entrada y el desenlace a ×1,6 y lo de en medio deprisa, con una sola cifra por personaje.
+
+La pelea cabe en lo que dura su hora según el paso del reloj de la taberna (`MarchNow.reloj`): 24 s a
+×½, 12 a ×1, 6 a ×2 y, a ×4 o más, solo el desenlace. Si el reloj cambia a media pelea sigue por
+donde va (`replanTira`), y si se abre a media hora la coge por ahí (`parteDeHora`). También sin Beta,
+donde va toda al mismo paso. Lo demás de la tira (andar, el paisaje) va siempre a su paso. El visor
+completo no cambia: el reloj de la taberna se para y lleva su propia velocidad.
 
 ## Reparto (24 dic)
 

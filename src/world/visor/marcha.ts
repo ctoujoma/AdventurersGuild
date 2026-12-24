@@ -70,6 +70,8 @@ export interface MarchNow {
    * reloj); en directo, sin poner: tan deprisa como haga falta para que quepa en su hora.
    */
   pace?: number;
+  /** El paso del reloj de la taberna (×½, ×2…): la pelea de la tira cabe en lo que dura su hora. */
+  reloj?: number;
   /** El suceso que tienen delante mientras esperan a que elijas (con un jefe, cuál). */
   event?: { kind: ExpEvent; foe?: number };
   /**
