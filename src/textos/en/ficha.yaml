@@ -465,6 +465,11 @@ leyenda:
     dodge: "Dodge: avoids more blows."
     every: "Pace: seconds between blows."
   ventaja: "Perk: it has a special effect."
+  gana_pieza: "How much it improves (or worsens, in red) that hero in a fight."
+  va: "Goes with an ability they already have: it improves it."
   tipos: "Weapon type"
   gana: "{tipo}: hits {a} foes harder."
   manten: "Press and hold a piece to read everything."
+provecho:
+  gana: "{mas, select, si {improves} other {worsens}} them by {n}% in a fight"
+  va: "goes with one of their abilities"

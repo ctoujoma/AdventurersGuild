@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useMemo, useState } from 'preact/hooks';
 import { trophyIcon } from '../../art/items';
 import { TROPHY_APPEAL, TROPHY_SLOTS } from '../../core/balance';
 import type { GameState, Hero, Item, ItemIcon } from '../../core/model';
@@ -21,6 +21,8 @@ import { t, tx } from '../../textos';
 import { placeName } from '../../data/places';
 import { EmptyNote } from '../EmptyNote';
 import { isBeta } from '../../core/motor/beta';
+import { elMejor, provecho } from '../../core/provecho';
+import { GanaChapa, VaChapa, ganaTexto } from '../Provecho';
 import { LeyendaEquipo } from '../PiezaCifras';
 import { noPuede } from '../../core/equipar';
 import { avisoPieza } from '../fichaCombate';
@@ -76,13 +78,29 @@ function GivePicks({
 }) {
   // Con Beta (Armas): un arma, solo a quien la puede llevar; un escudo, si le queda mano.
   const quienes = takers.filter((h) => noPuede(h, it) !== 'clase');
+  // Y lo que gana cada uno en la pelea: de más a menos, y el que más partido le saca, resaltado.
+  const provs = useMemo(
+    () =>
+      new Map(
+        isBeta()
+          ? quienes
+              .filter((h) => !noPuede(h, it))
+              .map((h) => [h.id, provecho(h, it, { fac: game.fac })] as const)
+          : [],
+      ),
+    [it, game.heroes, game.fac],
+  );
+  if (provs.size)
+    quienes.sort((a, b) => (provs.get(b.id)?.gana ?? -9) - (provs.get(a.id)?.gana ?? -9));
+  const mejor = elMejor(quienes.map((h) => provs.get(h.id)));
   return (
     <div
       class="picks arcon-picks"
       role="group"
       aria-label={t('paneles.arcon.a_quien_le_das', { item_name: itemName(it) })}
     >
-      {quienes.map((h) => {
+      {quienes.map((h, i) => {
+        const prov = provs.get(h.id);
         const slot = slotOf(it) ?? 'arma';
         const was = h.worn?.[slot];
         const sinMano = noPuede(h, it) === 'manos';
@@ -98,7 +116,7 @@ function GivePicks({
         return (
           <button
             key={h.id}
-            class="pick"
+            class={`pick ${i === mejor ? 'is-mejor' : ''}`}
             disabled={sinMano}
             aria-label={[
               t('paneles.arcon.darselo_a', { nombre: h.name }),
@@ -111,6 +129,7 @@ function GivePicks({
               ),
               ...(aviso ? [aviso] : []),
               ...(sinMano ? [t('ficha.arma.sin_mano')] : []),
+              ...(prov && ganaTexto(prov) ? [ganaTexto(prov)] : []),
             ].join('. ')}
             onClick={() => onGive(h.id)}
           >
@@ -121,6 +140,8 @@ function GivePicks({
               scale={1}
               alive={false}
             />
+            {prov && <GanaChapa p={prov} />}
+            {prov && <VaChapa p={prov} it={it} />}
             <span class="pick-name" aria-hidden="true">
               {h.name.split(' ')[0]}
             </span>

@@ -31,6 +31,7 @@ import { ArmaCompara } from './ArmaCompara';
 import { ArmaDibujo, ArmaTipo, SinArma, armaVista, clasesDe, nombreSerie } from './armaVista';
 import { armaDeObjeto } from '../core/armas';
 import { noPuede } from '../core/equipar';
+import { elMejor, provecho } from '../core/provecho';
 import { slotIcon } from '../art/materials';
 import { RARITY_NAMES, itemEffect, itemName } from '../data/items';
 import { BufferImage } from './BufferImage';
@@ -284,6 +285,12 @@ function GearDoll({
   const otras = deRanura.filter((it) => noPuede(h, it));
   // Con Beta, la ranura del arma nunca está vacía: la suya de serie o los puños.
   const suya = isBeta() && sel === 'arma' && !was ? armaVista(h) : null;
+  // Con Beta: lo que gana con cada una; de más a menos, y la mejor para él, resaltada.
+  const provs = new Map(
+    isBeta() ? fits.map((it) => [it.id, provecho(h, it, { fac: game.fac })] as const) : [],
+  );
+  if (provs.size) fits.sort((a, b) => provs.get(b.id)!.gana - provs.get(a.id)!.gana);
+  const mejor = elMejor(fits.map((it) => provs.get(it.id)));
   // El elegido en la rejilla (un toque); debajo sale lo que cambia y «Ponérselo».
   const [pick, setPick] = useState<string | null>(null);
   const picked = fits.find((it) => it.id === pick);
@@ -492,15 +499,17 @@ function GearDoll({
             <ItemGrid
               label={t('ficha.herocard.del_arcon', { ranura: SLOT_NAMES[sel].toLowerCase() })}
               tut="equipar"
-              entries={[...fits, ...otras].map((it) => {
+              entries={[...fits, ...otras].map((it, i) => {
                 // Con Beta: si su efecto ya se lo da otra pieza, que lo diga (T2.4).
                 const aviso = isBeta() ? avisoPieza(h.worn, sel, it) : null;
                 const no = noVale(it);
+                const prov = provs.get(it.id);
                 return {
                   it,
                   key: it.id,
                   ...(aviso && !no ? { aviso } : {}),
                   ...(no ? { no } : {}),
+                  ...(prov ? { prov, mejor: i === mejor } : {}),
                 };
               })}
               selected={pick}

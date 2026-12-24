@@ -14,6 +14,8 @@ import type { SkillId } from '../core/party';
 import { RARITY_NAMES, itemName, perkLine, perkName, perkText } from '../data/items';
 import { isBeta } from '../core/motor/beta';
 import { PiezaPelea, piezaResumen } from './fichaCombate';
+import type { Provecho } from '../core/provecho';
+import { GanaChapa, VaChapa, ganaTexto } from './Provecho';
 import { PiezaCifras } from './PiezaCifras';
 import { ROOMS } from '../data/rooms';
 import { haptic } from '../platform/haptics';
@@ -57,6 +59,9 @@ export interface GridEntry {
   aviso?: string;
   /** Con Beta, al equipar: por qué no se la puede poner (otra clase, sin mano): en gris y al final. */
   no?: string;
+  /** Con Beta, al equipar: lo que gana con ella, y si es de las mejores para él (resaltada). */
+  prov?: Provecho;
+  mejor?: boolean;
 }
 
 /**
@@ -142,7 +147,7 @@ function ItemTile({
   onPick: () => void;
   onTip: (el: HTMLElement | null) => void;
 }) {
-  const { it, who, aviso, no } = e;
+  const { it, who, aviso, no, prov, mejor } = e;
   const arma = isBeta() ? armaDeObjeto(it) : null;
   const tipo = arma && ARMAS[arma].tipo;
   const stats = itemStats(it);
@@ -163,13 +168,14 @@ function ItemTile({
     who ? t('ficha.itemgrid.lo_lleva', { quien: who }) : '',
     aviso ?? '',
     no ?? '',
+    prov ? ganaTexto(prov) : '',
   ]
     .filter(Boolean)
     .join(', ');
   return (
     <button
       ref={ref}
-      class={`item-tile tier-${tierOf(it.rarity)} ${selected ? 'is-sel' : ''} ${no ? 'is-no' : ''}`}
+      class={`item-tile tier-${tierOf(it.rarity)} ${selected ? 'is-sel' : ''} ${no ? 'is-no' : ''} ${mejor ? 'is-mejor' : ''}`}
       aria-label={label}
       aria-disabled={no ? true : undefined}
       aria-pressed={selected}
@@ -196,6 +202,8 @@ function ItemTile({
         scale={3}
       />
       {tipo && !no && <TipoIcon tipo={tipo} size={12} />}
+      {prov && <GanaChapa p={prov} />}
+      {prov && <VaChapa p={prov} it={it} />}
       {no && <span class="item-no">{no}</span>}
       {no ? null : isBeta() ? (
         // Con Beta (T2.3): lo que da en la pelea, en iconos, o, si nada, su ventaja.

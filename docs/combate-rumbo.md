@@ -754,6 +754,13 @@ iconos con número: dibujo, nombre y dos cifras como mucho, en la ficha, el arc�
 equipar (`ui/PiezaCifras.tsx`, `ui/CasillaEquipo.tsx`). Pidió, y está, un «?» con la leyenda (arcón,
 ventana de equipar y mejoras del taller) y el texto entero al mantener pulsada la pieza.
 
+**A quién le va mejor (usuario, 24 dic):** al equipar y al «Dar» del arcón, cada pieza o héroe lleva lo que
+mejora en la pelea («▲ 24 %», rojo si empeora), van de más a menos y el que más gana, resaltado; el icono
+del arma dice si va con una habilidad que ya lleva (`core/provecho.ts`). Cuenta la clase: el bono del
+arma por lo que la usa, la armadura pesada (10 % más lentos pícaro, mago y explorador), el papel y la
+Mente (`MENTE`, medido). El +20 % de «va con», la Alerta y el Amparo no van en el %. El aviso «mejor» de
+la ficha sigue con la cuenta de antes, sin la Mente.
+
 **Pendiente:** los segundos de las descripciones de habilidades («aturde 1 s») siguen en el reloj de la
 pelea, no en los de verdad; iconos de tipo y dibujos de báculo y varita, provisionales (arte); tipos y
 niveles de armas, en la parte 3; el equilibrio del triángulo.

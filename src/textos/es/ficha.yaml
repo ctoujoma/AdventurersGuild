@@ -493,6 +493,11 @@ leyenda:
     dodge: "Esquiva: evita más golpes."
     every: "Ritmo: segundos entre golpes."
   ventaja: "Ventaja: tiene un efecto especial."
+  gana_pieza: "Lo que mejora (o empeora, en rojo) en la pelea a ese héroe."
+  va: "Va con una habilidad que ya lleva: la mejora."
   tipos: "Tipo de arma"
   gana: "{tipo}: pega más fuerte a los de tipo {a}."
   manten: "Mantén pulsada una pieza para leerlo todo."
+provecho:
+  gana: "{mas, select, si {le mejora} other {le empeora}} un {n} % en la pelea"
+  va: "va con una de sus habilidades"

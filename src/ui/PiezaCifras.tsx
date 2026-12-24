@@ -10,7 +10,9 @@ import type { TipoArma } from '../core/armas';
 import type { Cifra } from '../core/fichaVista';
 import type { Item } from '../core/model';
 import { t } from '../textos';
-import { TipoIcon, tipoNombre } from './armaVista';
+import { BufferImage } from './BufferImage';
+import { GanaChapa } from './Provecho';
+import { TipoIcon, armaBuf, tipoNombre } from './armaVista';
 import { chapasPelea } from './fichaCombate';
 import { Icon } from './icons';
 import { PixIcon } from './PixIcon';
@@ -109,6 +111,16 @@ export function LeyendaEquipo() {
                 <li>
                   <Icon name="star" size={18} />
                   <span>{t('ficha.leyenda.ventaja')}</span>
+                </li>
+                <li>
+                  <GanaChapa p={{ gana: 0.2, va: [] }} />
+                  <span>{t('ficha.leyenda.gana_pieza')}</span>
+                </li>
+                <li>
+                  <span class="va-con is-on">
+                    <BufferImage buf={armaBuf('baculo')} scale={1} />
+                  </span>
+                  <span>{t('ficha.leyenda.va')}</span>
                 </li>
               </ul>
               <b>{t('ficha.leyenda.tipos')}</b>
