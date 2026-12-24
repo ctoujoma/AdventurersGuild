@@ -355,7 +355,7 @@ export const TUNES = {
   }),
   // Los largos: seis partes (la última recuerda a la primera), unos tres minutos y una sola vuelta.
   ronda: tune(t('escena.music.la_ronda_larga'), {
-    step: 0.23,
+    step: 0.27,
     bar: 8,
     voice: 'laud',
     voices: ['laud', 'violin', 'flauta', 'violin', 'laud', 'laud'],
@@ -363,55 +363,55 @@ export const TUNES = {
     breath: 8,
     repeats: 1,
     parts: 6,
-    drum: 'X...x...',
-    score: `D4 . F4 A4 D5 . A4 F4 | E4 . G4 C5 . B4 G4 E4 | F4 . A4 C5 F5 . E5 C5 | D5 . C5 A4 . . G4 . |
-            D4 . F4 A4 D5 . A4 F4 | G4 . B4 D5 . C5 B4 G4 | A4 . C5 A4 G4 . E4 C4 | D4 . . . D4 . - . |
-            D5 . F5 . E5 D5 C5 A4 | C5 . E5 . D5 C5 B4 G4 | A4 . C5 . F5 . E5 C5 | E5 . . C5 A4 . . . |
-            D5 . F5 . A5 G5 F5 D5 | G5 . F5 D5 B4 . D5 . | C5 A4 G4 E4 G4 . A4 C5 | D5 . . . - . . . |
-            C5 . . . A4 . F4 . | G4 . A4 . C5 . . . | D5 . . C5 A4 . G4 . | A4 . . . . . - . |
-            C5 . . . D5 . F5 . | E5 . D5 . C5 . G4 . | A4 . C5 . B4 . G4 . | A4 . . . . . - . |
-            G4 . B4 D5 G5 . D5 B4 | F5 . E5 D5 . C5 A4 . | E5 . C5 G4 E5 . D5 C5 | B4 . D5 . G4 . - . |
-            G4 . B4 D5 G5 . A5 G5 | F5 . A5 . G5 F5 E5 D5 | E5 . A4 C5 E5 D5 C5 B4 | A4 . . . A4 . - . |
-            D4 . . A4 . . F4 . | G4 . . E4 . . C4 . | F4 . G4 A4 C5 . A4 . | G4 . E4 . C5 . . . |
-            D4 . . A4 . . D5 . | C5 . . A4 . . F4 . | G4 A4 B4 C5 D5 . B4 G4 | A4 . . . A4 B4 C5 . |
-            D5 . A4 F4 D4 . F4 A4 | C5 . G4 E4 C4 . E4 G4 | F4 A4 C5 F5 . E5 C5 . | D5 . C5 A4 G4 . . . |
-            D5 . A4 F4 D4 . F4 A4 | B4 . D5 G5 . F5 D5 B4 | C5 . A4 . G4 E4 C4 E4 | D4 . . . - . . .`,
-    bass: `D3 A2 | C3 G2 | F2 C3 | D3 A2 | D3 A2 | G2 D3 | A2 E3 | D3 D3 |
-           D3 A2 | C3 G2 | F2 C3 | A2 E3 | D3 A2 | G2 D3 | C3 G2 | D3 D3 |
-           F2 C3 | C3 G2 | D3 A2 | A2 E3 | F2 C3 | C3 G2 | A2 E3 | A2 E3 |
-           G2 D3 | F2 C3 | C3 G2 | G2 D3 | G2 D3 | F2 C3 | A2 E3 | A2 A2 |
-           D3 A2 | C3 G2 | F2 C3 | C3 G2 | D3 A2 | F2 C3 | G2 D3 | A2 E3 |
-           D3 A2 | C3 G2 | F2 C3 | D3 A2 | D3 A2 | G2 D3 | A2 E3 | D3 D3`,
+    drum: 'x.......',
+    score: `D4 . F4 . A4 . G4 F4 | E4 . G4 . C4 . . . | F4 . A4 . C5 . A4 . | G4 . . . . . - . |
+            D4 . F4 . A4 . G4 F4 | E4 . G4 . C5 . . . | A4 . G4 . F4 . E4 . | D4 . . . . . - . |
+            A4 . A4 . C5 . A4 . | G4 . E4 . G4 . . . | F4 . A4 . D5 . C5 . | A4 . . . . . - . |
+            C5 . C5 . D5 . C5 . | B4 . G4 . B4 . . . | A4 . G4 . E4 . F4 . | D4 . . . . . - . |
+            D5 . . . C5 . A4 . | C5 . . . G4 . . . | A4 . . . G4 . F4 . | E4 . . . . . - . |
+            D5 . . . C5 . A4 . | B4 . . . D5 . . . | C5 . . . A4 . B4 . | A4 . . . . . - . |
+            F4 . . G4 A4 . . . | G4 . . A4 B4 . . . | C5 . . B4 A4 . G4 . | A4 . . . . . - . |
+            F4 . . G4 A4 . . . | D5 . . C5 B4 . . . | A4 . . G4 E4 . F4 . | D4 . . . . . - . |
+            A3 . D4 . F4 . D4 . | G3 . C4 . E4 . . . | A3 . C4 . F4 . A4 . | G4 . . . . . - . |
+            A3 . D4 . F4 . A4 . | B4 . A4 . G4 . . . | E4 . G4 . A4 . C5 . | A4 . . . . . - . |
+            D4 . F4 . A4 . G4 F4 | E4 . G4 . C4 . . . | F4 . A4 . C5 . A4 . | G4 . . . . . - . |
+            D4 . F4 . A4 . D5 . | C5 . A4 . G4 . . . | A4 . G4 . F4 . E4 . | D4 . . . . . . -`,
+    bass: `D3 A2 | C3 G2 | F2 C3 | C3 G2 | D3 A2 | C3 G2 | A2 E3 | D3 A2 |
+           F2 C3 | C3 G2 | D3 A2 | A2 E3 | F2 C3 | G2 D3 | A2 E3 | D3 A2 |
+           D3 A2 | C3 G2 | F2 C3 | C3 G2 | D3 A2 | G2 D3 | A2 E3 | A2 E3 |
+           F2 C3 | G2 D3 | A2 E3 | D3 A2 | F2 C3 | G2 D3 | A2 E3 | D3 A2 |
+           D3 A2 | C3 G2 | F2 C3 | C3 G2 | D3 A2 | G2 D3 | A2 E3 | A2 E3 |
+           D3 A2 | C3 G2 | F2 C3 | C3 G2 | D3 A2 | F2 C3 | A2 E3 | D3 A2`,
   }),
   sobremesa: tune(t('escena.music.historias_de_sobremesa'), {
-    step: 0.3,
+    step: 0.32,
     voice: 'laud',
     voices: ['laud', 'flauta', 'violin', 'flauta', 'laud', 'violin'],
-    scale: MIXO_D,
+    scale: MAJOR_G,
     breath: 12,
     repeats: 1,
     parts: 6,
-    score: `D5 . A4 F#4 . A4 | B4 . D5 G5 . F#5 | E5 . C5 G4 . C5 | D5 . . A4 . . |
-            D5 . A4 F#4 . A4 | B4 . G4 B4 . D5 | C5 . B4 A4 . G4 | A4 . . . . - |
-            F#5 . . E5 . D5 | E5 . C5 G4 . . | D5 . B4 G4 . B4 | A4 . . . . - |
-            F#5 . G5 A5 . F#5 | G5 . E5 C5 . E5 | D5 . B4 C5 . A4 | D5 . . . . - |
-            E5 . . G5 . E5 | C5 . D5 E5 . . | D5 . B4 G4 . A4 | B4 . . . . - |
-            E5 . . G5 . A5 | G5 . E5 C5 . D5 | E5 . D5 C5 . B4 | A4 . . . . - |
-            A5 . F#5 D5 . F#5 | G5 . E5 C5 . E5 | F#5 . D5 A4 . D5 | E5 . . C5 . . |
-            B4 . D5 G5 . B5 | A5 . F#5 D5 . F#5 | E5 . C5 A4 . C5 | D5 . . . . - |
-            F#4 . G4 A4 . D4 | G4 . A4 B4 . G4 | C5 . B4 A4 . E4 | F#4 . . D4 . . |
-            F#4 . G4 A4 . D5 | C5 . G4 E4 . G4 | B4 . A4 G4 . E4 | D4 . . . . - |
-            D5 . A4 F#4 . A4 | B4 . D5 G5 . A5 | G5 . E5 C5 . E5 | F#5 . . D5 . . |
-            A5 . F#5 G5 . E5 | D5 . B4 G4 . B4 | C5 . E5 G4 . C5 | D5 . . . . -`,
-    bass: `D3 A2 | G2 D3 | C3 G2 | D3 A2 | D3 A2 | G2 D3 | A2 E3 | D3 A2 |
-           D3 A2 | C3 G2 | G2 D3 | D3 A2 | D3 A2 | C3 G2 | G2 D3 | D3 D3 |
-           E2 B2 | A2 E3 | G2 D3 | E2 B2 | E2 B2 | C3 G2 | A2 E3 | A2 A2 |
-           D3 A2 | C3 G2 | D3 A2 | C3 G2 | G2 D3 | D3 A2 | A2 E3 | D3 D3 |
-           D3 A2 | G2 D3 | A2 E3 | D3 A2 | D3 A2 | C3 G2 | G2 D3 | D3 D3 |
-           D3 A2 | G2 D3 | C3 G2 | D3 A2 | D3 A2 | G2 D3 | C3 G2 | D3 D3`,
+    score: `B3 . D4 G4 . . | G4 . A4 E4 . . | D4 . G4 B4 . A4 | A4 . . . . - |
+            B3 . D4 G4 . . | C5 . B4 A4 . G4 | F#4 . A4 D4 . F#4 | G4 . . . . - |
+            B4 . B4 A4 . G4 | E4 . G4 C5 . . | B4 . G4 E4 . G4 | A4 . . . . - |
+            B4 . B4 C5 . D5 | C5 . A4 E4 . . | D4 . F#4 A4 . F#4 | G4 . . . . - |
+            E4 . . G4 . B4 | A4 . . E4 . . | G4 . . E4 . G4 | F#4 . . . . - |
+            E4 . . G4 . B4 | C5 . . A4 . . | B4 . . G4 . F#4 | E4 . . . . - |
+            D5 . . B4 . G4 | C5 . . G4 . . | A4 . B4 C5 . A4 | B4 . . . . - |
+            D5 . . B4 . G4 | C5 . . E5 . . | D5 . C5 A4 . F#4 | G4 . . . . - |
+            G3 . B3 D4 . . | C4 . E4 G4 . . | A3 . C4 E4 . G4 | F#4 . . . . - |
+            G3 . B3 D4 . G4 | E4 . G4 C5 . . | A4 . F#4 D4 . E4 | G4 . . . . - |
+            B3 . D4 G4 . . | G4 . A4 E4 . . | D4 . G4 B4 . A4 | A4 . . . . - |
+            B3 . D4 G4 . B4 | C5 . . E4 . G4 | F#4 . . A4 . F#4 | G4 . . . . -`,
+    bass: `G2 D3 | C3 G2 | G2 D3 | D3 A2 | G2 D3 | C3 G2 | D3 A2 | G2 D3 |
+           G2 D3 | C3 G2 | E2 B2 | D3 A2 | G2 D3 | A2 E3 | D3 A2 | G2 D3 |
+           E2 B2 | A2 E3 | C3 G2 | D3 A2 | E2 B2 | A2 E3 | E2 B2 | E2 B2 |
+           G2 D3 | C3 G2 | A2 E3 | G2 D3 | G2 D3 | C3 G2 | D3 A2 | G2 D3 |
+           G2 D3 | C3 G2 | A2 E3 | D3 A2 | G2 D3 | C3 G2 | D3 A2 | G2 D3 |
+           G2 D3 | C3 G2 | G2 D3 | D3 A2 | G2 D3 | C3 G2 | D3 A2 | G2 D3`,
   }),
   brasas: tune(t('escena.music.las_ultimas_brasas'), {
-    step: 0.37,
+    step: 0.4,
     voice: 'flauta',
     voices: ['flauta', 'laud', 'violin', 'flauta', 'laud', 'flauta'],
     scale: MAJOR_F,
@@ -419,24 +419,24 @@ export const TUNES = {
     repeats: 1,
     parts: 6,
     calm: true,
-    score: `C5 . . A4 . F4 | Bb4 . . D5 . C5 | A4 . F4 G4 . A4 | G4 . . . . - |
-            C5 . . F5 . E5 | D5 . C5 Bb4 . . | G4 . A4 Bb4 . G4 | F4 . . . . - |
-            F5 . . E5 . D5 | C5 . A4 F4 . . | D5 . C5 Bb4 . A4 | G4 . . . . - |
-            D5 . . F5 . D5 | C5 . F5 A4 . . | Bb4 . A4 G4 . E4 | F4 . . . . - |
-            D4 . F4 A4 . . | G4 . Bb4 D5 . . | C5 . Bb4 A4 . G4 | A4 . . . . - |
-            D5 . . C5 . A4 | Bb4 . A4 G4 . . | E4 . G4 C5 . Bb4 | A4 . . . . - |
-            A5 . . G5 . F5 | E5 . G5 C5 . . | D5 . F5 Bb4 . D5 | C5 . . . . - |
-            A5 . . G5 . F5 | G5 . E5 C5 . . | D5 . C5 Bb4 . G4 | A4 . . . . - |
-            Bb4 . D5 F5 . . | A4 . C5 F5 . . | G4 . Bb4 E5 . D5 | C5 . . . . - |
-            Bb4 . D5 F5 . G5 | A5 . F5 C5 . A4 | G4 . C5 E4 . G4 | F4 . . . . - |
-            C5 . . A4 . F4 | D5 . . Bb4 . F4 | A4 . C5 F5 . E5 | D5 . . . . - |
-            C5 . F5 A4 . C5 | Bb4 . G4 D4 . G4 | G4 . A4 E4 . G4 | F4 . . . . -`,
-    bass: `F2 C3 | Bb2 F3 | D3 A2 | C3 G2 | F2 C3 | Bb2 F3 | C3 G2 | F2 F2 |
-           D3 A2 | F2 C3 | Bb2 F3 | G2 D3 | Bb2 F3 | F2 C3 | G2 D3 | F2 F2 |
+    score: `A4 . . G4 . F4 | D4 . . F4 . . | C4 . F4 A4 . . | G4 . . . . - |
+            A4 . . G4 . F4 | D4 . F4 Bb4 . . | G4 . . E4 . G4 | F4 . . . . - |
+            C5 . . A4 . . | Bb4 . . G4 . . | A4 . G4 F4 . E4 | D4 . . . . - |
+            C5 . . A4 . . | D5 . . Bb4 . . | G4 . A4 Bb4 . G4 | A4 . . . . - |
+            D4 . . A4 . . | G4 . F4 D4 . . | F4 . . C5 . . | A4 . . . . - |
+            D4 . . A4 . . | Bb4 . A4 G4 . . | E4 . . G4 . E4 | F4 . . . . - |
+            F4 . G4 A4 . . | G4 . . C4 . . | D4 . F4 Bb4 . . | A4 . . . . - |
+            F4 . G4 A4 . C5 | D5 . . Bb4 . . | G4 . . E4 . . | F4 . . . . - |
+            Bb3 . D4 F4 . . | A3 . C4 F4 . . | G3 . Bb3 D4 . F4 | E4 . . . . - |
+            Bb3 . D4 F4 . . | A3 . C4 F4 . A4 | G4 . . Bb4 . G4 | F4 . . . . - |
+            A4 . . G4 . F4 | D4 . . F4 . . | C4 . F4 A4 . . | G4 . . . . - |
+            A4 . . G4 . F4 | D4 . F4 Bb4 . A4 | G4 . . C4 . E4 | F4 . . . . -`,
+    bass: `F2 C3 | Bb2 F3 | F2 C3 | C3 G2 | F2 C3 | Bb2 F3 | C3 G2 | F2 C3 |
+           F2 C3 | G2 D3 | D3 A2 | D3 A2 | F2 C3 | Bb2 F3 | C3 G2 | F2 C3 |
            D3 A2 | G2 D3 | F2 C3 | A2 E3 | D3 A2 | G2 D3 | C3 G2 | F2 C3 |
-           F2 C3 | C3 G2 | Bb2 F3 | F2 C3 | F2 C3 | C3 G2 | Bb2 F3 | F2 C3 |
-           Bb2 F3 | F2 C3 | G2 D3 | C3 G2 | Bb2 F3 | F2 C3 | C3 G2 | F2 F2 |
-           F2 C3 | Bb2 F3 | F2 C3 | D3 A2 | F2 C3 | G2 D3 | C3 G2 | F2 F2`,
+           F2 C3 | C3 G2 | Bb2 F3 | F2 C3 | F2 C3 | Bb2 F3 | C3 G2 | F2 C3 |
+           Bb2 F3 | F2 C3 | G2 D3 | C3 G2 | Bb2 F3 | F2 C3 | C3 G2 | F2 C3 |
+           F2 C3 | Bb2 F3 | F2 C3 | C3 G2 | F2 C3 | Bb2 F3 | C3 G2 | F2 C3`,
   }),
   // ---------- Expedición: de camino, lejos del gremio ----------
   botas: tune(t('escena.music.botas_en_el_barro'), {

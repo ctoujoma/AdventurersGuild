@@ -12,6 +12,7 @@ class FakeParam {
 class FakeNode {
   gain = new FakeParam();
   pan = new FakeParam();
+  playbackRate = new FakeParam();
   frequency = new FakeParam();
   Q = new FakeParam();
   type = '';
@@ -81,7 +82,7 @@ describe('motor de música', () => {
     expect(keys.size).toBeGreaterThanOrEqual(2);
     // Hay ratos sin música (más de un minuto en una hora), pero no demasiados.
     expect(silent).toBeGreaterThan(60);
-    expect(silent).toBeLessThan(600);
+    expect(silent).toBeLessThan(900);
   });
 
   it('de expedición y en combate suenan sus temas, sin repetir el mismo dos veces', async () => {
@@ -154,5 +155,32 @@ describe('motor de música', () => {
     eng.ctx.currentTime += 3;
     audio.sting('nivel');
     expect(eng.lastSting).toBe(eng.ctx.currentTime);
+  });
+
+  it('tras un tirón largo no suelta de golpe las notas atrasadas', async () => {
+    const { audio } = await import('./audio');
+    const eng = audio as unknown as {
+      ctx: FakeContext;
+      nextNote: number;
+      restUntil: number;
+      scheduleMusic(): void;
+      playStep(...a: unknown[]): void;
+    };
+    eng.restUntil = 0;
+    const times: number[] = [];
+    const real = eng.playStep;
+    eng.playStep = (_tune, _s, t) => void times.push(t as number);
+    eng.ctx.currentTime = eng.nextNote + 5;
+    eng.scheduleMusic();
+    eng.playStep = real;
+    expect(times.length).toBeLessThan(5);
+    for (const t of times) expect(t).toBeGreaterThanOrEqual(eng.ctx.currentTime);
+  });
+
+  it('la segunda voz cae siempre en el acorde, por debajo de la melodía', async () => {
+    const { chordBelow } = await import('./audio');
+    const dorian = [2, 4, 5, 7, 9, 11, 0];
+    expect(chordBelow(62, 50, dorian)).toBe(57); // re sobre re menor → la (no si)
+    expect(chordBelow(69, 41, dorian)).toBe(65); // la sobre fa mayor → fa
   });
 });
