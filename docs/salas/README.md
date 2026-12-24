@@ -145,7 +145,10 @@ La lista completa de pendientes e ideas (bucle, monetización, amigos, torneos, 
 - **Música** (`audio/music.ts` y `audio.ts`): los temas se barajan sin repetir, cada vez con otro
   arreglo (tono, tempo, instrumento al frente) y a veces con un silencio entre uno y otro; al
   atardecer, mejor los tranquilos (`calm`). Los de la taberna tienen dos partes (`parts`) y
-  suenan AABB, entre uno y dos minutos cada uno.
+  suenan AABB, entre uno y dos minutos cada uno; los largos (`ronda`, `sobremesa`, `brasas`), seis
+  partes, entre tres y cuatro minutos y un instrumento por parte (`voices`). Ninguno vuelve hasta que ha
+  sonado media lista. Es música de fondo para horas: melodías entre sol3 y re5, sin notas al azar,
+  agudos suaves, y toda ganancia de una nota nace a 0 (si no, chasquea).
   Cada instrumento tiene su sitio en el estéreo (`PAN`) y todo pasa por una reverberación corta de
   sala (`roomImpulse`). Un cambio de ambiente sin prisa espera al final del compás (`pending`);
   la pelea, el asalto y la fiesta entran ya. **Remates** (`STINGS`, `audio.sting`): frases de 2–4 s

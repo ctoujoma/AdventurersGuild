@@ -26,6 +26,8 @@ export function lastNotable(log: ExpLine[]): { l: ExpLine; i: number } | null {
 }
 
 const SKY_KEY = 'expediciones.diario.tiempo.';
+/** Las líneas de cuando dejan de volver y siguen explorando. */
+const KEEP_ON = new Set(['expediciones.diario.sigue', 'expediciones.diario.retoma']);
 
 interface Day {
   n: number;
@@ -105,6 +107,8 @@ export function diaryDays(log: ExpLine[], heading?: Heading): Day[] {
     const k = key(l.t);
     if (k.startsWith(SKY_KEY)) d.sky = sky = k.slice(SKY_KEY.length) as ExpWeather;
     if (l.k === 'vuelta') d.back = back = true;
+    // Media vuelta: ya no van a casa.
+    if (KEEP_ON.has(k)) d.back = back = false;
     if (heading && k === `expediciones.diario.noche.${heading}` && typeof l.t !== 'string')
       d.rations = Number(l.t.p?.raciones);
     d.lines.push({ l, i });

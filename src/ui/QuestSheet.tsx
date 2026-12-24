@@ -216,7 +216,9 @@ export function QuestSheet({ game, quest: q, onClose, from, onCloseAll, onSend }
                       <b style={{ left: `${(r.diff / scale) * 100}%` }} />
                     </span>
                     <span class="v">
-                      {r.power}/{r.diff}
+                      {/* Con Beta, el poder lleva decimales: hacia abajo, para que solo iguale lo
+                          que pide si de verdad llega. */}
+                      {Math.floor(r.power)}/{Math.ceil(r.diff)}
                     </span>
                   </div>
                 );

@@ -1679,7 +1679,7 @@ export class Crowd {
     }
     if ((a && !a.leaving) || !this.S || !this.L || this.scripted) return;
     if (a) this.remove(STRANGER_ID);
-    if (this.actors.size >= MAX_ACTORS) return;
+    // (Sin mirar `MAX_ACTORS`: con la taberna llena no salía, y sin él no hay a quién tocar.)
     this.add({
       id: STRANGER_ID,
       name: t('escena.crowd.forastero_encapuchado'),
@@ -1711,7 +1711,6 @@ export class Crowd {
     }
     if ((a && !a.leaving) || !this.S || !this.L || this.scripted) return;
     if (a) this.remove(MESSENGER_ID);
-    if (this.actors.size >= MAX_ACTORS) return;
     this.add({
       id: MESSENGER_ID,
       name: t('escena.crowd.mensajero'),
@@ -1724,13 +1723,17 @@ export class Crowd {
     });
     const b = this.actors.get(MESSENGER_ID)!;
     this.put(b, outside());
-    // Fuera, pegado a la puerta y por delante de las matas.
-    this.go(b, {
-      place: { x: this.L.left - MESSENGER_GAP, floor: 0 },
+    this.go(b, this.doorstep());
+    b.wait = 999;
+  }
+
+  /** El sitio del mensajero: fuera, pegado a la puerta y por delante de las matas. */
+  private doorstep(): Goal {
+    return {
+      place: { x: this.L!.left - MESSENGER_GAP, floor: 0 },
       pose: 'stand',
       stand: YARD_FRONT,
-    });
-    b.wait = 999;
+    };
   }
 
   /** Dónde está el mensajero y hacia dónde mira, si está (para su farol). */
@@ -3113,6 +3116,11 @@ export class Crowd {
     const h = a.hero;
     if (h.visitor) {
       a.wait = 999;
+      // Si algo le cortó el camino (se rehízo la escena o hubo asalto) y se ha quedado sin sitio,
+      // el forastero va otra vez al fuego y el mensajero a la puerta: si no, se quedaban fuera de
+      // la vista hasta irse.
+      if (!a.goal && (h.stranger || h.messenger))
+        this.go(a, h.stranger ? this.fireside() : this.doorstep());
       return;
     }
     if (this.time !== 'day' && this.village(a)) {

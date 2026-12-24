@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { bossStill } from '../art/bossCalco';
 import { bufferCanvas } from '../art/canvas';
+import { trim } from '../art/foes';
 import type { FoeArt } from '../art/foes';
 import { audio, type Sfx } from '../audio/audio';
 import { haptic } from '../platform/haptics';
@@ -45,6 +47,7 @@ import { artesExp, atrasDe, bossNow, dollOf, nombreDe, recorteCara } from './jef
 import type { MinionKind } from '../data/rivales';
 import { aumentoQueCabe, pxCtx, sigueHueco } from './lienzo';
 import { list, t, tx } from '../textos';
+import { BufferImage } from './BufferImage';
 import { fighterLook } from './view';
 import { frameGate } from '../platform/frames';
 
@@ -1273,6 +1276,18 @@ interface CallProps {
   onLater: () => void;
 }
 
+/** El jefe con el que han dado, en su aviso (el mismo dibujo que en la pelea), sin aire alrededor. */
+function BossPicture({ boss }: { boss: BossKind }) {
+  const buf = useMemo(() => trim(bossStill(boss)), [boss]);
+  // A escala entera: los pequeños, más grandes; los enormes, que no se coman la tarjeta.
+  const scale = Math.max(1, Math.min(3, Math.floor(Math.min(240 / buf.w, 150 / buf.h))));
+  return (
+    <div class="bosscall-art">
+      <BufferImage buf={buf} scale={scale} label={BOSSES[boss].name} />
+    </div>
+  );
+}
+
 /** Aviso del amanecer: esta noche un grupo ha dado con el jefe. Verlo o dejarlo para luego. */
 export function BossCall({ fight, who, live, onWatch, onLater }: CallProps) {
   const boss = BOSSES[fight.boss];
@@ -1287,6 +1302,7 @@ export function BossCall({ fight, who, live, onWatch, onLater }: CallProps) {
           <span class="eyebrow">
             {t('paneles.bossfight.cuando_donde', { ahora: live, lugar: placeName(fight.place) })}
           </span>
+          <BossPicture boss={fight.boss} />
           <p class="event-text">
             {t('paneles.bossfight.con', {
               quien: who,
@@ -1334,6 +1350,7 @@ export function BossWait({ boss, place, who, many, onWatch, onAuto, onLater }: W
           <span class="eyebrow">
             {t('paneles.bossfight.ahora_mismo_en', { lugar: placeName(place) })}
           </span>
+          <BossPicture boss={boss} />
           <p class="event-text">
             {t('paneles.bossfight.con_esperan_a_que', {
               quien: who,

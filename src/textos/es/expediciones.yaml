@@ -74,6 +74,7 @@ diario:
   tras_pelea: "Después de la pelea, encuentran {que}."
   guardian_botin: "En su guarida encuentran {que}. Y algo más: {objeto}."
   sigue: "{n, plural, one {Se lo piensa mejor: sigue} other {Se lo piensan mejor: siguen}} adelante."
+  retoma: "{n, plural, one {Con las heridas curadas, da media vuelta y retoma} other {Con las heridas curadas, dan media vuelta y retoman}} la expedición."
   vuelta:
     raciones: "Quedan las raciones justas para volver ({raciones}): {n, plural, one {da} other {dan}} media vuelta."
     jugador: "{n, plural, one {Le llega tu recado: vuelve} other {Les llega tu recado: vuelven}} a casa."
@@ -272,6 +273,7 @@ expeditionview:
   de_vuelta: "De vuelta: en casa {dias, plural, =0 {antes de un día} one {en un día} other {en # días}}."
   volver: "Que vuelvan a casa"
   seguir: "Que sigan explorando"
+  retomar: "Media vuelta: retomar la expedición"
 
 # El diario por días (ui/ExpDiary.tsx): la cabecera de cada día, las chapas de lo encontrado y lo
 # menor plegado.
