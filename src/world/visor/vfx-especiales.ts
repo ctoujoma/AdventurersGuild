@@ -201,8 +201,6 @@ function rayo(b: PixelBuffer, f: FxEspecial): void {
   const { x, y, x0, y0, floor, u } = f;
   const fase = Math.floor(u * 18);
   if (entre(u, 0, 0.3)) quebrado(b, f, x0, y0, x, y, fase, u < 0.2 ? 2 : 1);
-  if (entre(u, 0.14, 0.42))
-    quebrado(b, f, x + 12, floor - 92, x, floor, fase + 40, u < 0.32 ? 2 : 1);
   // El estallido: una estrella de puntas desiguales.
   const t = u - 0.05;
   if (entre(t, 0, 0.26))
@@ -214,7 +212,7 @@ function rayo(b: PixelBuffer, f: FxEspecial): void {
         if (d < L * 0.5) dot(b, x + Math.cos(an) * d + 1, y + Math.sin(an) * d, tono(f, 1));
       }
     }
-  // La onda por el suelo donde cae el del cielo.
+  // La onda por el suelo, bajo el golpe.
   const s = (u - 0.16) / 0.4;
   if (entre(s, 0, 1))
     for (let g = 0; g < 360; g += 3) {

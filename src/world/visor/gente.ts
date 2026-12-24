@@ -21,6 +21,7 @@ import {
 import { PixelBuffer, alpha, rgba } from '../../art/pixel';
 import { cart, loot } from '../../art/tripProps';
 import { Rng } from '../../core/rng';
+import { pegaMano } from '../enMano';
 import { WEAPONS, type WeaponId } from '../weapons';
 import { manoDe } from '../armaMano';
 import type { Ctx } from './ctx';
@@ -79,7 +80,7 @@ export interface Hero {
 const heroCache = new Map<string, Hero>();
 export function heroOf(c: Crew, dress?: Dress): Hero {
   const hurt = c.fate === 'herido';
-  const key = `${c.id}:${c.seed}:${c.cls}:${c.arma ?? ''}:${c.leyenda ?? ''}:${hurt}:${c.gear?.icon ?? ''}:${dress?.dye ?? ''}:${dress?.garment ?? ''}`;
+  const key = `${c.id}:${c.seed}:${c.cls}:${c.arma ?? ''}:${c.leyenda ?? c.hilo ?? ''}:${c.rareza ?? ''}:${hurt}:${c.gear?.icon ?? ''}:${dress?.dye ?? ''}:${dress?.garment ?? ''}`;
   let h = heroCache.get(key);
   if (!h) {
     const base = generateLook(c.seed, c.cls, c.sex);
@@ -457,15 +458,12 @@ export class Gente {
     put(b, tinted(img, l, lk), x, e.feet, 9, FEET_Y, dir < 0);
     const wid = manoDe(h.crew);
     if (!wid) return;
-    const wp = WEAPONS[wid];
     const hd = HAND[pose];
-    putRot(
+    pegaMano(
       b,
-      wp.img,
+      h.crew,
       x + dir * (hd.x - 9),
       e.feet - FEET_Y + hd.y,
-      wp.px,
-      wp.py,
       wid === 'arco' ? 0 : SWING[pose],
       dir < 0,
       (col) => tintColor(col, l),
@@ -1137,13 +1135,11 @@ export class Gente {
       const hd = HAND[pose];
       // (Andando, sin el arma en la mano: como por el camino.)
       if (wid && !anda && !ga?.sinArma)
-        putRot(
+        pegaMano(
           b,
-          WEAPONS[wid].img,
+          h.crew,
           x + dir * (hd.x - 9),
           hf - FEET_Y + hd.y,
-          WEAPONS[wid].px,
-          WEAPONS[wid].py,
           ga?.giro ?? (wid === 'arco' ? 0 : SWING[pose]),
           dir < 0,
           (col) => tintColor(col, l),

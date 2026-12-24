@@ -566,6 +566,9 @@ export interface BossFight {
     arma?: ArmaId;
     /** Si es una legendaria, cuál: pone sus efectos en la escena (`visor/vfx-leyendas.ts`). */
     leyenda?: LeyendaId;
+    /** Si es de un modelo, cuál y de qué calidad: su dibujo en la mano (`world/enMano.ts`). */
+    hilo?: HiloId;
+    rareza?: Rarity;
     /** Cómo quedó tras la pelea. */
     fate: HeroStatus;
   }[];

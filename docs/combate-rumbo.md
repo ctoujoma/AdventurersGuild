@@ -823,10 +823,14 @@ normal y 2–5 con un jefe (el usuario pedía de 1 a 3). Victorias a nivel 10 co
 a ese nivel y proponer algo sencillo para que un especial lanzado con una legendaria se vea **combinado** con el
 efecto de esa arma, distinto del mismo especial con un arma normal, sin desechar lo hecho. **Aprobado
 (usuario, 24 dic):** el especial no cambia y, al dar, la legendaria pone su remate (`remateFx` en
-`src/world/visor/gestos.ts`): el efecto entero de su crítico, en los especiales que pegan. **Propuesta, por
-aprobar:** el dibujo de cada modelo (`src/art/hiloGrids.ts`) y de las 11 legendarias que no lo tenían
-(`src/art/legendaries.ts`). Por decidir: si también cambian en la mano, y por qué clase se sigue con los especiales.
-Falta: el icono pequeño del tablero de la bodega (`rackIcon`) sigue siendo el del tipo.
+`src/world/visor/gestos.ts`): el efecto entero de su crítico, en los especiales que pegan. **Aprobados
+(usuario, 24 dic):** los remates de Golpe brutal con Partecumbres, Bola de fuego con Báculo de ceniza y Puñalada con
+La Última Palabra; el dibujo de cada modelo (`src/art/hiloGrids.ts`) y de las 11 legendarias que no lo tenían
+(`src/art/legendaries.ts`), menos los cinco que siguen; y que el arma se vea en la mano como en su tarjeta.
+**Segunda ronda, por aprobar:** el Rayo ya no cae del cielo; con el Arco de la Luna Vieja, la luna sale en lo alto y
+las flechas vienen de ella; las columnas de luz van rellenas y transparentes; hacha de verdugo, maza de peregrino y
+los tres báculos, redibujados; el arma en la mano (`src/world/enMano.ts`) y cómo gira. **Los demás especiales
+esperan** a cerrar las armas y su arte. Falta el icono pequeño del tablero de la bodega (`rackIcon`).
 
 **Efectos de las legendarias en el juego (24 dic, en la rama):** página
 https://claude.ai/artifact/85juppsY16ydz9nxk3LMUY (`tools/leyendas.html`). El grupo lleva `leyenda` (`fightRoster`)

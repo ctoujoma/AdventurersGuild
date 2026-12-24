@@ -1209,6 +1209,7 @@ const REMATAN = new Set(
 );
 /** El remate empieza un poco después del golpe (deja ver el especial) y dura esto (s). */
 const REMATE = { tras: 0.1, dura: 0.7 };
+const LUNA_ANTES = { tras: -0.35, dura: 1.3 };
 
 /**
  * El remate de quien lanza su especial con una legendaria: al dar, el efecto entero de su arma
@@ -1216,7 +1217,10 @@ const REMATE = { tras: 0.1, dura: 0.7 };
  */
 export function remateFx(id: LeyendaId, g: Gesto, p: Puesto, u: number): Fx[] {
   if (!REMATAN.has(g)) return [];
-  const a = (u - g.pega - REMATE.tras) / REMATE.dura;
+  // Con la lluvia, la luna sale antes: las flechas vienen de ella.
+  const { tras, dura } =
+    id === 'arco_de_la_luna_vieja' && g === GESTOS.lluvia ? LUNA_ANTES : REMATE;
+  const a = (u - g.pega - tras) / dura;
   if (a < 0 || a >= 1) return [];
   return [
     {

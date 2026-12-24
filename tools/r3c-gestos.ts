@@ -254,6 +254,7 @@ function entrada(c: Carta): EfectoGaleria {
     de: 'heroe',
     cls: c.cls,
     arma: LEY ? ARMA_MANO[LEYENDAS[LEY].arma]! : c.arma,
+    ...(LEY ? { mano: { cls: c.cls, leyenda: LEY } } : {}),
     ...(c.segundo ? { segundo: c.segundo } : {}),
     actores: (s) => {
       const k = (s - 0.3) / A;

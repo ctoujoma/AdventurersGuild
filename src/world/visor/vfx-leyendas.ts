@@ -569,30 +569,44 @@ const GOLPE: Record<LeyendaId, Pinta> = {
       for (let i = -L * 1.4; i <= L * 1.4; i++)
         dith(b, f.x + i * out(f.a * 4), f.floor + 1, c(f.id, 1), 1 - f.a * 1.4);
   },
-  // La luna llena que mengua.
+  // La luna sale en lo alto y de ella caen flechas de plata.
   arco_de_la_luna_vieja: (b, f) => {
-    const r = S(f, 10);
-    const k = f.a > 0.6 ? 1 - (f.a - 0.6) / 0.4 : 1;
-    const corte = out(f.a * 1.4) * r * 1.5;
-    for (let v = -r; v <= r; v++)
-      for (let u = -r; u <= r; u++) {
+    const r = S(f, 7);
+    const lx = f.x - f.dir * 28;
+    const ly = Math.max(r + 2, f.floor - 58);
+    const k = Math.min(1, f.a * 6) * (f.a > 0.7 ? 1 - (f.a - 0.7) / 0.3 : 1);
+    for (let v = -r - 4; v <= r + 4; v++)
+      for (let u = -r - 4; u <= r + 4; u++) {
         const d = Math.hypot(u, v);
-        if (d > r + 0.2 || Math.hypot(u + f.dir * (r * 2 - corte), v) < r) continue;
+        // El halo, y la luna con sus mares.
+        if (d > r + 0.2) {
+          if (d < r + 4) blend(b, lx + u, ly + v, c(f.id, 2), 0.3 * k * (1 - (d - r) / 4));
+          continue;
+        }
         const mar = Math.hypot(u - 3, v + 2) < r * 0.28 || Math.hypot(u + 2, v - 4) < r * 0.2;
-        if (d > r - 1.3) dith(b, f.x + u, f.y + v, c(f.id, 0), k);
-        else blend(b, f.x + u, f.y + v, c(f.id, mar ? 2 : 1), 0.78 * k);
+        blend(b, lx + u, ly + v, c(f.id, d > r - 1.3 ? 0 : mar ? 2 : 1), k);
       }
-    for (let i = 0; i < S(f, 7); i++) {
-      const an = h(f.seed, i) * 6.28;
-      const d = r + 3 + h(f.seed, i + 9) * 9;
-      const x = f.x + Math.cos(an) * d;
-      const y = f.y + Math.sin(an) * d;
-      if (Math.floor(f.a * 8 + i) % 3 === 0 || f.a > 0.9) continue;
-      dot(b, x, y, c(f.id, 0));
-      if (i % 2)
-        for (const e of [-1, 1]) {
-          dot(b, x + e, y, c(f.id, 2));
-          dot(b, x, y + e, c(f.id, 2));
+    for (let i = 0; i < (f.big ? 6 : 3); i++) {
+      const t = (f.a - 0.12 - i * 0.08) / 0.2;
+      if (t < 0) continue;
+      const tx = f.x + (h(f.seed, i) - 0.5) * 20;
+      const ty = f.floor - 3 - h(f.seed, i + 5) * 18;
+      if (t < 1) {
+        // Cae en línea recta desde la luna, con su estela.
+        for (let d = 0; d < 26; d++) {
+          const q = t - d / 70;
+          if (q < 0) break;
+          const x = lx + (tx - lx) * q;
+          const y = ly + (ty - ly) * q;
+          dith(b, x, y, c(f.id, d < 5 ? 0 : 1 + d / 9), 1.25 - d / 26);
+          if (d < 14) dith(b, x + 1, y, c(f.id, d < 5 ? 1 : 3), 1.1 - d / 14);
+        }
+      } else if (t < 2.2)
+        for (let e = 0; e < 8; e++) {
+          // Donde clava, un destello que se abre.
+          const an = (e * Math.PI) / 4;
+          const d = 1 + (t - 1) * 7;
+          dith(b, tx + Math.cos(an) * d, ty + Math.sin(an) * d, c(f.id, t - 1), 1.9 - (t - 1));
         }
     }
   },

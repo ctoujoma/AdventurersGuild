@@ -28,7 +28,7 @@ import type { Luz } from './luz';
 import { tintColor } from './luz';
 import { digits, palabra } from './pintar';
 import { hash } from './tonos';
-import { clamp01, col, dith, dot, puff, type Spr } from './vfx-util';
+import { blend, clamp01, col, dith, dot, puff, type Spr } from './vfx-util';
 
 /** Los siete colores de R3 (el de lo que hace el especial). */
 export type ColorR3 = 'rojo' | 'naranja' | 'azul' | 'verde' | 'morado' | 'amarillo' | 'negro';
@@ -680,6 +680,10 @@ function columna(b: PixelBuffer, f: Extract<FxR3, { k: 'columna' }>): void {
         else
           dith(b, X, Y, Math.abs(dx) < 2 ? WHITE : LEMON, 0.75 - Math.abs(dx) * 0.12 - apaga * 0.5);
       }
+    // Sin rellenar del todo: luz transparente por dentro, que deja ver el cuerpo.
+    else
+      for (let dx = 1 - W; dx < W; dx++)
+        blend(b, f.x + dx, Y, Math.abs(dx) < 3 ? WHITE : LEMON, 0.38 * (1 - apaga));
     for (const s of [-1, 1]) {
       const X = f.x + s * W;
       if (bayer(X, Y) < apaga) continue;

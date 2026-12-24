@@ -8,6 +8,7 @@
  * verdad (`golpeFx` de los movimientos, los de los héroes de `gente.ts`). Las que aún no existen
  * (el catálogo de efectos, R3c) van sin `make`: la lista de lo que falta.
  */
+import { pegaMano, type ConMano } from '../enMano';
 import { fightSprites, FEET_Y, HAND, type FightPose } from '../../art/heroes/hero';
 import type { FoePose } from '../../art/foes';
 import type { PixelBuffer } from '../../art/pixel';
@@ -85,6 +86,8 @@ export interface EfectoGaleria {
   cls?: ClassId;
   /** El arma del héroe (sin esto, la de su clase). */
   arma?: WeaponId;
+  /** O un arma concreta (su modelo o legendaria), con su dibujo. */
+  mano?: ConMano;
   /** De los cuatro momentos (valen para todos: con el color que se elija). */
   momento?: boolean;
   /** El de la segunda línea (o el aliado): su clase y dónde está (fracción del ancho). */
@@ -1085,13 +1088,24 @@ function pegaHeroe(
   a: Actor,
   l: ReturnType<Visor['luz']>,
   arma?: WeaponId,
+  mano?: ConMano,
 ): Spr {
   const pose = a.pose ?? 'ready';
   const h = heroeDe(cls);
   const img = tinted(fightSprites(h.look, h.marks)[pose], l, luzKey(l));
   put(b, img, x, floor, 9, FEET_Y, false);
   const wid = arma ?? MANO_DE_CLASE[cls] ?? 'espada';
-  if (!a.sinArma) {
+  if (!a.sinArma && mano)
+    pegaMano(
+      b,
+      mano,
+      x + (HAND[pose].x - 9),
+      floor - FEET_Y + HAND[pose].y,
+      a.giro ?? (wid === 'arco' ? 0 : SWING[pose]),
+      false,
+      (c) => tintColor(c, l),
+    );
+  else if (!a.sinArma) {
     const wp = WEAPONS[wid];
     const hd = HAND[pose];
     putRot(
@@ -1180,7 +1194,7 @@ export function drawGaleria(
   // De atrás adelante: el de la segunda línea, el enemigo y el héroe.
   if (segundo && ef.segundo) pegaHeroe(b, ef.segundo.cls, segundo.x, segundo.feet, sa, l);
   put(b, fimg, fx, ff, foe.foot, fy, true);
-  pegaHeroe(b, cls, hx, hf, ha, l, ef.arma);
+  pegaHeroe(b, cls, hx, hf, ha, l, ef.arma, ef.mano);
   drawFxScene(b, fxs, l);
   iluminar(b, segundo ? [heroe, enemigo, segundo] : [heroe, enemigo], lucesDe(fxs), floor, l.night);
   drawFxGlow(b, fxs, l);
