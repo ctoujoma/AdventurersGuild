@@ -207,7 +207,5 @@ propuesta, `RobleEntrada` = `{ cls, rama?, nodo?, vuelve?: { heroId, ranura? } }
   «Habilidades», en esa ranura.
 
 **Decidido por el usuario (24 dic):** tocar El Roble arreglado abre la ventana directamente, sin pasar
-por su tarjeta.
-
-**Por confirmar con el usuario:** a qué altura se abre el árbol (ahora, en «visto hasta el nivel N»;
-la propuesta, en lo primero que se puede investigar).
+por su tarjeta. Y el árbol se abre siempre abajo del todo, en el nivel más bajo («de momento»);
+si se llega con una habilidad elegida, esa queda a la vista.

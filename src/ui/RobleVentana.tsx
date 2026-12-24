@@ -487,6 +487,7 @@ export function RobleVentana({
       nodos={todos.filter((n) => n.rama === x)}
       lvl={visto}
       sel={sel}
+      abajo
       pinta={nodoA}
       aqui={<span class="rob-aqui">{t('roble.ventana.visto', { clase, n: visto })}</span>}
     />

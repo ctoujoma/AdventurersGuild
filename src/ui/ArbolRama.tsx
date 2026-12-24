@@ -13,6 +13,7 @@ export function ArbolRama({
   lvl,
   aqui,
   sel,
+  abajo,
   pinta,
 }: {
   /** Los del nodo inicial. */
@@ -25,6 +26,8 @@ export function ArbolRama({
   aqui: preact.ComponentChildren;
   /** El nodo elegido: se deja a la vista. */
   sel?: string | null;
+  /** Se abre abajo del todo (el nivel más bajo), y no a la altura del letrero. */
+  abajo?: boolean;
   pinta: (n: Nodo) => preact.JSX.Element;
 }) {
   const niveles = [...new Set(nodos.map((n) => n.nivel))].sort((a, b) => a - b);
@@ -89,12 +92,13 @@ export function ArbolRama({
   }
   if (!puesto) pisos.push(letrero);
 
-  // Al abrir, a la altura del letrero; al elegir un nodo, que no lo tape el detalle.
+  // Al abrir, abajo del todo o a la altura del letrero; al elegir un nodo, que no lo tape el detalle.
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current;
     const a = el?.querySelector<HTMLElement>('.hab-aqui');
-    if (el && a) el.scrollTop = Math.max(0, a.offsetTop - el.clientHeight * 0.34);
+    if (el && abajo) el.scrollTop = el.scrollHeight;
+    else if (el && a) el.scrollTop = Math.max(0, a.offsetTop - el.clientHeight * 0.34);
   }, []);
   useEffect(() => {
     const el = ref.current;
