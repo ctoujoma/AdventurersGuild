@@ -12,6 +12,7 @@ import {
   comparar,
   desglose,
   fichaVisible,
+  num,
   piezaDa,
   quitaDe,
   repetidos,
@@ -22,6 +23,7 @@ import {
   type Repetido,
 } from '../core/fichaVista';
 import { RESPUESTA } from '../core/clases';
+import { RITMO } from '../core/combat';
 import { ABILITIES, HEAL, MISS } from '../core/fight';
 import type { Gear, Slot } from '../core/gear';
 import type { GameState, Hero, Item, ItemPerk } from '../core/model';
@@ -36,7 +38,7 @@ const DEC: Record<Cifra, number> = {
   max: 0,
   atk: 1,
   def: 1,
-  every: 2,
+  every: 1,
   dodge: 0,
   crit: 0,
   mind: 1,
@@ -50,13 +52,13 @@ export const ctxOf = (game: Pick<GameState, 'fac'>): FichaCtx => ({ fac: game.fa
 
 type F = ReturnType<typeof fichaVisible>;
 
-/** La recarga de su habilidad (s), con la Mente. */
-const recarga = (f: F) => ABILITIES[f.ability].every / f.mind;
+/** La recarga de su habilidad (segundos de verdad), con la Mente. */
+const recarga = (f: F) => (ABILITIES[f.ability].every / f.mind) * RITMO;
 
 /** Una cifra tal como se enseña (sin unidad). */
 export function cifraNum(c: Cifra, f: F): string {
   if (c === 'mind') return numero(recarga(f), DEC.mind);
-  const v = f[c] as number;
+  const v = num(f, c);
   return numero(PCT[c] ? v * 100 : v, DEC[c]);
 }
 
@@ -263,10 +265,13 @@ export function CombateCompara({
   game,
   hero: h,
   despues,
+  sin = [],
 }: {
   game: GameState;
   hero: Hero;
   despues: Gear;
+  /** Las cifras que ya se dicen al lado (el arma: su golpe y su ritmo). */
+  sin?: readonly Cifra[];
 }) {
   const ctx = ctxOf(game);
   const cmp = comparar(h, h.worn, despues, ctx);
@@ -278,20 +283,22 @@ export function CombateCompara({
   return (
     <div class="combate-cmp">
       <p class={`combate-frase ${frase.tono}`}>{frase.texto}</p>
-      {cmp.cambios.map((x) => {
-        const up = mejor(x.c, valorDe(x.c, a), valorDe(x.c, b));
-        return (
-          <span key={x.c} class={`combate-row ${up ? 'up' : 'down'}`}>
-            <span>{cifraNombre(x.c, a)}</span>
-            <b>
-              {t('ficha.combate.cambio', {
-                antes: cifraValor(x.c, a),
-                despues: cifraValor(x.c, b),
-              })}
-            </b>
-          </span>
-        );
-      })}
+      {cmp.cambios
+        .filter((x) => !sin.includes(x.c))
+        .map((x) => {
+          const up = mejor(x.c, valorDe(x.c, a), valorDe(x.c, b));
+          return (
+            <span key={x.c} class={`combate-row ${up ? 'up' : 'down'}`}>
+              <span>{cifraNombre(x.c, a)}</span>
+              <b>
+                {t('ficha.combate.cambio', {
+                  antes: cifraValor(x.c, a),
+                  despues: cifraValor(x.c, b),
+                })}
+              </b>
+            </span>
+          );
+        })}
       {cmp.gana.map((p) => (
         <span key={p} class="combate-row up">
           <span>
@@ -316,7 +323,7 @@ export function CombateCompara({
     </div>
   );
 }
-const valorDe = (k: Cifra, f: F) => (k === 'mind' ? -recarga(f) : (f[k] as number));
+const valorDe = (k: Cifra, f: F) => (k === 'mind' ? -recarga(f) : num(f, k));
 
 /** Las chapas de pelea de una casilla de equipo (c): dos como mucho; sin cifras, su ventaja. */
 export function chapasPelea(it: Item): { k: string; texto: string }[] {

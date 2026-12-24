@@ -1,3 +1,4 @@
+import { ARMAS_DE, type ArmaId } from '../core/armas';
 import { useState } from 'preact/hooks';
 import { delArbol } from '../core/clases';
 import { SEGUNDO_ESPECIAL } from '../core/arboles';
@@ -260,6 +261,7 @@ export function CampoPruebas(props: Props) {
                         ataque: undefined,
                         ataque2: undefined,
                         respuesta: undefined,
+                        arma: undefined,
                       })
                     }
                   >
@@ -283,6 +285,18 @@ export function CampoPruebas(props: Props) {
                     {NIVELES.map((n) => (
                       <option key={n} value={String(n)}>
                         {t('campo.pelea.nivel_n', { n })}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label={t('campo.pelea.arma')}
+                    value={h.arma ?? ARMAS_DE[h.cls][0]}
+                    disabled={ARMAS_DE[h.cls].length < 2}
+                    onChange={(e) => setMano(i, { arma: e.currentTarget.value as ArmaId })}
+                  >
+                    {ARMAS_DE[h.cls].map((x) => (
+                      <option key={x} value={x}>
+                        {t(`peleas.armas.nombre.${x}`)}
                       </option>
                     ))}
                   </select>

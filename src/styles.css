@@ -48,6 +48,9 @@
   --fondo-oscuro-2: #3a4466;
   --tinta-suave: #6e4232; /* letra secundaria sobre papel */
   --tinta-bien: #265c42;
+  /* El tipo de un arma, escrito sobre pergamino. */
+  --tipo-pesada: #a8480c;
+  --tipo-magica: #6d3aa8;
   --oro-claro: #ffd35a; /* el brillo de lo mejor (lo dorado de una expedición) */
   --oro-letra: #8a5a00; /* letra dorada sobre papel */
   --raro: #3d7ccf; /* lo raro de una expedición, y su letra sobre papel */
@@ -17025,4 +17028,183 @@ div.item-count {
   padding-left: 1.2rem;
   font-size: 0.85em;
   opacity: 0.8;
+}
+
+/* Las armas (Beta; `ui/armaVista.tsx`): su tipo, el héroe sin arma, equipar y «va con». */
+.tipo-ic {
+  display: inline-block;
+  line-height: 0;
+  vertical-align: middle;
+}
+.con-marca,
+.row-face {
+  position: relative;
+}
+.con-marca {
+  display: inline-block;
+  line-height: 0;
+}
+.sin-arma {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  background: var(--red);
+  border: 2px solid var(--ink);
+}
+.gear-cell.is-sin-arma {
+  outline: 2px dashed var(--red);
+  outline-offset: -6px;
+}
+.gear-cell .sin-arma {
+  position: static;
+  width: 28px;
+  height: 28px;
+  margin: 3px 0;
+}
+.arma-tipo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  align-items: center;
+  font-size: var(--t-s);
+  line-height: 1.2;
+}
+.arma-tipo b {
+  font: inherit;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.gear-cell .arma-tipo {
+  justify-content: center;
+  color: var(--text-soft);
+}
+.gear-cell .arma-tipo b {
+  font: inherit;
+  font-weight: 700;
+}
+/* Sobre pergamino, más oscuros. */
+.gear-cell .tipo-pesada {
+  color: var(--tipo-pesada);
+}
+.gear-cell .tipo-ligera {
+  color: var(--tinta-bien);
+}
+.gear-cell .tipo-magica {
+  color: var(--tipo-magica);
+}
+.arma-linea {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 6px;
+}
+.arma-datos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 6px 0;
+}
+.arma-datos > span {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  justify-items: center;
+  padding: 6px 2px;
+  font-size: var(--t-s);
+  line-height: 1.2;
+  text-align: center;
+  color: var(--mist);
+  background: var(--ink);
+}
+.arma-datos b {
+  color: var(--white);
+}
+.arma-datos small {
+  color: inherit;
+}
+.arma-va,
+.arma-suelta {
+  display: block;
+  margin-top: 4px;
+  font-size: var(--t-s);
+  line-height: 1.3;
+  color: var(--lemon);
+}
+.arma-suelta {
+  color: var(--letra-aviso);
+}
+.item-tile > .tipo-ic {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  padding: 2px;
+  background: var(--ink);
+}
+.item-tile .item-plus ~ .tipo-ic {
+  top: 18px;
+}
+.item-tile.is-no {
+  filter: grayscale(1) brightness(0.62);
+}
+.item-no {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 4px 2px;
+  font: 600 12px/1.15 var(--body);
+  color: var(--white);
+  background: var(--ink);
+}
+.hab-fi-i {
+  position: relative;
+  flex: none;
+}
+.va-con {
+  display: inline-block;
+  padding: 1px;
+  line-height: 0;
+  background: var(--fog);
+  border: 2px solid var(--ink);
+  filter: grayscale(1);
+  opacity: 0.8;
+}
+.va-con.is-on {
+  background: var(--lemon);
+  filter: none;
+  opacity: 1;
+}
+.hab-fi-i .va-con {
+  position: absolute;
+  bottom: -6px;
+  left: -6px;
+}
+.va-con-t {
+  display: block;
+  margin-top: 3px;
+  font-size: var(--t-s);
+  font-weight: 700;
+  line-height: 1.25;
+}
+.va-con-t.is-on {
+  color: var(--tinta-bien);
+}
+.hab-va-det {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.fchip-name .tipo-ic {
+  margin-right: 5px;
+}
+.tc-face .tipo-ic {
+  position: absolute;
+  bottom: -2px;
+  left: -2px;
+  padding: 2px;
+  background: var(--ink);
 }

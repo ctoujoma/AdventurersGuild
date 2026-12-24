@@ -1,4 +1,5 @@
 import { setBeta } from '../core/motor/beta';
+import { malArmados, sueltaEscudo } from '../core/equipar';
 import { pendingFight, setAvisarPeleas } from '../core/expedition';
 import { FIGHT_EVENTS } from '../data/expEvents';
 import { easeIssue, nightmareNow } from '../core/nightmare';
@@ -161,7 +162,8 @@ import type { BellView } from './AlertBell';
 import { listNames } from './text';
 import { sceneModel } from './view';
 import { placeMsg } from '../data/places';
-import { t, tx } from '../textos';
+import { list, t, tx } from '../textos';
+import { itemName } from '../data/items';
 import { applyUiStyle } from './pixelui';
 
 /** El mapa es la pestaña «Mapa»; el arcón, Héroes › Equipo; el correo, la campana. */
@@ -419,6 +421,20 @@ export function App() {
   useEffect(() => {
     if (settings.beta && !hasRoble(game.building)) dispatch({ type: 'ponRoble' });
   }, [settings.beta, game.building]);
+
+  // Las armas (con Beta): lo que llevaban y no toca a su clase, al arcón, con un aviso.
+  useEffect(() => {
+    if (!settings.beta) return;
+    const xs = malArmados(game);
+    if (!xs.length) return;
+    dispatch({ type: 'ordenaArmas' });
+    toast(
+      t('ficha.arma.al_arcon', {
+        n: xs.reduce((n, x) => n + x.items.length, 0),
+        quienes: list(xs.map((x) => x.heroe.name.split(' ')[0]!)),
+      }),
+    );
+  }, [settings.beta, game.heroes]);
 
   useEffect(() => {
     const unlock = () => audio.unlock();
@@ -2498,10 +2514,23 @@ export function App() {
                   onEquip={(heroId, itemId) => {
                     const h = game.heroes.find((x) => x.id === heroId);
                     const it = game.inventory.find((x) => x.id === itemId);
+                    const fuera = h && it && sueltaEscudo(h, it);
                     dispatch({ type: 'equip', heroId, itemId });
                     audio.play('select');
                     if (h && it)
-                      toast(t('pantallas.app.se_equipa', { nombre: h.name, nombre2: tx(it.name) }));
+                      toast(
+                        [
+                          t('pantallas.app.se_equipa', { nombre: h.name, nombre2: tx(it.name) }),
+                          ...(fuera
+                            ? [
+                                t('ficha.arma.escudo_fuera', {
+                                  nombre: h.name.split(' ')[0]!,
+                                  escudo: itemName(fuera),
+                                }),
+                              ]
+                            : []),
+                        ].join(' '),
+                      );
                   }}
                   onUnequip={(heroId, slot) => {
                     dispatch({ type: 'unequip', heroId, slot });
@@ -2929,7 +2958,20 @@ export function App() {
             }
             onFollow={(on) => scene.current?.follow(on ? cardHero.id : null)}
             onEquip={(itemId) => {
+              const it = game.inventory.find((x) => x.id === itemId);
+              const fuera = it && sueltaEscudo(cardHero, it);
               dispatch({ type: 'equip', heroId: cardHero.id, itemId });
+              audio.play('select');
+              if (fuera)
+                toast(
+                  t('ficha.arma.escudo_fuera', {
+                    nombre: cardHero.name.split(' ')[0]!,
+                    escudo: itemName(fuera),
+                  }),
+                );
+            }}
+            onSuArma={() => {
+              dispatch({ type: 'suArma', heroId: cardHero.id });
               audio.play('select');
             }}
             onUnequip={(slot) => {

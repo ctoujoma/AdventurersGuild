@@ -15,10 +15,11 @@ import type { MoveDef, MoveUse } from '../../core/movimientos';
 import type { AtaqueId } from '../../core/clases';
 import type { ClassId } from '../../core/party';
 import { WEAPONS } from '../weapons';
+import { MANO_DE_CLASE } from '../armaMano';
 import type { Body } from '../intenciones';
 import type { Visor } from './escena';
 import { escenaDe, type VistaGaleria } from './galeria';
-import { foeFrame, foesOf, heroOf, MAIN, SWING } from './gente';
+import { foeFrame, foesOf, heroOf, SWING } from './gente';
 import { golpeFx, type Escena } from './jefe-vivo';
 import { iluminar, lucesDe } from './luces';
 import { tintColor } from './luz';
@@ -148,7 +149,7 @@ export function drawMuneco(
     );
   put(b, fimg, fx, floor, foe.foot, fy, true);
   put(b, himg, hx, floor, 9, FEET_Y, false);
-  const wid = MAIN[l.cls] ?? 'espada';
+  const wid = MANO_DE_CLASE[l.cls] ?? 'espada';
   const wp = WEAPONS[wid];
   const hd = HAND[hp];
   putRot(

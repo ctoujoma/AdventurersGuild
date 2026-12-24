@@ -366,6 +366,7 @@ const fxOf = (u: FightUnit): NonNullable<Defender['fx']> => ({
   // Su arma: el golpe normal, el triángulo y lo que va con ella.
   ...(u.golpe !== undefined ? { golpe: u.golpe } : {}),
   ...(u.tipo ? { tipo: u.tipo } : {}),
+  ...(u.lento ? { lento: u.lento } : {}),
   ...(u.conArma ? { conArma: u.conArma } : {}),
 });
 
@@ -642,7 +643,7 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
 
   /** El golpe normal, como en las demás peleas (`PAUSA_GOLPE`). */
   protected override pace(u: Fighter): number {
-    return u.every * PAUSA_GOLPE;
+    return u.every * PAUSA_GOLPE * (u.lento ?? 1);
   }
 
   /** Segundos de asalto. */

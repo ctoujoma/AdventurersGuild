@@ -21,6 +21,7 @@ import { t, tx } from '../../textos';
 import { placeName } from '../../data/places';
 import { EmptyNote } from '../EmptyNote';
 import { isBeta } from '../../core/motor/beta';
+import { noPuede } from '../../core/equipar';
 import { avisoPieza } from '../fichaCombate';
 
 export type ArconTab = 'equipo' | 'tesoros' | 'trofeos';
@@ -72,15 +73,18 @@ function GivePicks({
   takers: Hero[];
   onGive: (heroId: string) => void;
 }) {
+  // Con Beta (Armas): un arma, solo a quien la puede llevar; un escudo, si le queda mano.
+  const quienes = takers.filter((h) => noPuede(h, it) !== 'clase');
   return (
     <div
       class="picks arcon-picks"
       role="group"
       aria-label={t('paneles.arcon.a_quien_le_das', { item_name: itemName(it) })}
     >
-      {takers.map((h) => {
+      {quienes.map((h) => {
         const slot = slotOf(it) ?? 'arma';
         const was = h.worn?.[slot];
+        const sinMano = noPuede(h, it) === 'manos';
         // Cómo le queda lo que mejora el objeto: de su cifra de ahora a la nueva.
         const gains = (Object.keys(it.bonus ?? {}) as SkillId[]).map((k) => {
           const now = skill(memberOf(h, game.fac), k);
@@ -94,6 +98,7 @@ function GivePicks({
           <button
             key={h.id}
             class="pick"
+            disabled={sinMano}
             aria-label={[
               t('paneles.arcon.darselo_a', { nombre: h.name }),
               t('paneles.arcon.de_nivel', { clase: CLASS_NAMES[h.cls][h.sex], nivel: h.lvl }),
@@ -104,6 +109,7 @@ function GivePicks({
                 t('paneles.arcon.sube', { hab: skillName(g.k), antes: g.now, despues: g.then }),
               ),
               ...(aviso ? [aviso] : []),
+              ...(sinMano ? [t('ficha.arma.sin_mano')] : []),
             ].join('. ')}
             onClick={() => onGive(h.id)}
           >
@@ -131,9 +137,11 @@ function GivePicks({
                 </span>
               ))}
               <span class="pick-gear">
-                {was
-                  ? t('paneles.arcon.cambia', { objeto: itemName(was) })
-                  : t('paneles.arcon.libre', { ranura: SLOT_NAMES[slot].toLowerCase() })}
+                {sinMano
+                  ? t('ficha.arma.sin_mano')
+                  : was
+                    ? t('paneles.arcon.cambia', { objeto: itemName(was) })
+                    : t('paneles.arcon.libre', { ranura: SLOT_NAMES[slot].toLowerCase() })}
               </span>
               {aviso && (
                 <span class="pick-aviso" title={aviso}>

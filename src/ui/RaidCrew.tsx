@@ -17,6 +17,7 @@ import { isLeader } from '../core/assault';
 import type { GameState } from '../core/model';
 import { BANDIT_TYPES, banditLook } from '../world/battle';
 import { FightCrew, crewCard, type CrewCard } from './FightCrew';
+import { tipoDe } from '../data/enemigos';
 import { FightControls, FoeBar, type FoeChip } from './FightHud';
 import { aCola, actsOf, autoNow, type ActView } from './intenciones';
 import type { GameScene } from './SceneView';
@@ -103,6 +104,7 @@ function useRaid(game: GameState, scene: SceneRef): RaidView {
           : isLeader(b)
             ? t('paneles.pelea.cabecilla')
             : t('paneles.pelea.bandido'),
+        tipo: tipoDe(b.foe),
         hp: Math.max(0, b.hp) / b.max,
         down: b.down || b.gone || b.hp <= 0,
         tag: b.gold > 0 ? t('paneles.pelea.saco', { n: b.gold }) : undefined,

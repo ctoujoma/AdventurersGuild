@@ -18,7 +18,7 @@ import { BANDIT_TYPES, banditLook } from '../battle';
 import { CRIT_SOUND, NUMBER_COLOR, drawWord, missWord, numberOf } from '../fightLook';
 import type { PKind } from '../particles';
 import type { SoundName } from '../scene';
-import { blowOf, type Blow, type Crowd } from './crowd';
+import type { Blow, Crowd } from './crowd';
 import { PATIO_W, floorY, interior, type RoomsLayout } from './layout';
 import type { Place } from './people';
 import { RaidFx, type FxKind } from './raidFx';
@@ -826,8 +826,7 @@ export class RaidShow {
     const land = () => this.land(s);
     if (!a || !b) return land();
     const dir = b.x >= a.x ? 1 : -1;
-    const outfit = this.crowd.outfit(s.from);
-    const blow: Blow = skill === 'punalada' ? 'estocada' : outfit ? blowOf(outfit) : 'tajo';
+    const blow: Blow = skill === 'punalada' ? 'estocada' : (this.crowd.blowOf(s.from) ?? 'tajo');
     this.crowd.strike(s.from, dir, blow === 'grito' ? 'maza' : blow);
     const ranged = skill === 'bola' || blow === 'tiro' || blow === 'conjuro';
     if (!ranged) {
@@ -877,7 +876,7 @@ export class RaidShow {
       if (s.crit) this.fx.add('crit', s.to, dir);
     }
     const n = numberOf(s, (id) => !isBandit(id))!;
-    this.float(s.to, n.text, NUMBER_COLOR[n.kind]);
+    this.float(s.to, n.text, NUMBER_COLOR[n.kind], this.t, !!s.vent);
     // Como en la arena: el crítico de los nuestros suena aparte.
     if (s.crit && isBandit(s.to)) this.hooks.sound(CRIT_SOUND.name, CRIT_SOUND.volume);
     if (this.t - this.lastHit > 0.2) {
@@ -1146,15 +1145,14 @@ export class RaidShow {
         const dir = dx >= 0 ? 1 : -1;
         // Se arriman; los golpes los dan los pasos `hit` (los de verdad).
         // Quien dispara o lanza hechizos se queda a distancia (si cabe en la sala).
-        const o = this.crowd.outfit(u.id);
-        const b = o ? blowOf(o) : 'tajo';
+        const b = this.crowd.blowOf(u.id) ?? 'tajo';
         const lejos = (b === 'tiro' || b === 'conjuro') && Math.abs(dx) <= RANGED_REACH + 30;
         // Separados (4d-4): los del mismo bando que pelean igual hacen cola, uno tras otro, en vez
         // de amontonarse sobre el mismo enemigo (se ve cuántos son y qué hace cada uno).
         const suyos = here.filter((o) => {
           if (o.id === u.id || isBandit(o.id) !== isBandit(u.id)) return false;
-          const ob = this.crowd.outfit(o.id);
-          const ol = !!ob && (blowOf(ob) === 'tiro' || blowOf(ob) === 'conjuro');
+          const ob = this.crowd.blowOf(o.id);
+          const ol = ob === 'tiro' || ob === 'conjuro';
           return ol === lejos;
         });
         const yo = Math.abs(dx);

@@ -3,6 +3,7 @@
  * ranura (o no lleva nada). Lo que es «mejor» lo decide el núcleo (`gearAdvice`: cada objeto, a quien más gana con él por su clase).
  */
 import { gearInStock } from '../core/game';
+import { armaDeObjeto } from '../core/armas';
 import { gearAdvice, type Upgrade } from '../core/gear';
 import { comparar, consejoFicha, repetidos } from '../core/fichaVista';
 import { repetidoTexto } from './fichaCombate';
@@ -65,7 +66,13 @@ export function gearHintText(
   h?: Hero,
   game?: GameState,
 ): string {
-  const nouns = ups.map((u) => (u.item.icon ? NOUN[u.item.icon] : [BY_SLOT[u.slot], false]));
+  const nouns = ups.map((u) =>
+    isBeta() && armaDeObjeto(u.item) === 'baculo'
+      ? [t('ficha.gearhint.un_baculo'), false]
+      : u.item.icon
+        ? NOUN[u.item.icon]
+        : [BY_SLOT[u.slot], false],
+  );
   const many = nouns.length > 1 || !!nouns[0]?.[1];
   const p = { cosas: listNames(nouns.map((n) => n[0] as string)), varias: many, nombre: name };
   if (!isBeta() || !h || !game) return t('ficha.gearhint.hay_en_el_arcon', p);

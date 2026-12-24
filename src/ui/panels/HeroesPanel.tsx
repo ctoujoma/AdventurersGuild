@@ -22,6 +22,7 @@ import { Tabs } from '../Tabs';
 import { lookOf, marksOf, heroFrame } from '../view';
 import { t, tx } from '../../textos';
 import { EmptyNote } from '../EmptyNote';
+import { SinArma } from '../armaVista';
 import { GUARD_TIRED } from '../../core/balance';
 
 export type HeroFilter = 'todos' | 'candidatos' | 'trabajadores' | 'equipo';
@@ -141,6 +142,7 @@ export function HeroesPanel({
               scale={1}
               alive={false}
             />
+            {!candidate && <SinArma hero={h} />}
             {!candidate &&
               (h.status === 'ok' || h.status === 'herido' || h.status === 'mision') && (
                 <LifeBar hero={h} bare />

@@ -405,6 +405,8 @@ export type FightEvent =
       saved?: boolean;
       /** El crítico es un contraataque (por responder bien; T3.2). */
       counter?: boolean;
+      /** El triángulo de las armas (Armas): a favor (1) o en contra (-1), en el golpe normal. */
+      vent?: 1 | -1;
     }
   /** Desde la v2, un golpe que no entra: falla (`dodge` false) o lo esquiva quien lo recibe. */
   | { kind: 'miss'; from: string; to: string; dodge: boolean }
@@ -921,11 +923,10 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     const crit = counter || this.crit(u);
     const mult = counter ? RESPUESTA.critico + (u.crit ?? 0) : crit ? CRIT_MULT : 1;
     const raw = u.atk * (u.golpe ?? 1) * this.boost(u) * (0.85 + this.rng.next() * 0.3) * mult;
-    this.hit(u, to, raw * this.ventaja(u, to), crit, counter);
+    this.golpea(u, to, raw, crit, counter);
     // Área (la pasiva del mago): salpica a los demás que tiene delante.
     if (u.splash)
-      for (const f of this.foesOf(u))
-        if (f !== to) this.hit(u, f, raw * u.splash * this.ventaja(u, f), false);
+      for (const f of this.foesOf(u)) if (f !== to) this.golpea(u, f, raw * u.splash, false);
   }
 
   /** El golpe fuerte de siempre (montajes sin ficha) a todos: avisa antes y la IA se cubre a veces. */
@@ -1783,9 +1784,13 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
   }
 
   /** El triángulo de las armas entre los dos (solo el golpe normal). */
-  private ventaja(u: U, to: U): number {
-    return ventaja(u.tipo ?? tipoDe(u.foe), to.tipo ?? tipoDe(to.foe));
+  private golpea(u: U, to: U, raw: number, crit: boolean, counter = false): void {
+    const v = ventaja(u.tipo ?? tipoDe(u.foe), to.tipo ?? tipoDe(to.foe));
+    this.vent = v > 1 ? 1 : v < 1 ? -1 : undefined;
+    this.hit(u, to, raw * v, crit, counter);
+    this.vent = undefined;
   }
+  private vent: 1 | -1 | undefined;
 
   /** A quién va un especial (para el visor): el más tocado de los suyos (Curar, Barrera) o `to`. */
   private aQuien(u: U, id: AbilityId, to: U | undefined): U | undefined {
@@ -1985,7 +1990,9 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       crit,
       ...(saved ? { saved } : {}),
       ...(counter ? { counter } : {}),
+      ...(this.vent ? { vent: this.vent } : {}),
     });
+    this.vent = undefined;
     if (to.hp <= 0) {
       // Lo que le sobró al golpe por debajo de 0: el sobredaño (CB5).
       to.over = amount - dealt;

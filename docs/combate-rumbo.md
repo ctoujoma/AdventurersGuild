@@ -724,14 +724,34 @@ y las expediciones: medirlo de nuevo.
 
 **PR (usuario, 24 dic):** el motor no se abre solo; espera a la interfaz y entran juntos.
 
-**PR 2, interfaz y visor, maqueta en revisión:** https://claude.ai/artifact/7i7wPhZpM9nrgvxRL5dcsL (fuente:
-`tools/armas-3.html`; las capturas, retocadas sobre el juego, solo están en la página). Siete preguntas:
-aviso de «sin arma», el arma en la ficha, los segundos entre golpes, las armas de otras clases al
-elegir, el nombre de la de serie, el «va con» en Habilidades y la ventaja en la pelea. Hallazgo: la
-ficha enseña el ritmo en su reloj (1,5 s) y en la pelea son ×1,84 (casi 3 s). **Pendiente:** sus
-respuestas. También va en este PR, sin pregunta: el arma puesta en la mano, el salto y la vuelta a pie
-del clérigo con maza, las armas de otra clase al arcón con aviso, el arma en el Campo de pruebas («A
-mano») y `PODER.clase`.
+**PR 2, interfaz y visor (24 dic, hecho en la rama; entra con el motor).** Maqueta y preguntas:
+https://claude.ai/artifact/7i7wPhZpM9nrgvxRL5dcsL (`tools/armas-3.html`). Respuestas del usuario:
+
+- Ritmo y recargas en **segundos de verdad** (los de la pelea).
+- Las armas de otras clases **salen en gris**, con quién las usa; los escudos sin mano libre, igual.
+- Nombres de las de serie: **bolsa de nombres mixtos** («de aprendiz», «vieja»…), seis por arma en
+  `objetos.armas_serie`.
+- «Va con»: **icono en todas** las que mejoran con un arma, y **texto solo en las que mejora la que
+  lleva**.
+- Ventaja: no le convencen los iconos con varios enemigos. Hecho: cada enemigo lleva su tipo fijo junto
+  al nombre y la ventaja se ve **solo en el número del golpe** (verde ▲, gris ▼), a los dos lados.
+- **Sin elegir, con mi propuesta puesta (por confirmar):** el aviso de «sin arma», en la esquina del
+  retrato (ficha, lista y elegir grupo); la casilla del arma en la ficha; el tipo del arma en el retrato
+  de cada héroe en la pelea.
+
+También: ventana de equipar con tipo, línea y golpe frente a lo de ahora; quitarle la suya y volverla a
+coger; aviso cuando un arma a dos manos devuelve el escudo; las de otra clase, al arcón con aviso al
+activar Beta; el arma puesta en la mano (taberna, pelea y asalto); el clérigo con maza salta y vuelve
+andando (**por confirmar viéndolo**); el arma en el Campo de pruebas («A mano»). En el asalto, el arma
+lenta ya pega más despacio (antes el clérigo con maza pegaba un 30 % más sin pagarlo).
+
+**Medido:** `npm run poder` (nuevo) mira si el riesgo que se enseña es verdad. Con un 50 % enseñado se
+gana el 45 % (en `main`, el 43 %): `PODER.clase` se queda. Guerrero con hacha o maza gana unos 10 puntos
+más de lo que dice su poder; se mira con el equilibrio del triángulo.
+
+**Pendiente:** los segundos de las descripciones de habilidades («aturde 1 s») siguen en el reloj de la
+pelea, no en los de verdad; iconos de tipo y dibujos de báculo y varita, provisionales (arte); tipos y
+niveles de armas, en la parte 3; el equilibrio del triángulo.
 
 **Cobarde (aviso del orquestador, 24 dic):** irá a la línea de su arma y se retirará 4 s al 30 % de vida;
 lo hace la sesión de Rasgos tras las partes 1 y 2. La interfaz saca la línea de cualquiera, también la

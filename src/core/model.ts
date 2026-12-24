@@ -528,6 +528,8 @@ export interface BossFight {
     eyepatch?: boolean;
     scar?: boolean;
     gear?: { icon: ItemIcon; rarity: Rarity };
+    /** Con qué va (Beta, `core/armas.ts`): lo que lleva en la mano en la escena. */
+    arma?: ArmaId;
     /** Cómo quedó tras la pelea. */
     fate: HeroStatus;
   }[];

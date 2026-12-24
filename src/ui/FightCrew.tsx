@@ -9,6 +9,8 @@
  * lenta; lo hace cada pelea, `onPick`). Sin botones del motor nuevo (las peleas de la v1), su
  * habilidad de siempre. En fila (abajo) o en columna (el asalto en escritorio).
  */
+import type { TipoArma } from '../core/armas';
+import { TipoIcon } from './armaVista';
 import type { HeroLook, HeroMarks } from '../art/heroes/look';
 import { INK } from '../art/intenciones';
 import { ABILITIES, alive, skillCharge, type AbilityId } from '../core/fight';
@@ -30,6 +32,8 @@ export interface CrewCard {
   max?: number;
   down: boolean;
   skill?: AbilityId;
+  /** El tipo de su arma (Beta). */
+  tipo?: TipoArma | undefined;
   /** Carga de la habilidad (0–1; 1, lista). */
   charge: number;
   /** Con Beta (T3.3): sus dos botones (ataque y respuesta), de lo que dice la pelea. */
@@ -52,7 +56,7 @@ export interface CrewCard {
 /** La tarjeta de una unidad del motor (lo demás, retrato y nota, lo pone cada pelea). */
 export function crewCard(
   u: FightUnit,
-  extra: Omit<CrewCard, 'id' | 'hp' | 'down' | 'skill' | 'charge'>,
+  extra: Omit<CrewCard, 'id' | 'hp' | 'down' | 'skill' | 'charge' | 'tipo'>,
 ): CrewCard {
   return {
     id: u.id,
@@ -62,6 +66,7 @@ export function crewCard(
     down: !alive(u),
     skill: u.ability,
     charge: skillCharge(u),
+    tipo: u.tipo,
     ...extra,
   };
 }
@@ -228,6 +233,7 @@ export function FightCrew({
                       frame={h.frame}
                     />
                   )}
+                  {h.tipo && !h.down && <TipoIcon tipo={h.tipo} size={10} />}
                   {h.moving && !h.down && (
                     <i class="tc-run" aria-hidden="true">
                       »

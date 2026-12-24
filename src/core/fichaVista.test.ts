@@ -6,6 +6,7 @@ import {
   consejoFicha,
   desglose,
   fichaVisible,
+  num,
   piezaDa,
   repetidos,
   atributoSirve,
@@ -84,7 +85,7 @@ describe('la ficha que ve el jugador (T2.3)', () => {
       const fac = { arm: i % 4 };
       const f = fichaVisible(h, worn, { fac });
       const d = desglose(h, worn, { fac });
-      for (const c of CIFRAS) expect(sum(d[c])).toBeCloseTo(f[c] as number, 6);
+      for (const c of CIFRAS) expect(sum(d[c])).toBeCloseTo(num(f, c), 6);
     }
   });
 
@@ -92,15 +93,17 @@ describe('la ficha que ve el jugador (T2.3)', () => {
     const c = { ...casilda(), serie: 'baculo' as const };
     const d = desglose(c, { ...c.worn, arma: item('Vara de avellano') });
     const de = (k: string) => d.atk.find((p) => p.fuente.k === k);
-    expect(de('clase')!.v).toBe(5);
+    // La cifra es la del golpe normal: con lo que multiplican el arma y la clase.
+    const k = fichaVisible(c, { ...c.worn, arma: item('Vara de avellano') }).golpe;
+    expect(de('clase')!.v).toBeCloseTo(5 * k, 5);
     expect(d.atk.filter((p) => p.fuente.k === 'attr').map((p) => p.v)).toEqual([
       // Con báculo, solo la Mente.
-      expect.closeTo(7.2, 5),
+      expect.closeTo(7.2 * k, 5),
     ]);
-    expect(de('nivel')!.v).toBeCloseTo(3.2, 5);
+    expect(de('nivel')!.v).toBeCloseTo(3.2 * k, 5);
     // Arma con aptitud (U6): 1 por llevarla y 1 por punto (Arcano y Combate), por lo que usa la
     // clase esa habilidad.
-    expect(d.atk.find((p) => p.fuente.k === 'pieza')!.v).toBeCloseTo(3, 5);
+    expect(d.atk.find((p) => p.fuente.k === 'pieza')!.v).toBeCloseTo(3 * k, 5);
   });
 
   it('los rasgos ocultos no se cuentan (no se delatan)', () => {
@@ -172,7 +175,7 @@ describe('la ficha que ve el jugador (T2.3)', () => {
     expect(atributoSirve('picaro').D).toEqual(expect.arrayContaining(['every', 'dodge', 'crit']));
     const s = subeEnPelea(telmo(), 'F');
     expect(s.max).toBe(2);
-    expect(s.atk).toBeCloseTo(0.8, 5);
+    expect(s.atk).toBeCloseTo(0.8 * fichaVisible(telmo()).golpe, 5);
     expect(s.def).toBeUndefined();
   });
 

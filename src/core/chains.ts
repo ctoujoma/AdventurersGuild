@@ -15,6 +15,8 @@ import { generateQuest, homeFight, homePower } from './generate';
 import type { BossFight, DawnEvent, GameState, Hero, Quest, Report } from './model';
 import type { Rng } from './rng';
 import { shownGear } from './gear';
+import { armaDe } from './armas';
+import { isBeta } from './motor/beta';
 import { idText, msg } from '../textos';
 
 /** Los pasos de historia no caducan: con esto, los días en el tablón salen de lo que les queda. */
@@ -82,6 +84,7 @@ export function fightRoster(heroes: readonly Hero[]): BossFight['heroes'] {
     eyepatch: h.traits.some((t) => t.id === 'tuerto') || undefined,
     scar: h.traits.some((t) => t.id === 'cortado') || undefined,
     gear: shownGear(h),
+    ...(isBeta() ? { arma: armaDe(h, h.worn?.arma).arma } : {}),
     fate: 'ok',
   }));
 }

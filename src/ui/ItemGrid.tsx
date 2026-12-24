@@ -16,7 +16,9 @@ import { isBeta } from '../core/motor/beta';
 import { PiezaPelea, chapasPelea } from './fichaCombate';
 import { ROOMS } from '../data/rooms';
 import { haptic } from '../platform/haptics';
-import { ItemImage } from './ItemImage';
+import { ItemImage, itemProps } from './ItemImage';
+import { ARMAS, armaDeObjeto } from '../core/armas';
+import { ArmaLinea, TipoIcon } from './armaVista';
 import { Icon } from './icons';
 import { t, tx } from '../textos';
 import { skillName } from '../data/labels';
@@ -52,6 +54,8 @@ export interface GridEntry {
   key: string;
   /** Con Beta, al equipar: su efecto ya se lo da otra pieza que lleva (dos no se suman, T2.4). */
   aviso?: string;
+  /** Con Beta, al equipar: por qué no se la puede poner (otra clase, sin mano): en gris y al final. */
+  no?: string;
 }
 
 /** Una casilla. */
@@ -66,7 +70,9 @@ function ItemTile({
   onPick: () => void;
   onTip: (el: HTMLElement | null) => void;
 }) {
-  const { it, who, aviso } = e;
+  const { it, who, aviso, no } = e;
+  const arma = isBeta() ? armaDeObjeto(it) : null;
+  const tipo = arma && ARMAS[arma].tipo;
   const stats = itemStats(it);
   // Dos fichas como mucho, la mayor primero; solo se agranda si sube más que la otra.
   const chips = [...stats].sort((a, b) => b.n - a.n).slice(0, 2);
@@ -80,14 +86,16 @@ function ItemTile({
     it.perk ? perkLine(it.perk) : '',
     who ? t('ficha.itemgrid.lo_lleva', { quien: who }) : '',
     aviso ?? '',
+    no ?? '',
   ]
     .filter(Boolean)
     .join(', ');
   return (
     <button
       ref={ref}
-      class={`item-tile tier-${tierOf(it.rarity)} ${selected ? 'is-sel' : ''}`}
+      class={`item-tile tier-${tierOf(it.rarity)} ${selected ? 'is-sel' : ''} ${no ? 'is-no' : ''}`}
       aria-label={label}
+      aria-disabled={no ? true : undefined}
       aria-pressed={selected}
       onPointerDown={(ev) => {
         if (ev.pointerType === 'mouse') return;
@@ -123,6 +131,8 @@ function ItemTile({
           return;
         }
         hold.current = null;
+        // La que no se puede poner solo se lee.
+        if (no) return onTip(ref.current);
         onPick();
       }}
     >
@@ -132,8 +142,16 @@ function ItemTile({
           <Icon name="star" size={10} />
         </span>
       )}
-      <ItemImage icon={it.icon ?? 'espada'} rarity={it.rarity} name={tx(it.name)} scale={3} />
-      {isBeta() ? (
+      <ItemImage
+        icon={it.icon ?? 'espada'}
+        rarity={it.rarity}
+        name={tx(it.name)}
+        arma={arma}
+        scale={3}
+      />
+      {tipo && !no && <TipoIcon tipo={tipo} size={12} />}
+      {no && <span class="item-no">{no}</span>}
+      {no ? null : isBeta() ? (
         // Con Beta (T2.3): lo que da en la pelea (GOL, DEF, VID…) o, si nada, su ventaja.
         <span class="item-chips">
           {chapasPelea(it).map((c, i) => (
@@ -168,6 +186,7 @@ export function ItemFacts({ it }: { it: Item }) {
     const stats = itemStats(it);
     return (
       <>
+        <ArmaLinea it={it} />
         <PiezaPelea it={it} />
         {cost && (
           <small class="item-tip-more">
@@ -221,7 +240,7 @@ export function ItemFacts({ it }: { it: Item }) {
 }
 
 function ItemTip({ e, at }: { e: GridEntry; at: DOMRect }) {
-  const { it, who, aviso } = e;
+  const { it, who, aviso, no } = e;
   const slot = slotOf(it);
   const W = Math.min(300, innerWidth - 16);
   const left = Math.max(8, Math.min(innerWidth - W - 8, at.left + at.width / 2 - W / 2));
@@ -233,7 +252,7 @@ function ItemTip({ e, at }: { e: GridEntry; at: DOMRect }) {
     <div class={`item-tip tier-${tierOf(it.rarity)}`} role="tooltip" style={style}>
       <div class="item-tip-head">
         <span class={`item-tip-icon tier-${tierOf(it.rarity)}`}>
-          <ItemImage icon={it.icon ?? 'espada'} rarity={it.rarity} name={tx(it.name)} scale={2} />
+          <ItemImage {...itemProps(it)} plus={0} scale={2} />
         </span>
         <span>
           <b>
@@ -248,6 +267,7 @@ function ItemTip({ e, at }: { e: GridEntry; at: DOMRect }) {
       </div>
       <ItemFacts it={it} />
       {aviso && <small class="combate-aviso">{aviso}</small>}
+      {no && <small class="combate-aviso">{no}</small>}
       {it.desc && <p class="item-tip-desc">«{tx(it.desc)}»</p>}
       <div class="item-tip-foot">
         <span>

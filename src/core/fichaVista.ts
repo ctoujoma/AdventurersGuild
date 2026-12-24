@@ -8,7 +8,8 @@
  * pieza), así que lo que cambie T2.2 en la ficha sale aquí solo y las partes siempre suman la cifra.
  */
 import { combatStats, type Ficha, type FichaCtx } from './ficha';
-import { serieDe, type ConArma } from './armas';
+import { ARMAS_DE, armaDeObjeto, serieDe, type ConArma } from './armas';
+import { PAUSA_GOLPE, RITMO } from './combat';
 import { RESPUESTA } from './clases';
 import { DEF_SCALE, MISS } from './fight';
 import { SLOTS, slotOf, type Gear, type Slot } from './gear';
@@ -120,8 +121,18 @@ export function desglose(
   return out;
 }
 
-/** Una cifra de la ficha como número (el primer golpe, en segundos). */
-const num = (f: Ficha, c: Cifra): number => f[c] as number;
+/**
+ * Una cifra de la ficha tal como se ve en la pelea (Armas): el golpe, con lo que multiplican el arma
+ * y la clase; el ritmo y el primer golpe, en segundos de verdad (el reloj de la pelea va más lento).
+ */
+export const num = (f: Ficha, c: Cifra): number =>
+  c === 'atk'
+    ? f.atk * f.golpe
+    : c === 'every'
+      ? f.every * f.lento * PAUSA_GOLPE * RITMO
+      : c === 'cool'
+        ? f.cool * RITMO
+        : (f[c] as number);
 
 /** Parte del daño de cada golpe que quita una defensa. */
 export const quitaDe = (def: number) => 1 - DEF_SCALE / (DEF_SCALE + def);
@@ -309,8 +320,17 @@ export function piezaDa(it: Item): Partial<Record<Cifra, number>> {
   const slot = slotOf(it);
   const out: Partial<Record<Cifra, number>> = {};
   if (!slot) return out;
+  // Un arma, solo a quien la puede llevar y frente a la misma sin bonos (lo suyo va aparte).
+  const arma = armaDeObjeto(it);
   for (const cls of Object.keys(PAPEL) as ClassId[]) {
-    const ref: Quien = { cls, lvl: 1, attrs: { F: 5, D: 5, M: 5 }, traits: [] };
+    if (arma && !ARMAS_DE[cls].includes(arma)) continue;
+    const ref: Quien = {
+      cls,
+      serie: arma ?? ARMAS_DE[cls][0]!,
+      lvl: 1,
+      attrs: { F: 5, D: 5, M: 5 },
+      traits: [],
+    };
     const sin = combatStats(ref, {});
     const con = combatStats(ref, { [slot]: it });
     for (const c of CIFRAS) {

@@ -254,6 +254,7 @@ import {
   villageCrew,
 } from './workers';
 import { SLOTS, gearList, priceOf, slotOf, type Slot } from './gear';
+import { malArmados, manosLibres, noPuede, ordenaArmas } from './equipar';
 import { stepArcon } from './arcon';
 import { AVISOS } from './novedades';
 import {
@@ -369,6 +370,10 @@ export type Action =
   | { type: 'giveUp' }
   | { type: 'equip'; heroId: string; itemId: string }
   | { type: 'unequip'; heroId: string; slot?: Slot }
+  /** Con Beta: vuelve a coger su arma de serie (`core/equipar.ts`). */
+  | { type: 'suArma'; heroId: string }
+  /** Con Beta: las armas que ya no tocan a su clase, al arcón. */
+  | { type: 'ordenaArmas' }
   | { type: 'sellTrophy'; id: string }
   | { type: 'tip'; id: string }
   /** No recordar más una historia a medias. */
@@ -495,7 +500,8 @@ export function canEquip(s: GameState, heroId: string, itemId: string): string |
   if (!it.kind || it.kind === 'tesoro' || !slotOf(it)) return t('partida.error.no_se_equipa');
   if (h.status !== 'ok' && h.status !== 'herido')
     return t('partida.error.fuera', { heroe: h.name });
-  return null;
+  const no = noPuede(h, it);
+  return no && t(`partida.error.arma_${no}`, { heroe: h.name });
 }
 
 export function canUpgrade(s: GameState, k: keyof Facilities): string | null {
@@ -840,6 +846,23 @@ function reduceAction(state: GameState, action: Action): GameState {
       const was = h.worn?.[slot];
       if (was) s.inventory.push(was);
       h.worn = { ...h.worn, [slot]: it };
+      if (slot === 'arma') delete h.sinArma;
+      manosLibres(s, h);
+      return s;
+    }
+    case 'suArma': {
+      const h = state.heroes.find((x) => x.id === action.heroId);
+      if (!isBeta() || !h?.sinArma || (h.status !== 'ok' && h.status !== 'herido')) return state;
+      const s = structuredClone(state);
+      const x = s.heroes.find((y) => y.id === action.heroId)!;
+      delete x.sinArma;
+      manosLibres(s, x);
+      return s;
+    }
+    case 'ordenaArmas': {
+      if (!malArmados(state).length) return state;
+      const s = structuredClone(state);
+      ordenaArmas(s);
       return s;
     }
     case 'unequip': {
@@ -847,7 +870,9 @@ function reduceAction(state: GameState, action: Action): GameState {
       if (!h || (h.status !== 'ok' && h.status !== 'herido')) return state;
       // Sin ranura, se quita todo; con ranura, solo lo de esa.
       const slots = action.slot ? [action.slot] : SLOTS;
-      if (!slots.some((k) => h.worn?.[k])) return state;
+      // Con Beta, sin otra puesta se le quita la suya: a puñetazos.
+      const suya = isBeta() && action.slot === 'arma' && !h.worn?.arma && !h.sinArma;
+      if (!suya && !slots.some((k) => h.worn?.[k])) return state;
       const s = structuredClone(state);
       const x = s.heroes.find((y) => y.id === action.heroId)!;
       const worn = { ...x.worn };
@@ -857,6 +882,9 @@ function reduceAction(state: GameState, action: Action): GameState {
       }
       if (Object.keys(worn).length) x.worn = worn;
       else delete x.worn;
+      if (suya) x.sinArma = true;
+      // (La suya puede ser de dos manos: el escudo, fuera.)
+      manosLibres(s, x);
       return s;
     }
     case 'sellTrophy': {

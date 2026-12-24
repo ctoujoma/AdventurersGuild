@@ -22,6 +22,7 @@ import { RESPUESTAS, type AtaqueId, type RespuestaId } from './clases';
 import { moveOf, type MoveDef, type MoveUse } from './movimientos';
 import { FOES, type FoeDef, type FoeId } from '../data/enemigos';
 import type { ClassId } from './party';
+import { ARMAS_DE, type ArmaId } from './armas';
 
 /**
  * Lo que se puede probar. En las de expedición, lo que se puede elegir (Campo de pruebas, pantalla
@@ -49,6 +50,8 @@ export interface HeroeMano {
   ataque?: AtaqueId;
   ataque2?: AtaqueId;
   respuesta?: RespuestaId;
+  /** Con qué arma pelea (Armas); sin elegir, la primera de su clase. */
+  arma?: ArmaId;
 }
 
 /** Quién aguanta en la prueba (para mirar con calma): nadie, los héroes o todos (vida ×`AGUANTE`). */
@@ -128,7 +131,7 @@ export function grupoMano(mano: readonly HeroeMano[]): Hero[] {
       ...(m.respuesta ? { respuesta: m.respuesta } : {}),
     };
     if (Object.keys(kit).length) h.kit = kit;
-    return h;
+    return Object.assign(h, { serie: m.arma ?? ARMAS_DE[m.cls][0]! });
   });
 }
 

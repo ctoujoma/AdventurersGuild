@@ -3,6 +3,7 @@
  * color (`tonoDe`, `hex`), icono, nombre, texto, recarga, cómo está para un héroe (`estadoDe`) y
  * la ficha que lo dibuja (`Ficha`: la forma dice el tipo, la barra el color y el marco el estado).
  */
+import { RITMO } from '../core/combat';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { ATK_ICON, FAMILY_HEX, RESP_ICON, type IconId } from '../art/intenciones';
 import { falta, puede, llegado, visible, type ArbolState, type Nodo } from '../core/arboles';
@@ -247,9 +248,13 @@ export function Ficha({
   );
 }
 
-export const recargaDe = (n: Nodo): number | null =>
-  n.k === 'especial'
-    ? ATAQUES[n.ataque].every
-    : n.k === 'reaccion'
-      ? RESPUESTAS[n.respuesta].every
-      : null;
+/** Lo que tarda en recargar, en segundos de verdad (el reloj de la pelea va más lento, `RITMO`). */
+export const recargaDe = (n: Nodo, menos = 0): number | null => {
+  const s =
+    n.k === 'especial'
+      ? ATAQUES[n.ataque].every
+      : n.k === 'reaccion'
+        ? RESPUESTAS[n.respuesta].every
+        : null;
+  return s === null ? null : Math.round((s - menos) * RITMO);
+};

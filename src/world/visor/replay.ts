@@ -47,6 +47,8 @@ export interface Taken {
   from: number;
   amount: number;
   crit: boolean;
+  /** El triángulo de las armas: a favor de quien pega (1) o en contra (-1). */
+  vent?: 1 | -1;
   heal?: boolean;
   /** El golpe fuerte del jefe (tiembla todo). */
   big?: boolean;
@@ -122,6 +124,8 @@ export interface Script {
 }
 
 const cache = new Map<string, Script>();
+
+const conVent = (vent: 1 | -1 | undefined) => (vent ? { vent } : {});
 
 const track = (): Track => ({ acts: [], taken: [], downAt: Infinity });
 
@@ -255,7 +259,7 @@ export class Guion {
       const from = heroIx.get(e.from)!;
       const to = this.foeTo(e.to, at);
       this.actAt(heroes[from]!, at, 'golpe').blows.push({ to, amount: e.amount, crit: e.crit });
-      foes[to]!.taken.push({ at, from, amount: e.amount, crit: e.crit });
+      foes[to]!.taken.push({ at, from, amount: e.amount, crit: e.crit, ...conVent(e.vent) });
       if (!this.oneToOne) {
         this.lost += e.dealt;
         // Cae el de delante cuando se lleva su parte (el último, con la pelea).
@@ -269,7 +273,14 @@ export class Guion {
       const to = heroIx.get(e.to)!;
       const a = this.actAt(foes[from]!, at, big ? 'fuerte' : 'golpe');
       a.blows.push({ to, amount: e.amount, crit: e.crit });
-      heroes[to]!.taken.push({ at, from, amount: e.amount, crit: e.crit, big });
+      heroes[to]!.taken.push({
+        at,
+        from,
+        amount: e.amount,
+        crit: e.crit,
+        big,
+        ...conVent(e.vent),
+      });
     } else if (e.kind === 'unleash' && this.isFoe(e.from)) {
       // Suelta un movimiento (v2): su gesto, con qué y a por quién (para su efecto).
       const from = this.foeFrom(e.from, at);

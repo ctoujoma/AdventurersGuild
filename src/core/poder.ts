@@ -9,7 +9,7 @@
  * - **El poder de un héroe** (`poderFicha`) es su peso en esa escala, de su ficha (`combatStats`):
  *   la raíz de vida efectiva (con defensa, Bloqueo y esquiva) por golpe por segundo, por lo que
  *   rinde su clase (`PODER.clase`: el clérigo cura, el mago salpica) y menos un fijo. Medido con
- *   `npm run combate -- --modo poder`: un grupo de poder `x` gana la mitad de las peleas que piden
+ *   `npm run poder`: un grupo de poder `x` gana la mitad de las peleas que piden
  *   `x` (sin la suerte del enemigo). A nivel 5 vale lo mismo que la habilidad de Combate de antes.
  * - **La probabilidad de ganar** (`fightChance`) sale de esa suerte: gana si lo que pide la pelea,
  *   por su suerte, no pasa de su poder.

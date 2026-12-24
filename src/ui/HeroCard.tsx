@@ -25,6 +25,10 @@ import { HeroTacticas } from './HeroTacticas';
 import type { RamaId } from '../core/arboles';
 import type { Kit } from '../core/clases';
 import { CombateCompara, CombateFicha, avisoPieza, piezaResumen, sirveTexto } from './fichaCombate';
+import { ArmaCompara } from './ArmaCompara';
+import { ArmaDibujo, ArmaTipo, SinArma, armaVista, clasesDe, nombreSerie } from './armaVista';
+import { armaDeObjeto } from '../core/armas';
+import { noPuede } from '../core/equipar';
 import { slotIcon } from '../art/materials';
 import { RARITY_NAMES, itemEffect, itemName } from '../data/items';
 import { BufferImage } from './BufferImage';
@@ -66,6 +70,8 @@ interface Props {
   onPayOwed: () => void;
   onEquip: (itemId: string) => void;
   onUnequip: (slot: Slot) => void;
+  /** Con Beta: vuelve a coger su arma de serie. */
+  onSuArma?: () => void;
   /** Cambiar su tarea mientras está en casa (trabajar, entrenar, guardia o descansar). */
   onTask?: (task: Task) => void;
   /** Encargar ropa nueva a la sastrería (acción `dressAt`): va andando y el sastre le viste. */
@@ -239,6 +245,7 @@ function GearDoll({
   canGear,
   onEquip,
   onUnequip,
+  onSuArma,
   start,
   lock,
 }: {
@@ -249,6 +256,8 @@ function GearDoll({
   lock?: string | null;
   onEquip: (itemId: string) => void;
   onUnequip: (slot: Slot) => void;
+  /** Con Beta: vuelve a coger su arma de serie. */
+  onSuArma?: (() => void) | undefined;
   /** En la ventana de equipar (U12): la ranura elegida, sin la fila de ranuras y con el retrato. */
   start?: Slot;
 }) {
@@ -258,7 +267,21 @@ function GearDoll({
     start ?? SLOTS.find((x) => better.has(x)) ?? SLOTS.find((x) => !h.worn?.[x]) ?? 'arma',
   );
   const was = sel ? h.worn?.[sel] : undefined;
-  const fits = sel ? gearInStock(game).filter((it) => slotOf(it) === sel) : [];
+  const deRanura = sel ? gearInStock(game).filter((it) => slotOf(it) === sel) : [];
+  // Con Beta (Armas): las de otras clases y los escudos sin mano libre, en gris y al final.
+  const noVale = (it: Item) => {
+    const no = noPuede(h, it);
+    const a = armaDeObjeto(it);
+    return no === 'manos'
+      ? t('ficha.arma.sin_mano')
+      : no && a
+        ? t('ficha.arma.de_clase', { clases: clasesDe(a) })
+        : null;
+  };
+  const fits = deRanura.filter((it) => !noPuede(h, it));
+  const otras = deRanura.filter((it) => noPuede(h, it));
+  // Con Beta, la ranura del arma nunca está vacía: la suya de serie o los aPunos.
+  const suya = isBeta() && sel === 'arma' && !was ? armaVista(h) : null;
   // El elegido en la rejilla (un toque); debajo sale lo que cambia y «Ponérselo».
   const [pick, setPick] = useState<string | null>(null);
   const picked = fits.find((it) => it.id === pick);
@@ -357,11 +380,13 @@ function GearDoll({
           <div class="swap">
             <div class="swap-row">
               <span
-                class={`swap-box tier-${tierOf(was?.rarity)} ${was ? '' : 'is-empty'}`}
+                class={`swap-box tier-${tierOf(was?.rarity)} ${was || suya?.serie ? '' : 'is-empty'}`}
                 aria-hidden="true"
               >
                 {was ? (
                   <ItemImage {...itemProps(was, SILHOUETTE[sel])} scale={2} />
+                ) : suya ? (
+                  <ArmaDibujo arma={suya.arma} />
                 ) : (
                   <BufferImage buf={slotIcon(sel, 16)} scale={2} />
                 )}
@@ -385,7 +410,12 @@ function GearDoll({
                     </small>
                     {isBeta() ? (
                       <>
-                        <CombateCompara game={game} hero={h} despues={after ?? {}} />
+                        <CombateCompara
+                          game={game}
+                          hero={h}
+                          despues={after ?? {}}
+                          sin={sel === 'arma' ? ['atk', 'every'] : []}
+                        />
                         <small class="doll-deltas combate-encargos">
                           <span>{t('ficha.combate.en_los_encargos')}</span>
                           {deltaText(deltas(picked))}
@@ -401,6 +431,16 @@ function GearDoll({
                     <small>
                       <em>{RARITY_NAMES[was.rarity ?? 0]}</em> · {itemEffect(was)}
                     </small>
+                    {isBeta() && sel === 'arma' && <ArmaTipo arma={armaVista(h).arma} />}
+                  </>
+                ) : suya ? (
+                  <>
+                    <b>{suya.nombre}</b>
+                    {suya.serie ? (
+                      <ArmaTipo arma={suya.arma} serie />
+                    ) : (
+                      <small>{t('ficha.arma.sin_texto')}</small>
+                    )}
                   </>
                 ) : (
                   <small>{t('ficha.herocard.no_lleva_nada', { ranura: SLOT_NAMES[sel] })}</small>
@@ -411,11 +451,24 @@ function GearDoll({
                 {lock && <small class="swap-hint">{lock}</small>}
               </span>
             </div>
-            {canGear && (was || picked) && (
+            {isBeta() && sel === 'arma' && picked && (
+              <ArmaCompara game={game} hero={h} it={picked} />
+            )}
+            {canGear && (was || picked || suya) && (
               <div class="swap-btns">
                 {was && (
                   <button class="btn btn-wood" onClick={() => onUnequip(sel)}>
                     {t('ficha.herocard.quitar')}
+                  </button>
+                )}
+                {suya?.serie && (
+                  <button class="btn btn-wood" onClick={() => onUnequip('arma')}>
+                    {t('ficha.arma.quitar_suya')}
+                  </button>
+                )}
+                {suya && !suya.serie && (
+                  <button class="btn btn-wood" onClick={onSuArma}>
+                    {t('ficha.arma.suya', { arma: nombreSerie(h) })}
                   </button>
                 )}
                 {picked && (
@@ -433,20 +486,29 @@ function GearDoll({
               </div>
             )}
           </div>
-          {canGear && fits.length > 0 && (
+          {canGear && deRanura.length > 0 && (
             <ItemGrid
               label={t('ficha.herocard.del_arcon', { ranura: SLOT_NAMES[sel].toLowerCase() })}
               tut="equipar"
-              entries={fits.map((it) => {
+              entries={[...fits, ...otras].map((it) => {
                 // Con Beta: si su efecto ya se lo da otra pieza, que lo diga (T2.4).
                 const aviso = isBeta() ? avisoPieza(h.worn, sel, it) : null;
-                return { it, key: it.id, ...(aviso ? { aviso } : {}) };
+                const no = noVale(it);
+                return {
+                  it,
+                  key: it.id,
+                  ...(aviso && !no ? { aviso } : {}),
+                  ...(no ? { no } : {}),
+                };
               })}
               selected={pick}
               onPick={setPick}
             />
           )}
-          {canGear && !fits.length && (
+          {canGear && sel === 'cuerpo' && otras.length > 0 && (
+            <p class="row-sub">{t('ficha.arma.dos_manos', { arma: armaVista(h).nombre })}</p>
+          )}
+          {canGear && !deRanura.length && (
             <span class="row-sub">
               {t('ficha.herocard.en_el_arcon_no', {
                 ranura: SLOT_NAMES[sel].toLowerCase(),
@@ -497,6 +559,7 @@ export function HeroCard({
   onPayOwed,
   onEquip,
   onUnequip,
+  onSuArma,
   onTask,
   onDressAt,
   onDress,
@@ -621,13 +684,16 @@ export function HeroCard({
         )}
         <div class="qs-scroll">
           <div class="herocard-top">
-            <Portrait
-              look={lookOf(dressing ? { ...h, dress: draft } : h)}
-              marks={marksOf(h)}
-              frame={heroFrame(h)}
-              scale={2}
-              label={t('ficha.herocard.retrato_de', { nombre: h.name })}
-            />
+            <span class="con-marca">
+              <Portrait
+                look={lookOf(dressing ? { ...h, dress: draft } : h)}
+                marks={marksOf(h)}
+                frame={heroFrame(h)}
+                scale={2}
+                label={t('ficha.herocard.retrato_de', { nombre: h.name })}
+              />
+              {!candidate && !gone && <SinArma hero={h} />}
+            </span>
             <div class="herocard-id">
               {naming ? (
                 <form
@@ -904,31 +970,41 @@ export function HeroCard({
                   {SLOTS.map((sl) => {
                     const it = h.worn?.[sl];
                     const better = ups.some((u) => u.slot === sl);
+                    // Con Beta (Armas): el arma, siempre a la vista, también la de serie.
+                    const av = beta && sl === 'arma' ? armaVista(h) : null;
+                    const aPunos = av?.arma === 'punos';
                     return (
                       <button
                         key={sl}
                         data-tut={`equipo-${sl}`}
-                        class={`doll-slot gear-cell tier-${tierOf(it?.rarity)} ${it ? '' : 'is-empty'} ${better ? 'has-better' : ''}`}
+                        class={`doll-slot gear-cell tier-${tierOf(it?.rarity)} ${it || av ? '' : 'is-empty'} ${aPunos ? 'is-sin-arma' : ''} ${better ? 'has-better' : ''}`}
                         aria-label={t('ficha.herocard.ranura', {
                           ranura: SLOT_NAMES[sl],
-                          lleva: !!it,
-                          objeto: it ? itemName(it) : '',
+                          lleva: !!it || !!av,
+                          objeto: av ? av.nombre : it ? itemName(it) : '',
                           mejor: better,
                         })}
                         onClick={() => setEquipSlot(sl)}
                       >
                         {it ? (
                           <ItemImage {...itemProps(it, SILHOUETTE[sl])} scale={2} />
+                        ) : aPunos ? (
+                          <SinArma hero={h} />
+                        ) : av ? (
+                          <ArmaDibujo arma={av.arma} />
                         ) : (
                           <BufferImage buf={slotIcon(sl, 16)} scale={2} />
                         )}
-                        <b>{it ? itemName(it) : SLOT_NAMES[sl]}</b>
-                        <small>
-                          {it
-                            ? beta
-                              ? piezaResumen(it)
-                              : itemEffect(it, true)
-                            : t('ficha.herocard.vacio')}
+                        <b>{av ? av.nombre : it ? itemName(it) : SLOT_NAMES[sl]}</b>
+                        {av && !aPunos && <ArmaTipo arma={av.arma} serie={av.serie} />}
+                        <small hidden={!!av?.serie}>
+                          {aPunos
+                            ? t('ficha.arma.sin_nota')
+                            : it
+                              ? beta
+                                ? piezaResumen(it)
+                                : itemEffect(it, true)
+                              : t('ficha.herocard.vacio')}
                         </small>
                         {better && <span class="gear-better">{t('ficha.herocard.mejor')}</span>}
                       </button>
@@ -980,6 +1056,13 @@ export function HeroCard({
                         onUnequip(sl);
                         setEquipSlot(null);
                       }}
+                      onSuArma={
+                        onSuArma &&
+                        (() => {
+                          onSuArma();
+                          setEquipSlot(null);
+                        })
+                      }
                     />
                   </div>
                 </div>

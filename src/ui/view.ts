@@ -1,5 +1,6 @@
 import { messengerSex } from '../core/messenger';
 import { isBeta } from '../core/motor/beta';
+import { armaDe } from '../core/armas';
 import { robleScene } from '../core/roble';
 import { infirmaryPlan, restHours } from '../core/infirmary';
 import { nightCatNow } from '../core/nightCat';
@@ -241,6 +242,7 @@ export function sceneModel(s: GameState, spot: boolean | string = false): SceneM
       status: h.status,
       look: lookOf(h),
       marks: marksOf(h),
+      ...(isBeta() ? { arma: armaDe(h, h.worn?.arma).arma } : {}),
       guard: !!h.guard && !h.post,
       vault: (h.guard && h.post === 'tesoro') || undefined,
       sentry: h.guard ? { lvl: h.lvl, morale: h.morale } : undefined,
