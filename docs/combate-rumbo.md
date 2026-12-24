@@ -654,7 +654,8 @@ Para luego u otros agentes:
 
 Cabos sueltos de R1–R2:
 
-- **Estilos sin uso** de lo quitado en R1 (`styles.css`): limpiar.
+- **Estilos sin uso** de lo quitado en R1 (`styles.css`): hecho (24 dic; formación a mano, «Qué para
+  qué», notas de ayuda, intenciones y marcas viejas: 84 reglas).
 - **Telegrafía del asalto** (`world/rooms/raid.ts`): hecha en 4d-4 (es la de la pelea).
 - **El asalto a la taberna** no tiene el ritmo de R2 (va con su propio motor): decidir si se le aplica.
 - **Enemigos que «mueren dos veces» al acabar:** arreglado en el repetido y en las emboscadas (#376);
