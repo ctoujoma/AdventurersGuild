@@ -83,3 +83,6 @@ tutorial). Al cerrarlo (×, fuera o «¡Entendido!») queda en `GameState.seenNe
 - `armas-modelos` (24 dic, solo con Beta: `when: () => isBeta()`): los tres modelos de cada arma, el taller por
   filas, las legendarias con su efecto y las armas de antes. Imágenes propias `src/assets/novedades/hilos-*.jpg`
   (las de las legendarias, de `tools/leyendas.ts`).
+- `especiales` (24 dic, solo con Beta: `when: () => isBeta()`): los especiales de las cinco clases con dibujo
+  nuevo, el arma en la mano y el remate con una legendaria. Imágenes propias `src/assets/novedades/especiales-*.jpg`
+  (de `tools/r3c-gestos.ts` y `tools/leyendas.ts`).

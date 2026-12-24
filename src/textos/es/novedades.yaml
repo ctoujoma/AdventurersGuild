@@ -204,3 +204,14 @@ armas-modelos:
   arcon:
     titulo: "Tus armas de antes"
     texto: "Han pasado al modelo que más se les parece, con su calidad y sus mejoras. Y en el botín salen más armas para las clases que tienes."
+especiales:
+  nombre: "Especiales nuevos (Beta)"
+  clases:
+    titulo: "Los especiales, a lo grande"
+    texto: "Los de las cinco clases se ven distintos en la pelea. Hacen lo mismo que antes, y su color sigue diciendo de qué tipo son."
+  mano:
+    titulo: "Tu arma, en la mano"
+    texto: "Cada héroe pelea con el dibujo del arma que lleva. Los arcos se tensan antes de soltar la flecha y los báculos se alzan."
+  remate:
+    titulo: "Remate de legendaria"
+    texto: "Con un arma legendaria, los especiales que pegan acaban con el efecto de esa arma. Prueba a combinarlos."
