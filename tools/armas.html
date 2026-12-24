@@ -153,6 +153,27 @@
         color: var(--rojo);
         font-weight: 700;
       }
+      .vids {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+        gap: 14px;
+        margin: 12px 0;
+      }
+      figure {
+        margin: 0;
+      }
+      .vids img {
+        width: 100%;
+        height: auto;
+        image-rendering: pixelated;
+        border: 3px solid #0e0c14;
+        display: block;
+      }
+      figcaption {
+        font-size: 15px;
+        color: var(--soft);
+        margin-top: 4px;
+      }
       .ej {
         background: var(--card);
         border-left: 4px solid var(--acc);
@@ -638,9 +659,37 @@
       <div class="wrap">
         <h2>3c. El clérigo con maza: cómo se mueve</h2>
         <p class="lead">
-          Con maza pega cuerpo a cuerpo. Lo que se vea, antes de elegir: haré una prueba animada de
-          las tres con el visor de verdad (y lo mismo para el explorador con cuchillo, si lo quieres
-          en segunda línea). Sin saltos de ida y vuelta.
+          <b>La prueba (24 dic):</b> el motor y el visor de verdad, con Beta: guerrero, clérigo (de
+          blanco, pelirrojo), maga y explorador contra la bestia, 12 s de la misma pelea. En B y C
+          el clérigo pega un 35 % más despacio para que no vaya y venga todo el rato (en 40 s, 11
+          golpes en vez de 14). Hoy ya sale de la segunda línea y se queda delante; el salto de ida
+          y vuelta (lo del cobarde) no lo pongo: ya dijiste que no.
+        </p>
+        <div class="vids">
+          <figure>
+            <img src="maza-hoy.webp" alt="Hoy: el clérigo sale de detrás y se queda delante" />
+            <figcaption>
+              <b>Hoy.</b> Sale de la segunda línea al principio y se queda delante.
+            </figcaption>
+          </figure>
+          <figure>
+            <img src="maza-delante.webp" alt="A: el clérigo empieza en la primera línea" />
+            <figcaption><b>A.</b> Empieza en la primera línea y se queda.</figcaption>
+          </figure>
+          <figure>
+            <img src="maza-pie.webp" alt="B: el clérigo va y vuelve andando a cada golpe" />
+            <figcaption>
+              <b>B.</b> Va andando, pega y vuelve andando (de espaldas al volver).
+            </figcaption>
+          </figure>
+          <figure>
+            <img src="maza-saltoIda.webp" alt="C: el clérigo salta adelante y vuelve andando" />
+            <figcaption><b>C.</b> Salto corto a la ida y vuelve andando.</figcaption>
+          </figure>
+        </div>
+        <p class="lead">
+          Contra un enemigo grande, delante cabe uno pegado: el segundo se queda detrás del guerrero
+          (pasa ya hoy). B y C dejan al clérigo más seguro detrás, a cambio de pegar menos.
         </p>
         <div class="ops">
           <label class="op"
@@ -677,10 +726,12 @@
             <p>Como B, pero la ida es un salto corto: más vistoso, igual de lento.</p></label
           >
           <label class="op"
-            ><input type="radio" name="maza" id="maza-prueba" value="Decido al ver la prueba" /><b
-              >Decido al ver la prueba</b
+            ><input type="radio" name="maza" id="maza-prueba" value="Otra (en la nota)" /><b
+              >Otra</b
             >
-            <p>Hago la prueba de las tres y eliges entonces.</p></label
+            <p>
+              Dime en la nota qué cambiar (más o menos ritmo, otra pelea, otro enemigo…).
+            </p></label
           >
         </div>
         <textarea id="nota-maza" placeholder="Nota (opcional)"></textarea>

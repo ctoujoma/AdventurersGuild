@@ -643,7 +643,16 @@ cuerpo) o báculo (de lejos); explorador, arco o cuchillo (con cuchillo, primera
 maza: si sale de la segunda línea a pegar y vuelve, menos ritmo para que no parezca cutre; sin
 saltos (como mucho, salto de ida y vuelta a pie); **probar varias opciones viéndolas** antes de
 decidir. Pulir la interfaz de los talleres que hacen armas (más clara y bonita) y decidir qué arma
-se hace en qué sala. **Pendiente:** sus respuestas y la prueba animada del clérigo con maza.
+se hace en qué sala.
+
+**Prueba del clérigo con maza (24 dic), en la página (sección 3c):** motor y visor de verdad (G+C+M+E
+contra la bestia, 12 s), cuatro WebP: hoy (sale y se queda delante), A (empieza delante), B (va y
+vuelve andando, de espaldas a la vuelta) y C (salto corto a la ida, vuelve andando); B y C con el
+golpe ×1,35 más lento (11 golpes en 40 s en vez de 14). Hecho con un ajuste temporal del visor
+(`sitioDe` sin salto o solo a la ida, y paso de andar a la vuelta) que no está en el repo: si se elige
+B o C, se hace bien en la parte de motor. Hallazgo: contra un enemigo grande solo cabe uno pegado; el
+segundo de cuerpo a cuerpo espera detrás del guerrero (pasa ya hoy).
+**Pendiente:** sus respuestas.
 
 ## Pendientes fuera de R1–R4 (no perder)
 
