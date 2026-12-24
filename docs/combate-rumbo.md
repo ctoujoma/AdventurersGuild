@@ -672,6 +672,14 @@ Para luego u otros agentes:
   bandidos de la v2 pegan ×1,06 (`BANDIT_V2.hit`) y queda donde estaba (±1 de fuerza,
   `npm run combate -- --tabla asalto-aguante`).
 
+**Guardianes de las expediciones (24 dic, por decidir):** ya pelean con el motor nuevo (ritmo, vida,
+reacciones y la cámara lenta de A al jugarlos), pero no escalan con el grupo como los jefes (R4):
+van por lejanía × `EXP_GUARDIAN_MULT` (1,6) o `EXP_GUARDIAN2_MULT` (1,75) y por cuántos van.
+Medido (`expedicion-rumbos`, tríos de referencia, con equipo; salen desde el día 4, el 2.º desde
+el 6): a nivel 8 ganan el 1.º el 43–83 % el día 4 y el 8–43 % el 6; el 2.º, el 5–22 % el día 6 (el
+de las marismas, el más duro). A nivel 10: el 1.º, 62–100 % el día 4; el 2.º, 22–55 % el día 6.
+Falta que el usuario diga a qué apuntan.
+
 Cabos sueltos de R1–R2:
 
 - **Estilos sin uso** de lo quitado en R1 (`styles.css`): hecho (24 dic; formación a mano, «Qué para
