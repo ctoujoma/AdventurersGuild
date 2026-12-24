@@ -21,7 +21,7 @@ import {
 import { PixelBuffer, alpha, rgba } from '../../art/pixel';
 import { cart, loot } from '../../art/tripProps';
 import { Rng } from '../../core/rng';
-import { giroDe, pegaMano, tiroDe } from '../enMano';
+import { giroDe, pegaMano, posturaDe, tiroDe } from '../enMano';
 import { WEAPONS, type WeaponId } from '../weapons';
 import { manoDe } from '../armaMano';
 import type { Ctx } from './ctx';
@@ -1069,21 +1069,24 @@ export class Gente {
       // Con el arco (Beta): tensa antes de soltar, con el brazo al frente.
       const tiro =
         wid === 'arco' && !G && end === undefined && tr ? this.tiro(tr, phase, span) : null;
-      const pose: FightPose = G
-        ? (ga?.pose ?? 'ready')
-        : tiro
-          ? 'thrust'
-          : !act
-            ? 'ready'
-            : heal
-              ? p < 0.6
-                ? 'up'
-                : 'ready'
-              : p < 0.3
-                ? 'windup'
-                : p < 0.58
-                  ? 'strike'
-                  : 'ready';
+      const pose = posturaDe(
+        wid,
+        G
+          ? (ga?.pose ?? 'ready')
+          : tiro
+            ? 'thrust'
+            : !act
+              ? 'ready'
+              : heal
+                ? p < 0.6
+                  ? 'up'
+                  : 'ready'
+                : p < 0.3
+                  ? 'windup'
+                  : p < 0.58
+                    ? 'strike'
+                    : 'ready',
+      );
       const taken = tr && end === undefined ? takenOf(tr) : [];
       const hitNow = taken.find(({ x, p: q }) => !x.heal && !x.miss && q < 0.62);
       const struck = !!hitNow;
@@ -1159,7 +1162,14 @@ export class Gente {
               }),
             );
           } else if (esMagia(wid))
-            this.fx.push({ k: 'charge', x: x - dir * 7, y: hf - 15, a: (p - 0.04) / 0.2 });
+            this.fx.push({
+              k: 'charge',
+              // En la punta: el báculo (Beta), alzado.
+              ...(wid === 'baston' && isBeta()
+                ? { x: x + dir * 4, y: hf - 26 }
+                : { x: x - dir * 7, y: hf - 15 }),
+              a: (p - 0.04) / 0.2,
+            });
           if (!ley && (wid === 'arco' || esMagia(wid)))
             this.fx.push({
               k: 'bolt',

@@ -8,7 +8,7 @@
  * verdad (`golpeFx` de los movimientos, los de los héroes de `gente.ts`). Las que aún no existen
  * (el catálogo de efectos, R3c) van sin `make`: la lista de lo que falta.
  */
-import { giroDe, pegaMano, tiroDe, type ConMano } from '../enMano';
+import { giroDe, pegaMano, posturaDe, tiroDe, type ConMano } from '../enMano';
 import { fightSprites, FEET_Y, HAND, type FightPose } from '../../art/heroes/hero';
 import type { FoePose } from '../../art/foes';
 import type { PixelBuffer } from '../../art/pixel';
@@ -1092,11 +1092,11 @@ function pegaHeroe(
   arma?: WeaponId,
   mano?: ConMano,
 ): Spr {
-  const pose = a.pose ?? 'ready';
+  const wid = arma ?? MANO_DE_CLASE[cls] ?? 'espada';
+  const pose = posturaDe(wid, a.pose ?? 'ready');
   const h = heroeDe(cls);
   const img = tinted(fightSprites(h.look, h.marks)[pose], l, luzKey(l));
   put(b, img, x, floor, 9, FEET_Y, false);
-  const wid = arma ?? MANO_DE_CLASE[cls] ?? 'espada';
   if (!a.sinArma && mano)
     pegaMano(
       b,
@@ -1118,7 +1118,7 @@ function pegaHeroe(
       floor - FEET_Y + hd.y,
       wp.px,
       wp.py,
-      a.giro ?? (wid === 'arco' ? 0 : SWING[pose]),
+      a.giro ?? giroDe(wid, pose, SWING),
       false,
       (c) => tintColor(c, l),
     );

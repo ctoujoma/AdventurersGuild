@@ -104,9 +104,29 @@ function girado(key: string, icono: () => PixelBuffer, arma: ArmaReal, deg: numb
   return o;
 }
 
+/** El báculo (Beta) va derecho: se levanta y se inclina hacia delante, sin echarse atrás. */
+const BACULO: Readonly<Record<FightPose, number>> = {
+  ready: 12,
+  windup: -5,
+  strike: 40,
+  up: 5,
+  thrust: 55,
+};
+
+/** La postura con lo que lleva: con el báculo (Beta), coge impulso alzándolo. */
+export const posturaDe = (wid: WeaponId | null, pose: FightPose): FightPose =>
+  wid === 'baston' && pose === 'windup' && isBeta() ? 'up' : pose;
+
 /** El ángulo de lo que lleva en cada postura: el arco, bajo mientras espera y al frente al tirar. */
-export const giroDe = (wid: WeaponId, pose: FightPose, swing: Record<FightPose, number>): number =>
-  wid === 'arco' ? (isBeta() && pose === 'ready' ? 35 : 0) : swing[pose];
+export function giroDe(
+  wid: WeaponId,
+  pose: FightPose,
+  swing: Readonly<Record<FightPose, number>>,
+): number {
+  if (wid === 'arco') return isBeta() && pose === 'ready' ? 35 : 0;
+  if (wid === 'baston' && isBeta()) return BACULO[pose];
+  return swing[pose];
+}
 
 /** El arco al disparar: cuánto se tensa (0–1), si lleva la flecha puesta y la mano que tira. */
 export interface Tiro {

@@ -831,8 +831,10 @@ La Última Palabra; el dibujo de cada modelo (`src/art/hiloGrids.ts`) y de las 1
 segunda ronda:** Castigo con Amén (las columnas de luz, rellenas y transparentes) y las cinco armas redibujadas (hacha
 de verdugo, maza de peregrino y los tres báculos). El arma **gira seguido** entre posturas, dentro de la rejilla; si en
 unos días no encaja con los enemigos, que van por fotogramas, se vuelve a los saltos (`GIRA` en
-`src/world/visor/gente.ts`). **Tercera ronda, por aprobar:** el arco, más pequeño, que se tensa con su flecha antes de
-soltar (`src/world/enMano.ts`); la luna que mengua en lo alto; y el Rayo, que ya no cae del cielo. **Los demás especiales
+`src/world/visor/gente.ts`). **Aprobados en la tercera:** el
+arco, más pequeño, que se tensa con su flecha antes de soltar (`src/world/enMano.ts`); la luna que mengua en lo alto;
+el Rayo, que ya no cae del cielo; y todas las armas en la mano. El báculo se alza derecho al coger impulso, sin echarse
+atrás como la espada. **Los demás especiales
 esperan** a cerrar las armas y su arte. Falta el icono pequeño del tablero de la bodega (`rackIcon`).
 
 **Efectos de las legendarias en el juego (24 dic, en la rama):** página
