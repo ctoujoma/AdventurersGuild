@@ -31,7 +31,10 @@ import {
   floorArt,
   glassRoofArt,
   ladderArt,
+  DOOR,
   outerWallArt,
+  revealArt,
+  SIDE_WINS,
   postArt,
   railArt,
   rubbleArt,
@@ -78,6 +81,8 @@ const THICK = 16;
 const WARM: SurfaceOpts = { ambient: [0.24, 0.2, 0.21], sun: 0.7, outdoor: true, noWeather: true };
 const COLD: SurfaceOpts = { ambient: [0.16, 0.18, 0.25], sun: 0.66, outdoor: true };
 const OUT: SurfaceOpts = { ambient: [0.3, 0.28, 0.42], sun: 1, outdoor: true };
+/** El derrame de los ventanales: el día que entra (de noche, la noche). */
+const DAY: SurfaceOpts = { ambient: [0.26, 0.31, 0.46], sun: 0.95, outdoor: true, noWeather: true };
 const EARTH: SurfaceOpts = { ambient: [1.15, 1.02, 1.02], sun: 0, noWeather: true };
 
 const CANDLE: RGB = [255, 176, 92];
@@ -314,6 +319,59 @@ export class RobleArt {
     return m;
   }
 
+  /**
+   * El grueso macizo del muro en un hueco con arco de los lados (de `xa` a `xa + THICK`; centro `z`,
+   * medio ancho `hole`, de `up0` a `up1`): sin él, por el hueco se veía el muro de fuera por detrás. La
+   * jamba de delante no se pinta: da la espalda a la cámara, que siempre mira a lo hondo.
+   */
+  private opening(
+    xa: number,
+    z: number,
+    hole: number,
+    up0: number,
+    up1: number,
+    ok: boolean,
+    door: boolean,
+    o: SurfaceOpts,
+  ): void {
+    const xb = xa + THICK;
+    // Un pelo más que el hueco, para que no asome nada entre los píxeles del arco.
+    const r = hole + 0.7;
+    const face = (img: PixelBuffer, za: number, ua: number, zb: number, ub: number) =>
+      this.add(
+        img,
+        [
+          new Vector3(xa, ua, -za),
+          new Vector3(xb, ua, -za),
+          new Vector3(xb, ub, -zb),
+          new Vector3(xa, ub, -zb),
+        ],
+        { ...o, side: DoubleSide },
+      );
+    const art = (h: number, kind: 'cal' | 'luz' | 'losa' | 'tabla', broken = false) =>
+      memo(`roble:hueco${kind}${h}${ok}${broken}`, () => revealArt(THICK, h, kind, ok, broken));
+    const wall = door ? 'cal' : 'luz';
+    face(art(Math.round(r * 2), door ? 'losa' : 'tabla'), z - r, up0, z + r, up0);
+    // El último ventanal de la ruina no tiene arco: el muro está roto más abajo.
+    const top = up1 > WALL_H - 60 && !ok ? WALL_H - 46 : up1 - hole;
+    const broken = top !== up1 - hole;
+    face(art(Math.round(top - up0), wall, broken), z + r, up0, z + r, top);
+    if (broken) return;
+    // El arco, de la jamba del fondo hasta pasada la clave (lo demás tampoco se ve).
+    const N = 5;
+    const arc = (i: number) => (i / N) * Math.PI * 0.75;
+    for (let i = 0; i < N; i++) {
+      const [a, b] = [arc(i), arc(i + 1)];
+      face(
+        art(Math.ceil(r * (b - a)), wall),
+        z + r * Math.cos(a),
+        top + r * Math.sin(a),
+        z + r * Math.cos(b),
+        top + r * Math.sin(b),
+      );
+    }
+  }
+
   /** Una lámina de pie: su centro, su base y su fondo; un píxel del dibujo, `1/k` del mundo. */
   private stand(
     img: PixelBuffer,
@@ -448,6 +506,23 @@ export class RobleArt {
         [at(x, 0, -0.2), at(x + THICK, 0, -0.2), at(x + THICK, WALL_H, -0.2), at(x, WALL_H, -0.2)],
         { ...OUT, ambient: [0.34, 0.32, 0.44] },
       );
+
+    const { u0, u1, h } = DOOR;
+    this.opening(R.x, (u0 + u1) / 2, (u1 - u0) / 2, 0.6, h, nivel > 0, true, inside);
+    for (const f of [0, 1, 2])
+      for (const z of SIDE_WINS.at) {
+        const up = f * PITCH + SIDE_WINS.base;
+        this.opening(
+          x1,
+          z,
+          SIDE_WINS.w / 2,
+          up,
+          up + SIDE_WINS.h,
+          nivel > f,
+          false,
+          nivel > f ? DAY : COLD,
+        );
+      }
 
     for (const f of [1, 2]) {
       if (nivel > f) this.gallery(f, x0, x1, inside, art);

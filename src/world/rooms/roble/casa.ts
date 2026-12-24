@@ -347,7 +347,7 @@ export function sideWallArt(w: number, h: number, nivel: number, wins: boolean):
         b.level = gap ? 2 : 4;
         b.set(x, y1 - 19 + j, tone(TIMBER, gap ? 0.14 : 0.36));
       }
-    if (wins) for (const cx of [23, 57]) archWindow(b, cx, y1 - 27, 23, 58, ok, f * 7 + cx);
+    if (wins) sideWindows(b, y1, ok, f);
     else if (f === 0) sideDoor(b, y1, nivel > 0);
     timber(b, 0, y0, w, 7, f + 80, ok ? -0.04 : -0.16);
     timber(b, 0, y0, 4, y1 - y0, f + 84, -0.08);
@@ -361,6 +361,11 @@ export function sideWallArt(w: number, h: number, nivel: number, wins: boolean):
       b.set(x, cut, CREAM[0]);
     }
   return b;
+}
+
+function sideWindows(b: PixelBuffer, y1: number, ok: boolean, f: number): void {
+  const { at, base, w, h } = SIDE_WINS;
+  for (const cx of at) archWindow(b, cx, y1 - base, w, h, ok, f * 7 + cx);
 }
 
 /** La puerta que da al patio, en el muro de la izquierda (a lo hondo, por donde anda la gente). */
@@ -380,6 +385,47 @@ function sideDoor(b: PixelBuffer, y1: number, ok: boolean): void {
       }
     }
   b.level = 0;
+}
+
+/** Los ventanales de los lados: su centro a lo hondo, su alto sobre el suelo de la planta y su hueco. */
+export const SIDE_WINS = { at: [23, 57], base: 27, w: 23, h: 58 } as const;
+
+/**
+ * El grueso del muro en un hueco (`w`: de la cara de fuera a la de dentro). `cal`: jambas y arco,
+ * enlucidos; `luz`, lo mismo recién encalado, claro por el día que entra; `losa`, el umbral; `tabla`, el alféizar. `broken`: roto por arriba.
+ */
+export function revealArt(
+  w: number,
+  h: number,
+  kind: 'cal' | 'luz' | 'losa' | 'tabla',
+  ok: boolean,
+  broken = false,
+): PixelBuffer {
+  const b = new PixelBuffer(w, h);
+  if (kind === 'cal' || (kind === 'luz' && !ok)) plaster(b, 0, 0, w, h, 93, ok);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      if (kind === 'losa') {
+        const joint = y % 11 === 10 || (x + (Math.floor(y / 11) % 2) * 7) % 14 === 13;
+        b.level = joint ? 1 : 3;
+        const v = 0.42 + (hash(x >> 1, y >> 1, 12) - 0.5) * 0.14;
+        b.set(x, y, tone(STONE, joint ? 0.12 : ok ? v : v - 0.14));
+      } else if (kind === 'luz' && ok) {
+        // Más claro hacia fuera (a la derecha).
+        b.level = 3;
+        b.set(
+          x,
+          y,
+          tone(CREAM, 0.74 + (x / w) * 0.26 - (hash(x >> 1, y >> 2, 15) < 0.12 ? 0.1 : 0)),
+        );
+      } else if (kind === 'tabla') {
+        b.level = 3;
+        b.set(x, y, tone(TIMBER, (ok ? 0.6 : 0.36) + (hash(x, y >> 3, 14) - 0.5) * 0.16));
+      }
+      if (broken && y < ragged(x * 3, 15, 8)) b.clear(x, y);
+    }
+  b.level = 0;
+  return b;
 }
 
 /**
@@ -405,7 +451,7 @@ export function outerWallArt(w: number, h: number, nivel: number, door: boolean)
         b.hline(cx - 6, y1 - 50, 12, TIMBER[2]);
       }
       b.level = 0;
-    } else for (const cx of [23, 57]) archWindow(b, cx, y1 - 27, 23, 58, ok, f * 7 + cx);
+    } else sideWindows(b, y1, ok, f);
     timber(b, 0, y0, w, 10, f + 180, ok ? 0 : -0.12);
     if (!ok) hanging(b, 24 + f * 14, y0 + 8, 70, f + 40);
   }

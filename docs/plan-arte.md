@@ -60,7 +60,10 @@ npm run build`.
   - `vida.ts`: el cronista (escribe; va a ver el orbe nuevo y, a ratos, otro, por las escaleras de
     mano), quien ayuda, meditando, y los pájaros de la copa (de noche no salen).
   - Rendimiento: de delante a atrás (`renderOrder`) y cada luz con su zona justa; sin eso, un tercio más.
-  - **Falta**: que el usuario elija la paleta (`capturas/roble/colores.webp`; puesta, «Frutos»); la vista
+  - Los muros de los lados son dos láminas: cada hueco lleva su grueso (`opening` en `index.ts`), que si
+    no se veía el muro por dentro (usuario, 24 de diciembre).
+  - El usuario da por buenos los orbes con la paleta «Frutos» (las otras, en `capturas/roble/colores.webp`).
+  - **Falta**: la vista
     desde fuera (al alejar del todo sigue en corte); que quien ayuda y el cronista salgan con su cara
     (el dato aún no dice quiénes son) y crucen el patio al llegar; las cintas, quietas; y la ventana de la
     sala al tocarlo (`onHotspot('roble')`, del agente de la sala).
