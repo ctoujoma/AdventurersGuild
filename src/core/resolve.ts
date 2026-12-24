@@ -261,6 +261,8 @@ export interface FightOutcome {
   hp?: Readonly<Record<string, number>>;
   /** El sobredaño de cada caído (CB5; las peleas de la v1 no lo traen). */
   over?: Readonly<Record<string, number>>;
+  /** Lo que ha sacado cada codicioso de los que ha tumbado (monedas). */
+  monedas?: Readonly<Record<string, number>>;
 }
 
 export function resolveMission(
@@ -482,6 +484,14 @@ export function resolveMission(
     const cut = Math.round(gold * GREED);
     gold -= cut;
     chip('chip_codicioso', { heroe: greedy.name, n: cut }, 'warn');
+  }
+  // Lo que el codicioso les ha sacado a los que tumbó en la pelea (con Beta): para la casa.
+  for (const [id, n] of Object.entries(fight?.monedas ?? {})) {
+    const h = party.find((x) => x.id === id);
+    if (!h) continue;
+    state.gold += n;
+    stats.goldEarned += n;
+    chip('chip_codicioso_pelea', { heroe: h.name, n }, 'good');
   }
   state.gold += gold;
   stats.missions++;

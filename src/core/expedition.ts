@@ -918,12 +918,14 @@ function battle(
   const hero = downed[0] ?? rng.pick(up);
   const fell = downed.filter((h) => hpOf(h) <= 0);
   const grave = up.filter((h) => hpOf(h) > 0 && hpOf(h) < HP_GRAVE);
+  // Lo que un codicioso les saca a los que tumba (con Beta), a la bolsa.
+  const saco = Object.values(res.monedas ?? {}).reduce((a, n) => a + n, 0);
   if (res.won) {
     e.won++;
     const gold = rng.chance(0.4)
       ? Math.round(rng.int(EXP_GOLD[0], EXP_GOLD[1]) * (1 + EXP_GOLD_FAR * dist) * 0.6)
       : 0;
-    e.bag.gold += gold;
+    e.bag.gold += gold + saco;
     line(
       e,
       'pelea',
@@ -932,7 +934,7 @@ function battle(
         enemigos,
         heroe: hero.name,
         sexo: hero.sex,
-        oro: gold,
+        oro: gold + saco,
         heridos: downed.map((h) => h.name),
         m: downed.length,
       },
@@ -940,6 +942,7 @@ function battle(
       true,
     );
   } else {
+    e.bag.gold += saco;
     e.lost++;
     line(
       e,

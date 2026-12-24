@@ -9,6 +9,7 @@ trampa: "A trap bit them before the fight; they arrived with blood in their boot
 alarma: "They tripped an alarm and more came than they expected."
 picaro: "{heroe} came back with pockets fuller than the contract says."
 chip_codicioso: "{heroe} keeps {n}"
+chip_codicioso_pelea: "{heroe} takes {n} from the fallen"
 chip_mapa: "On the map: {lugares}"
 chip_monedas: "+{n} gold"
 chip_sin_cobrar: "Unpaid"

@@ -1,7 +1,7 @@
 # Rasgos en el combate (auditoría y propuesta)
 
 Encargo: «Rasgos en el combate» de [`combate-rumbo.md`](combate-rumbo.md) (pendientes fuera de R1–R4).
-Fase 1, solo propuesta: no toca el código. Lo decidido se copia en `combate-rumbo.md`, sección «Rasgos».
+Fase 1 (propuesta), cerrada; fase 2 (programarlo), al final. Lo decidido se copia en `combate-rumbo.md`, sección «Rasgos».
 Páginas para decidir: ronda 1, `tools/rasgos-1.html`.
 
 ## Cómo funcionan hoy
@@ -251,3 +251,38 @@ Uno por familia de arma (espada, hacha, maza, lanza, arco, puñal, bastón, vari
 Fase 1 cerrada. **Al programarlo:** guardar por héroe las cuentas de las gestas (encargos con cada compañero,
 bandidos en asaltos, bestias), que hoy no existen; textos es/en; todo tras Beta; medir con `npm run combate` y
 `npm run ritmo`.
+
+## Fase 2: cómo está hecho y qué mide
+
+- **Código:** cifras en `core/rasgos.ts` (`RASGOS_PELEA`, las fijas; `MOMENTO`, las que saltan); ficha en
+  `core/ficha.ts`; momentos en `core/fight.ts` (`salta`, suceso `rasgo`); al nacer, `core/generate.ts`
+  (`BORN_BETA`); palabras y colores de la escena en `world/rasgos.ts`. Sin Beta, o en una pelea guardada sin
+  `rasgos` en la unidad, todo sigue igual.
+- **Criterios tomados al programar:** la esquiva se resta en puntos, con suelo 0; el cobarde solo huye si le
+  han herido en esa pelea y queda otro en pie, y pierde el especial que cargaba; si el del velo es el último, la
+  pelea le espera; si se gana antes de los 3 s, se levanta; el codicioso cobra una vez por enemigo y nunca en
+  los asaltos; los segundos son los que ve el jugador.
+- **Medir:** `npm run rasgos` (`--n`, `--solo a,b`, `--parte 1/4`): puntos de victoria frente a no llevar nada.
+
+Puntos de victoria (60 peleas por casilla, ruido de unos ±3), antes → después:
+
+| Rasgo | Antes | Después | | Nuevo | Puntos | | Nuevo | Puntos |
+| --- | ---: | ---: | --- | --- | ---: | --- | --- | ---: |
+| Velo | +6,2 | +24,9 | | Corpulento | +12,3 | | Superviviente | +2,3 |
+| Valiente | +12,1 | +13,9 | | Rencoroso | +10,9 | | Hermano | +2,2 |
+| Curtido | +9,4 | +10,6 | | Perfeccionista | +10,7 | | Solitario | +2,1 |
+| Arrogante | 0 | +10,3 | | Piadoso | +9,0 | | Envidioso, cripta | +1,3 |
+| Tuerto | +7,4 | +10,1 | | Protector | +8,7 | | Mordido | +1,1 |
+| Afortunado | +9,4 | +9,3 | | Paciente | +7,7 | | Domador | −2,0 |
+| Leal | 0 | +8,8 | | Impulsivo | +6,8 | | Aletargado | −2,2 |
+| Cortado | +6,9 | +5,7 | | Herrero | +5,5 | | Menudo | −2,3 |
+| Bebedor | +2,8 | +4,8 | | Fanfarrón | +4,9 | | Asmático | −3,3 |
+| Gafe | +0,3 | +0,7 | | Zurdo | +4,6 | | Quemado | −5,8 |
+| Cojo | −6,8 | −8,2 | | Matagigantes | +3,6 | | Sanguinario | −6,2 |
+| Supersticioso | −4,8 | −8,7 | | Compasivo | +2,6 | | Los demás | entre −1 y +1 |
+| Cobarde | −9,4 | −13,7 | | | | | | |
+
+- **Alternativas medidas:** velo que se levanta con un 5 % de vida, +19,7; cobarde que recupera un 10 % de vida al
+  huir, −6,4; cobarde con 2,5 s y al 20 %, −11,7; bebedor con 5 s y +10 %, +3,2.
+- **Oro del codicioso:** unas 10 monedas por encargo (paga media de 100 a 150, de la que se queda el 10 %) y de 2 a 10
+  por pelea de expedición: casi se compensa.

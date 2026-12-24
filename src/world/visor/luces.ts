@@ -401,6 +401,9 @@ export function lucesDe(fx: readonly Fx[]): LuzFx[] {
         push(f.x, f.y, f.a < 0.08 ? '#ffffff' : luzR3(f.color), 70, k);
         break;
       }
+      case 'rasgo':
+        push(f.x, f.y, f.hex, 34, brillo(f.a, 0.08, 0.7) * 0.7);
+        break;
       case 'estado':
         if (f.estado === 'veneno') {
           const [x, y] = medio(f.spr);

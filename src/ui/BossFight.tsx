@@ -192,6 +192,9 @@ function soundOf(e: CombatEvent, isHero: (id: string) => boolean): [Sfx, number]
     case 'heal':
     case 'raise':
       return ['holy', 0.5];
+    case 'rasgo':
+      // (El velo ya suena al levantarse.)
+      return e.oro ? ['coin', 0.6] : e.rasgo === 'velo' ? null : ['glint', 0.5];
     case 'phase':
       return ['roar', 0.9];
     case 'summon':

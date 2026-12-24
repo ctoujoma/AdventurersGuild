@@ -11,6 +11,7 @@
  */
 import type { CombatEvent, CombatSetup } from '../../core/combat';
 import type { AbilityId } from '../../core/fight';
+import type { TraitId } from '../../core/party';
 import type { ColorR3, MoveId } from '../../core/movimientos';
 import type { Linea } from '../../core/filas';
 import { engineFor } from '../../core/motor';
@@ -87,6 +88,8 @@ export interface Track {
   parados?: { at: number; color: ColorR3; foe: number }[];
   /** Desde 4c: cuándo gasta su reacción en falso («¡Fallo!»). */
   fallos?: number[];
+  /** Sus rasgos que saltan (`core/rasgos.ts`): cuándo, lo que dura (s) y las monedas del codicioso. */
+  rasgos?: { at: number; rasgo: TraitId; s?: number; oro?: number }[];
 }
 
 /**
@@ -113,6 +116,8 @@ export interface Trip {
   /** Se queda donde llega (R1); `frente`: en el centro del hueco, no junto a su blanco. */
   stay?: boolean;
   frente?: boolean;
+  /** El cobarde que huye: a la segunda línea; allí, `back` s. */
+  atras?: boolean;
 }
 
 export interface Script {
@@ -281,6 +286,18 @@ export class Guion {
         big,
         ...conVent(e.vent),
       });
+      // La suerte le deja en pie: su palabra, como los rasgos.
+      if (e.saved) (heroes[to]!.rasgos ??= []).push({ at, rasgo: 'afortunado' });
+    } else if (e.kind === 'rasgo' && this.isHero(e.from)) {
+      const tr = heroes[heroIx.get(e.from)!]!;
+      (tr.rasgos ??= []).push({
+        at,
+        rasgo: e.rasgo,
+        ...(e.s ? { s: e.s } : {}),
+        ...(e.oro ? { oro: e.oro } : {}),
+      });
+      if (e.rasgo === 'cobarde')
+        (tr.trips ??= []).push({ at, go: 0.45, back: e.s ?? 0, to: 0, stay: true, atras: true });
     } else if (e.kind === 'unleash' && this.isFoe(e.from)) {
       // Suelta un movimiento (v2): su gesto, con qué y a por quién (para su efecto).
       const from = this.foeFrom(e.from, at);
