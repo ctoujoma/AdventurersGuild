@@ -168,3 +168,44 @@ equilibrarlo.
 
 Confirmado por el usuario (24 dic): el Archivero, que vuelva a los 2 días (eran 3), que no se
 endurezca y que vaya en paralelo.
+
+## Tanda 3: la ventana de investigar (hecha, 24 dic; rama `claude/roble-ventana`)
+
+**Lo hecho** (`src/ui/RobleVentana.tsx`; lo que enseña, sin pintar, en `ui/robleVista.ts`, con su
+test; sin tocar el núcleo ni la escena):
+
+- **La propuesta A**, con las piezas del panel «Habilidades» de la ficha: `Ficha` y sus colores
+  (`.hab`; lo propio, `.rob-` en `styles.css`). El dibujo del árbol sale de `HeroHabilidades.tsx` a
+  `ui/ArbolRama.tsx` y lo usan los dos.
+- **Tamaños:** desde 900 px de ancho, una columna (detalle, lo que se investiga, espera y ayuda) y
+  las dos ramas; en el móvil, una rama cada vez, el detalle al pie y la espera plegada en un botón;
+  tumbado, la columna y una rama.
+- **Estados** (`estadoRoble`): investigada, investigando (con barra), en espera (con su turno), se
+  puede (con su precio), falta planta (candado, y «Mejorar El Roble» en el detalle), «?» (nadie ha
+  llegado a su nivel o falta su pergamino) y próximamente.
+- **Los días** del detalle y de la cola son los de verdad, al ritmo de ahora (cronista, planta y
+  ayuda), de medio en medio día hacia arriba.
+- **Quitar lo empezado** pide un segundo toque: se pierde la mitad. Lo que espera se quita al
+  primero (se devuelve entero).
+- **Parada**, en una franja arriba: en ruinas, «Arregla El Roble para investigar» y a la sala; sin
+  cronista, «Falta un cronista que entienda de esto», por dónde va su historia (carta al amanecer,
+  en el tablón, ya han salido o vuelve en N días) e «Ir al encargo».
+- **Entradas:** tocar El Roble arreglado en la escena abre la ventana (su ficha, para mejorarla, con
+  «Sala»); en ruinas abre su tarjeta, con «Ver el árbol»; y un botón en la ficha de la sala. Sin
+  Beta, nada de esto sale.
+- De paso, la tarjeta de una sala que llena la pantalla ya no se sale por arriba (`RoomCard.tsx`).
+- Capturas: `node tools/shots/roble-ventana.mjs <carpeta> [pc,movil,tumbado]` (también comprueba los
+  toques).
+
+**Desde la ficha del héroe: por acordar con el agente principal.** Está montado con la forma
+propuesta, `RobleEntrada` = `{ cls, rama?, nodo?, vuelve?: { heroId, ranura? } }` (`robleVista.ts`):
+
+- `HeroHabilidades` recibe `onArbol({ rama?, nodo?, ranura })` («Ver el árbol» y «Verlo en el árbol»)
+  y `ranura` (la marcada al abrir); `HeroCard`, `onArbol` y `habs: { ranura? }` (abre ya en
+  «Habilidades»). Sin `onArbol` (quien se quiere unir al volver), el árbol de solo mirar de antes.
+- `App` guarda la entrada, cierra la ficha y, con la flecha o Escape, la vuelve a abrir en
+  «Habilidades», en esa ranura.
+
+**Decidido por el usuario (24 dic):** tocar El Roble arreglado abre la ventana directamente, sin pasar
+por su tarjeta. Y el árbol se abre siempre abajo del todo, en el nivel más bajo («de momento»);
+si se llega con una habilidad elegida, esa queda a la vista.

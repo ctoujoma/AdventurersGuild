@@ -19,9 +19,10 @@ import { CLASS_NAMES, MORALE_INFO, statusLabel } from '../data/labels';
 import { HIDDEN_TRAIT_HINT, TRAIT_INFO, traitDesc, traitLabel } from '../data/traits';
 import { isBeta } from '../core/motor/beta';
 import { FICHA } from '../core/ficha';
-import { HeroHabilidades } from './HeroHabilidades';
+import { HeroHabilidades, type Ranura } from './HeroHabilidades';
 import { HeroKit } from './HeroKit';
 import { HeroTacticas } from './HeroTacticas';
+import type { RamaId } from '../core/arboles';
 import type { Kit } from '../core/clases';
 import { CombateCompara, CombateFicha, avisoPieza, piezaResumen, sirveTexto } from './fichaCombate';
 import { slotIcon } from '../art/materials';
@@ -77,6 +78,10 @@ interface Props {
   onRename?: (name: string) => void;
   /** Guardar lo que lleva a la pelea (T4.5, pestaña «Tácticas»; `null`: lo de serie). */
   onKit?: (kit: Kit | null) => void;
+  /** «Ver el árbol», en «Habilidades»: abre El Roble y, al volver, la ficha con `habs`. */
+  onArbol?: (a: { rama?: RamaId; nodo?: string; ranura: Ranura }) => void;
+  /** Abrir ya en «Habilidades», con esa ranura marcada (al volver de El Roble). */
+  habs?: { ranura?: Ranura };
   /** Darle una poción de la alquimia (en casa, si le falta vida). */
   onDrink?: () => void;
   /** Candidato que vuelve con una expedición (se les unió por el camino): hay que responder (no se
@@ -499,6 +504,8 @@ export function HeroCard({
   onRename,
   onDrink,
   onKit,
+  onArbol,
+  habs: habs0,
   joined = false,
   onBar,
 }: Props) {
@@ -508,7 +515,7 @@ export function HeroCard({
   /** La ventana de equipar, abierta en una ranura (U12). */
   const [equipSlot, setEquipSlot] = useState<Slot | null>(null);
   /** El panel «Habilidades» (R3 4d), abierto. */
-  const [habs, setHabs] = useState(false);
+  const [habs, setHabs] = useState(!!habs0);
   /** La ropa que se está mirando en «Ropa y colores» (el retrato la enseña). */
   const [draft, setDraft] = useState<Dress>(h.dress ?? {});
   /** Pestaña: la ficha de siempre o «Ropa y colores». */
@@ -604,6 +611,8 @@ export function HeroCard({
                 : null
             }
             {...(onKit && !candidate ? { onKit } : {})}
+            {...(onArbol ? { onArbol } : {})}
+            {...(habs0?.ranura ? { ranura: habs0.ranura } : {})}
             onClose={() => setHabs(false)}
           />
         )}

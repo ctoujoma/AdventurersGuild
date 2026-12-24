@@ -16145,6 +16145,387 @@ div.item-count {
   pointer-events: none;
 }
 
+/* La ventana de El Roble (ui/RobleVentana.tsx): las piezas de «Habilidades», en su propio marco. En
+   el móvil, a pantalla entera con una rama (tumbado, con una columna para el detalle y la cola); en
+   ancho, la columna y las dos ramas. */
+.rob-fondo {
+  padding: 0;
+}
+.hab.rob {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: 100%;
+}
+.hab.rob.is-ancha {
+  width: min(1120px, calc(100% - 24px));
+  height: min(860px, calc(100% - 24px));
+  box-shadow:
+    0 0 0 2px var(--h-filo),
+    0 0 0 4px var(--h-tinta);
+}
+.rob-bolsa {
+  display: flex;
+  gap: 4px 10px;
+  flex: none;
+  font-weight: 700;
+  font-size: var(--t-m);
+}
+.rob-bolsa span {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.rob-aviso {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  flex: none;
+  background: var(--h-oro);
+  color: var(--h-tinta);
+}
+.rob-aviso p {
+  flex: 1;
+  min-width: 0;
+}
+.rob-aviso p b {
+  display: block;
+  font: 400 17px/1.15 var(--pixel);
+}
+.rob-aviso button {
+  flex: none;
+  box-shadow: inset 0 0 0 2px var(--h-tinta);
+}
+.hab .rob-aviso button {
+  background: var(--white);
+  color: var(--h-tinta);
+}
+
+/* Lo que se investiga, la espera y quién ayuda. */
+.rob-obra {
+  flex: none;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--h-raya);
+}
+.rob-obra-f {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rob-obra-f > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.rob-obra-l {
+  max-height: 38vh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.hab .rob-curso {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+}
+.rob-curso > span:last-child {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.rob-curso b {
+  font: 400 16px/1.1 var(--pixel);
+}
+.rob-curso small,
+.rob-cola small,
+.hab .rob-nota,
+.hab .rob-nada {
+  color: var(--h-suave);
+  font-size: var(--t-m);
+}
+.rob-barra {
+  display: block;
+  height: 8px;
+  background: var(--h-tra2);
+  box-shadow: 0 0 0 2px var(--h-tinta);
+  margin: 3px 2px;
+}
+.rob-barra i {
+  display: block;
+  height: 100%;
+  background: var(--h-oro);
+}
+.hab .rob-mas {
+  flex: none;
+  padding: 4px 10px;
+  font-size: var(--t-m);
+}
+.rob-mas b {
+  display: block;
+  font-size: 16px;
+}
+.hab .rob-mas.is-on {
+  background: var(--h-ll);
+  color: var(--h-lll);
+}
+.hab .rob-obra h5 {
+  margin-top: 10px;
+}
+.hab .rob-cola {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.rob-cola li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.hab .rob-cola-n {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.rob-cola-n .hf {
+  --z: 36px;
+}
+.rob-cola-n span:last-child {
+  min-width: 0;
+}
+.rob-cola-n :is(b, small) {
+  display: block;
+}
+.rob-ayuda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0;
+  max-height: 150px;
+  overflow: auto;
+}
+.hab .rob-ayuda button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 66px;
+  padding: 4px 2px 3px;
+  font-size: 13px;
+  line-height: 1.1;
+  text-align: center;
+  background: var(--h-alto);
+  box-shadow: inset 0 0 0 1px var(--h-raya);
+}
+.rob-ayuda button > :first-child {
+  flex: none;
+}
+.rob-ayuda button > span:last-child {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hab .rob-ayuda .is-on {
+  background: var(--h-ll);
+  color: var(--h-lll);
+}
+
+/* Las clases. */
+.rob-clases {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  flex: none;
+  border-bottom: 1px solid var(--h-raya);
+}
+.hab .rob-clases button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 1px;
+  min-width: 0;
+  min-height: 56px;
+  padding: 5px 1px;
+  text-align: center;
+}
+.rob-clases span {
+  font-size: 13px;
+  line-height: 1.1;
+}
+.rob-clases small,
+.rob-tit small,
+.rob-tab small {
+  color: var(--h-suave);
+  font-size: 13px;
+}
+.hab .rob-clases .is-on {
+  background: var(--h-ll);
+  color: var(--h-lll);
+}
+.rob-clases .is-on small,
+.rob-tab.is-on small {
+  color: inherit;
+}
+
+/* El árbol. */
+.rob-f {
+  position: relative;
+  display: block;
+  flex: none;
+}
+.rob-f .rob-barra {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 6px;
+  margin: 0;
+}
+.rob-f.is-curso .hf,
+.rob-f.is-cola .hf {
+  --fr: var(--h-oro);
+}
+.rob-turno {
+  position: absolute;
+  right: -6px;
+  top: -6px;
+  padding: 1px 4px;
+  font-size: 13px;
+  line-height: 1.1;
+  background: var(--h-oro);
+  color: var(--h-tinta);
+  box-shadow: 0 0 0 1px var(--h-tinta);
+}
+.rob-n:is(.is-planta, .is-oculto, .is-secreto, .is-pronto) .hab-n-nom {
+  color: var(--h-suave);
+}
+.rob-n.is-hecho .hab-n-nom {
+  font-weight: 700;
+}
+.rob-n em {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-style: normal;
+  font-weight: 700;
+}
+.rob .is-corto {
+  color: var(--h-corto);
+}
+.rob {
+  --h-corto: #a22633;
+}
+[data-estilo='cristal'] .rob {
+  --h-corto: #ff8a8a;
+}
+.hab-aqui span.rob-aqui {
+  padding: 4px 8px;
+  box-shadow: none;
+}
+.rob-precio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  font-weight: 700;
+}
+.hab .rob-precio {
+  margin-top: 8px;
+}
+.rob-precio > span:not(.mat-cost) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.hab .rob-nota {
+  margin-top: 6px;
+}
+.hab.rob .hab-b-oro:disabled {
+  background: var(--h-tra);
+  color: var(--h-suave);
+  box-shadow: inset 0 0 0 2px var(--h-raya);
+  cursor: default;
+  transform: none;
+}
+.rob > .hab-det {
+  max-height: 52%;
+  overflow: auto;
+}
+
+/* En ancho: a la izquierda, el detalle y la cola; a la derecha, las clases y las dos ramas. */
+.rob-ancho {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(280px, 34%) 1fr;
+}
+.rob :is(aside, .rob-obra-l, .rob-ayuda, .hab-det) {
+  scrollbar-width: thin;
+  scrollbar-color: var(--h-marco) transparent;
+}
+.rob-ancho > aside {
+  overflow: auto;
+  border-right: 1px solid var(--h-raya);
+}
+.rob-ancho .rob-obra {
+  border: 0;
+}
+.rob-ancho .hab-det {
+  border-bottom: 1px solid var(--h-raya);
+}
+.hab .rob-toca {
+  padding: 14px 10px;
+  border-bottom: 1px solid var(--h-raya);
+}
+.rob-der > .hab-tabs {
+  margin-top: 0;
+}
+/* El móvil tumbado: a toda la pantalla y las clases sin icono, para que se vea el árbol. */
+@media (max-height: 520px) {
+  .hab.rob.is-ancha {
+    width: 100%;
+    height: 100%;
+    box-shadow: none;
+  }
+  .rob-clases svg {
+    display: none;
+  }
+  .hab .rob-clases button {
+    min-height: 40px;
+  }
+}
+.rob-der,
+.rob-dos > section {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.rob-dos {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.rob-dos > section + section {
+  border-left: 1px solid var(--h-raya);
+}
+.hab .rob-tit {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px;
+  font: 400 17px/1.1 var(--pixel);
+  color: var(--h-titulo);
+}
+
 /* La línea de la ficha: lo que lleva, con sus fichas, y el botón del panel. */
 .herokit .herokit-linea {
   --h-fondo: var(--sand);

@@ -107,3 +107,7 @@ para preparar cualquier situación antes de la captura: subir salas de nivel, pr
     cabecera: de lejos, clásico, el orbe que nace, el paseo del cronista, las paletas). Un proceso por
     nivel a la vez va mucho más rápido. `python3 tools/shots/roble.py <carpeta> capturas/roble` junta
     las hojas.
+
+19. La ventana de El Roble: `node tools/shots/roble-ventana.mjs <carpeta> [pc,movil,tumbado]` la
+    saca (con cola, sin cronista, en ruinas y desde la ficha de un héroe) y avisa con «NO» si algún
+    toque no lleva adonde debe. `ESTILO=madera` y `IDIOMA=en`.
