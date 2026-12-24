@@ -7,7 +7,8 @@ import { ARBOLES, ELIGE_RAMA, SEGUNDO_ESPECIAL, type ArbolState } from '../core/
 import { kitDe } from '../core/clases';
 import type { Hero } from '../core/model';
 import { t } from '../textos';
-import { Ficha, enRanura, estadoDe, nombreNodo } from './HeroHabilidades';
+import { enRanura } from './HeroHabilidades';
+import { Ficha, estadoDe, nombreNodo } from './nodos';
 
 export function HeroKit({
   hero: h,

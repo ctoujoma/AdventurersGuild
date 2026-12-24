@@ -55,7 +55,7 @@ import { GUARD, GUARD_VAULT, type Task } from '../drop';
 import { dawnIn } from '../when';
 import { nodo } from '../../core/arboles';
 import { quedan, robleDe } from '../../core/roble';
-import { nombreNodo } from '../HeroHabilidades';
+import { nombreNodo } from '../nodos';
 import { diasTexto, parada } from '../robleVista';
 import { RoomCustom, canCustomize, feastPending } from './RoomCustom';
 import { Tabs, type TabItem } from '../Tabs';

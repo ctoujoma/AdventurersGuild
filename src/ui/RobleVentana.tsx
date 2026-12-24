@@ -33,7 +33,7 @@ import {
   textoNodo,
   tonoDe,
   type Estado,
-} from './HeroHabilidades';
+} from './nodos';
 import { Icon } from './icons';
 import { MatCost, MatIcon } from './mats';
 import { PixIcon, QuienIcon } from './PixIcon';

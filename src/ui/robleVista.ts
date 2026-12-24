@@ -11,6 +11,7 @@ import type { ClassId } from '../core/party';
 import { nivelRoble, plantaDe, precioDe, quedan, ritmo, robleDe } from '../core/roble';
 import { CRONISTA } from '../data/chains';
 import { t, type Txt } from '../textos';
+import type { Ranura } from './HeroHabilidades';
 
 /**
  * Cómo se abre: la clase y, si se quiere, la rama y el nodo ya elegido. Con `vuelve` (se viene de la
@@ -21,7 +22,7 @@ export interface RobleEntrada {
   rama?: RamaId;
   /** Id del nodo (`core/arboles.ts`). */
   nodo?: string;
-  vuelve?: { heroId: string; ranura?: string };
+  vuelve?: { heroId: string; ranura?: Ranura };
 }
 
 /**

@@ -197,7 +197,7 @@ test; sin tocar el núcleo ni la escena):
 - Capturas: `node tools/shots/roble-ventana.mjs <carpeta> [pc,movil,tumbado]` (también comprueba los
   toques).
 
-**Desde la ficha del héroe: por acordar con el agente principal.** Está montado con la forma
+**Desde la ficha del héroe: acordado con el agente principal (24 dic)**, con dos retoques suyos: `vuelve.ranura` es `Ranura` (no `string`), y lo de cada nodo (`tonoDe`, `hex`, `iconoNodo`, `nombreNodo`, `textoNodo`, `recargaDe`, `estadoDe`, `Ficha`…) sale de `HeroHabilidades.tsx` a `ui/nodos.tsx`, que usan la ficha, `HeroKit`, la sala y la ventana. Está montado con la forma
 propuesta, `RobleEntrada` = `{ cls, rama?, nodo?, vuelve?: { heroId, ranura? } }` (`robleVista.ts`):
 
 - `HeroHabilidades` recibe `onArbol({ rama?, nodo?, ranura })` («Ver el árbol» y «Verlo en el árbol»)

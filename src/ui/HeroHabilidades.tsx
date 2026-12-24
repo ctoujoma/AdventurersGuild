@@ -12,228 +12,46 @@
  * - «Ver el árbol» abre El Roble (`onArbol`) en su clase y su rama; «atrás» vuelve al mismo héroe, en
  *   la misma ranura. Donde no se puede (quien se quiere unir al volver), el árbol aquí, para mirar.
  *
- * Una ficha (`Ficha`) dibuja cada nodo: la forma dice el tipo, la barra el color y el marco el
- * estado. Lo que puede llevar lo dice `core/arboles.ts`; lo guarda la acción `heroKit`.
+ * Una ficha (`Ficha`, en `nodos.tsx` con lo demás de cada nodo) dibuja cada nodo: la forma dice el
+ * tipo, la barra el color y el marco el estado. Lo que puede llevar lo dice `core/arboles.ts`; lo
+ * guarda la acción `heroKit`.
  */
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { ATK_ICON, FAMILY_HEX, RESP_ICON, type IconId } from '../art/intenciones';
 import {
   ARBOLES,
   ELIGE_RAMA,
   MEJORA,
   SEGUNDO_ESPECIAL,
   falta,
-  puede,
-  llegado,
-  visible,
   ramasDe,
   vista,
   type ArbolState,
   type Nodo,
   type RamaId,
 } from '../core/arboles';
-import {
-  ATAQUES,
-  RESPUESTAS,
-  kitDe,
-  type AtaqueId,
-  type Kit,
-  type KitPelea,
-  type PasivaId,
-  type RespuestaId,
-} from '../core/clases';
+import { ATAQUES, RESPUESTAS, kitDe, type Kit, type KitPelea } from '../core/clases';
 import type { Hero } from '../core/model';
-import type { ColorR3 } from '../core/movimientos';
 import { CLASS_NAMES } from '../data/labels';
 import { t } from '../textos';
-import { GESTOS } from '../world/visor/gestos';
 import { ArbolRama } from './ArbolRama';
 import { Icon } from './icons';
 import { PixIcon, QuienIcon } from './PixIcon';
 import { Portrait } from './Portrait';
 import { lookOf } from './view';
-
-/* ---------- Lo de cada nodo ---------- */
-
-/** El color de un nodo: el del gesto de un especial o el de lo que para una reacción. */
-export type Tono = Exclude<ColorR3, 'negro'> | 'gris';
-const TONOS: Tono[] = ['rojo', 'naranja', 'azul', 'verde', 'morado', 'amarillo'];
-
-const tonoAtk = (a: AtaqueId): Tono => {
-  const c = GESTOS[a]?.color;
-  return c && c !== 'negro' ? c : 'gris';
-};
-export function tonoDe(n: Nodo): Tono {
-  if (n.k === 'especial') return tonoAtk(n.ataque);
-  if (n.k === 'reaccion') return RESPUESTAS[n.respuesta].color;
-  return 'gris';
-}
-export const hex = (c: Tono) => FAMILY_HEX[c === 'gris' ? 'golpe' : c];
-
-const PASIVA_ICON: Record<PasivaId, IconId> = {
-  aguanta: 'aguanta',
-  esquiva: 'esquivar',
-  area: 'furia',
-  cura: 'cura',
-  lejos: 'certero',
-};
-const esResp = (id: string): id is RespuestaId => id in RESPUESTAS;
-const iconDe = (id: AtaqueId | RespuestaId): IconId =>
-  esResp(id) ? RESP_ICON[id] : ATK_ICON[id as AtaqueId];
-
-export function iconoNodo(n: Nodo): IconId | null {
-  switch (n.k) {
-    case 'especial':
-      return ATK_ICON[n.ataque];
-    case 'reaccion':
-      return RESP_ICON[n.respuesta];
-    case 'mejora':
-      return iconDe(n.de);
-    case 'pasiva':
-      return PASIVA_ICON[n.pasiva];
-    case 'maestria':
-    case 'pronto':
-      return null;
-  }
-}
-
-const nombreDe = (id: AtaqueId | RespuestaId) =>
-  t(esResp(id) ? `peleas.respuestas.${id}.nombre` : `peleas.habilidades.${id}.nombre`);
-
-/** El nombre corto (en las listas y el árbol). */
-export function nombreNodo(n: Nodo): string {
-  switch (n.k) {
-    case 'pasiva':
-      return t(`peleas.pasivas.${n.pasiva}.nombre`);
-    case 'especial':
-      return t(`peleas.habilidades.${n.ataque}.nombre`);
-    case 'reaccion':
-      return t(`peleas.respuestas.${n.respuesta}.nombre`);
-    case 'mejora':
-      return t('ficha.habilidades.mejora', { nombre: nombreDe(n.de) });
-    case 'maestria':
-      return t('ficha.habilidades.ranura.a');
-    case 'pronto':
-      return t('ficha.habilidades.tipo.pronto');
-  }
-}
-
-export function textoNodo(n: Nodo): string {
-  switch (n.k) {
-    case 'pasiva':
-      return t(`peleas.pasivas.${n.pasiva}.texto`);
-    case 'especial':
-      return t(`peleas.ataques.${n.ataque}`);
-    case 'reaccion':
-      return t(`peleas.respuestas.${n.respuesta}.texto`);
-    case 'mejora':
-      return t('ficha.habilidades.mejora_texto', { nombre: nombreDe(n.de) });
-    case 'maestria':
-      return t('ficha.habilidades.maestria_nada');
-    case 'pronto':
-      return t('ficha.habilidades.pronto_texto');
-  }
-}
-
-/**
- * Cómo está un nodo para este héroe. `oculto`: nadie de la clase ha llegado a su nivel (el gremio
- * no lo ve); `nivel`: el gremio lo ve, pero este héroe aún no tiene el nivel.
- */
-export type Estado =
-  'lleva' | 'abierto' | 'rama' | 'inv' | 'nivel' | 'oculto' | 'secreto' | 'pronto';
-
-/** Si sale «?» (sin nombre): secreto sin pergamino o sin descubrir. */
-export const tapado = (e: Estado | 'hueco') => e === 'secreto' || e === 'oculto';
-
-/** El nombre y el texto, con el «?» si está tapado. */
-function nomTapado(n: Nodo, e: Estado): string {
-  if (e === 'secreto') return t('ficha.habilidades.secreto');
-  if (e === 'oculto') return t('ficha.habilidades.oculto');
-  return nombreNodo(n);
-}
-function txTapado(n: Nodo, e: Estado): string {
-  if (e === 'secreto') return t('ficha.habilidades.secreto_texto');
-  if (e === 'oculto') return t('ficha.habilidades.oculto_texto', { n: n.nivel });
-  return textoNodo(n);
-}
-
-export function estadoDe(n: Nodo, h: Hero, k: KitPelea, st?: ArbolState): Estado {
-  if (n.k === 'pronto') return 'pronto';
-  if (n.k === 'pasiva') return 'lleva';
-  if (!llegado(n, st) && h.lvl < n.nivel) return 'oculto';
-  if (!visible(n, st)) return 'secreto';
-  if (n.k === 'especial' && (n.ataque === k.ataque || n.ataque === k.ataque2)) return 'lleva';
-  if (n.k === 'reaccion' && n.respuesta === k.respuesta) return 'lleva';
-  if (n.k === 'maestria' && n.id === k.maestria) return 'lleva';
-  if (n.rama && k.rama && n.rama !== k.rama) return 'rama';
-  const q = { cls: h.cls, lvl: h.lvl, rama: k.rama };
-  if (puede(n, q, st)) return n.k === 'mejora' ? 'lleva' : 'abierto';
-  const f = falta(n, q, st);
-  if (f.some((r) => r.k === 'investigado' || r.k === 'pergamino')) return 'inv';
-  if (f.some((r) => r.k === 'nivel')) return 'nivel';
-  return 'rama';
-}
-
-const FORMAS: Record<Nodo['k'], 'E' | 'R' | 'M' | 'P' | 'A'> = {
-  especial: 'E',
-  reaccion: 'R',
-  mejora: 'M',
-  pasiva: 'P',
-  maestria: 'A',
-  pronto: 'E',
-};
-const MARCA: Partial<Record<Estado, IconId>> = {
-  inv: 'matraz',
-  nivel: 'candado',
-  oculto: 'candado',
-  lleva: 'hecho',
-  secreto: 'rollo',
-};
-
-/** Una ficha: la forma dice el tipo, la barra el color y el marco el estado. */
-export function Ficha({
-  n,
-  e,
-  sola,
-  hueco,
-}: {
-  n?: Nodo;
-  e: Estado | 'hueco';
-  /** Sin la marca de estado (en las ranuras y la línea de la ficha). */
-  sola?: boolean;
-  /** Una ranura vacía: su forma y lo que pinta dentro. */
-  hueco?: { forma: 'E' | 'R' | 'A'; icono?: IconId };
-}) {
-  const forma = hueco ? hueco.forma : tapado(e) ? 'S' : FORMAS[n!.k];
-  const c = n ? hex(tonoDe(n)) : hex('gris');
-  const ic = hueco ? hueco.icono : tapado(e) ? 'duda' : n && iconoNodo(n);
-  const marca = e === 'hueco' ? undefined : MARCA[e];
-  const tenue = !!hueco || tapado(e);
-  return (
-    <span class={`hf hf-${forma} he-${e}`} style={{ '--c': c }}>
-      <span class="hf-pl">
-        {ic && (
-          <PixIcon
-            id={ic}
-            color={tenue ? 'var(--h-suave)' : c}
-            size={forma === 'M' || forma === 'P' || hueco ? 18 : 24}
-          />
-        )}
-        {(forma === 'E' || forma === 'R') && !hueco && e !== 'pronto' && <i class="hf-bar" />}
-      </span>
-      {forma === 'M' && (
-        <b class="hf-mas">
-          <PixIcon id="mas" color="var(--white)" size={9} />
-        </b>
-      )}
-      {marca && !sola && (
-        <b class="hf-mk">
-          <PixIcon id={marca} color="var(--white)" size={11} />
-        </b>
-      )}
-    </span>
-  );
-}
+import {
+  Ficha,
+  TONOS,
+  hex,
+  estadoDe,
+  nombreNodo,
+  nomTapado,
+  recargaDe,
+  tapado,
+  tonoDe,
+  txTapado,
+  type Estado,
+  type Tono,
+} from './nodos';
 
 /* ---------- Las ranuras ---------- */
 
@@ -259,13 +77,6 @@ function ranuraDe(n: Nodo, k: KitPelea): Ranura | undefined {
   if (n.k === 'reaccion' && n.respuesta === k.respuesta) return 'r';
   return undefined;
 }
-export const recargaDe = (n: Nodo): number | null =>
-  n.k === 'especial'
-    ? ATAQUES[n.ataque].every
-    : n.k === 'reaccion'
-      ? RESPUESTAS[n.respuesta].every
-      : null;
-
 /* ---------- El panel ---------- */
 
 export function HeroHabilidades({
