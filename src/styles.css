@@ -5208,6 +5208,12 @@ button.trait[aria-pressed='true'] {
 .eventcard {
   max-width: 420px;
 }
+/* El jefe, en el aviso de que han dado con él (ui/BossFight.tsx). */
+.bosscall-art {
+  display: grid;
+  place-items: center;
+  margin: 10px 0;
+}
 .event-text {
   margin: 4px 0 10px;
   font-size: var(--t-l);
@@ -5226,6 +5232,7 @@ button.trait[aria-pressed='true'] {
 }
 .event-options .btn small {
   font-family: var(--body);
+  white-space: normal;
   font-size: var(--t-s);
   opacity: 0.85;
 }
