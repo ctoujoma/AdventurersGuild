@@ -180,11 +180,11 @@ historias:
   # unanswered for lack of money: an old monk, dry and funny. The Archivist is a golem who took him for a book.
   cronista:
     nombre: "Rescue the Chronicler"
-    intro: "“Fausto: they tell me the Old Oak is still in ruins and that you're still saying ‘this year for sure’. Speaking as a chronicler: a tree like that, with nobody to read it, gives shade and nothing more. The day you deign to put that place in order, let me know, for I could be a great help to you with it. Tomorrow I leave to look something up in a book. Eleven days, or so my notes say. If I'm late, follow the mule, who knows the way better than I do. And keep me the corner table. And cheese.”"
+    intro: "“Fausto: they tell me the Old Oak is still in ruins and that you're still saying ‘this year for sure’. Speaking as a chronicler: a tree like that, with nobody to read it, gives shade and nothing more. The day you deign to put that place in order, let me know, for I could be a great help to you with it. Tomorrow I leave to look something up in a book, in a half-fallen tower beyond Sotomuro forest. They say something very large walks about up there and doesn't care for visitors. They also say the best cheese in the county is made nearby, so I'm going. If I'm late, follow the mule, who is the sensible one of the two. And keep me the corner table.”"
     steps:
       la_mula_de_fray_ovidio:
         titulo: "Brother Ovidio's mule"
-        texto: "The letter is old and nobody has seen Brother Ovidio since, but his mule still wanders alone around Sotomuro forest. Follow it and find out where the monk is."
+        texto: "The letter is old and nobody has seen Brother Ovidio since, but his mule still wanders alone around Sotomuro forest. Follow it and find out whether the monk ever reached that tower."
       el_fraile_archivado:
         titulo: "The archived monk"
         texto: "The mule stopped at the foot of the fallen tower. There's still a library up there, kept by a stone golem who has decided that Brother Ovidio is a book. He is shelved under O, and it doesn't do loans."
@@ -233,4 +233,4 @@ recordatorio:
     ceniza: "The full moon is near and in Carbonera they sleep with full buckets by the bed. We're still waiting for you."
     sanvela: "The footsteps in the catacombs can now be heard from the refectory. The brothers eat quickly. Prior Anselmo."
     corona: "The three villages still agree, and you've no idea how hard that is. Come before it wears off."
-    cronista: "“To whoever is still reading my post: the mule has gone for help twice and come back alone both times. I've made a note of it. The cheese has run out here, and books can't be eaten; I've looked it up. Brother Ovidio.”"
+    cronista: "“To whoever is still reading my post: the mule has gone for help twice and come back alone both times. I've made a note of it. The big fellow in this tower won't let me down, the cheese has run out, and books can't be eaten; I've looked it up. Brother Ovidio.”"

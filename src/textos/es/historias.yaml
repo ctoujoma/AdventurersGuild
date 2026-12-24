@@ -182,11 +182,11 @@ historias:
   # guardó sin contestar por no tener dinero para la obra: monje anciano, seco y con humor. El Archivero es un gólem que lo ha tomado por un libro.
   cronista:
     nombre: "Rescatar al cronista"
-    intro: "«Fausto: me dicen que El Roble sigue en ruinas y que tú sigues diciendo que «este año sí». Como cronista te lo digo: un árbol así, sin nadie que lo lea, solo da sombra. El día que te dignes a poner orden ahí dentro, avísame, que te puedo ayudar mucho con él. Mañana salgo a consultar un libro. Serán once días, o eso he apuntado. Si me retraso, sigue a la mula, que conoce el camino mejor que yo. Y guárdame la mesa del rincón. Y queso.»"
+    intro: "«Fausto: me dicen que El Roble sigue en ruinas y que tú sigues diciendo que «este año sí». Como cronista te lo digo: un árbol así, sin nadie que lo lea, solo da sombra. El día que te dignes a poner orden ahí dentro, avísame, que te puedo ayudar mucho con él. Mañana salgo a consultar un libro en una torre medio caída, pasado el bosque de Sotomuro. Dicen que arriba se pasea algo muy grande y que no le gustan las visitas. También dicen que por allí hacen el mejor queso de la comarca, así que voy. Si me retraso, sigue a la mula, que es la sensata de los dos. Y guárdame la mesa del rincón.»"
     steps:
       la_mula_de_fray_ovidio:
         titulo: "La mula de fray Ovidio"
-        texto: "La carta es vieja y nadie ha vuelto a ver a fray Ovidio, pero su mula sigue rondando sola por el bosque de Sotomuro. Hay que seguirla y averiguar dónde está el fraile."
+        texto: "La carta es vieja y nadie ha vuelto a ver a fray Ovidio, pero su mula sigue rondando sola por el bosque de Sotomuro. Hay que seguirla y averiguar si el fraile llegó a esa torre."
       el_fraile_archivado:
         titulo: "El fraile archivado"
         texto: "La mula se paró al pie de la torre caída. Arriba queda una biblioteca, y la guarda un gólem de piedra que ha decidido que fray Ovidio es un libro. Lo tiene en la estantería de la O y no hace préstamos."
@@ -235,4 +235,4 @@ recordatorio:
     ceniza: "Falta poco para la luna llena y en Carbonera ya duermen con los cubos llenos junto a la cama. Os seguimos esperando."
     sanvela: "Los pasos de las catacumbas se oyen ya desde el comedor. Los hermanos comen deprisa. El prior Anselmo."
     corona: "Los tres pueblos seguimos de acuerdo, y no sabéis lo que cuesta. Venid antes de que se nos pase."
-    cronista: "«A quien siga leyendo mi correo: la mula ha ido dos veces a por ayuda y las dos ha vuelto sola. Lo tengo apuntado. Aquí el queso se ha acabado y los libros no se comen, que ya lo he mirado. Fray Ovidio.»"
+    cronista: "«A quien siga leyendo mi correo: la mula ha ido dos veces a por ayuda y las dos ha vuelto sola. Lo tengo apuntado. En esta torre el grandullón no me deja bajar, el queso se ha acabado y los libros no se comen, que ya lo he mirado. Fray Ovidio.»"
