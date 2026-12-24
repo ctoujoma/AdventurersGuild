@@ -23,6 +23,8 @@ import { Aire, Lluvia, climaOf, climaTormenta, drawMist } from './tiempo';
 import { smooth } from './tonos';
 import { drawRays, drawVida } from './vida';
 import { drawCumbres, drawDelanteSierra } from './vida-sierra';
+import { isBeta } from '../../core/motor/beta';
+import { climaFase, invocado, type Invoca } from './cielo-fase';
 import { cuevaPieza, drawEscondite, drawSuceso, drawSucesoFondo } from './sucesos';
 
 /** Para forzar la hora o el tiempo (pruebas, capturas). */
@@ -46,7 +48,18 @@ const cerrado = (m: MarchNow, f: VisorForce) =>
   !f.weather && m.mode === 'fight' && !!m.rival?.guardian && !!m.rival.tormenta;
 /** Segundos del fundido entre un paisaje y el siguiente (al alejarse, mojarse o nevar). */
 const FADE = 1.6;
-const CLIMA_KEYS = ['rain', 'fog', 'cloud', 'snow', 'wind', 'dust', 'storm', 'ash'] as const;
+const CLIMA_KEYS = [
+  'rain',
+  'fog',
+  'cloud',
+  'snow',
+  'wind',
+  'dust',
+  'storm',
+  'ash',
+  'sombra',
+  'pavesas',
+] as const;
 /** Bayer 4×4: el fundido por puntos, como se hace en pixel art. */
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const bayer = (x: number, y: number) => (BAYER[(y & 3) * 4 + (x & 3)]! + 0.5) / 16;
@@ -70,6 +83,8 @@ export class Visor {
   private lluvia: Lluvia;
   private aire: Aire;
   private gente = new Gente();
+  /** El cielo que ha traído el jefe al pasar de fase (`cielo-fase.ts`). */
+  private invoca: Invoca | undefined;
   readonly buf: PixelBuffer;
   private travel = 0;
   private last = -1;
@@ -111,7 +126,7 @@ export class Visor {
   }
 
   private colorize(capas: Capa[], l: Luz, bio: Bioma, lugar = ''): void {
-    const key = `${bio.id}:${lugar}:${(l.clima.ash ?? 0).toFixed(2)}:${l.hour.toFixed(1)}:${l.clima.fog.toFixed(2)}:${l.clima.cloud.toFixed(2)}:${l.clima.rain.toFixed(1)}:${(l.clima.dust ?? 0).toFixed(2)}:${(l.clima.storm ?? 0).toFixed(1)}`;
+    const key = `${bio.id}:${lugar}:${(l.clima.ash ?? 0).toFixed(2)}:${l.hour.toFixed(1)}:${l.clima.fog.toFixed(2)}:${l.clima.cloud.toFixed(2)}:${l.clima.rain.toFixed(1)}:${(l.clima.dust ?? 0).toFixed(2)}:${(l.clima.storm ?? 0).toFixed(1)}:${(l.clima.sombra ?? 0).toFixed(2)}`;
     if (key === this.colorKey) return;
     this.colorKey = key;
     for (const c of capas) {
@@ -130,11 +145,13 @@ export class Visor {
   /** La luz y el tiempo de ahora. */
   luz(m: MarchNow, f: VisorForce = {}): Luz {
     const hour = f.hour ?? m.hour ?? (m.night ? 23 : 12);
-    const clima: Clima = cerrado(m, f)
-      ? climaTormenta(m.rival?.heading)
-      : climaOf(f.weather ?? m.weather ?? 'claro', hour, m.wild, m.day ?? 1, m.seed);
+    const clima: Clima = this.invoca
+      ? climaFase(this.invoca)
+      : cerrado(m, f)
+        ? climaTormenta(m.rival?.heading)
+        : climaOf(f.weather ?? m.weather ?? 'claro', hour, m.wild, m.day ?? 1, m.seed);
     // Los pinares quemados (pelea de jefe, con Beta): el aire, de ceniza.
-    if (m.lugar === 'quemado') clima.ash = 0.75;
+    if (m.lugar === 'quemado') clima.ash = Math.max(clima.ash ?? 0, 0.75);
     const l = luzAt(hour, clima);
     // La pelea de un jefe que se resolvió sola (J5): de noche, con la luna algo más fuerte.
     if (m.luna && l.night > 0) {
@@ -181,14 +198,19 @@ export class Visor {
     if (walking) this.travel += dt * speed * (m.home ? -1 : 1);
     const travel = f.travel ?? this.travel;
     // Con el guardián que llega con tormenta, el cielo se cierra (y escampa) más deprisa.
-    if (cerrado(m, f)) this.rapido = 5;
+    this.invoca =
+      isBeta() && !f.weather && m.vivo
+        ? invocado(m, m.vivo.script.foes[0]?.phases?.[0], m.vivo.at)
+        : undefined;
+    const deprisa = cerrado(m, f) || !!this.invoca;
+    if (deprisa) this.rapido = 5;
     const fuera = this.smoothed(
       this.luz(m, f),
       dt,
       !!f.weather,
       this.rapido > 0 ? TORMENTA_TAU : CLIMA_TAU,
     );
-    this.rapido = cerrado(m, f) ? 5 : Math.max(0, this.rapido - dt);
+    this.rapido = deprisa ? 5 : Math.max(0, this.rapido - dt);
     // Dentro de una cueva (pelea de expedición, con Beta): su luz, la misma a cualquier hora.
     const gruta = m.lugar === 'gruta';
     const l = gruta ? grutaLuz(fuera) : fuera;
@@ -209,7 +231,7 @@ export class Visor {
     const capas = this.layers(m.wild, this.seed, bio, l.clima.snow ?? 0, l.clima.rain, m.lugar);
     this.colorize(capas, l, bio, m.lugar);
     // El cielo.
-    const sk = `${l.hour.toFixed(1)}:${l.clima.cloud.toFixed(1)}:${l.clima.rain.toFixed(1)}:${(l.clima.dust ?? 0).toFixed(1)}:${(l.clima.ash ?? 0).toFixed(1)}`;
+    const sk = `${l.hour.toFixed(1)}:${l.clima.cloud.toFixed(1)}:${l.clima.rain.toFixed(1)}:${(l.clima.dust ?? 0).toFixed(1)}:${(l.clima.ash ?? 0).toFixed(1)}:${(l.clima.sombra ?? 0).toFixed(1)}`;
     if (sk !== this.skyKey || !this.sky) {
       this.skyKey = sk;
       this.sky = skyBuffer(e, l);
@@ -269,7 +291,9 @@ export class Visor {
     layer('copas');
     drawRays(ctx);
     this.lluvia.draw(b, l, time, travel);
-    if (m.lugar === 'quemado') drawCenizaAire(b, e, l, time, travel);
+    const pavesas = l.clima.pavesas ?? 0;
+    if (m.lugar === 'quemado' || pavesas > 0.05)
+      drawCenizaAire(b, e, l, time, travel, (m.lugar === 'quemado' ? 1 : 0) + pavesas);
     this.aire.draw(b, l, time, travel, bio.id === 'sierra');
     if (fire) fireLight(ctx, fire);
     this.gente.overlay(ctx);

@@ -376,6 +376,11 @@ export function lucesDe(fx: readonly Fx[]): LuzFx[] {
         push(x, y, f.tono === 'rojo' ? FUEGO : HIELO, 34, f.f * 0.45);
         break;
       }
+      case 'arde': {
+        const [x, y] = medio(f.spr);
+        push(x, y, FUEGO, f.entera ? 70 : 34, f.f * (f.entera ? 0.8 : 0.55) * tiembla(f.t, 0.25));
+        break;
+      }
       case 'ascuas':
         push(f.x, f.y, FUEGO, 40, f.f * 0.8 * tiembla(f.t, 0.25));
         break;

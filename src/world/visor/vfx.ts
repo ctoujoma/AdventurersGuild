@@ -10,6 +10,7 @@ import { bayer, rgba, type PixelBuffer } from '../../art/pixel';
 import type { Luz } from './luz';
 import { tintColor } from './luz';
 import { hash } from './tonos';
+import { drawFuego, type FxFuego } from './vfx-fuego';
 import { drawEspecial, type FxEspecial } from './vfx-especiales';
 import { drawLeyenda, type FxLeyenda } from './vfx-leyendas';
 import { drawJefeGlow, drawJefeScene, isJefe, type FxJefe } from './vfx-jefes';
@@ -80,7 +81,9 @@ export type Fx =
   /** Los especiales con dibujo propio (`vfx-especiales.ts`). */
   | FxEspecial
   /** Los de las armas legendarias (`vfx-leyendas.ts`). */
-  | FxLeyenda;
+  | FxLeyenda
+  /** Arder (`vfx-fuego.ts`). */
+  | FxFuego;
 
 const WHITE = rgba('#ffffff');
 const YELLOW = rgba('#fee761');
@@ -126,6 +129,7 @@ export function drawFxGlow(b: PixelBuffer, fx: Fx[], l: Luz): void {
     else if (f.k === 'breath') breath(b, f);
     else if (f.k === 'especial') drawEspecial(b, f);
     else if (f.k === 'leyenda') drawLeyenda(b, f);
+    else if (f.k === 'arde') drawFuego(b, f);
     else if (isJefe(f)) drawJefeGlow(b, f, l);
   }
   const r3 = fx.filter(isR3);

@@ -495,6 +495,8 @@ export type FightEvent =
   | { kind: 'fallo'; from: string; response: RespuestaId }
   /** Tiro certero: marca a un enemigo (recibe más un rato). */
   | { kind: 'mark'; from: string; to: string }
+  /** Empieza a arder (o sigue), `s` segundos: para verlo. */
+  | { kind: 'arde'; from: string; to: string; s: number }
   /** Le quita lo verde (veneno, sangre, fuego): Purificar y, desde 4c, las verdes. */
   | { kind: 'purge'; from: string; to: string }
   /** Purificar levantaba a un caído (hasta 4c; pasa a los árboles): en peleas viejas. */
@@ -1180,7 +1182,9 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
 
   /** Le prende fuego; si ya ardía más (la Flecha incendiaria antes que la Bola), sigue con eso. */
   private prende(u: U, d: Dot): void {
-    if (!u.burn || u.burn.dmg < d.dmg) u.burn = d;
+    if (u.burn && u.burn.dmg >= d.dmg) return;
+    u.burn = d;
+    this.emit({ kind: 'arde', from: d.from, to: u.id, s: d.left });
   }
 
   /** El golpe de un movimiento; si quema y le entra, le deja ardiendo (`QUEMA`). */
