@@ -881,7 +881,25 @@ el cielo en ese momento.
 
 **Triángulo de armas (24 dic, decidido):** se queda fuerte («es la gracia»: pierdes y vuelves con el
 arma preparada para esa ruta). Con la parte 3 de Armas, un mismo jefe va del 50 % al 89 % según las
-armas del grupo; los jefes se ajustarán al grupo típico, no al mejor equipado.
+armas del grupo; los jefes se ajustan al grupo típico, no al mejor equipado.
+
+**Ajuste de jefes y oro tras armas (parte 3) y rasgos (24 dic, hecho):** `npm run ritmo -- --jefes
+--variado` (nuevo: cada héroe con un arma al azar de las suyas). Cambios: `JEFE_PESO` jabalí 1,08 →
+1,04; la Reina y la dragona, con la rampa común (0,7; antes 0,8 y 0,95). Con Auto, 200 por punto:
+
+| Jefe | nv1 | nv5 | nv10 | nv15 |
+| --- | --- | --- | --- | --- |
+| bestia | 82 % | 67 % | 66 % | 68 % |
+| ahogado | 61 % | 59 % | 63 % | 67 % |
+| sierpe | 71 % | 66 % | 60 % | 63 % |
+| jabalí | 74 % | 61 % | 68 % | 70 % |
+| reina | 12 % | 61 % | 63 % | 67 % |
+| dragona | 56 % | 62 % | 68 % | 71 % |
+
+(La Reina a nv1 la pone su suelo de rango 4: no se da en partida.) Con el kit «mejor» de siempre (la
+herramienta elige el arma de más valor), van del 48 % al 84 % según el triángulo, como se quería. Oro
+(`npm run auditoria -- … 14 45`): con Beta, los encargos dan 33.787 por partida y sin ella 37.517;
+el +18 % que medían los rasgos ya no está tras las armas, y nadie quiebra. No se toca.
 
 **R4, jefes a la medida (24 dic, hecho en la rama):** el jefe de historia toma lo mayor entre su
 suelo (lo que pide su encargo, por el rango) y la fuerza del grupo que va (`homeFight`) ×

@@ -439,13 +439,16 @@ export const PELEA_MEDIDA = 0.76;
 export const JEFE_MEDIDA = 2.7;
 /**
  * Lo que pesa cada jefe sobre `JEFE_MEDIDA` (R4: los que traen más de lo suyo, menos), para que
- * todos se ganen parecido. Recalibrado con las armas (el triángulo y «va con» dan más al grupo).
+ * todos se ganen parecido. Recalibrado con las armas (el triángulo y «va con» dan más al grupo) y,
+ * tras la parte 3 de las armas y los rasgos, para el grupo típico (`npm run ritmo -- --jefes
+ * --variado`: cada héroe con un arma al azar de las suyas; con el triángulo fuerte, el mejor armado
+ * contra cada jefe gana más).
  */
 export const JEFE_PESO: Readonly<Record<string, number>> = {
   bestia: 1.1,
   ahogado: 0.87,
   sierpe: 1.1,
-  jabali: 1.08,
+  jabali: 1.04,
   reina: 0.75,
   dragona: 1.07,
 };
@@ -459,8 +462,6 @@ export const JEFE_RAMPA_NV = 10;
 export const JEFE_RAMPA_DE: Readonly<Record<string, number>> = {
   bestia: 0.62,
   sierpe: 0.6,
-  reina: 0.8,
-  dragona: 0.95,
 };
 /**
  * De lo que pierden en la pelea de un encargo, la parte que se traen a casa (el resto se pasa al

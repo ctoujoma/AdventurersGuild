@@ -6,6 +6,8 @@
  *
  *   npm run ritmo                 todo
  *   npm run ritmo -- --n 30       peleas por punto (60 por defecto)
+ *   npm run ritmo -- --variado    cada héroe, con un arma al azar de las suyas (el grupo típico, no
+ *                                 el mejor armado: con el triángulo fuerte, así se miden los jefes)
  */
 import { generateHero, generateQuest, homeFight, homePower } from '../src/core/generate';
 import { Rng } from '../src/core/rng';
@@ -17,7 +19,7 @@ import { planFights, rollPlan } from '../src/core/pruebas';
 import { questBattle } from '../src/core/questFight';
 import { emptyStats } from '../src/core/feats';
 import type { ClassId } from '../src/core/party';
-import { leVale } from '../src/core/armas';
+import { ARMAS_DE, armaDeObjeto, leVale, type ArmaId } from '../src/core/armas';
 import { gearValueFor, slotOf, type Gear } from '../src/core/gear';
 import { ATTR_MAX, EXP_BOSS_MULT, PELEA_MEDIDA } from '../src/core/balance';
 import { replayCombat } from '../src/core/motor';
@@ -40,6 +42,7 @@ import type {
 declare const process: { argv: string[] };
 const argv = process.argv.slice(2);
 const N = Number(argv[argv.indexOf('--n') + 1]) || 60;
+const VARIADO = argv.includes('--variado');
 
 setBeta(true);
 const BASE = newGame('combate');
@@ -48,13 +51,15 @@ const TRIO: ClassId[] = ['guerrero', 'clerigo', 'mago'];
 const NIVELES = [1, 5, 10, 15];
 
 const rarezaDe = (l: number) => (l >= 10 ? 2 : l >= 5 ? 1 : 0);
-function kitOf(cls: ClassId, lvl: number): Gear {
+function kitOf(cls: ClassId, lvl: number, arma?: ArmaId): Gear {
   const out: Gear = {};
   catalogo().forEach((g, i) => {
     const slot = slotOf(g);
     if (!slot || (g.rarity ?? 0) > rarezaDe(lvl)) return;
     const it: Item = { id: `kit-${i}`, ...g };
     if (!leVale(cls, it)) return;
+    const a = armaDeObjeto(it);
+    if (arma && a && a !== arma) return;
     const now = out[slot];
     if (!now || gearValueFor(it, cls) > gearValueFor(now, cls)) out[slot] = it;
   });
@@ -65,7 +70,8 @@ function hero(cls: ClassId, i: number, lvl: number): Hero {
   const m = MAIN_ATTR[cls];
   h.attrs[m] = Math.min(ATTR_MAX, h.attrs[m] + Math.max(0, lvl - h.lvl));
   h.lvl = lvl;
-  h.worn = kitOf(cls, lvl);
+  const suyas = ARMAS_DE[cls];
+  h.worn = kitOf(cls, lvl, VARIADO ? new Rng(`arma-${cls}-${i}`).pick(suyas) : undefined);
   return h;
 }
 const grupo = (k: number, lvl: number) => TRIO.map((c, j) => hero(c, k * 7 + j, lvl));
@@ -204,6 +210,7 @@ if (!process.argv.includes('--jefes')) {
   for (const d of [2, 6, 10, 14]) fila(`expedición dist ${d}`, (l) => expedicion(l, d));
   fila('expedición gorda d10', (l) => expedicion(l, 10, true));
 }
+const SOLO = argv.includes('--solo') ? argv[argv.indexOf('--solo') + 1]!.split(',') : null;
 const JEFES: [BossKind, number][] = [
   ['bestia', 0],
   ['ahogado', 2],
@@ -212,4 +219,5 @@ const JEFES: [BossKind, number][] = [
   ['reina', 4],
   ['dragona', 4],
 ];
-for (const [b, r] of JEFES) fila(`jefe ${b} (rango ${r})`, (l) => jefe(b, r, l));
+for (const [b, r] of JEFES.filter(([b]) => !SOLO || SOLO.includes(b)))
+  fila(`jefe ${b} (rango ${r})`, (l) => jefe(b, r, l));
