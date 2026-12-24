@@ -1050,16 +1050,26 @@ export function flowerPot(seed: string): PixelBuffer {
   });
 }
 
-/** Farol de patio en su poste. */
+/** Farol de patio en su poste: más alto que una persona y que el letrero de pie. */
 export function lampPost(): PixelBuffer {
-  return piece(9, 40, (b) => {
-    b.rect(3, 12, 3, 27, P.slate);
-    b.rect(1, 37, 7, 3, P.navy);
-    b.rect(2, 0, 5, 2, P.slate);
-    b.rect(1, 2, 7, 8, P.navy);
-    b.rect(2, 3, 5, 6, P.gold);
-    b.rect(3, 4, 3, 4, P.lemon);
-    b.rect(1, 10, 7, 2, P.slate);
+  return piece(11, 52, (b) => {
+    // Remate y sombrerete.
+    b.set(5, 0, P.slate);
+    b.rect(3, 1, 5, 1, P.slate);
+    b.rect(1, 2, 9, 2, P.slate);
+    b.hline(2, 2, 7, P.steel);
+    // El cristal, con su luz, entre las varillas.
+    b.rect(1, 4, 9, 10, P.navy);
+    b.rect(2, 4, 7, 9, P.gold);
+    b.rect(3, 5, 5, 7, P.lemon);
+    b.vline(5, 7, 4, P.white);
+    b.rect(2, 14, 7, 2, P.slate);
+    // El poste, con luz por la izquierda y un anillo a media altura.
+    b.rect(4, 16, 3, 33, P.slate);
+    b.vline(4, 16, 33, P.steel);
+    b.rect(3, 30, 5, 2, P.navy);
+    b.rect(3, 47, 5, 2, P.navy);
+    b.rect(2, 49, 7, 3, P.navy);
   });
 }
 
