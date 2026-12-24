@@ -158,6 +158,7 @@ export function WorkshopInfo({
             ) : (
               <ItemImage
                 arma={c.item ? armaDeObjeto(c.item) : rc!.common.arma}
+                hilo={c.item ? c.item.hilo : rc!.hilo}
                 icon={c.item?.icon ?? rc!.icon}
                 rarity={c.item?.rarity}
                 plus={c.item?.plus}

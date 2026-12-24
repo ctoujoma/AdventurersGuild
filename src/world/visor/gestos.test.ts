@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ATAQUES } from '../../core/clases';
 import { PixelBuffer } from '../../art/pixel';
-import { GESTOS, duraDe, espejo, espejoSpr, type Sitio } from './gestos';
+import { GESTOS, duraDe, espejo, espejoSpr, remateFx, type Sitio } from './gestos';
+import { drawEspecial, type FxEspecial } from './vfx-especiales';
 import type { Puesto } from './galeria';
 import type { Spr } from './vfx-util';
 
@@ -34,6 +35,35 @@ describe('los gestos de los especiales (R3, parte 4)', () => {
       expect(g.pega).toBeGreaterThanOrEqual(0);
       expect(g.pega).toBeLessThan(duraDe(g));
     }
+  });
+
+  it('con una legendaria, el remate de su arma: tras dar, y solo en los que pegan', () => {
+    const sale = (id: string, u: number) =>
+      remateFx('partecumbres', GESTOS[id]!, P, GESTOS[id]!.pega + u).length > 0;
+    expect(sale('golpe_brutal', 0)).toBe(false);
+    expect(sale('golpe_brutal', 0.3)).toBe(true);
+    expect(sale('golpe_brutal', 1)).toBe(false);
+    expect(sale('rayo', 0.3)).toBe(true);
+    for (const id of ['curar', 'barrera', 'provocar', 'trampa', 'atadura'])
+      expect(sale(id, 0.3), id).toBe(false);
+  });
+
+  it('un especial hacia la izquierda es el mismo, dado la vuelta', () => {
+    const pinta = (dir: 1 | -1) => {
+      const b = new PixelBuffer(121, 100);
+      const [f] = GESTOS.golpe_brutal!.fx({ ...P, enemigo: { ...P.enemigo, x: 64 } }, 0.3, D);
+      drawEspecial(b, { ...(f as FxEspecial), dir });
+      return b;
+    };
+    const [a, z] = [pinta(1), pinta(-1)];
+    const lleno = (b: PixelBuffer, x: number, y: number) => b.get(x, y) !== 0;
+    let n = 0;
+    for (let y = 0; y < 100; y++)
+      for (let x = 0; x < 121; x++) {
+        if (lleno(a, x, y)) n++;
+        expect(lleno(z, 120 - x, y)).toBe(lleno(a, x, y));
+      }
+    expect(n).toBeGreaterThan(50);
   });
 
   it('el espejo, dos veces, deja cada efecto como estaba', () => {

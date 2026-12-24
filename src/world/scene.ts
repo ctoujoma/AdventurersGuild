@@ -1,3 +1,4 @@
+import type { HiloId } from '../data/hilos';
 import type { RobleScene } from '../core/roble';
 import type { ArmaId } from '../core/armas';
 import type { Material } from '../core/materials';
@@ -195,6 +196,8 @@ export interface SceneCraft {
   room: string;
   /** Lo que sale (o lo que se desmonta). */
   icon: ItemIcon;
+  /** El modelo, si es un arma con el suyo. */
+  hilo?: HiloId;
   rarity: Rarity;
   /** Lo que lleva, de 0 a 1. */
   frac: number;
