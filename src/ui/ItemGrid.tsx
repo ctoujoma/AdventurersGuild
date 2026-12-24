@@ -136,7 +136,7 @@ export function tipSitio(at: DOMRect) {
 }
 
 /** Una casilla. */
-function ItemTile({
+export function ItemTile({
   e,
   selected,
   onPick,

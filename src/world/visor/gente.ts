@@ -27,6 +27,7 @@ import type { Ctx } from './ctx';
 import { pack, tintColor, unpack } from './luz';
 import { isBeta } from '../../core/motor/beta';
 import { iluminar, lucesDe } from './luces';
+import { leyendaFx } from './vfx-leyendas';
 import { BLOOD, drawFxGlow, drawFxScene, drawFxSuelo, furOf, type Fx } from './vfx';
 import {
   GESTOS,
@@ -77,7 +78,7 @@ export interface Hero {
 const heroCache = new Map<string, Hero>();
 export function heroOf(c: Crew, dress?: Dress): Hero {
   const hurt = c.fate === 'herido';
-  const key = `${c.id}:${c.seed}:${c.cls}:${c.arma ?? ''}:${hurt}:${c.gear?.icon ?? ''}:${dress?.dye ?? ''}:${dress?.garment ?? ''}`;
+  const key = `${c.id}:${c.seed}:${c.cls}:${c.arma ?? ''}:${c.leyenda ?? ''}:${hurt}:${c.gear?.icon ?? ''}:${dress?.dye ?? ''}:${dress?.garment ?? ''}`;
   let h = heroCache.get(key);
   if (!h) {
     const base = generateLook(c.seed, c.cls, c.sex);
@@ -874,14 +875,21 @@ export class Gente {
       }
       if (struck) {
         const by = crew[hitNow!.x.from];
-        this.fx.push({
-          k: 'impact',
-          x: x - dir * 4,
-          y: feet - f.chest,
-          a: (hp - 0.32) / 0.16,
-          big: f.big || hitNow!.x.crit,
-          magia: !!by && esMagia(manoDe(by.crew)),
-        });
+        // Con una legendaria, el destello es el suyo (lo pone quien pega).
+        const ley =
+          !!by?.crew.leyenda &&
+          !!sc.heroes[hitNow!.x.from]?.acts.some(
+            (a) => a.at === hitNow!.x.at && a.kind === 'golpe',
+          );
+        if (!ley)
+          this.fx.push({
+            k: 'impact',
+            x: x - dir * 4,
+            y: feet - f.chest,
+            a: (hp - 0.32) / 0.16,
+            big: f.big || hitNow!.x.crit,
+            magia: !!by && esMagia(manoDe(by.crew)),
+          });
         this.fx.push({
           k: 'bits',
           x: x - dir * 3,
@@ -1083,9 +1091,24 @@ export class Gente {
           const fxX = foeXs[tj]!;
           const near = fxX - dir * Math.round(tf.span / 2);
           const y = hf - Math.min(14, tf.chest + 2);
-          if (esMagia(wid))
+          const ley = act.a.kind === 'golpe' ? h.crew.leyenda : undefined;
+          if (ley) {
+            const vuela = wid === 'arco' || esMagia(wid);
+            this.fx.push(
+              ...leyendaFx(ley, p, {
+                vuela,
+                x0: vuela ? x + dir * 7 : near - dir * 7,
+                x: fxX,
+                y: vuela ? y : hf - tf.chest,
+                dir,
+                floor: Math.round(e.feet + yOf(tj)),
+                crit: !!act.a.blows[0]?.crit,
+                seed: Math.round(act.a.at * 10) * 7 + i,
+              }),
+            );
+          } else if (esMagia(wid))
             this.fx.push({ k: 'charge', x: x - dir * 7, y: hf - 15, a: (p - 0.04) / 0.2 });
-          if (wid === 'arco' || esMagia(wid))
+          if (!ley && (wid === 'arco' || esMagia(wid)))
             this.fx.push({
               k: 'bolt',
               what: wid === 'arco' ? 'flecha' : 'orbe',
@@ -1094,7 +1117,7 @@ export class Gente {
               y,
               a: (p - (wid === 'arco' ? 0.18 : 0.22)) / (wid === 'arco' ? 0.14 : 0.1),
             });
-          else
+          else if (!ley)
             this.fx.push({
               k: 'slash',
               x: near - dir * 7,

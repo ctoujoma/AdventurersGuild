@@ -183,3 +183,109 @@ recetas:
     good:
       nombre: "Cut crystal wand"
       desc: "The crystal, patiently cut: the magic flows clean."
+  # Los hilos de las armas (Beta; data/hilos.ts).
+  espada_soldado:
+    nombre: "Soldier's Sword"
+    one: "a soldier's sword"
+    many: "soldier's swords"
+    desc: "Plain and dependable. The kind carried by those who come back."
+  espada_guardia:
+    nombre: "Guard's Sword"
+    one: "a guard's sword"
+    many: "guard's swords"
+    desc: "Wide at the hilt, for those who hold the door."
+  espada_ropera:
+    nombre: "Rapier"
+    one: "a rapier"
+    many: "rapiers"
+    desc: "Long and thin. It looks for the gap, not for strength."
+  punal_contrabandista:
+    nombre: "Smuggler's Dagger"
+    one: "a smuggler's dagger"
+    many: "smuggler's daggers"
+    desc: "Fits in a boot and asks no questions."
+  punal_estilete:
+    nombre: "Stiletto"
+    one: "a stiletto"
+    many: "stilettos"
+    desc: "All point. It doesn't cut: it finds."
+  punal_monte:
+    nombre: "Hunting Knife"
+    one: "a hunting knife"
+    many: "hunting knives"
+    desc: "It skins, splits kindling and, if need be, fights."
+  hacha_guerra:
+    nombre: "War Axe"
+    one: "a war axe"
+    many: "war axes"
+    desc: "It has only one use, but it is very good at it."
+  hacha_lenador:
+    nombre: "Woodcutter's Axe"
+    one: "a woodcutter's axe"
+    many: "woodcutter's axes"
+    desc: "Heavy. Whoever swings it ends up with a strong back."
+  hacha_verdugo:
+    nombre: "Executioner's Axe"
+    one: "an executioner's axe"
+    many: "executioner's axes"
+    desc: "One blow and done. If it lands."
+  maza_guerra:
+    nombre: "War Mace"
+    one: "a war mace"
+    many: "war maces"
+    desc: "It doesn't mind armour at all."
+  maza_sacristan:
+    nombre: "Sexton's Mace"
+    one: "a sexton's mace"
+    many: "sexton's maces"
+    desc: "Blessed twice, just in case. Its bearer heals better."
+  maza_peregrino:
+    nombre: "Pilgrim's Mace"
+    one: "a pilgrim's mace"
+    many: "pilgrim's maces"
+    desc: "It has seen more road than many horses."
+  arco_largo:
+    nombre: "Longbow"
+    one: "a longbow"
+    many: "longbows"
+    desc: "Taller than whoever draws it."
+  arco_caza:
+    nombre: "Hunting Bow"
+    one: "a hunting bow"
+    many: "hunting bows"
+    desc: "One arrow, one hare. Or so they say."
+  arco_montaraz:
+    nombre: "Ranger's Bow"
+    one: "a ranger's bow"
+    many: "ranger's bows"
+    desc: "Made for sleeping rough and waking up whole."
+  baculo_fresno:
+    nombre: "Ash Staff"
+    one: "an ash staff"
+    many: "ash staffs"
+    desc: "Hard wood. The magic comes out eager."
+  baculo_cristal:
+    nombre: "Crystal Staff"
+    one: "a crystal staff"
+    many: "crystal staffs"
+    desc: "The crystal at its tip sharpens every spell."
+  baculo_avellano:
+    nombre: "Hazel Staff"
+    one: "a hazel staff"
+    many: "hazel staffs"
+    desc: "Supple and patient. It holds up whoever carries it."
+  varita_serbal:
+    nombre: "Rowan Wand"
+    one: "a rowan wand"
+    many: "rowan wands"
+    desc: "It sparks at the first dirty look."
+  varita_cristal:
+    nombre: "Crystal Wand"
+    one: "a crystal wand"
+    many: "crystal wands"
+    desc: "Only looks fragile."
+  varita_hueso:
+    nombre: "Bone Wand"
+    one: "a bone wand"
+    many: "bone wands"
+    desc: "Nobody asks which bone."

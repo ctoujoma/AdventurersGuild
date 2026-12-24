@@ -57,7 +57,7 @@ import {
 import { ENGINE, engineFor, engineOf, replayCombat } from '../src/core/motor';
 import { sabeV2 } from './jugador';
 import { isBeta, setBeta } from '../src/core/motor/beta';
-import { GEAR } from '../src/data/items';
+import { catalogo } from '../src/core/hilos';
 import { TEMPLATES } from '../src/data/quests';
 import { allRivals, expFoes } from '../src/data/rivales';
 import { guardianMult } from '../src/core/expedition';
@@ -193,7 +193,7 @@ const rarezaDe = (lvl: number) => (lvl >= 10 ? 2 : lvl >= 5 ? 1 : 0);
 /** El equipo de su nivel: en cada ranura, lo que más le vale a su clase (`gearValueFor`). */
 function kitOf(cls: ClassId, lvl: number): Gear {
   const out: Gear = {};
-  GEAR.forEach((g, i) => {
+  catalogo().forEach((g, i) => {
     const slot = slotOf(g);
     if (!slot || (g.rarity ?? 0) > rarezaDe(lvl)) return;
     const it: Item = { id: `kit-${i}`, ...g };

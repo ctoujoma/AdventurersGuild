@@ -773,11 +773,98 @@ la ficha sigue con la cuenta de antes, sin la Mente.
 
 **Pendiente:** los segundos de las descripciones de habilidades («aturde 1 s») siguen en el reloj de la
 pelea, no en los de verdad; iconos de tipo y dibujos de báculo y varita, provisionales (arte); tipos y
-niveles de armas, en la parte 3; el equilibrio del triángulo.
+niveles de armas, en la parte 3.
 
 **Cobarde (aviso del orquestador, 24 dic):** irá a la línea de su arma y se retirará 4 s al 30 % de vida;
 lo hace la sesión de Rasgos tras las partes 1 y 2. La interfaz saca la línea de cualquiera, también la
 suya, de `lineaHeroe`, para que baste con cambiar la regla allí.
+
+**#419 en `main` (24 dic):** motor e interfaz, con su aviso de novedades.
+
+**PR 3, hilos, fabricación, botín y talleres (24 dic, programado en la rama; sin PR).** Decidido por el usuario
+en https://claude.ai/artifact/WQc9ceFbR96iWxvGAexLnX (`tools/armas-4.html`). Un **hilo** es un modelo de un arma,
+con nombre y carácter; sale en varias calidades. Todo solo con Beta:
+
+- **21 hilos** (`src/data/hilos.ts`), tres por arma y sin tope: añadir uno es un dato y sus textos. **14
+  legendarias**, dos por arma, únicas y solo de botín.
+- **Puntos:** común 1, bueno 2, raro 3, épica 4, legendaria 5 (3 de golpe y 2 de crítico, desde el 24 dic) y su ventaja. Los de golpe, todo a golpe; los demás,
+  la mitad (hacia arriba) a lo suyo: 6 de vida, 10 % de crítico o 5 % de Mente por punto (`FICHA.hilo`). La mejora
+  (+N), a golpe. Suma **entera a cualquier clase** que la lleve (el explorador ya no pierde un tercio).
+- **Crítico de arma:** desde T3.2 los héroes no tenían críticos al azar y un arma de crítico casi no servía. Ahora
+  su % es también la probabilidad de que un golpe normal entre crítico (×1,8; `azar` en `core/fight.ts`).
+- **Botín** (`botin`, `src/core/hilos.ts`): una de cada tres piezas es un arma y, de ellas, la mitad para alguien del
+  grupo (expedición) o de la casa (encargos).
+- **Recetas:** una por hilo; se sabe la primera de cada arma y las demás se aprenden desmontando o como premio. El
+  taller da común, bueno o raro. El arco se hace y se mejora en la forja, con madera.
+- **Armas de antes:** pasan a su hilo más cercano al cargar (`pasaAHilos`), sin perder puntos, calidad ni +N; el
+  Mandoble de Hierronegro, el Hacha de guerra rúnica y el Báculo de ceniza suben a legendarias. Quien ya jugaba
+  sabe además la espada de guardia, el hacha de leñador y la varita de cristal. Sale un aviso con cuántas.
+- **Taller:** la maqueta B (`src/ui/panels/TallerCrear.tsx`): una fila por arma o pieza y la ficha debajo.
+
+Medido (24 dic):
+
+- `npm run hilos` (nuevo; nv 8, % de victorias): dentro de cada arma, los tres hilos quedan a 5 puntos o menos.
+- `npm run ritmo`, con las mismas armas antes y después (120 peleas por punto): de nv 5 a nv 15, 6 puntos o menos
+  de diferencia (desde nv 10, hasta 4); a nv 1 se gana algo más (hasta +12), porque clérigo y mago antes no tenían arma común.
+  **Ojo:** con el equipo que elige la herramienta sale otra arma (espada en vez de hacha) y los jefes cambian de −25 a
+  +20 puntos: es el triángulo, no los hilos (se queda así: ver abajo).
+- Oro: un arma de hilo se vende como una de antes de su calidad. Fabricar para vender, con el mejor taller, deja
+  de −14 a +10 por pieza (antes, de −10 a +10). `npm run auditoria` no se ha pasado: juega sin Beta.
+
+**Efectos: decidido con el usuario (24 dic).** Los de las legendarias gustan mucho («dignos de especiales»):
+**enteros solo en el crítico**; en el golpe normal, uno sencillo (el tajo o lo que vuela, y una chispa; ya dibujado).
+Para que salgan, las legendarias llevan 2 de sus 5 puntos en crítico (20 %): 2–3 críticos por héroe en una pelea
+normal y 2–5 con un jefe (el usuario pedía de 1 a 3). Victorias a nivel 10 con los tres de legendaria, antes → ahora
+(100 grupos, dos tríos): encargo 91→96 y 88→95; difícil 64→67 y 61→66; expedición d10 76→79 y 69→63; jabalí 41→44 y
+15→27; ahogado 51→57 y 21→35; sierpe 47→53 y 40→49.
+**Los especiales no pueden quedar por debajo:** muestra de tres (Golpe brutal, Rayo y Lluvia de flechas) en
+`vfx-especiales.ts` y `gestos-nuevos.ts`, sin enganchar (`NUEVOS=1` en `tools/r3c-gestos.ts`). **Decidido (usuario,
+24 dic):** esos tres se quedan para todos como nuevo estándar. Siguiente PR: ponerlos en el juego, llevar los demás
+a ese nivel y proponer algo sencillo para que un especial lanzado con una legendaria se vea **combinado** con el
+efecto de esa arma, distinto del mismo especial con un arma normal, sin desechar lo hecho.
+
+**Efectos de las legendarias en el juego (24 dic, en la rama):** página
+https://claude.ai/artifact/85juppsY16ydz9nxk3LMUY (`tools/leyendas.html`). El grupo lleva `leyenda` (`fightRoster`)
+y, en sus golpes normales, `gente.ts` pone lo de `vfx-leyendas.ts` (`leyendaFx`) en lugar del tajo, el proyectil y
+el destello, con su luz. Sus especiales, como siempre. Sin aro, icono ni palabra, para que no se confundan. En el
+Campo de pruebas, a mano, se elige cualquier legendaria (★). `tools/leyendas.ts` saca sus animaciones.
+
+**Medido con Rasgos dentro (24 dic; `main` → rama):** ver la tabla de abajo. El ajuste de jefes y oro lo hace el
+orquestador después, con todo junto.
+
+Trío guerrero, clérigo y mago; 60 peleas por punto (jefes, 100). Los cambios de los jefes son sobre todo del
+triángulo: con los hilos, la herramienta equipa otro tipo de arma.
+
+| Victorias (%) | nv 1 | nv 5 | nv 10 | nv 15 |
+|---|---|---|---|---|
+| encargo normal | 90 → 91 | 91 → 95 | 97 → 96 | 97 → 95 |
+| encargo difícil (×1,5) | 61 → 62 | 63 → 64 | 68 → 66 | 67 → 66 |
+| expedición dist 2 | 93 → 100 | 100 → 100 | 100 → 100 | 100 → 100 |
+| expedición dist 6 | 18 → 23 | 68 → 60 | 100 → 100 | 100 → 100 |
+| expedición dist 10 | 0 → 0 | 23 → 23 | 82 → 72 | 97 → 97 |
+| expedición dist 14 | 0 → 0 | 3 → 2 | 42 → 42 | 68 → 57 |
+| expedición gorda d10 | 0 → 0 | 7 → 7 | 58 → 48 | 83 → 75 |
+| jefe bestia (rango 0) | 71 → 77 | 55 → 56 | 74 → 55 | 76 → 60 |
+| jefe ahogado (rango 2) | 48 → 56 | 58 → 63 | 67 → 58 | 70 → 63 |
+| jefe sierpe (rango 3) | 60 → 66 | 58 → 55 | 70 → 51 | 73 → 54 |
+| jefe jabali (rango 3) | 52 → 53 | 58 → 44 | 80 → 49 | 79 → 52 |
+| jefe reina (rango 4) | 18 → 26 | 66 → 64 | 57 → 77 | 59 → 83 |
+| jefe dragona (rango 4) | 46 → 44 | 72 → 50 | 71 → 89 | 76 → 87 |
+
+Oro (`npm run auditoria -- <salida> 14 45 --beta`; nuevo `--beta`; 14 partidas): por partida, encargos 33.391 →
+33.787, ventas 1.477 → 1.268, expediciones 346 → 265. Guardado el día 40, 3.811 → 2.986; el 60, 15.162 → 14.298; el
+70, 21.678 → 21.058. Ninguna en quiebra. La auditoría no fabrica armas ni lleva legendarias a propósito.
+
+**Triángulo de armas (24 dic, usuario, por el orquestador):** se queda **fuerte**, sin suavizar: «es la gracia:
+pierdes y vuelves equipado para la ruta». Los jefes se ajustan después al grupo típico (orquestador).
+
+**Pendiente de la parte 3:** un dibujo por hilo
+(hoy los tres de un arma comparten el suyo; `docs/encargos/arte-armas.md`).
+
+**Pendiente, después de la parte 3 (usuario, 24 dic):** revisión a fondo del **templado y la mejora**, para que
+fabricar, encontrar, desmontar y mejorar encajen de forma coherente y divertida. Idea sin decidir: que una
+pieza a +4 pueda subir de calidad con materiales caros. Otra, de un tester: gastar armas repetidas para subir otra.
+Propuesta sin decidir: templar sube el número con materiales; juntar repetidas del mismo hilo sube la calidad.
 
 ## Pendientes fuera de R1–R4 (no perder)
 

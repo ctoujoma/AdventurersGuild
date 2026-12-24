@@ -1,7 +1,8 @@
 /**
  * Generadores con semilla: candidatos y encargos escalados por el rango del gremio.
  */
-import { GEAR, TREASURES } from '../data/items';
+import { TREASURES } from '../data/items';
+import { botin } from './hilos';
 import { CLIENT_IDS, SHADY_IDS, TEMPLATES, TWISTS } from '../data/quests';
 import { PLACES, placeMsg } from '../data/places';
 import { msg } from '../textos';
@@ -233,6 +234,8 @@ export function generateQuest(
    * con ella, con el mismo azar. La paga, el peligro y lo demás, como sin ella.
    */
   fightPower?: number,
+  /** Con Beta, las clases del gremio: la mitad de las armas del botín son de las suyas. */
+  clases?: readonly ClassId[],
 ): Quest {
   const type = forceType ?? rng.pick(QUEST_TYPES);
   const tpl = TEMPLATES[type];
@@ -300,7 +303,7 @@ export function generateQuest(
         [3, 0.02 + danger * 0.03 + rank * 0.02],
         [4, 0.01 + danger * 0.02 + rank * 0.02],
       ]);
-      const base = rng.pick(GEAR.filter((g) => g.rarity === rarity));
+      const base = botin(rng, rarity, clases);
       item = { id: uidItem, ...base, value: Math.round(base.value * (1 + rank * 0.2)) };
     } else {
       const base = rng.pick(TREASURES);

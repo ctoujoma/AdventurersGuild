@@ -4,7 +4,7 @@
  * rumores sueltos: el primero de cada uno llega preparado. Se puede saltar entero.
  */
 import { INCIDENTS } from '../data/incidents';
-import { GEAR } from '../data/items';
+import { botin } from './hilos';
 import { DAY_SECONDS, DUSK, SCHEDULE } from './balance';
 import type { Building, DawnEvent, GameState, Hero, Quest } from './model';
 import { SKILLS, skill } from './party';
@@ -482,7 +482,11 @@ function sureChallenge(heroes: readonly Hero[]): Quest['challenges'] {
 }
 
 export function easyQuest(q: Quest, rng: Rng, heroes: readonly Hero[]): Quest {
-  const base = rng.pick(GEAR.filter((g) => g.rarity === 0));
+  const base = botin(
+    rng,
+    0,
+    heroes.map((h) => h.cls),
+  );
   return {
     ...q,
     slots: 2,

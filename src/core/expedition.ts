@@ -83,7 +83,7 @@ import {
   type ExpEvent,
   type ExpOption,
 } from '../data/expEvents';
-import { GEAR } from '../data/items';
+import { botin } from './hilos';
 import type { Terrain } from '../data/places';
 import { heroUnit, setupCombat, type CombatSetup, type Order } from './combat';
 import { fightChance, pideUnits, poderFicha } from './poder';
@@ -1448,8 +1448,11 @@ function findItem(
           [2, 1 + dist * 0.3],
           [3, Math.max(0, dist - 3) * 0.2],
         ]);
-  const pool = GEAR.filter((g) => g.rarity === rarity);
-  const base = rng.pick(pool.length ? pool : GEAR);
+  const base = botin(
+    rng,
+    rarity,
+    s.heroes.filter((h) => e.heroIds.includes(h.id)).map((h) => h.cls),
+  );
   const item: Item = { id: `i${s.uid++}`, ...base };
   (e.bag.items ??= []).push(item);
   shine(itemGlow(item.rarity));

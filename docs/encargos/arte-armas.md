@@ -11,3 +11,5 @@ dibujos de los héroes no se tocan.
   arco y báculo**, con sus rarezas como los de hoy. Que la varita y el báculo no se confundan.
 - **Segundo puñal:** lo da la maestría (decidido el 24 de diciembre); sale del mismo dibujo, en la otra
   mano. El explorador va solo con arco.
+- **Un dibujo por hilo:** cada arma tiene tres modelos (`src/data/hilos.ts`, 21) y hoy comparten el dibujo de su arma.
+  Que se distingan en la casilla del taller. Y las 14 legendarias, el suyo.

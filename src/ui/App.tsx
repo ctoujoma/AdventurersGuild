@@ -1,5 +1,6 @@
 import { setBeta } from '../core/motor/beta';
 import { malArmados, sueltaEscudo } from '../core/equipar';
+import { armasViejas } from '../core/hilos';
 import { pendingFight, setAvisarPeleas } from '../core/expedition';
 import { FIGHT_EVENTS } from '../data/expEvents';
 import { easeIssue, nightmareNow } from '../core/nightmare';
@@ -422,18 +423,24 @@ export function App() {
     if (settings.beta && !hasRoble(game.building)) dispatch({ type: 'ponRoble' });
   }, [settings.beta, game.building]);
 
-  // Las armas (con Beta): lo que llevaban y no toca a su clase, al arcón, con un aviso.
+  // Las armas (con Beta): las de antes pasan a su hilo, y lo que llevaban y no toca a su clase, al arcón, con un aviso.
   useEffect(() => {
     if (!settings.beta) return;
     const xs = malArmados(game);
-    if (!xs.length) return;
+    const viejas = armasViejas(game);
+    if (!xs.length && !viejas && game.hilos) return;
     dispatch({ type: 'ordenaArmas' });
-    toast(
-      t('ficha.arma.al_arcon', {
-        n: xs.reduce((n, x) => n + x.items.length, 0),
-        quienes: list(xs.map((x) => x.heroe.name.split(' ')[0]!)),
-      }),
-    );
+    // Un solo aviso: el segundo taparía al primero.
+    const avisos = [
+      viejas ? t('ficha.arma.convertidas', { n: viejas }) : '',
+      xs.length
+        ? t('ficha.arma.al_arcon', {
+            n: xs.reduce((n, x) => n + x.items.length, 0),
+            quienes: list(xs.map((x) => x.heroe.name.split(' ')[0]!)),
+          })
+        : '',
+    ].filter(Boolean);
+    if (avisos.length) toast(avisos.join(' '));
   }, [settings.beta, game.heroes]);
 
   useEffect(() => {

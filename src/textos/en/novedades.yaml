@@ -190,3 +190,17 @@ armas:
   leer:
     titulo: "Less text, more icons"
     texto: "Pieces show their numbers with icons. Press and hold one to read everything, or tap “?” in the chest to see what each icon means."
+armas-modelos:
+  nombre: "More weapons (Beta)"
+  modelos:
+    titulo: "Three models of each weapon"
+    texto: "Some put everything into attack; others trade part of it for health, crits or Mind. With a crit weapon, any normal hit can land as a crit."
+  taller:
+    titulo: "Choose what to craft"
+    texto: "Under “Make” there is one row per weapon. Tap a model to see who uses it and what you might get. The ones you don't know yet are learned by dismantling one or as a reward."
+  legendarias:
+    titulo: "Fourteen legendaries"
+    texto: "Two per weapon, found only as loot. Each has its own effect in battle, and its crits really show off."
+  arcon:
+    titulo: "Your old weapons"
+    texto: "They are now the model closest to them, keeping their quality and upgrades. And loot brings more weapons for the classes you have."

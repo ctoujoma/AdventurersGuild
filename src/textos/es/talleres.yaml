@@ -53,3 +53,19 @@ pocion:
   dos: "A veces salen dos ({pct} %)."
   llenas: "Ya hay {n} pociones: no caben más. Mejora la alquimia para guardar más."
   preparando: "Preparando una poción"
+# «Crear» con Beta: una fila por arma o pieza (ui/panels/TallerCrear.tsx).
+familia:
+  cual: "Qué se crea"
+  armas: "Armas"
+  cuerpo: "Cuerpo"
+  otros: "Otros"
+tipo:
+  coraza: "coraza"
+  escudo: "escudo"
+  ganzua: "ganzúas"
+  botas: "botas"
+  capa: "capa"
+  amuleto: "amuleto"
+por_aprender: "sin saber"
+la_usan: "la usan: {quien}"
+como_se_aprende: "Se aprende desmontando uno en «Templar» o como premio de encargos e historias."

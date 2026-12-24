@@ -24,6 +24,7 @@
     "textos:sin-tx": "node tools/textos/sin-tx.mjs",
     "textos:falso": "node tools/textos/falso.mjs",
     "armas": "node tools/textos/esbuild.mjs tools/armas.ts armas",
+    "hilos": "node tools/textos/esbuild.mjs tools/hilos.ts hilos",
     "rasgos": "node tools/textos/esbuild.mjs tools/rasgos.ts rasgos",
     "poder": "node tools/textos/esbuild.mjs tools/poder.ts poder",
     "auditoria": "node tools/textos/esbuild.mjs tools/auditoria-oro.ts auditoria"

@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Efectos de las legendarias</title>
+    <meta
+      name="claude:search"
+      content="Página de decisiones de un juego de gremio en pixel art, segunda ronda: tres ataques especiales comparados con los de hoy y catorce armas legendarias con golpe normal sencillo y crítico con el efecto entero. Se aprueba o se pide cambiar cada uno, con nota, y se copian las respuestas."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Alegreya+Sans:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#f6f1e7, #16131f);
+        --ink: light-dark(#1d1a26, #f1ece2);
+        --soft: light-dark(#5d566b, #b8b0c6);
+        --card: light-dark(#fffdf8, #221e2e);
+        --line: light-dark(#cdc2b0, #4a4359);
+        --acc: #f5a623;
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          17px/1.5 'Alegreya Sans',
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      main {
+        max-width: 1180px;
+        margin: auto;
+        padding: 24px 16px 60px;
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: Silkscreen, monospace;
+        font-weight: 400;
+        line-height: 1.15;
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(25px, 5vw, 40px);
+      }
+      h2 {
+        font-size: clamp(19px, 3vw, 26px);
+        margin: 44px 0 8px;
+      }
+      h3 {
+        font-size: 17px;
+      }
+      p {
+        margin: 8px 0;
+        max-width: 68ch;
+      }
+      .barra {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 10px 0;
+        background: var(--bg);
+      }
+      button {
+        min-height: 44px;
+        padding: 6px 14px;
+        font: inherit;
+        color: var(--ink);
+        background: var(--card);
+        border: 2px solid var(--line);
+        cursor: pointer;
+      }
+      button[aria-pressed='true'],
+      .copiar {
+        color: #1d1a26;
+        background: var(--acc);
+        border-color: var(--acc);
+        font-weight: 700;
+      }
+      :focus-visible {
+        outline: 3px solid #3d9be0;
+        outline-offset: 2px;
+      }
+      #especiales {
+        display: grid;
+        gap: 20px;
+        margin-bottom: 20px;
+      }
+      #especiales figure {
+        flex: 1 1 320px;
+        margin: 0;
+      }
+      #especiales figcaption {
+        padding: 6px 14px;
+        font-weight: 700;
+      }
+      #especiales img {
+        aspect-ratio: 384 / 156;
+      }
+      article > .par {
+        display: flex;
+        flex-wrap: wrap;
+        margin: 0;
+      }
+      #cartas {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+        gap: 20px;
+      }
+      article,
+      fieldset {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin: 0;
+        padding: 0 0 14px;
+        background: var(--card);
+        border: 2px solid var(--line);
+      }
+      article > :not(img) {
+        margin-inline: 14px;
+      }
+      article img {
+        display: block;
+        width: 100%;
+        aspect-ratio: 3 / 2;
+        image-rendering: pixelated;
+      }
+      article p {
+        margin-block: 0;
+        flex: 1;
+      }
+      small {
+        color: var(--soft);
+        font-size: 15px;
+      }
+      .dos {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .dos button {
+        flex: 1;
+      }
+      textarea {
+        width: 100%;
+        min-height: 48px;
+        padding: 10px;
+        font: inherit;
+        color: var(--ink);
+        background: var(--bg);
+        border: 2px solid var(--line);
+        resize: vertical;
+      }
+      article textarea {
+        width: auto;
+      }
+      fieldset {
+        padding: 14px;
+        gap: 10px;
+      }
+      legend {
+        padding: 0;
+        float: left;
+        font-weight: 700;
+      }
+      fieldset button {
+        text-align: left;
+      }
+      #sal {
+        min-height: 150px;
+        margin-top: 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Efectos: legendarias y especiales</h1>
+      <p>
+        Segunda ronda. Las legendarias llevan el efecto entero solo en el crítico y uno sencillo en
+        los golpes normales. Y tres especiales, rehechos para que vayan por encima.
+      </p>
+      <div class="barra" role="group" aria-label="Qué se ve">
+        <button id="v-dia" type="button">De día</button>
+        <button id="v-noche" type="button">De noche</button>
+      </div>
+      <h2>Tres especiales de muestra</h2>
+      <p>Pegan igual y en el mismo momento que ahora. Conservan su color, su aviso y su icono.</p>
+      <div id="especiales"></div>
+      <fieldset id="cuando">
+        <legend>¿Y los demás especiales?</legend>
+      </fieldset>
+      <h2>Las 14 legendarias</h2>
+      <p>El primer golpe (19) es normal, con el efecto sencillo. El segundo (34) es crítico.</p>
+      <div id="cartas"></div>
+      <h2>Algo más</h2>
+      <textarea id="mas" aria-label="Algo más" placeholder="Lo que quieras añadir"></textarea>
+      <p>
+        <button class="copiar" id="copiar" type="button">Copiar respuestas</button>
+        <span id="ok" role="status"></span>
+      </p>
+      <textarea id="sal" readonly aria-label="Tus respuestas"></textarea>
+    </main>
+    <script>
+      {
+        const L = [
+          [
+            'hoja_de_vadoverde',
+            'Hoja de Vadoverde',
+            'espada',
+            'Dos medias lunas de agua verde y una cuchillada fina. Salpica.',
+          ],
+          [
+            'mandoble_de_hierronegro',
+            'Mandoble de Hierronegro',
+            'espada',
+            'Un tajo negro que se queda abierto en el aire y se cierra.',
+          ],
+          [
+            'la_ultima_palabra',
+            'La Última Palabra',
+            'punal',
+            'Una raya, un silencio y el punto final.',
+          ],
+          [
+            'colmillo_de_vibora',
+            'Colmillo de víbora',
+            'punal',
+            'Dos colmillos que se cierran y gotean.',
+          ],
+          [
+            'partecumbres',
+            'Partecumbres',
+            'hacha',
+            'Levanta lascas de roca a los dos lados y saltan piedras.',
+          ],
+          [
+            'hacha_de_guerra_runica',
+            'Hacha de guerra rúnica',
+            'hacha',
+            'Las runas se encienden por el filo y estallan una tras otra.',
+          ],
+          ['amen', 'Amén', 'maza', 'Baja un haz de luz y se abre una campanada.'],
+          [
+            'la_penitente',
+            'La Penitente',
+            'maza',
+            'Una cadena se cierra sobre el enemigo y se parte.',
+          ],
+          [
+            'arco_de_la_luna_vieja',
+            'Arco de la Luna Vieja',
+            'arco',
+            'Flecha de plata. Al dar, una luna llena que mengua.',
+          ],
+          [
+            'arco_de_los_dos_vientos',
+            'Arco de los Dos Vientos',
+            'arco',
+            'Un viento frío y otro cálido trenzan la flecha y giran al dar.',
+          ],
+          [
+            'baculo_del_primer_invierno',
+            'Báculo del Primer Invierno',
+            'baculo',
+            'Vuela un copo y brotan cristales de hielo.',
+          ],
+          [
+            'baculo_de_ceniza',
+            'Báculo de ceniza',
+            'baculo',
+            'Un ascua que revienta. Después cae ceniza.',
+          ],
+          [
+            'varita_de_la_abuela_tormenta',
+            'Varita de la Abuela Tormenta',
+            'varita',
+            'Un rayo de la varita, y otro de su propia nube.',
+          ],
+          [
+            'cetro_de_la_reina',
+            'Cetro de la Reina',
+            'varita',
+            'Un alma helada y una corona que baja sobre el enemigo.',
+          ],
+        ];
+        const ESP = [
+          [
+            'golpe_brutal',
+            'Golpe brutal',
+            'Guerrero',
+            'La fuerza se junta en el hacha, baja una media luna enorme y el suelo revienta: grietas encendidas, losas y piedras.',
+          ],
+          [
+            'rayo',
+            'Rayo',
+            'Mago',
+            'Un rayo gordo con ramas, y el cielo contesta con otro. Al enemigo le quedan chispazos y humo.',
+          ],
+          [
+            'lluvia',
+            'Lluvia de flechas',
+            'Explorador',
+            'Tres andanadas al cielo y caen 34 flechas de verdad, que se quedan clavadas. Hoy cae granizo.',
+          ],
+        ];
+        const ARMA = {
+          espada: 'Espada',
+          punal: 'Puñal',
+          hacha: 'Hacha',
+          maza: 'Maza',
+          arco: 'Arco',
+          baculo: 'Báculo',
+          varita: 'Varita',
+        };
+        const CUANDO = [
+          'Rehacer todos, antes de poner las legendarias en el juego (mi propuesta)',
+          'Rehacer solo los que pegan; curas, barreras y trampas, como hoy',
+          'Dejarlos como están',
+        ];
+        const $ = (i) => document.getElementById(i);
+        const K = 'legendarias-2';
+        let e = { v: {}, n: {}, cuando: -1, mas: '' };
+        try {
+          e = { ...e, ...JSON.parse(localStorage.getItem(K) || '{}') };
+        } catch {}
+        const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let hora = 'dia';
+        const pie = (id, n) =>
+          `<div class="dos"><button type="button" data-id="${id}" data-r="Me vale">Me vale</button><button type="button" data-id="${id}" data-r="Cambiar">Cambiar</button></div>
+            <textarea id="n-${id}" aria-label="Nota sobre ${n}" placeholder="Nota (qué cambiarías)"></textarea>`;
+        $('especiales').innerHTML = ESP.map(
+          ([id, n, c, d]) => `<article><div class="par">
+            <figure><img id="i-${id}-hoy" alt="${n}, como es hoy" /><figcaption>Hoy</figcaption></figure>
+            <figure><img id="i-${id}" alt="${n}, propuesta: ${d}" /><figcaption>Propuesta</figcaption></figure></div>
+            <h3>${n}</h3><small>${c}</small><p>${d}</p>${pie(id, n)}</article>`,
+        ).join('');
+        $('cartas').innerHTML = L.map(
+          ([
+            id,
+            n,
+            a,
+            d,
+          ]) => `<article><img id="i-${id}" alt="${n}: ${d}" width="360" height="240" />
+            <h3>${n}</h3><small>${ARMA[a]}</small><p>${d}</p>
+            ${pie(id, n)}</article>`,
+        ).join('');
+        $('cuando').insertAdjacentHTML(
+          'beforeend',
+          CUANDO.map((x, i) => `<button type="button" data-c="${i}">${x}</button>`).join('') +
+            '<textarea id="n-cuando" aria-label="Nota sobre los demás especiales" placeholder="Nota"></textarea>',
+        );
+        const texto = () =>
+          ['Efectos, segunda ronda: respuestas']
+            .concat(
+              [...ESP, ...L].map(
+                ([id, n]) =>
+                  `- ${n}: ${e.v[id] || 'sin responder'}.${e.n[id] ? ` Nota: ${e.n[id]}` : ''}`,
+              ),
+              `Los demás especiales: ${CUANDO[e.cuando] || 'sin responder'}.${e.n.cuando ? ` Nota: ${e.n.cuando}` : ''}`,
+              e.mas ? `Algo más: ${e.mas}` : [],
+            )
+            .join('\n');
+        const pinta = () => {
+          for (const b of document.querySelectorAll('[data-id]'))
+            b.setAttribute('aria-pressed', e.v[b.dataset.id] === b.dataset.r);
+          for (const b of document.querySelectorAll('[data-c]'))
+            b.setAttribute('aria-pressed', e.cuando === +b.dataset.c);
+          $('sal').value = texto();
+          try {
+            localStorage.setItem(K, JSON.stringify(e));
+          } catch {}
+        };
+        const pon = (i, n) => {
+          const f = `${n}-${hora}.${quieto ? 'png' : 'webp'}`;
+          // En la página subida, las animaciones van dentro (`IMG`); en local, en `img/`.
+          $(i).src = window.IMG?.[f] || `img/${f}`;
+        };
+        const escena = () => {
+          for (const [id] of [...ESP, ...L]) pon(`i-${id}`, id);
+          for (const [id] of ESP) pon(`i-${id}-hoy`, `hoy-${id}`);
+          $('v-dia').setAttribute('aria-pressed', hora === 'dia');
+          $('v-noche').setAttribute('aria-pressed', hora === 'noche');
+        };
+        $('v-dia').onclick = () => ((hora = 'dia'), escena());
+        $('v-noche').onclick = () => ((hora = 'noche'), escena());
+        document.addEventListener('click', (ev) => {
+          const b = ev.target.closest('[data-id],[data-c]');
+          if (!b) return;
+          if (b.dataset.id) e.v[b.dataset.id] = b.dataset.r;
+          else e.cuando = +b.dataset.c;
+          pinta();
+        });
+        for (const t of document.querySelectorAll('textarea[id^="n-"]')) {
+          const k = t.id.slice(2);
+          t.value = e.n[k] || '';
+          t.oninput = () => ((e.n[k] = t.value.trim()), pinta());
+        }
+        $('mas').value = e.mas;
+        $('mas').oninput = () => ((e.mas = $('mas').value.trim()), pinta());
+        $('copiar').onclick = async () => {
+          try {
+            await navigator.clipboard.writeText(texto());
+            $('ok').textContent = 'Copiado.';
+          } catch {
+            $('sal').select();
+            $('ok').textContent = 'Cópialas de aquí abajo.';
+          }
+        };
+        escena();
+        pinta();
+      }
+    </script>
+  </body>
+</html>
