@@ -72,7 +72,10 @@ export function priceOf(it: Item): number {
   const slot = slotOf(it);
   if (!it.kind || it.kind === 'tesoro' || !slot) return it.value;
   const tier = PRICE_TIERS[it.rarity ?? 0] ?? PRICE_TIERS[0]!;
-  const t = Math.max(0, Math.min(1, (gearPower(it) - tier.min) / (tier.max - tier.min)));
+  // Un arma con hilo da siempre un punto más que las de antes de su calidad: aquí no se cobra, o
+  // fabricar para vender daría dinero sin fin (`docs/economia.md`).
+  const power = gearPower(it) - (it.hilo ? 1 : 0);
+  const t = Math.max(0, Math.min(1, (power - tier.min) / (tier.max - tier.min)));
   const raw = (tier.lo + (tier.hi - tier.lo) * t) * (PRICE_KIND[slot] ?? 1);
   return Math.max(5, Math.round(raw / 5) * 5);
 }

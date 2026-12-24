@@ -2,6 +2,30 @@
 # Los legendarios con dibujo propio se buscan por el nombre (pendiente: ids).
 
 equipo:
+  la_ultima_palabra:
+    nombre: "La Última Palabra"
+    desc: "Siempre la tiene quien la lleva."
+  colmillo_de_vibora:
+    nombre: "Colmillo de víbora"
+    desc: "Se dice que la víbora aún lo busca."
+  partecumbres:
+    nombre: "Partecumbres"
+    desc: "En el valle hay un monte con un tajo. Nadie lo discute."
+  amen:
+    nombre: "Amén"
+    desc: "Con ella se acaban las discusiones."
+  la_penitente:
+    nombre: "La Penitente"
+    desc: "Pesa como una culpa, y se lleva igual."
+  arco_de_la_luna_vieja:
+    nombre: "Arco de la Luna Vieja"
+    desc: "Solo se oye la cuerda. Luego, ni eso."
+  arco_de_los_dos_vientos:
+    nombre: "Arco de los Dos Vientos"
+    desc: "Si uno desvía la flecha, el otro la endereza."
+  baculo_del_primer_invierno:
+    nombre: "Báculo del Primer Invierno"
+    desc: "La escarcha de la punta no se ha ido nunca."
   espada_oxidada:
     nombre: "Espada oxidada"
     desc: "Con una buena limpieza, quizá corte algo."

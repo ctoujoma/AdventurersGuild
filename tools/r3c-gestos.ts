@@ -19,6 +19,7 @@ import {
   type Gesto,
   type Sitio,
 } from '../src/world/visor/gestos';
+import { GESTOS_NUEVOS } from '../src/world/visor/gestos-nuevos';
 import type { Fx } from '../src/world/visor/vfx';
 
 import { png } from './visor-png';
@@ -232,7 +233,11 @@ const TEXTOS: Record<string, Texto> = {
   },
 };
 
-const CARTAS: Carta[] = Object.entries(TEXTOS).map(([id, t]) => ({ id, ...t, ...GESTOS[id]! }));
+const CARTAS: Carta[] = Object.entries(TEXTOS).map(([id, t]) => ({
+  id,
+  ...t,
+  ...((process.env.NUEVOS && GESTOS_NUEVOS[id]) || GESTOS[id]!),
+}));
 
 /** La carta como entrada de la galería: avisa (firma, icono y su postura), actúa y descansa. */
 function entrada(c: Carta): EfectoGaleria {
@@ -273,7 +278,7 @@ for (const c of lista) {
   const e = visor.e;
   const x0 = Math.round(e.w * (c.segundo && c.segundo.x < 0.3 ? 0.1 : 0.24));
   const x1 = Math.round(e.w * 0.84);
-  const y0 = Math.max(0, e.feet - 58);
+  const y0 = Math.max(0, e.feet - 72);
   const y1 = Math.min(e.h, e.feet + 6);
   const out = `${dir}/${c.id}`;
   rmSync(out, { recursive: true, force: true });

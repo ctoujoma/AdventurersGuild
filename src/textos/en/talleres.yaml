@@ -50,3 +50,19 @@ pocion:
   dos: "Sometimes you get two ({pct} %)."
   llenas: "There are already {n} potions: no room for more. Upgrade the alchemy lab to store more."
   preparando: "Brewing a potion"
+# «Crear» con Beta: una fila por arma o pieza (ui/panels/TallerCrear.tsx).
+familia:
+  cual: "What to craft"
+  armas: "Weapons"
+  cuerpo: "Body"
+  otros: "Other"
+tipo:
+  coraza: "armour"
+  escudo: "shield"
+  ganzua: "lockpicks"
+  botas: "boots"
+  capa: "cloak"
+  amuleto: "amulet"
+por_aprender: "unknown"
+la_usan: "used by: {quien}"
+como_se_aprende: "Learn it by dismantling one in “Temper” or as a reward from quests and stories."

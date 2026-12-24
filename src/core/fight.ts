@@ -197,6 +197,8 @@ export interface FightUnit {
   dodge?: number;
   /** Probabilidad de que tras su golpe quede la ocasión de crítico (sin ella, `CRIT_OPEN`). */
   crit?: number;
+  /** Probabilidad de que un golpe normal entre crítico: la da el hilo de su arma (`data/hilos.ts`). */
+  azar?: number;
   /** Parte del daño que se quita (Bloqueo, el efecto `guard`). */
   shield?: number;
   /** Parte del daño del golpe fuerte que se quita (Amparo, `ward`). */
@@ -780,11 +782,12 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
   }
 
   /**
-   * Si su golpe entra crítico: los enemigos, a veces; los héroes, solo con el contraataque (que se
-   * mira aparte, en `act`).
+   * Si su golpe entra crítico: los enemigos, a veces; los héroes, con el contraataque (que se mira
+   * aparte, en `act`) o con un arma de crítico (`azar`; solo entonces se tira).
    */
   protected crit(u: U): boolean {
-    return u.side === 'h' ? false : this.rng.chance(CRIT);
+    if (u.side === 'h') return !!u.azar && this.rng.chance(u.azar);
+    return this.rng.chance(CRIT);
   }
 
   /** Cae: se apunta, con su sobredaño (y cada pelea hace lo suyo). */

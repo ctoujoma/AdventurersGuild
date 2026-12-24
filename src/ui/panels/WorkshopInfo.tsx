@@ -5,6 +5,7 @@
  * haciendo sale en «Sala» y encima de cada pestaña, para ver al momento lo que se encarga.
  */
 import { LeyendaEquipo } from '../PiezaCifras';
+import { armaDeObjeto } from '../../core/armas';
 import { isBeta } from '../../core/motor/beta';
 import { useState } from 'preact/hooks';
 import { ItemImage } from '../ItemImage';
@@ -53,6 +54,7 @@ import { heroFrame, lookOf, marksOf } from '../view';
 import { t, tx } from '../../textos';
 import { timeLeft } from '../tiempo';
 import { potionStock, StockShelf } from '../StockShelf';
+import { TallerCrear } from './TallerCrear';
 
 const pct = (p: number) => `${Math.round(p * 100)} %`;
 
@@ -155,6 +157,7 @@ export function WorkshopInfo({
               <BufferImage buf={potionIcon()} scale={2} />
             ) : (
               <ItemImage
+                arma={c.item ? armaDeObjeto(c.item) : rc!.common.arma}
                 icon={c.item?.icon ?? rc!.icon}
                 rarity={c.item?.rarity}
                 plus={c.item?.plus}
@@ -204,7 +207,12 @@ export function WorkshopInfo({
       {tab === 'crear' && room.type === 'alquimia' && (
         <PotionRow game={game} room={room} onAct={onAct} />
       )}
-      {tab === 'crear' && <CraftList game={game} room={room} onAct={onAct} />}
+      {tab === 'crear' &&
+        (isBeta() ? (
+          <TallerCrear game={game} room={room} onAct={onAct} />
+        ) : (
+          <CraftList game={game} room={room} onAct={onAct} />
+        ))}
       {tab === 'templar' && <TemperGrid game={game} room={room} onAct={onAct} />}
       {tab === 'vestir' && room.type === 'sastreria' && (
         <DressPicker game={game} room={room} onAct={onAct} />

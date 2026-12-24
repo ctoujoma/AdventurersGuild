@@ -3,7 +3,7 @@
  * segundos. Si se toca a tiempo, sale un encargo especial con mejor paga y botín bueno o
  * legendario; si no, se pierde y no pasa nada. Los textos están en `data/rumors.ts`.
  */
-import { GEAR } from '../data/items';
+import { botin, clasesDe } from './hilos';
 import { placeMsg } from '../data/places';
 import { RUMORS } from '../data/rumors';
 import {
@@ -67,12 +67,13 @@ export function rumorQuest(s: GameState, rng: Rng, text: Txt): Quest {
       undefined,
       power,
       fight,
+      clasesDe(s),
     );
   let q = make();
   for (let i = 0; i < 8 && taken.has(idText(q.title)); i++) q = make();
   // Un raro, o (a veces) un épico o un legendario.
   const rarity = rng.chance(RUMOR_LEGEND) ? (rng.chance(0.5) ? 4 : 3) : 2;
-  const base = rng.pick(GEAR.filter((g) => g.rarity === rarity));
+  const base = botin(rng, rarity, clasesDe(s));
   return {
     ...q,
     text: msg('rumores.encargo', {

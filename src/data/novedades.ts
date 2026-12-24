@@ -46,6 +46,10 @@ import armasTipos from '../assets/novedades/armas-tipos.jpg';
 import armasMejor from '../assets/novedades/armas-mejor.jpg';
 import armasVa from '../assets/novedades/armas-va.jpg';
 import armasLeer from '../assets/novedades/armas-leer.jpg';
+import hilosModelos from '../assets/novedades/hilos-modelos.jpg';
+import hilosTaller from '../assets/novedades/hilos-taller.jpg';
+import hilosLegendarias from '../assets/novedades/hilos-legendarias.jpg';
+import hilosArcon from '../assets/novedades/hilos-arcon.jpg';
 
 export interface NewsSlide {
   card: GuideCard;
@@ -156,6 +160,14 @@ export const NEWS_DECKS: Record<string, NewsDeck> = {
       own(armasMejor, 'mejor'),
       own(armasVa, 'va'),
       own(armasLeer, 'leer'),
+    ],
+  },
+  'armas-modelos': {
+    slides: [
+      own(hilosModelos, 'modelos'),
+      own(hilosTaller, 'taller'),
+      own(hilosLegendarias, 'legendarias'),
+      own(hilosArcon, 'arcon'),
     ],
   },
 };

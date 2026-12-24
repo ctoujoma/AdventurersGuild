@@ -1,4 +1,28 @@
 equipo:
+  la_ultima_palabra:
+    nombre: "The Last Word"
+    desc: "Whoever carries it always has it."
+  colmillo_de_vibora:
+    nombre: "Viper's Fang"
+    desc: "They say the viper is still looking for it."
+  partecumbres:
+    nombre: "Peaksplitter"
+    desc: "There is a mountain in the valley with a gash in it. Nobody argues."
+  amen:
+    nombre: "Amen"
+    desc: "It ends all arguments."
+  la_penitente:
+    nombre: "The Penitent"
+    desc: "Heavy as guilt, and carried the same way."
+  arco_de_la_luna_vieja:
+    nombre: "Bow of the Old Moon"
+    desc: "You only hear the string. Then, not even that."
+  arco_de_los_dos_vientos:
+    nombre: "Bow of the Two Winds"
+    desc: "If one bends the arrow, the other sets it straight."
+  baculo_del_primer_invierno:
+    nombre: "Staff of the First Winter"
+    desc: "The frost on its tip has never melted."
   espada_oxidada:
     nombre: "Rusty sword"
     desc: "With a good clean, it might cut something."

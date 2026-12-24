@@ -11,6 +11,8 @@
 import { bayer, type PixelBuffer } from '../../art/pixel';
 import type { Fx } from './vfx';
 import { TONO_R3, type ColorR3 } from './vfx-r3';
+import { lucesEspecial } from './vfx-especiales';
+import { luzLeyenda } from './vfx-leyendas';
 import { origin, type Spr } from './vfx-util';
 
 /** Una luz: dónde está, su color, su alcance y su fuerza (0–1). */
@@ -294,6 +296,14 @@ export function lucesDe(fx: readonly Fx[]): LuzFx[] {
         push(x, f.y, f.what === 'orbe' ? ORBE : SOL, 42, brillo(f.a, 0.05, 0.9) * tiembla(f.a * 3));
         break;
       }
+      case 'leyenda': {
+        const q = luzLeyenda(f);
+        if (q) push(q.x, q.y, q.color, q.r, q.k);
+        break;
+      }
+      case 'especial':
+        for (const l of lucesEspecial(f)) push(l.x, l.y, l.color, l.r, l.k);
+        break;
       case 'charge':
         push(f.x, f.y, ORBE, 30, brillo(f.a, 0.2, 0.8) * 0.8);
         break;
