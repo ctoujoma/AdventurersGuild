@@ -801,7 +801,18 @@ Medido (24 dic):
 - Oro: un arma de hilo se vende como una de antes de su calidad. Fabricar para vender, con el mejor taller, deja
   de −14 a +10 por pieza (antes, de −10 a +10). `npm run auditoria` no se ha pasado: juega sin Beta.
 
-**Pendiente de la parte 3:** VFX propios de las 14 legendarias (propuesta con capturas antes); un dibujo por hilo
+**Efectos de las legendarias (24 dic, propuesta por decidir):** página
+https://claude.ai/artifact/85juppsY16ydz9nxk3LMUY (`tools/leyendas.html`). Los 14 están
+dibujados en `src/world/visor/vfx-leyendas.ts` **sin enganchar al juego**: solo los pinta `tools/leyendas.ts`, en el
+visor de verdad (`node tools/textos/esbuild.mjs tools/leyendas.ts leyendas <carpeta> dia`). Sin aro, icono ni
+palabra, para que no se confundan con los especiales. Al aprobarse: `gente.ts` los pone en lugar del tajo, el
+proyectil y el destello (avisar antes a Rasgos), con su luz en `luces.ts`, y la escena tiene que saber qué
+legendaria lleva cada uno.
+
+**Antes del PR (orquestador):** con `main` y Rasgos dentro, volver a medir `ritmo`, `ritmo --jefes` y el oro (la
+auditoría juega sin Beta: hace falta que juegue con ella), con tabla de antes y después; jefes, al 60–70 %.
+
+**Pendiente de la parte 3:** un dibujo por hilo
 (hoy los tres de un arma comparten el suyo; `docs/encargos/arte-armas.md`).
 
 **Pendiente, después de la parte 3 (usuario, 24 dic):** revisión a fondo del **templado y la mejora**, para que
