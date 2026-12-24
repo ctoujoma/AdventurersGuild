@@ -25,6 +25,7 @@ import { HeroTacticas } from './HeroTacticas';
 import type { RamaId } from '../core/arboles';
 import type { Kit } from '../core/clases';
 import { CombateCompara, CombateFicha, avisoPieza, piezaResumen, sirveTexto } from './fichaCombate';
+import { Casilla } from './Casilla';
 import { ArmaCompara } from './ArmaCompara';
 import { ArmaDibujo, ArmaTipo, SinArma, armaVista, clasesDe, nombreSerie } from './armaVista';
 import { armaDeObjeto } from '../core/armas';
@@ -977,7 +978,7 @@ export function HeroCard({
                       <button
                         key={sl}
                         data-tut={`equipo-${sl}`}
-                        class={`doll-slot gear-cell tier-${tierOf(it?.rarity)} ${it || av ? '' : 'is-empty'} ${aPunos ? 'is-sin-arma' : ''} ${better ? 'has-better' : ''}`}
+                        class={`doll-slot gear-cell tier-${tierOf(it?.rarity)} ${it || av ? '' : 'is-empty'} ${aPunos ? 'is-sin-arma' : ''} ${better ? 'has-better' : ''} ${beta ? `gc gc-${(globalThis as any).__v ?? 'a'}` : ''}`}
                         aria-label={t('ficha.herocard.ranura', {
                           ranura: SLOT_NAMES[sl],
                           lleva: !!it || !!av,
@@ -986,7 +987,9 @@ export function HeroCard({
                         })}
                         onClick={() => setEquipSlot(sl)}
                       >
-                        {it ? (
+                        {beta && (it || av?.serie) ? (
+                          <Casilla it={it} av={av} />
+                        ) : it ? (
                           <ItemImage {...itemProps(it, SILHOUETTE[sl])} scale={2} />
                         ) : aPunos ? (
                           <SinArma hero={h} />
@@ -996,8 +999,7 @@ export function HeroCard({
                           <BufferImage buf={slotIcon(sl, 16)} scale={2} />
                         )}
                         <b>{av ? av.nombre : it ? itemName(it) : SLOT_NAMES[sl]}</b>
-                        {av && !aPunos && <ArmaTipo arma={av.arma} serie={av.serie} />}
-                        <small hidden={!!av?.serie}>
+                        <small hidden={beta && !aPunos && !!(it || av)}>
                           {aPunos
                             ? t('ficha.arma.sin_nota')
                             : it
