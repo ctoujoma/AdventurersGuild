@@ -173,3 +173,20 @@ trastos:
   globo:
     titulo: "Da la vuelta al mundo"
     texto: "Las bolas del mundo giran hacia donde las empujas. Cuantos más toques, más deprisa."
+armas:
+  nombre: "Las armas (Beta)"
+  mano:
+    titulo: "Cada héroe, su arma"
+    texto: "El arma decide cómo ataca: de cerca o de lejos, más fuerte o más deprisa. Todos traen una de serie, y cada clase lleva las suyas. Sin arma pelean a puñetazos: un aviso rojo te lo dice."
+  tipos:
+    titulo: "Pesada, ligera y mágica"
+    texto: "La pesada pega más fuerte a la ligera; la ligera, a la mágica; y la mágica, a la pesada. En la pelea, ▲ junto al número es ventaja y ▼, desventaja. Los enemigos también tienen su tipo."
+  mejor:
+    titulo: "A quién le va mejor"
+    texto: "Al equipar, y al dar una pieza desde el arcón, verás cuánto mejora a cada uno en la pelea. La mejor opción brilla."
+  va:
+    titulo: "Habilidades con su arma"
+    texto: "Algunas habilidades mejoran con un arma concreta. En «Habilidades», su icono te dice con cuál, y se enciende si ya la lleva."
+  leer:
+    titulo: "Menos texto, más iconos"
+    texto: "Las piezas enseñan sus cifras con iconos. Mantén pulsada una para leerlo todo, o toca «?» en el arcón para ver qué es cada icono."
