@@ -453,6 +453,14 @@ export const JEFE_PESO: Readonly<Record<string, number>> = {
   dragona: 1.07,
 };
 /**
+ * Y lo que pesa por cuántos van (el resto está medido con tres): sin esto, el jefe era igual de
+ * fuerte para uno que para cuatro, y con dos plazas no se ganaba casi nunca. Medido con
+ * `tools/jefe-riesgo.ts` para que ir solo sea temerario y cada uno de más ayude algo.
+ */
+export const JEFE_CUANTOS: Readonly<Record<number, number>> = { 1: 0.3, 2: 0.62, 3: 1, 4: 1.3 };
+/** Con Beta, las plazas del encargo de un jefe de historia (antes, al azar: a veces una sola). */
+export const JEFE_PLAZAS = 4;
+/**
  * A nivel bajo el grupo tiene menos con qué (menos especiales y reacciones): la medida del jefe
  * empieza en esta parte a nivel 1 y llega entera a `JEFE_RAMPA_NV`.
  */

@@ -96,7 +96,11 @@ import { QUEST_MATERIAL, gainMats, matMsg } from './materials';
 import { applyFight, duelo, type Fallen } from './applyFight';
 import { bossOf } from './chains';
 import { questPlan } from './pruebas';
-import { fightChance, poderFicha, poderGrupo } from './poder';
+import { bossChance, fightChance, lifeOf, poderFicha, poderGrupo } from './poder';
+import { ARMAS, armaDe, ventaja } from './armas';
+import { medidaJefe } from './combat';
+import { tipoDe } from '../data/enemigos';
+import type { BossKind } from '../data/bosses';
 
 const has = (h: Hero, id: string) => h.traits.some((t) => t.id === id);
 /** Claves de una lista de textos (`base.0`, `base.1`…), para elegir una por posición. */
@@ -154,15 +158,72 @@ export function questEstimate(
   );
   const est = estimate(challenges, party);
   // Con Beta (T4.2), el desafío de Combate es la pelea: su probabilidad, con la ficha y el equipo
-  // (`core/poder.ts`). Los jefes, de momento, como antes.
-  if (engineNuevo() < 2 || bossOf(q) || !party.length) return { ...est, reveal };
+  // (`core/poder.ts`).
+  if (engineNuevo() < 2 || !party.length) return { ...est, reveal };
+  const boss = bossOf(q);
+  if (boss) {
+    // El jefe se decide solo en su pelea: su riesgo es el de esa pelea.
+    const r = riesgoJefe(
+      boss,
+      q,
+      party.map((m) => contraJefe(m, boss, fac)),
+    );
+    const rows = est.rows.map((x) =>
+      x.skill === 'Combate' ? { ...x, power: r.poder, diff: r.pide, p: r.p } : { ...x, p: r.p },
+    );
+    return { rows, total: r.p, level: nivelRiesgo(r.p), reveal };
+  }
   const poder = poderGrupo(party, fac);
   const rows = est.rows.map((r) =>
     r.skill === 'Combate' ? { ...r, power: poder, p: fightChance(poder, r.diff) } : r,
   );
   const total = rows.reduce((acc, r) => acc * r.p, 1);
-  const level: Estimate['level'] = total >= 0.75 ? 0 : total >= 0.5 ? 1 : total >= 0.25 ? 2 : 3;
-  return { rows, total, level, reveal };
+  return { rows, total, level: nivelRiesgo(total), reveal };
+}
+
+const nivelRiesgo = (p: number): Estimate['level'] =>
+  p >= 0.75 ? 0 : p >= 0.5 ? 1 : p >= 0.25 ? 2 : 3;
+
+/** Lo de un héroe que cuenta contra un jefe: su poder (ahora y sano), su nivel y su arma. */
+interface ContraJefe {
+  poder: number;
+  sano: number;
+  /** La vida que le queda (0–1). */
+  vida: number;
+  lvl: number;
+  /** Su arma contra el tipo del jefe: 1 a favor, -1 en contra. */
+  arma: number;
+}
+const contraJefe = (m: Member & { worn?: Gear }, boss: BossKind, fac?: Facilities): ContraJefe => ({
+  poder: poderFicha(m, { fac }),
+  sano: poderFicha(m, { fac }, 1),
+  vida: lifeOf(m),
+  lvl: m.lvl,
+  arma: Math.sign(ventaja(ARMAS[armaDe(m, m.worn?.arma).arma].tipo, tipoDe(boss)) - 1),
+});
+
+/** Con Beta, la probabilidad de ganar a un jefe de historia, que va a la medida de quien va. */
+function riesgoJefe(boss: BossKind, q: Quest, grupo: readonly ContraJefe[]) {
+  const n = grupo.length;
+  const media = (f: (x: ContraJefe) => number) => grupo.reduce((a, x) => a + f(x), 0) / n;
+  const suelo = q.challenges.reduce((a, c) => a + c.diff, 0) / Math.max(1, q.challenges.length);
+  const medida = medidaJefe(
+    boss,
+    media((x) => x.sano),
+    media((x) => x.lvl),
+    n,
+  );
+  const pide = Math.max(suelo, medida);
+  return {
+    poder: media((x) => x.poder) * n,
+    pide,
+    p: bossChance(boss, {
+      cuantos: n,
+      vida: media((x) => x.vida),
+      medida: medida / pide,
+      arma: media((x) => x.arma),
+    }),
+  };
 }
 
 /** Las cuentas de un grupo que crece de uno en uno (ver `partyScorer`). */
@@ -187,7 +248,21 @@ export function partyScorer(
 ): PartyScorer {
   const all = equip(members, fac);
   const n = q.challenges.length;
-  const beta = engineNuevo() >= 2 && !bossOf(q);
+  const boss = engineNuevo() >= 2 ? bossOf(q) : undefined;
+  if (boss) {
+    const uno = all.map((m) => contraJefe(m, boss, fac));
+    const van: ContraJefe[] = [];
+    return {
+      push(i) {
+        van.push(uno[i]!);
+        return riesgoJefe(boss, q, van).p;
+      },
+      pop() {
+        van.pop();
+      },
+    };
+  }
+  const beta = engineNuevo() >= 2;
   // Lo que suma cada uno a cada prueba. Con Beta, a la de Combate, su poder en la pelea (el gafe y
   // el Amparo del grupo no lo cambian: `poderFicha` no mira los fallos).
   const fight = q.challenges.map((c) => beta && c.skill === 'Combate');

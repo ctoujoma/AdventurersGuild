@@ -77,6 +77,14 @@ export function expSacks(e: Expedition): { sacks: number; rich: boolean } {
 /** Si la pelea fue dentro de una cueva y se pinta en la gruta (solo con Beta). */
 const grutaDe = (f: BossFight | undefined): boolean => !!f?.exp?.gruta && isBeta();
 
+/** Cada cuánto avisa el reloj a la partida (s): la hora de la expedición empieza en uno de esos. */
+const AVISO_RELOJ = 5;
+/** Lo que lleva de su hora la expedición (0–1): la tira coge la pelea por ahí si se abre a medias. */
+export const parteDeHora = (s: GameState, e: Expedition): number => {
+  const empezo = Math.ceil((e.from + e.hours * HOUR) / AVISO_RELOJ) * AVISO_RELOJ;
+  return Math.max(0, Math.min(0.99, (gameTime(s) - empezo) / HOUR));
+};
+
 /** Lo que pinta el visor ahora. */
 export function marchNow(s: GameState, e: Expedition): MarchNow {
   // El que se ha unido por el camino (`e.guest`) anda con ellos, al final de la fila.
@@ -136,7 +144,7 @@ export function marchNow(s: GameState, e: Expedition): MarchNow {
       ...(fightLine?.fight?.exp?.tormenta ? { tormenta: true } : {}),
     },
     sim: fightLine?.fight?.sim?.setup,
-    ...(vista ? (fightLine.won ? { cheer: true } : { fightU: 1 }) : {}),
+    ...(vista ? (fightLine.won ? { cheer: true } : { fightU: 1 }) : { fightU: parteDeHora(s, e) }),
     // La pelea al entrar en una cueva, dentro (con Beta, T3.4).
     ...(fightLine && e.hours === fightLine.h && grutaDe(fightLine.fight) ? { lugar: 'gruta' } : {}),
     wild: wildAt(distAt(e)),

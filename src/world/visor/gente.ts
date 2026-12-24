@@ -127,6 +127,52 @@ interface EnGesto {
 const AFTER = 3.6;
 /** En directo, lo más que dura la pelea en el visor (s): si la de verdad duró más, va más deprisa. */
 const LIVE = 12;
+/**
+ * En la tira, con el motor nuevo (peleas de un minuto en unos segundos): cómo entran y cómo acaba,
+ * casi a su paso (`v`), y lo de en medio, deprisa. `ini`, `fin`: la parte de su rato de cada una;
+ * si el rato no llega a `corto` s (el reloj a ×4 o más), solo el desenlace.
+ */
+const TIRA = { ini: 1 / 3, fin: 0.375, v: 1.6, corto: 4.5 };
+/** Lo que queda por pintar de una pelea en la tira: desde `ct0` hasta `T` en `R` s de verdad. */
+export interface PlanTira {
+  /** El paso del reloj de la taberna con que se hizo. */
+  reloj: number;
+  t0: number;
+  ct0: number;
+  T: number;
+  R: number;
+  /** Con su entrada (al empezar; no si cambia el reloj a media pelea). */
+  entra: boolean;
+  /** Con partes a su paso (el motor nuevo); si no, toda igual. */
+  partes: boolean;
+}
+export function planTira(T: number, reloj: number, partes: boolean): PlanTira {
+  const R = LIVE / reloj;
+  const ct0 = partes && R < TIRA.corto ? Math.max(0, T - R * TIRA.v) : 0;
+  return { reloj, t0: 0, ct0, T, R, entra: true, partes };
+}
+/** Por dónde va la pelea (`ct`, s) y a qué paso, a los `t` s de verdad desde que empezó. */
+export function pasoTira(t: number, p: PlanTira): { ct: number; pace: number } {
+  const { v } = TIRA;
+  const u = t - p.t0;
+  const F = p.T - p.ct0;
+  if (p.R <= 0) return { ct: p.T + u, pace: 1 };
+  if (!p.partes || F <= p.R * v) {
+    const pace = Math.max(1, F / p.R);
+    return { ct: p.ct0 + u * pace, pace };
+  }
+  const ini = p.entra ? p.R * TIRA.ini : 0;
+  const fin = p.R * TIRA.fin;
+  const medio = (F - (ini + fin) * v) / (p.R - ini - fin);
+  if (u < ini) return { ct: p.ct0 + u * v, pace: v };
+  if (u < p.R - fin) return { ct: p.ct0 + ini * v + (u - ini) * medio, pace: medio };
+  return { ct: p.T - (p.R - u) * v, pace: v };
+}
+/** El reloj cambia de paso a media pelea: sigue por donde va, en lo que queda de su hora. */
+export function replanTira(p: PlanTira, t: number, reloj: number): PlanTira {
+  const R = (Math.max(0, p.R - (t - p.t0)) * p.reloj) / reloj;
+  return { ...p, reloj, t0: t, ct0: pasoTira(t, p).ct, R, entra: false };
+}
 /** En qué punto del gesto entra el golpe (0–1). */
 const IMPACT = 0.32;
 /** En qué punto suelta la flecha, y lo que tarda antes en tensar (s). */
@@ -234,6 +280,8 @@ export function shadow(b: PixelBuffer, x: number, y: number, w: number): void {
 }
 
 export class Gente {
+  /** Cómo se reparte la pelea de ahora en la tira. */
+  private plan?: PlanTira;
   private fightFrom = -1;
   /** Al ganar, los que quedaban en pie caen (cuándo acabó y cuánto duró la pelea). */
   private after?: { from: number; t: number; travel: number };
@@ -289,7 +337,10 @@ export class Gente {
     }
     if (c.m.mode === 'fight') {
       // Al abrir con la pelea empezada (`m.fightU`, los encargos), desde donde va.
-      if (this.fightFrom < 0) this.fightFrom = c.time - (c.m.fightU ?? 0) * fightSpan(c.m);
+      if (this.fightFrom < 0) {
+        this.fightFrom = c.time - (c.m.fightU ?? 0) * fightSpan(c.m);
+        this.plan = undefined;
+      }
       this.after = undefined;
       this.fight(c, c.time - this.fightFrom);
     } else {
@@ -562,7 +613,14 @@ export class Gente {
     const sc = vivo?.script ?? this.scriptOf(m, n, foes.length);
     // En directo, la pelea cabe en su hora del camino (más deprisa si hace falta); al repetirla,
     // a su paso (`pace` 1; el botón de acelerar adelanta el reloj).
-    const pace = vivo ? 1 : (m.pace ?? Math.max(1, sc.T / LIVE));
+    let tira: { ct: number; pace: number } | undefined;
+    if (!vivo && !m.loop && m.pace === undefined && end === undefined) {
+      const reloj = m.reloj ?? 1;
+      this.plan ??= planTira(sc.T, reloj, conFilas(sc));
+      if (this.plan.reloj !== reloj) this.plan = replanTira(this.plan, t, reloj);
+      tira = pasoTira(t, this.plan);
+    }
+    const pace = vivo ? 1 : (tira?.pace ?? m.pace ?? Math.max(1, sc.T / LIVE));
     // Los encargos, mientras no se sabe cómo acaba: la pelea vuelve a empezar (con un respiro).
     const ct = vivo
       ? vivo.at
@@ -570,7 +628,7 @@ export class Gente {
         ? sc.T + 99
         : m.loop
           ? (t * pace) % (sc.T + 2 * TURN)
-          : t * pace;
+          : (tira?.ct ?? t * pace);
     // En directo, ganada: cuando acaban de caer, lo celebran; perdida, se retiran.
     if (vivo?.fin?.won && ct > vivo.fin.at + 0.9)
       end = Math.min(0.99, (ct - vivo.fin.at - 0.9) / AFTER);
@@ -591,9 +649,14 @@ export class Gente {
       }
       return null;
     };
+    const deprisa = !!tira && tira.pace > TIRA.v;
     /** Lo que ha recibido hace poco (para la cifra que sube y el retroceso). */
     const takenOf = (tr: Track) =>
-      tr.taken.map((x) => ({ x, p: phase(x.at) })).filter(({ p }) => p >= IMPACT && p < 1);
+      tr.taken
+        .map((x) => ({ x, p: phase(x.at) }))
+        .filter(({ p }) => p >= IMPACT && p < 1)
+        // En lo deprisa de la tira, solo lo último (se amontonarían las cifras).
+        .slice(deprisa ? -1 : 0);
     /** La caída de ahora: la última o, si se levantó, la de antes mientras seguía en el suelo. */
     const fallOf = (tr: Track) => {
       if (tr.downAt !== Infinity && ct >= tr.downAt - span) return tr.downAt;
@@ -612,10 +675,12 @@ export class Gente {
       for (const u of tr.ups ?? []) if (ct >= u.up && ct < u.up + RISE) return (ct - u.up) / RISE;
       return -1;
     };
-    const flash = Math.floor(t * 20) % 2 === 0;
+    const flash = !deprisa && Math.floor(t * 20) % 2 === 0;
     const white = rgba('#ffffff');
     // Posiciones: el grupo a un lado, los enemigos al otro, de cara (`coloca`).
-    const pos = coloca(e, m, foes, n);
+    // (`nueva`: con el motor nuevo, en directo o en la tira: cada gesto, cuando lo hace.)
+    const pos = coloca(e, m, foes, n, sc);
+    const nueva = !!vivo || !!pos.filas;
     const lead = pos.lead;
     // Con las dos líneas (T4.4): cada uno en su sitio, lo que haya avanzado y sus viajes (sale,
     // pega y vuelve). Los caídos se quedan donde cayeron.
@@ -826,7 +891,7 @@ export class Gente {
       const struck = !!hitNow && end === undefined;
       const hp = hitNow?.p ?? 0;
       // El que echa aliento (en directo, solo con su aliento) se queda echándolo más rato.
-      const breathes = !!f.breath && (!vivo || (!!act && alienta(act.a)));
+      const breathes = !!f.breath && (!nueva || (!!act && alienta(act.a)));
       // La Reina lanza sus conjuros alzando el cetro (su golpe trae el rayo pintado).
       const casts = !!act && !!vivo?.jefe && j === 0 && ALZA.includes(vivo.jefe) && conjura(act.a);
       let pose: FoePose;
@@ -873,10 +938,10 @@ export class Gente {
         (struck ? dir * Math.round(2 + (hp < 0.45 ? 1 : 0)) : 0) + dir * Math.round(ge?.dx ?? 0);
       // Los que traen su golpe dibujado (`seq.strike`) ya se echan adelante: sin embestida.
       // El jabalí se lanza de verdad unos píxeles al embestir (y vuelve despacio).
-      const rams = !!act && (RAMS.has(f.what) || (!!vivo && embiste(act.a)));
+      const rams = !!act && (RAMS.has(f.what) || (nueva && embiste(act.a)));
       const dash = rams
         ? Math.round(
-            (vivo && act && embiste(act.a) ? 14 : 8) *
+            (nueva && act && embiste(act.a) ? 14 : 8) *
               (p < 0.24
                 ? 0
                 : p < 0.34
@@ -892,7 +957,7 @@ export class Gente {
       if (!down) shadow(b, x, suelo, f.big ? 10 : 6);
       const fy = img.h - 1;
       // En directo, el jefe grande parpadea menos (el blanco se comía el dibujo).
-      const hitFlash = struck && hp < (vivo && f.big ? 0.16 : 0.44) && flash;
+      const hitFlash = struck && hp < (nueva && f.big ? 0.16 : 0.44) && flash;
       // El Rey Ahogado vencido se hunde en la laguna (tras su caída).
       const sinks =
         vivo?.jefe === 'ahogado' && j === 0 && down && fallOf(tr) !== Infinity
@@ -1452,12 +1517,22 @@ export function coloca(
   m: MarchNow,
   foes: readonly FoeArt[],
   n: number,
+  sc: Script | undefined = m.vivo?.script,
 ): { lead: number; xs: number[]; ys: number[]; cabe: boolean; filas?: EnFilas } {
   const dir = m.home ? -1 : 1;
   const vivo = m.vivo;
   // Con las dos líneas del motor (T4.4): cada uno en la suya, con el hueco en medio.
   if (vivo?.filas && conFilas(vivo.script)) {
     const f = enFilas(e, vivo.script, foes, n, vivo.atras, vivo.filas, dir);
+    return { lead: f.hx[0] ?? Math.round(e.w / 2), xs: f.xs, ys: f.ys, cabe: f.cabe, filas: f };
+  }
+  // La tira de la expedición (y al repetir): lo mismo, con los pasos que quepan en su encuadre.
+  if (!vivo && sc && conFilas(sc)) {
+    const movil = e.w < 240;
+    let f: EnFilas;
+    let paso = movil ? 11 : 19;
+    do f = enFilas(e, sc, foes, n, [], { paso, movil }, dir);
+    while (!f.cabe && --paso >= PASO_MIN);
     return { lead: f.hx[0] ?? Math.round(e.w / 2), xs: f.xs, ys: f.ys, cabe: f.cabe, filas: f };
   }
   let lead = Math.round(e.w / 2 - dir * 8);
@@ -1524,6 +1599,8 @@ export const conFilas = (sc: Script): boolean =>
 
 /** Medio ancho de un héroe (lo que se ve). */
 const HH = 6;
+/** Lo menos que mide un paso en la tira (px): por debajo, las dos líneas se amontonan. */
+const PASO_MIN = 7;
 /** Lo que se deja libre a cada lado del cuadro (px de la escena). */
 const MARGEN = 5;
 
@@ -1905,7 +1982,7 @@ export function fightSpan(m: MarchNow): number {
         n,
       )
     : stubScript(m.crew.length, n, m.won !== false, TURN);
-  const pace = m.pace ?? Math.max(1, sc.T / LIVE);
+  const pace = m.pace ?? Math.max(1, (sc.T * (m.reloj ?? 1)) / LIVE);
   return sc.T / pace + TURN;
 }
 

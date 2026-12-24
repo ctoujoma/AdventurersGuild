@@ -35,6 +35,8 @@ import { SheetGrip } from './SheetGrip';
 interface Props {
   game: GameState;
   exp: Expedition;
+  /** El paso del reloj de la taberna. */
+  reloj: number;
   onClose: () => void;
   onHero: (id: string) => void;
   onBack: () => void;
@@ -88,6 +90,7 @@ const saveBig = (on: boolean) => {
 export function ExpeditionView({
   game,
   exp: e,
+  reloj,
   onClose,
   onHero,
   onBack,
@@ -98,7 +101,7 @@ export function ExpeditionView({
   onDrink,
 }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const now = marchNow(game, e);
+  const now = { ...marchNow(game, e), reloj };
   const nowRef = useRef(now);
   nowRef.current = now;
 
