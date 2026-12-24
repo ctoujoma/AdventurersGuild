@@ -294,6 +294,25 @@ Puntos de victoria (60 peleas por casilla, ruido de unos ±3), antes → despué
   Con `npm run ritmo` (trío fijo, 20 peleas), los encargos normales ganan de 1 a 6 puntos más y las peleas duran casi lo
   mismo.
 
+### Jefes y oro, antes → después (tras la ronda 4)
+
+Jefes con Auto (`ritmo --jefes --n 300`, trío fijo con su equipo; victorias por nivel). Objetivo: 60–70 %.
+
+| Jefe | nv 1 | nv 5 | nv 10 | nv 15 | Media nv 5–15 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Bestia | 73 → 77 | 60 → 63 | 73 → 76 | 74 → 78 | 69 → 72 |
+| Ahogado | 44 → 43 | 54 → 58 | 64 → 67 | 69 → 72 | 62 → 66 |
+| Sierpe | 50 → 55 | 55 → 61 | 69 → 72 | 71 → 74 | 65 → 69 |
+| Jabalí | 47 → 49 | 53 → 52 | 65 → 70 | 67 → 72 | 62 → 65 |
+| Reina | 10 → 14 | 64 → 66 | 52 → 57 | 56 → 60 | 57 → 61 |
+| Dragona | 44 → 46 | 64 → 68 | 62 → 68 | 65 → 71 | 64 → 69 |
+
+Suben unos 3–4 puntos; de media solo la Bestia sale del rango (72 %) y a nivel 15 se pasan casi todos por poco.
+
+Oro (`tools/auditoria-oro.ts` con Beta puesta a mano, que de serie va sin ella; 24 partidas de 120 días libres): los encargos
+dejan un **18 % más** (95.400 → 112.900 por partida) y los sueldos suben un 15 %. Las monedas del Codicioso no pesan (sin ellas,
+112.100): unos dos tercios vienen de lo que ahora hacen los rasgos de antes y el resto, de los nuevos. Sin ajustar, por decidir.
+
 ### Los que se ganan (`core/gestas.ts`)
 
 Solo con Beta. Lo contado va en `Hero.gestas`; lo ganado, en `Report.gana` (o en la pelea del diario de una expedición),
