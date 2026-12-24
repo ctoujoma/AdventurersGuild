@@ -206,5 +206,8 @@ propuesta, `RobleEntrada` = `{ cls, rama?, nodo?, vuelve?: { heroId, ranura? } }
 - `App` guarda la entrada, cierra la ficha y, con la flecha o Escape, la vuelve a abrir en
   «Habilidades», en esa ranura.
 
-**Por confirmar con el usuario:** si tocar la sala abre la ventana o antes su tarjeta, y a qué altura
-se abre el árbol (ahora, en «visto hasta el nivel N»).
+**Decidido por el usuario (24 dic):** tocar El Roble arreglado abre la ventana directamente, sin pasar
+por su tarjeta.
+
+**Por confirmar con el usuario:** a qué altura se abre el árbol (ahora, en «visto hasta el nivel N»;
+la propuesta, en lo primero que se puede investigar).
