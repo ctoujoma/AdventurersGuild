@@ -17,6 +17,9 @@ import type { Rng } from './rng';
 import { shownGear } from './gear';
 import { idText, msg } from '../textos';
 
+/** Los pasos de historia no caducan: con esto, los días en el tablón salen de lo que les queda. */
+export const CHAIN_EXPIRES = 999;
+
 export const chainDef = (id: string) => HISTORIAS.find((c) => c.id === id)!;
 
 /** Sube o baja la amenaza regional (0–100). */
@@ -56,7 +59,7 @@ export function chainQuest(
     dangerHidden: undefined,
     twist: undefined,
     item: undefined,
-    expires: 999,
+    expires: CHAIN_EXPIRES,
     reward: Math.round((q.reward * 1.6) / 5) * 5,
     challenges: q.challenges.map((c) => ({ ...c, diff: c.diff + twists * 2 })),
     chain: { id: def.id, step },

@@ -178,19 +178,19 @@ historias:
       trophy:
         nombre: "Cabeza de la dragona blanca"
         desc: "Escarcha la pared."
-  # Con Beta: al arreglar El Roble (core/cronista.ts). La carta la escribe él: monje anciano, seco y
-  # con humor, viejo conocido de la taberna. El Archivero es un gólem que lo ha tomado por un libro.
+  # Con Beta: al arreglar El Roble (core/cronista.ts). La carta se la escribió a Fausto, que la
+  # guardó sin contestar por no tener dinero para la obra: monje anciano, seco y con humor. El Archivero es un gólem que lo ha tomado por un libro.
   cronista:
     nombre: "Rescatar al cronista"
-    intro: "«No estoy perdido. Sé muy bien dónde estoy; lo que no me dejan es salir. Soy fray Ovidio, cronista, y he cenado en vuestra taberna más noches que vosotros: Fausto me guardaba la mesa del rincón y yo le guardaba los secretos. Si por fin alguien ha arreglado El Roble, enhorabuena: sin mí tenéis un árbol muy caro. Vine a consultar un libro y llevo once días, o eso tengo apuntado. Os mando la mula, que conoce el camino mejor que yo. Traed cuerda. Y queso.»"
+    intro: "«Fausto: me dicen que El Roble sigue en ruinas y que tú sigues diciendo que «este año sí». Como cronista te lo digo: un árbol así, sin nadie que lo lea, solo da sombra. El día que te dignes a poner orden ahí dentro, avísame, que te puedo ayudar mucho con él. Mañana salgo a consultar un libro. Serán once días, o eso he apuntado. Si me retraso, sigue a la mula, que conoce el camino mejor que yo. Y guárdame la mesa del rincón. Y queso.»"
     steps:
       la_mula_de_fray_ovidio:
         titulo: "La mula de fray Ovidio"
-        texto: "La mula trajo la carta en la alforja y se ha vuelto al bosque de Sotomuro sin esperar respuesta. Hay que seguirla y averiguar dónde está el fraile."
+        texto: "La carta es vieja y nadie ha vuelto a ver a fray Ovidio, pero su mula sigue rondando sola por el bosque de Sotomuro. Hay que seguirla y averiguar dónde está el fraile."
       el_fraile_archivado:
         titulo: "El fraile archivado"
         texto: "La mula se paró al pie de la torre caída. Arriba queda una biblioteca, y la guarda un gólem de piedra que ha decidido que fray Ovidio es un libro. Lo tiene en la estantería de la O y no hace préstamos."
-    ending: "Fray Ovidio ya está en El Roble. Ha mirado el árbol, ha mirado el polvo y ha pedido una escoba, una silla y que nadie le hable hasta la cena. Dice que el Archivero, por lo menos, no hacía ruido."
+    ending: "Fray Ovidio ya está en El Roble. Ha mirado el árbol, ha mirado el polvo y ha preguntado por Fausto. Se ha quedado un rato callado. Luego ha pedido una escoba, una silla y que nadie le hable hasta la cena. En la mesa del rincón."
 
 carta:
   titulo: "Carta de {cliente}"
@@ -219,3 +219,20 @@ cronista:
   vuelve: "Ha vuelto la mula de fray Ovidio, con una nota: «Sigo aquí». En el tablón, «{titulo}»."
   chip_final: "El Roble ya tiene cronista"
   final: "¡Fray Ovidio está a salvo! El Roble ya tiene cronista y se puede investigar."
+# Una historia que lleva días parada (core/recordatorio.ts): el cliente vuelve a escribir.
+recordatorio:
+  titulo: "Otra carta de {cliente}"
+  paso: "Sigue en el tablón: «{titulo}»."
+  aviso: "{cliente} vuelve a escribir: «{titulo}» sigue en el tablón."
+  cartas:
+    hondogris: "¿Seguís ahí? Las cabras, no. Anoche faltaron otras tres, y ya no queda pastor que quiera subir a contarlas."
+    ormaz: "Esta semana hay dos tumbas abiertas más. Rezo por vosotros, pero preferiría que vinierais. La hermana Odile."
+    caravana: "Los Ferrán siguen sin caravana, sin sal y sin noticias. La paga sigue en pie; la paciencia de la familia, menos."
+    canal: "Ha desaparecido otra barcaza. El gremio de mercaderes empieza a preguntarse si no estaréis vosotros en el ajo."
+    torre: "Maese Quirico ha hecho sitio en la mesa para los mapas del mago. Lleva días mirando la mesa vacía. Da un poco de pena."
+    ahogado: "La campana sigue sonando cada medianoche y en Juncal ya no duerme nadie. Pescar, tampoco pesca nadie. Venid pronto."
+    sierpe: "He encontrado otro libro que habla de la sierpe. Este también dice que hay que darse prisa. El abad Lope."
+    ceniza: "Falta poco para la luna llena y en Carbonera ya duermen con los cubos llenos junto a la cama. Os seguimos esperando."
+    sanvela: "Los pasos de las catacumbas se oyen ya desde el comedor. Los hermanos comen deprisa. El prior Anselmo."
+    corona: "Los tres pueblos seguimos de acuerdo, y no sabéis lo que cuesta. Venid antes de que se nos pase."
+    cronista: "«A quien siga leyendo mi correo: la mula ha ido dos veces a por ayuda y las dos ha vuelto sola. Lo tengo apuntado. Aquí el queso se ha acabado y los libros no se comen, que ya lo he mirado. Fray Ovidio.»"

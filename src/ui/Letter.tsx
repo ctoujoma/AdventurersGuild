@@ -27,6 +27,8 @@ interface Props {
   onWatch?: () => void;
   /** En la carta de una historia: ir a su primer encargo, en el tablón. */
   onQuest?: () => void;
+  /** En un recordatorio: no volver a recordar esa historia. */
+  onCalla?: () => void;
   /** Ver una pelea del diario de una expedición. */
   onWatchFight?: (f: BossFight) => void;
 }
@@ -76,6 +78,7 @@ export function Letter({
   onWatch,
   onWatchFight,
   onQuest,
+  onCalla,
 }: Props) {
   const party = r.heroIds
     .map((id) => heroes.find((h) => h.id === id))
@@ -209,6 +212,17 @@ export function Letter({
           {onQuest && (
             <button class="btn btn-gold letter-watch" onClick={onQuest}>
               <Icon name="tablon" size={14} /> {t('pantallas.letter.ver_en_el_tablon')}
+            </button>
+          )}
+          {onCalla && (
+            <button
+              class="linklike"
+              onClick={() => {
+                onCalla();
+                close();
+              }}
+            >
+              {t('pantallas.letter.no_recordar')}
             </button>
           )}
           <p class="sign">

@@ -4,6 +4,7 @@ import { CHAINS, CRONISTA } from '../data/chains';
 import { PLACE_INFO } from '../data/places';
 import { TIPS, nextTip } from '../ui/tips';
 import { CRONISTA_VUELVE, DAY_SECONDS, RANKS } from './balance';
+import { cartaPorAbrir } from './cartas';
 import { activeChain, bossOf, offerChain } from './chains';
 import { advanceCronista, esDelCronista, faltaCronista, offerCronista } from './cronista';
 import { endDay, newGame, reduce } from './game';
@@ -73,13 +74,22 @@ describe('rescatar al cronista', () => {
     expect(faltaCronista(s)).toBe(false);
   });
 
+  it('la carta la guardaba Fausto: sale al cerrar su nota, y no se repite al amanecer', () => {
+    const s = reduce(partida(), { type: 'tip', id: 'cronista' });
+    expect(pasos(s)).toHaveLength(1);
+    expect(cartaPorAbrir(s) && tx(cartaPorAbrir(s)!.title)).toBe(tx(CRONISTA.name));
+    expect(pasos(endDay(s))).toHaveLength(1);
+    setBeta(false);
+    expect(pasos(reduce(partida(), { type: 'tip', id: 'cronista' }))).toHaveLength(0);
+  });
+
   it('al amanecer llega la carta y el primer paso, una sola vez', () => {
     expect(endDay(partida(0)).chains?.some((c) => c.id === CRONISTA.id) ?? false).toBe(false);
     let s = endDay(partida());
     expect(pasos(s).map((q) => q.chain!.step)).toEqual([0]);
     const carta = s.reports.find((r) => tx(r.title) === tx(CRONISTA.name))!;
     expect(tx(carta.heading)).toMatch(/Carta de Fray Ovidio/);
-    expect(tx(carta.body[0]!)).toMatch(/No estoy perdido/);
+    expect(tx(carta.body[0]!)).toMatch(/^«Fausto: me dicen/);
     s = endDay(s);
     expect(pasos(s)).toHaveLength(1);
     expect(s.reports.filter((r) => tx(r.title) === tx(CRONISTA.name))).toHaveLength(1);

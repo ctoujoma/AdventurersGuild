@@ -150,7 +150,8 @@ equilibrarlo.
 - **El aviso:** nota del cuaderno de Fausto (`cronista` en `ui/tips.ts`), en cuanto El Roble está
   arreglado y sin cronista (`faltaCronista`; con la obra a medias, no). Es una nota suelta y no un
   tutorial con pasos: no para el reloj. Con las notas apagadas no sale, pero la carta llega igual.
-- **La carta:** al amanecer siguiente, con el primer paso en el tablón («La mula de fray Ovidio»,
+- **La carta:** se la escribió a Fausto, que la guardó sin contestar por no tener dinero para la obra
+  (usuario, 24 dic). Sale al cerrar su nota (`tip` en `core/game.ts`) o, sin leerla, al amanecer, con el primer paso en el tablón («La mula de fray Ovidio»,
   bosque de Sotomuro, peligro 1; «El fraile archivado», torre caída, peligro 2). También en las
   partidas que ya tuvieran El Roble arreglado.
 - **El jefe:** el **Archivero** (`archivero`), un gólem bibliotecario que ha tomado al fraile por un
@@ -165,6 +166,11 @@ equilibrarlo.
   mueve la amenaza.
 - **Sin Beta, nada:** ni nota, ni carta, ni gasta dados; el Archivero no sale en el bestiario. Sin
   subir `SAVE_VERSION`. Si se apaga Beta a media historia, el encargo ya puesto se puede acabar.
+
+**Cartas y recordatorios (24 dic, rama `claude/cartas-popup`):** toda carta (historias, fray Ovidio,
+el veterano) se abre sola con la taberna tranquila (`core/cartas.ts`). Si un paso de cualquier
+historia lleva 4 días en el tablón sin mandar a nadie, el cliente vuelve a escribir, y luego cada 5
+(`core/recordatorio.ts`): una carta al día como mucho, no sin nadie libre, y se calla desde la carta.
 
 Confirmado por el usuario (24 dic): el Archivero, que vuelva a los 2 días (eran 3), que no se
 endurezca y que vaya en paralelo.

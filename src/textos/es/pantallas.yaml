@@ -141,6 +141,8 @@ letter:
   aria_informe: "Informe: {titulo}"
   carta_dia: "Carta · día {dia}"
   ver_en_el_tablon: "Ver el encargo en el tablón"
+  no_recordar: "No me recuerdes más este encargo"
+  callada: "Hecho: no volverá a escribir. El encargo sigue en el tablón."
   firma: "— {quien}"
 payday:
   puntual_asi_me_gusta: "«Puntual. Así me gusta.»"

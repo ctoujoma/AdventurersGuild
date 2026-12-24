@@ -72,7 +72,7 @@ import { Opening } from './Opening';
 import { NameTavern } from './NameTavern';
 import { NewsSlides } from './NewsSlides';
 import { GuideCards } from './GuideCards';
-import { cartaPorAbrir, encargoDeCarta } from '../core/cartas';
+import { cartaPorAbrir, encargoDeCarta, esRecordatorio, historiaDe } from '../core/cartas';
 import { faltaCronista, esDelCronista } from '../core/cronista';
 import { pendingNews, seenWith } from '../core/novedades';
 import { loadNewsSeenHere, saveNewsSeenHere } from '../platform/news';
@@ -2823,6 +2823,14 @@ export function App() {
               if (report.vet && !gameRef.current.tips?.includes('expediciones')) setExpIntro(true);
             }}
             onQuest={cartaQuest ? () => goTo({ quest: cartaQuest.id }) : undefined}
+            onCalla={
+              cartaQuest && esRecordatorio(report)
+                ? () => {
+                    dispatch({ type: 'callaHistoria', id: historiaDe(report)!.id });
+                    toast(t('pantallas.letter.callada'));
+                  }
+                : undefined
+            }
             onWatch={
               report.fight ? () => setWatching({ fight: report.fight!, dawn: false }) : undefined
             }

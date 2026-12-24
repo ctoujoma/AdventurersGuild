@@ -9,15 +9,27 @@ import type { GameState, Quest, Report } from './model';
 /** La clave de un texto guardado (las frases de partidas viejas no la tienen). */
 const clave = (x: Report['heading']) => (x && typeof x === 'object' ? x.k : undefined);
 
+/** Un cliente que vuelve a escribir porque su historia sigue a medias (`core/recordatorio.ts`). */
+export const esRecordatorio = (r: Report): boolean =>
+  clave(r.heading) === 'historias.recordatorio.titulo';
+
 /** Es una carta de alguien, no el informe de un grupo. */
 export const esCarta = (r: Report): boolean =>
-  !!r.vet || clave(r.heading) === 'historias.carta.titulo';
+  !!r.vet || esRecordatorio(r) || clave(r.heading) === 'historias.carta.titulo';
 
-/** El primer encargo de la historia que cuenta la carta, si sigue en el tablón. */
+/** La historia de la que habla una carta. */
+export const historiaDe = (r: Report) =>
+  esCarta(r) && !r.vet ? HISTORIAS.find((x) => clave(x.name) === clave(r.title)) : undefined;
+
+/**
+ * El encargo del que habla la carta, si sigue en el tablón: la primera carta, del primer paso; un
+ * recordatorio, del que esté puesto.
+ */
 export function encargoDeCarta(s: GameState, r: Report): Quest | undefined {
-  if (!esCarta(r) || r.vet) return undefined;
-  const h = HISTORIAS.find((x) => clave(x.name) === clave(r.title));
-  return h && s.quests.find((q) => q.chain?.id === h.id && q.chain.step === 0);
+  const h = historiaDe(r);
+  return (
+    h && s.quests.find((q) => q.chain?.id === h.id && (esRecordatorio(r) || q.chain.step === 0))
+  );
 }
 
 /**
