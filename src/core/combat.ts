@@ -43,7 +43,7 @@ import type { MoveId } from './movimientos';
 import { engineNuevo } from './motor/beta';
 import { equip } from './resolve';
 import { homeFight } from './generate';
-import { JEFE_MEDIDA, JEFE_PESO, JEFE_RAMPA, JEFE_RAMPA_NV } from './balance';
+import { JEFE_MEDIDA, JEFE_PESO, JEFE_RAMPA, JEFE_RAMPA_DE, JEFE_RAMPA_NV } from './balance';
 import type { Facilities, GameState, Hero, Mission } from './model';
 import { Rng } from './rng';
 import { t } from '../textos';
@@ -501,7 +501,7 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
 
   /** Quien sale, pega y vuelve: lo mayor entre su ritmo y el viaje (R1). */
   protected override pace(u: Unit): number {
-    const every = u.every * PAUSA_GOLPE;
+    const every = u.every * PAUSA_GOLPE * (u.lento ?? 1);
     if (!this.filas || !cuerpoACuerpo(u) || u.trip === undefined) return every;
     return ritmoConViaje(every, u.trip / RITMO);
   }
@@ -692,7 +692,8 @@ export function jefeMedida(
   const fuerza = homeFight(party, fac);
   if (fuerza === undefined || !party.length) return undefined;
   const nv = party.reduce((a, h) => a + h.lvl, 0) / party.length;
-  const rampa = Math.min(1, JEFE_RAMPA + ((1 - JEFE_RAMPA) * (nv - 1)) / (JEFE_RAMPA_NV - 1));
+  const desde = JEFE_RAMPA_DE[boss] ?? JEFE_RAMPA;
+  const rampa = Math.min(1, desde + ((1 - desde) * (nv - 1)) / (JEFE_RAMPA_NV - 1));
   return fuerza * JEFE_MEDIDA * (JEFE_PESO[boss] ?? 1) * rampa;
 }
 

@@ -439,22 +439,29 @@ export const PELEA_MEDIDA = 0.76;
 export const JEFE_MEDIDA = 2.7;
 /**
  * Lo que pesa cada jefe sobre `JEFE_MEDIDA` (R4: los que traen más de lo suyo, menos), para que
- * todos se ganen parecido.
+ * todos se ganen parecido. Recalibrado con las armas (el triángulo y «va con» dan más al grupo).
  */
 export const JEFE_PESO: Readonly<Record<string, number>> = {
-  bestia: 1,
-  ahogado: 0.84,
-  sierpe: 0.96,
-  jabali: 1,
-  reina: 0.83,
-  dragona: 1.08,
+  bestia: 1.1,
+  ahogado: 0.87,
+  sierpe: 1.1,
+  jabali: 1.08,
+  reina: 0.75,
+  dragona: 1.07,
 };
 /**
  * A nivel bajo el grupo tiene menos con qué (menos especiales y reacciones): la medida del jefe
  * empieza en esta parte a nivel 1 y llega entera a `JEFE_RAMPA_NV`.
  */
-export const JEFE_RAMPA = 0.74;
+export const JEFE_RAMPA = 0.7;
 export const JEFE_RAMPA_NV = 10;
+/** Los que a nivel medio se ganaban de más o de menos con la común, con su propio arranque. */
+export const JEFE_RAMPA_DE: Readonly<Record<string, number>> = {
+  bestia: 0.62,
+  sierpe: 0.6,
+  reina: 0.8,
+  dragona: 0.95,
+};
 /**
  * De lo que pierden en la pelea de un encargo, la parte que se traen a casa (el resto se pasa al
  * recobrar el aliento, como `EXP_FIGHT_WEAR`). Quien cae vuelve grave igual. (Recalibrado: de

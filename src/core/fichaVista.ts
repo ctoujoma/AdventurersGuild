@@ -8,6 +8,8 @@
  * pieza), así que lo que cambie T2.2 en la ficha sale aquí solo y las partes siempre suman la cifra.
  */
 import { combatStats, type Ficha, type FichaCtx } from './ficha';
+import { ARMAS_DE, armaDeObjeto, serieDe, type ConArma } from './armas';
+import { PAUSA_GOLPE, RITMO } from './combat';
 import { RESPUESTA } from './clases';
 import { DEF_SCALE, MISS } from './fight';
 import { SLOTS, slotOf, type Gear, type Slot } from './gear';
@@ -18,7 +20,7 @@ import { attr, type AttrId, type ClassId, type Member } from './party';
 export const CIFRAS = ['max', 'atk', 'def', 'every', 'dodge', 'crit', 'mind', 'cool'] as const;
 export type Cifra = (typeof CIFRAS)[number];
 
-type Quien = Member & { worn?: Gear };
+type Quien = Member & { worn?: Gear } & ConArma;
 
 /** El héroe con lo que el jugador sabe de él (sin los rasgos ocultos, como las habilidades). */
 export const visible = <T extends Member>(h: T): T => ({
@@ -80,6 +82,8 @@ export function desglose(
     const ef = (a: AttrId) => attr(hv, a);
     const base: Quien = {
       cls: h.cls,
+      serie: serieDe(h),
+      ...(h.sinArma ? { sinArma: true } : {}),
       lvl: 1,
       attrs: { F: desde, D: desde, M: desde },
       traits: [],
@@ -117,8 +121,18 @@ export function desglose(
   return out;
 }
 
-/** Una cifra de la ficha como número (el primer golpe, en segundos). */
-const num = (f: Ficha, c: Cifra): number => f[c] as number;
+/**
+ * Una cifra de la ficha tal como se ve en la pelea (Armas): el golpe, con lo que multiplican el arma
+ * y la clase; el ritmo y el primer golpe, en segundos de verdad (el reloj de la pelea va más lento).
+ */
+export const num = (f: Ficha, c: Cifra): number =>
+  c === 'atk'
+    ? f.atk * f.golpe
+    : c === 'every'
+      ? f.every * f.lento * PAUSA_GOLPE * RITMO
+      : c === 'cool'
+        ? f.cool * RITMO
+        : (f[c] as number);
 
 /** Parte del daño de cada golpe que quita una defensa. */
 export const quitaDe = (def: number) => 1 - DEF_SCALE / (DEF_SCALE + def);
@@ -134,7 +148,8 @@ export const CONTRA_PARTE = 0.15;
  * contragolpes. Para comparar, no para enseñar.
  */
 export const pegadaDe = (f: Ficha) =>
-  ((f.atk * (1 - MISS)) / f.every) * (1 + CONTRA_PARTE * (RESPUESTA.critico - 1 + f.crit));
+  ((f.atk * f.golpe * (1 - MISS)) / (f.every * f.lento)) *
+  (1 + CONTRA_PARTE * (RESPUESTA.critico - 1 + f.crit));
 
 /** Cuánto aguanta: su vida entre lo que le entra de cada golpe (defensa, bloqueo, fallos y esquiva). */
 export const aguanteDe = (f: Ficha) =>
@@ -305,8 +320,17 @@ export function piezaDa(it: Item): Partial<Record<Cifra, number>> {
   const slot = slotOf(it);
   const out: Partial<Record<Cifra, number>> = {};
   if (!slot) return out;
+  // Un arma, solo a quien la puede llevar y frente a la misma sin bonos (lo suyo va aparte).
+  const arma = armaDeObjeto(it);
   for (const cls of Object.keys(PAPEL) as ClassId[]) {
-    const ref: Quien = { cls, lvl: 1, attrs: { F: 5, D: 5, M: 5 }, traits: [] };
+    if (arma && !ARMAS_DE[cls].includes(arma)) continue;
+    const ref: Quien = {
+      cls,
+      serie: arma ?? ARMAS_DE[cls][0]!,
+      lvl: 1,
+      attrs: { F: 5, D: 5, M: 5 },
+      traits: [],
+    };
     const sin = combatStats(ref, {});
     const con = combatStats(ref, { [slot]: it });
     for (const c of CIFRAS) {

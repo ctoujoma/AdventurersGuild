@@ -6,6 +6,8 @@
  * los nuestros, abajo, son `FightCrew`.
  */
 import { useEffect, useRef } from 'preact/hooks';
+import type { TipoArma } from '../core/armas';
+import { TipoIcon } from './armaVista';
 import { Icon } from './icons';
 import { t } from '../textos';
 
@@ -21,6 +23,8 @@ export interface FoeChip {
   down: boolean;
   /** Lo que lleva o hace (el saco del bandido…). */
   tag?: string;
+  /** Su tipo en el triángulo de las armas (Beta): fijo, no depende de quién le pegue. */
+  tipo?: TipoArma | undefined;
   /** El grande (el jefe): ficha ancha, con las cifras y el hueco de la intención. */
   big?: boolean;
   phase?: { marks: number[]; badge?: string };
@@ -92,6 +96,7 @@ export function FoeBar({ foes, thumb, eyebrow, title, banner, children }: BarPro
               <span class="fchip-name">
                 {/* La chapa de la fase, delante: si el nombre no cabe, se corta él. */}
                 {f.phase?.badge && <span class="fchip-fase">{f.phase.badge}</span>}
+                {f.tipo && <TipoIcon tipo={f.tipo} size={12} />}
                 {f.name}
                 {f.tag && <small> · {f.tag}</small>}
               </span>

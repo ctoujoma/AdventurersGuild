@@ -17,6 +17,7 @@ import { planFights, rollPlan } from '../src/core/pruebas';
 import { questBattle } from '../src/core/questFight';
 import { emptyStats } from '../src/core/feats';
 import type { ClassId } from '../src/core/party';
+import { leVale } from '../src/core/armas';
 import { gearValueFor, slotOf, type Gear } from '../src/core/gear';
 import { ATTR_MAX, EXP_BOSS_MULT, PELEA_MEDIDA } from '../src/core/balance';
 import { replayCombat } from '../src/core/motor';
@@ -53,6 +54,7 @@ function kitOf(cls: ClassId, lvl: number): Gear {
     const slot = slotOf(g);
     if (!slot || (g.rarity ?? 0) > rarezaDe(lvl)) return;
     const it: Item = { id: `kit-${i}`, ...g };
+    if (!leVale(cls, it)) return;
     const now = out[slot];
     if (!now || gearValueFor(it, cls) > gearValueFor(now, cls)) out[slot] = it;
   });

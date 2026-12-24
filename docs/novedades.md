@@ -77,3 +77,6 @@ tutorial). Al cerrarlo (×, fuera o «¡Entendido!») queda en `GameState.seenNe
   `src/assets/novedades/guardianes-*.jpg`, de `tools/shots/guardianes-novedades.ts`.
 - `trastos` (24 dic): lo que hace algo al tocarlo: la diana, las velas de las mesas, los calderos y
   barriles y las bolas del mundo. Imágenes propias `src/assets/novedades/trastos-*.jpg` (sin `when`).
+- `armas` (24 dic, solo con Beta: `when: () => isBeta()`): el arma de cada héroe, los tres tipos y su
+  ventaja, a quién le va mejor cada pieza, «va con» y las piezas en iconos. Imágenes propias
+  `src/assets/novedades/armas-*.jpg` (sin `mejor ↑`, que en la captura no tenía flecha).

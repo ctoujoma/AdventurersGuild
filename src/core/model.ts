@@ -2,6 +2,7 @@
  * Modelo de la partida. Todo es JSON serializable: guardar es `JSON.stringify(state)`.
  * El núcleo no conoce el DOM ni el arte; el aspecto de cada héroe sale de su `seed`.
  */
+import type { ArmaId } from './armas';
 import type { ArbolState } from './arboles';
 import type { RobleState } from './roble';
 import type { IncidentKind } from '../data/incidents';
@@ -81,6 +82,8 @@ export interface Hero {
   vet?: boolean;
   /** Lo que lleva puesto, por ranura (ver `core/gear.ts`). Se pierde si cae o deserta. */
   worn?: Gear;
+  /** Sin su arma de serie (Beta, `core/armas.ts`): si no lleva otra, pelea a puñetazos. */
+  sinArma?: boolean;
   /**
    * Dónde quiere ir en la pelea (CB8, T4.4): delante o detrás. Sin esto, la de serie de su clase
    * (`FILA_DE_SERIE`, `core/filas.ts`); el cobarde, siempre detrás. La interfaz no lo escribe: la
@@ -193,6 +196,8 @@ export interface Item {
   icon?: ItemIcon;
   bonus?: Partial<Record<SkillId, number>>;
   perk?: ItemPerk;
+  /** Qué arma es (`core/armas.ts`), si su dibujo no lo dice. */
+  arma?: ArmaId;
   /** Mejoras de taller (+1 a +3) a su habilidad principal. */
   plus?: number;
 }
@@ -523,6 +528,8 @@ export interface BossFight {
     eyepatch?: boolean;
     scar?: boolean;
     gear?: { icon: ItemIcon; rarity: Rarity };
+    /** Con qué va (Beta, `core/armas.ts`): lo que lleva en la mano en la escena. */
+    arma?: ArmaId;
     /** Cómo quedó tras la pelea. */
     fate: HeroStatus;
   }[];

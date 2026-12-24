@@ -1,4 +1,5 @@
 import type { RobleScene } from '../core/roble';
+import type { ArmaId } from '../core/armas';
 import type { Material } from '../core/materials';
 import type { HeroLook, HeroMarks } from '../art/heroes/look';
 import type { Building, Duel, IncidentEnd, ItemIcon, Rarity, Sex, TrophyIcon } from '../core/model';
@@ -21,6 +22,8 @@ export interface SceneHero {
   status: HeroStatus;
   look: HeroLook;
   marks: HeroMarks;
+  /** Con qué va (Beta, `core/armas.ts`): lo que lleva en la mano al pelear y al entrenar. */
+  arma?: ArmaId;
   /** De guardia en el recibidor (la vista de salas lo enseña). */
   guard?: boolean;
   /** De guardia en la cámara del tesoro: patrulla dentro, día y noche. */

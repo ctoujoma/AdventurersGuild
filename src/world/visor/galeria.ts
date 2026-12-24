@@ -16,8 +16,9 @@ import type { ClassId } from '../../core/party';
 import type { Heading } from '../../core/model';
 import { t } from '../../textos';
 import { WEAPONS, type WeaponId } from '../weapons';
+import { MANO_DE_CLASE } from '../armaMano';
 import type { Visor } from './escena';
-import { foeFrame, foesOf, heroOf, MAIN, SWING } from './gente';
+import { foeFrame, foesOf, heroOf, SWING } from './gente';
 import { golpeFx, invocarFx, rugidoFx, type Escena } from './jefe-vivo';
 import { iluminar, lucesDe } from './luces';
 import { tintColor } from './luz';
@@ -1089,7 +1090,7 @@ function pegaHeroe(
   const h = heroeDe(cls);
   const img = tinted(fightSprites(h.look, h.marks)[pose], l, luzKey(l));
   put(b, img, x, floor, 9, FEET_Y, false);
-  const wid = arma ?? MAIN[cls] ?? 'espada';
+  const wid = arma ?? MANO_DE_CLASE[cls] ?? 'espada';
   if (!a.sinArma) {
     const wp = WEAPONS[wid];
     const hd = HAND[pose];

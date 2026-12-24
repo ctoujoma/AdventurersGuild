@@ -244,6 +244,9 @@ export interface Defender {
     | 'sure'
     | 'ability'
     | 'tactics'
+    | 'golpe'
+    | 'tipo'
+    | 'conArma'
   >;
 }
 
@@ -360,6 +363,11 @@ const fxOf = (u: FightUnit): NonNullable<Defender['fx']> => ({
   ...(u.splash ? { splash: u.splash } : {}),
   ...(u.care ? { care: u.care } : {}),
   ...(u.sure ? { sure: u.sure } : {}),
+  // Su arma: el golpe normal, el triángulo y lo que va con ella.
+  ...(u.golpe !== undefined ? { golpe: u.golpe } : {}),
+  ...(u.tipo ? { tipo: u.tipo } : {}),
+  ...(u.lento ? { lento: u.lento } : {}),
+  ...(u.conArma ? { conArma: u.conArma } : {}),
 });
 
 /** Prepara el asalto con lo que hay en casa esta noche. */
@@ -635,7 +643,7 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
 
   /** El golpe normal, como en las demás peleas (`PAUSA_GOLPE`). */
   protected override pace(u: Fighter): number {
-    return u.every * PAUSA_GOLPE;
+    return u.every * PAUSA_GOLPE * (u.lento ?? 1);
   }
 
   /** Segundos de asalto. */

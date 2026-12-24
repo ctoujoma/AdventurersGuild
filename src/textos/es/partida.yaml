@@ -10,6 +10,8 @@ error:
   arrogante: "{heroe} no va con héroes de menor nivel."
   objeto: "Ese objeto ya no está."
   no_se_equipa: "Esto no se equipa: se vende."
+  arma_clase: "{heroe} no sabe usar esa arma."
+  arma_manos: "{heroe} no tiene mano libre: su arma es de dos manos."
   fuera: "{heroe} no está en el gremio."
   no_es_obra: "Eso no es una obra."
   faltan: "Te faltan {n} monedas."

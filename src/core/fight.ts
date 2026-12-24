@@ -23,7 +23,7 @@ import type { ClassId } from './party';
 import type { Linea } from './filas';
 import { Rng } from './rng';
 import { t } from '../textos';
-import { foeDef, type FoeDef } from '../data/enemigos';
+import { foeDef, tipoDe, type FoeDef } from '../data/enemigos';
 import {
   FURY_ATK,
   FURY_EVERY,
@@ -50,6 +50,7 @@ import {
   type Tactica,
 } from './clases';
 import { MEJORA } from './arboles';
+import { CON_ARMA, VA_CON, ventaja, type TipoArma } from './armas';
 
 /** Paso fijo de la simulación (s). */
 export const STEP = 0.1;
@@ -157,6 +158,14 @@ export interface FightUnit {
   qAtaque2?: string;
   /** Lo que lleva con su mejora del árbol (4d): más cifra y menos recarga (`MEJORA`). */
   mejoras?: readonly (AbilityId | RespuestaId)[];
+  /** Lo que multiplica su golpe normal, por el arma (los especiales, no; `core/armas.ts`). */
+  golpe?: number;
+  /** El tipo de su arma, para el triángulo (el de los enemigos, en su ficha). */
+  tipo?: TipoArma;
+  /** Las habilidades que van con lo que lleva (`VA_CON`). */
+  conArma?: readonly (AbilityId | RespuestaId)[];
+  /** Entre golpes, tarda esto de más por ir y volver (el clérigo con maza). */
+  lento?: number;
   /** Lleva escudo (la Embestida aturde más). */
   escudo?: boolean;
   /** Provocando: le pegan a él (s que quedan). */
@@ -396,6 +405,8 @@ export type FightEvent =
       saved?: boolean;
       /** El crítico es un contraataque (por responder bien; T3.2). */
       counter?: boolean;
+      /** El triángulo de las armas (Armas): a favor (1) o en contra (-1), en el golpe normal. */
+      vent?: 1 | -1;
     }
   /** Desde la v2, un golpe que no entra: falla (`dodge` false) o lo esquiva quien lo recibe. */
   | { kind: 'miss'; from: string; to: string; dodge: boolean }
@@ -911,11 +922,11 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     }
     const crit = counter || this.crit(u);
     const mult = counter ? RESPUESTA.critico + (u.crit ?? 0) : crit ? CRIT_MULT : 1;
-    const raw = u.atk * this.boost(u) * (0.85 + this.rng.next() * 0.3) * mult;
-    this.hit(u, to, raw, crit, counter);
+    const raw = u.atk * (u.golpe ?? 1) * this.boost(u) * (0.85 + this.rng.next() * 0.3) * mult;
+    this.golpea(u, to, raw, crit, counter);
     // Área (la pasiva del mago): salpica a los demás que tiene delante.
     if (u.splash)
-      for (const f of this.foesOf(u)) if (f !== to) this.hit(u, f, raw * u.splash, false);
+      for (const f of this.foesOf(u)) if (f !== to) this.golpea(u, f, raw * u.splash, false);
   }
 
   /** El golpe fuerte de siempre (montajes sin ficha) a todos: avisa antes y la IA se cubre a veces. */
@@ -1393,7 +1404,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
 
   /** Gasta la reacción (recarga) y lo apunta. */
   private spend(u: U, r: RespuestaId, to?: U): void {
-    u.rcharge = RESPUESTAS[r].every - (this.mejor(u, r) ? MEJORA.recarga : 0);
+    u.rcharge = this.recarga(u, r, RESPUESTAS[r].every);
     this.emit({ kind: 'respond', from: u.id, response: r, ...(to ? { to: to.id } : {}) });
   }
 
@@ -1729,7 +1740,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
   private useSkill(u: U, at?: U, r: Ranura = 1): void {
     const id = abilityOf(u, r)!;
     // La recarga (con su mejora, algo menos).
-    const every = ABILITIES[id].every - (this.mejor(u, id) ? MEJORA.recarga : 0);
+    const every = this.recarga(u, id, ABILITIES[id].every);
     if (r === 2) u.charge2 = every;
     else {
       u.charge = every;
@@ -1754,10 +1765,32 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     return !!u.mejoras?.includes(id);
   }
 
-  /** Lo que multiplica la mejora (1 sin ella). */
-  private mej(u: U, id: AbilityId | RespuestaId): number {
-    return this.mejor(u, id) ? MEJORA.cifra : 1;
+  /** Si esa habilidad va con su arma y le da eso (`VA_CON`). */
+  private conArma(u: U, id: AbilityId | RespuestaId, da: 'cifra' | 'recarga'): boolean {
+    return VA_CON[id]?.da === da && !!u.conArma?.includes(id);
   }
+
+  /** Lo que tarda en recargar, con su mejora del árbol y con su arma. */
+  private recarga(u: U, id: AbilityId | RespuestaId, every: number): number {
+    const s = every - (this.mejor(u, id) ? MEJORA.recarga : 0);
+    return this.conArma(u, id, 'recarga') ? s * CON_ARMA.recarga : s;
+  }
+
+  /** Lo que multiplican la mejora y su arma (1 sin ellas). */
+  private mej(u: U, id: AbilityId | RespuestaId): number {
+    return (
+      (this.mejor(u, id) ? MEJORA.cifra : 1) * (this.conArma(u, id, 'cifra') ? CON_ARMA.cifra : 1)
+    );
+  }
+
+  /** El triángulo de las armas entre los dos (solo el golpe normal). */
+  private golpea(u: U, to: U, raw: number, crit: boolean, counter = false): void {
+    const v = ventaja(u.tipo ?? tipoDe(u.foe), to.tipo ?? tipoDe(to.foe));
+    this.vent = v > 1 ? 1 : v < 1 ? -1 : undefined;
+    this.hit(u, to, raw * v, crit, counter);
+    this.vent = undefined;
+  }
+  private vent: 1 | -1 | undefined;
 
   /** A quién va un especial (para el visor): el más tocado de los suyos (Curar, Barrera) o `to`. */
   private aQuien(u: U, id: AbilityId, to: U | undefined): U | undefined {
@@ -1957,7 +1990,9 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       crit,
       ...(saved ? { saved } : {}),
       ...(counter ? { counter } : {}),
+      ...(this.vent ? { vent: this.vent } : {}),
     });
+    this.vent = undefined;
     if (to.hp <= 0) {
       // Lo que le sobró al golpe por debajo de 0: el sobredaño (CB5).
       to.over = amount - dealt;

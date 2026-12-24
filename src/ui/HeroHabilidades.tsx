@@ -37,6 +37,7 @@ import { ArbolRama } from './ArbolRama';
 import { Icon } from './icons';
 import { PixIcon, QuienIcon } from './PixIcon';
 import { Portrait } from './Portrait';
+import { VaConIcono, VaConTexto, vaConDe } from './vaCon';
 import { lookOf } from './view';
 import {
   Ficha,
@@ -289,6 +290,7 @@ export function HeroHabilidades({
         : undefined;
     const tieneMej = mej ? est(mej) === 'lleva' : false;
     const recarga = recargaDe(n);
+    const va = vaConDe(n, h);
     const reqs: [boolean, string][] = [];
     if (!secreto && n.rama && n.k !== 'pronto' && e !== 'lleva') {
       reqs.push([h.lvl >= n.nivel, t('ficha.habilidades.req.nivel', { n: n.nivel })]);
@@ -349,11 +351,21 @@ export function HeroHabilidades({
           </div>
         </div>
         <p class="hab-tx">{txTapado(n, e)}</p>
+        {va && !secreto && (
+          <p class="hab-va-det">
+            <VaConIcono {...va} />
+            <VaConTexto {...va} />
+          </p>
+        )}
         {recarga !== null && !secreto && (
           <p class="hab-datos">
             <span>
               {t('ficha.habilidades.recarga')}{' '}
-              <b>{t('ficha.habilidades.seg', { n: recarga - (tieneMej ? MEJORA.recarga : 0) })}</b>
+              <b>
+                {t('ficha.habilidades.seg', {
+                  n: recargaDe(n, tieneMej ? MEJORA.recarga : 0)!,
+                })}
+              </b>
             </span>
             {n.k === 'especial' && (
               <span>
@@ -496,16 +508,21 @@ export function HeroHabilidades({
           ? t('ficha.habilidades.nv', { n: n.nivel })
           : '';
     const recarga = recargaDe(n);
+    const va = vaConDe(n, h);
     return (
       <div
         key={n.id}
         class={`hab-fi is-${e} ${on && on === ran ? 'is-esta' : ''} ${sel === n.id ? 'is-sel' : ''}`}
       >
         <button type="button" aria-expanded={sel === n.id} onClick={() => tocaFila(n)}>
-          <Ficha n={n} e={e} />
+          <span class="hab-fi-i">
+            <Ficha n={n} e={e} />
+            {va && !secreto && <VaConIcono {...va} />}
+          </span>
           <span class="hab-fi-t">
             <b>{nomTapado(n, e)}</b>
             <small>{txTapado(n, e)}</small>
+            {va?.lleva && !secreto && <VaConTexto {...va} />}
           </span>
           <span class="hab-fi-d">
             {on ? (

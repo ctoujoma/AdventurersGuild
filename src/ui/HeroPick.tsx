@@ -14,6 +14,8 @@ import { help } from './HoldHelp';
 import { Icon } from './icons';
 import { LifeBar } from './LifeBar';
 import { Portrait } from './Portrait';
+import { SinArma } from './armaVista';
+import { sinArma } from '../core/equipar';
 import { listNames } from './text';
 import { heroFrame, lookOf, marksOf } from './view';
 import { t } from '../textos';
@@ -58,6 +60,7 @@ export function HeroPick({
         t('paneles.questsheet.de_nivel', { clase: CLASS_NAMES[h.cls][h.sex], nivel: h.lvl }),
         mood ? t('paneles.questsheet.animo', { animo: mood > 0 ? 'si' : 'no', sexo: h.sex }) : '',
         state ?? said ?? '',
+        sinArma(h) ? t('ficha.arma.aviso') : '',
         guard
           ? on
             ? t('paneles.questsheet.deja_la_guardia_para')
@@ -70,7 +73,16 @@ export function HeroPick({
         .join('. ')}
       onClick={onToggle}
     >
-      <Portrait look={lookOf(h)} marks={marksOf(h)} frame={heroFrame(h)} scale={1} alive={false} />
+      <span class="con-marca">
+        <Portrait
+          look={lookOf(h)}
+          marks={marksOf(h)}
+          frame={heroFrame(h)}
+          scale={1}
+          alive={false}
+        />
+        <SinArma hero={h} />
+      </span>
       <span class="pick-name" aria-hidden="true">
         {h.name.split(' ')[0]}
         {mood > 0 && <span class="mood up"> +</span>}

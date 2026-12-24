@@ -173,3 +173,20 @@ trastos:
   globo:
     titulo: "Spin the world"
     texto: "Globes spin whichever way you push them. The more you tap, the faster they go."
+armas:
+  nombre: "Weapons (Beta)"
+  mano:
+    titulo: "Every hero, their weapon"
+    texto: "The weapon decides how they attack: up close or from afar, harder or faster. Everyone comes with a basic one, and each class has its own. Without a weapon they fight with their fists: a red mark tells you."
+  tipos:
+    titulo: "Heavy, light and magic"
+    texto: "Heavy hits light harder; light, magic; and magic, heavy. In a fight, ▲ by the number is an advantage and ▼ a disadvantage. Enemies have a type too."
+  mejor:
+    titulo: "Who it suits best"
+    texto: "When equipping, and when giving a piece from the chest, you'll see how much it improves each hero in a fight. The best choice glows."
+  va:
+    titulo: "Abilities with their weapon"
+    texto: "Some abilities improve with a certain weapon. In “Abilities”, its icon tells you which one, and it lights up if they already carry it."
+  leer:
+    titulo: "Less text, more icons"
+    texto: "Pieces show their numbers with icons. Press and hold one to read everything, or tap “?” in the chest to see what each icon means."

@@ -418,3 +418,19 @@ cola:
 # La flecha de marcar blanco (4d): el blanco de un cuerpo a cuerpo que no llega (pega al de delante).
 blanco:
   tapado: "tapado"
+# Las armas (Beta): su tipo (el triángulo) y su nombre en una frase.
+armas:
+  tipo:
+    pesada: "Pesada"
+    ligera: "Ligera"
+    magica: "Mágica"
+  nombre:
+    espada: "espada"
+    punal: "puñal"
+    hacha: "hacha"
+    maza: "maza"
+    arco: "arco"
+    baculo: "báculo"
+    varita: "varita"
+    punos: "puños"
+    escudo: "escudo"

@@ -392,3 +392,18 @@ cola:
 # La flecha de marcar blanco (4d): el blanco de un cuerpo a cuerpo que no llega (pega al de delante).
 blanco:
   tapado: "blocked"
+armas:
+  tipo:
+    pesada: "Heavy"
+    ligera: "Light"
+    magica: "Magic"
+  nombre:
+    espada: "sword"
+    punal: "dagger"
+    hacha: "axe"
+    maza: "mace"
+    arco: "bow"
+    baculo: "staff"
+    varita: "wand"
+    punos: "fists"
+    escudo: "shield"

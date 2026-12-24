@@ -183,7 +183,7 @@ describe('las peleas con fichas (solo con Beta)', () => {
     for (let i = 0; i < 30 && !v.result; i++) v.tick();
     expect(h.hp).toBeLessThan(from);
 
-    const a = new Combat(contra('oso', 30, 'a'));
+    const a = new Combat(contra('oso', 45, 'a'));
     while (!a.result && !a.heroes().some((x) => x.held)) a.tick();
     const held = a.heroes().find((x) => x.held)!;
     const n = a.events.filter((e) => e.kind === 'hit' && e.from === held.id).length;
