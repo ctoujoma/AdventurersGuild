@@ -19,7 +19,7 @@ import { Gente } from './gente';
 import { luzAt, lutOf, type Clima, type Luz } from './luz';
 import type { MarchNow } from './marcha';
 import { blitStrip, luzKey } from './pintar';
-import { Aire, Lluvia, climaOf, drawMist } from './tiempo';
+import { Aire, Lluvia, climaOf, climaTormenta, drawMist } from './tiempo';
 import { smooth } from './tonos';
 import { drawRays, drawVida } from './vida';
 import { drawCumbres, drawDelanteSierra } from './vida-sierra';
@@ -39,6 +39,11 @@ export const WALK_SPEED = 16;
 const WILD_STEPS = 24;
 /** Segundos que tarda el tiempo en llegar a lo que toca (lluvia, niebla, nubes…). */
 const CLIMA_TAU = 6;
+/** Lo que tarda en cerrarse el cielo (o en escampar) con un guardián de tormenta. */
+const TORMENTA_TAU = 1.6;
+/** Un guardián que llega con el cielo cerrado: mientras pelean (y sin tiempo forzado). */
+const cerrado = (m: MarchNow, f: VisorForce) =>
+  !f.weather && m.mode === 'fight' && !!m.rival?.guardian && !!m.rival.tormenta;
 /** Segundos del fundido entre un paisaje y el siguiente (al alejarse, mojarse o nevar). */
 const FADE = 1.6;
 const CLIMA_KEYS = ['rain', 'fog', 'cloud', 'snow', 'wind', 'dust', 'storm', 'ash'] as const;
@@ -55,6 +60,8 @@ export class Visor {
   private fade = 1;
   /** El tiempo que se ve: se acerca poco a poco al que toca. */
   private clima: Clima | null = null;
+  /** Segundos que el cielo aún cambia deprisa (al cerrarse con un guardián y al escampar). */
+  private rapido = 0;
   private colorKey = '';
   private sky: PixelBuffer | null = null;
   private skyKey = '';
@@ -123,13 +130,9 @@ export class Visor {
   /** La luz y el tiempo de ahora. */
   luz(m: MarchNow, f: VisorForce = {}): Luz {
     const hour = f.hour ?? m.hour ?? (m.night ? 23 : 12);
-    const clima: Clima = climaOf(
-      f.weather ?? m.weather ?? 'claro',
-      hour,
-      m.wild,
-      m.day ?? 1,
-      m.seed,
-    );
+    const clima: Clima = cerrado(m, f)
+      ? climaTormenta(m.rival?.heading)
+      : climaOf(f.weather ?? m.weather ?? 'claro', hour, m.wild, m.day ?? 1, m.seed);
     // Los pinares quemados (pelea de jefe, con Beta): el aire, de ceniza.
     if (m.lugar === 'quemado') clima.ash = 0.75;
     const l = luzAt(hour, clima);
@@ -145,13 +148,13 @@ export class Visor {
    * El tiempo que se ve, acercándose al que toca (`CLIMA_TAU`): la lluvia empieza poco a poco y
    * la niebla entra despacio. El primer fotograma (o con el tiempo forzado), tal cual.
    */
-  private smoothed(target: Luz, dt: number, snap: boolean): Luz {
+  private smoothed(target: Luz, dt: number, snap: boolean, tau = CLIMA_TAU): Luz {
     const cur = this.clima;
     if (!cur || snap || dt <= 0) {
       if (!cur || snap) this.clima = { ...target.clima };
       return cur && !snap ? luzAt(target.hour, cur) : target;
     }
-    const k = 1 - Math.exp(-dt / CLIMA_TAU);
+    const k = 1 - Math.exp(-dt / tau);
     const next: Clima = { ...target.clima };
     for (const key of CLIMA_KEYS) {
       const a = cur[key] ?? 0;
@@ -177,7 +180,15 @@ export class Visor {
     const speed = WALK_SPEED * (hurt ? 0.75 : 1) * (m.hurry ? 1.5 : 1);
     if (walking) this.travel += dt * speed * (m.home ? -1 : 1);
     const travel = f.travel ?? this.travel;
-    const fuera = this.smoothed(this.luz(m, f), dt, !!f.weather);
+    // Con el guardián que llega con tormenta, el cielo se cierra (y escampa) más deprisa.
+    if (cerrado(m, f)) this.rapido = 5;
+    const fuera = this.smoothed(
+      this.luz(m, f),
+      dt,
+      !!f.weather,
+      this.rapido > 0 ? TORMENTA_TAU : CLIMA_TAU,
+    );
+    this.rapido = cerrado(m, f) ? 5 : Math.max(0, this.rapido - dt);
     // Dentro de una cueva (pelea de expedición, con Beta): su luz, la misma a cualquier hora.
     const gruta = m.lugar === 'gruta';
     const l = gruta ? grutaLuz(fuera) : fuera;

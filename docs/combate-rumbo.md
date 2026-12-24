@@ -882,6 +882,39 @@ Propuesta sin decidir: templar sube el número con materiales; juntar repetidas 
 
 ## Pendientes fuera de R1–R4 (no perder)
 
+**Guardianes con tormenta (24 dic, hecho):** página `tools/guardianes-tormenta.html`. Elegido: el
+cielo se cierra al llegar el guardián, siempre con el 3.º (y sus vueltas) y, con el 1.º y el 2.º, 1
+de cada 4 (`EXP_GUARDIAN_TORMENTA`, `guardianTormenta` en `core/expedition.ts`, guardado en la pelea
+como `exp.tormenta` para que la repetición sea igual). Tormenta en todos, con el sabor de cada rumbo
+(`climaTormenta` en `world/visor/tiempo.ts`): bosque, aguacero con relámpagos; sierra, ventisca;
+marismas, niebla cerrada bajo nubes negras; ruinas, arena densa que apaga la luz. Se cierra en
+segundos al empezar la pelea y escampa al acabar (`TORMENTA_TAU`). Solo se ve. **Idea del usuario,
+por hacer:** guardianes y jefes de historia que **invocan** la tormenta o la oscuridad en una fase
+de su pelea (p. ej. a media vida): pide que el guion del motor marque la fase y que el visor cambie
+el cielo en ese momento.
+
+**Triángulo de armas (24 dic, decidido):** se queda fuerte («es la gracia»: pierdes y vuelves con el
+arma preparada para esa ruta). Con la parte 3 de Armas, un mismo jefe va del 50 % al 89 % según las
+armas del grupo; los jefes se ajustan al grupo típico, no al mejor equipado.
+
+**Ajuste de jefes y oro tras armas (parte 3) y rasgos (24 dic, hecho):** `npm run ritmo -- --jefes
+--variado` (nuevo: cada héroe con un arma al azar de las suyas). Cambios: `JEFE_PESO` jabalí 1,08 →
+1,04; la Reina y la dragona, con la rampa común (0,7; antes 0,8 y 0,95). Con Auto, 200 por punto:
+
+| Jefe | nv1 | nv5 | nv10 | nv15 |
+| --- | --- | --- | --- | --- |
+| bestia | 82 % | 67 % | 66 % | 68 % |
+| ahogado | 61 % | 59 % | 63 % | 67 % |
+| sierpe | 71 % | 66 % | 60 % | 63 % |
+| jabalí | 74 % | 61 % | 68 % | 70 % |
+| reina | 12 % | 61 % | 63 % | 67 % |
+| dragona | 56 % | 62 % | 68 % | 71 % |
+
+(La Reina a nv1 la pone su suelo de rango 4: no se da en partida.) Con el kit «mejor» de siempre (la
+herramienta elige el arma de más valor), van del 48 % al 84 % según el triángulo, como se quería. Oro
+(`npm run auditoria -- … 14 45`): con Beta, los encargos dan 33.787 por partida y sin ella 37.517;
+el +18 % que medían los rasgos ya no está tras las armas, y nadie quiebra. No se toca.
+
 **R4, jefes a la medida (24 dic, hecho en la rama):** el jefe de historia toma lo mayor entre su
 suelo (lo que pide su encargo, por el rango) y la fuerza del grupo que va (`homeFight`) ×
 `JEFE_MEDIDA` 2,7 × su peso (`JEFE_PESO`, retocado después con las armas: bestia 1, ahogado 0,84, sierpe 0,96, jabalí 1, reina 0,83,
