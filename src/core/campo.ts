@@ -7,7 +7,7 @@
 import { LIBRE } from './arboles';
 import type { BossKind } from '../data/bosses';
 import { msg } from '../textos';
-import { CHAINS } from '../data/chains';
+import { HISTORIAS } from '../data/chains';
 import { foeUnits, heroUnit, setupCombat } from './combat';
 import { fightRoster } from './chains';
 import { battleSetup, TERRAIN } from './expedition';
@@ -159,7 +159,7 @@ export function peleaMontada(m: Montaje, s: GameState | null): BossFight {
 
 /** El sitio de cada jefe (el del paso de su historia). */
 const sitioDe = (boss: BossKind): string =>
-  CHAINS.flatMap((c) => c.steps).find((st) => st.boss === boss)?.place ?? '';
+  HISTORIAS.flatMap((c) => c.steps).find((st) => st.boss === boss)?.place ?? '';
 
 /** Los héroes de la pelea, armados (como en un encargo). */
 function battleUnits(m: GameState) {

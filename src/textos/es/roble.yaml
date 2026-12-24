@@ -9,6 +9,7 @@ error:
   deuda: "Antes hay que pagar la deuda."
   rango: "El nivel {nivel} de El Roble pide el rango {rango}."
   ruina: "El Roble está en ruinas: arréglalo para investigar."
+  sin_cronista: "Falta un cronista que entienda de esto: sin él, El Roble no investiga nada."
   no_se_puede: "Eso no se puede investigar ahora."
   ya_en_cola: "Ya está en la cola."
   planta: "Pide El Roble a nivel {nivel}."
@@ -16,3 +17,5 @@ error:
   materiales: "Faltan materiales."
 aviso:
   hecho: "El Roble ha descifrado {habilidad} ({clase, minus}): ya la puede llevar quien tenga nivel {nivel}."
+cronista:
+  nombre: "Fray Ovidio"

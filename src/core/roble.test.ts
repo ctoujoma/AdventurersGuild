@@ -152,6 +152,8 @@ describe('El Roble', () => {
 
   it('sin cronista no avanza; la Maña, la planta y el héroe que ayuda aceleran', () => {
     expect(ritmo(partida(1, false))).toBe(0);
+    // Sin cronista no se puede ni poner en cola: no avanzaría nada.
+    expect(porQueNo(partida(1, false), 'provocar')).toMatch(/cronista/);
     const s = partida(1);
     const sala = s.building.rooms.find((r) => r.type === 'roble')!;
     expect(ritmo(s)).toBeCloseTo(1);
@@ -162,7 +164,7 @@ describe('El Roble', () => {
     const h = s.heroes[0]!;
     s.roble!.ayuda = h.id;
     h.status = 'ok';
-    expect(ritmo(s)).toBeCloseTo(1.2 * 1.5 * 1.15);
+    expect(ritmo(s)).toBeCloseTo(1.2 * 1.5 * 1.05);
     h.status = 'mision';
     expect(ritmo(s)).toBeCloseTo(1.2 * 1.5);
   });

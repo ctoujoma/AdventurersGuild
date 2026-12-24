@@ -136,3 +136,35 @@ encarezca), con **su propio solar**. Para eso los solares se generalizan en `cor
 ventana (sobre la maqueta elegida, en `src/ui`) y la entrada desde la ficha; la escena la pinta el
 agente de arte con `SceneModel.roble`.
 
+
+## Tanda 2: «Rescatar al cronista» (hecha, 24 dic; rama `claude/roble-cronista`)
+
+**Decidido por el usuario:** el cronista es **fray Ovidio**, monje anciano, viejo conocido de la
+taberna, con tono seco y con humor. **Dos encargos**, rastro y rescate, y el rescate acaba en una pelea con un jefe.
+Con cronista, **+20 %** (Maña 6); el héroe que ayuda, **+5 %** (antes 15 %: `ROBLE_AYUDA`). El
+premio es **solo el cronista**. Queda para más adelante: **subir o no los tiempos base** para
+equilibrarlo.
+
+**Lo hecho** (`core/cronista.ts`, con su test; la historia, `CRONISTA` en `data/chains.ts`):
+
+- **El aviso:** nota del cuaderno de Fausto (`cronista` en `ui/tips.ts`), en cuanto El Roble está
+  arreglado y sin cronista (`faltaCronista`; con la obra a medias, no). Es una nota suelta y no un
+  tutorial con pasos: no para el reloj. Con las notas apagadas no sale, pero la carta llega igual.
+- **La carta:** al amanecer siguiente, con el primer paso en el tablón («La mula de fray Ovidio»,
+  bosque de Sotomuro, peligro 1; «El fraile archivado», torre caída, peligro 2). También en las
+  partidas que ya tuvieran El Roble arreglado.
+- **El jefe:** el **Archivero** (`archivero`), un gólem bibliotecario que ha tomado al fraile por un
+  libro. Dibujo del gólem de las ruinas, sin arte nuevo; barre, piel de piedra y, a media vida,
+  furia («¡Exige silencio!»). Pide lo mismo que los demás jefes (`npm run combate -- --modo fichas`:
+  50 % en 22,5; de referencia, 21,9).
+- **Si sale bien,** se pone `RobleState.cronista` y El Roble empieza a investigar. Ni oro, ni fama,
+  ni planos aparte de la paga de cada encargo; cuenta como historia en las hazañas.
+- **Si sale mal,** el mismo paso vuelve a los 2 días (`CRONISTA_VUELVE`, `ChainState.vuelve`), **sin
+  ser más difícil** (a diferencia de las otras historias: sin él la sala está parada).
+- **Va aparte de las historias de clientes:** ni espera a la que esté en marcha ni la frena, y no
+  mueve la amenaza.
+- **Sin Beta, nada:** ni nota, ni carta, ni gasta dados; el Archivero no sale en el bestiario. Sin
+  subir `SAVE_VERSION`. Si se apaga Beta a media historia, el encargo ya puesto se puede acabar.
+
+Confirmado por el usuario (24 dic): el Archivero, que vuelva a los 2 días (eran 3), que no se
+endurezca y que vaya en paralelo.

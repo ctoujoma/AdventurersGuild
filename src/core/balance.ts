@@ -1283,6 +1283,9 @@ export const ROBLE_COLA = 5;
 /** Ritmo: cada punto de Maña del cronista sobre 4, cada planta de más y el héroe que ayuda. */
 export const ROBLE_MANA = 0.1;
 export const ROBLE_PLANTA = 0.25;
-export const ROBLE_AYUDA = 0.15;
+export const ROBLE_AYUDA = 0.05;
+/** Maña del cronista (6: un 20 % más de ritmo) y días que tarda en volver su historia si sale mal. */
+export const CRONISTA_MANA = 6;
+export const CRONISTA_VUELVE = 2;
 /** Lo que se devuelve al quitar lo que ya se estaba investigando (lo que espera, entero). */
 export const ROBLE_DEVUELVE = 0.5;

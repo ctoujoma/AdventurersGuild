@@ -176,6 +176,20 @@ historias:
       trophy:
         nombre: "White dragon's head"
         desc: "It frosts the wall."
+  # Beta only: after restoring the Old Oak (core/cronista.ts). He writes the letter himself: an old
+  # monk, dry and funny, an old friend of the tavern. The Archivist is a golem who took him for a book.
+  cronista:
+    nombre: "Rescue the Chronicler"
+    intro: "“I am not lost. I know exactly where I am; it's leaving they won't allow. I am Brother Ovidio, chronicler, and I have dined at your tavern more nights than you have: Fausto kept me the corner table and I kept his secrets. If someone has finally restored the Old Oak, congratulations: without me, what you have is a very expensive tree. I came to look something up in a book and have been here eleven days, or so my notes say. I'm sending the mule, who knows the way better than I do. Bring rope. And cheese.”"
+    steps:
+      la_mula_de_fray_ovidio:
+        titulo: "Brother Ovidio's mule"
+        texto: "The mule brought the letter in its saddlebag and went back to Sotomuro forest without waiting for an answer. Follow it and find out where the monk is."
+      el_fraile_archivado:
+        titulo: "The archived monk"
+        texto: "The mule stopped at the foot of the fallen tower. There's still a library up there, kept by a stone golem who has decided that Brother Ovidio is a book. He is shelved under O, and it doesn't do loans."
+    ending: "Brother Ovidio is settled in the Old Oak. He looked at the tree, looked at the dust and asked for a broom, a chair and for nobody to speak to him until supper. He says the Archivist, at least, was quiet."
+
 carta:
   titulo: "Letter from {cliente}"
   primer_paso: "First step on the board: “{titulo}”."
@@ -195,3 +209,11 @@ final:
   chip_legendario: "Legendary: {objeto}"
   chip_mapa: "Full map of the county"
   aviso: "“{historia}” complete! {cliente} pays and spreads word of the feat."
+# The chronicler's story (core/cronista.ts): what the others don't say.
+cronista:
+  chip_premio: "A chronicler for the Old Oak"
+  mal: "Brother Ovidio is still where he was, and rather annoyed. You can try again in {dias, plural, one {# day} other {# days}}."
+  mal_aviso: "“{titulo}” went wrong. Brother Ovidio will have to wait: it returns to the board in {dias, plural, one {# day} other {# days}}."
+  vuelve: "Brother Ovidio's mule is back, with a note: “Still here.” On the board, “{titulo}”."
+  chip_final: "The Old Oak has a chronicler"
+  final: "Brother Ovidio is safe! The Old Oak has its chronicler and research can begin."

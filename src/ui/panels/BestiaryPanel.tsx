@@ -7,7 +7,7 @@ import { HEADINGS } from '../../core/expedition';
 import type { GameState, Heading } from '../../core/model';
 import { Rng } from '../../core/rng';
 import { BOSSES, type BossKind } from '../../data/bosses';
-import { CHAINS } from '../../data/chains';
+import { HISTORIAS } from '../../data/chains';
 import { hasGuardian2 } from '../../data/rivales';
 import { placeMsg } from '../../data/places';
 import { isBeta } from '../../core/motor/beta';
@@ -37,7 +37,7 @@ const FOES_PER_HEADING = 4;
 /** Todo lo que se puede vencer, por secciones (los jefes, cada rumbo y las bandas). */
 function sections(): Section[] {
   const bosses = (Object.keys(BOSSES) as BossKind[]).map((k): Entry => {
-    const chain = CHAINS.find((c) => c.steps.some((st) => st.boss === k));
+    const chain = HISTORIAS.find((c) => c.steps.some((st) => st.boss === k));
     const step = chain?.steps.find((st) => st.boss === k);
     return {
       key: `jefe:${k}`,
@@ -135,8 +135,12 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
  * dibujo y las veces; lo que aún no, en sombra con una pista. Al tocar uno, su ficha arriba.
  */
 export function BestiaryPanel({ game }: { game: GameState }) {
-  const all = sections();
   const seen = game.bestiary ?? {};
+  // El Archivero es de la historia del cronista: sin Beta no se enseña (salvo si ya se ha vencido).
+  const all = sections().map((x) => ({
+    ...x,
+    entries: x.entries.filter((e) => e.key !== 'jefe:archivero' || isBeta() || seen[e.key]),
+  }));
   const total = all.reduce((a, s) => a + s.entries.length, 0);
   const got = all.reduce((a, s) => a + s.entries.filter((e) => seen[e.key]).length, 0);
   const [pick, setPick] = useState<string | null>(null);

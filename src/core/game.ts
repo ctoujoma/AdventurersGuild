@@ -141,6 +141,7 @@ import { acceptMessenger, dismissMessenger, messengerGone, stepMessenger } from 
 import { easeIssue, easeNightmare } from './nightmare';
 import { dismiss, revive, reviveIssue, stepStranger, strangerGone } from './stranger';
 import { advanceChain, bossOf, fightRoster, offerChain } from './chains';
+import { advanceCronista, esDelCronista, offerCronista } from './cronista';
 import { choose, maybeEvent, scaredClients, stepThreat } from './events';
 import { generateHero, generateQuest, homeFight, homePower } from './generate';
 import {
@@ -1660,7 +1661,8 @@ function settleMission(
         fate: s.heroes.find((h) => h.id === x.id)?.status ?? 'muerto',
       })),
     );
-  if (m.quest.chain) advanceChain(s, rng, m.quest, r, events);
+  if (esDelCronista(m.quest)) advanceCronista(s, rng, m.quest, r, events);
+  else if (m.quest.chain) advanceChain(s, rng, m.quest, r, events);
   // Un éxito brillante a veces trae los planos de algo que no se sabía hacer.
   if (
     r.outcome === 'Éxito brillante' &&
@@ -2345,6 +2347,8 @@ export function endDay(state: GameState, away = false): GameState {
 
   // Cadenas de misiones: carta del siguiente cliente cuando toca.
   offerChain(s, rng, events);
+  // Con Beta y El Roble arreglado, la historia del cronista.
+  offerCronista(s, rng, events);
 
   // Día de pago (si la deuda se pagó antes, ya no hay cuotas).
   const pay = s.mode !== 'libre' ? SCHEDULE.find((p) => p.day === s.day) : undefined;

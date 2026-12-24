@@ -29,3 +29,9 @@ jefes:
     corto: "the Dragon of the White Crown"
     gana: "The Dragon of the White Crown has fallen!"
     pierde: "The Dragon of the White Crown has driven them off the glacier."
+  # El gólem bibliotecario de la historia del cronista (con Beta).
+  archivero:
+    nombre: "The Archivist"
+    corto: "the Archivist"
+    gana: "The Archivist goes back on the shelf!"
+    pierde: "The Archivist has thrown them out in alphabetical order."
