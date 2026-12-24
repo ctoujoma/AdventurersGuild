@@ -15,6 +15,7 @@ import {
   generateLook,
   heroSprites,
 } from '../../../art/heroes/hero';
+import { cronistaLook } from '../../../art/heroes/look';
 import { PixelBuffer, alpha, rgba } from '../../../art/pixel';
 import { Look, mesh, type Shared } from '../gl';
 import { PITCH } from '../layout';
@@ -112,13 +113,7 @@ const HABIT: readonly (readonly [string, string])[] = [
 ];
 
 function cronistaStrip(): PixelBuffer {
-  const look = {
-    ...generateLook('cronista', 'forastero', 'm'),
-    headgear: null,
-    beard: true,
-    skin: 1,
-    hairColor: 5,
-  };
+  const look = cronistaLook();
   const s = heroSprites(look);
   const pose = fightSprites(look, {}, true);
   const strip = new PixelBuffer(CELL_W * N_CRON, SPRITE_H);
@@ -245,6 +240,15 @@ class Figure implements Spot3 {
   private w: number;
   private h: number;
 
+  /** Su caja en el mundo (y hacia abajo desde `ground`), para tocarle. */
+  box(cx: number, ground: number) {
+    const k = scaleAt(this.z);
+    const w = this.w / k;
+    const h = this.h / k;
+    const bottom = ground - (this.up - this.foot / k);
+    return { x: cx + this.x - w / 2, y: bottom - h, w, h, z: this.z };
+  }
+
   place(cx: number): void {
     const k = scaleAt(this.z);
     const o = new Vector3(cx + this.x - this.w / 2 / k, this.up - this.foot / k, -this.z);
@@ -370,6 +374,17 @@ export class RobleLife {
   /** Si está escribiendo (y no de paseo). */
   get writing(): boolean {
     return this.state === 'write';
+  }
+
+  /**
+   * Su caja en el mundo para tocarle (x desde el pie del tronco `cx`; y hacia abajo, desde el
+   * suelo `ground`, como el resto de la escena), y su profundidad.
+   */
+  box(
+    cx: number,
+    ground: number,
+  ): { x: number; y: number; w: number; h: number; z: number } | null {
+    return this.cron?.box(cx, ground) ?? null;
   }
 
   /** Dónde está el cronista ahora (en el mundo, desde el pie del tronco). */

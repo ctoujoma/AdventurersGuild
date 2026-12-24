@@ -144,12 +144,13 @@ import { WorksBar, WorksDrawer } from './WorksBar';
 import { MINI } from './miniaturas';
 import { RoomMenu } from './RoomMenu';
 import { RobleVentana } from './RobleVentana';
+import { CRONISTA_ID } from './crew';
 import { entradaDeSala, type RobleEntrada } from './robleVista';
 import type { Ranura } from './HeroHabilidades';
 import { flyToStash } from './flyCard';
 import { roomRect } from '../world/rooms/layout';
 import { useWorks } from './works';
-import { nivelRoble, salaRoble } from '../core/roble';
+import { nivelRoble, robleDe, salaRoble } from '../core/roble';
 import { LOCKED, hasRoble, worksOpen } from '../core/rooms';
 import { ROOMS } from '../data/rooms';
 import { AwayList } from './AwayList';
@@ -890,6 +891,16 @@ export function App() {
       // Un animal de la casa o un bicho de una sala rota: hace lo suyo en la escena y dice algo.
       const lines = PET_LINES[id.slice(6).split(':')[0] as keyof typeof PET_LINES];
       if (lines && !works.planning) toast(lines[Math.floor(Math.random() * lines.length)]!);
+      return;
+    }
+    if (id === 'cronista') {
+      // El cronista de El Roble: como un trabajador, Tareas con él elegido (en obras, nada).
+      if (!works.planning && settings.beta && robleDe(gameRef.current).cronista) {
+        audio.play('open', 0.6);
+        setCrewFocus(CRONISTA_ID);
+        setHeroFilter('trabajadores');
+        openPanel('heroes');
+      }
       return;
     }
     if (id.startsWith('cosa:')) {
@@ -2448,6 +2459,7 @@ export function App() {
             <HeroesPanel
               game={game}
               focus={crewFocus}
+              onRoble={() => openRoble()}
               filter={heroFilter}
               setFilter={setHeroFilter}
               onOpen={(id) => setCard(id)}

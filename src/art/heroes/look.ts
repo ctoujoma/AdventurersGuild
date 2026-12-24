@@ -89,6 +89,15 @@ export const strangerLook = (): HeroLook => generateLook('forastero-de-la-tormen
 export const messengerLook = (day: number, sex: Sex): HeroLook =>
   generateLook(`mensajero-${day}`, 'forastero', sex);
 
+/** El cronista de El Roble (fray Ovidio): el forastero, sin sombrero, con barba y canas. */
+export const cronistaLook = (): HeroLook => ({
+  ...generateLook('cronista', 'forastero', 'm'),
+  headgear: null,
+  beard: true,
+  skin: 1,
+  hairColor: 5,
+});
+
 export function generateLook(seed: string, outfit: OutfitId, sex: Sex): HeroLook {
   const rng = new Rng(`look:${seed}`);
   const skin = rng.int(0, SKIN.length - 1);

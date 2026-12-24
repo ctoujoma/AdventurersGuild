@@ -1,8 +1,7 @@
 # La sala del árbol (investigar habilidades): estado
 
-Encargo: `docs/encargos/sala-arbol.md` (de momento en la rama `claude/gifted-mayer-eempkm`, como
-`docs/combate-rumbo.md`). Este fichero lleva el estado mientras esos dos no estén en `main`; al
-fusionarse, se pasa al bloque de 4d de `combate-rumbo.md`.
+Encargo: `docs/encargos/sala-arbol.md`. **En `main` desde el 24 dic (PR #403), todo con Beta.** Las
+cifras de lo que cuesta, abajo («Cuánto cuesta»); lo que queda, al final.
 
 ## Paso 1: lo leído (21 dic)
 
@@ -88,9 +87,6 @@ encargo de arte, que el usuario pasa a otro agente. 4d-1 y 4d-1b ya están en `m
 `investigable` (sin planta, cola ni oro: eso lo pongo yo) e `investiga`; la maestría es pieza
 (`k: 'maestria'`) sin nodos todavía.
 
-Siguiente: el código (paso 4). A la escena le paso `SceneModel.roble` (nivel, orbes por clase, el
-nuevo, cronista y ayuda), como dice el encargo de arte.
-
 ## Paso 4: el código
 
 **Tanda 1, el núcleo (hecho, 23 dic):** `src/core/roble.ts` (con `roble.test.ts`). Cola de una a
@@ -99,7 +95,7 @@ la vez más `ROBLE_COLA` en espera: `porQueNo` (Beta, ruina, `investigable` del 
 lo empezado, `ROBLE_DEVUELVE`), `adelanta`. Precio por umbral (`ROBLE_PRECIO`, maestría a
 `ROBLE_MAESTRIA`). Avanza en la jornada (`stepRoble` en el `tick`, `nightRoble` al cerrar el día,
 también con el juego cerrado) a `ritmo`: sin cronista, 0; Maña ±10 % por punto sobre 4, +25 % por
-planta, +15 % con el héroe que ayuda (en casa y sano). Al acabar, `investiga` en `s.arbol` y aviso
+planta, +5 % con el héroe que ayuda (en casa y sano; eran 15 %). Al acabar, `investiga` en `s.arbol` y aviso
 (`roble.aviso.hecho`). Acciones: `ponRoble`, `robleInvestiga`, `robleQuita`, `robleAdelanta`,
 `robleAyuda`. Sin Beta no se toca ni avanza. A la escena: `SceneModel.roble` (`robleScene`: nivel,
 orbes por clase, el nuevo, cronista y ayuda), solo con Beta. Sin subir `SAVE_VERSION`.
@@ -130,11 +126,7 @@ encarezca), con **su propio solar**. Para eso los solares se generalizan en `cor
 - Capturas: `node tools/shots/roble.mjs <carpeta>` (inicio sin anexo; con anexo a nivel 0–3).
 
 - **El cronista** es un personaje aparte (`RobleState.cronista`: nombre, sexo, semilla y Maña), no
-  un trabajador de la nómina: llega con la historia y no cobra. Falta la historia.
-
-**Siguiente:** tanda 2, la historia «Rescatar al cronista» y el aviso al arreglar; tanda 3, la
-ventana (sobre la maqueta elegida, en `src/ui`) y la entrada desde la ficha; la escena la pinta el
-agente de arte con `SceneModel.roble`.
+  un trabajador de la nómina: llega con la historia (tanda 2) y no cobra.
 
 
 ## Tanda 2: «Rescatar al cronista» (hecha, 24 dic; rama `claude/roble-cronista`)
@@ -142,8 +134,7 @@ agente de arte con `SceneModel.roble`.
 **Decidido por el usuario:** el cronista es **fray Ovidio**, monje anciano, viejo conocido de la
 taberna, con tono seco y con humor. **Dos encargos**, rastro y rescate, y el rescate acaba en una pelea con un jefe.
 Con cronista, **+20 %** (Maña 6); el héroe que ayuda, **+5 %** (antes 15 %: `ROBLE_AYUDA`). El
-premio es **solo el cronista**. Queda para más adelante: **subir o no los tiempos base** para
-equilibrarlo.
+premio es **solo el cronista**. Los tiempos base se quedan (24 dic); cifras en «Cuánto cuesta».
 
 **Lo hecho** (`core/cronista.ts`, con su test; la historia, `CRONISTA` en `data/chains.ts`):
 
@@ -247,3 +238,49 @@ B, el códice de fray Ovidio, en el de madera.
   halos laten y, en cristal, hay luciérnagas. Con «reducir movimiento», nada.
 - **Las dos ramas a la vez, desde 1.100 px** (antes 900: no cabían las ramas curvas).
 - Capturas: `node tools/shots/roble-ventana.mjs`, con dos más (avanzada y la savia).
+
+## Cuánto cuesta (24 dic, con Beta)
+
+`node tools/textos/esbuild.mjs tools/roble-coste.ts roble-coste [auditoria.json]`: el árbol entero
+por clase y planta, y el tiempo con fray Ovidio (Maña 6) en cada nivel de la sala; con el JSON de
+`npm run auditoria -- <json>`, el oro y el nivel de los héroes por día (40 partidas). La auditoría
+juega sin Beta: no gasta en El Roble, así que es lo que hay para gastar, no lo que queda.
+
+- **Ritmo:** 1,2 días de jornada por jornada con El Roble Nv 1, 1,5 con Nv 2, 1,8 con Nv 3 (+5 %
+  con el que ayuda).
+- **Planta 1** (nodos hasta nivel 8): 31 nodos, **6.850 de oro**, 33 hierbas, 35 días seguidos
+  con Nv 1. Una clase: 1.300 de oro y ~7 días.
+- **Planta 2** (hasta 12): 21 nodos, **17.000**, 50 hierbas y 22 cristales, 35 días con Nv 2.
+- **Planta 3** (hasta 15): hoy solo 1 nodo (los demás del nivel 15 son «próximamente»): 2.000 y 4
+  cristales.
+- **Todo:** 25.850 del árbol + 1.800 de las obras = **27.650 de oro** y **~73 días** de cola sin
+  huecos. Una sola clase, ~5.500 y ~15 días.
+- **La partida** (medias; p10 entre paréntesis): deuda pagada hacia el día 29, con 2.220 de caja
+  (425); día 40: 5.770 (370), neto ~350/día, el mejor héroe a nivel 9,6; día 60: 19.000 (4.450),
+  neto ~800/día, nivel 14; del 80 en adelante, 32–38 mil y la caja llena (la cámara se come lo que
+  sobra), el mejor a 15 y la media de 11 a 13.
+
+**Lectura:** el oro aprieta al principio (día 30–45, con p10 de unos 400: arreglarla son 250 y el
+primer nodo, 150) y sobra del 80 en adelante, donde El Roble es un buen sumidero. El tiempo no
+aprieta: con la cola llena, la planta 1 se acaba hacia el día 65–70 y todo hacia el 105, cuando el
+mejor héroe ya está a 15 desde el 80, pero la media va por detrás (12–13). **Decidido (24 dic): no se
+suben los tiempos base.** Si se quiere que dure más, mejor más nodos (las maestrías y lo «próximamente»
+del 15) que días.
+
+## El cronista, tocable (24 dic)
+
+Lo pidió el usuario: fray Ovidio se marca como los demás al pasar el ratón (esquinas doradas y
+«Fray Ovidio · Cronista») y al tocarle se abre el panel de siempre, como con un trabajador: Héroes ›
+Trabajadores, con él elegido, en un grupo «El Roble» (lo que investiga, su Maña y su ritmo, y «Abrir
+El Roble»; sin tareas ni despedir: no es de la nómina). En la escena: `RobleLife.box` y
+`RobleArt.cronista()` dan su caja; `RoomScene.cronAt` la toca (hotspot `cronista`). En la lista:
+`CRONISTA_ID` y `Member.fijo` en `ui/crew.ts`. Su cara, `cronistaLook()` en `art/heroes/look.ts`.
+
+## Lo que queda
+
+- **Tiempos base: se quedan como están** (decidido por el usuario, 24 dic). Si se quiere que dure
+  más, más nodos.
+- **Maestrías:** la pieza está (a mitad de precio), sin nodos: los pone quien haga los árboles.
+- **Dónde se abre el árbol** (abajo del todo, «de momento»): revisarlo con muchos investigados.
+- **Probarlo jugando** con Beta: arreglarla tras la deuda, rescatar a fray Ovidio y el ritmo de los
+  orbes.

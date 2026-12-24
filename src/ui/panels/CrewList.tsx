@@ -8,6 +8,7 @@ import {
   crewGroups,
   taskOf,
   taskOptions,
+  CRONISTA_ID,
   type Group,
   type Member,
 } from '../crew';
@@ -18,6 +19,7 @@ import { Icon } from '../icons';
 import { Portrait } from '../Portrait';
 import { RejectAsk } from '../RejectAsk';
 import { lookOf, marksOf, workerLook, heroFrame, workerFrame } from '../view';
+import { cronistaLook } from '../../art/heroes/look';
 import { t } from '../../textos';
 
 interface Props {
@@ -28,6 +30,8 @@ interface Props {
   onFire: (id: string) => void;
   /** Alguien a quien elegir al abrir (al tocarlo en la escena). */
   focus?: string | null;
+  /** Abre El Roble (desde su cronista). */
+  onRoble?: () => void;
 }
 
 /** Del valor de un desplegable a la tarea («» es descansar). */
@@ -35,6 +39,8 @@ const toTask = (v: string): Task => v || null;
 
 /** El retrato de alguien de la casa (trabajador, héroe o quien pide trabajo). */
 export function Face({ game, id }: { game: GameState; id: string }) {
+  if (id === CRONISTA_ID)
+    return <Portrait look={cronistaLook()} frame="frame-stranger" scale={1} alive={false} />;
   const w = game.workers.find((x) => x.id === id) ?? game.seekers.find((x) => x.id === id);
   if (w) return <Portrait look={workerLook(w)} frame={workerFrame(w)} scale={1} alive={false} />;
   const h = game.heroes.find((x) => x.id === id);
@@ -80,18 +86,31 @@ function Detail({
   onOpen,
   onTask,
   onFire,
+  onRoble,
 }: {
   game: GameState;
   m: Member;
   onOpen: (id: string) => void;
   onTask: (who: string, task: Task) => void;
   onFire?: (id: string) => void;
+  onRoble?: () => void;
 }) {
   const [sure, setSure] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   // Al elegir a alguien desde un aviso, la lista baja hasta él.
   useEffect(() => ref.current?.scrollIntoView?.({ block: 'nearest' }), []);
   const home = !m.hero || game.heroes.some((h) => h.id === m.id && h.status === 'ok');
+  if (m.fijo)
+    return (
+      <div class="crew-detail" ref={ref}>
+        {m.more && <span class="row-sub crew-more">{m.more}</span>}
+        {onRoble && (
+          <button class="btn btn-gold" onClick={onRoble}>
+            {t('roble.cronista.abrir')}
+          </button>
+        )}
+      </div>
+    );
   return (
     <div class="crew-detail" ref={ref}>
       {m.more && <span class="row-sub crew-more">{m.more}</span>}
@@ -177,6 +196,7 @@ export function CrewGroup({
   onOpen,
   onTask,
   onFire,
+  onRoble,
   rest = false,
 }: {
   game: GameState;
@@ -191,6 +211,7 @@ export function CrewGroup({
   onOpen: (id: string) => void;
   onTask: (who: string, task: Task) => void;
   onFire?: (id: string) => void;
+  onRoble?: () => void;
 }) {
   const chosen = g.people.find((p) => p.id === sel);
   const free = g.slots === undefined ? 0 : Math.max(0, g.slots - g.people.length);
@@ -262,6 +283,7 @@ export function CrewGroup({
           onOpen={onOpen}
           onTask={onTask}
           onFire={onFire}
+          onRoble={onRoble}
         />
       )}
     </section>
@@ -274,7 +296,7 @@ export function CrewGroup({
  * cambiarle la tarea; tocar un hueco libre, elegir a quién poner. Quien pide trabajo está en la
  * barra (`SeekerList`).
  */
-export function CrewList({ game, onOpen, onTask, onFire, focus }: Props) {
+export function CrewList({ game, onOpen, onTask, onFire, focus, onRoble }: Props) {
   const [sel, setSel] = useState<string | null>(focus ?? null);
   useEffect(() => {
     if (focus) setSel(focus);
@@ -308,6 +330,7 @@ export function CrewList({ game, onOpen, onTask, onFire, focus }: Props) {
             setSel={setSel}
             onOpen={onOpen}
             onTask={onTask}
+            onRoble={onRoble}
             onFire={(id) => {
               setSel(null);
               onFire(id);

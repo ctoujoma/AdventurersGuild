@@ -803,6 +803,8 @@ export class RoomScene {
   private hoverProp: PropSpot | null = null;
   /** El animal bajo el ratón (o bajo el dedo): también lleva sus esquinas. */
   private hoverPet: PetId | null = null;
+  /** El cronista de El Roble, bajo el ratón. */
+  private hoverCron = false;
   /** En el móvil, las esquinas de lo tocado se quedan un momento tras soltar (y luego se van). */
   private pressMarkTimer = 0;
   /**
@@ -5972,6 +5974,7 @@ export class RoomScene {
       !!this.hoverProp ||
       !!this.hoverHero ||
       !!this.hoverPet ||
+      this.hoverCron ||
       !!this.marker ||
       this.floats.length > 0 ||
       !!this.drag?.moved ||
@@ -6038,6 +6041,10 @@ export class RoomScene {
       }
       if (this.hoverPet) {
         const r = this.pets.screenRect(this.hoverPet, view);
+        if (r) this.brackets({ x: r.x + view.px, y: r.y + view.py, w: r.w, h: r.h });
+      }
+      if (this.hoverCron) {
+        const r = this.cronRect(view);
         if (r) this.brackets({ x: r.x + view.px, y: r.y + view.py, w: r.w, h: r.h });
       }
       this.topTex.needsUpdate = true;
@@ -6289,21 +6296,25 @@ export class RoomScene {
     const c = this.canvas;
     const who = this.heroAt(p.x, p.y);
     const pet = who ? null : this.petAt(p.x, p.y);
-    const prop = who || pet ? null : this.propAt(p.x, p.y);
-    const room = who || pet || prop ? null : this.hit(...this.worldXY(p));
+    const cron = !who && !pet && this.cronAt(p.x, p.y);
+    const prop = who || pet || cron ? null : this.propAt(p.x, p.y);
+    const room = who || pet || cron || prop ? null : this.hit(...this.worldXY(p));
     this.hoverHero = who;
     this.hoverPet = pet;
+    this.hoverCron = cron;
     this.hoverProp = prop;
     this.hover = room;
     if (!label) return;
-    c.style.cursor = who || pet || prop || room ? 'pointer' : 'grab';
+    c.style.cursor = who || pet || cron || prop || room ? 'pointer' : 'grab';
     const text = pet
       ? this.pets.label(pet)
-      : prop
-        ? (prop.label ?? ACT_LABEL[prop.act!])
-        : who
-          ? this.crowd.hoverOf(who)
-          : (room?.label ?? null);
+      : cron
+        ? `${t('roble.cronista.nombre')}\n${t('roble.cronista.sub_corto')}`
+        : prop
+          ? (prop.label ?? ACT_LABEL[prop.act!])
+          : who
+            ? this.crowd.hoverOf(who)
+            : (room?.label ?? null);
     this.cb.onHover?.(text, text ? p : null);
   }
 
@@ -6318,6 +6329,7 @@ export class RoomScene {
     this.hoverProp = null;
     this.hoverHero = null;
     this.hoverPet = null;
+    this.hoverCron = false;
   }
 
   private brackets(rc: Rect): void {
@@ -6519,6 +6531,28 @@ export class RoomScene {
     return this.pets.hit(v, cssX / camera.zoom, cssY / camera.zoom);
   }
 
+  /** El cronista de El Roble en la pantalla (relativo a la vista), si está. */
+  private cronRect(v: View): Rect | null {
+    const b = this.roble.cronista();
+    if (!b) return null;
+    const p0 = project(v, b.x, b.y, b.z);
+    const p1 = project(v, b.x + b.w, b.y + b.h, b.z);
+    return { x: p0.x, y: p0.y, w: p1.x - p0.x, h: p1.y - p0.y };
+  }
+
+  /** Si el cronista de El Roble está bajo un punto (no mientras se elige sitio para una obra). */
+  private cronAt(cssX: number, cssY: number): boolean {
+    if (this.targets) return false;
+    const { camera } = this;
+    const v: View = { px: camera.px, py: camera.py, vw: camera.vw, vh: camera.vh };
+    const r = this.cronRect(v);
+    if (!r) return false;
+    const x = cssX / camera.zoom;
+    const y = cssY / camera.zoom;
+    // Un poco de margen a los lados: es delgado.
+    return x >= r.x + r.w * 0.2 - 2 && x < r.x + r.w * 0.8 + 2 && y >= r.y + 2 && y < r.y + r.h;
+  }
+
   /** Tocar al gato (ronronea con corazones) o al perro (se sienta y ladra). */
   private pat(id: PetId): void {
     const head = this.pets.touch(id);
@@ -6579,6 +6613,16 @@ export class RoomScene {
     if (pet) {
       this.pat(pet);
       this.cb.onHotspot?.(`bicho:${pet}`, this.pets.label(pet), {
+        x: cssX,
+        y: cssY,
+        wx: w.x,
+        wy: w.y,
+      });
+      return;
+    }
+    if (this.cronAt(cssX, cssY)) {
+      this.cb.onSound?.('click', 0.6);
+      this.cb.onHotspot?.('cronista', t('roble.cronista.nombre'), {
         x: cssX,
         y: cssY,
         wx: w.x,
