@@ -45,7 +45,14 @@ import type { MoveId } from './movimientos';
 import { engineNuevo } from './motor/beta';
 import { equip } from './resolve';
 import { homeFight } from './generate';
-import { JEFE_MEDIDA, JEFE_PESO, JEFE_RAMPA, JEFE_RAMPA_DE, JEFE_RAMPA_NV } from './balance';
+import {
+  JEFE_CUANTOS,
+  JEFE_MEDIDA,
+  JEFE_PESO,
+  JEFE_RAMPA,
+  JEFE_RAMPA_DE,
+  JEFE_RAMPA_NV,
+} from './balance';
 import type { Facilities, GameState, Hero, Mission } from './model';
 import { Rng } from './rng';
 import { t } from '../textos';
@@ -726,7 +733,7 @@ export function runCombat(setup: CombatSetup, orders?: readonly Order[]): Combat
 
 /**
  * R4 (con Beta; sin ella, nada): la dificultad del jefe a la medida del grupo que va: su fuerza en la
- * pelea (`homeFight`) por `JEFE_MEDIDA`, el peso de ese jefe y la rampa por su nivel medio.
+ * pelea (`homeFight`) por `JEFE_MEDIDA`, el peso de ese jefe, cuántos van y la rampa por su nivel medio.
  */
 export function jefeMedida(
   boss: BossKind,
@@ -736,9 +743,15 @@ export function jefeMedida(
   const fuerza = homeFight(party, fac);
   if (fuerza === undefined || !party.length) return undefined;
   const nv = party.reduce((a, h) => a + h.lvl, 0) / party.length;
+  return medidaJefe(boss, fuerza, nv, party.length);
+}
+
+/** La cuenta de `jefeMedida`, con los números ya hechos (el tablón la repite por cada grupo). */
+export function medidaJefe(boss: BossKind, fuerza: number, nv: number, cuantos: number): number {
   const desde = JEFE_RAMPA_DE[boss] ?? JEFE_RAMPA;
   const rampa = Math.min(1, desde + ((1 - desde) * (nv - 1)) / (JEFE_RAMPA_NV - 1));
-  return fuerza * JEFE_MEDIDA * (JEFE_PESO[boss] ?? 1) * rampa;
+  const gente = JEFE_CUANTOS[Math.min(4, cuantos)] ?? 1;
+  return fuerza * JEFE_MEDIDA * (JEFE_PESO[boss] ?? 1) * gente * rampa;
 }
 
 /**

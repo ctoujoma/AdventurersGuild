@@ -38,7 +38,7 @@ export const PODER = {
 };
 
 /** La vida que le queda (0–1), si se sabe (un héroe de la partida); si no, entero. */
-const lifeOf = (m: Member) =>
+export const lifeOf = (m: Member) =>
   'status' in m ? hpOf(m as unknown as Pick<Hero, 'hp' | 'status' | 'days'>) : 1;
 
 /**
@@ -71,6 +71,39 @@ export function poderGrupo(
  * esto, un grupo de poder `x` gana la mitad de las que piden `x`, salgan cuantos salgan.
  */
 export const CUENTA: Readonly<Record<number, number>> = { 1: 1.04, 2: 0.95, 3: 1.03, 4: 1.05 };
+
+/**
+ * Lo que da de ganar un jefe de historia (que va a la medida de quien va): según cuántos van, la
+ * vida con que llegan, si el suelo de su encargo les queda grande y sus armas (la media de a favor
+ * y en contra). Ajustado a 10.000 peleas al azar (`tools/jefe-riesgo.ts`): lo que promete y lo que
+ * pasa coinciden por tramos, nivel, vida y gente.
+ */
+export const JEFE_RIESGO = {
+  cuantos: { 1: -0.82, 2: 0.06, 3: 0.54, 4: 1.21 } as Readonly<Record<number, number>>,
+  jefe: { archivero: 0.6 } as Readonly<Partial<Record<BossKind, number>>>,
+  vida: 3.14,
+  suelo: 15,
+  arma: 0.78,
+};
+
+/**
+ * La probabilidad de ganar a un jefe de historia (entre el 3 y el 95 %, como las pruebas). `vida`:
+ * la media (0–1); `medida`: lo que pesaría a su medida sobre lo que pesa (menos de 1, si manda el
+ * suelo del encargo); `arma`: de -1 a 1.
+ */
+export function bossChance(
+  boss: BossKind,
+  g: { cuantos: number; vida: number; medida: number; arma: number },
+): number {
+  const k = JEFE_RIESGO;
+  const x =
+    (k.cuantos[Math.min(4, g.cuantos)] ?? 0) +
+    (k.jefe[boss] ?? 0) +
+    k.vida * Math.log(Math.max(0.05, g.vida)) +
+    k.suelo * Math.log(Math.max(0.05, Math.min(1, g.medida))) +
+    k.arma * g.arma;
+  return Math.max(0.03, Math.min(0.95, 1 / (1 + Math.exp(-x))));
+}
 
 /** La suerte del enemigo: lo que multiplica lo que pide la pelea (`roll`, 0–1). */
 export const foeLuck = (roll: number) => 1 - EXP_FOE_SPREAD + 2 * EXP_FOE_SPREAD * roll;
