@@ -41,11 +41,12 @@ import {
 import type { Actores, Puesto } from './galeria';
 import type { MarchNow } from './marcha';
 import type { Encuadre } from './encuadre';
+import { RASGO_HEX, dichoRasgo } from '../rasgos';
 import { digits, palabra, put, putRot, tinted } from './pintar';
 import { t } from '../../textos';
 import { hash } from './tonos';
 import { drawEscondidos, hiding } from './sucesos';
-import { scriptOf, stubScript, type Act, type Script, type Track } from './replay';
+import { scriptOf, stubScript, type Act, type Script, type Track, type Trip } from './replay';
 import { CORRE, ENTRE, GOLPE, HUECO as HUECO_PASOS, POR_LINEA, type Linea } from '../../core/filas';
 import type { Spr } from './vfx-jefes';
 import { asoma } from './vfx-jefes';
@@ -140,6 +141,42 @@ export interface Caja {
 /** Lo que dura el «¡Parado!» y el «¡Fallo!» de una reacción (4c; s de pelea). */
 const PARADO = 0.9;
 const FALLO = 0.8;
+/** Lo que se ve la palabra de un rasgo (s). */
+const RASGO = 1.2;
+
+const palidos = new WeakMap<PixelBuffer, PixelBuffer>();
+/** El mismo dibujo, pálido (el miedo del cobarde). */
+function palido(src: PixelBuffer): PixelBuffer {
+  const hit = palidos.get(src);
+  if (hit) return hit;
+  const out = new PixelBuffer(src.w, src.h);
+  const mezcla = (v: number, a: number) => Math.round(v + (a - v) * 0.38);
+  for (let y = 0; y < src.h; y++)
+    for (let x = 0; x < src.w; x++) {
+      const c = src.get(x, y);
+      if (!alpha(c)) continue;
+      const [r, g, bl] = unpack(c);
+      // (El contorno oscuro se queda: si no, se deshace.)
+      if (r + g + bl < 150) out.set(x, y, c);
+      else out.set(x, y, pack([mezcla(r, 214), mezcla(g, 226), mezcla(bl, 240)]));
+    }
+  palidos.set(src, out);
+  return out;
+}
+
+/** Las gotas de sudor que le saltan de la cabeza (`y`), en bucle. */
+function sudor(b: PixelBuffer, x: number, y: number, s: number, seed: number): void {
+  const gota = rgba('#8fd8ff');
+  const luz = rgba('#e8f8ff');
+  for (let k = 0; k < 3; k++) {
+    const u = (s * 1.6 + k / 3 + seed * 0.13) % 1;
+    const lado = k % 2 ? 1 : -1;
+    const px = Math.round(x + lado * (4 + u * 5));
+    const py = Math.round(y - 3 - 9 * u * (1 - u) * 2 + u * 6);
+    b.set(px, py, luz);
+    b.set(px, py + 1, gota);
+  }
+}
 /** Las palabras de la pelea (`t` aquí dentro es el reloj). */
 const texto = (k: 'parado' | 'fallo') => t(`ficha.combate.${k}`);
 
@@ -552,6 +589,8 @@ export class Gente {
                   ? foeBase(j) - dir * (bulto(foes[j]!).cara + HH + 1)
                   : heroBase(i),
             vuelveAndando(h.crew),
+            // El cobarde que huye: a la segunda línea (el que ya está allí, unos pasos más atrás).
+            heroBase(i) - dir * Math.round(sc.heroes[i]?.row === 1 ? 5 : ENTRE * fil.paso),
           )
         : { x: heroBase(i), d: 0, alto: 0 },
     );
@@ -991,17 +1030,23 @@ export class Gente {
       const struck = !!hitNow;
       // De viaje (T4.4): salta adelante a la ida y atrás a la vuelta, de cara a los enemigos; el
       // golpe, con su gesto.
-      const anda = !G && (mvH.fase === 'ida' ? !act : mvH.fase === 'vuelta' && (!act || p >= 0.58));
-      const aPie = anda && mvH.fase === 'vuelta' && vuelveAndando(h.crew);
+      const huye = mvH.fase === 'huye';
+      const anda =
+        !G && (huye || (mvH.fase === 'ida' ? !act : mvH.fase === 'vuelta' && (!act || p >= 0.58)));
+      const aPie = anda && (huye || (mvH.fase === 'vuelta' && vuelveAndando(h.crew)));
+      // El miedo del cobarde mientras huye: tiembla, palidece y suda (usuario).
+      const rs = end === undefined ? (tr?.rasgos ?? []) : [];
+      const miedo = rs.find((r) => r.rasgo === 'cobarde' && r.at <= ct && ct < r.at + (r.s ?? 0));
       const izq = aPie ? dir > 0 : dir < 0;
       const x =
         (mvH.fase
           ? x0 - (struck ? dir * 2 : 0)
           : x0 + dir * (act && !heal ? lunge(p) : 0) - (struck ? dir * 2 : 0)) +
-        dir * Math.round(ga?.dx ?? 0);
+        dir * Math.round(ga?.dx ?? 0) +
+        (miedo && !huye ? Math.floor(t * 18) % 2 : 0);
       shadow(b, x, suelo, mvH.alto > 2 ? 4 : 5);
       const poses = fightSprites(h.look, h.marks);
-      const himg = tinted(
+      const himg0 = tinted(
         anda
           ? aPie
             ? heroSprites(h.look, h.marks).walk[Math.floor(mvH.d / 3) % 8]!
@@ -1012,10 +1057,12 @@ export class Gente {
         l,
         lk,
       );
+      const himg = miedo ? palido(himg0) : himg0;
       heroSprs[i] = { img: himg, x, feet: hf, fx: 9, fy: FEET_Y, left: izq };
       cajas.heroes[i] = { x: x0, feet: hf, top: hf - FEET_Y + 4, half: 6 };
       put(b, himg, x, hf, 9, FEET_Y, izq, struck && hitNow!.p < 0.44 && flash ? white : undefined);
       this.sprs.push({ img: himg, x, feet: hf, fx: 9, fy: FEET_Y, left: izq });
+      if (miedo) sudor(b, x, hf - FEET_Y + 4, ct - miedo.at, i);
       const wid = manoDe(h.crew);
       // Lo que lleva su golpe hasta el enemigo: la flecha y el orbe vuelan; el resto, un tajo.
       // La cura: una luz que va al herido.
@@ -1122,6 +1169,31 @@ export class Gente {
           seed: Math.round(pd.at * 10) + i * 7,
           texto: texto('parado'),
         });
+      // Salta un rasgo suyo: su palabra encima y, si es de los que se celebran, su destello.
+      rs.filter((r) => r.at <= ct && ct < r.at + RASGO).forEach((r, k) => {
+        const palabra = RASGO_HEX[r.rasgo];
+        if (!palabra) return;
+        const a = (ct - r.at) / RASGO;
+        this.pops.push({
+          text: dichoRasgo(r.rasgo, r.oro, r.mal),
+          x: x0,
+          y: hf - 40 - k * 8,
+          u: a,
+          color: palabra.hex,
+          word: true,
+        });
+        if (palabra.brilla)
+          this.fx.push({
+            k: 'rasgo',
+            x: x0,
+            y: hf - 12,
+            floor: hf,
+            hex: palabra.hex,
+            a,
+            seed: Math.round(r.at * 10) + i * 7,
+            ...(r.oro ? { moneda: true } : {}),
+          });
+      });
       // La gasta en falso (4c): «¡Fallo!», gris, encima.
       const fl = [...(tr?.fallos ?? [])].reverse().find((x) => x <= ct && ct < x + FALLO);
       if (fl !== undefined)
@@ -1498,7 +1570,15 @@ function sitioDe(
   x: number,
   dest: (to: number, frente: boolean) => number,
   andando = false,
-): { x: number; fase?: 'ida' | 'golpe' | 'vuelta'; charge?: boolean; d: number; alto: number } {
+  refugio = x,
+): {
+  x: number;
+  fase?: 'ida' | 'golpe' | 'vuelta' | 'huye';
+  charge?: boolean;
+  d: number;
+  alto: number;
+} {
+  const sitio = (v: Trip) => (v.atras ? refugio : dest(v.to, !!v.frente));
   const trips = tr?.trips?.filter((v) => v.at <= ct) ?? [];
   const trip = trips.at(-1);
   if (!trip) return { x, d: 0, alto: 0 };
@@ -1506,13 +1586,18 @@ function sitioDe(
   if (trip.stay) {
     // R1: anda (o carga) hasta su puesto y se queda; sale de donde le dejó el viaje anterior.
     const prev = trips.at(-2);
-    const from = prev?.stay ? dest(prev.to, !!prev.frente) : x;
-    const to = dest(trip.to, !!trip.frente);
+    const from = prev?.stay ? sitio(prev) : x;
+    const to = sitio(trip);
+    // El de detrás que huyó vuelve solo a su sitio; el de delante, con su próximo viaje.
+    if (trip.atras && tr?.row === 1 && s > trip.back) {
+      const k = Math.min(1, (s - trip.back) / 0.45);
+      return { x: Math.round(to + (x - to) * k), d: 0, alto: 0 };
+    }
     if (s >= trip.go) return { x: to, d: 0, alto: 0 };
     const dx = Math.round((to - from) * (s / Math.max(0.01, trip.go)));
     return {
       x: from + dx,
-      fase: 'ida',
+      fase: trip.atras ? 'huye' : 'ida',
       ...(trip.charge ? { charge: true } : {}),
       d: Math.abs(dx),
       alto: 0,

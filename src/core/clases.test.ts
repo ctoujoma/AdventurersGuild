@@ -28,7 +28,8 @@ const grupo = (cls: ClassId[], seed = 'g', delante = false) =>
   cls.map((c, i) => {
     const h = generateHero(new Rng(`${seed}-${i}`), `${c}-${i}`, { rank: 1, tab: 2, cls: c });
     h.lvl = 5;
-    if (delante) h.traits = h.traits.filter((t) => t.id !== 'cobarde');
+    // (Sin rasgos: los suyos, en `rasgos.test.ts`.)
+    h.traits = [];
     return heroUnit(delante ? { ...h, fila: 'delante' } : h);
   });
 

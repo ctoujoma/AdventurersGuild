@@ -15,6 +15,7 @@ import { Icon } from './icons';
 import { LifeBar } from './LifeBar';
 import { Portrait } from './Portrait';
 import { SinArma } from './armaVista';
+import { GestaEspera } from './EligeGesta';
 import { sinArma } from '../core/equipar';
 import { listNames } from './text';
 import { heroFrame, lookOf, marksOf } from './view';
@@ -82,6 +83,7 @@ export function HeroPick({
           alive={false}
         />
         <SinArma hero={h} />
+        <GestaEspera hero={h} />
       </span>
       <span class="pick-name" aria-hidden="true">
         {h.name.split(' ')[0]}

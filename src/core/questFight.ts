@@ -158,7 +158,9 @@ export function questBattle(s: GameState, m: Mission): { setup: CombatSetup; won
   const q = m.quest;
   const party = crewOf(s, m);
   const armed = equip(party, s.fac);
-  const heroes = armed.map((h) => heroUnit(h, { fac: s.fac, party: armed, arbol: s.arbol }));
+  const heroes = armed.map((h) =>
+    heroUnit(h, { fac: s.fac, party: armed, arbol: s.arbol, paga: q.reward }),
+  );
   const j = journey(m);
   const engine = FOE_ENGINE[j.foe];
   const seed = `pelea-${m.id}`;

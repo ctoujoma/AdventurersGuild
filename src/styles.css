@@ -15620,6 +15620,55 @@ div.item-count {
   width: 88px;
   margin: -26px 0 0 -44px;
 }
+/* Elegida una mejora: la habilidad que mejora, marcada, y un hilo de oro de una a otra. */
+.hab-hilo {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.hab-hilo line {
+  stroke: var(--gold);
+  stroke-width: 2;
+  stroke-dasharray: 4 4;
+  animation: hab-hilo 0.8s steps(4) infinite;
+}
+@keyframes hab-hilo {
+  to {
+    stroke-dashoffset: -8;
+  }
+}
+.hab-sitio.is-mejorada .hab-n {
+  filter: drop-shadow(0 0 0 var(--gold)) drop-shadow(0 0 4px var(--gold));
+  animation: hab-mejorada 1.2s steps(2) infinite;
+}
+@keyframes hab-mejorada {
+  50% {
+    filter: drop-shadow(0 0 2px var(--gold)) drop-shadow(0 0 8px var(--gold));
+  }
+}
+.hab-mejorada {
+  position: absolute;
+  left: 50%;
+  top: -16px;
+  z-index: 3;
+  transform: translateX(-50%);
+  padding: 1px 5px;
+  background: var(--gold);
+  color: var(--ink);
+  font-size: 11px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hab-hilo line,
+  .hab-sitio.is-mejorada .hab-n {
+    animation: none;
+  }
+}
 .hab-sitio.is-ce {
   width: 104px;
   margin-left: -52px;
@@ -17404,4 +17453,99 @@ div.item-count {
 }
 .leyenda li {
   grid-template-columns: 46px 1fr;
+}
+
+/* Los rasgos que se ganan (Beta): una gesta a medias, translúcida; la que espera y elegir cuál deja. */
+.trait.trait-camino {
+  opacity: 0.55;
+}
+.trait.trait-camino[aria-pressed='true'] {
+  opacity: 1;
+}
+.fres-best + .fres-best,
+.fres-best + .gesta,
+.gesta + .fres-best,
+.gesta + .gesta {
+  margin-top: 8px;
+}
+.fres-best.is-secuela {
+  background: color-mix(in srgb, var(--red) 12%, transparent);
+  border-color: color-mix(in srgb, var(--red) 60%, transparent);
+}
+.fres-best.is-secuela small {
+  color: color-mix(in srgb, var(--red) 55%, white);
+}
+.gesta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  font-size: var(--t-m);
+  line-height: 1.3;
+  background: color-mix(in srgb, var(--gold) 14%, transparent);
+  border: 2px solid var(--gold);
+}
+.gesta p {
+  margin: 0;
+}
+.gesta > small {
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--gold);
+  font-family: var(--silk);
+  font-size: 11px;
+}
+.gesta > b,
+.gesta-op b {
+  font-family: var(--pixel);
+  font-weight: 400;
+}
+.gesta-cual {
+  padding-top: 4px;
+}
+.gesta-op {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 6px;
+  padding: 6px 8px;
+  text-align: left;
+  color: inherit;
+  background: transparent;
+  border: 2px solid color-mix(in srgb, currentColor 35%, transparent);
+  cursor: pointer;
+}
+.gesta-op[aria-checked='true'] {
+  border-color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 18%, transparent);
+}
+.gesta-op span {
+  display: block;
+  font-size: var(--t-s);
+}
+.gesta-fijos {
+  font-size: var(--t-s);
+  opacity: 0.8;
+}
+.gesta-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.gesta-acts .btn {
+  flex: 1 1 140px;
+}
+.gesta-marca {
+  position: absolute;
+  bottom: -4px;
+  right: -6px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  font-family: var(--pixel);
+  color: var(--ink);
+  background: var(--gold);
+  border: 2px solid var(--ink);
 }

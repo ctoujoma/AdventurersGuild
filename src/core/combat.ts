@@ -7,9 +7,10 @@
  * en que se dieron. La interfaz juega la pelea en directo y el núcleo la vuelve a jugar con las
  * mismas órdenes para sacar el resultado (y el informe la repite igual).
  */
+import type { Tumbados } from './gestas';
 import { hpOf } from './health';
 import { BOSSES, type BossKind } from '../data/bosses';
-import { foeDef, minionFoe, type FoeDef, type FoeId } from '../data/enemigos';
+import { foeDef, minionFoe, type FoeDef, type FoeId, type Kin } from '../data/enemigos';
 import { SUMMON_ATK, SUMMON_HP } from './movimientos';
 import type { MinionKind } from '../data/rivales';
 import {
@@ -25,6 +26,7 @@ import {
   type Unit,
 } from './fight';
 import { heroUnit } from './ficha';
+import { rasgoMult } from './rasgos';
 import { ATAQUES, AVISO } from './clases';
 import {
   CARGA,
@@ -117,7 +119,22 @@ export interface CombatResult {
    * (`deathOdds`). Las peleas de la v1 no lo traen.
    */
   over?: Record<string, number>;
+  /** Lo que ha sacado cada codicioso de los enemigos que ha tumbado (monedas). */
+  monedas?: Record<string, number>;
+  /** Lo que ha tumbado cada héroe y contra qué familias se peleó (para `core/gestas.ts`). */
+  mata?: Record<string, Tumbados>;
+  contra?: (Kin | 'reina')[];
 }
+
+/** Las familias de los enemigos de una pelea (y la Reina de la Cripta, que deja marca). */
+const familias = (fs: readonly Unit[]): (Kin | 'reina')[] => [
+  ...new Set(
+    fs.flatMap((f) => {
+      const d = foeDef(f.foe);
+      return d ? [d.kin, ...(f.foe === 'reina' ? (['reina'] as const) : [])] : [];
+    }),
+  ),
+];
 
 /** Cuánto pesa el jefe frente a lo que pide el encargo (calibrado con `tools/calib.ts`). */
 export const FOE_TUNE = { hp: 18.4, atk: 0.555, minionHp: 2.26, minionAtk: 0.235 };
@@ -441,6 +458,7 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
     if (this.result) return;
     this.playOrders();
     for (const u of this.units) if (alive(u)) this.act(u);
+    this.vuelven(!this.foes().some(alive));
     if (this.filas) this.avanzan();
     this.step++;
     const hs = this.heroes();
@@ -454,9 +472,18 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
           .map((h) => [h.id, overOf((h.over ?? 0) * VIDA, h.max)] as const),
       );
     const end = (won: boolean) =>
-      (this.result = { won, downed, steps: this.step, hp: hp(), over: over() });
+      (this.result = {
+        won,
+        downed,
+        steps: this.step,
+        hp: hp(),
+        over: over(),
+        ...(Object.keys(this.monedas).length ? { monedas: this.monedas } : {}),
+        ...(Object.keys(this.mata).length ? { mata: this.mata } : {}),
+        contra: familias(fs),
+      });
     if (!fs.some(alive)) end(true);
-    else if (!hs.some(alive) || this.t >= MAX_TIME) end(false);
+    else if (!hs.some((h) => alive(h) || this.volvera(h)) || this.t >= MAX_TIME) end(false);
   }
 
   protected foesOf(u: Unit): Unit[] {
@@ -483,8 +510,9 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
 
   // ---------- Las dos líneas (T4.4, CB8; `core/filas.ts`) ----------
 
-  /** Su línea ahora (fuera de la suya, en el hueco: como delante). */
+  /** Su línea ahora (fuera de la suya, en el hueco: como delante; el cobarde que huye, detrás). */
   private linea(u: Unit): Linea {
+    if (this.huyendo(u)) return 1;
     return (u.away ?? 0) > 0 ? 0 : (u.row ?? 0);
   }
 
@@ -497,6 +525,19 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
     if (move !== 'golpe' && move !== 'carga' && move !== 'agarre') return foes;
     const near = foes.filter((f) => this.linea(f) === 0);
     return near.some((f) => f.row !== 1) ? near : foes;
+  }
+
+  /** El cobarde que huye deja su puesto; luego vuelve a salir. */
+  protected override retira(u: Unit): void {
+    this.puesto.delete(u.id);
+    this.llega.delete(u.id);
+    this.enCamino.delete(u.id);
+    u.away = 0;
+  }
+
+  protected override solo(u: Unit): boolean {
+    const l = this.linea(u);
+    return this.alliesOf(u).every((a) => a === u || this.linea(a) !== l);
   }
 
   /** Quien sale, pega y vuelve: lo mayor entre su ritmo y el viaje (R1). */
@@ -524,7 +565,7 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
    * (`vuelve`) sigue saliendo, pegando y volviendo a su línea.
    */
   private sale(u: Unit): void {
-    if (!cuerpoACuerpo(u) || (u.held ?? 0) > 0 || (u.stun ?? 0) > 0) return;
+    if (!cuerpoACuerpo(u) || (u.held ?? 0) > 0 || (u.stun ?? 0) > 0 || this.huyendo(u)) return;
     if (u.vuelve) return this.saleYVuelve(u);
     if ((this.llega.get(u.id) ?? 0) > this.t + 1e-6) return;
     const i = u.intent;
@@ -536,7 +577,9 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
     const dest = (to.vuelve ? (to.row ?? 0) : this.linea(to)) === 0 ? FRENTE : to.id;
     if (this.puesto.get(u.id) === dest) return;
     const a = dest === FRENTE ? HUECO / 2 : HUECO + ENTRE * (to.row ?? 0);
-    const go = Math.abs(a - this.donde(u)) / (CORRE * (carga ? CARGA : 1));
+    // (El cojo tarda más en llegar.)
+    const go =
+      (Math.abs(a - this.donde(u)) / (CORRE * (carga ? CARGA : 1))) * rasgoMult(u.rasgos, 'camino');
     this.puesto.set(u.id, dest);
     this.llega.set(u.id, this.t + go);
     u.away = Infinity;
@@ -564,7 +607,7 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
   }
 
   /**
-   * El cobarde: sale de su línea a tiempo de llegar a su golpe (o a su carga), se apunta el viaje
+   * Quien va y vuelve (el clérigo con maza): sale de su línea a tiempo de llegar a su golpe (o a su carga), se apunta el viaje
    * (la escena lo enseña) y queda fuera de su línea hasta volver.
    */
   private saleYVuelve(u: Unit): void {
@@ -579,10 +622,11 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
         this.emit({ kind: 'trip', from: u.id, to: to.id, go: real(i.left), back, charge: true });
       }
     }
-    if (this.enCamino.has(u.id) || real(u.cool) > ida(de, 1) + 1e-6) return;
+    const cojo = rasgoMult(u.rasgos, 'camino');
+    if (this.enCamino.has(u.id) || real(u.cool) > ida(de, 1) * cojo + 1e-6) return;
     const to = this.targetOf(u);
     if (!to) return;
-    const go = ida(de, this.linea(to));
+    const go = ida(de, this.linea(to)) * cojo;
     if (real(u.cool) > go + 1e-6) return;
     this.enCamino.add(u.id);
     // No pega antes de llegar (el primer golpe, si iba a ser enseguida).
@@ -594,7 +638,7 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
 
   /**
    * Si se vacía la línea de delante de un bando, avanzan los que prefieren ir delante (R3); los
-   * muertos se quedan donde caen y el cobarde, siempre detrás.
+   * muertos se quedan donde caen.
    */
   private avanzan(): void {
     for (const side of ['h', 'e'] as const) {
@@ -707,7 +751,9 @@ export function missionCombat(s: GameState, m: Mission, boss: BossKind): CombatS
     .filter((h) => !!h && h.status !== 'muerto' && h.status !== 'desaparecido');
   const armed = equip(party as NonNullable<(typeof party)[number]>[], s.fac);
   // Cada uno en la fila con que salió (T4.4: la formación de esta salida).
-  const heroes = armed.map((h) => heroUnit(h, { fac: s.fac, party: armed, arbol: s.arbol }));
+  const heroes = armed.map((h) =>
+    heroUnit(h, { fac: s.fac, party: armed, arbol: s.arbol, paga: m.quest.reward }),
+  );
   const seed = `pelea-${m.id}`;
   const setup = setupCombat(
     seed,

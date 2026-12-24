@@ -329,6 +329,7 @@ respuesta:
   no_puede:
     recarga: "Recharging"
     agarrado: "Grabbed"
+    huye: "Fleeing"
     nadie: "No one in front"
     nada: "Nothing to stop"
 auto:

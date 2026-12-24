@@ -1,7 +1,7 @@
 # Rasgos en el combate (auditoría y propuesta)
 
 Encargo: «Rasgos en el combate» de [`combate-rumbo.md`](combate-rumbo.md) (pendientes fuera de R1–R4).
-Fase 1, solo propuesta: no toca el código. Lo decidido se copia en `combate-rumbo.md`, sección «Rasgos».
+Fase 1 (propuesta), cerrada; fase 2 (programarlo), al final. Lo decidido se copia en `combate-rumbo.md`, sección «Rasgos».
 Páginas para decidir: ronda 1, `tools/rasgos-1.html`.
 
 ## Cómo funcionan hoy
@@ -251,3 +251,85 @@ Uno por familia de arma (espada, hacha, maza, lanza, arco, puñal, bastón, vari
 Fase 1 cerrada. **Al programarlo:** guardar por héroe las cuentas de las gestas (encargos con cada compañero,
 bandidos en asaltos, bestias), que hoy no existen; textos es/en; todo tras Beta; medir con `npm run combate` y
 `npm run ritmo`.
+
+## Fase 2: cómo está hecho y qué mide
+
+- **Código:** cifras en `core/rasgos.ts` (`RASGOS_PELEA`, las fijas; `MOMENTO`, las que saltan); ficha en
+  `core/ficha.ts`; momentos en `core/fight.ts` (`salta`, suceso `rasgo`); al nacer, `core/generate.ts`
+  (`BORN_BETA`); palabras y colores de la escena en `world/rasgos.ts`. Sin Beta, o en una pelea guardada sin
+  `rasgos` en la unidad, todo sigue igual.
+- **Criterios tomados al programar:** la esquiva se resta en puntos, con suelo 0; el cobarde solo huye si le
+  han herido en esa pelea y queda otro en pie, y pierde el especial que cargaba; si el del velo es el último, la
+  pelea le espera; si se gana antes de los 3 s, se levanta; el codicioso cobra una vez por enemigo y nunca en
+  los asaltos; los segundos son los que ve el jugador.
+- **Medir:** `npm run rasgos` (`--n`, `--solo a,b`, `--parte 1/4`): puntos de victoria frente a no llevar nada.
+
+Puntos de victoria (60 peleas por casilla, ruido de unos ±3), antes → después:
+
+| Rasgo | Antes | Después | | Nuevo | Puntos | | Nuevo | Puntos |
+| --- | ---: | ---: | --- | --- | ---: | --- | --- | ---: |
+| Velo | +6,2 | +20,4 | | Corpulento | +12,3 | | Superviviente | +2,3 |
+| Valiente | +12,1 | +13,9 | | Rencoroso | +10,9 | | Hermano | +2,2 |
+| Curtido | +9,4 | +10,6 | | Perfeccionista | +10,7 | | Solitario | +2,1 |
+| Arrogante | 0 | +10,3 | | Piadoso | +9,0 | | Envidioso, cripta | +1,3 |
+| Tuerto | +7,4 | +10,1 | | Protector | +8,7 | | Mordido | +1,1 |
+| Afortunado | +9,4 | +9,3 | | Paciente | +7,7 | | Domador | −2,0 |
+| Leal | 0 | +8,8 | | Impulsivo | +6,8 | | Aletargado | −2,2 |
+| Cortado | +6,9 | +5,7 | | Herrero | +5,5 | | Menudo | −2,3 |
+| Bebedor | +2,8 | −1,8 | | Fanfarrón | +4,9 | | Asmático | −3,3 |
+| Gafe | +0,3 | +0,7 | | Zurdo | +4,6 | | Quemado | −5,8 |
+| Cojo | −6,8 | −8,2 | | Matagigantes | +3,6 | | Sanguinario | −6,2 |
+| Supersticioso | −4,8 | −8,7 | | Compasivo | +2,6 | | Los demás | entre −1 y +1 |
+| Cobarde | −9,4 | −12,8 | | | | | | |
+
+- **Tras la ronda 4** (90 peleas): velo, cobarde y bebedor de la tabla ya son los nuevos (10 % de vida; 3 s al 20 %; 5 s y
+  +10 %). Del cobarde, huir cuesta unos 3 puntos (sin huir, −10,1): el resto es su −2 de Combate de siempre. El bebedor quedó
+  luego con azar (abajo).
+- **Bebedor, con azar (decidido):** a cara o cruz en cada pelea, +20 % de golpe («¡Hip!») o −20 % («¡Qué resaca!»), toda la
+  pelea; de media, −1,8 puntos (150 peleas): dentro del ruido, casi nada.
+- **Alternativas medidas antes:** velo que se levanta con un 5 % de vida, +19,7; cobarde que recupera un 10 % de vida al
+  huir, −6,4; cobarde con 2,5 s y al 20 %, −11,7; bebedor con 5 s y +10 %, +3,2.
+- **Oro del codicioso:** unas 10 monedas por encargo (paga media de 100 a 150, de la que se queda el 10 %) y de 2 a 10
+  por pelea de expedición: casi se compensa.
+- **Dificultad general** (`npm run combate -- --rapido`, antes → después, media de cada grupo de tablas): jefes, tablón
+  y ladrón, menos de 1 punto de victorias de diferencia; asalto, aguantan 70,1 → 70,7 % y les saquean 29,9 → 29,3 %.
+  Con `npm run ritmo` (trío fijo, 20 peleas), los encargos normales ganan de 1 a 6 puntos más y las peleas duran casi lo
+  mismo.
+
+### Jefes y oro, antes → después (tras la ronda 4)
+
+Jefes con Auto (`ritmo --jefes --n 300`, trío fijo con su equipo; victorias por nivel). Objetivo: 60–70 %.
+
+| Jefe | nv 1 | nv 5 | nv 10 | nv 15 | Media nv 5–15 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Bestia | 73 → 77 | 60 → 63 | 73 → 76 | 74 → 78 | 69 → 72 |
+| Ahogado | 44 → 43 | 54 → 58 | 64 → 67 | 69 → 72 | 62 → 66 |
+| Sierpe | 50 → 55 | 55 → 61 | 69 → 72 | 71 → 74 | 65 → 69 |
+| Jabalí | 47 → 49 | 53 → 52 | 65 → 70 | 67 → 72 | 62 → 65 |
+| Reina | 10 → 14 | 64 → 66 | 52 → 57 | 56 → 60 | 57 → 61 |
+| Dragona | 44 → 46 | 64 → 68 | 62 → 68 | 65 → 71 | 64 → 69 |
+
+Suben unos 3–4 puntos; de media solo la Bestia sale del rango (72 %) y a nivel 15 se pasan casi todos por poco.
+
+Oro (`tools/auditoria-oro.ts` con Beta puesta a mano, que de serie va sin ella; 24 partidas de 120 días libres): los encargos
+dejan un **18 % más** (95.400 → 112.900 por partida) y los sueldos suben un 15 %. Las monedas del Codicioso no pesan (sin ellas,
+112.100): unos dos tercios vienen de lo que ahora hacen los rasgos de antes y el resto, de los nuevos. Sin ajustar, por decidir.
+
+### Los que se ganan (`core/gestas.ts`)
+
+Solo con Beta. Lo contado va en `Hero.gestas`; lo ganado, en `Report.gana` (o en la pelea del diario de una expedición),
+en las chapas del informe y en el resultado de la pelea (`ui/FightResult.tsx`). Elegir cuál deja: `ui/EligeGesta.tsx`,
+en el resultado y en la ficha, cuando se quiera (acción `gesta`); mientras, una marca «!» en su retrato.
+
+- **Gestas:** Matagigantes (último golpe a un jefe, si se gana), Superviviente (ganar siendo el último en pie, con al
+  menos dos en el grupo), Defensor (25 bandidos en asaltos), Domador (35 bestias) y Hermano (10 encargos juntos).
+- **Secuelas:** Tuerto, Cojo, Cortado, Curtido y Velo (como hoy), Cripta (caer ante la Reina en una pelea ganada),
+  Mordido (caer ante bestias, el 20 % de las veces, decidido) y Pesadillas (ver morir a otro).
+- **Con cuatro:** la gesta espera; una secuela quita el ganado más antiguo. Los de nacimiento no se tocan. Una gesta
+  rechazada no vuelve, salvo Hermano: la pierden los dos y vuelven a contar.
+- **Camino de una gesta:** en la ficha, translúcido; al tocarlo, el progreso. Más adelante se oculta (lo pidió así para probar).
+
+### Pendiente: fuego
+
+Hoy queman el Muro de llamas del mago y la Flecha incendiaria del explorador (1,5 veces su golpe en 5 s). Falta que la
+Bola de fuego queme y que haya enemigos que quemen (alientos y demás). Hasta entonces **Pirómano** no sale al nacer y **Quemado** no se gana; están hechos en el motor.

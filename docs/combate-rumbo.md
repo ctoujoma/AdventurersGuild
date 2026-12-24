@@ -832,7 +832,16 @@ Sesión propia (agente de los rasgos en combate). Auditoría, propuestas, cifras
 - **Ronda 3, decidida; catálogo cerrado** (https://claude.ai/artifact/Q84hkJnm5U1TpTXMCD6hCJ,
   `tools/rasgos-3.html`): Remolón, Aletargado y Quejica; el hermano de armas que muere deja Pesadillas (y se
   dice por qué); Defensor de la casa, con 25 bandidos tumbados; Marcado por la cripta, secuela de quien cae;
-  Matagigantes, para quien da el último golpe a un jefe, con aviso al acabar la pelea. **Siguiente:** fase 2.
+  Matagigantes, para quien da el último golpe a un jefe, con aviso al acabar la pelea.
+- **Fase 2, programada** (rama `claude/rasgos-combate-motor`): motor, rasgos de nacimiento, textos, palabras y destellos,
+  monedas del codicioso, gestas y secuelas con su interfaz.
+- **Ronda 4, decidida** (https://claude.ai/artifact/Fdas4QxC2aNeESu25DJ58w, `tools/rasgos-4.html`): interfaz de los que
+  se ganan, como la maqueta (se elige cuándo se quiera; el camino de una gesta, translúcido y con el progreso al
+  tocarlo; más adelante se oculta); velo, 10 % de vida; cobarde, 3 s al 20 %; bebedor, a suertes en cada pelea, +20 o −20 % de golpe; Mordido,
+  el 20 % de las veces; las monedas del
+  codicioso, para el gremio; críticos, solo esos rasgos. Palabras: valen, acercando al rasgo las dispares; plan B, el
+  nombre del rasgo.
+- **Pendiente: fuego.** Que la Bola de fuego queme y que haya enemigos que quemen; entonces entran Pirómano y Quemado.
 
 Para luego u otros agentes:
 

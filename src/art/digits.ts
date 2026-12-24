@@ -66,6 +66,7 @@ const LETTERS: Record<string, string> = {
   '.': '00001',
   ',': '00011',
   '-': '000000111000000',
+  '+': '000010111010000',
   '&': '010101010101011',
 };
 /** Sin tildes (las letras de 3×5 no las llevan). */

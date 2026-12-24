@@ -66,6 +66,21 @@ describe('tiempo que corre solo', () => {
     expect(away).toBeLessThan(home);
   });
 
+  it('si la noche se lleva lo que había para pagar, se para a esperar la respuesta (y no se cuelga)', () => {
+    let paran = 0;
+    for (let i = 0; i < 80; i++) {
+      const s = newGame(`robo-${i}`);
+      s.day = SCHEDULE[1]!.day - 1;
+      s.clock = DAY_SECONDS * DUSK;
+      s.gold = dueTonight(s);
+      const r = catchUp(s, AWAY_DAY_SECONDS * 3);
+      if (!r.state.short) continue;
+      paran++;
+      expect(r.days).toHaveLength(1);
+    }
+    expect(paran).toBeGreaterThan(0);
+  });
+
   it('fuera nunca se pierde: la víspera de un pago que no llega, la taberna espera a la tarde', () => {
     const first = SCHEDULE[0]!;
     const s = { ...newGame('pago'), day: first.day - 1, clock: 0, gold: 0 };

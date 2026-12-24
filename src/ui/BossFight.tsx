@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import type { TraitId } from '../core/party';
 import { bossStill } from '../art/bossCalco';
 import { bufferCanvas } from '../art/canvas';
 import { trim } from '../art/foes';
@@ -64,6 +65,8 @@ interface Props {
   /** El interruptor «Auto» (T3.3, ajuste `auto`): sin pausas ni cámara lenta; se recuerda. */
   auto?: boolean;
   onAuto?: (on: boolean) => void;
+  /** La gesta de un héroe con cuatro rasgos, contestada en el resultado (`core/gestas.ts`). */
+  onGesta?: (id: string, rasgo: TraitId, quita: TraitId | null) => void;
 }
 
 /** Un texto (dentro de la pelea, `t` es el reloj de la escena). */
@@ -192,6 +195,9 @@ function soundOf(e: CombatEvent, isHero: (id: string) => boolean): [Sfx, number]
     case 'heal':
     case 'raise':
       return ['holy', 0.5];
+    case 'rasgo':
+      // (El velo ya suena al levantarse.)
+      return e.oro ? ['coin', 0.6] : e.rasgo === 'velo' ? null : ['glint', 0.5];
     case 'phase':
       return ['roar', 0.9];
     case 'summon':
@@ -215,7 +221,15 @@ const ENGANCHA = 14;
 /** Lo que dura la palabra «tapado» la primera vez (s de escena). */
 const TAPADO_S = 2.5;
 
-export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto }: Props) {
+export function BossFight({
+  fight,
+  game,
+  onClose,
+  onResult,
+  auto = false,
+  onGesta,
+  onAuto,
+}: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   /** La capa de las flechas (4d), a la resolución de la pantalla, encima del lienzo. */
   const capa = useRef<HTMLCanvasElement>(null);
@@ -1257,7 +1271,14 @@ export function BossFight({ fight, game, onClose, onResult, auto = false, onAuto
           />
         </div>
       )}
-      {data && <FightResult data={data} onAgain={() => setRun((r) => r + 1)} onClose={onClose} />}
+      {data && (
+        <FightResult
+          data={data}
+          onAgain={() => setRun((r) => r + 1)}
+          onClose={onClose}
+          {...(onGesta ? { onGesta } : {})}
+        />
+      )}
       {!sim && (
         // Las peleas de antes (sin la de verdad guardada): quién estaba y cómo acabó.
         <footer class="bossfight-foot">

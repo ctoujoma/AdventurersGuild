@@ -22,7 +22,45 @@ export type TraitId =
   | 'cojo'
   | 'cortado'
   | 'curtido'
-  | 'velo';
+  | 'velo'
+  // De nacimiento, solo con Beta (`docs/rasgos.md`; lo que hacen en la pelea, en `core/rasgos.ts`).
+  | 'paciente'
+  | 'protector'
+  | 'rencoroso'
+  | 'herrero'
+  | 'testarudo'
+  | 'corpulento'
+  | 'piadoso'
+  | 'calculador'
+  | 'remolon'
+  | 'manazas'
+  | 'asmatico'
+  | 'enfermizo'
+  | 'aletargado'
+  | 'quejica'
+  | 'impulsivo'
+  | 'solitario'
+  | 'fanfarron'
+  | 'sanguinario'
+  | 'menudo'
+  | 'zurdo'
+  | 'duro_oido'
+  | 'vista_cansada'
+  | 'perfeccionista'
+  | 'temerario'
+  | 'compasivo'
+  | 'piromano'
+  | 'envidioso'
+  // Los que se ganan (gestas y secuelas).
+  | 'matagigantes'
+  | 'superviviente'
+  | 'hermano'
+  | 'defensor'
+  | 'domador'
+  | 'cripta'
+  | 'quemado'
+  | 'mordido'
+  | 'pesadillas';
 
 export type Attrs = Record<AttrId, number>;
 
@@ -30,6 +68,8 @@ export interface Trait {
   id: TraitId;
   /** Rasgo oculto: no cuenta en la estimación hasta que se descubre. */
   hidden?: boolean;
+  /** El compañero del «Hermano de armas» (y de las Pesadillas por su muerte). */
+  de?: { id: string; name: string };
 }
 
 export interface Member {
