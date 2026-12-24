@@ -210,15 +210,34 @@ propuesta, `RobleEntrada` = `{ cls, rama?, nodo?, vuelve?: { heroId, ranura? } }
 por su tarjeta. Y el árbol se abre siempre abajo del todo, en el nivel más bajo («de momento»);
 si se llega con una habilidad elegida, esa queda a la vista.
 
-## Pasada de calidad (en curso, 24 dic; rama `claude/roble-ui-premium`)
+## Pasada de calidad (hecha, 24 dic; rama `claude/roble-ui-premium`)
 
 Encargo del usuario: la ventana «se ve muy plana» y el árbol «cutre y muy recto»; además, el lema de
 cada rama tiene que salir también en el árbol (la ventana y «Habilidades»).
 
-**Fase 1, la página para decidir (hecha, esperando respuestas):** https://claude.ai/artifact/BGv4TbP9JVZiorxdPbtLQN. Maqueta tocable en tres
-acabados (A, el roble vivo, la propuesta; B, el códice de fray Ovidio; C, la talla), en escritorio,
-móvil y tumbado, junto a la ventana de ahora, y once puntos. Fuente: `tools/roble-premium/`; se monta
-con `node tools/roble-premium/monta.mjs <salida.html>`. La madera y las hojas las pintan `woodArt` y
-`leafMass` de la escena (`src/world/rooms/roble/arbol.ts`), así que en el juego se puede hacer igual.
+**La página para decidir:** https://claude.ai/artifact/BGv4TbP9JVZiorxdPbtLQN (fuente en
+`tools/roble-premium/`; se monta con `node tools/roble-premium/monta.mjs <salida.html>`).
+**Respuesta del usuario (24 dic):** todo vale; el acabado A, el roble vivo, en el estilo cristal, y el
+B, el códice de fray Ovidio, en el de madera.
 
-**Fase 2, montar lo elegido:** pendiente de las respuestas. Sin tocar `src/core`.
+**Lo hecho** (sin tocar `src/core`; sin Beta no cambia nada):
+
+- **El arte, en `src/ui/arbolArte.ts`** (sin DOM, con su test): `plano` dice dónde va cada nodo,
+  `pintaArbol` pinta el roble con `woodArt` y `leafMass`, los de la escena, y `pintaFicha`, las fichas
+  con relieve. Los dos acabados son su `Piel` (`vivo` y `codice`), que sale del estilo (`pielDe`).
+  Un árbol tarda unos 30 ms en pintarse y solo se repinta si cambia algo.
+- **El árbol** (`ArbolRama.tsx`): tronco torcido, ramas curvas, raíces y copa; los nodos cuelgan a
+  distinta altura. Hojas donde hay algo investigado, un brote donde se puede; por encima de lo visto,
+  a contraluz. En el códice, las ramas de lo investigado van en pan de oro.
+- **Las vigas** de las plantas de El Roble («Planta 2 · hasta Nv 12»), solo en su ventana.
+- **Estados:** investigada, con su halo del color de la clase (`ORB_SETS.frutos`, el de los orbes de
+  la escena); investigando, se llena de savia; sin descubrir, un capullo con «?» (ya sin letrero, y
+  sin que su color la delate).
+- **El lema de cada rama**, junto a su nombre: en la ventana y en «Habilidades» de la ficha (en su
+  panel y en su árbol).
+- **La columna:** el detalle en papel, lo que se investiga y la espera en una repisa de cinco huecos.
+  Tocar uno abre su detalle, con «Quitar de la espera» y «Adelantar». Las clases, con su orbe.
+- **Animaciones:** al acabar una con el árbol delante, la savia sube por su rama y se enciende; los
+  halos laten y, en cristal, hay luciérnagas. Con «reducir movimiento», nada.
+- **Las dos ramas a la vez, desde 1.100 px** (antes 900: no cabían las ramas curvas).
+- Capturas: `node tools/shots/roble-ventana.mjs`, con dos más (avanzada y la savia).
