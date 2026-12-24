@@ -313,6 +313,8 @@ habilidades:
   boton: "Habilidades"
   titulo: "Habilidades de {nombre}"
   clase_nivel: "{clase} · nivel {n}"
+  # Sobre la habilidad que mejora la mejora elegida (ui/ArbolRama.tsx).
+  la_mejora: "La que mejora"
   ver_arbol: "Ver el árbol"
   volver_a: "Volver a {nombre}"
   ramas: "Ramas"
