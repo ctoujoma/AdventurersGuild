@@ -846,6 +846,8 @@ export class RoomScene {
     until: number;
     rarity: number;
     icon: SceneCraft['icon'];
+    hilo?: SceneCraft['hilo'];
+    unique?: string;
     potion?: boolean;
     x: number;
     y: number;
@@ -2564,6 +2566,7 @@ export class RoomScene {
       until: this.t + (good ? 2.6 : 1.8),
       rarity: end.rarity ?? 0,
       icon: c.icon,
+      ...(isBeta() ? { hilo: c.hilo, unique: c.unique } : {}),
       potion: c.potion,
       x: p.x,
       y: p.y,
@@ -2595,7 +2598,7 @@ export class RoomScene {
         const x = Math.round(f.x - camera.px) - 6;
         const y = Math.round(f.y - camera.py - 14 - k * 10);
         this.paintFading(
-          f.potion ? potionIcon() : rackIcon(f.icon, f.rarity as Rarity),
+          f.potion ? potionIcon() : rackIcon(f.icon, f.rarity as Rarity, 0, f.hilo, f.unique),
           x,
           y,
           1 - Math.max(0, k - 0.6) / 0.4,
