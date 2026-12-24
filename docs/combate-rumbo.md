@@ -777,7 +777,7 @@ con nombre y carácter; sale en varias calidades. Todo solo con Beta:
 
 - **21 hilos** (`src/data/hilos.ts`), tres por arma y sin tope: añadir uno es un dato y sus textos. **14
   legendarias**, dos por arma, únicas y solo de botín.
-- **Puntos:** común 1, bueno 2, raro 3, épica 4, legendaria 5 y su ventaja. Los de golpe, todo a golpe; los demás,
+- **Puntos:** común 1, bueno 2, raro 3, épica 4, legendaria 5 (3 de golpe y 2 de crítico, desde el 24 dic) y su ventaja. Los de golpe, todo a golpe; los demás,
   la mitad (hacia arriba) a lo suyo: 6 de vida, 10 % de crítico o 5 % de Mente por punto (`FICHA.hilo`). La mejora
   (+N), a golpe. Suma **entera a cualquier clase** que la lleve (el explorador ya no pierde un tercio).
 - **Crítico de arma:** desde T3.2 los héroes no tenían críticos al azar y un arma de crítico casi no servía. Ahora
@@ -801,7 +801,17 @@ Medido (24 dic):
 - Oro: un arma de hilo se vende como una de antes de su calidad. Fabricar para vender, con el mejor taller, deja
   de −14 a +10 por pieza (antes, de −10 a +10). `npm run auditoria` no se ha pasado: juega sin Beta.
 
-**Efectos de las legendarias (24 dic, propuesta por decidir):** página
+**Efectos: decidido con el usuario (24 dic).** Los de las legendarias gustan mucho («dignos de especiales»):
+**enteros solo en el crítico**; en el golpe normal, uno sencillo (el tajo o lo que vuela, y una chispa; ya dibujado).
+Para que salgan, las legendarias llevan 2 de sus 5 puntos en crítico (20 %): 2–3 críticos por héroe en una pelea
+normal y 2–5 con un jefe (el usuario pedía de 1 a 3). Victorias a nivel 10 con los tres de legendaria, antes → ahora
+(100 grupos, dos tríos): encargo 91→96 y 88→95; difícil 64→67 y 61→66; expedición d10 76→79 y 69→63; jabalí 41→44 y
+15→27; ahogado 51→57 y 21→35; sierpe 47→53 y 40→49.
+**Los especiales no pueden quedar por debajo:** muestra de tres (Golpe brutal, Rayo y Lluvia de flechas) en
+`vfx-especiales.ts` y `gestos-nuevos.ts`, sin enganchar (`NUEVOS=1` en `tools/r3c-gestos.ts`). Por decidir, en la
+misma página: esos tres y si se rehacen los demás, antes de poner las legendarias en el juego.
+
+**Efectos de las legendarias (24 dic, segunda ronda):** página
 https://claude.ai/artifact/85juppsY16ydz9nxk3LMUY (`tools/leyendas.html`). Los 14 están
 dibujados en `src/world/visor/vfx-leyendas.ts` **sin enganchar al juego**: solo los pinta `tools/leyendas.ts`, en el
 visor de verdad (`node tools/textos/esbuild.mjs tools/leyendas.ts leyendas <carpeta> dia`). Sin aro, icono ni

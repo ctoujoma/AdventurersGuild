@@ -127,6 +127,9 @@ export function puntos(da: Caracter, rarity: number): { golpe: number; suyo: num
   return { golpe: Math.floor(n / 2), suyo: Math.ceil(n / 2) };
 }
 
+/** Los de una legendaria: con crítico, que es cuando sale su efecto entero (`vfx-leyendas.ts`). */
+export const PUNTOS_LEYENDA = { golpe: 3, critico: 2 } as const;
+
 /**
  * Lo que da un arma en la pelea (`core/ficha.ts`), en puntos: la mejora del taller (+N), siempre a
  * golpe. Una sin hilo (sin Beta, o una de antes sin convertir), por sus bonos.
@@ -138,8 +141,13 @@ export function puntosArma(it: Pick<Item, 'hilo' | 'leyenda' | 'rarity' | 'bonus
   mente: number;
 } {
   const out = { golpe: it.plus ?? 0, vida: 0, critico: 0, mente: 0 };
-  if (it.hilo || it.leyenda) {
-    const da = it.hilo ? HILOS[it.hilo].da : 'golpe';
+  if (it.leyenda) {
+    out.golpe += PUNTOS_LEYENDA.golpe;
+    out.critico += PUNTOS_LEYENDA.critico;
+    return out;
+  }
+  if (it.hilo) {
+    const { da } = HILOS[it.hilo];
     const p = puntos(da, it.rarity ?? 0);
     out.golpe += p.golpe;
     out[da] += p.suyo;

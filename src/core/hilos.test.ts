@@ -56,7 +56,10 @@ describe('los hilos', () => {
         expect(p.golpe + p.vida + p.critico + p.mente).toBe(r + 1);
         expect(suma(deHilo(id, r))).toBe(r + 1);
       }
-    expect(puntosArma(deLeyenda('amen')).golpe).toBe(5);
+    for (const id of LEYENDA_IDS) {
+      expect(puntosArma(deLeyenda(id))).toEqual({ golpe: 3, critico: 2, vida: 0, mente: 0 });
+      expect(suma(deLeyenda(id))).toBe(5);
+    }
   });
 
   it('a toda clase que la lleva le suma lo mismo', () => {

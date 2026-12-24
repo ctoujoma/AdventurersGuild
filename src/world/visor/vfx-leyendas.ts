@@ -5,7 +5,7 @@
  *
  * Cada arma tiene su viaje (`filo`, el tajo; o `vuelo`, lo que lanza) y su `golpe`. Para que no se
  * tomen por un especial de R3 (`vfx-r3.ts`), no llevan aro en el suelo, ni icono ni palabra, y duran
- * lo que un golpe normal. El crítico (`big`), lo mismo con más de todo.
+ * lo que un golpe normal. Entero, solo en el crítico (`big`); el golpe normal lleva el sencillo.
  */
 import type { PixelBuffer } from '../../art/pixel';
 import type { LeyendaId } from '../../data/hilos';
@@ -700,9 +700,97 @@ const GOLPE: Record<LeyendaId, Pinta> = {
   },
 };
 
+/** Los golpes normales: el mismo color y la misma idea, pero solo el tajo o lo que vuela. */
+function viajeSimple(b: PixelBuffer, f: FxLeyenda): void {
+  const x = f.x0 + (f.x - f.x0) * f.a;
+  const cola = (n: number, tono: (d: number) => number, y: (d: number) => number = () => 0) => {
+    for (let d = 0; d < n; d++) {
+      const px = x - f.dir * d;
+      if ((px - f.x0) * f.dir < 0) break;
+      dith(b, px, f.y + y(d), tono(d), 1.25 - d / n);
+    }
+  };
+  const bola = (r: number) => {
+    for (let v = -r; v <= r; v++)
+      for (let u = -r; u <= r; u++) {
+        const d = Math.hypot(u, v);
+        if (d <= r + 0.2) dot(b, x + u, f.y + v, c(f.id, d < r * 0.6 ? 0 : 2));
+      }
+  };
+  switch (f.id) {
+    case 'la_ultima_palabra': {
+      const p = out(f.a * 2.4);
+      const q = clamp01(f.a * 2 - 0.8);
+      const x0 = f.x - f.dir * 3;
+      linea(
+        b,
+        x0 + f.dir * 16 * q,
+        f.y - 2 + 4 * q,
+        x0 + f.dir * 16 * p,
+        f.y - 2 + 4 * p,
+        c(f.id, 0),
+      );
+      return;
+    }
+    case 'arco_de_la_luna_vieja':
+      cola(16, (d) => c(f.id, d < 3 ? 0 : d < 8 ? 1 : 3));
+      return;
+    case 'arco_de_los_dos_vientos':
+      cola(
+        15,
+        (d) => c(f.id, d < 3 ? 0 : 2),
+        (d) => (d > 4 ? Math.sin(d * 0.6) * 1.6 : 0),
+      );
+      cola(
+        15,
+        (d) => c(f.id, d < 3 ? 0 : 4),
+        (d) => (d > 4 ? -Math.sin(d * 0.6) * 1.6 : 0),
+      );
+      return;
+    case 'baculo_del_primer_invierno':
+      cola(9, () => c(f.id, 2));
+      copo(b, f.id, x, f.y, 3, f.a * 4);
+      return;
+    case 'baculo_de_ceniza':
+      cola(11, (d) => c(f.id, d < 6 ? 2 : 4));
+      bola(2);
+      return;
+    case 'cetro_de_la_reina':
+      cola(11, (d) => c(f.id, 2 + d / 6));
+      bola(2);
+      return;
+    case 'varita_de_la_abuela_tormenta':
+      if (f.a < 0.7) rayo(b, f, f.x0, f.y - 1, f.x, f.y);
+      return;
+    case 'mandoble_de_hierronegro':
+      tajo(f, 11, 3, (px, py, u, k) => dot(b, px, py, c(f.id, k ? 4 : u > 0.5 ? 1 : 2)));
+      return;
+    default:
+      tajo(f, 11, 2, (px, py, u, k) => dot(b, px, py, c(f.id, k + 1 + (1 - u) * 2)));
+  }
+}
+
+/** Y al dar, una chispa de su color. */
+function golpeSimple(b: PixelBuffer, f: FxLeyenda): void {
+  const a = f.a / 0.45;
+  if (a >= 1) return;
+  if (a < 0.3)
+    for (let d = -2; d <= 2; d++) {
+      dot(b, f.x + d, f.y, c(f.id, Math.abs(d) < 2 ? 0 : 1));
+      dot(b, f.x, f.y + d, c(f.id, Math.abs(d) < 2 ? 0 : 1));
+    }
+  for (let i = 0; i < 6; i++) {
+    const an = (i * Math.PI) / 3 + h(f.seed, i);
+    const r = 3 + out(a) * 6;
+    dot(b, f.x + Math.cos(an) * r, f.y + Math.sin(an) * r, c(f.id, 1 + a * 2));
+  }
+}
+
+/** `big` (el crítico): el efecto entero. El golpe normal: el sencillo. */
 export function drawLeyenda(b: PixelBuffer, f: FxLeyenda): void {
   if (f.a < 0 || f.a >= 1) return;
-  (f.fase === 'golpe' ? GOLPE : VIAJE)[f.id](b, f);
+  if (f.big) (f.fase === 'golpe' ? GOLPE : VIAJE)[f.id](b, f);
+  else (f.fase === 'golpe' ? golpeSimple : viajeSimple)(b, f);
 }
 
 /** La luz que da sobre la gente y el suelo (`luces.ts`); el Hierronegro casi no da. */
@@ -713,5 +801,11 @@ export function luzLeyenda(
   const clara = f.id !== 'mandoble_de_hierronegro';
   const x = f.fase === 'vuelo' ? f.x0 + (f.x - f.x0) * f.a : f.x;
   const k = f.fase === 'golpe' ? (1 - f.a) ** 1.3 : 0.5 * Math.sin(Math.PI * f.a);
-  return { x, y: f.y, color: TONOS[f.id][2]!, r: f.big ? 54 : 40, k: k * (clara ? 0.8 : 0.35) };
+  return {
+    x,
+    y: f.y,
+    color: TONOS[f.id][2]!,
+    r: f.big ? 54 : 26,
+    k: (f.big ? k : k * 0.5) * (clara ? 0.8 : 0.35),
+  };
 }

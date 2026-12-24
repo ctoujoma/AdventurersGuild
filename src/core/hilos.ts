@@ -11,6 +11,7 @@ import {
   HILO_IDS,
   LEYENDAS,
   LEYENDA_IDS,
+  PUNTOS_LEYENDA,
   hilosDe,
   puntos,
   type ArmaReal,
@@ -83,7 +84,10 @@ export function deLeyenda(id: LeyendaId): GearBase {
     icon: ICONO[arma],
     arma,
     leyenda: id,
-    bonus: bonos(arma, 'golpe', 4),
+    bonus: {
+      [esMagica(arma) ? 'Arcano' : 'Combate']: PUNTOS_LEYENDA.golpe,
+      [HABILIDAD.critico]: PUNTOS_LEYENDA.critico,
+    },
     perk,
   };
 }
