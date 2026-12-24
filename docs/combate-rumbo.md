@@ -718,12 +718,12 @@ la vuelta cada 4 días está por hacer y seguirá también después del 3.º.
   vueltas (`EXP_GUARDIAN_VUELTA` 4 días, +10 % de fuerza y un esbirro más por vuelta, hasta 4;
   ×1,15 de grande en el visor). Los crecidos, con `art/crecido.ts` (vecino más cercano): Viejo
   Colmillo ×1,25, Guardián de las Nieves ×1,4, Ahogado Colosal ×1,2, Viejo Gólem ×1,4. Textos de
-  llegada de cada uno (`sucesos.guardian.llega.<clave>`, borrador para que el usuario los mire) y
+  llegada de cada uno (`sucesos.guardian.llega.<clave>`) y
   `vuelve`. Fondo: `wildAt` hasta el día 16; el paso más allá, en `plan-arte.md`.
 - Medido (`npm run combate -- --motor 2 --tabla expedicion-guardianes`, media de los tríos, con
   equipo): el 2.º el día 9 a nivel 10, 24–46 % (antes, el día 6: 22–55 %); el 3.º los días 15–17 a
   nivel 15, 17–50 %. El 1.º el día 4–6 a nivel 10, 54–96 %.
-- Pendiente de ver con el usuario: el tamaño de los crecidos (capturas) y los textos de llegada.
+- El usuario da por buenos (24 dic) el tamaño de los crecidos y los textos de llegada.
 
 Cabos sueltos de R1–R2:
 
