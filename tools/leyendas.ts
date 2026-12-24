@@ -3,7 +3,7 @@
  * de verdad: un golpe normal y un crítico contra un saqueador. Saca los fotogramas en PNG por arma.
  * Los pone el juego (`gente.ts`): aquí solo se monta la escena.
  *
- *   node tools/textos/esbuild.mjs tools/leyendas.ts leyendas <carpeta> [dia|noche] [arma|hoy|todas]
+ *   node tools/textos/esbuild.mjs tools/leyendas.ts leyendas <carpeta> [dia|noche] [legendaria|modelo|hoy|todas]
  *   … hoja    una tira de momentos por arma (para mirarlas de una vez)
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -13,7 +13,14 @@ import { PixelBuffer } from '../src/art/pixel';
 import { ARMAS } from '../src/core/armas';
 import type { ClassId } from '../src/core/party';
 import { setBeta } from '../src/core/motor/beta';
-import { LEYENDAS, LEYENDA_IDS, type ArmaReal, type LeyendaId } from '../src/data/hilos';
+import {
+  HILOS,
+  LEYENDAS,
+  LEYENDA_IDS,
+  type ArmaReal,
+  type HiloId,
+  type LeyendaId,
+} from '../src/data/hilos';
 import { MOVIL } from '../src/world/visor/encuadre';
 import { Visor } from '../src/world/visor/escena';
 import type { MarchNow } from '../src/world/visor/marcha';
@@ -21,7 +28,7 @@ import type { Script } from '../src/world/visor/replay';
 
 setBeta(true);
 const [dir = 'leyendas', hora = 'dia', cual = 'todas', modo = ''] = process.argv.slice(2);
-export const FPS = 15;
+export const FPS = Number(process.env.FPS ?? 15);
 /** Cuándo pega (s): el normal y el crítico; y lo que dura la vuelta. */
 const PEGA = [0.7, 2.2];
 const T = 3.6;
@@ -82,7 +89,17 @@ function fotogramas(arma: ArmaReal, id?: LeyendaId): PixelBuffer[] {
             },
           ]
         : []),
-      { id: 'a', name: 'A', seed, cls, sex, fate: 'ok', arma, ...(id ? { leyenda: id } : {}) },
+      {
+        id: 'a',
+        name: 'A',
+        seed,
+        cls,
+        sex,
+        fate: 'ok',
+        arma,
+        ...(id ? { leyenda: id } : {}),
+        ...(cual in HILOS ? { hilo: cual as HiloId, rareza: 1 as const } : {}),
+      },
     ],
     mode: 'fight',
     night: hora === 'noche',
@@ -114,6 +131,7 @@ const pide: [string, ArmaReal, LeyendaId?][] = [
   ...(cual === 'todas' || cual === 'hoy'
     ? (Object.keys(QUIEN) as ArmaReal[]).map((a): [string, ArmaReal] => [`hoy-${a}`, a])
     : []),
+  ...(cual in HILOS ? [[cual, HILOS[cual as HiloId].arma] as [string, ArmaReal]] : []),
   ...LEYENDA_IDS.filter((id) => cual === 'todas' || cual === id).map(
     (id): [string, ArmaReal, LeyendaId] => [id, LEYENDAS[id].arma, id],
   ),

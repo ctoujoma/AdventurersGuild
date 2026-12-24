@@ -199,6 +199,7 @@ export function ItemTile({
         rarity={it.rarity}
         name={tx(it.name)}
         arma={arma}
+        hilo={it.hilo}
         scale={3}
       />
       {tipo && !no && <TipoIcon tipo={tipo} size={12} />}

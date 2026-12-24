@@ -21,6 +21,7 @@ import {
 import { PixelBuffer, alpha, rgba } from '../../art/pixel';
 import { cart, loot } from '../../art/tripProps';
 import { Rng } from '../../core/rng';
+import { giroDe, pegaMano, posturaDe, tiroDe } from '../enMano';
 import { WEAPONS, type WeaponId } from '../weapons';
 import { manoDe } from '../armaMano';
 import type { Ctx } from './ctx';
@@ -36,6 +37,7 @@ import {
   espejoSpr,
   fxCarga,
   posturaCarga,
+  remateFx,
   type Gesto,
   type Sitio,
 } from './gestos';
@@ -78,7 +80,7 @@ export interface Hero {
 const heroCache = new Map<string, Hero>();
 export function heroOf(c: Crew, dress?: Dress): Hero {
   const hurt = c.fate === 'herido';
-  const key = `${c.id}:${c.seed}:${c.cls}:${c.arma ?? ''}:${c.leyenda ?? ''}:${hurt}:${c.gear?.icon ?? ''}:${dress?.dye ?? ''}:${dress?.garment ?? ''}`;
+  const key = `${c.id}:${c.seed}:${c.cls}:${c.arma ?? ''}:${c.leyenda ?? c.hilo ?? ''}:${c.rareza ?? ''}:${hurt}:${c.gear?.icon ?? ''}:${dress?.dye ?? ''}:${dress?.garment ?? ''}`;
   let h = heroCache.get(key);
   if (!h) {
     const base = generateLook(c.seed, c.cls, c.sex);
@@ -126,6 +128,11 @@ const AFTER = 3.6;
 const LIVE = 12;
 /** En qué punto del gesto entra el golpe (0–1). */
 const IMPACT = 0.32;
+/** En qué punto suelta la flecha, y lo que tarda antes en tensar (s). */
+const SUELTA = 0.18;
+const TENSA = 0.55;
+/** El arma gira seguido entre posturas (`Gente.gira`). */
+const GIRA = true;
 /** Píxeles de suelo por segundo al andar (`WALK_SPEED` del visor): la entrada de los jefes. */
 const PASO = 16;
 /** Lo que tarda en levantarse el que invocan (s). */
@@ -233,6 +240,8 @@ export class Gente {
   private last?: { foes: FoeArt[]; xs: number[]; ys: number[] };
   /** Los enemigos de una pelea perdida que se quedan en pie (`m.stay`) y desde dónde se andaba. */
   private stay?: { foes: FoeArt[]; xs: number[]; travel: number };
+  /** Por dónde va girando el arma de cada héroe (`gira`). */
+  private giros = new Map<number, { t: number; deg: number }>();
   private pops: Pop[] = [];
   private sparks: { x: number; y: number; big: boolean }[] = [];
   /** Los efectos de este fotograma (`vfx.ts`) y el temblor de los grandes (px, arriba o abajo). */
@@ -449,6 +458,40 @@ export class Gente {
     }
   }
 
+  /**
+   * El arco (Beta): tensa el rato antes de soltar (`TENSA` s) y se queda un poco con el brazo al frente. Nulo si
+   * no está tirando.
+   */
+  private tiro(tr: Track, phase: (at: number) => number, span: number): { tensa: number } | null {
+    if (!isBeta()) return null;
+    for (const a of tr.acts) {
+      if (a.kind !== 'golpe') continue;
+      const falta = (SUELTA - phase(a.at)) * span;
+      if (falta >= 0 && falta < TENSA) return { tensa: Math.min(1, (1 - falta / TENSA) * 1.5) };
+      if (falta < 0 && falta > -0.3) return { tensa: 0 };
+    }
+    return null;
+  }
+
+  /**
+   * El ángulo del arma de un héroe, que gira seguido hasta el de su postura (Beta): despacio al
+   * coger impulso y deprisa al pegar. Decidido el 24 de diciembre; si no encaja con los enemigos,
+   * que van por fotogramas, se vuelve a los saltos con `GIRA` a `false`.
+   */
+  private gira(i: number, hasta: number, t: number): number {
+    const de = this.giros.get(i);
+    const dt = de ? t - de.t : -1;
+    if (!GIRA || !isBeta() || !de || dt < 0 || dt > 0.25) {
+      this.giros.set(i, { t, deg: hasta });
+      return hasta;
+    }
+    const falta = hasta - de.deg;
+    const deg =
+      de.deg + Math.sign(falta) * Math.min(Math.abs(falta), dt * (falta > 0 ? 1400 : 600));
+    this.giros.set(i, { t, deg });
+    return deg;
+  }
+
   /** Un gesto con el arma, plantado (trabajando): la carga o el golpe. */
   private gesture(c: Ctx, h: Hero, x: number, pose: FightPose, dir: number): void {
     const { b, e, l, lk } = c;
@@ -456,16 +499,13 @@ export class Gente {
     put(b, tinted(img, l, lk), x, e.feet, 9, FEET_Y, dir < 0);
     const wid = manoDe(h.crew);
     if (!wid) return;
-    const wp = WEAPONS[wid];
     const hd = HAND[pose];
-    putRot(
+    pegaMano(
       b,
-      wp.img,
+      h.crew,
       x + dir * (hd.x - 9),
       e.feet - FEET_Y + hd.y,
-      wp.px,
-      wp.py,
-      wid === 'arco' ? 0 : SWING[pose],
+      giroDe(wid, pose, SWING),
       dir < 0,
       (col) => tintColor(col, l),
     );
@@ -697,11 +737,16 @@ export class Gente {
         color: G.g.color,
       };
     };
+    /** Los de su acción y, con una legendaria, su remate. */
+    const conRemate = (i: number, G: EnGesto, p: Puesto): Fx[] => {
+      const ley = crew[i]!.crew.leyenda;
+      return [...G.g.fx(p, G.u, G.d), ...(ley ? remateFx(ley, G.g, p, G.u) : [])];
+    };
     /** Sus efectos, ya del lado que toca. */
     const gestoFx = (i: number, G: EnGesto, real: boolean): Fx[] =>
       (G.carga !== undefined
         ? fxCarga(G.g, puesto(i, G, real), G.carga, t)
-        : G.g.fx(puesto(i, G, real), G.u, G.d)
+        : conRemate(i, G, puesto(i, G, real))
       ).map((f) => (dir < 0 ? espejo(f, G.d.x0) : f));
     const heroSprs: (Spr | null)[] = crew.map(() => null);
     // Lo que va en el suelo, bajo la gente (la telegrafía de T3.3 y lo de los gestos).
@@ -1020,19 +1065,28 @@ export class Gente {
       const act = end === undefined && !G ? heroActs[i] : null;
       const p = act?.p ?? 0;
       const heal = act?.a.kind === 'cura';
-      const pose: FightPose = G
-        ? (ga?.pose ?? 'ready')
-        : !act
-          ? 'ready'
-          : heal
-            ? p < 0.6
-              ? 'up'
-              : 'ready'
-            : p < 0.3
-              ? 'windup'
-              : p < 0.58
-                ? 'strike'
-                : 'ready';
+      const wid = manoDe(h.crew);
+      // Con el arco (Beta): tensa antes de soltar, con el brazo al frente.
+      const tiro =
+        wid === 'arco' && !G && end === undefined && tr ? this.tiro(tr, phase, span) : null;
+      const pose = posturaDe(
+        wid,
+        G
+          ? (ga?.pose ?? 'ready')
+          : tiro
+            ? 'thrust'
+            : !act
+              ? 'ready'
+              : heal
+                ? p < 0.6
+                  ? 'up'
+                  : 'ready'
+                : p < 0.3
+                  ? 'windup'
+                  : p < 0.58
+                    ? 'strike'
+                    : 'ready',
+      );
       const taken = tr && end === undefined ? takenOf(tr) : [];
       const hitNow = taken.find(({ x, p: q }) => !x.heal && !x.miss && q < 0.62);
       const struck = !!hitNow;
@@ -1071,7 +1125,6 @@ export class Gente {
       put(b, himg, x, hf, 9, FEET_Y, izq, struck && hitNow!.p < 0.44 && flash ? white : undefined);
       this.sprs.push({ img: himg, x, feet: hf, fx: 9, fy: FEET_Y, left: izq });
       if (miedo) sudor(b, x, hf - FEET_Y + 4, ct - miedo.at, i);
-      const wid = manoDe(h.crew);
       // Lo que lleva su golpe hasta el enemigo: la flecha y el orbe vuelan; el resto, un tajo.
       // La cura: una luz que va al herido.
       if (act && heal) {
@@ -1090,14 +1143,16 @@ export class Gente {
         if (tf) {
           const fxX = foeXs[tj]!;
           const near = fxX - dir * Math.round(tf.span / 2);
-          const y = hf - Math.min(14, tf.chest + 2);
+          // La flecha sale de la mano del arco.
+          const y = hf - (tiro ? 9 : Math.min(14, tf.chest + 2));
           const ley = act.a.kind === 'golpe' ? h.crew.leyenda : undefined;
           if (ley) {
             const vuela = wid === 'arco' || esMagia(wid);
             this.fx.push(
               ...leyendaFx(ley, p, {
                 vuela,
-                x0: vuela ? x + dir * 7 : near - dir * 7,
+                ...(wid === 'arco' ? { sale: SUELTA } : {}),
+                x0: vuela ? x + dir * (wid === 'arco' ? 12 : 7) : near - dir * 7,
                 x: fxX,
                 y: vuela ? y : hf - tf.chest,
                 dir,
@@ -1107,12 +1162,19 @@ export class Gente {
               }),
             );
           } else if (esMagia(wid))
-            this.fx.push({ k: 'charge', x: x - dir * 7, y: hf - 15, a: (p - 0.04) / 0.2 });
+            this.fx.push({
+              k: 'charge',
+              // En la punta: el báculo (Beta), alzado.
+              ...(wid === 'baston' && isBeta()
+                ? { x: x + dir * 4, y: hf - 26 }
+                : { x: x - dir * 7, y: hf - 15 }),
+              a: (p - 0.04) / 0.2,
+            });
           if (!ley && (wid === 'arco' || esMagia(wid)))
             this.fx.push({
               k: 'bolt',
               what: wid === 'arco' ? 'flecha' : 'orbe',
-              x0: x + dir * 7,
+              x0: x + dir * (tiro ? 12 : 7),
               x1: near + dir * 2,
               y,
               a: (p - (wid === 'arco' ? 0.18 : 0.22)) / (wid === 'arco' ? 0.14 : 0.1),
@@ -1131,16 +1193,15 @@ export class Gente {
       const hd = HAND[pose];
       // (Andando, sin el arma en la mano: como por el camino.)
       if (wid && !anda && !ga?.sinArma)
-        putRot(
+        pegaMano(
           b,
-          WEAPONS[wid].img,
+          h.crew,
           x + dir * (hd.x - 9),
           hf - FEET_Y + hd.y,
-          WEAPONS[wid].px,
-          WEAPONS[wid].py,
-          ga?.giro ?? (wid === 'arco' ? 0 : SWING[pose]),
+          this.gira(i, ga?.giro ?? giroDe(wid, pose, SWING), c.time),
           dir < 0,
           (col) => tintColor(col, l),
+          tiroDe(himg, ga?.tensa ?? tiro?.tensa),
         );
       if (struck) {
         const q = hitNow!.p;

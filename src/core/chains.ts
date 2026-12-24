@@ -75,10 +75,12 @@ export function bossOf(q: Quest): BossKind | undefined {
   return q.chain ? chainDef(q.chain.id).steps[q.chain.step]?.boss : undefined;
 }
 
-/** Su legendaria, si la empuña (sin poder con ella, va a puños). */
-const leyendaDe = (h: Hero) => {
+/** Su legendaria o su modelo, si lo empuña (sin poder con él, va a puños). */
+const cualDe = (h: Hero) => {
   const it = h.worn?.arma;
-  return it?.leyenda && armaDe(h, it).puesta ? { leyenda: it.leyenda } : {};
+  if (!it || !armaDe(h, it).puesta) return {};
+  if (it.leyenda) return { leyenda: it.leyenda };
+  return it.hilo ? { hilo: it.hilo, rareza: it.rarity ?? 0 } : {};
 };
 
 /** Quién va a pelear contra el jefe, tal como sale de la taberna (antes de la pelea). */
@@ -92,7 +94,7 @@ export function fightRoster(heroes: readonly Hero[]): BossFight['heroes'] {
     eyepatch: h.traits.some((t) => t.id === 'tuerto') || undefined,
     scar: h.traits.some((t) => t.id === 'cortado') || undefined,
     gear: shownGear(h),
-    ...(isBeta() ? { arma: armaDe(h, h.worn?.arma).arma, ...leyendaDe(h) } : {}),
+    ...(isBeta() ? { arma: armaDe(h, h.worn?.arma).arma, ...cualDe(h) } : {}),
     fate: 'ok',
   }));
 }

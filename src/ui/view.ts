@@ -364,6 +364,7 @@ export function sceneModel(s: GameState, spot: boolean | string = false): SceneM
           id: c.id,
           room: c.room,
           icon: c.item?.icon ?? (c.recipe ? RECIPES[c.recipe].icon : 'capa'),
+          hilo: c.item ? c.item.hilo : c.recipe && RECIPES[c.recipe].hilo,
           rarity: c.item?.rarity ?? 0,
           frac: st.frac,
           stalled: st.hoursLeft === null,
