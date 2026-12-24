@@ -68,3 +68,7 @@ tutorial). Al cerrarlo (×, fuera o «¡Entendido!») queda en `GameState.seenNe
   estilo de madera (y la repisa de la espera) y el lema de cada rama. Imágenes propias
   `src/assets/novedades/roble-ui-*.jpg`, de `tools/shots/roble-novedades.mjs`, que también saca las de
   `habilidades` y `roble-investigar` (puestas al día con el aspecto nuevo).
+- `guardianes` (24 dic, solo a quien ya ha ido de expedición: `when: expeditionsKnown`): tres
+  guardianes por rumbo y sus días, viejos conocidos (jefas y crecidos), el tercero para nivel 15,
+  las vueltas más grandes y el paisaje salvaje hasta el día 16. Imágenes propias
+  `src/assets/novedades/guardianes-*.jpg`, de `tools/shots/guardianes-novedades.ts`.

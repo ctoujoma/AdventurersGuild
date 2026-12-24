@@ -131,3 +131,20 @@ roble-ui:
   lema:
     titulo: "What each branch does"
     texto: "Next to each branch's name you can now read what it's about, in the Old Oak and in “Skills” on the hero sheet."
+guardianes:
+  nombre: "Expedition guardians"
+  tres:
+    titulo: "Three guardians per heading"
+    texto: "Each heading now has three guardians, who come one after another: the first between days 4 and 6, the second between days 9 and 10, and the third between days 15 and 17. In the forest, the Old Boar now comes before Old Tusk."
+  conocidos:
+    titulo: "Old acquaintances"
+    texto: "Among them are bosses from the stories and road enemies grown huge: the Snow Warden, the Colossal Drowned, the Old Golem…"
+  tercero:
+    titulo: "The third, for the best"
+    texto: "The third is a challenge for level 15 heroes with good gear."
+  vuelven:
+    titulo: "They come back bigger"
+    texto: "If they keep going past the third, every 4 days one of them comes back, bigger and with more of its own."
+  salvaje:
+    titulo: "More road before the wilds"
+    texto: "The landscape grows wild more slowly: it doesn't reach its deepest until day 16."

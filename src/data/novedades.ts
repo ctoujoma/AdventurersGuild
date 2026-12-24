@@ -29,6 +29,11 @@ import robleOrbes from '../assets/novedades/roble-orbes.jpg';
 import robleUiArbol from '../assets/novedades/roble-ui-arbol.jpg';
 import robleUiCodice from '../assets/novedades/roble-ui-codice.jpg';
 import robleUiLema from '../assets/novedades/roble-ui-lema.jpg';
+import guardTres from '../assets/novedades/guardianes-tres.jpg';
+import guardConocidos from '../assets/novedades/guardianes-conocidos.jpg';
+import guardTercero from '../assets/novedades/guardianes-tercero.jpg';
+import guardVuelven from '../assets/novedades/guardianes-vuelven.jpg';
+import guardSalvaje from '../assets/novedades/guardianes-salvaje.jpg';
 
 export interface NewsSlide {
   card: GuideCard;
@@ -111,5 +116,14 @@ export const NEWS_DECKS: Record<string, NewsDeck> = {
   },
   'roble-ui': {
     slides: [own(robleUiArbol, 'arbol'), own(robleUiCodice, 'codice'), own(robleUiLema, 'lema')],
+  },
+  guardianes: {
+    slides: [
+      own(guardTres, 'tres'),
+      own(guardConocidos, 'conocidos'),
+      own(guardTercero, 'tercero'),
+      own(guardVuelven, 'vuelven'),
+      own(guardSalvaje, 'salvaje'),
+    ],
   },
 };
