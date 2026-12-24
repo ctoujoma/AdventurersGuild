@@ -690,8 +690,13 @@ aparecer como hoy el día 6 (bajar `EXP_GUARDIAN2_MULT` para compensar la lejan�
 15–17. En la misma expedición vuelve uno cada 4 días, más grande y con un esbirro más. Fondo de la
 tira: lo más salvaje hacia el día 16 (`wild = dist / 16`) y **encargo de arte**: un paso más allá
 desde el día 12–14 en cada rumbo, para expediciones «pro» de veteranos.
-**Por decidir** (3.ª ronda de la misma página): el 3.º del bosque y de las marismas, cuánto pesa el 3.º
-al aparecer y los nombres de los crecidos. Luego, a hacerlo.
+3.ª ronda (24 dic): de 3.º del bosque gustan la sierpe de Sierra Parda y el jabalí de ceniza;
+marismas reordenadas a propuesta del usuario (1.º ahogado gigante crecido, 2.º Rey Ahogado, 3.º
+Reina del Juncal); los crecidos llevan el nombre del mismo enemigo con algo que diga que es mayor
+(no son enemigos nuevos). Hoy, tras el 1.º y el 2.º no sale ningún guardián más en esa expedición:
+la vuelta cada 4 días está por hacer y seguirá también después del 3.º.
+**Por decidir** (4.ª ronda): el 3.º del bosque, confirmar las marismas, el peso del 3.º al aparecer
+(propuesta: igual que el 2.º) y el patrón de nombre de los crecidos. Luego, a hacerlo.
 
 Cabos sueltos de R1–R2:
 
