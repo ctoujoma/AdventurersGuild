@@ -22,7 +22,7 @@ import { gearValueFor, slotOf, type Gear } from '../src/core/gear';
 import { ATTR_MAX, EXP_BOSS_MULT, PELEA_MEDIDA } from '../src/core/balance';
 import { replayCombat } from '../src/core/motor';
 import { setBeta } from '../src/core/motor/beta';
-import { GEAR } from '../src/data/items';
+import { catalogo } from '../src/core/hilos';
 import { TEMPLATES } from '../src/data/quests';
 import { expFoes } from '../src/data/rivales';
 import type { BossKind } from '../src/data/bosses';
@@ -50,7 +50,7 @@ const NIVELES = [1, 5, 10, 15];
 const rarezaDe = (l: number) => (l >= 10 ? 2 : l >= 5 ? 1 : 0);
 function kitOf(cls: ClassId, lvl: number): Gear {
   const out: Gear = {};
-  GEAR.forEach((g, i) => {
+  catalogo().forEach((g, i) => {
     const slot = slotOf(g);
     if (!slot || (g.rarity ?? 0) > rarezaDe(lvl)) return;
     const it: Item = { id: `kit-${i}`, ...g };

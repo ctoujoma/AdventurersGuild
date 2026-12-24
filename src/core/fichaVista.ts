@@ -11,7 +11,7 @@ import { combatStats, type Ficha, type FichaCtx } from './ficha';
 import { ARMAS_DE, armaDeObjeto, serieDe, type ConArma } from './armas';
 import { PAUSA_GOLPE, RITMO } from './combat';
 import { RESPUESTA } from './clases';
-import { DEF_SCALE, MISS } from './fight';
+import { CRIT_MULT, DEF_SCALE, MISS } from './fight';
 import { SLOTS, slotOf, type Gear, type Slot } from './gear';
 import type { Hero, Item, ItemPerk } from './model';
 import { attr, type AttrId, type ClassId, type Member } from './party';
@@ -149,7 +149,8 @@ export const CONTRA_PARTE = 0.15;
  */
 export const pegadaDe = (f: Ficha) =>
   ((f.atk * f.golpe * (1 - MISS)) / (f.every * f.lento)) *
-  (1 + CONTRA_PARTE * (RESPUESTA.critico - 1 + f.crit));
+  (1 + CONTRA_PARTE * (RESPUESTA.critico - 1 + f.crit)) *
+  (1 + f.azar * (CRIT_MULT - 1));
 
 /** Cuánto aguanta: su vida entre lo que le entra de cada golpe (defensa, bloqueo, fallos y esquiva). */
 export const aguanteDe = (f: Ficha) =>

@@ -2,6 +2,7 @@
  * La partida: estado inicial, acciones del jugador (reducer puro) y avance de día.
  * `reduce(state, action)` nunca muta el estado que recibe: copia y devuelve uno nuevo.
  */
+import { clasesDe, faltanHilos, pasaAHilos } from './hilos';
 import { earn, spill, vaultNews } from './vault';
 import { pastDusk, stepQueues, takeQueue, takeTill } from './collect';
 import { dormIssue, sleepPlan, isVet } from './beds';
@@ -233,7 +234,7 @@ import {
   startUndo,
   stepCrafts,
 } from './crafting';
-import { RECIPE_IDS, type RecipeId } from '../data/recipes';
+import { recipeIds, type RecipeId } from '../data/recipes';
 import { placeMsg } from '../data/places';
 import type { Trade } from '../data/workers';
 import { matOf, type Material } from './materials';
@@ -612,6 +613,7 @@ export function newGame(seed: string, opts: { tutorial?: boolean } = {}): GameSt
     rng: 0,
     uid: 1,
     askName: false,
+    ...(isBeta() ? { hilos: true } : {}),
     // Lo que trae cada aviso de novedades se aprende jugando: en una partida nueva, ya vistos.
     seenNews: AVISOS.map((a) => a.id),
     day: 1,
@@ -702,6 +704,7 @@ function quest(s: GameState, rng: Rng): Quest {
     undefined,
     homePower(s.heroes, s.fac),
     homeFight(s.heroes, s.fac),
+    clasesDe(s),
   );
 }
 
@@ -860,8 +863,10 @@ function reduceAction(state: GameState, action: Action): GameState {
       return s;
     }
     case 'ordenaArmas': {
-      if (!malArmados(state).length) return state;
+      const hilos = faltanHilos(state);
+      if (!hilos && !malArmados(state).length) return state;
       const s = structuredClone(state);
+      if (hilos) pasaAHilos(s);
       ordenaArmas(s);
       return s;
     }
@@ -1723,7 +1728,7 @@ function settleMission(
   // Un éxito brillante a veces trae los planos de algo que no se sabía hacer.
   if (
     r.outcome === 'Éxito brillante' &&
-    knownRecipes(s).length < RECIPE_IDS.length &&
+    knownRecipes(s).length < recipeIds().length &&
     rng.chance(RECIPE_FIND)
   ) {
     const id = learnRecipe(s, rng)!;

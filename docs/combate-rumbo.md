@@ -771,30 +771,43 @@ suya, de `lineaHeroe`, para que baste con cambiar la regla allí.
 
 **#419 en `main` (24 dic):** motor e interfaz, con su aviso de novedades.
 
-**PR 3, tipos, fabricación, botín y talleres (24 dic, por decidir).** Página:
-https://claude.ai/artifact/WQc9ceFbR96iWxvGAexLnX (`tools/armas-4.html`). Nada decidido todavía. Lo que se ha visto:
+**PR 3, hilos, fabricación, botín y talleres (24 dic, programado en la rama; sin PR).** Decidido por el usuario
+en https://claude.ai/artifact/WQc9ceFbR96iWxvGAexLnX (`tools/armas-4.html`). Un **hilo** es un modelo de un arma,
+con nombre y carácter; sale en varias calidades. Todo solo con Beta:
 
-- Botín: 11 armas de 32 piezas (4 espadas, 2 hachas, 3 varitas, 2 báculos); ni puñal, ni maza, ni arco. Para
-  siete armas en cinco calidades faltan 25. Añadidas sin más, las armas serían el 63 % de las piezas: hay que
-  elegir antes si sale arma o no.
-- La legendaria pega como la épica (solo añade su ventaja). Golpe de un guerrero nv 8 con hacha, de serie a
-  legendaria: 14,9 / 16,9 / 16,9 / 17,9 / 18,9 / 18,9.
-- Al explorador un punto de Combate le suma dos tercios (`skillUse`): de serie a épica gana un 20 %, frente
-  al 25–37 % de las demás clases. Igualarlo toca `core/ficha.ts`: ordenar con la sesión de Rasgos.
-- Recetas: faltan puñal, maza, arco y báculo; los talleres son una lista con párrafos.
+- **21 hilos** (`src/data/hilos.ts`), tres por arma y sin tope: añadir uno es un dato y sus textos. **14
+  legendarias**, dos por arma, únicas y solo de botín.
+- **Puntos:** común 1, bueno 2, raro 3, épica 4, legendaria 5 y su ventaja. Los de golpe, todo a golpe; los demás,
+  la mitad (hacia arriba) a lo suyo: 6 de vida, 10 % de crítico o 5 % de Mente por punto (`FICHA.hilo`). La mejora
+  (+N), a golpe. Suma **entera a cualquier clase** que la lleve (el explorador ya no pierde un tercio).
+- **Crítico de arma:** desde T3.2 los héroes no tenían críticos al azar y un arma de crítico casi no servía. Ahora
+  su % es también la probabilidad de que un golpe normal entre crítico (×1,8; `azar` en `core/fight.ts`).
+- **Botín** (`botin`, `src/core/hilos.ts`): una de cada tres piezas es un arma y, de ellas, la mitad para alguien del
+  grupo (expedición) o de la casa (encargos).
+- **Recetas:** una por hilo; se sabe la primera de cada arma y las demás se aprenden desmontando o como premio. El
+  taller da común, bueno o raro. El arco se hace y se mejora en la forja, con madera.
+- **Armas de antes:** pasan a su hilo más cercano al cargar (`pasaAHilos`), sin perder puntos, calidad ni +N; el
+  Mandoble de Hierronegro, el Hacha de guerra rúnica y el Báculo de ceniza suben a legendarias. Quien ya jugaba
+  sabe además la espada de guardia, el hacha de leñador y la varita de cristal. Sale un aviso con cuántas.
+- **Taller:** la maqueta B (`src/ui/panels/TallerCrear.tsx`): una fila por arma o pieza y la ficha debajo.
 
-**Hilos (idea del usuario, 24 dic; aceptada, el detalle en la página, rehecha):** dentro de cada arma hay varios
-**hilos** (modelos con nombre y carácter), **sin tope: puede haber más de dos**, así que van como datos y añadir uno
-no toca reglas. El mismo hilo sale en varias calidades (marco y cifras, no el nombre). Las legendarias van
-aparte: únicas, con nombre y ventaja, y puede haber varias por arma. Por decidir: con cuántos hilos se empieza
-(propuesta: 16), nombres, cuánto sube cada calidad, legendarias, botín, recetas (una por hilo) y taller.
+Medido (24 dic):
 
-- El carácter (vida, crítico, Mente) pide que los bonos de Trampas y Arcano de un arma vayan por la tabla de
-  `core/ficha.ts`, como ya va Supervivencia; hoy suman golpe. Medir para que ningún hilo sea siempre el mejor.
+- `npm run hilos` (nuevo; nv 8, % de victorias): dentro de cada arma, los tres hilos quedan a 5 puntos o menos.
+- `npm run ritmo`, con las mismas armas antes y después (120 peleas por punto): de nv 5 a nv 15, 6 puntos o menos
+  de diferencia (desde nv 10, hasta 4); a nv 1 se gana algo más (hasta +12), porque clérigo y mago antes no tenían arma común.
+  **Ojo:** con el equipo que elige la herramienta sale otra arma (espada en vez de hacha) y los jefes cambian de −25 a
+  +20 puntos: es el triángulo, no los hilos (pendiente de equilibrar).
+- Oro: un arma de hilo se vende como una de antes de su calidad. Fabricar para vender, con el mejor taller, deja
+  de −14 a +10 por pieza (antes, de −10 a +10). `npm run auditoria` no se ha pasado: juega sin Beta.
+
+**Pendiente de la parte 3:** VFX propios de las 14 legendarias (propuesta con capturas antes); un dibujo por hilo
+(hoy los tres de un arma comparten el suyo; `docs/encargos/arte-armas.md`).
 
 **Pendiente, después de la parte 3 (usuario, 24 dic):** revisión a fondo del **templado y la mejora**, para que
 fabricar, encontrar, desmontar y mejorar encajen de forma coherente y divertida. Idea sin decidir: que una
-pieza a +4 pueda subir de calidad con materiales caros.
+pieza a +4 pueda subir de calidad con materiales caros. Otra, de un tester: gastar armas repetidas para subir otra.
+Propuesta sin decidir: templar sube el número con materiales; juntar repetidas del mismo hilo sube la calidad.
 
 ## Pendientes fuera de R1–R4 (no perder)
 

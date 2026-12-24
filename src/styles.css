@@ -17405,3 +17405,133 @@ div.item-count {
 .leyenda li {
   grid-template-columns: 46px 1fr;
 }
+/* «Crear» en un taller con Beta: una fila por arma y, debajo, la ficha de lo tocado. */
+.crear {
+  display: grid;
+  gap: 4px;
+}
+.crear-top {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+  margin: 6px 0;
+}
+.crear-fam {
+  display: flex;
+  flex: 1;
+  gap: 6px;
+}
+.crear-chip {
+  flex: 1;
+  min-height: 40px;
+  padding: 0 4px;
+  font: var(--t-s) / 1 var(--pixel);
+  color: inherit;
+  text-transform: uppercase;
+  background: none;
+  border: 2px solid var(--slate);
+  cursor: pointer;
+}
+.crear-chip[aria-pressed='true'] {
+  color: var(--ink);
+  background: var(--gold);
+  border-color: var(--gold);
+}
+.crear-fila {
+  display: grid;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 2px dashed var(--slate);
+}
+.crear-fila h5 {
+  margin: 0;
+  font-size: var(--t-m);
+}
+.crear-fila h5::first-letter {
+  text-transform: uppercase;
+}
+.crear-hilos {
+  display: grid;
+  /* Siempre tres modelos por fila en el móvil; más ancho, los que quepan. */
+  grid-template-columns: repeat(auto-fill, minmax(94px, 1fr));
+  gap: 10px;
+  align-items: start;
+}
+.crear-uno {
+  display: grid;
+  gap: 4px;
+  text-align: center;
+}
+.crear-uno .item-tile {
+  width: 100%;
+}
+.crear-uno.is-lock .item-tile {
+  opacity: 0.55;
+}
+.crear-nombre {
+  font-size: var(--t-s);
+  line-height: 1.15;
+}
+.crear-oro {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--t-s);
+  color: var(--gold);
+}
+.crear-oro.is-lock {
+  color: inherit;
+  opacity: 0.75;
+}
+.crear-ficha {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  border: 2px solid var(--gold);
+}
+.crear-calidades {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.crear-cal {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  padding: 6px 2px;
+  border: 2px solid var(--slate);
+}
+.crear-cal em {
+  font-style: normal;
+  font-size: var(--t-s);
+}
+.crear-cal em::first-letter {
+  text-transform: uppercase;
+}
+.crear-cal.tier-1 {
+  border-color: var(--letra-bien);
+}
+.crear-cal.tier-2 {
+  border-color: var(--letra-info);
+}
+.crear-cal .pz-cifras {
+  flex-wrap: wrap;
+  gap: 2px 6px;
+}
+.crear-cal .pz-cifras > span:not(.item-chip) {
+  color: inherit;
+  font-size: var(--t-s);
+}
+.crear-pie {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+.crear-aprende {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}

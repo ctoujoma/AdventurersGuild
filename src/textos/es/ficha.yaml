@@ -248,7 +248,7 @@ combate:
     def: "Cada golpe que recibe le entra un {n} % menos."
     every: "Segundos entre golpe y golpe: menos es más rápido."
     dodge: "Lo que esquiva de los golpes que le tiran (además, todos fallan un {fallo} % de las veces)."
-    crit: "Lo que suma a los críticos de Esquivar y Paso atrás (pegan ×{mult} más esto). No hay críticos al azar."
+    crit: "Lo que suma a los críticos de Esquivar y Paso atrás (pegan ×{mult} más esto). {azar, plural, =0 {Sin un arma de crítico, no hay críticos al azar.} other {Con su arma, un {azar} % de sus golpes son críticos.}}"
     cool: "Lo que tarda en dar su primer golpe al empezar la pelea."
     cool_alerta: "Con Alerta pega el primero, al instante."
   # La casilla de la habilidad, tocada: qué hace, cada cuánto y lo que la mueve la Mente.
@@ -477,6 +477,7 @@ arma:
   antes: "antes, {v}"
   le_va: "Le va a {habs}."
   va: "{hab} ({da, select, cifra {un 20 % más} other {recarga un 20 % antes}})"
+  convertidas: "{n, plural, one {Tu arma de antes ha pasado} other {Tus {n} armas de antes han pasado}} a los modelos nuevos, sin perder fuerza."
   al_arcon: "{n, plural, one {Un arma o escudo que no toca a su clase ha vuelto al arcón} other {# armas y escudos que no tocan a su clase han vuelto al arcón}}: {quienes}."
   escudo_fuera: "{nombre} suelta el {escudo}: vuelve al arcón."
   va_con: "Va con: {arma}"

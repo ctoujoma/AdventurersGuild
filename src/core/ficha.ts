@@ -11,8 +11,8 @@
  * - **Lo demás, por una tabla fija** (`FICHA.tabla`; U3 de `docs/propuesta-unificar.md`): lo que
  *   rasgos, moral, armería y bonos de los complementos suman a una habilidad pasa a la pelea así:
  *   Combate, golpe; Supervivencia, vida; Arcano, Mente; Trampas, crítico.
- * - **Equipo por ranura** (U6): arma, golpe según cuánto use la clase la habilidad de sus bonos
- *   (`skillUse`; los de Supervivencia, a vida por la tabla); cuerpo, defensa y vida (coraza y escudo estorban al pícaro, a la maga y al
+ * - **Equipo por ranura** (U6): arma, golpe y lo de su hilo (vida, crítico o Mente), entero a
+ *   cualquier clase que la lleve; cuerpo, defensa y vida (coraza y escudo estorban al pícaro, a la maga y al
  *   explorador: pegan algo más despacio); complemento, su efecto y sus bonos por la tabla.
  * - **Efectos del equipo, uno en todas partes** (U4; ids de siempre, que están en las partidas):
  *   Bloqueo (`guard`, −15 % del daño), Suerte (`luck`, como el afortunado: el golpe que le
@@ -31,19 +31,11 @@
 import { gearList, gearPower, slotOf, type Gear } from './gear';
 import type { Facilities, Item } from './model';
 import { engineNuevo } from './motor/beta';
+import { puntosArma } from '../data/hilos';
 import { ARMAS, armaDe, vaCon, type ArmaId, type ConArma, type TipoArma } from './armas';
 import { GOLPE_LENTO, lineaHeroe, type Fila } from './filas';
 import { ARMORY } from './balance';
-import {
-  attr,
-  skill,
-  skillMods,
-  skillUse,
-  SKILLS,
-  type ClassId,
-  type Member,
-  type SkillId,
-} from './party';
+import { attr, skill, skillMods, SKILLS, type ClassId, type Member, type SkillId } from './party';
 import { ABILITIES, type AbilityId, type Unit } from './fight';
 import {
   ATAQUES,
@@ -95,6 +87,8 @@ export interface Ficha {
    * (CB7), lo que pega de más su contraataque (`RESPUESTA.counter` + esto).
    */
   crit: number;
+  /** Probabilidad de crítico de sus golpes normales, por su arma (ya cuenta también en `crit`). */
+  azar: number;
   /** Parte del daño que se quita (Bloqueo, `guard`). */
   guard: number;
   /** Parte del daño del golpe fuerte que se quita (Amparo, `ward`). */
@@ -190,13 +184,11 @@ export const FICHA = {
   first: 0.75,
   firstD: 0.03,
   firstMin: 0.2,
-  /**
-   * Arma (U6, con aptitud): golpe fijo por llevarla y por cada punto de lo que da (bonos y
-   * mejoras), los dos por lo que la clase usa la habilidad de cada bono (`skillUse`: el mandoble,
-   * al guerrero; la varita, a la maga).
-   */
+  /** Arma: golpe fijo por llevarla y por cada punto de golpe (`puntosArma`), a todos por igual. */
   arma: 1,
   armaPow: 1,
+  /** Por cada punto de lo suyo de un hilo (`data/hilos.ts`). */
+  hilo: { vida: 6, critico: 0.1, mente: 0.05 },
   /** Cuerpo: defensa según la pieza y por punto; vida por punto y fija. */
   cuerpoDef: { coraza: 1.5, escudo: 1.5, capa: 0.5 } as Record<string, number>,
   cuerpoDefPow: 0.5,
@@ -228,9 +220,6 @@ export function reflejoDe(de: number, alerta: boolean): number {
   const p = R.base + clamp(R.porD * (de - 5), 0, R.maxD) + (alerta ? R.alerta : 0);
   return Math.round(Math.min(R.tope, p) * 1000) / 1000;
 }
-
-/** Los bonos de un arma que no son de golpe: van por la tabla (Supervivencia, a vida; T2.4). */
-const VIDA_EN_ARMA: readonly SkillId[] = ['Supervivencia'];
 
 /** Lo que da una pieza (bonos y mejoras, sin contar su efecto). */
 const powerOf = (it: Item) => gearPower(it) - (it.perk ? 1 : 0);
@@ -265,6 +254,7 @@ export function combatStats(
   let rate = clamp(1 - F.everyD * (de - 5), F.everyMin, F.everyMax);
   let dodge = Math.min(F.dodgeMax, F.dodgeD * de);
   let crit = F.crit + F.critD * de;
+  let azar = 0;
   let mind = clamp(1 + F.mindM * (me - 5), F.mindMin, F.mindMax);
   let guard = 0;
   let brace = 0;
@@ -277,21 +267,13 @@ export function combatStats(
 
   const arma = worn?.arma;
   if (arma) {
-    // Con aptitud: cada bono, por lo que la clase usa su habilidad (la mejora va con el principal).
-    // Los de Supervivencia no son de golpe: van por la tabla, a vida (T2.4: la espada de soldado
-    // no hace pegar más por ser de caminante).
-    const entries = (Object.entries(arma.bonus ?? {}) as [SkillId, number][]).map(
-      ([sk, n], i): [SkillId, number] => [sk, n + (i === 0 ? (arma.plus ?? 0) : 0)],
-    );
-    for (const [sk, n] of entries) if (VIDA_EN_ARMA.includes(sk)) pts[sk] += n;
-    const golpe = entries.filter(([sk]) => !VIDA_EN_ARMA.includes(sk));
-    const main = golpe[0]?.[0];
-    const fit = main ? skillUse(c, main) : 1;
-    const pow = golpe.reduce(
-      (a, [sk, n]) => a + n * skillUse(c, sk),
-      entries.length ? 0 : (arma.plus ?? 0),
-    );
-    atk += F.arma * fit + F.armaPow * pow;
+    // Un arma de su clase le suma entera (usuario, 24 dic); la mejora, siempre a golpe.
+    const p = puntosArma(arma);
+    atk += F.arma + F.armaPow * p.golpe;
+    max += F.hilo.vida * p.vida;
+    azar = F.hilo.critico * p.critico;
+    crit += azar;
+    mind += F.hilo.mente * p.mente;
   }
   const cuerpo = worn?.cuerpo;
   if (cuerpo) {
@@ -353,6 +335,7 @@ export function combatStats(
     cool: Math.round(every * startAt * 100) / 100,
     dodge: Math.round(dodge * 1000) / 1000,
     crit: Math.round(crit * 1000) / 1000,
+    azar: Math.round(azar * 1000) / 1000,
     guard,
     brace,
     mind: Math.round(Math.max(F.mindMin, mind) * 100) / 100,
@@ -427,6 +410,7 @@ export function heroUnit(
     ranged: f.ranged,
     dodge: f.dodge,
     crit: f.crit,
+    ...(f.azar ? { azar: f.azar } : {}),
     mind: f.mind,
     reflejo: f.reflejo,
     // El Bloqueo y, el guerrero, Aguanta (su pasiva): cada uno quita su parte.

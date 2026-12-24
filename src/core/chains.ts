@@ -4,6 +4,7 @@
  * Al acabar: oro, fama, un objeto legendario y, a veces, un trofeo o el mapa completo.
  */
 import { learnRecipe } from './crafting';
+import { clasesDe, convertida } from './hilos';
 import type { BossKind } from '../data/bosses';
 import { CHAINS, CRONISTA, HISTORIAS, type StoryDef } from '../data/chains';
 import { GEAR } from '../data/items';
@@ -50,6 +51,7 @@ export function chainQuest(
     homePower(s.heroes, s.fac),
     // (El jefe, como antes: su fuerza sale de la media de los desafíos, calibrada así.)
     st.boss ? undefined : homeFight(s.heroes, s.fac),
+    clasesDe(s),
   );
   return {
     ...q,
@@ -168,7 +170,7 @@ export function advanceChain(
   s.gold += def.reward.gold;
   s.rep += def.reward.rep;
   const base = GEAR.find((g) => idText(g.name) === idText(def.reward.item));
-  if (base) s.inventory.push({ ...base, id: `i${s.uid++}` });
+  if (base) s.inventory.push({ ...(isBeta() ? convertida(base) : base), id: `i${s.uid++}` });
   // Al acabar una historia, siempre unos planos (si queda algo por aprender).
   const plan = learnRecipe(s, rng);
   if (plan) {

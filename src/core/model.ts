@@ -2,6 +2,7 @@
  * Modelo de la partida. Todo es JSON serializable: guardar es `JSON.stringify(state)`.
  * El núcleo no conoce el DOM ni el arte; el aspecto de cada héroe sale de su `seed`.
  */
+import type { HiloId, LeyendaId } from '../data/hilos';
 import type { ArmaId } from './armas';
 import type { ArbolState } from './arboles';
 import type { RobleState } from './roble';
@@ -198,6 +199,9 @@ export interface Item {
   perk?: ItemPerk;
   /** Qué arma es (`core/armas.ts`), si su dibujo no lo dice. */
   arma?: ArmaId;
+  /** Su hilo (`data/hilos.ts`) o, si es una legendaria, cuál. */
+  hilo?: HiloId;
+  leyenda?: LeyendaId;
   /** Mejoras de taller (+1 a +3) a su habilidad principal. */
   plus?: number;
 }
@@ -1235,6 +1239,8 @@ export interface GameState {
   incidentLog?: IncidentEnd[];
   /** Recetas aprendidas (las de serie no se apuntan). */
   recipes?: RecipeId[];
+  /** Ya tiene las armas por hilos (Beta; `core/hilos.ts`). */
+  hilos?: boolean;
   /** Grupo que acaba de llegar ante su jefe con el juego abierto (la interfaz avisa). */
   bossWait?: string | null;
   /** Incidentes en marcha (uno a la vez). */

@@ -13,18 +13,21 @@ interface Props {
   plus?: number;
   /** El nombre del objeto (los legendarios con dibujo propio). */
   name?: string;
-  /** Con Beta, un báculo (sin icono propio aún) sale con el de la mano. */
+  /** Con Beta, las que aún no tienen icono salen con el dibujo de la mano. */
   arma?: ArmaId | null;
   scale?: number;
   label?: string;
 }
 
+/** Las armas que aún no tienen icono propio (`docs/encargos/arte-armas.md`). */
+const SIN_ICONO: readonly ArmaId[] = ['punal', 'maza', 'arco', 'baculo'];
+
 /** El icono de un objeto; los épicos y legendarios brillan de vez en cuando. */
 export function ItemImage({ icon, rarity = 0, plus = 0, name, arma, scale = 2, label }: Props) {
   const frames = itemFrames(icon, rarity, plus, name);
   const f = useShine(itemAnimates(rarity), frames.length);
-  if (isBeta() && arma === 'baculo')
-    return <BufferImage buf={armaBuf('baculo')} scale={scale} label={label} />;
+  if (isBeta() && arma && SIN_ICONO.includes(arma))
+    return <BufferImage buf={armaBuf(arma)} scale={scale} label={label} />;
   return <BufferImage buf={frames[f] ?? frames[0]!} scale={scale} label={label} />;
 }
 

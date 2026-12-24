@@ -3,6 +3,7 @@
  * Tira un dado por desafío, clasifica el resultado y aplica las consecuencias al estado
  * (que se recibe ya copiado: aquí se muta). Devuelve el informe para el amanecer.
  */
+import { clasesDe } from './hilos';
 import { healthOf, hpOf, setHp, woundChip, woundParams } from './health';
 import { clientMsg } from '../data/quests';
 import { msg, type Msg, type Params, type Txt } from '../textos';
@@ -638,6 +639,7 @@ export function resolveMission(
         'Explorar',
         homePower(state.heroes, state.fac),
         homeFight(state.heroes, state.fac),
+        clasesDe(state),
       );
       state.quests.push({
         ...rq,
