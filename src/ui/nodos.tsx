@@ -3,6 +3,7 @@
  * color (`tonoDe`, `hex`), icono, nombre, texto, recarga, cómo está para un héroe (`estadoDe`) y
  * la ficha que lo dibuja (`Ficha`: la forma dice el tipo, la barra el color y el marco el estado).
  */
+import { useLayoutEffect, useRef } from 'preact/hooks';
 import { ATK_ICON, FAMILY_HEX, RESP_ICON, type IconId } from '../art/intenciones';
 import { falta, puede, llegado, visible, type ArbolState, type Nodo } from '../core/arboles';
 import {
@@ -15,8 +16,11 @@ import {
 } from '../core/clases';
 import type { Hero } from '../core/model';
 import type { ColorR3 } from '../core/movimientos';
+import { bufferCanvas } from '../art/canvas';
+import type { PixelBuffer } from '../art/pixel';
 import { t } from '../textos';
 import { GESTOS } from '../world/visor/gestos';
+import { pintaFicha, type Forma, type Piel, type Tinte } from './arbolArte';
 import { PixIcon } from './PixIcon';
 
 /** El color de un nodo: el del gesto de un especial o el de lo que para una reacción. */
@@ -138,7 +142,7 @@ export function estadoDe(n: Nodo, h: Hero, k: KitPelea, st?: ArbolState): Estado
   return 'rama';
 }
 
-const FORMAS: Record<Nodo['k'], 'E' | 'R' | 'M' | 'P' | 'A'> = {
+const FORMAS: Record<Nodo['k'], Forma> = {
   especial: 'E',
   reaccion: 'R',
   mejora: 'M',
@@ -146,48 +150,92 @@ const FORMAS: Record<Nodo['k'], 'E' | 'R' | 'M' | 'P' | 'A'> = {
   maestria: 'A',
   pronto: 'E',
 };
-const MARCA: Partial<Record<Estado, IconId>> = {
+const MARCA: Partial<Record<EstadoFicha, IconId>> = {
   inv: 'matraz',
   nivel: 'candado',
   oculto: 'candado',
   lleva: 'hecho',
   secreto: 'rollo',
 };
+/** Los de un nodo, el de una ranura vacía y los de la sala (en marcha y en espera). */
+export type EstadoFicha = Estado | 'hueco' | 'curso' | 'cola';
+const TINTE: Record<EstadoFicha, Tinte> = {
+  lleva: 'hecho',
+  curso: 'activo',
+  cola: 'activo',
+  abierto: 'puede',
+  rama: 'no',
+  inv: 'no',
+  nivel: 'no',
+  oculto: 'no',
+  secreto: 'no',
+  pronto: 'vacio',
+  hueco: 'vacio',
+};
 
-/** Una ficha: la forma dice el tipo, la barra el color y el marco el estado. */
+/** El acabado del árbol y sus fichas, según el estilo de la interfaz. */
+export const pielDe = (): Piel =>
+  document.documentElement.dataset.estilo === 'cristal' ? 'vivo' : 'codice';
+
+/** Un dibujo en un lienzo, a `k` píxeles de lienzo por cada uno suyo. */
+export function enLienzo(cv: HTMLCanvasElement, b: PixelBuffer, k = 1): void {
+  const base = bufferCanvas(b);
+  cv.width = b.w * k;
+  cv.height = b.h * k;
+  const g = cv.getContext('2d')!;
+  g.imageSmoothingEnabled = false;
+  g.drawImage(base, 0, 0, cv.width, cv.height);
+}
+
+/** Una ficha, con relieve: la forma dice el tipo, la banda el color y el marco el estado. */
 export function Ficha({
   n,
   e,
   sola,
   hueco,
+  savia,
 }: {
   n?: Nodo;
-  e: Estado | 'hueco';
+  e: EstadoFicha;
   /** Sin la marca de estado (en las ranuras y la línea de la ficha). */
   sola?: boolean;
   /** Una ranura vacía: su forma y lo que pinta dentro. */
   hueco?: { forma: 'E' | 'R' | 'A'; icono?: IconId };
+  /** Lo que lleva investigado (0–1): se llena de savia. */
+  savia?: number;
 }) {
-  const forma = hueco ? hueco.forma : tapado(e) ? 'S' : FORMAS[n!.k];
-  const c = n ? hex(tonoDe(n)) : hex('gris');
-  const ic = hueco ? hueco.icono : tapado(e) ? 'duda' : n && iconoNodo(n);
-  const marca = e === 'hueco' ? undefined : MARCA[e];
-  const tenue = !!hueco || tapado(e);
+  const tapa = e === 'oculto' || e === 'secreto';
+  const forma = hueco ? hueco.forma : tapa ? 'S' : FORMAS[n!.k];
+  // Sin descubrir, ni su color se sabe.
+  const color = hex(n && !tapa ? tonoDe(n) : 'gris');
+  const icono =
+    (hueco ? hueco.icono : tapa ? 'duda' : e === 'pronto' ? null : iconoNodo(n!)) ?? null;
+  const banda = (forma === 'E' || forma === 'R') && !hueco && e !== 'pronto';
+  const piel = pielDe();
+  // De píxel en píxel de la ficha: no se repinta en cada paso del reloj.
+  const lleno = savia === undefined ? undefined : Math.round(savia * 18) / 18;
+  const marca = MARCA[e];
+  const ref = useRef<HTMLCanvasElement>(null);
+  useLayoutEffect(() => {
+    const b = pintaFicha(
+      {
+        forma,
+        tinte: TINTE[e],
+        color,
+        icono,
+        banda,
+        ...(lleno === undefined ? {} : { savia: lleno }),
+      },
+      piel,
+    );
+    enLienzo(ref.current!, b, Math.min(3, Math.max(1, Math.round(devicePixelRatio || 1))));
+  }, [forma, e, color, icono, banda, lleno, piel]);
   return (
-    <span class={`hf hf-${forma} he-${e}`} style={{ '--c': c }}>
-      <span class="hf-pl">
-        {ic && (
-          <PixIcon
-            id={ic}
-            color={tenue ? 'var(--h-suave)' : c}
-            size={forma === 'M' || forma === 'P' || hueco ? 18 : 24}
-          />
-        )}
-        {(forma === 'E' || forma === 'R') && !hueco && e !== 'pronto' && <i class="hf-bar" />}
-      </span>
+    <span class={`hf hf-${forma} he-${e}`}>
+      <canvas ref={ref} aria-hidden="true" />
       {forma === 'M' && (
         <b class="hf-mas">
-          <PixIcon id="mas" color="var(--white)" size={9} />
+          <PixIcon id="mas" color="var(--white)" size={11} />
         </b>
       )}
       {marca && !sola && (

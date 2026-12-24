@@ -98,3 +98,9 @@ export function bossArtFor(kind: BossKind): BossArt {
   }
   return a;
 }
+
+/** El jefe quieto y en guardia, el de la pelea (los calcados respiran: el primero de su bucle). */
+export function bossStill(kind: BossKind): PixelBuffer {
+  const a = bossArtFor(kind);
+  return a.seq?.ready?.[0] ?? a.poses.ready;
+}

@@ -64,6 +64,7 @@ diario:
   tras_pelea: "After the fight, they find {que}."
   guardian_botin: "In its lair they find {que}. And something else: {objeto}."
   sigue: "{n, plural, one {On second thought, onward} other {On second thought, they press on}}."
+  retoma: "{n, plural, one {Wounds mended, back to the expedition} other {Wounds mended, they turn around and resume the expedition}}."
   vuelta:
     raciones: "Just enough rations left to get back ({raciones}): {n, plural, one {turns} other {they turn}} back."
     jugador: "Your message reaches {n, plural, one {them} other {them}}: heading home."
@@ -245,6 +246,7 @@ expeditionview:
   de_vuelta: "Heading back: home {dias, plural, =0 {within a day} one {in one day} other {in # days}}."
   volver: "Call them home"
   seguir: "Keep exploring"
+  retomar: "Turn around: resume the expedition"
 diariodias:
   tiempo:
     claro: "Clear"

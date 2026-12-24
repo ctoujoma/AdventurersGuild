@@ -201,6 +201,36 @@ async function saca(talla) {
       const ran = await page.locator('.hab-ran').nth(2).getAttribute('aria-pressed');
       if (ran !== 'true') console.log('NO vuelve a su ranura', talla);
       await foto('9-vuelta');
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Escape');
+      // 5. A nivel 3 y con mucho investigado; y la savia, al acabar una con la ventana abierta.
+      await pon(3, true, ['silencio']);
+      await page.evaluate(() => {
+        const s = structuredClone(window.__game.get());
+        s.arbol.alcanzado.clerigo = 12;
+        s.arbol.investigado.clerigo = ['castigo', 'liberar', 'lanza_luz', 'atadura', 'egida'];
+        s.roble.cola = [{ id: 'mejora_castigo', at: 0, need: 2, gold: 0, mats: {} }];
+        window.__game.set(s);
+      });
+      await toca();
+      await page.locator('.rob-clases button').nth(3).click();
+      if (await page.locator('.rob-tab').count()) await page.locator('.rob-tab').nth(1).click();
+      const arriba = () =>
+        page.evaluate(() =>
+          document.querySelectorAll('.hab-arb').forEach((a) => (a.scrollTop = 0)),
+        );
+      await arriba();
+      await foto('10-avanzada');
+      await page.evaluate(() => {
+        const s = structuredClone(window.__game.get());
+        s.arbol.investigado.clerigo.push('mejora_castigo');
+        s.roble.cola = [];
+        window.__game.set(s);
+      });
+      await page.waitForTimeout(500);
+      if (!(await page.locator('.is-sube, .is-nace').count()))
+        console.log('NO sube la savia', talla);
+      await foto('11-savia');
     }
   } catch (e) {
     console.log('NO', talla, e.message.split('\n')[0]);

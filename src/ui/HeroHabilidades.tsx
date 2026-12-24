@@ -231,6 +231,9 @@ export function HeroHabilidades({
     </div>
   );
 
+  /** El lema de la rama que mira, bajo las pestañas. */
+  const lema = (r: RamaId) => <p class="hab-lema">{t(`peleas.ramas.${r}.lema`)}</p>;
+
   const cara = <Portrait look={lookOf(h)} scale={1} alive={false} />;
   const cabeza = (enArbol: boolean) => (
     <header class="hab-cab">
@@ -696,10 +699,11 @@ export function HeroHabilidades({
           type="button"
           class={`hab-n is-${e} ${selId === n.id ? 'is-sel' : ''}`}
           aria-pressed={selId === n.id}
+          aria-label={nom}
           onClick={() => setArb({ sel: selId === n.id ? null : n.id })}
         >
           <Ficha n={n} e={e} />
-          <span class="hab-n-nom">{nom}</span>
+          <span class="hab-n-nom">{e !== 'oculto' && nom}</span>
         </button>
       );
     };
@@ -707,19 +711,19 @@ export function HeroHabilidades({
     return (
       <>
         {pestanas}
+        {lema(r)}
         <ArbolRama
           key={r}
           raiz={raiz}
           nodos={ns}
           lvl={h.lvl}
+          vida={(n) => {
+            const e = est(n);
+            return e === 'lleva' || e === 'abierto' ? 'hecho' : e === 'inv' ? 'brote' : 'nada';
+          }}
           sel={selId}
           pinta={nodoA}
-          aqui={
-            <>
-              {cara}
-              {t('ficha.habilidades.arbol.aqui', { nombre, n: h.lvl })}
-            </>
-          }
+          aqui={t('ficha.habilidades.arbol.aqui', { nombre, n: h.lvl })}
         />
         {selN && detalle(selN, true)}
       </>
@@ -728,7 +732,7 @@ export function HeroHabilidades({
 
   return (
     <div
-      class="hab"
+      class={`hab ${arb ? 'rob-piel' : ''}`}
       role="dialog"
       aria-label={t('ficha.habilidades.titulo', { nombre: h.name })}
       onClick={(e) => e.stopPropagation()}
@@ -748,6 +752,7 @@ export function HeroHabilidades({
         <>
           {cabeza(false)}
           {pestanas}
+          {mira && mira === k.rama && lema(mira)}
           {petate()}
         </>
       )}

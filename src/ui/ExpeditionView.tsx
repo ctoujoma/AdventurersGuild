@@ -5,6 +5,7 @@ import { LifeBar } from './LifeBar';
 import { hpOf } from '../core/health';
 import {
   canDrink,
+  canKeepOn,
   distAt,
   expWeather,
   hoursHome,
@@ -37,7 +38,7 @@ interface Props {
   onClose: () => void;
   onHero: (id: string) => void;
   onBack: () => void;
-  /** Que sigan explorando (solo tras mandarles volver uno mismo). */
+  /** Que sigan explorando (si se puede: `canKeepOn`). */
   onOn: () => void;
   onChoose: (option: string) => void;
   onMute: (on: boolean) => void;
@@ -457,11 +458,11 @@ export function ExpeditionView({
                 dias: Math.floor(hoursHome(e) / EXP_HOURS),
               })}
             </p>
-            {/* Si la vuelta fue cosa tuya (o un toque sin querer), se puede deshacer. */}
-            {e.turn.why === 'jugador' && distAt(e) > 0 && (
+            {/* Si la vuelta fue cosa tuya, o por un herido que ya se ha recuperado, pueden seguir. */}
+            {canKeepOn(game, e) && (
               <button class="btn btn-wood qs-send" onClick={onOn}>
                 <Icon name="pasos" size={16} />
-                {t('expediciones.expeditionview.seguir')}
+                {t(`expediciones.expeditionview.${e.turn.why === 'herido' ? 'retomar' : 'seguir'}`)}
               </button>
             )}
           </>

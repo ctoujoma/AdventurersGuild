@@ -133,7 +133,7 @@ export const TIPS: readonly Tip[] = [
     text: t('barra.tips.todo_el_oro_se'),
     when: (s) => vaultFull(s),
   },
-  // El Roble arreglado y vacío (con Beta): la carta de fray Ovidio llega al amanecer.
+  // El Roble arreglado y vacío (con Beta): al cerrarla, la carta que guardaba.
   {
     id: 'cronista',
     focus: 'roble',

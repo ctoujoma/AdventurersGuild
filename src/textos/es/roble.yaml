@@ -51,14 +51,16 @@ ventana:
   de: "{n}/{de}"
   # Una de la espera: su clase y cuándo estará.
   lista_en: "{clase} · lista en {tiempo}"
-  adelantar: "Adelantar {nombre}"
-  quitar_de: "Quitar {nombre} de la espera"
+  adelanta: "Adelantar"
+  lista: "Lista en {tiempo}"
   ayuda: "Ayuda"
   ayuda_sub: "un héroe en casa: +{pct} %"
   ayuda_no: "{nombre} no está para ayudar: cuenta otra vez cuando esté en casa y en forma."
   ritmo: "{cronista} investiga al {pct} % de ritmo."
   clases: "Clases"
   turno: "{n}.º"
+  # La viga de una planta de la sala, en el árbol.
+  planta: "Planta {n} · hasta Nv {tope}"
   visto: "{clase}: visto hasta el nivel {n}"
   nodo: "{nombre}: {estado}"
   estado:

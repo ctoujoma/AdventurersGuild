@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DAY_SECONDS, EXP_CAMP, MAX_CANDIDATES } from './balance';
 import {
   canExpedition,
+  canKeepOn,
   distAt,
   dropBundle,
   expSlots,
@@ -137,6 +138,35 @@ describe('expediciones', () => {
     expect(distAt(s.expeditions![0]!)).toBeGreaterThan(far);
     // Solo si la vuelta fue por su recado: de nuevo seguir no hace nada.
     expect(reduce(s, { type: 'expOn', id })).toBe(s);
+  });
+
+  it('si vuelven por un herido grave y se recupera, pueden dar media vuelta', () => {
+    let s = ready('retomar');
+    const ids = s.heroes.slice(0, 2).map((h) => h.id);
+    s = reduce(s, { type: 'expedition', heading: 'bosque', heroIds: ids, rations: 20 });
+    s = play(s, 1);
+    const id = s.expeditions![0]!.id;
+    s = reduce(s, { type: 'expBack', id });
+    s = structuredClone(s);
+    const e = s.expeditions![0]!;
+    const hurt = s.heroes.find((h) => h.id === ids[0])!;
+    s.heroes.find((h) => h.id === ids[1])!.hp = 1;
+    e.turn!.why = 'herido';
+    hurt.hp = 0.1;
+    // Mientras siga grave, no.
+    expect(canKeepOn(s, e)).toBe(false);
+    expect(reduce(s, { type: 'expOn', id })).toBe(s);
+    // Con una poción pasa del 20 %: ya pueden.
+    e.potions = 1;
+    s = reduce(s, { type: 'drink', heroId: ids[0]!, expId: id });
+    expect(canKeepOn(s, s.expeditions![0]!)).toBe(true);
+    const on = reduce(s, { type: 'expOn', id }).expeditions![0]!;
+    expect(on.turn).toBeUndefined();
+    expect(tx(on.log.at(-1)!.t)).toContain('retoman la expedición');
+    // Por raciones, aunque estén sanos, no.
+    const poor = structuredClone(s);
+    poor.expeditions![0]!.turn!.why = 'raciones';
+    expect(canKeepOn(poor, poor.expeditions![0]!)).toBe(false);
   });
 
   it('si cae alguien, dan la vuelta', () => {

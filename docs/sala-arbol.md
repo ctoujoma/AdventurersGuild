@@ -150,7 +150,8 @@ equilibrarlo.
 - **El aviso:** nota del cuaderno de Fausto (`cronista` en `ui/tips.ts`), en cuanto El Roble está
   arreglado y sin cronista (`faltaCronista`; con la obra a medias, no). Es una nota suelta y no un
   tutorial con pasos: no para el reloj. Con las notas apagadas no sale, pero la carta llega igual.
-- **La carta:** al amanecer siguiente, con el primer paso en el tablón («La mula de fray Ovidio»,
+- **La carta:** se la escribió a Fausto, que la guardó sin contestar por no tener dinero para la obra
+  (usuario, 24 dic). Sale al cerrar su nota (`tip` en `core/game.ts`) o, sin leerla, al amanecer, con el primer paso en el tablón («La mula de fray Ovidio»,
   bosque de Sotomuro, peligro 1; «El fraile archivado», torre caída, peligro 2). También en las
   partidas que ya tuvieran El Roble arreglado.
 - **El jefe:** el **Archivero** (`archivero`), un gólem bibliotecario que ha tomado al fraile por un
@@ -165,6 +166,11 @@ equilibrarlo.
   mueve la amenaza.
 - **Sin Beta, nada:** ni nota, ni carta, ni gasta dados; el Archivero no sale en el bestiario. Sin
   subir `SAVE_VERSION`. Si se apaga Beta a media historia, el encargo ya puesto se puede acabar.
+
+**Cartas y recordatorios (24 dic, rama `claude/cartas-popup`):** toda carta (historias, fray Ovidio,
+el veterano) se abre sola con la taberna tranquila (`core/cartas.ts`). Si un paso de cualquier
+historia lleva 4 días en el tablón sin mandar a nadie, el cliente vuelve a escribir, y luego cada 5
+(`core/recordatorio.ts`): una carta al día como mucho, no sin nadie libre, y se calla desde la carta.
 
 Confirmado por el usuario (24 dic): el Archivero, que vuelva a los 2 días (eran 3), que no se
 endurezca y que vaya en paralelo.
@@ -209,3 +215,35 @@ propuesta, `RobleEntrada` = `{ cls, rama?, nodo?, vuelve?: { heroId, ranura? } }
 **Decidido por el usuario (24 dic):** tocar El Roble arreglado abre la ventana directamente, sin pasar
 por su tarjeta. Y el árbol se abre siempre abajo del todo, en el nivel más bajo («de momento»);
 si se llega con una habilidad elegida, esa queda a la vista.
+
+## Pasada de calidad (hecha, 24 dic; rama `claude/roble-ui-premium`)
+
+Encargo del usuario: la ventana «se ve muy plana» y el árbol «cutre y muy recto»; además, el lema de
+cada rama tiene que salir también en el árbol (la ventana y «Habilidades»).
+
+**La página para decidir:** https://claude.ai/artifact/BGv4TbP9JVZiorxdPbtLQN (fuente en
+`tools/roble-premium/`; se monta con `node tools/roble-premium/monta.mjs <salida.html>`).
+**Respuesta del usuario (24 dic):** todo vale; el acabado A, el roble vivo, en el estilo cristal, y el
+B, el códice de fray Ovidio, en el de madera.
+
+**Lo hecho** (sin tocar `src/core`; sin Beta no cambia nada):
+
+- **El arte, en `src/ui/arbolArte.ts`** (sin DOM, con su test): `plano` dice dónde va cada nodo,
+  `pintaArbol` pinta el roble con `woodArt` y `leafMass`, los de la escena, y `pintaFicha`, las fichas
+  con relieve. Los dos acabados son su `Piel` (`vivo` y `codice`), que sale del estilo (`pielDe`).
+  Un árbol tarda unos 30 ms en pintarse y solo se repinta si cambia algo.
+- **El árbol** (`ArbolRama.tsx`): tronco torcido, ramas curvas, raíces y copa; los nodos cuelgan a
+  distinta altura. Hojas donde hay algo investigado, un brote donde se puede; por encima de lo visto,
+  a contraluz. En el códice, las ramas de lo investigado van en pan de oro.
+- **Las vigas** de las plantas de El Roble («Planta 2 · hasta Nv 12»), solo en su ventana.
+- **Estados:** investigada, con su halo del color de la clase (`ORB_SETS.frutos`, el de los orbes de
+  la escena); investigando, se llena de savia; sin descubrir, un capullo con «?» (ya sin letrero, y
+  sin que su color la delate).
+- **El lema de cada rama**, junto a su nombre: en la ventana y en «Habilidades» de la ficha (en su
+  panel y en su árbol).
+- **La columna:** el detalle en papel, lo que se investiga y la espera en una repisa de cinco huecos.
+  Tocar uno abre su detalle, con «Quitar de la espera» y «Adelantar». Las clases, con su orbe.
+- **Animaciones:** al acabar una con el árbol delante, la savia sube por su rama y se enciende; los
+  halos laten y, en cristal, hay luciérnagas. Con «reducir movimiento», nada.
+- **Las dos ramas a la vez, desde 1.100 px** (antes 900: no cabían las ramas curvas).
+- Capturas: `node tools/shots/roble-ventana.mjs`, con dos más (avanzada y la savia).

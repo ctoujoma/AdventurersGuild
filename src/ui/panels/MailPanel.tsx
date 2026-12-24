@@ -1,4 +1,5 @@
 import { gradeOf } from '../../core/assault';
+import { esCarta } from '../../core/cartas';
 import type { Report } from '../../core/model';
 import { OUTCOME_CLASS, outcomeLabel } from '../../data/labels';
 import { Icon, type IconName } from '../icons';
@@ -7,7 +8,7 @@ import { EmptyNote } from '../EmptyNote';
 
 /** U5: el sello de cada informe dice cómo fue, con su color y su icono. */
 function sealOf(r: Report): { k: string; icon: IconName } {
-  if (idText(r.heading).startsWith('Carta')) return { k: 'carta', icon: 'letter' };
+  if (esCarta(r) || idText(r.heading).startsWith('Carta')) return { k: 'carta', icon: 'letter' };
   if (r.raid)
     return {
       repelido: { k: 'win', icon: 'escudo' as const },
