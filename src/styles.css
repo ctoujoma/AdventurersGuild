@@ -15620,6 +15620,55 @@ div.item-count {
   width: 88px;
   margin: -26px 0 0 -44px;
 }
+/* Elegida una mejora: la habilidad que mejora, marcada, y un hilo de oro de una a otra. */
+.hab-hilo {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.hab-hilo line {
+  stroke: var(--gold);
+  stroke-width: 2;
+  stroke-dasharray: 4 4;
+  animation: hab-hilo 0.8s steps(4) infinite;
+}
+@keyframes hab-hilo {
+  to {
+    stroke-dashoffset: -8;
+  }
+}
+.hab-sitio.is-mejorada .hab-n {
+  filter: drop-shadow(0 0 0 var(--gold)) drop-shadow(0 0 4px var(--gold));
+  animation: hab-mejorada 1.2s steps(2) infinite;
+}
+@keyframes hab-mejorada {
+  50% {
+    filter: drop-shadow(0 0 2px var(--gold)) drop-shadow(0 0 8px var(--gold));
+  }
+}
+.hab-mejorada {
+  position: absolute;
+  left: 50%;
+  top: -16px;
+  z-index: 3;
+  transform: translateX(-50%);
+  padding: 1px 5px;
+  background: var(--gold);
+  color: var(--ink);
+  font-size: 11px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hab-hilo line,
+  .hab-sitio.is-mejorada .hab-n {
+    animation: none;
+  }
+}
 .hab-sitio.is-ce {
   width: 104px;
   margin-left: -52px;
