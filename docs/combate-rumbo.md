@@ -962,6 +962,8 @@ Sesión propia (agente de los rasgos en combate). Auditoría, propuestas, cifras
   codicioso, para el gremio; críticos, solo esos rasgos. Palabras: valen, acercando al rasgo las dispares; plan B, el
   nombre del rasgo.
 - **Pendiente: fuego.** Que la Bola de fuego queme y que haya enemigos que quemen; entonces entran Pirómano y Quemado.
+  **Por decidir** en https://claude.ai/artifact/DwTJhtQEHqV3x7SYkXgu9R (`tools/fuego.html`; animaciones, `tools/fuego-maqueta.ts`),
+  junto con los jefes que cambian el cielo a media vida.
 
 Para luego u otros agentes:
 
