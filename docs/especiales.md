@@ -14,18 +14,23 @@ El usuario (24 dic): habrá más habilidades pronto, no se tira nada que se pued
 | `escudoDeLuz` | Escudo redondo transparente, de frente o en escorzo | Escudazo, Provocar |
 | `aroDePie` | Onda de pie que va hacia delante | Escudazo |
 | `arcoDeOnda` | Arco que se abre, como una voz | Provocar |
-| `fogonazo` | Estallido de puntas desiguales | Escudazo |
-| `barrido` | Media luna en redondo | Tajo |
-| `corte` | Tajo afilado y algo curvo, en cualquier ángulo | Desgarro |
+| `fogonazo` | Estallido de puntas desiguales | Escudazo, Provocar, Puñalada, Cuchillo, Golpe bajo |
+| `barrido` | Media luna en redondo | Tajo, Cuchillo, Golpe bajo, Danza de hojas |
+| `corte` | Tajo afilado y algo curvo, en cualquier ángulo | Desgarro, Puñalada, Hoja envenenada |
 | `quebrado` | Rayo con ramas | Rayo |
 | `flechaDeLuz` | Flecha con estela, o clavada | Lluvia de flechas |
+| `estelaDeSalto` | Estela gorda de un salto en arco | Puñalada, Danza de hojas |
+| `dagaDeLuz` | Daga de acero en cualquier ángulo | Cuchillo, Danza de hojas |
+| `gotas` | Gotas que saltan, caen y manchan (sangre, veneno) | Desgarro, Puñalada, Hoja envenenada |
+| `calavera` | Calavera de humo que sube | Hoja envenenada |
 
 Además están las piezas de R3 (`vfx-r3.ts`: columna, runas, burbuja, cadenas, estados…) y las de las legendarias
 (`vfx-leyendas.ts`).
 
 ## Especiales guardados
 
-Golpe brutal, Rayo, Lluvia de flechas, Escudazo, Tajo, Desgarro y Provocar, con su dibujo de antes.
+Golpe brutal, Rayo, Lluvia de flechas, Escudazo, Tajo, Desgarro y Provocar; Puñalada, Cuchillo arrojadizo, Hoja
+envenenada, Golpe bajo y Danza de hojas, con su dibujo de antes.
 La Lluvia guardada es la de gotas blancas; la de flechas clavadas es la que usa el juego.
 
 Descartado por grande, pero bueno para un grito o una provocación a todo el grupo: el Provocar con ondas que llegaban

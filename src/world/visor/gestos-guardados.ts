@@ -322,4 +322,206 @@ export const GUARDADOS: Readonly<Record<string, Gesto>> = {
       },
     ],
   },
+  punalada: {
+    pega: 0.32,
+    color: 'rojo',
+    aviso: 'rapido',
+    arma: 'daga',
+    accion: (u, d) => {
+      const ida = tramo(u, 0, 0.3);
+      const vuelta = tramo(u, 0.7, 1);
+      const x = u < 0.7 ? (pega(d) + 46) * suave(ida) : (pega(d) + 46) * (1 - suave(vuelta));
+      const y = u < 0.7 ? -Math.sin(ida * Math.PI) * 26 : -Math.sin(vuelta * Math.PI) * 20;
+      return {
+        heroe: {
+          dx: x,
+          dy: y,
+          pose: entre(u, 0.3, 0.5) ? 'thrust' : u < 0.3 || u > 0.7 ? 'up' : 'ready',
+        },
+        enemigo: tocado(u, 0.32, -6) ?? {},
+        tiembla: entre(u, 0.32, 0.42) ? 2 : 0,
+      };
+    },
+    fx: (p, u, d) => [
+      ...(entre(u, 0.02, 0.34)
+        ? [
+            {
+              k: 'estela' as const,
+              pts: rastro(
+                u,
+                (t) => d.x0 + (pega(d) + 46) * suave(tramo(t, 0, 0.3)),
+                (t) => p.floor - 10 - Math.sin(tramo(t, 0, 0.3) * Math.PI) * 26,
+              ),
+              color: 'rojo' as const,
+            },
+          ]
+        : []),
+      {
+        k: 'golpe',
+        x: p.enemigo.x + 6,
+        y: pecho(p.enemigo),
+        color: 'rojo',
+        a: at(u, 0.32, 0.45),
+        big: true,
+        seed: 4,
+      },
+      {
+        k: 'bits',
+        x: p.enemigo.x + 4,
+        y: pecho(p.enemigo),
+        floor: p.floor,
+        dir: -1,
+        a: at(u, 0.32, 0.6),
+        seed: 3,
+        cols: [0xff3326a2, 0xff261a6b],
+        n: 8,
+      },
+      { k: 'dust', x: p.enemigo.x + 46, y: p.floor, a: at(u, 0.3, 0.4), w: 6 },
+      { k: 'dust', x: p.heroe.x, y: p.floor, a: at(u, 1, 0.4), w: 6 },
+    ],
+  },
+  cuchillo: {
+    pega: 0.4,
+    color: 'naranja',
+    aviso: 'rapido',
+    arma: 'daga',
+    accion: (u) => ({
+      heroe: {
+        pose: entre(u, 0, 0.1) ? 'windup' : entre(u, 0.1, 0.3) ? 'strike' : 'ready',
+        sinArma: entre(u, 0.12, 0.6),
+      },
+      enemigo: tocado(u, 0.4) ?? {},
+    }),
+    fx: (p, u) => [
+      {
+        k: 'daga',
+        x0: p.heroe.x + 8,
+        x1: p.enemigo.x - 8,
+        y: pecho(p.heroe) - 2,
+        a: at(u, 0.12, 0.28),
+      },
+      {
+        k: 'golpe',
+        x: p.enemigo.x - 8,
+        y: pecho(p.heroe) - 2,
+        color: 'naranja',
+        a: at(u, 0.4, 0.45),
+        seed: 6,
+      },
+    ],
+  },
+  hoja_veneno: {
+    pega: 0.18,
+    color: 'verde',
+    aviso: 'rapido',
+    arma: 'daga',
+    cargaFx: (p, k, s) =>
+      (s * 3) % 1 < 0.5 ? [{ k: 'dust', x: p.heroe.x + 6, y: p.floor - 1, a: k % 1, w: 2 }] : [],
+    accion: (u, d) => ({
+      heroe: {
+        dx: vaYVuelve(u, 0, 0.15, 0.55, 0.8, pega(d)),
+        pose: entre(u, 0.1, 0.35) ? 'thrust' : 'ready',
+      },
+      enemigo: tocado(u, 0.18) ?? {},
+    }),
+    fx: (p, u) => [
+      {
+        k: 'golpe',
+        x: p.enemigo.x - 8,
+        y: pecho(p.enemigo),
+        color: 'verde',
+        a: at(u, 0.18, 0.4),
+        seed: 7,
+      },
+      {
+        k: 'veneno',
+        x: p.enemigo.x,
+        top: cabeza(p.enemigo),
+        feet: p.floor,
+        a: at(u, 0.2, 1),
+        seed: 2,
+      },
+      ...(u > 0.4
+        ? [{ k: 'estado' as const, estado: 'veneno' as const, spr: p.enemigo, t: u, seed: 2 }]
+        : []),
+    ],
+  },
+  golpe_bajo: {
+    pega: 0.22,
+    color: 'morado',
+    aviso: 'rapido',
+    arma: 'daga',
+    carga: () => ({ pose: 'windup', dy: 2 }),
+    accion: (u, d) => ({
+      heroe: {
+        dx: vaYVuelve(u, 0, 0.2, 0.7, 0.95, pega(d)),
+        dy: entre(u, 0, 0.45) ? 3 : 0,
+        pose: entre(u, 0.15, 0.4) ? 'strike' : 'ready',
+      },
+      enemigo: entre(u, 0.22, 1.2) ? { foe: 'hurt', dy: 1 } : {},
+    }),
+    fx: (p, u) => [
+      { k: 'dust', x: p.heroe.x - 4, y: p.floor, a: at(u, 0.02, 0.3), w: 10 },
+      { k: 'slash', x: p.enemigo.x - 10, y: p.floor - 6, dir: 1, a: at(u, 0.18, 0.25), big: false },
+      {
+        k: 'golpe',
+        x: p.enemigo.x - 8,
+        y: p.floor - 5,
+        color: 'morado',
+        a: at(u, 0.22, 0.4),
+        seed: 3,
+      },
+      ...(u > 0.3
+        ? [{ k: 'estado' as const, estado: 'clavado' as const, spr: p.enemigo, t: u, seed: 1 }]
+        : []),
+    ],
+  },
+  danza: {
+    pega: 0.38,
+    color: 'azul',
+    aviso: 'medio',
+    arma: 'daga',
+    dura: 1.3,
+    accion: (u, d) => {
+      const lejos = pega(d) + 60;
+      const ida = tramo(u, 0, 0.34);
+      const vuelta = tramo(u, 0.8, 1.1);
+      const x = u < 0.8 ? lejos * suave(ida) : lejos * (1 - suave(vuelta));
+      const y = u < 0.8 ? -Math.sin(ida * Math.PI) * 34 : -Math.sin(vuelta * Math.PI) * 24;
+      return {
+        heroe: {
+          dx: x,
+          dy: y,
+          pose: entre(u, 0.34, 0.8) ? (Math.floor(u * 12) % 2 ? 'thrust' : 'ready') : 'up',
+        },
+        enemigo: tocado(u, 0.38, -6) ?? {},
+        tiembla: entre(u, 0.38, 0.48) ? 2 : 0,
+      };
+    },
+    fx: (p, u, d) => [
+      ...(entre(u, 0.02, 0.38)
+        ? [
+            {
+              k: 'estela' as const,
+              pts: rastro(
+                u,
+                (t) => d.x0 + (pega(d) + 60) * suave(tramo(t, 0, 0.34)),
+                (t) => p.floor - 10 - Math.sin(tramo(t, 0, 0.34) * Math.PI) * 34,
+              ),
+              color: 'azul' as const,
+            },
+          ]
+        : []),
+      ...[0.38, 0.52, 0.66].map((t0, i) => ({
+        k: 'golpe' as const,
+        x: p.heroe.x + (i % 2 ? -8 : 10),
+        y: pecho(p.heroe) - i * 3,
+        color: 'azul' as const,
+        a: at(u, t0, 0.3),
+        seed: 5 + i,
+      })),
+      { k: 'dust', x: p.heroe.x, y: p.floor, a: at(u, 0.34, 0.4), w: 8 },
+      { k: 'dust', x: p.heroe.x, y: p.floor, a: at(u, 1.1, 0.4), w: 6 },
+    ],
+  },
 };

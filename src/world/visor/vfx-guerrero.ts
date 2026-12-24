@@ -7,6 +7,7 @@ import {
   corte,
   escudoDeLuz,
   fogonazo,
+  gotas,
   type FxEspecial,
   h,
   out,
@@ -114,7 +115,7 @@ const CORTES = [
 
 /** Desgarro: tres tajos cruzados que se quedan abiertos y, al tercero, revientan a la vez. */
 export function desgarro(b: PixelBuffer, f: FxEspecial): void {
-  const { x, y, floor, u } = f;
+  const { x, y, u } = f;
   const cx = x + 4;
   const JUNTOS = 0.76;
   CORTES.forEach(({ t, an, dx, dy }, i) => {
@@ -160,19 +161,12 @@ export function desgarro(b: PixelBuffer, f: FxEspecial): void {
         );
     }
   // Las gotas: caen y manchan el suelo.
-  const SANGRE = { ...f, color: 'rojo' as const };
-  for (let i = 0; i < 24; i++) {
-    const an = -Math.PI * h(f.seed, i + 60);
-    const v = 22 + 32 * h(f.seed, i + 90);
-    const X = cx + Math.cos(an) * v * Math.min(t, 0.6);
-    const Y = y + Math.sin(an) * v * t * 1.4 + 95 * t * t;
-    if (Y < floor) {
-      dot(b, X, Y, tono(SANGRE, 3));
-      if (i % 2) dot(b, X, Y - 1, tono(SANGRE, 3));
-      if (i % 4 === 0) dot(b, X + 1, Y, tono(SANGRE, 4));
-    } else if (i % 2)
-      for (let q = 0; q < 3; q++) dith(b, X + q, floor + (i % 3), tono(SANGRE, 4), 1.2 - t);
-  }
+  gotas(b, { ...f, color: 'rojo' }, cx, y, t, 24, {
+    an: Math.PI / 2,
+    abre: Math.PI / 2,
+    v: 22,
+    mas: 32,
+  });
 }
 
 /** Provocar: dos golpes al escudo, con una onda corta cada uno; un escudo de oro se le enciende delante. */

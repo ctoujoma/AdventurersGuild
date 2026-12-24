@@ -835,7 +835,8 @@ unos días no encaja con los enemigos, que van por fotogramas, se vuelve a los s
 arco, más pequeño, que se tensa con su flecha antes de soltar (`src/world/enMano.ts`); la luna que mengua en lo alto;
 el Rayo, que ya no cae del cielo; y todas las armas en la mano. El báculo se alza derecho al coger impulso, sin echarse
 atrás como la espada. **Los demás especiales**
-van por clases. Guerrero (Escudazo, Tajo, Desgarro y Provocar, `vfx-guerrero.ts`): Tajo y Desgarro aprobados; Escudazo y Provocar, más pequeños, por aprobar en https://claude.ai/artifact/3h8Fuy2UPcpmwYNQ8EBBnq.
+van por clases. Guerrero (Escudazo, Tajo, Desgarro y Provocar, `vfx-guerrero.ts`): aprobado. Pícaro (los cinco, `vfx-picaro.ts`):
+hecho, por aprobar en https://claude.ai/artifact/6Y7YcoFaRk3C1Yc8RQFuxP.
 Habrá más habilidades pronto: lo sustituido se guarda y las piezas van sueltas, ver [`especiales.md`](especiales.md).
 Falta el icono pequeño del tablero de la bodega (`rackIcon`).
 

@@ -116,6 +116,12 @@ const TEXTOS: Record<string, Texto> = {
     efecto:
       'Polvo del deslizar, un corte morado a la altura de las patas y el aro morado a sus pies.',
   },
+  danza: {
+    nombre: 'Danza de hojas',
+    cls: 'picaro',
+    gesto: 'Salta por encima hasta la segunda línea, gira tres veces y vuelve.',
+    efecto: 'Tres giros de filo azul a su alrededor, con hojas que salen en abanico.',
+  },
   rayo: {
     nombre: 'Rayo',
     cls: 'mago',

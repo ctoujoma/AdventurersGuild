@@ -13,12 +13,26 @@ export const TONOS = {
   azul: ['#ffffff', '#d8f0ff', '#7cc8ff', '#2f86e0', '#1c4488'],
   verde: ['#ffffff', '#e8ffc0', '#a8ec5a', '#4fb844', '#22683a'],
   amarillo: ['#ffffff', '#fff8c8', '#fee761', '#f0a830', '#96601c'],
+  morado: ['#ffffff', '#f4dcff', '#d08cf0', '#9b4fc8', '#4e2468'],
 } as const;
 
 export type FxEspecial = {
   k: 'especial';
   /** `junta`: lo que se le junta al arma en la carga. */
-  que: 'junta' | 'brutal' | 'rayo' | 'flechas' | 'escudazo' | 'tajo' | 'desgarro' | 'provocar';
+  que:
+    | 'junta'
+    | 'brutal'
+    | 'rayo'
+    | 'flechas'
+    | 'escudazo'
+    | 'tajo'
+    | 'desgarro'
+    | 'provocar'
+    | 'punalada'
+    | 'cuchillo'
+    | 'hojaVeneno'
+    | 'golpeBajo'
+    | 'danza';
   color: keyof typeof TONOS;
   /** Dónde da (o, en la carga, la punta del arma). */
   x: number;
@@ -260,4 +274,111 @@ export function arcoDeOnda(
           k * (1 - (Math.abs(an) / M) ** 4 * 0.6),
         );
     }
+}
+
+/** La estela gorda de un salto en arco: de `x0` a `x1`, `alto` px arriba; `p`, por dónde va (0 a 1). */
+export function estelaDeSalto(
+  b: PixelBuffer,
+  f: FxEspecial,
+  x0: number,
+  x1: number,
+  y: number,
+  alto: number,
+  p: number,
+  gordo: number,
+): void {
+  if (p <= 0 || p > 1.5) return;
+  const cabeza = Math.min(1, p);
+  const cola = Math.max(0, p - 0.5);
+  for (let s = cola; s <= cabeza; s += 0.006) {
+    const w = (s - cola) / (cabeza - cola || 1);
+    const X = x0 + (x1 - x0) * out(s);
+    const Y = y - Math.sin(s * Math.PI) * alto;
+    const n = gordo * w;
+    for (let e = -n; e <= n; e++)
+      dith(b, X, Y + e, tono(f, (1 - w) * 2 + (Math.abs(e) / (n || 1)) * 2.4), 0.25 + w);
+  }
+}
+
+/** Gotas que saltan de una herida hacia `an` (radianes, 0 a la derecha y π/2 arriba), caen y manchan el suelo. */
+export function gotas(
+  b: PixelBuffer,
+  f: FxEspecial,
+  x: number,
+  y: number,
+  t: number,
+  n: number,
+  { an, abre, v, mas }: { an: number; abre: number; v: number; mas: number },
+): void {
+  if (t < 0) return;
+  for (let i = 0; i < n; i++) {
+    const a = an + (h(f.seed, i + 60) - 0.5) * 2 * abre;
+    const V = v + mas * h(f.seed, i + 90);
+    const X = x + Math.cos(a) * V * Math.min(t, 0.6);
+    const Y = y - Math.sin(a) * V * t * 1.4 + 95 * t * t;
+    if (Y < f.floor) {
+      dot(b, X, Y, tono(f, 3));
+      if (i % 2) dot(b, X, Y - 1, tono(f, i % 4 === 1 ? 2 : 3));
+      if (i % 4 === 0) dot(b, X + 1, Y, tono(f, 4));
+    } else if (i % 2)
+      for (let q = 0; q < 3; q++) dith(b, X + q, f.floor + (i % 3), tono(f, 4), 1.2 - t);
+  }
+}
+
+/** Una daga de acero con el canto de la firma, la punta hacia `an` (radianes). */
+export function dagaDeLuz(
+  b: PixelBuffer,
+  f: FxEspecial,
+  x: number,
+  y: number,
+  an: number,
+  k: number,
+): void {
+  const ux = Math.cos(an);
+  const uy = Math.sin(an);
+  for (let d = -4; d <= 6; d += 0.5) {
+    const c = d < -1 ? col('#5c4232') : d < 0 ? tono(f, 2) : col('#ffffff');
+    dith(b, x + ux * d, y + uy * d, c, k);
+    if (d >= 0 && d < 5) dith(b, x + ux * d - uy, y + uy * d + ux, tono(f, 2), k);
+  }
+  for (const s of [-1.6, 1.6]) dith(b, x - ux - uy * s, y - uy + ux * s, tono(f, 3), k);
+}
+
+const CALAVERA = [
+  '..#####..',
+  '.#######.',
+  '#########',
+  '#..###..#',
+  '#..###..#',
+  '####.####',
+  '.#######.',
+  '..#.#.#..',
+  '..#.#.#..',
+];
+
+/** Una calavera de humo, pequeña, que ondea (`k`: lo que se ve). */
+export function calavera(b: PixelBuffer, f: FxEspecial, x: number, y: number, k: number): void {
+  if (k <= 0) return;
+  CALAVERA.forEach((fila, j) => {
+    const onda = Math.sin(f.u * 9 + j * 0.8) * 0.7;
+    [...fila].forEach((c, i) => {
+      dith(
+        b,
+        x - 4 + i + onda,
+        y - 4 + j,
+        c === '#' ? tono(f, j < 3 ? 1 + j * 0.5 : 2.4) : tono(f, 4),
+        c === '#' ? k : j > 2 && i > 0 && i < 8 ? k : 0,
+      );
+    });
+  });
+  // El rastro, por debajo.
+  for (let j = 0; j < 7; j++)
+    for (let i = -2; i <= 2; i++)
+      dith(
+        b,
+        x + i + Math.sin(f.u * 9 + (j + 9) * 0.8) * 1.4,
+        y + 6 + j,
+        tono(f, 3),
+        k * (0.6 - j * 0.08),
+      );
 }

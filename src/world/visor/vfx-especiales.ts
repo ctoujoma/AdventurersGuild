@@ -19,6 +19,7 @@ import {
   TONOS,
 } from './piezas-fx';
 import { desgarro, escudazo, provocar, tajo } from './vfx-guerrero';
+import { cuchillo, danza, golpeBajo, hojaVeneno, punalada } from './vfx-picaro';
 import { col, dith, dot } from './vfx-util';
 
 export type { FxEspecial };
@@ -249,7 +250,21 @@ export function drawEspecial(b: PixelBuffer, f: FxEspecial): void {
     alReves.set = (x, y, c) => b.set(2 * Math.round(f.x) - Math.round(x), y, c);
     return drawEspecial(alReves, { ...f, dir: 1, x0: 2 * f.x - f.x0 });
   }
-  ({ junta, brutal, rayo, flechas, escudazo, tajo, desgarro, provocar })[f.que](b, f);
+  ({
+    junta,
+    brutal,
+    rayo,
+    flechas,
+    escudazo,
+    tajo,
+    desgarro,
+    provocar,
+    punalada,
+    cuchillo,
+    hojaVeneno,
+    golpeBajo,
+    danza,
+  })[f.que](b, f);
 }
 
 /** La luz que dan (`luces.ts`). */
@@ -263,6 +278,16 @@ export function lucesEspecial(
   if (f.que === 'junta') return u < 1 ? luz(f.x, f.y, 24 + u * 26, u) : [];
   if (f.que === 'brutal')
     return luz(f.x - 4, f.floor - 8, 92, u < 0.15 ? 0.3 : 1.2 - (u - 0.15) * 1.7);
+  if (f.que === 'punalada') return luz(f.x + 6, f.y, 58, u < 0.3 ? 0 : 1 - (u - 0.32) * 2.4);
+  if (f.que === 'cuchillo')
+    return u < 0.4
+      ? luz(f.x0 + (f.x - f.x0) * Math.max(0, (u - 0.12) / 0.28), f.y0, 28, u < 0.12 ? 0 : 0.6)
+      : luz(f.x, f.y0, 52, 1 - (u - 0.4) * 2.6);
+  if (f.que === 'hojaVeneno')
+    return luz(f.x + 4, f.y - 4, 46, u < 0.18 ? 0 : 0.9 - (u - 0.18) * 0.9);
+  if (f.que === 'golpeBajo')
+    return luz(f.x + 2, f.floor - 5, 50, u < 0.16 ? 0 : 0.9 - (u - 0.18) * 2);
+  if (f.que === 'danza') return luz(f.x, f.y, 60, entre(u, 0.36, 0.94) ? 0.8 : 0);
   if (f.que === 'escudazo')
     return u < 0.2 ? luz(f.x0, f.y0, 44, 0.8) : luz(f.x, f.y, 84, 1.1 - (u - 0.2) * 2);
   if (f.que === 'tajo') return luz(f.x + (u - 0.2) * 60, f.y0, 70, 0.95 - Math.abs(u - 0.25) * 1.8);
