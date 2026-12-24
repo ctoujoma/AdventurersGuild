@@ -604,6 +604,12 @@ Por tramos, un PR cada uno, todo tras Beta:
 
 ## Pendientes fuera de R1–R4 (no perder)
 
+**R3b, pausa y dificultad (24 dic, en revisión):** el usuario pide más pausa entre golpes para ver
+los efectos. Medido (`npm run ritmo`): la pausa no cambia quién gana, solo alarga; para el 85 % hace
+falta `PELEA_MEDIDA` ~0,8–0,85 (hoy 0,57), y con más pausa la pelea normal pasa de 45 s. Página:
+`tools/r3b-ritmo.html` (https://claude.ai/artifact/CAp7QuzKAy9g64gLqHxPof): pausa A hoy, B golpes ×1,15,
+C ×1,3; y si se mantiene el tope de 45 s o se admite 45–60 s.
+
 **Enemigos en el móvil y bandidos en fondo (24 dic, hecho):** página `tools/r3-enemigos-movil.html`.
 Elegido: A, caras en fila con el nombre en pequeño encima y una barra fina (en todas las pantallas,
 falta confirmar si solo móvil); el jefe sigue con su barra grande. En fondo, héroes y bandidos: de
