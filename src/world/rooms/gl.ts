@@ -71,11 +71,14 @@ const SURFACE_VERT = /* glsl */ `
   uniform vec2 uUvScale;
   // El viento (árboles): cuánto se corre lo de arriba, en píxeles del mundo (lo de abajo, nada).
   uniform float uSway;
+  // Lo que se balancea: cuánto se corre de lado por cada píxel que se aleja de su gancho (x) y a
+  // qué altura del mundo está el gancho (y). Ver balanceo.ts.
+  uniform vec2 uTilt;
   varying vec2 vUv;
   void main() {
     vUv = uUvOffset + uv * uUvScale;
     vec3 p = position;
-    p.x += uSway * uv.y;
+    p.x += uSway * uv.y + uTilt.x * (p.y - uTilt.y);
     gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
   }
 `;
@@ -844,6 +847,7 @@ export class Look {
           uHasRelief: { value: relief ? 1 : 0 },
           uUvOffset: { value: new Vector2(0, 0) },
           uSway: { value: 0 },
+          uTilt: { value: new Vector2(0, 0) },
           uUvScale: { value: new Vector2((o.repeat ?? 1) / (o.frames ?? 1), 1) },
         },
         vertexShader: SURFACE_VERT,
@@ -862,6 +866,7 @@ export class Look {
           map: { value: map },
           uUvOffset: { value: new Vector2(0, 0) },
           uSway: { value: 0 },
+          uTilt: { value: new Vector2(0, 0) },
           uUvScale: { value: new Vector2(1 / frames, 1) },
           uFade: { value: 1 },
         },
@@ -884,6 +889,7 @@ export class Look {
           uSize: { value: size },
           uUvOffset: { value: new Vector2(0, 0) },
           uSway: { value: 0 },
+          uTilt: { value: new Vector2(0, 0) },
           uUvScale: { value: new Vector2(1, 1) },
         },
         vertexShader: SURFACE_VERT,
@@ -935,6 +941,7 @@ export class Look {
         uPulse: { value: 0 },
         uUvOffset: { value: new Vector2(0, 0) },
         uSway: { value: 0 },
+        uTilt: { value: new Vector2(0, 0) },
         uUvScale: { value: new Vector2(1, 1) },
       },
       vertexShader: SURFACE_VERT,

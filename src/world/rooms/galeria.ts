@@ -418,6 +418,7 @@ export function galleryThings(room: Room, g: Gallery, lvl: number, ceiling: numb
       y: ceiling - (PITCH - DECK),
       hang: true,
       light: { dy: 3, r: 46, color: [255, 190, 110], power: 0.55, flicker: 0.08 },
+      swing: { kind: 'lampara' },
     });
   // Las mesas de arriba (con manteles desde el nivel 3, como abajo).
   g.tables.forEach(({ x, z }, i) => {

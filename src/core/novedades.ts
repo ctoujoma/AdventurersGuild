@@ -36,6 +36,8 @@ export const AVISOS: readonly Aviso[] = [
   { id: 'roble', when: () => isBeta() },
   // Su ventana y su árbol, rehechos (solo con Beta).
   { id: 'roble-ui', when: () => isBeta() },
+  // El letrero con el nombre y lo que se mueve al tocarlo.
+  { id: 'toques' },
 ];
 
 /** Lo que queda visto al cerrar un aviso: él y los más nuevos que ya cuenta. */

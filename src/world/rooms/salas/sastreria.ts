@@ -21,6 +21,7 @@ import {
   cellsOf,
   emits,
   hung,
+  swings,
   stretchesOf,
   task,
   thick,
@@ -338,7 +339,15 @@ function things(room: Room, w: number): Thing[] {
   let fit = DUMMY_X + 12;
   for (const s of stretchesOf(room, w)) {
     if (s.kind === 'left') {
-      t.push(task(thick(at(dummy(lvl, c), DUMMY_X, FREE + 2), 4, 'madera'), 'maniqui'));
+      t.push(
+        task(
+          swings(thick(at(dummy(lvl, c), DUMMY_X, FREE + 2), 4, 'madera'), {
+            kind: 'golpe',
+            foot: true,
+          }),
+          'maniqui',
+        ),
+      );
       t.push(task(thick(at(cuttingTable(lvl, c), TABLE_X, FREE), 9, 'madera'), 'corte'));
       // Las telas tendidas, de pared a pared del tramo, por encima de las cabezas.
       t.push(hung(line(Math.min(3, lvl + 1), 34, 0), DUMMY_X + 16, MID + 6, 2));

@@ -19,6 +19,7 @@ import {
   candle,
   cellsOf,
   row,
+  swings,
   sconceOn,
   stretchesOf,
   wallLight,
@@ -139,16 +140,20 @@ function weights(level: number): PixelBuffer {
   });
 }
 
-/** Saco de golpear colgado de su horca de madera (de pie, contra la pared). */
-function punchBag(): PixelBuffer {
+/** La horca de madera del saco de golpear (de pie, contra la pared). */
+function bagPost(): PixelBuffer {
   return Prop.piece(11, 36, (p) => {
-    // Poste, brazo y pie.
     p.rect(8, 1, 2, 33, W[3]!);
     p.vline(8, 1, 33, W[4]!);
     p.rect(2, 1, 8, 2, W[4]!);
     p.hline(2, 1, 8, W[5]!);
     p.rect(4, 33, 7, 3, W[2]!);
-    // Cuerda y saco.
+  });
+}
+
+/** El saco con su cuerda, en el mismo lienzo que su horca: cuelga de ella y se mueve aparte. */
+function punchBag(): PixelBuffer {
+  return Prop.piece(11, 36, (p) => {
     p.vline(4, 3, 4, P.tan);
     p.rect(1, 7, 6, 18, P.umber);
     p.vline(1, 7, 18, P.cocoa);
@@ -317,7 +322,7 @@ function armasThings(room: Room, w: number): Thing[] {
         ...row(s, [
           [dummy(lvl), WALL],
           [stickRack(lvl), WALL],
-        ]),
+        ]).map((x, i) => (i === 0 ? swings(x, { kind: 'golpe', foot: true }) : x)),
       );
     else if (s.kind === 'mid' && s.i === 1)
       t.push(
@@ -333,7 +338,11 @@ function armasThings(room: Room, w: number): Thing[] {
           [logLift(), WALL - 2],
         ]),
       );
-    else if (lvl >= 2) t.push(at(punchBag(), Math.min(s.x0 + 8, w - 8), WALL));
+    else if (lvl >= 2) {
+      const x = Math.min(s.x0 + 8, w - 8);
+      t.push(at(bagPost(), x, WALL));
+      t.push(swings(at(punchBag(), x, WALL - 0.3), { kind: 'golpe', hook: 3 }));
+    }
   }
   const cells = cellsOf(room, w);
   cells.forEach((c, j) => t.push(at(j === 1 ? pressBench() : weights(lvl), c.win, WALL)));

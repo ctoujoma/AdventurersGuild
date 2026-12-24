@@ -307,6 +307,7 @@ export function sceneModel(s: GameState, spot: boolean | string = false): SceneM
     raven: !!customOf(s).raven,
     decor: customOf(s).decor ?? [],
     facade: customOf(s).facade ?? [],
+    name: customOf(s).facade?.includes('letrero') ? customOf(s).name : undefined,
     tints: customOf(s).colors,
     look: customOf(s).look,
     garden: customOf(s).garden,

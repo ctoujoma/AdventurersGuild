@@ -22,6 +22,7 @@ import {
   at,
   bx,
   hung,
+  swings,
   type RoomArt,
   type Thing,
   type WallCtx,
@@ -372,7 +373,7 @@ function things(room: Room, w: number): Thing[] {
   t.push(
     at(lvl >= 3 ? Prop.armorStand() : lvl >= 2 ? Prop.trunk() : Prop.crate(), SPOT.corner, WALL),
   );
-  if (lvl >= 2) t.push(hung(alarmBell(), SPOT.bell, MID));
+  if (lvl >= 2) t.push(swings(hung(alarmBell(), SPOT.bell, MID), { kind: 'campana' }));
   // El puesto de los de guardia: dos taburetes y el barril de jugar entre ellos.
   for (const x of SPOT.guards) t.push(at(Prop.stool(), x, SPOT.guardZ));
   // El barril, un poco por delante de los taburetes: es la mesa que tienen ante las rodillas.

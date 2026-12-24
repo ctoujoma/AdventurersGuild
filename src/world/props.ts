@@ -1,5 +1,6 @@
 import { Rng } from '../core/rng';
 import { P, R, darker, type Ramp } from '../art/palette';
+import { tinyMask, tinyTextWidth } from '../art/digits';
 import { PixelBuffer, bayer, toHex } from '../art/pixel';
 import { stoneWall } from './paint';
 
@@ -1049,16 +1050,44 @@ export function flowerPot(seed: string): PixelBuffer {
   });
 }
 
-/** Farol de patio en su poste. */
+/**
+ * Farol de camino: un poste fino de hierro con un brazo hacia la derecha, su voluta y, colgando
+ * de él (`roadLantern`), un farol como el de la entrada.
+ */
 export function lampPost(): PixelBuffer {
-  return piece(9, 40, (b) => {
-    b.rect(3, 12, 3, 27, P.slate);
-    b.rect(1, 37, 7, 3, P.navy);
-    b.rect(2, 0, 5, 2, P.slate);
-    b.rect(1, 2, 7, 8, P.navy);
-    b.rect(2, 3, 5, 6, P.gold);
-    b.rect(3, 4, 3, 4, P.lemon);
-    b.rect(1, 10, 7, 2, P.slate);
+  return piece(17, 50, (b) => {
+    // El poste, con luz por la izquierda, su remate y la basa.
+    b.rect(3, 2, 2, 46, P.slate);
+    b.vline(3, 2, 46, P.steel);
+    b.rect(3, 0, 2, 2, P.fog);
+    b.rect(2, 26, 4, 1, P.steel);
+    b.rect(2, 43, 4, 2, P.slate);
+    b.rect(1, 45, 6, 5, P.slate);
+    b.hline(1, 45, 6, P.steel);
+    b.hline(1, 49, 6, P.navy);
+    // El brazo y la voluta que lo sujeta.
+    b.hline(5, 4, 9, P.steel);
+    b.set(14, 3, P.steel);
+    b.line(5, 10, 9, 5, P.slate);
+  });
+}
+
+/**
+ * El farol que cuelga del brazo de `lampPost`, en su mismo lienzo (se balancea aparte, desde
+ * `ROAD_LANTERN_HOOK`): el centro del cristal, a 4 a la derecha del centro y a 35 del suelo.
+ */
+export const ROAD_LANTERN_HOOK = 5;
+export function roadLantern(): PixelBuffer {
+  return piece(17, 50, (b) => {
+    b.set(12, 5, P.fog);
+    b.set(12, 6, P.slate);
+    b.rect(11, 7, 3, 1, P.slate);
+    b.rect(10, 8, 5, 2, P.slate);
+    b.rect(9, 10, 7, 9, P.navy);
+    b.rect(10, 11, 5, 7, P.gold);
+    b.rect(11, 12, 3, 5, P.lemon);
+    b.vline(12, 11, 7, P.slate);
+    b.rect(10, 19, 5, 1, P.slate);
   });
 }
 
@@ -1081,17 +1110,60 @@ export function bunting(len: number, a: string, c: string): PixelBuffer {
   );
 }
 
-/** Letrero largo con el nombre pintado en letras doradas (rayas, de lejos). */
-export function nameBoard(): PixelBuffer {
-  return piece(44, 11, (b) => {
-    b.rect(0, 0, 44, 11, W[2]!);
-    b.rect(1, 1, 42, 9, W[1]!);
-    b.hline(1, 1, 42, W[3]!);
-    for (let x = 5; x < 39; x += 4) {
-      b.rect(x, 4, 3, 3, P.gold);
-      b.set(x + 1, 4, P.lemon);
-    }
-    b.set(2, 5, P.gold);
-    b.set(41, 5, P.gold);
+/** El nombre en una línea o, si es largo, en dos lo más parejas posible (se corta en un espacio). */
+export function signLines(name: string): string[] {
+  const words = name.trim().split(/\s+/);
+  const whole = words.join(' ');
+  if (tinyTextWidth(whole) <= 42 || words.length < 2) return [whole];
+  const wide = (l: string[]) => Math.max(...l.map(tinyTextWidth));
+  return words
+    .slice(1)
+    .map((_, i) => [words.slice(0, i + 1).join(' '), words.slice(i + 1).join(' ')])
+    .reduce((a, b) => (wide(b) < wide(a) ? b : a));
+}
+
+/**
+ * Letrero de pie con el nombre de la taberna en letras doradas, en dos partes para que la tabla se
+ * balancee: el marco (dos postes y el travesaño) y lo que cuelga de él (`hang` píxeles por debajo
+ * de arriba): las cadenas y la tabla.
+ */
+export function nameSign(name: string): { frame: PixelBuffer; board: PixelBuffer; hang: number } {
+  const lines = signLines(name);
+  const w = Math.max(40, Math.max(...lines.map(tinyTextWidth)) + 10);
+  // Cada línea, 5 de letra y 3 de aire (ahí va la virgulilla de la eñe).
+  const h = lines.length * 8 + 5;
+  const top = 3;
+  const hang = 5;
+  const board = piece(w, top + h, (b) => {
+    for (const x of [5, w - 6]) for (let y = 0; y < top; y++) b.set(x, y, y % 2 ? P.slate : P.fog);
+    b.rect(0, top, w, h, W[3]!);
+    b.rect(1, top + 1, w - 2, h - 2, W[1]!);
+    b.hline(0, top, w, W[4]!);
+    lines.forEach((line, n) => {
+      const mask = tinyMask(line);
+      const x0 = Math.floor((w - mask.w) / 2);
+      const y0 = top + 4 + n * 8;
+      for (let j = 0; j < 5; j++)
+        for (let i = 0; i < mask.w; i++)
+          if (mask.on(i, j)) b.set(x0 + i, y0 + j, j < 2 ? P.lemon : P.gold);
+      [...line].forEach((ch, i) => {
+        if (/ñ/i.test(ch)) b.hline(x0 + tinyTextWidth(line.slice(0, i)) + 1, y0 - 2, 3, P.lemon);
+      });
+    });
   });
+  // Los postes, a los lados de la tabla (sin rozarla), y 8 de aire por debajo de ella.
+  const fw = w + 12;
+  const fh = hang + top + h + 8;
+  const frame = piece(fw, fh, (b) => {
+    for (const x of [1, fw - 4]) {
+      b.rect(x, 0, 3, fh, W[3]!);
+      b.vline(x, 0, fh, W[4]!);
+      b.vline(x + 2, 0, fh, W[2]!);
+      b.hline(x, 0, 3, W[5]!);
+    }
+    b.rect(0, 2, fw, 3, W[3]!);
+    b.hline(0, 2, fw, W[5]!);
+    b.hline(0, 4, fw, W[2]!);
+  });
+  return { frame, board, hang };
 }

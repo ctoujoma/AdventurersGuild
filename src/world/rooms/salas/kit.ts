@@ -4,6 +4,7 @@
  * cuando está por reparar). Cada sala va en su fichero de esta carpeta y se registra en
  * `index.ts`.
  */
+import type { SwingSpec } from '../balanceo';
 import type { Mat } from '../volume';
 import { P, R } from '../../../art/palette';
 import { PixelBuffer } from '../../../art/pixel';
@@ -65,6 +66,8 @@ export interface Thing {
   poi?: PoiKind;
   /** En sombra (debajo de la galería del salón): su luz de fondo, por esto. */
   dim?: number;
+  /** Se mueve al tocarlo (ver `balanceo.ts`). */
+  swing?: SwingSpec;
 }
 
 /**
@@ -435,7 +438,11 @@ export const hung = (img: PixelBuffer, x: number, z: number, y = 0, light?: Glow
   y,
   hang: true,
   light,
+  swing: { kind: light ? 'lampara' : 'cuelga' },
 });
+
+/** Un mueble que se mueve al tocarlo. */
+export const swings = (t: Thing, swing: SwingSpec): Thing => ({ ...t, swing });
 
 /**
  * Un tramo de pared entre ventanas (en x del interior, en el mundo): el de la izquierda (hasta

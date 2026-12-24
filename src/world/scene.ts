@@ -100,6 +100,8 @@ export interface SceneModel {
   /** Decoración del salón, adornos de la fachada y visitantes de hoy. */
   decor: string[];
   facade?: string[];
+  /** El nombre de la taberna, si se ha puesto el letrero que lo lleva. */
+  name?: string;
   /** Tejado, paredes, rótulo y jardineras de la fachada. */
   look?: FacadeLook;
   /** El jardín de entre el edificio y el anexo (si lo hay: `building.wing`). */
@@ -234,6 +236,8 @@ export interface GearView {
 }
 
 export type SoundName =
+  /** La campana del recibidor. */
+  | 'bell'
   | 'click'
   | 'purr'
   | 'bark'
