@@ -2316,6 +2316,21 @@ export class Crowd {
   }
 
   /** Se acerca un poco (para ponerse cara a cara con quien pelea). */
+  /**
+   * A qué fondo se pone alguien que está quieto peleando (las filas del asalto, 4d-4): va hacia
+   * esa profundidad poco a poco, sin andar de lado. Al echar a andar, vuelve a la suya.
+   */
+  fondo(id: string, z: number, dt: number): void {
+    const a = this.actors.get(id);
+    if (!a || a.path.length || a.held || a.pose === 'down') return;
+    const to = Math.max(NEAR_Z, Math.min(FAR_Z, z));
+    a.laneTo = to;
+    // (Con guion, como en el asalto, quieto no se desliza solo: se le lleva aquí.)
+    const dz = to - a.lane;
+    const step = Z_SPEED * dt;
+    a.lane = Math.abs(dz) <= step ? to : a.lane + Math.sign(dz) * step;
+  }
+
   nudge(id: string, dx: number, face?: 1 | -1): void {
     const a = this.actors.get(id);
     if (!a || a.path.length || a.pose === 'down') return;
