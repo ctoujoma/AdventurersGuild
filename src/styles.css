@@ -13396,6 +13396,42 @@ div.item-count {
   font: 13px var(--pixel);
   white-space: nowrap;
 }
+/* Los pequeños (todos menos el jefe; usuario, 24 dic): cara en fila, con el nombre en pequeño
+   encima y una barra fina debajo, para que la lista no se coma la pantalla en el móvil. */
+.fbar-foes {
+  gap: 6px;
+}
+.fchip:not(.is-big) {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  width: 44px;
+  padding: 2px;
+}
+.fchip:not(.is-big) .fchip-body {
+  display: contents;
+}
+.fchip:not(.is-big) .fchip-name {
+  order: -1;
+  font-size: 9px;
+  text-align: center;
+}
+.fchip:not(.is-big) .fchip-name small,
+.fchip:not(.is-big) .fchip-fase {
+  display: none;
+}
+.fchip:not(.is-big) .fchip-face {
+  /* El retrato entero (40×48), sin recortar: antes salía cortado, como con zoom. */
+  align-self: center;
+  width: 30px;
+  height: 36px;
+  object-fit: contain;
+  object-position: 50% 100%;
+  box-shadow: 0 0 0 1px var(--wine);
+}
+.fchip:not(.is-big) .fvida {
+  height: 4px;
+}
 /* El hueco de la intención (las peleas sin fichas de enemigo). */
 .fchip-intent {
   flex: none;

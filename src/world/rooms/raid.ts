@@ -45,6 +45,8 @@ const RANGED_REACH = 34;
 const ENGANCHA = 12;
 /** Lo que se separan los del mismo bando en la pelea de una sala (px; 4d-4). */
 const SEPARA = 12;
+/** Los fondos de cada fila al pelear en una sala, según cuántas filas hagan falta (4d-4). */
+const FONDOS: readonly (readonly number[])[] = [[21], [17, 27], [15, 23, 31]];
 /** El efecto en el blanco de cada golpe cuerpo a cuerpo. */
 const MELEE_FX: Partial<Record<Blow, FxKind>> = {
   tajo: 'slash',
@@ -1149,16 +1151,29 @@ export class RaidShow {
         const lejos = (b === 'tiro' || b === 'conjuro') && Math.abs(dx) <= RANGED_REACH + 30;
         // Separados (4d-4): los del mismo bando que pelean igual hacen cola, uno tras otro, en vez
         // de amontonarse sobre el mismo enemigo (se ve cuántos son y qué hace cada uno).
-        const puesto = here.filter((o) => {
+        const suyos = here.filter((o) => {
           if (o.id === u.id || isBandit(o.id) !== isBandit(u.id)) return false;
           const ob = this.crowd.outfit(o.id);
           const ol = !!ob && (blowOf(ob) === 'tiro' || blowOf(ob) === 'conjuro');
-          if (ol !== lejos) return false;
+          return ol === lejos;
+        });
+        const yo = Math.abs(dx);
+        const puesto = suyos.filter((o) => {
           const d = Math.abs(o.w!.x - foe.w!.x);
-          const yo = Math.abs(dx);
           return d < yo - 0.5 || (Math.abs(d - yo) <= 0.5 && o.id < u.id);
         }).length;
-        const reach = (lejos ? RANGED_REACH : 11) + puesto * SEPARA;
+        // En fondo (usuario, 24 dic), héroes y bandidos: de dos en adelante, en dos filas al
+        // tresbolillo; si no caben hasta la pared, en tres. Solo cambia dónde se pintan.
+        const base = lejos ? RANGED_REACH : 11;
+        const sitio = dir > 0 ? foe.w!.x - base - a.x0 : a.x1 - (foe.w!.x + base);
+        const porFila = Math.max(1, Math.floor(Math.max(0, sitio) / SEPARA) + 1);
+        const n = suyos.length + 1;
+        const filas = n < 2 ? 1 : n <= porFila * 2 ? 2 : 3;
+        const fila = puesto % filas;
+        const col = Math.floor(puesto / filas);
+        this.crowd.fondo(u.id, FONDOS[filas - 1]![fila]!, dt);
+        // (Cada fila, un poco más atrás que la de delante: el orden por distancia no cambia.)
+        const reach = base + col * SEPARA + (fila * SEPARA) / filas;
         if (Math.abs(dx) > reach)
           this.crowd.nudge(u.id, dir * Math.min(Math.abs(dx) - reach + 1, 40 * dt));
         else if (Math.abs(dx) < reach - 3) {
