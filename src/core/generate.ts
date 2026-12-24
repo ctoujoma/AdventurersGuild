@@ -69,7 +69,7 @@ const BORN_BETA: readonly TraitId[] = [
   'perfeccionista',
   'temerario',
   'compasivo',
-  // (El pirómano espera a que haya enemigos y armas de fuego: `docs/rasgos.md`, pendientes.)
+  'piromano',
   'envidioso',
 ];
 /** Los que se contradicen: no nacen juntos. */
@@ -89,10 +89,16 @@ const CLASHES: readonly [TraitId, TraitId][] = [
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
-/** Dos rasgos: uno a la vista y otro oculto. «Hijo de herrero» (maza), solo quien la lleva. */
+/**
+ * Dos rasgos: uno a la vista y otro oculto. «Hijo de herrero» (maza) y
+ * «Pirómano» (mago y explorador, los que queman), solo quien puede aprovecharlo. */
 function pickTraits(rng: Rng, cls: ClassId): Trait[] {
   const born = isBeta()
-    ? BORN_BETA.filter((id) => id !== 'herrero' || ARMAS_DE[cls].includes('maza'))
+    ? BORN_BETA.filter(
+        (id) =>
+          (id !== 'herrero' || ARMAS_DE[cls].includes('maza')) &&
+          (id !== 'piromano' || cls === 'mago' || cls === 'explorador'),
+      )
     : BORN_TRAITS;
   const a = rng.pick(born);
   let b = rng.pick(born);

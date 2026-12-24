@@ -204,7 +204,7 @@ rasgos:
   quemado:
     m: "Burned"
     f: "Burned"
-    desc: "Lasting injury. Burns do half to them; −5 health."
+    desc: "Lasting injury. Burns do half to them; −2 health."
   mordido:
     m: "Bitten"
     f: "Bitten"

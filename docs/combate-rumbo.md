@@ -961,9 +961,15 @@ Sesión propia (agente de los rasgos en combate). Auditoría, propuestas, cifras
   el 20 % de las veces; las monedas del
   codicioso, para el gremio; críticos, solo esos rasgos. Palabras: valen, acercando al rasgo las dispares; plan B, el
   nombre del rasgo.
-- **Pendiente: fuego.** Que la Bola de fuego queme y que haya enemigos que quemen; entonces entran Pirómano y Quemado.
-  **Por decidir** en https://claude.ai/artifact/DwTJhtQEHqV3x7SYkXgu9R (`tools/fuego.html`; animaciones, `tools/fuego-maqueta.ts`),
-  junto con los jefes que cambian el cielo a media vida.
+- **Fuego (decidido, https://claude.ai/artifact/DwTJhtQEHqV3x7SYkXgu9R; solo Beta).** Reglas hechas:
+  - Bola de fuego: 1,2 al dar y 0,4 ardiendo en 4 s. Pirómano, solo magos y exploradores. Quemado: quemaduras a la mitad y
+    −2 de vida; se gana el 20 % de las veces al caer en una pelea en la que un enemigo quemó a alguno de los nuestros.
+  - Queman (0,4 golpes en 4 s, `QUEMA`) la Dragona de Ceniza, el Jabalí de ceniza, la Sierpe de Sierra Parda y una de cada
+    cinco flechas de los arqueros («Flecha encendida», se avisa).
+  - Medido: jefes `--variado` nv 5–15, 67 % de media (antes 65); oro con Beta, igual.
+  - Dibujo: arder se ve con llamitas; la Dragona de Ceniza va siempre en llamas (solo adorno, no pierde vida). A media
+    vida, y solo para verse: la dragona de hielo trae la ventisca; la Reina, oscuridad con nubes (no noche); el jabalí,
+    nubes y ceniza en el aire.
 
 Para luego u otros agentes:
 

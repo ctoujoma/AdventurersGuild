@@ -246,7 +246,7 @@ describe('los rasgos en la pelea (solo con Beta)', () => {
     expect(again.events).toEqual(live.events);
   });
 
-  it('nacen con dos distintos que no se contradicen; el hijo de herrero, solo quien lleva maza', () => {
+  it('nacen con dos distintos que no se contradicen; el hijo de herrero, solo quien lleva maza, y el pirómano, quien quema', () => {
     const vistos = new Set<TraitId>();
     for (let k = 0; k < 1500; k++) {
       const cls = (['guerrero', 'picaro', 'mago', 'clerigo', 'explorador'] as const)[k % 5]!;
@@ -255,11 +255,10 @@ describe('los rasgos en la pelea (solo con Beta)', () => {
       expect(a).not.toBe(b);
       expect([a, b].sort()).not.toEqual(['corpulento', 'menudo']);
       if ([a, b].includes('herrero')) expect(['guerrero', 'clerigo']).toContain(cls);
+      if ([a, b].includes('piromano')) expect(['mago', 'explorador']).toContain(cls);
       vistos.add(a).add(b);
     }
-    // (36 menos el pirómano, que espera a que haya fuego.)
-    expect(vistos.size).toBe(35);
-    expect(vistos.has('piromano')).toBe(false);
+    expect(vistos.size).toBe(36);
   });
 });
 

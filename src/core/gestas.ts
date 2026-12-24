@@ -33,8 +33,11 @@ export const esGanado = (id: TraitId) => GANADOS.has(id);
 export const RASGOS_MAX = 4;
 /** Lo que piden las gestas que se cuentan. */
 export const META = { bandidos: 25, bestias: 35, juntos: 10 } as const;
-/** De cada herida grave ante una bestia, las veces que deja «Mordido». */
+/** De cada caída ante una bestia (o ante quien quema), las veces que deja «Mordido» (o «Quemado»). */
 export const MORDISCO = 0.2;
+
+/** Contra quién se peleó: sus familias, la Reina de la Cripta y si alguno quemó a los nuestros. */
+export type Contra = Kin | 'reina' | 'fuego';
 
 /** Lo que ha tumbado un héroe en una pelea (sale del motor). */
 export interface Tumbados {
@@ -100,7 +103,7 @@ export function trasPelea(
     won: boolean;
     downed: readonly string[];
     mata?: Readonly<Record<string, Tumbados>>;
-    contra?: readonly (Kin | 'reina')[];
+    contra?: readonly Contra[];
   },
   rng: Rng,
 ): Gana[] {
@@ -127,6 +130,9 @@ export function trasPelea(
     if (res.won && res.contra?.includes('reina')) deja('cripta');
     if (res.contra?.includes('bestia') && !tiene(h, 'mordido') && rng.chance(MORDISCO))
       deja('mordido');
+    // (Una de las dos: el jabalí de ceniza es bestia y quema.)
+    else if (res.contra?.includes('fuego') && !tiene(h, 'quemado') && rng.chance(MORDISCO))
+      deja('quemado');
   }
   return out;
 }

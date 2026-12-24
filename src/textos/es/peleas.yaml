@@ -152,6 +152,7 @@ movimientos_propios:
   venda: "Se venda"
   pedrada: "Pedrada"
   flecha: "Flecha"
+  flecha_encendida: "Flecha encendida"
   mordisco: "Mordisco"
   piel_piedra: "Piel de piedra"
   levanta: "Levanta a los suyos"
@@ -227,7 +228,7 @@ pasivas:
 ataques:
   provocar: "Atrae los golpes hacia sí unos segundos y aguanta más."
   punalada: "Un golpe por la espalda: el triple de daño, y crítico seguro si el blanco está pegando a otro. Remata al que está tocado y para lo amarillo."
-  bola: "Quema a todos los enemigos a la vez y rompe la barrera."
+  bola: "Da a todos los enemigos a la vez, los deja ardiendo 4 s y rompe la barrera."
   curar: "Cura al que esté peor del grupo."
   andanada: "Dos flechas seguidas al mismo blanco."
   escudazo: "Golpe y medio a su blanco, que queda aturdido 1 s (1,5 s si lleva escudo)."

@@ -201,7 +201,16 @@ export const ATAQUES: Readonly<Record<AtaqueId, AtaqueDef>> = {
     corta: true,
     certera: true,
   },
-  bola: { every: 14, aviso: 'lento', a: 'todos', golpe: 1.4, corta: true },
+  bola: {
+    every: 14,
+    aviso: 'lento',
+    a: 'todos',
+    golpe: 1.2,
+    corta: true,
+    deja: 'burn',
+    dot: 0.4,
+    lasts: 4,
+  },
   curar: { every: 12, aviso: 'medio', a: 'suyo_bajo', cura: 0.3 },
   // La Andanada no está en el pool: sin aviso, como siempre (deja sitio al Disparo apuntado).
   andanada: { every: 10, a: 'uno', golpe: 1.1, veces: 2 },

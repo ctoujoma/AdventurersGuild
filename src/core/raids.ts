@@ -301,7 +301,12 @@ function resolveRaid(s: GameState, rng: Rng, events: DawnEvent[]): Report {
         s,
         vivos,
         ds.length,
-        { won, downed: ds.filter((h) => fallen.has(h.id)).map((h) => h.id), mata: fight.mata },
+        {
+          won,
+          downed: ds.filter((h) => fallen.has(h.id)).map((h) => h.id),
+          mata: fight.mata,
+          contra: fight.fuego ? ['fuego'] : [],
+        },
         new Rng(`gesta-${s.day}`),
       ),
       ...duelos(
