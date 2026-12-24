@@ -247,6 +247,8 @@ export interface Defender {
     | 'golpe'
     | 'tipo'
     | 'conArma'
+    | 'rasgos'
+    | 'hermano'
   >;
 }
 
@@ -368,6 +370,9 @@ const fxOf = (u: FightUnit): NonNullable<Defender['fx']> => ({
   ...(u.tipo ? { tipo: u.tipo } : {}),
   ...(u.lento ? { lento: u.lento } : {}),
   ...(u.conArma ? { conArma: u.conArma } : {}),
+  // Sus rasgos (el paciente llega con el especial cargado).
+  ...(u.rasgos ? { rasgos: u.rasgos } : {}),
+  ...(u.hermano ? { hermano: u.hermano } : {}),
 });
 
 /** Prepara el asalto con lo que hay en casa esta noche. */
@@ -547,7 +552,9 @@ function fighters(setup: AssaultSetup): Fighter[] {
       ranged: !!d.ranged,
       ability: d.ability,
       charge:
-        (d.fx?.ability ?? d.ability) ? ABILITIES[(d.fx?.ability ?? d.ability)!].every * 0.6 : 0,
+        (d.fx?.ability ?? d.ability) && !d.fx?.rasgos?.includes('paciente')
+          ? ABILITIES[(d.fx?.ability ?? d.ability)!].every * 0.6
+          : 0,
       ...d.fx,
     })),
     ...setup.bandits.map((b, i): Fighter => ({
@@ -694,6 +701,7 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
       if (t >= d.wake || bands.some((b) => this.here(b, d.node))) this.rouse(d);
     }
     this.brawl();
+    this.vuelven();
     if (!bands.some(alive)) return this.finish();
     this.advance(t);
     this.chase(t);
@@ -921,6 +929,26 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
       const step = this.next.get(d.node)?.get(goal);
       if (step && open(step)) this.move([d], step);
     }
+  }
+
+  /** Los rasgos (`core/rasgos.ts`): es la casa, y la cámara del tesoro. */
+  protected override readonly enCasa = true;
+
+  protected override enCamara(u: Fighter): boolean {
+    const vault = this.setup.route.at(-1);
+    return !!vault && u.node === vault;
+  }
+
+  /** Al cobarde que huye no le alcanza el cuerpo a cuerpo si hay otro al que pegar. */
+  protected override reach(u: Fighter, foes: Fighter[]): Fighter[] {
+    if (u.ranged || !foes.some((f) => this.huyendo(f))) return foes;
+    const near = foes.filter((f) => !this.huyendo(f));
+    return near.length ? near : foes;
+  }
+
+  protected override levantado(u: Fighter): void {
+    u.down = false;
+    this.fell = this.fell.filter((id) => id !== u.id);
   }
 
   /** Lo que lleva encima: el que carga oro puede escabullirse con él (huir, T3.1). */

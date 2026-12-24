@@ -56,8 +56,8 @@ const ADELANTE: readonly ClassId[] = ['guerrero', 'picaro'];
 const cobarde = (h: Pick<Member, 'traits'>) => h.traits.some((t) => t.id === 'cobarde');
 
 /**
- * La fila de un héroe: la que tenga guardada (`fila`) o la de serie de su clase; el cobarde,
- * siempre detrás.
+ * La fila de un héroe sin mirar su arma: la que tenga guardada (`fila`) o la de serie de su clase; el
+ * cobarde, siempre detrás.
  */
 export function filaDe(h: Pick<Member, 'cls' | 'traits'> & { fila?: Fila }): Fila {
   return cobarde(h) ? 'detras' : (h.fila ?? FILA_DE_SERIE[h.cls]);
@@ -65,7 +65,7 @@ export function filaDe(h: Pick<Member, 'cls' | 'traits'> & { fila?: Fila }): Fil
 
 /**
  * Lo que lleva un héroe a la pelea: su línea, si avanza al vaciarse la de delante y si vuelve a su
- * línea tras cada golpe (el cobarde; los demás se quedan en el frente, R1).
+ * línea tras cada golpe (el clérigo con maza; los demás se quedan en el frente, R1).
  */
 export function lineaHeroe(
   h: Pick<Member, 'cls' | 'traits'> & { fila?: Fila },
@@ -77,8 +77,9 @@ export function lineaHeroe(
   lento?: number;
 } {
   // Desde «Armas», la línea sale del arma: de lejos, detrás; cuerpo a cuerpo, delante. El clérigo
-  // con maza sale de la segunda, pega y vuelve, con menos ritmo.
-  if (arma && !cobarde(h)) {
+  // con maza sale de la segunda, pega y vuelve, con menos ritmo. El cobarde, como los demás: huye a
+  // tiempo (`MOMENTO.cobarde`), pero ya no va siempre detrás.
+  if (arma) {
     if (arma === 'maza' && h.cls === 'clerigo')
       return { row: h.fila === 'delante' ? 0 : 1, forward: false, vuelve: true, lento: LENTO };
     const lejos = !!ARMAS[arma].lejos;

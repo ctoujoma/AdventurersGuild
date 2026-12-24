@@ -147,7 +147,7 @@ describe('el árbol de cada clase (4d)', () => {
 function heroe(cls: ClassId, lvl: number, kit?: Kit, arbol: ArbolState = LIBRE, i = 0) {
   const h = generateHero(new Rng(`4d-${cls}-${i}`), `${cls}-${i}`, { rank: 1, tab: 2, cls });
   h.lvl = lvl;
-  h.traits = h.traits.filter((x) => x.id !== 'cobarde');
+  h.traits = [];
   return heroUnit({ ...h, fila: 'delante', ...(kit ? { kit } : {}) }, { arbol });
 }
 

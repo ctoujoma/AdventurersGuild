@@ -52,6 +52,7 @@ import {
   CACHE,
   CARAVAN_REP,
   LEVEL_MAX,
+  PAGA_ALTA,
   levelRaise,
   TWIST_DIFF,
   XP,
@@ -697,7 +698,7 @@ export function resolveMission(
     chips.push(...levelUp(state, h));
     let dMorale = MORALE[outcome] - TRIP_FATIGUE * q.days;
     if (fallen) dMorale -= duelo(h, state.fac);
-    if (has(h, 'codicioso') && q.reward >= 200 && PAY[outcome] >= 1) dMorale += 5;
+    if (has(h, 'codicioso') && q.reward >= PAGA_ALTA && PAY[outcome] >= 1) dMorale += 5;
     if (dMorale < 0) dMorale = Math.round(dMorale * mods.solace);
     h.morale = clamp(h.morale + dMorale, 0, 100);
     h.history.push(

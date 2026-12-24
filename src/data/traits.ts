@@ -2,13 +2,19 @@ import type { Sex } from '../art/heroes/look';
 import type { Trait, TraitId } from '../core/party';
 import { FICHA } from '../core/ficha';
 import { isBeta } from '../core/motor/beta';
-import { numero, t, tr } from '../textos';
+import { has, numero, t, tr } from '../textos';
+
+type Info = { m: string; f: string; tone: 'pos' | 'neg' | 'mix'; desc: string };
+
+const nuevo = (id: TraitId, tone: Info['tone']): Info => ({
+  m: t(`rasgos.rasgos.${id}.m`),
+  f: t(`rasgos.rasgos.${id}.f`),
+  tone,
+  desc: t(`rasgos.rasgos.${id}.desc`),
+});
 
 /** Nombre, tono y descripción de cada rasgo, para mostrarlo en la interfaz. */
-export const TRAIT_INFO: Record<
-  TraitId,
-  { m: string; f: string; tone: 'pos' | 'neg' | 'mix'; desc: string }
-> = {
+export const TRAIT_INFO: Record<TraitId, Info> = {
   valiente: {
     m: t('rasgos.rasgos.valiente.m'),
     f: t('rasgos.rasgos.valiente.f'),
@@ -93,6 +99,43 @@ export const TRAIT_INFO: Record<
     tone: 'mix',
     desc: t('rasgos.rasgos.velo.desc'),
   },
+  // Los de Beta (`docs/rasgos.md`): sus textos, `nuevo`.
+  paciente: nuevo('paciente', 'pos'),
+  protector: nuevo('protector', 'pos'),
+  rencoroso: nuevo('rencoroso', 'pos'),
+  herrero: nuevo('herrero', 'pos'),
+  testarudo: nuevo('testarudo', 'mix'),
+  corpulento: nuevo('corpulento', 'mix'),
+  piadoso: nuevo('piadoso', 'pos'),
+  calculador: nuevo('calculador', 'pos'),
+  remolon: nuevo('remolon', 'neg'),
+  manazas: nuevo('manazas', 'neg'),
+  asmatico: nuevo('asmatico', 'neg'),
+  enfermizo: nuevo('enfermizo', 'neg'),
+  aletargado: nuevo('aletargado', 'neg'),
+  quejica: nuevo('quejica', 'neg'),
+  impulsivo: nuevo('impulsivo', 'mix'),
+  solitario: nuevo('solitario', 'mix'),
+  fanfarron: nuevo('fanfarron', 'mix'),
+  sanguinario: nuevo('sanguinario', 'mix'),
+  menudo: nuevo('menudo', 'mix'),
+  zurdo: nuevo('zurdo', 'mix'),
+  duro_oido: nuevo('duro_oido', 'mix'),
+  vista_cansada: nuevo('vista_cansada', 'mix'),
+  perfeccionista: nuevo('perfeccionista', 'mix'),
+  temerario: nuevo('temerario', 'mix'),
+  compasivo: nuevo('compasivo', 'mix'),
+  piromano: nuevo('piromano', 'mix'),
+  envidioso: nuevo('envidioso', 'mix'),
+  matagigantes: nuevo('matagigantes', 'pos'),
+  superviviente: nuevo('superviviente', 'pos'),
+  hermano: nuevo('hermano', 'pos'),
+  defensor: nuevo('defensor', 'pos'),
+  domador: nuevo('domador', 'pos'),
+  cripta: nuevo('cripta', 'mix'),
+  quemado: nuevo('quemado', 'mix'),
+  mordido: nuevo('mordido', 'mix'),
+  pesadillas: nuevo('pesadillas', 'neg'),
 };
 
 /**
@@ -100,7 +143,7 @@ export const TRAIT_INFO: Record<
  * pelea, con las cifras de la ficha); sin Beta, la de siempre.
  */
 export function traitDesc(id: TraitId): string {
-  if (!isBeta()) return TRAIT_INFO[id].desc;
+  if (!isBeta() || !has(`rasgos.rasgos.${id}.beta`)) return TRAIT_INFO[id].desc;
   return t(`rasgos.rasgos.${id}.beta`, {
     golpe: numero(2 * FICHA.tabla.Combate),
     golpe1: numero(FICHA.tabla.Combate),

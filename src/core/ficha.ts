@@ -33,7 +33,7 @@ import type { Facilities, Item } from './model';
 import { engineNuevo } from './motor/beta';
 import { ARMAS, armaDe, vaCon, type ArmaId, type ConArma, type TipoArma } from './armas';
 import { GOLPE_LENTO, lineaHeroe, type Fila } from './filas';
-import { ARMORY } from './balance';
+import { ARMORY, PAGA_ALTA } from './balance';
 import {
   attr,
   skill,
@@ -55,6 +55,7 @@ import {
   type RespuestaId,
 } from './clases';
 import type { ArbolState } from './arboles';
+import { MOMENTO, enPelea, rasgoMult, rasgoSuma } from './rasgos';
 
 /** Uno del grupo, para lo que vale para todos (el gafe y el Amparo). */
 type Companion = Pick<Member, 'traits' | 'perks'> & { worn?: Gear };
@@ -68,6 +69,8 @@ export interface FichaCtx {
   party?: readonly Companion[];
   /** Lo investigado del árbol (4d): sin ello, cada héroe lleva solo su nodo inicial. */
   arbol?: ArbolState;
+  /** Lo que paga el encargo (el codicioso se esmera desde `PAGA_ALTA`). */
+  paga?: number;
 }
 
 /** Las cifras de pelea de un héroe (lo que entra en su `Unit`). */
@@ -333,7 +336,14 @@ export function combatStats(
   // La pasiva de su clase (T3.2): Aguanta, Esquiva, Área, Cura o De lejos.
   const kit = kitDe(c, h.lvl, elegido(h), ctx.arbol);
   if (kit.pasiva === 'esquiva') dodge += PASIVA.esquiva;
-  dodge = Math.max(0, dodge);
+  // Los rasgos que cambian la ficha (`core/rasgos.ts`; los demás, en la propia pelea).
+  const ids = h.traits.map((t) => t.id);
+  dodge = Math.max(0, dodge + rasgoSuma(ids, 'esquiva'));
+  max += rasgoSuma(ids, 'vida');
+  def += rasgoSuma(ids, 'defensa');
+  atk *=
+    rasgoMult(ids, 'golpe') *
+    (con === 'maza' && ids.includes('herrero') ? MOMENTO.herrero.golpe : 1);
   const every = Math.round(A.every * rate * 100) / 100;
   const escudo = worn.cuerpo?.icon === 'escudo';
   const linea = lineaHeroe(h, con);
@@ -341,7 +351,7 @@ export function combatStats(
   return {
     max: Math.round(max),
     atk: Math.round(atk * 10) / 10,
-    def,
+    def: Math.max(0, def),
     every,
     arma: con,
     ...(A.tipo ? { tipo: A.tipo } : {}),
@@ -407,6 +417,13 @@ export function heroUnit(
 ): Unit {
   if (engine < 2) return heroUnitV1(h);
   const f = combatStats(h, h.worn, ctx);
+  // Sus rasgos de pelea, también el oculto (el del herrero, solo si lleva la maza).
+  const rasgos = h.traits
+    .map((t) => t.id)
+    .filter((id) => enPelea(id) && (id !== 'herrero' || f.arma === 'maza'));
+  const esmero =
+    rasgos.includes('codicioso') && (ctx.paga ?? 0) >= PAGA_ALTA ? MOMENTO.codicioso.paga : 0;
+  const hermano = h.traits.find((t) => t.id === 'hermano')?.de?.id;
   return {
     id: h.id,
     side: 'h',
@@ -414,12 +431,12 @@ export function heroUnit(
     kind: h.cls,
     max: f.max,
     hp: 0,
-    atk: f.atk,
+    atk: f.atk + esmero,
     def: f.def,
     every: f.every,
     cool: f.cool,
     ability: f.ability,
-    charge: primera(f.ability),
+    charge: rasgos.includes('paciente') ? 0 : primera(f.ability),
     // 4d: el segundo especial, lo mejorado del árbol y el escudo (la Embestida).
     ...(f.ability2 ? { ability2: f.ability2, charge2: primera(f.ability2) } : {}),
     ...(f.mejoras.length ? { mejoras: f.mejoras } : {}),
@@ -446,8 +463,10 @@ export function heroUnit(
     golpe: f.golpe,
     ...(f.tipo ? { tipo: f.tipo } : {}),
     ...(f.conArma.length ? { conArma: f.conArma } : {}),
-    // Su línea (la de su arma; el cobarde, detrás).
+    // Su línea (la de su arma).
     ...lineaHeroe(h, f.arma),
+    ...(rasgos.length ? { rasgos } : {}),
+    ...(hermano ? { hermano } : {}),
   };
 }
 
