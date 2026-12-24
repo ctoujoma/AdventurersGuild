@@ -722,6 +722,17 @@ con maza 79 %; pícaro puñal 59 % y espada 52 %; maga báculo 37 % y varita 35 
 (`core/poder.ts`) no cuenta el «va con» ni el triángulo, y de él sale el riesgo que enseñan los encargos
 y las expediciones: medirlo de nuevo.
 
+**PR (usuario, 24 dic):** el motor no se abre solo; espera a la interfaz y entran juntos.
+
+**PR 2, interfaz y visor, maqueta en revisión:** https://claude.ai/artifact/7i7wPhZpM9nrgvxRL5dcsL (fuente:
+`tools/armas-3.html`; las capturas, retocadas sobre el juego, solo están en la página). Siete preguntas:
+aviso de «sin arma», el arma en la ficha, los segundos entre golpes, las armas de otras clases al
+elegir, el nombre de la de serie, el «va con» en Habilidades y la ventaja en la pelea. Hallazgo: la
+ficha enseña el ritmo en su reloj (1,5 s) y en la pelea son ×1,84 (casi 3 s). **Pendiente:** sus
+respuestas. También va en este PR, sin pregunta: el arma puesta en la mano, el salto y la vuelta a pie
+del clérigo con maza, las armas de otra clase al arcón con aviso, el arma en el Campo de pruebas («A
+mano») y `PODER.clase`.
+
 ## Pendientes fuera de R1–R4 (no perder)
 
 **R4, jefes a la medida (24 dic, hecho en la rama):** el jefe de historia toma lo mayor entre su
