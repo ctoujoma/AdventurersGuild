@@ -7,7 +7,7 @@ import type { PixelBuffer } from '../../art/pixel';
 import { unpack } from './luz';
 import { sinTenir } from './pintar';
 import { hash } from './tonos';
-import { col, dot, eachEdge, eachSolid, type Spr } from './vfx-util';
+import { col, dot, eachEdge, eachSolid, origin, solid, type Spr } from './vfx-util';
 
 export type FxFuego = {
   k: 'arde';
@@ -24,14 +24,24 @@ export type FxFuego = {
 const LLAMA = ['#fff1a8', '#fee761', '#feae34', '#f77622', '#e43b44'].map(col);
 const HUMO = col('#5a6988');
 
-/** Una lengua: ancha abajo, en punta arriba, que se mece. */
-function lengua(b: PixelBuffer, x: number, y: number, h: number, t: number, i: number): void {
+/** Una lengua: ancha abajo, en punta arriba, que se mece. `tras`: por detrás de ese dibujo. */
+function lengua(
+  b: PixelBuffer,
+  x: number,
+  y: number,
+  h: number,
+  t: number,
+  i: number,
+  tras?: Spr,
+): void {
+  const [ox, oy] = tras ? origin(tras) : [0, 0];
   const alto = Math.max(1, Math.round(h * (0.65 + 0.35 * Math.sin(t * 11 + i * 2.3))));
   for (let k = 0; k <= alto; k++) {
     const u = k / alto;
     const ancho = Math.round((1 - u) * (h > 5 ? 1.6 : 0.6));
     const mece = Math.round(Math.sin(t * 9 + i + k * 0.7) * u * 1.4);
     for (let d = -ancho; d <= ancho; d++) {
+      if (tras && solid(tras, x + d + mece - ox, y - k - oy)) continue;
       const borde = Math.abs(d) === ancho && ancho > 0 ? 2 : 0;
       dot(b, x + d + mece, y - k, LLAMA[Math.min(4, Math.floor(u * 3.2) + borde)]!);
     }
@@ -85,12 +95,35 @@ export function drawFuego(b: PixelBuffer, { spr: s, t, f, seed, entera }: FxFueg
   const arriba: [number, number][] = [];
   eachEdge(s, (x, y, up) => up && arriba.push([x, y]));
   if (!arriba.length) return;
-  // Repartidas por lo que mira arriba (hombros, espalda, alas).
-  const n = entera ? Math.max(7, Math.round(w / 5)) : Math.max(4, Math.round(w / 7));
+  const [ox, oy] = origin(s);
+  const n = Math.round((entera ? Math.max(7, w / 5) : Math.max(4, w / 7)) * 1.8);
   const alto = (entera ? 9 : 4) * f;
   for (let i = 0; i < n; i++) {
-    const [x, y] = arriba[Math.floor(((i + 0.5) / n) * arriba.length)]!;
-    lengua(b, x, y + 1, alto, t, i + seed);
+    // Cada una nace, crece, mengua y vuelve a salir en otro punto, a su ritmo.
+    const q = t / (1.1 + hash(i + seed) * 0.9) + hash(i * 5 + seed);
+    const vez = Math.floor(q);
+    const u = q - vez;
+    const k = Math.min(1, u / 0.3, (1 - u) / 0.4);
+    const crece = k * k * (3 - 2 * k);
+    // Su punto del cuerpo: una columna de su tramo y, en ella, el contorno o algo de más abajo.
+    const X = ox + ((i + hash(vez * 17 + i * 3 + seed)) / n) * w;
+    const alta = hash(vez * 29 + i * 7 + seed) < 0.6;
+    const Y = oy + (alta ? 0 : hash(vez * 31 + i * 11) * s.img.h);
+    let mejor: [number, number] | undefined;
+    let d = Infinity;
+    for (const p of arriba) {
+      const e = Math.abs(p[0] - X) * 8 + Math.abs(p[1] - Y);
+      if (e < d) [d, mejor] = [e, p];
+    }
+    const [x, y] = mejor!;
+    // La que arde entera: en el contorno (aire por encima, también la cola bajo el ala), por
+    // detrás y con la base metida en el cuerpo, que no se vea; las de dentro, delante.
+    let fuera = !!entera;
+    for (let v = y - oy - 1; fuera && v >= y - oy - 2; v--) fuera = !solid(s, x - ox, v);
+    const h = (alto + (fuera ? 2 : 0)) * crece;
+    if (h < 1) continue;
+    if (fuera) lengua(b, x, y + 3, h, t, i + seed, s);
+    else lengua(b, x, y + 1, h, t, i + seed);
   }
   // Las chispas, que suben y se vuelven humo.
   const chispas = Math.round((entera ? Math.max(12, w / 4) : 6) * f);

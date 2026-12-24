@@ -72,12 +72,12 @@ function foto(
   }
   writeFileSync(`${dir}/${id}.png`, png(b, 2));
 }
-/** La Dragona de Ceniza en movimiento: 40 fotogramas a 10 por segundo. */
+/** La Dragona de Ceniza en movimiento: 80 fotogramas a 20 por segundo. */
 function anima(hour: number) {
   const v = new Visor(ESCRITORIO);
   const script: Script = { T: 99, won: false, heroes: crew.map(() => pista()), foes: [pista()] };
-  for (let i = 0; i < 40; i++) {
-    const at = 1 + i / 10;
+  for (let i = 0; i < 80; i++) {
+    const at = 1 + i / 20;
     const b = v.frame(
       {
         seed: 'fuego',
@@ -99,6 +99,9 @@ function anima(hour: number) {
     const sprs = (v as unknown as { gente: { sprs: Spr[] } }).gente.sprs;
     const spr = sprs.reduce((a, x) => (x.img.w > a.img.w ? x : a));
     drawFuego(b, { k: 'arde', spr, t: at, f: 1, seed: 5, entera: true });
+    // Y un héroe con su quemadura (llamitas).
+    const heroe = sprs.filter((x) => x !== spr).sort((p, q) => q.x - p.x)[0];
+    if (heroe) drawFuego(b, { k: 'arde', spr: heroe, t: at, f: 1, seed: 2 });
     writeFileSync(`${dir}/anima-${hour}-${String(i).padStart(2, '0')}.png`, png(b, 1));
   }
 }
