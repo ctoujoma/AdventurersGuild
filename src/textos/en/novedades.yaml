@@ -204,3 +204,14 @@ armas-modelos:
   arcon:
     titulo: "Your old weapons"
     texto: "They are now the model closest to them, keeping their quality and upgrades. And loot brings more weapons for the classes you have."
+especiales:
+  nombre: "New specials (Beta)"
+  clases:
+    titulo: "Specials, bigger than ever"
+    texto: "All five classes' specials look different in battle. They do the same as before, and their colour still tells you their type."
+  mano:
+    titulo: "Your weapon, in hand"
+    texto: "Each hero fights with the weapon they carry, drawn as it is. Bows are pulled back before the arrow flies, and staffs are raised."
+  remate:
+    titulo: "Legendary finish"
+    texto: "With a legendary weapon, specials that hit end with that weapon's own effect. Try different combinations."

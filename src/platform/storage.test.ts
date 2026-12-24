@@ -125,4 +125,19 @@ describe('guardado', () => {
     expect(s.heroes[0]!.vet).toBe(true);
     expect(s.heroes[1]!.vet).toBeUndefined();
   });
+
+  it('las salas con el id repetido estrenan uno, y un borrador con el id malo se descarta', () => {
+    const mem = memory();
+    const old = newGame('ids-repetidos');
+    const [a, b, c] = old.building.rooms;
+    a!.id = b!.id = c!.id = 'rNaN';
+    old.building.stash = [{ ...structuredClone(a!), id: 'rNaN' }];
+    old.worksDraft = [{ type: 'upgrade', id: 'rNaN' } as { type: string }];
+    mem.write(JSON.stringify(old));
+    const s = loadGame(mem)!;
+    const ids = [...s.building.rooms, ...s.building.stash!].map((r) => r.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(s.building.rooms[0]!.id).toBe('rNaN');
+    expect(s.worksDraft).toBeUndefined();
+  });
 });
