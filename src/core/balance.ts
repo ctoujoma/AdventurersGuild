@@ -1075,6 +1075,11 @@ export const EXP_GUARDIAN_VUELTA_MULT = 0.1;
 export const EXP_GUARDIAN_VUELTA_MAX = 4;
 export const GUARDIAN_VUELTA_CRECE = 0.15;
 /**
+ * El cielo se cierra al llegar un guardián (solo se ve; escampa al acabar): siempre con el 3.º (y
+ * sus vueltas) y, con los otros, con esta probabilidad.
+ */
+export const EXP_GUARDIAN_TORMENTA = 0.25;
+/**
  * Un jefe a la vista (B11): cuando la pelea es contra el enemigo grande del rumbo (el último de
  * `expediciones.enemigos.<rumbo>`), con esta probabilidad lo ven de lejos y esperan al jugador (de
  * ida). Pelea por `EXP_BOSS_MULT`. Escapar sale mal según la opción: uno pierde `EXP_ESCAPE_HP`.

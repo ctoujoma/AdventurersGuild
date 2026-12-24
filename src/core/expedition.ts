@@ -60,6 +60,7 @@ import {
   EXP_GUARDIAN_VUELTA,
   EXP_GUARDIAN_VUELTA_MAX,
   EXP_GUARDIAN_VUELTA_MULT,
+  EXP_GUARDIAN_TORMENTA,
   EXP_GUARDIAN_WAIT,
   EXP_LOSS_HP,
   EXP_FIGHT_WEAR,
@@ -361,6 +362,13 @@ export function nextGuardian(
   const v = met - k + 1;
   return { n: (v - 1) % k, vuelta: v, p: 1 };
 }
+
+/**
+ * Si el cielo se cierra al llegar el guardián (`EXP_GUARDIAN_TORMENTA`): el 3.º, siempre; los
+ * demás, a veces (por semilla, la misma en la tira y al repetirla).
+ */
+export const guardianTormenta = (seed: string, n: number, vuelta = 0) =>
+  n >= 2 || new Rng(`${seed}-tormenta-${n}-${vuelta}`).next() < EXP_GUARDIAN_TORMENTA;
 
 /** Lo fuerte que pelea el guardián en ese puesto y vuelta. */
 export const guardianMult = (n: number, vuelta = 0) =>
@@ -1032,6 +1040,7 @@ function fightRecord(
       ...(o.guardian ? { guardian: true } : {}),
       ...(o.vuelta ? { vuelta: o.vuelta } : {}),
       ...(o.gruta ? { gruta: true } : {}),
+      ...(o.guardian && guardianTormenta(e.seed, foe, o.vuelta) ? { tormenta: true } : {}),
     },
   };
 }

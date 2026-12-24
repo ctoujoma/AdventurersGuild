@@ -781,6 +781,21 @@ suya, de `lineaHeroe`, para que baste con cambiar la regla allí.
 
 ## Pendientes fuera de R1–R4 (no perder)
 
+**Guardianes con tormenta (24 dic, hecho):** página `tools/guardianes-tormenta.html`. Elegido: el
+cielo se cierra al llegar el guardián, siempre con el 3.º (y sus vueltas) y, con el 1.º y el 2.º, 1
+de cada 4 (`EXP_GUARDIAN_TORMENTA`, `guardianTormenta` en `core/expedition.ts`, guardado en la pelea
+como `exp.tormenta` para que la repetición sea igual). Tormenta en todos, con el sabor de cada rumbo
+(`climaTormenta` en `world/visor/tiempo.ts`): bosque, aguacero con relámpagos; sierra, ventisca;
+marismas, niebla cerrada bajo nubes negras; ruinas, arena densa que apaga la luz. Se cierra en
+segundos al empezar la pelea y escampa al acabar (`TORMENTA_TAU`). Solo se ve. **Idea del usuario,
+por hacer:** guardianes y jefes de historia que **invocan** la tormenta o la oscuridad en una fase
+de su pelea (p. ej. a media vida): pide que el guion del motor marque la fase y que el visor cambie
+el cielo en ese momento.
+
+**Triángulo de armas (24 dic, decidido):** se queda fuerte («es la gracia»: pierdes y vuelves con el
+arma preparada para esa ruta). Con la parte 3 de Armas, un mismo jefe va del 50 % al 89 % según las
+armas del grupo; los jefes se ajustarán al grupo típico, no al mejor equipado.
+
 **R4, jefes a la medida (24 dic, hecho en la rama):** el jefe de historia toma lo mayor entre su
 suelo (lo que pide su encargo, por el rango) y la fuerza del grupo que va (`homeFight`) ×
 `JEFE_MEDIDA` 2,7 × su peso (`JEFE_PESO`, retocado después con las armas: bestia 1, ahogado 0,84, sierpe 0,96, jabalí 1, reina 0,83,
