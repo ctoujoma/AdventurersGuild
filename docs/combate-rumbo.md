@@ -803,6 +803,27 @@ que salta, Castigo contra no muertos, Bendición con defensa, Provocar que aguan
 crítico seguro) van con R3b; especiales que empiezan la pelea ya cargados (idea del usuario).
 
 
+## Rasgos (en curso, 24 dic)
+
+Sesión propia (agente de los rasgos en combate). Auditoría, propuestas, cifras y respuestas en
+[`rasgos.md`](rasgos.md). Programarlo (fase 2), solo tras fusionar el PR de las armas.
+
+- **Ronda 1, decidida** (https://claude.ai/artifact/AmFFNPb74SLLN6kbGerMvd, `tools/rasgos-1.html`): peso
+  notable, su cifra y como mucho un detalle de conducta (colores, estados, especial, Auto, formación); los
+  que saltan en un momento se ven (palabra y destello); dos al nacer y hasta cuatro con los ganados;
+  se ganan también con gestas. **El cobarde va a la línea de su arma** y, al 30 % de vida, se retira 4 s a la
+  segunda con un efecto de miedo. Los 14 de hoy, aprobados (se suma a lo que ya hacen); siete nuevos
+  aprobados y Templado fuera. Mezcla: 25 % buenos, 25 % malos y 50 % mixtos.
+- **Ronda 2, decidida** (https://claude.ai/artifact/95HnYij6ixCspRG4MyaGu3, `tools/rasgos-2.html`): el
+  codicioso guarda la cámara en los asaltos y saca 10 monedas por enemigo que tumba en las demás peleas; el
+  cobarde tiembla, suda y palidece; con cuatro rasgos, una gesta deja elegir cuál sustituye; **sin Auto (y en
+  el multijugador), el reflejo de un rasgo cambia la recarga de su reacción**; catálogo aprobado, con cambios,
+  en `rasgos.md`.
+- **Ronda 3, decidida; catálogo cerrado** (https://claude.ai/artifact/Q84hkJnm5U1TpTXMCD6hCJ,
+  `tools/rasgos-3.html`): Remolón, Aletargado y Quejica; el hermano de armas que muere deja Pesadillas (y se
+  dice por qué); Defensor de la casa, con 25 bandidos tumbados; Marcado por la cripta, secuela de quien cae;
+  Matagigantes, para quien da el último golpe a un jefe, con aviso al acabar la pelea. **Siguiente:** fase 2.
+
 Para luego u otros agentes:
 
 - **Árbol de habilidades** por clase y su sala (especiales y reacciones para elegir). Tras R3.

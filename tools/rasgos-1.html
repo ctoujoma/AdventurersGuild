@@ -1,0 +1,811 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rasgos en el combate (1)</title>
+    <meta
+      name="claude:search"
+      content="Página para decidir cómo pesan los rasgos de los héroes (valiente, cobarde, afortunado, gafe…) en las peleas de un juego de gremio en pixel art: principios, los catorce de hoy uno a uno con su propuesta y una muestra de rasgos nuevos. Opciones marcables, notas y un botón para copiar las respuestas."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Alegreya+Sans:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#f6f1e7, #16131f);
+        --ink: light-dark(#1d1a26, #f1ece2);
+        --soft: light-dark(#5d566b, #b8b0c6);
+        --card: light-dark(#fffdf8, #221e2e);
+        --line: light-dark(#ddd3c2, #3a3448);
+        --acc: #f5a623;
+        --pos: light-dark(#2f7d4a, #6fcf8e);
+        --neg: light-dark(#b8323a, #f07a80);
+        --mix: light-dark(#8a5a12, #f0b65a);
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          17px/1.5 'Alegreya Sans',
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: Silkscreen, monospace;
+        font-weight: 400;
+        line-height: 1.1;
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(24px, 5vw, 40px);
+      }
+      h2 {
+        font-size: clamp(19px, 3.2vw, 26px);
+        margin-bottom: 10px;
+      }
+      h3 {
+        font-size: 16px;
+      }
+      section {
+        padding: clamp(20px, 4vw, 44px) max(5vw, 16px);
+        border-top: 1px solid var(--line);
+      }
+      .wrap {
+        max-width: 1100px;
+        margin: 0 auto;
+      }
+      .lead {
+        max-width: 70ch;
+        color: var(--soft);
+      }
+      .ops {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+        gap: 14px;
+      }
+      label.op {
+        display: block;
+        background: var(--card);
+        border: 2px solid var(--line);
+        border-radius: 6px;
+        padding: 14px;
+        cursor: pointer;
+      }
+      label.op:has(input:checked) {
+        border-color: var(--acc);
+        box-shadow: 0 0 0 2px var(--acc);
+      }
+      input[type='radio'],
+      input[type='checkbox'] {
+        width: 20px;
+        height: 20px;
+        accent-color: var(--acc);
+        vertical-align: -4px;
+        margin-right: 6px;
+      }
+      .op p {
+        margin: 8px 0 0;
+        color: var(--soft);
+        font-size: 16px;
+      }
+      .rec {
+        font:
+          11px Silkscreen,
+          monospace;
+        color: var(--acc);
+        margin-left: 4px;
+      }
+      .rasgos {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+        gap: 16px;
+      }
+      .rasgo {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .tono {
+        font:
+          11px Silkscreen,
+          monospace;
+        padding: 2px 6px;
+        border-radius: 3px;
+        border: 1px solid currentColor;
+        margin-left: 6px;
+        vertical-align: 2px;
+      }
+      .pos {
+        color: var(--pos);
+      }
+      .neg {
+        color: var(--neg);
+      }
+      .mix {
+        color: var(--mix);
+      }
+      .hoy {
+        font-size: 15px;
+        color: var(--soft);
+        margin: 0;
+      }
+      .prop {
+        margin: 0;
+        font-size: 16px;
+      }
+      .prop b {
+        color: var(--acc);
+      }
+      .elige {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 14px;
+        font-size: 16px;
+      }
+      .elige label {
+        min-height: 36px;
+        display: inline-flex;
+        align-items: center;
+        cursor: pointer;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 16px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 7px 10px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+      th {
+        font:
+          12px Silkscreen,
+          monospace;
+        color: var(--soft);
+      }
+      .scroll {
+        overflow-x: auto;
+      }
+      textarea {
+        width: 100%;
+        min-height: 56px;
+        font: inherit;
+        font-size: 16px;
+        padding: 8px 10px;
+        border: 2px solid var(--line);
+        border-radius: 6px;
+        background: var(--card);
+        color: var(--ink);
+        margin-top: 10px;
+      }
+      .rasgo textarea {
+        margin-top: 2px;
+        min-height: 44px;
+      }
+      .hecho {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 12px 16px;
+      }
+      .hecho li {
+        margin: 4px 0;
+      }
+      .fin {
+        background: var(--card);
+      }
+      button {
+        font:
+          14px Silkscreen,
+          monospace;
+        padding: 12px 18px;
+        min-height: 44px;
+        background: var(--acc);
+        color: #1d1a26;
+        border: 0;
+        border-radius: 4px;
+        cursor: pointer;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      textarea:focus-visible {
+        outline: 3px solid var(--acc);
+        outline-offset: 2px;
+      }
+      pre {
+        white-space: pre-wrap;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        padding: 12px;
+        font-size: 14px;
+      }
+      .chip {
+        display: inline-block;
+        font:
+          12px Silkscreen,
+          monospace;
+        padding: 3px 7px;
+        border-radius: 3px;
+        background: #1a1625;
+        color: #f1ece2;
+        margin: 2px 4px 2px 0;
+      }
+      .c-rojo {
+        background: #c0392b;
+      }
+      .c-naranja {
+        background: #e67e22;
+      }
+      .c-azul {
+        background: #2e6fd6;
+      }
+      .c-verde {
+        background: #2f9a4a;
+      }
+      .c-morado {
+        background: #7d3cb5;
+      }
+      .c-amarillo {
+        background: #d6b01e;
+        color: #1d1a26;
+      }
+      .c-negro {
+        background: #111;
+      }
+    </style>
+  </head>
+  <body>
+    <section>
+      <div class="wrap">
+        <h1>Rasgos en el combate · ronda 1</h1>
+        <p class="lead">
+          Los rasgos (valiente, cobarde, afortunado…) casi no se notan en la pelea nueva: son una
+          cifra suelta y ninguno toca los colores, las reacciones, Auto ni la formación. Esta ronda
+          decide <b>cuánto y cómo pesan</b>, y qué hace cada uno de los 14 de hoy. El catálogo
+          grande de rasgos nuevos va en la ronda 2; aquí, una muestra para ver el tono.
+        </p>
+        <div class="hecho">
+          <b>Lo que hay hoy (auditoría)</b>
+          <ul>
+            <li>
+              Cada héroe nace con <b>dos</b> de 9 rasgos (uno a la vista y otro oculto, que se
+              descubre al volver de su primer encargo). Las <b>secuelas</b> (tuerto, cojo, cara
+              cortada, curtido, vuelto del velo) se ganan por el camino.
+            </li>
+            <li>
+              Cada rasgo de nacimiento lo lleva ~2 de cada 9 héroes. En la partida guardada del
+              repositorio (14 héroes): afortunado 6, leal 5, valiente 4, supersticioso 3, gafe 3,
+              arrogante 3, codicioso 2, curtido 2, bebedor 1, cobarde 1.
+            </li>
+            <li>
+              En la pelea: ±2 de Combate son ±1,6 de golpe (≈ ±13 % a nivel 5); ±2 de Supervivencia,
+              ±6 de vida (≈ ±15 %). <b>Cuatro no hacen nada</b> en la pelea (codicioso, leal,
+              arrogante y el «odia las criptas» del supersticioso).
+            </li>
+            <li>
+              El <b>cobarde</b> va siempre detrás y sale-pega-vuelve: choca con la formación por el
+              arma acordada en R1.
+            </li>
+            <li>
+              El afortunado (se queda a 1 una vez) y el gafe (+3 % de fallos al grupo) actúan
+              <b>sin que se vea</b>.
+            </li>
+          </ul>
+          <p style="margin: 8px 0 0">
+            Ganchos nuevos que puede usar un rasgo: el reflejo de Auto por color
+            <span class="chip c-rojo">rojo</span><span class="chip c-naranja">naranja</span
+            ><span class="chip c-azul">azul</span><span class="chip c-verde">verde</span
+            ><span class="chip c-morado">morado</span><span class="chip c-amarillo">amarillo</span
+            ><span class="chip c-negro">negro</span> o por quién (él, grupo, contra), lo que duran
+            los estados, su especial (recarga, cargado al empezar), momentos (al 30 % de vida, al
+            caer un compañero, contra un jefe o los no muertos), a quién elige en Auto y, si la
+            sesión de Armas lo deja, afinidad con una familia de arma.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2>1 · Cuánto pesan</h2>
+        <div class="ops" id="q-peso"></div>
+        <textarea id="nota-peso" placeholder="Nota (opcional)"></textarea>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2>2 · Qué pueden tocar</h2>
+        <div class="ops" id="q-toca"></div>
+        <textarea id="nota-toca" placeholder="Nota (opcional)"></textarea>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2>3 · Si se ven en la pelea</h2>
+        <p class="lead">Ejemplos: «¡Suerte!» al quedarse a 1, «¡Gafe!» al fallar, «¡Huye!».</p>
+        <div class="ops" id="q-ven"></div>
+        <textarea id="nota-ven" placeholder="Nota (opcional)"></textarea>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2>4 · Cuántos lleva un héroe</h2>
+        <div class="ops" id="q-cuantos"></div>
+        <textarea id="nota-cuantos" placeholder="Nota (opcional)"></textarea>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2>5 · Rasgos que se ganan</h2>
+        <p class="lead">
+          Hoy solo las secuelas de heridas, perderse o volver del velo. Una gesta sería p. ej.
+          «Matagigantes» al tumbar a un jefe.
+        </p>
+        <div class="ops" id="q-gana"></div>
+        <textarea id="nota-gana" placeholder="Nota (opcional)"></textarea>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2>6 · El cobarde y la formación</h2>
+        <p class="lead">
+          Acordado en R1: cada héroe va a la línea de su arma. El cobarde hoy es la excepción
+          (siempre detrás, sale-pega-vuelve).
+        </p>
+        <div class="ops" id="q-cobarde"></div>
+        <textarea id="nota-cobarde" placeholder="Nota (opcional)"></textarea>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2>7 · Los 14 de hoy, uno a uno</h2>
+        <p class="lead">
+          Lo de fuera de la pelea se queda como está salvo que digas otra cosa. Cada uno: su cifra y
+          <b>un detalle de conducta</b> con el sistema nuevo. Cifras orientativas, a medir. Si en la
+          pregunta 1 eliges «sutil», se quedarían solo con la cifra.
+        </p>
+        <div class="rasgos" id="q-hoy"></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2>8 · Muestra de rasgos nuevos</h2>
+        <p class="lead">
+          Ocho de unos cuarenta del borrador (carácter, cuerpo, historia y afines a un arma). Marca
+          los que van por buen camino; la lista entera, en la ronda 2.
+        </p>
+        <div class="rasgos" id="q-nuevos"></div>
+        <h3 style="margin-top: 22px">La mezcla del catálogo</h3>
+        <div class="ops" id="q-mezcla" style="margin-top: 10px"></div>
+        <textarea id="nota-nuevos" placeholder="Nota (opcional): ideas tuyas de rasgos"></textarea>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2>Algo más</h2>
+        <textarea id="nota" placeholder="Nota general (opcional)"></textarea>
+      </div>
+    </section>
+
+    <section class="fin">
+      <div class="wrap">
+        <button id="copiar" type="button">Copiar respuestas</button>
+        <span id="estado" role="status"></span>
+        <pre id="texto"></pre>
+      </div>
+    </section>
+
+    <script>
+      {
+        const PREG = {
+          peso: [
+            ['A', 'Sutil', 'Solo su cifra, ±5–10 %. Dan sabor; nunca deciden una pelea.'],
+            [
+              'B',
+              'Notable',
+              'Su cifra (±10–15 %) y un detalle de conducta. Se nota al verlo pelear; no deciden solos.',
+              1,
+            ],
+            [
+              'C',
+              'Fuerte',
+              'Cambian cómo pelea (p. ej. el cobarde huye de verdad). Un rasgo puede decidir una pelea.',
+            ],
+          ],
+          toca: [
+            ['A', 'Solo cifras', 'Golpe, vida, defensa, ritmo, esquiva, crítico, Mente.'],
+            [
+              'B',
+              'Cifras y colores',
+              'Además, el reflejo de Auto por color o por quién (él, grupo) y lo que duran los estados.',
+            ],
+            [
+              'C',
+              'Todo, con mesura',
+              'Además, su especial (recarga, cargado), a quién elige en Auto y, en pocos, la formación. Como mucho una cosa de conducta por rasgo.',
+              1,
+            ],
+          ],
+          ven: [
+            ['A', 'No', 'Actúan por debajo, como hoy.'],
+            [
+              'B',
+              'Palabra y destello',
+              'Cuando salta uno que pasa en un momento («¡Suerte!», «¡Gafe!», «¡Por los suyos!»), en su color de héroe. Los de cifra fija, no.',
+              1,
+            ],
+            ['C', 'Y un icono en su carta', 'Además, el icono del rasgo en la carta de la pelea.'],
+          ],
+          cuantos: [
+            ['A', 'Dos, como hoy', 'Uno a la vista y otro oculto; las secuelas se suman.', 1],
+            ['B', 'Tres', 'Dos a la vista y uno oculto. Más variedad; héroes más cargados.'],
+            [
+              'C',
+              'Dos y tope de cuatro',
+              'Dos al nacer; los ganados (secuelas y gestas) suman hasta cuatro.',
+            ],
+          ],
+          gana: [
+            ['A', 'Solo secuelas, como hoy', ''],
+            [
+              'B',
+              'También gestas',
+              'Matagigantes, Superviviente, Hermano de armas… Se ganan con hechos y se cuentan en su historial.',
+              1,
+            ],
+            [
+              'C',
+              'Gestas y cambios',
+              'Además, algunos cambian: un cobarde que salva a otro pasa a valiente; las Pesadillas se van con el tiempo.',
+            ],
+          ],
+          cobarde: [
+            [
+              'A',
+              'Siempre detrás, como hoy',
+              'Excepción a la regla del arma; sigue con sale-pega-vuelve.',
+            ],
+            [
+              'B',
+              'Su arma, y huye a tiempo',
+              'Va a la línea de su arma. La primera vez que baja del 30 % de vida, se retira 4 s a la segunda línea (no pega; no le alcanza el cuerpo a cuerpo).',
+              1,
+            ],
+            [
+              'C',
+              'Su arma, y no se interpone',
+              'Va a la línea de su arma; en Auto nunca usa reacciones de «grupo» (solo se cubre él).',
+            ],
+          ],
+          mezcla: [
+            ['A', 'Más buenos', 'La mayoría ayudan; pocos malos.'],
+            ['B', 'Equilibrado', 'Un tercio buenos, un tercio malos, un tercio mixtos.'],
+            [
+              'C',
+              'Sobre todo mixtos',
+              'Casi todos con su pega (como el cobarde): elegir a quién mandar es un dilema, no una suma.',
+              1,
+            ],
+          ],
+        };
+
+        const HOY = [
+          [
+            'valiente',
+            'Valiente',
+            'pos',
+            '+2 Combate (+1,6 de golpe). Fuera: se hiere más en los encargos.',
+            '<b>No retrocede:</b> +15 % de reflejo en las rojas (bloquear, interponerse); los morados (agarre, aturdir) le duran un 30 % menos.',
+          ],
+          [
+            'cobarde',
+            'Cobarde',
+            'mix',
+            '−2 Combate; siempre detrás. Fuera: si le toca morir, 40 % huye y se salva.',
+            '<b>Mira por sí mismo:</b> +15 % de reflejo en las reacciones «él», −15 % en las de «grupo». Y lo de la pregunta 6.',
+          ],
+          [
+            'codicioso',
+            'Codicioso',
+            'mix',
+            'Fuera: se queda el 10 % del oro; +moral si paga bien. En la pelea, nada.',
+            '<b>Ojo al botín:</b> +20 % de golpe contra quien huye con botín y en Auto va a por él primero; si el encargo paga ≥ 200, +0,8 de golpe.',
+          ],
+          [
+            'afortunado',
+            'Afortunado',
+            'pos',
+            'Una vez por pelea, el golpe que le tumbaría le deja a 1. Fuera: repite una prueba.',
+            '<b>Igual, pero se ve:</b> «¡Suerte!» y un destello dorado.',
+          ],
+          [
+            'gafe',
+            'Gafe',
+            'neg',
+            '+3 % de fallos a todo el grupo (Amparo lo anula). No se ve. Fuera: −5 % a las pruebas.',
+            '<b>A:</b> igual, con «¡Gafe!» cuando alguien falla por él. <b>B:</b> más claro: una vez por pelea, la primera reacción a tiempo de un compañero falla («¡Gafe!»).',
+            ['A', 'B'],
+          ],
+          [
+            'bebedor',
+            'Bebedor',
+            'neg',
+            '−1 Destreza (casi nada). Fuera: +moral con la taberna mejorada.',
+            '<b>Valor de taberna:</b> los primeros 8 s, +15 % de golpe; después, −5 % de reflejo.',
+          ],
+          [
+            'leal',
+            'Leal',
+            'pos',
+            'Fuera: nunca deserta; sufre el doble si cae un compañero. En la pelea, nada.',
+            '<b>Por los suyos:</b> +10 % de reflejo en las reacciones de «grupo»; al caer un compañero, +20 % de golpe el resto de la pelea.',
+          ],
+          [
+            'arrogante',
+            'Arrogante',
+            'mix',
+            'Fuera: no va con héroes de menor nivel. En la pelea, nada.',
+            '<b>Se luce:</b> +15 % de golpe contra el jefe o el enemigo con más vida; −10 % de reflejo en las de «grupo».',
+          ],
+          [
+            'supersticioso',
+            'Supersticioso',
+            'neg',
+            '−2 Arcano (−10 % a habilidades y curas). «Odia las criptas» no hace nada.',
+            '<b>Odia las criptas, de verdad:</b> contra no muertos, −15 % de golpe y su primer golpe sale 1 s más tarde.',
+          ],
+          [
+            'tuerto',
+            'Tuerto',
+            'mix',
+            'Secuela: −1 Destreza, +1 Combate (+0,8 de golpe).',
+            '<b>No ve de lejos:</b> −15 % de reflejo en las naranjas. <b>Da miedo:</b> +5 % de crítico.',
+          ],
+          [
+            'cojo',
+            'Cojo',
+            'neg',
+            'Secuela: −2 Supervivencia (−6 de vida); caminos más largos.',
+            '<b>Lento:</b> −20 % de esquiva y, de cuerpo a cuerpo, tarda un 30 % más en llegar a su sitio.',
+          ],
+          [
+            'curtido',
+            'Curtido',
+            'pos',
+            'Secuela (volvió de perdido): +2 Supervivencia (+6 de vida).',
+            '<b>Hecho al monte:</b> los verdes (veneno, sangrado, quemadura) le hacen un 30 % menos.',
+          ],
+          [
+            'cortado',
+            'Cara cortada',
+            'pos',
+            'Secuela: +1 Combate (+0,8 de golpe).',
+            '<b>Nadie quiere pelea:</b> los enemigos le eligen menos de blanco (×0,7; Provocar manda sobre esto).',
+          ],
+          [
+            'velo',
+            'Vuelto del velo',
+            'mix',
+            'Secuela (revivió): +2 Arcano (+10 % a habilidades), −1 Fuerza.',
+            '<b>A:</b> ha visto el otro lado: +20 % de reflejo en los morados. <b>B:</b> más fuerte: una vez por pelea, al caer, se levanta a los 3 s con un 15 % de vida (se pisa con el afortunado).',
+            ['A', 'B'],
+          ],
+        ];
+
+        const NUEVOS = [
+          ['templado', 'Templado', 'pos', 'Carácter', '+10 % de reflejo en todo (Auto).'],
+          ['paciente', 'Paciente', 'pos', 'Carácter', 'Su especial empieza la pelea ya cargado.'],
+          [
+            'protector',
+            'Protector',
+            'pos',
+            'Carácter',
+            '+20 % de reflejo en las reacciones de «grupo»; al interponerse, +3 de defensa 3 s.',
+          ],
+          [
+            'rencoroso',
+            'Rencoroso',
+            'pos',
+            'Carácter',
+            '+25 % de golpe contra el último que le hirió.',
+          ],
+          [
+            'testarudo',
+            'Testarudo',
+            'mix',
+            'Carácter',
+            'Los morados le duran un 40 % menos; en Auto no cambia de blanco nunca.',
+          ],
+          ['corpulento', 'Corpulento', 'mix', 'Cuerpo', '+10 de vida, −10 % de esquiva.'],
+          [
+            'matagigantes',
+            'Matagigantes',
+            'pos',
+            'Historia: tumbó a un jefe',
+            '+10 % de golpe contra jefes.',
+          ],
+          [
+            'herrero',
+            'Hijo de herrero',
+            'pos',
+            'Afín a un arma',
+            'Con maza o martillo, +10 % de golpe y su especial «va con» ella recarga un 10 % antes. (Depende de la sesión de Armas.)',
+          ],
+        ];
+
+        const TONO = { pos: 'bueno', neg: 'malo', mix: 'mixto' };
+        const op = (q, [k, t, p, rec]) =>
+          `<label class="op"><input type="radio" name="${q}" id="${q}-${k}" value="${k} · ${t}" />${k} · ${t}${rec ? '<span class="rec">propuesta</span>' : ''}${p ? `<p>${p}</p>` : ''}</label>`;
+        for (const q in PREG)
+          document.getElementById(`q-${q}`).innerHTML = PREG[q].map((o) => op(q, o)).join('');
+
+        const elige = (id, extra) =>
+          (extra ? extra.map((x) => ['vale ' + x, 'Vale la ' + x]) : [['vale', 'Vale']])
+            .concat([
+              ['cambiar', 'Cambiar (di cómo)'],
+              ['solo-cifra', 'Solo su cifra'],
+            ])
+            .map(
+              ([v, t]) =>
+                `<label><input type="radio" name="r-${id}" id="r-${id}-${v.replace(' ', '')}" value="${t}" />${t}</label>`,
+            )
+            .join('');
+        document.getElementById('q-hoy').innerHTML = HOY.map(
+          ([id, n, tono, hoy, prop, extra]) => `<div class="rasgo">
+            <h3>${n}<span class="tono ${tono}">${TONO[tono]}</span></h3>
+            <p class="hoy">Hoy: ${hoy}</p>
+            <p class="prop">${prop}</p>
+            <div class="elige">${elige(id, extra)}</div>
+            <textarea id="n-${id}" placeholder="Nota (opcional)"></textarea>
+          </div>`,
+        ).join('');
+
+        document.getElementById('q-nuevos').innerHTML = NUEVOS.map(
+          ([id, n, tono, fam, ef]) => `<div class="rasgo">
+            <h3>${n}<span class="tono ${tono}">${TONO[tono]}</span></h3>
+            <p class="hoy">${fam}</p>
+            <p class="prop">${ef}</p>
+            <div class="elige"><label><input type="checkbox" id="g-${id}" />Va por buen camino</label></div>
+          </div>`,
+        ).join('');
+
+        const $ = (i) => document.getElementById(i);
+        const val = (n) =>
+          document.querySelector(`input[name="${n}"]:checked`)?.value ?? '(sin elegir)';
+        const nota = (k) => {
+          const v = $(k)?.value.trim();
+          return v ? ` Nota: ${v}` : '';
+        };
+        const TIT = {
+          peso: 'Cuánto pesan',
+          toca: 'Qué tocan',
+          ven: 'Si se ven',
+          cuantos: 'Cuántos',
+          gana: 'Se ganan',
+          cobarde: 'Cobarde y formación',
+        };
+        const texto = () => {
+          const l = ['Rasgos en el combate (1)'];
+          Object.keys(TIT).forEach((q, i) =>
+            l.push(`${i + 1}. ${TIT[q]}: ${val(q)}.${nota('nota-' + q)}`),
+          );
+          l.push('7. Los de hoy:');
+          for (const [id, n] of HOY) l.push(`   - ${n}: ${val('r-' + id)}.${nota('n-' + id)}`);
+          const g = NUEVOS.filter(([id]) => $('g-' + id).checked).map(([, n]) => n);
+          l.push(
+            `8. Nuevos que van bien: ${g.length ? g.join(', ') : '(ninguno marcado)'}. Mezcla: ${val('mezcla')}.${nota('nota-nuevos')}`,
+          );
+          const gen = $('nota').value.trim();
+          if (gen) l.push(`Nota: ${gen}`);
+          return l.join('\n');
+        };
+        const pinta = () => ($('texto').textContent = texto());
+        document.addEventListener('input', pinta);
+        document.addEventListener('change', pinta);
+        pinta();
+        $('copiar').addEventListener('click', async () => {
+          const st = $('estado');
+          try {
+            await navigator.clipboard.writeText(texto());
+            st.textContent = ' Copiado.';
+          } catch {
+            st.textContent = ' No se pudo copiar: selecciona el texto de abajo.';
+          }
+        });
+      }
+    </script>
+    <script type="module">
+      const h = self.claude?.hot,
+        $ = (i) => document.getElementById(i),
+        v = (e) => (/checkbox|radio/.test(e.type) ? e.checked : e.value),
+        was = {},
+        t = {},
+        L = new Promise((r) => addEventListener('DOMContentLoaded', r)).then(() =>
+          document.querySelectorAll('input,textarea,select').forEach((e) => {
+            if (
+              /^[cr]|-o/.test(e.type) ||
+              !/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(
+                [
+                  '',
+                  e.type,
+                  e.id,
+                  e.name,
+                  e.autocomplete,
+                  e.ariaLabel,
+                  e.placeholder,
+                  e.labels?.[0]?.textContent,
+                  '',
+                ]
+                  .join()
+                  .replace(/[A-Z]+/g, (c) => ' ' + c),
+              )
+            )
+              was[e.id] = v(e);
+          }),
+        );
+      let n = 0;
+      for (const x of ['keydown', 'pointerdown'])
+        addEventListener(x, (e) => e.isTrusted && (n = 0), true);
+      addEventListener(
+        'input',
+        (e) => {
+          t[e.target.id] = 1;
+          h?.snapshot(() => ({
+            _: Object.keys(t)
+              .filter((i) => i in was && $(i))
+              .map((i) => [i, was[i], v($(i))]),
+            n: n + 1,
+          }));
+        },
+        true,
+      );
+      h?.ready(async (d) => {
+        await L;
+        if ((n = d.n | 0) < 9)
+          d._?.forEach(([i, a, b]) => {
+            const e = $(i),
+              c = e && v(e);
+            if (e && was[i] === a && c !== b)
+              if (b === !!b) e.click();
+              else if (((e.value = b), e.value !== b)) e.value = c;
+              else
+                for (const x of ['input', 'change'])
+                  e.dispatchEvent(new Event(x, { bubbles: true }));
+          });
+      });
+    </script>
+  </body>
+</html>

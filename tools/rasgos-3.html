@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rasgos en el combate (3)</title>
+    <meta
+      name="claude:search"
+      content="Tercera página, corta, para cerrar los rasgos de los héroes de un juego de gremio en pixel art: dos nombres, un rasgo malo que falta y cómo se ganan las gestas. Siete preguntas con opciones, notas y un botón para copiar las respuestas."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Alegreya+Sans:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#f6f1e7, #16131f);
+        --ink: light-dark(#1d1a26, #f1ece2);
+        --soft: light-dark(#5d566b, #b8b0c6);
+        --card: light-dark(#fffdf8, #221e2e);
+        --line: light-dark(#ddd3c2, #3a3448);
+        --acc: #f5a623;
+        --pos: light-dark(#2f7d4a, #6fcf8e);
+        --neg: light-dark(#b8323a, #f07a80);
+        --mix: light-dark(#8a5a12, #f0b65a);
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          17px/1.5 'Alegreya Sans',
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: Silkscreen, monospace;
+        font-weight: 400;
+        line-height: 1.1;
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(24px, 5vw, 40px);
+      }
+      h2 {
+        font-size: clamp(19px, 3.2vw, 26px);
+        margin-bottom: 10px;
+      }
+      h3 {
+        font-size: 16px;
+      }
+      section {
+        padding: clamp(20px, 4vw, 44px) max(5vw, 16px);
+        border-top: 1px solid var(--line);
+      }
+      .wrap {
+        max-width: 1100px;
+        margin: 0 auto;
+      }
+      .lead {
+        max-width: 70ch;
+        color: var(--soft);
+      }
+      .ops {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+        gap: 14px;
+      }
+      label.op {
+        display: block;
+        background: var(--card);
+        border: 2px solid var(--line);
+        border-radius: 6px;
+        padding: 14px;
+        cursor: pointer;
+      }
+      label.op:has(input:checked) {
+        border-color: var(--acc);
+        box-shadow: 0 0 0 2px var(--acc);
+      }
+      input[type='radio'],
+      input[type='checkbox'] {
+        width: 20px;
+        height: 20px;
+        accent-color: var(--acc);
+        vertical-align: -4px;
+        margin-right: 6px;
+      }
+      .op p {
+        margin: 8px 0 0;
+        color: var(--soft);
+        font-size: 16px;
+      }
+      .rec {
+        font:
+          11px Silkscreen,
+          monospace;
+        color: var(--acc);
+        margin-left: 4px;
+      }
+      .rasgos {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+        gap: 16px;
+      }
+      .rasgo {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .tono {
+        font:
+          11px Silkscreen,
+          monospace;
+        padding: 2px 6px;
+        border-radius: 3px;
+        border: 1px solid currentColor;
+        margin-left: 6px;
+        vertical-align: 2px;
+      }
+      .pos {
+        color: var(--pos);
+      }
+      .neg {
+        color: var(--neg);
+      }
+      .mix {
+        color: var(--mix);
+      }
+      .hoy {
+        font-size: 15px;
+        color: var(--soft);
+        margin: 0;
+      }
+      .prop {
+        margin: 0;
+        font-size: 16px;
+      }
+      .prop b {
+        color: var(--acc);
+      }
+      .elige {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 14px;
+        font-size: 16px;
+      }
+      .elige label {
+        min-height: 36px;
+        display: inline-flex;
+        align-items: center;
+        cursor: pointer;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 16px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 7px 10px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+      th {
+        font:
+          12px Silkscreen,
+          monospace;
+        color: var(--soft);
+      }
+      .scroll {
+        overflow-x: auto;
+      }
+      textarea {
+        width: 100%;
+        min-height: 56px;
+        font: inherit;
+        font-size: 16px;
+        padding: 8px 10px;
+        border: 2px solid var(--line);
+        border-radius: 6px;
+        background: var(--card);
+        color: var(--ink);
+        margin-top: 10px;
+      }
+      .rasgo textarea {
+        margin-top: 2px;
+        min-height: 44px;
+      }
+      .hecho {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 12px 16px;
+      }
+      .hecho li {
+        margin: 4px 0;
+      }
+      .fin {
+        background: var(--card);
+      }
+      button {
+        font:
+          14px Silkscreen,
+          monospace;
+        padding: 12px 18px;
+        min-height: 44px;
+        background: var(--acc);
+        color: #1d1a26;
+        border: 0;
+        border-radius: 4px;
+        cursor: pointer;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      textarea:focus-visible {
+        outline: 3px solid var(--acc);
+        outline-offset: 2px;
+      }
+      pre {
+        white-space: pre-wrap;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        padding: 12px;
+        font-size: 14px;
+      }
+      .chip {
+        display: inline-block;
+        font:
+          12px Silkscreen,
+          monospace;
+        padding: 3px 7px;
+        border-radius: 3px;
+        background: #1a1625;
+        color: #f1ece2;
+        margin: 2px 4px 2px 0;
+      }
+      .c-rojo {
+        background: #c0392b;
+      }
+      .c-naranja {
+        background: #e67e22;
+      }
+      .c-azul {
+        background: #2e6fd6;
+      }
+      .c-verde {
+        background: #2f9a4a;
+      }
+      .c-morado {
+        background: #7d3cb5;
+      }
+      .c-amarillo {
+        background: #d6b01e;
+        color: #1d1a26;
+      }
+      .c-negro {
+        background: #111;
+      }
+    </style>
+  </head>
+  <body>
+    <section>
+      <div class="wrap">
+        <h1>Rasgos en el combate · ronda 3</h1>
+        <p class="lead">
+          Siete preguntas cortas para cerrar el catálogo. Lo demás de la ronda 2 queda como lo
+          contestaste.
+        </p>
+        <p><button type="button" id="todas">Elegir la propuesta en las que falten</button></p>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>1 · El nombre de «Nervioso»</h2>
+        <p class="lead">
+          −10 % de reflejo en todo: con Auto para menos golpes; jugando tú, su reacción tarda más en
+          recargar.
+        </p>
+        <div class="ops pregunta" data-q="lento" data-t="El nombre de «Nervioso»">
+          <label class="op"
+            ><input type="radio" name="lento" id="lento-A" value="A · Lento de reflejos" />A · Lento
+            de reflejos<span class="rec">propuesta</span>
+            <p>Se entiende a la primera.</p></label
+          ><label class="op"
+            ><input type="radio" name="lento" id="lento-B" value="B · Tardón" />B · Tardón
+            <p>Más de taberna.</p></label
+          ><label class="op"
+            ><input type="radio" name="lento" id="lento-C" value="C · Pasmado" />C · Pasmado
+            <p>Se queda mirando cómo llega el golpe.</p></label
+          >
+        </div>
+        <textarea
+          id="nota-lento"
+          aria-label="Nota de El nombre de «Nervioso»"
+          placeholder="Nota (opcional)"
+        ></textarea>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>2 · El nombre de «Dormilón»</h2>
+        <p class="lead">
+          Los primeros 2 s de la pelea no hace nada. Se distingue del anterior: este solo es lento
+          al arrancar.
+        </p>
+        <div class="ops pregunta" data-q="dormilon" data-t="El nombre de «Dormilón»">
+          <label class="op"
+            ><input type="radio" name="dormilon" id="dormilon-A" value="A · Remolón" />A ·
+            Remolón<span class="rec">propuesta</span>
+            <p>Le cuesta ponerse en marcha.</p></label
+          ><label class="op"
+            ><input type="radio" name="dormilon" id="dormilon-B" value="B · Aletargado" />B ·
+            Aletargado
+            <p>El que decías tú.</p></label
+          ><label class="op"
+            ><input type="radio" name="dormilon" id="dormilon-C" value="C · Modorro" />C · Modorro
+            <p>Aún medio dormido.</p></label
+          >
+        </div>
+        <textarea
+          id="nota-dormilon"
+          aria-label="Nota de El nombre de «Dormilón»"
+          placeholder="Nota (opcional)"
+        ></textarea>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>3 · El malo que falta</h2>
+        <p class="lead">Sin Despistado quedan 8 malos de los 9 de la mezcla.</p>
+        <div class="ops pregunta" data-q="malo" data-t="El malo que falta">
+          <label class="op"
+            ><input type="radio" name="malo" id="malo-A" value="A · Quejica" />A · Quejica<span
+              class="rec"
+              >propuesta</span
+            >
+            <p>Por debajo de media vida se queja tanto que los enemigos van más a por él.</p></label
+          ><label class="op"
+            ><input type="radio" name="malo" id="malo-B" value="B · Blandengue" />B · Blandengue
+            <p>−3 de defensa.</p></label
+          ><label class="op"
+            ><input type="radio" name="malo" id="malo-C" value="C · Disperso" />C · Disperso
+            <p>Su especial recarga un 15 % más tarde.</p></label
+          ><label class="op"
+            ><input type="radio" name="malo" id="malo-D" value="D · Ninguno" />D · Ninguno
+            <p>Se queda en 8 malos.</p></label
+          >
+        </div>
+        <textarea
+          id="nota-malo"
+          aria-label="Nota de El malo que falta"
+          placeholder="Nota (opcional)"
+        ></textarea>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>4 · Hermano de armas</h2>
+        <p class="lead">
+          Lo ganan los dos a la vez, tras 10 encargos juntos, y cada uno recuerda a su compañero. En
+          la ficha de cada uno se lee «Hermano de armas de» y el nombre del otro. Como mucho, un
+          hermano por héroe. Si el otro falta:
+        </p>
+        <div class="ops pregunta" data-q="hermano" data-t="Hermano de armas">
+          <label class="op"
+            ><input type="radio" name="hermano" id="hermano-A" value="A · Deja huella" />A · Deja
+            huella<span class="rec">propuesta</span>
+            <p>
+              Si muere, el rasgo se convierte en Pesadillas. Si se marcha del gremio, se pierde.
+            </p></label
+          ><label class="op"
+            ><input type="radio" name="hermano" id="hermano-B" value="B · Se queda dormido" />B · Se
+            queda dormido
+            <p>Sigue en la ficha con su nombre, sin efecto y ocupando hueco.</p></label
+          ><label class="op"
+            ><input type="radio" name="hermano" id="hermano-C" value="C · Se pierde siempre" />C ·
+            Se pierde siempre
+            <p>Muera o se marche, el hueco queda libre.</p></label
+          >
+        </div>
+        <textarea
+          id="nota-hermano"
+          aria-label="Nota de Hermano de armas"
+          placeholder="Nota (opcional)"
+        ></textarea>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>5 · Defensor de la casa</h2>
+        <p class="lead">
+          Pides al menos 10 asaltos. Tras uno ganado hay de 8 a 12 días de tregua, así que son unos
+          100 días de juego o más. Para que no lo ganen todos de golpe:
+        </p>
+        <div class="ops pregunta" data-q="casa" data-t="Defensor de la casa">
+          <label class="op"
+            ><input type="radio" name="casa" id="casa-A" value="A · De uno en uno" />A · De uno en
+            uno<span class="rec">propuesta</span>
+            <p>
+              Hay que haber peleado en 10 asaltos ganados. En cada victoria lo gana solo uno: de los
+              que ya llegan a 10 y no lo tienen, el que más bandidos tumbe.
+            </p></label
+          ><label class="op"
+            ><input type="radio" name="casa" id="casa-B" value="B · Por méritos" />B · Por méritos
+            <p>
+              Tumbar a 25 bandidos en asaltos, entre todos los que juegue. Cada héroe llega a su
+              ritmo.
+            </p></label
+          ><label class="op"
+            ><input type="radio" name="casa" id="casa-C" value="C · Un solo Defensor" />C · Un solo
+            Defensor
+            <p>
+              Es un título: solo lo lleva uno a la vez, el que más bandidos ha tumbado con 10
+              asaltos o más.
+            </p></label
+          >
+        </div>
+        <textarea
+          id="nota-casa"
+          aria-label="Nota de Defensor de la casa"
+          placeholder="Nota (opcional)"
+        ></textarea>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>6 · Marcado por la cripta</h2>
+        <p class="lead">
+          Va por enemigo: la Reina de la Cripta es la misma en su historia y como guardiana de las
+          ruinas en las expediciones, así que cuenta igual. Para que ganarle no sea un castigo:
+        </p>
+        <div class="ops pregunta" data-q="cripta" data-t="Marcado por la cripta">
+          <label class="op"
+            ><input type="radio" name="cripta" id="cripta-A" value="A · Solo lo bueno" />A · Solo lo
+            bueno<span class="rec">propuesta</span>
+            <p>+15 % de golpe contra no muertos, sin nada malo.</p></label
+          ><label class="op"
+            ><input
+              type="radio"
+              name="cripta"
+              id="cripta-B"
+              value="B · La marca es de quien cae"
+            />B · La marca es de quien cae
+            <p>
+              Se queda mixto, pero solo lo gana quien cae al suelo en esa pelea, si el grupo gana.
+              Pasa a ser una secuela.
+            </p></label
+          ><label class="op"
+            ><input type="radio" name="cripta" id="cripta-C" value="C · Como estaba" />C · Como
+            estaba
+            <p>Mixto para quien le gane.</p></label
+          >
+        </div>
+        <textarea
+          id="nota-cripta"
+          aria-label="Nota de Marcado por la cripta"
+          placeholder="Nota (opcional)"
+        ></textarea>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>7 · Quién gana la gesta de un jefe</h2>
+        <p class="lead">Vale para Matagigantes y, si es gesta, Marcado por la cripta.</p>
+        <div class="ops pregunta" data-q="golpe" data-t="Quién gana la gesta de un jefe">
+          <label class="op"
+            ><input type="radio" name="golpe" id="golpe-A" value="A · Quien da el último golpe" />A
+            · Quien da el último golpe<span class="rec">propuesta</span>
+            <p>
+              Uno por pelea, y se ve quién. Contra la Reina gana Marcado; si ya lo tiene,
+              Matagigantes.
+            </p></label
+          ><label class="op"
+            ><input type="radio" name="golpe" id="golpe-B" value="B · Todo el grupo" />B · Todo el
+            grupo
+            <p>
+              Todos los que siguen en pie. Más fácil, y muchos héroes acaban con el mismo rasgo.
+            </p></label
+          >
+        </div>
+        <textarea
+          id="nota-golpe"
+          aria-label="Nota de Quién gana la gesta de un jefe"
+          placeholder="Nota (opcional)"
+        ></textarea>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>Algo más</h2>
+        <textarea id="nota" placeholder="Nota general (opcional)"></textarea>
+      </div>
+    </section>
+    <section class="fin">
+      <div class="wrap">
+        <button id="copiar" type="button">Copiar respuestas</button>
+        <span id="estado" role="status"></span>
+        <pre id="texto"></pre>
+      </div>
+    </section>
+    <script>
+      {
+        const $ = (i) => document.getElementById(i);
+        const qs = [...document.querySelectorAll('.pregunta')];
+        const nota = (k) => {
+          const v = $(k).value.trim();
+          return v ? ` Nota: ${v}` : '';
+        };
+        const texto = () => {
+          const l = ['Rasgos en el combate (3)'];
+          qs.forEach((q, i) =>
+            l.push(
+              `${i + 1}. ${q.dataset.t}: ${q.querySelector('input:checked')?.value ?? '(sin elegir)'}.${nota('nota-' + q.dataset.q)}`,
+            ),
+          );
+          if ($('nota').value.trim()) l.push(`Nota: ${$('nota').value.trim()}`);
+          return l.join('\n');
+        };
+        const pinta = () => ($('texto').textContent = texto());
+        document.addEventListener('input', pinta);
+        document.addEventListener('change', pinta);
+        $('todas').addEventListener('click', () => {
+          for (const q of qs)
+            if (!q.querySelector('input:checked')) q.querySelector('.op:has(.rec) input').click();
+        });
+        pinta();
+        $('copiar').addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(texto());
+            $('estado').textContent = ' Copiado.';
+          } catch {
+            $('estado').textContent = ' No se pudo copiar: selecciona el texto de abajo.';
+          }
+        });
+      }
+    </script>
+    <script type="module">
+      const h = self.claude?.hot,
+        $ = (i) => document.getElementById(i),
+        v = (e) => (/checkbox|radio/.test(e.type) ? e.checked : e.value),
+        was = {},
+        t = {},
+        L = new Promise((r) => addEventListener('DOMContentLoaded', r)).then(() =>
+          document.querySelectorAll('input,textarea,select').forEach((e) => {
+            if (
+              /^[cr]|-o/.test(e.type) ||
+              !/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(
+                [
+                  '',
+                  e.type,
+                  e.id,
+                  e.name,
+                  e.autocomplete,
+                  e.ariaLabel,
+                  e.placeholder,
+                  e.labels?.[0]?.textContent,
+                  '',
+                ]
+                  .join()
+                  .replace(/[A-Z]+/g, (c) => ' ' + c),
+              )
+            )
+              was[e.id] = v(e);
+          }),
+        );
+      let n = 0;
+      for (const x of ['keydown', 'pointerdown'])
+        addEventListener(x, (e) => e.isTrusted && (n = 0), true);
+      addEventListener(
+        'input',
+        (e) => {
+          t[e.target.id] = 1;
+          h?.snapshot(() => ({
+            _: Object.keys(t)
+              .filter((i) => i in was && $(i))
+              .map((i) => [i, was[i], v($(i))]),
+            n: n + 1,
+          }));
+        },
+        true,
+      );
+      h?.ready(async (d) => {
+        await L;
+        if ((n = d.n | 0) < 9)
+          d._?.forEach(([i, a, b]) => {
+            const e = $(i),
+              c = e && v(e);
+            if (e && was[i] === a && c !== b)
+              if (b === !!b) e.click();
+              else if (((e.value = b), e.value !== b)) e.value = c;
+              else
+                for (const x of ['input', 'change'])
+                  e.dispatchEvent(new Event(x, { bubbles: true }));
+          });
+      });
+    </script>
+  </body>
+</html>
