@@ -1014,6 +1014,8 @@ export interface AssaultRun {
   touched?(id: string): boolean;
   /** Desde 4d: si «Auto» sigue encendido (tocar un botón lo apaga). */
   readonly autoOn?: boolean;
+  /** Los sucesos de la pelea (v2; a quién pegó cada uno, para la flecha fina del tapado). */
+  readonly events?: readonly FightEvent[];
 }
 
 /**

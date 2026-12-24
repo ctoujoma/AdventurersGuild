@@ -2316,11 +2316,12 @@ export class Crowd {
   }
 
   /** Se acerca un poco (para ponerse cara a cara con quien pelea). */
-  nudge(id: string, dx: number): void {
+  nudge(id: string, dx: number, face?: 1 | -1): void {
     const a = this.actors.get(id);
     if (!a || a.path.length || a.pose === 'down') return;
     a.x += dx;
-    a.dir = dx > 0 ? 1 : -1;
+    // Al apartarse para hacer sitio (4d-4), sigue de cara a su enemigo.
+    a.dir = face ?? (dx > 0 ? 1 : -1);
     a.dist += Math.abs(dx);
   }
 
