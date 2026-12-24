@@ -90,6 +90,7 @@ const MAJOR_F = [5, 7, 9, 10, 0, 2, 4];
 const MIXO_A = [9, 11, 1, 2, 4, 6, 7];
 const MAJOR_C = [0, 2, 4, 5, 7, 9, 11];
 const PHRYGIAN_E = [4, 5, 7, 9, 11, 0, 2];
+const MIXO_C = [0, 2, 4, 5, 7, 9, 10];
 const DORIAN_E = [4, 6, 7, 9, 11, 1, 2];
 /** Re menor armónica: la sensible (do#) da el aire de amenaza de los jefes. */
 const HARMONIC_D = [2, 4, 5, 7, 9, 10, 1];
@@ -132,18 +133,18 @@ export const TUNES = {
            D3 A3 | C3 G3 | A2 E3 | D3 A3 | F3 C3 | A2 E3 | C3 G3 | D3 D3`,
   }),
   camino: tune(t('escena.music.el_camino_real'), {
-    step: 0.25,
+    step: 0.3,
     voice: 'laud',
-    scale: MIXO_G,
+    scale: MIXO_C,
     breath: 18,
     repeats: 2,
     parts: 2,
-    score: `G4 . B4 D5 . B4 | C5 . E5 D5 B4 G4 | A4 . B4 C5 . A4 | B4 G4 . D4 . . |
-            G4 . B4 D5 . G5 | F5 . D5 C5 . A4 | B4 . G4 A4 . F4 | G4 . . - . . |
-            D5 . . E5 . F5 | G5 . F5 E5 . D5 | C5 . . A4 . C5 | B4 . A4 G4 . . |
-            D5 . E5 F5 . D5 | E5 . C5 A4 . C5 | B4 . G4 A4 . F4 | G4 . . . . -`,
-    bass: `G2 D3 | C3 G2 | D3 A2 | G2 D3 | G2 D3 | F2 C3 | D3 A2 | G2 D3 |
-           D3 A2 | G2 D3 | F2 C3 | G2 D3 | D3 A2 | C3 G2 | D3 A2 | G2 G2`,
+    score: `C4 . E4 G4 . E4 | F4 . A4 G4 . E4 | D4 . E4 F4 . D4 | E4 . C4 G3 . . |
+            C4 . E4 G4 . C5 | Bb4 . G4 F4 . D4 | E4 . C4 D4 . Bb3 | C4 . . - . . |
+            G4 . . A4 . Bb4 | C5 . Bb4 A4 . G4 | F4 . . D4 . F4 | E4 . D4 C4 . . |
+            G4 . A4 Bb4 . G4 | A4 . F4 D4 . F4 | E4 . C4 D4 . Bb3 | C4 . . . . -`,
+    bass: `C3 G2 | F2 C3 | D3 A2 | C3 G2 | C3 G2 | Bb2 F3 | C3 G2 | C3 G2 |
+           C3 G2 | F2 C3 | Bb2 F3 | C3 G2 | C3 G2 | F2 C3 | C3 G2 | C3 G2`,
   }),
   velas: tune(t('escena.music.velas_en_la_bodega'), {
     step: 0.36,
@@ -212,20 +213,20 @@ export const TUNES = {
     bass: 'G2 D3 | C3 G3 | G2 D3 | D3 A2 | G2 D3 | C3 G2 | D3 A2 | G2 G2',
   }),
   molino: tune(t('escena.music.el_molino_de_la'), {
-    step: 0.2,
+    step: 0.27,
     bar: 8,
     voice: 'laud',
-    scale: DORIAN_A,
+    scale: DORIAN_D,
     breath: 8,
     repeats: 2,
     parts: 2,
     drum: 'X...x...',
-    score: `A4 . E4 A4 B4 . C5 D5 | E5 . A5 . G5 E5 D5 B4 | C5 . B4 A4 G4 . E4 G4 | A4 B4 C5 A4 B4 . G4 . |
-            A4 . E4 A4 B4 . C5 D5 | E5 . F#5 G5 A5 . G5 E5 | D5 B4 G4 B4 A4 G4 E4 G4 | A4 . . . - . . . |
-            A5 . G5 E5 G5 . E5 D5 | E5 . D5 B4 A4 . G4 B4 | C5 . D5 E5 A5 . E5 D5 | E5 . A5 . E5 . D5 . |
-            A5 . G5 E5 G5 . E5 D5 | C5 D5 E5 C5 D5 . B4 G4 | A4 B4 C5 D5 E5 D5 C5 B4 | A4 . . . - . . .`,
-    bass: `A2 E3 | A2 E3 | G2 D3 | E2 B2 | A2 E3 | C3 G3 | G2 D3 | A2 A2 |
-           A2 E3 | G2 D3 | C3 G3 | A2 E3 | A2 E3 | C3 G3 | G2 D3 | A2 A2`,
+    score: `D4 . A3 . E4 . F4 G4 | A4 . D5 . C5 . A4 . | F4 . E4 D4 C4 . . . | E4 . F4 . E4 . . . |
+            D4 . A3 . E4 . F4 G4 | A4 . C5 . D5 . A4 . | G4 . E4 . D4 . C4 . | D4 . . . - . . . |
+            D5 . C5 A4 C5 . A4 G4 | A4 . G4 E4 D4 . C4 . | F4 . G4 A4 D5 . A4 . | A4 . D5 . A4 . G4 . |
+            D5 . C5 A4 C5 . A4 G4 | F4 . A4 . G4 . E4 . | D4 . F4 . A4 . G4 E4 | D4 . . . - . . .`,
+    bass: `D3 A2 | D3 A2 | F2 C3 | A2 E3 | D3 A2 | F2 C3 | C3 G2 | D3 A2 |
+           D3 A2 | F2 C3 | F2 C3 | D3 A2 | D3 A2 | F2 C3 | G2 D3 | D3 A2`,
   }),
   nana: tune(t('escena.music.nana_junto_al_fuego'), {
     step: 0.42,
@@ -244,20 +245,20 @@ export const TUNES = {
            G2 D3 | G2 D3 | E2 B2 | C3 G2 | C3 G2 | A2 E3 | D3 A2 | G2 G2`,
   }),
   herrero: tune(t('escena.music.el_martillo_del_herrero'), {
-    step: 0.21,
+    step: 0.26,
     bar: 8,
     voice: 'laud',
-    scale: MAJOR_D,
+    scale: MAJOR_G,
     breath: 8,
     repeats: 2,
     parts: 2,
     drum: 'X..xX..x',
-    score: `D4 F#4 A4 D5 . A4 F#4 A4 | B4 . G4 B4 D5 . B4 G4 | A4 . F#4 A4 D5 . E5 F#5 | E5 . C#5 A4 E4 . . - |
-            D4 F#4 A4 D5 . A4 F#4 A4 | G4 . B4 D5 G5 . F#5 E5 | F#5 D5 E5 C#5 D5 B4 A4 F#4 | D5 . A4 . D4 . - . |
-            F#5 . E5 D5 A4 . D5 F#5 | G5 . F#5 E5 B4 . E5 G5 | F#5 . E5 D5 C#5 . B4 A4 | B4 C#5 D5 E5 F#5 . E5 . |
-            F#5 . E5 D5 A4 . D5 F#5 | G5 . B5 A5 G5 . F#5 E5 | D5 F#5 E5 C#5 D5 A4 F#4 A4 | D5 . . . D4 . - .`,
-    bass: `D3 A2 | G2 D3 | D3 A2 | A2 E3 | D3 A2 | G2 D3 | A2 E3 | D3 D3 |
-           D3 A2 | E3 B2 | D3 A2 | A2 E3 | D3 A2 | G2 D3 | A2 E3 | D3 D3`,
+    score: `G3 B3 D4 G4 . . D4 . | E4 . C4 E4 G4 . E4 . | D4 . B3 D4 G4 . A4 B4 | A4 . F#4 . D4 . . - |
+            G3 B3 D4 G4 . . D4 . | C4 . E4 . C5 . B4 . | B4 . A4 . G4 . D4 . | G4 . D4 . G3 . - . |
+            B4 . A4 G4 D4 . G4 . | C5 . B4 A4 E4 . A4 . | B4 . A4 G4 F#4 . E4 . | D4 . G4 . B4 . A4 . |
+            B4 . A4 G4 D4 . G4 . | C5 . D5 . C5 . A4 . | B4 . A4 . F#4 . A4 . | G4 . . . G3 . - .`,
+    bass: `G2 D3 | C3 G2 | G2 D3 | D3 A2 | G2 D3 | C3 G2 | G2 D3 | G2 D3 |
+           G2 D3 | A2 E3 | G2 D3 | D3 A2 | G2 D3 | C3 G2 | G2 D3 | G2 D3`,
   }),
   lluvia: tune(t('escena.music.lluvia_en_el_tejado'), {
     step: 0.38,
@@ -275,20 +276,20 @@ export const TUNES = {
            C3 G2 | G2 D3 | A2 E3 | B2 F#3 | C3 G2 | A2 E3 | B2 F#3 | E2 E2`,
   }),
   zancos: tune(t('escena.music.los_zancos_de_la'), {
-    step: 0.22,
+    step: 0.28,
     voice: 'flauta',
-    scale: MAJOR_G,
+    scale: MAJOR_C,
     breath: 6,
     repeats: 2,
     parts: 2,
     drum: 'X..x..',
     shaker: '.x..x.',
-    score: `G4 . B4 D5 . B4 | C5 . E5 D5 . B4 | A4 . B4 C5 B4 A4 | B4 . G4 D4 . . |
-            G4 . B4 D5 . G5 | E5 . C5 D5 . B4 | A4 . F#4 A4 . C5 | B4 . G4 G4 . - |
-            D5 . G5 G5 . F#5 | E5 . D5 C5 . B4 | C5 . E5 D5 . B4 | A4 . B4 G4 . E4 |
-            D5 . G5 G5 . A5 | B5 . A5 G5 . E5 | D5 . B4 A4 . F#4 | G4 . . G4 . -`,
-    bass: `G2 D3 | C3 G2 | D3 A2 | G2 D3 | G2 D3 | C3 G2 | D3 A2 | G2 G2 |
-           G2 D3 | C3 G2 | C3 G2 | D3 A2 | G2 D3 | G2 D3 | D3 A2 | G2 G2`,
+    score: `C4 . G4 E4 . G4 | A4 . F4 D4 . F4 | E4 . G4 C5 . G4 | D4 . . G4 . . |
+            C4 . G4 E4 . G4 | A4 . C5 A4 . F4 | G4 . E4 D4 . B3 | C4 . . . . - |
+            G4 . C5 C5 . B4 | A4 . G4 F4 . E4 | F4 . A4 G4 . E4 | D4 . E4 D4 . . |
+            G4 . C5 C5 . D5 | E5 . D5 C5 . A4 | G4 . E4 D4 . B3 | C4 . . C4 . -`,
+    bass: `C3 G2 | F2 C3 | C3 G2 | G2 D3 | C3 G2 | F2 C3 | G2 D3 | C3 G2 |
+           C3 G2 | F2 C3 | F2 C3 | G2 D3 | C3 G2 | C3 G2 | G2 D3 | C3 G2`,
   }),
   romance: tune(t('escena.music.romance_del_caballero'), {
     step: 0.33,
@@ -323,19 +324,19 @@ export const TUNES = {
            F2 C3 | Bb2 F3 | F2 C3 | C3 G2 | F2 C3 | Bb2 F3 | C3 G2 | F2 F2`,
   }),
   carreta: tune(t('escena.music.la_carreta_del_molinero'), {
-    step: 0.23,
+    step: 0.29,
     voice: 'laud',
-    scale: MIXO_A,
+    scale: MIXO_D,
     breath: 8,
     repeats: 2,
     parts: 2,
     drum: 'X..x..',
-    score: `A4 . C#5 E5 . C#5 | D5 . F#5 E5 . C#5 | B4 . C#5 D5 . B4 | A4 . E4 A4 . . |
-            A4 . C#5 E5 . A5 | G5 . E5 D5 . B4 | C#5 . A4 B4 . G4 | A4 . . A4 . - |
-            E5 . A5 A5 . G5 | F#5 . E5 D5 . F#5 | E5 . C#5 A4 . C#5 | B4 . A4 G4 . B4 |
-            E5 . A5 A5 . G5 | F#5 . D5 E5 . C#5 | D5 . B4 G4 . B4 | A4 . . . . -`,
-    bass: `A2 E3 | D3 A2 | G2 D3 | A2 E3 | A2 E3 | G2 D3 | E2 B2 | A2 A2 |
-           A2 E3 | D3 A2 | A2 E3 | G2 D3 | A2 E3 | D3 A2 | G2 D3 | A2 A2`,
+    score: `D4 . D4 F#4 . E4 | D4 . . A3 . . | C4 . C4 E4 . G4 | F#4 . . D4 . . |
+            D4 . D4 F#4 . A4 | G4 . . B4 . . | A4 . G4 E4 . C4 | D4 . . . . - |
+            A4 . D5 D5 . C5 | B4 . A4 G4 . B4 | A4 . F#4 D4 . F#4 | E4 . . C4 . . |
+            A4 . D5 D5 . C5 | B4 . G4 A4 . F#4 | G4 . E4 C4 . E4 | D4 . . . . -`,
+    bass: `D3 A2 | D3 A2 | C3 G2 | D3 A2 | D3 A2 | G2 D3 | A2 E3 | D3 A2 |
+           D3 A2 | G2 D3 | D3 A2 | C3 G2 | D3 A2 | G2 D3 | C3 G2 | D3 A2`,
   }),
   luna: tune(t('escena.music.la_luna_sobre_el'), {
     step: 0.4,
