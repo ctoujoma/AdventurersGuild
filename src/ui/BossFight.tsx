@@ -46,7 +46,16 @@ import { aCola, type ActView } from './intenciones';
 import { Impact, bandas, type BlowKind } from './impact';
 import { FIGHT_WIDE, useMedia } from './useWide';
 import { ORDEN_DURA, ordenPrimerGolpe, ordenTexto } from './fichaCombate';
-import { artesExp, atrasDe, bossNow, mandaDe, dollOf, fichaBarra, recorteCara } from './jefeVisor';
+import {
+  artesExp,
+  atrasDe,
+  bossNow,
+  mandaDe,
+  dollOf,
+  caraJefe,
+  fichaBarra,
+  recorteCara,
+} from './jefeVisor';
 import type { MinionKind } from '../data/rivales';
 import { PARA_SON } from './sonParada';
 import { aumentoQueCabe, pxCtx, sigueHueco } from './lienzo';
@@ -869,7 +878,10 @@ export function BossFight({
       const art = j !== undefined ? dolls.current.arts[j] : undefined;
       if (!art) return;
       const img = foeFrame(art, 'idle', 0, 0);
-      const r = recorteCara(img, art.big);
+      const r =
+        id === 'jefe' && !fight.exp && !fight.quest
+          ? caraJefe(fight.boss, img)
+          : recorteCara(img, art.big);
       if (!r) return;
       const { x, y, w, h } = r;
       if (cv.width !== w) cv.width = w;
