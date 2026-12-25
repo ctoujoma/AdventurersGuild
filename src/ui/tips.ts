@@ -1,6 +1,7 @@
 import { SCHEDULE } from '../core/balance';
 import { vaultFull } from '../core/vault';
 import { gearInStock, roster } from '../core/game';
+import { faltaCronista } from '../core/cronista';
 import { hungryTonight } from '../core/larder';
 import { slotsOf, isTrainRoom } from '../core/workers';
 import type { GameState } from '../core/model';
@@ -131,6 +132,13 @@ export const TIPS: readonly Tip[] = [
     focus: 'cofres',
     text: t('barra.tips.todo_el_oro_se'),
     when: (s) => vaultFull(s),
+  },
+  // El Roble arreglado y vacío (con Beta): al cerrarla, la carta que guardaba.
+  {
+    id: 'cronista',
+    focus: 'roble',
+    text: t('barra.tips.hace_falta_un_cronista'),
+    when: faltaCronista,
   },
 ];
 

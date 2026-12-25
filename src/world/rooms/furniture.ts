@@ -49,10 +49,12 @@ import {
   crystalChandelier,
   nook,
   hearth as salonHearth,
+  hearthLute,
   larder,
   logPile,
   salonSconces,
   seat,
+  STAGE_LUTE,
   stage,
   tableSet,
   type SalonLook,
@@ -196,6 +198,7 @@ export function furnish(room: Room, w: number, look: SalonLook = NO_LOOK): Thing
       y: 0,
       hang: true,
       light: ceilingGlow(w, art ? lvl : 1, 4),
+      swing: { kind: 'lampara' },
     });
   if (art?.things) return [...t, ...art.things(room, w, look)];
   switch (room.type) {
@@ -229,6 +232,7 @@ export function furnish(room: Room, w: number, look: SalonLook = NO_LOOK): Thing
         ),
         box: true,
         poi: 'warm',
+        touch: lvl >= 3 ? { react: 'laud', at: hearthLute(rise) } : undefined,
       });
       // La luz de los apliques de la chimenea (van pintados en ella).
       if (lvl === 2 || lvl === 3)
@@ -250,6 +254,7 @@ export function furnish(room: Room, w: number, look: SalonLook = NO_LOOK): Thing
       if (decor.includes('tarima')) {
         add(stage(), gal ? gal.x1 - 30 : w - 94, WALL - 2);
         if (gal) t.at(-1)!.dim = 0.7;
+        t.at(-1)!.touch = { react: 'laud', at: STAGE_LUTE };
       }
       // Las ristras y el jamón, en el salón sencillo (del 3 en adelante, no): de la viga del
       // techo o, con galería, de las de debajo de su suelo.
@@ -261,6 +266,7 @@ export function furnish(room: Room, w: number, look: SalonLook = NO_LOOK): Thing
           y: gal ? ceiling - (PITCH - 8) : 0,
           hang: true,
           dim: gal ? 0.7 : undefined,
+          swing: { kind: 'cuelga', deep: true },
         });
       const linen = cloth(room, VINO);
       // Los cojines, del color de la pared del nivel (o del que haya elegido el pintor).
@@ -297,7 +303,7 @@ export function furnish(room: Room, w: number, look: SalonLook = NO_LOOK): Thing
         const drop = (room.h - 1) * (PITCH - 24);
         // Con galería, por delante de la escalera (donde no da con nada); si no, a un lado de la
         // lámpara del nivel.
-        const lx = gal ? gal.lamp : w / 2 + (lvl >= 3 ? 34 : 20);
+        const lx = gal ? gal.lamp : w / 2 + (lvl >= 3 ? 34 : 28);
         if (drop)
           t.push({
             img: chain(Math.round(drop * scaleAt(MID))),
@@ -305,6 +311,7 @@ export function furnish(room: Room, w: number, look: SalonLook = NO_LOOK): Thing
             z: MID,
             y: 0,
             hang: true,
+            swing: { kind: 'lampara', group: 'grande' },
           });
         t.push({
           img: Prop.chandelier(),
@@ -313,6 +320,7 @@ export function furnish(room: Room, w: number, look: SalonLook = NO_LOOK): Thing
           y: drop,
           hang: true,
           light: { dy: 4, r: 120, color: WARM, power: 0.9, flicker: 0.06 },
+          swing: { kind: 'lampara', group: 'grande' },
         });
       }
       break;

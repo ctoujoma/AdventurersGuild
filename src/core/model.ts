@@ -2,6 +2,11 @@
  * Modelo de la partida. Todo es JSON serializable: guardar es `JSON.stringify(state)`.
  * El núcleo no conoce el DOM ni el arte; el aspecto de cada héroe sale de su `seed`.
  */
+import type { HiloId, LeyendaId } from '../data/hilos';
+import type { Tumbados } from './gestas';
+import type { ArmaId } from './armas';
+import type { ArbolState } from './arboles';
+import type { RobleState } from './roble';
 import type { IncidentKind } from '../data/incidents';
 import type { BossKind } from '../data/bosses';
 import type {
@@ -20,18 +25,24 @@ import type { RoomType } from '../data/rooms';
 import type { RecipeId } from '../data/recipes';
 import type { UnlockId } from '../data/unlocks';
 import type { Tutorial } from './tutorial';
-import type { Attrs, Challenge, ClassId, SkillId, Trait } from './party';
+import type { Attrs, Challenge, ClassId, SkillId, Trait, TraitId } from './party';
 import type { AbilityId, CombatSetup, Order } from './combat';
 import type { FightEvent } from './fight';
 import type { Gear } from './gear';
+import type { Fila } from './filas';
+import type { Kit } from './clases';
 import type { Mats } from './materials';
 import type { Txt } from '../textos';
 import type { ExpEvent } from '../data/expEvents';
 import type { Terrain } from '../data/places';
 import type { FoeKind } from '../data/journey';
 
-/** 6: los textos se guardan como mensajes (las de la 5 se convierten al cargar: `core/convert.ts`). */
-export const SAVE_VERSION = 7;
+/**
+ * 6: los textos se guardan como mensajes (las de la 5 se convierten al cargar: `core/convert.ts`).
+ * 8: las peleas guardadas llevan la versión del motor (`engine`; las de la 7 se marcan con la 1).
+ * 9: los asaltos acaban por grados (`RaidGrade`; los de la 8, repelido o saqueo).
+ */
+export const SAVE_VERSION = 9;
 
 export type Sex = 'm' | 'f';
 
@@ -73,6 +84,30 @@ export interface Hero {
   vet?: boolean;
   /** Lo que lleva puesto, por ranura (ver `core/gear.ts`). Se pierde si cae o deserta. */
   worn?: Gear;
+  /** Sin su arma de serie (Beta, `core/armas.ts`): si no lleva otra, pelea a puñetazos. */
+  sinArma?: boolean;
+  /**
+   * Los rasgos que se ganan (Beta, `core/gestas.ts`): lo que lleva contado (tumbados y encargos con
+   * cada compañero), las gestas que esperan a que se elija cuál deja y las que se rechazaron.
+   */
+  gestas?: {
+    bandidos?: number;
+    bestias?: number;
+    juntos?: Record<string, number>;
+    espera?: Trait[];
+    no?: TraitId[];
+  };
+  /**
+   * Dónde quiere ir en la pelea (CB8, T4.4): delante o detrás. Sin esto, la de serie de su clase
+   * (`FILA_DE_SERIE`, `core/filas.ts`); el cobarde, siempre detrás. La interfaz no lo escribe: la
+   * formación es automática (R1); queda para cuando la fila salga del arma.
+   */
+  fila?: Fila;
+  /**
+   * Lo que lleva a la pelea (CB9, T4.5, con Beta; pestaña «Tácticas» de su ficha): ataque y
+   * respuesta de su abanico y sus tácticas. Sin esto, lo de serie de su clase.
+   */
+  kit?: Kit;
   /** De guardia: no sale de misión y defiende mejor la taberna (no duerme: pierde moral). */
   guard?: boolean;
   /** Noches en casa sin salir de aventura (la guardia no cuenta); con muchas, se aburre. */
@@ -174,6 +209,11 @@ export interface Item {
   icon?: ItemIcon;
   bonus?: Partial<Record<SkillId, number>>;
   perk?: ItemPerk;
+  /** Qué arma es (`core/armas.ts`), si su dibujo no lo dice. */
+  arma?: ArmaId;
+  /** Su hilo (`data/hilos.ts`) o, si es una legendaria, cuál. */
+  hilo?: HiloId;
+  leyenda?: LeyendaId;
   /** Mejoras de taller (+1 a +3) a su habilidad principal. */
   plus?: number;
 }
@@ -219,6 +259,8 @@ export interface Quest {
   rescue?: string;
   /** Paso de una cadena de misiones (no caduca ni cuenta para el tablón). */
   chain?: { id: string; step: number };
+  /** Día del último recordatorio de este paso de historia (`core/recordatorio.ts`). */
+  recordado?: number;
   /** Salió de un rumor de la barra (no cuenta para el tablón; botín bueno o legendario). */
   rumor?: boolean;
   /** Lo trajo el mensajero tardío: urgente, mejor pagado y caduca pronto (no cuenta para el tablón). */
@@ -257,6 +299,27 @@ export interface Mission {
    * como acabará la tirada del encargo, y la tira la repite tal cual.
    */
   fight?: { setup: CombatSetup; won: boolean; at?: number };
+  /**
+   * Con Beta (T4.2: CB1 y U2 de `docs/propuesta-unificar.md`), las pruebas del camino, tiradas al
+   * salir (`core/pruebas.ts`). Si lo lleva, el encargo lo decide la pelea del motor (con lo que
+   * dejaron las pruebas); si no, la tirada de antes.
+   */
+  plan?: QuestPlan;
+}
+
+/** Cómo salieron las pruebas del camino de un encargo (con Beta, `core/pruebas.ts`). */
+export interface QuestPlan {
+  /**
+   * Una por desafío, en su orden: si salió bien y quién tuvo suerte (repitió la tirada). El de
+   * Combate no es prueba: es la pelea (null).
+   */
+  tests: ({ ok: boolean; luck?: string } | null)[];
+  /** Una emboscada en el viaje: `seen`, quién la vio venir (si nadie, les pillan). */
+  ambush?: { seen?: string };
+  /** Si la de Trampas salió mal: una trampa (heridas) o la alarma (un enemigo más). */
+  trap?: 'trampa' | 'alarma';
+  /** Pruebas fáciles (de media, más del 80 %): sin pelea, si salen todas, brillante. */
+  easy?: boolean;
 }
 
 /** Los cuatro rumbos de las expediciones. */
@@ -292,6 +355,11 @@ export interface ExpLine {
   foe?: number;
   /** La pelea, para verla luego («Ver la pelea»): se vuelve a jugar igual. */
   fight?: BossFight;
+  /**
+   * Ya vista entera en el visor (jugada o «Ver la pelea»): la tira no la repite, la pinta acabada
+   * (usuario, 24 dic: al cerrar el visor seguían peleando un rato en la tira).
+   */
+  vista?: true;
   /** Brillo de lo que se encontró (bloque 4): 1 bueno, 2 raro, 3 legendario (común, sin él). */
   g?: Glow;
 }
@@ -309,6 +377,12 @@ export interface ExpChoice {
   site?: string;
   /** El jefe a la vista: cuál de `expediciones.enemigos.<rumbo>`. */
   foe?: number;
+  /** Una pelea que espera (con Beta, T4.3): cuántos son, si no los de siempre (una emboscada). */
+  n?: number;
+  /** Y lo fuerte que es (por defecto, 1; el ataque al campamento, menos). */
+  mult?: number;
+  /** El guardián que vuelve: qué vuelta es (1, 2…; más grande y con más esbirros). */
+  vuelta?: number;
 }
 
 /** Un paraje que queda en el mapa para siempre (bloque 3): dónde y si ya se entró. */
@@ -364,6 +438,14 @@ export interface Expedition {
    * vida al seguir; ver `legacyHurt`).
    */
   hurt?: Record<string, number>;
+  /**
+   * Los que están en el suelo (vida 0) por un golpe en una pelea: su sobredaño (CB5, en partes de
+   * su vida entera), del que sale su probabilidad de morir al volver (`deathOdds`). Sin él (cayó
+   * por un suceso, con la v1 o partidas de antes), la del sitio tal cual.
+   */
+  fall?: Record<string, number>;
+  /** Los rasgos ganados por el camino (se cuentan al volver). */
+  gana?: Gana[];
   /** A quién ya se avisó de que va herido (una vez cada uno). */
   hurtWarned?: string[];
   /** Lo que traen. */
@@ -382,10 +464,14 @@ export interface Expedition {
   mute?: boolean;
   /** Alguien que se les ha unido por el camino (al volver, pide entrar en el gremio). */
   guest?: Hero;
-  /** Ya les salió el guardián (uno por expedición). */
+  /** Ya les salió el guardián (de partidas de antes: el 1.º; ahora, `guardians`). */
   guardian?: boolean;
-  /** Y el segundo, más adelante (donde lo hay: el bosque). */
+  /** Y el segundo (de partidas de antes; ahora, `guardians`). */
   guardian2?: boolean;
+  /** Cuántos de los tres guardianes les han salido ya, y vueltas (usuario, 24 dic). */
+  guardians?: number;
+  /** La lejanía a la que salió el último guardián (para las vueltas, cada `EXP_GUARDIAN_VUELTA`). */
+  guardAt?: number;
   /** Parajes y fardos del mapa por los que ya han pasado (bloque 3). */
   passed?: string[];
   /** Ya pasaron el récord del rumbo (se apunta una vez en el diario). */
@@ -425,9 +511,11 @@ export interface Report {
   outcome: Outcome;
   body: Txt[];
   chips: { t: Txt; k: ChipKind }[];
+  /** Los rasgos ganados (Beta), para el resultado de la pelea. */
+  gana?: Gana[];
   read: boolean;
   /** Informe de un asalto a la taberna (con su propio titular). */
-  raid?: { won: boolean };
+  raid?: { won: boolean; grade?: RaidGrade };
   /** Titular propio (cartas de clientes, finales de cadena). */
   heading?: Txt;
   /** Pelea contra un jefe, guardada para verla (y repetirla). */
@@ -446,11 +534,25 @@ export interface Report {
   };
 }
 
+/** Un rasgo ganado (`core/gestas.ts`): quién y cuál; `elige`, si espera a que se diga cuál deja. */
+export interface Gana {
+  id: string;
+  rasgo: TraitId;
+  tipo: 'gesta' | 'secuela';
+  elige?: true;
+  /** El que ha perdido por ella (con cuatro, el ganado más antiguo). */
+  quita?: TraitId;
+  /** El hermano de armas del que habla. */
+  de?: { id: string; name: string };
+}
+
 /** Quién peleó contra el jefe y cómo acabó cada uno (para pintar la pelea más tarde). */
 export interface BossFight {
   boss: BossKind;
   place: string;
   won: boolean;
+  /** Los rasgos ganados en ella, si no tiene informe propio (las de expedición). */
+  gana?: Gana[];
   heroes: {
     id: string;
     name: string;
@@ -460,11 +562,26 @@ export interface BossFight {
     eyepatch?: boolean;
     scar?: boolean;
     gear?: { icon: ItemIcon; rarity: Rarity };
+    /** Con qué va (Beta, `core/armas.ts`): lo que lleva en la mano en la escena. */
+    arma?: ArmaId;
+    /** Si es una legendaria, cuál: pone sus efectos en la escena (`visor/vfx-leyendas.ts`). */
+    leyenda?: LeyendaId;
+    /** Si es de un modelo, cuál y de qué calidad: su dibujo en la mano (`world/enMano.ts`). */
+    hilo?: HiloId;
+    rareza?: Rarity;
     /** Cómo quedó tras la pelea. */
     fate: HeroStatus;
   }[];
   /** La pelea jugada de verdad (`core/combat.ts`): para repetirla igual. Sin ella, la de antes. */
   sim?: { setup: CombatSetup; orders: Order[]; auto?: boolean };
+  /**
+   * La hora del juego (`clock`) a la que se peleó en directo (el jugador la vio al llegar el aviso):
+   * la escena del visor va a esa hora (J5). Sin ella, la que se resolvió sola: de noche.
+   */
+  clock?: number;
+  /** Campo de pruebas: la hora del día y el tiempo elegidos (la escena; la pelea no cambia). */
+  hora?: number;
+  tiempo?: ExpWeather;
   /** Pelea de expedición: contra quién (en vez del nombre del jefe), dónde y el paisaje. */
   foe?: Txt;
   where?: Txt;
@@ -481,6 +598,12 @@ export interface BossFight {
     at: number;
     weather: ExpWeather;
     guardian?: boolean;
+    /** El guardián que vuelve: qué vuelta (más grande en el visor). */
+    vuelta?: number;
+    /** Llegó con el cielo cerrado (`guardianTormenta`): en el visor, tormenta mientras pelean. */
+    tormenta?: boolean;
+    /** Pelearon dentro de una cueva (al entrar, `cueva.entrar`): la escena, en la gruta (T3.4). */
+    gruta?: boolean;
   };
   /**
    * Pelea de un encargo sin jefe (`core/questFight.ts`): lo justo para repetirla con la escena del
@@ -652,6 +775,11 @@ export interface Building {
   /** Huecos excavados bajo tierra, como «hueco,planta». */
   dug: string[];
   rooms: Room[];
+  /**
+   * El cajón del modo obras: salas sacadas del edificio mientras se recoloca el resto (con su
+   * nivel y lo gastado). Solo existe en el borrador: no se puede pagar con algo dentro.
+   */
+  stash?: Room[];
   /** Establo, muñecos de entrenamiento y empalizada, por nivel. */
   yard: Record<'establo' | 'patio' | 'empal', number>;
 }
@@ -688,6 +816,11 @@ export interface Incident {
   cat?: number;
   /** Las ratas que ya ha cazado el gato (como mucho `CAT_MAX`: el resto, el jugador). */
   caught?: number;
+  /**
+   * El nocturno, aún entrando por el patio: no hay aviso ni cuenta su plazo hasta que llega a su
+   * sala (acción `thiefIn`) o, si nadie lo dice, al reloj `from` (ver `NIGHT_THIEF_WALK`).
+   */
+  entering?: boolean;
 }
 
 /** Un golpe del duelo con el ladrón: el héroe (`h`) o el ladrón (`l`), y cuánto quita. */
@@ -733,6 +866,8 @@ export interface DawnEvent {
   big?: boolean;
   /** Un hallazgo de una expedición: su brillo (suena y se ve según la rareza). */
   glow?: Glow;
+  /** La expedición que espera respuesta: tocar el aviso abre su visor. */
+  exp?: string;
 }
 
 export interface Custom {
@@ -770,6 +905,10 @@ export interface ChainState {
   twists: number;
   /** Quién fue al último paso (para mandar al mismo grupo al siguiente). */
   party?: string[];
+  /** La del cronista, tras salir mal: el día en que el paso vuelve al tablón. */
+  vuelve?: number;
+  /** Sin recordatorios: lo pidió el jugador desde la carta. */
+  callada?: boolean;
 }
 
 export interface Raid {
@@ -785,7 +924,10 @@ export interface RaidResult {
   band: Txt;
   bandits: number;
   defenders: string[];
+  /** Repelido (lo mismo que `grade === 'repelido'`; las partidas de antes de los grados, solo esto). */
   won: boolean;
+  /** El grado del asalto (desde la partida 9; con la v1 del motor, no lo trae: `gradeOf`). */
+  grade?: RaidGrade;
   /** Defensores que acabaron heridos. */
   hurt: string[];
   stolen: number;
@@ -854,6 +996,13 @@ export type RaidStep =
   /** Ocasión de crítico de un héroe (hasta su siguiente golpe). */
   | { t: number; k: 'chance'; id: string };
 
+/**
+ * Cómo acaba un asalto (por grados, desde la v2 del motor): repelido (no se llevan nada), se
+ * llevaron algo o saqueo. Solo se llevan algo los bandidos que llegan a la cámara, cargan y salen
+ * con ello.
+ */
+export type RaidGrade = 'repelido' | 'algo' | 'saqueo';
+
 /** Lo que sale de un asalto jugado (core/assault.ts). */
 export interface AssaultOutcome {
   plan: RaidPlan;
@@ -865,6 +1014,17 @@ export interface AssaultOutcome {
   recovered: number;
   /** La vida con la que acabó cada héroe (0–1). */
   hp?: Record<string, number>;
+  /** Bandidos que llegaron a la cámara y cargaron, y cuántos de ellos salieron con lo suyo. */
+  looted?: number;
+  away?: number;
+  /** El grado (`raidGrade`); los de antes de los grados no lo traen (`gradeOf`). */
+  grade?: RaidGrade;
+  /** El sobredaño de cada héroe que cayó (CB5), en partes de su vida entera. */
+  over?: Record<string, number>;
+  /** Lo que ha tumbado cada héroe (para las gestas). */
+  mata?: Record<string, Tumbados>;
+  /** Alguno de los nuestros ha ardido. */
+  fuego?: true;
 }
 
 export interface RaidPlan {
@@ -879,6 +1039,11 @@ export interface RaidPlan {
   end: number;
   /** Vida de cada uno al empezar (los informes viejos no la traen). */
   hp?: Record<string, number>;
+  /**
+   * Versión del motor con que se jugó (`ENGINE`, sin ella la 1). El registro va entero, así que
+   * no hace falta para verlo: queda apuntada por si una escena tiene que saber cómo leerlo.
+   */
+  engine?: number;
 }
 
 /** Contadores de la partida: hazañas, desafíos y récords. */
@@ -977,6 +1142,13 @@ export interface GameState {
   /** Estado del generador aleatorio: la partida es reproducible. */
   rng: number;
   uid: number;
+  /**
+   * El árbol de habilidades (4d): lo investigado por clase y los pergaminos encontrados. Lo llena la
+   * sala del árbol; sin él, cada héroe lleva solo el nodo inicial de su clase.
+   */
+  arbol?: ArbolState;
+  /** El Roble, la sala que investiga el árbol (`core/roble.ts`); sin él, en ruinas y sin cola. */
+  roble?: RobleState;
   day: number;
   gold: number;
   rep: number;
@@ -1005,9 +1177,14 @@ export interface GameState {
   fac: Facilities;
   heroes: Hero[];
   candidates: Hero[];
+  /** Los que se unieron en una expedición y, a la vuelta, esperan tu respuesta: contratarlos, que
+   * esperen en la barra o que se vayan. */
+  joiners?: Hero[];
   /** Trabajadores de la casa y gente que ha venido a pedir trabajo. */
   workers: Worker[];
   seekers: Worker[];
+  /** El anuncio de la barra: qué oficio se busca y desde qué día. Se quita al contratar a uno. */
+  ad?: { trade: Trade; day: number };
   quests: Quest[];
   missions: Mission[];
   reports: Report[];
@@ -1020,6 +1197,8 @@ export interface GameState {
   over: GameOver;
   /** Notas del tutorial ya leídas ('*' = sin consejos). */
   tips?: string[];
+  /** Avisos de novedades ya vistos (`core/novedades.ts`); sin el campo, ninguno. */
+  seenNews?: string[];
   /** Pociones hechas en la alquimia, para llevar a las expediciones (como las raciones). */
   potions?: number;
   /** Día en que se abrieron las expediciones (llegó la carta del veterano). */
@@ -1034,8 +1213,11 @@ export interface GameState {
   /** Resumen de la llegada a la apertura; se enseña una vez al pagar la deuda. */
   opening?: Arrival & { seen: boolean };
   stats?: Stats;
-  /** El bestiario: cada enemigo vencido (clave en `core/bestiary.ts`), cuántas veces y el primer día. */
-  bestiary?: Record<string, { n: number; day: number }>;
+  /**
+   * El bestiario: cada enemigo vencido (clave en `core/bestiary.ts`), cuántas veces y el primer día.
+   * Con Beta, también las veces que ha ganado él (`lost`; con `n` 0, aún sin vencer).
+   */
+  bestiary?: Record<string, { n: number; day: number; lost?: number }>;
   /** Hazañas: cuántos niveles se han cobrado de cada una. */
   feats?: Record<string, number>;
   /** Objetivos siempre activos (sustituyen a los desafíos del mes). */
@@ -1062,6 +1244,13 @@ export interface GameState {
   lastParty?: string[];
   /** El último pago hecho (cuota a Merlo y salarios): la interfaz enseña el cobro ese amanecer. */
   payday?: { day: number; debt: number; wages: number };
+  /**
+   * El pago de hoy sin cubrir: Merlo espera en la puerta (el día no sigue) mientras se vende del
+   * arcón o se ve el anuncio (uno por pago). Rendirse (`giveUp`) es perder la taberna.
+   */
+  short?: { day: number; debt: number; wages: number };
+  /** Ya se le dieron los abalorios de Fausto (a las partidas de antes, al cargarlas). */
+  keepsake?: boolean;
   /** Lugares de la comarca ya visitados (levantan la niebla del mapa). */
   explored?: string[];
   /** Día en que un espía de los bandidos estudió la casa (más riesgo de asalto unos días). */
@@ -1094,6 +1283,8 @@ export interface GameState {
   incidentLog?: IncidentEnd[];
   /** Recetas aprendidas (las de serie no se apuntan). */
   recipes?: RecipeId[];
+  /** Ya tiene las armas por hilos (Beta; `core/hilos.ts`). */
+  hilos?: boolean;
   /** Grupo que acaba de llegar ante su jefe con el juego abierto (la interfaz avisa). */
   bossWait?: string | null;
   /** Incidentes en marcha (uno a la vez). */
@@ -1103,7 +1294,7 @@ export interface GameState {
   /** Rumor que se oye ahora en la barra (solo con el juego abierto). */
   rumor?: Rumor;
   /** Lo último que ha pasado con los incidentes, para el aviso de la interfaz (de paso). */
-  incidentNews?: { t: Txt; k: ChipKind; glow?: Glow }[];
+  incidentNews?: { t: Txt; k: ChipKind; glow?: Glow; exp?: string }[];
   /** Rango más alto ya anunciado (para avisar al subir; ver `core/ranks.ts`). */
   rankSeen?: number;
   /** Noches seguidas sin nadie fuera de encargo (la comarca se olvida del gremio). */

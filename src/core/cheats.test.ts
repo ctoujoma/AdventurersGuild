@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CHAINS } from '../data/chains';
-import { roomMax } from './balance';
+import { DAY_SECONDS, DUSK, NIGHT_ROLL, roomMax } from './balance';
 import { cheat, testFight } from './cheats';
 import { activeChain } from './chains';
 import { endDay, newGame } from './game';
@@ -13,6 +13,19 @@ describe('modo prueba', () => {
     expect(s.gold).toBe(newGame('prueba').gold);
     expect(cheat(s, 'fama').state.rep).toBe(s.rep + 50);
     expect(cheat(s, 'obras').state.fac.vet).toBe(roomMax('veteranos'));
+  });
+
+  it('el ladrón: de día, el de la cámara; ya tarde, el nocturno', () => {
+    const s = newGame('ladron');
+    delete s.tutorial;
+    const vault = s.building.rooms.find((r) => r.type === 'tesoro')!;
+    vault.level = Math.max(1, vault.level);
+    const day = cheat({ ...s, clock: 30 }, 'ladron').state;
+    expect(day.incidents?.[0]).toMatchObject({ kind: 'ladron', room: vault.id, from: 30 });
+    expect(day.clock).toBe(30);
+    const late = cheat({ ...s, clock: DUSK * DAY_SECONDS }, 'ladron').state;
+    expect(late.incidents?.[0]?.kind).toBe('nocturno');
+    expect(late.clock).toBe(NIGHT_ROLL * DAY_SECONDS);
   });
 
   it('prepara un asalto para esta noche', () => {

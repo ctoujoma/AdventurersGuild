@@ -1,0 +1,217 @@
+# Avisos de novedades (core/novedades.ts): una vez por partida al llegar una actualización.
+ui:
+  titulo: "Novedades · {nombre}"
+  cerrar: "Cerrar las novedades"
+  ver_guia: "Ver la guía"
+  entendido: "¡Entendido!"
+obras-cajon:
+  nombre: "Obras renovadas"
+  ampliar:
+    titulo: "Ampliar sin hacer sitio antes"
+    texto: "Si al ampliar una sala hay otra en medio, ya no hace falta moverla primero: la casilla lo dice, esa va al cajón y la tuya crece."
+  cajon:
+    titulo: "El cajón"
+    texto: "Esperan en el cajón, la pestaña de la izquierda: las salas que estorban o que guardas con «Cajón». Arrástralas a su sitio nuevo, o tócalas y elige el hueco. Con algo dentro no se paga."
+  sala:
+    titulo: "Los botones de una sala"
+    texto: "Toca una sala: una fila de botones pequeños con Mejorar, Mover, Cajón, Encoger y Tirar. Mantén pulsado uno para saber qué hace."
+  mover:
+    titulo: "Mantén pulsada y arrastra"
+    texto: "Deja el dedo quieto sobre una sala para cogerla sin elegirla antes. Si la sueltas encima de otra del mismo tamaño, se cambian de sitio."
+  encoger:
+    titulo: "Encoger"
+    texto: "¿Te sobra un hueco? Toca la sala, «Encoger» y el borde que quieres quitar: recuperas lo que costó."
+  construir:
+    titulo: "Salas con dibujo"
+    texto: "Abajo están las salas que puedes construir, con su dibujo y su icono. Las únicas que ya tienes salen en gris. Tócalas, o arrástralas hacia arriba hasta la escena."
+  guardar:
+    titulo: "Guardar para luego"
+    texto: "Si no te llega el oro, sal con la × y toca «Guardar»: el borrador te espera la próxima vez que abras las obras."
+obras-lateral:
+  nombre: "Obras más cómodas"
+  cajon:
+    titulo: "El cajón, a un lado"
+    texto: "El cajón ahora es la pestaña de la izquierda: tócala para ver lo que guardas. Al coger una sala para moverla se abre un hueco para soltarla ahí, y lo que entra vuela hasta la pestaña."
+  sala:
+    titulo: "Botones más pequeños"
+    texto: "Al tocar una sala sale una sola fila: Mejorar con su precio, Mover, Cajón, Encoger y, aparte, Tirar. La ⓘ abre la sala entera; mantén pulsado un botón para saber qué hace."
+  construir:
+    titulo: "La tira, más clara"
+    texto: "Cada sala lleva su icono en la esquina, y las únicas que ya tienes salen en gris. Tócala para saber qué hace, o arrástrala hacia arriba hasta la escena."
+gremio-detalles:
+  nombre: "Detalles del gremio"
+  viajero:
+    titulo: "El que se une por el camino"
+    texto: "Si en una expedición se les une un viajero, sale en el visor con la marca «Nuevo». Al volver ves su ficha (números y rasgos, uno oculto) y decides: contratarlo, que espere en la barra o que se vaya."
+  anuncio:
+    titulo: "Un anuncio en la barra"
+    texto: "En Héroes › Barra, bajo los trabajadores, pide el oficio que te falte: cada noche es más fácil que venga alguien de ese oficio. Se quita solo al contratar a uno, o con la ×."
+  entreno:
+    titulo: "Dejar de entrenar"
+    texto: "En la ficha de una sala de entrenamiento, la × de cada héroe le quita de ahí y le manda a descansar."
+  equipo:
+    titulo: "El equipo de los que están fuera"
+    texto: "De encargo o de expedición se ve lo que lleva cada uno, pero no se puede cambiar hasta que vuelva."
+heroes-filtro:
+  nombre: "Filtro por clase"
+  filtro:
+    titulo: "Héroes por clase"
+    texto: "En Héroes, encima de la lista, toca una clase para ver solo a los de esa clase (con cuántos hay). Vuelve a tocarla, o «Todos», para verlos a todos. Sale cuando tienes héroes de dos clases o más."
+almacen-vender:
+  nombre: "Vender en el almacén"
+  vender:
+    titulo: "Vender lo que sobra"
+    texto: "En el almacén, toca un tarro y vende 1, 5 o todo. Lo común se paga a 10, las hierbas y la madera buena a 25 y el cristal a 40."
+recibidor-alto:
+  nombre: "El recibidor, a dos alturas"
+  subir:
+    titulo: "El recibidor ya crece"
+    texto: "En obras, toca la casilla de encima del recibidor para subirlo a dos alturas. Lo que hubiera arriba va al cajón, y sus mejoras no se encarecen."
+  pasarela:
+    titulo: "Pasarela y balcón"
+    texto: "Dentro sigue alto hasta el techo, con una pasarela de la escalera al balcón, que da al patio sobre la puerta. Pronto, ahí se pondrán los tiradores en los asaltos."
+fluidez:
+  nombre: "El juego va más ligero"
+  menus:
+    titulo: "Tabernas grandes, menos esperas"
+    texto: "Con muchos héroes, abrir el tablón o el gremio en el móvil podía tardar varios segundos. Ahora se abren mucho antes, y el mapa también."
+  carga:
+    titulo: "Una jarra mientras carga"
+    texto: "Al abrir el juego ya no se queda la pantalla en negro: sale la jarra mientras se prepara la taberna, que ahora tarda menos."
+fluidez-heroes:
+  nombre: "Más ligero todavía"
+  heroes:
+    titulo: "Héroes, al momento"
+    texto: "Con muchos héroes y el arcón lleno, abrir y cerrar Héroes se atascaba en el móvil. Ahora va mucho más suelto."
+  consejos:
+    titulo: "Consejos mientras carga"
+    texto: "Mientras se prepara la taberna salen consejos para el gremio. Y la espera es más corta que antes."
+  fotogramas:
+    titulo: "Menos batería, si quieres"
+    texto: "En Ajustes › Rendimiento puedes elegir 60 o 30 fotogramas por segundo. Con 30 gasta menos batería y va más desahogado en móviles lentos."
+habilidades:
+  nombre: "Las habilidades de los héroes (Beta)"
+  linea:
+    titulo: "«En la pelea», en la ficha"
+    texto: "La ficha de cada héroe dice lo que lleva a la pelea. Tócalo para abrir sus habilidades."
+  ranura:
+    titulo: "Primero la ranura"
+    texto: "Arriba, sus ranuras: especial, reacción y, al nivel 15, un segundo especial. Toca una y debajo sale lo que cabe en ella; un toque en lo que puede llevar y lo lleva."
+  telon:
+    titulo: "Su rama, al nivel 5"
+    texto: "Cada clase tiene dos ramas. Al nivel 5 el héroe elige una, y la puede cambiar siempre, fuera de la pelea."
+  arbol:
+    titulo: "El árbol, para mirar"
+    texto: "Lo nuevo de cada rama se investiga en El Roble, a la derecha del gremio. «Ver el árbol» lo abre en la clase y la rama del héroe."
+roble:
+  nombre: "El Roble (Beta)"
+  ruina:
+    titulo: "El Roble, en ruinas"
+    texto: "A la derecha del gremio, pasados los solares, hay una casa en ruinas con un roble antiguo dentro. Es El Roble: allí se investigan las habilidades de los héroes."
+  plantas:
+    titulo: "Se arregla en obras"
+    texto: "Con la deuda pagada, arréglalo en el modo obras como cualquier sala. Cada nivel arregla una planta más y deja investigar habilidades de más nivel."
+  cronista:
+    titulo: "Falta un cronista"
+    texto: "Sin alguien que entienda de esto, El Roble no investiga nada. Al arreglarlo llega una carta: hay que ir a buscar a fray Ovidio."
+  investigar:
+    titulo: "Investigar"
+    texto: "Toca El Roble: elige una habilidad, págala y ponla en la cola. Se investigan de una en una, y lo investigado vale para todos los héroes de esa clase."
+  orbes:
+    titulo: "Un orbe por habilidad"
+    texto: "Cada habilidad investigada enciende un orbe en el árbol, del color de su clase. Así se ve de lejos todo lo que ha aprendido el gremio."
+roble-ui:
+  nombre: "El nuevo árbol de El Roble (Beta)"
+  arbol:
+    titulo: "Un roble de verdad"
+    texto: "Las habilidades cuelgan ahora de las ramas del roble. Lo investigado brilla y echa hojas; lo que se investiga se llena de savia. Las vigas marcan hasta qué nivel llega cada planta."
+  codice:
+    titulo: "Con el estilo de madera, un códice"
+    texto: "Con ese estilo, que se elige en Ajustes, la ventana es el códice de fray Ovidio. En los dos, lo que está en espera va en una repisa: toca una habilidad para quitarla o adelantarla."
+  lema:
+    titulo: "Qué hace cada rama"
+    texto: "Junto al nombre de cada rama se lee ahora a qué se dedica, en El Roble y en «Habilidades» de la ficha."
+toques:
+  nombre: "Cosas que se mueven al tocarlas"
+  calle:
+    titulo: "Tu nombre, a la entrada"
+    texto: "El adorno «Letrero» es ahora un cartel de pie con el nombre de tu taberna, y los faroles van en fila por el camino. Se ponen en «Adornos»."
+  cuelga:
+    titulo: "Toca lo que cuelga"
+    texto: "Lámparas, faroles, embutidos, letreros… se balancean al tocarlos, y las lámparas, con su luz. Prueba también la campana del recibidor."
+  golpe:
+    titulo: "Y dale a los muñecos"
+    texto: "Los muñecos de entrenamiento, el saco y el maniquí se llevan el golpe y tiemblan un momento."
+guardianes:
+  nombre: "Los guardianes de las expediciones"
+  tres:
+    titulo: "Tres guardianes por rumbo"
+    texto: "Cada rumbo tiene ahora tres guardianes, que salen uno tras otro: el primero entre los días 4 y 6, el segundo entre el 9 y el 10, y el tercero entre el 15 y el 17. En el bosque, el Viejo Jabalí sale ahora antes que el Viejo Colmillo."
+  conocidos:
+    titulo: "Viejos conocidos"
+    texto: "Entre ellos hay jefas de las historias y enemigos del camino que han crecido: el Guardián de las Nieves, el Ahogado Colosal, el Viejo Gólem…"
+  tercero:
+    titulo: "El tercero, para los mejores"
+    texto: "El tercero es un reto para héroes de nivel 15 con buen equipo."
+  vuelven:
+    titulo: "Vuelven más grandes"
+    texto: "Si siguen más allá del tercero, cada 4 días vuelve uno de ellos, más grande y con más de los suyos."
+  salvaje:
+    titulo: "Más camino antes de lo salvaje"
+    texto: "El paisaje se vuelve salvaje más despacio: no llega a lo más hondo hasta el día 16."
+trastos:
+  nombre: "Más cosas que tocar"
+  diana:
+    titulo: "Tira unos dardos"
+    texto: "Toca la diana del salón y clava hasta tres. Se clavan cerca de donde apuntas: a ver si das en el centro."
+  vela:
+    titulo: "Apaga una vela"
+    texto: "Las velas de las mesas se apagan al tocarlas, con su luz, y con otro toque se encienden."
+  caldero:
+    titulo: "Aviva el caldero"
+    texto: "Los calderos borbotean, la olla echa vapor y los barriles de la bodega gotean. Prueba también con los fuegos y el pozo del patio."
+  globo:
+    titulo: "Da la vuelta al mundo"
+    texto: "Las bolas del mundo giran hacia donde las empujas. Cuantos más toques, más deprisa."
+armas:
+  nombre: "Las armas (Beta)"
+  mano:
+    titulo: "Cada héroe, su arma"
+    texto: "El arma decide cómo ataca: de cerca o de lejos, más fuerte o más deprisa. Todos traen una de serie, y cada clase lleva las suyas. Sin arma pelean a puñetazos: un aviso rojo te lo dice."
+  tipos:
+    titulo: "Pesada, ligera y mágica"
+    texto: "La pesada pega más fuerte a la ligera; la ligera, a la mágica; y la mágica, a la pesada. En la pelea, ▲ junto al número es ventaja y ▼, desventaja. Los enemigos también tienen su tipo."
+  mejor:
+    titulo: "A quién le va mejor"
+    texto: "Al equipar, y al dar una pieza desde el arcón, verás cuánto mejora a cada uno en la pelea. La mejor opción brilla."
+  va:
+    titulo: "Habilidades con su arma"
+    texto: "Algunas habilidades mejoran con un arma concreta. En «Habilidades», su icono te dice con cuál, y se enciende si ya la lleva."
+  leer:
+    titulo: "Menos texto, más iconos"
+    texto: "Las piezas enseñan sus cifras con iconos. Mantén pulsada una para leerlo todo, o toca «?» en el arcón para ver qué es cada icono."
+armas-modelos:
+  nombre: "Más armas (Beta)"
+  modelos:
+    titulo: "Tres modelos de cada arma"
+    texto: "Unos lo dan todo a golpe; otros cambian parte por vida, por crítico o por Mente. Con un arma de crítico, cualquier golpe normal puede entrar crítico."
+  taller:
+    titulo: "Elige qué fabricar"
+    texto: "En «Crear», una fila por arma. Toca un modelo para ver quién lo usa y qué puede salir. Los que salen «sin saber» se aprenden desmontando uno o como premio."
+  legendarias:
+    titulo: "Catorce legendarias"
+    texto: "Dos por arma, y solo salen en el botín. Cada una tiene su propio efecto en la pelea, y en los críticos se luce de verdad."
+  arcon:
+    titulo: "Tus armas de antes"
+    texto: "Han pasado al modelo que más se les parece, con su calidad y sus mejoras. Y en el botín salen más armas para las clases que tienes."
+especiales:
+  nombre: "Especiales nuevos (Beta)"
+  clases:
+    titulo: "Los especiales, a lo grande"
+    texto: "Los de las cinco clases se ven distintos en la pelea. Hacen lo mismo que antes, y su color sigue diciendo de qué tipo son."
+  mano:
+    titulo: "Tu arma, en la mano"
+    texto: "Cada héroe pelea con el dibujo del arma que lleva. Los arcos se tensan antes de soltar la flecha y los báculos se alzan."
+  remate:
+    titulo: "Remate de legendaria"
+    texto: "Con un arma legendaria, los especiales que pegan acaban con el efecto de esa arma. Prueba a combinarlos."

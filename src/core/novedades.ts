@@ -1,0 +1,72 @@
+/**
+ * Avisos de novedades: al llegar una actualización con algo que cambia cómo se juega, una vez
+ * por partida, unas diapositivas que lo cuentan (`ui/NewsSlides.tsx`, con sus imágenes en
+ * `data/novedades.ts` y sus textos en `textos/<idioma>/novedades.yaml`). Las partidas nuevas
+ * los dan por vistos (lo aprenden jugando). Cómo añadir uno: `docs/novedades.md`.
+ */
+import type { GameState } from './model';
+import { isBeta } from './motor/beta';
+import { worksOpen } from './rooms';
+import { tutorialOn } from './tutorial';
+
+export interface Aviso {
+  id: string;
+  /** Solo cuando tenga sentido en esa partida (p. ej., con las obras ya abiertas). */
+  when?: (s: GameState) => boolean;
+  /**
+   * Avisos más nuevos que este ya cuenta (sus diapositivas salen de la guía, que va al día): quien
+   * vea este no ve después esos, que repetirían lo mismo.
+   */
+  covers?: readonly string[];
+}
+
+/** Del más viejo al más nuevo; un id no se cambia nunca (se guarda en las partidas). */
+export const AVISOS: readonly Aviso[] = [
+  { id: 'obras-cajon', when: worksOpen, covers: ['obras-lateral'] },
+  { id: 'obras-lateral', when: worksOpen },
+  { id: 'gremio-detalles' },
+  { id: 'heroes-filtro' },
+  { id: 'almacen-vender' },
+  { id: 'recibidor-alto', when: worksOpen },
+  { id: 'fluidez' },
+  { id: 'fluidez-heroes' },
+  // Solo con Beta (el combate nuevo): sin ella, ni la línea de la ficha ni el panel salen.
+  { id: 'habilidades', when: () => isBeta() },
+  // El Roble, la sala que investiga las habilidades (también solo con Beta).
+  { id: 'roble', when: () => isBeta() },
+  // Su ventana y su árbol, rehechos (solo con Beta).
+  { id: 'roble-ui', when: () => isBeta() },
+  // El letrero con el nombre y lo que se mueve al tocarlo.
+  { id: 'toques' },
+  // Los tres guardianes de cada rumbo: solo a quien ya ha ido de expedición.
+  { id: 'guardianes', when: expeditionsKnown },
+  // Lo que hace algo al tocarlo: la diana, las velas, los calderos, las bolas del mundo.
+  { id: 'trastos' },
+  // Las armas: la de cada héroe, los tipos y a quién le va mejor cada pieza (solo con Beta).
+  { id: 'armas', when: () => isBeta() },
+  // Los modelos de cada arma, su taller y las legendarias (solo con Beta).
+  { id: 'armas-modelos', when: () => isBeta() },
+  // Los especiales de las cinco clases con dibujo nuevo y el arma en la mano (solo con Beta).
+  { id: 'especiales', when: () => isBeta() },
+];
+
+/** Si la partida ya ha ido (o está) de expedición. */
+function expeditionsKnown(s: GameState): boolean {
+  return !!s.expeditions?.length || Object.keys(s.expBest ?? {}).length > 0;
+}
+
+/** Lo que queda visto al cerrar un aviso: él y los más nuevos que ya cuenta. */
+export function seenWith(id: string): string[] {
+  return [id, ...(AVISOS.find((a) => a.id === id)?.covers ?? [])];
+}
+
+/**
+ * El primer aviso que esta partida aún no ha visto y que ya le toca (null si ninguno): de uno en
+ * uno, del más viejo al más nuevo. `here`: los ya vistos en este dispositivo (con otra partida),
+ * que tampoco salen.
+ */
+export function pendingNews(s: GameState, here: readonly string[] = []): string | null {
+  if (s.over || tutorialOn(s)) return null;
+  const seen = [...(s.seenNews ?? []), ...here];
+  return AVISOS.find((a) => !seen.includes(a.id) && (a.when?.(s) ?? true))?.id ?? null;
+}

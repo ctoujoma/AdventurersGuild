@@ -9,26 +9,45 @@
  * arrastrar a un héroe a una sala, tocar a un bandido (a por él) o a un héroe (crítico o
  * habilidad).
  */
+import { RASGO_HEX, dichoRasgo } from '../rasgos';
 import { P } from '../../art/palette';
 import { tinyDigits } from '../../art/digits';
-import { raidLog, type Assault } from '../../core/assault';
+import { isLeader, raidLog, type AssaultRun } from '../../core/assault';
 import type { AbilityId } from '../../core/fight';
 import type { RaidEntry, RaidPlan } from '../../core/model';
 import { BANDIT_TYPES, banditLook } from '../battle';
-import { CRIT_SOUND, NUMBER_COLOR, numberOf } from '../fightLook';
+import { CRIT_SOUND, NUMBER_COLOR, drawWord, missWord, numberOf } from '../fightLook';
 import type { PKind } from '../particles';
 import type { SoundName } from '../scene';
-import { blowOf, type Blow, type Crowd } from './crowd';
+import type { Blow, Crowd } from './crowd';
 import { PATIO_W, floorY, interior, type RoomsLayout } from './layout';
 import type { Place } from './people';
 import { RaidFx, type FxKind } from './raidFx';
 import type { View } from './view3d';
+import { isBeta } from '../../core/motor/beta';
+import {
+  choiceRings,
+  colorHeroe,
+  drawTele,
+  planIntents,
+  ultimoGolpe,
+  type AroCapa,
+  type FlechaCapa,
+  type Body,
+  type FoeIntent,
+} from '../intenciones';
 
 type HitStep = Extract<RaidEntry, { kind: 'hit' }>;
 type FallStep = Extract<RaidEntry, { kind: 'down' }>;
 
 /** Quien pelea a distancia se queda a esta distancia del blanco (si no, se arrima a 11). */
 const RANGED_REACH = 34;
+/** A cuántos px del mundo se engancha la flecha a un bandido al arrastrar (4d-4). */
+const ENGANCHA = 12;
+/** Lo que se separan los del mismo bando en la pelea de una sala (px; 4d-4). */
+const SEPARA = 12;
+/** Los fondos de cada fila al pelear en una sala, según cuántas filas hagan falta (4d-4). */
+const FONDOS: readonly (readonly number[])[] = [[21], [17, 27], [15, 23, 31]];
 /** El efecto en el blanco de cada golpe cuerpo a cuerpo. */
 const MELEE_FX: Partial<Record<Blow, FxKind>> = {
   tajo: 'slash',
@@ -62,6 +81,8 @@ interface Float {
   t0: number;
   /** Corrimiento a un lado. */
   dx: number;
+  /** Una palabra («¡Falla!») en vez de cifras. */
+  word?: boolean;
 }
 const FLOAT_LIFE = 0.9;
 
@@ -155,6 +176,20 @@ export class RaidShow {
   /** Está avisando de su golpe fuerte, y si los nuestros ya se han cubierto. */
   private warned = false;
   private covered = false;
+  /** En directo, con Beta (T3.3): el héroe elegido (su aro y los de sus blancos). */
+  chosen: string | null = null;
+  /**
+   * Lo que se ve de las intenciones en este fotograma (T3.3), en píxeles del mundo: las dos más
+   * próximas (para los iconos de encima, `RaidHud`) y los héroes a por quienes van.
+   */
+  intents: { shown: FoeIntent[]; aimed: Body[] } = { shown: [], aimed: [] };
+  /**
+   * La flecha mientras se arrastra a un héroe (4d-4; la pone la escena): el dedo (en el mundo) y
+   * el bandido al que se engancha, si lo hay.
+   */
+  apunta: { who: string; x: number; y: number; to: string | null } | null = null;
+  /** Lo de la capa lisa (flechas y aros, en px de la vista), para que lo pinte la escena. */
+  capa: { flechas: FlechaCapa[]; aros: AroCapa[] } = { flechas: [], aros: [] };
 
   constructor(
     private plan: RaidPlan,
@@ -162,19 +197,19 @@ export class RaidShow {
     private crowd: Crowd,
     private hooks: RaidHooks,
     /** El asalto en marcha, si se juega en directo. */
-    readonly live: Assault | null = null,
+    readonly live: AssaultRun | null = null,
   ) {
     this.fx = new RaidFx((id) => this.crowd.where(id));
     this.log = raidLog(plan);
     this.leader =
-      live?.units.find((u) => u.side === 'e' && u.special !== undefined)?.id ??
+      live?.units.find((u) => u.side === 'e' && isLeader(u))?.id ??
       this.log.find((e) => e.kind === 'warn')?.from ??
       null;
     for (const [id, n] of Object.entries(plan.hp ?? {})) {
       this.hp.set(id, n);
       this.max.set(id, n);
     }
-    for (const { room, rect } of L.rooms) {
+    for (const { room, rect } of L.todas) {
       if (room.type === 'torre') continue;
       const i = interior(rect);
       this.areas.set(room.id, { x0: i.x + 14, x1: i.x + i.w - 14, floor: room.floor });
@@ -230,9 +265,46 @@ export class RaidShow {
     return max ? { hp: this.hp.get(id) ?? max, max } : null;
   }
 
+  /** Dónde está alguien (sus pies, en el mundo), o null si no se le ve o ha caído. */
+  spotOf(id: string): { x: number; y: number } | null {
+    const w = this.crowd.where(id);
+    return w && !w.down ? { x: w.x, y: w.y } : null;
+  }
+
   /** En directo: suelta a un héroe en una sala (va corriendo y se queda allí). */
   send(id: string, room: string): boolean {
     return !!this.live?.order({ kind: 'move', who: id, to: room });
+  }
+
+  /**
+   * El bandido en pie más cerca de un punto del mundo (a `ENGANCHA` px de sus pies o de su
+   * cuerpo), para enganchar la flecha al arrastrar (4d-4); null si no hay ninguno tan cerca.
+   */
+  foeNear(x: number, y: number): string | null {
+    const live = this.live;
+    if (!live || live.result) return null;
+    let best: string | null = null;
+    let bd = ENGANCHA;
+    for (const b of live.bands()) {
+      if (b.down || b.gone || b.hp <= 0) continue;
+      const w = this.crowd.where(b.id);
+      if (!w || w.down) continue;
+      // Del cuerpo: de los pies a la cabeza (unos 27 px).
+      const dy = y > w.y ? y - w.y : y < w.y - 27 ? w.y - 27 - y : 0;
+      const d = Math.hypot(x - w.x, dy);
+      if (d < bd) {
+        bd = d;
+        best = b.id;
+      }
+    }
+    return best;
+  }
+
+  /** En directo: ese héroe va a por ese bandido (la flecha, 4d-4). */
+  marca(who: string, bandit: string): boolean {
+    const ok = !!this.live?.order({ kind: 'target', who, to: bandit });
+    if (ok) this.hooks.sound('click', 0.6);
+    return ok;
   }
 
   /** En directo: los nuestros que están en la sala de ese bandido van a por él. */
@@ -291,8 +363,52 @@ export class RaidShow {
     return { x: w.x - dir * 8, y: w.y - 25, floor: w.floor, down: false, seed, dir };
   }
 
-  /** Dónde mirar: el grupo de bandidos que sigue en pie (o null si ya no queda ninguno). */
-  focus(): { x: number; y: number } | null {
+  /**
+   * En directo: las peleas de ahora, una por sala con bandidos y de los nuestros despiertos, la más
+   * cercana a la cámara del tesoro primero (usuario, 7 de diciembre), con dónde mirar.
+   */
+  brawls(): { node: string; x: number; y: number }[] {
+    const live = this.live;
+    if (!live || live.result) return [];
+    const here = (u: {
+      node: string;
+      to: string | null;
+      down: boolean;
+      gone: boolean;
+      hp: number;
+    }) => !u.to && !u.down && !u.gone && u.hp > 0;
+    const out: { node: string; x: number; y: number; rank: number }[] = [];
+    const nodes = new Set(
+      live
+        .bands()
+        .filter(here)
+        .map((b) => b.node),
+    );
+    for (const node of nodes) {
+      if (!live.defs().some((d) => here(d) && d.awake && d.node === node)) continue;
+      const at = live
+        .bands()
+        .filter((b) => here(b) && b.node === node)
+        .map((b) => this.crowd.where(b.id))
+        .filter((w): w is NonNullable<typeof w> => !!w && !w.down);
+      if (!at.length) continue;
+      const x = at.reduce((a, w) => a + w.x, 0) / at.length;
+      const y = at.reduce((a, w) => a + w.y, 0) / at.length;
+      const rank = node === 'fuera' ? -2 : node === 'patio' ? -1 : this.plan.route.indexOf(node);
+      out.push({ node, x, y: y - 20, rank });
+    }
+    return out.sort((a, b) => b.rank - a.rank).map(({ node, x, y }) => ({ node, x, y }));
+  }
+
+  /**
+   * Dónde mirar: la pelea más cercana a la cámara del tesoro (o la que se prefiera, si sigue); si
+   * no hay ninguna, el grupo de bandidos que sigue en pie (o null si ya no queda ninguno).
+   */
+  focus(prefer?: string | null): { x: number; y: number } | null {
+    // Con Beta apagada, como antes: el primer bandido en pie.
+    const fs = isBeta() ? this.brawls() : [];
+    const f = fs.find((x) => x.node === prefer) ?? fs[0];
+    if (f) return f;
     for (const id of this.slot.keys()) {
       if (!isBandit(id)) continue;
       const w = this.crowd.where(id);
@@ -394,6 +510,7 @@ export class RaidShow {
       ctx.fillRect(x, y, 1, 5);
     }
     this.drawLeader(ctx, px, py);
+    if (isBeta() && this.live?.choices) this.drawIntents(ctx, px, py);
     this.fx.draw(ctx, px, py);
     // Los números de daño (y de cura) suben y se apagan.
     this.floats = this.floats.filter((f) => this.t - f.t0 < FLOAT_LIFE * RAID_SPEED);
@@ -405,14 +522,101 @@ export class RaidShow {
       const x = Math.round(w.x - px - f.text.length * 2 + f.dx);
       const y = Math.round(w.y - py - 36 - k * 10);
       ctx.globalAlpha = k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1;
-      tinyDigits(ctx, f.text, x + 1, y + 1, P.black);
-      tinyDigits(ctx, f.text, x, y, f.color);
+      if (f.word) drawWord(ctx, f.text, Math.round(w.x - px + f.dx), y - 8, f.color);
+      else {
+        tinyDigits(ctx, f.text, x + 1, y + 1, P.black);
+        tinyDigits(ctx, f.text, x, y, f.color);
+      }
       ctx.globalAlpha = 1;
     }
     if (this.door) bar(this.door.x, floorY(0) - 70, (this.t - this.door.t0) / this.door.dur, P.red);
     if (this.lock) {
       const a = this.lock.area;
       bar((a.x0 + a.x1) / 2, floorY(a.floor) - 70, (this.t - this.lock.t0) / this.lock.dur, P.gold);
+    }
+  }
+
+  /**
+   * T3.3 (con Beta): lo de la intención en el suelo de cada sala (siempre rojo y al píxel: la
+   * telegrafía de las dos más próximas y la diana) y el aro del elegido y los de sus blancos (los
+   * bandidos no invocan). Los iconos van encima, en HTML (`RaidHud`), con `intents`.
+   */
+  private drawIntents(ctx: CanvasRenderingContext2D, px: number, py: number): void {
+    const live = this.live!;
+    const capa: { flechas: FlechaCapa[]; aros: AroCapa[] } = { flechas: [], aros: [] };
+    this.capa = capa;
+    if (live.result) {
+      this.intents = { shown: [], aimed: [] };
+      return;
+    }
+    const body = (id: string): Body | null => {
+      const u = live.unit(id);
+      const w = this.crowd.where(id);
+      if (!u || !w || w.down || u.down || u.gone || u.hp <= 0) return null;
+      return { id, x: w.x, feet: w.y, top: w.y - 27, half: 6 };
+    };
+    const heroes = live
+      .defs()
+      .map((d) => body(d.id))
+      .filter((b): b is Body => !!b);
+    const foes: FoeIntent[] = [];
+    for (const b of live.bands()) {
+      const bd = b.intent ? body(b.id) : null;
+      if (bd) foes.push({ body: bd, intent: b.intent! });
+    }
+    const plan = planIntents(foes, heroes);
+    this.intents = { shown: plan.shown, aimed: plan.aimed };
+    ctx.save();
+    ctx.translate(Math.round(-px), Math.round(-py));
+    drawTele(ctx, plan.tele, this.t);
+    ctx.restore();
+    // La flecha y los aros (4d-4, como en la pelea): lisos, en la capa de encima, en px de la vista
+    // y del color de cada héroe (por su puesto en las cartas).
+    const ox = Math.round(-px);
+    const oy = Math.round(-py);
+    const crew = live
+      .defs()
+      .filter((d) => !d.worker)
+      .map((d) => d.id);
+    const color = (id: string) => colorHeroe(Math.max(0, crew.indexOf(id)));
+    const aro = (b: Body, r: number, col: string, trazos: boolean) =>
+      capa.aros.push([b.x + ox, b.feet + oy, r, col, trazos]);
+    const flecha = (a: Body, x: number, y: number, col: string, fina = false) =>
+      capa.flechas.push([a.x + ox, a.feet + oy, x + ox, y + oy, col, fina]);
+    const ap = this.apunta;
+    const me0 = ap ? body(ap.who) : null;
+    if (ap && me0) {
+      const col = color(ap.who);
+      aro(me0, 7, col, false);
+      const to = ap.to ? body(ap.to) : null;
+      if (to) {
+        aro(to, 8, col, false);
+        flecha(me0, to.x, to.feet, col);
+      }
+    }
+    const who = ap ? null : this.chosen;
+    const ch = who ? live.choices?.(who) : undefined;
+    if (who && ch) {
+      const me = body(who);
+      const col = color(who);
+      if (me) aro(me, 7, col, false);
+      // Su blanco (la marca no se queda: solo con él elegido); tapado, a trazos y una flecha fina
+      // al que pega mientras tanto.
+      const bl = ch.blanco ? body(ch.blanco.id) : null;
+      if (me && bl && ch.blanco) {
+        aro(bl, 8, col, ch.blanco.tapado);
+        if (!ch.blanco.tapado) flecha(me, bl.x, bl.feet, col);
+        else {
+          const pega = ultimoGolpe(live.events ?? [], who);
+          const pb = pega && pega !== ch.blanco.id ? body(pega) : null;
+          if (pb) flecha(me, pb.x, pb.feet, col, true);
+        }
+      }
+      const rings = choiceRings(ch, (id) => live.unit(id)?.intent);
+      rings.ids.forEach((id, k) => {
+        const bd = body(id);
+        if (bd && id !== who && id !== ch.blanco?.id) aro(bd, 7, rings.color, k > 0);
+      });
     }
   }
 
@@ -528,6 +732,26 @@ export class RaidShow {
         this.float(s.to, n.text, NUMBER_COLOR[n.kind], this.t + 0.25);
         break;
       }
+      case 'raise': {
+        // El del velo se levanta.
+        this.held.delete(s.to);
+        this.downAt.delete(s.to);
+        this.hp.set(s.to, s.amount);
+        this.crowd.wake(s.to);
+        if (skip) break;
+        this.fx.add('pillar', s.to);
+        this.hooks.sound('holy', 0.6);
+        break;
+      }
+      case 'rasgo': {
+        // Salta un rasgo: su palabra encima y, si se celebra, unas chispas.
+        const c = RASGO_HEX[s.rasgo];
+        if (skip || !c) break;
+        this.float(s.from, dichoRasgo(s.rasgo, s.oro, s.mal), c.hex, this.t, true);
+        const w = this.crowd.where(s.from);
+        if (w && c.brilla) this.hooks.burst('glint', w.x, w.y - 16, 5);
+        break;
+      }
       case 'warn':
         this.warned = true;
         this.covered = false;
@@ -560,6 +784,13 @@ export class RaidShow {
           this.hooks.burst('puff', w.x, w.y - 4, s.covered ? 3 : 8);
         }
         this.hooks.sound(s.covered ? 'thud' : 'boom', 0.9);
+        break;
+      }
+      case 'miss': {
+        // Un golpe que no entra (v2, con Beta): «¡Falla!» o «¡Esquiva!» donde iría el número.
+        if (skip) break;
+        const w = missWord(s)!;
+        this.float(w.id, w.text, w.color, this.t, true);
         break;
       }
       case 'chance':
@@ -616,8 +847,7 @@ export class RaidShow {
     const land = () => this.land(s);
     if (!a || !b) return land();
     const dir = b.x >= a.x ? 1 : -1;
-    const outfit = this.crowd.outfit(s.from);
-    const blow: Blow = skill === 'punalada' ? 'estocada' : outfit ? blowOf(outfit) : 'tajo';
+    const blow: Blow = skill === 'punalada' ? 'estocada' : (this.crowd.blowOf(s.from) ?? 'tajo');
     this.crowd.strike(s.from, dir, blow === 'grito' ? 'maza' : blow);
     const ranged = skill === 'bola' || blow === 'tiro' || blow === 'conjuro';
     if (!ranged) {
@@ -667,7 +897,7 @@ export class RaidShow {
       if (s.crit) this.fx.add('crit', s.to, dir);
     }
     const n = numberOf(s, (id) => !isBandit(id))!;
-    this.float(s.to, n.text, NUMBER_COLOR[n.kind]);
+    this.float(s.to, n.text, NUMBER_COLOR[n.kind], this.t, !!s.vent);
     // Como en la arena: el crítico de los nuestros suena aparte.
     if (s.crit && isBandit(s.to)) this.hooks.sound(CRIT_SOUND.name, CRIT_SOUND.volume);
     if (this.t - this.lastHit > 0.2) {
@@ -677,10 +907,10 @@ export class RaidShow {
   }
 
   /** Un número que sube sobre alguien (si ya hay otros, a un lado). */
-  private float(id: string, text: string, color: string, t0 = this.t): void {
+  private float(id: string, text: string, color: string, t0 = this.t, word = false): void {
     const n = this.floats.filter((f) => f.id === id).length;
     const dx = [0, 6, -6, 3, -3][n % 5]!;
-    this.floats.push({ id, text, color, t0, dx });
+    this.floats.push({ id, text, color, t0, dx, ...(word ? { word } : {}) });
   }
 
   /** Cae (un defensor herido o un bandido, que suelta lo que lleva). */
@@ -904,6 +1134,12 @@ export class RaidShow {
 
   /** Donde se pelea: cada uno se arrima al enemigo más cercano y le atiza. */
   private brawl(dt: number): void {
+    // Una sala con gente de los dos bandos es pelea, aunque se diera por acabada en un momento en
+    // que uno aún no había entrado (el paso `fight` llega una vez): si no, se quedan amontonados.
+    const lados = new Map<string, number>();
+    for (const [id, node] of this.at)
+      lados.set(node, (lados.get(node) ?? 0) | (isBandit(id) ? 1 : 2));
+    for (const [node, l] of lados) if (l === 3 && this.areas.has(node)) this.fights.add(node);
     for (const node of this.fights) {
       const a = this.areas.get(node);
       if (!a) continue;
@@ -930,14 +1166,41 @@ export class RaidShow {
         const dir = dx >= 0 ? 1 : -1;
         // Se arriman; los golpes los dan los pasos `hit` (los de verdad).
         // Quien dispara o lanza hechizos se queda a distancia (si cabe en la sala).
-        const o = this.crowd.outfit(u.id);
-        const b = o ? blowOf(o) : 'tajo';
-        const reach =
-          (b === 'tiro' || b === 'conjuro') && Math.abs(dx) <= RANGED_REACH + 30
-            ? RANGED_REACH
-            : 11;
+        const b = this.crowd.blowOf(u.id) ?? 'tajo';
+        const lejos = (b === 'tiro' || b === 'conjuro') && Math.abs(dx) <= RANGED_REACH + 30;
+        // Separados (4d-4): los del mismo bando que pelean igual hacen cola, uno tras otro, en vez
+        // de amontonarse sobre el mismo enemigo (se ve cuántos son y qué hace cada uno).
+        const suyos = here.filter((o) => {
+          if (o.id === u.id || isBandit(o.id) !== isBandit(u.id)) return false;
+          const ob = this.crowd.blowOf(o.id);
+          const ol = ob === 'tiro' || ob === 'conjuro';
+          return ol === lejos;
+        });
+        const yo = Math.abs(dx);
+        const puesto = suyos.filter((o) => {
+          const d = Math.abs(o.w!.x - foe.w!.x);
+          return d < yo - 0.5 || (Math.abs(d - yo) <= 0.5 && o.id < u.id);
+        }).length;
+        // En fondo (usuario, 24 dic), héroes y bandidos: de dos en adelante, en dos filas al
+        // tresbolillo; si no caben hasta la pared, en tres. Solo cambia dónde se pintan.
+        const base = lejos ? RANGED_REACH : 11;
+        const sitio = dir > 0 ? foe.w!.x - base - a.x0 : a.x1 - (foe.w!.x + base);
+        const porFila = Math.max(1, Math.floor(Math.max(0, sitio) / SEPARA) + 1);
+        const n = suyos.length + 1;
+        const filas = n < 2 ? 1 : n <= porFila * 2 ? 2 : 3;
+        const fila = puesto % filas;
+        const col = Math.floor(puesto / filas);
+        this.crowd.fondo(u.id, FONDOS[filas - 1]![fila]!, dt);
+        // (Cada fila, un poco más atrás que la de delante: el orden por distancia no cambia.)
+        const reach = base + col * SEPARA + (fila * SEPARA) / filas;
         if (Math.abs(dx) > reach)
           this.crowd.nudge(u.id, dir * Math.min(Math.abs(dx) - reach + 1, 40 * dt));
+        else if (Math.abs(dx) < reach - 3) {
+          // Hacia atrás, sin salirse de la sala (si no cabe, se queda donde está).
+          const paso = -dir * Math.min(reach - Math.abs(dx), 24 * dt);
+          const x = u.w!.x + paso;
+          if (x > a.x0 + 2 && x < a.x1 - 2) this.crowd.nudge(u.id, paso, dir);
+        }
       }
       if (!any && !here.some((u) => u.w!.moving)) this.fights.delete(node);
     }

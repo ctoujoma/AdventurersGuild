@@ -7,6 +7,7 @@ import { salaries } from './game';
 import {
   STEPS,
   firstDue,
+  letterDue,
   payReady,
   tutorialHero,
   tutorialOn,
@@ -44,6 +45,18 @@ describe('tutorial guiado', () => {
   it('el reloj está parado mientras dura', () => {
     const s = newGame('reloj', { tutorial: true });
     expect(reduce(s, { type: 'tick', to: 100 })).toBe(s);
+  });
+
+  it('la carta del tío solo se debe con el tutorial en marcha, y saltarlo la da por leída', () => {
+    const s = newGame('carta', { tutorial: true });
+    expect(letterDue(s)).toBe(true);
+    // Saltado sin leerla (se cerró el juego con la carta delante): no vuelve a salir.
+    const saltado = reduce(s, { type: 'tutorial', op: 'saltar' });
+    expect(saltado.tutorial?.letter).toBe(true);
+    expect(letterDue(saltado)).toBe(false);
+    // Partidas guardadas que ya se quedaron así: tampoco.
+    const vieja = { ...saltado, tutorial: { ...saltado.tutorial!, letter: undefined } };
+    expect(letterDue(vieja)).toBe(false);
   });
 
   it('se puede saltar entero', () => {

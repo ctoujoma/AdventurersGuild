@@ -1,3 +1,6 @@
+import type { HiloId } from '../data/hilos';
+import type { RobleScene } from '../core/roble';
+import type { ArmaId } from '../core/armas';
 import type { Material } from '../core/materials';
 import type { HeroLook, HeroMarks } from '../art/heroes/look';
 import type { Building, Duel, IncidentEnd, ItemIcon, Rarity, Sex, TrophyIcon } from '../core/model';
@@ -20,6 +23,8 @@ export interface SceneHero {
   status: HeroStatus;
   look: HeroLook;
   marks: HeroMarks;
+  /** Con qué va (Beta, `core/armas.ts`): lo que lleva en la mano al pelear y al entrenar. */
+  arma?: ArmaId;
   /** De guardia en el recibidor (la vista de salas lo enseña). */
   guard?: boolean;
   /** De guardia en la cámara del tesoro: patrulla dentro, día y noche. */
@@ -99,10 +104,17 @@ export interface SceneModel {
   /** Decoración del salón, adornos de la fachada y visitantes de hoy. */
   decor: string[];
   facade?: string[];
+  /** El nombre de la taberna, si se ha puesto el letrero que lo lleva. */
+  name?: string;
   /** Tejado, paredes, rótulo y jardineras de la fachada. */
   look?: FacadeLook;
   /** El jardín de entre el edificio y el anexo (si lo hay: `building.wing`). */
   garden?: GardenLook;
+  /**
+   * El Roble, la sala del árbol (solo con Beta; ver `docs/encargos/arte-roble.md`): su nivel (0, en
+   * ruinas), los orbes por clase, el último investigado y quién trabaja. Sin él, no se pinta.
+   */
+  roble?: RobleScene;
   /** Tema de color de las telas de cada sala (por id). */
   tints?: Record<string, TintId>;
   visitors?: SceneVisitors;
@@ -184,6 +196,10 @@ export interface SceneCraft {
   room: string;
   /** Lo que sale (o lo que se desmonta). */
   icon: ItemIcon;
+  /** El modelo, si es un arma con el suyo. */
+  hilo?: HiloId;
+  /** Si es un arma legendaria (se templa), su nombre. */
+  unique?: string;
   rarity: Rarity;
   /** Lo que lleva, de 0 a 1. */
   frac: number;
@@ -215,6 +231,8 @@ export interface SceneIncident {
   until?: number;
   /** La pelea con el ladrón, golpe a golpe (segundos del reloj desde `at`). */
   duel?: Duel;
+  /** El nocturno, aún entrando (sin aviso): `from` es cuando se le da por llegado. */
+  entering?: boolean;
 }
 
 /** Equipo sin dueño, con su rareza (se cuelga en la armería o va en arcones). */
@@ -223,9 +241,14 @@ export interface GearView {
   rarity: Rarity;
   /** Mejoras del taller (+1 a +3): sus galones en el icono. */
   plus?: number;
+  /** El arma, si tiene dibujo propio (con Beta): su modelo o el nombre de la legendaria. */
+  hilo?: HiloId;
+  unique?: string;
 }
 
 export type SoundName =
+  /** La campana del recibidor. */
+  | 'bell'
   | 'click'
   | 'purr'
   | 'bark'
@@ -234,6 +257,10 @@ export type SoundName =
   | 'sparks'
   | 'lute'
   | 'splash'
+  /** Hojas que se rozan: un árbol, un arbusto o una maceta que se toca. */
+  | 'hojas'
+  /** Un caldero que borbotea. */
+  | 'burbujas'
   | 'creak'
   /** Las cadenas del rótulo, al darle un golpe. */
   | 'chain'
@@ -268,16 +295,26 @@ export interface SceneCallbacks {
   onDrop?(id: string, room: string | null): void;
   /** Alguien ha llegado andando a la sala de su tarea (la sastrería empieza a coser). */
   onArrive?(id: string, room: string): void;
+  /** El ladrón nocturno ha llegado a su sala (id del incidente). */
+  onThiefIn?(id: string): void;
   /** Modo obras: se empieza a arrastrar la sala elegida (para moverla) y se suelta fuera de sitio. */
   onRoomDrag?(id: string): void;
-  onRoomDrop?(): void;
+  /** Se soltó la sala fuera de una casilla; `at`, el punto de la página (¿sobre el cajón?). */
+  onRoomDrop?(at?: { x: number; y: number }): void;
   onSound?(name: SoundName, volume?: number): void;
   onFrame?(listener: Point): void;
   /**
    * El tiempo que hace, unas veces por segundo (para el sonido): lluvia, viento y tormenta de 0
-   * a 1, y cuánto de lo que se ve es fuera (0: mirando dentro de las salas).
+   * a 1, nieve y niebla, y cuánto de lo que se ve es fuera (0: mirando dentro de las salas).
    */
-  onWeather?(w: { rain: number; wind: number; storm: number; outside: number }): void;
+  onWeather?(w: {
+    rain: number;
+    wind: number;
+    storm: number;
+    snow: number;
+    fog: number;
+    outside: number;
+  }): void;
   /** Un relámpago: el trueno, dentro de `delay` segundos, con fuerza `power` (0–1). */
   onThunder?(delay: number, power: number): void;
   /** Entra o sale la cámara lenta (arrastrando a alguien en el asalto en directo). */

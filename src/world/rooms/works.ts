@@ -4,7 +4,15 @@
  * escalera, con su rectángulo en el corte del edificio. Lógica pura: la escena los marca y la
  * interfaz decide qué hacer con el que se toque.
  */
-import { GARDEN_W, MAX_COLS, MAX_DOWN, MAX_UP, WING_COL, WING_START } from '../../core/balance';
+import {
+  GARDEN_W,
+  MAX_COLS,
+  MAX_DOWN,
+  MAX_UP,
+  ROOM_COST,
+  WING_COL,
+  WING_START,
+} from '../../core/balance';
 import { customOf, type Action } from '../../core/game';
 import type { GameState, Room } from '../../core/model';
 import {
@@ -13,15 +21,20 @@ import {
   planExtend,
   planMove,
   planPlot,
+  planShrink,
   planStair,
   planWing,
   LOCKED,
   planUnstair,
-  inGarden,
+  inPaso,
+  lotes,
   isShaft,
   onLot,
   roomAt,
   spanOf,
+  spotIssue,
+  trying,
+  unsupported,
   type ExtendDir,
   type Plan,
 } from '../../core/rooms';
@@ -37,12 +50,12 @@ import {
   stairX,
   floorTop,
   roomRect,
-  roomsLayout,
+  WALL,
   type Rect,
   gardenRect,
   gardenSlots,
 } from './layout';
-import { t } from '../../textos';
+import { list, t } from '../../textos';
 
 /** Qué se está eligiendo en la escena. */
 export type Pick =
@@ -53,9 +66,11 @@ export type Pick =
   /** Ganar sitio tocando la escena: los huecos que se pueden excavar y el solar de al lado. */
   | { kind: 'expand' }
   /** Poner una pieza en un trozo del jardín, o el claustro planta a planta. */
-  | { kind: 'garden'; piece: GardenPieceId | 'claustro' }
+  | { kind: 'garden'; piece: GardenPieceId | 'claustro' | 'quitar' }
   /** Ampliar una sala elegida: casillas a los lados y encima (si crece en alto). */
-  | { kind: 'grow'; id: string };
+  | { kind: 'grow'; id: string }
+  /** Encoger una sala elegida: sus huecos de los bordes, en coral, con lo que devuelven. */
+  | { kind: 'shrink'; id: string };
 
 export interface Target {
   id: string;
@@ -94,6 +109,36 @@ function roomAtRect(b: GameState['building'], r: Room, dir: ExtendDir): Room | u
   return undefined;
 }
 
+/**
+ * Las salas (menos `r`) que pisaría `r` puesta en (`c`, `f`); con `dir`, las del hueco al que
+ * crecería.
+ */
+function occupants(
+  b: GameState['building'],
+  r: Room,
+  c: number,
+  f: number,
+  dir?: ExtendDir,
+): Room[] {
+  const box =
+    dir === 'up'
+      ? { col: c, floor: f + r.h, w: r.w, h: 1 }
+      : dir
+        ? { col: dir === 'left' ? c - 1 : c + r.w, floor: f, w: 1, h: r.h }
+        : { col: c, floor: f, w: r.w, h: r.h };
+  return b.rooms.filter(
+    (o) =>
+      o.id !== r.id &&
+      o.col < box.col + box.w &&
+      box.col < o.col + o.w &&
+      o.floor < box.floor + box.h &&
+      box.floor < o.floor + o.h,
+  );
+}
+
+/** «el dormitorio» o «el dormitorio y la capilla»: lo que iría al cajón. */
+const whoGo = (rooms: Room[]) => list(rooms.map((o) => ROOMS[o.type].name.toLowerCase()));
+
 /** Una frase corta de lo que se va a hacer, para el aviso de abajo. */
 export function pickTitle(s: GameState, pick: Pick): string {
   switch (pick.kind) {
@@ -102,7 +147,7 @@ export function pickTitle(s: GameState, pick: Pick): string {
         ? t('escena.works.elige_por_donde_ampliar', { cosa: ROOMS[pick.type].name.toLowerCase() })
         : t('escena.works.elige_donde_construir', { cosa: ROOMS[pick.type].name.toLowerCase() });
     case 'move': {
-      const r = s.building.rooms.find((x) => x.id === pick.id);
+      const r = [...s.building.rooms, ...(s.building.stash ?? [])].find((x) => x.id === pick.id);
       return r
         ? t('escena.works.elige_a_donde_mover', { cosa: ROOMS[r.type].name.toLowerCase() })
         : t('escena.works.elige_sitio');
@@ -115,10 +160,14 @@ export function pickTitle(s: GameState, pick: Pick): string {
       return t('escena.works.toca_un_hueco_para');
     case 'grow':
       return t('escena.works.toca_un_para_ampliar');
+    case 'shrink':
+      return t('escena.works.toca_un_hueco_encoger');
     case 'garden':
       return pick.piece === 'claustro'
         ? t('escena.works.claustro_toca_una_planta')
-        : t('escena.works.elige_donde_poner', { cosa: GARDEN_PIECES[pick.piece].toLowerCase() });
+        : pick.piece === 'quitar'
+          ? t('escena.works.toca_lo_que_quitas')
+          : t('escena.works.elige_donde_poner', { cosa: GARDEN_PIECES[pick.piece].toLowerCase() });
   }
 }
 
@@ -137,10 +186,37 @@ export function whyNoSpot(s: GameState, type: RoomType): string {
   else {
     const hi = type === 'torre' ? MAX_UP + 1 : MAX_UP;
     for (let f = -MAX_DOWN; f <= hi; f++)
-      for (let c = 0; c < spanOf(b); c++) if (!roomAt(b, c, f)) note(planBuild(s, type, c, f));
+      for (let c = 0; c < spanOf(b); c++) {
+        if (roomAt(b, c, f)) continue;
+        const quick = spotIssue(b, type, c, f);
+        note(quick ? { error: quick } : planBuild(s, type, c, f));
+      }
   }
   const all = [...seen].sort((x, y) => y[1] - x[1]).map(([e]) => e);
   return all.find((e) => /rango/.test(e)) ?? all[0] ?? t('escena.works.no_queda_ningun_sitio');
+}
+
+/**
+ * Para la hoja de obras: si hay algún sitio para `type` y lo que cuesta (lo más barato, al
+ * ampliar una única). Para en el primer sitio que vale en vez de calcularlos todos: la hoja lo
+ * pregunta para cada sala con cada cambio del borrador.
+ */
+export function buildChoice(s: GameState, type: RoomType): { ok: boolean; cost: number } {
+  const b = s.building;
+  const own = ROOMS[type].unique ? b.rooms.find((r) => r.type === type) : undefined;
+  if (own) {
+    const costs = (['left', 'right', 'up'] as const)
+      .map((d) => planExtend(s, own.id, d))
+      .flatMap((p) => ('error' in p ? [] : [p.cost]));
+    return { ok: costs.length > 0, cost: costs.length ? Math.min(...costs) : 0 };
+  }
+  const hi = type === 'torre' ? MAX_UP + 1 : MAX_UP;
+  for (let f = -MAX_DOWN; f <= hi; f++)
+    for (let c = 0; c < spanOf(b); c++) {
+      if (spotIssue(b, type, c, f)) continue;
+      if (!('error' in planBuild(s, type, c, f))) return { ok: true, cost: ROOM_COST[type][1]! };
+    }
+  return { ok: false, cost: ROOM_COST[type][1]! };
 }
 
 /**
@@ -151,7 +227,7 @@ export function freeCells(b: GameState['building']): [number, number][] {
   const out: [number, number][] = [];
   const span = spanOf(b);
   for (let c = 0; c < span; c++)
-    if (onLot(b, c) && !inGarden(b, c) && !roomAt(b, c, 0)) out.push([c, 0]);
+    if (onLot(b, c) && !inPaso(b, c) && !roomAt(b, c, 0)) out.push([c, 0]);
   for (const k of b.dug) {
     const [c, f] = k.split(',').map(Number) as [number, number];
     if (!roomAt(b, c, f)) out.push([c, f]);
@@ -184,7 +260,7 @@ export function cloisterRoom(b: GameState['building']): CloisterParts {
 }
 
 /** Los sitios del jardín: los 3 trozos para una pieza, o las plantas del claustro. */
-function gardenTargets(s: GameState, piece: GardenPieceId | 'claustro'): Target[] {
+function gardenTargets(s: GameState, piece: GardenPieceId | 'claustro' | 'quitar'): Target[] {
   const b = s.building;
   const g = gardenRect(b);
   if (!g) return [];
@@ -199,6 +275,33 @@ function gardenTargets(s: GameState, piece: GardenPieceId | 'claustro'): Target[
       action: { type: 'gardenLook', patch },
       ...(blocked ? { blocked } : {}),
     });
+  // Quitar: solo lo que hay puesto (cada pieza y la planta de arriba de cada lado del claustro).
+  if (piece === 'quitar') {
+    const now = Array.from({ length: GARDEN_W }, (_, j) => look.slots?.[j] ?? null);
+    gardenSlots(b).forEach((rect, i) => {
+      const had = now[i];
+      if (!had) return;
+      const slots = now.map((x, j) => (j === i ? null : x));
+      push(rect, t('escena.works.quitar', { nombre: GARDEN_PIECES[had].toLowerCase() }), { slots });
+    });
+    const room = cloisterRoom(b);
+    const had = cloisterParts(look.cloister);
+    const top = {
+      edificio: Math.min(had.edificio, room.edificio),
+      anexo: Math.min(had.anexo, room.anexo),
+    };
+    for (const side of ['edificio', 'anexo'] as const) {
+      const n = top[side];
+      if (!n) continue;
+      const x = side === 'edificio' ? g.x : g.x + g.w - CLOISTER_W;
+      push(
+        { x, y: floorTop(n - 1), w: CLOISTER_W, h: ROOM_H },
+        t('escena.works.quitar_esta_planta_del'),
+        { cloister: { ...top, [side]: n - 1 } },
+      );
+    }
+    return out;
+  }
   if (piece !== 'claustro') {
     const name = GARDEN_PIECES[piece].toLowerCase();
     gardenSlots(b).forEach((rect, i) => {
@@ -305,18 +408,33 @@ export function targetsFor(s: GameState, pick: Pick): Target[] {
       break;
     }
     case 'move': {
-      const r = b.rooms.find((x) => x.id === pick.id);
+      const inStash = b.stash?.find((x) => x.id === pick.id);
+      const r = b.rooms.find((x) => x.id === pick.id) ?? inStash;
       if (!r) break;
+      const stashed = !!inStash;
       const name = ROOMS[r.type].name;
       const hi = r.type === 'torre' ? MAX_UP + 1 : MAX_UP;
       for (const f of floors(-MAX_DOWN, hi))
         for (let c = 0; c + r.w <= spanOf(b); c++) {
-          if (c === r.col && f === r.floor) continue;
-          const plan = planMove(s, r.id, c, f);
+          if (!stashed && c === r.col && f === r.floor) continue;
+          // Encima de otra sala se puede soltar (se cambian o va al cajón), salvo el recibidor.
+          const under = occupants(b, r, c, f);
+          if (under.some((o) => ROOMS[o.type].fixed)) continue;
+          const plan = trying(() => planMove(s, r.id, c, f));
+          const one = under[0];
+          const swap = !stashed && under.length === 1 && one!.w === r.w && one!.h === r.h;
+          const what = name.toLowerCase();
           add(
             plan,
             roomRect(b, { ...r, col: c, floor: f }),
-            t('escena.works.mover', { cosa: name.toLowerCase() }),
+            swap
+              ? t('escena.works.cambiar_con', { cosa: ROOMS[one!.type].name.toLowerCase() })
+              : one
+                ? t(stashed ? 'escena.works.colocar_empuja' : 'escena.works.mover_empuja', {
+                    cosa: what,
+                    otra: whoGo(under),
+                  })
+                : t(stashed ? 'escena.works.colocar' : 'escena.works.mover', { cosa: what }),
             {
               type: 'move',
               id: r.id,
@@ -349,6 +467,15 @@ export function targetsFor(s: GameState, pick: Pick): Target[] {
         if (!fits) continue;
         const action: Action = { type: 'extend', id: r.id, dir };
         const plan = planExtend(s, r.id, dir);
+        const pushed = roomAtRect(b, r, dir);
+        if (!('error' in plan) && pushed) {
+          const label = t('escena.works.ampliar_empuja', {
+            nombre: name,
+            otra: whoGo(occupants(b, r, r.col, r.floor, dir)),
+          });
+          add(plan, rect, label, action);
+          continue;
+        }
         if ('error' in plan) {
           const why = roomAtRect(b, r, dir)
             ? t('escena.works.ahi_esta', {
@@ -360,12 +487,53 @@ export function targetsFor(s: GameState, pick: Pick): Target[] {
       }
       break;
     }
+    case 'shrink': {
+      const r = b.rooms.find((x) => x.id === pick.id);
+      if (!r) break;
+      const name = ROOMS[r.type].name.toLowerCase();
+      // Una franja en el borde que se quita (no la columna entera: se pisarían): los lados, a lo
+      // alto; arriba, entre los dos lados.
+      const R = roomRect(b, r);
+      const side = r.w > 1 ? Math.round(CELL_W * 0.3) : 0;
+      const top = r.h > 1 ? Math.round(ROOM_H * 0.3) : 0;
+      const sides: [ExtendDir, Rect, boolean][] = [
+        ['left', { x: R.x, y: R.y + top, w: side, h: R.h - top }, r.w > 1],
+        ['right', { x: R.x + R.w - side, y: R.y + top, w: side, h: R.h - top }, r.w > 1],
+        ['up', { x: R.x + side, y: R.y, w: R.w - side * 2, h: top }, r.h > 1],
+      ];
+      for (const [dir, rect, fits] of sides)
+        if (fits)
+          add(planShrink(s, r.id, dir), rect, t('escena.works.encoger', { nombre: name }), {
+            type: 'shrink',
+            id: r.id,
+            dir,
+          });
+      break;
+    }
     case 'expand': {
+      // Las salas que se han quedado en el aire, en rojo: al tocarlas se elige la sala (y su
+      // tarjeta dice que hay que moverla o guardarla en el cajón).
+      for (const r of unsupported(b)) {
+        const why = t('escena.works.sin_apoyo', { cosa: ROOMS[r.type].name });
+        out.push({
+          id: `obra:${out.length}`,
+          rect: roomRect(b, r),
+          label: why,
+          cost: 0,
+          action: { type: 'stash', id: r.id },
+          blocked: why,
+        });
+      }
       const dig = targetsFor(s, { kind: 'dig' });
       out.push(...dig);
       // El solar de al lado: el hueco de la planta baja a la derecha del edificio (o del anexo).
       // Con el edificio a todo lo ancho, en ese hueco se compra el patio trasero.
-      const plot = { x: roomsLayout(b).right + 4, y: floorTop(0), w: CELL_W - 8, h: ROOM_H };
+      // (El solar de El Roble, si está, va aparte: el de al lado es el del último que se compra.)
+      const last = lotes(b)
+        .filter((l) => l.tipo !== 'roble')
+        .at(-1)!;
+      const plotX = colX(b, last.desde + last.w) + WALL + 4;
+      const plot = { x: plotX, y: floorTop(0), w: CELL_W - 8, h: ROOM_H };
       add(planPlot(s), plot, t('escena.works.comprar_solar'), { type: 'buyPlot' });
       // El patio trasero se marca con el jardín: 3 huecos de ancho y 2 plantas de alto, para que se
       // vea que no es un solar más.

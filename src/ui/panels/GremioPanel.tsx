@@ -9,13 +9,15 @@ import {
   salaries,
   upgradeCost,
 } from '../../core/game';
-import { defense, notoriety } from '../../core/raids';
+import { notoriety } from '../../core/raids';
+import { useDefense } from '../useDefense';
 import type { Facilities, GameState } from '../../core/model';
 import { FACILITY_INFO } from '../../data/labels';
 import { YARD } from '../../data/rooms';
 import { help } from '../HoldHelp';
 import { nightIn } from '../when';
 import { GoalRow } from './LibroPanel';
+import { apagado, Why } from '../Why';
 import { Icon, type IconName } from '../icons';
 import { capBand } from '../../data/raids';
 import { t } from '../../textos';
@@ -31,8 +33,9 @@ interface Props {
   onPayDebt?: () => void;
   /** Vista de salas: la lista de obras sustituye a la de mejoras (el patio sigue igual). */
   obras?: ComponentChildren;
-  /** Abrir directamente en las salas (mientras se planea una reforma). */
-  obrasFirst?: boolean;
+  /** U1: en las salas (la hoja de dentro; el título y la flecha atrás los pone el panel). */
+  salas: boolean;
+  onSalas: (on: boolean) => void;
   /** Los adornos con candado (el tutorial): el porqué, que se dice al tocar. */
   adornosLocked?: string;
   onLocked?: (why: string) => void;
@@ -55,11 +58,11 @@ export function GremioPanel({
   onTaberna,
   onPayDebt,
   obras,
-  obrasFirst,
   adornosLocked,
   onLocked,
+  salas,
+  onSalas: setSalas,
 }: Props) {
-  const [salas, setSalas] = useState(!!focus || !!obrasFirst);
   /** Pagar todo a Merlo: el primer toque pide confirmar. */
   const [sure, setSure] = useState(false);
   useEffect(() => {
@@ -70,7 +73,8 @@ export function GremioPanel({
   const next = nextPayment(game);
   const home = game.heroes.filter((h) => h.status === 'ok').length;
   const guards = game.heroes.filter((h) => h.guard).length;
-  const def = Math.round(defense(game) * 10);
+  const odds = useDefense(game);
+  const def = odds === null ? null : Math.round(odds * 10);
   const nights = game.raid ? Math.max(0, game.raid.day - game.day) : 0;
 
   const facility = (k: keyof Facilities) => {
@@ -101,13 +105,13 @@ export function GremioPanel({
               {t('paneles.gremio.mejora', { efecto: info.effect(level + 1) })}
             </span>
           )}
+          {cost !== null && <Why why={why} />}
         </div>
         {cost !== null ? (
           <button
             class="btn btn-gold"
             aria-label={t('paneles.gremio.mejorar_por_monedas', { nombre: info.name, coste: cost })}
-            disabled={!!why}
-            title={why ?? undefined}
+            {...apagado(why)}
             onClick={() => onUpgrade(k)}
           >
             <Icon name="coin" size={12} /> {cost}
@@ -122,9 +126,6 @@ export function GremioPanel({
   if (salas)
     return (
       <>
-        <button class="back" onClick={() => setSalas(false)}>
-          {t('paneles.gremio.gremio')}
-        </button>
         {obras ? (
           <>
             {obras}
@@ -243,9 +244,16 @@ export function GremioPanel({
         )}
         <span
           class="fact"
-          {...help(t('paneles.gremio.si_asaltaran_esta_noche', { def, home, guards }))}
+          {...help(
+            def === null
+              ? t('paneles.gremio.defensa_contando_ayuda')
+              : t('paneles.gremio.si_asaltaran_esta_noche', { def, home, guards }),
+          )}
         >
-          <Icon name="escudo" size={12} /> {t('paneles.gremio.defensa_10', { def })}
+          <Icon name="escudo" size={12} />{' '}
+          {def === null
+            ? t('paneles.gremio.defensa_contando')
+            : t('paneles.gremio.defensa_10', { def })}
         </span>
         <span class="fact" {...help(t('paneles.gremio.notoriedad_cuanto_mas_famoso'))}>
           <Icon name="star" size={12} />{' '}

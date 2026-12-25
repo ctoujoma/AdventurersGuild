@@ -1,10 +1,12 @@
 /**
  * Asaltos a la taberna: cuanto más famoso y rico es el gremio, más apetece a los bandidos.
  * Se programan con unos días de antelación (a veces llega un chivatazo) y se pelean sala a
- * sala (core/assault.ts): si alguien sale con vida, saqueo; si caen todos, tregua y botín.
- * Todo se aplica sobre el estado ya copiado al terminar el día.
+ * sala (core/assault.ts). Acaban por grados (`RaidGrade`): repelido (no se llevan nada: tregua y
+ * botín), se llevaron algo o saqueo; solo se llevan lo que sacan de la cámara los que llegan a
+ * ella. Todo se aplica sobre el estado ya copiado al terminar el día.
  */
-import { bandKey, defeated } from './bestiary';
+import { chapas, duelos, trasPelea } from './gestas';
+import { bandKey, beatenBy, defeated } from './bestiary';
 import { healthOf, hpOf, setHp, woundChip } from './health';
 import { DOG_TIPOFF } from '../data/custom';
 import {
@@ -24,17 +26,23 @@ import {
   TOWER_DETER,
   RAID_NOTORIETY,
   RAID_XP,
+  RAID_SACK_REP,
+  RAID_SOME_REP,
   SPY_DAYS,
   SPY_RISK,
   rankIndex,
   DOWNED_HP,
   RAID_DEATH,
+  RAID_FALL_DEATH,
+  deathOdds,
 } from './balance';
 import {
   YARD,
   assaultSetup,
   banditCount,
+  gradeOf,
   holdOdds,
+  holdRun,
   likelyStrength,
   raidLog,
   raidSeed,
@@ -42,8 +50,10 @@ import {
 } from './assault';
 import { THREAT_RAIDS, threatOf } from './events';
 import { emptyStats } from './feats';
-import type { DawnEvent, GameState, Report } from './model';
+import type { DawnEvent, Gana, GameState, Report } from './model';
 import { levelUp } from './resolve';
+import { descubreGafe } from './ficha';
+import { applyFight, duelo } from './applyFight';
 import { Rng } from './rng';
 import { priceOf } from './gear';
 
@@ -71,6 +81,9 @@ const defendersOf = (s: GameState) => s.heroes.filter((h) => h.status === 'ok');
 
 /** De cada diez asaltos como el que vendría esta noche, cuántos se pararían en seco. */
 export const defense = (s: GameState) => holdOdds(s, likelyStrength(s, notoriety(s)));
+
+/** Lo mismo que `defense`, de asalto en asalto (para la interfaz: `ui/useDefense.ts`). */
+export const defenseRun = (s: GameState) => holdRun(s, likelyStrength(s, notoriety(s)));
 
 /** Chivatazo: más fácil con un explorador en casa o con la sala de mapas. */
 function tipoff(s: GameState, rng: Rng, events: DawnEvent[], firstTry: boolean): void {
@@ -135,9 +148,14 @@ function resolveRaid(s: GameState, rng: Rng, events: DawnEvent[]): Report {
   const chips: Report['chips'] = [];
   const chip = (key: string, p: Params, k: 'good' | 'bad' | 'info') =>
     chips.push({ t: msg(`asaltos.${key}`, p), k });
-  const won = fight.escaped === 0;
-  const key = won ? bandKey(raid.band) : null;
-  if (key) defeated(s, key);
+  // Por grados: solo se llevan algo los que llegaron a la cámara y salieron con ello. Los grados
+  // salen del motor nuevo (Beta); con la v1, como antes: repelido o saqueo.
+  const graded = fight.grade !== undefined;
+  const grade = gradeOf(fight);
+  const won = grade === 'repelido';
+  const sacked = grade === 'saqueo';
+  const key = bandKey(raid.band);
+  if (key) (won ? defeated : beatenBy)(s, key);
   const hurt = s.heroes.filter((h) => fallen.has(h.id));
   const steps = raidLog(fight.plan);
   const guards = s.heroes.filter((h) => fight.plan.start[h.id] === fight.plan.route[0] && h.guard);
@@ -171,10 +189,14 @@ function resolveRaid(s: GameState, rng: Rng, events: DawnEvent[]): Report {
     );
   if (!ds.length) body.push(msg('asaltos.asalto_vacio'));
   if (steps.some((x) => x.kind === 'open'))
-    body.push(msg(fight.stolen > 0 ? 'asaltos.camara_saqueo' : 'asaltos.camara_nada'));
+    body.push(
+      msg((graded ? !won : fight.stolen > 0) ? 'asaltos.camara_saqueo' : 'asaltos.camara_nada'),
+    );
   else if (steps.some((x) => x.kind === 'lock')) body.push(msg('asaltos.cerradura'));
 
   if (fight.recovered > 0) chip('chip_recuperado', { n: fight.recovered }, 'good');
+  // El gafe oculto se descubre tras su primera pelea (con Beta: los grados son del motor nuevo).
+  for (const h of descubreGafe(ds, graded ? 2 : 1)) chip('chip_gafe', { heroe: h.name }, 'info');
   if (won) {
     const loot = rng.int(15, 45) + fight.downed * 5;
     const truce = rng.int(8, 12);
@@ -195,46 +217,105 @@ function resolveRaid(s: GameState, rng: Rng, events: DawnEvent[]): Report {
       chips.push(...levelUp(s, h));
     }
   } else {
+    // Se llevaron algo (unos pocos salieron con lo suyo) o saqueo (salió la mayoría).
+    const repLoss = sacked ? RAID_SACK_REP : RAID_SOME_REP;
     s.gold = Math.max(0, s.gold - fight.stolen);
-    s.rep = Math.max(0, s.rep - 3);
+    s.rep = Math.max(0, s.rep - repLoss);
     s.truce = s.day + rng.int(4, 6);
-    body.push(line('asalto_perdido', RAID_LOST, {}));
+    body.push(sacked ? line('asalto_perdido', RAID_LOST, {}) : msg('asaltos.asalto_algo', band));
+    if (graded) chip(sacked ? 'chip_saqueo_grado' : 'chip_algo', {}, 'bad');
     if (fight.stolen > 0) chip('chip_saqueo', { n: fight.stolen }, 'bad');
-    chip('chip_menos_rep', { n: 3 }, 'bad');
-    // Los que salen con vida se llevan algo del arcón (nunca lo que los héroes llevan puesto).
-    for (let i = 0; i < Math.min(2, fight.escaped) && s.inventory.length; i++) {
+    chip('chip_menos_rep', { n: repLoss }, 'bad');
+    // Los que salen de la cámara con vida se llevan algo del arcón (nunca lo que los héroes
+    // llevan puesto): en un saqueo, hasta dos cosas y quizá un trofeo; si no, como mucho una.
+    const away = fight.away ?? fight.escaped;
+    for (let i = 0; i < Math.min(sacked ? 2 : 1, away) && s.inventory.length; i++) {
       if (i > 0 && !rng.chance(0.5)) break;
       const it = s.inventory.splice(rng.int(0, s.inventory.length - 1), 1)[0]!;
       chip('chip_robado', { objeto: it.name }, 'bad');
     }
-    if (s.trophies.length && rng.chance(0.25)) {
+    if (sacked && s.trophies.length && rng.chance(0.25)) {
       const t = s.trophies.splice(rng.int(0, s.trophies.length - 1), 1)[0]!;
       chip('chip_robado_trofeo', { trofeo: t.name }, 'bad');
     }
-    for (const h of ds) h.morale = Math.max(0, h.morale - 10);
+    for (const h of ds) h.morale = Math.max(0, h.morale - (sacked ? 10 : 5));
   }
-  // La vida que le queda a cada uno; quien cayó, grave (y, muy raro, no lo cuenta).
-  for (const h of s.heroes) {
-    const end = fight.hp?.[h.id];
-    if (fallen.has(h.id)) {
-      if (rng.chance(RAID_DEATH)) {
-        h.status = 'muerto';
-        delete h.guard;
-        delete h.job;
-        delete h.worn;
-        s.fallen.unshift({
-          id: h.id,
-          name: h.nick ? msg('general.apodado', { nombre: h.name, apodo: h.nick }) : h.name,
-          epitaph: msg('asaltos.epitafio', { ...band, dia: s.day }),
-        });
-        stats.lastDeath = s.day;
-        chip('chip_caido', { heroe: h.name, sexo: h.sex }, 'bad');
-        continue;
-      }
-      setHp(h, rng.range(DOWNED_HP[0], DOWNED_HP[1]));
-    } else if (end !== undefined && end < hpOf(h)) setHp(h, end);
-    else continue;
-    if (healthOf(h) !== 'sano') chips.push({ t: woundChip(h), k: 'bad' });
+  // La vida que le queda a cada uno; quien cayó, grave (y, muy raro, no lo cuenta: según lo
+  // brutal del golpe que le tumbó, CB5).
+  const kill = (h: (typeof s.heroes)[number]) => {
+    h.status = 'muerto';
+    delete h.guard;
+    delete h.job;
+    delete h.worn;
+    s.fallen.unshift({
+      id: h.id,
+      name: h.nick ? msg('general.apodado', { nombre: h.name, apodo: h.nick }) : h.name,
+      epitaph: msg('asaltos.epitafio', { ...band, dia: s.day }),
+    });
+    stats.lastDeath = s.day;
+    chip('chip_caido', { heroe: h.name, sexo: h.sex }, 'bad');
+  };
+  if (graded) {
+    // Con Beta, la regla de todas las peleas (`applyFight`, T4.1 y U7): la vida que deja la pelea
+    // (nunca la sube), quien cae grave y, de los que caen, muy raro, alguno no lo cuenta; el
+    // cobarde huye a tiempo y el clérigo salva a veces; el leal sufre el doble.
+    const party = s.heroes.filter((h) => fallen.has(h.id) || fight.hp?.[h.id] !== undefined);
+    const was = new Map(party.map((h) => [h.id, hpOf(h)]));
+    const out = applyFight(
+      party,
+      { downed: fight.fell, hp: fight.hp, over: fight.over },
+      { death: RAID_FALL_DEATH, plain: RAID_DEATH, onlyDown: true },
+      rng,
+    );
+    const dead = out.fallen.filter((f) => f.fate === 'muere').map((f) => f.hero);
+    for (const f of out.fallen)
+      if (f.fate === 'cobarde') body.push(msg('informes.cobarde', { heroe: f.hero.name }));
+      else if (f.fate === 'clerigo')
+        body.push(msg('informes.salvado', { heroe: f.hero.name, curandero: f.healer!.name }));
+    for (const h of party) {
+      if (dead.includes(h)) kill(h);
+      else if ((out.downed.includes(h) || hpOf(h) < was.get(h.id)!) && healthOf(h) !== 'sano')
+        chips.push({ t: woundChip(h), k: 'bad' });
+    }
+    if (dead.length)
+      for (const h of ds) if (!dead.includes(h)) h.morale = Math.max(0, h.morale - duelo(h, s.fac));
+  } else
+    for (const h of s.heroes) {
+      const end = fight.hp?.[h.id];
+      if (fallen.has(h.id)) {
+        if (rng.chance(deathOdds(RAID_FALL_DEATH, fight.over?.[h.id], RAID_DEATH))) {
+          kill(h);
+          continue;
+        }
+        setHp(h, rng.range(DOWNED_HP[0], DOWNED_HP[1]));
+      } else if (end !== undefined && end < hpOf(h)) setHp(h, end);
+      else continue;
+      if (healthOf(h) !== 'sano') chips.push({ t: woundChip(h), k: 'bad' });
+    }
+  // Los rasgos que se ganan (Beta).
+  const gana: Gana[] = [];
+  if (graded) {
+    const vivos = ds.filter((h) => h.status !== 'muerto');
+    gana.push(
+      ...trasPelea(
+        s,
+        vivos,
+        ds.length,
+        {
+          won,
+          downed: ds.filter((h) => fallen.has(h.id)).map((h) => h.id),
+          mata: fight.mata,
+          contra: fight.fuego ? ['fuego'] : [],
+        },
+        new Rng(`gesta-${s.day}`),
+      ),
+      ...duelos(
+        s,
+        vivos,
+        ds.filter((h) => h.status === 'muerto'),
+      ),
+    );
+    chips.push(...chapas(s, gana));
   }
   for (const w of s.workers) if (fallen.has(w.id)) chip('chip_golpes', { nombre: w.name }, 'bad');
   for (const h of ds) h.history.push(msg('asaltos.historial', { dia: s.day, banda: raid.band }));
@@ -243,16 +324,17 @@ function resolveRaid(s: GameState, rng: Rng, events: DawnEvent[]): Report {
     t: won
       ? msg('asaltos.aviso_ganado', { ...band, grupo: names, muchos: ds.length > 1 })
       : fight.stolen > 0
-        ? msg('asaltos.aviso_robo', { ...band, n: fight.stolen })
+        ? msg(sacked ? 'asaltos.aviso_robo' : 'asaltos.aviso_algo', { ...band, n: fight.stolen })
         : msg('asaltos.aviso_arcon', band),
     k: won ? 'good' : 'bad',
   });
   s.lastRaid = {
     day: s.day,
     band: raid.band,
-    bandits: banditCount(raid.strength),
+    bandits: graded ? fight.downed + fight.escaped : banditCount(raid.strength),
     defenders: ds.map((h) => h.id),
     won,
+    ...(graded ? { grade } : {}),
     hurt: hurt.map((h) => h.id),
     stolen: fight.stolen,
     recovered: fight.recovered,
@@ -264,11 +346,12 @@ function resolveRaid(s: GameState, rng: Rng, events: DawnEvent[]): Report {
     title: msg('asaltos.titulo', band),
     heroIds: ds.map((h) => h.id),
     who: names,
-    outcome: won ? 'Éxito' : 'Desastre',
+    outcome: won ? 'Éxito' : sacked ? 'Desastre' : 'Fracaso',
     body,
     chips,
+    ...(gana.length ? { gana } : {}),
     read: false,
-    raid: { won },
+    raid: graded ? { won, grade } : { won },
   };
 }
 

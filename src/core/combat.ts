@@ -7,20 +7,53 @@
  * en que se dieron. La interfaz juega la pelea en directo y el núcleo la vuelve a jugar con las
  * mismas órdenes para sacar el resultado (y el informe la repite igual).
  */
+import type { Contra, Tumbados } from './gestas';
 import { hpOf } from './health';
 import { BOSSES, type BossKind } from '../data/bosses';
+import { foeDef, minionFoe, type FoeDef, type FoeId } from '../data/enemigos';
+import { SUMMON_ATK, SUMMON_HP } from './movimientos';
+import type { MinionKind } from '../data/rivales';
 import {
   Fight,
   STEP,
   alive,
-  heroUnit,
+  overOf,
+  type AbilityId,
   type FightEvent,
   type FightOrder,
   type OrderInput,
+  type Side,
   type Unit,
 } from './fight';
+import { heroUnit } from './ficha';
+import { rasgoMult } from './rasgos';
+import { ATAQUES, AVISO } from './clases';
+import {
+  CARGA,
+  CORRE,
+  ENTRE,
+  FILA_DE_SERIE,
+  GOLPE,
+  HUECO,
+  cuerpoACuerpo,
+  ida,
+  lineasEnemigos,
+  ritmoConViaje,
+  type Linea,
+} from './filas';
+import type { MoveId } from './movimientos';
+import { engineNuevo } from './motor/beta';
 import { equip } from './resolve';
-import type { GameState, Mission } from './model';
+import { homeFight } from './generate';
+import {
+  JEFE_CUANTOS,
+  JEFE_MEDIDA,
+  JEFE_PESO,
+  JEFE_RAMPA,
+  JEFE_RAMPA_DE,
+  JEFE_RAMPA_NV,
+} from './balance';
+import type { Facilities, GameState, Hero, Mission } from './model';
 import { Rng } from './rng';
 import { t } from '../textos';
 
@@ -33,15 +66,34 @@ export {
   CRIT,
   CRIT_MULT,
   CRIT_OPEN,
+  IA_HEROES,
   STEP,
   WARN,
-  heroUnit,
   type AbilityId,
+  type HeroChoices,
   type Unit,
 } from './fight';
+export { combatStats, heroUnit } from './ficha';
 
 /** Si nadie ha caído del todo en este tiempo, el grupo se retira (cuenta como perder). */
-export const MAX_TIME = 90;
+export const MAX_TIME = 180;
+
+/**
+ * R2 (`docs/combate-rumbo.md`): el ritmo de las peleas de este motor (solo con Beta; la v1 va a su
+ * copia). `RITMO`: el reloj de la pelea va así de lento (golpes, recargas, avisos y efectos; los
+ * pasos, el tiempo de verdad, son los mismos). `VIDA`: la vida de todos se multiplica por esto; las
+ * curas, escudos y levantadas, que van por partes de la vida, se dividen por lo mismo (pesan lo
+ * mismo frente al daño). Juntas, la pelea es la misma pero dura unas ×3.
+ */
+export const RITMO = 1.6;
+export const VIDA = 1.8;
+/**
+ * El golpe normal, más espaciado que el resto (R3b, usuario: más pausa para ver los efectos): un
+ * héroe pega cada ~2,3 s en vez de ~2 s. Los especiales, reacciones y avisos no cambian.
+ */
+export const PAUSA_GOLPE = 1.15;
+/** Segundos del reloj de la pelea a segundos de verdad (los viajes y la escena van en de verdad). */
+const real = (s: number) => s * RITMO;
 
 /** Las órdenes de la pelea contra un jefe (las comunes menos la de mover: no hay salas). */
 export type Order = Exclude<FightOrder, { kind: 'move' }>;
@@ -53,6 +105,12 @@ export interface CombatSetup {
   seed: string;
   boss: BossKind;
   units: Unit[];
+  /**
+   * Versión del motor con que se juega (`engineNuevo()`: con Beta, la en uso; si no, la 1): una
+   * pelea guardada se repite con la suya
+   * (`motor/index.ts`). Sin ella (las de antes), la 1.
+   */
+  engine?: number;
 }
 
 export interface CombatResult {
@@ -62,10 +120,96 @@ export interface CombatResult {
   steps: number;
   /** La vida con la que acabó cada héroe (0–1): se guarda (`core/health.ts`). */
   hp?: Record<string, number>;
+  /**
+   * El sobredaño de cada héroe caído (CB5): cuánto por debajo de 0 le dejó el último golpe, en
+   * partes de su vida entera (0,5: medio cuerpo por debajo). Para su probabilidad de morir
+   * (`deathOdds`). Las peleas de la v1 no lo traen.
+   */
+  over?: Record<string, number>;
+  /** Lo que ha sacado cada codicioso de los enemigos que ha tumbado (monedas). */
+  monedas?: Record<string, number>;
+  /** Lo que ha tumbado cada héroe y contra qué familias se peleó (para `core/gestas.ts`). */
+  mata?: Record<string, Tumbados>;
+  contra?: Contra[];
 }
+
+/** Las familias de los enemigos de una pelea (y la Reina de la Cripta, que deja marca). */
+const familias = (fs: readonly Unit[]): Contra[] => [
+  ...new Set(
+    fs.flatMap((f) => {
+      const d = foeDef(f.foe);
+      return d ? [d.kin, ...(f.foe === 'reina' ? (['reina'] as const) : [])] : [];
+    }),
+  ),
+];
 
 /** Cuánto pesa el jefe frente a lo que pide el encargo (calibrado con `tools/calib.ts`). */
 export const FOE_TUNE = { hp: 18.4, atk: 0.555, minionHp: 2.26, minionAtk: 0.235 };
+/**
+ * Perillas de los enemigos en las peleas de la v2 (la ficha de combate, CB2; T2.2), lo que
+ * multiplica a `FOE_TUNE` y su defensa (que desde la v2 quita una parte de cada golpe):
+ *
+ * - **Jefes** (`foeUnits`): la vida crece con `dificultad + hpAdd` y el golpe con `dificultad +
+ *   atkAdd` (en la v1, `+3` y `+0`). Con esos sumandos el jefe escala menos que al cuadrado: la
+ *   curva por dificultad se abre (rampa) y «a su medida» (lo que pone el tablón, `homePower`)
+ *   cae cerca de la mitad en todos los niveles. Además cada jefe sale con su temple (`spread`):
+ *   entre 1 − spread y 1 + spread de su vida y su golpe, al azar con la semilla de la pelea (como
+ *   las bandas del asalto y los enemigos de la expedición).
+ * - **Expediciones y la pelea de los encargos** (`packUnits`): `packHp` y `packAtk`, con la cuenta
+ *   de la v1.
+ *
+ * Con dos filas (#360) los héroes aguantan menos (la retaguardia ya no está a salvo): las perillas
+ * bajaron (jefes de 0,79 a 0,76, esbirros a 0,962, manadas de 1,02 a 0,97) para que el punto del
+ * 50 % de cada tabla de `npm run combate` vuelva a donde estaba antes (`docs/combate-cifras.md`).
+ * Con el hueco de 1,5 pasos (antes 2; el cuerpo a cuerpo va y vuelve antes), el golpe de los jefes
+ * sube de 0,76 a 0,78 para que la tasa de cada jefe en `npm run calib -- --beta` no se mueva.
+ */
+export const FOE_TUNE_V2 = {
+  hp: 0.76,
+  atk: 0.78,
+  hpAdd: 13,
+  atkAdd: 10,
+  minionHp: 0.962,
+  minionAtk: 0.962,
+  def: 2,
+  minionDef: 1,
+  spread: 0.27,
+  packHp: 0.97,
+  packAtk: 0.97,
+};
+/** Las cifras de los enemigos con que se montan las peleas nuevas (según Beta). */
+function tune() {
+  const v2 = engineNuevo() >= 2;
+  const k = v2
+    ? FOE_TUNE_V2
+    : {
+        hp: 1,
+        atk: 1,
+        hpAdd: 3,
+        atkAdd: 0,
+        minionHp: 1,
+        minionAtk: 1,
+        def: 2,
+        minionDef: 1,
+        spread: 0,
+        packHp: 1,
+        packAtk: 1,
+      };
+  return {
+    v2,
+    hp: FOE_TUNE.hp * k.hp,
+    atk: FOE_TUNE.atk * k.atk,
+    hpAdd: k.hpAdd,
+    atkAdd: k.atkAdd,
+    minionHp: FOE_TUNE.minionHp * k.minionHp,
+    minionAtk: FOE_TUNE.minionAtk * k.minionAtk,
+    def: k.def,
+    minionDef: k.minionDef,
+    spread: k.spread,
+    packHp: FOE_TUNE.hp * k.packHp,
+    packAtk: FOE_TUNE.atk * k.packAtk,
+  };
+}
 /** Lo que pega de más una manada (ver `packUnits`). */
 export const PACK_ATK = 1.8;
 /**
@@ -78,24 +222,30 @@ export const MINION_CUT = 0.1;
 
 /**
  * El jefe y sus esbirros, según lo que pide el encargo: la dificultad media de sus desafíos
- * (`diff`) y cuántos son (`n`). Así un jefe pide lo mismo que pedía la tirada de antes.
+ * (`diff`) y cuántos son (`n`). Así un jefe pide lo mismo que pedía la tirada de antes. `roll`
+ * (0–1): su temple en la v2 (`FOE_TUNE_V2.spread`; 0,5, el de siempre); la v1 no lo usa.
  */
-export function foeUnits(boss: BossKind, diff: number, n: number): Unit[] {
+export function foeUnits(boss: BossKind, diff: number, n: number, roll = 0.5): Unit[] {
   const b = BOSSES[boss];
+  const T = tune();
   const k = 0.7 + 0.15 * n;
+  const temple = T.v2 ? 1 + T.spread * (2 * roll - 1) : 1;
+  // Desde la v2 (T3.1), las cifras y los movimientos salen de su ficha (`data/enemigos.ts`).
+  const fd = T.v2 ? foeDef(boss) : undefined;
+  const md = T.v2 ? foeDef(minionFoe(b.minion)) : undefined;
   const out: Unit[] = [
     {
       id: 'jefe',
       side: 'e',
       name: b.name,
       kind: 'jefe',
-      max: Math.round(FOE_TUNE.hp * (diff + 3) * k * (b.minions ? 0.65 : 1)),
+      max: Math.round(T.hp * (diff + T.hpAdd) * k * (fd ? fd.vida : b.minions ? 0.65 : 1) * temple),
       hp: 0,
-      atk: FOE_TUNE.atk * diff * (0.85 + 0.1 * n),
-      def: 2,
-      every: 1.8,
+      atk: T.atk * (diff + T.atkAdd) * (0.85 + 0.1 * n) * temple * (fd?.golpe ?? 1),
+      def: T.def + (fd?.defensa ?? 0),
+      every: 1.8 * (fd?.ritmo ?? 1),
       cool: 1.5,
-      special: 8,
+      ...(fd ? withFoe(boss, fd) : { special: 8 }),
     },
   ];
   for (let i = 0; i < b.minions; i++)
@@ -104,14 +254,26 @@ export function foeUnits(boss: BossKind, diff: number, n: number): Unit[] {
       side: 'e',
       name: t('peleas.esbirro'),
       kind: 'esbirro',
-      max: Math.round(FOE_TUNE.minionHp * (diff + 3)),
+      max: Math.round(T.minionHp * (diff + T.hpAdd) * temple * (md?.vida ?? 1)),
       hp: 0,
-      atk: FOE_TUNE.minionAtk * diff,
-      def: 1,
-      every: 1.6,
+      atk: T.minionAtk * (diff + T.atkAdd) * temple * (md?.golpe ?? 1),
+      def: T.minionDef + (md?.defensa ?? 0),
+      every: 1.6 * (md?.ritmo ?? 1),
       cool: 0.8 + i * 0.3,
+      ...(md ? withFoe(minionFoe(b.minion), md) : {}),
     });
   return out;
+}
+
+/** Lo que pone su ficha en una unidad (v2): cuál es, de lejos y su perfil de efectos. */
+function withFoe(id: FoeId, fd: FoeDef): Partial<Unit> {
+  return {
+    foe: id,
+    ...(fd.lejos ? { ranged: true } : {}),
+    ...(fd.fx?.bloqueo ? { shield: fd.fx.bloqueo } : {}),
+    ...(fd.fx?.amparo ? { brace: fd.fx.amparo } : {}),
+    ...(fd.fx?.suerte ? { luck: fd.fx.suerte } : {}),
+  };
 }
 
 /**
@@ -124,49 +286,82 @@ export function foeUnits(boss: BossKind, diff: number, n: number): Unit[] {
  * (`MINION_HP`, `MINION_ATK` de lo que pediría él solo); el jefe pierde `MINION_CUT` por cada uno
  * para que la pelea pida lo mismo (medido). Ver `docs/encargos/expediciones.md`.
  */
-export function packUnits(boss: BossKind, diff: number, count: number, minions = 0): Unit[] {
+export function packUnits(
+  boss: BossKind,
+  diff: number,
+  count: number,
+  minions = 0,
+  who: { foe?: FoeId; minion?: MinionKind } = {},
+): Unit[] {
   const b = BOSSES[boss];
   const n = Math.max(1, Math.round(count));
   const m = Math.max(0, Math.round(minions));
-  const hp = FOE_TUNE.hp * (diff + 3);
-  const atk = FOE_TUNE.atk * diff * 1.05;
+  const T = tune();
+  const hp = T.packHp * (diff + 3);
+  const atk = T.packAtk * diff * 1.05;
   const keep = Math.max(0.2, 1 - MINION_CUT * m);
-  const out: Unit[] = Array.from({ length: n }, (_, i) => ({
-    id: i ? `jefe-${i}` : 'jefe',
-    side: 'e' as const,
-    name: b.name,
-    kind: 'jefe' as const,
-    max: Math.max(1, Math.round((hp * keep) / n)),
-    hp: 0,
-    atk: (atk * keep * (n > 1 ? PACK_ATK : 1)) / n,
-    def: 2,
-    every: 1.8,
-    // (Que no peguen todos a la vez.)
-    cool: 1.5 + i * 0.35,
-    special: 8,
-  }));
+  // Desde la v2 (T3.1), sus cifras y movimientos, de su ficha (la del rival o, si no, la del jefe).
+  const id = who.foe ?? boss;
+  const fd = T.v2 ? foeDef(id) : undefined;
+  const mid = minionFoe(who.minion ?? b.minion);
+  const md = T.v2 ? foeDef(mid) : undefined;
+  const out: Unit[] = Array.from({ length: n }, (_, i) => {
+    // Una banda (contrabandistas, saqueadores): cada uno con la ficha de su tipo, por turno.
+    const uid = fd?.banda ? fd.banda[i % fd.banda.length]! : id;
+    const ud = fd?.banda ? foeDef(uid)! : fd;
+    const vida = fd && ud ? fd.vida * (ud === fd ? 1 : ud.vida) : 1;
+    const golpe = fd && ud ? fd.golpe * (ud === fd ? 1 : ud.golpe) : 1;
+    return {
+      id: i ? `jefe-${i}` : 'jefe',
+      side: 'e' as const,
+      name: b.name,
+      kind: 'jefe' as const,
+      max: Math.max(1, Math.round(((fd ? hp * vida : hp) * keep) / n)),
+      hp: 0,
+      atk: ((fd ? atk * golpe : atk) * keep * (n > 1 ? PACK_ATK : 1)) / n,
+      def: T.def + (ud?.defensa ?? 0),
+      every: 1.8 * (ud?.ritmo ?? 1),
+      // (Que no peguen todos a la vez.)
+      cool: 1.5 + i * 0.35,
+      ...(ud ? withFoe(uid as FoeId, ud) : { special: 8 }),
+    };
+  });
   for (let i = 0; i < m; i++)
     out.push({
       id: `esbirro-${i}`,
       side: 'e',
       name: t('peleas.esbirro'),
       kind: 'esbirro',
-      max: Math.max(1, Math.round(hp * MINION_HP)),
+      max: Math.max(1, Math.round(hp * MINION_HP * (md?.vida ?? 1))),
       hp: 0,
-      atk: atk * MINION_ATK,
-      def: 1,
-      every: 1.5,
+      atk: atk * MINION_ATK * (md?.golpe ?? 1),
+      def: T.minionDef + (md?.defensa ?? 0),
+      every: 1.5 * (md?.ritmo ?? 1),
       cool: 0.8 + i * 0.4,
+      ...(md ? withFoe(mid, md) : {}),
     });
   return out;
 }
 
-/** El jefe de un encargo (el último paso de una historia). */
-export function questFoes(boss: BossKind, challenges: readonly { diff: number }[]): Unit[] {
+/**
+ * El jefe de un encargo (el último paso de una historia). `seed`: la de la pelea, para su temple
+ * (solo en la v2).
+ */
+export function questFoes(
+  boss: BossKind,
+  challenges: readonly { diff: number }[],
+  seed?: string,
+  medida?: number,
+): Unit[] {
   const n = Math.max(1, challenges.length);
-  const diff = challenges.reduce((a, c) => a + c.diff, 0) / n;
-  return foeUnits(boss, diff, n);
+  const suelo = challenges.reduce((a, c) => a + c.diff, 0) / n;
+  // R4: a la medida del grupo (`jefeMedida`, con Beta), sin bajar del suelo de su encargo.
+  const diff = medida !== undefined ? Math.max(suelo, medida) : suelo;
+  return foeUnits(boss, diff, n, seed ? templeRoll(seed) : 0.5);
 }
+
+/** El temple de un jefe (0–1), de la semilla de su pelea (aparte de la de la pelea). */
+export const templeRoll = (seed: string) => new Rng(`temple-${seed}`).next();
 
 export function setupCombat(
   seed: string,
@@ -174,9 +369,30 @@ export function setupCombat(
   heroes: readonly Unit[],
   foes: readonly Unit[],
 ): CombatSetup {
+  const engine = engineNuevo();
   const units = [...heroes, ...foes].map((u) => ({ ...u, hp: u.max }));
-  return { seed, boss, units };
+  if (engine >= 2) ponLineas(units);
+  return { seed, boss, units, engine };
 }
+
+/**
+ * Las dos líneas de cada bando (T4.4, CB8; desde la v2): los héroes, la suya (`heroUnit` la pone
+ * con su fila guardada; si no la trae, la de serie de su clase) y los enemigos, por cómo pegan
+ * (`lineasEnemigos`).
+ */
+function ponLineas(units: Unit[]): void {
+  for (const u of units)
+    if (u.side === 'h' && u.row === undefined && u.kind in FILA_DE_SERIE) {
+      const cls = u.kind as keyof typeof FILA_DE_SERIE;
+      u.row = FILA_DE_SERIE[cls] === 'delante' ? 0 : 1;
+      u.forward = cls === 'guerrero' || cls === 'picaro';
+    }
+  const foes = units.filter((u) => u.side === 'e' && u.row === undefined);
+  lineasEnemigos(foes).forEach((l, i) => Object.assign(foes[i]!, l));
+}
+
+/** El puesto del frente (el centro del hueco), donde se quedan los de cuerpo a cuerpo (R1). */
+const FRENTE = 'frente';
 
 /**
  * La pelea en marcha: se avanza paso a paso y se le pueden dar órdenes. Todos en el mismo sitio:
@@ -184,23 +400,52 @@ export function setupCombat(
  */
 export class Combat extends Fight<Unit, Order, CombatResult> {
   readonly events: CombatEvent[] = [];
+  /** Con las dos líneas (T4.4): si alguno trae la suya (las peleas de antes, todos juntos). */
+  private readonly filas: boolean;
+  /** Los que ya han salido a por su próximo golpe, y los que ya cargan (la intención de ahora). */
+  private enCamino = new Set<string>();
+  private cargando = new Set<string>();
+  /** Los bandos que han tenido a alguien delante (para ver cuándo se vacía su primera línea). */
+  private conDelante = new Set<Side>();
+  /** R1: dónde se ha quedado cada uno de cuerpo a cuerpo (`FRENTE` o el id de su blanco) y cuándo llega. */
+  private puesto = new Map<string, string>();
+  private llega = new Map<string, number>();
 
   /**
-   * `orders`: las de una pelea ya jugada (se aplican en su paso). `auto`: las habilidades se
-   * usan en cuanto están listas (sin jugador); si no, se lanzan solas al cabo de `AUTO_SKILL`.
+   * `orders`: las de una pelea ya jugada (se aplican en su paso). `auto`: sin jugador. Los héroes
+   * que no toca el jugador los lleva la IA con sus tácticas (`core/clases.ts`).
    */
   constructor(setup: CombatSetup, orders: readonly Order[] = [], auto = true) {
     super(
-      setup.units.map((u) => ({ ...u })),
+      setup.units.map((u) => ({
+        ...u,
+        max: Math.round(u.max * VIDA),
+        hp: u.hp >= u.max ? Math.round(u.max * VIDA) : Math.round(u.hp * VIDA),
+      })),
       new Rng(setup.seed),
       orders,
       auto,
+      STEP / RITMO,
     );
+    this.vida = VIDA;
+    this.ritmo = RITMO;
+    this.filas = this.units.some((u) => u.row !== undefined);
     for (const u of this.units) u.target = this.defaultTarget(u);
   }
 
   get t(): number {
     return this.step * STEP;
+  }
+
+  /** Desde 4b (R3): los especiales de los héroes avisan (lo de su carta, `ATAQUES`). */
+  protected override avisoDe(id: AbilityId): number {
+    const a = ATAQUES[id].aviso;
+    return a ? AVISO[a] : 0;
+  }
+
+  /** De camino (ha salido de su línea y aún no ha llegado ni vuelto): el Desgarro sangra el doble. */
+  protected override fuera(u: Unit): boolean {
+    return (u.away ?? 0) > 0 && u.away !== Infinity;
   }
 
   heroes(): Unit[] {
@@ -220,14 +465,32 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
     if (this.result) return;
     this.playOrders();
     for (const u of this.units) if (alive(u)) this.act(u);
+    this.vuelven(!this.foes().some(alive));
+    if (this.filas) this.avanzan();
     this.step++;
     const hs = this.heroes();
     const fs = this.foes();
     const downed = hs.filter((h) => !alive(h)).map((h) => h.id);
     const hp = () => Object.fromEntries(hs.map((h) => [h.id, Math.max(0, h.hp) / h.max]));
-    if (!fs.some(alive)) this.result = { won: true, downed, steps: this.step, hp: hp() };
-    else if (!hs.some(alive) || this.t >= MAX_TIME)
-      this.result = { won: false, downed, steps: this.step, hp: hp() };
+    const over = () =>
+      Object.fromEntries(
+        hs
+          .filter((h) => !alive(h))
+          .map((h) => [h.id, overOf((h.over ?? 0) * VIDA, h.max)] as const),
+      );
+    const end = (won: boolean) =>
+      (this.result = {
+        won,
+        downed,
+        steps: this.step,
+        hp: hp(),
+        over: over(),
+        ...(Object.keys(this.monedas).length ? { monedas: this.monedas } : {}),
+        ...(Object.keys(this.mata).length ? { mata: this.mata } : {}),
+        contra: [...familias(fs), ...(this.ardio ? (['fuego'] as const) : [])],
+      });
+    if (!fs.some(alive)) end(true);
+    else if (!hs.some((h) => alive(h) || this.volvera(h)) || this.t >= MAX_TIME) end(false);
   }
 
   protected foesOf(u: Unit): Unit[] {
@@ -252,21 +515,243 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
     this.events.push({ ...e, step: this.step });
   }
 
+  // ---------- Las dos líneas (T4.4, CB8; `core/filas.ts`) ----------
+
+  /** Su línea ahora (fuera de la suya, en el hueco: como delante; el cobarde que huye, detrás). */
+  private linea(u: Unit): Linea {
+    if (this.huyendo(u)) return 1;
+    return (u.away ?? 0) > 0 ? 0 : (u.row ?? 0);
+  }
+
+  /**
+   * El cuerpo a cuerpo y las cargas (y el agarre) solo alcanzan a la primera línea o a quien esté
+   * fuera de la suya; si no queda nadie delante, a los de detrás. Los tiros y las áreas, a todos.
+   */
+  protected override reach(u: Unit, foes: Unit[], move: MoveId): Unit[] {
+    if (!this.filas || !cuerpoACuerpo(u)) return foes;
+    if (move !== 'golpe' && move !== 'carga' && move !== 'agarre') return foes;
+    const near = foes.filter((f) => this.linea(f) === 0);
+    return near.some((f) => f.row !== 1) ? near : foes;
+  }
+
+  /** El cobarde que huye deja su puesto; luego vuelve a salir. */
+  protected override retira(u: Unit): void {
+    this.puesto.delete(u.id);
+    this.llega.delete(u.id);
+    this.enCamino.delete(u.id);
+    u.away = 0;
+  }
+
+  protected override solo(u: Unit): boolean {
+    const l = this.linea(u);
+    return this.alliesOf(u).every((a) => a === u || this.linea(a) !== l);
+  }
+
+  /** Quien sale, pega y vuelve: lo mayor entre su ritmo y el viaje (R1). */
+  protected override pace(u: Unit): number {
+    const every = u.every * PAUSA_GOLPE * (u.lento ?? 1);
+    if (!this.filas || !cuerpoACuerpo(u) || u.trip === undefined) return every;
+    return ritmoConViaje(every, u.trip / RITMO);
+  }
+
+  protected override act(u: Unit): void {
+    if (!this.filas) return super.act(u);
+    if (u.away) u.away = Math.max(0, u.away - STEP);
+    this.sale(u);
+    const before = u.cool;
+    super.act(u);
+    // Ya pegó (o no tenía a quién): el próximo golpe, otro viaje.
+    if (u.cool > before) this.enCamino.delete(u.id);
+    if (!u.intent) this.cargando.delete(u.id);
+  }
+
+  /**
+   * Rumbo nuevo (R1): el cuerpo a cuerpo se acerca hasta su blanco y se queda allí, sin volver. Si
+   * el blanco está en la primera línea (o ya en el frente), al frente, el centro del hueco; si va
+   * detrás, hasta él. Solo vuelve a moverse cuando su blanco está en otro sitio. El cobarde
+   * (`vuelve`) sigue saliendo, pegando y volviendo a su línea.
+   */
+  private sale(u: Unit): void {
+    if (!cuerpoACuerpo(u) || (u.held ?? 0) > 0 || (u.stun ?? 0) > 0 || this.huyendo(u)) return;
+    if (u.vuelve) return this.saleYVuelve(u);
+    if ((this.llega.get(u.id) ?? 0) > this.t + 1e-6) return;
+    const i = u.intent;
+    const carga = i?.move === 'carga';
+    const to = carga ? this.unit(i.to[0] ?? '') : this.targetOf(u);
+    if (!to || !alive(to)) return;
+    // El que sale y vuelve (el cobarde) cuenta en su línea: si no, quien va a por él cambia de
+    // puesto cada vez que sale al hueco y vuelve (iban y venían los dos).
+    const dest = (to.vuelve ? (to.row ?? 0) : this.linea(to)) === 0 ? FRENTE : to.id;
+    if (this.puesto.get(u.id) === dest) return;
+    const a = dest === FRENTE ? HUECO / 2 : HUECO + ENTRE * (to.row ?? 0);
+    // (El cojo tarda más en llegar.)
+    const go =
+      (Math.abs(a - this.donde(u)) / (CORRE * (carga ? CARGA : 1))) * rasgoMult(u.rasgos, 'camino');
+    this.puesto.set(u.id, dest);
+    this.llega.set(u.id, this.t + go);
+    u.away = Infinity;
+    u.trip = 0;
+    // No pega antes de llegar.
+    if (!carga && real(u.cool) < go) u.cool = go / RITMO;
+    this.emit({
+      kind: 'trip',
+      from: u.id,
+      to: to.id,
+      go,
+      back: 0,
+      stay: true,
+      ...(dest === FRENTE ? { frente: true } : {}),
+      ...(carga ? { charge: true } : {}),
+    });
+  }
+
+  /** Dónde está (pasos desde la primera línea de su bando, hacia el otro): su línea o su puesto. */
+  private donde(u: Unit): number {
+    const p = this.puesto.get(u.id);
+    if (p === undefined) return -ENTRE * (u.row ?? 0);
+    if (p === FRENTE) return HUECO / 2;
+    return HUECO + ENTRE * (this.unit(p)?.row ?? 0);
+  }
+
+  /**
+   * Quien va y vuelve (el clérigo con maza): sale de su línea a tiempo de llegar a su golpe (o a su carga), se apunta el viaje
+   * (la escena lo enseña) y queda fuera de su línea hasta volver.
+   */
+  private saleYVuelve(u: Unit): void {
+    const de = u.row ?? 0;
+    const i = u.intent;
+    if (i?.move === 'carga' && !this.cargando.has(u.id)) {
+      const to = this.unit(i.to[0] ?? '');
+      if (to && alive(to) && i.left <= ida(de, this.linea(to), true) + 1e-6) {
+        this.cargando.add(u.id);
+        const back = ida(de, this.linea(to));
+        u.away = Math.max(u.away ?? 0, real(i.left) + GOLPE + back);
+        this.emit({ kind: 'trip', from: u.id, to: to.id, go: real(i.left), back, charge: true });
+      }
+    }
+    const cojo = rasgoMult(u.rasgos, 'camino');
+    if (this.enCamino.has(u.id) || real(u.cool) > ida(de, 1) * cojo + 1e-6) return;
+    const to = this.targetOf(u);
+    if (!to) return;
+    const go = ida(de, this.linea(to)) * cojo;
+    if (real(u.cool) > go + 1e-6) return;
+    this.enCamino.add(u.id);
+    // No pega antes de llegar (el primer golpe, si iba a ser enseguida).
+    if (real(u.cool) < go) u.cool = go / RITMO;
+    u.trip = go;
+    u.away = Math.max(u.away ?? 0, real(u.cool) + GOLPE + go);
+    this.emit({ kind: 'trip', from: u.id, to: to.id, go: real(u.cool), back: go });
+  }
+
+  /**
+   * Si se vacía la línea de delante de un bando, avanzan los que prefieren ir delante (R3); los
+   * muertos se quedan donde caen.
+   */
+  private avanzan(): void {
+    for (const side of ['h', 'e'] as const) {
+      const vivos = this.units.filter((u) => u.side === side && alive(u));
+      if (vivos.some((u) => u.row === 0)) {
+        this.conDelante.add(side);
+        continue;
+      }
+      if (!this.conDelante.has(side)) continue;
+      for (const u of vivos)
+        if (u.forward && u.row === 1) {
+          u.row = 0;
+          this.emit({ kind: 'line', from: u.id, row: 0 });
+        }
+    }
+  }
+
   protected override downed(from: Unit, to: Unit): void {
     super.downed(from, to);
     // Los que le pegaban buscan otro blanco.
     for (const u of this.units) if (u.target === to.id) u.target = this.defaultTarget(u);
   }
 
+  /**
+   * Invocar sin caídos (T3.2): uno nuevo como los esbirros de la pelea (sus cifras enteras) o, si
+   * no hay ninguno, con parte de la vida y del golpe de quien invoca (`SUMMON_HP`, `SUMMON_ATK`).
+   */
+  protected override spawn(u: Unit): Unit {
+    const like = this.units.find((f) => f.side === u.side && f.kind === 'esbirro');
+    const calls = u.slots?.find((s) => s.use.id === 'invocar')?.use.calls;
+    const n = this.units.filter((f) => f.kind === 'esbirro').length;
+    const base: Unit = like
+      ? { ...like }
+      : {
+          id: '',
+          side: u.side,
+          name: t('peleas.esbirro'),
+          kind: 'esbirro',
+          max: Math.max(1, Math.round(u.max * SUMMON_HP)),
+          hp: 0,
+          atk: u.atk * SUMMON_ATK,
+          def: FOE_TUNE_V2.minionDef,
+          every: 1.6,
+          cool: 0,
+        };
+    const foe = calls ?? like?.foe;
+    return {
+      id: `esbirro-${n}`,
+      side: base.side,
+      name: base.name,
+      kind: 'esbirro',
+      max: base.max,
+      hp: base.max,
+      atk: base.atk,
+      def: base.def,
+      every: base.every,
+      cool: 1,
+      ...(foe ? { foe } : {}),
+      ...(base.shield ? { shield: base.shield } : {}),
+      ...(base.brace ? { brace: base.brace } : {}),
+      ...(base.ranged ? { ranged: true } : {}),
+      // Con las dos líneas, sale delante (donde cayó el suyo; T4.4).
+      ...(!this.filas
+        ? {}
+        : cuerpoACuerpo({ ranged: base.ranged, foe })
+          ? { row: 0 as const, forward: true }
+          : { row: 1 as const, forward: false }),
+    };
+  }
+
   private defaultTarget(u: Unit): string | undefined {
-    const foes = this.foesOf(u);
+    const foes = this.reach(u, this.foesOf(u), 'golpe');
     return foes.length ? this.pick(u, foes).id : undefined;
   }
 }
 
-/** Juega una pelea entera: sin órdenes (se las apañan) o repitiendo las del jugador. */
+/**
+ * Juega una pelea entera con el motor en uso: sin órdenes (se las apañan) o repitiendo las del
+ * jugador. Para repetir una pelea guardada, con el motor de su versión: `replayCombat`
+ * (`motor/index.ts`).
+ */
 export function runCombat(setup: CombatSetup, orders?: readonly Order[]): CombatResult {
   return new Combat(setup, orders ?? [], !orders).run();
+}
+
+/**
+ * R4 (con Beta; sin ella, nada): la dificultad del jefe a la medida del grupo que va: su fuerza en la
+ * pelea (`homeFight`) por `JEFE_MEDIDA`, el peso de ese jefe, cuántos van y la rampa por su nivel medio.
+ */
+export function jefeMedida(
+  boss: BossKind,
+  party: readonly Hero[],
+  fac?: Pick<Facilities, 'arm'>,
+): number | undefined {
+  const fuerza = homeFight(party, fac);
+  if (fuerza === undefined || !party.length) return undefined;
+  const nv = party.reduce((a, h) => a + h.lvl, 0) / party.length;
+  return medidaJefe(boss, fuerza, nv, party.length);
+}
+
+/** La cuenta de `jefeMedida`, con los números ya hechos (el tablón la repite por cada grupo). */
+export function medidaJefe(boss: BossKind, fuerza: number, nv: number, cuantos: number): number {
+  const desde = JEFE_RAMPA_DE[boss] ?? JEFE_RAMPA;
+  const rampa = Math.min(1, desde + ((1 - desde) * (nv - 1)) / (JEFE_RAMPA_NV - 1));
+  const gente = JEFE_CUANTOS[Math.min(4, cuantos)] ?? 1;
+  return fuerza * JEFE_MEDIDA * (JEFE_PESO[boss] ?? 1) * gente * rampa;
 }
 
 /**
@@ -277,10 +762,18 @@ export function missionCombat(s: GameState, m: Mission, boss: BossKind): CombatS
   const party = m.heroIds
     .map((id) => s.heroes.find((h) => h.id === id))
     .filter((h) => !!h && h.status !== 'muerto' && h.status !== 'desaparecido');
-  const heroes = equip(party as NonNullable<(typeof party)[number]>[], s.fac).map((h) =>
-    heroUnit(h),
+  const armed = equip(party as NonNullable<(typeof party)[number]>[], s.fac);
+  // Cada uno en la fila con que salió (T4.4: la formación de esta salida).
+  const heroes = armed.map((h) =>
+    heroUnit(h, { fac: s.fac, party: armed, arbol: s.arbol, paga: m.quest.reward }),
   );
-  const setup = setupCombat(`pelea-${m.id}`, boss, heroes, questFoes(boss, m.quest.challenges));
+  const seed = `pelea-${m.id}`;
+  const setup = setupCombat(
+    seed,
+    boss,
+    heroes,
+    questFoes(boss, m.quest.challenges, seed, jefeMedida(boss, armed, s.fac)),
+  );
   // Cada héroe entra con la vida que le queda (la que se guarda entre peleas).
   for (const u of setup.units) {
     const h = party.find((x) => x?.id === u.id);

@@ -8,7 +8,9 @@ import { FRAMES } from './legendaries';
 import { renderPortrait } from './portraits/portrait';
 import { renderHero } from './heroes/hero';
 import { generateLook } from './heroes/look';
-import { idText, tx } from '../textos';
+import { HILO_IDS, LEYENDA_IDS } from '../data/hilos';
+import { HILO_GRIDS } from './hiloGrids';
+import { idText, t, tx } from '../textos';
 
 const ICONS = Object.keys(GRIDS) as ItemIcon[];
 const sig = (b: { data: Uint32Array }) => b.data.join();
@@ -31,6 +33,32 @@ describe('iconos del equipo', () => {
       expect(LEGENDS[idText(g.name)], idText(g.name)).toBeDefined();
       expect(sig(itemIcon(g.icon!, 4, 0, tx(g.name)))).not.toBe(sig(itemIcon(g.icon!, 4)));
     }
+  });
+
+  it('cada modelo de arma y cada arma legendaria tiene su dibujo, distinto de los demás', () => {
+    for (const id of HILO_IDS) {
+      expect(HILO_GRIDS[id]).toHaveLength(14);
+      for (const r of HILO_GRIDS[id]) expect(r, id).toHaveLength(14);
+      expect(new Set(([0, 1, 2] as const).map((r) => sig(itemIcon(id, r)))).size, id).toBe(3);
+    }
+    expect(new Set(HILO_IDS.map((id) => sig(itemIcon(id, 1)))).size).toBe(HILO_IDS.length);
+    const suyas = LEYENDA_IDS.map((id) => t(`objetos.equipo.${id}.nombre`));
+    for (const n of suyas) {
+      expect(LEGENDS[idText(n)], n).toBeDefined();
+      for (const r of LEGENDS[idText(n)]!.rows) expect(r, n).toHaveLength(14);
+    }
+    expect(new Set(suyas.map((n) => sig(itemIcon('espada', 4, 0, idText(n))))).size).toBe(14);
+  });
+
+  it('en la escena, cada modelo y cada legendaria a 12 × 12 con su dibujo, distinto de los demás', () => {
+    const suyas = LEYENDA_IDS.map((id) => idText(t(`objetos.equipo.${id}.nombre`)));
+    const b = [
+      ...HILO_IDS.map((id) => rackIcon('espada', 1, 0, id)),
+      ...suyas.map((n) => rackIcon('espada', 4, 0, undefined, n)),
+    ];
+    for (const x of b) expect([x.w, x.h]).toEqual([14, 14]);
+    expect(new Set(b.map(sig)).size).toBe(HILO_IDS.length + suyas.length);
+    expect(b.map(sig)).not.toContain(sig(rackIcon('espada', 4)));
   });
 
   it('épicos y legendarios se animan; los demás, quietos', () => {

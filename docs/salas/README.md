@@ -55,7 +55,9 @@ en tiempo real; hay trabajadores, visitantes, comida, entrenamiento y asaltos sa
 
 **Obras rehechas** (pedido del usuario antes de seguir con el arte): ver
 [`obras-rework.md`](obras-rework.md), con decisiones y progreso punto a punto, incluidas las
-rondas de pruebas del usuario (apartado 5).
+rondas de pruebas del usuario (apartado 5). **Segunda vuelta** (19 dic: únicas y repetibles,
+el cajón, ampliar empujando, rendimiento): [`obras-auditoria-2.md`](obras-auditoria-2.md), con
+las preguntas pendientes para el usuario.
 
 **Cómo seguir:** (1) arte del resto de salas: hecho, falta el visto bueno del usuario (ver
 [`encargo-arte.md`](encargo-arte.md)); (2) probar con partidas de verdad (los amigos del
@@ -143,7 +145,15 @@ La lista completa de pendientes e ideas (bucle, monetización, amigos, torneos, 
 - **Música** (`audio/music.ts` y `audio.ts`): los temas se barajan sin repetir, cada vez con otro
   arreglo (tono, tempo, instrumento al frente) y a veces con un silencio entre uno y otro; al
   atardecer, mejor los tranquilos (`calm`). Los de la taberna tienen dos partes (`parts`) y
-  suenan AABB, entre uno y dos minutos cada uno.
+  suenan AABB, entre uno y dos minutos cada uno; los largos (`ronda`, `sobremesa`, `brasas`), seis
+  partes, entre tres y cuatro minutos y un instrumento por parte (`voices`). Ninguno vuelve hasta que ha
+  sonado media lista. Es música de fondo para horas: melodías entre sol3 y re5, sin notas al azar,
+  agudos suaves, y toda ganancia de una nota nace a 0 (si no, chasquea).
+  Cada instrumento tiene su sitio en el estéreo (`PAN`) y todo pasa por una reverberación corta de
+  sala (`roomImpulse`). Un cambio de ambiente sin prisa espera al final del compás (`pending`);
+  la pelea, el asalto y la fiesta entran ya. **Remates** (`STINGS`, `audio.sting`): frases de 2–4 s
+  por encima del tema (que baja mientras): derrota, héroe caído, encargo cumplido, sube de nivel y
+  vuelve una expedición; los salen de `stingsOf` en `App.tsx` (lo de la noche, al amanecer).
 - **Fondo:** cinco capas lejanas con su paralaje (`parallaxLayers`: montañas, colinas, bosque
   lejano, hilera y arboleda) y árboles de verdad en el terreno a varias profundidades (`yard` en
   `RoomScene.ts`, con `Prop.pine` y `Prop.oakTree`).

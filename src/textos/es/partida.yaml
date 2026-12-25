@@ -10,6 +10,8 @@ error:
   arrogante: "{heroe} no va con héroes de menor nivel."
   objeto: "Ese objeto ya no está."
   no_se_equipa: "Esto no se equipa: se vende."
+  arma_clase: "{heroe} no sabe usar esa arma."
+  arma_manos: "{heroe} no tiene mano libre: su arma es de dos manos."
   fuera: "{heroe} no está en el gremio."
   no_es_obra: "Eso no es una obra."
   faltan: "Te faltan {n} monedas."
@@ -62,6 +64,7 @@ noche:
   vuelve_perdido: "¡{heroe} ha vuelto! Con hambre, lleno de barro y con ganas de contarlo todo.{curtido, select, si { Ahora {sexo, select, f {es curtida} other {es curtido}}: +2 Supervivencia.} other {}}"
   capa_epitafio: "{sexo, select, f {Desaparecida} other {Desaparecido}}. Encontraron su capa el día {dia}."
   capa: "Han encontrado la capa de {heroe}. No volverá."
+  arcon: "No cabía todo en el arcón: {n, plural, one {se ha vendido lo que menos valía} other {se han vendido # cosas, lo que menos valía}} ({oro} monedas). Amplía la armería para guardar más."
   veterano_sin_cama: "{heroe} es {sexo, select, f {veterana} other {veterano}} y no le queda cama en el ala de veteranos: duerme con los novatos y no le hace gracia. Amplía el ala."
   veterano_sin_ala: "{heroe} ya es {sexo, select, f {veterana} other {veterano}} y no le hace gracia seguir durmiendo con los novatos: quiere un cuarto en el ala de veteranos."
   aumento: "{heroe} quiere hablar contigo: pide {n} monedas más de sueldo."
@@ -74,7 +77,8 @@ noche:
 pago:
   deuda: "Día de pago: {salarios} en salarios y {cuota} al prestamista."
   derrota: "Día {dia}: debías {total} monedas ({cuota} de deuda y {salarios} de salarios) y solo tenías {oro}. Merlo, el prestamista, se queda con la taberna."
-  no_llegas: "No llegas al pago. El prestamista se queda con la taberna."
+  # Día de pago sin oro bastante, pero con algo que vender o el anuncio: Merlo espera.
+  espera: "No llegas al pago: debes {total} monedas y te faltan {falta}. Merlo espera en la puerta."
   salarios: "Día de pago: {n} monedas en salarios."
   quiebra: "Día {dia}: otra semana sin pagar salarios. Los héroes se marchan, los acreedores se llevan los muebles y {taberna} cierra."
   impago: "No llegas a pagar los salarios ({n}). Los héroes se quejan; si se repite la semana que viene, el gremio quiebra."

@@ -1,7 +1,8 @@
 /**
  * Pantallas de distintos tamaños: busca botones que quedan fuera de la pantalla (del todo o en
  * parte) o recortados por su caja, en las pantallas principales (título, carta del tío, taberna,
- * tablón, héroes, gremio, un encargo, el mapa y ajustes). Uso (con `npm run build` y
+ * tablón, héroes, gremio, un encargo, el mapa, ajustes y obras: con borrador, con una sala elegida
+ * y el tutorial de obras jugado entero, con su foco sin tapar en cada paso). Uso (con `npm run build` y
  * `npx vite preview --port 4173` en marcha):
  *
  *   node tools/shots/tallas.mjs <carpeta> [tamaños=320x568,360x640,…] [puerto=4173]
@@ -165,6 +166,93 @@ for (const size of SIZES) {
   await take('8-ajustes');
   await page.keyboard.press('Escape');
   await wait(700);
+  // Obras: un borrador con la cocina en el cajón (ampliar el salón la empuja) y una sala elegida.
+  await page.evaluate(() => {
+    const g = window.__game;
+    const s = structuredClone(g.get());
+    const id = (t) => s.building.rooms.find((r) => r.type === t).id;
+    s.mode = 'libre';
+    s.gold = 100;
+    s.seenNews = [
+      'obras-cajon',
+      'obras-lateral',
+      'gremio-detalles',
+      'heroes-filtro',
+      'almacen-vender',
+    ];
+    s.worksDraft = [{ type: 'buyPlot' }, { type: 'extend', id: id('salon'), dir: 'right' }];
+    g.set(s);
+  });
+  await wait(600);
+  await click('[data-tut="martillo"]');
+  await wait(900);
+  await take('9-obras');
+  // La capilla, encuadrada en lo que deja libre la barra (como al elegirla).
+  const sala = await page.evaluate(() => {
+    const r = window.__game.get().building.rooms.find((x) => x.type === 'capilla');
+    window.__scene.focus(r.id);
+    return r.id;
+  });
+  await wait(1200);
+  const at = await page.evaluate((id) => window.__scene.roomOnScreen(id), sala);
+  if (at) await page.mouse.click(at.x + at.w / 2, at.y + at.h / 2);
+  await take('10-obras-sala');
+  await page.keyboard.press('Escape');
+  await wait(300);
+  // El tutorial de obras entero: en cada paso, el foco no puede quedar tapado (la nota, la barra
+  // o el menú de la sala encima de su centro).
+  await page.evaluate(() => {
+    const g = window.__game;
+    const s = structuredClone(g.get());
+    s.gold = 1000;
+    s.tips = [];
+    s.dawn = [];
+    delete s.worksDraft;
+    s.tutorial = { step: 0, track: 'obras', letter: true, wait: true };
+    g.set(s);
+    g.dispatch({ type: 'tutorial', op: 'listo' });
+  });
+  await wait(1500);
+  const hidden = [];
+  for (let i = 0; i < 20; i++) {
+    const tut = await page.evaluate(() => window.__game.get().tutorial);
+    if (!tut || tut.track !== 'obras' || !(await page.$('.notebook'))) break;
+    const ring = await page.evaluate(() => {
+      const r = [...document.querySelectorAll('.tut-ring')]
+        .map((e) => e.getBoundingClientRect())
+        .find((q) => q.width > 0);
+      if (!r) return null;
+      const x = r.x + r.width / 2;
+      const y = r.y + r.height / 2;
+      const top = document.elementFromPoint(x, y);
+      const over = top?.closest('.notebook, .worksbar, .room-menu');
+      // Lo señalado puede estar en la barra (el cajón, pagar): eso no es taparlo.
+      const target = [...document.querySelectorAll('[data-tut]')].some((e) => {
+        const b = e.getBoundingClientRect();
+        return b.width && x >= b.left && x <= b.right && y >= b.top && y <= b.bottom;
+      });
+      return { x, y, over: over && !target ? over.className.split(' ')[0] : null };
+    });
+    if (ring?.over)
+      hidden.push({
+        label: `foco del paso ${tut.step} tapado`,
+        cls: '',
+        r: [ring.x, ring.y],
+        off: false,
+        clip: ring.over,
+      });
+    if (ring) await page.mouse.click(ring.x, ring.y);
+    else if (!(await click('.notebook button.btn-gold'))) break;
+    await wait(1600);
+  }
+  // Acabado: la cámara del tesoro, ampliada y pagada (el último paso del camino).
+  const left = await page.evaluate(
+    () => window.__game.get().building.rooms.find((r) => r.type === 'tesoro')?.w !== 2,
+  );
+  if (left)
+    hidden.push({ label: 'tutorial de obras sin acabar', cls: '', r: [], off: true, clip: null });
+  await page.screenshot({ path: `${out}/${size}-11-tutorial-obras.png` });
+  res['11-tutorial-obras'] = { bad: hidden, hs: null };
   report[size] = res;
   let n = 0;
   for (const [screen, x] of Object.entries(res)) {

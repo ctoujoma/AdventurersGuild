@@ -5,6 +5,10 @@
  * salas tienen texto para cada nivel y que mejorar siempre dice algo nuevo.
  */
 import {
+  ROBLE_PLANTA,
+  ROBLE_TOPE,
+  ARCON_BASE,
+  ARCON_STORE,
   BOARD_SIZE,
   CELLAR_STORE,
   byLevel,
@@ -136,7 +140,15 @@ export const ROOM_INFO: Record<RoomType, Effect> = {
   enfermeria: fac('enf'),
   capilla: fac('cap'),
   mapas: fac('mapas'),
-  armeria: fac('arm'),
+  // Lo que da a los que salen y, por cada hueco, lo que cabe en el arcón (`arconCap`).
+  armeria: (l, n) =>
+    l === 0
+      ? FACILITY_INFO.arm.effect(0)
+      : t('salas.efecto.armeria', {
+          efecto: FACILITY_INFO.arm.effect(l),
+          equipo: ARCON_BASE.equipo + n * at(ARCON_STORE.equipo, l),
+          tesoros: ARCON_BASE.tesoro + n * at(ARCON_STORE.tesoro, l),
+        }),
   torre: fac('torre'),
   forja: workshop,
   sastreria: workshop,
@@ -156,6 +168,14 @@ export const ROOM_INFO: Record<RoomType, Effect> = {
     l === 0
       ? t('salas.efecto.almacen_0')
       : t('salas.efecto.almacen', { n: at(STORE_CAP, l) * n, delicado: l >= 2 }),
+  // Hasta qué umbral del árbol investiga y lo que va más rápido cada planta de más.
+  roble: (l) =>
+    l === 0
+      ? t('salas.efecto.roble_0')
+      : t('salas.efecto.roble', {
+          nivel: at(ROBLE_TOPE, l),
+          rapido: Math.round(100 * ROBLE_PLANTA * (l - 1)),
+        }),
 };
 
 /** Lo que da una sala de ese tipo con ese nivel y esos huecos, para «Ahora: …» y «Mejora: …». */

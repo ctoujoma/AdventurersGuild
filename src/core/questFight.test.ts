@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DAY_SECONDS } from './balance';
 import { bossOf } from './chains';
-import { runCombat } from './combat';
+import { replayCombat } from './motor';
 import { newGame, reduce, tickMissions } from './game';
 import { foeCount, journey } from './journey';
 import type { GameState } from './model';
@@ -44,7 +44,7 @@ describe('la pelea de los encargos, de verdad', () => {
       const bad = done.outcome === 'Fracaso' || done.outcome === 'Desastre';
       expect(fight!.won).toBe(!bad);
       // Y el motor, al repetirla, acaba así de verdad.
-      expect(runCombat(fight!.setup).won).toBe(fight!.won);
+      expect(replayCombat(fight!.setup).won).toBe(fight!.won);
       // El informe la trae para verla («Ver la pelea»), con lo justo para la escena del visor.
       const rf = s.reports.find((r) => r.id === done.report)!.fight!;
       expect(rf.quest?.foe).toBe(j.foe);

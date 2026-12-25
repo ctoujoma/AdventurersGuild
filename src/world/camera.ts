@@ -28,6 +28,11 @@ export class Camera {
   /** Lo mismo hacia la derecha, para dejar algo a la vista junto a un panel de lado. */
   liftX = 0;
   /**
+   * La misma bajada en píxeles CSS. Al cambiarla se resta en píxeles: en mundo, la que se puso
+   * con otro zoom vale otra cosa, y la vista saltaba tras alejar, poner una sala y acercar.
+   */
+  private liftCss = { x: 0, y: 0 };
+  /**
    * Lo que tapan por abajo y por la derecha los paneles y barras abiertos (en píxeles CSS): la
    * cámara puede pasar el borde del mundo eso, para ver lo que quedaría debajo (en obras, lo más
    * hondo del sótano bajo la barra).
@@ -157,14 +162,42 @@ export class Camera {
     this.stopInertia();
   }
 
+  /** El centro de la vista cuando acabe de moverse (o el de ahora, si está quieta). */
+  get goal(): { x: number; y: number } {
+    return {
+      x: this.target?.cx ?? this.x + this.vw / 2,
+      y: this.target?.cy ?? this.y + this.vh / 2,
+    };
+  }
+
+  /** Apunta la bajada de más (en píxeles CSS, vista con el zoom `z`), sin mover la cámara. */
+  setLift(xCss: number, yCss: number, z = this.zoom): void {
+    this.liftCss = { x: xCss, y: yCss };
+    this.liftX = xCss / z;
+    this.lift = yCss / z;
+  }
+
+  /**
+   * Baja la vista lo que tapa ahora un panel (en píxeles CSS, vista con el zoom `z`): el centro
+   * (o el destino, si iba hacia alguno) se desplaza, suave, lo que ha cambiado en la pantalla.
+   */
+  liftTo(xCss: number, yCss: number, z = this.zoom): void {
+    const dx = (xCss - this.liftCss.x) / z;
+    const dy = (yCss - this.liftCss.y) / z;
+    const { x, y } = this.goal;
+    this.setLift(xCss, yCss, z);
+    this.target = { cx: x + dx, cy: y + dy };
+    this.ease = 0.002;
+    this.stopInertia();
+  }
+
   /**
    * Quita la bajada de más y vuelve, suave, a los límites de siempre (si iba hacia algún sitio,
    * sigue yendo: el destino se ajusta a los límites al andar).
    */
   unlift(): void {
     if (!this.lift && !this.liftX) return;
-    this.lift = 0;
-    this.liftX = 0;
+    this.setLift(0, 0);
     if (this.target) return;
     this.target = { cx: this.x + this.vw / 2, cy: this.y + this.vh / 2 };
     this.ease = 0.002;

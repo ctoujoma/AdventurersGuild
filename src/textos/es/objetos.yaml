@@ -2,6 +2,30 @@
 # Los legendarios con dibujo propio se buscan por el nombre (pendiente: ids).
 
 equipo:
+  la_ultima_palabra:
+    nombre: "La Última Palabra"
+    desc: "Siempre la tiene quien la lleva."
+  colmillo_de_vibora:
+    nombre: "Colmillo de víbora"
+    desc: "Se dice que la víbora aún lo busca."
+  partecumbres:
+    nombre: "Partecumbres"
+    desc: "En el valle hay un monte con un tajo. Nadie lo discute."
+  amen:
+    nombre: "Amén"
+    desc: "Con ella se acaban las discusiones."
+  la_penitente:
+    nombre: "La Penitente"
+    desc: "Pesa como una culpa, y se lleva igual."
+  arco_de_la_luna_vieja:
+    nombre: "Arco de la Luna Vieja"
+    desc: "Solo se oye la cuerda. Luego, ni eso."
+  arco_de_los_dos_vientos:
+    nombre: "Arco de los Dos Vientos"
+    desc: "Si uno desvía la flecha, el otro la endereza."
+  baculo_del_primer_invierno:
+    nombre: "Báculo del Primer Invierno"
+    desc: "La escarcha de la punta no se ha ido nunca."
   espada_oxidada:
     nombre: "Espada oxidada"
     desc: "Con una buena limpieza, quizá corte algo."
@@ -99,6 +123,10 @@ equipo:
     nombre: "Escudo de escama blanca"
     desc: "Una sola escama de la dragona de la Corona Blanca, con asa. Ni el fuego ni el hielo la mellan."
 tesoros:
+  # El tesoro con que empieza toda partida: el respiro de quien no llega a pagar a Merlo.
+  abalorios_de_fausto:
+    nombre: "Abalorios de Fausto"
+    desc: "Los anillos, la cadena y la petaca de plata del tío. Él habría querido que los vendieras antes que perder la taberna."
   colmillos_de_huargo:
     nombre: "Colmillos de huargo"
     desc: "La tienda de pociones los compraría."
@@ -123,11 +151,28 @@ rarezas:
   - "Raro"
   - "Épico"
   - "Legendario"
+# Los efectos del equipo (U5 y U8: un nombre y una frase por efecto). Por dentro siguen guard, luck,
+# ward y ambush (están en las partidas).
 efectos:
-  guard: "Quien lo lleva se hiere la mitad"
-  luck: "Repite una tirada fallida por misión"
-  ward: "Anula al gafe del grupo"
-  ambush: "Esquiva la mitad de las emboscadas"
+  nombre:
+    guard: "Bloqueo"
+    luck: "Suerte"
+    ward: "Amparo"
+    ambush: "Alerta"
+  # Lo que hace hoy (sin Beta: las reglas de siempre, que solo valen en los encargos sin jefe).
+  hoy:
+    guard: "en los encargos sin jefe se hiere la mitad de veces, y la mitad de grave"
+    luck: "en los encargos sin jefe, repite una vez un desafío fallido"
+    ward: "en los encargos sin jefe, anula al gafe del grupo"
+    ambush: "si un encargo acaba en emboscada, la evita la mitad de las veces (no se suma al explorador)"
+  # Con Beta: la regla nueva, la misma en todas partes ({n}: el % que quita).
+  beta:
+    guard: "para parte de cada golpe: le entra un {n} % menos de daño en la pelea y se hiere un {n} % menos en los encargos"
+    luck: "se libra de lo peor: en cada pelea, una vez, el golpe que le tumbaría le deja con 1 de vida; en cada encargo, repite una prueba fallida (se suma al afortunado)"
+    ward: "le guarda de lo que no es un golpe normal: anula al gafe del grupo y le quita un {n} % del golpe fuerte"
+    ambush: "no le pillan desprevenido: evita la mitad de las emboscadas, pega el primero y, en un asalto, se despierta al momento"
+  # El efecto en una línea («Bloqueo: …»).
+  linea: "{nombre}: {frase}"
 trofeos:
   Cazar:
     cabeza_de_huargo:
@@ -189,3 +234,54 @@ ranuras:
   arma: "Arma"
   cuerpo: "Cuerpo"
   complemento: "Complemento"
+# Con Beta: el arma con que llega cada héroe, sin bonos (un nombre al azar, siempre el mismo).
+armas_serie:
+  espada:
+    - "Espada de aprendiz"
+    - "Espada vieja"
+    - "Espada mellada"
+    - "Espada de instrucción"
+    - "Espada del abuelo"
+    - "Espada roma"
+  punal:
+    - "Puñal de aprendiz"
+    - "Puñal viejo"
+    - "Puñal mellado"
+    - "Cuchillo de cocina"
+    - "Puñal de cinto"
+    - "Puñal prestado"
+  hacha:
+    - "Hacha de aprendiz"
+    - "Hacha vieja"
+    - "Hacha mellada"
+    - "Hacha de partir leña"
+    - "Hacha floja del mango"
+    - "Hacha del abuelo"
+  maza:
+    - "Maza de aprendiz"
+    - "Maza vieja"
+    - "Maza abollada"
+    - "Maza de novicio"
+    - "Maza de capilla"
+    - "Maza prestada"
+  arco:
+    - "Arco de aprendiz"
+    - "Arco viejo"
+    - "Arco remendado"
+    - "Arco de feria"
+    - "Arco de cazar conejos"
+    - "Arco del abuelo"
+  baculo:
+    - "Báculo de aprendiz"
+    - "Báculo viejo"
+    - "Báculo astillado"
+    - "Báculo de novicio"
+    - "Báculo de peregrino"
+    - "Báculo prestado"
+  varita:
+    - "Varita de aprendiz"
+    - "Varita vieja"
+    - "Varita torcida"
+    - "Varita de sauce"
+    - "Varita de segunda mano"
+    - "Varita prestada"

@@ -11,6 +11,7 @@
  * abierto se juega en directo (`Assault`, con órdenes del jugador) y, si no, solo. La escena
  * enseña la lista de pasos que sale (RaidPlan).
  */
+import type { ClassId } from './party';
 import { hpOf } from './health';
 import { guardSlots } from './guards';
 import {
@@ -19,6 +20,8 @@ import {
   BANDIT_HP,
   BANDIT_MAX,
   BANDIT_PER,
+  BANDIT_SPREAD,
+  BANDIT_V2,
   GUARD_BONUS,
   GUARD_HP,
   LEADER_HP,
@@ -45,16 +48,30 @@ import {
 import {
   ABILITIES,
   Fight,
-  WARN,
   alive,
-  heroUnit,
+  overOf,
   type AbilityId,
   type FightEvent,
   type FightOrder,
   type FightUnit,
+  type HeroChoices,
   type OrderInput,
 } from './fight';
-import type { AssaultOutcome, Building, GameState, RaidEntry, RaidHouse, RaidPlan } from './model';
+import { heroUnit } from './ficha';
+import { PAUSA_GOLPE, RITMO, VIDA } from './combat';
+import { foeDef, type FoeId } from '../data/enemigos';
+import type {
+  AssaultOutcome,
+  Building,
+  GameState,
+  RaidEntry,
+  RaidGrade,
+  RaidHouse,
+  RaidPlan,
+} from './model';
+import { engineNuevo } from './motor/beta';
+import { Assault as AssaultV1, type RaidOrder as V1Order } from './motor/v1/assault';
+import { ENGINE } from './motor/version';
 import { equip } from './resolve';
 import { Rng } from './rng';
 import { shafts, stairLinks } from './rooms';
@@ -199,12 +216,54 @@ export interface Defender {
   worker?: boolean;
   /** Segundo en que se despierta y sale corriendo. */
   wake: number;
-  /** Defensa, segundos entre golpes, habilidad de su clase y si pega de lejos. */
+  /**
+   * Defensa, segundos entre golpes, habilidad de su clase y si pega de lejos. La habilidad, la de
+   * salida de su clase (la que conoce la v1, que no se toca); la que lleva desde T4.5, en `fx`.
+   */
   def?: number;
   every?: number;
-  ability?: AbilityId;
+  ability?: AbilityV1;
   ranged?: boolean;
+  /**
+   * Desde la v2, lo de su ficha de combate (`core/ficha.ts`): esquiva, crítico, efectos, Mente,
+   * suerte, el gafe del grupo y la iniciativa (`cool`: su primer golpe).
+   */
+  fx?: Pick<
+    FightUnit,
+    | 'dodge'
+    | 'crit'
+    | 'shield'
+    | 'brace'
+    | 'mind'
+    | 'luck'
+    | 'miss'
+    | 'cool'
+    | 'response'
+    | 'splash'
+    | 'care'
+    | 'sure'
+    | 'ability'
+    | 'tactics'
+    | 'golpe'
+    | 'tipo'
+    | 'conArma'
+    | 'rasgos'
+    | 'hermano'
+  >;
 }
+
+/** Los ataques de salida (los que conoce la v1). */
+type AbilityV1 = 'provocar' | 'punalada' | 'bola' | 'curar' | 'andanada';
+
+/** El ataque de salida de la clase de un ataque (para la v1). */
+const SALIDA_V1: Record<ClassId, AbilityV1> = {
+  guerrero: 'provocar',
+  picaro: 'punalada',
+  mago: 'bola',
+  clerigo: 'curar',
+  explorador: 'andanada',
+};
+const salida = (a: AbilityId): AbilityV1 => SALIDA_V1[ABILITIES[a].cls];
 
 export interface Bandit {
   id: string;
@@ -213,6 +272,11 @@ export interface Bandit {
   hp: number;
   /** El cabecilla: avisa de su golpe fuerte a los de su sala. */
   leader?: boolean;
+  /**
+   * Su ficha (desde la v2, T3.1; `data/enemigos.ts`): el tipo de bandido (matón, arquero, ganzúa o
+   * cabecilla), con sus movimientos.
+   */
+  foe?: FoeId;
 }
 
 export interface AssaultSetup {
@@ -229,14 +293,52 @@ export interface AssaultSetup {
   arrive: number;
   /** Lo que suma la empalizada a quien pelea en el patio (parte de su fuerza). */
   yard: number;
+  /**
+   * Versión del motor con que se juega (`engineNuevo()`: con Beta, la en uso; si no, la 1, con la
+   * copia congelada `motor/v1/assault.ts`). Sin ella, la 1.
+   */
+  engine?: number;
 }
 
-/** Lo que sale: quién cayó (los héroes, heridos), quién peleó, y el oro. */
+/** Lo que sale: quién cayó (los héroes, heridos), quién peleó, el oro y el grado. */
 export type AssaultResult = AssaultOutcome;
 
-/** Cuántos bandidos trae una banda de esa fuerza. */
-export const banditCount = (strength: number) =>
-  Math.max(2, Math.min(BANDIT_MAX, Math.round(strength / BANDIT_PER)));
+/**
+ * El grado de un asalto, de los bandidos que llegaron a la cámara y cargaron (`looted`) y los que
+ * salieron con lo suyo (`away`): si no sale ninguno, repelido; si sale más de la mitad, saqueo; si
+ * no, se llevaron algo.
+ */
+export function raidGrade(looted: number, away: number): RaidGrade {
+  if (away <= 0) return 'repelido';
+  return 2 * away > looted ? 'saqueo' : 'algo';
+}
+
+/** El grado de un asalto ya jugado (los de antes de los grados: repelido si no escapó nadie). */
+export const gradeOf = (r: { grade?: RaidGrade; won?: boolean; escaped?: number }): RaidGrade =>
+  r.grade ?? ((r.won ?? r.escaped === 0) ? 'repelido' : 'saqueo');
+
+/**
+ * Cuántos bandidos trae una banda de esa fuerza. `roll` (0–1, al azar en cada asalto) reparte el
+ * redondeo: con fuerza 39 vienen 6 o 7, más veces 7. Sin él, lo redondeado.
+ */
+export const banditCount = (strength: number, roll = 0.5) =>
+  Math.max(2, Math.min(BANDIT_MAX, Math.floor(strength / BANDIT_PER + roll)));
+
+/**
+ * El tipo del bandido `i` de la banda (desde la v2, T3.1): el primero es el cabecilla; los demás,
+ * por turno (`BANDIT_KINDS`), sin tirar dados (la misma banda, los mismos tipos).
+ */
+export const banditType = (i: number): FoeId =>
+  i ? BANDIT_KINDS[(i - 1) % BANDIT_KINDS.length]! : 'cabecilla';
+/** Los tipos de los que no mandan, por turno. */
+export const BANDIT_KINDS: readonly FoeId[] = ['maton', 'arquero', 'ganzua'];
+
+/** El cabecilla de la banda (el de antes, por su golpe fuerte; desde T3.1, por su ficha). */
+export const isLeader = (u: FightUnit) => u.special !== undefined || u.foe === 'cabecilla';
+
+/** Lo que multiplica la prisa con la cerradura la mejor ganzúa en pie de la banda (1, ninguna). */
+const lockpick = (pack: readonly Fighter[]) =>
+  pack.reduce((a, b) => Math.max(a, foeDef(b.foe)?.fx?.cerradura ?? 1), 1);
 
 /** Fuerza de una banda que viniera esta noche (la anunciada, si hay chivatazo). */
 export function likelyStrength(s: GameState, notoriety: number): number {
@@ -246,9 +348,40 @@ export function likelyStrength(s: GameState, notoriety: number): number {
 /** La semilla del asalto de esta noche: la escena en directo y el núcleo arman el mismo. */
 export const raidSeed = (s: GameState) => `asalto-${s.seed}-${s.day}`;
 
+/** Lo de la ficha (v2) que pasa del héroe a su defensor. */
+const fxOf = (u: FightUnit): NonNullable<Defender['fx']> => ({
+  dodge: u.dodge,
+  crit: u.crit,
+  mind: u.mind,
+  cool: u.cool,
+  ...(u.shield ? { shield: u.shield } : {}),
+  ...(u.brace ? { brace: u.brace } : {}),
+  ...(u.luck ? { luck: u.luck } : {}),
+  ...(u.miss ? { miss: u.miss } : {}),
+  // Desde T3.2: su respuesta y sus pasivas; desde T4.5, su ataque y sus tácticas.
+  ...(u.response ? { response: u.response } : {}),
+  ...(u.ability ? { ability: u.ability } : {}),
+  ...(u.tactics ? { tactics: u.tactics } : {}),
+  ...(u.splash ? { splash: u.splash } : {}),
+  ...(u.care ? { care: u.care } : {}),
+  ...(u.sure ? { sure: u.sure } : {}),
+  // Su arma: el golpe normal, el triángulo y lo que va con ella.
+  ...(u.golpe !== undefined ? { golpe: u.golpe } : {}),
+  ...(u.tipo ? { tipo: u.tipo } : {}),
+  ...(u.lento ? { lento: u.lento } : {}),
+  ...(u.conArma ? { conArma: u.conArma } : {}),
+  // Sus rasgos (el paciente llega con el especial cargado).
+  ...(u.rasgos ? { rasgos: u.rasgos } : {}),
+  ...(u.hermano ? { hermano: u.hermano } : {}),
+});
+
 /** Prepara el asalto con lo que hay en casa esta noche. */
-export function assaultSetup(s: GameState, strength: number, rng: Rng): AssaultSetup {
-  const graph = raidGraph(s.building);
+export function assaultSetup(
+  s: GameState,
+  strength: number,
+  rng: Rng,
+  graph = raidGraph(s.building),
+): AssaultSetup {
   const route = raidRoute(s.building, graph);
   const rooms = s.building.rooms;
   const door = rooms.find((r) => r.type === 'recibidor')?.id ?? YARD;
@@ -276,7 +409,13 @@ export function assaultSetup(s: GameState, strength: number, rng: Rng): AssaultS
     const k = sleepers.indexOf(h);
     const bed = beds[Math.floor((k * beds.length) / Math.max(1, sleepers.length))];
     // Las mismas cuentas que contra los jefes; los de guardia, vestidos y armados.
-    const u = heroUnit({ ...armed[i]!, id: h.id, name: h.name });
+    const u = heroUnit(
+      { ...armed[i]!, id: h.id, name: h.name },
+      { fac: s.fac, party: armed, arbol: s.arbol },
+    );
+    const sleepy = armedUp ? 0 : wake + rng.next() * (wake < RAID_WAKE ? 1 : 2);
+    // Alerta (v2, efecto `ambush`): no le pillan dormido, despierta al momento.
+    const alert = u.dodge !== undefined && u.cool === 0;
     return {
       id: h.id,
       power: u.atk + (armedUp ? GUARD_BONUS : 0),
@@ -285,12 +424,13 @@ export function assaultSetup(s: GameState, strength: number, rng: Rng): AssaultS
       full: Math.round(u.max * (armedUp ? GUARD_HP : 1)),
       def: u.def,
       every: u.every,
-      ability: u.ability,
+      ...(u.ability ? { ability: salida(u.ability) } : {}),
       ranged: u.ranged,
+      ...(u.dodge !== undefined ? { fx: fxOf(u) } : {}),
       at: guard ? door : vault ? vaultRoom! : (bed?.id ?? salon),
       guard,
       ...(vault ? { vault } : {}),
-      wake: armedUp ? 0 : wake + rng.next() * (wake < RAID_WAKE ? 1 : 2),
+      wake: armedUp || alert ? 0 : sleepy,
     };
   });
   // Los trabajadores con cama en el servicio duermen en casa; los del pueblo no están de noche.
@@ -308,13 +448,29 @@ export function assaultSetup(s: GameState, strength: number, rng: Rng): AssaultS
       wake: Infinity,
     });
   });
-  const n = banditCount(strength);
-  const bandits = Array.from({ length: n }, (_, i) => ({
-    id: `b${i}`,
-    power: banditHit(strength),
-    hp: Math.round(BANDIT_HP * banditHpK(strength) * (i ? 1 : LEADER_HP)),
-    ...(i ? {} : { leader: true }),
-  }));
+  // Desde la v2, cada banda es distinta (rampa, no escalón): cuántos son (el redondeo, al azar) y
+  // su temple, que sube o baja su vida y su golpe (`BANDIT_SPREAD`). Así, con la misma fuerza, unas
+  // noches se aguanta y otras no, y el aguante baja poco a poco con la fuerza. En la v1, todas
+  // iguales (y sin tirar dados de más).
+  const engine = engineNuevo();
+  const v2 = engine >= 2;
+  const n = v2 ? banditCount(strength, rng.next()) : banditCount(strength);
+  const temple = v2 ? 1 + BANDIT_SPREAD * (2 * rng.next() - 1) : 1;
+  const k = v2 ? BANDIT_V2 : { hp: 1, hit: 1 };
+  const bandits = Array.from({ length: n }, (_, i): Bandit => {
+    // Desde la v2, cada uno con su tipo (T3.1): el primero, el cabecilla.
+    const foe = v2 ? banditType(i) : undefined;
+    const fd = foeDef(foe);
+    return {
+      id: `b${i}`,
+      power: banditHit(strength) * temple * k.hit * (fd?.golpe ?? 1),
+      hp: Math.round(
+        BANDIT_HP * banditHpK(strength) * temple * k.hp * (i ? 1 : LEADER_HP) * (fd?.vida ?? 1),
+      ),
+      ...(i ? {} : { leader: true }),
+      ...(foe ? { foe } : {}),
+    };
+  });
   return {
     graph,
     route,
@@ -326,6 +482,8 @@ export function assaultSetup(s: GameState, strength: number, rng: Rng): AssaultS
     lock: lockTime(s),
     arrive: RAID_ARRIVE + (guards.size ? RAID_SPOT : 0),
     yard: PALISADE_FIGHT * s.fac.empal,
+    // Solo desde la v2: los montajes de la v1 quedan como antes.
+    ...(v2 ? { engine } : {}),
   };
 }
 
@@ -393,7 +551,11 @@ function fighters(setup: AssaultSetup): Fighter[] {
       worker: !!d.worker,
       ranged: !!d.ranged,
       ability: d.ability,
-      charge: d.ability ? ABILITIES[d.ability].every * 0.6 : 0,
+      charge:
+        (d.fx?.ability ?? d.ability) && !d.fx?.rasgos?.includes('paciente')
+          ? ABILITIES[(d.fx?.ability ?? d.ability)!].every * 0.6
+          : 0,
+      ...d.fx,
     })),
     ...setup.bandits.map((b, i): Fighter => ({
       ...base,
@@ -402,16 +564,18 @@ function fighters(setup: AssaultSetup): Fighter[] {
       hp: b.hp,
       max: b.hp,
       atk: b.power,
-      def: 1,
-      every: BANDIT_EVERY,
+      // (Este asalto es el de la v2: el de la v1 está en `motor/v1/assault.ts`.)
+      def: BANDIT_V2.def + (foeDef(b.foe)?.defensa ?? 0),
+      every: BANDIT_EVERY * (foeDef(b.foe)?.ritmo ?? 1),
       cool: BANDIT_EVERY * (0.5 + 0.15 * (i % 3)),
       node: OUT,
       wake: 0,
       awake: true,
       guard: false,
       worker: false,
-      ranged: false,
-      ...(b.leader ? { special: LEADER_SPECIAL } : {}),
+      ranged: !!foeDef(b.foe)?.lejos,
+      // Con ficha (T3.1), sus movimientos; los montajes de antes, el golpe fuerte del cabecilla.
+      ...(b.foe ? { foe: b.foe } : b.leader ? { special: LEADER_SPECIAL } : {}),
     })),
   ];
 }
@@ -439,6 +603,11 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
   private recovered = 0;
   private fights = new Set<string>();
   private fell: string[] = [];
+  /** Los bandidos que cargaron en la cámara, y los que han salido con lo suyo. */
+  private looters = new Set<string>();
+  private away = 0;
+  /** Los de guardia en la cámara (ids). */
+  private keepers: Set<string>;
 
   constructor(
     private setup: AssaultSetup,
@@ -450,13 +619,23 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
       typeof seed === 'string' ? new Rng(seed) : seed,
       orders,
       false,
-      RAID_STEP,
+      // El ritmo de las demás peleas (usuario, 24 dic; por confirmar tras jugarlo): el reloj de
+      // la pelea va `RITMO` veces más lento (los viajes y la puerta, en segundos de verdad), la vida
+      // de todos ×`VIDA` y el golpe normal más espaciado (`PAUSA_GOLPE`).
+      RAID_STEP / RITMO,
     );
+    this.ritmo = RITMO;
+    this.vida = VIDA;
+    for (const u of this.units) {
+      u.max = Math.round(u.max * VIDA);
+      u.hp = Math.round(u.hp * VIDA);
+    }
     ({ next: this.next, dist: this.dist } = hops(setup.graph));
     this.door = setup.door;
     this.doorOpen = !setup.route.length;
     this.lock = setup.lock;
     this.left = setup.gold;
+    this.keepers = new Set(setup.defenders.filter((d) => d.vault).map((d) => d.id));
     for (const u of this.units) this.start[u.id] = u.node;
     // Llegan por el camino; los de guardia salen al patio a recibirlos.
     const bands = this.bands();
@@ -467,6 +646,11 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
     this.note({ kind: 'move', ids: bands.map((b) => b.id), to: YARD, dur: setup.arrive });
     const guards = this.defs().filter((d) => d.guard);
     if (guards.length && setup.route.length) this.move(guards, YARD);
+  }
+
+  /** El golpe normal, como en las demás peleas (`PAUSA_GOLPE`). */
+  protected override pace(u: Fighter): number {
+    return u.every * PAUSA_GOLPE * (u.lento ?? 1);
   }
 
   /** Segundos de asalto. */
@@ -486,7 +670,14 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
   plan(): RaidPlan {
     const hp: Record<string, number> = {};
     for (const u of this.units) hp[u.id] = u.max;
-    return { route: this.setup.route, start: this.start, log: this.log, end: this.t, hp };
+    return {
+      route: this.setup.route,
+      start: this.start,
+      log: this.log,
+      end: this.t,
+      hp,
+      engine: ENGINE,
+    };
   }
 
   tick(): void {
@@ -503,17 +694,14 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
       }
     // Se pierden de vista con lo que llevan.
     for (const b of bands)
-      if (alive(b) && !b.to && b.node === OUT && this.phase === 'out') {
-        b.gone = true;
-        this.stolen += b.gold;
-        this.note({ kind: 'escape', id: b.id, gold: b.gold });
-      }
+      if (alive(b) && !b.to && b.node === OUT && this.phase === 'out') this.escape(b);
     // Se despiertan con el jaleo (o al tenerlos delante).
     for (const d of defs) {
       if (d.awake || d.down) continue;
       if (t >= d.wake || bands.some((b) => this.here(b, d.node))) this.rouse(d);
     }
     this.brawl();
+    this.vuelven();
     if (!bands.some(alive)) return this.finish();
     this.advance(t);
     this.chase(t);
@@ -538,6 +726,11 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
   }
 
   /** La empalizada ayuda a los de casa que pelean en el patio. */
+  /** En el asalto no se levanta a nadie (Levantar, 4d): el caído sale de la sala. */
+  protected override levantable(): undefined {
+    return undefined;
+  }
+
   protected override boost(u: Fighter): number {
     return u.side === 'h' && u.node === YARD ? 1 + this.setup.yard : 1;
   }
@@ -612,7 +805,7 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
       u.until = t + dur;
       u.target = undefined;
       // El cabecilla que se va sin descargar su golpe avisa otra vez en la próxima pelea.
-      if (u.special !== undefined && u.special <= WARN) u.special = WARN + 1;
+      this.postpone(u);
     }
     this.note({ kind: 'move', ids: us.map((u) => u.id), to, dur });
   }
@@ -649,12 +842,14 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
           this.lockStarted = true;
           this.note({ kind: 'lock', dur: this.lock });
         }
-        this.lock -= RAID_STEP;
+        // La ganzúa (T3.1) la abre antes.
+        this.lock -= RAID_STEP * lockpick(pack);
         if (this.lock <= 1e-6) {
           this.note({ kind: 'open' });
           for (const b of pack) {
             b.gold = Math.min(this.setup.carry, this.left);
             this.left -= b.gold;
+            this.looters.add(b.id);
             this.note({ kind: 'loot', id: b.id, gold: b.gold });
           }
           this.loadUntil = t + LOAD_TIME;
@@ -672,8 +867,9 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
 
   /**
    * Los despiertos corren a cortarles el paso: a la primera sala de su camino a la que lleguen
-   * antes que ellos (sin salir al patio mientras aguante la puerta). A los que manda el jugador,
-   * a su sala, y allí se quedan.
+   * antes que ellos (sin salir al patio mientras aguante la puerta). Si hay guardia esperando (en
+   * el patio o en la cámara), acuden a su lado: se pelea todos juntos y no de uno en uno. A los
+   * que manda el jugador, a su sala, y allí se quedan.
    */
   private chase(t: number): void {
     const route = this.setup.route;
@@ -700,6 +896,11 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
       }
     }
     const yardHeld = this.defs().some((g) => g.guard && this.here(g, YARD));
+    const vault = route.at(-1);
+    const vaultHeld =
+      !yardHeld &&
+      !!vault &&
+      this.defs().some((g) => this.keepers.has(g.id) && this.here(g, vault));
     for (const d of this.defs()) {
       if (!alive(d) || !d.awake || d.to) continue;
       const open = (n: string) =>
@@ -710,8 +911,15 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
         if (d.worker) continue;
         if (this.bands().some((b) => this.here(b, d.node))) continue;
         const reach = ahead.filter(([n]) => open(n));
-        // Si ya están peleando con alguien (o los de guardia esperan en el patio), a su lado.
-        const brawl = yardHeld ? YARD : !lead.to && busy && open(lead.node) ? lead.node : undefined;
+        // Si los de guardia esperan (en el patio o en la cámara) o ya están peleando con alguien,
+        // a su lado.
+        const brawl = yardHeld
+          ? YARD
+          : vaultHeld
+            ? vault
+            : !lead.to && busy && open(lead.node)
+              ? lead.node
+              : undefined;
         goal =
           brawl ??
           reach.find(([n, eta]) => (this.dist.get(d.node)?.get(n) ?? Infinity) <= eta + 0.5)?.[0] ??
@@ -723,15 +931,51 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
     }
   }
 
+  /** Los rasgos (`core/rasgos.ts`): es la casa, y la cámara del tesoro. */
+  protected override readonly enCasa = true;
+
+  protected override enCamara(u: Fighter): boolean {
+    const vault = this.setup.route.at(-1);
+    return !!vault && u.node === vault;
+  }
+
+  /** Al cobarde que huye no le alcanza el cuerpo a cuerpo si hay otro al que pegar. */
+  protected override reach(u: Fighter, foes: Fighter[]): Fighter[] {
+    if (u.ranged || !foes.some((f) => this.huyendo(f))) return foes;
+    const near = foes.filter((f) => !this.huyendo(f));
+    return near.length ? near : foes;
+  }
+
+  protected override levantado(u: Fighter): void {
+    u.down = false;
+    this.fell = this.fell.filter((id) => id !== u.id);
+  }
+
+  /** Lo que lleva encima: el que carga oro puede escabullirse con él (huir, T3.1). */
+  protected override loot(u: Fighter): number {
+    return u.gold;
+  }
+
+  /** Se escabulle con lo que lleva: deja la pelea y se pierde de vista con el oro. */
+  protected override flee(u: Fighter): void {
+    u.intent = undefined;
+    this.emit({ kind: 'flee', from: u.id });
+    this.escape(u);
+  }
+
+  /** Se pierde de vista con lo que lleva (lo de la cámara, si llegó a cargar). */
+  private escape(b: Fighter): void {
+    b.gone = true;
+    this.stolen += b.gold;
+    if (this.looters.has(b.id)) this.away++;
+    this.note({ kind: 'escape', id: b.id, gold: b.gold });
+  }
+
   private finish(): void {
     // Se acabó el tiempo: los que quedan se van con lo que lleven.
-    for (const b of this.bands())
-      if (alive(b)) {
-        b.gone = true;
-        this.stolen += b.gold;
-        this.note({ kind: 'escape', id: b.id, gold: b.gold });
-      }
+    for (const b of this.bands()) if (alive(b)) this.escape(b);
     const bands = this.bands();
+    const full = (d: Defender) => d.full ?? d.hp;
     this.result = {
       plan: this.plan(),
       fell: this.fell,
@@ -745,11 +989,21 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
           .filter((d) => !d.worker)
           .map((d) => {
             const u = this.units.find((x) => x.id === d.id);
-            return [d.id, u ? Math.max(0, u.hp) / (d.full ?? d.hp) : 1];
+            return [d.id, u ? Math.max(0, u.hp) / VIDA / (d.full ?? d.hp) : 1];
           }),
       ),
       stolen: this.stolen,
       recovered: this.recovered,
+      looted: this.looters.size,
+      away: this.away,
+      grade: raidGrade(this.looters.size, this.away),
+      ...(Object.keys(this.mata).length ? { mata: this.mata } : {}),
+      ...(this.ardio ? { fuego: true } : {}),
+      over: Object.fromEntries(
+        this.setup.defenders
+          .filter((d) => !d.worker && this.fell.includes(d.id))
+          .map((d) => [d.id, overOf(this.unit(d.id)?.over ?? 0, full(d) * VIDA)] as const),
+      ),
     };
   }
 }
@@ -793,25 +1047,96 @@ export function raidLog(plan: Pick<RaidPlan, 'log' | 'steps'>): RaidEntry[] {
   });
 }
 
-/** Juega el asalto entero: sin órdenes (se las apañan) o repitiendo las del jugador. */
+/** Un asalto en marcha, lo juegue el motor que sea (lo que usan la escena y el anochecer). */
+export interface AssaultRun {
+  readonly units: Fighter[];
+  readonly log: RaidEntry[];
+  readonly orders: RaidOrder[];
+  readonly step: number;
+  readonly t: number;
+  readonly result: AssaultResult | null;
+  defs(): Fighter[];
+  bands(): Fighter[];
+  unit(id: string): Fighter | undefined;
+  plan(): RaidPlan;
+  order(o: RaidOrderInput): boolean;
+  tick(): void;
+  run(): AssaultResult;
+  /** Desde T3.2 (v2): lo que puede hacer ahora cada uno de casa y si se le ha tocado. */
+  choices?(id: string): HeroChoices;
+  touched?(id: string): boolean;
+  /** Desde 4d: si «Auto» sigue encendido (tocar un botón lo apaga). */
+  readonly autoOn?: boolean;
+  /** Los sucesos de la pelea (v2; a quién pegó cada uno, para la flecha fina del tapado). */
+  readonly events?: readonly FightEvent[];
+}
+
+/**
+ * El asalto de un montaje con el motor de su versión (`setup.engine`): la v1, con su copia
+ * congelada (`motor/v1/assault.ts`: con Beta apagada se juega como antes); la en uso, con
+ * `Assault`. `rng`: la semilla o el generador del montaje (sigue su misma secuencia).
+ */
+export function newAssault(
+  setup: AssaultSetup,
+  rng: Rng | string,
+  orders: readonly RaidOrder[] = [],
+): AssaultRun {
+  // (Las órdenes de la v2 que la v1 no conoce, como `respond`, no le llegan nunca: no valen.)
+  if ((setup.engine ?? 1) < 2) return new AssaultV1(setup, rng, orders as readonly V1Order[]);
+  return new Assault(setup, rng, orders);
+}
+
+/** Juega el asalto entero (con el motor de su versión): sin órdenes o repitiendo las del jugador. */
 export function simulate(
   setup: AssaultSetup,
   rng: Rng | string,
   orders: readonly RaidOrder[] = [],
 ): AssaultResult {
-  return new Assault(setup, rng, orders).run();
+  return newAssault(setup, rng, orders).run();
 }
 
 /**
- * De cada diez asaltos como el que podría venir esta noche, cuántos se pararían sin que nadie
- * se lleve nada. Sirve para planear la defensa (no cambia la partida).
+ * De cada diez asaltos como el que podría venir esta noche, cuántos se repelerían (sin que nadie
+ * se lleve nada). Sirve para planear la defensa (no cambia la partida). Con mucha gente en casa
+ * cada asalto cuesta lo suyo: se juegan de uno en uno (`next`), para que la interfaz los reparta
+ * sin quedarse parada (`ui/useDefense.ts`), y `key` dice cuándo saldría lo mismo.
  */
-export function holdOdds(s: GameState, strength: number, tries = 10): number {
+export interface OddsRun {
+  /** Con la misma clave, el mismo resultado: todo lo que entra en la cuenta. */
+  key: string;
+  /** Juega el siguiente asalto; al acabar el último, lo que se aguanta (0–1). */
+  next(): number | null;
+}
+
+export function holdRun(s: GameState, strength: number, tries = 10): OddsRun {
+  const graph = raidGraph(s.building);
+  const seed = (i: number) => new Rng(`aguante-${s.day}-${i}`);
+  // El primer montaje lleva todo lo de casa (los demás solo cambian por los dados). Del oro solo
+  // importa cuántos bandidos podrían cargar: si no, cada moneda de la caja obligaba a repetirlo.
+  const first = assaultSetup(s, strength, seed(0), graph);
+  const loads = Math.min(first.bandits.length + 1, Math.ceil(first.gold / first.carry));
+  const key = JSON.stringify([
+    s.day,
+    strength,
+    tries,
+    { ...first, graph: [...graph], gold: loads },
+  ]);
+  let i = 0;
   let held = 0;
-  for (let i = 0; i < tries; i++) {
-    const rng = new Rng(`aguante-${s.day}-${i}`);
-    const r = simulate(assaultSetup(s, strength, rng), rng);
-    if (!r.escaped) held++;
-  }
-  return held / tries;
+  return {
+    key,
+    next() {
+      const rng = seed(i);
+      const r = simulate(assaultSetup(s, strength, rng, graph), rng);
+      if (gradeOf(r) === 'repelido') held++;
+      return ++i >= tries ? held / tries : null;
+    },
+  };
+}
+
+export function holdOdds(s: GameState, strength: number, tries = 10): number {
+  const run = holdRun(s, strength, tries);
+  let out = run.next();
+  while (out === null) out = run.next();
+  return out;
 }

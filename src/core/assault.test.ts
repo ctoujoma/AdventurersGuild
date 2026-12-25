@@ -1,3 +1,4 @@
+import { VIDA } from './combat';
 import { describe, expect, it } from 'vitest';
 import { LOCK_TIME, VAULT_STORE } from './balance';
 import {
@@ -5,16 +6,23 @@ import {
   YARD,
   assaultSetup,
   banditCount,
+  gradeOf,
+  raidGrade,
   raidGraph,
   raidRoute,
   simulate,
   type AssaultSetup,
 } from './assault';
 import { endDay, guardsFull, newGame, reduce } from './game';
-import type { GameState } from './model';
+import type { GameState, Item } from './model';
+import { GEAR } from '../data/items';
 import { Rng } from './rng';
 import { goldCap, lockTime } from './vault';
 import { tx } from '../textos';
+import { setBeta } from './motor/beta';
+
+// Las reglas nuevas del asalto (grados, guardias de la cámara, rampa, CB5): con Beta.
+setBeta(true);
 
 const roomOf = (s: GameState, type: string) => s.building.rooms.find((r) => r.type === type)!;
 
@@ -154,7 +162,7 @@ describe('el asalto sala a sala', () => {
     const bed = roomOf(s, 'dormitorio').id;
     // Llegan tarde (se despiertan cuando ya han abierto la cámara), pero pegan fuerte.
     const set = setup(s, {
-      defenders: [{ id: 'h', power: 60, hp: 60, at: bed, wake: 17 }],
+      defenders: [{ id: 'h', power: 90, hp: 80, at: bed, wake: 17 }],
       lock: 3,
       door: 1,
     });
@@ -168,7 +176,7 @@ describe('el asalto sala a sala', () => {
   it('una cerradura mejor da tiempo a que lleguen los refuerzos', () => {
     const s = newGame('cerradura');
     const bed = roomOf(s, 'dormitorio').id;
-    const late = { id: 'h', power: 60, hp: 60, at: bed, wake: 14 };
+    const late = { id: 'h', power: 60, hp: 80, at: bed, wake: 14 };
     const weak = simulate(setup(s, { defenders: [late], lock: 1, door: 1 }), new Rng('d'));
     const strong = simulate(setup(s, { defenders: [late], lock: 30, door: 1 }), new Rng('d'));
     expect(weak.plan.log!.some((x) => x.kind === 'open')).toBe(true);
@@ -246,6 +254,9 @@ describe('el asalto sala a sala', () => {
     expect(banditCount(12)).toBe(2);
     expect(banditCount(36)).toBe(6);
     expect(banditCount(50)).toBeGreaterThan(6);
+    // El redondeo, al azar: con 39 vienen 6 o 7.
+    expect(banditCount(39, 0)).toBe(6);
+    expect(banditCount(39, 0.99)).toBe(7);
     const s = newGame('banda');
     const set = assaultSetup(s, 54, new Rng('b'));
     expect(set.bandits.length).toBeGreaterThan(6);
@@ -255,34 +266,130 @@ describe('el asalto sala a sala', () => {
     expect(set.bandits[0]!.hp).toBeGreaterThan(set.bandits[1]!.hp);
   });
 
-  it('el cabecilla avisa de su golpe fuerte y, si se cubren, hace mucho menos', () => {
+  it('por grados: repelido si no sale nadie de la cámara con lo suyo; saqueo si sale la mayoría', () => {
+    expect(raidGrade(0, 0)).toBe('repelido');
+    expect(raidGrade(4, 0)).toBe('repelido');
+    expect(raidGrade(4, 1)).toBe('algo');
+    expect(raidGrade(4, 2)).toBe('algo');
+    expect(raidGrade(4, 3)).toBe('saqueo');
+    expect(raidGrade(2, 1)).toBe('algo');
+    // Los de antes de los grados: ganado o perdido.
+    expect(gradeOf({ won: true })).toBe('repelido');
+    expect(gradeOf({ won: false })).toBe('saqueo');
+    expect(gradeOf({ escaped: 0 })).toBe('repelido');
+    // Sin nadie en casa, saqueo; con uno fuerte en la cámara, repelido (llegan, pero no salen).
+    const s = newGame('grados');
+    s.gold = 400;
+    const vacia = simulate(setup(s), new Rng('a'));
+    expect(vacia).toMatchObject({ grade: 'saqueo', away: vacia.looted });
+    const vault = roomOf(s, 'tesoro').id;
+    const r = simulate(
+      setup(s, { defenders: [{ id: 'k', power: 80, hp: 200, at: vault, vault: true, wake: 0 }] }),
+      new Rng('d'),
+    );
+    expect(r).toMatchObject({ grade: 'repelido', away: 0, stolen: 0 });
+  });
+
+  it('los que se van sin llegar a la cámara no se llevan nada (se acaba el tiempo)', () => {
+    const s = newGame('tiempo');
+    s.gold = 400;
+    const r = simulate(setup(s, { door: 1000 }), new Rng('t'));
+    expect(r.escaped).toBeGreaterThan(0);
+    expect(r).toMatchObject({ looted: 0, away: 0, stolen: 0, grade: 'repelido' });
+  });
+
+  it('con guardia en la cámara, los que despiertan acuden allí: no caen más que con guardia en la puerta', () => {
+    let door = 0;
+    let vault = 0;
+    // Con 12 partidas, el azar pesaba más que el margen.
+    const n = 60;
+    for (let k = 0; k < n; k++)
+      for (const post of [undefined, 'tesoro'] as const) {
+        const s = newGame(`camara-${k}`);
+        s.day = 20;
+        s.heroes.forEach((h, i) => {
+          h.guard = i < 1 || undefined;
+          h.post = i < 1 ? post : undefined;
+          h.traits = [];
+        });
+        const rng = new Rng(`r-${k}`);
+        const fell = simulate(assaultSetup(s, 22, rng), rng).fell.length;
+        if (post) vault += fell;
+        else door += fell;
+      }
+    expect(vault).toBeLessThanOrEqual(door + 0.1 * n);
+  });
+
+  it('el sobredaño de cada héroe que cae queda en el resultado y en el registro (CB5)', () => {
+    const s = newGame('sobredano');
+    const bed = roomOf(s, 'dormitorio').id;
+    const set = setup(s, {
+      defenders: [{ id: 'h', power: 1, hp: 5, full: 50, at: bed, wake: 0 }],
+    });
+    const r = simulate(set, new Rng('o'));
+    expect(r.fell).toEqual(['h']);
+    const down = r.plan.log!.find((e) => e.kind === 'down' && e.to === 'h');
+    expect(down).toMatchObject({ over: expect.any(Number) });
+    // En partes de su vida entera (`full`), no de la que tenía al empezar (en el registro, en la
+    // vida de la pelea, ×`VIDA`).
+    expect(r.over!.h).toBeCloseTo((down as { over: number }).over / (50 * VIDA), 2);
+  });
+
+  it('el cabecilla avisa de su golpe a todos y, si el mago pone el Escudo arcano, lo para', () => {
     const s = newGame('cabecilla');
     const door = roomOf(s, 'recibidor').id;
     const set = setup(s, {
       defenders: [
-        { id: 'g1', power: 4, hp: 400, at: door, guard: true, wake: 0 },
+        {
+          id: 'g1',
+          power: 4,
+          hp: 400,
+          at: door,
+          guard: true,
+          wake: 0,
+          fx: { cool: 0, response: 'escudo_arcano' },
+        },
         { id: 'g2', power: 4, hp: 400, at: door, guard: true, wake: 0 },
       ],
     });
-    const hurt = (seed: string, cover: boolean) => {
+    const hurt = (seed: string, shield: boolean) => {
       const a = new Assault(set, seed);
-      while (!a.result && !a.log.some((e) => e.kind === 'special')) {
-        if (cover && a.log.some((e) => e.kind === 'warn')) a.order({ kind: 'cover', who: 'g1' });
+      while (!a.result && !a.log.some((e) => e.kind === 'special' || e.kind === 'answer')) {
+        if (shield && a.log.some((e) => e.kind === 'intent' && e.move === 'barrido'))
+          a.order({ kind: 'respond', who: 'g1' });
         a.tick();
       }
       const log = a.log;
-      const warn = log.findIndex((e) => e.kind === 'warn');
+      const intent = log.findIndex((e) => e.kind === 'intent' && e.move === 'barrido');
+      // Parado (4c): no lo suelta.
+      const parado = log.find((e) => e.kind === 'answer' && e.move === 'barrido');
+      if (parado) return { hits: 0, parado: parado.kind === 'answer' && parado.by };
       const special = log.find((e) => e.kind === 'special')!;
-      expect(warn).toBeGreaterThanOrEqual(0);
-      expect(warn).toBeLessThan(log.indexOf(special));
+      // Sin «¡Cubríos!»: avisa con su intención.
+      expect(log.some((e) => e.kind === 'warn')).toBe(false);
+      expect(intent).toBeGreaterThanOrEqual(0);
+      expect(intent).toBeLessThan(log.indexOf(special));
       const hits = log
-        .filter((e) => e.kind === 'hit' && e.t === special.t && e.from === 'b0')
+        .filter((e) => e.kind === 'hit' && e.t === special.t && e.from === special.from)
         .reduce((n, e) => n + (e.kind === 'hit' ? e.amount : 0), 0);
-      return { hits, covered: special.kind === 'special' && special.covered };
+      return { hits, parado: undefined };
     };
-    // Sin jugador, la IA se cubre a veces: una semilla en la que no.
-    const seed = ['c', 'd', 'e', 'f', 'g'].find((x) => !hurt(x, false).covered)!;
-    expect(hurt(seed, true).covered).toBe(true);
-    expect(hurt(seed, true).hits).toBeLessThan(hurt(seed, false).hits * 0.6);
+    // Sin jugador, la IA responde a veces: una semilla en la que no.
+    const seed = ['c', 'd', 'e', 'f', 'g'].find((x) => !hurt(x, false).parado)!;
+    expect(hurt(seed, false).hits).toBeGreaterThan(0);
+    expect(hurt(seed, true)).toEqual({ hits: 0, parado: 'escudo_arcano' });
+  });
+});
+
+describe('Alerta en el asalto (U4)', () => {
+  it('quien lleva Alerta no duerme: despierta al momento; los demás, con el jaleo', () => {
+    const s = newGame('alerta');
+    const [a, b] = s.heroes.filter((x) => x.status === 'ok');
+    const capa = GEAR.find((g) => g.perk === 'ambush' && g.icon === 'capa')!;
+    a!.worn = { cuerpo: { id: 'capa', ...capa } as Item };
+    const set = assaultSetup(s, 20, new Rng('x'));
+    expect(set.defenders.find((d) => d.id === a!.id)!.wake).toBe(0);
+    expect(set.defenders.find((d) => d.id === a!.id)!.fx?.cool).toBe(0);
+    if (b) expect(set.defenders.find((d) => d.id === b.id)!.wake).toBeGreaterThan(0);
   });
 });

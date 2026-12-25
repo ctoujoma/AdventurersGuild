@@ -339,6 +339,19 @@ Con la vida que se guarda (`core/health.ts`, #219), las expediciones ya no cuent
   pantano»), con trasgos. En los encargos, la tira ya lo usa en lugar del trol verde antiguo (agente
   de arte, #279).
 
+## El visor en grande y su música (usuario, 5 dic)
+
+- Botón ⛶ en la esquina del paisaje: el visor ocupa la ventana entera (en APK y Steam todo el juego
+  irá a pantalla completa; esto es «un visor que ocupe mucho más»). Se recuerda en el navegador.
+- Arriba: día, rumbo y el grupo con su vida (tocar abre la ficha); achicar y cerrar. Esc achica.
+- Abajo, una franja: la decisión que espera (la carta entera) o, si no hay, la última línea que
+  cuenta algo del diario (`lastNotable`), con «Ver la pelea».
+- Apaisado: el paisaje de escritorio (320 × 200); de pie (móvil vertical): el cuadro del móvil.
+- El juego sigue corriendo.
+- Música (`App.tsx`): con el visor abierto, `expedicion`; si pelean esta hora o se ve una pelea de
+  expedición, `combate`. Al abrir y cerrar el visor, fundido largo (`audio.ts`); a la pelea, corto.
+  Los temas los lleva otro chat.
+
 ## Depende de otros
 
 - **Agente principal:** las pociones como trabajo de la alquimia (ver «Pendiente: las

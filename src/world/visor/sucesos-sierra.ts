@@ -266,16 +266,20 @@ const noise1d = (y: number, s: number) => {
 
 /** La boca de la cueva en un risco: roca en estratos, boca honda y desigual, canchal al pie. */
 export function cuevaSierra(): Tonos {
-  const W = 76;
-  const H = 46;
+  return cuevaDe(76, 46, 11, 20);
+}
+
+/**
+ * Una boca de cueva de `W` × `H` con la boca de `mw` de medio ancho y `mh` de alto (la del suceso;
+ * la de la Sierpe, más grande: `lugares.ts`).
+ */
+export function cuevaDe(W: number, H: number, mw: number, mh: number): Tonos {
   const t = new Tonos(W, H);
   const base = H - 1;
   // El risco: una peña ancha y alta, de techo irregular.
   risco(t, base, 221);
   // La boca: un arco bajo y torcido, oscuro hacia dentro, con el labio de roca encima.
-  const mx = 38;
-  const mw = 11;
-  const mh = 20;
+  const mx = Math.round(W / 2);
   const lim = (y: number) => {
     const dy = (base - y) / mh;
     if (dy > 1) return -1;
@@ -301,9 +305,9 @@ export function cuevaSierra(): Tonos {
     px(t, x, y + 1, M.roca, 1.4);
   }
   // Canchal al pie: piedras sueltas a los lados de la boca.
-  for (let k = 0; k < 14; k++) {
+  for (let k = 0; k < 14 * Math.round(W / 76); k++) {
     const side = k % 2 ? 1 : -1;
-    const x = Math.round(mx + side * (mw + 3 + hash(k * 7 + 3) * 16));
+    const x = Math.round(mx + side * (mw + 3 + hash(k * 7 + 3) * 16 * (W / 76)));
     const w = 3 + Math.floor(hash(k * 11) * 5);
     aparte(t, (u, o) =>
       canto(u, o + x, base - Math.floor(hash(k * 13) * 2), w, 1 + Math.floor(w * 0.4), 230 + k, {
@@ -312,7 +316,7 @@ export function cuevaSierra(): Tonos {
     );
   }
   // Un enebro en lo alto y matas al pie.
-  aparte(t, (u, o) => enebro(u, o + 14, base - 30, 14, 3, 241));
+  aparte(t, (u, o) => enebro(u, o + 14, base - 30 * (H / 46), 14, 3, 241));
   aparte(t, (u, o) => piorno(u, o + W - 10, base, 9, 5, 242, 0.3));
   pie(t, 2, W - 3, base, 243);
   return t;

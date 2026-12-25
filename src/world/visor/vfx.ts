@@ -8,8 +8,14 @@ import { alientoMotas, type Aliento } from '../../art/aliento';
 import { salpicaMotas } from '../../art/salpica';
 import { bayer, rgba, type PixelBuffer } from '../../art/pixel';
 import type { Luz } from './luz';
-import { pack, tintColor, unpack } from './luz';
+import { tintColor } from './luz';
 import { hash } from './tonos';
+import type { FxFuego } from './vfx-fuego';
+import { drawEspecial, type FxEspecial } from './vfx-especiales';
+import { drawLeyenda, type FxLeyenda } from './vfx-leyendas';
+import { drawJefeGlow, drawJefeScene, isJefe, type FxJefe } from './vfx-jefes';
+import { drawR3Glow, drawR3Suelo, isR3, type FxR3 } from './vfx-r3';
+import { blend, clamp01, col, dot, puff } from './vfx-util';
 
 export type Fx =
   /** Destello del golpe (por encima de la luz: brilla). */
@@ -23,7 +29,15 @@ export type Fx =
   /** Estela del arma al dar un tajo (arco delante de quien golpea). */
   | { k: 'slash'; x: number; y: number; dir: number; a: number; big: boolean }
   /** Lo que vuela de uno a otro: flecha, orbe del mago, luz del clérigo. */
-  | { k: 'bolt'; what: 'flecha' | 'orbe' | 'luz'; x0: number; x1: number; y: number; a: number }
+  | {
+      k: 'bolt';
+      /** `lanza`: la Lanza de luz (R3), un astil de luz recto con su punta. */
+      what: 'flecha' | 'orbe' | 'luz' | 'lanza';
+      x0: number;
+      x1: number;
+      y: number;
+      a: number;
+    }
   /** Sangre y pelo que saltan del golpeado y caen al suelo. */
   | {
       k: 'bits';
@@ -59,7 +73,17 @@ export type Fx =
       dir: number;
     }
   /** Polvo del suelo (un pisotón, un golpe contra el suelo, uno que cae). */
-  | { k: 'dust'; x: number; y: number; a: number; w: number };
+  | { k: 'dust'; x: number; y: number; a: number; w: number }
+  /** Los de los jefes (`vfx-jefes.ts`). */
+  | FxJefe
+  /** Los de R3: la firma del color, los cuatro momentos y los diez (`vfx-r3.ts`). */
+  | FxR3
+  /** Los especiales con dibujo propio (`vfx-especiales.ts`). */
+  | FxEspecial
+  /** Los de las armas legendarias (`vfx-leyendas.ts`). */
+  | FxLeyenda
+  /** Arder (`vfx-fuego.ts`): aquí solo su luz; lo pinta `Gente` con el muñeco. */
+  | FxFuego;
 
 const WHITE = rgba('#ffffff');
 const YELLOW = rgba('#fee761');
@@ -73,30 +97,23 @@ const SHADE = rgba('#8b9bb4');
 /** La sangre de las bestias (oscura, que no chille). */
 export const BLOOD = [rgba('#a22633'), rgba('#6b1a26')];
 
-const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
-
-function dot(b: PixelBuffer, x: number, y: number, c: number): void {
-  b.set(Math.round(x), Math.round(y), c);
-}
-
-/** Mezcla con lo que hay debajo (para el polvo, que se transparenta). */
-function blend(b: PixelBuffer, x: number, y: number, c: number, k: number): void {
-  x = Math.round(x);
-  y = Math.round(y);
-  if (!b.inside(x, y)) return;
-  const i = y * b.w + x;
-  const d = unpack(b.data[i]!);
-  const s = unpack(c);
-  b.data[i] = pack([d[0] + (s[0] - d[0]) * k, d[1] + (s[1] - d[1]) * k, d[2] + (s[2] - d[2]) * k]);
+/**
+ * Lo que va en el suelo, bajo la gente (antes de pegar los muñecos): las marcas de R3 (aros,
+ * runas, el cepo, la onda), para no taparle a nadie los pies.
+ */
+export function drawFxSuelo(b: PixelBuffer, fx: Fx[], l: Luz): void {
+  const r3 = fx.filter(isR3);
+  if (r3.length) drawR3Suelo(b, r3, l);
 }
 
 /** Lo que va con la escena (y su luz): sangre, pelo y polvo. */
 export function drawFxScene(b: PixelBuffer, fx: Fx[], l: Luz): void {
   for (const f of fx) {
     if (f.k === 'bits') bits(b, f, l);
-    else if (f.k === 'dust') dust(b, f, l);
+    else if (f.k === 'dust') puff(b, f.x, f.y, f.a, f.w, l);
     else if (f.k === 'splash')
       for (const m of salpicaMotas(f)) dot(b, m.x, m.y, tintColor(col(m.c), l));
+    else if (isJefe(f)) drawJefeScene(b, f, l);
   }
 }
 
@@ -110,7 +127,12 @@ export function drawFxGlow(b: PixelBuffer, fx: Fx[], l: Luz): void {
     else if (f.k === 'slash') slash(b, f);
     else if (f.k === 'bolt') bolt(b, f, l);
     else if (f.k === 'breath') breath(b, f);
+    else if (f.k === 'especial') drawEspecial(b, f);
+    else if (f.k === 'leyenda') drawLeyenda(b, f);
+    else if (isJefe(f)) drawJefeGlow(b, f, l);
   }
+  const r3 = fx.filter(isR3);
+  if (r3.length) drawR3Glow(b, r3, l);
 }
 
 /**
@@ -139,13 +161,6 @@ function breath(b: PixelBuffer, f: Extract<Fx, { k: 'breath' }>): void {
   }
   for (const m of alientoMotas({ ...f, travel: 0.12, emit: 0.8 })) dot(b, m.x, m.y, col(m.c));
 }
-
-const cols = new Map<string, number>();
-const col = (h: string) => {
-  let c = cols.get(h);
-  if (c === undefined) cols.set(h, (c = rgba(h)));
-  return c;
-};
 
 /** Cuatro tiempos: estalla en blanco, se abre en anillo, se rompe en chispas y quedan puntos. */
 function impact(b: PixelBuffer, f: Extract<Fx, { k: 'impact' }>): void {
@@ -251,7 +266,35 @@ function bolt(b: PixelBuffer, f: Extract<Fx, { k: 'bolt' }>, l: Luz): void {
     dot(b, fx - dir, fy + 1, WHITE);
     return;
   }
-  const core = what === 'orbe' ? WHITE : WHITE;
+  if (what === 'lanza') {
+    // Recta, sin bambolearse: el astil dorado con el alma blanca, la punta en rombo y un brillo
+    // que la recorre; detrás, motas que se quedan.
+    const L = 16;
+    const yy = Math.round(y);
+    const xi = Math.round(x);
+    for (let d = 0; d <= L; d++) {
+      const px = xi - dir * d;
+      const vivo = (d + Math.floor(a * 30)) % 6 === 0;
+      dot(b, px, yy, vivo || d < 6 ? WHITE : YELLOW);
+      if (d > 2 && d < L - 2) {
+        dot(b, px, yy - 1, d % 2 ? GOLD : YELLOW);
+        dot(b, px, yy + 1, d % 2 ? YELLOW : GOLD);
+      }
+    }
+    // La punta: un rombo blanco con borde amarillo.
+    for (let k = 1; k <= 3; k++) {
+      dot(b, xi + dir * k, yy, k < 3 ? WHITE : YELLOW);
+      if (k < 3) {
+        dot(b, xi + dir * (k - 1), yy - (3 - k), YELLOW);
+        dot(b, xi + dir * (k - 1), yy + (3 - k), YELLOW);
+      }
+    }
+    for (let d = L + 2; d <= L + 10; d += 2)
+      if ((d + Math.floor(a * 20)) % 4 === 0)
+        dot(b, xi - dir * d, yy + ((d >> 1) % 2 ? 1 : -1), GOLD);
+    return;
+  }
+  const core = WHITE;
   const halo = what === 'orbe' ? CYAN : YELLOW;
   const tailC = what === 'orbe' ? BLUE : GOLD;
   const yy = y + Math.sin(a * Math.PI * 4) * (what === 'orbe' ? 1 : 0);
@@ -362,34 +405,6 @@ function bits(b: PixelBuffer, f: Extract<Fx, { k: 'bits' }>, l: Luz): void {
       else dot(b, px + 1, py, c);
     }
   }
-}
-
-/** Bocanadas de polvo que salen a los lados, suben un poco y se deshacen. */
-function dust(b: PixelBuffer, f: Extract<Fx, { k: 'dust' }>, l: Luz): void {
-  const { x, y, a, w } = f;
-  if (a < 0 || a >= 1) return;
-  const c = tintColor(rgba('#d9c8a6'), l);
-  const ease = 1 - (1 - a) ** 2;
-  const n = Math.max(2, Math.round(w / 4));
-  for (let side = -1; side <= 1; side += 2)
-    for (let i = 0; i < n; i++) {
-      const out = (i + 1) / n;
-      const cx = x + side * (2 + out * w * ease);
-      const cy = y - 1 - ease * (1.5 + (1 - out) * 2.5);
-      const r = (1.2 + (1 - out) * 1.6) * (0.7 + ease * 0.6);
-      const R = Math.ceil(r);
-      for (let dy = -R; dy <= R; dy++)
-        for (let dx = -R; dx <= R; dx++) {
-          const d2 = dx * dx + dy * dy;
-          if (d2 > r * r) continue;
-          const X = Math.round(cx + dx);
-          const Y = Math.round(cy + dy);
-          if (Y > y) continue;
-          // Al final se deshace en tramado (de fuera adentro).
-          if (a > 0.55 && bayer(X, Y) < (a - 0.55) / 0.45 + (d2 / (r * r)) * 0.3) continue;
-          blend(b, X, Y, c, (d2 < r * r * 0.4 ? 0.6 : 0.35) * (1 - a * 0.5));
-        }
-    }
 }
 
 /** El color de pelo de un dibujo (un píxel de en medio del cuerpo, no del borde). */

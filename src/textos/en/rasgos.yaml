@@ -3,57 +3,258 @@ rasgos:
     m: "Brave"
     f: "Brave"
     desc: "+2 Combat. Never flees, even when they should."
+    beta: "+2 Combat: +{golpe} hit in a fight. +15% reflex with red reactions, and grabs last 30% less. Takes more risks: gets hurt more often on quests."
   cobarde:
     m: "Cowardly"
     f: "Cowardly"
     desc: "−2 Combat. When it all goes wrong, sometimes flees in time… and survives."
+    beta: "−2 Combat: −{golpe} hit in a fight. +15% reflex with reactions that only cover them, −15% with group ones. The first time they drop below 20% health, they flee to the second line for 3 s. When death comes calling, they sometimes run just in time and survive."
   codicioso:
     m: "Greedy"
     f: "Greedy"
     desc: "Keeps 10% of the gold. Performs better when the pay is high."
+    beta: "Keeps 10% of the gold from quests. In a fight, takes 10 coins from every enemy they bring down, and hits a little harder if the pay is high. In raids, +20% hit in the vault and against whoever carries gold, and goes for them first."
   afortunado:
     m: "Lucky"
     f: "Lucky"
     desc: "Rerolls one failed roll per quest."
+    beta: "Escapes the worst: once per fight, the hit that would bring them down leaves them with 1 health; on every quest, repeats one failed test."
   gafe:
     m: "Jinxed"
     f: "Jinxed"
     desc: "Slightly worsens every roll of the party."
+    beta: "Their party misses more: worse rolls on quests and {fallo}% more misses in a fight, for everyone (them included). Anyone's Warding in the party cancels it."
   bebedor:
     m: "Hard-drinking"
     f: "Hard-drinking"
     desc: "−1 Dexterity. More morale if the tavern is upgraded."
+    beta: "−1 Dexterity (slightly less pace, dodge and crit). Each fight, by luck: +20% hit, or a hangover and −20%. More morale if the tavern is upgraded."
   leal:
     m: "Loyal"
     f: "Loyal"
     desc: "Never deserts. Suffers double if a companion falls."
+    beta: "Never deserts. +10% reflex with group reactions. If a companion falls, +20% hit for the rest of the fight, and suffers twice as much if they die."
   arrogante:
     m: "Arrogant"
     f: "Arrogant"
     desc: "Refuses to go with lower-level heroes."
+    beta: "Refuses to go with lower-level heroes. +15% hit against the boss or the enemy with the most health; −10% reflex with group reactions."
   supersticioso:
     m: "Superstitious"
     f: "Superstitious"
     desc: "−2 Arcana. Hates crypts."
+    beta: "−2 Arcana: their skills and healing are {mente}% weaker in a fight. Against the undead, −15% hit and their first one comes 1 s later."
   tuerto:
     m: "One-eyed"
     f: "One-eyed"
     desc: "Scar. −1 Dexterity, +1 Combat: looks scarier."
+    beta: "Lasting injury. −1 Dexterity, +1 Combat (+{golpe1} hit) and 5% crits: scarier. Can't see shots coming: −15% reflex with orange reactions."
   cojo:
     m: "Lame"
     f: "Lame"
     desc: "Scar. −2 Survival: long roads feel endless."
+    beta: "Lasting injury. −2 Survival: long roads feel endless, and they have {vida} less health in a fight. −20% dodge and, in melee, takes 30% longer to get there."
   curtido:
     m: "Hardened"
     f: "Hardened"
     desc: "Survived being lost in the county. +2 Survival."
+    beta: "Survived being lost in the shire. +2 Survival: {vida} more health in a fight. Poison, bleeding and burns hurt them 30% less."
   cortado:
     m: "Scar-faced"
     f: "Scar-faced"
     desc: "Scar. +1 Combat: with that face, nobody wants a fight."
+    beta: "Lasting injury. +1 Combat (+{golpe1} hit): with that face, nobody wants a fight. Enemies pick them less often."
   velo:
     m: "Back from the veil"
     f: "Back from the veil"
     desc: "Scar: died and came back. +2 Arcana (has seen the other side), −1 Strength (something stayed there)."
+    beta: "Lasting injury: died and came back. +2 Arcana (their skills are {mente}% stronger) and −1 Strength (something stayed behind). Once per fight, when they fall, they get up after 3 s with 10% health."
+  paciente:
+    m: "Patient"
+    f: "Patient"
+    desc: "Starts the fight with their special ready."
+  protector:
+    m: "Protective"
+    f: "Protective"
+    desc: "+20% reflex with group reactions. When they cover their own, +3 defense for 3 s."
+  rencoroso:
+    m: "Vengeful"
+    f: "Vengeful"
+    desc: "+25% hit against the last one who hurt them."
+  herrero:
+    m: "Blacksmith's child"
+    f: "Blacksmith's child"
+    desc: "With a mace, +10% hit, and their special recharges 10% faster if it goes with it."
+  testarudo:
+    m: "Stubborn"
+    f: "Stubborn"
+    desc: "Grabs last 40% less. On Auto, never switches target until it is down."
+  corpulento:
+    m: "Burly"
+    f: "Burly"
+    desc: "+10 health; −10% dodge."
+  piadoso:
+    m: "Pious"
+    f: "Pious"
+    desc: "Healing they receive gives 15% more. +10% hit against the undead."
+  calculador:
+    m: "Calculating"
+    f: "Calculating"
+    desc: "+10% crits against a stunned, pinned, poisoned or bleeding enemy."
+  remolon:
+    m: "Slacker"
+    f: "Slacker"
+    desc: "−10% reflex with everything."
+  manazas:
+    m: "Butterfingers"
+    f: "Butterfingers"
+    desc: "Misses 8% more normal hits."
+  asmatico:
+    m: "Asthmatic"
+    f: "Asthmatic"
+    desc: "After their special, spends 1 s without hitting, catching their breath."
+  enfermizo:
+    m: "Sickly"
+    f: "Sickly"
+    desc: "Poison, bleeding and burns last 30% longer on them."
+  aletargado:
+    m: "Drowsy"
+    f: "Drowsy"
+    desc: "Slow to start: does nothing for the first 2 s of the fight."
+  quejica:
+    m: "Whiner"
+    f: "Whiner"
+    desc: "Below half health, complains so much that enemies go for them more."
+  impulsivo:
+    m: "Impulsive"
+    f: "Impulsive"
+    desc: "Their special recharges 15% faster; −10% reflex."
+  solitario:
+    m: "Loner"
+    f: "Loner"
+    desc: "+15% hit if alone in their line; −10% if someone is beside them."
+  fanfarron:
+    m: "Braggart"
+    f: "Braggart"
+    desc: "For the first 6 s enemies go for them more; meanwhile, +3 defense."
+  sanguinario:
+    m: "Bloodthirsty"
+    f: "Bloodthirsty"
+    desc: "Recovers 5% health when they bring down an enemy; −2 defense."
+  menudo:
+    m: "Slight"
+    f: "Slight"
+    desc: "+6% dodge; −8 health."
+  zurdo:
+    m: "Left-handed"
+    f: "Left-handed"
+    desc: "+8% crits; −5% hit."
+  duro_oido:
+    m: "Hard of hearing"
+    f: "Hard of hearing"
+    desc: "Grapples and stuns last half as long; −15% reflex with blue reactions (the ones for hits on several)."
+  vista_cansada:
+    m: "Farsighted"
+    f: "Farsighted"
+    desc: "Sees well far away and badly up close: +15% reflex with orange reactions, −15% with red ones."
+  perfeccionista:
+    m: "Perfectionist"
+    f: "Perfectionist"
+    desc: "Their special does 20% more; takes 20% longer to prepare."
+  temerario:
+    m: "Reckless"
+    f: "Reckless"
+    desc: "Below half health, +20% hit and −3 defense."
+  compasivo:
+    m: "Compassionate"
+    f: "Compassionate"
+    desc: "Their healing and protections give 15% more; −15% hit to enemies below 30% health."
+  piromano:
+    m: "Pyromaniac"
+    f: "Pyromaniac"
+    desc: "Burns they cause do 25% more; so do the ones they take."
+  envidioso:
+    m: "Envious"
+    f: "Envious"
+    desc: "When a companion brings down an enemy, +15% hit for 6 s; −10% reflex with group reactions."
+  matagigantes:
+    m: "Giant slayer"
+    f: "Giant slayer"
+    desc: "Dealt the final blow to a boss. +10% hit against bosses."
+  superviviente:
+    m: "Survivor"
+    f: "Survivor"
+    desc: "Won a fight as the last hero standing. The first time they drop below 30% health, +3 defense for 5 s."
+  hermano:
+    m: "Comrade in arms"
+    f: "Comrade in arms"
+    desc: "If they go with their comrade, +10% reflex with group reactions for both."
+  defensor:
+    m: "Defender of the house"
+    f: "Defender of the house"
+    desc: "+2 defense in raids on the tavern."
+  domador:
+    m: "Tamer"
+    f: "Tamer"
+    desc: "Beasts pick them as a target less often."
+  cripta:
+    m: "Marked by the crypt"
+    f: "Marked by the crypt"
+    desc: "Lasting injury: fell to the Queen of the Crypt. +15% hit against the undead; healing they receive gives 10% less."
+  quemado:
+    m: "Burned"
+    f: "Burned"
+    desc: "Lasting injury. Burns do half to them; −2 health."
+  mordido:
+    m: "Bitten"
+    f: "Bitten"
+    desc: "Lasting injury. +10% hit against beasts; −5 health."
+  pesadillas:
+    m: "Nightmares"
+    f: "Nightmares"
+    desc: "Lasting injury: saw a companion die. −10% reflex with everything."
+palabras:
+  cobarde: "Runs!"
+  afortunado: "Lucky!"
+  gafe: "Jinx!"
+  bebedor: "Hic!"
+  resaca: "My head!"
+  leal: "For my friends!"
+  supersticioso: "Bad omen!"
+  velo: "Back again!"
+  codicioso: "+{oro}"
+  protector: "I'll guard you!"
+  asmatico: "No air!"
+  aletargado: "Zzz"
+  quejica: "Ow, ow, ow!"
+  fanfarron: "I'm the best!"
+  temerario: "No fear!"
+  envidioso: "So jealous!"
+  superviviente: "Endures!"
 pista_oculto: "Hidden trait: revealed after their first quest"
 oculto: "??"
+# Los rasgos que se ganan (`core/gestas.ts`): avisos, ficha y elegir cuál deja.
+gestas:
+  chip_gesta: "Feat: {heroe}, {rasgo}"
+  chip_secuela: "Scar: {heroe}, {rasgo}"
+  chip_elige: "Feat: {heroe} could become {rasgo}. Choose on their sheet"
+  historial_gana: 'Day {dia}: gains the trait "{rasgo}"'
+  historial_pierde: 'Day {dia}: loses the trait "{rasgo}"'
+  marca: "Has a feat waiting for your choice"
+  nuevos: "New traits"
+  gesta: "Feat"
+  secuela: "Scar"
+  gana: '{nombre} gains "{rasgo}"'
+  puede: '{nombre} can gain "{rasgo}"'
+  pierde: 'No longer has "{rasgo}".'
+  luego: "They already have four traits: choose here or on their sheet."
+  cual: "They already have four. Which one goes?"
+  fijos: "Born with, can't be swapped: {xs}."
+  dejar: 'Drop "{rasgo}"'
+  quedarse: "Stay as they are"
+  de: "{rasgo} of {nombre}"
+  pesadillas_de: "Scar: over the death of {nombre}, their comrade in arms. −10% reflexes in everything."
+  camino:
+    defensor: "On the way to a feat. Bandits downed in raids: {n} of {de}."
+    domador: "On the way to a feat. Beasts downed: {n} of {de}."
+    hermano: "On the way to a feat. Quests with {con}: {n} of {de}."

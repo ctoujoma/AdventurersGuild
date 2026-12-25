@@ -16,3 +16,15 @@ pista:
   exp: "On expeditions to {rumbo}."
   guardian: "The guardian of {rumbo}: rare, very far from home."
   banda: "They raid the tavern at night, when the guild gets talked about."
+sabe: "What it does in a fight:"
+# With Beta: the ones that beat the guild are known too.
+sin_vencer: "Undefeated"
+te_gano: "{n, plural, one {It has beaten you once} other {It has beaten you # times}}"
+# The triangle: "[its type] · bring [the one that beats it]".
+llevar: "· bring"
+# Who it attacks most.
+presa:
+  delante: "Mostly attacks those who fight up close."
+  lejos: "Seeks out those who fight from afar."
+  debil: "Goes for whoever is hurt the most."
+  azar: "Attacks anyone."

@@ -2,6 +2,7 @@
  * Reglas de grupo: habilidades de cada héroe y estimación de riesgo de un encargo.
  * TS puro, sin DOM: lo usan la interfaz, los tests y (en la fase 1) la resolución.
  */
+import type { Kit } from './clases';
 import { tl } from '../textos';
 
 export type ClassId = 'guerrero' | 'picaro' | 'mago' | 'clerigo' | 'explorador';
@@ -21,7 +22,45 @@ export type TraitId =
   | 'cojo'
   | 'cortado'
   | 'curtido'
-  | 'velo';
+  | 'velo'
+  // De nacimiento, solo con Beta (`docs/rasgos.md`; lo que hacen en la pelea, en `core/rasgos.ts`).
+  | 'paciente'
+  | 'protector'
+  | 'rencoroso'
+  | 'herrero'
+  | 'testarudo'
+  | 'corpulento'
+  | 'piadoso'
+  | 'calculador'
+  | 'remolon'
+  | 'manazas'
+  | 'asmatico'
+  | 'enfermizo'
+  | 'aletargado'
+  | 'quejica'
+  | 'impulsivo'
+  | 'solitario'
+  | 'fanfarron'
+  | 'sanguinario'
+  | 'menudo'
+  | 'zurdo'
+  | 'duro_oido'
+  | 'vista_cansada'
+  | 'perfeccionista'
+  | 'temerario'
+  | 'compasivo'
+  | 'piromano'
+  | 'envidioso'
+  // Los que se ganan (gestas y secuelas).
+  | 'matagigantes'
+  | 'superviviente'
+  | 'hermano'
+  | 'defensor'
+  | 'domador'
+  | 'cripta'
+  | 'quemado'
+  | 'mordido'
+  | 'pesadillas';
 
 export type Attrs = Record<AttrId, number>;
 
@@ -29,6 +68,8 @@ export interface Trait {
   id: TraitId;
   /** Rasgo oculto: no cuenta en la estimación hasta que se descubre. */
   hidden?: boolean;
+  /** El compañero del «Hermano de armas» (y de las Pesadillas por su muerte). */
+  de?: { id: string; name: string };
 }
 
 export interface Member {
@@ -42,6 +83,11 @@ export interface Member {
   gear?: Partial<Record<SkillId, number>>;
   /** Efectos de los objetos equipados (ver Item['perk']). */
   perks?: readonly string[];
+  /**
+   * Lo que lleva a la pelea (CB9, T4.5, con Beta): ataque y respuesta de su abanico y sus tácticas.
+   * Sin esto, lo de serie de su clase.
+   */
+  kit?: Kit;
 }
 
 export interface Challenge {
@@ -85,10 +131,17 @@ const WEIGHTS: Record<ClassId, Record<SkillId, readonly [number, number, number]
  * saber si un objeto le sirve (a un mago, una espada casi nada).
  */
 export function skillUse(cls: ClassId, sk: SkillId): number {
-  const sum = (s: SkillId) => WEIGHTS[cls][s].reduce((a, b) => a + b, 0);
-  const max = Math.max(...SKILLS.map(sum));
-  return max ? sum(sk) / max : 0;
+  return USE[cls][sk];
 }
+
+/** La tabla de `skillUse`, hecha una vez: se pregunta miles de veces al mirar el arcón. */
+const USE = Object.fromEntries(
+  Object.entries(WEIGHTS).map(([cls, by]) => {
+    const sum = (s: SkillId) => by[s].reduce((a, b) => a + b, 0);
+    const max = Math.max(...SKILLS.map(sum));
+    return [cls, Object.fromEntries(SKILLS.map((s) => [s, max ? sum(s) / max : 0]))];
+  }),
+) as Record<ClassId, Record<SkillId, number>>;
 
 /** Lo que cada rasgo suma o resta a atributos y habilidades. */
 const TRAIT_EFFECTS: Partial<
@@ -126,7 +179,7 @@ export function moraleMod(m: Member): number {
 }
 
 /** El gafe empeora todas las tiradas del grupo. */
-const JINX = 0.05;
+export const JINX = 0.05;
 
 export const RISK_LABELS = tl('etiquetas.riesgo');
 export type RiskLevel = 0 | 1 | 2 | 3;
@@ -159,10 +212,24 @@ export function skill(m: Member, s: SkillId, includeHidden = false): number {
   return Math.max(0, v);
 }
 
+/**
+ * Lo que suman a una habilidad la moral y los rasgos (sin atributos, nivel ni equipo): la ficha de
+ * combate (`core/ficha.ts`) lo lleva aparte al golpe.
+ */
+export function skillMods(m: Member, s: SkillId, includeHidden = false): number {
+  let v = moraleMod(m);
+  for (const t of known(m, includeHidden)) v += TRAIT_EFFECTS[t.id]?.skills?.[s] ?? 0;
+  return v;
+}
+
 /** Probabilidad de superar un desafío con la fuerza sumada del grupo. */
 export function chance(power: number, diff: number): number {
   return clamp(0.5 + (power - diff) * 0.09, 0.05, 0.95);
 }
+
+/** La de una prueba con lo que resta el gafe (`jinx`), entre el 3 y el 95 %. */
+export const passChance = (power: number, diff: number, jinx: number) =>
+  clamp(chance(power, diff) - jinx, 0.03, 0.95);
 
 export interface EstimateRow extends Challenge {
   power: number;
@@ -182,7 +249,7 @@ export function estimate(challenges: readonly Challenge[], party: readonly Membe
   const jinx = jinxed && !party.some((m) => m.perks?.includes('ward')) ? JINX : 0;
   const rows = challenges.map((c) => {
     const power = party.reduce((sum, m) => sum + skill(m, c.skill), 0);
-    const p = party.length ? clamp(chance(power, c.diff) - jinx, 0.03, 0.95) : 0;
+    const p = party.length ? passChance(power, c.diff, jinx) : 0;
     return { ...c, power, p };
   });
   const total = party.length ? rows.reduce((acc, r) => acc * r.p, 1) : 0;

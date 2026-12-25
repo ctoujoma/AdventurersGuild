@@ -1,12 +1,13 @@
-import { useState } from 'preact/hooks';
+import { useMemo, useState } from 'preact/hooks';
 import { trophyIcon } from '../../art/items';
 import { TROPHY_APPEAL, TROPHY_SLOTS } from '../../core/balance';
-import type { GameState, Hero, Item } from '../../core/model';
-import { RARITY_NAMES, itemName } from '../../data/items';
+import type { GameState, Hero, Item, ItemIcon } from '../../core/model';
+import { RARITY_NAMES, itemName, perkName } from '../../data/items';
 import { tierOf, type Tier } from '../../art/tiers';
 import { MatShelf } from '../mats';
-import { ItemImage } from '../ItemImage';
-import { ItemGrid, itemScore, type GridEntry } from '../ItemGrid';
+import { arconStock, StockShelf } from '../StockShelf';
+import { ItemImage, itemProps } from '../ItemImage';
+import { ItemFacts, ItemGrid, itemScore, type GridEntry } from '../ItemGrid';
 import { CLASS_NAMES, skillName } from '../../data/labels';
 import { skill, type SkillId } from '../../core/party';
 import { BufferImage } from '../BufferImage';
@@ -18,6 +19,13 @@ import { lookOf, marksOf, memberOf, heroFrame } from '../view';
 import { SLOTS, SLOT_NAMES, priceOf, slotOf, type Slot } from '../../core/gear';
 import { t, tx } from '../../textos';
 import { placeName } from '../../data/places';
+import { EmptyNote } from '../EmptyNote';
+import { isBeta } from '../../core/motor/beta';
+import { elMejor, provecho } from '../../core/provecho';
+import { GanaChapa, VaChapa, ganaTexto } from '../Provecho';
+import { LeyendaEquipo } from '../PiezaCifras';
+import { noPuede } from '../../core/equipar';
+import { avisoPieza } from '../fichaCombate';
 
 export type ArconTab = 'equipo' | 'tesoros' | 'trofeos';
 
@@ -49,12 +57,12 @@ function Sell({ name, value, onSell }: { name: string; value: number; onSell: ()
 }
 
 type Filter = 'todo' | Slot;
-const FILTERS: [Filter, string][] = [
-  ['todo', t('paneles.arcon.todo')],
-  ['arma', 'Arma'],
-  ['cuerpo', t('paneles.arcon.cuerpo')],
-  ['complemento', t('paneles.arcon.complemento')],
-];
+/** U3: el filtro por ranura, iconos pequeños en la fila del recuento (no otra fila de pestañas). */
+const SLOT_ICON: Record<Slot, ItemIcon> = {
+  arma: 'espada',
+  cuerpo: 'coraza',
+  complemento: 'amuleto',
+};
 
 /** A quién se da un objeto: los retratos de los de casa, con lo que gana cada uno. */
 function GivePicks({
@@ -68,25 +76,48 @@ function GivePicks({
   takers: Hero[];
   onGive: (heroId: string) => void;
 }) {
+  // Con Beta (Armas): un arma, solo a quien la puede llevar; un escudo, si le queda mano.
+  const quienes = takers.filter((h) => noPuede(h, it) !== 'clase');
+  // Y lo que gana cada uno en la pelea: de más a menos, y el que más partido le saca, resaltado.
+  const provs = useMemo(
+    () =>
+      new Map(
+        isBeta()
+          ? quienes
+              .filter((h) => !noPuede(h, it))
+              .map((h) => [h.id, provecho(h, it, { fac: game.fac })] as const)
+          : [],
+      ),
+    [it, game.heroes, game.fac],
+  );
+  if (provs.size)
+    quienes.sort((a, b) => (provs.get(b.id)?.gana ?? -9) - (provs.get(a.id)?.gana ?? -9));
+  const mejor = elMejor(quienes.map((h) => provs.get(h.id)));
   return (
     <div
       class="picks arcon-picks"
       role="group"
       aria-label={t('paneles.arcon.a_quien_le_das', { item_name: itemName(it) })}
     >
-      {takers.map((h) => {
+      {quienes.map((h, i) => {
+        const prov = provs.get(h.id);
         const slot = slotOf(it) ?? 'arma';
         const was = h.worn?.[slot];
+        const sinMano = noPuede(h, it) === 'manos';
         // Cómo le queda lo que mejora el objeto: de su cifra de ahora a la nueva.
         const gains = (Object.keys(it.bonus ?? {}) as SkillId[]).map((k) => {
           const now = skill(memberOf(h, game.fac), k);
           const then = skill(memberOf({ ...h, worn: { ...h.worn, [slot]: it } }, game.fac), k);
           return { k, now, then };
         });
+        // Con Beta: si ya le da ese efecto otra pieza, que lo diga (T2.4: dos no se suman).
+        const aviso = isBeta() ? avisoPieza(h.worn, slot, it) : null;
+        const efecto = it.perk ? perkName(it.perk) : '';
         return (
           <button
             key={h.id}
-            class="pick"
+            class={`pick ${i === mejor ? 'is-mejor' : ''}`}
+            disabled={sinMano}
             aria-label={[
               t('paneles.arcon.darselo_a', { nombre: h.name }),
               t('paneles.arcon.de_nivel', { clase: CLASS_NAMES[h.cls][h.sex], nivel: h.lvl }),
@@ -96,6 +127,9 @@ function GivePicks({
               ...gains.map((g) =>
                 t('paneles.arcon.sube', { hab: skillName(g.k), antes: g.now, despues: g.then }),
               ),
+              ...(aviso ? [aviso] : []),
+              ...(sinMano ? [t('ficha.arma.sin_mano')] : []),
+              ...(prov && ganaTexto(prov) ? [ganaTexto(prov)] : []),
             ].join('. ')}
             onClick={() => onGive(h.id)}
           >
@@ -106,6 +140,8 @@ function GivePicks({
               scale={1}
               alive={false}
             />
+            {prov && <GanaChapa p={prov} />}
+            {prov && <VaChapa p={prov} it={it} />}
             <span class="pick-name" aria-hidden="true">
               {h.name.split(' ')[0]}
             </span>
@@ -123,10 +159,17 @@ function GivePicks({
                 </span>
               ))}
               <span class="pick-gear">
-                {was
-                  ? t('paneles.arcon.cambia', { objeto: itemName(was) })
-                  : t('paneles.arcon.libre', { ranura: SLOT_NAMES[slot].toLowerCase() })}
+                {sinMano
+                  ? t('ficha.arma.sin_mano')
+                  : was
+                    ? t('paneles.arcon.cambia', { objeto: itemName(was) })
+                    : t('paneles.arcon.libre', { ranura: SLOT_NAMES[slot].toLowerCase() })}
               </span>
+              {aviso && (
+                <span class="pick-aviso" title={aviso}>
+                  <Icon name="star" size={10} /> {t('ficha.combate.no_se_suma_corto', { efecto })}
+                </span>
+              )}
             </span>
           </button>
         );
@@ -191,6 +234,7 @@ export function ArconPanel({
   return (
     <>
       <MatShelf game={game} />
+      <StockShelf row items={arconStock(game, onTab)} />
       <Tabs
         label={t('paneles.arcon.arcon')}
         value={tab}
@@ -223,19 +267,28 @@ export function ArconPanel({
 
       {tab === 'equipo' && (
         <>
-          <Tabs
-            label={t('paneles.arcon.filtrar_por_ranura')}
-            value={filter}
-            onChange={(f) => {
-              setFilter(f);
-              setTier(null);
-              setSel(null);
-            }}
-            tabs={FILTERS.map(([id, label]) => ({ id, label }))}
-          />
           <div class="item-count">
-            <span class="row-sub">
-              {t('paneles.arcon.lo_mejor_primero', { n: entries.length, puestos: worn.length })}
+            <span class="slot-pips" role="group" aria-label={t('paneles.arcon.filtrar_por_ranura')}>
+              {(['todo', ...SLOTS] as Filter[]).map((f) => (
+                <button
+                  key={f}
+                  class="slot-pip"
+                  aria-pressed={filter === f}
+                  aria-label={f === 'todo' ? t('paneles.arcon.todo') : SLOT_NAMES[f]}
+                  title={f === 'todo' ? t('paneles.arcon.todo') : SLOT_NAMES[f]}
+                  onClick={() => {
+                    setFilter(f);
+                    setTier(null);
+                    setSel(null);
+                  }}
+                >
+                  {f === 'todo' ? (
+                    t('paneles.arcon.todo')
+                  ) : (
+                    <ItemImage icon={SLOT_ICON[f]} name="" scale={1} />
+                  )}
+                </button>
+              ))}
             </span>
             {tierList.length > 1 && (
               <span
@@ -261,13 +314,16 @@ export function ArconPanel({
                 ))}
               </span>
             )}
+            {isBeta() && <LeyendaEquipo />}
           </div>
           {!entries.length && (
-            <p class="panel-note">
-              {filter === 'todo'
-                ? t('paneles.arcon.vacio_los_encargos_con')
-                : t('paneles.arcon.nada_de_esta_ranura')}
-            </p>
+            <EmptyNote
+              text={
+                filter === 'todo'
+                  ? t('paneles.arcon.vacio_los_encargos_con')
+                  : t('paneles.arcon.nada_de_esta_ranura')
+              }
+            />
           )}
           <ItemGrid
             label={t('paneles.arcon.equipo')}
@@ -278,7 +334,11 @@ export function ArconPanel({
               setGiving(false);
             }}
           />
-          <p class="row-sub item-hint">{t('paneles.arcon.toca_para_elegir_manten')}</p>
+          <p class="row-sub item-hint">
+            {t('paneles.arcon.lo_mejor_primero', { n: entries.length, puestos: worn.length })}
+            {' · '}
+            {t('paneles.arcon.toca_para_elegir_manten')}
+          </p>
           {chosen && (
             <div class="item-bar">
               {giving && !chosen.who && (
@@ -295,12 +355,7 @@ export function ArconPanel({
               )}
               <div class="item-bar-row">
                 <span class={`act-slot tier-${tierOf(chosen.it.rarity)}`} aria-hidden="true">
-                  <ItemImage
-                    icon={chosen.it.icon ?? 'espada'}
-                    rarity={chosen.it.rarity}
-                    name={tx(chosen.it.name)}
-                    scale={1}
-                  />
+                  <ItemImage {...itemProps(chosen.it)} plus={0} scale={1} />
                 </span>
                 <b class="item-bar-name">
                   {itemName(chosen.it)}
@@ -326,9 +381,10 @@ export function ArconPanel({
                 ) : (
                   <>
                     <button
-                      class={`btn ${giving ? 'btn-gold' : 'btn-wood'}`}
+                      class="btn btn-wood"
                       disabled={!takers.length}
                       aria-expanded={giving}
+                      aria-pressed={giving}
                       onClick={() => setGiving(!giving)}
                     >
                       <Icon name="heroe" size={12} /> {t('paneles.arcon.dar')}
@@ -344,6 +400,7 @@ export function ArconPanel({
                   </>
                 )}
               </div>
+              <ItemFacts it={chosen.it} />
             </div>
           )}
         </>
@@ -351,9 +408,7 @@ export function ArconPanel({
 
       {tab === 'tesoros' && (
         <>
-          {!treasures.length && (
-            <p class="panel-note">{t('paneles.arcon.vacio_joyas_reliquias_y')}</p>
-          )}
+          {!treasures.length && <EmptyNote text={t('paneles.arcon.vacio_joyas_reliquias_y')} />}
           <div class="rows">
             {treasures.map((it) => (
               <article key={it.id} class="row">

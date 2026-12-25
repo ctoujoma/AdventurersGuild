@@ -5,6 +5,7 @@
  * toca, el de guardia que estaba despierto cuando llamó le recoge el recado (el encargo sale al
  * amanecer en el tablón); sin nadie despierto en la puerta, se va y se lo lleva a otra parte.
  */
+import { clasesDe } from './hilos';
 import {
   DAY_SECONDS,
   MESSENGER_EVERY,
@@ -15,7 +16,7 @@ import {
   RUMOR_FROM_DAY,
   rankIndex,
 } from './balance';
-import { generateQuest, homePower } from './generate';
+import { generateQuest, homeFight, homePower } from './generate';
 import { guardsAt } from './guards';
 import { nappers, tellDawn } from './incidents';
 import type { ChipKind, DawnEvent, GameState, Quest, Sex } from './model';
@@ -49,7 +50,9 @@ export function urgentQuest(s: GameState, rng: Rng): Quest {
       `i${s.uid++}`,
       s.mode === 'libre',
       undefined,
-      homePower(s.heroes),
+      homePower(s.heroes, s.fac),
+      homeFight(s.heroes, s.fac),
+      clasesDe(s),
     );
   let q = make();
   for (let i = 0; i < 8 && taken.has(idText(q.title)); i++) q = make();

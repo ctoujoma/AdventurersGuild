@@ -1,3 +1,8 @@
+import { setBeta } from '../core/motor/beta';
+import { malArmados, sueltaEscudo } from '../core/equipar';
+import { armasViejas } from '../core/hilos';
+import { pendingFight, setAvisarPeleas } from '../core/expedition';
+import { FIGHT_EVENTS } from '../data/expEvents';
 import { easeIssue, nightmareNow } from '../core/nightmare';
 import { CraftMark } from './CraftMark';
 import { CollectMark, collectFx } from './CollectMark';
@@ -7,13 +12,16 @@ import { queuesShowing, tillReady, tillShows } from '../core/collect';
 import { itemIcon, potionIcon } from '../art/items';
 import { flyCoins } from './coinFlight';
 import { SHEETS, coverOf } from './cover';
+import { hideLoader } from './loader';
+import { useMapAhead } from './mapAhead';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useBackButton } from '../platform/back';
 import { Held } from './held';
 import { HoldHelp } from './HoldHelp';
+import { setFpsCap } from '../platform/frames';
 import { haptic, setHaptics } from '../platform/haptics';
 import { loadHushed, saveHushed } from '../platform/hushed';
-import { audio, type Mood } from '../audio/audio';
+import { audio, type Mood, type Sting } from '../audio/audio';
 import { catchUp, waitText } from '../core/away';
 import { dawnIn } from './when';
 import { IncidentHelpers, IncidentMark } from './IncidentMark';
@@ -21,10 +29,12 @@ import { RumorMark } from './RumorMark';
 import { rumorRoom } from '../core/rumors';
 import { messengerRoom } from '../core/messenger';
 import { MessengerCard, MessengerMark } from './MessengerCard';
-import { canClose, canHire, customOf, newGame, reduce, type Action } from '../core/game';
+import { canClose, canHire, customOf, newGame, reduce, tryWorks, type Action } from '../core/game';
 import { hasUnlock } from '../core/goals';
 import type { UnlockId } from '../data/unlocks';
-import { Assault, assaultSetup, raidRoute, raidSeed } from '../core/assault';
+import { assaultSetup, likelyStrength, newAssault, raidRoute, raidSeed } from '../core/assault';
+import { peleaMontada, type Montaje } from '../core/campo';
+import { notoriety } from '../core/raids';
 import { Rng } from '../core/rng';
 import { canHireWorker } from '../core/workers';
 import { DAY_SECONDS, DELIVERIES, DUSK, NIGHT_RUSH, WORK_END } from '../core/balance';
@@ -62,12 +72,20 @@ import { StrangerCard } from './StrangerCard';
 import { MESSENGER_ID, STRANGER_ID } from '../world/scene';
 import { Opening } from './Opening';
 import { NameTavern } from './NameTavern';
+import { NewsSlides } from './NewsSlides';
+import { GuideCards } from './GuideCards';
+import { cartaPorAbrir, encargoDeCarta, esRecordatorio, historiaDe } from '../core/cartas';
+import { faltaCronista, esDelCronista } from '../core/cronista';
+import { pendingNews, seenWith } from '../core/novedades';
+import { loadNewsSeenHere, saveNewsSeenHere } from '../platform/news';
+import type { GuideId } from '../data/guides';
 import { Panel } from './Panel';
 import { HistoryButton, LibroPanel } from './panels/LibroPanel';
 import { MapPanel } from './panels/MapPanel';
 import { SaveMenu } from './SaveMenu';
 import { UpdateBar } from './UpdateBar';
 import { SettingsMenu } from './SettingsMenu';
+import { CampoPruebas } from './CampoPruebas';
 import { PerfMeter } from './PerfMeter';
 import type { WeatherKind } from '../world/weather';
 import {
@@ -91,14 +109,17 @@ import { NextStep } from './NextStep';
 import { RoomCard } from './RoomCard';
 import { nextSteps } from './nextStep';
 import { ExpIntro } from './ExpIntro';
-import { ExpFightReplay } from './ExpFightReplay';
 import { expOf } from './expedition';
 import { GLOW_SFX, type GlowLevel } from './glow';
 import { TutorialNote } from './TutorialNote';
 import { TutorialFocus } from './TutorialFocus';
 import { tutorialFocus } from './tutorialFocus';
 import { IntroLetter } from './IntroLetter';
+import { PayShort } from './PayShort';
+import { FakeAd } from './FakeAd';
+import { realAd } from '../platform/ads';
 import {
+  letterDue,
   obrasOn,
   tutorialFrozen,
   tutorialOn,
@@ -115,22 +136,35 @@ import { TabernaPanel } from './panels/TabernaPanel';
 import { ArconPanel, type ArconTab } from './panels/ArconPanel';
 import { QuestSheet } from './QuestSheet';
 import { SceneView, type GameScene } from './SceneView';
-import { RaidCrew } from './RaidCrew';
+import { RaidCards, RaidHud } from './RaidCrew';
+import { RaidCrewViejo } from './RaidCrewViejo';
+import { BossFightViejo } from './BossFightViejo';
+import { ExpFightReplayViejo } from './ExpFightReplayViejo';
 import { RoomPanel, type RoomLink } from './panels/RoomPanel';
 import { ObrasPanel } from './panels/ObrasPanel';
-import { WorksBar } from './WorksBar';
+import { WorksBar, WorksDrawer } from './WorksBar';
+import { MINI } from './miniaturas';
 import { RoomMenu } from './RoomMenu';
+import { RobleVentana } from './RobleVentana';
+import { CRONISTA_ID } from './crew';
+import { entradaDeSala, type RobleEntrada } from './robleVista';
+import type { Ranura } from './HeroHabilidades';
+import { flyToStash } from './flyCard';
+import { roomRect } from '../world/rooms/layout';
 import { useWorks } from './works';
-import { LOCKED, worksOpen } from '../core/rooms';
+import { nivelRoble, robleDe, salaRoble } from '../core/roble';
+import { LOCKED, hasRoble, worksOpen } from '../core/rooms';
 import { ROOMS } from '../data/rooms';
 import { AwayList } from './AwayList';
+import { ExpAskMark } from './ExpAskMark';
 import { useWide } from './useWide';
 import { TabBar, type TabId } from './TabBar';
 import type { BellView } from './AlertBell';
 import { listNames } from './text';
 import { sceneModel } from './view';
 import { placeMsg } from '../data/places';
-import { t, tx } from '../textos';
+import { list, t, tx } from '../textos';
+import { itemName } from '../data/items';
 import { applyUiStyle } from './pixelui';
 
 /** El mapa es la pestaña «Mapa»; el arcón, Héroes › Equipo; el correo, la campana. */
@@ -181,6 +215,8 @@ function SpeechBubble({ bubble, scene }: { bubble: Bubble; scene: { current: Gam
   );
 }
 
+/** Respiro antes de que una carta se abra sola (ms): que no salte al cerrar otra cosa. */
+const CARTA_MS = 900;
 /** Segundos de respiro antes del tutorial de obras tras poner nombre a la taberna. */
 const NAME_BREATH = 18;
 /** Lo que dura la despedida de una expedición en la escena (ms). */
@@ -204,10 +240,11 @@ export function App() {
   /** La sala tocada en la escena: su tarjeta al lado (I6); y si la ficha abre con «Mejorar». */
   const wide = useWide();
   const [cardRoom, setCardRoom] = useState<string | null>(null);
-  const [askUp, setAskUp] = useState(false);
+  /** Cómo se abre la ficha de sala desde su tarjeta: con la ventana de mejorar o en el taller. */
+  const [askUp, setAskUp] = useState<'mejorar' | 'crear' | null>(null);
   useEffect(() => {
     if (panel) setCardRoom(null);
-    if (panel !== 'sala') setAskUp(false);
+    if (panel !== 'sala') setAskUp(null);
   }, [panel]);
   /** El rumbo con el que abre la hoja de una expedición nueva (desde su ficha del mapa, M5). */
   const [expStart, setExpStart] = useState<Heading | undefined>(undefined);
@@ -216,18 +253,36 @@ export function App() {
   useEffect(() => {
     if (panel !== 'fuera') setMapWorld(false);
   }, [panel]);
+  // I8: todo botón vibra un poco al pulsarlo en el móvil (si la vibración está puesta).
+  useEffect(() => {
+    const tap = (e: PointerEvent) => {
+      const b = (e.target as Element | null)?.closest?.('button, [role="button"]');
+      if (b && !(b as HTMLButtonElement).disabled) haptic('select');
+    };
+    window.addEventListener('pointerdown', tap, { passive: true });
+    return () => window.removeEventListener('pointerdown', tap);
+  }, []);
   /** La despedida de una expedición en la escena (EX13): unos 4 s antes de abrir su visor. */
   const [bye, setBye] = useState<string | null>(null);
   /** El tutorial corto de las expediciones (tras la carta del veterano o al abrir el mapa). */
   const [expIntro, setExpIntro] = useState(false);
   /** Informes de expediciones que acaban de volver: su «La mochila» sale sola en cuanto se pueda. */
   const [bagQueue, setBagQueue] = useState<string[]>([]);
+  /**
+   * Los que vuelven de un encargo con la mañana: esperan fuera (sin verse) mientras su informe
+   * sale en el centro (`open`, el que está abierto); al cerrarlo, entran por el patio.
+   */
+  const [homecoming, setHomecoming] = useState<{
+    ids: string[];
+    reports: string[];
+    open: string | null;
+  } | null>(null);
   const byeTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const [arconTab, setArconTab] = useState<ArconTab>('equipo');
   /** Sala tocada en la vista de salas (su ficha). */
   const [roomId, setRoomId] = useState<string | null>(null);
-  // Partida nueva: el día 1 se abre con la carta del tío.
-  const [dawnOpen, setDawnOpen] = useState(!saved);
+  // Partida nueva: el día 1 se abre con la carta del tío (también si se cerró el juego sin leerla).
+  const [dawnOpen, setDawnOpen] = useState(!saved || letterDue(saved));
   /** Con el juego abierto, el amanecer no tapa la pantalla: queda un botón para ver el parte. */
   const [dawnChip, setDawnChip] = useState<number | null>(null);
   /** La carta del amanecer se ha abierto desde ese botón (lo de la escena ya pasó). */
@@ -246,6 +301,10 @@ export function App() {
   const [bossCall, setBossCall] = useState<string | null>(null);
   /** Al empezar con el tutorial: unos segundos para ver la taberna (la cámara entra) antes del cuaderno. */
   const [introHold, setIntroHold] = useState(false);
+  /** La guía abierta desde un aviso de novedades («Ver la guía»). */
+  const [newsGuide, setNewsGuide] = useState<GuideId | null>(null);
+  /** Avisos ya vistos en este dispositivo (con otra partida): tampoco salen. */
+  const [newsHere, setNewsHere] = useState(loadNewsSeenHere);
   /** Grupo ante su jefe cuyo aviso está a la vista (con el juego abierto). */
   const [bossWait, setBossWait] = useState<string | null>(null);
   const [watching, setWatching] = useState<{
@@ -253,21 +312,33 @@ export function App() {
     dawn: boolean;
     /** Se juega: al acabar, las órdenes van al núcleo (el grupo que espera ante el jefe). */
     play?: string;
+    /** Pelea de prueba (el campo de pruebas): se juega y no da ni quita nada. */
+    prueba?: boolean;
+    /** Se juega la pelea que espera en una expedición («Jugar», T4.3): su id. */
+    playExp?: string;
   } | null>(null);
   const [card, setCard] = useState<string | null>(null);
+  /** La ventana de El Roble (con Beta), con la clase y el nodo que enseña. */
+  const [roble, setRoble] = useState<RobleEntrada | null>(null);
+  /** Al volver de El Roble a la ficha: abre en «Habilidades», en esa ranura. */
+  const [cardHabs, setCardHabs] = useState<{ heroId: string; ranura?: Ranura } | null>(null);
   /** La oferta del forastero de la tormenta, abierta (ver `strangerKey`). */
   const [strangerOpen, setStrangerOpen] = useState(false);
   /** El mensajero tardío: su tarjeta, al tocarle a él o su aviso (no para «Pasar la noche»). */
   const [messengerOpen, setMessengerOpen] = useState(false);
   const [questId, setQuestId] = useState<string | null>(null);
   const [reportId, setReportId] = useState<string | null>(null);
-  const [notice, setNotice] = useState<{ text: string; key: number } | null>(null);
+  const [notice, setNotice] = useState<{ text: string; key: number; go?: Go } | null>(null);
   const [bubble, setBubble] = useState<Bubble | null>(null);
   const [hover, setHover] = useState<{ label: string; at: Point } | null>(null);
   /** Llevando a alguien con el dedo: qué pasaría si se suelta ahí. */
   const [dragTip, setDragTip] = useState<{ text: string; ok: boolean; at: Point } | null>(null);
   const lastDrop = useRef<Drop | null>(null);
+  // Dónde se soltó la sala que se guarda en el cajón (para que vuele desde ahí).
+  const stashDrop = useRef<{ x: number; y: number } | null>(null);
   const [focusFac, setFocusFac] = useState<keyof Facilities | null>(null);
+  /** U1: el gremio abierto en sus salas (la hoja de dentro, con «← El gremio»). */
+  const [gremioSalas, setGremioSalas] = useState(false);
   const [heroFilter, setHeroFilter] = useState<HeroFilter>('todos');
   /** Trabajador tocado en la escena: Tareas lo abre elegido. */
   const [crewFocus, setCrewFocus] = useState<string | null>(null);
@@ -277,6 +348,8 @@ export function App() {
   /** El cobro del día de pago a la vista, y lo que viene después (el jefe o la carta). */
   const [paying, setPaying] = useState(false);
   const payThen = useRef<(() => void) | null>(null);
+  /** El anuncio simulado, a la vista (ver `platform/ads.ts`). */
+  const [adOn, setAdOn] = useState(false);
   /**
    * Lo que llega solo (el cobro, el aviso de un jefe, un suceso…) no corta lo que el jugador
    * tiene abierto: si hay un panel, una ficha o una carta delante, espera a que lo cierre.
@@ -311,6 +384,8 @@ export function App() {
   // Las piezas que se ganan; en el modo prueba, todas.
   const has = (id: UnlockId) => settings.tester || hasUnlock(game, id);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  /** El Campo de pruebas (con Beta): su pantalla, abierta desde el menú principal o Ajustes. */
+  const [campoOpen, setCampoOpen] = useState(false);
   /** Modo prueba: el tiempo forzado (solo en esta sesión). */
   const [forcedWeather, setForcedWeather] = useState<WeatherKind | null>(null);
   const [records, setRecords] = useState(loadRecords);
@@ -323,6 +398,9 @@ export function App() {
     applyLook(settings);
     applyUiStyle(settings.style);
     setHaptics(settings.vibrate);
+    setFpsCap(settings.fps);
+    setBeta(settings.beta);
+    setAvisarPeleas(settings.avisaPeleas);
     if (scene.current) {
       scene.current.speed = settings.speed;
       scene.current.fewLights = settings.fewLights;
@@ -338,6 +416,32 @@ export function App() {
   useEffect(() => {
     if (!dawnOpen && !paying && !passing) setSceneGame(game);
   }, [game, dawnOpen, paying, passing]);
+
+  // Con Beta, El Roble está en su sitio (en ruinas) en toda partida: al empezar, al cargar y al
+  // encender Beta (`ponRoble`). Sin Beta se queda lo que hubiera, quieto (ver `core/roble.ts`).
+  useEffect(() => {
+    if (settings.beta && !hasRoble(game.building)) dispatch({ type: 'ponRoble' });
+  }, [settings.beta, game.building]);
+
+  // Las armas (con Beta): las de antes pasan a su hilo, y lo que llevaban y no toca a su clase, al arcón, con un aviso.
+  useEffect(() => {
+    if (!settings.beta) return;
+    const xs = malArmados(game);
+    const viejas = armasViejas(game);
+    if (!xs.length && !viejas && game.hilos) return;
+    dispatch({ type: 'ordenaArmas' });
+    // Un solo aviso: el segundo taparía al primero.
+    const avisos = [
+      viejas ? t('ficha.arma.convertidas', { n: viejas }) : '',
+      xs.length
+        ? t('ficha.arma.al_arcon', {
+            n: xs.reduce((n, x) => n + x.items.length, 0),
+            quienes: list(xs.map((x) => x.heroe.name.split(' ')[0]!)),
+          })
+        : '',
+    ].filter(Boolean);
+    if (avisos.length) toast(avisos.join(' '));
+  }, [settings.beta, game.heroes]);
 
   useEffect(() => {
     const unlock = () => audio.unlock();
@@ -355,7 +459,7 @@ export function App() {
 
   useEffect(() => {
     if (!notice) return;
-    const t = setTimeout(() => setNotice(null), 5000);
+    const t = setTimeout(() => setNotice(null), notice.go ? 9000 : 5000);
     return () => clearTimeout(t);
   }, [notice]);
 
@@ -376,15 +480,29 @@ export function App() {
       return m;
     });
   };
+  /** Los remates que esperan al amanecer. */
+  const stingQueue = useRef<Sting[]>([]);
+
   const dispatch = (a: Action): GameState => {
     const before = gameRef.current;
     const next = reduce(before, a);
-    if (next !== before) commit(next);
+    if (next !== before) {
+      commit(next);
+      // Lo que pasa de noche suena al amanecer (ver `dawnAfter`); de día, al momento.
+      const st = stingsOf(before, next);
+      if (st.length) {
+        if (a.type === 'endDay' || a.type === 'raidFought' || a.type === 'tutorial')
+          stingQueue.current.push(...st);
+        else audio.sting(...st);
+      }
+    }
     // Lo que pasa con los incidentes (empieza uno, se arregla o sale mal) se avisa al momento.
     const news = next.incidentNews;
     if (news?.length && news !== before.incidentNews) {
       const last = news.at(-1)!;
-      toast(news.map((n) => tx(n.t)).join(' '));
+      // Si una expedición pide respuesta, el aviso lleva a su visor.
+      const exp = news.find((n) => n.exp && next.expeditions?.some((e) => e.id === n.exp))?.exp;
+      toast(news.map((n) => tx(n.t)).join(' '), exp ? { exp } : undefined);
       // Un hallazgo raro o legendario de una expedición suena con su brillo (EX18).
       const glow = Math.max(0, ...news.map((n) => n.glow ?? 0)) as GlowLevel;
       if (glow) audio.play(GLOW_SFX[glow]);
@@ -396,7 +514,8 @@ export function App() {
     const back = (before.expeditions ?? []).filter(
       (e) => !next.expeditions?.some((x) => x.id === e.id),
     );
-    // Su mochila sale sola, como aviso grande (espera a que no haya nada abierto).
+    // Su mochila sale sola, como aviso grande (espera a que no haya nada abierto). (El informe de
+    // un encargo, al volver el grupo con la mañana: ver `homeFrom`.)
     if (back.length) {
       const fresh = next.reports
         .filter((r) => r.exp?.bag && !before.reports.some((x) => x.id === r.id))
@@ -423,10 +542,15 @@ export function App() {
       set: (s: GameState) => commit(s),
       /** Ir a algo, como al tocar un aviso (`{ trip: id }` abre la ficha de un encargo en curso). */
       go: (g: Go) => goTo(g),
+      /** Mandar una expedición como el botón de la hoja (con su despedida en la escena). */
+      expedition: (heading: Heading, ids: string[], rations: number) =>
+        sendExpedition(heading, ids, rations, false),
+      /** Ver una pelea guardada (las capturas de `tools/shots/combate-cara.mjs`). */
+      watch: (fight: BossFightRecord) => setWatching({ fight, dawn: false }),
     };
   });
 
-  const toast = (text: string) => setNotice({ text, key: Date.now() });
+  const toast = (text: string, go?: Go) => setNotice({ text, key: Date.now(), go });
   // El salón, donde flota la bolsa de la caja.
   const salonId = game.building.rooms.find((r) => r.type === 'salon')?.id;
 
@@ -452,14 +576,35 @@ export function App() {
   // queda libre (por encima de la hoja en vertical; a su lado en horizontal). Se mide al abrir,
   // cerrar o cambiar de alto cualquiera de ellos.
   const stageRef = useRef<HTMLDivElement>(null);
+  const measureCover = useRef<() => void>(() => {});
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage || typeof ResizeObserver === 'undefined') return;
     let raf = 0;
     const measure = () => {
       cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => scene.current?.setCover(coverOf(stage)));
+      raf = requestAnimationFrame(() => {
+        const c = coverOf(stage);
+        // La barra de obras: hasta dónde sube (la nota del tutorial de obras va encima).
+        const bar = stage.querySelector<HTMLElement>('.worksbar')?.getBoundingClientRect();
+        document.documentElement.style.setProperty(
+          '--works-top',
+          `${bar ? Math.round(innerHeight - bar.top) : 0}px`,
+        );
+        // Esa nota también tapa: lo señalado se encuadra por encima de ella.
+        const note = document.querySelector<HTMLElement>('.notebook.is-docked');
+        if (note) {
+          const n = note.getBoundingClientRect();
+          const st = stage.getBoundingClientRect();
+          // De pie, encima de la barra (tapa por abajo); tumbado, en una columna a la derecha.
+          if (n.left > st.left + st.width * 0.3)
+            c.right = Math.max(c.right, Math.round(st.right - n.left));
+          else c.bottom = Math.max(c.bottom, Math.round(st.bottom - n.top));
+        }
+        scene.current?.setCover(c);
+      });
     };
+    measureCover.current = measure;
     const ro = new ResizeObserver(measure);
     const watch = () => {
       ro.disconnect();
@@ -516,8 +661,11 @@ export function App() {
     audio.setHour(next / DAY_SECONDS);
     const open = DUSK * DAY_SECONDS;
     const delivery = (x: number) => Math.floor((Math.min(x, open) / open) * DELIVERIES);
+    // Con un incidente a la vista, cada segundo (el de guardia reacciona y la pelea acaba a su
+    // hora); si no, cada 5.
+    const every = gameRef.current.incidents?.some((i) => !i.entering) ? 1 : 5;
     if (
-      Math.floor(next / 5) === Math.floor(before / 5) &&
+      Math.floor(next / every) === Math.floor(before / every) &&
       delivery(next) === delivery(before) &&
       next < DAY_SECONDS
     )
@@ -627,13 +775,61 @@ export function App() {
       const s = scene.current;
       s?.priceTag(id, cost);
     },
+    fly: (rooms) => {
+      const s = scene.current;
+      // Soltada a mano en el cajón, sale de donde se soltó (la cámara ya se habrá movido).
+      const drop = stashDrop.current;
+      stashDrop.current = null;
+      for (const r of rooms) {
+        const at = drop ? { x: drop.x - 44, y: drop.y - 36, w: 88, h: 72 } : s?.roomOnScreen(r.id);
+        if (at) flyToStash(at, ROOMS[r.type].name, MINI[r.type]);
+      }
+    },
+    carry: (r, x, y) => {
+      const s = scene.current;
+      if (!s) return;
+      if (!r) return s.carry(null);
+      const rect = roomRect(works.view.building, r);
+      s.carry(r.id, rect.w, rect.h, x, y);
+    },
+    targetAt: (x, y) => scene.current?.targetAtPage(x, y) ?? null,
   });
+  // La pantalla de carga la quita el logo; sin él (con #debug), al empezar.
+  useEffect(() => {
+    if (screen !== 'splash') hideLoader();
+  }, [screen]);
+  // El mapa se dibuja de una vez durante la pantalla de carga (que no se para por ello); si luego cambia,
+  // poco a poco mientras se juega.
+  const [ready, setReady] = useState(screen !== 'splash');
+  useMapAhead(game, ready ? 8 : Infinity, () => setReady(true));
   const draft = works.planning ? works.view : null;
-  // Con el menú de Héroes abierto, se resaltan todos en la taberna para verlos bien.
-  const spotHeroes = panel === 'heroes';
+  // Con un borrador guardado, la escena pinta su corte en un rato libre: al abrir obras ya está
+  // hecho (pintarlo al tocar el martillo congelaba el móvil más de un segundo).
+  useEffect(() => {
+    const steps = game.worksDraft as Action[] | undefined;
+    if (!steps?.length || works.planning) return;
+    const run = () => {
+      const d = tryWorks(gameRef.current, steps);
+      if (!('error' in d)) scene.current?.prewarm(sceneModel(d));
+    };
+    if (typeof requestIdleCallback !== 'function') {
+      const id = setTimeout(run, 1500);
+      return () => clearTimeout(id);
+    }
+    const id = requestIdleCallback(run, { timeout: 5000 });
+    return () => cancelIdleCallback(id);
+  }, [game.worksDraft, works.planning]);
+  // Con el menú de Héroes abierto, se resaltan todos en la taberna para verlos bien; con una sala
+  // elegida (su tarjeta o su ficha), los suyos.
+  const spotHeroes: boolean | string =
+    panel === 'heroes' ||
+    (!works.planning && ((!panel && cardRoom) || (panel === 'sala' && roomId) || false));
+  // Sin amanecer ni pagos en curso, la escena va con la partida ya (no un render después, que al
+  // pagar obras rehacía el edificio dos veces: primero con el de antes).
+  const shownGame = !dawnOpen && !paying && !passing ? game : sceneGame;
   const model = useMemo(
-    () => sceneModel(draft ?? sceneGame, spotHeroes),
-    [sceneGame, draft, spotHeroes],
+    () => sceneModel(draft ?? shownGame, spotHeroes),
+    [shownGame, draft, spotHeroes],
   );
   useEffect(() => {
     const s = scene.current;
@@ -655,14 +851,20 @@ export function App() {
       null,
       // Los huecos de siempre del modo obras (los de ampliar y los de mudanza) no mueven la cámara.
       !works.pick || works.pick.kind === 'move',
+      works.pick,
     );
-    s.setGrabbable(works.planning && !works.pick ? works.selected : null);
+    // En obras, cualquier sala que se pueda mover se coge dejando el dedo quieto encima.
+    const movable =
+      works.planning && !works.pick
+        ? works.view.building.rooms.filter((r) => !ROOMS[r.type].fixed).map((r) => r.id)
+        : [];
+    s.setGrabbable(works.planning && !works.pick ? works.selected : null, movable);
   }, [works.active?.kind, works.targets, works.pick, works.selected, works.planning]);
-  // El camino de los bandidos, a la vista mientras se planea la casa o se mira la cámara o la puerta.
-  const routeRoom =
-    panel === 'sala' && roomId ? (draft ?? game).building.rooms.find((r) => r.id === roomId) : null;
-  const showRoute =
-    works.planning || routeRoom?.type === 'tesoro' || routeRoom?.type === 'recibidor';
+  // El camino de los bandidos, a la vista al mirar la cámara o la puerta (en obras, al elegirlas:
+  // siempre a la vista se recalculaba con cada obra y se pintaba animado todo el rato).
+  const routeId = works.planning ? works.selected : panel === 'sala' ? roomId : null;
+  const routeRoom = routeId ? (draft ?? game).building.rooms.find((r) => r.id === routeId) : null;
+  const showRoute = routeRoom?.type === 'tesoro' || routeRoom?.type === 'recibidor';
   const routeBuilding = (draft ?? game).building;
   useEffect(() => {
     const s = scene.current;
@@ -675,6 +877,7 @@ export function App() {
     if (p === panel) return;
     audio.play(p ? 'open' : 'close');
     setPanel(p);
+    if (p === 'gremio') setGremioSalas(works.planning);
     // La primera vez que se abre el mapa con las expediciones abiertas, su tutorial corto.
     const g = gameRef.current;
     if (p === 'fuera' && g.expOpened && !g.tips?.includes('expediciones')) setExpIntro(true);
@@ -684,12 +887,43 @@ export function App() {
     setBubble(null);
   };
 
+  /** Abre El Roble (tapa lo demás; la ficha de la que se viene se cierra y se vuelve a ella). */
+  const openRoble = (x?: RobleEntrada) => {
+    if (!settings.beta) return;
+    audio.play('open');
+    setCardRoom(null);
+    setCard(null);
+    setRoble(x ?? entradaDeSala(gameRef.current));
+  };
+  const closeRoble = () => {
+    audio.play('close');
+    setRoble(null);
+  };
+  /** «Atrás» en El Roble: a la ficha del héroe, a «Habilidades», en la ranura donde estaba. */
+  const backFromRoble = () => {
+    const v = roble?.vuelve;
+    closeRoble();
+    if (!v) return;
+    setCardHabs({ heroId: v.heroId, ...(v.ranura ? { ranura: v.ranura as Ranura } : {}) });
+    setCard(v.heroId);
+  };
+
   const onHotspot = (id: string, label?: string) => {
     setHint(false);
     if (id.startsWith('bicho:')) {
       // Un animal de la casa o un bicho de una sala rota: hace lo suyo en la escena y dice algo.
       const lines = PET_LINES[id.slice(6).split(':')[0] as keyof typeof PET_LINES];
       if (lines && !works.planning) toast(lines[Math.floor(Math.random() * lines.length)]!);
+      return;
+    }
+    if (id === 'cronista') {
+      // El cronista de El Roble: como un trabajador, Tareas con él elegido (en obras, nada).
+      if (!works.planning && settings.beta && robleDe(gameRef.current).cronista) {
+        audio.play('open', 0.6);
+        setCrewFocus(CRONISTA_ID);
+        setHeroFilter('trabajadores');
+        openPanel('heroes');
+      }
       return;
     }
     if (id.startsWith('cosa:')) {
@@ -719,10 +953,23 @@ export function App() {
         works.select(id.slice(5));
         return;
       }
+      // Con la ficha de una sala abierta, tocar otra pasa a la suya.
+      if (panel === 'sala') {
+        if (id.slice(5) === roomId) return;
+        audio.play('open', 0.5);
+        setAskUp(null);
+        setRoomId(id.slice(5));
+        scene.current?.focus(id.slice(5));
+        return;
+      }
       // Con el tutorial, la ficha entera (sus pasos la piden); si no, la tarjeta junto a la sala (I6).
       if (tutorialOn(gameRef.current)) {
         setRoomId(id.slice(5));
         openPanel('sala');
+      } else if (settings.beta && id.slice(5) === salaRoble(gameRef.current)?.id) {
+        // El Roble arreglado abre su ventana; en ruinas, su tarjeta (arreglarlo o mirar el árbol).
+        if (nivelRoble(gameRef.current) > 0) openRoble();
+        else setCardRoom(id.slice(5));
       } else setCardRoom(id.slice(5));
     }
   };
@@ -756,7 +1003,7 @@ export function App() {
   };
 
   /** Manda un grupo: la nota sale del tablón y los héroes cruzan la puerta. */
-  const send = (qid: string, ids: string[], unguard = false) => {
+  const send = (qid: string, ids: string[], unguard = false, stay = false) => {
     const q = game.quests.find((x) => x.id === qid);
     if (!q) return;
     const before = gameRef.current;
@@ -766,8 +1013,11 @@ export function App() {
     const names = listNames(ids.map((id) => game.heroes.find((h) => h.id === id)?.name ?? ''));
     audio.play('depart');
     setQuestId(null);
-    setPanel(null);
-    scene.current?.focus('puerta');
+    // I7: desde la bandeja del tablón, el tablón sigue abierto (para mandar a otro grupo).
+    if (!stay) {
+      setPanel(null);
+      scene.current?.focus('puerta');
+    }
     toast(
       t('pantallas.app.hacia_vuelta', {
         names,
@@ -789,7 +1039,7 @@ export function App() {
 
   /**
    * Sale una expedición (EX13): la cámara va a la puerta, los de casa les despiden, suena el
-   * cuerno y la cámara les sigue por el patio; a los ~4 s (o al tocar) se abre su visor.
+   * cuerno y la cámara les sigue por el patio; cuando ha salido el último (o al tocar), su visor.
    */
   const sendExpedition = (
     heading: Heading,
@@ -818,15 +1068,15 @@ export function App() {
       s?.focus('puerta');
       return;
     }
+    // El visor se abre cuando el último del grupo ha salido de la escena (o al tocar; y, por si
+    // alguno no llega a salir, pasado un rato de la escena: `BYE_MAX` en `RoomScene`).
     s.farewell(
       next.heroes.filter((h) => h.status === 'ok').map((h) => h.id),
-      ids[0],
+      ids,
+      () => endBye(id),
     );
     setBye(id);
-    byeTimers.current = [
-      setTimeout(() => audio.play('horn', 0.7), 700),
-      setTimeout(() => endBye(id), BYE_MS),
-    ];
+    byeTimers.current = [setTimeout(() => audio.play('horn', 0.7), 700)];
   };
 
   const upgrade = (k: keyof Facilities) => {
@@ -862,15 +1112,12 @@ export function App() {
 
   const roomLink = (to: RoomLink) => {
     if (to === 'candidatos' || to === 'trabajadores') setHeroFilter(to);
-    if (to === 'equipo' || to === 'tesoros') {
+    const arcon = to === 'equipo' || to === 'tesoros' || to === 'trofeos';
+    if (arcon) {
       setHeroFilter('equipo');
       setArconTab(to);
     }
-    openPanel(
-      to === 'candidatos' || to === 'trabajadores' || to === 'equipo' || to === 'tesoros'
-        ? 'heroes'
-        : to,
-    );
+    openPanel(to === 'candidatos' || to === 'trabajadores' || arcon ? 'heroes' : to);
   };
 
   // Vender pregunta antes (nombre y precio); al confirmar, se vende.
@@ -888,6 +1135,20 @@ export function App() {
   };
   const sellIt = selling ? game.inventory.find((i) => i.id === selling) : undefined;
 
+  /** Pagado lo que esperaba Merlo: el cobro de siempre y, al cerrarlo, lo que venía después. */
+  const paidShort = (a: Action) => {
+    const next = dispatch(a);
+    if (next.short) return;
+    audio.play('coin');
+    setPaying(true);
+  };
+  /** El anuncio que cubre lo que falta: el de verdad si lo hay (la app), si no, el simulado. */
+  const watchAd = () => {
+    const real = realAd();
+    if (!real) return setAdOn(true);
+    void real.then((seen) => seen && paidShort({ type: 'adPay' }));
+  };
+
   // Escape y el botón «atrás» del móvil cierran lo que esté encima (ajustes, partidas,
   // informe, encargo, ficha, panel).
   const overlayOpen =
@@ -898,10 +1159,58 @@ export function App() {
     !!reportId ||
     !!questId ||
     !!card ||
+    !!roble ||
     !!panel ||
     !!works.pick;
+  /**
+   * El Campo de pruebas (con Beta; `ui/CampoPruebas.tsx`): peleas de prueba en directo, con la
+   * pantalla nueva, sin tocar la partida. El asalto, en la taberna, con la gente de casa (copias, a
+   * su nivel o al elegido); al acabar no amanece ni se apunta nada.
+   */
+  const pruebaAsalto = (lvl: number | null) => {
+    const s = gameRef.current;
+    if (screen !== 'game' || !scene.current || raidLiveRef.current) return;
+    setCampoOpen(false);
+    setSettingsOpen(false);
+    const copia = structuredClone(s);
+    for (const h of copia.heroes) {
+      if (lvl !== null) h.lvl = lvl;
+      delete h.hp;
+    }
+    const rng = new Rng(`prueba-asalto-${Date.now()}`);
+    const fight = newAssault(
+      assaultSetup(copia, likelyStrength(copia, notoriety(copia)), rng),
+      rng,
+    );
+    clearScreen();
+    setPassing(true);
+    setRaiding(true);
+    setRaidLive(true);
+    raidLiveRef.current = true;
+    audio.play('horn');
+    scene.current.raidNight(
+      { plan: fight.plan() },
+      () => {
+        setRaidLive(false);
+        raidLiveRef.current = false;
+        setRaiding(false);
+        setPassing(false);
+      },
+      fight,
+    );
+  };
+  /** Una pelea montada en el Campo de pruebas: al cerrarla se vuelve al campo. */
+  const pruebaMontada = (m: Montaje) => {
+    const s = hasGame || screen === 'game' ? gameRef.current : null;
+    const fight = peleaMontada(m, s);
+    audio.play('horn');
+    setWatching({ fight, dawn: false, prueba: true });
+  };
   const closeWatch = () => {
     if (watching?.dawn) setDawnChip(gameRef.current.day);
+    // Vista (o jugada) entera: la tira de la expedición ya la pinta acabada.
+    const seed = watching?.fight.sim?.setup.seed;
+    if (seed) dispatch({ type: 'peleaVista', seed });
     setWatching(null);
   };
   const closeTop = () => {
@@ -911,6 +1220,8 @@ export function App() {
     else if (saveMenu) setSaveMenu(false);
     else if (reportId) setReportId(null);
     else if (questId) setQuestId(null);
+    else if (roble?.vuelve) backFromRoble();
+    else if (roble) closeRoble();
     else if (card) setCard(null);
     else if (panel) openPanel(null);
     else if (works.pick) works.cancelPick();
@@ -924,21 +1235,32 @@ export function App() {
   });
   useBackButton(overlayOpen, closeTop);
 
-  // Música según lo que pasa: la pelea, un asalto anunciado, el modo libre o la taberna.
-  const mood: Mood =
-    raiding || watching
-      ? 'asalto'
+  // Música según lo que pasa: la pelea, un asalto anunciado, el visor de una expedición (de viaje,
+  // o de combate si pelean ahora o se ve una pelea suya), el modo libre o la taberna.
+  const viewing = expId ? game.expeditions?.find((x) => x.id === expId) : undefined;
+  const fightingNow = !!viewing?.log.some((l) => l.k === 'pelea' && l.h === viewing.hours);
+  const mood: Mood = raiding
+    ? 'asalto'
+    : watching
+      ? expOf(watching.fight)
+        ? 'combate'
+        : 'asalto'
       : game.raid?.warned
         ? 'tension'
-        : game.mode === 'libre'
-          ? 'libre'
-          : 'taberna';
+        : viewing
+          ? fightingNow
+            ? 'combate'
+            : 'expedicion'
+          : game.mode === 'libre'
+            ? 'libre'
+            : 'taberna';
   useEffect(() => audio.setMood(mood), [mood]);
 
   /** Deja la pantalla libre: solo para lo que de verdad debe cortar (asalto, cobro, fin de partida). */
   const clearScreen = () => {
     setPanel(null);
     setCard(null);
+    setRoble(null);
     setQuestId(null);
     setReportId(null);
     setTripId(null);
@@ -965,7 +1287,7 @@ export function App() {
     if (skip || live) clearScreen();
     if (live) {
       const rng = new Rng(raidSeed(before));
-      const fight = new Assault(assaultSetup(before, before.raid!.strength, rng), rng);
+      const fight = newAssault(assaultSetup(before, before.raid!.strength, rng), rng);
       setPassing(true);
       setRaiding(true);
       setRaidLive(true);
@@ -978,6 +1300,7 @@ export function App() {
           raidLiveRef.current = false;
           dispatch({ type: 'raidFought', result: fight.result ?? fight.run() });
           const next = dispatch({ type: 'endDay' });
+          homeFrom(before, next);
           dawnAfter(before, next, skip)();
         },
         fight,
@@ -986,6 +1309,7 @@ export function App() {
     }
     const next = dispatch(skip ? { type: 'tutorial', op: skip } : { type: 'endDay' });
     if (next === before) return;
+    homeFrom(before, next);
     // Asalto que se repite (sin directo) o fin de partida: eso sí corta.
     if (next.lastRaid || next.over) clearScreen();
     const sunrise = dawnAfter(before, next, skip);
@@ -1001,6 +1325,29 @@ export function App() {
     }
   };
 
+  /**
+   * Los que vuelven esta noche de un encargo: esperan fuera hasta que, con la mañana, se lea su
+   * informe (sale solo en el centro); al cerrarlo, entran por el patio.
+   */
+  const homeFrom = (before: GameState, next: GameState) => {
+    const gone = before.missions.filter((m) => !next.missions.some((x) => x.id === m.id));
+    if (!gone.length) return;
+    const fresh = next.reports.filter((r) => !before.reports.some((x) => x.id === r.id));
+    const reports = gone.flatMap(
+      (m) =>
+        m.done?.report ??
+        fresh.find((r) => r.heroIds.some((id) => m.heroIds.includes(id)))?.id ??
+        [],
+    );
+    const ids = gone
+      .flatMap((m) => m.heroIds)
+      .filter((id) =>
+        next.heroes.some((h) => h.id === id && (h.status === 'ok' || h.status === 'herido')),
+      );
+    scene.current?.keepOut(ids);
+    setHomecoming({ ids, reports, open: null });
+  };
+
   /** Lo que pasa al amanecer, tras la noche (con su asalto o sin él). */
   const dawnAfter = (before: GameState, next: GameState, skip?: TutorialSkip) => {
     const party = next.lastRaid?.won || (next.mode === 'libre' && before.mode !== 'libre');
@@ -1008,6 +1355,13 @@ export function App() {
       setPassing(false);
       setRaiding(false);
       audio.play('dawn');
+      // Lo de la noche, tras el gallo: un asalto perdido o lo que les pasó a los héroes. Con
+      // brindis, solo si cayó alguien (lo demás ya lo celebra la fiesta).
+      const queued = stingQueue.current;
+      stingQueue.current = [];
+      if (next.lastRaid && !next.lastRaid.won) queued.push('derrota');
+      const sting = party ? queued.filter((k) => k === 'caido') : queued;
+      if (sting.length) setTimeout(() => audio.sting(...sting), 900);
       // Si esta noche un grupo ha dado con un jefe, primero el aviso (verlo o no).
       const open = () => {
         if (next.lastFight) setBossCall(next.lastFight);
@@ -1015,14 +1369,15 @@ export function App() {
         else if (skip || next.over) setDawnOpen(true);
         else quietDawn(next);
       };
-      // El día de pago, antes de todo, el cobro.
-      const payday = next.payday?.day === next.day && !next.over;
+      // El día de pago, antes de todo, el cobro (o Merlo esperando, si no se llega).
+      const payday = (next.payday?.day === next.day || !!next.short) && !next.over;
       const show = () => {
         // Si se ha tenido algo abierto hasta el día siguiente, eso ya pasó (queda en el correo).
         if (gameRef.current.day !== next.day) return;
         if (payday) {
           payThen.current = open;
-          setPaying(true);
+          // Sin llegar, sale `PayShort` (por el estado); el cobro, al pagar.
+          if (!next.short) setPaying(true);
         } else open();
       };
       // El cobro (cada 7 días, un momento importante) corta como el asalto: deja la pantalla libre
@@ -1108,7 +1463,8 @@ export function App() {
     setSaveMenu(false);
     setPanel(null);
     setCard(null);
-    setDawnOpen(false);
+    // Una partida con la carta del tío sin leer empieza por ella.
+    setDawnOpen(letterDue(s));
     setScreen('game');
     audio.play('open');
     toast(t('pantallas.app.partida_cargada_dia_monedas', { dia: s.day, oro: s.gold }));
@@ -1135,14 +1491,24 @@ export function App() {
 
   const cardHero =
     game.heroes.find((h) => h.id === card) ?? game.candidates.find((h) => h.id === card) ?? null;
+  // Lo de volver a «Habilidades» vale una vez: al cerrar esa ficha se olvida.
+  useEffect(() => {
+    if (cardHabs && card !== cardHabs.heroId) setCardHabs(null);
+  }, [card]);
   const cardIsCandidate = !!cardHero && game.candidates.includes(cardHero);
   const openQuest = game.quests.find((q) => q.id === questId) ?? null;
   const openTrip = game.missions.find((m) => m.id === tripId) ?? null;
   const openExp = game.expeditions?.find((x) => x.id === expId) ?? null;
+  // M9: la expedición que espera respuesta, con su globo sobre la puerta (el recibidor).
+  const askExp = game.expeditions?.find((x) => !!x.pending) ?? null;
+  const doorId = game.building.rooms.find((r) => r.type === 'recibidor')?.id;
   const waitMission = bossWait
     ? (game.missions.find((m) => m.id === bossWait && m.waiting) ?? null)
     : null;
   const report = game.reports.find((r) => r.id === reportId) ?? null;
+  const cartaQuest = report ? encargoDeCarta(game, report) : undefined;
+  // Los incidentes a la vista (el nocturno que aún cruza el patio no tiene aviso todavía).
+  const incs = (game.incidents ?? []).filter((i) => !i.entering);
   const callReport = bossCall ? game.reports.find((r) => r.id === bossCall) : undefined;
   const unread = game.reports.filter((r) => !r.read).length;
   // Todo lo que hay fuera de casa: encargos en camino, desaparecidos y expediciones (M1).
@@ -1155,8 +1521,10 @@ export function App() {
     game.missions.some((m) => m.waiting) || (game.expeditions ?? []).some((e) => !!e.pending);
   // El jugador está con algo suyo abierto: lo que llega solo espera (ver `whenFree`).
   const busy =
+    !!game.short ||
     !!panel ||
     !!card ||
+    !!roble ||
     !!questId ||
     !!reportId ||
     !!tripId ||
@@ -1167,15 +1535,73 @@ export function App() {
     saveMenu ||
     !!watching;
   busyRef.current = busy;
-  // La mochila de la expedición que ha vuelto: cuando no haya nada abierto, tras verles entrar.
+  // El que se unió en una expedición: al volver (tras su informe y con nada más abierto), se le
+  // pregunta si se queda; el reloj espera.
+  const joiner =
+    screen === 'game' &&
+    !game.over &&
+    !busy &&
+    !bye &&
+    !expIntro &&
+    !expId &&
+    !dawnOpen &&
+    !paying &&
+    !passing &&
+    !homecoming &&
+    !bagQueue.length
+      ? (game.joiners?.[0] ?? null)
+      : null;
+  // Vuelven de un encargo: con la mañana y nada delante, la cámara al patio y su informe en el
+  // centro (el reloj espera); al cerrarlo, el siguiente y, al acabar, entran y se les sigue.
+  useEffect(() => {
+    const h = homecoming;
+    if (!h || h.open || passing || busy || bye || expIntro || expId || dawnOpen || bossCall) return;
+    if (paying || game.short) return;
+    const id = setTimeout(() => {
+      const next = h.reports.find((r) =>
+        gameRef.current.reports.some((x) => x.id === r && !x.read),
+      );
+      if (next) {
+        if (!settings.calm) scene.current?.focus('patio');
+        openReport(next);
+        setHomecoming({ ...h, open: next });
+        return;
+      }
+      setHomecoming(null);
+      scene.current?.letIn(h.ids);
+      welcome(h.ids);
+    }, 900);
+    return () => clearTimeout(id);
+  }, [homecoming, passing, busy, bye, expIntro, expId, dawnOpen, bossCall, paying]);
+  useEffect(() => {
+    if (homecoming?.open && reportId !== homecoming.open)
+      setHomecoming({ ...homecoming, open: null });
+  }, [reportId]);
+  // Si se tiene algo abierto mucho rato, no se les deja fuera: entran y el informe, luego.
+  useEffect(() => {
+    const h = homecoming;
+    if (!h || h.open || passing) return;
+    const id = setTimeout(() => {
+      setHomecoming(null);
+      scene.current?.letIn(h.ids);
+      setBagQueue((q) => [...q, ...h.reports]);
+    }, 30000);
+    return () => clearTimeout(id);
+  }, [homecoming, passing]);
+  // La mochila de la expedición que ha vuelto (tras verles entrar): en el centro, cuando no haya
+  // nada abierto; el reloj espera a que se cierre.
   useEffect(() => {
     if (!bagQueue.length || busy || bye || expIntro || expId || dawnOpen) return;
-    const id = setTimeout(() => {
-      const [first, ...rest] = bagQueue;
-      setBagQueue(rest);
-      if (first && gameRef.current.reports.some((r) => r.id === first && !r.read))
-        openReport(first);
-    }, BYE_MS);
+    const [first, ...rest] = bagQueue;
+    const bag = gameRef.current.reports.find((r) => r.id === first)?.exp;
+    const id = setTimeout(
+      () => {
+        setBagQueue(rest);
+        if (first && gameRef.current.reports.some((r) => r.id === first && !r.read))
+          openReport(first);
+      },
+      bag ? BYE_MS : 900,
+    );
     return () => clearTimeout(id);
   }, [bagQueue, busy, bye, expIntro, expId, dawnOpen]);
   useEffect(() => {
@@ -1187,9 +1613,26 @@ export function App() {
     !paying &&
     !passing &&
     !(game.opening && !game.opening.seen) &&
+    // Con Merlo esperando en la puerta, nada más.
+    !game.short &&
     // El tutorial de obras se lee dentro del modo obras.
     (obrasOn(game) || (!works.pick && !works.planning));
   // El suceso del amanecer también espera a que se cierre lo abierto (no lo tapa).
+  /** U1: el panel abierto debajo de una hoja (su nombre, para «←»); sin panel, la hoja va sola. */
+  const underTitle: string | undefined =
+    panel === 'tablon'
+      ? t('pantallas.app.tablon')
+      : panel === 'heroes'
+        ? t('pantallas.app.heroes_y_personal')
+        : panel === 'fuera'
+          ? t(mapWorld ? 'pantallas.app.mas_alla' : 'pantallas.app.la_comarca')
+          : panel === 'historial'
+            ? t('pantallas.app.historial_de_encargos')
+            : panel === 'sala' && roomId
+              ? ROOMS[works.view.building.rooms.find((r) => r.id === roomId)?.type ?? 'salon'].name
+              : panel === 'gremio'
+                ? t('pantallas.app.el_gremio')
+                : undefined;
   const eventHeld = !!game.event && busy;
   const pendingEvent = calm && !game.over && !busy ? (game.event ?? null) : null;
   // El tutorial guiado va antes que las notas sueltas del tío (y las sustituye mientras dura).
@@ -1201,6 +1644,11 @@ export function App() {
     calm && !game.over && !!game.askName && isDefaultName(customOf(game).name) && !eventHeld;
   const askedName = useRef(false);
   if (naming) askedName.current = true;
+  // Aviso de novedades: con la taberna tranquila y nada más delante (ni obras ni tutorial).
+  const news =
+    calm && !busy && !pendingEvent && !naming && !works.planning && !newsGuide
+      ? pendingNews(game, newsHere)
+      : null;
   const breath = tutorialWait(game);
   const wait =
     calm && !pendingEvent && !introHold && !naming
@@ -1217,6 +1665,11 @@ export function App() {
     calm && !pendingEvent && !introHold && !naming && !game.tutorial?.wait
       ? tutorialStep(game)
       : null;
+  // El tutorial de obras: su nota, abajo, encima de la barra; y cuenta como lo que tapa.
+  const docked = !!lesson && obrasOn(game) && works.planning;
+  useEffect(() => {
+    measureCover.current();
+  }, [docked, lesson?.id]);
   const lessonFocus = lesson
     ? tutorialFocus(game, panel, {
         planning: works.planning,
@@ -1231,6 +1684,35 @@ export function App() {
   /** Lo que tapa lo que señala el tutorial hay que cerrarlo antes (la nota lo dice). */
   const [spotClose, setSpotClose] = useState(false);
   const tip = calm && !game.event && !busy && !tutorialOn(game) ? nextTip(game) : null;
+  // Las cartas (historias, fray Ovidio, el veterano) se abren solas, de una en una y las últimas de
+  // la fila: con la taberna tranquila y sin nada más que contar ni que atender. Al abrirse queda
+  // leída; la siguiente, al cerrarla.
+  const carta =
+    calm &&
+    !busy &&
+    !game.over &&
+    !game.event &&
+    !naming &&
+    !news &&
+    !newsGuide &&
+    !tip &&
+    !tutorialOn(game) &&
+    !bye &&
+    !expIntro &&
+    !expId &&
+    !bossCall &&
+    !homecoming &&
+    !bagQueue.length &&
+    !joiner &&
+    !campoOpen &&
+    !incs.length
+      ? cartaPorAbrir(game)?.id
+      : undefined;
+  useEffect(() => {
+    if (!carta) return;
+    const id = setTimeout(() => openReport(carta), CARTA_MS);
+    return () => clearTimeout(id);
+  }, [carta]);
   // La nota del tío mira hacia lo que explica.
   useEffect(() => {
     if (tip?.focus) scene.current?.focus(tip.focus);
@@ -1272,12 +1754,56 @@ export function App() {
   const isNight = clock >= WORK_END * DAY_SECONDS;
   // Con el tiempo que corre solo, acelerar el día solo se puede mientras dura «La deuda» (y en el
   // modo prueba): luego el reloj es el de verdad. La noche se puede pasar siempre.
-  const clockPace = nightRush && isNight ? NIGHT_RUSH : realTime && !canRush ? 1 : clockSpeed;
+  // Con una decisión a la vista (el mensajero que llama, un robo u otro incidente, un rumor, el
+  // forastero, una expedición que pregunta, un grupo ante su jefe), el reloj acelerado
+  // baja a x½ hasta contestar: a x8 no daría tiempo a pensarlo.
+  // Qué espera respuesta (lo primero que haya), para que la barra lo diga y lleve a ello.
+  const firstInc = incs[0];
+  // Una expedición pregunta qué hacer (salvo silenciada: entonces eligen ellos).
+  const expAsk = (game.expeditions ?? []).find((e) => !!e.pending && !e.mute);
+  const decision: { what: string; go: () => void } | null =
+    strangerOpen && !!game.stranger
+      ? { what: 'forastero', go: () => setStrangerOpen(true) }
+      : knocking
+        ? {
+            what: 'puerta',
+            go: () => {
+              const r = messengerRoom(gameRef.current);
+              if (r) scene.current?.focus(r);
+              setMessengerOpen(true);
+            },
+          }
+        : firstInc
+          ? { what: 'incidente', go: () => scene.current?.focus(firstInc.room) }
+          : game.rumor
+            ? {
+                what: 'rumor',
+                go: () => {
+                  const r = rumorRoom(gameRef.current);
+                  if (r) scene.current?.focus(r);
+                },
+              }
+            : expAsk
+              ? {
+                  what: 'expedicion',
+                  go: () => {
+                    audio.play('open');
+                    setExpId(expAsk.id);
+                  },
+                }
+              : !!waitMission && !!bossOf(waitMission.quest) && !busy
+                ? { what: 'jefe', go: () => goTo({ trip: waitMission.id }) }
+                : null;
+  const deciding = !!decision;
+  const runPace = nightRush && isNight ? NIGHT_RUSH : realTime && !canRush ? 1 : clockSpeed;
+  const clockPace = deciding && runPace > 1 ? 0.5 : runPace;
   const paceRef = useRef(clockPace);
   paceRef.current = clockPace;
+  // Con un informe abierto (el de un encargo o la mochila de una expedición), el reloj espera.
   const ticking =
     calm &&
     !game.over &&
+    !reportId &&
     !pendingEvent &&
     !tip &&
     !tutorialFrozen(game) &&
@@ -1285,6 +1811,7 @@ export function App() {
     !works.pick &&
     !watching &&
     !bossCall &&
+    !joiner &&
     !settingsOpen &&
     !saveMenu;
   useEffect(() => {
@@ -1382,7 +1909,8 @@ export function App() {
     } else if ('stranger' in g) {
       audio.play('open');
       setStrangerOpen(true);
-    } else if ('build' in g) {
+    } else if ('arcon' in g) roomLink(g.arcon);
+    else if ('build' in g) {
       openPanel(null);
       works.startPlan();
       works.startPick({ kind: 'build', type: g.build });
@@ -1399,9 +1927,19 @@ export function App() {
       night={passing}
       pace={clockSpeed}
       rushing={nightRush}
+      held={decision && clockPace < runPace ? decision.what : undefined}
+      onHeld={() => {
+        audio.play('click', 0.5);
+        decision?.go();
+      }}
       onRushNight={() => {
         audio.play('select', 0.5);
         setNightRush(!nightRush);
+        // Con algo por contestar la noche no corre: se dice y se lleva a ello.
+        if (!nightRush && decision) {
+          toast(t('barra.daybar.antes_contesta', { que: decision.what }));
+          decision.go();
+        }
       }}
       onPace={() => {
         // Con «Pasar la noche» puesto el reloj va a su ritmo: tocar el reloj lo quita, para
@@ -1417,8 +1955,12 @@ export function App() {
     <TabBar
       hidden={works.planning}
       tab={tab}
-      badges={{ mapa: away }}
-      urgent={{ mapa: awayWaits }}
+      // En el tablón, las historias recién llegadas; y «!» mientras espera el cronista de El Roble.
+      badges={{ mapa: away, tablon: game.quests.filter((q) => q.chain && q.fresh).length }}
+      urgent={{
+        mapa: awayWaits,
+        tablon: faltaCronista(game) && game.quests.some(esDelCronista),
+      }}
       locked={tutorialOn(game) ? { mapa: t('tutorial.candado') } : undefined}
       onLocked={(why) => {
         audio.play('thud', 0.4);
@@ -1461,6 +2003,15 @@ export function App() {
         quiet={passing || paying || dawnOpen || !!bossCall || !!watching || screen !== 'game'}
       />
       <div class="stage" ref={stageRef}>
+        {raidLive && settings.beta && (
+          <RaidHud
+            game={game}
+            scene={scene}
+            wide={wide}
+            auto={settings.auto}
+            onAuto={(on) => setSettings((x) => ({ ...x, auto: on }))}
+          />
+        )}
         <SceneView
           model={model}
           onReady={(s) => {
@@ -1556,10 +2107,23 @@ export function App() {
               g.incidents?.some((i) => i.coming?.who === id);
             if (waits) dispatch({ type: 'arrived', heroId: id, room });
           }}
+          onThiefIn={(id) => {
+            // Llega a su sala: con el reloj al día, empieza su plazo (y sale su aviso).
+            if (!gameRef.current.incidents?.some((i) => i.id === id && i.entering)) return;
+            dispatch({ type: 'tick', to: clockRef.current });
+            dispatch({ type: 'thiefIn', id });
+          }}
           onRoomDrag={(id) => works.startPick({ kind: 'move', id })}
-          onRoomDrop={() => {
+          onRoomDrop={(at) => {
+            const pick = works.pick;
             works.cancelPick();
-            toast(t('pantallas.app.ahi_no_cabe_sueltala'));
+            // Soltada sobre el cajón, se guarda; en otro sitio sin casilla, vuelve a la suya.
+            const box = at && document.elementFromPoint(at.x, at.y)?.closest('.works-to-stash');
+            if (box && pick?.kind === 'move') {
+              stashDrop.current = at;
+              works.work({ type: 'stash', id: pick.id });
+              stashDrop.current = null;
+            } else if (at) toast(t('pantallas.app.ahi_no_cabe_sueltala'));
           }}
           onDrop={(id, room) => {
             setDragTip(null);
@@ -1596,16 +2160,25 @@ export function App() {
           </span>
         )}
         {bubble && <SpeechBubble bubble={bubble} scene={scene} />}
+        {!passing && !dawnOpen && !paying && !expId && askExp && doorId && (
+          <ExpAskMark
+            key={askExp.id}
+            exp={askExp}
+            room={doorId}
+            scene={scene}
+            onOpen={() => goTo({ exp: askExp.id })}
+          />
+        )}
         {!passing &&
           !dawnOpen &&
           !paying &&
-          (game.incidents ?? []).map((inc) => (
+          incs.map((inc) => (
             <IncidentHelpers key={`h-${inc.id}`} game={game} inc={inc} scene={scene} />
           ))}
         {!passing &&
           !dawnOpen &&
           !paying &&
-          (game.incidents ?? []).map((inc) => (
+          incs.map((inc) => (
             <IncidentMark
               key={inc.id}
               game={game}
@@ -1628,7 +2201,7 @@ export function App() {
           !paying &&
           (model.crafts ?? []).map((c, i, all) => {
             const slot = all.slice(0, i).filter((x) => x.room === c.room).length;
-            const aside = (game.incidents ?? []).some((x) => x.room === c.room);
+            const aside = incs.some((x) => x.room === c.room);
             if (!c.ready)
               return <CraftMark key={c.id} craft={c} slot={slot} scene={scene} aside={aside} />;
             const type = game.building.rooms.find((r) => r.id === c.room)?.type;
@@ -1648,7 +2221,10 @@ export function App() {
                   dispatch({ type: 'collect', what: 'taller', id: c.id });
                 }}
               >
-                <BufferImage buf={c.potion ? potionIcon() : itemIcon(c.icon, c.rarity)} scale={2} />
+                <BufferImage
+                  buf={c.potion ? potionIcon() : itemIcon(c.hilo ?? c.icon, c.rarity)}
+                  scale={2}
+                />
               </CollectMark>
             );
           })}
@@ -1734,11 +2310,24 @@ export function App() {
             {t('pantallas.app.arrastra_para_mirar_toca')}
           </div>
         )}
-        {notice && (
-          <div key={notice.key} class="hint-toast notice" role="status">
-            {notice.text}
-          </div>
-        )}
+        {notice &&
+          (notice.go ? (
+            <button
+              key={notice.key}
+              class="hint-toast notice is-go"
+              role="status"
+              onClick={() => {
+                goTo(notice.go!);
+                setNotice(null);
+              }}
+            >
+              {notice.text} <Icon name="avance" size={10} />
+            </button>
+          ) : (
+            <div key={notice.key} class="hint-toast notice" role="status">
+              {notice.text}
+            </div>
+          ))}
         {/* U4: en el móvil, con un panel abierto la escena casi no se ve: sin sus botones. */}
         {(wide || !panel) && (
           <div class="stage-tools">
@@ -1805,14 +2394,20 @@ export function App() {
             onUpgrade={(id) => works.work({ type: 'upgradeRoom', id })}
             onMove={(id) => works.startPick({ kind: 'move', id })}
             onDemolish={(id) => works.work({ type: 'demolish', id })}
+            onStash={(id) => works.work({ type: 'stash', id })}
+            onShrink={(id) => works.startPick({ kind: 'shrink', id })}
             onInfo={(id) => {
               setRoomId(id);
               openPanel('sala');
             }}
             onClose={() => works.select(null)}
+            bare={obrasOn(game)}
           />
         )}
-        {!panel && works.planning && <WorksBar works={works} onMore={() => openPanel('gremio')} />}
+        {!panel && works.planning && (
+          <WorksBar works={works} bare={obrasOn(game)} onMore={() => openPanel('gremio')} />
+        )}
+        {!panel && works.planning && <WorksDrawer works={works} bare={obrasOn(game)} />}
         {!panel && !works.planning && cardRoom && scene.current && (
           <RoomCard
             scene={scene.current}
@@ -1822,36 +2417,52 @@ export function App() {
               audio.play('coin', 0.6);
               dispatch(a);
             }}
-            onOpen={(id, up) => {
+            onOpen={(id, as) => {
               setCardRoom(null);
-              setAskUp(!!up);
+              setAskUp(as ?? null);
               setRoomId(id);
               openPanel('sala');
             }}
             onClose={() => setCardRoom(null)}
+            {...(settings.beta ? { onRoble: () => openRoble() } : {})}
           />
         )}
-        {!panel && !game.over && !works.pick && !works.planning && !passing && !cardRoom && (
-          <NextStep
-            steps={steps}
-            muted={!settings.tips}
-            peek={peekTips}
-            onGo={(st) => {
-              setPeekTips(false);
-              goTo(st.go);
-            }}
-            onMute={() => {
-              setSettings({ ...settings, tips: false });
-              toast(t('consejos.silenciados'));
-            }}
-            onUnmute={() => {
-              setPeekTips(false);
-              setSettings({ ...settings, tips: true });
-            }}
-            onClosePeek={() => setPeekTips(false)}
-          />
-        )}
-        {!wide && !panel && !game.over && !works.pick && !works.planning && dayBar}
+        {/* Con una nota de Fausto abierta, sin consejo debajo (se montaban). */}
+        {!panel &&
+          !game.over &&
+          !works.pick &&
+          !works.planning &&
+          !passing &&
+          !cardRoom &&
+          !tip &&
+          !lesson && (
+            <NextStep
+              steps={steps}
+              muted={!settings.tips}
+              peek={peekTips}
+              onGo={(st) => {
+                setPeekTips(false);
+                goTo(st.go);
+              }}
+              onMute={() => {
+                setSettings({ ...settings, tips: false });
+                toast(t('consejos.silenciados'));
+              }}
+              onUnmute={() => {
+                setPeekTips(false);
+                setSettings({ ...settings, tips: true });
+              }}
+              onClosePeek={() => setPeekTips(false)}
+            />
+          )}
+        {!wide &&
+          !panel &&
+          !game.over &&
+          !works.pick &&
+          !works.planning &&
+          // En el asalto en directo con la cara nueva, el aviso de la cámara va ahí.
+          !(raidLive && settings.beta) &&
+          dayBar}
         {panel === 'tablon' && (
           <Panel
             title={t('pantallas.app.tablon_de_encargos')}
@@ -1867,6 +2478,8 @@ export function App() {
                 audio.play('open');
                 setQuestId(id);
               }}
+              onSend={(id, ids) => send(id, ids, false, true)}
+              onHero={(id) => setCard(id)}
             />
           </Panel>
         )}
@@ -1875,11 +2488,20 @@ export function App() {
             <HeroesPanel
               game={game}
               focus={crewFocus}
+              onRoble={() => openRoble()}
               filter={heroFilter}
               setFilter={setHeroFilter}
               onOpen={(id) => setCard(id)}
               onHire={hire}
               onHireWorker={hireWorker}
+              onAd={(trade) => {
+                dispatch({ type: 'ad', trade });
+                audio.play(trade ? 'select' : 'close');
+              }}
+              onReject={(id) => {
+                audio.play('close');
+                dispatch({ type: 'reject', id });
+              }}
               onFireWorker={(id) => {
                 const w = game.workers.find((x) => x.id === id);
                 dispatch({ type: 'fireWorker', id });
@@ -1902,10 +2524,23 @@ export function App() {
                   onEquip={(heroId, itemId) => {
                     const h = game.heroes.find((x) => x.id === heroId);
                     const it = game.inventory.find((x) => x.id === itemId);
+                    const fuera = h && it && sueltaEscudo(h, it);
                     dispatch({ type: 'equip', heroId, itemId });
                     audio.play('select');
                     if (h && it)
-                      toast(t('pantallas.app.se_equipa', { nombre: h.name, nombre2: tx(it.name) }));
+                      toast(
+                        [
+                          t('pantallas.app.se_equipa', { nombre: h.name, nombre2: tx(it.name) }),
+                          ...(fuera
+                            ? [
+                                t('ficha.arma.escudo_fuera', {
+                                  nombre: h.name.split(' ')[0]!,
+                                  escudo: itemName(fuera),
+                                }),
+                              ]
+                            : []),
+                        ].join(' '),
+                      );
                   }}
                   onUnequip={(heroId, slot) => {
                     dispatch({ type: 'unequip', heroId, slot });
@@ -1927,12 +2562,15 @@ export function App() {
             title={
               ROOMS[works.view.building.rooms.find((r) => r.id === roomId)?.type ?? 'salon'].name
             }
+            half
             onClose={() => openPanel(null)}
           >
             <RoomPanel
+              key={roomId}
               game={works.view}
               roomId={roomId}
-              askUpgrade={askUp}
+              askUpgrade={askUp === 'mejorar'}
+              startTab={askUp === 'crear' ? 'crear' : undefined}
               onUpgrade={(id) =>
                 works.planning
                   ? works.work({ type: 'upgradeRoom', id }) && openPanel(null)
@@ -1947,6 +2585,7 @@ export function App() {
                   : (id, tint) => dispatch({ type: 'tint', id, tint })
               }
               onAct={works.planning ? undefined : dispatch}
+              onRoble={works.planning || !settings.beta ? undefined : () => openRoble()}
               onPreview={works.planning ? undefined : (id, t) => scene.current?.previewTint(id, t)}
               onDecor={
                 works.planning
@@ -1966,14 +2605,23 @@ export function App() {
           </Panel>
         )}
         {panel === 'gremio' && (
-          <Panel title={t('pantallas.app.el_gremio')} onClose={() => openPanel(null)}>
+          <Panel
+            title={gremioSalas ? t('pantallas.app.las_salas') : t('pantallas.app.el_gremio')}
+            back={
+              gremioSalas
+                ? { label: t('pantallas.app.el_gremio'), onBack: () => setGremioSalas(false) }
+                : undefined
+            }
+            onClose={() => openPanel(null)}
+          >
             <GremioPanel
+              salas={gremioSalas}
+              onSalas={setGremioSalas}
               game={works.view}
               focus={focusFac}
               onUpgrade={(k) =>
                 works.planning ? works.work({ type: 'upgrade', fac: k }) : upgrade(k)
               }
-              obrasFirst={works.planning}
               obras={
                 roomsLive ? (
                   <ObrasPanel
@@ -2014,6 +2662,7 @@ export function App() {
           <Panel
             title={t('pantallas.app.adornos')}
             low={gardenView}
+            back={{ label: t('pantallas.app.el_gremio'), onBack: () => openPanel('gremio') }}
             onClose={() => openPanel(null)}
           >
             <TabernaPanel
@@ -2054,20 +2703,32 @@ export function App() {
           </Panel>
         )}
         {panel === 'libro' && (
-          <Panel title={t('pantallas.app.libro_de_hazanas')} onClose={() => openPanel(null)}>
+          <Panel
+            title={t('pantallas.app.libro_de_hazanas')}
+            back={{ label: t('pantallas.app.el_gremio'), onBack: () => openPanel('gremio') }}
+            onClose={() => openPanel(null)}
+          >
             <LibroPanel game={game} records={records} onHistory={() => openHistory('libro')} />
           </Panel>
         )}
         {panel === 'bestiario' && (
-          <Panel title={t('bestiario.titulo')} onClose={() => openPanel(null)}>
-            <BestiaryPanel game={game} />
+          <Panel
+            title={t('bestiario.titulo')}
+            back={{ label: t('pantallas.app.el_gremio'), onBack: () => openPanel('gremio') }}
+            onClose={() => openPanel(null)}
+          >
+            <BestiaryPanel game={game} calm={settings.calm} />
           </Panel>
         )}
         {panel === 'historial' && (
-          <Panel title={t('pantallas.app.historial_de_encargos')} onClose={() => openPanel(null)}>
-            <button class="back" onClick={() => openPanel(histFrom)}>
-              ← {histFrom === 'libro' ? t('pantallas.app.libro') : t('pantallas.app.tablon')}
-            </button>
+          <Panel
+            title={t('pantallas.app.historial_de_encargos')}
+            back={{
+              label: histFrom === 'libro' ? t('pantallas.app.libro') : t('pantallas.app.tablon'),
+              onBack: () => openPanel(histFrom),
+            }}
+            onClose={() => openPanel(null)}
+          >
             <HistoryPanel
               game={game}
               onTrip={(id) => {
@@ -2110,7 +2771,9 @@ export function App() {
             game={game}
             quest={openQuest}
             onClose={() => setQuestId(null)}
-            onSend={(ids, unguard) => send(openQuest.id, ids, unguard)}
+            from={underTitle}
+            onCloseAll={underTitle ? () => openPanel(null) : undefined}
+            onSend={(ids, unguard) => send(openQuest.id, ids, unguard, false)}
           />
         )}
         {expIntro && (
@@ -2144,15 +2807,31 @@ export function App() {
             key={openExp.id}
             game={game}
             exp={openExp}
+            reloj={clockPace}
             onClose={() => setExpId(null)}
             onHero={(id) => setCard(id)}
             onBack={() => {
               audio.play('select');
               dispatch({ type: 'expBack', id: openExp.id });
             }}
+            onOn={() => {
+              audio.play('select');
+              dispatch({ type: 'expOn', id: openExp.id });
+            }}
             onChoose={(option) => {
               audio.play('select');
               const before = gameRef.current;
+              // «Jugar» (con Beta, T4.3): la pelea que espera, en directo; al acabar, sus órdenes
+              // van al núcleo y se resuelve con ellas.
+              const kind = before.expeditions?.find((x) => x.id === openExp.id)?.pending?.kind;
+              if (settings.beta && option === 'pelear' && kind && FIGHT_EVENTS.includes(kind)) {
+                const fight = pendingFight(before, openExp.id);
+                if (fight) {
+                  audio.play('horn');
+                  setWatching({ fight, dawn: false, playExp: openExp.id });
+                  return;
+                }
+              }
               const next = dispatch({ type: 'expChoose', id: openExp.id, option });
               // Si eligen pelear, la pelea se ve ya (la última del diario, si es de ahora).
               const e = next.expeditions?.find((x) => x.id === openExp.id);
@@ -2198,6 +2877,15 @@ export function App() {
               setReportId(null);
               if (report.vet && !gameRef.current.tips?.includes('expediciones')) setExpIntro(true);
             }}
+            onQuest={cartaQuest ? () => goTo({ quest: cartaQuest.id }) : undefined}
+            onCalla={
+              cartaQuest && esRecordatorio(report)
+                ? () => {
+                    dispatch({ type: 'callaHistoria', id: historiaDe(report)!.id });
+                    toast(t('pantallas.letter.callada'));
+                  }
+                : undefined
+            }
             onWatch={
               report.fight ? () => setWatching({ fight: report.fight!, dawn: false }) : undefined
             }
@@ -2207,6 +2895,36 @@ export function App() {
             }}
           />
         )}
+        {roble && settings.beta && (
+          <RobleVentana
+            // Otra entrada, otra ventana (la clase y el nodo elegidos son de esta).
+            key={`${roble.cls}.${roble.nodo ?? ''}.${roble.vuelve?.heroId ?? ''}`}
+            game={game}
+            entrada={roble}
+            onAct={(a) => {
+              const before = gameRef.current;
+              if (dispatch(a) === before) return;
+              audio.play(
+                a.type === 'robleInvestiga'
+                  ? 'coin'
+                  : a.type === 'robleQuita'
+                    ? 'deselect'
+                    : 'select',
+              );
+            }}
+            onVolver={backFromRoble}
+            onSala={() => {
+              const sala = salaRoble(gameRef.current);
+              setRoble(null);
+              if (sala) goTo({ room: sala.id });
+            }}
+            onIr={(g) => {
+              setRoble(null);
+              goTo(g);
+            }}
+            onClose={closeRoble}
+          />
+        )}
         {cardHero && (
           <HeroCard
             key={cardHero.id}
@@ -2214,6 +2932,8 @@ export function App() {
             hero={cardHero}
             candidate={cardIsCandidate}
             onClose={() => setCard(null)}
+            from={underTitle}
+            onCloseAll={underTitle ? () => openPanel(null) : undefined}
             onHire={() => hire(cardHero.id)}
             onReject={() => {
               audio.play('close');
@@ -2226,6 +2946,19 @@ export function App() {
             onDrink={() => dispatch({ type: 'drink', heroId: cardHero.id })}
             onTask={works.planning ? undefined : (task) => setTask(cardHero.id, task)}
             onRename={(name) => dispatch({ type: 'renameHero', id: cardHero.id, name })}
+            onKit={(kit) => dispatch({ type: 'heroKit', id: cardHero.id, kit })}
+            onGesta={(rasgo, quita) => dispatch({ type: 'gesta', id: cardHero.id, rasgo, quita })}
+            {...(settings.beta
+              ? {
+                  onArbol: ({ ranura, ...x }) =>
+                    openRoble({
+                      cls: cardHero.cls,
+                      ...x,
+                      vuelve: { heroId: cardHero.id, ranura },
+                    }),
+                }
+              : {})}
+            {...(cardHabs?.heroId === cardHero.id ? { habs: cardHabs } : {})}
             onDressAt={(room, dress) => {
               dispatch({ type: 'dressAt', room, heroId: cardHero.id, dress });
               audio.play('select');
@@ -2237,7 +2970,20 @@ export function App() {
             }
             onFollow={(on) => scene.current?.follow(on ? cardHero.id : null)}
             onEquip={(itemId) => {
+              const it = game.inventory.find((x) => x.id === itemId);
+              const fuera = it && sueltaEscudo(cardHero, it);
               dispatch({ type: 'equip', heroId: cardHero.id, itemId });
+              audio.play('select');
+              if (fuera)
+                toast(
+                  t('ficha.arma.escudo_fuera', {
+                    nombre: cardHero.name.split(' ')[0]!,
+                    escudo: itemName(fuera),
+                  }),
+                );
+            }}
+            onSuArma={() => {
+              dispatch({ type: 'suArma', heroId: cardHero.id });
               audio.play('select');
             }}
             onUnequip={(slot) => {
@@ -2260,6 +3006,30 @@ export function App() {
             }}
           />
         )}
+        {game.short && screen === 'game' && !passing && !game.over && (
+          <PayShort
+            game={game}
+            onSell={(id) => {
+              dispatch({ type: 'sell', itemId: id });
+              audio.play('coin');
+            }}
+            onPay={() => paidShort({ type: 'payShort' })}
+            onAd={watchAd}
+            onGiveUp={() => {
+              payThen.current = null;
+              dispatch({ type: 'giveUp' });
+              audio.play('thud');
+            }}
+          />
+        )}
+        {adOn && (
+          <FakeAd
+            onDone={() => {
+              setAdOn(false);
+              paidShort({ type: 'adPay' });
+            }}
+          />
+        )}
         {paying && screen === 'game' && game.payday && (
           <PayDay
             game={game}
@@ -2271,7 +3041,7 @@ export function App() {
             }}
           />
         )}
-        {dawnOpen && screen === 'game' && game.tutorial && !game.tutorial.letter && (
+        {dawnOpen && screen === 'game' && letterDue(game) && (
           <IntroLetter
             onOpen={() => {
               audio.play('open');
@@ -2285,7 +3055,7 @@ export function App() {
             }}
           />
         )}
-        {dawnOpen && screen === 'game' && !(game.tutorial && !game.tutorial.letter) && (
+        {dawnOpen && screen === 'game' && !letterDue(game) && (
           <Dawn
             day={game.day}
             away={awayDays || undefined}
@@ -2353,21 +3123,65 @@ export function App() {
             onLater={() => dispatch({ type: 'nameAsked' })}
           />
         )}
+        {news && (
+          <NewsSlides
+            // Uno nuevo por aviso: si quedan varios por ver, el siguiente empieza en su primera
+            // diapositiva (con la del anterior, más allá de las suyas, se rompía y no se cerraba).
+            key={news}
+            id={news}
+            onClose={(guide) => {
+              audio.play('close');
+              // Con él quedan vistos los más nuevos que ya cuenta (no se repite lo mismo).
+              const ids = seenWith(news);
+              for (const id of ids) {
+                dispatch({ type: 'newsSeen', id });
+                saveNewsSeenHere(id);
+              }
+              setNewsHere((h) => [...h, ...ids]);
+              if (guide) setNewsGuide(guide);
+            }}
+          />
+        )}
+        {newsGuide && <GuideCards start={newsGuide} onClose={() => setNewsGuide(null)} />}
         {game.over && !dawnOpen && screen === 'game' && <GameOver game={game} onNew={restart} />}
       </div>
       {/* En el modo obras, la cinta manda: sin pestañas, más escena. */}
-      {!wide
-        ? tabBar
-        : !works.planning && (
-            // En PC (U6), la columna de la izquierda entera: pestañas con su nombre, quién está
-            // fuera y, abajo del todo, el reloj (que así no tapa el sótano).
-            <aside class="side">
-              {tabBar}
-              <AwayList game={game} onGo={goTo} />
-              {!game.over && !works.pick && dayBar}
-            </aside>
-          )}
-      {raiding && (
+      {!wide ? (
+        raidLive && settings.beta ? (
+          // El asalto en directo: las tarjetas, en una fila baja en lugar de las pestañas.
+          <RaidCards
+            game={game}
+            scene={scene}
+            wide={false}
+            auto={settings.auto}
+            onAuto={(on) => setSettings((x) => ({ ...x, auto: on }))}
+          />
+        ) : (
+          tabBar
+        )
+      ) : raidLive && settings.beta ? (
+        // En PC, en la columna de la izquierda (el menú no hace falta durante el asalto).
+        <aside class="side is-raid">
+          <RaidCards
+            game={game}
+            scene={scene}
+            wide
+            auto={settings.auto}
+            onAuto={(on) => setSettings((x) => ({ ...x, auto: on }))}
+          />
+        </aside>
+      ) : (
+        !works.planning && (
+          // En PC (U6), la columna de la izquierda entera: pestañas con su nombre, quién está
+          // fuera y, abajo del todo, el reloj (que así no tapa el sótano).
+          <aside class="side">
+            {tabBar}
+            <AwayList game={game} onGo={goTo} />
+            {!game.over && !works.pick && dayBar}
+          </aside>
+        )
+      )}
+      {raiding && !(raidLive && settings.beta) && (
         <div class="raid-banner" role="status">
           <b>{t('pantallas.app.asalto_a_la_taberna')}</b>
           <button class="btn btn-wood" onClick={() => scene.current?.skipRaid()}>
@@ -2375,7 +3189,7 @@ export function App() {
           </button>
         </div>
       )}
-      {raidLive && <RaidCrew game={game} scene={scene} />}
+      {raidLive && !settings.beta && <RaidCrewViejo game={game} scene={scene} />}
       {bossCall && callReport?.fight && (
         <BossCall
           fight={callReport.fight}
@@ -2404,18 +3218,85 @@ export function App() {
           onLater={() => setBossWait(null)}
         />
       )}
-      {watching && (expOf(watching.fight) || watching.fight.quest) && !watching.play && (
-        <ExpFightReplay game={game} fight={watching.fight} onClose={closeWatch} />
-      )}
-      {watching && !((expOf(watching.fight) || watching.fight.quest) && !watching.play) && (
-        <BossFight
-          fight={watching.fight}
-          onClose={closeWatch}
-          onResult={
-            watching.play
-              ? (orders) => dispatch({ type: 'boss', id: watching.play!, orders })
-              : undefined
-          }
+      {watching &&
+        (expOf(watching.fight) || watching.fight.quest) &&
+        !watching.play &&
+        !watching.playExp &&
+        !watching.prueba &&
+        !settings.beta && (
+          <ExpFightReplayViejo game={game} fight={watching.fight} onClose={closeWatch} />
+        )}
+      {watching &&
+        // Con Beta, «Ver la pelea» de una expedición o de un encargo va también a la pelea de los
+        // jefes (la de en directo, como repetición): con las líneas, los gestos y lo demás nuevo.
+        (settings.beta ||
+          !(
+            (expOf(watching.fight) || watching.fight.quest) &&
+            !watching.play &&
+            !watching.playExp &&
+            !watching.prueba
+          )) && (
+          <FightPick
+            onGesta={(id, rasgo, quita) => dispatch({ type: 'gesta', id, rasgo, quita })}
+            beta={settings.beta}
+            fight={
+              // Las de expedición guardadas sin `exp` (de antes): se saca de dónde fue.
+              watching.fight.exp || !expOf(watching.fight)
+                ? watching.fight
+                : { ...watching.fight, exp: expOf(watching.fight)! }
+            }
+            game={game}
+            onClose={closeWatch}
+            auto={settings.auto}
+            onAuto={(on) => setSettings((x) => ({ ...x, auto: on }))}
+            onResult={
+              watching.play
+                ? (orders) => dispatch({ type: 'boss', id: watching.play!, orders })
+                : watching.playExp
+                  ? (orders) =>
+                      dispatch({
+                        type: 'expChoose',
+                        id: watching.playExp!,
+                        option: 'pelear',
+                        orders,
+                      })
+                  : watching.prueba
+                    ? () => {}
+                    : undefined
+            }
+          />
+        )}
+      {joiner && (
+        // La ficha de candidato (números y rasgos, el oculto sin saberse), que pide respuesta.
+        <HeroCard
+          key={joiner.id}
+          game={game}
+          hero={joiner}
+          candidate
+          joined
+          onClose={() => {}}
+          onHire={() => {
+            const why = canHire(game, joiner.id);
+            if (why) return toast(why);
+            dispatch({ type: 'joiner', id: joiner.id, op: 'hire' });
+            audio.play('coin');
+            toast(t('pantallas.app.se_une_al_gremio', { nombre: joiner.name }));
+            setTimeout(() => scene.current?.focusHero(joiner.id), 60);
+          }}
+          onBar={() => {
+            dispatch({ type: 'joiner', id: joiner.id, op: 'bar' });
+            audio.play('close');
+          }}
+          onReject={() => {
+            dispatch({ type: 'joiner', id: joiner.id, op: 'bye' });
+            audio.play('close');
+          }}
+          onFire={() => {}}
+          onLocate={() => {}}
+          onAnswer={() => {}}
+          onPayOwed={() => {}}
+          onEquip={() => {}}
+          onUnequip={() => {}}
         />
       )}
       {strangerOpen && game.stranger && !game.over && (
@@ -2442,6 +3323,7 @@ export function App() {
       )}
       {pendingEvent && (
         <EventCard
+          game={game}
           event={pendingEvent}
           onChoose={(i) => {
             const next = dispatch({ type: 'choose', index: i });
@@ -2467,7 +3349,8 @@ export function App() {
           ready={
             !lessonFocus?.note || lessonFocus.targets[0] !== '.gremio-goals' || panel === 'gremio'
           }
-          up={!lessonFocus?.note && spotY !== null && spotY > innerHeight * 0.5}
+          up={!docked && !lessonFocus?.note && spotY !== null && spotY > innerHeight * 0.5}
+          docked={docked}
           closing={!!lessonFocus && spotClose}
           onOk={() => {
             audio.play('close');
@@ -2487,7 +3370,18 @@ export function App() {
           onOff={() => dispatch({ type: 'tip', id: '*' })}
         />
       )}
-      {screen === 'title' && (
+      {campoOpen && settings.beta && !watching && (
+        <CampoPruebas
+          guardado={hasGame || screen === 'game'}
+          asalto={screen === 'game' && !!scene.current && !raidLive}
+          auto={settings.auto}
+          onAuto={(on) => setSettings((x) => ({ ...x, auto: on }))}
+          onPelea={pruebaMontada}
+          onAsalto={pruebaAsalto}
+          onClose={() => setCampoOpen(false)}
+        />
+      )}
+      {screen === 'title' && !watching?.prueba && !campoOpen && (
         <Title
           saved={hasGame ? game : null}
           onContinue={() => {
@@ -2499,9 +3393,12 @@ export function App() {
           onNew={restart}
           onSaves={() => setSaveMenu(true)}
           onSettings={() => setSettingsOpen(true)}
+          onCampo={() => setCampoOpen(true)}
+          beta={settings.beta}
+          onBeta={() => setSettings({ ...settings, beta: !settings.beta })}
         />
       )}
-      {screen === 'splash' && <Splash onDone={() => setScreen('title')} />}
+      {screen === 'splash' && <Splash ready={ready} onDone={() => setScreen('title')} />}
       {settings.tester && settings.perf && <PerfMeter scene={scene} />}
       {sellIt && (
         <div class="card-backdrop confirm-backdrop" onClick={() => setSelling(null)}>
@@ -2542,6 +3439,15 @@ export function App() {
             if (r.state !== gameRef.current) {
               commit(r.state);
               setSceneGame(r.state);
+              // Los trucos de noche adelantan el reloj: el de la pantalla (y la escena) también,
+              // o el ladrón entra de día y su pelea, que va por la hora de la partida, no empieza.
+              const c = r.state.clock ?? 0;
+              if (c !== clockRef.current) {
+                clockRef.current = c;
+                setClock(c);
+                scene.current?.setTime(c / DAY_SECONDS);
+                audio.setHour(c / DAY_SECONDS);
+              }
             }
             audio.play('coin');
             return r.note;
@@ -2551,6 +3457,10 @@ export function App() {
           onWeather={(k) => {
             setForcedWeather(k);
             if (scene.current) scene.current.forceWeather = k;
+          }}
+          onCampo={() => {
+            setSettingsOpen(false);
+            setCampoOpen(true);
           }}
           onBoss={(boss, won) => {
             const fight = testFight(gameRef.current, boss, won);
@@ -2573,4 +3483,41 @@ export function App() {
       />
     </div>
   );
+}
+
+/** La pelea a pantalla completa: la cara nueva (T1.2) con Beta; sin ella, la de antes. */
+function FightPick({
+  beta,
+  auto,
+  onAuto,
+  ...p
+}: { beta: boolean } & Parameters<typeof BossFight>[0]) {
+  return beta ? <BossFight {...p} auto={auto} onAuto={onAuto} /> : <BossFightViejo {...p} />;
+}
+
+/**
+ * Los remates de música de un cambio (ver `audio.sting`): cae un héroe, sube de nivel, vuelve
+ * una expedición o sale bien un encargo.
+ */
+function stingsOf(before: GameState, next: GameState): Sting[] {
+  const out: Sting[] = [];
+  const was = new Map(before.heroes.map((h) => [h.id, h]));
+  for (const h of next.heroes) {
+    const b = was.get(h.id);
+    if (!b) continue;
+    if (h.status === 'muerto' && b.status !== 'muerto') out.push('caido');
+    else if (h.lvl > b.lvl) out.push('nivel');
+  }
+  if (before.expeditions?.some((e) => !next.expeditions?.some((x) => x.id === e.id)))
+    out.push('vuelta');
+  if (
+    next.reports.some(
+      (r) =>
+        r.outcome.startsWith('Éxito') &&
+        r.outcome !== 'Éxito parcial' &&
+        !before.reports.some((x) => x.id === r.id),
+    )
+  )
+    out.push('encargo');
+  return out;
 }

@@ -4,11 +4,20 @@
  */
 import { DAY_SECONDS, DUSK, EXP_CAMP, EXP_HOURS, HP_LIGHT } from '../core/balance';
 import { hpOf } from '../core/health';
+import { isBeta } from '../core/motor/beta';
 import { fightRoster } from '../core/chains';
 import { HEADING_FOES, HOUR, distAt, expWeather, gameTime } from '../core/expedition';
 import type { BossFight, Expedition, GameState, Heading, Hero } from '../core/model';
 import type { MarchNow } from '../world/visor/marcha';
 import { stripFoes } from '../world/tripStrip';
+
+/**
+ * Lo salvaje del paisaje (0–1) a esa lejanía: lo más salvaje, hacia el día 16 (usuario, 24 de
+ * diciembre; antes, el 8), para las expediciones largas. Más allá, el arte de «un paso más»
+ * (`docs/plan-arte.md`).
+ */
+export const WILD_DIAS = 16;
+export const wildAt = (dist: number) => Math.min(1, Math.max(0, dist) / WILD_DIAS);
 
 /**
  * Días de ida que dan `rations` raciones a `n` héroes, con la regla del núcleo: siguen otro día
@@ -38,7 +47,7 @@ export function visorHour(s: GameState): number {
 }
 
 /** La hora del visor en un momento (segundos de juego desde el alba del día 1). */
-function hourAt(at: number): number {
+export function hourAt(at: number): number {
   const f = (((at % DAY_SECONDS) + DAY_SECONDS) % DAY_SECONDS) / DAY_SECONDS;
   const h = f < DUSK ? 6 + (14 * f) / DUSK : 20 + (10 * (f - DUSK)) / (1 - DUSK);
   return h % 24;
@@ -65,9 +74,24 @@ export function expSacks(e: Expedition): { sacks: number; rich: boolean } {
   };
 }
 
+/** Si la pelea fue dentro de una cueva y se pinta en la gruta (solo con Beta). */
+const grutaDe = (f: BossFight | undefined): boolean => !!f?.exp?.gruta && isBeta();
+
+/** Cada cuánto avisa el reloj a la partida (s): la hora de la expedición empieza en uno de esos. */
+const AVISO_RELOJ = 5;
+/** Lo que lleva de su hora la expedición (0–1): la tira coge la pelea por ahí si se abre a medias. */
+export const parteDeHora = (s: GameState, e: Expedition): number => {
+  const empezo = Math.ceil((e.from + e.hours * HOUR) / AVISO_RELOJ) * AVISO_RELOJ;
+  return Math.max(0, Math.min(0.99, (gameTime(s) - empezo) / HOUR));
+};
+
 /** Lo que pinta el visor ahora. */
 export function marchNow(s: GameState, e: Expedition): MarchNow {
-  const heroes = e.heroIds.map((id) => s.heroes.find((h) => h.id === id)).filter((h) => !!h);
+  // El que se ha unido por el camino (`e.guest`) anda con ellos, al final de la fila.
+  const heroes = [
+    ...e.heroIds.map((id) => s.heroes.find((h) => h.id === id)).filter((h) => !!h),
+    ...(e.guest ? [e.guest] : []),
+  ];
   const crew = fightRoster(heroes);
   for (const c of crew) {
     const h = heroes.find((x) => x.id === c.id);
@@ -76,6 +100,8 @@ export function marchNow(s: GameState, e: Expedition): MarchNow {
   const last = e.log.at(-1);
   const recent = last && e.hours - last.h <= 1 ? last : undefined;
   const fightLine = [...e.log].reverse().find((l) => l.k === 'pelea');
+  // La pelea de esta hora, ya vista en el visor: acabada (ganada, celebrándolo; perdida, su final).
+  const vista = !!fightLine?.vista && e.hours === fightLine.h;
   const hod = hourOfDay(e);
   const clock = s.clock ?? 0;
   const foes = HEADING_FOES[e.heading] ?? ['bestia'];
@@ -93,7 +119,7 @@ export function marchNow(s: GameState, e: Expedition): MarchNow {
     crew,
     mode:
       // La pelea de esta hora (aunque detrás venga el botín en el diario).
-      fightLine && e.hours === fightLine.h
+      fightLine && e.hours === fightLine.h && !(vista && fightLine.won)
         ? 'fight'
         : // Acampan con la noche de la taberna (de `EXP_CAMP` al alba): de día, andan.
           hod >= EXP_CAMP
@@ -114,9 +140,14 @@ export function marchNow(s: GameState, e: Expedition): MarchNow {
       heading: e.heading,
       idx: fightLine?.foe ?? 0,
       guardian: !!fightLine?.fight?.exp?.guardian,
+      vuelta: fightLine?.fight?.exp?.vuelta ?? 0,
+      ...(fightLine?.fight?.exp?.tormenta ? { tormenta: true } : {}),
     },
     sim: fightLine?.fight?.sim?.setup,
-    wild: Math.min(1, distAt(e) / 8),
+    ...(vista ? (fightLine.won ? { cheer: true } : { fightU: 1 }) : { fightU: parteDeHora(s, e) }),
+    // La pelea al entrar en una cueva, dentro (con Beta, T3.4).
+    ...(fightLine && e.hours === fightLine.h && grutaDe(fightLine.fight) ? { lugar: 'gruta' } : {}),
+    wild: wildAt(distAt(e)),
     last: recent?.k,
     hour: visorHour(s),
     weather: expWeather(e),
@@ -180,11 +211,18 @@ export function replayNow(s: GameState, f: BossFight): MarchNow | null {
     home: x.home,
     foe: foes[x.foe] ?? 'bestia',
     heading: x.heading,
-    rival: { heading: x.heading, idx: x.foe, guardian: !!x.guardian },
+    rival: {
+      heading: x.heading,
+      idx: x.foe,
+      guardian: !!x.guardian,
+      vuelta: x.vuelta ?? 0,
+      ...(x.tormenta ? { tormenta: true } : {}),
+    },
     sim: f.sim?.setup,
+    ...(grutaDe(f) ? { lugar: 'gruta' } : {}),
     pace: 1,
     won: f.won,
-    wild: Math.min(1, x.dist / 8),
+    wild: wildAt(x.dist),
     hour: hourAt(x.at),
     weather: x.weather,
     day: Math.floor(x.at / DAY_SECONDS) + 1,
@@ -211,6 +249,7 @@ function questReplayNow(s: GameState, f: BossFight, q: NonNullable<BossFight['qu
     foe: q.foe,
     foes: stripFoes(q),
     sim: f.sim?.setup,
+    ...(grutaDe(f) ? { lugar: 'gruta' } : {}),
     pace: 1,
     won: f.won,
     wild: 1,

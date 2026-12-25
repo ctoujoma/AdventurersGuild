@@ -259,7 +259,7 @@ export class Pets {
     const want = new Map<PetId, { area: Area; bat: boolean; hx: number; floor: number }>();
     let rats = 0;
     let bats = 0;
-    for (const { room, rect } of L.rooms) {
+    for (const { room, rect } of L.todas) {
       const r = interior(rect);
       const area: Area = {
         x0: r.x + 8,
@@ -354,6 +354,12 @@ export class Pets {
       if (!best || p.z < best.z) best = p;
     }
     return best?.id ?? null;
+  }
+
+  /** Dónde se dibuja un animal en la pantalla (para marcarlo con las esquinas). */
+  screenRect(id: PetId, v: View): { x: number; y: number; w: number; h: number } | null {
+    const p = this.pets.get(id);
+    return p && p.state !== 'away' ? this.rect(p, v) : null;
   }
 
   label(id: PetId): string {

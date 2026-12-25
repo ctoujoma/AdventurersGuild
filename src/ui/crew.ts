@@ -17,6 +17,8 @@ import { brewAt, cookAt } from '../core/larder';
 import type { GameState, Hero, Room, Worker } from '../core/model';
 import { visitorsOf } from '../core/salon';
 import { ATTR_NAMES, gainText, skillGain, trainState } from '../core/training';
+import { isBeta } from '../core/motor/beta';
+import { entrenoTexto } from './fichaCombate';
 import { crewOf, effortOf, isJobRoom, isTrainRoom, slotsOf } from '../core/workers';
 import { healAt, staffing } from '../core/infirmary';
 import { TRAINS } from '../data/rooms';
@@ -27,6 +29,11 @@ import { guardSlots, guardsAt } from '../core/guards';
 import { vaultOf } from '../core/vault';
 import { jobRoomName } from './roomName';
 import { t } from '../textos';
+import { nodo } from '../core/arboles';
+import { ROBLE_MANA } from '../core/balance';
+import { nivelRoble, quedan, robleDe } from '../core/roble';
+import { nombreNodo } from './nodos';
+import { diasTexto } from './robleVista';
 
 /** Alguien de la casa en la lista. */
 export interface Member {
@@ -45,7 +52,12 @@ export interface Member {
   maxed?: boolean;
   /** Algo más que se lee al elegirlo (lo que gana con el siguiente punto). */
   more?: string;
+  /** No tiene tareas ni se despide (el cronista de El Roble): al elegirlo, abrir su sala. */
+  fijo?: boolean;
 }
+
+/** El id del cronista de El Roble en la lista (no es un trabajador de la nómina). */
+export const CRONISTA_ID = 'cronista';
 
 /** Un grupo de la lista: una sala con puestos, la guardia, los que descansan o los de fuera. */
 export interface Group {
@@ -159,7 +171,12 @@ function heroAt(game: GameState, h: Hero, room: Room): Member {
     ...m,
     gives: daysLeft(st.frac, st.perDay),
     progress: st.frac,
-    more: gain ? t('ficha.crew.con_ese_punto', { gain }) : t('ficha.crew.ese_punto_aun_no'),
+    // Con Beta (T2.3), lo que sube en la pelea («+2 de vida y +0,8 de golpe»).
+    more: isBeta()
+      ? entrenoTexto(h, attr, game)
+      : gain
+        ? t('ficha.crew.con_ese_punto', { gain })
+        : t('ficha.crew.ese_punto_aun_no'),
   };
 }
 
@@ -224,6 +241,32 @@ export function crewGroups(game: GameState): Group[] {
             m.gives = t('ficha.crew.hace_el', { pct: Math.round((100 * parts[i]) / sum) });
         });
     }
+  }
+  // El Roble (con Beta): su cronista, que no cobra ni cambia de tarea.
+  const cron = robleDe(game).cronista;
+  if (isBeta() && cron && nivelRoble(game) > 0) {
+    const n = nodo(robleDe(game).cola[0]?.id ?? '');
+    const faltan = quedan(game);
+    groups.push({
+      key: 'roble',
+      title: t('roble.nombre'),
+      note:
+        n && faltan !== null
+          ? t('roble.sala.en_marcha', { nombre: nombreNodo(n), tiempo: diasTexto(faltan) })
+          : t('roble.sala.libre'),
+      people: [
+        {
+          id: CRONISTA_ID,
+          name: t('roble.cronista.nombre'),
+          sub: t('roble.cronista.sub', { n: cron.skill }),
+          hero: false,
+          fijo: true,
+          more: t('roble.cronista.ritmo', {
+            pct: Math.round(100 * Math.max(0.3, 1 + ROBLE_MANA * (cron.skill - 4))),
+          }),
+        },
+      ],
+    });
   }
   groups.push({
     key: GUARD,

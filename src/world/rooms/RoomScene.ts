@@ -8,6 +8,15 @@
  * el plano de corte es justo lo que se ve, píxel a píxel. Los toques se resuelven ahí mismo.
  */
 import {
+  deepReach,
+  inked,
+  knock,
+  stepSwing,
+  wallStop,
+  type Swing,
+  type SwingSpec,
+} from './balanceo';
+import {
   MAX_GLOWS,
   emptyMask,
   glassMaterial,
@@ -19,7 +28,7 @@ import { CLEAR, approach, weatherAt, weatherOf, type Weather, type WeatherKind }
 import { tinyDigits } from '../../art/digits';
 import { GRASS_FRAMES, grassTuft, lawnTex, type TuftKind } from '../../art/grass';
 import { Rng } from '../../core/rng';
-import { inGarden, isShaft } from '../../core/rooms';
+import { inPaso, isShaft } from '../../core/rooms';
 import {
   BufferGeometry,
   CanvasTexture,
@@ -35,6 +44,7 @@ import {
   PlaneGeometry,
   Scene,
   Vector3,
+  Texture,
   Vector4,
   WebGLRenderer,
   WebGLRenderTarget,
@@ -50,6 +60,8 @@ import { INCIDENTS } from '../../data/incidents';
 import { TINTS, type GardenEdgeId, type RoofId, type TintId } from '../../data/custom';
 import { paintOver, stripeOf } from './pintura';
 import { Camera, MAX_ZOOM, ZOOM_TIME, crispBelow, crispNear, stepZoom } from '../camera';
+import { frameGate } from '../../platform/frames';
+import { dropFondo } from './fondo';
 import { memo, memoOf } from './memo';
 import { GROUND } from '../geometry';
 import { Particles, WEARY_OUT, type Particle, type PKind } from '../particles';
@@ -70,7 +82,19 @@ import { chalkPlan } from './ruina';
 import { NOTE_AT, awayGroups, awayNote, awayPaper, bedNote, cloakOf, madeBed } from './fuera';
 import { quiltRamp } from './salas/camas';
 import { towerLampY, watchtower } from './salas/torre';
-import { BLIND, CANDLE, takeWallActs, type ActId, type PoiKind, type Round } from './salas/kit';
+import {
+  BLIND,
+  CANDLE,
+  markWall,
+  takeWallActs,
+  snuffable,
+  takeWallCloths,
+  TURNS,
+  type ActId,
+  type PoiKind,
+  type React,
+  type Round,
+} from './salas/kit';
 import { FLIGHT_Z, flightArt, goesRight } from './stairs';
 import { dress } from './salas/tintes';
 import {
@@ -111,18 +135,23 @@ import {
   galleryFloor,
   paintGround,
   pieceArt,
+  BUCKET,
+  PLANT,
   railFace,
   verge,
 } from './jardin';
+import { RobleArt } from './roble';
+import { TerrenoArt } from './roble/terreno';
 import { Pets, kindOf, type Perch, type PetId } from './pets';
 import { IncidentArt } from './incidents';
 import { FLAME_FRAMES, FLAME_H, FLAME_W, flameStrip } from './flame';
 import { faces, sideTexel, type Mat } from './volume';
 import { RaidShow, isBandit } from './raid';
+import { pintaCapa } from '../intenciones';
 import { DAY_SECONDS, WORK_END } from '../../core/balance';
 import { catHunts, duelLog, nappers } from '../../core/incidents';
 import { CRIT_SOUND, NUMBER_COLOR, numberOf } from '../fightLook';
-import type { Assault } from '../../core/assault';
+import type { AssaultRun } from '../../core/assault';
 import { HEARTH_RIGHT, NO_LOOK, type MatsLook, type SalonLook } from './salon';
 import {
   DECK,
@@ -131,22 +160,36 @@ import {
   deckEnd,
   deckTop,
   deckUnder,
+  fascia,
   galleryOf,
+  railing,
   shadeFloor,
   shadeWall,
   spiralPiece,
   type Gallery,
 } from './galeria';
 import {
+  BALC_OUT,
+  BALC_Z0,
+  BALC_Z1,
+  WALK_Z0,
+  WALK_Z1,
+  balconyEnd,
+  bracket,
+  hasWalk,
+} from './pasarela';
+import {
   FEW_LIGHTS,
   Look,
   MAX_BOXES,
   MAX_LIGHTS,
   mesh,
+  haloMesh,
   quad,
   sharedUniforms,
   type Corners,
 } from './gl';
+import type { LightZone } from './lightGrid';
 import { route, type Place } from './people';
 import {
   CELL_W,
@@ -210,6 +253,7 @@ import {
 import { BACK, EYE, LIFT, eyeOf, frustum, pinShift, project, scaleAt, type View } from './view3d';
 import { GAME_TOP, SPOT } from './salas/recibidor';
 import { t } from '../../textos';
+import { isBeta } from '../../core/motor/beta';
 
 /** Duración del día de la escena hasta que anochece (el reloj de verdad llega con el día vivo). */
 const DAY_LENGTH = 720;
@@ -263,6 +307,20 @@ const BOTTOM_UI = 52;
 
 type Tint = readonly [number, number, number];
 
+/** Cada árbol del patio, dibujado una vez (los dos estilos; no cambia con las obras). */
+const treeArt = (t: { conifer: boolean; x: number; h: number }) =>
+  memo(`arbol:${t.conifer}:${t.x}:${t.h}`, () =>
+    t.conifer
+      ? [Prop.pine(`pino${t.x}`, t.h), pineCnc(`pino${t.x}`, t.h)]
+      : [Prop.oakTree(`roble${t.x}`, t.h), oakCnc(`roble${t.x}`, t.h)],
+  );
+/** Cada mata del patio, igual. */
+const bushArt = (seed: string) => memo(`mata:${seed}`, () => [Prop.bush(seed), bushCnc(seed)]);
+/** El corte de la fachada en dos (lo de encima del suelo y la tierra), uno por corte. */
+const cutOf = (F: { buf: PixelBuffer }, cut: number) => ({
+  top: memoOf(F.buf, 'arriba', () => F.buf.crop(0, 0, F.buf.w, cut)),
+  bottom: memoOf(F.buf, 'abajo', () => F.buf.crop(0, cut, F.buf.w, F.buf.h - cut)),
+});
 /** El suelo de un trozo de terreno (`groundTex`), hecho una vez por medida y semilla. */
 const soil = (w: number, d: number, patio: boolean, seed: string, road = patio) =>
   memo(`suelo:${w}:${d}:${patio}:${seed}:${road}`, () => groundTex(w, d, patio, seed, road));
@@ -339,6 +397,11 @@ interface Pin {
 export interface Cover {
   right: number;
   bottom: number;
+  /**
+   * Lo tapa la barra de las obras: sin nada enfocado, la vista baja lo que sube la barra (lo
+   * que se miraba queda en lo libre, no detrás).
+   */
+  works?: boolean;
 }
 
 export interface Spot {
@@ -352,6 +415,9 @@ export interface Spot {
   /** Solo para enseñar un sitio (el anexo libre): borde claro, sin cruz. */
   info?: boolean;
 }
+
+/** Lo que hay que dejar el dedo quieto sobre una sala, en obras, para cogerla (ms). */
+const LONG_PRESS = 350;
 
 /** La hoja de una puerta entre salas: gira sobre su gozne (al fondo del hueco) hacia `dir`. */
 interface Door {
@@ -367,7 +433,7 @@ interface Door {
 }
 
 /** Un foco: dónde está, hasta dónde llega y la zona a la que alumbra (en 3D, y hacia arriba). */
-interface Lamp {
+export interface Lamp {
   pos: Vector3;
   /** Centro del halo: la llama tal como está dibujada (a la profundidad de su figura). */
   glow: Vector3;
@@ -389,6 +455,12 @@ interface Lamp {
   night?: boolean;
   /** Un farol de fuera: su halo, con luz con ambiente, flota delante de él (`haloSprites`). */
   outdoor?: boolean;
+  /** Lo que se corre de lado ahora mismo, si cuelga de algo que se balancea (ver `swings`). */
+  dx?: number;
+  /** El fuego recién tocado: lo que le queda de avivarse (de 1 a 0). */
+  flare?: number;
+  /** Una vela apagada de un soplido. */
+  off?: boolean;
   /**
    * Su zona acaba justo en el muro del edificio (lo de fuera junto a la puerta): no se ensancha
    * al grueso del muro como las de las salas, que su luz entraba en la sala con un corte.
@@ -401,10 +473,93 @@ interface Lamp {
  * las velas y los apliques.
  */
 /**
- * Lo alto del farol en su poste (`Prop.lampPost`, 40 de alto: el centro del cristal, a 34 del
- * suelo en el dibujo). En el mundo se divide por `scaleAt` de su profundidad, como el dibujo.
+ * El centro del cristal del farol de camino (`Prop.lampPost`): a cuánto del suelo y del centro
+ * del dibujo. En el mundo se divide por `scaleAt` de su profundidad, como el dibujo.
  */
-const LANTERN_UP = 34;
+const LANTERN_UP = 35;
+const LANTERN_DX = 4;
+const lanternAt = (x: number, z: number) =>
+  at(x + LANTERN_DX / scaleAt(z), GROUND - LANTERN_UP / scaleAt(z), z);
+/**
+ * Los faroles del patio, en fila por el camino desde la entrada hasta donde empieza la escena: el
+ * primero, entre el letrero y el pozo (x desde la izquierda del patio).
+ */
+const ROAD_LAMPS = [90, 10, -70, -150, -230];
+/** De lo lejos que sale un dardo (hacia la cámara). */
+const FLY = 40;
+const ROAD_LAMP_Z = 24;
+const ROAD_SWING: SwingSpec = { kind: 'lampara', hook: Prop.ROAD_LANTERN_HOOK };
+/** Algo que cuelga y se balancea al tocarlo (ver `hangSign`). */
+interface Hanging {
+  pivots: Group[];
+  shades: { u: Vector3; base: Vector3 }[];
+  rect: Rect;
+  depth: number;
+  angle: number;
+  spin: number;
+  /** El cuervo se posa en él (grazna si se le da). */
+  raven: boolean;
+}
+/** Algo de la escena que se mueve al tocarlo: lo que se corre con ello y dónde se toca. */
+interface SceneSwing extends Swing {
+  tilts: Vector3[];
+  /** Su luz de fondo, si gira: más clara al ir hacia atrás (mira al cielo) y oscura al venir. */
+  shades: { u: Vector3; base: Vector3 }[];
+  /** Las luces que van con ello. */
+  lamps: Lamp[];
+  /** La altura del gancho (en el mundo, hacia arriba). */
+  hookY: number;
+  /** Sus piezas; `img`, para tocar solo lo pintado (en los árboles, no el aire de alrededor). */
+  rects: { rect: Rect; z: number; img: PixelBuffer; ink: { x: number; y: number } }[];
+  /** Fuera: se mece con el viento. */
+  outdoor: boolean;
+}
+/** De dónde sale lo que suelta un mueble (vapor, burbujas…). */
+interface Emitter {
+  kind: PKind;
+  rate: number;
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  z: number;
+}
+/** Algo que hace algo al tocarlo sin moverse (el fuego, el laúd, el agua). */
+interface SceneTouch {
+  react: React;
+  rect: Rect;
+  z: number;
+  outdoor: boolean;
+  /** Su luz: con el toque, el fuego se aviva un momento y la vela se apaga. */
+  lamp?: Lamp;
+  /** Sus dibujos (la bola en cada postura; la vela encendida y apagada) y cuál se ve. */
+  faces?: Object3D[][];
+  face: number;
+  /** La bola: lo que ha girado (en posturas) y a cuánto va (posturas por segundo). */
+  turn: number;
+  spin: number;
+  /** Su dibujo, si solo se toca lo pintado (no el aire de alrededor). */
+  img?: PixelBuffer;
+  /** De dónde sale lo que suelta un caldero. */
+  emit?: Emitter;
+  /** La diana: sus dardos y lo que mide un píxel de la pared en el mundo. */
+  darts?: Dart[];
+  texel?: { x: number; y: number };
+}
+/** Un dardo de la diana: `fly`, lo que le queda de vuelo (1 a 0). */
+interface Dart {
+  g: Group;
+  fly: number;
+}
+/** Lo que hay bajo el dedo: dónde se le ha dado (en el plano de corte) y hacia dónde se va. */
+type Tapped = { x: number; y: number } & (
+  | { s: SceneSwing; dir: 1 | -1 }
+  // `u`, `v`: a qué parte de su recuadro (0 a 1).
+  | { touch: SceneTouch; u: number; v: number }
+);
+/** El letrero de pie con el nombre: a qué x del patio y a qué profundidad. */
+const NAME_X = 138;
+const NAME_Z = 30;
 
 const haloOf = (r: number, power: number, fire: boolean) =>
   fire ? 22 : r >= 70 ? Math.round(14 * Math.sqrt(power)) : Math.max(7, Math.round(r / 4));
@@ -500,6 +655,12 @@ export function roomLabel(b: Building, id: string): string {
   return t('escena.roomscene.nivel', { nombre: name, nivel: r.level });
 }
 
+/**
+ * Lo más que se espera, en segundos de la escena, a que salga el grupo de una expedición: lo que
+ * se esperan en la puerta (`MUSTER_MAX`) y el camino hasta el borde, con holgura.
+ */
+const BYE_MAX = 130;
+
 export class RoomScene {
   readonly camera = new Camera();
   speed = 1;
@@ -545,6 +706,10 @@ export class RoomScene {
   private pets = new Pets(this.shared, (x, floor) => this.tintAt(x, floor));
   /** Los incidentes en marcha, dibujados en su sala (y la luz del fuego). */
   private incidents = new IncidentArt(this.shared, (x, floor) => this.tintAt(x, floor));
+  /** El Roble, la sala del árbol: un edificio aparte, a la derecha del todo (con Beta). */
+  private roble = new RobleArt(this.shared);
+  /** El terreno sin comprar de entre la casa y él. */
+  private terreno = new TerrenoArt(this.shared);
   private incidentLamps: Lamp[] = [];
   /** Donde se posa el cuervo: encima del rótulo (o del farol, si el rótulo va pintado). */
   /**
@@ -557,17 +722,16 @@ export class RoomScene {
   >();
   private perch: Perch | null = null;
   /**
-   * El rótulo que cuelga (ver `hangSign`): sus dos versiones (de siempre y con ambiente), giran
-   * sobre el gancho; dónde se toca (en el plano de corte) y cómo se balancea (ángulo y velocidad).
+   * Lo que cuelga y se balancea (ver `hangSign`): el rótulo y el letrero con el nombre. Sus dos
+   * versiones (de siempre y con ambiente) giran sobre el gancho; dónde se toca (en el plano de
+   * corte) y cómo se balancea (ángulo y velocidad).
    */
-  private sign: {
-    pivots: Group[];
-    shades: { u: Vector3; base: Vector3 }[];
-    rect: Rect;
-    depth: number;
-    angle: number;
-    spin: number;
-  } | null = null;
+  private signs: Hanging[] = [];
+  /** Lo que se mueve al tocarlo (lámparas, campana, jamones, muñecos…): ver `balanceo.ts`. */
+  private swings: SceneSwing[] = [];
+  private touches: SceneTouch[] = [];
+  /** Hasta cuándo suena el laúd (no se pisa a sí mismo). */
+  private luteUntil = 0;
   /** Persona señalada con el ratón y la que se ha buscado desde su ficha (un rato). */
   private hoverHero: string | null = null;
   private marker: { id: string; until: number } | null = null;
@@ -579,7 +743,12 @@ export class RoomScene {
    * Lo último que se ha enfocado (una sala o alguien), hasta que se toque la escena: si cambia
    * lo que tapan los paneles, se vuelve a encuadrar en lo que queda libre.
    */
-  private aim: { room: string } | { hero: string } | null = null;
+  private aim:
+    | { room: string }
+    | { hero: string }
+    /** Los sitios de la obra que se coloca (`moved`: la cámara ya ha tenido que ir a ellos). */
+    | { spots: true; moved: boolean }
+    | null = null;
   /** Al alejar para que una sala quepa sobre un panel: el zoom de antes y el puesto. */
   private zoomBack: { from: number; to: number } | null = null;
   private world = new Group();
@@ -623,6 +792,7 @@ export class RoomScene {
   /** Hace la tapa (ver `rebuild`): se llama la primera vez que hace falta. */
   private coverMake: (() => void) | null = null;
   private coverGlass: Mesh | null = null;
+  private coverIdleId: number | null = null;
   private coverAt = 0;
   private grassTick = -1;
   /** El fuego de cada forja, para avivarlo o bajarlo según haya trabajo (ver `workshop`). */
@@ -676,20 +846,14 @@ export class RoomScene {
     until: number;
     rarity: number;
     icon: SceneCraft['icon'];
+    hilo?: SceneCraft['hilo'];
+    unique?: string;
     potion?: boolean;
     x: number;
     y: number;
   }[] = [];
   /** Muebles que sueltan partículas (ver `Emit` en `salas/kit.ts`), con su zona en el mundo. */
-  private emitters: {
-    kind: PKind;
-    rate: number;
-    x0: number;
-    y0: number;
-    x1: number;
-    y1: number;
-    z: number;
-  }[] = [];
+  private emitters: Emitter[] = [];
   /** La tira de fotogramas de las llamas (la misma para todas). */
   private flameImg = flameStrip();
   /** Muebles anclados a la pared del fondo de su sala (ver `pin`) y la vista con la que se ajustaron. */
@@ -720,6 +884,10 @@ export class RoomScene {
   private boltNext = 6;
   private leafT = 0;
   private topLive = false;
+  /** Lo último pintado en la lámina de delante cuando solo había casillas (para no repetirlo). */
+  private topKey = '';
+  /** Algo de la lámina ha cambiado (casillas, la elegida, el camino): hay que repintarla. */
+  private topDirty = true;
   private sky = new Sky();
   private layout: RoomsLayout | null = null;
   private particles = new Particles();
@@ -730,6 +898,12 @@ export class RoomScene {
   /** Las hojas de las puertas entre salas, que se abren cuando alguien pasa (ver `doorway`). */
   private doors: Door[] = [];
   private hoverProp: PropSpot | null = null;
+  /** El animal bajo el ratón (o bajo el dedo): también lleva sus esquinas. */
+  private hoverPet: PetId | null = null;
+  /** El cronista de El Roble, bajo el ratón. */
+  private hoverCron = false;
+  /** En el móvil, las esquinas de lo tocado se quedan un momento tras soltar (y luego se van). */
+  private pressMarkTimer = 0;
   /**
    * Lo de los que están fuera (ver `fuera.ts`): sus camas hechas y la nota del tablón, en su
    * grupo (con su `Look` y sus anclas a la pared), que se rehace solo si cambia `awayAt`.
@@ -742,7 +916,10 @@ export class RoomScene {
   /** Sitios para una obra: mientras los hay, solo se tocan ellos. */
   private targets: Spot[] | null = null;
   private chosen: string | null = null;
-  private targetsKey = '';
+  /** La obra que se está colocando (ver `setTargets`). */
+  private placing: object | null = null;
+  /** Hasta dónde se puede poner en el centro de la vista: el edificio (ver `fitReach`). */
+  private baseReach: { x0: number; x1: number; y0: number; y1: number } | null = null;
   /** Lo que dio cada sala anoche: cifras que suben y se desvanecen encima de la sala. */
   /** Cifras que suben: comida o cerveza del día y, en obras, el precio (`coin`) de lo apuntado. */
   private floats: {
@@ -781,13 +958,39 @@ export class RoomScene {
   } | null = null;
   /** El asalto de esta noche: espera a que oscurezca y luego se ve entero (o se salta). */
   private raid: RaidShow | null = null;
+  /**
+   * Asalto (T1.2): la cámara sigue la pelea hasta que el jugador arrastra la vista (luego, «Seguir
+   * la pelea» la vuelve a poner); la sala que prefiere ver (la ventanita de la otra pelea) y la
+   * velocidad (×1/×2).
+   */
+  raidFollow = true;
+  raidPrefer: string | null = null;
+  raidSpeed = 1;
+  /**
+   * T3.3 (con Beta): el héroe elegido (tocado en la escena o en su tarjeta): cámara lenta mientras
+   * lo está (CB6), salvo con «Auto» (`raidAuto`), y sus blancos marcados en la escena.
+   */
+  raidChosen: string | null = null;
+  /** La capa lisa del asalto (flechas y aros, 4d-4), creada la primera vez que hace falta. */
+  private capa: HTMLCanvasElement | null = null;
+  private raidAutoOn = false;
+  /** «Auto» (4d): sin él, los especiales y las reacciones solo los usa el jugador (orden `auto`). */
+  get raidAuto(): boolean {
+    return this.raidAutoOn;
+  }
+  set raidAuto(on: boolean) {
+    if (on !== this.raidAutoOn) this.raidLive?.order({ kind: 'auto', who: '', on });
+    this.raidAutoOn = on;
+  }
+  /** T3.3 (con Beta): la pelea, parada del todo (la nota de la primera vez o la leyenda «i»). */
+  raidHold = false;
   /** Va a cámara lenta (ver `RAID_SLOW`). */
   private slowed = false;
   private raidPlan: RaidResult['plan'] | null = null;
   /** Si el asalto que se ve acaba bien (en directo se sabe al acabar). */
   private raidWon: boolean | undefined;
   /** El asalto que se juega en directo esta noche (si lo hay). */
-  private raidLive: Assault | null = null;
+  private raidLive: AssaultRun | null = null;
   /** Zoom de antes del asalto (durante la pelea se acerca un poco). */
   private raidZoom: number | null = null;
   /** Por dónde entrarían los bandidos hasta la cámara: puntos del camino (en el mundo). */
@@ -807,6 +1010,8 @@ export class RoomScene {
     ok: boolean;
     /** De dónde se le ha cogido (sus pies) y el camino de muestra hasta donde caería. */
     from?: Place | null;
+    /** En el asalto (4d-4): el bandido al que se engancha la flecha (soltarlo ahí, su blanco). */
+    foe?: string | null;
     trail?: { key: string; pts: Place[] | null };
   } | null = null;
   /**
@@ -816,7 +1021,21 @@ export class RoomScene {
   private paths: { id: string; t0: number }[] = [];
   /** Modo obras: la sala elegida, que se puede coger para moverla, y la que se lleva con el dedo. */
   private grabbable: string | null = null;
-  private roomDrag: { id: string; x: number; y: number; moved: boolean; rect: Rect } | null = null;
+  /** En obras, las salas que se pueden coger sin elegirlas antes, dejando el dedo quieto. */
+  private movable = new Set<string>();
+  /** El dedo quieto sobre una de ellas: al cumplirse el plazo, se coge. */
+  private longPress = 0;
+  private roomDrag: {
+    id: string;
+    x: number;
+    y: number;
+    moved: boolean;
+    rect: Rect;
+    /** Cogida con el dedo quieto: dónde (si se suelta sin moverla, no pasa nada). */
+    held?: Point;
+  } | null = null;
+  /** La sala que se trae del cajón (fuera de la escena): su silueta bajo el dedo. */
+  private fromStash: { id: string; x: number; y: number; moved: boolean; rect: Rect } | null = null;
   /** El pellizco en marcha: distancia y zoom al empezar, y el punto entre los dedos (en la vista). */
   private pinch: { d0: number; z0: number; mid: Point; raw: number } | null = null;
   /** El zoom animado en marcha (ver `zoomTo`). */
@@ -863,6 +1082,7 @@ export class RoomScene {
     this.scene.add(this.crowd.group);
     this.scene.add(this.pets.group);
     this.scene.add(this.incidents.group);
+    this.scene.add(this.roble.group, this.terreno.group);
     this.incidents.sound = (name, v) => this.cb.onSound?.(name, v);
     this.incidents.emit = (kind, x, y, z, o = {}) => {
       // (Las partículas se pintan sin perspectiva: se pasa el punto del mundo a la vista.)
@@ -872,6 +1092,7 @@ export class RoomScene {
       const ay = o.land === undefined ? undefined : view.py + project(view, x, o.land, z).y;
       this.particles.spawn(kind, view.px + p.x, view.py + p.y, { ...o, ay });
     };
+    this.roble.emit = (kind, x, y, z) => this.incidents.emit?.(kind, x, y, z);
     canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
     this.pets.sound = (name, v) => this.cb.onSound?.(name, v);
     // La caza de noche: polvo y un chillido donde el gato cae encima de la rata.
@@ -885,42 +1106,117 @@ export class RoomScene {
     };
     this.crowd.onArrive = (id, room) => this.cb.onArrive?.(id, room);
     this.incidents.onBlock = (x, level, to) => this.crowd.chase(x, level, to);
+    this.incidents.onThiefIn = (id) => this.cb.onThiefIn?.(id);
     this.bindInput();
   }
 
   // ---------- API (la misma que la taberna dibujada) ----------
 
-  /** Marca los sitios donde se puede hacer una obra (y el elegido), o los quita con null. */
-  setTargets(list: Spot[] | null, chosen: string | null = null, soft = false): void {
-    // Elegir uno no mueve la cámara: solo una lista nueva de sitios.
-    const key = list?.map((t) => `${t.id}:${t.rect.x},${t.rect.y}`).join(' ') ?? '';
-    const fresh = key !== this.targetsKey;
-    this.targetsKey = key;
+  /**
+   * Marca los sitios donde se puede hacer una obra (y el elegido), o los quita con null. `pick` es
+   * la obra que se está colocando: la cámara busca sus sitios al empezarla (salvo con `soft`), y
+   * ya no se mueve sola aunque cambien (tras poner un tramo de escalera se sigue eligiendo).
+   */
+  setTargets(
+    list: Spot[] | null,
+    chosen: string | null = null,
+    soft = false,
+    pick: object | null = null,
+  ): void {
+    const fresh = !!pick && pick !== this.placing;
+    this.placing = pick;
     this.targets = list;
     this.chosen = chosen;
     this.soft = soft;
     this.hover = null;
     this.hoverProp = null;
     this.topLive = true;
-    // Si no se ven todos, la cámara se aleja lo justo (sin pasarse) y los centra.
-    if (soft || !fresh || !list?.length || !this.cssW) return;
+    this.topDirty = true;
+    this.fitReach();
+    // Al empezar a colocar mandan los sitios: al cambiar de alto la barra no se vuelve a lo
+    // último enfocado (el patio, una sala…), que dejaba la vista en una esquina.
+    if (fresh || (this.aim && 'spots' in this.aim && (!pick || soft))) this.aim = null;
+    if (!fresh || soft || !list?.length || !this.cssW) return;
+    this.aim = { spots: true, moved: false };
+    // La hoja de salas se va a cerrar: se cuenta solo con la barra (luego, `setCover` lo ajusta).
+    this.frameSpots(0, 0);
+  }
+
+  /**
+   * Si no se ven todos los sitios marcados en lo que no tapan los paneles (`right` y `bottom`, en
+   * píxeles CSS), la cámara se aleja lo justo (sin pasarse) y los centra ahí.
+   */
+  private frameSpots(right: number, bottom: number): void {
+    const aim = this.aim;
+    const list = this.targets;
+    if (!aim || !('spots' in aim) || !list?.length) return;
     const x0 = Math.min(...list.map((t) => t.rect.x)) - 16;
     const y0 = Math.min(...list.map((t) => t.rect.y)) - 16;
     const x1 = Math.max(...list.map((t) => t.rect.x + t.rect.w)) + 16;
     const y1 = Math.max(...list.map((t) => t.rect.y + t.rect.h)) + 16;
-    const { px, py, vw, vh } = this.camera;
-    // Abajo queda sitio para la barra de la obra (unos 90 píxeles de pantalla).
-    const bar = 90 / this.camera.zoom;
-    if (x0 >= px && x1 <= px + vw && y0 >= py && y1 <= py + vh - bar) return;
-    const fit = Math.floor(Math.min(this.cssW / (x1 - x0), (this.cssH - 120) / (y1 - y0)));
-    const z = Math.max(this.minZoom(this.cssW, this.cssH), Math.min(this.camera.zoom, fit));
-    if (z !== this.camera.zoom) this.zoomTo(z);
-    this.camera.centerOn((x0 + x1) / 2, (y0 + y1) / 2 + 45 / z);
+    // Abajo queda sitio, como poco, para la barra de la obra (unos 90 píxeles de pantalla).
+    const low = Math.max(90, bottom);
+    const cur = this.zoomAnim?.to ?? this.camera.zoom;
+    if (!aim.moved) {
+      const { x, y } = this.camera.goal;
+      const w = this.cssW / 2 / cur;
+      const h = this.cssH / 2 / cur;
+      if (x0 >= x - w && x1 <= x + w - right / cur && y0 >= y - h && y1 <= y + h - low / cur)
+        return;
+    }
+    aim.moved = true;
+    const fit = Math.floor(
+      Math.min((this.cssW - right) / (x1 - x0), (this.cssH - low - 30) / (y1 - y0)),
+    );
+    const z = Math.max(this.minZoom(this.cssW, this.cssH), Math.min(cur, fit));
+    if (z !== cur) this.zoomTo(z);
+    this.camera.centerOn((x0 + x1) / 2 + right / 2 / z, (y0 + y1) / 2 + low / 2 / z);
+  }
+
+  /**
+   * Hasta dónde llega la cámara: cualquier sala del edificio puede quedar en el centro y, en obras,
+   * también el centro de cada sitio de obra (el patio trasero y el solar de al lado quedan fuera del
+   * edificio: en una pantalla estrecha o con zoom no se podía llegar a ellos y no se veían).
+   */
+  private fitReach(): void {
+    const r = this.baseReach;
+    if (!r) return;
+    const mid = (this.targets ?? []).map((t) => ({
+      x: t.rect.x + t.rect.w / 2,
+      y: t.rect.y + t.rect.h / 2,
+    }));
+    this.camera.reach = {
+      x0: Math.min(r.x0, ...mid.map((m) => m.x)),
+      x1: Math.max(r.x1, ...mid.map((m) => m.x)),
+      y0: Math.min(r.y0, ...mid.map((m) => m.y)),
+      y1: Math.max(r.y1, ...mid.map((m) => m.y)),
+    };
+    this.camera.clamp();
   }
 
   /** En el modo obras, la sala elegida se puede coger con el dedo para moverla (o ninguna). */
-  setGrabbable(id: string | null): void {
+  setGrabbable(id: string | null, movable: readonly string[] = []): void {
     this.grabbable = id;
+    this.movable = new Set(movable);
+  }
+
+  /**
+   * Una sala que se arrastra desde el cajón (fuera del lienzo): su silueta de `w`×`h` (del mundo)
+   * sigue al punto (`x`, `y`) de la página, verde sobre una casilla buena. Sin `id`, se quita.
+   */
+  carry(id: string | null, w = 0, h = 0, x = 0, y = 0): void {
+    if (!id) {
+      this.fromStash = null;
+      return;
+    }
+    const c = this.canvas.getBoundingClientRect();
+    this.fromStash = { id, x: x - c.left, y: y - c.top, moved: true, rect: { x: 0, y: 0, w, h } };
+  }
+
+  /** La casilla de obra (válida) bajo un punto de la página, para soltar lo que viene del cajón. */
+  targetAtPage(x: number, y: number): string | null {
+    const c = this.canvas.getBoundingClientRect();
+    return this.moveTargetAt(x - c.left, y - c.top)?.id ?? null;
   }
 
   /** Rectángulo de una sala en el mundo (para anclar menús encima de ella). */
@@ -935,6 +1231,7 @@ export class RoomScene {
     this.routeIds = key;
     this.routePts = ids ? this.routePoints(ids) : null;
     this.topLive = true;
+    this.topDirty = true;
   }
 
   private routePoints(ids: string[]): { x: number; y: number }[] | null {
@@ -942,7 +1239,7 @@ export class RoomScene {
     if (!L) return null;
     const centers: Place[] = [{ x: -PATIO_W + 30, floor: 0 }];
     for (const id of ids) {
-      const r = L.rooms.find((x) => x.room.id === id);
+      const r = L.todas.find((x) => x.room.id === id);
       if (!r) continue;
       const i = interior(r.rect);
       centers.push({ x: i.x + i.w / 2, floor: r.room.floor });
@@ -961,6 +1258,21 @@ export class RoomScene {
     return out;
   }
 
+  /**
+   * Pinta de antemano (en la caché de dibujos) lo caro de un edificio que aún no se ve: el corte
+   * de un borrador de obras guardado, para que abrir obras no tenga que pintarlo.
+   */
+  prewarm(model: SceneModel): void {
+    if (!model.building) return;
+    // Lo caro y puro que cambia con el borrador: la fachada y su corte, y los árboles y las
+    // matas (se corren con un solar nuevo). Las salas que no cambian ya están guardadas.
+    const L = roomsLayout(model.building);
+    const F = facade(L, model.look ?? {}, model.crest);
+    cutOf(F, GROUND - F.y);
+    for (const t of yardTrees(L)) treeArt(t);
+    for (const bu of yardBushes(L)) bushArt(bu.seed);
+  }
+
   setModel(model: SceneModel): void {
     const prev = this.model?.building;
     this.model = model;
@@ -970,6 +1282,7 @@ export class RoomScene {
       b,
       model.crest,
       model.facade,
+      model.name,
       model.look,
       model.garden,
       model.decor,
@@ -989,6 +1302,7 @@ export class RoomScene {
     this.crowd.setTints(this.tintsNow(model));
     this.shiners = model.heroes.filter((h) => hasLegend(h.marks.gear)).map((h) => h.id);
     if (key === this.key) {
+      this.showRoble();
       this.crowd.setPeople(model.heroes);
       this.showAway();
       this.showIncidents();
@@ -1001,6 +1315,7 @@ export class RoomScene {
     const L = roomsLayout(b);
     this.layout = L;
     this.rebuild(L, model);
+    this.showRoble();
     this.setRain(L);
     // Solo si cambia el edificio la gente busca sitio de nuevo: un escudo o un adorno nuevos
     // no sacan a nadie de la cama.
@@ -1018,14 +1333,20 @@ export class RoomScene {
     this.showIncidents();
     if (this.routePts) this.routePts = this.routePoints(this.routeIds.split(' '));
     // (Solo si sigue en su hueco: si es la sala que se ha movido, la vista se queda donde está.)
-    const now = seen && L.rooms.find((r) => r.room.id === seen.id);
+    const now = seen && L.todas.find((r) => r.room.id === seen.id);
     if (seen && now && now.room.col === seen.col && now.room.floor === seen.floor)
       this.camera.shiftBy(now.rect.x - seen.rect.x, now.rect.y - seen.rect.y);
-    this.camera.world = { x0: L.x0, x1: L.x1, y0: L.y0, y1: L.y1 };
+    this.camera.world = { x0: L.x0, x1: L.far, y0: L.y0, y1: L.y1 };
     // Cualquier sala puede quedar en el centro (y verse de frente), aunque esté en una esquina.
-    this.camera.reach = { x0: L.left, x1: L.right, y0: floorTop(L.top), y1: floorY(L.deepest) };
+    this.baseReach = {
+      x0: L.left,
+      x1: L.roble ? L.roble.x + L.roble.w : L.right,
+      y0: Math.min(floorTop(L.top), L.roble?.y ?? 0),
+      y1: floorY(L.deepest),
+    };
+    this.fitReach();
     // La torre se toca donde se ve, encima del tejado.
-    this.spots = L.rooms.map(({ room, rect }) => ({
+    this.spots = L.todas.map(({ room, rect }) => ({
       id: `sala:${room.id}`,
       label: roomLabel(b, room.id),
       rect: room.type === 'torre' ? (this.towerRect ?? rect) : rect,
@@ -1038,6 +1359,20 @@ export class RoomScene {
         const before = prev.rooms.find((x) => x.id === r.id);
         if (!before || r.level > before.level || (before.works && !r.works)) this.celebrate(r.id);
       }
+  }
+
+  /** El Roble, con lo de hoy, y el terreno de camino a él. */
+  private showRoble(): void {
+    const L = this.layout;
+    const room = L?.todas.find((r) => r.room.type === 'roble')?.room;
+    const now = this.model?.roble;
+    // El nivel, el de la sala (también el de un borrador de obras); sin Beta, la casa sin más.
+    const data = room && {
+      ...(now ?? { orbes: [], cronista: false, ayuda: false }),
+      nivel: room.level,
+    };
+    this.roble.set(L?.roble ?? null, data);
+    this.terreno.set(L);
   }
 
   /** Duelos con el ladrón ya empezados (la cámara ya ha ido) y acabados (`<sala>#fin`). */
@@ -1117,8 +1452,15 @@ export class RoomScene {
         if (h.crit && h.from === d.who) this.cb.onSound?.(CRIT_SOUND.name, CRIT_SOUND.volume);
       }
       hit(hero.x, beat);
-      // En guardia mientras el ladrón siga ahí (hasta que el núcleo cierra el incidente).
-      this.crowd.guardUp(d.who, dir);
+      // Si gana el héroe: al acabar, lo celebra dando saltos donde está (el ladrón cae en cuanto
+      // el núcleo cierra el incidente). Si no, en guardia mientras el ladrón siga ahí.
+      if (d.won && now >= d.end) {
+        if (!this.duelSeen.has(`${key}#fin`)) {
+          this.duelSeen.add(`${key}#fin`);
+          this.crowd.cheerHere([d.who]);
+          this.cb.onSound?.('cheer', 0.6);
+        }
+      } else this.crowd.guardUp(d.who, dir);
       this.duelShown.set(key, past.length);
       // Si gana el ladrón: el héroe se queda doblado un momento y él se va corriendo (sin que le
       // persigan, ver `IncidentArt.leave`).
@@ -1187,7 +1529,7 @@ export class RoomScene {
     color: RGB,
   ): Lamp {
     const L = this.layout!;
-    const room = L.rooms.find(
+    const room = L.todas.find(
       ({ room: r, rect }) => r.floor === l.floor && l.x >= rect.x && l.x < rect.x + rect.w,
     );
     // Fuera (el patio y el camino): hasta donde llegue la luz, pero no dentro del edificio
@@ -1275,7 +1617,7 @@ export class RoomScene {
     const L = this.layout;
     if (!this.raid || !L) return [];
     return this.raid.lights().map((l) => {
-      const room = L.rooms.find(
+      const room = L.todas.find(
         ({ room: r, rect }) => r.floor === l.floor && l.x >= rect.x && l.x < rect.x + rect.w,
       );
       // Fuera (el patio y el camino): hasta donde llegue la luz, pero no dentro del edificio
@@ -1318,12 +1660,12 @@ export class RoomScene {
     const rats = (m.incidents ?? []).find(
       (i) => i.kind === 'ratas' && catHunts(m.building, i.room),
     );
-    const den = rats ? L.rooms.find((r) => r.room.id === rats.room) : undefined;
+    const den = rats ? L.todas.find((r) => r.room.id === rats.room) : undefined;
     this.pets.setHunt(
       den ? [interior(den.rect).x + 14, interior(den.rect).x + interior(den.rect).w - 14] : null,
     );
     // De noche, el gato de caza por la despensa o la bodega (`core/nightCat.ts`).
-    const lair = m.nightCat ? L.rooms.find((r) => r.room.id === m.nightCat!.room) : undefined;
+    const lair = m.nightCat ? L.todas.find((r) => r.room.id === m.nightCat!.room) : undefined;
     const li = lair ? interior(lair.rect) : null;
     this.pets.setNightHunt(
       li && lair ? { x0: li.x + 10, x1: li.x + li.w - 10, floor: lair.room.floor } : null,
@@ -1392,6 +1734,7 @@ export class RoomScene {
     this.topTex.dispose();
     this.skyAt = '';
     this.topLive = true;
+    this.topDirty = true;
   }
 
   /**
@@ -1427,8 +1770,8 @@ export class RoomScene {
   private minZoom(cssW: number, cssH: number): number {
     const L = this.layout;
     if (!L) return 1;
-    const cover = Math.max(cssW / (L.x1 - L.x0), cssH / (L.y1 - L.y0));
-    const w = L.right - L.left + 60;
+    const cover = Math.max(cssW / (L.far - L.x0), cssH / (L.y1 - L.y0));
+    const w = (L.roble ? L.roble.x + L.roble.w : L.right) - L.left + 60;
     const h = floorY(L.deepest) + SLAB - (floorTop(L.top) - SLAB - ROOF_H) + 140;
     const fit = Math.min(cssW / w, cssH / h);
     const px = Math.max(0.5, 1 / (window.devicePixelRatio || 1));
@@ -1535,9 +1878,19 @@ export class RoomScene {
   showTarget(id: string): void {
     const r = this.targets?.find((x) => x.id === id)?.rect;
     if (!r) return;
-    const { px, py, vw, vh } = this.camera;
-    if (r.x >= px && r.x + r.w <= px + vw && r.y >= py && r.y + r.h <= py + vh) return;
-    this.camera.centerOn(r.x + r.w / 2, r.y + r.h / 2);
+    // La casilla manda: al cambiar de alto la barra de abajo no se vuelve a la última sala.
+    this.aim = null;
+    // En lo que no tapan la barra, los paneles ni la nota del tutorial (`setCover`).
+    const cam = this.camera;
+    const z = this.zoomAnim?.to ?? cam.zoom;
+    const dx = this.covered.right / z;
+    const dy = this.covered.bottom / z;
+    const { px, py, vw, vh } = cam;
+    const fits = (q: Rect) =>
+      q.x >= px && q.x + q.w <= px + vw - dx && q.y >= py && q.y + q.h <= py + vh - dy;
+    if (fits(r)) return;
+    cam.setLift(this.covered.right / 2, this.covered.bottom / 2, z);
+    cam.centerOn(r.x + r.w / 2 + dx / 2, r.y + r.h / 2 + dy / 2);
   }
 
   /** Dónde cae en la pantalla una casilla de obra marcada (`obra:…`), en píxeles de la página. */
@@ -1597,7 +1950,7 @@ export class RoomScene {
     const p = L ? focusPoint(L, id) : null;
     if (!L || !p) return;
     this.aim = { room: id };
-    const hit = L.rooms.find((x) => x.room.id === id) ?? L.rooms.find((x) => x.room.type === id);
+    const hit = L.todas.find((x) => x.room.id === id) ?? L.todas.find((x) => x.room.type === id);
     this.aimAt(p, hit?.rect ?? null);
   }
 
@@ -1620,8 +1973,13 @@ export class RoomScene {
     }
     const aim = this.aim;
     if (aim && 'room' in aim) this.focus(aim.room);
-    else if (aim) this.focusHero(aim.hero, false);
+    else if (aim && 'hero' in aim) this.focusHero(aim.hero, false);
     else if (!open) this.camera.unlift();
+    else if (c.works && c.bottom !== was.bottom) {
+      const z = this.zoomAnim?.to ?? this.camera.zoom;
+      this.camera.liftTo(c.right / 2, c.bottom / 2, z);
+    }
+    if (open) this.frameSpots(c.right, c.bottom);
     if (!open) this.aim = null;
   }
 
@@ -1656,8 +2014,7 @@ export class RoomScene {
     // revés. Los límites se estiran lo mismo, para poder encuadrar también lo de los bordes.
     const dx = right / 2 / z;
     const dy = bottom / 2 / z;
-    cam.liftX = dx;
-    cam.lift = dy;
+    cam.setLift(right / 2, bottom / 2, z);
     cam.centerOn(p.x + dx, p.y + dy);
   }
 
@@ -1669,7 +2026,7 @@ export class RoomScene {
     const cy = this.camera.y + this.camera.vh / 2;
     let best: { id: string; rect: Rect; col: number; floor: number } | null = null;
     let far = Infinity;
-    for (const { room, rect } of L.rooms) {
+    for (const { room, rect } of L.todas) {
       const dx = Math.max(rect.x - cx, 0, cx - rect.x - rect.w);
       const dy = Math.max(rect.y - cy, 0, cy - rect.y - rect.h);
       const d = dx * dx + dy * dy;
@@ -1683,7 +2040,7 @@ export class RoomScene {
 
   /** Si se ve el centro de una sala, con algo de margen por los bordes. */
   private inView(id: string): boolean {
-    const r = this.layout?.rooms.find((x) => x.room.id === id)?.rect;
+    const r = this.layout?.todas.find((x) => x.room.id === id)?.rect;
     if (!r) return false;
     const { px, py, vw, vh, zoom } = this.camera;
     const cx = r.x + r.w / 2;
@@ -1724,7 +2081,12 @@ export class RoomScene {
 
   start(): void {
     if (this.raf) return;
+    const due = frameGate();
     const loop = (now: number) => {
+      if (!due(now)) {
+        this.raf = requestAnimationFrame(loop);
+        return;
+      }
       const dt = Math.max(0, Math.min(0.05, (now - (this.last || now)) / 1000));
       this.last = now;
       this.stepZoomAnim(now);
@@ -1743,12 +2105,54 @@ export class RoomScene {
   }
 
   /** Suelta lo que la escena tiene en la tarjeta gráfica. */
+  /**
+   * La tapa, en un rato libre y con su textura ya en la GPU: hacerla al alejar del todo congelaba
+   * el móvil un segundo. Sin la luz con ambiente no se ve nunca: se deja para cuando se pida.
+   */
+  private coverIdle(): void {
+    if (this.coverIdleId !== null || typeof requestIdleCallback !== 'function') return;
+    this.coverIdleId = requestIdleCallback(
+      () => {
+        this.coverIdleId = null;
+        this.warmPrograms();
+        if (!this.moodLight || !this.coverMake) return;
+        this.coverMake();
+        this.coverMake = null;
+        for (const m of [this.cover, this.coverGlass])
+          for (const u of Object.values(
+            (m?.material as ShaderMaterial | undefined)?.uniforms ?? {},
+          ))
+            if (u.value instanceof Texture) this.renderer.initTexture(u.value);
+      },
+      { timeout: 4000 },
+    );
+  }
+
+  /**
+   * Compila de antemano los sombreadores de lo que aún no se ve (halos de farol, la tapa...):
+   * compilarlos el día que aparecen, como al pagar obras con la cámara yendo a la sala, congelaba.
+   */
+  private warmPrograms(): void {
+    const hidden: Object3D[] = [];
+    this.scene.traverse((o) => {
+      if (!o.visible) {
+        hidden.push(o);
+        o.visible = true;
+      }
+    });
+    this.renderer.compile(this.scene, this.cam3);
+    for (const o of hidden) o.visible = false;
+  }
+
   dispose(): void {
+    if (this.coverIdleId !== null) cancelIdleCallback(this.coverIdleId);
     this.stop();
     this.look.dispose();
     this.keep.dispose();
     this.crowd.dispose();
     this.pets.dispose();
+    this.roble.dispose();
+    this.terreno.dispose();
     this.incidents.dispose();
     this.skyTex.dispose();
     this.topTex.dispose();
@@ -1799,8 +2203,13 @@ export class RoomScene {
   /** Luz de fondo donde está alguien: fuera, en una sala o bajo tierra. */
   private tintAt(x: number, floor: number): { ambient: Tint; sun: number } {
     if (x < 0) return { ambient: OUTDOOR, sun: 1 };
+    // El terreno y el patio de El Roble también son la calle.
+    const out = this.layout?.pasos.some(
+      ({ tipo, rect }) => tipo !== 'jardin' && x >= rect.x && x < rect.x + rect.w,
+    );
+    if (floor === 0 && out) return { ambient: OUTDOOR, sun: 1 };
     // En una sala rota, la luz fría de la sala (lo que pasa por ella, a oscuras como ella).
-    const room = this.layout?.rooms.find(
+    const room = this.layout?.todas.find(
       ({ room: r, rect }) =>
         r.level === 0 &&
         !r.works &&
@@ -1828,7 +2237,7 @@ export class RoomScene {
   raidNight(
     raid: Pick<RaidResult, 'plan'> & { won?: boolean },
     done: () => void,
-    live?: Assault,
+    live?: AssaultRun,
   ): void {
     if (!raid.plan || !this.layout) {
       live?.run();
@@ -1837,6 +2246,7 @@ export class RoomScene {
     this.raidPlan = raid.plan;
     this.raidWon = raid.won;
     this.raidLive = live ?? null;
+    if (!this.raidAutoOn) this.raidLive?.order({ kind: 'auto', who: '', on: false });
     this.nightfall(done, 2.6, Infinity);
   }
 
@@ -2156,6 +2566,7 @@ export class RoomScene {
       until: this.t + (good ? 2.6 : 1.8),
       rarity: end.rarity ?? 0,
       icon: c.icon,
+      ...(isBeta() ? { hilo: c.hilo, unique: c.unique } : {}),
       potion: c.potion,
       x: p.x,
       y: p.y,
@@ -2187,7 +2598,7 @@ export class RoomScene {
         const x = Math.round(f.x - camera.px) - 6;
         const y = Math.round(f.y - camera.py - 14 - k * 10);
         this.paintFading(
-          f.potion ? potionIcon() : rackIcon(f.icon, f.rarity as Rarity),
+          f.potion ? potionIcon() : rackIcon(f.icon, f.rarity as Rarity, 0, f.hilo, f.unique),
           x,
           y,
           1 - Math.max(0, k - 0.6) / 0.4,
@@ -2252,6 +2663,16 @@ export class RoomScene {
     return p ? this.camera.toScreen(p.x - 30, p.y + 5) : null;
   }
 
+  /** Los que vuelven de un encargo esperan fuera hasta que se lea su informe (ver `letIn`). */
+  keepOut(ids: readonly string[]): void {
+    this.crowd.keepOut(ids);
+  }
+
+  /** Ya entran: por el camino y el patio hasta la puerta. */
+  letIn(ids: readonly string[]): void {
+    this.crowd.letIn(ids);
+  }
+
   /** Ronda en la barra: notas y monedas, y los que se dan (`ids`) lo celebran dando saltos. */
   cheer(room = 'barra', ids: readonly string[] = []): void {
     this.crowd.celebrate(ids);
@@ -2268,8 +2689,14 @@ export class RoomScene {
    * La despedida de una expedición (EX13): notas en la puerta y los de casa (`home`) que están de
    * pie dan saltos. La cámara la lleva la interfaz (`focus` y `follow`).
    */
-  farewell(home: readonly string[], lead?: string): void {
+  /**
+   * Despedida de un grupo que sale: los de casa les dicen adiós y la cámara les sigue (al que va
+   * delante y, cuando sale, al siguiente). `done` se llama cuando ya no queda ninguno en la escena.
+   */
+  farewell(home: readonly string[], party: readonly string[] = [], done?: () => void): void {
     this.crowd.waveOff(home);
+    const lead = party[0];
+    this.bye = done ? { ids: [...party], done, at: this.wt } : null;
     // Más cerca, para que se les vea salir (al acabar, `farewellEnd` vuelve al zoom de antes).
     const cur = this.zoomAnim?.to ?? this.camera.zoom;
     this.byeZoom = cur;
@@ -2283,9 +2710,28 @@ export class RoomScene {
   }
 
   private byeZoom: number | null = null;
+  private bye: { ids: string[]; done: () => void; at: number } | null = null;
+
+  /**
+   * Mientras salen: la cámara pasa al siguiente que queda y, cuando no queda nadie, `done`. Si
+   * alguno no llega a salir, `done` igual pasado `BYE_MAX` (en tiempo de la escena: a x½ se espera
+   * el doble de tiempo de verdad, como tardan ellos).
+   */
+  private stepBye(): void {
+    if (!this.bye) return;
+    const left = this.bye.ids.filter((id) => this.crowd.present(id));
+    if (!left.length || this.wt - this.bye.at > BYE_MAX) {
+      const { done } = this.bye;
+      this.bye = null;
+      done();
+      return;
+    }
+    if (this.following && !left.includes(this.following)) this.follow(left[0]!);
+  }
 
   /** Acaba la despedida: deja de seguirles y vuelve el zoom de antes. */
   farewellEnd(): void {
+    this.bye = null;
     this.follow(null);
     if (this.byeZoom !== null) this.zoomTo(this.byeZoom);
     this.byeZoom = null;
@@ -2303,7 +2749,10 @@ export class RoomScene {
 
   /** Dónde no llueve (las salas), dónde salpica y qué aleros gotean: cambia con el edificio. */
   private setRain(L: RoomsLayout): void {
-    const { tex, at } = rainMask(L);
+    // (En El Roble llueve por dentro hasta que tiene cubierta.)
+    const level = L.b.rooms.find((r) => r.type === 'roble')?.level ?? 0;
+    const dry = level > 2 ? L.roble : null;
+    const { tex, at } = rainMask(L, dry);
     this.rainMask.dispose();
     this.rainMask = tex;
     this.shared.uRainMask.value = tex;
@@ -2422,6 +2871,8 @@ export class RoomScene {
         rain: this.wx.rain,
         wind: this.wx.wind,
         storm: this.wx.storm,
+        snow: this.wx.snow,
+        fog: this.wx.fog,
         outside: cy > GROUND ? 0.15 : outside,
       });
     }
@@ -2502,7 +2953,9 @@ export class RoomScene {
     this.walls.clear();
     this.pins = [];
     this.perch = null;
-    this.sign = null;
+    this.signs = [];
+    this.swings = [];
+    this.touches = [];
     this.shafts = [];
     this.pinnedAt = '';
     this.towerRect = null;
@@ -2587,16 +3040,17 @@ export class RoomScene {
       this.coverGlass.visible = false;
       g.add(this.coverGlass);
     };
+    this.coverIdle();
     // Los trozos del corte, como el corte: los mismos mientras no cambie (y su textura también).
     this.plane(
       g,
-      memoOf(F.buf, 'arriba', () => F.buf.crop(0, 0, F.buf.w, cut)),
+      cutOf(F, cut).top,
       [at(F.x, GROUND, 0), at(fx1, GROUND, 0), at(fx1, F.y, 0), at(F.x, F.y, 0)],
       { ambient: OUTDOOR, sun: 1 },
     );
     this.plane(
       g,
-      memoOf(F.buf, 'abajo', () => F.buf.crop(0, cut, F.buf.w, F.buf.h - cut)),
+      cutOf(F, cut).bottom,
       [at(F.x, fy1, 0), at(fx1, fy1, 0), at(fx1, GROUND, 0), at(F.x, GROUND, 0)],
       { ambient: EARTH, sun: 0 },
     );
@@ -2664,8 +3118,8 @@ export class RoomScene {
           floor: s.floor,
           // En el rellano de la planta baja de una escalera al borde, la puerta al jardín.
           garden: {
-            left: s.floor === 0 && s.steps && inGarden(b, s.s - 1),
-            right: s.floor === 0 && s.steps && inGarden(b, s.s),
+            left: s.floor === 0 && s.steps && inPaso(b, s.s - 1),
+            right: s.floor === 0 && s.steps && inPaso(b, s.s),
           },
         },
       );
@@ -2910,15 +3364,30 @@ export class RoomScene {
     const fresh = job
       ? backWall(dress(plain, job.tint ? { [plain.id]: job.tint } : {}), r.w, r.h, this.salonLook())
       : null;
-    if (fresh) takeWindows();
-    const back = backWall(room, r.w, r.h, this.salonLook());
+    if (fresh) {
+      takeWindows();
+      takeWallCloths();
+    }
     // La galería del salón de dos alturas: su sombra en la pared y en el suelo de debajo.
     const gal = galleryOf(room, r.w);
-    if (gal) shadeWall(back, gal, r.h);
+    // La pared del fondo, con sus ventanas y lo tocable que pinta: igual mientras la sala sea
+    // igual (al abrir obras casi todas lo son). La que se está pintando, nueva: el pintado
+    // escribe en su textura.
+    const wall = () => {
+      const buf = backWall(room, r.w, r.h, this.salonLook());
+      if (gal) shadeWall(buf, gal, r.h);
+      return { buf, panes: takeWindows(), acts: takeWallActs(), cloths: takeWallCloths() };
+    };
+    const made = job
+      ? wall()
+      : memo(`pared:${JSON.stringify(room)}:${r.w}:${r.h}:${this.lookKey(room)}`, wall);
+    const back = made.buf;
+    takeWallActs();
+    for (const a of made.acts) markWall(a);
     this.boxes.set(room.id, { r, back, ambient, sun, room });
     // La luz que entra por cada ventana: un foco del color del día un poco por delante de la
     // pared, a la altura del alféizar (solo se enciende con luz con ambiente y de día).
-    const panes = takeWindows();
+    const panes = made.panes;
     if (room.floor >= 0)
       for (const p of panes) {
         const at = new Vector3(
@@ -2981,7 +3450,7 @@ export class RoomScene {
       }
     // Puerta al jardín en la planta baja, si no hay en medio una escalera sin rellano (que tapa
     // el paso; con rellano, la puerta va en ella). Como `opens` en `cutOff` (`core/rooms.ts`).
-    const gate = (c: number, x: number) => room.floor === 0 && inGarden(b, c) && !isShaft(b, x);
+    const gate = (c: number, x: number) => room.floor === 0 && inPaso(b, c) && !isShaft(b, x);
     // Lo tocable que se ha pintado en la pared (en sus píxeles), pasado al mundo.
     const live = room.level > 0 && !(room.works && room.works.kind !== 'extend');
     const tx = r.w / back.w;
@@ -2997,8 +3466,12 @@ export class RoomScene {
           y1: r.y + (a.y + a.h) * ty,
           z: DEPTH,
         });
-    const ground = floorTex(room, theme, r.w, seed);
-    if (gal) shadeFloor(ground, gal);
+    // El suelo, como la pared: el mismo mientras la sala sea igual.
+    const ground = memo(`suelo-sala:${JSON.stringify(room)}:${theme}:${r.w}`, () => {
+      const f = floorTex(room, theme, r.w, seed);
+      if (gal) shadeFloor(f, gal);
+      return f;
+    });
     this.box(rect, theme, ambient, sun, seed, {
       back,
       floorTex: ground,
@@ -3056,7 +3529,28 @@ export class RoomScene {
     const zone = this.zoneOf(rect);
     const floor3 = GROUND - (r.y + r.h);
     const ceil3 = GROUND - r.y;
-    for (const th of furnish(room, r.w, this.salonLook())) {
+    // Los muebles, como la pared: los mismos mientras la sala sea igual (se leen, no se pintan).
+    const things = memo(`muebles:${JSON.stringify(room)}:${r.w}:${this.lookKey(room)}`, () =>
+      furnish(room, r.w, this.salonLook())
+        // (Las de la capilla no se apagan: son por los caídos.)
+        .map((x) => (room.type === 'capilla' ? x : snuffable(x))),
+    );
+    // Los tapices y pendones, pegados a la pared: al tocarlos vienen hacia delante y rebotan.
+    for (const c of made.cloths) {
+      const x = r.x + (c.x + c.img.w / 2) * (r.w / back.w);
+      const base = r.y + (c.y + c.img.h) * (r.h / back.h);
+      const z = DEPTH - 1;
+      if (c.board) {
+        if (live) this.dartboard(c, r, back, ambient, sun);
+        continue;
+      }
+      const draw = () =>
+        this.figure(this.world, c.img, x, base, z, ambient, sun, { wall: { r, back } });
+      if (live) this.swinging({ kind: 'tela', deep: 'pared' }, c.img, x, base, z, draw);
+      else draw();
+    }
+    const groups = new Map<string, SceneSwing>();
+    for (const th of things) {
       const k = scaleAt(th.z);
       const h = th.img.h / k;
       const x = r.x + th.x;
@@ -3064,14 +3558,60 @@ export class RoomScene {
       const lit = th.dim
         ? ([ambient[0] * th.dim, ambient[1] * th.dim, ambient[2] * th.dim] as const)
         : ambient;
-      this.figure(this.world, th.img, x, GROUND - bottom, th.z, lit, th.dim ? sun * th.dim : sun, {
-        wall: { r, back },
-        box: th.box || !!th.thick,
-        thick: th.thick,
-        round: th.round,
-        mound: th.mound,
-        mat: th.mat,
-      });
+      const draw = (img = th.img) =>
+        this.figure(this.world, img, x, GROUND - bottom, th.z, lit, th.dim ? sun * th.dim : sun, {
+          wall: { r, back },
+          box: th.box || !!th.thick,
+          thick: th.thick,
+          round: th.round,
+          mound: th.mound,
+          mat: th.mat,
+        });
+      let swing: SceneSwing | undefined;
+      if (th.swing && live) {
+        const g = th.swing.group;
+        swing = this.swinging(
+          th.swing,
+          th.img,
+          x,
+          GROUND - bottom,
+          th.z,
+          draw,
+          g ? groups.get(g) : undefined,
+        );
+        if (g) groups.set(g, swing);
+      } else if (!live || !th.frames) draw();
+      let touch: SceneTouch | undefined;
+      if (th.touch && live) {
+        const [x0, y0, x1, y1] = th.touch.at;
+        // Sus dibujos, todos en el mismo sitio: solo se ve uno.
+        const faces = th.frames
+          ? [th.img, ...th.frames].map((img, i) => {
+              const n = this.world.children.length;
+              draw(img);
+              const objs = this.world.children.slice(n);
+              for (const o of objs) o.visible = i === 0;
+              return objs;
+            })
+          : undefined;
+        touch = {
+          faces,
+          img: th.touch.react === 'barril' ? th.img : undefined,
+          face: 0,
+          turn: 0,
+          spin: 0,
+          react: th.touch.react,
+          rect: {
+            x: x + (x0 - th.img.w / 2) / k,
+            y: GROUND - bottom - h + y0 / k,
+            w: (x1 - x0) / k,
+            h: (y1 - y0) / k,
+          },
+          z: th.z,
+          outdoor: false,
+        };
+        this.touches.push(touch);
+      }
       // Lo que suelta (destellos, vapor, burbujas): su zona, ya en el mundo.
       if (live)
         for (const e of th.emit ?? []) {
@@ -3086,6 +3626,20 @@ export class RoomScene {
             y1: top + e.at[3] / k,
             z: th.z,
           });
+          // Lo que borbotea o echa vapor, más al tocarlo (el fuego de debajo, antes).
+          if (touch || (e.kind !== 'bubble' && e.kind !== 'steam')) continue;
+          touch = {
+            react: e.kind === 'bubble' ? 'hierve' : 'vapor',
+            rect: { x: left, y: top, w: th.img.w / k, h },
+            z: th.z + 0.1,
+            outdoor: false,
+            face: 0,
+            turn: 0,
+            spin: 0,
+            img: th.img,
+            emit: this.emitters.at(-1)!,
+          };
+          this.touches.push(touch);
         }
       if ((th.act || th.poi) && live)
         this.props.push({
@@ -3100,6 +3654,28 @@ export class RoomScene {
         });
       if (th.light) {
         this.addLight(th.light, x, bottom, th.z, zone, sun < 0.2 || !!th.light.steady);
+        swing?.lamps.push(this.lamps.at(-1)!);
+        if (touch?.react === 'vela') touch.lamp = this.lamps.at(-1)!;
+        // Los fuegos (no las velas) sueltan chispas al tocarlos.
+        const flames = th.light.flames?.filter((f) => f.size >= 0.5) ?? [];
+        if (live && flames.length) {
+          const half = (FLAME_W / 2 + 2) / k;
+          const xs = flames.map((f) => x + f.dx / k);
+          const y1 =
+            GROUND - bottom - (Math.min(...flames.map((f) => f.dy)) + th.light.dy - 10) / k;
+          const tall = (Math.max(...flames.map((f) => f.size)) * FLAME_H + 4) / k;
+          const x0 = Math.min(...xs) - half;
+          this.touches.push({
+            react: 'fuego',
+            rect: { x: x0, y: y1 - tall, w: Math.max(...xs) + half - x0, h: tall },
+            z: th.z,
+            outdoor: false,
+            face: 0,
+            turn: 0,
+            spin: 0,
+            lamp: this.lamps.at(-1)!,
+          });
+        }
         // El fuego de los talleres: más vivo con trabajo, bajo sin él (ver `workshop`).
         if (WORK_FIRE[room.type] !== undefined && th.light.flicker >= WORK_FIRE[room.type]!)
           this.forgeLamps.push({ room: room.id, lamp: this.lamps.at(-1)!, base: th.light.power });
@@ -3109,6 +3685,7 @@ export class RoomScene {
         this.shafts.push({ x, y0: GROUND - bottom - h, y1: GROUND - bottom, z: th.z });
     }
     if (gal) this.gallery(gal, r, ambient, sun);
+    if (hasWalk(room)) this.walkway(r, ambient, sun);
     if (ruin) {
       // El plano en tiza de lo que tendrá al repararla, en la pared del fondo.
       const plan = chalkPlan(
@@ -3232,6 +3809,23 @@ export class RoomScene {
     };
   }
 
+  /**
+   * Lo del aspecto que cambia el dibujo de una sala (para las claves de la caché): el oro de la
+   * cámara solo al tesoro, las materias solo al almacén y el equipo suelto solo a la sala donde
+   * se guarda. Con todo, al pagar unas obras (baja el oro) se repintaban y subían todas las salas.
+   */
+  private lookKey(room: Room): string {
+    const { vault, mats, gear, gearRoom, ...rest } = this.salonLook();
+    const mine = gearRoom === room.id;
+    return JSON.stringify({
+      ...rest,
+      vault: room.type === 'tesoro' ? vault : 0,
+      mats: room.type === 'almacen' ? mats : 0,
+      gear: mine ? gear : 0,
+      mine,
+    });
+  }
+
   /** Zona que alumbran los focos de un hueco: su interior y media pared de cada lado. */
   private zoneOf(rect: Rect): [number, number, number, number] {
     return [
@@ -3350,12 +3944,15 @@ export class RoomScene {
     // Ventanas a la calle en los muros de los lados: cada planta que da al aire y no tiene la
     // puerta de la calle o la del jardín (ni en las salas sin ventanas).
     const blind = !!o.room && (BLIND.has(o.room.type) || o.room.type === 'torre');
+    // El recibidor de dos alturas: arriba a la izquierda, la puerta del balcón (no ventana).
+    const balc = o.room && hasWalk(o.room) && o.sides.left[1] === 'aire' ? [1] : [];
     const wins = (side: 'left' | 'right') =>
       blind
         ? []
         : o.sides[side].flatMap((x, i) =>
             x !== 'aire' ||
-            (i === 0 && ((side === 'left' && o.door !== undefined) || !!o.garden?.[side]))
+            (i === 0 && ((side === 'left' && o.door !== undefined) || !!o.garden?.[side])) ||
+            (side === 'left' && balc.includes(i))
               ? []
               : [i],
           );
@@ -3374,6 +3971,7 @@ export class RoomScene {
         o.door,
         room,
         winL,
+        balc,
       ] as const;
       return keep([...args], () => sideTex(...args));
     };
@@ -3468,11 +4066,12 @@ export class RoomScene {
         const bottom = floorY(f) + (i === 0 && o.hang?.[side] ? SLAB : 0);
         const street = !doorDone && i === 0;
         if (street) doorDone = true;
+        const toBalc = side === 'left' && balc.includes(i);
         const hasWin = (side === 'left' ? winL : winR).includes(i);
         const args = [
           themeOf(f),
           bottom - top,
-          street || (i === 0 && !!o.garden?.[side]),
+          street || toBalc || (i === 0 && !!o.garden?.[side]),
           `${seed}f${side}${i}`,
           street ? o.door : 1,
           this.model?.look?.walls,
@@ -3495,6 +4094,7 @@ export class RoomScene {
             [at(x, bottom, D), at(x, bottom, 0), at(x, top, 0), at(x, top, D)],
             outdoor,
           );
+          if (toBalc) this.balcony(g, x, bottom);
         } else {
           const x = rect.x + rect.w + WALL;
           this.plane(
@@ -3568,7 +4168,22 @@ export class RoomScene {
       if (!soft.has(img)) soft.set(img, softened(img));
       this.figure(mood, soft.get(img)!, x, GROUND - up, depth, OUTDOOR, 1);
     };
-    put(Prop.well(), px + 40, 70);
+    // El pozo: el brocal salpica y el cubo se balancea.
+    const well = Prop.well(false);
+    put(well, px + 40, 70);
+    this.wet(well, px + 40, 70, Prop.WELL_RIM);
+    const swung = [classic, mood];
+    const bucket = Prop.wellBucket();
+    this.swinging(
+      BUCKET,
+      bucket,
+      px + 40,
+      GROUND,
+      69.7,
+      () => put(bucket, px + 40, 69.7),
+      undefined,
+      swung,
+    );
     const both = (a: PixelBuffer, b: PixelBuffer, x: number, depth: number) => {
       this.figure(classic, a, x, GROUND, depth, OUTDOOR, 1);
       this.figure(mood, b, x, GROUND, depth, OUTDOOR, 1);
@@ -3577,12 +4192,17 @@ export class RoomScene {
       const n0 = classic.children.length;
       const n1 = mood.children.length;
       // Cada árbol, dibujado una vez (no cambia con las obras).
-      const [a, b] = memo(`arbol:${t.conifer}:${t.x}:${t.h}`, () =>
-        t.conifer
-          ? [Prop.pine(`pino${t.x}`, t.h), pineCnc(`pino${t.x}`, t.h)]
-          : [Prop.oakTree(`roble${t.x}`, t.h), oakCnc(`roble${t.x}`, t.h)],
+      const [a, b] = treeArt(t);
+      this.swinging(
+        PLANT,
+        a,
+        t.x,
+        GROUND,
+        t.depth,
+        () => both(a, b, t.x, t.depth),
+        undefined,
+        swung,
       );
-      both(a, b, t.x, t.depth);
       // Los árboles se mecen con el viento (ver `stepWind`): los altos, más.
       for (const m of [...classic.children.slice(n0), ...mood.children.slice(n1)]) {
         const u = m instanceof Mesh ? (m.material as ShaderMaterial).uniforms?.uSway : undefined;
@@ -3591,10 +4211,34 @@ export class RoomScene {
     }
     this.plantGrass(L, classic, mood);
     for (const bu of yardBushes(L)) {
-      const [a, b] = memo(`mata:${bu.seed}`, () => [Prop.bush(bu.seed), bushCnc(bu.seed)]);
-      both(a, b, bu.x, bu.depth);
+      const [a, b] = bushArt(bu.seed);
+      this.swinging(
+        PLANT,
+        a,
+        bu.x,
+        GROUND,
+        bu.depth,
+        () => both(a, b, bu.x, bu.depth),
+        undefined,
+        swung,
+      );
     }
-    for (let i = 0; i < Math.min(2, y.patio); i++) put(dummy(), px + 110 + i * 30, 40 + i * 16);
+    // (Con el letrero de pie, uno a cada lado de él: detrás no se veían ni se podían tocar.)
+    const signed = !!model.name && !!model.facade?.includes('letrero');
+    const dummiesX = signed ? [74, 180] : [110, 140];
+    for (let i = 0; i < Math.min(2, y.patio); i++) {
+      const [img, dummyX, z] = [dummy(), px + dummiesX[i]!, 40 + i * 16];
+      this.swinging(
+        { kind: 'golpe', foot: true },
+        img,
+        dummyX,
+        GROUND,
+        z,
+        () => put(img, dummyX, z),
+        undefined,
+        [classic, mood],
+      );
+    }
     this.gardenArt(L, model);
     if (y.establo > 0) put(stable(y.establo), px + 120, 150);
     if (y.empal > 0)
@@ -3623,13 +4267,13 @@ export class RoomScene {
       perch(lantern, dx - 8, 4, 46, 0, 1);
       if (sign === 'tablero') {
         const img = Prop.crestBoard(field, dark, symbol);
-        this.hangSign(classic, mood, soft, img, dx - 22, 6, 54, img.w / 2);
+        this.hangSign(classic, mood, soft, img, dx - 22, 6, 54, img.w / 2, true);
         perch(img, dx - 22, 6, 54, 5, 1);
       } else if (sign === 'hierro') {
         // El brazo, fijo; la tabla con sus cadenas, colgando (se balancea al tocarla).
         const { arm, board, hook } = Prop.ironSignParts(field, dark, symbol);
         put(arm, dx - 17, 2, 50);
-        this.hangSign(classic, mood, soft, board, dx - 17, 2, 50, hook);
+        this.hangSign(classic, mood, soft, board, dx - 17, 2, 50, hook, true);
         // En el brazo de hierro, hacia la punta.
         perch(arm, dx - 17, 2, 50, -8, 3);
       }
@@ -3650,22 +4294,54 @@ export class RoomScene {
           });
       // La fachada: lo que se ve desde el camino.
       const facade = model.facade ?? [];
-      if (facade.includes('letrero')) put(Prop.nameBoard(), dx - 26, 3, 74);
-      if (facade.includes('flores')) {
-        put(Prop.flowerPot('flores1'), dx - 36, 5);
-        put(Prop.flowerPot('flores2'), dx - 50, 9);
+      const named = facade.includes('letrero') && !!model.name;
+      if (named) {
+        // De pie en el patio, delante de la entrada; la tabla cuelga del travesaño.
+        const { frame, board, hang } = Prop.nameSign(model.name!);
+        const nx = px + NAME_X;
+        const k = scaleAt(NAME_Z);
+        put(frame, nx, NAME_Z);
+        const up = (frame.h - hang - board.h) / k;
+        this.hangSign(classic, mood, soft, board, nx, NAME_Z - 1, up, board.w / 2);
       }
-      if (facade.includes('banderines'))
-        put(Prop.bunting(120, model.crest.field, P.lemon), dx - 70, 30, 62);
+      if (facade.includes('flores')) {
+        // (Con el letrero, más cerca de la puerta.)
+        const fx = named ? dx - 25 : dx - 36;
+        for (const [id, x, z] of [
+          ['flores1', fx, 5],
+          ['flores2', fx - 14, 9],
+        ] as const) {
+          const img = Prop.flowerPot(id);
+          this.swinging(PLANT, img, x, GROUND, z, () => put(img, x, z), undefined, swung);
+        }
+      }
+      if (facade.includes('banderines')) {
+        const img = Prop.bunting(120, model.crest.field, P.lemon);
+        const draw = () => put(img, dx - 70, 30, 62);
+        const spec = { kind: 'tela', deep: true } as const;
+        this.swinging(spec, img, dx - 70, GROUND - 62, 30, draw, undefined, swung);
+      }
       if (facade.includes('faroles'))
-        for (const lx of [px + 70, px + 150]) {
-          put(Prop.lampPost(), lx, 24);
+        for (const lx of ROAD_LAMPS.map((x) => px + x)) {
+          put(Prop.lampPost(), lx, ROAD_LAMP_Z);
+          const img = Prop.roadLantern();
+          const z = ROAD_LAMP_Z - 0.3;
+          const swing = this.swinging(
+            ROAD_SWING,
+            img,
+            lx,
+            GROUND,
+            z,
+            () => put(img, lx, z),
+            undefined,
+            [classic, mood],
+          );
           this.lamps.push({
-            pos: at(lx, GROUND - LANTERN_UP / scaleAt(24), 24),
-            glow: at(lx, GROUND - LANTERN_UP / scaleAt(24), 24),
-            r: 50,
+            pos: lanternAt(lx, ROAD_LAMP_Z),
+            glow: lanternAt(lx, ROAD_LAMP_Z),
+            r: 60,
             color: LANTERN,
-            power: 0.9,
+            power: 1,
             flicker: 0.1,
             zone: [lx - 60, -SLAB, lx + 60, 140],
             seed: lx,
@@ -3673,6 +4349,7 @@ export class RoomScene {
             halo: haloOf(50, 0.9, false),
             outdoor: true,
           });
+          swing.lamps.push(this.lamps.at(-1)!);
         }
       this.lamps.push({
         pos: at(dx - 8, GROUND - 52, 0),
@@ -3744,8 +4421,14 @@ export class RoomScene {
     (look.slots ?? []).forEach((p, i) => {
       const r = slots[i];
       if (!p || !r) return;
-      for (const { img, dz } of pieceArt(p, `${i}`))
-        this.figure(g, img, r.x + r.w / 2, GROUND, PIECE_Z + dz, OUTDOOR, 1);
+      for (const { img, dz, swing, water } of pieceArt(p, `${i}`)) {
+        const x = r.x + r.w / 2;
+        const z = PIECE_Z + dz;
+        const draw = () => this.figure(g, img, x, GROUND, z, OUTDOOR, 1);
+        if (swing) this.swinging(swing, img, x, GROUND, z, draw);
+        else draw();
+        if (water !== undefined) this.wet(img, x, z, water);
+      }
     });
     if (look.edge)
       this.figure(
@@ -3766,9 +4449,13 @@ export class RoomScene {
       for (const r of slots.slice(1)) {
         const lx = r.x;
         this.figure(g, Prop.lampPost(), lx, GROUND, LAMP_Z, OUTDOOR, 1);
+        const img = Prop.roadLantern();
+        const swing = this.swinging(ROAD_SWING, img, lx, GROUND, LAMP_Z - 0.3, () =>
+          this.figure(g, img, lx, GROUND, LAMP_Z - 0.3, OUTDOOR, 1),
+        );
         this.lamps.push({
-          pos: at(lx, GROUND - LANTERN_UP / scaleAt(LAMP_Z), LAMP_Z),
-          glow: at(lx, GROUND - LANTERN_UP / scaleAt(LAMP_Z), LAMP_Z),
+          pos: lanternAt(lx, LAMP_Z),
+          glow: lanternAt(lx, LAMP_Z),
           r: 72,
           color: LANTERN,
           power: 1.1,
@@ -3779,6 +4466,7 @@ export class RoomScene {
           halo: haloOf(60, 1, false),
           outdoor: true,
         });
+        swing.lamps.push(this.lamps.at(-1)!);
       }
   }
 
@@ -4210,7 +4898,7 @@ export class RoomScene {
       else if (h > 0) runs.push([x0 + x, x0 + x + 1, h]);
     }
     // Si son muchos tramos, se juntan los vecinos más parecidos (con el más alto).
-    while (runs.length > MAX_BOXES) {
+    while (runs.length > MAX_BOXES - (L.roble ? 1 : 0)) {
       let k = 0;
       for (let i = 1; i < runs.length - 1; i++)
         if (Math.abs(runs[i]![2] - runs[i + 1]![2]) < Math.abs(runs[k]![2] - runs[k + 1]![2]))
@@ -4218,24 +4906,11 @@ export class RoomScene {
       const [a, c] = [runs[k]!, runs[k + 1]!];
       runs = [...runs.slice(0, k), [a[0], c[1], Math.max(a[2], c[2])], ...runs.slice(k + 2)];
     }
-    runs.forEach((r, i) => this.shared.uBox.value[i]!.set(r[0], r[1], r[2], 0));
+    // El Roble, una caja más, a la altura de sus muros.
+    if (L.roble) runs.push([L.roble.x, L.roble.x + L.roble.w, L.roble.h]);
+    runs.forEach((r, i) => this.shared.uBox.value.set([r[0], r[1], r[2], 0], i * 4));
     this.shared.uBoxN.value = runs.length;
     this.shared.uBoxZ.value.set(-DEPTH, 0);
-  }
-
-  /** El halo de un farol de fuera, delante de la llama (del radio de su halo). */
-  private haloSprite(l: Lamp): Mesh {
-    const R = l.halo;
-    const g = l.glow;
-    const corners: Corners = [
-      new Vector3(g.x - R, g.y - R, g.z + 2),
-      new Vector3(g.x + R, g.y - R, g.z + 2),
-      new Vector3(g.x + R, g.y + R, g.z + 2),
-      new Vector3(g.x - R, g.y + R, g.z + 2),
-    ];
-    const m = mesh(quad(corners, this.look), this.look.halo(R * 2));
-    m.visible = false;
-    return m;
   }
 
   private plantGrass(L: RoomsLayout, classic: Group, mood: Group): void {
@@ -4245,9 +4920,14 @@ export class RoomScene {
     const art = new Map<string, ReturnType<typeof grassTuft>>();
     // Las 220 de siempre y, con luz con ambiente, 140 matas de flores más (el suelo ya no lleva
     // florecillas de un píxel).
-    for (let i = 0; i < 360; i++) {
-      const extra = i >= 220;
-      const x = L.left - 460 + rng.next() * (L.right - L.left + 920);
+    // Y, con El Roble, las del camino hasta él.
+    const more = L.roble ? Math.round(Math.max(0, L.far - L.right - 360) * 0.2) : 0;
+    for (let i = 0; i < 360 + more; i++) {
+      const road = i >= 360;
+      const extra = i >= 220 && (!road || i % 3 === 0);
+      const x = road
+        ? L.right + 460 + rng.next() * Math.max(0, L.far + 100 - L.right - 460)
+        : L.left - 460 + rng.next() * (L.right - L.left + 920);
       const z = 4 + rng.next() * (YARD_D - 30);
       if (!tuftAllowed(L, x, z)) continue;
       const pickKind = kinds[rng.int(0, kinds.length - 1)]!;
@@ -4310,12 +4990,19 @@ export class RoomScene {
       s.u.value = Math.round(g * (0.4 + 2.4 * W) * s.k);
     }
     this.particles.wind = W;
-    // El rótulo: con rachas, se balancea solo (empujones al ritmo del viento en su sitio).
-    const sg = this.sign;
-    if (sg && W > 0.3) {
-      const push = Math.max(0, this.gust(this.layout?.left ?? 0, t) - 0.6);
-      sg.spin += push * (W - 0.3) * 1.6 * dt;
-    }
+    // El rótulo y el letrero: con rachas, se balancean solos (empujones al ritmo del viento ahí).
+    if (W > 0.3)
+      for (const s of this.signs) {
+        const push = Math.max(0, this.gust(s.rect.x + s.rect.w, t) - 0.6);
+        s.spin += push * (W - 0.3) * 1.6 * dt;
+      }
+    if (W > 0.3)
+      for (const s of this.swings) {
+        // (Los árboles tienen su propio vaivén: `swayers`.)
+        if (!s.outdoor || s.kind === 'golpe' || s.kind === 'planta') continue;
+        const push = Math.max(0, this.gust(s.rects[0]!.rect.x, t) - 0.6);
+        s.spin += (s.deep ? 1 : -s.side) * push * (W - 0.3) * 1.6 * dt;
+      }
     // Hojas sueltas que cruzan el patio (no por dentro de las salas: ahí se acaban).
     const L = this.layout;
     if (!L) return;
@@ -4410,6 +5097,7 @@ export class RoomScene {
     depth: number,
     up: number,
     hook: number,
+    raven = false,
   ): void {
     const k = scaleAt(depth);
     const base = GROUND - up;
@@ -4439,27 +5127,29 @@ export class RoomScene {
         const u = ((o as Mesh).material as ShaderMaterial | undefined)?.uniforms?.uAmbient;
         if (u) shades.push({ u: u.value as Vector3, base: (u.value as Vector3).clone() });
       });
-    this.sign = {
+    this.signs.push({
       pivots,
       shades,
       rect: { x: left, y: top, w: img.w / k, h: img.h / k },
       depth,
       angle: 0,
       spin: 0,
-    };
+      raven,
+    });
   }
 
-  /** Si un punto de la pantalla cae en el rótulo que cuelga (con algo de margen, para el dedo). */
-  private signAt(cssX: number, cssY: number): boolean {
-    const s = this.sign;
-    if (!s || this.targets || this.raid) return false;
+  /** El rótulo o letrero que cuelga en un punto de la pantalla (con algo de margen, para el dedo). */
+  private signAt(cssX: number, cssY: number): Hanging | undefined {
+    if (this.targets || this.raid) return undefined;
     const { camera } = this;
     const v: View = { px: camera.px, py: camera.py, vw: camera.vw, vh: camera.vh };
-    const p0 = project(v, s.rect.x - 2, s.rect.y, s.depth);
-    const p1 = project(v, s.rect.x + s.rect.w + 2, s.rect.y + s.rect.h + 3, s.depth);
     const x = cssX / camera.zoom;
     const y = cssY / camera.zoom;
-    return x >= p0.x && x < p1.x && y >= p0.y && y < p1.y;
+    return this.signs.find((s) => {
+      const p0 = project(v, s.rect.x - 2, s.rect.y, s.depth);
+      const p1 = project(v, s.rect.x + s.rect.w + 2, s.rect.y + s.rect.h + 3, s.depth);
+      return x >= p0.x && x < p1.x && y >= p0.y && y < p1.y;
+    });
   }
 
   /**
@@ -4467,18 +5157,333 @@ export class RoomScene {
    * como una tabla colgada de su gancho (más si ya iba hacia atrás), con un tintineo de cadenas;
    * si el cuervo estaba encima, grazna.
    */
-  private knockSign(): void {
-    const s = this.sign;
-    if (!s) return;
+  private knockSign(s: Hanging): void {
     s.spin = Math.min(SIGN_SPIN_MAX, Math.max(s.spin, 0) + SIGN_KNOCK);
     this.cb.onSound?.('chain', 0.7);
-    this.pets.touch('cuervo');
+    if (s.raven) this.pets.touch('cuervo');
+  }
+
+  /**
+   * Una figura de fuera con agua (el pozo, la fuente), de pie en el suelo: salpica al tocarla, de
+   * su píxel `from` hacia abajo.
+   */
+  private wet(img: PixelBuffer, x: number, z: number, from: number): void {
+    const k = scaleAt(z);
+    const h = (img.h - from) / k;
+    const rect = { x: x - img.w / 2 / k, y: GROUND - h, w: img.w / k, h };
+    this.touches.push({ react: 'agua', rect, z, outdoor: true, face: 0, turn: 0, spin: 0 });
+  }
+
+  /**
+   * Dibuja algo que se mueve al tocarlo (`draw`, con `figure`) y lo apunta en `swings`: `x`,
+   * `base` y `z`, los mismos de la figura. Con `into`, es otra pieza de lo mismo (la lámpara de
+   * una cadena) y se mueve desde su gancho.
+   */
+  private swinging(
+    spec: SwingSpec,
+    img: PixelBuffer,
+    x: number,
+    base: number,
+    z: number,
+    draw: () => void,
+    into?: SceneSwing,
+    groups: Group[] = this.dual ? [this.dual.classic, this.dual.mood] : [this.world],
+  ): SceneSwing {
+    const before = groups.map((g) => g.children.length);
+    draw();
+    const k = scaleAt(z);
+    const ink = inked(img);
+    const top = base - (img.h - (spec.hook ?? ink.y)) / k;
+    const rect: Rect = {
+      x: x + (ink.x - img.w / 2) / k,
+      y: base - (img.h - ink.y) / k,
+      w: ink.w / k,
+      h: ink.h / k,
+    };
+    const s: SceneSwing = into ?? {
+      kind: spec.kind,
+      side: spec.foot ? 1 : -1,
+      len: 0,
+      tilt: 0,
+      spin: 0,
+      tilts: [],
+      shades: [],
+      lamps: [],
+      hookY: GROUND - (spec.foot ? base : top),
+      rects: [],
+      outdoor: groups[0] !== this.world,
+    };
+    s.rects.push({ rect, z, img, ink });
+    s.len = Math.max(s.len, spec.foot ? rect.h : s.hookY - (GROUND - rect.y - rect.h));
+    if (spec.deep) {
+      s.deep = deepReach(s.len);
+      // Dentro, rebota en la pared del fondo; lo que cuelga de ella solo viene hacia delante.
+      if (!s.outdoor) s.stop = spec.deep === 'pared' ? 0 : wallStop(s.len, DEPTH - 1 - z);
+    }
+    groups.forEach((g, n) => {
+      for (const o of g.children.slice(before[n]))
+        o.traverse((m) => {
+          const u = ((m as Mesh).material as ShaderMaterial | undefined)?.uniforms;
+          if (!u?.uTilt) return;
+          const tilt = u.uTilt.value as Vector3;
+          tilt.set(0, s.hookY, 0);
+          s.tilts.push(tilt);
+          const amb = u.uAmbient?.value as Vector3 | undefined;
+          if (s.deep && amb) s.shades.push({ u: amb, base: amb.clone() });
+        });
+    });
+    if (!into) this.swings.push(s);
+    return s;
+  }
+
+  /**
+   * Lo que se mueve en un punto de la pantalla (con algo de margen, para el dedo), hacia dónde se
+   * va (se aparta del dedo) y dónde se le ha dado (en el plano de corte).
+   */
+  private swingAt(cssX: number, cssY: number): Tapped | null {
+    if (this.targets || this.raid) return null;
+    // Lo de fuera que asoma por detrás de una sala no se toca a través de ella.
+    const indoors = this.roomAt(cssX, cssY) !== null;
+    const { camera } = this;
+    const v: View = { px: camera.px, py: camera.py, vw: camera.vw, vh: camera.vh };
+    const x = cssX / camera.zoom;
+    const y = cssY / camera.zoom;
+    let best: Tapped | null = null;
+    let near = Infinity;
+    for (const s of this.swings)
+      for (const { rect, z, img, ink } of s.rects) {
+        if (s.outdoor && indoors) continue;
+        const p0 = project(v, rect.x, rect.y, z);
+        const p1 = project(v, rect.x + rect.w, rect.y + rect.h, z);
+        if (x < p0.x - 2 || x >= p1.x + 2 || y < p0.y - 2 || y >= p1.y + 2 || z >= near) continue;
+        if (s.kind === 'planta') {
+          const k = scaleAt(z);
+          const ix = ink.x + Math.floor(((x - p0.x) / (p1.x - p0.x)) * rect.w * k);
+          const iy = ink.y + Math.floor(((y - p0.y) / (p1.y - p0.y)) * rect.h * k);
+          if (!img.get(ix, iy)) continue;
+        }
+        near = z;
+        best = { s, dir: x < (p0.x + p1.x) / 2 ? 1 : -1, x: v.px + x, y: v.py + y };
+      }
+    for (const touch of this.touches) {
+      const { rect, z } = touch;
+      if ((touch.outdoor && indoors) || z >= near) continue;
+      const p0 = project(v, rect.x, rect.y, z);
+      const p1 = project(v, rect.x + rect.w, rect.y + rect.h, z);
+      if (x < p0.x || x >= p1.x || y < p0.y || y >= p1.y) continue;
+      const u = (x - p0.x) / (p1.x - p0.x);
+      const w = (y - p0.y) / (p1.y - p0.y);
+      const { img } = touch;
+      if (img && !img.get(Math.floor(u * img.w), Math.floor(w * img.h))) continue;
+      near = z;
+      best = {
+        touch,
+        x: v.px + x,
+        y: v.py + y,
+        u,
+        v: w,
+      };
+    }
+    return best;
+  }
+
+  /** Un toque a algo que se mueve: se va hacia `dir`, con su sonido (y polvo, si es un golpe). */
+  private nudge(s: SceneSwing, dir: 1 | -1, x: number, y: number): void {
+    // Lo que gira se va hacia el fondo (lo pegado a la pared, hacia delante). Lo demás, de lado;
+    // la punta de lo colgado está por debajo del gancho: se inclina al revés.
+    knock(s, s.deep ? (s.stop === 0 ? -1 : 1) : ((dir * s.side) as 1 | -1));
+    if (s.kind === 'golpe') {
+      this.cb.onSound?.('thud', 0.5);
+      for (let i = 0; i < 4; i++) this.particles.spawn('dust', x - 3 + i * 2, y - (i % 2) * 2);
+    } else if (s.kind === 'planta') {
+      this.cb.onSound?.('hojas', 0.8);
+      for (let i = 0; i < 5; i++)
+        this.particles.spawn(
+          'leaf',
+          x + (Math.random() - 0.5) * 16,
+          y + (Math.random() - 0.5) * 8,
+          {
+            max: 1.2 + Math.random(),
+          },
+        );
+    } else if (s.kind === 'campana') this.cb.onSound?.('bell', 1);
+    else if (s.kind === 'tela') this.cb.onSound?.('whoosh', 0.5);
+    else this.cb.onSound?.(s.kind === 'cuelga' ? 'creak' : 'chain', 0.6);
+  }
+
+  /** Una diana de la pared: su sitio y sus tres dardos, aún sin tirar. */
+  private dartboard(
+    c: { img: PixelBuffer; x: number; y: number },
+    r: Rect,
+    back: PixelBuffer,
+    ambient: Tint,
+    sun: number,
+  ): void {
+    const texel = { x: r.w / back.w, y: r.h / back.h };
+    const z = DEPTH - 1;
+    // Cada dardo se dibuja con la punta en el centro y se corre con su grupo.
+    const img = Prop.dart();
+    const x = r.x + (c.x + c.img.w / 2 + 2) * texel.x;
+    const y = r.y + (c.y + c.img.h / 2 + 0.5) * texel.y;
+    const darts = Array.from({ length: 3 }, (): Dart => {
+      const g = new Group();
+      g.visible = false;
+      this.world.add(g);
+      this.figure(g, img, x, y, z - 0.5, ambient, sun, { wall: { r, back } });
+      return { g, fly: 0 };
+    });
+    this.touches.push({
+      react: 'diana',
+      rect: {
+        x: r.x + c.x * texel.x,
+        y: r.y + c.y * texel.y,
+        w: c.img.w * texel.x,
+        h: c.img.h * texel.y,
+      },
+      z,
+      outdoor: false,
+      face: 0,
+      turn: 0,
+      spin: 0,
+      darts,
+      texel,
+    });
+  }
+
+  /** Un dardo a la diana, más o menos adonde se apunta; con los tres clavados, se recogen antes. */
+  private throwDart(o: SceneTouch, u: number, v: number): void {
+    const darts = o.darts!;
+    if (darts.some((d) => d.fly > 0)) return;
+    if (darts.every((d) => d.g.visible)) for (const d of darts) d.g.visible = false;
+    const dart = darts.find((d) => !d.g.visible)!;
+    let dx = (u - 0.5) * 13 + (Math.random() - 0.5) * 3;
+    let dy = (v - 0.5) * 13 + (Math.random() - 0.5) * 3;
+    const far = Math.hypot(dx, dy);
+    if (far > 5.5) [dx, dy] = [(dx * 5.5) / far, (dy * 5.5) / far];
+    dx = Math.round(dx);
+    dy = Math.round(dy);
+    dart.g.position.set(dx * o.texel!.x, -dy * o.texel!.y, FLY);
+    dart.g.visible = true;
+    dart.fly = 1;
+    // `face`: si este va al centro (se celebra al clavarse).
+    o.face = Math.hypot(dx, dy) <= 1.5 ? 1 : 0;
+    this.cb.onSound?.('whoosh', 0.3);
+  }
+
+  /** Lo tocado que sigue un rato: los fuegos se calman, las bolas giran y los dardos vuelan. */
+  private stepTouch(o: SceneTouch, dt: number): void {
+    if (o.lamp?.flare) o.lamp.flare = Math.max(0, o.lamp.flare - dt * 1.8);
+    if (o.react === 'globo' && o.spin) {
+      o.turn += o.spin * dt;
+      o.spin *= Math.exp(-dt * 0.9);
+      if (Math.abs(o.spin) < 1.2) o.spin = 0;
+      this.showFace(o, ((Math.floor(o.turn) % TURNS) + TURNS) % TURNS);
+    }
+    for (const d of o.darts ?? []) {
+      if (!d.fly) continue;
+      d.fly = Math.max(0, d.fly - dt / 0.16);
+      d.g.position.z = d.fly * FLY;
+      if (d.fly) continue;
+      this.cb.onSound?.('thud', 0.25);
+      if (!o.face) continue;
+      this.cb.onSound?.('cheer', 0.4);
+      const { camera } = this;
+      const v: View = { px: camera.px, py: camera.py, vw: camera.vw, vh: camera.vh };
+      const p = project(v, o.rect.x + o.rect.w / 2, o.rect.y + o.rect.h / 2, o.z);
+      for (let i = 0; i < 6; i++)
+        this.particles.spawn(
+          'glint',
+          v.px + p.x + (Math.random() - 0.5) * 16,
+          v.py + p.y + (Math.random() - 0.5) * 16,
+        );
+    }
+  }
+
+  /** Enseña el dibujo `i` de una pieza que tiene varios. */
+  private showFace(o: SceneTouch, i: number): void {
+    if (i === o.face || !o.faces) return;
+    for (const m of o.faces[o.face]!) m.visible = false;
+    for (const m of o.faces[i]!) m.visible = true;
+    o.face = i;
+  }
+
+  /** Un toque a algo que no se balancea: cada cosa, lo suyo (ver `React`). */
+  private react(o: SceneTouch, x: number, y: number, u: number, v: number): void {
+    const near = (w: number) => x + (Math.random() - 0.5) * w;
+    if (o.react === 'fuego') {
+      this.cb.onSound?.('sparks', 0.6);
+      for (let i = 0; i < 9; i++) this.particles.spawn('spark', near(8), y);
+      for (let i = 0; i < 6; i++) this.particles.spawn('ember', near(12), y);
+      if (o.lamp) o.lamp.flare = 1;
+    } else if (o.react === 'agua') {
+      this.cb.onSound?.('splash', 0.8);
+      for (let i = 0; i < 12; i++) this.particles.spawn('splash', near(8), y);
+    } else if (o.react === 'hierve' || o.react === 'vapor') {
+      const { camera } = this;
+      const view: View = { px: camera.px, py: camera.py, vw: camera.vw, vh: camera.vh };
+      const e = o.emit!;
+      const boil = o.react === 'hierve';
+      this.cb.onSound?.(boil ? 'burbujas' : 'hiss', boil ? 0.8 : 0.4);
+      for (let i = 0; i < 14; i++) {
+        const p = project(
+          view,
+          e.x0 + Math.random() * (e.x1 - e.x0),
+          e.y0 + Math.random() * (e.y1 - e.y0),
+          e.z,
+        );
+        this.particles.spawn(boil && i < 11 ? 'bubble' : 'steam', view.px + p.x, view.py + p.y, {
+          max: 0.5 + Math.random() * 1.1,
+        });
+      }
+    } else if (o.react === 'barril') {
+      this.cb.onSound?.('thud', 0.35);
+      this.cb.onSound?.('drip', 0.8);
+      const { camera } = this;
+      const view: View = { px: camera.px, py: camera.py, vw: camera.vw, vh: camera.vh };
+      const ay = view.py + project(view, o.rect.x, o.rect.y + o.rect.h, o.z).y;
+      for (let i = 0; i < 5; i++)
+        this.particles.spawn('paint', near(5), y - i * 3, { ay, c: i % 2 ? P.gold : P.amber });
+    } else if (o.react === 'vela') {
+      const out = o.face === 0;
+      this.showFace(o, out ? 1 : 0);
+      if (o.lamp) o.lamp.off = out;
+      this.cb.onSound?.(out ? 'whoosh' : 'sparks', out ? 0.3 : 0.15);
+      for (let i = 0; i < 3; i++)
+        this.particles.spawn(out ? 'smoke' : 'spark', near(2), y - 2, { max: out ? 1.2 : 0.4 });
+    } else if (o.react === 'globo') {
+      // Gira hacia donde se empuja; cada toque, más deprisa.
+      const dir = u < 0.5 ? 1 : -1;
+      o.spin = Math.max(-40, Math.min(40, (o.spin * dir > 0 ? o.spin : 0) + dir * 20));
+      this.cb.onSound?.('whoosh', 0.35);
+    } else if (o.react === 'diana') this.throwDart(o, u, v);
+    else if (this.t >= this.luteUntil) {
+      this.luteUntil = this.t + 1.8;
+      this.cb.onSound?.('lute', 0.8);
+      for (let i = 0; i < 4; i++)
+        this.particles.spawn('note', near(14), y - i * 5, { max: 1.4 + i * 0.3 });
+    }
+  }
+
+  /** Lo que se mueve, un paso más: se corre con sus luces y, en las vueltas con fuerza, suena. */
+  private stepSwing(s: SceneSwing, dt: number): void {
+    if (!s.tilt && !s.spin) return;
+    const turn = stepSwing(s, dt);
+    if (s.kind === 'campana' && turn > 0.45) this.cb.onSound?.('bell', turn * 0.5);
+    else if (['lampara', 'cuelga', 'letrero'].includes(s.kind) && turn > 0.4)
+      this.cb.onSound?.('creak', turn * 0.4);
+    if (s.deep) {
+      for (const u of s.tilts) u.z = s.tilt;
+      const lit = Math.max(0.7, Math.min(1.35, 1 + s.tilt * 0.9));
+      for (const sh of s.shades) sh.u.copy(sh.base).multiplyScalar(lit);
+      return;
+    }
+    for (const u of s.tilts) u.x = s.tilt;
+    for (const l of s.lamps) l.dx = s.tilt * (l.glow.y - s.hookY);
   }
 
   /** El rótulo, como un péndulo con roce: unas oscilaciones que se apagan en unos 3 s. */
-  private swingSign(dt: number): void {
-    const s = this.sign;
-    if (!s || (!s.angle && !s.spin)) return;
+  private swingSign(s: Hanging, dt: number): void {
+    if (!s.angle && !s.spin) return;
     const was = s.spin;
     // Paso a paso (a pocos fotogramas por segundo, el péndulo se desbocaría).
     const n = Math.max(1, Math.ceil(dt / (1 / 120)));
@@ -4886,6 +5891,110 @@ export class RoomScene {
     }
   }
 
+  /**
+   * El suelo de la pasarela del recibidor de dos alturas (ver `pasarela.ts`), en 3D: por encima
+   * y por debajo, de pared a pared (sus extremos dan a las puertas de los lados).
+   */
+  private walkway(r: Rect, ambient: Tint, sun: number): void {
+    const x0 = r.x;
+    const x1 = r.x + r.w;
+    const top = r.y + r.h - PITCH;
+    const under = top + DECK;
+    const rows = Math.round((WALK_Z1 - WALK_Z0) / 2);
+    const w = Math.round(r.w);
+    const shade = [ambient[0] * 0.5, ambient[1] * 0.5, ambient[2] * 0.5] as const;
+    this.plane(
+      this.world,
+      memo(`pasarela:${w}:${rows}`, () => deckTop(w, rows)),
+      [at(x0, top, WALK_Z0), at(x1, top, WALK_Z0), at(x1, top, WALK_Z1), at(x0, top, WALK_Z1)],
+      { ambient, sun, dither: 0 },
+    );
+    this.plane(
+      this.world,
+      memo(`pasarela-bajo:${w}:${rows}`, () => deckUnder(w, rows)),
+      [
+        at(x0, under, WALK_Z1),
+        at(x1, under, WALK_Z1),
+        at(x1, under, WALK_Z0),
+        at(x0, under, WALK_Z0),
+      ],
+      { ambient: shade, sun: sun * 0.4, dither: 0 },
+    );
+  }
+
+  /**
+   * El balcón del recibidor de dos alturas, fuera, delante de su puerta (en el muro de la
+   * izquierda, a la altura de la planta de arriba): el suelo, que vuela sobre el patio, su canto,
+   * la barandilla (delante y en la punta) y las ménsulas que lo sujetan contra el muro (`xw`). `yb`: su suelo.
+   */
+  private balcony(g: Group, xw: number, yb: number): void {
+    const xa = xw - BALC_OUT;
+    const under = yb + DECK;
+    const rows = Math.round((BALC_Z1 - BALC_Z0) / 2);
+    const o = { ambient: OUTDOOR, sun: 1, dither: 0 };
+    this.plane(
+      g,
+      memo(`balcon:${rows}`, () => deckTop(BALC_OUT, rows)),
+      [at(xa, yb, BALC_Z0), at(xw, yb, BALC_Z0), at(xw, yb, BALC_Z1), at(xa, yb, BALC_Z1)],
+      o,
+    );
+    this.plane(
+      g,
+      memo(`balcon-bajo:${rows}`, () => deckUnder(BALC_OUT, rows)),
+      [
+        at(xa, under, BALC_Z1),
+        at(xw, under, BALC_Z1),
+        at(xw, under, BALC_Z0),
+        at(xa, under, BALC_Z0),
+      ],
+      {
+        ...o,
+        ambient: [OUTDOOR[0] * 0.55, OUTDOOR[1] * 0.55, OUTDOOR[2] * 0.55] as const,
+        sun: 0.4,
+      },
+    );
+    this.plane(
+      g,
+      memo(`balcon-punta:${rows}`, () => deckEnd(rows, DECK)),
+      [at(xa, under, BALC_Z1), at(xa, under, BALC_Z0), at(xa, yb, BALC_Z0), at(xa, yb, BALC_Z1)],
+      o,
+    );
+    // La barandilla del extremo, a lo largo del fondo (con sus huecos: se ve el patio).
+    const end = memo(`balcon-baranda:${BALC_Z1 - BALC_Z0}`, () => balconyEnd(BALC_Z1 - BALC_Z0));
+    const rh = end.h;
+    this.plane(
+      g,
+      end,
+      [
+        at(xa, yb, BALC_Z1),
+        at(xa, yb, BALC_Z0),
+        at(xa, yb - rh, BALC_Z0),
+        at(xa, yb - rh, BALC_Z1),
+      ],
+      { ...o, side: DoubleSide },
+    );
+    const mid = (xa + xw) / 2;
+    const kf = scaleAt(BALC_Z0);
+    const fa = memo(`balcon-canto`, () => fascia(Math.round(BALC_OUT * kf), Math.round(DECK * kf)));
+    this.figure(g, fa, mid, under + 3 / kf, BALC_Z0, OUTDOOR, 1, { mat: 'madera' });
+    // Las barandillas de los lados: la de delante y la de detrás (contra el fondo del patio).
+    for (const z of [BALC_Z0 + 1, BALC_Z1 - 1]) {
+      const n = Math.round(BALC_OUT * scaleAt(z));
+      this.figure(
+        g,
+        memo(`balcon-baranda:${n}`, () => railing(n)),
+        mid,
+        yb,
+        z,
+        OUTDOOR,
+        1,
+      );
+    }
+    const br = memo('balcon-mensula', bracket);
+    for (const z of [BALC_Z0 + 2, BALC_Z1 - 2])
+      this.figure(g, br, xw - br.w / 2 / scaleAt(z), under + br.h / scaleAt(z), z, OUTDOOR, 1);
+  }
+
   private plane(
     g: Group,
     img: PixelBuffer,
@@ -4925,7 +6034,8 @@ export class RoomScene {
       this.snapFade(() => (this.preview = null));
     // De noche (el asalto) todo va a su ritmo; de día, la gente sigue al reloj.
     // En el asalto en directo, mientras se arrastra a alguien, todo va a cámara lenta.
-    const slow = this.night && this.drag?.moved && this.liveRaid ? RAID_SLOW : 1;
+    const picked = !!this.raidChosen && !this.raidAuto;
+    const slow = this.night && (this.drag?.moved || picked) && this.liveRaid ? RAID_SLOW : 1;
     // Se avisa al entrar y al salir (la interfaz oscurece los bordes y apaga el sonido).
     if (slow < 1 !== this.slowed) {
       this.slowed = slow < 1;
@@ -4963,6 +6073,7 @@ export class RoomScene {
     const parts = Math.max(1, Math.ceil(w / 0.05));
     for (let i = 1; i <= parts; i++) this.crowd.update(w / parts, this.wt - w + (w * i) / parts);
     this.pets.update(w, this.wt);
+    this.roble.update(dt);
     // La siesta y las cabezadas de noche de los de guardia (la misma cuenta que el núcleo, por
     // puesto): cabecean en su taburete o, en la cámara, quietos de pie.
     // (Los de la cámara no llevan `guard`, que es el de la puerta: se miran por `sentry`.)
@@ -4979,8 +6090,11 @@ export class RoomScene {
     this.edgePan(dt);
     this.stepWind(dt);
     this.stepStorm(dt);
-    this.swingSign(dt);
+    for (const s of this.signs) this.swingSign(s, dt);
+    for (const s of this.swings) this.stepSwing(s, dt);
+    for (const o of this.touches) this.stepTouch(o, dt);
     if (this.marker && this.t > this.marker.until) this.marker = null;
+    this.stepBye();
     this.stepFollow();
     this.camera.update(dt);
     this.puffs(w);
@@ -5051,7 +6165,7 @@ export class RoomScene {
     // Los golpes de la gente: martillazo (chispas), temple (vapor), tijeretazo (hilachas), tinte
     // y caldero (burbujas y vapor), la gota del alambique (destello); con su sonido si se ven.
     for (const h of this.crowd.hits.splice(0)) {
-      const room = this.layout?.rooms.find(
+      const room = this.layout?.todas.find(
         (r) => r.rect.x <= h.x && h.x <= r.rect.x + r.rect.w && floorY(r.room.floor) === h.y,
       )?.room.id;
       const at = HIT_AT[h.kind];
@@ -5237,6 +6351,9 @@ export class RoomScene {
       );
       this.raidPlan = null;
       this.raidLive = null;
+      this.raidFollow = true;
+      this.raidPrefer = null;
+      this.raidChosen = null;
       // Con asalto no se acuesta a nadie de golpe (ni al acabar): cada uno va a lo suyo andando.
       n.out = true;
       this.raidZoom = this.zoomAnim?.to ?? this.camera.zoom;
@@ -5246,10 +6363,11 @@ export class RoomScene {
     const raid = this.raid;
     if (!raid) return;
     // Sigue corriendo aunque haya acabado: los números y los efectos acaban de subir y apagarse.
-    raid.update(dt);
+    raid.chosen = this.raidChosen;
+    raid.update(this.raidHold ? 0 : dt * this.raidSpeed);
     if (!raid.done) {
-      const f = raid.focus();
-      if (f && !this.pointers.size) this.camera.centerOn(f.x, f.y);
+      const f = raid.focus(this.raidPrefer);
+      if (f && this.raidFollow && !this.pointers.size) this.camera.centerOn(f.x, f.y);
       return;
     }
     // Se acabó: sigue de noche un rato (se ve cómo ha acabado) y luego amanece poco a poco.
@@ -5365,9 +6483,17 @@ export class RoomScene {
     const x1 = view.px + view.vw + 40;
     const y0 = GROUND - (view.py + view.vh + 40);
     const y1 = GROUND - (view.py - 40);
-    const near = [...this.lamps, ...this.incidentLamps, ...this.raidLamps(), ...this.nightLamps()]
+    this.roble.draw({ x0, x1 }, { lamp: lampK, night: nightK }, 1 - dl.day, this.moodLight);
+    this.terreno.draw({ x0, x1 }, this.moodLight, t, (x) => this.gust(x, t));
+    const near = [
+      ...this.lamps,
+      ...this.roble.lamps,
+      ...this.incidentLamps,
+      ...this.raidLamps(),
+      ...this.nightLamps(),
+    ]
       .filter((l) => l.zone[2] > x0 && l.zone[0] < x1 && l.zone[3] > y0 && l.zone[1] < y1)
-      .filter((l) => (!l.sun || sunLampK > 0.02) && (!l.night || nightK > 0.02))
+      .filter((l) => !l.off && (!l.sun || sunLampK > 0.02) && (!l.night || nightK > 0.02))
       .sort(
         (a, b) => Math.hypot(a.pos.x - cx, a.pos.y - cy) - Math.hypot(b.pos.x - cx, b.pos.y - cy),
       );
@@ -5379,17 +6505,31 @@ export class RoomScene {
       const l = near[i]!;
       const fl = 1 - l.flicker * noise(Math.floor(t * 9), l.seed);
       const k =
-        (l.sun ? sunLampK : l.night ? nightK : l.deep ? 1 : l.fire ? fireK : lampK) * l.power * fl;
-      data.set([l.pos.x, l.pos.y, l.pos.z, l.r], i * 4);
+        (l.sun ? sunLampK : l.night ? nightK : l.deep ? 1 : l.fire ? fireK : lampK) *
+        l.power *
+        fl *
+        (1 + (l.flare ?? 0) * 0.6);
+      data.set([l.pos.x + (l.dx ?? 0), l.pos.y, l.pos.z, l.r], i * 4);
       const c = l.sun ? sunC : [l.color[0] / 255, l.color[1] / 255, l.color[2] / 255];
       data.set(
         [c[0]! * k, c[1]! * k, c[2]! * k, l.outdoor && this.moodLight ? 0 : l.halo],
         row + i * 4,
       );
       data.set(l.zone, 2 * row + i * 4);
-      data.set([l.glow.x, l.glow.y, l.glow.z, l.walled ? 0 : 1], 3 * row + i * 4);
+      data.set([l.glow.x + (l.dx ?? 0), l.glow.y, l.glow.z, l.walled ? 0 : 1], 3 * row + i * 4);
     }
-    s.uLightCount.value = n;
+    // Qué focos alumbran cada trozo del mundo (la zona, ensanchada como en el shader).
+    const pad = this.moodLight ? WALL + PARTITION / 2 : 0;
+    const grid = s.uGrid.grid;
+    const zones = near.slice(0, n).map((l): LightZone => {
+      const p = l.walled ? 0 : pad;
+      return [l.zone[0] - p, l.zone[1], l.zone[2] + p, l.zone[3]];
+    });
+    if (grid.build(zones)) {
+      s.uGrid.value.needsUpdate = true;
+      s.uGridList.value.needsUpdate = true;
+      s.uGridAt.value.set(...grid.at);
+    }
     // Los halos de los faroles de fuera (con luz con ambiente): flotan delante y se suman a lo
     // de detrás, sea lo que sea (también el cielo); así no se cortan donde se acaba lo que hay
     // alrededor. Mismo cálculo que el de las superficies.
@@ -5397,12 +6537,13 @@ export class RoomScene {
       if (!l.outdoor || !l.halo) continue;
       let m = this.haloSprites.get(l);
       if (!m) {
-        m = this.haloSprite(l);
+        m = haloMesh(this.look, l.glow, l.halo);
         this.haloSprites.set(l, m);
         this.world.add(m);
       }
       m.visible = this.moodLight;
       if (!m.visible) continue;
+      m.position.x = l.dx ?? 0;
       // Como en la textura de los focos: su color por su fuerza (la de los faroles, `lampK`).
       const fl = 1 - l.flicker * noise(Math.floor(t * 9), l.seed);
       const k = (l.night ? nightK : l.fire ? fireK : lampK) * l.power * fl;
@@ -5448,34 +6589,56 @@ export class RoomScene {
         st.mood.visible = this.moodLight;
       }
       this.sky.draw(this.skyCtx, view.px, view.vw, view.vh, t, dl, nl, hz);
+      dropFondo();
       this.skyTex.needsUpdate = true;
     }
 
     // Partículas y la marca de la sala señalada, en una lámina por delante.
-    const live =
+    const busy =
       this.particles.list.length > 0 ||
       !!this.hover ||
       !!this.hoverProp ||
       !!this.hoverHero ||
+      !!this.hoverPet ||
+      this.hoverCron ||
       !!this.marker ||
-      !!this.targets?.length ||
       this.floats.length > 0 ||
       !!this.drag?.moved ||
       this.goals.size > 0 ||
       this.paths.length > 0 ||
       !!this.roomDrag?.moved ||
+      !!this.fromStash ||
       this.raising.length > 0 ||
       !!this.raid ||
       !!this.model?.incidents?.some((i) => i.duel) ||
       this.incidents.doorFights().length > 0 ||
-      !!this.routePts ||
       (!this.night && !!this.model?.heroes.some((h) => h.train)) ||
       this.crowd.drilling() ||
       this.crowd.bubbles().length > 0 ||
       this.crowd.guards().length > 0 ||
       this.crowd.vaultNappers().length > 0 ||
       !!this.crowd.messengerAt();
-    if (live || this.topLive) {
+    // Las casillas de obra y el camino de los bandidos solo cambian con la cámara y con su paso
+    // de animación: sin nada más vivo, la lámina no se repinta ni se sube cada fotograma (en el
+    // modo obras siempre hay casillas y eso pesaba mucho en el móvil).
+    const marks = !!this.targets?.length || !!this.routePts;
+    const live = busy || marks;
+    const calm = marks && !busy && this.topLive && !this.topDirty;
+    const key = calm
+      ? [
+          view.px,
+          view.py,
+          view.vw,
+          view.vh,
+          this.targets?.length ? Math.floor(this.t * 2) % 2 : 0,
+          this.routePts && !this.raid ? Math.floor(this.t * 12) % 8 : 0,
+          this.coverFade < 0.5,
+        ].join(' ')
+      : '';
+    const same = calm && key === this.topKey;
+    this.topKey = key;
+    this.topDirty = false;
+    if ((live || this.topLive) && !same) {
       const ctx = this.topCtx;
       ctx.clearRect(0, 0, view.vw, view.vh);
       if (this.routePts && !this.raid) this.raidRoute(this.routePts);
@@ -5502,10 +6665,19 @@ export class RoomScene {
         const r = id ? this.heroRect(id) : null;
         if (r) this.brackets(r);
       }
+      if (this.hoverPet) {
+        const r = this.pets.screenRect(this.hoverPet, view);
+        if (r) this.brackets({ x: r.x + view.px, y: r.y + view.py, w: r.w, h: r.h });
+      }
+      if (this.hoverCron) {
+        const r = this.cronRect(view);
+        if (r) this.brackets({ x: r.x + view.px, y: r.y + view.py, w: r.w, h: r.h });
+      }
       this.topTex.needsUpdate = true;
       this.topLive = live;
     }
 
+    this.pintaCapa();
     const r = this.renderer;
     // Primera pasada (prueba de sombras): la escena a una textura, solo por su profundidad.
     const w = window as unknown as {
@@ -5741,6 +6913,51 @@ export class RoomScene {
     }
   }
 
+  /**
+   * Lo tocable bajo un punto (alguien, un animal, un objeto o una sala) queda marcado con las
+   * esquinas doradas, igual para todo. Con el ratón, además su nombre; con el dedo, solo las
+   * esquinas mientras se apoya (no hay ratón que pase por encima).
+   */
+  private hoverAt(p: { x: number; y: number }, label: boolean): void {
+    const c = this.canvas;
+    const who = this.heroAt(p.x, p.y);
+    const pet = who ? null : this.petAt(p.x, p.y);
+    const cron = !who && !pet && this.cronAt(p.x, p.y);
+    const prop = who || pet || cron ? null : this.propAt(p.x, p.y);
+    const room = who || pet || cron || prop ? null : this.hit(...this.worldXY(p));
+    this.hoverHero = who;
+    this.hoverPet = pet;
+    this.hoverCron = cron;
+    this.hoverProp = prop;
+    this.hover = room;
+    if (!label) return;
+    c.style.cursor = who || pet || cron || prop || room ? 'pointer' : 'grab';
+    const text = pet
+      ? this.pets.label(pet)
+      : cron
+        ? `${t('roble.cronista.nombre')}\n${t('roble.cronista.sub_corto')}`
+        : prop
+          ? (prop.label ?? ACT_LABEL[prop.act!])
+          : who
+            ? this.crowd.hoverOf(who)
+            : (room?.label ?? null);
+    this.cb.onHover?.(text, text ? p : null);
+  }
+
+  private worldXY(p: { x: number; y: number }): [number, number] {
+    const w = this.camera.toWorld(p.x, p.y);
+    return [w.x, w.y];
+  }
+
+  /** Quita las esquinas de lo que se marcaba (y su nombre). */
+  private clearHover(): void {
+    this.hover = null;
+    this.hoverProp = null;
+    this.hoverHero = null;
+    this.hoverPet = null;
+    this.hoverCron = false;
+  }
+
   private brackets(rc: Rect): void {
     const { topCtx: ctx, camera } = this;
     const pulse = Math.floor(this.t * 3) % 2;
@@ -5940,6 +7157,28 @@ export class RoomScene {
     return this.pets.hit(v, cssX / camera.zoom, cssY / camera.zoom);
   }
 
+  /** El cronista de El Roble en la pantalla (relativo a la vista), si está. */
+  private cronRect(v: View): Rect | null {
+    const b = this.roble.cronista();
+    if (!b) return null;
+    const p0 = project(v, b.x, b.y, b.z);
+    const p1 = project(v, b.x + b.w, b.y + b.h, b.z);
+    return { x: p0.x, y: p0.y, w: p1.x - p0.x, h: p1.y - p0.y };
+  }
+
+  /** Si el cronista de El Roble está bajo un punto (no mientras se elige sitio para una obra). */
+  private cronAt(cssX: number, cssY: number): boolean {
+    if (this.targets) return false;
+    const { camera } = this;
+    const v: View = { px: camera.px, py: camera.py, vw: camera.vw, vh: camera.vh };
+    const r = this.cronRect(v);
+    if (!r) return false;
+    const x = cssX / camera.zoom;
+    const y = cssY / camera.zoom;
+    // Un poco de margen a los lados: es delgado.
+    return x >= r.x + r.w * 0.2 - 2 && x < r.x + r.w * 0.8 + 2 && y >= r.y + 2 && y < r.y + r.h;
+  }
+
   /** Tocar al gato (ronronea con corazones) o al perro (se sienta y ladra). */
   private pat(id: PetId): void {
     const head = this.pets.touch(id);
@@ -5974,11 +7213,18 @@ export class RoomScene {
     if (live) {
       const id = this.heroAt(cssX, cssY);
       if (!id) {
+        this.raidChosen = null;
         this.tapGoal(cssX, cssY);
         return;
       }
-      if (isBandit(id)) live.aim(id);
-      else if (live.tap(id)) this.cb.onSound?.('click', 0.8);
+      if (isBandit(id)) {
+        live.aim(id);
+        this.raidChosen = null;
+      } else if (isBeta() && live.live?.choices) {
+        // Con Beta (T3.3): tocar a uno de los nuestros lo elige (cámara lenta) o lo suelta.
+        this.raidChosen = this.raidChosen === id ? null : id;
+        this.cb.onSound?.('click', 0.6);
+      } else if (live.tap(id)) this.cb.onSound?.('click', 0.8);
       return;
     }
     const who = this.heroAt(cssX, cssY);
@@ -6000,8 +7246,19 @@ export class RoomScene {
       });
       return;
     }
-    if (this.signAt(cssX, cssY)) {
-      this.knockSign();
+    if (this.cronAt(cssX, cssY)) {
+      this.cb.onSound?.('click', 0.6);
+      this.cb.onHotspot?.('cronista', t('roble.cronista.nombre'), {
+        x: cssX,
+        y: cssY,
+        wx: w.x,
+        wy: w.y,
+      });
+      return;
+    }
+    const sign = this.signAt(cssX, cssY);
+    if (sign) {
+      this.knockSign(sign);
       return;
     }
     const prop = this.propAt(cssX, cssY);
@@ -6013,6 +7270,13 @@ export class RoomScene {
         wx: w.x,
         wy: w.y,
       });
+      return;
+    }
+    // Lo que se mueve al tocarlo: después de la gente y de lo que abre algo, antes que la sala.
+    const swing = this.swingAt(cssX, cssY);
+    if (swing) {
+      if ('touch' in swing) this.react(swing.touch, swing.x, swing.y, swing.u, swing.v);
+      else this.nudge(swing.s, swing.dir, swing.x, swing.y);
       return;
     }
     const h = this.hit(w.x, w.y);
@@ -6041,6 +7305,25 @@ export class RoomScene {
     }
     if (!d.moved) return;
     const { camera } = this;
+    // En el asalto (4d-4, un solo gesto): cerca de un bandido, el héroe se queda en su sitio y sale
+    // la flecha enganchada a él (soltar ahí: su blanco); si no, se le lleva a otra sala, como antes.
+    const show = this.liveRaid;
+    if (show && isBeta() && show.live?.choices) {
+      const w = camera.toWorld(p.x, p.y);
+      const foe = show.foeNear(w.x, w.y);
+      if (foe) {
+        if (!d.foe) this.crowd.drop(d.id, null);
+        d.foe = foe;
+        d.room = null;
+        d.ok = false;
+        show.apunta = { who: d.id, x: w.x, y: w.y, to: foe };
+        this.hover = null;
+        this.cb.onHover?.(null, null);
+        return;
+      }
+      d.foe = null;
+      show.apunta = null;
+    }
     const v: View = { px: camera.px, py: camera.py, vw: camera.vw, vh: camera.vh };
     this.crowd.hold(d.id, v, p.x / camera.zoom, p.y / camera.zoom);
     d.room = this.roomAt(p.x, p.y);
@@ -6057,6 +7340,12 @@ export class RoomScene {
     // En el asalto: la orden de ir a esa sala (va corriendo por su camino y se queda allí).
     const live = this.liveRaid;
     if (live) {
+      live.apunta = null;
+      // Soltado sobre un bandido (la flecha, 4d-4): ese es su blanco.
+      if (d.foe) {
+        live.marca(d.id, d.foe);
+        return;
+      }
       this.crowd.drop(d.id, null);
       if (d.room && live.send(d.id, d.room)) {
         const r = this.layout?.rooms.find((x) => x.room.id === d.room);
@@ -6120,16 +7409,55 @@ export class RoomScene {
     );
   }
 
+  /**
+   * En obras, el dedo quieto un momento sobre una sala que se puede mover la coge (sin elegirla
+   * antes): la vista deja de correr y su silueta va con el dedo, como al arrastrar la elegida.
+   */
+  private holdRoom(w: Point, p: Point): void {
+    clearTimeout(this.longPress);
+    const spot = this.spots.find(
+      (s) =>
+        s.id.startsWith('sala:') &&
+        this.movable.has(s.id.slice(5)) &&
+        w.x >= s.rect.x &&
+        w.x < s.rect.x + s.rect.w &&
+        w.y >= s.rect.y &&
+        w.y < s.rect.y + s.rect.h,
+    );
+    if (!spot) return;
+    this.longPress = window.setTimeout(() => {
+      const press = this.press;
+      if (!press || press.moved || this.pointers.size !== 1) return;
+      this.camera.dragging = false;
+      this.camera.stopInertia();
+      press.moved = true;
+      const id = spot.id.slice(5);
+      this.roomDrag = { id, x: p.x, y: p.y, moved: true, rect: spot.rect, held: p };
+      this.cb.onRoomDrag?.(id);
+      this.cb.onSound?.('click', 0.6);
+      navigator.vibrate?.(15);
+    }, LONG_PRESS);
+  }
+
   /** Suelta la sala que se llevaba: en una casilla válida se muda; si no, se queda donde estaba. */
   private endRoomDrag(p: Point): void {
+    const held = this.roomDrag?.held;
     this.roomDrag = null;
+    // Cogida y soltada sin moverla: se deja como estaba, sin aviso.
+    if (held && Math.hypot(p.x - held.x, p.y - held.y) < 8) return void this.cb.onRoomDrop?.();
+    // Soltada sobre una zona de la interfaz que la recoge (el cajón), manda esa zona aunque
+    // debajo haya una casilla.
+    const c = this.canvas.getBoundingClientRect();
+    const at = { x: p.x + c.left, y: p.y + c.top };
+    if (document.elementFromPoint(at.x, at.y)?.closest('[data-drop]'))
+      return void this.cb.onRoomDrop?.(at);
     const t = this.moveTargetAt(p.x, p.y);
     if (t) {
       const w = this.camera.toWorld(p.x, p.y);
       this.lastTap = w;
       this.cb.onHotspot?.(t.id, t.label, { x: p.x, y: p.y, wx: w.x, wy: w.y });
       this.cb.onSound?.('build', 0.5);
-    } else this.cb.onRoomDrop?.();
+    } else this.cb.onRoomDrop?.(at);
   }
 
   /** El andamio de las salas que se levantan: lo que falta por subir, en sombra, y el polvo. */
@@ -6154,10 +7482,11 @@ export class RoomScene {
       const y = Math.round(r.y - camera.py);
       const w = Math.round(r.w);
       const h = Math.round(r.h);
-      // La sala sube de abajo arriba: lo que falta, en sombra.
+      // La sala sube de abajo arriba: lo que falta, en sombra (que entra poco a poco: de golpe y
+      // con la cámara encima, la pantalla se quedaba a oscuras).
       const up = Math.min(1, k / 0.85);
       const rest = Math.round(h * (1 - up));
-      ctx.globalAlpha = 0.7;
+      ctx.globalAlpha = 0.5 * Math.min(1, k / 0.1);
       ctx.fillStyle = P.black;
       ctx.fillRect(x, y, w, rest);
       // El andamio: postes y tablones de madera, que se van al final.
@@ -6192,7 +7521,7 @@ export class RoomScene {
 
   /** Lo que se ve mientras se lleva una sala: su silueta bajo el dedo, verde si cabe ahí. */
   private roomGhost(): void {
-    const d = this.roomDrag;
+    const d = this.fromStash ?? this.roomDrag;
     if (!d?.moved) return;
     const { topCtx: ctx, camera } = this;
     const t = this.moveTargetAt(d.x, d.y);
@@ -6214,9 +7543,34 @@ export class RoomScene {
     ctx.fillRect(x + rw - 2, y, 2, rh);
   }
 
+  /**
+   * La capa lisa del asalto (4d-4, como la de la pelea): la flecha y los aros a la resolución de
+   * la pantalla, encima del lienzo. Se crea la primera vez que hace falta, junto al lienzo.
+   */
+  private pintaCapa(): void {
+    const raid = this.raid;
+    const nada = !raid || (!raid.capa.flechas.length && !raid.capa.aros.length);
+    if (nada && !this.capa) return;
+    if (!this.capa) {
+      const c = document.createElement('canvas');
+      c.className = 'scene-capa';
+      c.setAttribute('aria-hidden', 'true');
+      this.canvas.parentElement?.appendChild(c);
+      this.capa = c;
+    }
+    pintaCapa(
+      this.canvas,
+      this.capa,
+      this.camera.vw,
+      nada ? [] : raid!.capa.flechas,
+      nada ? [] : raid!.capa.aros,
+    );
+  }
+
   private cancelDrag(): void {
     if (!this.drag) return;
     this.drag.ok = false;
+    this.drag.foe = null;
     this.endDrag();
   }
 
@@ -6432,7 +7786,7 @@ export class RoomScene {
    * o lo de la sala.
    */
   private goalIconFor(id: string, room: Room): GoalIcon {
-    const inc = this.model?.incidents?.find((i) => i.room === room.id);
+    const inc = this.model?.incidents?.find((i) => i.room === room.id && !i.entering);
     const how = inc ? INCIDENTS[inc.kind].how : null;
     const worker = !!this.model?.heroes.find((h) => h.id === id)?.staff;
     return goalIcon(room.type, { incident: how === 'heroe' || how === 'alguien', worker });
@@ -6543,6 +7897,11 @@ export class RoomScene {
       if (this.pointers.size === 1) {
         this.press = { x: p.x, y: p.y, moved: false, time: performance.now() };
         this.camera.stopInertia();
+        // Con el dedo, lo que se va a tocar se marca ya al apoyarlo (como el ratón al pasar).
+        if (e.pointerType !== 'mouse') {
+          clearTimeout(this.pressMarkTimer);
+          this.hoverAt(p, false);
+        }
         // Sobre alguien que se puede coger, el dedo lo lleva; si no, mueve la cámara.
         const live = this.liveRaid;
         const who = this.targets
@@ -6572,9 +7931,13 @@ export class RoomScene {
           w.y < grab.y + grab.h
         )
           this.roomDrag = { id: this.grabbable!, x: p.x, y: p.y, moved: false, rect: grab };
-        else this.camera.dragging = true;
+        else {
+          this.camera.dragging = true;
+          this.holdRoom(w, p);
+        }
       } else if (this.pointers.size === 2) {
         this.cancelDrag();
+        this.clearHover();
         const [a, b] = [...this.pointers.values()];
         // El pellizco manda: se para el zoom animado que hubiera y se sigue desde donde va.
         this.zoomAnim = null;
@@ -6591,35 +7954,7 @@ export class RoomScene {
       const p = local(e);
       const prev = this.pointers.get(e.pointerId);
       if (!prev) {
-        const who = this.heroAt(p.x, p.y);
-        this.hoverHero = who;
-        const pet = who ? null : this.petAt(p.x, p.y);
-        if (pet) {
-          this.hover = null;
-          this.hoverProp = null;
-          c.style.cursor = 'pointer';
-          this.cb.onHover?.(this.pets.label(pet), p);
-          return;
-        }
-        const prop = who ? null : this.propAt(p.x, p.y);
-        this.hoverProp = prop;
-        if (prop) {
-          this.hover = null;
-          c.style.cursor = 'pointer';
-          this.cb.onHover?.(prop.label ?? ACT_LABEL[prop.act!], p);
-          return;
-        }
-        if (who) {
-          this.hover = null;
-          c.style.cursor = 'pointer';
-          this.cb.onHover?.(this.crowd.hoverOf(who), p);
-          return;
-        }
-        const w = this.camera.toWorld(p.x, p.y);
-        const h = this.hit(w.x, w.y);
-        this.hover = h;
-        c.style.cursor = h ? 'pointer' : 'grab';
-        this.cb.onHover?.(h ? h.label : null, h ? p : null);
+        this.hoverAt(p, true);
         return;
       }
       this.pointers.set(e.pointerId, p);
@@ -6630,6 +7965,7 @@ export class RoomScene {
         // lo que había entre ellos sigue entre ellos, también si se mueven a la vez.
         const [a, b] = [...this.pointers.values()];
         const mid = this.between(a!, b!);
+        if (this.raid && isBeta()) this.raidFollow = false;
         pin.raw = (pin.z0 * Math.hypot(a!.x - b!.x, a!.y - b!.y)) / pin.d0;
         const z = Math.max(this.minZoom(this.cssW, this.cssH), Math.min(MAX_ZOOM, pin.raw));
         this.camera.zoomAround(z, pin.mid.x, pin.mid.y);
@@ -6641,6 +7977,7 @@ export class RoomScene {
       }
       if (this.drag) {
         this.moveDrag(p);
+        if (this.drag?.moved) this.clearHover();
         return;
       }
       if (this.roomDrag) {
@@ -6654,7 +7991,7 @@ export class RoomScene {
           this.cb.onSound?.('click', 0.4);
         }
         if (d.moved) {
-          this.hover = null;
+          this.clearHover();
           this.cb.onHover?.(null, null);
         }
         return;
@@ -6662,18 +7999,23 @@ export class RoomScene {
       const now = performance.now();
       const dt = (now - (this.press?.time ?? now)) / 1000;
       if (this.press) {
-        if (Math.hypot(p.x - this.press.x, p.y - this.press.y) > 5) this.press.moved = true;
+        if (Math.hypot(p.x - this.press.x, p.y - this.press.y) > 5) {
+          this.press.moved = true;
+          clearTimeout(this.longPress);
+        }
         this.press.time = now;
       }
       if (this.press?.moved) {
         c.style.cursor = 'grabbing';
+        // En el asalto, arrastrar la vista deja de seguir la pelea (hasta «Seguir la pelea»).
+        if (this.raid && isBeta()) this.raidFollow = false;
         this.camera.drag(p.x - prev.x, p.y - prev.y, dt);
-        this.hover = null;
-        this.hoverProp = null;
+        this.clearHover();
         this.cb.onHover?.(null, null);
       }
     });
     const end = (e: PointerEvent) => {
+      clearTimeout(this.longPress);
       const p = local(e);
       if (this.roomDrag?.moved) {
         this.pointers.delete(e.pointerId);
@@ -6694,6 +8036,10 @@ export class RoomScene {
       if (this.pointers.size < 2) this.endPinch();
       if (this.pointers.size === 0) {
         this.camera.release();
+        if (e.pointerType !== 'mouse') {
+          clearTimeout(this.pressMarkTimer);
+          this.pressMarkTimer = window.setTimeout(() => this.clearHover(), 250);
+        }
         if (wasClick) {
           swallowGhostClick(c);
           this.click(p.x, p.y);
@@ -6705,6 +8051,7 @@ export class RoomScene {
     c.addEventListener('pointerup', end);
     c.addEventListener('pointercancel', (e) => {
       this.pointers.delete(e.pointerId);
+      if (e.pointerType !== 'mouse') this.clearHover();
       if (this.pointers.size < 2) this.endPinch();
       this.cancelDrag();
       if (this.roomDrag?.moved) this.cb.onRoomDrop?.();
@@ -6714,9 +8061,7 @@ export class RoomScene {
     });
     c.addEventListener('pointerleave', () => {
       if (!this.pointers.size) {
-        this.hover = null;
-        this.hoverProp = null;
-        this.hoverHero = null;
+        this.clearHover();
         this.cb.onHover?.(null, null);
       }
     });

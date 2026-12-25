@@ -14,6 +14,21 @@ describe('avisos de la campanita', () => {
     expect(gatherAlerts(newGame('tranquila'))).toEqual([]);
   });
 
+  it('el arcón no da para todo: aviso con cuántas se venden esta noche, al arcón', () => {
+    const s = newGame('arcon');
+    s.building.rooms.find((r) => r.type === 'armeria')!.level = 0;
+    s.inventory = Array.from({ length: 11 }, (_, i) => ({
+      id: `t${i}`,
+      name: 'Anillo',
+      desc: 'Un anillo.',
+      value: 10,
+      kind: 'tesoro' as const,
+    }));
+    const a = gatherAlerts(s).find((x) => x.id.startsWith('arcon:'))!;
+    expect(a.go).toEqual({ arcon: 'tesoros' });
+    expect(a.text).toMatch(/se venden 3 cosas/);
+  });
+
   it('una expedición que espera respuesta: aviso mientras dure, con lo que queda, y abre su visor', () => {
     let s = newGame('espera');
     s.stats = { ...emptyStats(), maxLvl: 8 };
@@ -101,6 +116,23 @@ describe('avisos de la campanita', () => {
     const a = gatherAlerts(s).find((x) => x.id === 'heridos')!;
     expect(a.text).toContain(h.name);
     expect(a.go).toEqual({ room: roomOf(s, 'enfermeria').id });
+  });
+
+  it('con alguien puesto en la enfermería no avisa, aunque vaya de camino', () => {
+    const s = newGame('enfermero');
+    const inf = roomOf(s, 'enfermeria');
+    inf.level = 1;
+    delete inf.works;
+    const h = s.heroes[0]!;
+    h.status = 'herido';
+    h.days = 3;
+    h.cot = inf.id;
+    for (const w of s.workers) if (w.room === inf.id) w.room = undefined;
+    expect(gatherAlerts(s).some((x) => x.id === 'heridos')).toBe(true);
+    const w = s.workers[0]!;
+    w.room = inf.id;
+    w.walk = 0;
+    expect(gatherAlerts(s).some((x) => x.id === 'heridos')).toBe(false);
   });
 
   it('la sala sin nadie lleva a la sala; quien no tiene tarea, a Tareas', () => {

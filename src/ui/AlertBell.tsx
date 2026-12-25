@@ -39,6 +39,7 @@ export function AlertBell({
   onHistory,
   open,
   onOpen,
+  today,
 }: {
   alerts: Notice[];
   onGo: (n: Notice) => void;
@@ -55,6 +56,8 @@ export function AlertBell({
   onHistory?: () => void;
   open: BellView | null;
   onOpen: (v: BellView | null) => void;
+  /** El día de hoy (para «Hoy» y «Ayer» en el correo). */
+  today?: number;
 }) {
   const setOpen = (v: BellView | null) => onOpen(v);
   const [peek, setPeek] = useState<Notice | null>(null);
@@ -142,7 +145,8 @@ export function AlertBell({
         };
 
   const unread = reports.filter((r) => !r.read).length;
-  const n = alerts.length + unread;
+  // U5: la cifra cuenta solo lo que pide actuar (los avisos); los informes nuevos, un punto.
+  const n = alerts.length;
   // Sin avisos, el color de los informes nuevos (de un grupo que ha vuelto, bueno).
   const worst = alerts[0]?.k ?? 'good';
   const hushable = alerts.filter((a) => hushRule(a) !== 'never' && !gone[a.id]);
@@ -160,7 +164,7 @@ export function AlertBell({
     <div class="alerts">
       <button
         key={ring}
-        class={`btn-icon alerts-bell ${n ? `has-${worst}` : 'is-quiet'} ${ring ? 'is-ringing' : ''}`}
+        class={`btn-icon alerts-bell ${n || unread ? `has-${worst}` : 'is-quiet'} ${ring ? 'is-ringing' : ''}`}
         data-tut="correo"
         aria-label={t('barra.alertbell.campana', { avisos: alerts.length, informes: unread })}
         aria-expanded={!!open}
@@ -172,7 +176,11 @@ export function AlertBell({
         }}
       >
         <Icon name="bell" size={16} />
-        {n > 0 && <b class="alerts-count">{n > 9 ? '9+' : n}</b>}
+        {n > 0 ? (
+          <b class="alerts-count">{n > 9 ? '9+' : n}</b>
+        ) : unread > 0 ? (
+          <i class="alerts-dot" />
+        ) : null}
       </button>
       {peek && !open && (
         <button class={`alerts-peek k-${peek.k}`} role="status" onClick={() => go(peek)}>
@@ -184,6 +192,20 @@ export function AlertBell({
         <>
           <div class="alerts-scrim" onClick={() => setOpen(null)} />
           <div class="alerts-pop" role="dialog" aria-label={t('barra.alertbell.avisos_e_informes')}>
+            {/* U1: el mismo marco que los paneles (título y X). */}
+            <header class="panel-head alerts-head">
+              <h2>{t('barra.alertbell.buzon')}</h2>
+              <button
+                class="btn-icon"
+                aria-label={t('barra.panel.cerrar')}
+                onClick={() => {
+                  audio.play('close');
+                  setOpen(null);
+                }}
+              >
+                <Icon name="close" size={14} />
+              </button>
+            </header>
             <Tabs
               label={t('barra.alertbell.buzon')}
               value={open}
@@ -202,7 +224,8 @@ export function AlertBell({
                   id: 'informes',
                   label: t('barra.alertbell.informes'),
                   icon: 'letter',
-                  alert: unread,
+                  // U5: lo nuevo para leer no es rojo (no pide actuar): su cifra, sin alarma.
+                  count: unread || undefined,
                 },
               ]}
             />
@@ -210,6 +233,7 @@ export function AlertBell({
               <div class="alerts-mail">
                 <MailPanel
                   reports={reports}
+                  today={today}
                   onOpen={(id) => {
                     setOpen(null);
                     onReport(id);

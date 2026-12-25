@@ -11,10 +11,17 @@ import { temperCost } from '../core/crafting';
 import { SLOT_NAMES, priceOf, slotOf } from '../core/gear';
 import type { Item } from '../core/model';
 import type { SkillId } from '../core/party';
-import { RARITY_NAMES, PERK_INFO, itemName } from '../data/items';
+import { RARITY_NAMES, itemName, perkLine, perkName, perkText } from '../data/items';
+import { isBeta } from '../core/motor/beta';
+import { PiezaPelea, piezaResumen } from './fichaCombate';
+import type { Provecho } from '../core/provecho';
+import { GanaChapa, VaChapa, ganaTexto } from './Provecho';
+import { PiezaCifras } from './PiezaCifras';
 import { ROOMS } from '../data/rooms';
 import { haptic } from '../platform/haptics';
-import { ItemImage } from './ItemImage';
+import { ItemImage, itemProps } from './ItemImage';
+import { ARMAS, armaDeObjeto } from '../core/armas';
+import { ArmaLinea, TipoIcon } from './armaVista';
 import { Icon } from './icons';
 import { t, tx } from '../textos';
 import { skillName } from '../data/labels';
@@ -48,10 +55,88 @@ export interface GridEntry {
   who?: string;
   /** Clave única en la rejilla (un objeto puesto y otro del arcón pueden compartir id). */
   key: string;
+  /** Con Beta, al equipar: su efecto ya se lo da otra pieza que lleva (dos no se suman, T2.4). */
+  aviso?: string;
+  /** Con Beta, al equipar: por qué no se la puede poner (otra clase, sin mano): en gris y al final. */
+  no?: string;
+  /** Con Beta, al equipar: lo que gana con ella, y si es de las mejores para él (resaltada). */
+  prov?: Provecho;
+  mejor?: boolean;
+}
+
+/**
+ * Mantener pulsado (o el ratón encima) para leer una pieza. `gesto` va en el botón; `leido()`, al
+ * principio de su clic: si la pulsación fue para leer, ese toque no hace nada más.
+ */
+export function useMantener(abre: () => void, cierra: () => void) {
+  const hold = useRef<{ t: number; x: number; y: number; fired: boolean } | null>(null);
+  const suelta = () => {
+    if (hold.current) clearTimeout(hold.current.t);
+  };
+  useEffect(() => suelta, []);
+  return {
+    gesto: {
+      onPointerDown: (ev: PointerEvent) => {
+        if (ev.pointerType === 'mouse') return;
+        const t = window.setTimeout(() => {
+          if (!hold.current) return;
+          hold.current.fired = true;
+          haptic('select');
+          abre();
+        }, HOLD_MS);
+        hold.current = { t, x: ev.clientX, y: ev.clientY, fired: false };
+      },
+      onPointerMove: (ev: PointerEvent) => {
+        const h = hold.current;
+        if (h && !h.fired && Math.hypot(ev.clientX - h.x, ev.clientY - h.y) > 8) {
+          clearTimeout(h.t);
+          hold.current = null;
+        }
+      },
+      onPointerUp: suelta,
+      onPointerCancel: suelta,
+      onPointerEnter: (ev: PointerEvent) => {
+        if (ev.pointerType === 'mouse') abre();
+      },
+      onPointerLeave: (ev: PointerEvent) => {
+        if (ev.pointerType === 'mouse') cierra();
+      },
+      onContextMenu: (ev: Event) => ev.preventDefault(),
+    },
+    leido: () => {
+      const f = !!hold.current?.fired;
+      hold.current = null;
+      return f;
+    },
+  };
+}
+
+/** Con el dedo, el recuadro se queda hasta el siguiente toque (en cualquier sitio). */
+export function useCierraTip(abierto: unknown, cierra: () => void) {
+  useEffect(() => {
+    if (!abierto) return;
+    const off = (ev: PointerEvent) => {
+      if (ev.pointerType !== 'mouse') cierra();
+    };
+    const t = setTimeout(() => document.addEventListener('pointerdown', off, true), 0);
+    return () => {
+      clearTimeout(t);
+      document.removeEventListener('pointerdown', off, true);
+    };
+  }, [abierto]);
+}
+
+/** Dónde va el recuadro de una casilla: debajo o, si no cabe, encima. */
+export function tipSitio(at: DOMRect) {
+  const W = Math.min(300, innerWidth - 16);
+  const left = Math.max(8, Math.min(innerWidth - W - 8, at.left + at.width / 2 - W / 2));
+  return at.bottom + 260 < innerHeight || at.top < 260
+    ? { left: `${left}px`, top: `${at.bottom + 10}px`, width: `${W}px` }
+    : { left: `${left}px`, bottom: `${innerHeight - at.top + 10}px`, width: `${W}px` };
 }
 
 /** Una casilla. */
-function ItemTile({
+export function ItemTile({
   e,
   selected,
   onPick,
@@ -62,103 +147,155 @@ function ItemTile({
   onPick: () => void;
   onTip: (el: HTMLElement | null) => void;
 }) {
-  const { it, who } = e;
+  const { it, who, aviso, no, prov, mejor } = e;
+  const arma = isBeta() ? armaDeObjeto(it) : null;
+  const tipo = arma && ARMAS[arma].tipo;
   const stats = itemStats(it);
   // Dos fichas como mucho, la mayor primero; solo se agranda si sube más que la otra.
   const chips = [...stats].sort((a, b) => b.n - a.n).slice(0, 2);
   const tie = chips.length === 2 && chips[0]!.n === chips[1]!.n;
   const ref = useRef<HTMLButtonElement>(null);
-  const hold = useRef<{ t: number; x: number; y: number; fired: boolean } | null>(null);
+  const { gesto, leido } = useMantener(
+    () => onTip(ref.current),
+    () => onTip(null),
+  );
   const label = [
     itemName(it),
     RARITY_NAMES[it.rarity ?? 0],
-    ...stats.map((s) => `+${s.n} ${s.k}`),
-    it.perk ? PERK_INFO[it.perk] : '',
+    ...(isBeta()
+      ? [piezaResumen(it)]
+      : [...stats.map((s) => `+${s.n} ${s.k}`), it.perk ? perkLine(it.perk) : '']),
     who ? t('ficha.itemgrid.lo_lleva', { quien: who }) : '',
+    aviso ?? '',
+    no ?? '',
+    prov ? ganaTexto(prov) : '',
   ]
     .filter(Boolean)
     .join(', ');
   return (
     <button
       ref={ref}
-      class={`item-tile tier-${tierOf(it.rarity)} ${selected ? 'is-sel' : ''}`}
+      class={`item-tile tier-${tierOf(it.rarity)} ${selected ? 'is-sel' : ''} ${no ? 'is-no' : ''} ${mejor ? 'is-mejor' : ''}`}
       aria-label={label}
+      aria-disabled={no ? true : undefined}
       aria-pressed={selected}
-      onPointerDown={(ev) => {
-        if (ev.pointerType === 'mouse') return;
-        const t = window.setTimeout(() => {
-          if (!hold.current) return;
-          hold.current.fired = true;
-          haptic('select');
-          onTip(ref.current);
-        }, HOLD_MS);
-        hold.current = { t, x: ev.clientX, y: ev.clientY, fired: false };
-      }}
-      onPointerMove={(ev) => {
-        const h = hold.current;
-        if (h && Math.hypot(ev.clientX - h.x, ev.clientY - h.y) > 8) {
-          clearTimeout(h.t);
-          hold.current = null;
-        }
-      }}
-      onPointerUp={() => {
-        if (hold.current) clearTimeout(hold.current.t);
-      }}
-      onPointerEnter={(ev) => {
-        if (ev.pointerType === 'mouse') onTip(ref.current);
-      }}
-      onPointerLeave={(ev) => {
-        if (ev.pointerType === 'mouse') onTip(null);
-      }}
-      onContextMenu={(ev) => ev.preventDefault()}
+      {...gesto}
       onClick={() => {
         // Lo que se mantuvo pulsado para leer no se elige al soltar.
-        if (hold.current?.fired) {
-          hold.current = null;
-          return;
-        }
-        hold.current = null;
+        if (leido()) return;
+        // La que no se puede poner solo se lee.
+        if (no) return onTip(ref.current);
         onPick();
       }}
     >
       {it.plus ? <b class="item-plus">+{it.plus}</b> : null}
       {it.perk && (
-        <span class="item-perk">
+        <span class={`item-perk ${aviso ? 'is-repe' : ''}`}>
           <Icon name="star" size={10} />
         </span>
       )}
-      <ItemImage icon={it.icon ?? 'espada'} rarity={it.rarity} name={tx(it.name)} scale={3} />
-      <span class="item-chips">
-        {chips.map((s, i) => (
-          <span
-            key={s.k}
-            class={`item-chip skill-${SKILL_SHORT[s.k]} ${i || tie ? '' : 'is-main'}`}
-          >
-            {t('ficha.itemgrid.chapa', { hab: t(`etiquetas.habilidades_corto.${s.k}`), n: s.n })}
-          </span>
-        ))}
-      </span>
+      <ItemImage
+        icon={it.icon ?? 'espada'}
+        rarity={it.rarity}
+        name={tx(it.name)}
+        arma={arma}
+        hilo={it.hilo}
+        scale={3}
+      />
+      {tipo && !no && <TipoIcon tipo={tipo} size={12} />}
+      {prov && <GanaChapa p={prov} />}
+      {prov && <VaChapa p={prov} it={it} />}
+      {no && <span class="item-no">{no}</span>}
+      {no ? null : isBeta() ? (
+        // Con Beta (T2.3): lo que da en la pelea, en iconos, o, si nada, su ventaja.
+        <PiezaCifras it={it} size={12} />
+      ) : (
+        <span class="item-chips">
+          {chips.map((s, i) => (
+            <span
+              key={s.k}
+              class={`item-chip skill-${SKILL_SHORT[s.k]} ${i || tie ? '' : 'is-main'}`}
+            >
+              {t('ficha.itemgrid.chapa', { hab: t(`etiquetas.habilidades_corto.${s.k}`), n: s.n })}
+            </span>
+          ))}
+        </span>
+      )}
       {who && <span class="item-who">{who[0]}</span>}
     </button>
   );
 }
 
 /** El recuadro con todo lo de un objeto, pegado a su casilla (debajo o, si no cabe, encima). */
-function ItemTip({ e, at }: { e: GridEntry; at: DOMRect }) {
-  const { it, who } = e;
-  const slot = slotOf(it);
+/** Lo que sube, su ventaja y si se puede mejorar (en el recuadro y en la barra del elegido, U3). */
+export function ItemFacts({ it }: { it: Item }) {
   const cost = temperCost(it);
-  const W = Math.min(300, innerWidth - 16);
-  const left = Math.max(8, Math.min(innerWidth - W - 8, at.left + at.width / 2 - W / 2));
-  const below = at.bottom + 260 < innerHeight || at.top < 260;
-  const style = below
-    ? { left: `${left}px`, top: `${at.bottom + 10}px`, width: `${W}px` }
-    : { left: `${left}px`, bottom: `${innerHeight - at.top + 10}px`, width: `${W}px` };
+  if (isBeta()) {
+    // Con Beta (T2.3): lo que da en la pelea por su ranura, su ventaja y, al pie, lo de los encargos.
+    const stats = itemStats(it);
+    return (
+      <>
+        <ArmaLinea it={it} />
+        <PiezaPelea it={it} />
+        {cost && (
+          <small class="item-tip-more">
+            {t('ficha.itemgrid.se_puede_mejorar_a', {
+              to: cost.to,
+              sala: ROOMS[cost.room].name.toLowerCase(),
+            })}
+          </small>
+        )}
+        {stats.length > 0 && (
+          <small class="item-tip-encargos">
+            <span>{t('ficha.combate.en_los_encargos')}</span>{' '}
+            {stats
+              .map((s) => t('ficha.itemgrid.sube', { n: s.n, hab: skillName(s.k) }))
+              .join(' · ')}
+          </small>
+        )}
+      </>
+    );
+  }
   return (
-    <div class={`item-tip tier-${tierOf(it.rarity)}`} role="tooltip" style={style}>
+    <div class="item-tip-stats">
+      {itemStats(it).map((s) => (
+        <span key={s.k}>
+          <b class={`item-chip skill-${SKILL_SHORT[s.k]}`}>
+            {t(`etiquetas.habilidades_corto.${s.k}`)}
+          </b>{' '}
+          {t('ficha.itemgrid.sube', { n: s.n, hab: skillName(s.k) })}
+          {s.n !== s.base && (
+            <small> {t('ficha.itemgrid.del_taller', { base: s.base, taller: s.n - s.base })}</small>
+          )}
+        </span>
+      ))}
+      {it.perk && (
+        <span>
+          <Icon name="star" size={12} /> <b>{perkName(it.perk)}:</b> {perkText(it.perk)}
+        </span>
+      )}
+      {cost ? (
+        <small>
+          {t('ficha.itemgrid.se_puede_mejorar_a', {
+            to: cost.to,
+            sala: ROOMS[cost.room].name.toLowerCase(),
+          })}
+        </small>
+      ) : it.plus ? (
+        <small>{t('ficha.itemgrid.mejorado_del_todo_no')}</small>
+      ) : null}
+    </div>
+  );
+}
+
+export function ItemTip({ e, at }: { e: Omit<GridEntry, 'key'>; at: DOMRect }) {
+  const { it, who, aviso, no } = e;
+  const slot = slotOf(it);
+  return (
+    <div class={`item-tip tier-${tierOf(it.rarity)}`} role="tooltip" style={tipSitio(at)}>
       <div class="item-tip-head">
         <span class={`item-tip-icon tier-${tierOf(it.rarity)}`}>
-          <ItemImage icon={it.icon ?? 'espada'} rarity={it.rarity} name={tx(it.name)} scale={2} />
+          <ItemImage {...itemProps(it)} plus={0} scale={2} />
         </span>
         <span>
           <b>
@@ -171,37 +308,9 @@ function ItemTip({ e, at }: { e: GridEntry; at: DOMRect }) {
           </em>
         </span>
       </div>
-      <div class="item-tip-stats">
-        {itemStats(it).map((s) => (
-          <span key={s.k}>
-            <b class={`item-chip skill-${SKILL_SHORT[s.k]}`}>
-              {t(`etiquetas.habilidades_corto.${s.k}`)}
-            </b>{' '}
-            {t('ficha.itemgrid.sube', { n: s.n, hab: skillName(s.k) })}
-            {s.n !== s.base && (
-              <small>
-                {' '}
-                {t('ficha.itemgrid.del_taller', { base: s.base, taller: s.n - s.base })}
-              </small>
-            )}
-          </span>
-        ))}
-        {it.perk && (
-          <span>
-            <Icon name="star" size={12} /> {PERK_INFO[it.perk]}
-          </span>
-        )}
-        {cost ? (
-          <small>
-            {t('ficha.itemgrid.se_puede_mejorar_a', {
-              to: cost.to,
-              sala: ROOMS[cost.room].name.toLowerCase(),
-            })}
-          </small>
-        ) : it.plus ? (
-          <small>{t('ficha.itemgrid.mejorado_del_todo_no')}</small>
-        ) : null}
-      </div>
+      <ItemFacts it={it} />
+      {aviso && <small class="combate-aviso">{aviso}</small>}
+      {no && <small class="combate-aviso">{no}</small>}
       {it.desc && <p class="item-tip-desc">«{tx(it.desc)}»</p>}
       <div class="item-tip-foot">
         <span>
@@ -232,18 +341,7 @@ export function ItemGrid({
   tut?: string;
 }) {
   const [tip, setTip] = useState<{ key: string; at: DOMRect } | null>(null);
-  // Con el dedo, el recuadro se queda hasta el siguiente toque (en cualquier sitio).
-  useEffect(() => {
-    if (!tip) return;
-    const off = (ev: PointerEvent) => {
-      if (ev.pointerType !== 'mouse') setTip(null);
-    };
-    const t = setTimeout(() => document.addEventListener('pointerdown', off, true), 0);
-    return () => {
-      clearTimeout(t);
-      document.removeEventListener('pointerdown', off, true);
-    };
-  }, [tip]);
+  useCierraTip(tip, () => setTip(null));
   const shown = tip && entries.find((e) => e.key === tip.key);
   return (
     <>

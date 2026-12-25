@@ -3,6 +3,7 @@ import {
   Combat,
   MAX_TIME,
   STEP,
+  VIDA,
   heroUnit,
   questFoes,
   runCombat,
@@ -43,18 +44,14 @@ describe('la pelea contra un jefe', () => {
     expect(again).toEqual(live.result);
   });
 
-  it('repetida con cubrirse y críticos a medias, sale igual (la IA no se mete distinto)', () => {
+  it('repetida con ataques a medias, sale igual (la IA no se mete distinto)', () => {
     for (const seed of ['r1', 'r2', 'r3']) {
       const st = setup(seed, 16);
       const live = new Combat(st, [], false);
-      let covered = 0;
       while (!live.result) {
-        const h = live.heroes().find((u) => u.hp > 0);
-        // Se cubre solo en el primer aviso y coge solo algunas ocasiones de crítico.
-        if (h && !covered && live.events.some((e) => e.kind === 'warn'))
-          if (live.order({ who: h.id, kind: 'cover' })) covered++;
+        // Solo algunos ataques, cuando el paso cae en múltiplo de tres.
         for (const u of live.heroes())
-          if (u.critOpen && live.step % 3 === 0) live.order({ who: u.id, kind: 'crit' });
+          if (live.step % 3 === 0) live.order({ who: u.id, kind: 'skill' });
         live.tick();
       }
       const again = new Combat(st, live.orders, false);
@@ -63,20 +60,17 @@ describe('la pelea contra un jefe', () => {
     }
   });
 
-  it('coger la ocasión de crítico hace que el golpe entre crítico', () => {
+  it('sin rombo de crítico ni «¡Cubríos!» (T3.2, CB7): esas órdenes ya no valen', () => {
     const c = new Combat(setup('critico'), [], false);
-    let taken = 0;
     while (!c.result) {
-      for (const u of c.heroes())
-        if (u.critOpen && !u.critTaken && c.order({ who: u.id, kind: 'crit' })) taken++;
+      for (const u of c.heroes()) {
+        expect(u.critOpen).toBeFalsy();
+        expect(c.order({ who: u.id, kind: 'crit' })).toBe(false);
+        expect(c.order({ who: u.id, kind: 'cover' })).toBe(false);
+      }
       c.tick();
     }
-    const crits = c.events.filter(
-      (e) => e.kind === 'hit' && e.crit && c.unit(e.from)?.side === 'h',
-    ).length;
-    expect(taken).toBeGreaterThan(0);
-    // Cada ocasión cogida acaba en crítico (salvo la última si la pelea termina antes).
-    expect(crits).toBeGreaterThanOrEqual(taken - 1);
+    expect(c.events.some((e) => e.kind === 'chance' || e.kind === 'cover')).toBe(false);
   });
 
   it('sin tocar nada, la pelea va igual que si se las apañan solos', () => {
@@ -86,24 +80,6 @@ describe('la pelea contra un jefe', () => {
     }
   });
 
-  it('cubrirse a tiempo del golpe fuerte del jefe quita mucho daño', () => {
-    const st = setup('cubrirse', 16);
-    const hurt = (cover: boolean) => {
-      const c = new Combat(st, [], false);
-      while (!c.result && !c.events.some((e) => e.kind === 'special')) {
-        if (cover && c.events.some((e) => e.kind === 'warn'))
-          c.order({ who: c.heroes()[0]!.id, kind: 'cover' });
-        c.tick();
-      }
-      const special = c.events.find((e) => e.kind === 'special')!;
-      return c.events.reduce(
-        (a, e) => a + (e.step === special.step && e.kind === 'hit' ? e.amount : 0),
-        0,
-      );
-    };
-    expect(hurt(true)).toBeLessThan(hurt(false) * 0.6);
-  });
-
   it('las órdenes que no valen no cuentan (cubrirse sin aviso, habilidad sin cargar)', () => {
     const c = new Combat(setup('mal'), [], false);
     const h = c.heroes()[0]!;
@@ -111,6 +87,34 @@ describe('la pelea contra un jefe', () => {
     h.charge = 3;
     expect(c.order({ who: h.id, kind: 'skill' })).toBe(false);
     expect(c.orders).toHaveLength(0);
+  });
+
+  it('el golpe fuerte de siempre (montajes sin ficha): la IA se cubre a veces', () => {
+    let covered = 0;
+    let all = 0;
+    for (const seed of ['k1', 'k2', 'k3', 'k4', 'k5', 'k6', 'k7', 'k8']) {
+      const c = new Combat(setup(seed, 10), [], false);
+      c.run();
+      const specials = c.events.filter((e) => e.kind === 'special');
+      all += specials.length;
+      covered += specials.filter((e) => e.kind === 'special' && e.covered).length;
+    }
+    expect(covered).toBeGreaterThan(0);
+    expect(covered).toBeLessThan(all);
+  });
+
+  it('el sobredaño de quien cae queda en el registro y en el resultado (CB5)', () => {
+    for (const seed of ['s1', 's2', 's3', 's4']) {
+      const c = new Combat(setup(seed, 40));
+      const r = c.run();
+      for (const id of r.downed) {
+        const down = c.events.find((e) => e.kind === 'down' && e.to === id);
+        const u = c.unit(id)!;
+        expect(down && down.kind === 'down' && down.over).toBe(u.over);
+        expect(r.over![id]).toBeCloseTo((u.over! * VIDA) / u.max, 2);
+      }
+      expect(Object.keys(r.over!).sort()).toEqual([...r.downed].sort());
+    }
   });
 
   it('un jefe más duro gana más a menudo', () => {

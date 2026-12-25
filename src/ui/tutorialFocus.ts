@@ -1,4 +1,5 @@
 import type { Action } from '../core/game';
+import { slotOf } from '../core/gear';
 import type { GameState } from '../core/model';
 import { tutorialHero, tutorialQuest, tutorialStep } from '../core/tutorial';
 
@@ -73,19 +74,18 @@ function obras(s: GameState, st: string, w: WorksSpots | undefined): Focus | nul
       return { targets: [T('martillo')] };
     case 'o-solar':
       return { targets: [...spot(w, (a) => a.type === 'buyPlot'), T('cerrar')] };
-    case 'o-mudar': {
-      const r = id('cocina');
+    case 'o-salon':
+      return grow('salon');
+    case 'o-cajon': {
+      // La cocina, en el cajón: se coge de ahí (tocándola o arrastrándola) y se suelta en el solar.
+      const r = v.building.stash?.find((x) => x.type === 'cocina')?.id ?? '';
       if (w?.moving === r)
         return {
           targets: spot(w, (a) => a.type === 'move' && a.col === plot && a.floor === 0),
           scene: true,
         };
-      // Con la cocina elegida vale «Mover» o cogerla con el dedo.
-      if (w?.selected === r) return { targets: [T('mover')], also: [`sala:${r}`] };
-      return { targets: [`sala:${r}`, T('cerrar')] };
+      return { targets: [T('cajon-cocina'), T('cerrar')] };
     }
-    case 'o-salon':
-      return grow('salon');
     case 'o-excavar':
       return {
         targets: [
@@ -132,14 +132,33 @@ export function tutorialFocus(
     }
     case 'enfermeria':
       return {
-        targets: [T('mejorar-enfermeria'), room(s, 'enfermeria')].filter(Boolean) as string[],
+        // El botón de la sala abre la confirmación: su «Arreglar» va primero (si no, se quedaba
+        // bloqueado detrás del velo y no había forma de seguir).
+        targets: [
+          T('mejorar-ok-enfermeria'),
+          T('mejorar-enfermeria'),
+          room(s, 'enfermeria'),
+        ].filter(Boolean) as string[],
       };
     case 'mover':
       return { targets: [room(s, 'cocina')].filter(Boolean) as string[], scene: true };
     case 'informe':
       return { targets: [T('informe'), T('correo')] };
-    case 'equipo':
-      return { targets: [T('equipar'), T('equipo'), ...heroCard(tutorialHero(s))] };
+    case 'equipo': {
+      // Elegido en el arcón, falta «Ponérselo» (si no se señala, queda detrás del velo).
+      // La casilla justa del objeto (si no, se abría otra y no salía en el arcón).
+      const it = s.inventory.find((i) => i.kind !== 'tesoro');
+      const sl = it ? slotOf(it) : null;
+      return {
+        targets: [
+          T('ponerselo'),
+          T('equipar'),
+          ...(sl ? [T(`equipo-${sl}`)] : []),
+          T('equipo'),
+          ...heroCard(tutorialHero(s)),
+        ],
+      };
+    }
     case 'ratas':
       return { targets: [`escena:${T('incidente')}`] };
     case 'rumor':

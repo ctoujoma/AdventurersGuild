@@ -6,15 +6,21 @@
 - Trabajo en curso: el arte de cada sala, ver [`docs/salas/encargo-arte.md`](docs/salas/encargo-arte.md).
 - Si eres el agente de arte, el plan y el estado de lo que viene: [`docs/plan-arte.md`](docs/plan-arte.md)
   (léelo al empezar y ponlo al día al acabar cada pieza).
-- Enemigos de las expediciones (calco de las hojas del usuario, animación, visor): [`docs/enemigos.md`](docs/enemigos.md).
+- Enemigos de las expediciones (calco de las hojas del usuario, animación, visor, y el «Taller de enemigos» para
+  retocarlos y aplicar sus cambios): [`docs/enemigos.md`](docs/enemigos.md).
 - Si eres el agente principal, para retomar: [`docs/agente-principal.md`](docs/agente-principal.md).
 - Decisiones abiertas con el usuario (aprobar o rechazar por partes): [`docs/decisiones.md`](docs/decisiones.md)
   y la página «Decisiones del Jarro» (https://claude.ai/artifact/5MgZx3bgd3pJQay91rDtjk). Léelas antes de empezar algo nuevo.
 - Rework de la interfaz (auditoría, lo hecho y lo pendiente, tanda en curso): [`docs/rework-ui.md`](docs/rework-ui.md).
+- Combate (auditoría con cifras, rediseño, asedio en los dos sentidos y multijugador; decisiones CB1–CB15):
+  [`docs/propuesta-combate.md`](docs/propuesta-combate.md); encargo del orquestador: [`docs/encargos/combate.md`](docs/encargos/combate.md).
 - Economía del oro (auditoría, lo hecho y lo pendiente; `npm run auditoria`): [`docs/economia.md`](docs/economia.md).
 - Online con amigos y tablón de renombre (decidido; plan por pasos): [`docs/online.md`](docs/online.md).
+- Rendimiento con la taberna grande (qué pesaba, cómo medirlo, lo que queda): [`docs/rendimiento.md`](docs/rendimiento.md).
 - Plan del juego completo (lo decidido, por fases y quién hace qué): [`docs/plan.md`](docs/plan.md).
   Ideas y detalle: [`docs/futuro.md`](docs/futuro.md).
 - **Textos:** todo texto del juego va en `src/textos/<idioma>/*.yaml` y se usa con `t('zona.clave', { huecos })`;
   frases enteras (plurales y género con ICU). Convención y estado: [`docs/textos.md`](docs/textos.md).
+- **Avisos de novedades:** al ir a abrir un PR, pregunta al usuario si quiere aviso de novedades
+  (diapositivas que ven una vez los jugadores de antes) para ese cambio. Cómo: [`docs/novedades.md`](docs/novedades.md).
 - Antes de subir: `npm run lint && npm run format:check && npm run typecheck && npm test && npm run build`.

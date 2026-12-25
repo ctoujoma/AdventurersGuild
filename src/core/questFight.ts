@@ -6,14 +6,22 @@
  * como dibuja la tira) que acabe igual: se prueban semillas y, si hace falta, enemigos más fuertes
  * o más flojos, hasta que el motor gane o pierda como la tirada (y, si se puede, caigan los que
  * vuelven heridos). La tira la repite tal cual (`world/visor/replay.ts`), con cada golpe y cifra.
+ *
+ * Con Beta (T4.2, CB1) ya no: la pelea la decide el motor (`questBattle`) y la tirada se queda en
+ * las pruebas del camino (`core/pruebas.ts`). Lo de la tirada (`fightLike`, `previewOutcome`) se
+ * conserva sin Beta hasta cerrar F4.
  */
 import type { BossKind } from '../data/bosses';
+import type { FoeId } from '../data/enemigos';
 import { bossOf } from './chains';
-import { packUnits, runCombat, setupCombat, type CombatSetup } from './combat';
-import { heroUnit } from './fight';
+import { packUnits, setupCombat, templeRoll, type CombatSetup } from './combat';
+import { CUENTA, pideUnits } from './poder';
+import { crewOf, fightEdges, fightPide, lifeAtFight, luckUsed, questPlan } from './pruebas';
+import { replayCombat } from './motor';
+import { heroUnit } from './ficha';
 import { hpOf } from './health';
 import { foeCount, journey, type FoeKind } from './journey';
-import { DAY_SECONDS } from './balance';
+import { DAY_SECONDS, PRUEBA } from './balance';
 import type { BossFight, GameState, Mission, Outcome } from './model';
 import { msg } from '../textos';
 import { equip, resolveMission } from './resolve';
@@ -27,6 +35,16 @@ const FOE_ENGINE: Record<FoeKind, BossKind> = {
   muerto: 'ahogado',
   alimana: 'sierpe',
   grande: 'jabali',
+};
+
+/** Su ficha (T3.1, desde la v2): la de un enemigo de las expediciones de esa familia. */
+const FOE_DEF: Record<FoeKind, FoeId> = {
+  bestia: 'lobos',
+  trasgo: 'trasgos',
+  bandido: 'contrabandistas',
+  muerto: 'ahogado_suelto',
+  alimana: 'culebra',
+  grande: 'trol',
 };
 
 /** Semillas que se prueban antes de conformarse con la más parecida. */
@@ -68,14 +86,13 @@ function setupFor(s: GameState, m: Mission, mult: number, k: number): CombatSetu
   const party = m.heroIds
     .map((id) => s.heroes.find((h) => h.id === id))
     .filter((h) => !!h && h.status !== 'muerto' && h.status !== 'desaparecido');
-  const heroes = equip(party as NonNullable<(typeof party)[number]>[], s.fac).map((h) =>
-    heroUnit(h),
-  );
+  const armed = equip(party as NonNullable<(typeof party)[number]>[], s.fac);
+  const heroes = armed.map((h) => heroUnit(h, { fac: s.fac, party: armed, arbol: s.arbol }));
   const j = journey(m);
   const n = Math.max(1, m.quest.challenges.length);
   const diff = m.quest.challenges.reduce((a, c) => a + c.diff, 0) / n;
   const engine = FOE_ENGINE[j.foe];
-  const foes = packUnits(engine, diff, foeCount(j)).map((u) => ({
+  const foes = packUnits(engine, diff, foeCount(j), 0, { foe: FOE_DEF[j.foe] }).map((u) => ({
     ...u,
     max: Math.max(1, Math.round(u.max * mult)),
     atk: u.atk * mult,
@@ -106,7 +123,7 @@ export function fightLike(
     const mult = want.won ? 1 / (1 + STEP_MULT * step) : 1 + STEP_MULT * step;
     const setup = setupFor(s, m, mult, k);
     last = setup;
-    const res = runCombat(setup);
+    const res = replayCombat(setup);
     if (res.won !== want.won) continue;
     const missing = want.hurt.filter((id) => !res.downed.includes(id)).length;
     const extra = res.downed.filter((id) => !want.hurt.includes(id)).length;
@@ -114,15 +131,62 @@ export function fightLike(
     if (!best || score < best.score) best = { setup, score };
     if (score === 0) break;
   }
-  return best ? { setup: best.setup, won: want.won } : { setup: last!, won: runCombat(last!).won };
+  return best
+    ? { setup: best.setup, won: want.won }
+    : { setup: last!, won: replayCombat(last!).won };
 }
 
-/** Juega la pelea de un encargo al empezar: acaba como acabará su tirada (`at`: cuándo empezó). */
+/**
+ * Juega la pelea de un encargo al empezar (`at`: cuándo empezó). Con Beta (las pruebas tiradas al
+ * salir, T4.2), la de verdad: la decide el motor (`questBattle`). Si no, una que acabe como acabará
+ * su tirada.
+ */
 export function questFight(s: GameState, m: Mission): NonNullable<Mission['fight']> {
-  return {
-    ...fightLike(s, m, previewOutcome(s, m)),
-    at: (s.day - 1) * DAY_SECONDS + (s.clock ?? 0),
-  };
+  const at = (s.day - 1) * DAY_SECONDS + (s.clock ?? 0);
+  if (questPlan(m)) return { ...questBattle(s, m), at };
+  return { ...fightLike(s, m, previewOutcome(s, m)), at };
+}
+
+/**
+ * La pelea de un encargo con Beta (T4.2, CB1): el grupo, como llega (con lo que dejaron las
+ * pruebas del camino), contra los enemigos de su familia, tantos como dibuja la tira, con la fuerza
+ * que pide (`fightPide`) y la misma cuenta que las expediciones (`pideUnits`). Se las apañan solos:
+ * los héroes, con sus tácticas (la IA). La decide el motor.
+ */
+export function questBattle(s: GameState, m: Mission): { setup: CombatSetup; won: boolean } {
+  const plan = m.plan!;
+  const q = m.quest;
+  const party = crewOf(s, m);
+  const armed = equip(party, s.fac);
+  const heroes = armed.map((h) =>
+    heroUnit(h, { fac: s.fac, party: armed, arbol: s.arbol, paga: q.reward }),
+  );
+  const j = journey(m);
+  const engine = FOE_ENGINE[j.foe];
+  const seed = `pelea-${m.id}`;
+  const n = foeCount(j);
+  // (La alarma: uno más y algo más fuerte.)
+  const pide = fightPide(q, plan) * (CUENTA[n] ?? 1) * (j.more ? 1 + PRUEBA.alarma : 1);
+  const foes = pideUnits(engine, pide, n, templeRoll(seed), { foe: FOE_DEF[j.foe] });
+  const setup = setupCombat(seed, engine, heroes, foes);
+  const edge = fightEdges(q, plan, armed);
+  for (const u of setup.units) {
+    if (u.side === 'e') {
+      if (edge.shielded) u.def += PRUEBA.arcanoDef;
+      if (edge.ambushed) u.cool = 0;
+      continue;
+    }
+    const h = party.find((x) => x.id === u.id);
+    if (!h) continue;
+    // Llega con la vida que le queda (menos la trampa y el cansancio).
+    u.hp = Math.max(1, Math.round(u.max * lifeAtFight(h, q, plan)));
+    if (edge.first) u.cool = 0;
+    if (edge.ambushed) u.cool += u.every;
+    // La suerte, una vez por salida (U3): si la gastó en una prueba, ya no le salva aquí.
+    const used = luckUsed(plan, h.id);
+    if (used && u.luck) u.luck = Math.max(0, u.luck - used) || undefined;
+  }
+  return { setup, won: replayCombat(setup).won };
 }
 
 /**

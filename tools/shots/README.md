@@ -18,6 +18,9 @@ Sirven para revisar a ojo los cambios de la escena de salas (no son tests).
    pintado (solo vista) salen también a nivel 4; `NIVELES=4` saca solo ese nivel y `SIN_N4=1` se
    queda en el 3 (para la versión de antes).
 
+5b. Miniaturas de la hoja de obras: `NIVELES=1 node tools/shots/galeria.mjs <carpeta> 4173` y
+`python3 tools/shots/miniaturas.py <carpeta>` (las deja en `src/assets/miniaturas/`).
+
 6. Colores por sala: `node tools/shots/tintes.mjs <carpeta> <tipos> [temas] [zoom]` saca cada
    sala (al nivel más alto y ancha) con los temas que se le digan (`casa` = sin tema), de día y
    de noche; con `ESPERA=<ms>`, espera más de noche.
@@ -43,14 +46,21 @@ pelea de cada jefe (por defecto, los tres nuevos) y la saca a media pelea.
    recorre todas las pantallas (por ejemplo a `420 860` y `1280 760`) y deja un PNG de cada una
    y `medidas.json` (cuánto tapa la taberna, letras, tamaños de letra, scroll, tarjetas).
 
+9b. Rendimiento con una taberna grande: `node tools/textos/esbuild.mjs tools/taberna-grande.ts grande
+grande.json [héroes] [días]` hace la partida; `PARTIDA=grande.json node tools/shots/rendimiento.mjs
+[freno] [puerto]` dice cuánto tarda en abrirse cada pantalla con el procesador frenado (×6, un móvil
+modesto), y `node tools/shots/gpu.mjs <puerto> grande.json nueva` lo que cuesta pintar la escena.
+
 El juego deja a mano `window.__game` (`get()`/`set(estado)`) y `window.__scene` (la escena)
 para preparar cualquier situación antes de la captura: subir salas de nivel, provocar un asalto
 (`s.raid = {…}` y terminar el día), abrir el modo obras, etc.
 
 9. Tamaños de pantalla: `node tools/shots/tallas.mjs <carpeta> [tamaños] [puerto]` abre las
    pantallas principales en 13 tamaños (de 320 × 568 a 1366 × 768, en vertical y tumbado) y dice
-   qué botones quedan fuera o recortados; sale con error si queda alguno. Pasarlo tras tocar la
-   barra de arriba, la del día, las pestañas o los paneles.
+   qué botones quedan fuera o recortados; sale con error si queda alguno. También el modo obras
+   (con borrador y con una sala elegida) y el tutorial de obras jugado entero: avisa si el foco
+   de algún paso queda tapado (la nota, la barra o el menú) o si no se acaba. Pasarlo tras tocar
+   la barra de arriba, la del día, las pestañas, los paneles, el modo obras o su tutorial.
 
 10. Clima: `node tools/shots/clima.mjs <carpeta> [tiempos] [vistas]` fuerza cada tiempo
     (`despejado,nubes,nublado,niebla`, …) y saca la vista desde fuera, el patio y una sala con
@@ -79,3 +89,25 @@ para preparar cualquier situación antes de la captura: subir salas de nivel, pr
 15. Guía de obras (Ajustes › «Repetir tutoriales»): `node tools/shots/guia.mjs` juega el tutorial
     de obras y un borrador sin pagar, y deja las capturas y sus marcos (`marcos.json`) en
     `src/assets/guia/`. Míralas en el juego después: si la cámara se movió, se vuelve a lanzar.
+
+16. La cara del combate (T1.2, detrás de Beta): con `vite preview` en marcha,
+    `node tools/shots/combate-cara.mjs <carpeta> <ancho> <alto> [puerto] [piezas]`. Piezas: `jefe`
+    (en directo, el golpe del final, la victoria y la repetición), `derrota`, `visor`, `asalto` y
+    `viejo` (Beta apagada).
+
+17. La ficha de combate (T2.3, con Beta): con `vite preview` en marcha,
+    `node tools/shots/combate-ficha.mjs <carpeta> <ancho> <alto> [puerto] [piezas]` saca cómo se ven
+    hoy la ficha, el equipar, el arcón, el consejo del arcón y la pelea, con los héroes de
+    `docs/maquetas/combate-ficha/cifras.json`.
+
+18. El Roble (con Beta), con la partida de verdad: `ANCHO=3000 node tools/shots/roble.mjs <carpeta>`,
+    al principio (el terreno sin anexo) y con el anexo, a cada nivel (`NIVELES=i,0,1,2,3`, `NOCHE=1`).
+    De cerca: `NIVELES=3 ORBES=20 node tools/shots/roble-hojas.mjs <carpeta>` lo saca con el dato
+    fingido, a cada nivel, de día y de noche, con los orbes que se pidan (más opciones en su
+    cabecera: de lejos, clásico, el orbe que nace, el paseo del cronista, las paletas). Un proceso por
+    nivel a la vez va mucho más rápido. `python3 tools/shots/roble.py <carpeta> capturas/roble` junta
+    las hojas.
+
+19. La ventana de El Roble: `node tools/shots/roble-ventana.mjs <carpeta> [pc,movil,tumbado]` la
+    saca (con cola, sin cronista, en ruinas y desde la ficha de un héroe) y avisa con «NO» si algún
+    toque no lleva adonde debe. `ESTILO=madera` y `IDIOMA=en`.

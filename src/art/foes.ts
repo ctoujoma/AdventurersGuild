@@ -92,6 +92,8 @@ export interface FoeArt {
    * estos colores (de oscuro a claro) y vuelve a su sitio.
    */
   leap?: { cols: readonly string[] };
+  /** Va siempre en llamas (la Dragona de Ceniza): solo adorno (`world/visor/vfx-fuego.ts`). */
+  arde?: true;
 }
 
 /** Recorta lo vacío alrededor (para la pose de caído). */

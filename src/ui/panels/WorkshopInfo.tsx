@@ -4,6 +4,9 @@
  * una sola rejilla) y, en la sastrería, Vestir (tinte y prenda de un héroe). Lo que se está
  * haciendo sale en «Sala» y encima de cada pestaña, para ver al momento lo que se encarga.
  */
+import { LeyendaEquipo } from '../PiezaCifras';
+import { armaDeObjeto } from '../../core/armas';
+import { isBeta } from '../../core/motor/beta';
 import { useState } from 'preact/hooks';
 import { ItemImage } from '../ItemImage';
 import { DRESS_GOLD, DRESS_HOURS, POTION_GOLD, POTION_HOURS } from '../../core/balance';
@@ -16,7 +19,6 @@ import {
   canPotion,
   goodChance,
   POTION_MATS,
-  potionCap,
   canTemper,
   canUndo,
   clockHours,
@@ -44,12 +46,15 @@ import { GARMENTS, TINTS, TINT_IDS, type Dress, type GarmentId } from '../../dat
 import { TRADES, type Trade } from '../../data/workers';
 import { hasUnlock, unlockSource } from '../../core/goals';
 import { listNames } from '../../core/text';
+import { apagado, Why } from '../Why';
 import { Icon } from '../icons';
 import { Portrait } from '../Portrait';
 import type { TabItem } from '../Tabs';
 import { heroFrame, lookOf, marksOf } from '../view';
 import { t, tx } from '../../textos';
 import { timeLeft } from '../tiempo';
+import { potionStock, StockShelf } from '../StockShelf';
+import { TallerCrear } from './TallerCrear';
 
 const pct = (p: number) => `${Math.round(p * 100)} %`;
 
@@ -110,6 +115,7 @@ export function WorkshopInfo({
     TRADES[room.type as Trade]?.name.m.toLowerCase() ?? t('paneles.workshopinfo.alguien');
   return (
     <div class="forge">
+      {/* Las pociones guardadas, lo primero que se ve de la alquimia. */}
       <h4 class="sec-title">{t('paneles.workshopinfo.en_marcha')}</h4>
       <span class="row-sub">
         {jobs.length
@@ -151,6 +157,8 @@ export function WorkshopInfo({
               <BufferImage buf={potionIcon()} scale={2} />
             ) : (
               <ItemImage
+                arma={c.item ? armaDeObjeto(c.item) : rc!.common.arma}
+                hilo={c.item ? c.item.hilo : rc!.hilo}
                 icon={c.item?.icon ?? rc!.icon}
                 rarity={c.item?.rarity}
                 plus={c.item?.plus}
@@ -197,11 +205,15 @@ export function WorkshopInfo({
           </article>
         );
       })}
-      {room.type === 'alquimia' && !tab && <PotionStock game={game} />}
       {tab === 'crear' && room.type === 'alquimia' && (
         <PotionRow game={game} room={room} onAct={onAct} />
       )}
-      {tab === 'crear' && <CraftList game={game} room={room} onAct={onAct} />}
+      {tab === 'crear' &&
+        (isBeta() ? (
+          <TallerCrear game={game} room={room} onAct={onAct} />
+        ) : (
+          <CraftList game={game} room={room} onAct={onAct} />
+        ))}
       {tab === 'templar' && <TemperGrid game={game} room={room} onAct={onAct} />}
       {tab === 'vestir' && room.type === 'sastreria' && (
         <DressPicker game={game} room={room} onAct={onAct} />
@@ -222,14 +234,9 @@ function forWork(game: GameState, room: Room) {
 }
 
 /** Crear: una fila por receta sabida; las que faltan por aprender, en una línea al final. */
-/** «Pociones: 3 de 6», con lo que hacen. */
+/** Las pociones guardadas, en su estante (las mismas que se ven junto a las raciones). */
 function PotionStock({ game }: { game: GameState }) {
-  return (
-    <span class="row-sub potion-stock" data-help={t('talleres.pocion.ayuda')}>
-      <BufferImage buf={potionIcon()} scale={1} />{' '}
-      <b>{t('talleres.pocion.titulo', { n: game.potions ?? 0, tope: potionCap(game) })}</b>
-    </span>
-  );
+  return <StockShelf items={[potionStock(game)]} />;
 }
 
 /** La poción, la receta de serie de la alquimia: no sale un objeto, suben las pociones. */
@@ -256,12 +263,12 @@ function PotionRow({
               {t('talleres.pocion.dos', { pct: Math.round(goodChance(game, room.id) * 100) })}
             </span>
             <MatCost game={game} mats={POTION_MATS} />
+            <Why why={onAct && why} />
           </span>
           {onAct && (
             <button
               class="btn btn-gold"
-              disabled={!!why}
-              title={why ?? undefined}
+              {...apagado(why)}
               aria-label={t('talleres.pocion.preparar')}
               onClick={() => onAct({ type: 'potion', room: room.id })}
             >
@@ -270,7 +277,6 @@ function PotionRow({
           )}
         </article>
       </div>
-      {why && <span class="row-sub room-bad">{why}</span>}
     </>
   );
 }
@@ -315,12 +321,12 @@ function CraftList({
                     </span>
                   </span>
                   <MatCost game={game} mats={rc.mats} />
+                  <Why why={onAct && why} />
                 </span>
                 {onAct && (
                   <button
                     class="btn btn-gold"
-                    disabled={!!why}
-                    title={why ?? undefined}
+                    {...apagado(why)}
                     aria-label={t('paneles.workshopinfo.crear_por_monedas', {
                       nombre: tx(rc.common.name),
                       oro: rc.gold,
@@ -362,7 +368,9 @@ function TemperGrid({
   const sel = work.find((w) => w.it.id === pick);
   return (
     <>
-      <span class="row-sub">{t('paneles.workshopinfo.lo_del_arcon_que')}</span>
+      <span class="row-sub">
+        {t('paneles.workshopinfo.lo_del_arcon_que')} {isBeta() && <LeyendaEquipo />}
+      </span>
       <ItemGrid
         label={t('paneles.workshopinfo.lo_del_arcon_para')}
         entries={work.map(({ it }) => ({ it, key: it.id }))}
@@ -399,14 +407,20 @@ function TemperGrid({
                   })
                 : t('paneles.workshopinfo.desmontar_ya_sabes_hacerlo')}
             </span>
+            {onAct && sel.temper && <Why why={canTemper(game, room.id, sel.it.id)} />}
+            {onAct &&
+              sel.unmake &&
+              canUndo(game, room.id, sel.it.id) !==
+                (sel.temper && canTemper(game, room.id, sel.it.id)) && (
+                <Why why={canUndo(game, room.id, sel.it.id)} />
+              )}
           </span>
           {onAct && (
             <span class="forge-acts">
               {sel.temper && (
                 <button
                   class="btn btn-gold"
-                  disabled={!!canTemper(game, room.id, sel.it.id)}
-                  title={canTemper(game, room.id, sel.it.id) ?? undefined}
+                  {...apagado(canTemper(game, room.id, sel.it.id))}
                   aria-label={t('paneles.workshopinfo.mejorar_a_por_monedas', {
                     item_name: itemName(sel.it),
                     to: sel.temper.to,
@@ -424,8 +438,7 @@ function TemperGrid({
               {sel.unmake && (
                 <button
                   class="btn btn-wood"
-                  disabled={!!canUndo(game, room.id, sel.it.id)}
-                  title={canUndo(game, room.id, sel.it.id) ?? undefined}
+                  {...apagado(canUndo(game, room.id, sel.it.id))}
                   onClick={() => {
                     onAct({ type: 'undoItem', room: room.id, itemId: sel.it.id });
                     setPick(null);
@@ -561,7 +574,7 @@ function DressPicker({
                   key={g ?? 'nada'}
                   role="radio"
                   aria-checked={to.garment === g}
-                  class={`btn ${to.garment === g ? 'btn-gold' : 'btn-wood'}`}
+                  class={`btn btn-wood`}
                   onClick={() => setTo({ ...to, garment: g })}
                 >
                   {g ? GARMENTS[g].name : t('paneles.workshopinfo.sin_prenda')}
@@ -574,8 +587,8 @@ function DressPicker({
       {h && onAct && (
         <button
           class="btn btn-gold room-act"
+          {...apagado(why !== t('talleres.ropa.igual') && why)}
           disabled={!!why}
-          title={why ?? undefined}
           onClick={() => {
             onAct({ type: 'dressAt', room: room.id, heroId: h.id, dress: to });
             setWho(null);
@@ -584,7 +597,7 @@ function DressPicker({
           {t('paneles.workshopinfo.vestir_2')} <Icon name="coin" size={10} /> {DRESS_GOLD}
         </button>
       )}
-      {h && why && why !== t('talleres.ropa.igual') && <p class="qs-warn">{why}</p>}
+      {h && onAct && <Why why={why !== t('talleres.ropa.igual') && why} />}
     </div>
   );
 }

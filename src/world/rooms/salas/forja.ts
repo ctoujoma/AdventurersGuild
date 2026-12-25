@@ -24,6 +24,7 @@ import {
   row,
   solid,
   stretchesOf,
+  type Glow,
   type RoomArt,
   type Thing,
   type WallCtx,
@@ -44,30 +45,38 @@ export function forge(level: number, lit: boolean): PixelBuffer {
   const w = 30;
   const h = 64;
   return Prop.piece(w, h, (p) => {
-    // Tiro y campana de piedra ennegrecida.
+    // Tiro y campana de piedra ennegrecida (acaba a media altura: debajo, la boca del fuego).
     stoneWall(p, 10, 0, 10, 12, 'tiro-forja', { ramp: STONE, bw: 5, bh: 3 });
-    for (let y = 12; y < 34; y++) {
-      const hw = Math.round(5 + ((y - 12) / 21) * 10);
+    for (let y = 12; y < 26; y++) {
+      const hw = Math.round(5 + ((y - 12) / 13) * 10);
       const x0 = 15 - hw;
-      p.hline(x0, y, hw * 2, y > 26 ? P.black : y % 3 ? P.navy : P.slate);
+      p.hline(x0, y, hw * 2, y % 3 ? P.navy : P.slate);
       p.set(x0, y, P.steel);
       p.set(x0 + hw * 2 - 1, y, P.black);
     }
-    p.rect(0, 33, w, 2, P.slate);
-    p.hline(0, 33, w, P.fog);
+    p.rect(0, 25, w, 2, P.slate);
+    p.hline(0, 25, w, P.fog);
+    // La boca: hueco oscuro entre la campana y el hogar, con las brasas al fondo. Las llamas de
+    // la escena (`FORGE_FIRE`) salen de ahí y caben dentro (antes tapaban la campana y el ladrillo).
+    p.rect(1, 27, 28, 11, P.black);
+    p.vline(0, 27, 11, P.slate);
+    p.vline(w - 1, 27, 11, P.navy);
     // Hogar de ladrillo con la cama de brasas encima.
     stoneWall(p, 1, 40, 28, 24, 'hogar-forja', { ramp: BRICK, bw: 6, bh: 3 });
     p.rect(0, 38, w, 3, P.slate);
     p.hline(0, 38, w, P.steel);
-    p.rect(4, 35, 22, 3, P.black);
     if (lit) {
-      for (let x = 5; x < 25; x += 2) p.set(x, 36, x % 4 ? P.orange : P.gold);
-      p.hline(7, 37, 16, P.brick);
+      // El fondo de la boca, al rojo cerca de las brasas.
+      p.hline(2, 33, 26, P.plum);
+      p.rect(2, 34, 26, 1, P.rust);
+      for (let x = 3; x < 27; x += 2) p.set(x, 36, x % 4 ? P.orange : P.gold);
+      p.hline(3, 35, 24, P.brick);
+      p.hline(3, 37, 24, P.brick);
       p.set(13, 35, P.lemon);
       p.set(17, 35, P.lemon);
     } else {
-      for (let x = 5; x < 25; x += 3) p.set(x, 36, P.steel);
-      web(p, 2, 13, 1);
+      for (let x = 3; x < 27; x += 3) p.set(x, 37, P.steel);
+      web(p, 2, 27, 1);
     }
     // Boca de la ceniza abajo.
     p.rect(10, 54, 10, 10, P.black);
@@ -95,6 +104,18 @@ export function forge(level: number, lit: boolean): PixelBuffer {
     }
   });
 }
+
+/**
+ * La luz y las llamas de la fragua: nacen en la cama de brasas (a 27 px del suelo; la llama se
+ * pinta desde `dy - 8`) y, más bajas que las de un hogar, caben en la boca (hasta la campana).
+ */
+const forgeFire = (lvl: number): Glow => ({
+  ...fire(35, 80 + lvl * 15, FORGE, true),
+  flames: [
+    { dx: -4, dy: 0, size: 0.8 },
+    { dx: 4, dy: 0, size: 0.65 },
+  ],
+});
 
 /** El yunque en su tocón (con una hoja encima desde el nivel 2). */
 export function anvil(level: number, rusty = false): PixelBuffer {
@@ -361,12 +382,7 @@ function things(room: Room, w: number): Thing[] {
   const t: Thing[] = [];
   for (const s of stretchesOf(room, w)) {
     if (s.kind === 'left') {
-      t.push(
-        task(
-          solid(forge(lvl, true), s.x0 + FORGE_X, 0, fire(28, 80 + lvl * 15, FORGE, true)),
-          'fuelle',
-        ),
-      );
+      t.push(task(solid(forge(lvl, true), s.x0 + FORGE_X, 0, forgeFire(lvl)), 'fuelle'));
       t.push(task(thick(at(anvil(lvl), s.x0 + ANVIL_X, FREE), 7, 'metal'), 'yunque'));
     } else if (s.kind === 'mid' && s.i === 1)
       t.push(
@@ -378,7 +394,8 @@ function things(room: Room, w: number): Thing[] {
     else if (s.kind === 'mid')
       t.push(
         ...row(s, [
-          [smelter(lvl >= 2), WALL + 2, lvl >= 2 ? fire(4, 60, FORGE, false) : undefined],
+          // La llama, dentro de la boca del horno (de 1 a 10 px del suelo).
+          [smelter(lvl >= 2), WALL + 2, lvl >= 2 ? fire(10, 60, FORGE, false) : undefined],
           [ore(), WALL - 2],
         ]),
       );

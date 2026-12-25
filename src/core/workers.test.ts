@@ -34,6 +34,16 @@ function libre(seed: string): GameState {
 }
 
 describe('trabajadores', () => {
+  it('a quien pide trabajo en la barra se le puede decir que se vaya', () => {
+    const s = newGame('fuera');
+    const w = { ...structuredClone(s.workers[0]!), id: 'sk1', name: 'Pepa', fee: 20 };
+    s.seekers = [w];
+    const next = reduce(s, { type: 'reject', id: 'sk1' });
+    expect(next.seekers).toEqual([]);
+    expect(next.workers).toEqual(s.workers);
+    expect(reduce(next, { type: 'reject', id: 'sk1' })).toBe(next);
+  });
+
   it('se empieza con los tres del pueblo, cada uno en la sala de su oficio', () => {
     const s = newGame('pueblo');
     expect(s.workers.map((w) => w.village)).toEqual(['cocinera', 'bardo', 'mozo']);
@@ -183,6 +193,42 @@ describe('trabajadores', () => {
     expect(u.workers).toHaveLength(4);
     expect(u.gold).toBe(t.gold - seeker.fee);
     expect(u.seekers).toHaveLength(0);
+  });
+
+  it('el anuncio de la barra trae a alguien del oficio pedido y se quita al contratarlo', () => {
+    let s = libre('anuncio');
+    s.building.rooms.push({
+      id: 'srv',
+      type: 'servicio',
+      col: 4,
+      floor: 1,
+      w: 1,
+      h: 1,
+      level: 3,
+      spent: 0,
+    });
+    // Solo con la partida libre y un oficio de las salas que hay.
+    expect(
+      reduce({ ...s, mode: 'deuda' } as GameState, { type: 'ad', trade: 'cocina' }).ad,
+    ).toBeUndefined();
+    expect(reduce(s, { type: 'ad', trade: 'pintor' }).ad).toBeUndefined();
+    s = reduce(s, { type: 'ad', trade: 'cocina' });
+    expect(s.ad).toEqual({ trade: 'cocina', day: s.day });
+    // Unas noches: llega alguien de la cocina (sin pasar del tope de la barra).
+    const rng = new Rng(7);
+    for (let i = 0; i < 12 && !s.seekers.some((w) => w.trade === 'cocina'); i++)
+      stepWorkers(s, rng, []);
+    const cook = s.seekers.find((w) => w.trade === 'cocina')!;
+    expect(cook).toBeDefined();
+    // Contratar a otro oficio no lo quita; a uno de la cocina, sí.
+    s.seekers.push({ ...structuredClone(cook), id: 'otro', trade: 'salon' });
+    s = reduce(s, { type: 'hireWorker', id: 'otro' });
+    expect(s.ad?.trade).toBe('cocina');
+    s = reduce(s, { type: 'hireWorker', id: cook.id });
+    expect(s.ad).toBeUndefined();
+    // Y con la X, también.
+    s = reduce(s, { type: 'ad', trade: 'bodega' });
+    expect(reduce(s, { type: 'ad', trade: null }).ad).toBeUndefined();
   });
 
   it('quien se queda sin sala tras una obra busca sitio en otra', () => {

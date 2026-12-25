@@ -461,6 +461,10 @@ function escondite(): Tonos {
 
 // ---------- Colorear como la capa ----------
 
+let cuevaHecha: Tonos | undefined;
+/** La cueva de los sucesos (fuera de la sierra), para pelear delante de ella (`lugares.ts`). */
+export const cuevaPieza = (): Tonos => (cuevaHecha ??= cueva());
+
 const PAINT = { torre, cueva, ruinas, tienda, santuario, cofre, carro, brasas, escondite };
 type Pieza = keyof typeof PAINT;
 /** En la sierra, las piezas con material de montaña (`sucesos-sierra.ts`). */
@@ -548,17 +552,17 @@ function stranger(
   faceLeft: boolean,
 ) {
   const look = generateLook(seed, cls, hash(seed.length * 7) < 0.5 ? 'm' : 'f');
-  const img = heroSprites(look, {}).idle[Math.floor(c.time * 2) % 2]!;
+  const img = heroSprites(look, {}).idle[Math.abs(Math.floor(c.time * 2)) % 2]!;
   shadow(c.b, x, c.e.feet, 5);
   put(c.b, tinted(img, c.l, c.lk), x, c.e.feet, 9, FEET_Y, faceLeft);
 }
 
 // ---------- Dónde va cada cosa ----------
 
-const dirOf = (c: Ctx) => (c.m.home ? -1 : 1);
+const dirOf = (c: Pick<Ctx, 'm'>) => (c.m.home ? -1 : 1);
 
 /** Unos pasos por delante del grupo. */
-function ahead(c: Ctx, by: number): number {
+function ahead(c: Pick<Ctx, 'e' | 'm'>, by: number): number {
   const n = c.m.crew.length;
   const dir = dirOf(c);
   const lead = Math.round(c.e.w / 2 + (dir * (n - 1) * GAP) / 2);
@@ -566,7 +570,54 @@ function ahead(c: Ctx, by: number): number {
 }
 
 /** El pie de lo que va detrás del camino (en la orilla, entre los árboles de cerca). */
-const orilla = (c: Ctx) => c.e.ground + 5;
+const orilla = (c: Pick<Ctx, 'e'>) => c.e.ground + 5;
+
+/**
+ * Dónde está, en el cuadro, lo que pide la decisión (el centro de lo que hay que enseñar) y si es
+ * grande (torre, cueva, ruinas, un jefe) o cabe en un retrato: la carta lo recorta del visor.
+ */
+export function sucesoFocus(
+  e: Ctx['e'],
+  m: Ctx['m'],
+): { x: number; y: number; big: boolean } | null {
+  const ev = m.event;
+  if (!ev || m.mode !== 'wait') return null;
+  const c = { e, m };
+  const f = e.feet;
+  const y = orilla(c);
+  switch (ev.kind) {
+    case 'cofre':
+      return { x: ahead(c, 26), y: f - 12, big: false };
+    case 'santuario':
+      return { x: ahead(c, 26), y: y - 12, big: false };
+    case 'mercader':
+      return { x: ahead(c, 30), y: f - 14, big: false };
+    case 'viajero':
+      return { x: ahead(c, 22), y: f - 14, big: false };
+    case 'oso':
+      return { x: ahead(c, 34), y: f - 14, big: false };
+    case 'campamento':
+      return { x: ahead(c, 32), y: f - 16, big: false };
+    case 'torre':
+      return { x: ahead(c, 44), y: y - 36, big: true };
+    case 'cueva':
+      return { x: ahead(c, 46), y: y - 24, big: true };
+    case 'ruinas':
+      return { x: ahead(c, 44), y: y - 24, big: true };
+    case 'jefe':
+    case 'emboscada':
+    case 'pelea':
+    case 'guardian': {
+      // Uno pequeño (los lobos) cabe en un retrato; los grandes, de lejos.
+      const h = m.heading ?? 'bosque';
+      const art =
+        ev.kind === 'guardian' ? expGuardianArt(h, ev.foe ?? 0) : expFoeArt(h, ev.foe ?? 3).art;
+      const x = Math.round(e.w / 2 + dirOf(c) * e.w * 0.3);
+      return art.big ? { x, y: f - 30, big: true } : { x, y: f - 14, big: false };
+    }
+  }
+  return null;
+}
 
 /** Lo grande, detrás del camino: entre la capa de cerca y el suelo. */
 export function drawSucesoFondo(c: Ctx): void {
@@ -641,6 +692,8 @@ export function drawSuceso(c: Ctx): void {
       break;
     }
     case 'jefe':
+    case 'emboscada':
+    case 'pelea':
     case 'guardian':
       // El de los encargos ya está pintado (`jefe`).
       if (c.m.jefe) break;
@@ -720,7 +773,7 @@ const rowOf = (b: PixelBuffer, y: number) => {
 
 /** Con un jefe a la vista, el grupo se esconde. */
 export const hiding = (c: Ctx) =>
-  c.m.mode === 'wait' && (c.m.event?.kind === 'jefe' || c.m.event?.kind === 'guardian');
+  c.m.mode === 'wait' && ['jefe', 'guardian', 'emboscada', 'pelea'].includes(c.m.event?.kind ?? '');
 
 /** Dónde se agazapa cada uno (a un lado, apretados). */
 function hideX(c: Ctx, i: number): number {

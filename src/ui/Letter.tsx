@@ -1,13 +1,15 @@
 import { render } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { audio } from '../audio/audio';
+import { gradeOf } from '../core/assault';
+import { esCarta } from '../core/cartas';
 import type { Material } from '../core/materials';
 import type { BossFight, Custom, Hero, Report } from '../core/model';
 import { CREST_COLORS, sealInitial } from '../data/custom';
 import { OUTCOME_CLASS, outcomeLabel } from '../data/labels';
 import { flyTo } from './coinFlight';
 import { ExpBag } from './ExpBag';
-import { ExpLogLine } from './ExpLogLine';
+import { ExpDiary } from './ExpDiary';
 import { Icon } from './icons';
 import { MatIcon, chipMat } from './mats';
 import { PotionIcon } from './PotionIcon';
@@ -23,6 +25,10 @@ interface Props {
   onClose: () => void;
   /** Ver (otra vez) la pelea contra el jefe, si la hubo. */
   onWatch?: () => void;
+  /** En la carta de una historia: ir a su primer encargo, en el tablón. */
+  onQuest?: () => void;
+  /** En un recordatorio: no volver a recordar esa historia. */
+  onCalla?: () => void;
   /** Ver una pelea del diario de una expedición. */
   onWatchFight?: (f: BossFight) => void;
 }
@@ -64,10 +70,20 @@ function flyMats(root: HTMLElement): void {
 }
 
 /** Informe de misión como carta: quién fue, qué pasó y qué trajeron. */
-export function Letter({ report: r, heroes, seal, onClose, onWatch, onWatchFight }: Props) {
+export function Letter({
+  report: r,
+  heroes,
+  seal,
+  onClose,
+  onWatch,
+  onWatchFight,
+  onQuest,
+  onCalla,
+}: Props) {
   const party = r.heroIds
     .map((id) => heroes.find((h) => h.id === id))
     .filter((h): h is Hero => !!h);
+  const carta = esCarta(r);
   // Llega deslizándose, el lacre cae con un golpe seco y al cerrar se retira.
   const [leaving, setLeaving] = useState(false);
   const chipsRef = useRef<HTMLDivElement>(null);
@@ -89,7 +105,6 @@ export function Letter({ report: r, heroes, seal, onClose, onWatch, onWatchFight
     };
   }, [bag]);
   if (bag) return <ExpBag report={r} onDone={() => setBag(false)} />;
-  const fights = (r.exp?.log ?? []).filter((l) => l.fight || l.g);
   const close = () => {
     if (leaving) return;
     setLeaving(true);
@@ -98,9 +113,11 @@ export function Letter({ report: r, heroes, seal, onClose, onWatch, onWatchFight
   return (
     <div class={`card-backdrop ${leaving ? 'is-leaving' : ''}`} onClick={close}>
       <article
-        class="herocard letter"
+        class={`herocard letter ${carta ? 'is-carta' : ''}`}
         onClick={(e) => e.stopPropagation()}
-        aria-label={`Informe: ${tx(r.title)}`}
+        aria-label={t(carta ? 'pantallas.letter.aria_carta' : 'pantallas.letter.aria_informe', {
+          titulo: r.title,
+        })}
       >
         <button
           class="btn-icon herocard-x"
@@ -114,18 +131,25 @@ export function Letter({ report: r, heroes, seal, onClose, onWatch, onWatchFight
           <span
             class="seal"
             aria-hidden="true"
-            style={{ background: CREST_COLORS[seal.color].field }}
+            style={carta ? undefined : { background: CREST_COLORS[seal.color].field }}
           >
-            {sealInitial(seal.name)}
+            {/* Una carta la lacra quien la manda, no la taberna. */}
+            {carta ? <Icon name="letter" size={16} /> : sealInitial(seal.name)}
           </span>
-          <span class="eyebrow">{t('pantallas.letter.informe_dia', { dia: r.day })}</span>
+          <span class="eyebrow">
+            {t(carta ? 'pantallas.letter.carta_dia' : 'pantallas.letter.informe_dia', {
+              dia: r.day,
+            })}
+          </span>
           <h3 class={`outcome outcome-${OUTCOME_CLASS[r.outcome]}`}>
             {r.heading
               ? tx(r.heading)
               : r.raid
-                ? r.raid.won
-                  ? t('pantallas.letter.asalto_repelido')
-                  : t('pantallas.letter.saqueo')
+                ? {
+                    repelido: t('pantallas.letter.asalto_repelido'),
+                    algo: t('pantallas.letter.asalto_algo'),
+                    saqueo: t('pantallas.letter.saqueo'),
+                  }[gradeOf(r.raid)]
                 : outcomeLabel(r.outcome)}
           </h3>
           <b class="letter-title">{tx(r.title)}</b>
@@ -174,14 +198,10 @@ export function Letter({ report: r, heroes, seal, onClose, onWatch, onWatchFight
               <Icon name="cofre" size={14} /> {t('expediciones.mochila.ver')}
             </button>
           )}
-          {r.exp && fights.length > 0 && (
+          {r.exp && r.exp.log.length > 0 && (
             <details class="letter-log">
               <summary>{t('expediciones.mochila.diario')}</summary>
-              <ol class="trip-log exp-log">
-                {fights.map((l, i) => (
-                  <ExpLogLine key={`${l.h}-${i}`} l={l} onWatch={onWatchFight} />
-                ))}
-              </ol>
+              <ExpDiary log={r.exp.log} heading={r.exp.heading} onWatch={onWatchFight} />
             </details>
           )}
           {onWatch && (
@@ -189,7 +209,27 @@ export function Letter({ report: r, heroes, seal, onClose, onWatch, onWatchFight
               <Icon name="espadas" size={14} /> {t('pantallas.letter.ver_la_batalla')}
             </button>
           )}
-          <p class="sign">{t('pantallas.letter.anotado_en_el_libro')}</p>
+          {onQuest && (
+            <button class="btn btn-gold letter-watch" onClick={onQuest}>
+              <Icon name="tablon" size={14} /> {t('pantallas.letter.ver_en_el_tablon')}
+            </button>
+          )}
+          {onCalla && (
+            <button
+              class="linklike"
+              onClick={() => {
+                onCalla();
+                close();
+              }}
+            >
+              {t('pantallas.letter.no_recordar')}
+            </button>
+          )}
+          <p class="sign">
+            {carta
+              ? t('pantallas.letter.firma', { quien: r.who })
+              : t('pantallas.letter.anotado_en_el_libro')}
+          </p>
         </div>
       </article>
     </div>

@@ -1,6 +1,9 @@
 import type { ItemIcon, Rarity, TrophyIcon } from '../core/model';
 import { P, darker } from './palette';
 import { PixelBuffer, alpha, toHex } from './pixel';
+import type { HiloId } from '../data/hilos';
+import { CORTE, mini } from './armasMini';
+import { HILO_GRIDS, HILO_PAL } from './hiloGrids';
 import { GRIDS, ORN } from './itemGrids';
 import { FRAMES, LEGENDS, legendFrame, legendShine } from './legendaries';
 import { ACCENT, CLOTH, FIELD, METAL, TRIM, tierOf, type Tier } from './tiers';
@@ -10,6 +13,10 @@ import { ACCENT, CLOTH, FIELD, METAL, TRIM, tierOf, type Tier } from './tiers';
  * coloreadas por nivel con `tiers.ts`, y los legendarios propios de `legendaries.ts`) van en las
  * fichas; los pequeños de 12 × 12 (`rackIcon`), en la escena. Trofeos, 14 × 14.
  */
+
+/** Lo que se dibuja: el icono de su tipo o, en un arma con modelo, el del modelo. */
+export type Dibujo = ItemIcon | HiloId;
+const esIcono = (d: Dibujo): d is ItemIcon => d in GRIDS;
 
 const cache = new Map<string, PixelBuffer>();
 
@@ -56,9 +63,9 @@ function withPlus(base: PixelBuffer, key: string, plus: number): PixelBuffer {
   return b;
 }
 
-/** Pinta una rejilla de 14 × 14 a escala `k` y la contornea. */
+/** Pinta una rejilla cuadrada (14 × 14; 12 × 12 las de la escena) a escala `k` y la contornea. */
 function fromRows(rows: readonly string[], pal: Record<string, string>, k: number): PixelBuffer {
-  const b = new PixelBuffer(14 * k, 14 * k);
+  const b = new PixelBuffer(rows.length * k, rows.length * k);
   rows.forEach((row, y) => {
     for (let x = 0; x < row.length; x++) {
       const c = pal[row[x]!];
@@ -77,7 +84,7 @@ function fit(b: PixelBuffer, size: number): PixelBuffer {
 }
 
 /** Las filas y la paleta de un icono genérico en un nivel (con sus adornos). */
-function tierRows(icon: ItemIcon, t: Tier): { rows: string[]; pal: Record<string, string> } {
+function tierRows(icon: Dibujo, t: Tier): { rows: string[]; pal: Record<string, string> } {
   const [m0, m1, m2, m3] = METAL[t]!;
   const [t0, t1] = TRIM[t]!;
   const [a0, a1] = ACCENT[t]!;
@@ -107,6 +114,11 @@ function tierRows(icon: ItemIcon, t: Tier): { rows: string[]; pal: Record<string
     w: P.white,
     x: P.black,
   };
+  if (!esIcono(icon)) {
+    // El cristal común es transparente, no de cuero.
+    if (t === 0 && icon.endsWith('_cristal')) Object.assign(pal, { a: P.fog, A: P.mist });
+    return { rows: [...HILO_GRIDS[icon]], pal: { ...pal, ...HILO_PAL } };
+  }
   // El escudo común lleva la cruz de hierro, no de cuero.
   if (icon === 'escudo' && t === 0) pal.T = P.steel;
   const rows = GRIDS[icon].map((r) => [...r]);
@@ -123,7 +135,7 @@ const uniqueOf = (rarity: Rarity, unique?: string) =>
  * sus galones.
  */
 export function itemIcon(
-  icon: ItemIcon,
+  icon: Dibujo,
   rarity: Rarity = 0,
   plus = 0,
   unique?: string,
@@ -143,9 +155,21 @@ export function itemIcon(
   return withPlus(base, key, plus);
 }
 
-function rowsPal(icon: ItemIcon, rarity: Rarity): [string[], Record<string, string>] {
+function rowsPal(icon: Dibujo, rarity: Rarity): [string[], Record<string, string>] {
   const { rows, pal } = tierRows(icon, tierOf(rarity));
   return [rows, pal];
+}
+
+/** Un arco sin su cuerda ni lo que cuelga de ella (en la mano se dibuja aparte, para tensarla). */
+export function arcoSinCuerda(cual: HiloId | string, rarity: Rarity): PixelBuffer {
+  const L = LEGENDS[cual];
+  const { rows, pal } = L ?? tierRows(cual as HiloId, tierOf(rarity));
+  const sin = rows.map((r, y) =>
+    [...r]
+      .map((c, x) => (x + y >= 13 && x > 2 && y > 2 && c !== 'T' && c !== 'G' ? '.' : c))
+      .join(''),
+  );
+  return fromRows(sin, pal, 1);
 }
 
 /** Mezcla un color con otro (`k`: 0–1). */
@@ -203,7 +227,7 @@ export const itemAnimates = (rarity: Rarity) => tierOf(rarity) >= 3;
  * un brillo morado que cruza; los legendarios, una estrella; los propios, la suya.
  */
 export function itemFrames(
-  icon: ItemIcon,
+  icon: Dibujo,
   rarity: Rarity = 0,
   plus = 0,
   unique?: string,
@@ -242,9 +266,28 @@ const frameCache = new Map<string, PixelBuffer[]>();
 
 /**
  * El icono pequeño (12 × 12) del tablero de la bodega y de lo que sale de los talleres, en la
- * escena (donde el de 16 no cabe en su hueco).
+ * escena (donde el de 16 no cabe en su hueco). Las armas con modelo (`hilo`) y las legendarias
+ * (`unique`), con su propio dibujo acortado (`armasMini.ts`).
  */
-export function rackIcon(icon: ItemIcon, rarity: Rarity = 0, plus = 0): PixelBuffer {
+export function rackIcon(
+  icon: ItemIcon,
+  rarity: Rarity = 0,
+  plus = 0,
+  hilo?: HiloId,
+  unique?: string,
+): PixelBuffer {
+  const u = uniqueOf(rarity, unique);
+  const suyo = u && u in CORTE ? u : hilo;
+  if (suyo) {
+    const key = `r:${suyo}:${rarity}`;
+    let base = cache.get(key);
+    if (!base) {
+      const { rows, pal } = suyo === u ? LEGENDS[u]! : tierRows(suyo as HiloId, tierOf(rarity));
+      base = fromRows(mini(rows, CORTE[suyo]!), pal, 1);
+      cache.set(key, base);
+    }
+    return withPlus(base, key, plus);
+  }
   return withPlus(rackPlain(icon, rarity), `r:${icon}:${rarity}`, plus);
 }
 

@@ -1,13 +1,18 @@
 /**
  * Generadores con semilla: candidatos y encargos escalados por el rango del gremio.
  */
-import { GEAR, TREASURES } from '../data/items';
+import { TREASURES } from '../data/items';
+import { botin } from './hilos';
 import { CLIENT_IDS, SHADY_IDS, TEMPLATES, TWISTS } from '../data/quests';
 import { PLACES, placeMsg } from '../data/places';
 import { msg } from '../textos';
 import { FIRST_NAMES, QUOTES, SURNAMES } from '../data/names';
-import { BOARD_TIERS, FREE_PAY, REWARD_PER_POINT } from './balance';
-import type { Danger, Hero, Item, Quest, QuestType, Sex } from './model';
+import { BOARD_TIERS, FREE_PAY, PELEA_MEDIDA, REWARD_PER_POINT } from './balance';
+import type { Danger, Facilities, Hero, Item, Quest, QuestType, Sex } from './model';
+import { ARMAS_DE } from './armas';
+import { engineNuevo, isBeta } from './motor/beta';
+import { poderFicha } from './poder';
+import { equip } from './resolve';
 import { skill } from './party';
 import type { AttrId, Attrs, Challenge, ClassId, SkillId, Trait, TraitId } from './party';
 import type { Rng } from './rng';
@@ -36,15 +41,69 @@ const BORN_TRAITS: readonly TraitId[] = [
   'arrogante',
   'supersticioso',
 ];
-const CLASHES: readonly [TraitId, TraitId][] = [['valiente', 'cobarde']];
+/** Con Beta, además (`docs/rasgos.md`): 36 en total, 9 buenos, 9 malos y 18 mixtos. */
+const BORN_BETA: readonly TraitId[] = [
+  ...BORN_TRAITS,
+  'paciente',
+  'protector',
+  'rencoroso',
+  'herrero',
+  'testarudo',
+  'corpulento',
+  'piadoso',
+  'calculador',
+  'remolon',
+  'manazas',
+  'asmatico',
+  'enfermizo',
+  'aletargado',
+  'quejica',
+  'impulsivo',
+  'solitario',
+  'fanfarron',
+  'sanguinario',
+  'menudo',
+  'zurdo',
+  'duro_oido',
+  'vista_cansada',
+  'perfeccionista',
+  'temerario',
+  'compasivo',
+  'piromano',
+  'envidioso',
+];
+/** Los que se contradicen: no nacen juntos. */
+const CLASHES: readonly [TraitId, TraitId][] = [
+  ['valiente', 'cobarde'],
+  ['temerario', 'cobarde'],
+  ['fanfarron', 'cobarde'],
+  ['protector', 'cobarde'],
+  ['corpulento', 'menudo'],
+  ['paciente', 'impulsivo'],
+  ['paciente', 'aletargado'],
+  ['protector', 'arrogante'],
+  ['protector', 'envidioso'],
+  ['compasivo', 'sanguinario'],
+  ['leal', 'solitario'],
+];
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
-function pickTraits(rng: Rng): Trait[] {
-  const a = rng.pick(BORN_TRAITS);
-  let b = rng.pick(BORN_TRAITS);
+/**
+ * Dos rasgos: uno a la vista y otro oculto. «Hijo de herrero» (maza) y
+ * «Pirómano» (mago y explorador, los que queman), solo quien puede aprovecharlo. */
+function pickTraits(rng: Rng, cls: ClassId): Trait[] {
+  const born = isBeta()
+    ? BORN_BETA.filter(
+        (id) =>
+          (id !== 'herrero' || ARMAS_DE[cls].includes('maza')) &&
+          (id !== 'piromano' || cls === 'mago' || cls === 'explorador'),
+      )
+    : BORN_TRAITS;
+  const a = rng.pick(born);
+  let b = rng.pick(born);
   while (b === a || CLASHES.some(([x, y]) => (x === a && y === b) || (x === b && y === a)))
-    b = rng.pick(BORN_TRAITS);
+    b = rng.pick(born);
   return [{ id: a }, { id: b, hidden: true }];
 }
 
@@ -83,7 +142,7 @@ export function generateHero(rng: Rng, id: string, opts: HeroOptions): Hero {
     lvl,
     xp: 0,
     attrs,
-    traits: pickTraits(rng),
+    traits: pickTraits(rng, cls),
     morale: rng.int(60, 75),
     salary: 6 + lvl * 4 + Math.max(0, quality - 15),
     fee: 15 + lvl * 15 + Math.max(0, quality - 14) * 3,
@@ -98,17 +157,51 @@ export function generateHero(rng: Rng, id: string, opts: HeroOptions): Hero {
 const perHero = (rank: number) => 4.4 + rank * 1.7;
 
 const SKILLS: readonly SkillId[] = ['Combate', 'Trampas', 'Arcano', 'Supervivencia'];
+/** Las habilidades que no son la pelea (con Beta, Combate deja de serlo: U1). */
+const OFICIOS: readonly SkillId[] = ['Trampas', 'Arcano', 'Supervivencia'];
 
 /**
  * Fuerza típica de los héroes del gremio, en la misma escala que `perHero`: la media de sus
  * cuatro habilidades, de los cuatro mejores (los que irían). Sin contar el equipo: lo que se
  * lleva puesto es ventaja del jugador. Undefined si no hay nadie (el tablón, por el rango).
+ *
+ * Con Beta (T4.2, decisión del usuario): contando el equipo (lo que lleva puesto y la armería,
+ * `fac`) y solo los oficios (las pruebas del camino); la pelea va aparte, con su ficha
+ * (`homeFight`). Mezclar la ficha aquí ponía las pruebas muy duras a nivel 1 (la ficha de un
+ * novato vale más que sus habilidades): «a su medida» salía bien un 35 %, y así, un 50 %.
  */
-export function homePower(heroes: readonly Hero[]): number | undefined {
+export function homePower(
+  heroes: readonly Hero[],
+  fac?: Pick<Facilities, 'arm'>,
+): number | undefined {
   const mine = heroes.filter((h) => h.status !== 'muerto' && h.status !== 'desaparecido');
   if (!mine.length) return undefined;
-  const each = mine
-    .map((h) => SKILLS.reduce((a, k) => a + skill(h, k), 0) / SKILLS.length)
+  const beta = engineNuevo() >= 2;
+  const each = (beta ? equip(mine, fac as Facilities | undefined) : mine)
+    .map((h) =>
+      beta
+        ? OFICIOS.reduce((a, k) => a + skill(h, k), 0) / OFICIOS.length
+        : SKILLS.reduce((a, k) => a + skill(h, k), 0) / SKILLS.length,
+    )
+    .sort((a, b) => b - a)
+    .slice(0, 4);
+  return each.reduce((a, b) => a + b, 0) / each.length;
+}
+
+/**
+ * Con Beta (T4.2), la fuerza típica de los héroes del gremio en la pelea: el poder de su ficha
+ * (`poderFicha`, sanos, con su equipo y la armería) de los cuatro más fuertes. Con ella sale el
+ * desafío de Combate del tablón (la pelea), en la misma escala que lo que pide. Sin Beta, nada.
+ */
+export function homeFight(
+  heroes: readonly Hero[],
+  fac?: Pick<Facilities, 'arm'>,
+): number | undefined {
+  if (engineNuevo() < 2) return undefined;
+  const mine = heroes.filter((h) => h.status !== 'muerto' && h.status !== 'desaparecido');
+  if (!mine.length) return undefined;
+  const each = equip(mine, fac as Facilities | undefined)
+    .map((h) => poderFicha(h, { fac }, 1))
     .sort((a, b) => b - a)
     .slice(0, 4);
   return each.reduce((a, b) => a + b, 0) / each.length;
@@ -142,6 +235,13 @@ export function generateQuest(
    * difícil) y el rango pone el techo. Sin ella, solo el rango.
    */
   power?: number,
+  /**
+   * Con Beta (T4.2), su fuerza en la pelea (`homeFight`): el desafío de Combate (la pelea) se mide
+   * con ella, con el mismo azar. La paga, el peligro y lo demás, como sin ella.
+   */
+  fightPower?: number,
+  /** Con Beta, las clases del gremio: la mitad de las armas del botín son de las suyas. */
+  clases?: readonly ClassId[],
 ): Quest {
   const type = forceType ?? rng.pick(QUEST_TYPES);
   const tpl = TEMPLATES[type];
@@ -160,16 +260,24 @@ export function generateQuest(
   // A la medida de casa, sin pasar de lo que da el rango; y de todo: fácil, justo o difícil.
   const base = power === undefined ? perHero(rank) : Math.min(power, perHero(rank));
   const tier = power === undefined ? 1 : rng.weighted<number>(BOARD_TIERS.map((t) => [t.k, t.w]));
-  const mainDiff = Math.round(base * tier * slots + rng.int(-2, 2));
-  const challenges: Challenge[] = [{ skill: tpl.main, diff: Math.max(4, mainDiff) }];
+  const jitter = rng.int(-2, 2);
+  const mainDiff = Math.round(base * tier * slots + jitter);
+  // La pelea, a la medida de su fuerza en la pelea (con Beta; mismo azar, mismo techo del rango).
+  const fightBase =
+    power && fightPower !== undefined ? ((fightPower * base) / power) * PELEA_MEDIDA : base;
+  const fightMain = Math.round(fightBase * tier * slots + jitter);
+  const mainOf = (sk: SkillId) => (sk === 'Combate' ? fightMain : mainDiff);
+  const challenges: Challenge[] = [{ skill: tpl.main, diff: Math.max(4, mainOf(tpl.main)) }];
+  /** Lo que se paga (en la escala de siempre: la pelea no cambia la paga). */
+  let sum = Math.max(4, mainDiff);
   const extras = slots >= 3 ? 2 : slots === 2 ? 1 : rng.chance(0.3) ? 1 : 0;
   const pool = [...tpl.extra];
   for (let i = 0; i < extras && pool.length; i++) {
     const skill = pool.splice(rng.int(0, pool.length - 1), 1)[0] as SkillId;
-    challenges.push({
-      skill,
-      diff: Math.max(3, Math.round(mainDiff * (0.55 - i * 0.1) + rng.int(-1, 2))),
-    });
+    const k = 0.55 - i * 0.1;
+    const r = rng.int(-1, 2);
+    challenges.push({ skill, diff: Math.max(3, Math.round(mainOf(skill) * k + r)) });
+    sum += Math.max(3, Math.round(mainDiff * k + r));
   }
 
   const tough = mainDiff / (base * slots);
@@ -180,7 +288,6 @@ export function generateQuest(
   ) as Danger;
   if (danger === 3 && rank < 2 && !shady) danger = 2;
   const days = clamp(1 + Math.floor((slots - 1) / 2) + rng.int(0, 1), 1, 4);
-  const sum = challenges.reduce((a, c) => a + c.diff, 0);
   const reward =
     Math.round(
       (sum *
@@ -202,7 +309,7 @@ export function generateQuest(
         [3, 0.02 + danger * 0.03 + rank * 0.02],
         [4, 0.01 + danger * 0.02 + rank * 0.02],
       ]);
-      const base = rng.pick(GEAR.filter((g) => g.rarity === rarity));
+      const base = botin(rng, rarity, clases);
       item = { id: uidItem, ...base, value: Math.round(base.value * (1 + rank * 0.2)) };
     } else {
       const base = rng.pick(TREASURES);

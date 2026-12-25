@@ -32,6 +32,7 @@ import {
 import { P } from '../../art/palette';
 import { bevelRelief, type PixelBuffer } from '../../art/pixel';
 import { GROUND } from '../geometry';
+import { GRID, LIST_H, LIST_W, LightGrid } from './lightGrid';
 import { memoOf } from './memo';
 import { PARTITION, SLAB } from './layout';
 
@@ -44,7 +45,8 @@ export const MAX_BOXES = 16;
 
 /**
  * Focos que caben a la vez: van en una textura (una columna por foco: posición y alcance, color
- * y halo, zona), así que pueden ser muchos; el shader solo recorre los que haya (`uLightCount`).
+ * y halo, zona), así que pueden ser muchos; cada píxel solo mira los de su casilla
+ * (`lightGrid.ts`).
  */
 export const MAX_LIGHTS = 256;
 /** Con «pocas luces» en Ajustes: solo los más cercanos al centro de la vista. */
@@ -69,11 +71,20 @@ const SURFACE_VERT = /* glsl */ `
   uniform vec2 uUvScale;
   // El viento (árboles): cuánto se corre lo de arriba, en píxeles del mundo (lo de abajo, nada).
   uniform float uSway;
+  // Lo que se balancea: cuánto se corre de lado por cada píxel que se aleja de su gancho (x) y a
+  // qué altura del mundo está el gancho (y). Y lo que gira sobre su gancho hacia el fondo (z, en
+  // radianes): lo plano que cuelga, como una tabla. Ver balanceo.ts.
+  uniform vec3 uTilt;
   varying vec2 vUv;
   void main() {
     vUv = uUvOffset + uv * uUvScale;
     vec3 p = position;
-    p.x += uSway * uv.y;
+    p.x += uSway * uv.y + uTilt.x * (p.y - uTilt.y);
+    if (uTilt.z != 0.0) {
+      float d = p.y - uTilt.y;
+      p.y = uTilt.y + d * cos(uTilt.z);
+      p.z += d * sin(uTilt.z);
+    }
     gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
   }
 `;
@@ -93,7 +104,10 @@ const SURFACE_FRAG = /* glsl */ `
   uniform float uHalo;
   uniform vec3 uDaylight;
   uniform highp sampler2D uLights;
-  uniform int uLightCount;
+  // Los focos de cada trozo del mundo (ver lightGrid.ts).
+  uniform highp sampler2D uGrid;
+  uniform highp sampler2D uGridList;
+  uniform vec4 uGridAt;
   uniform vec3 uPalette[COLORS];
   uniform vec2 uUvOffset;
   uniform vec2 uUvScale;
@@ -316,8 +330,16 @@ const SURFACE_FRAG = /* glsl */ `
     vec3 halo = vec3(0.0);
     float dbg = 0.0;
     vec2 seen = cameraPosition.xy + (world.xy - cameraPosition.xy) * (cameraPosition.z / (cameraPosition.z - world.z));
-    for (int i = 0; i < LIGHTS; i++) {
-      if (i >= uLightCount) break;
+    vec2 gc = floor((world.xy - uGridAt.xy) / uGridAt.zw);
+    ivec4 cell = ivec4(0);
+    if (gc.x >= 0.0 && gc.y >= 0.0 && gc.x < ${GRID}.0 && gc.y < ${GRID}.0)
+      cell = ivec4(texelFetch(uGrid, ivec2(gc), 0) * 255.0 + 0.5);
+    int first = cell.r + cell.g * 256;
+    int many = cell.b + cell.a * 256;
+    for (int j = 0; j < LIGHTS; j++) {
+      if (j >= many) break;
+      int e = first + j;
+      int i = int(texelFetch(uGridList, ivec2(e % ${LIST_W}, e / ${LIST_W}), 0).r * 255.0 + 0.5);
       vec4 z = texelFetch(uLights, ivec2(i, 2), 0);
       // Con luz con ambiente, la zona se ensancha al grueso del muro: de noche, el corte
       // alrededor de una sala encendida recibe su luz. Las de fuera que acaban en el muro, no
@@ -665,13 +687,32 @@ function lightsTexture(): DataTexture {
   return t;
 }
 
+/** Una textura de números de un byte (la rejilla de focos), sin suavizado. */
+function byteTexture(
+  data: Uint8Array<ArrayBuffer>,
+  w: number,
+  h: number,
+  red: boolean,
+): DataTexture {
+  const t = new DataTexture(data, w, h, red ? RedFormat : RGBAFormat, UnsignedByteType);
+  t.magFilter = NearestFilter;
+  t.minFilter = NearestFilter;
+  t.generateMipmaps = false;
+  t.needsUpdate = true;
+  return t;
+}
+
 /** Uniformes que comparten todos los materiales de una escena: día, focos y paleta. */
 export function sharedUniforms() {
+  const grid = new LightGrid();
   return {
+    uGrid: { value: byteTexture(grid.cells, GRID, GRID, false), grid },
+    uGridList: { value: byteTexture(grid.list, LIST_W, LIST_H, true) },
+    uGridAt: { value: new Vector4(0, 0, 1, 1) },
     uDaylight: { value: new Vector3() },
     uLights: { value: lightsTexture() },
-    uLightCount: { value: 0 },
-    uPalette: { value: PALETTE },
+    // (En listas de números y no de vectores: three.js las copiaba enteras en cada dibujo.)
+    uPalette: { value: Float32Array.from(PALETTE.flatMap((c) => [c.x, c.y, c.z])) },
     uDepth: { value: NO_DEPTH as Texture },
     uShadows: { value: 0 },
     uProj: { value: new Matrix4() },
@@ -689,11 +730,29 @@ export function sharedUniforms() {
     uSnowCover: { value: 0 },
     uSkyRefl: { value: new Vector3(0.5, 0.55, 0.65) },
     uClock: { value: 0 },
-    uBox: { value: Array.from({ length: MAX_BOXES }, () => new Vector4()) },
+    uBox: { value: new Float32Array(MAX_BOXES * 4) },
     uBoxN: { value: 0 },
     uBoxZ: { value: new Vector2() },
     uShadowDir: { value: new Vector3(0, 1, 0) },
   };
+}
+
+/** Hasta este tamaño (en píxeles), las texturas se reconocen por lo dibujado (ver `byContent`). */
+const SMALL = 4096;
+
+/**
+ * La huella de lo dibujado en un búfer pequeño (y su relieve), para reconocer el mismo dibujo en
+ * otro búfer; null si es grande. Los grandes (paredes y lados) no: la pintura escribe en su
+ * textura, que no se puede compartir.
+ */
+function contentKey(b: PixelBuffer, kind: string): string | null {
+  if (b.w * b.h > SMALL) return null;
+  let h = 0x811c9dc5;
+  for (let i = 0; i < b.data.length; i++) h = Math.imul(h ^ b.data[i]!, 0x01000193);
+  let r = 0;
+  if (b.relief)
+    for (let i = 0; i < b.relief.length; i++) r = Math.imul(r ^ b.relief[i]!, 0x01000193);
+  return `${kind}:${b.w}x${b.h}:${h >>> 0}:${b.relief ? r >>> 0 : '-'}`;
 }
 
 /** Sin profundidad (la primera pasada): todo «lejos», nada hace sombra. */
@@ -719,6 +778,13 @@ export class Look {
    * la caché de dibujos, `memo.ts`) usa la misma textura, sin volver a subirla.
    */
   private texes = new Map<PixelBuffer, Map<string, Texture>>();
+  /**
+   * Las de los búferes pequeños, también por lo que tienen dibujado (ver `contentKey`): al rehacer
+   * la escena, lo que se vuelve a pintar igual en un búfer nuevo (umbrales, jambas, hojas de
+   * puerta, matas…) usa la textura que ya estaba en la GPU. Al pagar unas obras se subían así
+   * cientos de texturas de golpe.
+   */
+  private byContent = new Map<string, Texture>();
 
   /**
    * `prev`: la de antes, que aún se pinta hasta que esta esté lista; las texturas de sus búferes
@@ -734,13 +800,17 @@ export class Look {
     let m = this.texes.get(b);
     const had = m?.get(kind);
     if (had) return had as T;
-    const old = this.prev?.texes.get(b)?.get(kind);
-    let t: T;
-    if (old && this.prev) {
-      this.prev.texes.get(b)!.delete(kind);
-      this.prev.owned.delete(old);
-      t = old as T;
-    } else t = make();
+    const key = contentKey(b, kind);
+    let t = (key && this.byContent.get(key)) as T | undefined;
+    if (!t && this.prev) {
+      const old = this.prev.texes.get(b)?.get(kind) ?? (key && this.prev.byContent.get(key));
+      if (old && this.prev.owned.has(old)) {
+        this.prev.owned.delete(old);
+        t = old as T;
+      }
+    }
+    t ??= make();
+    if (key) this.byContent.set(key, t);
     if (!m) this.texes.set(b, (m = new Map()));
     m.set(kind, t);
     return this.own(t);
@@ -783,6 +853,7 @@ export class Look {
           uHasRelief: { value: relief ? 1 : 0 },
           uUvOffset: { value: new Vector2(0, 0) },
           uSway: { value: 0 },
+          uTilt: { value: new Vector3(0, 0, 0) },
           uUvScale: { value: new Vector2((o.repeat ?? 1) / (o.frames ?? 1), 1) },
         },
         vertexShader: SURFACE_VERT,
@@ -801,6 +872,7 @@ export class Look {
           map: { value: map },
           uUvOffset: { value: new Vector2(0, 0) },
           uSway: { value: 0 },
+          uTilt: { value: new Vector3(0, 0, 0) },
           uUvScale: { value: new Vector2(1 / frames, 1) },
           uFade: { value: 1 },
         },
@@ -823,6 +895,7 @@ export class Look {
           uSize: { value: size },
           uUvOffset: { value: new Vector2(0, 0) },
           uSway: { value: 0 },
+          uTilt: { value: new Vector3(0, 0, 0) },
           uUvScale: { value: new Vector2(1, 1) },
         },
         vertexShader: SURFACE_VERT,
@@ -874,6 +947,7 @@ export class Look {
         uPulse: { value: 0 },
         uUvOffset: { value: new Vector2(0, 0) },
         uSway: { value: 0 },
+        uTilt: { value: new Vector3(0, 0, 0) },
         uUvScale: { value: new Vector2(1, 1) },
       },
       vertexShader: SURFACE_VERT,
@@ -918,6 +992,7 @@ export class Look {
     for (const x of this.owned) x.dispose();
     this.owned.clear();
     this.texes.clear();
+    this.byContent.clear();
   }
 
   /** Ya no hace falta la de antes (esta ya se ha pintado): se suelta lo que no se ha heredado. */
@@ -946,3 +1021,16 @@ export function quad(corners: Corners, look: Look): BufferGeometry {
 }
 
 export const mesh = (g: BufferGeometry, m: ShaderMaterial) => new Mesh(g, m);
+
+/** El halo de un farol de fuera (de radio `R`), delante de su llama (`g`). */
+export function haloMesh(look: Look, g: Vector3, R: number): Mesh {
+  const corners: Corners = [
+    new Vector3(g.x - R, g.y - R, g.z + 2),
+    new Vector3(g.x + R, g.y - R, g.z + 2),
+    new Vector3(g.x + R, g.y + R, g.z + 2),
+    new Vector3(g.x - R, g.y + R, g.z + 2),
+  ];
+  const m = mesh(quad(corners, look), look.halo(R * 2));
+  m.visible = false;
+  return m;
+}

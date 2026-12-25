@@ -66,11 +66,15 @@ diario:
   hambre: "No hay raciones para todos: {quien} se {n, plural, one {acuesta} other {acuestan}} sin cenar."
   llegada: "{n, plural, one {Llega} other {Llegan}} a la taberna."
   prudencia: "{guardian, select, si {Nadie dice nada: pelean por su cuenta.} other {Nadie dice nada: {n, plural, one {decide} other {deciden}} con prudencia.}}"
+  # Con Beta (T2.4): el gafe oculto se descubre tras su primera pelea.
+  gafe: "Tanto golpe al aire no es casualidad: {heroe} es gafe. Ahora lo sabes."
   invitado_se_va: "{heroe} cae en la pelea y, en cuanto puede tenerse en pie, se despide: esto no es para {sexo, select, f {ella} other {él}}."
   guardian_bien: "¡{enemigos, mayus} cae! {heroe} le da el último golpe.{m, plural, =0 {} one { {heridos} acaba con heridas.} other { {heridos} acaban con heridas.}}"
   piel: "{heroe} aprovecha la piel: 2 de cuero."
   tras_pelea: "Después de la pelea, encuentran {que}."
   guardian_botin: "En su guarida encuentran {que}. Y algo más: {objeto}."
+  sigue: "{n, plural, one {Se lo piensa mejor: sigue} other {Se lo piensan mejor: siguen}} adelante."
+  retoma: "{n, plural, one {Con las heridas curadas, da media vuelta y retoma} other {Con las heridas curadas, dan media vuelta y retoman}} la expedición."
   vuelta:
     raciones: "Quedan las raciones justas para volver ({raciones}): {n, plural, one {da} other {dan}} media vuelta."
     jugador: "{n, plural, one {Le llega tu recado: vuelve} other {Les llega tu recado: vuelven}} a casa."
@@ -160,6 +164,12 @@ guardianes:
   marismas: "la Reina del Juncal"
   marismas_2: "el Rey Ahogado"
   ruinas: "la Dragona de Ceniza"
+  jabali_ceniza: "el jabalí de ceniza"
+  guardian_nieves: "el Guardián de las Nieves"
+  corona_blanca: "la dragona de la Corona Blanca"
+  ahogado_colosal: "el Ahogado Colosal"
+  reina_cripta: "la Reina de la Cripta"
+  viejo_golem: "el Viejo Gólem"
 
 # La pelea, para verla luego: el nombre de arriba y dónde fue.
 pelea:
@@ -189,7 +199,7 @@ informe:
   chip_caido: "{heroe} no ha vuelto"
   chip_perdido: "Perdido: {objeto}"
   chip_objeto: "Traen: {objeto}"
-  chip_invitado: "{heroe} quiere quedarse: espera en la barra"
+  chip_invitado: "{heroe} quiere quedarse en el gremio"
 
 aviso:
   abierto: "¡Se abre {rumbo, select, bosque {el bosque} sierra {la sierra} marismas {las marismas} other {las ruinas}}! Ya se pueden mandar expediciones."
@@ -213,20 +223,29 @@ expeditionsheet:
   a_la_vez: "Fuera ahora: {n} de {max}"
   rumbo: "Rumbo"
   quien_va: "Quién va ({n}/{max})"
-  nivel: "Nv {nivel} · {clase}"
   tope: "La sala de mapas da para {n, plural, one {# héroe} other {# héroes}} por grupo. Mejórala para mandar más."
   raciones: "Raciones"
   menos: "Menos raciones"
   mas: "Más raciones"
   raciones_ayuda: "Una por héroe y día, de la despensa. Vuelven solos cuando solo les quedan las de la vuelta; fuera se encuentran más."
   de_despensa: "de {n} en la despensa"
+  de_despensa_n: "{n} de {max} raciones"
   dias: "Dan para unos {dias, plural, =0 {cero días} one {# día} other {# días}} de ida y la vuelta (que tarda la mitad)."
   elige: "Elige quién va."
   salir: "{n, plural, one {Que salga} other {Que salgan}}"
   elige_quien: "Elige quién va"
 
 # El visor de una expedición (ui/ExpeditionView.tsx).
+joiner:
+  texto: "{nombre} se unió al grupo por el camino y ha vuelto con ellos. Quiere quedarse en el gremio."
+  barra: "A la barra"
+  que_se_vaya: "Que se vaya"
 expeditionview:
+  nuevo: "Nuevo"
+  nuevo_ayuda: "{nombre} se unió por el camino. Al volver decides si se queda en el gremio."
+  agrandar: "Ver el visor en grande"
+  achicar: "Volver al visor pequeño"
+  nada_aun: "Aún no ha pasado nada."
   pociones: "{n, plural, one {# poción} other {# pociones}}"
   pociones_ayuda: "{n, plural, one {# poción} other {# pociones}}: toca para darle una al que está peor"
   pocion: "Poción"
@@ -259,9 +278,31 @@ expeditionview:
   cuando: "Día {dia}"
   de_vuelta: "De vuelta: en casa {dias, plural, =0 {antes de un día} one {en un día} other {en # días}}."
   volver: "Que vuelvan a casa"
+  seguir: "Que sigan explorando"
+  retomar: "Media vuelta: retomar la expedición"
+
+# El diario por días (ui/ExpDiary.tsx): la cabecera de cada día, las chapas de lo encontrado y lo
+# menor plegado.
+diariodias:
+  tiempo:
+    claro: "Despejado"
+    lluvia: "Lluvia"
+    niebla: "Niebla"
+    nieve: "Nieve"
+    viento: "Viento"
+    polvo: "Polvo"
+    tormenta: "Tormenta seca"
+  nuevo: "Nuevo"
+  monedas: "+{n} monedas"
+  raciones: "{n, plural, one {+# ración} other {+# raciones}}"
+  pociones: "{n, plural, one {+# poción} other {+# pociones}}"
+  mas_cosas: "{n, plural, one {# cosa más} other {# cosas más}}"
+  ganan: "Ganan."
+  pierden: "Pierden."
 
 # La lista de grupos fuera, en el mapa (ui/panels/MapPanel.tsx).
 mappanel:
+  borde: "{rumbo, select, bosque {Bosque} sierra {Sierra} marismas {Marismas} other {Ruinas}}"
   cabecera: "Expediciones"
   cuantas: "{n} de {cap}"
   sala_llena: "Sala llena · amplíala"
@@ -402,6 +443,22 @@ sucesos:
     titulo: "el guardián del rumbo"
     texto: "{rumbo, select, bosque {Tiembla el suelo: el Viejo Colmillo, el lobo enorme que guarda lo más hondo del bosque, les cierra el paso.} sierra {Cruje la nieve: la Sierpe Blanca, que duerme en los ventisqueros, se desenrosca ante ellos.} marismas {Se abren los juncos: la Reina del Juncal sale del agua negra y les cierra el paso.} other {Se levanta una nube de ceniza: la Dragona de Ceniza despierta entre las columnas rotas.}}"
     texto_2: "{rumbo, select, bosque {Crujen las ramas y el suelo retumba: el Viejo Jabalí, más grande que un carro y con los colmillos llenos de cicatrices, sale de la espesura.} marismas {El agua negra hierve y suena una campana bajo los juncos: el Rey Ahogado se alza con su ancla y su corona, y dos ahogados salen del barro a su lado.} other {Algo aún más grande les cierra el paso.}}"
+    # La llegada de cada guardián, por su clave (`data/rivales.ts`); `vuelve`, el que vuelve más
+    # grande, pasado el 3.º. (`texto` y `texto_2`, de los diarios de antes.)
+    llega:
+      bosque_2: "Crujen las ramas y el suelo retumba: el Viejo Jabalí, más grande que un carro y con los colmillos llenos de cicatrices, sale de la espesura."
+      bosque: "Tiembla el suelo: el Viejo Colmillo, el lobo enorme que guarda lo más hondo del bosque, les cierra el paso."
+      jabali_ceniza: "Huele a quemado entre los árboles: el jabalí de ceniza sale del humo, con brasas en el lomo."
+      sierra: "Cruje la nieve: la Sierpe Blanca, que duerme en los ventisqueros, se desenrosca ante ellos."
+      guardian_nieves: "Una sombra tapa el sol: el Guardián de las Nieves, un gigante más alto que un pino, baja de las cumbres."
+      corona_blanca: "Un rugido parte la ventisca: la dragona de la Corona Blanca se posa ante ellos."
+      ahogado_colosal: "El barro se hincha y se levanta: el Ahogado Colosal sale de la ciénaga, cubierto de sanguijuelas."
+      marismas_2: "El agua negra hierve y suena una campana bajo los juncos: el Rey Ahogado se alza con su ancla y su corona, y dos ahogados salen del barro a su lado."
+      marismas: "Se abren los juncos: la Reina del Juncal sale del agua negra y les cierra el paso."
+      ruinas: "Se levanta una nube de ceniza: la Dragona de Ceniza despierta entre las columnas rotas."
+      reina_cripta: "Se abre una losa con un chirrido: la Reina de la Cripta sale de su tumba, con sus esqueletos."
+      viejo_golem: "Las piedras de un muro se juntan y se ponen en pie: el Viejo Gólem, más grande que una torre, les cierra el paso."
+    vuelve: "¡{que, mayus} vuelve, más grande que antes y con más de los suyos!"
     pelear:
       nombre: "Pelear en directo"
       bien: "{heroe} grita y cargan contra el guardián."
@@ -425,12 +482,59 @@ sucesos:
       nombre: "Intentar rodearlo"
       bien: "{heroe} encuentra un rodeo: {enemigos} se queda atrás sin verles."
       mal: "Cruje una rama: {enemigos} se les echa encima y {herido} se lleva un buen golpe antes de escapar."
+  # Con Beta (T4.3): una pelea importante que les pilla (una emboscada grande o un grande que no
+  # vieron venir) y, con «Avisar de todas», cualquier otra pelea.
+  emboscada:
+    titulo: "¡emboscada!"
+    texto: "{muchos, plural, =0 {{enemigos, mayus} les sale al paso y no hay por dónde salir.} other {Les han ido cerrando el paso: {enemigos}, # en total, y no hay por dónde salir.}}"
+    pelear:
+      nombre: "Jugar"
+      bien: "Espalda con espalda, plantan cara a {enemigos}."
+    solos:
+      nombre: "Auto-resolver"
+      bien: "Espalda con espalda, plantan cara a {enemigos} por su cuenta."
+  pelea:
+    titulo: "pelea en el camino"
+    texto: "Les cortan el paso: {enemigos}."
+    pelear:
+      nombre: "Jugar"
+      bien: "Van a por {enemigos}."
+    solos:
+      nombre: "Auto-resolver"
+      bien: "Van a por {enemigos} por su cuenta."
 
 # La carta del suceso, en el visor (ui/ExpeditionView.tsx).
 carta:
+  quien:
+    cofre: "El cofre"
+    santuario: "El santuario"
+    mercader: "El mercader"
+    viajero: "El viajero"
+    campamento: "El campamento"
+    oso: "El oso"
+    cueva: "La cueva"
+    torre: "La atalaya"
+    ruinas: "Las ruinas"
+    guardian: "{que, mayus}"
+    jefe: "{que, mayus}"
+    emboscada: "{que, mayus}"
+    pelea: "{que, mayus}"
+  pregunta: "Esperan tu respuesta"
+  # La placa del grupo cuando son dos o más (sus caras pequeñas juntas).
+  el_grupo: "El grupo"
+  respuesta: "Lo que ha pasado"
+  ver_diario: "Ver el diario"
   titulo: "{que, mayus}"
+  donde: "{rumbo, select, bosque {En el bosque} sierra {En la sierra} marismas {En las marismas} other {En las ruinas}} · día {dia}"
   espera: "{sitio, select, si {Esperan a la puerta hasta mañana} other {Esperan hasta la noche}}: {horas, plural, one {queda # hora} other {quedan # horas}}."
   espera_guardian: "Esperan quietos, sin quitarle ojo, hasta mañana: {horas, plural, one {queda # hora} other {quedan # horas}}. Si no dices nada, pelean."
+  # Con Beta (T4.3): las peleas que avisan, con las mismas palabras en todos los avisos.
+  espera_pelea: "Aguantan espalda con espalda: si no dices nada en {horas, plural, one {# hora} other {# horas}}, pelean solos."
+  importante: "Pelea importante"
+  jugar: "Jugar"
+  jugar_ayuda: "En directo, en el visor"
+  auto: "Auto-resolver"
+  auto_ayuda: "Pelean solos con sus tácticas; luego la ves en el diario"
   silenciar: "Silenciar esta expedición"
   silenciada: "Silenciada: sin avisos, eligen ellos"
   riesgo:
@@ -485,7 +589,7 @@ mochila:
   saltar: "Verlo todo"
   carta: "Leer el informe"
   ver: "La mochila"
-  diario: "Lo más destacado del diario"
+  diario: "El diario, día a día"
 
 # La despedida en la escena al salir una expedición (ui/App.tsx).
 salida:
@@ -524,8 +628,12 @@ repeticion:
   titulo: "La pelea"
   ganan: "¡Ganan la pelea!"
   pierden: "Pierden la pelea"
-  caen: "{n, plural, one {Cae} other {Caen}}: {quien}."
   otra_vez: "Otra vez"
-  velocidad: "Velocidad ×{n}"
+  velocidad: "×{n}"
   saltar: "Al final"
-  cerrar: "Cerrar"
+  pausa: "Pausa"
+  en_pausa: "En pausa"
+  seguir: "Seguir"
+  queda: "{estado, select, ok {En pie} herido {Cae herido} muerto {Muere} desaparecido {Se pierde} other {En pie}}"
+  mejor_golpe: "Mejor golpe: {quien}, {n}{critico, select, si { (crítico)} other {}}"
+  mas_quito: "Quien más quitó: {quien}"

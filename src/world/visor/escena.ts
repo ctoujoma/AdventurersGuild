@@ -9,7 +9,9 @@ import { PixelBuffer } from '../../art/pixel';
 import type { ExpWeather } from '../../core/model';
 import { drawAnimals } from './animales';
 import { buildCapas, type Capa } from './capas';
-import { biomaOf, type Bioma } from './bioma';
+import { biomaDe, type Bioma } from './bioma';
+import { drawGruta, grutaLuz } from './gruta';
+import { drawCenizaAire, drawLugarFondo, drawVado } from './lugares';
 import { Nubes, drawMoon, drawStars, drawSun, skyBuffer } from './cielo';
 import type { Encuadre } from './encuadre';
 import { drawCamp, fireLight } from './fuego';
@@ -17,11 +19,13 @@ import { Gente } from './gente';
 import { luzAt, lutOf, type Clima, type Luz } from './luz';
 import type { MarchNow } from './marcha';
 import { blitStrip, luzKey } from './pintar';
-import { Aire, Lluvia, climaOf, drawMist } from './tiempo';
+import { Aire, Lluvia, climaOf, climaTormenta, drawMist } from './tiempo';
 import { smooth } from './tonos';
 import { drawRays, drawVida } from './vida';
 import { drawCumbres, drawDelanteSierra } from './vida-sierra';
-import { drawEscondite, drawSuceso, drawSucesoFondo } from './sucesos';
+import { isBeta } from '../../core/motor/beta';
+import { climaFase, conTormenta, invocado, type Invoca } from './cielo-fase';
+import { cuevaPieza, drawEscondite, drawSuceso, drawSucesoFondo } from './sucesos';
 
 /** Para forzar la hora o el tiempo (pruebas, capturas). */
 export interface VisorForce {
@@ -37,9 +41,25 @@ export const WALK_SPEED = 16;
 const WILD_STEPS = 24;
 /** Segundos que tarda el tiempo en llegar a lo que toca (lluvia, niebla, nubes…). */
 const CLIMA_TAU = 6;
+/** Lo que tarda en cerrarse el cielo (o en escampar) con un guardián de tormenta. */
+const TORMENTA_TAU = 1.6;
+/** Un guardián que llega con el cielo cerrado: mientras pelean (y sin tiempo forzado). */
+const cerrado = (m: MarchNow, f: VisorForce) =>
+  !f.weather && m.mode === 'fight' && !!m.rival?.guardian && !!m.rival.tormenta;
 /** Segundos del fundido entre un paisaje y el siguiente (al alejarse, mojarse o nevar). */
 const FADE = 1.6;
-const CLIMA_KEYS = ['rain', 'fog', 'cloud', 'snow', 'wind', 'dust', 'storm'] as const;
+const CLIMA_KEYS = [
+  'rain',
+  'fog',
+  'cloud',
+  'snow',
+  'wind',
+  'dust',
+  'storm',
+  'ash',
+  'sombra',
+  'pavesas',
+] as const;
 /** Bayer 4×4: el fundido por puntos, como se hace en pixel art. */
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const bayer = (x: number, y: number) => (BAYER[(y & 3) * 4 + (x & 3)]! + 0.5) / 16;
@@ -53,6 +73,8 @@ export class Visor {
   private fade = 1;
   /** El tiempo que se ve: se acerca poco a poco al que toca. */
   private clima: Clima | null = null;
+  /** Segundos que el cielo aún cambia deprisa (al cerrarse con un guardián y al escampar). */
+  private rapido = 0;
   private colorKey = '';
   private sky: PixelBuffer | null = null;
   private skyKey = '';
@@ -61,6 +83,8 @@ export class Visor {
   private lluvia: Lluvia;
   private aire: Aire;
   private gente = new Gente();
+  /** El cielo que ha traído el jefe al pasar de fase (`cielo-fase.ts`). */
+  private invoca: Invoca | undefined;
   readonly buf: PixelBuffer;
   private travel = 0;
   private last = -1;
@@ -75,11 +99,18 @@ export class Visor {
   }
 
   /** Las capas a esta lejanía (en escalones, para no redibujar a cada momento). */
-  private layers(wild: number, seed: number, bio: Bioma, snow: number, rain: number): Capa[] {
+  private layers(
+    wild: number,
+    seed: number,
+    bio: Bioma,
+    snow: number,
+    rain: number,
+    lugar = '',
+  ): Capa[] {
     const w = Math.round(wild * WILD_STEPS) / WILD_STEPS;
     const sn = Math.round(snow * 4) / 4;
     const wet = rain > 0.05 ? 1 : 0;
-    const key = `${w}:${seed}:${bio.id}:${sn}:${wet}`;
+    const key = `${w}:${seed}:${bio.id}:${sn}:${wet}:${lugar}`;
     if (key !== this.capasKey) {
       // La primera vez, de golpe; luego, fundido desde lo que se veía.
       if (this.capasKey) {
@@ -94,8 +125,8 @@ export class Visor {
     return this.capas;
   }
 
-  private colorize(capas: Capa[], l: Luz, bio: Bioma): void {
-    const key = `${bio.id}:${l.hour.toFixed(1)}:${l.clima.fog.toFixed(2)}:${l.clima.cloud.toFixed(2)}:${l.clima.rain.toFixed(1)}:${(l.clima.dust ?? 0).toFixed(2)}:${(l.clima.storm ?? 0).toFixed(1)}`;
+  private colorize(capas: Capa[], l: Luz, bio: Bioma, lugar = ''): void {
+    const key = `${bio.id}:${lugar}:${(l.clima.ash ?? 0).toFixed(2)}:${l.hour.toFixed(1)}:${l.clima.fog.toFixed(2)}:${l.clima.cloud.toFixed(2)}:${l.clima.rain.toFixed(1)}:${(l.clima.dust ?? 0).toFixed(2)}:${(l.clima.storm ?? 0).toFixed(1)}:${(l.clima.sombra ?? 0).toFixed(2)}`;
     if (key === this.colorKey) return;
     this.colorKey = key;
     for (const c of capas) {
@@ -114,27 +145,34 @@ export class Visor {
   /** La luz y el tiempo de ahora. */
   luz(m: MarchNow, f: VisorForce = {}): Luz {
     const hour = f.hour ?? m.hour ?? (m.night ? 23 : 12);
-    const clima: Clima = climaOf(
-      f.weather ?? m.weather ?? 'claro',
-      hour,
-      m.wild,
-      m.day ?? 1,
-      m.seed,
-    );
-    return luzAt(hour, clima);
+    const tormenta = cerrado(m, f) ? climaTormenta(m.rival?.heading) : undefined;
+    const clima: Clima = this.invoca
+      ? tormenta
+        ? conTormenta(this.invoca, tormenta)
+        : climaFase(this.invoca)
+      : (tormenta ?? climaOf(f.weather ?? m.weather ?? 'claro', hour, m.wild, m.day ?? 1, m.seed));
+    // Los pinares quemados (pelea de jefe, con Beta): el aire, de ceniza.
+    if (m.lugar === 'quemado') clima.ash = Math.max(clima.ash ?? 0, 0.75);
+    const l = luzAt(hour, clima);
+    // La pelea de un jefe que se resolvió sola (J5): de noche, con la luna algo más fuerte.
+    if (m.luna && l.night > 0) {
+      const k = 1 + 0.4 * l.night;
+      l.tint = [l.tint[0] * k, l.tint[1] * k, l.tint[2] * k * 1.06];
+    }
+    return l;
   }
 
   /**
    * El tiempo que se ve, acercándose al que toca (`CLIMA_TAU`): la lluvia empieza poco a poco y
    * la niebla entra despacio. El primer fotograma (o con el tiempo forzado), tal cual.
    */
-  private smoothed(target: Luz, dt: number, snap: boolean): Luz {
+  private smoothed(target: Luz, dt: number, snap: boolean, tau = CLIMA_TAU): Luz {
     const cur = this.clima;
     if (!cur || snap || dt <= 0) {
       if (!cur || snap) this.clima = { ...target.clima };
       return cur && !snap ? luzAt(target.hour, cur) : target;
     }
-    const k = 1 - Math.exp(-dt / CLIMA_TAU);
+    const k = 1 - Math.exp(-dt / tau);
     const next: Clima = { ...target.clima };
     for (const key of CLIMA_KEYS) {
       const a = cur[key] ?? 0;
@@ -160,16 +198,40 @@ export class Visor {
     const speed = WALK_SPEED * (hurt ? 0.75 : 1) * (m.hurry ? 1.5 : 1);
     if (walking) this.travel += dt * speed * (m.home ? -1 : 1);
     const travel = f.travel ?? this.travel;
-    const l = this.smoothed(this.luz(m, f), dt, !!f.weather);
+    // Con el guardián que llega con tormenta, el cielo se cierra (y escampa) más deprisa.
+    // (Por dónde iba la pelea en el fotograma de antes.)
+    const fase = this.gente.fase;
+    this.invoca = isBeta() && !f.weather && fase ? invocado(m, fase.at, fase.ct) : undefined;
+    const deprisa = cerrado(m, f) || !!this.invoca;
+    if (deprisa) this.rapido = 5;
+    const fuera = this.smoothed(
+      this.luz(m, f),
+      dt,
+      !!f.weather,
+      this.rapido > 0 ? TORMENTA_TAU : CLIMA_TAU,
+    );
+    this.rapido = deprisa ? 5 : Math.max(0, this.rapido - dt);
+    // Dentro de una cueva (pelea de expedición, con Beta): su luz, la misma a cualquier hora.
+    const gruta = m.lugar === 'gruta';
+    const l = gruta ? grutaLuz(fuera) : fuera;
     if (this.fade < 1) {
       this.fade = Math.min(1, this.fade + dt / FADE);
       if (this.fade >= 1) this.prev = null;
     }
-    const bio = biomaOf(m.terrain);
-    const capas = this.layers(m.wild, this.seed, bio, l.clima.snow ?? 0, l.clima.rain);
-    this.colorize(capas, l, bio);
+    if (gruta) {
+      const lk = luzKey(l);
+      const ctx = { b, e, l, lk, time, travel, m, capas: [], seed: this.seed, walking };
+      drawGruta(ctx, fuera);
+      if (m.mode !== 'camp') this.gente.draw(ctx);
+      this.gente.overlay(ctx);
+      if (this.gente.shake) shiftY(b, this.gente.shake);
+      return b;
+    }
+    const bio = biomaDe(m);
+    const capas = this.layers(m.wild, this.seed, bio, l.clima.snow ?? 0, l.clima.rain, m.lugar);
+    this.colorize(capas, l, bio, m.lugar);
     // El cielo.
-    const sk = `${l.hour.toFixed(1)}:${l.clima.cloud.toFixed(1)}:${l.clima.rain.toFixed(1)}:${(l.clima.dust ?? 0).toFixed(1)}`;
+    const sk = `${l.hour.toFixed(1)}:${l.clima.cloud.toFixed(1)}:${l.clima.rain.toFixed(1)}:${(l.clima.dust ?? 0).toFixed(1)}:${(l.clima.ash ?? 0).toFixed(1)}:${(l.clima.sombra ?? 0).toFixed(1)}`;
     if (sk !== this.skyKey || !this.sky) {
       this.skyKey = sk;
       this.sky = skyBuffer(e, l);
@@ -214,7 +276,9 @@ export class Visor {
     layer('cerca');
     drawAnimals(ctx, 'cerca');
     drawSucesoFondo(ctx);
+    drawLugarFondo(ctx, bio, cuevaPieza);
     layer('suelo');
+    drawVado(ctx, bio.ramps);
     drawVida(ctx);
     drawSuceso(ctx);
     drawMist(b, e, l, time, travel, 'cerca');
@@ -227,12 +291,20 @@ export class Visor {
     layer('copas');
     drawRays(ctx);
     this.lluvia.draw(b, l, time, travel);
+    const pavesas = l.clima.pavesas ?? 0;
+    if (m.lugar === 'quemado' || pavesas > 0.05)
+      drawCenizaAire(b, e, l, time, travel, (m.lugar === 'quemado' ? 1 : 0) + pavesas);
     this.aire.draw(b, l, time, travel, bio.id === 'sierra');
     if (fire) fireLight(ctx, fire);
     this.gente.overlay(ctx);
     // El golpe de un grande: todo el cuadro tiembla un píxel.
     if (this.gente.shake) shiftY(b, this.gente.shake);
     return b;
+  }
+
+  /** Dónde está cada uno en la última pelea pintada (para tocarlo y sus marcas, T3.4). */
+  get cajas() {
+    return this.gente.cajas;
   }
 
   /** Pinta en un canvas del tamaño del encuadre. */

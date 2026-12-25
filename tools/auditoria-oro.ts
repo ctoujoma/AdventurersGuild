@@ -1,7 +1,7 @@
 /**
  * Auditoría del oro: de dónde sale, cuánto y contra qué gastos. Saca un JSON con todo (para la
  * página de resultados) y un resumen por consola. No se usa en el juego.
- * Uso: `npm run auditoria -- <salida.json> [partidas] [días de modo libre]`.
+ * Uso: `npm run auditoria -- <salida.json> [partidas] [días de modo libre] [--beta]`.
  */
 import { writeFileSync } from 'node:fs';
 import * as B from '../src/core/balance';
@@ -13,6 +13,7 @@ import { RECIPES } from '../src/data/recipes';
 import { GEAR, TREASURES } from '../src/data/items';
 import { generateHero, generateQuest } from '../src/core/generate';
 import { Rng } from '../src/core/rng';
+import { setBeta } from '../src/core/motor/beta';
 import { idText } from '../src/textos';
 import { priceOf, slotOf } from '../src/core/gear';
 import { crafted } from '../src/core/crafting';
@@ -28,6 +29,7 @@ import {
   roster,
   salaries,
   upgradeCost,
+  settleAuto,
 } from '../src/core/game';
 import { catchUp } from '../src/core/away';
 import { settleWalks } from '../src/core/workers';
@@ -48,6 +50,9 @@ import {
 import type { GameState, Hero, Heading, Item } from '../src/core/model';
 
 declare const process: { argv: string[] };
+
+// Con `--beta` al final, juega con la Beta (motor v2, armas por hilos).
+if (process.argv.includes('--beta')) setBeta(true);
 
 const OUT = process.argv[2] ?? 'auditoria-oro.json';
 const GAMES = Number(process.argv[3] ?? 40);
@@ -547,7 +552,7 @@ function playDay(s: GameState, led: Ledger): GameState {
   const salon = dayIncome(s, s.day);
   const earned0 = s.stats?.goldEarned ?? 0;
   const seen = new Set(s.reports.map((r) => r.id));
-  const next = reduce(s, { type: 'endDay' });
+  const next = settleAuto(reduce(s, { type: 'endDay' }), true);
   let exp = 0;
   let raidIn = 0;
   let raidOut = 0;
@@ -800,7 +805,7 @@ let caravanNeg = 'sin probar';
     if (inc <= 0) continue;
     s.till = inc;
     s.tillTaken = inc;
-    s = reduce(s, { type: 'endDay' });
+    s = settleAuto(reduce(s, { type: 'endDay' }), true);
     if (s.dawn.some((e) => keyOf(e.t) === 'sucesos.amenaza.caravana')) {
       found++;
       if (s.gold < 0) neg++;

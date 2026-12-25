@@ -31,11 +31,19 @@ export function coverOf(stage: HTMLElement): Cover {
   const H = stage.clientHeight;
   let right = 0;
   let bottom = 0;
+  const works = !!stage.querySelector('.worksbar');
   for (const el of stage.querySelectorAll<HTMLElement>(SHEETS)) {
     const b = boxIn(el, stage);
     if (!b || !b.w || !b.h) continue;
-    if (b.w < W * 0.7 && b.x + b.w >= W - 2) right = Math.max(right, W - b.x);
+    // La barra de obras va siempre abajo: centrada con `transform` (que aquí no cuenta), una de más
+    // de media pantalla parecía una columna a la derecha y la vista se iba a un lado.
+    const side = !el.classList.contains('worksbar') && b.w < W * 0.7 && b.x + b.w >= W - 2;
+    if (side) right = Math.max(right, W - b.x);
     else bottom = Math.max(bottom, H - b.y);
   }
-  return { right: Math.max(0, Math.round(right)), bottom: Math.max(0, Math.round(bottom)) };
+  return {
+    right: Math.max(0, Math.round(right)),
+    bottom: Math.max(0, Math.round(bottom)),
+    works,
+  };
 }

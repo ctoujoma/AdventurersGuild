@@ -3,6 +3,8 @@ import type { GameState } from '../core/model';
 import { exportSave, parseSave, saveFileName } from '../platform/storage';
 import { Icon } from './icons';
 import { t } from '../textos';
+import { SheetGrip } from './SheetGrip';
+import { SheetBar } from './SheetBar';
 
 /** Lo mínimo del visor de claude.ai para ofrecer un archivo (capacidad `downloads`). */
 interface Host {
@@ -91,17 +93,14 @@ export function SaveMenu({ game, onLoad, onClose }: Props) {
         onClick={(e) => e.stopPropagation()}
         aria-label={t('pantallas.savemenu.guardar_y_cargar_partida')}
       >
-        <button
-          class="btn-icon herocard-x"
-          data-tut="cerrar"
-          aria-label={t('pantallas.savemenu.cerrar')}
-          onClick={onClose}
-        >
-          <Icon name="close" size={14} />
-        </button>
+        <SheetGrip onDown={onClose} />
+        <SheetBar
+          title={t('pantallas.savemenu.guardar_y_cargar')}
+          onClose={onClose}
+          closeLabel={t('pantallas.savemenu.cerrar')}
+        />
         <div class="qs-scroll">
           <span class="eyebrow">{t('pantallas.savemenu.el_libro_del_gremio')}</span>
-          <h3>{t('pantallas.savemenu.guardar_y_cargar')}</h3>
           <p class="tiny">{t('pantallas.savemenu.la_partida_se_guarda')}</p>
           {game && (
             <>
@@ -120,7 +119,7 @@ export function SaveMenu({ game, onLoad, onClose }: Props) {
           )}
           <h4 class="qs-sub">{t('pantallas.savemenu.cargar')}</h4>
           <div class="herocard-actions">
-            <button class="btn btn-gold" onClick={() => file.current?.click()}>
+            <button class="btn btn-wood" onClick={() => file.current?.click()}>
               {t('pantallas.savemenu.abrir_archivo')}
             </button>
             <input

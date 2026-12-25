@@ -155,7 +155,7 @@ export function stepView(
 // ---------- Dibujos ----------
 
 /** El canto del suelo de arriba: una viga con las cabezas de las viguetas. */
-function fascia(px: number, h: number): PixelBuffer {
+export function fascia(px: number, h: number): PixelBuffer {
   return Prop.piece(px, h + 3, (b) => {
     b.rect(0, 0, px, h, W[3]!);
     b.hline(0, 0, px, W[6]!);
@@ -173,7 +173,7 @@ function fascia(px: number, h: number): PixelBuffer {
 }
 
 /** Barandilla de balaustres torneados con un pilar cada tanto. */
-function railing(px: number): PixelBuffer {
+export function railing(px: number): PixelBuffer {
   return Prop.piece(px, 13, (b) => {
     for (let x = 4; x < px - 3; x += 6) {
       b.vline(x, 3, 7, W[3]!);
@@ -418,6 +418,7 @@ export function galleryThings(room: Room, g: Gallery, lvl: number, ceiling: numb
       y: ceiling - (PITCH - DECK),
       hang: true,
       light: { dy: 3, r: 46, color: [255, 190, 110], power: 0.55, flicker: 0.08 },
+      swing: { kind: 'lampara' },
     });
   // Las mesas de arriba (con manteles desde el nivel 3, como abajo).
   g.tables.forEach(({ x, z }, i) => {

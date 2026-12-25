@@ -1,8 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { canSend, newGame, reduce } from './game';
-import type { GameState, Hero } from './model';
-import { skill } from './party';
-import { questEstimate } from './resolve';
+import { generateHero } from './generate';
+import type { GameState, Hero, Quest } from './model';
+import { setBeta } from './motor/beta';
+import { MORALE_LOW, skill, type SkillId } from './party';
+import { partyScorer, questEstimate } from './resolve';
+import { Rng } from './rng';
 import { outlook, questFit, repeatParty, suggestParty } from './suggest';
 
 /** Una partida con los héroes que se le den (copias del primero con cambios). */
@@ -128,6 +131,113 @@ describe('grupo sugerido', () => {
     // Al mandar un paso, se apunta en la historia.
     s = reduce(s, { type: 'send', questId: s.quests[0]!.id, heroIds: ['x0', 'x1'] });
     expect(s.chains![0]!.party).toEqual(['x0', 'x1']);
+  });
+});
+
+describe('las cuentas deprisa (partyScorer)', () => {
+  afterEach(() => setBeta(false));
+
+  /** Gente variada: gafes, amuletos, arrogantes, moral baja, heridas curadas a medias… */
+  function crowd(seed: string, n: number): { s: GameState; q: Quest; rng: Rng } {
+    const rng = new Rng(seed);
+    const s = newGame(seed);
+    s.fac.arm = rng.int(0, 3);
+    s.heroes = Array.from({ length: n }, (_, i) => {
+      const h = generateHero(rng, `y${i}`, { rank: 3, tab: 3 });
+      h.lvl = rng.int(1, 9);
+      h.morale = rng.int(10, 95);
+      if (rng.chance(0.3)) h.hp = 0.4;
+      if (rng.chance(0.25)) h.traits.push({ id: 'gafe', hidden: rng.chance(0.4) });
+      if (rng.chance(0.2)) h.traits.push({ id: 'arrogante', hidden: rng.chance(0.3) });
+      if (rng.chance(0.5))
+        h.worn = {
+          arma: {
+            id: `i${i}`,
+            name: 'Prueba',
+            desc: '',
+            value: 1,
+            kind: 'arma',
+            icon: 'espada',
+            bonus: { Combate: rng.int(1, 3) },
+            plus: rng.int(0, 2),
+            ...(rng.chance(0.4) ? { perk: 'ward' as const } : {}),
+          },
+        };
+      return h;
+    });
+    const skills: SkillId[] = ['Combate', 'Trampas', 'Arcano', 'Supervivencia'];
+    const q: Quest = {
+      ...s.quests[0]!,
+      chain: undefined,
+      slots: rng.int(2, 4),
+      twist: rng.chance(0.5) ? 'emboscada' : undefined,
+      challenges: Array.from({ length: rng.int(1, 3) }, () => ({
+        skill: rng.pick(skills),
+        diff: rng.int(6, 34),
+      })),
+    } as Quest;
+    s.quests = [q];
+    return { s, q, rng };
+  }
+
+  /** El de antes: cada grupo, entero, con `canSend` y `questEstimate`. */
+  function slow(s: GameState, q: Quest): string[] {
+    const pool = s.heroes.filter((h) => h.status === 'ok' && !h.guard);
+    const score = (party: Hero[]) =>
+      questEstimate(q, party, s.fac).total -
+      party.filter((h) => h.morale < MORALE_LOW).length * 0.05;
+    const bestOf: { party: Hero[]; v: number }[] = [];
+    const walk = (from: number, pick: Hero[]) => {
+      if (pick.length) {
+        const ids = pick.map((h) => h.id);
+        if (canSend(s, q.id, ids)) return;
+        const v = score(pick);
+        const k = pick.length - 1;
+        if (!bestOf[k] || v > bestOf[k].v) bestOf[k] = { party: pick, v };
+      }
+      if (pick.length >= q.slots) return;
+      for (let i = from; i < pool.length; i++) walk(i + 1, [...pick, pool[i]!]);
+    };
+    walk(0, []);
+    let chosen: { party: Hero[]; v: number } | undefined;
+    for (const b of bestOf)
+      if (b && (!chosen || b.v >= chosen.v + 0.02 * (b.party.length - chosen.party.length)))
+        chosen = b;
+    return (chosen?.party ?? []).sort((a, b) => score([b]) - score([a])).map((h) => h.id);
+  }
+
+  for (const beta of [false, true])
+    it(`da lo mismo que probar cada grupo entero${beta ? ' (con Beta)' : ''}`, () => {
+      setBeta(beta);
+      for (let k = 0; k < 40; k++) {
+        const { s, q, rng } = crowd(`deprisa-${k}`, 9);
+        expect(ids(suggestParty(s, q.id))).toEqual(slow(s, q));
+        // Y cada estimación, clavada (sin redondeos distintos).
+        const sums = partyScorer(q, s.heroes, s.fac);
+        const pick: Hero[] = [];
+        for (let i = rng.int(0, 2); i < s.heroes.length && pick.length < 5; i += rng.int(1, 3)) {
+          pick.push(s.heroes[i]!);
+          expect(sums.push(i)).toBe(questEstimate(q, pick, s.fac).total);
+        }
+      }
+    });
+
+  it('con muchos héroes no rehace cada grupo', () => {
+    // Lo que se cuenta es el trabajo, no el tiempo: leer el equipo de cada uno, unas pocas veces.
+    const { s, q } = crowd('muchos', 34);
+    q.slots = 4;
+    let reads = 0;
+    s.heroes = s.heroes.map(
+      (h) =>
+        new Proxy(h, {
+          get: (o, k) => {
+            if (k === 'attrs') reads++;
+            return Reflect.get(o, k) as unknown;
+          },
+        }),
+    );
+    suggestParty(s, q.id);
+    expect(reads).toBeLessThan(34 * 100);
   });
 });
 

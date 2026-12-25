@@ -4,7 +4,7 @@
  * rumores sueltos: el primero de cada uno llega preparado. Se puede saltar entero.
  */
 import { INCIDENTS } from '../data/incidents';
-import { GEAR } from '../data/items';
+import { botin } from './hilos';
 import { DAY_SECONDS, DUSK, SCHEDULE } from './balance';
 import type { Building, DawnEvent, GameState, Hero, Quest } from './model';
 import { SKILLS, skill } from './party';
@@ -372,6 +372,11 @@ export function startObras(s: GameState): void {
   s.tutorial = { step: 0, track: 'obras', letter: true, wait: true };
 }
 export const tutorialOn = (s: GameState) => !!tutorialStep(s);
+/**
+ * Falta leer la carta del tío (lo primero de una partida con tutorial). Solo con el tutorial en
+ * marcha: si se salta o acaba sin leerla (se cerró el juego con la carta delante), ya no toca.
+ */
+export const letterDue = (s: GameState) => tutorialOn(s) && !s.tutorial!.letter;
 /** El reloj está parado por el tutorial (en los pasos con `clock` corre, salvo en el respiro). */
 export const tutorialFrozen = (s: GameState) => {
   const st = tutorialStep(s);
@@ -454,7 +459,13 @@ export function startStep(s: GameState): string[] {
 /** Acaba el tutorial (o se salta): fuera el paso y las notas del tío que ya ha contado. */
 export function finishTutorial(s: GameState): void {
   const obras = s.tutorial?.track === 'obras';
-  s.tutorial = { ...(s.tutorial ?? { step: 0 }), step: stepsOf(s).length, plan: undefined };
+  // La carta, por leída: si no, saldría en lugar del parte de cada día.
+  s.tutorial = {
+    ...(s.tutorial ?? { step: 0 }),
+    step: stepsOf(s).length,
+    plan: undefined,
+    letter: true,
+  };
   s.tips = [...new Set([...(s.tips ?? []), ...(obras ? OBRAS_TIPS : TUTORIAL_TIPS)])];
 }
 
@@ -471,7 +482,11 @@ function sureChallenge(heroes: readonly Hero[]): Quest['challenges'] {
 }
 
 export function easyQuest(q: Quest, rng: Rng, heroes: readonly Hero[]): Quest {
-  const base = rng.pick(GEAR.filter((g) => g.rarity === 0));
+  const base = botin(
+    rng,
+    0,
+    heroes.map((h) => h.cls),
+  );
   return {
     ...q,
     slots: 2,

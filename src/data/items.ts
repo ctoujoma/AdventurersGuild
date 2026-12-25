@@ -1,5 +1,7 @@
 import { tierOf } from '../art/tiers';
-import type { Item, QuestType, Rarity, TrophyIcon } from '../core/model';
+import type { Item, ItemPerk, QuestType, Rarity, TrophyIcon } from '../core/model';
+import { FICHA } from '../core/ficha';
+import { isBeta } from '../core/motor/beta';
 import { list, msg, t, tl, tx, type Txt } from '../textos';
 
 /**
@@ -106,6 +108,7 @@ export const GEAR: readonly GearBase[] = [
   {
     name: msg('objetos.equipo.vara_de_avellano.nombre'),
     desc: msg('objetos.equipo.vara_de_avellano.desc'),
+    arma: 'baculo',
     value: 32,
     kind: 'arma',
     rarity: 1,
@@ -223,6 +226,7 @@ export const GEAR: readonly GearBase[] = [
   {
     name: msg('objetos.equipo.baculo_de_ceniza.nombre'),
     desc: msg('objetos.equipo.baculo_de_ceniza.desc'),
+    arma: 'baculo',
     value: 85,
     kind: 'arma',
     rarity: 3,
@@ -321,6 +325,15 @@ export const GEAR: readonly GearBase[] = [
   },
 ];
 
+/** Los abalorios de Fausto (ver `KEEPSAKE_VALUE`): toda partida empieza con ellos en el arcón. */
+export const keepsake = (id: string, value: number): Item => ({
+  id,
+  name: msg('objetos.tesoros.abalorios_de_fausto.nombre'),
+  desc: msg('objetos.tesoros.abalorios_de_fausto.desc'),
+  value,
+  kind: 'tesoro',
+});
+
 export const TREASURES: readonly GearBase[] = [
   {
     name: msg('objetos.tesoros.colmillos_de_huargo.nombre'),
@@ -378,12 +391,22 @@ export function rarityList(): string {
   return list(all, 'o');
 }
 
-export const PERK_INFO: Record<NonNullable<Item['perk']>, string> = {
-  guard: t('objetos.efectos.guard'),
-  luck: t('objetos.efectos.luck'),
-  ward: t('objetos.efectos.ward'),
-  ambush: t('objetos.efectos.ambush'),
-};
+/** El nombre de cada efecto del equipo (U5): Bloqueo, Suerte, Amparo y Alerta. */
+export const perkName = (p: ItemPerk) => t(`objetos.efectos.nombre.${p}`);
+
+/**
+ * Lo que hace un efecto, en una frase (sin su nombre). Sin Beta, la regla de hoy (solo en los
+ * encargos sin jefe); con Beta, la nueva, la misma en todas partes (U4), con las cifras de la ficha.
+ */
+export function perkText(p: ItemPerk): string {
+  if (!isBeta()) return t(`objetos.efectos.hoy.${p}`);
+  const n = p === 'guard' ? FICHA.guard : p === 'ward' ? FICHA.ward : 0;
+  return t(`objetos.efectos.beta.${p}`, { n: Math.round(n * 100) });
+}
+
+/** El efecto en una línea: «Bloqueo: …». */
+export const perkLine = (p: ItemPerk) =>
+  t('objetos.efectos.linea', { nombre: perkName(p), frase: perkText(p) });
 
 /** Trofeos por tipo de encargo: solo tras un éxito brillante en encargos peligrosos. */
 export const TROPHIES: Record<QuestType, readonly { name: Txt; desc: Txt; icon: TrophyIcon }[]> = {
@@ -466,12 +489,15 @@ export const TROPHIES: Record<QuestType, readonly { name: Txt; desc: Txt; icon: 
   ],
 };
 
-/** Resumen corto de lo que hace un objeto: «+2 Combate · Esquiva emboscadas». */
 /** El nombre con su mejora del taller: «Espada larga +2». */
 export const itemName = (it: Pick<Item, 'name' | 'plus'>) =>
   it.plus ? t('objetos.con_mejora', { nombre: it.name, mas: it.plus }) : tx(it.name);
 
-export function itemEffect(it: Item): string {
+/**
+ * Resumen de lo que hace un objeto: «+2 Combate · Alerta: …». Con `corto`, el efecto solo con su
+ * nombre (en las casillas, donde no cabe la frase).
+ */
+export function itemEffect(it: Item, corto = false): string {
   // La mejora del taller (`plus`) suma a la habilidad principal (la primera), como en `gearOf`.
   const parts = Object.entries(it.bonus ?? {}).map(([k, v], i) =>
     t('objetos.bono', {
@@ -479,6 +505,6 @@ export function itemEffect(it: Item): string {
       habilidad: msg(`etiquetas.habilidades.${k}`),
     }),
   );
-  if (it.perk) parts.push(PERK_INFO[it.perk]);
+  if (it.perk) parts.push(corto ? perkName(it.perk) : perkLine(it.perk));
   return parts.join(' · ') || t('objetos.solo_venta');
 }

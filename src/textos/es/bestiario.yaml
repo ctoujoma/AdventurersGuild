@@ -16,3 +16,16 @@ pista:
   exp: "En las expediciones a {rumbo}."
   guardian: "El guardián de {rumbo}: sale raro, muy lejos de casa."
   banda: "Asaltan la taberna de noche, cuando el gremio da que hablar."
+# Con Beta: lo que sabe hacer en la pelea (sus intenciones; las que aún no ha visto, en sombra).
+sabe: "Lo que hace en la pelea:"
+# Con Beta: los que han ganado al gremio también se conocen.
+sin_vencer: "Sin vencer"
+te_gano: "{n, plural, one {Os ha ganado una vez} other {Os ha ganado # veces}}"
+# El triángulo: «[su tipo] · llevad [el que le gana]».
+llevar: "· llevad"
+# A quién ataca más.
+presa:
+  delante: "Ataca sobre todo a quien pelea de cerca."
+  lejos: "Busca a quien pelea de lejos."
+  debil: "Va a por quien esté más herido."
+  azar: "Ataca a cualquiera."

@@ -14,25 +14,28 @@ import {
   roster,
   salaries,
   upgradeCost,
+  settleAuto,
 } from '../src/core/game';
 import type { GameState, Hero } from '../src/core/model';
 import { equip, questEstimate } from '../src/core/resolve';
 import { bossOf } from '../src/core/chains';
 import { rankIndex } from '../src/core/balance';
-import {
-  Combat,
-  FOE_TUNE,
-  heroUnit,
-  questFoes,
-  runCombat,
-  setupCombat,
-  type CombatSetup,
-} from '../src/core/combat';
+import { FOE_TUNE, heroUnit, questFoes, setupCombat, type CombatSetup } from '../src/core/combat';
+import { engineFor, replayCombat } from '../src/core/motor';
+import { setBeta } from '../src/core/motor/beta';
+import { sabeV2 } from './jugador';
+
+// Sin `--beta`, como el juego con Beta apagada (motor v1); con `--beta`, el motor nuevo.
+setBeta(process.argv.includes('--beta'));
+/** Los argumentos sin las opciones (`--…`). */
+const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 import { slotOf } from '../src/core/gear';
 
 /** Un jugador que sabe: cura a tiempo, provoca si alguien flojo sufre, bola con varios enemigos, puñalada al jefe. */
 function smart(setup: CombatSetup): boolean {
-  const c = new Combat(setup, [], false);
+  const c = engineFor(setup).combat(setup, [], false);
+  // Con el motor nuevo (desde T3.2), el que responde a tiempo (`tools/jugador.ts`).
+  if (c.choices) return sabeV2(c);
   while (!c.result) {
     const first = c.heroes().find((h) => h.hp > 0);
     if (first) c.order({ who: first.id, kind: 'cover' });
@@ -57,7 +60,7 @@ function smart(setup: CombatSetup): boolean {
 }
 /** Un jugador que mira y no toca nada (las habilidades salen solas, tarde). */
 function idle(setup: CombatSetup): boolean {
-  return new Combat(setup, [], false).run().won;
+  return engineFor(setup).combat(setup, [], false).run().won;
 }
 import type { Facilities, Quest } from '../src/core/model';
 const BOSS_SENDS: { q: Quest; party: Hero[]; p: number; rank: number; fac: Facilities }[] = [];
@@ -170,12 +173,12 @@ function playDay(s: GameState, st: Strategy): GameState {
       if (pick) s = reduce(s, { type: 'send', questId: q.id, heroIds: pick.map((h) => h.id) });
     }
   }
-  return reduce(s, { type: 'endDay' });
+  return settleAuto(reduce(s, { type: 'endDay' }), true);
 }
 
 const value = (h: Hero) => h.attrs.F + h.attrs.D + h.attrs.M + h.lvl * 3;
 
-const N = Number(process.argv[2] ?? 100);
+const N = Number(args[0] ?? 100);
 const st = STRATEGIES[2]!;
 for (let i = 0; i < N; i++) {
   let s = newGame(`calib-${i}`);
@@ -187,7 +190,7 @@ for (let i = 0; i < N; i++) {
 
 // Uso: npm run calib -- [partidas] [escalas separadas por comas, p. ej. 0.9,1,1.1]
 const BASE = { ...FOE_TUNE };
-for (const k of (process.argv[3] ?? '1').split(',').map(Number)) {
+for (const k of (args[1] ?? '1').split(',').map(Number)) {
   FOE_TUNE.hp = BASE.hp * k;
   FOE_TUNE.atk = BASE.atk * k;
   FOE_TUNE.minionHp = BASE.minionHp * k;
@@ -209,14 +212,14 @@ for (const k of (process.argv[3] ?? '1').split(',').map(Number)) {
   >();
   for (const b of BOSS_SENDS) {
     const boss = bossOf(b.q)!;
-    const heroes = equip(b.party, b.fac).map((h) => heroUnit(h));
+    const heroes = equip(b.party, b.fac).map((h) => heroUnit(h, { fac: b.fac }));
     let won = 0;
     let sm = 0;
     let id = 0;
     const R = 20;
     for (let k = 0; k < R; k++) {
       const setup = setupCombat(`c${k}`, boss, heroes, questFoes(boss, b.q.challenges));
-      if (runCombat(setup).won) won++;
+      if (replayCombat(setup).won) won++;
       if (smart(setup)) sm++;
       if (idle(setup)) id++;
     }

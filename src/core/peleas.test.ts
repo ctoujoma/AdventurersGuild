@@ -1,11 +1,19 @@
 /**
- * Peleas de referencia: lo que dan jefes, asaltos y el ladrón con semillas fijas, grabado en
- * `fixtures/peleas.json` (la pelea, las órdenes y un resumen del registro). Los informes viejos
- * guardan la pelea para repetirla, así que el motor tiene que seguir dando exactamente lo mismo.
+ * Peleas de referencia, por versión del motor: lo que dan jefes, asaltos y el ladrón con semillas
+ * fijas, grabado en `fixtures/peleas-v<N>.json` (la pelea, las órdenes y un resumen del registro).
+ * Los informes guardan la pelea para repetirla (CB10), así que:
  *
- * Para volver a grabarlas (solo si se cambia la pelea a propósito, y sabiendo que los informes
- * viejos se verán distintos): `GRABAR_PELEAS=1 npx vitest run src/core/peleas.test.ts` y luego
- * `npx prettier --write src/core/fixtures/peleas.json`.
+ * - cada versión congelada (`motor/vN/`) repite sus peleas de jefe (las que se guardan) y da
+ *   exactamente lo grabado con ella, siempre;
+ * - el motor en uso (`ENGINE`) da lo grabado en su fichero: jefes, asaltos y el ladrón.
+ *
+ * Se graba y se prueba con Beta encendida (las peleas nuevas, con el motor en uso). Los asaltos de
+ * las versiones congeladas se juegan con su copia (`motor/v1/assault.ts`, la de Beta apagada).
+ *
+ * Una versión congelada no se vuelve a grabar. Para cambiar reglas: sube `ENGINE`
+ * (`motor/version.ts`), cambia el motor y graba las de la versión nueva:
+ * `GRABAR_PELEAS=1 npx vitest run src/core/peleas.test.ts` y luego
+ * `npx prettier --write src/core/fixtures/peleas-v<N>.json`.
  */
 import { describe, expect, it } from 'vitest';
 import type { BossKind } from '../data/bosses';
@@ -13,8 +21,10 @@ import {
   Assault,
   YARD,
   assaultSetup,
+  newAssault,
   raidLog,
   simulate,
+  type AssaultRun,
   type AssaultSetup,
   type RaidOrder,
 } from './assault';
@@ -27,16 +37,41 @@ import {
   setupCombat,
   type CombatEvent,
   type CombatSetup,
+  type HeroChoices,
   type Order,
 } from './combat';
 import { newGame } from './game';
+import {
+  ENGINE,
+  FROZEN_VERSIONS,
+  engineFor,
+  engineOf,
+  replayCombat,
+  type CombatRun,
+} from './motor';
+import { engineNuevo, setBeta } from './motor/beta';
+import * as v1 from './motor/v1/combat';
+import { Assault as AssaultV1 } from './motor/v1/assault';
+import { parseSave } from '../platform/storage';
 import { generateHero } from './generate';
 import { thiefDuel } from './incidents';
-import type { Duel, Facilities, GameState, Hero, RaidEntry, RaidStep } from './model';
+import {
+  SAVE_VERSION,
+  type Duel,
+  type Facilities,
+  type GameState,
+  type Hero,
+  type RaidEntry,
+  type RaidStep,
+  type Report,
+} from './model';
 import type { ClassId } from './party';
 import { Rng, hashString } from './rng';
 
 declare const process: { env: Record<string, string | undefined> };
+
+// Las peleas nuevas, con el motor en uso.
+setBeta(true);
 
 // ---------- Resumen del registro ----------
 
@@ -52,9 +87,22 @@ function canon(v: unknown): string {
   return JSON.stringify(v ?? null);
 }
 
+/**
+ * Lo que solo sirve al visor no cuenta: a quién va un especial (`to` en `skill`, R3 parte 4) no
+ * cambia la pelea.
+ */
+const sinVisor = (e: unknown): unknown => {
+  if (e && typeof e === 'object' && (e as { kind?: string }).kind === 'skill') {
+    const rest = { ...(e as Record<string, unknown>) };
+    delete rest.to;
+    return rest;
+  }
+  return e;
+};
+
 const digest = (log: readonly unknown[]) => ({
   n: log.length,
-  hash: hashString(canon(log)).toString(16),
+  hash: hashString(canon(log.map(sinVisor))).toString(16),
 });
 
 // ---------- Los registros de antes ----------
@@ -143,14 +191,45 @@ const once = new Set<string>();
 interface Player {
   target?: boolean;
   skill?: boolean;
+  /** Las de la v1 (cubrirse y el rombo de crítico): solo en sus peleas congeladas. */
   cover?: boolean;
   crit?: boolean;
+  /** Desde T3.2 (v2): responde a la intención que su respuesta para, un rato después del aviso. */
+  respond?: boolean;
 }
 
+/**
+ * Responde con el primero que puede parar la intención que hay, ocho pasos tras el último aviso
+ * (`intent`); y de vez en cuando sin nada que parar (no vale, salvo las que van sin intención).
+ */
+function respond(
+  us: readonly { id: string }[],
+  step: number,
+  last: number,
+  choices: ((id: string) => HeroChoices) | undefined,
+  order: (who: string) => boolean,
+): void {
+  if (!choices) return;
+  for (const u of us) {
+    const r = choices(u.id).respuesta;
+    if (!r?.ready) continue;
+    if ((last >= 0 && step - last >= 8 && r.para.length) || step % 61 === 0) {
+      order(u.id);
+      return;
+    }
+  }
+}
+
+/** Arma una pelea con un motor (`orders`: las de una ya jugada; `auto`: sin jugador). */
+type Make = (setup: CombatSetup, orders: readonly Order[], auto: boolean) => CombatRun;
+
+/** El motor en uso, tal cual (`core/combat.ts`). */
+const current: Make = (setup, orders, auto) => new Combat(setup, orders, auto);
+
 /** Un jugador de prueba que da órdenes de cada tipo a su ritmo (siempre igual). */
-function playCombat(setup: CombatSetup, p: Player): Combat {
+function playCombat(setup: CombatSetup, p: Player, make: Make): CombatRun {
   once.clear();
-  const c = new Combat(setup, [], false);
+  const c = make(setup, [], false);
   let k = 0;
   while (!c.result) {
     const hs = c.heroes().filter((u) => u.hp > 0);
@@ -170,12 +249,17 @@ function playCombat(setup: CombatSetup, p: Player): Combat {
     if (p.crit)
       for (const u of hs)
         if (u.critOpen && !u.critTaken && c.step % 2 === 0) c.order({ who: u.id, kind: 'crit' });
+    if (p.respond) {
+      let last = -1;
+      for (const e of c.events) if (e.kind === 'intent') last = e.step;
+      respond(hs, c.step, last, c.choices?.bind(c), (who) => c.order({ who, kind: 'respond' }));
+    }
     c.tick();
   }
   return c;
 }
 
-const combatSummary = (c: Combat) => ({
+const combatSummary = (c: CombatRun) => ({
   result: c.result && noHp(c.result),
   hp: c.units.map((u) => u.hp),
   events: digest(c.events.map(oldCombatEvent)),
@@ -198,11 +282,12 @@ interface RaidPlayer {
   skill?: boolean;
   crit?: boolean;
   cover?: boolean;
+  respond?: boolean;
 }
 
-function playAssault(setup: AssaultSetup, state: number, p: RaidPlayer): Assault {
+function playAssault(setup: AssaultSetup, state: number, p: RaidPlayer): AssaultRun {
   once.clear();
-  const a = new Assault(setup, new Rng(state));
+  const a = newAssault(setup, new Rng(state));
   while (!a.result) {
     const ds = a.defs().filter((d) => !d.down && !d.worker);
     if (p.move && ds.length) {
@@ -227,12 +312,17 @@ function playAssault(setup: AssaultSetup, state: number, p: RaidPlayer): Assault
     if (p.crit)
       for (const d of ds)
         if (d.critOpen && !d.critTaken && a.step % 2 === 0) a.order({ kind: 'crit', who: d.id });
+    if (p.respond) {
+      let last = -1;
+      for (const e of a.log) if (e.kind === 'intent') last = Math.round(e.t / 0.1);
+      respond(ds, a.step, last, a.choices?.bind(a), (who) => a.order({ kind: 'respond', who }));
+    }
     a.tick();
   }
   return a;
 }
 
-const assaultSummary = (a: Assault) => {
+const assaultSummary = (a: AssaultRun) => {
   const { plan, ...rest } = a.result!;
   return {
     result: noHp(rest),
@@ -325,7 +415,8 @@ const unpack = (s: Saved): Fixtures => ({
   duels: s.duels,
 });
 
-const FILE = new URL('./fixtures/peleas.json', import.meta.url);
+const FIXTURES = new URL('./fixtures/', import.meta.url);
+const fileOf = (v: number) => new URL(`peleas-v${v}.json`, FIXTURES);
 
 async function fs(): Promise<{
   readFileSync(p: URL, enc: 'utf8'): string;
@@ -362,11 +453,10 @@ function combatCases(): Omit<CombatCase, 'expect'>[] {
   const players: [string, CombatCase['mode'], Player?][] = [
     ['auto', 'auto'],
     ['idle', 'idle'],
-    ['todo', 'player', { target: true, skill: true, cover: true, crit: true }],
+    ['todo', 'player', { target: true, skill: true, respond: true }],
     ['blanco', 'player', { target: true }],
     ['habilidad', 'player', { skill: true }],
-    ['cubrirse', 'player', { cover: true }],
-    ['critico', 'player', { crit: true }],
+    ['responder', 'player', { respond: true }],
   ];
   const out: Omit<CombatCase, 'expect'>[] = [];
   parties.forEach(([pname, classes, rank], i) => {
@@ -400,11 +490,10 @@ function assaultCases(): Omit<AssaultCase, 'expect'>[] {
     edit?.(setup);
     const players: [string, RaidPlayer?][] = [
       ['solos', undefined],
-      ['todo', { move: true, target: true, skill: true, crit: true, cover: true }],
-      ['cubrirse', { cover: true }],
+      ['todo', { move: true, target: true, skill: true, respond: true }],
+      ['responder', { respond: true }],
       ['mover', { move: true }],
       ['blanco y habilidad', { target: true, skill: true }],
-      ['critico', { crit: true }],
     ];
     for (const [pname, player] of setup.defenders.length ? players : players.slice(0, 1))
       out.push({ name: `${name} (${pname})`, setup: saveSetup(setup), rng: rng.save(), player });
@@ -492,24 +581,24 @@ function duelCases(): Omit<DuelCase, 'expect'>[] {
 
 // ---------- Jugarlas ----------
 
-function playCombatCase(cc: Omit<CombatCase, 'expect'>): Combat {
+function playCombatCase(cc: Omit<CombatCase, 'expect'>, make: Make = current): CombatRun {
   if (cc.mode === 'auto') {
-    const c = new Combat(cc.setup, [], true);
+    const c = make(cc.setup, [], true);
     c.run();
     return c;
   }
   if (cc.mode === 'idle') {
-    const c = new Combat(cc.setup, [], false);
+    const c = make(cc.setup, [], false);
     c.run();
     return c;
   }
-  return playCombat(cc.setup, cc.player!);
+  return playCombat(cc.setup, cc.player!, make);
 }
 
-function playAssaultCase(ac: Omit<AssaultCase, 'expect'>): Assault {
+function playAssaultCase(ac: Omit<AssaultCase, 'expect'>): AssaultRun {
   const setup = loadSetup(ac.setup);
   if (!ac.player) {
-    const a = new Assault(setup, new Rng(ac.rng));
+    const a = newAssault(setup, new Rng(ac.rng));
     a.run();
     return a;
   }
@@ -528,14 +617,21 @@ async function record(): Promise<void> {
     }),
     duels: duelCases().map((d) => ({ ...d, expect: duelOf(d) })),
   };
-  (await fs()).writeFileSync(FILE, `${JSON.stringify(pack(fx), replacer)}\n`);
+  (await fs()).writeFileSync(fileOf(ENGINE), `${JSON.stringify(pack(fx), replacer)}\n`);
 }
 
 // ---------- Los tests ----------
 
 const RECORD = !!process.env.GRABAR_PELEAS;
+if (RECORD && FROZEN_VERSIONS.includes(ENGINE))
+  throw new Error(`El motor v${ENGINE} está congelado: sube ENGINE antes de grabar peleas nuevas.`);
 if (RECORD) await record();
-const fx = unpack(JSON.parse((await fs()).readFileSync(FILE, 'utf8'), reviver) as Saved);
+const load = async (v: number) =>
+  unpack(JSON.parse((await fs()).readFileSync(fileOf(v), 'utf8'), reviver) as Saved);
+/** Las del motor en uso. */
+const fx = await load(ENGINE);
+/** Las de cada versión congelada. */
+const frozen = await Promise.all(FROZEN_VERSIONS.map(async (v) => [v, await load(v)] as const));
 
 /** Lo mismo que se grabó, pasado por el JSON (sin `undefined`, con `Infinity`). */
 const plain = <T>(v: T): T => JSON.parse(JSON.stringify(v, replacer), reviver) as T;
@@ -543,17 +639,17 @@ const plain = <T>(v: T): T => JSON.parse(JSON.stringify(v, replacer), reviver) a
  * La vida con la que acaba cada héroe (`hp`, para guardarla: `core/health.ts`) sale de la misma
  * pelea; las grabadas no la traen, así que no se compara (la pelea sí, entera).
  */
-const noHp = <T extends { hp?: unknown }>(r: T): Omit<T, 'hp'> => {
+function noHp<T extends { hp?: unknown }>(r: T): Omit<T, 'hp'> {
   const rest = { ...r };
   delete rest.hp;
   return rest;
-};
+}
 
-describe('peleas de referencia: jefes', () => {
+describe(`peleas de referencia: jefes (motor en uso, v${ENGINE})`, () => {
   it('hay de todo: sin jugador, con jugador quieto y con cada tipo de orden', () => {
     expect(fx.combats.length).toBeGreaterThanOrEqual(60);
     const kinds = new Set(fx.combats.flatMap((c) => c.expect.orders.map((o) => o.kind)));
-    expect([...kinds].sort()).toEqual(['cover', 'crit', 'skill', 'target']);
+    expect([...kinds].sort()).toEqual(['respond', 'skill', 'target']);
     expect(fx.combats.some((c) => c.expect.result!.won)).toBe(true);
     expect(fx.combats.some((c) => !c.expect.result!.won)).toBe(true);
   });
@@ -577,7 +673,7 @@ describe('peleas de referencia: asaltos', () => {
   it('hay de todo: sin órdenes y con cada tipo de orden', () => {
     expect(fx.assaults.length).toBeGreaterThanOrEqual(30);
     const kinds = new Set(fx.assaults.flatMap((c) => c.expect.orders.map((o) => o.kind)));
-    expect([...kinds].sort()).toEqual(['cover', 'crit', 'move', 'skill', 'target']);
+    expect([...kinds].sort()).toEqual(['move', 'respond', 'skill', 'target']);
     expect(fx.assaults.some((c) => c.expect.result.escaped === 0)).toBe(true);
     expect(fx.assaults.some((c) => c.expect.result.stolen > 0)).toBe(true);
   });
@@ -587,7 +683,7 @@ describe('peleas de referencia: asaltos', () => {
     const live = playAssaultCase(ac);
     expect(plain({ ...assaultSummary(live), orders: live.orders })).toEqual(ac.expect);
     // Repetido con las órdenes guardadas, igual.
-    const again = new Assault(loadSetup(ac.setup), new Rng(ac.rng), orders);
+    const again = newAssault(loadSetup(ac.setup), new Rng(ac.rng), orders);
     again.run();
     expect(plain(assaultSummary(again))).toEqual(want);
     const r = simulate(loadSetup(ac.setup), new Rng(ac.rng), orders);
@@ -609,5 +705,152 @@ describe('peleas de referencia: el ladrón', () => {
 
   it.each(fx.duels.map((d) => [d.name, d] as const))('%s', (_, d) => {
     expect(plain(duelOf(d))).toEqual(d.expect);
+  });
+});
+
+for (const [v, vx] of frozen)
+  describe(`peleas de referencia: asaltos (motor v${v}, congelado)`, () => {
+    it.each(vx.assaults.map((c) => [c.name, c] as const))('%s', (_, ac) => {
+      const { orders, ...want } = ac.expect;
+      // Sin versión en el montaje (como los de Beta apagada), con la copia congelada.
+      expect(ac.setup.engine ?? 1).toBe(v);
+      const live = playAssaultCase(ac);
+      expect(live).toBeInstanceOf(AssaultV1);
+      expect(plain({ ...assaultSummary(live), orders: live.orders })).toEqual(ac.expect);
+      const r = simulate(loadSetup(ac.setup), new Rng(ac.rng), orders);
+      expect(digest(r.plan.log!)).toEqual(want.log);
+    });
+  });
+
+for (const [v, vx] of frozen)
+  describe(`peleas de referencia: jefes (motor v${v}, congelado)`, () => {
+    const make: Make = (setup, orders, auto) => engineOf(v).combat(setup, orders, auto);
+
+    it.each(vx.combats.map((c) => [c.name, c] as const))('%s', (_, cc) => {
+      const { orders, ...want } = cc.expect;
+      // Jugada en directo con la copia congelada, sale igual y da las mismas órdenes.
+      const live = playCombatCase(cc, make);
+      expect(plain({ ...combatSummary(live), orders: live.orders })).toEqual(cc.expect);
+      // Repetida como un informe (con sus órdenes; las de sin jugador, solas), también.
+      const again = make(cc.setup, orders, cc.mode === 'auto');
+      again.run();
+      expect(plain(combatSummary(again))).toEqual(want);
+    });
+  });
+
+for (const [v, vx] of frozen)
+  describe(`peleas de referencia: el ladrón (motor v${v}, Beta apagada)`, () => {
+    // El duelo no se guarda para repetirlo, pero los nuevos sin Beta se juegan como siempre.
+    it.each(vx.duels.map((d) => [d.name, d] as const))('%s', (_, d) => {
+      setBeta(false);
+      try {
+        expect(plain(duelOf(d))).toEqual(d.expect);
+      } finally {
+        setBeta(true);
+      }
+    });
+  });
+
+describe('versión del motor de las peleas guardadas', () => {
+  const v1fx = frozen.find(([v]) => v === 1)![1];
+  const played = v1fx.combats.find((c) => c.mode === 'player' && c.expect.orders.length > 3)!;
+  const auto = v1fx.combats.find((c) => c.mode === 'auto')!;
+
+  it('una pelea guardada sin versión se repite con la v1 congelada', () => {
+    expect(played.setup.engine).toBeUndefined();
+    expect(engineOf(undefined)).toBe(engineOf(1));
+    expect(engineFor(played.setup)).toBe(engineOf(1));
+    expect(engineFor(played.setup).version).toBe(1);
+    expect(engineFor(played.setup).combat(played.setup)).toBeInstanceOf(v1.Combat);
+    const { orders, result } = played.expect;
+    expect(plain(noHp(replayCombat(played.setup, orders)))).toEqual(result);
+    expect(plain(noHp(replayCombat(auto.setup)))).toEqual(auto.expect.result);
+  });
+
+  it('las peleas nuevas llevan la versión en uso; una sin copia congelada, el motor en uso', () => {
+    const setup = setupCombat('nueva', played.setup.boss, [], []);
+    expect(setup.engine).toBe(ENGINE);
+    expect(engineFor(setup).version).toBe(ENGINE);
+    expect(engineOf(ENGINE + 1).combat(played.setup)).toBeInstanceOf(Combat);
+  });
+
+  it('con Beta apagada, las peleas nuevas se montan con la v1 (y el asalto, con su copia)', () => {
+    setBeta(false);
+    try {
+      expect(engineNuevo()).toBe(1);
+      const setup = setupCombat('nueva', played.setup.boss, [], []);
+      expect(setup.engine).toBe(1);
+      expect(engineFor(setup).combat(setup)).toBeInstanceOf(v1.Combat);
+      const s = newGame('beta-apagada');
+      const rng = new Rng('asalto');
+      const raid = assaultSetup(s, 20, rng);
+      expect(raid.engine).toBeUndefined();
+      expect(newAssault(raid, rng)).toBeInstanceOf(AssaultV1);
+    } finally {
+      setBeta(true);
+    }
+    const raid = assaultSetup(newGame('beta'), 20, new Rng('asalto'));
+    expect(raid.engine).toBe(ENGINE);
+    expect(newAssault(raid, new Rng('x'))).toBeInstanceOf(Assault);
+  });
+
+  it('una partida vieja (7, sin versión) se convierte y repite sus peleas igual', () => {
+    const s = newGame('partida-vieja');
+    const fight = (cc: CombatCase): NonNullable<Report['fight']> => ({
+      boss: cc.setup.boss,
+      place: 'aldea',
+      won: cc.expect.result!.won,
+      heroes: [],
+      sim: {
+        setup: cc.setup,
+        orders: cc.mode === 'auto' ? [] : cc.expect.orders,
+        ...(cc.mode === 'auto' ? { auto: true } : {}),
+      },
+    });
+    const report = (id: string, extra: Partial<Report>): Report => ({
+      id,
+      day: 1,
+      title: id,
+      heroIds: [],
+      who: '',
+      outcome: 'Éxito',
+      body: [],
+      chips: [],
+      read: true,
+      ...extra,
+    });
+    s.reports = [
+      report('jefe', { fight: fight(played) }),
+      report('expedicion', { exp: { log: [{ h: 1, k: 'pelea', t: '', fight: fight(auto) }] } }),
+    ];
+    const ac = fx.assaults[0]!;
+    const plan = simulate(loadSetup(ac.setup), new Rng(ac.rng), ac.expect.orders).plan;
+    delete plan.engine;
+    s.lastRaid = {
+      day: 1,
+      band: '',
+      bandits: 0,
+      defenders: [],
+      won: true,
+      hurt: [],
+      stolen: 0,
+      plan,
+    };
+    const raw = JSON.stringify({ ...s, version: 7 }, replacer);
+    expect(raw).not.toContain('"engine"');
+
+    const got = parseSave(raw)!;
+    expect(got.version).toBe(SAVE_VERSION);
+    expect(got.lastRaid!.plan!.engine).toBe(1);
+    const sims = [got.reports[0]!.fight!.sim!, got.reports[1]!.exp!.log[0]!.fight!.sim!];
+    sims.forEach((sim, i) => {
+      const cc = [played, auto][i]!;
+      expect(sim.setup.engine).toBe(1);
+      // Como la repite «Ver la pelea»: el motor de su versión, con sus órdenes.
+      const c = engineFor(sim.setup).combat(sim.setup, sim.orders, !!sim.auto);
+      c.run();
+      const { result, hp, events } = cc.expect;
+      expect(plain(combatSummary(c))).toEqual({ result, hp, events });
+    });
   });
 });

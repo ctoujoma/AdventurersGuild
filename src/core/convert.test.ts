@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseSave } from '../platform/storage';
+import { engineV1, raidGrades } from './convert';
 import { tx, type Txt } from '../textos';
 import type { GameState } from './model';
 import { SAVE_VERSION } from './model';
@@ -59,5 +60,52 @@ describe('conversor de partidas 5 → 6', () => {
   it('una partida de la 6 no se toca al cargarla', () => {
     const again = parseSave(JSON.stringify(s))!;
     expect(again).toEqual(s);
+  });
+});
+
+describe('conversor de partidas 7 → 8', () => {
+  it('marca con la versión 1 del motor cada pelea guardada (y no toca las que ya la llevan)', () => {
+    const setup = () => ({ seed: 's', boss: 'bestia', units: [] }) as { engine?: number };
+    const sim = () => ({ setup: setup(), orders: [] });
+    const s = {
+      reports: [{ fight: { sim: sim() }, exp: { log: [{ fight: { sim: sim() } }, {}] } }, {}],
+      missions: [{ fight: { setup: setup() } }, {}],
+      expeditions: [{ log: [{ fight: { sim: sim() } }] }],
+      lastRaid: { plan: { route: [], start: {}, end: 0 } },
+    };
+    const kept = { ...setup(), engine: 2 };
+    s.missions.push({ fight: { setup: kept } });
+    engineV1(s as unknown as GameState);
+    const marks = [
+      s.reports[0]!.fight!.sim.setup,
+      s.reports[0]!.exp!.log[0]!.fight!.sim.setup,
+      s.missions[0]!.fight!.setup,
+      s.expeditions[0]!.log[0]!.fight.sim.setup,
+      s.lastRaid.plan as { engine?: number },
+    ];
+    expect(marks.map((x) => x.engine)).toEqual([1, 1, 1, 1, 1]);
+    expect(kept.engine).toBe(2);
+  });
+});
+
+describe('conversor de partidas 8 → 9', () => {
+  it('los asaltos pasan a su grado: repelido o saqueo (y no toca los que ya lo llevan)', () => {
+    const s = {
+      lastRaid: { won: false },
+      reports: [
+        { raid: { won: true } },
+        { raid: { won: false } },
+        { raid: { won: false, grade: 'algo' } },
+        {},
+      ],
+    };
+    raidGrades(s as unknown as GameState);
+    expect(s.lastRaid).toEqual({ won: false, grade: 'saqueo' });
+    expect(s.reports.map((r) => (r as { raid?: { grade?: string } }).raid?.grade)).toEqual([
+      'repelido',
+      'saqueo',
+      'algo',
+      undefined,
+    ]);
   });
 });

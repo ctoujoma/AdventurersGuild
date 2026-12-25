@@ -352,6 +352,8 @@ export function sideTex(
   strength = 1,
   room?: Room,
   windows: number[] = [],
+  /** Plantas con una puerta cerrada a la calle (la del balcón del recibidor de dos alturas). */
+  shut: number[] = [],
 ): PixelBuffer {
   const W = SIDE_W;
   const b = new PixelBuffer(W, h);
@@ -401,6 +403,18 @@ export function sideTex(
       half.rect(7, y + 2, 15, 52, '#1c140f');
     }
     overHalf(b, half);
+  }
+  // La puerta del balcón: el marco y la hoja cerrada (por dentro, del mismo ancho que las de paso).
+  for (const f of shut) {
+    const y = h - f * PITCH;
+    const u0 = 2 * DOOR_U0;
+    const u1 = 2 * DOOR_U1;
+    b.rect(u0 - 3, y - DOOR_H - 4, u1 - u0 + 6, DOOR_H + 4, P.plum);
+    b.rect(u0 - 2, y - DOOR_H - 2, u1 - u0 + 4, DOOR_H + 2, P.bark);
+    planksV(b, u0, y - DOOR_H, u1 - u0, DOOR_H, `balcon${f}`, WOOD_DARK, 4);
+    b.hline(u0, y - DOOR_H + 8, u1 - u0, P.slate);
+    b.hline(u0, y - 10, u1 - u0, P.slate);
+    b.rect(u1 - 4, y - DOOR_H / 2 - 1, 2, 2, P.gold);
   }
   ambientOcclusion(b, 0, 0, W, h, 3, { top: true, bottom: true, left: false, right: true });
   ambientOcclusion(b, 0, 0, W, h, 6, { top: false, bottom: false, left: false, right: true });

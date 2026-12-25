@@ -3,9 +3,9 @@
  * copiado (aquí se muta) y deja su línea en el resumen. Los objetivos están en `goals.ts`.
  */
 import { FEATS } from '../data/feats';
-import { GEAR } from '../data/items';
+import { botin, clasesDe } from './hilos';
 import { unlockMsg } from '../data/unlocks';
-import type { Arrival, DawnEvent, GameState, Rarity, Reward, Stats } from './model';
+import type { Arrival, DawnEvent, GameState, Reward, Stats } from './model';
 import type { Rng } from './rng';
 import { priceOf } from './gear';
 import { type Msg, type Txt, msg, tx } from '../textos';
@@ -81,7 +81,7 @@ export function grant(s: GameState, rng: Rng, r: Reward): Txt {
   if (r.unlock && !(s.unlocks ?? []).includes(r.unlock))
     s.unlocks = [...(s.unlocks ?? []), r.unlock];
   if (r.item !== undefined) {
-    const base = rng.pick(GEAR.filter((g) => g.rarity === (r.item as Rarity)));
+    const base = botin(rng, r.item, clasesDe(s));
     s.inventory.push({ ...base, id: `i${s.uid++}` });
     return msg('hazanas.premio.con_objeto', { premio: rewardMsg(r), objeto: base.name });
   }

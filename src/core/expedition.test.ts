@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DAY_SECONDS, EXP_CAMP, MAX_CANDIDATES } from './balance';
 import {
   canExpedition,
+  canKeepOn,
   distAt,
   dropBundle,
   expSlots,
@@ -10,21 +11,29 @@ import {
   optionIssue,
   optionRisk,
   partyCap,
+  pendingFight,
   potionsMax,
+  safeOption,
+  setAvisarPeleas,
   headingOpen,
   hurtSlow,
   HOUR,
   expWeather,
   stepExpeditions,
+  battleSetup,
+  guardianMult,
+  guardianTormenta,
+  nextGuardian,
 } from './expedition';
 import { emptyStats } from './feats';
 import { endDay, newGame, reduce, tick } from './game';
-import type { GameState } from './model';
+import type { BossFight, Expedition, GameState } from './model';
 import { GEAR } from '../data/items';
 import { tx } from '../textos';
 import { marchNow, replayNow } from '../ui/expedition';
-import { runCombat } from './combat';
+import { replayCombat } from './motor';
 import { Rng } from './rng';
+import { setBeta } from './motor/beta';
 
 /** Una partida con veterano, comida de sobra y la sala de mapas a nivel 3 (4 por grupo). */
 function ready(seed = 'expedicion'): GameState {
@@ -111,6 +120,59 @@ describe('expediciones', () => {
     expect(s.expeditions ?? []).toHaveLength(0);
   });
 
+  it('tras mandarles volver, pueden seguir explorando desde donde van', () => {
+    let s = ready('seguir');
+    const ids = s.heroes.slice(0, 1).map((h) => h.id);
+    s = reduce(s, { type: 'expedition', heading: 'bosque', heroIds: ids, rations: 20 });
+    s = play(s, 1);
+    const id = s.expeditions![0]!.id;
+    s = reduce(s, { type: 'expBack', id });
+    // Medio día de vuelta y se lo piensan mejor.
+    const half = s.expeditions![0]!;
+    stepExpeditions(s, half.from + (half.hours + 3) * (DAY_SECONDS / 24));
+    const e = s.expeditions![0]!;
+    const far = distAt(e);
+    s = reduce(s, { type: 'expOn', id });
+    const on = s.expeditions![0]!;
+    expect(on.turn).toBeUndefined();
+    expect(distAt(on)).toBeCloseTo(far);
+    expect(tx(on.log.at(-1)!.t)).toMatch(/siguen? adelante/);
+    // Y vuelven a alejarse.
+    stepExpeditions(s, on.from + (on.hours + 2) * (DAY_SECONDS / 24));
+    expect(distAt(s.expeditions![0]!)).toBeGreaterThan(far);
+    // Solo si la vuelta fue por su recado: de nuevo seguir no hace nada.
+    expect(reduce(s, { type: 'expOn', id })).toBe(s);
+  });
+
+  it('si vuelven por un herido grave y se recupera, pueden dar media vuelta', () => {
+    let s = ready('retomar');
+    const ids = s.heroes.slice(0, 2).map((h) => h.id);
+    s = reduce(s, { type: 'expedition', heading: 'bosque', heroIds: ids, rations: 20 });
+    s = play(s, 1);
+    const id = s.expeditions![0]!.id;
+    s = reduce(s, { type: 'expBack', id });
+    s = structuredClone(s);
+    const e = s.expeditions![0]!;
+    const hurt = s.heroes.find((h) => h.id === ids[0])!;
+    s.heroes.find((h) => h.id === ids[1])!.hp = 1;
+    e.turn!.why = 'herido';
+    hurt.hp = 0.1;
+    // Mientras siga grave, no.
+    expect(canKeepOn(s, e)).toBe(false);
+    expect(reduce(s, { type: 'expOn', id })).toBe(s);
+    // Con una poción pasa del 20 %: ya pueden.
+    e.potions = 1;
+    s = reduce(s, { type: 'drink', heroId: ids[0]!, expId: id });
+    expect(canKeepOn(s, s.expeditions![0]!)).toBe(true);
+    const on = reduce(s, { type: 'expOn', id }).expeditions![0]!;
+    expect(on.turn).toBeUndefined();
+    expect(tx(on.log.at(-1)!.t)).toContain('retoman la expedición');
+    // Por raciones, aunque estén sanos, no.
+    const poor = structuredClone(s);
+    poor.expeditions![0]!.turn!.why = 'raciones';
+    expect(canKeepOn(poor, poor.expeditions![0]!)).toBe(false);
+  });
+
   it('si cae alguien, dan la vuelta', () => {
     let s = ready('caer');
     const ids = s.heroes.slice(0, 2).map((h) => h.id);
@@ -178,10 +240,25 @@ describe('expediciones: sucesos con decisión y peleas', () => {
       s.expeditions?.[0]?.log.find((l) => l.fight)?.fight ??
       s.reports[0]?.exp?.log.find((l) => l.fight)?.fight;
     expect(f).toBeTruthy();
-    expect(runCombat(f!.sim!.setup).won).toBe(f!.won);
+    expect(replayCombat(f!.sim!.setup).won).toBe(f!.won);
   });
 
-  it('el segundo guardián del bosque es el Viejo Jabalí, con su pelea', () => {
+  it('con Beta, el gafe oculto se descubre tras su primera pelea (T2.4)', () => {
+    for (const beta of [false, true]) {
+      setBeta(beta);
+      let s = waiting('guardian');
+      const h = s.heroes.find((x) => x.id === s.expeditions![0]!.heroIds[0])!;
+      h.traits = [{ id: 'valiente' }, { id: 'gafe', hidden: true }];
+      s = reduce(s, { type: 'expChoose', id: s.expeditions![0]!.id, option: 'pelear' });
+      const gafe = s.heroes.find((x) => x.id === h.id)!.traits.find((t) => t.id === 'gafe')!;
+      const log = s.expeditions?.[0]?.log ?? s.reports.find((r) => r.exp)!.exp!.log;
+      expect(!gafe.hidden).toBe(beta);
+      expect(log.some((l) => tx(l.t).includes('es gafe'))).toBe(beta);
+    }
+    setBeta(false);
+  });
+
+  it('el segundo guardián del bosque es el Viejo Colmillo, con su pelea', () => {
     let s = waiting('guardian');
     const e = s.expeditions![0]!;
     e.pending!.foe = 1;
@@ -190,7 +267,21 @@ describe('expediciones: sucesos con decisión y peleas', () => {
     const f = lines.find((l) => l.fight)?.fight;
     expect(f?.exp?.guardian).toBe(true);
     expect(f?.exp?.foe).toBe(1);
-    expect(tx(f!.foe)).toMatch(/Viejo Jabalí/);
+    expect(tx(f!.foe)).toMatch(/Viejo Colmillo/);
+  });
+
+  it('el guardián que vuelve pelea más fuerte, con más esbirros, y queda apuntado', () => {
+    let s = waiting('guardian');
+    const e = s.expeditions![0]!;
+    e.pending = { ...e.pending!, foe: 1, vuelta: 2 };
+    expect(guardianMult(1, 2)).toBeGreaterThan(guardianMult(1));
+    const normal = battleSetup(s, e, 12, 1, guardianMult(1), true).units;
+    const vuelve = battleSetup(s, e, 12, 1, guardianMult(1, 2), true, 0.5, undefined, 2).units;
+    const enemigos = (u: typeof normal) => u.filter((x) => x.side === 'e').length;
+    expect(enemigos(vuelve)).toBe(enemigos(normal) + 2);
+    s = reduce(s, { type: 'expChoose', id: e.id, option: 'pelear' });
+    const lines = s.expeditions?.[0]?.log ?? s.reports[0]?.exp?.log ?? [];
+    expect(lines.find((l) => l.fight)?.fight?.exp?.vuelta).toBe(2);
   });
 });
 
@@ -224,6 +315,28 @@ describe('expediciones: el mapa (parajes, fardos y récords)', () => {
       s = reduce(s, { type: 'expChoose', id: e.id, option: 'entrar' });
       expect(s.expSites![0]!.done).toBe(s.day);
     } else expect(s.expSites![0]!.done).toBeUndefined();
+  });
+
+  it('si sale mal al entrar en la cueva, pelean dentro (la gruta, con Beta)', () => {
+    let f: BossFight | undefined;
+    for (let i = 0; i < 60 && !f; i++) {
+      let s = out(`gruta-${i}`);
+      s.expSites = [{ ...site }];
+      s = play(s, 1);
+      const e = s.expeditions![0]!;
+      if (e.pending?.site !== 'p1') continue;
+      s = reduce(s, { type: 'expChoose', id: e.id, option: 'entrar' });
+      f = s.expeditions![0]?.log.find((l) => l.fight)?.fight;
+    }
+    expect(f?.exp?.gruta).toBe(true);
+    const s = ready('gruta');
+    expect(replayNow(s, f!)?.lugar).toBeUndefined();
+    setBeta(true);
+    try {
+      expect(replayNow(s, f!)?.lugar).toBe('gruta');
+    } finally {
+      setBeta(false);
+    }
   });
 
   it('silenciada, sigue de largo y el paraje queda para otra vez', () => {
@@ -375,19 +488,36 @@ describe('expediciones: bloque 5 (rumbos, tiempo, pociones y la carta)', () => {
     return reduce(s, { type: 'expedition', heading: 'bosque', heroIds: [h.id], rations: 20 });
   };
 
-  it('el que se une no pasa del tope de la barra, y sin nadie en pie el suceso queda en el diario', () => {
+  it('el que se une espera respuesta al volver: contratarlo, a la barra (sin pasar del tope) o que se vaya', () => {
     let s = out('arreglos');
     const e = s.expeditions![0]!;
-    const g = { ...s.heroes[1]!, id: 'guest1', name: 'Invitado' };
+    const g = { ...s.heroes[1]!, id: 'guest1', name: 'Invitado', fee: 10 };
     e.guest = g;
     while (s.candidates.length < MAX_CANDIDATES)
       s.candidates.push({ ...g, id: `c${s.candidates.length}` });
     const first = s.candidates[0]!.id;
     s = reduce(s, { type: 'expBack', id: e.id });
     s = play(s, 2);
-    // (Al amanecer pueden llegar otros: nunca pasa del tope y el primero ya se fue.)
-    expect(s.candidates.length).toBeLessThanOrEqual(MAX_CANDIDATES);
-    expect(s.candidates.some((c) => c.id === first)).toBe(false);
+    // Vuelve con ellos y espera: ni en la barra ni en el gremio.
+    expect(s.joiners?.map((j) => j.id)).toEqual(['guest1']);
+    expect(s.candidates.some((c) => c.id === 'guest1')).toBe(false);
+    // Que se vaya.
+    expect(reduce(s, { type: 'joiner', id: 'guest1', op: 'bye' }).joiners).toBeUndefined();
+    // Contratarlo: cobra su prima y entra.
+    const rich = { ...s, gold: 999 };
+    const hired = reduce(rich, { type: 'joiner', id: 'guest1', op: 'hire' });
+    expect(hired.heroes.some((h) => h.id === 'guest1')).toBe(true);
+    expect(hired.gold).toBe(999 - 10);
+    // Sin oro para la prima, no.
+    expect(reduce({ ...s, gold: 0 }, { type: 'joiner', id: 'guest1', op: 'hire' })).toEqual({
+      ...s,
+      gold: 0,
+    });
+    // A la barra: nunca pasa del tope y el primero ya se fue.
+    const bar = reduce(s, { type: 'joiner', id: 'guest1', op: 'bar' });
+    expect(bar.candidates.length).toBeLessThanOrEqual(MAX_CANDIDATES);
+    expect(bar.candidates.some((c) => c.id === 'guest1')).toBe(true);
+    expect(bar.candidates.some((c) => c.id === first)).toBe(false);
     // Todos en el suelo con un suceso esperando.
     let t = out('nadie');
     const x = t.expeditions![0]!;
@@ -505,6 +635,14 @@ describe('expediciones: bloque 5 (rumbos, tiempo, pociones y la carta)', () => {
     expect(['wait', 'camp']).toContain(m.mode);
   });
 
+  it('el que se une por el camino anda con ellos en el visor', () => {
+    const s = out('invitado-visor');
+    const e = s.expeditions![0]!;
+    expect(marchNow(s, e).crew.some((c) => c.id === 'guest1')).toBe(false);
+    e.guest = { ...s.heroes[1]!, id: 'guest1', name: 'Invitado' };
+    expect(marchNow(s, e).crew.at(-1)?.id).toBe('guest1');
+  });
+
   it('de noche, en el campamento, solo pasan cosas de campamento', () => {
     let s = ready('noche-campamento');
     s.expBest = { bosque: 5 };
@@ -536,5 +674,134 @@ describe('expediciones: bloque 5 (rumbos, tiempo, pociones y la carta)', () => {
     const m2 = replayNow(s, old)!;
     expect(m2.mode).toBe('fight');
     expect(m2.terrain).toBe('bosque');
+  });
+});
+
+describe('expediciones: qué se juega (T4.3, con Beta)', () => {
+  /** Un grupo de dos en el bosque con una pelea esperando. */
+  function fighting(kind: 'emboscada' | 'pelea' | 'guardian', more: { n?: number } = {}) {
+    let s = ready('que-se-juega');
+    const ids = s.heroes.slice(0, 2).map((h) => h.id);
+    s = reduce(s, { type: 'expedition', heading: 'bosque', heroIds: ids, rations: 20 });
+    const e = s.expeditions![0]!;
+    e.pending = { kind, h: e.hours, until: e.hours + 2, foe: 0, ...more };
+    return s;
+  }
+  const fightIn = (s: GameState) =>
+    (s.expeditions?.[0]?.log ?? s.reports.find((r) => r.exp)!.exp!.log).find((l) => l.fight)?.fight;
+
+  it('la emboscada grande sale con tantos como dicen los datos', () => {
+    setBeta(true);
+    const s = fighting('emboscada', { n: 6 });
+    const f = pendingFight(s, s.expeditions![0]!.id)!;
+    expect(f.sim!.setup.units.filter((u) => u.side === 'e')).toHaveLength(6);
+    expect(f.exp?.heading).toBe('bosque');
+    setBeta(false);
+  });
+
+  it('«Jugar» pelea la misma que se ve en directo, con sus órdenes', () => {
+    setBeta(true);
+    let s = fighting('emboscada', { n: 6 });
+    const id = s.expeditions![0]!.id;
+    const live = pendingFight(s, id)!;
+    const run = replayCombat(live.sim!.setup, []);
+    s = reduce(s, { type: 'expChoose', id, option: 'pelear', orders: [] });
+    const f = fightIn(s)!;
+    expect(f.sim!.auto).toBeUndefined();
+    expect(f.won).toBe(run.won);
+    expect(JSON.stringify(f.sim!.setup)).toBe(JSON.stringify(live.sim!.setup));
+    setBeta(false);
+  });
+
+  it('si nadie contesta, esperan sus horas y pelean solos', () => {
+    setBeta(true);
+    let s = fighting('pelea');
+    s = play(s, 1);
+    const f = fightIn(s);
+    expect(f?.sim?.auto).toBe(true);
+    setBeta(false);
+  });
+
+  it('una pelea vista entera en el visor queda marcada (la tira la pinta acabada)', () => {
+    setBeta(true);
+    let s = fighting('pelea');
+    s = play(s, 1);
+    const seed = fightIn(s)!.sim!.setup.seed;
+    s = reduce(s, { type: 'peleaVista', seed });
+    const l = s.expeditions![0]!.log.find((x) => x.fight?.sim?.setup.seed === seed);
+    expect(l?.vista).toBe(true);
+    // Otra vez, nada cambia.
+    expect(reduce(s, { type: 'peleaVista', seed })).toBe(s);
+    setBeta(false);
+  });
+
+  it('las peleas avisan con las opciones de jugar o auto-resolver', () => {
+    setBeta(true);
+    const s = fighting('emboscada');
+    const e = s.expeditions![0]!;
+    expect(optionIssue(s, e, 'pelear')).toBeNull();
+    expect(optionIssue(s, e, 'solos')).toBeNull();
+    expect(optionRisk(s, e, 'pelear').level).toBe(optionRisk(s, e, 'solos').level);
+    setBeta(false);
+  });
+
+  it('con «avisar de todas», también avisan las peleas de siempre', () => {
+    setBeta(true);
+    for (const on of [false, true]) {
+      setAvisarPeleas(on);
+      let s = ready('avisar-todas');
+      const ids = s.heroes.slice(0, 2).map((h) => h.id);
+      s = reduce(s, { type: 'expedition', heading: 'bosque', heroIds: ids, rations: 30 });
+      const kinds = new Set<string>();
+      for (let d = 0; d < 6 && s.expeditions?.length; d++) {
+        for (let c = 5; c <= DAY_SECONDS; c += 5) {
+          s = reduce(s, { type: 'tick', to: c });
+          const e = s.expeditions?.[0];
+          if (!e?.pending) continue;
+          kinds.add(e.pending.kind);
+          s = reduce(s, { type: 'expChoose', id: e.id, option: safeOption(e.pending.kind) });
+        }
+        s = endDay(s);
+      }
+      expect(kinds.has('pelea')).toBe(on);
+    }
+    setAvisarPeleas(false);
+    setBeta(false);
+  });
+});
+
+describe('expediciones: los tres guardianes y sus vueltas', () => {
+  const exp = (o: Partial<Expedition> = {}) => ({ heading: 'bosque', ...o }) as Expedition;
+
+  it('cada uno sale en su ventana, uno tras otro, y seguro al acabarla', () => {
+    expect(nextGuardian(exp(), 3.9)).toBeNull();
+    expect(nextGuardian(exp(), 4)).toMatchObject({ n: 0, vuelta: 0 });
+    expect(nextGuardian(exp(), 4)!.p).toBeLessThan(0.5);
+    expect(nextGuardian(exp(), 6)!.p).toBe(1);
+    expect(nextGuardian(exp({ guardians: 1 }), 8)).toBeNull();
+    expect(nextGuardian(exp({ guardians: 1 }), 9)).toMatchObject({ n: 1 });
+    expect(nextGuardian(exp({ guardians: 2 }), 14)).toBeNull();
+    expect(nextGuardian(exp({ guardians: 2 }), 17)).toMatchObject({ n: 2, p: 1 });
+    // Las partidas de antes: con el 1.º y el 2.º ya vistos, toca el 3.º.
+    expect(nextGuardian(exp({ guardian: true, guardian2: true }), 15)).toMatchObject({ n: 2 });
+  });
+
+  it('pasado el 3.º, cada 4 días vuelve uno, por orden y cada vez una vuelta más', () => {
+    expect(nextGuardian(exp({ guardians: 3, guardAt: 16 }), 19)).toBeNull();
+    expect(nextGuardian(exp({ guardians: 3, guardAt: 16 }), 20)).toEqual({ n: 0, vuelta: 1, p: 1 });
+    expect(nextGuardian(exp({ guardians: 4, guardAt: 20 }), 24)).toMatchObject({ n: 1, vuelta: 2 });
+    expect(nextGuardian(exp({ guardians: 6, guardAt: 28 }), 32)).toMatchObject({ n: 0, vuelta: 4 });
+  });
+
+  it('el cielo se cierra siempre con el 3.º y a veces con los otros (por semilla)', () => {
+    const seeds = Array.from({ length: 400 }, (_, i) => `s${i}`);
+    expect(seeds.every((x) => guardianTormenta(x, 2))).toBe(true);
+    expect(seeds.every((x) => guardianTormenta(x, 2, 3))).toBe(true);
+    const share = seeds.filter((x) => guardianTormenta(x, 0)).length / seeds.length;
+    expect(share).toBeGreaterThan(0.15);
+    expect(share).toBeLessThan(0.35);
+    expect(seeds.map((x) => guardianTormenta(x, 1))).toEqual(
+      seeds.map((x) => guardianTormenta(x, 1)),
+    );
   });
 });

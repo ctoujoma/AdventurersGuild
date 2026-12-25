@@ -36,16 +36,16 @@ revisión crítica y propuestas, **sin decidir**: el usuario elige qué entra y 
 
 ## 2. Mejoras apuntadas
 
-- **Tarjeta de sala con acceso al taller (usuario, 4 de diciembre):** en la ventana flotante que
-  sale al tocar una sala (`ui/RoomCard.tsx`), si la sala fabrica cosas (forja, alquimia,
-  sastrería…), un botón que abra directamente su panel de crear/templar (la pestaña del taller en
-  la ficha de la sala, `workshopTabs` en `ui/panels/WorkshopInfo.tsx`).
-- **Estilo S1, cuero y latón (usuario, 4 de diciembre):** tercer estilo en Ajustes › Estilo, junto
+- **Estilo S1, cuero y latón (usuario, 4 de diciembre; aplazado el 6):** tercer estilo en Ajustes › Estilo, junto
   a Cristal (S4, por defecto) y Madera. Se añade como los otros: sus piezas en `lookOf`
   (`ui/pixelui.ts`), sus colores bajo `html[data-estilo='cuero']` y el valor en `UI_STYLES`.
 - Escaleras que solo ocupan sitio donde llegan (ver «Mejoras de futuro» en
   [`salas/README.md`](salas/README.md)).
 - Al arrastrar una sala en obras, alejar la cámara para que se vean sus sitios.
+- **Guía de obras con animaciones (usuario, 20 de diciembre):** en vez de capturas fijas, bucles cortos
+  solo para los gestos (arrastrar una sala al cajón, arrastrar una tarjeta a la escena, pulsación larga);
+  el resto, fijas. WebP animado (o vídeo en bucle) grabado con Playwright y ffmpeg desde las mismas
+  partidas de `tools/shots`.
 - Armería sin reparar: se ve oscura y sus arcones se distinguen poco.
 - Ideas aprobadas sin hacer:
   - botones «?» de ayuda;
@@ -282,6 +282,9 @@ A revisar con cariño: dejar el oro en negativo (una deuda que crece con interes
 enfadado), un aplazamiento con recargo, avisos con más días, o los anuncios de la fase 7. Decidir
 con el usuario antes de tocar nada.
 
+**En parte hecho (6 de diciembre):** al jugar, si no llega, Merlo espera y se puede vender del arcón o
+ver un anuncio (ver «Merlo espera» en `plan.md`). Lo del juego cerrado sigue igual.
+
 ## Pulir el efecto de recoger (nota del usuario, 27 de noviembre)
 
 **Hecho (27 de noviembre):** de 1 a 6 iconos sin marco vuelan en arco, con contorno y halo; sale un
@@ -308,3 +311,25 @@ con un rebote y, llena, tiembla; y cada icono que llega suena un poco más agudo
   Hecho ya: el aliento de los dragones (`art/aliento.ts`, en el visor y en las historias).
 - **Ahogado grande:** ya calcado y sin uso (`ahogadoGrandeArt`); el usuario propone que sea un jefe
   de las marismas. Lo decide y engancha el agente de expediciones (`data/rivales.ts`).
+- **Varios guardianes posibles por rumbo** (usuario, 12 de diciembre): hoy cada rumbo tiene un
+  guardián fijo y, en algunos, un segundo más lejos (`GUARDIANS` en `data/rivales.ts`). La idea es
+  que haya más de un guardián posible en cada rumbo, para que no siempre salga el mismo. Con
+  T3.1 cada uno ya tiene su ficha y sus movimientos (`data/enemigos.ts`); falta arte y decidir cómo
+  se elige (al azar, por distancia, por estación…). Junto con el tope de invocar que sube cuanto
+  más lejos de la taberna (J6 de las maquetas de T3.4). Del agente de expediciones.
+- **Ideas del combate para más adelante** (usuario, 14 de diciembre, maquetas de F4):
+  - guardar formaciones con nombre;
+  - en Android, una notificación cuando se calcule que llega el encuentro con el jefe;
+  - una sala del gremio donde aprender ataques y respuestas nuevos;
+  - un tutorial de combate que se pueda abrir cuando se quiera (diapositivas con capturas, marcas y
+    texto).
+
+## Trofeos en las salas (idea del usuario, 8 de diciembre)
+
+Hoy los trofeos se guardan todos, sin tope (la armería y el arcón dicen cuántos hay), y solo los 4
+primeros lucen en la pared del salón (`TROPHY_SLOTS`, +2 de Atractivo cada uno). Idea: poder
+colgarlos o ponerlos en otras salas (una cabeza de bestia en la armería, un estandarte en el
+recibidor, un ídolo en la capilla…), elegir dónde va cada uno y que cada sala dé algo por los suyos
+(Atractivo en las que ve la clientela, moral en los dormitorios, algo propio en la capilla o la
+torre). A pensar: cuántos caben por sala (¿por hueco y nivel, como el arcón?), si se ven dibujados
+en la escena y cómo se cambian de sitio.

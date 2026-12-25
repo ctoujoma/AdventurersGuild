@@ -3,6 +3,7 @@
  * pegar muñecos teñidos con la luz (con caché), girados (las armas) o con destello, y cifras.
  */
 import { PixelBuffer, bayer, rgba } from '../../art/pixel';
+import { tinyMask } from '../../art/digits';
 import { tintColor, type Luz } from './luz';
 
 /** Pega `src` con la x de su tira desplazada `off` (da la vuelta) en la fila `y` de `dst`. */
@@ -35,6 +36,10 @@ export const luzKey = (l: Luz) =>
 
 const tintCache = new WeakMap<PixelBuffer, { key: string; out: PixelBuffer }>();
 
+const originales = new WeakMap<PixelBuffer, PixelBuffer>();
+/** El dibujo sin teñir de uno que salió de `tinted` (o él mismo). */
+export const sinTenir = (img: PixelBuffer) => originales.get(img) ?? img;
+
 /** El muñeco teñido con la luz de ahora (se calcula una vez por luz). */
 export function tinted(src: PixelBuffer, l: Luz, key: string): PixelBuffer {
   const hit = tintCache.get(src);
@@ -42,6 +47,7 @@ export function tinted(src: PixelBuffer, l: Luz, key: string): PixelBuffer {
   const out = new PixelBuffer(src.w, src.h);
   for (let i = 0; i < src.data.length; i++) out.data[i] = tintColor(src.data[i]!, l);
   tintCache.set(src, { key, out });
+  originales.set(out, src);
   return out;
 }
 
@@ -148,4 +154,26 @@ export function digits(
 /** Pone `color` en (x, y) si `a` supera el umbral de tramado (para fundidos de pocos píxeles). */
 export function dith(dst: PixelBuffer, x: number, y: number, color: number, a: number) {
   if (a > bayer(x, y)) dst.set(x, y, color);
+}
+
+/** Una palabra en letras de píxel («¡FALLA!»), centrada en x y con borde (como `digits`). */
+export function palabra(
+  dst: PixelBuffer,
+  text: string,
+  x: number,
+  y: number,
+  color: string,
+  edge: string,
+) {
+  const c = rgba(color);
+  const k = rgba(edge);
+  const { w, on } = tinyMask(text);
+  const x0 = Math.round(x - w / 2);
+  const y0 = Math.round(y);
+  for (let j = -1; j <= 5; j++)
+    for (let i = -1; i <= w; i++) {
+      if (on(i, j)) continue;
+      if (on(i - 1, j) || on(i + 1, j) || on(i, j - 1) || on(i, j + 1)) dst.set(x0 + i, y0 + j, k);
+    }
+  for (let j = 0; j < 5; j++) for (let i = 0; i < w; i++) if (on(i, j)) dst.set(x0 + i, y0 + j, c);
 }

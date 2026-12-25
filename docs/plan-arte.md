@@ -11,10 +11,15 @@ encargos sueltos, en [`encargos/`](encargos/).
   la rama se rehace desde `main`.
 - Antes de subir: `npm run lint && npm run format:check && npm run typecheck && npm test &&
 npm run build`.
+- **Si cambia el dibujo del fondo** (cielo, nubes, montes, bosque, lago) **o del mapa de la comarca:
+  `npm run fondo`**, que rehace la hoja ya pintada que lleva el juego ([`rendimiento.md`](rendimiento.md)).
 - **Capturas en cada PR** (con `npx vite preview --port 4173`):
   - salas: `node tools/shots/galeria.mjs <carpeta> 4173 <tipos>` (`NIVELES=3` para ir rápido);
   - fondo y patio: `node tools/shots/fondo.mjs <carpeta>` (`FOTOGRAMAS=40` para un GIF);
   - tira: `tools/shots/tira.mjs`; mapa: `tools/shots/mapa.mjs`; escena: `tools/shots/scene.mjs`.
+- Si cambia el nivel 1 de una sala, rehacer su **miniatura** de la hoja de obras
+  (`src/assets/miniaturas/`): `NIVELES=1 node tools/shots/galeria.mjs <carpeta> 4173 <tipos>` y
+  `python3 tools/shots/miniaturas.py <carpeta>`.
 - Para ver un dibujo sin el juego: empaquetar un script con `esbuild` que importe la función de
   arte y vuelque el `PixelBuffer` a PNG (como en `scratchpad`). Mucho más rápido para iterar.
 - En el PR, decir si se toca `RoomScene.ts`, `TabernaPanel.tsx`, la ficha del héroe o algo fuera
@@ -41,6 +46,35 @@ npm run build`.
 - [x] Rutinas de trabajo en la cocina y la bodega, de mueble en mueble (#94).
 
 ## En curso
+
+- [x] **El Roble, la sala del árbol** (con Beta; encargo en [`encargos/arte-roble.md`](encargos/arte-roble.md),
+      hojas en `capturas/roble/`). Todo en `src/world/rooms/roble/`, aparte del resto de la escena: solo
+      se rehace si cambia él, y no se monta ni se pinta hasta que la cámara se acerca.
+  - `arbol.ts`: el roble (ramas como hilos con grueso, vetas que las siguen, musgo; hojas en racimos).
+  - `orbes.ts`: los sitios (40 por clase, 200 en total; fijos por clase y número: los dos primeros en
+    la planta baja, luego suben, y desde el octavo ya hay en la copa) y tres paletas (`ORB_SETS`).
+    `orbes3d.ts`: todos en dos dibujos. Son luz, no fruta (usuario, 23 de diciembre: «menos sólidos, más
+    concentrado el punto que brilla»): una chispa casi blanca con su color apretado, halo que se deshace,
+    un destello en cruz de vez en cuando y motas que suben; el que nace crece, destella y suelta hojas.
+  - `casa.ts` y `enseres.ts`: la ruina, las plantas, la cubierta, lo de dentro y el patio.
+  - `vida.ts`: el cronista (escribe; va a ver el orbe nuevo y, a ratos, otro, por las escaleras de
+    mano), quien ayuda, meditando, y los pájaros de la copa (de noche no salen).
+  - Es una **sala de las obras** (24 de diciembre), pero no va en `ART`: `RoomsLayout.rooms` son las que
+    se pintan en el corte y `todas`, con ella, las que se tocan, se enfocan y se andan; `L.roble`, su
+    casa; `L.right`, el final del gremio sin ella. Su nivel es el de la sala, también en un borrador.
+  - `terreno.ts`: el terreno sin anexo (usuario, 23 de diciembre), a partir de `L.pasos`: una parcela
+    por solar sin comprar, con mojones, estacas y cuerda, carteles de «se vende» (`roble.se_vende`),
+    maleza que mueve el viento, piedras, tocones y la tapia caída junto a la ruina. Contadas desde El
+    Roble: al comprar un solar, las demás no cambian. El camino sale de lo último construido. Con el
+    anexo siguen las de los solares que le faltan, con su cartel (usuario, 24 de diciembre); entero, solo
+    queda el camino (hojas `terreno*.webp`, `anexo-parcelas.webp` y `con-anexo.webp`).
+  - Rendimiento: de delante a atrás (`renderOrder`) y cada luz con su zona justa; sin eso, un tercio más.
+  - Los muros de los lados son dos láminas: cada hueco lleva su grueso (`opening` en `index.ts`), que si
+    no se veía el muro por dentro (usuario, 24 de diciembre).
+  - El usuario da por buenos los orbes con la paleta «Frutos» (las otras, en `capturas/roble/colores.webp`).
+  - **Falta**: la vista
+    desde fuera (al alejar del todo sigue en corte); que quien ayuda y el cronista salgan con su cara
+    (el dato aún no dice quiénes son) y crucen el patio al llegar; y las cintas, quietas.
 
 - [x] **La tira de los encargos con calcos** (usuario, 29 de noviembre): los muertos que no
       descansan, esqueletos o, con agua de por medio, ahogados (`Journey.wet`); el trol de piedra
@@ -521,6 +555,40 @@ npm run build`.
       (`world/rooms/raidFx.ts`, una versión a escala de sala escrita aparte) en un módulo común,
       para no tener el código repetido y que una mejora sirva para los dos.
 
+- [x] **Los jefes en el visor** (encargo [`encargos/arte-jefes-visor.md`](encargos/arte-jefes-visor.md),
+      12 de diciembre; PR #353; retoques, #356): las piezas para T3.4, que las llama el
+      orquestador del combate. Guía de uso (qué efecto va con cada movimiento, fase, invocar,
+      entrada y final): [`jefes-visor.md`](jefes-visor.md).
+  - [x] Efectos de cada jefe (`visor/vfx-jefes.ts`, más `Fx`): ola negra y mano de agua (Rey
+        Ahogado), coletazo, veneno y muda (sierpe), brasas y ceniza (jabalí), Lamento que hiela y
+        rayo (Reina), escarcha, granizo y ventisca (dragona), dentellada (bestia); los comunes
+        furia, barrera (y cómo se rompe) y veneno.
+  - [x] Fases sin pose nueva (furia, burbujeo, muda, ceniza y ascuas, cripta, helada y ventisca),
+        invocar (columna violeta; el caído se levanta, o uno nuevo brota del agua o de la tierra
+        con `asoma`), entrada (rugido, sin pose) y final del Rey (se hunde).
+  - [x] La dragona: «Aliento helado», fase «¡Ventisca!» y su área «Granizo» (nombres provisionales,
+        en `data/enemigos.ts` solo para las fichas v2, Beta); no vuela.
+  - [x] Tres fondos (`visor/lugares.ts`, `MarchNow.lugar`, solo con Beta): pinares quemados con
+        tiempo de ceniza (jabalí), boca de cueva (sierpe) y el vado (bestia).
+  - [x] Dentro de una cueva (`visor/gruta.ts`, `lugar: 'gruta'`; usuario): la pelea al entrar en
+        una cueva de una expedición, con el interior en vez del paisaje (techo con estalactitas,
+        pared, galería, haz de luz por la boca, gotas). Falta que el combate ponga `lugar: 'gruta'` en
+        esa pelea. Pelear delante de la boca (`cueva`, en cualquier bioma) queda apuntado por si hay
+        caso de uso.
+  - [ ] Poses sin hoja: escarbar (jabalí), alzar los brazos (Rey), rugido (todos), conjurar (Reina).
+  - [ ] En el móvil, la sierpe y la dragona se salen por la derecha (colocación de `gente.ts`).
+  - [x] Retoques (usuario, 13 de diciembre): el veneno de la sierpe es un salivazo en parábola desde
+        la boca; su barrera, roja; el coletazo, girándose y adelantando la cola; la escarcha del
+        Lamento, violeta; la ceniza del jabalí, más grande y a los pies de las patas de delante; la
+        embestida avanza en los fotogramas 2–3, golpea en el 4 y vuelve en el 5–6, sin el paso
+        pintado del calco (`centroX`), que también hacía saltar el barrido.
+  - [x] Luces de los efectos (usuario, 13 de diciembre; `visor/luces.ts`, con Beta; #358): lo que brilla
+        enciende el perfil de los que lo miran, su relieve (sacado del propio dibujo) y un charco en
+        el suelo con sus sombras. Para todos los efectos, de héroes y de enemigos. Ver
+        [`jefes-visor.md`](jefes-visor.md).
+  - [ ] Opcional: la entrada de la cripta.
+  Capturas: `tools/visor-jefes.ts` y `tools/visor-jefes-gif.sh`; en `capturas/jefes-visor/`.
+
 ## Estudio: estilo «Cast n Chill»
 
 Pedido del usuario: ver si el pixel art puede ir hacia ese estilo. Pruebas, viabilidad y plan
@@ -529,6 +597,14 @@ Hecho de momento: el ajuste «Luz con ambiente» (Ajustes › Imagen) y una prue
 shader, apagada. Siguiente: [`plan-luz.md`](plan-luz.md) (fase 1: la fachada con relieve).
 
 ## Siguiente (en este orden, salvo que el usuario diga otra cosa)
+
+- **Encargo nuevo (usuario, 24 dic): un paso más allá del paisaje salvaje.** El fondo de la tira y del
+  visor ya llega a lo más salvaje hacia el día 16 (`wildAt`, `ui/expedition.ts`; antes, el 8). Para
+  las expediciones «pro» de veteranos (nivel 15, 15–20 días), cada rumbo necesita una etapa más,
+  desde el día 12–14: algo que se note que es muy lejos (más oscuro, más raro, más grande). Antes de
+  dibujarla, maqueta al usuario (no decidir nada creativo sin su visto bueno). Además, los
+  guardianes «crecidos» (`art/crecido.ts`) son el dibujo de siempre agrandado píxel a píxel a ×1,2–1,4
+  (y más en sus vueltas): si el usuario lo pide, redibujarlos a su tamaño.
 
 0. **Expediciones** ([`encargos/arte-expediciones.md`](encargos/arte-expediciones.md)): el usuario
    pide (23 nov) que el visor y el mapa de rumbos se vean bien de verdad, sin reaprovechar la tira de

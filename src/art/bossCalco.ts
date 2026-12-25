@@ -19,6 +19,8 @@ const BOSS_CALCO: Partial<Record<BossKind, () => FoeArt>> = {
   sierpe: sierpeArt,
   reina: reinaArt,
   dragona: dragonaArt,
+  // El gólem de piedra de las ruinas.
+  archivero: () => expFoeArt('ruinas', 3).art,
 };
 
 /**
@@ -77,6 +79,11 @@ export function calcoBoss(f: FoeArt, cast = false): BossArt {
  */
 const CALCO_SINK: readonly BossKind[] = ['ahogado'];
 
+/** El calco de un jefe tal cual (`FoeArt`), para pintarlo en el visor (T3.4). */
+export function bossFoeArt(kind: BossKind): FoeArt {
+  return (BOSS_CALCO[kind] ?? BOSS_CALCO.bestia!)();
+}
+
 const cache = new Map<BossKind, BossArt>();
 
 /** El dibujo de un jefe para la pelea: el calco, si lo tiene; si no, el de siempre. */
@@ -90,4 +97,10 @@ export function bossArtFor(kind: BossKind): BossArt {
     cache.set(kind, a);
   }
   return a;
+}
+
+/** El jefe quieto y en guardia, el de la pelea (los calcados respiran: el primero de su bucle). */
+export function bossStill(kind: BossKind): PixelBuffer {
+  const a = bossArtFor(kind);
+  return a.seq?.ready?.[0] ?? a.poses.ready;
 }

@@ -98,14 +98,14 @@ export function segments(L: RoomsLayout): Segments {
     if (!raw.has(f)) raw.set(f, []);
     raw.get(f)!.push([a, b]);
   };
-  for (const { room, rect } of L.rooms)
+  for (const { room, rect } of L.todas)
     if (room.type !== 'torre') push(room.floor, rect.x, rect.x + rect.w);
   // Las galerías: un tramo aparte (sin tocar las salas de al lado: solo se llega por su escalera).
   for (const w of insides(L).walks) push(w.floor, w.x0, w.x1);
   for (const s of L.stairs) for (const f of [...s.floors, ...s.halls]) push(f, s.x, s.x + STAIR_W);
   // El patio, delante del recibidor, y el jardín de entre los dos edificios.
   push(0, OUT_X - 2, 0);
-  if (L.garden) push(0, L.garden.x, L.garden.x + L.garden.w);
+  for (const p of L.pasos) push(0, p.rect.x, p.rect.x + p.rect.w);
   const out: Segments = new Map();
   for (const [f, list] of raw) {
     list.sort((a, b) => a[0] - b[0]);
@@ -248,7 +248,7 @@ export function spots(L: RoomsLayout): Spots {
     rooms: [],
     door: { x: 12, floor: 0 },
   };
-  for (const { room, rect } of L.rooms) {
+  for (const { room, rect } of L.todas) {
     if (room.type === 'torre') continue;
     const i = interior(rect);
     if (room.type === 'recibidor') {

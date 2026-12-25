@@ -23,7 +23,15 @@ import { WEAPONS, type WeaponId } from './weapons';
 import { tinyDigits } from '../art/digits';
 import { alientoMotas } from '../art/aliento';
 import type { FightEvent } from '../core/fight';
-import { CRIT_SOUND, NUMBER_COLOR, numberOf, type NumberKind } from './fightLook';
+import {
+  CRIT_SOUND,
+  NUMBER_COLOR,
+  drawWord,
+  missWord,
+  numberOf,
+  type NumberKind,
+} from './fightLook';
+import { isBeta } from '../core/motor/beta';
 
 /**
  * Asalto a la taberna en tiempo real: los bandidos bajan por el camino, los defensores salen
@@ -172,6 +180,8 @@ interface Fighter {
   /** Dibujo del jefe (si lo es) y su vida para la barra (0–1). */
   art?: BossArt;
   hp: number;
+  /** Cuándo recibió su último golpe de verdad (la barra fina sobre él, un momento). */
+  hurtAt?: number;
   /** Esbirro de un jefe (ahogado o muerto de la cripta): se pinta teñido y sin antorcha. */
   ghost?: boolean;
   /** Esbirro calcado (usuario, 28 de noviembre): la criatura de su jefe (`BossDef.minion`). */
@@ -257,6 +267,8 @@ const SEQ_POSE = 0.35;
 const SEQ_DOWN = 1.2;
 
 /** Pelea contra un jefe: llegada, golpes, desenlace y final. */
+/** Lo que dura la barra fina sobre uno de los nuestros tras recibir (s de escena). */
+const HURT_BAR = 1.4;
 const ARENA_TIMES = { fight: 3.4, outcome: 15.5, end: 20 };
 /** Altura del pecho sobre los pies, donde se apuntan los golpes. */
 const CHEST = 13;
@@ -510,6 +522,7 @@ const BOSS_MOVES: Record<BossKind, Move[]> = {
   jabali: beastMoves(true),
   reina: drownedMoves(true),
   dragona: wyrmMoves(true),
+  archivero: beastMoves(false),
 };
 
 export const MOVES: Record<Style, Move[]> = {
@@ -911,6 +924,7 @@ const KITS: Record<Style, Kit> = {
   jabali: { main: 'garrote', ready: 0, ranged: false, torch: false },
   reina: { main: 'garrote', ready: 0, ranged: false, torch: false },
   dragona: { main: 'garrote', ready: 0, ranged: false, torch: false },
+  archivero: { main: 'garrote', ready: 0, ranged: false, torch: false },
 };
 
 export const BANDIT_TYPES: Style[] = ['bruto', 'navajero', 'arquero', 'incendiario'];
@@ -1001,7 +1015,15 @@ export class Battle {
   private roared = false;
   /** En directo: héroes con la ocasión de crítico abierta, y los números de daño que suben. */
   private chances = new Set<string>();
-  private numbers: { x: number; y: number; t: number; text: string; color: string }[] = [];
+  private numbers: {
+    x: number;
+    y: number;
+    t: number;
+    text: string;
+    color: string;
+    /** Una palabra («¡Falla!») en vez de cifras. */
+    word?: boolean;
+  }[] = [];
 
   constructor(
     private spec: BattleSpec,
@@ -1356,12 +1378,24 @@ export class Battle {
     f.downAt = this.t;
   }
 
+  /** Se levanta (invocar levanta a un caído de los suyos): vuelve a pelear. */
+  rise(id: string): void {
+    const f = this.bySim(id);
+    if (!f || f.art || f.state !== 'down') return;
+    f.state = 'fight';
+    f.downAt = undefined;
+    f.flash = 0.25;
+    f.tint = P.white;
+    this.hooks.burst('spark', f.x, this.chest(f), 6);
+  }
+
   /** Un golpe de verdad: destello y chispas en quien lo recibe. */
   flashHit(id: string, big: boolean): void {
     const f = this.bySim(id);
     if (!f || f.state === 'down') return;
     f.flash = big ? 0.18 : 0.09;
     f.tint = big ? P.lemon : P.white;
+    f.hurtAt = this.t;
     this.hooks.burst('spark', f.x, this.chest(f), big ? 8 : 3);
   }
 
@@ -1372,7 +1406,7 @@ export class Battle {
   }
 
   /** Un número que sube desde quien recibe (daño, crítico o cura). */
-  number(id: string, text: string, kind: NumberKind): void {
+  number(id: string, text: string, kind: NumberKind | { color: string; word: true }): void {
     const f = this.bySim(id);
     if (!f) return;
     const top = f.art ? f.chestH * 2 : 28;
@@ -1381,7 +1415,7 @@ export class Battle {
       y: this.hooks.feetAt(f.x) - top,
       t: 0,
       text,
-      color: NUMBER_COLOR[kind],
+      ...(typeof kind === 'string' ? { color: NUMBER_COLOR[kind] } : kind),
     });
   }
 
@@ -1393,16 +1427,27 @@ export class Battle {
   event(e: FightEvent, isHero: (id: string) => boolean, playing: boolean): void {
     const n = numberOf(e, isHero);
     if (n) this.number(n.id, n.text, n.kind);
+    // Un golpe que no entra (v2): «¡Falla!» o «¡Esquiva!» donde iría el número.
+    const w = missWord(e);
+    if (w) this.number(w.id, w.text, { color: w.color, word: true });
     switch (e.kind) {
       case 'hit':
-        this.flashHit(e.to, e.crit);
-        if (e.crit && !isHero(e.to)) this.sound(CRIT_SOUND.name, CRIT_SOUND.volume);
+        this.flashHit(e.to, e.crit || !!e.counter);
+        if ((e.crit || e.counter) && !isHero(e.to)) this.sound(CRIT_SOUND.name, CRIT_SOUND.volume);
+        break;
+      // Desde T3.2 (v2): la respuesta que rompe una intención (lo que se ve, marcas y botones, es T3.3).
+      case 'answer':
+        this.sound('thud', 0.9);
         break;
       case 'heal':
         this.sound('holy', 0.6);
         break;
       case 'down':
         this.down(e.to);
+        break;
+      // T3.3, lo mínimo (los jefes pasan al visor en T3.4): el caído que levanta invocar, en pie.
+      case 'summon':
+        this.rise(e.to);
         break;
       case 'warn':
         this.sound('roar', 0.7);
@@ -1427,6 +1472,12 @@ export class Battle {
     const h = f.art ? f.chestH * 2 : 26;
     const feet = this.hooks.feetAt(f.x);
     return { x: f.x - half, y: feet - h, w: half * 2, h };
+  }
+
+  /** Dónde está una unidad (su pecho), esté como esté: para acercar la cámara al que cae. */
+  where(id: string): { x: number; y: number } | null {
+    const f = this.bySim(id);
+    return f ? { x: f.x, y: this.hooks.feetAt(f.x) - (f.art ? f.chestH : CHEST) } : null;
   }
 
   /** Se acabó: el desenlace se cuenta y la escena dura un poco más. */
@@ -2178,8 +2229,33 @@ export class Battle {
       const x = Math.round(n.x - n.text.length * 2) - cx;
       const y = Math.round(n.y - n.t * 14) - cy;
       ctx.globalAlpha = n.t > 0.6 ? (0.9 - n.t) / 0.3 : 1;
-      tinyDigits(ctx, n.text, x + 1, y + 1, P.black);
-      tinyDigits(ctx, n.text, x, y, n.color);
+      if (!n.word) {
+        tinyDigits(ctx, n.text, x + 1, y + 1, P.black);
+        tinyDigits(ctx, n.text, x, y, n.color);
+      }
+      ctx.globalAlpha = 1;
+    }
+    // La barra fina de vida (T1.2, usuario): siempre sobre los enemigos y, un momento, sobre el
+    // nuestro que acaba de recibir (con el grupo apiñado, sobre todos se montarían). Solo con Beta.
+    if (this.spec.live && isBeta())
+      for (const f of this.fighters) {
+        if (f.state === 'down' || f.state === 'gone' || f.state === 'inside') continue;
+        const foe = f.side === 'b';
+        if (!foe && (f.hurtAt === undefined || this.t - f.hurtAt > HURT_BAR)) continue;
+        const w = f.art ? 28 : 12;
+        const x = Math.round(f.x - w / 2);
+        const y = this.hooks.feetAt(f.x) - (f.art ? f.chestH * 2 + 6 : 31);
+        px(x - 1, y - 1, P.black, w + 2, 4);
+        px(x, y, P.plum, w, 2);
+        const k = Math.max(0, Math.min(1, f.hp));
+        if (k > 0)
+          px(x, y, foe ? P.red : k < 0.35 ? P.gold : P.lime, Math.max(1, Math.round(w * k)), 2);
+      }
+    // «¡Falla!» y «¡Esquiva!» (T2.3): por encima de las cifras y de la barra (que no se monten).
+    for (const n of this.numbers) {
+      if (!n.word) continue;
+      ctx.globalAlpha = n.t > 0.6 ? (0.9 - n.t) / 0.3 : 1;
+      drawWord(ctx, n.text, Math.round(n.x) - cx, Math.round(n.y - n.t * 14) - cy - 14, n.color);
       ctx.globalAlpha = 1;
     }
     // La ocasión de crítico: un rombo amarillo que late sobre la cabeza del héroe.

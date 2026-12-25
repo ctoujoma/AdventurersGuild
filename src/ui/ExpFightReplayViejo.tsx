@@ -5,8 +5,11 @@ import { ESCRITORIO, type Encuadre, encuadre } from '../world/visor/encuadre';
 import { Visor } from '../world/visor/escena';
 import { WIN_AFTER, fightSpan } from '../world/visor/gente';
 import { replayNow } from './expedition';
+import { fightFacts } from './fightFacts';
 import { Icon } from './icons';
+import { Portrait } from './Portrait';
 import { t, tx } from '../textos';
+import { fighterLook } from './view';
 
 interface Props {
   game: GameState;
@@ -34,7 +37,8 @@ function tallFrame(): Encuadre {
  * Sustituye, para las expediciones, a la pantalla de las peleas de los encargos. En una ventana
  * flotante centrada, la pelea tan grande como quepa (usuario, 27 de noviembre).
  */
-export function ExpFightReplay({ game, fight: f, onClose }: Props) {
+/** La versión de antes (de `main`), para Beta apagada (`core/motor/beta.ts`); se borra al cerrar el rework. */
+export function ExpFightReplayViejo({ game, fight: f, onClose }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [run, setRun] = useState(0);
   const [done, setDone] = useState(false);
@@ -42,6 +46,10 @@ export function ExpFightReplay({ game, fight: f, onClose }: Props) {
   const [speed, setSpeed] = useState(1);
   const speedRef = useRef(1);
   speedRef.current = speed;
+  // F2: pausa (el reloj de la escena se para; el dibujo se queda donde está).
+  const [paused, setPaused] = useState(false);
+  const pausedRef = useRef(false);
+  pausedRef.current = paused;
   const skipRef = useRef(false);
   const desk = typeof matchMedia !== 'undefined' && matchMedia(WIDE).matches;
   useEffect(() => {
@@ -63,6 +71,7 @@ export function ExpFightReplay({ game, fight: f, onClose }: Props) {
     const after = { ...now, mode: 'walk' as const };
     const visor = new Visor(enc);
     setDone(false);
+    setPaused(false);
     audio.play('horn', 0.5);
     let raf = 0;
     let last = -1;
@@ -72,11 +81,13 @@ export function ExpFightReplay({ game, fight: f, onClose }: Props) {
     skipRef.current = false;
     const loop = (ms: number) => {
       raf = requestAnimationFrame(loop);
-      time += (Math.min(0.1, (ms - prev) / 1000) || 0) * speedRef.current;
+      const dt = Math.min(0.1, (ms - prev) / 1000) || 0;
+      time += pausedRef.current ? 0 : dt * speedRef.current;
       prev = ms;
       // Al final: la escena salta a cuando acaba la pelea (la celebración se ve igual).
       if (skipRef.current) {
         skipRef.current = false;
+        setPaused(false);
         time = Math.max(time, span);
       }
       const tick = Math.floor(time * 12);
@@ -86,6 +97,7 @@ export function ExpFightReplay({ game, fight: f, onClose }: Props) {
         cancelAnimationFrame(raf);
         setDone(true);
         audio.play(f.won ? 'cheer' : 'thud', 0.6);
+        if (!f.won) audio.sting('derrota');
         return;
       }
       visor.draw(ctx, time < span || !f.won ? now : after, time);
@@ -93,7 +105,8 @@ export function ExpFightReplay({ game, fight: f, onClose }: Props) {
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
   }, [run]);
-  const fell = f.heroes.filter((h) => h.fate !== 'ok').map((h) => h.name);
+  const facts = done ? fightFacts(f) : {};
+  const nameOf = (id: string) => f.heroes.find((h) => h.id === id)?.name.split(' ')[0] ?? '';
   return (
     <div class="card-backdrop replay-backdrop" onClick={onClose}>
       <article
@@ -101,51 +114,94 @@ export function ExpFightReplay({ game, fight: f, onClose }: Props) {
         onClick={(e) => e.stopPropagation()}
         aria-label={t('expediciones.repeticion.titulo')}
       >
+        {/* F2: lugar encima y el título debajo; para salir, «Seguir» o tocar fuera (sin X). */}
         <header class="replay-head">
           <span class="eyebrow">{tx(f.where)}</span>
           <h3>{tx(f.foe)}</h3>
-          <button
-            class="btn-icon replay-x"
-            aria-label={t('expediciones.repeticion.cerrar')}
-            onClick={onClose}
-          >
-            <Icon name="close" size={14} />
-          </button>
         </header>
         <div class="replay-stage">
           <canvas ref={canvas} class="replay-canvas pixel" role="img" aria-label={tx(f.foe)} />
+          {paused && !done && (
+            <span class="replay-paused" aria-hidden="true">
+              {t('expediciones.repeticion.en_pausa')}
+            </span>
+          )}
           {done && (
             <div class={`exp-replay-end ${f.won ? 'is-won' : 'is-lost'}`} role="status">
-              <b>
+              <b class="replay-end-head">
                 {f.won ? t('expediciones.repeticion.ganan') : t('expediciones.repeticion.pierden')}
               </b>
-              {fell.length > 0 && (
-                <span>{t('expediciones.repeticion.caen', { quien: fell, n: fell.length })}</span>
+              <ul class="replay-crew">
+                {f.heroes.map((h) => (
+                  <li key={h.id} class={`is-${h.fate}`}>
+                    <Portrait
+                      look={fighterLook(game, h)}
+                      marks={{
+                        eyepatch: h.eyepatch,
+                        scar: h.scar,
+                        injured: h.fate === 'herido',
+                      }}
+                      scale={1}
+                      alive={false}
+                    />
+                    <span>{h.name.split(' ')[0]}</span>
+                    <small>{t('expediciones.repeticion.queda', { estado: h.fate })}</small>
+                  </li>
+                ))}
+              </ul>
+              {facts.best && (
+                <p class="replay-fact">
+                  {t('expediciones.repeticion.mejor_golpe', {
+                    quien: nameOf(facts.best.id),
+                    n: facts.best.amount,
+                    critico: facts.best.crit ? 'si' : 'no',
+                  })}
+                </p>
+              )}
+              {facts.top && facts.top.id !== facts.best?.id && (
+                <p class="replay-fact">
+                  {t('expediciones.repeticion.mas_quito', { quien: nameOf(facts.top.id) })}
+                </p>
               )}
             </div>
           )}
         </div>
+        {/* F2: mientras dura, los mandos (pausa · velocidad · al final); al acabar, otra vez o seguir. */}
         <div class="exp-replay-acts">
-          {!done && (
-            <button
-              class="btn btn-wood"
-              aria-pressed={speed > 1}
-              onClick={() => setSpeed((v) => (v >= 4 ? 1 : v * 2))}
-            >
-              <Icon name="reloj" size={14} /> {t('expediciones.repeticion.velocidad', { n: speed })}
-            </button>
+          {!done ? (
+            <>
+              <button
+                class="btn btn-wood"
+                aria-pressed={paused}
+                aria-label={
+                  paused ? t('expediciones.repeticion.seguir') : t('expediciones.repeticion.pausa')
+                }
+                onClick={() => setPaused((p) => !p)}
+              >
+                <Icon name={paused ? 'avance' : 'pausa'} size={14} />
+              </button>
+              <button
+                class="btn btn-wood"
+                aria-pressed={speed > 1}
+                onClick={() => setSpeed((v) => (v >= 4 ? 1 : v * 2))}
+              >
+                <Icon name="avance" size={10} />{' '}
+                {t('expediciones.repeticion.velocidad', { n: speed })}
+              </button>
+              <button class="btn btn-wood" onClick={() => (skipRef.current = true)}>
+                {t('expediciones.repeticion.saltar')}
+              </button>
+            </>
+          ) : (
+            <>
+              <button class="btn btn-wood" onClick={() => setRun((r) => r + 1)}>
+                <Icon name="espadas" size={14} /> {t('expediciones.repeticion.otra_vez')}
+              </button>
+              <button class="btn btn-gold" onClick={onClose}>
+                {t('expediciones.repeticion.seguir')}
+              </button>
+            </>
           )}
-          {!done && (
-            <button class="btn btn-wood" onClick={() => (skipRef.current = true)}>
-              {t('expediciones.repeticion.saltar')}
-            </button>
-          )}
-          <button class="btn btn-wood" onClick={() => setRun((r) => r + 1)}>
-            <Icon name="espadas" size={14} /> {t('expediciones.repeticion.otra_vez')}
-          </button>
-          <button class="btn btn-gold" onClick={onClose}>
-            {t('expediciones.repeticion.cerrar')}
-          </button>
         </div>
       </article>
     </div>

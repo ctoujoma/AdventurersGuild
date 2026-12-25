@@ -1,19 +1,29 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
-import { ROOM_COST } from '../core/balance';
-import { laxly, stairCost } from '../core/rooms';
+import { createPortal } from 'preact/compat';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { beds, laxly, stairCost } from '../core/rooms';
+import { vetsWithoutWing } from '../core/beds';
+import { roster } from '../core/game';
+import type { GameState } from '../core/model';
 import { GARDEN_PIECES, type GardenPieceId } from '../data/custom';
 import { ROOMS, type RoomType } from '../data/rooms';
-import { pickTitle, targetsFor, whyNoSpot } from '../world/rooms/works';
+import { buildChoice, pickTitle, targetsFor, whyNoSpot } from '../world/rooms/works';
 import { audio } from '../audio/audio';
 import { help } from './HoldHelp';
+import { apagado } from './Why';
 import { Icon, type IconName } from './icons';
 import { NO_GOLD, type Works } from './works';
+import { MINI } from './miniaturas';
+import { gardenThumb } from './miniJardin';
+import { customOf } from '../core/custom';
+import { cloisterParts } from '../world/rooms/jardin';
 import { t } from '../textos';
 
 interface Props {
   works: Works;
   /** La lista de obras y salas del gremio (pestaña «Obras»). */
   onMore: () => void;
+  /** Sin el catálogo (el tutorial de obras no lo usa: más escena y sitio para la nota). */
+  bare?: boolean;
 }
 
 /** Pestañas de la cinta, con sus salas (lo que más se construye, primero) y su icono. */
@@ -62,10 +72,11 @@ const ICON: Record<RoomType, IconName> = {
   alquimia: 'vela',
   pintor: 'brocha',
   almacen: 'cofre',
+  roble: 'bosque',
 };
 
-/** La última pestaña de la cinta (la cinta se rehace al volver de elegir sitio). */
-let lastTab = 0;
+/** El último filtro de la hoja (-1: todas); la hoja se rehace al volver de elegir sitio. */
+let lastTab = -1;
 
 /** Las piezas del jardín y el claustro, con su icono (gratis de momento). */
 const GARDEN_TILES: [GardenPieceId | 'claustro', string, IconName][] = [
@@ -75,14 +86,25 @@ const GARDEN_TILES: [GardenPieceId | 'claustro', string, IconName][] = [
   ['claustro', t('barra.worksbar.claustro'), 'claustro'],
 ];
 
+/** U15: lo que pide la partida ahora (faltan camas, hay heridos sin enfermería…). */
+function needed(s: GameState): Set<RoomType> {
+  const out = new Set<RoomType>();
+  if (roster(s).length >= beds(s.building)) out.add('dormitorio');
+  const has = (t: RoomType) => s.building.rooms.some((r) => r.type === t && r.level > 0);
+  if (!has('enfermeria') && s.heroes.some((h) => h.status === 'herido')) out.add('enfermeria');
+  if (vetsWithoutWing(s).length) out.add('veteranos');
+  return out;
+}
+
 /**
- * Cinta del modo obras, como en un refugio: las salas que se pueden construir en una fila que
- * se desliza, la escalera y, debajo, lo que lleva el plano con deshacer, pagar y salir.
+ * U15, construir: una hoja con la lista de salas (no una fila de tarjetas). Cada una dice qué
+ * hace en una línea y su precio; «Hace falta» marca lo que pide la partida; lo que no se puede,
+ * apagado y con el motivo. Filtros arriba, «Todas» por defecto.
  */
-function Ribbon({ works: w, onMore }: Props) {
+function BuildSheet({ works: w }: { works: Works }) {
   const b = w.view.building;
-  // Al volver de elegir sitio, la misma pestaña; si se llega eligiendo algo del jardín (desde
-  // Adornos), la suya.
+  // Al volver de elegir sitio, el mismo filtro; si se llega eligiendo algo del jardín (desde
+  // Adornos), el suyo.
   const [tab, pickTab] = useState(
     w.pick?.kind === 'garden'
       ? TABS.length
@@ -94,178 +116,412 @@ function Ribbon({ works: w, onMore }: Props) {
     lastTab = i;
     pickTab(i);
   };
-  // La pestaña del jardín va la última, solo con el patio trasero pagado.
   const garden = w.gardenOpen && tab === TABS.length;
+  // Si hay algo puesto en el jardín (para ofrecer quitarlo).
+  const look = customOf(w.view).garden;
+  const cl = cloisterParts(look?.cloister);
+  const placed = !!look?.slots?.some(Boolean) || cl.edificio > 0 || cl.anexo > 0;
+  const [tip, setTip] = useState<Tip | null>(null);
+  const need = useMemo(() => needed(w.view), [w.view]);
   const items = useMemo(
     () =>
       laxly(() =>
-        (TABS[tab]?.rooms ?? []).map((t) => {
-          // Las únicas que ya están se amplían desde aquí (a los lados y, el salón, hacia arriba).
-          const list = targetsFor(w.view, { kind: 'build', type: t });
-          const grow = !!ROOMS[t].unique && b.rooms.some((r) => r.type === t);
-          const cost = grow && list.length ? Math.min(...list.map((x) => x.cost)) : ROOM_COST[t][1];
+        (tab === -1 ? TABS.flatMap((x) => x.rooms) : (TABS[tab]?.rooms ?? [])).map((type) => {
+          const have =
+            b.rooms.filter((r) => r.type === type).length +
+            (b.stash ?? []).filter((r) => r.type === type).length;
+          // Las únicas que ya están salen igual, apagadas: así se ve que existen y por qué no.
+          const owned = !!ROOMS[type].unique && have > 0;
+          // Solo se pregunta si hay algún sitio (no se calculan todos: pesaba en el móvil).
+          const { ok, cost } = owned ? { ok: false, cost: 0 } : buildChoice(w.view, type);
           return {
-            t,
-            spots: list.length,
-            grow,
+            t: type,
+            spots: ok,
+            have,
+            owned,
             cost,
-            why: list.length ? '' : whyNoSpot(w.view, t),
+            why: owned ? t('barra.worksbar.ya_la_tienes_toca') : ok ? '' : whyNoSpot(w.view, type),
+            need: need.has(type) && ok,
           };
         }),
-      ),
-    [w.view, tab],
+      )
+        // Lo que hace falta, primero; lo que no se puede, después; las que ya tienes, al final.
+        .sort(
+          (a, b) =>
+            Number(a.owned) - Number(b.owned) ||
+            Number(b.need) - Number(a.need) ||
+            Number(!a.spots) - Number(!b.spots),
+        ),
+    [w.view, tab, need],
   );
   const stairs = useMemo(() => laxly(() => targetsFor(w.view, { kind: 'stair' })).length, [w.view]);
-  const n = w.steps.length;
-  const [leaving, setLeaving] = useState(false);
-  useEffect(() => setLeaving(false), [n]);
+  const filters: { name: string; icon?: IconName }[] = [
+    { name: t('barra.worksbar.todas') },
+    ...TABS,
+    ...(w.gardenOpen ? [{ name: t('barra.worksbar.jardin'), icon: 'arbol' as IconName }] : []),
+  ];
   return (
-    <div class="worksbar ribbon" role="toolbar" aria-label={t('barra.worksbar.modo_obras')}>
-      <div class="ribbon-tabs" role="tablist">
-        {TABS.map((x, i) => (
+    <div class="works-sheet">
+      <div class="works-filters" role="tablist" aria-label={t('barra.worksbar.construir')}>
+        {filters.map((x, i) => (
           <button
             key={x.name}
             role="tab"
-            aria-selected={i === tab}
-            class={`ribbon-tab ${i === tab ? 'is-on' : ''}`}
-            onClick={() => setTab(i)}
+            aria-selected={i - 1 === tab}
+            class={`works-filter ${i - 1 === tab ? 'is-on' : ''}`}
+            onClick={() => setTab(i - 1)}
           >
-            <Icon name={x.icon} size={14} />
+            {x.icon && <Icon name={x.icon} size={12} />}
             {x.name}
           </button>
         ))}
-        {w.gardenOpen && (
-          <button
-            role="tab"
-            aria-selected={garden}
-            class={`ribbon-tab ${garden ? 'is-on' : ''}`}
-            onClick={() => setTab(TABS.length)}
-          >
-            <Icon name="arbol" size={14} />
-            {t('barra.worksbar.jardin')}
-          </button>
-        )}
       </div>
-      <div class="ribbon-rooms">
+      {/* La tira: una tarjeta por obra, con la sala en pequeño (sacada de la escena), su nombre
+          y su precio; lo que hace, al mantenerla pulsada. */}
+      {/* Fuera de la cinta (en el cuerpo de la página): dentro, «fixed» iría con ella. */}
+      {tip &&
+        createPortal(
+          <div
+            class="works-tip"
+            role="tooltip"
+            style={{
+              left: `${Math.max(110, Math.min(innerWidth - 110, tip.x))}px`,
+              top: `${tip.y - 8}px`,
+            }}
+          >
+            <b>{tip.title}</b>
+            {tip.text}
+          </div>,
+          document.body,
+        )}
+      <div class="works-list works-strip" onWheel={sideways} onScroll={() => setTip(null)}>
         {garden &&
           GARDEN_TILES.map(([k, name, icon]) => (
-            <button
+            <Card
               key={k}
-              class={`ribbon-room ${w.pick?.kind === 'garden' && w.pick.piece === k ? 'is-on' : ''}`}
-              data-help={
+              icon={icon}
+              thumb={gardenThumb(k)}
+              name={name}
+              on={w.pick?.kind === 'garden' && w.pick.piece === k}
+              cost={t('barra.worksbar.gratis_2')}
+              label={t('barra.worksbar.gratis', { nombre: name })}
+              about={
                 k === 'claustro'
                   ? t('barra.worksbar.soportales_con_arcos_pegados')
                   : t('barra.worksbar.toca_un_trozo_del')
               }
-              aria-label={t('barra.worksbar.gratis', { nombre: name })}
+              onTip={setTip}
               onClick={() => {
                 lastTab = TABS.length;
                 w.startPick({ kind: 'garden', piece: k });
               }}
-            >
-              <Icon name={icon} size={20} />
-              <b>{name}</b>
-              <span>{t('barra.worksbar.gratis_2')}</span>
-            </button>
+            />
           ))}
-        {items.map(({ t: type, spots, grow, cost, why }) => (
-          <button
-            key={type}
-            class={`ribbon-room ${spots ? '' : 'is-off'}`}
-            aria-disabled={!spots}
-            data-help={ROOMS[type].desc}
-            aria-label={`${grow ? t('barra.worksbar.ampliar') : t('barra.worksbar.construir')} ${ROOMS[type].name} por ${cost} monedas`}
+        {/* Quitar lo puesto: marca solo lo que hay (piezas y la planta de arriba del claustro). */}
+        {garden && placed && (
+          <Card
+            icon="papelera"
+            name={t('barra.worksbar.quitar_del_jardin')}
+            cost={t('barra.worksbar.gratis_2')}
+            label={t('barra.worksbar.quitar_del_jardin')}
+            about={t('barra.worksbar.quitar_del_jardin_ayuda')}
+            on={w.pick?.kind === 'garden' && w.pick.piece === 'quitar'}
+            onTip={setTip}
             onClick={() => {
-              // Sin sitio, se dice por qué (el rango, falta excavar…).
-              if (!spots) {
-                w.toast(why);
-                audio.play('deselect');
-              } else w.startPick({ kind: 'build', type });
+              lastTab = TABS.length;
+              w.startPick({ kind: 'garden', piece: 'quitar' });
             }}
-          >
-            <Icon name={ICON[type]} size={20} />
-            <b>
-              {grow
-                ? t('barra.worksbar.ampliar_sala', { sala: ROOMS[type].name.toLowerCase() })
-                : ROOMS[type].name}
-            </b>
-            <span>
-              <Icon name="coin" size={9} /> {cost}
-            </span>
-          </button>
-        ))}
-        {tab === TABS.length - 1 && (
-          <button
-            class="ribbon-room"
-            disabled={!stairs}
-            data-help={t('barra.worksbar.un_tramo_une_una')}
-            aria-label={t('barra.worksbar.tramo_de_escalera_por', { stair_cost: stairCost(b) })}
-            onClick={() => w.startPick({ kind: 'stair' })}
-          >
-            <Icon name="escalera" size={20} />
-            <b>{t('barra.worksbar.escalera')}</b>
-            <span>
-              <Icon name="coin" size={9} /> {stairCost(b)}
-            </span>
-          </button>
+          />
+        )}
+        {!garden &&
+          items.map(({ t: type, spots, have, owned, cost, why, need: wanted }) => (
+            <Card
+              key={type}
+              icon={ICON[type]}
+              thumb={MINI[type]}
+              name={ROOMS[type].name}
+              off={!spots}
+              need={wanted}
+              // Ya la tienes (única y puesta), única (solo se hace una) o cuántas hay ya.
+              tag={
+                owned
+                  ? t('barra.worksbar.ya_la_tienes')
+                  : ROOMS[type].unique
+                    ? t('barra.worksbar.unica')
+                    : have > 0
+                      ? t('barra.worksbar.tienes', { n: have })
+                      : undefined
+              }
+              cost={spots ? cost : null}
+              label={`${t('barra.worksbar.construir')} ${ROOMS[type].name}: ${cost}`}
+              about={spots ? ROOMS[type].desc : why}
+              onTip={setTip}
+              onDrag={spots ? (e) => dragCard(w, type, MINI[type], e) : undefined}
+              onClick={() => {
+                setTip(null);
+                // Sin sitio, se dice por qué (el rango, falta excavar…).
+                if (!spots) {
+                  w.toast(why);
+                  audio.play('deselect');
+                  return;
+                }
+                // Con el dedo, lo que hace (en el ordenador ya sale al pasar el ratón) y, las
+                // primeras veces, que también se puede arrastrar.
+                if (touched)
+                  w.toast(
+                    dragHints++ < 3
+                      ? t('barra.worksbar.desc_y_arrastra', { desc: ROOMS[type].desc })
+                      : ROOMS[type].desc,
+                  );
+                w.startPick({ kind: 'build', type });
+              }}
+            />
+          ))}
+        {!garden && (tab === -1 || tab === TABS.length - 1) && (
+          <Card
+            icon="escalera"
+            name={t('barra.worksbar.escalera')}
+            off={!stairs}
+            cost={stairCost(b)}
+            label={t('barra.worksbar.tramo_de_escalera_por', { stair_cost: stairCost(b) })}
+            about={t('barra.worksbar.un_tramo_une_una')}
+            onClick={() => stairs && w.startPick({ kind: 'stair' })}
+          />
         )}
       </div>
-      <span class="worksbar-text ribbon-text">
-        {n ? (
-          <>
-            {t('barra.worksbar.obras_apuntadas', { n })}
-            {w.planCost < 0 && (
-              <>
-                {' '}
-                {t('barra.worksbar.recuperas')} <Icon name="coin" size={10} /> {-w.planCost}
-              </>
-            )}
-          </>
+    </div>
+  );
+}
+
+/** Con la rueda del ratón, la tira corre de lado. */
+function sideways(e: WheelEvent) {
+  const el = e.currentTarget as HTMLElement;
+  if (!e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+  if (el.scrollWidth <= el.clientWidth) return;
+  el.scrollLeft += e.deltaY;
+  e.preventDefault();
+}
+
+/**
+ * Una tarjeta de la tira: la miniatura de la sala (o su icono, si no la hay), el nombre, el
+ * precio y una etiqueta («Única», «Tienes 2»). Lo que hace (o por qué no se puede), al mantenerla
+ * pulsada o al pasar el ratón.
+ */
+function Card(p: {
+  icon: IconName;
+  thumb?: string;
+  name: string;
+  tag?: string;
+  need?: boolean;
+  off?: boolean;
+  on?: boolean;
+  /** El precio (número), un texto («Gratis») o null si no se puede (candado). */
+  cost: number | string | null;
+  label: string;
+  about: string;
+  onClick: () => void;
+  /** Al arrastrarla hacia la escena (solo las que se pueden construir). */
+  onDrag?: (e: PointerEvent) => void;
+  /** Con el ratón encima: la etiqueta con lo que hace (null al salir). */
+  onTip?: (tip: Tip | null) => void;
+}) {
+  return (
+    <button
+      class={`works-card ${p.off ? 'is-off' : ''} ${p.on ? 'is-on' : ''} ${p.need ? 'is-needed' : ''}`}
+      aria-disabled={p.off}
+      aria-label={`${p.label}. ${p.about}`}
+      data-help={p.about}
+      onClick={p.onClick}
+      onPointerDown={(e) => p.onDrag?.(e)}
+      onPointerEnter={(e) => {
+        if (e.pointerType !== 'mouse' || !p.onTip) return;
+        const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+        p.onTip({ title: p.name, text: p.about, x: r.left + r.width / 2, y: r.top });
+      }}
+      onPointerLeave={(e) => e.pointerType === 'mouse' && p.onTip?.(null)}
+    >
+      <span class="works-card-pic">
+        {p.thumb ? (
+          <img src={p.thumb} alt="" width={110} height={90} draggable={false} />
         ) : (
-          t('barra.worksbar.elige_una_sala_abajo')
+          <Icon name={p.icon} size={36} />
         )}
-        {w.issue && (
-          <span class="worksbar-issue">
-            {w.issue}
-            {w.issue.startsWith(NO_GOLD) && <> {t('barra.worksbar.guardalo_para_luego_con')}</>}
+        {/* El icono de la sala en la esquina: se reconoce de un vistazo. */}
+        {p.thumb && (
+          <span class="works-card-ico" aria-hidden="true">
+            <Icon name={p.icon} size={12} />
           </span>
         )}
+        {p.need && <em class="works-need">{t('barra.worksbar.hace_falta')}</em>}
       </span>
-      <div class="ribbon-foot">
-        <button
-          class="btn-icon"
-          aria-label={t('barra.worksbar.lista_de_salas')}
-          {...help(t('barra.worksbar.lista_de_salas_todas'))}
-          onClick={onMore}
-        >
-          <Icon name="lista" size={16} />
-        </button>
-        <button
-          class="btn-icon"
-          aria-label={t('barra.worksbar.deshacer_la_ultima_obra')}
-          {...help(t('barra.worksbar.deshacer_la_ultima_obra_2'))}
-          disabled={!n}
-          onClick={w.undo}
-        >
-          <Icon name="deshacer" size={16} />
-        </button>
-        <button
-          class="btn btn-gold ribbon-pay"
-          data-tut="pagar"
-          disabled={!n || !!w.issue}
-          title={w.issue ?? undefined}
-          aria-label={
-            w.planCost >= 0
-              ? t('barra.worksbar.pagar_las_obras_monedas', { plan_cost: w.planCost })
-              : t('barra.worksbar.pagar_las_obras_recuperas', { oro: -w.planCost })
-          }
-          onClick={w.pay}
-        >
-          <Icon name="coin" size={14} />{' '}
-          {n
-            ? t('barra.worksbar.pagar_oro', { oro: Math.abs(w.planCost) })
-            : t('barra.worksbar.pagar')}
-        </button>
+      <b class="works-card-name">{p.name}</b>
+      <span class="works-card-foot">
+        <span class="works-row-cost">
+          {p.cost === null ? (
+            <Icon name="candado" size={12} />
+          ) : typeof p.cost === 'number' ? (
+            <>
+              <Icon name="coin" size={10} /> {p.cost}
+            </>
+          ) : (
+            p.cost
+          )}
+        </span>
+        {p.tag && <em class="works-tag">{p.tag}</em>}
+      </span>
+    </button>
+  );
+}
+
+/** La etiqueta de una tarjeta con el ratón encima (en la página: centro y borde de arriba). */
+interface Tip {
+  title: string;
+  text: string;
+  x: number;
+  y: number;
+}
+
+/** Si el último toque en una tarjeta fue con el dedo (para decir lo que hace en un aviso). */
+let touched = false;
+/** Veces que se ha dicho que las tarjetas se arrastran (solo las primeras). */
+let dragHints = 0;
+
+/**
+ * Arrastrar una tarjeta de la tira a la escena: hacia arriba (de lado, la tira corre), su
+ * miniatura va con el dedo, se ven los huecos y se construye donde se suelte. Si no cae en un
+ * hueco, se queda eligiendo (se toca uno).
+ */
+function dragCard(w: Works, type: RoomType, thumb: string | undefined, e: PointerEvent) {
+  touched = e.pointerType !== 'mouse';
+  if (e.button > 0) return;
+  const x0 = e.clientX;
+  const y0 = e.clientY;
+  let ghost: HTMLElement | null = null;
+  const place = (m: PointerEvent) => {
+    if (ghost) ghost.style.transform = `translate(${m.clientX}px, ${m.clientY}px)`;
+  };
+  const move = (m: PointerEvent) => {
+    if (m.pointerId !== e.pointerId) return;
+    const dx = m.clientX - x0;
+    const dy = m.clientY - y0;
+    if (!ghost && dy < -12 && Math.abs(dy) > Math.abs(dx)) {
+      ghost = document.createElement('div');
+      ghost.className = 'works-ghost';
+      if (thumb) {
+        const img = document.createElement('img');
+        img.src = thumb;
+        img.alt = '';
+        ghost.append(img);
+      } else ghost.textContent = ROOMS[type].name;
+      document.body.append(ghost);
+      w.startPick({ kind: 'build', type });
+      audio.play('select', 0.6);
+    }
+    place(m);
+  };
+  const up = (u: PointerEvent) => {
+    if (u.pointerId !== e.pointerId) return;
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', up);
+    window.removeEventListener('pointercancel', up);
+    if (!ghost) return;
+    ghost.remove();
+    // Que el toque que suelta no cuente también como clic en lo de debajo.
+    const eat = (c: Event) => {
+      c.stopPropagation();
+      c.preventDefault();
+    };
+    window.addEventListener('click', eat, { capture: true, once: true });
+    setTimeout(() => window.removeEventListener('click', eat, true), 400);
+    if (u.type !== 'pointercancel') w.dropAt(u.clientX, u.clientY);
+  };
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', up);
+  window.addEventListener('pointercancel', up);
+}
+
+/**
+ * Una sala del cajón: al tocarla se eligen sus sitios; al arrastrarla, su silueta va con el dedo
+ * por la escena y se coloca donde se suelte (si es una casilla buena). Se escucha en la ventana:
+ * el cajón se esconde en cuanto se empieza a elegir sitio.
+ */
+function dragOut(w: Works, id: string, e: PointerEvent) {
+  if (e.button > 0) return;
+  const x0 = e.clientX;
+  const y0 = e.clientY;
+  let moved = false;
+  const move = (m: PointerEvent) => {
+    if (m.pointerId !== e.pointerId) return;
+    if (!moved && Math.hypot(m.clientX - x0, m.clientY - y0) > 8) {
+      moved = true;
+      w.startPick({ kind: 'move', id });
+    }
+    if (moved) w.carry(id, m.clientX, m.clientY);
+  };
+  const up = (u: PointerEvent) => {
+    if (u.pointerId !== e.pointerId) return;
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', up);
+    window.removeEventListener('pointercancel', up);
+    if (!moved) return w.startPick({ kind: 'move', id });
+    if (u.type === 'pointercancel' || !w.dropAt(u.clientX, u.clientY)) {
+      w.carry(null);
+      w.cancelPick();
+    }
+  };
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', up);
+  window.addEventListener('pointercancel', up);
+}
+
+/**
+ * U15: lo apuntado, solo cuando hay algo («Apuntado: 2 obras · 300», «Deshacer» y «Pagar 300»);
+ * sin nada, qué hacer y la salida. «Salas» abre la lista del gremio por plantas.
+ */
+function WorksFoot({ works: w, onMore }: Props) {
+  const n = w.steps.length;
+  const [leaving, setLeaving] = useState(false);
+  useEffect(() => setLeaving(false), [n]);
+  return (
+    <div class="works-foot">
+      <div class="works-foot-head">
+        <span class="worksbar-text ribbon-text">
+          {n ? (
+            <>
+              {t('barra.worksbar.apuntado', { n })}
+              {' · '}
+              {w.planCost < 0 ? (
+                <>
+                  {t('barra.worksbar.recuperas')} <Icon name="coin" size={10} /> {-w.planCost}
+                </>
+              ) : (
+                <>
+                  <Icon name="coin" size={10} /> {w.planCost}
+                </>
+              )}
+            </>
+          ) : w.selected ? (
+            t('barra.worksbar.cambia_la_sala')
+          ) : (
+            t('barra.worksbar.elige_una_sala_abajo')
+          )}
+          {w.issue && (
+            <span class="worksbar-issue">
+              {w.issue}
+              {w.issue.startsWith(NO_GOLD) && <> {t('barra.worksbar.guardalo_para_luego_con')}</>}
+            </span>
+          )}
+        </span>
+        {/* Al preguntar si se sale, solo guardar o descartar (en el móvil no caben tres). */}
+        {!leaving && (
+          <button
+            class="btn btn-wood"
+            {...help(t('barra.worksbar.lista_de_salas_todas'))}
+            onClick={onMore}
+          >
+            <Icon name="lista" size={14} /> {t('barra.worksbar.salas')}
+          </button>
+        )}
         {leaving && (
           <button
             class="btn btn-wood ribbon-keep"
@@ -292,6 +548,27 @@ function Ribbon({ works: w, onMore }: Props) {
           {leaving ? t('barra.worksbar.descartar') : <Icon name="close" size={14} />}
         </button>
       </div>
+      {n > 0 && (
+        <div class="works-foot-row">
+          <button class="btn btn-wood" onClick={w.undo}>
+            <Icon name="deshacer" size={14} /> {t('barra.worksbar.deshacer')}
+          </button>
+          <button
+            class="btn btn-gold ribbon-pay"
+            data-tut="pagar"
+            {...apagado(w.issue)}
+            aria-label={
+              w.planCost >= 0
+                ? t('barra.worksbar.pagar_las_obras_monedas', { plan_cost: w.planCost })
+                : t('barra.worksbar.pagar_las_obras_recuperas', { oro: -w.planCost })
+            }
+            onClick={w.pay}
+          >
+            <Icon name="coin" size={14} />{' '}
+            {t('barra.worksbar.pagar_oro', { oro: Math.abs(w.planCost) })}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -300,16 +577,118 @@ function Ribbon({ works: w, onMore }: Props) {
  * Barra de abajo del modo obras: la cinta de salas y lo que lleva el borrador; mientras se elige
  * sitio para una obra de la cinta (o a dónde mover una sala), qué se está eligiendo y «Volver».
  */
-export function WorksBar({ works: w, onMore }: Props) {
+export function WorksBar({ works: w, onMore, bare }: Props) {
   if (!w.planning) return null;
-  if (w.pick)
+  // U15, colocar: la hoja se baja y queda qué se coloca y «Cancelar»; los huecos, en verde.
+  if (w.pick) {
     return (
-      <div class="daybar worksbar" role="status">
+      <div class="daybar worksbar works-place" role="status">
         <span class="worksbar-text">{pickTitle(w.view, w.pick)}</span>
         <button class="btn btn-wood" onClick={w.cancelPick}>
-          {t('barra.worksbar.volver')}
+          {t('barra.worksbar.cancelar')}
         </button>
       </div>
     );
-  return <Ribbon works={w} onMore={onMore} />;
+  }
+  // Con una sala elegida, su tarjeta manda: sin el catálogo debajo (solo lo apuntado).
+  return (
+    <div class="worksbar ribbon" role="toolbar" aria-label={t('barra.worksbar.modo_obras')}>
+      {!w.selected && !bare && <BuildSheet works={w} />}
+      <WorksFoot works={w} onMore={onMore} />
+    </div>
+  );
+}
+
+/**
+ * El cajón, en un lateral de la escena: una pestaña con cuántas salas guarda que abre el panel
+ * con sus tarjetas (se tocan o se arrastran a la escena; las que se pueden tirar, con su papelera).
+ * Al mover una sala de la escena (o arrastrarla) se abre solo con un hueco para soltarla ahí.
+ */
+export function WorksDrawer({ works: w, bare }: { works: Works; bare?: boolean }) {
+  const stash = w.view.building.stash ?? [];
+  const [open, setOpen] = useState(false);
+  const p = w.pick;
+  const moving =
+    p?.kind === 'move' && w.view.building.rooms.some((r) => r.id === p.id && !ROOMS[r.type].fixed)
+      ? p.id
+      : null;
+  const out = p?.kind === 'move' && stash.some((r) => r.id === p.id);
+  // En el tutorial de obras, con algo dentro, se ve siempre (la nota señala lo que hay).
+  const shown = !out && !moving && (open || (!!bare && stash.length > 0 && !p));
+  // La pestaña da un saltito cuando entra algo (la sala vuela hacia ella).
+  const [bump, setBump] = useState(0);
+  const had = useRef(stash.length);
+  useEffect(() => {
+    if (stash.length > had.current) setBump((b) => b + 1);
+    had.current = stash.length;
+  }, [stash.length]);
+  if (out) return null;
+  return (
+    <div class={`works-drawer ${shown ? 'is-open' : ''}`}>
+      {moving && (
+        <button
+          class="works-drawer-drop works-to-stash"
+          data-drop
+          onClick={() => {
+            w.cancelPick();
+            w.work({ type: 'stash', id: moving });
+          }}
+        >
+          <Icon name="cofre" size={16} /> {t('barra.worksbar.sueltala_en_el_cajon')}
+        </button>
+      )}
+      {shown && (
+        <div class="works-drawer-panel" role="group" aria-label={t('barra.worksbar.cajon')}>
+          <b class="works-drawer-name">{t('barra.worksbar.cajon')}</b>
+          {!stash.length && <p class="works-drawer-empty">{t('barra.worksbar.cajon_vacio')}</p>}
+          {stash.map((r) => (
+            <div key={r.id} class="works-drawer-item">
+              <button
+                class="works-drawer-card"
+                aria-label={t('barra.worksbar.colocar', { sala: ROOMS[r.type].name })}
+                data-tut={`cajon-${r.type}`}
+                onPointerDown={(e) => dragOut(w, r.id, e)}
+              >
+                <span class="works-card-pic">
+                  {MINI[r.type] && (
+                    <img src={MINI[r.type]} alt="" width={110} height={90} draggable={false} />
+                  )}
+                  <span class="works-card-ico" aria-hidden="true">
+                    <Icon name={ICON[r.type]} size={12} />
+                  </span>
+                </span>
+                <span class="works-card-name">{ROOMS[r.type].name}</span>
+              </button>
+              {!ROOMS[r.type].keep && (
+                <button
+                  class="works-drawer-del"
+                  aria-label={t('barra.worksbar.tirar_del_cajon', { sala: ROOMS[r.type].name })}
+                  {...help(t('barra.worksbar.tirar_del_cajon', { sala: ROOMS[r.type].name }))}
+                  onClick={() => w.work({ type: 'demolish', id: r.id })}
+                >
+                  <Icon name="papelera" size={12} />
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+      {!moving && (
+        <button
+          key={bump}
+          class={`works-drawer-tab ${bump ? 'is-bump' : ''}`}
+          data-tut="cajon"
+          aria-expanded={shown}
+          aria-label={
+            shown ? t('barra.worksbar.cerrar_el_cajon') : t('barra.worksbar.abrir_el_cajon')
+          }
+          title={t('barra.worksbar.cajon')}
+          onClick={() => setOpen(!shown)}
+        >
+          <Icon name="cofre" size={16} />
+          {stash.length > 0 && <b class="works-drawer-n">{stash.length}</b>}
+        </button>
+      )}
+    </div>
+  );
 }

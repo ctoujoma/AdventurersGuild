@@ -7,16 +7,24 @@ import '@fontsource/alegreya-sans/latin-700.css';
 import '@fontsource/silkscreen/latin-400.css';
 import './styles.css';
 import { App } from './ui/App';
+import { afterLoaderPaint, showTips } from './ui/loader';
 import { installPixelUi } from './ui/pixelui';
 import { loadSettings } from './platform/settings';
+import { setBeta } from './core/motor/beta';
 import { currentLang, t } from './textos';
 import { registerSw } from './platform/update';
 import { VERSION } from './version';
+import { loadFondo } from './world/rooms/fondo';
 
 document.documentElement.lang = currentLang();
 document.title = t('pantallas.title.app');
 installPixelUi(loadSettings().style);
-render(<App />, document.getElementById('app')!);
+setBeta(loadSettings().beta);
+// Los consejos con su letra y el fondo de la escena, ya pintado, antes de montar nada: luego el
+// procesador está ocupado y no llegarían.
+void Promise.all([showTips(), loadFondo()]).then(() =>
+  afterLoaderPaint(() => render(<App />, document.getElementById('app')!)),
+);
 
 // PWA: en la web publicada se guarda para abrirse sin conexión e instalarse como app.
 if (

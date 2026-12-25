@@ -1,4 +1,28 @@
 equipo:
+  la_ultima_palabra:
+    nombre: "The Last Word"
+    desc: "Whoever carries it always has it."
+  colmillo_de_vibora:
+    nombre: "Viper's Fang"
+    desc: "They say the viper is still looking for it."
+  partecumbres:
+    nombre: "Peaksplitter"
+    desc: "There is a mountain in the valley with a gash in it. Nobody argues."
+  amen:
+    nombre: "Amen"
+    desc: "It ends all arguments."
+  la_penitente:
+    nombre: "The Penitent"
+    desc: "Heavy as guilt, and carried the same way."
+  arco_de_la_luna_vieja:
+    nombre: "Bow of the Old Moon"
+    desc: "You only hear the string. Then, not even that."
+  arco_de_los_dos_vientos:
+    nombre: "Bow of the Two Winds"
+    desc: "If one bends the arrow, the other sets it straight."
+  baculo_del_primer_invierno:
+    nombre: "Staff of the First Winter"
+    desc: "The frost on its tip has never melted."
   espada_oxidada:
     nombre: "Rusty sword"
     desc: "With a good clean, it might cut something."
@@ -96,6 +120,9 @@ equipo:
     nombre: "White Scale Shield"
     desc: "A single scale from the Dragon of the White Crown, with a handle. Neither fire nor ice can notch it."
 tesoros:
+  abalorios_de_fausto:
+    nombre: "Fausto's trinkets"
+    desc: "Your uncle's rings, chain and silver flask. He'd rather you sold them than lost the tavern."
   colmillos_de_huargo:
     nombre: "Warg fangs"
     desc: "The potion shop would buy them."
@@ -121,10 +148,22 @@ rarezas:
   - "Epic"
   - "Legendary"
 efectos:
-  guard: "The wearer takes half the wounds"
-  luck: "Rerolls one failed roll per quest"
-  ward: "Cancels the party's jinx"
-  ambush: "Dodges half the ambushes"
+  nombre:
+    guard: "Block"
+    luck: "Luck"
+    ward: "Ward"
+    ambush: "Alert"
+  hoy:
+    guard: "on quests without a boss they get wounded half as often, and half as badly"
+    luck: "on quests without a boss, rerolls one failed challenge once"
+    ward: "on quests without a boss, cancels the party's jinx"
+    ambush: "if a quest ends in an ambush, avoids it half the time (doesn't add to the scout's)"
+  beta:
+    guard: "stops part of every blow: takes {n} % less damage in a fight and {n} % fewer wounds on quests"
+    luck: "escapes the worst: in every fight, once, the blow that would drop them leaves them at 1 health; on every quest, rerolls a failed test (adds to Lucky)"
+    ward: "guards against what isn't a plain blow: cancels the party's jinx and takes {n} % off the heavy blow"
+    ambush: "can't be caught off guard: avoids half the ambushes, strikes first and, in a raid, wakes at once"
+  linea: "{nombre}: {frase}"
 trofeos:
   Cazar:
     cabeza_de_huargo:
@@ -185,3 +224,53 @@ ranuras:
   arma: "Weapon"
   cuerpo: "Body"
   complemento: "Accessory"
+armas_serie:
+  espada:
+    - "Apprentice's sword"
+    - "Old sword"
+    - "Notched sword"
+    - "Training sword"
+    - "Grandfather's sword"
+    - "Blunt sword"
+  punal:
+    - "Apprentice's dagger"
+    - "Old dagger"
+    - "Notched dagger"
+    - "Kitchen knife"
+    - "Belt dagger"
+    - "Borrowed dagger"
+  hacha:
+    - "Apprentice's axe"
+    - "Old axe"
+    - "Notched axe"
+    - "Firewood axe"
+    - "Loose-handled axe"
+    - "Grandfather's axe"
+  maza:
+    - "Apprentice's mace"
+    - "Old mace"
+    - "Dented mace"
+    - "Novice's mace"
+    - "Chapel mace"
+    - "Borrowed mace"
+  arco:
+    - "Apprentice's bow"
+    - "Old bow"
+    - "Patched bow"
+    - "Fairground bow"
+    - "Rabbit-hunting bow"
+    - "Grandfather's bow"
+  baculo:
+    - "Apprentice's staff"
+    - "Old staff"
+    - "Splintered staff"
+    - "Novice's staff"
+    - "Pilgrim's staff"
+    - "Borrowed staff"
+  varita:
+    - "Apprentice's wand"
+    - "Old wand"
+    - "Crooked wand"
+    - "Willow wand"
+    - "Second-hand wand"
+    - "Borrowed wand"

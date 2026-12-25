@@ -1,0 +1,217 @@
+# What's new (core/novedades.ts): once per save when an update arrives.
+ui:
+  titulo: "What's new · {nombre}"
+  cerrar: "Close what's new"
+  ver_guia: "See the guide"
+  entendido: "Got it!"
+obras-cajon:
+  nombre: "Building, reworked"
+  ampliar:
+    titulo: "Extend without clearing first"
+    texto: "If another room is in the way when you extend, you no longer have to move it first: the spot tells you, that room goes to the drawer and yours grows."
+  cajon:
+    titulo: "The drawer"
+    texto: "Rooms that are in the way, or that you put away with “Drawer”, wait in the drawer: the tab on the left. Drag them to their new place, or tap them and pick the spot. You can't pay with anything inside."
+  sala:
+    titulo: "A room's buttons"
+    texto: "Tap a room: a row of small buttons with Upgrade, Move, Drawer, Shrink and Demolish. Hold one to see what it does."
+  mover:
+    titulo: "Press, hold and drag"
+    texto: "Keep your finger still on a room to pick it up without selecting it first. Drop it on another room of the same size and they swap places."
+  encoger:
+    titulo: "Shrink"
+    texto: "Got a spare cell? Tap the room, “Shrink” and the edge you want to remove: you get back what it cost."
+  construir:
+    titulo: "Rooms with pictures"
+    texto: "At the bottom are the rooms you can build, with their picture and icon. One-of-a-kind rooms you already have are greyed out. Tap them, or drag them up into the scene."
+  guardar:
+    titulo: "Save it for later"
+    texto: "If you're short of gold, leave with the × and tap “Save”: the draft will be waiting next time you open building mode."
+obras-lateral:
+  nombre: "Easier building"
+  cajon:
+    titulo: "The drawer, on the side"
+    texto: "The drawer is now the tab on the left: tap it to see what you've stored. When you pick up a room to move it, a slot opens to drop it there, and whatever goes in flies to the tab."
+  sala:
+    titulo: "Smaller buttons"
+    texto: "Tapping a room shows a single row: Upgrade with its price, Move, Drawer, Shrink and, set apart, Demolish. The ⓘ opens the whole room; hold a button to see what it does."
+  construir:
+    titulo: "A clearer strip"
+    texto: "Each room has its icon in the corner, and one-of-a-kind rooms you already have are greyed out. Tap one to see what it does, or drag it up into the scene."
+gremio-detalles:
+  nombre: "Guild details"
+  viajero:
+    titulo: "Whoever joins on the road"
+    texto: "If a traveller joins an expedition, they show up in the viewer marked «New». When the party is back you see their sheet (numbers and traits, one hidden) and decide: hire them, let them wait at the bar or send them away."
+  anuncio:
+    titulo: "A notice at the bar"
+    texto: "In Heroes › Bar, under the workers, ask for the trade you lack: each night someone of that trade is more likely to come. It comes down by itself when you hire one, or with the ×."
+  entreno:
+    titulo: "Stop training"
+    texto: "In a training room's sheet, the × on each hero takes them off and sends them to rest."
+  equipo:
+    titulo: "Gear of those away"
+    texto: "On a quest or an expedition you can see what each one wears, but it cannot be changed until they are back."
+heroes-filtro:
+  nombre: "Filter by class"
+  filtro:
+    titulo: "Heroes by class"
+    texto: "In Heroes, above the list, tap a class to see only those of that class (with how many there are). Tap it again, or «All», to see everyone. It shows up when you have heroes of two classes or more."
+almacen-vender:
+  nombre: "Selling at the storehouse"
+  vender:
+    titulo: "Sell what you don't need"
+    texto: "In the storehouse, tap a jar and sell 1, 5 or all of it. Common stuff pays 10, herbs and good wood 25, and crystal 40."
+recibidor-alto:
+  nombre: "A two-storey entrance hall"
+  subir:
+    titulo: "The entrance hall can grow"
+    texto: "In building mode, tap the slot above the entrance hall to raise it to two storeys. Whatever was up there goes to the drawer, and its upgrades don't cost more."
+  pasarela:
+    titulo: "Walkway and balcony"
+    texto: "Inside it stays open to the roof, with a walkway from the stairs to the balcony, which looks over the yard above the door. Soon, archers will stand there during raids."
+fluidez:
+  nombre: "The game runs lighter"
+  menus:
+    titulo: "Big taverns, shorter waits"
+    texto: "With many heroes, opening the board or the guild on a phone could take several seconds. Now they open much sooner, and so does the map."
+  carga:
+    titulo: "A mug while it loads"
+    texto: "When you open the game the screen no longer stays black: you see the mug while the tavern gets ready, which now takes less time."
+fluidez-heroes:
+  nombre: "Lighter still"
+  heroes:
+    titulo: "Heroes, right away"
+    texto: "With many heroes and a full chest, opening and closing Heroes got stuck on phones. Now it runs much more smoothly."
+  consejos:
+    titulo: "Tips while it loads"
+    texto: "While the tavern gets ready you see tips for the guild. And the wait is shorter than before."
+  fotogramas:
+    titulo: "Less battery, if you like"
+    texto: "In Settings › Performance you can choose 60 or 30 frames per second. At 30 it uses less battery and runs easier on slow phones."
+habilidades:
+  nombre: "Heroes' skills (Beta)"
+  linea:
+    titulo: "«In the fight», on the sheet"
+    texto: "Each hero's sheet shows what they take to a fight. Tap it to open their skills."
+  ranura:
+    titulo: "Slot first"
+    texto: "At the top, their slots: special, reaction and, at level 15, a second special. Tap one and what fits in it shows below; tap something they can take and they take it."
+  telon:
+    titulo: "Their branch, at level 5"
+    texto: "Each class has two branches. At level 5 the hero picks one, and can always change it outside a fight."
+  arbol:
+    titulo: "The tree, to look at"
+    texto: "Each branch's new skills are researched in the Old Oak, to the right of the guild. «See the tree» opens it on the hero's class and branch."
+roble:
+  nombre: "The Old Oak (Beta)"
+  ruina:
+    titulo: "The Old Oak, in ruins"
+    texto: "To the right of the guild, past the empty plots, stands a ruined house with an ancient oak inside. It is the Old Oak: the place where heroes' skills are researched."
+  plantas:
+    titulo: "Repair it in building mode"
+    texto: "Once the debt is paid, repair it in building mode like any other room. Each level repairs one more floor and lets you research higher-level skills."
+  cronista:
+    titulo: "You need a chronicler"
+    texto: "Without someone who understands these things, the Old Oak researches nothing. Once it is repaired, a letter arrives: someone must go and find Brother Ovidio."
+  investigar:
+    titulo: "Research"
+    texto: "Tap the Old Oak: pick a skill, pay for it and add it to the queue. Skills are researched one at a time, and each one works for every hero of that class."
+  orbes:
+    titulo: "One orb per skill"
+    texto: "Every skill researched lights an orb on the tree, in its class colour. From afar you can see everything the guild has learned."
+roble-ui:
+  nombre: "The Old Oak's new tree (Beta)"
+  arbol:
+    titulo: "A real oak"
+    texto: "Skills now hang from the branches of the oak. What's researched glows and grows leaves; what's being researched fills with sap. The beams show how far each floor reaches."
+  codice:
+    titulo: "A codex, in the wood style"
+    texto: "With that style, which you pick in Settings, the window is Brother Ovidio's codex. In both, the queue sits on a shelf: tap a skill to take it off or move it up."
+  lema:
+    titulo: "What each branch does"
+    texto: "Next to each branch's name you can now read what it's about, in the Old Oak and in “Skills” on the hero sheet."
+toques:
+  nombre: "Things that move when you tap them"
+  calle:
+    titulo: "Your name at the entrance"
+    texto: "The “Sign” decoration is now a standing sign with your tavern's name, and the lanterns line the road. You'll find them in “Decorations”."
+  cuelga:
+    titulo: "Tap whatever hangs"
+    texto: "Lamps, lanterns, sausages, signs… swing when you tap them, and lamps take their light along. Try the bell in the entrance hall too."
+  golpe:
+    titulo: "And hit the dummies"
+    texto: "Training dummies, the punching bag and the tailor's mannequin take the hit and wobble for a moment."
+guardianes:
+  nombre: "Expedition guardians"
+  tres:
+    titulo: "Three guardians per heading"
+    texto: "Each heading now has three guardians, who come one after another: the first between days 4 and 6, the second between days 9 and 10, and the third between days 15 and 17. In the forest, the Old Boar now comes before Old Tusk."
+  conocidos:
+    titulo: "Old acquaintances"
+    texto: "Among them are bosses from the stories and road enemies grown huge: the Snow Warden, the Colossal Drowned, the Old Golem…"
+  tercero:
+    titulo: "The third, for the best"
+    texto: "The third is a challenge for level 15 heroes with good gear."
+  vuelven:
+    titulo: "They come back bigger"
+    texto: "If they keep going past the third, every 4 days one of them comes back, bigger and with more of its own."
+  salvaje:
+    titulo: "More road before the wilds"
+    texto: "The landscape grows wild more slowly: it doesn't reach its deepest until day 16."
+trastos:
+  nombre: "More things to tap"
+  diana:
+    titulo: "Throw some darts"
+    texto: "Tap the dartboard in the hall and land up to three. They stick close to where you aim: see if you can hit the bullseye."
+  vela:
+    titulo: "Snuff out a candle"
+    texto: "Candles on tables go out when you tap them, light and all. Tap again to relight them."
+  caldero:
+    titulo: "Stir up the cauldron"
+    texto: "Cauldrons bubble, the stew pot steams and the cellar barrels drip. Try the fires and the yard well too."
+  globo:
+    titulo: "Spin the world"
+    texto: "Globes spin whichever way you push them. The more you tap, the faster they go."
+armas:
+  nombre: "Weapons (Beta)"
+  mano:
+    titulo: "Every hero, their weapon"
+    texto: "The weapon decides how they attack: up close or from afar, harder or faster. Everyone comes with a basic one, and each class has its own. Without a weapon they fight with their fists: a red mark tells you."
+  tipos:
+    titulo: "Heavy, light and magic"
+    texto: "Heavy hits light harder; light, magic; and magic, heavy. In a fight, ▲ by the number is an advantage and ▼ a disadvantage. Enemies have a type too."
+  mejor:
+    titulo: "Who it suits best"
+    texto: "When equipping, and when giving a piece from the chest, you'll see how much it improves each hero in a fight. The best choice glows."
+  va:
+    titulo: "Abilities with their weapon"
+    texto: "Some abilities improve with a certain weapon. In “Abilities”, its icon tells you which one, and it lights up if they already carry it."
+  leer:
+    titulo: "Less text, more icons"
+    texto: "Pieces show their numbers with icons. Press and hold one to read everything, or tap “?” in the chest to see what each icon means."
+armas-modelos:
+  nombre: "More weapons (Beta)"
+  modelos:
+    titulo: "Three models of each weapon"
+    texto: "Some put everything into attack; others trade part of it for health, crits or Mind. With a crit weapon, any normal hit can land as a crit."
+  taller:
+    titulo: "Choose what to craft"
+    texto: "Under “Make” there is one row per weapon. Tap a model to see who uses it and what you might get. The ones you don't know yet are learned by dismantling one or as a reward."
+  legendarias:
+    titulo: "Fourteen legendaries"
+    texto: "Two per weapon, found only as loot. Each has its own effect in battle, and its crits really show off."
+  arcon:
+    titulo: "Your old weapons"
+    texto: "They are now the model closest to them, keeping their quality and upgrades. And loot brings more weapons for the classes you have."
+especiales:
+  nombre: "New specials (Beta)"
+  clases:
+    titulo: "Specials, bigger than ever"
+    texto: "All five classes' specials look different in battle. They do the same as before, and their colour still tells you their type."
+  mano:
+    titulo: "Your weapon, in hand"
+    texto: "Each hero fights with the weapon they carry, drawn as it is. Bows are pulled back before the arrow flies, and staffs are raised."
+  remate:
+    titulo: "Legendary finish"
+    texto: "With a legendary weapon, specials that hit end with that weapon's own effect. Try different combinations."

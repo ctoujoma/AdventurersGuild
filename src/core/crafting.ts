@@ -7,8 +7,8 @@
  */
 import {
   RECIPES,
-  RECIPE_BY_ICON,
-  RECIPE_IDS,
+  recipeIds,
+  recipeOf,
   WORKSHOP_PLACE,
   type Recipe,
   type RecipeId,
@@ -44,6 +44,8 @@ import {
 import type { Craft, CraftEnd, DawnEvent, GameState, Item, ItemIcon, Rarity, Room } from './model';
 import { Rng } from './rng';
 import { active } from './rooms';
+import { convertida, deHilo } from './hilos';
+import { isBeta } from './motor/beta';
 import { workAt, workedIn } from './workers';
 import { hasUnlock, unlockSource } from './goals';
 import { bump } from './feats';
@@ -59,12 +61,12 @@ import {
 import { msg, t } from '../textos';
 
 /** Las salas que son taller (las que tienen recetas). */
-const SHOPS = new Set<RoomType>(RECIPE_IDS.map((id) => RECIPES[id].room));
+const SHOPS = new Set<RoomType>(Object.values(RECIPES).map((r) => r.room));
 export const isWorkshop = (t: RoomType) => SHOPS.has(t);
 
 /** Las recetas que se saben: las de serie y las aprendidas. */
 export function knownRecipes(s: GameState): RecipeId[] {
-  return RECIPE_IDS.filter((id) => RECIPES[id].free || s.recipes?.includes(id));
+  return recipeIds().filter((id) => RECIPES[id].free || s.recipes?.includes(id));
 }
 
 /**
@@ -73,7 +75,7 @@ export function knownRecipes(s: GameState): RecipeId[] {
  */
 export function learnRecipe(s: GameState, rng: Rng): RecipeId | null {
   const known = knownRecipes(s);
-  const missing = RECIPE_IDS.filter((id) => !known.includes(id));
+  const missing = recipeIds().filter((id) => !known.includes(id));
   if (!missing.length) return null;
   const have = missing.filter((id) => s.building.rooms.some((r) => r.type === RECIPES[id].room));
   const id = rng.pick(have.length ? have : missing);
@@ -82,7 +84,7 @@ export function learnRecipe(s: GameState, rng: Rng): RecipeId | null {
 }
 
 /** Las recetas de una sala, sabidas o no (las que no, dicen cómo se aprenden). */
-export const recipesFor = (t: RoomType) => RECIPE_IDS.filter((id) => RECIPES[id].room === t);
+export const recipesFor = (t: RoomType) => recipeIds().filter((id) => RECIPES[id].room === t);
 
 export const craftsIn = (s: GameState, roomId: string) =>
   (s.crafts ?? []).filter((c) => c.room === roomId);
@@ -185,6 +187,10 @@ export const ICON_MATERIAL: Record<ItemIcon, Material> = {
   varita: 'madera',
 };
 
+/** Lo mismo, de un objeto: el arco no tiene dibujo propio, pero es de madera. */
+export const materialDe = (it: Pick<Item, 'icon' | 'arma'>): Material =>
+  it.arma === 'arco' ? 'madera' : ICON_MATERIAL[it.icon!];
+
 /** El taller que mejora cada dibujo. */
 const ICON_SHOP: Record<ItemIcon, RoomType> = {
   espada: 'forja',
@@ -206,7 +212,7 @@ export function temperCost(
   const to = (it.plus ?? 0) + 1;
   if (to > TEMPER_MASTER) return null;
   // Pasado el tope de siempre, la obra maestra: pide cristal además de su material.
-  const mats: Mats = { [ICON_MATERIAL[it.icon]]: to };
+  const mats: Mats = { [materialDe(it)]: to };
   if (to > TEMPER_MAX) mats.cristal = (mats.cristal ?? 0) + TEMPER_CRYSTAL;
   return {
     room: ICON_SHOP[it.icon],
@@ -262,7 +268,7 @@ export function undoable(s: GameState, roomId: string): Item[] {
   const known = knownRecipes(s);
   const busy = new Set((s.crafts ?? []).map((c) => c.recipe).filter((r) => !!r));
   return s.inventory.filter((it) => {
-    const id = it.icon && RECIPE_BY_ICON[it.icon];
+    const id = recipeOf(it);
     return !!id && RECIPES[id].room === r.type && !known.includes(id) && !busy.has(id);
   });
 }
@@ -303,7 +309,7 @@ export function startUndo(s: GameState, roomId: string, itemId: string): void {
   const c: Craft = {
     id: `c${s.uid++}`,
     room: roomId,
-    recipe: RECIPE_BY_ICON[item.icon!]!,
+    recipe: recipeOf(item)!,
     need: hoursToWork(UNDO_HOURS),
     done: 0,
     at: partOf(s),
@@ -521,6 +527,7 @@ export const goodChance = (s: GameState, roomId: string) => qualityOdds(s, roomI
 
 /** El objeto que sale de una receta según su calidad (el bueno: el común con +1 y en verde). */
 export function crafted(rc: Recipe, q: Quality): GearBase {
+  if (rc.hilo) return deHilo(rc.hilo, q === 'raro' ? 2 : q === 'bueno' ? 1 : 0);
   if (q === 'raro') return structuredClone(rc.good);
   const base = structuredClone(rc.common);
   if (q === 'comun') return base;
@@ -633,7 +640,7 @@ function finish(s: GameState, c: Craft, rng: Rng, news: DawnEvent[]): void {
   const place = shopMsg(rc.room);
   if (c.item) {
     // Desmontar devuelve algo de su material (si cabe).
-    if (c.item.icon) gainMats(s, { [ICON_MATERIAL[c.item.icon]]: 1 });
+    if (c.item.icon) gainMats(s, { [materialDe(c.item)]: 1 });
     if (rng.chance(undoChance(s, c.room))) {
       s.recipes = [...(s.recipes ?? []), c.recipe!];
       logEnd(s, c, 'receta');
@@ -654,7 +661,8 @@ function finish(s: GameState, c: Craft, rng: Rng, news: DawnEvent[]): void {
   const odds = qualityOdds(s, c.room);
   const roll = rng.next();
   const q: Quality = roll < odds.raro ? 'raro' : roll < odds.raro + odds.bueno ? 'bueno' : 'comun';
-  const base = crafted(rc, q);
+  // Lo que se encargó antes de encender Beta sale ya de su hilo.
+  const base = isBeta() ? convertida(crafted(rc, q)) : crafted(rc, q);
   s.inventory.push({ ...base, id: `i${s.uid++}` });
   logEnd(s, c, 'hecho', base.rarity ?? 0);
   bump(s, 'crafted');

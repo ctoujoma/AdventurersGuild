@@ -8,7 +8,16 @@ import { t } from '../textos';
  * texto, en la lista de héroes): la barra con las marcas del 20 % y del 50 %, y debajo
  * cómo va (sano, herido leve, grave o en el suelo) con su tanto por ciento.
  */
-export function LifeBar({ hero: h, bare = false }: { hero: Hero; bare?: boolean }) {
+export function LifeBar({
+  hero: h,
+  bare = false,
+  hurtOnly = false,
+}: {
+  hero: Hero;
+  bare?: boolean;
+  /** El texto solo si le falta vida (sano, la barra llena ya lo dice). */
+  hurtOnly?: boolean;
+}) {
   const hp = hpOf(h);
   const state = hp <= 0 ? 'suelo' : healthOf(h);
   const pct = Math.round(hp * 100);
@@ -31,7 +40,9 @@ export function LifeBar({ hero: h, bare = false }: { hero: Hero; bare?: boolean 
         <b style={{ left: `${HP_GRAVE * 100}%` }} />
         <b style={{ left: `${HP_LIGHT * 100}%` }} />
       </span>
-      <span class="row-sub">{t(`expediciones.vida.${state}`, { sexo: h.sex, pct })}</span>
+      {!(hurtOnly && state === 'sano') && (
+        <span class="row-sub">{t(`expediciones.vida.${state}`, { sexo: h.sex, pct })}</span>
+      )}
     </span>
   );
 }

@@ -30,6 +30,7 @@ app:
   se_equipa: "{nombre} se equipa: {nombre2}."
   fiesta_montada_banderines_musica: "¡Fiesta montada! Banderines, música y la caja abierta hasta el alba."
   el_gremio: "El gremio"
+  las_salas: "Las salas"
   adornos: "Adornos"
   tizon_ya_duerme_junto: "Tizón ya duerme junto a la puerta. ¡Guau!"
   carbon_se_posa_en: "Carbón se posa en el letrero y grazna. Parece que le gusta el sitio."
@@ -76,6 +77,9 @@ title:
   ajustes: "Ajustes"
   toca_un_boton_para: "Toca un botón para entrar en la taberna"
   version: "Versión {version}"
+  # Botón de la esquina: enciende el combate nuevo, en pruebas.
+  beta: "Beta {on, select, si {· sí} other {· no}}"
+  beta_ayuda: "{on, select, si {Combate nuevo encendido (en pruebas). Toca para volver al de siempre.} other {Probar el combate nuevo (en pruebas). Toca para encenderlo.}}"
 splash:
   presenta_el_desarrollador: "Presenta el desarrollador"
 opening:
@@ -128,9 +132,18 @@ letter:
   cerrar: "Cerrar"
   informe_dia: "Informe · día {dia}"
   asalto_repelido: "Asalto repelido"
+  asalto_algo: "Se llevaron algo"
   saqueo: "Saqueo"
   ver_la_batalla: "Ver la batalla"
   anotado_en_el_libro: "— anotado en el libro del gremio"
+  # Las cartas (historias, fray Ovidio, el veterano): se abren solas.
+  aria_carta: "Carta: {titulo}"
+  aria_informe: "Informe: {titulo}"
+  carta_dia: "Carta · día {dia}"
+  ver_en_el_tablon: "Ver el encargo en el tablón"
+  no_recordar: "No me recuerdes más este encargo"
+  callada: "Hecho: no volverá a escribir. El encargo sigue en el tablón."
+  firma: "— {quien}"
 payday:
   puntual_asi_me_gusta: "«Puntual. Así me gusta.»"
   ni_una_moneda_de: "«Ni una moneda de menos. Hasta la próxima, sobrino.»"
@@ -155,6 +168,31 @@ payday:
   proximo_pago_dia_mas: "Próximo pago: día {dia}, {cantidad} más los salarios."
   seguir: "Seguir"
   saltar: "Saltar"
+# Día de pago sin oro bastante: Merlo espera mientras se vende del arcón o se ve el anuncio.
+payshort:
+  no_llegas: "No llegas al pago"
+  dice: "«¿Cómo que no llega? Espero, sobrino. Pero no toda la mañana.»"
+  dice_listo: "«Eso ya es otra cosa. Venga, que cuento.»"
+  en_caja: "En la caja"
+  te_faltan: "Te faltan {n}"
+  ya_llega: "Ya llega"
+  vender: "Vender del arcón"
+  vender_nota: "A su precio. Lo que sobre se queda en la caja."
+  arcon_vacio: "No queda nada que vender en el arcón."
+  pagar: "Pagar {n}"
+  anuncio: "Ver un anuncio y pagar"
+  anuncio_nota: "Cubre lo que falta de este pago."
+  rendirse: "No puedo pagar"
+  seguro: "¿Seguro? Merlo se queda con la taberna y la partida acaba."
+  si_se_la_queda: "Sí, que se la quede"
+  volver: "Volver"
+# El anuncio con premio. Hoy se simula; en la app de Android irá uno de verdad.
+anuncio:
+  etiqueta: "Anuncio"
+  simulado: "Aquí irá un anuncio"
+  nota: "Mientras tanto, gracias por la paciencia: Merlo cobra igual."
+  queda: "{n, plural, one {Queda # segundo} other {Quedan # segundos}}"
+  seguir: "Seguir"
 dawn:
   y_ademas_mas: "Y además, {n, plural, one {# cosa} other {# cosas}} más"
   amanece_el_dia: "Amanece el día {dia}"
@@ -173,6 +211,7 @@ dawn:
   de: "· {pagina} de {paginas}"
   han_pasado: "{away, plural, one {Ha pasado un día} other {Han pasado # días}} · día {dia}"
 tutorialnote:
+  fausto: "Fausto"
   seguir: "Seguir"
   saltar_hasta_que_vuelvan: "Saltar hasta que vuelvan"
   pasar_la_noche: "Pasar la noche"
@@ -211,10 +250,11 @@ settingsmenu:
   asalto_esta_noche: "Asalto esta noche"
   avanzar_historia: "Avanzar historia"
   forastero_de_la_tormenta: "Forastero de la tormenta"
-  ladron_nocturno: "Ladrón nocturno"
+  ladron: "Ladrón (de día o de noche)"
   mensajero_tardio: "Mensajero tardío"
   pesadilla: "Pesadilla"
   gato_cazador: "Gato cazador"
+  investigar_arbol: "Investigar todo el árbol"
   ajustes: "Ajustes"
   cerrar: "Cerrar"
   a_tu_gusto: "A tu gusto"
@@ -238,6 +278,9 @@ settingsmenu:
   carta_del_amanecer_de: "Carta del amanecer de golpe (sin abrir las noticias una a una)"
   vibracion_en_golpes_monedas: "Vibración en golpes, monedas y asaltos"
   enviar_mi_partida_a: "Enviar mi partida a los desarrolladores (día, oro, tiempo jugado), para mejorar el juego"
+  peleas_auto: "Peleas en «Auto»: los héroes usan solos sus especiales y reacciones, sin pausas ni cámara lenta (tocar un botón lo apaga)"
+  avisa_peleas: "Avisar de todas las peleas de las expediciones"
+  avisa_peleas_ayuda: "Sin marcar, solo avisan las importantes (guardianes, emboscadas grandes y élites); las demás se resuelven solas y quedan en el diario con «Ver la pelea»."
   imagen: "Imagen"
   estilo: "Estilo"
   estilo_cristal: "Cristal"
@@ -248,6 +291,8 @@ settingsmenu:
   siempre_despejado: "Siempre despejado"
   rendimiento: "Rendimiento"
   pocas_luces_solo_las: "Pocas luces (solo las del centro de la vista), para móviles lentos"
+  fotogramas: "Fotogramas por segundo"
+  fotogramas_ayuda: "Con 30, el juego gasta menos batería y va más desahogado en móviles lentos."
   modo_prueba: "Modo prueba"
   atajos_para_probar_sin: "Atajos para probar sin esperar. Cambian la partida en curso."
   forzar_el_tiempo: "Forzar el tiempo"
@@ -265,6 +310,6 @@ settingsmenu:
   version: "Versión {version}"
   n_500_monedas: "+500 monedas"
   n_50_reputacion: "+50 reputación"
-# Medidor de rendimiento (modo prueba): fotogramas, milisegundos (media y peor de cada diez) y lo dibujado.
+# Medidor de rendimiento (modo prueba): fotogramas, milisegundos (media, peor de cada diez y el tirón más largo de los últimos 5 s) y lo dibujado.
 perf:
-  linea: "{fps} fps · {ms} ms (peor {peor}) · {llamadas} llamadas · {tri} k triángulos · {tex} texturas · {w}×{h}"
+  linea: "{fps} fps · {ms} ms (peor {peor}, tirón {tiron}) · {llamadas} llamadas · {tri} k triángulos · {tex} texturas · {w}×{h}"

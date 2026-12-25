@@ -3,12 +3,12 @@
  * y los sucesos de la taberna en los que hay que elegir.
  */
 import { hurt } from './health';
-import { GEAR } from '../data/items';
+import { botin, clasesDe } from './hilos';
 import { CARAVAN_EXPIRES, CARAVAN_PAY, FEAR_DAYS, QUIET_AFTER, rankIndex } from './balance';
-import { generateQuest, homePower } from './generate';
+import { generateQuest, homeFight, homePower } from './generate';
 import { placeMsg } from '../data/places';
 import { activeChain, chainDef } from './chains';
-import type { DawnEvent, GameState, Hero, PendingEvent, Quest, Rarity } from './model';
+import type { DawnEvent, GameState, Hero, PendingEvent, Quest } from './model';
 import type { Rng } from './rng';
 import { type Msg, type Txt, msg, t } from '../textos';
 
@@ -69,7 +69,9 @@ export function caravanQuest(s: GameState, rng: Rng): Quest {
     `i${s.uid++}`,
     s.mode === 'libre',
     'Recuperar',
-    homePower(s.heroes),
+    homePower(s.heroes, s.fac),
+    homeFight(s.heroes, s.fac),
+    clasesDe(s),
   );
   const carga = msg(`sucesos.caravana.cargas.${rng.int(0, CARGOS - 1)}`);
   return {
@@ -135,7 +137,6 @@ const say = (id: string, key: string, p?: Record<string, string | Txt>): Msg =>
   msg(`sucesos.${id}.${key}`, p);
 
 const home = (s: GameState) => s.heroes.filter((h) => h.status === 'ok');
-const gearOf = (rarity: Rarity) => GEAR.filter((g) => g.rarity === rarity);
 
 const EVENTS: readonly EventDef[] = [
   {
@@ -146,11 +147,11 @@ const EVENTS: readonly EventDef[] = [
         apply: (s, rng) => {
           s.gold -= 60;
           if (rng.chance(0.65)) {
-            const g = rng.pick(gearOf(2));
+            const g = botin(rng, 2, clasesDe(s));
             s.inventory.push({ ...g, id: `i${s.uid++}` });
             return say('buhonero', 'bueno', { objeto: g.name });
           }
-          const g = rng.pick(gearOf(0));
+          const g = botin(rng, 0, clasesDe(s));
           s.inventory.push({ ...g, id: `i${s.uid++}` });
           return say('buhonero', 'malo', { objeto: g.name });
         },
@@ -201,7 +202,7 @@ const EVENTS: readonly EventDef[] = [
       {
         apply: (s, rng) => {
           s.gold -= 100;
-          const g = rng.pick(gearOf(rng.chance(0.1) ? 4 : rng.chance(0.2) ? 3 : 2));
+          const g = botin(rng, rng.chance(0.1) ? 4 : rng.chance(0.2) ? 3 : 2, clasesDe(s));
           s.inventory.push({ ...g, id: `i${s.uid++}`, value: Math.max(g.value, 150) });
           return say('noble', 'si', { objeto: g.name });
         },

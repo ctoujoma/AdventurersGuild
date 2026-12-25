@@ -5,7 +5,8 @@ import type { MinionKind } from './rivales';
  * resultado y la escena lo cuenta (src/world/battle.ts y src/art/bosses.ts).
  */
 
-export type BossKind = 'bestia' | 'ahogado' | 'sierpe' | 'jabali' | 'reina' | 'dragona';
+export type BossKind =
+  'bestia' | 'ahogado' | 'sierpe' | 'jabali' | 'reina' | 'dragona' | 'archivero';
 /** Los jefes de base: los demás pelean como uno de estos (con su propio dibujo). */
 export type BossBase = 'bestia' | 'ahogado' | 'sierpe';
 
@@ -78,5 +79,14 @@ export const BOSSES: Record<BossKind, BossDef> = {
     win: t('jefes.jefes.dragona.gana'),
     lose: t('jefes.jefes.dragona.pierde'),
     base: 'sierpe',
+  },
+  // El gólem bibliotecario que retiene al cronista (`CRONISTA` en `data/chains.ts`; con Beta).
+  archivero: {
+    name: t('jefes.jefes.archivero.nombre'),
+    short: t('jefes.jefes.archivero.corto'),
+    minions: 0,
+    minion: 'esqueleto',
+    win: t('jefes.jefes.archivero.gana'),
+    lose: t('jefes.jefes.archivero.pierde'),
   },
 };

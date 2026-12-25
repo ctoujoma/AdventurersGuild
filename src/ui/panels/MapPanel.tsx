@@ -5,12 +5,10 @@ import { customOf } from '../../core/game';
 import type { GameState, Heading, Hero, Quest } from '../../core/model';
 import { dangerClass } from '../../data/labels';
 import {
-  KNOWN_RADIUS,
   MAP_H,
   MAP_W,
   PLACE_INFO,
   REGIONS,
-  REVEAL_RADIUS,
   TAVERN,
   placeAt,
   placeName,
@@ -18,6 +16,7 @@ import {
 } from '../../data/places';
 import { audio } from '../../audio/audio';
 import { BufferImage } from '../BufferImage';
+import { knownAround, seenIn } from '../mapAhead';
 import { dawnIn, nightIn, shortSpan, span } from '../when';
 import { Icon, type IconName } from '../icons';
 import { listNames, shortGold } from '../text';
@@ -31,6 +30,7 @@ import { clientLabel } from '../../data/quests';
 import { ExpeditionMap } from '../ExpeditionMap';
 import { useWide } from '../useWide';
 import { PartyFace } from '../PartyFace';
+import { OX, OY, expPoint } from '../../art/expGeo';
 
 interface Props {
   game: GameState;
@@ -151,24 +151,13 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
   const wide = useWide();
   const level = game.fac.mapas;
   const explored = game.explored ?? [];
-  const knownRadius = KNOWN_RADIUS + (level >= 1 ? 20 : 0);
+  const knownRadius = knownAround(level);
   const known = (name: string) =>
     level >= 2 ||
     explored.includes(name) ||
     Math.hypot(placeAt(name).x - TAVERN.x, placeAt(name).y - TAVERN.y) < knownRadius;
   const fogKey = `${level}|${explored.join(',')}`;
-  // Lo conocido: alrededor de la taberna y de lo explorado. Con la sala de mapas completa
-  // se ve toda la comarca, pero las tierras de más allá siguen en la niebla.
-  const seen = useMemo(
-    () => [
-      { x: TAVERN.x, y: TAVERN.y, r: knownRadius + (level >= 2 ? 30 : 0) },
-      ...(level >= 2 ? Object.keys(PLACE_INFO) : explored).map((n) => ({
-        ...placeAt(n),
-        r: REVEAL_RADIUS,
-      })),
-    ],
-    [fogKey],
-  );
+  const seen = useMemo(() => seenIn(level, explored), [fogKey]);
   // El dibujo: pergamino con la sala de mapas rota o a nivel 1; a color desde el nivel 2.
   const style = mapStyleFor(level);
   const fog = useMemo(() => fogBuffer(seen, style), [seen, style]);
@@ -178,7 +167,8 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
   // La amenaza nace donde termina la historia en marcha (o la última).
   const threat = game.threat ?? 0;
   const trend = threatTrend(game);
-  const lastChain = [...(game.chains ?? [])].reverse()[0];
+  // (La del cronista no trae amenaza.)
+  const lastChain = (game.chains ?? []).filter((c) => c.id !== 'cronista').at(-1);
   const threatAt = lastChain ? placeAt(chainDef(lastChain.id).steps.at(-1)!.place) : null;
   const missing = game.heroes.filter((h) => h.status === 'desaparecido');
   const exps = game.expeditions ?? [];
@@ -709,6 +699,20 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
     setInfo({ kind: 'trip', id });
   };
   const soonest = [...game.missions].sort((a, b) => a.daysLeft - b.daysLeft)[0];
+  // M7: la expedición que espera respuesta, en una chapa al borde de la comarca, hacia donde está
+  // (si cae dentro de lo que se ve, en su sitio). Tocarla abre su visor con la carta.
+  const EDGE = { x: 70, y: 22 };
+  const edgeExps = exps.flatMap((e) => {
+    const lead = e.pending ? byId(e.heroIds[0]!) : undefined;
+    if (!lead) return [];
+    const w = expPoint(e.heading, distAt(e));
+    const sx = view.x + (w.x - OX) * view.z;
+    const sy = view.y + (w.y - OY) * view.z;
+    const x = Math.max(EDGE.x, Math.min(size.w - EDGE.x, sx));
+    const y = Math.max(EDGE.y + 40, Math.min(size.h - EDGE.y - 40, sy));
+    const out = x !== sx || y !== sy;
+    return [{ e, lead, x, y, angle: out ? Math.atan2(sy - y, sx - x) : null }];
+  });
   // Lo que espera respuesta, arriba (M2); y en la franja plegada, lo más urgente (M3).
   const sortedExps = [...exps].sort((a, b) => Number(!!b.pending) - Number(!!a.pending));
   const sortedMissions = [...game.missions].sort(
@@ -1101,6 +1105,34 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
               )}
             </div>
             {cardEl}
+            {edgeExps.map(({ e, lead, x, y, angle }) => (
+              <button
+                key={e.id}
+                class="map-edge"
+                style={{ left: `${x}px`, top: `${y}px` }}
+                aria-label={t('expediciones.mappanel.franja_espera', { rumbo: e.heading })}
+                onPointerDown={(ev) => ev.stopPropagation()}
+                onClick={() => {
+                  audio.play('select', 0.5);
+                  onExpedition(e.id);
+                }}
+              >
+                <span class="map-party-face" aria-hidden="true">
+                  <Portrait look={lookOf(lead)} marks={marksOf(lead)} scale={1} alive={false} />
+                </span>
+                <span>{t('expediciones.mappanel.borde', { rumbo: e.heading })}</span>
+                <b class="map-edge-bang" aria-hidden="true">
+                  !
+                </b>
+                {angle !== null && (
+                  <i
+                    class="map-edge-arrow"
+                    aria-hidden="true"
+                    style={{ transform: `rotate(${angle}rad)` }}
+                  />
+                )}
+              </button>
+            ))}
             {modes}
             <div class="map-tools" onPointerDown={(e) => e.stopPropagation()}>
               <span

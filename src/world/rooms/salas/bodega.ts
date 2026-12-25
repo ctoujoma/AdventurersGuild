@@ -18,6 +18,7 @@ import {
   at,
   bx,
   candle,
+  leaky,
   cellsOf,
   fire,
   row,
@@ -315,8 +316,8 @@ function things(room: Room, w: number, look: SalonLook): Thing[] {
         t.push(
           task(
             lvl >= 2
-              ? round(at(Prop.barrel(), s.x0 + 51, FREE), BARREL)
-              : thick(at(barrels(), s.x0 + 22, FREE), 8, 'madera'),
+              ? leaky(round(at(Prop.barrel(), s.x0 + 51, FREE), BARREL))
+              : leaky(thick(at(barrels(), s.x0 + 22, FREE), 8, 'madera')),
             'barril',
           ),
         );
@@ -340,7 +341,11 @@ function things(room: Room, w: number, look: SalonLook): Thing[] {
           [lvl >= 3 ? Prop.wineRack() : barrels(), lvl >= 3 ? WALL : FREE],
           [bottling(lvl), FREE - 2],
         ]).map((x, k) =>
-          k === 1 ? task(thick(x, 5, 'madera'), 'barril') : thick(x, k === 0 ? 12 : 5, 'madera'),
+          k === 1
+            ? task(thick(x, 5, 'madera'), 'barril')
+            : lvl >= 3
+              ? thick(x, 12, 'madera')
+              : leaky(thick(x, 12, 'madera')),
         ),
       );
   }
@@ -348,8 +353,8 @@ function things(room: Room, w: number, look: SalonLook): Thing[] {
     t.push(
       task(
         j === 1
-          ? thick(at(barrels(), c.win, FREE), 10, 'madera')
-          : round(at(vat(lvl, j), c.win, FREE), CASK),
+          ? leaky(thick(at(barrels(), c.win, FREE), 10, 'madera'))
+          : leaky(round(at(vat(lvl, j), c.win, FREE), CASK)),
         j === 1 ? 'barril' : 'cuba',
       ),
     ),

@@ -248,6 +248,16 @@ const ICONS = {
     'kgk.....',
     'kk......',
   ],
+  pausa: [
+    'kkk..kkk',
+    'kGk..kGk',
+    'kGk..kGk',
+    'kgk..kgk',
+    'kgk..kgk',
+    'kgk..kgk',
+    'kgk..kgk',
+    'kkk..kkk',
+  ],
   moon: [
     '...kkkk...',
     '..kGGGk...',
@@ -327,6 +337,18 @@ const ICONS = {
     '.kwwwmk.',
     '..kwkk..',
     '..kkkk..',
+  ],
+  lapiz: [
+    '.......kk.',
+    '......kCRk',
+    '.....kmRRk',
+    '....kGmmk.',
+    '...kGggk..',
+    '..kGggk...',
+    '.knggk....',
+    '.knnk.....',
+    'kkkk......',
+    'kk........',
   ],
   historia: [
     '.kkkkkk.',
@@ -427,6 +449,26 @@ const ICONS = {
     '.kfk.kfk',
     '.kfk.kfk',
     'kkkkkkkk',
+  ],
+  grande: [
+    'kkk..kkk',
+    'kk....kk',
+    'k......k',
+    '........',
+    '........',
+    'k......k',
+    'kk....kk',
+    'kkk..kkk',
+  ],
+  chico: [
+    '..k..k..',
+    '.kk..kk.',
+    'kkk..kkk',
+    '........',
+    '........',
+    'kkk..kkk',
+    '.kk..kk.',
+    '..k..k..',
   ],
   close: [
     'kk....kk',
@@ -1126,6 +1168,33 @@ export const SKILL_ICON: Record<SkillId, IconName> = {
   Supervivencia: 'fogata',
 };
 
+/**
+ * Los trazos de un icono, uno por color: cada tramo de píxeles iguales de una fila, un
+ * rectángulo del trazo. Se hacen una vez por icono (antes, un `<rect>` por píxel: miles de
+ * nodos en pantalla y lento al abrir hojas con muchos iconos).
+ */
+const PATHS = new Map<IconName, { fill: string; d: string }[]>();
+function pathsOf(name: IconName): { fill: string; d: string }[] {
+  const hit = PATHS.get(name);
+  if (hit) return hit;
+  const by = new Map<string, string>();
+  ICONS[name].forEach((row, y) => {
+    for (let x = 0; x < row.length;) {
+      const ch = row[x]!;
+      let n = 1;
+      while (row[x + n] === ch) n++;
+      if (ch !== '.') {
+        const fill = COLORS[ch] ?? 'currentColor';
+        by.set(fill, `${by.get(fill) ?? ''}M${x} ${y}h${n}v1h-${n}z`);
+      }
+      x += n;
+    }
+  });
+  const out = [...by].map(([fill, d]) => ({ fill, d }));
+  PATHS.set(name, out);
+  return out;
+}
+
 export function Icon({
   name,
   size = 24,
@@ -1146,20 +1215,9 @@ export function Icon({
       aria-hidden="true"
       shape-rendering="crispEdges"
     >
-      {rows.flatMap((row, y) =>
-        [...row].map((ch, x) =>
-          ch === '.' ? null : (
-            <rect
-              key={`${x}-${y}`}
-              x={x}
-              y={y}
-              width="1"
-              height="1"
-              fill={COLORS[ch] ?? 'currentColor'}
-            />
-          ),
-        ),
-      )}
+      {pathsOf(name).map((p) => (
+        <path key={p.fill} d={p.d} fill={p.fill} />
+      ))}
     </svg>
   );
 }
