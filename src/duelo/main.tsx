@@ -10,8 +10,11 @@ import '@fontsource/alegreya-sans/latin-400.css';
 import '@fontsource/alegreya-sans/latin-700.css';
 import '@fontsource/silkscreen/latin-400.css';
 import '../styles.css';
+import { audio } from '../audio/audio';
 import { customOf } from '../core/game';
 import { setBeta } from '../core/motor/beta';
+import { setHaptics } from '../platform/haptics';
+import { loadSettings } from '../platform/settings';
 import { loadGame } from '../platform/storage';
 import { currentLang, t } from '../textos';
 import { installPixelUi } from '../ui/pixelui';
@@ -22,6 +25,12 @@ document.title = t('duelo.titulo');
 installPixelUi('cristal');
 // El duelo va siempre con el combate nuevo.
 setBeta(true);
+// Suena la pelea, sin la música ni el ambiente de la taberna (los navegadores piden un toque antes).
+const ajustes = loadSettings();
+document.documentElement.classList.toggle('calma', ajustes.calm);
+setHaptics(ajustes.vibrate);
+audio.setLevels({ music: 0, sfx: ajustes.sfx, ambient: 0 });
+addEventListener('pointerdown', () => audio.unlock());
 // Quien ya juega en este navegador entra con su taberna y sus héroes (aquí la partida solo se lee).
 const partida = (() => {
   try {

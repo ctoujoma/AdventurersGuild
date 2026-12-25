@@ -11,7 +11,6 @@ import { RITMO, STEP, type CombatEvent, type Order } from '../core/combat';
 import { engineFor, type CombatRun } from '../core/motor';
 import { isBeta } from '../core/motor/beta';
 import { alive } from '../core/fight';
-import type { ColorR3 } from '../core/movimientos';
 import { foeDef, phaseMarks, tipoDe } from '../data/enemigos';
 import type { BossFight as Fight, GameState } from '../core/model';
 import { BOSSES, type BossKind } from '../data/bosses';
@@ -48,6 +47,7 @@ import { FIGHT_WIDE, useMedia } from './useWide';
 import { ORDEN_DURA, ordenPrimerGolpe, ordenTexto } from './fichaCombate';
 import { artesExp, atrasDe, bossNow, mandaDe, dollOf, fichaBarra, recorteCara } from './jefeVisor';
 import type { MinionKind } from '../data/rivales';
+import { PARA_SON } from './sonParada';
 import { aumentoQueCabe, pxCtx, sigueHueco } from './lienzo';
 import { list, t, tx } from '../textos';
 import { BufferImage } from './BufferImage';
@@ -178,15 +178,6 @@ const MAESTRIA_SON: Partial<Record<EfectoId, [Sfx, number]>> = {
   rompe: ['parry', 0.6],
   rebote: ['zap', 0.35],
   deslumbra: ['glint', 0.5],
-};
-
-/** El de una reacción que para, por el color de lo parado: el rojo (y la Trampa), acero. */
-const PARA_SON: Partial<Record<ColorR3, Sfx>> = {
-  naranja: 'para_naranja',
-  azul: 'para_azul',
-  verde: 'para_verde',
-  morado: 'para_morado',
-  amarillo: 'para_amarillo',
 };
 
 /** El sonido de un suceso, cuando la escena lo enseña (J7: desde los sucesos del motor). */
