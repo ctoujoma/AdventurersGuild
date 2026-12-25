@@ -80,18 +80,18 @@ export const CUENTA: Readonly<Record<number, number>> = { 1: 1.04, 2: 0.95, 3: 1
  */
 export const JEFE_RIESGO = {
   jefe: {
-    bestia: -0.97,
-    archivero: -0.15,
-    ahogado: -1.42,
-    sierpe: -0.57,
-    jabali: -0.86,
-    reina: -1.76,
-    dragona: -0.18,
+    bestia: -1.29,
+    archivero: -0.7,
+    ahogado: -1.68,
+    sierpe: -0.78,
+    jabali: -1.1,
+    reina: -2.26,
+    dragona: -0.19,
   } as Readonly<Partial<Record<BossKind, number>>>,
-  cuantos: { 1: -5.98, 2: -1.49, 3: -0.54, 4: 0 } as Readonly<Record<number, number>>,
-  poder: 6.61,
-  vida: 3.38,
-  arma: 0.57,
+  cuantos: { 1: -5.98, 2: -1.12, 3: -0.54, 4: 0 } as Readonly<Record<number, number>>,
+  poder: 6.64,
+  vida: 3.48,
+  arma: 0.7,
 };
 
 /**

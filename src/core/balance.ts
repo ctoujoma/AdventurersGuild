@@ -447,13 +447,13 @@ export const JEFE_NIVEL: readonly (readonly [nv: number, fuerza: number])[] = [
 ];
 /** Lo que aguanta cada uno sobre esa fuerza (los que traen más de lo suyo, menos). */
 export const JEFE_PESO: Readonly<Record<string, number>> = {
-  bestia: 0.95,
-  archivero: 1.2,
-  ahogado: 0.825,
-  sierpe: 1.01,
-  jabali: 0.96,
-  reina: 0.9,
-  dragona: 1.15,
+  bestia: 0.92,
+  archivero: 1.08,
+  ahogado: 0.805,
+  sierpe: 0.99,
+  jabali: 0.935,
+  reina: 0.82,
+  dragona: 1.11,
 };
 /**
  * El nivel mínimo de cada jefe: con héroes de menos, no baja de ahí (algo por debajo del nivel con
