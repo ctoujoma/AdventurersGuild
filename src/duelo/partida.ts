@@ -16,6 +16,7 @@ import {
 } from '../core/duelo';
 import { Sincro, type MsgPaso } from '../core/duelo-sincro';
 import { conFichas, nivelMedio } from '../core/duelo-ficha';
+import { esId } from '../../puente/codigo';
 import type { Enlace, EstadoEnlace } from '../platform/online';
 
 /** Rondas que hay que ganar. */
@@ -29,7 +30,9 @@ const ATRASO = 400;
 export type Fase = 'saluda' | 'sala' | 'pelea' | 'fin' | 'roto';
 
 type Msg =
-  | { k: 'hola'; v: string; nombre: string }
+  | { k: 'hola'; v: string; nombre: string; id?: string | null }
+  /** Quiere que os guardéis como amigos (o ya te tiene). */
+  | { k: 'amigo' }
   | { k: 'listo'; equipo: Equipo; n: string; real: boolean }
   | { k: 'modo'; real: boolean }
   | { k: 'ping' | 'pong'; t: number }
@@ -44,6 +47,10 @@ interface Listo {
 export class Partida {
   fase: Fase = 'saluda';
   otro = '';
+  /** Quién es en el puente (`platform/amigos.ts`); null: no se puede guardar. */
+  otroId: string | null = null;
+  /** Quién ha dicho de guardarse como amigos: con los dos, hecho. */
+  readonly amigar = { yo: false, el: false };
   /** El otro lleva otra versión del juego: podrían no ver la misma pelea. */
   otraVersion = false;
   marcador: Record<Bando, number> = { a: 0, b: 0 };
@@ -68,6 +75,7 @@ export class Partida {
     readonly yo: Bando,
     readonly nombre: string,
     private readonly version: string,
+    private readonly id: string | null = null,
   ) {
     enlace.onMensaje = (m) => this.recibe(m as Msg);
     enlace.onEstado = (e) => this.estado(e);
@@ -87,6 +95,18 @@ export class Partida {
     if (this.yo !== 'a' || this.listos.a) return;
     this.real = real;
     this.enlace.envia({ k: 'modo', real } satisfies Msg);
+    this.onCambio();
+  }
+
+  /** Se ha cortado y se intenta volver: desde cuándo (`Date.now`). */
+  get cortado(): number | null {
+    return this.enlace.cortado ?? null;
+  }
+
+  amiga(): void {
+    if (this.amigar.yo) return;
+    this.amigar.yo = true;
+    this.enlace.envia({ k: 'amigo' } satisfies Msg);
     this.onCambio();
   }
 
@@ -126,7 +146,8 @@ export class Partida {
   mueve(ahora: number): void {
     const dt = Math.max(0, ahora - (this.ultimo || ahora));
     this.ultimo = ahora;
-    if (this.fase !== 'roto' && this.fase !== 'saluda' && ahora - this.sondeo > 1000) {
+    const oye = this.fase !== 'roto' && this.fase !== 'saluda' && !this.cortado;
+    if (oye && ahora - this.sondeo > 1000) {
       this.sondeo = ahora;
       this.enlace.envia({ k: 'ping', t: ahora } satisfies Msg);
     }
@@ -143,7 +164,12 @@ export class Partida {
 
   private estado(e: EstadoEnlace): void {
     if (e === 'conectado')
-      this.enlace.envia({ k: 'hola', v: this.version, nombre: this.nombre } satisfies Msg);
+      this.enlace.envia({
+        k: 'hola',
+        v: this.version,
+        nombre: this.nombre,
+        id: this.id,
+      } satisfies Msg);
     else if (e === 'roto') this.fase = 'roto';
     this.onCambio();
   }
@@ -153,6 +179,7 @@ export class Partida {
       case 'hola':
         this.otro = String(m.nombre).trim().slice(0, 20) || '?';
         this.otraVersion = m.v !== this.version;
+        this.otroId = esId(m.id) && m.id !== this.id ? m.id : null;
         if (this.fase === 'saluda') this.fase = 'sala';
         if (this.yo === 'a') this.enlace.envia({ k: 'modo', real: this.real } satisfies Msg);
         this.onCambio();
@@ -168,6 +195,10 @@ export class Partida {
       }
       case 'modo':
         if (this.yo === 'b') this.real = m.real === true;
+        this.onCambio();
+        return;
+      case 'amigo':
+        this.amigar.el = true;
         this.onCambio();
         return;
       case 'paso':

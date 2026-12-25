@@ -54,6 +54,8 @@ function sitio() {
       return c;
     },
     pasa: async (ms: number) => {
+      // Que acabe lo que estaba a medias (el corte apunta la hora).
+      await new Promise((ok) => setTimeout(ok));
       ahora += ms;
       if (ahora >= alarma) await sala.repasa();
     },
@@ -138,6 +140,21 @@ describe('la sala del puente', () => {
     await v.sala.mensaje('a', v.a, 'adios');
     expect(c.oye.map((x) => (JSON.parse(x.slice(1)) as { k: string }).k)).toContain('adios');
     expect(v.vacia()).toBe(true);
+  });
+
+  it('a quien se corta a media partida se le guarda el sitio diez minutos desde el corte', async () => {
+    const s = await abierta();
+    const llave = (JSON.parse(s.a.oye[0]!.slice(1)) as { llave: string }).llave;
+    await s.entra(null);
+    await s.pasa(ESPERA * 3 - 1000);
+    s.a.close();
+    await s.pasa(2000);
+    expect(s.vacia()).toBe(false);
+    const a = (await s.entra(llave)) as Falso;
+    expect(a.ultimo.k).toBe('dentro');
+    a.close();
+    await s.pasa(ESPERA + 1);
+    expect(s.vacia()).toBe(true);
   });
 
   it('echa a quien abusa', async () => {
