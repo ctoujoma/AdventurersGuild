@@ -43,7 +43,7 @@ habilidades:
     texto: "Arrows over every enemy."
   trampa:
     nombre: "Trap"
-    texto: "A trap that leaves the enemy stunned for a good while."
+    texto: "Sets a trap between the two lines: the first to leap or charge falls into it and is pinned. It doesn't recharge until then."
   golpe_brutal:
     nombre: "Brutal blow"
     texto: "Slowly charges a huge blow against its target."
@@ -93,6 +93,18 @@ esbirros:
   sanguijuela: "Leech"
   ahogado: "Drowned"
   esqueleto: "Skeleton"
+# Los que van en grupo, uno a uno, en la misma barra.
+sueltos:
+  lobos: "Wolf"
+  lobos_grises: "Grey wolf"
+  trasgos: "Goblin"
+  sanguijuelas: "Leech"
+  esqueletos: "Skeleton"
+  ratas: "Rat"
+  lobo_acechador: "Stalker"
+  lobo_gris_acechador: "Stalker"
+  trasgo_cuchillero: "Knifer"
+  degollador: "Cutthroat"
 
 movimientos:
   golpe:
@@ -104,6 +116,9 @@ movimientos:
   carga:
     nombre: "Charge"
     texto: "Rushes one of those at the back and hits hard."
+  salto:
+    nombre: "Leap"
+    texto: "Leaps over the front line and stays hitting one of those at the back. A Trap in place catches it."
   barrido:
     nombre: "Sweep"
     texto: "A blow to everyone at once. Blue: a blue reaction stops it."
@@ -232,7 +247,7 @@ ataques:
   bendicion: "Heals all allies a little at once and gives them some defence for a few seconds."
   castigo: "Double damage and stuns it for a moment; more against the undead."
   lluvia: "A bit less than a blow to every enemy in front."
-  trampa: "Little damage, but it stays stunned longer than with anything else."
+  trampa: "Little damage, but it catches whoever leaps or charges before reaching those at the back."
   golpe_brutal: "More than triple damage to one, with a slow warning."
   desgarro: "Normal damage and it bleeds twice its blow; out of its line, faster."
   cuchillo: "Over one and a half times the damage to the one furthest back."
@@ -329,6 +344,7 @@ respuesta:
   contraataque: "Counter"
   no_puede:
     recarga: "Recharging"
+    puesta: "Trap in place"
     agarrado: "Grabbed"
     huye: "Fleeing"
     nadie: "No one in front"

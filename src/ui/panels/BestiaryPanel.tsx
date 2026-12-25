@@ -16,7 +16,7 @@ import { MOVES, intentName, type MoveId } from '../../core/movimientos';
 import { movesByPhase } from '../../data/enemigos';
 import { FAMILY_HEX, intentIcon } from '../../art/intenciones';
 import { BufferImage } from '../BufferImage';
-import { fichasDe, presaDe, tiposDe } from '../bestiario';
+import { acechaDe, fichasDe, presaDe, tiposDe } from '../bestiario';
 import { TipoIcon, tipoNombre } from '../armaVista';
 import { PixIcon } from '../PixIcon';
 import { msg, t, tl, tx, type Txt } from '../../textos';
@@ -90,7 +90,7 @@ function sections(): Section[] {
 /** Lo que sabe hacer (las intenciones de todas sus fases, sin repetir), con su nombre propio. */
 function movesOfEntry(key: string): { foe: string; move: MoveId; name?: string }[] {
   const out: { foe: string; move: MoveId; name?: string }[] = [];
-  for (const foe of fichasDe(key))
+  for (const foe of [...fichasDe(key), ...acechaDe(key)])
     for (const phase of movesByPhase(foe))
       for (const m of phase)
         if (

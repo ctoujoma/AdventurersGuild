@@ -26,6 +26,8 @@ export { AVISO, type Aviso } from '../../core/clases';
 export interface Sitio {
   x0: number;
   dist: number;
+  /** Con las dos líneas: a cuánto queda el sitio de la Trampa (entre ellas; puede ser hacia atrás). */
+  cepo?: number;
 }
 
 export interface Gesto {
@@ -723,6 +725,16 @@ export const GESTOS: Readonly<Record<string, Gesto>> = {
     arma: 'arco',
     dura: 2.4,
     accion: (u, d) => {
+      // Con las dos líneas solo la pone (la pelea la cierra cuando cae alguien, `cepos`).
+      if (d.cepo !== undefined)
+        return {
+          heroe: {
+            dx: vaYVuelve(u, 0.6, 0.95, 1.6, 2.0, d.cepo - 8 * Math.sign(d.cepo)),
+            dy: entre(u, 1.05, 1.5) ? 3 : 0,
+            pose: entre(u, 1.05, 1.5) ? 'strike' : 'ready',
+            sinArma: entre(u, 1.05, 1.5),
+          },
+        };
       const anda = tramo(u, 0.9, 1.5);
       // El enemigo pisa el cepo (entre las dos líneas): lo que anda hasta él.
       const pisa = d.dist - cepoDe(d) - 6;
@@ -743,6 +755,11 @@ export const GESTOS: Readonly<Record<string, Gesto>> = {
       };
     },
     fx: (p, u, d) => {
+      // (Desde que la suelta, `pega`, la pinta la pelea.)
+      if (d.cepo !== undefined)
+        return entre(u, 1.25, 1.5)
+          ? [{ k: 'cepo' as const, x: d.x0 + d.cepo, floor: p.floor, cierra: -1, t: u }]
+          : [];
       const x = d.x0 + cepoDe(d);
       return [
         ...(u > 0.35

@@ -17,6 +17,7 @@ export type MoveId =
   | 'golpe'
   | 'tiro'
   | 'carga'
+  | 'salto'
   | 'barrido'
   | 'conjuro'
   | 'cura'
@@ -29,9 +30,9 @@ export type MoveId =
 
 /**
  * A quién apunta: su blanco de siempre, el más tocado (menos vida en proporción), el de más atrás
- * (los de lejos primero), a todos los de enfrente, a sí mismo o al suyo más tocado.
+ * (los de lejos primero), uno de la segunda línea, a todos los de enfrente, a sí mismo o al suyo más tocado.
  */
-export type Aim = 'blanco' | 'debil' | 'lejos' | 'todos' | 'yo' | 'aliado';
+export type Aim = 'blanco' | 'debil' | 'lejos' | 'atras' | 'todos' | 'yo' | 'aliado';
 
 /**
  * Los siete colores de R3 (`docs/combate-rumbo.md`, regla 2): lo que hace un especial, de héroe o
@@ -74,7 +75,7 @@ export interface MoveDef {
   tope?: number;
 }
 
-/** El repertorio (12). Las cifras de serie están medidas con `npm run combate -- --modo fichas`. */
+/** El repertorio (13). Las cifras de serie están medidas con `npm run combate -- --modo fichas`. */
 export const MOVES: Readonly<Record<MoveId, MoveDef>> = {
   // El de siempre: a su ritmo y sin aviso. Su ritmo y fuerza salen de la ficha.
   golpe: {
@@ -102,6 +103,17 @@ export const MOVES: Readonly<Record<MoveId, MoveDef>> = {
     power: 2.2,
     every: 10,
     warn: 2.5,
+  },
+  // El acechador: salta por encima de la primera línea sobre uno de la segunda y se queda allí
+  // pegando (`Combat.cuela`). La Trampa lo caza antes de llegar.
+  salto: {
+    family: 'rojo',
+    aim: 'atras',
+    shape: 'arco',
+    power: 2,
+    every: 5.5,
+    warn: 1.6,
+    first: 3,
   },
   // El golpe fuerte de siempre: a todos (barrido, aliento, Lamento). El Escudo arcano lo deja en poco.
   barrido: {

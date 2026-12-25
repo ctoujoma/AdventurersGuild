@@ -13,7 +13,7 @@ import { AUMENTO } from '../world/visor/encuadre';
 import { aumentoQueCabe } from './lienzo';
 import { stubScript } from '../world/visor/replay';
 import { alpha } from '../art/pixel';
-import { atrasDe, bossNow, dollOf, nombreDe, recorteCara } from './jefeVisor';
+import { atrasDe, bossNow, dollOf, fichaBarra, nombreDe, recorteCara } from './jefeVisor';
 
 const PLACE: Record<BossKind, string> = {
   bestia: 'el vado',
@@ -192,5 +192,13 @@ describe('los jefes pelean en el visor (T3.4)', () => {
     }
     // Con el jefe solo, en escritorio de cerca (×5).
     expect(vistos).toContain('bestia1:1280:5');
+  });
+
+  it('la barra: grande solo un jefe suelto; en manada, pequeños y cada uno con su nombre', () => {
+    const lobo = { kind: 'jefe', foe: 'lobos', name: 'x' } as const;
+    const acecha = { ...lobo, foe: 'lobo_acechador' } as const;
+    expect(fichaBarra(lobo, 1, 'La bestia')).toEqual({ name: 'La bestia', big: true });
+    expect(fichaBarra(lobo, 3, 'Una manada')).toEqual({ name: 'Lobo', big: false });
+    expect(fichaBarra(acecha, 3, 'Una manada').name).toBe('Acechador');
   });
 });

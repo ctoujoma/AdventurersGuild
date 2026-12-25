@@ -176,6 +176,10 @@ export function golpeFx(
           });
       }
       break;
+    case 'salto':
+      // (La estela y donde cae, en `gente.ts`: van con el viaje.)
+      out.push({ k: 'dust', x: boss.x, y: floor, a: at(s, 0, 0.5), w: 10 });
+      break;
     case 'carga':
       out.push({
         k: 'rush',

@@ -14464,6 +14464,10 @@ div.item-count {
     align-items: stretch;
     gap: 2px;
   }
+  /* En columna, el `flex: 1` de la barra le quitaba el alto (se quedaba en 0). */
+  .tc-life .fvida {
+    flex: none;
+  }
   .tc-num {
     font-size: var(--t-s);
   }

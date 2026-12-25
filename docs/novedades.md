@@ -86,5 +86,8 @@ tutorial). Al cerrarlo (×, fuera o «¡Entendido!») queda en `GameState.seenNe
 - `especiales` (24 dic, solo con Beta: `when: () => isBeta()`): los especiales de las cinco clases con dibujo
   nuevo, el arma en la mano y el remate con una legendaria. Imágenes propias `src/assets/novedades/especiales-*.jpg`
   (de `tools/r3c-gestos.ts` y `tools/leyendas.ts`).
+- `acechadores` (25 dic, solo con Beta: `when: () => isBeta()`): los tres que saltan a la segunda línea, cómo se
+  paran, la Trampa que espera y las manadas que se reparten. Imágenes propias
+  `src/assets/novedades/acechadores-*.jpg`, de `tools/shots/acechadores-novedades.ts`.
 - `templado` (25 dic, solo con Beta: `when: () => isBeta()`): las mejoras según la calidad, subir de calidad, las
   legendarias a +5 y desmontar siempre. Imágenes propias `src/assets/novedades/templado-*.jpg`, de la pestaña «Templar».

@@ -185,6 +185,8 @@ function battleUnits(m: GameState) {
 function mesa(heroes: Hero[], s: GameState | null): GameState {
   const m = newGame('campo');
   m.heroes = heroes;
+  // (También en las de expedición: el árbol entero, sin rama.)
+  m.arbol = LIBRE;
   if (s) m.fac = s.fac;
   return m;
 }

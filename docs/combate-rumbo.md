@@ -942,22 +942,78 @@ pieza a +4 pueda subir de calidad con materiales caros. Otra, de un tester: gast
   las cuentas en `core/templado.ts`, la acción `subir` y la ficha en `ui/panels/TemplarArma.tsx`. Regla: vender
   da siempre más oro que desmontar y vender los materiales (la vigila `templado.test.ts`); el arma común pasa a
   valer 15 (`ARMA_MIN`). Si el material no cabe en el almacén, la ficha lo avisa antes de desmontar.
-- Medido, victorias de guerrero (Espada de guardia), explorador (Arco de caza) y clérigo (Maza de sacristán):
-  común +1 41/48/44 %, buena +2 42/51/47, rara +3 45/56/50, épica +4 49/59/54, legendaria +4 56/68/57 y +5
-  57/71/58 (500 peleas por caso, ±2). Una común +4 de antes daba 44/53/49, tanto como una épica sin mejorar.
+- Medido con los enemigos de los acechadores (#433), % de victorias contra uno solo / contra una manada con acechador
+  (nivel 8, 1.000 peleas por caso, ±2). Cada calidad en su tope supera a la anterior:
+
+  | | Común +1 | Buena +2 | Rara +3 | Épica +4 | Legendaria +4 | Legendaria +5 |
+  |---|---|---|---|---|---|---|
+  | Guerrero, Espada de guardia | 44/50 | 49/52 | 52/56 | 56/59 | 62/67 | 63/70 |
+  | Explorador, Arco de caza | 49/29 | 52/33 | 57/36 | 62/38 | 68/43 | 70/46 |
+  | Clérigo, Maza de sacristán | 47/38 | 49/39 | 53/41 | 58/43 | 58/47 | 59/48 |
+  | Mago, Varita de cristal | 26/19 | 28/20 | 30/24 | 33/27 | 42/31 | 43/32 |
+  | Pícaro, Estilete | 46/48 | 49/52 | 53/56 | 58/61 | 69/69 | 70/72 |
+
 
 ## Pendientes fuera de R1–R4 (no perder)
 
-**Enemigos decididos el 20 dic y aún sin hacer (visto el 24 dic al revisar el bestiario):** de la parte
-2b, el motor tiene los colores, las brasas y los nombres propios de los barridos, pero no:
+### Lista única de lo decidido y sin hacer (repaso entero, 25 dic)
 
-- los tipos nuevos: **lobo acechador** (y el de la sierra), **trasgo cuchillero** y **degollador**;
-- el **salto a la segunda línea** (y que solo se gire uno a por el que se cuela, tras ~2 s), la carga
-  que atraviesa, el pisotón (su efecto ya está en el Campo), la maldición y el desgarro;
-- los especiales de **dos colores**.
+Por qué se perdió: al trocear la parte 4 en 4a–4d, ningún trozo recogió los enemigos de la 2b, y lo
+dejado «para R4» no volvió cuando R4 pasó a ser el ajuste de los jefes. **Regla: lo decidido va a un trozo con
+dueño o a esta lista; una fila solo sale de «falta» cuando se ha visto en el código y en la pantalla, y ningún
+PR del rework se cierra sin repasarla. Si el usuario pregunta qué queda, se contesta con esta tabla.**
 
-De esto depende que la Trampa del explorador tenga a quién parar. Cuando estén, cada tipo nuevo, con su
-entrada en el bestiario. Orden y encargo, por decidir con el usuario.
+Respondido por el usuario el 25 dic (página «Acechadores y lo que falta»,
+https://claude.ai/artifact/TMX5jXXNNifYEbf4ewqNCj; fuente: `tools/acechadores.html` y `.ts`).
+
+**Antes de salir de Beta:**
+
+| Qué | Estado |
+| --- | --- |
+| **Acechadores:** lobo pardo (A), trasgo amarillento (A), degollador de capa morada (C). Uno por pelea y dos en las expediciones lejanas; el salto, como en la maqueta; se gira uno a los ~2 s; su salto, en la página de su manada del bestiario. | hecho en expediciones (rama, sin PR); **falta** el degollador en los asaltos a la taberna (allí no hay dos líneas: va con la fila de abajo). Con su nombre en la barra |
+| **Trampa:** espera entre las dos líneas; el primero que salte o cargue cae, clavado; se queda hasta que alguien cae y la recarga empieza entonces. | hecho (rama, sin PR); en los asaltos, como antes. **Por decidir:** contra quien ni salta ni carga no hace nada; «Auto» ya no la gasta ahí |
+| **A quién pegan** (tester; aprobado): cambian de blanco de vez en cuando entre los de delante y una manada no va entera a por uno. | hecho (rama, sin PR): cambian cada 7–13 s, se reparten y sus especiales ya no salen a la vez ni al mismo |
+| **Asaltos en dos líneas** (usuario, 25 dic: «solucionaría el caos»). No se descartó: CB8 se hizo en el visor y el asalto, que va por salas, se quedó en «separar y repartir en fondo» sin que nadie lo decidiera. Maqueta antes de programar (salas de 82 px, puertas, quien llega a mitad). Con esto, el degollador y la Trampa en el asalto. | falta: maqueta |
+| **Los ocho golpes a todos, distintos** (muy crítico): hoy `case 'barrido'` es igual para todos; solo queman los de fuego. Con las brasas en el suelo. | falta |
+| **Jefes que reaccionan** a los especiales del grupo. | falta |
+| **Movimientos:** pisotón, maldición, desgarro (osos, lobo enorme) y la carga que atraviesa. | falta |
+| **Zancadilla** con el salto del pícaro (crítico). | falta |
+| **Efectos propios de las reacciones** (visto por el usuario): las 26 enseñan el mismo «¡Parado!»; en la galería hay ya Interponerse, Desviar, Al vuelo, Muro y Purificar, sin llevar a la pelea. | falta |
+| **Jugar bien tiene que notarse:** +15–20 puntos sobre Auto. El 25 dic, `npm run combate -- --rapido --modo jefe`: «sabe» 35,1 %, IA 34,9 %. Ojo: «sabe» es una estrategia fija, no una persona. Al final, que lo de arriba cambia las cifras. | falta |
+| **Icono de cómo pelea** cada enemigo. El usuario pregunta para qué sirve: explicarlo y que decida. | por decidir |
+| **Un icono por habilidad** (26 reacciones comparten 6; 28 especiales, 16). El usuario duda si confunde más: explicarlo y que decida. | por decidir |
+| **Textos:** segundos de verdad en las habilidades; la Carga dice que va a los de atrás. | falta |
+| **Por confirmar, de Armas:** el clérigo con maza salta y vuelve andando; el aviso de «sin arma» en el retrato; las caras en fila en ordenador. | falta |
+| **Repasar Auto con el usuario:** «he probado y no parece mal». Volver a mirarlo tras los cambios de arriba. | a medias |
+
+**Por confirmar jugando** (salió al releer los 159 mensajes del usuario desde el 19 dic, el 25 dic; no estaban en
+la tabla):
+
+- **Pulsar una reacción en falso:** el botón se ve apagado, pero se puede usar («lo probamos y te digo»).
+- **Solo el pícaro llega a la segunda línea enemiga:** propuesta del 20 dic, sin respuesta.
+- **El asalto con el ritmo nuevo** (R2 y R3b) y si se nota el reparto en fondo en las salas pequeñas.
+- **Icono del Salto** (dibujo nuestro, sin visto bueno).
+
+**Más adelante (anotado, no olvidar):**
+
+- **Especiales de dos colores:** pegan más y los para cualquiera de los dos; sobre todo en jefes.
+- **Ramas** a ~4 habilidades y 4 reacciones, y el nivel 15 (9 de 10 sin nada). Pedido: poner ya los
+  «Próximamente» que falten, para reservar el sitio.
+- **Pergaminos y habilidades secretas.**
+- **Maestrías de arma.**
+- **Jefes de historia en el Muñeco** (no urgente).
+- **Paisaje más allá** del día 12–14 (encargo de arte).
+- **Oso con Zarpazo** a la primera línea (propuesta del 25 dic, sin respuesta). En las expediciones solo tienen
+  golpe a todos los cinco grandes y el cabecilla, y de 3 a 8 avisos por pelea salen de 0 a 2.
+
+**Medido el 25 dic** (Auto; antes → después). Al repartirse, los golpes ablandaban mucho las peleas (trasgos
+a 10 días: de 37 a 87 %), así que se subió el golpe de los enemigos (`FOE_TUNE_V2`: `atk` 0,81, `packAtk` 1,05,
+`manada` 1,06) y el de los acechadores. Jefes de historia: 40 → 42 % (1.400 peleas). Expediciones a 10 días, 96
+por fila: lobos 53 → 64, oso 41 → 42, trasgos 36 → 44, contrabandistas 43 → 50. «Auto» para la mitad de los saltos.
+
+Aparcado a propósito, no perdido: el mensaje de Fausto y los avisos de jefe en los encargos, el campamento, el asedio
+y los parajes de las expediciones (CB12, «no olvidar»), el multijugador
+(CB12–CB14), el veterano y el templado (en marcha en la sesión de Armas).
 
 **Bestiario (24 dic):** con Beta, el tipo de cada enemigo y el que le gana, a quién ataca, y también los
 que han ganado al gremio (`beatenBy`, `lost`), con «Sin vencer». En la ficha, el enemigo respira (su

@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Acechadores y lo que falta</title>
+    <meta
+      name="claude:search"
+      content="Maqueta para un juego de gremio en pixel art: tres enemigos nuevos que saltan a la segunda línea, con escenas animadas y colores a elegir, y la lista de lo decidido para el combate que aún no está hecho, para marcar cuándo hacer cada cosa."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Alegreya+Sans:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#f6f1e7, #16131f);
+        --ink: light-dark(#1d1a26, #f1ece2);
+        --soft: light-dark(#5d566b, #b8b0c6);
+        --card: light-dark(#fffdf8, #221e2e);
+        --line: light-dark(#ddd3c2, #3a3448);
+        --acc: #f5a623;
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          17px/1.5 'Alegreya Sans',
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      h1,
+      h2 {
+        font-family: Silkscreen, monospace;
+        font-weight: 400;
+        line-height: 1.1;
+        margin: 0 0 10px;
+      }
+      h1 {
+        font-size: clamp(24px, 5vw, 40px);
+      }
+      h2 {
+        font-size: clamp(19px, 3.2vw, 26px);
+      }
+      h3 {
+        font-size: 19px;
+        margin: 0;
+      }
+      section {
+        padding: clamp(20px, 4vw, 44px) max(5vw, 16px);
+        border-top: 1px solid var(--line);
+      }
+      section:first-of-type {
+        border: 0;
+      }
+      .wrap {
+        max-width: 1100px;
+        margin: 0 auto;
+      }
+      p {
+        max-width: 68ch;
+        margin: 8px 0;
+      }
+      .soft {
+        color: var(--soft);
+      }
+      img {
+        max-width: 100%;
+        image-rendering: pixelated;
+      }
+      .escena {
+        display: block;
+        width: 100%;
+        border: 3px solid #0e0c14;
+        margin: 12px 0;
+      }
+      .dos {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+        gap: 20px;
+      }
+      fieldset {
+        border: 0;
+        margin: 18px 0 0;
+        padding: 0;
+      }
+      legend {
+        font-weight: 700;
+        padding: 0;
+        margin-bottom: 8px;
+      }
+      .ops {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+        gap: 12px;
+      }
+      .op {
+        display: block;
+        background: var(--card);
+        border: 2px solid var(--line);
+        border-radius: 6px;
+        padding: 12px;
+        cursor: pointer;
+      }
+      .op img {
+        display: block;
+        background: #5a7050;
+        padding: 10px;
+        margin-bottom: 8px;
+        width: 100%;
+        height: 104px;
+        object-fit: contain;
+      }
+      .op:has(input:checked) {
+        border-color: var(--acc);
+        box-shadow: 0 0 0 1px var(--acc);
+      }
+      input[type='radio'] {
+        width: 20px;
+        height: 20px;
+        accent-color: var(--acc);
+        vertical-align: -4px;
+        margin: 0 6px 0 0;
+      }
+      .fila {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 14px 16px;
+        margin-top: 12px;
+      }
+      .fila p {
+        max-width: 80ch;
+      }
+      .cuando {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 18px;
+      }
+      .cuando label {
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+        cursor: pointer;
+      }
+      textarea {
+        width: 100%;
+        min-height: 48px;
+        font: inherit;
+        font-size: 16px;
+        padding: 8px 10px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: var(--bg);
+        color: var(--ink);
+        margin-top: 8px;
+      }
+      button {
+        font:
+          14px Silkscreen,
+          monospace;
+        padding: 12px 18px;
+        min-height: 44px;
+        background: var(--acc);
+        color: #1d1a26;
+        border: 0;
+        border-radius: 4px;
+        cursor: pointer;
+      }
+      :focus-visible {
+        outline: 3px solid var(--acc);
+        outline-offset: 2px;
+      }
+      pre {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        font: 15px/1.5 inherit;
+      }
+    </style>
+  </head>
+  <body>
+    <section>
+      <div class="wrap">
+        <h1>Los que saltan a por los de atrás</h1>
+        <p>
+          El acechador avisa en rojo sobre su víctima, salta por encima de tu primera línea y se
+          queda mordiendo dentro. A los 2 segundos, uno de los de delante se gira a por él. Es una
+          maqueta con los dibujos del juego: todavía no se puede jugar.
+        </p>
+        <img
+          class="escena"
+          src="lobo.webp"
+          width="960"
+          height="336"
+          alt="Un lobo pardo salta por encima del guerrero y el pícaro, cae junto a la maga y la muerde hasta que el guerrero se gira y le pega."
+        />
+        <div id="salto"></div>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>Lobo acechador</h2>
+        <p class="soft">
+          Los lobos de siempre siguen igual. Arriba, el del bosque; abajo, el de la sierra.
+        </p>
+        <div id="lobo"></div>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>Trasgo cuchillero</h2>
+        <p class="soft">
+          El trasgo de la sierra, más amarillento y con cuchillo en vez de garrote.
+        </p>
+        <img
+          class="escena"
+          src="trasgo.webp"
+          width="960"
+          height="336"
+          loading="lazy"
+          alt="Un trasgo amarillento con cuchillo salta sobre la maga en la sierra."
+        />
+        <div id="trasgo"></div>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>Degollador</h2>
+        <p class="soft">
+          Sale en las bandas de las marismas y las ruinas, y en los asaltos a la taberna. Usa el
+          dibujo del contrabandista, que ya da cuchilladas, con otra capa.
+        </p>
+        <img
+          class="escena"
+          src="degollador.webp"
+          width="960"
+          height="336"
+          loading="lazy"
+          alt="Un bandido encapuchado salta sobre la maga al atardecer en las ruinas."
+        />
+        <div id="degollador"></div>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>Y la Trampa, por fin una trampa</h2>
+        <p>
+          Hoy la Trampa del explorador solo es un golpe que aturde. Aquí es lo que se decidió: el
+          cepo espera entre tus dos líneas, y el que salte cae en él y no llega.
+        </p>
+        <img
+          class="escena"
+          src="trampa.webp"
+          width="960"
+          height="336"
+          loading="lazy"
+          alt="El lobo salta, cae en un cepo entre las dos líneas y se queda clavado mientras el explorador le dispara."
+        />
+        <div id="trampa"></div>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>Lo demás que se quedó por el camino</h2>
+        <p>
+          He comparado todo lo decidido con lo que hay en el código. Cada fila viene marcada con lo
+          que yo haría: cambia lo que quieras.
+        </p>
+        <div id="lista"></div>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>Tus respuestas</h2>
+        <p>
+          <button type="button" id="copiar">Copiar respuestas</button>
+          <span id="estado" role="status"></span>
+        </p>
+        <pre id="crudo"></pre>
+      </div>
+    </section>
+    <script>
+      {
+        const $ = (i) => document.getElementById(i);
+        const img = (...n) => n.map((x) => `<img src="color-${x}.png" alt="">`).join('');
+        // Preguntas: [id, sección, pregunta, opciones [valor, texto, dibujos], la mía]
+        const Q = [
+          [
+            'salto',
+            'salto',
+            'El salto',
+            [
+              ['vale', 'Vale así'],
+              ['cambiar', 'Cambiar (lo digo en la nota)'],
+            ],
+            'vale',
+          ],
+          [
+            'cuantos',
+            'salto',
+            'Cuántos salen',
+            [
+              ['uno', 'Uno por pelea, siempre'],
+              ['lejos', 'Uno, y dos en las expediciones lejanas'],
+            ],
+            'lejos',
+          ],
+          [
+            'lobo_color',
+            'lobo',
+            'Su color',
+            [
+              ['a', 'A · Pardo', ['lobo_a', 'gris_a']],
+              ['b', 'B · Rojizo', ['lobo_b', 'gris_b']],
+              ['c', 'C · Casi negro', ['lobo_c', 'gris_c']],
+            ],
+            'a',
+          ],
+          [
+            'trasgo_color',
+            'trasgo',
+            'Su color',
+            [
+              ['a', 'A · Amarillento', ['trasgo_a']],
+              ['b', 'B · Ocre', ['trasgo_b']],
+              ['c', 'C · Oliva', ['trasgo_c']],
+            ],
+            'a',
+          ],
+          [
+            'degollador_color',
+            'degollador',
+            'Su capa',
+            [
+              ['a', 'A · Gris oscuro', ['degollador_a']],
+              ['b', 'B · Granate', ['degollador_b']],
+              ['c', 'C · Morada', ['degollador_c']],
+            ],
+            'a',
+          ],
+          [
+            'trampa',
+            'trampa',
+            'La Trampa',
+            [
+              ['vale', 'Vale así'],
+              ['cambiar', 'Cambiar (lo digo en la nota)'],
+            ],
+            'vale',
+          ],
+        ];
+        const C = {
+          antes: 'Antes de salir de Beta',
+          luego: 'Más adelante',
+          fuera: 'Ya no lo quiero',
+        };
+        // Lo perdido: [id, qué, qué se decidió, qué hay hoy, la mía]
+        const F = [
+          [
+            'directo',
+            'Jugar bien tiene que notarse',
+            'Jugar en directo, o acertar los colores, daba de 15 a 20 puntos más de victorias.',
+            'No da nada: en 28.000 peleas contra jefes, quien para todo lo que puede gana el 35 % y Auto también. Se perdió al quitar el aturdido y la contra: quedó apuntado para arreglarlo después y no se volvió a mirar.',
+            'antes',
+          ],
+          [
+            'barridos',
+            'Cada golpe a todos, distinto',
+            'Ocho: el aliento helado os deja lentos, el Lamento os baja el golpe, la Ola empuja, el Zarpazo solo da a los de delante…',
+            'Todos hacen lo mismo con otro nombre y otro dibujo. Solo cambian los de fuego, que queman.',
+            'antes',
+          ],
+          [
+            'reacciones',
+            'Jefes que reaccionan',
+            'Los jefes pueden parar alguno de vuestros especiales, igual que vosotros los suyos.',
+            'Ninguno lo hace. Quedó «para el PR de los jefes» y ese PR se cerró sin ello.',
+            'antes',
+          ],
+          [
+            'doscolores',
+            'Especiales de dos colores',
+            'Pegan más, y los para una reacción de cualquiera de los dos. Sobre todo en jefes.',
+            'No hay ninguno.',
+            'luego',
+          ],
+          [
+            'movs',
+            'Más movimientos de enemigos',
+            'Pisotón (aturde a los de delante), Maldición (sin especiales un rato), Desgarro (sangra) y la carga que atraviesa.',
+            'No están en la pelea. El dibujo del Pisotón sí existe.',
+            'antes',
+          ],
+          [
+            'clase',
+            'Icono de cómo pelea cada enemigo',
+            'Bruto, tirador, acechador, brujo, sostén, ponzoñoso o jefe: un icono pequeño en el bestiario y en su barra.',
+            'No está. El bestiario enseña el tipo de arma y a quién ataca.',
+            'antes',
+          ],
+          [
+            'ramas',
+            'Ramas con más donde elegir',
+            'Unas 4 habilidades y 4 reacciones por rama, y algo que ganar al nivel 15.',
+            'Hay 2 o 3 de cada. Al 15, nueve de las diez ramas dicen «próximamente».',
+            'luego',
+          ],
+          [
+            'pergaminos',
+            'Pergaminos y habilidades secretas',
+            'Salen en expediciones e historias y descubren habilidades «?».',
+            'El árbol ya sabe leerlos, pero no hay ninguno que encontrar ni ninguna habilidad secreta.',
+            'luego',
+          ],
+          [
+            'maestrias',
+            'Maestrías de arma',
+            'Dos por arma: manejo y, más arriba, su efecto propio.',
+            'La ranura está vacía.',
+            'luego',
+          ],
+          [
+            'iconos',
+            'Un icono para cada habilidad',
+            'Los iconos prestados eran provisionales.',
+            '26 reacciones comparten 6 iconos, y 28 especiales, 16.',
+            'antes',
+          ],
+          [
+            'zancadilla',
+            'La Zancadilla, con su salto',
+            'El pícaro salta hasta el enemigo, aunque esté detrás.',
+            'Funciona, pero solo se ve el efecto: el pícaro no se mueve.',
+            'antes',
+          ],
+          [
+            'auto',
+            'Repasar Auto juntos',
+            'Al acabar los especiales, ver si os gusta cómo juega solo.',
+            'No lo hemos hecho. Te toca jugar un rato y decirme.',
+            'antes',
+          ],
+          [
+            'textos',
+            'Textos que no dicen la verdad',
+            'Los segundos de las habilidades, en tiempo real. La Carga dice que va «a uno de los de atrás».',
+            'Los segundos siguen en el reloj de la pelea (1 s son 1,6 de verdad) y la Carga solo llega a los de delante.',
+            'antes',
+          ],
+          [
+            'confirmar',
+            'Cosas de las armas por confirmar',
+            'Las dejamos puestas a falta de que las vieras.',
+            'El clérigo con maza salta y vuelve andando; el aviso de «sin arma» en el retrato; las caras de los enemigos en fila también en ordenador.',
+            'antes',
+          ],
+          [
+            'muneco',
+            'Los jefes de historia en el Muñeco',
+            'Poder practicar contra sus ataques en el Campo de pruebas.',
+            'Solo están los enemigos y guardianes de las expediciones.',
+            'luego',
+          ],
+          [
+            'paisaje',
+            'Un paisaje más allá',
+            'Desde el día 12 o 14 de expedición, algo que se note que es muy lejos.',
+            'El fondo deja de cambiar hacia el día 16. Es un encargo de arte.',
+            'luego',
+          ],
+        ];
+        const KEY = 'acechadores-v1';
+        let st = {};
+        try {
+          st = JSON.parse(localStorage.getItem(KEY) || '{}');
+        } catch {}
+        const val = (id, mia) => st[id] ?? mia;
+        const nota = (id) =>
+          `<textarea id="n-${id}" rows="1" aria-label="Nota" placeholder="Nota"></textarea>`;
+        const radio = (id, v, mia, dentro, cl) =>
+          `<label class="${cl}">${dentro[1] ?? ''}<span><input type="radio" name="${id}" id="${id}-${v}" value="${v}" ${val(id, mia) === v ? 'checked' : ''}>${dentro[0]}${v === mia ? ' <span class="soft">(mi propuesta)</span>' : ''}</span></label>`;
+        for (const [id, sec, p, ops, mia] of Q)
+          $(sec).insertAdjacentHTML(
+            'beforeend',
+            `<fieldset><legend>${p}</legend><div class="ops">${ops
+              .map(([v, n, d]) => radio(id, v, mia, [n, d && img(...d)], 'op'))
+              .join('')}</div>${nota(id)}</fieldset>`,
+          );
+        $('lista').innerHTML = F.map(
+          ([id, q, dec, hoy, mia]) =>
+            `<div class="fila"><h3>${q}</h3><p><b>Se decidió:</b> ${dec}</p><p><b>Hoy:</b> ${hoy}</p><div class="cuando" role="radiogroup" aria-label="${q}">${Object.entries(
+              C,
+            )
+              .map(([v, n]) => radio(id, v, mia, [n], ''))
+              .join('')}</div>${nota(id)}</div>`,
+        ).join('');
+        const linea = (id, q, n) => {
+          const x = (st['n-' + id] || '').trim();
+          return `${q}: ${n}${x ? ` · nota: ${x}` : ''}`;
+        };
+        const texto = () =>
+          [
+            ...Q.map(([id, sec, p, ops, mia]) =>
+              linea(id, `${sec} / ${p}`, ops.find((o) => o[0] === val(id, mia))[1]),
+            ),
+            ...F.map(([id, q, , , mia]) => linea(id, q, C[val(id, mia)])),
+          ].join('\n');
+        const pinta = () => {
+          $('crudo').textContent = texto();
+          try {
+            localStorage.setItem(KEY, JSON.stringify(st));
+          } catch {}
+        };
+        for (const a of document.querySelectorAll('textarea')) a.value = st[a.id] || '';
+        document.addEventListener('input', (e) => {
+          const x = e.target;
+          if (x.type === 'radio') st[x.name] = x.value;
+          else if (x.id) st[x.id] = x.value;
+          pinta();
+        });
+        $('copiar').addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(texto());
+            $('estado').textContent = 'Copiado: pégalo en el chat.';
+          } catch {
+            $('estado').textContent = 'No se pudo copiar: selecciona el texto de abajo.';
+          }
+        });
+        pinta();
+      }
+    </script>
+  </body>
+</html>
