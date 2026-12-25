@@ -9,8 +9,9 @@ import type { DeSala, Pega } from '../../puente/sala';
 import { Directo, hayOnline, responde, type Enlace, type EstadoEnlace } from './online';
 import { deCodigo } from './online-codigo';
 
-/** Dónde está el puente (`wss://…`). Vacío: aún no está publicado y se juega con códigos largos. */
-export const PUENTE: string = import.meta.env.VITE_PUENTE ?? '';
+/** Dónde está el puente. `VITE_PUENTE` pone otro (el de pruebas); vacío, solo códigos largos. */
+export const PUENTE: string =
+  import.meta.env.VITE_PUENTE ?? 'wss://jarro-puente.placeholderapps.workers.dev';
 
 /** Lo que se intenta ir directos antes de seguir por el puente, y lo que se buscan direcciones (ms). */
 const DIRECTOS = 7000;
