@@ -10,7 +10,7 @@ import { dormIssue, sleepPlan, isVet } from './beds';
 import { guardIssue, guardsAt, postFull, postIssue, postOf, type Post } from './guards';
 import { FLAVOR } from '../data/stories';
 import { keepsake } from '../data/items';
-import { checkRank, fadeFame } from './ranks';
+import { checkRank, elegirPremio, fadeFame } from './ranks';
 import {
   actOnIncident,
   arriveIncident,
@@ -49,7 +49,8 @@ import {
   CACHE,
   CACHE_OWED_MORALE,
   VET_LEVEL,
-  RANKS,
+  gradoDe,
+  gradoMsg,
   REFUSE_MORALE,
   SALARY_EVERY,
   TRAINING_XP,
@@ -71,11 +72,11 @@ import {
   QUEST_LOG_KEEP,
   START_FOOD,
   chapelRest,
+  rangoEncargos,
   rankIndex,
   restCap,
   restMorale,
   returnChance,
-  rankMsg,
   HP_GRAVE,
   HP_LIGHT,
 } from './balance';
@@ -401,6 +402,8 @@ export type Action =
    */
   | { type: 'collect'; what: 'caja' | 'sala' | 'taller'; id?: string }
   | { type: 'choose'; index: number }
+  /** La pieza que se queda del premio de un rango nuevo (`core/ranks.ts`). */
+  | { type: 'premioRango'; index: number }
   | { type: 'custom'; patch: Partial<Pick<Custom, 'name' | 'color' | 'symbol'>> }
   | { type: 'buyDog' }
   /** Tinte y prenda de un héroe (de momento, solo en el modo prueba). */
@@ -453,8 +456,6 @@ export const salaries = (s: GameState) =>
   roster(s).reduce((a, h) => a + h.salary, 0) + s.workers.reduce((a, w) => a + w.salary, 0);
 
 export { customOf };
-export const rankOf = (s: GameState) => RANKS[rankIndex(s.rep)]!;
-export const nextRank = (s: GameState) => RANKS[rankIndex(s.rep) + 1] ?? null;
 /** Próximo pago: cuota de la deuda más salarios, o solo salarios en modo libre. */
 export const nextPayment = (s: GameState) =>
   s.mode === 'libre'
@@ -659,6 +660,7 @@ export function newGame(seed: string, opts: { tutorial?: boolean } = {}): GameSt
     mode: 'deuda',
     // Desde cobre: el primer rango que se gane se anuncia (ver `checkRank`).
     rankSeen: 0,
+    grado: 0,
     stats: emptyStats(),
     feats: {},
     flavor: msg('partida.inicio.ambiente'),
@@ -705,7 +707,7 @@ function quest(s: GameState, rng: Rng): Quest {
   return generateQuest(
     rng,
     `q${s.uid++}`,
-    rankIndex(s.rep),
+    rangoEncargos(s.rep),
     `i${s.uid++}`,
     s.mode === 'libre',
     undefined,
@@ -1181,6 +1183,12 @@ function reduceAction(state: GameState, action: Action): GameState {
       const c = customOf(state);
       if (!isFeastDay(state.day) || c.feast === state.day || state.gold < FEAST_PRICE) return state;
       return { ...state, gold: state.gold - FEAST_PRICE, custom: { ...c, feast: state.day } };
+    }
+    case 'premioRango': {
+      if (!state.premios?.[0]?.piezas[action.index]) return state;
+      const s = structuredClone(state);
+      elegirPremio(s, action.index);
+      return s;
     }
     case 'choose': {
       if (!state.event) return state;
@@ -1967,7 +1975,7 @@ function freeGuild(s: GameState, rng: Rng, events: DawnEvent[], alive: number): 
   events.push({
     t: msg('partida.pago.libre', {
       taberna: customOf(s).name,
-      rango: rankMsg(rankIndex(s.rep)),
+      rango: gradoMsg(gradoDe(s.rep)),
       n: alive,
       oro: s.gold,
     }),
@@ -2502,7 +2510,7 @@ export function endDay(state: GameState, away = false): GameState {
   vaultNews(s, events);
   // Sin encargos, la fama se olvida (solo jugando); si ha subido el rango, se cuenta.
   if (!away) fadeFame(s, events);
-  checkRank(s, events);
+  checkRank(s, events, rng);
 
   // Mañana cada uno cuenta en su sala desde que llega (con el juego cerrado no hay escena que lo
   // diga: se le da por llegado al empezar la jornada).

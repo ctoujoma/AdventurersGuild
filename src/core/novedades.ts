@@ -58,6 +58,8 @@ export const AVISOS: readonly Aviso[] = [
   { id: 'maestrias', when: () => isBeta() },
   // Las reacciones, cada una con su gesto y su dibujo (solo con Beta).
   { id: 'reacciones', when: () => isBeta() },
+  // Los siete rangos con sus escalones: el escudo, los premios y la fama.
+  { id: 'rangos' },
 ];
 
 /** Si la partida ya ha ido (o está) de expedición. */

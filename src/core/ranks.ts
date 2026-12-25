@@ -1,21 +1,32 @@
 /**
- * Lo que abre cada rango del gremio (Cobre, Hierro, Plata, Oro y Leyenda, por reputación):
- * plantas nuevas y niveles de sala (ver `FLOORS_BY_RANK` y `LEVEL_RANK` en `balance.ts`), y el
- * aviso del amanecer al subir de rango.
+ * Los rangos del gremio y sus escalones, por fama: lo que abre cada rango (plantas nuevas y niveles
+ * de sala, ver `FLOORS_BY_RANK` y `LEVEL_RANK` en `balance.ts`), el aviso del amanecer al subir y
+ * los premios (usuario, 25 dic): al entrar en un rango, una pieza a elegir entre tres; en el
+ * escalón II, una bolsa de oro; en el III, otra mayor y unos planos.
  */
 import type { RoomType } from '../data/rooms';
 import {
+  BOLSA_GRADO,
+  FAMA_ESTRENO,
   FLOORS_BY_RANK,
   LEVEL_RANK,
   QUIET_AFTER,
+  PIEZA_RANGO,
   QUIET_FAME,
   RANKS,
   WING_RANK,
+  gradoDe,
+  gradoMsg,
+  gradoPaso,
+  gradoRango,
   rankIndex,
   rankMsg,
 } from './balance';
-import type { DawnEvent, GameState } from './model';
-import { type Msg, msg, t } from '../textos';
+import { learnRecipe } from './crafting';
+import { botin, clasesDe } from './hilos';
+import type { DawnEvent, GameState, Item } from './model';
+import { Rng } from './rng';
+import { type Msg, idText, msg, t } from '../textos';
 
 /** Lo que abre el rango `r`, dicho para el jugador: «la planta 5», «nivel 3 de la capilla»… */
 export function rankOpens(r: number): Msg[] {
@@ -34,12 +45,88 @@ export function rankOpens(r: number): Msg[] {
 /** Lo mismo, escrito (para la interfaz). */
 export const rankUnlocks = (r: number): string[] => rankOpens(r).map((m) => t(m.k, m.p));
 
+/** Lo que da un escalón: la pieza a elegir (I) o la bolsa, con planos o sin ellos (II, III…). */
+export function premioDe(g: number): { pieza: true } | { oro: number; planos: boolean } {
+  const paso = gradoPaso(g);
+  if (paso === 1) return { pieza: true };
+  return { oro: BOLSA_GRADO[gradoRango(g)]![paso === 2 ? 0 : 1], planos: paso >= 3 };
+}
+
+/** Tres piezas distintas de la calidad del rango. */
+function tresPiezas(s: GameState, rango: number, rng: Rng): Item[] {
+  const out: Item[] = [];
+  const vistas = new Set<string>();
+  for (let i = 0; i < 60 && out.length < 3; i++) {
+    const g = botin(rng, PIEZA_RANGO[rango]!, clasesDe(s));
+    const n = idText(g.name);
+    if (vistas.has(n)) continue;
+    vistas.add(n);
+    out.push({ ...g, id: `i${s.uid++}` });
+  }
+  return out;
+}
+
+/** El premio de un escalón nuevo: la bolsa va a la caja; las piezas esperan a que se elija. */
+function premia(s: GameState, g: number, rng: Rng, events: DawnEvent[]): void {
+  const p = premioDe(g);
+  if ('pieza' in p) {
+    const rango = gradoRango(g);
+    (s.premios ??= []).push({ rango, piezas: tresPiezas(s, rango, rng) });
+    return;
+  }
+  s.gold += p.oro;
+  const plan = p.planos ? learnRecipe(s, rng) : null;
+  events.push({
+    t: msg('rangos.escalon', {
+      grado: gradoMsg(g),
+      oro: p.oro,
+      hay: !!plan,
+      receta: plan ? msg(`recetas.recetas.${plan}.many`) : '',
+    }),
+    k: 'good',
+    big: true,
+  });
+}
+
+/** Se queda con una de las piezas del primer premio que espera. */
+export function elegirPremio(s: GameState, i: number): void {
+  const pieza = s.premios?.[0]?.piezas[i];
+  if (!pieza) return;
+  s.inventory.push(pieza);
+  s.premios = s.premios!.slice(1);
+}
+
 /**
- * Al amanecer, si el gremio ha subido de rango, lo cuenta con lo que se abre. Las partidas de
- * antes, que no lo apuntaban, empiezan con el rango que tengan sin aviso.
+ * Las partidas de antes de los escalones, una vez, al cargarlas (usuario, 25 dic): la fama de más de
+ * `FAMA_ESTRENO` baja hasta ahí (la de antes queda apuntada), y una carta cuenta los escalones, con
+ * una sola pieza a elegir. Las de Cobre no han pasado ninguno: empiezan sin carta.
  */
-export function checkRank(s: GameState, events: DawnEvent[]): void {
+export function estrenaGrados(s: GameState): void {
+  if (s.grado !== undefined) return;
+  const antes = s.rep;
+  if (antes > FAMA_ESTRENO) {
+    s.famaAntes = antes;
+    s.rep = FAMA_ESTRENO;
+  }
+  s.grado = Math.max(gradoDe(s.rep), (s.rankSeen ?? 0) * 3);
+  const rango = gradoRango(s.grado);
+  if (s.over || rango === 0) return;
+  s.premios = [
+    {
+      rango,
+      piezas: tresPiezas(s, rango, new Rng(`escalones-${s.seed}`)),
+      estreno: antes > FAMA_ESTRENO ? { antes } : {},
+    },
+  ];
+}
+
+/**
+ * Al amanecer, si el gremio ha subido de rango, lo cuenta con lo que se abre; y cada escalón nuevo
+ * da su premio. Las partidas de antes, que no lo apuntaban, empiezan con el que tengan sin aviso.
+ */
+export function checkRank(s: GameState, events: DawnEvent[], rng: Rng): void {
   const r = rankIndex(s.rep);
+  const g = gradoDe(s.rep);
   if (s.rankLost !== undefined && r >= s.rankLost) {
     events.push({
       t: msg('rangos.recupera', { rango: rankMsg(s.rankLost) }),
@@ -47,17 +134,18 @@ export function checkRank(s: GameState, events: DawnEvent[]): void {
     });
     delete s.rankLost;
   }
-  if (s.rankSeen === undefined || r <= s.rankSeen) {
-    s.rankSeen = Math.max(s.rankSeen ?? r, r);
-    return;
+  s.rankSeen ??= r;
+  s.grado ??= g;
+  if (r > s.rankSeen) {
+    s.rankSeen = r;
+    const opens = rankOpens(r);
+    events.push({
+      t: msg('rangos.sube', { rango: rankMsg(r), abre: opens, hay: opens.length > 0 }),
+      k: 'good',
+      big: true,
+    });
   }
-  s.rankSeen = r;
-  const opens = rankOpens(r);
-  events.push({
-    t: msg('rangos.sube', { rango: rankMsg(r), abre: opens, hay: opens.length > 0 }),
-    k: 'good',
-    big: true,
-  });
+  while (s.grado < g) premia(s, ++s.grado, rng, events);
 }
 
 /**

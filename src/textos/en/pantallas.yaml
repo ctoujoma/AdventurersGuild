@@ -81,7 +81,7 @@ opening:
   dia_la_deuda_esta: "Day {dia} · the debt is paid"
   ahora_empieza_la_aventura: "Now the adventure begins."
   heroes: "{n, plural, one {hero} other {heroes}}"
-  reputacion: "reputation"
+  reputacion: "fame"
   caidos: "fallen"
   se_acabaron_los_apanos: "No more patching up: you can now build new rooms, expand and move them, dig the basement and buy the neighbouring plots."
   sin_merlo_encima_cada: "With Merlo off your back: every 7 days only wages are paid. Two weeks without paying and the guild goes bankrupt."
@@ -300,6 +300,6 @@ settingsmenu:
   manten_pulsado_un_boton: "Press and hold a button, a map marker or a number to see what it is."
   version: "Version {version}"
   n_500_monedas: "+500 gold"
-  n_50_reputacion: "+50 reputation"
+  n_50_reputacion: "+50 fame"
 perf:
   linea: "{fps} fps · {ms} ms (worst {peor}, hitch {tiron}) · {llamadas} calls · {tri} k triangles · {tex} textures · {w}×{h}"

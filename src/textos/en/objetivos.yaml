@@ -62,13 +62,13 @@ objetivos:
   sin-bajas-30:
     texto: "Go {n} days in a row without losses"
   hierro:
-    texto: "Reach iron rank ({n} reputation)"
+    texto: "Reach iron rank ({n} fame)"
   plata:
-    texto: "Reach silver rank ({n} reputation)"
+    texto: "Reach silver rank ({n} fame)"
   oro-rango:
-    texto: "Reach the gold rank ({n} reputation)"
+    texto: "Reach the gold rank ({n} fame)"
   leyenda:
-    texto: "Reach the legend rank ({n} reputation)"
+    texto: "Reach platinum rank ({n} fame)"
 por_tipo:
   Cazar: "Complete {n} hunting quests"
   Explorar: "Complete {n} explorations"

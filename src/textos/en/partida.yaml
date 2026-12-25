@@ -51,8 +51,8 @@ rescate:
 noche:
   caja: "{vinieron}{sin_comer, plural, =0 {} one {Food ran out: # only drank. } other {Food ran out: # only drank. }}{miedo, select, si {With fear on the roads, fewer people came. } other {}}The tavern makes {n} gold{propinas, plural, =0 {} other {, # in tips}}{fiesta, select, si {: the festival packed the hall!} other {.}}"
   vinieron: "In came {quien}{faltan, select, si { ({atendidos} were served)} other {}}. "
-  cuervo: "The raven is back from another village: they're already talking about the guild there (+1 reputation)."
-  nobles: "{n, plural, one {A noble dined} other {Some nobles dined}} in the hall: people will talk about the guild (+1 reputation)."
+  cuervo: "The raven is back from another village: they're already talking about the guild there (+1 fame)."
+  nobles: "{n, plural, one {A noble dined} other {Some nobles dined}} in the hall: people will talk about the guild (+1 fame)."
   espia: "{heroe} sized up a stranger who kept eyeing the vault door: he was a bandit spy and ran off."
   pelea_guardia: "A brawl in the hall{naipes, select, si { over a card game} other {}}: {heroe}, on guard, broke it up in no time."
   pelea_heroe: "A brawl in the hall{naipes, select, si { over a card game} other {}}: {heroe} took a couple of blows pulling the fighters apart."

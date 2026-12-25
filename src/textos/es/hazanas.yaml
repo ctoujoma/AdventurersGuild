@@ -48,7 +48,7 @@ hazanas:
     texto: "Gana {n} puntos de atributo entrenando"
 premio:
   oro: "{n} monedas"
-  rep: "{n} de reputación"
+  rep: "{n} de fama"
   equipo: "equipo {rareza, minus}"
   con_objeto: "{premio} ({objeto})"
 cumplida: "Hazaña: «{nombre}» {nivel}. Premio: {premio}."

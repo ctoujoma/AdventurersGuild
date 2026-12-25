@@ -57,9 +57,9 @@ lobos:
   texto: "Some villagers ask for help: wolves come down to the fold every night. They have nothing to pay with."
   opciones:
     - etiqueta: "Help for free"
-      pista: "+6 reputation, some risk"
+      pista: "+6 fame, some risk"
     - etiqueta: "Refuse"
-      pista: "−2 reputation"
+      pista: "−2 fame"
   mordisco: "{heroe} drives off the wolves, but comes back with a bite: two days in bed. The village speaks well of the guild."
   ayuda: "{heroe} drives off the wolves. The village speaks well of the guild."
   no: "The villagers leave crestfallen. Word will get around."

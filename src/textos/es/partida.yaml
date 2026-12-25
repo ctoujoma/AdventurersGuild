@@ -51,8 +51,8 @@ rescate:
 noche:
   caja: "{vinieron}{sin_comer, plural, =0 {} one {Faltó comida: # solo bebió. } other {Faltó comida: # solo bebieron. }}{miedo, select, si {Con el miedo de los caminos vino menos gente. } other {}}La taberna deja {n} monedas{propinas, plural, =0 {} other {, # de propinas}}{fiesta, select, si {: ¡la fiesta ha llenado el salón!} other {.}}"
   vinieron: "Vinieron {quien}{faltan, select, si { (se atendió a {atendidos})} other {}}. "
-  cuervo: "El cuervo vuelve de otro pueblo: allí ya se habla del gremio (+1 reputación)."
-  nobles: "{n, plural, one {Un noble ha cenado} other {Unos nobles han cenado}} en el salón: se hablará del gremio (+1 reputación)."
+  cuervo: "El cuervo vuelve de otro pueblo: allí ya se habla del gremio (+1 fama)."
+  nobles: "{n, plural, one {Un noble ha cenado} other {Unos nobles han cenado}} en el salón: se hablará del gremio (+1 fama)."
   espia: "{heroe} caló a un forastero que miraba demasiado la puerta de la cámara: era un espía de los bandidos y salió corriendo."
   pelea_guardia: "Pelea en el salón{naipes, select, si { por una partida de naipes} other {}}: {heroe}, que estaba de guardia, la cortó en un momento."
   pelea_heroe: "Pelea en el salón{naipes, select, si { por una partida de naipes} other {}}: {heroe} se llevó un par de golpes separando a los que se pegaban."
