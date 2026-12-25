@@ -14,6 +14,7 @@ import type { ColorR3 } from './vfx-r3';
 import type { Actor, Actores, Puesto } from './galeria';
 import type { Fx } from './vfx';
 import type { Spr } from './vfx-util';
+import { voltea } from './vfx-reacciones';
 import type { WeaponId } from '../weapons';
 
 /** Lo que dura el aviso (s de verdad): el de `core/clases.ts`, el mismo que usa el motor. */
@@ -28,6 +29,8 @@ export interface Sitio {
   dist: number;
   /** Con las dos líneas: a cuánto queda el sitio de la Trampa (entre ellas; puede ser hacia atrás). */
   cepo?: number;
+  /** En las reacciones: a cuánto queda el protegido (0: él mismo). */
+  al?: number;
 }
 
 export interface Gesto {
@@ -66,7 +69,7 @@ export function fxCarga(g: Gesto, p: Puesto, k: number, s: number): Fx[] {
 }
 
 /** Lo que separa a un héroe pegado de su enemigo (px). */
-const CONTACTO = 34;
+export const CONTACTO = 34;
 /** Lo que avanza un héroe hasta pegar a su blanco. */
 export const pega = (d: Sitio) => Math.max(0, d.dist - CONTACTO);
 /** Dónde deja el cepo la Trampa: entre las dos líneas. */
@@ -857,6 +860,7 @@ export const espejoSpr = (s: Spr, c: number): Spr => ({ ...s, x: 2 * c - s.x, le
  * orden.
  */
 export function espejo(f: Fx, c: number): Fx {
+  if (f.k === 'reaccion') return voltea(f, c);
   const m = (x: number) => 2 * c - x;
   const o = { ...f } as Record<string, unknown>;
   for (const k of ['x', 'x0', 'x1', 'tx'] as const) if (typeof o[k] === 'number') o[k] = m(o[k]);

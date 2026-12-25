@@ -1006,7 +1006,7 @@ https://claude.ai/artifact/TMX5jXXNNifYEbf4ewqNCj; fuente: `tools/acechadores.ht
 | **Jefes que reaccionan** a los especiales del grupo. | falta |
 | **Movimientos:** pisotón, maldición, desgarro (osos, lobo enorme) y la carga que atraviesa. | falta |
 | **Zancadilla** con el salto del pícaro (crítico). | falta |
-| **Efectos propios de las reacciones** (visto por el usuario; recordado el 25 dic tras las maestrías: revisar si se los damos): las 26 enseñan el mismo «¡Parado!»; en la galería hay ya Interponerse, Desviar, Al vuelo, Muro y Purificar, sin llevar a la pelea. | falta |
+| **Efectos propios de las reacciones:** las 26 tienen su gesto y su dibujo, solo con Beta (25 dic, rama `claude/reacciones-efectos`, sin PR). Movimientos en `world/visor/reacciones.ts`, dibujos en `vfx-reacciones.ts`; para verlos, `tools/reacciones.ts` (y en peleas de verdad, `tools/r3-pelea.ts` con `RE=`). Del «¡Parado!» queda solo la palabra. Falta que el usuario responda la página «Las reacciones, en la pelea»: los dibujos, el «¡Parado!» y si cada color suena distinto. | por decidir |
 | **Jugar bien tiene que notarse:** +15–20 puntos sobre Auto. El 25 dic, `npm run combate -- --rapido --modo jefe`: «sabe» 35,1 %, IA 34,9 %. Ojo: «sabe» es una estrategia fija, no una persona. Al final, que lo de arriba cambia las cifras. | falta |
 | **Icono de cómo pelea** cada enemigo. El usuario pregunta para qué sirve: explicarlo y que decida. | por decidir |
 | **Un icono por habilidad** (26 reacciones comparten 6; 28 especiales, 16). El usuario duda si confunde más: explicarlo y que decida. | por decidir |
