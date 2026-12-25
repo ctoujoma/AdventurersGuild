@@ -1015,7 +1015,7 @@ https://claude.ai/artifact/TMX5jXXNNifYEbf4ewqNCj; fuente: `tools/acechadores.ht
 | **Jugar bien tiene que notarse:** +15–20 puntos sobre Auto. El 25 dic, `npm run combate -- --rapido --modo jefe`: «sabe» 35,1 %, IA 34,9 %. Ojo: «sabe» es una estrategia fija, no una persona. Al final, que lo de arriba cambia las cifras. | falta |
 | **Icono de cómo pelea** (la clase del enemigo): solo los acechadores llevan marca, la del salto, en su cara de la barra (usuario, 25 dic; https://claude.ai/artifact/9RPZAGAgKzZJtU5j9PaUGs). `acecha` en `ui/FightHud.tsx`. En rojo, el color de lo que lo para. | hecho |
 | **Un icono por habilidad:** sí, los 54 (usuario, 25 dic; https://claude.ai/artifact/9RPZAGAgKzZJtU5j9PaUGs). `ICONS`, `RESP_ICON` y `ATK_ICON` en `art/intenciones.ts`. | hecho |
-| **Textos:** segundos de verdad en las habilidades; la Carga dice que va a los de atrás. | falta |
+| **Textos:** segundos de verdad en las 54 habilidades y las maestrías, y la Carga dice que va a los de delante. Salen de las cifras del motor (`ui/textosHab.ts`, por `RITMO`): los que ponían número estaban mal (Bola de fuego, 4 s por 6; Atadura, 5 por 8; Embestida, 1 por 1,5; las maestrías, 5,5 por 5). | hecho (PR de `claude/textos-segundos`) |
 | **Por confirmar, de Armas:** el clérigo con maza, el aviso de «sin arma» y las caras en fila también en ordenador: todo bien como está (usuario, 25 dic). | hecho |
 | **Repasar Auto con el usuario:** «he probado y no parece mal». Volver a mirarlo tras los cambios de arriba. | a medias |
 

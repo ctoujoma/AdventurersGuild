@@ -16,7 +16,7 @@ habilidades:
     texto: "Two arrows in a row at the same target."
   escudazo:
     nombre: "Charge"
-    texto: "Rams with the shoulder and stuns for 1 s; with a shield, 1.5 s."
+    texto: "Rams with the shoulder and stuns for a moment; longer with a shield."
   tajo:
     nombre: "Wide slash"
     texto: "A slash at everyone in front."
@@ -115,7 +115,7 @@ movimientos:
     texto: "Aims at whoever is most hurt and shoots."
   carga:
     nombre: "Charge"
-    texto: "Rushes one of those at the back and hits hard."
+    texto: "Rushes one of the front line and hits hard."
   salto:
     nombre: "Leap"
     texto: "Leaps over the front line and stays hitting one of those at the back. A Trap in place catches it."
@@ -226,22 +226,22 @@ maestrias:
     texto: "With a sword, returns every third melee hit taken, 30% harder than a normal one."
   aturde:
     nombre: "Stunning blow"
-    texto: "With a mace, every fourth hit stuns the enemy for one second."
+    texto: "With a mace, every fourth hit stuns the enemy for {s} s."
   rompe:
     nombre: "Guardbreaker"
-    texto: "With a sword, every third hit strips the enemy's defence for 5.5 seconds."
+    texto: "With a sword, every third hit strips the enemy's defence for {s} s."
   sangra:
     nombre: "Open wound"
-    texto: "With an axe, every third hit leaves the enemy bleeding. Armour doesn't stop it."
+    texto: "With an axe, every third hit leaves the enemy bleeding for {s} s. Armour doesn't stop it."
   doble:
     nombre: "Second dagger"
     texto: "A dagger in each hand: every third hit, the other one adds a slightly weaker hit."
   veneno:
     nombre: "Poisoned dagger"
-    texto: "A dagger in each hand: every third hit, the other one leaves poison."
+    texto: "A dagger in each hand: every third hit, the other one leaves poison for {s} s."
   brasa:
     nombre: "Embers"
-    texto: "With a staff, every third hit sets the enemy on fire."
+    texto: "With a staff, every third hit sets the enemy on fire for {s} s."
   rebote:
     nombre: "Ricochet"
     texto: "With a wand, every third shot jumps to another enemy. If there is only one, it hits again for half."
@@ -250,13 +250,13 @@ maestrias:
     texto: "With a staff, every fourth hit heals the most wounded ally a little."
   deslumbra:
     nombre: "Flash"
-    texto: "With a staff, every fourth hit dazzles the enemy for 5.5 seconds: it misses more."
+    texto: "With a staff, every fourth hit dazzles the enemy for {s} s: it misses more."
   medido:
     nombre: "Measured shot"
     texto: "With a bow, the first shot is a critical, then one in four."
   marca:
     nombre: "Marked prey"
-    texto: "With a bow, every fourth shot marks the enemy for 5.5 seconds: it takes more damage from everyone."
+    texto: "With a bow, every fourth shot marks the enemy for {s} s: it takes more damage from everyone."
 pasivas:
   aguanta:
     nombre: "Steadfast"
@@ -274,32 +274,32 @@ pasivas:
     nombre: "At range"
     texto: "Strikes from the back: enemies go for them less and their blow never misses."
 ataques:
-  provocar: "Draws blows onto themselves for a few seconds and holds out longer."
+  provocar: "Draws blows onto themselves for {s} s and holds out longer."
   punalada: "A blow from behind: triple damage, and a sure crit if the target is hitting someone else. Finishes off the wounded and stops yellow."
-  bola: "Hits every enemy at once, leaves them burning for 4 s and breaks barriers."
+  bola: "Hits every enemy at once, leaves them burning for {s} s and breaks barriers."
   curar: "Heals whoever in the party is worst off."
   andanada: "Two arrows in a row at the same target."
-  escudazo: "One and a half blows to its target, which is stunned for 1 s (1.5 s with a shield)."
+  escudazo: "One and a half blows to its target, which is stunned for {s} s ({escudo} s with a shield)."
   tajo: "A bit less than a blow to everyone in the enemy front line."
-  hoja_veneno: "A blow plus poison: one and a half blows over time, ignoring defence."
-  golpe_bajo: "Double damage and marks it: the marked one takes more for a while."
+  hoja_veneno: "A blow plus poison: one and a half blows over {s} s, ignoring defence."
+  golpe_bajo: "Double damage and marks it: the marked one takes more for {s} s."
   rayo: "Almost triple damage against one; if it drops it, it jumps to another at half."
-  barrera: "A barrier on the most hurt ally that soaks a quarter of their life in damage (6 s)."
-  bendicion: "Heals all allies a little at once and gives them some defence for a few seconds."
-  castigo: "Double damage and stuns it for a moment; more against the undead."
+  barrera: "A barrier on the most hurt ally that soaks a quarter of their life in damage ({s} s)."
+  bendicion: "Heals all allies a little at once and gives them some defence for {s} s."
+  castigo: "Double damage and stuns it for {s} s; hits the undead harder."
   lluvia: "A bit less than a blow to every enemy in front."
-  trampa: "Little damage, but it catches whoever leaps or charges before reaching those at the back."
+  trampa: "Little damage, but it catches whoever leaps or charges before reaching those at the back and pins it for {s} s."
   golpe_brutal: "More than triple damage to one, with a slow warning."
-  desgarro: "Normal damage and it bleeds twice its blow; out of its line, faster."
+  desgarro: "Normal damage and it bleeds twice its blow over {s} s; out of its line, faster."
   cuchillo: "Over one and a half times the damage to the one furthest back."
-  plaga: "Poisons every enemy, no blow."
-  escarcha: "Little damage and freezes it for 3 s, until it takes a crit or a special."
-  lanza_luz: "Double damage to one; it also blinds the undead."
-  luz_sagrada: "Half a blow to all and they miss more for 5 s."
-  atadura: "No damage: held still for 5 s, bosses too."
+  plaga: "Poisons every enemy: one blow to each over {s} s."
+  escarcha: "Little damage and freezes it for {s} s, until it takes a crit or a special."
+  lanza_luz: "Double damage to one; it also blinds the undead for {s} s."
+  luz_sagrada: "Half a blow to all and they miss more for {s} s."
+  atadura: "No damage: held still for {s} s, bosses too."
   disparo_apuntado: "More than double damage to one, any line, never misses."
-  flecha_fuego: "Normal damage and it burns for one and a half times its blow."
-  grito: "No damage: marks it and everyone hits it harder for a while."
+  flecha_fuego: "Normal damage and it burns for one and a half times its blow over {s} s."
+  grito: "No damage: marks it and everyone hits it harder for {s} s."
   danza: "Almost a blow to each one in the second line (or to all, if there is none)."
   levantar: "Raises the first fallen companion with a quarter of their health. Slow warning."
 respuestas:
@@ -314,10 +314,10 @@ respuestas:
     texto: "Red, for anyone in the group: a shield of light against the blow that also heals the protected one a little."
   paso_atras:
     nombre: "Step back"
-    texto: "Red, only if it comes at them: steps back in time and their next shot is a critical."
+    texto: "Red, only if it comes at them: steps back in time and their next shot, if within {s} s, is a critical."
   desviar:
     nombre: "Deflect"
-    texto: "Orange, for anyone in the group: stops the projectile with the shield, and that enemy's next shot too."
+    texto: "Orange, for anyone in the group: stops the projectile with the shield, and that enemy's next shot too if it comes within {s} s."
   rodar:
     nombre: "Roll"
     texto: "Orange, only if it comes at them: rolls out of the shot and instantly recharges half of their special."
@@ -329,7 +329,7 @@ respuestas:
     texto: "Orange, only if it comes at them: catches the knife or arrow in mid-air and sends it back to the thrower."
   muro:
     nombre: "Shield wall"
-    texto: "Blue: plants the shield in front of the group and taunts: that enemy's blows go to them for a while."
+    texto: "Blue: plants the shield in front of the group and taunts: that enemy's blows go to them for {s} s."
   escudo_arcano:
     nombre: "Arcane shield"
     texto: "Blue: a dome over the group; what it stops recharges their special."
@@ -338,49 +338,49 @@ respuestas:
     texto: "Blue: a light that covers everyone and heals them a little."
   cuerpo_tierra:
     nombre: "Hit the deck!"
-    texto: "Blue: warns in time and the group dodges more for a while."
+    texto: "Blue: warns in time and the group dodges more for {s} s."
   purificar:
     nombre: "Purify"
     texto: "Green, for anyone in the group: stops it, clears the green (poison, bleeding, fire) and heals what it did. Without a warning, clears poison, bleeding and fire from the group."
   antidoto:
     nombre: "Antidote"
-    texto: "Green, for anyone in the group: a flask that makes them immune to green for a while. Without a warning, clears poison, bleeding and fire from the group."
+    texto: "Green, for anyone in the group: a flask that makes them immune to green for {s} s. Without a warning, clears poison, bleeding and fire from the group."
   hierbas:
     nombre: "Herbs"
-    texto: "Green, for anyone in the group: a poultice that regenerates health for a few seconds. Without a warning, clears poison, bleeding and fire from the group."
+    texto: "Green, for anyone in the group: a poultice that regenerates health for {s} s. Without a warning, clears poison, bleeding and fire from the group."
   sudor_frio:
     nombre: "Endure"
-    texto: "Green, only if it comes at them: shrugs it off and gets enraged (hits harder for a while). Without a warning, clears poison, bleeding and fire from the group."
+    texto: "Green, only if it comes at them: shrugs it off and gets enraged (hits harder for {s} s). Without a warning, clears poison, bleeding and fire from the group."
   romper:
     nombre: "Break free"
-    texto: "Purple, only if it comes at them: breaks loose and stuns whoever was grabbing them."
+    texto: "Purple, only if it comes at them: breaks loose and stuns whoever was grabbing them for {s} s."
   contrahechizo:
     nombre: "Counterspell"
-    texto: "Purple, for anyone in the group: undoes the spell or grab and turns it back (holds the caster still)."
+    texto: "Purple, for anyone in the group: undoes the spell or grab and turns it back (holds the caster still for up to {s} s)."
   escapista:
     nombre: "Escape artist"
-    texto: "Purple, only if it comes at them: slips away and hides for a moment (no one targets them)."
+    texto: "Purple, only if it comes at them: slips away and hides for {s} s (no one targets them)."
   liberar:
     nombre: "Release"
-    texto: "Purple, for anyone in the group: frees them and protects them from purple for a while."
+    texto: "Purple, for anyone in the group: frees them and protects them from purple for {s} s."
   arremeter:
     nombre: "Rush"
-    texto: "Yellow, against whoever is preparing (if in reach): charges them and leaves them stunned."
+    texto: "Yellow, against whoever is preparing (if in reach): charges them and leaves them stunned for {s} s."
   tiro_certero:
     nombre: "Sure shot"
-    texto: "Yellow, against whoever is preparing: interrupts them with a shot and marks them (they take more). Also stops whoever flees with the loot."
+    texto: "Yellow, against whoever is preparing: interrupts them with a shot and marks them (they take more for {s} s). Also stops whoever flees with the loot."
   disipar:
     nombre: "Dispel"
     texto: "Yellow, against whoever is preparing: undoes the heal or buff and also strips the barrier they had."
   silencio:
     nombre: "Silence"
-    texto: "Yellow, against whoever is preparing: cuts off their prayer and they can't use anything yellow for a while."
+    texto: "Yellow, against whoever is preparing: cuts off their prayer and they can't use anything yellow for {s} s."
   zancadilla:
     nombre: "Trip"
     texto: "Yellow, against whoever is preparing: leaps to them, trips them and steals health."
   muro_llamas:
     nombre: "Wall of flames"
-    texto: "Red, for the party: stops the charge and the charger burns for one of their own blows over 4 s."
+    texto: "Red, for the party: stops the charge and the charger burns for one of their own blows over {s} s."
 respuesta:
   contraataque: "Counter"
   no_puede:

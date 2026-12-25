@@ -97,7 +97,7 @@ export const MOVES: Readonly<Record<MoveId, MoveDef>> = {
     every: 8,
     warn: 1.6,
   },
-  // Se lanza contra uno (el de más atrás) y le pega fuerte.
+  // Se lanza contra uno de la primera línea y le pega fuerte.
   carga: {
     family: 'rojo',
     aim: 'lejos',

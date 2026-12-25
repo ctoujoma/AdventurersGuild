@@ -14,6 +14,7 @@ import { t } from '../textos';
 import { PixIcon } from '../ui/PixIcon';
 import { Portrait } from '../ui/Portrait';
 import { TraitChip } from '../ui/TraitChip';
+import { textoAtaque, textoRespuesta } from '../ui/textosHab';
 
 const caraDe = (h: Elegido) =>
   h.quien
@@ -150,13 +151,13 @@ function DeVerdad({ ficha, suyo }: { ficha: FichaDuelo; suyo?: Hero }) {
           <li
             key={a}
             style={{ '--c': colorAtaque(a) }}
-            title={a === 'trampa' ? t('duelo.sala.trampa') : t(`peleas.ataques.${a}`)}
+            title={a === 'trampa' ? t('duelo.sala.trampa') : textoAtaque(a)}
           >
             <PixIcon id={ATK_ICON[a]} color={colorAtaque(a)} />
             {ABILITIES[a].name}
           </li>
         ))}
-        <li style={{ '--c': colorReaccion(r) }} title={t(`peleas.respuestas.${r}.texto`)}>
+        <li style={{ '--c': colorReaccion(r) }} title={textoRespuesta(r)}>
           <PixIcon id={RESP_ICON[r]} color={colorReaccion(r)} />
           {t(`peleas.respuestas.${r}.nombre`)}
         </li>
@@ -207,9 +208,7 @@ function AMano({ h, onCambia }: { h: Elegido; onCambia: (patch: Partial<Elegido>
             </option>
           ))}
         </select>
-        <small>
-          {h.ataque === 'trampa' ? t('duelo.sala.trampa') : t(`peleas.ataques.${h.ataque}`)}
-        </small>
+        <small>{h.ataque === 'trampa' ? t('duelo.sala.trampa') : textoAtaque(h.ataque)}</small>
       </label>
       <label style={{ '--c': cr }}>
         <span>
@@ -226,7 +225,7 @@ function AMano({ h, onCambia }: { h: Elegido; onCambia: (patch: Partial<Elegido>
             </option>
           ))}
         </select>
-        <small>{t(`peleas.respuestas.${h.respuesta}.texto`)}</small>
+        <small>{textoRespuesta(h.respuesta)}</small>
       </label>
     </>
   );

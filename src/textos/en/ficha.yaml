@@ -344,7 +344,7 @@ habilidades:
   oculto_texto: "No hero of this class has reached level {n} yet. When one does, it will be revealed."
   pronto_texto: "A skill that doesn't exist yet will go here."
   mejora: "{nombre} +"
-  mejora_texto: "{nombre} does 25 % more and recharges 1 s sooner. Always on: takes no slot."
+  mejora_texto: "{nombre} does {mas} % more and recharges {s} s sooner. Always on: takes no slot."
   tipo:
     especial: "Special"
     reaccion: "Reaction"
