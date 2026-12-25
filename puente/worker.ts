@@ -1,11 +1,12 @@
 /**
- * El puente en Cloudflare: un Worker que reparte códigos, un Durable Object por sala (`sala.ts`) y
- * otro por jugador con amigos (`buzon.ts`).
+ * El puente en Cloudflare: un Worker que reparte códigos, un Durable Object por sala (`sala.ts`), otro
+ * por jugador con amigos (`buzon.ts`) y otro por mes con el tablón de renombre (`tablon.ts`).
  * Cómo se publica y se prueba: `README.md`.
  */
 import { Buzon, type CableBuzon, type Ficha, type Recado } from './buzon';
-import { esId, leeCodigo, nuevoCodigo } from './codigo';
+import { esId, idDe, leeCodigo, nuevoCodigo } from './codigo';
 import { Sala, diSala, type Almacen, type Cable, type Papel, type Pega } from './sala';
+import { Tablon, empieza, mesDe, type Peticion, type Respuesta, type Sql } from './tablon';
 
 // Lo justo de los tipos de Cloudflare, para no traer su paquete.
 interface Enchufe extends Cable {
@@ -14,7 +15,7 @@ interface Enchufe extends Cable {
   deserializeAttachment(): unknown;
 }
 interface Contexto {
-  storage: Almacen;
+  storage: Almacen & { sql: Sql };
   acceptWebSocket(ws: Enchufe, etiquetas: string[]): void;
   getWebSockets(etiqueta?: string): Enchufe[];
   setWebSocketAutoResponse(x: unknown): void;
@@ -26,6 +27,7 @@ interface Clase {
 interface Entorno {
   SALAS: Clase;
   BUZONES: Clase;
+  TABLONES: Clase;
   /** Freno por dirección (para que nadie vaya probando códigos). */
   FRENO?: { limit(x: { key: string }): Promise<{ success: boolean }> };
   /** Desde qué páginas se puede usar, separadas por comas. */
@@ -143,6 +145,56 @@ export class BuzonDelPuente {
   }
 }
 
+/** El tablón de un mes. */
+export class TablonDelPuente {
+  constructor(private readonly ctx: Contexto) {}
+
+  async fetch(r: Request): Promise<Response> {
+    const { id, mes, m } = (await r.json()) as { id: string; mes: string; m: Peticion };
+    const tablon = new Tablon(this.ctx.storage.sql, mes);
+    if (m.borra) tablon.borra(id);
+    else if (m.apunta) {
+      tablon.apunta(id, m.apunta);
+      // Se guarda el mes siguiente entero (para el podio) y se borra solo.
+      await this.ctx.storage.setAlarm(empieza(mes, 2));
+    }
+    const ve = m.mira ? await tablon.mira(id, m.mira) : VACIO;
+    return Response.json({ mes, ...ve } satisfies Respuesta);
+  }
+
+  alarm(): Promise<void> {
+    return this.ctx.storage.deleteAll();
+  }
+}
+const VACIO = { arriba: [], yo: null, total: 0, amigos: [], fuera: false };
+
+async function alTablon(r: Request, env: Entorno): Promise<Response> {
+  const texto = await r.text();
+  if (texto.length > 8000) return new Response(null, { status: 413 });
+  let m: Peticion;
+  try {
+    m = JSON.parse(texto) as Peticion;
+  } catch {
+    return new Response(null, { status: 400 });
+  }
+  if (typeof m?.llave !== 'string' || m.llave.length < 32)
+    return new Response(null, { status: 400 });
+  const id = await idDe(m.llave);
+  const este = mesDe(Date.now());
+  const antes = mesDe(empieza(este) - 1);
+  const pide = (mes: string, x: Partial<Peticion>) =>
+    env.TABLONES.get(env.TABLONES.idFromName(mes)).fetch(
+      new Request('https://tablon/', { method: 'POST', body: JSON.stringify({ id, mes, m: x }) }),
+    );
+  const { mira, apunta } = m;
+  if (m.borra) {
+    await pide(antes, { borra: true });
+    return pide(este, { borra: true });
+  }
+  if (m.pasado) return pide(antes, mira ? { mira } : {});
+  return pide(este, { ...(mira ? { mira } : {}), ...(apunta && m.mes === este ? { apunta } : {}) });
+}
+
 function cableDe(ws: Enchufe): CableBuzon {
   const x = ws.deserializeAttachment() as { id: string; ficha: Ficha | null };
   return {
@@ -158,7 +210,9 @@ function cableDe(ws: Enchufe): CableBuzon {
 export default {
   async fetch(r: Request, env: Entorno): Promise<Response> {
     const u = new URL(r.url);
-    if (r.headers.get('Upgrade') !== 'websocket')
+    const ws = r.headers.get('Upgrade') === 'websocket';
+    const tablon = u.pathname === '/tablon' && r.method === 'POST';
+    if (!ws && !tablon)
       return new Response('El puente del Jarro, en pie.\n', {
         headers: { 'content-type': 'text/plain; charset=utf-8' },
       });
@@ -167,6 +221,12 @@ export default {
     const quien = r.headers.get('CF-Connecting-IP') ?? '';
     if (env.FRENO && !(await env.FRENO.limit({ key: quien })).success)
       return new Response(null, { status: 429 });
+    if (tablon) {
+      const res = await alTablon(r, env);
+      const h = new Headers(res.headers);
+      h.set('Access-Control-Allow-Origin', origen);
+      return new Response(res.body, { status: res.status, headers: h });
+    }
 
     const a = (ruta: string, codigo: string) => {
       const x = new URL(ruta + codigo + u.search, u);

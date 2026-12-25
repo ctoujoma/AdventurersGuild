@@ -1,13 +1,14 @@
 # El puente
 
 Un programa pequeño en Cloudflare que junta a dos jugadores con un código de cinco letras. Si pueden
-hablarse directamente, lo hacen; si no, les pasa los mensajes. No calcula peleas ni guarda nada de las
-partidas: solo el código de la sala y la llave de cada uno, y lo borra al acabar (o a los 10 minutos si
-no se juntan).
+hablarse directamente, lo hacen; si no, les pasa los mensajes. No calcula peleas. De un duelo guarda solo
+el código de la sala y la llave de cada uno, y lo borra al acabar (o a los 10 minutos sin nadie dentro).
+Del tablón de renombre, lo que manda quien quiere salir en él, este mes y el siguiente.
 
 - `codigo.ts`: el código (también lo usa el juego). `sala.ts`: la sala, sin nada de Cloudflare (tests en
   `src/platform/puente.test.ts`). `buzon.ts`: el de cada jugador con
-  amigos (quién está y los retos; tests en `src/platform/amigos.test.ts`). `worker.ts`: lo que los une a
+  amigos (quién está y los retos; tests en `src/platform/amigos.test.ts`). `tablon.ts`:
+  el tablón de renombre de cada mes (tests en `src/platform/tablon.test.ts`). `worker.ts`: lo que los une a
   Cloudflare.
 - El lado del juego: `src/platform/puente.ts`.
 

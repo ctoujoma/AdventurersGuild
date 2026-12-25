@@ -31,6 +31,9 @@ export const GRACIA = 120_000;
 /** Cambia cuando los dos juegos dejan de entenderse por el puente. */
 const HABLA = 2;
 
+/** Con esto, quien espera se saca otro código solo. */
+const RENUEVA: readonly Pega[] = ['vacia', 'caduca'];
+
 export type AvisoPuente = 'llamando' | 'espera' | 'juntando' | 'red' | 'version' | Pega;
 
 /** Lo que se dicen los dos juegos para ponerse de acuerdo, y los trozos de la partida. */
@@ -52,6 +55,9 @@ export class PorPuente implements Enlace {
   via: 'directo' | 'puente' | null = null;
   /** Desde cuándo no se oye al otro (con la partida empezada). */
   cortado: number | null = null;
+
+  /** El código ha cambiado mientras esperaba: el de antes ya no vale. */
+  renovado = false;
 
   private cable: Cable | null = null;
   private llave = '';
@@ -131,11 +137,17 @@ export class PorPuente implements Enlace {
     if (m.k === 'sala') {
       this.codigo = m.codigo;
       this.llave = m.llave;
+      this.fallos = 0;
       this.onAviso();
     } else if (m.k === 'adios') this.acaba();
     else if (m.k === 'no') {
-      if (this.via !== 'directo') return this.falla(m.por);
-      this.sinSala = true;
+      if (this.via === 'directo') this.sinSala = true;
+      else if (this.yo === 'a' && this.estado === 'esperando' && RENUEVA.includes(m.por)) {
+        // Nadie ha llegado a entrar y la sala ya no está: otra, con otro código.
+        this.codigo = this.llave = '';
+        this.renovado = true;
+        this.avisa('llamando');
+      } else this.falla(m.por);
     } else if (m.k === 'dentro') {
       this.juntos = true;
       if (this.estado === 'conectado') return this.reinicia();
