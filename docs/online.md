@@ -60,7 +60,7 @@ Lo contestado está abajo.
 
 ## Plan por fases
 
-1. **Emparejar** (hecho, falta publicarlo): código de 5 letras y el puente (`puente/`, con su
+1. **Emparejar** (hecho y publicado el 25 de diciembre): código de 5 letras y el puente (`puente/`, con su
    `README.md`), que pasa los mensajes si no se puede conectar directamente.
 2. **Amigos:** identidad anónima (N3), emparejarse una vez, lista con quién está conectado, «Retar» con
    aviso, volver a juntarse si se corta a media pelea, quitar y bloquear.
@@ -117,8 +117,7 @@ Hecho para saber qué es posible: **un duelo de verdad entre dos ordenadores**, 
   a ir directos hasta 7 s; si no pueden, siguen por el puente. Mientras no han empezado, a quien se le
   corta vuelve solo a su sitio, así que se puede cambiar de app. Probado con el puente de verdad en local
   (`wrangler dev`) y dos Chromium: directo, 0,3–0,8 s; con la conexión directa cerrada, 7 s y la pelea va
-  igual. Los códigos largos quedan de reserva («¿No conecta?») y son lo único que sale mientras
-  `PUENTE` esté vacío. Si a uno se le corta a media pelea, se acaba (fase 2).
+  igual. Repetido con el puente publicado: 0,8 s directo, y 8 s y unos 50 ms por el puente. Los códigos largos quedan de reserva («¿No conecta?») si no se llega al puente. Si a uno se le corta a media pelea, se acaba (fase 2).
 - **De móvil a móvil, con datos** (medido con dos navegadores, cada uno tras un NAT de operadora
   simulado: una puerta por aparato, que se cierra a los 30 s sin tráfico y reabre en otro puerto):
   - Pasados 15 s el navegador deja de llamar y no hace caso a una dirección repetida: `busca` la da como

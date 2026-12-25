@@ -9,15 +9,22 @@ no se juntan).
   `src/platform/puente.test.ts`). `worker.ts`: lo que la une a Cloudflare.
 - El lado del juego: `src/platform/puente.ts`.
 
-## Publicarlo (una vez)
+## Dónde está
+
+Publicado en <https://jarro-puente.placeholderapps.workers.dev>, en la cuenta de Cloudflare del usuario. Se
+vuelve a publicar solo cuando llega un cambio a `main`. Si cambia de dirección, hay que ponerla en
+`PUENTE` (`src/platform/puente.ts`).
+
+## Cómo se publicó
 
 1. Crea una cuenta gratuita en <https://dash.cloudflare.com/sign-up>.
 2. En **Workers & Pages**, crea una aplicación importando un repositorio de GitHub y elige
    `AdventurersGuild`.
-3. Nombre del proyecto: `jarro-puente`. Directorio raíz: `puente`. Orden de compilación: vacía. Orden de
+3. Nombre del proyecto: `jarro-puente`. Directorio (_Path_, en _Advanced settings_): `puente`. Orden de compilación: vacía. Orden de
    despliegue: `npx wrangler deploy`. Rama: `main` (la carpeta `puente/` tiene que estar ya fusionada).
    Si deja elegir qué cambios lo publican (_build watch paths_): `puente/*`.
-4. Publica. Al abrir la dirección que da (`https://jarro-puente.….workers.dev`) tiene que decir «El
+4. Apaga _Enable Preview builds_ (si no, publica una prueba por cada rama) y publica. En _Domains_, el
+   interruptor de _Production_ tiene que estar encendido. Al abrir la dirección que da (`https://jarro-puente.….workers.dev`) tiene que decir «El
    puente del Jarro, en pie».
 5. Esa dirección, con `wss://` en vez de `https://`, va en `PUENTE` (`src/platform/puente.ts`). Sin
    ella, el juego sigue con los códigos largos.
