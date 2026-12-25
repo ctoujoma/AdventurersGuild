@@ -1,13 +1,14 @@
 // R3 (parte 4): una pelea de prueba de verdad (motor y visor del juego, con Beta) y, por cada
 // especial de héroe, una hoja con sus fotogramas: para mirar los gestos en la pelea sin abrir el
 // juego. `node tools/textos/esbuild.mjs tools/r3-pelea.ts pelea <carpeta> [clase:ataque,…] [jefe]`
+// `RE=<ids en su orden>`: además, lo que responde cada uno, y sus reacciones en vez de los especiales.
 // (de serie: guerrero:escudazo,mago:bola,clerigo:castigo,picaro:golpe_bajo contra la bestia).
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { PixelBuffer } from '../src/art/pixel';
 import type { FoeArt } from '../src/art/foes';
 import { STEP } from '../src/core/combat';
 import { peleaMontada, type HeroeMano } from '../src/core/campo';
-import type { AtaqueId } from '../src/core/clases';
+import type { AtaqueId, RespuestaId } from '../src/core/clases';
 import { newGame } from '../src/core/game';
 import { engineFor } from '../src/core/motor';
 import { setBeta } from '../src/core/motor/beta';
@@ -17,17 +18,25 @@ import { atrasDe, bossNow, dollOf } from '../src/ui/jefeVisor';
 import { ESCRITORIO } from '../src/world/visor/encuadre';
 import { Visor } from '../src/world/visor/escena';
 import { GESTOS, duraDe } from '../src/world/visor/gestos';
+import { REACCIONES } from '../src/world/visor/reacciones';
 import { Guion } from '../src/world/visor/replay';
 import { png } from './visor-png';
 
 setBeta(true);
 const [dir, grupo, jefe] = process.argv.slice(2);
 mkdirSync(dir!, { recursive: true });
+const RE = process.env.RE?.split(',') as RespuestaId[] | undefined;
 const mano: HeroeMano[] = (grupo ?? 'guerrero:escudazo,mago:bola,clerigo:castigo,picaro:golpe_bajo')
   .split(',')
-  .map((x) => {
+  .map((x, i) => {
     const [cls, ataque] = x.split(':');
-    return { cls: cls as ClassId, lvl: 8, ataque: ataque as AtaqueId };
+    const respuesta = RE?.[i];
+    return {
+      cls: cls as ClassId,
+      lvl: 8,
+      ataque: ataque as AtaqueId,
+      ...(respuesta ? { respuesta } : {}),
+    };
   });
 const s = newGame('r3-pelea');
 const fight = peleaMontada(
@@ -67,7 +76,9 @@ const visor = new Visor(ESCRITORIO);
 const e = visor.e;
 const N = 10;
 const hecho = new Set<string>();
-for (const ev of c.events) {
+/** Lo que se enseña: de cuándo a cuándo (s de la pelea). */
+const tomas: { id: string; at: number; at0: number; largo: number }[] = [];
+for (const ev of RE ? [] : c.events) {
   if (ev.kind !== 'skill' || !heroIds.includes(ev.from) || hecho.has(ev.skill)) continue;
   const ge = GESTOS[ev.skill];
   if (!ge) continue;
@@ -76,8 +87,20 @@ for (const ev of c.events) {
   const cg = [...c.events]
     .reverse()
     .find((x) => x.kind === 'carga' && x.from === ev.from && x.step <= ev.step);
+  const at = ev.step * STEP;
   const at0 = cg ? cg.step * STEP : ev.step * STEP - ge.pega;
   const largo = ev.step * STEP - ge.pega + duraDe(ge) - at0;
+  tomas.push({ id: ev.skill, at, at0, largo });
+}
+if (RE)
+  g.script.heroes.forEach((h) => {
+    const r = h.reacciones?.find((x) => !hecho.has(x.id));
+    if (!r) return;
+    hecho.add(r.id);
+    const ge = REACCIONES[r.id];
+    tomas.push({ id: r.id, at: r.at, at0: r.at - ge.pega, largo: duraDe(ge) });
+  });
+for (const { id, at: cuando, at0, largo } of tomas) {
   const y0 = Math.max(0, e.feet - 70);
   const y1 = Math.min(e.h, e.feet + 10);
   const x0 = Math.round(e.w * 0.22);
@@ -109,6 +132,6 @@ for (const ev of c.events) {
       for (let x = 0; x < W; x++)
         out.data[(oy + y) * out.w + ox + x] = b.data[(y0 + y) * b.w + x0 + x]!;
   }
-  writeFileSync(`${dir}/${ev.skill}.png`, png(out, 3));
-  console.log(ev.skill, (ev.step * STEP).toFixed(1));
+  writeFileSync(`${dir}/${id}.png`, png(out, 3));
+  console.log(id, cuando.toFixed(1));
 }

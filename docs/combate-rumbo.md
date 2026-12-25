@@ -1006,7 +1006,7 @@ https://claude.ai/artifact/TMX5jXXNNifYEbf4ewqNCj; fuente: `tools/acechadores.ht
 | **Jefes que reaccionan** a los especiales del grupo. | falta |
 | **Movimientos:** pisotón, maldición, desgarro (osos, lobo enorme) y la carga que atraviesa. | falta |
 | **Zancadilla** con el salto del pícaro (crítico). | falta |
-| **Efectos propios de las reacciones** (visto por el usuario; recordado el 25 dic tras las maestrías: revisar si se los damos): las 26 enseñan el mismo «¡Parado!»; en la galería hay ya Interponerse, Desviar, Al vuelo, Muro y Purificar, sin llevar a la pelea. | falta |
+| **Efectos propios de las reacciones:** hechos, solo con Beta (PR de `claude/reacciones-efectos`). **Decidido** (usuario, 25 dic; https://claude.ai/artifact/AFLrfY7tGC5Pvy9LgZAuTJ): gustan las 26, con el muro de llamas más bajo y corto para que se vea el choque; del «¡Parado!», solo la palabra; un sonido por color (rojo, acero; naranja, silbido; azul, trueno; verde, campanilla; morado, cadena; amarillo, golpe seco: `para_*` en `audio/audio.ts`). Movimientos en `world/visor/reacciones.ts`, dibujos en `vfx-reacciones.ts`; para verlos, `tools/reacciones.ts` (y en peleas de verdad, `tools/r3-pelea.ts` con `RE=`). | hecho; los sonidos «se pueden mejorar muchísimo», pero así de momento (usuario; https://claude.ai/artifact/3Uzs1tvfS3ioZsvU4zpQ1j) |
 | **Jugar bien tiene que notarse:** +15–20 puntos sobre Auto. El 25 dic, `npm run combate -- --rapido --modo jefe`: «sabe» 35,1 %, IA 34,9 %. Ojo: «sabe» es una estrategia fija, no una persona. Al final, que lo de arriba cambia las cifras. | falta |
 | **Icono de cómo pelea** cada enemigo. El usuario pregunta para qué sirve: explicarlo y que decida. | por decidir |
 | **Un icono por habilidad** (26 reacciones comparten 6; 28 especiales, 16). El usuario duda si confunde más: explicarlo y que decida. | por decidir |
@@ -1028,7 +1028,7 @@ la tabla):
 - **Ramas** a ~4 habilidades y 4 reacciones, y el nivel 15 (9 de 10 sin nada). Pedido: poner ya los
   «Próximamente» que falten, para reservar el sitio.
 - **Pergaminos y habilidades secretas.**
-- **Maestrías de arma:** hechas (PR de `claude/maestrias`). Efectos, ficha
+- **Maestrías de arma:** hechas (PR #440, en `main`). Efectos, ficha
   y árbol, aprobados (usuario, 25 dic; https://claude.ai/artifact/NUgp8nmFKRHaxe17fx9a4n). **Decidido** (usuario, 25 dic; https://claude.ai/artifact/UnwkTaC9j351YtReG34CAM y
   https://claude.ai/artifact/8a11Hrrkky9r2VsuWyfiNt): dos nodos por arma y rama. **Manejo**, al 8: +10 % de golpe
   normal y un 10 % más seguido; el de un arma repetida se investiga una vez (`gemelo`). **Efecto propio**, al 15,

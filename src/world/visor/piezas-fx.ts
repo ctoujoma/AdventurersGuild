@@ -66,8 +66,11 @@ export type FxEspecial = {
   seed: number;
 };
 
+/** Lo que toma una pieza suelta: el color, la semilla, el suelo y los segundos. */
+export type Pieza = Pick<FxEspecial, 'color' | 'seed' | 'floor' | 'u'>;
+
 export const TIERRA = ['#c9a27a', '#8f6a4c', '#5c4232', '#38281f'].map((x) => col(x));
-export const tono = (f: FxEspecial, i: number) =>
+export const tono = (f: Pieza, i: number) =>
   col(TONOS[f.color][Math.max(0, Math.min(4, Math.round(i)))]!);
 export const h = (s: number, i: number) => hash(s * 7919 + i * 131);
 export const out = (t: number) => 1 - (1 - clamp01(t)) ** 2;
@@ -76,7 +79,7 @@ export const entre = (u: number, a: number, b: number) => u >= a && u < b;
 /** Un escudo redondo de luz: borde macizo, campo transparente, cruz y bloca. */
 export function escudoDeLuz(
   b: PixelBuffer,
-  f: FxEspecial,
+  f: Pieza,
   cx: number,
   cy: number,
   rx: number,
@@ -101,7 +104,7 @@ export function escudoDeLuz(
 /** Un aro de pie, en escorzo: la onda de un golpe que va hacia delante. */
 export function aroDePie(
   b: PixelBuffer,
-  f: FxEspecial,
+  f: Pieza,
   x: number,
   y: number,
   r: number,
@@ -120,7 +123,7 @@ export function aroDePie(
 /** Un corte: huso gordo en el centro y afilado en las puntas, de `an` radianes. */
 export function corte(
   b: PixelBuffer,
-  f: FxEspecial,
+  f: Pieza,
   x: number,
   y: number,
   an: number,
@@ -149,7 +152,7 @@ export function corte(
 /** Un rayo quebrado y gordo, con sus ramas. */
 export function quebrado(
   b: PixelBuffer,
-  f: FxEspecial,
+  f: Pieza,
   x0: number,
   y0: number,
   x1: number,
@@ -190,7 +193,7 @@ export function quebrado(
 /** Una flecha de la acción, con la punta en `px, py`, su estela (`cola`, px) y lo que se ve (`k`). */
 export function flechaDeLuz(
   b: PixelBuffer,
-  f: FxEspecial,
+  f: Pieza,
   px: number,
   py: number,
   ux: number,
@@ -224,7 +227,7 @@ export function flechaDeLuz(
 /** Un fogonazo: `n` puntas desiguales de hasta `L` px, macizas en el centro. */
 export function fogonazo(
   b: PixelBuffer,
-  f: FxEspecial,
+  f: Pieza,
   x: number,
   y: number,
   n: number,
@@ -244,7 +247,7 @@ export function fogonazo(
 /** Un barrido en redondo: media luna de `cola` a `cabeza` (grados), en una elipse `RX`×`RY`. */
 export function barrido(
   b: PixelBuffer,
-  f: FxEspecial,
+  f: Pieza,
   cx: number,
   cy: number,
   RX: number,
@@ -271,7 +274,7 @@ export function barrido(
 /** Un arco que se abre hacia delante (una voz, una onda): radio `r`, medio ángulo `M`. */
 export function arcoDeOnda(
   b: PixelBuffer,
-  f: FxEspecial,
+  f: Pieza,
   x: number,
   y: number,
   r: number,
@@ -297,7 +300,7 @@ export function arcoDeOnda(
 /** La estela gorda de un salto en arco: de `x0` a `x1`, `alto` px arriba; `p`, por dónde va (0 a 1). */
 export function estelaDeSalto(
   b: PixelBuffer,
-  f: FxEspecial,
+  f: Pieza,
   x0: number,
   x1: number,
   y: number,
@@ -321,7 +324,7 @@ export function estelaDeSalto(
 /** Gotas que saltan de una herida hacia `an` (radianes, 0 a la derecha y π/2 arriba), caen y manchan el suelo. */
 export function gotas(
   b: PixelBuffer,
-  f: FxEspecial,
+  f: Pieza,
   x: number,
   y: number,
   t: number,
@@ -346,7 +349,7 @@ export function gotas(
 /** Una daga de acero con el canto de la firma, la punta hacia `an` (radianes). */
 export function dagaDeLuz(
   b: PixelBuffer,
-  f: FxEspecial,
+  f: Pieza,
   x: number,
   y: number,
   an: number,
@@ -375,7 +378,7 @@ const CALAVERA = [
 ];
 
 /** Una calavera de humo, pequeña, que ondea (`k`: lo que se ve). */
-export function calavera(b: PixelBuffer, f: FxEspecial, x: number, y: number, k: number): void {
+export function calavera(b: PixelBuffer, f: Pieza, x: number, y: number, k: number): void {
   if (k <= 0) return;
   CALAVERA.forEach((fila, j) => {
     const onda = Math.sin(f.u * 9 + j * 0.8) * 0.7;
@@ -402,14 +405,7 @@ export function calavera(b: PixelBuffer, f: FxEspecial, x: number, y: number, k:
 }
 
 /** Una lengua de fuego de pie en (`x`, `y`), de alto `H`; tiembla con el tiempo. */
-export function llama(
-  b: PixelBuffer,
-  f: FxEspecial,
-  x: number,
-  y: number,
-  H: number,
-  i: number,
-): void {
+export function llama(b: PixelBuffer, f: Pieza, x: number, y: number, H: number, i: number): void {
   for (let v = 0; v < H; v++) {
     const w = v / H;
     const onda = Math.sin(f.u * 22 + i * 2.1 + v * 0.55) * w * 2.2;
@@ -422,7 +418,7 @@ export function llama(
 /** Una explosión de fuego (`t` en s desde que estalla) de radio `R`: bola, anillo por el suelo, ascuas y humo. */
 export function estallidoDeFuego(
   b: PixelBuffer,
-  f: FxEspecial,
+  f: Pieza,
   x: number,
   y: number,
   R: number,
@@ -480,7 +476,7 @@ export function estallidoDeFuego(
 /** Un cristal de hielo que brota inclinado `an` (radianes desde la vertical), de alto `H`. */
 export function cristal(
   b: PixelBuffer,
-  f: FxEspecial,
+  f: Pieza,
   x: number,
   y: number,
   an: number,
@@ -527,7 +523,7 @@ export function velo(b: PixelBuffer, x: number, y: number, c: number, k: number)
 /** Un haz de luz transparente e inclinado que baja hasta el suelo (`w`: medio ancho abajo). */
 export function haz(
   b: PixelBuffer,
-  f: FxEspecial,
+  f: Pieza,
   x: number,
   alto: number,
   inclina: number,
@@ -556,7 +552,7 @@ export function haz(
 /** Una cadena de luz de (`x0`, `y0`) a (`x1`, `y1`), con su panza (`cae`, px); `p`, cuánta ha salido. */
 export function cadena(
   b: PixelBuffer,
-  f: FxEspecial,
+  f: Pieza,
   x0: number,
   y0: number,
   x1: number,
@@ -586,7 +582,7 @@ export function cadena(
 /** Una mira: aro partido en cuatro que gira y se cierra (`r`), con su cruz. */
 export function mira(
   b: PixelBuffer,
-  f: FxEspecial,
+  f: Pieza,
   x: number,
   y: number,
   r: number,
@@ -615,7 +611,7 @@ export function mira(
 /** Una aureola: aro de luz tumbado. */
 export function aureola(
   b: PixelBuffer,
-  f: FxEspecial,
+  f: Pieza,
   x: number,
   y: number,
   r: number,
@@ -633,7 +629,7 @@ export function aureola(
 /** Destellos de cuatro puntas que suben y parpadean en torno a `x`. */
 export function destellos(
   b: PixelBuffer,
-  f: FxEspecial,
+  f: Pieza,
   x: number,
   y: number,
   ancho: number,
@@ -661,14 +657,7 @@ export function destellos(
 }
 
 /** Un par de alas de luz que se abren (`a`, de 0 a 1) detrás de alguien. */
-export function alas(
-  b: PixelBuffer,
-  f: FxEspecial,
-  x: number,
-  y: number,
-  a: number,
-  k: number,
-): void {
+export function alas(b: PixelBuffer, f: Pieza, x: number, y: number, a: number, k: number): void {
   for (const s of [-1, 1])
     for (let i = 0; i < 6; i++) {
       const an = -1.2 + i * 0.27 * a;
@@ -691,7 +680,7 @@ export function alas(
 /** Una estrella de cuatro puntas, larga y afilada (`g`: grosor del centro). */
 export function estrella(
   b: PixelBuffer,
-  f: FxEspecial,
+  f: Pieza,
   x: number,
   y: number,
   L: number,
@@ -713,7 +702,7 @@ export function estrella(
 /** Una cúpula de losetas de luz que se cierra de abajo arriba (`t`, en s). */
 export function cupula(
   b: PixelBuffer,
-  f: FxEspecial,
+  f: Pieza,
   x: number,
   t: number,
   RX: number,
@@ -741,7 +730,7 @@ export function cupula(
 }
 
 /** Una hoguera de una pieza: medio ancho `W` y alto `H`, con las lenguas unidas por abajo. */
-export function hoguera(b: PixelBuffer, f: FxEspecial, x: number, W: number, H: number): void {
+export function hoguera(b: PixelBuffer, f: Pieza, x: number, W: number, H: number): void {
   if (H < 1) return;
   const t = f.u;
   for (let e = -W; e <= W; e++) {

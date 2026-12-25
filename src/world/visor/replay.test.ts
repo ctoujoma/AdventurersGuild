@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Combat, foeUnits, heroUnit, setupCombat } from '../../core/combat';
+import { RESPUESTAS } from '../../core/clases';
 import { STEP } from '../../core/fight';
 import { setBeta } from '../../core/motor/beta';
 import { newGame } from '../../core/game';
@@ -90,6 +91,34 @@ describe('la repetición del visor es la pelea de verdad', () => {
       const todos = sc.heroes.flatMap((h) => h.parados ?? []);
       expect(todos.length).toBe(paradas.length);
       n += todos.length;
+    }
+    expect(n).toBeGreaterThan(0);
+  });
+
+  it('las reacciones (4c, con Beta): una por cada parada o limpieza, y ninguna de las que fallan', () => {
+    let n = 0;
+    for (const k of [0, 1, 2, 3]) {
+      setBeta(true);
+      const { setup, ids } = fight('sierra', k);
+      setBeta(false);
+      const c = engineFor(setup).combat(setup, [], true);
+      c.run();
+      const sc = scriptOf(setup, ids, 1);
+      ids.forEach((id, i) => {
+        const de = c.events.filter((e) => 'from' in e && e.from === id);
+        const pasos = (f: (e: (typeof de)[number]) => boolean) =>
+          new Set(de.filter(f).map((e) => e.step));
+        const mal = pasos((e) => e.kind === 'fallo');
+        const bien = pasos(
+          (e) =>
+            (e.kind === 'answer' && e.by in RESPUESTAS) ||
+            (e.kind === 'respond' && RESPUESTAS[e.response].color === 'verde' && !mal.has(e.step)),
+        );
+        const rs = sc.heroes[i]!.reacciones ?? [];
+        expect(rs.length).toBe(bien.size);
+        for (const r of rs) expect(r.al).toBeLessThan(ids.length);
+        n += rs.length;
+      });
     }
     expect(n).toBeGreaterThan(0);
   });

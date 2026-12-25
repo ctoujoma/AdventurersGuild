@@ -11,6 +11,7 @@
  */
 import type { EfectoId } from '../../core/maestrias';
 import type { CombatEvent, CombatSetup } from '../../core/combat';
+import { RESPUESTAS, type RespuestaId } from '../../core/clases';
 import type { AbilityId } from '../../core/fight';
 import type { TraitId } from '../../core/party';
 import type { ColorR3, MoveId } from '../../core/movimientos';
@@ -95,6 +96,8 @@ export interface Track {
   cargas?: Carga[];
   /** Desde 4c: cuándo para un especial (el «¡Parado!», del color de lo parado) y a quién. */
   parados?: { at: number; color: ColorR3; foe: number }[];
+  /** Desde 4c: las reacciones que salen bien (con parada o, las verdes, limpiando): `Reaccion`. */
+  reacciones?: Reaccion[];
   /** Desde 4c: cuándo gasta su reacción en falso («¡Fallo!»). */
   fallos?: number[];
   /** Sus rasgos que saltan (`core/rasgos.ts`): cuándo, lo que dura (s) y las monedas del codicioso. */
@@ -117,6 +120,18 @@ export interface Carga {
   foe?: number;
   ally?: number;
   lost?: number;
+}
+
+/**
+ * Una reacción que sale bien (4c): cuándo, cuál, al enemigo que para y a quién protege (uno de los
+ * suyos; él mismo, si iba a por él); `magia`: lo que venía era un conjuro.
+ */
+export interface Reaccion {
+  at: number;
+  id: RespuestaId;
+  foe: number;
+  al: number;
+  magia?: true;
 }
 
 /** Un viaje de ir, pegar y volver (T4.4): segundos de la pelea. */
@@ -239,6 +254,15 @@ export class Guion {
     return a;
   }
 
+  /** A quién va lo que avisa cada enemigo (el primero de los héroes a los que apunta). */
+  private avisa = new Map<string, number>();
+  /** Apunta una reacción (la parada llega tras el gasto: se queda con la buena). */
+  private reacciona(id: string, r: Reaccion): void {
+    const tr = this.script.heroes[this.heroIx.get(id)!]!;
+    const ya = tr.reacciones?.at(-1);
+    if (ya && ya.at === r.at) tr.reacciones!.pop();
+    (tr.reacciones ??= []).push(r);
+  }
   private isHero = (id: string) => this.heroIx.has(id);
   private isFoe = (id: string) => this.foeIx.has(id);
 
@@ -268,9 +292,19 @@ export class Guion {
     } else if (e.kind === 'lost' && this.isHero(e.from)) {
       const c = heroes[heroIx.get(e.from)!]!.cargas?.at(-1);
       if (c && c.lost === undefined) c.lost = at;
-    } else if (e.kind === 'respond' && this.isHero(e.from))
+    } else if (e.kind === 'intent' && this.isFoe(e.from)) {
+      const a = e.to.find((id) => this.isHero(id));
+      if (a !== undefined) this.avisa.set(e.from, heroIx.get(a)!);
+      else this.avisa.delete(e.from);
+    } else if (e.kind === 'respond' && this.isHero(e.from)) {
       this.actAt(heroes[heroIx.get(e.from)!]!, at, 'habilidad');
-    else if (e.kind === 'heal' && this.isHero(e.from) && this.isHero(e.to)) {
+      // Una verde sin nada que parar: limpia lo que ya tenían (si es en falso, `fallo` la quita).
+      const yo = heroIx.get(e.from)!;
+      if (RESPUESTAS[e.response].color === 'verde') {
+        const al = e.to !== undefined && this.isHero(e.to) ? heroIx.get(e.to)! : yo;
+        this.reacciona(e.from, { at, id: e.response, foe: this.up(at)[0] ?? 0, al });
+      }
+    } else if (e.kind === 'heal' && this.isHero(e.from) && this.isHero(e.to)) {
       const from = heroIx.get(e.from)!;
       const to = heroIx.get(e.to)!;
       // (La cura del báculo va con su golpe: el gesto es el del golpe.)
@@ -369,6 +403,14 @@ export class Guion {
           color: e.color,
           foe: this.foeTo(e.to, at),
         });
+      if (this.isHero(e.from) && e.by in RESPUESTAS)
+        this.reacciona(e.from, {
+          at,
+          id: e.by as RespuestaId,
+          foe: this.foeTo(e.to, at),
+          al: this.avisa.get(e.to) ?? heroIx.get(e.from)!,
+          ...(e.move === 'conjuro' ? { magia: true as const } : {}),
+        });
       if (e.move === 'barrera') {
         // La barrera, rota (la Bola de fuego).
         const tr = foes[this.foeTo(e.to, at)]!;
@@ -390,7 +432,9 @@ export class Guion {
     } else if (e.kind === 'purge') {
       this.apaga(e.to, at);
     } else if (e.kind === 'fallo' && this.isHero(e.from)) {
-      (heroes[heroIx.get(e.from)!]!.fallos ??= []).push(at);
+      const tr = heroes[heroIx.get(e.from)!]!;
+      (tr.fallos ??= []).push(at);
+      if (tr.reacciones?.at(-1)?.at === at) tr.reacciones.pop();
     } else if (e.kind === 'phase' && this.isFoe(e.from))
       (foes[this.foeFrom(e.from, at)]!.phases ??= []).push(at);
     else if (e.kind === 'summon' && this.oneToOne) {

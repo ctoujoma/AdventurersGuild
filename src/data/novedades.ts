@@ -70,6 +70,9 @@ import maestriasArbol from '../assets/novedades/maestrias-arbol.jpg';
 import maestriasEfectos from '../assets/novedades/maestrias-efectos.jpg';
 import maestriasFicha from '../assets/novedades/maestrias-ficha.jpg';
 import maestriasVacia from '../assets/novedades/maestrias-vacia.jpg';
+import reaccionesPropias from '../assets/novedades/reacciones-propias.jpg';
+import reaccionesGrupo from '../assets/novedades/reacciones-grupo.jpg';
+import reaccionesCortan from '../assets/novedades/reacciones-cortan.jpg';
 
 export interface NewsSlide {
   card: GuideCard;
@@ -228,6 +231,13 @@ export const NEWS_DECKS: Record<string, NewsDeck> = {
       own(maestriasEfectos, 'efectos'),
       own(maestriasFicha, 'ficha'),
       own(maestriasVacia, 'vacia'),
+    ],
+  },
+  reacciones: {
+    slides: [
+      own(reaccionesPropias, 'propias'),
+      own(reaccionesGrupo, 'grupo'),
+      own(reaccionesCortan, 'cortan'),
     ],
   },
 };

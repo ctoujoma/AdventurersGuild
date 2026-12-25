@@ -274,3 +274,14 @@ maestrias:
   vacia:
     titulo: "Mind the weapon"
     texto: "Each branch works with certain weapons. With any other, the slot shows empty and tells you which ones fit; you are also warned when you change their weapon."
+reacciones:
+  nombre: "Reactions (Beta)"
+  propias:
+    titulo: "Every reaction, its own look"
+    texto: "Until now they all looked the same when stopping a blow. Now all 26 have their own move: stepping in front, dodging, opening a magic door…"
+  grupo:
+    titulo: "See who they cover"
+    texto: "The ones that protect the party cover everyone: the shield wall, the mage's dome, the cleric's wings… And you can see the herbs heal."
+  cortan:
+    titulo: "And the enemy gets theirs"
+    texto: "Break the chains, throw the spell back or cut an attack short before it lands. Only the looks change: the rules are the same."

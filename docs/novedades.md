@@ -96,3 +96,5 @@ tutorial). Al cerrarlo (×, fuera o «¡Entendido!») queda en `GameState.seenNe
 - `maestrias` (25 dic, solo con Beta: `when: () => isBeta()`): las maestrías de arma: el manejo, los efectos, la
   ranura de la ficha y cuándo sale vacía. Imágenes propias `src/assets/novedades/maestrias-*.jpg` (la de los efectos,
   de `tools/maestrias.ts`).
+- `reacciones` (25 dic, solo con Beta: `when: () => isBeta()`): las 26 reacciones con su gesto y su dibujo. Imágenes
+  propias `src/assets/novedades/reacciones-*.jpg`, de `tools/reacciones.ts`. (El sonido por color no se cuenta.)

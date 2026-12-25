@@ -44,6 +44,7 @@ import {
   type Gesto,
   type Sitio,
 } from './gestos';
+import { REACCIONES } from './reacciones';
 import type { Actores, Puesto } from './galeria';
 import type { MarchNow } from './marcha';
 import type { Encuadre } from './encuadre';
@@ -133,6 +134,9 @@ interface EnGesto {
   act: Actores;
   /** Hacia dónde mira (±1): al revés, si va a por uno que se ha colado detrás. */
   dir: number;
+  /** Es una reacción (4c), y lo que venía era magia. */
+  reaccion?: true;
+  magia?: true;
   /** Aún cargándolo (su aviso, 4b): por dónde va (0–1); `u` no cuenta. */
   carga?: number;
 }
@@ -790,7 +794,13 @@ export class Gente {
       const tr = sc.heroes[i];
       if (!isBeta() || !tr || !foes.length || end !== undefined || heroDown(i)) return null;
       /** El gesto con su enemigo, su sitio y su aliado. */
-      const con = (g: Gesto, u: number, foe: number, ally: number | undefined, k?: number) => {
+      const con = (
+        g: Gesto,
+        u: number,
+        foe: number,
+        ally: number | undefined,
+        k?: number,
+      ): EnGesto => {
         const j = Math.max(0, Math.min(foes.length - 1, foe));
         const x0 = heroX(i);
         const gd = heroDir[i]!;
@@ -806,6 +816,20 @@ export class Gente {
           return { g, u: 0, j, d, ally: a, dir: gd, carga: k, act: { heroe: posturaCarga(g, k) } };
         return { g, u, j, d, ally: a, dir: gd, act: g.accion(u, d) };
       };
+      // La reacción (4c): manda sobre lo que estuviera haciendo.
+      const re = [...(tr.reacciones ?? [])]
+        .reverse()
+        .find((r) => ct >= r.at - REACCIONES[r.id].pega);
+      if (re) {
+        const g = REACCIONES[re.id];
+        const u = ct - re.at + g.pega;
+        if (u < duraDe(g)) {
+          const G = con(g, u, re.foe, crew[re.al] && !heroDown(re.al) ? re.al : i);
+          const al = Math.round(G.dir * (heroX(G.ally) - G.d.x0));
+          G.act = g.accion(u, { ...G.d, al });
+          return { ...G, reaccion: true, ...(re.magia ? { magia: true } : {}) };
+        }
+      }
       // El especial que carga (4b): quieto en su postura hasta que empieza la acción, que acaba
       // de pegar cuando el motor lo suelta (así en directo se ve entero, aunque aún no haya
       // salido).
@@ -858,16 +882,26 @@ export class Gente {
         fy: fimg.h - 1,
         left: dir > 0,
       };
-      const a2 = crew[G.ally]!;
-      const segundo = (real && heroSprs[G.ally]) || {
-        img: fightSprites(a2.look, a2.enMano).ready,
-        x: heroX(G.ally),
-        feet: e.feet + heroY(G.ally),
+      const deReady = (o: number): Spr => ({
+        img: fightSprites(crew[o]!.look, crew[o]!.enMano).ready,
+        x: heroX(o),
+        feet: e.feet + heroY(o),
         fx: 9,
         fy: FEET_Y,
         left: dir < 0,
-      };
+      });
+      // (En una reacción, el protegido, donde estaba: si es él mismo, su sitio.)
+      const segundo = (real && G.ally !== i && heroSprs[G.ally]) || deReady(G.ally);
+      const vivos = crew.map((_, o) => o).filter((o) => !heroDown(o));
+      const otro = real ? foes.findIndex((_, o) => o !== G.j && !isDown(o) && !!sprs[o]) : -1;
       return {
+        ...(G.reaccion
+          ? {
+              grupo: vivos.map((o) => local((real && heroSprs[o]) || deReady(o))),
+              ...(otro >= 0 ? { otro: local(sprs[otro]!) } : {}),
+              ...(G.magia ? { magia: true } : {}),
+            }
+          : {}),
         heroe: local(heroe),
         enemigo: local(enemigo),
         segundo: local(segundo),
@@ -1217,7 +1251,7 @@ export class Gente {
       const suelo = e.feet + heroY(i);
       // Con su gesto (R3), la postura, el paso, el salto y el arma son los del gesto.
       const G = gestos[i];
-      const ga = G?.act.heroe;
+      const ga = G ? G.act.heroe : gestos.find((x) => x?.act.grupo)?.act.grupo;
       // En el aire, si salta (T4.4): los pies, sobre su sombra.
       const hf = suelo - (tr && heroDown(i) ? 0 : mvH.alto) + Math.round(ga?.dy ?? 0);
       // En directo: llegan andando (la entrada) o, perdida, se retiran los que siguen en pie.
@@ -1252,7 +1286,7 @@ export class Gente {
         wid === 'arco' && !G && end === undefined && tr ? this.tiro(tr, phase, span) : null;
       const pose = posturaDe(
         wid,
-        G
+        G || ga?.pose
           ? (ga?.pose ?? 'ready')
           : tiro
             ? 'thrust'
@@ -1289,7 +1323,7 @@ export class Gente {
           : x0 + dir * (act && !heal ? lunge(p) : 0) - (struck ? dir * 2 : 0)) +
         dir * Math.round(ga?.dx ?? 0) +
         (miedo && !huye ? Math.floor(t * 18) % 2 : 0);
-      shadow(b, x, suelo, mvH.alto > 2 ? 4 : 5);
+      if (!ga?.oculto) shadow(b, x, suelo, mvH.alto > 2 ? 4 : 5);
       const poses = fightSprites(h.look, h.enMano);
       const himg0 = tinted(
         olas[i]!.vuelve && !act && !G
@@ -1306,7 +1340,7 @@ export class Gente {
       );
       const himg = miedo ? palido(himg0) : himg0;
       // El segundo puñal (sus maestrías), en la mano de atrás: por detrás del cuerpo.
-      if (h.crew.segundo && wid && !anda && !ga?.sinArma) {
+      if (h.crew.segundo && wid && !anda && !ga?.sinArma && !ga?.oculto && !ga?.vuelta) {
         const m2 = (tr?.maestrias ?? []).some((m) => ct >= m.at && ct < m.at + 0.34);
         const h2 = HAND[m2 ? 'strike' : 'ready'];
         pegaMano(
@@ -1321,8 +1355,22 @@ export class Gente {
       }
       heroSprs[i] = { img: himg, x, feet: hf, fx: 9, fy: FEET_Y, left: izq };
       cajas.heroes[i] = { x: x0, feet: hf, top: hf - FEET_Y + 4, half: 6 };
-      put(b, himg, x, hf, 9, FEET_Y, izq, struck && hitNow!.p < 0.44 && flash ? white : undefined);
-      this.sprs.push({ img: himg, x, feet: hf, fx: 9, fy: FEET_Y, left: izq });
+      if (ga?.vuelta)
+        putRot(b, himg, x, hf - (ga.vuelta % 360 === 90 ? 4 : 10), 9, FEET_Y - 9, ga.vuelta, izq);
+      else if (!ga?.oculto)
+        put(
+          b,
+          himg,
+          x,
+          hf,
+          9,
+          FEET_Y,
+          izq,
+          struck && hitNow!.p < 0.44 && flash ? white : undefined,
+        );
+      // (Girado o desaparecido, no hay silueta que alumbrar.)
+      if (!ga?.vuelta && !ga?.oculto)
+        this.sprs.push({ img: himg, x, feet: hf, fx: 9, fy: FEET_Y, left: izq });
       if (isBeta() && end === undefined)
         this.arde(b, heroSprs[i]!, c.time, ardiendo(tr, ct), i * 13 + 2);
       if (end === undefined) this.fx.push(...areaFx(tr, ct, heroSprs[i]!, i * 13));
@@ -1394,7 +1442,14 @@ export class Gente {
       }
       const hd = HAND[pose];
       // (Andando, sin el arma en la mano: como por el camino.)
-      if (wid && !anda && !ga?.sinArma && !(olas[i]!.vuelve && !act && !G))
+      if (
+        wid &&
+        !anda &&
+        !ga?.sinArma &&
+        !ga?.oculto &&
+        !ga?.vuelta &&
+        !(olas[i]!.vuelve && !act && !G)
+      )
         pegaMano(
           b,
           h.crew,
@@ -1454,12 +1509,14 @@ export class Gente {
         this.fx.push({
           k: 'parado',
           x: x0 + dir * 12,
-          y: hf - 14,
+          y: hf - (G?.reaccion ? 26 : 14),
           floor: hf,
           color: pd.color,
           a: (ct - pd.at) / PARADO,
           seed: Math.round(pd.at * 10) + i * 7,
           texto: texto('parado'),
+          // Con su propio dibujo, solo la palabra: lo demás lo cuenta él.
+          ...(G?.reaccion ? { corto: true } : {}),
         });
       // Salta un rasgo suyo: su palabra encima y, si es de los que se celebran, su destello.
       rs.filter((r) => r.at <= ct && ct < r.at + RASGO).forEach((r, k) => {
