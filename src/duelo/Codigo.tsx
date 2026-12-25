@@ -2,8 +2,17 @@ import { useState } from 'preact/hooks';
 import { t } from '../textos';
 
 /**
- * Publicado, la invitación va como enlace a la página suelta del duelo (`/duelo/`): el amigo la abre
- * y ya está, sin tener el juego. Desde el disco, en desarrollo o metido en otra página, el código.
+ * Quien invita lleva el juego instalado como app: un enlace le abriría la página encima de la que
+ * espera, así que se le devuelve el código a pelo. Va detrás del suyo.
+ */
+const APP = '.app';
+const instalada = () => matchMedia('(display-mode: standalone)').matches;
+export const admiteEnlace = (codigoDelOtro: string) => !codigoDelOtro.includes(APP);
+
+/**
+ * Publicado, los códigos van como enlace a la página suelta del duelo (`/duelo/`): la invitación abre
+ * el duelo (sin tener el juego) y la respuesta se la da sola a la pestaña que espera
+ * (`platform/entrega.ts`). Desde el disco, en desarrollo o metido en otra página, el código.
  */
 const enlaceDe = (codigo: string): string | null => {
   if (import.meta.env.DEV || location.protocol !== 'https:' || window.top !== window) return null;
@@ -12,10 +21,19 @@ const enlaceDe = (codigo: string): string | null => {
 };
 
 /** Un código para mandar: se copia de un toque (o se comparte, en el móvil). */
-export function Codigo({ codigo, invita }: { codigo: string; invita?: boolean }) {
+export function Codigo({
+  codigo,
+  invita,
+  conEnlace = true,
+}: {
+  codigo: string;
+  invita?: boolean;
+  conEnlace?: boolean;
+}) {
   const [copiado, setCopiado] = useState(false);
-  const enlace = invita ? enlaceDe(codigo) : null;
-  const texto = enlace ?? codigo;
+  const suyo = invita && instalada() ? codigo + APP : codigo;
+  const enlace = conEnlace ? enlaceDe(suyo) : null;
+  const texto = enlace ?? suyo;
   const copia = async (campo: HTMLTextAreaElement | null) => {
     try {
       await navigator.clipboard.writeText(texto);
@@ -32,7 +50,7 @@ export function Codigo({ codigo, invita }: { codigo: string; invita?: boolean })
       <h2>
         {invita
           ? t(enlace ? 'duelo.conecta.paso1_enlace' : 'duelo.conecta.paso1')
-          : t('duelo.conecta.devuelve')}
+          : t(enlace ? 'duelo.conecta.devuelve_enlace' : 'duelo.conecta.devuelve')}
       </h2>
       <textarea
         readOnly
@@ -92,7 +110,28 @@ export function PegaCodigo({
         onInput={(e) => setTexto(e.currentTarget.value)}
       />
       <div class="duelo-botones">
-        <button class="btn btn-gold" type="submit" disabled={ocupado || !texto.trim()}>
+        {!ocupado && !texto.trim() && !!navigator.clipboard?.readText && (
+          <button
+            class="btn btn-gold"
+            type="button"
+            onClick={() =>
+              void navigator.clipboard.readText().then(
+                (x) => {
+                  setTexto(x);
+                  if (x.trim()) onPega(x);
+                },
+                () => {},
+              )
+            }
+          >
+            {t('duelo.conecta.pegar')}
+          </button>
+        )}
+        <button
+          class={`btn ${ocupado || texto.trim() ? 'btn-gold' : 'btn-wood'}`}
+          type="submit"
+          disabled={ocupado || !texto.trim()}
+        >
           {ocupado ? t('duelo.conecta.conectando') : t('duelo.conecta.conecta')}
         </button>
       </div>
