@@ -66,6 +66,10 @@ import areasOla from '../assets/novedades/areas-ola.jpg';
 import areasGranizo from '../assets/novedades/areas-granizo.jpg';
 import areasLluvia from '../assets/novedades/areas-lluvia.jpg';
 import areasRemedio from '../assets/novedades/areas-remedio.jpg';
+import maestriasArbol from '../assets/novedades/maestrias-arbol.jpg';
+import maestriasEfectos from '../assets/novedades/maestrias-efectos.jpg';
+import maestriasFicha from '../assets/novedades/maestrias-ficha.jpg';
+import maestriasVacia from '../assets/novedades/maestrias-vacia.jpg';
 
 export interface NewsSlide {
   card: GuideCard;
@@ -216,6 +220,14 @@ export const NEWS_DECKS: Record<string, NewsDeck> = {
       own(areasGranizo, 'granizo'),
       own(areasLluvia, 'lluvia'),
       own(areasRemedio, 'remedio'),
+    ],
+  },
+  maestrias: {
+    slides: [
+      own(maestriasArbol, 'arbol'),
+      own(maestriasEfectos, 'efectos'),
+      own(maestriasFicha, 'ficha'),
+      own(maestriasVacia, 'vacia'),
     ],
   },
 };

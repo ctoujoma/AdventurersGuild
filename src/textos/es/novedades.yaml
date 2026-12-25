@@ -260,3 +260,17 @@ areas:
   remedio:
     titulo: "Cómo pararlos"
     texto: "Todos avisan en azul: páralos con una reacción azul. Si llegas tarde, una verde quita al grupo el fuego, el veneno y la sangre."
+maestrias:
+  nombre: "Maestrías de arma (Beta)"
+  arbol:
+    titulo: "Expertos en su arma"
+    texto: "En El Roble ya se investigan las maestrías. Al nivel 8, el manejo: sus golpes normales pegan un 10 % más y salen un 10 % más seguidos."
+  efectos:
+    titulo: "Cada arma, su efecto"
+    texto: "Al nivel 15, cada cierto número de golpes salta un efecto: el hacha hace sangrar, la maza aturde, el báculo del mago prende fuego… Son doce."
+  ficha:
+    titulo: "Se pone sola"
+    texto: "No hay que elegirla: cuenta la del arma que lleva. La ves en la ranura «Maestría» de sus habilidades."
+  vacia:
+    titulo: "Ojo con el arma"
+    texto: "Cada rama vale para unas armas. Si lleva otra, la ranura sale vacía y te dice cuáles valen; al cambiarle el arma también te avisa."
