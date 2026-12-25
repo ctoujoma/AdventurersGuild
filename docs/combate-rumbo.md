@@ -965,10 +965,11 @@ peleas): una coraza común +4 iguala a la legendaria (59 %) y las ganzúas no ca
   orquestador.
 - Las ventajas, desde rara, y cada modelo siempre la misma (**cuál, sin repartir**). La coraza común pierde Bloqueo
   y se le compensa con algo de defensa.
-- Un dibujo por modelo y, si queda bien, visto en el héroe: página «Los dibujos del equipo», sin contestar. Hechos
+- Un dibujo por modelo y, si queda bien, visto en el héroe (en todo): aprobados en la página «Los dibujos del equipo», menos los escudos. Hechos
   los dibujos (`art/piezaGrids.ts`) y puestos (`modelo` en `art/heroes/gear.ts`), sin usar aún en el juego.
   Pasada de calidad a los retratos (usuario, 25 dic: «aprovechar»): cada arma, la suya (`armaRetrato` en
-  `art/items.ts`), y coraza, cota, escudo y capa repintadas; en la misma página, sin contestar.
+  `art/items.ts`), y coraza, cota, escudo y capa repintadas. Segunda ronda, sin contestar: escudos
+  en la mano de perfil y arcos, báculos, varitas, hachas, mazas y puñales de pie (`art/armasDePie.ts`).
   En las peleas solo se ve hoy una pieza (`shownGear` en `core/chains.ts`): habría que pasarlas todas.
 
 
