@@ -1,6 +1,16 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
 import type { ArbolState } from '../core/arboles';
-import { deHeroe, equipoDe, equipoValido, type Elegido, type Equipo } from '../core/duelo';
+import {
+  NIVEL_DUELO,
+  POR_BANDO,
+  batibles,
+  deHeroe,
+  equipoDe,
+  equipoValido,
+  type Elegido,
+  type Equipo,
+} from '../core/duelo';
+import { conFichas, nivelMedio, type Casa } from '../core/duelo-ficha';
 import type { Hero } from '../core/model';
 import { deCodigo } from '../platform/online-codigo';
 import { acepta, hayOnline, invita, type Enlace, type InvitacionAbierta } from '../platform/online';
@@ -65,17 +75,14 @@ const PACIENCIA = 30000;
 interface Props {
   /** El nombre que se propone (el de la taberna, dentro del juego). */
   nombre?: string;
-  /** Los héroes de su partida (y su árbol, para saber qué llevan). */
-  heroes?: readonly Hero[];
-  arbol?: ArbolState;
+  /** Su partida: los héroes, la armería y el árbol (solo se lee). */
+  casa?: Casa;
   /** Volver al menú del juego; sin él (la página suelta), no hay a dónde. */
   onSalir?: () => void;
 }
 
-const NADIE: readonly Hero[] = [];
-
-export function DueloApp({ nombre: propuesto = '', heroes: suyos = NADIE, arbol, onSalir }: Props) {
-  const [g, setG] = useState(() => leer(propuesto.slice(0, 20), suyos, arbol));
+export function DueloApp({ nombre: propuesto = '', casa, onSalir }: Props) {
+  const [g, setG] = useState(() => leer(propuesto.slice(0, 20), casa?.heroes ?? [], casa?.arbol));
   /** Cambia al volver: lo que se estaba preparando ya no cuenta. */
   const intento = useRef(0);
   const [donde, setDonde] = useState<Donde>({ en: 'menu' });
@@ -258,8 +265,7 @@ export function DueloApp({ nombre: propuesto = '', heroes: suyos = NADIE, arbol,
         <Sala
           partida={partida}
           equipo={equipo}
-          suyos={suyos}
-          arbol={arbol}
+          casa={casa ?? null}
           onEquipo={(heroes) => guarda({ heroes })}
         />
       )}
@@ -277,17 +283,29 @@ export function DueloApp({ nombre: propuesto = '', heroes: suyos = NADIE, arbol,
 function Sala({
   partida: p,
   equipo,
-  suyos,
-  arbol,
+  casa,
   onEquipo,
 }: {
   partida: Partida;
   equipo: Equipo;
-  suyos: readonly Hero[];
-  arbol?: ArbolState;
+  casa: Casa | null;
   onEquipo: (h: Elegido[]) => void;
 }) {
   const [, pinta] = useReducer((n: number) => n + 1, 0);
+  // Cada uno con su ficha; los de prueba, al nivel de los suyos.
+  const heroes = useMemo(() => {
+    const ids = equipo.heroes.map((e) => e.quien?.id);
+    const van = casa?.heroes.filter((h) => ids.includes(h.id)) ?? [];
+    const niveles = van.length ? van : batibles(casa?.heroes ?? []).slice(0, POR_BANDO);
+    return conFichas(
+      equipo.heroes,
+      casa,
+      nivelMedio(
+        niveles.map((h) => h.lvl),
+        NIVEL_DUELO,
+      ),
+    );
+  }, [equipo.heroes, casa]);
   // Aquí también se sondea la red (los ms).
   useEffect(() => {
     const id = setInterval(() => {
@@ -335,25 +353,54 @@ function Sala({
         </section>
       )}
       {p.otraVersion && <p class="duelo-mal">{t('duelo.sala.otra_version')}</p>}
+      <div class="duelo-modo">
+        {p.yo === 'a' ? (
+          <div class="duelo-botones" role="radiogroup" aria-label={t('duelo.sala.modo')}>
+            {([true, false] as const).map((r) => (
+              <button
+                key={String(r)}
+                class="btn btn-wood"
+                role="radio"
+                aria-checked={p.real === r}
+                disabled={listo}
+                onClick={() => p.ponModo(r)}
+              >
+                {t(r ? 'duelo.sala.real' : 'duelo.sala.igualado')}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <b>{t(p.real ? 'duelo.sala.real' : 'duelo.sala.igualado')}</b>
+        )}
+        <p class="duelo-lema">
+          {t(p.real ? 'duelo.sala.real_que' : 'duelo.sala.igualado_que')}
+          {p.yo === 'b' && ` ${t('duelo.sala.modo_suyo', { nombre })}`}
+        </p>
+      </div>
       <EligeEquipo
-        heroes={equipo.heroes}
-        suyos={suyos}
-        arbol={arbol}
-        onCambia={onEquipo}
+        heroes={heroes}
+        casa={casa}
+        real={p.real}
+        onCambia={(hs) => onEquipo(hs.map((e) => ({ ...e, ficha: undefined })))}
         quieto={listo}
       />
-      {suyos.length > 0 && <p class="duelo-lema">{t('duelo.sala.justo')}</p>}
       <p class="duelo-lema">{t('duelo.sala.consejo')}</p>
       <div class="duelo-listo">
-        <button class="btn btn-gold" disabled={listo} onClick={() => p.listo(equipo)}>
+        <button
+          class="btn btn-gold"
+          disabled={listo || !heroes.length}
+          onClick={() => p.listo({ ...equipo, heroes })}
+        >
           {!fin ? t('duelo.sala.listo') : p.campeon ? t('duelo.fin.revancha') : t('duelo.fin.otra')}
         </button>
         <span role="status">
-          {listo
-            ? t('duelo.sala.esperando', { nombre })
-            : p.estaListo(p.rival)
-              ? t('duelo.sala.el_listo', { nombre })
-              : t('duelo.sala.el_no', { nombre })}
+          {!heroes.length
+            ? t('duelo.sala.nadie')
+            : listo
+              ? t('duelo.sala.esperando', { nombre })
+              : p.estaListo(p.rival)
+                ? t('duelo.sala.el_listo', { nombre })
+                : t('duelo.sala.el_no', { nombre })}
         </span>
       </div>
     </>

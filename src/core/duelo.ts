@@ -30,13 +30,16 @@ import { heroUnit } from './ficha';
 import {
   abilityOf,
   alive,
+  type AbilityId,
   type FightEvent,
   type HeroChoices,
   type OrderInput,
+  type Ranura,
   type Unit,
 } from './fight';
 import { CLASSES, generateHero } from './generate';
 import type { Hero } from './model';
+import { fichaValida, type FichaDuelo } from './duelo-ficha';
 import type { ColorR3, MoveId } from './movimientos';
 import type { ClassId } from './party';
 import { Rng, hashString } from './rng';
@@ -44,8 +47,8 @@ import { Rng, hashString } from './rng';
 export type Bando = 'a' | 'b';
 export const otroBando = (b: Bando): Bando => (b === 'a' ? 'b' : 'a');
 
-/** Cuántos héroes lleva cada uno y a qué nivel pelean todos (modo justo: niveles igualados). */
-export const POR_BANDO = 3;
+/** Cuántos héroes lleva cada uno, como mucho, y a qué nivel pelean todos en el modo igualado. */
+export const POR_BANDO = 4;
 export const NIVEL_DUELO = 10;
 /**
  * Lo que cambia para que dé tiempo a leer los avisos (perillas): la vida de todos por esto (entre
@@ -65,7 +68,7 @@ export interface Quien {
   dress?: Dress;
 }
 
-/** Un héroe del equipo: solo lo que se elige (viaja esto, no la ficha: nadie puede trucarla). */
+/** Un héroe del equipo: lo que se elige y, para el modo «con todo», su ficha de verdad. */
 export interface Elegido {
   /** Uno de los suyos; sin esto, uno de prueba (nombre y cara, al azar). */
   quien?: Quien;
@@ -73,6 +76,7 @@ export interface Elegido {
   ataque: AtaqueId;
   respuesta: RespuestaId;
   arma: ArmaId;
+  ficha?: FichaDuelo;
 }
 
 /** El equipo de un jugador; `semilla`: de ahí salen los nombres y las caras de los suyos. */
@@ -86,6 +90,7 @@ export const EQUIPO_SERIE: readonly Elegido[] = [
   { cls: 'guerrero', ataque: 'golpe_brutal', respuesta: 'interponerse', arma: 'espada' },
   { cls: 'mago', ataque: 'bola', respuesta: 'escudo_arcano', arma: 'baculo' },
   { cls: 'clerigo', ataque: 'curar', respuesta: 'purificar', arma: 'maza' },
+  { cls: 'explorador', ataque: 'disparo_apuntado', respuesta: 'tiro_certero', arma: 'arco' },
 ];
 
 /** Uno de una clase, con lo primero que tiene. */
@@ -149,7 +154,7 @@ function quienValido(x: unknown): Quien | null {
 export function equipoValido(x: unknown): Equipo | null {
   const e = x as Partial<Equipo> | null;
   if (!e || typeof e.semilla !== 'string' || e.semilla.length > 40) return null;
-  if (!Array.isArray(e.heroes) || e.heroes.length !== POR_BANDO) return null;
+  if (!Array.isArray(e.heroes) || !e.heroes.length || e.heroes.length > POR_BANDO) return null;
   const heroes: Elegido[] = [];
   for (const h of e.heroes as Partial<Elegido>[]) {
     if (!h || !CLASSES.includes(h.cls as ClassId)) return null;
@@ -160,12 +165,15 @@ export function equipoValido(x: unknown): Equipo | null {
     if (!ARMAS_DE[cls].includes(h.arma as ArmaId)) return null;
     const quien = h.quien === undefined ? undefined : quienValido(h.quien);
     if (quien === null) return null;
+    const ficha = h.ficha === undefined ? undefined : fichaValida(h.ficha, cls);
+    if (ficha === null) return null;
     heroes.push({
       ...(quien ? { quien } : {}),
       cls,
       ataque: h.ataque as AtaqueId,
       respuesta: h.respuesta as RespuestaId,
       arma: h.arma as ArmaId,
+      ...(ficha ? { ficha } : {}),
     });
   }
   return { semilla: e.semilla, heroes };
@@ -245,11 +253,11 @@ const MOVIMIENTO: Readonly<Record<Exclude<ColorR3, 'negro'>, MoveId>> = {
 /** Una orden de un jugador, sin paso (lo pone la pelea). `rendir`: se acaba y gana el otro. */
 export type OrdenDuelo = OrderInput<Order> | { kind: 'rendir'; who: '' };
 
-const ACTOS = ['ataque', 'respuesta'];
+const ACTOS = ['ataque', 'ataque2', 'respuesta'];
 
 /** La orden que ha mandado el otro, si es de las que valen aquí. */
 export function ordenValida(x: unknown): OrdenDuelo | null {
-  const o = x as { kind?: unknown; who?: unknown; to?: unknown; act?: unknown } | null;
+  const o = x as { kind?: unknown; who?: unknown; to?: unknown; act?: unknown; r?: unknown } | null;
   if (!o || typeof o.who !== 'string') return null;
   const to = typeof o.to === 'string' ? { to: o.to } : {};
   switch (o.kind) {
@@ -258,12 +266,12 @@ export function ordenValida(x: unknown): OrdenDuelo | null {
     case 'target':
       return typeof o.to === 'string' ? { kind: 'target', who: o.who, to: o.to } : null;
     case 'skill':
-      return { kind: 'skill', who: o.who, ...to };
+      return { kind: 'skill', who: o.who, ...to, ...(o.r === 2 ? { r: 2 } : {}) };
     case 'respond':
       return { kind: 'respond', who: o.who, ...to };
     case 'cola':
       return ACTOS.includes(o.act as string)
-        ? { kind: 'cola', who: o.who, act: o.act as 'ataque' | 'respuesta' }
+        ? { kind: 'cola', who: o.who, act: o.act as 'ataque' | 'ataque2' | 'respuesta' }
         : null;
     default:
       return null;
@@ -280,25 +288,53 @@ export interface FinDuelo {
 const vidaDe = (us: readonly Unit[]) =>
   us.reduce((s, u) => s + Math.max(0, u.hp) / u.max, 0) / Math.max(1, us.length);
 
-const ladoDe = (b: Bando) => (b === 'a' ? 'h' : 'e');
+/** El especial que está cargando (el de su ranura). */
+const enMarcha = (u: Unit) => abilityOf(u, u.aviso?.r) as AtaqueId;
 
-/** El orden de los jugadores en un paso: se turnan, para que nadie se adelante siempre. */
-export const turnoDe = (paso: number): readonly Bando[] =>
-  Math.floor(paso / 4) % 2 ? ['b', 'a'] : ['a', 'b'];
+const ladoDe = (b: Bando) => (b === 'a' ? 'h' : 'e');
 
 export class Duelo extends Combat {
   fin: FinDuelo | null = null;
   readonly heroesDe: Readonly<Record<Bando, HeroeDuelo[]>>;
 
-  constructor(semilla: string, a: Equipo, b: Equipo) {
+  /** `real`: con la ficha de verdad de cada uno; si no, todos igualados. */
+  constructor(
+    private readonly semilla: string,
+    a: Equipo,
+    b: Equipo,
+    real = false,
+  ) {
     const ha = heroesDe(a, 'a');
     const hb = heroesDe(b, 'b');
+    if (real)
+      for (const [hs, eq] of [
+        [ha, a],
+        [hb, b],
+      ] as const)
+        hs.forEach((h, i) => (h.serie = eq.heroes[i]!.ficha?.arma ?? h.serie));
     const unidades = (hs: Hero[], bando: Bando): Unit[] =>
-      hs.map((h) => {
-        const u = heroUnit(h, { party: hs, arbol: LIBRE }, 2);
+      hs.map((h, i) => {
+        const f = real ? (bando === 'a' ? a : b).heroes[i]!.ficha?.u : undefined;
+        const u: Unit = f
+          ? {
+              ...f,
+              id: h.id,
+              side: 'h',
+              name: h.name,
+              ...(f.hermano ? { hermano: `${bando}${f.hermano}` } : {}),
+            }
+          : heroUnit(h, { party: hs, arbol: LIBRE }, 2);
         const max = Math.round(u.max * VIDA_DUELO);
-        const charge = Math.min(u.charge ?? 0, ATAQUES[u.ability as AtaqueId].every * PRIMERO);
-        return { ...u, side: ladoDe(bando), max, hp: max, charge };
+        const falta = (c: number | undefined, id: AbilityId) =>
+          Math.min(c ?? 0, ATAQUES[id].every * PRIMERO);
+        return {
+          ...u,
+          side: ladoDe(bando),
+          max,
+          hp: max,
+          charge: falta(u.charge, u.ability!),
+          ...(u.ability2 ? { charge2: falta(u.charge2, u.ability2) } : {}),
+        };
       });
     // (`boss` no pinta nada aquí: lo pide el montaje.)
     super({
@@ -308,7 +344,11 @@ export class Duelo extends Combat {
     });
     this.heroesDe = { a: ha, b: hb };
     super.order({ kind: 'auto', who: '', on: false });
-    for (const u of this.units) u.target = this.espejo(u, () => this.targetOf(u)?.id);
+    // (El motor ya había repartido a los del bando `b` como a una manada: se elige de nuevo.)
+    for (const u of this.units) {
+      u.target = undefined;
+      u.target = this.espejo(u, () => this.targetOf(u)?.id);
+    }
   }
 
   bando(b: Bando): Unit[] {
@@ -324,7 +364,7 @@ export class Duelo extends Combat {
     }
     const u = this.unit(o.who);
     if (!u || u.side !== ladoDe(b)) return false;
-    if (o.kind === 'skill' && !this.puede(u)) return false;
+    if (o.kind === 'skill' && !this.puede(u, o.r)) return false;
     return this.fijando(u, () => super.order(o));
   }
 
@@ -336,23 +376,35 @@ export class Duelo extends Combat {
     const u = this.unit(id);
     if (!u) return {};
     const ch = this.comoHeroe(u, () => super.choices(id));
-    if (ch.ataque?.ready && !this.puede(u))
-      ch.ataque = { ...ch.ataque, ready: false, why: 'agarrado' };
+    for (const [k, r] of [
+      ['ataque', 1],
+      ['ataque2', 2],
+    ] as const) {
+      const a = ch[k];
+      if (a?.ready && !this.puede(u, r)) ch[k] = { ...a, ready: false, why: 'agarrado' };
+    }
     return ch;
   }
 
   /** Aturdido, su especial se perdería al momento: no se deja lanzar. */
-  private puede(u: Unit): boolean {
+  private puede(u: Unit, r: Ranura = 1): boolean {
     if ((u.stun ?? 0) > 0) return false;
     // El Silencio, a lo amarillo.
-    const a = abilityOf(u) as AtaqueId | undefined;
+    const a = abilityOf(u, r) as AtaqueId | undefined;
     return !(u.ef?.silencio && a && COLOR_ESPECIAL[a] === 'amarillo');
+  }
+
+  /**
+   * Quién va antes en este paso (órdenes y golpes), a suertes: con un orden fijo, o alternando, los
+   * ritmos de unos y otros coincidían y pegaba siempre antes el mismo.
+   */
+  get turno(): readonly Bando[] {
+    return new Rng(`${this.semilla}:turno:${this.step}`).chance(0.5) ? ['a', 'b'] : ['b', 'a'];
   }
 
   override tick(): void {
     if (this.fin) return;
-    // Quién actúa antes, por turnos: si no, los del anfitrión pegarían siempre primero.
-    const vuelta = this.step % 2 === 1;
+    const vuelta = this.turno[0] === 'b';
     if (vuelta) this.units.reverse();
     super.tick();
     if (vuelta) this.units.reverse();
@@ -416,8 +468,8 @@ export class Duelo extends Combat {
       for (const e of avisan) {
         // Se la han parado: pierde el especial (la recarga sigue) y se queda aturdido.
         if (!e.intent && alive(e) && e.aviso) {
+          this.emit({ kind: 'lost', from: e.id, skill: enMarcha(e) });
           e.aviso = undefined;
-          this.emit({ kind: 'lost', from: e.id, skill: abilityOf(e)! });
         }
         e.intent = undefined;
         delete e.slots;
@@ -439,7 +491,7 @@ export class Duelo extends Combat {
   }
 
   private ponIntencion(e: Unit): void {
-    const id = abilityOf(e) as AtaqueId;
+    const id = enMarcha(e);
     const color = COLOR_ESPECIAL[id];
     if (!color || !e.aviso) return;
     const k = ATAQUES[id];
@@ -488,7 +540,7 @@ export class Duelo extends Combat {
   /** Lo que se ve del especial que carga uno: cuál, de qué color, a quiénes y cuánto le falta. */
   avisoVisible(u: Unit): AvisoVisible | null {
     if (!u.aviso || !alive(u)) return null;
-    const id = abilityOf(u) as AtaqueId;
+    const id = enMarcha(u);
     const k = ATAQUES[id].aviso;
     const warn = k ? AVISO[k] : 1;
     const left = u.aviso.left * this.ritmo;
@@ -505,7 +557,9 @@ export class Duelo extends Combat {
   huella(): number {
     return hashString(
       this.units
-        .map((u) => [u.hp, u.cool, u.charge, u.rcharge, u.stun, u.target, u.aviso?.left].join())
+        .map((u) =>
+          [u.hp, u.cool, u.charge, u.charge2, u.rcharge, u.stun, u.target, u.aviso?.left].join(),
+        )
         .join('|'),
     );
   }
@@ -560,11 +614,18 @@ export class Maquina {
         }
       } else if (r?.ready && RESPUESTAS[r.id].color === 'verde' && r.to.length)
         out.push({ kind: 'respond', who: u.id });
-      if (!ch.ataque?.ready) continue;
-      const k = ATAQUES[ch.ataque.id as AtaqueId];
-      const cuida = k.cura !== undefined || k.barrera !== undefined;
-      if (cuida && !d.bando(this.bando).some((x) => alive(x) && x.hp < x.max * 0.75)) continue;
-      if (this.rng.chance(0.35)) out.push({ kind: 'skill', who: u.id });
+      for (const [a, r] of [
+        [ch.ataque, 1],
+        [ch.ataque2, 2],
+      ] as const) {
+        if (!a?.ready) continue;
+        const k = ATAQUES[a.id as AtaqueId];
+        const cuida = k.cura !== undefined || k.barrera !== undefined;
+        if (cuida && !d.bando(this.bando).some((x) => alive(x) && x.hp < x.max * 0.75)) continue;
+        if (!this.rng.chance(0.35)) continue;
+        out.push({ kind: 'skill', who: u.id, ...(r === 2 ? { r } : {}) });
+        break;
+      }
     }
     return out;
   }

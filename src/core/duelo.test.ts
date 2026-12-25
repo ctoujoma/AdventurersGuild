@@ -10,7 +10,6 @@ import {
   equipoDe,
   equipoValido,
   ordenValida,
-  turnoDe,
   type Bando,
   type Elegido,
   type Equipo,
@@ -45,7 +44,7 @@ function juega(semilla: string, a: Equipo, b: Equipo, tino = 0.6): Duelo {
     b: new Maquina('b', `${semilla}-b`, tino),
   };
   while (!d.fin) {
-    for (const k of turnoDe(d.step)) for (const o of ms[k].piensa(d)) d.ordena(k, o);
+    for (const k of d.turno) for (const o of ms[k].piensa(d)) d.ordena(k, o);
     d.tick();
   }
   return d;
@@ -67,7 +66,7 @@ describe('el duelo', () => {
       for (const k of ['max', 'atk', 'def', 'every', 'charge', 'row'] as const)
         expect(u[k]).toBe(b[i]![k]);
     });
-    expect(new Set(a.map((u) => u.name)).size).toBe(3);
+    expect(new Set(a.map((u) => u.name)).size).toBe(4);
     expect(a.map((u) => u.name)).not.toEqual(b.map((u) => u.name));
   });
 
@@ -181,7 +180,7 @@ describe('los héroes de la partida', () => {
   it('van los de más nivel, con lo suyo, y el resto de serie', () => {
     const [x, y] = [suyo('x', 'explorador', 2), suyo('y', 'picaro', 7)];
     const eqs = equipoDe([x, y, { ...suyo('z', 'mago', 9), status: 'muerto' }]);
-    expect(eqs.map((e) => e.quien?.id)).toEqual(['y', 'x', undefined]);
+    expect(eqs.map((e) => e.quien?.id)).toEqual(['y', 'x', undefined, undefined]);
     // Llega entero al otro lado.
     const viaja = JSON.parse(JSON.stringify(eq('ana', eqs))) as unknown;
     expect(equipoValido(viaja)).toEqual(eq('ana', eqs));

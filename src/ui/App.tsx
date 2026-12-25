@@ -3389,8 +3389,7 @@ export function App() {
         <div class="duelo-pantalla">
           <DueloApp
             nombre={hasGame ? customOf(game).name : ''}
-            heroes={hasGame ? game.heroes : undefined}
-            arbol={game.arbol}
+            casa={hasGame ? game : undefined}
             onSalir={() => setDueloOpen(false)}
           />
         </div>

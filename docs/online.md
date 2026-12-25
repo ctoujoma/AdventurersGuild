@@ -97,27 +97,32 @@ Hecho para saber qué es posible: **un duelo de verdad entre dos ordenadores**, 
   pantalla: si el amigo ya juega en ese navegador, sale con su taberna y sus héroes; si no, con
   héroes de prueba. `npm run duelo` la deja también en un fichero para mandar
   (`dist/duelo/index.html`). «Practicar solo» pelea contra la máquina.
-- **Qué lleva:** 3 contra 3 con **los héroes de cada partida** (o de prueba): su nombre, su cara, su
-  ropa, sus habilidades y su tipo de arma. Modo justo: todos a nivel 10 con la ficha de su clase; el
-  nivel, los atributos, los rasgos y el equipo no cuentan. Se puede cambiar especial, reacción y arma
-  (el árbol entero). La partida solo se lee. Pausa de 6 s para elegir blancos, sin «Auto», al mejor
-  de tres.
+- **Qué lleva:** hasta 4 contra 4 (se puede ir con menos). Cada uno elige entre **todos los héroes
+  de su taberna** o uno de prueba por clase. Dos modos, que pone quien invita:
+  - **Con todo** (de serie): nivel, atributos, rasgos, moral, equipo, armería, árbol y segundo especial
+    de verdad. Los de prueba, al nivel de los suyos.
+  - **Igualados:** todos a nivel 10 con la ficha de su clase; se eligen especial, reacción y arma (el
+    árbol entero).
+  La partida solo se lee; todos salen con la vida entera, sin heridas ni pérdidas. Pausa de 6 s para
+  elegir blancos, sin «Auto», al mejor de tres.
 - **Cómo va** (de dentro afuera):
   - `core/duelo.ts`: héroes contra héroes con el motor de siempre, sin tocarlo (el «espejo» y los
     avisos de héroe como intenciones). Perillas: `NIVEL_DUELO`, `VIDA_DUELO`, `PRIMERO`.
+  - `core/duelo-ficha.ts`: la ficha de verdad. La calcula cada uno con `heroUnit` y la manda hecha; al
+    llegar se mira campo a campo. Quien quiera trucarla, puede: es entre amigos. Si la ficha de pelea
+    gana un campo nuevo, su test avisa de que falta aquí.
   - `core/duelo-sincro.ts`: los dos al mismo paso. Lo que pulsas vale 0,3 s después en los dos
     (`RETARDO`); cada segundo se comparan huellas de la pelea.
   - `platform/online.ts` (la capa del paso 0) y `online-codigo.ts`: WebRTC con códigos de unas 100
     a 200 letras. Con Epic solo cambia esto.
   - `duelo/`: la partida (`partida.ts`), la escena (`escena.ts`, con los gestos del visor) y la
     pantalla.
-- **Medido:** un duelo ronda el minuto; con el mismo equipo, el anfitrión gana el 52–53 % (de 1000); la máquina que
-  reacciona gana 100 de 100 a la que no. Entre dos Chromium en la misma máquina, conecta en 0,1 s,
-  también si el código se pega un minuto después.
+- **Medido** (dos máquinas, 4 contra 4): un duelo dura de 40 a 85 s; con el mismo equipo, el anfitrión
+  gana el 48 % (de 500). Con todo, el nivel pesa mucho: nivel 14 contra 10 gana 114 de 120. Entre dos
+  Chromium en la misma máquina, conecta en 0,1 s, también si el código se pega un minuto después.
 - **Sin probar:** dos casas de verdad, Firefox y Safari. Sin TURN, en algunas redes no conectará
   (lo avisa a los 30 s).
-- **Lo que no hace:** apuestas, heridas ni un modo «tal cual» (con el nivel y el equipo de cada
-  uno). La Trampa no espera (nadie salta ni carga): actúa al momento. Desviar no para el segundo
+- **Lo que no hace:** apuestas ni heridas. La Trampa no espera (nadie salta ni carga): actúa al momento. Desviar no para el segundo
   tiro y las inmunidades (Antídoto, Liberar) aún no valen contra especiales de héroe.
 
 **Quién:** el paso 0 lo puede hacer un agente sin chocar con el rework de la interfaz (núcleo y

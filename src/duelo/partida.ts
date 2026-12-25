@@ -6,6 +6,7 @@
 import {
   Duelo,
   EQUIPO_SERIE,
+  NIVEL_DUELO,
   Maquina,
   equipoValido,
   otroBando,
@@ -14,6 +15,7 @@ import {
   type OrdenDuelo,
 } from '../core/duelo';
 import { Sincro, type MsgPaso } from '../core/duelo-sincro';
+import { conFichas, nivelMedio } from '../core/duelo-ficha';
 import type { Enlace, EstadoEnlace } from '../platform/online';
 
 /** Rondas que hay que ganar. */
@@ -28,13 +30,15 @@ export type Fase = 'saluda' | 'sala' | 'pelea' | 'fin' | 'roto';
 
 type Msg =
   | { k: 'hola'; v: string; nombre: string }
-  | { k: 'listo'; equipo: Equipo; n: string }
+  | { k: 'listo'; equipo: Equipo; n: string; real: boolean }
+  | { k: 'modo'; real: boolean }
   | { k: 'ping' | 'pong'; t: number }
   | MsgPaso;
 
 interface Listo {
   equipo: Equipo;
   n: string;
+  real: boolean;
 }
 
 export class Partida {
@@ -46,6 +50,8 @@ export class Partida {
   /** Quién ha ganado las que hacían falta (hasta que empieza otra). */
   campeon: Bando | null = null;
   ronda = 0;
+  /** Con las fichas de verdad (nivel, rasgos y equipo) o todos igualados: lo elige quien invita. */
+  real = true;
   sincro: Sincro | null = null;
   /** Lo que queda de la pausa del principio (s). */
   previa = 0;
@@ -76,6 +82,19 @@ export class Partida {
     return this.sincro?.duelo ?? null;
   }
 
+  /** El modo de la próxima ronda (solo quien invita, y mientras no haya dicho que está listo). */
+  ponModo(real: boolean): void {
+    if (this.yo !== 'a' || this.listos.a) return;
+    this.real = real;
+    this.enlace.envia({ k: 'modo', real } satisfies Msg);
+    this.onCambio();
+  }
+
+  /** Lo que lleva el otro, cuando ya está listo. */
+  get equipoRival(): Equipo | null {
+    return this.listos[this.rival]?.equipo ?? null;
+  }
+
   estaListo(b: Bando): boolean {
     return !!this.listos[b];
   }
@@ -83,7 +102,7 @@ export class Partida {
   /** Con este equipo, a pelear (cuando el otro también quiera). */
   listo(equipo: Equipo): void {
     if (this.listos[this.yo] || this.fase === 'pelea' || this.fase === 'roto') return;
-    const l: Listo = { equipo, n: Math.random().toString(36).slice(2, 10) };
+    const l: Listo = { equipo, real: this.real, n: Math.random().toString(36).slice(2, 10) };
     this.listos[this.yo] = l;
     this.enlace.envia({ k: 'listo', ...l } satisfies Msg);
     this.empieza();
@@ -135,16 +154,22 @@ export class Partida {
         this.otro = String(m.nombre).trim().slice(0, 20) || '?';
         this.otraVersion = m.v !== this.version;
         if (this.fase === 'saluda') this.fase = 'sala';
+        if (this.yo === 'a') this.enlace.envia({ k: 'modo', real: this.real } satisfies Msg);
         this.onCambio();
         return;
       case 'listo': {
         const equipo = equipoValido(m.equipo);
         if (!equipo || this.listos[this.rival]) return;
-        this.listos[this.rival] = { equipo, n: String(m.n).slice(0, 20) };
+        if (this.yo === 'b') this.real = m.real === true;
+        this.listos[this.rival] = { equipo, n: String(m.n).slice(0, 20), real: m.real === true };
         this.empieza();
         this.onCambio();
         return;
       }
+      case 'modo':
+        if (this.yo === 'b') this.real = m.real === true;
+        this.onCambio();
+        return;
       case 'paso':
         this.sincro?.recibe(m);
         // Con la pestaña detrás de otra, el reloj del navegador va a tirones: empujan los mensajes.
@@ -170,7 +195,7 @@ export class Partida {
     }
     this.ronda++;
     this.sincro = new Sincro(
-      new Duelo(`${a.n}:${b.n}`, a.equipo, b.equipo),
+      new Duelo(`${a.n}:${b.n}`, a.equipo, b.equipo, a.real),
       this.yo,
       this.ronda,
       (m) => this.enlace.envia(m),
@@ -207,15 +232,25 @@ export function cable(): [Enlace, Enlace] {
   return [x, y];
 }
 
-/** Practicar: otra partida igual al otro lado, que juega sola. */
+/**
+ * Practicar: otra partida igual al otro lado, que juega sola. Espera a ver tu equipo para traer otros
+ * tantos, de tu nivel.
+ */
 export function practica(nombre: string, rival: string, version: string): Partida {
   const [mio, suyo] = cable();
   const el = new Partida(suyo, 'b', rival, version);
   let maquina: Maquina | null = null;
   let paso = -1;
   const prepara = () => {
-    if (el.fase === 'sala' || el.fase === 'fin')
-      el.listo({ semilla: `maquina-${el.ronda}`, heroes: [...EQUIPO_SERIE] });
+    const tuyo = el.equipoRival;
+    if (tuyo && !el.estaListo('b') && (el.fase === 'sala' || el.fase === 'fin')) {
+      const niveles = tuyo.heroes.flatMap((h) => (h.ficha ? [h.ficha.lvl] : []));
+      const suyos = EQUIPO_SERIE.slice(0, tuyo.heroes.length);
+      el.listo({
+        semilla: `maquina-${el.ronda}`,
+        heroes: conFichas(suyos, null, nivelMedio(niveles, NIVEL_DUELO)),
+      });
+    }
     if (el.fase === 'pelea') maquina = new Maquina('b', String(Math.random()));
   };
   el.onCambio = prepara;

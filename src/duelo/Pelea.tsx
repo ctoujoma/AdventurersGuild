@@ -25,6 +25,12 @@ const TARJETAS = 100;
 /** Cuánto se espera al otro sin decir nada (ms). */
 const CALLA = 600;
 
+const TECLAS: readonly [ActView['kind'], readonly string[]][] = [
+  ['ataque', ['Digit1', 'Digit2', 'Digit3', 'Digit4']],
+  ['respuesta', ['KeyQ', 'KeyW', 'KeyE', 'KeyR']],
+  ['ataque2', ['KeyA', 'KeyS', 'KeyD', 'KeyF']],
+];
+
 const corto = (u: Unit) => u.name.split(' ')[0]!;
 
 export function Pelea({ partida: p }: { partida: Partida }) {
@@ -127,7 +133,12 @@ export function Pelea({ partida: p }: { partida: Partida }) {
           ...x,
           cola: x.cola.includes(k) ? x.cola.filter((y) => y !== k) : [...x.cola, k],
         }));
-    } else if (a.ready) p.pide({ kind: a.kind === 'respuesta' ? 'respond' : 'skill', who: id });
+    } else if (a.ready)
+      p.pide(
+        a.kind === 'respuesta'
+          ? { kind: 'respond', who: id }
+          : { kind: 'skill', who: id, ...(a.kind === 'ataque2' ? { r: 2 } : {}) },
+      );
   };
 
   const crew = mios.map((u) => {
@@ -144,16 +155,17 @@ export function Pelea({ partida: p }: { partida: Partida }) {
     });
   });
 
-  // Con teclado: 1, 2 y 3, los especiales; Q, W y E, las reacciones.
+  // Con teclado, una fila por botón: 1–4, los especiales; Q-W-E-R, las reacciones; A-S-D-F, los
+  // segundos especiales.
   const actos = useRef(crew);
   actos.current = crew;
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-      const i = ['Digit1', 'Digit2', 'Digit3', 'KeyQ', 'KeyW', 'KeyE'].indexOf(e.code);
-      if (i < 0) return;
-      const h = actos.current[i % 3];
-      const a = h?.acts?.find((x) => (x.kind === 'respuesta') === i >= 3);
+      const fila = TECLAS.find(([, xs]) => xs.includes(e.code));
+      if (!fila) return;
+      const h = actos.current[fila[1].indexOf(e.code)];
+      const a = h?.acts?.find((x) => x.kind === fila[0]);
       if (h && a && !h.down) usa(h.id, a);
     };
     addEventListener('keydown', tecla);
@@ -250,7 +262,7 @@ function Rival({
   const av = escena.duelo.avisoVisible(u);
   const color = av ? FAMILY_HEX[av.color] : undefined;
   const va = av ? mios.filter((m) => av.to.includes(m.id)) : [];
-  const a = u.ability as AtaqueId;
+  const a = av?.id ?? (u.ability as AtaqueId);
   return (
     <li>
       <button

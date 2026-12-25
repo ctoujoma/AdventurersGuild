@@ -31,10 +31,6 @@ const partida = (() => {
   }
 })();
 render(
-  <DueloApp
-    nombre={partida ? customOf(partida).name : ''}
-    heroes={partida?.heroes}
-    arbol={partida?.arbol}
-  />,
+  <DueloApp nombre={partida ? customOf(partida).name : ''} casa={partida ?? undefined} />,
   document.getElementById('app')!,
 );

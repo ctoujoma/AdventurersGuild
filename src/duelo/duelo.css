@@ -124,6 +124,7 @@
   font: 20px var(--pixel);
 }
 .duelo-marcador b {
+  white-space: nowrap;
   font-size: 28px;
   color: var(--gold);
 }
@@ -143,10 +144,97 @@
 .duelo-fin.is-bien h2 {
   color: var(--gold);
 }
+.duelo-modo,
+.duelo-elige {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.duelo-elige h2,
+.duelo-elige h3 {
+  margin: 0;
+  font: 22px/1.2 var(--pixel);
+}
+.duelo-elige h2 small {
+  color: var(--gold);
+}
+.duelo-elige h3 {
+  font-size: var(--t-m);
+  color: var(--letra-suave);
+}
+.duelo-opciones {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 8px;
+  max-height: 232px;
+  margin: 0;
+  padding: 2px;
+  overflow-y: auto;
+  list-style: none;
+}
+.duelo-opcion {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  padding: 5px 6px;
+  text-align: left;
+  color: var(--letra-clara);
+  background: var(--hueco);
+  box-shadow: 0 0 0 1px var(--filo-suave);
+}
+.duelo-opcion[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--gold) 16%, var(--ink));
+  box-shadow: 0 0 0 2px var(--gold);
+}
+.duelo-opcion:disabled:not([aria-pressed='true']) {
+  opacity: 0.45;
+}
+.duelo-opcion span:last-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.duelo-opcion b {
+  font: var(--t-m) / 1.1 var(--pixel);
+}
+.duelo-opcion small {
+  font-size: var(--t-s);
+  color: var(--letra-suave);
+}
+.duelo-trae {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.duelo-trae li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 8px;
+  border-left: 3px solid var(--c);
+}
+.duelo-lleva,
+.duelo-cifras {
+  font-size: var(--t-s);
+}
+.duelo-lleva {
+  color: var(--letra-suave);
+}
+.duelo-rasgos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
 .duelo-equipo {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 12px;
+  margin-top: 8px;
 }
 .duelo-heroe {
   display: flex;
@@ -167,6 +255,15 @@
 .duelo-quien .portrait-frame {
   grid-row: span 2;
 }
+.duelo-quien b {
+  align-self: end;
+  font: var(--t-m) / 1.1 var(--pixel);
+}
+.duelo-quien small {
+  align-self: start;
+  font-size: var(--t-s);
+  color: var(--letra-suave);
+}
 .duelo-heroe label {
   display: flex;
   flex-direction: column;
@@ -181,7 +278,7 @@
   font-size: var(--t-s);
   color: var(--letra-suave);
 }
-.duelo-heroe small {
+.duelo-heroe label small {
   min-height: 3.9em;
   font-size: var(--t-s);
   line-height: 1.3;
@@ -214,7 +311,7 @@
 .duelo-rival ul {
   display: grid;
   flex: 1;
-  grid-template-columns: repeat(3, minmax(0, 260px));
+  grid-template-columns: repeat(4, minmax(0, 260px));
   gap: 10px;
   margin: 0;
   padding: 0;
@@ -333,13 +430,16 @@
   }
 }
 @media (max-width: 720px) {
+  .duelo-pelea .tc-num {
+    font-size: 10px;
+  }
   .duelo-rival {
     flex-direction: column-reverse;
     gap: 6px;
     padding-inline: 6px;
   }
   .duelo-rival ul {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 6px;
   }
   .duelo-datos {
