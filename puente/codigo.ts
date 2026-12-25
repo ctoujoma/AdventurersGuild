@@ -24,12 +24,13 @@ export function leeCodigo(texto: string): string | null {
   return c.length === LARGO && [...c].every((x) => LETRAS.includes(x)) ? c : null;
 }
 
-/** Quién es cada uno en el puente: sale de su llave, que solo tiene él. Con esto no se puede ser él. */
-export async function idDe(llave: string): Promise<string> {
-  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(llave));
+export async function sha(texto: string): Promise<string> {
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto));
   return btoa(String.fromCharCode(...new Uint8Array(h).subarray(0, 16)))
     .replace(/\+/g, '-')
     .replace(/\//g, '_')
     .replace(/=/g, '');
 }
+/** Quién es cada uno en el puente: sale de su llave, que solo tiene él. Con esto no se puede ser él. */
+export const idDe = sha;
 export const esId = (x: unknown): x is string => typeof x === 'string' && /^[\w-]{22}$/.test(x);

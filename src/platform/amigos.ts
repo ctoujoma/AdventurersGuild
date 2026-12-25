@@ -262,6 +262,13 @@ export class Amigos {
     }
   }
 
+  /** La llave de este juego, para demostrar quién es (null si no puede). */
+  async prueba(): Promise<{ id: string; llave: string } | null> {
+    if (!this.usos) this.lee();
+    if (!this.id) await this.quien();
+    return this.id ? { id: this.id, llave: this.llave } : null;
+  }
+
   private async quien(): Promise<void> {
     if (!this.url || !globalThis.crypto?.subtle) return;
     if (!this.llave) {

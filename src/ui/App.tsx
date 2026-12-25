@@ -91,6 +91,8 @@ import { CampoPruebas } from './CampoPruebas';
 import { DueloApp } from '../duelo/DueloApp';
 import { RetoLlega } from '../duelo/Amigos';
 import { amigos, type Reto } from '../platform/amigos';
+import { mandaTablon } from '../platform/tablon';
+import { apuntaTemporada, conTrucos, mesDe } from '../core/temporada';
 import { PerfMeter } from './PerfMeter';
 import type { WeatherKind } from '../world/weather';
 import {
@@ -499,7 +501,7 @@ export function App() {
 
   const dispatch = (a: Action): GameState => {
     const before = gameRef.current;
-    const next = reduce(before, a);
+    const next = apuntaTemporada(before, reduce(before, a), mesDe(Date.now()));
     if (next !== before) {
       commit(next);
       // Lo que pasa de noche suena al amanecer (ver `dawnAfter`); de día, al momento.
@@ -712,7 +714,7 @@ export function App() {
     if (raidLiveRef.current) return;
     const away = catchUp(gameRef.current, seconds);
     if (!away.seconds) return;
-    commit(away.state);
+    commit(apuntaTemporada(gameRef.current, away.state, mesDe(Date.now())));
     clockRef.current = away.state.clock ?? 0;
     setClock(clockRef.current);
     scene.current?.setTime(clockRef.current / DAY_SECONDS);
@@ -751,6 +753,17 @@ export function App() {
     }, 60_000);
     return () => clearInterval(id);
   }, [screen]);
+  // El tablón de renombre: cada rato, y al dejar el juego (solo si juega con amigos o en la Comarca).
+  useEffect(() => {
+    if (screen !== 'game' || !settings.beta) return;
+    const id = setInterval(() => void mandaTablon(gameRef.current), 60_000);
+    const alSalir = () => document.hidden && void mandaTablon(gameRef.current, true);
+    document.addEventListener('visibilitychange', alSalir);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', alSalir);
+    };
+  }, [screen, settings.beta]);
   // Con la pestaña oculta o el juego cerrado, se guarda la hora; al volver, se pone al día.
   const hiddenAt = useRef<number | null>(null);
   useEffect(() => {
@@ -3447,6 +3460,7 @@ export function App() {
           <DueloApp
             nombre={hasGame ? customOf(game).name : ''}
             casa={hasGame ? game : undefined}
+            juego={hasGame ? game : null}
             onSalir={() => {
               setDueloOpen(false);
               setReto(null);
@@ -3512,7 +3526,7 @@ export function App() {
           onCheat={(kind) => {
             const r = cheat(gameRef.current, kind);
             if (r.state !== gameRef.current) {
-              commit(r.state);
+              commit(conTrucos(r.state, mesDe(Date.now())));
               setSceneGame(r.state);
               // Los trucos de noche adelantan el reloj: el de la pantalla (y la escena) también,
               // o el ladrón entra de día y su pelea, que va por la hora de la partida, no empieza.
