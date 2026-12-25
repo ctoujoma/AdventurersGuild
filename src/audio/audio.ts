@@ -49,6 +49,11 @@ export type Sfx =
   | 'tac'
   | 'glint'
   | 'parry'
+  | 'para_naranja'
+  | 'para_azul'
+  | 'para_verde'
+  | 'para_morado'
+  | 'para_amarillo'
   | 'shimmer'
   | 'fanfare';
 
@@ -613,6 +618,46 @@ class AudioEngine {
         this.ping(3300, t + 0.01, 0.25, 0.04 * v);
         this.tone('sine', 900, 1800, t + 0.04, 0.18, 0.03 * v);
         this.ping(midi(91), t + 0.09, 0.4, 0.03 * v);
+        break;
+      // Las demás reacciones, cada color a lo suyo (el rojo, el acero de arriba). Acaban todas en la
+      // misma campanilla (`midi(91)`): la señal de que ha salido bien.
+      case 'para_naranja':
+        // Lo que vuela: rebota y se va silbando.
+        this.tone('triangle', 1500, 700, t, 0.05, 0.15 * v);
+        this.tone('sine', 1100, 3000, t + 0.03, 0.26, 0.075 * v);
+        this.burst(t + 0.03, 0.22, 0.05 * v, 'bandpass', 2600, 2);
+        this.ping(midi(91), t + 0.12, 0.4, 0.03 * v);
+        break;
+      case 'para_azul':
+        // Lo que da a todos: un trueno corto que se rompe contra el escudo.
+        this.thump(t, 0.24 * v);
+        this.burst(t, 0.4, 0.2 * v, 'lowpass', 420);
+        this.tone('sine', 110, 55, t, 0.4, 0.12 * v);
+        this.ping(1100, t + 0.02, 0.4, 0.035 * v);
+        this.ping(midi(91), t + 0.12, 0.45, 0.035 * v);
+        break;
+      case 'para_verde':
+        // El veneno: burbujas que suben y la campanilla de estar limpio.
+        [420, 560, 740].forEach((f, i) =>
+          this.tone('sine', f, f * 1.7, t + i * 0.05, 0.07, 0.07 * v),
+        );
+        [79, 84, 91].forEach((n, i) => this.ping(midi(n), t + 0.12 + i * 0.06, 0.45, 0.04 * v));
+        break;
+      case 'para_morado':
+        // Lo que ata: la cadena que salta, eslabón a eslabón.
+        this.thump(t, 0.14 * v);
+        [2700, 2300, 1900, 2500, 1700].forEach((f, i) => {
+          this.tone('square', f, f * 0.8, t + i * 0.035, 0.05, 0.045 * v);
+          this.burst(t + i * 0.035, 0.03, 0.14 * v, 'bandpass', 3400, 2);
+        });
+        this.ping(midi(91), t + 0.2, 0.4, 0.03 * v);
+        break;
+      case 'para_amarillo':
+        // Cortar lo que prepara: un golpe seco, sin cola.
+        this.thump(t, 0.3 * v);
+        this.tone('square', 320, 120, t, 0.06, 0.06 * v);
+        this.burst(t, 0.05, 0.16 * v, 'bandpass', 1500, 1);
+        this.ping(midi(91), t + 0.1, 0.25, 0.035 * v);
         break;
       case 'glint':
         // Destello: dos campanillas agudas.

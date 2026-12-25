@@ -422,31 +422,31 @@ const DIBUJOS: Record<RespuestaId, Dibujo> = {
     const { t, malo } = f;
     const c = de(f, 'rojo');
     const n = de(f, 'naranja');
-    // Delante de todo el grupo: brota de un lado a otro.
+    // Delante de todo el grupo, bajo (por la rodilla) y corto: que se vea a quien choca con él.
     const x = Math.max(...f.grupo.map((s) => s.x)) + 22;
-    const k = clamp01((0.95 - t) * 3);
+    const k = clamp01((0.7 - t) * 4);
     if (k > 0)
-      for (let i = 0; i < 9; i++) {
-        const s = out((t + 0.24 - Math.abs(i - 4) * 0.02) * 5);
-        const H = (22 + 9 * Math.sin(i * 1.9 + 1)) * s * k;
-        const X = x + (i - 4) * 3.4;
+      for (let i = 0; i < 8; i++) {
+        const s = out((t + 0.24 - Math.abs(i - 3.5) * 0.02) * 5);
+        const H = (11 + 3 * Math.sin(i * 1.9 + 1)) * s * k;
+        const X = x + (i - 3.5) * 3.4;
         if (H > 3) {
           llama(b, c, X, f.floor + 2 - (i % 2) * 2, H, i);
           llama(b, n, X, f.floor + 2 - (i % 2) * 2, H * 0.6, i + 3);
         }
       }
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < 6; i++) {
       const z = (t * 1.3 + h(f.seed, i)) % 1;
       if (t > -0.1 && k > 0)
         dith(
           b,
-          x + (h(f.seed, i + 9) - 0.5) * 34,
-          f.floor - 8 - z * 38,
+          x + (h(f.seed, i + 9) - 0.5) * 22,
+          f.floor - 8 - z * 20,
           tono(n, 1 + z * 2),
-          k * (1.2 - z),
+          k * (1 - z),
         );
     }
-    if (t >= 0 && t < 0.12) fogonazo(b, n, x + 8, pecho(malo), 9, 15, 0.5);
+    if (t >= 0 && t < 0.1) fogonazo(b, n, x + 8, pecho(malo), 6, 9, 0.5);
   },
   // ---------------- Naranja: lo que vuela ----------------
   desviar(b, f) {
