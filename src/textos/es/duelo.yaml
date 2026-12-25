@@ -42,7 +42,12 @@ sala:
   ping: "{ms} ms"
   otra_version: "Tenéis versiones distintas del juego: recargad los dos la página."
   tu_equipo: "Tu equipo"
-  clase: "Clase"
+  quien: "Héroe"
+  tus_heroes: "Tus héroes"
+  # Los que no son de la partida: uno de cada clase.
+  de_prueba: "De prueba"
+  heroe: "{nombre} · {clase}"
+  justo: "Todos pelean al mismo nivel y con la misma ficha: de los tuyos cuentan sus habilidades y su tipo de arma, no su nivel ni su equipo. No les pasa nada."
   especial: "Especial"
   reaccion: "Reacción"
   arma: "Arma"

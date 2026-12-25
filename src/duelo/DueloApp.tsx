@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
-import { EQUIPO_SERIE, equipoValido, type Elegido, type Equipo } from '../core/duelo';
+import type { ArbolState } from '../core/arboles';
+import { deHeroe, equipoDe, equipoValido, type Elegido, type Equipo } from '../core/duelo';
+import type { Hero } from '../core/model';
 import { deCodigo } from '../platform/online-codigo';
 import { acepta, hayOnline, invita, type Enlace, type InvitacionAbierta } from '../platform/online';
 import { t } from '../textos';
@@ -16,17 +18,29 @@ interface Guardado {
   nombre: string;
   semilla: string;
   heroes: Elegido[];
+  /** El equipo ya se ha montado con los de su partida a la vista. */
+  mios?: boolean;
 }
 
 const alAzar = () => Math.random().toString(36).slice(2, 8);
 
-/** Lo de la última vez (el nombre y el equipo). */
-function leer(nombre: string): Guardado {
-  const nuevo = { nombre, semilla: alAzar(), heroes: [...EQUIPO_SERIE] };
+/** Lo de la última vez (el nombre y el equipo), con los héroes de la partida como están ahora. */
+function leer(nombre: string, suyos: readonly Hero[], arbol?: ArbolState): Guardado {
+  const mios = suyos.length > 0;
+  const nuevo = { nombre, semilla: alAzar(), heroes: equipoDe(suyos, arbol), mios };
   try {
     const g = JSON.parse(localStorage.getItem(GUARDA) ?? 'null') as Partial<Guardado> | null;
     const eq = equipoValido(g);
-    if (g && eq) return { nombre: String(g.nombre ?? '').slice(0, 20), ...eq };
+    if (g && eq) {
+      const de = { nombre: String(g.nombre ?? '').slice(0, 20), semilla: eq.semilla };
+      if (mios && !g.mios) return { ...nuevo, ...de };
+      const heroes = eq.heroes.map(({ quien, ...e }) => {
+        const h = suyos.find((x) => x.id === quien?.id && x.seed === quien.seed);
+        // El que ya no está (o es de otra partida) deja su sitio a uno de prueba.
+        return h ? { ...e, quien: deHeroe(h, arbol).quien! } : e;
+      });
+      return { ...de, heroes, mios };
+    }
   } catch {
     // Sin guardado o roto: lo de serie.
   }
@@ -51,12 +65,17 @@ const PACIENCIA = 30000;
 interface Props {
   /** El nombre que se propone (el de la taberna, dentro del juego). */
   nombre?: string;
+  /** Los héroes de su partida (y su árbol, para saber qué llevan). */
+  heroes?: readonly Hero[];
+  arbol?: ArbolState;
   /** Volver al menú del juego; sin él (la página suelta), no hay a dónde. */
   onSalir?: () => void;
 }
 
-export function DueloApp({ nombre: propuesto = '', onSalir }: Props) {
-  const [g, setG] = useState(() => leer(propuesto.slice(0, 20)));
+const NADIE: readonly Hero[] = [];
+
+export function DueloApp({ nombre: propuesto = '', heroes: suyos = NADIE, arbol, onSalir }: Props) {
+  const [g, setG] = useState(() => leer(propuesto.slice(0, 20), suyos, arbol));
   /** Cambia al volver: lo que se estaba preparando ya no cuenta. */
   const intento = useRef(0);
   const [donde, setDonde] = useState<Donde>({ en: 'menu' });
@@ -236,7 +255,13 @@ export function DueloApp({ nombre: propuesto = '', onSalir }: Props) {
           <PegaCodigo titulo={t('duelo.conecta.pega')} onPega={(c) => void entra(c)} />
         ))}
       {donde.en === 'partida' && partida && (
-        <Sala partida={partida} equipo={equipo} onEquipo={(heroes) => guarda({ heroes })} />
+        <Sala
+          partida={partida}
+          equipo={equipo}
+          suyos={suyos}
+          arbol={arbol}
+          onEquipo={(heroes) => guarda({ heroes })}
+        />
       )}
       {error && (
         <p class="duelo-mal" role="alert">
@@ -252,10 +277,14 @@ export function DueloApp({ nombre: propuesto = '', onSalir }: Props) {
 function Sala({
   partida: p,
   equipo,
+  suyos,
+  arbol,
   onEquipo,
 }: {
   partida: Partida;
   equipo: Equipo;
+  suyos: readonly Hero[];
+  arbol?: ArbolState;
   onEquipo: (h: Elegido[]) => void;
 }) {
   const [, pinta] = useReducer((n: number) => n + 1, 0);
@@ -306,7 +335,14 @@ function Sala({
         </section>
       )}
       {p.otraVersion && <p class="duelo-mal">{t('duelo.sala.otra_version')}</p>}
-      <EligeEquipo heroes={equipo.heroes} onCambia={onEquipo} quieto={listo} />
+      <EligeEquipo
+        heroes={equipo.heroes}
+        suyos={suyos}
+        arbol={arbol}
+        onCambia={onEquipo}
+        quieto={listo}
+      />
+      {suyos.length > 0 && <p class="duelo-lema">{t('duelo.sala.justo')}</p>}
       <p class="duelo-lema">{t('duelo.sala.consejo')}</p>
       <div class="duelo-listo">
         <button class="btn btn-gold" disabled={listo} onClick={() => p.listo(equipo)}>

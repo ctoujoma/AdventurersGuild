@@ -6,6 +6,8 @@ import {
   EQUIPO_SERIE,
   Maquina,
   deClase,
+  deHeroe,
+  equipoDe,
   equipoValido,
   ordenValida,
   turnoDe,
@@ -16,7 +18,8 @@ import {
 } from './duelo';
 import { RETARDO, Sincro, type MsgPaso } from './duelo-sincro';
 import { delArbol } from './clases';
-import { CLASSES } from './generate';
+import { CLASSES, generateHero } from './generate';
+import { Rng } from './rng';
 import { setBeta } from './motor/beta';
 
 const eq = (semilla: string, heroes: readonly Elegido[] = EQUIPO_SERIE): Equipo => ({
@@ -162,6 +165,49 @@ describe('el duelo', () => {
       to: 'b1',
     });
     expect(ordenValida('hola')).toBeNull();
+  });
+});
+
+describe('los héroes de la partida', () => {
+  beforeAll(() => setBeta(true));
+  afterAll(() => setBeta(false));
+
+  const suyo = (id: string, cls: Elegido['cls'], lvl: number) => ({
+    ...generateHero(new Rng(id), id, { rank: 0, tab: 1, cls }),
+    lvl,
+    dress: { dye: 'mar' as const },
+  });
+
+  it('van los de más nivel, con lo suyo, y el resto de serie', () => {
+    const [x, y] = [suyo('x', 'explorador', 2), suyo('y', 'picaro', 7)];
+    const eqs = equipoDe([x, y, { ...suyo('z', 'mago', 9), status: 'muerto' }]);
+    expect(eqs.map((e) => e.quien?.id)).toEqual(['y', 'x', undefined]);
+    // Llega entero al otro lado.
+    const viaja = JSON.parse(JSON.stringify(eq('ana', eqs))) as unknown;
+    expect(equipoValido(viaja)).toEqual(eq('ana', eqs));
+    const d = new Duelo('suyos', eq('ana', eqs), eq('leo'));
+    expect(d.heroesDe.a[0]).toMatchObject({ id: 'a0', name: y.name, seed: y.seed, dress: y.dress });
+  });
+
+  it('el nivel no cuenta: la misma ficha que uno de prueba', () => {
+    for (const cls of CLASSES) {
+      const e = deHeroe(suyo(`n-${cls}`, cls, 20));
+      expect(equipoValido(eq('x', [e, e, e]))).not.toBeNull();
+      const prueba = { ...e, quien: undefined };
+      const d = new Duelo('n', eq('x', [e]), eq('x', [prueba]));
+      const [a, b] = [d.unit('a0')!, d.unit('b0')!];
+      expect([a.max, a.atk, a.def, a.every]).toEqual([b.max, b.atk, b.def, b.every]);
+    }
+  });
+
+  it('no traga nombres ni ropas raros', () => {
+    const e = deHeroe(suyo('q', 'mago', 3));
+    const con = (q: object) => equipoValido(eq('x', Array(3).fill({ ...e, quien: q })));
+    expect(con({ ...e.quien, name: 'x'.repeat(99) })).toBeNull();
+    expect(con({ ...e.quien, sex: 'z' })).toBeNull();
+    expect(
+      con({ ...e.quien, dress: { dye: 'toString' } })!.heroes[0]!.quien!.dress,
+    ).toBeUndefined();
   });
 });
 

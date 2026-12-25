@@ -37,7 +37,12 @@ sala:
   ping: "{ms} ms"
   otra_version: "You have different versions of the game: both of you, reload the page."
   tu_equipo: "Your team"
-  clase: "Class"
+  quien: "Hero"
+  tus_heroes: "Your heroes"
+  # Los que no son de la partida: uno de cada clase.
+  de_prueba: "Test heroes"
+  heroe: "{nombre} · {clase}"
+  justo: "Everyone fights at the same level with the same sheet: your heroes bring their skills and weapon type, not their level or gear. Nothing happens to them."
   especial: "Special"
   reaccion: "Reaction"
   arma: "Weapon"

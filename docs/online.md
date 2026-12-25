@@ -68,7 +68,7 @@ el rework de los adornos (antes del trofeo colocable).
    - Registro de «lo más épico» de la partida, para la gaceta.
 1. **Dónde va la Arena** (decisión con bocetos y un prototipo): sala normal, jardín con escena
    propia o tejado. Encargo para el agente de arte o de interfaz. El Palomar es una sala normal.
-2. **Duelo en directo** (prototipo hecho, abajo; en el menú con Beta; falta la Arena y usar los héroes de la partida):
+2. **Duelo en directo** (prototipo hecho, abajo; en el menú con Beta; falta la Arena):
    - WebRTC con códigos: uno crea la invitación y se la pasa al otro por mensaje; el otro
      contesta con otro código. Servidores STUN públicos y sin TURN: en algunas redes no
      conectará, y hay que decirlo con un aviso claro.
@@ -92,12 +92,16 @@ el rework de los adornos (antes del trofeo colocable).
 
 Hecho para saber qué es posible: **un duelo de verdad entre dos ordenadores**, sin tocar la partida.
 
-- **Probarlo:** con Beta, «Pruebas multijugador» en el menú principal (`duelo/DueloApp.tsx`). El
-  amigo no necesita el juego: el enlace de la invitación abre la página suelta (`/duelo/`), que es
-  la misma pantalla. `npm run duelo` la deja también en un fichero para mandar
+- **Probarlo:** con Beta, «Pruebas multijugador» en el menú principal (`duelo/DueloApp.tsx`), los dos
+  desde su juego. El enlace de la invitación abre la página suelta (`/duelo/`), que es la misma
+  pantalla: si el amigo ya juega en ese navegador, sale con su taberna y sus héroes; si no, con
+  héroes de prueba. `npm run duelo` la deja también en un fichero para mandar
   (`dist/duelo/index.html`). «Practicar solo» pelea contra la máquina.
-- **Qué lleva:** 3 contra 3 a nivel 10 con fichas iguales; cada uno elige clase, arma, especial y
-  reacción (el árbol entero). Pausa de 6 s para elegir blancos, sin «Auto», al mejor de tres.
+- **Qué lleva:** 3 contra 3 con **los héroes de cada partida** (o de prueba): su nombre, su cara, su
+  ropa, sus habilidades y su tipo de arma. Modo justo: todos a nivel 10 con la ficha de su clase; el
+  nivel, los atributos, los rasgos y el equipo no cuentan. Se puede cambiar especial, reacción y arma
+  (el árbol entero). La partida solo se lee. Pausa de 6 s para elegir blancos, sin «Auto», al mejor
+  de tres.
 - **Cómo va** (de dentro afuera):
   - `core/duelo.ts`: héroes contra héroes con el motor de siempre, sin tocarlo (el «espejo» y los
     avisos de héroe como intenciones). Perillas: `NIVEL_DUELO`, `VIDA_DUELO`, `PRIMERO`.
@@ -112,9 +116,9 @@ Hecho para saber qué es posible: **un duelo de verdad entre dos ordenadores**, 
   también si el código se pega un minuto después.
 - **Sin probar:** dos casas de verdad, Firefox y Safari. Sin TURN, en algunas redes no conectará
   (lo avisa a los 30 s).
-- **Lo que no hace:** apuestas, heridas y tus héroes de la partida. La Trampa no espera (nadie salta ni carga): actúa al
-  momento. Desviar no para el segundo tiro
-  y las inmunidades (Antídoto, Liberar) aún no valen contra especiales de héroe.
+- **Lo que no hace:** apuestas, heridas ni un modo «tal cual» (con el nivel y el equipo de cada
+  uno). La Trampa no espera (nadie salta ni carga): actúa al momento. Desviar no para el segundo
+  tiro y las inmunidades (Antídoto, Liberar) aún no valen contra especiales de héroe.
 
 **Quién:** el paso 0 lo puede hacer un agente sin chocar con el rework de la interfaz (núcleo y
 plataforma). El paso 1 es de arte o interfaz. El paso 2, el agente principal, tras el combate.

@@ -12,10 +12,19 @@
  * Todo sale de la semilla, los equipos y las órdenes: con lo mismo, los dos jugadores ven la misma
  * pelea y solo viajan los botones (`core/duelo-sincro.ts`).
  */
-import { ARMAS_DE, type ArmaId } from './armas';
-import { LIBRE } from './arboles';
+import { GARMENTS, TINTS, type Dress } from '../data/custom';
+import { ARMAS_DE, armaDe, serieDe, type ArmaId } from './armas';
+import { LIBRE, type ArbolState } from './arboles';
 import { grupoMano } from './campo';
-import { ATAQUES, AVISO, RESPUESTAS, delArbol, type AtaqueId, type RespuestaId } from './clases';
+import {
+  ATAQUES,
+  AVISO,
+  RESPUESTAS,
+  delArbol,
+  kitDe,
+  type AtaqueId,
+  type RespuestaId,
+} from './clases';
 import { Combat, MAX_TIME, type Order } from './combat';
 import { heroUnit } from './ficha';
 import {
@@ -46,8 +55,20 @@ export const NIVEL_DUELO = 10;
 export const VIDA_DUELO = 2.2;
 const PRIMERO = 0.35;
 
+/** Quién es un héroe de la partida de un jugador: solo para verlo y nombrarlo. */
+export interface Quien {
+  id: string;
+  name: string;
+  sex: Hero['sex'];
+  /** De aquí sale su cara. */
+  seed: string;
+  dress?: Dress;
+}
+
 /** Un héroe del equipo: solo lo que se elige (viaja esto, no la ficha: nadie puede trucarla). */
 export interface Elegido {
+  /** Uno de los suyos; sin esto, uno de prueba (nombre y cara, al azar). */
+  quien?: Quien;
   cls: ClassId;
   ataque: AtaqueId;
   respuesta: RespuestaId;
@@ -73,6 +94,57 @@ export function deClase(cls: ClassId): Elegido {
   return { cls, ataque: pool.ataques[0]!, respuesta: pool.respuestas[0]!, arma: ARMAS_DE[cls][0]! };
 }
 
+/**
+ * Un héroe de la partida, para el duelo: él, con sus habilidades y el tipo de arma que lleva. El
+ * nivel, los atributos y el equipo se quedan en casa (modo justo).
+ */
+export function deHeroe(h: Hero, arbol?: ArbolState): Elegido {
+  const { ataque, respuesta } = kitDe(h.cls, h.lvl, h.kit, arbol);
+  const { arma } = armaDe(h, h.worn?.arma);
+  const { id, name, sex, seed, dress } = h;
+  return {
+    quien: { id, name, sex, seed, ...(dress ? { dress } : {}) },
+    cls: h.cls,
+    ataque,
+    respuesta,
+    // (A puñetazos no se bate nadie: con la suya de serie.)
+    arma: ARMAS_DE[h.cls].includes(arma) ? arma : serieDe(h),
+  };
+}
+
+/** Los de la partida que pueden batirse (heridos y de viaje también: no les pasa nada). */
+export const batibles = (heroes: readonly Hero[]): Hero[] =>
+  heroes.filter((h) => h.status !== 'muerto').sort((a, b) => b.lvl - a.lvl);
+
+/** El equipo con que se empieza: los suyos de más nivel y, si faltan, los de serie. */
+export function equipoDe(heroes: readonly Hero[], arbol?: ArbolState): Elegido[] {
+  const suyos = batibles(heroes)
+    .slice(0, POR_BANDO)
+    .map((h) => deHeroe(h, arbol));
+  return [...suyos, ...EQUIPO_SERIE.slice(suyos.length)];
+}
+
+const corta = (x: unknown, max: number): x is string =>
+  typeof x === 'string' && x.length > 0 && x.length <= max;
+
+function quienValido(x: unknown): Quien | null {
+  const q = x as Partial<Quien> | null;
+  if (!q || !corta(q.id, 80) || !corta(q.name, 60) || !corta(q.seed, 80)) return null;
+  if (q.sex !== 'm' && q.sex !== 'f') return null;
+  const { dye, garment } = q.dress ?? {};
+  const dress: Dress = {
+    ...(dye && Object.hasOwn(TINTS, dye) ? { dye } : {}),
+    ...(garment && Object.hasOwn(GARMENTS, garment) ? { garment } : {}),
+  };
+  return {
+    id: q.id,
+    name: q.name,
+    sex: q.sex,
+    seed: q.seed,
+    ...(Object.keys(dress).length ? { dress } : {}),
+  };
+}
+
 /** El equipo que ha mandado el otro, si está bien (solo lo que existe y es de su clase). */
 export function equipoValido(x: unknown): Equipo | null {
   const e = x as Partial<Equipo> | null;
@@ -86,7 +158,10 @@ export function equipoValido(x: unknown): Equipo | null {
     if (!pool.ataques.includes(h.ataque as AtaqueId)) return null;
     if (!pool.respuestas.includes(h.respuesta as RespuestaId)) return null;
     if (!ARMAS_DE[cls].includes(h.arma as ArmaId)) return null;
+    const quien = h.quien === undefined ? undefined : quienValido(h.quien);
+    if (quien === null) return null;
     heroes.push({
+      ...(quien ? { quien } : {}),
       cls,
       ataque: h.ataque as AtaqueId,
       respuesta: h.respuesta as RespuestaId,
@@ -100,15 +175,16 @@ export function equipoValido(x: unknown): Equipo | null {
 export type HeroeDuelo = Hero & { serie: ArmaId };
 
 /**
- * Los héroes de un equipo. Las fichas son iguales para los dos (la de su clase, sin rasgos): el
- * nombre, la cara y poco más salen de la semilla del jugador.
+ * Los héroes de un equipo. Las fichas son iguales para los dos (la de su clase, sin rasgos). El
+ * nombre y la cara, los suyos si es de una partida; si no, salen de la semilla del jugador.
  */
 export function heroesDe(eq: Equipo, bando: Bando): HeroeDuelo[] {
-  const usados = new Set<string>();
+  const usados = new Set(eq.heroes.flatMap((e) => (e.quien ? [e.quien.name] : [])));
   return eq.heroes.map((e, i) => {
     const h = grupoMano([
       { cls: e.cls, lvl: NIVEL_DUELO, ataque: e.ataque, respuesta: e.respuesta, arma: e.arma },
     ])[0]!;
+    if (e.quien) return { ...h, ...e.quien, id: `${bando}${i}`, serie: e.arma };
     // Los tres del grupo, con nombres distintos.
     let quien = h;
     for (let k = 0; k < 8; k++) {

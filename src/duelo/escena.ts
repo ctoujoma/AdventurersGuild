@@ -4,7 +4,7 @@
  * solo sabe de héroes contra enemigos dibujados, así que aquí se colocan y se mueven aparte; lo
  * demás (el paisaje, `GESTOS`, `drawFx…`) es lo del juego.
  */
-import { generateLook, FEET_Y, HAND, fightSprites } from '../art/heroes/hero';
+import { FEET_Y, HAND, fightSprites } from '../art/heroes/hero';
 import type { FightPose, HeroLook } from '../art/heroes/hero';
 import { FAMILY_HEX } from '../art/intenciones';
 import { rgba, type PixelBuffer } from '../art/pixel';
@@ -14,6 +14,7 @@ import { STEP, alive, type Unit } from '../core/fight';
 import { GOLPE } from '../core/filas';
 import { type Bando, type Duelo, type SucesoDuelo } from '../core/duelo';
 import { t } from '../textos';
+import { lookOf } from '../ui/view';
 import { giroDe, pegaMano, posturaDe, tiroDe } from '../world/enMano';
 import { colorHeroe } from '../world/intenciones';
 import { manoDe } from '../world/armaMano';
@@ -90,7 +91,7 @@ export class EscenaDuelo {
           id: h.id,
           dir: b === yo ? 1 : -1,
           n,
-          look: generateLook(h.seed, h.cls, h.sex),
+          look: lookOf(h),
           arma: h.serie,
         });
       });
