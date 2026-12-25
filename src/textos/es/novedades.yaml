@@ -229,3 +229,17 @@ acechadores:
   manada:
     titulo: "Ya no van todos a por uno"
     texto: "Los enemigos se reparten y cambian de blanco de vez en cuando. Provocar vale más que antes."
+templado:
+  nombre: "El templado nuevo (Beta)"
+  mejorar:
+    titulo: "Mejoras a la medida del arma"
+    texto: "Cuanto mejor es un arma, más mejoras admite: una la común y cuatro la épica. Se turnan: una de golpe y la siguiente de lo suyo, sea vida, crítico o Mente."
+  subir:
+    titulo: "De común a épica"
+    texto: "Cuando un arma no admite más mejoras, puede subir de calidad sin perderlas. Con otra igual sale barato; sin ella, hace falta cristal."
+  leyenda:
+    titulo: "Legendarias a +5"
+    texto: "Funde una legendaria repetida en la que ya tienes y llegará a +5. O desmóntala y saca un buen montón de cristal."
+  sobra:
+    titulo: "Lo que sobra, sirve"
+    texto: "Ahora todas las armas se desmontan, aunque ya sepas hacerlas. Vender da más oro; desmontar da material para mejorar las demás."

@@ -50,6 +50,8 @@ export const AVISOS: readonly Aviso[] = [
   { id: 'especiales', when: () => isBeta() },
   // Los que saltan a la segunda línea, la Trampa que espera y las manadas repartidas (solo con Beta).
   { id: 'acechadores', when: () => isBeta() },
+  // El templado nuevo: tope por calidad, subir de calidad y desmontar (solo con Beta).
+  { id: 'templado', when: () => isBeta() },
 ];
 
 /** Si la partida ya ha ido (o está) de expedición. */

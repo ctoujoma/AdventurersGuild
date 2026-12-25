@@ -374,7 +374,7 @@ export function sceneModel(s: GameState, spot: boolean | string = false): SceneM
           rarity: c.item?.rarity ?? 0,
           frac: st.frac,
           stalled: st.hoursLeft === null,
-          undo: !!c.item && !c.temper,
+          undo: !!c.item && !c.temper && !c.sube,
           potion: c.potion,
           hero: c.dress?.hero,
           walking: st.walking || undefined,

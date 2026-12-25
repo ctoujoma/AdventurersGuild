@@ -404,6 +404,25 @@ export function piezaResumen(it: Item): string {
   return partes.join(' · ');
 }
 
+/** Lo que gana una pieza al pasar de `a` a `b` (el taller): cada cifra que cambia, escrita. */
+export function piezaGana(a: Item, b: Item): { k: Cifra; texto: string }[] {
+  const de = piezaDa(a);
+  const da = piezaDa(b);
+  return EN_PIEZA.flatMap((k) => {
+    const v = (da[k] ?? 0) - (de[k] ?? 0);
+    if (!seVe(k, v)) return [];
+    const pct = PCT[k] || k === 'mind';
+    return [
+      {
+        k,
+        texto: t(`ficha.combate.pieza.${k}`, {
+          n: pct ? numero(v * 100, 0, true) : numero(v, 1, true),
+        }),
+      },
+    ];
+  });
+}
+
 /** Lo que se enseña el orden del primer golpe al empezar la pelea (s de pelea; la duda 7). */
 export const ORDEN_DURA = 3;
 

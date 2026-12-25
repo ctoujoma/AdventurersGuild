@@ -3,7 +3,8 @@
  * escudo, capa) y **complemento** (botas, amuleto, ganzúas). Cada objeto va a la suya según su
  * dibujo; los tesoros no se equipan.
  */
-import { PRICE_KIND, PRICE_TIERS } from './balance';
+import { ARMA_MIN, PRICE_KIND, PRICE_TIERS } from './balance';
+import { isBeta } from './motor/beta';
 import type { Hero, Item, ItemIcon, ItemPerk, Rarity } from './model';
 import { t } from '../textos';
 import { skillUse, type ClassId, type SkillId } from './party';
@@ -77,7 +78,9 @@ export function priceOf(it: Item): number {
   const power = gearPower(it) - (it.hilo ? 1 : 0);
   const t = Math.max(0, Math.min(1, (power - tier.min) / (tier.max - tier.min)));
   const raw = (tier.lo + (tier.hi - tier.lo) * t) * (PRICE_KIND[slot] ?? 1);
-  return Math.max(5, Math.round(raw / 5) * 5);
+  // La más barata, algo más que lo que se saca desmontándola (`core/templado.ts`).
+  const min = it.hilo && isBeta() ? ARMA_MIN : 5;
+  return Math.max(min, Math.round(raw / 5) * 5);
 }
 
 /**

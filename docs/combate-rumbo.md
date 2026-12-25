@@ -926,7 +926,34 @@ pierdes y vuelves equipado para la ruta». Los jefes se ajustan después al grup
 **Pendiente, después de la parte 3 (usuario, 24 dic):** revisión a fondo del **templado y la mejora**, para que
 fabricar, encontrar, desmontar y mejorar encajen de forma coherente y divertida. Idea sin decidir: que una
 pieza a +4 pueda subir de calidad con materiales caros. Otra, de un tester: gastar armas repetidas para subir otra.
-Propuesta sin decidir: templar sube el número con materiales; juntar repetidas del mismo hilo sube la calidad.
+**Decidido (usuario, 25 dic; página «Templado y mejora»):**
+
+- Tope por calidad: común +1, buena +2, rara +3, épica y legendaria +4. Las que ya pasan de su tope lo conservan.
+- Subir de calidad (hasta épica, desde el tope y sin perder mejoras) por las dos vías: con una repetida del mismo
+  modelo y pocos materiales, o sin ella, con materiales caros (cristal).
+- Desmontar siempre, también lo que ya no enseña receta, y vender sigue: **equilibrar el oro** de lo uno y lo otro.
+- Legendaria repetida: elegir entre fundirla (+5) o desmontarla por cristal.
+- Primero, solo las armas. **Pendiente, no olvidar:** plan de mejora para el resto del equipo (corazas, capas,
+  botas, amuletos…), después de este.
+- Cada mejora, a turnos: +1 golpe, +2 lo suyo, +3 golpe, +4 lo suyo (las de golpe, todo a golpe). El crítico
+  sube la mitad (+5 % por mejora). Medido (1.500 peleas por caso): entre −3 y +1 puntos de victorias frente a
+  «siempre golpe».
+- La pantalla y las cantidades, aprobadas (página «El taller: mejorar, subir y desmontar»). **Hecho** (Beta):
+  las cuentas en `core/templado.ts`, la acción `subir` y la ficha en `ui/panels/TemplarArma.tsx`. Regla: vender
+  da siempre más oro que desmontar y vender los materiales (la vigila `templado.test.ts`); el arma común pasa a
+  valer 15 (`ARMA_MIN`). La repetida que se gasta nunca es mejor que la que sube, y lo que saldrá se fija al
+  empezar (apagar la Beta a medias no pierde nada). Si el material no cabe en el almacén, la ficha lo avisa antes de desmontar.
+- Medido con los enemigos de los acechadores (#433), % de victorias contra uno solo / contra una manada con acechador
+  (nivel 8, 1.000 peleas por caso, ±2). Cada calidad en su tope supera a la anterior:
+
+  | | Común +1 | Buena +2 | Rara +3 | Épica +4 | Legendaria +4 | Legendaria +5 |
+  |---|---|---|---|---|---|---|
+  | Guerrero, Espada de guardia | 44/50 | 49/52 | 52/56 | 56/59 | 62/67 | 63/70 |
+  | Explorador, Arco de caza | 49/29 | 52/33 | 57/36 | 62/38 | 68/43 | 70/46 |
+  | Clérigo, Maza de sacristán | 47/38 | 49/39 | 53/41 | 58/43 | 58/47 | 59/48 |
+  | Mago, Varita de cristal | 26/19 | 28/20 | 30/24 | 33/27 | 42/31 | 43/32 |
+  | Pícaro, Estilete | 46/48 | 49/52 | 53/56 | 58/61 | 69/69 | 70/72 |
+
 
 ## Pendientes fuera de R1–R4 (no perder)
 

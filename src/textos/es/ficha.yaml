@@ -158,6 +158,7 @@ itemgrid:
   lo_lleva: "lo lleva {quien}"
   del_taller: "({base, plural, one {# suya} other {# suyas}}, +{taller} del taller)"
   se_puede_mejorar_a: "Se puede mejorar a +{to} en {sala}."
+  puede_subir: "En su tope: puede subir de calidad en {sala}."
   mejorado_del_todo_no: "Mejorado del todo: no sube más."
   lo_lleva_2: "Lo lleva {quien}"
   en_el_arcon: "En el arcón"

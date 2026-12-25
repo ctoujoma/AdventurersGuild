@@ -131,8 +131,8 @@ export function puntos(da: Caracter, rarity: number): { golpe: number; suyo: num
 export const PUNTOS_LEYENDA = { golpe: 3, critico: 2 } as const;
 
 /**
- * Lo que da un arma en la pelea (`core/ficha.ts`), en puntos: la mejora del taller (+N), siempre a
- * golpe. Una sin hilo (sin Beta, o una de antes sin convertir), por sus bonos.
+ * Lo que da un arma en la pelea (`core/ficha.ts`), en puntos: la mejora del taller (+N), a
+ * turnos entre golpe y lo suyo (el crítico, la mitad cada vez: que no salgan demasiados). Una sin hilo (sin Beta, o una de antes sin convertir), por sus bonos.
  */
 export function puntosArma(it: Pick<Item, 'hilo' | 'leyenda' | 'rarity' | 'bonus' | 'plus'>): {
   golpe: number;
@@ -140,14 +140,17 @@ export function puntosArma(it: Pick<Item, 'hilo' | 'leyenda' | 'rarity' | 'bonus
   critico: number;
   mente: number;
 } {
-  const out = { golpe: it.plus ?? 0, vida: 0, critico: 0, mente: 0 };
+  const da = it.leyenda ? 'critico' : it.hilo ? HILOS[it.hilo].da : 'golpe';
+  const plus = it.plus ?? 0;
+  const suyas = da === 'golpe' ? 0 : Math.floor(plus / 2);
+  const out = { golpe: plus - suyas, vida: 0, critico: 0, mente: 0 };
+  out[da] += da === 'critico' ? suyas / 2 : suyas;
   if (it.leyenda) {
     out.golpe += PUNTOS_LEYENDA.golpe;
     out.critico += PUNTOS_LEYENDA.critico;
     return out;
   }
   if (it.hilo) {
-    const { da } = HILOS[it.hilo];
     const p = puntos(da, it.rarity ?? 0);
     out.golpe += p.golpe;
     out[da] += p.suyo;
