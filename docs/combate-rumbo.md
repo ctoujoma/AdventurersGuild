@@ -944,9 +944,9 @@ https://claude.ai/artifact/TMX5jXXNNifYEbf4ewqNCj; fuente: `tools/acechadores.ht
 
 | Qué | Estado |
 | --- | --- |
-| **Acechadores:** lobo pardo (A), trasgo amarillento (A), degollador de capa morada (C). Uno por pelea y dos en las expediciones lejanas; el salto, como en la maqueta; se gira uno a los ~2 s; su salto, en la página de su manada del bestiario. | hecho en expediciones (rama, sin PR); **falta** el degollador en los asaltos a la taberna (allí no hay dos líneas: va con la fila de abajo). Con su nombre en la barra |
-| **Trampa:** espera entre las dos líneas; el primero que salte o cargue cae, clavado; se queda hasta que alguien cae y la recarga empieza entonces. | hecho (rama, sin PR); en los asaltos, como antes. **Por decidir:** contra quien ni salta ni carga no hace nada; «Auto» ya no la gasta ahí |
-| **A quién pegan** (tester; aprobado): cambian de blanco de vez en cuando entre los de delante y una manada no va entera a por uno. | hecho (rama, sin PR): cambian cada 7–13 s, se reparten y sus especiales ya no salen a la vez ni al mismo |
+| **Acechadores:** lobo pardo (A), trasgo amarillento (A), degollador de capa morada (C). Uno por pelea y dos en las expediciones lejanas; el salto, como en la maqueta; se gira uno a los ~2 s; su salto, en la página de su manada del bestiario. | hecho en expediciones (#433); **falta** el degollador en los asaltos a la taberna (allí no hay dos líneas: va con la fila de abajo). Con su nombre en la barra |
+| **Trampa:** espera entre las dos líneas; el primero que salte o cargue cae, clavado; se queda hasta que alguien cae y la recarga empieza entonces. | hecho (#433); en los asaltos, como antes. **Por decidir:** contra quien ni salta ni carga no hace nada; «Auto» ya no la gasta ahí |
+| **A quién pegan** (tester; aprobado): cambian de blanco de vez en cuando entre los de delante y una manada no va entera a por uno. | hecho (#433): cambian cada 7–13 s, se reparten y sus especiales ya no salen a la vez ni al mismo |
 | **Asaltos en dos líneas** (usuario, 25 dic: «solucionaría el caos»). No se descartó: CB8 se hizo en el visor y el asalto, que va por salas, se quedó en «separar y repartir en fondo» sin que nadie lo decidiera. Maqueta antes de programar (salas de 82 px, puertas, quien llega a mitad). Con esto, el degollador y la Trampa en el asalto. | falta: maqueta |
 | **Los ocho golpes a todos, distintos** (muy crítico): hoy `case 'barrido'` es igual para todos; solo queman los de fuego. Con las brasas en el suelo. | falta |
 | **Jefes que reaccionan** a los especiales del grupo. | falta |
@@ -984,6 +984,11 @@ la tabla):
 a 10 días: de 37 a 87 %), así que se subió el golpe de los enemigos (`FOE_TUNE_V2`: `atk` 0,81, `packAtk` 1,05,
 `manada` 1,06) y el de los acechadores. Jefes de historia: 40 → 42 % (1.400 peleas). Expediciones a 10 días, 96
 por fila: lobos 53 → 64, oso 41 → 42, trasgos 36 → 44, contrabandistas 43 → 50. «Auto» para la mitad de los saltos.
+
+**Ojo, medido por Armas el 25 dic:** contra una manada de tres con acechador, los tríos con dos de lejos ganan
+bastante menos que contra un enemigo solo (nivel 8, rara +3, 1.000 peleas, «Auto»: explorador, guerrero y mago,
+36 % frente a 57; clérigo, 41 frente a 53; mago, 24 frente a 30). Con guerrero o pícaro, no (56 frente a 52 y 53).
+**Por decidir** si es la gracia (llevar a alguien delante, Provocar, la Trampa) o hay que suavizarlo.
 
 Aparcado a propósito, no perdido: el mensaje de Fausto y los avisos de jefe en los encargos, el campamento, el asedio
 y los parajes de las expediciones (CB12, «no olvidar»), el multijugador
