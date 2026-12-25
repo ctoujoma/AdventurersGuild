@@ -1028,8 +1028,14 @@ la tabla):
 - **Ramas** a ~4 habilidades y 4 reacciones, y el nivel 15 (9 de 10 sin nada). Pedido: poner ya los
   «Próximamente» que falten, para reservar el sitio.
 - **Pergaminos y habilidades secretas.**
-- **Maestrías de arma:** en curso (25 dic); efectos, niveles y días por decidir en
-  https://claude.ai/artifact/UnwkTaC9j351YtReG34CAM.
+- **Maestrías de arma:** en curso. **Decidido** (usuario, 25 dic; https://claude.ai/artifact/UnwkTaC9j351YtReG34CAM):
+  dos nodos por arma de cada clase (20 en total). Manejo, al nivel 8: +10 % de golpe normal y un 10 % más seguido.
+  Efecto propio, al 15, **contando golpes** (no al azar): espada, devuelve cada 3.er golpe que recibe (×1,3); puñal, el
+  segundo puñal da otro cada 3 (×0,6); hacha, cada 3 deja sangrando (1,8 golpes en 4 s, sin defensa); maza, cada 4
+  aturde 0,6 s (1,1 de verdad); arco, crítico el primero y luego uno de cada 4; báculo, cada 4 cura al más herido (×0,35
+  de su golpe); varita, cada 3 rebota a otro (×1; si está solo, ×0,5 al mismo). Mitad de oro y materiales, **días
+  normales**. Los enemigos, igual: medir los jefes a nivel 15 al terminar y decidir.
+  **Por decidir:** si van en un tronco común o repartidas por ramas, y con eso si se ponen solas (se inclina por que sí).
 - **Jefes de historia en el Muñeco** (no urgente).
 - **Paisaje más allá** del día 12–14 (encargo de arte).
 - **Oso con Zarpazo** a la primera línea (propuesta del 25 dic, sin respuesta). En las expediciones solo tienen
