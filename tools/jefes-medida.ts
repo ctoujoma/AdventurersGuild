@@ -2,17 +2,26 @@
  * Los jefes de historia (`jefeFuerza`, por el nivel del grupo): cuánto se ganan con «Auto» sin equipo,
  * equipados, con el árbol, con todo, y con menos gente. Grupos de clases, armas, ramas y habilidades
  * al azar, con el equipo de su nivel.
- * `node tools/textos/esbuild.mjs tools/jefes-medida.ts jm <peleas> [jefes] [niveles]`. No se usa en el juego.
+ * `node tools/textos/esbuild.mjs tools/jefes-medida.ts jm <peleas> [jefes] [niveles] [vez]`. No se usa en el juego.
  */
 import { JEFE_PESO } from '../src/core/balance';
-import { heroUnit, jefeFuerza, questFoes, setupCombat } from '../src/core/combat';
+import {
+  conGolpe,
+  fuerzaRevancha,
+  heroUnit,
+  jefeFuerza,
+  questFoes,
+  setupCombat,
+} from '../src/core/combat';
 import { engineFor, replayCombat } from '../src/core/motor';
 import { arbolDe, BASE, grupo, type Arbol } from './grupo-jefes';
 import { sabeV2 } from './jugador';
 import type { BossKind } from '../src/data/bosses';
 
 declare const process: { argv: string[] };
-const [n, js, nvs] = process.argv.slice(2);
+// (Con una vez, 1, 2 o 3, al final: su revancha, con su fuerza y su golpe; `core/revanchas.ts`.)
+const [n, js, nvs, vez] = process.argv.slice(2);
+const VEZ = Number(vez) || undefined;
 const N = Number(n) || 60;
 /** % de victorias con «Auto», segundos, caídos y % de quien «sabe». */
 function mide(
@@ -30,7 +39,8 @@ function mide(
     const hs = grupo(k, nv, st, eq, cuantos);
     const us = hs.map((h) => heroUnit(h, { fac: BASE.fac, party: hs, arbol: st }));
     const seed = `m-${b}-${k}`;
-    const set = setupCombat(seed, b, us, questFoes(b, [{ diff: 0 }], seed, fuerza));
+    const foes = questFoes(b, [{ diff: 0 }], seed, fuerza * fuerzaRevancha(VEZ));
+    const set = setupCombat(seed, b, us, VEZ ? conGolpe(b, foes) : foes);
     const res = replayCombat(set);
     if (res.won) w++;
     t += res.steps * 0.1;

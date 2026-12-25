@@ -41,6 +41,7 @@ import {
   type MoveId,
   type MoveUse,
 } from './movimientos';
+import { PIDE_DOS } from './revanchas';
 import {
   ATAQUES,
   COLOR_ESPECIAL,
@@ -313,6 +314,15 @@ export interface FightUnit {
    * acercan una vez y se quedan en el frente (rumbo nuevo, R1).
    */
   vuelve?: boolean;
+  // Las revanchas de los jefes (`core/revanchas.ts`).
+  /** El golpe de más que trae el jefe, en todas sus fases. */
+  mas?: MoveUse;
+  /** Tragado o encerrado en hielo: ni hace nada ni le alcanza nadie. */
+  dentro?: 'tragado' | 'hielo';
+  /** El jefe que se ha tragado a uno: a quién, y lo que hay que quitarle para que lo escupa. */
+  traga?: { id: string; falta: number; total: number };
+  /** Un bloque de hielo: quién está dentro. No pelea ni cuenta para acabar. */
+  bloque?: string;
   /** Sus rasgos de pelea (`core/rasgos.ts`), su hermano de armas (id) y cómo van. */
   rasgos?: readonly TraitId[];
   hermano?: string;
@@ -339,7 +349,7 @@ export interface EstadoRasgos {
 }
 
 /** Un movimiento con sus cifras en la ficha. */
-type Move = ReturnType<typeof moveOf>;
+export type Move = ReturnType<typeof moveOf>;
 
 /** Lo que quita poco a poco, sin defensa: lo que queda, en cuántos s, quién lo echó y lo acumulado. */
 export interface Dot {
@@ -376,7 +386,10 @@ export type EfectoR3 =
   | 'arrastre'
   // El Pisotón (con su `stun`: ni especiales ni reacción) y la Maldición (sin especiales).
   | 'aturdido'
-  | 'maldito';
+  | 'maldito'
+  // Los de atrás, traídos delante (el remolino), y el que pega a los suyos (los hilos).
+  | 'remolino'
+  | 'hilos';
 
 /**
  * La reacción de un jefe: para los especiales de esos colores, con esa probabilidad, y
@@ -391,7 +404,19 @@ export interface Replica {
 }
 
 /** Lo que deja en un héroe un ataque (lo que se ve en él mientras dura). */
-export type Deja = 'aterido' | 'flojo' | 'arrastre' | 'aturdido' | 'maldito' | 'sangra';
+export type Deja =
+  | 'aterido'
+  | 'flojo'
+  | 'arrastre'
+  | 'aturdido'
+  | 'maldito'
+  | 'sangra'
+  // Los de las revanchas.
+  | 'callado'
+  | 'remolino'
+  | 'hilos'
+  | 'tragado'
+  | 'hielo';
 
 /** Un movimiento de la ficha en marcha: cuál, lo que falta para soltarlo y cuántas veces lo hizo. */
 export interface MoveSlot {
@@ -553,6 +578,10 @@ export type FightEvent =
   | { kind: 'piedra'; from: string; to: string; s: number }
   /** Lo que le deja un ataque de un enemigo, `s` segundos. */
   | { kind: 'deja'; from: string; to: string; que: Deja; s: number }
+  /** Se acaba antes de tiempo lo que le dejaron (sale del bloque o de la barriga). */
+  | { kind: 'libra'; from: string; to: string; que: Deja }
+  /** El hechizado por los hilos pega a uno de los suyos. */
+  | { kind: 'hilo'; from: string; to: string }
   /** Le quita lo verde (veneno, sangre, fuego): Purificar y, desde 4c, las verdes. */
   | { kind: 'purge'; from: string; to: string }
   /** Purificar levantaba a un caído (hasta 4c; pasa a los árboles): en peleas viejas. */
@@ -977,6 +1006,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
 
   /** Lo que hace uno en pie en un paso: ataque, respuesta, movimientos y su golpe, a su ritmo. */
   protected act(u: U): void {
+    if (u.dentro || u.bloque) return;
     const dt = this.dt;
     if (u.rasgos) this.vaRasgos(u, dt);
     if (u.taunt) u.taunt = Math.max(0, u.taunt - dt);
@@ -1117,7 +1147,8 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
   /** Pone en marcha los movimientos de su ficha para esa fase (0, los de serie). */
   private arm(u: U, phase: number): void {
     const def = foeDef(u.foe)!;
-    const uses = phase ? (def.fases?.[phase - 1]?.moves ?? []) : def.moves;
+    const suyos = phase ? (def.fases?.[phase - 1]?.moves ?? []) : def.moves;
+    const uses = u.mas ? [...suyos, u.mas] : suyos;
     u.phase = phase;
     u.intent = undefined;
     u.slots = uses.map((use) => {
@@ -1193,7 +1224,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       case 'salto':
         return this.presas(u).length > 0;
       default:
-        return this.foesOf(u).length > 0;
+        return this.foesOf(u).length > (PIDE_DOS.has(m.id) ? 1 : 0);
     }
   }
 
@@ -1260,6 +1291,8 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       const foes = this.visibles(u, this.deLinea(u, 'detras'));
       if (foes.length) return [this.rng.pick(this.libres(u, foes))];
     }
+    // (La piara va a por todos: se apuntan uno a uno, que su color es de los de esquivar.)
+    if (m.id === 'piara') return this.foesOf(u);
     const aim = m.aim;
     const low = (xs: U[]) =>
       xs.reduce<U | undefined>((a, b) => (!a || b.hp / b.max < a.hp / a.max ? b : a), undefined);
@@ -1325,6 +1358,8 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
    * parte, `brace`) y lo propio de cada cual (`MoveUse`: brasas, lo que deja, piedras o lluvia).
    */
   private area(u: U, xs: U[], m: Move, i: Intent): void {
+    // (Puede no quedar nadie a quien dar: el último, dentro de un bloque de hielo.)
+    if (!xs.length) return;
     const atk = u.atk * m.power;
     if (m.llueve) {
       for (const h of xs) this.abrasa(u, h, m.power, AREA.lluvia.s);
@@ -1362,9 +1397,9 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       p.left -= dt;
       const h = p.left <= 1e-9 ? this.unit(p.to) : undefined;
       if (!h || !alive(h)) continue;
-      this.esPiedra = true;
+      this.suelto = true;
       this.hit(u, h, p.raw * (1 - (h.brace ?? 0)), false);
-      this.esPiedra = false;
+      this.suelto = false;
     }
     u.piedras = u.piedras!.filter((p) => p.left > 1e-9);
     if (!u.piedras.length) u.piedras = undefined;
@@ -1504,11 +1539,17 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
         break;
       case 'golpe':
         break;
+      default:
+        this.golpeRevancha(u, m.id === 'calla' ? foes : to, m, i);
     }
   }
 
+  /** Los golpes de las revanchas: cada pelea que los tenga (`Combat`). */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  protected golpeRevancha(_u: U, _to: U[], _m: Move, _i: Intent): void {}
+
   /** Apunta lo que deja un golpe, para verlo (`s`: del reloj de la pelea). */
-  private queda(u: U, h: U, que: Deja, s: number): void {
+  protected queda(u: U, h: U, que: Deja, s: number): void {
     this.emit({ kind: 'deja', from: u.id, to: h.id, que, s: s * this.ritmo });
   }
 
@@ -1632,7 +1673,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
   }
 
   /** Le pone lo que deja una reacción (`s` segundos; si ya lo tenía, lo que más dure). */
-  private pon(u: U, k: EfectoR3, s: number): void {
+  protected pon(u: U, k: EfectoR3, s: number): void {
     u.ef = { ...u.ef, [k]: Math.max(u.ef?.[k] ?? 0, s) };
   }
 
@@ -2582,7 +2623,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
   /** Lo que quita ahora es la quemadura (`quema`). */
   private tic = false;
   /** El golpe de ahora es una piedra del granizo (`suelta`). */
-  private esPiedra = false;
+  protected suelto = false;
 
   /** A quién va un especial (para el visor): el más tocado de los suyos (Curar, Barrera) o `to`. */
   private aQuien(u: U, id: AbilityId, to: U | undefined): U | undefined {
@@ -2609,7 +2650,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
   }
 
   /** Le aturden, le agarran o cae mientras carga: lo pierde (la recarga sigue; 4b, pregunta 3). */
-  private pierde(u: U): void {
+  protected pierde(u: U): void {
     const r = u.aviso?.r ?? 1;
     u.aviso = undefined;
     this.emit({ kind: 'lost', from: u.id, skill: abilityOf(u, r)! });
@@ -2801,7 +2842,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       ...(counter ? { counter } : {}),
       ...(this.vent ? { vent: this.vent } : {}),
       ...(this.tic ? { quema: true as const } : {}),
-      ...(this.esPiedra ? { suelta: true as const } : {}),
+      ...(this.suelto ? { suelta: true as const } : {}),
     });
     this.vent = undefined;
     if (to.rasgos && from !== to) this.estado(to).rencor = from.id;

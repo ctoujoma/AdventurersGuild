@@ -29,7 +29,15 @@ export type MoveId =
   | 'furia'
   | 'pisoton'
   | 'maldicion'
-  | 'desgarro';
+  | 'desgarro'
+  // Los de las revanchas de los jefes (`core/revanchas.ts`).
+  | 'espalda'
+  | 'calla'
+  | 'remolino'
+  | 'engulle'
+  | 'piara'
+  | 'hilos'
+  | 'hielo';
 
 /**
  * A quién apunta: su blanco de siempre, el más tocado (menos vida en proporción), el de más atrás
@@ -235,6 +243,77 @@ export const MOVES: Readonly<Record<MoveId, MoveDef>> = {
     every: 11,
     warn: 2,
     lasts: 5,
+  },
+  // Los de las revanchas (aprobados el 25 de diciembre): uno por jefe, `core/revanchas.ts`.
+  // Salta por encima de los de delante, le pega dos veces a uno de atrás y vuelve.
+  espalda: {
+    family: 'rojo',
+    aim: 'atras',
+    shape: 'arco',
+    power: 1.8,
+    every: 14,
+    warn: 2.2,
+    first: 6,
+  },
+  // Un mazazo que los calla a todos: sin especiales un rato.
+  calla: {
+    family: 'azul',
+    aim: 'todos',
+    shape: 'zona',
+    power: 0.35,
+    every: 15,
+    warn: 2.2,
+    first: 6,
+  },
+  // Trae a los de atrás delante, al alcance de todos.
+  remolino: {
+    family: 'morado',
+    aim: 'detras',
+    shape: 'circulo',
+    power: 0.7,
+    every: 14,
+    warn: 2.2,
+    first: 6,
+  },
+  // Se traga a uno de delante hasta que le hacen bastante daño.
+  engulle: {
+    family: 'rojo',
+    aim: 'blanco',
+    shape: 'linea',
+    power: 0.8,
+    every: 16,
+    warn: 2.5,
+    first: 6,
+  },
+  // Tres jabatos en llamas que cruzan el campo.
+  piara: {
+    family: 'rojo',
+    aim: 'todos',
+    shape: 'linea',
+    power: 0.8,
+    every: 14,
+    warn: 2.2,
+    first: 6,
+  },
+  // Hechiza a uno: pega a los suyos.
+  hilos: {
+    family: 'morado',
+    aim: 'blanco',
+    shape: 'circulo',
+    power: 1.1,
+    every: 15,
+    warn: 2.5,
+    first: 6,
+  },
+  // Encierra a uno en un bloque de hielo que los demás tienen que romper.
+  hielo: {
+    family: 'morado',
+    aim: 'blanco',
+    shape: 'circulo',
+    power: 0.7,
+    every: 16,
+    warn: 2.5,
+    first: 6,
   },
 };
 

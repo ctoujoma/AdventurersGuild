@@ -1,0 +1,48 @@
+/**
+ * Las revanchas de los jefes (usuario, 25 de diciembre; `docs/combate-rumbo.md`): el jefe vuelve más
+ * fuerte, más grande y con un golpe más, el suyo. Aquí, cuál es el de cada uno y sus cifras; lo que
+ * hacen, en `core/combat.ts` (`golpeRevancha`). La maqueta de los siete, en `tools/revanchas.ts`.
+ */
+import type { BossKind } from '../data/bosses';
+import type { MoveId, MoveUse } from './movimientos';
+
+/** El golpe nuevo de cada jefe. */
+export const GOLPE_REVANCHA: Readonly<Record<BossKind, MoveUse>> = {
+  bestia: { id: 'espalda' },
+  archivero: { id: 'calla' },
+  ahogado: { id: 'remolino' },
+  sierpe: { id: 'engulle' },
+  jabali: { id: 'piara' },
+  reina: { id: 'hilos' },
+  dragona: { id: 'hielo' },
+};
+
+/** Lo que crece su dibujo. */
+export const CRECE = 1.2;
+
+/** Lo que multiplica su fuerza, por la vez que se le visita (Platino, Mitril y Leyenda). */
+export const FUERZA_REVANCHA = [1.3, 1.45, 1.6] as const;
+
+/**
+ * Las cifras de cada golpe, en segundos **de verdad** desde que lo suelta. Las fuerzas, en partes de
+ * lo que pega el golpe (`power`).
+ */
+export const REVANCHA = {
+  /** Cae detrás, pega, repite más flojo y vuelve de otro salto. */
+  espalda: { otra: 0.95, floja: 0.45, vuelve: 1.75 },
+  /** El mazazo: la onda llega a cada uno algo después que al anterior y calla `s`. */
+  calla: { llega: 0.2, cada: 0.14, s: 4 },
+  /** Lo que tienen delante a los de atrás, y cuándo les cae el golpe de los de delante. */
+  remolino: { s: 2.6, quieto: 1, golpe: 1.4 },
+  /** Muerde al tragado cada tanto (`flojo`, de su golpe) y lo escupe al perder esa parte de su vida. */
+  engulle: { cada: 0.8, flojo: 0.08, vida: 0.05, max: 6 },
+  /** Tres jabatos: cuándo pasan por los de delante y por los de atrás. */
+  piara: { delante: 0.85, detras: 1.5, cada: 0.15 },
+  /** Cuándo pega a los suyos el hechizado, y lo que le dura. */
+  hilos: { golpes: [1.05, 2.15], s: 2.9 },
+  /** El bloque: su vida (parte de la de ella), cuándo se vuelven los de «Auto» y cuándo se funde solo. */
+  hielo: { vida: 0.06, auto: 1.8, max: 8 },
+} as const;
+
+/** Los que no hacen nada si solo queda uno en pie: se quedaría sin nadie que le ayude. */
+export const PIDE_DOS: ReadonlySet<MoveId> = new Set<MoveId>(['engulle', 'hilos', 'hielo']);

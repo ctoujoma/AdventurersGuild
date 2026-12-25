@@ -84,6 +84,7 @@ habilidades:
     nombre: "Levantar"
     texto: "Levanta a un compañero caído con un cuarto de su vida."
 esbirro: "Esbirro"
+bloque_hielo: "Bloque de hielo"
 # El nombre de cada clase de esbirro (`MinionKind`), en la barra de la pelea (T3.4).
 esbirros:
   lobo: "Lobo"
@@ -157,6 +158,27 @@ movimientos:
   desgarro:
     nombre: "Desgarro"
     texto: "Un zarpazo a uno que lo deja sangrando. Verde."
+  espalda:
+    nombre: "Salto a la espalda"
+    texto: "Salta por encima de los de delante, golpea dos veces a uno de atrás y vuelve. Rojo."
+  calla:
+    nombre: "¡Silencio!"
+    texto: "Un mazazo que los deja a todos sin especiales durante 4 segundos. Azul."
+  remolino:
+    nombre: "Remolino"
+    texto: "Arrastra a los de atrás hasta la primera línea, al alcance de todos. Morado."
+  engulle:
+    nombre: "Engullir"
+    texto: "Se traga a uno y lo muerde por dentro. Lo escupe cuando le hacéis bastante daño. Rojo."
+  piara:
+    nombre: "La piara"
+    texto: "Tres jabatos en llamas cruzan el campo y golpean a todos. Rojo."
+  hilos:
+    nombre: "Los hilos"
+    texto: "Maneja a uno como a un títere: golpea a los suyos. Morado."
+  hielo:
+    nombre: "Bloque de hielo"
+    texto: "Encierra a uno en hielo. Los demás tienen que romperlo a golpes. Morado."
 
 # El nombre propio de un movimiento en la ficha de un enemigo (el aliento de la dragona es un
 # barrido): sale en el icono de intención en vez del nombre del movimiento.
