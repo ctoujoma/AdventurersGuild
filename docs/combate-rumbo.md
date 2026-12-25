@@ -930,16 +930,42 @@ Propuesta sin decidir: templar sube el número con materiales; juntar repetidas 
 
 ## Pendientes fuera de R1–R4 (no perder)
 
-**Enemigos decididos el 20 dic y aún sin hacer (visto el 24 dic al revisar el bestiario):** de la parte
-2b, el motor tiene los colores, las brasas y los nombres propios de los barridos, pero no:
+### Lista única de lo decidido y sin hacer (repaso entero, 25 dic)
 
-- los tipos nuevos: **lobo acechador** (y el de la sierra), **trasgo cuchillero** y **degollador**;
-- el **salto a la segunda línea** (y que solo se gire uno a por el que se cuela, tras ~2 s), la carga
-  que atraviesa, el pisotón (su efecto ya está en el Campo), la maldición y el desgarro;
-- los especiales de **dos colores**.
+Por qué se perdió: al trocear la parte 4 en 4a–4d, ningún trozo recogió los enemigos de la 2b, y lo
+dejado «para R4» no volvió cuando R4 pasó a ser el ajuste de los jefes. **Regla propuesta: lo decidido va a un
+trozo con dueño o a esta lista, y ningún PR del rework se cierra sin repasarla.**
 
-De esto depende que la Trampa del explorador tenga a quién parar. Cuando estén, cada tipo nuevo, con su
-entrada en el bestiario. Orden y encargo, por decidir con el usuario.
+En la página «Acechadores y lo que falta» (https://claude.ai/artifact/TMX5jXXNNifYEbf4ewqNCj; fuente:
+`tools/acechadores.html` y `.ts`) está la maqueta y cada punto por marcar. Entre paréntesis, la propuesta
+(sin respuesta del usuario todavía).
+
+- **Acechadores** (antes de salir de Beta; maqueta por aprobar): lobo acechador (y el de la sierra), trasgo
+  cuchillero y degollador; el salto a la segunda línea; solo se gire uno a por él, a los ~2 s; su entrada en
+  el bestiario.
+- **Trampa** (con los acechadores): espera entre las líneas hasta que alguien cae; hoy, golpe y aturdido.
+- **Jugar bien tiene que notarse** (antes): se acordó +15–20 puntos sobre Auto. Medido el 25 dic con
+  `npm run combate -- --rapido --modo jefe` (70 filas, 10 niveles, 20 peleas por casilla y jugador): «sabe»
+  35,1 %, IA 34,9 %. Ojo: «sabe» es una estrategia fija, no una persona.
+- **Los ocho golpes a todos, distintos** (antes): hoy `case 'barrido'` es igual para todos; solo queman los
+  de fuego. Las brasas en el suelo, tampoco.
+- **Jefes que reaccionan** a los especiales del grupo (antes).
+- **Movimientos** (antes): pisotón (su efecto ya está en el Campo), maldición, desgarro y la carga que
+  atraviesa.
+- **Especiales de dos colores** (luego).
+- **Icono de la clase del enemigo** en el bestiario y en su barra (antes).
+- **Iconos propios** (antes): 26 reacciones comparten 6 y 28 especiales, 16.
+- **Zancadilla** con el salto del pícaro (antes).
+- **Textos** (antes): segundos de verdad en las habilidades; la Carga dice que va a los de atrás.
+- **Repasar Auto con el usuario** (antes).
+- **Por confirmar, de Armas** (antes): el clérigo con maza salta y vuelve andando; el aviso de «sin arma»
+  en el retrato; las caras en fila en ordenador.
+- **Ramas** a ~4 habilidades y 4 reacciones, y el nivel 15 (9 de 10 «próximamente») (luego).
+- **Pergaminos y habilidades secretas** (luego); **maestrías de arma** (luego).
+- **Jefes de historia en el Muñeco** (luego); **paisaje más allá** del día 12–14 (luego, encargo de arte).
+
+Aparcado a propósito, no perdido: el mensaje de Fausto, el campamento y el asedio, el multijugador
+(CB12–CB14), el veterano y el templado.
 
 **Bestiario (24 dic):** con Beta, el tipo de cada enemigo y el que le gana, a quién ataca, y también los
 que han ganado al gremio (`beatenBy`, `lost`), con «Sin vencer». En la ficha, el enemigo respira (su
