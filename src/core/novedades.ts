@@ -56,6 +56,8 @@ export const AVISOS: readonly Aviso[] = [
   { id: 'areas', when: () => isBeta() },
   // Las maestrías de arma: el manejo, el efecto y la ranura de la ficha (solo con Beta).
   { id: 'maestrias', when: () => isBeta() },
+  // Las reacciones, cada una con su gesto y su dibujo (solo con Beta).
+  { id: 'reacciones', when: () => isBeta() },
 ];
 
 /** Si la partida ya ha ido (o está) de expedición. */
