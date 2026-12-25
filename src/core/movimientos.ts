@@ -269,7 +269,7 @@ export const MOVES: Readonly<Record<MoveId, MoveDef>> = {
   remolino: {
     family: 'morado',
     aim: 'detras',
-    shape: 'circulo',
+    shape: 'zona',
     power: 0.7,
     every: 14,
     warn: 2.2,
@@ -299,7 +299,7 @@ export const MOVES: Readonly<Record<MoveId, MoveDef>> = {
   hilos: {
     family: 'morado',
     aim: 'blanco',
-    shape: 'circulo',
+    shape: 'arco',
     power: 1.1,
     every: 15,
     warn: 2.5,
@@ -309,7 +309,7 @@ export const MOVES: Readonly<Record<MoveId, MoveDef>> = {
   hielo: {
     family: 'morado',
     aim: 'blanco',
-    shape: 'circulo',
+    shape: 'arco',
     power: 0.7,
     every: 16,
     warn: 2.5,

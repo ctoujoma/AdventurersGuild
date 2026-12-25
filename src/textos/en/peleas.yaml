@@ -84,7 +84,7 @@ habilidades:
     nombre: "Raise"
     texto: "Raises a fallen companion with a quarter of their health."
 esbirro: "Minion"
-bloque_hielo: "Block of ice"
+bloque_hielo: "Ice"
 # El nombre de cada clase de esbirro (`MinionKind`), en la barra de la pelea (T3.4).
 esbirros:
   lobo: "Wolf"

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import type { MoveId } from '../core/movimientos';
 import type { EfectoId } from '../core/maestrias';
 import type { TraitId } from '../core/party';
 import { bossStill } from '../art/bossCalco';
@@ -180,6 +181,24 @@ const MAESTRIA_SON: Partial<Record<EfectoId, [Sfx, number]>> = {
   deslumbra: ['glint', 0.5],
 };
 
+/** Cómo suena cada movimiento de un enemigo al soltarlo. */
+const MOVE_SON: Partial<Record<MoveId, [Sfx, number]>> = {
+  barrido: ['boom', 0.6],
+  conjuro: ['zap', 0.6],
+  invocar: ['shimmer', 0.7],
+  barrera: ['glint', 0.7],
+  carga: ['whoosh', 0.7],
+  salto: ['whoosh', 0.7],
+  // Los de las revanchas.
+  espalda: ['whoosh', 0.8],
+  calla: ['boom', 0.8],
+  remolino: ['whoosh', 0.8],
+  engulle: ['roar', 0.7],
+  piara: ['boom', 0.6],
+  hilos: ['zap', 0.6],
+  hielo: ['shimmer', 0.8],
+};
+
 /** El sonido de un suceso, cuando la escena lo enseña (J7: desde los sucesos del motor). */
 function soundOf(e: CombatEvent, isHero: (id: string) => boolean): [Sfx, number] | null {
   switch (e.kind) {
@@ -192,17 +211,9 @@ function soundOf(e: CombatEvent, isHero: (id: string) => boolean): [Sfx, number]
     case 'intent':
       return isHero(e.from) ? null : ['swing', 0.4];
     case 'unleash':
-      return e.move === 'barrido'
-        ? ['boom', 0.6]
-        : e.move === 'conjuro'
-          ? ['zap', 0.6]
-          : e.move === 'invocar'
-            ? ['shimmer', 0.7]
-            : e.move === 'barrera'
-              ? ['glint', 0.7]
-              : e.move === 'carga' || e.move === 'salto'
-                ? ['whoosh', 0.7]
-                : null;
+      return MOVE_SON[e.move] ?? null;
+    case 'libra':
+      return e.que === 'hielo' ? ['para_azul', 0.6] : ['whoosh', 0.7];
     case 'cepo':
       return ['parry', 0.9];
     case 'answer':
@@ -362,7 +373,7 @@ export function BossFight({
     // De una pelea de expedición (el campo de pruebas), los dibujos de su enemigo y sus esbirros.
     const exp = fight.exp || fight.quest ? artesExp(game, fight) : null;
     const addDoll = (u: Parameters<typeof dollOf>[1] & Parameters<typeof atrasDe>[0]) => {
-      d.arts.push(exp ? exp(u) : dollOf(fight.boss, u));
+      d.arts.push(exp ? exp(u) : dollOf(fight.boss, u, !!fight.sim?.setup.revancha));
       d.atras.push(atrasDe(u));
     };
     const heroIds = fight.heroes.map((h) => h.id);

@@ -16,6 +16,8 @@ pelea:
   rumbo: "Expedition: {rumbo}"
   asalto: "The tavern raid"
   sin_taberna: "The raid is tested with the game open, in the tavern (from Settings)."
+  revancha: "Rematch"
+  vez: "{n, plural, =0 {No} other {No. {n}}}"
   enemigo: "Enemy"
   guardian: "Guardian: {nombre}"
   cuantos: "How many"

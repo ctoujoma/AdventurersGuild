@@ -81,7 +81,11 @@ export interface Track {
   /** Los ataques de área: las brasas bajo sus pies, el granizo que le cae y lo que le dejan. */
   brasas?: { from: number; to: number }[];
   piedras?: { at: number; from: number }[];
-  deja?: { at: number; que: Deja; s: number }[];
+  deja?: { at: number; que: Deja; s: number; vida?: number }[];
+  /** De qué se libra y cuándo (sale de la barriga o del hielo). */
+  libras?: { at: number; que: Deja }[];
+  /** Hechizado por los hilos: cuándo pega y a quién de los suyos. */
+  hilos?: { at: number; to: number }[];
   /** Los especiales que para un jefe (`listo`: se prepara y para en esos s) y de qué héroe. */
   replicas?: { at: number; color: ColorR3; heroe: number; listo?: number }[];
   /** Cuándo se la rompen (la Bola de fuego). */
@@ -434,7 +438,19 @@ export class Guion {
       const x = { at, color: e.color, heroe: heroIx.get(e.to)! };
       (f!.replicas ??= []).push(e.listo ? { ...x, listo: e.listo } : x);
     } else if (e.kind === 'deja' && this.isHero(e.to)) {
-      (heroes[heroIx.get(e.to)!]!.deja ??= []).push({ at, que: e.que, s: e.s });
+      (heroes[heroIx.get(e.to)!]!.deja ??= []).push({
+        at,
+        que: e.que,
+        s: e.s,
+        ...(e.vida ? { vida: e.vida } : {}),
+      });
+    } else if (e.kind === 'libra' && this.isHero(e.to)) {
+      const tr = heroes[heroIx.get(e.to)!]!;
+      const d = tr.deja?.filter((x) => x.que === e.que).at(-1);
+      if (d) d.s = Math.min(d.s, at - d.at);
+      (tr.libras ??= []).push({ at, que: e.que });
+    } else if (e.kind === 'hilo' && this.isHero(e.from) && this.isHero(e.to)) {
+      (heroes[heroIx.get(e.from)!]!.hilos ??= []).push({ at, to: heroIx.get(e.to)! });
     } else if (e.kind === 'purge') {
       this.apaga(e.to, at);
     } else if (e.kind === 'fallo' && this.isHero(e.from)) {

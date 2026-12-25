@@ -37,11 +37,11 @@ export const REVANCHA = {
   /** Muerde al tragado cada tanto (`flojo`, de su golpe) y lo escupe al perder esa parte de su vida. */
   engulle: { cada: 0.8, flojo: 0.08, vida: 0.05, max: 6 },
   /** Tres jabatos: cuándo pasan por los de delante y por los de atrás. */
-  piara: { delante: 0.85, detras: 1.5, cada: 0.15 },
+  piara: { delante: 1, detras: 1.25, cada: 0.3 },
   /** Cuándo pega a los suyos el hechizado, y lo que le dura. */
   hilos: { golpes: [1.05, 2.15], s: 2.9 },
   /** El bloque: su vida (parte de la de ella), cuándo se vuelven los de «Auto» y cuándo se funde solo. */
-  hielo: { vida: 0.06, auto: 1.8, max: 8 },
+  hielo: { vida: 0.035, auto: 1.8, max: 8 },
 } as const;
 
 /** Los que no hacen nada si solo queda uno en pie: se quedaría sin nadie que le ayude. */

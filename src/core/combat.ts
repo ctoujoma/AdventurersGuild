@@ -628,6 +628,7 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
    * (`vuelve`) sigue saliendo, pegando y volviendo a su línea.
    */
   private sale(u: Unit): void {
+    if (u.dentro || u.bloque) return;
     if (!cuerpoACuerpo(u) || (u.held ?? 0) > 0 || (u.stun ?? 0) > 0 || this.huyendo(u)) return;
     if (u.vuelve) return this.saleYVuelve(u);
     if ((this.llega.get(u.id) ?? 0) > this.t + 1e-6) return;
@@ -1032,7 +1033,7 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
         this.mete(a, 'tragado');
         u.traga = { id: a.id, falta: total, total };
         const este = u.traga;
-        this.queda(u, a, 'tragado', max / RITMO);
+        this.queda(u, a, 'tragado', max / RITMO, total);
         for (let t = cada; t < max; t += cada)
           this.tras(u, t, () => {
             if (u.traga !== este) return;
@@ -1107,7 +1108,16 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
         this.mete(a, 'hielo');
         this.units.push(b);
         this.emit({ kind: 'summon', from: u.id, to: b.id, nuevo: true });
-        this.queda(u, a, 'hielo', max / RITMO);
+        this.queda(u, a, 'hielo', max / RITMO, hp);
+        this.emit({
+          kind: 'trip',
+          from: b.id,
+          to: a.id,
+          go: 0,
+          back: 0,
+          stay: true,
+          dentro: true,
+        });
         this.tras(u, auto, () => {
           if (!alive(b)) return;
           for (const h of this.alliesOf(a)) if (!this.mano(h) && !h.dentro) h.target = b.id;
@@ -1115,7 +1125,6 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
         this.tras(u, max, () => {
           if (!alive(b)) return;
           b.hp = 0;
-          this.emit({ kind: 'down', from: b.id, to: b.id });
           this.downed(b, b);
         });
         return;

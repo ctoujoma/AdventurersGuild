@@ -64,6 +64,7 @@ export const conjura = (a: Act) =>
   a.move === 'conjuro' ||
   a.move === 'maldicion' ||
   a.move === 'invocar' ||
+  a.move === 'hilos' ||
   (a.move === 'barrido' && a.name === 'lamento');
 
 /** Echa aliento (el de la dragona): de la boca, como `breath` de `Gente`. */

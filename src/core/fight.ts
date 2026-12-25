@@ -576,8 +576,8 @@ export type FightEvent =
   | { kind: 'arde'; from: string; to: string; s: number; brasas?: true }
   /** El granizo: una piedra que caerá en `s` segundos sobre `to`. */
   | { kind: 'piedra'; from: string; to: string; s: number }
-  /** Lo que le deja un ataque de un enemigo, `s` segundos. */
-  | { kind: 'deja'; from: string; to: string; que: Deja; s: number }
+  /** Lo que le deja un ataque de un enemigo, `s` segundos (`vida`: o hasta quitarle eso). */
+  | { kind: 'deja'; from: string; to: string; que: Deja; s: number; vida?: number }
   /** Se acaba antes de tiempo lo que le dejaron (sale del bloque o de la barriga). */
   | { kind: 'libra'; from: string; to: string; que: Deja }
   /** El hechizado por los hilos pega a uno de los suyos. */
@@ -1549,8 +1549,15 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
   protected golpeRevancha(_u: U, _to: U[], _m: Move, _i: Intent): void {}
 
   /** Apunta lo que deja un golpe, para verlo (`s`: del reloj de la pelea). */
-  protected queda(u: U, h: U, que: Deja, s: number): void {
-    this.emit({ kind: 'deja', from: u.id, to: h.id, que, s: s * this.ritmo });
+  protected queda(u: U, h: U, que: Deja, s: number, vida?: number): void {
+    this.emit({
+      kind: 'deja',
+      from: u.id,
+      to: h.id,
+      que,
+      s: s * this.ritmo,
+      ...(vida ? { vida } : {}),
+    });
   }
 
   /** De los que puede elegir para un movimiento, a los que no apunta ya otro de los suyos. */

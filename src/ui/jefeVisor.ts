@@ -5,6 +5,9 @@
  * pelea (el jefe calcado y sus esbirros), con su línea (CB8).
  */
 import { bossFoeArt } from '../art/bossCalco';
+import { crecido } from '../art/crecido';
+import { bloqueArt } from '../art/hielo';
+import { CRECE } from '../core/revanchas';
 import { deathOf, minionArt } from '../art/expFoes';
 import type { FoeArt } from '../art/foes';
 import type { Unit } from '../core/fight';
@@ -112,9 +115,14 @@ export function mandaDe(f: BossFight): { jefe: BossKind } | { foe?: string } {
   return foe ? { foe } : {};
 }
 
-/** El muñeco de una unidad enemiga de la pelea de un jefe: el jefe calcado o su esbirro. */
-export function dollOf(boss: BossKind, u: Pick<Unit, 'id' | 'kind'>): FoeArt {
-  if (u.kind === 'jefe') return bossFoeArt(boss);
+/** El muñeco de una unidad enemiga de la pelea de un jefe: el jefe calcado (más grande en su revancha), su esbirro o el hielo. */
+export function dollOf(
+  boss: BossKind,
+  u: Pick<Unit, 'id' | 'kind' | 'bloque'>,
+  revancha = false,
+): FoeArt {
+  if (u.bloque) return bloqueArt();
+  if (u.kind === 'jefe') return crecido(bossFoeArt(boss), revancha ? CRECE : 1);
   return deathOf(minionArt(BOSSES[boss].minion), seedNum(`${boss}:${u.id}`) % 97);
 }
 
@@ -176,8 +184,11 @@ export function recorteCara(
  * El nombre de un enemigo en la barra: de un esbirro, el de su clase (Esqueleto, Lobo…; por su
  * ficha o, si no la tiene, la de los esbirros del jefe); de los demás, el suyo.
  */
-export function nombreDe(u: Pick<Unit, 'kind' | 'foe' | 'name'>, minion?: MinionKind): string {
-  if (u.kind !== 'esbirro') return u.name;
+export function nombreDe(
+  u: Pick<Unit, 'kind' | 'foe' | 'name' | 'bloque'>,
+  minion?: MinionKind,
+): string {
+  if (u.kind !== 'esbirro' || u.bloque) return u.name;
   const k = u.foe?.startsWith('esbirro_') ? u.foe.slice('esbirro_'.length) : minion;
   return k ? t(`peleas.esbirros.${k}`) : u.name;
 }

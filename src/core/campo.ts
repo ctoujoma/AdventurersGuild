@@ -9,7 +9,15 @@ import { LIBRE } from './arboles';
 import type { BossKind } from '../data/bosses';
 import { msg } from '../textos';
 import { HISTORIAS } from '../data/chains';
-import { foeUnits, heroUnit, setupCombat } from './combat';
+import {
+  conGolpe,
+  foeUnits,
+  fuerzaRevancha,
+  heroUnit,
+  jefeFuerza,
+  questFoes,
+  setupCombat,
+} from './combat';
 import { fightRoster } from './chains';
 import { battleSetup, TERRAIN } from './expedition';
 import { newGame } from './game';
@@ -32,7 +40,8 @@ import { ARMAS_DE, type ArmaId } from './armas';
  * aparte): el guardián del rumbo (`foe`, su índice), cuántos, la lejanía y lo fuerte que sale.
  */
 export type Prueba =
-  | { kind: 'jefe'; boss: BossKind }
+  // (`vez`: su revancha, la primera, la segunda o la tercera.)
+  | { kind: 'jefe'; boss: BossKind; vez?: number }
   | {
       kind: 'expedicion';
       heading: Heading;
@@ -206,7 +215,14 @@ export function peleaPrueba(
   if (p.kind === 'jefe') {
     const n = 3;
     const diff = Math.round(2 * (homePower(heroes) ?? 5));
-    const setup = setupCombat(seed, p.boss, battleUnits(m), foeUnits(p.boss, diff, n));
+    // En su revancha, como en el juego: la fuerza sale del nivel del grupo.
+    const nv = heroes.map((h) => h.lvl);
+    const fuerza = p.vez && jefeFuerza(p.boss, nv);
+    const foes = fuerza
+      ? conGolpe(p.boss, questFoes(p.boss, [], seed, fuerza * fuerzaRevancha(p.vez)))
+      : foeUnits(p.boss, diff, n);
+    const setup = setupCombat(seed, p.boss, battleUnits(m), foes);
+    if (fuerza) setup.revancha = p.vez;
     return {
       boss: p.boss,
       place: sitioDe(p.boss),

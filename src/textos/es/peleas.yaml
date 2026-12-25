@@ -84,7 +84,7 @@ habilidades:
     nombre: "Levantar"
     texto: "Levanta a un compañero caído con un cuarto de su vida."
 esbirro: "Esbirro"
-bloque_hielo: "Bloque de hielo"
+bloque_hielo: "Hielo"
 # El nombre de cada clase de esbirro (`MinionKind`), en la barra de la pelea (T3.4).
 esbirros:
   lobo: "Lobo"

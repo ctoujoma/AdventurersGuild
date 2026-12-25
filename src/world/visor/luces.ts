@@ -481,6 +481,10 @@ export function lucesDe(fx: readonly Fx[]): LuzFx[] {
       case 'maldicion':
         if (f.a >= 0 && f.a < 1) push(f.x0 + (f.x1 - f.x0) * f.a, f.y1, VIOLETA, 30, 0.8);
         break;
+      case 'rv':
+        if (f.que === 'cascotes') push(f.x, f.floor - 6, HIELO, 70, brillo(f.u, 0.03, 0.4));
+        else if (f.que === 'espiral') push(f.x, f.floor - 2, HIELO, 44, f.f * 0.6);
+        break;
       case 'circulo':
         push(
           f.x,
