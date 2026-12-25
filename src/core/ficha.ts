@@ -32,6 +32,7 @@ import { gearList, gearPower, slotOf, type Gear } from './gear';
 import type { Facilities, Item } from './model';
 import { engineNuevo } from './motor/beta';
 import { puntosArma } from '../data/hilos';
+import { puntosPieza, type PiezaDa } from '../data/piezas';
 import { ARMAS, armaDe, vaCon, type ArmaId, type ConArma, type TipoArma } from './armas';
 import { GOLPE_LENTO, lineaHeroe, type Fila } from './filas';
 import { ARMORY, PAGA_ALTA } from './balance';
@@ -198,6 +199,24 @@ export const FICHA = {
   cuerpoHp: 2,
   cuerpoHpPow: 2,
   /**
+   * Lo que da cada punto de una pieza con modelo (`puntosPieza`): en la ranura del cuerpo y, la
+   * mitad más o menos, en la de complemento.
+   */
+  pieza: {
+    /** De más en coraza y escudo: la común ya no trae Bloqueo. */
+    pesada: 0.75,
+    cuerpo: { defensa: 0.9, vida: 5.5, golpe: 0.75, esquiva: 0.02, ritmo: 0, critico: 0, mente: 0 },
+    complemento: {
+      defensa: 0,
+      vida: 3,
+      golpe: 0.4,
+      esquiva: 0.012,
+      ritmo: 0.02,
+      critico: 0.035,
+      mente: 0.035,
+    },
+  },
+  /**
    * La armadura pesada (coraza y escudo; la capa no) estorba a quien no es guerrero ni clérigo:
    * multiplica el tiempo entre sus golpes. Se puede llevar igual: es un intercambio, no un veto.
    */
@@ -268,26 +287,47 @@ export function combatStats(
   const armory = ARMORY[ctx.fac?.arm ?? 0] ?? {};
   for (const sk of SKILLS) pts[sk] += skillMods(h, sk, true) + (armory[sk] ?? 0);
 
+  /** Suma los puntos de una pieza, con lo que da cada uno en su ranura. */
+  const dePuntos = (p: Partial<Record<PiezaDa, number>>, da: Record<PiezaDa, number>) => {
+    const n = (k: PiezaDa) => (p[k] ?? 0) * da[k];
+    def += n('defensa');
+    max += n('vida');
+    atk += n('golpe');
+    dodge += n('esquiva');
+    rate *= 1 - n('ritmo');
+    azar += n('critico');
+    crit += n('critico');
+    mind += n('mente');
+  };
+
   const arma = worn?.arma;
   if (arma) {
     // Un arma de su clase le suma entera (usuario, 24 dic); la mejora, siempre a golpe.
     const p = puntosArma(arma);
     atk += F.arma + F.armaPow * p.golpe;
     max += F.hilo.vida * p.vida;
-    azar = F.hilo.critico * p.critico;
-    crit += azar;
+    azar += F.hilo.critico * p.critico;
+    crit += F.hilo.critico * p.critico;
     mind += F.hilo.mente * p.mente;
   }
   const cuerpo = worn?.cuerpo;
   if (cuerpo) {
-    const p = powerOf(cuerpo);
     const kind = cuerpo.icon ?? 'coraza';
-    def += (F.cuerpoDef[kind] ?? 1) + F.cuerpoDefPow * p;
-    max += F.cuerpoHp + F.cuerpoHpPow * p;
+    def += F.cuerpoDef[kind] ?? 1;
+    max += F.cuerpoHp;
+    if (cuerpo.pieza) {
+      dePuntos(puntosPieza(cuerpo), F.pieza.cuerpo);
+      if (kind !== 'capa') def += F.pieza.pesada;
+    } else {
+      const p = powerOf(cuerpo);
+      def += F.cuerpoDefPow * p;
+      max += F.cuerpoHpPow * p;
+    }
     if (kind !== 'capa' && F.pesadaCls.includes(c)) rate *= F.pesada;
   }
   const comp = worn?.complemento;
-  if (comp) {
+  if (comp?.pieza) dePuntos(puntosPieza(comp), F.pieza.complemento);
+  else if (comp) {
     // Sus bonos por la tabla, lleve efecto o no (la mejora va con la principal).
     const entries = Object.entries(comp.bonus ?? {}) as [SkillId, number][];
     entries.forEach(([sk, n], i) => (pts[sk] += n + (i === 0 ? (comp.plus ?? 0) : 0)));

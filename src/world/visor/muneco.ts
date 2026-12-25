@@ -129,7 +129,7 @@ export function drawMuneco(
     sex: 'f',
     fate: 'ok',
   });
-  const himg = tinted(fightSprites(h.look, h.marks)[hp], luz, lk);
+  const himg = tinted(fightSprites(h.look, h.enMano)[hp], luz, lk);
   const heroe: Spr = { img: himg, x: hx, feet: floor, fx: 9, fy: FEET_Y };
   const ene: Spr = { img: fimg, x: fx, feet: floor, fx: foe.foot, fy, left: true };
   if (avisa >= 0 && suelo)

@@ -2,9 +2,12 @@ import type { ItemIcon, Rarity, TrophyIcon } from '../core/model';
 import { P, darker } from './palette';
 import { PixelBuffer, alpha, toHex } from './pixel';
 import type { HiloId } from '../data/hilos';
-import { CORTE, mini } from './armasMini';
+import type { PiezaId } from '../data/piezas';
+import { ARCO_DE_PIE, DE_PIE } from './armasDePie';
+import { CORTE, CORTE_PIEZA, mini, sinFilas } from './armasMini';
 import { HILO_GRIDS, HILO_PAL } from './hiloGrids';
 import { GRIDS, ORN } from './itemGrids';
+import { PIEZA_GRIDS, type PiezaDibujo } from './piezaGrids';
 import { FRAMES, LEGENDS, legendFrame, legendShine } from './legendaries';
 import { ACCENT, CLOTH, FIELD, METAL, TRIM, tierOf, type Tier } from './tiers';
 
@@ -15,7 +18,7 @@ import { ACCENT, CLOTH, FIELD, METAL, TRIM, tierOf, type Tier } from './tiers';
  */
 
 /** Lo que se dibuja: el icono de su tipo o, en un arma con modelo, el del modelo. */
-export type Dibujo = ItemIcon | HiloId;
+export type Dibujo = ItemIcon | HiloId | PiezaDibujo;
 const esIcono = (d: Dibujo): d is ItemIcon => d in GRIDS;
 
 const cache = new Map<string, PixelBuffer>();
@@ -117,7 +120,9 @@ function tierRows(icon: Dibujo, t: Tier): { rows: string[]; pal: Record<string, 
   if (!esIcono(icon)) {
     // El cristal común es transparente, no de cuero.
     if (t === 0 && icon.endsWith('_cristal')) Object.assign(pal, { a: P.fog, A: P.mist });
-    return { rows: [...HILO_GRIDS[icon]], pal: { ...pal, ...HILO_PAL } };
+    const rejilla =
+      icon in PIEZA_GRIDS ? PIEZA_GRIDS[icon as PiezaDibujo] : HILO_GRIDS[icon as HiloId];
+    return { rows: [...rejilla], pal: { ...pal, ...HILO_PAL } };
   }
   // El escudo común lleva la cruz de hierro, no de cuero.
   if (icon === 'escudo' && t === 0) pal.T = P.steel;
@@ -159,6 +164,91 @@ function rowsPal(icon: Dibujo, rarity: Rarity): [string[], Record<string, string
   const { rows, pal } = tierRows(icon, tierOf(rarity));
   return [rows, pal];
 }
+
+/** Lo que se alarga la hoja en el retrato. */
+const LARGO = 8;
+
+/**
+ * Una espada para el retrato, a la espalda y con el puño arriba: la rejilla de su modelo o de su
+ * legendaria, con la hoja más larga y más de pie que en el icono, para que baje al hombro. Las
+ * demás armas, en `armaDePie`.
+ */
+export function armaRetrato(cual: Dibujo, rarity: Rarity, unique?: string): PixelBuffer {
+  const u = uniqueOf(rarity, unique);
+  const key = `p:${u ?? cual}:${rarity}`;
+  const hit = cache.get(key);
+  if (hit) return hit;
+  const { rows, pal } = u ? LEGENDS[u]! : tierRows(cual, tierOf(rarity));
+  const n = rows.length;
+  const at = (x: number, y: number) => pal[rows[n - 1 - y]?.[n - 1 - x] ?? '.'] ?? '';
+  // Lo de en medio de la diagonal se repite `LARGO` veces, bajando por ella.
+  const b = new PixelBuffer(n + LARGO + 11, n + LARGO);
+  for (let k = 0; k <= LARGO; k++)
+    for (let y = 0; y < n; y++)
+      for (let x = 0; x < n; x++) {
+        if (k > 0 && y - x <= 3) continue;
+        const c = at(x, y);
+        // Cada dos filas, una columna a la derecha: así se pone más de pie.
+        if (c) b.set(x + LARGO - k + ((y + k) >> 1), y + k, c);
+      }
+  const out = b.outlined((c) => darker(toHex(c), 2));
+  cache.set(key, out);
+  return out;
+}
+
+/**
+ * Un arma de pie (`armasDePie.ts`; `detras`: si va a la espalda): el lienzo es la
+ * franja derecha del retrato (10 × 48 y su contorno). Nulo si esa arma no se lleva así.
+ */
+export function armaDePie(cual: Dibujo, rarity: Rarity, unique?: string): PixelBuffer | null {
+  const u = uniqueOf(rarity, unique);
+  const id = u ?? cual;
+  const pie = DE_PIE[id];
+  const arco = ARCO_DE_PIE[id];
+  if (!pie && !arco) return null;
+  const key = `v:${id}:${rarity}`;
+  const hit = cache.get(key);
+  if (hit) return hit;
+  const pal = u ? LEGENDS[u]!.pal : tierRows(cual, tierOf(rarity)).pal;
+  // Dos filas de más por abajo, para que el contorno no lo cierre.
+  const b = new PixelBuffer(10, 50);
+  const pon = (x: number, y: number, ch: string | undefined) => {
+    const c = ch && pal[ch];
+    if (c && y < 50) b.set(x, y, c);
+  };
+  if (pie) {
+    pie.cabeza.forEach((r, y) => [...r].forEach((ch, x) => pon(x, pie.y + y, ch)));
+    const y0 = pie.y + pie.cabeza.length;
+    for (let y = y0; y < 50; y++) {
+      const par = y === y0 + 8 || y === y0 + 9 ? pie.anilla : pie.asta;
+      pon(3, y, par[0]);
+      pon(4, y, par[1]);
+    }
+  } else if (arco) {
+    const cy = 30;
+    for (let y = cy - 17; y < 50; y++) {
+      const d = Math.abs(y - cy);
+      if (d > 17) continue;
+      let x = 7 - Math.round((d / 16) ** 2 * 6);
+      if (arco.recurvo && d >= 15) x += d - 14;
+      const par = arco.tramos.find(([a, z]) => d >= a && d <= z)?.[2] ?? arco.pala;
+      pon(x, y, par[1]);
+      pon(x + 1, y, par[0]);
+    }
+  }
+  const out = b.outlined((c) => darker(toHex(c), 2));
+  // La cuerda, sin contorno: es un hilo.
+  const hilo = arco && pal[arco.cuerda];
+  if (hilo) for (let y = 15; y < 47; y++) out.set(2, y + 1, hilo);
+  cache.set(key, out);
+  return out;
+}
+
+/** Si esa arma, de pie en el retrato, va a la espalda. */
+export const vaDetras = (cual: Dibujo, rarity: Rarity, unique?: string): boolean => {
+  const id = uniqueOf(rarity, unique) ?? cual;
+  return !!DE_PIE[id]?.detras || id in ARCO_DE_PIE;
+};
 
 /** Un arco sin su cuerda ni lo que cuelga de ella (en la mano se dibuja aparte, para tensarla). */
 export function arcoSinCuerda(cual: HiloId | string, rarity: Rarity): PixelBuffer {
@@ -266,24 +356,28 @@ const frameCache = new Map<string, PixelBuffer[]>();
 
 /**
  * El icono pequeño (12 × 12) del tablero de la bodega y de lo que sale de los talleres, en la
- * escena (donde el de 16 no cabe en su hueco). Las armas con modelo (`hilo`) y las legendarias
+ * escena (donde el de 16 no cabe en su hueco). Lo que tiene modelo (`hilo`) y las legendarias
  * (`unique`), con su propio dibujo acortado (`armasMini.ts`).
  */
 export function rackIcon(
   icon: ItemIcon,
   rarity: Rarity = 0,
   plus = 0,
-  hilo?: HiloId,
+  hilo?: HiloId | PiezaId,
   unique?: string,
 ): PixelBuffer {
   const u = uniqueOf(rarity, unique);
-  const suyo = u && u in CORTE ? u : hilo;
+  const suyo = u && (u in CORTE || u in CORTE_PIEZA) ? u : hilo;
   if (suyo) {
-    const key = `r:${suyo}:${rarity}`;
+    const key = `m:${suyo}:${rarity}`;
     let base = cache.get(key);
     if (!base) {
-      const { rows, pal } = suyo === u ? LEGENDS[u]! : tierRows(suyo as HiloId, tierOf(rarity));
-      base = fromRows(mini(rows, CORTE[suyo]!), pal, 1);
+      const { rows, pal } =
+        suyo === u
+          ? LEGENDS[u]!
+          : tierRows(suyo === 'ganzuas' ? 'ganzua' : (suyo as Dibujo), tierOf(rarity));
+      const corte = CORTE_PIEZA[suyo];
+      base = fromRows(corte ? sinFilas(rows, corte) : mini(rows, CORTE[suyo]!), pal, 1);
       cache.set(key, base);
     }
     return withPlus(base, key, plus);

@@ -4,10 +4,12 @@ import { GEAR } from '../data/items';
 import { RECIPES, recipeIds, recipeOf } from '../data/recipes';
 import { tx } from '../textos';
 import { ARMAS_DE, armaDeObjeto } from './armas';
+import { PIEZA_IDS, PIEZAS, RELIQUIA_IDS, puntosPieza } from '../data/piezas';
 import { canUndo, crafted, knownRecipes, learnRecipe, temperCost } from './crafting';
 import { combatStats } from './ficha';
 import { newGame, reduce } from './game';
-import { botin, convertida, deHilo, deLeyenda, esNueva, faltanHilos } from './hilos';
+import { slotOf } from './gear';
+import { botin, convertida, deHilo, deLeyenda, dePieza, esNueva, faltanHilos } from './hilos';
 import type { GameState, Item, Rarity } from './model';
 import { setBeta } from './motor/beta';
 import type { ClassId } from './party';
@@ -101,9 +103,21 @@ describe('las armas de antes', () => {
     }
   });
 
-  it('lo que no es un arma se queda igual', () => {
-    const botas = item(GEAR.find((g) => g.icon === 'botas')!);
-    expect(convertida(botas)).toBe(botas);
+  it('las demás piezas pasan a su modelo, con su calidad y sus mejoras', () => {
+    const viejas = [
+      ...GEAR,
+      ...Object.values(RECIPES).flatMap((r) => (r.hilo ? [] : [r.common, r.good])),
+    ].filter((g) => !armaDeObjeto(g));
+    expect(viejas.length).toBeGreaterThan(30);
+    for (const g of viejas) {
+      const n = convertida(item({ ...g, plus: 2 }));
+      expect(n).toMatchObject({ id: 'x', plus: 2, icon: g.icon, kind: g.kind, rarity: g.rarity });
+      expect(n.pieza).toBeTruthy();
+      expect(convertida(n)).toBe(n);
+      if (g.rarity === 4) expect(n.name).toEqual(g.name);
+    }
+    for (const [id, r] of Object.entries(RECIPES))
+      if (r.pieza) for (const g of [r.common, r.good]) expect(convertida(g).pieza).toBe(id);
   });
 
   it('una partida de antes se convierte entera, y no pierde las recetas que sabía', () => {
@@ -125,6 +139,44 @@ describe('las armas de antes', () => {
       expect.arrayContaining(['espada_guardia', 'hacha_lenador', 'varita_cristal']),
     );
     expect(reduce(n, { type: 'ordenaArmas' })).toBe(n);
+  });
+});
+
+describe('el resto del equipo', () => {
+  it('cada calidad da un punto más; el cuerpo, siempre algo de defensa', () => {
+    for (const id of PIEZA_IDS)
+      for (const r of [0, 1, 2, 3] as const) {
+        const g = dePieza(id, r);
+        const p = puntosPieza(g);
+        expect(Object.values(p).reduce((a, b) => a + b, 0)).toBe(r + 1);
+        expect(p[PIEZAS[id].da]).toBeGreaterThan(0);
+        expect(!!g.perk).toBe(r >= 2);
+        for (const x of [tx(g.name), tx(g.desc)]) expect(x).not.toContain('recetas.');
+        const slot = slotOf(g)!;
+        const con = combatStats(QUIEN('guerrero'), { [slot]: item(g) });
+        const sin = combatStats(QUIEN('guerrero'), {});
+        expect(slot === 'cuerpo' ? con.def > sin.def : con.def === sin.def).toBe(true);
+        expect(con).not.toEqual(sin);
+      }
+    for (const id of RELIQUIA_IDS) {
+      expect(tx(dePieza(id).desc)).not.toContain('objetos.');
+      const p = puntosPieza(dePieza(id));
+      expect(Object.values(p).reduce((a, b) => a + b, 0)).toBe(8);
+    }
+  });
+
+  it('las mejoras del cuerpo, a turnos; las del complemento, a lo suyo', () => {
+    expect(puntosPieza({ ...dePieza('cota', 3), plus: 3 })).toEqual({ defensa: 4, vida: 3 });
+    expect(puntosPieza({ ...dePieza('coraza', 3), plus: 3 })).toEqual({ defensa: 7 });
+    expect(puntosPieza({ ...dePieza('botas', 0), plus: 1 })).toEqual({ esquiva: 2 });
+  });
+
+  it('se fabrica por modelos y desmontarla enseña el suyo; sin Beta, como siempre', () => {
+    expect(crafted(RECIPES.cota, 'bueno')).toEqual(dePieza('cota', 1));
+    expect(recipeOf(dePieza('cota', 1))).toBe('cota');
+    expect(recipeOf(dePieza('capa_elfica'))).toBeUndefined();
+    setBeta(false);
+    expect(crafted(RECIPES.cota, 'comun')).toEqual(RECIPES.cota.common);
   });
 });
 
@@ -168,7 +220,7 @@ describe('el botín', () => {
     const xs = Array.from({ length: 6000 }, (_, i) => botin(rng, i % 5, ['explorador']));
     const armas = xs.filter((g) => armaDeObjeto(g));
     expect(armas.length / xs.length).toBeCloseTo(1 / 3, 1);
-    expect(armas.every(esNueva)).toBe(true);
+    expect(xs.every(esNueva)).toBe(true);
     // Suyas la mitad, y una de cada siete de las otras.
     const arcos = armas.filter((g) => g.arma === 'arco').length / armas.length;
     expect(arcos).toBeGreaterThan(0.52);

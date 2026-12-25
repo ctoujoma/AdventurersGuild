@@ -933,8 +933,7 @@ pieza a +4 pueda subir de calidad con materiales caros. Otra, de un tester: gast
   modelo y pocos materiales, o sin ella, con materiales caros (cristal).
 - Desmontar siempre, también lo que ya no enseña receta, y vender sigue: **equilibrar el oro** de lo uno y lo otro.
 - Legendaria repetida: elegir entre fundirla (+5) o desmontarla por cristal.
-- Primero, solo las armas. **Pendiente, no olvidar:** plan de mejora para el resto del equipo (corazas, capas,
-  botas, amuletos…), después de este.
+- Primero, solo las armas (hecho, #432). El resto del equipo, debajo.
 - Cada mejora, a turnos: +1 golpe, +2 lo suyo, +3 golpe, +4 lo suyo (las de golpe, todo a golpe). El crítico
   sube la mitad (+5 % por mejora). Medido (1.500 peleas por caso): entre −3 y +1 puntos de victorias frente a
   «siempre golpe».
@@ -953,6 +952,32 @@ pieza a +4 pueda subir de calidad con materiales caros. Otra, de un tester: gast
   | Clérigo, Maza de sacristán | 47/38 | 49/39 | 53/41 | 58/43 | 58/47 | 59/48 |
   | Mago, Varita de cristal | 26/19 | 28/20 | 30/24 | 33/27 | 42/31 | 43/32 |
   | Pícaro, Estilete | 46/48 | 49/52 | 53/56 | 58/61 | 69/69 | 70/72 |
+
+**El resto del equipo: decidido (usuario, 25 dic; página «El resto del equipo»).** Medido antes (nivel 8, 700
+peleas): una coraza común +4 iguala a la legendaria (59 %) y las ganzúas no cambian nada, ni las épicas.
+
+- Mismo sistema que las armas (tope, turnos, subir, desmontar, +5), con sus costes y su pantalla. Todo a la vez.
+- Dos modelos por pieza, los de las recetas que ya hay (`data/piezas.ts`), y lo suyo: coraza defensa / cota vida;
+  escudo defensa / tachonado golpe; capa esquiva / forrada vida; botas esquiva / cuero ritmo; ganzúas crítico /
+  templadas golpe; amuleto Mente / saquito vida. El cuerpo da siempre algo de defensa y alterna los turnos; el
+  complemento lo pone todo en lo suyo. Más modelos, para el futuro: [`futuro.md`](futuro.md).
+- Un complemento vale la mitad que una pieza de cuerpo de su calidad. Los enemigos se ajustan a la vez, con el
+  orquestador.
+- **Reglas montadas** (rama `claude/equipo-modelos`, sin PR; 25 dic): `data/piezas.ts` (`puntosPieza`), `dePieza` y `convertida`
+  (`core/hilos.ts`), `FICHA.pieza` (`core/ficha.ts`). Puntos como las armas; el cuerpo los reparte entre defensa y lo suyo.
+  Medido a nivel 8 (antes → ahora, media de uno solo y manada): dos comunes, guerrero 55 → 51, mago 25 → 24, pícaro 50 → 50;
+  raras a +2, 61 → 64, 29 → 30, 54 → 58; lo mejor sin ser legendario a +4, 72 → 71, 34 → 33, 59 → 68.
+  **Aprobado** («Las reglas del equipo», 25 dic): esas cifras, la ventaja de cada modelo (`PIEZAS`), Amparo en la Capa de
+  piel de ceniza, tres puntos más a las legendarias (`DE_LEYENDA`) y no tocar a los enemigos.
+- En el tablero de la armería, cada modelo y cada legendaria con su dibujo a 12 × 12 (`CORTE_PIEZA`, `art/armasMini.ts`).
+- Las ventajas, desde rara, y cada modelo siempre la misma. La coraza común pierde Bloqueo
+  y se le compensa con algo de defensa.
+- Un dibujo por modelo y, si queda bien, visto en el héroe (en todo): aprobados en la página «Los dibujos del equipo», menos los escudos. Hechos
+  los dibujos (`art/piezaGrids.ts`) y puestos (`modelo` en `art/heroes/gear.ts`), sin usar aún en el juego.
+  Pasada de calidad a los retratos (usuario, 25 dic: «aprovechar»): cada arma, la suya (`armaRetrato` en
+  `art/items.ts`), y coraza, cota, escudo y capa repintadas. Segunda ronda, aprobada: escudos
+  en la mano de perfil y arcos, báculos, varitas, hachas, mazas y puñales de pie (`art/armasDePie.ts`).
+  En las peleas solo se ve hoy una pieza (`shownGear` en `core/chains.ts`): habría que pasarlas todas.
 
 
 ## Pendientes fuera de R1–R4 (no perder)

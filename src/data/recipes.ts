@@ -5,6 +5,7 @@
  */
 import { deHilo } from '../core/hilos';
 import { HILOS, HILO_IDS, type HiloId } from './hilos';
+import { PIEZA_IDS, esModelo, type PiezaId } from './piezas';
 import { isBeta } from '../core/motor/beta';
 import type { Item, ItemIcon, ItemKind } from '../core/model';
 import type { GearBase } from './items';
@@ -55,6 +56,8 @@ export interface Recipe {
   hours: number;
   /** El hilo del arma que sale (Beta). */
   hilo?: HiloId;
+  /** El modelo de la pieza que sale (Beta; `data/piezas.ts`). */
+  pieza?: PiezaId;
   /** Se sabe desde el principio; las demás se aprenden desmontando o como premio. */
   free?: boolean;
   /** Materiales que pide (se devuelven si se cancela). Las de la casa no piden nada. */
@@ -629,6 +632,8 @@ const DE_HILOS = Object.fromEntries(
   }),
 ) as Record<HiloId, Recipe>;
 
+for (const id of PIEZA_IDS) DE_SIEMPRE[id].pieza = id;
+
 export const RECIPES: Record<RecipeId, Recipe> = { ...DE_SIEMPRE, ...DE_HILOS };
 
 const VIEJAS = Object.keys(DE_SIEMPRE) as RecipeId[];
@@ -642,8 +647,11 @@ const POR_DIBUJO: Partial<Record<ItemIcon, RecipeId>> = Object.fromEntries(
   VIEJAS.filter((id) => !RECIPES[id].mats).map((id) => [RECIPES[id].icon, id]),
 );
 
-/** La receta que enseña un objeto al desmontarlo: un arma nueva, la de su hilo. */
-export function recipeOf(it: Pick<Item, 'icon' | 'hilo' | 'leyenda'>): RecipeId | undefined {
+/** La receta que enseña un objeto al desmontarlo: si tiene modelo, la suya. */
+export function recipeOf(
+  it: Pick<Item, 'icon' | 'hilo' | 'leyenda' | 'pieza'>,
+): RecipeId | undefined {
   if (it.hilo) return it.hilo;
+  if (it.pieza) return esModelo(it.pieza) ? it.pieza : undefined;
   return it.leyenda || !it.icon ? undefined : POR_DIBUJO[it.icon];
 }

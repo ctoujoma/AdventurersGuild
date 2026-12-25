@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { HILO_IDS, LEYENDA_IDS, puntosArma } from '../data/hilos';
+import { PIEZA_IDS, RELIQUIA_IDS, type PiezaId } from '../data/piezas';
 import { MAT_PRICE } from './balance';
 import {
   canSubir,
@@ -12,7 +13,7 @@ import {
 } from './crafting';
 import { newGame, reduce } from './game';
 import { priceOf } from './gear';
-import { deHilo, deLeyenda } from './hilos';
+import { deHilo, deLeyenda, dePieza } from './hilos';
 import { noCaben, type Material, type Mats } from './materials';
 import type { GameState, Item, Rarity } from './model';
 import { setBeta } from './motor/beta';
@@ -23,6 +24,8 @@ afterEach(() => setBeta(false));
 
 const arma = (r: Rarity, plus = 0, id = 'a', hilo: (typeof HILO_IDS)[number] = 'espada_guardia') =>
   ({ ...deHilo(hilo, r), id, ...(plus ? { plus } : {}) }) as Item;
+const pieza = (p: PiezaId, r: Rarity, plus = 0, id = 'a') =>
+  ({ ...dePieza(p, r), id, ...(plus ? { plus } : {}) }) as Item;
 const amen = (plus = 0, id = 'l') =>
   ({ ...deLeyenda('amen'), id, ...(plus ? { plus } : {}) }) as Item;
 const oro = (m: Mats) =>
@@ -58,9 +61,7 @@ describe('el templado de las armas', () => {
     expect(s.inventory[0]!.plus).toBe(4);
   });
 
-  it('sin Beta, y lo que no es un arma, hasta +4 como siempre', () => {
-    const botas = { id: 'b', name: 'Botas', kind: 'herramienta', icon: 'botas', plus: 3 } as Item;
-    expect(temperCost(botas)).toMatchObject({ to: 4 });
+  it('sin Beta, hasta +4 como siempre', () => {
     setBeta(false);
     expect(temperCost(arma(0, 1))).toMatchObject({ to: 2 });
     expect(subidaDe(arma(0, 1))).toBeNull();
@@ -132,6 +133,25 @@ describe('el templado de las armas', () => {
     expect(noCaben(s, { hierro: 1, cristal: 5 })).toEqual({ cristal: 5 });
   });
 
+  it('el resto del equipo, igual: su tope, subir con otra igual y desmontar', () => {
+    const { s, id } = forja(
+      pieza('cota', 0, 1),
+      pieza('cota', 0, 0, 'otra'),
+      pieza('coraza', 0, 0, 'no'),
+    );
+    expect(canTemper(s, id, 'a')).toMatch(/mejorado/);
+    expect(canSubir(s, id, 'a', 'no')).toMatch(/otra igual/);
+    const t = acaba(reduce(s, { type: 'subir', room: id, itemId: 'a', con: 'otra' }));
+    expect(t.inventory.find((x) => x.id === 'a')).toEqual(pieza('cota', 1, 1));
+    expect(undoable(s, id)).toHaveLength(3);
+    expect(devuelveDe(pieza('capa', 1))).toEqual({ tela: 2 });
+    expect(devuelveDe(pieza('amuleto', 3, 4))).toEqual({ hierbas: 3, cristal: 2 });
+    expect(devuelveDe(pieza('amuleto', 1))).toEqual({ cuero: 2 });
+    const leg = { ...dePieza('capa_elfica'), id: 'l', plus: 4 } as Item;
+    expect(subidaDe(leg)).toMatchObject({ queda: { plus: 5 }, sin: null });
+    expect(repetidasDe(leg, [{ ...leg, id: 'l2', plus: 0 }]).map((x) => x.id)).toEqual(['l2']);
+  });
+
   it('nunca se gasta una mejor que la que sube', () => {
     const { s, id } = forja(arma(0, 1), arma(3, 4, 'epica'), arma(0, 4, 'vieja'));
     expect(repetidasDe(s.inventory[0]!, s.inventory)).toEqual([]);
@@ -159,17 +179,20 @@ describe('el templado de las armas', () => {
       ...HILO_IDS.flatMap((h) =>
         ([0, 1, 2, 3] as const).flatMap((r) => [0, 1, 2, 3, 4].map((p) => arma(r, p, 'a', h))),
       ),
-      ...LEYENDA_IDS.flatMap((l) =>
-        [0, 1, 2, 3, 4, 5].map((plus) => ({ ...deLeyenda(l), id: 'l', plus }) as Item),
+      ...PIEZA_IDS.flatMap((p) =>
+        ([0, 1, 2, 3] as const).flatMap((r) => [0, 1, 2, 3, 4].map((n) => pieza(p, r, n))),
+      ),
+      ...[...LEYENDA_IDS.map(deLeyenda), ...RELIQUIA_IDS.map((x) => dePieza(x))].flatMap((g) =>
+        [0, 1, 2, 3, 4, 5].map((plus) => ({ ...g, id: 'l', plus }) as Item),
       ),
     ];
     for (const it of todas) {
-      const quien = `${it.hilo ?? it.leyenda} ${it.rarity} +${it.plus ?? 0}`;
+      const quien = `${it.hilo ?? it.leyenda ?? it.pieza} ${it.rarity} +${it.plus ?? 0}`;
       expect(oro(devuelveDe(it)), quien).toBeLessThan(priceOf(it));
       const sube = subidaDe(it);
       if (!sube) continue;
       const gana = priceOf(sube.queda) - priceOf(it);
-      const otra = priceOf({ ...it, rarity: it.leyenda ? 4 : 0, plus: 0 });
+      const otra = priceOf({ ...it, rarity: it.rarity === 4 ? 4 : 0, plus: 0 });
       expect(gana, quien).toBeLessThan(sube.con.gold + oro(sube.con.mats) + otra);
       if (sube.sin) expect(gana, quien).toBeLessThan(sube.sin.gold + oro(sube.sin.mats));
     }

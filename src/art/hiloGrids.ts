@@ -5,7 +5,7 @@ import { P } from './palette';
  * El dibujo de cada modelo de arma (`data/hilos.ts`), en rejillas de 14 × 14 como las de
  * `itemGrids.ts` y con sus mismas letras: la calidad pone el metal, el remate y las gemas; la
  * silueta es del modelo. Solo de aquí (`HILO_PAL`): `h` `H` hueso, `v` `V` hojas, `R` tela roja,
- * `n` madera oscura, `s` la cuerda del arco, `y` oro.
+ * `n` madera oscura, `s` la cuerda del arco, `q` pelo gris claro (con `s`, su sombra), `y` oro.
  */
 export const HILO_PAL: Record<string, string> = {
   h: P.sand,
@@ -15,6 +15,7 @@ export const HILO_PAL: Record<string, string> = {
   R: P.wine,
   n: P.rust,
   s: P.fog,
+  q: P.mist,
   y: P.gold,
 };
 
