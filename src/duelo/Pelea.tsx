@@ -9,12 +9,14 @@ import { RETARDO } from '../core/duelo-sincro';
 import { ABILITIES, STEP, alive, type Unit } from '../core/fight';
 import type { AtaqueId } from '../core/clases';
 import { GRACIA } from '../platform/puente';
+import { audio } from '../audio/audio';
 import { t } from '../textos';
 import { FightCrew, crewCard } from '../ui/FightCrew';
 import { Life } from '../ui/FightHud';
 import { PixIcon } from '../ui/PixIcon';
 import { Portrait } from '../ui/Portrait';
 import { aCola, actsOf, type ActView } from '../ui/intenciones';
+import { PARA_SON } from '../ui/sonParada';
 import { aumentoQueCabe, sigueHueco } from '../ui/lienzo';
 import { ESCRITORIO } from '../world/visor/encuadre';
 import { EscenaDuelo } from './escena';
@@ -94,8 +96,11 @@ export function Pelea({ partida: p }: { partida: Partida }) {
         img = null;
       },
     );
+    // Parar suena por el color de lo parado, como en las demás peleas.
+    escena.onParada = (color, limpia) => audio.play(PARA_SON[color] ?? 'parry', limpia ? 0.7 : 0.9);
     let raf = 0;
     let ultimo = 0;
+    let movido = '';
     const cuadro = (ahora: number) => {
       raf = requestAnimationFrame(cuadro);
       if (ahora - ultimo < CUADRO - 2) return;
@@ -104,6 +109,10 @@ export function Pelea({ partida: p }: { partida: Partida }) {
       if (!img || img.width !== b.w || img.height !== b.h)
         img = new ImageData(new Uint8ClampedArray(b.data.buffer as ArrayBuffer), b.w, b.h);
       ctx.putImageData(img, 0, 0);
+      // El temblor al parar: mueve el lienzo, no la pelea.
+      const { x, y } = escena.golpe.shake;
+      const css = x || y ? `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)` : '';
+      if (css !== movido) c.style.transform = movido = css;
     };
     raf = requestAnimationFrame(cuadro);
     return () => {

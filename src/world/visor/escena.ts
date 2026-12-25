@@ -320,7 +320,7 @@ export class Visor {
 export const wildEase = (w: number) => smooth(0, 1, w);
 
 /** Corre el cuadro `dy` píxeles en vertical (repite la fila del borde). */
-function shiftY(b: PixelBuffer, dy: number): void {
+export function shiftY(b: PixelBuffer, dy: number): void {
   const w = b.w;
   if (dy > 0) {
     b.data.copyWithin(dy * w, 0, (b.h - dy) * w);
