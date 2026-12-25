@@ -77,7 +77,7 @@ describe('el templado de las armas', () => {
   });
 
   it('en su tope sube con otra igual, sin perder las mejoras', () => {
-    const { s, id } = forja(arma(0, 1), arma(1, 0, 'otra'), arma(0, 0, 'peor'));
+    const { s, id } = forja(arma(0, 1), arma(0, 1, 'otra'), arma(0, 0, 'peor'));
     expect(subidaDe(arma(0))).toBeNull();
     expect(repetidasDe(s.inventory[0]!, s.inventory).map((x) => x.id)).toEqual(['peor', 'otra']);
     let t = reduce(s, { type: 'subir', room: id, itemId: 'a', con: 'peor' });
@@ -130,6 +130,28 @@ describe('el templado de las armas', () => {
     expect(noCaben(s, { cristal: 5 })).toEqual({});
     s.building.rooms.pop();
     expect(noCaben(s, { hierro: 1, cristal: 5 })).toEqual({ cristal: 5 });
+  });
+
+  it('nunca se gasta una mejor que la que sube', () => {
+    const { s, id } = forja(arma(0, 1), arma(3, 4, 'epica'), arma(0, 4, 'vieja'));
+    expect(repetidasDe(s.inventory[0]!, s.inventory)).toEqual([]);
+    expect(canSubir(s, id, 'a', 'epica')).toMatch(/igual/);
+    expect(repetidasDe(amen(4), [amen(5, 'l2'), amen(4, 'l3')]).map((x) => x.id)).toEqual(['l3']);
+  });
+
+  it('apagar la Beta a medias no pierde ni estropea nada', () => {
+    const { s, id } = forja(arma(0, 1), arma(0, 0, 'otra'), amen());
+    s.mats!.hierro = 5;
+    const sube = reduce(s, { type: 'subir', room: id, itemId: 'a', con: 'otra' });
+    const rompe = reduce(s, { type: 'undoItem', room: id, itemId: 'l' });
+    setBeta(false);
+    expect(acaba(sube).inventory.find((x) => x.id === 'a')).toMatchObject({ rarity: 1, plus: 1 });
+    // Con varias tiradas: en unas, al desmontar, habría salido una receta que no existe.
+    for (let i = 0; i < 20; i++) {
+      const u = acaba({ ...rompe, rng: rompe.rng + i * 7919 });
+      expect(u.recipes ?? []).toEqual(s.recipes ?? []);
+      expect(u.mats!.hierro).toBe(10);
+    }
   });
 
   it('vender da más que desmontar, y subir de calidad para vender no renta', () => {

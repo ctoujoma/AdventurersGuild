@@ -941,7 +941,8 @@ pieza a +4 pueda subir de calidad con materiales caros. Otra, de un tester: gast
 - La pantalla y las cantidades, aprobadas (página «El taller: mejorar, subir y desmontar»). **Hecho** (Beta):
   las cuentas en `core/templado.ts`, la acción `subir` y la ficha en `ui/panels/TemplarArma.tsx`. Regla: vender
   da siempre más oro que desmontar y vender los materiales (la vigila `templado.test.ts`); el arma común pasa a
-  valer 15 (`ARMA_MIN`). Si el material no cabe en el almacén, la ficha lo avisa antes de desmontar.
+  valer 15 (`ARMA_MIN`). La repetida que se gasta nunca es mejor que la que sube, y lo que saldrá se fija al
+  empezar (apagar la Beta a medias no pierde nada). Si el material no cabe en el almacén, la ficha lo avisa antes de desmontar.
 - Medido con los enemigos de los acechadores (#433), % de victorias contra uno solo / contra una manada con acechador
   (nivel 8, 1.000 peleas por caso, ±2). Cada calidad en su tope supera a la anterior:
 

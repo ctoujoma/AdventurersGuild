@@ -307,6 +307,7 @@ export function startSubir(s: GameState, roomId: string, itemId: string, con?: s
     room: roomId,
     item,
     sube: true,
+    queda: sube.queda,
     need: hoursToWork(cost.hours),
     done: 0,
     at: partOf(s),
@@ -382,6 +383,7 @@ export function startUndo(s: GameState, roomId: string, itemId: string): void {
   };
   const recipe = ensena(s, item);
   if (recipe) c.recipe = recipe;
+  if (seTempla(item)) c.da = devuelveDe(item);
   s.crafts = [...(s.crafts ?? []), c];
 }
 
@@ -703,8 +705,8 @@ function finish(s: GameState, c: Craft, rng: Rng, news: DawnEvent[]): void {
     });
     return;
   }
-  if (c.sube && c.item) {
-    const it = subidaDe(c.item)?.queda ?? c.item;
+  if (c.sube && c.queda) {
+    const it = c.queda;
     s.inventory.push(it);
     bump(s, 'tempered');
     logEnd(s, c, 'templado');
@@ -720,24 +722,23 @@ function finish(s: GameState, c: Craft, rng: Rng, news: DawnEvent[]): void {
   const place = shopMsg(s.building.rooms.find((r) => r.id === c.room)?.type);
   if (c.item) {
     // Desmontar devuelve algo de su material (si cabe).
-    if (seTempla(c.item)) {
-      const da = devuelveDe(c.item);
-      const { warn } = gainMats(s, da);
+    if (c.da) {
+      const { warn } = gainMats(s, c.da);
       news.push({
         t: msg('talleres.aviso.desmontado_da', {
           taller: place,
           objeto: c.item.name,
-          mats: matsMsg(da),
+          mats: matsMsg(c.da),
         }),
         k: 'good',
       });
       if (warn) news.push({ t: warn });
-      // Sin nada que aprender (ya se sabe, o es legendaria), solo el material.
-      if (!c.recipe || knownRecipes(s).includes(c.recipe)) {
-        logEnd(s, c, 'hecho', c.item.rarity);
-        return;
-      }
     } else if (c.item.icon) gainMats(s, { [materialDe(c.item)]: 1 });
+    // Sin nada que aprender (ya se sabe, o es legendaria), solo el material.
+    if (!c.recipe || s.recipes?.includes(c.recipe)) {
+      logEnd(s, c, 'hecho', c.item.rarity);
+      return;
+    }
     if (rng.chance(undoChance(s, c.room))) {
       s.recipes = [...(s.recipes ?? []), c.recipe!];
       logEnd(s, c, 'receta');

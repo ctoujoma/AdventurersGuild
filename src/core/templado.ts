@@ -78,14 +78,22 @@ export function subidaDe(it: Item): Subida | null {
   };
 }
 
-/** Las otras del arcón del mismo modelo, de la que menos vale a la que más. */
+const porValor = (a: Item, b: Item) =>
+  (a.rarity ?? 0) - (b.rarity ?? 0) || (a.plus ?? 0) - (b.plus ?? 0);
+
+/**
+ * Las otras del arcón del mismo modelo que se pueden gastar, de la que menos vale a la que más.
+ * Nunca una mejor que la que sube: se perdería sin querer.
+ */
 export const repetidasDe = (it: Item, arcon: readonly Item[]): Item[] =>
   arcon
     .filter(
       (x) =>
-        x.id !== it.id && (it.hilo ? x.hilo === it.hilo : !!it.leyenda && x.leyenda === it.leyenda),
+        x.id !== it.id &&
+        porValor(x, it) <= 0 &&
+        (it.hilo ? x.hilo === it.hilo : !!it.leyenda && x.leyenda === it.leyenda),
     )
-    .sort((a, b) => (a.rarity ?? 0) - (b.rarity ?? 0) || (a.plus ?? 0) - (b.plus ?? 0));
+    .sort(porValor);
 
 /** Lo que devuelve desmontarla, por calidad. */
 const DEVUELVE = {

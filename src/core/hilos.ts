@@ -185,6 +185,7 @@ function* sitios(s: GameState): Generator<[() => Item | undefined, (it: Item) =>
   for (const c of s.crafts ?? []) {
     yield de(c);
     yield [() => c.con, (it) => void (c.con = it)];
+    yield [() => c.queda, (it) => void (c.queda = it)];
   }
 }
 
