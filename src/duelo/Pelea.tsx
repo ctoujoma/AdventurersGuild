@@ -5,6 +5,7 @@
  */
 import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
 import { ATK_ICON, FAMILY_HEX } from '../art/intenciones';
+import { aspectoCon, type Aspecto } from '../core/duelo-aspecto';
 import { RETARDO } from '../core/duelo-sincro';
 import { ABILITIES, STEP, alive, type Unit } from '../core/fight';
 import type { AtaqueId } from '../core/clases';
@@ -155,6 +156,13 @@ export function Pelea({ partida: p }: { partida: Partida }) {
       );
   };
 
+  const marcas = useMemo(
+    () =>
+      new Map(
+        [...d.heroesDe.a, ...d.heroesDe.b].map((h) => [h.id, aspectoCon(h.aspecto, h.serie)]),
+      ),
+    [d],
+  );
   const crew = mios.map((u) => {
     const va = (enPausa && antes.to[u.id]) || u.target;
     const to = va ? d.unit(va) : undefined;
@@ -162,6 +170,7 @@ export function Pelea({ partida: p }: { partida: Partida }) {
     return crewCard(u, {
       name: corto(u),
       look: escena.lookDe(u.id),
+      marks: marcas.get(u.id),
       acts: enPausa
         ? acts.map((a) => (antes.cola.includes(`${u.id}:${a.kind}`) ? { ...a, queued: true } : a))
         : acts,
@@ -202,7 +211,14 @@ export function Pelea({ partida: p }: { partida: Partida }) {
       <header class="duelo-rival">
         <ul aria-label={t('duelo.pelea.suyos', { nombre: p.otro })}>
           {suyos.map((u) => (
-            <Rival key={u.id} u={u} escena={escena} mios={mios} onToca={() => toca(u.id)} />
+            <Rival
+              key={u.id}
+              u={u}
+              escena={escena}
+              marcas={marcas.get(u.id)}
+              mios={mios}
+              onToca={() => toca(u.id)}
+            />
           ))}
         </ul>
         <div class="duelo-datos">
@@ -273,11 +289,13 @@ export function Pelea({ partida: p }: { partida: Partida }) {
 function Rival({
   u,
   escena,
+  marcas,
   mios,
   onToca,
 }: {
   u: Unit;
   escena: EscenaDuelo;
+  marcas?: Aspecto;
   mios: Unit[];
   onToca: () => void;
 }) {
@@ -293,7 +311,7 @@ function Rival({
         disabled={!alive(u)}
         onClick={onToca}
       >
-        <Portrait look={escena.lookDe(u.id)} scale={1} alive={alive(u)} />
+        <Portrait look={escena.lookDe(u.id)} marks={marcas} scale={1} alive={alive(u)} />
         <span class="duelo-ficha-info">
           <span class="duelo-ficha-nombre">{corto(u)}</span>
           <Life hp={u.hp / u.max} foe />

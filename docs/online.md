@@ -162,7 +162,7 @@ oye: ni reglas ni motor. Los asaltos a la taberna (otra escena, en 3D) quedan fu
 | 0 | Fotogramas de referencia: `npm run escena -- grabar <fichero>` antes de tocar la escena y `comparar` después (un minuto; con un filtro, menos). | hecho |
 | A | `world/visor/gente.ts` y `replay.ts` admiten héroes en los dos bandos, en espejo. Las peleas de hoy, idénticas. | falta |
 | B | El sonido y el peso de cada golpe, fuera de `ui/BossFight.tsx`, a una pieza común. | falta |
-| D | El equipo de cada héroe (armadura, modelo y calidad del arma, legendaria, parche y cicatriz) viaja al otro jugador, solo para dibujarlo. | falta |
+| D | El equipo de cada héroe (armadura, modelo y calidad del arma, legendaria, parche y cicatriz) viaja al otro jugador, solo para dibujarlo (`core/duelo-aspecto.ts`; `peleadorDe` lo da como las demás peleas). Lo que no se conozca de lo que llega se quita, sin rechazar el equipo. | hecho; ya se ve en los retratos. En la escena, con C |
 | C | El duelo usa todo eso y se borra `duelo/escena.ts`. Avisar antes al hilo del online. | falta |
 
 **Decidido:** en el duelo los golpes se ven 0,25 s después de ocurrir, pero los avisos y la reacción salen al
