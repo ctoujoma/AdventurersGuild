@@ -102,6 +102,7 @@ export function EsperaSala({
           </div>
         </>
       )}
+      {e.renovado && !reta && !roto && <p class="duelo-lema">{t('duelo.puente.renovado')}</p>}
       <p class={roto ? 'duelo-mal' : 'duelo-lema'} role={roto ? 'alert' : 'status'}>
         {dice}
       </p>

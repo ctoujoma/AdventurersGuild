@@ -19,6 +19,7 @@ menu:
   sin_red: "Este navegador no deja conectar con otros jugadores. Prueba con Chrome, Edge, Firefox o Safari al día."
 # Con el puente (Cloudflare): un código de cinco letras para los dos.
 puente:
+  renovado: "El código de antes ha caducado: este es el nuevo."
   version: "Tenéis versiones distintas del juego: recargad los dos la página."
   entra_en: "Entrar en la sala {codigo}"
   largos: "¿No conecta? Usar códigos largos"
@@ -30,7 +31,7 @@ puente:
   enlace: "Copiar enlace"
   # Lo que pasa mientras no se han juntado.
   llamando: "Llamando al puente…"
-  espera_a: "Esperando a que entre. Puedes cambiar de app: al volver, la sala sigue aquí (10 minutos)."
+  espera_a: "Esperando a que entre. Puedes cambiar de app: al volver, la sala sigue aquí."
   espera_b: "Tu amigo no tiene ahora el juego delante. Empezáis en cuanto vuelva."
   juntando: "¡Ya estáis los dos! Conectando…"
   # Por qué no se puede.

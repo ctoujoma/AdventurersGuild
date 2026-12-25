@@ -11,7 +11,7 @@ import {
   type Equipo,
 } from '../core/duelo';
 import { conFichas, nivelMedio, type Casa } from '../core/duelo-ficha';
-import type { Hero } from '../core/model';
+import type { GameState, Hero } from '../core/model';
 import { deCodigo } from '../platform/online-codigo';
 import {
   aLaVista,
@@ -31,6 +31,7 @@ import type { PorNo } from '../../puente/buzon';
 import { amigos, type Amigo, type Reto } from '../platform/amigos';
 import { ListaAmigos, OfreceAmistad, RetoLlega, useAmigos } from './Amigos';
 import { EntraSala, EsperaSala } from './Puente';
+import { Tablon } from './Tablon';
 import { entrega, recibe } from '../platform/entrega';
 import { Codigo, PegaCodigo, admiteEnlace } from './Codigo';
 import { EligeEquipo } from './EligeEquipo';
@@ -98,13 +99,15 @@ interface Props {
   nombre?: string;
   /** Su partida: los héroes, la armería y el árbol (solo se lee). */
   casa?: Casa;
+  /** La partida entera, para el tablón de renombre. */
+  juego?: GameState | null;
   /** Volver al menú del juego; sin él (la página suelta), no hay a dónde. */
   onSalir?: () => void;
   /** El reto que ha aceptado antes de abrir esta pantalla. */
   reto?: Reto | null;
 }
 
-export function DueloApp({ nombre: propuesto = '', casa, onSalir, reto }: Props) {
+export function DueloApp({ nombre: propuesto = '', casa, juego = null, onSalir, reto }: Props) {
   const [g, setG] = useState(() => leer(propuesto.slice(0, 20), casa?.heroes ?? [], casa?.arbol));
   /** Cambia al volver: lo que se estaba preparando ya no cuenta. */
   const intento = useRef(0);
@@ -117,6 +120,7 @@ export function DueloApp({ nombre: propuesto = '', casa, onSalir, reto }: Props)
   const [cerca, setCerca] = useState(false);
   /** Con códigos largos, sin el puente (o porque no está). */
   const [largo, setLargo] = useState(!PUENTE);
+  const [vista, setVista] = useState<'duelo' | 'tablon'>('duelo');
   const [sinPermiso, setSinPermiso] = useState(false);
   const [, pinta] = useReducer((n: number) => n + 1, 0);
   const enlace = useMemo(delEnlace, []);
@@ -263,11 +267,11 @@ export function DueloApp({ nombre: propuesto = '', casa, onSalir, reto }: Props)
   const porPuente = (yo: 'a' | 'b', codigo?: string, reta?: Amigo) => {
     alMenu();
     const e = new PorPuente(PUENTE, yo, codigo);
-    let dicho = false;
+    let dicho = '';
     e.onAviso = () => {
       // En cuanto hay sala, se le manda el reto.
-      if (reta && e.codigo && !dicho) {
-        dicho = true;
+      if (reta && e.codigo && e.codigo !== dicho) {
+        dicho = e.codigo;
         amigos.reta(reta.id, e.codigo);
       }
       pinta(0);
@@ -330,7 +334,7 @@ export function DueloApp({ nombre: propuesto = '', casa, onSalir, reto }: Props)
   return (
     <main class="duelo">
       <header class="duelo-cab">
-        <h1>{t('duelo.titulo')}</h1>
+        <h1>{t(donde.en === 'menu' && vista === 'tablon' ? 'tablon.titulo' : 'duelo.titulo')}</h1>
         <span class="duelo-chapa">{t('duelo.prototipo')}</span>
         {(donde.en !== 'menu' || onSalir) && (
           <button class="btn btn-wood" onClick={donde.en === 'menu' ? onSalir : alMenu}>
@@ -339,7 +343,23 @@ export function DueloApp({ nombre: propuesto = '', casa, onSalir, reto }: Props)
         )}
       </header>
       {!jugando && <RetoLlega onAcepta={aceptaReto} />}
-      {donde.en === 'menu' && (
+      {donde.en === 'menu' && PUENTE && (
+        <div class="duelo-botones" role="tablist">
+          {(['duelo', 'tablon'] as const).map((v) => (
+            <button
+              key={v}
+              class="btn btn-wood"
+              role="tab"
+              aria-selected={vista === v}
+              onClick={() => setVista(v)}
+            >
+              {t(`tablon.vista.${v}`)}
+            </button>
+          ))}
+        </div>
+      )}
+      {donde.en === 'menu' && vista === 'tablon' && <Tablon juego={juego} nombre={nombre} />}
+      {donde.en === 'menu' && vista === 'duelo' && (
         <>
           <p class="duelo-lema">{t('duelo.lema')}</p>
           <label class="duelo-campo">

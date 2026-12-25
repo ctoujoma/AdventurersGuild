@@ -559,3 +559,100 @@
   box-sizing: border-box;
   transform: translateX(-50%);
 }
+
+/* El tablón de renombre. */
+.duelo [role='tab'][aria-selected='true'] {
+  color: var(--gold);
+  box-shadow: inset 0 -4px 0 var(--gold);
+}
+.tablon {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 620px;
+}
+.tablon h2 {
+  margin: 0;
+  font: 700 20px/1.2 var(--pixel);
+}
+.tablon-mes {
+  font: 700 20px/1.2 var(--pixel);
+}
+.tablon-cifras {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+.tablon-cifras button {
+  min-height: 40px;
+  padding: 4px;
+  font: 700 15px var(--body);
+  color: var(--letra-suave);
+  background: #262b44;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+.tablon-cifras button[aria-checked='true'] {
+  color: var(--letra-clara);
+  border-color: var(--gold);
+}
+.tablon-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tablon-lista li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-top: 1px solid var(--filo);
+}
+.tablon-lista li.is-yo {
+  background: #262b44;
+}
+.tablon-lista li > span {
+  flex: 1;
+  min-width: 0;
+}
+.tablon-lista li > span b,
+.tablon-lista small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.tablon-lista small,
+.tablon-privado small {
+  color: var(--letra-suave);
+}
+.tablon-puesto {
+  flex: none;
+  width: 2ch;
+  text-align: right;
+  font: 700 18px var(--pixel);
+  color: var(--letra-suave);
+}
+.tablon-lista .is-podio .tablon-puesto,
+.tablon-valor,
+.tablon-nombre {
+  color: var(--gold);
+}
+.tablon-valor {
+  flex: none;
+  font: 700 18px var(--pixel);
+}
+.tablon-escudo {
+  flex: none;
+}
+.tablon-piezas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+.tablon-privado {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--filo);
+}
