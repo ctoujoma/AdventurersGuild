@@ -120,7 +120,7 @@ import { Rng } from './rng';
 import type { FoeKind } from '../data/journey';
 import { gearList } from './gear';
 import { bump, emptyStats } from './feats';
-import { defeated } from './bestiary';
+import { beatenBy, defeated } from './bestiary';
 import { msg, t, tl, type Msg, type Params, type Txt } from '../textos';
 
 export const HEADINGS: readonly Heading[] = ['bosque', 'sierra', 'marismas', 'ruinas'];
@@ -876,11 +876,10 @@ function battle(
   // La vida: cada uno, la que le quede; quien cae, grave (si ya iba grave, al suelo); si
   // pierden, uno más se lleva otro golpe.
   if (guardian && res.won) bump(s, 'bosses');
-  if (res.won)
-    defeated(
-      s,
-      guardian ? `guardian:${guardianOf(e.heading, foe).key}` : `exp:${e.heading}:${foe}`,
-    );
+  (res.won ? defeated : beatenBy)(
+    s,
+    guardian ? `guardian:${guardianOf(e.heading, foe).key}` : `exp:${e.heading}:${foe}`,
+  );
   // La regla de todas las peleas (`applyFight`, T4.1) con el desgaste de las expediciones: cada
   // uno, lo que pierde por `EXP_FIGHT_WEAR`; quien cae, grave (si ya iba grave, al suelo); la
   // muerte, al volver.

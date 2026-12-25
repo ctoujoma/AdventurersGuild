@@ -2717,7 +2717,7 @@ export function App() {
             back={{ label: t('pantallas.app.el_gremio'), onBack: () => openPanel('gremio') }}
             onClose={() => openPanel(null)}
           >
-            <BestiaryPanel game={game} />
+            <BestiaryPanel game={game} calm={settings.calm} />
           </Panel>
         )}
         {panel === 'historial' && (

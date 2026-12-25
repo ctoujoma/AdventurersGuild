@@ -692,7 +692,7 @@ function stepUp(src: PixelBuffer, left: boolean): PixelBuffer {
 }
 
 /** Respiración: cabeza y pecho bajan un píxel; caderas y piernas se quedan quietas. */
-function breathe(src: PixelBuffer): PixelBuffer {
+export function breathe(src: PixelBuffer): PixelBuffer {
   const out = src.clone();
   const split = HEADROOM + 15;
   for (let y = split + 1; y >= 1; y--) {
