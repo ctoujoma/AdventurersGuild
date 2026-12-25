@@ -49,7 +49,10 @@ const DEC: Record<Cifra, number> = {
 const PCT: Partial<Record<Cifra, true>> = { dodge: true, crit: true };
 
 /** El contexto de la ficha en la partida (la armería de la casa). */
-export const ctxOf = (game: Pick<GameState, 'fac'>): FichaCtx => ({ fac: game.fac });
+export const ctxOf = (game: Pick<GameState, 'fac' | 'arbol'>): FichaCtx => ({
+  fac: game.fac,
+  arbol: game.arbol,
+});
 
 type F = ReturnType<typeof fichaVisible>;
 

@@ -6,6 +6,9 @@
 import { ARMAS, VA_CON, type VaCon } from '../core/armas';
 import { RESPUESTAS } from '../core/clases';
 import { sueltaEscudo } from '../core/equipar';
+import { maestriaDe } from '../core/maestrias';
+import { enMaestria } from './HeroHabilidades';
+import { nombreNodo } from './nodos';
 import { fichaVisible } from '../core/fichaVista';
 import type { GameState, Hero, Item } from '../core/model';
 import { itemName } from '../data/items';
@@ -32,6 +35,7 @@ export function ArmaCompara({ game, hero: h, it }: { game: GameState; hero: Hero
     { k: 'golpe', antes: cada(a), ahora: cada(b) },
   ];
   const suelta = sueltaEscudo(h, it);
+  const mae = maestriaDe(h, it, game.arbol);
   return (
     <>
       <span class="arma-datos">
@@ -57,6 +61,21 @@ export function ArmaCompara({ game, hero: h, it }: { game: GameState; hero: Hero
           })}
         </span>
       )}
+      {mae.suya ? (
+        enMaestria(mae) && (
+          <span class="arma-va">
+            <Icon name="star" size={10} />{' '}
+            {t('ficha.arma.maestria', { nombre: nombreNodo(enMaestria(mae)!) })}
+          </span>
+        )
+      ) : h.kit?.rama ? (
+        <span class="arma-suelta">
+          {t('ficha.arma.sin_maestria', {
+            arma: t(`peleas.armas.nombre.${b.arma}`),
+            rama: t(`peleas.ramas.${h.kit.rama}.nombre`),
+          })}
+        </span>
+      ) : null}
       {suelta && (
         <span class="arma-suelta">{t('ficha.arma.suelta', { escudo: itemName(suelta) })}</span>
       )}

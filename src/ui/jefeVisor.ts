@@ -33,6 +33,17 @@ const SITIO: Record<BossKind, { lugar?: Lugar; weather: ExpWeather; wild: number
 /** La hora de una pelea que se resolvió sola (de noche). */
 const NOCHE = 23;
 
+/** El grupo en la escena; con un segundo puñal, quien lleva una maestría de puñal. */
+const grupoDe = (f: BossFight): MarchNow['crew'] =>
+  f.heroes.map((h) => {
+    const e = f.sim?.setup.units.find((u) => u.id === h.id)?.efecto;
+    return {
+      ...h,
+      fate: 'ok' as const,
+      ...(e === 'doble' || e === 'veneno' ? { segundo: true as const } : {}),
+    };
+  });
+
 /**
  * La escena de la pelea de un jefe, sin los muñecos ni la pelea (eso va aparte): `live`, si el
  * jugador la ve ahora, al llegar el aviso (a la hora del juego); si no, la de cuando se vio en
@@ -49,7 +60,7 @@ export function bossNow(game: GameState, f: BossFight, live: boolean): MarchNow 
       ...ex,
       rival: undefined,
       sim: undefined,
-      crew: f.heroes.map((h) => ({ ...h, fate: 'ok' as const })),
+      crew: grupoDe(f),
       mode: 'fight',
       hour,
       night: hour >= 20 || hour < 5.5,
@@ -68,7 +79,7 @@ export function bossNow(game: GameState, f: BossFight, live: boolean): MarchNow 
   return {
     seed: `jefe-${f.boss}-${f.place}`,
     terrain,
-    crew: f.heroes.map((h) => ({ ...h, fate: 'ok' as const })),
+    crew: grupoDe(f),
     mode: 'fight',
     night,
     home: false,

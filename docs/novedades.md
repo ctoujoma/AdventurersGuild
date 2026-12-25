@@ -93,3 +93,6 @@ tutorial). Al cerrarlo (×, fuera o «¡Entendido!») queda en `GameState.seenNe
   legendarias a +5 y desmontar siempre. Imágenes propias `src/assets/novedades/templado-*.jpg`, de la pestaña «Templar».
 - `areas` (25 dic, solo con Beta: `when: () => isBeta()`): los ataques de área de los enemigos, lo que deja cada uno y
   cómo se paran o se quitan. Imágenes propias `src/assets/novedades/areas-*.jpg`, de `tools/shots/areas-novedades.ts`.
+- `maestrias` (25 dic, solo con Beta: `when: () => isBeta()`): las maestrías de arma: el manejo, los efectos, la
+  ranura de la ficha y cuándo sale vacía. Imágenes propias `src/assets/novedades/maestrias-*.jpg` (la de los efectos,
+  de `tools/maestrias.ts`).

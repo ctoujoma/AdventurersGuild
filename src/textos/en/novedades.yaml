@@ -260,3 +260,17 @@ areas:
   remedio:
     titulo: "How to stop them"
     texto: "They all warn in blue: stop them with a blue reaction. If you are too late, a green one clears fire, poison and bleeding from the party."
+maestrias:
+  nombre: "Weapon masteries (Beta)"
+  arbol:
+    titulo: "Masters of their weapon"
+    texto: "Masteries can now be researched in the Old Oak. At level 8, handling: normal hits land 10% harder and come 10% faster."
+  efectos:
+    titulo: "Every weapon, its own effect"
+    texto: "At level 15, every few hits an effect kicks in: axes cause bleeding, maces stun, the mage's staff sets enemies on fire… There are twelve."
+  ficha:
+    titulo: "No need to pick"
+    texto: "The mastery of the weapon they carry is the one that counts. You can see it in the “Mastery” slot of their skills."
+  vacia:
+    titulo: "Mind the weapon"
+    texto: "Each branch works with certain weapons. With any other, the slot shows empty and tells you which ones fit; you are also warned when you change their weapon."

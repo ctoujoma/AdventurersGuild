@@ -13,7 +13,6 @@ import {
   type ArbolState,
   type Nodo,
 } from './arboles';
-import { kitDe, limpiaKit } from './clases';
 import { newGame, reduce } from './game';
 import { generateHero } from './generate';
 import { Rng } from './rng';
@@ -84,12 +83,5 @@ describe('alcanzado', () => {
     // Si se va, lo visto sigue visto.
     s = reduce({ ...s, heroes: s.heroes.filter((x) => x.id !== h.id) }, { type: 'tip', id: 'x' });
     expect(alcanzadoDe('picaro', s.arbol)).toBe(8);
-  });
-});
-
-describe('maestría de arma (reservada)', () => {
-  it('sin nodos: el kit no la guarda', () => {
-    expect(kitDe('guerrero', 15, { maestria: 'espada' }, VACIO).maestria).toBeUndefined();
-    expect(limpiaKit({ cls: 'guerrero', lvl: 15 }, { maestria: 'espada' }, VACIO)).toBeUndefined();
   });
 });

@@ -23,6 +23,8 @@
  * **su propio** nivel).
  */
 import type { AtaqueId, PasivaId, RespuestaId } from './clases';
+import type { ArmaReal } from '../data/hilos';
+import type { EfectoId } from './maestrias';
 import type { ClassId } from './party';
 
 export type RamaId =
@@ -47,8 +49,11 @@ export type Pieza =
   | { k: 'especial'; ataque: AtaqueId }
   | { k: 'reaccion'; respuesta: RespuestaId }
   | { k: 'mejora'; de: AtaqueId | RespuestaId }
-  /** Maestría de arma: reservada (qué da y cómo se gana, por decidir); una activa por héroe. */
-  | { k: 'maestria'; arma: string }
+  /**
+   * Maestría de arma (`core/maestrias.ts`): sin `efecto`, el manejo. `gemelo`: el mismo manejo en la
+   * otra rama (se investiga una vez).
+   */
+  | { k: 'maestria'; arma: ArmaReal; efecto?: EfectoId; gemelo?: string }
   | { k: 'pronto' };
 
 export type Nodo = Pieza & {
@@ -79,6 +84,8 @@ export interface ArbolState {
   alcanzado?: Partial<Record<ClassId, number>>;
   /** Todo abierto, sin rama ni nivel (el Campo de pruebas y el truco de pruebas). */
   libre?: boolean;
+  /** Los duelos: el árbol de la partida, pero sin maestrías de arma. */
+  sinMaestrias?: true;
 }
 
 /** El árbol entero abierto (el Campo de pruebas). */
@@ -223,6 +230,59 @@ const RAMAS: Record<ClassId, [RamaId, Corto[]][]> = {
   ],
 };
 
+/** El nivel del manejo de un arma y el de su efecto propio (usuario, 25 dic). */
+export const NIVEL_MAESTRIA = { manejo: 8, efecto: 15 } as const;
+
+/** Las maestrías de cada rama, con el efecto de cada arma (la primera, la que está en las dos). */
+const MAESTRIAS: Readonly<Record<RamaId, readonly (readonly [ArmaReal, EfectoId])[]>> = {
+  muralla: [
+    ['espada', 'contraataque'],
+    ['maza', 'aturde'],
+  ],
+  rompedor: [
+    ['espada', 'rompe'],
+    ['hacha', 'sangra'],
+  ],
+  sombra: [
+    ['punal', 'doble'],
+    ['espada', 'contraataque'],
+  ],
+  ponzona: [['punal', 'veneno']],
+  elementos: [
+    ['baculo', 'brasa'],
+    ['varita', 'rebote'],
+  ],
+  arcano: [['baculo', 'cura']],
+  sanador: [['baculo', 'cura']],
+  inquisidor: [
+    ['baculo', 'deslumbra'],
+    ['maza', 'aturde'],
+  ],
+  arquero: [['arco', 'medido']],
+  trampero: [['arco', 'marca']],
+};
+
+/** Los dos nodos de maestría de cada arma de una rama. */
+function maestrias(cls: ClassId, rama: RamaId): Nodo[] {
+  const otra = RAMAS[cls].map(([r]) => r).find((r) => r !== rama)!;
+  return MAESTRIAS[rama].flatMap(([arma, efecto]): Nodo[] => {
+    const base = { cls, rama, k: 'maestria' as const, arma };
+    const pide = (n: number): Requisito[] => [{ k: 'nivel', n }, { k: 'investigado' }];
+    const { manejo, efecto: alto } = NIVEL_MAESTRIA;
+    const doble = MAESTRIAS[otra].some(([a]) => a === arma);
+    return [
+      {
+        ...base,
+        id: `manejo_${rama}_${arma}`,
+        nivel: manejo,
+        requisitos: pide(manejo),
+        ...(doble ? { gemelo: `manejo_${otra}_${arma}` } : {}),
+      },
+      { ...base, id: `maestria_${rama}_${arma}`, nivel: alto, requisitos: pide(alto), efecto },
+    ];
+  });
+}
+
 function nodos(cls: ClassId): Nodo[] {
   const [pasiva, ataque, respuesta] = RAIZ[cls];
   const raiz: Nodo[] = [
@@ -230,8 +290,8 @@ function nodos(cls: ClassId): Nodo[] {
     { id: ataque, cls, nivel: 1, requisitos: [], k: 'especial', ataque },
     { id: respuesta, cls, nivel: 1, requisitos: [], k: 'reaccion', respuesta },
   ];
-  const ramas = RAMAS[cls].flatMap(([rama, xs]) =>
-    xs.map((x): Nodo => {
+  const ramas = RAMAS[cls].flatMap(([rama, xs]) => [
+    ...xs.map((x): Nodo => {
       const base = {
         cls,
         rama,
@@ -249,7 +309,8 @@ function nodos(cls: ClassId): Nodo[] {
           return { ...base, id: `pronto_${rama}`, k: 'pronto' };
       }
     }),
-  );
+    ...maestrias(cls, rama),
+  ]);
   return [...raiz, ...ramas];
 }
 
@@ -294,7 +355,7 @@ export function falta(n: Nodo, h: Quien, st?: ArbolState): Requisito[] {
       case 'nivel':
         return h.lvl < r.n;
       case 'investigado':
-        return !(st?.investigado[n.cls] ?? []).includes(n.id);
+        return !investigado(n, st);
       case 'pergamino':
         return !(st?.pergaminos ?? []).some((p) => p.id === r.id);
     }
@@ -328,9 +389,11 @@ export const llegado = (n: Nodo, st?: ArbolState): boolean =>
 /** Si el gremio ve el nodo: han llegado a su umbral y, si es secreto, tiene su pergamino. */
 export const vista = (n: Nodo, st?: ArbolState): boolean => llegado(n, st) && visible(n, st);
 
-/** Si lo ha investigado la sala para su clase. */
-export const investigado = (n: Nodo, st?: ArbolState): boolean =>
-  (st?.investigado[n.cls] ?? []).includes(n.id);
+/** Si lo ha investigado la sala para su clase (el manejo, en cualquiera de sus dos ramas). */
+export const investigado = (n: Nodo, st?: ArbolState): boolean => {
+  const xs = st?.investigado[n.cls] ?? [];
+  return xs.includes(n.id) || (n.k === 'maestria' && !!n.gemelo && xs.includes(n.gemelo));
+};
 
 /**
  * Si la sala lo puede investigar ya: pide investigarse, el gremio lo ve y aún no está. La sala

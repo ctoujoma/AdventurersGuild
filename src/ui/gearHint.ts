@@ -31,7 +31,7 @@ function houseAdvice(game: GameState): Map<string, Upgrade[]> {
   const home = game.heroes.filter((x) => x.status === 'ok' || x.status === 'herido');
   // Con Beta (T2.3), por la ficha de combate y según su papel (desde un 5 %).
   const advice: Map<string, Upgrade[]> = isBeta()
-    ? consejoFicha(home, gearInStock(game), { fac: game.fac })
+    ? consejoFicha(home, gearInStock(game), { fac: game.fac, arbol: game.arbol })
     : gearAdvice(home, gearInStock(game));
   last = { of, advice };
   return advice;
@@ -77,7 +77,7 @@ export function gearHintText(
   const p = { cosas: listNames(nouns.map((n) => n[0] as string)), varias: many, nombre: name };
   if (!isBeta() || !h || !game) return t('ficha.gearhint.hay_en_el_arcon', p);
   const worn = { ...h.worn, ...Object.fromEntries(ups.map((u) => [u.slot, u.item])) };
-  const c = comparar(h, h.worn, worn, { fac: game.fac });
+  const c = comparar(h, h.worn, worn, { fac: game.fac, arbol: game.arbol });
   const a = Math.round(c.aguante * 100);
   const g = Math.round(c.pegada * 100);
   const que =

@@ -85,7 +85,7 @@ function GivePicks({
         isBeta()
           ? quienes
               .filter((h) => !noPuede(h, it))
-              .map((h) => [h.id, provecho(h, it, { fac: game.fac })] as const)
+              .map((h) => [h.id, provecho(h, it, { fac: game.fac, arbol: game.arbol })] as const)
           : [],
       ),
     [it, game.heroes, game.fac],
