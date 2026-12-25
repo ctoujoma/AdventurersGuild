@@ -233,14 +233,87 @@ export const TROPHY_REP = 3;
 /** Días de cama que se recuperan cada noche. */
 export const healRate = (enf: number) => 1 + enf;
 
-/** Rangos del gremio: `id` (y clave de `etiquetas.rangos`), nombre escrito y reputación. */
-export const RANKS: readonly { id: string; name: string; at: number }[] = [
-  ['cobre', 0],
-  ['hierro', 40],
-  ['plata', 100],
-  ['oro', 180],
-  ['leyenda', 300],
-].map(([id, at]) => ({ id: id as string, name: t(`etiquetas.rangos.${id}`), at: at as number }));
+/**
+ * Rangos del gremio (usuario, 25 dic: siete, con tres escalones cada uno): `id` (y clave de
+ * `etiquetas.rangos`), nombre escrito, la fama con la que se entra (`at`, el escalón I) y la de
+ * los tres escalones.
+ */
+export const RANKS: readonly {
+  id: string;
+  name: string;
+  at: number;
+  pasos: readonly [number, number, number];
+}[] = (
+  [
+    ['cobre', [0, 12, 25]],
+    ['hierro', [40, 60, 80]],
+    ['plata', [100, 125, 150]],
+    ['oro', [180, 220, 260]],
+    ['platino', [300, 400, 500]],
+    ['mitril', [650, 850, 1100]],
+    ['leyenda', [1500, 2200, 3200]],
+  ] as const
+).map(([id, pasos]) => ({ id, name: t(`etiquetas.rangos.${id}`), at: pasos[0], pasos }));
+
+/** Pasada Leyenda III, un escalón más (IV, V…) cada tanta fama, sin fin. */
+export const FAMA_SIN_FIN = 1000;
+const ULTIMO = RANKS.length * 3 - 1;
+
+/** El escalón del gremio, contado desde Cobre I (0). Los rangos van de tres en tres. */
+export function gradoDe(rep: number): number {
+  const fin = RANKS.at(-1)!.pasos[2];
+  if (rep >= fin) return ULTIMO + Math.floor((rep - fin) / FAMA_SIN_FIN);
+  let g = 0;
+  RANKS.forEach((r, k) => r.pasos.forEach((at, p) => rep >= at && (g = k * 3 + p)));
+  return g;
+}
+/** La fama con la que se llega a un escalón. */
+export const gradoAt = (g: number): number =>
+  g > ULTIMO
+    ? RANKS.at(-1)!.pasos[2] + (g - ULTIMO) * FAMA_SIN_FIN
+    : RANKS[Math.floor(g / 3)]!.pasos[g % 3]!;
+/** El rango de un escalón (índice de `RANKS`). */
+export const gradoRango = (g: number) => Math.min(RANKS.length - 1, Math.floor(g / 3));
+/** El número del escalón dentro de su rango: 1, 2, 3 (y en el último, 4, 5…). */
+export const gradoPaso = (g: number) => g - gradoRango(g) * 3 + 1;
+/** «II», «IV»… (los escalones se cuentan en romanos). */
+export function romano(n: number): string {
+  let out = '';
+  for (const [v, r] of [
+    [100, 'C'],
+    [90, 'XC'],
+    [50, 'L'],
+    [40, 'XL'],
+    [10, 'X'],
+    [9, 'IX'],
+    [5, 'V'],
+    [4, 'IV'],
+    [1, 'I'],
+  ] as const)
+    while (n >= v) {
+      out += r;
+      n -= v;
+    }
+  return out;
+}
+/** «plata II», para guardarlo en un texto. */
+export const gradoMsg = (g: number): Msg =>
+  msg('rangos.grado', { rango: rankMsg(gradoRango(g)), n: romano(gradoPaso(g)) });
+
+/** Al estrenar los escalones, la fama de las partidas de antes baja hasta aquí (Platino I). */
+export const FAMA_ESTRENO = 350;
+/** La bolsa de oro de los escalones II y III, por rango; pasado Leyenda III, la última. */
+export const BOLSA_GRADO: readonly (readonly [number, number])[] = [
+  [40, 60],
+  [80, 120],
+  [150, 220],
+  [250, 350],
+  [500, 700],
+  [900, 1200],
+  [1500, 2000],
+];
+/** La calidad de las tres piezas a elegir al entrar en un rango (índice de `RANKS`). */
+export const PIEZA_RANGO = [1, 1, 2, 2, 3, 3, 4] as const;
 
 /**
  * El oro de los objetivos de contar, por rango (índice de `RANKS`): a más rango, la caja es más
@@ -293,6 +366,18 @@ export function rankIndex(rep: number): number {
   });
   return i;
 }
+
+/**
+ * El rango para lo que crece con él y se ajustó con cinco (asaltos, incidentes, botín…): de Platino
+ * para arriba, como en Platino.
+ */
+const RANGO_TOPE = 4;
+export const rangoTope = (rep: number) => Math.min(RANGO_TOPE, rankIndex(rep));
+/**
+ * El rango con sus tercios, para los encargos: cada escalón los hace más duros y mejor pagados
+ * (`perHero`, en `generate.ts`).
+ */
+export const rangoEncargos = (rep: number) => gradoDe(rep) / 3;
 
 export const BOARD_SIZE = (tab: number, mapas = 0) => 3 + Math.min(2, tab) + mapas;
 /** Cada cuántos días llega un candidato nuevo. */

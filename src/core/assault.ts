@@ -44,7 +44,7 @@ import {
   WORKER_HP,
   banditHit,
   banditHpK,
-  rankIndex,
+  rangoTope,
 } from './balance';
 import {
   ABILITIES,
@@ -351,7 +351,7 @@ const lockpick = (pack: readonly Fighter[]) =>
 
 /** Fuerza de una banda que viniera esta noche (la anunciada, si hay chivatazo). */
 export function likelyStrength(s: GameState, notoriety: number): number {
-  return s.raid?.strength ?? 8 + rankIndex(s.rep) * 5 + Math.floor(notoriety / 15);
+  return s.raid?.strength ?? 8 + rangoTope(s.rep) * 5 + Math.floor(notoriety / 15);
 }
 
 /** La semilla del asalto de esta noche: la escena en directo y el núcleo arman el mismo. */

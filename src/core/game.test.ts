@@ -558,6 +558,6 @@ describe('hay que salir de aventura', () => {
     // Al recuperarlo, se cuenta.
     n = endDay({ ...n, rep: 320, quiet: 0 });
     expect(n.rankLost).toBeUndefined();
-    expect(n.dawn.some((e) => /vuelve a ser de leyenda/.test(tx(e.t)))).toBe(true);
+    expect(n.dawn.some((e) => /vuelve a ser de platino/.test(tx(e.t)))).toBe(true);
   });
 });

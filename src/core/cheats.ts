@@ -6,7 +6,7 @@ import { CHAINS, HISTORIAS } from '../data/chains';
 import type { BossKind } from '../data/bosses';
 import { INCIDENTS } from '../data/incidents';
 import { BANDS } from '../data/raids';
-import { DAY_SECONDS, DUSK, NIGHT_ROLL, rankIndex } from './balance';
+import { DAY_SECONDS, DUSK, NIGHT_ROLL, rangoTope } from './balance';
 import { activeChain, advanceChain, chainDef, fightRoster, offerChain } from './chains';
 import { endDay, tick } from './game';
 import { MESSENGER_EVENT } from './messenger';
@@ -103,7 +103,7 @@ export function cheat(state: GameState, kind: Cheat): { state: GameState; note: 
       s.raid = {
         day: s.day + 1,
         band: rng.pick(BANDS),
-        strength: 8 + rankIndex(s.rep) * 5 + rng.int(0, 4),
+        strength: 8 + rangoTope(s.rep) * 5 + rng.int(0, 4),
         warned: true,
       };
       return { state: s, note: t('trucos.asalto') };

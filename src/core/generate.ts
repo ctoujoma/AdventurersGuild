@@ -155,6 +155,8 @@ export function generateHero(rng: Rng, id: string, opts: HeroOptions): Hero {
 
 /** Fuerza típica de un héroe en su habilidad fuerte, según el rango (el techo del tablón). */
 const perHero = (rank: number) => 4.4 + rank * 1.7;
+/** El rango entero para lo demás del encargo (huecos, recorte de la paga, botín): hasta Platino. */
+const rangoEntero = (rank: number) => Math.min(4, Math.floor(rank));
 
 const SKILLS: readonly SkillId[] = ['Combate', 'Trampas', 'Arcano', 'Supervivencia'];
 /** Las habilidades que no son la pelea (con Beta, Combate deja de serlo: U1). */
@@ -226,7 +228,8 @@ export function pickStory(rng: Rng, type: QuestType): readonly [string, string] 
 export function generateQuest(
   rng: Rng,
   id: string,
-  rank: number,
+  /** El rango con sus tercios (`rangoEncargos`): cada escalón, más duros y mejor pagados. */
+  escalon: number,
   uidItem: string,
   free = false,
   forceType?: QuestType,
@@ -243,6 +246,7 @@ export function generateQuest(
   /** Con Beta, las clases del gremio: la mitad de las armas del botín son de las suyas. */
   clases?: readonly ClassId[],
 ): Quest {
+  const rank = rangoEntero(escalon);
   const type = forceType ?? rng.pick(QUEST_TYPES);
   const tpl = TEMPLATES[type];
   const shady = rng.chance(0.12);
@@ -258,7 +262,7 @@ export function generateQuest(
     [4, rank],
   ]);
   // A la medida de casa, sin pasar de lo que da el rango; y de todo: fácil, justo o difícil.
-  const base = power === undefined ? perHero(rank) : Math.min(power, perHero(rank));
+  const base = power === undefined ? perHero(escalon) : Math.min(power, perHero(escalon));
   const tier = power === undefined ? 1 : rng.weighted<number>(BOARD_TIERS.map((t) => [t.k, t.w]));
   const jitter = rng.int(-2, 2);
   const mainDiff = Math.round(base * tier * slots + jitter);

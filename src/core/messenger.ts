@@ -14,7 +14,7 @@ import {
   MESSENGER_WAIT,
   NIGHT_ROLL,
   RUMOR_FROM_DAY,
-  rankIndex,
+  rangoEncargos,
 } from './balance';
 import { generateQuest, homeFight, homePower } from './generate';
 import { guardsAt } from './guards';
@@ -46,7 +46,7 @@ export function urgentQuest(s: GameState, rng: Rng): Quest {
     generateQuest(
       rng,
       `q${s.uid++}`,
-      rankIndex(s.rep),
+      rangoEncargos(s.rep),
       `i${s.uid++}`,
       s.mode === 'libre',
       undefined,

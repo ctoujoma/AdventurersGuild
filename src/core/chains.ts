@@ -10,7 +10,7 @@ import { CHAINS, CRONISTA, HISTORIAS, type StoryDef } from '../data/chains';
 import { GEAR } from '../data/items';
 import { clientLabelMsg } from '../data/quests';
 import { PLACE_INFO } from '../data/places';
-import { HISTORIAS_A_LA_VEZ, JEFE_PLAZAS, rankIndex } from './balance';
+import { HISTORIAS_A_LA_VEZ, JEFE_PLAZAS, rangoEncargos } from './balance';
 import { emptyStats } from './feats';
 import { generateQuest, homeFight, homePower } from './generate';
 import type { BossFight, DawnEvent, GameState, Hero, Quest, Report } from './model';
@@ -55,7 +55,7 @@ export function chainQuest(
   const q = generateQuest(
     rng,
     `q${s.uid++}`,
-    rankIndex(s.rep),
+    rangoEncargos(s.rep),
     `i${s.uid++}`,
     s.mode === 'libre',
     st.type,

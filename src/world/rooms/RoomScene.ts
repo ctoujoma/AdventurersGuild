@@ -489,6 +489,9 @@ const ROAD_LAMPS = [90, 10, -70, -150, -230];
 const FLY = 40;
 const ROAD_LAMP_Z = 24;
 const ROAD_SWING: SwingSpec = { kind: 'lampara', hook: Prop.ROAD_LANTERN_HOOK };
+/** El escudo con su rango, solo si va pintado en el hastial (si no, el corte no cambia con él). */
+const conRango = (m: SceneModel) =>
+  m.look?.sign === 'pintado' && m.rango ? { ...m.crest, rango: m.rango } : m.crest;
 /** Algo que cuelga y se balancea al tocarlo (ver `hangSign`). */
 interface Hanging {
   pivots: Group[];
@@ -1267,7 +1270,7 @@ export class RoomScene {
     // Lo caro y puro que cambia con el borrador: la fachada y su corte, y los árboles y las
     // matas (se corren con un solar nuevo). Las salas que no cambian ya están guardadas.
     const L = roomsLayout(model.building);
-    const F = facade(L, model.look ?? {}, model.crest);
+    const F = facade(L, model.look ?? {}, conRango(model));
     cutOf(F, GROUND - F.y);
     for (const t of yardTrees(L)) treeArt(t);
     for (const bu of yardBushes(L)) bushArt(bu.seed);
@@ -1281,6 +1284,7 @@ export class RoomScene {
     const key = JSON.stringify([
       b,
       model.crest,
+      model.rango,
       model.facade,
       model.name,
       model.look,
@@ -2973,7 +2977,7 @@ export class RoomScene {
 
     // El plano de corte, en dos: lo de encima del suelo, a la luz del día, y la tierra.
     const look = model.look ?? {};
-    const F = facade(L, look, model.crest);
+    const F = facade(L, look, conRango(model));
     // De noche (luz con ambiente), el óculo de cada hastial encendido (el desván tiene luz): un
     // brillo cálido con su halo, delante de la fachada. Como en `gable` (textures.ts): en los
     // hastiales de más de 24 de alto, salvo el del escudo pintado.
@@ -4266,16 +4270,19 @@ export class RoomScene {
       const lantern = Prop.lanternBody();
       perch(lantern, dx - 8, 4, 46, 0, 1);
       if (sign === 'tablero') {
-        const img = Prop.crestBoard(field, dark, symbol);
-        this.hangSign(classic, mood, soft, img, dx - 22, 6, 54, img.w / 2, true);
-        perch(img, dx - 22, 6, 54, 5, 1);
+        // (Con el rango es más alto: cuelga del mismo sitio y baja más.)
+        const img = Prop.crestBoard(field, dark, symbol, model.rango);
+        const up = 54 - (img.h - Prop.crestBoard(field, dark, symbol).h) / scaleAt(6);
+        this.hangSign(classic, mood, soft, img, dx - 22, 6, up, img.w / 2, true);
+        perch(img, dx - 22, 6, up, 5, 1);
       } else if (sign === 'hierro') {
         // El brazo, fijo; la tabla con sus cadenas, colgando (se balancea al tocarla).
-        const { arm, board, hook } = Prop.ironSignParts(field, dark, symbol);
-        put(arm, dx - 17, 2, 50);
-        this.hangSign(classic, mood, soft, board, dx - 17, 2, 50, hook, true);
+        const { arm, board, hook } = Prop.ironSignParts(field, dark, symbol, model.rango);
+        const up = 50 - (arm.h - Prop.ironSign(field, dark, symbol).h) / scaleAt(2);
+        put(arm, dx - 17, 2, up);
+        this.hangSign(classic, mood, soft, board, dx - 17, 2, up, hook, true);
         // En el brazo de hierro, hacia la punta.
-        perch(arm, dx - 17, 2, 50, -8, 3);
+        perch(arm, dx - 17, 2, up, -8, 3);
       }
       // El farol, siempre por delante del rótulo (al balancearse, la tabla viene hacia delante y
       // lo atravesaría): se pinta después y sin que lo tape lo que tenga delante.

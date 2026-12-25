@@ -269,10 +269,15 @@ button:focus-visible {
 
 .hud-name {
   display: none;
-  flex-direction: column;
   align-items: center;
+  gap: 8px;
   font-family: var(--pixel);
   line-height: 1.05;
+}
+
+.hud-name > div {
+  display: flex;
+  flex-direction: column;
 }
 
 .hud-name b {
@@ -287,9 +292,23 @@ button:focus-visible {
   text-transform: uppercase;
 }
 
+.hud-stat .hud-estrella {
+  display: none;
+}
+
+.hud-escudo {
+  display: grid;
+}
+
 @media (min-width: 560px) {
   .hud-name {
     display: flex;
+  }
+  .hud-escudo {
+    display: none;
+  }
+  .hud-stat .hud-estrella {
+    display: inline-block;
   }
 }
 
@@ -539,6 +558,12 @@ button:focus-visible {
   grid-template-columns: 20px 1fr auto;
   align-items: center;
   gap: 2px 8px;
+}
+.hud-res.hud-fama {
+  grid-template-columns: 32px 1fr auto;
+}
+.hud-fama canvas {
+  grid-row: span 3;
 }
 .hud-res b {
   font-family: var(--pixel);
@@ -5153,15 +5178,6 @@ button.trait[aria-pressed='true'] {
   stroke-dasharray: calc(3px * var(--u, 1)) calc(2px * var(--u, 1));
   animation: thread-march 0.9s linear infinite;
 }
-.map-routes .thread.done {
-  opacity: 0.45;
-}
-.map-routes .thread.done line {
-  stroke: var(--wine);
-}
-.map-routes .thread.done path {
-  fill: var(--wine);
-}
 @keyframes thread-march {
   to {
     stroke-dashoffset: calc(-5px * var(--u, 1));
@@ -5187,9 +5203,6 @@ button.trait[aria-pressed='true'] {
   box-shadow:
     0 0 0 1px var(--wine),
     0 0 0 2px var(--sand);
-}
-.map-step.closed {
-  opacity: 0.6;
 }
 .map-step.now {
   z-index: 1;
@@ -5282,6 +5295,29 @@ button.trait[aria-pressed='true'] {
   margin: 4px 0 10px;
   font-size: var(--t-l);
   line-height: 1.35;
+}
+/* El premio de un rango nuevo: el escudo, lo que se abre y las tres piezas. */
+.premio-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.premio-top h3 {
+  margin: 0;
+}
+.premio-rango .item-grid {
+  justify-content: center;
+}
+.premio-pieza {
+  min-height: 132px;
+  margin: 8px 0;
+}
+.premio-rango .event-text {
+  min-height: 0;
+  margin: 8px 0;
+}
+.premio-rango .btn {
+  width: 100%;
 }
 .event-options {
   display: flex;

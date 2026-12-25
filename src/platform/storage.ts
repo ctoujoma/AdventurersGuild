@@ -1,3 +1,4 @@
+import { estrenaGrados } from '../core/ranks';
 import { KEEPSAKE_VALUE, START_BEER, START_FOOD } from '../core/balance';
 import { keepsake } from '../data/items';
 import { emptyStats } from '../core/feats';
@@ -102,6 +103,8 @@ export function parseSave(raw: string | null): GameState | null {
     if (!s.keepsake && s.mode === 'deuda' && !s.over)
       s.inventory.push(keepsake(`i${s.uid++}`, KEEPSAKE_VALUE));
     s.keepsake = true;
+    // Los escalones de los rangos: a las de antes se les cuentan una vez.
+    estrenaGrados(s);
     return s;
   } catch {
     return null;

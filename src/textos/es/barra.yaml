@@ -3,12 +3,12 @@
 # componente (el nombre del fichero).
 
 hud:
-  fama: "Fama: {fama}{hay, select, si { de {at} para el siguiente rango} other {}}. Toca para ver qué se abre."
+  fama: "Fama: {fama}{hay, select, si { de {at} para el siguiente escalón} other {}}. Toca para ver qué se abre."
   fama_titulo: "Fama"
-  fama_hasta: "Para ser de {nombre}"
-  fama_abre: "Con {nombre}, además de mejores encargos y héroes:"
-  fama_como: "Sube con los encargos bien hechos; baja si pasan días sin nadie fuera."
-  reputacion_ya_sois_el: "Reputación: {fama}. Ya sois el gremio más famoso de la comarca."
+  fama_hasta: "Para {nombre}"
+  fama_premio: "Al llegar: {premio}."
+  fama_abre: "Con {nombre} se abre:"
+  fama_como: "Cada escalón trae encargos más duros y mejor pagados. La fama sube con los encargos bien hechos; baja si pasan días sin nadie fuera."
   proximo_pago_el_dia: "Próximo pago, el día {dia} ({when}): {deuda} al prestamista y {salarios} en salarios. Total {total}.{no_llega, select, si { Ahora mismo no llega.} other {}}"
   salarios_del_dia_monedas: "Salarios del día {dia} ({when}): {total} monedas.{no_llega, select, si { Ahora mismo no llega.} other {}}"
   dia: "Día"

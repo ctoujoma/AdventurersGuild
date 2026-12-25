@@ -15,7 +15,7 @@ import {
   RUMOR_MIN_PAY,
   RUMOR_PAY,
   RUMOR_SECS,
-  rankIndex,
+  rangoEncargos,
 } from './balance';
 import { generateQuest, homeFight, homePower } from './generate';
 import type { ChipKind, GameState, Quest } from './model';
@@ -52,7 +52,7 @@ export function stepRumors(s: GameState, from: number, to: number): void {
 
 /** El encargo que sale de un rumor: en el sitio del que se habla, mejor pagado y con botín. */
 export function rumorQuest(s: GameState, rng: Rng, text: Txt): Quest {
-  const rank = rankIndex(s.rep);
+  const rank = rangoEncargos(s.rep);
   // Que no se llame igual que otro del tablón.
   const taken = new Set(s.quests.map((x) => idText(x.title)));
   const power = homePower(s.heroes, s.fac);
@@ -83,7 +83,10 @@ export function rumorQuest(s: GameState, rng: Rng, text: Txt): Quest {
           : msg(text.k, { lugar: placeMsg(q.place) }),
       texto: q.text,
     }),
-    reward: Math.max(RUMOR_MIN_PAY * (1 + rank), Math.round((q.reward * RUMOR_PAY) / 5) * 5),
+    reward: Math.max(
+      RUMOR_MIN_PAY * (1 + Math.min(4, Math.floor(rank))),
+      Math.round((q.reward * RUMOR_PAY) / 5) * 5,
+    ),
     danger: Math.max(1, q.danger) as Quest['danger'],
     expires: 2,
     item: {

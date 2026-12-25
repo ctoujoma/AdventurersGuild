@@ -60,7 +60,7 @@ import {
   XP,
   XP_PER_LEVEL,
   ATTR_MAX,
-  rankIndex,
+  rangoEncargos,
 } from './balance';
 import { generateQuest, homeFight, homePower } from './generate';
 import { TROPHIES } from '../data/items';
@@ -721,7 +721,7 @@ export function resolveMission(
       const rq = generateQuest(
         rng,
         `q${state.uid++}`,
-        rankIndex(state.rep),
+        rangoEncargos(state.rep),
         `i${state.uid++}`,
         false,
         'Explorar',

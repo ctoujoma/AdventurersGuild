@@ -87,7 +87,7 @@ opening:
   dia_la_deuda_esta: "Día {dia} · la deuda está pagada"
   ahora_empieza_la_aventura: "Ahora empieza la aventura."
   heroes: "{n, plural, one {héroe} other {héroes}}"
-  reputacion: "reputación"
+  reputacion: "fama"
   caidos: "{n, plural, one {caído} other {caídos}}"
   se_acabaron_los_apanos: "Se acabaron los apaños: ya puedes construir salas nuevas, ampliarlas, moverlas, excavar el sótano y comprar los solares de al lado."
   sin_merlo_encima_cada: "Sin Merlo encima: cada 7 días solo se pagan salarios. Dos semanas sin pagar y el gremio quiebra."
@@ -309,7 +309,7 @@ settingsmenu:
   manten_pulsado_un_boton: "Mantén pulsado un botón, un marcador del mapa o una cifra para ver qué es."
   version: "Versión {version}"
   n_500_monedas: "+500 monedas"
-  n_50_reputacion: "+50 reputación"
+  n_50_reputacion: "+50 fama"
 # Medidor de rendimiento (modo prueba): fotogramas, milisegundos (media, peor de cada diez y el tirón más largo de los últimos 5 s) y lo dibujado.
 perf:
   linea: "{fps} fps · {ms} ms (peor {peor}, tirón {tiron}) · {llamadas} llamadas · {tri} k triángulos · {tex} texturas · {w}×{h}"

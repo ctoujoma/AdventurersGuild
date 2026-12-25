@@ -68,6 +68,7 @@ import {
 import { Icon } from './icons';
 import { Letter } from './Letter';
 import { EventCard } from './EventCard';
+import { PremioRango } from './PremioRango';
 import { StrangerCard } from './StrangerCard';
 import { MESSENGER_ID, STRANGER_ID } from '../world/scene';
 import { Opening } from './Opening';
@@ -1647,7 +1648,10 @@ export function App() {
                 ? t('pantallas.app.el_gremio')
                 : undefined;
   const eventHeld = !!game.event && busy;
-  const pendingEvent = calm && !game.over && !busy ? (game.event ?? null) : null;
+  // El premio de un rango nuevo va primero; con él delante, nada más se abre.
+  const premio =
+    calm && !game.over && !busy && !works.planning ? (game.premios?.[0] ?? null) : null;
+  const pendingEvent = calm && !game.over && !busy && !premio ? (game.event ?? null) : null;
   // El tutorial guiado va antes que las notas sueltas del tío (y las sustituye mientras dura).
   // La lección sigue a la vista con paneles abiertos: señala lo que hay que tocar dentro.
   // En el respiro de antes de un paso no hay nota ni foco: se mira y se trastea a gusto.
@@ -1659,12 +1663,12 @@ export function App() {
   if (naming) askedName.current = true;
   // Aviso de novedades: con la taberna tranquila y nada más delante (ni obras ni tutorial).
   const news =
-    calm && !busy && !pendingEvent && !naming && !works.planning && !newsGuide
+    calm && !busy && !pendingEvent && !premio && !naming && !works.planning && !newsGuide
       ? pendingNews(game, newsHere)
       : null;
   const breath = tutorialWait(game);
   const wait =
-    calm && !pendingEvent && !introHold && !naming
+    calm && !pendingEvent && !premio && !introHold && !naming
       ? breath && askedName.current && obrasOn(game)
         ? Math.max(breath, NAME_BREATH)
         : breath
@@ -1675,7 +1679,7 @@ export function App() {
     return () => clearTimeout(t);
   }, [wait, game.tutorial?.step]);
   const lesson =
-    calm && !pendingEvent && !introHold && !naming && !game.tutorial?.wait
+    calm && !pendingEvent && !premio && !introHold && !naming && !game.tutorial?.wait
       ? tutorialStep(game)
       : null;
   // El tutorial de obras: su nota, abajo, encima de la barra; y cuenta como lo que tapa.
@@ -1696,7 +1700,7 @@ export function App() {
   const [spotY, setSpotY] = useState<number | null>(null);
   /** Lo que tapa lo que señala el tutorial hay que cerrarlo antes (la nota lo dice). */
   const [spotClose, setSpotClose] = useState(false);
-  const tip = calm && !game.event && !busy && !tutorialOn(game) ? nextTip(game) : null;
+  const tip = calm && !premio && !game.event && !busy && !tutorialOn(game) ? nextTip(game) : null;
   // Las cartas (historias, fray Ovidio, el veterano) se abren solas, de una en una y las últimas de
   // la fila: con la taberna tranquila y sin nada más que contar ni que atender. Al abrirse queda
   // leída; la siguiente, al cerrarla.
@@ -1705,6 +1709,7 @@ export function App() {
     !busy &&
     !game.over &&
     !game.event &&
+    !premio &&
     !naming &&
     !news &&
     !newsGuide &&
@@ -1819,6 +1824,7 @@ export function App() {
     !game.over &&
     !reportId &&
     !pendingEvent &&
+    !premio &&
     !tip &&
     !tutorialFrozen(game) &&
     !works.planning &&
@@ -3334,6 +3340,19 @@ export function App() {
             setMessengerOpen(false);
           }}
           onClose={() => setMessengerOpen(false)}
+        />
+      )}
+      {premio && (
+        <PremioRango
+          key={premio.piezas[0]?.id}
+          game={game}
+          premio={premio}
+          onElige={(i) => {
+            const it = premio.piezas[i]!;
+            dispatch({ type: 'premioRango', index: i });
+            audio.play('cheer');
+            toast(t('rangos.premio.al_arcon', { objeto: it.name }));
+          }}
         />
       )}
       {pendingEvent && (

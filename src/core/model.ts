@@ -1161,6 +1161,15 @@ export interface Reward {
 
 export type GameOver = { kind: 'victoria' | 'derrota'; text: Txt; score: number } | null;
 
+/** Las piezas entre las que se elige al entrar en un rango. */
+export interface PremioRango {
+  /** Índice de `RANKS`. */
+  rango: number;
+  piezas: Item[];
+  /** A quien ya jugaba antes de los escalones: lo cuenta entero, y la fama que tenía si bajó. */
+  estreno?: { antes?: number };
+}
+
 export interface GameState {
   version: number;
   seed: string;
@@ -1322,6 +1331,12 @@ export interface GameState {
   incidentNews?: { t: Txt; k: ChipKind; glow?: Glow; exp?: string }[];
   /** Rango más alto ya anunciado (para avisar al subir; ver `core/ranks.ts`). */
   rankSeen?: number;
+  /** Escalón más alto ya premiado (`gradoDe`); sin él, una partida de antes de los escalones. */
+  grado?: number;
+  /** Los premios de rango por elegir, el primero delante (`core/ranks.ts`). */
+  premios?: PremioRango[];
+  /** La fama que tenía antes de estrenar los escalones, si se le bajó (`FAMA_ESTRENO`). */
+  famaAntes?: number;
   /** Noches seguidas sin nadie fuera de encargo (la comarca se olvida del gremio). */
   quiet?: number;
   /** El rango que se perdió por falta de encargos (para avisar al recuperarlo). */

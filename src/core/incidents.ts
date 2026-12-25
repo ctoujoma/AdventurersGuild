@@ -34,7 +34,7 @@ import {
   WORK_END,
   THIEF_HP,
   THIEF_HP_RANK,
-  rankIndex,
+  rangoTope,
 } from './balance';
 import { clockDuel, type FightEvent } from './fight';
 import { descubreGafe, heroUnit } from './ficha';
@@ -80,7 +80,7 @@ export function tellDawn(s: GameState, n: DawnEvent): void {
 /** Lo que cuesta pagar un incidente (sube con el rango). */
 export function incidentCost(s: GameState, inc: Incident): number {
   const d = INCIDENTS[inc.kind];
-  return (d.cost ?? 0) + INCIDENT_RANK_COST * rankIndex(s.rep);
+  return (d.cost ?? 0) + INCIDENT_RANK_COST * rangoTope(s.rep);
 }
 
 /** Incidente de una sala, si hay. */
@@ -450,7 +450,7 @@ export function thiefDuel(s: GameState, who: string, seed: string, at: number): 
     { fac: s.fac, arbol: s.arbol },
     engine,
   );
-  const rank = rankIndex(s.rep);
+  const rank = rangoTope(s.rep);
   const hp = THIEF_HP + THIEF_HP_RANK * rank;
   const every = 1.1;
   const thief = {
@@ -486,7 +486,7 @@ function lose(s: GameState, inc: Incident): IncidentNews {
   let n = 0;
   if (l.gold) n = Math.min(s.gold, l.gold);
   if (l.goldShare) n = Math.floor(s.gold * l.goldShare);
-  if (l.goldTop) n = Math.min(n, l.goldTop * (1 + rankIndex(s.rep)));
+  if (l.goldTop) n = Math.min(n, l.goldTop * (1 + rangoTope(s.rep)));
   s.gold -= n;
   if (l.food) s.food = Math.max(0, s.food - (n = Math.min(s.food, l.food)));
   if (l.beer) s.beer = Math.max(0, s.beer - (n = Math.min(s.beer, l.beer)));
