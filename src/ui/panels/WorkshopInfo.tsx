@@ -55,6 +55,8 @@ import { t, tx } from '../../textos';
 import { timeLeft } from '../tiempo';
 import { potionStock, StockShelf } from '../StockShelf';
 import { TallerCrear } from './TallerCrear';
+import { seTempla } from '../../core/templado';
+import { TemplarArma, calidadArma } from './TemplarArma';
 
 const pct = (p: number) => `${Math.round(p * 100)} %`;
 
@@ -139,16 +141,26 @@ export function WorkshopInfo({
         const who = c.dress && game.heroes.find((h) => h.id === c.dress!.hero);
         const what = who
           ? t('paneles.workshopinfo.vistiendo_a', { nombre: who.name })
-          : c.item && c.temper
-            ? t('paneles.workshopinfo.mejorando_a', {
-                item_name: itemName(c.item),
-                mas: (c.item.plus ?? 0) + 1,
-              })
-            : c.item
-              ? t('paneles.workshopinfo.desmontando', { item_name: itemName(c.item) })
-              : c.potion
-                ? t('talleres.pocion.preparando')
-                : t('paneles.workshopinfo.creando', { objeto: rc!.name });
+          : c.item && c.sube
+            ? c.item.leyenda
+              ? t('paneles.workshopinfo.mejorando_a', {
+                  item_name: tx(c.item.name),
+                  mas: (c.item.plus ?? 0) + 1,
+                })
+              : t('talleres.templar.subiendo', {
+                  objeto: itemName(c.item),
+                  calidad: calidadArma((c.item.rarity ?? 0) + 1),
+                })
+            : c.item && c.temper
+              ? t('paneles.workshopinfo.mejorando_a', {
+                  item_name: itemName(c.item),
+                  mas: (c.item.plus ?? 0) + 1,
+                })
+              : c.item
+                ? t('paneles.workshopinfo.desmontando', { item_name: itemName(c.item) })
+                : c.potion
+                  ? t('talleres.pocion.preparando')
+                  : t('paneles.workshopinfo.creando', { objeto: rc!.name });
         return (
           <article key={c.id} class="row forge-job">
             {who ? (
@@ -369,7 +381,8 @@ function TemperGrid({
   return (
     <>
       <span class="row-sub">
-        {t('paneles.workshopinfo.lo_del_arcon_que')} {isBeta() && <LeyendaEquipo />}
+        {t(isBeta() ? 'talleres.templar.intro' : 'paneles.workshopinfo.lo_del_arcon_que')}{' '}
+        {isBeta() && <LeyendaEquipo />}
       </span>
       <ItemGrid
         label={t('paneles.workshopinfo.lo_del_arcon_para')}
@@ -377,7 +390,16 @@ function TemperGrid({
         selected={pick}
         onPick={setPick}
       />
-      {sel ? (
+      {sel && seTempla(sel.it) ? (
+        <TemplarArma
+          key={sel.it.id}
+          game={game}
+          room={room}
+          it={sel.it}
+          onAct={onAct}
+          onHecho={() => setPick(null)}
+        />
+      ) : sel ? (
         <article class="row item-act forge-pick">
           <span class="row-info">
             <b>

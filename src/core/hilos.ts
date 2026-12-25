@@ -182,7 +182,11 @@ function* sitios(s: GameState): Generator<[() => Item | undefined, (it: Item) =>
   for (const q of s.quests) yield de(q);
   for (const m of s.missions) yield de(m.quest);
   for (const e of s.expeditions ?? []) yield* lista(e.bag.items);
-  for (const c of s.crafts ?? []) yield de(c);
+  for (const c of s.crafts ?? []) {
+    yield de(c);
+    yield [() => c.con, (it) => void (c.con = it)];
+    yield [() => c.queda, (it) => void (c.queda = it)];
+  }
 }
 
 const vieja = (it: Item | undefined): it is Item => !!it && convertida(it) !== it;

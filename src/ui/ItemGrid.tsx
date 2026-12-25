@@ -7,7 +7,8 @@
 import { tierOf } from '../art/tiers';
 import { createPortal } from 'preact/compat';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { temperCost } from '../core/crafting';
+import { tallerDe, temperCost } from '../core/crafting';
+import { subidaDe } from '../core/templado';
 import { SLOT_NAMES, priceOf, slotOf } from '../core/gear';
 import type { Item } from '../core/model';
 import type { SkillId } from '../core/party';
@@ -243,6 +244,11 @@ export function ItemFacts({ it }: { it: Item }) {
               to: cost.to,
               sala: ROOMS[cost.room].name.toLowerCase(),
             })}
+          </small>
+        )}
+        {subidaDe(it)?.sin && (
+          <small class="item-tip-more">
+            {t('ficha.itemgrid.puede_subir', { sala: ROOMS[tallerDe(it)].name.toLowerCase() })}
           </small>
         )}
         {stats.length > 0 && (

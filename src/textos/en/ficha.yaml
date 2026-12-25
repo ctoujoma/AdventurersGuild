@@ -152,6 +152,7 @@ itemgrid:
   lo_lleva: "worn by {quien}"
   del_taller: "({base} its own, +{taller} from the workshop)"
   se_puede_mejorar_a: "Can be upgraded to +{to} in {sala}."
+  puede_subir: "At its limit: its quality can be raised in {sala}."
   mejorado_del_todo_no: "Fully upgraded: it won't go higher."
   lo_lleva_2: "Worn by {quien}"
   en_el_arcon: "In the chest"

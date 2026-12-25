@@ -229,3 +229,17 @@ acechadores:
   manada:
     titulo: "They no longer gang up"
     texto: "Enemies spread out and switch targets from time to time. Taunt is worth more than before."
+templado:
+  nombre: "The new tempering (Beta)"
+  mejorar:
+    titulo: "Upgrades that suit the weapon"
+    texto: "The better a weapon, the more upgrades it takes: one for a common, four for an epic. They take turns: one for attack, the next for its own strength, be it health, crits or Mind."
+  subir:
+    titulo: "From common to epic"
+    texto: "Once a weapon can't take more upgrades, its quality can be raised without losing them. With another one like it, it's cheap; without one, you need crystal."
+  leyenda:
+    titulo: "Legendaries at +5"
+    texto: "Merge a spare legendary into the one you have and it will reach +5. Or dismantle it for a good pile of crystal."
+  sobra:
+    titulo: "Nothing goes to waste"
+    texto: "Every weapon can now be dismantled, even if you know how to make it. Selling gives more gold; dismantling gives materials to upgrade the rest."

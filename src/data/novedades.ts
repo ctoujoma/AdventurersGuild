@@ -57,6 +57,10 @@ import acechadoresTres from '../assets/novedades/acechadores-tres.jpg';
 import acechadoresSalto from '../assets/novedades/acechadores-salto.jpg';
 import acechadoresTrampa from '../assets/novedades/acechadores-trampa.jpg';
 import acechadoresManada from '../assets/novedades/acechadores-manada.jpg';
+import templadoMejorar from '../assets/novedades/templado-mejorar.jpg';
+import templadoSubir from '../assets/novedades/templado-subir.jpg';
+import templadoLeyenda from '../assets/novedades/templado-leyenda.jpg';
+import templadoSobra from '../assets/novedades/templado-sobra.jpg';
 
 export interface NewsSlide {
   card: GuideCard;
@@ -190,6 +194,14 @@ export const NEWS_DECKS: Record<string, NewsDeck> = {
       own(acechadoresSalto, 'salto'),
       own(acechadoresTrampa, 'trampa'),
       own(acechadoresManada, 'manada'),
+    ],
+  },
+  templado: {
+    slides: [
+      own(templadoMejorar, 'mejorar'),
+      own(templadoSubir, 'subir'),
+      own(templadoLeyenda, 'leyenda'),
+      own(templadoSobra, 'sobra'),
     ],
   },
 };
