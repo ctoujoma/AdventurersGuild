@@ -237,5 +237,46 @@ recordatorio:
     corona: "Los tres pueblos seguimos de acuerdo, y no sabéis lo que cuesta. Venid antes de que se nos pase."
     cronista: "«A quien siga leyendo mi correo: la mula ha ido dos veces a por ayuda y las dos ha vuelto sola. Lo tengo apuntado. En esta torre el grandullón no me deja bajar, el queso se ha acabado y los libros no se comen, que ya lo he mirado. Fray Ovidio.»"
 guarida:
+  descubierta: "Y ya se sabe dónde vive: {lugar}. La guarida queda marcada en el mapa. Volverá en {dias, plural, one {# día} other {# días}}, y se le puede visitar cada vez que vuelva, por oro, materiales y, con suerte, una legendaria."
+  chip: "Guarida descubierta: {lugar}"
   texto: "{jefe, mayus} ha vuelto a su guarida: {lugar}. Hay paga para quien vaya."
   vuelve: "{jefe, mayus} ha vuelto a su guarida: {lugar}. Se le puede visitar desde el mapa."
+# Las revanchas (core/guaridas.ts): desde Platino, el jefe vuelve más fuerte a su guarida.
+revancha:
+  titulo: "Revancha contra {jefe}"
+  cabecera: "¡Ha vuelto, y más fuerte!"
+  como: "Se le puede ganar otra vez en su guarida: {lugar}. La primera victoria da su trofeo grande y un arma legendaria, a elegir entre dos."
+  aviso: "{jefe, mayus} ha vuelto a su guarida, más fuerte. Se le puede ganar otra vez."
+  chip_golpe: "Un golpe nuevo"
+  chip_trofeo: "Trofeo grande"
+  chip_legendaria: "Una legendaria a elegir"
+  trofeo: "Trofeo de {jefe}"
+  trofeo_desc: "El marco es del metal de la mejor versión vencida: platino, mitril u oro."
+  chip_marco: "Marco nuevo en el trofeo de {jefe}"
+  chip_oro: "+{n} monedas de {cliente}"
+  chip_elige: "Una legendaria por elegir"
+  premio_eyebrow: "Revancha ganada"
+  premio_titulo: "¡Has vencido a {jefe}!"
+  premio_elige: "Su trofeo grande ya está con los demás. Elige una legendaria para el gremio:"
+  jefes:
+    bestia:
+      carta: "Al callejón con vuestro nombre le hemos puesto farol, porque por la noche ya no pasa nadie. La bestia ha vuelto a bajar de las minas. Los que la han visto dicen que es la misma, pero que ha comido. Ya no se lleva cabras: se lleva el corral."
+      final: "La bestia de Hondogrís ha vuelto a caer. El alcalde dice que el callejón pasa a ser calle."
+    archivero:
+      carta: "El Archivero me reclama. He recibido un aviso de piedra, por la ventana, que pone «Ovidio, O, sin devolver». Ha rehecho la torre con los libros por dentro y ahora manda callar a la gente a mazazos. Yo no vuelvo. Id vosotros, que tenéis menos páginas."
+      final: "El Archivero ha vuelto a su estante. En su libro de registro, fray Ovidio figura por fin como «perdido»."
+    ahogado:
+      carta: "La campana sigue en su torre, pero anoche se volvió a oír desde el fondo. Las barcas dan vueltas solas en medio de la laguna Negra, y la que entra en el corro no sale. El rey ha vuelto, y esta vez se trae la corriente."
+      final: "La laguna Negra vuelve a estar quieta. En Juncal han atado la campana con doble cuerda, por si acaso."
+    sierpe:
+      carta: "Os debo una disculpa. En la página de la sierpe puse «muerta», y hay que tacharlo. Ha vuelto a su cueva, más grande, y ya no limpia los huesos: no deja ninguno. Traga entero. Lo sé por un mulero que salió por donde había entrado y no quiere hablar del tema."
+      final: "La sierpe de Sierra Parda ha caído otra vez. El abad Lope ha vuelto a escribir «muerta», ahora a lápiz."
+    jabali:
+      carta: "Vuelven a arder los pinares. El jabalí de ceniza está en la loma, y no está solo: detrás corren los jabatos, que son como él pero con más prisa. Hemos contado cinco, o el mismo cinco veces. Nadie se ha quedado a comprobarlo."
+      final: "El jabalí de ceniza ha caído y la piara se ha perdido en el humo. En Carbonera duermen, por turnos, pero duermen."
+    reina:
+      carta: "La puerta de la cripta sigue tapiada. La han abierto desde dentro y la han vuelto a tapiar, con mejor mano que nuestro albañil. Dos novicios caminan de noche con los brazos en alto, como si alguien tirase de ellos. Vuestro escudo sigue en la piedra. Lo ha puesto del revés."
+      final: "La Reina de la Cripta duerme de nuevo. Los novicios han bajado los brazos y el escudo vuelve a estar derecho."
+    dragona:
+      carta: "La canción de la dragona se había quedado corta y ahora sabemos por qué. Ha vuelto a la cumbre. Los ríos se han parado otra vez y en el lago Helado hay gente nueva dentro del hielo, de pie, con cara de sorpresa. Los tres pueblos seguimos de acuerdo, que ya es raro: tenéis que ir vosotros."
+      final: "La dragona de la Corona Blanca ha caído por segunda vez. La canción ya tiene segunda estrofa, y rima peor."

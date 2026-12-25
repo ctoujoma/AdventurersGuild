@@ -13,7 +13,7 @@
 import { INK, TELE_RED } from '../art/intenciones';
 import { RESPUESTAS } from '../core/clases';
 import type { FightEvent, HeroChoices } from '../core/fight';
-import { MOVES, type Intent } from '../core/movimientos';
+import { MOVES, type Intent, type MoveId } from '../core/movimientos';
 import { FAMILY_HEX } from '../art/intenciones';
 import { P } from '../art/palette';
 
@@ -63,7 +63,7 @@ export function planIntents(
   const byId = new Map(heroes.map((h) => [h.id, h]));
   for (const { body: f, intent: i } of shown) {
     const m = MOVES[i.move];
-    const salta = i.move === 'salto';
+    const salta = i.move === 'salto' || i.move === 'espalda';
     const prog = progOf(i);
     const to = i.to.map((id) => byId.get(id)).filter((h): h is Body => !!h);
     const first = to[0];
@@ -122,6 +122,9 @@ export function planIntents(
   return { shown, tele, aimed };
 }
 
+/** Los que van a varios a la vez. */
+const A_VARIOS: ReadonlySet<MoveId> = new Set<MoveId>(['barrido', 'calla', 'remolino', 'piara']);
+
 /**
  * Al tocar a un héroe (CB6): bajo quién van los aros de sus blancos posibles (el primero, el que
  * toca, entero; los demás, a trazos) y de qué color (el de su respuesta). Interponerse, bajo el
@@ -137,7 +140,7 @@ export function choiceRings(
   for (const id of r.para) {
     const i = intentOf(id);
     // (Las de área, bajo todos los que van a recibirla.)
-    const van = i?.move === 'barrido' ? i.to : (i?.to.slice(0, 1) ?? []);
+    const van = i && A_VARIOS.has(i.move) ? i.to : (i?.to.slice(0, 1) ?? []);
     for (const to of r.id === 'tiro_certero' ? [id] : van) if (!ids.includes(to)) ids.push(to);
   }
   for (const id of r.to) if (!ids.includes(id)) ids.push(id);

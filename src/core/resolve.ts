@@ -99,7 +99,7 @@ import { bossOf } from './chains';
 import { questPlan } from './pruebas';
 import { bossChance, fightChance, lifeOf, poderFicha, poderGrupo } from './poder';
 import { ARMAS, armaDe, ventaja } from './armas';
-import { jefeFuerza } from './combat';
+import { fuerzaRevancha, jefeFuerza } from './combat';
 import { tipoDe } from '../data/enemigos';
 import type { BossKind } from '../data/bosses';
 
@@ -167,6 +167,7 @@ export function questEstimate(
     const r = riesgoJefe(
       boss,
       party.map((m) => contraJefe(m, boss, fac)),
+      q.revancha,
     );
     const rows = est.rows.map((x) =>
       x.skill === 'Combate' ? { ...x, power: r.poder, diff: r.pide, p: r.p } : { ...x, p: r.p },
@@ -203,14 +204,14 @@ const contraJefe = (m: Member & { worn?: Gear }, boss: BossKind, fac?: Facilitie
 });
 
 /** Con Beta, la probabilidad de ganar a un jefe de historia, con la fuerza que toca a su nivel. */
-function riesgoJefe(boss: BossKind, grupo: readonly ContraJefe[]) {
+function riesgoJefe(boss: BossKind, grupo: readonly ContraJefe[], vez?: number) {
   const n = grupo.length;
   const media = (f: (x: ContraJefe) => number) => grupo.reduce((a, x) => a + f(x), 0) / n;
   const pide =
-    jefeFuerza(
+    (jefeFuerza(
       boss,
       grupo.map((x) => x.lvl),
-    ) ?? 1;
+    ) ?? 1) * fuerzaRevancha(vez);
   return {
     poder: media((x) => x.poder) * n,
     pide,
@@ -252,7 +253,7 @@ export function partyScorer(
     return {
       push(i) {
         van.push(uno[i]!);
-        return riesgoJefe(boss, van).p;
+        return riesgoJefe(boss, van, q.revancha).p;
       },
       pop() {
         van.pop();

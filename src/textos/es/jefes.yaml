@@ -1,5 +1,7 @@
 # Jefes que cierran algunas historias (data/bosses.ts). «corto»: cómo se le nombra en una frase.
 
+# Desde Platino, en sus guaridas: «La sierpe de Sierra Parda (II)».
+version: "{jefe} ({n})"
 jefes:
   bestia:
     nombre: "La bestia de Hondogrís"

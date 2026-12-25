@@ -29,6 +29,7 @@ arcon:
   lo_trajeron_de_el: "{desc} Lo trajeron {quien} de {lugar}, el día {dia}."
   en_la_pared_del: "En la pared del salón"
   guardado_no_queda_pared: "Guardado: no queda pared"
+  trofeo_de_jefe: "Trofeo grande: guardado"
   cambia: "cambia {objeto}"
   libre: "{ranura} libre"
   sube: "{hab} de {antes} a {despues}"

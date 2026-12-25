@@ -299,3 +299,17 @@ rangos:
   fama:
     titulo: "How far to go"
     texto: "Tap your fame to see the next step, its prize and what the next rank opens. With each step, quests get tougher and pay better."
+guaridas:
+  nombre: "Lairs and rematches"
+  mapa:
+    titulo: "Bosses have a lair"
+    texto: "Beat the boss of a story and its lair stays on the map. Ten days later it is back: tap the place and prepare the visit to fight it again."
+  golpes:
+    titulo: "They come back stronger"
+    texto: "From Platinum, every boss is bigger and brings a new move: that is its version (II). Mithril brings (III), and Legend, (IV)."
+  carta:
+    titulo: "A letter lets you know"
+    texto: "From Platinum, someone writes when you can go for the rematch: one letter per boss, with a button to prepare the visit."
+  premio:
+    titulo: "Big trophy and a legendary"
+    texto: "The first rematch won against each boss gives its big trophy and a legendary weapon, your pick of two. With (III) and (IV), the frame changes metal."

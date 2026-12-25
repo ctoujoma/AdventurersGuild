@@ -84,6 +84,7 @@ habilidades:
     nombre: "Raise"
     texto: "Raises a fallen companion with a quarter of their health."
 esbirro: "Minion"
+bloque_hielo: "Ice"
 # El nombre de cada clase de esbirro (`MinionKind`), en la barra de la pelea (T3.4).
 esbirros:
   lobo: "Wolf"
@@ -155,6 +156,27 @@ movimientos:
   desgarro:
     nombre: "Rend"
     texto: "Claws one and leaves them bleeding. Green."
+  espalda:
+    nombre: "Leap behind"
+    texto: "Leaps over the front line, strikes someone at the back twice and returns. Red."
+  calla:
+    nombre: "Silence!"
+    texto: "A hammer blow that leaves everyone without specials for 4 seconds. Blue."
+  remolino:
+    nombre: "Whirlpool"
+    texto: "Drags the back line to the front, within everyone's reach. Purple."
+  engulle:
+    nombre: "Swallow"
+    texto: "Swallows someone and bites them inside. Spits them out once you deal enough damage. Red."
+  piara:
+    nombre: "The herd"
+    texto: "Three burning boarlets cross the field and hit everyone. Red."
+  hilos:
+    nombre: "The strings"
+    texto: "Moves someone like a puppet: they hit their own side. Purple."
+  hielo:
+    nombre: "Block of ice"
+    texto: "Traps someone in ice. The others must break it with their blows. Purple."
 
 movimientos_propios:
   aliento: "Fire breath"

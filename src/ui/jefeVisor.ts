@@ -5,6 +5,9 @@
  * pelea (el jefe calcado y sus esbirros), con su línea (CB8).
  */
 import { bossFoeArt } from '../art/bossCalco';
+import { crecido } from '../art/crecido';
+import { bloqueArt } from '../art/hielo';
+import { CRECE } from '../core/revanchas';
 import { deathOf, minionArt } from '../art/expFoes';
 import type { FoeArt } from '../art/foes';
 import type { Unit } from '../core/fight';
@@ -15,7 +18,7 @@ import { PLACE_INFO } from '../data/places';
 import type { Lugar, MarchNow } from '../world/visor/marcha';
 import { alpha, type PixelBuffer } from '../art/pixel';
 import { hourAt, replayNow, visorHour } from './expedition';
-import { foesOf } from '../world/visor/gente';
+import { foeFrame, foesOf } from '../world/visor/gente';
 import type { MinionKind } from '../data/rivales';
 import { t } from '../textos';
 
@@ -112,9 +115,14 @@ export function mandaDe(f: BossFight): { jefe: BossKind } | { foe?: string } {
   return foe ? { foe } : {};
 }
 
-/** El muñeco de una unidad enemiga de la pelea de un jefe: el jefe calcado o su esbirro. */
-export function dollOf(boss: BossKind, u: Pick<Unit, 'id' | 'kind'>): FoeArt {
-  if (u.kind === 'jefe') return bossFoeArt(boss);
+/** El muñeco de una unidad enemiga de la pelea de un jefe: el jefe calcado (más grande en su revancha), su esbirro o el hielo. */
+export function dollOf(
+  boss: BossKind,
+  u: Pick<Unit, 'id' | 'kind' | 'bloque'>,
+  revancha = false,
+): FoeArt {
+  if (u.bloque) return bloqueArt();
+  if (u.kind === 'jefe') return crecido(bossFoeArt(boss), revancha ? CRECE : 1);
   return deathOf(minionArt(BOSSES[boss].minion), seedNum(`${boss}:${u.id}`) % 97);
 }
 
@@ -123,6 +131,32 @@ export const atrasDe = (u: Pick<Unit, 'foe'>): boolean => {
   const d = foeDef(u.foe);
   return !!d && (!!d.lejos || !!d.detras);
 };
+
+/** La cabeza de cada jefe en su dibujo quieto: x, y, ancho y alto. */
+const CARA_JEFE: Record<BossKind, readonly [number, number, number, number]> = {
+  bestia: [30, 5, 25, 23],
+  archivero: [24, 10, 21, 21],
+  ahogado: [36, 1, 25, 26],
+  sierpe: [50, 18, 25, 25],
+  jabali: [50, 10, 31, 30],
+  reina: [33, 4, 25, 27],
+  dragona: [62, 6, 31, 27],
+};
+
+/** El recorte de la cabeza de un jefe, también si va crecido (en una revancha). */
+export function caraJefe(
+  boss: BossKind,
+  img: PixelBuffer,
+): { x: number; y: number; w: number; h: number } {
+  const k = img.w / foeFrame(bossFoeArt(boss), 'idle', 0, 0).w;
+  const [x, y, w, h] = CARA_JEFE[boss].map((n) => Math.round(n * k)) as [
+    number,
+    number,
+    number,
+    number,
+  ];
+  return { x, y, w: Math.min(w, img.w - x), h: Math.min(h, img.h - y) };
+}
 
 /**
  * El recorte de la ficha de un enemigo (su dibujo quieto): un cuadro en torno a la cabeza, que es
@@ -176,8 +210,11 @@ export function recorteCara(
  * El nombre de un enemigo en la barra: de un esbirro, el de su clase (Esqueleto, Lobo…; por su
  * ficha o, si no la tiene, la de los esbirros del jefe); de los demás, el suyo.
  */
-export function nombreDe(u: Pick<Unit, 'kind' | 'foe' | 'name'>, minion?: MinionKind): string {
-  if (u.kind !== 'esbirro') return u.name;
+export function nombreDe(
+  u: Pick<Unit, 'kind' | 'foe' | 'name' | 'bloque'>,
+  minion?: MinionKind,
+): string {
+  if (u.kind !== 'esbirro' || u.bloque) return u.name;
   const k = u.foe?.startsWith('esbirro_') ? u.foe.slice('esbirro_'.length) : minion;
   return k ? t(`peleas.esbirros.${k}`) : u.name;
 }

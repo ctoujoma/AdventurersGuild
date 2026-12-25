@@ -1,11 +1,13 @@
 import { useState } from 'preact/hooks';
 import { RANKS, gradoDe } from '../core/balance';
 import type { GameState, PremioRango as Premio } from '../core/model';
+import { jefeMsg } from '../core/guaridas';
 import { rankUnlocks } from '../core/ranks';
 import { RARITY_NAMES } from '../data/items';
 import { t, tx } from '../textos';
 import { BufferImage } from './BufferImage';
 import { ItemFacts, ItemGrid } from './ItemGrid';
+import { trofeoJefe } from './trofeoJefe';
 import { escudoDe, gradoNombre, rangoEscudo } from './rango';
 
 /**
@@ -22,24 +24,36 @@ export function PremioRango({
   onElige: (index: number) => void;
 }) {
   const [sel, setSel] = useState<string | null>(null);
-  const { estreno, rango } = premio;
-  const abre = rankUnlocks(rango);
+  const { estreno, jefe, rango } = premio;
+  const abre = jefe ? [] : rankUnlocks(rango);
   const pieza = premio.piezas.find((it) => it.id === sel);
-  const titulo = estreno
-    ? t('rangos.premio.titulo_estreno', { grado: gradoNombre(gradoDe(game.rep)) })
-    : t('rangos.premio.titulo', { rango: RANKS[rango]!.name });
+  const titulo = jefe
+    ? t('historias.revancha.premio_titulo', { jefe: tx(jefeMsg(jefe, 'corto')) })
+    : estreno
+      ? t('rangos.premio.titulo_estreno', { grado: gradoNombre(gradoDe(game.rep)) })
+      : t('rangos.premio.titulo', { rango: RANKS[rango]!.name });
   return (
     <div class="card-backdrop">
       <article class="herocard eventcard premio-rango" role="dialog" aria-label={titulo}>
         <div class="qs-scroll">
           <div class="premio-top">
             <BufferImage
-              buf={escudoDe(game, estreno ? rangoEscudo(game) : { rango, paso: 1 })}
-              scale={4}
+              buf={
+                jefe
+                  ? trofeoJefe(jefe.boss, jefe.vez)
+                  : escudoDe(game, estreno ? rangoEscudo(game) : { rango, paso: 1 })
+              }
+              scale={jefe ? 2 : 4}
             />
             <div>
               <span class="eyebrow">
-                {t(estreno ? 'rangos.premio.eyebrow_estreno' : 'rangos.premio.eyebrow')}
+                {t(
+                  jefe
+                    ? 'historias.revancha.premio_eyebrow'
+                    : estreno
+                      ? 'rangos.premio.eyebrow_estreno'
+                      : 'rangos.premio.eyebrow',
+                )}
               </span>
               <h3>{titulo}</h3>
             </div>
@@ -64,7 +78,9 @@ export function PremioRango({
               </ul>
             </>
           )}
-          <p class="event-text">{t('rangos.premio.elige')}</p>
+          <p class="event-text">
+            {t(jefe ? 'historias.revancha.premio_elige' : 'rangos.premio.elige')}
+          </p>
           <ItemGrid
             label={t('rangos.premio.piezas')}
             entries={premio.piezas.map((it) => ({ key: it.id, it }))}

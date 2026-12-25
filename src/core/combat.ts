@@ -24,6 +24,7 @@ import {
   type FightOrder,
   type OrderInput,
   type Side,
+  type Move,
   type Unit,
 } from './fight';
 import { heroUnit } from './ficha';
@@ -47,6 +48,7 @@ import {
   type Linea,
 } from './filas';
 import type { Intent, MoveId } from './movimientos';
+import { FUERZA_REVANCHA, GOLPE_REVANCHA, REVANCHA, versionDe } from './revanchas';
 import { engineNuevo } from './motor/beta';
 import { equip } from './resolve';
 import { JEFE_CUANTOS, JEFE_NIVEL, JEFE_NIVEL_MIN, JEFE_PESO } from './balance';
@@ -108,6 +110,8 @@ export interface CombatSetup {
    * (`motor/index.ts`). Sin ella (las de antes), la 1.
    */
   engine?: number;
+  /** Es una revancha (`core/revanchas.ts`): la vez que va (1, la primera); más grande en la escena. */
+  revancha?: number;
 }
 
 export interface CombatResult {
@@ -427,6 +431,8 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
   >();
   /** Los que se han colado: desde cuándo y quién se ha girado a por él. */
   private colados = new Map<string, { t: number; quien?: string }>();
+  /** Lo que pasa un poco después de soltar un golpe de revancha (`t`: segundos de verdad). */
+  private luego: { t: number; hace: () => void }[] = [];
   /** Cuándo cambia de blanco cada enemigo. */
   private cambia = new Map<string, number>();
 
@@ -495,8 +501,9 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
   tick(): void {
     if (this.result) return;
     this.playOrders();
+    if (this.luego.length) this.vaLuego();
     for (const u of this.units) if (alive(u)) this.act(u);
-    this.vuelven(!this.foes().some(alive));
+    this.vuelven(!this.foes().some((f) => alive(f) && !f.bloque));
     this.seGiran();
     if (this.filas) this.avanzan();
     this.step++;
@@ -521,12 +528,13 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
         ...(Object.keys(this.mata).length ? { mata: this.mata } : {}),
         contra: [...familias(fs), ...(this.ardio ? (['fuego'] as const) : [])],
       });
-    if (!fs.some(alive)) end(true);
+    // (Un bloque de hielo suelto no sigue la pelea.)
+    if (!fs.some((f) => alive(f) && !f.bloque)) end(true);
     else if (!hs.some((h) => alive(h) || this.volvera(h)) || this.t >= MAX_TIME) end(false);
   }
 
   protected foesOf(u: Unit): Unit[] {
-    return this.units.filter((f) => f.side !== u.side && alive(f));
+    return this.units.filter((f) => f.side !== u.side && alive(f) && !f.dentro);
   }
 
   protected alliesOf(u: Unit): Unit[] {
@@ -552,6 +560,7 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
   /** Su línea ahora (fuera de la suya, en el hueco: como delante; el cobarde que huye, detrás). */
   private linea(u: Unit): Linea {
     if (this.huyendo(u)) return 1;
+    if (u.ef?.remolino) return 0;
     return (u.away ?? 0) > 0 ? 0 : (u.row ?? 0);
   }
 
@@ -619,6 +628,7 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
    * (`vuelve`) sigue saliendo, pegando y volviendo a su línea.
    */
   private sale(u: Unit): void {
+    if (u.dentro || u.bloque) return;
     if (!cuerpoACuerpo(u) || (u.held ?? 0) > 0 || (u.stun ?? 0) > 0 || this.huyendo(u)) return;
     if (u.vuelve) return this.saleYVuelve(u);
     if ((this.llega.get(u.id) ?? 0) > this.t + 1e-6) return;
@@ -720,6 +730,8 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
 
   protected override downed(from: Unit, to: Unit): void {
     super.downed(from, to);
+    if (to.bloque) this.rompeHielo(to);
+    if (to.traga) this.escupe(to);
     this.saltos.delete(to.id);
     this.yaNo(to);
     // Los que le pegaban buscan otro blanco.
@@ -952,6 +964,266 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
     return true;
   }
 
+  // ---------- Las revanchas de los jefes (`core/revanchas.ts`) ----------
+
+  private vaLuego(): void {
+    const ya = this.luego.filter((x) => x.t <= this.t + 1e-6);
+    if (!ya.length) return;
+    this.luego = this.luego.filter((x) => !ya.includes(x));
+    for (const x of ya) x.hace();
+  }
+
+  /** Dentro de `s` segundos, si `u` sigue en pie. */
+  private tras(u: Unit, s: number, hace: () => void): void {
+    this.luego.push({ t: this.t + s, hace: () => alive(u) && hace() });
+  }
+
+  protected override golpeRevancha(u: Unit, to: Unit[], m: Move, i: Intent): void {
+    const raw = u.atk * m.power;
+    const a = to[0];
+    if (!a) return;
+    const amparo = (h: Unit) => 1 - (h.brace ?? 0);
+    switch (m.id) {
+      case 'espalda':
+        return this.saltaDetras(u, a, raw, i);
+      case 'calla': {
+        const { llega, cada, s } = REVANCHA.calla;
+        // La onda, del más cercano al último.
+        const orden = [...to].sort((x, y) => this.linea(x) - this.linea(y));
+        orden.forEach((h, k) =>
+          this.tras(u, llega + k * cada, () => {
+            if (!alive(h) || h.dentro) return;
+            this.suelto = true;
+            this.hit(u, h, raw * amparo(h), false);
+            this.suelto = false;
+            if (!alive(h)) return;
+            if (h.aviso) this.pierde(h);
+            this.pon(h, 'maldito', s / RITMO);
+            this.queda(u, h, 'callado', s / RITMO);
+          }),
+        );
+        return;
+      }
+      case 'remolino': {
+        const { s, quieto, golpe } = REVANCHA.remolino;
+        const traidos: Unit[] = [];
+        for (const h of to) {
+          this.hit(u, h, raw * amparo(h), false);
+          if (!alive(h) || h.ef?.inmuneMorado) continue;
+          traidos.push(h);
+          this.pon(h, 'remolino', s / RITMO);
+          this.queda(u, h, 'remolino', s / RITMO);
+          h.cool = Math.max(h.cool, quieto / RITMO);
+        }
+        if (!traidos.length) return;
+        // Que mientras están delante les caiga al menos un golpe de los de esa línea.
+        const cerca = this.alliesOf(u).filter(cuerpoACuerpo);
+        for (const [k, e] of cerca.entries()) {
+          e.target = traidos[k % traidos.length]!.id;
+          e.cool = Math.min(e.cool, (golpe + k * 0.3) / RITMO);
+          this.cambia.set(e.id, this.t + s);
+        }
+        return;
+      }
+      case 'engulle': {
+        this.pega(u, a, raw, i);
+        if (!alive(a) || this.vivosFuera(a) < 1) return;
+        const { vida, cada, flojo, max } = REVANCHA.engulle;
+        const total = Math.max(1, Math.round(u.max * vida));
+        this.mete(a, 'tragado');
+        u.traga = { id: a.id, falta: total, total };
+        const este = u.traga;
+        this.queda(u, a, 'tragado', max / RITMO, total);
+        for (let t = cada; t < max; t += cada)
+          this.tras(u, t, () => {
+            if (u.traga !== este) return;
+            this.suelto = true;
+            this.wound(u, a, Math.max(1, Math.round(u.atk * flojo)), false);
+            this.suelto = false;
+            if (!alive(a)) this.escupe(u);
+          });
+        this.tras(u, max, () => u.traga === este && this.escupe(u));
+        return;
+      }
+      case 'piara': {
+        const { delante, detras, cada } = REVANCHA.piara;
+        const van = [0, 0];
+        for (const h of to) {
+          const l = this.linea(h);
+          const s = (l ? detras : delante) + van[l]!++ * cada;
+          this.tras(u, s, () => {
+            if (!alive(h) || h.dentro) return;
+            this.suelto = true;
+            this.hit(u, h, raw * amparo(h), false);
+            this.suelto = false;
+          });
+        }
+        return;
+      }
+      case 'hilos': {
+        if (a.ef?.inmuneMorado) return;
+        const { golpes, s } = REVANCHA.hilos;
+        if (a.aviso) this.pierde(a);
+        this.pon(a, 'hilos', s / RITMO);
+        a.held = s / RITMO;
+        this.queda(u, a, 'hilos', s / RITMO);
+        for (const t of golpes)
+          this.tras(u, t, () => {
+            // (Si le sueltan antes, ya no.)
+            if (!alive(a) || !a.held || !a.ef?.hilos) return;
+            const otros = this.alliesOf(a).filter((x) => x !== a && !x.dentro);
+            if (!otros.length) return;
+            const h = this.rng.pick(otros);
+            this.emit({ kind: 'hilo', from: a.id, to: h.id });
+            this.suelto = true;
+            this.hit(u, h, raw, false);
+            this.suelto = false;
+          });
+        return;
+      }
+      case 'hielo': {
+        this.hit(u, a, raw * amparo(a), false);
+        if (!alive(a) || a.ef?.inmuneMorado || this.vivosFuera(a) < 1) return;
+        const { vida, auto, max } = REVANCHA.hielo;
+        const n = this.units.filter((f) => f.kind === 'esbirro').length;
+        const hp = Math.max(1, Math.round(u.max * vida));
+        const b: Unit = {
+          id: `esbirro-${n}`,
+          side: u.side,
+          name: t('peleas.bloque_hielo'),
+          kind: 'esbirro',
+          max: hp,
+          hp,
+          atk: 0,
+          def: 0,
+          every: 99,
+          cool: 99,
+          row: 0,
+          bloque: a.id,
+        };
+        // Está donde el encerrado: los de cuerpo a cuerpo se dan la vuelta y van hasta él.
+        b.colado = true;
+        this.puesto.set(b.id, a.id);
+        this.pasos.set(b.id, HUECO - this.donde(a));
+        this.mete(a, 'hielo');
+        this.units.push(b);
+        this.emit({ kind: 'summon', from: u.id, to: b.id, nuevo: true });
+        this.queda(u, a, 'hielo', max / RITMO, hp);
+        this.emit({
+          kind: 'trip',
+          from: b.id,
+          to: a.id,
+          go: 0,
+          back: 0,
+          stay: true,
+          dentro: true,
+        });
+        this.tras(u, auto, () => {
+          if (!alive(b)) return;
+          for (const h of this.alliesOf(a)) if (!this.mano(h) && !h.dentro) h.target = b.id;
+        });
+        this.tras(u, max, () => {
+          if (!alive(b)) return;
+          b.hp = 0;
+          this.downed(b, b);
+        });
+        return;
+      }
+    }
+  }
+
+  /** Los suyos en pie que no están dentro de nada, sin contarle. */
+  private vivosFuera(h: Unit): number {
+    return this.alliesOf(h).filter((x) => x !== h && !x.dentro).length;
+  }
+
+  /** Lo saca de la pelea: pierde lo que cargaba y nadie le apunta. */
+  private mete(h: Unit, como: 'tragado' | 'hielo'): void {
+    if (h.aviso) this.pierde(h);
+    h.dentro = como;
+    h.taunt = 0;
+    for (const e of this.units) if (e.target === h.id && e.side !== h.side) e.target = undefined;
+  }
+
+  /** Sale: tarda un momento en volver a pegar. */
+  private saca(h: Unit | undefined, que: 'tragado' | 'hielo', de: Unit): void {
+    if (!h) return;
+    h.dentro = undefined;
+    this.emit({ kind: 'libra', from: de.id, to: h.id, que });
+    h.cool = Math.max(h.cool, 0.8 / RITMO);
+  }
+
+  private escupe(u: Unit): void {
+    const h = u.traga && this.unit(u.traga.id);
+    u.traga = undefined;
+    this.saca(h, 'tragado', u);
+  }
+
+  private rompeHielo(b: Unit): void {
+    this.saca(this.unit(b.bloque!), 'hielo', b);
+  }
+
+  /** Lo que le quitan con uno dentro: al llegar a lo suyo, lo escupe. */
+  protected override wound(
+    from: Unit,
+    to: Unit,
+    amount: number,
+    crit: boolean,
+    counter = false,
+  ): void {
+    const antes = to.hp;
+    super.wound(from, to, amount, crit, counter);
+    if (!to.traga || !alive(to)) return;
+    to.traga.falta -= antes - to.hp;
+    if (to.traga.falta <= 0) this.escupe(to);
+  }
+
+  /** Salta a la espalda: pega dos veces a uno de atrás y vuelve. La Trampa lo caza antes. */
+  private saltaDetras(u: Unit, to: Unit, raw: number, i: Intent): void {
+    if (!this.filas) return super.cuela(u, to, raw, i);
+    const { otra, floja, vuelve } = REVANCHA.espalda;
+    const cepo = this.units.some((h) => h.side !== u.side && h.trampa);
+    const vuelo = (a: Unit, frente: boolean) => {
+      this.llega.set(u.id, this.t + SALTO);
+      this.puesto.set(u.id, frente ? FRENTE : a.id);
+      this.pasos.set(u.id, frente ? HUECO / 2 : HUECO + ENTRE * (cepo ? 0.5 : 1));
+      u.away = Infinity;
+      u.trip = 0;
+      this.emit({
+        kind: 'trip',
+        from: u.id,
+        to: a.id,
+        go: SALTO,
+        back: 0,
+        stay: true,
+        salto: true,
+        ...(frente ? { frente } : {}),
+        ...(cepo && !frente ? { cepo } : {}),
+      });
+    };
+    vuelo(to, false);
+    const fuera = SALTO + vuelve + SALTO;
+    // Mientras, ni pega lo de siempre ni le alcanzan los de delante (están de espaldas).
+    u.cool = Math.max(u.cool, (fuera + 0.3) / RITMO);
+    this.tras(u, SALTO, () => {
+      if (cepo && this.pisa(u)) {
+        this.llega.delete(u.id);
+        this.puesto.set(u.id, '');
+        u.target = undefined;
+        return;
+      }
+      this.llega.set(u.id, this.t + vuelve + SALTO);
+      for (const h of this.foesOf(u))
+        if (cuerpoACuerpo(h) && this.linea(h) === 0)
+          h.cool = Math.max(h.cool, (vuelve + SALTO) / RITMO);
+      if (alive(to)) this.pega(u, to, raw, i);
+      this.tras(u, otra, () => {
+        if (alive(to) && !u.stun) this.pega(u, to, raw * floja, i);
+      });
+      this.tras(u, vuelve, () => vuelo(this.foesOf(u)[0] ?? to, true));
+    });
+  }
+
   private defaultTarget(u: Unit): string | undefined {
     const foes = this.reach(u, this.foesOf(u), 'golpe');
     return foes.length ? this.pick(u, foes).id : undefined;
@@ -988,6 +1260,15 @@ function fuerzaNivel(nv: number): number {
   const [[n0, f0], [n1, f1]] = [JEFE_NIVEL[k - 1]!, JEFE_NIVEL[k]!];
   return f0 + ((f1 - f0) * (nv - n0)) / (n1 - n0);
 }
+/** Lo que multiplica esa fuerza en su revancha número `vez` (1, si no es una). */
+export const fuerzaRevancha = (vez: number | undefined): number =>
+  vez ? FUERZA_REVANCHA[Math.min(vez, FUERZA_REVANCHA.length) - 1]! : 1;
+/** El jefe (el primero), con su golpe de revancha y su versión en el nombre. */
+export const conGolpe = (boss: BossKind, foes: readonly Unit[], vez = 1): Unit[] =>
+  foes.map((u, k) =>
+    k ? u : { ...u, name: `${u.name} (${versionDe(vez)})`, mas: GOLPE_REVANCHA[boss] },
+  );
+
 /** Las pruebas con que se mide esa fuerza (`foeUnits`: a más pruebas, más vida y golpe). */
 const JEFE_PRUEBAS = 3;
 
@@ -1005,20 +1286,14 @@ export function missionCombat(s: GameState, m: Mission, boss: BossKind): CombatS
     heroUnit(h, { fac: s.fac, party: armed, arbol: s.arbol, paga: m.quest.reward }),
   );
   const seed = `pelea-${m.id}`;
-  const setup = setupCombat(
-    seed,
+  const vez = m.quest.revancha;
+  const fuerza = jefeFuerza(
     boss,
-    heroes,
-    questFoes(
-      boss,
-      m.quest.challenges,
-      seed,
-      jefeFuerza(
-        boss,
-        armed.map((h) => h.lvl),
-      ),
-    ),
+    armed.map((h) => h.lvl),
   );
+  const foes = questFoes(boss, m.quest.challenges, seed, fuerza && fuerza * fuerzaRevancha(vez));
+  const setup = setupCombat(seed, boss, heroes, vez ? conGolpe(boss, foes, vez) : foes);
+  if (vez) setup.revancha = vez;
   // Cada héroe entra con la vida que le queda (la que se guarda entre peleas).
   for (const u of setup.units) {
     const h = party.find((x) => x?.id === u.id);
