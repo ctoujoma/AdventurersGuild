@@ -100,3 +100,6 @@ tutorial). Al cerrarlo (×, fuera o «¡Entendido!») queda en `GameState.seenNe
   propias `src/assets/novedades/reacciones-*.jpg`, de `tools/reacciones.ts`. (El sonido por color no se cuenta.)
 - `rangos` (25 dic, sin `when`): los siete rangos con sus escalones, el escudo, los premios y la fama. Imágenes
   propias `src/assets/novedades/rangos-*.jpg` (capturas del juego; los escudos, de `rankShield`).
+- `guaridas` (25 dic, solo con Beta: `when: () => isBeta()`): la guarida de cada jefe en el mapa, sus versiones más
+  fuertes desde Platino, la carta que avisa y el trofeo grande con la legendaria. Imágenes propias
+  `src/assets/novedades/guaridas-*.jpg` (capturas del juego).

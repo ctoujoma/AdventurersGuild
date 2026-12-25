@@ -299,3 +299,17 @@ rangos:
   fama:
     titulo: "Cuánto falta"
     texto: "Toca la fama para ver el siguiente escalón, su premio y lo que abre el rango que viene. Con cada escalón, los encargos son más duros y pagan mejor."
+guaridas:
+  nombre: "Guaridas y revanchas"
+  mapa:
+    titulo: "Los jefes tienen guarida"
+    texto: "Al vencer al jefe de una historia, su guarida queda en el mapa. A los diez días ha vuelto: toca el lugar y prepara la visita para luchar otra vez contra él."
+  golpes:
+    titulo: "Vuelven más fuertes"
+    texto: "Desde Platino, cada jefe es más grande y trae un golpe nuevo: es su versión (II). En Mitril llega la (III) y en Leyenda, la (IV)."
+  carta:
+    titulo: "Una carta te avisa"
+    texto: "Desde Platino, te escriben cuando puedes ir a por la revancha: una carta por jefe, con el botón para preparar la visita."
+  premio:
+    titulo: "Trofeo grande y legendaria"
+    texto: "La primera revancha ganada a cada jefe da su trofeo grande y un arma legendaria, a elegir entre dos. Con la (III) y la (IV), el marco cambia de metal."
