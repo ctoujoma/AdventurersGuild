@@ -6,6 +6,7 @@
  *
  * Los tiempos van en segundos desde que entra el golpe (`s`; la carga, antes, en negativo).
  */
+import { t } from '../../textos';
 import type { BossKind } from '../../data/bosses';
 import { AREA } from '../../core/movimientos';
 import type { Act, Track } from './replay';
@@ -299,6 +300,9 @@ export function golpeFx(
   return out;
 }
 
+/** Lo que tarda en llegar la onda con que un jefe para un especial (s). */
+const ONDA = 0.4;
+
 /**
  * Lo que dura mientras sigue (las fases, la furia y la barrera) y lo que pasa una vez al entrar en
  * la fase, en `ct` (segundos de pelea).
@@ -315,16 +319,36 @@ export function durableFx(
   const { floor, dir } = sc;
   const fase = tr.phases?.[0];
   const box = cajaDe(boss);
-  // Prototipo: se prepara (el escudo del color, delante) y para el especial de uno.
+  // Para el especial de uno: se prepara, su onda del color sale hacia él y se lo rompe.
   for (const r of tr.replicas ?? []) {
     const u = ct - r.at;
-    if (u < 0 || u > 1) continue;
-    const suyo = { x: boss.x - dir * box.w * 0.4, y: box.y + box.h * 0.45, dir: -dir };
-    out.push({ k: 'escudo', ...suyo, color: r.color, a: u / (r.listo ? 0.8 : 0.5) });
     const h = sc.heroes[r.heroe];
-    if (r.listo || !h) continue;
-    const a = u / 0.9;
-    out.push({ k: 'parado', x: h.x, y: floor - 14, floor, color: r.color, a, seed: seed + 3 });
+    if (u < 0 || !h) continue;
+    const x = boss.x - dir * box.w * 0.4;
+    const y = box.y + box.h * 0.45;
+    const { color } = r;
+    if (r.listo !== undefined) {
+      if (u > r.listo) continue;
+      const va = (u - (r.listo - ONDA)) / ONDA;
+      if (va < 0) out.push({ k: 'escudo', x, y, dir: -dir, color, a: (u * 1.6) % 1 });
+      else
+        for (const d of [0, 0.12, 0.24]) {
+          const k = Math.max(0, va - d);
+          const X = x + (h.x - x) * k;
+          out.push({
+            k: 'escudo',
+            x: X,
+            y: y + (floor - 14 - y) * k,
+            dir: -dir,
+            color,
+            a: 0.25 + d,
+          });
+        }
+      continue;
+    }
+    const texto = t('ficha.combate.parado');
+    const a = u / 1.4;
+    out.push({ k: 'parado', x: h.x, y: floor - 14, floor, color, a, seed: seed + 3, texto });
   }
   if (fase !== undefined && ct >= fase) {
     const u = ct - fase;

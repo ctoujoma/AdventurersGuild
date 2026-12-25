@@ -216,6 +216,8 @@ function soundOf(e: CombatEvent, isHero: (id: string) => boolean): [Sfx, number]
       return ['parry', 0.9];
     case 'answer':
       return [(isBeta() && e.color && PARA_SON[e.color]) || 'parry', 0.9];
+    case 'replica':
+      return e.listo ? null : [PARA_SON[e.color] ?? 'parry', 0.9];
     case 'purge':
       // La verde que limpia sin parar nada.
       return isBeta() ? ['para_verde', 0.7] : null;
@@ -515,7 +517,7 @@ export function BossFight({
         if (snd?.[0] === 'para_verde') verdeStep = e.step;
         if (e.kind === 'special') bigStep = e.step;
         // El «¡Parado!» (4c): la escena se para un instante y tiembla.
-        else if (e.kind === 'answer') impact.blow('parado');
+        else if (e.kind === 'answer' || (e.kind === 'replica' && !e.listo)) impact.blow('parado');
         else if (e.kind === 'phase') {
           // El rótulo de la fase nueva (T3.3), un par de segundos.
           const name = phaseMarks(combat.unit(e.from)?.foe)[e.phase - 1]?.name;

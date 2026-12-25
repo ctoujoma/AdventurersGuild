@@ -10,6 +10,7 @@
 import type { Contra, Tumbados } from './gestas';
 import { hpOf } from './health';
 import { BOSSES, type BossKind } from '../data/bosses';
+import { replicaDe } from './replicas';
 import { foeDef, minionFoe, type FoeDef, type FoeId } from '../data/enemigos';
 import { SUMMON_ATK, SUMMON_HP } from './movimientos';
 import type { MinionKind } from '../data/rivales';
@@ -246,7 +247,7 @@ export function foeUnits(boss: BossKind, diff: number, n: number, roll = 0.5): U
       def: T.def + (fd?.defensa ?? 0),
       every: 1.8 * (fd?.ritmo ?? 1),
       cool: 1.5,
-      ...(fd ? withFoe(boss, fd) : { special: 8 }),
+      ...(fd ? { ...withFoe(boss, fd), ...replicaDe(boss) } : { special: 8 }),
     },
   ];
   for (let i = 0; i < b.minions; i++)

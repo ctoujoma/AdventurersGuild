@@ -82,8 +82,8 @@ export interface Track {
   brasas?: { from: number; to: number }[];
   piedras?: { at: number; from: number }[];
   deja?: { at: number; que: Deja; s: number }[];
-  /** Prototipo: los especiales que para un enemigo (`listo`: se prepara) y de qué héroe. */
-  replicas?: { at: number; color: ColorR3; heroe: number; listo?: true }[];
+  /** Los especiales que para un jefe (`listo`: se prepara y para en esos s) y de qué héroe. */
+  replicas?: { at: number; color: ColorR3; heroe: number; listo?: number }[];
   /** Cuándo se la rompen (la Bola de fuego). */
   brokeAt?: number[];
   /**
@@ -432,7 +432,7 @@ export class Guion {
     } else if (e.kind === 'replica' && this.isHero(e.to)) {
       const f = foes[this.foeTo(e.from, at)];
       const x = { at, color: e.color, heroe: heroIx.get(e.to)! };
-      (f!.replicas ??= []).push(e.listo ? { ...x, listo: true } : x);
+      (f!.replicas ??= []).push(e.listo ? { ...x, listo: e.listo } : x);
     } else if (e.kind === 'deja' && this.isHero(e.to)) {
       (heroes[heroIx.get(e.to)!]!.deja ??= []).push({ at, que: e.que, s: e.s });
     } else if (e.kind === 'purge') {

@@ -406,8 +406,11 @@ function parado(b: PixelBuffer, f: Extract<FxR3, { k: 'parado' }>): void {
     }
   }
   // El texto, encima, que sube un poco y se va.
-  if (f.texto && a > 0.05 && a < 0.75)
-    palabra(b, f.texto, x, y - 22 - Math.round(a * 6), TONO_R3[f.color].claro, '#181425');
+  if (f.texto && a > 0.05 && a < 0.75) {
+    // (Sin salirse por los lados: en el móvil, los de atrás van pegados al borde.)
+    const X = Math.max(20, Math.min(b.w - 20, x));
+    palabra(b, f.texto, X, y - 22 - Math.round(a * 6), TONO_R3[f.color].claro, '#181425');
+  }
 }
 
 /** Salta un rasgo: el aro se abre a sus pies y sube, con chispas; al codicioso, además, la moneda. */

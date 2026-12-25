@@ -264,7 +264,7 @@ export interface FightUnit {
   /** Su respuesta y lo que le falta para tenerla (s). */
   response?: RespuestaId;
   rcharge?: number;
-  /** Prototipo: lo que este enemigo para de los héroes (solo si la pelea lo pide). */
+  /** Los especiales de los héroes que para (los jefes, `core/replicas.ts`). */
   replica?: Replica;
   /** Lo que le falta para poder parar otro (s) y a quién va a parar, y en cuánto. */
   replicaCarga?: number;
@@ -379,7 +379,7 @@ export type EfectoR3 =
   | 'maldito';
 
 /**
- * La reacción de un enemigo (prototipo): para los especiales de esos colores, con esa probabilidad, y
+ * La reacción de un jefe: para los especiales de esos colores, con esa probabilidad, y
  * tarda `every` s en volver a tenerla. El héroe pierde el especial (la recarga sigue) y se tambalea.
  */
 export interface Replica {
@@ -499,8 +499,8 @@ export type FightEvent =
    */
   | { kind: 'carga'; from: string; skill: AbilityId; warn: number; to?: string }
   | { kind: 'lost'; from: string; skill: AbilityId }
-  /** Un enemigo se prepara para parar el especial de `to` (`listo`) o ya se lo ha parado. */
-  | { kind: 'replica'; from: string; to: string; color: Exclude<ColorR3, 'negro'>; listo?: true }
+  /** Un enemigo se prepara para parar el especial de `to` (`listo`: en cuántos segundos) o ya se lo ha parado. */
+  | { kind: 'replica'; from: string; to: string; color: Exclude<ColorR3, 'negro'>; listo?: number }
   /** Una cura: lo que cura (`amount`) y lo que le faltaba para estar entero (`dealt`). */
   | { kind: 'heal'; from: string; to: string; amount: number; dealt: number }
   /** Se abre la ocasión de crítico de un héroe (hasta su siguiente golpe). */
@@ -2425,7 +2425,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     this.efecto(u, at, id);
   }
 
-  /** Prototipo: el primer enemigo que para ese color y la tiene lista tira su suerte. */
+  /** Los jefes que responden: el primer enemigo que para ese color y la tiene lista tira su suerte. */
   private replican(u: U, id: AbilityId, warn: number): void {
     const color = COLOR_ESPECIAL[id as AtaqueId];
     if (!color) return;
@@ -2441,10 +2441,10 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     );
     if (!e || !this.rng.chance(e.replica!.p)) return;
     e.replicaA = { id: u.id, left: warn * 0.6, color };
-    this.emit({ kind: 'replica', from: e.id, to: u.id, color, listo: true });
+    this.emit({ kind: 'replica', from: e.id, to: u.id, color, listo: warn * 0.6 * this.ritmo });
   }
 
-  /** Prototipo: su recarga y, llegado el momento, para el especial (aturdido o agarrado, no). */
+  /** Los jefes que responden: su recarga y, llegado el momento, para el especial (aturdido o agarrado, no). */
   private replicando(e: U, dt: number): void {
     if (e.replicaCarga) e.replicaCarga = Math.max(0, e.replicaCarga - dt);
     const a = e.replicaA;

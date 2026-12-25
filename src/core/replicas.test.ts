@@ -86,15 +86,15 @@ describe('los movimientos nuevos de los enemigos (2b)', () => {
   });
 });
 
-describe('los enemigos que responden (prototipo)', () => {
+describe('los jefes que responden', () => {
   const parados = (c: Combat) => c.events.filter((e) => e.kind === 'replica' && !e.listo);
 
-  it('sin pedirlo, nadie responde', () => {
-    expect(pelea({}).events.some((e) => e.kind === 'replica')).toBe(false);
+  it('en las expediciones, nadie responde', () => {
+    expect(pelea(exp('sierra', 3)).events.some((e) => e.kind === 'replica')).toBe(false);
   });
 
   it('para un especial de sus colores: el héroe lo pierde y queda aturdido', () => {
-    const c = pelea({ replica: 'jefe' });
+    const c = pelea({});
     const xs = parados(c);
     expect(xs.length).toBeGreaterThan(0);
     for (const e of xs) {

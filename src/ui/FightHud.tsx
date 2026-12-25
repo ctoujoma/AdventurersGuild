@@ -30,7 +30,7 @@ export interface FoeChip {
   tipo?: TipoArma | undefined;
   /** Acechador: lleva la marca del salto (va a por los de la segunda línea). */
   acecha?: boolean | undefined;
-  /** Prototipo: los colores que para y si ahora puede. */
+  /** Los jefes: los colores de especial que para y si ahora puede. */
   replica?: { colores: readonly ColorR3[]; lista: boolean } | undefined;
   /** El grande (el jefe): ficha ancha, con las cifras y el hueco de la intención. */
   big?: boolean;
