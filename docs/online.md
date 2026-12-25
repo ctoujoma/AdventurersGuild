@@ -62,8 +62,8 @@ Lo contestado está abajo.
 
 1. **Emparejar** (hecho y publicado el 25 de diciembre): código de 5 letras y el puente (`puente/`, con su
    `README.md`), que pasa los mensajes si no se puede conectar directamente.
-2. **Amigos:** identidad anónima (N3), emparejarse una vez, lista con quién está conectado, «Retar» con
-   aviso, volver a juntarse si se corta a media pelea, quitar y bloquear.
+2. **Amigos** (hecho; falta probarlo en móviles): abajo, «Los amigos». De momento, en «Pruebas
+   multijugador»; pasará al Palomar cuando exista.
 3. **Tablón de renombre:** Amigos y Comarca, temporadas por meses con trofeo, topes contra trampas (R5),
    nombres por piezas (R4) y gaceta. Antes de abrirlo a todos: privacidad y borrar los datos.
 4. **Steam y Play Store:** vincular la cuenta para no perder amigos ni puesto al cambiar de aparato,
@@ -74,6 +74,22 @@ el Palomar, asaltar la taberna de un amigo (por turnos), apuestas y heridas en l
 adelante, jefe de la comarca, expedición conjunta (hasta 6 héroes), regalos, visitas con propina, torneo
 mensual y caravanas. Los contadores del tablón y el registro de lo épico (`core/feats.ts`) se pueden
 hacer ya, sin servidor.
+
+## Los amigos (fase 2)
+
+- **Guardarse:** ya juntos, uno lo pide y el otro acepta. Cada juego lleva su lista (`platform/amigos.ts`,
+  en `localStorage`, hasta 40) y una llave al azar; quién eres sale de ella (su huella). Sin cuentas. Si se
+  borran los datos del navegador, se pierde (fase 4).
+- **Quién está y retar:** con Beta y algún amigo, el juego se conecta a su **buzón** en el puente
+  (`puente/buzon.ts`), también desde la taberna. «Está» es tener el juego delante. El reto lleva el código de
+  una sala; sale un aviso encima de la taberna (no a medio asalto) y dura 2 minutos. Con el duelo
+  abierto, el reloj de la taberna se para.
+- **Privacidad:** el puente no guarda listas ni nombres: los ve mientras se está conectado. Solo se ven los
+  que se tienen los dos.
+- **Quitar** hace también de bloquear: el otro deja de verte y no puede retarte.
+- **Volver si se corta** (`platform/puente.ts`, `hilo.ts`): la sala sigue abierta toda la partida. A los 6 s
+  sin oír al otro se intenta volver, directo o por el puente, y se repite lo que faltara; se espera 2
+  minutos. Si se cierra o se recarga la página, no se puede volver.
 
 ## El prototipo del duelo (25 de diciembre)
 
@@ -117,7 +133,7 @@ Hecho para saber qué es posible: **un duelo de verdad entre dos ordenadores**, 
   a ir directos hasta 7 s; si no pueden, siguen por el puente. Mientras no han empezado, a quien se le
   corta vuelve solo a su sitio, así que se puede cambiar de app. Probado con el puente de verdad en local
   (`wrangler dev`) y dos Chromium: directo, 0,3–0,8 s; con la conexión directa cerrada, 7 s y la pelea va
-  igual. Repetido con el puente publicado: 0,8 s directo, y 8 s y unos 50 ms por el puente. Los códigos largos quedan de reserva («¿No conecta?») si no se llega al puente. Si a uno se le corta a media pelea, se acaba (fase 2).
+  igual. Repetido con el puente publicado: 0,8 s directo, y 8 s y unos 50 ms por el puente. Los códigos largos quedan de reserva («¿No conecta?») si no se llega al puente.
 - **De móvil a móvil, con datos** (medido con dos navegadores, cada uno tras un NAT de operadora
   simulado: una puerta por aparato, que se cierra a los 30 s sin tráfico y reabre en otro puerto):
   - Pasados 15 s el navegador deja de llamar y no hace caso a una dirección repetida: `busca` la da como

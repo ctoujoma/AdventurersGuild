@@ -19,6 +19,7 @@ menu:
   sin_red: "Este navegador no deja conectar con otros jugadores. Prueba con Chrome, Edge, Firefox o Safari al día."
 # Con el puente (Cloudflare): un código de cinco letras para los dos.
 puente:
+  version: "Tenéis versiones distintas del juego: recargad los dos la página."
   entra_en: "Entrar en la sala {codigo}"
   largos: "¿No conecta? Usar códigos largos"
   cortos: "Volver a los códigos cortos"
@@ -41,6 +42,37 @@ puente:
   se_fue: "Tu amigo ha salido de la sala."
   otra: "Otra sala"
   otro: "Escribir otro código"
+# Los amigos: la lista vive en cada juego; se guardan si quieren los dos.
+amigos:
+  titulo: "Tus amigos"
+  ninguno: "Todavía ninguno. Juega con alguien usando un código y podréis guardaros."
+  mirando: "Mirando quién está…"
+  esta: "Está en el juego"
+  no_esta: "No está"
+  reta: "Retar"
+  quita: "Quitar"
+  quita_seguro: "¿Quitar?"
+  quita_de: "Quitar a {nombre}"
+  reta_a: "Retar a {nombre}"
+  # Al retar.
+  reto_a: "Reto a {nombre}"
+  retado: "Se lo hemos dicho. Esperando a {nombre}…"
+  ausente: "{nombre} no tiene ahora el juego delante."
+  ocupado: "{nombre} está en otro duelo."
+  "no": "{nombre} no puede ahora."
+  otra_vez: "Volver a retar"
+  # Cuando te retan.
+  llega: "{nombre} te reta a un duelo"
+  acepta: "Aceptar"
+  rechaza: "Ahora no"
+  # Con alguien que aún no es amigo.
+  guarda: "Guardar a {nombre} como amigo"
+  guarda_boton: "Guardar"
+  guarda_que: "La próxima vez os retáis sin código. Os veréis en la lista cuando tengáis el juego abierto."
+  quiere: "{nombre} quiere que os guardéis como amigos."
+  pedido: "Falta que {nombre} también quiera."
+  hecho: "{nombre} ya está en tu lista de amigos."
+  llena: "Tu lista de amigos está llena ({max})."
 conecta:
   buscando: "Preparando el código…"
   # Quien invita.
@@ -82,6 +114,7 @@ cerca:
   que: "Marcadlo los dos. El navegador pedirá permiso para el micrófono: es la única forma de que enseñe la dirección de este aparato en vuestra red. No se escucha ni se graba nada, y esa dirección solo va en el código."
   sin_permiso: "Sin ese permiso puede que no conecte en la misma wifi. Se puede cambiar en el candado de la barra de direcciones."
 sala:
+  cortado: "Se ha cortado con {nombre}. Intentando volver: esperamos {s} s más."
   # {ms}: lo que tarda un mensaje en ir y volver.
   ping: "{ms} ms"
   otra_version: "Tenéis versiones distintas del juego: recargad los dos la página."
@@ -112,6 +145,8 @@ sala:
   consejo: "Cada especial avisa con su color. Solo lo para una reacción del mismo color."
   marcador: "{yo} – {el}"
 pelea:
+  cortado: "Se ha cortado. Intentando volver: esperamos {s} s más."
+  dejar: "Dejar el duelo"
   empieza: "Elige a quién va cada uno"
   empieza_que: "Toca a uno de los tuyos y luego a un rival. Sin elegir a nadie, tocar a un rival manda a todos."
   espera: "Esperando a {nombre}…"

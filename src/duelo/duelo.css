@@ -496,3 +496,66 @@
     white-space: normal;
   }
 }
+
+/* Los amigos. */
+.duelo-amigos {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 560px;
+}
+.duelo-amigos h2 {
+  margin: 0;
+  font: 700 20px/1.2 var(--pixel);
+}
+.duelo-amigos ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.duelo-amigos li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--filo);
+}
+.duelo-amigos li > span {
+  flex: 1;
+  min-width: 0;
+}
+.duelo-amigos b,
+.duelo-amigos small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.duelo-amigos small {
+  color: var(--letra-suave);
+}
+.duelo-amigos .is-aqui small {
+  color: #63c74d;
+}
+.duelo-reto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  color: var(--letra-clara);
+  background: #262b44;
+  box-shadow: 0 0 0 2px var(--gold);
+}
+.duelo-reto b {
+  flex: 1 1 100%;
+  font: 700 18px/1.2 var(--pixel);
+}
+.duelo-reto.is-flota {
+  position: fixed;
+  z-index: 60;
+  top: calc(64px + env(safe-area-inset-top));
+  left: 50%;
+  width: min(440px, calc(100% - 24px));
+  box-sizing: border-box;
+  transform: translateX(-50%);
+}
