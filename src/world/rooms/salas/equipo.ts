@@ -22,7 +22,7 @@ function hacia(c: number, a: readonly [number, number, number], k: number): numb
   return (((c >>> 24) << 24) | m(16, a[2]) | m(8, a[1]) | m(0, a[0])) >>> 0;
 }
 const CLARO = [255, 222, 170] as const;
-const MADERA = [122, 72, 50] as const;
+const MADERA = [66, 37, 31] as const;
 const OSCURO = [20, 12, 28] as const;
 
 /**
