@@ -24,8 +24,8 @@ import { healAt, staffing } from '../core/infirmary';
 import { TRAINS } from '../data/rooms';
 import { TRADES, TRADE_LIST } from '../data/workers';
 import { CLASS_NAMES, statusLabel } from '../data/labels';
-import { GUARD, GUARD_VAULT, planTask, type Task } from './drop';
-import { guardSlots, guardsAt } from '../core/guards';
+import { GUARD, GUARD_BALCON, GUARD_VAULT, TASK_OF_POST, planTask, type Task } from './drop';
+import { guardSlots, guardsAt, postOf } from '../core/guards';
 import { vaultOf } from '../core/vault';
 import { jobRoomName } from './roomName';
 import { t } from '../textos';
@@ -276,6 +276,16 @@ export function crewGroups(game: GameState): Group[] {
     task: GUARD,
     people: guardsAt(game, 'puerta').map((h) => heroMember(h, t('ficha.crew.heroe'))),
   });
+  const arriba = guardsAt(game, 'balcon');
+  if (guardSlots(game, 'balcon') || arriba.length)
+    groups.push({
+      key: GUARD_BALCON,
+      title: t('ficha.crew.de_guardia_balcon'),
+      note: t('ficha.crew.balcon_nota'),
+      slots: guardSlots(game, 'balcon'),
+      task: GUARD_BALCON,
+      people: arriba.map((h) => heroMember(h, t('ficha.crew.heroe'))),
+    });
   if (vaultOf(game))
     groups.push({
       key: GUARD_VAULT,
@@ -364,7 +374,7 @@ export function taskOf(game: GameState, who: string): Task {
   const w = game.workers.find((x) => x.id === who);
   if (w) return w.room ?? null;
   const h = game.heroes.find((x) => x.id === who);
-  return h?.guard ? (h.post === 'tesoro' ? GUARD_VAULT : GUARD) : (h?.job ?? null);
+  return h?.guard ? TASK_OF_POST[postOf(h)] : (h?.job ?? null);
 }
 
 /** Puestos libres en una sala, para el selector. */
@@ -422,6 +432,19 @@ export function taskOptions(game: GameState, who: string): TaskOption[] {
             }),
       ),
     );
+    if (guardSlots(game, 'balcon') || now === GUARD_BALCON)
+      out.push(
+        opt(
+          GUARD_BALCON,
+          now === GUARD_BALCON
+            ? t('ficha.crew.de_guardia_balcon')
+            : t('ficha.crew.poner_de_guardia_balcon', {
+                libres: t('ficha.crew.libres', {
+                  n: Math.max(0, guardSlots(game, 'balcon') - guardsAt(game, 'balcon').length),
+                }),
+              }),
+        ),
+      );
     if (vaultOf(game)) {
       const n = MAX_GUARDS - guardsAt(game, 'tesoro').length;
       out.push(
@@ -465,9 +488,11 @@ export function candidatesFor(game: GameState, task: Task): Member[] {
           ? t('ficha.crew.de_guardia_2')
           : cur === GUARD_VAULT
             ? t('ficha.crew.de_guardia_en_la_2')
-            : room
-              ? t('ficha.crew.en_sala', { sala: jobRoomName(game, room) })
-              : t('ficha.crew.descansa_min');
+            : cur === GUARD_BALCON
+              ? t('ficha.crew.de_guardia_balcon_2')
+              : room
+                ? t('ficha.crew.en_sala', { sala: jobRoomName(game, room) })
+                : t('ficha.crew.descansa_min');
       // La clase y el nivel, que deciden en qué rinde (entrenar, cocinar…).
       out.push(
         heroMember(
@@ -493,6 +518,7 @@ export function taskLabel(game: GameState, who: string): string {
   const cur = taskOf(game, who);
   if (cur === GUARD) return t('ficha.crew.de_guardia');
   if (cur === GUARD_VAULT) return t('ficha.crew.guarda_la_camara');
+  if (cur === GUARD_BALCON) return t('ficha.crew.guarda_el_balcon');
   const room = cur ? game.building.rooms.find((r) => r.id === cur) : undefined;
   if (!room) return t('ficha.crew.descansa');
   const attr = TRAINS[room.type];

@@ -6079,7 +6079,9 @@ export class RoomScene {
     // (Los de la cámara no llevan `guard`, que es el de la puerta: se miran por `sentry`.)
     const guards = this.model?.heroes.filter((h) => h.sentry && h.status === 'ok') ?? [];
     const post = (vault: boolean) =>
-      guards.filter((h) => !!h.vault === vault).map((h) => ({ id: h.id, ...h.sentry! }));
+      guards
+        .filter((h) => !h.balcon && !!h.vault === vault)
+        .map((h) => ({ id: h.id, ...h.sentry! }));
     const day = this.model?.clock?.day ?? 0;
     const part = this.clockTod ?? 0;
     this.crowd.nappers = new Set([
@@ -6332,6 +6334,9 @@ export class RoomScene {
     const dark = this.t - n.start >= 0.35 * n.dur;
     if (this.raidPlan && dark && this.layout) {
       this.crowd.setScripted(true);
+      // (En los planes de la v2) los de fuera huyen o se esconden: nadie pasa por detrás.
+      if ((this.raidPlan.engine ?? 1) >= 2)
+        this.crowd.asustar(new Set(Object.keys(this.raidPlan.start)));
       this.raid = new RaidShow(
         this.raidPlan,
         this.layout,

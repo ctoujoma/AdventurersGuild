@@ -695,9 +695,10 @@ export const BANDIT_SPREAD = 0.25;
  * Perillas de los bandidos en la v2 (ficha de combate, CB2): lo que multiplica su vida y su golpe,
  * y su defensa (desde la v2 quita una parte de cada golpe). De momento, como en la v1: el asalto
  * de referencia queda casi donde estaba (`npm run combate`); la recalibración es T2.2. Golpe ×1,06
- * desde el ritmo nuevo en el asalto (24 dic): así aguanta lo mismo que antes (±1 de fuerza).
+ * desde el ritmo nuevo en el asalto (24 dic) y ×0,96 desde las dos líneas (25 dic: los nuestros ya no
+ * rematan a los arqueros de detrás): así aguanta lo mismo que antes (±3 de fuerza).
  */
-export const BANDIT_V2 = { hp: 1, hit: 1.06, def: 1 };
+export const BANDIT_V2 = { hp: 1, hit: 0.96, def: 1 };
 /**
  * El cabecilla (el primero de la banda): más vida y un golpe fuerte a todos los de su sala, con
  * aviso (como el jefe); el primero, a estos segundos de pelea.

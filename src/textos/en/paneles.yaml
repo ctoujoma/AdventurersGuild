@@ -541,7 +541,7 @@ workshopinfo:
   alguien: "someone"
 questsheet:
   nv: "lv {nivel}"
-  la_guardia_se_queda: "{quienes} {n, plural, one {leaves} other {leave}} guard duty: the {puesto, select, puerta {door} other {vault}} is left {quedan, plural, =0 {with nobody} other {with #}} until they return."
+  la_guardia_se_queda: "{quienes} {n, plural, one {leaves} other {leave}} guard duty: the {puesto, select, puerta {door} balcon {balcony} other {vault}} is left {quedan, plural, =0 {with nobody} other {with #}} until they return."
   a_les_estan_cosiendo: "{sew_names} are being fitted: the tailor's will wait for them to return."
   a_le_estan_cosiendo: "{sew_names} is being fitted: the tailor's will wait for them to return."
   nadie_de_aquel_grupo: "Nobody from that party can go now."

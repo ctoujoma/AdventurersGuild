@@ -34,7 +34,7 @@ historial:
   negado: "Day {dia} · {cache, select, si {You refused their fee} other {You refused the raise}}"
   volvio: "Day {dia} · Came back when nobody expected it anymore"
 aviso:
-  sin_guardia: "{heroe} can't go back on guard: {camara, select, si {there are already two in the vault, or it's gone} other {there are already two at the door}}."
+  sin_guardia: "{heroe} can't go back on guard: {puesto, select, tesoro {there are already two in the vault, or it's gone} balcon {someone is already on the balcony, or it's gone} other {the door is already full}}."
   sin_sala: "{heroe} can't go back to the {sala, minus}: {motivo, minus}"
   planos: "Among what they brought there are some plans: you now know how to make {receta}."
   chip_receta: "Recipe: {receta, minus}"

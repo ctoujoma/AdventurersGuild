@@ -1247,7 +1247,7 @@ function reduceAction(state: GameState, action: Action): GameState {
       const s = structuredClone(state);
       const g = s.heroes.find((x) => x.id === action.id)!;
       g.guard = action.on || undefined;
-      if (action.on && post === 'tesoro') g.post = post;
+      if (action.on && post !== 'puerta') g.post = post;
       else delete g.post;
       // De guardia no se puede estar a la vez en la cocina.
       if (action.on) delete g.job;
@@ -1595,7 +1595,7 @@ function backToJob(s: GameState, h: Hero, events: DawnEvent[]): void {
     }
     delete h.post;
     events.push({
-      t: msg('partida.aviso.sin_guardia', { heroe: h.name, camara: post === 'tesoro' }),
+      t: msg('partida.aviso.sin_guardia', { heroe: h.name, puesto: post }),
     });
   }
   if (!h.jobBefore) return;

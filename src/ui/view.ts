@@ -13,7 +13,7 @@ import { RECIPES } from '../data/recipes';
 import { generateLook, type HeroLook, type HeroMarks, type OutfitId } from '../art/heroes/look';
 import type { Facilities, GameState, Hero, Item, Worker } from '../core/model';
 import { customOf, gearInStock } from '../core/game';
-import { postOf } from '../core/guards';
+import { postOf, type Post } from '../core/guards';
 import { onWay, staffBeds, workerTitle } from '../core/workers';
 import { visitorsOf } from '../core/salon';
 import { MORALE_LOW } from '../core/party';
@@ -227,12 +227,12 @@ export function sceneModel(s: GameState, spot: boolean | string = false): SceneM
   const plan = sleepPlan(s);
   const cots = infirmaryPlan(s);
   const spotRoom = typeof spot === 'string' ? s.building.rooms.find((r) => r.id === spot) : null;
-  const inRoom = (id: string, work: string | undefined, guard?: 'puerta' | 'tesoro') =>
+  const inRoom = (id: string, work: string | undefined, guard?: Post) =>
     !!spotRoom &&
     (work === spotRoom.id ||
       plan.get(id) === spotRoom.id ||
       cots.get(id) === spotRoom.id ||
-      (guard === 'puerta' && spotRoom.type === 'recibidor') ||
+      ((guard === 'puerta' || guard === 'balcon') && spotRoom.type === 'recibidor') ||
       (guard === 'tesoro' && spotRoom.type === 'tesoro'));
   for (const h of s.heroes) {
     if (h.status === 'muerto' || h.status === 'desaparecido') continue;
@@ -247,8 +247,9 @@ export function sceneModel(s: GameState, spot: boolean | string = false): SceneM
       look: lookOf(h),
       marks: marksOf(h),
       ...(isBeta() ? { arma: armaDe(h, h.worn?.arma).arma } : {}),
-      guard: !!h.guard && !h.post,
+      guard: !!h.guard && postOf(h) === 'puerta',
       vault: (h.guard && h.post === 'tesoro') || undefined,
+      balcon: (h.guard && postOf(h) === 'balcon') || undefined,
       sentry: h.guard ? { lvl: h.lvl, morale: h.morale } : undefined,
       dorm: plan.get(h.id),
       cot: cots.get(h.id),

@@ -8,6 +8,7 @@ import { hasPosts } from '../../core/workers';
 import { beds, seats, type Bed } from './furniture';
 import { SPOT } from './salas/recibidor';
 import { EDGE, galleryOf } from './galeria';
+import { BALC_OUT, hasWalk } from './pasarela';
 import { PATIO_W, PITCH, STAIR_W, WALL, floorY, interior, type RoomsLayout } from './layout';
 
 /** Un punto del suelo: x del mundo y planta. */
@@ -71,6 +72,10 @@ export const FAR_Z = 44;
  * por delante de las matas y del arbusto de junto a la puerta (`yardBushes`, a 12).
  */
 export const YARD_FRONT = 7;
+/** El fondo al que se pone el del balcón: detrás de la baranda. */
+export const BALCON_Z = 26;
+/** Lo que se le sube en el dibujo, para que la baranda no le tape (px). */
+export const BALCON_ALTO = 9;
 
 /**
  * Por dónde llega y se va la gente de fuera (los que salen de misión, los visitantes, los del
@@ -100,6 +105,9 @@ export function segments(L: RoomsLayout): Segments {
   };
   for (const { room, rect } of L.todas)
     if (room.type !== 'torre') push(room.floor, rect.x, rect.x + rect.w);
+  // La pasarela del recibidor de dos alturas, de la escalera al balcón.
+  for (const { room, rect } of L.todas)
+    if (hasWalk(room)) push(room.floor + 1, rect.x - WALL - BALC_OUT, rect.x + rect.w);
   // Las galerías: un tramo aparte (sin tocar las salas de al lado: solo se llega por su escalera).
   for (const w of insides(L).walks) push(w.floor, w.x0, w.x1);
   for (const s of L.stairs) for (const f of [...s.floors, ...s.halls]) push(f, s.x, s.x + STAIR_W);
@@ -226,6 +234,8 @@ export interface Spots {
   guardZ: number;
   /** La cámara del tesoro (por dónde patrullan los que la guardan), si hay. */
   vault: { x0: number; x1: number; floor: number } | null;
+  /** El balcón del recibidor de dos alturas (fuera, sobre la puerta), si lo hay. */
+  balcon: Place | null;
   /** Salas en uso a las que se puede ir a dar una vuelta. */
   rooms: { room: Room; x0: number; x1: number }[];
   /** Puerta de la calle, por dentro. */
@@ -245,6 +255,7 @@ export function spots(L: RoomsLayout): Spots {
     guard: [],
     guardZ: SPOT.guardZ,
     vault: null,
+    balcon: null,
     rooms: [],
     door: { x: 12, floor: 0 },
   };
@@ -253,6 +264,7 @@ export function spots(L: RoomsLayout): Spots {
     const i = interior(rect);
     if (room.type === 'recibidor') {
       out.door = { x: i.x + 10, floor: 0 };
+      if (hasWalk(room)) out.balcon = { x: rect.x - WALL - BALC_OUT / 2, floor: room.floor + 1 };
       // En sus taburetes, delante del armero (ver `SPOT` en recibidor.ts).
       out.guard = SPOT.guards.map((gx) => ({ x: i.x + gx, floor: 0 }));
     }
@@ -294,6 +306,8 @@ export interface Resident {
   guard?: boolean;
   /** De guardia en la cámara: su sitio está allí (de pie), día y noche. */
   vault?: boolean;
+  /** De guardia en el balcón: allí de pie, día y noche. */
+  balcon?: boolean;
   /** Su dormitorio (id): coge una cama de esa sala si queda. */
   dorm?: string;
   /** Herido con catre: la enfermería (id) en la que está. */
@@ -352,6 +366,10 @@ export function homes(people: readonly Resident[], S: Spots): Map<string, Goal> 
       const k = g++ - S.guard.length;
       const at = S.guard.at(-1)!;
       out.set(p.id, { place: { x: at.x + 14 + 12 * k, floor: at.floor }, pose: 'stand' });
+      continue;
+    }
+    if (p.balcon && S.balcon) {
+      out.set(p.id, { place: S.balcon, pose: 'stand', stand: BALCON_Z });
       continue;
     }
     if (p.vault && S.vault) {

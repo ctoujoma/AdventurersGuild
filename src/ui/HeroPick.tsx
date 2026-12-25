@@ -7,7 +7,7 @@
 import type { ComponentChildren } from 'preact';
 import type { GameState, Hero } from '../core/model';
 import { moraleMod } from '../core/party';
-import { guardsAt, postOf } from '../core/guards';
+import { POSTS, guardsAt, postOf } from '../core/guards';
 import { trainingOf } from '../core/training';
 import { CLASS_NAMES, statusLabel } from '../data/labels';
 import { help } from './HoldHelp';
@@ -131,18 +131,17 @@ export function HeroPick({
 export function guardNote(game: GameState, party: readonly Hero[]): string | null {
   const guards = party.filter((h) => h.guard);
   if (!guards.length) return null;
-  return (['puerta', 'tesoro'] as const)
-    .map((post) => {
-      const off = guards.filter((h) => postOf(h) === post);
-      if (!off.length) return null;
-      const left = guardsAt(game, post).length - off.length;
-      return t('paneles.questsheet.la_guardia_se_queda', {
-        quienes: listNames(off.map((h) => h.name.split(' ')[0]!)),
-        n: off.length,
-        puesto: post,
-        quedan: left,
-      });
-    })
+  return POSTS.map((post) => {
+    const off = guards.filter((h) => postOf(h) === post);
+    if (!off.length) return null;
+    const left = guardsAt(game, post).length - off.length;
+    return t('paneles.questsheet.la_guardia_se_queda', {
+      quienes: listNames(off.map((h) => h.name.split(' ')[0]!)),
+      n: off.length,
+      puesto: post,
+      quedan: left,
+    });
+  })
     .filter(Boolean)
     .join(' ');
 }
