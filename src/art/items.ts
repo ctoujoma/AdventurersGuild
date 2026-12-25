@@ -2,6 +2,7 @@ import type { ItemIcon, Rarity, TrophyIcon } from '../core/model';
 import { P, darker } from './palette';
 import { PixelBuffer, alpha, toHex } from './pixel';
 import type { HiloId } from '../data/hilos';
+import { CORTE, mini } from './armasMini';
 import { HILO_GRIDS, HILO_PAL } from './hiloGrids';
 import { GRIDS, ORN } from './itemGrids';
 import { FRAMES, LEGENDS, legendFrame, legendShine } from './legendaries';
@@ -62,9 +63,9 @@ function withPlus(base: PixelBuffer, key: string, plus: number): PixelBuffer {
   return b;
 }
 
-/** Pinta una rejilla de 14 × 14 a escala `k` y la contornea. */
+/** Pinta una rejilla cuadrada (14 × 14; 12 × 12 las de la escena) a escala `k` y la contornea. */
 function fromRows(rows: readonly string[], pal: Record<string, string>, k: number): PixelBuffer {
-  const b = new PixelBuffer(14 * k, 14 * k);
+  const b = new PixelBuffer(rows.length * k, rows.length * k);
   rows.forEach((row, y) => {
     for (let x = 0; x < row.length; x++) {
       const c = pal[row[x]!];
@@ -265,9 +266,28 @@ const frameCache = new Map<string, PixelBuffer[]>();
 
 /**
  * El icono pequeño (12 × 12) del tablero de la bodega y de lo que sale de los talleres, en la
- * escena (donde el de 16 no cabe en su hueco).
+ * escena (donde el de 16 no cabe en su hueco). Las armas con modelo (`hilo`) y las legendarias
+ * (`unique`), con su propio dibujo acortado (`armasMini.ts`).
  */
-export function rackIcon(icon: ItemIcon, rarity: Rarity = 0, plus = 0): PixelBuffer {
+export function rackIcon(
+  icon: ItemIcon,
+  rarity: Rarity = 0,
+  plus = 0,
+  hilo?: HiloId,
+  unique?: string,
+): PixelBuffer {
+  const u = uniqueOf(rarity, unique);
+  const suyo = u && u in CORTE ? u : hilo;
+  if (suyo) {
+    const key = `r:${suyo}:${rarity}`;
+    let base = cache.get(key);
+    if (!base) {
+      const { rows, pal } = suyo === u ? LEGENDS[u]! : tierRows(suyo as HiloId, tierOf(rarity));
+      base = fromRows(mini(rows, CORTE[suyo]!), pal, 1);
+      cache.set(key, base);
+    }
+    return withPlus(base, key, plus);
+  }
   return withPlus(rackPlain(icon, rarity), `r:${icon}:${rarity}`, plus);
 }
 

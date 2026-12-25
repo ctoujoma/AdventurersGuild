@@ -198,6 +198,8 @@ export interface SceneCraft {
   icon: ItemIcon;
   /** El modelo, si es un arma con el suyo. */
   hilo?: HiloId;
+  /** Si es un arma legendaria (se templa), su nombre. */
+  unique?: string;
   rarity: Rarity;
   /** Lo que lleva, de 0 a 1. */
   frac: number;
@@ -239,6 +241,9 @@ export interface GearView {
   rarity: Rarity;
   /** Mejoras del taller (+1 a +3): sus galones en el icono. */
   plus?: number;
+  /** El arma, si tiene dibujo propio (con Beta): su modelo o el nombre de la legendaria. */
+  hilo?: HiloId;
+  unique?: string;
 }
 
 export type SoundName =

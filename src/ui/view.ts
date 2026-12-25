@@ -11,7 +11,7 @@ import { craftState, dressingOf, queuedIds } from '../core/crafting';
 import { paintState, painterAt } from '../core/paint';
 import { RECIPES } from '../data/recipes';
 import { generateLook, type HeroLook, type HeroMarks, type OutfitId } from '../art/heroes/look';
-import type { Facilities, GameState, Hero, Worker } from '../core/model';
+import type { Facilities, GameState, Hero, Item, Worker } from '../core/model';
 import { customOf, gearInStock } from '../core/game';
 import { postOf } from '../core/guards';
 import { onWay, staffBeds, workerTitle } from '../core/workers';
@@ -31,6 +31,10 @@ import type { GearMark } from '../art/heroes/gear';
 import { idText, t, tx } from '../textos';
 
 /** Puentes entre el modelo del juego y el arte o la escena. */
+
+/** El dibujo propio de un arma para la escena (solo con Beta): su modelo o su legendaria. */
+const armaPropia = (i: Item) =>
+  !isBeta() ? {} : i.leyenda ? { unique: idText(i.name) } : i.hilo ? { hilo: i.hilo } : {};
 
 const looks = new Map<string, HeroLook>();
 export function lookOf(h: Hero): HeroLook {
@@ -328,6 +332,7 @@ export function sceneModel(s: GameState, spot: boolean | string = false): SceneM
       icon: i.icon ?? 'espada',
       rarity: i.rarity ?? 0,
       ...(i.plus ? { plus: i.plus } : {}),
+      ...armaPropia(i),
     })),
     trophies: s.trophies.map((t) => t.icon),
     vault: Math.min(1, s.gold / goldCap(s)),
@@ -365,6 +370,7 @@ export function sceneModel(s: GameState, spot: boolean | string = false): SceneM
           room: c.room,
           icon: c.item?.icon ?? (c.recipe ? RECIPES[c.recipe].icon : 'capa'),
           hilo: c.item ? c.item.hilo : c.recipe && RECIPES[c.recipe].hilo,
+          ...(c.item?.leyenda ? { unique: idText(c.item.name) } : {}),
           rarity: c.item?.rarity ?? 0,
           frac: st.frac,
           stalled: st.hoursLeft === null,
