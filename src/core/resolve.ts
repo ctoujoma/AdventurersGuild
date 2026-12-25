@@ -98,7 +98,7 @@ import { bossOf } from './chains';
 import { questPlan } from './pruebas';
 import { bossChance, fightChance, lifeOf, poderFicha, poderGrupo } from './poder';
 import { ARMAS, armaDe, ventaja } from './armas';
-import { medidaJefe } from './combat';
+import { jefeFuerza } from './combat';
 import { tipoDe } from '../data/enemigos';
 import type { BossKind } from '../data/bosses';
 
@@ -165,7 +165,6 @@ export function questEstimate(
     // El jefe se decide solo en su pelea: su riesgo es el de esa pelea.
     const r = riesgoJefe(
       boss,
-      q,
       party.map((m) => contraJefe(m, boss, fac)),
     );
     const rows = est.rows.map((x) =>
@@ -184,13 +183,12 @@ export function questEstimate(
 const nivelRiesgo = (p: number): Estimate['level'] =>
   p >= 0.75 ? 0 : p >= 0.5 ? 1 : p >= 0.25 ? 2 : 3;
 
-/** Lo de un héroe que cuenta contra un jefe: su poder (ahora y sano), su nivel y su arma. */
+/** Lo de un héroe que cuenta contra un jefe: su poder (ahora y sano), su vida y su arma. */
 interface ContraJefe {
   poder: number;
   sano: number;
   /** La vida que le queda (0–1). */
   vida: number;
-  lvl: number;
   /** Su arma contra el tipo del jefe: 1 a favor, -1 en contra. */
   arma: number;
 }
@@ -198,29 +196,21 @@ const contraJefe = (m: Member & { worn?: Gear }, boss: BossKind, fac?: Facilitie
   poder: poderFicha(m, { fac }),
   sano: poderFicha(m, { fac }, 1),
   vida: lifeOf(m),
-  lvl: m.lvl,
   arma: Math.sign(ventaja(ARMAS[armaDe(m, m.worn?.arma).arma].tipo, tipoDe(boss)) - 1),
 });
 
-/** Con Beta, la probabilidad de ganar a un jefe de historia, que va a la medida de quien va. */
-function riesgoJefe(boss: BossKind, q: Quest, grupo: readonly ContraJefe[]) {
+/** Con Beta, la probabilidad de ganar a un jefe de historia, con su fuerza de siempre. */
+function riesgoJefe(boss: BossKind, grupo: readonly ContraJefe[]) {
   const n = grupo.length;
   const media = (f: (x: ContraJefe) => number) => grupo.reduce((a, x) => a + f(x), 0) / n;
-  const suelo = q.challenges.reduce((a, c) => a + c.diff, 0) / Math.max(1, q.challenges.length);
-  const medida = medidaJefe(
-    boss,
-    media((x) => x.sano),
-    media((x) => x.lvl),
-    n,
-  );
-  const pide = Math.max(suelo, medida);
+  const pide = jefeFuerza(boss) ?? 1;
   return {
     poder: media((x) => x.poder) * n,
     pide,
     p: bossChance(boss, {
       cuantos: n,
       vida: media((x) => x.vida),
-      medida: medida / pide,
+      poder: (media((x) => x.sano) * n) / pide,
       arma: media((x) => x.arma),
     }),
   };
@@ -255,7 +245,7 @@ export function partyScorer(
     return {
       push(i) {
         van.push(uno[i]!);
-        return riesgoJefe(boss, q, van).p;
+        return riesgoJefe(boss, van).p;
       },
       pop() {
         van.pop();

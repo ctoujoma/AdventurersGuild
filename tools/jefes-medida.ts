@@ -1,10 +1,11 @@
 /**
- * Los jefes de historia a la medida del grupo, según cuánto árbol de El Roble tenga: % de victorias
- * con «Auto», segundos y caídos. Grupos de cuatro al azar (clase, arma de su rama, rama y habilidades),
- * con el equipo de su nivel. `node tools/textos/esbuild.mjs tools/jefes-medida.ts jm <n> <niveles> <por> [jefes]`
- * (`por`: lo que se multiplica la medida del jefe). Una línea por punto: jefe, nivel, árbol, por,
- * victorias, segundos, caídos y ganadas por quien «sabe». No se usa en el juego.
+ * Los jefes de historia con su fuerza fija (`JEFE_FUERZA`): cuánto se ganan con «Auto» a su nivel, por
+ * debajo, sin equipo, con tres, por encima y a nivel 15 con el árbol y las maestrías. Grupos de clases,
+ * armas, ramas y habilidades al azar, con el equipo de su nivel.
+ * `node tools/textos/esbuild.mjs tools/jefes-medida.ts jm <peleas> [jefes] [meta]`; con `meta` (%), busca
+ * la fuerza con que su nivel gana eso. No se usa en el juego.
  */
+import { JEFE_FUERZA } from '../src/core/balance';
 import { newGame } from '../src/core/game';
 import { setBeta } from '../src/core/motor/beta';
 import { Rng } from '../src/core/rng';
@@ -15,7 +16,7 @@ import { ARBOLES, puede, type ArbolState, type RamaId } from '../src/core/arbole
 import { ATTR_MAX } from '../src/core/balance';
 import { gearValueFor, slotOf, type Gear } from '../src/core/gear';
 import { catalogo } from '../src/core/hilos';
-import { heroUnit, jefeMedida, questFoes, setupCombat } from '../src/core/combat';
+import { heroUnit, questFoes, setupCombat } from '../src/core/combat';
 import { engineFor, replayCombat } from '../src/core/motor';
 import { sabeV2 } from './jugador';
 import type { BossKind } from '../src/data/bosses';
@@ -27,17 +28,8 @@ setBeta(true);
 const BASE = newGame('jefes');
 const CAT = catalogo();
 const CLASES = Object.keys(ARMAS_DE) as ClassId[];
-const [n, nvs, pors, js] = process.argv.slice(2);
+const [n, js, meta] = process.argv.slice(2);
 const N = Number(n) || 60;
-const RANGO: Record<BossKind, number> = {
-  bestia: 0,
-  ahogado: 2,
-  sierpe: 3,
-  jabali: 3,
-  reina: 4,
-  dragona: 4,
-  archivero: 3,
-};
 type Arbol = 'nada' | 'medio' | 'arbol' | 'todo';
 const arbolDe = (a: Arbol): ArbolState => ({
   pergaminos: [],
@@ -95,42 +87,64 @@ function heroe(id: string, cls: ClassId, nv: number, st: ArbolState): Hero {
   h.worn = worn;
   return h;
 }
-for (const b of (js ? js.split(',') : Object.keys(RANGO)) as BossKind[])
-  for (const nv of (nvs ?? '5,10,15').split(',').map(Number))
-    for (const a of ['nada', 'medio', 'arbol', 'todo'] as const) {
-      const st = arbolDe(a);
-      for (const por of (pors ?? '1').split(',').map(Number)) {
-        let w = 0;
-        let t = 0;
-        let caen = 0;
-        let sabe = 0;
-        for (let k = 0; k < N; k++) {
-          const r = new Rng(`g-${k}`);
-          const cs = [...CLASES];
-          cs.splice(r.int(0, cs.length - 1), 1);
-          const hs = equip(
-            cs.map((c, i) => heroe(`${k}-${i}`, c, nv, st)),
-            BASE.fac,
-          );
-          const us = hs.map((h) => heroUnit(h, { fac: BASE.fac, party: hs, arbol: st }));
-          const m = (4.4 + RANGO[b] * 1.7) * 4;
-          const seed = `m-${b}-${k}`;
-          const foes = questFoes(
-            b,
-            [m, m * 0.55, m * 0.45].map((diff) => ({ diff })),
-            seed,
-            jefeMedida(b, hs, BASE.fac)! * por,
-          );
-          const set = setupCombat(seed, b, us, foes);
-          const res = replayCombat(set);
-          if (res.won) w++;
-          t += res.steps * 0.1;
-          caen += res.downed.length;
-          if (sabeV2(engineFor(set).combat(set, [], false))) sabe++;
-        }
-        const p = (x: number) => Math.round((100 * x) / N);
-        console.log(
-          [b, nv, a, por, p(w), Math.round(t / N), (caen / N).toFixed(1), p(sabe)].join('\t'),
-        );
-      }
+
+const grupo = (k: number, nv: number, st: ArbolState, eq: boolean, cuantos: number) => {
+  const r = new Rng(`g-${k}`);
+  const cs = [...CLASES];
+  while (cs.length > cuantos) cs.splice(r.int(0, cs.length - 1), 1);
+  const hs = cs.map((c, i) => heroe(`${k}-${i}`, c, nv, st));
+  if (!eq) for (const h of hs) h.worn = {};
+  return equip(hs, BASE.fac);
+};
+/** % de victorias con «Auto», segundos, caídos y % de quien «sabe». */
+function mide(
+  b: BossKind,
+  fuerza: number,
+  nv: number,
+  a: Arbol,
+  eq = true,
+  cuantos = 4,
+  sabe = false,
+) {
+  const st = arbolDe(a);
+  let [w, t, caen, sab] = [0, 0, 0, 0];
+  for (let k = 0; k < N; k++) {
+    const hs = grupo(k, nv, st, eq, cuantos);
+    const us = hs.map((h) => heroUnit(h, { fac: BASE.fac, party: hs, arbol: st }));
+    const seed = `m-${b}-${k}`;
+    const set = setupCombat(seed, b, us, questFoes(b, [{ diff: 0 }], seed, fuerza));
+    const res = replayCombat(set);
+    if (res.won) w++;
+    t += res.steps * 0.1;
+    caen += res.downed.length;
+    if (sabe && sabeV2(engineFor(set).combat(set, [], false))) sab++;
+  }
+  const p = (x: number) => Math.round((100 * x) / N);
+  return { p: p(w), s: Math.round(t / N), caen: caen / N, sabe: p(sab) };
+}
+for (const b of (js ? js.split(',') : Object.keys(JEFE_FUERZA)) as BossKind[]) {
+  const { nv, fuerza: hoy } = JEFE_FUERZA[b]!;
+  let fuerza = hoy;
+  if (meta) {
+    // Busca la fuerza con que el grupo de su nivel gana `meta` % (`arbol`, sin maestrías).
+    let [lo, hi] = [5, 250];
+    for (let i = 0; i < 9; i++) {
+      fuerza = (lo + hi) / 2;
+      if (mide(b, fuerza, nv, 'arbol').p > Number(meta)) lo = fuerza;
+      else hi = fuerza;
     }
+  }
+  const de = (n: string, x: ReturnType<typeof mide>) => `${n} ${x.p}%/${x.s}s`;
+  console.log(
+    [
+      `${b} nv${nv} fuerza ${fuerza.toFixed(0)}`,
+      de('-3', mide(b, fuerza, Math.max(1, nv - 3), 'arbol')),
+      de('sin equipo', mide(b, fuerza, nv, 'arbol', false)),
+      de('tres', mide(b, fuerza, nv, 'arbol', true, 3)),
+      de('su nivel', mide(b, fuerza, nv, 'arbol')),
+      de('+3', mide(b, fuerza, Math.min(15, nv + 3), 'todo')),
+      de('15 sin árbol', mide(b, fuerza, 15, 'nada')),
+      de('15 todo', mide(b, fuerza, 15, 'todo')),
+    ].join(' | '),
+  );
+}
