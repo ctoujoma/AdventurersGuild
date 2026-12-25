@@ -84,6 +84,8 @@ export interface ArbolState {
   alcanzado?: Partial<Record<ClassId, number>>;
   /** Todo abierto, sin rama ni nivel (el Campo de pruebas y el truco de pruebas). */
   libre?: boolean;
+  /** Los duelos: el árbol de la partida, pero sin maestrías de arma. */
+  sinMaestrias?: true;
 }
 
 /** El árbol entero abierto (el Campo de pruebas). */
