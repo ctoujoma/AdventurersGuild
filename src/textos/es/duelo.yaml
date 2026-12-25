@@ -22,11 +22,18 @@ conecta:
   # Quien invita.
   paso1: "Manda este código a tu amigo"
   paso1_enlace: "Manda este enlace a tu amigo"
-  paso2: "Pega aquí el código que te devuelva"
+  paso2: "Abre el enlace que te devuelva, o pega aquí su código"
   # Quien acepta.
   pega: "Pega el código de tu amigo"
   devuelve: "Devuélvele este código a tu amigo"
-  devuelve_que: "En cuanto lo pegue, empezáis. No cierres esta página."
+  devuelve_enlace: "Devuélvele este enlace a tu amigo"
+  devuelve_que: "En cuanto lo abra, empezáis. No cierres esta página."
+  pegar: "Pegar y conectar"
+  # Lo que sale en la notificación del móvil mientras se espera.
+  espera_titulo: "Esperando a tu amigo"
+  lumbre: "Suena la lumbre para que el móvil no duerma el juego mientras mandas el código. No la calles hasta que conectéis."
+  dormida: "El móvil ha dormido el juego {s} segundos y puede que este código ya no conecte. Mejor saca uno nuevo y vuelve a mandarlo."
+  otro: "Código nuevo"
   copia: "Copiar"
   copiado: "Copiado"
   comparte: "Compartir"
@@ -40,6 +47,11 @@ conecta:
   datos: "Detalles: aquí, {aqui}; allí, {alli}; estado: {estado}."
   sitios: "{casa} de casa, {ocultos} ocultas, {fuera} de fuera"
   fallo: "No se ha podido preparar la conexión. Recarga la página y prueba otra vez."
+# Al abrir el enlace que devuelve el amigo: se le da a la pestaña que está esperando.
+entrega:
+  buscando: "Buscando tu invitación…"
+  hecho: "¡Conectando! Vuelve a la pestaña donde invitaste: el duelo está allí. Esta ya la puedes cerrar."
+  nadie: "No encuentro tu invitación abierta en este navegador. Si la tienes en otro sitio, copia este código y pégalo allí."
 # Los dos en la misma red.
 cerca:
   titulo: "Estamos en la misma wifi"

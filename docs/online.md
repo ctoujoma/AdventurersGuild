@@ -126,6 +126,19 @@ Hecho para saber qué es posible: **un duelo de verdad entre dos ordenadores**, 
   (`aLaVista`); basta con uno de los dos. Reproducido y arreglado entre dos Chromium; falta confirmarlo
   en esa red. Una wifi de invitados que aísle los aparatos no tiene arreglo sin un servidor en medio.
   Si no conecta, el aviso de los 30 s enseña cuántas direcciones conoce cada uno.
+- **De móvil a móvil, con datos** (medido con dos navegadores, cada uno tras un NAT de operadora
+  simulado: una puerta por aparato, que se cierra a los 30 s sin tráfico y reabre en otro puerto):
+  - Pasados 15 s el navegador deja de llamar y no hace caso a una dirección repetida: `busca` la da como
+    nueva cada 12 s (`generation`). Quien invita sujeta su puerta con una respuesta provisional
+    (`sujeta`). Con las dos cosas conecta tras 200 s de espera en los dos lados; antes, no.
+  - Si el móvil **duerme la página** unos 30 s, el código muere y no hay forma de recuperarlo. Para que
+    no se duerma, mientras hay un código a medias suena la lumbre (`platform/despierta.ts`): los
+    navegadores dejan seguir a la página que suena. Si aun así se duerme, avisa y ofrece otro código.
+    **Falta confirmarlo en móviles de verdad.**
+  - La respuesta también es un enlace: al tocarlo, otra pestaña se la da a la que espera
+    (`platform/entrega.ts`). Si quien invita lleva el juego instalado como app, se le manda el código.
+  - Un código para dictar no cabe: solo la huella que asegura la conexión son 32 octetos (unas 77
+    cifras), en cada sentido. Para uno corto hace falta un sitio donde encontrarse (puente o Epic).
 - **Sin probar:** dos casas de verdad, Firefox y Safari. Sin TURN, en algunas redes no conectará
   (lo avisa a los 30 s).
 - **Lo que no hace:** apuestas ni heridas. La Trampa no espera (nadie salta ni carga): actúa al momento. Desviar no para el segundo
