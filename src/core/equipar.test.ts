@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { armaDe } from './armas';
 import { malArmados, noPuede, sinArma, sueltaEscudo } from './equipar';
+import { convertida } from './hilos';
 import { newGame, reduce } from './game';
 import { generateHero } from './generate';
 import type { GameState, Item } from './model';
@@ -75,7 +76,7 @@ describe('equipar con las armas nuevas (Beta)', () => {
     s.heroes[0]!.worn = { arma: pieza('hacha', 'hacha'), cuerpo: pieza('escudo', 'escudo') };
     expect(malArmados(s)[0]!.items.map((i) => i.id)).toEqual(['hacha']);
     const n = reduce(s, { type: 'ordenaArmas' });
-    expect(n.heroes[0]!.worn).toEqual({ cuerpo: s.heroes[0]!.worn!.cuerpo });
+    expect(n.heroes[0]!.worn).toEqual({ cuerpo: convertida(s.heroes[0]!.worn!.cuerpo!) });
     expect(n.inventory.map((i) => i.id)).toEqual(['hacha']);
     expect(reduce(n, { type: 'ordenaArmas' })).toBe(n);
   });

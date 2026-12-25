@@ -3,6 +3,7 @@
  * El núcleo no conoce el DOM ni el arte; el aspecto de cada héroe sale de su `seed`.
  */
 import type { HiloId, LeyendaId } from '../data/hilos';
+import type { PiezaId, ReliquiaId } from '../data/piezas';
 import type { Tumbados } from './gestas';
 import type { ArmaId } from './armas';
 import type { ArbolState } from './arboles';
@@ -214,8 +215,19 @@ export interface Item {
   /** Su hilo (`data/hilos.ts`) o, si es una legendaria, cuál. */
   hilo?: HiloId;
   leyenda?: LeyendaId;
+  /** Lo mismo, del resto del equipo (`data/piezas.ts`): su modelo o cuál es, si es legendaria. */
+  pieza?: PiezaId | ReliquiaId;
   /** Mejoras de taller (+1 a +3) a su habilidad principal. */
   plus?: number;
+}
+
+/** Una pieza puesta, para dibujarla: con Beta, también su modelo (`art/heroes/gear.ts`). */
+export interface Marca {
+  icon: ItemIcon;
+  rarity: Rarity;
+  /** El nombre del objeto, para los legendarios con dibujo propio. */
+  unique?: string;
+  modelo?: PiezaId | HiloId | LeyendaId;
 }
 
 export type TrophyIcon = 'cabeza' | 'colmillos' | 'estandarte' | 'calavera' | 'idolo' | 'mascara';
@@ -561,7 +573,8 @@ export interface BossFight {
     sex: Sex;
     eyepatch?: boolean;
     scar?: boolean;
-    gear?: { icon: ItemIcon; rarity: Rarity };
+    /** Lo que se le ve puesto: una pieza (sin Beta y peleas de antes) o todas. */
+    gear?: Marca | Marca[];
     /** Con qué va (Beta, `core/armas.ts`): lo que lleva en la mano en la escena. */
     arma?: ArmaId;
     /** Si es una legendaria, cuál: pone sus efectos en la escena (`visor/vfx-leyendas.ts`). */

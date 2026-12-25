@@ -480,7 +480,7 @@ arma:
   antes: "antes, {v}"
   le_va: "Le va a {habs}."
   va: "{hab} ({da, select, cifra {un 20 % más} other {recarga un 20 % antes}})"
-  convertidas: "{n, plural, one {Tu arma de antes ha pasado} other {Tus {n} armas de antes han pasado}} a los modelos nuevos, sin perder fuerza."
+  convertidas: "{n, plural, one {Tu pieza de equipo de antes ha pasado} other {Tus {n} piezas de equipo de antes han pasado}} a los modelos nuevos, con su calidad y sus mejoras."
   al_arcon: "{n, plural, one {Un arma o escudo que no toca a su clase ha vuelto al arcón} other {# armas y escudos que no tocan a su clase han vuelto al arcón}}: {quienes}."
   escudo_fuera: "{nombre} suelta el {escudo}: vuelve al arcón."
   va_con: "Va con: {arma}"

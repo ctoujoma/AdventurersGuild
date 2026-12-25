@@ -26,8 +26,9 @@ import { gearOf } from '../core/resolve';
 import type { Member } from '../core/party';
 import type { SceneAway, SceneHero, SceneModel } from '../world/scene';
 import { taskLabel } from './crew';
-import { gearList, type Gear } from '../core/gear';
+import { gearList, marcasDe, type Gear } from '../core/gear';
 import type { GearMark } from '../art/heroes/gear';
+import { modeloDe } from './ItemImage';
 import { idText, t, tx } from '../textos';
 
 /** Puentes entre el modelo del juego y el arte o la escena. */
@@ -99,17 +100,7 @@ export const workerFrame = (w: Pick<Worker, 'trade' | 'village'>) =>
 
 /** Lo que lleva puesto, para el dibujo: una pieza por ranura (los legendarios, por su nombre). */
 export const wornMarks = (h: Pick<Hero, 'worn'>): GearMark[] | undefined => {
-  const l = gearList(h).flatMap((i) =>
-    i.icon
-      ? [
-          {
-            icon: i.icon,
-            rarity: i.rarity ?? 0,
-            unique: i.rarity === 4 ? idText(i.name) : undefined,
-          },
-        ]
-      : [],
-  );
+  const l = marcasDe(h);
   return l.length ? l : undefined;
 };
 
@@ -370,6 +361,7 @@ export function sceneModel(s: GameState, spot: boolean | string = false): SceneM
           room: c.room,
           icon: c.item?.icon ?? (c.recipe ? RECIPES[c.recipe].icon : 'capa'),
           hilo: c.item ? c.item.hilo : c.recipe && RECIPES[c.recipe].hilo,
+          ...(isBeta() ? { modelo: modeloDe(c.item ?? (c.recipe ? RECIPES[c.recipe] : {})) } : {}),
           ...(c.item?.leyenda ? { unique: idText(c.item.name) } : {}),
           rarity: c.item?.rarity ?? 0,
           frac: st.frac,

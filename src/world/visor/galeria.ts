@@ -1095,7 +1095,7 @@ function pegaHeroe(
   const wid = arma ?? MANO_DE_CLASE[cls] ?? 'espada';
   const pose = posturaDe(wid, a.pose ?? 'ready');
   const h = heroeDe(cls);
-  const img = tinted(fightSprites(h.look, h.marks)[pose], l, luzKey(l));
+  const img = tinted(fightSprites(h.look, h.enMano)[pose], l, luzKey(l));
   put(b, img, x, floor, 9, FEET_Y, false);
   if (!a.sinArma && mano)
     pegaMano(
@@ -1175,12 +1175,12 @@ export function drawGaleria(
   const fy = fimg.h - 1;
   const enemigo: Spr = { img: fimg, x: fx, feet: ff, fx: foe.foot, fy, left: true };
   const h0 = heroeDe(cls);
-  const himg0 = tinted(fightSprites(h0.look, h0.marks)[ha.pose ?? 'ready'], l, lk);
+  const himg0 = tinted(fightSprites(h0.look, h0.enMano)[ha.pose ?? 'ready'], l, lk);
   const heroe: Spr = { img: himg0, x: hx, feet: hf, fx: 9, fy: FEET_Y };
   let segundo: Spr | undefined;
   if (ef.segundo) {
     const h2 = heroeDe(ef.segundo.cls);
-    const img = tinted(fightSprites(h2.look, h2.marks)[sa.pose ?? 'ready'], l, lk);
+    const img = tinted(fightSprites(h2.look, h2.enMano)[sa.pose ?? 'ready'], l, lk);
     const x = Math.round(e.w * ef.segundo.x + (sa.dx ?? 0));
     segundo = { img, x, feet: Math.round(floor + (sa.dy ?? 0)), fx: 9, fy: FEET_Y };
   }

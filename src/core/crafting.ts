@@ -44,7 +44,7 @@ import {
 import type { Craft, CraftEnd, DawnEvent, GameState, Item, ItemIcon, Rarity, Room } from './model';
 import { Rng } from './rng';
 import { active } from './rooms';
-import { convertida, deHilo } from './hilos';
+import { convertida, deHilo, dePieza } from './hilos';
 import { devuelveDe, repetidasDe, seTempla, subidaDe, topeDe } from './templado';
 import { isBeta } from './motor/beta';
 import { workAt, workedIn } from './workers';
@@ -320,7 +320,8 @@ export function startSubir(s: GameState, roomId: string, itemId: string, con?: s
 
 /**
  * Los objetos del arcón que se pueden desmontar en un taller: los que enseñan una receta que no se
- * sabe y, con Beta, todas las armas (por su material). */
+ * sabe y, con Beta, todo el equipo (por su material).
+ */
 export function undoable(s: GameState, roomId: string): Item[] {
   const r = s.building.rooms.find((x) => x.id === roomId);
   if (!r) return [];
@@ -596,7 +597,9 @@ export const goodChance = (s: GameState, roomId: string) => qualityOdds(s, roomI
 
 /** El objeto que sale de una receta según su calidad (el bueno: el común con +1 y en verde). */
 export function crafted(rc: Recipe, q: Quality): GearBase {
-  if (rc.hilo) return deHilo(rc.hilo, q === 'raro' ? 2 : q === 'bueno' ? 1 : 0);
+  const r = q === 'raro' ? 2 : q === 'bueno' ? 1 : 0;
+  if (rc.hilo) return deHilo(rc.hilo, r);
+  if (rc.pieza && isBeta()) return dePieza(rc.pieza, r);
   if (q === 'raro') return structuredClone(rc.good);
   const base = structuredClone(rc.common);
   if (q === 'comun') return base;
@@ -712,9 +715,10 @@ function finish(s: GameState, c: Craft, rng: Rng, news: DawnEvent[]): void {
     logEnd(s, c, 'templado');
     const taller = shopMsg(s.building.rooms.find((r) => r.id === c.room)?.type);
     news.push({
-      t: it.leyenda
-        ? msg('talleres.aviso.mejorado', { taller, objeto: it.name, mas: it.plus })
-        : msg('talleres.aviso.subido', { taller, objeto: it.name, calidad: it.rarity ?? 0 }),
+      t:
+        it.rarity === 4
+          ? msg('talleres.aviso.mejorado', { taller, objeto: it.name, mas: it.plus })
+          : msg('talleres.aviso.subido', { taller, objeto: it.name, calidad: it.rarity ?? 0 }),
       k: 'good',
     });
     return;

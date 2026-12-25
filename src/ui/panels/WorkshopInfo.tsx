@@ -8,7 +8,7 @@ import { LeyendaEquipo } from '../PiezaCifras';
 import { armaDeObjeto } from '../../core/armas';
 import { isBeta } from '../../core/motor/beta';
 import { useState } from 'preact/hooks';
-import { ItemImage } from '../ItemImage';
+import { ItemImage, modeloDe } from '../ItemImage';
 import { DRESS_GOLD, DRESS_HOURS, POTION_GOLD, POTION_HOURS } from '../../core/balance';
 import { potionIcon } from '../../art/items';
 import { BufferImage } from '../BufferImage';
@@ -142,7 +142,7 @@ export function WorkshopInfo({
         const what = who
           ? t('paneles.workshopinfo.vistiendo_a', { nombre: who.name })
           : c.item && c.sube
-            ? c.item.leyenda
+            ? c.item.rarity === 4
               ? t('paneles.workshopinfo.mejorando_a', {
                   item_name: tx(c.item.name),
                   mas: (c.item.plus ?? 0) + 1,
@@ -170,7 +170,7 @@ export function WorkshopInfo({
             ) : (
               <ItemImage
                 arma={c.item ? armaDeObjeto(c.item) : rc!.common.arma}
-                hilo={c.item ? c.item.hilo : rc!.hilo}
+                modelo={modeloDe(c.item ?? rc!)}
                 icon={c.item?.icon ?? rc!.icon}
                 rarity={c.item?.rarity}
                 plus={c.item?.plus}

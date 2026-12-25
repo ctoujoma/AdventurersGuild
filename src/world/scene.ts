@@ -1,3 +1,4 @@
+import type { Dibujo } from '../art/items';
 import type { HiloId } from '../data/hilos';
 import type { RobleScene } from '../core/roble';
 import type { ArmaId } from '../core/armas';
@@ -198,6 +199,8 @@ export interface SceneCraft {
   icon: ItemIcon;
   /** El modelo, si es un arma con el suyo. */
   hilo?: HiloId;
+  /** El dibujo de su modelo en la interfaz (también el del resto del equipo). */
+  modelo?: Dibujo;
   /** Si es un arma legendaria (se templa), su nombre. */
   unique?: string;
   rarity: Rarity;

@@ -20,7 +20,7 @@ import { GanaChapa, VaChapa, ganaTexto } from './Provecho';
 import { PiezaCifras } from './PiezaCifras';
 import { ROOMS } from '../data/rooms';
 import { haptic } from '../platform/haptics';
-import { ItemImage, itemProps } from './ItemImage';
+import { ItemImage, itemProps, modeloDe } from './ItemImage';
 import { ARMAS, armaDeObjeto } from '../core/armas';
 import { ArmaLinea, TipoIcon } from './armaVista';
 import { Icon } from './icons';
@@ -200,7 +200,7 @@ export function ItemTile({
         rarity={it.rarity}
         name={tx(it.name)}
         arma={arma}
-        hilo={it.hilo}
+        modelo={modeloDe(it)}
         scale={3}
       />
       {tipo && !no && <TipoIcon tipo={tipo} size={12} />}

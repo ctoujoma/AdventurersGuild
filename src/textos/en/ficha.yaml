@@ -452,7 +452,7 @@ arma:
   antes: "was {v}"
   le_va: "Good for {habs}."
   va: "{hab} ({da, select, cifra {20% more} other {recharges 20% sooner}})"
-  convertidas: "{n, plural, one {Your old weapon has} other {Your {n} old weapons have}} been reforged into the new models, without losing any strength."
+  convertidas: "{n, plural, one {Your old piece of gear has} other {Your {n} old pieces of gear have}} been turned into the new models, keeping quality and upgrades."
   al_arcon: "{n, plural, one {One weapon or shield that doesn't suit its class is back in the chest} other {# weapons and shields that don't suit their class are back in the chest}}: {quienes}."
   escudo_fuera: "{nombre} drops the {escudo}: back to the chest."
   va_con: "Goes with: {arma}"
