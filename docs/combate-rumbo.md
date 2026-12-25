@@ -933,50 +933,46 @@ Propuesta sin decidir: templar sube el número con materiales; juntar repetidas 
 ### Lista única de lo decidido y sin hacer (repaso entero, 25 dic)
 
 Por qué se perdió: al trocear la parte 4 en 4a–4d, ningún trozo recogió los enemigos de la 2b, y lo
-dejado «para R4» no volvió cuando R4 pasó a ser el ajuste de los jefes. **Regla propuesta: lo decidido va a un
-trozo con dueño o a esta lista, y ningún PR del rework se cierra sin repasarla.**
+dejado «para R4» no volvió cuando R4 pasó a ser el ajuste de los jefes. **Regla: lo decidido va a un trozo con
+dueño o a esta lista; una fila solo sale de «falta» cuando se ha visto en el código y en la pantalla, y ningún
+PR del rework se cierra sin repasarla. Si el usuario pregunta qué queda, se contesta con esta tabla.**
 
-En la página «Acechadores y lo que falta» (https://claude.ai/artifact/TMX5jXXNNifYEbf4ewqNCj; fuente:
-`tools/acechadores.html` y `.ts`) está la maqueta y cada punto por marcar. Entre paréntesis, la propuesta
-(sin respuesta del usuario todavía).
+Respondido por el usuario el 25 dic (página «Acechadores y lo que falta»,
+https://claude.ai/artifact/TMX5jXXNNifYEbf4ewqNCj; fuente: `tools/acechadores.html` y `.ts`).
 
-- **Acechadores** (antes de salir de Beta; maqueta por aprobar): lobo acechador (y el de la sierra), trasgo
-  cuchillero y degollador; el salto a la segunda línea; solo se gire uno a por él, a los ~2 s; su entrada en
-  el bestiario.
-- **Trampa** (con los acechadores): espera entre las líneas hasta que alguien cae; hoy, golpe y aturdido.
-- **Jugar bien tiene que notarse** (antes): se acordó +15–20 puntos sobre Auto. Medido el 25 dic con
-  `npm run combate -- --rapido --modo jefe` (70 filas, 10 niveles, 20 peleas por casilla y jugador): «sabe»
-  35,1 %, IA 34,9 %. Ojo: «sabe» es una estrategia fija, no una persona.
-- **Los ocho golpes a todos, distintos** (antes): hoy `case 'barrido'` es igual para todos; solo queman los
-  de fuego. Las brasas en el suelo, tampoco.
-- **Jefes que reaccionan** a los especiales del grupo (antes).
-- **A quién pegan los enemigos** (visto por un tester, 25 dic; propuesta sin aprobar): el cuerpo a cuerpo
-  elige blanco una vez y no lo suelta hasta que cae (`targetOf` en `core/fight.ts`), y solo llega a la primera
-  línea. Medido (Auto, grupos de 4 sin equipo ni rasgos, días 3, 6 y 10, 40 peleas por caso, hasta que cae el
-  primero): con un solo héroe delante, del 96 al 100 % de los golpes van a él; con dos, los lobos siguen al 100 %
-  al mismo (todos eligen al más débil) y los demás reparten del 50/50 al 70/30. No es Interponerse (no atrae
-  golpes; Provocar sí, 6 s). Propuesta: que cambien de blanco de vez en cuando entre los de delante y que una
-  manada no vaya entera a por uno; a los de atrás, los acechadores.
-- **Pocos golpes a todos** (del mismo tester; propuesta sin aprobar): en las expediciones solo los tienen los
-  cinco grandes (trol, los dos; gigante, ahogado gigante, gólem) y el cabecilla de los contrabandistas; el oso,
-  solo el abrazo. Y de 3 a 8 avisos por pelea salen de 0,1 a 2: el resto los para el grupo (con mago o
-  clérigo). Propuesta: el oso, Zarpazo a la primera línea, además del desgarro ya decidido.
-- **Movimientos** (antes): pisotón (su efecto ya está en el Campo), maldición, desgarro y la carga que
-  atraviesa.
-- **Especiales de dos colores** (luego).
-- **Icono de la clase del enemigo** en el bestiario y en su barra (antes).
-- **Iconos propios** (antes): 26 reacciones comparten 6 y 28 especiales, 16.
-- **Zancadilla** con el salto del pícaro (antes).
-- **Textos** (antes): segundos de verdad en las habilidades; la Carga dice que va a los de atrás.
-- **Repasar Auto con el usuario** (antes).
-- **Por confirmar, de Armas** (antes): el clérigo con maza salta y vuelve andando; el aviso de «sin arma»
-  en el retrato; las caras en fila en ordenador.
-- **Ramas** a ~4 habilidades y 4 reacciones, y el nivel 15 (9 de 10 «próximamente») (luego).
-- **Pergaminos y habilidades secretas** (luego); **maestrías de arma** (luego).
-- **Jefes de historia en el Muñeco** (luego); **paisaje más allá** del día 12–14 (luego, encargo de arte).
+**Antes de salir de Beta:**
+
+| Qué | Estado |
+| --- | --- |
+| **Acechadores:** lobo pardo (A), trasgo amarillento (A), degollador de capa morada (C). Uno por pelea y dos en las expediciones lejanas; el salto, como en la maqueta; se gira uno a los ~2 s; al bestiario. | en curso |
+| **Trampa:** espera entre las dos líneas; el primero que salte o cargue cae, clavado; se queda hasta que alguien cae y la recarga empieza entonces. | en curso |
+| **A quién pegan** (tester; aprobado): cambian de blanco de vez en cuando entre los de delante y una manada no va entera a por uno. | en curso |
+| **Los ocho golpes a todos, distintos** (muy crítico): hoy `case 'barrido'` es igual para todos; solo queman los de fuego. Con las brasas en el suelo. | falta |
+| **Jefes que reaccionan** a los especiales del grupo. | falta |
+| **Movimientos:** pisotón, maldición, desgarro (osos, lobo enorme) y la carga que atraviesa. | falta |
+| **Zancadilla** con el salto del pícaro (crítico). | falta |
+| **Efectos propios de las reacciones** (visto por el usuario): las 26 enseñan el mismo «¡Parado!»; en la galería hay ya Interponerse, Desviar, Al vuelo, Muro y Purificar, sin llevar a la pelea. | falta |
+| **Jugar bien tiene que notarse:** +15–20 puntos sobre Auto. El 25 dic, `npm run combate -- --rapido --modo jefe`: «sabe» 35,1 %, IA 34,9 %. Ojo: «sabe» es una estrategia fija, no una persona. Al final, que lo de arriba cambia las cifras. | falta |
+| **Icono de cómo pelea** cada enemigo. El usuario pregunta para qué sirve: explicarlo y que decida. | por decidir |
+| **Un icono por habilidad** (26 reacciones comparten 6; 28 especiales, 16). El usuario duda si confunde más: explicarlo y que decida. | por decidir |
+| **Textos:** segundos de verdad en las habilidades; la Carga dice que va a los de atrás. | falta |
+| **Por confirmar, de Armas:** el clérigo con maza salta y vuelve andando; el aviso de «sin arma» en el retrato; las caras en fila en ordenador. | falta |
+| **Repasar Auto con el usuario:** «he probado y no parece mal». Volver a mirarlo tras los cambios de arriba. | a medias |
+
+**Más adelante (anotado, no olvidar):**
+
+- **Especiales de dos colores:** pegan más y los para cualquiera de los dos; sobre todo en jefes.
+- **Ramas** a ~4 habilidades y 4 reacciones, y el nivel 15 (9 de 10 sin nada). Pedido: poner ya los
+  «Próximamente» que falten, para reservar el sitio.
+- **Pergaminos y habilidades secretas.**
+- **Maestrías de arma.**
+- **Jefes de historia en el Muñeco** (no urgente).
+- **Paisaje más allá** del día 12–14 (encargo de arte).
+- **Oso con Zarpazo** a la primera línea (propuesta del 25 dic, sin respuesta). En las expediciones solo tienen
+  golpe a todos los cinco grandes y el cabecilla, y de 3 a 8 avisos por pelea salen de 0 a 2.
 
 Aparcado a propósito, no perdido: el mensaje de Fausto, el campamento y el asedio, el multijugador
-(CB12–CB14), el veterano y el templado.
+(CB12–CB14), el veterano y el templado (en marcha en la sesión de Armas).
 
 **Bestiario (24 dic):** con Beta, el tipo de cada enemigo y el que le gana, a quién ataca, y también los
 que han ganado al gremio (`beatenBy`, `lost`), con «Sin vencer». En la ficha, el enemigo respira (su
