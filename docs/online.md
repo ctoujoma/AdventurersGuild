@@ -120,6 +120,12 @@ Hecho para saber qué es posible: **un duelo de verdad entre dos ordenadores**, 
 - **Medido** (dos máquinas, 4 contra 4): un duelo dura de 40 a 85 s; con el mismo equipo, el anfitrión
   gana el 48 % (de 500). Con todo, el nivel pesa mucho: nivel 14 contra 10 gana 114 de 120. Entre dos
   Chromium en la misma máquina, conecta en 0,1 s, también si el código se pega un minuto después.
+- **En la misma wifi** (fallo visto entre un PC y un móvil): el navegador esconde la dirección de casa
+  tras un nombre `.local` que muchas redes no encuentran, y muchos routers no dejan dar la vuelta por
+  fuera. «Estamos en la misma wifi» pide permiso para el micrófono, lo único que hace que la enseñe
+  (`aLaVista`); basta con uno de los dos. Reproducido y arreglado entre dos Chromium; falta confirmarlo
+  en esa red. Una wifi de invitados que aísle los aparatos no tiene arreglo sin un servidor en medio.
+  Si no conecta, el aviso de los 30 s enseña cuántas direcciones conoce cada uno.
 - **Sin probar:** dos casas de verdad, Firefox y Safari. Sin TURN, en algunas redes no conectará
   (lo avisa a los 30 s).
 - **Lo que no hace:** apuestas ni heridas. La Trampa no espera (nadie salta ni carga): actúa al momento. Desviar no para el segundo

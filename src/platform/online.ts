@@ -7,7 +7,15 @@
  * la dirección, nada de la partida). Sin TURN (que cuesta dinero): si las dos redes son muy
  * cerradas, no conecta, y hay que decirlo.
  */
-import { aCodigo, deCodigo, hazSdp, leeSdp, lineaSitio, type Senas } from './online-codigo';
+import {
+  aCodigo,
+  cuentaSitios,
+  deCodigo,
+  hazSdp,
+  leeSdp,
+  lineaSitio,
+  type Senas,
+} from './online-codigo';
 
 const STUN = ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'];
 /** Lo más que se espera a que el navegador encuentre sus direcciones (ms). */
@@ -35,9 +43,37 @@ export interface Invitacion {
 export interface InvitacionAbierta extends Invitacion {
   /** Pone la respuesta del otro; false si el código no vale. */
   responde(codigo: string): Promise<boolean>;
+  /** Lo que hay para encontrarse, por si no conecta. */
+  datos(): DatosConexion;
+}
+
+type Sitios = ReturnType<typeof cuentaSitios>;
+export interface DatosConexion {
+  aqui: Sitios;
+  alli: Sitios;
+  estado: string;
 }
 
 export const hayOnline = (): boolean => typeof RTCPeerConnection !== 'undefined';
+
+/**
+ * En la misma wifi, los navegadores esconden la dirección de casa tras un nombre que muchas redes no
+ * saben encontrar. Solo la enseñan a la página que tiene permiso para el micrófono: se pide, no se
+ * escucha nada y se suelta en cuanto está el código (`f`). `false`: no ha dado permiso (`f` va igual).
+ */
+export async function aLaVista<T>(f: () => Promise<T>): Promise<[T, boolean]> {
+  let voz: MediaStream | null = null;
+  try {
+    voz = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch {
+    // Sin permiso o sin micrófono: como siempre.
+  }
+  try {
+    return [await f(), !!voz];
+  } finally {
+    voz?.getTracks().forEach((x) => x.stop());
+  }
+}
 
 class Directo implements Enlace {
   estado: EstadoEnlace = 'esperando';
@@ -122,6 +158,7 @@ export async function invita(): Promise<InvitacionAbierta> {
   const d = new Directo();
   await d.pc.setLocalDescription(await d.pc.createOffer());
   let puesta = false;
+  let alli = cuentaSitios([]);
   return {
     codigo: await d.codigo('offer'),
     enlace: d,
@@ -137,8 +174,14 @@ export async function invita(): Promise<InvitacionAbierta> {
         return false;
       }
       d.busca(s);
+      alli = cuentaSitios(s.sitios);
       return true;
     },
+    datos: () => ({
+      aqui: cuentaSitios(leeSdp('offer', d.pc.localDescription?.sdp ?? '')?.sitios ?? []),
+      alli,
+      estado: d.pc.iceConnectionState,
+    }),
   };
 }
 

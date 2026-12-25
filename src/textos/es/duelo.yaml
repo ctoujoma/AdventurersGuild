@@ -35,8 +35,16 @@ conecta:
   malo: "Ese código no vale. Cópialo entero y pégalo otra vez."
   otro_codigo: "Ese es el código de una invitación. Aquí va el que te devuelva tu amigo."
   # Tras un buen rato sin conseguirlo.
-  tarda: "No conecta. Puede que una de las dos redes no deje conectar directamente (pasa con algunos móviles y redes de empresa). Probad con otra wifi, o con el móvil dando internet."
+  tarda: "No conecta. Si estáis en la misma wifi, volved los dos atrás, marcad «Estamos en la misma wifi» y empezad con códigos nuevos. Si no, puede que una de las dos redes no deje conectar directamente (pasa con algunos móviles, redes de invitados y de empresa): probad con otra, o con el móvil dando internet."
+  # Datos para saber qué falla: direcciones que conoce cada uno ({casa}: de su red; {ocultos}: escondidas por el navegador; {fuera}: de internet).
+  datos: "Detalles: aquí, {aqui}; allí, {alli}; estado: {estado}."
+  sitios: "{casa} de casa, {ocultos} ocultas, {fuera} de fuera"
   fallo: "No se ha podido preparar la conexión. Recarga la página y prueba otra vez."
+# Los dos en la misma red.
+cerca:
+  titulo: "Estamos en la misma wifi"
+  que: "Marcadlo los dos. El navegador pedirá permiso para el micrófono: es la única forma de que enseñe la dirección de este aparato en vuestra red. No se escucha ni se graba nada, y esa dirección solo va en el código."
+  sin_permiso: "Sin ese permiso puede que no conecte en la misma wifi. Se puede cambiar en el candado de la barra de direcciones."
 sala:
   # {ms}: lo que tarda un mensaje en ir y volver.
   ping: "{ms} ms"

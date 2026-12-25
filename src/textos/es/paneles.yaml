@@ -546,7 +546,7 @@ workshopinfo:
   alguien: "alguien"
 questsheet:
   nv: "nv {nivel}"
-  la_guardia_se_queda: "{quienes} {n, plural, one {deja} other {dejan}} la guardia: {puesto, select, puerta {la puerta} other {la cámara}} se queda {quedan, plural, =0 {sin nadie} other {con #}} hasta que {n, plural, one {vuelva} other {vuelvan}}."
+  la_guardia_se_queda: "{quienes} {n, plural, one {deja} other {dejan}} la guardia: {puesto, select, puerta {la puerta} balcon {el balcón} other {la cámara}} se queda {quedan, plural, =0 {sin nadie} other {con #}} hasta que {n, plural, one {vuelva} other {vuelvan}}."
   a_les_estan_cosiendo: "A {sew_names} les están cosiendo: la sastrería esperará a que vuelvan."
   a_le_estan_cosiendo: "A {sew_names} le están cosiendo: la sastrería esperará a que vuelva."
   nadie_de_aquel_grupo: "Nadie de aquel grupo puede ir ahora."

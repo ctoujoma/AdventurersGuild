@@ -13,7 +13,8 @@
  */
 import type { ClassId } from './party';
 import { hpOf } from './health';
-import { guardSlots } from './guards';
+import { guardSlots, guardsAt, pegaDeLejos } from './guards';
+import { cuerpoACuerpo } from './filas';
 import {
   BANDIT_CARRY,
   BANDIT_EVERY,
@@ -60,6 +61,7 @@ import {
 import { heroUnit } from './ficha';
 import { PAUSA_GOLPE, RITMO, VIDA } from './combat';
 import { foeDef, type FoeId } from '../data/enemigos';
+import type { MoveId } from './movimientos';
 import type {
   AssaultOutcome,
   Building,
@@ -212,6 +214,8 @@ export interface Defender {
   guard?: boolean;
   /** De guardia en la cámara: despierto y sin moverse de ella (la última defensa). */
   vault?: boolean;
+  /** De guardia en el balcón: empieza allí y tira al patio desde arriba. */
+  balcon?: boolean;
   /** Los trabajadores no corren a pelear: solo se defienden si llegan a su sala. */
   worker?: boolean;
   /** Segundo en que se despierta y sale corriendo. */
@@ -293,12 +297,17 @@ export interface AssaultSetup {
   arrive: number;
   /** Lo que suma la empalizada a quien pelea en el patio (parte de su fuerza). */
   yard: number;
+  /** Las salas pequeñas (de un hueco): dentro pelean `POR_FILA` delante y otros tantos detrás. */
+  peques?: string[];
   /**
    * Versión del motor con que se juega (`engineNuevo()`: con Beta, la en uso; si no, la 1, con la
    * copia congelada `motor/v1/assault.ts`). Sin ella, la 1.
    */
   engine?: number;
 }
+
+/** En una sala pequeña, cuántos de cada bando pelean en cada línea; el resto espera en la puerta. */
+export const POR_FILA = 3;
 
 /** Lo que sale: quién cayó (los héroes, heridos), quién peleó, el oro y el grado. */
 export type AssaultResult = AssaultOutcome;
@@ -399,6 +408,10 @@ export function assaultSetup(
   const keepers = new Set(
     vaultRoom ? home.filter((h) => h.guard && h.post === 'tesoro').slice(0, MAX_GUARDS) : [],
   );
+  // El del balcón (Beta): si ya no pega de lejos o ya no hay balcón, como uno más de la puerta.
+  const arriba = engineNuevo() >= 2 ? guardsAt(s, 'balcon')[0] : undefined;
+  const balcon = arriba && guardSlots(s, 'balcon') && pegaDeLejos(arriba) ? arriba : undefined;
+  for (const h of home) if (h.guard && h.post === 'balcon') guards.add(h);
   const sleepers = home.filter((h) => !guards.has(h) && !keepers.has(h));
   // Los de guardia dan la voz de alarma; si no, despierta el jaleo (o el perro, antes).
   const wake = guards.size ? RAID_ALARM : dog ? RAID_WAKE_DOG : RAID_WAKE;
@@ -427,9 +440,10 @@ export function assaultSetup(
       ...(u.ability ? { ability: salida(u.ability) } : {}),
       ranged: u.ranged,
       ...(u.dodge !== undefined ? { fx: fxOf(u) } : {}),
-      at: guard ? door : vault ? vaultRoom! : (bed?.id ?? salon),
+      at: h === balcon ? YARD : guard ? door : vault ? vaultRoom! : (bed?.id ?? salon),
       guard,
       ...(vault ? { vault } : {}),
+      ...(h === balcon ? { balcon: true } : {}),
       wake: armedUp || alert ? 0 : sleepy,
     };
   });
@@ -483,7 +497,9 @@ export function assaultSetup(
     arrive: RAID_ARRIVE + (guards.size ? RAID_SPOT : 0),
     yard: PALISADE_FIGHT * s.fac.empal,
     // Solo desde la v2: los montajes de la v1 quedan como antes.
-    ...(v2 ? { engine } : {}),
+    ...(v2
+      ? { engine, peques: rooms.filter((r) => r.w === 1 && r.type !== 'torre').map((r) => r.id) }
+      : {}),
   };
 }
 
@@ -503,6 +519,12 @@ export interface Fighter extends FightUnit {
   worker: boolean;
   fought: boolean;
   ranged: boolean;
+  /** Está en el balcón: tira al patio y solo le alcanza quien pega de lejos. */
+  balcon?: boolean;
+  /** No cabe en la sala: espera en la puerta (ni pega ni le pegan). */
+  espera?: boolean;
+  /** Cuándo llegó a su sala (el orden en que se entra). */
+  llego?: number;
   /** Sala a la que le ha mandado el jugador: va allí y se queda. */
   hold?: string;
   charge: number;
@@ -530,6 +552,7 @@ function fighters(setup: AssaultSetup): Fighter[] {
     taunt: 0,
     critOpen: false,
     critTaken: false,
+    llego: 0,
   };
   return [
     ...setup.defenders.map((d, i): Fighter => ({
@@ -547,6 +570,7 @@ function fighters(setup: AssaultSetup): Fighter[] {
       // Los de la cámara están despiertos y no se mueven de allí (salvo que se les mande).
       awake: !!d.vault,
       ...(d.vault ? { hold: d.at } : {}),
+      ...(d.balcon ? { balcon: true } : {}),
       guard: !!d.guard,
       worker: !!d.worker,
       ranged: !!d.ranged,
@@ -608,6 +632,9 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
   private away = 0;
   /** Los de guardia en la cámara (ids). */
   private keepers: Set<string>;
+  /** Las salas donde no caben todos, y el turno de llegada. */
+  private peques: Set<string>;
+  private llegadas = 0;
 
   constructor(
     private setup: AssaultSetup,
@@ -636,6 +663,7 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
     this.lock = setup.lock;
     this.left = setup.gold;
     this.keepers = new Set(setup.defenders.filter((d) => d.vault).map((d) => d.id));
+    this.peques = new Set(setup.peques);
     for (const u of this.units) this.start[u.id] = u.node;
     // Llegan por el camino; los de guardia salen al patio a recibirlos.
     const bands = this.bands();
@@ -644,7 +672,7 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
       b.until = setup.arrive;
     }
     this.note({ kind: 'move', ids: bands.map((b) => b.id), to: YARD, dur: setup.arrive });
-    const guards = this.defs().filter((d) => d.guard);
+    const guards = this.defs().filter((d) => d.guard && !d.balcon);
     if (guards.length && setup.route.length) this.move(guards, YARD);
   }
 
@@ -656,6 +684,11 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
   /** Segundos de asalto. */
   get t(): number {
     return Math.round(this.step * RAID_STEP * 100) / 100;
+  }
+
+  /** Quien empezó en el balcón. */
+  private get balcon(): string | undefined {
+    return this.setup.defenders.find((d) => d.balcon)?.id;
   }
 
   defs(): Fighter[] {
@@ -676,6 +709,7 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
       log: this.log,
       end: this.t,
       hp,
+      ...(this.balcon ? { balcon: this.balcon } : {}),
       engine: ENGINE,
     };
   }
@@ -691,6 +725,7 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
       if (u.to && t >= u.until - 1e-6) {
         u.node = u.to;
         u.to = null;
+        u.llego = ++this.llegadas;
       }
     // Se pierden de vista con lo que llevan.
     for (const b of bands)
@@ -700,6 +735,7 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
       if (d.awake || d.down) continue;
       if (t >= d.wake || bands.some((b) => this.here(b, d.node))) this.rouse(d);
     }
+    this.turnos();
     this.brawl();
     this.vuelven();
     if (!bands.some(alive)) return this.finish();
@@ -713,11 +749,42 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
   /** Los enemigos que tiene delante (en su sala y sin ir de camino). */
   protected foesOf(u: Fighter): Fighter[] {
     if (u.to || !alive(u) || (u.side === 'h' && !u.awake)) return [];
-    return this.units.filter((f) => f.side !== u.side && this.here(f, u.node));
+    if (u.espera) return [];
+    // Al del balcón, solo quien pega de lejos.
+    return this.units.filter(
+      (f) =>
+        f.side !== u.side && this.here(f, u.node) && !f.espera && (!f.balcon || !cuerpoACuerpo(u)),
+    );
   }
 
   protected alliesOf(u: Fighter): Fighter[] {
-    return this.units.filter((f) => f.side === u.side && this.here(f, u.node));
+    return this.units.filter((f) => f.side === u.side && this.here(f, u.node) && !f.espera);
+  }
+
+  /**
+   * Por turnos, en las salas pequeñas: de cada bando pelean los `POR_FILA` primeros en llegar de
+   * cada línea (delante, el cuerpo a cuerpo; detrás, los de lejos) y los demás esperan en la puerta.
+   * Al caer (o irse) uno, entra el siguiente de los suyos.
+   */
+  private turnos(): void {
+    const dentro = new Map<string, number>();
+    const cola = this.units.filter((u) => alive(u)).sort((a, b) => (a.llego ?? 0) - (b.llego ?? 0));
+    for (const u of cola) {
+      let espera = false;
+      if (!u.to && u.awake && this.peques.has(u.node)) {
+        const k = `${u.node}:${u.side}:${cuerpoACuerpo(u)}`;
+        const n = dentro.get(k) ?? 0;
+        // (Sin enemigos delante no hay cola: están todos dentro.)
+        const pelea = this.units.some((f) => f.side !== u.side && this.here(f, u.node) && f.awake);
+        espera = pelea && n >= POR_FILA;
+        if (!espera) dentro.set(k, n + 1);
+      }
+      if (espera === !!u.espera) continue;
+      u.espera = espera || undefined;
+      // El que espera (o el cabecilla que entra) avisa de nuevo cuando le toque.
+      if (espera) this.postpone(u);
+      this.note({ kind: 'turno', id: u.id, espera });
+    }
   }
 
   /** Los de casa pegan al que tenga menos vida de los que tienen delante. */
@@ -776,7 +843,7 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
         this.note({ kind: 'fight', at: node });
       }
       for (const u of [...ds, ...bs]) {
-        if (!alive(u)) continue;
+        if (!alive(u) || u.espera) continue;
         if (u.side === 'h') u.fought = true;
         this.act(u);
       }
@@ -804,10 +871,16 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
       u.to = to;
       u.until = t + dur;
       u.target = undefined;
+      u.balcon = undefined;
       // El cabecilla que se va sin descargar su golpe avisa otra vez en la próxima pelea.
       this.postpone(u);
     }
     this.note({ kind: 'move', ids: us.map((u) => u.id), to, dur });
+  }
+
+  /** Si alguien de casa les planta cara en esa sala (el del balcón no les corta el paso). */
+  private planta(node: string): boolean {
+    return this.defs().some((d) => this.here(d, node) && d.awake && !d.balcon);
   }
 
   /** Los bandidos van todos juntos; mientras alguien les planta cara, no avanzan. */
@@ -816,7 +889,7 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
     const vault = route.at(-1);
     const pack = this.bands().filter(alive);
     const lead = pack[0]!;
-    const busy = !!lead.to || this.defs().some((d) => this.here(d, lead.node) && d.awake);
+    const busy = !!lead.to || this.planta(lead.node);
     if (busy) return;
     const node = lead.node;
     if (this.phase === 'in') {
@@ -875,7 +948,7 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
     const route = this.setup.route;
     const pack = this.bands().filter(alive);
     const lead = pack[0]!;
-    const busy = !!lead.to || this.defs().some((d) => this.here(d, lead.node) && d.awake);
+    const busy = !!lead.to || this.planta(lead.node);
     const ahead: [string, number][] = [];
     {
       let at = lead.to ?? lead.node;
@@ -895,7 +968,7 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
         at = n;
       }
     }
-    const yardHeld = this.defs().some((g) => g.guard && this.here(g, YARD));
+    const yardHeld = this.defs().some((g) => g.guard && !g.balcon && this.here(g, YARD));
     const vault = route.at(-1);
     const vaultHeld =
       !yardHeld &&
@@ -909,6 +982,9 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
       if (d.hold) goal = d.hold;
       else {
         if (d.worker) continue;
+        // El del balcón sigue arriba mientras estén en el patio; si entran, baja con los demás.
+        const sitio = lead.to ?? lead.node;
+        if (d.balcon && (sitio === YARD || sitio === OUT)) continue;
         if (this.bands().some((b) => this.here(b, d.node))) continue;
         const reach = ahead.filter(([n]) => open(n));
         // Si los de guardia esperan (en el patio o en la cámara) o ya están peleando con alguien,
@@ -939,11 +1015,18 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
     return !!vault && u.node === vault;
   }
 
-  /** Al cobarde que huye no le alcanza el cuerpo a cuerpo si hay otro al que pegar. */
-  protected override reach(u: Fighter, foes: Fighter[]): Fighter[] {
-    if (u.ranged || !foes.some((f) => this.huyendo(f))) return foes;
-    const near = foes.filter((f) => !this.huyendo(f));
-    return near.length ? near : foes;
+  /**
+   * Las dos líneas, como en las demás peleas: el cuerpo a cuerpo, las cargas y los agarres solo
+   * alcanzan a los de delante (los que pegan de cerca y no huyen); si no queda ninguno, a los de
+   * detrás. Los tiros y las áreas, a todos.
+   */
+  protected override reach(u: Fighter, foes: Fighter[], move: MoveId): Fighter[] {
+    if (!cuerpoACuerpo(u)) return foes;
+    if (move !== 'golpe' && move !== 'carga' && move !== 'agarre') return foes;
+    const near = foes.filter((f) => cuerpoACuerpo(f) && !this.huyendo(f));
+    if (near.length) return near;
+    const quedan = foes.filter((f) => !this.huyendo(f));
+    return quedan.length ? quedan : foes;
   }
 
   protected override levantado(u: Fighter): void {

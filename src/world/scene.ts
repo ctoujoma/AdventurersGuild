@@ -30,6 +30,8 @@ export interface SceneHero {
   guard?: boolean;
   /** De guardia en la cámara del tesoro: patrulla dentro, día y noche. */
   vault?: boolean;
+  /** De guardia en el balcón del recibidor: allí de pie, día y noche. */
+  balcon?: boolean;
   /** De guardia: su nivel y su moral, para cabecear de noche como en el núcleo (`nappers`). */
   sentry?: { lvl: number; morale: number };
   /** El dormitorio (o cuarto del servicio) en el que duerme (id), según `core/beds.ts`. */

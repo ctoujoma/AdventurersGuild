@@ -114,7 +114,7 @@ export interface Hero {
   /** Noches en casa sin salir de aventura (la guardia no cuenta); con muchas, se aburre. */
   idle?: number;
   /** Dónde hace la guardia: sin esto, en la puerta; `tesoro`, en la cámara (patrulla dentro). */
-  post?: 'tesoro';
+  post?: 'tesoro' | 'balcon';
   /** Dónde se le perdió la pista (si está desaparecido). */
   lostAt?: string;
   /** Sala en la que echa una mano o entrena mientras está en casa (id). */
@@ -968,6 +968,8 @@ export type RaidHouse =
   | { kind: 'wake'; id: string }
   /** Empiezan a pelear en una sala. */
   | { kind: 'fight'; at: string }
+  /** En una sala pequeña no caben todos: espera en la puerta, o entra al caer uno de los suyos. */
+  | { kind: 'turno'; id: string; espera: boolean }
   /** Empiezan a romper la puerta, y la rompen. */
   | { kind: 'door'; dur: number }
   | { kind: 'broke' }
@@ -1058,6 +1060,8 @@ export interface RaidPlan {
   end: number;
   /** Vida de cada uno al empezar (los informes viejos no la traen). */
   hp?: Record<string, number>;
+  /** Quien empieza en el balcón del recibidor (tira al patio desde arriba), si lo hay. */
+  balcon?: string;
   /**
    * Versión del motor con que se jugó (`ENGINE`, sin ella la 1). El registro va entero, así que
    * no hace falta para verlo: queda apuntada por si una escena tiene que saber cómo leerlo.

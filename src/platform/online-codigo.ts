@@ -22,8 +22,11 @@ export interface Sitio {
   puerto: number;
 }
 
-/** Cuántos sitios se mandan como mucho de cada tipo. */
-const TOPE = 6;
+/**
+ * Cuántos sitios se mandan como mucho de cada tipo. Con holgura: un PC con redes virtuales (VPN, WSL,
+ * máquinas virtuales) trae muchos, y la wifi puede ser de las últimas.
+ */
+const TOPE = 16;
 const VERSION = 1;
 
 /** Lo que interesa de un SDP (null, si le falta algo). */
@@ -42,6 +45,13 @@ export function leeSdp(tipo: Senas['tipo'], sdp: string): Senas | null {
     if (!repe && sitios.filter((x) => x.tipo === s.tipo).length < TOPE) sitios.push(s);
   }
   return { tipo, ufrag, pwd, huella, sitios };
+}
+
+/** Cuántos sitios hay de cada clase (para saber por qué no conecta; sin decir las direcciones). */
+export function cuentaSitios(xs: readonly Sitio[]) {
+  const casa = xs.filter((x) => x.tipo === 'host');
+  const ocultos = casa.filter((x) => MDNS.test(x.ip)).length;
+  return { casa: casa.length - ocultos, ocultos, fuera: xs.length - casa.length };
 }
 
 /** Un sitio tal como lo pide `addIceCandidate`. */

@@ -48,6 +48,32 @@ const ENGANCHA = 12;
 const SEPARA = 12;
 /** Los fondos de cada fila al pelear en una sala, según cuántas filas hagan falta (4d-4). */
 const FONDOS: readonly (readonly number[])[] = [[21], [17, 27], [15, 23, 31]];
+/**
+ * Las dos líneas (plan de la v2): lo que se separa del frente la de delante, el paso entre sus
+ * columnas (de `COLUMNA` cada una), el hueco hasta la de atrás y el paso de esta (px).
+ */
+const FRENTE = 14;
+const FRENTE_MIN = 9;
+const COLUMNA = 3;
+const PASO_DELANTE = 24;
+const HUECO_ATRAS = 24;
+const PASO_ATRAS = 24;
+/** Lo que se corre cada uno de la columna, para que no queden uno justo encima de otro. */
+const SESGO = 8;
+/** Los fondos de una columna según cuántos hay en ella. */
+const FONDOS_COLUMNA: readonly (readonly number[])[] = [[22], [16, 28], [14, 23, 32]];
+/** Los fondos de los que esperan en la puerta. */
+const FONDOS_ESPERA = [18, 30, 24] as const;
+/** Lo deprisa que se recolocan (px/s). */
+const RECOLOCA = 46;
+
+/** Un sitio en la pelea: x, fondo y hacia dónde mira. */
+interface Puesto {
+  x: number;
+  z: number;
+  dir: 1 | -1;
+}
+
 /** El efecto en el blanco de cada golpe cuerpo a cuerpo. */
 const MELEE_FX: Partial<Record<Blow, FxKind>> = {
   tajo: 'slash',
@@ -171,6 +197,17 @@ export class RaidShow {
   private inbound = new Map<string, number>();
   private held = new Map<string, FallStep>();
   private skipping = false;
+  /** Dos líneas por bando y turnos (los planes de la v2; los de antes, como se pintaban). */
+  private enLineas: boolean;
+  /** Quien sigue en el balcón. */
+  private arriba: string | null = null;
+  /** De qué lado están los bandidos en cada sala donde se pelea (−1 izquierda, 1 derecha). */
+  private frentes = new Map<string, 1 | -1>();
+  /** Los que no caben en su sala y esperan en la puerta. */
+  private esperan = new Set<string>();
+  /** El orden en que llegó cada uno a su sala. */
+  private orden = new Map<string, number>();
+  private llegadas = 0;
   /** El cabecilla de la banda (el que avisa de su golpe fuerte), si lo hay. */
   private leader: string | null;
   /** Está avisando de su golpe fuerte, y si los nuestros ya se han cubierto. */
@@ -201,6 +238,7 @@ export class RaidShow {
   ) {
     this.fx = new RaidFx((id) => this.crowd.where(id));
     this.log = raidLog(plan);
+    this.enLineas = (plan.engine ?? 1) >= 2;
     this.leader =
       live?.units.find((u) => u.side === 'e' && isLeader(u))?.id ??
       this.log.find((e) => e.kind === 'warn')?.from ??
@@ -237,6 +275,7 @@ export class RaidShow {
     });
     let k = 0;
     for (const id of Object.keys(plan.start)) if (!isBandit(id)) this.slot.set(id, k++);
+    if (plan.balcon && this.crowd.alBalcon(plan.balcon)) this.arriba = plan.balcon;
   }
 
   /** Segundo en que acaba (en directo, mientras no ha acabado, todavía no se sabe). */
@@ -470,6 +509,7 @@ export class RaidShow {
     this.drawDrops(ctx, px, py);
     this.drawTorches(ctx, px, py, view);
     this.drawDazed(ctx, px, py);
+    if (view) this.drawMiedo(ctx, view);
     const bar = (cx: number, top: number, k: number, color: string) => {
       const W = 24;
       const x = Math.round(cx - px - W / 2);
@@ -658,11 +698,22 @@ export class RaidShow {
         // El cabecilla se va sin descargar su golpe: ya avisará en la próxima pelea.
         if (this.leader && s.ids.includes(this.leader)) this.warned = false;
         for (const id of s.ids) {
-          const p = this.placeOf(s.to, id, this.at.get(id));
+          const from = this.at.get(id);
+          if (this.enLineas) {
+            this.at.set(id, s.to);
+            this.orden.set(id, ++this.llegadas);
+            this.esperan.delete(id);
+            if (id === this.arriba) this.arriba = null;
+          }
+          const p = this.enLineas ? this.llegada(s.to, id, from) : this.placeOf(s.to, id, from);
           this.at.set(id, s.to);
           if (skip) this.crowd.warp(id, p);
           else this.crowd.runTo(id, p, Math.max(0.2, (s.t + s.dur - this.t) / RAID_SPEED));
         }
+        break;
+      case 'turno':
+        if (s.espera) this.esperan.add(s.id);
+        else this.esperan.delete(s.id);
         break;
       case 'wake':
         this.crowd.wake(s.id);
@@ -1017,6 +1068,23 @@ export class RaidShow {
     }
   }
 
+  /** Las gotas de sudor de los que se han escondido (como el cobarde en las demás peleas). */
+  private drawMiedo(ctx: CanvasRenderingContext2D, view: View): void {
+    this.crowd.asustados().forEach((id, n) => {
+      const r = this.crowd.screenRect(id, view);
+      if (!r) return;
+      for (let k = 0; k < 3; k++) {
+        const u = ((this.t / RAID_SPEED) * 1.6 + k / 3 + n * 0.13) % 1;
+        const x = Math.round(r.x + r.w / 2 + (k % 2 ? 1 : -1) * (4 + u * 5));
+        const y = Math.round(r.y + 10 - 18 * u * (1 - u) + u * 6);
+        ctx.fillStyle = '#e8f8ff';
+        ctx.fillRect(x, y, 1, 1);
+        ctx.fillStyle = '#8fd8ff';
+        ctx.fillRect(x, y + 1, 1, 1);
+      }
+    });
+  }
+
   /**
    * Las antorchas: el palo en la mano de atrás, en alto, con la llama que baila; en el suelo,
    * tumbada y con la llama más baja.
@@ -1099,7 +1167,6 @@ export class RaidShow {
     }
   }
 
-  /** Un sitio dentro de una sala para cada uno (que no se amontonen todos en el mismo punto). */
   /**
    * Dónde se para alguien que llega a una sala (desde `from`): del lado por el que entra; si ya
    * hay enemigos dentro, delante del más cercano por ese lado, cara a cara. Sin saber de dónde
@@ -1132,8 +1199,135 @@ export class RaidShow {
     return { x: Math.max(a.x0, Math.min(a.x1, x)), floor: a.floor };
   }
 
+  /** Por qué lado entra en una sala quien viene de otra (o el de siempre, si no se sabe). */
+  private entrada(node: string, id: string, from?: string): 1 | -1 {
+    const a = this.areas.get(node);
+    const prev = from && from !== node ? this.areas.get(from) : undefined;
+    const d = a && prev ? prev.x0 + prev.x1 - a.x0 - a.x1 : 0;
+    if (Math.abs(d) > 8) return d > 0 ? 1 : -1;
+    return (this.side.get(node) ?? -1) * (isBandit(id) ? 1 : -1) > 0 ? 1 : -1;
+  }
+
+  /**
+   * Las dos líneas: a dónde corre quien llega a una sala. Si ya hay enemigos (dentro o de camino),
+   * derecho a su puesto; si entra por el lado de ellos, pasa por delante, sin atravesarlos.
+   */
+  private llegada(node: string, id: string, from?: string): Place {
+    const a = this.areas.get(node);
+    const hay = [...this.at].some(
+      ([o, n]) =>
+        n === node &&
+        isBandit(o) !== isBandit(id) &&
+        o !== this.arriba &&
+        !this.crowd.where(o)?.down,
+    );
+    if (!a || !hay || node === 'fuera') return this.placeOf(node, id, from);
+    const lado = this.entrada(node, id, from);
+    if (!this.frentes.has(node)) this.frentes.set(node, (isBandit(id) ? lado : -lado) > 0 ? 1 : -1);
+    const mio = this.frentes.get(node)! * (isBandit(id) ? 1 : -1);
+    if (mio !== lado) this.crowd.porDelante(id);
+    const p = this.puestos(node).get(id);
+    return p ? { x: p.x, floor: a.floor } : this.placeOf(node, id, from);
+  }
+
+  /**
+   * El puesto de cada uno en una sala donde se pelea: el frente, en medio; a cada lado, los de
+   * cerca delante y los de lejos detrás, en columnas de tres; los que no caben, en la puerta.
+   */
+  private puestos(node: string): Map<string, Puesto> {
+    const out = new Map<string, Puesto>();
+    const a = this.areas.get(node);
+    const bandidos = this.frentes.get(node);
+    if (!a || !bandidos) return out;
+    const cx = (a.x0 + a.x1) / 2;
+    const orden = (id: string) => this.orden.get(id) ?? 0;
+    const todos = [...this.slot.keys()]
+      .filter((id) => {
+        if (this.at.get(id) !== node || id === this.arriba) return false;
+        const w = this.crowd.where(id);
+        return !!w && !w.down && !w.bed;
+      })
+      .sort((p, q) => orden(p) - orden(q) || this.slot.get(p)! - this.slot.get(q)!);
+    for (const malos of [true, false]) {
+      const side = malos ? bandidos : -bandidos;
+      const dir = side < 0 ? 1 : -1;
+      const suyos = todos.filter((id) => isBandit(id) === malos);
+      suyos
+        .filter((id) => this.esperan.has(id))
+        .forEach((id, i) => {
+          const x = side < 0 ? a.x0 - 24 - i * 9 : a.x1 + 24 + i * 9;
+          // Si por ese lado no hay puerta, pegado a la pared del fondo.
+          if (this.crowd.pisable({ x, floor: a.floor }))
+            out.set(id, { x, z: FONDOS_ESPERA[i % 3]!, dir });
+          else out.set(id, { x: (side < 0 ? a.x0 : a.x1) - side * i * 9, z: 42, dir });
+        });
+      const lejos = (id: string) => {
+        const b = this.crowd.blowOf(id);
+        return b === 'tiro' || b === 'conjuro';
+      };
+      const dentro = suyos.filter((id) => !this.esperan.has(id));
+      const delante = dentro.filter((id) => !lejos(id));
+      const detras = dentro.filter(lejos);
+      const cols = Math.max(1, Math.ceil(delante.length / COLUMNA));
+      const colsB = Math.ceil(detras.length / COLUMNA);
+      const fin = 2 * SESGO + (cols - 1) * PASO_DELANTE;
+      const quiere = fin + (colsB ? HUECO_ATRAS + 2 * SESGO + (colsB - 1) * PASO_ATRAS : 0);
+      // En una sala estrecha, todo más junto.
+      const cabe = (a.x1 - a.x0) / 2;
+      const frente = Math.max(FRENTE_MIN, Math.min(FRENTE, cabe / 3));
+      const k = Math.min(1, (cabe - frente) / quiere);
+      const pon = (ids: string[], base: number, paso: number) =>
+        ids.forEach((id, i) => {
+          const col = Math.floor(i / COLUMNA);
+          const fila = i % COLUMNA;
+          const n = Math.min(COLUMNA, ids.length - col * COLUMNA);
+          const x = cx + side * (frente + (base + col * paso + fila * SESGO) * k);
+          out.set(id, { x, z: FONDOS_COLUMNA[n - 1]![fila]!, dir });
+        });
+      pon(delante, 0, PASO_DELANTE);
+      pon(detras, fin + HUECO_ATRAS, PASO_ATRAS);
+    }
+    return out;
+  }
+
+  /** La pelea en dos líneas: cada uno, a su puesto (los golpes los dan los pasos `hit`). */
+  private lineas(dt: number): void {
+    if (this.arriba) this.crowd.nudge(this.arriba, 0, -1);
+    const lados = new Map<string, number>();
+    for (const [id, node] of this.at) {
+      const w = this.crowd.where(id);
+      if (id === this.arriba || !w || w.down || w.bed) continue;
+      lados.set(node, (lados.get(node) ?? 0) | (isBandit(id) ? 1 : 2));
+    }
+    for (const [node, a] of this.areas) {
+      if (node === 'fuera' || lados.get(node) !== 3) {
+        this.frentes.delete(node);
+        this.fights.delete(node);
+        continue;
+      }
+      this.fights.add(node);
+      if (!this.frentes.has(node)) {
+        const media = (malos: boolean) => {
+          const xs = [...this.at]
+            .filter(([id, n]) => n === node && id !== this.arriba && isBandit(id) === malos)
+            .map(([id]) => this.crowd.where(id)?.x ?? 0);
+          return xs.reduce((n, x) => n + x, 0) / Math.max(1, xs.length);
+        };
+        this.frentes.set(node, media(true) <= media(false) ? -1 : 1);
+      }
+      for (const [id, p] of this.puestos(node)) {
+        const w = this.crowd.where(id)!;
+        if (w.moving || w.floor !== a.floor) continue;
+        this.crowd.fondo(id, p.z, dt);
+        const d = p.x - w.x;
+        this.crowd.nudge(id, Math.sign(d) * Math.min(Math.abs(d), RECOLOCA * dt), p.dir);
+      }
+    }
+  }
+
   /** Donde se pelea: cada uno se arrima al enemigo más cercano y le atiza. */
   private brawl(dt: number): void {
+    if (this.enLineas) return this.lineas(dt);
     // Una sala con gente de los dos bandos es pelea, aunque se diera por acabada en un momento en
     // que uno aún no había entrado (el paso `fight` llega una vez): si no, se quedan amontonados.
     const lados = new Map<string, number>();

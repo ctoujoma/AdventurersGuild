@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Asaltos en dos líneas</title>
+    <meta
+      name="claude:search"
+      content="Maqueta para un juego de gremio en pixel art: vídeos del asalto a la taberna hoy, con todos amontonados, y ordenado en dos líneas, en el patio y en una sala pequeña, más un tirador de guardia en el balcón. Se elige una opción por pregunta, se dejan notas y se copian las respuestas."
+    />
+    <!-- Los vídeos (ph, pl, sh, sl, st, pb .mp4) solo están en el artefacto, no en el repositorio. -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Alegreya+Sans:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #14162a;
+        --ink: #f3ecdf;
+        --soft: #b9b7cf;
+        --card: #20233d;
+        --line: #3b3f63;
+        --acc: #ffae34;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          17px/1.5 'Alegreya Sans',
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      h1,
+      h2 {
+        font-family: Silkscreen, monospace;
+        font-weight: 400;
+        line-height: 1.1;
+        margin: 0 0 12px;
+      }
+      h1 {
+        font-size: clamp(28px, 5vw, 44px);
+      }
+      h2 {
+        font-size: clamp(21px, 3.4vw, 30px);
+      }
+      section {
+        padding: clamp(24px, 4vw, 48px) max(4vw, 16px);
+      }
+      section:nth-of-type(even) {
+        background: #1a1d35;
+      }
+      .wrap {
+        max-width: 1200px;
+        margin: 0 auto;
+      }
+      p,
+      ul {
+        max-width: 68ch;
+        margin: 0 0 16px;
+      }
+      ul {
+        padding-left: 20px;
+      }
+      .duo {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+        gap: 16px;
+        margin: 18px 0;
+      }
+      figure {
+        margin: 0;
+      }
+      video {
+        width: 100%;
+        display: block;
+        background: #0c0d18;
+        image-rendering: pixelated;
+      }
+      figcaption {
+        font-weight: 700;
+        padding: 8px 0;
+      }
+      figcaption span {
+        font-weight: 400;
+        color: var(--soft);
+      }
+      .solo {
+        max-width: 760px;
+      }
+      fieldset {
+        border: 0;
+        padding: 0;
+        margin: 22px 0 0;
+      }
+      legend {
+        font-weight: 700;
+        font-size: 19px;
+        padding: 0;
+        margin-bottom: 10px;
+      }
+      .ops {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+        gap: 12px;
+      }
+      label.op {
+        display: grid;
+        grid-template-columns: 24px 1fr;
+        gap: 4px 10px;
+        background: var(--card);
+        border: 2px solid var(--line);
+        padding: 14px;
+        cursor: pointer;
+      }
+      label.op:has(:checked) {
+        border-color: var(--acc);
+      }
+      label.op input {
+        width: 20px;
+        height: 20px;
+        margin: 3px 0 0;
+        accent-color: var(--acc);
+      }
+      label.op span {
+        color: var(--soft);
+        display: block;
+      }
+      label.nota {
+        display: block;
+        margin-top: 12px;
+        color: var(--soft);
+      }
+      textarea {
+        display: block;
+        width: 100%;
+        min-height: 64px;
+        margin-top: 4px;
+        font: inherit;
+        padding: 10px;
+        background: var(--card);
+        color: var(--ink);
+        border: 2px solid var(--line);
+      }
+      button {
+        font:
+          15px Silkscreen,
+          monospace;
+        min-height: 46px;
+        padding: 10px 20px;
+        background: var(--acc);
+        color: #1a1420;
+        border: 0;
+        cursor: pointer;
+      }
+      :focus-visible {
+        outline: 3px solid var(--acc);
+        outline-offset: 2px;
+      }
+      pre {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        background: #0f1122;
+        padding: 14px;
+        font-size: 15px;
+      }
+    </style>
+  </head>
+  <body>
+    <section>
+      <div class="wrap">
+        <h1>Asaltos en dos líneas</h1>
+        <p>
+          La misma pelea en el patio, grabada en el juego: 9 bandidos contra 6 héroes. Cada bando se
+          reparte como en las expediciones: delante, quien pega de cerca; detrás, quien tira de
+          lejos.
+        </p>
+        <div class="duo">
+          <figure>
+            <video
+              src="ph.mp4"
+              muted
+              loop
+              playsinline
+              aria-label="Asalto en el patio hoy: los dos bandos mezclados en un montón"
+            ></video>
+            <figcaption>Hoy <span>· cada uno se pega al enemigo más cercano</span></figcaption>
+          </figure>
+          <figure>
+            <video
+              src="pl.mp4"
+              muted
+              loop
+              playsinline
+              aria-label="El mismo asalto en dos líneas: bandidos a la izquierda, héroes a la derecha y el mago y el explorador detrás"
+            ></video>
+            <figcaption>Propuesta <span>· cada bando en su lado, en dos líneas</span></figcaption>
+          </figure>
+        </div>
+        <ul>
+          <li>
+            Quien llega a mitad de pelea corre a su línea y se coloca, sin cruzarse con el enemigo.
+          </li>
+          <li>
+            Si cae toda la primera línea, la de detrás queda al descubierto y se la puede pegar.
+          </li>
+        </ul>
+        <fieldset>
+          <legend>1. ¿Dos líneas en el patio y las salas grandes?</legend>
+          <div class="ops">
+            <label class="op"
+              ><input type="radio" name="q1" id="q1a" value="Sí, dos líneas" /><b>Sí, así</b></label
+            >
+            <label class="op"
+              ><input type="radio" name="q1" id="q1b" value="Cambiaría algo" /><b
+                >Cambiaría algo <span>Cuéntamelo en la nota.</span></b
+              ></label
+            >
+          </div>
+          <label class="nota">Nota<textarea id="n1"></textarea></label>
+        </fieldset>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2>En las salas pequeñas no basta</h2>
+        <p>
+          En la armería no caben 15 personas. Con dos líneas siguen apretados, así que he probado
+          también por turnos: pelean tres delante y tres detrás por bando, y el resto espera en la
+          puerta hasta que cae alguien.
+        </p>
+        <div class="duo">
+          <figure>
+            <video
+              src="sh.mp4"
+              muted
+              loop
+              playsinline
+              aria-label="Pelea en la armería hoy: un montón"
+            ></video>
+            <figcaption>Hoy</figcaption>
+          </figure>
+          <figure>
+            <video
+              src="sl.mp4"
+              muted
+              loop
+              playsinline
+              aria-label="La armería con dos líneas y todos dentro: algo más abierto, aún apretado"
+            ></video>
+            <figcaption>A <span>· dos líneas, todos dentro</span></figcaption>
+          </figure>
+          <figure>
+            <video
+              src="st.mp4"
+              muted
+              loop
+              playsinline
+              aria-label="La armería por turnos: menos gente dentro y los que sobran esperando en la escalera"
+            ></video>
+            <figcaption>B <span>· dos líneas, por turnos</span></figcaption>
+          </figure>
+        </div>
+        <p>
+          Con B, defender dentro de una sala pequeña frena a una banda grande. Eso cambia la
+          dificultad, así que antes de darlo por bueno la mediría. En el vídeo aún les saltan
+          números a los que esperan; en el juego no recibirían golpes.
+        </p>
+        <fieldset>
+          <legend>2. ¿Qué hacemos en las salas pequeñas?</legend>
+          <div class="ops">
+            <label class="op"
+              ><input type="radio" name="q2" id="q2b" value="B, por turnos" /><b
+                >B, por turnos <span>La que recomiendo: es la única que se lee bien.</span></b
+              ></label
+            >
+            <label class="op"
+              ><input type="radio" name="q2" id="q2a" value="A, todos dentro" /><b
+                >A, todos dentro
+                <span>La dificultad no cambia por turnos, pero sigue habiendo montón.</span></b
+              ></label
+            >
+          </div>
+          <label class="nota">Nota<textarea id="n2"></textarea></label>
+        </fieldset>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2>Un tirador en el balcón</h2>
+        <p>
+          Con el recibidor de dos alturas, un héroe de guardia que tire de lejos se pone en el
+          balcón y dispara al patio desde arriba.
+        </p>
+        <figure class="solo">
+          <video
+            src="pb.mp4"
+            muted
+            loop
+            playsinline
+            aria-label="El explorador en el balcón, arriba a la derecha, mientras los demás pelean en el patio en dos líneas"
+          ></video>
+          <figcaption>
+            El explorador, arriba a la derecha
+            <span>· la barandilla lo tapa mucho; lo subiría un poco para que se le vea tirar</span>
+          </figcaption>
+        </figure>
+        <ul>
+          <li>Desde el patio solo le alcanzan los arqueros y quien tire de lejos.</li>
+          <li>Si los bandidos entran en la casa, baja a pelear dentro con los demás.</li>
+          <li>
+            Cabe uno. Vale cualquiera que pelee de lejos: explorador, mago o clérigo sin maza.
+          </li>
+        </ul>
+        <fieldset>
+          <legend>3. ¿Cómo sube alguien al balcón?</legend>
+          <div class="ops">
+            <label class="op"
+              ><input
+                type="radio"
+                name="q3"
+                id="q3a"
+                value="Sube solo, usando un puesto de la puerta"
+              /><b
+                >Sube solo
+                <span
+                  >Si hay un tirador entre los de guardia en la puerta, va él. No hay botones nuevos
+                  ni más guardias. La que recomiendo.</span
+                ></b
+              ></label
+            >
+            <label class="op"
+              ><input type="radio" name="q3" id="q3b" value="Puesto propio, un guardia más" /><b
+                >Puesto propio
+                <span
+                  >El balcón añade un puesto de guardia, y tú eliges quién. Premia más la obra, pero
+                  defiende uno más.</span
+                ></b
+              ></label
+            >
+          </div>
+          <label class="nota"
+            >Nota (también si cambiarías alguna de las tres reglas)<textarea id="n3"></textarea>
+          </label>
+        </fieldset>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2>Lo que esto permite</h2>
+        <p>
+          Con líneas en el asalto, el degollador podría saltar a por los de detrás, y la Trampa
+          serviría también en casa. Hasta ahora solo salen en las expediciones.
+        </p>
+        <fieldset>
+          <legend>4. ¿Cuándo los metemos en el asalto?</legend>
+          <div class="ops">
+            <label class="op"
+              ><input type="radio" name="q4" id="q4a" value="Después, en otro PR" /><b
+                >Después, en otro PR
+                <span>Primero comprobamos que las líneas van bien. La que recomiendo.</span></b
+              ></label
+            >
+            <label class="op"
+              ><input type="radio" name="q4" id="q4b" value="Todo junto" /><b
+                >Todo junto <span>Un solo cambio, más grande y más difícil de ajustar.</span></b
+              ></label
+            >
+          </div>
+          <label class="nota">Nota<textarea id="n4"></textarea></label>
+        </fieldset>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2>Tus respuestas</h2>
+        <p>
+          <button id="copiar" type="button">Copiar respuestas</button>
+          <span id="ok" role="status"></span>
+        </p>
+        <pre id="res"></pre>
+      </div>
+    </section>
+    <script>
+      {
+        const Q = [
+          'Patio y salas grandes',
+          'Salas pequeñas',
+          'Balcón',
+          'Degollador y Trampa en el asalto',
+        ];
+        const $ = (i) => document.getElementById(i);
+        const pinta = () => {
+          $('res').textContent =
+            'Asaltos en dos líneas\n' +
+            Q.map((q, i) => {
+              const r = document.querySelector(`input[name=q${i + 1}]:checked`);
+              const n = $('n' + (i + 1)).value.trim();
+              return `${i + 1}. ${q}: ${r ? r.value : 'sin responder'}${n ? `. Nota: ${n}` : ''}`;
+            }).join('\n');
+        };
+        document.addEventListener('input', pinta);
+        document.addEventListener('change', pinta);
+        pinta();
+        $('copiar').onclick = async () => {
+          try {
+            await navigator.clipboard.writeText($('res').textContent);
+            $('ok').textContent = 'Copiadas';
+          } catch {
+            getSelection().selectAllChildren($('res'));
+            $('ok').textContent = 'No he podido copiar: el texto está seleccionado, cópialo a mano';
+          }
+        };
+        // Los vídeos de una comparación van a la vez; con menos movimiento, solo con sus mandos.
+        const vs = [...document.querySelectorAll('video')];
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches)
+          vs.forEach((v) => (v.controls = true));
+        else
+          for (const g of document.querySelectorAll('.duo, .solo')) {
+            const suyos = [...g.querySelectorAll('video')];
+            new IntersectionObserver(([e]) =>
+              suyos.forEach((v) =>
+                e.isIntersecting ? v.play().catch(() => (v.controls = true)) : v.pause(),
+              ),
+            ).observe(g);
+          }
+      }
+    </script>
+    <script type="module">
+      const h = self.claude?.hot,
+        $ = (i) => document.getElementById(i),
+        v = (e) => (/checkbox|radio/.test(e.type) ? e.checked : e.value),
+        was = {},
+        t = {},
+        L = new Promise((r) => addEventListener('DOMContentLoaded', r)).then(() =>
+          document.querySelectorAll('input,textarea,select').forEach((e) => {
+            if (
+              /^[cr]|-o/.test(e.type) ||
+              !/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(
+                [
+                  '',
+                  e.type,
+                  e.id,
+                  e.name,
+                  e.autocomplete,
+                  e.ariaLabel,
+                  e.placeholder,
+                  e.labels?.[0]?.textContent,
+                  '',
+                ]
+                  .join()
+                  .replace(/[A-Z]+/g, (c) => ' ' + c),
+              )
+            )
+              was[e.id] = v(e);
+          }),
+        );
+      let n = 0;
+      for (const x of ['keydown', 'pointerdown'])
+        addEventListener(x, (e) => e.isTrusted && (n = 0), true);
+      addEventListener(
+        'input',
+        (e) => {
+          t[e.target.id] = 1;
+          h?.snapshot(() => ({
+            _: Object.keys(t)
+              .filter((i) => i in was && $(i))
+              .map((i) => [i, was[i], v($(i))]),
+            n: n + 1,
+          }));
+        },
+        true,
+      );
+      h?.ready(async (d) => {
+        await L;
+        if ((n = d.n | 0) < 9)
+          d._?.forEach(([i, a, b]) => {
+            const e = $(i),
+              c = e && v(e);
+            if (e && was[i] === a && c !== b)
+              if (b === !!b) e.click();
+              else if (((e.value = b), e.value !== b)) e.value = c;
+              else
+                for (const x of ['input', 'change'])
+                  e.dispatchEvent(new Event(x, { bubbles: true }));
+          });
+      });
+    </script>
+  </body>
+</html>

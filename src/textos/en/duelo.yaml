@@ -31,8 +31,16 @@ conecta:
   conectando: "Connecting…"
   malo: "That code doesn't work. Copy all of it and paste it again."
   otro_codigo: "That's an invitation code. This is for the one your friend sends back."
-  tarda: "It won't connect. One of the two networks may not allow direct connections (some mobile and company networks don't). Try another wifi, or a phone hotspot."
+  tarda: "No connection. If you are on the same wifi, both go back, tick “We are on the same wifi” and start over with new codes. If not, one of the two networks may not allow direct connections (some mobile, guest and company networks): try another one, or a phone hotspot."
+  # Datos para saber qué falla: direcciones que conoce cada uno ({casa}: de su red; {ocultos}: escondidas por el navegador; {fuera}: de internet).
+  datos: "Details: here, {aqui}; there, {alli}; state: {estado}."
+  sitios: "{casa} local, {ocultos} hidden, {fuera} external"
   fallo: "The connection couldn't be set up. Reload the page and try again."
+# Los dos en la misma red.
+cerca:
+  titulo: "We are on the same wifi"
+  que: "Both of you tick it. The browser will ask for the microphone: it is the only way to make it show this device's address on your network. Nothing is heard or recorded, and that address only goes in the code."
+  sin_permiso: "Without that permission you may not connect on the same wifi. You can change it from the padlock in the address bar."
 sala:
   ping: "{ms} ms"
   otra_version: "You have different versions of the game: both of you, reload the page."
