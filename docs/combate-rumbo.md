@@ -1006,7 +1006,7 @@ https://claude.ai/artifact/TMX5jXXNNifYEbf4ewqNCj; fuente: `tools/acechadores.ht
 | **Jefes que reaccionan** a los especiales del grupo. | falta |
 | **Movimientos:** pisotón, maldición, desgarro (osos, lobo enorme) y la carga que atraviesa. | falta |
 | **Zancadilla** con el salto del pícaro (crítico). | falta |
-| **Efectos propios de las reacciones** (visto por el usuario): las 26 enseñan el mismo «¡Parado!»; en la galería hay ya Interponerse, Desviar, Al vuelo, Muro y Purificar, sin llevar a la pelea. | falta |
+| **Efectos propios de las reacciones** (visto por el usuario; recordado el 25 dic tras las maestrías: revisar si se los damos): las 26 enseñan el mismo «¡Parado!»; en la galería hay ya Interponerse, Desviar, Al vuelo, Muro y Purificar, sin llevar a la pelea. | falta |
 | **Jugar bien tiene que notarse:** +15–20 puntos sobre Auto. El 25 dic, `npm run combate -- --rapido --modo jefe`: «sabe» 35,1 %, IA 34,9 %. Ojo: «sabe» es una estrategia fija, no una persona. Al final, que lo de arriba cambia las cifras. | falta |
 | **Icono de cómo pelea** cada enemigo. El usuario pregunta para qué sirve: explicarlo y que decida. | por decidir |
 | **Un icono por habilidad** (26 reacciones comparten 6; 28 especiales, 16). El usuario duda si confunde más: explicarlo y que decida. | por decidir |
@@ -1028,8 +1028,8 @@ la tabla):
 - **Ramas** a ~4 habilidades y 4 reacciones, y el nivel 15 (9 de 10 sin nada). Pedido: poner ya los
   «Próximamente» que falten, para reservar el sitio.
 - **Pergaminos y habilidades secretas.**
-- **Maestrías de arma:** hechas en `claude/maestrias` (sin PR; a falta del visto bueno del usuario a los efectos, la
-  ficha y el árbol). **Decidido** (usuario, 25 dic; https://claude.ai/artifact/UnwkTaC9j351YtReG34CAM y
+- **Maestrías de arma:** hechas en `claude/maestrias` (sin PR). Efectos, ficha
+  y árbol, aprobados (usuario, 25 dic; https://claude.ai/artifact/NUgp8nmFKRHaxe17fx9a4n). **Decidido** (usuario, 25 dic; https://claude.ai/artifact/UnwkTaC9j351YtReG34CAM y
   https://claude.ai/artifact/8a11Hrrkky9r2VsuWyfiNt): dos nodos por arma y rama. **Manejo**, al 8: +10 % de golpe
   normal y un 10 % más seguido; el de un arma repetida se investiga una vez (`gemelo`). **Efecto propio**, al 15,
   contando golpes. Mitad de oro y materiales, días normales; 25 nodos (~50 días, 16.750 de oro).
@@ -1042,7 +1042,13 @@ la tabla):
   - Efectos en la pelea: `world/visor/vfx-maestrias.ts`; para verlos, `tools/maestrias.ts`.
   - **Medido a nivel 15** (Auto, cuatro con arma rara, árbol investigado, 600 peleas; sin → manejo → los dos): jabalí 71 → 80
     → 89 %, Rey Ahogado 75 → 85 → 91, bestia 77 → 84 → 94, Sierpe 80 → 90 → 95, Dragona 92 → 94 → 97, Reina 93 → 97 → 99,
-    Archivero 95 → 97 → 99. Los enemigos no se han tocado: quién sube a los jefes, por decidir.
+    Archivero 95 → 97 → 99. Los enemigos no se han tocado: **los jefes los ajusta el
+    orquestador** (usuario, 25 dic), contando con que un jugador puede tener mucho equipo y muchas habilidades y otro
+    no. Hoy `jefeMedida` mira nivel, equipo y cuántos van (`homeFight`), pero no el árbol: ni habilidades ni maestrías.
+- **Más categorías de gremio** (idea del usuario, 25 dic; por diseñar): hoy hay cinco (`RANKS`: cobre 0, hierro 40,
+  plata 100, oro 180, leyenda 300 de fama) y hay testers con 4.000. Quiere más, con escalones (bronce I, II y III…).
+  Por decidir: nombres, fama de cada una, qué abren y si suben a los enemigos. Ojo: el índice del rango lo usan
+  las plantas, las salas, los encargos, los asaltos y los objetivos; los escalones no deberían moverlo.
 - **Jefes de historia en el Muñeco** (no urgente).
 - **Paisaje más allá** del día 12–14 (encargo de arte).
 - **Oso con Zarpazo** a la primera línea (propuesta del 25 dic, sin respuesta). En las expediciones solo tienen
