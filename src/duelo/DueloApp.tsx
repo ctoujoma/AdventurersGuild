@@ -25,6 +25,9 @@ import {
 import { t } from '../textos';
 import { VERSION } from '../version';
 import { mantenDespierta, vigilaSueno } from '../platform/despierta';
+import { PUENTE, PorPuente } from '../platform/puente';
+import { leeCodigo } from '../../puente/codigo';
+import { EntraSala, EsperaSala } from './Puente';
 import { entrega, recibe } from '../platform/entrega';
 import { Codigo, PegaCodigo, admiteEnlace } from './Codigo';
 import { EligeEquipo } from './EligeEquipo';
@@ -70,7 +73,7 @@ function leer(nombre: string, suyos: readonly Hero[], arbol?: ArbolState): Guard
 /** El código que venga en el enlace (…/duelo/#JARRO1…). */
 const delEnlace = () => {
   const c = decodeURIComponent(location.hash.slice(1));
-  return deCodigo(c) ? c : null;
+  return deCodigo(c) || (PUENTE && leeCodigo(c)) ? c : null;
 };
 
 type Donde =
@@ -79,6 +82,9 @@ type Donde =
   | { en: 'entra'; codigo?: string; suyo?: string }
   /** Ha abierto el enlace de vuelta: se le da a la pestaña que espera. */
   | { en: 'entrega'; codigo: string; hecho?: boolean }
+  /** Por el puente: escribir el código de la sala, o ya en ella. */
+  | { en: 'letras' }
+  | { en: 'sala'; e: PorPuente; yo: 'a' | 'b' }
   | { en: 'partida' };
 
 /** Lo que se espera conectando antes de decir que quizá no se pueda (ms). */
@@ -104,6 +110,8 @@ export function DueloApp({ nombre: propuesto = '', casa, onSalir }: Props) {
   const [tarda, setTarda] = useState(false);
   /** Los dos en la misma red: hay que enseñar la dirección de casa. */
   const [cerca, setCerca] = useState(false);
+  /** Con códigos largos, sin el puente (o porque no está). */
+  const [largo, setLargo] = useState(!PUENTE);
   const [sinPermiso, setSinPermiso] = useState(false);
   const [, pinta] = useReducer((n: number) => n + 1, 0);
   const enlace = useMemo(delEnlace, []);
@@ -144,7 +152,8 @@ export function DueloApp({ nombre: propuesto = '', casa, onSalir }: Props) {
 
   const engancha = (p: Partida) => {
     p.onCambio = () => {
-      if (p.fase !== 'saluda') setDonde({ en: 'partida' });
+      // (Si se rompe antes de empezar por el puente, lo cuenta la pantalla de la sala.)
+      if (p.fase !== 'saluda' && !(p.fase === 'roto' && !p.otro)) setDonde({ en: 'partida' });
       pinta(0);
     };
     setPartida(p);
@@ -245,6 +254,31 @@ export function DueloApp({ nombre: propuesto = '', casa, onSalir }: Props) {
     void entrega(vuelta).then((hecho) => setDonde({ en: 'entrega', codigo: vuelta, hecho }));
   }, [vuelta]);
 
+  const porPuente = (yo: 'a' | 'b', codigo?: string) => {
+    alMenu();
+    const e = new PorPuente(PUENTE, yo, codigo);
+    e.onAviso = () => pinta(0);
+    conEnlace(e, yo);
+    setDonde({ en: 'sala', e, yo });
+  };
+  const salaInvitada = invitado ? leeCodigo(invitado) : null;
+  const enSala = (texto: string) => {
+    const c = leeCodigo(texto);
+    if (c) return porPuente('b', c);
+    // También vale pegar aquí uno de los largos.
+    if (deCodigo(texto)) return void entra(texto);
+    setError(t('duelo.puente.malo'));
+  };
+  const acciones = largo
+    ? {
+        crea: () => void crea(),
+        entra: () => (invitado ? void entra(invitado) : setDonde({ en: 'entra' })),
+      }
+    : {
+        crea: () => porPuente('a'),
+        entra: () => (invitado ? enSala(invitado) : setDonde({ en: 'letras' })),
+      };
+
   const solo = () => {
     const p = practica(nombre, t('duelo.maquina'), VERSION);
     engancha(p);
@@ -278,8 +312,8 @@ export function DueloApp({ nombre: propuesto = '', casa, onSalir }: Props) {
               onInput={(e) => guarda({ nombre: e.currentTarget.value })}
             />
           </label>
-          {!hayOnline() && <p class="duelo-mal">{t('duelo.menu.sin_red')}</p>}
-          {hayOnline() && (
+          {largo && !hayOnline() && <p class="duelo-mal">{t('duelo.menu.sin_red')}</p>}
+          {largo && hayOnline() && (
             <label class="duelo-cerca">
               <input
                 type="checkbox"
@@ -295,12 +329,8 @@ export function DueloApp({ nombre: propuesto = '', casa, onSalir }: Props) {
           <ul class="duelo-menu">
             {(
               [
-                ['crea', crea, hayOnline()],
-                [
-                  'entra',
-                  () => (invitado ? entra(invitado) : setDonde({ en: 'entra' })),
-                  hayOnline(),
-                ],
+                ['crea', acciones.crea, !largo || hayOnline()],
+                ['entra', acciones.entra, !largo || hayOnline()],
                 ['practica', solo, true],
               ] as const
             ).map(([id, f, si]) => (
@@ -308,15 +338,34 @@ export function DueloApp({ nombre: propuesto = '', casa, onSalir }: Props) {
                 <button
                   class={`btn ${(invitado ? id === 'entra' : id === 'crea') ? 'btn-gold' : 'btn-wood'}`}
                   disabled={!si}
-                  onClick={() => void f()}
+                  onClick={f}
                 >
-                  {t(`duelo.menu.${id}`)}
+                  {id === 'entra' && salaInvitada && !largo
+                    ? t('duelo.puente.entra_en', { codigo: salaInvitada })
+                    : t(`duelo.menu.${id}`)}
                 </button>
                 <small>{t(`duelo.menu.${id}_que`)}</small>
               </li>
             ))}
           </ul>
+          {PUENTE && (
+            <button class="btn btn-wood duelo-otro" onClick={() => setLargo(!largo)}>
+              {t(largo ? 'duelo.puente.cortos' : 'duelo.puente.largos')}
+            </button>
+          )}
         </>
+      )}
+      {donde.en === 'letras' && <EntraSala onEntra={enSala} />}
+      {donde.en === 'sala' && (
+        <EsperaSala
+          e={donde.e}
+          yo={donde.yo}
+          onOtra={() => (donde.yo === 'a' ? porPuente('a') : setDonde({ en: 'letras' }))}
+          onLargos={() => {
+            alMenu();
+            setLargo(true);
+          }}
+        />
       )}
       {donde.en === 'invita' &&
         (donde.inv ? (

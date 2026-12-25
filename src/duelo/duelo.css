@@ -126,6 +126,23 @@
   font: 22px/1.2 var(--pixel);
   color: var(--letra-clara);
 }
+.duelo .duelo-letras {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  padding: 10px 0 10px 0.3em;
+  font: 700 44px/1.1 var(--pixel);
+  letter-spacing: 0.3em;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--gold);
+  background: #262b44;
+  border: 1px solid var(--filo);
+  user-select: all;
+}
+.duelo-otro {
+  align-self: flex-start;
+}
 .duelo-botones,
 .duelo-listo {
   display: flex;

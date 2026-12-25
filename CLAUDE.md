@@ -15,7 +15,8 @@
 - Combate (auditoría con cifras, rediseño, asedio en los dos sentidos y multijugador; decisiones CB1–CB15):
   [`docs/propuesta-combate.md`](docs/propuesta-combate.md); encargo del orquestador: [`docs/encargos/combate.md`](docs/encargos/combate.md).
 - Economía del oro (auditoría, lo hecho y lo pendiente; `npm run auditoria`): [`docs/economia.md`](docs/economia.md).
-- Online con amigos y tablón de renombre (decidido; plan por pasos): [`docs/online.md`](docs/online.md).
+- Online con amigos y tablón de renombre (con Cloudflare; plan por fases): [`docs/online.md`](docs/online.md);
+  el puente que junta a los jugadores: [`puente/README.md`](puente/README.md).
 - Rendimiento con la taberna grande (qué pesaba, cómo medirlo, lo que queda): [`docs/rendimiento.md`](docs/rendimiento.md).
 - Plan del juego completo (lo decidido, por fases y quién hace qué): [`docs/plan.md`](docs/plan.md).
   Ideas y detalle: [`docs/futuro.md`](docs/futuro.md).

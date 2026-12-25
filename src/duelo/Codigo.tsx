@@ -14,11 +14,21 @@ export const admiteEnlace = (codigoDelOtro: string) => !codigoDelOtro.includes(A
  * el duelo (sin tener el juego) y la respuesta se la da sola a la pestaña que espera
  * (`platform/entrega.ts`). Desde el disco, en desarrollo o metido en otra página, el código.
  */
-const enlaceDe = (codigo: string): string | null => {
+export const enlaceDe = (codigo: string): string | null => {
   if (import.meta.env.DEV || location.protocol !== 'https:' || window.top !== window) return null;
   const aqui = location.pathname.replace(/[^/]*$/, '');
   return `${location.origin}${aqui.endsWith('/duelo/') ? aqui : `${aqui}duelo/`}#${codigo}`;
 };
+
+export async function copia(texto: string, campo?: HTMLTextAreaElement | null): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(texto);
+  } catch {
+    // Sin permiso para el portapapeles (desde el disco, a veces): a la antigua.
+    campo?.select();
+    document.execCommand('copy');
+  }
+}
 
 /** Un código para mandar: se copia de un toque (o se comparte, en el móvil). */
 export function Codigo({
@@ -34,14 +44,8 @@ export function Codigo({
   const suyo = invita && instalada() ? codigo + APP : codigo;
   const enlace = conEnlace ? enlaceDe(suyo) : null;
   const texto = enlace ?? suyo;
-  const copia = async (campo: HTMLTextAreaElement | null) => {
-    try {
-      await navigator.clipboard.writeText(texto);
-    } catch {
-      // Sin permiso para el portapapeles (desde el disco, a veces): a la antigua.
-      campo?.select();
-      document.execCommand('copy');
-    }
+  const alCopiar = async (campo: HTMLTextAreaElement | null) => {
+    await copia(texto, campo);
     setCopiado(true);
     setTimeout(() => setCopiado(false), 2000);
   };
@@ -63,7 +67,7 @@ export function Codigo({
         <button
           class="btn btn-gold"
           onClick={(e) =>
-            void copia(e.currentTarget.closest('section')?.querySelector('textarea') ?? null)
+            void alCopiar(e.currentTarget.closest('section')?.querySelector('textarea') ?? null)
           }
         >
           {copiado ? t('duelo.conecta.copiado') : t('duelo.conecta.copia')}
