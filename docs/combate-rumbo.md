@@ -926,7 +926,16 @@ pierdes y vuelves equipado para la ruta». Los jefes se ajustan después al grup
 **Pendiente, después de la parte 3 (usuario, 24 dic):** revisión a fondo del **templado y la mejora**, para que
 fabricar, encontrar, desmontar y mejorar encajen de forma coherente y divertida. Idea sin decidir: que una
 pieza a +4 pueda subir de calidad con materiales caros. Otra, de un tester: gastar armas repetidas para subir otra.
-Propuesta sin decidir: templar sube el número con materiales; juntar repetidas del mismo hilo sube la calidad.
+**Decidido (usuario, 25 dic; página «Templado y mejora»):**
+
+- Tope por calidad: común +1, buena +2, rara +3, épica y legendaria +4. Las que ya pasan de su tope lo conservan.
+- Subir de calidad (hasta épica, desde el tope y sin perder mejoras) por las dos vías: con una repetida del mismo
+  modelo y pocos materiales, o sin ella, con materiales caros (cristal).
+- Desmontar siempre, también lo que ya no enseña receta, y vender sigue: **equilibrar el oro** de lo uno y lo otro.
+- Legendaria repetida: elegir entre fundirla (+5) o desmontarla por cristal.
+- Primero, solo las armas. **Pendiente, no olvidar:** plan de mejora para el resto del equipo (corazas, capas,
+  botas, amuletos…), después de este.
+- Por aclarar: qué da cada mejora (siempre golpe, o a turnos con lo suyo del arma).
 
 ## Pendientes fuera de R1–R4 (no perder)
 
