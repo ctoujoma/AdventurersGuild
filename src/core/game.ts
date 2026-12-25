@@ -119,6 +119,7 @@ import {
   GARDEN_PIECES,
   type Dress,
 } from '../data/custom';
+import { daCopa, type Premio } from './temporada';
 import type { RoomType } from '../data/rooms';
 import { arrival, bump, checkFeats, emptyStats } from './feats';
 import { beatenBy, defeated } from './bestiary';
@@ -391,6 +392,7 @@ export type Action =
   /** Con Beta: las armas que ya no tocan a su clase, al arcón. */
   | { type: 'ordenaArmas' }
   | { type: 'sellTrophy'; id: string }
+  | { type: 'copa'; premio: Premio }
   | { type: 'tip'; id: string }
   /** No recordar más una historia a medias. */
   | { type: 'callaHistoria'; id: string }
@@ -912,6 +914,8 @@ function reduceAction(state: GameState, action: Action): GameState {
       manosLibres(s, x);
       return s;
     }
+    case 'copa':
+      return daCopa(state, action.premio);
     case 'sellTrophy': {
       const t = state.trophies.find((x) => x.id === action.id);
       // (Los grandes de los jefes no se venden.)

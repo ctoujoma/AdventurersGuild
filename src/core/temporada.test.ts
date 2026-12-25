@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { mesDe as mesPuente } from '../../puente/tablon';
-import { newGame } from './game';
+import { newGame, reduce } from './game';
+import { enPared } from './salon';
+import { tx } from '../textos';
 import type { GameState } from './model';
 import { emptyStats } from './feats';
-import { apuntaTemporada, conTrucos, mesDe, temporadaDe } from './temporada';
+import { apuntaTemporada, conTrucos, daCopa, mesDe, temporadaDe } from './temporada';
 
 const MES = '2026-12';
 const con = (s: GameState, rep: number, bosses = 0): GameState => ({
@@ -46,5 +48,19 @@ describe('lo ganado en la temporada', () => {
   it('el juego y el puente cuentan los meses igual', () => {
     for (const x of [0, Date.UTC(2026, 11, 31, 23, 59), Date.UTC(2027, 0, 1)])
       expect(mesDe(x)).toBe(mesPuente(x));
+  });
+
+  it('la copa es un trofeo más: una por mes, a la pared, y se vende como los otros', () => {
+    const a = con(newGame('t1'), 100);
+    const b = reduce(a, { type: 'copa', premio: { mes: MES, puesto: 2 } });
+    expect(enPared(b)).toHaveLength(1);
+    expect(tx(b.trophies[0]!.name)).toBe('Copa de plata de diciembre');
+    expect(tx(b.trophies[0]!.desc)).toContain('2026');
+    expect(daCopa(b, { mes: MES, puesto: 1 })).toBe(b);
+    expect(daCopa(b, { mes: '2027-01', puesto: 4 })).toBe(b);
+    expect(daCopa(b, { mes: '2027-01', puesto: 1 }).trophies).toHaveLength(2);
+    const c = reduce(b, { type: 'sellTrophy', id: b.trophies[0]!.id });
+    expect(c.gold).toBe(b.gold + 110);
+    expect(c.trophies).toHaveLength(0);
   });
 });

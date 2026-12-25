@@ -91,7 +91,7 @@ import { CampoPruebas } from './CampoPruebas';
 import { DueloApp } from '../duelo/DueloApp';
 import { RetoLlega } from '../duelo/Amigos';
 import { amigos, type Reto } from '../platform/amigos';
-import { mandaTablon } from '../platform/tablon';
+import { mandaTablon, miraPremio } from '../platform/tablon';
 import { apuntaTemporada, conTrucos, mesDe } from '../core/temporada';
 import { PerfMeter } from './PerfMeter';
 import type { WeatherKind } from '../world/weather';
@@ -364,6 +364,8 @@ export function App() {
   const busyRef = useRef(false);
   const [held] = useState(() => new Held());
   const whenFree = (fn: () => void) => held.when(busyRef.current, fn);
+  /** Nada delante: ni paneles, ni cartas, ni notas. */
+  const libreRef = useRef(false);
   /** Salas cuya obra acaba de terminar: la campanita lo dice durante ese día. */
   const [worksDone, setWorksDone] = useState<string[]>([]);
   const prevGame = useRef(game);
@@ -756,11 +758,22 @@ export function App() {
   // El tablón de renombre: cada rato, y al dejar el juego (solo si juega con amigos o en la Comarca).
   useEffect(() => {
     if (screen !== 'game' || !settings.beta) return;
+    // (La copa del mes pasado, con la pantalla libre: su aviso sale una vez.)
+    const premio = () =>
+      libreRef.current &&
+      void miraPremio().then((p) => {
+        if (!p) return;
+        const copa = dispatch({ type: 'copa', premio: p }).trophies.at(-1);
+        if (copa?.temporada === p.mes)
+          toast(t('tablon.copa.aviso', { copa: tx(copa.name) }), { arcon: 'trofeos' });
+      });
     const id = setInterval(() => void mandaTablon(gameRef.current), 60_000);
+    const mira = setInterval(premio, 5000);
     const alSalir = () => document.hidden && void mandaTablon(gameRef.current, true);
     document.addEventListener('visibilitychange', alSalir);
     return () => {
       clearInterval(id);
+      clearInterval(mira);
       document.removeEventListener('visibilitychange', alSalir);
     };
   }, [screen, settings.beta]);
@@ -1715,6 +1728,8 @@ export function App() {
   /** Lo que tapa lo que señala el tutorial hay que cerrarlo antes (la nota lo dice). */
   const [spotClose, setSpotClose] = useState(false);
   const tip = calm && !premio && !game.event && !busy && !tutorialOn(game) ? nextTip(game) : null;
+  libreRef.current =
+    calm && !busy && !game.event && !premio && !naming && !news && !newsGuide && !tip && !lesson;
   // Las cartas (historias, fray Ovidio, el veterano) se abren solas, de una en una y las últimas de
   // la fila: con la taberna tranquila y sin nada más que contar ni que atender. Al abrirse queda
   // leída; la siguiente, al cerrarla.
