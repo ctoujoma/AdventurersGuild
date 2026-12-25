@@ -1008,7 +1008,7 @@ https://claude.ai/artifact/TMX5jXXNNifYEbf4ewqNCj; fuente: `tools/acechadores.ht
 | **Jefes que reaccionan** a los especiales del grupo. | falta |
 | **Movimientos:** pisotón, maldición, desgarro (osos, lobo enorme) y la carga que atraviesa. | falta |
 | **Zancadilla** con el salto del pícaro (crítico). | falta |
-| **Efectos propios de las reacciones** (visto por el usuario; recordado el 25 dic tras las maestrías: revisar si se los damos): las 26 enseñan el mismo «¡Parado!»; en la galería hay ya Interponerse, Desviar, Al vuelo, Muro y Purificar, sin llevar a la pelea. | falta |
+| **Efectos propios de las reacciones** (visto por el usuario; recordado el 25 dic tras las maestrías: revisar si se los damos): las 26 enseñan el mismo «¡Parado!»; en la galería hay ya Interponerse, Desviar, Al vuelo, Muro y Purificar, sin llevar a la pelea. | aprobados (25 dic) y hechos en `claude/reacciones-efectos`; faltan los sonidos y el PR |
 | **Jugar bien tiene que notarse:** +15–20 puntos sobre Auto. El 25 dic, `npm run combate -- --rapido --modo jefe`: «sabe» 35,1 %, IA 34,9 %. Ojo: «sabe» es una estrategia fija, no una persona. Al final, que lo de arriba cambia las cifras. | falta |
 | **Icono de cómo pelea** cada enemigo. El usuario pregunta para qué sirve: explicarlo y que decida. | por decidir |
 | **Un icono por habilidad** (26 reacciones comparten 6; 28 especiales, 16). El usuario duda si confunde más: explicarlo y que decida. | por decidir |
@@ -1051,10 +1051,6 @@ la tabla):
     93 → 96 → 99, Reina 93 → 98 → 100, Archivero 95 → 97 → 99. Los enemigos no se han tocado: **los jefes los ajusta el
     orquestador** (usuario, 25 dic), contando con que un jugador puede tener mucho equipo y muchas habilidades y otro
     no. Hoy `jefeMedida` mira nivel, equipo y cuántos van (`homeFight`), pero no el árbol: ni habilidades ni maestrías.
-- **Más categorías de gremio** (idea del usuario, 25 dic; por diseñar): hoy hay cinco (`RANKS`: cobre 0, hierro 40,
-  plata 100, oro 180, leyenda 300 de fama) y hay testers con 4.000. Quiere más, con escalones (bronce I, II y III…).
-  Por decidir: nombres, fama de cada una, qué abren y si suben a los enemigos. Ojo: el índice del rango lo usan
-  las plantas, las salas, los encargos, los asaltos y los objetivos; los escalones no deberían moverlo.
 - **Jefes de historia en el Muñeco** (no urgente).
 - **Paisaje más allá** del día 12–14 (encargo de arte).
 - **Oso con Zarpazo** a la primera línea: decidido y hecho el 25 dic, además de su abrazo. En las expediciones solo tienen
