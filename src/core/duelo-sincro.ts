@@ -6,7 +6,7 @@
  *
  * No sabe nada de la red: le dan `envia` y le pasan lo que llega (`recibe`).
  */
-import { ordenValida, type Bando, type Duelo, type OrdenDuelo } from './duelo';
+import { ordenValida, turnoDe, type Bando, type Duelo, type OrdenDuelo } from './duelo';
 
 /** Pasos (de 0,1 s) entre pulsar un botón y que valga: lo que tiene la red para llevarlo. */
 export const RETARDO = 3;
@@ -70,8 +70,7 @@ export class Sincro {
       const [a, b] = [this.de.a.get(s), this.de.b.get(s)];
       this.esperando = !a || !b;
       if (!a || !b) return false;
-      for (const o of a) d.ordena('a', o);
-      for (const o of b) d.ordena('b', o);
+      for (const k of turnoDe(s)) for (const o of k === 'a' ? a : b) d.ordena(k, o);
       this.de.a.delete(s);
       this.de.b.delete(s);
     }

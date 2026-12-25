@@ -8,6 +8,7 @@ import {
   deClase,
   equipoValido,
   ordenValida,
+  turnoDe,
   type Bando,
   type Elegido,
   type Equipo,
@@ -36,9 +37,12 @@ function hasta(d: Duelo, b: Bando, o: OrdenDuelo): void {
 /** Juega un duelo entero con dos máquinas. */
 function juega(semilla: string, a: Equipo, b: Equipo, tino = 0.6): Duelo {
   const d = new Duelo(semilla, a, b);
-  const ms = (['a', 'b'] as Bando[]).map((x) => new Maquina(x, `${semilla}-${x}`, tino));
+  const ms = {
+    a: new Maquina('a', `${semilla}-a`, tino),
+    b: new Maquina('b', `${semilla}-b`, tino),
+  };
   while (!d.fin) {
-    for (const m of ms) for (const o of m.piensa(d)) d.ordena(m.bando, o);
+    for (const k of turnoDe(d.step)) for (const o of ms[k].piensa(d)) d.ordena(k, o);
     d.tick();
   }
   return d;
@@ -69,6 +73,18 @@ describe('el duelo', () => {
     expect(x!.step).toBe(y!.step);
     expect(x!.huella()).toBe(y!.huella());
     expect(x!.fin).toEqual(y!.fin);
+  });
+
+  it('la Trampa no se queda esperando: clava a su blanco', () => {
+    const d = new Duelo('trampa', eq('ana', [con('explorador', { ataque: 'trampa' })]), eq('leo'));
+    hasta(d, 'a', { kind: 'skill', who: 'a0' });
+    let clavado = false;
+    for (let i = 0; i < 60 && !clavado; i++) {
+      d.tick();
+      clavado = d.bando('b').some((u) => (u.stun ?? 0) > 0);
+    }
+    expect(clavado).toBe(true);
+    expect(d.unit('a0')!.trampa).toBeUndefined();
   });
 
   it('no gana siempre el mismo lado', () => {

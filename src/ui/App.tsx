@@ -86,6 +86,7 @@ import { SaveMenu } from './SaveMenu';
 import { UpdateBar } from './UpdateBar';
 import { SettingsMenu } from './SettingsMenu';
 import { CampoPruebas } from './CampoPruebas';
+import { DueloApp } from '../duelo/DueloApp';
 import { PerfMeter } from './PerfMeter';
 import type { WeatherKind } from '../world/weather';
 import {
@@ -386,6 +387,8 @@ export function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   /** El Campo de pruebas (con Beta): su pantalla, abierta desde el menú principal o Ajustes. */
   const [campoOpen, setCampoOpen] = useState(false);
+  /** Las pruebas del multijugador (con Beta): el duelo en directo, desde el menú principal. */
+  const [dueloOpen, setDueloOpen] = useState(false);
   /** Modo prueba: el tiempo forzado (solo en esta sesión). */
   const [forcedWeather, setForcedWeather] = useState<WeatherKind | null>(null);
   const [records, setRecords] = useState(loadRecords);
@@ -1705,6 +1708,7 @@ export function App() {
     !bagQueue.length &&
     !joiner &&
     !campoOpen &&
+    !dueloOpen &&
     !incs.length
       ? cartaPorAbrir(game)?.id
       : undefined;
@@ -3381,7 +3385,15 @@ export function App() {
           onClose={() => setCampoOpen(false)}
         />
       )}
-      {screen === 'title' && !watching?.prueba && !campoOpen && (
+      {dueloOpen && settings.beta && (
+        <div class="duelo-pantalla">
+          <DueloApp
+            nombre={hasGame ? customOf(game).name : ''}
+            onSalir={() => setDueloOpen(false)}
+          />
+        </div>
+      )}
+      {screen === 'title' && !watching?.prueba && !campoOpen && !dueloOpen && (
         <Title
           saved={hasGame ? game : null}
           onContinue={() => {
@@ -3394,6 +3406,7 @@ export function App() {
           onSaves={() => setSaveMenu(true)}
           onSettings={() => setSettingsOpen(true)}
           onCampo={() => setCampoOpen(true)}
+          onDuelo={() => setDueloOpen(true)}
           beta={settings.beta}
           onBeta={() => setSettings({ ...settings, beta: !settings.beta })}
         />

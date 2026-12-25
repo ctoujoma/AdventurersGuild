@@ -1,11 +1,15 @@
 import { useState } from 'preact/hooks';
 import { t } from '../textos';
 
-/** Publicada, la invitación va como enlace (se abre y ya está); desde el disco, solo el código. */
-const enlaceDe = (codigo: string): string | null =>
-  location.protocol === 'https:' || location.hostname === 'localhost'
-    ? `${location.origin}${location.pathname}#${codigo}`
-    : null;
+/**
+ * Publicado, la invitación va como enlace a la página suelta del duelo (`/duelo/`): el amigo la abre
+ * y ya está, sin tener el juego. Desde el disco, en desarrollo o metido en otra página, el código.
+ */
+const enlaceDe = (codigo: string): string | null => {
+  if (import.meta.env.DEV || location.protocol !== 'https:' || window.top !== window) return null;
+  const aqui = location.pathname.replace(/[^/]*$/, '');
+  return `${location.origin}${aqui.endsWith('/duelo/') ? aqui : `${aqui}duelo/`}#${codigo}`;
+};
 
 /** Un código para mandar: se copia de un toque (o se comparte, en el móvil). */
 export function Codigo({ codigo, invita }: { codigo: string; invita?: boolean }) {

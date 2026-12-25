@@ -76,7 +76,9 @@ export function EligeEquipo({
                   </option>
                 ))}
               </select>
-              <small>{t(`peleas.ataques.${h.ataque}`)}</small>
+              <small>
+                {h.ataque === 'trampa' ? t('duelo.sala.trampa') : t(`peleas.ataques.${h.ataque}`)}
+              </small>
             </label>
             <label style={{ '--c': cr }}>
               <span>

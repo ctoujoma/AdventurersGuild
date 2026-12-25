@@ -3979,6 +3979,19 @@ button.trait[aria-pressed='true'] {
     transform: translateY(12px);
   }
 }
+/* Lo de probar (con Beta), en una sola fila: el menú no crece y no pisa el pie. */
+.title-pruebas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: min(92vw, 420px);
+  align-self: center;
+}
+.title-pruebas .btn {
+  padding-inline: 6px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
 .title-confirm {
   display: flex;
   flex-direction: column;
@@ -4026,6 +4039,37 @@ button.trait[aria-pressed='true'] {
   font-size: var(--t-m);
   color: var(--fog);
   animation: title-menu 380ms ease-out 1100ms both;
+}
+/* Pantalla baja (el móvil tumbado): el rótulo a un lado y el menú al otro, que si no, no cabe. */
+@media (max-height: 500px) and (min-width: 600px) {
+  .title-shake {
+    flex-direction: row;
+    justify-content: center;
+    gap: 28px;
+  }
+  .title-sign {
+    display: none;
+  }
+  .title-big {
+    font-size: 48px;
+  }
+  .title-menu {
+    gap: 6px;
+  }
+  .title-pruebas {
+    width: 100%;
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .title-menu .btn {
+    padding-block: 6px;
+    min-height: 40px;
+  }
+  .title-foot {
+    left: 16px;
+    right: auto;
+    transform: none;
+  }
 }
 
 /* ---------- Guardar y cargar ---------- */

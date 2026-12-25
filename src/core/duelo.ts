@@ -206,6 +206,10 @@ const vidaDe = (us: readonly Unit[]) =>
 
 const ladoDe = (b: Bando) => (b === 'a' ? 'h' : 'e');
 
+/** El orden de los jugadores en un paso: se turnan, para que nadie se adelante siempre. */
+export const turnoDe = (paso: number): readonly Bando[] =>
+  Math.floor(paso / 4) % 2 ? ['b', 'a'] : ['a', 'b'];
+
 export class Duelo extends Combat {
   fin: FinDuelo | null = null;
   readonly heroesDe: Readonly<Record<Bando, HeroeDuelo[]>>;
@@ -301,6 +305,11 @@ export class Duelo extends Combat {
     if (obligado) return obligado;
     const to = super.targetOf(u);
     return to?.ef?.oculto ? (foes.find((f) => !f.ef?.oculto) ?? to) : to;
+  }
+
+  /** Aquí nadie salta ni carga: la Trampa no espera, caza a su blanco al momento. */
+  protected override ponTrampa(): boolean {
+    return false;
   }
 
   /** Sin nadie marcado, al más tocado de los que alcanza. */

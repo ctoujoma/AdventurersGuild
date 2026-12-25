@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, useState } from 'preact/hooks';
+import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
 import { EQUIPO_SERIE, equipoValido, type Elegido, type Equipo } from '../core/duelo';
 import { deCodigo } from '../platform/online-codigo';
 import { acepta, hayOnline, invita, type Enlace, type InvitacionAbierta } from '../platform/online';
@@ -8,6 +8,7 @@ import { Codigo, PegaCodigo } from './Codigo';
 import { EligeEquipo } from './EligeEquipo';
 import { Partida, practica } from './partida';
 import { Pelea } from './Pelea';
+import './duelo.css';
 
 const GUARDA = 'duelo';
 
@@ -20,8 +21,8 @@ interface Guardado {
 const alAzar = () => Math.random().toString(36).slice(2, 8);
 
 /** Lo de la última vez (el nombre y el equipo). */
-function leer(): Guardado {
-  const nuevo = { nombre: '', semilla: alAzar(), heroes: [...EQUIPO_SERIE] };
+function leer(nombre: string): Guardado {
+  const nuevo = { nombre, semilla: alAzar(), heroes: [...EQUIPO_SERIE] };
   try {
     const g = JSON.parse(localStorage.getItem(GUARDA) ?? 'null') as Partial<Guardado> | null;
     const eq = equipoValido(g);
@@ -47,8 +48,17 @@ type Donde =
 /** Lo que se espera conectando antes de decir que quizá no se pueda (ms). */
 const PACIENCIA = 30000;
 
-export function DueloApp() {
-  const [g, setG] = useState(leer);
+interface Props {
+  /** El nombre que se propone (el de la taberna, dentro del juego). */
+  nombre?: string;
+  /** Volver al menú del juego; sin él (la página suelta), no hay a dónde. */
+  onSalir?: () => void;
+}
+
+export function DueloApp({ nombre: propuesto = '', onSalir }: Props) {
+  const [g, setG] = useState(() => leer(propuesto.slice(0, 20)));
+  /** Cambia al volver: lo que se estaba preparando ya no cuenta. */
+  const intento = useRef(0);
   const [donde, setDonde] = useState<Donde>({ en: 'menu' });
   const [partida, setPartida] = useState<Partida | null>(null);
   const [error, setError] = useState('');
@@ -74,13 +84,18 @@ export function DueloApp() {
     return () => clearTimeout(id);
   }, [conectando]);
 
-  // Al cerrar la página, se le dice al otro (si no, tarda medio minuto en notarlo).
+  // Al irse o cerrar la página, se le dice al otro (si no, tarda medio minuto en notarlo).
   useEffect(() => {
     if (!partida) return;
     const adios = () => partida.sal();
     addEventListener('pagehide', adios);
-    return () => removeEventListener('pagehide', adios);
+    return () => {
+      removeEventListener('pagehide', adios);
+      partida.onCambio = () => {};
+      adios();
+    };
   }, [partida]);
+  useEffect(() => () => void intento.current++, []);
 
   const engancha = (p: Partida) => {
     p.onCambio = () => {
@@ -92,7 +107,7 @@ export function DueloApp() {
   const conEnlace = (e: Enlace, yo: 'a' | 'b') => engancha(new Partida(e, yo, nombre, VERSION));
 
   const alMenu = () => {
-    partida?.sal();
+    intento.current++;
     setPartida(null);
     setConectando(false);
     setError('');
@@ -101,12 +116,15 @@ export function DueloApp() {
   };
 
   const crea = async () => {
+    const este = intento.current;
     setDonde({ en: 'invita' });
     try {
       const inv = await invita();
+      if (este !== intento.current) return inv.enlace.cierra();
       conEnlace(inv.enlace, 'a');
       setDonde({ en: 'invita', inv });
     } catch {
+      if (este !== intento.current) return;
       setError(t('duelo.conecta.fallo'));
     }
   };
@@ -119,13 +137,16 @@ export function DueloApp() {
   const entra = async (codigo: string) => {
     if (deCodigo(codigo)?.tipo !== 'offer') return setError(t('duelo.conecta.malo'));
     setError('');
+    const este = intento.current;
     setDonde({ en: 'entra', codigo: '' });
     try {
       const inv = await acepta(codigo);
       if (!inv) throw new Error();
+      if (este !== intento.current) return inv.enlace.cierra();
       conEnlace(inv.enlace, 'b');
       setDonde({ en: 'entra', codigo: inv.codigo });
     } catch {
+      if (este !== intento.current) return;
       setDonde({ en: 'entra' });
       setError(t('duelo.conecta.fallo'));
     }
@@ -145,8 +166,8 @@ export function DueloApp() {
       <header class="duelo-cab">
         <h1>{t('duelo.titulo')}</h1>
         <span class="duelo-chapa">{t('duelo.prototipo')}</span>
-        {donde.en !== 'menu' && (
-          <button class="btn btn-wood" onClick={alMenu}>
+        {(donde.en !== 'menu' || onSalir) && (
+          <button class="btn btn-wood" onClick={donde.en === 'menu' ? onSalir : alMenu}>
             {t('duelo.menu.volver')}
           </button>
         )}

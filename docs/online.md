@@ -68,7 +68,7 @@ el rework de los adornos (antes del trofeo colocable).
    - Registro de «lo más épico» de la partida, para la gaceta.
 1. **Dónde va la Arena** (decisión con bocetos y un prototipo): sala normal, jardín con escena
    propia o tejado. Encargo para el agente de arte o de interfaz. El Palomar es una sala normal.
-2. **Duelo en directo** (prototipo hecho, abajo; falta meterlo en el juego):
+2. **Duelo en directo** (prototipo hecho, abajo; en el menú con Beta; falta la Arena y usar los héroes de la partida):
    - WebRTC con códigos: uno crea la invitación y se la pasa al otro por mensaje; el otro
      contesta con otro código. Servidores STUN públicos y sin TURN: en algunas redes no
      conectará, y hay que decirlo con un aviso claro.
@@ -90,11 +90,12 @@ el rework de los adornos (antes del trofeo colocable).
 
 ## El prototipo del duelo (25 de diciembre)
 
-Hecho para saber qué es posible: **un duelo de verdad entre dos ordenadores**, aparte del juego.
+Hecho para saber qué es posible: **un duelo de verdad entre dos ordenadores**, sin tocar la partida.
 
-- **Probarlo:** `npm run duelo` deja `dist/duelo/index.html`, un solo fichero que se puede mandar a
-  un amigo y abrir desde el disco. Al fusionar en `main`, queda publicado en `/duelo/`, y la
-  invitación pasa a ser un enlace. «Practicar solo» pelea contra la máquina.
+- **Probarlo:** con Beta, «Pruebas multijugador» en el menú principal (`duelo/DueloApp.tsx`). El
+  amigo no necesita el juego: el enlace de la invitación abre la página suelta (`/duelo/`), que es
+  la misma pantalla. `npm run duelo` la deja también en un fichero para mandar
+  (`dist/duelo/index.html`). «Practicar solo» pelea contra la máquina.
 - **Qué lleva:** 3 contra 3 a nivel 10 con fichas iguales; cada uno elige clase, arma, especial y
   reacción (el árbol entero). Pausa de 6 s para elegir blancos, sin «Auto», al mejor de tres.
 - **Cómo va** (de dentro afuera):
@@ -106,12 +107,13 @@ Hecho para saber qué es posible: **un duelo de verdad entre dos ordenadores**, 
     a 200 letras. Con Epic solo cambia esto.
   - `duelo/`: la partida (`partida.ts`), la escena (`escena.ts`, con los gestos del visor) y la
     pantalla.
-- **Medido:** un duelo ronda el minuto; con el mismo equipo no gana más ningún lado; la máquina que
+- **Medido:** un duelo ronda el minuto; con el mismo equipo, el anfitrión gana el 52–53 % (de 1000); la máquina que
   reacciona gana 100 de 100 a la que no. Entre dos Chromium en la misma máquina, conecta en 0,1 s,
   también si el código se pega un minuto después.
 - **Sin probar:** dos casas de verdad, Firefox y Safari. Sin TURN, en algunas redes no conectará
   (lo avisa a los 30 s).
-- **Lo que no hace:** apuestas, heridas y tus héroes de la partida. Desviar no para el segundo tiro
+- **Lo que no hace:** apuestas, heridas y tus héroes de la partida. La Trampa no espera (nadie salta ni carga): actúa al
+  momento. Desviar no para el segundo tiro
   y las inmunidades (Antídoto, Liberar) aún no valen contra especiales de héroe.
 
 **Quién:** el paso 0 lo puede hacer un agente sin chocar con el rework de la interfaz (núcleo y
