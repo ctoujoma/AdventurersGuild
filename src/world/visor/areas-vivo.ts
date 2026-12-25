@@ -4,6 +4,7 @@
  * granizo que le caen, la escarcha del aterido y del que pega flojo, y el arrastre de la ola. El
  * efecto del ataque en sí, en `jefe-vivo.ts`. Aquí no se pinta nada.
  */
+import type { Deja } from '../../core/fight';
 import type { Track } from './replay';
 import type { Fx } from './vfx';
 import type { Spr } from './vfx-util';
@@ -16,8 +17,14 @@ const AVISA = 0.5;
 const ARRASTRE = 34;
 const SE_LO_LLEVA = 0.5;
 
+const ESTADOS = [
+  ['aturdido', 'aturdido'],
+  ['maldito', 'maldito'],
+  ['sangra', 'sangrado'],
+] as const;
+
 /** Lo que tiene en `ct` de lo que dejan (lo último que le dejaron de cada cosa). */
-const lleva = (tr: Track | undefined, ct: number, que: 'aterido' | 'flojo' | 'arrastre') =>
+const lleva = (tr: Track | undefined, ct: number, que: Deja) =>
   tr?.deja?.filter((d) => d.que === que && d.at <= ct && ct < d.at + d.s).at(-1);
 
 /** Arrastrado por la ola: cuánto está fuera de su sitio (px) y si ya vuelve andando. */
@@ -80,6 +87,11 @@ export function areaFx(tr: Track | undefined, ct: number, spr: Spr, seed: number
         spr,
         ...(que === 'flojo' ? { tono: 'violeta' } : {}),
       });
+  }
+  // Lo que dejan el Pisotón, la Maldición y el Desgarro.
+  for (const [que, estado] of ESTADOS) {
+    const d = lleva(tr, ct, que);
+    if (d) out.push({ k: 'estado', estado, spr, t: ct - d.at, seed: seed + 7 });
   }
   return out;
 }

@@ -15,6 +15,7 @@ import { Visor } from '../world/visor/escena';
 import { cicloMuneco, drawMuneco, type LanceMuneco } from '../world/visor/muneco';
 import { HORAS, RUMBOS, VELOCIDADES, enemigosDe, velocidadTexto } from './campoComun';
 import { pxCtx } from './lienzo';
+import { textoAtaque } from './textosHab';
 
 const NIVELES = Array.from({ length: 15 }, (_, i) => i + 1);
 /** Cuántas reacciones se ven en el registro. */
@@ -273,7 +274,7 @@ export function CampoMuneco() {
                 <small>{t('campo.muneco.cada', { s: ATAQUES[id].every })}</small>
               </button>
             ))}
-            <p class="tiny">{t(`peleas.ataques.${atq}`)}</p>
+            <p class="tiny">{textoAtaque(atq)}</p>
           </fieldset>
         )}
       </div>

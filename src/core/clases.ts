@@ -183,6 +183,37 @@ export const RESPUESTAS: Readonly<
   muro_llamas: { every: 9, color: 'rojo', quien: 'grupo' },
 };
 
+/** El color de cada especial (R3: el de la reacción que lo para); el de su gesto en la escena. */
+export const COLOR_ESPECIAL: Readonly<Partial<Record<AtaqueId, Exclude<ColorR3, 'negro'>>>> = {
+  escudazo: 'rojo',
+  golpe_brutal: 'rojo',
+  tajo: 'azul',
+  desgarro: 'verde',
+  provocar: 'amarillo',
+  punalada: 'rojo',
+  danza: 'azul',
+  cuchillo: 'naranja',
+  hoja_veneno: 'verde',
+  golpe_bajo: 'morado',
+  rayo: 'naranja',
+  bola: 'azul',
+  plaga: 'verde',
+  escarcha: 'morado',
+  barrera: 'amarillo',
+  castigo: 'rojo',
+  lanza_luz: 'naranja',
+  luz_sagrada: 'azul',
+  atadura: 'morado',
+  curar: 'amarillo',
+  levantar: 'amarillo',
+  bendicion: 'amarillo',
+  disparo_apuntado: 'naranja',
+  lluvia: 'azul',
+  flecha_fuego: 'verde',
+  trampa: 'morado',
+  grito: 'amarillo',
+};
+
 /**
  * Los ataques (los especiales de los héroes): desde 4d, el **catálogo común**. Cada uno se describe
  * por piezas (`AtaqueDef`) y el motor las junta (`efectoDe` en `core/fight.ts`): así, uno nuevo es

@@ -29,6 +29,7 @@ import { CLASS_NAMES } from '../data/labels';
 import { MOVES, type MoveId } from '../core/movimientos';
 import { t } from '../textos';
 import { Icon } from './icons';
+import { textoAtaque, textoRespuesta } from './textosHab';
 
 const MOVS = Object.keys(MOVES) as MoveId[];
 
@@ -199,13 +200,12 @@ export function HeroTacticas({ hero: h, onKit, arbol }: Props) {
         class="htac-desc"
         style={{ '--c': ATK_FAMILY[kit.ataque] ? FAMILY_HEX[ATK_FAMILY[kit.ataque]!] : '#feae34' }}
       >
-        <b>{t(`peleas.habilidades.${kit.ataque}.nombre`)}</b> · {t(`peleas.ataques.${kit.ataque}`)}
+        <b>{t(`peleas.habilidades.${kit.ataque}.nombre`)}</b> · {textoAtaque(kit.ataque)}
       </p>
 
       <h4 class="ficha-sec">{t('ficha.tacticas.respuesta_titulo')}</h4>
       <p class="htac-desc" style={{ '--c': FAMILY_HEX[resp.color] }}>
-        <b>{t(`peleas.respuestas.${kit.respuesta}.nombre`)}</b> ·{' '}
-        {t(`peleas.respuestas.${kit.respuesta}.texto`)}
+        <b>{t(`peleas.respuestas.${kit.respuesta}.nombre`)}</b> · {textoRespuesta(kit.respuesta)}
       </p>
 
       <h4 class="ficha-sec">

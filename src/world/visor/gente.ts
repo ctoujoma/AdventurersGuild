@@ -1000,6 +1000,9 @@ export class Gente {
       else if (casts) pose = p < 0.86 ? 'windup' : 'idle';
       else if (act) pose = p < 0.3 ? 'windup' : p < (breathes ? 0.86 : 0.58) ? 'strike' : 'idle';
       else if (roar >= 0 && roar < 1.2) pose = 'windup';
+      // Se prepara para parar un especial.
+      else if (tr.replicas?.some((r) => r.listo && ct >= r.at && ct < r.at + r.listo + 0.3))
+        pose = 'windup';
       else pose = Math.floor(t * 2 + j) % 2 ? 'idle2' : 'idle';
       // De viaje (T4.4): salta a la ida y a la vuelta (de cara a los héroes); la carga, lanzada a la
       // ida y andando a la vuelta; el golpe, con su gesto.
@@ -1029,7 +1032,7 @@ export class Gente {
         pose === 'down'
           ? (fallP(tr) - 0.55) / 0.4
           : pose === 'windup'
-            ? casts || roar >= 0
+            ? casts || roar >= 0 || !act
               ? 0.99
               : p / 0.3
             : pose === 'strike'

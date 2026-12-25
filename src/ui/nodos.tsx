@@ -27,6 +27,7 @@ import { t } from '../textos';
 import { GESTOS } from '../world/visor/gestos';
 import { pintaFicha, type Forma, type Piel, type Tinte } from './arbolArte';
 import { PixIcon } from './PixIcon';
+import { textoAtaque, textoEfecto, textoMejora, textoRespuesta } from './textosHab';
 
 /** El color de un nodo: el del gesto de un especial o el de lo que para una reacción. */
 export type Tono = Exclude<ColorR3, 'negro'> | 'gris';
@@ -103,14 +104,14 @@ export function textoNodo(n: Nodo): string {
     case 'pasiva':
       return t(`peleas.pasivas.${n.pasiva}.texto`);
     case 'especial':
-      return t(`peleas.ataques.${n.ataque}`);
+      return textoAtaque(n.ataque);
     case 'reaccion':
-      return t(`peleas.respuestas.${n.respuesta}.texto`);
+      return textoRespuesta(n.respuesta);
     case 'mejora':
-      return t('ficha.habilidades.mejora_texto', { nombre: nombreDe(n.de) });
+      return textoMejora(nombreDe(n.de));
     case 'maestria':
       return n.efecto
-        ? t(`peleas.maestrias.${n.efecto}.texto`, { arma: nombreArma(n.arma) })
+        ? textoEfecto(n.efecto, nombreArma(n.arma))
         : t('peleas.maestrias.manejo.texto', { arma: nombreArma(n.arma) });
     case 'pronto':
       return t('ficha.habilidades.pronto_texto');

@@ -17,6 +17,15 @@ pista:
   guardian: "The guardian of {rumbo}: rare, very far from home."
   banda: "They raid the tavern at night, when the guild gets talked about."
 sabe: "What it does in a fight:"
+# With Beta: the special colours a boss can stop.
+para: "Can stop your specials of these colours (not while charging its own):"
+color:
+  rojo: "red"
+  naranja: "orange"
+  azul: "blue"
+  verde: "green"
+  morado: "purple"
+  amarillo: "yellow"
 # With Beta: the ones that beat the guild are known too.
 sin_vencer: "Undefeated"
 te_gano: "{n, plural, one {It has beaten you once} other {It has beaten you # times}}"

@@ -10,6 +10,7 @@
 import type { Contra, Tumbados } from './gestas';
 import { hpOf } from './health';
 import { BOSSES, type BossKind } from '../data/bosses';
+import { replicaDe } from './replicas';
 import { foeDef, minionFoe, type FoeDef, type FoeId } from '../data/enemigos';
 import { SUMMON_ATK, SUMMON_HP } from './movimientos';
 import type { MinionKind } from '../data/rivales';
@@ -246,7 +247,7 @@ export function foeUnits(boss: BossKind, diff: number, n: number, roll = 0.5): U
       def: T.def + (fd?.defensa ?? 0),
       every: 1.8 * (fd?.ritmo ?? 1),
       cool: 1.5,
-      ...(fd ? withFoe(boss, fd) : { special: 8 }),
+      ...(fd ? { ...withFoe(boss, fd), ...replicaDe(boss) } : { special: 8 }),
     },
   ];
   for (let i = 0; i < b.minions; i++)
@@ -560,7 +561,7 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
    */
   protected override reach(u: Unit, foes: Unit[], move: MoveId): Unit[] {
     if (!this.filas || !cuerpoACuerpo(u)) return foes;
-    if (move !== 'golpe' && move !== 'carga' && move !== 'agarre') return foes;
+    if (!['golpe', 'carga', 'agarre', 'desgarro'].includes(move)) return foes;
     // El que se ha colado pega a los de la segunda línea (o al que le provoca).
     if (u.colado) {
       const dentro = foes.filter((f) => f.row === 1 || f.taunt);
@@ -638,6 +639,8 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
     // (El cojo tarda más en llegar.)
     const go =
       (Math.abs(a - this.donde(u)) / (CORRE * (carga ? CARGA : 1))) * rasgoMult(u.rasgos, 'camino');
+    // La carga que atraviesa sale a tiempo de llegar con el golpe: antes, espera en su sitio.
+    if (carga && u.slots?.[i!.slot ?? -1]?.use.atraviesa && real(i!.left) > go + 1e-6) return;
     this.puesto.set(u.id, dest);
     this.pasos.set(u.id, a);
     if (dest === FRENTE) this.yaNo(u);
