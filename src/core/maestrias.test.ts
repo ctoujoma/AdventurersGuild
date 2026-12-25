@@ -3,12 +3,14 @@ import { ARBOLES, investigable, nodo, ramasDe, type ArbolState } from './arboles
 import { ARMAS_DE } from './armas';
 import { Combat, heroUnit, packUnits, setupCombat } from './combat';
 import { combatStats } from './ficha';
+import { cuerpoACuerpo } from './filas';
 import { generateHero } from './generate';
 import { EFECTOS, MANEJO, armasDeRama, maestriaDe, type EfectoId } from './maestrias';
 import { setBeta } from './motor/beta';
 import type { Hero } from './model';
 import type { ClassId } from './party';
 import { Rng } from './rng';
+import type { FoeId } from '../data/enemigos';
 import { t } from '../textos';
 
 const CLS = Object.keys(ARBOLES) as ClassId[];
@@ -104,5 +106,39 @@ describe('maestrías de arma', () => {
       expect(n.every((e) => e.kind === 'maestria' && e.efecto === efecto)).toBe(true);
       expect(pelea()).toEqual(a);
     }
+  });
+
+  it('el contraataque, solo contra quien pega cuerpo a cuerpo: ni arqueros ni los que van detrás', () => {
+    const s = st('guerrero', ...ARBOLES.guerrero.map((n) => n.id));
+    const h = heroUnit({ ...heroe('guerrero', 'espada', 'muralla'), id: 'a' }, { arbol: s });
+    const pelea = (foe: FoeId, n: number) => {
+      const c = setupCombat(
+        `contra-${foe}`,
+        'bestia',
+        [{ ...h, max: 2000, hp: 2000 }],
+        packUnits('bestia', 60, n, 0, { foe }),
+      );
+      const w = new Combat(c);
+      const lejos = new Set(
+        w
+          .foes()
+          .filter((f) => !cuerpoACuerpo(f))
+          .map((f) => f.id),
+      );
+      for (let i = 0; i < 4000 && !w.result; i++) w.tick();
+      const golpes = w.events.filter((e) => e.kind === 'hit' && lejos.has(e.from)).length;
+      const contras = w.events.flatMap((e) => (e.kind === 'maestria' ? [e.to] : []));
+      return { lejos, golpes, contras };
+    };
+    // Con una banda, a los de cerca sí; al arquero, que también le da, nunca.
+    const banda = pelea('contrabandistas', 3);
+    expect(banda.lejos.size).toBe(1);
+    expect(banda.golpes).toBeGreaterThan(0);
+    expect(banda.contras.length).toBeGreaterThan(0);
+    expect(banda.contras.some((id) => banda.lejos.has(id))).toBe(false);
+    // Ni a la Reina, que pega desde detrás (a sus esbirros, sí).
+    const reina = pelea('reina', 1);
+    expect(reina.golpes).toBeGreaterThan(5);
+    expect(reina.contras.some((id) => reina.lejos.has(id))).toBe(false);
   });
 });

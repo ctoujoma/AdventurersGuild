@@ -231,7 +231,7 @@ maestrias:
     texto: "Con {arma}, sus golpes normales pegan un 10 % más y salen un 10 % más seguidos."
   contraataque:
     nombre: "Contraataque"
-    texto: "Con espada, devuelve cada tercer golpe que recibe, un 30 % más fuerte que uno suyo."
+    texto: "Con espada, devuelve cada tercer golpe cuerpo a cuerpo que recibe, un 30 % más fuerte que uno suyo."
   aturde:
     nombre: "Golpe que aturde"
     texto: "Con maza, cada cuarto golpe aturde al enemigo un segundo."

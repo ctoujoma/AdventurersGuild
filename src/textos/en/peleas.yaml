@@ -223,7 +223,7 @@ maestrias:
     texto: "With a {arma}, normal hits deal 10% more and come 10% faster."
   contraataque:
     nombre: "Counterattack"
-    texto: "With a sword, returns every third hit taken, 30% harder than a normal one."
+    texto: "With a sword, returns every third melee hit taken, 30% harder than a normal one."
   aturde:
     nombre: "Stunning blow"
     texto: "With a mace, every fourth hit stuns the enemy for one second."

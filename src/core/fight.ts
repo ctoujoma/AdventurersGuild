@@ -21,7 +21,7 @@
  */
 import type { Tumbados } from './gestas';
 import type { ClassId, TraitId } from './party';
-import type { Linea } from './filas';
+import { cuerpoACuerpo, type Linea } from './filas';
 import { EFECTOS, type EfectoId } from './maestrias';
 import { Rng } from './rng';
 import { t } from '../textos';
@@ -2404,7 +2404,8 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
         ...(s ? { s } : {}),
       });
     const fuera = to.stun || to.held || to.aviso || this.huyendo(to);
-    if (alive(to) && alive(u) && !fuera && this.cuenta(to, 'contraataque')) {
+    // (Solo cuentan los golpes cuerpo a cuerpo: a quien pega de lejos no le llega.)
+    if (alive(to) && alive(u) && !fuera && cuerpoACuerpo(u) && this.cuenta(to, 'contraataque')) {
       salta(to, u);
       this.golpea(to, u, to.atk * (to.golpe ?? 1) * EFECTOS.contraataque.golpe!, false);
     }
