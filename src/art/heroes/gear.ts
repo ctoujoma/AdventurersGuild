@@ -1,5 +1,6 @@
 import type { ItemIcon, Rarity } from '../../core/model';
 import { TINTS, type TintId } from '../../data/custom';
+import type { PiezaId } from '../../data/piezas';
 import { P } from '../palette';
 import { alpha, type PixelBuffer } from '../pixel';
 import { ACCENT, BOOT, CLOTH, FIELD, METAL, TRIM, tierOf } from '../tiers';
@@ -18,6 +19,8 @@ export interface GearMark {
   rarity: Rarity;
   /** El nombre del objeto, para los legendarios con dibujo propio. */
   unique?: string;
+  /** El modelo de la pieza (`data/piezas.ts`): el segundo de cada tipo se viste distinto. */
+  modelo?: PiezaId;
   /** El tinte del héroe: la capa común es de ese color. */
   dye?: TintId;
 }
@@ -152,10 +155,159 @@ function crownSprite(b: PixelBuffer) {
   );
 }
 
+/** Pelo claro y oscuro del forro de la capa. */
+const PELO = [P.tan, P.clay, P.sand] as const;
+
+/** La rodela tachonada, centrada en (`cx`, `cy`): canto de metal, tablas, bollón y tachuelas. */
+function rodela(b: PixelBuffer, cx: number, cy: number, r: number, T: Tones, detras = false) {
+  for (let y = Math.ceil(cy - r); y <= cy + r; y++)
+    for (let x = Math.ceil(cx - r); x <= cx + r; x++) {
+      const d = Math.hypot(x - cx, y - cy);
+      if (d > r) continue;
+      const canto = d > r - 1;
+      const c = canto ? T.m[x + y < cx + cy ? 2 : 1]! : T.f[x < cx ? 1 : 0]!;
+      if (detras) under(b, x, y, c);
+      else b.set(x, y, c);
+    }
+}
+
+/** La capa de los modelos, de frente: más vista que la de siempre. */
+function capaFront(b: PixelBuffer, p: GearMark, T: Tones) {
+  const { c } = T;
+  pieceFront(b, { ...p, modelo: undefined });
+  // Cae por delante de los hombros y se abre en el pecho; por los lados, hasta abajo.
+  for (let y = 13; y <= 23; y++) {
+    const w = y === 13 ? 4 : y <= 15 ? 3 : y <= 17 ? 2 : 1;
+    for (let i = 0; i < w; i++) {
+      b.setIfFilled(2 + i, y, c[i === w - 1 ? 2 : 1]!);
+      b.setIfFilled(13 - i, y, c[i === w - 1 ? 1 : 0]!);
+    }
+  }
+}
+
+/** El modelo de una pieza, de frente (si no es como la de siempre). Devuelve si lo ha pintado. */
+function modeloFront(b: PixelBuffer, p: GearMark, T: Tones): boolean {
+  const { m, a, c } = T;
+  switch (p.modelo) {
+    case 'cota':
+      // Anillas a cuadros, con mangas hasta el codo, cinto y el bajo sobre el muslo.
+      for (let y = 13; y <= 19; y++)
+        for (let x = 3; x <= 12; x++) {
+          const manga = x <= 4 || x >= 11;
+          if (manga && y > 16) continue;
+          b.setIfFilled(x, y, y === 17 ? T.t[1]! : m[(x + y) % 2 ? 2 : 1]!);
+        }
+      b.setIfFilled(7, 17, a[1]!);
+      return true;
+    case 'escudoTachonado':
+      rodela(b, 2.5, 17.5, 3.6, T);
+      b.set(2, 17, m[3]!);
+      b.set(3, 17, m[2]!);
+      b.set(2, 18, m[2]!);
+      b.set(3, 18, m[1]!);
+      for (const [x, y] of [
+        [2, 15],
+        [3, 20],
+        [1, 19],
+        [4, 16],
+      ] as const)
+        b.set(x, y, T.t[1]!);
+      return true;
+    case 'capa':
+      capaFront(b, p, T);
+      b.setIfFilled(7, 13, T.tier >= 1 ? a[1]! : m[2]!);
+      return true;
+    case 'capaForrada':
+      capaFront(b, p, T);
+      // El cuello de piel por encima de los hombros y el borde de abajo.
+      for (let x = 3; x <= 12; x++) b.set(x, 13, PELO[(x * 5) % 3]!);
+      for (const x of [2, 13]) b.set(x, 14, PELO[1]);
+      for (const x of [5, 6, 9, 10]) b.set(x, 12, PELO[x % 2]!);
+      for (const x of [1, 2, 13, 14]) if (alpha(b.get(x, 23))) b.set(x, 23, PELO[x % 2]!);
+      b.set(7, 13, T.tier >= 1 ? a[1]! : m[2]!);
+      return true;
+    case 'botasCuero':
+      // Bajas y claras, con la vuelta de piel.
+      for (let y = 23; y <= 25; y++)
+        for (let x = 2; x <= 13; x++)
+          b.setIfFilled(x, y, y === 23 ? c[2]! : y === 25 ? P.rust : P.clay);
+      return true;
+    case 'ganzuasTempladas':
+      // El estuche al cinto, con las puntas asomando.
+      for (let x = 9; x <= 11; x++) {
+        b.setIfFilled(x, 18, x === 10 ? m[1]! : m[3]!);
+        b.setIfFilled(x, 19, P.clay);
+        b.setIfFilled(x, 20, T.tier >= 1 && x === 10 ? a[1]! : P.oak);
+      }
+      return true;
+    case 'amuletoHierbas':
+      // El saquito al pecho, con dos hojas.
+      b.setIfFilled(6, 13, P.sand);
+      b.setIfFilled(9, 13, P.sand);
+      b.setIfFilled(7, 13, P.lime);
+      b.setIfFilled(8, 13, P.leaf);
+      b.setIfFilled(7, 14, P.sand);
+      b.setIfFilled(8, 14, P.sand);
+      for (const y of [15, 16]) {
+        b.setIfFilled(7, y, c[2]!);
+        b.setIfFilled(8, y, c[1]!);
+      }
+      return true;
+    default:
+      return false;
+  }
+}
+
+/** Lo mismo, de perfil. */
+function modeloSide(b: PixelBuffer, p: GearMark, T: Tones): boolean {
+  const { m, c } = T;
+  switch (p.modelo) {
+    case 'cota':
+      for (let y = 13; y <= 19; y++)
+        for (let x = 4; x <= 11; x++)
+          b.setIfFilled(x, y, y === 17 ? T.t[1]! : m[(x + y) % 2 ? 2 : 1]!);
+      return true;
+    case 'escudoTachonado':
+      rodela(b, 2.5, 15.5, 3.6, T, true);
+      return true;
+    case 'capa':
+    case 'capaForrada': {
+      gearSide(b, { ...p, modelo: undefined });
+      // Cubre la espalda y el hombro.
+      for (let y = 13; y <= 22; y++)
+        for (let x = 3; x <= (y < 16 ? 7 : y < 19 ? 6 : 5); x++)
+          b.setIfFilled(x, y, c[x === 3 ? 0 : x === 7 || (y > 15 && x === 6) ? 2 : 1]!);
+      if (p.modelo === 'capa') return true;
+      for (let x = 4; x <= 10; x++) b.setIfFilled(x, 13, PELO[(x * 5) % 3]!);
+      for (const x of [2, 3]) b.set(x, 23, PELO[x % 2]!);
+      return true;
+    }
+    case 'botasCuero':
+      for (let y = 23; y <= 25; y++)
+        for (let x = 2; x <= 14; x++)
+          b.setIfFilled(x, y, y === 23 ? c[2]! : y === 25 ? P.rust : P.clay);
+      return true;
+    case 'ganzuasTempladas':
+      b.setIfFilled(6, 18, m[3]!);
+      b.setIfFilled(7, 18, m[1]!);
+      b.setIfFilled(6, 19, P.clay);
+      b.setIfFilled(7, 19, P.clay);
+      return true;
+    case 'amuletoHierbas':
+      b.setIfFilled(10, 13, P.lime);
+      b.setIfFilled(10, 14, c[2]!);
+      b.setIfFilled(10, 15, c[1]!);
+      return true;
+    default:
+      return false;
+  }
+}
+
 function pieceFront(b: PixelBuffer, p: GearMark) {
   const T = tones(p);
   const { m, a, c } = T;
   const dy = dyeLine(p);
+  if (modeloFront(b, p, T)) return;
   switch (p.icon) {
     case 'coraza':
       for (let y = 13; y <= 17; y++)
@@ -264,6 +416,7 @@ export function gearSide(b: PixelBuffer, g: GearMarks): void {
     const T = tones(p);
     const { m, a, c } = T;
     const dy = dyeLine(p);
+    if (modeloSide(b, p, T)) continue;
     switch (p.icon) {
       case 'coraza':
         for (let y = 13; y <= 16; y++)
@@ -375,11 +528,117 @@ function crownPortrait(b: PixelBuffer) {
   );
 }
 
+/** El segundo modelo de cada pieza, en el retrato. */
+function modeloPortrait(b: PixelBuffer, p: GearMark, T: Tones): boolean {
+  const { m, a, c } = T;
+  switch (p.modelo) {
+    case 'cota':
+      // La malla sigue los hombros: anillas de dos en dos y el cuello rematado.
+      for (let y = 38; y < 48; y++)
+        for (let x = 0; x < 40; x++) {
+          if (!alpha(b.get(x, y))) continue;
+          const dx = Math.abs(x - 19.5);
+          if (y < 41 - Math.max(0, 6 - (dx - 7)) * 0.2 && dx < 8) continue;
+          if (dx < 8.5 && y < 41) continue;
+          const anilla = (x + (y % 4 < 2 ? 0 : 1)) % 3;
+          b.set(x, y, dx < 9 && y === 41 ? T.t[1]! : m[y % 2 ? (anilla ? 1 : 0) : anilla ? 2 : 1]!);
+        }
+      if (T.tier >= 1) {
+        b.set(19, 42, a[1]!);
+        b.set(20, 42, a[0]!);
+      }
+      return true;
+    case 'escudoTachonado': {
+      const cx = 1,
+        cy = 47,
+        r = 12.5;
+      for (let y = 34; y < 48; y++)
+        for (let x = 0; x <= 14; x++) {
+          const d = Math.hypot(x - cx, y - cy);
+          if (d > r) continue;
+          b.set(
+            x,
+            y,
+            d > r - 2
+              ? m[d > r - 1 ? 3 : 1]!
+              : d < 4
+                ? m[d < 2 ? 3 : 2]!
+                : T.f[x % 4 === 3 ? 0 : 1]!,
+          );
+        }
+      for (const [x, y] of [
+        [1, 38],
+        [6, 40],
+        [9, 44],
+      ] as const) {
+        b.set(x, y, T.tier >= 1 ? a[1]! : m[3]!);
+        b.set(x, y + 1, T.t[0]!);
+      }
+      return true;
+    }
+    case 'capa':
+    case 'capaForrada': {
+      // Sobre los hombros, abierta en el pecho, con un pliegue.
+      for (let y = 38; y < 48; y++)
+        for (let x = 0; x < 40; x++) {
+          const dx = Math.abs(x - 19.5);
+          if (dx < 7 + (47 - y) * 0.4 || !alpha(b.get(x, y))) continue;
+          const borde = dx < 8.5 + (47 - y) * 0.4;
+          b.set(x, y, c[borde ? 2 : (x + (y >> 2)) % 6 === 0 ? 0 : 1]!);
+        }
+      if (p.modelo === 'capaForrada')
+        for (let x = 5; x <= 34; x++) {
+          // El cuello de piel, más bajo delante, con el borde a mechones.
+          const dx = Math.abs(x - 19.5);
+          const y0 = dx < 8 ? 43 : 41;
+          for (let y = y0 - (x % 3 ? 0 : 1); y <= y0 + 2 + (x % 2); y++)
+            b.set(x, y, PELO[(x * 7 + y * 11 + ((x * y) % 5)) % 5 > 2 ? 1 : (x + y) % 5 ? 0 : 2]!);
+        }
+      for (let y = 43; y <= 45; y++) for (let x = 19; x <= 21; x++) b.set(x, y, m[1]!);
+      b.set(20, 44, T.tier >= 1 ? a[1]! : m[3]!);
+      return true;
+    }
+    case 'amuletoHierbas':
+      line(b, 15, 39, 19, 42, P.sand, false);
+      line(b, 25, 39, 21, 42, P.sand, false);
+      for (const [x, y] of [
+        [17, 40],
+        [18, 41],
+        [20, 40],
+        [22, 41],
+        [23, 40],
+      ] as const)
+        b.set(x, y, (x + y) % 2 ? P.lime : P.leaf);
+      for (let y = 42; y <= 47; y++)
+        for (let x = 17; x <= 23; x++) {
+          const w = y === 42 ? 1 : y === 43 ? 2 : 3;
+          if (Math.abs(x - 20) > w) continue;
+          b.set(x, y, y === 42 ? P.sand : c[x < 20 ? 2 : 1]!);
+        }
+      return true;
+    case 'ganzuasTempladas':
+      // Correa ancha con el estuche y cinco puntas de acero.
+      for (let i = 0; i <= 12; i++) {
+        const y = 38 + Math.round(i * 0.75);
+        for (let k = 0; k < 3; k++) b.set(12 + i, y + k, k === 1 ? P.clay : P.bark);
+        if (i % 3 === 1) {
+          b.set(12 + i, y - 1, m[2]!);
+          b.set(12 + i, y - 2, m[3]!);
+        }
+      }
+      if (T.tier >= 1) b.set(18, 44, a[1]!);
+      return true;
+    default:
+      return false;
+  }
+}
+
 export function gearPortraitFront(b: PixelBuffer, g: GearMarks): void {
   for (const p of sorted(g)) {
     const T = tones(p);
     const { m, a } = T;
     const dy = dyeLine(p);
+    if (modeloPortrait(b, p, T)) continue;
     switch (p.icon) {
       case 'coraza': {
         const scales = T.u === 'Coraza de escamas de sierpe';

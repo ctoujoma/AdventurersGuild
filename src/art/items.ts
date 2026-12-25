@@ -5,6 +5,7 @@ import type { HiloId } from '../data/hilos';
 import { CORTE, mini } from './armasMini';
 import { HILO_GRIDS, HILO_PAL } from './hiloGrids';
 import { GRIDS, ORN } from './itemGrids';
+import { PIEZA_GRIDS, type PiezaDibujo } from './piezaGrids';
 import { FRAMES, LEGENDS, legendFrame, legendShine } from './legendaries';
 import { ACCENT, CLOTH, FIELD, METAL, TRIM, tierOf, type Tier } from './tiers';
 
@@ -15,7 +16,7 @@ import { ACCENT, CLOTH, FIELD, METAL, TRIM, tierOf, type Tier } from './tiers';
  */
 
 /** Lo que se dibuja: el icono de su tipo o, en un arma con modelo, el del modelo. */
-export type Dibujo = ItemIcon | HiloId;
+export type Dibujo = ItemIcon | HiloId | PiezaDibujo;
 const esIcono = (d: Dibujo): d is ItemIcon => d in GRIDS;
 
 const cache = new Map<string, PixelBuffer>();
@@ -117,7 +118,9 @@ function tierRows(icon: Dibujo, t: Tier): { rows: string[]; pal: Record<string, 
   if (!esIcono(icon)) {
     // El cristal común es transparente, no de cuero.
     if (t === 0 && icon.endsWith('_cristal')) Object.assign(pal, { a: P.fog, A: P.mist });
-    return { rows: [...HILO_GRIDS[icon]], pal: { ...pal, ...HILO_PAL } };
+    const rejilla =
+      icon in PIEZA_GRIDS ? PIEZA_GRIDS[icon as PiezaDibujo] : HILO_GRIDS[icon as HiloId];
+    return { rows: [...rejilla], pal: { ...pal, ...HILO_PAL } };
   }
   // El escudo común lleva la cruz de hierro, no de cuero.
   if (icon === 'escudo' && t === 0) pal.T = P.steel;
