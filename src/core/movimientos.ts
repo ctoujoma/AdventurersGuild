@@ -31,6 +31,7 @@ export type MoveId =
   | 'maldicion'
   | 'desgarro'
   // Los de las revanchas de los jefes (`core/revanchas.ts`).
+  | 'tunel'
   | 'espalda'
   | 'calla'
   | 'remolino'
@@ -127,6 +128,17 @@ export const MOVES: Readonly<Record<MoveId, MoveDef>> = {
     every: 5.5,
     warn: 1.6,
     first: 3,
+  },
+  // Se mete bajo tierra, sale debajo de uno (de los de atrás, si hay) y vuelve (`Combat.vaPorAbajo`):
+  // la versión floja, sin mandarlo por los aires (usuario, 25 de diciembre).
+  tunel: {
+    family: 'rojo',
+    aim: 'atras',
+    shape: 'zona',
+    power: 0.9,
+    every: 11,
+    warn: 1.6,
+    first: 5,
   },
   // El golpe fuerte de siempre: a todos (barrido, aliento, Lamento). El Escudo arcano lo deja en poco.
   barrido: {

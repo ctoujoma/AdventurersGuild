@@ -21,6 +21,7 @@ export type FxRevancha = { k: 'rv' } & (
   | { que: 'barriga'; spr: Spr; dentro: PixelBuffer; t: number }
   | { que: 'baba'; x: number; y: number; dir: number; u: number }
   | { que: 'rajas'; x: number; floor: number; n: number }
+  | { que: 'monton'; x: number; floor: number; dir: number; t: number }
   | { que: 'esquirlas'; x: number; floor: number; u: number }
   | { que: 'barra'; x: number; y: number; w: number; va: number; hex: string }
 );
@@ -229,6 +230,20 @@ export function drawRevancha(b: PixelBuffer, f: FxRevancha, l: Luz): void {
         }
       }
       return;
+    // El montón de tierra que corre por encima del que va por debajo, con su surco detrás.
+    case 'monton': {
+      const paso = Math.floor(f.t * 10);
+      for (let i = 0; i < 20; i++) {
+        const x = Math.round(f.x - 10 + i);
+        const alto = Math.sqrt(Math.max(0, 1 - ((i - 10) / 10) ** 2)) * 5;
+        const h = Math.round(alto + azar(i + paso) * 1.6);
+        for (let y = 0; y < h; y++)
+          dot(b, x, f.floor + 2 - y, col(y === h - 1 ? '#b86f50' : y > 1 ? '#733e39' : '#3e2731'));
+      }
+      for (let i = 0; i < 12; i++)
+        dot(b, Math.round(f.x + f.dir * (13 + i * 3)), f.floor + 2 - (i % 2), col('#3e2731'));
+      return;
+    }
     case 'esquirlas': {
       if (f.u <= 0 || f.u >= 1) return;
       const { u } = f;

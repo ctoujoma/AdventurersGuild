@@ -132,6 +132,7 @@ const LEVANTA = (max: number): MoveUse => ({ id: 'invocar', name: 'levanta', max
 const PISOTON: MoveUse = { id: 'pisoton' };
 const DESGARRO: MoveUse = { id: 'desgarro' };
 const SALTO: MoveUse = { id: 'salto' };
+const TUNEL: MoveUse = { id: 'tunel' };
 const FURIA: MoveUse = { id: 'furia' };
 
 /** Uno con sus cifras de serie (1) y lo que se le cambia. */
@@ -207,7 +208,7 @@ export const FOES = {
   trasgos: def('trasgo', [{ id: 'tiro', name: 'pedrada' }], { prefer: 'azar' }),
   oso_pardo: def('bestia', [ABRAZO, DESGARRO], { vida: 0.95, golpe: 0.95 }),
   gigante: def('gigante', [BARRIDO, PISOTON, FURIA], { vida: 0.92, golpe: 0.92 }),
-  sanguijuelas: def('alimana', [MORDISCO], { vida: 1.03, golpe: 1.03 }),
+  sanguijuelas: def('alimana', [MORDISCO, TUNEL], { vida: 1.03, golpe: 1.03 }),
   ahogado_suelto: def('muerto', [{ id: 'agarre' }], { vida: 1.03, golpe: 1.03 }),
   contrabandistas: def('gente', [], {
     vida: 0.98,

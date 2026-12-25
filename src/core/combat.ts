@@ -41,6 +41,7 @@ import {
   GOLPE,
   HUECO,
   SALTO,
+  TUNEL,
   cuerpoACuerpo,
   ida,
   lineasEnemigos,
@@ -1138,7 +1139,7 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
   }
 
   /** Lo saca de la pelea: pierde lo que cargaba y nadie le apunta. */
-  private mete(h: Unit, como: 'tragado' | 'hielo'): void {
+  private mete(h: Unit, como: 'tragado' | 'hielo' | 'tierra'): void {
     if (h.aviso) this.pierde(h);
     h.dentro = como;
     h.taunt = 0;
@@ -1176,6 +1177,53 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
     if (!to.traga || !alive(to)) return;
     to.traga.falta -= antes - to.hp;
     if (to.traga.falta <= 0) this.escupe(to);
+  }
+
+  /**
+   * Se hunde, sale debajo de `to`, le pega, se queda un momento a la vista y vuelve igual al frente.
+   * Bajo tierra no le alcanza nadie, y la Trampa no se entera: no pasa por encima.
+   */
+  protected override vaPorAbajo(u: Unit, to: Unit, raw: number, i: Intent): void {
+    if (!this.filas) return super.vaPorAbajo(u, to, raw, i);
+    const { va, fuera } = TUNEL;
+    const viaje = (a: Unit, frente: boolean) => {
+      this.mete(u, 'tierra');
+      this.puesto.set(u.id, frente ? FRENTE : a.id);
+      this.pasos.set(u.id, frente ? HUECO / 2 : HUECO + ENTRE * (a.row ?? 0));
+      u.away = Infinity;
+      u.trip = 0;
+      this.emit({
+        kind: 'trip',
+        from: u.id,
+        to: a.id,
+        go: va,
+        back: 0,
+        stay: true,
+        tunel: true,
+        ...(frente ? { frente } : {}),
+      });
+    };
+    const vuelve = () => {
+      // Aturdido o clavado, espera.
+      if (u.stun || u.held) {
+        this.llega.set(u.id, this.t + 0.4);
+        this.tras(u, 0.2, vuelve);
+        return;
+      }
+      viaje(this.foesOf(u)[0] ?? to, true);
+      this.tras(u, va, () => {
+        u.dentro = undefined;
+        u.cool = Math.max(u.cool, 0.3 / RITMO);
+      });
+    };
+    viaje(to, false);
+    this.tras(u, va, () => {
+      u.dentro = undefined;
+      this.llega.set(u.id, this.t + fuera + 0.1);
+      u.cool = Math.max(u.cool, (fuera + 0.2) / RITMO);
+      if (alive(to) && !to.dentro) this.pega(u, to, raw, i);
+      this.tras(u, fuera, vuelve);
+    });
   }
 
   /** Salta a la espalda: pega dos veces a uno de atrás y vuelve. La Trampa lo caza antes. */
