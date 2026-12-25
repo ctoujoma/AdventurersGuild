@@ -6,6 +6,7 @@
 import { RANKS, rankIndex, romano } from './balance';
 import { isBeta } from './motor/beta';
 import type { BossKind } from '../data/bosses';
+import type { LeyendaId } from '../data/hilos';
 import type { MoveId, MoveUse } from './movimientos';
 
 /** El golpe nuevo de cada jefe. */
@@ -29,6 +30,23 @@ export const vezDe = (rep: number): number =>
   isBeta() ? Math.max(0, rankIndex(rep) - DESDE + 1) : 0;
 /** «II», «III»…: cómo se llama esa versión ('' en la de su historia). */
 export const versionDe = (vez = 0): string => (vez ? romano(vez + 1) : '');
+
+/** Las dos legendarias entre las que se elige al ganarle la primera revancha (usuario, 25 dic). */
+export const LEYENDAS_REVANCHA: Readonly<Record<BossKind, readonly [LeyendaId, LeyendaId]>> = {
+  bestia: ['arco_de_la_luna_vieja', 'partecumbres'],
+  archivero: ['la_ultima_palabra', 'amen'],
+  ahogado: ['la_penitente', 'arco_de_los_dos_vientos'],
+  sierpe: ['colmillo_de_vibora', 'hacha_de_guerra_runica'],
+  jabali: ['baculo_de_ceniza', 'mandoble_de_hierronegro'],
+  reina: ['varita_de_la_abuela_tormenta', 'hoja_de_vadoverde'],
+  dragona: ['baculo_del_primer_invierno', 'cetro_de_la_reina'],
+};
+/** Con ellas, esta parte del oro y la fama del final de su historia. */
+export const PARTE_REVANCHA = 0.5;
+/** La historia del Archivero no da ni oro ni fama: se cuenta esto (entre la bestia y el Rey). */
+export const HISTORIA_ARCHIVERO = { gold: 380, rep: 16 } as const;
+/** Días entre una carta de revancha y la siguiente. */
+export const REVANCHA_CADA = 3;
 
 /** Lo que crece su dibujo. */
 export const CRECE = 1.2;

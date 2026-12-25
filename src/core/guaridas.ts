@@ -6,15 +6,28 @@
  * (`vezDe`, `core/revanchas.ts`).
  */
 import type { BossKind } from '../data/bosses';
+import { CHAINS } from '../data/chains';
+import { clientLabelMsg } from '../data/quests';
+import { emptyStats } from './feats';
 import { chainDef, chainQuest, jefeDe } from './chains';
-import { GUARIDA_DIAS, GUARIDA_LEYENDA, GUARIDA_MATS } from './balance';
-import { botin, clasesDe } from './hilos';
+import { GUARIDA_DIAS, GUARIDA_LEYENDA, GUARIDA_MATS, rankIndex } from './balance';
+import { botin, clasesDe, deLeyenda } from './hilos';
 import { QUEST_MATERIAL, gainMats, matMsg } from './materials';
-import type { DawnEvent, GameState, Quest, Report } from './model';
+import type { DawnEvent, GameState, Quest, Report, Trophy } from './model';
 import { Rng } from './rng';
 import { placeMsg } from '../data/places';
-import { vezDe, versionDe } from './revanchas';
+import {
+  HISTORIA_ARCHIVERO,
+  LEYENDAS_REVANCHA,
+  PARTE_REVANCHA,
+  REVANCHA_CADA,
+  vezDe,
+  versionDe,
+} from './revanchas';
 import { type Msg, msg } from '../textos';
+
+/** El orden de las cartas: el del nivel que pide cada uno. */
+const ORDEN = Object.keys(LEYENDAS_REVANCHA);
 
 export interface Guarida {
   /** La historia de la que sale. */
@@ -118,6 +131,104 @@ export function botinGuarida(s: GameState, rng: Rng, q: Quest, r: Report): void 
   const pieza = { ...botin(rng, 4, clasesDe(s)), id: `i${s.uid++}` };
   s.inventory.push(pieza);
   r.chips.push({ t: msg('informes.chip_botin', { objeto: pieza.name }), k: 'good' });
+}
+
+/**
+ * Al ganarle una versión nueva (`ChainState.vez`): su trofeo grande, con el marco de ese metal, y la
+ * primera vez, además, una legendaria a elegir entre las dos suyas y parte de lo que dio su historia.
+ */
+export function premioRevancha(s: GameState, q: Quest, r: Report): void {
+  const vez = q.revancha ?? 0;
+  const cs = s.chains?.find((c) => c.id === q.guarida);
+  const boss = q.guarida && jefeDe(q.guarida)?.boss;
+  if (!cs || !boss || vez <= (cs.vez ?? 0)) return;
+  const primera = !cs.vez;
+  cs.vez = vez;
+  const def = chainDef(cs.id);
+  const suyo = CHAINS.find((c) => c.id === cs.id)?.reward;
+  const jefe = jefeMsg({ boss, vez }, 'corto');
+  const nombre = msg('historias.revancha.trofeo', { jefe });
+  const antes = s.trophies.find((x) => x.jefe?.boss === boss);
+  const nuevo: Trophy = {
+    id: antes?.id ?? `t${s.uid++}`,
+    name: nombre,
+    desc: msg('historias.revancha.trofeo_desc'),
+    icon: suyo?.trophy?.icon ?? 'idolo',
+    who: r.who,
+    place: q.place,
+    day: s.day,
+    value: 0,
+    jefe: { boss, vez },
+  };
+  if (antes) Object.assign(antes, nuevo);
+  else {
+    s.trophies.push(nuevo);
+    (s.stats ??= emptyStats()).trophies++;
+  }
+  r.chips.push({
+    t: antes
+      ? msg('historias.revancha.chip_marco', { jefe })
+      : msg('informes.chip_trofeo', { trofeo: nombre }),
+    k: 'good',
+  });
+  if (!primera) return;
+  const { gold, rep } = suyo ?? HISTORIA_ARCHIVERO;
+  const oro = Math.round(gold * PARTE_REVANCHA);
+  const fama = Math.round(rep * PARTE_REVANCHA);
+  s.gold += oro;
+  s.rep += fama;
+  r.body.push(msg(`historias.revancha.jefes.${boss}.final`));
+  r.chips.push(
+    {
+      t: msg('historias.revancha.chip_oro', { n: oro, cliente: clientLabelMsg(def.client) }),
+      k: 'good',
+    },
+    { t: msg('asaltos.chip_mas_rep', { n: fama }), k: 'good' },
+    { t: msg('historias.revancha.chip_elige'), k: 'good' },
+  );
+  (s.premios ??= []).push({
+    rango: rankIndex(s.rep),
+    piezas: LEYENDAS_REVANCHA[boss].map((id) => ({ ...deLeyenda(id), id: `i${s.uid++}` })),
+    jefe: { boss, vez },
+  });
+}
+
+/**
+ * Al amanecer, la carta que avisa de que un jefe vencido ha vuelto más fuerte (desde Platino): una
+ * cada `REVANCHA_CADA` días, con el jefe en su guarida y si aún no se le ha ganado así. Muta `s`.
+ */
+export function avisaRevancha(s: GameState, events: DawnEvent[]): void {
+  const cs = s.chains ?? [];
+  if (cs.some((c) => c.avisado !== undefined && s.day - c.avisado < REVANCHA_CADA)) return;
+  const de = (id: string) => cs.find((c) => c.id === id)!;
+  const g = guaridas(s)
+    .filter((x) => x.vez && !de(x.id).vez && de(x.id).avisado === undefined && visitable(s, x.id))
+    .sort((a, b) => ORDEN.indexOf(a.boss) - ORDEN.indexOf(b.boss))[0];
+  if (!g) return;
+  de(g.id).avisado = s.day;
+  const cliente = clientLabelMsg(chainDef(g.id).client);
+  const jefe = jefeMsg(g, 'corto');
+  s.reports.unshift({
+    id: `r${s.uid++}`,
+    day: s.day,
+    title: msg('historias.revancha.titulo', { jefe }),
+    heroIds: [],
+    who: cliente,
+    outcome: 'Éxito',
+    heading: msg('historias.revancha.cabecera'),
+    body: [
+      msg(`historias.revancha.jefes.${g.boss}.carta`),
+      msg('historias.revancha.como', { lugar: placeMsg(g.lugar) }),
+    ],
+    chips: [
+      { t: msg('historias.revancha.chip_golpe'), k: 'warn' },
+      { t: msg('historias.revancha.chip_trofeo'), k: 'good' },
+      { t: msg('historias.revancha.chip_legendaria'), k: 'good' },
+    ],
+    read: false,
+    guarida: g.id,
+  });
+  events.push({ t: msg('historias.revancha.aviso', { jefe }), k: 'info' });
 }
 
 /** Al amanecer, los que acaban de volver a su guarida. */

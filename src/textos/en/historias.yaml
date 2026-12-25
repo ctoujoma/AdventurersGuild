@@ -239,3 +239,42 @@ guarida:
   chip: "Lair found: {lugar}"
   texto: "{jefe, mayus} is back in its lair: {lugar}. There is pay for whoever goes."
   vuelve: "{jefe, mayus} is back in its lair: {lugar}. You can visit it from the map."
+# Rematches (core/guaridas.ts): from Platinum, the boss is back in its lair, stronger.
+revancha:
+  titulo: "Rematch against {jefe}"
+  cabecera: "It's back, and stronger!"
+  como: "You can beat it again in its lair: {lugar}. The first win gives its big trophy and a legendary weapon, your pick of two."
+  aviso: "{jefe, mayus} is back in its lair, stronger. You can beat it again."
+  chip_golpe: "A new move"
+  chip_trofeo: "Big trophy"
+  chip_legendaria: "A legendary of your choice"
+  trofeo: "Trophy of {jefe}"
+  trofeo_desc: "The frame is the metal of the best version beaten: platinum, mithril or gold."
+  chip_marco: "New frame on the trophy of {jefe}"
+  chip_oro: "+{n} gold from {cliente}"
+  chip_elige: "A legendary to choose"
+  premio_eyebrow: "Rematch won"
+  premio_titulo: "You have beaten {jefe}!"
+  premio_elige: "Its big trophy is with the others. Choose a legendary for the guild:"
+  jefes:
+    bestia:
+      carta: "We put a lamp in the alley with your name on it, because nobody walks there at night any more. The beast is coming down from the mines again. Those who have seen it say it is the same one, only it has been eating. It no longer takes goats: it takes the pen."
+      final: "The Beast of Greyhollow has fallen again. The mayor says the alley is being promoted to street."
+    archivero:
+      carta: "The Archivist wants me back. A stone notice came through the window: “Ovidio, O, not returned”. He has rebuilt the tower with the books on the inside, and now he hushes people with a mallet. I am not going back. You go, you have fewer pages."
+      final: "The Archivist is back on his shelf. In his ledger, Brother Ovidio is finally listed as “lost”."
+    ahogado:
+      carta: "The bell is still in its tower, but last night it rang again from the bottom. Boats spin on their own in the middle of the Black Lagoon, and whatever enters the ring does not come out. The king is back, and this time he brings the current."
+      final: "The Black Lagoon is still once more. In Juncal they have tied the bell with a double rope, just in case."
+    sierpe:
+      carta: "I owe you an apology. On the wyrm's page I wrote “dead”, and it must be crossed out. It is back in its cave, bigger, and it no longer picks the bones clean: it leaves none. It swallows whole. I know from a mule driver who came out the way he went in and will not discuss it."
+      final: "The Wyrm of Sierra Parda has fallen again. Abbot Lope has written “dead” once more, in pencil this time."
+    jabali:
+      carta: "The pine woods are burning again. The Ash Boar is on the hill, and it is not alone: behind it run the young ones, just like it but in more of a hurry. We counted five, or the same one five times. Nobody stayed to check."
+      final: "The Ash Boar has fallen and its herd is lost in the smoke. In Carbonera they sleep in shifts, but they sleep."
+    reina:
+      carta: "The crypt door is still walled up. It was opened from the inside and walled up again, by a better hand than our mason's. Two novices walk at night with their arms raised, as if someone were pulling them. Your crest is still on the stone. She has turned it upside down."
+      final: "The Crypt Queen sleeps again. The novices have lowered their arms and the crest is the right way up."
+    dragona:
+      carta: "The song about the dragon had come up short, and now we know why. She is back on the summit. The rivers have stopped again, and in the Frozen Lake there are new people inside the ice, standing, looking surprised. The three villages still agree, which is rare enough: it has to be you."
+      final: "The Dragon of the White Crown has fallen a second time. The song now has a second verse, and it rhymes worse."

@@ -10,7 +10,15 @@ import { dormIssue, sleepPlan, isVet } from './beds';
 import { guardIssue, guardsAt, postFull, postIssue, postOf, type Post } from './guards';
 import { FLAVOR } from '../data/stories';
 import { keepsake } from '../data/items';
-import { botinGuarida, descansa, descubreGuarida, preparaVisita, vuelvenJefes } from './guaridas';
+import {
+  botinGuarida,
+  descansa,
+  descubreGuarida,
+  premioRevancha,
+  avisaRevancha,
+  preparaVisita,
+  vuelvenJefes,
+} from './guaridas';
 import { checkRank, elegirPremio, fadeFame } from './ranks';
 import {
   actOnIncident,
@@ -906,7 +914,8 @@ function reduceAction(state: GameState, action: Action): GameState {
     }
     case 'sellTrophy': {
       const t = state.trophies.find((x) => x.id === action.id);
-      if (!t) return state;
+      // (Los grandes de los jefes no se venden.)
+      if (!t || t.jefe) return state;
       const s = structuredClone(state);
       earn(s, t.value);
       s.trophies = s.trophies.filter((x) => x.id !== t.id);
@@ -1746,7 +1755,10 @@ function settleMission(
       bump(s, 'bosses');
       defeated(s, `jefe:${boss}`);
       descansa(s, m.quest);
-      if (m.quest.guarida) botinGuarida(s, rng, m.quest, r);
+      if (m.quest.guarida) {
+        botinGuarida(s, rng, m.quest, r);
+        premioRevancha(s, m.quest, r);
+      }
     } else beatenBy(s, `jefe:${boss}`);
   }
   // La pelea de un encargo sin jefe (jugada al empezar): también se puede ver desde el informe.
@@ -2455,6 +2467,7 @@ export function endDay(state: GameState, away = false): GameState {
   offerCronista(s, rng, events);
   recuerdaHistorias(s, events);
   vuelvenJefes(s, events);
+  avisaRevancha(s, events);
 
   // Día de pago (si la deuda se pagó antes, ya no hay cuotas).
   const pay = s.mode !== 'libre' ? SCHEDULE.find((p) => p.day === s.day) : undefined;

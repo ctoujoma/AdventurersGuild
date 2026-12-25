@@ -2,7 +2,17 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { GUARIDA_DIAS, GUARIDA_FAMA } from './balance';
 import { bossOf } from './chains';
 import { endDay, newGame, reduce } from './game';
-import { descubreGuarida, guaridas, visitaDe, visitable, vuelvenJefes } from './guaridas';
+import { appeal } from './salon';
+import { cartaPorAbrir, esCarta } from './cartas';
+import {
+  avisaRevancha,
+  premioRevancha,
+  descubreGuarida,
+  guaridas,
+  visitaDe,
+  visitable,
+  vuelvenJefes,
+} from './guaridas';
 import type { DawnEvent, GameState, Quest, Report } from './model';
 import { resolveMission } from './resolve';
 import { Rng } from './rng';
@@ -71,6 +81,84 @@ describe('las versiones de los jefes, por rango', () => {
     expect(tx(r.body[0]!)).toMatch(/ya se sabe dónde vive.*Volverá en 10 días/);
     descubreGuarida(s, { ...q, chain: { id: 'sierpe', step: 0 } }, r);
     expect(r.body).toHaveLength(1);
+  });
+});
+
+describe('las revanchas: carta, trofeo y legendaria', () => {
+  beforeEach(() => setBeta(true));
+  afterEach(() => setBeta(false));
+  const conDos = (rep: number): GameState => {
+    const s = { ...conBestia(), rep };
+    s.chains!.push({ id: 'ahogado', step: 3, status: 'hecha', twists: 0 });
+    return s;
+  };
+  const informe = () => ({ body: [], chips: [], who: 'Tadeo' }) as unknown as Report;
+  const gana = (s: GameState, revancha: number) => {
+    const r = informe();
+    premioRevancha(s, { guarida: 'hondogris', place: 'el vado', revancha } as Quest, r);
+    return r;
+  };
+
+  it('desde Platino, una carta cada tres días y una sola por jefe', () => {
+    const s = conDos(299);
+    avisaRevancha(s, []);
+    expect(s.reports.some((r) => r.guarida)).toBe(false);
+    s.rep = 300;
+    const dias: [number, string][] = [];
+    for (let d = 40; d < 55; d++) {
+      s.day = d;
+      const n = s.reports.length;
+      avisaRevancha(s, []);
+      if (s.reports.length > n) dias.push([d, tx(s.reports[0]!.title)]);
+    }
+    expect(dias).toEqual([
+      [40, 'Revancha contra la bestia de Hondogrís (II)'],
+      [43, 'Revancha contra el Rey Ahogado (II)'],
+    ]);
+    expect(esCarta(s.reports[0]!)).toBe(true);
+    expect(cartaPorAbrir(s)?.guarida).toBe('hondogris');
+  });
+
+  it('ni si el jefe descansa ni si ya se le ha ganado así', () => {
+    const s = conBestia(38);
+    s.rep = 300;
+    avisaRevancha(s, []);
+    expect(s.reports.some((r) => r.guarida)).toBe(false);
+    Object.assign(s.chains![0]!, { vencido: 1, vez: 1 });
+    avisaRevancha(s, []);
+    expect(s.reports.some((r) => r.guarida)).toBe(false);
+  });
+
+  it('la primera vez: trofeo grande, su pareja de legendarias y la mitad de su historia', () => {
+    const s = conDos(350);
+    const { gold } = s;
+    const pared = appeal(s);
+    gana(s, 1);
+    expect([s.gold - gold, s.rep]).toEqual([125, 356]);
+    expect(s.trophies.at(-1)!.jefe).toEqual({ boss: 'bestia', vez: 1 });
+    expect(appeal(s)).toBe(pared);
+    expect(s.premios![0]!.piezas.map((x) => x.leyenda)).toEqual([
+      'arco_de_la_luna_vieja',
+      'partecumbres',
+    ]);
+    const id = s.trophies.at(-1)!.id;
+    expect(reduce(s, { type: 'sellTrophy', id })).toBe(s);
+    const t = reduce(s, { type: 'premioRango', index: 1 });
+    expect(t.inventory.at(-1)!.leyenda).toBe('partecumbres');
+    expect(t.premios).toHaveLength(0);
+  });
+
+  it('otra vez la misma, nada; con otra versión, solo cambia el marco', () => {
+    const s = conDos(350);
+    gana(s, 1);
+    const n = s.trophies.length;
+    const { gold } = s;
+    expect(gana(s, 1).chips).toHaveLength(0);
+    expect(gana(s, 2).chips).toHaveLength(1);
+    expect(s.trophies).toHaveLength(n);
+    expect(s.trophies.at(-1)!.jefe!.vez).toBe(2);
+    expect(s.premios).toHaveLength(1);
+    expect(s.gold).toBe(gold);
   });
 });
 

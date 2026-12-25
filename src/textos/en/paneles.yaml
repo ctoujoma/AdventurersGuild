@@ -25,6 +25,7 @@ arcon:
   lo_trajeron_de_el: "{desc} Brought back by {quien} from {lugar}, on day {dia}."
   en_la_pared_del: "On the hall wall"
   guardado_no_queda_pared: "Stored: no wall space left"
+  trofeo_de_jefe: "Big trophy: in storage"
   cambia: "replaces {objeto}"
   libre: "{ranura} free"
   sube: "{hab} from {antes} to {despues}"
