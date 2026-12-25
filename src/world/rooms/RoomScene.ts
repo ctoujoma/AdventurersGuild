@@ -4270,11 +4270,15 @@ export class RoomScene {
       const lantern = Prop.lanternBody();
       perch(lantern, dx - 8, 4, 46, 0, 1);
       if (sign === 'tablero') {
-        // (Con el rango es más alto: cuelga del mismo sitio y baja más.)
-        const img = Prop.crestBoard(field, dark, symbol, model.rango);
-        const up = 54 - (img.h - Prop.crestBoard(field, dark, symbol).h) / scaleAt(6);
-        this.hangSign(classic, mood, soft, img, dx - 22, 6, up, img.w / 2, true);
-        perch(img, dx - 22, 6, up, 5, 1);
+        // La viga, fija en la pared; el tablero con sus cadenas, colgando (se balancea al tocarlo).
+        const k = scaleAt(6);
+        const beam = Prop.signBeam();
+        const img = Prop.chained(Prop.crestBoard(field, dark, symbol, model.rango));
+        put(beam, dx - 19, 6.5, 68);
+        const up = 68 + (beam.h - 5 - img.h) / k;
+        this.hangSign(classic, mood, soft, img, dx - 26, 6, up, img.w / 2, true);
+        // En la viga, hacia la punta.
+        perch(beam, dx - 19, 6.5, 68, -14, 2);
       } else if (sign === 'hierro') {
         // El brazo, fijo; la tabla con sus cadenas, colgando (se balancea al tocarla).
         const { arm, board, hook } = Prop.ironSignParts(field, dark, symbol, model.rango);

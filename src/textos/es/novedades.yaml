@@ -285,3 +285,17 @@ reacciones:
   cortan:
     titulo: "Y al enemigo, lo suyo"
     texto: "Rompe las cadenas, devuélvele el hechizo o córtale el ataque antes de que lo suelte. Solo cambia cómo se ven: las reglas son las mismas."
+rangos:
+  nombre: "Rangos con escalones"
+  escudos:
+    titulo: "Siete rangos, tres escalones"
+    texto: "El gremio sube ahora de cobre a leyenda, y cada rango tiene tres escalones. Platino y mitril son nuevos, y pasada Leyenda III se puede seguir subiendo."
+  rotulo:
+    titulo: "Tu escudo lo enseña"
+    texto: "El metal del marco es el rango, y los remaches de abajo, el escalón. Está en la barra de arriba y en el rótulo de la fachada."
+  premio:
+    titulo: "Un premio en cada escalón"
+    texto: "Rango nuevo: una pieza a elegir entre tres. Segundo escalón: una bolsa de oro. Tercero: otra mayor y unos planos."
+  fama:
+    titulo: "Cuánto falta"
+    texto: "Toca la fama para ver el siguiente escalón, su premio y lo que abre el rango que viene. Con cada escalón, los encargos son más duros y pagan mejor."

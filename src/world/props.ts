@@ -863,6 +863,33 @@ export function crestBoard(
   });
 }
 
+/** El brazo de madera del que cuelga el tablero: una viga que sale de la pared, con su tornapunta. */
+export function signBeam(): PixelBuffer {
+  return piece(46, 16, (b) => {
+    // La tornapunta, de la viga a la pared.
+    for (let k = 0; k < 3; k++) b.line(43, 13 - k, 33, 3 - k + 1, k ? W[3]! : W[2]!);
+    // La viga, con su cabeza rematada.
+    b.rect(1, 1, 43, 4, W[3]!);
+    b.hline(1, 1, 43, W[5]!);
+    b.hline(1, 4, 43, W[2]!);
+    b.rect(1, 1, 2, 4, W[4]!);
+    // La placa de hierro en la pared y las argollas de las cadenas.
+    b.rect(43, 0, 2, 15, P.slate);
+    b.set(43, 2, P.fog);
+    b.set(43, 12, P.fog);
+    for (const x of [6, 25]) b.rect(x, 4, 3, 2, P.slate);
+  });
+}
+
+/** Un tablero con las dos cadenas de las que cuelga, para balancearse entero. */
+export function chained(board: PixelBuffer): PixelBuffer {
+  const b = new PixelBuffer(board.w, board.h + 5);
+  for (const x of [5, board.w - 6])
+    for (let y = 0; y < 6; y++) b.set(x, y, y % 2 ? P.fog : P.slate);
+  b.blit(board, 0, 5);
+  return b;
+}
+
 /**
  * Rótulo de hierro: un brazo de forja con su voluta, que sale de la pared (a la derecha), y el
  * escudo en una tabla colgada de dos cadenas.

@@ -73,6 +73,10 @@ import maestriasVacia from '../assets/novedades/maestrias-vacia.jpg';
 import reaccionesPropias from '../assets/novedades/reacciones-propias.jpg';
 import reaccionesGrupo from '../assets/novedades/reacciones-grupo.jpg';
 import reaccionesCortan from '../assets/novedades/reacciones-cortan.jpg';
+import rangosEscudos from '../assets/novedades/rangos-escudos.jpg';
+import rangosRotulo from '../assets/novedades/rangos-rotulo.jpg';
+import rangosPremio from '../assets/novedades/rangos-premio.jpg';
+import rangosFama from '../assets/novedades/rangos-fama.jpg';
 
 export interface NewsSlide {
   card: GuideCard;
@@ -238,6 +242,14 @@ export const NEWS_DECKS: Record<string, NewsDeck> = {
       own(reaccionesPropias, 'propias'),
       own(reaccionesGrupo, 'grupo'),
       own(reaccionesCortan, 'cortan'),
+    ],
+  },
+  rangos: {
+    slides: [
+      own(rangosEscudos, 'escudos'),
+      own(rangosRotulo, 'rotulo'),
+      own(rangosPremio, 'premio'),
+      own(rangosFama, 'fama'),
     ],
   },
 };
