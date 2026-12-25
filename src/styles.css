@@ -14466,6 +14466,10 @@ div.item-count {
     align-items: stretch;
     gap: 2px;
   }
+  /* En columna, repartir el hueco dejaría la barra sin alto. */
+  .tc-life .fvida {
+    flex: none;
+  }
   .tc-num {
     font-size: var(--t-s);
   }
