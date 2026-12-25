@@ -24,7 +24,9 @@ import {
 } from '../platform/online';
 import { t } from '../textos';
 import { VERSION } from '../version';
-import { Codigo, PegaCodigo } from './Codigo';
+import { mantenDespierta, vigilaSueno } from '../platform/despierta';
+import { entrega, recibe } from '../platform/entrega';
+import { Codigo, PegaCodigo, admiteEnlace } from './Codigo';
 import { EligeEquipo } from './EligeEquipo';
 import { Partida, practica } from './partida';
 import { Pelea } from './Pelea';
@@ -68,13 +70,15 @@ function leer(nombre: string, suyos: readonly Hero[], arbol?: ArbolState): Guard
 /** El código que venga en el enlace (…/duelo/#JARRO1…). */
 const delEnlace = () => {
   const c = decodeURIComponent(location.hash.slice(1));
-  return deCodigo(c)?.tipo === 'offer' ? c : null;
+  return deCodigo(c) ? c : null;
 };
 
 type Donde =
   | { en: 'menu' }
   | { en: 'invita'; inv?: InvitacionAbierta }
-  | { en: 'entra'; codigo?: string }
+  | { en: 'entra'; codigo?: string; suyo?: string }
+  /** Ha abierto el enlace de vuelta: se le da a la pestaña que espera. */
+  | { en: 'entrega'; codigo: string; hecho?: boolean }
   | { en: 'partida' };
 
 /** Lo que se espera conectando antes de decir que quizá no se pueda (ms). */
@@ -102,7 +106,11 @@ export function DueloApp({ nombre: propuesto = '', casa, onSalir }: Props) {
   const [cerca, setCerca] = useState(false);
   const [sinPermiso, setSinPermiso] = useState(false);
   const [, pinta] = useReducer((n: number) => n + 1, 0);
-  const invitado = useMemo(delEnlace, []);
+  const enlace = useMemo(delEnlace, []);
+  const vuelta = enlace && deCodigo(enlace)?.tipo === 'answer' ? enlace : null;
+  const invitado = vuelta ? null : enlace;
+  /** Los segundos que el móvil ha tenido dormida la página con un código a medias. */
+  const [dormida, setDormida] = useState(0);
 
   const guarda = (patch: Partial<Guardado>) => {
     const next = { ...g, ...patch };
@@ -145,6 +153,7 @@ export function DueloApp({ nombre: propuesto = '', casa, onSalir }: Props) {
 
   const alMenu = () => {
     intento.current++;
+    setDormida(0);
     setPartida(null);
     setConectando(false);
     setSinPermiso(false);
@@ -159,7 +168,34 @@ export function DueloApp({ nombre: propuesto = '', casa, onSalir }: Props) {
     setSinPermiso(!si);
     return x;
   };
+  // Con un código a medias se cambia de app para mandarlo: la página no puede dormirse.
+  const lumbre = useRef<(() => void) | null>(null);
+  const apaga = () => {
+    lumbre.current?.();
+    lumbre.current = null;
+  };
+  const enciende = () => {
+    apaga();
+    lumbre.current = mantenDespierta(t('duelo.conecta.espera_titulo'));
+  };
+  useEffect(() => apaga, []);
+  const aMedias = donde.en === 'invita' || donde.en === 'entra';
+  const conectado = donde.en === 'partida';
+  useEffect(() => {
+    if (aMedias) return vigilaSueno(setDormida);
+    if (!conectado) return apaga();
+    // Ya conectados, hasta que vuelva a esta pantalla.
+    const mira = () => {
+      if (!document.hidden) apaga();
+    };
+    mira();
+    document.addEventListener('visibilitychange', mira);
+    return () => document.removeEventListener('visibilitychange', mira);
+  }, [aMedias, conectado]);
+
   const crea = async () => {
+    alMenu();
+    enciende();
     const este = intento.current;
     setDonde({ en: 'invita' });
     try {
@@ -173,14 +209,19 @@ export function DueloApp({ nombre: propuesto = '', casa, onSalir }: Props) {
     }
   };
   const responde = async (inv: InvitacionAbierta, codigo: string) => {
-    if (deCodigo(codigo)?.tipo === 'offer') return setError(t('duelo.conecta.otro_codigo'));
+    if (deCodigo(codigo)?.tipo === 'offer') {
+      setError(t('duelo.conecta.otro_codigo'));
+      return false;
+    }
     const ok = await inv.responde(codigo);
     setError(ok ? '' : t('duelo.conecta.malo'));
     if (ok) setConectando(true);
+    return ok;
   };
   const entra = async (codigo: string) => {
     if (deCodigo(codigo)?.tipo !== 'offer') return setError(t('duelo.conecta.malo'));
-    setError('');
+    alMenu();
+    enciende();
     const este = intento.current;
     setDonde({ en: 'entra', codigo: '' });
     try {
@@ -188,13 +229,22 @@ export function DueloApp({ nombre: propuesto = '', casa, onSalir }: Props) {
       if (!inv) throw new Error();
       if (este !== intento.current) return inv.enlace.cierra();
       conEnlace(inv.enlace, 'b');
-      setDonde({ en: 'entra', codigo: inv.codigo });
+      setDonde({ en: 'entra', codigo: inv.codigo, suyo: codigo });
     } catch {
       if (este !== intento.current) return;
       setDonde({ en: 'entra' });
       setError(t('duelo.conecta.fallo'));
     }
   };
+  // El enlace de vuelta: a la pestaña que espera, o de ella.
+  const espera = donde.en === 'invita' ? donde.inv : undefined;
+  useEffect(() => (espera ? recibe((c) => responde(espera, c)) : undefined), [espera]);
+  useEffect(() => {
+    if (!vuelta) return;
+    setDonde({ en: 'entrega', codigo: vuelta });
+    void entrega(vuelta).then((hecho) => setDonde({ en: 'entrega', codigo: vuelta, hecho }));
+  }, [vuelta]);
+
   const solo = () => {
     const p = practica(nombre, t('duelo.maquina'), VERSION);
     engancha(p);
@@ -284,7 +334,7 @@ export function DueloApp({ nombre: propuesto = '', casa, onSalir }: Props) {
       {donde.en === 'entra' &&
         (donde.codigo ? (
           <>
-            <Codigo codigo={donde.codigo} />
+            <Codigo codigo={donde.codigo} conEnlace={admiteEnlace(donde.suyo ?? '')} />
             <p class="duelo-lema">{t('duelo.conecta.devuelve_que')}</p>
           </>
         ) : donde.codigo === '' ? (
@@ -299,6 +349,33 @@ export function DueloApp({ nombre: propuesto = '', casa, onSalir }: Props) {
           casa={casa ?? null}
           onEquipo={(heroes) => guarda({ heroes })}
         />
+      )}
+      {donde.en === 'entrega' &&
+        (donde.hecho ? (
+          <p class="duelo-fin is-bien" role="status">
+            {t('duelo.entrega.hecho')}
+          </p>
+        ) : donde.hecho === undefined ? (
+          <p>{t('duelo.entrega.buscando')}</p>
+        ) : (
+          <>
+            <p class="duelo-mal" role="alert">
+              {t('duelo.entrega.nadie')}
+            </p>
+            <Codigo codigo={donde.codigo} conEnlace={false} />
+          </>
+        ))}
+      {aMedias && lumbre.current && <p class="duelo-lema">{t('duelo.conecta.lumbre')}</p>}
+      {aMedias && dormida > 0 && (
+        <div class="duelo-mal duelo-codigo" role="alert">
+          <p>{t('duelo.conecta.dormida', { s: dormida })}</p>
+          <button
+            class="btn btn-wood"
+            onClick={() => void (donde.en === 'entra' && donde.suyo ? entra(donde.suyo) : crea())}
+          >
+            {t('duelo.conecta.otro')}
+          </button>
+        </div>
       )}
       {error && (
         <p class="duelo-mal" role="alert">
