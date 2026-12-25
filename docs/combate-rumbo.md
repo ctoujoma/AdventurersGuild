@@ -966,10 +966,10 @@ peleas): una coraza común +4 iguala a la legendaria (59 %) y las ganzúas no ca
 - **Reglas montadas** (rama `claude/equipo-modelos`, sin PR; 25 dic): `data/piezas.ts` (`puntosPieza`), `dePieza` y `convertida`
   (`core/hilos.ts`), `FICHA.pieza` (`core/ficha.ts`). Puntos como las armas; el cuerpo los reparte entre defensa y lo suyo.
   Medido a nivel 8 (antes → ahora, media de uno solo y manada): dos comunes, guerrero 55 → 51, mago 25 → 24, pícaro 50 → 50;
-  raras a +2, 61 → 64, 29 → 30, 54 → 58; lo mejor sin ser legendario a +4, 72 → 71, 34 → 33, 59 → 68. **A decidir** en
-  «Las reglas del equipo»: cifras, ventaja de cada modelo (propuesta puesta en `PIEZAS`), Amparo en la Capa de piel de
-  ceniza, tres puntos más a las legendarias y no tocar a los enemigos.
-- Pendiente: en el tablero de la armería, los segundos modelos y las legendarias que no son armas salen con el icono de su tipo.
+  raras a +2, 61 → 64, 29 → 30, 54 → 58; lo mejor sin ser legendario a +4, 72 → 71, 34 → 33, 59 → 68.
+  **Aprobado** («Las reglas del equipo», 25 dic): esas cifras, la ventaja de cada modelo (`PIEZAS`), Amparo en la Capa de
+  piel de ceniza, tres puntos más a las legendarias (`DE_LEYENDA`) y no tocar a los enemigos.
+- En el tablero de la armería, cada modelo y cada legendaria con su dibujo a 12 × 12 (`CORTE_PIEZA`, `art/armasMini.ts`).
 - Las ventajas, desde rara, y cada modelo siempre la misma. La coraza común pierde Bloqueo
   y se le compensa con algo de defensa.
 - Un dibujo por modelo y, si queda bien, visto en el héroe (en todo): aprobados en la página «Los dibujos del equipo», menos los escudos. Hechos

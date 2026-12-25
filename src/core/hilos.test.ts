@@ -158,7 +158,11 @@ describe('el resto del equipo', () => {
         expect(slot === 'cuerpo' ? con.def > sin.def : con.def === sin.def).toBe(true);
         expect(con).not.toEqual(sin);
       }
-    for (const id of RELIQUIA_IDS) expect(tx(dePieza(id).desc)).not.toContain('objetos.');
+    for (const id of RELIQUIA_IDS) {
+      expect(tx(dePieza(id).desc)).not.toContain('objetos.');
+      const p = puntosPieza(dePieza(id));
+      expect(Object.values(p).reduce((a, b) => a + b, 0)).toBe(8);
+    }
   });
 
   it('las mejoras del cuerpo, a turnos; las del complemento, a lo suyo', () => {

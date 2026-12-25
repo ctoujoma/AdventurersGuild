@@ -4,7 +4,7 @@ import { puntos as reparto } from './hilos';
 /**
  * Los modelos del resto del equipo (solo con Beta): dos por pieza, los de las dos recetas que ya
  * había (el id es el de su receta). Cada uno da siempre lo mismo (`da`) y, desde raro, su ventaja
- * (`perk`; reparto propuesto, sin decidir: `docs/combate-rumbo.md`, «El resto del equipo»).
+ * (`perk`; `docs/combate-rumbo.md`, «El resto del equipo»).
  */
 export type PiezaId =
   | 'coraza'
@@ -58,9 +58,12 @@ export const esModelo = (id: PiezaId | ReliquiaId): id is PiezaId => id in PIEZA
 export const datosPieza = (id: PiezaId | ReliquiaId) =>
   esModelo(id) ? PIEZAS[id] : RELIQUIAS[id as ReliquiaId];
 
+/** Los puntos que dan de más las legendarias. */
+const DE_LEYENDA = 3;
+
 /**
  * Lo que da una pieza en la pelea (`core/ficha.ts`), en puntos: los mismos que un arma de su
- * calidad (común 1 … épica 4, legendaria 5) y sus mejoras. Las del cuerpo los reparten entre
+ * calidad (común 1 … épica 4; las legendarias, 8) y sus mejoras. Las del cuerpo los reparten entre
  * defensa y lo suyo, como las armas entre golpe y lo suyo (y las mejoras, a turnos); los
  * complementos los ponen todos en lo suyo (el crítico, la mitad por mejora: que no salgan
  * demasiados).
@@ -69,7 +72,8 @@ export function puntosPieza(
   it: Pick<Item, 'pieza' | 'rarity' | 'plus'>,
 ): Partial<Record<PiezaDa, number>> {
   const { da, icon } = datosPieza(it.pieza!);
-  const r = it.rarity ?? 0;
+  // Las legendarias destacan: tres puntos más que uno sobre la épica (usuario, 25 dic).
+  const r = it.rarity === 4 ? 4 + DE_LEYENDA : (it.rarity ?? 0);
   const plus = it.plus ?? 0;
   if (da === 'critico') return { critico: r + 1 + plus / 2 };
   if (!CUERPO.includes(icon) || da === 'defensa') return { [da]: r + 1 + plus };

@@ -1,4 +1,5 @@
 import type { HiloId } from '../data/hilos';
+import type { PiezaId } from '../data/piezas';
 
 /**
  * Las armas a 12 × 12, para la escena (`rackIcon` en `items.ts`): las mismas rejillas de 14 × 14
@@ -52,3 +53,91 @@ export function mini(rows: readonly string[], r: number): string[] {
     .filter((_, y) => !filas.includes(y))
     .map((f) => [...f].filter((_, x) => !columnas.includes(x)).join(''));
 }
+
+type Dos = readonly [number, number];
+/**
+ * El resto del equipo a 12 × 12, por modelo o por nombre de legendaria: las dos filas y las dos
+ * columnas que se quitan (vacías o repetidas, y a la misma distancia de los lados si es simétrica).
+ */
+export const CORTE_PIEZA: Readonly<
+  Record<PiezaId, readonly [Dos, Dos]> & Record<string, readonly [Dos, Dos]>
+> = {
+  coraza: [
+    [8, 13],
+    [4, 9],
+  ],
+  cota: [
+    [7, 13],
+    [4, 9],
+  ],
+  escudo: [
+    [3, 8],
+    [0, 13],
+  ],
+  escudoTachonado: [
+    [4, 9],
+    [4, 9],
+  ],
+  capa: [
+    [8, 13],
+    [0, 13],
+  ],
+  capaForrada: [
+    [9, 13],
+    [0, 13],
+  ],
+  botas: [
+    [4, 13],
+    [0, 13],
+  ],
+  botasCuero: [
+    [0, 1],
+    [0, 13],
+  ],
+  ganzuas: [
+    [2, 13],
+    [12, 13],
+  ],
+  ganzuasTempladas: [
+    [12, 13],
+    [3, 7],
+  ],
+  amuleto: [
+    [0, 13],
+    [0, 13],
+  ],
+  amuletoHierbas: [
+    [10, 13],
+    [12, 13],
+  ],
+  'Capa élfica': [
+    [8, 13],
+    [0, 13],
+  ],
+  'Capa de piel de ceniza': [
+    [5, 9],
+    [0, 13],
+  ],
+  'Coraza de escamas de sierpe': [
+    [8, 13],
+    [4, 9],
+  ],
+  'Escudo de escama blanca': [
+    [4, 13],
+    [0, 13],
+  ],
+  'Botas de siete leguas': [
+    [8, 13],
+    [6, 13],
+  ],
+  'Corona del Rey Ahogado': [
+    [0, 13],
+    [0, 13],
+  ],
+};
+
+/** Una rejilla de 14 × 14 sin esas filas ni esas columnas. */
+export const sinFilas = (rows: readonly string[], [f, c]: readonly [Dos, Dos]): string[] =>
+  rows
+    .filter((_, y) => !f.includes(y))
+    .map((r) => [...r].filter((_, x) => !c.includes(x)).join(''));

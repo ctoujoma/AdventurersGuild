@@ -2,8 +2,9 @@ import type { ItemIcon, Rarity, TrophyIcon } from '../core/model';
 import { P, darker } from './palette';
 import { PixelBuffer, alpha, toHex } from './pixel';
 import type { HiloId } from '../data/hilos';
+import type { PiezaId } from '../data/piezas';
 import { ARCO_DE_PIE, DE_PIE } from './armasDePie';
-import { CORTE, mini } from './armasMini';
+import { CORTE, CORTE_PIEZA, mini, sinFilas } from './armasMini';
 import { HILO_GRIDS, HILO_PAL } from './hiloGrids';
 import { GRIDS, ORN } from './itemGrids';
 import { PIEZA_GRIDS, type PiezaDibujo } from './piezaGrids';
@@ -355,24 +356,28 @@ const frameCache = new Map<string, PixelBuffer[]>();
 
 /**
  * El icono pequeño (12 × 12) del tablero de la bodega y de lo que sale de los talleres, en la
- * escena (donde el de 16 no cabe en su hueco). Las armas con modelo (`hilo`) y las legendarias
+ * escena (donde el de 16 no cabe en su hueco). Lo que tiene modelo (`hilo`) y las legendarias
  * (`unique`), con su propio dibujo acortado (`armasMini.ts`).
  */
 export function rackIcon(
   icon: ItemIcon,
   rarity: Rarity = 0,
   plus = 0,
-  hilo?: HiloId,
+  hilo?: HiloId | PiezaId,
   unique?: string,
 ): PixelBuffer {
   const u = uniqueOf(rarity, unique);
-  const suyo = u && u in CORTE ? u : hilo;
+  const suyo = u && (u in CORTE || u in CORTE_PIEZA) ? u : hilo;
   if (suyo) {
-    const key = `r:${suyo}:${rarity}`;
+    const key = `m:${suyo}:${rarity}`;
     let base = cache.get(key);
     if (!base) {
-      const { rows, pal } = suyo === u ? LEGENDS[u]! : tierRows(suyo as HiloId, tierOf(rarity));
-      base = fromRows(mini(rows, CORTE[suyo]!), pal, 1);
+      const { rows, pal } =
+        suyo === u
+          ? LEGENDS[u]!
+          : tierRows(suyo === 'ganzuas' ? 'ganzua' : (suyo as Dibujo), tierOf(rarity));
+      const corte = CORTE_PIEZA[suyo];
+      base = fromRows(corte ? sinFilas(rows, corte) : mini(rows, CORTE[suyo]!), pal, 1);
       cache.set(key, base);
     }
     return withPlus(base, key, plus);

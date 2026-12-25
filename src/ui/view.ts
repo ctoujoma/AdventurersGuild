@@ -29,13 +29,19 @@ import { taskLabel } from './crew';
 import { gearList, marcasDe, type Gear } from '../core/gear';
 import type { GearMark } from '../art/heroes/gear';
 import { modeloDe } from './ItemImage';
+import type { HiloId } from '../data/hilos';
+import { esModelo, type PiezaId } from '../data/piezas';
 import { idText, t, tx } from '../textos';
 
 /** Puentes entre el modelo del juego y el arte o la escena. */
 
-/** El dibujo propio de un arma para la escena (solo con Beta): su modelo o su legendaria. */
-const armaPropia = (i: Item) =>
-  !isBeta() ? {} : i.leyenda ? { unique: idText(i.name) } : i.hilo ? { hilo: i.hilo } : {};
+/** El dibujo propio de una pieza para la escena (solo con Beta): su modelo o su legendaria. */
+const dibujoPropio = (i: Item): { unique?: string; hilo?: HiloId | PiezaId } => {
+  if (!isBeta()) return {};
+  if (i.leyenda || (i.pieza && !esModelo(i.pieza))) return { unique: idText(i.name) };
+  const hilo = i.hilo ?? (i.pieza as PiezaId | undefined);
+  return hilo ? { hilo } : {};
+};
 
 const looks = new Map<string, HeroLook>();
 export function lookOf(h: Hero): HeroLook {
@@ -324,7 +330,7 @@ export function sceneModel(s: GameState, spot: boolean | string = false): SceneM
       icon: i.icon ?? 'espada',
       rarity: i.rarity ?? 0,
       ...(i.plus ? { plus: i.plus } : {}),
-      ...armaPropia(i),
+      ...dibujoPropio(i),
     })),
     trophies: s.trophies.map((t) => t.icon),
     vault: Math.min(1, s.gold / goldCap(s)),
@@ -361,9 +367,12 @@ export function sceneModel(s: GameState, spot: boolean | string = false): SceneM
           id: c.id,
           room: c.room,
           icon: c.item?.icon ?? (c.recipe ? RECIPES[c.recipe].icon : 'capa'),
-          hilo: c.item ? c.item.hilo : c.recipe && RECIPES[c.recipe].hilo,
+          ...(c.item
+            ? dibujoPropio(c.item)
+            : c.recipe && isBeta()
+              ? { hilo: RECIPES[c.recipe].hilo ?? RECIPES[c.recipe].pieza }
+              : {}),
           ...(isBeta() ? { modelo: modeloDe(c.item ?? (c.recipe ? RECIPES[c.recipe] : {})) } : {}),
-          ...(c.item?.leyenda ? { unique: idText(c.item.name) } : {}),
           rarity: c.item?.rarity ?? 0,
           frac: st.frac,
           stalled: st.hoursLeft === null,

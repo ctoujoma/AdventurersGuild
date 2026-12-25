@@ -1,3 +1,4 @@
+import { PIEZA_IDS, PIEZAS, RELIQUIAS, RELIQUIA_IDS } from '../data/piezas';
 import { deLeyenda } from '../core/hilos';
 import { HILOS, HILO_IDS, LEYENDAS, LEYENDA_IDS } from '../data/hilos';
 import { idText, t, tx } from '../textos';
@@ -56,9 +57,15 @@ describe('iconos del equipo', () => {
     const b = [
       ...HILO_IDS.map((id) => rackIcon('espada', 1, 0, id)),
       ...suyas.map((n) => rackIcon('espada', 4, 0, undefined, n)),
+      // Las comunes de siempre, antes: no comparten dibujo con las de modelo.
+      ...PIEZA_IDS.filter((id) => id === PIEZAS[id].icon).map((id) => rackIcon(PIEZAS[id].icon, 0)),
+      ...PIEZA_IDS.map((id) => rackIcon(PIEZAS[id].icon, 0, 0, id)),
+      ...RELIQUIA_IDS.map((id) =>
+        rackIcon(RELIQUIAS[id].icon, 4, 0, undefined, idText(t(`objetos.equipo.${id}.nombre`))),
+      ),
     ];
     for (const x of b) expect([x.w, x.h]).toEqual([14, 14]);
-    expect(new Set(b.map(sig)).size).toBe(HILO_IDS.length + suyas.length);
+    expect(new Set(b.map(sig)).size).toBe(b.length);
     expect(b.map(sig)).not.toContain(sig(rackIcon('espada', 4)));
   });
 
