@@ -1028,15 +1028,21 @@ la tabla):
 - **Ramas** a ~4 habilidades y 4 reacciones, y el nivel 15 (9 de 10 sin nada). Pedido: poner ya los
   «Próximamente» que falten, para reservar el sitio.
 - **Pergaminos y habilidades secretas.**
-- **Maestrías de arma:** en curso. **Decidido** (usuario, 25 dic; https://claude.ai/artifact/UnwkTaC9j351YtReG34CAM):
-  dos nodos por arma de cada clase (20 en total). Manejo, al nivel 8: +10 % de golpe normal y un 10 % más seguido.
-  Efecto propio, al 15, **contando golpes** (no al azar): espada, devuelve cada 3.er golpe que recibe (×1,3); puñal, el
-  segundo puñal da otro cada 3 (×0,6); hacha, cada 3 deja sangrando (1,8 golpes en 4 s, sin defensa); maza, cada 4
-  aturde 0,6 s (1,1 de verdad); arco, crítico el primero y luego uno de cada 4; báculo, cada 4 cura al más herido (×0,35
-  de su golpe); varita, cada 3 rebota a otro (×1; si está solo, ×0,5 al mismo). Mitad de oro y materiales, **días
-  normales**. Los enemigos, igual: medir los jefes a nivel 15 al terminar y decidir.
-  **Repartidas por ramas, con alguna repetida** (usuario, 25 dic): la espada del guerrero y el arco, en las dos. El
-  reparto y si la repetida cambia de efecto según la rama, por decidir en https://claude.ai/artifact/8a11Hrrkky9r2VsuWyfiNt.
+- **Maestrías de arma:** hechas en `claude/maestrias` (sin PR; a falta del visto bueno del usuario a los efectos, la
+  ficha y el árbol). **Decidido** (usuario, 25 dic; https://claude.ai/artifact/UnwkTaC9j351YtReG34CAM y
+  https://claude.ai/artifact/8a11Hrrkky9r2VsuWyfiNt): dos nodos por arma y rama. **Manejo**, al 8: +10 % de golpe
+  normal y un 10 % más seguido; el de un arma repetida se investiga una vez (`gemelo`). **Efecto propio**, al 15,
+  contando golpes. Mitad de oro y materiales, días normales; 25 nodos (~50 días, 16.750 de oro).
+  - **Reparto** (`MAESTRIAS`, `core/arboles.ts`): Muralla, espada (contraataque) y maza (aturde); Rompedor, espada
+    (sin defensa) y hacha (sangra); Sombra, puñal (doble) y espada (contraataque); Ponzoña, puñal (veneno); Elementos,
+    báculo (brasas) y varita (rebote); Arcano, báculo (cura); Sanador, báculo (cura); Inquisidor, maza (aturde) y
+    báculo (deslumbra); Arquero, arco (tiro medido); Trampero, arco (marca). Cifras: `EFECTOS`, `core/maestrias.ts`.
+  - **Se pone sola** con el arma que lleva. Si no es de su rama, sin maestría: la ranura, vacía y marcada, y aviso al
+    equipar. En el Campo de pruebas y los duelos (`LIBRE`) no hay.
+  - Efectos en la pelea: `world/visor/vfx-maestrias.ts`; para verlos, `tools/maestrias.ts`.
+  - **Medido a nivel 15** (Auto, cuatro con arma rara, árbol investigado, 600 peleas; sin → manejo → los dos): jabalí 71 → 80
+    → 89 %, Rey Ahogado 75 → 85 → 91, bestia 77 → 84 → 94, Sierpe 80 → 90 → 95, Dragona 92 → 94 → 97, Reina 93 → 97 → 99,
+    Archivero 95 → 97 → 99. Los enemigos no se han tocado: quién sube a los jefes, por decidir.
 - **Jefes de historia en el Muñeco** (no urgente).
 - **Paisaje más allá** del día 12–14 (encargo de arte).
 - **Oso con Zarpazo** a la primera línea (propuesta del 25 dic, sin respuesta). En las expediciones solo tienen

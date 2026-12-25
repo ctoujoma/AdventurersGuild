@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import type { EfectoId } from '../core/maestrias';
 import type { TraitId } from '../core/party';
 import { bossStill } from '../art/bossCalco';
 import { bufferCanvas } from '../art/canvas';
@@ -164,6 +165,15 @@ function foesOf(c: CombatRun, name: string, minion?: MinionKind): FoeChip[] {
   }));
 }
 
+/** El de una maestría que salta (las demás ya suenan con su golpe o su cura). */
+const MAESTRIA_SON: Partial<Record<EfectoId, [Sfx, number]>> = {
+  contraataque: ['parry', 0.5],
+  aturde: ['thud', 0.5],
+  rompe: ['parry', 0.6],
+  rebote: ['zap', 0.35],
+  deslumbra: ['glint', 0.5],
+};
+
 /** El sonido de un suceso, cuando la escena lo enseña (J7: desde los sucesos del motor). */
 function soundOf(e: CombatEvent, isHero: (id: string) => boolean): [Sfx, number] | null {
   switch (e.kind) {
@@ -197,6 +207,8 @@ function soundOf(e: CombatEvent, isHero: (id: string) => boolean): [Sfx, number]
     case 'heal':
     case 'raise':
       return ['holy', 0.5];
+    case 'maestria':
+      return MAESTRIA_SON[e.efecto] ?? null;
     case 'rasgo':
       // (El velo ya suena al levantarse.)
       return e.oro ? ['coin', 0.6] : e.rasgo === 'velo' ? null : ['glint', 0.5];

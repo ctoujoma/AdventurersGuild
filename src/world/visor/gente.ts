@@ -31,6 +31,7 @@ import { pack, tintColor, unpack } from './luz';
 import { isBeta } from '../../core/motor/beta';
 import { iluminar, lucesDe } from './luces';
 import { leyendaFx } from './vfx-leyendas';
+import { MEDIDO_ANTES, maestriaFx } from './vfx-maestrias';
 import { BLOOD, drawFxGlow, drawFxScene, drawFxSuelo, furOf, type Fx } from './vfx';
 import {
   GESTOS,
@@ -1282,6 +1283,20 @@ export class Gente {
         lk,
       );
       const himg = miedo ? palido(himg0) : himg0;
+      // El segundo puñal (sus maestrías), en la mano de atrás: por detrás del cuerpo.
+      if (h.crew.segundo && wid && !anda && !ga?.sinArma) {
+        const m2 = (tr?.maestrias ?? []).some((m) => ct >= m.at && ct < m.at + 0.34);
+        const h2 = HAND[m2 ? 'strike' : 'ready'];
+        pegaMano(
+          b,
+          h.crew,
+          x + dir * (h2.x - (m2 ? 10 : 14)),
+          hf - FEET_Y + h2.y + 1,
+          giroDe(wid, m2 ? 'strike' : 'ready', SWING) - (m2 ? 0 : 60),
+          dir < 0,
+          (col) => tintColor(col, l),
+        );
+      }
       heroSprs[i] = { img: himg, x, feet: hf, fx: 9, fy: FEET_Y, left: izq };
       cajas.heroes[i] = { x: x0, feet: hf, top: hf - FEET_Y + 4, half: 6 };
       put(b, himg, x, hf, 9, FEET_Y, izq, struck && hitNow!.p < 0.44 && flash ? white : undefined);
@@ -1480,6 +1495,21 @@ export class Gente {
     gestos.forEach((G, i) => {
       if (G) this.fx.push(...gestoFx(i, G, true));
     });
+    // Las maestrías de arma que saltan (y lo que dejan), hasta que cae quien las lleva encima.
+    if (end === undefined)
+      sc.heroes.forEach((tr, i) => {
+        const de = heroSprs[i];
+        for (const m of tr.maestrias ?? []) {
+          const s = ct - m.at;
+          if (s < -MEDIDO_ANTES || s > Math.max(1, m.s ?? 0)) continue;
+          if (s < 0 && m.efecto !== 'medido') continue;
+          const a = m.efecto === 'cura' ? heroSprs[m.to] : sprs[m.to];
+          if (!de || !a) continue;
+          const antes = m.antes === undefined ? undefined : (sprs[m.antes] ?? undefined);
+          const seed = Math.round(m.at * 10) * 7 + i;
+          this.fx.push(...maestriaFx({ ...m, seed }, s, de, a, heroDir[i]!, antes));
+        }
+      });
     // El salto del acechador (su estela y donde cae) y la Trampa al cerrarse.
     if (fil && end === undefined) {
       foes.forEach((_, j) => {

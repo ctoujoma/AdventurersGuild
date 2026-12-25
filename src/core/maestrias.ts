@@ -1,6 +1,6 @@
 /**
  * Las maestrías de arma (solo con Beta; usuario, 25 dic, «Maestrías de arma» en
- * `docs/combate-rumbo.md`). Cada rama tiene las de las armas que van con ella (`EFECTO_DE`), con dos
+ * `docs/combate-rumbo.md`). Cada rama tiene las de las armas que van con ella (`MAESTRIAS`, en `core/arboles.ts`), con dos
  * nodos por arma que se investigan en El Roble (`core/arboles.ts`):
  *
  * - **Manejo** (nivel 8): el golpe normal pega más y sale más seguido (`MANEJO`). El de un arma que

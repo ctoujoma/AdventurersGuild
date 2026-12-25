@@ -88,7 +88,7 @@ export function plano(nodos: readonly Nodo[], w: number, visto: number): Plano {
         [rs.slice(j * 2, j * 2 + 2), 1],
       ] as const)
         ys.forEach((n, i) => {
-          const x = ys.length === 1 ? 0.31 : i ? 0.375 : 0.18;
+          const x = ys.length === 1 ? 0.31 : i ? 0.385 : 0.17;
           // Ni en línea ni a la misma altura: cada uno cuelga de su rama.
           const baile = Math.round(5 * Math.sin(nv * 2.3 + lado * 1.7 + j));
           sitios.push({ n, lado, x: Math.round(lado * x * w), up: up + baile + (i ? 11 : 0) });

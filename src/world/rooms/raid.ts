@@ -803,6 +803,12 @@ export class RaidShow {
         if (w && c.brilla) this.hooks.burst('glint', w.x, w.y - 16, 5);
         break;
       }
+      case 'maestria': {
+        // La maestría de su arma: unas chispas donde da.
+        const w = skip ? null : this.crowd.where(s.to);
+        if (w) this.hooks.burst('glint', w.x, w.y - 16, 4);
+        break;
+      }
       case 'warn':
         this.warned = true;
         this.covered = false;
