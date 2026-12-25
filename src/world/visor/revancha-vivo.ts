@@ -4,7 +4,7 @@
  * (`vfx-revancha.ts`). Los tiempos, en segundos de verdad desde que lo suelta, los del motor.
  */
 import { PixelBuffer } from '../../art/pixel';
-import { SALTO } from '../../core/filas';
+import { SALTO, TUNEL } from '../../core/filas';
 import type { Deja } from '../../core/fight';
 import { REVANCHA } from '../../core/revanchas';
 import type { Act, Track } from './replay';
@@ -78,6 +78,15 @@ export function tenido(
     o.data[i] = ((c >>> 24) << 24) | (m(b, b1) << 16) | (m(g, g1) << 8) | m(r, r1);
   }
   return o;
+}
+
+/** Bajo tierra, a los `s` segundos de un viaje de `go`: lo que asoma (0–1) y lo recorrido (0–1). */
+export function bajoTierra(s: number, go: number): { fuera: number; k: number } {
+  const { hunde, asoma } = TUNEL;
+  return {
+    fuera: s < go / 2 ? 1 - tramo(s, 0, hunde) : tramo(s, go - asoma, go),
+    k: suave(tramo(s, hunde * 0.8, go - asoma)),
+  };
 }
 
 /** Lo que corren los jabatos (px/s). */

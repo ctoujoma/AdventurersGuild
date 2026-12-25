@@ -120,6 +120,9 @@ movimientos:
   salto:
     nombre: "Leap"
     texto: "Leaps over the front line and stays hitting one of those at the back. A Trap in place catches it."
+  tunel:
+    nombre: "Underground"
+    texto: "Burrows and comes up under someone, at the back if there is anyone. Nobody can reach it meanwhile. Red."
   barrido:
     nombre: "Sweep"
     texto: "A blow to everyone at once. Blue: a blue reaction stops it."

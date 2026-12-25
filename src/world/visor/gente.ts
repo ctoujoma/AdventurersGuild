@@ -54,7 +54,15 @@ import { t } from '../../textos';
 import { hash } from './tonos';
 import { drawEscondidos, hiding } from './sucesos';
 import { scriptOf, stubScript, type Act, type Script, type Track, type Trip } from './replay';
-import { CORRE, ENTRE, GOLPE, HUECO as HUECO_PASOS, POR_LINEA, type Linea } from '../../core/filas';
+import {
+  CORRE,
+  ENTRE,
+  GOLPE,
+  HUECO as HUECO_PASOS,
+  POR_LINEA,
+  TUNEL,
+  type Linea,
+} from '../../core/filas';
 import type { Spr } from './vfx-jefes';
 import { asoma } from './vfx-jefes';
 import {
@@ -77,6 +85,7 @@ import {
   CRECE_HIELO,
   dejado,
   ESCUPE,
+  bajoTierra,
   jabatos,
   librado,
   revanchaFx,
@@ -824,7 +833,7 @@ export class Gente {
       const j =
         golpe && golpe.at >= (viaje?.at ?? -1) ? golpe.blows[0]!.to : viaje?.dentro ? viaje.to : -1;
       const ft = sc.foes[j];
-      if (!ft || isDown(j) || foeMv[j]?.fase === 'salto') return dir;
+      if (!ft || isDown(j) || ['salto', 'tunel'].includes(foeMv[j]?.fase ?? '')) return dir;
       return dir * (foeXs[j]! - heroX(i)) < -2 ? -dir : dir;
     });
     // Al ir y volver, el enemigo va algo más cerca de la cámara (no pisa a los suyos).
@@ -1085,6 +1094,29 @@ export class Gente {
           : tinted(foeFrame(f, 'down', Math.max(0, 1 - (u * RISE - 0.3) / 0.9), t), l, lk);
         if (nuevo) asoma(b, img, foeXs[j]!, feet, f.foot, img.h - 1, dir > 0, (u * RISE - 0.3) / 1);
         else put(b, img, foeXs[j]!, feet + (u < 0.3 ? 1 : 0), f.foot, img.h - 1, dir > 0);
+        return;
+      }
+      // Bajo tierra: se hunde, corre por debajo (se ve el montón) y sale.
+      const bajo = foeMv[j]!;
+      if (!down && bajo.fase === 'tunel') {
+        const v = tr.trips!.filter((z) => z.at <= ct).at(-1)!;
+        const s = ct - v.at;
+        const sale = s > v.go / 2;
+        const u = bajo.fuera ?? 1;
+        const img = tinted(foeFrame(f, sale ? 'strike' : 'windup', sale ? u * 0.5 : 0.5, t), l, lk);
+        if (u > 0) asoma(b, img, foeXs[j]!, suelo, f.foot, img.h - 1, dir > 0, u);
+        else
+          this.fx.push({
+            k: 'rv',
+            que: 'monton',
+            x: foeXs[j]!,
+            floor: suelo,
+            dir: v.frente ? -dir : dir,
+            t: ct,
+          });
+        const pol = sale ? s - (v.go - TUNEL.asoma) : s;
+        if (pol >= 0 && pol < 0.6)
+          this.fx.push({ k: 'dust', x: foeXs[j]!, y: suelo, a: pol / 0.6, w: 16 });
         return;
       }
       // La entrada: el jefe ruge cuando llega el grupo (sin pose nueva: con la de carga).
@@ -2220,7 +2252,9 @@ function sitioDe(
   refugio = x,
 ): {
   x: number;
-  fase?: 'ida' | 'golpe' | 'vuelta' | 'huye' | 'salto';
+  fase?: 'ida' | 'golpe' | 'vuelta' | 'huye' | 'salto' | 'tunel';
+  /** Bajo tierra: lo que asoma (0–1). */
+  fuera?: number;
   charge?: boolean;
   d: number;
   alto: number;
@@ -2243,6 +2277,11 @@ function sitioDe(
     if (s >= trip.go) return { x: to, d: 0, alto: 0 };
     const k = s / Math.max(0.01, trip.go);
     const dx = Math.round((to - from) * k);
+    if (trip.tunel) {
+      const { fuera, k: va } = bajoTierra(s, trip.go);
+      const px = Math.round((to - from) * va);
+      return { x: from + px, fase: 'tunel', fuera, d: Math.abs(px), alto: 0 };
+    }
     // El acechador: un arco por encima de la primera línea.
     if (trip.salto)
       return {
