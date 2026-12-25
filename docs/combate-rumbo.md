@@ -883,7 +883,7 @@ atrás como la espada. **Los demás especiales**
 van por clases. Guerrero (Escudazo, Tajo, Desgarro y Provocar, `vfx-guerrero.ts`): aprobado. Pícaro (los cinco, `vfx-picaro.ts`): aprobado. Mago, clérigo y explorador (`vfx-mago.ts`, `vfx-clerigo.ts`,
 `vfx-explorador.ts`): aprobados, https://claude.ai/artifact/XyGgDn32prCvvHgc6pndKW. Todo en un mismo PR. El Castigo no se toca.
 Habrá más habilidades pronto: lo sustituido se guarda y las piezas van sueltas, ver [`especiales.md`](especiales.md).
-Falta el icono pequeño del tablero de la bodega (`rackIcon`).
+En el tablero de la armería y en lo que sale de los talleres, cada arma lleva también su dibujo, a 12 × 12 (`art/armasMini.ts`: la misma rejilla con el mango o la hoja más cortos), y el tablero tiene algo más de luz y relieve pintado en el dibujo, sin gastar GPU (`cuelga` en `salas/equipo.ts`) (usuario, 25 dic).
 
 **Efectos de las legendarias en el juego (24 dic, en la rama):** página
 https://claude.ai/artifact/85juppsY16ydz9nxk3LMUY (`tools/leyendas.html`). El grupo lleva `leyenda` (`fightRoster`)

@@ -50,6 +50,17 @@ describe('iconos del equipo', () => {
     expect(new Set(suyas.map((n) => sig(itemIcon('espada', 4, 0, idText(n))))).size).toBe(14);
   });
 
+  it('en la escena, cada modelo y cada legendaria a 12 × 12 con su dibujo, distinto de los demás', () => {
+    const suyas = LEYENDA_IDS.map((id) => idText(t(`objetos.equipo.${id}.nombre`)));
+    const b = [
+      ...HILO_IDS.map((id) => rackIcon('espada', 1, 0, id)),
+      ...suyas.map((n) => rackIcon('espada', 4, 0, undefined, n)),
+    ];
+    for (const x of b) expect([x.w, x.h]).toEqual([14, 14]);
+    expect(new Set(b.map(sig)).size).toBe(HILO_IDS.length + suyas.length);
+    expect(b.map(sig)).not.toContain(sig(rackIcon('espada', 4)));
+  });
+
   it('épicos y legendarios se animan; los demás, quietos', () => {
     expect(itemFrames('espada', 0)).toHaveLength(1);
     expect(itemFrames('espada', 1)).toHaveLength(1);
