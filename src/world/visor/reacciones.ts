@@ -16,6 +16,8 @@ import type { WeaponId } from '../weapons';
 
 /** Lo que tarda en llegar lo que venía (s). */
 const PEGA = 0.25;
+/** Cuándo salta de vuelta el de la Zancadilla. */
+const SALTA = 0.66;
 
 /** El enemigo se lanza hasta quien lo para (a `hasta` px del héroe) y sale rebotado. */
 const embiste = (u: number, d: Sitio, hasta = 0, rebota = 1): Actor => {
@@ -343,19 +345,32 @@ const MOVIMIENTOS: Readonly<Record<RespuestaId, Movimiento>> = {
       tiembla: entre(u, PEGA, 0.33) ? 1 : 0,
     }),
   },
+  // Salta hasta él aunque esté detrás de los suyos, barre a ras de suelo y vuelve de otro salto.
   zancadilla: {
     arma: 'daga',
-    accion: (u, d) => ({
-      heroe: {
-        dx: Math.round(vaYVuelve(u, 0, 0.2, 0.6, 0.9, Math.max(0, llega(d) + 12))),
-        dy: u < 0.55 ? 3 : 0,
-        pose: u < 0.15 ? 'windup' : u < 0.55 ? 'thrust' : 'ready',
-      },
-      enemigo: entre(u, PEGA, 0.9)
-        ? { foe: 'hurt', dx: 4, dy: -Math.round(8 * Math.sin(tramo(u, PEGA, 0.55) * Math.PI)) }
-        : {},
-      tiembla: entre(u, 0.55, 0.68) ? 2 : 0,
-    }),
+    dura: 1.2,
+    accion: (u, d) => {
+      const ida = tramo(u, 0, PEGA - 0.03);
+      const vuelta = tramo(u, SALTA, SALTA + 0.34);
+      const lejos = llega(d) + 12;
+      const alto = 24 + Math.min(14, d.dist * 0.08);
+      return {
+        heroe: {
+          dx: Math.round(lejos * (u < SALTA ? suave(ida) : 1 - suave(vuelta))),
+          dy:
+            ida < 1
+              ? -Math.round(alto * Math.sin(ida * Math.PI))
+              : u < SALTA
+                ? 3
+                : -Math.round(alto * 0.8 * Math.sin(vuelta * Math.PI)),
+          pose: ida < 1 ? 'up' : u < SALTA ? 'thrust' : vuelta < 1 ? 'up' : 'ready',
+        },
+        enemigo: entre(u, PEGA, 0.9)
+          ? { foe: 'hurt', dx: 4, dy: -Math.round(8 * Math.sin(tramo(u, PEGA, 0.55) * Math.PI)) }
+          : {},
+        tiembla: entre(u, PEGA, 0.36) || entre(u, 0.55, 0.66) ? 2 : 0,
+      };
+    },
   },
 };
 
@@ -388,7 +403,14 @@ export const REACCIONES = Object.fromEntries(
         ? [{ k: 'estado', estado: 'aturdido', spr: p.enemigo, t: u, seed: 1 }]
         : RESPUESTAS[id].color === 'verde' && u < PEGA + 0.12
           ? [{ k: 'estado', estado: 'veneno', spr: p.segundo ?? p.heroe, t: u, seed: 3 }]
-          : [];
+          : id === 'zancadilla'
+            ? [
+                // El polvo de los saltos: donde sale, donde cae y al volver.
+                { k: 'dust', x: p.heroe.x, y: p.floor, a: u / 0.35, w: 7 },
+                { k: 'dust', x: p.enemigo.x - 14, y: p.floor, a: (u - PEGA) / 0.4, w: 9 },
+                { k: 'dust', x: p.heroe.x, y: p.floor, a: (u - SALTA - 0.34) / 0.35, w: 6 },
+              ]
+            : [];
     return [
       id,
       {
