@@ -77,6 +77,8 @@ export type FxR3 =
       a: number;
       seed: number;
       texto?: string;
+      /** Solo la palabra (la reacción trae su propio dibujo). */
+      corto?: boolean;
     }
   /** Salta un rasgo: un aro fino de su color y chispas que suben (`moneda`: una que gira). */
   | {
@@ -357,34 +359,36 @@ function parado(b: PixelBuffer, f: Extract<FxR3, { k: 'parado' }>): void {
   const { x, y, a } = f;
   if (a < 0 || a >= 1) return;
   const c = tono(f.color);
-  if (a < 0.08) {
-    // Un instante: un estallido blanco grande.
-    for (let dy = -4; dy <= 4; dy++)
-      for (let dx = -4; dx <= 4; dx++) if (dx * dx + dy * dy <= 14) dot(b, x + dx, y + dy, WHITE);
-  }
-  // El aro grande, doble, que se abre deprisa.
-  const u = clamp01(a / 0.5);
-  if (u < 1) {
-    const r = 6 + u * 22;
-    aro(b, x, y, r, r * 0.6, (i) => (bayer(i, 2) < u ? null : i % 2 ? c.claro : WHITE), 40);
-    if (u < 0.7) aro(b, x, y, r * 0.65, r * 0.4, (i) => (i % 2 ? null : c.base), 28);
-  }
-  // Los trozos: rectangulitos que saltan, giran (cambian de forma) y caen al suelo.
-  for (let i = 0; i < 14; i++) {
-    const h1 = hash(f.seed * 31 + i * 5);
-    const h2 = hash(f.seed * 7 + i * 11);
-    const an = -Math.PI / 2 + (h1 - 0.5) * Math.PI * 1.6;
-    const v = 18 + h2 * 22;
-    const t = a * 1.3;
-    const px = x + Math.cos(an) * v * t;
-    let py = y + Math.sin(an) * v * t + 46 * t * t;
-    if (py > f.floor) py = f.floor;
-    if (a > 0.7 && bayer(i, 5) < (a - 0.7) / 0.3) continue;
-    const k = i % 4 === 0 ? WHITE : i % 2 ? c.claro : c.base;
-    dot(b, px, py, k);
-    // De dos píxeles: horizontal o vertical según gira.
-    if (Math.floor(a * 12 + i) % 2) dot(b, px + 1, py, k);
-    else dot(b, px, py + 1, k);
+  if (!f.corto) {
+    if (a < 0.08) {
+      // Un instante: un estallido blanco grande.
+      for (let dy = -4; dy <= 4; dy++)
+        for (let dx = -4; dx <= 4; dx++) if (dx * dx + dy * dy <= 14) dot(b, x + dx, y + dy, WHITE);
+    }
+    // El aro grande, doble, que se abre deprisa.
+    const u = clamp01(a / 0.5);
+    if (u < 1) {
+      const r = 6 + u * 22;
+      aro(b, x, y, r, r * 0.6, (i) => (bayer(i, 2) < u ? null : i % 2 ? c.claro : WHITE), 40);
+      if (u < 0.7) aro(b, x, y, r * 0.65, r * 0.4, (i) => (i % 2 ? null : c.base), 28);
+    }
+    // Los trozos: rectangulitos que saltan, giran (cambian de forma) y caen al suelo.
+    for (let i = 0; i < 14; i++) {
+      const h1 = hash(f.seed * 31 + i * 5);
+      const h2 = hash(f.seed * 7 + i * 11);
+      const an = -Math.PI / 2 + (h1 - 0.5) * Math.PI * 1.6;
+      const v = 18 + h2 * 22;
+      const t = a * 1.3;
+      const px = x + Math.cos(an) * v * t;
+      let py = y + Math.sin(an) * v * t + 46 * t * t;
+      if (py > f.floor) py = f.floor;
+      if (a > 0.7 && bayer(i, 5) < (a - 0.7) / 0.3) continue;
+      const k = i % 4 === 0 ? WHITE : i % 2 ? c.claro : c.base;
+      dot(b, px, py, k);
+      // De dos píxeles: horizontal o vertical según gira.
+      if (Math.floor(a * 12 + i) % 2) dot(b, px + 1, py, k);
+      else dot(b, px, py + 1, k);
+    }
   }
   // El texto, encima, que sube un poco y se va.
   if (f.texto && a > 0.05 && a < 0.75)

@@ -11,6 +11,7 @@ import { RITMO, STEP, type CombatEvent, type Order } from '../core/combat';
 import { engineFor, type CombatRun } from '../core/motor';
 import { isBeta } from '../core/motor/beta';
 import { alive } from '../core/fight';
+import type { ColorR3 } from '../core/movimientos';
 import { phaseMarks, tipoDe } from '../data/enemigos';
 import type { BossFight as Fight, GameState } from '../core/model';
 import { BOSSES, type BossKind } from '../data/bosses';
@@ -174,6 +175,15 @@ const MAESTRIA_SON: Partial<Record<EfectoId, [Sfx, number]>> = {
   deslumbra: ['glint', 0.5],
 };
 
+/** El de una reacción que para, por el color de lo parado: el rojo (y la Trampa), acero. */
+const PARA_SON: Partial<Record<ColorR3, Sfx>> = {
+  naranja: 'para_naranja',
+  azul: 'para_azul',
+  verde: 'para_verde',
+  morado: 'para_morado',
+  amarillo: 'para_amarillo',
+};
+
 /** El sonido de un suceso, cuando la escena lo enseña (J7: desde los sucesos del motor). */
 function soundOf(e: CombatEvent, isHero: (id: string) => boolean): [Sfx, number] | null {
   switch (e.kind) {
@@ -198,8 +208,12 @@ function soundOf(e: CombatEvent, isHero: (id: string) => boolean): [Sfx, number]
                 ? ['whoosh', 0.7]
                 : null;
     case 'cepo':
-    case 'answer':
       return ['parry', 0.9];
+    case 'answer':
+      return [(isBeta() && e.color && PARA_SON[e.color]) || 'parry', 0.9];
+    case 'purge':
+      // La verde que limpia sin parar nada.
+      return isBeta() ? ['para_verde', 0.7] : null;
     case 'fallo':
       return ['deselect', 0.5];
     case 'down':
@@ -481,6 +495,8 @@ export function BossFight({
         }
       }
     };
+    /** Cuándo sonó la última reacción verde. */
+    let verdeStep = -1;
     /** Lo que la escena enseña ya (s de pelea): sonidos, rótulos y el peso de cada golpe. */
     const show = (at: number) => {
       if (!combat) return;
@@ -489,7 +505,9 @@ export function BossFight({
         if (e.step * step > at) break;
         if (muted) continue;
         const snd = soundOf(e, isHero);
-        if (snd) audio.play(snd[0], snd[1]);
+        // (La que limpia a varios a la vez suena una vez.)
+        if (snd && !(snd[0] === 'para_verde' && verdeStep === e.step)) audio.play(snd[0], snd[1]);
+        if (snd?.[0] === 'para_verde') verdeStep = e.step;
         if (e.kind === 'special') bigStep = e.step;
         // El «¡Parado!» (4c): la escena se para un instante y tiembla.
         else if (e.kind === 'answer') impact.blow('parado');

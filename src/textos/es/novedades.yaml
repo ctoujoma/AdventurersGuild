@@ -274,3 +274,14 @@ maestrias:
   vacia:
     titulo: "Ojo con el arma"
     texto: "Cada rama vale para unas armas. Si lleva otra, la ranura sale vacía y te dice cuáles valen; al cambiarle el arma también te avisa."
+reacciones:
+  nombre: "Reacciones (Beta)"
+  propias:
+    titulo: "Cada reacción, su dibujo"
+    texto: "Hasta ahora todas se veían igual al parar un golpe. Ahora las 26 tienen su gesto: ponerse delante, esquivar, abrir una puerta mágica…"
+  grupo:
+    titulo: "Se ve a quién cubren"
+    texto: "Las que protegen al grupo lo cubren entero: el muro de escudos, la cúpula del mago, las alas del clérigo… Y las hierbas curan a la vista."
+  cortan:
+    titulo: "Y al enemigo, lo suyo"
+    texto: "Rompe las cadenas, devuélvele el hechizo o córtale el ataque antes de que lo suelte. Solo cambia cómo se ven: las reglas son las mismas."

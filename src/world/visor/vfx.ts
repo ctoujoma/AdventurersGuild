@@ -14,12 +14,14 @@ import type { FxFuego } from './vfx-fuego';
 import { drawEspecial, type FxEspecial } from './vfx-especiales';
 import { drawLeyenda, type FxLeyenda } from './vfx-leyendas';
 import { drawMaestria, type FxMaestria } from './vfx-maestrias';
+import { drawReaccion, type FxReaccion } from './vfx-reacciones';
 import { drawJefeGlow, drawJefeScene, isJefe, type FxJefe } from './vfx-jefes';
 import { drawR3Glow, drawR3Suelo, isR3, type FxR3 } from './vfx-r3';
 import { blend, clamp01, col, dot, puff } from './vfx-util';
 
 export type Fx =
   | FxMaestria
+  | FxReaccion
   /** Destello del golpe (por encima de la luz: brilla). */
   | { k: 'impact'; x: number; y: number; a: number; big: boolean; magia?: boolean }
   /** Zarpazo de una bestia: tres rayas que se abren sobre el golpeado. */
@@ -130,6 +132,7 @@ export function drawFxGlow(b: PixelBuffer, fx: Fx[], l: Luz): void {
     else if (f.k === 'bolt') bolt(b, f, l);
     else if (f.k === 'breath') breath(b, f);
     else if (f.k === 'especial') drawEspecial(b, f);
+    else if (f.k === 'reaccion') drawReaccion(b, f);
     else if (f.k === 'leyenda') drawLeyenda(b, f);
     else if (isJefe(f)) drawJefeGlow(b, f, l);
   }

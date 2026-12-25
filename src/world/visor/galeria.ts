@@ -46,6 +46,10 @@ export interface Puesto {
   enemigo: Spr;
   /** El de la segunda línea (o el aliado), si la entrada lo lleva. */
   segundo?: Spr;
+  /** En las reacciones: todos los suyos en pie, otro enemigo y si lo que venía era magia. */
+  grupo?: readonly Spr[];
+  otro?: Spr;
+  magia?: boolean;
   floor: number;
   /** 1: el enemigo a la derecha del héroe. */
   dir: number;
@@ -67,6 +71,10 @@ export interface Actor {
   tensa?: number;
   /** Sin el arma en la mano (la ha lanzado). */
   sinArma?: boolean;
+  /** Desaparecido (el Parpadeo, el Escapista): no se le ve. */
+  oculto?: boolean;
+  /** Girado entero (grados, hacia delante): rueda o se tira al suelo; sin el arma en la mano. */
+  vuelta?: number;
 }
 
 /** Lo que se mueven los de la galería en el segundo `s` (y el temblor de la escena, en px). */
@@ -74,6 +82,8 @@ export interface Actores {
   heroe?: Actor;
   enemigo?: Actor;
   segundo?: Actor;
+  /** Los demás del grupo (el Cuerpo a tierra los agacha a todos). */
+  grupo?: Actor;
   tiembla?: number;
 }
 
