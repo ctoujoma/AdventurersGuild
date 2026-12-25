@@ -935,7 +935,11 @@ pieza a +4 pueda subir de calidad con materiales caros. Otra, de un tester: gast
 - Legendaria repetida: elegir entre fundirla (+5) o desmontarla por cristal.
 - Primero, solo las armas. **Pendiente, no olvidar:** plan de mejora para el resto del equipo (corazas, capas,
   botas, amuletos…), después de este.
-- Por aclarar: qué da cada mejora (siempre golpe, o a turnos con lo suyo del arma).
+- Cada mejora, a turnos: +1 golpe, +2 lo suyo, +3 golpe, +4 lo suyo (las de golpe, todo a golpe). El crítico
+  sube la mitad (+5 % por mejora). Medido (1.500 peleas por caso): entre −3 y +1 puntos de victorias frente a
+  «siempre golpe».
+- Por decidir (página «El taller: mejorar, subir y desmontar»): la pantalla y las cantidades de subir de calidad,
+  desmontar y vender. Regla: vender da siempre más oro que desmontar y vender los materiales.
 
 ## Pendientes fuera de R1–R4 (no perder)
 
