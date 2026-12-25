@@ -285,3 +285,17 @@ reacciones:
   cortan:
     titulo: "And the enemy gets theirs"
     texto: "Break the chains, throw the spell back or cut an attack short before it lands. Only the looks change: the rules are the same."
+rangos:
+  nombre: "Ranks with steps"
+  escudos:
+    titulo: "Seven ranks, three steps each"
+    texto: "The guild now climbs from copper to legend, and each rank has three steps. Platinum and mithril are new, and you can keep climbing past Legend III."
+  rotulo:
+    titulo: "Your shield shows it"
+    texto: "The metal of the frame is the rank, and the rivets below, the step. You'll find it in the top bar and on the sign outside."
+  premio:
+    titulo: "A prize at every step"
+    texto: "New rank: one piece to choose out of three. Second step: a purse of gold. Third: a bigger one and some plans."
+  fama:
+    titulo: "How far to go"
+    texto: "Tap your fame to see the next step, its prize and what the next rank opens. With each step, quests get tougher and pay better."

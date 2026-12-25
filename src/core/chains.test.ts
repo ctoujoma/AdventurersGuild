@@ -140,7 +140,8 @@ describe('historias de oro y leyenda', () => {
   it('hay historia con jefe para cada rango alto, y todo en tierra', async () => {
     const { RANKS } = await import('./balance');
     const { coastAt } = await import('../art/map');
-    for (const r of RANKS.slice(2)) {
+    // (De Mitril para arriba vuelven los de antes: las revanchas.)
+    for (const r of RANKS.slice(2, 5)) {
       const next = RANKS[RANKS.indexOf(r) + 1]?.at ?? Infinity;
       const here = CHAINS.filter((c) => c.rep >= r.at && c.rep < next);
       expect(

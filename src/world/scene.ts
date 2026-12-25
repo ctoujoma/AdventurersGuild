@@ -102,6 +102,8 @@ export interface SceneModel {
   building: Building;
   /** Escudo del gremio (letrero y tapices) y perro guardián. */
   crest: { field: string; dark: string; symbol: string };
+  /** El rango del gremio, para el marco y los remaches del rótulo. */
+  rango?: { rango: number; paso: number };
   dog: boolean;
   /** El cuervo mensajero, posado en el rótulo. */
   raven?: boolean;

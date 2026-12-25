@@ -30,7 +30,7 @@ import {
   RAID_SOME_REP,
   SPY_DAYS,
   SPY_RISK,
-  rankIndex,
+  rangoTope,
   DOWNED_HP,
   RAID_DEATH,
   RAID_FALL_DEATH,
@@ -114,7 +114,7 @@ function tipoff(s: GameState, rng: Rng, events: DawnEvent[], firstTry: boolean):
 export function stepRaids(s: GameState, rng: Rng, events: DawnEvent[], odds = 1): Report | null {
   if (!s.raid) {
     if (!rng.chance(raidChance(s) * odds)) return null;
-    const strength = 8 + rankIndex(s.rep) * 5 + Math.floor(notoriety(s) / 15) + rng.int(-2, 3);
+    const strength = 8 + rangoTope(s.rep) * 5 + Math.floor(notoriety(s) / 15) + rng.int(-2, 3);
     s.raid = { day: s.day + rng.int(2, 4), band: rng.pick(BANDS), strength, warned: false };
     tipoff(s, rng, events, true);
     return null;

@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { audio } from '../audio/audio';
-import { DAYS, RANKS } from '../core/balance';
-import { customOf, nextPayment, nextRank, rankOf, salaries } from '../core/game';
+import { DAYS, RANKS, gradoAt, gradoDe, gradoRango } from '../core/balance';
+import { customOf, nextPayment, salaries } from '../core/game';
 import { beerCap, dailyYield, foodCap, hungryTonight } from '../core/larder';
 import { goldCap, vaultFull } from '../core/vault';
-import { rankUnlocks } from '../core/ranks';
+import { premioDe, rankUnlocks } from '../core/ranks';
+import { escudoDe, gradoAvance, gradoNombre } from './rango';
 import { dawnIn, shortDawn } from './when';
 import type { GameState, Report } from '../core/model';
 import { Counter } from './Counter';
@@ -24,7 +25,7 @@ type Tip = 'oro';
 type Pop = 'fama' | 'despensa' | 'almacen' | 'semana';
 
 /**
- * Barra superior: día, nombre y rango del gremio, oro, reputación, comida, cerveza y próximo pago. Al tocar
+ * Barra superior: día, nombre y rango del gremio, oro, fama, comida, cerveza y próximo pago. Al tocar
  * una cifra sale debajo una línea que explica qué es. A la derecha, la campana (avisos e informes),
  * el sonido y el engranaje (partidas, ajustes y menú principal).
  */
@@ -98,7 +99,10 @@ export function Hud({
   const due = pay ? pay.amount + salaries(game) : 0;
   const close = pay ? pay.day - game.day <= 2 : false;
   const short = pay ? game.gold < due : false;
-  const nr = nextRank(game);
+  // El escalón de ahora y el siguiente; `sube`: el siguiente rango que abre algo.
+  const grado = gradoDe(game.rep);
+  const at = gradoAt(grado + 1);
+  const sube = RANKS[gradoRango(grado) + 1];
   const [tip, setTip] = useState<Tip | null>(null);
   useEffect(() => {
     if (!tip) return;
@@ -109,7 +113,9 @@ export function Hud({
   const left = pay ? pay.day - game.day : 0;
   const when = dawnIn(left);
   const made = dailyYield(game);
-  const opens = nr ? rankUnlocks(RANKS.indexOf(nr)) : [];
+  const opens = sube ? rankUnlocks(gradoRango(grado) + 1) : [];
+  const premio = premioDe(grado + 1);
+  const escudo = useMemo(() => escudoDe(game), [game.custom, grado]);
   const hungry = hungryTonight(game);
   const tips: Record<Tip, string> = {
     oro: t('barra.hud.oro_de_que_caben', {
@@ -145,8 +151,11 @@ export function Hud({
         {game.mode !== 'libre' && <small>/{DAYS}</small>}
       </div>
       <div class="hud-name">
-        <b>{customOf(game).name}</b>
-        <span>{t('barra.hud.gremio_de', { nombre: rankOf(game).name })}</span>
+        <BufferImage buf={escudo} scale={2} />
+        <div>
+          <b>{customOf(game).name}</b>
+          <span>{t('barra.hud.gremio_de', { nombre: gradoNombre(grado) })}</span>
+        </div>
       </div>
       <div class="hud-stats">
         <button
@@ -164,15 +173,19 @@ export function Hud({
         </button>
         <button
           class={`hud-stat ${pop === 'fama' ? 'is-open' : ''}`}
-          aria-label={t('barra.hud.fama', { fama: game.rep, hay: !!nr, at: nr?.at ?? 0 })}
+          aria-label={t('barra.hud.fama', { fama: game.rep, hay: true, at })}
           aria-expanded={pop === 'fama'}
           onClick={() => flip('fama')}
         >
           <span class="hud-num">
-            <Icon name="star" size={16} />
+            {/* En estrecho no cabe el nombre: el escudo va aquí, en vez de la estrella. */}
+            <span class="hud-escudo">
+              <BufferImage buf={escudo} scale={1} />
+            </span>
+            <Icon name="star" size={16} class="hud-estrella" />
             <Counter value={game.rep} />
           </span>
-          {capBar(nr ? game.rep / Math.max(1, nr.at) : 1)}
+          {capBar(gradoAvance(game.rep))}
         </button>
         <button
           data-food
@@ -263,28 +276,32 @@ export function Hud({
       {/* U7: la fama, con lo que falta para el siguiente rango y lo que abre (antes, una frase larga). */}
       {pop === 'fama' && (
         <div class="hud-pop" role="dialog" aria-label={t('barra.hud.fama_titulo')}>
-          <h5>{t('barra.hud.gremio_de', { nombre: rankOf(game).name })}</h5>
-          <div class="hud-res">
-            <Icon name="star" size={16} />
-            <span>
-              {nr ? t('barra.hud.fama_hasta', { nombre: nr.name }) : t('barra.hud.fama_titulo')}
-            </span>
-            <b>{nr ? `${game.rep}/${nr.at}` : game.rep}</b>
-            {capBar(nr ? game.rep / Math.max(1, nr.at) : 1)}
+          <h5>{t('barra.hud.gremio_de', { nombre: gradoNombre(grado) })}</h5>
+          <div class="hud-res hud-fama">
+            <BufferImage buf={escudo} scale={2} />
+            <span>{t('barra.hud.fama_hasta', { nombre: gradoNombre(grado + 1) })}</span>
+            <b>
+              {game.rep}/{at}
+            </b>
+            {capBar(gradoAvance(game.rep))}
+            <small>
+              {t('barra.hud.fama_premio', {
+                premio:
+                  'pieza' in premio
+                    ? t('rangos.premio.da_pieza')
+                    : t('rangos.premio.da_oro', { oro: premio.oro, planos: premio.planos }),
+              })}
+            </small>
           </div>
-          {nr ? (
-            opens.length > 0 && (
-              <>
-                <p class="hud-pop-line">{t('barra.hud.fama_abre', { nombre: nr.name })}</p>
-                <ul class="hud-opens">
-                  {opens.map((o) => (
-                    <li key={o}>{o}</li>
-                  ))}
-                </ul>
-              </>
-            )
-          ) : (
-            <p class="hud-pop-line">{t('barra.hud.reputacion_ya_sois_el', { fama: game.rep })}</p>
+          {sube && opens.length > 0 && (
+            <>
+              <p class="hud-pop-line">{t('barra.hud.fama_abre', { nombre: sube.name })}</p>
+              <ul class="hud-opens">
+                {opens.map((o) => (
+                  <li key={o}>{o}</li>
+                ))}
+              </ul>
+            </>
           )}
           <p class="hud-pop-line">{t('barra.hud.fama_como')}</p>
         </div>

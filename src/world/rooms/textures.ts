@@ -57,7 +57,7 @@ import { wallSection } from './muros';
 import type { FacadeLook, RoofId, WallId } from '../../data/custom';
 
 /** Los colores y el símbolo del escudo (para pintarlo en la fachada). */
-type Crest = { field: string; dark: string; symbol: string };
+type Crest = { field: string; dark: string; symbol: string; rango?: Prop.RangoEscudo };
 import { NO_LOOK, hearthSpan, salonWall, type SalonLook } from './salon';
 import { BACK } from './view3d';
 import { memo } from './memo';
@@ -952,8 +952,10 @@ function gable(
   }
   if (crest && h > 30) {
     // El escudo pintado, al doble (o a su tamaño, si no cabe).
-    const s = Prop.shield(crest.field, crest.dark, crest.symbol);
-    const big = h > 36 ? 2 : 1;
+    const s = crest.rango
+      ? Prop.rankShield(crest.field, crest.dark, crest.symbol, crest.rango)
+      : Prop.shield(crest.field, crest.dark, crest.symbol);
+    const big = h > (crest.rango ? 46 : 36) ? 2 : 1;
     const cy = base - Math.round(h * 0.42);
     for (let j = 0; j < s.h; j++)
       for (let i = 0; i < s.w; i++) {

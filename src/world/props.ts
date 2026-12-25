@@ -836,7 +836,22 @@ export function signBoard(): PixelBuffer {
 }
 
 /** Letrero con el escudo del gremio: campo de color y símbolo pintado. */
-export function crestBoard(field: string, dark: string, symbol: string): PixelBuffer {
+export function crestBoard(
+  field: string,
+  dark: string,
+  symbol: string,
+  rango?: RangoEscudo,
+): PixelBuffer {
+  if (rango)
+    return piece(30, 25, (b) => {
+      b.rect(0, 0, 30, 25, W[4]!);
+      b.rect(1, 1, 28, 23, W[3]!);
+      b.hline(1, 1, 28, W[5]!);
+      for (let y = 6; y < 24; y += 6) b.hline(1, y, 28, W[2]!);
+      b.blit(rankShield(field, dark, symbol, rango), 7, 2);
+      b.rect(3, 2, 2, 2, P.gold);
+      b.rect(25, 2, 2, 2, P.gold);
+    });
   if (symbol === 'jarra' && field === '#a22633') return signBoard();
   return piece(30, 20, (b) => {
     b.rect(0, 0, 30, 20, W[4]!);
@@ -848,12 +863,46 @@ export function crestBoard(field: string, dark: string, symbol: string): PixelBu
   });
 }
 
+/** El brazo de madera del que cuelga el tablero: una viga que sale de la pared, con su tornapunta. */
+export function signBeam(): PixelBuffer {
+  return piece(46, 16, (b) => {
+    // La tornapunta, de la viga a la pared.
+    for (let k = 0; k < 3; k++) b.line(43, 13 - k, 33, 3 - k + 1, k ? W[3]! : W[2]!);
+    // La viga, con su cabeza rematada.
+    b.rect(1, 1, 43, 4, W[3]!);
+    b.hline(1, 1, 43, W[5]!);
+    b.hline(1, 4, 43, W[2]!);
+    b.rect(1, 1, 2, 4, W[4]!);
+    // La placa de hierro en la pared y las argollas de las cadenas.
+    b.rect(43, 0, 2, 15, P.slate);
+    b.set(43, 2, P.fog);
+    b.set(43, 12, P.fog);
+    for (const x of [6, 25]) b.rect(x, 4, 3, 2, P.slate);
+  });
+}
+
+/** Un tablero con las dos cadenas de las que cuelga, para balancearse entero. */
+export function chained(board: PixelBuffer): PixelBuffer {
+  const b = new PixelBuffer(board.w, board.h + 5);
+  for (const x of [5, board.w - 6])
+    for (let y = 0; y < 6; y++) b.set(x, y, y % 2 ? P.fog : P.slate);
+  b.blit(board, 0, 5);
+  return b;
+}
+
 /**
  * Rótulo de hierro: un brazo de forja con su voluta, que sale de la pared (a la derecha), y el
  * escudo en una tabla colgada de dos cadenas.
  */
-export function ironSign(field: string, dark: string, symbol: string): PixelBuffer {
-  return piece(34, 32, (b) => {
+export function ironSign(
+  field: string,
+  dark: string,
+  symbol: string,
+  rango?: RangoEscudo,
+): PixelBuffer {
+  // Con el rango, la tabla es más larga: caben los remaches de debajo.
+  const mas = rango ? 6 : 0;
+  return piece(34, 32 + mas, (b) => {
     // El brazo, con su arandela en la pared y la voluta de debajo.
     b.hline(1, 2, 33, P.slate);
     b.hline(1, 3, 33, P.black);
@@ -866,14 +915,15 @@ export function ironSign(field: string, dark: string, symbol: string): PixelBuff
     // Cadenas.
     for (const x of [6, 26]) for (let y = 4; y < 10; y++) b.set(x, y, y % 2 ? P.fog : P.slate);
     // La tabla con el escudo, de borde dorado y con la punta de abajo en pico.
-    b.rect(3, 10, 27, 18, W[3]!);
-    b.rect(4, 11, 25, 16, W[2]!);
+    b.rect(3, 10, 27, 18 + mas, W[3]!);
+    b.rect(4, 11, 25, 16 + mas, W[2]!);
     b.hline(3, 10, 27, P.gold);
-    b.hline(3, 27, 27, P.gold);
-    b.vline(3, 10, 18, P.gold);
-    b.vline(29, 10, 18, P.gold);
-    for (let k = 0; k < 4; k++) b.hline(9 + k * 2, 28 + k, 15 - k * 4, P.gold);
-    b.blit(shield(field, dark, symbol), 10, 12);
+    b.hline(3, 27 + mas, 27, P.gold);
+    b.vline(3, 10, 18 + mas, P.gold);
+    b.vline(29, 10, 18 + mas, P.gold);
+    for (let k = 0; k < 4; k++) b.hline(9 + k * 2, 28 + mas + k, 15 - k * 4, P.gold);
+    if (rango) b.blit(rankShield(field, dark, symbol, rango), 9, 12);
+    else b.blit(shield(field, dark, symbol), 10, 12);
   });
 }
 
@@ -886,8 +936,9 @@ export function ironSignParts(
   field: string,
   dark: string,
   symbol: string,
+  rango?: RangoEscudo,
 ): { arm: PixelBuffer; board: PixelBuffer; hook: number } {
-  const full = ironSign(field, dark, symbol);
+  const full = ironSign(field, dark, symbol, rango);
   const arm = new PixelBuffer(full.w, full.h);
   const board = new PixelBuffer(full.w, full.h - 4);
   if (full.relief) {
@@ -969,6 +1020,67 @@ export function shield(field: string, dark: string, symbol: string): PixelBuffer
       break;
   }
   return b.crop(8, 3, 14, 14);
+}
+
+/** El metal de cada rango (claro y oscuro), por índice de `RANKS`. */
+export const METAL_RANGO: readonly (readonly [string, string])[] = [
+  ['#b86f50', '#733e39'],
+  ['#8b9bb4', '#3a4466'],
+  ['#c0cbdc', '#5a6988'],
+  ['#feae34', '#be4a2f'],
+  ['#8be9ff', '#124e89'],
+  ['#63c7c0', '#193c3e'],
+  ['#e06fd0', '#68386c'],
+];
+
+/** El rango que enseña el escudo: índice de `RANKS` y escalón (1, 2, 3…). */
+export interface RangoEscudo {
+  rango: number;
+  paso: number;
+}
+
+/**
+ * El escudo con el marco del metal de su rango y, debajo, los remaches del escalón (usuario, 25
+ * dic): 16 × 21, sin contorno. Más de tres escalones, tres remaches.
+ */
+export function rankShield(
+  field: string,
+  dark: string,
+  symbol: string,
+  { rango, paso }: RangoEscudo,
+): PixelBuffer {
+  const [claro, oscuro] = METAL_RANGO[rango] ?? METAL_RANGO[0]!;
+  const s = shield(field, dark, symbol);
+  const dentro = (x: number, y: number) => x >= 0 && y >= 0 && x < s.w && y < s.h && !!s.get(x, y);
+  const b = new PixelBuffer(16, 21);
+  for (let y = 0; y < 16; y++)
+    for (let x = 0; x < 16; x++) {
+      const [i, j] = [x - 1, y - 1];
+      const junto = [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ].map(([dx, dy]) => dentro(i + dx!, j + dy!));
+      if (dentro(i, j)) {
+        if (junto.every(Boolean)) continue;
+        b.set(x, y, claro);
+      } else if (junto.some(Boolean)) b.set(x, y, oscuro);
+    }
+  // Lo de dentro, sin su filete (es el marco).
+  for (let y = 0; y < s.h; y++)
+    for (let x = 0; x < s.w; x++) {
+      const c = s.get(x, y);
+      if (c && !b.get(x + 1, y + 1)) b.set(x + 1, y + 1, c);
+    }
+  const n = Math.min(3, Math.max(1, paso));
+  const x0 = 8 - (n * 5 - 1) / 2;
+  for (let k = 0; k < n; k++) {
+    const x = Math.floor(x0 + k * 5);
+    b.rect(x, 17, 4, 4, oscuro);
+    b.rect(x + 1, 18, 2, 2, claro);
+  }
+  return b;
 }
 
 export function bush(seed: string, w = 22, h = 12): PixelBuffer {

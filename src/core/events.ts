@@ -4,7 +4,7 @@
  */
 import { hurt } from './health';
 import { botin, clasesDe } from './hilos';
-import { CARAVAN_EXPIRES, CARAVAN_PAY, FEAR_DAYS, QUIET_AFTER, rankIndex } from './balance';
+import { CARAVAN_EXPIRES, CARAVAN_PAY, FEAR_DAYS, QUIET_AFTER, rangoEncargos } from './balance';
 import { generateQuest, homeFight, homePower } from './generate';
 import { placeMsg } from '../data/places';
 import { chainDef, historiaParada } from './chains';
@@ -63,7 +63,7 @@ export function caravanQuest(s: GameState, rng: Rng): Quest {
   const q = generateQuest(
     rng,
     `q${s.uid++}`,
-    rankIndex(s.rep),
+    rangoEncargos(s.rep),
     `i${s.uid++}`,
     s.mode === 'libre',
     'Recuperar',

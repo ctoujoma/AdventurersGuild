@@ -5,8 +5,8 @@ terminos:
     termino: "Oro y próximo pago"
     texto: "Lo que hay en la caja. Junto al pergamino de arriba está lo que toca pagar y qué día: la cuota a Merlo más los salarios de la semana. Si no llega, se acaba la partida."
   reputacion_y_rango:
-    termino: "Reputación y rango"
-    texto: "Sube con los encargos bien hechos y baja con los fracasos. Con cada rango llegan encargos mejor pagados, mejores candidatos y más clientes en la taberna."
+    termino: "Fama y rango"
+    texto: "Sube con los encargos bien hechos y baja con los fracasos. Hay siete rangos, de cobre a leyenda, con tres escalones cada uno: el escudo los enseña. Con cada escalón llegan encargos más duros y mejor pagados y un premio; con cada rango, además, algo que se abre."
   riesgo_de_un_encargo:
     termino: "Riesgo de un encargo"
     texto: "Pan comido, Probable, Arriesgado o Suicida. Sale de comparar el grupo con el peligro del encargo; cambia según a quién mandes."

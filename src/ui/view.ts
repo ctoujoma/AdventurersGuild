@@ -1,6 +1,7 @@
 import { messengerSex } from '../core/messenger';
 import { isBeta } from '../core/motor/beta';
 import { armaDe } from '../core/armas';
+import { rangoEscudo } from './rango';
 import { robleScene } from '../core/roble';
 import { infirmaryPlan, restHours } from '../core/infirmary';
 import { nightCatNow } from '../core/nightCat';
@@ -307,6 +308,7 @@ export function sceneModel(s: GameState, spot: boolean | string = false): SceneM
       dark: CREST_COLORS[customOf(s).color].dark,
       symbol: customOf(s).symbol,
     },
+    rango: rangoEscudo(s),
     dog: customOf(s).dog,
     raven: !!customOf(s).raven,
     decor: customOf(s).decor ?? [],

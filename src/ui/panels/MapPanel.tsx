@@ -170,6 +170,8 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
   // (La del cronista no trae amenaza.)
   const lastChain = (game.chains ?? []).filter((c) => c.id !== 'cronista').at(-1);
   const threatAt = lastChain ? placeAt(chainDef(lastChain.id).steps.at(-1)!.place) : null;
+  // El recorrido de las historias se enseña solo mientras están a medias (usuario, 25 dic).
+  const enMarcha = (game.chains ?? []).filter((c) => c.status === 'activa');
   const missing = game.heroes.filter((h) => h.status === 'desaparecido');
   const exps = game.expeditions ?? [];
   const pinsAt: Record<string, number> = {};
@@ -565,11 +567,10 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
       ),
     };
   } else if (info?.kind === 'chain') {
-    const cs = (game.chains ?? []).find((c) => c.id === info.id);
+    const cs = enMarcha.find((c) => c.id === info.id);
     if (cs) {
       const def = chainDef(cs.id);
-      const done = cs.status === 'hecha';
-      const at = done ? def.steps.length - 1 : cs.step;
+      const at = cs.step;
       const p = placeAt(def.steps[at]!.place);
       const q = game.quests.find((x) => x.chain?.id === cs.id);
       const left = def.steps.length - cs.step - 1;
@@ -586,14 +587,13 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
             <span class="tiny">
               {t('paneles.map.cliente_y_paso', {
                 cliente: clientLabel(def.client),
-                hecha: done,
                 paso: cs.step + 1,
                 pasos: def.steps.length,
               })}
             </span>
             <ol class="mc-steps">
               {def.steps.slice(0, at + 1).map((st, i) => {
-                const now = !done && i === cs.step;
+                const now = i === cs.step;
                 return (
                   <li key={i} class={now ? 'now' : 'past'}>
                     <i>{now ? i + 1 : <Icon name="check" size={7} />}</i>
@@ -610,7 +610,7 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
                   </li>
                 );
               })}
-              {!done && left > 0 && (
+              {left > 0 && (
                 <li class="later">
                   <i>?</i>
                   <span>{t('paneles.map.pasos_por_descubrir', { n: left })}</span>
@@ -889,17 +889,16 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
                 style={{ ['--u' as string]: String(unit) }}
                 aria-hidden="true"
               >
-                {(game.chains ?? []).map((cs) => {
-                  const def = chainDef(cs.id);
-                  const done = cs.status === 'hecha';
-                  const upto = done ? def.steps.length - 1 : cs.step;
-                  const pts = def.steps.slice(0, upto + 1).map((st) => placeAt(st.place));
+                {enMarcha.map((cs) => {
+                  const pts = chainDef(cs.id)
+                    .steps.slice(0, cs.step + 1)
+                    .map((st) => placeAt(st.place));
                   return (
-                    <g key={cs.id} class={`thread ${done ? 'done' : ''}`}>
+                    <g key={cs.id} class="thread">
                       {pts.slice(1).map((q, i) => {
                         const a = pts[i]!;
                         // El último tramo de una historia en marcha lleva al paso que falta.
-                        const next = !done && i === pts.length - 2;
+                        const next = i === pts.length - 2;
                         return (
                           <g key={i} class={next ? 'next' : ''}>
                             <line x1={a.x} y1={a.y} x2={q.x} y2={q.y} />
@@ -955,17 +954,15 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
                 </b>
                 <small>{customOf(game).name}</small>
               </button>
-              {(game.chains ?? []).flatMap((cs) => {
+              {enMarcha.flatMap((cs) => {
                 const def = chainDef(cs.id);
-                const done = cs.status === 'hecha';
-                const upto = done ? def.steps.length - 1 : cs.step;
-                return def.steps.slice(0, upto + 1).map((st, i) => {
+                return def.steps.slice(0, cs.step + 1).map((st, i) => {
                   const p = placeAt(st.place);
-                  const now = !done && i === cs.step;
+                  const now = i === cs.step;
                   return (
                     <button
                       key={`${cs.id}-${i}`}
-                      class={`map-step ${now ? 'now' : 'past'} ${done ? 'closed' : ''}`}
+                      class={`map-step ${now ? 'now' : 'past'}`}
                       data-help={t('paneles.map.paso_ayuda', {
                         nombre: tx(def.name),
                         paso: i + 1,
