@@ -13,6 +13,7 @@ import type { Fx } from './vfx';
 import { TONO_R3, type ColorR3 } from './vfx-r3';
 import { lucesEspecial } from './vfx-especiales';
 import { luzLeyenda } from './vfx-leyendas';
+import { luzMaestria } from './vfx-maestrias';
 import { origin, type Spr } from './vfx-util';
 
 /** Una luz: dónde está, su color, su alcance y su fuerza (0–1). */
@@ -299,6 +300,11 @@ export function lucesDe(fx: readonly Fx[]): LuzFx[] {
       case 'leyenda': {
         const q = luzLeyenda(f);
         if (q) push(q.x, q.y, q.color, q.r, q.k);
+        break;
+      }
+      case 'maestria': {
+        const q = luzMaestria(f);
+        if (q) push(f.x, f.y, q.color, q.r, q.k);
         break;
       }
       case 'especial':

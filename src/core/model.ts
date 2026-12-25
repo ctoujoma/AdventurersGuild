@@ -582,6 +582,8 @@ export interface BossFight {
     /** Si es de un modelo, cuál y de qué calidad: su dibujo en la mano (`world/enMano.ts`). */
     hilo?: HiloId;
     rareza?: Rarity;
+    /** Pelea con un puñal en cada mano (su maestría): lo pone la escena, no se guarda. */
+    segundo?: true;
     /** Cómo quedó tras la pelea. */
     fate: HeroStatus;
   }[];

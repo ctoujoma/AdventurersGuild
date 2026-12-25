@@ -13,11 +13,13 @@ import { hash } from './tonos';
 import type { FxFuego } from './vfx-fuego';
 import { drawEspecial, type FxEspecial } from './vfx-especiales';
 import { drawLeyenda, type FxLeyenda } from './vfx-leyendas';
+import { drawMaestria, type FxMaestria } from './vfx-maestrias';
 import { drawJefeGlow, drawJefeScene, isJefe, type FxJefe } from './vfx-jefes';
 import { drawR3Glow, drawR3Suelo, isR3, type FxR3 } from './vfx-r3';
 import { blend, clamp01, col, dot, puff } from './vfx-util';
 
 export type Fx =
+  | FxMaestria
   /** Destello del golpe (por encima de la luz: brilla). */
   | { k: 'impact'; x: number; y: number; a: number; big: boolean; magia?: boolean }
   /** Zarpazo de una bestia: tres rayas que se abren sobre el golpeado. */
@@ -133,6 +135,7 @@ export function drawFxGlow(b: PixelBuffer, fx: Fx[], l: Luz): void {
   }
   const r3 = fx.filter(isR3);
   if (r3.length) drawR3Glow(b, r3, l);
+  for (const f of fx) if (f.k === 'maestria') drawMaestria(b, f);
 }
 
 /**

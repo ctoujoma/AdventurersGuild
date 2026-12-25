@@ -1006,7 +1006,7 @@ https://claude.ai/artifact/TMX5jXXNNifYEbf4ewqNCj; fuente: `tools/acechadores.ht
 | **Jefes que reaccionan** a los especiales del grupo. | falta |
 | **Movimientos:** pisotón, maldición, desgarro (osos, lobo enorme) y la carga que atraviesa. | falta |
 | **Zancadilla** con el salto del pícaro (crítico). | falta |
-| **Efectos propios de las reacciones** (visto por el usuario): las 26 enseñan el mismo «¡Parado!»; en la galería hay ya Interponerse, Desviar, Al vuelo, Muro y Purificar, sin llevar a la pelea. | falta |
+| **Efectos propios de las reacciones** (visto por el usuario; recordado el 25 dic tras las maestrías: revisar si se los damos): las 26 enseñan el mismo «¡Parado!»; en la galería hay ya Interponerse, Desviar, Al vuelo, Muro y Purificar, sin llevar a la pelea. | falta |
 | **Jugar bien tiene que notarse:** +15–20 puntos sobre Auto. El 25 dic, `npm run combate -- --rapido --modo jefe`: «sabe» 35,1 %, IA 34,9 %. Ojo: «sabe» es una estrategia fija, no una persona. Al final, que lo de arriba cambia las cifras. | falta |
 | **Icono de cómo pelea** cada enemigo. El usuario pregunta para qué sirve: explicarlo y que decida. | por decidir |
 | **Un icono por habilidad** (26 reacciones comparten 6; 28 especiales, 16). El usuario duda si confunde más: explicarlo y que decida. | por decidir |
@@ -1028,7 +1028,31 @@ la tabla):
 - **Ramas** a ~4 habilidades y 4 reacciones, y el nivel 15 (9 de 10 sin nada). Pedido: poner ya los
   «Próximamente» que falten, para reservar el sitio.
 - **Pergaminos y habilidades secretas.**
-- **Maestrías de arma.**
+- **Maestrías de arma:** hechas (PR de `claude/maestrias`). Efectos, ficha
+  y árbol, aprobados (usuario, 25 dic; https://claude.ai/artifact/NUgp8nmFKRHaxe17fx9a4n). **Decidido** (usuario, 25 dic; https://claude.ai/artifact/UnwkTaC9j351YtReG34CAM y
+  https://claude.ai/artifact/8a11Hrrkky9r2VsuWyfiNt): dos nodos por arma y rama. **Manejo**, al 8: +10 % de golpe
+  normal y un 10 % más seguido; el de un arma repetida se investiga una vez (`gemelo`). **Efecto propio**, al 15,
+  contando golpes. Mitad de oro y materiales, días normales; 25 nodos (~50 días, 16.750 de oro).
+  - **Reparto** (`MAESTRIAS`, `core/arboles.ts`): Muralla, espada (contraataque) y maza (aturde); Rompedor, espada
+    (sin defensa) y hacha (sangra); Sombra, puñal (doble) y espada (contraataque); Ponzoña, puñal (veneno); Elementos,
+    báculo (brasas) y varita (rebote); Arcano, báculo (cura); Sanador, báculo (cura); Inquisidor, maza (aturde) y
+    báculo (deslumbra); Arquero, arco (tiro medido); Trampero, arco (marca). Cifras: `EFECTOS`, `core/maestrias.ts`.
+  - **Se pone sola** con el arma que lleva. Si no es de su rama, sin maestría: la ranura, vacía y marcada, y aviso al
+    equipar. En el Campo de pruebas y los duelos (`LIBRE`) no hay.
+  - **Contraataque, solo cuerpo a cuerpo** (usuario, 25 dic): los golpes de lejos, o de quien pega desde detrás como la
+    Reina, ni cuentan ni se devuelven (`cuerpoACuerpo`). Medido (nivel 8, trío, 3.000 peleas; con el manejo → con el
+    efecto): contra bandas con arquero, Muralla 17,4 → 20,3 % (antes 21,9) y Sombra 16 → 18 (antes 19); maza 23,6 → 25,4
+    y segundo puñal 16,3 → 18,1. Contra lobos, bestias sueltas y los jefes a nivel 15 no cambia.
+  - Efectos en la pelea: `world/visor/vfx-maestrias.ts`; para verlos, `tools/maestrias.ts`.
+  - **Medido a nivel 15** (con los ataques de área de #439; Auto, cuatro con arma rara, árbol investigado, 600 peleas; sin →
+    manejo → los dos): jabalí 73 → 82 → 90 %, Rey Ahogado 75 → 84 → 91, bestia 76 → 85 → 94, Sierpe 80 → 89 → 94, Dragona
+    93 → 96 → 99, Reina 93 → 98 → 100, Archivero 95 → 97 → 99. Los enemigos no se han tocado: **los jefes los ajusta el
+    orquestador** (usuario, 25 dic), contando con que un jugador puede tener mucho equipo y muchas habilidades y otro
+    no. Hoy `jefeMedida` mira nivel, equipo y cuántos van (`homeFight`), pero no el árbol: ni habilidades ni maestrías.
+- **Más categorías de gremio** (idea del usuario, 25 dic; por diseñar): hoy hay cinco (`RANKS`: cobre 0, hierro 40,
+  plata 100, oro 180, leyenda 300 de fama) y hay testers con 4.000. Quiere más, con escalones (bronce I, II y III…).
+  Por decidir: nombres, fama de cada una, qué abren y si suben a los enemigos. Ojo: el índice del rango lo usan
+  las plantas, las salas, los encargos, los asaltos y los objetivos; los escalones no deberían moverlo.
 - **Jefes de historia en el Muñeco** (no urgente).
 - **Paisaje más allá** del día 12–14 (encargo de arte).
 - **Oso con Zarpazo** a la primera línea: decidido y hecho el 25 dic, además de su abrazo. En las expediciones solo tienen

@@ -9,6 +9,7 @@
  * unidad; si no, la vida de todos se reparte a partes iguales entre los muñecos: cada uno cae con
  * el golpe que se lleva su parte, y el último con el que acaba la pelea.
  */
+import type { EfectoId } from '../../core/maestrias';
 import type { CombatEvent, CombatSetup } from '../../core/combat';
 import type { AbilityId } from '../../core/fight';
 import type { TraitId } from '../../core/party';
@@ -98,6 +99,11 @@ export interface Track {
   fallos?: number[];
   /** Sus rasgos que saltan (`core/rasgos.ts`): cuándo, lo que dura (s) y las monedas del codicioso. */
   rasgos?: { at: number; rasgo: TraitId; s?: number; oro?: number; mal?: true }[];
+  /**
+   * La maestría de su arma que salta (`core/maestrias.ts`): cuándo, contra quién (un muñeco; en la
+   * cura, uno de los suyos), lo que dura (s) y, en el rebote, a quién había dado antes.
+   */
+  maestrias?: { at: number; efecto: EfectoId; to: number; s?: number; antes?: number }[];
 }
 
 /**
@@ -267,7 +273,10 @@ export class Guion {
     else if (e.kind === 'heal' && this.isHero(e.from) && this.isHero(e.to)) {
       const from = heroIx.get(e.from)!;
       const to = heroIx.get(e.to)!;
-      this.actAt(heroes[from]!, at, 'cura').blows.push({ to, amount: e.amount, crit: false });
+      // (La cura del báculo va con su golpe: el gesto es el del golpe.)
+      const mae = heroes[from]!.maestrias?.at(-1);
+      if (mae?.at !== at || mae.efecto !== 'cura')
+        this.actAt(heroes[from]!, at, 'cura').blows.push({ to, amount: e.amount, crit: false });
       heroes[to]!.taken.push({ at, from, amount: e.amount, crit: false, heal: true });
     } else if (e.kind === 'heal' && this.isFoe(e.from) && this.isFoe(e.to) && this.oneToOne) {
       // Un enemigo cura (o se cura): su gesto y la cifra en verde.
@@ -316,6 +325,17 @@ export class Guion {
       });
       // La suerte le deja en pie: su palabra, como los rasgos.
       if (e.saved) (heroes[to]!.rasgos ??= []).push({ at, rasgo: 'afortunado' });
+    } else if (e.kind === 'maestria' && this.isHero(e.from)) {
+      const tr = heroes[heroIx.get(e.from)!]!;
+      const act = tr.acts.at(-1);
+      const antes = act?.at === at ? act.blows[0]?.to : undefined;
+      (tr.maestrias ??= []).push({
+        at,
+        efecto: e.efecto,
+        to: this.isHero(e.to) ? heroIx.get(e.to)! : this.foeTo(e.to, at),
+        ...(e.s ? { s: e.s } : {}),
+        ...(e.efecto === 'rebote' && antes !== undefined ? { antes } : {}),
+      });
     } else if (e.kind === 'rasgo' && this.isHero(e.from)) {
       const tr = heroes[heroIx.get(e.from)!]!;
       (tr.rasgos ??= []).push({

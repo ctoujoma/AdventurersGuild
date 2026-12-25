@@ -33,10 +33,13 @@ export interface RobleEntrada {
 export type EstadoRoble =
   'hecho' | 'curso' | 'cola' | 'puede' | 'planta' | 'oculto' | 'secreto' | 'pronto';
 
+/** El mismo manejo en la otra rama: se investiga una vez. */
+const gemeloDe = (n: Nodo) => (n.k === 'maestria' ? n.gemelo : undefined);
+
 export function estadoRoble(s: GameState, n: Nodo): EstadoRoble {
   if (n.k === 'pronto') return 'pronto';
   if (!n.requisitos.some((r) => r.k === 'investigado') || investigado(n, s.arbol)) return 'hecho';
-  const i = robleDe(s).cola.findIndex((x) => x.id === n.id);
+  const i = robleDe(s).cola.findIndex((x) => x.id === n.id || x.id === gemeloDe(n));
   if (i >= 0) return i ? 'cola' : 'curso';
   if (!llegado(n, s.arbol ?? VACIO)) return 'oculto';
   if (!visible(n, s.arbol)) return 'secreto';
@@ -52,7 +55,10 @@ export const deSala = (cls: ClassId, rama?: RamaId): Nodo[] =>
 
 /** Cuántos lleva investigados, de cuántos. */
 export function cuenta(s: GameState, cls: ClassId, rama?: RamaId): { n: number; de: number } {
-  const xs = deSala(cls, rama);
+  // (De toda la clase, un manejo repetido cuenta una vez.)
+  const xs = deSala(cls, rama).filter(
+    (n, i, ys) => rama || !ys.slice(0, i).some((y) => y.id === gemeloDe(n)),
+  );
   return { n: xs.filter((x) => investigado(x, s.arbol)).length, de: xs.length };
 }
 

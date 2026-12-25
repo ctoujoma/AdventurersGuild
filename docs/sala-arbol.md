@@ -85,7 +85,7 @@ huecos** entre el anexo y El Roble (huecos 15 y 16; El Roble, del 17 al 19); en 
 encargo de arte, que el usuario pasa a otro agente. 4d-1 y 4d-1b ya están en `main`: en
 `core/arboles.ts`, `ArbolState.alcanzado` (nivel alcanzado por clase, nunca baja), `vista`,
 `investigable` (sin planta, cola ni oro: eso lo pongo yo) e `investiga`; la maestría es pieza
-(`k: 'maestria'`) sin nodos todavía.
+(`k: 'maestria'`), con sus nodos por rama desde el 25 dic (`core/maestrias.ts`).
 
 ## Paso 4: el código
 
@@ -280,7 +280,7 @@ El Roble»; sin tareas ni despedir: no es de la nómina). En la escena: `RobleLi
 
 - **Tiempos base: se quedan como están** (decidido por el usuario, 24 dic). Si se quiere que dure
   más, más nodos.
-- **Maestrías:** la pieza está (a mitad de precio), sin nodos: los pone quien haga los árboles.
+- **Maestrías:** hechas (25 dic; a mitad de precio), ver «Maestrías de arma» en `combate-rumbo.md`.
 - **Dónde se abre el árbol** (abajo del todo, «de momento»): revisarlo con muchos investigados.
 - **Probarlo jugando** con Beta: arreglarla tras la deuda, rescatar a fray Ovidio y el ritmo de los
   orbes.

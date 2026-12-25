@@ -15228,6 +15228,24 @@ div.item-count {
   display: grid;
   place-items: center;
 }
+.hab .hab-ran.is-sin {
+  box-shadow: inset 0 0 0 2px var(--letra-aviso);
+}
+.hab-ran.is-sin .hab-ran-n {
+  color: var(--letra-aviso);
+}
+.herokit-fichas .is-sin {
+  box-shadow: 0 0 0 2px var(--letra-aviso);
+}
+.hab .hab-mae {
+  padding: 10px 2px 4px;
+  font-size: var(--t-m);
+  color: var(--h-suave);
+}
+.hab .hab-mae.is-sin {
+  color: var(--letra-aviso);
+  font-weight: 700;
+}
 .hab-ran.is-cerr .hab-ran-n {
   color: var(--h-suave);
   font-weight: 400;
@@ -15347,6 +15365,12 @@ div.item-count {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.hab-fi.is-mae .hab-fi-t small {
+  white-space: normal;
+}
+.hab-fi.is-mae.is-sel .hab-fi-t small {
+  display: none;
 }
 .hab-fi-d {
   text-align: right;

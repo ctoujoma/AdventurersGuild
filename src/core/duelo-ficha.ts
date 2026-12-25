@@ -43,7 +43,9 @@ export function conFichas(equipo: readonly Elegido[], casa: Casa | null, nivel: 
   );
   return equipo.map((e, i) => {
     const h = grupo[i]!;
-    const arbol = suyo(e) ? casa!.arbol : LIBRE;
+    // (En los duelos no hay maestrías de arma; lo demás de su árbol, sí.)
+    const suArbol = casa?.arbol && { ...casa.arbol, sinMaestrias: true as const };
+    const arbol = suyo(e) ? suArbol : LIBRE;
     const u = heroUnit(h, { ...(casa ? { fac: casa.fac } : {}), party: grupo, arbol }, 2);
     // Su hermano de armas, por su sitio en el equipo (si va).
     const su = u.hermano ? equipo.findIndex((x) => x.quien?.id === u.hermano) : -1;

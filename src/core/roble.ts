@@ -143,7 +143,8 @@ export function porQueNo(s: GameState, id: string): string | null {
   // Sin cronista no avanza nada: no se deja pagar por una investigación parada.
   if (!r.cronista) return t('roble.error.sin_cronista');
   if (!n || !investigable(n, s.arbol)) return t('roble.error.no_se_puede');
-  if (r.cola.some((x) => x.id === id)) return t('roble.error.ya_en_cola');
+  const gemelo = n.k === 'maestria' ? n.gemelo : undefined;
+  if (r.cola.some((x) => x.id === id || x.id === gemelo)) return t('roble.error.ya_en_cola');
   if (nivel < plantaDe(n)) return t('roble.error.planta', { nivel: plantaDe(n) });
   if (r.cola.length > ROBLE_COLA) return t('roble.error.cola_llena');
   const p = precioDe(n);

@@ -112,7 +112,7 @@ describe('ventana de El Roble', () => {
   it('cuenta lo investigado por clase y por rama', () => {
     const s = partida();
     expect(cuenta(s, 'guerrero').n).toBe(1);
-    expect(cuenta(s, 'guerrero', 'rompedor')).toEqual({ n: 1, de: 5 });
+    expect(cuenta(s, 'guerrero', 'rompedor')).toEqual({ n: 1, de: 9 });
     expect(cuenta(s, 'guerrero', 'muralla').n).toBe(0);
   });
 

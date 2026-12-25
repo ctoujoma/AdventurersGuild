@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { GEAR } from '../data/items';
 import { LEYENDA_IDS, HILO_IDS } from '../data/hilos';
 import { TRAIT_INFO } from '../data/traits';
-import { LIBRE } from './arboles';
+import { ARBOLES, LIBRE } from './arboles';
 import { ARMAS_DE, leVale } from './armas';
 import { delArbol } from './clases';
 import { Duelo, Maquina, deHeroe, equipoValido, type Equipo } from './duelo';
@@ -72,6 +72,32 @@ function juega(k: string, a: Equipo, b: Equipo): Duelo {
 describe('el duelo con todo', () => {
   beforeAll(() => setBeta(true));
   afterAll(() => setBeta(false));
+
+  it('en los duelos no hay maestrías de arma, y lo demás del árbol sigue', () => {
+    const h = {
+      ...alguien(new Rng('mae'), 'mae', 15),
+      cls: 'picaro',
+      serie: 'punal',
+      worn: {},
+      kit: { rama: 'ponzona', ataque: 'hoja_veneno' },
+    } as unknown as Hero;
+    const con = (investigado: string[]) => {
+      const arbol = {
+        investigado: { picaro: investigado },
+        pergaminos: [],
+        alcanzado: { picaro: 15 },
+      };
+      const [e] = conFichas([deHeroe(h, arbol)], { heroes: [h], fac: {} as Casa['fac'], arbol }, 1);
+      return { u: e!.ficha!.u, suya: heroUnit(h, { party: [h], arbol }, 2) };
+    };
+    const especiales = ARBOLES.picaro.flatMap((n) => (n.k === 'maestria' ? [] : [n.id]));
+    const maestrias = ARBOLES.picaro.flatMap((n) => (n.k === 'maestria' ? [n.id] : []));
+    const [sin, todo] = [con(especiales), con([...especiales, ...maestrias])];
+    // (En su taberna sí le vale.)
+    expect(todo.suya.atk / todo.suya.every).toBeGreaterThan(sin.suya.atk / sin.suya.every);
+    expect(todo.u).toEqual(sin.u);
+    expect(todo.u.ability).toBe('hoja_veneno');
+  });
 
   it('la ficha llega entera al otro lado, sea quien sea', () => {
     for (let i = 0; i < 60; i++) {
