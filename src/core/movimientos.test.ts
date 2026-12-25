@@ -61,6 +61,13 @@ describe('las fichas de los enemigos (T3.1)', () => {
       pisoton: 'morado',
       maldicion: 'morado',
       desgarro: 'verde',
+      espalda: 'rojo',
+      calla: 'azul',
+      remolino: 'morado',
+      engulle: 'rojo',
+      piara: 'rojo',
+      hilos: 'morado',
+      hielo: 'morado',
     };
     for (const [id, m] of Object.entries(MOVES)) {
       expect(m.family, id).toBe(color[id as MoveId]);

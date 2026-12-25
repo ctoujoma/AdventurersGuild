@@ -127,6 +127,14 @@ export const ICONS = {
   // Los movimientos nuevos de los enemigos (por decidir).
   pisoton: ['..####...', '..####...', '..####...', '..#####..', '..######.', '.........', '#.#.#.#.#', '.#.....#.'],
   maldicion: ['..#####..', '.#######.', '.#ww#ww#.', '.#ww#ww#.', '.###w###.', '..#####..', '..#.#.#..', '.........', '#..###..#'],
+  // Los golpes de las revanchas (`core/revanchas.ts`).
+  espalda: ['..#####..', '.#.....#.', '#.......#', '#...w..w#', '#...w.w.#', '....ww..#', '....wwww.', '.........', '##...##..'],
+  calla: ['.#######.', '#.......#', '#w.....w#', '#.w...w.#', '#..www..#', '#.w...w.#', '#w.....w#', '.#######.', '...##....'],
+  remolino: ['..#####..', '.#.....#.', '#..www..#', '#.w...w.#', '#.w.w.w.#', '#.w..w..#', '#..w....#', '.#..####.', '..#......'],
+  engulle: ['#########', '#w#w#w#w#', '#.......#', '....w....', '...www...', '....w....', '#.......#', '#w#w#w#w#', '#########'],
+  piara: ['.##...##.', '####.####', '#w##.#w##', '####w####', '.........', '...##....', '..####...', '..#w##w..', '..####...'],
+  hilos: ['.#######.', '..#.#.#..', '..#.#.#..', '..#.#.#..', '..#www#..', '..#www#..', '...www...', '..w.w.w..', '...w.w...'],
+  hielo: ['...###...', '..#...#..', '.#..w..#.', '#..www..#', '#..www..#', '#...w...#', '#..w.w..#', '#..w.w..#', '#########'],
   a_andanada: ['.....#...', '######...', '.....#.#.', '..#######', '.....#.#.', '######...', '.....#...'],
 } as const satisfies Record<string, readonly string[]>;
 
@@ -150,6 +158,13 @@ const MOVE_ICON: Readonly<Record<MoveId, IconId>> = {
   pisoton: 'pisoton',
   maldicion: 'maldicion',
   desgarro: 'a_desgarro',
+  espalda: 'espalda',
+  calla: 'calla',
+  remolino: 'remolino',
+  engulle: 'engulle',
+  piara: 'piara',
+  hilos: 'hilos',
+  hielo: 'hielo',
 };
 const NAME_ICON: Readonly<Record<string, IconId>> = {
   aliento: 'aliento',

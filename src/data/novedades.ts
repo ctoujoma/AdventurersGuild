@@ -77,6 +77,10 @@ import rangosEscudos from '../assets/novedades/rangos-escudos.jpg';
 import rangosRotulo from '../assets/novedades/rangos-rotulo.jpg';
 import rangosPremio from '../assets/novedades/rangos-premio.jpg';
 import rangosFama from '../assets/novedades/rangos-fama.jpg';
+import guaridasMapa from '../assets/novedades/guaridas-mapa.jpg';
+import guaridasGolpes from '../assets/novedades/guaridas-golpes.jpg';
+import guaridasCarta from '../assets/novedades/guaridas-carta.jpg';
+import guaridasPremio from '../assets/novedades/guaridas-premio.jpg';
 
 export interface NewsSlide {
   card: GuideCard;
@@ -250,6 +254,14 @@ export const NEWS_DECKS: Record<string, NewsDeck> = {
       own(rangosRotulo, 'rotulo'),
       own(rangosPremio, 'premio'),
       own(rangosFama, 'fama'),
+    ],
+  },
+  guaridas: {
+    slides: [
+      own(guaridasMapa, 'mapa'),
+      own(guaridasGolpes, 'golpes'),
+      own(guaridasCarta, 'carta'),
+      own(guaridasPremio, 'premio'),
     ],
   },
 };

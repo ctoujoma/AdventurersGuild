@@ -16,7 +16,7 @@ import type { Facilities, GameState, Hero, Item, Worker } from '../core/model';
 import { customOf, gearInStock } from '../core/game';
 import { postOf, type Post } from '../core/guards';
 import { onWay, staffBeds, workerTitle } from '../core/workers';
-import { visitorsOf } from '../core/salon';
+import { enPared, visitorsOf } from '../core/salon';
 import { MORALE_LOW } from '../core/party';
 import { trainState } from '../core/training';
 import { goldCap } from '../core/vault';
@@ -334,7 +334,7 @@ export function sceneModel(s: GameState, spot: boolean | string = false): SceneM
       ...(i.plus ? { plus: i.plus } : {}),
       ...dibujoPropio(i),
     })),
-    trophies: s.trophies.map((t) => t.icon),
+    trophies: enPared(s).map((t) => t.icon),
     vault: Math.min(1, s.gold / goldCap(s)),
     mats: {
       fill: Object.fromEntries(

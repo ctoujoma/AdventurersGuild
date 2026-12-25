@@ -17,10 +17,12 @@ import { drawMaestria, type FxMaestria } from './vfx-maestrias';
 import { drawReaccion, type FxReaccion } from './vfx-reacciones';
 import { drawJefeGlow, drawJefeScene, isJefe, type FxJefe } from './vfx-jefes';
 import { drawR3Glow, drawR3Suelo, isR3, type FxR3 } from './vfx-r3';
+import { drawRevancha, drawRevanchaSuelo, type FxRevancha } from './vfx-revancha';
 import { blend, clamp01, col, dot, puff } from './vfx-util';
 
 export type Fx =
   | FxMaestria
+  | FxRevancha
   | FxReaccion
   /** Destello del golpe (por encima de la luz: brilla). */
   | { k: 'impact'; x: number; y: number; a: number; big: boolean; magia?: boolean }
@@ -106,6 +108,7 @@ export const BLOOD = [rgba('#a22633'), rgba('#6b1a26')];
  * runas, el cepo, la onda), para no taparle a nadie los pies.
  */
 export function drawFxSuelo(b: PixelBuffer, fx: Fx[], l: Luz): void {
+  for (const f of fx) if (f.k === 'rv') drawRevanchaSuelo(b, f);
   const r3 = fx.filter(isR3);
   if (r3.length) drawR3Suelo(b, r3, l);
 }
@@ -134,6 +137,7 @@ export function drawFxGlow(b: PixelBuffer, fx: Fx[], l: Luz): void {
     else if (f.k === 'especial') drawEspecial(b, f);
     else if (f.k === 'reaccion') drawReaccion(b, f);
     else if (f.k === 'leyenda') drawLeyenda(b, f);
+    else if (f.k === 'rv') drawRevancha(b, f, l);
     else if (isJefe(f)) drawJefeGlow(b, f, l);
   }
   const r3 = fx.filter(isR3);

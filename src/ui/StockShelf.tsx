@@ -1,3 +1,4 @@
+import { enPared } from '../core/salon';
 /**
  * Lo guardado en una sala, a la vista (raciones, jarras, pociones, oro): sobre una balda como la
  * del almacén, cada cosa con su dibujo grande, cuántas hay de cuántas caben y una barra de lo
@@ -118,6 +119,7 @@ export type ArconShelf = 'equipo' | 'tesoros' | 'trofeos';
  */
 export function arconStock(game: GameState, go?: (tab: ArconShelf) => void): Stock[] {
   const n = game.trophies.length;
+  const pared = Math.min(enPared(game).length, TROPHY_SLOTS);
   const trophies: Stock = {
     key: 'trofeos',
     label: t('paneles.room.estante.trofeos'),
@@ -129,7 +131,7 @@ export function arconStock(game: GameState, go?: (tab: ArconShelf) => void): Sto
       trophy_slots: TROPHY_SLOTS,
       trophy_appeal: TROPHY_APPEAL,
     }),
-    ...(n ? { note: t('paneles.room.estante.en_la_pared', { n: Math.min(n, TROPHY_SLOTS) }) } : {}),
+    ...(pared ? { note: t('paneles.room.estante.en_la_pared', { n: pared }) } : {}),
     ...(go ? { go: () => go('trofeos') } : {}),
   };
   const shelves = SHELVES.map((shelf): Stock => {

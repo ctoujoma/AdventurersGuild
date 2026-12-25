@@ -244,6 +244,8 @@ export interface Trophy {
   place: string;
   day: number;
   value: number;
+  /** El trofeo grande de un jefe (`core/revanchas.ts`) y la mejor versión vencida: el metal del marco. */
+  jefe?: { boss: BossKind; vez: number };
 }
 
 export interface Quest {
@@ -274,6 +276,8 @@ export interface Quest {
   chain?: { id: string; step: number };
   /** Día del último recordatorio de este paso de historia (`core/recordatorio.ts`). */
   recordado?: number;
+  /** Con más fuerza y su golpe nuevo: qué versión es (1, «(II)»; `core/revanchas.ts`). */
+  revancha?: number;
   /** Visita a un jefe ya vencido, en su guarida: su historia (`core/guaridas.ts`; no cuenta para el tablón). */
   guarida?: string;
   /** Salió de un rumor de la barra (no cuenta para el tablón; botín bueno o legendario). */
@@ -538,6 +542,8 @@ export interface Report {
   /** Informe de una expedición: su diario (con sus peleas, para verlas luego). */
   /** La carta del veterano que abre las expediciones (bloque 5): al cerrarla, su tutorial. */
   vet?: boolean;
+  /** La carta que avisa de que el jefe de esta historia ha vuelto a su guarida, más fuerte. */
+  guarida?: string;
   exp?: {
     log: ExpLine[];
     /** Para «La mochila» (bloque 4): el rumbo, días fuera, lejanía, si fue récord y lo que trajeron. */
@@ -933,6 +939,9 @@ export interface ChainState {
   vuelve?: number;
   /** El último día que se venció a su jefe (en la historia o en su guarida). */
   vencido?: number;
+  /** El día que se avisó de que ha vuelto más fuerte, y su mejor versión vencida (1, «(II)»). */
+  avisado?: number;
+  vez?: number;
   /** Sin recordatorios: lo pidió el jugador desde la carta. */
   callada?: boolean;
 }
@@ -1173,6 +1182,8 @@ export interface PremioRango {
   piezas: Item[];
   /** A quien ya jugaba antes de los escalones: lo cuenta entero, y la fama que tenía si bajó. */
   estreno?: { antes?: number };
+  /** No es de un rango, sino de la revancha contra este jefe. */
+  jefe?: { boss: BossKind; vez: number };
 }
 
 export interface GameState {

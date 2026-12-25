@@ -17,6 +17,8 @@ pelea:
   rumbo: "Expedición: {rumbo}"
   asalto: "El asalto a la taberna"
   sin_taberna: "El asalto se prueba con la partida abierta, en la taberna (desde Ajustes)."
+  revancha: "Versión"
+  vez: "{n, plural, =0 {La de su historia} =1 {(II), Platino} =2 {(III), Mitril} other {(IV), Leyenda}}"
   enemigo: "Enemigo"
   guardian: "Guardián: {nombre}"
   cuantos: "Cuántos"

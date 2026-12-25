@@ -49,7 +49,7 @@ import type { Point } from '../world/scene';
 import { cheat, testFight } from '../core/cheats';
 import { BossCall, BossFight, BossWait } from './BossFight';
 import { bossOf, fightRoster } from '../core/chains';
-import { visitaDe } from '../core/guaridas';
+import { visitable, visitaDe } from '../core/guaridas';
 import { missionCombat } from '../core/combat';
 import { Dawn } from './Dawn';
 import { DayBar } from './DayBar';
@@ -1919,6 +1919,13 @@ export function App() {
     setHushed((h) => ({ ...h, ...Object.fromEntries(ids.map((id) => [id, shown.day])) }));
   /** Tocar un aviso (o un consejo) lleva a donde se arregla. */
   const goAlert = (n: Notice) => goTo(n.go);
+  /** Pone en el tablón la visita a un jefe en su guarida (si no está ya) y abre su hoja. */
+  const visita = (id: string) => {
+    const q = visitaDe(dispatch({ type: 'visitar', id }), id);
+    if (!q) return;
+    audio.play('open');
+    setQuestId(q.id);
+  };
   const goTo = (g: Go) => {
     if ('room' in g) {
       setRoomId(g.room);
@@ -2797,12 +2804,7 @@ export function App() {
                 audio.play('open');
                 setQuestId(id);
               }}
-              onVisita={(id) => {
-                const q = visitaDe(dispatch({ type: 'visitar', id }), id);
-                if (!q) return;
-                audio.play('open');
-                setQuestId(q.id);
-              }}
+              onVisita={visita}
             />
           </Panel>
         )}
@@ -2919,6 +2921,14 @@ export function App() {
               if (report.vet && !gameRef.current.tips?.includes('expediciones')) setExpIntro(true);
             }}
             onQuest={cartaQuest ? () => goTo({ quest: cartaQuest.id }) : undefined}
+            onVisita={
+              report.guarida && visitable(game, report.guarida)
+                ? () => {
+                    setReportId(null);
+                    visita(report.guarida!);
+                  }
+                : undefined
+            }
             onCalla={
               cartaQuest && esRecordatorio(report)
                 ? () => {

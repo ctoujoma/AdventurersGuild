@@ -68,10 +68,26 @@ import {
   hundeFx,
   hundido,
   invocarFx,
+  puntaDe,
   rugidoFx,
   type Escena,
 } from './jefe-vivo';
 import { areaFx, areaSuelo, arrastrado } from './areas-vivo';
+import {
+  CRECE_HIELO,
+  dejado,
+  ESCUPE,
+  jabatos,
+  librado,
+  revanchaFx,
+  revanchaSuelo,
+  tenido,
+  titere,
+  tono,
+  traido,
+} from './revancha-vivo';
+import { REVANCHA } from '../../core/revanchas';
+import { esBloque } from '../../art/hielo';
 import { drawFuego, type FxFuego } from './vfx-fuego';
 
 type Crew = MarchNow['crew'][number];
@@ -718,7 +734,13 @@ export class Gente {
       fil && crew.length ? fil.centro - dir * 2 - delante(fil.hx.map((x) => x + dir * HH)) : 0;
     const frenteF =
       fil && foes.length
-        ? fil.centro + dir * 2 - -delante(fil.xs.map((x, j) => -(x - dir * bulto(foes[j]!).cara)))
+        ? fil.centro +
+          dir * 2 -
+          -delante(
+            fil.xs.flatMap((x, j) =>
+              esBloque(foes[j]) ? [] : [-(x - dir * bulto(foes[j]!).cara)],
+            ),
+          )
         : 0;
     /** Entre las dos líneas de los héroes, con la primera ya en el frente: donde va la Trampa. */
     const medio = fil
@@ -731,9 +753,11 @@ export class Gente {
           ? foeBase(j) + frenteF
           : v.cepo
             ? medio
-            : i < n
-              ? heroBase(i) + dir * (HH + bulto(foes[j]!).cara + 1)
-              : foeBase(j),
+            : v.dentro && i < n
+              ? heroEn(i, s).x
+              : i < n
+                ? heroBase(i) + dir * (HH + bulto(foes[j]!).cara + 1)
+                : foeBase(j),
       );
     /** Junto a uno que se ha colado (donde estaba en `s`), por el lado de donde viene el héroe. */
     const junto = (i: number, j: number, s: number) => {
@@ -743,11 +767,11 @@ export class Gente {
         ? fx + dir * (b.espalda + HH + 1)
         : fx - dir * (b.cara + HH + 1);
     };
-    const heroMv = crew.map((h, i) =>
+    const heroEn = (i: number, s: number): ReturnType<typeof sitioDe> =>
       fil
         ? sitioDe(
             sc.heroes[i],
-            cuando(sc.heroes[i]),
+            Math.min(s, cuando(sc.heroes[i])),
             heroBase(i),
             (j, frente, v) =>
               frente
@@ -757,18 +781,32 @@ export class Gente {
                   : foes[j]
                     ? foeBase(j) - dir * (bulto(foes[j]!).cara + HH + 1)
                     : heroBase(i),
-            vuelveAndando(h.crew),
+            vuelveAndando(crew[i]!.crew),
             // El cobarde que huye: a la segunda línea (el que ya está allí, unos pasos más atrás).
             heroBase(i) - dir * Math.round(sc.heroes[i]?.row === 1 ? 5 : ENTRE * fil.paso),
           )
-        : { x: heroBase(i), d: 0, alto: 0 },
-    );
+        : { x: heroBase(i), d: 0, alto: 0 };
+    const heroMv = crew.map((_, i) => heroEn(i, ct));
     const foeMv: ReturnType<typeof sitioDe>[] = foes.map((_, j) =>
       fil ? foeEn(j, ct) : { x: foeBase(j), d: 0, alto: 0 },
     );
     // (La ola negra arrastra a los de delante: `areas-vivo.ts`.)
-    const olas = crew.map((_, i) => arrastrado(sc.heroes[i], ct));
-    const heroX = (i: number) => (heroMv[i]?.x ?? heroBase(i)) - dir * olas[i]!.dx;
+    // (Y el remolino trae a los de atrás hasta el frente: `revancha-vivo.ts`.)
+    const olas = crew.map((_, i) => {
+      const r = traido(sc.heroes[i], ct);
+      if (!r.k || !fil) return arrastrado(sc.heroes[i], ct);
+      return { dx: -Math.round(r.k * (fil.hAdv[i]! + dir * frenteH)), vuelve: r.vuelve };
+    });
+    /** El hechizado por los hilos, que va a pegar a uno de los suyos. */
+    const titeres = crew.map((_, i) => titere(sc.heroes[i], ct));
+    const enSitio = (i: number) => (heroMv[i]?.x ?? heroBase(i)) - dir * olas[i]!.dx;
+    const heroX = (i: number) => {
+      const x = enSitio(i);
+      const z = titeres[i];
+      if (!z) return x;
+      const va = enSitio(z.to) - x;
+      return x + Math.round(z.k * (va - Math.sign(va) * 13));
+    };
     const heroY = (i: number) => (fil ? (fil.hy[i] ?? 0) : 0);
     const foeXs = foeMv.map((mv) => (entra ? mv.x + dir * entra : mv.x));
     /**
@@ -778,6 +816,9 @@ export class Gente {
     const heroDir = crew.map((_, i) => {
       const tr = sc.heroes[i];
       if (!fil || !tr || end !== undefined || !foes.length) return dir;
+      const z = titeres[i];
+      if (z) return enSitio(z.to) < enSitio(i) ? -1 : 1;
+      if (dejado(tr, ct, 'hilos') || (olas[i]!.vuelve && olas[i]!.dx < 0)) return -dir;
       const viaje = tr.trips?.filter((v) => v.at <= ct && !v.atras).at(-1);
       const golpe = tr.acts.filter((a) => a.at <= ct && a.kind === 'golpe' && a.blows[0]).at(-1);
       const j =
@@ -787,7 +828,21 @@ export class Gente {
       return dir * (foeXs[j]! - heroX(i)) < -2 ? -dir : dir;
     });
     // Al ir y volver, el enemigo va algo más cerca de la cámara (no pisa a los suyos).
-    const yOf = (j: number) => pos.ys[j]! + (foeMv[j]?.fase ? 2 : 0);
+    // El hielo, justo delante del encerrado.
+    const yOf = (j: number) =>
+      esBloque(foes[j])
+        ? heroY(sc.foes[j]?.trips?.at(-1)?.to ?? 0) + 0.5
+        : pos.ys[j]! + (foeMv[j]?.fase ? 2 : 0);
+    /** Los golpes de revancha que se están viendo: quién y hace cuánto. */
+    const revanchas = (hace: (a: Act, s: number, j: number) => void): void => {
+      if (end !== undefined || !fil) return;
+      sc.foes.forEach((tr, j) => {
+        for (const a of tr.acts) {
+          const s = ct - a.at;
+          if (a.move && s >= -0.35 && s <= GOLPE_FX) hace(a, s, j);
+        }
+      });
+    };
     // R3 (parte 4, con Beta): el especial que hace ahora cada héroe, con su gesto y su efecto
     // (`gestos.ts`): empieza un poco antes del golpe del motor (`pega`) y dura lo suyo.
     const gestos: (EnGesto | null)[] = crew.map((_, i) => {
@@ -937,6 +992,11 @@ export class Gente {
         if (!heroDown(i))
           sueloGestos.push(...areaSuelo(sc.heroes[i], ct, heroX(i), e.feet + heroY(i)));
       });
+    revanchas((a, s, j) => {
+      sueloGestos.push(...revanchaSuelo(a, s, foeXs[j]!, e.feet, dir, fil!.centro));
+      if (a.move === 'calla' && s > 0.04 && s < 0.6)
+        this.shake = Math.round(3 * (1 - s / 0.6)) * (Math.floor(t * 40) % 2 ? 1 : -1);
+    });
     if (sueloGestos.length) drawFxSuelo(b, sueloGestos, l);
     for (const G of gestos)
       if (G?.act.tiembla) this.shake = (Math.floor(t * 40) % 2 ? 1 : -1) * G.act.tiembla;
@@ -955,12 +1015,55 @@ export class Gente {
     const lunge = (p: number) => (p > 0.3 && p < 0.58 ? 3 : 0);
     const heroActs = sc.heroes.map(actOf);
     // Los enemigos (los caídos, debajo).
+    /** El bloque de hielo: crece, se raja con lo que le dan y salta en pedazos. */
+    const pintaHielo = (j: number, f: FoeArt, tr: Track): void => {
+      if (end !== undefined || ct >= tr.downAt) return;
+      const de = tr.trips?.at(-1)?.to ?? 0;
+      const taken = takenOf(tr);
+      const dado = taken.some(({ p }) => p < 0.44);
+      const x = foeXs[j]! + (dado && flash ? 1 : 0);
+      const feet = Math.round(e.feet + heroY(de)) + 4;
+      const k = Math.min(1, (ct - (tr.bornAt ?? ct)) / CRECE_HIELO);
+      const { idle } = f.poses;
+      const alto = Math.max(1, Math.round(idle.h * k));
+      const img = k < 1 ? idle.crop(0, idle.h - alto, idle.w, alto) : idle;
+      put(b, img, x, feet, f.foot, alto - 1, false);
+      sprs[j] = { img, x, feet, fx: f.foot, fy: alto - 1, left: false };
+      cajas.foes[j] = { x, feet, top: feet - idle.h, half: Math.round(f.span / 2) };
+      const vida = sc.heroes[de]?.deja?.filter((d) => d.que === 'hielo' && d.at <= ct).at(-1)?.vida;
+      const va = vida
+        ? tr.taken.reduce((s, h) => s + (h.at <= ct && !h.miss ? h.amount : 0), 0) / vida
+        : 0;
+      if (k >= 1) {
+        this.fx.push({
+          k: 'rv',
+          que: 'rajas',
+          x,
+          floor: feet - 4,
+          n: Math.min(4, Math.floor(va * 5)),
+        });
+        const y = feet - idle.h - 5;
+        this.fx.push({ k: 'rv', que: 'barra', x, y, w: 22, va: 1 - va, hex: '#8be9ff' });
+      }
+      taken.forEach(({ x: hit, p }, i) => {
+        if (!hit.amount) return;
+        this.fx.push({ k: 'impact', x, y: feet - 18, a: (p - 0.32) / 0.16, big: hit.crit });
+        this.pops.push({
+          ...conVentaja(hit),
+          x: x + 14,
+          y: feet - 34 - i * 7,
+          u: (p - 0.32) / 0.68,
+          color: hit.crit ? '#fee761' : '#ffffff',
+        });
+      });
+    };
     const pintaEnemigo = (j: number): void => {
       const f = foes[j]!;
       const tr = sc.foes[j];
       if (!tr) return;
       // Uno nuevo que invocan: no está hasta que sale del suelo.
       if (tr.bornAt !== undefined && ct < tr.bornAt) return;
+      if (esBloque(f)) return pintaHielo(j, f, tr);
       const suelo = e.feet + yOf(j);
       const down = isDown(j);
       // En el aire, si salta (T4.4): los pies, sobre su sombra.
@@ -1249,8 +1352,33 @@ export class Gente {
       // (Todo lo suyo, hacia donde mira.)
       const dir = heroDir[i]!;
       const tr = sc.heroes[i];
-      const x0 = heroX(i);
-      const mvH = heroMv[i]!;
+      // Lo escupe la sierpe: vuela de su boca a su sitio.
+      const sale = librado(tr, ct, 'tragado');
+      const vuelo = sale !== undefined && sale < ESCUPE && !heroDown(i) ? sale / ESCUPE : 1;
+      const boca = foeXs[0]! - dir * 26;
+      const x0 = heroX(i) + Math.round((boca - heroX(i)) * (1 - vuelo));
+      const mvH =
+        vuelo < 1
+          ? {
+              ...heroMv[i]!,
+              alto: Math.round(24 * (1 - vuelo) + Math.sin(Math.PI * vuelo) * 14),
+            }
+          : heroMv[i]!;
+      // Dentro de ella: no se le ve; lo que le quita, sobre ella (y su silueta, después).
+      const traga = end === undefined ? dejado(tr, ct, 'tragado') : undefined;
+      if (traga && tr && ct - traga.at > 0.1 && !heroDown(i)) {
+        takenOf(tr).forEach(({ x: hit, p }, k) => {
+          if (hit.amount)
+            this.pops.push({
+              text: String(hit.amount),
+              x: foeXs[0]! - dir * 34,
+              y: e.feet - 52 - k * 7,
+              u: (p - 0.32) / 0.68,
+              color: '#63c74d',
+            });
+        });
+        return;
+      }
       const suelo = e.feet + heroY(i);
       // Con su gesto (R3), la postura, el paso, el salto y el arma son los del gesto.
       const G = gestos[i];
@@ -1287,23 +1415,29 @@ export class Gente {
       // Con el arco (Beta): tensa antes de soltar, con el brazo al frente.
       const tiro =
         wid === 'arco' && !G && end === undefined && tr ? this.tiro(tr, phase, span) : null;
+      // Con los hilos, los golpes a los suyos.
+      const zp = titeres[i] ? phase(titeres[i]!.at) : -1;
       const pose = posturaDe(
         wid,
-        G || ga?.pose
-          ? (ga?.pose ?? 'ready')
-          : tiro
-            ? 'thrust'
-            : !act
-              ? 'ready'
-              : heal
-                ? p < 0.6
-                  ? 'up'
-                  : 'ready'
-                : p < 0.3
-                  ? 'windup'
-                  : p < 0.58
-                    ? 'strike'
-                    : 'ready',
+        zp >= 0 && zp < 0.58
+          ? zp < 0.3
+            ? 'windup'
+            : 'strike'
+          : G || ga?.pose
+            ? (ga?.pose ?? 'ready')
+            : tiro
+              ? 'thrust'
+              : !act
+                ? 'ready'
+                : heal
+                  ? p < 0.6
+                    ? 'up'
+                    : 'ready'
+                  : p < 0.3
+                    ? 'windup'
+                    : p < 0.58
+                      ? 'strike'
+                      : 'ready',
       );
       const taken = tr && end === undefined ? takenOf(tr) : [];
       const hitNow = taken.find(({ x, p: q }) => !x.heal && !x.miss && !x.quema && q < 0.62);
@@ -1330,7 +1464,7 @@ export class Gente {
       const poses = fightSprites(h.look, h.enMano);
       const himg0 = tinted(
         olas[i]!.vuelve && !act && !G
-          ? heroSprites(h.look, h.marks).walk[Math.floor(olas[i]!.dx / 3) % 8]!
+          ? heroSprites(h.look, h.marks).walk[Math.floor(Math.abs(olas[i]!.dx) / 3) % 8]!
           : anda
             ? aPie
               ? heroSprites(h.look, h.marks).walk[Math.floor(mvH.d / 3) % 8]!
@@ -1341,7 +1475,8 @@ export class Gente {
         l,
         lk,
       );
-      const himg = miedo ? palido(himg0) : himg0;
+      const tn = end === undefined ? tono(tr, ct) : undefined;
+      const himg = miedo ? palido(himg0) : tn ? tenido(himg0, ...tn) : himg0;
       // El segundo puñal (sus maestrías), en la mano de atrás: por detrás del cuerpo.
       if (h.crew.segundo && wid && !anda && !ga?.sinArma && !ga?.oculto && !ga?.vuelta) {
         const m2 = (tr?.maestrias ?? []).some((m) => ct >= m.at && ct < m.at + 0.34);
@@ -1569,11 +1704,38 @@ export class Gente {
       })),
       ...horder.map((i) => ({ y: heroDown(i) ? -1e3 + 0.5 : heroY(i), k: 1, n: i })),
     ];
+    // La piara, entre la gente: cada jabato a su fondo.
+    const piara: { x: number; y: number; s: number }[] = [];
+    revanchas((a, s) => {
+      if (a.move !== 'piara') return;
+      const filaDe = (i: number) =>
+        sc.heroes[i]?.lines?.filter((v) => v.at <= ct).at(-1)?.row ?? sc.heroes[i]?.row ?? 0;
+      const media = (L: number) => {
+        const xs = crew.flatMap((_, i) => (filaDe(i) === L ? [heroX(i)] : []));
+        return xs.length ? xs.reduce((p, q) => p + q, 0) / xs.length : undefined;
+      };
+      // (Si no queda nadie delante, llega a los de atrás a su hora.)
+      const atras = REVANCHA.piara.detras - REVANCHA.piara.delante;
+      const x0 = media(0) ?? (media(1) ?? fil!.centro) + dir * atras * 190;
+      jabatos(s, x0, dir).forEach((x, k) => {
+        if (x > -30 && x < e.w + 30) piara.push({ x, y: [4, -2, 2][k]!, s: s + k });
+      });
+    });
+    piara.forEach((p, n) => capas.push({ y: p.y, k: 2, n }));
+    const pintaJabato = (n: number): void => {
+      const { x, y, s } = piara[n]!;
+      const art = minionArt('jabato');
+      const img = tinted(foeFrame(art, Math.floor(s * 10) % 2 ? 'walk1' : 'walk2', 0, s), l, lk);
+      const spr: Spr = { img, x, feet: e.feet + y, fx: art.foot, fy: img.h - 1, left: dir > 0 };
+      shadow(b, Math.round(x), spr.feet, 7);
+      put(b, img, x, spr.feet, spr.fx, spr.fy, spr.left);
+      this.arde(b, spr, s, 1, n, true);
+    };
     // (Orden estable: a igual fondo, los enemigos antes, como hasta ahora.)
     capas
       .map((c, o) => ({ ...c, o }))
       .sort((a, z) => a.y - z.y || a.k - z.k || a.o - z.o)
-      .forEach((c) => (c.k ? pintaHeroe(c.n) : pintaEnemigo(c.n)));
+      .forEach((c) => (c.k === 2 ? pintaJabato(c.n) : c.k ? pintaHeroe(c.n) : pintaEnemigo(c.n)));
     // Los efectos de los gestos (R3), con los dibujos ya pegados.
     gestos.forEach((G, i) => {
       if (G) this.fx.push(...gestoFx(i, G, true));
@@ -1611,7 +1773,7 @@ export class Gente {
         const u = s - v.go;
         this.fx.push({ k: 'dust', x: spr.x, y: spr.feet, a: u / 0.6, w: 14 });
         const h = heroSprs[v.to];
-        if (h && !v.cepo && u < 0.5)
+        if (h && !v.cepo && !v.frente && u < 0.5)
           this.fx.push({
             k: 'golpe',
             x: h.x + dir * 7,
@@ -1659,6 +1821,50 @@ export class Gente {
         this.fx.push(...durableFx(jefe, tr, ct, spr, esc, j * 17 + 5));
       });
     }
+    revanchas((a, s, j) => {
+      const spr = sprs[j];
+      if (spr) this.fx.push(...revanchaFx(a, s, spr, heroSprs, e.feet, dir, fil!.centro));
+    });
+    if (end === undefined)
+      sc.heroes.forEach((tr, i) => {
+        const h = heroSprs[i];
+        const jefe = sprs[0];
+        // (Después de la cifra, que si no la tapa.)
+        const cl = dejado(tr, ct, 'callado');
+        if (h && cl && ct - cl.at > 0.55)
+          this.fx.push({ k: 'rv', que: 'callado', x: h.x, y: h.feet - 41 });
+        const hl = dejado(tr, ct, 'hilos');
+        if (h && hl && jefe) {
+          const [x0, y0] = puntaDe(jefe);
+          const k = Math.min(1, (ct - hl.at) / 0.3);
+          this.fx.push({ k: 'rv', que: 'hilos', x0, y0, x: h.x, feet: h.feet, va: k, t: ct });
+        }
+        const tg = dejado(tr, ct, 'tragado');
+        if (tg && jefe && ct - tg.at > 0.3) {
+          const dentro = fightSprites(crew[i]!.look, crew[i]!.enMano).ready;
+          this.fx.push({ k: 'rv', que: 'barriga', spr: jefe, dentro, t: ct });
+          const van = sc.foes[0]!.taken.reduce(
+            (s, x) => s + (x.at >= tg.at && x.at <= ct && !x.heal && !x.miss ? x.amount : 0),
+            0,
+          );
+          const y = jefe.feet - jefe.img.h - 4;
+          const k = tg.vida ? 1 - van / tg.vida : 1;
+          this.fx.push({ k: 'rv', que: 'barra', x: jefe.x, y, w: 40, va: k, hex: '#63c74d' });
+        }
+        const sl = librado(tr, ct, 'tragado');
+        if (sl !== undefined && jefe)
+          this.fx.push({
+            k: 'rv',
+            que: 'baba',
+            x: jefe.x - dir * 26,
+            y: e.feet - 40,
+            dir,
+            u: sl / 0.65,
+          });
+        const rh = librado(tr, ct, 'hielo');
+        if (rh !== undefined)
+          this.fx.push({ k: 'rv', que: 'esquirlas', x: heroX(i), floor: e.feet, u: rh / 0.7 });
+      });
     this.cajas = cajas;
     drawFxScene(b, this.fx, l);
     // Con Beta, lo que brilla alumbra: el perfil de los que lo miran, su relieve y el suelo.
@@ -1935,7 +2141,7 @@ export function enFilas(
   const DY = [-4, 4, -1, 3];
   let far = G / 2;
   for (const L of [0, 1] as const) {
-    const ids = foes.map((_, j) => j).filter((j) => rowF(j) === L);
+    const ids = foes.map((_, j) => j).filter((j) => rowF(j) === L && !esBloque(foes[j]));
     const start = L === 0 ? G / 2 : far + (op.movil ? 4 : 7);
     let edge = start;
     ids.forEach((j, k) => {
@@ -1949,6 +2155,10 @@ export function enFilas(
       far = Math.max(far, edge);
     });
   }
+  // (El hielo va con el encerrado, no en su línea.)
+  foes.forEach((f, j) => {
+    if (esBloque(f)) [xs[j], ys[j], fAdv[j]] = [G / 2, 0, 0];
+  });
   // En la pausa del principio, con los huecos de las dos líneas a la vista.
   const izq = [...hx, ...(op.huecos ? huecos.flat().map((h) => h.x) : [])];
   const l = izq.length ? Math.min(...izq.map((x) => x - HH - 2)) : -G / 2;

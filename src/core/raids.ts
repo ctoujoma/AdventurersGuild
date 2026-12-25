@@ -235,8 +235,11 @@ function resolveRaid(s: GameState, rng: Rng, events: DawnEvent[]): Report {
       const it = s.inventory.splice(rng.int(0, s.inventory.length - 1), 1)[0]!;
       chip('chip_robado', { objeto: it.name }, 'bad');
     }
-    if (sacked && s.trophies.length && rng.chance(0.25)) {
-      const t = s.trophies.splice(rng.int(0, s.trophies.length - 1), 1)[0]!;
+    // (Los grandes de los jefes, no: pesan demasiado.)
+    const cabe = s.trophies.filter((t) => !t.jefe);
+    if (sacked && cabe.length && rng.chance(0.25)) {
+      const t = cabe[rng.int(0, cabe.length - 1)]!;
+      s.trophies.splice(s.trophies.indexOf(t), 1);
       chip('chip_robado_trofeo', { trofeo: t.name }, 'bad');
     }
     for (const h of ds) h.morale = Math.max(0, h.morale - (sacked ? 10 : 5));

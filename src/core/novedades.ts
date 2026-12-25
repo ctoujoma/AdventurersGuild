@@ -60,6 +60,8 @@ export const AVISOS: readonly Aviso[] = [
   { id: 'reacciones', when: () => isBeta() },
   // Los siete rangos con sus escalones: el escudo, los premios y la fama.
   { id: 'rangos' },
+  // Las guaridas de los jefes y sus revanchas desde Platino (solo con Beta).
+  { id: 'guaridas', when: () => isBeta() },
 ];
 
 /** Si la partida ya ha ido (o está) de expedición. */

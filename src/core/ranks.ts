@@ -25,6 +25,7 @@ import {
 import { learnRecipe } from './crafting';
 import { botin, clasesDe } from './hilos';
 import type { DawnEvent, GameState, Item } from './model';
+import { vezDe, versionDe } from './revanchas';
 import { Rng } from './rng';
 import { type Msg, idText, msg, t } from '../textos';
 
@@ -39,6 +40,9 @@ export function rankOpens(r: number): Msg[] {
       if (need === r)
         out.push(msg('rangos.nivel', { n: level, sala: msg(`salas.salas.${type}.nombre`) }));
   if (r === WING_RANK) out.push(msg('rangos.patio'));
+  // Los jefes vencidos, una versión más fuertes en sus guaridas.
+  const vez = vezDe(RANKS[r]!.at);
+  if (vez) out.push(msg('rangos.jefes', { n: versionDe(vez) }));
   return out;
 }
 

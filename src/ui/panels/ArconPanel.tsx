@@ -10,6 +10,8 @@ import { ItemImage, itemProps } from '../ItemImage';
 import { ItemFacts, ItemGrid, itemScore, type GridEntry } from '../ItemGrid';
 import { CLASS_NAMES, skillName } from '../../data/labels';
 import { skill, type SkillId } from '../../core/party';
+import { enPared } from '../../core/salon';
+import { trofeoJefe } from '../trofeoJefe';
 import { BufferImage } from '../BufferImage';
 import { help } from '../HoldHelp';
 import { Icon } from '../icons';
@@ -428,9 +430,13 @@ export function ArconPanel({
             <p class="panel-note">{t('paneles.arcon.un_exito_brillante_en')}</p>
           )}
           <div class="rows">
-            {game.trophies.map((trophy, i) => (
+            {[...game.trophies.filter((x) => x.jefe), ...enPared(game)].map((trophy) => (
               <article key={trophy.id} class="row">
-                <BufferImage buf={trophyIcon(trophy.icon)} scale={2} />
+                {trophy.jefe ? (
+                  <BufferImage buf={trofeoJefe(trophy.jefe.boss, trophy.jefe.vez)} scale={2} />
+                ) : (
+                  <BufferImage buf={trophyIcon(trophy.icon)} scale={2} />
+                )}
                 <span
                   class="row-info"
                   {...help(
@@ -444,16 +450,20 @@ export function ArconPanel({
                 >
                   <b>{tx(trophy.name)}</b>
                   <span class="row-sub">
-                    {i < TROPHY_SLOTS
-                      ? t('paneles.arcon.en_la_pared_del')
-                      : t('paneles.arcon.guardado_no_queda_pared')}
+                    {trophy.jefe
+                      ? t('paneles.arcon.trofeo_de_jefe')
+                      : enPared(game).indexOf(trophy) < TROPHY_SLOTS
+                        ? t('paneles.arcon.en_la_pared_del')
+                        : t('paneles.arcon.guardado_no_queda_pared')}
                   </span>
                 </span>
-                <Sell
-                  name={tx(trophy.name)}
-                  value={trophy.value}
-                  onSell={() => onSellTrophy(trophy.id)}
-                />
+                {!trophy.jefe && (
+                  <Sell
+                    name={tx(trophy.name)}
+                    value={trophy.value}
+                    onSell={() => onSellTrophy(trophy.id)}
+                  />
+                )}
               </article>
             ))}
           </div>

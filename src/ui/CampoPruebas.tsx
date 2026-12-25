@@ -98,7 +98,8 @@ export function CampoPruebas(props: Props) {
     if (v === 'asalto') return setAsalto(true);
     setAsalto(false);
     const [k, id] = v.split(':') as [string, string];
-    if (k === 'jefe') set({ pelea: { kind: 'jefe', boss: id as BossKind } });
+    if (k === 'jefe')
+      set({ pelea: { ...(p.kind === 'jefe' ? p : { kind: 'jefe' }), boss: id as BossKind } });
     else
       set({
         pelea: {
@@ -139,6 +140,24 @@ export function CampoPruebas(props: Props) {
             </select>
           </label>
           {!props.asalto && <p class="tiny">{t('campo.pelea.sin_taberna')}</p>}
+          {!asalto && p.kind === 'jefe' && (
+            <label class="campo-fila">
+              <span>{t('campo.pelea.revancha')}</span>
+              <select
+                value={String(p.vez ?? 0)}
+                onChange={(e) => {
+                  const vez = Number(e.currentTarget.value);
+                  set({ pelea: { kind: 'jefe', boss: p.boss, ...(vez ? { vez } : {}) } });
+                }}
+              >
+                {[0, 1, 2, 3].map((n) => (
+                  <option key={n} value={String(n)}>
+                    {t('campo.pelea.vez', { n })}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {!asalto && p.kind === 'expedicion' && (
             <>
               <label class="campo-fila">
