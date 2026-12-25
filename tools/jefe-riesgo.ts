@@ -11,7 +11,7 @@ import { generateHero } from '../src/core/generate';
 import { ARBOLES, puede, type ArbolState, type RamaId } from '../src/core/arboles';
 import { equip, MAIN_ATTR } from '../src/core/resolve';
 import { ARMAS, ARMAS_DE, armaDe, armaDeObjeto, leVale, ventaja } from '../src/core/armas';
-import { ATTR_MAX, JEFE_FUERZA } from '../src/core/balance';
+import { ATTR_MAX } from '../src/core/balance';
 import { gearValueFor, slotOf, type Gear } from '../src/core/gear';
 import { catalogo } from '../src/core/hilos';
 import { jefeFuerza, missionCombat } from '../src/core/combat';
@@ -79,12 +79,11 @@ for (let k = 0; k < N; k++) {
   const def = rng.pick([...CHAINS, CRONISTA].filter((c) => c.steps.some((x) => x.boss)));
   const step = def.steps.findIndex((x) => x.boss);
   const boss = def.steps[step]!.boss!;
-  // Alrededor de su nivel (`JEFE_FUERZA`): de cinco menos a cinco más.
-  const nv = Math.max(1, Math.min(15, JEFE_FUERZA[boss]!.nv + rng.int(-5, 5)));
+  const nv = rng.int(1, 15);
   const n = rng.int(1, 4);
   const st = rng.pick(ARBOL);
   const heroes = Array.from({ length: n }, (_, i) =>
-    heroe(`${SEM}-${k}-${i}`, Math.max(1, Math.min(15, nv + rng.int(-1, 1))), st),
+    heroe(`${SEM}-${k}-${i}`, Math.max(1, Math.min(15, nv + rng.int(-3, 3))), st),
   );
   const s = { ...BASE, heroes, arbol: st } as GameState;
   const quest = chainQuest(s, new Rng(`q-${SEM}-${k}`), def, step, 0);
@@ -111,7 +110,10 @@ for (let k = 0; k < N; k++) {
       nv,
       pods,
       v,
-      fuerza: jefeFuerza(boss),
+      fuerza: jefeFuerza(
+        boss,
+        armed.map((h) => h.lvl),
+      ),
       won: r.won,
       hp: heroes.map((h) => h.hp),
       cls: heroes.map((h) => h.cls),

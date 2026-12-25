@@ -73,25 +73,25 @@ export function poderGrupo(
 export const CUENTA: Readonly<Record<number, number>> = { 1: 1.04, 2: 0.95, 3: 1.03, 4: 1.05 };
 
 /**
- * Lo que da de ganar un jefe de historia (con su fuerza fija, `JEFE_FUERZA`): lo que puede el grupo
+ * Lo que da de ganar un jefe de historia (con la fuerza de `jefeFuerza`, por nivel): lo que puede el grupo
  * (la suma de sus poderes, sanos) sobre esa fuerza, cuántos van, la vida con que llegan y sus armas
  * (la media de a favor y en contra). Ajustado a peleas al azar (`tools/jefe-riesgo.ts`): lo que
  * promete y lo que pasa coinciden por tramos.
  */
 export const JEFE_RIESGO = {
   jefe: {
-    bestia: -1.93,
-    archivero: -0.18,
-    ahogado: -1.31,
-    sierpe: -0.32,
-    jabali: -0.4,
+    bestia: -0.97,
+    archivero: -0.15,
+    ahogado: -1.42,
+    sierpe: -0.57,
+    jabali: -0.86,
     reina: -1.76,
-    dragona: 0.62,
+    dragona: -0.18,
   } as Readonly<Partial<Record<BossKind, number>>>,
-  cuantos: { 1: -3.87, 2: -0.92, 3: -0.27, 4: 0 } as Readonly<Record<number, number>>,
-  poder: 7.69,
-  vida: 3.53,
-  arma: 0.69,
+  cuantos: { 1: -5.98, 2: -1.49, 3: -0.54, 4: 0 } as Readonly<Record<number, number>>,
+  poder: 6.61,
+  vida: 3.38,
+  arma: 0.57,
 };
 
 /**

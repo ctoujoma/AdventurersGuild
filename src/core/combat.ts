@@ -48,7 +48,7 @@ import {
 import type { Intent, MoveId } from './movimientos';
 import { engineNuevo } from './motor/beta';
 import { equip } from './resolve';
-import { JEFE_FUERZA } from './balance';
+import { JEFE_CUANTOS, JEFE_NIVEL, JEFE_NIVEL_MIN, JEFE_PESO } from './balance';
 import type { GameState, Mission } from './model';
 import { Rng } from './rng';
 import { t } from '../textos';
@@ -964,9 +964,27 @@ export function runCombat(setup: CombatSetup, orders?: readonly Order[]): Combat
   return new Combat(setup, orders ?? [], !orders).run();
 }
 
-/** Con Beta (sin ella, nada), la fuerza de un jefe de historia: la suya, vaya quien vaya. */
-export const jefeFuerza = (boss: BossKind): number | undefined =>
-  engineNuevo() >= 2 ? JEFE_FUERZA[boss]?.fuerza : undefined;
+/**
+ * Con Beta (sin ella, nada), la fuerza de un jefe de historia para un grupo de estos niveles. Cuenta
+ * la media de los tres más altos: llevar a un novato de relleno no lo hace más flojo.
+ */
+export function jefeFuerza(boss: BossKind, niveles: readonly number[]): number | undefined {
+  if (engineNuevo() < 2 || !niveles.length) return undefined;
+  const altos = [...niveles].sort((a, b) => b - a).slice(0, 3);
+  const media = altos.reduce((a, b) => a + b, 0) / altos.length;
+  return (
+    fuerzaNivel(Math.max(media, JEFE_NIVEL_MIN[boss] ?? 1)) *
+    (JEFE_PESO[boss] ?? 1) *
+    JEFE_CUANTOS[niveles.length >= 4 ? 4 : 3]
+  );
+}
+/** La fuerza común a ese nivel (`JEFE_NIVEL`, en línea recta entre sus puntos). */
+function fuerzaNivel(nv: number): number {
+  const k = JEFE_NIVEL.findIndex(([n]) => n >= nv);
+  if (k <= 0) return JEFE_NIVEL.at(k)![1];
+  const [[n0, f0], [n1, f1]] = [JEFE_NIVEL[k - 1]!, JEFE_NIVEL[k]!];
+  return f0 + ((f1 - f0) * (nv - n0)) / (n1 - n0);
+}
 /** Las pruebas con que se mide esa fuerza (`foeUnits`: a más pruebas, más vida y golpe). */
 const JEFE_PRUEBAS = 3;
 
@@ -988,7 +1006,15 @@ export function missionCombat(s: GameState, m: Mission, boss: BossKind): CombatS
     seed,
     boss,
     heroes,
-    questFoes(boss, m.quest.challenges, seed, jefeFuerza(boss)),
+    questFoes(
+      boss,
+      m.quest.challenges,
+      seed,
+      jefeFuerza(
+        boss,
+        armed.map((h) => h.lvl),
+      ),
+    ),
   );
   // Cada héroe entra con la vida que le queda (la que se guarda entre peleas).
   for (const u of setup.units) {

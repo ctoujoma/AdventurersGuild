@@ -67,7 +67,7 @@ export function chainQuest(
     reward: Math.round((q.reward * 1.6) / 5) * 5,
     challenges: q.challenges.map((c) => ({ ...c, diff: c.diff + twists * 2 })),
     chain: { id: def.id, step },
-    // Con Beta, al jefe pueden ir hasta cuatro (su fuerza no cambia: `JEFE_FUERZA`).
+    // Con Beta, al jefe pueden ir hasta cuatro (su fuerza, por el nivel del grupo: `jefeFuerza`).
     ...(st.boss && isBeta() ? { slots: JEFE_PLAZAS } : {}),
   };
 }

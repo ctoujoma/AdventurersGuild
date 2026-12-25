@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { JEFE_FUERZA, JEFE_PLAZAS } from './balance';
+import { JEFE_NIVEL_MIN, JEFE_PLAZAS } from './balance';
 import { bossOf, chainQuest } from './chains';
 import { jefeFuerza, missionCombat } from './combat';
 import { newGame } from './game';
@@ -8,7 +8,7 @@ import { setBeta } from './motor/beta';
 import { bossChance } from './poder';
 import { partyScorer, questEstimate } from './resolve';
 import { Rng } from './rng';
-import type { Mission } from './model';
+import type { Hero, Mission } from './model';
 import { CHAINS } from '../data/chains';
 
 const def = CHAINS.find((c) => c.steps.some((x) => x.boss))!;
@@ -35,24 +35,25 @@ describe('el riesgo de un jefe de historia (Beta)', () => {
     ).toBeGreaterThan(1);
   });
 
-  it('el jefe es el mismo vaya quien vaya: ni su nivel, ni cuántos, ni la fama', () => {
-    const { s, q } = encargo('fijo');
+  it('la fuerza del jefe escala solo con el nivel, con un mínimo de nivel y de gente', () => {
+    const { s, q } = encargo('nivel');
     const boss = bossOf(q)!;
-    const de = (ids: number[], lvl: number, rep: number) => {
-      const st = { ...s, rep, heroes: s.heroes.map((h) => ({ ...h, lvl })) };
-      const m = { id: 'm', quest: chainQuest(st, new Rng('q'), def, paso, 0), daysLeft: 1 };
-      const heroIds = ids.map((i) => s.heroes[i]!.id);
-      const u = missionCombat(st, { ...m, heroIds } as Mission, boss).units.find(
-        (x) => x.id === 'jefe',
-      )!;
-      return [u.max, u.atk, u.def];
+    const vida = (ids: number[], lvl: number, extra: Partial<Hero> = {}, rep = 0) => {
+      const st = { ...s, rep, heroes: s.heroes.map((h) => ({ ...h, lvl, ...extra })) };
+      const quest = chainQuest(st, new Rng('q'), def, paso, 0);
+      const m = { id: 'm', quest, daysLeft: 1, heroIds: ids.map((i) => s.heroes[i]!.id) };
+      return missionCombat(st, m as Mission, boss).units.find((x) => x.id === 'jefe')!.max;
     };
-    expect(de([0, 1, 2, 3], 15, 900)).toEqual(de([0], 2, 0));
-    // Las historias, de menos a más.
-    const fs = CHAINS.flatMap((c) => c.steps.flatMap((x) => (x.boss ? [x.boss] : [])));
-    const nv = fs.map((b) => JEFE_FUERZA[b]!.nv);
-    expect(nv).toEqual([...nv].sort((a, b) => a - b));
-    expect(fs.every((b) => jefeFuerza(b)! > 0)).toBe(true);
+    const cuatro = [0, 1, 2, 3];
+    // Ni el equipo ni la fama lo cambian; el nivel, sí.
+    expect(vida(cuatro, 9, { worn: {} }, 900)).toBe(vida(cuatro, 9));
+    expect(vida(cuatro, 12)).toBeGreaterThan(vida(cuatro, 9));
+    // De uno a tres, el mismo jefe; y por debajo de su nivel mínimo, también.
+    expect(vida([0], 9)).toBe(vida([0, 1, 2], 9));
+    expect(vida([0], 9)).toBeLessThan(vida(cuatro, 9));
+    expect(vida(cuatro, 1)).toBe(vida(cuatro, JEFE_NIVEL_MIN[boss]!));
+    // Un novato de relleno no lo hace más flojo.
+    expect(jefeFuerza(boss, [15, 15, 15, 1])).toBe(jefeFuerza(boss, [15, 15, 15, 15]));
   });
 
   it('más fuertes, mejor; heridos o con el arma en contra, peor', () => {

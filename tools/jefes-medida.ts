@@ -1,11 +1,10 @@
 /**
- * Los jefes de historia con su fuerza fija (`JEFE_FUERZA`): cuánto se ganan con «Auto» a su nivel, por
- * debajo, sin equipo, con tres, por encima y a nivel 15 con el árbol y las maestrías. Grupos de clases,
- * armas, ramas y habilidades al azar, con el equipo de su nivel.
- * `node tools/textos/esbuild.mjs tools/jefes-medida.ts jm <peleas> [jefes] [meta]`; con `meta` (%), busca
- * la fuerza con que su nivel gana eso. No se usa en el juego.
+ * Los jefes de historia (`jefeFuerza`, por el nivel del grupo): cuánto se ganan con «Auto» sin equipo,
+ * equipados, con el árbol, con todo, y con menos gente. Grupos de clases, armas, ramas y habilidades
+ * al azar, con el equipo de su nivel.
+ * `node tools/textos/esbuild.mjs tools/jefes-medida.ts jm <peleas> [jefes] [niveles]`. No se usa en el juego.
  */
-import { JEFE_FUERZA } from '../src/core/balance';
+import { JEFE_PESO } from '../src/core/balance';
 import { newGame } from '../src/core/game';
 import { setBeta } from '../src/core/motor/beta';
 import { Rng } from '../src/core/rng';
@@ -16,7 +15,7 @@ import { ARBOLES, puede, type ArbolState, type RamaId } from '../src/core/arbole
 import { ATTR_MAX } from '../src/core/balance';
 import { gearValueFor, slotOf, type Gear } from '../src/core/gear';
 import { catalogo } from '../src/core/hilos';
-import { heroUnit, questFoes, setupCombat } from '../src/core/combat';
+import { heroUnit, jefeFuerza, questFoes, setupCombat } from '../src/core/combat';
 import { engineFor, replayCombat } from '../src/core/motor';
 import { sabeV2 } from './jugador';
 import type { BossKind } from '../src/data/bosses';
@@ -28,7 +27,7 @@ setBeta(true);
 const BASE = newGame('jefes');
 const CAT = catalogo();
 const CLASES = Object.keys(ARMAS_DE) as ClassId[];
-const [n, js, meta] = process.argv.slice(2);
+const [n, js, nvs] = process.argv.slice(2);
 const N = Number(n) || 60;
 type Arbol = 'nada' | 'medio' | 'arbol' | 'todo';
 const arbolDe = (a: Arbol): ArbolState => ({
@@ -122,29 +121,23 @@ function mide(
   const p = (x: number) => Math.round((100 * x) / N);
   return { p: p(w), s: Math.round(t / N), caen: caen / N, sabe: p(sab) };
 }
-for (const b of (js ? js.split(',') : Object.keys(JEFE_FUERZA)) as BossKind[]) {
-  const { nv, fuerza: hoy } = JEFE_FUERZA[b]!;
-  let fuerza = hoy;
-  if (meta) {
-    // Busca la fuerza con que el grupo de su nivel gana `meta` % (`arbol`, sin maestrías).
-    let [lo, hi] = [5, 250];
-    for (let i = 0; i < 9; i++) {
-      fuerza = (lo + hi) / 2;
-      if (mide(b, fuerza, nv, 'arbol').p > Number(meta)) lo = fuerza;
-      else hi = fuerza;
-    }
+const A_NIVEL = [1, 3, 5, 8, 11, 15];
+for (const b of (js ? js.split(',') : Object.keys(JEFE_PESO)) as BossKind[])
+  for (const nv of nvs ? nvs.split(',').map(Number) : A_NIVEL) {
+    const de = (nombre: string, a: Arbol, eq = true, n = 4) => {
+      const x = mide(b, jefeFuerza(b, Array(n).fill(nv))!, nv, a, eq, n);
+      return `${nombre} ${x.p}%/${x.s}s`;
+    };
+    console.log(
+      [
+        `${b} nv${nv}`,
+        de('sin equipo', 'nada', false),
+        de('equipados', 'nada'),
+        de('con árbol', 'arbol'),
+        de('todo', 'todo'),
+        de('tres', 'nada', true, 3),
+        de('dos, todo', 'todo', true, 2),
+        de('uno, todo', 'todo', true, 1),
+      ].join(' | '),
+    );
   }
-  const de = (n: string, x: ReturnType<typeof mide>) => `${n} ${x.p}%/${x.s}s`;
-  console.log(
-    [
-      `${b} nv${nv} fuerza ${fuerza.toFixed(0)}`,
-      de('-3', mide(b, fuerza, Math.max(1, nv - 3), 'arbol')),
-      de('sin equipo', mide(b, fuerza, nv, 'arbol', false)),
-      de('tres', mide(b, fuerza, nv, 'arbol', true, 3)),
-      de('su nivel', mide(b, fuerza, nv, 'arbol')),
-      de('+3', mide(b, fuerza, Math.min(15, nv + 3), 'todo')),
-      de('15 sin árbol', mide(b, fuerza, 15, 'nada')),
-      de('15 todo', mide(b, fuerza, 15, 'todo')),
-    ].join(' | '),
-  );
-}

@@ -183,10 +183,11 @@ export function questEstimate(
 const nivelRiesgo = (p: number): Estimate['level'] =>
   p >= 0.75 ? 0 : p >= 0.5 ? 1 : p >= 0.25 ? 2 : 3;
 
-/** Lo de un héroe que cuenta contra un jefe: su poder (ahora y sano), su vida y su arma. */
+/** Lo de un héroe que cuenta contra un jefe: su poder (ahora y sano), su nivel, su vida y su arma. */
 interface ContraJefe {
   poder: number;
   sano: number;
+  lvl: number;
   /** La vida que le queda (0–1). */
   vida: number;
   /** Su arma contra el tipo del jefe: 1 a favor, -1 en contra. */
@@ -195,15 +196,20 @@ interface ContraJefe {
 const contraJefe = (m: Member & { worn?: Gear }, boss: BossKind, fac?: Facilities): ContraJefe => ({
   poder: poderFicha(m, { fac }),
   sano: poderFicha(m, { fac }, 1),
+  lvl: m.lvl,
   vida: lifeOf(m),
   arma: Math.sign(ventaja(ARMAS[armaDe(m, m.worn?.arma).arma].tipo, tipoDe(boss)) - 1),
 });
 
-/** Con Beta, la probabilidad de ganar a un jefe de historia, con su fuerza de siempre. */
+/** Con Beta, la probabilidad de ganar a un jefe de historia, con la fuerza que toca a su nivel. */
 function riesgoJefe(boss: BossKind, grupo: readonly ContraJefe[]) {
   const n = grupo.length;
   const media = (f: (x: ContraJefe) => number) => grupo.reduce((a, x) => a + f(x), 0) / n;
-  const pide = jefeFuerza(boss) ?? 1;
+  const pide =
+    jefeFuerza(
+      boss,
+      grupo.map((x) => x.lvl),
+    ) ?? 1;
   return {
     poder: media((x) => x.poder) * n,
     pide,

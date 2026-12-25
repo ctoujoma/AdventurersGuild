@@ -12,7 +12,7 @@
 import { generateHero, generateQuest, homeFight, homePower } from '../src/core/generate';
 import { Rng } from '../src/core/rng';
 import { heroUnit, jefeFuerza, questFoes, setupCombat } from '../src/core/combat';
-import { JEFE_FUERZA } from '../src/core/balance';
+import { JEFE_PESO } from '../src/core/balance';
 import { newGame } from '../src/core/game';
 import { battleSetup } from '../src/core/expedition';
 import { equip, MAIN_ATTR } from '../src/core/resolve';
@@ -168,14 +168,22 @@ function expedicion(lvl: number, dist: number, grande = false): Punto {
   return p;
 }
 
-/** Un jefe de historia, con su fuerza fija (como `missionCombat`). */
+/** Un jefe de historia, con la fuerza de su nivel (como `missionCombat`). */
 function jefe(b: BossKind, lvl: number): Punto {
   const p = new Punto();
   for (let k = 0; k < N; k++) {
     const hs = equip(grupo(k, lvl), BASE.fac);
     const us = hs.map((h) => heroUnit(h, { fac: BASE.fac, party: hs }));
     const seed = `m-${b}-${k}`;
-    const foes = questFoes(b, [{ diff: 0 }], seed, jefeFuerza(b));
+    const foes = questFoes(
+      b,
+      [{ diff: 0 }],
+      seed,
+      jefeFuerza(
+        b,
+        hs.map((h) => h.lvl),
+      ),
+    );
     const r = replayCombat(setupCombat(seed, b, us, foes));
     p.add(r.won, r.steps);
   }
@@ -196,6 +204,6 @@ if (!process.argv.includes('--jefes')) {
   fila('expedición gorda d10', (l) => expedicion(l, 10, true));
 }
 const SOLO = argv.includes('--solo') ? argv[argv.indexOf('--solo') + 1]!.split(',') : null;
-const JEFES = Object.keys(JEFE_FUERZA) as BossKind[];
+const JEFES = Object.keys(JEFE_PESO) as BossKind[];
 for (const b of JEFES.filter((b) => !SOLO || SOLO.includes(b)))
   fila(`jefe ${b}`, (l) => jefe(b, l));

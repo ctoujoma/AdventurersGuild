@@ -432,23 +432,44 @@ export const QUEST_DEATH = [0.03, 0.1, 0.25, 0.4] as const;
  */
 export const PELEA_MEDIDA = 0.76;
 /**
- * Con Beta, la fuerza de cada jefe de historia: fija, sin mirar quién va (usuario, 25 dic: si crece
- * a la vez que los héroes, no se nota lo que mejoran). `nv`: el nivel para el que está pensado, según
- * cuándo sale su historia (`npm run sim`: la bestia, con héroes de nivel 3–4; el Archivero, 7–8;
- * desde el Ahogado, casi todos a 15); `fuerza`: la dificultad de sus desafíos, medida para que cuatro
- * héroes equipados de ese nivel, con su árbol y sin maestrías, ganen unas dos de cada tres con «Auto»
- * (`tools/jefes-medida.ts`). La bestia, la primera, algo menos; la Dragona, la última, pide también
- * las maestrías. Por encima de su nivel, se ganan casi siempre: es lo que se busca.
+ * Con Beta, la fuerza de un jefe de historia: escala con el nivel del grupo y con nada más (usuario,
+ * 25 dic), así que equiparse, las habilidades y el árbol sí marcan diferencia. Por nivel, la que
+ * cuatro héroes con el equipo de su nivel y sin árbol ganan unas ocho de cada diez con «Auto»
+ * (`tools/jefes-medida.ts`); entre medias, en línea recta.
  */
-export const JEFE_FUERZA: Readonly<Record<string, { nv: number; fuerza: number }>> = {
-  bestia: { nv: 3, fuerza: 28 },
-  archivero: { nv: 7, fuerza: 60 },
-  ahogado: { nv: 12, fuerza: 72 },
-  sierpe: { nv: 13, fuerza: 84 },
-  jabali: { nv: 14, fuerza: 84 },
-  reina: { nv: 15, fuerza: 94 },
-  dragona: { nv: 15, fuerza: 140 },
+export const JEFE_NIVEL: readonly (readonly [nv: number, fuerza: number])[] = [
+  [1, 21],
+  [3, 27],
+  [5, 38],
+  [8, 51],
+  [11, 76],
+  [15, 88],
+];
+/** Lo que aguanta cada uno sobre esa fuerza (los que traen más de lo suyo, menos). */
+export const JEFE_PESO: Readonly<Record<string, number>> = {
+  bestia: 0.95,
+  archivero: 1.2,
+  ahogado: 0.825,
+  sierpe: 1.01,
+  jabali: 0.96,
+  reina: 0.9,
+  dragona: 1.15,
 };
+/**
+ * El nivel mínimo de cada jefe: con héroes de menos, no baja de ahí (algo por debajo del nivel con
+ * que se suele llegar a su historia, `npm run sim`).
+ */
+export const JEFE_NIVEL_MIN: Readonly<Record<string, number>> = {
+  bestia: 2,
+  archivero: 5,
+  ahogado: 8,
+  sierpe: 9,
+  jabali: 10,
+  reina: 11,
+  dragona: 12,
+};
+/** Y por cuántos van: con menos de tres, como si fueran tres (mandar a uno solo no lo abarata). */
+export const JEFE_CUANTOS = { 3: 0.66, 4: 1 } as const;
 /** Con Beta, las plazas del encargo de un jefe de historia (antes, al azar: a veces una sola). */
 export const JEFE_PLAZAS = 4;
 /**
