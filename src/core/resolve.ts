@@ -53,6 +53,7 @@ import {
   TROPHY_REP,
   CACHE,
   CARAVAN_REP,
+  GUARIDA_FAMA,
   LEVEL_MAX,
   PAGA_ALTA,
   levelRaise,
@@ -608,7 +609,11 @@ export function resolveMission(
     if (got.warn) chips.push({ t: got.warn, k: 'warn' });
   }
   // Recuperar lo de la caravana asaltada: la comarca lo agradece.
-  const dRep = REP[outcome] + (q.caravan && PAY[outcome] >= 1 ? CARAVAN_REP : 0);
+  // (Al repetir un jefe en su guarida, muy poca: ya se sabía que podíais.)
+  const dRep =
+    q.guarida && REP[outcome] > 0
+      ? GUARIDA_FAMA
+      : REP[outcome] + (q.caravan && PAY[outcome] >= 1 ? CARAVAN_REP : 0);
   state.rep = Math.max(0, state.rep + dRep);
   chip('chip_reputacion', { mas: dRep >= 0, n: dRep }, dRep >= 0 ? 'good' : 'bad');
   const looted = PAY[outcome] >= 1 || (outcome === 'Éxito parcial' && mods.partialLoot);
@@ -618,7 +623,7 @@ export function resolveMission(
     if (PAY[outcome] < 1 && rogue) tell('picaro_botin', { heroe: rogue.name });
   }
   // Trofeo: solo de las grandes hazañas.
-  if (outcome === 'Éxito brillante' && q.danger >= 2) {
+  if (outcome === 'Éxito brillante' && q.danger >= 2 && !q.guarida) {
     const t = rng.pick(TROPHIES[q.type]);
     state.trophies.push({
       id: `t${state.uid++}`,

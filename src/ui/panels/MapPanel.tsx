@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { fogBuffer, mapBuffer, mapStyleFor } from '../../art/map';
 import { chainDef } from '../../core/chains';
+import { guaridas, visitable } from '../../core/guaridas';
+import { Cueva, GuaridaFicha, guaridaEstado, guaridaNombre } from '../Guarida';
 import { customOf } from '../../core/game';
 import type { GameState, Heading, Hero, Quest } from '../../core/model';
 import { dangerClass } from '../../data/labels';
@@ -35,6 +37,8 @@ import { OX, OY, expPoint } from '../../art/expGeo';
 interface Props {
   game: GameState;
   onQuest: (id: string) => void;
+  /** Preparar la visita a un jefe en su guarida (su historia): al tablón y su hoja, abierta. */
+  onVisita: (id: string) => void;
   onHero: (id: string) => void;
   /** Abre la ficha «Encargo en curso» de un grupo fuera. */
   onTrip: (missionId: string) => void;
@@ -147,7 +151,15 @@ const DRAG_PX = 8;
  * un grupo abre una ficha flotante dentro del propio mapa. Ocupa el panel entero; debajo, la lista
  * de grupos fuera, plegable. Tocar un grupo (en el mapa o en la lista) abre su «Encargo en curso».
  */
-export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld }: Props) {
+export function MapPanel({
+  game,
+  onQuest,
+  onVisita,
+  onHero,
+  onTrip,
+  onExpedition,
+  onWorld,
+}: Props) {
   const wide = useWide();
   const level = game.fac.mapas;
   const explored = game.explored ?? [];
@@ -172,6 +184,7 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
   const threatAt = lastChain ? placeAt(chainDef(lastChain.id).steps.at(-1)!.place) : null;
   // El recorrido de las historias se enseña solo mientras están a medias (usuario, 25 dic).
   const enMarcha = (game.chains ?? []).filter((c) => c.status === 'activa');
+  const cuevas = guaridas(game);
   const missing = game.heroes.filter((h) => h.status === 'desaparecido');
   const exps = game.expeditions ?? [];
   const pinsAt: Record<string, number> = {};
@@ -511,6 +524,7 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
     const lost = missing.filter((h) => h.lostAt === info.name);
     const terrain = PLACE_INFO[info.name]?.terrain;
     const seen = known(info.name);
+    const cueva = cuevas.find((g) => g.lugar === info.name);
     card = {
       ...screen(p.x, p.y),
       body: (
@@ -546,6 +560,7 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
               </span>
             )}
           </b>
+          {cueva && <GuaridaFicha game={game} g={cueva} onVisita={onVisita} />}
           {qs.length > 0 && <ul class="map-card-list">{qs.map(questLine)}</ul>}
           {ms.map((m) => (
             <span key={m.id} class="mc-stats">
@@ -560,7 +575,7 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
               <i>?</i> {t('paneles.map.aqui_se_perdio', { nombre: h.name })}
             </button>
           ))}
-          {!qs.length && !ms.length && !lost.length && (
+          {!qs.length && !ms.length && !lost.length && !cueva && (
             <span class="tiny">{t('paneles.map.nada_que_hacer')}</span>
           )}
         </>
@@ -925,21 +940,28 @@ export function MapPanel({ game, onQuest, onHero, onTrip, onExpedition, onWorld 
               )}
               {Object.entries(PLACE_INFO)
                 .filter(([n]) => known(n))
-                .map(([n, p]) => (
-                  <button
-                    key={n}
-                    class={`map-place ${info?.kind === 'place' && info.name === n ? 'on' : ''}`}
-                    style={pct(p.x, p.y)}
-                    aria-label={placeName(n)}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      tap(() => setInfo({ kind: 'place', name: n }))();
-                    }}
-                  >
-                    <i />
-                    {shown.has(n) && <small aria-hidden="true">{placeName(n)}</small>}
-                  </button>
-                ))}
+                .map(([n, p]) => {
+                  const g = cuevas.find((x) => x.lugar === n);
+                  return (
+                    <button
+                      key={n}
+                      class={`map-place ${g ? 'is-guarida' : ''} ${info?.kind === 'place' && info.name === n ? 'on' : ''}`}
+                      style={pct(p.x, p.y)}
+                      aria-label={
+                        g
+                          ? `${placeName(n)}. ${guaridaNombre(g)}. ${guaridaEstado(game, g)}`
+                          : placeName(n)
+                      }
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        tap(() => setInfo({ kind: 'place', name: n }))();
+                      }}
+                    >
+                      {g ? <Cueva despierta={visitable(game, g.id)} /> : <i />}
+                      {shown.has(n) && <small aria-hidden="true">{placeName(n)}</small>}
+                    </button>
+                  );
+                })}
               <button
                 class="map-tavern"
                 style={pct(TAVERN.x, TAVERN.y)}

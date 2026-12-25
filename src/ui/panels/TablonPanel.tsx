@@ -117,7 +117,8 @@ function Outlook({ q, o, game }: { q: Quest; o: Outlook | undefined; game: GameS
  * la historia y el detalle de las pruebas están en su ficha.
  */
 /** El montón de cada nota en el corcho: historias, rumores, urgentes, robos y el resto. */
-const group = (q: Quest) => (q.chain ? 0 : q.rumor ? 1 : q.urgent ? 2 : q.caravan ? 3 : 4);
+const group = (q: Quest) =>
+  q.chain ? 0 : q.rumor ? 1 : q.urgent ? 2 : q.caravan || q.guarida ? 3 : 4;
 
 export function TablonPanel({ game, quests, seeAll, onOpen, onSend, onHero }: Props) {
   // El grupo sugerido prueba todos los grupos posibles (unos ms por nota): una vez por cambio
@@ -143,8 +144,8 @@ export function TablonPanel({ game, quests, seeAll, onOpen, onSend, onHero }: Pr
     ...quests.filter((q) => q.chain),
     ...quests.filter((q) => q.rumor),
     ...quests.filter((q) => q.urgent),
-    ...quests.filter((q) => q.caravan),
-    ...quests.filter((q) => !q.chain && !q.rumor && !q.urgent && !q.caravan),
+    ...quests.filter((q) => q.caravan || q.guarida),
+    ...quests.filter((q) => !q.chain && !q.rumor && !q.urgent && !q.caravan && !q.guarida),
   ].sort((a, b) => group(a) - group(b) || +(a.expires > 1) - +(b.expires > 1));
   const focus = quests.find((q) => q.id === focusId) ?? ordered[0] ?? null;
   const used = new Set(Object.values(drafts).flat());
@@ -227,6 +228,7 @@ export function TablonPanel({ game, quests, seeAll, onOpen, onSend, onHero }: Pr
                 q.rumor ? t('paneles.tablon.de_un_rumor_con') : '',
                 q.urgent ? t('paneles.tablon.urgente_lo_trajo_un') : '',
                 q.caravan ? t('paneles.tablon.de_la_caravana') : '',
+                q.guarida ? t('paneles.tablon.guarida') : '',
                 t('paneles.tablon.pide', { que: q.challenges.map((c) => skillName(c.skill)) }),
                 o && 'est' in o
                   ? t('paneles.tablon.con_tu_mejor_grupo', {
@@ -266,6 +268,8 @@ export function TablonPanel({ game, quests, seeAll, onOpen, onSend, onHero }: Pr
                   <span class="note-new note-urgent-tag">{t('paneles.tablon.urgente')}</span>
                 ) : q.caravan ? (
                   <span class="note-new note-urgent-tag">{t('paneles.tablon.robado')}</span>
+                ) : q.guarida ? (
+                  <span class="note-new note-urgent-tag">{t('paneles.tablon.guarida')}</span>
                 ) : (
                   q.fresh && <span class="note-new">{t('paneles.tablon.nuevo')}</span>
                 )}

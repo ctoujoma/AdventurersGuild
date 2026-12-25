@@ -1,0 +1,112 @@
+/**
+ * Las guaridas (usuario, 25 dic): vencido el jefe de una historia, se sabe dónde vive. Descansa
+ * `GUARIDA_DIAS` días y vuelve; se le visita desde su sitio en el mapa. El encargo va al tablón,
+ * sin contar para él. Al repetir: la paga, materiales de más, muy poca fama y, de vez en cuando, una
+ * legendaria. Su fuerza, la de siempre (`jefeFuerza`): las revanchas la subirán.
+ */
+import type { BossKind } from '../data/bosses';
+import { chainDef, chainQuest, jefeDe } from './chains';
+import { GUARIDA_DIAS, GUARIDA_LEYENDA, GUARIDA_MATS } from './balance';
+import { botin, clasesDe } from './hilos';
+import { QUEST_MATERIAL, gainMats, matMsg } from './materials';
+import type { DawnEvent, GameState, Quest, Report } from './model';
+import { Rng } from './rng';
+import { placeMsg } from '../data/places';
+import { msg } from '../textos';
+
+export interface Guarida {
+  /** La historia de la que sale. */
+  id: string;
+  boss: BossKind;
+  /** Su lugar en el mapa. */
+  lugar: string;
+  /** Días desde que se le venció (undefined en las partidas de antes, que no lo apuntaban). */
+  hace?: number;
+  /** Los que faltan para que vuelva (0: está). */
+  faltan: number;
+}
+
+/** Las guaridas que ya se conocen: una por historia con jefe cumplida. */
+export function guaridas(s: Pick<GameState, 'chains' | 'day'>): Guarida[] {
+  return (s.chains ?? []).flatMap((c) => {
+    const j = c.status === 'hecha' ? jefeDe(c.id) : undefined;
+    if (!j) return [];
+    const hace = c.vencido === undefined ? undefined : s.day - c.vencido;
+    return [
+      {
+        id: c.id,
+        boss: j.boss,
+        lugar: j.place,
+        ...(hace === undefined ? {} : { hace }),
+        faltan: hace === undefined ? 0 : Math.max(0, GUARIDA_DIAS - hace),
+      },
+    ];
+  });
+}
+
+/** El encargo de esa guarida, si está en el tablón. */
+export const visitaDe = (s: GameState, id: string): Quest | undefined =>
+  s.quests.find((q) => q.guarida === id);
+
+/** Si se puede preparar la visita: el jefe está y nadie va ya de camino. */
+export const visitable = (s: GameState, id: string): boolean =>
+  !s.missions.some((m) => m.quest.guarida === id && !m.done) &&
+  guaridas(s).some((g) => g.id === id && g.faltan === 0);
+
+/** Pone la visita en el tablón (si ya está, la misma). Muta `s`. */
+export function preparaVisita(s: GameState, id: string): boolean {
+  if (!visitable(s, id) || visitaDe(s, id)) return false;
+  const g = guaridas(s).find((x) => x.id === id)!;
+  const def = chainDef(id);
+  const rng = new Rng(s.rng);
+  const step = def.steps.findIndex((st) => st.boss === g.boss);
+  s.quests.push({
+    ...chainQuest(s, rng, def, step, 0),
+    chain: undefined,
+    title: msg(`jefes.jefes.${g.boss}.nombre`),
+    text: msg('historias.guarida.texto', {
+      jefe: msg(`jefes.jefes.${g.boss}.corto`),
+      lugar: placeMsg(g.lugar),
+    }),
+    // (Si al final no va nadie, se quita sola, sin avisos: se prepara otra vez cuando se quiera.)
+    expires: 3,
+    guarida: id,
+  });
+  s.rng = rng.save();
+  return true;
+}
+
+/** Al vencer a un jefe (en su historia o en su guarida), empieza su descanso. */
+export function descansa(s: GameState, q: Quest): void {
+  const cs = s.chains?.find((c) => c.id === (q.guarida ?? q.chain?.id));
+  if (cs) cs.vencido = s.day;
+}
+
+/** Lo que se gana de más al vencerlo en su guarida (la paga y la fama, en `resolve.ts`). */
+export function botinGuarida(s: GameState, rng: Rng, q: Quest, r: Report): void {
+  const m = QUEST_MATERIAL[q.type];
+  const got = gainMats(s, { [m]: GUARIDA_MATS });
+  if (got.kept[m])
+    r.chips.push({
+      t: msg('informes.chip_material', { n: got.kept[m], material: matMsg(m) }),
+      k: 'info',
+    });
+  if (got.warn) r.chips.push({ t: got.warn, k: 'warn' });
+  if (!rng.chance(GUARIDA_LEYENDA)) return;
+  const pieza = { ...botin(rng, 4, clasesDe(s)), id: `i${s.uid++}` };
+  s.inventory.push(pieza);
+  r.chips.push({ t: msg('informes.chip_botin', { objeto: pieza.name }), k: 'good' });
+}
+
+/** Al amanecer, los que acaban de volver a su guarida. */
+export function vuelvenJefes(s: GameState, events: DawnEvent[]): void {
+  for (const g of guaridas(s))
+    if (g.hace === GUARIDA_DIAS)
+      events.push({
+        t: msg('historias.guarida.vuelve', {
+          jefe: msg(`jefes.jefes.${g.boss}.corto`),
+          lugar: placeMsg(g.lugar),
+        }),
+        k: 'info',
+      });
+}

@@ -300,6 +300,13 @@ export function romano(n: number): string {
 export const gradoMsg = (g: number): Msg =>
   msg('rangos.grado', { rango: rankMsg(gradoRango(g)), n: romano(gradoPaso(g)) });
 
+/** Días que descansa un jefe vencido antes de volver a su guarida (`core/guaridas.ts`). */
+export const GUARIDA_DIAS = 10;
+/** Al vencerlo otra vez: la fama (muy poca), los materiales de más y lo que cae una legendaria. */
+export const GUARIDA_FAMA = 1;
+export const GUARIDA_MATS = 4;
+export const GUARIDA_LEYENDA = 0.15;
+
 /** Al estrenar los escalones, la fama de las partidas de antes baja hasta aquí (Platino I). */
 export const FAMA_ESTRENO = 350;
 /** La bolsa de oro de los escalones II y III, por rango; pasado Leyenda III, la última. */

@@ -273,6 +273,8 @@ export interface Quest {
   chain?: { id: string; step: number };
   /** Día del último recordatorio de este paso de historia (`core/recordatorio.ts`). */
   recordado?: number;
+  /** Visita a un jefe ya vencido, en su guarida: su historia (`core/guaridas.ts`; no cuenta para el tablón). */
+  guarida?: string;
   /** Salió de un rumor de la barra (no cuenta para el tablón; botín bueno o legendario). */
   rumor?: boolean;
   /** Lo trajo el mensajero tardío: urgente, mejor pagado y caduca pronto (no cuenta para el tablón). */
@@ -928,6 +930,8 @@ export interface ChainState {
   party?: string[];
   /** La del cronista, tras salir mal: el día en que el paso vuelve al tablón. */
   vuelve?: number;
+  /** El último día que se venció a su jefe (en la historia o en su guarida). */
+  vencido?: number;
   /** Sin recordatorios: lo pidió el jugador desde la carta. */
   callada?: boolean;
 }

@@ -150,10 +150,12 @@ export function QuestSheet({ game, quest: q, onClose, from, onCloseAll, onSend }
                     paso: q.chain.step + 1,
                     pasos: chainDef(q.chain.id).steps.length,
                   })
-                : t('paneles.questsheet.tipo_y_cliente', {
-                    tipo: questTypeName(q.type),
-                    cliente: clientLabel(q.client),
-                  })}
+                : q.guarida
+                  ? t('paneles.questsheet.guarida_y_cliente', { cliente: clientLabel(q.client) })
+                  : t('paneles.questsheet.tipo_y_cliente', {
+                      tipo: questTypeName(q.type),
+                      cliente: clientLabel(q.client),
+                    })}
             </span>
           </header>
           <div class="chips qs-facts">

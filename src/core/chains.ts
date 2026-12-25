@@ -83,8 +83,15 @@ export function chainQuest(
   };
 }
 
+/** El jefe de una historia y dónde se le encuentra, si lo tiene. */
+export function jefeDe(id: string): { boss: BossKind; place: string } | undefined {
+  const st = chainDef(id)?.steps.find((x) => x.boss);
+  return st && { boss: st.boss!, place: st.place };
+}
+
 /** El jefe que espera al final de este encargo, si lo hay. */
 export function bossOf(q: Quest): BossKind | undefined {
+  if (q.guarida) return jefeDe(q.guarida)?.boss;
   return q.chain ? chainDef(q.chain.id).steps[q.chain.step]?.boss : undefined;
 }
 
