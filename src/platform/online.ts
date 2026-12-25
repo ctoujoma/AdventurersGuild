@@ -1,0 +1,160 @@
+/**
+ * Lo que el juego le pide a la red (`docs/online.md`, paso 0): hoy, hablar con otro jugador por
+ * conexión directa (WebRTC) pasándose dos códigos, sin servidor nuestro. Con Epic cambiará lo de
+ * dentro (salas en vez de códigos); el resto del juego solo ve `Enlace`.
+ *
+ * Para saber cómo se le ve desde fuera, cada navegador pregunta a un servidor STUN público (solo ve
+ * la dirección, nada de la partida). Sin TURN (que cuesta dinero): si las dos redes son muy
+ * cerradas, no conecta, y hay que decirlo.
+ */
+import { aCodigo, deCodigo, hazSdp, leeSdp, lineaSitio, type Senas } from './online-codigo';
+
+const STUN = ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'];
+/** Lo más que se espera a que el navegador encuentre sus direcciones (ms). */
+const BUSCA = 4000;
+/** Cada cuánto se vuelve a probar mientras no conecta (ms): pegar el código a mano tarda. */
+const REINTENTA = 4000;
+
+export type EstadoEnlace = 'esperando' | 'conectado' | 'roto';
+
+/** Un canal con el otro jugador: ordenado y sin pérdidas. */
+export interface Enlace {
+  readonly estado: EstadoEnlace;
+  envia(m: unknown): void;
+  cierra(): void;
+  onEstado: (e: EstadoEnlace) => void;
+  onMensaje: (m: unknown) => void;
+}
+
+/** El que llega: `Enlace` y, el de quien invita, dónde poner la respuesta. */
+export interface Invitacion {
+  /** El código para mandar al otro. */
+  codigo: string;
+  enlace: Enlace;
+}
+export interface InvitacionAbierta extends Invitacion {
+  /** Pone la respuesta del otro; false si el código no vale. */
+  responde(codigo: string): Promise<boolean>;
+}
+
+export const hayOnline = (): boolean => typeof RTCPeerConnection !== 'undefined';
+
+class Directo implements Enlace {
+  estado: EstadoEnlace = 'esperando';
+  onEstado: (e: EstadoEnlace) => void = () => {};
+  onMensaje: (m: unknown) => void = () => {};
+  readonly pc = new RTCPeerConnection({ iceServers: [{ urls: STUN }] });
+  /** El mismo canal por los dos lados (`negotiated`): no hay que esperar a que lo abra uno. */
+  private readonly canal = this.pc.createDataChannel('jarro', { negotiated: true, id: 1 });
+  private reloj: ReturnType<typeof setInterval> | undefined;
+
+  constructor() {
+    this.canal.onopen = () => this.pasa('conectado');
+    this.canal.onclose = () => this.pasa('roto');
+    this.canal.onmessage = (e) => {
+      try {
+        this.onMensaje(JSON.parse(String(e.data)));
+      } catch {
+        // Algo que no es nuestro: nada.
+      }
+    };
+    // Conectado y luego sin noticias mucho rato: el navegador lo da por perdido.
+    this.pc.onconnectionstatechange = () => {
+      if (this.estado === 'conectado' && this.pc.connectionState === 'failed') this.pasa('roto');
+    };
+  }
+
+  private pasa(e: EstadoEnlace): void {
+    if (this.estado === e || this.estado === 'roto') return;
+    this.estado = e;
+    if (e !== 'esperando') clearInterval(this.reloj);
+    this.onEstado(e);
+  }
+
+  envia(m: unknown): void {
+    if (this.canal.readyState === 'open') this.canal.send(JSON.stringify(m));
+  }
+
+  cierra(): void {
+    this.pasa('roto');
+    clearInterval(this.reloj);
+    this.canal.close();
+    this.pc.close();
+  }
+
+  /** El código con lo nuestro, cuando el navegador ya sabe sus direcciones. */
+  async codigo(tipo: Senas['tipo']): Promise<string> {
+    await new Promise<void>((ok) => {
+      if (this.pc.iceGatheringState === 'complete') return ok();
+      const t = setTimeout(ok, BUSCA);
+      this.pc.addEventListener('icegatheringstatechange', () => {
+        if (this.pc.iceGatheringState !== 'complete') return;
+        clearTimeout(t);
+        ok();
+      });
+    });
+    const s = leeSdp(tipo, this.pc.localDescription?.sdp ?? '');
+    if (!s) throw new Error('El navegador no ha dado sus señas');
+    return aCodigo(s);
+  }
+
+  /**
+   * Por dónde se encuentra al otro. Se le repite cada poco: entre que uno tiene su código y el otro
+   * lo pega pasa un rato, y el navegador deja de probar antes.
+   */
+  busca(s: Senas): void {
+    const prueba = () => {
+      s.sitios.forEach((x, i) => {
+        void this.pc
+          .addIceCandidate({ candidate: lineaSitio(x, i), sdpMid: '0', sdpMLineIndex: 0 })
+          .catch(() => {
+            // Una dirección que este navegador no entiende: quedan las demás.
+          });
+      });
+    };
+    prueba();
+    this.reloj = setInterval(prueba, REINTENTA);
+  }
+}
+
+/** Crea una invitación: su código, para mandárselo a un amigo. */
+export async function invita(): Promise<InvitacionAbierta> {
+  const d = new Directo();
+  await d.pc.setLocalDescription(await d.pc.createOffer());
+  let puesta = false;
+  return {
+    codigo: await d.codigo('offer'),
+    enlace: d,
+    async responde(codigo) {
+      const s = deCodigo(codigo);
+      if (!s || s.tipo !== 'answer') return false;
+      if (puesta) return true;
+      puesta = true;
+      try {
+        await d.pc.setRemoteDescription({ type: 'answer', sdp: hazSdp(s) });
+      } catch {
+        puesta = false;
+        return false;
+      }
+      d.busca(s);
+      return true;
+    },
+  };
+}
+
+/** Acepta la invitación de otro: la respuesta que hay que devolverle (null si no vale). */
+export async function acepta(codigo: string): Promise<Invitacion | null> {
+  const s = deCodigo(codigo);
+  if (!s || s.tipo !== 'offer') return null;
+  const d = new Directo();
+  try {
+    await d.pc.setRemoteDescription({ type: 'offer', sdp: hazSdp(s) });
+    await d.pc.setLocalDescription(await d.pc.createAnswer());
+  } catch {
+    d.cierra();
+    return null;
+  }
+  const mio = await d.codigo('answer');
+  d.busca(s);
+  return { codigo: mio, enlace: d };
+}

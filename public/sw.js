@@ -36,6 +36,8 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  // La página del duelo (`/duelo/`) va aparte y solo sirve con red: ni se guarda ni pisa la del juego.
+  if (new URL(req.url).pathname.includes('/duelo/')) return;
   if (req.mode === 'navigate') {
     e.respondWith(
       // 'no-cache': siempre se pregunta al servidor (con la etiqueta, la respuesta es corta).
