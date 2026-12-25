@@ -261,7 +261,10 @@ describe('el asalto sala a sala', () => {
     expect(banditCount(39, 0.99)).toBe(7);
     const s = newGame('banda');
     const set = assaultSetup(s, 54, new Rng('b'));
-    expect(set.bandits.length).toBeGreaterThan(6);
+    // Como mucho 6: los que faltan hasta los 9 de antes, repartidos entre los que vienen.
+    expect(set.bandits).toHaveLength(6);
+    const floja = assaultSetup(s, 36, new Rng('b'));
+    expect(set.bandits[1]!.power).toBeGreaterThan(1.3 * floja.bandits[1]!.power);
     // Los de más pegan igual que los demás, y el cabecilla aguanta más.
     expect(new Set(set.bandits.map((b) => b.power)).size).toBe(1);
     expect(set.bandits[0]).toMatchObject({ leader: true });

@@ -22,6 +22,7 @@ import {
   BANDIT_MAX,
   BANDIT_PER,
   BANDIT_SPREAD,
+  BANDIT_TOPE,
   BANDIT_V2,
   GUARD_BONUS,
   GUARD_HP,
@@ -468,7 +469,10 @@ export function assaultSetup(
   // iguales (y sin tirar dados de más).
   const engine = engineNuevo();
   const v2 = engine >= 2;
-  const n = v2 ? banditCount(strength, rng.next()) : banditCount(strength);
+  const vendrian = v2 ? banditCount(strength, rng.next()) : banditCount(strength);
+  // Desde la v2, no más de `BANDIT_TOPE`: cada uno vale por los que faltan (`reparto`).
+  const n = v2 ? Math.min(BANDIT_TOPE, vendrian) : vendrian;
+  const reparto = vendrian / n;
   const temple = v2 ? 1 + BANDIT_SPREAD * (2 * rng.next() - 1) : 1;
   const k = v2 ? BANDIT_V2 : { hp: 1, hit: 1 };
   const bandits = Array.from({ length: n }, (_, i): Bandit => {
@@ -477,9 +481,15 @@ export function assaultSetup(
     const fd = foeDef(foe);
     return {
       id: `b${i}`,
-      power: banditHit(strength) * temple * k.hit * (fd?.golpe ?? 1),
+      power: banditHit(strength) * temple * k.hit * reparto * (fd?.golpe ?? 1),
       hp: Math.round(
-        BANDIT_HP * banditHpK(strength) * temple * k.hp * (i ? 1 : LEADER_HP) * (fd?.vida ?? 1),
+        BANDIT_HP *
+          banditHpK(strength) *
+          temple *
+          k.hp *
+          reparto *
+          (i ? 1 : LEADER_HP) *
+          (fd?.vida ?? 1),
       ),
       ...(i ? {} : { leader: true }),
       ...(foe ? { foe } : {}),
@@ -490,7 +500,7 @@ export function assaultSetup(
     route,
     defenders,
     bandits,
-    carry: BANDIT_CARRY + strength,
+    carry: Math.round((BANDIT_CARRY + strength) * reparto),
     gold: s.gold,
     door: doorTime(s),
     lock: lockTime(s),
