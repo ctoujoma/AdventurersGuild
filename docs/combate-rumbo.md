@@ -933,8 +933,9 @@ pieza a +4 pueda subir de calidad con materiales caros. Otra, de un tester: gast
   modelo y pocos materiales, o sin ella, con materiales caros (cristal).
 - Desmontar siempre, también lo que ya no enseña receta, y vender sigue: **equilibrar el oro** de lo uno y lo otro.
 - Legendaria repetida: elegir entre fundirla (+5) o desmontarla por cristal.
-- Primero, solo las armas. **Pendiente, no olvidar:** plan de mejora para el resto del equipo (corazas, capas,
-  botas, amuletos…), después de este.
+- Primero, solo las armas (hecho, #432). El **resto del equipo** (corazas, escudos, capas, botas, ganzúas y
+  amuletos), en marcha: propuesta en la página «El resto del equipo», sin contestar. Medido hoy (nivel 8, 700
+  peleas): una coraza común +4 iguala a la legendaria (59 %) y las ganzúas no cambian nada, ni las épicas.
 - Cada mejora, a turnos: +1 golpe, +2 lo suyo, +3 golpe, +4 lo suyo (las de golpe, todo a golpe). El crítico
   sube la mitad (+5 % por mejora). Medido (1.500 peleas por caso): entre −3 y +1 puntos de victorias frente a
   «siempre golpe».
