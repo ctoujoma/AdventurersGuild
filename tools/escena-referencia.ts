@@ -1,6 +1,6 @@
 // La escena de las peleas, fotograma a fotograma, para comprobar que un cambio interno no se ve:
 // `npm run escena -- grabar <fichero.json>` antes de tocar nada y `npm run escena -- comparar
-// <fichero.json>` después. Apunta la huella de cada fotograma (y de dónde está cada uno, y del guion)
+// <fichero.json>` después. Apunta la huella de cada fotograma (y de dónde está cada uno, del guion y de lo que suena)
 // de peleas de verdad con semilla fija: jefes y revanchas en directo, expediciones, manadas y
 // guardianes repetidos y en la tira, encargos sin pelea guardada y la vuelta a casa; en escritorio y en
 // el móvil, con Beta y sin ella. No guarda nada en el repositorio: el arte cambia a menudo.
@@ -25,6 +25,8 @@ import { BOSSES, type BossKind } from '../src/data/bosses';
 import { LEYENDAS, LEYENDA_IDS } from '../src/data/hilos';
 import { artesExp, atrasDe, bossNow, dollOf, mandaDe } from '../src/ui/jefeVisor';
 import { replayNow } from '../src/ui/expedition';
+import { Impact } from '../src/ui/impact';
+import { sonidoPelea } from '../src/ui/sonPelea';
 import { ESCRITORIO, MOVIL } from '../src/world/visor/encuadre';
 import { Visor } from '../src/world/visor/escena';
 import type { MarchNow } from '../src/world/visor/marcha';
@@ -176,6 +178,17 @@ function directo(
     out.push(huella(v.frame(m, i * CADA, { travel: Math.min(0, at) * 16 }), v.cajas));
   }
   out.push(hashString(JSON.stringify(g.script)).toString(36));
+  // Lo último, lo que suena y lo que pesa cada golpe.
+  const oido: unknown[] = [];
+  const impact = new Impact(true);
+  impact.blow = (k) => void oido.push(k);
+  const suena = sonidoPelea(
+    impact,
+    (id) => ids.includes(id),
+    (n, vol) => oido.push([n, vol]),
+  );
+  for (const x of c.events) suena(x);
+  out.push(hashString(JSON.stringify(oido)).toString(36));
   return out;
 }
 

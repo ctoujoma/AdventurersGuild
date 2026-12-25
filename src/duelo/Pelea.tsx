@@ -17,7 +17,7 @@ import { Life } from '../ui/FightHud';
 import { PixIcon } from '../ui/PixIcon';
 import { Portrait } from '../ui/Portrait';
 import { aCola, actsOf, type ActView } from '../ui/intenciones';
-import { PARA_SON } from '../ui/sonParada';
+import { PARA_SON } from '../ui/sonPelea';
 import { aumentoQueCabe, sigueHueco } from '../ui/lienzo';
 import { ESCRITORIO } from '../world/visor/encuadre';
 import { EscenaDuelo } from './escena';
