@@ -1039,6 +1039,10 @@ la tabla):
     báculo (deslumbra); Arquero, arco (tiro medido); Trampero, arco (marca). Cifras: `EFECTOS`, `core/maestrias.ts`.
   - **Se pone sola** con el arma que lleva. Si no es de su rama, sin maestría: la ranura, vacía y marcada, y aviso al
     equipar. En el Campo de pruebas y los duelos (`LIBRE`) no hay.
+  - **Contraataque, solo cuerpo a cuerpo** (usuario, 25 dic): los golpes de lejos, o de quien pega desde detrás como la
+    Reina, ni cuentan ni se devuelven (`cuerpoACuerpo`). Medido (nivel 8, trío, 3.000 peleas; con el manejo → con el
+    efecto): contra bandas con arquero, Muralla 17,4 → 20,3 % (antes 21,9) y Sombra 16 → 18 (antes 19); maza 23,6 → 25,4
+    y segundo puñal 16,3 → 18,1. Contra lobos, bestias sueltas y los jefes a nivel 15 no cambia.
   - Efectos en la pelea: `world/visor/vfx-maestrias.ts`; para verlos, `tools/maestrias.ts`.
   - **Medido a nivel 15** (con los ataques de área de #439; Auto, cuatro con arma rara, árbol investigado, 600 peleas; sin →
     manejo → los dos): jabalí 73 → 82 → 90 %, Rey Ahogado 75 → 84 → 91, bestia 76 → 85 → 94, Sierpe 80 → 89 → 94, Dragona

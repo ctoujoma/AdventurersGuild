@@ -33,7 +33,7 @@ export type EfectoId =
   | 'marca';
 
 export interface Efecto {
-  /** Salta uno de cada tantos golpes suyos (el contraataque, de los que recibe). */
+  /** Salta uno de cada tantos golpes suyos (el contraataque, de los que recibe cuerpo a cuerpo). */
   cada: number;
   /** Lo que pega o cura (veces su golpe normal). */
   golpe?: number;
