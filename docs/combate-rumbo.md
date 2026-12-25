@@ -1035,7 +1035,8 @@ la tabla):
   aturde 0,6 s (1,1 de verdad); arco, crítico el primero y luego uno de cada 4; báculo, cada 4 cura al más herido (×0,35
   de su golpe); varita, cada 3 rebota a otro (×1; si está solo, ×0,5 al mismo). Mitad de oro y materiales, **días
   normales**. Los enemigos, igual: medir los jefes a nivel 15 al terminar y decidir.
-  **Por decidir:** si van en un tronco común o repartidas por ramas, y con eso si se ponen solas (se inclina por que sí).
+  **Repartidas por ramas, con alguna repetida** (usuario, 25 dic): la espada del guerrero y el arco, en las dos. El
+  reparto y si la repetida cambia de efecto según la rama, por decidir en https://claude.ai/artifact/8a11Hrrkky9r2VsuWyfiNt.
 - **Jefes de historia en el Muñeco** (no urgente).
 - **Paisaje más allá** del día 12–14 (encargo de arte).
 - **Oso con Zarpazo** a la primera línea (propuesta del 25 dic, sin respuesta). En las expediciones solo tienen
