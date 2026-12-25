@@ -963,12 +963,19 @@ peleas): una coraza común +4 iguala a la legendaria (59 %) y las ganzúas no ca
   complemento lo pone todo en lo suyo. Más modelos, para el futuro: [`futuro.md`](futuro.md).
 - Un complemento vale la mitad que una pieza de cuerpo de su calidad. Los enemigos se ajustan a la vez, con el
   orquestador.
-- Las ventajas, desde rara, y cada modelo siempre la misma (**cuál, sin repartir**). La coraza común pierde Bloqueo
+- **Reglas montadas** (rama `claude/equipo-modelos`, sin PR; 25 dic): `data/piezas.ts` (`puntosPieza`), `dePieza` y `convertida`
+  (`core/hilos.ts`), `FICHA.pieza` (`core/ficha.ts`). Puntos como las armas; el cuerpo los reparte entre defensa y lo suyo.
+  Medido a nivel 8 (antes → ahora, media de uno solo y manada): dos comunes, guerrero 55 → 51, mago 25 → 24, pícaro 50 → 50;
+  raras a +2, 61 → 64, 29 → 30, 54 → 58; lo mejor sin ser legendario a +4, 72 → 71, 34 → 33, 59 → 68. **A decidir** en
+  «Las reglas del equipo»: cifras, ventaja de cada modelo (propuesta puesta en `PIEZAS`), Amparo en la Capa de piel de
+  ceniza, tres puntos más a las legendarias y no tocar a los enemigos.
+- Pendiente: en el tablero de la armería, los segundos modelos y las legendarias que no son armas salen con el icono de su tipo.
+- Las ventajas, desde rara, y cada modelo siempre la misma. La coraza común pierde Bloqueo
   y se le compensa con algo de defensa.
 - Un dibujo por modelo y, si queda bien, visto en el héroe (en todo): aprobados en la página «Los dibujos del equipo», menos los escudos. Hechos
   los dibujos (`art/piezaGrids.ts`) y puestos (`modelo` en `art/heroes/gear.ts`), sin usar aún en el juego.
   Pasada de calidad a los retratos (usuario, 25 dic: «aprovechar»): cada arma, la suya (`armaRetrato` en
-  `art/items.ts`), y coraza, cota, escudo y capa repintadas. Segunda ronda, sin contestar: escudos
+  `art/items.ts`), y coraza, cota, escudo y capa repintadas. Segunda ronda, aprobada: escudos
   en la mano de perfil y arcos, báculos, varitas, hachas, mazas y puñales de pie (`art/armasDePie.ts`).
   En las peleas solo se ve hoy una pieza (`shownGear` en `core/chains.ts`): habría que pasarlas todas.
 

@@ -212,7 +212,7 @@ export const FICHA = {
       golpe: 0.4,
       esquiva: 0.012,
       ritmo: 0.02,
-      critico: 0.04,
+      critico: 0.035,
       mente: 0.035,
     },
   },
