@@ -98,6 +98,22 @@
   text-align: center;
   color: var(--letra-suave);
 }
+.duelo-cerca {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  max-width: 62ch;
+}
+.duelo .duelo-cerca input {
+  flex: none;
+  width: 22px;
+  min-height: 22px;
+  margin: 0;
+}
+.duelo-cerca small {
+  display: block;
+  color: var(--letra-suave);
+}
 .duelo-codigo {
   display: flex;
   flex-direction: column;

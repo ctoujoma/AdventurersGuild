@@ -13,7 +13,15 @@ import {
 import { conFichas, nivelMedio, type Casa } from '../core/duelo-ficha';
 import type { Hero } from '../core/model';
 import { deCodigo } from '../platform/online-codigo';
-import { acepta, hayOnline, invita, type Enlace, type InvitacionAbierta } from '../platform/online';
+import {
+  aLaVista,
+  acepta,
+  hayOnline,
+  invita,
+  type DatosConexion,
+  type Enlace,
+  type InvitacionAbierta,
+} from '../platform/online';
 import { t } from '../textos';
 import { VERSION } from '../version';
 import { Codigo, PegaCodigo } from './Codigo';
@@ -90,6 +98,9 @@ export function DueloApp({ nombre: propuesto = '', casa, onSalir }: Props) {
   const [error, setError] = useState('');
   const [conectando, setConectando] = useState(false);
   const [tarda, setTarda] = useState(false);
+  /** Los dos en la misma red: hay que enseñar la dirección de casa. */
+  const [cerca, setCerca] = useState(false);
+  const [sinPermiso, setSinPermiso] = useState(false);
   const [, pinta] = useReducer((n: number) => n + 1, 0);
   const invitado = useMemo(delEnlace, []);
 
@@ -136,16 +147,23 @@ export function DueloApp({ nombre: propuesto = '', casa, onSalir }: Props) {
     intento.current++;
     setPartida(null);
     setConectando(false);
+    setSinPermiso(false);
     setError('');
     setDonde({ en: 'menu' });
     if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   };
 
+  const prepara = async <T,>(f: () => Promise<T>): Promise<T> => {
+    if (!cerca) return f();
+    const [x, si] = await aLaVista(f);
+    setSinPermiso(!si);
+    return x;
+  };
   const crea = async () => {
     const este = intento.current;
     setDonde({ en: 'invita' });
     try {
-      const inv = await invita();
+      const inv = await prepara(invita);
       if (este !== intento.current) return inv.enlace.cierra();
       conEnlace(inv.enlace, 'a');
       setDonde({ en: 'invita', inv });
@@ -166,7 +184,7 @@ export function DueloApp({ nombre: propuesto = '', casa, onSalir }: Props) {
     const este = intento.current;
     setDonde({ en: 'entra', codigo: '' });
     try {
-      const inv = await acepta(codigo);
+      const inv = await prepara(() => acepta(codigo));
       if (!inv) throw new Error();
       if (este !== intento.current) return inv.enlace.cierra();
       conEnlace(inv.enlace, 'b');
@@ -211,6 +229,19 @@ export function DueloApp({ nombre: propuesto = '', casa, onSalir }: Props) {
             />
           </label>
           {!hayOnline() && <p class="duelo-mal">{t('duelo.menu.sin_red')}</p>}
+          {hayOnline() && (
+            <label class="duelo-cerca">
+              <input
+                type="checkbox"
+                checked={cerca}
+                onChange={(e) => setCerca(e.currentTarget.checked)}
+              />
+              <span>
+                <b>{t('duelo.cerca.titulo')}</b>
+                <small>{t('duelo.cerca.que')}</small>
+              </span>
+            </label>
+          )}
           <ul class="duelo-menu">
             {(
               [
@@ -274,8 +305,29 @@ export function DueloApp({ nombre: propuesto = '', casa, onSalir }: Props) {
           {error}
         </p>
       )}
-      {tarda && donde.en === 'invita' && <p class="duelo-mal">{t('duelo.conecta.tarda')}</p>}
+      {sinPermiso && (donde.en === 'invita' || donde.en === 'entra') && (
+        <p class="duelo-mal">{t('duelo.cerca.sin_permiso')}</p>
+      )}
+      {tarda && donde.en === 'invita' && (
+        <div class="duelo-mal">
+          <p>{t('duelo.conecta.tarda')}</p>
+          {donde.inv && <Datos d={donde.inv.datos()} />}
+        </div>
+      )}
     </main>
+  );
+}
+
+/** Por qué puede que no conecte, en una línea (para contárnoslo; sin direcciones). */
+function Datos({ d }: { d: DatosConexion }) {
+  return (
+    <small>
+      {t('duelo.conecta.datos', {
+        aqui: t('duelo.conecta.sitios', d.aqui),
+        alli: t('duelo.conecta.sitios', d.alli),
+        estado: d.estado,
+      })}
+    </small>
   );
 }
 

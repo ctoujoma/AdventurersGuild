@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aCodigo, deCodigo, hazSdp, leeSdp, type Senas } from './online-codigo';
+import { aCodigo, cuentaSitios, deCodigo, hazSdp, leeSdp, type Senas } from './online-codigo';
 
 const SENAS: Senas = {
   tipo: 'offer',
@@ -44,5 +44,14 @@ describe('el código de la conexión', () => {
     expect(s.huella).toEqual(SENAS.huella);
     expect(s.sitios).toEqual([SENAS.sitios[0], SENAS.sitios[2]]);
     expect(leeSdp('offer', 'v=0')).toBeNull();
+    expect(cuentaSitios(SENAS.sitios)).toEqual({ casa: 1, ocultos: 1, fuera: 1 });
+  });
+
+  it('con muchas redes virtuales, la wifi no se queda fuera', () => {
+    const redes = Array.from({ length: 12 }, (_, i) => `10.0.${i}.2`);
+    const sdp =
+      hazSdp(SENAS) + redes.map((ip) => `a=candidate:1 1 udp 1 ${ip} 5000 typ host\r\n`).join('');
+    const s = deCodigo(aCodigo(leeSdp('offer', sdp)!))!;
+    expect(s.sitios.map((x) => x.ip)).toEqual(redes);
   });
 });
