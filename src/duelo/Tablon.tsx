@@ -1,0 +1,388 @@
+/** El tablón de renombre: lo ganado este mes, entre amigos y en la Comarca. */
+import { useEffect, useMemo, useState } from 'preact/hooks';
+import { empieza, type Puesto, type Respuesta, type Tarjeta } from '../../puente/tablon';
+import { gradoDe, gradoMsg } from '../core/balance';
+import { customOf } from '../core/custom';
+import type { GameState } from '../core/model';
+import { CUALES, mesDe, temporadaDe, type Cual } from '../core/temporada';
+import { CREST_COLORS, type CrestColor } from '../data/custom';
+import { amigos } from '../platform/amigos';
+import {
+  borraTablon,
+  guardaPreferencias,
+  miraPasado,
+  miraTablon,
+  preferencias,
+  type Preferencias,
+} from '../platform/tablon';
+import { currentLang, t, tl, tx } from '../textos';
+import { BufferImage } from '../ui/BufferImage';
+import { crestBoard } from '../world/props';
+import { useAmigos } from './Amigos';
+
+type Nombre = Tarjeta['nombre'];
+
+/** El nombre por piezas (la tercera, 0 = ninguna). Una pieza que no se conoce, la primera. */
+export function nombrePiezas([a, b, c]: Nombre): string {
+  const de = (lista: string, i: number) => {
+    const xs = tl(`tablon.${lista}`);
+    return xs[i] ?? xs[0]!;
+  };
+  return t('tablon.nombre', {
+    que: de('piezas_que', a),
+    como: de('piezas_como', b),
+    hay: c > 0,
+    lugar: c > 0 ? de('piezas_lugar', c - 1) : '',
+  });
+}
+
+const alAzar = (): Nombre => {
+  const n = (lista: string, mas = 0) =>
+    Math.floor(Math.random() * (tl(`tablon.${lista}`).length + mas));
+  return [n('piezas_que'), n('piezas_como'), n('piezas_lugar', 1)];
+};
+
+const nombreMes = (mes: string) =>
+  new Intl.DateTimeFormat(currentLang(), { month: 'long', timeZone: 'UTC' }).format(empieza(mes));
+
+/** «hace 3 días»; nada si es de hoy. */
+function hace(ms: number): string {
+  const dias = Math.floor((Date.now() - ms) / 86_400_000);
+  return dias < 1
+    ? ''
+    : new Intl.RelativeTimeFormat(currentLang(), { numeric: 'auto' }).format(-dias, 'day');
+}
+
+function Escudo({ escudo: [color, simbolo] }: { escudo: readonly [string, string] }) {
+  const buf = useMemo(() => {
+    const c = CREST_COLORS[color as CrestColor] ?? CREST_COLORS.vino;
+    return crestBoard(c.field, c.dark, simbolo || 'jarra');
+  }, [color, simbolo]);
+  return <BufferImage buf={buf} scale={1} class="tablon-escudo" />;
+}
+
+interface Linea {
+  clave: string;
+  puesto: number | null;
+  nombre: string;
+  escudo: readonly [string, string];
+  /** Debajo del nombre: el rango y, si es de otro día, de cuándo. */
+  debajo: string;
+  valor: number | null;
+  yo?: boolean;
+}
+
+function Lista({ lineas }: { lineas: Linea[] }) {
+  const n = new Intl.NumberFormat(currentLang());
+  return (
+    <ol class="tablon-lista">
+      {lineas.map((x) => (
+        <li
+          key={x.clave}
+          class={`${x.yo ? 'is-yo' : ''} ${x.puesto && x.puesto < 4 ? 'is-podio' : ''}`}
+        >
+          <b class="tablon-puesto">{x.puesto ?? '–'}</b>
+          <Escudo escudo={x.escudo} />
+          <span>
+            <b>{x.nombre}</b>
+            <small>{x.debajo}</small>
+          </span>
+          <b class="tablon-valor">{x.valor === null ? '–' : n.format(x.valor)}</b>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+const rango = (grado: number) => tx(gradoMsg(grado));
+const dePuesto = (p: Puesto): Linea => {
+  const nombre = nombrePiezas(p.nombre);
+  return {
+    clave: p.yo ? 'yo' : `${p.puesto}-${p.nombre.join('-')}-${p.escudo.join('')}`,
+    puesto: p.puesto,
+    nombre: p.yo ? t('tablon.tu', { nombre }) : nombre,
+    escudo: p.escudo,
+    debajo: rango(p.grado),
+    valor: p.valor,
+    yo: !!p.yo,
+  };
+};
+
+export function Tablon({ juego, nombre }: { juego: GameState | null; nombre: string }) {
+  useAmigos();
+  const [pestana, setPestana] = useState<'amigos' | 'comarca'>('amigos');
+  const [cual, setCual] = useState<Cual>('fama');
+  const [pref, setPref] = useState<Preferencias>(preferencias);
+  const [res, setRes] = useState<Respuesta | null>(null);
+  const [pasado, setPasado] = useState<Puesto[]>([]);
+  const [fallo, setFallo] = useState(false);
+  const [vez, setVez] = useState(0);
+  const [borrado, setBorrado] = useState<'si' | 'mal' | null>(null);
+  const mes = mesDe(Date.now());
+  const mia = juego ? temporadaDe(juego, mes) : null;
+  const quienes = amigos.lista.map((a) => a.id).join();
+
+  useEffect(() => {
+    let vale = true;
+    setFallo(false);
+    miraTablon(juego, cual).then(
+      (r) => vale && setRes(r),
+      () => vale && setFallo(true),
+    );
+    return () => void (vale = false);
+    // (La partida va cambiando sola: se manda la de ahora al mirar.)
+  }, [cual, pref, vez, quienes]);
+  useEffect(() => {
+    let vale = true;
+    miraPasado(cual).then(
+      (r) => vale && setPasado(r.arriba.filter((x) => x.puesto <= 3)),
+      () => {},
+    );
+    return () => void (vale = false);
+  }, [cual]);
+
+  const cambia = (x: Partial<Preferencias>) => {
+    const p = { ...preferencias(), ...x };
+    guardaPreferencias(p);
+    setPref(p);
+    setBorrado(null);
+  };
+
+  const entreAmigos = (): Linea[] => {
+    const c = juego ? customOf(juego) : null;
+    const yo: Linea[] =
+      juego && c && mia
+        ? [
+            {
+              clave: 'yo',
+              puesto: null,
+              nombre: t('tablon.tu', { nombre }),
+              escudo: [c.color, c.symbol],
+              debajo: rango(gradoDe(juego.rep)),
+              valor: mia[cual],
+              yo: true,
+            },
+          ]
+        : [];
+    const ellos = amigos.lista.map((a): Linea => {
+      const f = res?.amigos.find((x) => x.id === a.id);
+      return {
+        clave: a.id,
+        puesto: null,
+        nombre: a.nombre,
+        escudo: f?.escudo ?? ['vino', 'jarra'],
+        debajo: f
+          ? [rango(f.grado), hace(f.t)].filter(Boolean).join(' · ')
+          : t('tablon.amigos.sin_noticias'),
+        valor: f ? f.cifras[cual] : null,
+      };
+    });
+    const todos = [...yo, ...ellos].sort((a, b) => (b.valor ?? -1) - (a.valor ?? -1));
+    return todos.map((x) => ({
+      ...x,
+      puesto: x.valor === null ? null : 1 + todos.filter((y) => (y.valor ?? -1) > x.valor!).length,
+    }));
+  };
+
+  const lineas = pestana === 'amigos' ? entreAmigos() : (res?.arriba.map(dePuesto) ?? []);
+  // Fuera de los primeros, su puesto al final.
+  if (pestana === 'comarca' && res?.yo && !lineas.some((x) => x.yo) && res.yo.valor > 0)
+    lineas.push(dePuesto(res.yo));
+  const dias = Math.floor((empieza(mes, 1) - Date.now()) / 86_400_000);
+
+  return (
+    <section class="tablon">
+      <p class="tablon-mes">{t('tablon.temporada', { mes: nombreMes(mes), dias })}</p>
+      <p class="duelo-lema">{t('tablon.que_es')}</p>
+      <div class="duelo-botones" role="tablist">
+        {(['amigos', 'comarca'] as const).map((p) => (
+          <button
+            key={p}
+            class="btn btn-wood"
+            role="tab"
+            aria-selected={pestana === p}
+            onClick={() => setPestana(p)}
+          >
+            {t(`tablon.pestana.${p}`)}
+          </button>
+        ))}
+      </div>
+      <div class="tablon-cifras" role="radiogroup" aria-label={t('tablon.titulo')}>
+        {CUALES.map((c) => (
+          <button key={c} role="radio" aria-checked={cual === c} onClick={() => setCual(c)}>
+            {t(`tablon.cifras.${c}`)}
+          </button>
+        ))}
+      </div>
+      <p class="duelo-lema">{t(`tablon.cifras_que.${cual}`)}</p>
+      {!juego && <p class="duelo-lema">{t('tablon.sin_partida')}</p>}
+      {fallo && (
+        <div class="duelo-mal duelo-codigo" role="alert">
+          <p>{t('tablon.fallo')}</p>
+          <button class="btn btn-wood" onClick={() => setVez(vez + 1)}>
+            {t('tablon.otra_vez')}
+          </button>
+        </div>
+      )}
+      {!res && !fallo && <p role="status">{t('tablon.trayendo')}</p>}
+      {pestana === 'amigos' && !amigos.lista.length && (
+        <p class="duelo-lema">{t('tablon.amigos.ninguno')}</p>
+      )}
+      {pestana === 'comarca' && res && !lineas.length && (
+        <p class="duelo-lema">{t('tablon.comarca.nadie')}</p>
+      )}
+      {lineas.length > 0 && <Lista lineas={lineas} />}
+      {pestana === 'comarca' && res && res.total > 0 && (
+        <p class="duelo-lema">{t('tablon.comarca.total', { n: res.total })}</p>
+      )}
+      {pestana === 'comarca' && juego && (
+        <Comarca
+          pref={pref}
+          onCambia={cambia}
+          aviso={
+            pref.comarca && mia?.trucos ? 'trucos' : pref.comarca && res?.fuera ? 'fuera' : null
+          }
+        />
+      )}
+      {pestana === 'comarca' && pasado.length > 0 && (
+        <>
+          <h2>{t('tablon.comarca.pasado', { mes: nombreMes(mesDe(empieza(mes) - 1)) })}</h2>
+          <Lista lineas={pasado.map(dePuesto)} />
+        </>
+      )}
+      {juego && (pref.sale || (pestana === 'amigos' && amigos.lista.length > 0)) && (
+        <Privado
+          sale={pref.sale}
+          onSale={() => cambia({ sale: true })}
+          onBorra={() =>
+            borraTablon().then(
+              () => {
+                cambia({});
+                setBorrado('si');
+              },
+              () => setBorrado('mal'),
+            )
+          }
+        />
+      )}
+      {borrado && (
+        <p role="status">{t(borrado === 'mal' ? 'tablon.fallo' : 'tablon.privado.borrado')}</p>
+      )}
+    </section>
+  );
+}
+
+/** Salir en la Comarca (o dejar de salir), y con qué nombre. */
+function Comarca({
+  pref,
+  onCambia,
+  aviso,
+}: {
+  pref: Preferencias;
+  onCambia: (p: Partial<Preferencias>) => void;
+  aviso: 'trucos' | 'fuera' | null;
+}) {
+  const [edita, setEdita] = useState(false);
+  const [n, setN] = useState<Nombre>(() => pref.nombre ?? alAzar());
+  if (pref.comarca && !edita)
+    return (
+      <div class="duelo-codigo">
+        {aviso ? (
+          <p class="duelo-mal">{t(`tablon.comarca.${aviso}`)}</p>
+        ) : (
+          <p>{t('tablon.comarca.sales', { nombre: nombrePiezas(n) })}</p>
+        )}
+        <div class="duelo-botones">
+          <button class="btn btn-wood" onClick={() => setEdita(true)}>
+            {t('tablon.comarca.cambia')}
+          </button>
+          <button class="btn btn-wood" onClick={() => onCambia({ comarca: false })}>
+            {t('tablon.comarca.sal')}
+          </button>
+        </div>
+      </div>
+    );
+  const pon = (i: number, v: number) => setN(n.map((x, k) => (k === i ? v : x)) as Nombre);
+  const listas = [
+    tl('tablon.piezas_que'),
+    tl('tablon.piezas_como'),
+    [t('tablon.comarca.sin_lugar'), ...tl('tablon.piezas_lugar')],
+  ];
+  return (
+    <form
+      class="duelo-codigo tablon-entra"
+      onSubmit={(e) => {
+        e.preventDefault();
+        setEdita(false);
+        onCambia({ comarca: true, nombre: n, sale: true });
+      }}
+    >
+      {!pref.comarca && (
+        <>
+          <h2>{t('tablon.comarca.entra_titulo')}</h2>
+          <p class="duelo-lema">{t('tablon.comarca.entra_que')}</p>
+        </>
+      )}
+      <p>
+        {t('tablon.comarca.tu_nombre')} <b class="tablon-nombre">{nombrePiezas(n)}</b>
+      </p>
+      <div class="tablon-piezas">
+        {listas.map((xs, i) => (
+          <label key={i}>
+            <span>{t(`tablon.comarca.pieza_${(i + 1) as 1 | 2 | 3}`)}</span>
+            <select value={n[i]} onChange={(e) => pon(i, Number(e.currentTarget.value))}>
+              {xs.map((x, k) => (
+                <option key={k} value={k}>
+                  {x}
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
+      </div>
+      <div class="duelo-botones">
+        <button class="btn btn-wood" type="button" onClick={() => setN(alAzar())}>
+          {t('tablon.comarca.al_azar')}
+        </button>
+        <button class="btn btn-gold" type="submit">
+          {t(pref.comarca ? 'tablon.comarca.guarda' : 'tablon.comarca.entra')}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/** Qué se guarda: aceptarlo para que te vean los amigos, o borrarlo. */
+function Privado({
+  sale,
+  onSale,
+  onBorra,
+}: {
+  sale: boolean;
+  onSale: () => void;
+  onBorra: () => void;
+}) {
+  const [seguro, setSeguro] = useState(false);
+  return (
+    <footer class="tablon-privado">
+      {!sale && <p>{t('tablon.privado.no_te_ven')}</p>}
+      <small>{t('tablon.privado.que')}</small>
+      {!sale ? (
+        <button class="btn btn-gold" onClick={onSale}>
+          {t('tablon.privado.sal')}
+        </button>
+      ) : (
+        <button
+          class="btn btn-wood"
+          onBlur={() => setSeguro(false)}
+          onClick={() => {
+            setSeguro(!seguro);
+            if (seguro) onBorra();
+          }}
+        >
+          {t(seguro ? 'tablon.privado.seguro' : 'tablon.privado.borra')}
+        </button>
+      )}
+    </footer>
+  );
+}

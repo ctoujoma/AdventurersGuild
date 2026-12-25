@@ -62,10 +62,10 @@ Lo contestado está abajo.
 
 1. **Emparejar** (hecho y publicado el 25 de diciembre): código de 5 letras y el puente (`puente/`, con su
    `README.md`), que pasa los mensajes si no se puede conectar directamente.
-2. **Amigos** (hecho; falta probarlo en móviles): abajo, «Los amigos». De momento, en «Pruebas
+2. **Amigos** (hecho y probado en móviles): abajo, «Los amigos». De momento, en «Pruebas
    multijugador»; pasará al Palomar cuando exista.
-3. **Tablón de renombre:** Amigos y Comarca, temporadas por meses con trofeo, topes contra trampas (R5),
-   nombres por piezas (R4) y gaceta. Antes de abrirlo a todos: privacidad y borrar los datos.
+3. **Tablón de renombre** (hecho; falta probarlo en móviles): abajo, «El tablón (fase 3)». Quedan el
+   **trofeo** para colocar en la sala (pide rehacer los adornos), la **gaceta** y llevarlo al Palomar.
 4. **Steam y Play Store:** vincular la cuenta para no perder amigos ni puesto al cambiar de aparato,
    logros de cada tienda y `ORIGENES` del puente.
 
@@ -90,6 +90,26 @@ hacer ya, sin servidor.
 - **Volver si se corta** (`platform/puente.ts`, `hilo.ts`): la sala sigue abierta toda la partida. A los 6 s
   sin oír al otro se intenta volver, directo o por el puente, y se repite lo que faltara; se espera 2
   minutos. Si se cierra o se recarga la página, no se puede volver.
+
+## El tablón (fase 3)
+
+- **Dónde:** pestaña «Tablón» de «Pruebas multijugador». Amigos y Comarca, y cuatro cifras: fama, jefes,
+  asaltos y encargos. Al lado, el rango de siempre; en la Comarca, el podio del mes pasado.
+- **Qué cuenta** (`core/temporada.ts`, `temporada` en la partida): lo ganado en el mes, en hora universal.
+  Perder fama no resta. Lo ganado antes de estrenarlo no se sabe, así que el primer mes empieza ese día. Lo
+  sacado con el modo prueba no suma, y usarlo deja fuera de la Comarca ese mes. Al empezar otra partida se
+  conserva en el puente la mejor cifra.
+- **En el puente** (`puente/tablon.ts`): una base de datos por mes, que se borra sola al acabar el
+  siguiente. Se manda al mirar el tablón, al dejar el juego y cada 10 minutos (`platform/tablon.ts`).
+- **Trampas (R5):** `TOPES`, lo más que puede subir cada cifra por minuto. Lo que se pase se recorta; quien
+  pase del triple, fuera de la Comarca ese mes. Un tramposo con paciencia cabe: antes de dar premios harán
+  falta más controles.
+- **Privacidad:** nada sale hasta aceptarlo, aparte para los amigos y para la Comarca. En la Comarca, nombre
+  por piezas y nunca quién es. A un amigo se le ve solo si os tenéis los dos. «Borrar mis datos» quita este
+  mes y el pasado. Falta la página de privacidad que pedirán las tiendas (fase 4).
+- **Las piezas del nombre** se guardan por posición: en `textos/*/tablon.yaml` solo se añade al final.
+- **Si crece mucho:** saber tu puesto cuenta filas; con miles de gremios habrá que guardarlo hecho para no
+  pasar del plan gratuito.
 
 ## El prototipo del duelo (25 de diciembre)
 
@@ -133,7 +153,8 @@ Hecho para saber qué es posible: **un duelo de verdad entre dos ordenadores**, 
   a ir directos hasta 7 s; si no pueden, siguen por el puente. Mientras no han empezado, a quien se le
   corta vuelve solo a su sitio, así que se puede cambiar de app. Probado con el puente de verdad en local
   (`wrangler dev`) y dos Chromium: directo, 0,3–0,8 s; con la conexión directa cerrada, 7 s y la pelea va
-  igual. Repetido con el puente publicado: 0,8 s directo, y 8 s y unos 50 ms por el puente. Los códigos largos quedan de reserva («¿No conecta?») si no se llega al puente.
+  igual. Repetido con el puente publicado: 0,8 s directo, y 8 s y unos 50 ms por el puente. Los códigos largos quedan de reserva («¿No conecta?») si no se llega al puente. El
+  código no caduca mientras alguien espera (3 h como mucho); si la sala se pierde, se saca otro solo.
 - **De móvil a móvil, con datos** (medido con dos navegadores, cada uno tras un NAT de operadora
   simulado: una puerta por aparato, que se cierra a los 30 s sin tráfico y reabre en otro puerto):
   - Pasados 15 s el navegador deja de llamar y no hace caso a una dirección repetida: `busca` la da como

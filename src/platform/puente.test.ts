@@ -121,10 +121,14 @@ describe('la sala del puente', () => {
     ]);
   });
 
-  it('se borra sola: si no viene nadie, si uno se va o si dura demasiado', async () => {
+  it('no caduca con alguien esperando; se borra al irse, al rato sin nadie o si dura demasiado', async () => {
     const s = await abierta();
-    await s.pasa(ESPERA);
-    expect(s.a.ultimo).toEqual({ k: 'no', por: 'caduca' });
+    for (let i = 0; i < 6; i++) await s.pasa(ESPERA);
+    expect(s.a.ultimo).toEqual({ k: 'falta' });
+    s.a.close();
+    await s.pasa(ESPERA - 1000);
+    expect(s.vacia()).toBe(false);
+    await s.pasa(1000);
     expect(s.vacia()).toBe(true);
     expect(await s.entra(null)).toBe('vacia');
 
@@ -142,10 +146,10 @@ describe('la sala del puente', () => {
     expect(v.vacia()).toBe(true);
   });
 
-  it('a quien se corta a media partida se le guarda el sitio diez minutos desde el corte', async () => {
+  it('si se cortan los dos, se les guarda el sitio diez minutos desde el último corte', async () => {
     const s = await abierta();
     const llave = (JSON.parse(s.a.oye[0]!.slice(1)) as { llave: string }).llave;
-    await s.entra(null);
+    const b = (await s.entra(null)) as Falso & { close(): void };
     await s.pasa(ESPERA * 3 - 1000);
     s.a.close();
     await s.pasa(2000);
@@ -153,6 +157,9 @@ describe('la sala del puente', () => {
     const a = (await s.entra(llave)) as Falso;
     expect(a.ultimo.k).toBe('dentro');
     a.close();
+    await s.pasa(ESPERA + 1);
+    expect(s.vacia()).toBe(false);
+    b.close();
     await s.pasa(ESPERA + 1);
     expect(s.vacia()).toBe(true);
   });

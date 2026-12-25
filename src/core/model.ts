@@ -9,6 +9,7 @@ import type { ArmaId } from './armas';
 import type { ArbolState } from './arboles';
 import type { RobleState } from './roble';
 import type { IncidentKind } from '../data/incidents';
+import type { Temporada } from './temporada';
 import type { BossKind } from '../data/bosses';
 import type {
   CrestColor,
@@ -1201,6 +1202,8 @@ export interface GameState {
   day: number;
   gold: number;
   rep: number;
+  /** Lo ganado este mes de verdad, para el tablón de renombre (`core/temporada.ts`). */
+  temporada?: Temporada;
   /** Deuda ya pagada al prestamista. */
   paid: number;
   /** Segundos que lleva el día de hoy (el reloj se para con el juego cerrado). */
