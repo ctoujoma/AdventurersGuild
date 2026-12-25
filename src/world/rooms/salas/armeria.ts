@@ -168,11 +168,12 @@ function things(room: Room, w: number, look: SalonLook): Thing[] {
   const gear = look.gearRoom === room.id ? look.gear : [];
   const per = RACK_SLOTS[Math.min(lvl, 3)]!;
   const t: Thing[] = [lampOver(cells, w, lvl)];
+  const lampX = cells[Math.floor((cells.length - 1) / 2)]!.win;
   let extra = Math.max(0, gear.length - per * cells.length);
   const chestW = worldW(Prop.chest(), WALL) + 1;
   let k = 0;
   const rackAt = (x: number) => {
-    const rack = gearRack(gear.slice(k * per, (k + 1) * per), per);
+    const rack = gearRack(gear.slice(k * per, (k + 1) * per), per, x > lampX ? -1 : 1);
     k++;
     // Con Beta, algo más de luz de fondo: queda lejos de la lámpara y no se leían las armas.
     t.push({
