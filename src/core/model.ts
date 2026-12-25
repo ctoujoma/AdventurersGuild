@@ -273,7 +273,7 @@ export interface Quest {
   chain?: { id: string; step: number };
   /** Día del último recordatorio de este paso de historia (`core/recordatorio.ts`). */
   recordado?: number;
-  /** Con más fuerza y su golpe nuevo: qué vez va (1, la primera; `core/revanchas.ts`). */
+  /** Con más fuerza y su golpe nuevo: qué versión es (1, «(II)»; `core/revanchas.ts`). */
   revancha?: number;
   /** Visita a un jefe ya vencido, en su guarida: su historia (`core/guaridas.ts`; no cuenta para el tablón). */
   guarida?: string;

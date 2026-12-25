@@ -237,5 +237,7 @@ recordatorio:
     corona: "Los tres pueblos seguimos de acuerdo, y no sabéis lo que cuesta. Venid antes de que se nos pase."
     cronista: "«A quien siga leyendo mi correo: la mula ha ido dos veces a por ayuda y las dos ha vuelto sola. Lo tengo apuntado. En esta torre el grandullón no me deja bajar, el queso se ha acabado y los libros no se comen, que ya lo he mirado. Fray Ovidio.»"
 guarida:
+  descubierta: "Y ya se sabe dónde vive: {lugar}. La guarida queda marcada en el mapa. Volverá en {dias, plural, one {# día} other {# días}}, y se le puede visitar cada vez que vuelva, por oro, materiales y, con suerte, una legendaria."
+  chip: "Guarida descubierta: {lugar}"
   texto: "{jefe, mayus} ha vuelto a su guarida: {lugar}. Hay paga para quien vaya."
   vuelve: "{jefe, mayus} ha vuelto a su guarida: {lugar}. Se le puede visitar desde el mapa."

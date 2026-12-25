@@ -1,12 +1,15 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { GUARIDA_DIAS, GUARIDA_FAMA } from './balance';
 import { bossOf } from './chains';
 import { endDay, newGame, reduce } from './game';
-import { guaridas, visitaDe, visitable, vuelvenJefes } from './guaridas';
-import type { DawnEvent, GameState } from './model';
+import { descubreGuarida, guaridas, visitaDe, visitable, vuelvenJefes } from './guaridas';
+import type { DawnEvent, GameState, Quest, Report } from './model';
 import { resolveMission } from './resolve';
 import { Rng } from './rng';
 import { tx } from '../textos';
+import { setBeta } from './motor/beta';
+import { missionCombat } from './combat';
+import { questEstimate } from './resolve';
 
 /** Una partida con la historia de la bestia cumplida (y otra sin jefe, y otra a medias). */
 function conBestia(vencido?: number): GameState {
@@ -22,10 +25,59 @@ function conBestia(vencido?: number): GameState {
   return s;
 }
 
+describe('las versiones de los jefes, por rango', () => {
+  beforeEach(() => setBeta(true));
+  afterEach(() => setBeta(false));
+  const visita = (rep: number) => {
+    const s = reduce({ ...conBestia(), rep }, { type: 'visitar', id: 'hondogris' });
+    return { s, q: visitaDe(s, 'hondogris')! };
+  };
+
+  it('la de su historia hasta Platino; luego (II), (III) en Mitril y (IV) en Leyenda', () => {
+    const nombres = [299, 300, 649, 650, 1500, 9000].map((rep) => tx(visita(rep).q.title));
+    expect(nombres.map((n) => n.replace('La bestia de Hondogrís', '').trim())).toEqual([
+      '',
+      '(II)',
+      '(II)',
+      '(III)',
+      '(IV)',
+      '(IV)',
+    ]);
+  });
+
+  it('va más fuerte, con su golpe y su nombre; y el riesgo del tablón lo cuenta', () => {
+    const [a, b] = [visita(100), visita(300)].map(({ s, q }) => {
+      const m = { id: 'x', quest: q, heroIds: s.heroes.map((h) => h.id), daysLeft: 1 };
+      const setup = missionCombat(s, m, 'bestia');
+      return {
+        setup,
+        jefe: setup.units.find((u) => u.id === 'jefe')!,
+        pide: questEstimate(q, s.heroes, s.fac).rows.find((x) => x.skill === 'Combate')!.diff,
+      };
+    });
+    expect(a!.setup.revancha).toBeUndefined();
+    expect(b!.setup.revancha).toBe(1);
+    expect(b!.jefe.name).toBe('La bestia de Hondogrís (II)');
+    expect(b!.jefe.mas).toEqual({ id: 'espalda' });
+    expect(b!.jefe.max).toBeGreaterThan(a!.jefe.max);
+    expect(b!.pide).toBeCloseTo(a!.pide * 1.3);
+  });
+
+  it('al acabar su historia, el informe cuenta que ya se sabe dónde vive', () => {
+    const s = conBestia(40);
+    const r = { body: [], chips: [], fight: { won: true } } as unknown as Report;
+    const q = { chain: { id: 'hondogris', step: 3 } } as Quest;
+    descubreGuarida(s, q, r);
+    expect(tx(r.body[0]!)).toMatch(/ya se sabe dónde vive.*Volverá en 10 días/);
+    descubreGuarida(s, { ...q, chain: { id: 'sierpe', step: 0 } }, r);
+    expect(r.body).toHaveLength(1);
+  });
+});
+
 describe('guaridas de los jefes', () => {
   it('solo las de historias cumplidas con jefe; las de antes, ya de vuelta', () => {
     expect(guaridas(conBestia())).toEqual([
-      { id: 'hondogris', boss: 'bestia', lugar: 'el vado', faltan: 0 },
+      { id: 'hondogris', boss: 'bestia', lugar: 'el vado', faltan: 0, vez: 0 },
     ]);
   });
 

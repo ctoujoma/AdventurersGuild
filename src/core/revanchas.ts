@@ -3,6 +3,8 @@
  * fuerte, más grande y con un golpe más, el suyo. Aquí, cuál es el de cada uno y sus cifras; lo que
  * hacen, en `core/combat.ts` (`golpeRevancha`). La maqueta de los siete, en `tools/revanchas.ts`.
  */
+import { RANKS, rankIndex, romano } from './balance';
+import { isBeta } from './motor/beta';
 import type { BossKind } from '../data/bosses';
 import type { MoveId, MoveUse } from './movimientos';
 
@@ -17,10 +19,21 @@ export const GOLPE_REVANCHA: Readonly<Record<BossKind, MoveUse>> = {
   dragona: { id: 'hielo' },
 };
 
+/** El primer rango en que vuelven más fuertes. */
+const DESDE = RANKS.findIndex((r) => r.id === 'platino');
+/**
+ * La vez que toca con esa fama (usuario, 25 dic): cada rango desde Platino sube a todos los jefes de
+ * versión. 0, como en su historia; 1, «(II)»; 2, «(III)», en Mitril; 3, «(IV)», en Leyenda.
+ */
+export const vezDe = (rep: number): number =>
+  isBeta() ? Math.max(0, rankIndex(rep) - DESDE + 1) : 0;
+/** «II», «III»…: cómo se llama esa versión ('' en la de su historia). */
+export const versionDe = (vez = 0): string => (vez ? romano(vez + 1) : '');
+
 /** Lo que crece su dibujo. */
 export const CRECE = 1.2;
 
-/** Lo que multiplica su fuerza, por la vez que se le visita (Platino, Mitril y Leyenda). */
+/** Lo que multiplica su fuerza, por la vez (`vezDe`: Platino, Mitril y Leyenda). */
 export const FUERZA_REVANCHA = [1.3, 1.45, 1.6] as const;
 
 /**

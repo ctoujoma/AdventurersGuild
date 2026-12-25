@@ -1,7 +1,6 @@
-import { BOSSES } from '../data/bosses';
 import type { GameState } from '../core/model';
-import { visitable, type Guarida } from '../core/guaridas';
-import { t } from '../textos';
+import { jefeMsg, visitable, type Guarida } from '../core/guaridas';
+import { t, tx } from '../textos';
 
 /** La boca de la cueva: k contorno, g piedra, d piedra en sombra, o los ojos. */
 const DIBUJO = [
@@ -40,7 +39,7 @@ export function Cueva({ despierta, size = 26 }: { despierta: boolean; size?: num
 }
 
 export const guaridaNombre = (g: Guarida) =>
-  t('paneles.map.guarida', { jefe: BOSSES[g.boss].short });
+  t('paneles.map.guarida', { jefe: tx(jefeMsg(g, 'corto')) });
 
 /** Si está, si descansa o si ya va alguien. */
 export function guaridaEstado(game: GameState, g: Guarida): string {

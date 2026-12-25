@@ -48,7 +48,7 @@ import {
   type Linea,
 } from './filas';
 import type { Intent, MoveId } from './movimientos';
-import { FUERZA_REVANCHA, GOLPE_REVANCHA, REVANCHA } from './revanchas';
+import { FUERZA_REVANCHA, GOLPE_REVANCHA, REVANCHA, versionDe } from './revanchas';
 import { engineNuevo } from './motor/beta';
 import { equip } from './resolve';
 import { JEFE_CUANTOS, JEFE_NIVEL, JEFE_NIVEL_MIN, JEFE_PESO } from './balance';
@@ -1263,9 +1263,11 @@ function fuerzaNivel(nv: number): number {
 /** Lo que multiplica esa fuerza en su revancha número `vez` (1, si no es una). */
 export const fuerzaRevancha = (vez: number | undefined): number =>
   vez ? FUERZA_REVANCHA[Math.min(vez, FUERZA_REVANCHA.length) - 1]! : 1;
-/** El jefe (el primero), con su golpe de revancha. */
-export const conGolpe = (boss: BossKind, foes: readonly Unit[]): Unit[] =>
-  foes.map((u, k) => (k ? u : { ...u, mas: GOLPE_REVANCHA[boss] }));
+/** El jefe (el primero), con su golpe de revancha y su versión en el nombre. */
+export const conGolpe = (boss: BossKind, foes: readonly Unit[], vez = 1): Unit[] =>
+  foes.map((u, k) =>
+    k ? u : { ...u, name: `${u.name} (${versionDe(vez)})`, mas: GOLPE_REVANCHA[boss] },
+  );
 
 /** Las pruebas con que se mide esa fuerza (`foeUnits`: a más pruebas, más vida y golpe). */
 const JEFE_PRUEBAS = 3;
@@ -1290,7 +1292,7 @@ export function missionCombat(s: GameState, m: Mission, boss: BossKind): CombatS
     armed.map((h) => h.lvl),
   );
   const foes = questFoes(boss, m.quest.challenges, seed, fuerza && fuerza * fuerzaRevancha(vez));
-  const setup = setupCombat(seed, boss, heroes, vez ? conGolpe(boss, foes) : foes);
+  const setup = setupCombat(seed, boss, heroes, vez ? conGolpe(boss, foes, vez) : foes);
   if (vez) setup.revancha = vez;
   // Cada héroe entra con la vida que le queda (la que se guarda entre peleas).
   for (const u of setup.units) {

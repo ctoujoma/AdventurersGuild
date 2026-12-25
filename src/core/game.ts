@@ -10,7 +10,7 @@ import { dormIssue, sleepPlan, isVet } from './beds';
 import { guardIssue, guardsAt, postFull, postIssue, postOf, type Post } from './guards';
 import { FLAVOR } from '../data/stories';
 import { keepsake } from '../data/items';
-import { botinGuarida, descansa, preparaVisita, vuelvenJefes } from './guaridas';
+import { botinGuarida, descansa, descubreGuarida, preparaVisita, vuelvenJefes } from './guaridas';
 import { checkRank, elegirPremio, fadeFame } from './ranks';
 import {
   actOnIncident,
@@ -1760,6 +1760,7 @@ function settleMission(
     );
   if (esDelCronista(m.quest)) advanceCronista(s, rng, m.quest, r, events);
   else if (m.quest.chain) advanceChain(s, rng, m.quest, r, events);
+  if (m.quest.chain) descubreGuarida(s, m.quest, r);
   // Un éxito brillante a veces trae los planos de algo que no se sabía hacer.
   if (
     r.outcome === 'Éxito brillante' &&

@@ -40,7 +40,7 @@ import { ARMAS_DE, type ArmaId } from './armas';
  * aparte): el guardián del rumbo (`foe`, su índice), cuántos, la lejanía y lo fuerte que sale.
  */
 export type Prueba =
-  // (`vez`: su revancha, la primera, la segunda o la tercera.)
+  // (`vez`: su versión, la de Platino, Mitril o Leyenda; `core/revanchas.ts`.)
   | { kind: 'jefe'; boss: BossKind; vez?: number }
   | {
       kind: 'expedicion';
@@ -219,7 +219,7 @@ export function peleaPrueba(
     const nv = heroes.map((h) => h.lvl);
     const fuerza = p.vez && jefeFuerza(p.boss, nv);
     const foes = fuerza
-      ? conGolpe(p.boss, questFoes(p.boss, [], seed, fuerza * fuerzaRevancha(p.vez)))
+      ? conGolpe(p.boss, questFoes(p.boss, [], seed, fuerza * fuerzaRevancha(p.vez)), p.vez)
       : foeUnits(p.boss, diff, n);
     const setup = setupCombat(seed, p.boss, battleUnits(m), foes);
     if (fuerza) setup.revancha = p.vez;

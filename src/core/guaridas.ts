@@ -2,7 +2,8 @@
  * Las guaridas (usuario, 25 dic): vencido el jefe de una historia, se sabe dónde vive. Descansa
  * `GUARIDA_DIAS` días y vuelve; se le visita desde su sitio en el mapa. El encargo va al tablón,
  * sin contar para él. Al repetir: la paga, materiales de más, muy poca fama y, de vez en cuando, una
- * legendaria. Su fuerza, la de siempre (`jefeFuerza`): las revanchas la subirán.
+ * legendaria. Desde Platino vuelve más fuerte y con un golpe nuevo: «(II)» y, con cada rango, una más
+ * (`vezDe`, `core/revanchas.ts`).
  */
 import type { BossKind } from '../data/bosses';
 import { chainDef, chainQuest, jefeDe } from './chains';
@@ -12,7 +13,8 @@ import { QUEST_MATERIAL, gainMats, matMsg } from './materials';
 import type { DawnEvent, GameState, Quest, Report } from './model';
 import { Rng } from './rng';
 import { placeMsg } from '../data/places';
-import { msg } from '../textos';
+import { vezDe, versionDe } from './revanchas';
+import { type Msg, msg } from '../textos';
 
 export interface Guarida {
   /** La historia de la que sale. */
@@ -24,10 +26,13 @@ export interface Guarida {
   hace?: number;
   /** Los que faltan para que vuelva (0: está). */
   faltan: number;
+  /** Su versión, por el rango del gremio (`vezDe`). */
+  vez: number;
 }
 
 /** Las guaridas que ya se conocen: una por historia con jefe cumplida. */
-export function guaridas(s: Pick<GameState, 'chains' | 'day'>): Guarida[] {
+export function guaridas(s: Pick<GameState, 'chains' | 'day' | 'rep'>): Guarida[] {
+  const vez = vezDe(s.rep);
   return (s.chains ?? []).flatMap((c) => {
     const j = c.status === 'hecha' ? jefeDe(c.id) : undefined;
     if (!j) return [];
@@ -39,9 +44,16 @@ export function guaridas(s: Pick<GameState, 'chains' | 'day'>): Guarida[] {
         lugar: j.place,
         ...(hace === undefined ? {} : { hace }),
         faltan: hace === undefined ? 0 : Math.max(0, GUARIDA_DIAS - hace),
+        vez,
       },
     ];
   });
+}
+
+/** Cómo se llama hoy: «La sierpe de Sierra Parda (II)». `cual`: su nombre o el corto, en una frase. */
+export function jefeMsg(g: Pick<Guarida, 'boss' | 'vez'>, cual: 'nombre' | 'corto'): Msg {
+  const jefe = msg(`jefes.jefes.${g.boss}.${cual}`);
+  return g.vez ? msg('jefes.version', { jefe, n: versionDe(g.vez) }) : jefe;
 }
 
 /** El encargo de esa guarida, si está en el tablón. */
@@ -63,11 +75,12 @@ export function preparaVisita(s: GameState, id: string): boolean {
   s.quests.push({
     ...chainQuest(s, rng, def, step, 0),
     chain: undefined,
-    title: msg(`jefes.jefes.${g.boss}.nombre`),
+    title: jefeMsg(g, 'nombre'),
     text: msg('historias.guarida.texto', {
-      jefe: msg(`jefes.jefes.${g.boss}.corto`),
+      jefe: jefeMsg(g, 'corto'),
       lugar: placeMsg(g.lugar),
     }),
+    ...(g.vez ? { revancha: g.vez } : {}),
     // (Si al final no va nadie, se quita sola, sin avisos: se prepara otra vez cuando se quiera.)
     expires: 3,
     guarida: id,
@@ -80,6 +93,15 @@ export function preparaVisita(s: GameState, id: string): boolean {
 export function descansa(s: GameState, q: Quest): void {
   const cs = s.chains?.find((c) => c.id === (q.guarida ?? q.chain?.id));
   if (cs) cs.vencido = s.day;
+}
+
+/** Al acabar su historia venciéndolo, el informe cuenta que ya se sabe dónde vive y que volverá. */
+export function descubreGuarida(s: GameState, q: Quest, r: Report): void {
+  const g = q.chain && r.fight?.won && guaridas(s).find((x) => x.id === q.chain!.id);
+  if (!g) return;
+  const lugar = placeMsg(g.lugar);
+  r.body.push(msg('historias.guarida.descubierta', { lugar, dias: GUARIDA_DIAS }));
+  r.chips.push({ t: msg('historias.guarida.chip', { lugar }), k: 'good' });
 }
 
 /** Lo que se gana de más al vencerlo en su guarida (la paga y la fama, en `resolve.ts`). */
@@ -104,7 +126,7 @@ export function vuelvenJefes(s: GameState, events: DawnEvent[]): void {
     if (g.hace === GUARIDA_DIAS)
       events.push({
         t: msg('historias.guarida.vuelve', {
-          jefe: msg(`jefes.jefes.${g.boss}.corto`),
+          jefe: jefeMsg(g, 'corto'),
           lugar: placeMsg(g.lugar),
         }),
         k: 'info',

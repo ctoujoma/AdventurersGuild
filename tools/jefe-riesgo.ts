@@ -1,5 +1,5 @@
 /**
- * `npm run riesgo-jefe` (sin guion: `node tools/textos/esbuild.mjs tools/jefe-riesgo.ts jr [n] [semilla]`):
+ * `npm run riesgo-jefe` (sin guion: `node tools/textos/esbuild.mjs tools/jefe-riesgo.ts jr [n] [semilla] [versión]`):
  * peleas de jefe de historia con grupos de todo tipo (de uno a cuatro héroes, su nivel, su vida y un
  * arma al azar de las suyas) y, de cada una, lo que sabría el tablón antes de salir. Una línea JSON
  * por pelea, para ajustar `JEFE_RIESGO` (`core/poder.ts`). No se usa en el juego.
@@ -9,7 +9,7 @@ import { setBeta } from '../src/core/motor/beta';
 import { Rng } from '../src/core/rng';
 import { generateHero } from '../src/core/generate';
 import { ARBOLES, puede, type ArbolState, type RamaId } from '../src/core/arboles';
-import { equip, MAIN_ATTR } from '../src/core/resolve';
+import { equip, MAIN_ATTR, questEstimate } from '../src/core/resolve';
 import { ARMAS, ARMAS_DE, armaDe, armaDeObjeto, leVale, ventaja } from '../src/core/armas';
 import { ATTR_MAX } from '../src/core/balance';
 import { gearValueFor, slotOf, type Gear } from '../src/core/gear';
@@ -26,6 +26,8 @@ import type { GameState, Hero, Item, Mission } from '../src/core/model';
 declare const process: { argv: string[] };
 const N = Number(process.argv[2]) || 200;
 const SEM = process.argv[3] ?? 'a';
+/** La versión del jefe (`core/revanchas.ts`): 0, la de su historia; 1, «(II)»… */
+const VEZ = Number(process.argv[4]) || 0;
 setBeta(true);
 const BASE = newGame('riesgo');
 const CLASES = Object.keys(ARMAS_DE) as ClassId[];
@@ -49,10 +51,10 @@ function heroe(i: string, nv: number, st: ArbolState): Hero {
   const m = MAIN_ATTR[cls];
   h.attrs[m] = Math.min(ATTR_MAX, h.attrs[m] + Math.max(0, nv - h.lvl));
   h.lvl = nv;
-  h.hp = rng.chance(0.4) ? 1 : rng.range(0.35, 1);
+  h.hp = rng.chance(VEZ ? 0.8 : 0.4) ? 1 : rng.range(0.35, 1);
   const arma = rng.pick(ARMAS_DE[cls]);
   // Equipo, de nada a lo mejor de su nivel.
-  const tope = rng.int(-1, nv >= 10 ? 2 : nv >= 5 ? 1 : 0);
+  const tope = VEZ ? rng.int(1, 4) : rng.int(-1, nv >= 10 ? 2 : nv >= 5 ? 1 : 0);
   const worn: Gear = {};
   CAT.forEach((g, k) => {
     const it: Item = { id: `k-${i}-${k}`, ...g };
@@ -79,14 +81,16 @@ for (let k = 0; k < N; k++) {
   const def = rng.pick([...CHAINS, CRONISTA].filter((c) => c.steps.some((x) => x.boss)));
   const step = def.steps.findIndex((x) => x.boss);
   const boss = def.steps[step]!.boss!;
-  const nv = rng.int(1, 15);
-  const n = rng.int(1, 4);
-  const st = rng.pick(ARBOL);
+  // (Con versión, los niveles de quien llega a Platino, y casi siempre en grupo.)
+  const nv = VEZ ? rng.int(11, 15) : rng.int(1, 15);
+  const n = VEZ ? rng.int(3, 4) : rng.int(1, 4);
+  const st = VEZ ? ARBOL[rng.int(1, 2)]! : rng.pick(ARBOL);
   const heroes = Array.from({ length: n }, (_, i) =>
     heroe(`${SEM}-${k}-${i}`, Math.max(1, Math.min(15, nv + rng.int(-3, 3))), st),
   );
   const s = { ...BASE, heroes, arbol: st } as GameState;
   const quest = chainQuest(s, new Rng(`q-${SEM}-${k}`), def, step, 0);
+  if (VEZ) quest.revancha = VEZ;
   const m = {
     id: `m-${SEM}-${k}`,
     quest,
@@ -115,6 +119,7 @@ for (let k = 0; k < N; k++) {
         armed.map((h) => h.lvl),
       ),
       won: r.won,
+      p: questEstimate(quest, heroes, s.fac).total,
       hp: heroes.map((h) => h.hp),
       cls: heroes.map((h) => h.cls),
     }),
