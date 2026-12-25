@@ -128,10 +128,62 @@ const MARCA = 3.9;
 const ROTO = 6.1;
 const dano = (s: number) =>
   [4.5, 4.8, 5.1, 5.7, 6].reduce((a, t) => a + tramo(s, t, t + 0.1) * 0.2, 0);
+/** Cuándo le llega a cada uno la onda del mazazo. */
+const LLEGA = HEROES.map((h) => PEGA + 0.14 + (222 - h.x) / 215);
 const suave = (k: number) => k * k * (3 - 2 * k);
 const azar = (n: number) => {
   const r = Math.sin(n * 91.7) * 43758.5;
   return r - Math.floor(r);
+};
+/** Una piedra suelta: tres formas, con luz arriba y sombra abajo. */
+const PIEDRAS = [
+  ['.ab.', 'abbc', 'bccd', '.dd.'],
+  ['.aa', 'abc', 'cd.'],
+  ['ab', 'cd'],
+];
+const TONOS: Record<string, string> = { a: '#ead4aa', b: '#b9a583', c: '#8a7660', d: '#4a3b34' };
+function piedra(b: PixelBuffer, x: number, y: number, forma: number, gira: boolean) {
+  PIEDRAS[forma]!.forEach((f, j) =>
+    [...f].forEach((c, i) => {
+      if (c !== '.') dot(b, x + (gira ? f.length - 1 - i : i), y + j, col(TONOS[c]!));
+    }),
+  );
+}
+/** El suelo se levanta en una onda que corre hacia la izquierda: son sus propios píxeles, no un dibujo encima. */
+function oleada(b: PixelBuffer, x0: number, floor: number, u: number) {
+  if (u <= 0 || u > 1.15) return;
+  const src = b.clone();
+  const centro = x0 - u * 215;
+  const fuerza = Math.min(1, u / 0.12) * (1 - u * 0.55);
+  for (let x = Math.max(0, Math.round(centro - 26)); x < Math.min(b.w, x0 + 6); x++) {
+    // Una cresta con la cara de delante empinada, y dos arrugas más bajas detrás.
+    const d = x - centro;
+    const cresta = d < 0 ? Math.max(0, 1 + d / 13) : Math.exp(-d / 15);
+    const arruga = d > 0 ? Math.max(0, Math.cos(d / 6.5)) * Math.exp(-d / 30) * 0.45 : 0;
+    // Las losas se parten: cada trozo sube a su altura.
+    const losa = azar(Math.floor((x + 3) / 7) + 60) * 3 * cresta;
+    const h = Math.round((cresta * 11 + arruga * 7 + losa) * fuerza);
+    if (h <= 0) continue;
+    const hueco = Math.max(0.42, 0.95 - h * 0.09);
+    for (let y = floor - 5; y <= floor + 9; y++) {
+      const c = src.data[y * b.w + x]!;
+      const Y = y - h;
+      const canto = y === floor - 5;
+      // El canto coge luz; la cara que mira a los tuyos, sombra.
+      const k = canto ? 1.3 : d < -2 ? 0.72 : 1;
+      dot(b, x, Y, luzDe(c, k));
+    }
+    // Lo que queda debajo: tierra oscura, con la textura del propio suelo.
+    for (let y = floor + 10 - h; y <= floor + 9; y++)
+      dot(b, x, y, luzDe(src.data[y * b.w + x]!, hueco + ((x * 7 + y * 3) % 5) * 0.03));
+    if ((x + 3) % 7 === 0 && cresta > 0.4)
+      for (let y = floor - 4; y <= floor + 1 + azar(x) * 5; y++)
+        dot(b, x, y - h, luzDe(src.data[y * b.w + x]!, 0.5));
+  }
+}
+const luzDe = (c: number, k: number) => {
+  const m = (v: number) => Math.min(255, Math.round((v & 255) * k));
+  return ((255 << 24) | (m(c >> 16) << 16) | (m(c >> 8) << 8) | m(c)) >>> 0;
 };
 const jabato = minionArt('jabato');
 const X0 = 230;
@@ -175,21 +227,29 @@ const ESCENAS: Record<string, Escena> = {
     quien: 'archivero',
     color: 'azul',
     a: [0, 1, 2, 3],
-    golpes: [0, 1, 2, 3].map((a) => ({ t: PEGA + 0.4 + a * 0.06, a, n: 6 })),
+    // Cada uno, cuando le llega la onda.
+    golpes: [0, 1, 2, 3].map((a) => ({ t: LLEGA[a]!, a, n: 6 })),
     x: 240,
     jefe: (s) => ({ tiembla: s > PEGA + 0.12 ? 3 * (1 - tramo(s, PEGA + 0.12, PEGA + 0.65)) : 0 }),
     fx: (s, floor) => [
       { k: 'dust', x: 222, y: floor, a: at(s, PEGA + 0.12, 0.8), w: 34 },
-      { k: 'dust', x: 196, y: floor, a: at(s, PEGA + 0.22, 0.8), w: 26 },
+      ...[0, 1, 2, 3, 4, 5].map((i): Fx => ({
+        k: 'dust',
+        x: 190 - i * 32,
+        y: floor,
+        a: at(s, PEGA + 0.28 + i * 0.15, 0.6),
+        w: 18,
+      })),
     ],
-    hero: (_, s) => (s > PEGA + 0.4 ? { tono: [[150, 130, 170], 0.25] } : {}),
+    suelo: (b, s, floor) => oleada(b, 222, floor, s - PEGA - 0.14),
+    hero: (i, s) => (s > LLEGA[i]! ? { tono: [[150, 130, 170], 0.25] } : {}),
     encima: (b, s, floor, de) => {
       const u0 = s - PEGA - 0.12;
       const [mx, my] = [222, floor + 1];
       if (u0 > 0) {
         // Las grietas del mazazo: se abren de golpe y se quedan.
         const largo = tramo(u0, 0, 0.18);
-        const luz = u0 < 0.9 && Math.floor(u0 * 12) % 3 !== 2;
+        const luz = u0 < 0.3;
         for (const [dx, dy, n] of [
           [-1, 0.1, 44],
           [-1, 0.35, 26],
@@ -217,28 +277,15 @@ const ESCENAS: Record<string, Escena> = {
                 col(d < 12 ? '#ffffff' : '#ead4aa'),
               );
           }
-        // Las losas saltan, en fila, hacia los tuyos: la onda va por el suelo.
-        for (let k = 0; k < 24; k++) {
-          const v0 = tramo(u0, k * 0.022, k * 0.022 + 0.42);
-          if (v0 <= 0 || v0 >= 1) continue;
-          const alto = Math.sin(Math.PI * v0) * (16 - k * 0.35);
-          const x = Math.round(mx - 8 - k * 8.6);
-          const w = 6 + Math.round(azar(k) * 3);
-          const y = Math.round(my + 1 - alto);
-          b.rect(x, y, w, 5, col('#181425'));
-          b.rect(x + 1, y, w - 2, 2, col('#c0cbdc'));
-          b.rect(x + 1, y + 2, w - 2, 2, col('#8b9bb4'));
-          b.rect(x + 1, my + 1, w - 2, 1, col('#2ce8f5'));
-        }
-        // Cascotes.
-        for (let k = 0; k < 22; k++) {
-          const t = u0 / (0.7 + azar(k) * 0.5);
+        // Cascotes: piedras con su luz y su sombra, que caen y rebotan.
+        for (let k = 0; k < 18; k++) {
+          const t = u0 / (0.75 + azar(k) * 0.5);
           if (t >= 1) continue;
-          const x = mx + (azar(k + 3) - 0.62) * 90 * t;
-          const y = my - Math.sin(Math.PI * t) * (14 + azar(k + 7) * 34);
-          const w = 1 + Math.round(azar(k + 11) * 2);
-          b.rect(Math.round(x), Math.round(y), w + 1, w + 1, col('#3a4466'));
-          b.rect(Math.round(x), Math.round(y), w, w, col('#c0cbdc'));
+          const x = Math.round(mx + (azar(k + 3) - 0.62) * 96 * t);
+          const y = Math.round(
+            my - Math.abs(Math.sin(Math.PI * t * 1.3)) * (12 + azar(k + 7) * 32) * (1 - t * 0.5),
+          );
+          piedra(b, x, y, k % 3, Math.floor(t * 8 + k) % 2 === 0);
         }
       }
       // Hojas de libro que vuelan.
@@ -251,8 +298,9 @@ const ESCENAS: Record<string, Escena> = {
         b.rect(Math.round(x), Math.round(y), w, 3, col('#ead4aa'));
         b.rect(Math.round(x), Math.round(y) + 1, w, 1, col('#c28569'));
       }
-      if (entre(s, PEGA + 0.6, DUR - 0.2))
+      if (s < DUR - 0.2)
         for (const i of [0, 1, 2, 3]) {
+          if (s < LLEGA[i]! + 0.35) continue;
           const x = Math.round(de(i).x) - 4;
           const y = floor - 41 + HEROES[i]!.z;
           b.rect(x - 1, y - 1, 11, 11, col('#181425'));
