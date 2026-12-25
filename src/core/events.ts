@@ -7,7 +7,7 @@ import { botin, clasesDe } from './hilos';
 import { CARAVAN_EXPIRES, CARAVAN_PAY, FEAR_DAYS, QUIET_AFTER, rankIndex } from './balance';
 import { generateQuest, homeFight, homePower } from './generate';
 import { placeMsg } from '../data/places';
-import { activeChain, chainDef } from './chains';
+import { chainDef, historiaParada } from './chains';
 import type { DawnEvent, GameState, Hero, PendingEvent, Quest } from './model';
 import type { Rng } from './rng';
 import { type Msg, type Txt, msg, t } from '../textos';
@@ -38,9 +38,7 @@ export function stepThreat(
   /** Nadie sale de encargo desde hace días: la comarca se revuelve. */
   idle = false,
 ): void {
-  const cs = activeChain(s);
-  const waiting = cs && s.quests.some((q) => q.chain?.id === cs.id);
-  addThreat(s, waiting ? 2 : idle ? 1 : -1);
+  addThreat(s, historiaParada(s) ? 2 : idle ? 1 : -1);
   const t = threatOf(s);
   if (t >= THREAT_CARAVAN && !s.quests.some((q) => q.caravan) && rng.chance(0.2)) {
     const q = caravanQuest(s, rng);
@@ -91,8 +89,8 @@ export function caravanQuest(s: GameState, rng: Rng): Quest {
  * que no sale nadie de encargo; si no, baja 1.
  */
 export function threatTrend(s: GameState): { d: number; why: string } {
-  const cs = activeChain(s);
-  if (cs && s.quests.some((q) => q.chain?.id === cs.id))
+  const cs = historiaParada(s);
+  if (cs)
     return { d: 2, why: t('sucesos.amenaza.por_historia', { historia: chainDef(cs.id).name }) };
   if (!s.missions.length && (s.quiet ?? 0) + 1 > QUIET_AFTER)
     return { d: 1, why: t('sucesos.amenaza.por_quietud') };

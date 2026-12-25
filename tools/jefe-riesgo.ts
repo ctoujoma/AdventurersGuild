@@ -2,18 +2,19 @@
  * `npm run riesgo-jefe` (sin guion: `node tools/textos/esbuild.mjs tools/jefe-riesgo.ts jr [n] [semilla]`):
  * peleas de jefe de historia con grupos de todo tipo (de uno a cuatro héroes, su nivel, su vida y un
  * arma al azar de las suyas) y, de cada una, lo que sabría el tablón antes de salir. Una línea JSON
- * por pelea, para ajustar `BOSS_RIESGO` (`core/poder.ts`). No se usa en el juego.
+ * por pelea, para ajustar `JEFE_RIESGO` (`core/poder.ts`). No se usa en el juego.
  */
 import { newGame } from '../src/core/game';
 import { setBeta } from '../src/core/motor/beta';
 import { Rng } from '../src/core/rng';
 import { generateHero } from '../src/core/generate';
+import { ARBOLES, puede, type ArbolState, type RamaId } from '../src/core/arboles';
 import { equip, MAIN_ATTR } from '../src/core/resolve';
 import { ARMAS, ARMAS_DE, armaDe, armaDeObjeto, leVale, ventaja } from '../src/core/armas';
 import { ATTR_MAX } from '../src/core/balance';
 import { gearValueFor, slotOf, type Gear } from '../src/core/gear';
 import { catalogo } from '../src/core/hilos';
-import { jefeMedida, missionCombat } from '../src/core/combat';
+import { jefeFuerza, missionCombat } from '../src/core/combat';
 import { chainQuest } from '../src/core/chains';
 import { poderFicha } from '../src/core/poder';
 import { replayCombat } from '../src/core/motor';
@@ -31,7 +32,18 @@ const CLASES = Object.keys(ARMAS_DE) as ClassId[];
 const CAT = catalogo();
 const rng = new Rng(`riesgo-${SEM}`);
 
-function heroe(i: string, nv: number): Hero {
+/** Lo que lleva investigado el gremio: nada, sin maestrías o todo. */
+const ARBOL = [0, 1, 2].map((q): ArbolState => ({
+  pergaminos: [],
+  investigado: Object.fromEntries(
+    CLASES.map((c) => [
+      c,
+      ARBOLES[c].filter((x) => q === 2 || (q === 1 && x.k !== 'maestria')).map((x) => x.id),
+    ]),
+  ),
+}));
+
+function heroe(i: string, nv: number, st: ArbolState): Hero {
   const cls = rng.pick(CLASES);
   const h = generateHero(new Rng(`h-${i}`), i, { rank: 1, tab: 1, cls });
   const m = MAIN_ATTR[cls];
@@ -51,6 +63,15 @@ function heroe(i: string, nv: number): Hero {
     if (!worn[slot] || gearValueFor(it, cls) > gearValueFor(worn[slot]!, cls)) worn[slot] = it;
   });
   h.worn = worn;
+  // Su rama y sus habilidades, al azar entre las que puede llevar.
+  const rama = rng.pick([...new Set(ARBOLES[cls].flatMap((x) => (x.rama ? [x.rama] : [])))]);
+  const q = { cls, lvl: nv, ...(nv >= 5 ? { rama: rama as RamaId } : {}) };
+  const tiene = ARBOLES[cls].filter((x) => puede(x, q, st));
+  h.kit = {
+    ...(nv >= 5 ? { rama: rama as RamaId } : {}),
+    ataque: rng.pick(tiene.flatMap((x) => (x.k === 'especial' ? [x.ataque] : []))),
+    respuesta: rng.pick(tiene.flatMap((x) => (x.k === 'reaccion' ? [x.respuesta] : []))),
+  };
   return h;
 }
 
@@ -58,12 +79,13 @@ for (let k = 0; k < N; k++) {
   const def = rng.pick([...CHAINS, CRONISTA].filter((c) => c.steps.some((x) => x.boss)));
   const step = def.steps.findIndex((x) => x.boss);
   const boss = def.steps[step]!.boss!;
-  const nv = rng.chance(0.5) ? rng.int(1, 5) : rng.int(3, 15);
+  const nv = rng.int(1, 15);
   const n = rng.int(1, 4);
+  const st = rng.pick(ARBOL);
   const heroes = Array.from({ length: n }, (_, i) =>
-    heroe(`${SEM}-${k}-${i}`, Math.max(1, Math.min(15, nv + rng.int(-1, 1)))),
+    heroe(`${SEM}-${k}-${i}`, Math.max(1, Math.min(15, nv + rng.int(-3, 3))), st),
   );
-  const s = { ...BASE, heroes } as GameState;
+  const s = { ...BASE, heroes, arbol: st } as GameState;
   const quest = chainQuest(s, new Rng(`q-${SEM}-${k}`), def, step, 0);
   const m = {
     id: `m-${SEM}-${k}`,
@@ -74,13 +96,12 @@ for (let k = 0; k < N; k++) {
   const armed = equip(heroes, s.fac);
   const setup = missionCombat(s, m, boss);
   const r = replayCombat(setup);
-  const pods = armed.map((h) => poderFicha(h, { fac: s.fac, party: armed }));
+  const pods = armed.map((h) => poderFicha(h, { fac: s.fac }, 1));
   const v = armed.map((h) => {
     const a = ARMAS[armaDe(h, h.worn?.arma).arma].tipo;
     const x = ventaja(a, tipoDe(boss));
     return x > 1 ? 1 : x < 1 ? -1 : 0;
   });
-  const suelo = quest.challenges.reduce((a, c) => a + c.diff, 0) / quest.challenges.length;
   console.log(
     JSON.stringify({
       boss,
@@ -89,8 +110,10 @@ for (let k = 0; k < N; k++) {
       nv,
       pods,
       v,
-      suelo,
-      med: jefeMedida(boss, armed, s.fac),
+      fuerza: jefeFuerza(
+        boss,
+        armed.map((h) => h.lvl),
+      ),
       won: r.won,
       hp: heroes.map((h) => h.hp),
       cls: heroes.map((h) => h.cls),

@@ -432,45 +432,46 @@ export const QUEST_DEATH = [0.03, 0.1, 0.25, 0.4] as const;
  */
 export const PELEA_MEDIDA = 0.76;
 /**
- * R4 (con Beta): el jefe de historia, a la medida del grupo que va. Su dificultad es lo mayor entre
- * la de su encargo (el suelo, por el rango) y la fuerza en la pelea del grupo (`homeFight` de los
- * que van) por esto.
+ * Con Beta, la fuerza de un jefe de historia: escala con el nivel del grupo y con nada más (usuario,
+ * 25 dic), así que equiparse, las habilidades y el árbol sí marcan diferencia. Por nivel, la que
+ * cuatro héroes con el equipo de su nivel y sin árbol ganan unas ocho de cada diez con «Auto»
+ * (`tools/jefes-medida.ts`); entre medias, en línea recta.
  */
-export const JEFE_MEDIDA = 2.7;
-/**
- * Lo que pesa cada jefe sobre `JEFE_MEDIDA` (R4: los que traen más de lo suyo, menos), para que
- * todos se ganen parecido. Recalibrado con las armas (el triángulo y «va con» dan más al grupo) y,
- * tras la parte 3 de las armas y los rasgos, para el grupo típico (`npm run ritmo -- --jefes
- * --variado`: cada héroe con un arma al azar de las suyas; con el triángulo fuerte, el mejor armado
- * contra cada jefe gana más).
- */
+export const JEFE_NIVEL: readonly (readonly [nv: number, fuerza: number])[] = [
+  [1, 21],
+  [3, 27],
+  [5, 38],
+  [8, 51],
+  [11, 76],
+  [15, 88],
+];
+/** Lo que aguanta cada uno sobre esa fuerza (los que traen más de lo suyo, menos). */
 export const JEFE_PESO: Readonly<Record<string, number>> = {
-  bestia: 1.1,
-  ahogado: 0.87,
-  sierpe: 1.1,
-  jabali: 1.04,
-  reina: 0.75,
-  dragona: 1.07,
+  bestia: 0.95,
+  archivero: 1.2,
+  ahogado: 0.825,
+  sierpe: 1.01,
+  jabali: 0.96,
+  reina: 0.9,
+  dragona: 1.15,
 };
 /**
- * Y lo que pesa por cuántos van (el resto está medido con tres): sin esto, el jefe era igual de
- * fuerte para uno que para cuatro, y con dos plazas no se ganaba casi nunca. Medido con
- * `tools/jefe-riesgo.ts` para que ir solo sea temerario y cada uno de más ayude algo.
+ * El nivel mínimo de cada jefe: con héroes de menos, no baja de ahí (algo por debajo del nivel con
+ * que se suele llegar a su historia, `npm run sim`).
  */
-export const JEFE_CUANTOS: Readonly<Record<number, number>> = { 1: 0.3, 2: 0.62, 3: 1, 4: 1.3 };
+export const JEFE_NIVEL_MIN: Readonly<Record<string, number>> = {
+  bestia: 2,
+  archivero: 5,
+  ahogado: 8,
+  sierpe: 9,
+  jabali: 10,
+  reina: 11,
+  dragona: 12,
+};
+/** Y por cuántos van: con menos de tres, como si fueran tres (mandar a uno solo no lo abarata). */
+export const JEFE_CUANTOS = { 3: 0.66, 4: 1 } as const;
 /** Con Beta, las plazas del encargo de un jefe de historia (antes, al azar: a veces una sola). */
 export const JEFE_PLAZAS = 4;
-/**
- * A nivel bajo el grupo tiene menos con qué (menos especiales y reacciones): la medida del jefe
- * empieza en esta parte a nivel 1 y llega entera a `JEFE_RAMPA_NV`.
- */
-export const JEFE_RAMPA = 0.7;
-export const JEFE_RAMPA_NV = 10;
-/** Los que a nivel medio se ganaban de más o de menos con la común, con su propio arranque. */
-export const JEFE_RAMPA_DE: Readonly<Record<string, number>> = {
-  bestia: 0.62,
-  sierpe: 0.6,
-};
 /**
  * De lo que pierden en la pelea de un encargo, la parte que se traen a casa (el resto se pasa al
  * recobrar el aliento, como `EXP_FIGHT_WEAR`). Quien cae vuelve grave igual. (Recalibrado: de
@@ -1348,6 +1349,8 @@ export const ROBLE_AYUDA = 0.05;
 /** Recordatorio de una historia parada: tras cuántos días en el tablón y cada cuántos después. */
 export const RECUERDA_TRAS = 4;
 export const RECUERDA_CADA = 5;
+/** Historias de cliente en marcha a la vez: con una parada, llega otra (usuario, 25 dic). */
+export const HISTORIAS_A_LA_VEZ = 2;
 /** Maña del cronista (6: un 20 % más de ritmo) y días que tarda en volver su historia si sale mal. */
 export const CRONISTA_MANA = 6;
 export const CRONISTA_VUELVE = 2;

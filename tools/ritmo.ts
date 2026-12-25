@@ -11,7 +11,8 @@
  */
 import { generateHero, generateQuest, homeFight, homePower } from '../src/core/generate';
 import { Rng } from '../src/core/rng';
-import { heroUnit, jefeMedida, questFoes, setupCombat } from '../src/core/combat';
+import { heroUnit, jefeFuerza, questFoes, setupCombat } from '../src/core/combat';
+import { JEFE_PESO } from '../src/core/balance';
 import { newGame } from '../src/core/game';
 import { battleSetup } from '../src/core/expedition';
 import { equip, MAIN_ATTR } from '../src/core/resolve';
@@ -167,31 +168,23 @@ function expedicion(lvl: number, dist: number, grande = false): Punto {
   return p;
 }
 
-const perHero = (r: number) => 4.4 + r * 1.7;
-/** Un jefe de historia en un encargo de tres huecos de su rango (como `generateQuest`, sin azar). */
-function jefe(b: BossKind, rank: number, lvl: number): Punto {
-  const m = perHero(rank) * 3;
-  const cs = [m, m * 0.55, m * 0.45];
+/** Un jefe de historia, con la fuerza de su nivel (como `missionCombat`). */
+function jefe(b: BossKind, lvl: number): Punto {
   const p = new Punto();
   for (let k = 0; k < N; k++) {
     const hs = equip(grupo(k, lvl), BASE.fac);
     const us = hs.map((h) => heroUnit(h, { fac: BASE.fac, party: hs }));
     const seed = `m-${b}-${k}`;
-    // R4: a la medida del grupo (como `missionCombat`).
-    const medida = jefeMedida(b, hs, BASE.fac);
-    const r = replayCombat(
-      setupCombat(
-        seed,
+    const foes = questFoes(
+      b,
+      [{ diff: 0 }],
+      seed,
+      jefeFuerza(
         b,
-        us,
-        questFoes(
-          b,
-          cs.map((d) => ({ diff: d })),
-          seed,
-          medida,
-        ),
+        hs.map((h) => h.lvl),
       ),
     );
+    const r = replayCombat(setupCombat(seed, b, us, foes));
     p.add(r.won, r.steps);
   }
   return p;
@@ -211,13 +204,6 @@ if (!process.argv.includes('--jefes')) {
   fila('expedición gorda d10', (l) => expedicion(l, 10, true));
 }
 const SOLO = argv.includes('--solo') ? argv[argv.indexOf('--solo') + 1]!.split(',') : null;
-const JEFES: [BossKind, number][] = [
-  ['bestia', 0],
-  ['ahogado', 2],
-  ['sierpe', 3],
-  ['jabali', 3],
-  ['reina', 4],
-  ['dragona', 4],
-];
-for (const [b, r] of JEFES.filter(([b]) => !SOLO || SOLO.includes(b)))
-  fila(`jefe ${b} (rango ${r})`, (l) => jefe(b, r, l));
+const JEFES = Object.keys(JEFE_PESO) as BossKind[];
+for (const b of JEFES.filter((b) => !SOLO || SOLO.includes(b)))
+  fila(`jefe ${b}`, (l) => jefe(b, l));

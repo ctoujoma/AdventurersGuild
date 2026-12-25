@@ -1,13 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { JEFE_PLAZAS } from './balance';
+import { JEFE_NIVEL_MIN, JEFE_PLAZAS } from './balance';
 import { bossOf, chainQuest } from './chains';
-import { medidaJefe } from './combat';
+import { jefeFuerza, missionCombat } from './combat';
 import { newGame } from './game';
 import { generateHero } from './generate';
 import { setBeta } from './motor/beta';
 import { bossChance } from './poder';
 import { partyScorer, questEstimate } from './resolve';
 import { Rng } from './rng';
+import type { Hero, Mission } from './model';
 import { CHAINS } from '../data/chains';
 
 const def = CHAINS.find((c) => c.steps.some((x) => x.boss))!;
@@ -34,16 +35,33 @@ describe('el riesgo de un jefe de historia (Beta)', () => {
     ).toBeGreaterThan(1);
   });
 
-  it('el jefe pesa más cuantos más van', () => {
-    const de = [1, 2, 3, 4].map((n) => medidaJefe('bestia', 10, 8, n));
-    expect(de).toEqual([...de].sort((a, b) => a - b));
+  it('la fuerza del jefe escala solo con el nivel, con un mínimo de nivel y de gente', () => {
+    const { s, q } = encargo('nivel');
+    const boss = bossOf(q)!;
+    const vida = (ids: number[], lvl: number, extra: Partial<Hero> = {}, rep = 0) => {
+      const st = { ...s, rep, heroes: s.heroes.map((h) => ({ ...h, lvl, ...extra })) };
+      const quest = chainQuest(st, new Rng('q'), def, paso, 0);
+      const m = { id: 'm', quest, daysLeft: 1, heroIds: ids.map((i) => s.heroes[i]!.id) };
+      return missionCombat(st, m as Mission, boss).units.find((x) => x.id === 'jefe')!.max;
+    };
+    const cuatro = [0, 1, 2, 3];
+    // Ni el equipo ni la fama lo cambian; el nivel, sí.
+    expect(vida(cuatro, 9, { worn: {} }, 900)).toBe(vida(cuatro, 9));
+    expect(vida(cuatro, 12)).toBeGreaterThan(vida(cuatro, 9));
+    // De uno a tres, el mismo jefe; y por debajo de su nivel mínimo, también.
+    expect(vida([0], 9)).toBe(vida([0, 1, 2], 9));
+    expect(vida([0], 9)).toBeLessThan(vida(cuatro, 9));
+    expect(vida(cuatro, 1)).toBe(vida(cuatro, JEFE_NIVEL_MIN[boss]!));
+    // Un novato de relleno no lo hace más flojo.
+    expect(jefeFuerza(boss, [15, 15, 15, 1])).toBe(jefeFuerza(boss, [15, 15, 15, 15]));
   });
 
-  it('heridos, con el suelo grande o con el arma en contra, peor', () => {
-    const g = { cuantos: 3, vida: 1, medida: 1, arma: 0 };
+  it('más fuertes, mejor; heridos o con el arma en contra, peor', () => {
+    const g = { cuantos: 3, vida: 1, poder: 1, arma: 0 };
     const p = bossChance('bestia', g);
     expect(bossChance('bestia', { ...g, vida: 0.6 })).toBeLessThan(p / 1.5);
-    expect(bossChance('bestia', { ...g, medida: 0.8 })).toBeLessThan(0.1);
+    expect(bossChance('bestia', { ...g, poder: 0.7 })).toBeLessThan(p / 1.5);
+    expect(bossChance('bestia', { ...g, poder: 1.4 })).toBeGreaterThan(p);
     expect(bossChance('bestia', { ...g, arma: -1 })).toBeLessThan(p);
     expect(bossChance('bestia', { ...g, arma: 1 })).toBeGreaterThan(p);
   });

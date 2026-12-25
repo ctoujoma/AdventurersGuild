@@ -224,7 +224,7 @@ map:
   amenaza_en_la_comarca: "Amenaza en la comarca: {threat} de 100. Qué pasa si sube"
   esta_noche: "Esta noche {sube, select, si {sube {n}} other {baja 1}}: {por}."
   baja_sola_cuando_no: "Baja sola cuando no espera ninguna historia y hay grupos fuera."
-  sube_si_un_paso: "Sube si un paso de una historia espera en el tablón o si pasan días sin mandar a nadie."
+  sube_si_un_paso: "Sube si las historias esperan en el tablón sin nadie en camino, o si pasan días sin mandar a nadie."
   leyenda_del_mapa: "Leyenda del mapa"
   encargo: "Encargo"
   grupo_fuera_2: "Grupo fuera"

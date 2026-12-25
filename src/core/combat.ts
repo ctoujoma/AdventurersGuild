@@ -48,16 +48,8 @@ import {
 import type { Intent, MoveId } from './movimientos';
 import { engineNuevo } from './motor/beta';
 import { equip } from './resolve';
-import { homeFight } from './generate';
-import {
-  JEFE_CUANTOS,
-  JEFE_MEDIDA,
-  JEFE_PESO,
-  JEFE_RAMPA,
-  JEFE_RAMPA_DE,
-  JEFE_RAMPA_NV,
-} from './balance';
-import type { Facilities, GameState, Hero, Mission } from './model';
+import { JEFE_CUANTOS, JEFE_NIVEL, JEFE_NIVEL_MIN, JEFE_PESO } from './balance';
+import type { GameState, Mission } from './model';
 import { Rng } from './rng';
 import { t } from '../textos';
 
@@ -365,13 +357,14 @@ export function questFoes(
   boss: BossKind,
   challenges: readonly { diff: number }[],
   seed?: string,
-  medida?: number,
+  fuerza?: number,
 ): Unit[] {
   const n = Math.max(1, challenges.length);
   const suelo = challenges.reduce((a, c) => a + c.diff, 0) / n;
-  // R4: a la medida del grupo (`jefeMedida`, con Beta), sin bajar del suelo de su encargo.
-  const diff = medida !== undefined ? Math.max(suelo, medida) : suelo;
-  return foeUnits(boss, diff, n, seed ? templeRoll(seed) : 0.5);
+  // Con Beta, la suya (`jefeFuerza`), tenga las pruebas que tenga su encargo.
+  if (fuerza !== undefined)
+    return foeUnits(boss, fuerza, JEFE_PRUEBAS, seed ? templeRoll(seed) : 0.5);
+  return foeUnits(boss, suelo, n, seed ? templeRoll(seed) : 0.5);
 }
 
 /** El temple de un jefe (0–1), de la semilla de su pelea (aparte de la de la pelea). */
@@ -972,27 +965,28 @@ export function runCombat(setup: CombatSetup, orders?: readonly Order[]): Combat
 }
 
 /**
- * R4 (con Beta; sin ella, nada): la dificultad del jefe a la medida del grupo que va: su fuerza en la
- * pelea (`homeFight`) por `JEFE_MEDIDA`, el peso de ese jefe, cuántos van y la rampa por su nivel medio.
+ * Con Beta (sin ella, nada), la fuerza de un jefe de historia para un grupo de estos niveles. Cuenta
+ * la media de los tres más altos: llevar a un novato de relleno no lo hace más flojo.
  */
-export function jefeMedida(
-  boss: BossKind,
-  party: readonly Hero[],
-  fac?: Pick<Facilities, 'arm'>,
-): number | undefined {
-  const fuerza = homeFight(party, fac);
-  if (fuerza === undefined || !party.length) return undefined;
-  const nv = party.reduce((a, h) => a + h.lvl, 0) / party.length;
-  return medidaJefe(boss, fuerza, nv, party.length);
+export function jefeFuerza(boss: BossKind, niveles: readonly number[]): number | undefined {
+  if (engineNuevo() < 2 || !niveles.length) return undefined;
+  const altos = [...niveles].sort((a, b) => b - a).slice(0, 3);
+  const media = altos.reduce((a, b) => a + b, 0) / altos.length;
+  return (
+    fuerzaNivel(Math.max(media, JEFE_NIVEL_MIN[boss] ?? 1)) *
+    (JEFE_PESO[boss] ?? 1) *
+    JEFE_CUANTOS[niveles.length >= 4 ? 4 : 3]
+  );
 }
-
-/** La cuenta de `jefeMedida`, con los números ya hechos (el tablón la repite por cada grupo). */
-export function medidaJefe(boss: BossKind, fuerza: number, nv: number, cuantos: number): number {
-  const desde = JEFE_RAMPA_DE[boss] ?? JEFE_RAMPA;
-  const rampa = Math.min(1, desde + ((1 - desde) * (nv - 1)) / (JEFE_RAMPA_NV - 1));
-  const gente = JEFE_CUANTOS[Math.min(4, cuantos)] ?? 1;
-  return fuerza * JEFE_MEDIDA * (JEFE_PESO[boss] ?? 1) * gente * rampa;
+/** La fuerza común a ese nivel (`JEFE_NIVEL`, en línea recta entre sus puntos). */
+function fuerzaNivel(nv: number): number {
+  const k = JEFE_NIVEL.findIndex(([n]) => n >= nv);
+  if (k <= 0) return JEFE_NIVEL.at(k)![1];
+  const [[n0, f0], [n1, f1]] = [JEFE_NIVEL[k - 1]!, JEFE_NIVEL[k]!];
+  return f0 + ((f1 - f0) * (nv - n0)) / (n1 - n0);
 }
+/** Las pruebas con que se mide esa fuerza (`foeUnits`: a más pruebas, más vida y golpe). */
+const JEFE_PRUEBAS = 3;
 
 /**
  * La pelea de un grupo contra el jefe de su encargo (o null si no hay jefe). La semilla sale
@@ -1012,7 +1006,15 @@ export function missionCombat(s: GameState, m: Mission, boss: BossKind): CombatS
     seed,
     boss,
     heroes,
-    questFoes(boss, m.quest.challenges, seed, jefeMedida(boss, armed, s.fac)),
+    questFoes(
+      boss,
+      m.quest.challenges,
+      seed,
+      jefeFuerza(
+        boss,
+        armed.map((h) => h.lvl),
+      ),
+    ),
   );
   // Cada héroe entra con la vida que le queda (la que se guarda entre peleas).
   for (const u of setup.units) {

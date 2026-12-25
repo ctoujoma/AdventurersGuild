@@ -73,34 +73,41 @@ export function poderGrupo(
 export const CUENTA: Readonly<Record<number, number>> = { 1: 1.04, 2: 0.95, 3: 1.03, 4: 1.05 };
 
 /**
- * Lo que da de ganar un jefe de historia (que va a la medida de quien va): según cuántos van, la
- * vida con que llegan, si el suelo de su encargo les queda grande y sus armas (la media de a favor
- * y en contra). Ajustado a 10.000 peleas al azar (`tools/jefe-riesgo.ts`): lo que promete y lo que
- * pasa coinciden por tramos, nivel, vida y gente.
+ * Lo que da de ganar un jefe de historia (con la fuerza de `jefeFuerza`, por nivel): lo que puede el grupo
+ * (la suma de sus poderes, sanos) sobre esa fuerza, cuántos van, la vida con que llegan y sus armas
+ * (la media de a favor y en contra). Ajustado a peleas al azar (`tools/jefe-riesgo.ts`): lo que
+ * promete y lo que pasa coinciden por tramos.
  */
 export const JEFE_RIESGO = {
-  cuantos: { 1: -0.82, 2: 0.06, 3: 0.54, 4: 1.21 } as Readonly<Record<number, number>>,
-  jefe: { archivero: 0.6 } as Readonly<Partial<Record<BossKind, number>>>,
-  vida: 3.14,
-  suelo: 15,
-  arma: 0.78,
+  jefe: {
+    bestia: -0.97,
+    archivero: -0.15,
+    ahogado: -1.42,
+    sierpe: -0.57,
+    jabali: -0.86,
+    reina: -1.76,
+    dragona: -0.18,
+  } as Readonly<Partial<Record<BossKind, number>>>,
+  cuantos: { 1: -5.98, 2: -1.49, 3: -0.54, 4: 0 } as Readonly<Record<number, number>>,
+  poder: 6.61,
+  vida: 3.38,
+  arma: 0.57,
 };
 
 /**
- * La probabilidad de ganar a un jefe de historia (entre el 3 y el 95 %, como las pruebas). `vida`:
- * la media (0–1); `medida`: lo que pesaría a su medida sobre lo que pesa (menos de 1, si manda el
- * suelo del encargo); `arma`: de -1 a 1.
+ * La probabilidad de ganar a un jefe de historia (entre el 3 y el 95 %, como las pruebas). `poder`:
+ * la suma de los del grupo, sanos, sobre la fuerza del jefe; `vida`: la media (0–1); `arma`: de -1 a 1.
  */
 export function bossChance(
   boss: BossKind,
-  g: { cuantos: number; vida: number; medida: number; arma: number },
+  g: { cuantos: number; vida: number; poder: number; arma: number },
 ): number {
   const k = JEFE_RIESGO;
   const x =
-    (k.cuantos[Math.min(4, g.cuantos)] ?? 0) +
     (k.jefe[boss] ?? 0) +
+    (k.cuantos[Math.min(4, g.cuantos)] ?? 0) +
+    k.poder * Math.log(Math.max(0.05, g.poder)) +
     k.vida * Math.log(Math.max(0.05, g.vida)) +
-    k.suelo * Math.log(Math.max(0.05, Math.min(1, g.medida))) +
     k.arma * g.arma;
   return Math.max(0.03, Math.min(0.95, 1 / (1 + Math.exp(-x))));
 }
