@@ -51,7 +51,7 @@ import { DormList } from './DormList';
 import { isWorkshop, potionCap } from '../../core/crafting';
 import { arconStock, potionStock, StockShelf, type Stock } from '../StockShelf';
 import { crewGroups } from '../crew';
-import { GUARD, GUARD_VAULT, type Task } from '../drop';
+import { GUARD, GUARD_BALCON, GUARD_VAULT, type Task } from '../drop';
 import { dawnIn } from '../when';
 import { nodo } from '../../core/arboles';
 import { quedan, robleDe } from '../../core/roble';
@@ -638,25 +638,35 @@ function RoomCrew({
 }) {
   const [sel, setSel] = useState<string | null>(null);
   const key = room.type === 'recibidor' ? GUARD : room.type === 'tesoro' ? GUARD_VAULT : room.id;
-  const g = crewGroups(game).find((x) => x.key === key);
+  const groups = crewGroups(game);
+  const g = groups.find((x) => x.key === key);
   if (!g) return null;
+  // El recibidor de dos alturas tiene además el puesto del balcón.
+  const arriba = key === GUARD ? groups.find((x) => x.key === GUARD_BALCON) : undefined;
   const title =
     key === GUARD || key === GUARD_VAULT
       ? t('paneles.room.de_guardia')
       : isTrainRoom(room.type)
         ? t('paneles.room.entrenan_aqui')
         : t('paneles.room.trabajan_aqui');
-  return (
+  const uno = (x: typeof g, titulo: string) => (
     <CrewGroup
+      key={x.key}
       game={game}
-      g={g}
-      title={title}
+      g={x}
+      title={titulo}
       sel={sel}
       setSel={setSel}
       onOpen={onOpen}
       onTask={onTask}
       rest
     />
+  );
+  return (
+    <>
+      {uno(g, title)}
+      {arriba && uno(arriba, arriba.title)}
+    </>
   );
 }
 

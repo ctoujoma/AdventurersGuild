@@ -34,7 +34,7 @@ historial:
   negado: "Día {dia} · {cache, select, si {Le negaste el caché} other {Le negaste el aumento}}"
   volvio: "Día {dia} · Volvió cuando ya nadie lo esperaba"
 aviso:
-  sin_guardia: "{heroe} no puede volver a la guardia: {camara, select, si {ya hay dos en la cámara o ya no está} other {ya hay dos en la puerta}}."
+  sin_guardia: "{heroe} no puede volver a la guardia: {puesto, select, tesoro {ya hay dos en la cámara o ya no está} balcon {ya hay alguien en el balcón o ya no está} other {la puerta ya está completa}}."
   sin_sala: "{heroe} no puede volver a {sala, minus}: {motivo, minus}"
   planos: "Entre lo que traen hay unos planos: ya se sabe crear {receta}."
   chip_receta: "Receta: {receta, minus}"

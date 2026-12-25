@@ -396,7 +396,7 @@ const DIST = rango(1, 14, 1);
 function asalto(
   clases: readonly ClassId[],
   guards: number,
-  post: 'puerta' | 'tesoro',
+  post: 'puerta' | 'tesoro' | 'balcon',
   str: number,
   N: number,
   lvl: number,
@@ -416,12 +416,16 @@ function asalto(
     s.day = 20;
     s.heroes = clases.map((c, j) => {
       const h = hero(c, k * 5 + j, lvl, kit, tope);
-      if (j < guards) {
+      // (Al del balcón, que tiene que pegar de lejos, se le suma: `guards` son los de la puerta.)
+      const arriba = post === 'balcon' && c === 'mago';
+      if (j < guards || arriba) {
         h.guard = true;
         if (post === 'tesoro') h.post = 'tesoro';
+        if (arriba) h.post = 'balcon';
       }
       return h;
     });
+    if (post === 'balcon') s.building.rooms.find((x) => x.type === 'recibidor')!.h = 2;
     const rng = new Rng(r);
     const res = simulate(assaultSetup(s, str, rng), rng);
     if (res.grade ? res.grade === 'repelido' : !res.escaped) held++;
@@ -894,13 +898,26 @@ function defs(): Def[] {
   // en la cámara; por nivel y equipo con 0 y 2 en la puerta.
   {
     const N = nOf(40);
-    const casos: { clave: string; g: number; p: 'puerta' | 'tesoro'; lvl: number; kit: boolean }[] =
-      [];
+    const casos: {
+      clave: string;
+      g: number;
+      p: 'puerta' | 'tesoro' | 'balcon';
+      lvl: number;
+      kit: boolean;
+    }[] = [];
     for (const g of [0, 1, 2])
       casos.push({
         clave: `${g} en la puerta · nv5 · sin equipo`,
         g,
         p: 'puerta',
+        lvl: 5,
+        kit: false,
+      });
+    for (const g of [0, 2])
+      casos.push({
+        clave: `${g} en la puerta y el mago en el balcón · nv5 · sin equipo`,
+        g,
+        p: 'balcon',
         lvl: 5,
         kit: false,
       });

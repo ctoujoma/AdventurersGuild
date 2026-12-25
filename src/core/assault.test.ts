@@ -19,6 +19,8 @@ import { GEAR } from '../data/items';
 import { Rng } from './rng';
 import { goldCap, lockTime } from './vault';
 import { tx } from '../textos';
+import { cuerpoACuerpo } from './filas';
+import { guardIssue, type Post } from './guards';
 import { setBeta } from './motor/beta';
 
 // Las reglas nuevas del asalto (grados, guardias de la cámara, rampa, CB5): con Beta.
@@ -112,8 +114,8 @@ describe('el asalto sala a sala', () => {
     const door = roomOf(s, 'recibidor').id;
     const set = setup(s, {
       defenders: [
-        { id: 'g1', power: 40, hp: 30, at: door, guard: true, wake: 0 },
-        { id: 'g2', power: 40, hp: 30, at: door, guard: true, wake: 0 },
+        { id: 'g1', power: 50, hp: 40, at: door, guard: true, wake: 0 },
+        { id: 'g2', power: 50, hp: 40, at: door, guard: true, wake: 0 },
       ],
     });
     const r = simulate(set, new Rng('b'));
@@ -391,5 +393,117 @@ describe('Alerta en el asalto (U4)', () => {
     expect(set.defenders.find((d) => d.id === a!.id)!.wake).toBe(0);
     expect(set.defenders.find((d) => d.id === a!.id)!.fx?.cool).toBe(0);
     if (b) expect(set.defenders.find((d) => d.id === b.id)!.wake).toBeGreaterThan(0);
+  });
+});
+
+describe('las dos líneas, los turnos y el balcón (25 dic)', () => {
+  /** La taberna con el recibidor de dos alturas y un grupo a mano (el arquero, `h2`). */
+  function casa(): GameState {
+    const s = newGame('balcon');
+    roomOf(s, 'recibidor').h = 2;
+    const base = s.heroes[0]!;
+    s.heroes = (['guerrero', 'picaro', 'explorador', 'mago', 'guerrero', 'guerrero'] as const).map(
+      (cls, i) => ({ ...base, id: `h${i}`, cls, lvl: 6, traits: [] }),
+    );
+    return s;
+  }
+  const pega = (s: GameState, id: string, post: Post) =>
+    guardIssue(
+      s,
+      s.heroes.find((h) => h.id === id)!,
+      post,
+    );
+  /** Juega el asalto entero mirando cada paso. */
+  function juega(s: GameState, fuerza: number, seed: string, mira: (a: Assault) => void) {
+    const a = new Assault(assaultSetup(s, fuerza, new Rng(seed)), new Rng(seed));
+    while (!a.result) {
+      a.tick();
+      mira(a);
+    }
+    return a;
+  }
+
+  it('en el balcón cabe uno, que pegue de lejos, y solo con el recibidor de dos alturas', () => {
+    let s = casa();
+    expect(pega(s, 'h0', 'balcon')).toMatch(/de cerca/);
+    expect(pega(s, 'h2', 'balcon')).toBeNull();
+    s = reduce(s, { type: 'guard', id: 'h2', on: true, post: 'balcon' });
+    expect(s.heroes[2]).toMatchObject({ guard: true, post: 'balcon' });
+    expect(pega(s, 'h3', 'balcon')).toMatch(/Ya hay alguien/);
+    // No quita sitio en la puerta.
+    expect(pega(s, 'h0', 'puerta')).toBeNull();
+    const bajo = casa();
+    roomOf(bajo, 'recibidor').h = 1;
+    expect(pega(bajo, 'h2', 'balcon')).toMatch(/no tiene balcón/);
+  });
+
+  it('al del balcón solo le dan los de lejos, y baja cuando entran', () => {
+    let s = casa();
+    s = reduce(s, { type: 'guard', id: 'h2', on: true, post: 'balcon' });
+    let bajo = 0;
+    for (const seed of ['a', 'b', 'c', 'd']) {
+      const lejos = new Map<string, boolean>();
+      const a = juega(s, 60, seed, (x) => {
+        for (const b of x.bands()) lejos.set(b.id, !cuerpoACuerpo(b));
+      });
+      const log = a.log;
+      const baja = log.find((e) => e.kind === 'move' && e.ids.includes('h2'));
+      if (baja) bajo++;
+      const hasta = baja?.t ?? Infinity;
+      // Mientras los bandidos están en el patio, no se mueve de su sitio.
+      const entran = log.find((e) => e.kind === 'broke');
+      if (baja) expect(baja.t).toBeGreaterThanOrEqual(entran!.t);
+      const suyos = log.filter((e) => e.kind === 'hit' && e.to === 'h2' && e.t < hasta);
+      for (const e of suyos) if (e.kind === 'hit') expect(lejos.get(e.from)).toBe(true);
+      // Y tira al patio desde arriba.
+      expect(log.some((e) => e.kind === 'hit' && e.from === 'h2' && e.t < hasta)).toBe(true);
+      expect(a.result!.plan.balcon).toBe('h2');
+    }
+    expect(bajo).toBeGreaterThan(0);
+  });
+
+  it('en una sala pequeña pelean tres por línea; los que esperan ni pegan ni reciben', () => {
+    const s = casa();
+    const peques = assaultSetup(s, 70, new Rng('x')).peques!;
+    expect(peques).toContain(roomOf(s, 'recibidor').id);
+    let esperaron = 0;
+    for (const seed of ['a', 'b', 'c']) {
+      const espera = new Set<string>();
+      let visto = 0;
+      juega(s, 70, seed, (a) => {
+        for (const id of peques)
+          for (const side of ['h', 'e'])
+            for (const cerca of [true, false]) {
+              const n = a.units.filter(
+                (u) =>
+                  u.node === id &&
+                  !u.to &&
+                  !u.down &&
+                  !u.gone &&
+                  u.awake &&
+                  u.side === side &&
+                  !u.espera &&
+                  cuerpoACuerpo(u) === cerca,
+              ).length;
+              const pelea = ['h', 'e'].every((k) =>
+                a.units.some((u) => u.side === k && u.node === id && !u.to && !u.down && u.awake),
+              );
+              if (pelea) expect(n).toBeLessThanOrEqual(3);
+            }
+        for (; visto < a.log.length; visto++) {
+          const e = a.log[visto]!;
+          if (e.kind === 'turno') {
+            if (e.espera) espera.add(e.id);
+            else espera.delete(e.id);
+            if (e.espera) esperaron++;
+          } else if (e.kind === 'move') e.ids.forEach((id) => espera.delete(id));
+          else if (e.kind === 'hit') {
+            expect(espera.has(e.to)).toBe(false);
+            expect(espera.has(e.from)).toBe(false);
+          }
+        }
+      });
+    }
+    expect(esperaron).toBeGreaterThan(0);
   });
 });

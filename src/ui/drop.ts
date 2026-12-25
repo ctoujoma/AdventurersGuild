@@ -1,5 +1,5 @@
 import type { Action } from '../core/game';
-import { guardIssue, postOf, type Post } from '../core/guards';
+import { POSTS, guardIssue, postOf, type Post } from '../core/guards';
 import { incidentIn, incidentIssue } from '../core/incidents';
 import type { GameState } from '../core/model';
 import { INCIDENTS } from '../data/incidents';
@@ -13,14 +13,22 @@ import { t } from '../textos';
 /** Lo que pasa si se suelta a alguien en una sala: lo que se hará (y cómo se dice) o por qué no. */
 export type Drop = { ok: true; text: string; actions: Action[] } | { ok: false; text: string };
 
-/** La tarea de alguien: el id de una sala, la guardia (en la puerta o en la cámara) o nada. */
+/** La tarea de alguien: el id de una sala, la guardia (en la puerta, en el balcón o en la cámara) o nada. */
 export const GUARD = 'guardia';
 export const GUARD_VAULT = 'guardia-tesoro';
+export const GUARD_BALCON = 'guardia-balcon';
 export type Task = string | null;
+
+/** La tarea de cada puesto de guardia. */
+export const TASK_OF_POST: Readonly<Record<Post, string>> = {
+  puerta: GUARD,
+  balcon: GUARD_BALCON,
+  tesoro: GUARD_VAULT,
+};
 
 /** El puesto de guardia de una tarea (o null si no es de guardia). */
 export const postOfTask = (t: Task): Post | null =>
-  t === GUARD ? 'puerta' : t === GUARD_VAULT ? 'tesoro' : null;
+  POSTS.find((p) => TASK_OF_POST[p] === t) ?? null;
 
 /** Se puede coger a quien está en casa: los trabajadores y los héroes que no han salido. */
 export function canDrag(game: GameState, who: string): boolean {
@@ -72,13 +80,14 @@ export function planTask(game: GameState, who: string, task: Task): Drop {
     if (why) return { ok: false, text: why };
     // De un puesto a otro: deja el de antes.
     const actions: Action[] = h.guard ? [{ type: 'guard', id: who, on: false }] : [];
-    actions.push({ type: 'guard', id: who, on: true, ...(post === 'tesoro' ? { post } : {}) });
+    actions.push({ type: 'guard', id: who, on: true, ...(post === 'puerta' ? {} : { post }) });
     return {
       ok: true,
-      text:
-        post === 'tesoro'
-          ? t('ficha.drop.se_pone_de_guardia', { nombre: h.name })
-          : t('ficha.drop.se_pone_de_guardia_2', { nombre: h.name }),
+      text: {
+        puerta: () => t('ficha.drop.se_pone_de_guardia_2', { nombre: h.name }),
+        balcon: () => t('ficha.drop.se_pone_de_guardia_balcon', { nombre: h.name }),
+        tesoro: () => t('ficha.drop.se_pone_de_guardia', { nombre: h.name }),
+      }[post](),
       actions,
     };
   }

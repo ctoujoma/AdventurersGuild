@@ -158,7 +158,8 @@ function resolveRaid(s: GameState, rng: Rng, events: DawnEvent[]): Report {
   if (key) (won ? defeated : beatenBy)(s, key);
   const hurt = s.heroes.filter((h) => fallen.has(h.id));
   const steps = raidLog(fight.plan);
-  const guards = s.heroes.filter((h) => fight.plan.start[h.id] === fight.plan.route[0] && h.guard);
+  const { start, route, balcon } = fight.plan;
+  const guards = s.heroes.filter((h) => h.guard && (start[h.id] === route[0] || h.id === balcon));
   const roomName = (id: string) => {
     const r = s.building.rooms.find((x) => x.id === id);
     return r
