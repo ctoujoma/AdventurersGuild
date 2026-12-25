@@ -42,6 +42,17 @@ describe('los iconos de las intenciones (T3.3)', () => {
     }
   });
 
+  it('cada habilidad tiene el suyo, y cabe en su medalla', () => {
+    for (const M of [ATK_ICON, RESP_ICON]) {
+      const xs = Object.values(M);
+      expect(new Set(xs).size).toBe(xs.length);
+      for (const id of xs) {
+        const { w, h } = iconCells(id);
+        expect(Math.max(w, h), id).toBeLessThanOrEqual(9);
+      }
+    }
+  });
+
   it('el anillo de 8 trozos se apaga según pasa la cuenta', () => {
     expect(ringLit(1)).toBe(8);
     expect(ringLit(0.5)).toBe(4);
