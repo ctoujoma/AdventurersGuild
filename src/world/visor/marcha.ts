@@ -147,4 +147,14 @@ export interface Vivo {
   filas?: { paso: number; movil: boolean; huecos?: boolean };
   /** Acabada: cómo y cuándo (s de pelea). Ganada, lo celebran; perdida, se retiran. */
   fin?: { won: boolean; at: number };
+  /**
+   * El otro bando, si también son héroes (un duelo): quiénes, la misma pelea contada desde su lado
+   * (`enPareja`) y si ganan. Con `filas`; `foes` y `atras` no cuentan. Sus sitios, en `cajas.foes`.
+   */
+  contra?: {
+    crew: BossFight['heroes'];
+    dress?: Record<string, Dress>;
+    script: Script;
+    won?: boolean;
+  };
 }
