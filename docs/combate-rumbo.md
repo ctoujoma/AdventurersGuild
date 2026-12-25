@@ -1008,10 +1008,10 @@ https://claude.ai/artifact/TMX5jXXNNifYEbf4ewqNCj; fuente: `tools/acechadores.ht
 | **Zancadilla** con el salto del pícaro (crítico). | falta |
 | **Efectos propios de las reacciones:** hechos, solo con Beta (PR de `claude/reacciones-efectos`). **Decidido** (usuario, 25 dic; https://claude.ai/artifact/AFLrfY7tGC5Pvy9LgZAuTJ): gustan las 26, con el muro de llamas más bajo y corto para que se vea el choque; del «¡Parado!», solo la palabra; un sonido por color (rojo, acero; naranja, silbido; azul, trueno; verde, campanilla; morado, cadena; amarillo, golpe seco: `para_*` en `audio/audio.ts`). Movimientos en `world/visor/reacciones.ts`, dibujos en `vfx-reacciones.ts`; para verlos, `tools/reacciones.ts` (y en peleas de verdad, `tools/r3-pelea.ts` con `RE=`). | hecho; los sonidos «se pueden mejorar muchísimo», pero así de momento (usuario; https://claude.ai/artifact/3Uzs1tvfS3ioZsvU4zpQ1j) |
 | **Jugar bien tiene que notarse:** +15–20 puntos sobre Auto. El 25 dic, `npm run combate -- --rapido --modo jefe`: «sabe» 35,1 %, IA 34,9 %. Ojo: «sabe» es una estrategia fija, no una persona. Al final, que lo de arriba cambia las cifras. | falta |
-| **Icono de cómo pelea** cada enemigo. El usuario pregunta para qué sirve: explicarlo y que decida. | por decidir |
-| **Un icono por habilidad** (26 reacciones comparten 6; 28 especiales, 16). El usuario duda si confunde más: explicarlo y que decida. | por decidir |
+| **Icono de cómo pelea** (la clase del enemigo): solo los acechadores llevan marca, la del salto, en su cara de la barra (usuario, 25 dic; https://claude.ai/artifact/9RPZAGAgKzZJtU5j9PaUGs). `acecha` en `ui/FightHud.tsx`. En rojo, el color de lo que lo para. | hecho |
+| **Un icono por habilidad:** sí, los 54 (usuario, 25 dic; https://claude.ai/artifact/9RPZAGAgKzZJtU5j9PaUGs). `ICONS`, `RESP_ICON` y `ATK_ICON` en `art/intenciones.ts`. | hecho |
 | **Textos:** segundos de verdad en las habilidades; la Carga dice que va a los de atrás. | falta |
-| **Por confirmar, de Armas:** el clérigo con maza salta y vuelve andando; el aviso de «sin arma» en el retrato; las caras en fila en ordenador. | falta |
+| **Por confirmar, de Armas:** el clérigo con maza, el aviso de «sin arma» y las caras en fila también en ordenador: todo bien como está (usuario, 25 dic). | hecho |
 | **Repasar Auto con el usuario:** «he probado y no parece mal». Volver a mirarlo tras los cambios de arriba. | a medias |
 
 **Por confirmar jugando** (salió al releer los 159 mensajes del usuario desde el 19 dic, el 25 dic; no estaban en

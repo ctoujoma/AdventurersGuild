@@ -13543,6 +13543,16 @@ div.item-count {
 .fchip:not(.is-big) .fvida {
   height: 4px;
 }
+/* La marca del acechador, en la esquina de su cara. */
+.fchip {
+  position: relative;
+}
+.fchip-acecha {
+  position: absolute;
+  top: 16px;
+  right: 8px;
+  line-height: 0;
+}
 /* El hueco de la intención (las peleas sin fichas de enemigo). */
 .fchip-intent {
   flex: none;

@@ -665,6 +665,7 @@ pelea:
   enemigos: "Enemies"
   # Ficha de un enemigo, para quien no ve la barra.
   vida_de: "{nombre}: {pct} % health"
+  vida_de_acecha: "{nombre}, leaps at the back line: {pct} % health"
   # Vida en cifras: la que le queda y la de entera.
   cifra: "{n}/{max}"
   mandos: "Fight controls"

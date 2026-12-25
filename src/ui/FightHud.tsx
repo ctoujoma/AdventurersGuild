@@ -6,9 +6,12 @@
  * los nuestros, abajo, son `FightCrew`.
  */
 import { useEffect, useRef } from 'preact/hooks';
+import { FAMILY_HEX } from '../art/intenciones';
 import type { TipoArma } from '../core/armas';
+import { MOVES } from '../core/movimientos';
 import { TipoIcon } from './armaVista';
 import { Icon } from './icons';
+import { PixIcon } from './PixIcon';
 import { t } from '../textos';
 
 /** Un enemigo en la barra de arriba. */
@@ -25,6 +28,8 @@ export interface FoeChip {
   tag?: string;
   /** Su tipo en el triángulo de las armas (Beta): fijo, no depende de quién le pegue. */
   tipo?: TipoArma | undefined;
+  /** Acechador: lleva la marca del salto (va a por los de la segunda línea). */
+  acecha?: boolean | undefined;
   /** El grande (el jefe): ficha ancha, con las cifras y el hueco de la intención. */
   big?: boolean;
   phase?: { marks: number[]; badge?: string };
@@ -77,7 +82,7 @@ export function FoeBar({ foes, thumb, eyebrow, title, banner, children }: BarPro
           <li
             key={f.id}
             class={`fchip ${f.down ? 'is-down' : ''} ${f.big ? 'is-big' : ''}`}
-            aria-label={t('paneles.pelea.vida_de', {
+            aria-label={t(f.acecha ? 'paneles.pelea.vida_de_acecha' : 'paneles.pelea.vida_de', {
               nombre: f.name,
               pct: Math.round(f.hp * 100),
             })}
@@ -91,6 +96,11 @@ export function FoeBar({ foes, thumb, eyebrow, title, banner, children }: BarPro
                   else canvases.current.delete(f.id);
                 }}
               />
+            )}
+            {f.acecha && (
+              <span class="fchip-acecha" aria-hidden="true">
+                <PixIcon id="salto" color={FAMILY_HEX[MOVES.salto.family]} size={14} />
+              </span>
             )}
             <span class="fchip-body" aria-hidden="true">
               <span class="fchip-name">

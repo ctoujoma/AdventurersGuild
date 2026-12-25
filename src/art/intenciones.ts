@@ -77,7 +77,8 @@ export const ICONS = {
   tipo_magica: ['...#...', '...#...', '..###..', '#######', '..###..', '...#...', '...#...'],
   sin_arma: ['##', '##', '##', '##', '##', '..', '##', '##'],
   equis: ['##...##', '.##.##.', '..###..', '..###..', '.##.##.', '##...##'],
-  // Uno por habilidad (usuario, 25 dic; `r_`, reacciones; `a_`, especiales): por decidir.
+  // Uno por habilidad (aprobados por el usuario, 25 dic): `r_`, reacciones; `a_`, especiales. Como
+  // mucho 9 × 9, para que quepan en su medalla (`ui/arbolArte.ts`).
   r_escudo_arcano: ['..#####..', '.#.....#.', '#...w...#', '#..www..#', '#...w...#', '#..w.w..#', '#########'],
   r_muro: ['##.###.##', '#w.#w#.w#', '#w.#w#.w#', '#w.#w#.w#', '##.###.##', '#..###..#', '....#....'],
   r_arremeter: ['.....###.', '##..##w##', '....##w##', '###.##w##', '....##w##', '##..##w##', '.....###.'],

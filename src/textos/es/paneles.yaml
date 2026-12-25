@@ -670,6 +670,7 @@ pelea:
   enemigos: "Enemigos"
   # Ficha de un enemigo, para quien no ve la barra.
   vida_de: "{nombre}: {pct} % de vida"
+  vida_de_acecha: "{nombre}, salta a los de atrás: {pct} % de vida"
   # Vida en cifras: la que le queda y la de entera.
   cifra: "{n}/{max}"
   mandos: "Mandos de la pelea"
