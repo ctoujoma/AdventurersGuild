@@ -93,6 +93,18 @@ esbirros:
   sanguijuela: "Sanguijuela"
   ahogado: "Ahogado"
   esqueleto: "Esqueleto"
+# Los que van en grupo, uno a uno, en la misma barra.
+sueltos:
+  lobos: "Lobo"
+  lobos_grises: "Lobo gris"
+  trasgos: "Trasgo"
+  sanguijuelas: "Sanguijuela"
+  esqueletos: "Esqueleto"
+  ratas: "Rata"
+  lobo_acechador: "Acechador"
+  lobo_gris_acechador: "Acechador"
+  trasgo_cuchillero: "Cuchillero"
+  degollador: "Degollador"
 
 # Los movimientos de los enemigos (T3.1, `core/movimientos.ts`): el nombre del icono de intención y
 # una frase para la leyenda «Qué para qué» (T3.3). Las respuestas que los paran son de T3.2.

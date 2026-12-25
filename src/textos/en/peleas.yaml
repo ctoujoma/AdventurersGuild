@@ -93,6 +93,18 @@ esbirros:
   sanguijuela: "Leech"
   ahogado: "Drowned"
   esqueleto: "Skeleton"
+# Los que van en grupo, uno a uno, en la misma barra.
+sueltos:
+  lobos: "Wolf"
+  lobos_grises: "Grey wolf"
+  trasgos: "Goblin"
+  sanguijuelas: "Leech"
+  esqueletos: "Skeleton"
+  ratas: "Rat"
+  lobo_acechador: "Stalker"
+  lobo_gris_acechador: "Stalker"
+  trasgo_cuchillero: "Knifer"
+  degollador: "Cutthroat"
 
 movimientos:
   golpe:

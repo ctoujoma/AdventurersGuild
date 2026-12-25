@@ -706,9 +706,9 @@ export class Gente {
       fil && foes.length
         ? fil.centro + dir * 2 - -delante(fil.xs.map((x, j) => -(x - dir * bulto(foes[j]!).cara)))
         : 0;
-    /** Entre las dos líneas de los héroes: donde va la Trampa. */
+    /** Entre las dos líneas de los héroes, con la primera ya en el frente: donde va la Trampa. */
     const medio = fil
-      ? fil.centro - dir * Math.round(((HUECO_PASOS + ENTRE) / 2) * fil.paso + HH)
+      ? fil.centro - dir * Math.round((HUECO_PASOS / 4 + ENTRE / 2) * fil.paso + HH)
       : 0;
     /** El sitio de un enemigo en `s` (con las dos líneas). */
     const foeEn = (j: number, s: number) =>
@@ -879,12 +879,12 @@ export class Gente {
     // Lo que va en el suelo, bajo la gente (la telegrafía de T3.3 y lo de los gestos).
     c.m.suelo?.(b);
     const sueloGestos = gestos.flatMap((G, i) => (G ? gestoFx(i, G, false) : []));
-    // La Trampa puesta, entre las dos líneas, hasta que se cierra (y un rato, con el que cae).
+    // La Trampa puesta, entre las dos líneas, hasta que se cierra.
     if (fil && end === undefined)
       for (const c of sc.cepos ?? []) {
-        if (c.at > ct || (c.cierra !== undefined && ct > c.cierra + (c.s ?? 0))) continue;
-        const cierra = c.cierra !== undefined && c.cierra <= ct ? ct - c.cierra : -1;
-        sueloGestos.push({ k: 'cepo', x: medio, floor: e.feet, cierra, t: ct });
+        // (La cerrada, delante del que cae: con los demás efectos.)
+        if (c.at > ct || (c.cierra !== undefined && c.cierra <= ct)) continue;
+        sueloGestos.push({ k: 'cepo', x: medio, floor: e.feet, cierra: -1, t: ct });
       }
     if (sueloGestos.length) drawFxSuelo(b, sueloGestos, l);
     for (const G of gestos)
@@ -1515,6 +1515,8 @@ export class Gente {
             big: true,
             seed: Math.round(c.at * 10),
           });
+        if (s < (c.s ?? 0))
+          this.fx.push({ k: 'cepo', x: medio, floor: e.feet + 1, cierra: s, t: ct });
         const spr = c.foe !== undefined ? sprs[c.foe] : null;
         if (spr && s < (c.s ?? 0))
           this.fx.push({ k: 'estado', estado: 'clavado', spr, t: s, seed: 1 });

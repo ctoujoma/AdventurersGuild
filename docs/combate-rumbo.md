@@ -944,9 +944,10 @@ https://claude.ai/artifact/TMX5jXXNNifYEbf4ewqNCj; fuente: `tools/acechadores.ht
 
 | Qué | Estado |
 | --- | --- |
-| **Acechadores:** lobo pardo (A), trasgo amarillento (A), degollador de capa morada (C). Uno por pelea y dos en las expediciones lejanas; el salto, como en la maqueta; se gira uno a los ~2 s; su salto, en la página de su manada del bestiario. | hecho en expediciones (rama, sin PR); **falta** el degollador en los asaltos a la taberna (allí no hay dos líneas: hay que decidir cómo salta) y su nombre propio en la barra de arriba (hoy, el de la manada) |
+| **Acechadores:** lobo pardo (A), trasgo amarillento (A), degollador de capa morada (C). Uno por pelea y dos en las expediciones lejanas; el salto, como en la maqueta; se gira uno a los ~2 s; su salto, en la página de su manada del bestiario. | hecho en expediciones (rama, sin PR); **falta** el degollador en los asaltos a la taberna (allí no hay dos líneas: va con la fila de abajo). Con su nombre en la barra |
 | **Trampa:** espera entre las dos líneas; el primero que salte o cargue cae, clavado; se queda hasta que alguien cae y la recarga empieza entonces. | hecho (rama, sin PR); en los asaltos, como antes. **Por decidir:** contra quien ni salta ni carga no hace nada; «Auto» ya no la gasta ahí |
 | **A quién pegan** (tester; aprobado): cambian de blanco de vez en cuando entre los de delante y una manada no va entera a por uno. | hecho (rama, sin PR): cambian cada 7–13 s, se reparten y sus especiales ya no salen a la vez ni al mismo |
+| **Asaltos en dos líneas** (usuario, 25 dic: «solucionaría el caos»). No se descartó: CB8 se hizo en el visor y el asalto, que va por salas, se quedó en «separar y repartir en fondo» sin que nadie lo decidiera. Maqueta antes de programar (salas de 82 px, puertas, quien llega a mitad). Con esto, el degollador y la Trampa en el asalto. | falta: maqueta |
 | **Los ocho golpes a todos, distintos** (muy crítico): hoy `case 'barrido'` es igual para todos; solo queman los de fuego. Con las brasas en el suelo. | falta |
 | **Jefes que reaccionan** a los especiales del grupo. | falta |
 | **Movimientos:** pisotón, maldición, desgarro (osos, lobo enorme) y la carga que atraviesa. | falta |
@@ -958,6 +959,14 @@ https://claude.ai/artifact/TMX5jXXNNifYEbf4ewqNCj; fuente: `tools/acechadores.ht
 | **Textos:** segundos de verdad en las habilidades; la Carga dice que va a los de atrás. | falta |
 | **Por confirmar, de Armas:** el clérigo con maza salta y vuelve andando; el aviso de «sin arma» en el retrato; las caras en fila en ordenador. | falta |
 | **Repasar Auto con el usuario:** «he probado y no parece mal». Volver a mirarlo tras los cambios de arriba. | a medias |
+
+**Por confirmar jugando** (salió al releer los 159 mensajes del usuario desde el 19 dic, el 25 dic; no estaban en
+la tabla):
+
+- **Pulsar una reacción en falso:** el botón se ve apagado, pero se puede usar («lo probamos y te digo»).
+- **Solo el pícaro llega a la segunda línea enemiga:** propuesta del 20 dic, sin respuesta.
+- **El asalto con el ritmo nuevo** (R2 y R3b) y si se nota el reparto en fondo en las salas pequeñas.
+- **Icono del Salto** (dibujo nuestro, sin visto bueno).
 
 **Más adelante (anotado, no olvidar):**
 
@@ -976,7 +985,8 @@ a 10 días: de 37 a 87 %), así que se subió el golpe de los enemigos (`FOE_TUN
 `manada` 1,06) y el de los acechadores. Jefes de historia: 40 → 42 % (1.400 peleas). Expediciones a 10 días, 96
 por fila: lobos 53 → 64, oso 41 → 42, trasgos 36 → 44, contrabandistas 43 → 50. «Auto» para la mitad de los saltos.
 
-Aparcado a propósito, no perdido: el mensaje de Fausto, el campamento y el asedio, el multijugador
+Aparcado a propósito, no perdido: el mensaje de Fausto y los avisos de jefe en los encargos, el campamento, el asedio
+y los parajes de las expediciones (CB12, «no olvidar»), el multijugador
 (CB12–CB14), el veterano y el templado (en marcha en la sesión de Armas).
 
 **Bestiario (24 dic):** con Beta, el tipo de cada enemigo y el que le gana, a quién ataca, y también los
