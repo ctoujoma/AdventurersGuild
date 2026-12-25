@@ -1,6 +1,8 @@
 /** Encontrarse por el puente: escribir las cinco letras, y la espera en la sala. */
 import { useState } from 'preact/hooks';
 import { LARGO } from '../../puente/codigo';
+import type { PorNo } from '../../puente/buzon';
+import type { Amigo } from '../platform/amigos';
 import type { PorPuente } from '../platform/puente';
 import { t } from '../textos';
 import { copia, enlaceDe } from './Codigo';
@@ -38,11 +40,16 @@ export function EntraSala({ onEntra }: { onEntra: (texto: string) => void }) {
 export function EsperaSala({
   e,
   yo,
+  reta,
+  no,
   onOtra,
   onLargos,
 }: {
   e: PorPuente;
   yo: 'a' | 'b';
+  /** El amigo al que se ha retado (sin código que dictar), y por qué no viene. */
+  reta?: Amigo | undefined;
+  no?: PorNo | undefined;
   onOtra: () => void;
   onLargos: () => void;
 }) {
@@ -50,15 +57,21 @@ export function EsperaSala({
   const enlace = e.codigo ? enlaceDe(e.codigo) : null;
   const roto = e.estado === 'roto';
   const a = e.aviso;
+  const nombre = reta?.nombre ?? '';
   const dice =
-    a === 'espera' && !roto
-      ? t(yo === 'a' ? 'duelo.puente.espera_a' : 'duelo.puente.espera_b')
-      : roto && (a === 'espera' || a === 'juntando' || a === 'llamando')
-        ? t('duelo.puente.se_fue')
-        : t(`duelo.puente.${a as Exclude<typeof a, 'espera'>}`);
+    reta && no && !roto && a !== 'juntando'
+      ? t(`duelo.amigos.${no}`, { nombre })
+      : reta && a === 'espera' && !roto
+        ? t('duelo.amigos.retado', { nombre })
+        : a === 'espera' && !roto
+          ? t(yo === 'a' ? 'duelo.puente.espera_a' : 'duelo.puente.espera_b')
+          : roto && (a === 'espera' || a === 'juntando' || a === 'llamando')
+            ? t('duelo.puente.se_fue')
+            : t(`duelo.puente.${a as Exclude<typeof a, 'espera'>}`);
   return (
     <section class="duelo-codigo">
-      {yo === 'a' && !roto && e.codigo && (
+      {reta && <h2>{t('duelo.amigos.reto_a', { nombre })}</h2>}
+      {yo === 'a' && !reta && !roto && e.codigo && (
         <>
           <h2>{t('duelo.puente.di')}</h2>
           <output class="duelo-letras" aria-label={[...e.codigo].join(' ')}>
@@ -92,10 +105,16 @@ export function EsperaSala({
       <p class={roto ? 'duelo-mal' : 'duelo-lema'} role={roto ? 'alert' : 'status'}>
         {dice}
       </p>
-      {roto && (
+      {(roto || no) && (
         <div class="duelo-botones">
           <button class="btn btn-gold" onClick={onOtra}>
-            {t(yo === 'a' ? 'duelo.puente.otra' : 'duelo.puente.otro')}
+            {t(
+              reta
+                ? 'duelo.amigos.otra_vez'
+                : yo === 'a'
+                  ? 'duelo.puente.otra'
+                  : 'duelo.puente.otro',
+            )}
           </button>
           {a === 'red' && (
             <button class="btn btn-wood" onClick={onLargos}>

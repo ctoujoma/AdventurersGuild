@@ -27,12 +27,15 @@ import { VERSION } from '../version';
 import { mantenDespierta, vigilaSueno } from '../platform/despierta';
 import { PUENTE, PorPuente } from '../platform/puente';
 import { leeCodigo } from '../../puente/codigo';
+import type { PorNo } from '../../puente/buzon';
+import { amigos, type Amigo, type Reto } from '../platform/amigos';
+import { ListaAmigos, OfreceAmistad, RetoLlega, useAmigos } from './Amigos';
 import { EntraSala, EsperaSala } from './Puente';
 import { entrega, recibe } from '../platform/entrega';
 import { Codigo, PegaCodigo, admiteEnlace } from './Codigo';
 import { EligeEquipo } from './EligeEquipo';
 import { Partida, practica } from './partida';
-import { Pelea } from './Pelea';
+import { Pelea, queda } from './Pelea';
 import './duelo.css';
 
 const GUARDA = 'duelo';
@@ -84,7 +87,7 @@ type Donde =
   | { en: 'entrega'; codigo: string; hecho?: boolean }
   /** Por el puente: escribir el código de la sala, o ya en ella. */
   | { en: 'letras' }
-  | { en: 'sala'; e: PorPuente; yo: 'a' | 'b' }
+  | { en: 'sala'; e: PorPuente; yo: 'a' | 'b'; reta?: Amigo; no?: PorNo }
   | { en: 'partida' };
 
 /** Lo que se espera conectando antes de decir que quizá no se pueda (ms). */
@@ -97,9 +100,11 @@ interface Props {
   casa?: Casa;
   /** Volver al menú del juego; sin él (la página suelta), no hay a dónde. */
   onSalir?: () => void;
+  /** El reto que ha aceptado antes de abrir esta pantalla. */
+  reto?: Reto | null;
 }
 
-export function DueloApp({ nombre: propuesto = '', casa, onSalir }: Props) {
+export function DueloApp({ nombre: propuesto = '', casa, onSalir, reto }: Props) {
   const [g, setG] = useState(() => leer(propuesto.slice(0, 20), casa?.heroes ?? [], casa?.arbol));
   /** Cambia al volver: lo que se estaba preparando ya no cuenta. */
   const intento = useRef(0);
@@ -158,7 +163,8 @@ export function DueloApp({ nombre: propuesto = '', casa, onSalir }: Props) {
     };
     setPartida(p);
   };
-  const conEnlace = (e: Enlace, yo: 'a' | 'b') => engancha(new Partida(e, yo, nombre, VERSION));
+  const conEnlace = (e: Enlace, yo: 'a' | 'b') =>
+    engancha(new Partida(e, yo, nombre, VERSION, amigos.id));
 
   const alMenu = () => {
     intento.current++;
@@ -254,12 +260,20 @@ export function DueloApp({ nombre: propuesto = '', casa, onSalir }: Props) {
     void entrega(vuelta).then((hecho) => setDonde({ en: 'entrega', codigo: vuelta, hecho }));
   }, [vuelta]);
 
-  const porPuente = (yo: 'a' | 'b', codigo?: string) => {
+  const porPuente = (yo: 'a' | 'b', codigo?: string, reta?: Amigo) => {
     alMenu();
     const e = new PorPuente(PUENTE, yo, codigo);
-    e.onAviso = () => pinta(0);
+    let dicho = false;
+    e.onAviso = () => {
+      // En cuanto hay sala, se le manda el reto.
+      if (reta && e.codigo && !dicho) {
+        dicho = true;
+        amigos.reta(reta.id, e.codigo);
+      }
+      pinta(0);
+    };
     conEnlace(e, yo);
-    setDonde({ en: 'sala', e, yo });
+    setDonde({ en: 'sala', e, yo, ...(reta ? { reta } : {}) });
   };
   const salaInvitada = invitado ? leeCodigo(invitado) : null;
   const enSala = (texto: string) => {
@@ -279,6 +293,28 @@ export function DueloApp({ nombre: propuesto = '', casa, onSalir }: Props) {
         entra: () => (invitado ? enSala(invitado) : setDonde({ en: 'letras' })),
       };
 
+  // Los amigos: quién está y los retos.
+  useAmigos();
+  useEffect(() => amigos.enciende(nombre), [nombre]);
+  const aceptaReto = (r: Reto | null) => r && porPuente('b', r.codigo);
+  useEffect(() => void aceptaReto(reto ?? null), [reto]);
+  const jugando = donde.en === 'partida' && partida?.fase !== 'roto';
+  useEffect(() => {
+    amigos.ocupado = jugando;
+    return () => void (amigos.ocupado = false);
+  }, [jugando]);
+  const retado = donde.en === 'sala' ? donde.reta : undefined;
+  useEffect(() => {
+    if (!retado) return;
+    amigos.onNo = (de, por) => {
+      if (de === retado.id) setDonde((d) => (d.en === 'sala' ? { ...d, no: por } : d));
+    };
+    return () => {
+      amigos.onNo = () => {};
+      amigos.retira(retado.id);
+    };
+  }, [retado]);
+
   const solo = () => {
     const p = practica(nombre, t('duelo.maquina'), VERSION);
     engancha(p);
@@ -289,6 +325,8 @@ export function DueloApp({ nombre: propuesto = '', casa, onSalir }: Props) {
     return <Pelea key={partida.ronda} partida={partida} />;
 
   const equipo: Equipo = { semilla: g.semilla, heroes: g.heroes };
+  // Con amigos, lo primero; si no, solo se cuenta que se puede.
+  const lista = !largo && <ListaAmigos onReta={(a) => porPuente('a', undefined, a)} />;
   return (
     <main class="duelo">
       <header class="duelo-cab">
@@ -300,6 +338,7 @@ export function DueloApp({ nombre: propuesto = '', casa, onSalir }: Props) {
           </button>
         )}
       </header>
+      {!jugando && <RetoLlega onAcepta={aceptaReto} />}
       {donde.en === 'menu' && (
         <>
           <p class="duelo-lema">{t('duelo.lema')}</p>
@@ -326,6 +365,7 @@ export function DueloApp({ nombre: propuesto = '', casa, onSalir }: Props) {
               </span>
             </label>
           )}
+          {!!amigos.lista.length && lista}
           <ul class="duelo-menu">
             {(
               [
@@ -348,6 +388,7 @@ export function DueloApp({ nombre: propuesto = '', casa, onSalir }: Props) {
               </li>
             ))}
           </ul>
+          {!amigos.lista.length && lista}
           {PUENTE && (
             <button class="btn btn-wood duelo-otro" onClick={() => setLargo(!largo)}>
               {t(largo ? 'duelo.puente.cortos' : 'duelo.puente.largos')}
@@ -360,7 +401,11 @@ export function DueloApp({ nombre: propuesto = '', casa, onSalir }: Props) {
         <EsperaSala
           e={donde.e}
           yo={donde.yo}
-          onOtra={() => (donde.yo === 'a' ? porPuente('a') : setDonde({ en: 'letras' }))}
+          reta={donde.reta}
+          no={donde.no}
+          onOtra={() =>
+            donde.yo === 'a' ? porPuente('a', undefined, donde.reta) : setDonde({ en: 'letras' })
+          }
           onLargos={() => {
             alMenu();
             setLargo(true);
@@ -530,6 +575,12 @@ function Sala({
           )}
         </section>
       )}
+      {p.cortado && (
+        <p class="duelo-mal" role="status">
+          {t('duelo.sala.cortado', { nombre, s: queda(p.cortado) })}
+        </p>
+      )}
+      <OfreceAmistad partida={p} />
       {p.otraVersion && <p class="duelo-mal">{t('duelo.sala.otra_version')}</p>}
       <div class="duelo-modo">
         {p.yo === 'a' ? (

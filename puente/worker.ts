@@ -1,8 +1,10 @@
 /**
- * El puente en Cloudflare: un Worker que reparte códigos y un Durable Object por sala (`sala.ts`).
+ * El puente en Cloudflare: un Worker que reparte códigos, un Durable Object por sala (`sala.ts`) y
+ * otro por jugador con amigos (`buzon.ts`).
  * Cómo se publica y se prueba: `README.md`.
  */
-import { nuevoCodigo, leeCodigo } from './codigo';
+import { Buzon, type CableBuzon, type Ficha, type Recado } from './buzon';
+import { esId, leeCodigo, nuevoCodigo } from './codigo';
 import { Sala, diSala, type Almacen, type Cable, type Papel, type Pega } from './sala';
 
 // Lo justo de los tipos de Cloudflare, para no traer su paquete.
@@ -14,14 +16,16 @@ interface Enchufe extends Cable {
 interface Contexto {
   storage: Almacen;
   acceptWebSocket(ws: Enchufe, etiquetas: string[]): void;
-  getWebSockets(etiqueta: string): Enchufe[];
+  getWebSockets(etiqueta?: string): Enchufe[];
   setWebSocketAutoResponse(x: unknown): void;
 }
+interface Clase {
+  idFromName(n: string): unknown;
+  get(id: unknown): { fetch(r: Request): Promise<Response> };
+}
 interface Entorno {
-  SALAS: {
-    idFromName(n: string): unknown;
-    get(id: unknown): { fetch(r: Request): Promise<Response> };
-  };
+  SALAS: Clase;
+  BUZONES: Clase;
   /** Freno por dirección (para que nadie vaya probando códigos). */
   FRENO?: { limit(x: { key: string }): Promise<{ success: boolean }> };
   /** Desde qué páginas se puede usar, separadas por comas. */
@@ -33,6 +37,15 @@ declare const WebSocketRequestResponsePair: new (a: string, b: string) => unknow
 const ABIERTO = 1;
 const enchufado = (cliente: Enchufe): Response =>
   new Response(null, { status: 101, webSocket: cliente } as ResponseInit);
+
+/** Sin devolverle el cierre, el navegador tarda 10 s en enterarse (y en volver a llamar). */
+function cuelga(ws: Enchufe): void {
+  try {
+    ws.close(1000, 'adios');
+  } catch {
+    // Ya estaba cerrado.
+  }
+}
 
 export class SalaDelPuente {
   private readonly sala: Sala;
@@ -72,24 +85,74 @@ export class SalaDelPuente {
     if (p && typeof m === 'string') await this.sala.mensaje(p, ws, m);
   }
 
-  webSocketClose(ws: Enchufe): void {
+  async webSocketClose(ws: Enchufe): Promise<void> {
     const p = ws.deserializeAttachment() as Papel | null;
-    if (p) this.sala.corta(p, ws);
-    // Sin devolverle el cierre, el navegador tarda 10 s en enterarse (y en volver a llamar).
-    try {
-      ws.close(1000, 'adios');
-    } catch {
-      // Ya estaba cerrado.
-    }
+    if (p) await this.sala.corta(p, ws);
+    cuelga(ws);
   }
 
-  webSocketError(ws: Enchufe): void {
-    this.webSocketClose(ws);
+  webSocketError(ws: Enchufe): Promise<void> {
+    return this.webSocketClose(ws);
   }
 
   alarm(): Promise<void> {
     return this.sala.repasa();
   }
+}
+
+/** El de un jugador: quién de sus amigos está, y los retos que le llegan. No guarda nada. */
+export class BuzonDelPuente {
+  private readonly buzon: Buzon;
+
+  constructor(
+    private readonly ctx: Contexto,
+    env: Entorno,
+  ) {
+    this.buzon = new Buzon(
+      () => ctx.getWebSockets().flatMap((x) => (x.readyState === ABIERTO ? cableDe(x) : [])),
+      async (id, m) => {
+        const r = new Request('https://buzon/entre', { method: 'POST', body: JSON.stringify(m) });
+        return (await env.BUZONES.get(env.BUZONES.idFromName(id)).fetch(r)).json();
+      },
+    );
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
+  }
+
+  async fetch(r: Request): Promise<Response> {
+    const u = new URL(r.url);
+    // Solo entre buzones: de fuera nada llega aquí con esta ruta.
+    if (u.pathname === '/entre')
+      return Response.json(this.buzon.deOtro((await r.json()) as Recado));
+    const par = new WebSocketPair();
+    this.ctx.acceptWebSocket(par[1], []);
+    par[1].serializeAttachment({ id: u.pathname.slice('/casa/'.length), ficha: null });
+    return enchufado(par[0]);
+  }
+
+  async webSocketMessage(ws: Enchufe, m: string | ArrayBuffer): Promise<void> {
+    if (typeof m === 'string') await this.buzon.mensaje(cableDe(ws), m);
+  }
+
+  async webSocketClose(ws: Enchufe): Promise<void> {
+    await this.buzon.corta(cableDe(ws));
+    cuelga(ws);
+  }
+
+  webSocketError(ws: Enchufe): Promise<void> {
+    return this.webSocketClose(ws);
+  }
+}
+
+function cableDe(ws: Enchufe): CableBuzon {
+  const x = ws.deserializeAttachment() as { id: string; ficha: Ficha | null };
+  return {
+    clave: ws,
+    id: x.id,
+    ficha: x.ficha,
+    pon: (ficha) => ws.serializeAttachment({ id: x.id, ficha }),
+    send: (s) => ws.send(s),
+    close: (c, p) => ws.close(c, p),
+  };
 }
 
 export default {
@@ -115,6 +178,11 @@ export default {
         if (res.status !== 409) return res;
       }
       return new Response(null, { status: 503 });
+    }
+    if (u.pathname.startsWith('/casa/')) {
+      const id = u.pathname.slice('/casa/'.length);
+      if (!esId(id)) return new Response(null, { status: 404 });
+      return env.BUZONES.get(env.BUZONES.idFromName(id)).fetch(r);
     }
     const codigo = u.pathname.startsWith('/sala/') ? leeCodigo(u.pathname.slice(6)) : null;
     return codigo ? a('/sala/', codigo) : new Response(null, { status: 404 });

@@ -87,6 +87,8 @@ import { UpdateBar } from './UpdateBar';
 import { SettingsMenu } from './SettingsMenu';
 import { CampoPruebas } from './CampoPruebas';
 import { DueloApp } from '../duelo/DueloApp';
+import { RetoLlega } from '../duelo/Amigos';
+import { amigos, type Reto } from '../platform/amigos';
 import { PerfMeter } from './PerfMeter';
 import type { WeatherKind } from '../world/weather';
 import {
@@ -389,6 +391,13 @@ export function App() {
   const [campoOpen, setCampoOpen] = useState(false);
   /** Las pruebas del multijugador (con Beta): el duelo en directo, desde el menú principal. */
   const [dueloOpen, setDueloOpen] = useState(false);
+  /** El reto de un amigo que se ha aceptado desde la taberna. */
+  const [reto, setReto] = useState<Reto | null>(null);
+  const deLaCasa = hasGame ? customOf(game).name : '';
+  useEffect(
+    () => (settings.beta ? amigos.enciende(deLaCasa.slice(0, 20)) : undefined),
+    [settings.beta, deLaCasa],
+  );
   /** Modo prueba: el tiempo forzado (solo en esta sesión). */
   const [forcedWeather, setForcedWeather] = useState<WeatherKind | null>(null);
   const [records, setRecords] = useState(loadRecords);
@@ -1536,6 +1545,7 @@ export function App() {
     messengerOpen ||
     settingsOpen ||
     saveMenu ||
+    dueloOpen ||
     !!watching;
   busyRef.current = busy;
   // El que se unió en una expedición: al volver (tras su informe y con nada más abierto), se le
@@ -1817,6 +1827,7 @@ export function App() {
     !bossCall &&
     !joiner &&
     !settingsOpen &&
+    !dueloOpen &&
     !saveMenu;
   useEffect(() => {
     clockRef.current = game.clock ?? 0;
@@ -3385,12 +3396,26 @@ export function App() {
           onClose={() => setCampoOpen(false)}
         />
       )}
+      {/* A medio asalto o viendo una pelea, espera a que acabe. */}
+      {settings.beta && !dueloOpen && !raidLive && !watching && (
+        <RetoLlega
+          flota
+          onAcepta={(r) => {
+            setReto(r);
+            setDueloOpen(true);
+          }}
+        />
+      )}
       {dueloOpen && settings.beta && (
         <div class="duelo-pantalla">
           <DueloApp
             nombre={hasGame ? customOf(game).name : ''}
             casa={hasGame ? game : undefined}
-            onSalir={() => setDueloOpen(false)}
+            onSalir={() => {
+              setDueloOpen(false);
+              setReto(null);
+            }}
+            reto={reto}
           />
         </div>
       )}

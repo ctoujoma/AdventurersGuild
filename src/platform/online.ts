@@ -32,6 +32,8 @@ export interface Enlace {
   cierra(): void;
   onEstado: (e: EstadoEnlace) => void;
   onMensaje: (m: unknown) => void;
+  /** Se ha dejado de oír al otro y se intenta volver: desde cuándo (`Date.now`). */
+  readonly cortado?: number | null;
 }
 
 /** El que llega: `Enlace` y, el de quien invita, dónde poner la respuesta. */

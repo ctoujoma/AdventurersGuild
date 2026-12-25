@@ -39,6 +39,8 @@ interface Guardada {
   codigo: string;
   llaves: Partial<Record<Papel, string>>;
   nace: number;
+  /** Desde cuándo no están los dos (al volver, se quita). */
+  solo?: number;
 }
 
 const otro = (p: Papel): Papel => (p === 'a' ? 'b' : 'a');
@@ -61,6 +63,7 @@ export class Sala {
       codigo,
       llaves: { a: crypto.randomUUID() },
       nace: this.ahora(),
+      solo: this.ahora(),
     } satisfies Guardada);
     await this.almacen.setAlarm(this.ahora() + ESPERA);
     return true;
@@ -85,6 +88,10 @@ export class Sala {
     cable.send(diSala({ k: 'sala', codigo: s.codigo, llave: s.llaves[p]! }));
     const suyo = this.cables(otro(p));
     if (!suyo.length) return cable.send(diSala({ k: 'falta' }));
+    if (s.solo !== undefined) {
+      delete s.solo;
+      await this.almacen.put('sala', s);
+    }
     for (const c of [cable, ...suyo]) c.send(diSala({ k: 'dentro' }));
   }
 
@@ -104,17 +111,23 @@ export class Sala {
   }
 
   /** Se ha cortado un cable (no el de antes, al cambiarlo por otro). */
-  corta(p: Papel, cable: Cable): void {
+  async corta(p: Papel, cable: Cable): Promise<void> {
     if (this.cables(p).some((c) => c !== cable)) return;
     for (const c of this.cables(otro(p))) c.send(diSala({ k: 'falta' }));
+    // Se le guarda el sitio un rato, por si vuelve.
+    const s = await this.almacen.get<Guardada>('sala');
+    if (!s || s.solo !== undefined) return;
+    s.solo = this.ahora();
+    await this.almacen.put('sala', s);
+    await this.almacen.setAlarm(s.solo + ESPERA);
   }
 
-  /** Cada rato: si están los dos sigue; si no, o si lleva demasiado, se borra. */
+  /** Cada rato: si están los dos (o falta uno hace poco), sigue; si no, o si dura demasiado, se borra. */
   async repasa(): Promise<void> {
     const s = await this.almacen.get<Guardada>('sala');
-    const dos = this.cables('a').length > 0 && this.cables('b').length > 0;
-    if (s && dos && this.ahora() - s.nace < DURA)
-      return this.almacen.setAlarm(this.ahora() + ESPERA);
+    const t = this.ahora();
+    const hasta = (s?.solo ?? t) + ESPERA;
+    if (s && t - s.nace < DURA && t < hasta) return this.almacen.setAlarm(hasta);
     for (const c of [...this.cables('a'), ...this.cables('b')])
       c.send(diSala({ k: 'no', por: 'caduca' }));
     await this.borra();

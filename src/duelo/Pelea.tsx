@@ -8,6 +8,7 @@ import { ATK_ICON, FAMILY_HEX } from '../art/intenciones';
 import { RETARDO } from '../core/duelo-sincro';
 import { ABILITIES, STEP, alive, type Unit } from '../core/fight';
 import type { AtaqueId } from '../core/clases';
+import { GRACIA } from '../platform/puente';
 import { t } from '../textos';
 import { FightCrew, crewCard } from '../ui/FightCrew';
 import { Life } from '../ui/FightHud';
@@ -30,6 +31,10 @@ const TECLAS: readonly [ActView['kind'], readonly string[]][] = [
   ['respuesta', ['KeyQ', 'KeyW', 'KeyE', 'KeyR']],
   ['ataque2', ['KeyA', 'KeyS', 'KeyD', 'KeyF']],
 ];
+
+/** Segundos que aún se espera al que se ha cortado. */
+export const queda = (desde: number) =>
+  Math.max(0, Math.ceil((desde + GRACIA - Date.now()) / 1000));
 
 const corto = (u: Unit) => u.name.split(' ')[0]!;
 
@@ -58,7 +63,7 @@ export function Pelea({ partida: p }: { partida: Partida }) {
     const id = setInterval(() => {
       const ahora = performance.now();
       p.mueve(ahora);
-      parado = p.previa <= 0 && p.sincro?.esperando ? parado + ahora - anterior : 0;
+      parado = p.cortado || (p.previa <= 0 && p.sincro?.esperando) ? parado + ahora - anterior : 0;
       anterior = ahora;
       setEspera(parado > CALLA);
     }, 25);
@@ -223,6 +228,14 @@ export function Pelea({ partida: p }: { partida: Partida }) {
         {espera && (
           <div class="duelo-aviso" role="status">
             <strong>{t('duelo.pelea.espera', { nombre: p.otro })}</strong>
+            {p.cortado && (
+              <>
+                <p>{t('duelo.pelea.cortado', { s: queda(p.cortado) })}</p>
+                <button class="btn btn-wood" onClick={() => p.sal()}>
+                  {t('duelo.pelea.dejar')}
+                </button>
+              </>
+            )}
           </div>
         )}
         {p.sincro?.distinto !== null && p.sincro && (

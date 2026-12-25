@@ -6,7 +6,9 @@ partidas: solo el código de la sala y la llave de cada uno, y lo borra al acaba
 no se juntan).
 
 - `codigo.ts`: el código (también lo usa el juego). `sala.ts`: la sala, sin nada de Cloudflare (tests en
-  `src/platform/puente.test.ts`). `worker.ts`: lo que la une a Cloudflare.
+  `src/platform/puente.test.ts`). `buzon.ts`: el de cada jugador con
+  amigos (quién está y los retos; tests en `src/platform/amigos.test.ts`). `worker.ts`: lo que los une a
+  Cloudflare.
 - El lado del juego: `src/platform/puente.ts`.
 
 ## Dónde está
