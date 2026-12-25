@@ -91,7 +91,13 @@ const GUARDIANS: Record<Heading, readonly Guardian[]> = {
   sierra: [
     { key: 'sierra', engine: 'sierpe', foe: 'sierpe_blanca', minion: 'lobo_gris' },
     // El gigante de las nieves, crecido, con sus trasgos.
-    { key: 'guardian_nieves', engine: 'jabali', foe: 'gigante', minion: 'trasgo', crece: 1.4 },
+    {
+      key: 'guardian_nieves',
+      engine: 'jabali',
+      foe: 'guardian_nieves',
+      minion: 'trasgo',
+      crece: 1.4,
+    },
     { key: 'corona_blanca', engine: 'dragona', foe: 'dragona', minion: 'lobo_gris' },
   ],
   marismas: [

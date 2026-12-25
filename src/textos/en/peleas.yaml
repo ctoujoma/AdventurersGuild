@@ -341,16 +341,16 @@ respuestas:
     texto: "Blue: warns in time and the group dodges more for a while."
   purificar:
     nombre: "Purify"
-    texto: "Green, for anyone in the group: stops it, clears the green (poison, bleeding, fire) and heals what it did. Without a warning, clears the green."
+    texto: "Green, for anyone in the group: stops it, clears the green (poison, bleeding, fire) and heals what it did. Without a warning, clears poison, bleeding and fire from the group."
   antidoto:
     nombre: "Antidote"
-    texto: "Green, for anyone in the group: a flask that makes them immune to green for a while. Without a warning, clears the green."
+    texto: "Green, for anyone in the group: a flask that makes them immune to green for a while. Without a warning, clears poison, bleeding and fire from the group."
   hierbas:
     nombre: "Herbs"
-    texto: "Green, for anyone in the group: a poultice that regenerates health for a few seconds. Without a warning, clears the green."
+    texto: "Green, for anyone in the group: a poultice that regenerates health for a few seconds. Without a warning, clears poison, bleeding and fire from the group."
   sudor_frio:
     nombre: "Endure"
-    texto: "Green, only if it comes at them: shrugs it off and gets enraged (hits harder for a while). Without a warning, clears the green."
+    texto: "Green, only if it comes at them: shrugs it off and gets enraged (hits harder for a while). Without a warning, clears poison, bleeding and fire from the group."
   romper:
     nombre: "Break free"
     texto: "Purple, only if it comes at them: breaks loose and stuns whoever was grabbing them."

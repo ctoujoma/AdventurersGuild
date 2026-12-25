@@ -77,6 +77,10 @@ export interface Track {
   barrier?: { from: number; to: number }[];
   /** Ardiendo (Beta): de cuándo a cuándo. */
   arde?: { from: number; to: number }[];
+  /** Los ataques de área: las brasas bajo sus pies, el granizo que le cae y lo que le dejan. */
+  brasas?: { from: number; to: number }[];
+  piedras?: { at: number; from: number }[];
+  deja?: { at: number; que: 'aterido' | 'flojo' | 'arrastre'; s: number }[];
   /** Cuándo se la rompen (la Bola de fuego). */
   brokeAt?: number[];
   /**
@@ -304,7 +308,7 @@ export class Guion {
       const big = this.bigAt === at;
       const from = this.foeFrom(e.from, at);
       const to = heroIx.get(e.to)!;
-      if (!e.quema)
+      if (!e.quema && !e.suelta)
         this.actAt(foes[from]!, at, big ? 'fuerte' : 'golpe').blows.push({
           to,
           amount: e.amount,
@@ -377,6 +381,12 @@ export class Guion {
       // (Si ya ardía, sigue.)
       if (ya && ya.to >= at) ya.to = Math.max(ya.to, at + e.s);
       else if (tr) (tr.arde ??= []).push({ from: at, to: at + e.s });
+      if (tr && e.brasas) (tr.brasas ??= []).push({ from: at, to: at + e.s });
+    } else if (e.kind === 'piedra' && this.isHero(e.to)) {
+      const de = this.foeIx.get(e.from) ?? 0;
+      (heroes[heroIx.get(e.to)!]!.piedras ??= []).push({ at: at + e.s, from: de });
+    } else if (e.kind === 'deja' && this.isHero(e.to)) {
+      (heroes[heroIx.get(e.to)!]!.deja ??= []).push({ at, que: e.que, s: e.s });
     } else if (e.kind === 'purge') {
       this.apaga(e.to, at);
     } else if (e.kind === 'fallo' && this.isHero(e.from)) {
@@ -451,6 +461,11 @@ export class Guion {
     } else if (e.kind === 'down') {
       const id = e.to;
       this.apaga(id, at);
+      // Si cae quien soltó el granizo, no caen más piedras.
+      const j = this.foeIx.get(id);
+      if (j !== undefined)
+        for (const h of heroes)
+          if (h.piedras) h.piedras = h.piedras.filter((p) => p.from !== j || p.at <= at);
       if (this.isHero(id)) heroes[heroIx.get(id)!]!.downAt = at;
       else if (this.isFoe(id)) {
         if (this.oneToOne) {
@@ -469,8 +484,8 @@ export class Guion {
   }
 
   private apaga(id: string, at: number): void {
-    const a = this.de(id)?.arde?.at(-1);
-    if (a && a.to > at) a.to = at;
+    const tr = this.de(id);
+    for (const a of [tr?.arde?.at(-1), tr?.brasas?.at(-1)]) if (a && a.to > at) a.to = at;
   }
 
   private barrierOff(tr: Track, at: number): void {

@@ -70,6 +70,7 @@ import {
   rugidoFx,
   type Escena,
 } from './jefe-vivo';
+import { areaFx, areaSuelo, arrastrado } from './areas-vivo';
 import { drawFuego, type FxFuego } from './vfx-fuego';
 
 type Crew = MarchNow['crew'][number];
@@ -761,7 +762,9 @@ export class Gente {
     const foeMv: ReturnType<typeof sitioDe>[] = foes.map((_, j) =>
       fil ? foeEn(j, ct) : { x: foeBase(j), d: 0, alto: 0 },
     );
-    const heroX = (i: number) => heroMv[i]?.x ?? heroBase(i);
+    // (La ola negra arrastra a los de delante: `areas-vivo.ts`.)
+    const olas = crew.map((_, i) => arrastrado(sc.heroes[i], ct));
+    const heroX = (i: number) => (heroMv[i]?.x ?? heroBase(i)) - dir * olas[i]!.dx;
     const heroY = (i: number) => (fil ? (fil.hy[i] ?? 0) : 0);
     const foeXs = foeMv.map((mv) => (entra ? mv.x + dir * entra : mv.x));
     /**
@@ -895,6 +898,11 @@ export class Gente {
         if (c.at > ct || (c.cierra !== undefined && c.cierra <= ct)) continue;
         sueloGestos.push({ k: 'cepo', x: medio, floor: e.feet, cierra: -1, t: ct });
       }
+    if (end === undefined)
+      crew.forEach((_, i) => {
+        if (!heroDown(i))
+          sueloGestos.push(...areaSuelo(sc.heroes[i], ct, heroX(i), e.feet + heroY(i)));
+      });
     if (sueloGestos.length) drawFxSuelo(b, sueloGestos, l);
     for (const G of gestos)
       if (G?.act.tiembla) this.shake = (Math.floor(t * 40) % 2 ? 1 : -1) * G.act.tiembla;
@@ -1133,7 +1141,17 @@ export class Gente {
         const si =
           pose === 'strike' ? Math.max(0, Math.min(ms.length - 1, Math.floor(u * ms.length))) : -1;
         const mo = ms.at(si)!;
-        const to = act.a.blows[0]?.to ?? act.a.aim?.[0] ?? 0;
+        // En directo, hasta el más lejano de los que alcanza (los demás quedan dentro del chorro).
+        // (`aim` vacío: a todos.)
+        const van = !nueva
+          ? [act.a.blows[0]?.to ?? 0]
+          : act.a.aim?.length
+            ? act.a.aim
+            : crew.flatMap((_, i) => (heroDown(i) ? [] : [i]));
+        const lejos = (i: number) => dir * (x - heroX(i));
+        const to = van
+          .filter((i) => i < n)
+          .reduce((a, i) => (lejos(i) > lejos(a) ? i : a), van[0] ?? 0);
         this.fx.push({
           k: 'breath',
           kind: f.breath.kind,
@@ -1257,7 +1275,9 @@ export class Gente {
       // golpe, con su gesto.
       const huye = mvH.fase === 'huye';
       const anda =
-        !G && (huye || (mvH.fase === 'ida' ? !act : mvH.fase === 'vuelta' && (!act || p >= 0.58)));
+        !G &&
+        !olas[i]!.dx &&
+        (huye || (mvH.fase === 'ida' ? !act : mvH.fase === 'vuelta' && (!act || p >= 0.58)));
       const aPie = anda && (huye || (mvH.fase === 'vuelta' && vuelveAndando(h.crew)));
       // El miedo del cobarde mientras huye: tiembla, palidece y suda (usuario).
       const rs = end === undefined ? (tr?.rasgos ?? []) : [];
@@ -1272,13 +1292,15 @@ export class Gente {
       shadow(b, x, suelo, mvH.alto > 2 ? 4 : 5);
       const poses = fightSprites(h.look, h.enMano);
       const himg0 = tinted(
-        anda
-          ? aPie
-            ? heroSprites(h.look, h.marks).walk[Math.floor(mvH.d / 3) % 8]!
-            : mvH.fase === 'ida'
-              ? heroSprites(h.look, h.marks).walk[ZANCADA]!
-              : poses.ready
-          : poses[pose],
+        olas[i]!.vuelve && !act && !G
+          ? heroSprites(h.look, h.marks).walk[Math.floor(olas[i]!.dx / 3) % 8]!
+          : anda
+            ? aPie
+              ? heroSprites(h.look, h.marks).walk[Math.floor(mvH.d / 3) % 8]!
+              : mvH.fase === 'ida'
+                ? heroSprites(h.look, h.marks).walk[ZANCADA]!
+                : poses.ready
+            : poses[pose],
         l,
         lk,
       );
@@ -1303,6 +1325,7 @@ export class Gente {
       this.sprs.push({ img: himg, x, feet: hf, fx: 9, fy: FEET_Y, left: izq });
       if (isBeta() && end === undefined)
         this.arde(b, heroSprs[i]!, c.time, ardiendo(tr, ct), i * 13 + 2);
+      if (end === undefined) this.fx.push(...areaFx(tr, ct, heroSprs[i]!, i * 13));
       if (miedo) sudor(b, x, hf - FEET_Y + 4, ct - miedo.at, i);
       // Lo que lleva su golpe hasta el enemigo: la flecha y el orbe vuelan; el resto, un tajo.
       // La cura: una luz que va al herido.
@@ -1371,7 +1394,7 @@ export class Gente {
       }
       const hd = HAND[pose];
       // (Andando, sin el arma en la mano: como por el camino.)
-      if (wid && !anda && !ga?.sinArma)
+      if (wid && !anda && !ga?.sinArma && !(olas[i]!.vuelve && !act && !G))
         pegaMano(
           b,
           h.crew,

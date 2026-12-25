@@ -7,12 +7,13 @@
  * Los tiempos van en segundos desde que entra el golpe (`s`; la carga, antes, en negativo).
  */
 import type { BossKind } from '../../data/bosses';
+import { AREA } from '../../core/movimientos';
 import type { Act, Track } from './replay';
 import { furOf, type Fx } from './vfx';
 import { cabeza, type Spr } from './vfx-jefes';
 
 /** Lo que dura a la vista el efecto de un golpe (s tras entrar). */
-export const GOLPE_FX = 3;
+export const GOLPE_FX = 4.6;
 
 /** Lo que se sabe de la escena para poner los efectos. */
 export interface Escena {
@@ -92,7 +93,7 @@ export function golpeFx(
   switch (a.move) {
     case 'barrido':
       if (name === 'zarpazo')
-        heroes.forEach((h, i) => {
+        (aimed.length ? aimed : heroes).forEach((h, i) => {
           out.push({
             k: 'claw',
             x: h.x + dir * 2,
@@ -122,38 +123,21 @@ export function golpeFx(
           a: at(s, 0.05, 1.4),
           seed,
         });
-        heroes.forEach((h, i) =>
-          out.push({
-            k: 'escarcha',
-            x: h.x,
-            feet: floor,
-            a: at(s, 0.35 + i * 0.07, 1.8),
-            seed: seed + i,
-            spr: h,
-          }),
-        );
-      } else if (name === 'aliento_helado' || name === 'aliento')
-        // El aliento lo echa `Gente` (de la boca); aquí, la escarcha en los alcanzados.
-        (name === 'aliento_helado' ? heroes : []).forEach((h, i) =>
-          out.push({
-            k: 'escarcha',
-            x: h.x,
-            feet: floor,
-            a: at(s, 0.3 + i * 0.1, 2.1),
-            seed: seed + i,
-            spr: h,
-          }),
-        );
-      else if (name === 'granizo')
+        // (Lo que les deja, la escarcha, en `gente.ts`: dura más que el golpe.)
+      } else if (name === 'aliento_helado' || name === 'aliento' || name === 'granizo') {
+        // El aliento lo echa `Gente` (de la boca) y las piedras caen una a una sobre cada cual.
+      } else if (name === 'lluvia_ceniza') {
+        const xs = (aimed.length ? aimed : heroes).map((h) => h.x);
         out.push({
-          k: 'granizo',
-          x0: last.x - dir * 10,
-          x1: first.x + dir * 10,
+          k: 'llueveceniza',
+          x0: Math.min(...xs) - 16,
+          x1: Math.max(...xs) + 16,
           floor,
-          a: at(s, -0.05, 2.2),
+          t: s,
+          f: Math.min(1, Math.max(0, s / 0.5), Math.max(0, (AREA.lluvia.s + 0.4 - s) / 0.6)),
           seed,
         });
-      else {
+      } else {
         // El barrido sin nombre: coletazo a ras de suelo (la sierpe, el jabalí con brasas).
         out.push({
           k: 'coletazo',

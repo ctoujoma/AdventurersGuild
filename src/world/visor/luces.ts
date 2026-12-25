@@ -334,6 +334,9 @@ export function lucesDe(fx: readonly Fx[]): LuzFx[] {
       case 'brasas':
         push(f.x, f.y + f.h / 2, FUEGO, 40, brillo(f.a, 0.1, 0.6) * 0.7 * tiembla(f.a * 4, 0.25));
         break;
+      case 'llueveceniza':
+        push((f.x0 + f.x1) / 2, f.floor - 6, FUEGO, 46, f.f * 0.6 * tiembla(f.t, 0.25));
+        break;
       case 'ceniza':
         push(f.x, f.floor - 4, FUEGO, 30 + f.w, brillo(f.a, 0.1, 0.5) * tiembla(f.a * 4, 0.25));
         break;

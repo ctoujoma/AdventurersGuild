@@ -136,6 +136,8 @@ export interface Vivo {
   entrada: number;
   /** El jefe de la historia (sus efectos), si lo es. */
   jefe?: BossKind;
+  /** O el enemigo de la pelea, si es otro (un guardián): para el cielo que trae (`cielo-fase.ts`). */
+  foe?: string;
   /** Los de la segunda línea (por muñeco): los que pegan de lejos o lanzan conjuros (CB8). */
   atras: readonly boolean[];
   /**

@@ -89,6 +89,11 @@ export type FxJefe =
   | { k: 'rayo'; x0: number; y0: number; x1: number; y1: number; a: number; seed: number }
   /** Granizo (dragona, fase 2): piedras de hielo que caen sobre la zona `x0`–`x1` y rebotan. */
   | { k: 'granizo'; x0: number; x1: number; floor: number; a: number; seed: number }
+  /**
+   * Lluvia de ceniza (Dragona y jabalí de ceniza): pavesas y ceniza que caen sobre la zona `x0`–`x1`
+   * mientras dura (`t` segundos, `f` fuerza).
+   */
+  | { k: 'llueveceniza'; x0: number; x1: number; floor: number; t: number; f: number; seed: number }
   /** Dentellada (bestia): las fauces se cierran sobre el de (`x`, `y`). */
   | { k: 'mordisco'; x: number; y: number; dir: number; a: number }
   /** La barrera se rompe: trozos de la costra que saltan y caen (la caja del cuerpo). */
@@ -157,6 +162,7 @@ const KINDS = new Set<string>([
   'escarcha',
   'rayo',
   'granizo',
+  'llueveceniza',
   'mordisco',
   'rota',
   'muda',
@@ -224,6 +230,8 @@ export function drawJefeScene(b: PixelBuffer, f: FxJefe, l: Luz): void {
       return hunde(b, f, l);
     case 'granizo':
       return granizo(b, f, l);
+    case 'llueveceniza':
+      return llueveCeniza(b, f);
     case 'brota':
       if (f.suelo === 'tierra') return grietas(b, f, l);
       return;
@@ -945,6 +953,26 @@ function rayo(b: PixelBuffer, f: Extract<FxJefe, { k: 'rayo' }>): void {
   if (a < 0.7) {
     dot(b, x0, y0, col(VIOLETA[0]!));
     for (const [dx, dy] of CROSS) dot(b, x0 + dx, y0 + dy, col(VIOLETA[2]!));
+  }
+}
+
+/** La ceniza y las pavesas que caen meciéndose sobre la zona, con brasas donde llegan al suelo. */
+function llueveCeniza(b: PixelBuffer, f: Extract<FxJefe, { k: 'llueveceniza' }>): void {
+  const { x0, x1, floor, t, seed } = f;
+  if (f.f <= 0) return;
+  const lo = Math.min(x0, x1);
+  const w = Math.abs(x1 - x0);
+  const c = ['#fee761', '#f77622', '#8b9bb4', '#5a6988'].map((h) => col(h));
+  const sombra = col('#a22633');
+  const n = Math.round(w * 1.9 * f.f);
+  for (let i = 0; i < n; i++) {
+    const v = h3(seed, i);
+    const u = (t * (0.55 + v * 0.5) + v * 7) % 1;
+    const x = lo + h3(seed, i, 1) * w - u * 5 + Math.sin(u * 9 + i) * 1.5;
+    const y = floor - 84 + u * 88;
+    dot(b, x, y, c[i % 4]!);
+    if (i % 3) dot(b, x + 1, y, c[i % 4]!);
+    if (i % 4 === 1) dot(b, x, y - 1, sombra);
   }
 }
 

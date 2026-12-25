@@ -1,7 +1,7 @@
 /**
  * Los jefes que cambian el cielo a media vida (Beta), al pasar de fase. Solo se ve: la dragona de
- * hielo trae la ventisca; la Reina de la Cripta, oscuridad con nubes; el jabalí de ceniza, nubes y
- * ceniza en el aire. Decidido en `tools/fuego.html`.
+ * hielo trae la ventisca; la Reina de la Cripta, oscuridad con nubes; el jabalí y la Dragona de Ceniza,
+ * nubes y ceniza en el aire; el Guardián de las Nieves, también la ventisca. Decidido en `tools/fuego.html`.
  */
 import type { BossKind } from '../../data/bosses';
 import { expRival } from '../../data/rivales';
@@ -15,11 +15,13 @@ const DE: Partial<Record<BossKind | string, Invoca>> = {
   dragona: 'ventisca',
   reina: 'sombra',
   jabali: 'ceniza',
+  dragona_ceniza: 'ceniza',
+  guardian_nieves: 'ventisca',
 };
 
 /** El cielo que trae el jefe (o el guardián) de esta pelea, si trae alguno. */
 export function invocaDe(m: MarchNow): Invoca | undefined {
-  if (m.vivo) return m.vivo.jefe && DE[m.vivo.jefe];
+  if (m.vivo) return DE[m.vivo.foe ?? m.vivo.jefe ?? ''];
   const r = m.rival;
   return r?.guardian ? DE[expRival(r.heading, r.idx, r.idx).foe] : undefined;
 }
