@@ -16,6 +16,10 @@ import {
   type RespuestaId,
 } from '../core/clases';
 import type { Hero } from '../core/model';
+import { armaDe, type ArmaId } from '../core/armas';
+import { hilosDe, type ArmaReal } from '../data/hilos';
+import { rackIcon } from '../art/items';
+import { Icon } from './icons';
 import type { ColorR3 } from '../core/movimientos';
 import { bufferCanvas } from '../art/canvas';
 import type { PixelBuffer } from '../art/pixel';
@@ -50,6 +54,10 @@ const esResp = (id: string): id is RespuestaId => id in RESPUESTAS;
 const iconDe = (id: AtaqueId | RespuestaId): IconId =>
   esResp(id) ? RESP_ICON[id] : ATK_ICON[id as AtaqueId];
 
+const nombreArma = (a: ArmaId) => t(`peleas.armas.nombre.${a}`);
+/** El dibujo de una maestría: su arma, como en el tablero de la armería. */
+export const arteArma = (a: ArmaReal) => rackIcon('espada', 0, 0, hilosDe(a)[0]!);
+
 export function iconoNodo(n: Nodo): IconId | null {
   switch (n.k) {
     case 'especial':
@@ -60,6 +68,7 @@ export function iconoNodo(n: Nodo): IconId | null {
       return iconDe(n.de);
     case 'pasiva':
       return PASIVA_ICON[n.pasiva];
+    // (La maestría lleva el dibujo de su arma: `arteDe`.)
     case 'maestria':
     case 'pronto':
       return null;
@@ -81,7 +90,9 @@ export function nombreNodo(n: Nodo): string {
     case 'mejora':
       return t('ficha.habilidades.mejora', { nombre: nombreDe(n.de) });
     case 'maestria':
-      return t('ficha.habilidades.ranura.a');
+      return n.efecto
+        ? t(`peleas.maestrias.${n.efecto}.nombre`)
+        : t('peleas.maestrias.manejo.nombre', { arma: nombreArma(n.arma) });
     case 'pronto':
       return t('ficha.habilidades.tipo.pronto');
   }
@@ -98,7 +109,9 @@ export function textoNodo(n: Nodo): string {
     case 'mejora':
       return t('ficha.habilidades.mejora_texto', { nombre: nombreDe(n.de) });
     case 'maestria':
-      return t('ficha.habilidades.maestria_nada');
+      return n.efecto
+        ? t(`peleas.maestrias.${n.efecto}.texto`, { arma: nombreArma(n.arma) })
+        : t('peleas.maestrias.manejo.texto', { arma: nombreArma(n.arma) });
     case 'pronto':
       return t('ficha.habilidades.pronto_texto');
   }
@@ -133,10 +146,13 @@ export function estadoDe(n: Nodo, h: Hero, k: KitPelea, st?: ArbolState): Estado
   if (!visible(n, st)) return 'secreto';
   if (n.k === 'especial' && (n.ataque === k.ataque || n.ataque === k.ataque2)) return 'lleva';
   if (n.k === 'reaccion' && n.respuesta === k.respuesta) return 'lleva';
-  if (n.k === 'maestria' && n.id === k.maestria) return 'lleva';
   if (n.rama && k.rama && n.rama !== k.rama) return 'rama';
   const q = { cls: h.cls, lvl: h.lvl, rama: k.rama };
-  if (puede(n, q, st)) return n.k === 'mejora' ? 'lleva' : 'abierto';
+  if (puede(n, q, st)) {
+    // La maestría se pone sola: la del arma que lleva.
+    const suya = n.k === 'maestria' && n.arma === armaDe(h, h.worn?.arma).arma;
+    return n.k === 'mejora' || suya ? 'lleva' : 'abierto';
+  }
   const f = falta(n, q, st);
   if (f.some((r) => r.k === 'investigado' || r.k === 'pergamino')) return 'inv';
   if (f.some((r) => r.k === 'nivel')) return 'nivel';
@@ -201,7 +217,7 @@ export function Ficha({
   /** Sin la marca de estado (en las ranuras y la línea de la ficha). */
   sola?: boolean;
   /** Una ranura vacía: su forma y lo que pinta dentro. */
-  hueco?: { forma: 'E' | 'R' | 'A'; icono?: IconId };
+  hueco?: { forma: 'E' | 'R' | 'A'; icono?: IconId; arma?: ArmaReal };
   /** Lo que lleva investigado (0–1): se llena de savia. */
   savia?: number;
 }) {
@@ -212,6 +228,7 @@ export function Ficha({
   const icono =
     (hueco ? hueco.icono : tapa ? 'duda' : e === 'pronto' ? null : iconoNodo(n!)) ?? null;
   const banda = (forma === 'E' || forma === 'R') && !hueco && e !== 'pronto';
+  const arma = hueco ? hueco.arma : !tapa && n?.k === 'maestria' ? n.arma : undefined;
   const piel = pielDe();
   // De píxel en píxel de la ficha: no se repinta en cada paso del reloj.
   const lleno = savia === undefined ? undefined : Math.round(savia * 18) / 18;
@@ -224,19 +241,25 @@ export function Ficha({
         tinte: TINTE[e],
         color,
         icono,
+        ...(arma ? { arte: arteArma(arma) } : {}),
         banda,
         ...(lleno === undefined ? {} : { savia: lleno }),
       },
       piel,
     );
     enLienzo(ref.current!, b, Math.min(3, Math.max(1, Math.round(devicePixelRatio || 1))));
-  }, [forma, e, color, icono, banda, lleno, piel]);
+  }, [forma, e, color, icono, arma, banda, lleno, piel]);
   return (
     <span class={`hf hf-${forma} he-${e}`}>
       <canvas ref={ref} aria-hidden="true" />
       {forma === 'M' && (
         <b class="hf-mas">
           <PixIcon id="mas" color="var(--white)" size={11} />
+        </b>
+      )}
+      {n?.k === 'maestria' && n.efecto && !tapa && (
+        <b class="hf-mas">
+          <Icon name="star" size={12} />
         </b>
       )}
       {marca && !sola && (

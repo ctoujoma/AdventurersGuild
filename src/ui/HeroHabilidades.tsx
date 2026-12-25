@@ -5,8 +5,8 @@
  *
  * - Arriba, las ramas en pestañas. Al mirar una que no es la suya, un telón tapa las ranuras y las
  *   habilidades, la presenta y pide elegirla; al elegir, se abre.
- * - Las cuatro ranuras: especial, especial 2 (desde el 15), reacción y maestría (reservada: aún no
- *   hay maestrías de arma).
+ * - Las cuatro ranuras: especial, especial 2 (desde el 15), reacción y maestría. Esta se pone sola,
+ *   con la del arma que lleva; si su rama no la tiene, queda vacía y marcada.
  * - Debajo, lo de esa ranura en la rama que mira: lo que puede llevar (un toque y lo lleva) y luego
  *   lo que le falta (otra rama, investigar, nivel, secretos). Una tira de colores lo filtra.
  * - «Ver el árbol» abre El Roble (`onArbol`) en su clase y su rama; «atrás» vuelve al mismo héroe, en
@@ -21,6 +21,7 @@ import {
   ARBOLES,
   ELIGE_RAMA,
   MEJORA,
+  NIVEL_MAESTRIA,
   SEGUNDO_ESPECIAL,
   falta,
   ramasDe,
@@ -30,9 +31,11 @@ import {
   type RamaId,
 } from '../core/arboles';
 import { ATAQUES, RESPUESTAS, kitDe, type Kit, type KitPelea } from '../core/clases';
+import type { ArmaId } from '../core/armas';
+import { armasDeRama, maestriaDe, type Maestria } from '../core/maestrias';
 import type { Hero } from '../core/model';
 import { CLASS_NAMES } from '../data/labels';
-import { t } from '../textos';
+import { list, t } from '../textos';
 import { ArbolRama } from './ArbolRama';
 import { Icon } from './icons';
 import { PixIcon, QuienIcon } from './PixIcon';
@@ -59,17 +62,28 @@ import {
 export type Ranura = 'e1' | 'e2' | 'r' | 'a';
 const RANURAS: Ranura[] = ['e1', 'e2', 'r', 'a'];
 const FORMA: Record<Ranura, 'E' | 'R' | 'A'> = { e1: 'E', e2: 'E', r: 'R', a: 'A' };
-const KIND: Record<Ranura, 'especial' | 'reaccion' | null> = {
+const KIND: Record<Ranura, 'especial' | 'reaccion' | 'maestria'> = {
   e1: 'especial',
   e2: 'especial',
   r: 'reaccion',
-  a: null,
+  a: 'maestria',
 };
 
 /** El nodo que lleva en una ranura. */
 export function enRanura(r: Ranura, k: KitPelea, todos: readonly Nodo[]): Nodo | undefined {
   const id = r === 'e1' ? k.ataque : r === 'e2' ? k.ataque2 : r === 'r' ? k.respuesta : undefined;
   return id ? todos.find((n) => n.id === id) : undefined;
+}
+/** El nodo que se ve en la ranura de maestría: su efecto o, sin él aún, el manejo. */
+export const enMaestria = (m: Maestria): Nodo | undefined =>
+  m.efecto?.tiene ? m.efecto.n : m.manejo?.tiene ? m.manejo.n : undefined;
+/** Una ranura vacía: la de maestría, con su arma si es de su rama; si no, marcada. */
+export function huecoDe(r: Ranura, cerr: boolean, m: Maestria, k: KitPelea) {
+  const forma = FORMA[r];
+  if (r !== 'a' || !k.rama) return { forma, icono: cerr ? ('candado' as const) : ('mas' as const) };
+  return m.suya && m.manejo?.n.k === 'maestria'
+    ? { forma, arma: m.manejo.n.arma }
+    : { forma, icono: 'sin_arma' as const };
 }
 /** En qué ranura lleva un nodo. */
 function ranuraDe(n: Nodo, k: KitPelea): Ranura | undefined {
@@ -110,6 +124,8 @@ export function HeroHabilidades({
   const nombre = h.name.split(' ')[0]!;
   const clase = CLASS_NAMES[h.cls][h.sex === 'f' ? 'f' : 'm'];
   const puedeTocar = !!onKit && !lock;
+  const mae = maestriaDe(h, h.worn?.arma, arbol);
+  const nomArma = (a: ArmaId) => t(`peleas.armas.nombre.${a}`);
 
   const [mira, setMira] = useState<RamaId | null>(k.rama ?? null);
   const [ran, setRan] = useState<Ranura>(ranura ?? 'e1');
@@ -195,7 +211,8 @@ export function HeroHabilidades({
   };
   const tocaFila = (n: Nodo) => {
     setNueva(null);
-    if (est(n) === 'abierto' && KIND[ran] === n.k && puedeTocar) return pon(n, ran);
+    if (est(n) === 'abierto' && n.k !== 'maestria' && KIND[ran] === n.k && puedeTocar)
+      return pon(n, ran);
     setSel(sel === n.id ? null : n.id);
   };
 
@@ -457,6 +474,14 @@ export function HeroHabilidades({
           <div class="hab-t-que">
             {grupo('especial', t('ficha.habilidades.especiales'))}
             {grupo('reaccion', t('ficha.habilidades.reacciones'))}
+            <div>
+              <small>{t('ficha.habilidades.maestrias')}</small>
+              <span>
+                {armasDeRama(mira).map((a) => (
+                  <Ficha key={a} e="abierto" hueco={{ forma: 'A', arma: a }} />
+                ))}
+              </span>
+            </div>
           </div>
           {deja.length > 0 && !joven && (
             <p class="hab-t-deja">
@@ -512,7 +537,7 @@ export function HeroHabilidades({
     return (
       <div
         key={n.id}
-        class={`hab-fi is-${e} ${on && on === ran ? 'is-esta' : ''} ${sel === n.id ? 'is-sel' : ''}`}
+        class={`hab-fi is-${e} ${n.k === 'maestria' ? 'is-mae' : ''} ${on && on === ran ? 'is-esta' : ''} ${sel === n.id ? 'is-sel' : ''}`}
       >
         <button type="button" aria-expanded={sel === n.id} onClick={() => tocaFila(n)}>
           <span class="hab-fi-i">
@@ -549,12 +574,39 @@ export function HeroHabilidades({
     );
   };
 
+  /* ---- La maestría: se pone sola, con el arma que lleva ---- */
+  const vaciaA = () =>
+    !k.rama
+      ? t('ficha.habilidades.vacia')
+      : !mae.suya
+        ? t('ficha.habilidades.maestria.sin')
+        : h.lvl < NIVEL_MAESTRIA.manejo
+          ? t('ficha.habilidades.al_nivel', { n: NIVEL_MAESTRIA.manejo })
+          : t('ficha.habilidades.maestria.falta');
+  const notaA = () => {
+    if (!k.rama || mira !== k.rama) return null;
+    const datos = {
+      arma: nomArma(mae.arma),
+      rama: nomRama(k.rama),
+      armas: list(armasDeRama(k.rama).map(nomArma)),
+    };
+    return (
+      <p class={`hab-mae ${mae.suya ? '' : 'is-sin'}`}>
+        {t(
+          mae.suya ? 'ficha.habilidades.maestria.nota' : 'ficha.habilidades.maestria.nota_sin',
+          datos,
+        )}
+      </p>
+    );
+  };
+
   /* ---- B: el petate ---- */
   const petate = () => {
     const kind = KIND[ran];
     const de = [...raiz, ...(mira ? todos.filter((n) => n.rama === mira) : [])];
-    let xs = kind ? de.filter((n) => n.k === kind) : [];
-    const tira = kind
+    let xs = de.filter((n) => n.k === kind);
+    const deArma = kind === 'maestria';
+    const tira = !deArma
       ? TONOS.map((c) => {
           const ys = xs.filter((n) => tonoDe(n) === c && !tapado(est(n)));
           return { c, n: ys.length, ab: ys.some((n) => ['lleva', 'abierto'].includes(est(n))) };
@@ -562,7 +614,7 @@ export function HeroHabilidades({
       : null;
     if (color) xs = xs.filter((n) => tonoDe(n) === color && !tapado(est(n)));
     const visibles = xs.filter((n) => est(n) !== 'secreto');
-    const sec = kind && !color ? xs.filter((n) => est(n) === 'secreto') : [];
+    const sec = !color ? xs.filter((n) => est(n) === 'secreto') : [];
     const grupo = (tit: string, es: Estado[], sub?: string) => {
       const l = visibles.filter((n) => es.includes(est(n)));
       return l.length ? (
@@ -593,13 +645,15 @@ export function HeroHabilidades({
         )}
         <div class="hab-rans">
           {RANURAS.map((r) => {
-            const x = enRanura(r, k, todos);
+            const x = r === 'a' ? enMaestria(mae) : enRanura(r, k, todos);
+            // Su rama no tiene maestría de esa arma: vacía y marcada, que se vea.
+            const sin = r === 'a' && !!k.rama && !mae.suya;
             const cerr = r === 'e2' && h.lvl < SEGUNDO_ESPECIAL;
             return (
               <button
                 key={r}
                 type="button"
-                class={`hab-ran ${ran === r ? 'is-on' : ''} ${cerr ? 'is-cerr' : ''} ${nueva === r ? 'is-nueva' : ''}`}
+                class={`hab-ran ${ran === r ? 'is-on' : ''} ${cerr ? 'is-cerr' : ''} ${nueva === r ? 'is-nueva' : ''} ${sin ? 'is-sin' : ''}`}
                 aria-pressed={ran === r}
                 onClick={() => tocaRanura(r)}
               >
@@ -607,7 +661,7 @@ export function HeroHabilidades({
                 {x ? (
                   <Ficha key={x.id} n={x} e="lleva" sola />
                 ) : (
-                  <Ficha e="hueco" hueco={{ forma: FORMA[r], icono: cerr ? 'candado' : 'mas' }} />
+                  <Ficha e="hueco" hueco={huecoDe(r, cerr, mae, k)} />
                 )}
                 <span class="hab-ran-n">
                   {x
@@ -615,7 +669,7 @@ export function HeroHabilidades({
                     : cerr
                       ? t('ficha.habilidades.al_nivel', { n: SEGUNDO_ESPECIAL })
                       : r === 'a'
-                        ? t('ficha.habilidades.vacia')
+                        ? vaciaA()
                         : t('ficha.habilidades.elige_uno')}
                 </span>
               </button>
@@ -646,9 +700,17 @@ export function HeroHabilidades({
             </div>
           )}
           <div class="hab-scroll">
-            {kind && (visibles.length > 0 || sec.length > 0) ? (
+            {deArma && notaA()}
+            {visibles.length > 0 || sec.length > 0 ? (
               <>
-                {grupo(t('ficha.habilidades.grupo.puede'), ['lleva', 'abierto'])}
+                {deArma ? (
+                  <>
+                    {grupo(t('ficha.habilidades.grupo.tiene'), ['lleva'])}
+                    {grupo(t('ficha.habilidades.grupo.otra_arma'), ['abierto'])}
+                  </>
+                ) : (
+                  grupo(t('ficha.habilidades.grupo.puede'), ['lleva', 'abierto'])
+                )}
                 {grupo(
                   t(
                     k.rama
@@ -675,7 +737,7 @@ export function HeroHabilidades({
               </>
             ) : (
               <p class="hab-nada">
-                {kind ? t('ficha.habilidades.nada') : t('ficha.habilidades.maestria_nada')}
+                {t(deArma ? 'ficha.habilidades.maestria.elige' : 'ficha.habilidades.nada')}
               </p>
             )}
             <h5>{t('ficha.habilidades.grupo.siempre')}</h5>

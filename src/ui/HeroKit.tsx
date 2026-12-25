@@ -7,7 +7,8 @@ import { ARBOLES, ELIGE_RAMA, SEGUNDO_ESPECIAL, type ArbolState } from '../core/
 import { kitDe } from '../core/clases';
 import type { Hero } from '../core/model';
 import { t } from '../textos';
-import { enRanura } from './HeroHabilidades';
+import { maestriaDe } from '../core/maestrias';
+import { enMaestria, enRanura, huecoDe } from './HeroHabilidades';
 import { Ficha, estadoDe, nombreNodo } from './nodos';
 
 export function HeroKit({
@@ -21,11 +22,14 @@ export function HeroKit({
 }) {
   const k = kitDe(h.cls, h.lvl, h.kit, arbol);
   const todos = ARBOLES[h.cls];
+  const mae = maestriaDe(h, h.worn?.arma, arbol);
   const ranuras =
     h.lvl >= SEGUNDO_ESPECIAL ? (['e1', 'e2', 'r', 'a'] as const) : (['e1', 'r', 'a'] as const);
   const lleva = (['e1', 'e2', 'r'] as const).flatMap((r) => enRanura(r, k, todos) ?? []);
   const mas = k.rama
-    ? todos.filter((n) => n.rama === k.rama && estadoDe(n, h, k, arbol) === 'abierto').length
+    ? todos.filter(
+        (n) => n.rama === k.rama && n.k !== 'maestria' && estadoDe(n, h, k, arbol) === 'abierto',
+      ).length
     : 0;
   return (
     <section class="herokit" aria-label={t('peleas.kit.titulo')}>
@@ -33,11 +37,17 @@ export function HeroKit({
       <button type="button" class="herokit-linea" onClick={onOpen}>
         <span class="herokit-fichas" aria-hidden="true">
           {ranuras.map((r) => {
-            const x = enRanura(r, k, todos);
+            const x = r === 'a' ? enMaestria(mae) : enRanura(r, k, todos);
+            const sin = r === 'a' && !!k.rama && !mae.suya;
             return x ? (
               <Ficha key={r} n={x} e="lleva" sola />
             ) : (
-              <Ficha key={r} e="hueco" hueco={{ forma: r === 'r' ? 'R' : r === 'a' ? 'A' : 'E' }} />
+              <span key={r} class={sin ? 'is-sin' : ''}>
+                <Ficha
+                  e="hueco"
+                  hueco={r === 'a' ? huecoDe(r, false, mae, k) : { forma: r === 'r' ? 'R' : 'E' }}
+                />
+              </span>
             );
           })}
         </span>

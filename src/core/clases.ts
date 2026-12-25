@@ -406,8 +406,6 @@ export interface KitPelea {
   rama?: RamaId;
   /** Lo que lleva con su mejora. */
   mejoras: (AtaqueId | RespuestaId)[];
-  /** La maestría de arma que lleva (id de nodo; reservada, aún sin nodos ni efecto). */
-  maestria?: string;
 }
 
 /**
@@ -422,7 +420,7 @@ export function kitDe(cls: ClassId, lvl: number, elegido: Kit = {}, st?: ArbolSt
       ? elegido.rama
       : undefined;
   const quien = { cls, lvl, rama };
-  const vale = (id: string | undefined, k: 'especial' | 'reaccion' | 'maestria') => {
+  const vale = (id: string | undefined, k: 'especial' | 'reaccion') => {
     const n = id ? nodo(id) : undefined;
     return !!n && n.k === k && puede(n, quien, st);
   };
@@ -433,7 +431,6 @@ export function kitDe(cls: ClassId, lvl: number, elegido: Kit = {}, st?: ArbolSt
       : undefined;
   const respuesta = vale(elegido.respuesta, 'reaccion') ? elegido.respuesta! : raiz.respuesta;
   const lleva: string[] = [ataque, respuesta, ...(ataque2 ? [ataque2] : [])];
-  const maestria = vale(elegido.maestria, 'maestria') ? elegido.maestria : undefined;
   return {
     pasiva: raiz.pasiva,
     ataque,
@@ -441,7 +438,6 @@ export function kitDe(cls: ClassId, lvl: number, elegido: Kit = {}, st?: ArbolSt
     ...(ataque2 ? { ataque2 } : {}),
     ...(rama ? { rama } : {}),
     mejoras: mejorasDe(quien, st).filter((m) => lleva.includes(m)),
-    ...(maestria ? { maestria } : {}),
   };
 }
 
@@ -551,8 +547,6 @@ export interface Kit {
   /** El segundo especial (desde el nivel 15) y la rama (la subclase, desde el 5). */
   ataque2?: AtaqueId;
   rama?: RamaId;
-  /** La maestría de arma (id de nodo; una activa). */
-  maestria?: string;
   tacticas?: readonly Tactica[];
 }
 
@@ -606,7 +600,6 @@ export function limpiaKit(
     ...(k.ataque !== raiz.ataque ? { ataque: k.ataque } : {}),
     ...(k.ataque2 ? { ataque2: k.ataque2 } : {}),
     ...(k.respuesta !== raiz.respuesta ? { respuesta: k.respuesta } : {}),
-    ...(k.maestria ? { maestria: k.maestria } : {}),
     ...(kit.tacticas ? { tacticas: limpiaTacticas(kit.tacticas) } : {}),
   };
   return Object.keys(out).length ? out : undefined;

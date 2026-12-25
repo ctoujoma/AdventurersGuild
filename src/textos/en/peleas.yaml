@@ -216,6 +216,47 @@ ramas:
   trampero:
     nombre: "Trapper"
     lema: "Lays the ground and holds it"
+# Las maestrías de arma (`core/maestrias.ts`): el manejo y el efecto de cada una.
+maestrias:
+  manejo:
+    nombre: "Handling: {arma}"
+    texto: "With a {arma}, normal hits deal 10% more and come 10% faster."
+  contraataque:
+    nombre: "Counterattack"
+    texto: "With a sword, returns every third hit taken, 30% harder than a normal one."
+  aturde:
+    nombre: "Stunning blow"
+    texto: "With a mace, every fourth hit stuns the enemy for one second."
+  rompe:
+    nombre: "Guardbreaker"
+    texto: "With a sword, every third hit strips the enemy's defence for 5.5 seconds."
+  sangra:
+    nombre: "Open wound"
+    texto: "With an axe, every third hit leaves the enemy bleeding. Armour doesn't stop it."
+  doble:
+    nombre: "Second dagger"
+    texto: "A dagger in each hand: every third hit, the other one adds a slightly weaker hit."
+  veneno:
+    nombre: "Poisoned dagger"
+    texto: "A dagger in each hand: every third hit, the other one leaves poison."
+  brasa:
+    nombre: "Embers"
+    texto: "With a staff, every third hit sets the enemy on fire."
+  rebote:
+    nombre: "Ricochet"
+    texto: "With a wand, every third shot jumps to another enemy. If there is only one, it hits again for half."
+  cura:
+    nombre: "Healing staff"
+    texto: "With a staff, every fourth hit heals the most wounded ally a little."
+  deslumbra:
+    nombre: "Flash"
+    texto: "With a staff, every fourth hit dazzles the enemy for 5.5 seconds: it misses more."
+  medido:
+    nombre: "Measured shot"
+    texto: "With a bow, the first shot is a critical, then one in four."
+  marca:
+    nombre: "Marked prey"
+    texto: "With a bow, every fourth shot marks the enemy for 5.5 seconds: it takes more damage from everyone."
 pasivas:
   aguanta:
     nombre: "Steadfast"

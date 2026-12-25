@@ -224,6 +224,47 @@ ramas:
   trampero:
     nombre: "Trampero"
     lema: "Prepara el terreno y lo aguanta"
+# Las maestrías de arma (`core/maestrias.ts`): el manejo y el efecto de cada una.
+maestrias:
+  manejo:
+    nombre: "Manejo: {arma}"
+    texto: "Con {arma}, sus golpes normales pegan un 10 % más y salen un 10 % más seguidos."
+  contraataque:
+    nombre: "Contraataque"
+    texto: "Con espada, devuelve cada tercer golpe que recibe, un 30 % más fuerte que uno suyo."
+  aturde:
+    nombre: "Golpe que aturde"
+    texto: "Con maza, cada cuarto golpe aturde al enemigo un segundo."
+  rompe:
+    nombre: "Rompeguardias"
+    texto: "Con espada, cada tercer golpe deja al enemigo sin defensa 5,5 segundos."
+  sangra:
+    nombre: "Herida abierta"
+    texto: "Con hacha, cada tercer golpe deja sangrando al enemigo. La armadura no lo frena."
+  doble:
+    nombre: "Segundo puñal"
+    texto: "Lleva un puñal en cada mano: cada tercer golpe, el otro da uno más, algo más flojo."
+  veneno:
+    nombre: "Puñal envenenado"
+    texto: "Lleva un puñal en cada mano: cada tercer golpe, el otro deja veneno."
+  brasa:
+    nombre: "Brasas"
+    texto: "Con báculo, cada tercer golpe deja al enemigo ardiendo."
+  rebote:
+    nombre: "Rebote"
+    texto: "Con varita, cada tercer disparo salta a otro enemigo. Si solo hay uno, le da otra vez con la mitad."
+  cura:
+    nombre: "Báculo que cura"
+    texto: "Con báculo, cada cuarto golpe cura un poco al compañero más herido."
+  deslumbra:
+    nombre: "Destello"
+    texto: "Con báculo, cada cuarto golpe deslumbra al enemigo 5,5 segundos: falla más."
+  medido:
+    nombre: "Tiro medido"
+    texto: "Con arco, el primer tiro es crítico y, después, uno de cada cuatro."
+  marca:
+    nombre: "Presa marcada"
+    texto: "Con arco, cada cuarto tiro marca al enemigo 5,5 segundos: recibe más daño de todos."
 pasivas:
   aguanta:
     nombre: "Aguanta"

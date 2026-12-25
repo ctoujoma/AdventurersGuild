@@ -291,7 +291,9 @@ function GearDoll({
   const suya = isBeta() && sel === 'arma' && !was ? armaVista(h) : null;
   // Con Beta: lo que gana con cada una; de más a menos, y la mejor para él, resaltada.
   const provs = new Map(
-    isBeta() ? fits.map((it) => [it.id, provecho(h, it, { fac: game.fac })] as const) : [],
+    isBeta()
+      ? fits.map((it) => [it.id, provecho(h, it, { fac: game.fac, arbol: game.arbol })] as const)
+      : [],
   );
   if (provs.size) fits.sort((a, b) => provs.get(b.id)!.gana - provs.get(a.id)!.gana);
   const mejor = elMejor(fits.map((it) => provs.get(it.id)));

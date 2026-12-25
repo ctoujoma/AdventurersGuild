@@ -50,8 +50,8 @@ export interface Plano {
 export const eje = (up: number) => 7 * Math.sin(up / 58) + 3 * Math.sin(up / 23 + 1);
 
 /**
- * Dónde va cada nodo en un dibujo de `w` de ancho: los especiales a la izquierda, las reacciones a la
- * derecha y lo demás en el tronco. Dos por lado y fila; si hay más en un nivel, otra fila.
+ * Dónde va cada nodo en un dibujo de `w` de ancho: los especiales a la izquierda, las reacciones y las
+ * maestrías a la derecha y lo demás en el tronco. Dos por lado y fila; si hay más en un nivel, otra fila.
  */
 export function plano(nodos: readonly Nodo[], w: number, visto: number): Plano {
   const nvs = [...new Set(nodos.map((n) => n.nivel))].sort((a, b) => a - b);
@@ -63,9 +63,14 @@ export function plano(nodos: readonly Nodo[], w: number, visto: number): Plano {
   let fila = 0;
   for (const nv of nvs) {
     const xs = nodos.filter((n) => n.nivel === nv);
-    const es = xs.filter((n) => n.k === 'especial');
-    const rs = xs.filter((n) => n.k === 'reaccion');
-    const cs = xs.filter((n) => n.k !== 'especial' && n.k !== 'reaccion');
+    // (Lo que viene, a la izquierda si hay maestrías: en el tronco se pisarían los nombres.)
+    const conMae = xs.some((n) => n.k === 'maestria');
+    const es = xs.filter((n) => n.k === 'especial' || (conMae && n.k === 'pronto'));
+    // Las maestrías, a la derecha: a sus niveles no hay reacciones.
+    const rs = xs.filter((n) => n.k === 'reaccion' || n.k === 'maestria');
+    const cs = xs.filter(
+      (n) => !['especial', 'reaccion', 'maestria'].includes(n.k) && !(conMae && n.k === 'pronto'),
+    );
     // Entre lo visto y lo que falta, sitio para el letrero.
     const bajo = up;
     if (fila && nv > visto && nvs[nvs.indexOf(nv) - 1]! <= visto) up += LETRERO;
@@ -354,6 +359,8 @@ export interface Dibujo {
   /** El color de su familia. */
   color: string;
   icono?: IconId | null;
+  /** En vez del icono, un dibujo con sus colores (el arma de una maestría). */
+  arte?: PixelBuffer | null;
   /** La banda de color: abajo en los especiales, arriba en las reacciones. */
   banda?: boolean;
   /** Lo que lleva investigado (0–1): se llena de savia. */
@@ -396,7 +403,15 @@ export function pintaFicha(d: Dibujo, piel: Piel): PixelBuffer {
         c = off ? mezcla(color, T.cara[1]!, 0.45) : color;
       b.rect(x * ESCALA, y * ESCALA, ESCALA, ESCALA, c);
     }
-  if (d.icono && d.icono in ICONS) {
+  if (d.arte) {
+    const z = ESCALA;
+    const o = Math.round((FICHA - d.arte.w * z) / 2);
+    for (let y = 0; y < d.arte.h; y++)
+      for (let x = 0; x < d.arte.w; x++) {
+        const c = d.arte.data[y * d.arte.w + x]!;
+        if (c >>> 24) b.rect(o + x * z, o + y * z, z, z, off ? mezcla(c, T.cara[0]!, 0.6) : c);
+      }
+  } else if (d.icono && d.icono in ICONS) {
     const { w, h, at } = iconCells(d.icono);
     const z = 3;
     const ox = Math.round((FICHA - w * z) / 2);

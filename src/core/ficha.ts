@@ -28,6 +28,7 @@
  * (`core/fight.ts`); los enemigos, `FOE_TUNE_V2` (`core/combat.ts`) y `BANDIT_V2`
  * (`core/balance.ts`).
  */
+import { MANEJO, maestriaDe, type EfectoId } from './maestrias';
 import { gearList, gearPower, slotOf, type Gear } from './gear';
 import type { Facilities, Item } from './model';
 import { engineNuevo } from './motor/beta';
@@ -93,6 +94,8 @@ export interface Ficha {
   crit: number;
   /** Probabilidad de crítico de sus golpes normales, por su arma (ya cuenta también en `crit`). */
   azar: number;
+  /** El efecto de la maestría de su arma, si lo tiene. */
+  efecto?: EfectoId;
   /** Parte del daño que se quita (Bloqueo, `guard`). */
   guard: number;
   /** Parte del daño del golpe fuerte que se quita (Amparo, `ward`). */
@@ -366,6 +369,10 @@ export function combatStats(
   atk *=
     rasgoMult(ids, 'golpe') *
     (con === 'maza' && ids.includes('herrero') ? MOMENTO.herrero.golpe : 1);
+  // El manejo de su arma, si es de su rama (y su efecto, en la propia pelea).
+  const mae = maestriaDe({ ...h, serie: con }, worn.arma, ctx.arbol);
+  const manejo = !!mae.manejo?.tiene;
+  if (manejo) rate *= MANEJO.ritmo;
   const every = Math.round(A.every * rate * 100) / 100;
   const escudo = worn.cuerpo?.icon === 'escudo';
   const linea = lineaHeroe(h, con);
@@ -377,7 +384,11 @@ export function combatStats(
     every,
     arma: con,
     ...(A.tipo ? { tipo: A.tipo } : {}),
-    golpe: Math.round(A.golpe * F.golpe[c] * (linea.lento ? GOLPE_LENTO : 1) * 1000) / 1000,
+    golpe:
+      Math.round(
+        A.golpe * F.golpe[c] * (linea.lento ? GOLPE_LENTO : 1) * (manejo ? MANEJO.golpe : 1) * 1000,
+      ) / 1000,
+    ...(mae.efecto?.tiene ? { efecto: mae.efecto.n.efecto! } : {}),
     lento: linea.lento ?? 1,
     conArma: [kit.ataque, kit.ataque2, kit.respuesta].filter(
       (x): x is AbilityId | RespuestaId => !!x && vaCon(x, con, escudo),
@@ -486,6 +497,7 @@ export function heroUnit(
     // Su arma: el golpe normal, el triángulo y lo que va con ella.
     golpe: f.golpe,
     ...(f.tipo ? { tipo: f.tipo } : {}),
+    ...(f.efecto ? { efecto: f.efecto } : {}),
     ...(f.conArma.length ? { conArma: f.conArma } : {}),
     // Su línea (la de su arma).
     ...lineaHeroe(h, f.arma),

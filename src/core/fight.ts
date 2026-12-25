@@ -22,6 +22,7 @@
 import type { Tumbados } from './gestas';
 import type { ClassId, TraitId } from './party';
 import type { Linea } from './filas';
+import { EFECTOS, type EfectoId } from './maestrias';
 import { Rng } from './rng';
 import { t } from '../textos';
 import { foeDef, tipoDe, type FoeDef } from '../data/enemigos';
@@ -200,6 +201,11 @@ export interface FightUnit {
   crit?: number;
   /** Probabilidad de que un golpe normal entre crítico: la da el hilo de su arma (`data/hilos.ts`). */
   azar?: number;
+  /** El efecto de la maestría de su arma (`core/maestrias.ts`) y los golpes que lleva contados. */
+  efecto?: EfectoId;
+  cuenta?: number;
+  /** Segundos que le quedan sin defensa (la maestría de espada del Rompedor). */
+  roto?: number;
   /** Parte del daño que se quita (Bloqueo, el efecto `guard`). */
   shield?: number;
   /** Parte del daño del golpe fuerte que se quita (Amparo, `ward`). */
@@ -537,7 +543,9 @@ export type FightEvent =
    * Salta un rasgo de `from` (para su palabra y su destello): `s`, lo que dura; `oro`, las monedas
    * que saca el codicioso.
    */
-  | { kind: 'rasgo'; from: string; rasgo: TraitId; s?: number; oro?: number; mal?: true };
+  | { kind: 'rasgo'; from: string; rasgo: TraitId; s?: number; oro?: number; mal?: true }
+  /** Salta el efecto de la maestría de su arma, contra `to` (la cura, a uno de los suyos). */
+  | { kind: 'maestria'; from: string; to: string; efecto: EfectoId; s?: number };
 
 /**
  * Lo que puede hacer ahora un héroe con sus dos botones (para la interfaz, T3.3): si está listo,
@@ -921,6 +929,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     if (u.taunt) u.taunt = Math.max(0, u.taunt - dt);
     if (u.bendito && (u.bendito.left -= dt) <= 0) u.bendito = undefined;
     if (u.marked) u.marked = Math.max(0, u.marked - dt);
+    if (u.roto) u.roto = Math.max(0, u.roto - dt);
     if (u.ef) this.pasa(u, dt);
     if (u.regen && alive(u)) u.regen = this.sana(u, u.regen);
     if (u.blind) u.blind = Math.max(0, u.blind - dt);
@@ -1017,10 +1026,13 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
         return;
       }
     }
-    const crit = counter || this.crit(u) || this.critRasgo(u, to);
+    const medido = this.cuenta(u, 'medido', 1);
+    const crit = counter || this.crit(u) || this.critRasgo(u, to) || medido;
     const mult = counter ? RESPUESTA.critico + (u.crit ?? 0) : crit ? CRIT_MULT : 1;
     const raw = u.atk * (u.golpe ?? 1) * this.boost(u) * (0.85 + this.rng.next() * 0.3) * mult;
+    if (medido) this.emit({ kind: 'maestria', from: u.id, to: to.id, efecto: 'medido' });
     this.golpea(u, to, raw, crit, counter);
+    this.maestria(u, to, raw);
     // Área (la pasiva del mago): salpica a los demás que tiene delante.
     if (u.splash)
       for (const f of this.foesOf(u)) if (f !== to) this.golpea(u, f, raw * u.splash, false);
@@ -2279,6 +2291,82 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     this.hit(u, to, raw * v, crit, counter);
     this.vent = undefined;
   }
+
+  /**
+   * Cuenta un golpe para la maestría de su arma y dice si toca: uno de cada `cada` (el último o,
+   * con `en`, ese). Solo si tiene ese efecto.
+   */
+  private cuenta(u: U, e: EfectoId, en = 0): boolean {
+    if (u.efecto !== e) return false;
+    u.cuenta = (u.cuenta ?? 0) + 1;
+    return u.cuenta % EFECTOS[e].cada === en;
+  }
+
+  /** Tras un golpe normal: el efecto de la maestría de quien pega y el contraataque de quien recibe. */
+  private maestria(u: U, to: U, raw: number): void {
+    const salta = (de: U, a: U, s?: number) =>
+      this.emit({
+        kind: 'maestria',
+        from: de.id,
+        to: a.id,
+        efecto: de.efecto!,
+        ...(s ? { s } : {}),
+      });
+    const fuera = to.stun || to.held || to.aviso || this.huyendo(to);
+    if (alive(to) && alive(u) && !fuera && this.cuenta(to, 'contraataque')) {
+      salta(to, u);
+      this.golpea(to, u, to.atk * (to.golpe ?? 1) * EFECTOS.contraataque.golpe!, false);
+    }
+    const id = u.efecto;
+    if (!id || id === 'contraataque' || id === 'medido' || !alive(u) || !this.cuenta(u, id)) return;
+    const { golpe = 0, s = 0 } = EFECTOS[id];
+    const g = u.atk * (u.golpe ?? 1) * golpe;
+    if (id === 'cura') {
+      const a = [...this.alliesOf(u)].sort((x, y) => x.hp / x.max - y.hp / y.max)[0];
+      if (!a || a.hp >= a.max) return;
+      salta(u, a);
+      this.cura(u, a, Math.max(1, Math.round(g)));
+      return;
+    }
+    if (id === 'rebote') {
+      const otro = this.foesOf(u).find((f) => f !== to && alive(f));
+      const a = otro ?? (alive(to) ? to : undefined);
+      if (!a) return;
+      salta(u, a);
+      this.golpea(u, a, raw * golpe * (otro ? 1 : 0.5), false);
+      return;
+    }
+    if (!alive(to)) return;
+    salta(u, to, s);
+    switch (id) {
+      case 'doble':
+        this.golpea(u, to, raw * golpe, false);
+        break;
+      case 'sangra':
+        to.bleed = this.dot(u, to, 'bleed', g / s, s);
+        break;
+      case 'veneno':
+        to.poison = this.dot(u, to, 'poison', g / s, s);
+        break;
+      case 'brasa':
+        to.burn = this.dot(u, to, 'burn', g / s, s);
+        this.emit({ kind: 'arde', from: u.id, to: to.id, s: to.burn.left });
+        break;
+      case 'aturde':
+        to.stun = Math.max(to.stun ?? 0, s * rasgoMult(to.rasgos, 'aturde'));
+        break;
+      case 'rompe':
+        to.roto = Math.max(to.roto ?? 0, s);
+        break;
+      case 'deslumbra':
+        to.dazzle = Math.max(to.dazzle ?? 0, s);
+        break;
+      case 'marca':
+        to.marked = Math.max(to.marked ?? 0, s);
+        break;
+    }
+  }
+
   private vent: 1 | -1 | undefined;
   /** Lo que quita ahora es la quemadura (`quema`). */
   private tic = false;
@@ -2460,7 +2548,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     if (to.marked) raw *= 1 + RESPUESTA.mark;
     // Provocando aguanta más (R3b: de 3 a 6); bendecido, lo suyo.
     const pose = (to.taunt ? PROVOCA_DEF : 0) + (to.bendito?.def ?? 0);
-    const def = Math.max(0, to.def + pose + this.defensaRasgos(to));
+    const def = to.roto ? 0 : Math.max(0, to.def + pose + this.defensaRasgos(to));
     // v2: la defensa quita una parte (y la guardia, otra); v1 (el ladrón sin Beta): resta fija.
     const amount =
       this.rules >= 2
