@@ -13553,6 +13553,28 @@ div.item-count {
   right: 8px;
   line-height: 0;
 }
+/* Prototipo: los colores que para, en la esquina de abajo de su cara; apagados, no puede. */
+.fchip-replica {
+  position: absolute;
+  top: 38px;
+  right: 8px;
+  display: flex;
+  gap: 2px;
+}
+.fchip-replica i {
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--ink);
+}
+.fchip.is-big .fchip-replica {
+  top: auto;
+  right: auto;
+  bottom: 8px;
+  left: 8px;
+}
+.fchip-replica.is-off {
+  opacity: 0.3;
+}
 /* El hueco de la intención (las peleas sin fichas de enemigo). */
 .fchip-intent {
   flex: none;

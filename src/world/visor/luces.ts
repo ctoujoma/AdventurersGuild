@@ -441,7 +441,9 @@ export function lucesDe(fx: readonly Fx[]): LuzFx[] {
         if (f.estado === 'veneno') {
           const [x, y] = medio(f.spr);
           push(x, y - 10, '#a8e86a', 18, 0.3);
-        } else if (f.estado === 'aturdido') {
+        } else if (f.estado === 'maldito')
+          push(f.spr.x, f.spr.feet - f.spr.fy - 6, VIOLETA, 20, 0.45);
+        else if (f.estado === 'aturdido') {
           const [x] = medio(f.spr);
           push(x, f.spr.feet - f.spr.fy - 2, SOL, 16, 0.35);
         } else if (f.estado === 'clavado') push(f.spr.x, f.spr.feet, VIOLETA, 20, 0.35);
@@ -475,6 +477,9 @@ export function lucesDe(fx: readonly Fx[]): LuzFx[] {
         break;
       case 'bola':
         push(f.x, f.y, FUEGO, 26 + f.r * 6, 0.9 * tiembla(f.t, 0.25));
+        break;
+      case 'maldicion':
+        if (f.a >= 0 && f.a < 1) push(f.x0 + (f.x1 - f.x0) * f.a, f.y1, VIOLETA, 30, 0.8);
         break;
       case 'circulo':
         push(

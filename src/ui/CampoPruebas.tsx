@@ -2,6 +2,7 @@ import { ARMAS_DE, type ArmaId } from '../core/armas';
 import { useState } from 'preact/hooks';
 import { delArbol } from '../core/clases';
 import { SEGUNDO_ESPECIAL } from '../core/arboles';
+import { isBeta } from '../core/motor/beta';
 import { AGUANTE, type Aguante, type HeroeMano, type Montaje, type Prueba } from '../core/campo';
 import { EXP_FOE_COUNT } from '../core/expedition';
 import type { ExpWeather, Heading } from '../core/model';
@@ -469,6 +470,29 @@ export function CampoPruebas(props: Props) {
             </div>
             {m.aguante !== 'nadie' && (
               <p class="tiny">{t('campo.pelea.aguante_ayuda', { n: AGUANTE })}</p>
+            )}
+            {isBeta() && (
+              <>
+                <div class="campo-fila">
+                  <span>{t('campo.pelea.replica')}</span>
+                  <div class="set-choices" role="radiogroup" aria-label={t('campo.pelea.replica')}>
+                    {(['nadie', 'jefe', 'todos'] as const).map((q) => (
+                      <button
+                        key={q}
+                        role="radio"
+                        aria-checked={(m.replica ?? 'nadie') === q}
+                        class="btn btn-wood"
+                        onClick={() => set({ replica: q })}
+                      >
+                        {t(`campo.pelea.replica_${q}`)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {(m.replica ?? 'nadie') !== 'nadie' && (
+                  <p class="tiny">{t('campo.pelea.replica_ayuda')}</p>
+                )}
+              </>
             )}
             <label class="set-check">
               <input

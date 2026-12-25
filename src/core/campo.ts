@@ -4,6 +4,7 @@
  * guardado y al nivel que se elija. No toca la partida: el grupo es una copia y la pelea no da ni
  * quita nada.
  */
+import { conReplica, type QuienReplica } from './replicas';
 import { guardianOf } from '../data/rivales';
 import { LIBRE } from './arboles';
 import type { BossKind } from '../data/bosses';
@@ -77,6 +78,8 @@ export interface Montaje {
   /** La semilla: la misma, la misma pelea (con las mismas órdenes). */
   semilla: string;
   aguante: Aguante;
+  /** Prototipo: qué enemigos responden a nuestros especiales. */
+  replica?: QuienReplica;
 }
 
 /** La lejanía de las peleas de expedición de prueba (días): con sus esbirros, los grandes. */
@@ -167,6 +170,7 @@ export function peleaMontada(m: Montaje, s: GameState | null): BossFight {
         u.max *= AGUANTE;
         u.hp *= AGUANTE;
       }
+  if (m.replica && isBeta()) f.sim!.setup.units = conReplica(f.sim!.setup.units, m.replica);
   return f;
 }
 

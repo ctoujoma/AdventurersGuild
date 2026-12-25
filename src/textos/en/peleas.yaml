@@ -146,6 +146,15 @@ movimientos:
   furia:
     nombre: "Fury"
     texto: "Badly hurt, it flies into a rage: it hits harder and faster."
+  pisoton:
+    nombre: "Stomp"
+    texto: "Stomps the ground: stuns those at the front. Purple."
+  maldicion:
+    nombre: "Curse"
+    texto: "Curses one: they lose the special they were charging and can't use another for a while. Purple."
+  desgarro:
+    nombre: "Rend"
+    texto: "Claws one and leaves them bleeding. Green."
 
 movimientos_propios:
   aliento: "Fire breath"
@@ -154,6 +163,7 @@ movimientos_propios:
   granizo: "Hail"
   lamento: "Lament"
   embestida: "Ram"
+  embestida_larga: "Trample"
   zarpazo: "Claw swipe"
   abrazo: "Bear hug"
   dentellada: "Bite"
@@ -387,6 +397,8 @@ respuesta:
     recarga: "Recharging"
     puesta: "Trap in place"
     agarrado: "Grabbed"
+    aturdido: "Stunned"
+    maldito: "Cursed"
     huye: "Fleeing"
     nadie: "No one in front"
     nada: "Nothing to stop"

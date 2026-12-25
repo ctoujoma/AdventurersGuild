@@ -45,7 +45,7 @@ export const TONO_R3: Readonly<Record<ColorR3, { base: string; claro: string; os
 };
 
 /** Los estados que se ven en el cuerpo mientras duran. */
-export type EstadoR3 = 'veneno' | 'clavado' | 'aturdido' | 'sangrado';
+export type EstadoR3 = 'veneno' | 'clavado' | 'aturdido' | 'sangrado' | 'maldito';
 
 export type FxR3 =
   // ---- La firma y los cuatro momentos.
@@ -132,6 +132,16 @@ export type FxR3 =
   | { k: 'onda'; x: number; floor: number; dir: number; len: number; a: number; seed: number }
   /** El círculo de quien conjura, cura o invoca: runas del color que giran a sus pies. */
   | { k: 'circulo'; x: number; floor: number; r: number; color: ColorR3; a: number; t: number }
+  /** La maldición que vuela: la calavera, con su cola, de quien la lanza a su blanco. */
+  | {
+      k: 'maldicion';
+      x0: number;
+      y0: number;
+      x1: number;
+      y1: number;
+      a: number;
+      seed: number;
+    }
   /** El cuchillo que vuela (interrumpir), de `x0` a `x1`. */
   | { k: 'daga'; x0: number; x1: number; y: number; a: number }
   /**
@@ -171,6 +181,7 @@ const KINDS = new Set([
   'cepo',
   'onda',
   'circulo',
+  'maldicion',
   'daga',
   'bola',
   'nube',
@@ -236,7 +247,11 @@ export function drawR3Glow(b: PixelBuffer, fx: readonly FxR3[], l: Luz): void {
     else if (f.k === 'muro') muro(b, f);
     else if (f.k === 'columna') columna(b, f);
     else if (f.k === 'daga') daga(b, f);
-    else if (f.k === 'bola') bola(b, f);
+    else if (f.k === 'maldicion') {
+      if (f.a < 0 || f.a >= 1) continue;
+      const y = f.y0 + (f.y1 - f.y0) * f.a - Math.sin(f.a * Math.PI) * 12;
+      maldito(b, Math.round(f.x0 + (f.x1 - f.x0) * f.a), Math.round(y), f.a * 3, f.seed);
+    } else if (f.k === 'bola') bola(b, f);
     else if (f.k === 'nube') nube(b, f, l);
   }
 }
@@ -499,6 +514,8 @@ function estado(b: PixelBuffer, f: Extract<FxR3, { k: 'estado' }>, l: Luz): void
       const front = Math.sin(an) > 0;
       estrella(b, sx, sy, front ? WHITE : LEMON, front ? LEMON : GOLD);
     }
+  } else if (f.estado === 'maldito') {
+    maldito(b, s.x, top - 7 + Math.round(Math.sin(t * 3)), t, f.seed);
   } else if (f.estado === 'sangrado') {
     // Gotas rojas que caen del cuerpo cada tanto y salpican al suelo, donde va quedando un charco.
     const rojo = col('#e43b44');
@@ -530,6 +547,27 @@ function estado(b: PixelBuffer, f: Extract<FxR3, { k: 'estado' }>, l: Luz): void
     if (f.cifra && t >= 0.6 && u < 0.45)
       digits(b, String(f.cifra), s.x + 8, top - 2 - Math.round(u * 8), '#f6757a', '#181425');
   }
+}
+
+const CALAVERA = ['.#####.', '#######', '#oo#oo#', '#oo#oo#', '###.###', '.#####.', '.#.#.#.'];
+
+/** Maldito: una calavera morada que flota sobre su cabeza y deja hilos de humo. */
+export function maldito(b: PixelBuffer, x: number, y: number, t: number, seed: number): void {
+  const c = tono('morado');
+  const borde = col('#181425');
+  const on = (i: number, j: number) => (CALAVERA[j]?.[i] ?? '.') !== '.';
+  for (let i = 0; i < 7; i++) {
+    const u = (t * 0.8 + hash(seed + i * 5)) % 1;
+    const hx = x + Math.round((hash(seed + i) - 0.5) * 12 + Math.sin(u * 6 + i) * 2);
+    dot(b, hx, y + 5 - u * 13, u > 0.6 ? c.osc : c.base);
+  }
+  for (let j = -1; j <= 7; j++)
+    for (let i = -1; i <= 7; i++) {
+      const X = x - 3 + i;
+      const Y = y - 3 + j;
+      if (on(i, j)) dot(b, X, Y, CALAVERA[j]![i] === 'o' ? borde : j < 2 ? c.claro : c.base);
+      else if (on(i - 1, j) || on(i + 1, j) || on(i, j - 1) || on(i, j + 1)) dot(b, X, Y, borde);
+    }
 }
 
 /** Clavado (o agarrado): un aro morado a los pies, con su borde, y púas que asoman y tiemblan. */

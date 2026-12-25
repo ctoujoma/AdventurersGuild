@@ -118,11 +118,19 @@ const LLUVIA: MoveUse = {
   llueve: true,
 };
 const EMBESTIDA: MoveUse = { id: 'carga', name: 'embestida' };
+/** La de los jabalíes grandes: cruza la primera línea y va a por uno de detrás. */
+const EMBESTIDA_LARGA: MoveUse = {
+  id: 'carga',
+  name: 'embestida_larga',
+  atraviesa: true,
+};
 const DENTELLADA: MoveUse = { id: 'carga', name: 'dentellada' };
 const ABRAZO: MoveUse = { id: 'agarre', name: 'abrazo' };
 const MORDISCO: MoveUse = { id: 'veneno', name: 'mordisco' };
 const REGENERA: MoveUse = { id: 'cura', name: 'regenera' };
 const LEVANTA = (max: number): MoveUse => ({ id: 'invocar', name: 'levanta', max });
+const PISOTON: MoveUse = { id: 'pisoton' };
+const DESGARRO: MoveUse = { id: 'desgarro' };
 const SALTO: MoveUse = { id: 'salto' };
 const FURIA: MoveUse = { id: 'furia' };
 
@@ -153,16 +161,16 @@ export const FOES = {
   sierpe: def('alimana', [BARRIDO_FUEGO, { id: 'veneno' }], {
     fases: [{ at: 0.5, name: 'muda', moves: [{ id: 'veneno' }, { id: 'barrera', name: 'muda' }] }],
   }),
-  jabali: def('bestia', [EMBESTIDA, BARRIDO_FUEGO], {
+  jabali: def('bestia', [EMBESTIDA_LARGA, BARRIDO_FUEGO], {
     vida: 0.96,
     golpe: 0.96,
-    fases: [{ at: 0.5, name: 'ceniza', moves: [EMBESTIDA, LLUVIA, FURIA] }],
+    fases: [{ at: 0.5, name: 'ceniza', moves: [EMBESTIDA_LARGA, LLUVIA, FURIA] }],
   }),
   reina: def('muerto', [LAMENTO, LEVANTA(3)], {
     vida: 0.61,
     golpe: 0.94,
     detras: true,
-    fases: [{ at: 0.5, name: 'cripta', moves: [LAMENTO, { id: 'conjuro' }] }],
+    fases: [{ at: 0.5, name: 'cripta', moves: [{ id: 'maldicion' }, { id: 'conjuro' }] }],
   }),
   dragona: def('dragon', [ALIENTO_HELADO, { id: 'carga' }], {
     vida: 0.96,
@@ -193,12 +201,12 @@ export const FOES = {
   lobos: def('bestia', [DENTELLADA], { vida: 0.93, golpe: 0.93, prefer: 'debil' }),
   jabali_monte: def('bestia', [EMBESTIDA]),
   oso: def('bestia', [ABRAZO, ZARPAZO], { vida: 0.95, golpe: 0.95 }),
-  lobo_enorme: def('bestia', [DENTELLADA, FURIA], { vida: 0.97, golpe: 0.97 }),
+  lobo_enorme: def('bestia', [DENTELLADA, DESGARRO, FURIA], { vida: 0.92, golpe: 0.92 }),
   trol: def('gigante', [BARRIDO, REGENERA], { vida: 0.91, golpe: 0.91 }),
   lobos_grises: def('bestia', [DENTELLADA], { vida: 0.93, golpe: 0.93, prefer: 'debil' }),
   trasgos: def('trasgo', [{ id: 'tiro', name: 'pedrada' }], { prefer: 'azar' }),
-  oso_pardo: def('bestia', [ABRAZO, ZARPAZO], { vida: 0.95, golpe: 0.95 }),
-  gigante: def('gigante', [BARRIDO, FURIA], { vida: 0.94, golpe: 0.94 }),
+  oso_pardo: def('bestia', [ABRAZO, DESGARRO], { vida: 0.95, golpe: 0.95 }),
+  gigante: def('gigante', [BARRIDO, PISOTON, FURIA], { vida: 0.92, golpe: 0.92 }),
   sanguijuelas: def('alimana', [MORDISCO], { vida: 1.03, golpe: 1.03 }),
   ahogado_suelto: def('muerto', [{ id: 'agarre' }], { vida: 1.03, golpe: 1.03 }),
   contrabandistas: def('gente', [], {
@@ -212,9 +220,9 @@ export const FOES = {
   esqueletos: def('muerto', [], { vida: 1.02, golpe: 1.02, fx: { bloqueo: 0.15 } }),
   saqueadores: def('gente', [], { vida: 0.96, golpe: 0.96, banda: ['maton', 'arquero', 'maton'] }),
   ratas: def('alimana', [MORDISCO], { vida: 0.97, golpe: 0.97, prefer: 'debil' }),
-  golem: def('gigante', [BARRIDO, { id: 'barrera', name: 'piel_piedra' }], {
-    vida: 0.85,
-    golpe: 0.85,
+  golem: def('gigante', [PISOTON, { id: 'barrera', name: 'piel_piedra' }], {
+    vida: 0.88,
+    golpe: 0.88,
     fx: { bloqueo: 0.15 },
   }),
   // Los acechadores (usuario, 25 de diciembre): uno por manada o banda, dos lejos (`acechanAt`).
@@ -229,10 +237,10 @@ export const FOES = {
     golpe: 0.91,
     fases: [{ at: 0.5, name: 'enfurecida', moves: [DENTELLADA, FURIA] }],
   }),
-  viejo_jabali: def('bestia', [EMBESTIDA, BARRIDO], {
+  viejo_jabali: def('bestia', [EMBESTIDA_LARGA, BARRIDO], {
     vida: 0.95,
     golpe: 0.95,
-    fases: [{ at: 0.5, name: 'enfurecida', moves: [EMBESTIDA, FURIA] }],
+    fases: [{ at: 0.5, name: 'enfurecida', moves: [EMBESTIDA_LARGA, FURIA] }],
   }),
   sierpe_blanca: def('alimana', [BARRIDO, { id: 'veneno' }], {
     fases: [{ at: 0.5, name: 'muda', moves: [{ id: 'veneno' }, { id: 'barrera', name: 'muda' }] }],

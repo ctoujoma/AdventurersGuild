@@ -3470,11 +3470,11 @@
           "downed": [],
           "steps": 376,
           "over": {},
-          "mata": { "h-cuatro-1": { "jefe": 1 } },
+          "mata": { "h-cuatro-0": { "jefe": 1 } },
           "contra": ["muerto", "reina"]
         },
-        "hp": [66, 61, 92, 112, 0, 0, 0, 0],
-        "events": { "n": 203, "hash": "cfcc0552" },
+        "hp": [66, 63, 92, 112, 0, 0, 0, 0],
+        "events": { "n": 198, "hash": "a849d713" },
         "orders": []
       }
     },
@@ -3488,11 +3488,11 @@
           "downed": [],
           "steps": 376,
           "over": {},
-          "mata": { "h-cuatro-1": { "jefe": 1 } },
+          "mata": { "h-cuatro-0": { "jefe": 1 } },
           "contra": ["muerto", "reina"]
         },
-        "hp": [66, 61, 92, 112, 0, 0, 0, 0],
-        "events": { "n": 203, "hash": "cfcc0552" },
+        "hp": [66, 63, 92, 112, 0, 0, 0, 0],
+        "events": { "n": 198, "hash": "a849d713" },
         "orders": []
       }
     },
@@ -3511,7 +3511,7 @@
           "contra": ["muerto", "reina"]
         },
         "hp": [83, 74, 104, 63, 0, 0, 0, 0],
-        "events": { "n": 186, "hash": "1dc3f19e" },
+        "events": { "n": 185, "hash": "e9050202" },
         "orders": [
           { "who": "h-cuatro-0", "kind": "respond", "step": 0 },
           { "who": "h-cuatro-0", "kind": "target", "to": "esbirro-0", "step": 7 },
@@ -3553,13 +3553,13 @@
         "result": {
           "won": true,
           "downed": ["h-cuatro-0"],
-          "steps": 527,
-          "over": { "h-cuatro-0": 0.038 },
-          "mata": { "h-cuatro-1": { "jefe": 1 } },
+          "steps": 505,
+          "over": { "h-cuatro-0": 0.2 },
+          "mata": { "h-cuatro-2": { "jefe": 1 } },
           "contra": ["muerto", "reina"]
         },
-        "hp": [0, 77, 11, 91, 0, 0, 0, 0],
-        "events": { "n": 245, "hash": "d37ad002" },
+        "hp": [0, 97, 6, 98, 0, 0, 0, 0],
+        "events": { "n": 234, "hash": "41acf1d9" },
         "orders": [
           { "who": "h-cuatro-0", "kind": "target", "to": "esbirro-0", "step": 7 },
           { "who": "h-cuatro-1", "kind": "target", "to": "esbirro-1", "step": 30 },
@@ -3581,9 +3581,8 @@
           { "who": "h-cuatro-1", "kind": "target", "to": "jefe", "step": 398 },
           { "who": "h-cuatro-2", "kind": "target", "to": "jefe", "step": 421 },
           { "who": "h-cuatro-3", "kind": "target", "to": "jefe", "step": 444 },
-          { "who": "h-cuatro-3", "kind": "target", "to": "jefe", "step": 467 },
-          { "who": "h-cuatro-1", "kind": "target", "to": "jefe", "step": 490 },
-          { "who": "h-cuatro-2", "kind": "target", "to": "jefe", "step": 513 }
+          { "who": "h-cuatro-0", "kind": "target", "to": "jefe", "step": 467 },
+          { "who": "h-cuatro-1", "kind": "target", "to": "jefe", "step": 490 }
         ]
       }
     },
@@ -3596,13 +3595,13 @@
         "result": {
           "won": true,
           "downed": [],
-          "steps": 421,
+          "steps": 414,
           "over": {},
-          "mata": { "h-cuatro-0": { "jefe": 1 } },
+          "mata": { "h-cuatro-3": { "jefe": 1 } },
           "contra": ["muerto", "reina"]
         },
-        "hp": [18, 89, 79, 61, 0, 0, 0, 0],
-        "events": { "n": 230, "hash": "ed853ca2" },
+        "hp": [24, 84, 86, 68, 0, 0, 0, 0],
+        "events": { "n": 218, "hash": "a7d35122" },
         "orders": [
           { "who": "h-cuatro-1", "kind": "skill", "step": 96 },
           { "who": "h-cuatro-2", "kind": "skill", "step": 123 },
@@ -3623,13 +3622,13 @@
         "result": {
           "won": true,
           "downed": [],
-          "steps": 437,
+          "steps": 414,
           "over": {},
-          "mata": { "h-cuatro-0": { "jefe": 1 } },
+          "mata": { "h-cuatro-3": { "jefe": 1 } },
           "contra": ["muerto", "reina"]
         },
-        "hp": [51, 52, 28, 105, 0, 0, 0, 0],
-        "events": { "n": 212, "hash": "931c211d" },
+        "hp": [66, 58, 46, 86, 0, 0, 0, 0],
+        "events": { "n": 196, "hash": "ba1b5fe3" },
         "orders": [
           { "who": "h-cuatro-0", "kind": "respond", "step": 0 },
           { "who": "h-cuatro-1", "kind": "respond", "step": 61 },
@@ -3638,8 +3637,7 @@
           { "who": "h-cuatro-0", "kind": "respond", "step": 183 },
           { "who": "h-cuatro-1", "kind": "respond", "step": 244 },
           { "who": "h-cuatro-2", "kind": "respond", "step": 305 },
-          { "who": "h-cuatro-0", "kind": "respond", "step": 366 },
-          { "who": "h-cuatro-1", "kind": "respond", "step": 427 }
+          { "who": "h-cuatro-0", "kind": "respond", "step": 366 }
         ]
       }
     },

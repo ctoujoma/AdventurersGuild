@@ -60,7 +60,10 @@ export const ALZA: readonly BossKind[] = ['reina'];
 
 /** Si un movimiento es un conjuro (sin golpe de cuerpo): se lanza con la pose de carga. */
 export const conjura = (a: Act) =>
-  a.move === 'conjuro' || a.move === 'invocar' || (a.move === 'barrido' && a.name === 'lamento');
+  a.move === 'conjuro' ||
+  a.move === 'maldicion' ||
+  a.move === 'invocar' ||
+  (a.move === 'barrido' && a.name === 'lamento');
 
 /** Echa aliento (el de la dragona): de la boca, como `breath` de `Gente`. */
 export const alienta = (a: Act) => a.name === 'aliento' || a.name === 'aliento_helado';
@@ -208,6 +211,66 @@ export function golpeFx(
     case 'veneno':
       out.push({ k: 'veneno', x: to.x, top: floor - 22, feet: floor, a: at(s, 0.1, 2.6), seed });
       break;
+    case 'pisoton': {
+      // El golpe del pie y la onda que corre hasta el último de los que pilla.
+      const len = Math.abs(boss.x - aimed.reduce((x, h) => (dir * h.x < dir * x ? h.x : x), to.x));
+      const pie = { x: boss.x - dir * 4, y: floor - 3 };
+      out.push({ k: 'golpe', ...pie, color: 'morado', a: at(s, 0, 0.4), big: true, seed });
+      out.push({ k: 'dust', x: boss.x, y: floor, a: at(s, 0, 0.6), w: 14 });
+      out.push({ k: 'onda', x: boss.x, floor, dir: -dir, len: len + 6, a: at(s, 0, 0.6), seed });
+      for (const h of aimed)
+        out.push({
+          k: 'golpe',
+          x: h.x,
+          y: floor - 2,
+          color: 'morado',
+          a: at(s, (0.45 * Math.abs(boss.x - h.x)) / (len + 6), 0.35),
+          seed: seed + 1,
+        });
+      break;
+    }
+    case 'maldicion': {
+      // La calavera vuela de su mano (o su cetro) hasta él; la que se le queda, en `areas-vivo.ts`.
+      const [px, py] = puntaDe(boss);
+      out.push({
+        k: 'maldicion',
+        x0: px,
+        y0: py,
+        x1: to.x,
+        y1: floor - 30,
+        a: at(s, -0.35, 0.4),
+        seed,
+      });
+      out.push({ k: 'circulo', x: to.x, floor, r: 13, color: 'morado', a: at(s, 0, 1.4), t: s });
+      out.push({
+        k: 'golpe',
+        x: to.x,
+        y: floor - 22,
+        color: 'morado',
+        a: at(s, 0.03, 0.4),
+        big: true,
+        seed,
+      });
+      break;
+    }
+    case 'desgarro':
+      for (const [i, dy] of [-15, -11].entries())
+        out.push({
+          k: 'claw',
+          x: to.x + dir * (2 - i * 3),
+          y: floor + dy,
+          dir: i ? -dir : dir,
+          a: at(s, 0.05 + i * 0.16, 0.4),
+        });
+      out.push({
+        k: 'golpe',
+        x: to.x + dir * 2,
+        y: floor - 13,
+        color: 'verde',
+        a: at(s, 0.2, 0.4),
+        seed,
+      });
+      break;
     case 'conjuro': {
       const [px, py] = puntaDe(boss);
       out.push({
@@ -252,6 +315,17 @@ export function durableFx(
   const { floor, dir } = sc;
   const fase = tr.phases?.[0];
   const box = cajaDe(boss);
+  // Prototipo: se prepara (el escudo del color, delante) y para el especial de uno.
+  for (const r of tr.replicas ?? []) {
+    const u = ct - r.at;
+    if (u < 0 || u > 1) continue;
+    const suyo = { x: boss.x - dir * box.w * 0.4, y: box.y + box.h * 0.45, dir: -dir };
+    out.push({ k: 'escudo', ...suyo, color: r.color, a: u / (r.listo ? 0.8 : 0.5) });
+    const h = sc.heroes[r.heroe];
+    if (r.listo || !h) continue;
+    const a = u / 0.9;
+    out.push({ k: 'parado', x: h.x, y: floor - 14, floor, color: r.color, a, seed: seed + 3 });
+  }
   if (fase !== undefined && ct >= fase) {
     const u = ct - fase;
     if (jefe === 'ahogado')

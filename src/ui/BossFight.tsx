@@ -163,6 +163,10 @@ function foesOf(c: CombatRun, name: string, minion?: MinionKind): FoeChip[] {
     down: !alive(u),
     tipo: tipoDe(u.foe),
     acecha: foeDef(u.foe)?.acecha,
+    replica: u.replica && {
+      colores: u.replica.colores,
+      lista: !u.replicaCarga && !u.replicaA && !u.intent && !u.stun && !u.held,
+    },
     phase: phaseView(u),
   }));
 }

@@ -12,7 +12,7 @@
 import type { EfectoId } from '../../core/maestrias';
 import type { CombatEvent, CombatSetup } from '../../core/combat';
 import { RESPUESTAS, type RespuestaId } from '../../core/clases';
-import type { AbilityId } from '../../core/fight';
+import type { AbilityId, Deja } from '../../core/fight';
 import type { TraitId } from '../../core/party';
 import type { ColorR3, MoveId } from '../../core/movimientos';
 import type { Linea } from '../../core/filas';
@@ -81,7 +81,9 @@ export interface Track {
   /** Los ataques de área: las brasas bajo sus pies, el granizo que le cae y lo que le dejan. */
   brasas?: { from: number; to: number }[];
   piedras?: { at: number; from: number }[];
-  deja?: { at: number; que: 'aterido' | 'flojo' | 'arrastre'; s: number }[];
+  deja?: { at: number; que: Deja; s: number }[];
+  /** Prototipo: los especiales que para un enemigo (`listo`: se prepara) y de qué héroe. */
+  replicas?: { at: number; color: ColorR3; heroe: number; listo?: true }[];
   /** Cuándo se la rompen (la Bola de fuego). */
   brokeAt?: number[];
   /**
@@ -427,6 +429,10 @@ export class Guion {
     } else if (e.kind === 'piedra' && this.isHero(e.to)) {
       const de = this.foeIx.get(e.from) ?? 0;
       (heroes[heroIx.get(e.to)!]!.piedras ??= []).push({ at: at + e.s, from: de });
+    } else if (e.kind === 'replica' && this.isHero(e.to)) {
+      const f = foes[this.foeTo(e.from, at)];
+      const x = { at, color: e.color, heroe: heroIx.get(e.to)! };
+      (f!.replicas ??= []).push(e.listo ? { ...x, listo: true } : x);
     } else if (e.kind === 'deja' && this.isHero(e.to)) {
       (heroes[heroIx.get(e.to)!]!.deja ??= []).push({ at, que: e.que, s: e.s });
     } else if (e.kind === 'purge') {

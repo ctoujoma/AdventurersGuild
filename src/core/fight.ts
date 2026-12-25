@@ -32,6 +32,7 @@ import {
   FURY_EVERY,
   HEAL_BELOW,
   MOVES,
+  QUE_SANGRA,
   SUMMON_TOPE,
   moveOf,
   QUEMA,
@@ -42,6 +43,7 @@ import {
 } from './movimientos';
 import {
   ATAQUES,
+  COLOR_ESPECIAL,
   DESLUMBRA,
   RESPUESTA,
   RESPUESTAS,
@@ -262,6 +264,11 @@ export interface FightUnit {
   /** Su respuesta y lo que le falta para tenerla (s). */
   response?: RespuestaId;
   rcharge?: number;
+  /** Prototipo: lo que este enemigo para de los héroes (solo si la pelea lo pide). */
+  replica?: Replica;
+  /** Lo que le falta para poder parar otro (s) y a quién va a parar, y en cuánto. */
+  replicaCarga?: number;
+  replicaA?: { id: string; left: number; color: Exclude<ColorR3, 'negro'> };
   /** Sus tácticas (CB9): lo que hace la IA con sus botones; sin ellas, las de serie de su clase. */
   tactics?: readonly Tactica[];
   /**
@@ -366,7 +373,25 @@ export type EfectoR3 =
   // Lo que dejan los ataques de área (`AREA`).
   | 'aterido'
   | 'flojo'
-  | 'arrastre';
+  | 'arrastre'
+  // El Pisotón (con su `stun`: ni especiales ni reacción) y la Maldición (sin especiales).
+  | 'aturdido'
+  | 'maldito';
+
+/**
+ * La reacción de un enemigo (prototipo): para los especiales de esos colores, con esa probabilidad, y
+ * tarda `every` s en volver a tenerla. El héroe pierde el especial (la recarga sigue) y se tambalea.
+ */
+export interface Replica {
+  colores: readonly Exclude<ColorR3, 'negro'>[];
+  p: number;
+  every: number;
+  /** Lo que aturde al héroe (s). */
+  stun: number;
+}
+
+/** Lo que deja en un héroe un ataque (lo que se ve en él mientras dura). */
+export type Deja = 'aterido' | 'flojo' | 'arrastre' | 'aturdido' | 'maldito' | 'sangra';
 
 /** Un movimiento de la ficha en marcha: cuál, lo que falta para soltarlo y cuántas veces lo hizo. */
 export interface MoveSlot {
@@ -474,6 +499,8 @@ export type FightEvent =
    */
   | { kind: 'carga'; from: string; skill: AbilityId; warn: number; to?: string }
   | { kind: 'lost'; from: string; skill: AbilityId }
+  /** Un enemigo se prepara para parar el especial de `to` (`listo`) o ya se lo ha parado. */
+  | { kind: 'replica'; from: string; to: string; color: Exclude<ColorR3, 'negro'>; listo?: true }
   /** Una cura: lo que cura (`amount`) y lo que le faltaba para estar entero (`dealt`). */
   | { kind: 'heal'; from: string; to: string; amount: number; dealt: number }
   /** Se abre la ocasión de crítico de un héroe (hasta su siguiente golpe). */
@@ -524,8 +551,8 @@ export type FightEvent =
   | { kind: 'arde'; from: string; to: string; s: number; brasas?: true }
   /** El granizo: una piedra que caerá en `s` segundos sobre `to`. */
   | { kind: 'piedra'; from: string; to: string; s: number }
-  /** Lo que le deja un ataque de área, `s` segundos (aterido, flojo o arrastrado). */
-  | { kind: 'deja'; from: string; to: string; que: 'aterido' | 'flojo' | 'arrastre'; s: number }
+  /** Lo que le deja un ataque de un enemigo, `s` segundos. */
+  | { kind: 'deja'; from: string; to: string; que: Deja; s: number }
   /** Le quita lo verde (veneno, sangre, fuego): Purificar y, desde 4c, las verdes. */
   | { kind: 'purge'; from: string; to: string }
   /** Purificar levantaba a un caído (hasta 4c; pasa a los árboles): en peleas viejas. */
@@ -590,7 +617,8 @@ export interface HeroChoices {
 }
 
 /** Por qué no se puede: recargando, agarrado, huyendo (el cobarde), nadie delante o nada que parar. */
-export type ChoiceWhy = 'puesta' | 'recarga' | 'agarrado' | 'huye' | 'nadie' | 'nada';
+export type ChoiceWhy =
+  'puesta' | 'recarga' | 'agarrado' | 'aturdido' | 'maldito' | 'huye' | 'nadie' | 'nada';
 
 /**
  * Si una reacción para un movimiento (4c): el de su color; huir con botín, el Tiro certero (regla
@@ -734,7 +762,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     const u = this.unit(id);
     if (!u || u.side !== 'h') return {};
     const foes = alive(u) ? this.foesOf(u) : [];
-    const held = (u.held ?? 0) > 0;
+    const held = this.quieto(u);
     const out: HeroChoices = {};
     // Su blanco (sin tocar nada: se puede mirar a cada paso sin cambiar la pelea).
     const marcado = u.target !== undefined ? foes.find((f) => f.id === u.target) : undefined;
@@ -749,7 +777,8 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       const ready = chargeOf(u, r) <= 0;
       const hay = foes.length > 0 && (ATAQUES[a].a !== 'caido' || !!this.levantable(u));
       const huye = this.huyendo(u);
-      const ok = ready && !held && !huye && hay && (r === 1 || !u.aviso);
+      const maldito = !!u.ef?.maldito;
+      const ok = ready && !held && !maldito && !huye && hay && (r === 1 || !u.aviso);
       out[r === 2 ? 'ataque2' : 'ataque'] = {
         id: a,
         ready: ok,
@@ -759,14 +788,16 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
           ? {}
           : {
               why: held
-                ? 'agarrado'
-                : huye
-                  ? 'huye'
-                  : u.trampa === r
-                    ? 'puesta'
-                    : !ready
-                      ? 'recarga'
-                      : 'nadie',
+                ? held
+                : maldito
+                  ? 'maldito'
+                  : huye
+                    ? 'huye'
+                    : u.trampa === r
+                      ? 'puesta'
+                      : !ready
+                        ? 'recarga'
+                        : 'nadie',
             }),
       };
     }
@@ -784,10 +815,15 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
         charge: responseCharge(u),
         para,
         to,
-        ...(ok ? {} : { why: held ? 'agarrado' : !ready ? 'recarga' : 'nadie' }),
+        ...(ok ? {} : { why: held ? held : !ready ? 'recarga' : 'nadie' }),
       };
     }
     return out;
+  }
+
+  /** Si no puede hacer nada por lo que le ha hecho un enemigo, por qué. */
+  private quieto(u: U): 'agarrado' | 'aturdido' | undefined {
+    return (u.held ?? 0) > 0 ? 'agarrado' : u.ef?.aturdido ? 'aturdido' : undefined;
   }
 
   // ---------- Lo que pone cada pelea ----------
@@ -899,7 +935,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       case 'skill': {
         const r = o.r ?? 1;
         const a = abilityOf(u, r);
-        if (!a || chargeOf(u, r) > 0 || (u.held ?? 0) > 0 || this.huyendo(u)) return false;
+        if (!a || chargeOf(u, r) > 0 || this.quieto(u) || this.huyendo(u)) return false;
         // La segunda ranura espera a que salga lo que carga la otra.
         if (r === 2 && u.aviso) return false;
         const foes = this.foesOf(u);
@@ -964,6 +1000,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       u.barrier = 0;
       u.barrierLeft = undefined;
     }
+    if (u.replica) this.replicando(u, dt);
     // Agarrado o aturdido mientras carga su especial (4b): lo pierde (la recarga sigue).
     if (u.aviso && ((u.held ?? 0) > 0 || (u.stun ?? 0) > 0)) this.pierde(u);
     // Agarrado: ni pega ni lanza nada mientras le dura. Aturdido (T3.2), igual.
@@ -1218,6 +1255,11 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
 
   /** A quién apunta un movimiento (los de enfrente o los suyos); vacío, a todos o a sí mismo. */
   private aimOf(u: U, m: Move): U[] {
+    // La carga que atraviesa va a los de detrás (sin nadie allí, como las demás).
+    if (m.atraviesa) {
+      const foes = this.visibles(u, this.deLinea(u, 'detras'));
+      if (foes.length) return [this.rng.pick(this.libres(u, foes))];
+    }
     const aim = m.aim;
     const low = (xs: U[]) =>
       xs.reduce<U | undefined>((a, b) => (!a || b.hp / b.max < a.hp / a.max ? b : a), undefined);
@@ -1345,7 +1387,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     const foes = this.foesOf(u);
     let to = i.to.map((id) => this.unit(id)).filter((x): x is U => !!x && alive(x));
     if (m.aim !== 'todos' && m.aim !== 'yo' && m.aim !== 'aliado') {
-      const near = this.reach(u, foes, m.id);
+      const near = m.atraviesa ? foes : this.reach(u, foes, m.id);
       to = to.filter((x) => near.includes(x));
     }
     if (!to.length && m.aim !== 'todos') to = this.aimOf(u, m);
@@ -1376,6 +1418,35 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
         break;
       case 'conjuro':
         for (const h of to) this.hit(u, h, atk * (1 - (h.brace ?? 0)), false);
+        break;
+      case 'pisoton':
+        for (const h of to) {
+          this.hit(u, h, atk * (1 - (h.brace ?? 0)), false);
+          if (!alive(h) || h.ef?.inmuneMorado) continue;
+          const s = (m.lasts ?? 0) * rasgoMult(h.rasgos, 'aturde');
+          h.stun = Math.max(h.stun ?? 0, s);
+          this.pon(h, 'aturdido', s);
+          this.queda(u, h, 'aturdido', s);
+        }
+        break;
+      case 'maldicion':
+        for (const h of to) {
+          this.hit(u, h, atk * (1 - (h.brace ?? 0)), false);
+          if (!alive(h) || h.ef?.inmuneMorado) continue;
+          if (h.aviso) this.pierde(h);
+          this.pon(h, 'maldito', m.lasts ?? 0);
+          this.queda(u, h, 'maldito', m.lasts ?? 0);
+        }
+        break;
+      case 'desgarro':
+        for (const h of to) {
+          const antes = h.hp;
+          this.hit(u, h, atk, false);
+          // (Si no entra, o con el Antídoto, no sangra.)
+          if (!alive(h) || h.hp >= antes || h.ef?.inmuneVerde) continue;
+          h.bleed = this.dot(u, h, 'bleed', u.atk * QUE_SANGRA, m.lasts ?? 0);
+          this.queda(u, h, 'sangra', h.bleed.left);
+        }
         break;
       case 'agarre':
         for (const h of to) {
@@ -1434,6 +1505,11 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       case 'golpe':
         break;
     }
+  }
+
+  /** Apunta lo que deja un golpe, para verlo (`s`: del reloj de la pelea). */
+  private queda(u: U, h: U, que: Deja, s: number): void {
+    this.emit({ kind: 'deja', from: u.id, to: h.id, que, s: s * this.ritmo });
   }
 
   /** De los que puede elegir para un movimiento, a los que no apunta ya otro de los suyos. */
@@ -1928,7 +2004,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
    */
   private respond(u: U, toId?: string, cola = false): boolean {
     const r = u.response;
-    if (!r || (u.rcharge ?? 0) > 0 || (u.held ?? 0) > 0) return false;
+    if (!r || (u.rcharge ?? 0) > 0 || this.quieto(u)) return false;
     const e = this.answerable(u, r, toId)[0];
     if (e) {
       this.answer(u, r, e);
@@ -2256,6 +2332,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
    * alguien caído.
    */
   private puedeUsar(u: U, a: AbilityId): boolean {
+    if (u.ef?.maldito) return false;
     return ATAQUES[a].a !== 'caido' || !!this.levantable(u);
   }
 
@@ -2342,9 +2419,51 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
         ...(r === 2 ? { r } : {}),
       };
       this.emit({ kind: 'carga', from: u.id, skill: id, warn, ...(to ? { to: to.id } : {}) });
+      this.replican(u, id, u.aviso.left);
       return;
     }
     this.efecto(u, at, id);
+  }
+
+  /** Prototipo: el primer enemigo que para ese color y la tiene lista tira su suerte. */
+  private replican(u: U, id: AbilityId, warn: number): void {
+    const color = COLOR_ESPECIAL[id as AtaqueId];
+    if (!color) return;
+    const e = this.foesOf(u).find(
+      (x) =>
+        x.replica?.colores.includes(color) &&
+        !((x.replicaCarga ?? 0) > 0) &&
+        !x.replicaA &&
+        // Cargando lo suyo no está a lo nuestro: es el momento de soltar el especial.
+        !x.intent &&
+        !x.stun &&
+        !x.held,
+    );
+    if (!e || !this.rng.chance(e.replica!.p)) return;
+    e.replicaA = { id: u.id, left: warn * 0.6, color };
+    this.emit({ kind: 'replica', from: e.id, to: u.id, color, listo: true });
+  }
+
+  /** Prototipo: su recarga y, llegado el momento, para el especial (aturdido o agarrado, no). */
+  private replicando(e: U, dt: number): void {
+    if (e.replicaCarga) e.replicaCarga = Math.max(0, e.replicaCarga - dt);
+    const a = e.replicaA;
+    if (!a) return;
+    if (e.stun || e.held) {
+      e.replicaA = undefined;
+      return;
+    }
+    if ((a.left -= dt) > 0) return;
+    e.replicaA = undefined;
+    const h = this.unit(a.id);
+    if (!h?.aviso || !alive(h)) return;
+    e.replicaCarga = e.replica!.every;
+    this.pierde(h);
+    const s = e.replica!.stun;
+    h.stun = Math.max(h.stun ?? 0, s);
+    this.pon(h, 'aturdido', s);
+    this.queda(e, h, 'aturdido', s);
+    this.emit({ kind: 'replica', from: e.id, to: h.id, color: a.color });
   }
 
   /** Si lleva esa habilidad mejorada (el árbol, 4d). */

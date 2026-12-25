@@ -1022,7 +1022,7 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
    */
   protected override reach(u: Fighter, foes: Fighter[], move: MoveId): Fighter[] {
     if (!cuerpoACuerpo(u)) return foes;
-    if (move !== 'golpe' && move !== 'carga' && move !== 'agarre') return foes;
+    if (!['golpe', 'carga', 'agarre', 'desgarro'].includes(move)) return foes;
     const near = foes.filter((f) => cuerpoACuerpo(f) && !this.huyendo(f));
     if (near.length) return near;
     const quedan = foes.filter((f) => !this.huyendo(f));

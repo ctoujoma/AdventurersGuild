@@ -148,6 +148,15 @@ movimientos:
   furia:
     nombre: "Furia"
     texto: "Malherido, se enfurece: pega más fuerte y más deprisa."
+  pisoton:
+    nombre: "Pisotón"
+    texto: "Pisa el suelo: aturde a los de delante. Morado."
+  maldicion:
+    nombre: "Maldición"
+    texto: "Maldice a uno: pierde el especial que cargaba y no puede usar otro durante un rato. Morado."
+  desgarro:
+    nombre: "Desgarro"
+    texto: "Un zarpazo a uno que lo deja sangrando. Verde."
 
 # El nombre propio de un movimiento en la ficha de un enemigo (el aliento de la dragona es un
 # barrido): sale en el icono de intención en vez del nombre del movimiento.
@@ -158,6 +167,7 @@ movimientos_propios:
   granizo: "Granizo"
   lamento: "Lamento"
   embestida: "Embestida"
+  embestida_larga: "Arrollar"
   zarpazo: "Zarpazo"
   abrazo: "Abrazo de oso"
   dentellada: "Dentellada"
@@ -396,6 +406,8 @@ respuesta:
     recarga: "Recargando"
     puesta: "Trampa puesta"
     agarrado: "Agarrado"
+    aturdido: "Aturdido"
+    maldito: "Maldito"
     huye: "Huyendo"
     nadie: "Nadie delante"
     nada: "Nada que parar"
