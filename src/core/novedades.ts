@@ -54,6 +54,8 @@ export const AVISOS: readonly Aviso[] = [
   { id: 'templado', when: () => isBeta() },
   // Los ataques de área de los enemigos, cada uno con lo suyo (solo con Beta).
   { id: 'areas', when: () => isBeta() },
+  // Las maestrías de arma: el manejo, el efecto y la ranura de la ficha (solo con Beta).
+  { id: 'maestrias', when: () => isBeta() },
 ];
 
 /** Si la partida ya ha ido (o está) de expedición. */
