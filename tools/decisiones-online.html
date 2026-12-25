@@ -1,0 +1,1340 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>El Jarro en línea</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Pixelify+Sans:wght@400;600&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap"
+    />
+    <style>
+      /*
+        VOICE: el libro de cuentas de la taberna, tranquilo; las fichas dicen qué hay que decidir y qué recomiendo.
+        IDEA: el tablón de la comarca clavado en el salón, con los gremios por renombre.
+        PICTURE: bocetos de pantallas del juego (tablón, código de amigo, asalto, arena, expedición).
+        COLOUR and TYPE: pergamino y madera del juego (paleta Endesga 32); Jersey 10 en títulos, Pixelify en bocetos.
+        LAYOUT: una columna de fichas por bloques, como «Decisiones del Jarro»; el tablón arriba.
+      */
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#e9e3d3, #1b1611);
+        --card: light-dark(#f6f1e4, #271f17);
+        --ink: light-dark(#2b2219, #ecdfc6);
+        --muted: light-dark(#6e604c, #b3a283);
+        --line: light-dark(#cdbf9f, #44382a);
+        --gold: light-dark(#a26a12, #e2a63a);
+        --ok: light-dark(#3f7a35, #8cc16a);
+        --bad: light-dark(#a8372b, #ec7563);
+        --chg: light-dark(#2f5c8f, #84abdd);
+        --chip: light-dark(#e3d9c2, #352a1f);
+        --display: 'Jersey 10', 'Courier New', monospace;
+        --body: 'Alegreya Sans', 'Segoe UI', system-ui, sans-serif;
+        --px: 'Pixelify Sans', 'Courier New', monospace;
+        /* Paleta del juego, igual en los dos temas: los bocetos son pantallas del juego. */
+        --g-ink: #181425;
+        --g-bark: #4f2f2d;
+        --g-rust: #733e39;
+        --g-oak: #945a3c;
+        --g-tan: #e4a672;
+        --g-sand: #ead4aa;
+        --g-gold: #feae34;
+        --g-lemon: #fee761;
+        --g-red: #e43b44;
+        --g-wine: #a22633;
+        --g-leaf: #3e8948;
+        --g-lime: #63c74d;
+        --g-sky: #0099db;
+        --g-navy: #262b44;
+        --g-slate: #3a4466;
+        --g-soft: #6e4232;
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font: 16px/1.5 var(--body);
+        overflow-x: clip;
+        padding: 20px max(16px, env(safe-area-inset-right, 0px)) 56px
+          max(16px, env(safe-area-inset-left, 0px));
+      }
+      .wrap {
+        max-width: 820px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+      }
+      h1,
+      h2 {
+        font-family: var(--display);
+        font-weight: 400;
+        margin: 0;
+        text-wrap: balance;
+        line-height: 1.05;
+      }
+      h1 {
+        font-size: clamp(38px, 7vw, 52px);
+        color: var(--gold);
+      }
+      h2 {
+        font-size: 30px;
+      }
+      header p {
+        margin: 8px 0 0;
+        color: var(--muted);
+        max-width: 64ch;
+      }
+      .hero {
+        display: grid;
+        grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+        gap: 18px;
+        align-items: start;
+      }
+      .route {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .route li {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 10px 12px;
+      }
+      .route b {
+        font-family: var(--display);
+        font-weight: 400;
+        font-size: 22px;
+        color: var(--gold);
+        display: block;
+        line-height: 1;
+        margin-bottom: 3px;
+      }
+      .route span {
+        color: var(--muted);
+        font-size: 15px;
+      }
+      .tally {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 14px;
+      }
+      .tally span {
+        background: var(--chip);
+        border-radius: 999px;
+        padding: 3px 11px;
+        font-size: 14px;
+        font-variant-numeric: tabular-nums;
+      }
+      .seg {
+        display: flex;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        overflow: hidden;
+        width: fit-content;
+        max-width: 100%;
+        flex-wrap: wrap;
+      }
+      .seg button {
+        font: inherit;
+        font-size: 15px;
+        background: transparent;
+        color: var(--ink);
+        border: 0;
+        padding: 10px 14px;
+        min-height: 44px;
+        cursor: pointer;
+      }
+      .seg button + button {
+        border-left: 1px solid var(--line);
+      }
+      .seg button[aria-pressed='true'] {
+        background: var(--ink);
+        color: var(--card);
+      }
+      .block {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .block > p {
+        margin: 0;
+        color: var(--muted);
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 14px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .card.st-aprobada {
+        border-left: 4px solid var(--ok);
+      }
+      .card.st-rechazada {
+        border-left: 4px solid var(--bad);
+      }
+      .card.st-cambiar {
+        border-left: 4px solid var(--chg);
+      }
+      .top {
+        display: flex;
+        gap: 10px;
+        align-items: baseline;
+        flex-wrap: wrap;
+      }
+      .code {
+        font-family: var(--display);
+        font-size: 24px;
+        color: var(--gold);
+        line-height: 1;
+      }
+      .title {
+        font-weight: 700;
+        font-size: 18px;
+        flex: 1 1 220px;
+      }
+      .pill {
+        font-size: 12px;
+        padding: 2px 8px;
+        border-radius: 4px;
+        border: 1px solid currentColor;
+        white-space: nowrap;
+        color: var(--muted);
+      }
+      .pill.aprobada {
+        color: var(--ok);
+      }
+      .pill.rechazada {
+        color: var(--bad);
+      }
+      .pill.cambiar {
+        color: var(--chg);
+      }
+      .que,
+      .why {
+        margin: 0;
+      }
+      .why {
+        color: var(--muted);
+        font-size: 15px;
+      }
+      .why b {
+        color: var(--ink);
+        font-weight: 500;
+      }
+      .reply {
+        margin: 0;
+        font-size: 15px;
+        padding: 8px 10px;
+        border-radius: 5px;
+        background: var(--chip);
+      }
+      .reply b {
+        color: var(--chg);
+      }
+      .opts {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        border: 0;
+        padding: 0;
+        margin: 0;
+      }
+      .opts label {
+        display: flex;
+        gap: 8px;
+        align-items: flex-start;
+        cursor: pointer;
+        padding: 8px;
+        border-radius: 4px;
+        border: 1px solid transparent;
+      }
+      .opts label:has(input:checked) {
+        border-color: var(--line);
+        background: var(--chip);
+      }
+      .opts input {
+        margin-top: 5px;
+        accent-color: var(--gold);
+        width: 18px;
+        height: 18px;
+        flex: none;
+      }
+      .opts .k {
+        font-family: var(--display);
+        font-size: 19px;
+        color: var(--gold);
+        line-height: 1.1;
+      }
+      .opts .rec {
+        font-size: 12px;
+        color: var(--ok);
+        border: 1px solid currentColor;
+        border-radius: 4px;
+        padding: 0 6px;
+        margin-left: 6px;
+        white-space: nowrap;
+      }
+      .mocks {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+        gap: 10px;
+      }
+      .mocks figure {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+      .mocks figcaption {
+        font-size: 14px;
+        color: var(--muted);
+      }
+      .sample {
+        font-size: 13px;
+        color: var(--muted);
+        margin: 0;
+      }
+      .scroll {
+        overflow-x: auto;
+      }
+      table.cmp {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 14px;
+      }
+      .cmp th,
+      .cmp td {
+        border-bottom: 1px solid var(--line);
+        padding: 6px 8px;
+        text-align: left;
+        vertical-align: top;
+      }
+      .cmp th {
+        font-weight: 500;
+        color: var(--muted);
+      }
+      .cmp td:first-child {
+        color: var(--muted);
+        white-space: nowrap;
+      }
+      .y {
+        color: var(--ok);
+      }
+      .n {
+        color: var(--bad);
+      }
+      .deps {
+        font-size: 14px;
+        color: var(--muted);
+      }
+      .deps b {
+        font-family: var(--display);
+        font-weight: 400;
+        font-size: 18px;
+        color: var(--gold);
+      }
+      textarea {
+        width: 100%;
+        font: inherit;
+        font-size: 16px;
+        color: var(--ink);
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 5px;
+        padding: 8px 10px;
+        resize: vertical;
+        min-height: 44px;
+      }
+      .acts {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      .acts button {
+        font: inherit;
+        font-size: 15px;
+        font-weight: 500;
+        padding: 8px 14px;
+        min-height: 44px;
+        border-radius: 5px;
+        cursor: pointer;
+        border: 1px solid var(--line);
+        background: transparent;
+        color: var(--ink);
+      }
+      .acts .yes {
+        border-color: var(--ok);
+        color: var(--ok);
+      }
+      .acts .chg {
+        border-color: var(--chg);
+        color: var(--chg);
+      }
+      .acts .no {
+        border-color: var(--bad);
+        color: var(--bad);
+      }
+      .acts .on.yes {
+        background: var(--ok);
+        color: var(--card);
+      }
+      .acts .on.chg {
+        background: var(--chg);
+        color: var(--card);
+      }
+      .acts .on.no {
+        background: var(--bad);
+        color: var(--card);
+      }
+      .acts button:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      .acts .undo {
+        border: 0;
+        color: var(--muted);
+        text-decoration: underline;
+      }
+      .acts small {
+        color: var(--muted);
+      }
+      :focus-visible {
+        outline: 2px solid var(--gold);
+        outline-offset: 2px;
+      }
+      .note {
+        background: var(--card);
+        border: 1px dashed var(--line);
+        border-radius: 6px;
+        padding: 14px 16px;
+        color: var(--muted);
+      }
+      .toast {
+        position: fixed;
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+        background: var(--ink);
+        color: var(--card);
+        padding: 8px 14px;
+        border-radius: 6px;
+        font-size: 14px;
+      }
+      footer {
+        font-size: 14px;
+        color: var(--muted);
+      }
+      footer a {
+        color: var(--chg);
+      }
+
+      /* ── Bocetos: pantallas del juego en madera y pergamino ── */
+      .gm {
+        font-family: var(--px);
+        background: var(--g-bark);
+        border: 3px solid var(--g-ink);
+        box-shadow:
+          inset 0 0 0 2px var(--g-oak),
+          0 3px 0 var(--g-ink);
+        color: var(--g-sand);
+        padding: 10px;
+        border-radius: 2px;
+        font-size: 14px;
+        line-height: 1.3;
+      }
+      .gm .pa {
+        background: var(--g-sand);
+        color: var(--g-ink);
+        border: 2px solid var(--g-ink);
+        padding: 8px;
+      }
+      .gm .hd {
+        font-family: var(--display);
+        font-size: 22px;
+        color: var(--g-lemon);
+        line-height: 1;
+        margin: 0 0 6px;
+        text-shadow: 0 2px 0 var(--g-ink);
+      }
+      .gm .tabs {
+        display: flex;
+        gap: 4px;
+        margin-bottom: 6px;
+      }
+      .gm .tabs span {
+        padding: 2px 8px;
+        background: var(--g-rust);
+        border: 2px solid var(--g-ink);
+        font-size: 13px;
+      }
+      .gm .tabs .on {
+        background: var(--g-gold);
+        color: var(--g-ink);
+      }
+      .gm .row {
+        display: grid;
+        grid-template-columns: 22px 16px minmax(0, 1fr) auto;
+        gap: 6px;
+        align-items: center;
+        padding: 3px 2px;
+        border-bottom: 1px dashed var(--g-tan);
+      }
+      .gm .row:last-child {
+        border-bottom: 0;
+      }
+      .gm .row.me {
+        background: var(--g-lemon);
+      }
+      .gm .pos {
+        font-family: var(--display);
+        font-size: 18px;
+        color: var(--g-soft);
+        text-align: right;
+      }
+      .gm .sh {
+        width: 14px;
+        height: 16px;
+        border: 2px solid var(--g-ink);
+        border-radius: 0 0 7px 7px;
+      }
+      .gm .nm {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .gm .pt {
+        font-family: var(--display);
+        font-size: 19px;
+        white-space: nowrap;
+      }
+      .gm .sub {
+        font-size: 12px;
+        color: var(--g-soft);
+      }
+      .gm .btn {
+        display: inline-block;
+        background: var(--g-gold);
+        color: var(--g-ink);
+        border: 2px solid var(--g-ink);
+        padding: 2px 8px;
+        box-shadow: 0 2px 0 var(--g-ink);
+        font-size: 13px;
+      }
+      .gm .btn.alt {
+        background: var(--g-tan);
+      }
+      .gm .big {
+        font-family: var(--display);
+        font-size: 34px;
+        letter-spacing: 2px;
+        color: var(--g-ink);
+        text-align: center;
+        line-height: 1;
+        padding: 4px 0;
+      }
+      .gm .bar {
+        height: 10px;
+        background: var(--g-ink);
+        border: 2px solid var(--g-ink);
+        display: flex;
+      }
+      .gm .bar i {
+        display: block;
+        height: 100%;
+      }
+      .gm .flex {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      .gm svg {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .gm .pc {
+        display: inline-block;
+        background: var(--g-tan);
+        border: 2px solid var(--g-ink);
+        padding: 1px 6px;
+      }
+      .gm .pc.on {
+        background: var(--g-gold);
+      }
+      @media (max-width: 640px) {
+        .hero {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .card {
+          transition: border-color 0.2s;
+        }
+        .gm .crit {
+          animation: blink 1.2s steps(2) infinite;
+        }
+        @keyframes blink {
+          50% {
+            opacity: 0.25;
+          }
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <h1>El Jarro en línea</h1>
+        <p>
+          Lo que hay que decidir para jugar con amigos y tener un tablón de gremios por renombre,
+          sin pagar nada nosotros y pensando en Steam y Android. Cada ficha trae opciones, mi
+          recomendación y, donde ayuda, un boceto. Aprueba, pide cambios con una nota o rechaza.
+        </p>
+        <div class="tally" id="tally" aria-live="polite"></div>
+      </header>
+
+      <section class="hero" aria-label="El tablón y el camino propuesto">
+        <figure style="margin: 0">
+          <div id="hero-mock"></div>
+          <p class="sample">Boceto con gremios y puntos de ejemplo.</p>
+        </figure>
+        <ol class="route">
+          <li>
+            <b>1 · Probar ya, en la web</b
+            ><span
+              >Con códigos sin servidor (combate fantasma, visitas) y un servidor de pruebas
+              gratuito para el tablón. Se prueba si divierte antes de casarse con nada.</span
+            >
+          </li>
+          <li>
+            <b>2 · El tablón de renombre</b
+            ><span
+              >Primero entre amigos, luego la comarca entera, por temporadas. Lo más barato y lo que
+              más engancha.</span
+            >
+          </li>
+          <li>
+            <b>3 · Jugar juntos</b
+            ><span
+              >Asaltar la taberna de un amigo, luego duelos en directo y expediciones conjuntas. Con
+              el motor nuevo, todo pasa al servicio elegido en N1.</span
+            >
+          </li>
+        </ol>
+      </section>
+
+      <div class="seg" role="group" aria-label="Qué enseñar">
+        <button id="f-all" aria-pressed="true">Todas</button>
+        <button id="f-open" aria-pressed="false">Sin decidir</button>
+        <button id="f-done" aria-pressed="false">Ya decididas</button>
+      </div>
+      <main id="list"></main>
+      <footer>
+        Datos de servicios comprobados en diciembre de 2026:
+        <a href="https://onlineservices.epicgames.com/multiplayer">Epic Online Services</a>,
+        <a
+          href="https://onlineservices.epicgames.com/news/accessing-eos-game-services-with-the-connect-interface"
+          >acceso sin cuenta de Epic</a
+        >,
+        <a href="https://developers.cloudflare.com/durable-objects/platform/limits"
+          >límites gratuitos de Cloudflare</a
+        >. Copia de esta página en <code>tools/decisiones-online.html</code>.
+      </footer>
+    </div>
+    <div class="toast" id="toast" hidden></div>
+
+    <script>
+      {
+        // ── Bocetos (texto fijo nuestro, nada de fuera) ──
+        const SH = ['#e43b44', '#0099db', '#63c74d', '#feae34', '#68386c', '#945a3c', '#c0cbdc'];
+        const rows = (list) =>
+          list
+            .map(
+              ([p, c, n, s, me]) =>
+                `<div class="row${me ? ' me' : ''}"><span class="pos">${p}</span><span class="sh" style="background:${SH[c]}"></span><span class="nm">${n}<br><span class="sub">${s}</span></span><span class="pt">${[1840, 1612, 1377, 1205, 990, 874][p - 1] || 640}</span></div>`,
+            )
+            .join('');
+        const MOCK = {
+          tablon: () => `<div class="gm"><p class="hd">Tablón de la comarca</p>
+            <div class="tabs"><span class="on">Amigos</span><span>Comarca</span><span>Temporada de escarcha · 12 días</span></div>
+            <div class="pa">${rows([
+              [1, 1, 'El Cuervo Dorado', 'Leyenda · Marta'],
+              [2, 0, 'La Olla Herida', 'Héroe · Dani'],
+              [3, 3, 'El Jarro Partido', 'Veterano · tú', 1],
+              [4, 2, 'El Trasgo Cojo', 'Veterano · Iker'],
+              [5, 4, 'La Lanza Seca', 'Bronce · Sara'],
+            ])}</div>
+            <div class="flex" style="margin-top:6px"><span class="btn">Visitar</span><span class="btn alt">Retar</span><span class="sub" style="color:var(--g-tan)">+214 esta temporada</span></div></div>`,
+          codigo: () => `<div class="gm"><p class="hd">Amigos</p><div class="pa">
+            <div class="sub">Tu código de gremio</div><div class="big">K7Q2P</div>
+            <div class="flex" style="justify-content:center"><span class="btn">Copiar</span><span class="btn alt">Añadir un código</span></div></div></div>`,
+          piezas: () => `<div class="gm"><p class="hd">Nombre del gremio</p><div class="pa">
+            <div class="flex"><span class="pc">El</span><span class="pc on">Jarro</span><span class="pc on">Partido</span></div>
+            <div class="sub" style="margin-top:4px">Se elige de listas: Cuervo, Olla, Trasgo, Lanza… · Dorado, Herida, Cojo, Seca…</div>
+            <div class="flex" style="margin-top:6px"><span class="pc">Escudo ▸</span><span class="sh" style="background:#feae34;display:inline-block"></span><span class="sh" style="background:#0099db;display:inline-block"></span></div></div></div>`,
+          asalto: () => `<div class="gm"><p class="hd">Llegó un cuervo</p><div class="pa">
+            <b>El Cuervo Dorado</b> asaltó tu taberna anoche.<br><span class="sub">Llegaron al salón · se llevaron 120 de oro · Brun aguantó en el recibidor</span>
+            <div class="flex" style="margin-top:6px"><span class="btn">Ver la repetición</span><span class="btn alt">Devolverles la visita</span></div></div></div>`,
+          arena: () => `<div class="gm"><p class="hd">Arena · en directo</p>
+            <svg viewBox="0 0 220 90" role="img" aria-label="Dos grupos de tres héroes frente a frente">
+              <rect width="220" height="90" fill="#3a4466"/><rect y="68" width="220" height="22" fill="#945a3c"/>
+              ${[0, 1, 2].map((i) => `<rect x="${18 + i * 24}" y="${44 - (i % 2) * 6}" width="14" height="24" fill="#0099db" stroke="#181425" stroke-width="2"/><rect x="${18 + i * 24}" y="${36 - (i % 2) * 6}" width="14" height="4" fill="#63c74d"/>`).join('')}
+              ${[0, 1, 2].map((i) => `<rect x="${188 - i * 24}" y="${44 - (i % 2) * 6}" width="14" height="24" fill="#e43b44" stroke="#181425" stroke-width="2"/><rect x="${188 - i * 24}" y="${36 - (i % 2) * 6}" width="${14 - i * 4}" height="4" fill="#63c74d"/>`).join('')}
+              <rect class="crit" x="46" y="18" width="10" height="10" fill="#fee761" stroke="#181425" stroke-width="2" transform="rotate(45 51 23)"/>
+            </svg>
+            <div class="flex" style="margin-top:6px;justify-content:space-between"><span>Tú</span><span class="sub" style="color:var(--g-tan)">armas romas</span><span>Dani</span></div></div>`,
+          expedicion: () => `<div class="gm"><p class="hd">Expedición conjunta</p>
+            <svg viewBox="0 0 220 70" role="img" aria-label="Camino con dos grupos y un campamento">
+              <rect width="220" height="70" fill="#ead4aa"/>
+              <path d="M10 55 C 50 10, 90 65, 130 30 S 200 20, 210 15" stroke="#733e39" stroke-width="3" fill="none" stroke-dasharray="6 4"/>
+              <rect x="92" y="38" width="10" height="10" fill="#0099db" stroke="#181425" stroke-width="2"/>
+              <rect x="104" y="38" width="10" height="10" fill="#e43b44" stroke="#181425" stroke-width="2"/>
+              <path d="M150 26 l8 -12 l8 12 z" fill="#945a3c" stroke="#181425" stroke-width="2"/>
+            </svg>
+            <div class="pa" style="margin-top:6px">Campamento: ¿bajáis a la cripta?<div class="flex" style="margin-top:4px"><span class="btn">Bajar · tú ✓</span><span class="btn alt">Seguir · Dani…</span></div></div></div>`,
+          jefe: () => `<div class="gm"><p class="hd">Jefe de la comarca</p>
+            <div class="sub" style="color:var(--g-tan)">El Gusano de la Ciénaga · quedan 3 días</div>
+            <div class="bar" style="margin:6px 0"><i style="width:22%;background:#0099db"></i><i style="width:17%;background:#e43b44"></i><i style="width:12%;background:#63c74d"></i><i style="width:49%;background:#733e39"></i></div>
+            <div class="pa"><div class="flex" style="justify-content:space-between"><span>Tú</span><b>2.210</b></div><div class="flex" style="justify-content:space-between"><span>Marta</span><b>1.705</b></div><div class="flex" style="justify-content:space-between"><span>Iker</span><b>1.190</b></div></div></div>`,
+          servicios:
+            () => `<div class="scroll"><table class="cmp"><thead><tr><th></th><th>EOS</th><th>Steam + Google Play</th><th>Servidor propio</th></tr></thead><tbody>
+            <tr><td>Nos cuesta</td><td class="y">Nada</td><td class="y">Nada</td><td class="y">Nada hasta un tope diario</td></tr>
+            <tr><td>Steam ve a Android</td><td class="y">Sí</td><td class="n">No, cada tienda aparte</td><td class="y">Sí</td></tr>
+            <tr><td>Sin registrarse</td><td class="y">Sí (por dispositivo, o entrando con Steam o Google)</td><td class="y">Sí (la cuenta de la tienda)</td><td class="y">Sí</td></tr>
+            <tr><td>Tablón</td><td class="y">Sí, hecho</td><td class="y">Sí, hecho (dos tablones)</td><td>Lo programamos</td></tr>
+            <tr><td>Partidas en directo</td><td class="y">Salas y conexión directa</td><td>Solo Steam</td><td>Lo programamos</td></tr>
+            <tr><td>Funciona en la web de hoy</td><td class="n">No</td><td class="n">No</td><td class="y">Sí</td></tr>
+            <tr><td>Trabajo</td><td>Kit nativo; depende de que el motor tenga complemento (Godot y Unity lo tienen)</td><td>Dos kits y dos tablones</td><td>Mantenerlo nosotros, moderar</td></tr>
+          </tbody></table></div>`,
+        };
+
+        // ── Las decisiones ──
+        const BLOCKS = [
+          {
+            id: 'base',
+            titulo: 'Lo de debajo',
+            desc: 'Qué servicio, cómo probar y quién es quién. Se decide una vez.',
+          },
+          {
+            id: 'tablon',
+            titulo: 'El tablón de renombre',
+            desc: 'Una lista de gremios por renombre, gratis para nosotros.',
+          },
+          {
+            id: 'juntos',
+            titulo: 'Jugar juntos',
+            desc: 'Combates, expediciones y lo nuevo que permite el online.',
+          },
+        ];
+        const D = [
+          {
+            id: 'N1',
+            b: 'base',
+            titulo: 'Qué servicio online usar al final',
+            que: 'Para Steam y Android. Los tres son gratis para nosotros; cambia quién ve a quién y cuánto trabajo es.',
+            mocks: [['servicios', null]],
+            opciones: [
+              {
+                id: 'a',
+                t: 'Epic Online Services: cuentas, amigos, tablón, salas y guardado en la nube, de Steam a Android.',
+              },
+              {
+                id: 'b',
+                t: 'Lo de cada tienda: Steamworks en Steam y Google Play Juegos en Android, cada una por su lado.',
+              },
+              {
+                id: 'c',
+                t: 'Un servidor propio pequeño (Cloudflare, gratis hasta un tope), escrito en TypeScript como el núcleo.',
+              },
+              {
+                id: 'd',
+                t: 'Epic para cuentas, amigos y tablón; servidor propio solo si un modo lo pide.',
+                rec: 1,
+              },
+            ],
+            porque:
+              'Lo que más pesa es que un amigo en Steam vea a otro en Android, y Epic lo da gratis y sin obligar a tener cuenta de Epic. Su pega: no hay versión para la web y su kit es nativo, así que depende del motor que se elija (comprobar que tenga complemento). Se puede decidir al elegir motor; mientras, se prueba con lo de N2.',
+          },
+          {
+            id: 'N2',
+            b: 'base',
+            titulo: 'Cómo probar el online antes',
+            que: 'Probar si divierte antes de comprometerse con un servicio o un motor.',
+            opciones: [
+              {
+                id: 'a',
+                t: 'En la web de hoy, solo con códigos que se pasan por mensaje (combate fantasma, visitas). Sin servidor.',
+              },
+              {
+                id: 'b',
+                t: 'En la web de hoy, con un servidor de pruebas gratuito para el tablón y los duelos; se tira después.',
+              },
+              { id: 'c', t: 'Esperar al motor nuevo y probar ya con el servicio definitivo.' },
+              {
+                id: 'd',
+                t: 'Códigos primero y servidor de pruebas para lo que no se puede sin él (el tablón).',
+                rec: 1,
+              },
+            ],
+            porque:
+              'Si el juego habla con el online a través de una capa propia (pedir tablón, mandar asalto, abrir sala), lo de dentro se cambia luego por Epic sin tocar las mecánicas. Vuestros amigos ya juegan en la web, así que es la prueba más barata.',
+          },
+          {
+            id: 'N3',
+            b: 'base',
+            titulo: 'Quién es cada jugador',
+            opciones: [
+              {
+                id: 'a',
+                t: 'Anónimo, por dispositivo. Sin registrarse; en Android se pierde al desinstalar.',
+              },
+              {
+                id: 'b',
+                t: 'Anónimo al empezar y, cuando haya algo que perder, se ofrece vincularlo a Steam o Google.',
+                rec: 1,
+              },
+              { id: 'c', t: 'Entrar con una cuenta (Google, Steam o Epic) desde el principio.' },
+            ],
+            porque:
+              'Es lo que aconseja Epic: no frenar al que empieza y no perder la partida de quien lleva semanas.',
+          },
+          {
+            id: 'N4',
+            b: 'base',
+            titulo: 'Cómo se hace uno amigo de otro',
+            mocks: [['codigo', 'Código de gremio']],
+            opciones: [
+              { id: 'a', t: 'Código de gremio de 5 letras: me pasas el tuyo y te añado.', rec: 1 },
+              {
+                id: 'b',
+                t: 'Los amigos que ya tienes en Steam o en Google Play.',
+              },
+              { id: 'c', t: 'Los dos.' },
+            ],
+            porque:
+              'El código funciona igual entre Steam y Android y no pide ninguna cuenta. Lo de las tiendas se puede sumar después.',
+          },
+          {
+            id: 'N5',
+            b: 'base',
+            titulo: 'Encendido o apagado al empezar',
+            opciones: [
+              {
+                id: 'a',
+                t: 'Apagado: el jugador lo enciende (y acepta la privacidad) la primera vez que va a algo online.',
+                rec: 1,
+              },
+              { id: 'b', t: 'Encendido desde el principio, con un aviso.' },
+              { id: 'c', t: 'Solo el tablón anónimo encendido; lo de amigos, a mano.' },
+            ],
+            porque:
+              'Guardar datos de jugadores trae privacidad (RGPD) y reglas de Google Play con menores. Pedirlo al usarlo es lo más limpio y el juego sigue entero sin online.',
+          },
+
+          {
+            id: 'R1',
+            b: 'tablon',
+            titulo: 'Qué mide el tablón',
+            mocks: [['tablon', 'Tablón con pestañas y temporada']],
+            opciones: [
+              { id: 'a', t: 'La fama de ahora (la que da el rango).' },
+              { id: 'b', t: 'La mayor fama que se ha tenido.' },
+              {
+                id: 'c',
+                t: 'La fama ganada en la temporada, y al lado el rango de siempre.',
+                rec: 1,
+              },
+              {
+                id: 'd',
+                t: 'Varios tablones: fama, oro, jefes caídos, asaltos aguantados.',
+              },
+            ],
+            porque:
+              'La fama total premia a quien empezó antes; la de temporada deja que alguien nuevo llegue arriba. La fama ya baja si no se hace nada, así que sirve como renombre.',
+          },
+          {
+            id: 'R2',
+            b: 'tablon',
+            titulo: 'A quién ves en el tablón',
+            opciones: [
+              { id: 'a', t: 'Solo a tus amigos.' },
+              { id: 'b', t: 'A todo el mundo.' },
+              { id: 'c', t: 'Dos pestañas: Amigos y Comarca (todos).', rec: 1 },
+              {
+                id: 'd',
+                t: 'Ligas de 30 gremios parecidos; los primeros suben de liga al acabar la temporada.',
+              },
+            ],
+            porque:
+              'Entre amigos es lo que más anima. El de todos da ganas de subir, pero tiene trampas y nombres que moderar (R4, R5). Las ligas son para cuando haya mucha gente.',
+          },
+          {
+            id: 'R3',
+            b: 'tablon',
+            titulo: 'Temporadas',
+            opciones: [
+              { id: 'a', t: 'Sin temporadas: un tablón para siempre.' },
+              {
+                id: 'b',
+                t: 'Por meses, con un trofeo para la sala del tesoro a los primeros.',
+                rec: 1,
+              },
+              { id: 'c', t: 'Por estaciones del juego (si llegan las estaciones).' },
+            ],
+            porque: 'Da algo que perseguir cada mes y un adorno que enseñar en la taberna.',
+          },
+          {
+            id: 'R4',
+            b: 'tablon',
+            titulo: 'El nombre que se ve',
+            mocks: [['piezas', 'Nombre por piezas']],
+            opciones: [
+              { id: 'a', t: 'Nombre libre (hay que moderar).' },
+              {
+                id: 'b',
+                t: 'Nombre compuesto de piezas («El» + «Jarro» + «Partido»), sin nada que moderar.',
+              },
+              {
+                id: 'c',
+                t: 'Libre entre amigos; en la Comarca, el de piezas.',
+                rec: 1,
+              },
+            ],
+            porque:
+              'Moderar nombres es trabajo y riesgo. Con piezas no hay insultos posibles y se ve muy de taberna.',
+          },
+          {
+            id: 'R5',
+            b: 'tablon',
+            titulo: 'Qué hacemos con las trampas',
+            que: 'La partida está en el aparato del jugador, así que se puede tocar.',
+            opciones: [
+              { id: 'a', t: 'Nada: entre amigos da igual y se borra a mano a quien abuse.' },
+              {
+                id: 'b',
+                t: 'Topes de lo posible (no más de tanta fama al día) y fuera quien los pase.',
+                rec: 1,
+              },
+              {
+                id: 'c',
+                t: 'El servidor repite los combates para comprobarlos (mucho más trabajo).',
+              },
+            ],
+            porque:
+              'Con el tablón de amigos, los topes bastan. Si la Comarca crece, se añaden denuncias.',
+          },
+          {
+            id: 'R6',
+            b: 'tablon',
+            titulo: 'Dónde se ve el tablón en el juego',
+            opciones: [
+              { id: 'a', t: 'Un tablón clavado en el salón: se toca y se abre.', rec: 1 },
+              { id: 'b', t: 'La gaceta de la comarca, que llega con el cuervo cada mañana.' },
+              { id: 'c', t: 'Solo en un menú.' },
+            ],
+            porque:
+              'Dentro de la taberna se ve sin buscarlo. La gaceta puede avisar además de cuándo te adelantan.',
+          },
+
+          {
+            id: 'J1',
+            b: 'juntos',
+            titulo: 'Qué modo con amigos probar primero',
+            mocks: [
+              ['asalto', 'a · Asalto a la taberna de un amigo'],
+              ['arena', 'b · Duelo en la arena'],
+              ['expedicion', 'c · Expedición conjunta'],
+              ['jefe', 'd · Jefe de la comarca'],
+            ],
+            opciones: [
+              {
+                id: 'a',
+                t: 'Asaltar la taberna de un amigo: atacas una copia de su gremio sala a sala; él ve la repetición. Por turnos.',
+                rec: 1,
+              },
+              {
+                id: 'b',
+                t: 'Duelo en la arena en directo: 1 a 3 héroes por bando, críticos con el rombo.',
+              },
+              {
+                id: 'c',
+                t: 'Expedición conjunta: cada uno pone 1 o 2 héroes y se decide junto en el campamento.',
+              },
+              {
+                id: 'd',
+                t: 'Jefe de la comarca: un jefe por semana y el daño de todos los amigos se suma.',
+              },
+            ],
+            porque:
+              'El asalto sala a sala ya existe y no hace falta estar a la vez: es lo que menos cuesta y lo más propio del juego. El jefe semanal casi sale solo del tablón.',
+          },
+          {
+            id: 'J2',
+            b: 'juntos',
+            titulo: 'A la vez o por turnos',
+            opciones: [
+              { id: 'a', t: 'Todo por turnos: cada uno juega cuando puede y llegan avisos.' },
+              {
+                id: 'b',
+                t: 'Por turnos, y en directo solo los duelos.',
+                rec: 1,
+              },
+              {
+                id: 'c',
+                t: 'En directo los duelos y el campamento de las expediciones conjuntas.',
+              },
+            ],
+            porque:
+              'Un juego de gestión se juega a ratos y a horas distintas. Como el combate sale de una semilla, en directo solo viajan los toques, así que el directo es barato donde se quiera.',
+          },
+          {
+            id: 'J3',
+            b: 'juntos',
+            titulo: 'Qué se arriesga peleando entre amigos',
+            opciones: [
+              { id: 'a', t: 'Nada: ni heridas ni oro.' },
+              {
+                id: 'b',
+                t: 'Armas romas: heridas sí, muertes no (lo que ya dice el plan del torneo).',
+                rec: 1,
+              },
+              { id: 'c', t: 'Además, apuestas de oro si los dos quieren.' },
+            ],
+            porque:
+              'Que cueste algo hace que importe, pero perder un héroe por un amigo rompe amistades.',
+          },
+          {
+            id: 'J4',
+            b: 'juntos',
+            titulo: 'Prestar héroes: ¿puede morir el prestado?',
+            opciones: [
+              { id: 'a', t: 'No: vuelve herido como mucho.', rec: 1 },
+              { id: 'b', t: 'Sí, como uno propio, con aviso al prestarlo.' },
+              { id: 'c', t: 'Lo elige el dueño al prestarlo (y cobra más si se arriesga).' },
+            ],
+            porque: 'Lo mismo que J3: que prestar no dé miedo.',
+          },
+          {
+            id: 'J5',
+            b: 'juntos',
+            titulo: 'Expedición conjunta: cómo se reparte',
+            que: 'Solo si se hace la expedición conjunta (J1 c, ahora o más adelante).',
+            opciones: [
+              { id: 'a', t: 'Cada uno se lleva lo que encuentran sus héroes.', rec: 1 },
+              { id: 'b', t: 'Todo a partes iguales.' },
+              { id: 'c', t: 'Se reparte por turnos al volver, eligiendo pieza a pieza.' },
+            ],
+            porque:
+              'Es lo más sencillo y no hay discusiones; el reparto por turnos es bonito pero obliga a estar a la vez.',
+          },
+          {
+            id: 'J6',
+            b: 'juntos',
+            titulo: 'Ideas nuevas para más adelante',
+            que: 'Marca las que te gusten (varias).',
+            multi: true,
+            opciones: [
+              { id: 'a', t: 'Caravanas: cambiar materiales de los talleres con amigos.' },
+              {
+                id: 'b',
+                t: 'Regalos: mandar una ronda a la taberna de un amigo (sube la moral de sus héroes un día).',
+              },
+              {
+                id: 'c',
+                t: 'Gremio rival: un amigo que te asalta queda como rival con nombre y lo recuerda (como el rencor).',
+              },
+              {
+                id: 'd',
+                t: 'Visitar la taberna de un amigo en directo y verla trabajar, dejando una propina.',
+              },
+              { id: 'e', t: 'Torneo de la comarca entre amigos, por eliminatorias, cada mes.' },
+            ],
+            porque:
+              'Todas salen de cosas que ya existen (talleres, moral, rencor, salón, torneo) y casi todas son por turnos.',
+          },
+        ];
+        D.forEach((d, i) => (d.orden = i));
+
+        const ST = {
+          aprobada: 'Aprobada',
+          cambiar: 'Con cambios',
+          rechazada: 'Rechazada',
+          pendiente: 'Pendiente',
+        };
+        let db = null;
+        let resp = {};
+        let filter = 'all';
+        const drafts = {};
+        const $ = (s) => document.querySelector(s);
+        const el = (tag, cls, text) => {
+          const e = document.createElement(tag);
+          if (cls) e.className = cls;
+          if (text != null) e.textContent = text;
+          return e;
+        };
+        const state = (d) => (resp[d.id] && resp[d.id].estado) || 'pendiente';
+
+        function toast(t) {
+          const n = $('#toast');
+          n.textContent = t;
+          n.hidden = false;
+          clearTimeout(toast.t);
+          toast.t = setTimeout(() => (n.hidden = true), 1800);
+        }
+
+        function tally() {
+          const c = (s) => D.filter((d) => state(d) === s).length;
+          const t = $('#tally');
+          t.replaceChildren();
+          [
+            ['aprobadas', c('aprobada')],
+            ['con cambios', c('cambiar')],
+            ['rechazadas', c('rechazada')],
+            ['sin decidir', c('pendiente')],
+          ].forEach(([k, v]) => {
+            const s = el('span');
+            s.append(el('b', null, String(v)), ' ' + k);
+            t.append(s);
+          });
+        }
+
+        async function save(d, patch, msg) {
+          if (!db) {
+            toast('Abre la página con tu cuenta de claude.ai para guardar.');
+            return;
+          }
+          try {
+            const cur = resp[d.id] || {};
+            await db.doc('respuestas/' + d.id).set({
+              estado: cur.estado || 'pendiente',
+              opcion: cur.opcion ?? null,
+              nota: cur.nota || '',
+              ...(cur.respuesta ? { respuesta: cur.respuesta } : {}),
+              ...patch,
+              cuando: new Date().toISOString(),
+            });
+            toast(msg);
+          } catch (e) {
+            toast(
+              e && e.code === 'not_granted'
+                ? 'No tienes permiso para cambiar esto.'
+                : 'No se ha guardado. Prueba otra vez.',
+            );
+          }
+        }
+
+        function card(d) {
+          const st = state(d);
+          const r = resp[d.id] || {};
+          const c = el('article', 'card st-' + st);
+          c.id = 'd-' + d.id;
+          const top = el('div', 'top');
+          top.append(
+            el('span', 'code', d.id),
+            el('span', 'title', d.titulo),
+            el('span', 'pill ' + st, ST[st] || st),
+          );
+          c.append(top);
+          if (d.que) c.append(el('p', 'que', d.que));
+          if (d.mocks) {
+            const m = el('div', d.mocks.length > 1 ? 'mocks' : '');
+            d.mocks.forEach(([k, cap]) => {
+              const f = el('figure');
+              const box = el('div');
+              box.innerHTML = MOCK[k]();
+              f.append(box);
+              if (cap) f.append(el('figcaption', null, cap));
+              m.append(f);
+            });
+            c.append(m);
+            if (d.mocks.some(([k]) => k !== 'servicios'))
+              c.append(el('p', 'sample', 'Bocetos con nombres y cifras de ejemplo.'));
+          }
+
+          const saved = Array.isArray(r.opcion) ? r.opcion : r.opcion ? [r.opcion] : [];
+          const draft =
+            drafts[d.id] || (drafts[d.id] = { opcion: saved.slice(), nota: r.nota || '' });
+          const fs = el('fieldset', 'opts');
+          fs.setAttribute('aria-label', 'Opciones de ' + d.id);
+          d.opciones.forEach((o) => {
+            const lab = el('label');
+            const inp = el('input');
+            inp.type = d.multi ? 'checkbox' : 'radio';
+            inp.name = 'o-' + d.id;
+            inp.value = o.id;
+            inp.checked = draft.opcion.includes(o.id);
+            inp.addEventListener('change', () => {
+              if (d.multi)
+                draft.opcion = inp.checked
+                  ? [...draft.opcion, o.id]
+                  : draft.opcion.filter((x) => x !== o.id);
+              else draft.opcion = [o.id];
+              render();
+            });
+            const txt = el('span');
+            txt.append(el('span', 'k', o.id + ') '), o.t);
+            if (o.rec) txt.append(el('span', 'rec', 'recomendada'));
+            lab.append(inp, txt);
+            fs.append(lab);
+          });
+          c.append(fs);
+          if (d.porque) {
+            const w = el('p', 'why');
+            w.append(el('b', null, 'Por qué recomiendo: '), d.porque);
+            c.append(w);
+          }
+          if (r.respuesta) {
+            const p = el('p', 'reply');
+            p.append(el('b', null, 'Respuesta a tu nota: '), String(r.respuesta));
+            c.append(p);
+          }
+
+          const ta = el('textarea');
+          ta.rows = 2;
+          ta.placeholder = 'Nota (qué cambiarías, otra idea…)';
+          ta.setAttribute('aria-label', 'Nota de ' + d.id);
+          ta.value = draft.nota;
+          ta.addEventListener('input', () => (draft.nota = ta.value));
+          c.append(ta);
+
+          const acts = el('div', 'acts');
+          const needOpt = !draft.opcion.length;
+          const pack = () => (d.multi ? draft.opcion : draft.opcion[0] || null);
+          const btn = (cls, label, estado) => {
+            const b = el('button', cls + (st === estado ? ' on' : ''), label);
+            if (estado === 'aprobada' && needOpt) b.disabled = true;
+            b.addEventListener('click', () => {
+              if (estado === 'cambiar' && !draft.nota.trim()) {
+                ta.focus();
+                toast('Escribe en la nota qué cambiarías.');
+                return;
+              }
+              save(
+                d,
+                { estado, opcion: pack(), nota: draft.nota.trim() },
+                ST[estado] + ': ' + d.id,
+              );
+            });
+            return b;
+          };
+          acts.append(
+            btn('yes', 'Aprobar', 'aprobada'),
+            btn('chg', 'Con cambios', 'cambiar'),
+            btn('no', 'Rechazar', 'rechazada'),
+          );
+          if (st !== 'pendiente') {
+            const u = el('button', 'undo', 'Volver a sin decidir');
+            u.addEventListener('click', () =>
+              save(d, { estado: 'pendiente' }, d.id + ' vuelve a sin decidir'),
+            );
+            acts.append(u);
+          } else {
+            const g = el('button', null, 'Guardar sin decidir');
+            g.addEventListener('click', () =>
+              save(d, { opcion: pack(), nota: draft.nota.trim() }, 'Nota guardada'),
+            );
+            acts.append(g);
+          }
+          if (needOpt)
+            acts.append(
+              el('small', null, d.multi ? 'Marca alguna para aprobar.' : 'Elige una para aprobar.'),
+            );
+          c.append(acts);
+          return c;
+        }
+
+        function render() {
+          tally();
+          ['all', 'open', 'done'].forEach((f) =>
+            $('#f-' + f).setAttribute('aria-pressed', String(filter === f)),
+          );
+          const show = (d) =>
+            filter === 'all' ||
+            (filter === 'done' ? state(d) !== 'pendiente' : state(d) === 'pendiente');
+          const list = $('#list');
+          const y = window.scrollY;
+          list.replaceChildren();
+          let any = false;
+          BLOCKS.forEach((b) => {
+            const ds = D.filter((d) => d.b === b.id && show(d));
+            if (!ds.length) return;
+            any = true;
+            const sec = el('section', 'block');
+            sec.append(el('h2', null, b.titulo), el('p', null, b.desc));
+            ds.forEach((d) => sec.append(card(d)));
+            list.append(sec);
+          });
+          if (!any)
+            list.append(
+              el(
+                'div',
+                'note',
+                filter === 'done' ? 'Todavía no has decidido nada.' : 'Ya está todo decidido.',
+              ),
+            );
+          window.scrollTo(0, y);
+        }
+
+        $('#hero-mock').innerHTML = MOCK.tablon();
+        ['all', 'open', 'done'].forEach((f) =>
+          $('#f-' + f).addEventListener('click', () => {
+            filter = f;
+            render();
+          }),
+        );
+        render();
+
+        (async () => {
+          const timer = setTimeout(() => {
+            if (!db) toast('Sin conexión con las respuestas: se ve, pero no se guarda.');
+          }, 10000);
+          db = window.claude ? await window.claude.use('db') : null;
+          if (!db) {
+            clearTimeout(timer);
+            const n = el(
+              'div',
+              'note',
+              'Esta vista no puede guardar respuestas. Ábrela con tu cuenta de claude.ai para contestar.',
+            );
+            $('#list').before(n);
+            return;
+          }
+          db.collection('respuestas').onSnapshot(
+            (snap) => {
+              clearTimeout(timer);
+              resp = {};
+              snap.docs.forEach((x) => (resp[x.id] = x.data()));
+              render();
+            },
+            (e) => {
+              clearTimeout(timer);
+              toast('No se han podido leer las respuestas (' + ((e && e.code) || 'error') + ').');
+            },
+          );
+        })();
+      }
+    </script>
+  </body>
+</html>

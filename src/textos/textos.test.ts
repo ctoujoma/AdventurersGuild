@@ -125,6 +125,7 @@ const ALLOWED: Record<string, string> = {
   'art/legendaries.ts': 'el dibujo de los legendarios va por su nombre en español (cabo suelto 4)',
   'art/heroes/gear.ts': 'el dibujo de los legendarios va por su nombre en español (cabo suelto 4)',
   'art/sprite.ts': 'avisos de dibujos mal hechos, para quien programa',
+  'platform/online-codigo.ts': 'la descripción de una conexión (SDP): la lee el navegador',
   'world/rooms/gl.ts': 'shaders (GLSL)',
   'world/rooms/lluvia.ts': 'shaders (GLSL)',
   'world/rooms/roble/orbes3d.ts': 'shaders (GLSL)',

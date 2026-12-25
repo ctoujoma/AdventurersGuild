@@ -19,6 +19,8 @@ interface Props {
   onSettings: () => void;
   /** El Campo de pruebas (solo con Beta). */
   onCampo: () => void;
+  /** Las pruebas del multijugador (solo con Beta): el duelo en directo. */
+  onDuelo: () => void;
   /** Beta: el combate nuevo, en pruebas (botón de la esquina). */
   beta: boolean;
   onBeta: () => void;
@@ -32,6 +34,7 @@ export function Title({
   onSaves,
   onSettings,
   onCampo,
+  onDuelo,
   beta,
   onBeta,
 }: Props) {
@@ -112,9 +115,14 @@ export function Title({
             </button>
           )}
           {!confirm && beta && (
-            <button class="btn btn-wood" onClick={onCampo} title={t('campo.abrir_ayuda')}>
-              {t('campo.abrir')}
-            </button>
+            <div class="title-pruebas">
+              <button class="btn btn-wood" onClick={onCampo} title={t('campo.abrir_ayuda')}>
+                {t('campo.abrir')}
+              </button>
+              <button class="btn btn-wood" onClick={onDuelo} title={t('duelo.abrir_ayuda')}>
+                {t('duelo.abrir')}
+              </button>
+            </div>
           )}
         </nav>
       </div>
