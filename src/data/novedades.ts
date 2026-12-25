@@ -53,6 +53,10 @@ import hilosArcon from '../assets/novedades/hilos-arcon.jpg';
 import especialesClases from '../assets/novedades/especiales-clases.jpg';
 import especialesMano from '../assets/novedades/especiales-mano.jpg';
 import especialesRemate from '../assets/novedades/especiales-remate.jpg';
+import templadoMejorar from '../assets/novedades/templado-mejorar.jpg';
+import templadoSubir from '../assets/novedades/templado-subir.jpg';
+import templadoLeyenda from '../assets/novedades/templado-leyenda.jpg';
+import templadoSobra from '../assets/novedades/templado-sobra.jpg';
 
 export interface NewsSlide {
   card: GuideCard;
@@ -178,6 +182,14 @@ export const NEWS_DECKS: Record<string, NewsDeck> = {
       own(especialesClases, 'clases'),
       own(especialesMano, 'mano'),
       own(especialesRemate, 'remate'),
+    ],
+  },
+  templado: {
+    slides: [
+      own(templadoMejorar, 'mejorar'),
+      own(templadoSubir, 'subir'),
+      own(templadoLeyenda, 'leyenda'),
+      own(templadoSobra, 'sobra'),
     ],
   },
 };

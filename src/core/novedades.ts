@@ -48,6 +48,8 @@ export const AVISOS: readonly Aviso[] = [
   { id: 'armas-modelos', when: () => isBeta() },
   // Los especiales de las cinco clases con dibujo nuevo y el arma en la mano (solo con Beta).
   { id: 'especiales', when: () => isBeta() },
+  // El templado nuevo: tope por calidad, subir de calidad y desmontar (solo con Beta).
+  { id: 'templado', when: () => isBeta() },
 ];
 
 /** Si la partida ya ha ido (o está) de expedición. */
