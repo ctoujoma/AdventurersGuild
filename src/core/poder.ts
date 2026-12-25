@@ -117,10 +117,11 @@ export function pideUnits(
   pide: number,
   count: number,
   roll: number,
-  who: { foe?: FoeId; minion?: MinionKind } = {},
+  who: { foe?: FoeId; minion?: MinionKind; acecha?: FoeId } = {},
   minions = 0,
+  acechan = 0,
 ): Unit[] {
-  return packUnits(engine, pide * EXP_FOE * foeLuck(roll), count, minions, who);
+  return packUnits(engine, pide * EXP_FOE * foeLuck(roll), count, minions, who, acechan);
 }
 
 /**

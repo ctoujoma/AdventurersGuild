@@ -232,7 +232,15 @@ export const ATAQUES: Readonly<Record<AtaqueId, AtaqueDef>> = {
   bendicion: { every: 16, aviso: 'lento', a: 'suyos', cura: 0.12, bendice: 3, lasts: 6 },
   castigo: { every: 12, aviso: 'medio', a: 'uno', golpe: 2, stun: 1.5, muertos: 1.5 },
   lluvia: { every: 14, aviso: 'lento', a: 'todos', golpe: 0.8 },
-  trampa: { every: 12, aviso: 'medio', a: 'uno', golpe: 0.8, stun: 2.5, cargado: true },
+  trampa: {
+    every: 12,
+    aviso: 'medio',
+    a: 'uno',
+    golpe: 0.8,
+    stun: 2.5,
+    cargado: true,
+    espera: true,
+  },
   // R3, parte 4b.
   golpe_brutal: { every: 14, aviso: 'lento', a: 'uno', golpe: 3.2 },
   desgarro: { every: 12, aviso: 'medio', a: 'uno', golpe: 1, deja: 'bleed', dot: 2, lasts: 6 },
@@ -308,6 +316,11 @@ export interface AtaqueDef {
   levanta?: number;
   /** Empieza la pelea ya cargado (los de preparar la pelea: Trampa y Barrera). */
   cargado?: true;
+  /**
+   * Se queda entre las dos líneas hasta que uno salte o cargue y caiga en ella: entonces hace lo
+   * suyo y empieza la recarga (la Trampa). Sin las dos líneas (el asalto), al momento.
+   */
+  espera?: true;
   // Los añadidos del pool (R3b).
   /** Si tumba a su blanco, salta a otro con esta parte del golpe (el Rayo). */
   salta?: number;

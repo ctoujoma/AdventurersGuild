@@ -47,6 +47,7 @@ describe('las fichas de los enemigos (T3.1)', () => {
       golpe: 'golpe',
       tiro: 'naranja',
       carga: 'rojo',
+      salto: 'rojo',
       barrido: 'azul',
       conjuro: 'naranja',
       cura: 'amarillo',

@@ -161,6 +161,38 @@ export function nombreDe(u: Pick<Unit, 'kind' | 'foe' | 'name'>, minion?: Minion
   return k ? t(`peleas.esbirros.${k}`) : u.name;
 }
 
+/** Los que van en grupo: en la barra, cada uno con el nombre de lo que es, no el de la manada. */
+const SUELTOS = [
+  'lobos',
+  'lobos_grises',
+  'trasgos',
+  'sanguijuelas',
+  'esqueletos',
+  'ratas',
+  'lobo_acechador',
+  'lobo_gris_acechador',
+  'trasgo_cuchillero',
+  'degollador',
+] as const;
+const BANDIDOS = ['cabecilla', 'maton', 'arquero'] as const;
+
+/** Las fichas de la barra de arriba: el jefe, en grande; si son varios iguales, todos pequeños. */
+export function fichaBarra(
+  u: Pick<Unit, 'kind' | 'foe' | 'name'>,
+  jefes: number,
+  name: string,
+  minion?: MinionKind,
+): { name: string; big: boolean } {
+  if (u.kind !== 'jefe') return { name: nombreDe(u, minion), big: false };
+  if (jefes < 2) return { name, big: true };
+  const k = SUELTOS.find((f) => f === u.foe);
+  const b = BANDIDOS.find((f) => f === u.foe);
+  return {
+    name: k ? t(`peleas.sueltos.${k}`) : b ? t(`peleas.bandidos.${b}`) : name,
+    big: false,
+  };
+}
+
 /**
  * Los muñecos de una pelea de expedición en directo, uno por unidad enemiga y en su orden: los
  * del enemigo (o la manada) y sus esbirros, como en «Ver la pelea»; los que se invoquen luego, el

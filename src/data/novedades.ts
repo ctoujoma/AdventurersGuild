@@ -53,6 +53,10 @@ import hilosArcon from '../assets/novedades/hilos-arcon.jpg';
 import especialesClases from '../assets/novedades/especiales-clases.jpg';
 import especialesMano from '../assets/novedades/especiales-mano.jpg';
 import especialesRemate from '../assets/novedades/especiales-remate.jpg';
+import acechadoresTres from '../assets/novedades/acechadores-tres.jpg';
+import acechadoresSalto from '../assets/novedades/acechadores-salto.jpg';
+import acechadoresTrampa from '../assets/novedades/acechadores-trampa.jpg';
+import acechadoresManada from '../assets/novedades/acechadores-manada.jpg';
 
 export interface NewsSlide {
   card: GuideCard;
@@ -178,6 +182,14 @@ export const NEWS_DECKS: Record<string, NewsDeck> = {
       own(especialesClases, 'clases'),
       own(especialesMano, 'mano'),
       own(especialesRemate, 'remate'),
+    ],
+  },
+  acechadores: {
+    slides: [
+      own(acechadoresTres, 'tres'),
+      own(acechadoresSalto, 'salto'),
+      own(acechadoresTrampa, 'trampa'),
+      own(acechadoresManada, 'manada'),
     ],
   },
 };

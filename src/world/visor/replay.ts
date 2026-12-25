@@ -120,6 +120,11 @@ export interface Trip {
   /** Se queda donde llega (R1); `frente`: en el centro del hueco, no junto a su blanco. */
   stay?: boolean;
   frente?: boolean;
+  /** El salto del acechador; `cepo`: cae entre las dos líneas, en la Trampa. */
+  salto?: boolean;
+  cepo?: boolean;
+  /** Un héroe que va a por uno que se ha colado detrás. */
+  dentro?: boolean;
   /** El cobarde que huye: a la segunda línea; allí, `back` s. */
   atras?: boolean;
 }
@@ -130,6 +135,8 @@ export interface Script {
   won: boolean;
   heroes: Track[];
   foes: Track[];
+  /** Las Trampas puestas: cuándo y, si cae alguien, cuándo, quién (muñeco) y lo que le clava (s). */
+  cepos?: { at: number; cierra?: number; foe?: number; s?: number }[];
 }
 
 const cache = new Map<string, Script>();
@@ -378,11 +385,19 @@ export class Guion {
           ...(e.charge ? { charge: true } : {}),
           ...(e.stay ? { stay: true } : {}),
           ...(e.frente ? { frente: true } : {}),
+          ...(e.salto ? { salto: true } : {}),
+          ...(e.cepo ? { cepo: true } : {}),
+          ...(e.dentro ? { dentro: true } : {}),
         });
       if (this.isHero(e.from) && this.isFoe(e.to) && this.oneToOne)
         trip(heroes[heroIx.get(e.from)!]!, this.foeIx.get(e.to)!);
       else if (this.isFoe(e.from) && this.isHero(e.to) && this.oneToOne)
         trip(foes[this.foeIx.get(e.from)!]!, heroIx.get(e.to)!);
+    } else if (e.kind === 'trampa') {
+      (this.script.cepos ??= []).push({ at });
+    } else if (e.kind === 'cepo') {
+      const c = this.script.cepos?.find((x) => x.cierra === undefined);
+      if (c) Object.assign(c, { cierra: at, foe: this.foeTo(e.to, at), s: e.s });
     } else if (e.kind === 'line') {
       const tr = this.isHero(e.from)
         ? heroes[heroIx.get(e.from)!]

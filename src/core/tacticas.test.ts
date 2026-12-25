@@ -147,11 +147,8 @@ describe('las tácticas en la pelea (T4.5, con Beta)', () => {
         .c.foes()
         .some((f) => f.poison),
     ).toBe(true);
-    expect(
-      lanza('explorador', 'trampa')
-        .c.foes()
-        .some((f) => (f.stun ?? 0) >= 2),
-    ).toBe(true);
+    // La Trampa se queda puesta hasta que alguien salta o carga (`acechadores.test.ts`).
+    expect(lanza('explorador', 'trampa').c.events.some((e) => e.kind === 'trampa')).toBe(true);
     {
       const { c, h } = lanza('explorador', 'lluvia');
       const hit = new Set(

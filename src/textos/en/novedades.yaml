@@ -215,3 +215,17 @@ especiales:
   remate:
     titulo: "Legendary finish"
     texto: "With a legendary weapon, specials that hit end with that weapon's own effect. Try different combinations."
+acechadores:
+  nombre: "Stalkers (Beta)"
+  tres:
+    titulo: "Three new enemies"
+    texto: "The stalker wolf, the knife goblin and the cutthroat. One comes with each pack or gang, and two on distant expeditions."
+  salto:
+    titulo: "They go for your back line"
+    texto: "They warn in red, leap over your front line and stay there hitting someone at the back. Stop the leap with a red reaction or use Taunt."
+  trampa:
+    titulo: "The Trap waits"
+    texto: "The ranger's Trap stays set between your two lines. The first enemy to leap or charge falls into it and is pinned down."
+  manada:
+    titulo: "They no longer gang up"
+    texto: "Enemies spread out and switch targets from time to time. Taunt is worth more than before."

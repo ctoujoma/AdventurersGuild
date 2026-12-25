@@ -18,6 +18,8 @@ export interface Rival {
   foe: FoeId;
   /** Los esbirros que trae (con la lejanía, ver `minionsAt`). */
   minion?: MinionKind;
+  /** Con Beta, el acechador que va con ellos (uno; dos, lejos: `acechanAt`). */
+  acecha?: FoeId;
   /** Si siempre trae estos (el Rey Ahogado, sus dos ahogados), lejos o no. */
   always?: number;
   /** Uno de los grandes del rumbo (se ve de lejos y espera; trae esbirros). Puede haber varios. */
@@ -32,7 +34,7 @@ export interface Rival {
 /** Los enemigos de cada rumbo, en el orden de `expediciones.enemigos.<rumbo>`. */
 const FOES: Record<Heading, readonly Rival[]> = {
   bosque: [
-    { engine: 'bestia', foe: 'lobos', emboscada: 6 },
+    { engine: 'bestia', foe: 'lobos', emboscada: 6, acecha: 'lobo_acechador' },
     { engine: 'jabali', foe: 'jabali_monte' },
     { engine: 'bestia', foe: 'oso' },
     { engine: 'bestia', foe: 'lobo_enorme', minion: 'lobo', big: true },
@@ -40,15 +42,15 @@ const FOES: Record<Heading, readonly Rival[]> = {
     { engine: 'jabali', foe: 'trol', minion: 'trasgo', big: true },
   ],
   sierra: [
-    { engine: 'bestia', foe: 'lobos_grises', emboscada: 6 },
-    { engine: 'bestia', foe: 'trasgos', emboscada: 6 },
+    { engine: 'bestia', foe: 'lobos_grises', emboscada: 6, acecha: 'lobo_gris_acechador' },
+    { engine: 'bestia', foe: 'trasgos', emboscada: 6, acecha: 'trasgo_cuchillero' },
     { engine: 'bestia', foe: 'oso_pardo' },
     { engine: 'jabali', foe: 'gigante', minion: 'trasgo', big: true },
   ],
   marismas: [
     { engine: 'sierpe', foe: 'sanguijuelas', emboscada: 5 },
     { engine: 'ahogado', foe: 'ahogado_suelto' },
-    { engine: 'bestia', foe: 'contrabandistas', emboscada: 5 },
+    { engine: 'bestia', foe: 'contrabandistas', emboscada: 5, acecha: 'degollador' },
     { engine: 'sierpe', foe: 'culebra' },
     // El ahogado gigante (el grande de las marismas), con ahogados.
     { engine: 'ahogado', foe: 'ahogado_gigante', minion: 'ahogado', big: true },
@@ -57,7 +59,7 @@ const FOES: Record<Heading, readonly Rival[]> = {
   ],
   ruinas: [
     { engine: 'ahogado', foe: 'esqueletos', emboscada: 5 },
-    { engine: 'bestia', foe: 'saqueadores', emboscada: 5 },
+    { engine: 'bestia', foe: 'saqueadores', emboscada: 5, acecha: 'degollador' },
     { engine: 'bestia', foe: 'ratas' },
     { engine: 'jabali', foe: 'golem', minion: 'esqueleto', big: true },
   ],
@@ -142,6 +144,13 @@ export function minionsAt(r: Rival, dist: number): number {
   if (r.always !== undefined) return r.always;
   return MINIONS_FROM.filter((d) => dist >= d).length;
 }
+
+/**
+ * Cuántos acechadores van con ellos a esa lejanía: uno; dos, en las lejanas (desde donde los grandes
+ * traen dos esbirros), y entonces son uno más, para que delante no quede solo uno.
+ */
+export const acechanAt = (r: Rival, dist: number): number =>
+  !r.acecha ? 0 : dist >= MINIONS_FROM[1] ? 2 : 1;
 
 /** Todos los enemigos de las expediciones y los guardianes, con su rumbo y su puesto (herramientas). */
 export function allRivals(): { heading: Heading; i: number; guardian: boolean; rival: Rival }[] {

@@ -36,7 +36,8 @@ export interface FoeIntent {
 export type Tele =
   | { k: 'zona'; cx: number; cy: number; rx: number; ry: number; prog: number }
   | { k: 'linea'; ax: number; ay: number; bx: number; by: number; prog: number }
-  | { k: 'arco'; ax: number; ay: number; bx: number; by: number; prog: number }
+  /** `alto`: lo que sube por encima de los dos (el salto; sin él, lo de un tiro). */
+  | { k: 'arco'; ax: number; ay: number; bx: number; by: number; prog: number; alto?: number }
   | { k: 'circulo'; cx: number; cy: number; r: number; prog: number }
   | { k: 'diana'; x: number; y: number; rx: number };
 
@@ -62,6 +63,7 @@ export function planIntents(
   const byId = new Map(heroes.map((h) => [h.id, h]));
   for (const { body: f, intent: i } of shown) {
     const m = MOVES[i.move];
+    const salta = i.move === 'salto';
     const prog = progOf(i);
     const to = i.to.map((id) => byId.get(id)).filter((h): h is Body => !!h);
     const first = to[0];
@@ -100,10 +102,11 @@ export function planIntents(
           tele.push({
             k: 'arco',
             ax: f.x,
-            ay: f.top + 4,
+            ay: salta ? f.feet - 10 : f.top + 4,
             bx: first.x,
-            by: first.top + 4,
+            by: salta ? first.feet - 10 : first.top + 4,
             prog,
+            ...(salta ? { alto: 48 } : {}),
           });
         break;
       case 'circulo':
@@ -224,7 +227,8 @@ function linea(ctx: CanvasRenderingContext2D, l: Extract<Tele, { k: 'linea' }>, 
 /** El tiro: puntos por el aire hasta el blanco; uno blanco avanza con la cuenta. */
 function arco(ctx: CanvasRenderingContext2D, a: Extract<Tele, { k: 'arco' }>): void {
   const mx = (a.ax + a.bx) / 2;
-  const my = Math.min(a.ay, a.by) - 10;
+  // (La curva pasa a la mitad de alto que su punto de control.)
+  const my = Math.min(a.ay, a.by) - (a.alto ? 2 * a.alto : 10);
   const at = (u: number) => ({
     x: (1 - u) * (1 - u) * a.ax + 2 * (1 - u) * u * mx + u * u * a.bx,
     y: (1 - u) * (1 - u) * a.ay + 2 * (1 - u) * u * my + u * u * a.by,

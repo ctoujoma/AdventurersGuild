@@ -44,7 +44,7 @@ import { aCola, type ActView } from './intenciones';
 import { Impact, bandas, type BlowKind } from './impact';
 import { FIGHT_WIDE, useMedia } from './useWide';
 import { ORDEN_DURA, ordenPrimerGolpe, ordenTexto } from './fichaCombate';
-import { artesExp, atrasDe, bossNow, dollOf, nombreDe, recorteCara } from './jefeVisor';
+import { artesExp, atrasDe, bossNow, dollOf, fichaBarra, recorteCara } from './jefeVisor';
 import type { MinionKind } from '../data/rivales';
 import { aumentoQueCabe, pxCtx, sigueHueco } from './lienzo';
 import { list, t, tx } from '../textos';
@@ -148,16 +148,17 @@ function crewOf(
   });
 }
 
-/** Los enemigos de la barra de arriba: el jefe en grande y sus esbirros en pequeño. */
+/** Los enemigos de la barra de arriba: el jefe en grande; sus esbirros y las manadas, en pequeño. */
 function foesOf(c: CombatRun, name: string, minion?: MinionKind): FoeChip[] {
-  return c.foes().map((u) => ({
+  const foes = c.foes();
+  const jefes = foes.filter((u) => u.kind === 'jefe').length;
+  return foes.map((u) => ({
     id: u.id,
-    name: u.kind === 'jefe' ? name : nombreDe(u, minion),
+    ...fichaBarra(u, jefes, name, minion),
     hp: Math.max(0, u.hp) / u.max,
     now: Math.max(0, u.hp),
     max: Math.round(u.max),
     down: !alive(u),
-    big: u.kind === 'jefe',
     tipo: tipoDe(u.foe),
     phase: phaseView(u),
   }));
@@ -183,9 +184,10 @@ function soundOf(e: CombatEvent, isHero: (id: string) => boolean): [Sfx, number]
             ? ['shimmer', 0.7]
             : e.move === 'barrera'
               ? ['glint', 0.7]
-              : e.move === 'carga'
+              : e.move === 'carga' || e.move === 'salto'
                 ? ['whoosh', 0.7]
                 : null;
+    case 'cepo':
     case 'answer':
       return ['parry', 0.9];
     case 'fallo':
