@@ -93,7 +93,10 @@ export function maestriaDe(
   );
   const q = { cls: h.cls, lvl: h.lvl, ...(rama ? { rama } : {}) };
   // En el Campo y los duelos (todo abierto), sin maestrías, como las mejoras.
-  const de = (n: Nodo & { k: 'maestria' }) => ({ n, tiene: !st?.libre && puede(n, q, st) });
+  const de = (n: Nodo & { k: 'maestria' }) => ({
+    n,
+    tiene: !st?.libre && !st?.sinMaestrias && puede(n, q, st),
+  });
   const manejo = suyos.find((n) => !n.efecto);
   const efecto = suyos.find((n) => n.efecto);
   return {
