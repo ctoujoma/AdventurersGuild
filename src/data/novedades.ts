@@ -61,6 +61,11 @@ import templadoMejorar from '../assets/novedades/templado-mejorar.jpg';
 import templadoSubir from '../assets/novedades/templado-subir.jpg';
 import templadoLeyenda from '../assets/novedades/templado-leyenda.jpg';
 import templadoSobra from '../assets/novedades/templado-sobra.jpg';
+import areasFuego from '../assets/novedades/areas-fuego.jpg';
+import areasOla from '../assets/novedades/areas-ola.jpg';
+import areasGranizo from '../assets/novedades/areas-granizo.jpg';
+import areasLluvia from '../assets/novedades/areas-lluvia.jpg';
+import areasRemedio from '../assets/novedades/areas-remedio.jpg';
 
 export interface NewsSlide {
   card: GuideCard;
@@ -202,6 +207,15 @@ export const NEWS_DECKS: Record<string, NewsDeck> = {
       own(templadoSubir, 'subir'),
       own(templadoLeyenda, 'leyenda'),
       own(templadoSobra, 'sobra'),
+    ],
+  },
+  areas: {
+    slides: [
+      own(areasFuego, 'fuego'),
+      own(areasOla, 'ola'),
+      own(areasGranizo, 'granizo'),
+      own(areasLluvia, 'lluvia'),
+      own(areasRemedio, 'remedio'),
     ],
   },
 };

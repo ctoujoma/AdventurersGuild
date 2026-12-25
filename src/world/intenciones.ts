@@ -114,7 +114,7 @@ export function planIntents(
         break;
     }
     // La diana a los pies del blanco (de las que van a uno de los nuestros).
-    if (first && m.aim !== 'todos' && m.shape !== 'zona') {
+    if (first && m.shape !== 'zona') {
       if (m.shape !== 'linea') tele.push({ k: 'diana', x: first.x, y: first.feet, rx: 7 });
       if (!aimed.includes(first)) aimed.push(first);
     }
@@ -135,8 +135,10 @@ export function choiceRings(
   if (!r) return { color: '#e9e4f2', ids: [] };
   const ids: string[] = [];
   for (const id of r.para) {
-    const to = r.id === 'tiro_certero' ? id : intentOf(id)?.to[0];
-    if (to && !ids.includes(to)) ids.push(to);
+    const i = intentOf(id);
+    // (Las de área, bajo todos los que van a recibirla.)
+    const van = i?.move === 'barrido' ? i.to : (i?.to.slice(0, 1) ?? []);
+    for (const to of r.id === 'tiro_certero' ? [id] : van) if (!ids.includes(to)) ids.push(to);
   }
   for (const id of r.to) if (!ids.includes(id)) ids.push(id);
   return { color: FAMILY_HEX[RESPUESTAS[r.id].color], ids };

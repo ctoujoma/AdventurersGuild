@@ -52,6 +52,8 @@ export const AVISOS: readonly Aviso[] = [
   { id: 'acechadores', when: () => isBeta() },
   // El templado nuevo: tope por calidad, subir de calidad y desmontar (solo con Beta).
   { id: 'templado', when: () => isBeta() },
+  // Los ataques de área de los enemigos, cada uno con lo suyo (solo con Beta).
+  { id: 'areas', when: () => isBeta() },
 ];
 
 /** Si la partida ya ha ido (o está) de expedición. */

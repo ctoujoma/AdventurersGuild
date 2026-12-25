@@ -30,9 +30,11 @@ export type MoveId =
 
 /**
  * A quién apunta: su blanco de siempre, el más tocado (menos vida en proporción), el de más atrás
- * (los de lejos primero), uno de la segunda línea, a todos los de enfrente, a sí mismo o al suyo más tocado.
+ * (los de lejos primero), uno de la segunda línea, a todos los de enfrente, a los de una línea (delante
+ * o detrás), a sí mismo o al suyo más tocado.
  */
-export type Aim = 'blanco' | 'debil' | 'lejos' | 'atras' | 'todos' | 'yo' | 'aliado';
+export type Aim =
+  'blanco' | 'debil' | 'lejos' | 'atras' | 'todos' | 'delante' | 'detras' | 'yo' | 'aliado';
 
 /**
  * Los siete colores de R3 (`docs/combate-rumbo.md`, regla 2): lo que hace un especial, de héroe o
@@ -238,7 +240,31 @@ export interface MoveUse {
   tope?: number;
   /** Deja ardiendo a quien le entra (`QUEMA`): las veces que pasa (1, siempre). */
   quema?: number;
+  // Lo propio de cada ataque de área (el `barrido`; decidido el 25 de diciembre, `AREA`).
+  /** Deja brasas bajo uno de los alcanzados, que se quema. */
+  brasas?: true;
+  /** Lo que deja a los que alcanza: pegan más lento, más flojo o (a los de delante) los arrastra. */
+  deja?: 'aterido' | 'flojo' | 'arrastre';
+  /** No da a todos: tantas piedras sueltas, cada una a quien toque (`power`, el de cada una). */
+  piedras?: number;
+  /** No golpea: quema mientras cae (`power`, lo que quita en total a cada uno). */
+  llueve?: true;
 }
+
+/**
+ * Los ataques de área (segundos **de verdad**): lo que duran las brasas y lo que queman (veces su
+ * golpe; todo lo que queman, a mordiscos de `cada` s), la lluvia de ceniza, lo que tarda en caer la primera piedra del granizo y cada una tras la
+ * anterior, y lo que deja cada uno (`x`, lo que queda del ritmo o del golpe).
+ */
+export const AREA = {
+  cada: 0.8,
+  brasas: { golpe: 0.6, s: 4 },
+  lluvia: { s: 4 },
+  piedras: { primera: 0.7, cada: 0.5 },
+  aterido: { x: 0.6, s: 5 },
+  flojo: { x: 0.65, s: 6 },
+  arrastre: { s: 3 },
+} as const;
 
 /** Lo que quema un enemigo: veces su golpe, en esos segundos. */
 export const QUEMA = { golpe: 0.4, s: 4 };

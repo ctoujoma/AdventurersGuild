@@ -44,7 +44,7 @@ import { aCola, type ActView } from './intenciones';
 import { Impact, bandas, type BlowKind } from './impact';
 import { FIGHT_WIDE, useMedia } from './useWide';
 import { ORDEN_DURA, ordenPrimerGolpe, ordenTexto } from './fichaCombate';
-import { artesExp, atrasDe, bossNow, dollOf, fichaBarra, recorteCara } from './jefeVisor';
+import { artesExp, atrasDe, bossNow, mandaDe, dollOf, fichaBarra, recorteCara } from './jefeVisor';
 import type { MinionKind } from '../data/rivales';
 import { aumentoQueCabe, pxCtx, sigueHueco } from './lienzo';
 import { list, t, tx } from '../textos';
@@ -677,7 +677,7 @@ export function BossFight({
             script,
             at,
             entrada: ENTRADA,
-            jefe: kind,
+            ...mandaDe(fight),
             atras: d.atras,
             filas: filasDe(ctl.current.wide),
             ...(at >= T ? { fin: { won, at: T } } : {}),

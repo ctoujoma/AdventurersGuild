@@ -91,6 +91,16 @@ function seedNum(s: string): number {
   return h;
 }
 
+/**
+ * Quién manda al otro lado, para la escena en directo: el jefe de la historia o, en una expedición o
+ * un encargo, la ficha del enemigo (el cielo que trae un guardián a media vida).
+ */
+export function mandaDe(f: BossFight): { jefe: BossKind } | { foe?: string } {
+  if (!f.foe) return { jefe: f.boss };
+  const foe = f.sim?.setup.units.find((u) => u.side === 'e')?.foe;
+  return foe ? { foe } : {};
+}
+
 /** El muñeco de una unidad enemiga de la pelea de un jefe: el jefe calcado o su esbirro. */
 export function dollOf(boss: BossKind, u: Pick<Unit, 'id' | 'kind'>): FoeArt {
   if (u.kind === 'jefe') return bossFoeArt(boss);

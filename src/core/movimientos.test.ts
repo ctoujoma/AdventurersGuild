@@ -37,9 +37,10 @@ const contra = (foe: string, diff = 10, seed = 'm') =>
   pelea(seed, packUnits('bestia', diff, 1, 0, { foe: foe as keyof typeof FOES }));
 
 describe('las fichas de los enemigos (T3.1)', () => {
-  it('cada una, de 1 a 3 movimientos por fase (el golpe y hasta dos que avisan)', () => {
+  it('cada una, de 1 a 3 movimientos por fase (el golpe y hasta dos que avisan, sin contar la furia de una vez)', () => {
     for (const [id] of Object.entries(DEFS))
-      for (const moves of movesByPhase(id)) expect(moves.length, id).toBeLessThanOrEqual(2);
+      for (const moves of movesByPhase(id))
+        expect(moves.filter((m) => m.id !== 'furia').length, id).toBeLessThanOrEqual(2);
   });
 
   it('cada movimiento, con su color de R3 (aprobados en 2b; 4c)', () => {
@@ -184,7 +185,10 @@ describe('las peleas con fichas (solo con Beta)', () => {
     for (let i = 0; i < 30 && !v.result; i++) v.tick();
     expect(h.hp).toBeLessThan(from);
 
-    const a = new Combat(contra('oso', 45, 'a'));
+    // (Que aguanten: el oso suelta antes el Zarpazo.)
+    const st = contra('oso', 45, 'a');
+    for (const u of st.units) u.max = u.hp *= 20;
+    const a = new Combat(st);
     while (!a.result && !a.heroes().some((x) => x.held)) a.tick();
     const held = a.heroes().find((x) => x.held)!;
     const n = a.events.filter((e) => e.kind === 'hit' && e.from === held.id).length;

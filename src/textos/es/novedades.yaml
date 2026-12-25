@@ -243,3 +243,20 @@ templado:
   sobra:
     titulo: "Lo que sobra, sirve"
     texto: "Ahora todas las armas se desmontan, aunque ya sepas hacerlas. Vender da más oro; desmontar da material para mejorar las demás."
+areas:
+  nombre: "Ataques de área (Beta)"
+  fuego:
+    titulo: "Fuego a los de delante"
+    texto: "Antes todos los golpes a todos eran iguales. Ahora cada enemigo tiene el suyo: el aliento de fuego y el zarpazo dan solo a tu primera línea, y el fuego deja brasas bajo uno."
+  ola:
+    titulo: "Golpes que dejan algo"
+    texto: "La ola negra se lleva a los de delante unos segundos. Con el aliento helado tu grupo pega más lento y, con el Lamento, más flojo."
+  granizo:
+    titulo: "Granizo"
+    texto: "A media vida, los dos grandes de la nieve lo hacen caer: seis piedras, cada una a quien le toque."
+  lluvia:
+    titulo: "Lluvia de ceniza"
+    texto: "A media vida, la Dragona y el jabalí de ceniza cubren el cielo y queman a los de tu segunda línea."
+  remedio:
+    titulo: "Cómo pararlos"
+    texto: "Todos avisan en azul: páralos con una reacción azul. Si llegas tarde, una verde quita al grupo el fuego, el veneno y la sangre."
