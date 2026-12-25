@@ -1,0 +1,232 @@
+/**
+ * Una partida de duelos con otro jugador, de principio a fin: se saludan, eligen equipo, pelean y
+ * se apunta quién va ganando (al mejor de tres). Solo sabe de mensajes (`Enlace`): le da igual que
+ * al otro lado haya un amigo o el rival de prácticas (`practica`).
+ */
+import {
+  Duelo,
+  EQUIPO_SERIE,
+  Maquina,
+  equipoValido,
+  otroBando,
+  type Bando,
+  type Equipo,
+  type OrdenDuelo,
+} from '../core/duelo';
+import { Sincro, type MsgPaso } from '../core/duelo-sincro';
+import type { Enlace, EstadoEnlace } from '../platform/online';
+
+/** Rondas que hay que ganar. */
+export const GANA_CON = 2;
+/** Segundos de pausa al empezar, para elegir blancos (sin «Auto», decidido en el rework). */
+export const PREVIA = 6;
+const PASO = 100;
+/** Lo que se puede llevar de retraso para luego correr (ms): lo demás se pierde. */
+const ATRASO = 400;
+
+export type Fase = 'saluda' | 'sala' | 'pelea' | 'fin' | 'roto';
+
+type Msg =
+  | { k: 'hola'; v: string; nombre: string }
+  | { k: 'listo'; equipo: Equipo; n: string }
+  | { k: 'ping' | 'pong'; t: number }
+  | MsgPaso;
+
+interface Listo {
+  equipo: Equipo;
+  n: string;
+}
+
+export class Partida {
+  fase: Fase = 'saluda';
+  otro = '';
+  /** El otro lleva otra versión del juego: podrían no ver la misma pelea. */
+  otraVersion = false;
+  marcador: Record<Bando, number> = { a: 0, b: 0 };
+  /** Quién ha ganado las que hacían falta (hasta que empieza otra). */
+  campeon: Bando | null = null;
+  ronda = 0;
+  sincro: Sincro | null = null;
+  /** Lo que queda de la pausa del principio (s). */
+  previa = 0;
+  /** Lo que tarda un mensaje en ir y volver (ms). */
+  ms: number | null = null;
+  onCambio: () => void = () => {};
+  private listos: Record<Bando, Listo | null> = { a: null, b: null };
+  private ultimo = 0;
+  private debe = 0;
+  private sondeo = 0;
+
+  constructor(
+    private readonly enlace: Enlace,
+    readonly yo: Bando,
+    readonly nombre: string,
+    private readonly version: string,
+  ) {
+    enlace.onMensaje = (m) => this.recibe(m as Msg);
+    enlace.onEstado = (e) => this.estado(e);
+    if (enlace.estado !== 'esperando') this.estado(enlace.estado);
+  }
+
+  get rival(): Bando {
+    return otroBando(this.yo);
+  }
+
+  get duelo(): Duelo | null {
+    return this.sincro?.duelo ?? null;
+  }
+
+  estaListo(b: Bando): boolean {
+    return !!this.listos[b];
+  }
+
+  /** Con este equipo, a pelear (cuando el otro también quiera). */
+  listo(equipo: Equipo): void {
+    if (this.listos[this.yo] || this.fase === 'pelea' || this.fase === 'roto') return;
+    const l: Listo = { equipo, n: Math.random().toString(36).slice(2, 10) };
+    this.listos[this.yo] = l;
+    this.enlace.envia({ k: 'listo', ...l } satisfies Msg);
+    this.empieza();
+    this.onCambio();
+  }
+
+  pide(o: OrdenDuelo): void {
+    if (this.fase === 'pelea') this.sincro?.pide(o);
+  }
+
+  sal(): void {
+    this.enlace.cierra();
+  }
+
+  /** Lo que ha pasado del paso de ahora (0–1): para que la escena no vaya a saltos. */
+  get entre(): number {
+    return this.sincro?.esperando || this.previa > 0 ? 0 : Math.min(1, this.debe / PASO);
+  }
+
+  /** Avanza lo que toque hasta `ahora` (ms). Se llama a menudo, y al llegar cada mensaje. */
+  mueve(ahora: number): void {
+    const dt = Math.max(0, ahora - (this.ultimo || ahora));
+    this.ultimo = ahora;
+    if (this.fase !== 'roto' && this.fase !== 'saluda' && ahora - this.sondeo > 1000) {
+      this.sondeo = ahora;
+      this.enlace.envia({ k: 'ping', t: ahora } satisfies Msg);
+    }
+    const s = this.sincro;
+    if (this.fase !== 'pelea' || !s) return;
+    if (this.previa > 0) {
+      this.previa = Math.max(0, this.previa - dt / 1000);
+      return;
+    }
+    this.debe = Math.min(ATRASO, this.debe + dt);
+    while (this.debe >= PASO && s.avanza()) this.debe -= PASO;
+    if (s.duelo.fin) this.acaba(s.duelo);
+  }
+
+  private estado(e: EstadoEnlace): void {
+    if (e === 'conectado')
+      this.enlace.envia({ k: 'hola', v: this.version, nombre: this.nombre } satisfies Msg);
+    else if (e === 'roto') this.fase = 'roto';
+    this.onCambio();
+  }
+
+  private recibe(m: Msg): void {
+    switch (m?.k) {
+      case 'hola':
+        this.otro = String(m.nombre).trim().slice(0, 20) || '?';
+        this.otraVersion = m.v !== this.version;
+        if (this.fase === 'saluda') this.fase = 'sala';
+        this.onCambio();
+        return;
+      case 'listo': {
+        const equipo = equipoValido(m.equipo);
+        if (!equipo || this.listos[this.rival]) return;
+        this.listos[this.rival] = { equipo, n: String(m.n).slice(0, 20) };
+        this.empieza();
+        this.onCambio();
+        return;
+      }
+      case 'paso':
+        this.sincro?.recibe(m);
+        // Con la pestaña detrás de otra, el reloj del navegador va a tirones: empujan los mensajes.
+        this.mueve(performance.now());
+        return;
+      case 'ping':
+        this.enlace.envia({ k: 'pong', t: m.t } satisfies Msg);
+        return;
+      case 'pong':
+        if (typeof m.t === 'number') this.ms = Math.max(0, Math.round(performance.now() - m.t));
+        return;
+    }
+  }
+
+  /** Si los dos están listos, empieza la ronda: la semilla sale de un número de cada uno. */
+  private empieza(): void {
+    const { a, b } = this.listos;
+    if (!a || !b || this.fase === 'pelea') return;
+    this.listos = { a: null, b: null };
+    if (this.campeon) {
+      this.campeon = null;
+      this.marcador = { a: 0, b: 0 };
+    }
+    this.ronda++;
+    this.sincro = new Sincro(
+      new Duelo(`${a.n}:${b.n}`, a.equipo, b.equipo),
+      this.yo,
+      this.ronda,
+      (m) => this.enlace.envia(m),
+    );
+    this.previa = PREVIA;
+    this.debe = 0;
+    this.fase = 'pelea';
+  }
+
+  private acaba(d: Duelo): void {
+    this.fase = 'fin';
+    const g = d.fin!.gana;
+    if (g && ++this.marcador[g] >= GANA_CON) this.campeon = g;
+    this.onCambio();
+  }
+}
+
+/** Un cable entre dos partidas del mismo ordenador (para practicar y para las pruebas). */
+export function cable(): [Enlace, Enlace] {
+  const nuevo = (): Enlace => ({
+    estado: 'conectado',
+    envia: () => {},
+    cierra: () => {},
+    onEstado: () => {},
+    onMensaje: () => {},
+  });
+  const [x, y] = [nuevo(), nuevo()];
+  const une = (de: Enlace, a: Enlace) => {
+    de.envia = (m) => queueMicrotask(() => a.onMensaje(JSON.parse(JSON.stringify(m))));
+    de.cierra = () => queueMicrotask(() => a.onEstado('roto'));
+  };
+  une(x, y);
+  une(y, x);
+  return [x, y];
+}
+
+/** Practicar: otra partida igual al otro lado, que juega sola. */
+export function practica(nombre: string, rival: string, version: string): Partida {
+  const [mio, suyo] = cable();
+  const el = new Partida(suyo, 'b', rival, version);
+  let maquina: Maquina | null = null;
+  let paso = -1;
+  const prepara = () => {
+    if (el.fase === 'sala' || el.fase === 'fin')
+      el.listo({ semilla: `maquina-${el.ronda}`, heroes: [...EQUIPO_SERIE] });
+    if (el.fase === 'pelea') maquina = new Maquina('b', String(Math.random()));
+  };
+  el.onCambio = prepara;
+  const yo = new Partida(mio, 'a', nombre, version);
+  const reloj = setInterval(() => {
+    if (el.fase === 'roto') return clearInterval(reloj);
+    el.mueve(performance.now());
+    const d = el.duelo;
+    if (!d || !maquina || d.fin || d.step === paso) return;
+    paso = d.step;
+    for (const o of maquina.piensa(d)) el.pide(o);
+  }, 50);
+  return yo;
+}

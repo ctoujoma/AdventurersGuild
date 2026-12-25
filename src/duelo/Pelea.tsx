@@ -1,0 +1,284 @@
+/**
+ * La pelea del duelo: arriba, los del rival con lo que preparan; en medio, la escena; abajo, tus
+ * tarjetas (las de siempre, `FightCrew`). Los botones no se aplican aquí: se piden a la partida,
+ * que los hace valer en los dos ordenadores a la vez.
+ */
+import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
+import { ATK_ICON, FAMILY_HEX } from '../art/intenciones';
+import { RETARDO } from '../core/duelo-sincro';
+import { ABILITIES, STEP, alive, type Unit } from '../core/fight';
+import type { AtaqueId } from '../core/clases';
+import { t } from '../textos';
+import { FightCrew, crewCard } from '../ui/FightCrew';
+import { Life } from '../ui/FightHud';
+import { PixIcon } from '../ui/PixIcon';
+import { Portrait } from '../ui/Portrait';
+import { aCola, actsOf, type ActView } from '../ui/intenciones';
+import { aumentoQueCabe, sigueHueco } from '../ui/lienzo';
+import { ESCRITORIO } from '../world/visor/encuadre';
+import { EscenaDuelo } from './escena';
+import type { Partida } from './partida';
+
+/** Cuadros por segundo de la escena y cada cuánto se repintan las tarjetas (ms). */
+const CUADRO = 1000 / 30;
+const TARJETAS = 100;
+/** Cuánto se espera al otro sin decir nada (ms). */
+const CALLA = 600;
+
+const corto = (u: Unit) => u.name.split(' ')[0]!;
+
+export function Pelea({ partida: p }: { partida: Partida }) {
+  const d = p.duelo!;
+  const [, pinta] = useReducer((n: number) => n + 1, 0);
+  const [elegido, setElegido] = useState<string | null>(null);
+  const [rendirse, setRendirse] = useState(false);
+  const [espera, setEspera] = useState(false);
+  // Lo elegido en la pausa del principio: aún no ha llegado a la pelea, pero ya se enseña.
+  const [antes, setAntes] = useState<{ to: Record<string, string>; cola: string[] }>({
+    to: {},
+    cola: [],
+  });
+  const enPausa = d.step <= RETARDO;
+  const lienzo = useRef<HTMLCanvasElement>(null);
+  const escena = useMemo(() => new EscenaDuelo(ESCRITORIO, d, p.yo), [d, p]);
+  escena.elegido = elegido;
+  const mios = d.bando(p.yo);
+  const suyos = d.bando(p.rival);
+
+  // El reloj va aparte del dibujo: con la pestaña detrás, el navegador no pinta, pero esto sigue.
+  useEffect(() => {
+    let parado = 0;
+    let anterior = performance.now();
+    const id = setInterval(() => {
+      const ahora = performance.now();
+      p.mueve(ahora);
+      parado = p.previa <= 0 && p.sincro?.esperando ? parado + ahora - anterior : 0;
+      anterior = ahora;
+      setEspera(parado > CALLA);
+    }, 25);
+    const tarjetas = setInterval(() => pinta(0), TARJETAS);
+    return () => {
+      clearInterval(id);
+      clearInterval(tarjetas);
+    };
+  }, [p]);
+
+  useEffect(() => {
+    const c = lienzo.current!;
+    const ctx = c.getContext('2d')!;
+    let img: ImageData | null = null;
+    const hueco = sigueHueco(
+      c,
+      (W, H) =>
+        aumentoQueCabe(
+          [5, 4, 3, 2, 1],
+          W,
+          H,
+          W > H,
+          (e) => e.w >= (W > H ? 230 : 180) && e.h >= 96,
+        ),
+      () => c.parentElement!.clientWidth > c.parentElement!.clientHeight,
+      (e) => {
+        escena.encuadra(e);
+        img = null;
+      },
+    );
+    let raf = 0;
+    let ultimo = 0;
+    const cuadro = (ahora: number) => {
+      raf = requestAnimationFrame(cuadro);
+      if (ahora - ultimo < CUADRO - 2) return;
+      ultimo = ahora;
+      const b = escena.pinta((d.step + p.entre) * STEP, ahora / 1000);
+      if (!img || img.width !== b.w || img.height !== b.h)
+        img = new ImageData(new Uint8ClampedArray(b.data.buffer as ArrayBuffer), b.w, b.h);
+      ctx.putImageData(img, 0, 0);
+    };
+    raf = requestAnimationFrame(cuadro);
+    return () => {
+      cancelAnimationFrame(raf);
+      hueco.deja();
+    };
+  }, [d, p, escena]);
+
+  const contra = (id: string) => {
+    const quien = elegido ? [elegido] : mios.filter(alive).map((u) => u.id);
+    for (const who of quien) p.pide({ kind: 'target', who, to: id });
+    if (enPausa)
+      setAntes((x) => ({
+        ...x,
+        to: { ...x.to, ...Object.fromEntries(quien.map((w) => [w, id])) },
+      }));
+    setElegido(null);
+  };
+  const toca = (id: string) => {
+    const u = d.unit(id);
+    if (!u || !alive(u)) return;
+    if (suyos.includes(u)) contra(id);
+    else setElegido((x) => (x === id ? null : id));
+  };
+  const usa = (id: string, a: Pick<ActView, 'kind' | 'ready' | 'why' | 'queued'>) => {
+    // En la pausa del principio y mientras recarga, se queda en cola.
+    if (aCola(a as ActView, p.previa > 0)) {
+      p.pide({ kind: 'cola', who: id, act: a.kind });
+      const k = `${id}:${a.kind}`;
+      if (enPausa)
+        setAntes((x) => ({
+          ...x,
+          cola: x.cola.includes(k) ? x.cola.filter((y) => y !== k) : [...x.cola, k],
+        }));
+    } else if (a.ready) p.pide({ kind: a.kind === 'respuesta' ? 'respond' : 'skill', who: id });
+  };
+
+  const crew = mios.map((u) => {
+    const va = (enPausa && antes.to[u.id]) || u.target;
+    const to = va ? d.unit(va) : undefined;
+    const acts = actsOf(u, d.choices(u.id), suyos);
+    return crewCard(u, {
+      name: corto(u),
+      look: escena.lookDe(u.id),
+      acts: enPausa
+        ? acts.map((a) => (antes.cola.includes(`${u.id}:${a.kind}`) ? { ...a, queued: true } : a))
+        : acts,
+      note: to && alive(to) ? `→ ${corto(to)}` : '',
+    });
+  });
+
+  // Con teclado: 1, 2 y 3, los especiales; Q, W y E, las reacciones.
+  const actos = useRef(crew);
+  actos.current = crew;
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => {
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      const i = ['Digit1', 'Digit2', 'Digit3', 'KeyQ', 'KeyW', 'KeyE'].indexOf(e.code);
+      if (i < 0) return;
+      const h = actos.current[i % 3];
+      const a = h?.acts?.find((x) => (x.kind === 'respuesta') === i >= 3);
+      if (h && a && !h.down) usa(h.id, a);
+    };
+    addEventListener('keydown', tecla);
+    return () => removeEventListener('keydown', tecla);
+  }, [p]);
+
+  const alTocar = (e: PointerEvent) => {
+    const c = lienzo.current!;
+    const r = c.getBoundingClientRect();
+    const id = escena.en(
+      ((e.clientX - r.left) / r.width) * c.width,
+      ((e.clientY - r.top) / r.height) * c.height,
+    );
+    if (id) toca(id);
+    else setElegido(null);
+  };
+
+  return (
+    <div class="duelo-pelea">
+      <header class="duelo-rival">
+        <ul aria-label={t('duelo.pelea.suyos', { nombre: p.otro })}>
+          {suyos.map((u) => (
+            <Rival key={u.id} u={u} escena={escena} mios={mios} onToca={() => toca(u.id)} />
+          ))}
+        </ul>
+        <div class="duelo-datos">
+          <b>{p.otro}</b>
+          <span>
+            {t('duelo.pelea.ronda', { n: p.ronda })}
+            {' · '}
+            {t('duelo.sala.marcador', { yo: p.marcador[p.yo], el: p.marcador[p.rival] })}
+          </span>
+          {p.ms !== null && <span>{t('duelo.sala.ping', { ms: p.ms })}</span>}
+          <button
+            class="btn btn-wood"
+            onClick={() => {
+              if (rendirse) p.pide({ kind: 'rendir', who: '' });
+              setRendirse(!rendirse);
+            }}
+          >
+            {rendirse ? t('duelo.pelea.seguro') : t('duelo.pelea.rendirse')}
+          </button>
+        </div>
+      </header>
+      <div class="fight-stage duelo-escena">
+        <canvas ref={lienzo} class="fight-canvas" onPointerDown={alTocar} />
+        {p.previa > 0 && (
+          <div class="duelo-aviso" role="status">
+            <b>{Math.ceil(p.previa)}</b>
+            <strong>{t('duelo.pelea.empieza')}</strong>
+            <p>{t('duelo.pelea.empieza_que')}</p>
+            <p class="duelo-teclas">{t('duelo.pelea.teclas')}</p>
+          </div>
+        )}
+        {espera && (
+          <div class="duelo-aviso" role="status">
+            <strong>{t('duelo.pelea.espera', { nombre: p.otro })}</strong>
+          </div>
+        )}
+        {p.sincro?.distinto !== null && p.sincro && (
+          <p class="duelo-mal duelo-abajo">
+            {t('duelo.pelea.distinto', { paso: p.sincro.distinto! })}
+          </p>
+        )}
+      </div>
+      <div class="fight-bottom">
+        <FightCrew
+          crew={crew}
+          label={t('duelo.pelea.tuyos')}
+          playing
+          chosen={elegido}
+          onSkill={() => {}}
+          onAct={usa}
+          onPick={toca}
+          colocando={p.previa > 0}
+        />
+      </div>
+    </div>
+  );
+}
+
+/** Uno del rival: su cara, su vida y, si carga un especial, cuál es, de qué color y a quién va. */
+function Rival({
+  u,
+  escena,
+  mios,
+  onToca,
+}: {
+  u: Unit;
+  escena: EscenaDuelo;
+  mios: Unit[];
+  onToca: () => void;
+}) {
+  const av = escena.duelo.avisoVisible(u);
+  const color = av ? FAMILY_HEX[av.color] : undefined;
+  const va = av ? mios.filter((m) => av.to.includes(m.id)) : [];
+  const a = u.ability as AtaqueId;
+  return (
+    <li>
+      <button
+        class={`duelo-ficha ${av ? 'is-avisa' : ''} ${alive(u) ? '' : 'is-down'}`}
+        style={{ '--c': color ?? 'transparent' }}
+        disabled={!alive(u)}
+        onClick={onToca}
+      >
+        <Portrait look={escena.lookDe(u.id)} scale={1} alive={alive(u)} />
+        <span class="duelo-ficha-info">
+          <span class="duelo-ficha-nombre">{corto(u)}</span>
+          <Life hp={u.hp / u.max} foe />
+          <span class="duelo-ficha-que">
+            <PixIcon id={ATK_ICON[a]} color={color ?? '#8b9bb4'} size={12} />
+            {ABILITIES[a].name}
+            {av && (
+              <em>
+                {va.length === 0
+                  ? t('duelo.pelea.a_los_suyos')
+                  : va.length > 1
+                    ? t('duelo.pelea.a_todos')
+                    : t('duelo.pelea.a_uno', { nombre: corto(va[0]!) })}
+              </em>
+            )}
+          </span>
+        </span>
+        {av && <i class="duelo-carga" style={{ width: `${av.k * 100}%` }} />}
+      </button>
+    </li>
+  );
+}

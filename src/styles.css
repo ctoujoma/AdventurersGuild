@@ -13237,7 +13237,9 @@ div.item-count {
 .fight,
 .raid-hud,
 .raid-tira,
-.fres {
+.fres,
+.duelo,
+.duelo-pelea {
   --vidrio: rgb(17 14 28 / 0.84);
   --vidrio-fuerte: rgb(17 14 28 / 0.95);
   --filo: rgb(254 174 52 / 0.55);

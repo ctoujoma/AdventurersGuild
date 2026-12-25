@@ -60,7 +60,7 @@ Lo contestado está abajo.
 el rework de los adornos (antes del trofeo colocable).
 
 0. **Lo que no necesita combate ni servidor** (se puede hacer ya, cuando el usuario diga):
-   - Capa `src/platform/online.ts`: el juego le pide cosas (abrir duelo, mandar toques, subir
+   - (Hecha para el duelo.) Capa `src/platform/online.ts`: el juego le pide cosas (abrir duelo, mandar toques, subir
      tarjeta, leer tablón) y por dentro hoy hay WebRTC; con Epic cambia lo de dentro.
    - Contadores del tablón en `core/feats.ts` (renombre de la temporada, jefes, asaltos
      aguantados…) y **topes por día** contra trampas (R5).
@@ -68,7 +68,7 @@ el rework de los adornos (antes del trofeo colocable).
    - Registro de «lo más épico» de la partida, para la gaceta.
 1. **Dónde va la Arena** (decisión con bocetos y un prototipo): sala normal, jardín con escena
    propia o tejado. Encargo para el agente de arte o de interfaz. El Palomar es una sala normal.
-2. **Duelo en directo** (tras el rework del combate):
+2. **Duelo en directo** (prototipo hecho, abajo; falta meterlo en el juego):
    - WebRTC con códigos: uno crea la invitación y se la pasa al otro por mensaje; el otro
      contesta con otro código. Servidores STUN públicos y sin TURN: en algunas redes no
      conectará, y hay que decirlo con un aviso claro.
@@ -87,6 +87,32 @@ el rework de los adornos (antes del trofeo colocable).
    - Logros de Steam y de Google Play.
 5. **Más tarde:** jefe de la comarca, expedición conjunta (hasta 6 héroes, partes iguales),
    regalos, visitas en directo con propina, torneo mensual y caravanas.
+
+## El prototipo del duelo (25 de diciembre)
+
+Hecho para saber qué es posible: **un duelo de verdad entre dos ordenadores**, aparte del juego.
+
+- **Probarlo:** `npm run duelo` deja `dist/duelo/index.html`, un solo fichero que se puede mandar a
+  un amigo y abrir desde el disco. Al fusionar en `main`, queda publicado en `/duelo/`, y la
+  invitación pasa a ser un enlace. «Practicar solo» pelea contra la máquina.
+- **Qué lleva:** 3 contra 3 a nivel 10 con fichas iguales; cada uno elige clase, arma, especial y
+  reacción (el árbol entero). Pausa de 6 s para elegir blancos, sin «Auto», al mejor de tres.
+- **Cómo va** (de dentro afuera):
+  - `core/duelo.ts`: héroes contra héroes con el motor de siempre, sin tocarlo (el «espejo» y los
+    avisos de héroe como intenciones). Perillas: `NIVEL_DUELO`, `VIDA_DUELO`, `PRIMERO`.
+  - `core/duelo-sincro.ts`: los dos al mismo paso. Lo que pulsas vale 0,3 s después en los dos
+    (`RETARDO`); cada segundo se comparan huellas de la pelea.
+  - `platform/online.ts` (la capa del paso 0) y `online-codigo.ts`: WebRTC con códigos de unas 100
+    a 200 letras. Con Epic solo cambia esto.
+  - `duelo/`: la partida (`partida.ts`), la escena (`escena.ts`, con los gestos del visor) y la
+    pantalla.
+- **Medido:** un duelo ronda el minuto; con el mismo equipo no gana más ningún lado; la máquina que
+  reacciona gana 100 de 100 a la que no. Entre dos Chromium en la misma máquina, conecta en 0,1 s,
+  también si el código se pega un minuto después.
+- **Sin probar:** dos casas de verdad, Firefox y Safari. Sin TURN, en algunas redes no conectará
+  (lo avisa a los 30 s).
+- **Lo que no hace:** apuestas, heridas y tus héroes de la partida. Desviar no para el segundo tiro
+  y las inmunidades (Antídoto, Liberar) aún no valen contra especiales de héroe.
 
 **Quién:** el paso 0 lo puede hacer un agente sin chocar con el rework de la interfaz (núcleo y
 plataforma). El paso 1 es de arte o interfaz. El paso 2, el agente principal, tras el combate.
