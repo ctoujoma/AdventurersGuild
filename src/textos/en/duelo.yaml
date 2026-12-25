@@ -20,10 +20,17 @@ conecta:
   buscando: "Getting your code ready…"
   paso1: "Send this code to your friend"
   paso1_enlace: "Send this link to your friend"
-  paso2: "Paste the code they send back"
+  paso2: "Open the link they send back, or paste their code here"
   pega: "Paste your friend's code"
   devuelve: "Send this code back to your friend"
-  devuelve_que: "You start as soon as they paste it. Don't close this page."
+  devuelve_enlace: "Send this link back to your friend"
+  devuelve_que: "You start as soon as they open it. Don't close this page."
+  pegar: "Paste and connect"
+  # Lo que sale en la notificación del móvil mientras se espera.
+  espera_titulo: "Waiting for your friend"
+  lumbre: "The hearth crackles so your phone doesn't put the game to sleep while you send the code. Don't silence it until you connect."
+  dormida: "Your phone put the game to sleep for {s} seconds and this code may no longer connect. Better get a new one and send it again."
+  otro: "New code"
   copia: "Copy"
   copiado: "Copied"
   comparte: "Share"
@@ -36,6 +43,11 @@ conecta:
   datos: "Details: here, {aqui}; there, {alli}; state: {estado}."
   sitios: "{casa} local, {ocultos} hidden, {fuera} external"
   fallo: "The connection couldn't be set up. Reload the page and try again."
+# Al abrir el enlace que devuelve el amigo: se le da a la pestaña que está esperando.
+entrega:
+  buscando: "Looking for your invitation…"
+  hecho: "Connecting! Go back to the tab where you sent the invitation: the duel is there. You can close this one."
+  nadie: "I can't find your open invitation in this browser. If it is somewhere else, copy this code and paste it there."
 # Los dos en la misma red.
 cerca:
   titulo: "We are on the same wifi"

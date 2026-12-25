@@ -20,8 +20,8 @@ import {
 const STUN = ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'];
 /** Lo más que se espera a que el navegador encuentre sus direcciones (ms). */
 const BUSCA = 4000;
-/** Cada cuánto se vuelve a probar mientras no conecta (ms): pegar el código a mano tarda. */
-const REINTENTA = 4000;
+/** Cada cuánto se vuelve a llamar mientras no conecta (ms): menos de lo que tarda en cansarse. */
+const REINTENTA = 12000;
 
 export type EstadoEnlace = 'esperando' | 'conectado' | 'roto';
 
@@ -83,6 +83,7 @@ class Directo implements Enlace {
   /** El mismo canal por los dos lados (`negotiated`): no hay que esperar a que lo abra uno. */
   private readonly canal = this.pc.createDataChannel('jarro', { negotiated: true, id: 1 });
   private reloj: ReturnType<typeof setInterval> | undefined;
+  private vez = 0;
 
   constructor() {
     this.canal.onopen = () => this.pasa('conectado');
@@ -118,6 +119,31 @@ class Directo implements Enlace {
     this.pc.close();
   }
 
+  /**
+   * Mientras se espera la respuesta, la puerta que la operadora ha abierto para este código se cierra
+   * si no sale nada por ella, y en datos móviles el navegador deja de cuidarla a los 2 minutos. Con
+   * una respuesta provisional de nadie (la de verdad la cambia luego) sigue llamando y no se cierra.
+   */
+  async sujeta(): Promise<void> {
+    const s = leeSdp('offer', this.pc.localDescription?.sdp ?? '');
+    const fuera = s?.sitios.filter((x) => x.tipo === 'srflx').slice(0, 2) ?? [];
+    if (!fuera.length) return;
+    const nadie: Senas = {
+      tipo: 'answer',
+      ufrag: 'nadie000',
+      pwd: 'nadie000nadie000nadie000',
+      huella: [...crypto.getRandomValues(new Uint8Array(32))],
+      // A nuestra propia dirección de fuera: sale por la puerta sin molestar a nadie.
+      sitios: fuera,
+    };
+    try {
+      await this.pc.setRemoteDescription({ type: 'pranswer', sdp: hazSdp(nadie) });
+      if (this.pc.signalingState === 'have-remote-pranswer') this.busca(nadie);
+    } catch {
+      // Un navegador sin respuestas provisionales: como antes.
+    }
+  }
+
   /** El código con lo nuestro, cuando el navegador ya sabe sus direcciones. */
   async codigo(tipo: Senas['tipo']): Promise<string> {
     await new Promise<void>((ok) => {
@@ -135,17 +161,19 @@ class Directo implements Enlace {
   }
 
   /**
-   * Por dónde se encuentra al otro. Se le repite cada poco: entre que uno tiene su código y el otro
-   * lo pega pasa un rato, y el navegador deja de probar antes.
+   * Por dónde se encuentra al otro. A los 15 s sin respuesta el navegador deja de llamar, y si se le
+   * repite la misma dirección no hace caso: cada vez va con otra `generation`, que cuenta como nueva.
+   * Así se sigue llamando (y la puerta de este lado, abierta) lo que tarden en pasarse el código.
    */
   busca(s: Senas): void {
+    clearInterval(this.reloj);
     const prueba = () => {
+      this.vez++;
       s.sitios.forEach((x, i) => {
-        void this.pc
-          .addIceCandidate({ candidate: lineaSitio(x, i), sdpMid: '0', sdpMLineIndex: 0 })
-          .catch(() => {
-            // Una dirección que este navegador no entiende: quedan las demás.
-          });
+        const candidate = `${lineaSitio(x, i)} generation ${this.vez}`;
+        void this.pc.addIceCandidate({ candidate, sdpMid: '0', sdpMLineIndex: 0 }).catch(() => {
+          // Una dirección que este navegador no entiende: quedan las demás.
+        });
       });
     };
     prueba();
@@ -159,8 +187,10 @@ export async function invita(): Promise<InvitacionAbierta> {
   await d.pc.setLocalDescription(await d.pc.createOffer());
   let puesta = false;
   let alli = cuentaSitios([]);
+  const codigo = await d.codigo('offer');
+  await d.sujeta();
   return {
-    codigo: await d.codigo('offer'),
+    codigo,
     enlace: d,
     async responde(codigo) {
       const s = deCodigo(codigo);
