@@ -215,3 +215,17 @@ especiales:
   remate:
     titulo: "Remate de legendaria"
     texto: "Con un arma legendaria, los especiales que pegan acaban con el efecto de esa arma. Prueba a combinarlos."
+acechadores:
+  nombre: "Acechadores (Beta)"
+  tres:
+    titulo: "Tres enemigos nuevos"
+    texto: "El lobo acechador, el trasgo cuchillero y el degollador. Va uno con su manada o su banda, y dos en las expediciones lejanas."
+  salto:
+    titulo: "Van a por los de atrás"
+    texto: "Avisan en rojo, saltan sobre tu primera línea y se quedan pegando a uno de los de detrás. Para el salto con una reacción roja o usa Provocar."
+  trampa:
+    titulo: "La Trampa espera"
+    texto: "La del explorador se queda puesta entre tus dos líneas. El primer enemigo que salte o cargue cae en ella y se queda clavado."
+  manada:
+    titulo: "Ya no van todos a por uno"
+    texto: "Los enemigos se reparten y cambian de blanco de vez en cuando. Provocar vale más que antes."

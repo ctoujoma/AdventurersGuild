@@ -288,6 +288,10 @@ export interface FightUnit {
   away?: number;
   /** Lo que tardó en llegar en su último viaje (s): de ahí, su ritmo. */
   trip?: number;
+  /** Se ha colado de un salto en la segunda línea (el acechador): cualquiera puede ir a por él. */
+  colado?: boolean;
+  /** Tiene la Trampa puesta: la ranura que recargará cuando alguien caiga. */
+  trampa?: Ranura;
   /**
    * Sale, pega y vuelve a su línea en cada golpe (el cobarde). Los demás de cuerpo a cuerpo se
    * acercan una vez y se quedan en el frente (rumbo nuevo, R1).
@@ -518,7 +522,15 @@ export type FightEvent =
       stay?: boolean;
       /** Con `stay`: se queda en el frente (el centro del hueco), no junto a su blanco. */
       frente?: boolean;
+      /** El salto del acechador (por encima de la primera línea); `cepo`: cae antes, en la Trampa. */
+      salto?: boolean;
+      cepo?: boolean;
+      /** Un héroe que se gira a por uno que se ha colado detrás. */
+      dentro?: boolean;
     }
+  /** Pone la Trampa entre las dos líneas; y alguien (`to`) cae en ella. */
+  | { kind: 'trampa'; from: string }
+  | { kind: 'cepo'; from: string; to: string; s: number }
   /** Pasa a otra línea (avanza a la de delante, que se ha vaciado). */
   | { kind: 'line'; from: string; row: Linea }
   /**
@@ -553,7 +565,7 @@ export interface HeroChoices {
 }
 
 /** Por qué no se puede: recargando, agarrado, huyendo (el cobarde), nadie delante o nada que parar. */
-export type ChoiceWhy = 'recarga' | 'agarrado' | 'huye' | 'nadie' | 'nada';
+export type ChoiceWhy = 'puesta' | 'recarga' | 'agarrado' | 'huye' | 'nadie' | 'nada';
 
 /**
  * Si una reacción para un movimiento (4c): el de su color; huir con botín, el Tiro certero (regla
@@ -608,7 +620,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
   }
 
   /** Si la IA no lleva sus botones: Auto apagado o tocado por el jugador (solo héroes). */
-  private mano(u: U): boolean {
+  protected mano(u: U): boolean {
     return u.side === 'h' && (!this.ia || this.manual.has(u.id));
   }
   /** El golpe fuerte de siempre (montajes sin ficha): si la IA se cubrirá (decidido al avisar). */
@@ -718,7 +730,19 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
         ready: ok,
         charge: skillCharge(u, r),
         to: foes.map((f) => f.id),
-        ...(ok ? {} : { why: held ? 'agarrado' : huye ? 'huye' : !ready ? 'recarga' : 'nadie' }),
+        ...(ok
+          ? {}
+          : {
+              why: held
+                ? 'agarrado'
+                : huye
+                  ? 'huye'
+                  : u.trampa === r
+                    ? 'puesta'
+                    : !ready
+                      ? 'recarga'
+                      : 'nadie',
+            }),
       };
     }
     if (u.response) {
@@ -935,8 +959,10 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       // Su especial cargando (4b): al acabar el aviso, sale.
       if (u.aviso && (u.aviso.left -= dt) <= 1e-9) this.suelta(u);
       // La Mente (desde la v2) también la recarga antes.
-      if ((u.charge ?? 0) > 0) u.charge = Math.max(0, u.charge! - dt * (u.mind ?? 1));
-      else if (!huye) {
+      if ((u.charge ?? 0) > 0) {
+        // (Con la Trampa puesta, no recarga hasta que alguien cae.)
+        if (u.trampa !== 1) u.charge = Math.max(0, u.charge! - dt * (u.mind ?? 1));
+      } else if (!huye) {
         u.readyFor = (u.readyFor ?? 0) + dt;
         if (u.qAtaque !== undefined) this.queuedSkill(u, 1);
         else {
@@ -947,8 +973,9 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     }
     // El segundo especial (4d): igual, pero espera a que salga lo que carga el primero.
     if (u.ability2 !== undefined) {
-      if ((u.charge2 ?? 0) > 0) u.charge2 = Math.max(0, u.charge2! - dt * (u.mind ?? 1));
-      else if (!u.aviso && !huye && alive(u)) {
+      if ((u.charge2 ?? 0) > 0) {
+        if (u.trampa !== 2) u.charge2 = Math.max(0, u.charge2! - dt * (u.mind ?? 1));
+      } else if (!u.aviso && !huye && alive(u)) {
         if (u.qAtaque2 !== undefined) this.queuedSkill(u, 2);
         else if (!this.mano(u) && this.quiereSegundo(u)) this.useSkill(u, undefined, 2);
       }
@@ -1094,6 +1121,8 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
         return !u.barrier && this.foesOf(u).length > 0;
       case 'huir':
         return this.loot(u) > 0;
+      case 'salto':
+        return this.presas(u).length > 0;
       default:
         return this.foesOf(u).length > 0;
     }
@@ -1174,11 +1203,15 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
         return to ? [to] : [];
       }
       case 'debil': {
-        const to = low(this.visibles(u, this.reach(u, this.foesOf(u), m.id)));
+        const to = low(this.libres(u, this.visibles(u, this.reach(u, this.foesOf(u), m.id))));
         return to ? [to] : [];
       }
+      case 'atras': {
+        const foes = this.presas(u);
+        return foes.length ? [this.rng.pick(foes)] : [];
+      }
       case 'lejos': {
-        const foes = this.visibles(u, this.reach(u, this.foesOf(u), m.id));
+        const foes = this.libres(u, this.visibles(u, this.reach(u, this.foesOf(u), m.id)));
         const far = foes.filter((f) => f.ranged);
         const to = low(far.length ? far : foes);
         return to ? [to] : [];
@@ -1194,7 +1227,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
   }
 
   /** El golpe de un movimiento; si quema y le entra, le deja ardiendo (`QUEMA`). */
-  private pega(u: U, h: U, raw: number, i: Intent): void {
+  protected pega(u: U, h: U, raw: number, i: Intent): void {
     const antes = h.hp;
     this.hit(u, h, raw, false);
     // Antídoto (4c): inmune a lo verde un rato.
@@ -1229,9 +1262,16 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
         // El Amparo quita parte del golpe a todos (`brace`).
         for (const h of foes) this.pega(u, h, atk * (1 - (h.brace ?? 0)), i);
         break;
-      case 'tiro':
       case 'carga':
+        // El que carga pisa la Trampa, si hay una puesta: no llega.
+        if (this.pisa(u)) break;
         for (const h of to) this.pega(u, h, atk, i);
+        break;
+      case 'tiro':
+        for (const h of to) this.pega(u, h, atk, i);
+        break;
+      case 'salto':
+        for (const h of to) this.cuela(u, h, atk, i);
         break;
       case 'conjuro':
         for (const h of to) this.hit(u, h, atk * (1 - (h.brace ?? 0)), false);
@@ -1293,6 +1333,55 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       case 'golpe':
         break;
     }
+  }
+
+  /** De los que puede elegir para un movimiento, a los que no apunta ya otro de los suyos. */
+  protected libres(_u: U, foes: U[]): U[] {
+    return foes;
+  }
+
+  /** Sobre quiénes puede saltar un acechador: los de lejos; con las dos líneas, los de la segunda. */
+  protected presas(u: U): U[] {
+    const foes = this.visibles(u, this.foesOf(u));
+    const lejos = foes.filter((f) => f.ranged);
+    return lejos.length ? lejos : foes;
+  }
+
+  /** El salto del acechador: aquí, el golpe y nada más; con las dos líneas, se cuela (`Combat`). */
+  protected cuela(u: U, to: U, raw: number, i: Intent): void {
+    this.pega(u, to, raw, i);
+  }
+
+  /** Si vale la pena ponerla: con la Trampa que espera, si alguno salta o carga (la IA). */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  protected cazaria(_id: AbilityId): boolean {
+    return true;
+  }
+
+  /** Deja puesta la Trampa (con las dos líneas; sin ellas, no: hace lo suyo al momento). */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  protected ponTrampa(_u: U, _id: AbilityId): boolean {
+    return false;
+  }
+
+  /** Si hay una Trampa puesta contra `u`, cae: el golpe, clavado, y a recargar. */
+  protected pisa(u: U): boolean {
+    const de = this.units.find((h) => h.side !== u.side && h.trampa);
+    if (!de) return false;
+    de.trampa = undefined;
+    this.emit({ kind: 'cepo', from: de.id, to: u.id, s: ATAQUES.trampa.stun ?? 0 });
+    this.enEspecial = true;
+    this.muerde(de, u, 'trampa');
+    this.enEspecial = false;
+    return true;
+  }
+
+  /** El golpe y el aturdido de un especial, fuera de su lanzamiento (la Trampa al cerrarse). */
+  private muerde(u: U, f: U, id: AbilityId): void {
+    const k = ATAQUES[id];
+    const mind = (u.mind ?? 1) * this.mej(u, id) * rasgoMult(u.rasgos, 'especial');
+    if (k.golpe) this.hit(u, f, u.atk * k.golpe * mind, false);
+    if (k.stun && alive(f)) f.stun = Math.max(f.stun ?? 0, k.stun * rasgoMult(f.rasgos, 'aturde'));
   }
 
   /** El veneno quita lo suyo poco a poco (sin defensa), a puntos enteros. */
@@ -1369,7 +1458,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
   }
 
   /** Los que no están ocultos (el Escapista): si todos lo están, todos. */
-  private visibles(u: U, xs: U[]): U[] {
+  protected visibles(u: U, xs: U[]): U[] {
     if (u.side !== 'e') return xs;
     const v = xs.filter((x) => !x.ef?.oculto);
     return v.length ? v : xs;
@@ -2119,7 +2208,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     if (this.mano(u)) return false;
     // Sin tocar: sus tácticas (las de serie: curar solo si hace falta; lo demás, en cuanto se
     // puede).
-    if (!this.puedeUsar(u, u.ability!)) return false;
+    if (!this.puedeUsar(u, u.ability!) || !this.cazaria(u.ability!)) return false;
     for (const t of this.tacticsOf(u)) {
       if (t.usa !== 'ataque') continue;
       const w = this.holds(u, t);
@@ -2252,6 +2341,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     // hace (golpe, lo que deja, cura y barrera).
     const mind = (u.mind ?? 1) * this.mej(u, id) * rasgoMult(u.rasgos, 'especial');
     if (k.provoca) u.taunt = k.provoca;
+    if (k.espera && this.ponTrampa(u, id)) return;
     for (const f of this.blancos(u, k.a, to)) {
       if (k.levanta) {
         f.hp = Math.max(1, Math.round(f.max * k.levanta * this.mej(u, id)));

@@ -90,7 +90,7 @@ import { heroUnit, setupCombat, type CombatSetup, type Order } from './combat';
 import { fightChance, pideUnits, poderFicha } from './poder';
 import { applyFight, deathOf, duelo, setLife } from './applyFight';
 import { descubreGafe } from './ficha';
-import { expFoes, expRival, guardianOf, minionsAt } from '../data/rivales';
+import { acechanAt, expFoes, expRival, guardianOf, minionsAt } from '../data/rivales';
 import { fightRoster } from './chains';
 import { generateHero } from './generate';
 import { replayCombat } from './motor';
@@ -810,7 +810,10 @@ export function battleSetup(
   // pelea, su enemigo: más o menos fuerte (`roll`, de 0 a 1), para que no esté decidida; con la
   // misma cuenta que los encargos (`pideUnits`, T4.1).
   const rival = expRival(e.heading, foe, guardian ? foe : null);
-  const count = guardian ? 1 : (many ?? EXP_FOE_COUNT[e.heading][foe] ?? 1);
+  const acechan = !guardian && engineNuevo() >= 2 ? acechanAt(rival, dist) : 0;
+  const count = guardian
+    ? 1
+    : (many ?? EXP_FOE_COUNT[e.heading][foe] ?? 1) + (acechan > 1 && !many ? 1 : 0);
   const setup = setupCombat(
     `${e.seed}-pelea-${e.hours}-${foe}`,
     rival.engine,
@@ -824,6 +827,7 @@ export function battleSetup(
       vuelta
         ? Math.min(EXP_GUARDIAN_VUELTA_MAX, minionsAt(rival, dist) + vuelta)
         : minionsAt(rival, dist),
+      acechan,
     ),
   );
   // Cada uno entra con la vida que le queda (la que se guarda).

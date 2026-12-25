@@ -18,6 +18,13 @@ export function fichasDe(key: string): string[] {
   return [...new Set(foeDef(foe)?.banda ?? [foe])];
 }
 
+/** El acechador que va con ellos en las expediciones, si lo hay (su salto sale en su página). */
+export function acechaDe(key: string): string[] {
+  const [kind, a, b] = key.split(':');
+  const x = kind === 'exp' ? expRival(a as Heading, Number(b)).acecha : undefined;
+  return x ? [x] : [];
+}
+
 /** Sus tipos en el triángulo, sin repetir, y el que gana a cada uno. */
 export function tiposDe(key: string): { tipo: TipoArma; gana: TipoArma }[] {
   const tipos = new Set(fichasDe(key).flatMap((f) => tipoDe(f) ?? []));
