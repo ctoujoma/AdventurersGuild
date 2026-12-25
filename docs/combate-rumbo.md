@@ -967,6 +967,8 @@ peleas): una coraza común +4 iguala a la legendaria (59 %) y las ganzúas no ca
   y se le compensa con algo de defensa.
 - Un dibujo por modelo y, si queda bien, visto en el héroe: página «Los dibujos del equipo», sin contestar. Hechos
   los dibujos (`art/piezaGrids.ts`) y puestos (`modelo` en `art/heroes/gear.ts`), sin usar aún en el juego.
+  Pasada de calidad a los retratos (usuario, 25 dic: «aprovechar»): cada arma, la suya (`armaRetrato` en
+  `art/items.ts`), y coraza, cota, escudo y capa repintadas; en la misma página, sin contestar.
   En las peleas solo se ve hoy una pieza (`shownGear` en `core/chains.ts`): habría que pasarlas todas.
 
 

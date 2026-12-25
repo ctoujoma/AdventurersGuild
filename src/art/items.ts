@@ -163,6 +163,67 @@ function rowsPal(icon: Dibujo, rarity: Rarity): [string[], Record<string, string
   return [rows, pal];
 }
 
+/** Lo que mide el arma del retrato: su rejilla, lo que se le alarga el mango y el contorno. */
+const LARGO = 8;
+
+/**
+ * Un arma para el retrato, a la espalda: la rejilla de su modelo o de su legendaria, con el mango
+ * (o la hoja) alargado en diagonal hacia abajo. Las de hoja, con el puño arriba; las demás, con la
+ * cabeza arriba. `tipo`: qué arma es, si `cual` no lo dice (una legendaria). El arco, al doble y con las diagonales suavizadas (Scale2x): es el más largo.
+ */
+export function armaRetrato(
+  cual: Dibujo,
+  rarity: Rarity,
+  unique?: string,
+  tipo?: string,
+): PixelBuffer {
+  const u = uniqueOf(rarity, unique);
+  const t = tipo ?? cual;
+  const key = `p:${u ?? cual}:${rarity}`;
+  const hit = cache.get(key);
+  if (hit) return hit;
+  const { rows, pal } = u ? LEGENDS[u]! : tierRows(cual, tierOf(rarity));
+  const n = rows.length;
+  const hoja = /^(espada|punal)/.test(t);
+  // El filo del hacha y la madera del arco, hacia fuera.
+  const fuera = /^(hacha|arco)/.test(t);
+  const at = (x: number, y: number) => {
+    const [sx, sy] = hoja ? [n - 1 - x, n - 1 - y] : fuera ? [n - 1 - y, n - 1 - x] : [x, y];
+    return pal[rows[sy]?.[sx] ?? '.'] ?? '';
+  };
+  let b: PixelBuffer;
+  if (t.startsWith('arco')) {
+    b = new PixelBuffer(n * 2, n * 2);
+    for (let y = 0; y < n; y++)
+      for (let x = 0; x < n; x++) {
+        const p = at(x, y);
+        const [ar, de, iz, ab] = [at(x, y - 1), at(x + 1, y), at(x - 1, y), at(x, y + 1)];
+        const q = [
+          iz === ar && iz !== ab && ar !== de ? ar : p,
+          ar === de && ar !== iz && de !== ab ? de : p,
+          ab === iz && ab !== de && iz !== ar ? iz : p,
+          de === ab && de !== ar && ab !== iz ? ab : p,
+        ];
+        q.forEach((c, i) => c && b.set(x * 2 + (i & 1), y * 2 + (i >> 1), c));
+      }
+  } else {
+    // Lo de en medio de la diagonal se repite `LARGO` veces, bajando por ella.
+    const corte = t.startsWith('punal') ? 0 : LARGO;
+    b = new PixelBuffer(n + LARGO, n + LARGO);
+    for (let k = 0; k <= corte; k++)
+      for (let y = 0; y < n; y++)
+        for (let x = 0; x < n; x++) {
+          const bajo = y - x > (hoja ? 3 : 7);
+          if (k > 0 && !bajo) continue;
+          const c = at(x, y);
+          if (c) b.set(x + LARGO - k, y + k, c);
+        }
+  }
+  const out = b.outlined((c) => darker(toHex(c), 2));
+  cache.set(key, out);
+  return out;
+}
+
 /** Un arco sin su cuerda ni lo que cuelga de ella (en la mano se dibuja aparte, para tensarla). */
 export function arcoSinCuerda(cual: HiloId | string, rarity: Rarity): PixelBuffer {
   const L = LEGENDS[cual];

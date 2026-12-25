@@ -1,6 +1,9 @@
 import type { ItemIcon, Rarity } from '../../core/model';
+import type { ArmaId } from '../../core/armas';
 import { TINTS, type TintId } from '../../data/custom';
+import type { HiloId, LeyendaId } from '../../data/hilos';
 import type { PiezaId } from '../../data/piezas';
+import { armaRetrato, type Dibujo } from '../items';
 import { P } from '../palette';
 import { alpha, type PixelBuffer } from '../pixel';
 import { ACCENT, BOOT, CLOTH, FIELD, METAL, TRIM, tierOf } from '../tiers';
@@ -19,8 +22,10 @@ export interface GearMark {
   rarity: Rarity;
   /** El nombre del objeto, para los legendarios con dibujo propio. */
   unique?: string;
-  /** El modelo de la pieza (`data/piezas.ts`): el segundo de cada tipo se viste distinto. */
-  modelo?: PiezaId;
+  /** Su modelo (Beta): de la pieza, del arma o qué legendaria es. Con él, se pinta el suyo. */
+  modelo?: PiezaId | HiloId | LeyendaId;
+  /** Qué arma es una legendaria (su icono no distingue un puñal de una espada). */
+  arma?: ArmaId;
   /** El tinte del héroe: la capa común es de ese color. */
   dye?: TintId;
 }
@@ -155,8 +160,8 @@ function crownSprite(b: PixelBuffer) {
   );
 }
 
-/** Pelo claro y oscuro del forro de la capa. */
-const PELO = [P.tan, P.clay, P.sand] as const;
+/** El pelo gris del forro de la capa: medio, sombra y luz. */
+const PELO = [P.fog, P.steel, P.mist] as const;
 
 /** La rodela tachonada, centrada en (`cx`, `cy`): canto de metal, tablas, bollón y tachuelas. */
 function rodela(b: PixelBuffer, cx: number, cy: number, r: number, T: Tones, detras = false) {
@@ -461,10 +466,20 @@ export function gearSide(b: PixelBuffer, g: GearMarks): void {
 }
 
 // ---------- Retrato (40 × 48) ----------
+/** El ancho del retrato (el arma va pegada a su borde derecho). */
+const PORTRAIT_W = 40;
+
 export function gearPortraitBack(b: PixelBuffer, g: GearMarks): void {
   for (const p of sorted(g)) {
     const T = tones(p);
     const { m, a, c } = T;
+    if (p.modelo && ['espada', 'hacha', 'varita'].includes(p.icon)) {
+      // El arma, la suya, colgada detrás del hombro.
+      const w = armaRetrato(T.u ? p.icon : (p.modelo as Dibujo), p.rarity, T.u, p.arma);
+      const arco = p.arma === 'arco' || p.modelo.startsWith('arco');
+      b.blit(w, PORTRAIT_W - w.w + (arco ? 3 : 1), arco ? 14 : 21);
+      continue;
+    }
     switch (p.icon) {
       case 'espada':
         line(b, 25, 47, 33, 30, m[1]!, false);
@@ -528,26 +543,112 @@ function crownPortrait(b: PixelBuffer) {
   );
 }
 
-/** El segundo modelo de cada pieza, en el retrato. */
+/** Una hombrera redonda: la lámina de arriba, abombada, y otra que asoma debajo. */
+function hombrera(b: PixelBuffer, cx: number, T: Tones, sombra: 0 | 1) {
+  const { m, t } = T;
+  const en = (x: number, y: number, cy: number) => Math.hypot((x - cx) / 8.5, (y - cy) / 6);
+  for (let y = 37; y < 48; y++)
+    for (let x = Math.max(0, cx - 8); x <= Math.min(39, cx + 8); x++) {
+      const alta = en(x, y, 43);
+      const baja = en(x, y, 46);
+      if (alta <= 1 && y <= 44) {
+        const brillo = Math.hypot((x - cx + 2) * 0.7, y - 40);
+        const k = alta > 0.86 && y > 40 ? 1 : brillo < 0.8 ? 3 : brillo < 3 ? 2 : 1;
+        b.set(x, y, y === 44 ? t[1]! : m[Math.max(0, k - sombra)]!);
+      } else if (baja <= 1)
+        b.set(
+          x,
+          y,
+          y === 45 ? m[0]! : m[x < cx - 1 && !sombra ? 2 : 1 - sombra * (x > cx + 2 ? 1 : 0)]!,
+        );
+    }
+}
+
+/** El modelo de cada pieza, en el retrato. */
 function modeloPortrait(b: PixelBuffer, p: GearMark, T: Tones): boolean {
   const { m, a, c } = T;
   switch (p.modelo) {
-    case 'cota':
-      // La malla sigue los hombros: anillas de dos en dos y el cuello rematado.
-      for (let y = 38; y < 48; y++)
-        for (let x = 0; x < 40; x++) {
-          if (!alpha(b.get(x, y))) continue;
+    case 'coraza': {
+      const dy = dyeLine(p);
+      // Peto abombado: luz a la izquierda, arista en medio y gola al cuello.
+      for (let y = 40; y < 48; y++)
+        for (let x = 11; x <= 28; x++) {
           const dx = Math.abs(x - 19.5);
-          if (y < 41 - Math.max(0, 6 - (dx - 7)) * 0.2 && dx < 8) continue;
-          if (dx < 8.5 && y < 41) continue;
-          const anilla = (x + (y % 4 < 2 ? 0 : 1)) % 3;
-          b.set(x, y, dx < 9 && y === 41 ? T.t[1]! : m[y % 2 ? (anilla ? 1 : 0) : anilla ? 2 : 1]!);
+          if (dx > 6 + (y - 40) * 0.8 || (y === 40 && dx < 3)) continue;
+          const filo = y - (dx < 4 ? 41 : 40) < 1;
+          let col =
+            x < 14
+              ? m[1]!
+              : x < 17
+                ? m[2]!
+                : x < 19
+                  ? m[1]!
+                  : x < 21
+                    ? m[3]!
+                    : x < 25
+                      ? m[1]!
+                      : m[0]!;
+          if (filo) col = dy ?? T.t[1]!;
+          else if (y === 46) col = m[0]!;
+          b.set(x, y, col);
         }
+      hombrera(b, 5, T, 0);
+      hombrera(b, 34, T, 1);
       if (T.tier >= 1) {
-        b.set(19, 42, a[1]!);
-        b.set(20, 42, a[0]!);
+        b.set(19, 43, a[1]!);
+        b.set(20, 43, a[0]!);
+        b.set(19, 44, a[0]!);
+        b.set(20, 44, a[0]!);
       }
       return true;
+    }
+    case 'cota': {
+      const dy = dyeLine(p);
+      // La malla cae de los hombros en hileras de anillas, más oscura a la derecha.
+      for (let y = 38; y < 48; y++)
+        for (let x = 0; x < 40; x++) {
+          const dx = Math.abs(x - 19.5);
+          if (!alpha(b.get(x, y)) || dx < 9 - Math.max(0, y - 40) * 2.2) continue;
+          const cuello = dx < 11 - Math.max(0, y - 40) * 2.2 && y < 46;
+          const luz = x < 12 ? 2 : x < 27 ? 1 : 0;
+          const hueco = (x + (y % 4 < 2 ? 0 : 2)) % 4 === 0;
+          const anilla = y % 2 === 0 ? Math.min(2, luz + 1) : luz - (luz === 2 ? 1 : 0);
+          b.set(x, y, cuello ? (dy ?? T.t[1]!) : m[Math.max(0, Math.min(3, hueco ? 0 : anilla))]!);
+        }
+      if (T.tier >= 1) {
+        b.set(19, 45, a[1]!);
+        b.set(20, 45, a[0]!);
+        b.set(19, 46, a[0]!);
+        b.set(20, 46, a[0]!);
+      }
+      return true;
+    }
+    case 'escudo': {
+      // Por delante del hombro: canto con luz arriba, campo partido y la cruz fina.
+      const dy = dyeLine(p);
+      for (let y = 35; y < 48; y++)
+        for (let x = 0; x <= 13; x++) {
+          const arriba = 35 + (x > 11 ? x - 11 : 0);
+          if (y < arriba) continue;
+          const canto = x >= 12 || y === arriba;
+          let col = T.f[x < 6 ? 1 : 0]!;
+          if (canto) col = m[y === arriba ? 3 : x === 13 ? 0 : 2]!;
+          else if (y === arriba + 1 || x === 11) col = dy ?? m[0]!;
+          else if (x === 6 || y === 42) col = T.tier ? T.t[1]! : m[2]!;
+          else if (x === 7 || y === 43) col = T.tier ? T.t[0]! : m[0]!;
+          b.set(x, y, col);
+        }
+      for (const [x, y, c] of [
+        [6, 42, 1],
+        [7, 42, 0],
+        [6, 43, 0],
+        [7, 43, 0],
+        [5, 42, 0],
+        [6, 41, 1],
+      ] as const)
+        b.set(x, y, T.tier >= 1 ? a[c]! : m[2 + c]!);
+      return true;
+    }
     case 'escudoTachonado': {
       const cx = 1,
         cy = 47,
@@ -584,16 +685,24 @@ function modeloPortrait(b: PixelBuffer, p: GearMark, T: Tones): boolean {
           const dx = Math.abs(x - 19.5);
           if (dx < 7 + (47 - y) * 0.4 || !alpha(b.get(x, y))) continue;
           const borde = dx < 8.5 + (47 - y) * 0.4;
-          b.set(x, y, c[borde ? 2 : (x + (y >> 2)) % 6 === 0 ? 0 : 1]!);
+          // Borde con luz y pliegues que se abren hacia abajo.
+          const pliegue = Math.round(dx + (y - 38) * 0.35) % 5;
+          b.set(x, y, c[borde ? 2 : pliegue === 0 ? 0 : pliegue === 1 && x < 20 ? 2 : 1]!);
         }
       if (p.modelo === 'capaForrada')
-        for (let x = 5; x <= 34; x++) {
-          // El cuello de piel, más bajo delante, con el borde a mechones.
-          const dx = Math.abs(x - 19.5);
-          const y0 = dx < 8 ? 43 : 41;
-          for (let y = y0 - (x % 3 ? 0 : 1); y <= y0 + 2 + (x % 2); y++)
-            b.set(x, y, PELO[(x * 7 + y * 11 + ((x * y) % 5)) % 5 > 2 ? 1 : (x + y) % 5 ? 0 : 2]!);
-        }
+        // Solapas de piel a los lados de la abertura, con el borde a mechones y sombra fuera.
+        for (let y = 37; y < 48; y++)
+          for (let x = 0; x < 40; x++) {
+            const d = Math.abs(x - 19.5) - (6.5 + (47 - y) * 0.4);
+            const ancho = 5 + ((y * 3 + x) % 3 === 0 ? 1 : 0);
+            if (d < 0 || d > ancho || (y === 37 && x % 3 === 0)) continue;
+            const tono =
+              d > ancho - 1.6 ? 1 : (x * 5 + y * 3) % 7 < 2 ? 2 : (x + y * 2) % 7 === 0 ? 1 : 0;
+            b.set(x, y, PELO[tono]!);
+          }
+      // El broche y su cadena, de lado a lado.
+      for (let x = 13; x <= 26; x++)
+        b.set(x, 43 + (Math.abs(x - 19.5) < 5 ? 1 : 0), m[x % 2 ? 1 : 2]!);
       for (let y = 43; y <= 45; y++) for (let x = 19; x <= 21; x++) b.set(x, y, m[1]!);
       b.set(20, 44, T.tier >= 1 ? a[1]! : m[3]!);
       return true;
@@ -638,7 +747,7 @@ export function gearPortraitFront(b: PixelBuffer, g: GearMarks): void {
     const T = tones(p);
     const { m, a } = T;
     const dy = dyeLine(p);
-    if (modeloPortrait(b, p, T)) continue;
+    if (p.modelo && (p.icon === 'varita' || modeloPortrait(b, p, T))) continue;
     switch (p.icon) {
       case 'coraza': {
         const scales = T.u === 'Coraza de escamas de sierpe';
@@ -853,7 +962,8 @@ export function portraitShine(src: PixelBuffer, g: GearMarks | undefined, f: num
         b.set(x, y, e);
       return;
     }
-    const at = SHINE_AT[p.icon];
+    const arma = p.icon === 'espada' || p.icon === 'hacha' || p.icon === 'varita';
+    const at = p.modelo && arma ? ([35, 26] as const) : SHINE_AT[p.icon];
     if (at) star(b, at[0], at[1], r, tip);
   });
   return b;
