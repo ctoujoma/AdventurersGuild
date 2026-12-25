@@ -99,7 +99,7 @@ function soundOf(e: CombatEvent, isHero: (id: string) => boolean): [Sfx, number]
  * de una pelea, uno a uno y en su orden. `suyo`: si es de los que lleva el jugador.
  */
 export function sonidoPelea(
-  impact: Impact,
+  impact: Pick<Impact, 'blow'>,
   suyo: (id: string) => boolean,
   play: (name: Sfx, volume?: number) => void = (n, v) => audio.play(n, v),
 ): (e: CombatEvent) => void {

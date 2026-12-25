@@ -25,7 +25,6 @@ import { BOSSES, type BossKind } from '../src/data/bosses';
 import { LEYENDAS, LEYENDA_IDS } from '../src/data/hilos';
 import { artesExp, atrasDe, bossNow, dollOf, mandaDe } from '../src/ui/jefeVisor';
 import { replayNow } from '../src/ui/expedition';
-import { Impact } from '../src/ui/impact';
 import { sonidoPelea } from '../src/ui/sonPelea';
 import { ESCRITORIO, MOVIL } from '../src/world/visor/encuadre';
 import { Visor } from '../src/world/visor/escena';
@@ -180,10 +179,8 @@ function directo(
   out.push(hashString(JSON.stringify(g.script)).toString(36));
   // Lo último, lo que suena y lo que pesa cada golpe.
   const oido: unknown[] = [];
-  const impact = new Impact(true);
-  impact.blow = (k) => void oido.push(k);
   const suena = sonidoPelea(
-    impact,
+    { blow: (k) => void oido.push(k) },
     (id) => ids.includes(id),
     (n, vol) => oido.push([n, vol]),
   );

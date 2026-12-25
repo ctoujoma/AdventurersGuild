@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { CombatEvent } from '../core/combat';
 import { setBeta } from '../core/motor/beta';
-import { Impact } from './impact';
 import { sonidoPelea } from './sonPelea';
 
 describe('lo que suena y pesa una pelea', () => {
@@ -11,10 +10,8 @@ describe('lo que suena y pesa una pelea', () => {
   /** Lo que se oye y lo que tiembla con estos sucesos (los de id `h…`, del jugador). */
   const oye = (es: readonly CombatEvent[]) => {
     const out: string[] = [];
-    const impact = new Impact(true);
-    impact.blow = (k) => void out.push(`*${k}`);
     const suena = sonidoPelea(
-      impact,
+      { blow: (k) => void out.push(`*${k}`) },
       (id) => id.startsWith('h'),
       (n) => out.push(n),
     );

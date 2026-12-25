@@ -9,6 +9,7 @@ import type { FoeArt } from '../../art/foes';
 import type { BossKind } from '../../data/bosses';
 import type { PixelBuffer } from '../../art/pixel';
 import type { Script } from './replay';
+import type { EstadoR3 } from './vfx-r3';
 
 /**
  * Un sitio que el bioma no tiene, para una pelea (con Beta): los pinares quemados de la loma de
@@ -122,6 +123,9 @@ export interface MarchNow {
   suelo?: (b: PixelBuffer) => void;
 }
 
+/** Lo que se le ve encima a un héroe mientras le dura: un estado, su barrera o que provoca. */
+export type Encima = EstadoR3 | 'barrera' | 'provoca';
+
 /**
  * Una pelea que el visor pinta en directo (T3.4): la manda la simulación y el guion crece con ella;
  * quien la pinta dice por dónde va. Los muñecos enemigos van en `foes`, uno por unidad (el jefe, el
@@ -156,5 +160,7 @@ export interface Vivo {
     dress?: Record<string, Dress>;
     script: Script;
     won?: boolean;
+    /** Lo que lleva encima ahora cada uno de un bando y del otro (aquí no lo cuentan los sucesos). */
+    encima?: { heroes: readonly Encima[][]; foes: readonly Encima[][] };
   };
 }

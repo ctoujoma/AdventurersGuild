@@ -46,7 +46,7 @@ import {
 } from './gestos';
 import { REACCIONES } from './reacciones';
 import type { Actor, Actores, Puesto } from './galeria';
-import type { MarchNow } from './marcha';
+import type { Encima, MarchNow } from './marcha';
 import type { Encuadre } from './encuadre';
 import { RASGO_HEX, dichoRasgo } from '../rasgos';
 import { digits, palabra, put, putRot, tinted } from './pintar';
@@ -383,6 +383,23 @@ function comoHeroe(a: Actor, wid: WeaponId | null, lado: number): Actor {
     dy: dy + (foe === 'hurt' ? 1 : 0),
   };
 }
+
+/** Lo que se le ve encima mientras le dura (en un duelo). */
+const encimaFx = (es: readonly Encima[], spr: Spr, t: number, dir: number, seed: number): Fx[] =>
+  es.map((que): Fx =>
+    que === 'barrera'
+      ? {
+          k: 'escudo',
+          x: spr.x + dir * 9,
+          y: spr.feet - 13,
+          dir,
+          color: 'amarillo',
+          a: 0.4,
+        }
+      : que === 'provoca'
+        ? { k: 'firma', x: spr.x, floor: spr.feet, rx: 10, color: 'amarillo', a: 0.8 }
+        : { k: 'estado', estado: que, spr, t, seed },
+  );
 
 export class Gente {
   /** Cómo se reparte la pelea de ahora en la tira. */
@@ -756,6 +773,7 @@ export class Gente {
     /** El otro bando, si son héroes (un duelo): se pintan ellos, desde su lado. */
     const rv = yo.contra;
     const primero = dir === (m.home ? -1 : 1);
+    const encima = m.vivo?.contra?.encima?.[primero ? 'heroes' : 'foes'];
     const foes = rv ? rv.crew.map(comoEnemigo) : this.foes(m);
     const n = crew.length;
     const vivo = m.vivo;
@@ -1672,6 +1690,8 @@ export class Gente {
       if (isBeta() && end === undefined)
         this.arde(b, heroSprs[i]!, c.time, ardiendo(tr, ct), i * 13 + 2);
       if (end === undefined) this.fx.push(...areaFx(tr, ct, heroSprs[i]!, i * 13));
+      if (end === undefined && encima?.[i])
+        this.fx.push(...encimaFx(encima[i], heroSprs[i]!, ct, dir, i));
       if (miedo) sudor(b, x, hf - FEET_Y + 4, ct - miedo.at, i);
       // Lo que lleva su golpe hasta el enemigo: la flecha y el orbe vuelan; el resto, un tajo.
       // La cura: una luz que va al herido.
