@@ -308,16 +308,16 @@ respuestas:
     texto: "Azul: avisa a tiempo y el grupo esquiva más un rato."
   purificar:
     nombre: "Purificar"
-    texto: "Verde, por cualquiera del grupo: lo para, quita lo verde (veneno, sangre, fuego) y cura lo que había hecho. Sin aviso, quita lo verde."
+    texto: "Verde, por cualquiera del grupo: lo para, quita lo verde (veneno, sangre, fuego) y cura lo que había hecho. Sin aviso, quita al grupo el veneno, la sangre y el fuego."
   antidoto:
     nombre: "Antídoto"
-    texto: "Verde, por cualquiera del grupo: un frasco que lo deja inmune a lo verde un rato. Sin aviso, quita lo verde."
+    texto: "Verde, por cualquiera del grupo: un frasco que lo deja inmune a lo verde un rato. Sin aviso, quita al grupo el veneno, la sangre y el fuego."
   hierbas:
     nombre: "Hierbas"
-    texto: "Verde, por cualquiera del grupo: un emplasto que regenera vida unos segundos. Sin aviso, quita lo verde."
+    texto: "Verde, por cualquiera del grupo: un emplasto que regenera vida unos segundos. Sin aviso, quita al grupo el veneno, la sangre y el fuego."
   sudor_frio:
     nombre: "Aguantar"
-    texto: "Verde, solo si va contra él: se lo sacude y se enfurece (pega más un rato). Sin aviso, quita lo verde."
+    texto: "Verde, solo si va contra él: se lo sacude y se enfurece (pega más un rato). Sin aviso, quita al grupo el veneno, la sangre y el fuego."
   romper:
     nombre: "Romper ataduras"
     texto: "Morado, solo si va contra él: se suelta a la fuerza y aturde al que lo agarraba."

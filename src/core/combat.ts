@@ -577,6 +577,14 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
     return near.some((f) => f.row !== 1) ? near : foes;
   }
 
+  /** Los de una línea para los ataques de área (el que ha salido a pegar, delante). */
+  protected override deLinea(u: Unit, cual: 'delante' | 'detras'): Unit[] {
+    const foes = this.foesOf(u);
+    if (!this.filas) return foes;
+    const xs = foes.filter((f) => this.linea(f) === (cual === 'delante' ? 0 : 1));
+    return xs.length ? xs : foes;
+  }
+
   /** El cobarde que huye deja su puesto; luego vuelve a salir. */
   protected override retira(u: Unit): void {
     this.puesto.delete(u.id);

@@ -26,6 +26,7 @@ import { Rng } from './rng';
 import { t } from '../textos';
 import { foeDef, tipoDe, type FoeDef } from '../data/enemigos';
 import {
+  AREA,
   FURY_ATK,
   FURY_EVERY,
   HEAL_BELOW,
@@ -232,6 +233,8 @@ export interface FightUnit {
   /** Desde 4b: sangra (el Desgarro; el doble mientras está fuera de su línea) y quema. */
   bleed?: Dot;
   burn?: Dot;
+  /** El granizo que ha soltado: lo que falta para que caiga cada piedra, sobre quién y su golpe. */
+  piedras?: { left: number; to: string; raw: number }[];
   /** Desde 4b: ciego (s: no pega; la Lanza de luz a los no muertos) y deslumbrado (falla más). */
   blind?: number;
   dazzle?: number;
@@ -331,6 +334,9 @@ export interface Dot {
   left: number;
   from: string;
   acc: number;
+  /** De golpe en golpe (s): quita lo suyo junto cada tanto, y no punto a punto; `va`, lo que lleva. */
+  cada?: number;
+  va?: number;
   /** Lo que ya ha quitado (Purificar lo cura). */
   hecho?: number;
 }
@@ -339,6 +345,7 @@ export interface Dot {
  * Lo que dejan las reacciones de 4c, en s: provocado (el Muro), su tiro desviado (Desviar), el grupo
  * agachado (¡Cuerpo a tierra!), enfurecido (Aguantar), inmune a lo verde (Antídoto) o a lo morado
  * (Liberar), oculto (Escapista), sin poder lo amarillo (Silencio) y el disparo crítico (Paso atrás).
+ * Y lo que dejan los ataques de área de los enemigos: aterido (pega más lento), flojo y arrastrado.
  */
 export type EfectoR3 =
   | 'provocado'
@@ -349,7 +356,11 @@ export type EfectoR3 =
   | 'inmuneMorado'
   | 'oculto'
   | 'silencio'
-  | 'pasoAtras';
+  | 'pasoAtras'
+  // Lo que dejan los ataques de área (`AREA`).
+  | 'aterido'
+  | 'flojo'
+  | 'arrastre';
 
 /** Un movimiento de la ficha en marcha: cuál, lo que falta para soltarlo y cuántas veces lo hizo. */
 export interface MoveSlot {
@@ -443,6 +454,8 @@ export type FightEvent =
       vent?: 1 | -1;
       /** Lo que le quita la quemadura que lleva encima (no es un golpe). */
       quema?: true;
+      /** Una piedra del granizo: cae sola, sin gesto de quien la soltó. */
+      suelta?: true;
     }
   /** Desde la v2, un golpe que no entra: falla (`dodge` false) o lo esquiva quien lo recibe. */
   | { kind: 'miss'; from: string; to: string; dodge: boolean }
@@ -501,8 +514,12 @@ export type FightEvent =
   | { kind: 'fallo'; from: string; response: RespuestaId }
   /** Tiro certero: marca a un enemigo (recibe más un rato). */
   | { kind: 'mark'; from: string; to: string }
-  /** Empieza a arder (o sigue), `s` segundos: para verlo. */
-  | { kind: 'arde'; from: string; to: string; s: number }
+  /** Empieza a arder (o sigue), `s` segundos: para verlo. `brasas`: por las que tiene bajo los pies. */
+  | { kind: 'arde'; from: string; to: string; s: number; brasas?: true }
+  /** El granizo: una piedra que caerá en `s` segundos sobre `to`. */
+  | { kind: 'piedra'; from: string; to: string; s: number }
+  /** Lo que le deja un ataque de área, `s` segundos (aterido, flojo o arrastrado). */
+  | { kind: 'deja'; from: string; to: string; que: 'aterido' | 'flojo' | 'arrastre'; s: number }
   /** Le quita lo verde (veneno, sangre, fuego): Purificar y, desde 4c, las verdes. */
   | { kind: 'purge'; from: string; to: string }
   /** Purificar levantaba a un caído (hasta 4c; pasa a los árboles): en peleas viejas. */
@@ -922,6 +939,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     if (u.bendito && (u.bendito.left -= dt) <= 0) u.bendito = undefined;
     if (u.marked) u.marked = Math.max(0, u.marked - dt);
     if (u.ef) this.pasa(u, dt);
+    if (u.piedras) this.graniza(u, dt);
     if (u.regen && alive(u)) u.regen = this.sana(u, u.regen);
     if (u.blind) u.blind = Math.max(0, u.blind - dt);
     if (u.dazzle) u.dazzle = Math.max(0, u.dazzle - dt);
@@ -985,7 +1003,9 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     if (!alive(u)) return;
     // Cargando su especial: quieto, sin golpes normales (4b).
     if (u.aviso || huye) return;
-    u.cool -= dt;
+    // Arrastrado por la ola: hasta que vuelve a su sitio, no pega. Aterido, más lento.
+    if (u.ef?.arrastre) return;
+    u.cool -= dt * (u.ef?.aterido ? AREA.aterido.x : 1);
     if (u.cool > 0) return;
     u.cool += this.pace(u);
     const to = this.targetOf(u);
@@ -1198,6 +1218,9 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
         const a = low(this.alliesOf(u));
         return a ? [a] : [];
       }
+      case 'delante':
+      case 'detras':
+        return this.deLinea(u, aim);
       case 'blanco': {
         const to = this.targetOf(u);
         return to ? [to] : [];
@@ -1219,11 +1242,78 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     }
   }
 
+  /** Los de enfrente de una línea (sin líneas, o si no hay nadie en ella, todos). */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  protected deLinea(u: U, _cual: 'delante' | 'detras'): U[] {
+    return this.foesOf(u);
+  }
+
   /** Le prende fuego; si ya ardía más (la Flecha incendiaria antes que la Bola), sigue con eso. */
-  private prende(u: U, d: Dot): void {
+  private prende(u: U, d: Dot, brasas?: true): void {
     if (u.burn && u.burn.dmg >= d.dmg) return;
     u.burn = d;
-    this.emit({ kind: 'arde', from: d.from, to: u.id, s: d.left });
+    // (En la escena, en segundos de verdad.)
+    const s = d.left * this.ritmo;
+    this.emit({ kind: 'arde', from: d.from, to: u.id, s, ...(brasas ? { brasas } : {}) });
+  }
+
+  /** Lo quema un ataque de área: `golpe` veces el suyo en `s` segundos de verdad. */
+  private abrasa(u: U, h: U, golpe: number, s: number, brasas?: true): void {
+    if (!alive(h) || h.ef?.inmuneVerde) return;
+    const dmg = u.atk * golpe * (1 - (h.brace ?? 0));
+    const cada = AREA.cada / this.ritmo;
+    this.prende(h, { ...this.dot(u, h, 'burn', dmg, s / this.ritmo), cada }, brasas);
+    this.ardio = true;
+  }
+
+  /**
+   * Un ataque de área (el `barrido` y los que llevan su nombre): el golpe a cada uno (el Amparo quita
+   * parte, `brace`) y lo propio de cada cual (`MoveUse`: brasas, lo que deja, piedras o lluvia).
+   */
+  private area(u: U, xs: U[], m: Move, i: Intent): void {
+    const atk = u.atk * m.power;
+    if (m.llueve) {
+      for (const h of xs) this.abrasa(u, h, m.power, AREA.lluvia.s);
+      return;
+    }
+    if (m.piedras) {
+      const { primera, cada } = AREA.piedras;
+      u.piedras = Array.from({ length: m.piedras }, (_, k) => {
+        const to = this.rng.pick(xs).id;
+        const s = primera + k * cada;
+        this.emit({ kind: 'piedra', from: u.id, to, s });
+        return { left: s / this.ritmo, to, raw: atk };
+      });
+      return;
+    }
+    const antes = new Map(xs.map((h) => [h, h.hp]));
+    for (const h of xs) this.pega(u, h, atk * (1 - (h.brace ?? 0)), i);
+    const dados = xs.filter((h) => alive(h) && h.hp < antes.get(h)!);
+    if (!dados.length) return;
+    if (m.brasas) this.abrasa(u, this.rng.pick(dados), AREA.brasas.golpe, AREA.brasas.s, true);
+    if (m.deja) {
+      const { s } = AREA[m.deja];
+      const lleva = m.deja === 'arrastre' ? this.deLinea(u, 'delante') : dados;
+      for (const h of dados)
+        if (lleva.includes(h)) {
+          this.pon(h, m.deja, s / this.ritmo);
+          this.emit({ kind: 'deja', from: u.id, to: h.id, que: m.deja, s });
+        }
+    }
+  }
+
+  /** Van cayendo las piedras del granizo (si quien lo soltó cae, no caen más). */
+  private graniza(u: U, dt: number): void {
+    for (const p of u.piedras!) {
+      p.left -= dt;
+      const h = p.left <= 1e-9 ? this.unit(p.to) : undefined;
+      if (!h || !alive(h)) continue;
+      this.esPiedra = true;
+      this.hit(u, h, p.raw * (1 - (h.brace ?? 0)), false);
+      this.esPiedra = false;
+    }
+    u.piedras = u.piedras!.filter((p) => p.left > 1e-9);
+    if (!u.piedras.length) u.piedras = undefined;
   }
 
   /** El golpe de un movimiento; si quema y le entra, le deja ardiendo (`QUEMA`). */
@@ -1259,8 +1349,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       case 'barrido':
         // El golpe fuerte a todos (sin «¡Cubríos!» desde T3.2: lo para el Escudo arcano).
         this.emit({ kind: 'special', from: u.id, covered: false });
-        // El Amparo quita parte del golpe a todos (`brace`).
-        for (const h of foes) this.pega(u, h, atk * (1 - (h.brace ?? 0)), i);
+        this.area(u, m.aim === 'todos' ? foes : to, m, i);
         break;
       case 'carga':
         // El que carga pisa la Trampa, si hay una puesta: no llega.
@@ -1394,8 +1483,10 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     p.acc += (p.dmg * dt) / Math.max(dt, p.left);
     p.dmg -= (p.dmg * dt) / Math.max(dt, p.left);
     p.left -= dt;
-    const n = Math.floor(p.acc + 1e-9);
+    p.va = (p.va ?? 0) + dt;
+    const n = p.va + 1e-9 >= (p.cada ?? 0) ? Math.floor(p.acc + 1e-9) : 0;
     if (n >= 1 || p.left <= 1e-9) {
+      p.va = 0;
       const amount = Math.max(n, p.left <= 1e-9 ? Math.round(p.acc) : 0);
       p.acc -= amount;
       if (amount > 0) {
@@ -2282,6 +2373,8 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
   private vent: 1 | -1 | undefined;
   /** Lo que quita ahora es la quemadura (`quema`). */
   private tic = false;
+  /** El golpe de ahora es una piedra del granizo (`suelta`). */
+  private esPiedra = false;
 
   /** A quién va un especial (para el visor): el más tocado de los suyos (Curar, Barrera) o `to`. */
   private aQuien(u: U, id: AbilityId, to: U | undefined): U | undefined {
@@ -2450,6 +2543,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
   protected hit(from: U, to: U, raw: number, crit: boolean, counter = false): void {
     // Aguantar (4c): enfurecido, pega más.
     if (from.ef?.furor) raw *= 1 + RESPUESTA.furor;
+    if (from.ef?.flojo) raw *= AREA.flojo.x;
     if (from.rasgos) raw *= this.golpeRasgos(from, to);
     // Congelado (la Escarcha): un crítico o un especial lo rompen.
     if (to.frozen && (crit || this.enEspecial)) {
@@ -2499,6 +2593,7 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       ...(counter ? { counter } : {}),
       ...(this.vent ? { vent: this.vent } : {}),
       ...(this.tic ? { quema: true as const } : {}),
+      ...(this.esPiedra ? { suelta: true as const } : {}),
     });
     this.vent = undefined;
     if (to.rasgos && from !== to) this.estado(to).rencor = from.id;

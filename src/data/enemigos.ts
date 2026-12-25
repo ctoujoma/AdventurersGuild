@@ -82,13 +82,41 @@ export interface FoeDef {
 /** El golpe fuerte de siempre (a todos, con aviso): lo que hacían todos los jefes hasta T3.1. */
 const BARRIDO: MoveUse = { id: 'barrido' };
 /** Movimientos con su nombre propio (el de la ficha; la regla es la del repertorio). */
-const ALIENTO: MoveUse = { id: 'barrido', name: 'aliento', quema: 1 };
-/** El barrido de los de fuego (el jabalí de ceniza y la sierpe que quema pastos). */
-const BARRIDO_FUEGO: MoveUse = { id: 'barrido', quema: 1 };
-const ALIENTO_HELADO: MoveUse = { id: 'barrido', name: 'aliento_helado' };
-const LAMENTO: MoveUse = { id: 'barrido', name: 'lamento' };
-const OLA: MoveUse = { id: 'barrido', name: 'ola' };
-const ZARPAZO: MoveUse = { id: 'barrido', name: 'zarpazo' };
+// Los ataques de área, cada uno con lo suyo (usuario, 25 de diciembre; `tools/areas.html`).
+/** Fuerte, a los de delante; deja brasas bajo uno. */
+const ALIENTO: MoveUse = {
+  id: 'barrido',
+  name: 'aliento',
+  aim: 'delante',
+  power: 1.6,
+  brasas: true,
+};
+/** El barrido de los de fuego (el jabalí de ceniza y la sierpe que quema pastos): deja brasas. */
+const BARRIDO_FUEGO: MoveUse = { id: 'barrido', brasas: true };
+/** A todos, y los deja pegando más lento. */
+const ALIENTO_HELADO: MoveUse = {
+  id: 'barrido',
+  name: 'aliento_helado',
+  power: 0.9,
+  deja: 'aterido',
+};
+/** Quita poco, y los deja pegando más flojo. */
+const LAMENTO: MoveUse = { id: 'barrido', name: 'lamento', power: 0.6, deja: 'flojo' };
+/** A todos; a los de delante los arrastra, y tardan en volver. */
+const OLA: MoveUse = { id: 'barrido', name: 'ola', power: 0.9, deja: 'arrastre' };
+/** Muy fuerte, solo a los de delante. */
+const ZARPAZO: MoveUse = { id: 'barrido', name: 'zarpazo', aim: 'delante', power: 1.7 };
+/** Piedras sueltas, cada una a quien toque. */
+const GRANIZO: MoveUse = { id: 'barrido', name: 'granizo', every: 7, power: 0.7, piedras: 6 };
+/** Quema a los de atrás mientras cae. */
+const LLUVIA: MoveUse = {
+  id: 'barrido',
+  name: 'lluvia_ceniza',
+  every: 7,
+  aim: 'detras',
+  power: 1.8,
+  llueve: true,
+};
 const EMBESTIDA: MoveUse = { id: 'carga', name: 'embestida' };
 const DENTELLADA: MoveUse = { id: 'carga', name: 'dentellada' };
 const ABRAZO: MoveUse = { id: 'agarre', name: 'abrazo' };
@@ -113,8 +141,8 @@ export const FOES = {
   // ---- Jefes de historia (`data/bosses.ts`; propuesta §3.2): cada uno con lo suyo y una fase a
   // media vida. Los que traen esbirros, con menos vida (como antes de T3.1).
   bestia: def('bestia', [ZARPAZO, DENTELLADA], {
-    vida: 0.97,
-    golpe: 0.97,
+    vida: 0.95,
+    golpe: 0.95,
     fases: [{ at: 0.5, name: 'enfurecida', moves: [ZARPAZO, FURIA] }],
   }),
   ahogado: def('muerto', [OLA, { id: 'agarre' }], {
@@ -126,9 +154,9 @@ export const FOES = {
     fases: [{ at: 0.5, name: 'muda', moves: [{ id: 'veneno' }, { id: 'barrera', name: 'muda' }] }],
   }),
   jabali: def('bestia', [EMBESTIDA, BARRIDO_FUEGO], {
-    vida: 0.98,
-    golpe: 0.98,
-    fases: [{ at: 0.5, name: 'ceniza', moves: [EMBESTIDA, FURIA] }],
+    vida: 0.96,
+    golpe: 0.96,
+    fases: [{ at: 0.5, name: 'ceniza', moves: [EMBESTIDA, LLUVIA, FURIA] }],
   }),
   reina: def('muerto', [LAMENTO, LEVANTA(3)], {
     vida: 0.61,
@@ -137,12 +165,12 @@ export const FOES = {
     fases: [{ at: 0.5, name: 'cripta', moves: [LAMENTO, { id: 'conjuro' }] }],
   }),
   dragona: def('dragon', [ALIENTO_HELADO, { id: 'carga' }], {
-    vida: 0.99,
-    golpe: 0.99,
+    vida: 0.96,
+    golpe: 0.96,
     // (Sin vuelo: el usuario lo quitó, no hay arte. Es de hielo: sus nombres, provisionales, del
     // usuario (12 de diciembre); el arte, `vfx-jefes.ts`: aliento de hielo con escarcha, la
     // ventisca al entrar en la fase y el granizo.)
-    fases: [{ at: 0.5, name: 'ventisca', moves: [{ id: 'barrido', name: 'granizo', every: 7 }] }],
+    fases: [{ at: 0.5, name: 'ventisca', moves: [GRANIZO] }],
   }),
   // El bibliotecario de piedra: como el gólem de las ruinas (su mismo cuerpo), con su fase.
   archivero: def('gigante', [BARRIDO, { id: 'barrera', name: 'piel_piedra' }], {
@@ -164,12 +192,12 @@ export const FOES = {
   // ---- Expediciones (`data/rivales.ts`), por rumbo y en su orden.
   lobos: def('bestia', [DENTELLADA], { vida: 0.93, golpe: 0.93, prefer: 'debil' }),
   jabali_monte: def('bestia', [EMBESTIDA]),
-  oso: def('bestia', [ABRAZO], { vida: 1.03, golpe: 1.03 }),
+  oso: def('bestia', [ABRAZO, ZARPAZO], { vida: 0.95, golpe: 0.95 }),
   lobo_enorme: def('bestia', [DENTELLADA, FURIA], { vida: 0.97, golpe: 0.97 }),
   trol: def('gigante', [BARRIDO, REGENERA], { vida: 0.91, golpe: 0.91 }),
   lobos_grises: def('bestia', [DENTELLADA], { vida: 0.93, golpe: 0.93, prefer: 'debil' }),
   trasgos: def('trasgo', [{ id: 'tiro', name: 'pedrada' }], { prefer: 'azar' }),
-  oso_pardo: def('bestia', [ABRAZO], { vida: 1.03, golpe: 1.03 }),
+  oso_pardo: def('bestia', [ABRAZO, ZARPAZO], { vida: 0.95, golpe: 0.95 }),
   gigante: def('gigante', [BARRIDO, FURIA], { vida: 0.94, golpe: 0.94 }),
   sanguijuelas: def('alimana', [MORDISCO], { vida: 1.03, golpe: 1.03 }),
   ahogado_suelto: def('muerto', [{ id: 'agarre' }], { vida: 1.03, golpe: 1.03 }),
@@ -197,8 +225,8 @@ export const FOES = {
   degollador: def('gente', [SALTO], { vida: 0.85, golpe: 1.4, acecha: true }),
   // Los guardianes: los de su jefe, con una fase.
   viejo_colmillo: def('bestia', [ZARPAZO, DENTELLADA], {
-    vida: 0.95,
-    golpe: 0.95,
+    vida: 0.91,
+    golpe: 0.91,
     fases: [{ at: 0.5, name: 'enfurecida', moves: [DENTELLADA, FURIA] }],
   }),
   viejo_jabali: def('bestia', [EMBESTIDA, BARRIDO], {
@@ -219,15 +247,17 @@ export const FOES = {
     golpe: 1.02,
     fases: [{ at: 0.5, name: 'al_fondo', moves: [{ id: 'agarre' }, LEVANTA(2)] }],
   }),
+  // El Guardián de las Nieves: el gigante, con granizo a media vida (usuario, 25 de diciembre).
+  guardian_nieves: def('gigante', [BARRIDO, FURIA], {
+    vida: 0.91,
+    golpe: 0.91,
+    fases: [{ at: 0.5, name: 'ventisca', moves: [GRANIZO, FURIA] }],
+  }),
   dragona_ceniza: def('dragon', [ALIENTO, { id: 'carga' }], {
+    vida: 0.98,
+    golpe: 0.98,
     // (Sin vuelo: el usuario lo quitó, no hay arte. En la fase 2 cambia de ataques.)
-    fases: [
-      {
-        at: 0.5,
-        name: 'lluvia',
-        moves: [{ id: 'barrido', name: 'lluvia_ceniza', every: 7, quema: 1 }],
-      },
-    ],
+    fases: [{ at: 0.5, name: 'lluvia', moves: [LLUVIA] }],
   }),
 
   // ---- Bandidos (asalto y las bandas de las expediciones), por tipos (propuesta §3.2).

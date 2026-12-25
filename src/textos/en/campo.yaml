@@ -99,6 +99,7 @@ efectos:
   ola: "Black wave"
   zarpazo: "Claw swipe"
   granizo: "Hail"
+  lluvia_ceniza: "Ash rain"
   bola_fuego: "Fireball (solid)"
   barrido: "Sweep (tail lash)"
   muro: "Wall: the party shielded"
