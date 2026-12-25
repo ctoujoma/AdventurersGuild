@@ -21,7 +21,7 @@ const DE: Partial<Record<BossKind | string, Invoca>> = {
 
 /** El cielo que trae el jefe (o el guardián) de esta pelea, si trae alguno. */
 export function invocaDe(m: MarchNow): Invoca | undefined {
-  if (m.vivo) return m.vivo.jefe && DE[m.vivo.jefe];
+  if (m.vivo) return DE[m.vivo.foe ?? m.vivo.jefe ?? ''];
   const r = m.rival;
   return r?.guardian ? DE[expRival(r.heading, r.idx, r.idx).foe] : undefined;
 }

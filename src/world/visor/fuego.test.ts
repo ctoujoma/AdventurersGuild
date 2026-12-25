@@ -55,6 +55,15 @@ describe('arder y los cielos de los jefes (Beta)', () => {
     expect(conTormenta('ceniza', climaTormenta('bosque')).rain).toBe(0);
   });
 
+  it('en directo, el guardián trae su cielo; el del camino, no', () => {
+    const v = (o: object) => invocado(m({ vivo: o }), 10, 12);
+    expect(v({ foe: 'dragona_ceniza' })).toBe('ceniza');
+    expect(v({ foe: 'guardian_nieves' })).toBe('ventisca');
+    expect(v({ jefe: 'reina' })).toBe('sombra');
+    expect(v({ foe: 'oso' })).toBeUndefined();
+    expect(v({})).toBeUndefined();
+  });
+
   it('solo la Dragona de Ceniza va siempre en llamas', () => {
     expect(dragonaCenizaArt().arde).toBe(true);
     expect(dragonaArt().arde).toBeUndefined();

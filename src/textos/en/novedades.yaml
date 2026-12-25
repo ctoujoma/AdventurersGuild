@@ -243,3 +243,20 @@ templado:
   sobra:
     titulo: "Nothing goes to waste"
     texto: "Every weapon can now be dismantled, even if you know how to make it. Selling gives more gold; dismantling gives materials to upgrade the rest."
+areas:
+  nombre: "Area attacks (Beta)"
+  fuego:
+    titulo: "Fire on the front line"
+    texto: "Attacks that hit everyone used to be all the same. Now each enemy has its own: fire breath and claw swipes hit only your front line, and fire leaves embers under one hero."
+  ola:
+    titulo: "Blows that leave a mark"
+    texto: "The black wave sweeps your front line away for a few seconds. Frost breath makes your party hit slower, and the Lament makes it hit softer."
+  granizo:
+    titulo: "Hail"
+    texto: "At half health, the two giants of the snow bring it down: six stones, each on whoever is unlucky."
+  lluvia:
+    titulo: "Ash rain"
+    texto: "At half health, the Ash Dragon and the Ash Boar darken the sky and burn your back line."
+  remedio:
+    titulo: "How to stop them"
+    texto: "They all warn in blue: stop them with a blue reaction. If you are too late, a green one clears fire, poison and bleeding from the party."

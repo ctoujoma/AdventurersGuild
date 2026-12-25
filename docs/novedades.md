@@ -91,3 +91,5 @@ tutorial). Al cerrarlo (×, fuera o «¡Entendido!») queda en `GameState.seenNe
   `src/assets/novedades/acechadores-*.jpg`, de `tools/shots/acechadores-novedades.ts`.
 - `templado` (25 dic, solo con Beta: `when: () => isBeta()`): las mejoras según la calidad, subir de calidad, las
   legendarias a +5 y desmontar siempre. Imágenes propias `src/assets/novedades/templado-*.jpg`, de la pestaña «Templar».
+- `areas` (25 dic, solo con Beta: `when: () => isBeta()`): los ataques de área de los enemigos, lo que deja cada uno y
+  cómo se paran o se quitan. Imágenes propias `src/assets/novedades/areas-*.jpg`, de `tools/shots/areas-novedades.ts`.
