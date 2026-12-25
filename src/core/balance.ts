@@ -1203,6 +1203,8 @@ export const PRICE_TIERS: readonly { lo: number; hi: number; min: number; max: n
   { lo: 100, hi: 160, min: 3, max: 6 },
   { lo: 200, hi: 350, min: 4, max: 8 },
 ];
+/** Lo menos que dan por un arma de las nuevas (Beta). */
+export const ARMA_MIN = 15;
 /** Las armas valen un poco más; los complementos, un poco menos. */
 export const PRICE_KIND: Partial<Record<string, number>> = { arma: 1.1, complemento: 0.9 };
 

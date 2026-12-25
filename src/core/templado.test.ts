@@ -1,0 +1,155 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { HILO_IDS, LEYENDA_IDS, puntosArma } from '../data/hilos';
+import { MAT_PRICE } from './balance';
+import {
+  canSubir,
+  canTemper,
+  canUndo,
+  collectCraft,
+  readyCrafts,
+  temperCost,
+  undoable,
+} from './crafting';
+import { newGame, reduce } from './game';
+import { priceOf } from './gear';
+import { deHilo, deLeyenda } from './hilos';
+import { noCaben, type Material, type Mats } from './materials';
+import type { GameState, Item, Rarity } from './model';
+import { setBeta } from './motor/beta';
+import { devuelveDe, repetidasDe, subidaDe, topeDe } from './templado';
+
+beforeEach(() => setBeta(true));
+afterEach(() => setBeta(false));
+
+const arma = (r: Rarity, plus = 0, id = 'a', hilo: (typeof HILO_IDS)[number] = 'espada_guardia') =>
+  ({ ...deHilo(hilo, r), id, ...(plus ? { plus } : {}) }) as Item;
+const amen = (plus = 0, id = 'l') =>
+  ({ ...deLeyenda('amen'), id, ...(plus ? { plus } : {}) }) as Item;
+const oro = (m: Mats) =>
+  Object.entries(m).reduce((a, [k, n]) => a + n * MAT_PRICE[k as Material], 0);
+
+/** Una forja en uso con esas armas en el arcón y de todo para pagar. */
+function forja(...inventory: Item[]): { s: GameState; id: string } {
+  const s = newGame('templado');
+  const r = s.building.rooms.find((x) => x.type === 'forja')!;
+  r.level = 3;
+  delete r.works;
+  s.inventory = inventory;
+  s.gold = 1000;
+  s.mats = { hierro: 10, madera: 10, cristal: 10, cuero: 0 };
+  return { s, id: r.id };
+}
+/** Acaba y recoge lo que haya en marcha. */
+function acaba(s: GameState): GameState {
+  const x = structuredClone(s);
+  for (const c of x.crafts ?? []) c.ready = true;
+  for (const c of readyCrafts(x)) collectCraft(x, c.id);
+  return x;
+}
+
+describe('el templado de las armas', () => {
+  it('el tope lo pone la calidad; las que ya lo pasan se quedan como están', () => {
+    expect(([0, 1, 2, 3, 4] as const).map((rarity) => topeDe({ rarity }))).toEqual([1, 2, 3, 4, 4]);
+    expect(temperCost(arma(0))).toMatchObject({ to: 1 });
+    expect(temperCost(arma(0, 1))).toBeNull();
+    expect(temperCost(arma(2, 2))).toMatchObject({ to: 3 });
+    const { s, id } = forja(arma(0, 4));
+    expect(canTemper(s, id, 'a')).toMatch(/mejorado/);
+    expect(s.inventory[0]!.plus).toBe(4);
+  });
+
+  it('sin Beta, y lo que no es un arma, hasta +4 como siempre', () => {
+    const botas = { id: 'b', name: 'Botas', kind: 'herramienta', icon: 'botas', plus: 3 } as Item;
+    expect(temperCost(botas)).toMatchObject({ to: 4 });
+    setBeta(false);
+    expect(temperCost(arma(0, 1))).toMatchObject({ to: 2 });
+    expect(subidaDe(arma(0, 1))).toBeNull();
+    expect(priceOf(arma(0))).toBe(10);
+  });
+
+  it('las mejoras van a turnos: golpe, lo suyo, golpe, lo suyo (el crítico, a mitades)', () => {
+    const p = [0, 1, 2, 3, 4].map((n) => puntosArma(arma(3, n)));
+    expect(p.map((x) => x.golpe)).toEqual([2, 3, 3, 4, 4]);
+    expect(p.map((x) => x.vida)).toEqual([2, 2, 3, 3, 4]);
+    expect(puntosArma(arma(3, 4, 'a', 'arco_caza'))).toMatchObject({ golpe: 4, critico: 3 });
+    expect(puntosArma(arma(3, 4, 'a', 'espada_soldado'))).toMatchObject({ golpe: 8, vida: 0 });
+    expect(puntosArma(amen(5))).toMatchObject({ golpe: 6, critico: 3 });
+  });
+
+  it('en su tope sube con otra igual, sin perder las mejoras', () => {
+    const { s, id } = forja(arma(0, 1), arma(1, 0, 'otra'), arma(0, 0, 'peor'));
+    expect(subidaDe(arma(0))).toBeNull();
+    expect(repetidasDe(s.inventory[0]!, s.inventory).map((x) => x.id)).toEqual(['peor', 'otra']);
+    let t = reduce(s, { type: 'subir', room: id, itemId: 'a', con: 'peor' });
+    expect(t.inventory.map((x) => x.id)).toEqual(['otra']);
+    expect(t.gold).toBe(985);
+    expect(t.mats).toMatchObject({ hierro: 8, cristal: 10 });
+    t = acaba(t);
+    expect(t.inventory.find((x) => x.id === 'a')).toEqual(arma(1, 1));
+    // Sin más Beta que las iguales: un arma de otro modelo no vale.
+    const { s: z, id: f } = forja(arma(0, 1), arma(0, 0, 'x', 'espada_ropera'));
+    expect(canSubir(z, f, 'a', 'x')).toMatch(/otra igual/);
+  });
+
+  it('o sin repetida, con cristal; cancelar lo devuelve todo', () => {
+    const { s, id } = forja(arma(2, 3), arma(0, 0, 'otra'));
+    const t = reduce(s, { type: 'subir', room: id, itemId: 'a' });
+    expect(t.gold).toBe(910);
+    expect(t.mats).toMatchObject({ hierro: 2, cristal: 6 });
+    expect(acaba(t).inventory.find((x) => x.id === 'a')).toEqual(arma(3, 3));
+    const u = reduce(s, { type: 'subir', room: id, itemId: 'a', con: 'otra' });
+    const v = reduce(u, { type: 'cancelCraft', id: u.crafts![0]!.id });
+    expect(v.inventory.map((x) => x.id).sort()).toEqual(['a', 'otra']);
+    expect(v).toMatchObject({ gold: 1000, mats: s.mats });
+    // La épica es lo más alto.
+    expect(subidaDe(arma(3, 4))).toBeNull();
+  });
+
+  it('una legendaria llega a +5 fundiéndole otra igual, y solo así', () => {
+    const { s, id } = forja(amen(4), amen(0, 'l2'));
+    expect(canSubir(s, id, 'l')).not.toBeNull();
+    const t = acaba(reduce(s, { type: 'subir', room: id, itemId: 'l', con: 'l2' }));
+    expect(t.inventory).toEqual([amen(5)]);
+    expect(subidaDe(amen(5))).toBeNull();
+    expect(temperCost(amen(5))).toBeNull();
+  });
+
+  it('todas se desmontan, sepan o no su receta, y devuelven su material', () => {
+    const { s, id } = forja(arma(3, 4), amen());
+    s.mats = {};
+    // Sin almacén para lo raro no cabe el cristal: aquí, con uno.
+    s.building.rooms.push({ ...s.building.rooms[0]!, id: 'alm', type: 'almacen', level: 3 });
+    s.recipes = ['espada_guardia'];
+    expect(undoable(s, id)).toHaveLength(2);
+    expect(canUndo(s, id, 'l')).toBeNull();
+    const t = acaba(reduce(s, { type: 'undoItem', room: id, itemId: 'a' }));
+    expect(t.inventory.map((x) => x.id)).toEqual(['l']);
+    expect(t.mats).toMatchObject({ hierro: 7, cristal: 2 });
+    const u = acaba(reduce(s, { type: 'undoItem', room: id, itemId: 'l' }));
+    expect(u.mats).toMatchObject({ hierro: 5, cristal: 5 });
+    expect(noCaben(s, { cristal: 5 })).toEqual({});
+    s.building.rooms.pop();
+    expect(noCaben(s, { hierro: 1, cristal: 5 })).toEqual({ cristal: 5 });
+  });
+
+  it('vender da más que desmontar, y subir de calidad para vender no renta', () => {
+    const todas = [
+      ...HILO_IDS.flatMap((h) =>
+        ([0, 1, 2, 3] as const).flatMap((r) => [0, 1, 2, 3, 4].map((p) => arma(r, p, 'a', h))),
+      ),
+      ...LEYENDA_IDS.flatMap((l) =>
+        [0, 1, 2, 3, 4, 5].map((plus) => ({ ...deLeyenda(l), id: 'l', plus }) as Item),
+      ),
+    ];
+    for (const it of todas) {
+      const quien = `${it.hilo ?? it.leyenda} ${it.rarity} +${it.plus ?? 0}`;
+      expect(oro(devuelveDe(it)), quien).toBeLessThan(priceOf(it));
+      const sube = subidaDe(it);
+      if (!sube) continue;
+      const gana = priceOf(sube.queda) - priceOf(it);
+      const otra = priceOf({ ...it, rarity: it.leyenda ? 4 : 0, plus: 0 });
+      expect(gana, quien).toBeLessThan(sube.con.gold + oro(sube.con.mats) + otra);
+      if (sube.sin) expect(gana, quien).toBeLessThan(sube.sin.gold + oro(sube.sin.mats));
+    }
+  });
+});

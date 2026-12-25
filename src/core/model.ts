@@ -701,6 +701,9 @@ export interface Craft {
   item?: Item;
   /** Mejorar `item` (+1 a su habilidad principal) en lugar de desmontarlo. */
   temper?: true;
+  /** Subir `item` de calidad (o fundir una legendaria: +5); `con`, la repetida que se gasta. */
+  sube?: true;
+  con?: Item;
   /** Materiales gastados al empezar (se devuelven al cancelar). */
   mats?: Mats;
   /** Una poción (alquimia): al acabar, `GameState.potions` sube (no sale un objeto). */

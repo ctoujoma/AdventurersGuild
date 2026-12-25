@@ -110,6 +110,16 @@ export function storeShare(
   return { n: share[i]!, cap: caps[i]! };
 }
 
+/** Lo que no cabría de `gain` (`gainMats` lo vendería barato). */
+export function noCaben(s: GameState, gain: Mats): Mats {
+  const out: Mats = {};
+  for (const m of MATERIAL_LIST) {
+    const n = matOf(s, m) + (gain[m] ?? 0) - Math.max(matOf(s, m), matCap(s, m));
+    if (gain[m] && n > 0) out[m] = n;
+  }
+  return out;
+}
+
 /** «2 de cuero y 1 de hierro», como mensaje. */
 export function matsMsg(m: Mats): Msg {
   const parts = MATERIAL_LIST.filter((k) => m[k]).map((k) =>

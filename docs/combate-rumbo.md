@@ -938,8 +938,13 @@ pieza a +4 pueda subir de calidad con materiales caros. Otra, de un tester: gast
 - Cada mejora, a turnos: +1 golpe, +2 lo suyo, +3 golpe, +4 lo suyo (las de golpe, todo a golpe). El crítico
   sube la mitad (+5 % por mejora). Medido (1.500 peleas por caso): entre −3 y +1 puntos de victorias frente a
   «siempre golpe».
-- Por decidir (página «El taller: mejorar, subir y desmontar»): la pantalla y las cantidades de subir de calidad,
-  desmontar y vender. Regla: vender da siempre más oro que desmontar y vender los materiales.
+- La pantalla y las cantidades, aprobadas (página «El taller: mejorar, subir y desmontar»). **Hecho** (Beta):
+  las cuentas en `core/templado.ts`, la acción `subir` y la ficha en `ui/panels/TemplarArma.tsx`. Regla: vender
+  da siempre más oro que desmontar y vender los materiales (la vigila `templado.test.ts`); el arma común pasa a
+  valer 15 (`ARMA_MIN`). Si el material no cabe en el almacén, la ficha lo avisa antes de desmontar.
+- Medido, victorias de guerrero (Espada de guardia), explorador (Arco de caza) y clérigo (Maza de sacristán):
+  común +1 41/48/44 %, buena +2 42/51/47, rara +3 45/56/50, épica +4 49/59/54, legendaria +4 56/68/57 y +5
+  57/71/58 (500 peleas por caso, ±2). Una común +4 de antes daba 44/53/49, tanto como una épica sin mejorar.
 
 ## Pendientes fuera de R1–R4 (no perder)
 
