@@ -944,9 +944,9 @@ https://claude.ai/artifact/TMX5jXXNNifYEbf4ewqNCj; fuente: `tools/acechadores.ht
 
 | Qué | Estado |
 | --- | --- |
-| **Acechadores:** lobo pardo (A), trasgo amarillento (A), degollador de capa morada (C). Uno por pelea y dos en las expediciones lejanas; el salto, como en la maqueta; se gira uno a los ~2 s; al bestiario. | en curso |
-| **Trampa:** espera entre las dos líneas; el primero que salte o cargue cae, clavado; se queda hasta que alguien cae y la recarga empieza entonces. | en curso |
-| **A quién pegan** (tester; aprobado): cambian de blanco de vez en cuando entre los de delante y una manada no va entera a por uno. | en curso |
+| **Acechadores:** lobo pardo (A), trasgo amarillento (A), degollador de capa morada (C). Uno por pelea y dos en las expediciones lejanas; el salto, como en la maqueta; se gira uno a los ~2 s; su salto, en la página de su manada del bestiario. | hecho en expediciones (rama, sin PR); **falta** el degollador en los asaltos a la taberna (allí no hay dos líneas: hay que decidir cómo salta) y su nombre propio en la barra de arriba (hoy, el de la manada) |
+| **Trampa:** espera entre las dos líneas; el primero que salte o cargue cae, clavado; se queda hasta que alguien cae y la recarga empieza entonces. | hecho (rama, sin PR); en los asaltos, como antes. **Por decidir:** contra quien ni salta ni carga no hace nada; «Auto» ya no la gasta ahí |
+| **A quién pegan** (tester; aprobado): cambian de blanco de vez en cuando entre los de delante y una manada no va entera a por uno. | hecho (rama, sin PR): cambian cada 7–13 s, se reparten y sus especiales ya no salen a la vez ni al mismo |
 | **Los ocho golpes a todos, distintos** (muy crítico): hoy `case 'barrido'` es igual para todos; solo queman los de fuego. Con las brasas en el suelo. | falta |
 | **Jefes que reaccionan** a los especiales del grupo. | falta |
 | **Movimientos:** pisotón, maldición, desgarro (osos, lobo enorme) y la carga que atraviesa. | falta |
@@ -970,6 +970,11 @@ https://claude.ai/artifact/TMX5jXXNNifYEbf4ewqNCj; fuente: `tools/acechadores.ht
 - **Paisaje más allá** del día 12–14 (encargo de arte).
 - **Oso con Zarpazo** a la primera línea (propuesta del 25 dic, sin respuesta). En las expediciones solo tienen
   golpe a todos los cinco grandes y el cabecilla, y de 3 a 8 avisos por pelea salen de 0 a 2.
+
+**Medido el 25 dic** (Auto; antes → después). Al repartirse, los golpes ablandaban mucho las peleas (trasgos
+a 10 días: de 37 a 87 %), así que se subió el golpe de los enemigos (`FOE_TUNE_V2`: `atk` 0,81, `packAtk` 1,05,
+`manada` 1,06) y el de los acechadores. Jefes de historia: 40 → 42 % (1.400 peleas). Expediciones a 10 días, 96
+por fila: lobos 53 → 64, oso 41 → 42, trasgos 36 → 44, contrabandistas 43 → 50. «Auto» para la mitad de los saltos.
 
 Aparcado a propósito, no perdido: el mensaje de Fausto, el campamento y el asedio, el multijugador
 (CB12–CB14), el veterano y el templado (en marcha en la sesión de Armas).

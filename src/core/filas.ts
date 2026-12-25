@@ -97,18 +97,32 @@ export function lineaHeroe(
 export const cuerpoACuerpo = (u: { ranged?: boolean; foe?: string }): boolean =>
   !u.ranged && !foeDef(u.foe)?.detras;
 
+/** Los acechadores: esperan detrás hasta saltar sobre uno de la segunda línea. */
+const acecha = (u: { foe?: string }): boolean => !!foeDef(u.foe)?.acecha;
+
+/** El salto del acechador: lo que está en el aire (s de verdad). */
+export const SALTO = 0.6;
+/** Lo que tarda en girarse uno de los nuestros a por el que se ha colado (s de verdad). */
+export const GIRA = 2;
+/** Cada cuánto cambia de blanco un enemigo, si puede elegir (s de verdad, entre estos dos). */
+export const CAMBIA = [7, 13] as const;
+/** Lo que tarda en empezar sus especiales cada uno de una manada tras el anterior (s de la pelea). */
+export const ESCALON = 1.5;
+
 /**
  * Las líneas de los enemigos (en su orden): los de cuerpo a cuerpo, delante (si son más de
- * `POR_LINEA`, la mitad detrás); los de lejos y los que lanzan conjuros (la Reina), detrás.
+ * `POR_LINEA`, la mitad detrás); los de lejos, los que lanzan conjuros (la Reina) y los acechadores,
+ * detrás.
  */
 export function lineasEnemigos(
   foes: readonly { ranged?: boolean; foe?: string }[],
 ): { row: Linea; forward: boolean }[] {
-  const cerca = foes.filter(cuerpoACuerpo).length;
+  const cerca = foes.filter((f) => cuerpoACuerpo(f) && !acecha(f)).length;
   const delante = cerca > POR_LINEA ? Math.ceil(cerca / 2) : cerca;
   let k = 0;
   return foes.map((f) => {
     if (!cuerpoACuerpo(f)) return { row: 1, forward: false };
+    if (acecha(f)) return { row: 1, forward: true };
     return { row: k++ < delante ? 0 : 1, forward: true };
   });
 }

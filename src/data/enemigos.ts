@@ -75,6 +75,8 @@ export interface FoeDef {
    * lanza conjuros). No cambia la pelea.
    */
   detras?: boolean;
+  /** Acechador: espera detrás y salta sobre uno de la segunda línea (`core/combat.ts`). */
+  acecha?: boolean;
 }
 
 /** El golpe fuerte de siempre (a todos, con aviso): lo que hacían todos los jefes hasta T3.1. */
@@ -93,6 +95,7 @@ const ABRAZO: MoveUse = { id: 'agarre', name: 'abrazo' };
 const MORDISCO: MoveUse = { id: 'veneno', name: 'mordisco' };
 const REGENERA: MoveUse = { id: 'cura', name: 'regenera' };
 const LEVANTA = (max: number): MoveUse => ({ id: 'invocar', name: 'levanta', max });
+const SALTO: MoveUse = { id: 'salto' };
 const FURIA: MoveUse = { id: 'furia' };
 
 /** Uno con sus cifras de serie (1) y lo que se le cambia. */
@@ -186,6 +189,12 @@ export const FOES = {
     golpe: 0.85,
     fx: { bloqueo: 0.15 },
   }),
+  // Los acechadores (usuario, 25 de diciembre): uno por manada o banda, dos lejos (`acechanAt`).
+  // Mientras esperan a saltar no pegan: lo hacen más fuerte cuando llegan (medido).
+  lobo_acechador: def('bestia', [SALTO], { vida: 0.85, golpe: 1.35, acecha: true }),
+  lobo_gris_acechador: def('bestia', [SALTO], { vida: 0.85, golpe: 1.35, acecha: true }),
+  trasgo_cuchillero: def('trasgo', [SALTO], { vida: 0.85, golpe: 1.4, acecha: true }),
+  degollador: def('gente', [SALTO], { vida: 0.85, golpe: 1.4, acecha: true }),
   // Los guardianes: los de su jefe, con una fase.
   viejo_colmillo: def('bestia', [ZARPAZO, DENTELLADA], {
     vida: 0.95,
@@ -272,6 +281,9 @@ const TIPO_FOE: Readonly<Partial<Record<FoeId, TipoArma>>> = {
   esqueletos: 'magica',
   esbirro_esqueleto: 'magica',
   archivero: 'magica',
+  lobo_acechador: 'ligera',
+  lobo_gris_acechador: 'ligera',
+  degollador: 'ligera',
   arquero: 'ligera',
   ganzua: 'ligera',
 };

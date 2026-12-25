@@ -14,6 +14,7 @@ import {
 import { FOES, type FoeId } from '../data/enemigos';
 import { engineFor } from './motor';
 import { Combat } from './combat';
+import { CAMBIA } from './filas';
 import { newGame } from './game';
 import { setBeta } from './motor/beta';
 import type { Heading } from './model';
@@ -146,7 +147,7 @@ describe('el cobarde en las dos líneas (R1)', () => {
     for (const e of c.events)
       if (e.kind === 'trip' && e.stay) viajes.set(e.from, (viajes.get(e.from) ?? 0) + 1);
     // Antes: más de 30 viajes por rata (iba y venía con el cobarde). Ahora, uno o pocos más
-    // (cuando cae su blanco y va a por otro).
-    for (const n of viajes.values()) expect(n).toBeLessThan(8);
+    // (cuando cae su blanco o, de vez en cuando, cambia: `CAMBIA`).
+    for (const n of viajes.values()) expect(n).toBeLessThan(6 + c.t / CAMBIA[0]);
   });
 });

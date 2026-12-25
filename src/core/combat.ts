@@ -29,19 +29,23 @@ import { heroUnit } from './ficha';
 import { rasgoMult } from './rasgos';
 import { ATAQUES, AVISO } from './clases';
 import {
+  CAMBIA,
   CARGA,
   CORRE,
   ENTRE,
+  ESCALON,
   FILA_DE_SERIE,
+  GIRA,
   GOLPE,
   HUECO,
+  SALTO,
   cuerpoACuerpo,
   ida,
   lineasEnemigos,
   ritmoConViaje,
   type Linea,
 } from './filas';
-import type { MoveId } from './movimientos';
+import type { Intent, MoveId } from './movimientos';
 import { engineNuevo } from './motor/beta';
 import { equip } from './resolve';
 import { homeFight } from './generate';
@@ -163,10 +167,12 @@ export const FOE_TUNE = { hp: 18.4, atk: 0.555, minionHp: 2.26, minionAtk: 0.235
  * 50 % de cada tabla de `npm run combate` vuelva a donde estaba antes (`docs/combate-cifras.md`).
  * Con el hueco de 1,5 pasos (antes 2; el cuerpo a cuerpo va y vuelve antes), el golpe de los jefes
  * sube de 0,76 a 0,78 para que la tasa de cada jefe en `npm run calib -- --beta` no se mueva.
+ * Desde que los enemigos cambian de blanco y una manada se reparte (25 dic), los golpes no van todos al
+ * mismo: `packAtk` sube de 0,97 a 1,05 y las manadas pegan `manada` más (y los jefes, de 0,78 a 0,81), para que pidan lo mismo.
  */
 export const FOE_TUNE_V2 = {
   hp: 0.76,
-  atk: 0.78,
+  atk: 0.81,
   hpAdd: 13,
   atkAdd: 10,
   minionHp: 0.962,
@@ -175,7 +181,8 @@ export const FOE_TUNE_V2 = {
   minionDef: 1,
   spread: 0.27,
   packHp: 0.97,
-  packAtk: 0.97,
+  packAtk: 1.05,
+  manada: 1.06,
 };
 /** Las cifras de los enemigos con que se montan las peleas nuevas (según Beta). */
 function tune() {
@@ -194,6 +201,7 @@ function tune() {
         spread: 0,
         packHp: 1,
         packAtk: 1,
+        manada: 1,
       };
   return {
     v2,
@@ -208,6 +216,7 @@ function tune() {
     spread: k.spread,
     packHp: FOE_TUNE.hp * k.packHp,
     packAtk: FOE_TUNE.atk * k.packAtk,
+    manada: PACK_ATK * k.manada,
   };
 }
 /** Lo que pega de más una manada (ver `packUnits`). */
@@ -285,13 +294,16 @@ function withFoe(id: FoeId, fd: FoeDef): Partial<Unit> {
  * `minions`: los esbirros que se ven a su lado (ids `esbirro-N`, detrás del jefe), más flojos
  * (`MINION_HP`, `MINION_ATK` de lo que pediría él solo); el jefe pierde `MINION_CUT` por cada uno
  * para que la pelea pida lo mismo (medido). Ver `docs/encargos/expediciones.md`.
+ *
+ * `acechan`: cuántos de la manada son acechadores (`who.acecha`), los últimos.
  */
 export function packUnits(
   boss: BossKind,
   diff: number,
   count: number,
   minions = 0,
-  who: { foe?: FoeId; minion?: MinionKind } = {},
+  who: { foe?: FoeId; minion?: MinionKind; acecha?: FoeId } = {},
+  acechan = 0,
 ): Unit[] {
   const b = BOSSES[boss];
   const n = Math.max(1, Math.round(count));
@@ -307,8 +319,10 @@ export function packUnits(
   const md = T.v2 ? foeDef(mid) : undefined;
   const out: Unit[] = Array.from({ length: n }, (_, i) => {
     // Una banda (contrabandistas, saqueadores): cada uno con la ficha de su tipo, por turno.
-    const uid = fd?.banda ? fd.banda[i % fd.banda.length]! : id;
-    const ud = fd?.banda ? foeDef(uid)! : fd;
+    // Los últimos, acechadores (nunca todos).
+    const salta = T.v2 && who.acecha && i > 0 && i >= n - acechan ? who.acecha : undefined;
+    const uid = salta ?? (fd?.banda ? fd.banda[i % fd.banda.length]! : id);
+    const ud = salta || fd?.banda ? foeDef(uid)! : fd;
     const vida = fd && ud ? fd.vida * (ud === fd ? 1 : ud.vida) : 1;
     const golpe = fd && ud ? fd.golpe * (ud === fd ? 1 : ud.golpe) : 1;
     return {
@@ -318,7 +332,7 @@ export function packUnits(
       kind: 'jefe' as const,
       max: Math.max(1, Math.round(((fd ? hp * vida : hp) * keep) / n)),
       hp: 0,
-      atk: ((fd ? atk * golpe : atk) * keep * (n > 1 ? PACK_ATK : 1)) / n,
+      atk: ((fd ? atk * golpe : atk) * keep * (n > 1 ? T.manada : 1)) / n,
       def: T.def + (ud?.defensa ?? 0),
       every: 1.8 * (ud?.ritmo ?? 1),
       // (Que no peguen todos a la vez.)
@@ -410,6 +424,17 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
   /** R1: dónde se ha quedado cada uno de cuerpo a cuerpo (`FRENTE` o el id de su blanco) y cuándo llega. */
   private puesto = new Map<string, string>();
   private llega = new Map<string, number>();
+  /** A cuántos pasos de su primera línea está el puesto de cada uno (`donde`). */
+  private pasos = new Map<string, number>();
+  /** Los acechadores en el aire: cuándo caen, sobre quién y con cuánto; o en la Trampa. */
+  private saltos = new Map<
+    string,
+    { cae: number; to: string; raw: number; i: Intent; cepo: boolean }
+  >();
+  /** Los que se han colado: desde cuándo y quién se ha girado a por él. */
+  private colados = new Map<string, { t: number; quien?: string }>();
+  /** Cuándo cambia de blanco cada enemigo. */
+  private cambia = new Map<string, number>();
 
   /**
    * `orders`: las de una pelea ya jugada (se aplican en su paso). `auto`: sin jugador. Los héroes
@@ -431,6 +456,18 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
     this.ritmo = RITMO;
     this.filas = this.units.some((u) => u.row !== undefined);
     for (const u of this.units) u.target = this.defaultTarget(u);
+    if (this.filas) this.escalona();
+  }
+
+  /** Los iguales de una manada no avisan todos a la vez: cada uno, `ESCALON` s tras el anterior. */
+  private escalona(): void {
+    const van = new Map<string, number>();
+    for (const u of this.units) {
+      if (u.side !== 'e' || !u.foe) continue;
+      const k = van.get(u.foe) ?? 0;
+      van.set(u.foe, k + 1);
+      for (const s of u.slots ?? []) s.left += k * ESCALON;
+    }
   }
 
   get t(): number {
@@ -466,6 +503,7 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
     this.playOrders();
     for (const u of this.units) if (alive(u)) this.act(u);
     this.vuelven(!this.foes().some(alive));
+    this.seGiran();
     if (this.filas) this.avanzan();
     this.step++;
     const hs = this.heroes();
@@ -530,6 +568,11 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
   protected override reach(u: Unit, foes: Unit[], move: MoveId): Unit[] {
     if (!this.filas || !cuerpoACuerpo(u)) return foes;
     if (move !== 'golpe' && move !== 'carga' && move !== 'agarre') return foes;
+    // El que se ha colado pega a los de la segunda línea (o al que le provoca).
+    if (u.colado) {
+      const dentro = foes.filter((f) => f.row === 1 || f.taunt);
+      if (dentro.length) return dentro;
+    }
     const near = foes.filter((f) => this.linea(f) === 0);
     return near.some((f) => f.row !== 1) ? near : foes;
   }
@@ -556,6 +599,8 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
 
   protected override act(u: Unit): void {
     if (!this.filas) return super.act(u);
+    if (this.enElAire(u)) return;
+    if (u.side === 'e') this.acecha(u);
     if (u.away) u.away = Math.max(0, u.away - STEP);
     this.sale(u);
     const before = u.cool;
@@ -579,15 +624,22 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
     const carga = i?.move === 'carga';
     const to = carga ? this.unit(i.to[0] ?? '') : this.targetOf(u);
     if (!to || !alive(to)) return;
+    if (this.acechando(u)) return;
     // El que sale y vuelve (el cobarde) cuenta en su línea: si no, quien va a por él cambia de
     // puesto cada vez que sale al hueco y vuelve (iban y venían los dos).
-    const dest = (to.vuelve ? (to.row ?? 0) : this.linea(to)) === 0 ? FRENTE : to.id;
+    // A por el que se ha colado (o el colado, a por otro de los de detrás): hasta él.
+    const dentro = !!to.colado && !u.colado;
+    const delante = !dentro && (to.vuelve ? (to.row ?? 0) : this.linea(to)) === 0;
+    const a = delante ? HUECO / 2 : dentro ? HUECO - this.donde(to) : HUECO + ENTRE * (to.row ?? 0);
+    // (El que se ha colado puede cambiar de sitio: el puesto, con el suyo.)
+    const dest = delante ? FRENTE : dentro ? `${to.id}@${a}` : to.id;
     if (this.puesto.get(u.id) === dest) return;
-    const a = dest === FRENTE ? HUECO / 2 : HUECO + ENTRE * (to.row ?? 0);
     // (El cojo tarda más en llegar.)
     const go =
       (Math.abs(a - this.donde(u)) / (CORRE * (carga ? CARGA : 1))) * rasgoMult(u.rasgos, 'camino');
     this.puesto.set(u.id, dest);
+    this.pasos.set(u.id, a);
+    if (dest === FRENTE) this.yaNo(u);
     this.llega.set(u.id, this.t + go);
     u.away = Infinity;
     u.trip = 0;
@@ -602,15 +654,14 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
       stay: true,
       ...(dest === FRENTE ? { frente: true } : {}),
       ...(carga ? { charge: true } : {}),
+      ...(dentro ? { dentro: true } : {}),
     });
   }
 
   /** Dónde está (pasos desde la primera línea de su bando, hacia el otro): su línea o su puesto. */
   private donde(u: Unit): number {
-    const p = this.puesto.get(u.id);
-    if (p === undefined) return -ENTRE * (u.row ?? 0);
-    if (p === FRENTE) return HUECO / 2;
-    return HUECO + ENTRE * (this.unit(p)?.row ?? 0);
+    if (!this.puesto.has(u.id)) return -ENTRE * (u.row ?? 0);
+    return this.pasos.get(u.id) ?? HUECO / 2;
   }
 
   /**
@@ -665,6 +716,8 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
 
   protected override downed(from: Unit, to: Unit): void {
     super.downed(from, to);
+    this.saltos.delete(to.id);
+    this.yaNo(to);
     // Los que le pegaban buscan otro blanco.
     for (const u of this.units) if (u.target === to.id) u.target = this.defaultTarget(u);
   }
@@ -714,6 +767,185 @@ export class Combat extends Fight<Unit, Order, CombatResult> {
           ? { row: 0 as const, forward: true }
           : { row: 1 as const, forward: false }),
     };
+  }
+
+  // ---------- Los acechadores (25 dic; `docs/combate-rumbo.md`, parte 2b) ----------
+
+  /** Los de la segunda línea de enfrente (los que no han salido a pegar). */
+  protected override presas(u: Unit): Unit[] {
+    if (!this.filas) return super.presas(u);
+    // (Provocado, no salta: va a por el que le provoca.)
+    if (u.colado || this.foesOf(u).some((f) => f.taunt)) return [];
+    return this.visibles(u, this.foesOf(u)).filter((f) => f.row === 1 && !f.colado);
+  }
+
+  /** Espera detrás a saltar: ni se acerca ni pega. */
+  private acechando(u: Unit): boolean {
+    return (
+      !!foeDef(u.foe)?.acecha && u.row === 1 && !this.puesto.has(u.id) && this.presas(u).length > 0
+    );
+  }
+
+  /** Lo del acechador antes de su turno: quieto mientras acecha; sin presas detrás, uno más. */
+  private acecha(u: Unit): void {
+    if (!foeDef(u.foe)?.acecha) return;
+    // Provocado: sale de detrás a por el que le provoca.
+    if (u.colado && this.foesOf(u).some((f) => f.taunt)) this.yaNo(u);
+    if (this.acechando(u)) u.cool = Math.max(u.cool, 0.5);
+    else if (u.row === 1 && !this.puesto.has(u.id)) this.adelante(u);
+  }
+
+  /** Pasa a la primera línea. */
+  private adelante(u: Unit): void {
+    if (u.row !== 1) return;
+    u.row = 0;
+    this.emit({ kind: 'line', from: u.id, row: 0 });
+  }
+
+  /** Ya no está colado (cae, le provocan o no queda nadie detrás). */
+  private yaNo(u: Unit): void {
+    if (!u.colado) return;
+    u.colado = undefined;
+    this.colados.delete(u.id);
+  }
+
+  /** Salta: en el aire `SALTO` s y luego cae sobre él; con una Trampa puesta, en ella. */
+  protected override cuela(u: Unit, to: Unit, raw: number, i: Intent): void {
+    if (!this.filas) return super.cuela(u, to, raw, i);
+    const cepo = this.units.some((h) => h.side !== u.side && h.trampa);
+    this.saltos.set(u.id, { cae: this.t + SALTO, to: to.id, raw, i, cepo });
+    this.llega.set(u.id, this.t + SALTO);
+    this.puesto.set(u.id, to.id);
+    this.pasos.set(u.id, HUECO + ENTRE * (cepo ? 0.5 : 1));
+    u.away = Infinity;
+    u.trip = 0;
+    this.emit({
+      kind: 'trip',
+      from: u.id,
+      to: to.id,
+      go: SALTO,
+      back: 0,
+      stay: true,
+      salto: true,
+      ...(cepo ? { cepo: true } : {}),
+    });
+  }
+
+  /** En el aire no hace nada; al caer, pega y se queda (o le muerde la Trampa). */
+  private enElAire(u: Unit): boolean {
+    const s = this.saltos.get(u.id);
+    if (!s) return false;
+    if (this.t < s.cae - 1e-6) return true;
+    this.saltos.delete(u.id);
+    this.adelante(u);
+    u.cool = Math.max(u.cool, u.every);
+    // (La Trampa vuelve a mirarse: el que cargó mientras saltaba puede haberla gastado.)
+    if (s.cepo && this.pisa(u)) {
+      // Clavado entre las dos líneas; al soltarse, vuelve al frente.
+      this.puesto.set(u.id, '');
+      u.target = undefined;
+      return true;
+    }
+    u.colado = true;
+    this.colados.set(u.id, { t: this.t });
+    const to = this.unit(s.to);
+    u.target = s.to;
+    if (to && alive(to)) this.pega(u, to, s.raw, s.i);
+    return true;
+  }
+
+  /**
+   * Con «Auto», solo se gira uno a por el que se ha colado, y tras un momento (`GIRA`), para que
+   * pegue antes: el que lleva Provocar, si no el de cuerpo a cuerpo de delante y, si no, quien quede.
+   */
+  private seGiran(): void {
+    for (const [id, c] of this.colados) {
+      const foe = this.unit(id);
+      if (!foe || !alive(foe)) {
+        this.colados.delete(id);
+        continue;
+      }
+      if (this.t < c.t + GIRA) continue;
+      const ya = c.quien ? this.unit(c.quien) : undefined;
+      if (ya && alive(ya) && ya.target === id) continue;
+      const ocupados = new Set([...this.colados.values()].map((x) => x.quien));
+      const libres = this.units.filter(
+        (h) => h.side !== foe.side && alive(h) && !this.mano(h) && !this.huyendo(h),
+      );
+      const peso = (h: Unit) =>
+        (ocupados.has(h.id) ? 8 : 0) +
+        (h.ability === 'provocar' || h.ability2 === 'provocar' ? 0 : 1) +
+        (cuerpoACuerpo(h) && h.row !== 1 ? 0 : 2);
+      const quien = libres.sort((a, b) => peso(a) - peso(b))[0];
+      if (!quien) continue;
+      c.quien = quien.id;
+      quien.target = id;
+    }
+  }
+
+  // ---------- A quién pegan (25 dic) ----------
+
+  /** De vez en cuando, un enemigo cambia de blanco entre los que alcanza (el que provoca manda). */
+  protected override targetOf(u: Unit): Unit | undefined {
+    if (this.filas && u.side === 'e' && !u.colado && !u.intent) {
+      const foes = this.visibles(u, this.reach(u, this.foesOf(u), 'golpe'));
+      const hasta = this.cambia.get(u.id);
+      if (foes.length > 1 && (hasta === undefined || this.t >= hasta)) {
+        const [a, b] = CAMBIA;
+        this.cambia.set(u.id, this.t + a + (b - a) * this.rng.next());
+        const otros = foes.filter((f) => f.id !== u.target);
+        if (hasta !== undefined && otros.length) u.target = this.pick(u, otros).id;
+      }
+    }
+    return super.targetOf(u);
+  }
+
+  /**
+   * Blanco nuevo. Los enemigos, con las dos líneas, se reparten: cuantos más van ya a por uno, menos
+   * le eligen. Los héroes de «Auto» dejan al que se ha colado para el que se gira (`seGiran`).
+   */
+  protected override pick(u: Unit, foes: Unit[]): Unit {
+    if (!this.filas || foes.length < 2) return super.pick(u, foes);
+    if (u.side === 'h') {
+      const resto = foes.filter((f) => !f.colado);
+      return super.pick(u, resto.length ? resto : foes);
+    }
+    const van = (f: Unit) =>
+      this.units.filter((e) => e !== u && e.side === u.side && alive(e) && e.target === f.id)
+        .length;
+    const menos = Math.min(...foes.map(van));
+    return super.pick(
+      u,
+      foes.filter((f) => van(f) === menos),
+    );
+  }
+
+  /** Un especial no va al mismo al que ya apunta otro de los suyos, si hay más. */
+  protected override libres(u: Unit, foes: Unit[]): Unit[] {
+    if (!this.filas || u.side !== 'e') return foes;
+    const ya = new Set(
+      this.units.flatMap((e) =>
+        e !== u && e.side === u.side && alive(e) && e.intent ? e.intent.to : [],
+      ),
+    );
+    const otros = foes.filter((f) => !ya.has(f.id));
+    return otros.length ? otros : foes;
+  }
+
+  /** «Auto» no gasta la Trampa si ninguno de los que quedan salta ni carga. */
+  protected override cazaria(id: AbilityId): boolean {
+    if (!this.filas || !ATAQUES[id].espera) return true;
+    return this.foes().some(
+      (f) => alive(f) && f.slots?.some((s) => s.use.id === 'salto' || s.use.id === 'carga'),
+    );
+  }
+
+  /** La Trampa se queda puesta hasta que uno salte o cargue. */
+  protected override ponTrampa(u: Unit, id: AbilityId): boolean {
+    if (!this.filas) return false;
+    u.trampa = u.ability2 === id ? 2 : 1;
+    this.emit({ kind: 'trampa', from: u.id });
+    return true;
   }
 
   private defaultTarget(u: Unit): string | undefined {

@@ -1,5 +1,6 @@
 // La maqueta de los acechadores (lobo, trasgo cuchillero y degollador; `docs/combate-rumbo.md`, parte
-// 2b), con los dibujos, el escenario y los efectos del visor. Nada de esto está en el juego todavía.
+// 2b), con los dibujos, el escenario y los efectos del visor. Ya está en el juego
+// (`src/art/acechadores.ts`, los colores elegidos); esto queda como registro de la elección.
 // `node tools/textos/esbuild.mjs tools/acechadores.ts acechadores <carpeta>` deja los fotogramas de
 // cada escena (`<id>/0000.png…`) y los colores a elegir (`color-<id>.png`).
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';

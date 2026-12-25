@@ -74,7 +74,7 @@
           "kind": "jefe",
           "max": 339,
           "hp": 339,
-          "atk": 9.699990300000001,
+          "atk": 10.073066850000002,
           "def": 2,
           "every": 1.8,
           "cool": 1.5,
@@ -159,7 +159,7 @@
           "kind": "jefe",
           "max": 265,
           "hp": 265,
-          "atk": 11.2311576,
+          "atk": 11.6631252,
           "def": 2,
           "every": 1.8,
           "cool": 1.5,
@@ -323,7 +323,7 @@
           "kind": "jefe",
           "max": 251,
           "hp": 251,
-          "atk": 11.286352350000001,
+          "atk": 11.720442825000001,
           "def": 2,
           "every": 1.8,
           "cool": 1.5,
@@ -472,7 +472,7 @@
           "kind": "jefe",
           "max": 557,
           "hp": 557,
-          "atk": 15.7714128,
+          "atk": 16.3780056,
           "def": 2,
           "every": 1.8,
           "cool": 1.5,
@@ -621,7 +621,7 @@
           "kind": "jefe",
           "max": 265,
           "hp": 265,
-          "atk": 11.2311576,
+          "atk": 11.6631252,
           "def": 2,
           "every": 1.8,
           "cool": 1.5,
@@ -815,7 +815,7 @@
           "kind": "jefe",
           "max": 262,
           "hp": 262,
-          "atk": 7.813845000000001,
+          "atk": 8.1143775,
           "def": 2,
           "every": 1.8,
           "cool": 1.5,
@@ -996,7 +996,7 @@
           "kind": "jefe",
           "max": 557,
           "hp": 557,
-          "atk": 15.7714128,
+          "atk": 16.3780056,
           "def": 2,
           "every": 1.8,
           "cool": 1.5,
@@ -1177,7 +1177,7 @@
           "kind": "jefe",
           "max": 339,
           "hp": 339,
-          "atk": 9.699990300000001,
+          "atk": 10.073066850000002,
           "def": 2,
           "every": 1.8,
           "cool": 1.5,
@@ -1230,7 +1230,7 @@
           "kind": "jefe",
           "max": 262,
           "hp": 262,
-          "atk": 7.813845000000001,
+          "atk": 8.1143775,
           "def": 2,
           "every": 1.8,
           "cool": 1.5,
@@ -1283,7 +1283,7 @@
           "kind": "jefe",
           "max": 251,
           "hp": 251,
-          "atk": 11.286352350000001,
+          "atk": 11.720442825000001,
           "def": 2,
           "every": 1.8,
           "cool": 1.5,
@@ -2765,12 +2765,12 @@
         "result": {
           "won": false,
           "downed": ["h-pareja-0", "h-pareja-1"],
-          "steps": 788,
-          "over": { "h-pareja-0": 0.078, "h-pareja-1": 0.127 },
+          "steps": 746,
+          "over": { "h-pareja-0": 0, "h-pareja-1": 0.091 },
           "contra": ["bestia"]
         },
-        "hp": [0, 0, 203],
-        "events": { "n": 145, "hash": "fc9bbf7a" },
+        "hp": [0, 0, 234],
+        "events": { "n": 139, "hash": "b743b49d" },
         "orders": []
       }
     },
@@ -2782,12 +2782,12 @@
         "result": {
           "won": false,
           "downed": ["h-pareja-0", "h-pareja-1"],
-          "steps": 788,
-          "over": { "h-pareja-0": 0.078, "h-pareja-1": 0.127 },
+          "steps": 746,
+          "over": { "h-pareja-0": 0, "h-pareja-1": 0.091 },
           "contra": ["bestia"]
         },
-        "hp": [0, 0, 203],
-        "events": { "n": 145, "hash": "fc9bbf7a" },
+        "hp": [0, 0, 234],
+        "events": { "n": 139, "hash": "b743b49d" },
         "orders": []
       }
     },
@@ -2800,12 +2800,12 @@
         "result": {
           "won": false,
           "downed": ["h-pareja-0", "h-pareja-1"],
-          "steps": 715,
-          "over": { "h-pareja-0": 0.094, "h-pareja-1": 0.109 },
+          "steps": 748,
+          "over": { "h-pareja-0": 0.016, "h-pareja-1": 0.164 },
           "contra": ["bestia"]
         },
-        "hp": [0, 0, 250],
-        "events": { "n": 138, "hash": "8f2f0f1d" },
+        "hp": [0, 0, 279],
+        "events": { "n": 139, "hash": "5ba98092" },
         "orders": [
           { "who": "h-pareja-0", "kind": "respond", "step": 0 },
           { "who": "h-pareja-0", "kind": "target", "to": "jefe", "step": 7 },
@@ -2834,9 +2834,8 @@
           { "who": "h-pareja-0", "kind": "target", "to": "jefe", "step": 375 },
           { "who": "h-pareja-0", "kind": "skill", "step": 375 },
           { "who": "h-pareja-1", "kind": "target", "to": "jefe", "step": 398 },
-          { "who": "h-pareja-0", "kind": "target", "to": "jefe", "step": 421 },
-          { "who": "h-pareja-0", "kind": "respond", "step": 427 },
-          { "who": "h-pareja-1", "kind": "skill", "step": 436 },
+          { "who": "h-pareja-1", "kind": "skill", "step": 403 },
+          { "who": "h-pareja-1", "kind": "target", "to": "jefe", "step": 421 },
           { "who": "h-pareja-1", "kind": "respond", "step": 437 },
           { "who": "h-pareja-1", "kind": "target", "to": "jefe", "step": 444 },
           { "who": "h-pareja-1", "kind": "target", "to": "jefe", "step": 467 },
@@ -2845,13 +2844,15 @@
           { "who": "h-pareja-1", "kind": "target", "to": "jefe", "step": 536 },
           { "who": "h-pareja-1", "kind": "target", "to": "jefe", "step": 559 },
           { "who": "h-pareja-1", "kind": "target", "to": "jefe", "step": 582 },
+          { "who": "h-pareja-1", "kind": "respond", "step": 600 },
+          { "who": "h-pareja-1", "kind": "skill", "step": 601 },
           { "who": "h-pareja-1", "kind": "target", "to": "jefe", "step": 605 },
-          { "who": "h-pareja-1", "kind": "respond", "step": 610 },
-          { "who": "h-pareja-1", "kind": "skill", "step": 619 },
           { "who": "h-pareja-1", "kind": "target", "to": "jefe", "step": 628 },
           { "who": "h-pareja-1", "kind": "target", "to": "jefe", "step": 651 },
           { "who": "h-pareja-1", "kind": "target", "to": "jefe", "step": 674 },
-          { "who": "h-pareja-1", "kind": "target", "to": "jefe", "step": 697 }
+          { "who": "h-pareja-1", "kind": "target", "to": "jefe", "step": 697 },
+          { "who": "h-pareja-1", "kind": "target", "to": "jefe", "step": 720 },
+          { "who": "h-pareja-1", "kind": "target", "to": "jefe", "step": 743 }
         ]
       }
     },
@@ -2864,12 +2865,12 @@
         "result": {
           "won": false,
           "downed": ["h-pareja-0", "h-pareja-1"],
-          "steps": 554,
-          "over": { "h-pareja-0": 0.063, "h-pareja-1": 0.145 },
+          "steps": 521,
+          "over": { "h-pareja-0": 0.11, "h-pareja-1": 0.018 },
           "contra": ["bestia"]
         },
         "hp": [0, 0, 381],
-        "events": { "n": 86, "hash": "9796fc53" },
+        "events": { "n": 83, "hash": "1654a582" },
         "orders": [
           { "who": "h-pareja-0", "kind": "target", "to": "jefe", "step": 7 },
           { "who": "h-pareja-1", "kind": "target", "to": "jefe", "step": 30 },
@@ -2893,8 +2894,7 @@
           { "who": "h-pareja-1", "kind": "target", "to": "jefe", "step": 444 },
           { "who": "h-pareja-1", "kind": "target", "to": "jefe", "step": 467 },
           { "who": "h-pareja-1", "kind": "target", "to": "jefe", "step": 490 },
-          { "who": "h-pareja-1", "kind": "target", "to": "jefe", "step": 513 },
-          { "who": "h-pareja-1", "kind": "target", "to": "jefe", "step": 536 }
+          { "who": "h-pareja-1", "kind": "target", "to": "jefe", "step": 513 }
         ]
       }
     },
@@ -2908,11 +2908,11 @@
           "won": false,
           "downed": ["h-pareja-0", "h-pareja-1"],
           "steps": 455,
-          "over": { "h-pareja-0": 0.031, "h-pareja-1": 0.073 },
+          "over": { "h-pareja-0": 0.094, "h-pareja-1": 0.145 },
           "contra": ["bestia"]
         },
         "hp": [0, 0, 376],
-        "events": { "n": 87, "hash": "d282ff9b" },
+        "events": { "n": 87, "hash": "55cc185d" },
         "orders": [
           { "who": "h-pareja-1", "kind": "skill", "step": 129 },
           { "who": "h-pareja-0", "kind": "skill", "step": 141 },
@@ -2930,11 +2930,11 @@
           "won": false,
           "downed": ["h-pareja-0", "h-pareja-1"],
           "steps": 649,
-          "over": { "h-pareja-0": 0.063, "h-pareja-1": 0.127 },
+          "over": { "h-pareja-0": 0.11, "h-pareja-1": 0.182 },
           "contra": ["bestia"]
         },
         "hp": [0, 0, 323],
-        "events": { "n": 107, "hash": "c00572ca" },
+        "events": { "n": 107, "hash": "a0c293c6" },
         "orders": [
           { "who": "h-pareja-0", "kind": "respond", "step": 0 },
           { "who": "h-pareja-1", "kind": "respond", "step": 61 },
@@ -2955,12 +2955,12 @@
         "result": {
           "won": false,
           "downed": ["h-pareja-0", "h-pareja-1"],
-          "steps": 347,
-          "over": { "h-pareja-0": 0.031, "h-pareja-1": 0.055 },
+          "steps": 312,
+          "over": { "h-pareja-0": 0.016, "h-pareja-1": 0 },
           "contra": ["muerto", "reina"]
         },
-        "hp": [0, 0, 384, 47, 46, 67],
-        "events": { "n": 153, "hash": "76db6dbb" },
+        "hp": [0, 0, 390, 58, 59, 78],
+        "events": { "n": 143, "hash": "89fafef7" },
         "orders": []
       }
     },
@@ -2972,12 +2972,12 @@
         "result": {
           "won": false,
           "downed": ["h-pareja-0", "h-pareja-1"],
-          "steps": 347,
-          "over": { "h-pareja-0": 0.031, "h-pareja-1": 0.055 },
+          "steps": 312,
+          "over": { "h-pareja-0": 0.016, "h-pareja-1": 0 },
           "contra": ["muerto", "reina"]
         },
-        "hp": [0, 0, 384, 47, 46, 67],
-        "events": { "n": 153, "hash": "76db6dbb" },
+        "hp": [0, 0, 390, 58, 59, 78],
+        "events": { "n": 143, "hash": "89fafef7" },
         "orders": []
       }
     },
@@ -2990,12 +2990,12 @@
         "result": {
           "won": false,
           "downed": ["h-pareja-0", "h-pareja-1"],
-          "steps": 283,
-          "over": { "h-pareja-0": 0.031, "h-pareja-1": 0.073 },
+          "steps": 278,
+          "over": { "h-pareja-0": 0.047, "h-pareja-1": 0.036 },
           "contra": ["muerto", "reina"]
         },
-        "hp": [0, 0, 426, 36, 62, 59],
-        "events": { "n": 141, "hash": "1e36663" },
+        "hp": [0, 0, 430, 42, 55, 26],
+        "events": { "n": 144, "hash": "430cf78c" },
         "orders": [
           { "who": "h-pareja-0", "kind": "respond", "step": 0 },
           { "who": "h-pareja-0", "kind": "target", "to": "esbirro-0", "step": 7 },
@@ -3027,12 +3027,12 @@
         "result": {
           "won": false,
           "downed": ["h-pareja-0", "h-pareja-1"],
-          "steps": 272,
-          "over": { "h-pareja-0": 0.016, "h-pareja-1": 0.145 },
+          "steps": 256,
+          "over": { "h-pareja-0": 0, "h-pareja-1": 0.182 },
           "contra": ["muerto", "reina"]
         },
-        "hp": [0, 0, 449, 50, 69, 60],
-        "events": { "n": 107, "hash": "22c6a675" },
+        "hp": [0, 0, 447, 52, 62, 69],
+        "events": { "n": 108, "hash": "cb1eaff1" },
         "orders": [
           { "who": "h-pareja-0", "kind": "target", "to": "esbirro-0", "step": 7 },
           { "who": "h-pareja-1", "kind": "target", "to": "esbirro-1", "step": 30 },
@@ -3044,8 +3044,7 @@
           { "who": "h-pareja-1", "kind": "target", "to": "jefe", "step": 168 },
           { "who": "h-pareja-1", "kind": "target", "to": "esbirro-0", "step": 191 },
           { "who": "h-pareja-1", "kind": "target", "to": "esbirro-1", "step": 214 },
-          { "who": "h-pareja-1", "kind": "target", "to": "esbirro-2", "step": 237 },
-          { "who": "h-pareja-1", "kind": "target", "to": "jefe", "step": 260 }
+          { "who": "h-pareja-1", "kind": "target", "to": "esbirro-2", "step": 237 }
         ]
       }
     },
@@ -3058,12 +3057,12 @@
         "result": {
           "won": false,
           "downed": ["h-pareja-0", "h-pareja-1"],
-          "steps": 342,
-          "over": { "h-pareja-0": 0.031, "h-pareja-1": 0.036 },
+          "steps": 330,
+          "over": { "h-pareja-0": 0.047, "h-pareja-1": 0.036 },
           "contra": ["muerto", "reina"]
         },
-        "hp": [0, 0, 385, 48, 46, 67],
-        "events": { "n": 151, "hash": "3902aebb" },
+        "hp": [0, 0, 382, 59, 58, 77],
+        "events": { "n": 147, "hash": "f292d4a2" },
         "orders": [
           { "who": "h-pareja-1", "kind": "skill", "step": 98 },
           { "who": "h-pareja-0", "kind": "skill", "step": 141 },
@@ -3080,12 +3079,12 @@
         "result": {
           "won": false,
           "downed": ["h-pareja-0", "h-pareja-1"],
-          "steps": 278,
-          "over": { "h-pareja-0": 0.016, "h-pareja-1": 0.018 },
+          "steps": 258,
+          "over": { "h-pareja-0": 0, "h-pareja-1": 0.055 },
           "contra": ["muerto", "reina"]
         },
-        "hp": [0, 0, 410, 25, 94, 94],
-        "events": { "n": 118, "hash": "52855c03" },
+        "hp": [0, 0, 406, 43, 93, 93],
+        "events": { "n": 117, "hash": "3c228044" },
         "orders": [
           { "who": "h-pareja-0", "kind": "respond", "step": 0 },
           { "who": "h-pareja-1", "kind": "respond", "step": 61 },
@@ -3102,12 +3101,12 @@
         "result": {
           "won": false,
           "downed": ["h-trio-0", "h-trio-1", "h-trio-2"],
-          "steps": 496,
-          "over": { "h-trio-0": 0.1, "h-trio-1": 0.289, "h-trio-2": 0.173 },
+          "steps": 455,
+          "over": { "h-trio-0": 0.067, "h-trio-1": 0.129, "h-trio-2": 0.121 },
           "contra": ["muerto"]
         },
-        "hp": [0, 0, 0, 254, 0, 13],
-        "events": { "n": 133, "hash": "b55a727f" },
+        "hp": [0, 0, 0, 346, 0, 45],
+        "events": { "n": 121, "hash": "68a3cba2" },
         "orders": []
       }
     },
@@ -3119,12 +3118,12 @@
         "result": {
           "won": false,
           "downed": ["h-trio-0", "h-trio-1", "h-trio-2"],
-          "steps": 496,
-          "over": { "h-trio-0": 0.1, "h-trio-1": 0.289, "h-trio-2": 0.173 },
+          "steps": 455,
+          "over": { "h-trio-0": 0.067, "h-trio-1": 0.129, "h-trio-2": 0.121 },
           "contra": ["muerto"]
         },
-        "hp": [0, 0, 0, 254, 0, 13],
-        "events": { "n": 133, "hash": "b55a727f" },
+        "hp": [0, 0, 0, 346, 0, 45],
+        "events": { "n": 121, "hash": "68a3cba2" },
         "orders": []
       }
     },
@@ -3137,12 +3136,12 @@
         "result": {
           "won": false,
           "downed": ["h-trio-0", "h-trio-1", "h-trio-2"],
-          "steps": 455,
-          "over": { "h-trio-0": 0.083, "h-trio-1": 0.161, "h-trio-2": 0.173 },
+          "steps": 397,
+          "over": { "h-trio-0": 0, "h-trio-1": 0.064, "h-trio-2": 0.173 },
           "contra": ["muerto"]
         },
-        "hp": [0, 0, 0, 283, 0, 32],
-        "events": { "n": 147, "hash": "18e98196" },
+        "hp": [0, 0, 0, 346, 7, 54],
+        "events": { "n": 126, "hash": "dcecb189" },
         "orders": [
           { "who": "h-trio-0", "kind": "respond", "step": 0 },
           { "who": "h-trio-0", "kind": "target", "to": "esbirro-0", "step": 7 },
@@ -3155,10 +3154,9 @@
           { "who": "h-trio-1", "kind": "skill", "step": 111 },
           { "who": "h-trio-2", "kind": "target", "to": "jefe", "step": 122 },
           { "who": "h-trio-2", "kind": "respond", "step": 122 },
-          { "who": "h-trio-2", "kind": "skill", "step": 138 },
-          { "who": "h-trio-0", "kind": "target", "to": "esbirro-0", "step": 145 },
-          { "who": "h-trio-1", "kind": "target", "to": "esbirro-1", "step": 168 },
-          { "who": "h-trio-0", "kind": "respond", "step": 183 },
+          { "who": "h-trio-2", "kind": "skill", "step": 136 },
+          { "who": "h-trio-1", "kind": "target", "to": "esbirro-0", "step": 145 },
+          { "who": "h-trio-2", "kind": "target", "to": "esbirro-1", "step": 168 },
           { "who": "h-trio-1", "kind": "target", "to": "jefe", "step": 191 },
           { "who": "h-trio-2", "kind": "target", "to": "esbirro-0", "step": 214 },
           { "who": "h-trio-1", "kind": "target", "to": "esbirro-1", "step": 237 },
@@ -3168,13 +3166,8 @@
           { "who": "h-trio-1", "kind": "respond", "step": 305 },
           { "who": "h-trio-2", "kind": "target", "to": "esbirro-1", "step": 306 },
           { "who": "h-trio-1", "kind": "target", "to": "jefe", "step": 329 },
-          { "who": "h-trio-2", "kind": "target", "to": "esbirro-0", "step": 352 },
-          { "who": "h-trio-2", "kind": "respond", "step": 366 },
-          { "who": "h-trio-1", "kind": "target", "to": "esbirro-1", "step": 375 },
-          { "who": "h-trio-2", "kind": "skill", "step": 397 },
-          { "who": "h-trio-2", "kind": "target", "to": "jefe", "step": 398 },
-          { "who": "h-trio-1", "kind": "target", "to": "esbirro-1", "step": 421 },
-          { "who": "h-trio-1", "kind": "target", "to": "jefe", "step": 444 }
+          { "who": "h-trio-1", "kind": "target", "to": "esbirro-0", "step": 352 },
+          { "who": "h-trio-1", "kind": "target", "to": "esbirro-1", "step": 375 }
         ]
       }
     },
@@ -3187,12 +3180,12 @@
         "result": {
           "won": false,
           "downed": ["h-trio-0", "h-trio-1", "h-trio-2"],
-          "steps": 367,
-          "over": { "h-trio-0": 0.033, "h-trio-1": 0.064, "h-trio-2": 0.121 },
+          "steps": 323,
+          "over": { "h-trio-0": 0.05, "h-trio-1": 0.161, "h-trio-2": 0.087 },
           "contra": ["muerto"]
         },
-        "hp": [0, 0, 0, 353, 13, 23],
-        "events": { "n": 105, "hash": "eb95ee6b" },
+        "hp": [0, 0, 0, 381, 28, 55],
+        "events": { "n": 98, "hash": "7259a0ea" },
         "orders": [
           { "who": "h-trio-0", "kind": "target", "to": "esbirro-0", "step": 7 },
           { "who": "h-trio-1", "kind": "target", "to": "esbirro-1", "step": 30 },
@@ -3207,9 +3200,7 @@
           { "who": "h-trio-1", "kind": "target", "to": "esbirro-1", "step": 237 },
           { "who": "h-trio-2", "kind": "target", "to": "jefe", "step": 260 },
           { "who": "h-trio-1", "kind": "target", "to": "esbirro-0", "step": 283 },
-          { "who": "h-trio-2", "kind": "target", "to": "esbirro-1", "step": 306 },
-          { "who": "h-trio-1", "kind": "target", "to": "jefe", "step": 329 },
-          { "who": "h-trio-2", "kind": "target", "to": "esbirro-0", "step": 352 }
+          { "who": "h-trio-2", "kind": "target", "to": "esbirro-1", "step": 306 }
         ]
       }
     },
@@ -3222,19 +3213,17 @@
         "result": {
           "won": false,
           "downed": ["h-trio-0", "h-trio-1", "h-trio-2"],
-          "steps": 588,
-          "over": { "h-trio-0": 0.133, "h-trio-1": 0.145, "h-trio-2": 0.017 },
+          "steps": 460,
+          "over": { "h-trio-0": 0.067, "h-trio-1": 0.064, "h-trio-2": 0.104 },
           "contra": ["muerto"]
         },
-        "hp": [0, 0, 0, 278, 0, 0],
-        "events": { "n": 148, "hash": "99f1b70b" },
+        "hp": [0, 0, 0, 338, 0, 42],
+        "events": { "n": 127, "hash": "4b4b0579" },
         "orders": [
           { "who": "h-trio-0", "kind": "skill", "step": 101 },
           { "who": "h-trio-1", "kind": "skill", "step": 111 },
-          { "who": "h-trio-2", "kind": "skill", "step": 138 },
-          { "who": "h-trio-1", "kind": "skill", "step": 296 },
-          { "who": "h-trio-2", "kind": "skill", "step": 397 },
-          { "who": "h-trio-1", "kind": "skill", "step": 481 }
+          { "who": "h-trio-2", "kind": "skill", "step": 136 },
+          { "who": "h-trio-1", "kind": "skill", "step": 296 }
         ]
       }
     },
@@ -3247,12 +3236,12 @@
         "result": {
           "won": false,
           "downed": ["h-trio-0", "h-trio-1", "h-trio-2"],
-          "steps": 455,
-          "over": { "h-trio-0": 0.033, "h-trio-1": 0.129, "h-trio-2": 0.035 },
+          "steps": 342,
+          "over": { "h-trio-0": 0.05, "h-trio-1": 0.064, "h-trio-2": 0.087 },
           "contra": ["muerto"]
         },
-        "hp": [0, 0, 0, 352, 0, 27],
-        "events": { "n": 120, "hash": "82dbac3e" },
+        "hp": [0, 0, 0, 356, 0, 99],
+        "events": { "n": 108, "hash": "cf479f23" },
         "orders": [
           { "who": "h-trio-0", "kind": "respond", "step": 0 },
           { "who": "h-trio-1", "kind": "respond", "step": 61 },
@@ -3269,12 +3258,12 @@
         "result": {
           "won": false,
           "downed": ["h-trio-0", "h-trio-1", "h-trio-2"],
-          "steps": 681,
-          "over": { "h-trio-0": 0.133, "h-trio-1": 0.241, "h-trio-2": 0.329 },
+          "steps": 496,
+          "over": { "h-trio-0": 0.1, "h-trio-1": 0.241, "h-trio-2": 0.035 },
           "contra": ["dragon"]
         },
-        "hp": [0, 0, 0, 466],
-        "events": { "n": 140, "hash": "c9a517eb" },
+        "hp": [0, 0, 0, 509],
+        "events": { "n": 123, "hash": "759b13ba" },
         "orders": []
       }
     },
@@ -3286,12 +3275,12 @@
         "result": {
           "won": false,
           "downed": ["h-trio-0", "h-trio-1", "h-trio-2"],
-          "steps": 681,
-          "over": { "h-trio-0": 0.133, "h-trio-1": 0.241, "h-trio-2": 0.329 },
+          "steps": 496,
+          "over": { "h-trio-0": 0.1, "h-trio-1": 0.241, "h-trio-2": 0.035 },
           "contra": ["dragon"]
         },
-        "hp": [0, 0, 0, 466],
-        "events": { "n": 140, "hash": "c9a517eb" },
+        "hp": [0, 0, 0, 509],
+        "events": { "n": 123, "hash": "759b13ba" },
         "orders": []
       }
     },
@@ -3304,12 +3293,12 @@
         "result": {
           "won": false,
           "downed": ["h-trio-0", "h-trio-1", "h-trio-2"],
-          "steps": 661,
-          "over": { "h-trio-0": 0.2, "h-trio-1": 0.289, "h-trio-2": 0.017 },
+          "steps": 635,
+          "over": { "h-trio-0": 0.267, "h-trio-1": 0.177, "h-trio-2": 0.017 },
           "contra": ["dragon"]
         },
-        "hp": [0, 0, 0, 331],
-        "events": { "n": 165, "hash": "c2fd316b" },
+        "hp": [0, 0, 0, 213],
+        "events": { "n": 181, "hash": "10325f4f" },
         "orders": [
           { "who": "h-trio-0", "kind": "respond", "step": 0 },
           { "who": "h-trio-0", "kind": "target", "to": "jefe", "step": 7 },
@@ -3332,30 +3321,29 @@
           { "who": "h-trio-0", "kind": "skill", "step": 243 },
           { "who": "h-trio-2", "kind": "target", "to": "jefe", "step": 260 },
           { "who": "h-trio-0", "kind": "target", "to": "jefe", "step": 283 },
-          { "who": "h-trio-1", "kind": "skill", "step": 296 },
           { "who": "h-trio-1", "kind": "respond", "step": 305 },
-          { "who": "h-trio-2", "kind": "target", "to": "jefe", "step": 306 },
-          { "who": "h-trio-1", "kind": "target", "to": "jefe", "step": 329 },
-          { "who": "h-trio-2", "kind": "target", "to": "jefe", "step": 352 },
-          { "who": "h-trio-2", "kind": "skill", "step": 364 },
+          { "who": "h-trio-1", "kind": "target", "to": "jefe", "step": 306 },
+          { "who": "h-trio-2", "kind": "target", "to": "jefe", "step": 329 },
+          { "who": "h-trio-0", "kind": "respond", "step": 331 },
+          { "who": "h-trio-0", "kind": "target", "to": "jefe", "step": 352 },
+          { "who": "h-trio-2", "kind": "skill", "step": 366 },
           { "who": "h-trio-2", "kind": "respond", "step": 366 },
           { "who": "h-trio-1", "kind": "target", "to": "jefe", "step": 375 },
+          { "who": "h-trio-0", "kind": "skill", "step": 385 },
           { "who": "h-trio-2", "kind": "target", "to": "jefe", "step": 398 },
-          { "who": "h-trio-1", "kind": "target", "to": "jefe", "step": 421 },
-          { "who": "h-trio-2", "kind": "target", "to": "jefe", "step": 444 },
-          { "who": "h-trio-1", "kind": "target", "to": "jefe", "step": 467 },
-          { "who": "h-trio-1", "kind": "skill", "step": 481 },
+          { "who": "h-trio-0", "kind": "target", "to": "jefe", "step": 421 },
+          { "who": "h-trio-1", "kind": "target", "to": "jefe", "step": 444 },
+          { "who": "h-trio-2", "kind": "target", "to": "jefe", "step": 467 },
+          { "who": "h-trio-1", "kind": "skill", "step": 471 },
           { "who": "h-trio-2", "kind": "target", "to": "jefe", "step": 490 },
           { "who": "h-trio-1", "kind": "target", "to": "jefe", "step": 513 },
           { "who": "h-trio-2", "kind": "target", "to": "jefe", "step": 536 },
-          { "who": "h-trio-1", "kind": "respond", "step": 549 },
-          { "who": "h-trio-1", "kind": "target", "to": "jefe", "step": 559 },
+          { "who": "h-trio-2", "kind": "respond", "step": 549 },
+          { "who": "h-trio-2", "kind": "target", "to": "jefe", "step": 559 },
           { "who": "h-trio-2", "kind": "target", "to": "jefe", "step": 582 },
-          { "who": "h-trio-2", "kind": "skill", "step": 595 },
+          { "who": "h-trio-2", "kind": "skill", "step": 592 },
           { "who": "h-trio-2", "kind": "target", "to": "jefe", "step": 605 },
-          { "who": "h-trio-2", "kind": "respond", "step": 610 },
-          { "who": "h-trio-2", "kind": "target", "to": "jefe", "step": 628 },
-          { "who": "h-trio-2", "kind": "target", "to": "jefe", "step": 651 }
+          { "who": "h-trio-2", "kind": "target", "to": "jefe", "step": 628 }
         ]
       }
     },
@@ -3368,12 +3356,12 @@
         "result": {
           "won": false,
           "downed": ["h-trio-0", "h-trio-1", "h-trio-2"],
-          "steps": 455,
-          "over": { "h-trio-0": 0.167, "h-trio-1": 0.257, "h-trio-2": 0.017 },
+          "steps": 488,
+          "over": { "h-trio-0": 0.45, "h-trio-1": 0.498, "h-trio-2": 0.173 },
           "contra": ["dragon"]
         },
-        "hp": [0, 0, 0, 582],
-        "events": { "n": 89, "hash": "609e129d" },
+        "hp": [0, 0, 0, 584],
+        "events": { "n": 99, "hash": "e09a6435" },
         "orders": [
           { "who": "h-trio-0", "kind": "target", "to": "jefe", "step": 7 },
           { "who": "h-trio-1", "kind": "target", "to": "jefe", "step": 30 },
@@ -3391,10 +3379,11 @@
           { "who": "h-trio-2", "kind": "target", "to": "jefe", "step": 306 },
           { "who": "h-trio-1", "kind": "target", "to": "jefe", "step": 329 },
           { "who": "h-trio-2", "kind": "target", "to": "jefe", "step": 352 },
-          { "who": "h-trio-2", "kind": "target", "to": "jefe", "step": 375 },
-          { "who": "h-trio-2", "kind": "target", "to": "jefe", "step": 398 },
-          { "who": "h-trio-2", "kind": "target", "to": "jefe", "step": 421 },
-          { "who": "h-trio-2", "kind": "target", "to": "jefe", "step": 444 }
+          { "who": "h-trio-1", "kind": "target", "to": "jefe", "step": 375 },
+          { "who": "h-trio-1", "kind": "target", "to": "jefe", "step": 398 },
+          { "who": "h-trio-1", "kind": "target", "to": "jefe", "step": 421 },
+          { "who": "h-trio-1", "kind": "target", "to": "jefe", "step": 444 },
+          { "who": "h-trio-1", "kind": "target", "to": "jefe", "step": 467 }
         ]
       }
     },
@@ -3407,12 +3396,12 @@
         "result": {
           "won": false,
           "downed": ["h-trio-0", "h-trio-1", "h-trio-2"],
-          "steps": 588,
-          "over": { "h-trio-0": 0.033, "h-trio-1": 0.241, "h-trio-2": 0.138 },
+          "steps": 585,
+          "over": { "h-trio-0": 0.133, "h-trio-1": 0.466, "h-trio-2": 0.035 },
           "contra": ["dragon"]
         },
-        "hp": [0, 0, 0, 450],
-        "events": { "n": 127, "hash": "46fc6061" },
+        "hp": [0, 0, 0, 538],
+        "events": { "n": 127, "hash": "58ddb8e" },
         "orders": [
           { "who": "h-trio-0", "kind": "skill", "step": 101 },
           { "who": "h-trio-1", "kind": "skill", "step": 111 },
@@ -3432,20 +3421,18 @@
         "result": {
           "won": false,
           "downed": ["h-trio-0", "h-trio-1", "h-trio-2"],
-          "steps": 559,
-          "over": { "h-trio-0": 0.117, "h-trio-1": 0.241, "h-trio-2": 0.467 },
+          "steps": 495,
+          "over": { "h-trio-0": 0.083, "h-trio-1": 0.241, "h-trio-2": 0.138 },
           "contra": ["dragon"]
         },
-        "hp": [0, 0, 0, 507],
-        "events": { "n": 124, "hash": "b129092d" },
+        "hp": [0, 0, 0, 564],
+        "events": { "n": 116, "hash": "da80a4cb" },
         "orders": [
           { "who": "h-trio-0", "kind": "respond", "step": 0 },
           { "who": "h-trio-1", "kind": "respond", "step": 61 },
           { "who": "h-trio-2", "kind": "respond", "step": 122 },
           { "who": "h-trio-0", "kind": "respond", "step": 162 },
-          { "who": "h-trio-1", "kind": "respond", "step": 305 },
-          { "who": "h-trio-2", "kind": "respond", "step": 366 },
-          { "who": "h-trio-2", "kind": "respond", "step": 549 }
+          { "who": "h-trio-1", "kind": "respond", "step": 305 }
         ]
       }
     },
@@ -3462,8 +3449,8 @@
           "mata": { "h-cuatro-1": { "jefe": 1 } },
           "contra": ["muerto", "reina"]
         },
-        "hp": [68, 126, 62, 112, 0, 0, 0, 0],
-        "events": { "n": 182, "hash": "894c52eb" },
+        "hp": [66, 61, 92, 112, 0, 0, 0, 0],
+        "events": { "n": 203, "hash": "cfcc0552" },
         "orders": []
       }
     },
@@ -3480,8 +3467,8 @@
           "mata": { "h-cuatro-1": { "jefe": 1 } },
           "contra": ["muerto", "reina"]
         },
-        "hp": [68, 126, 62, 112, 0, 0, 0, 0],
-        "events": { "n": 182, "hash": "894c52eb" },
+        "hp": [66, 61, 92, 112, 0, 0, 0, 0],
+        "events": { "n": 203, "hash": "cfcc0552" },
         "orders": []
       }
     },
@@ -3493,14 +3480,14 @@
       "expect": {
         "result": {
           "won": true,
-          "downed": ["h-cuatro-2"],
-          "steps": 372,
-          "over": { "h-cuatro-2": 0.03 },
-          "mata": { "h-cuatro-0": { "jefe": 1 } },
+          "downed": [],
+          "steps": 350,
+          "over": {},
+          "mata": { "h-cuatro-3": { "jefe": 1 } },
           "contra": ["muerto", "reina"]
         },
-        "hp": [101, 126, 0, 112, 0, 0, 0, 0],
-        "events": { "n": 193, "hash": "88c2d65a" },
+        "hp": [83, 74, 104, 63, 0, 0, 0, 0],
+        "events": { "n": 186, "hash": "1dc3f19e" },
         "orders": [
           { "who": "h-cuatro-0", "kind": "respond", "step": 0 },
           { "who": "h-cuatro-0", "kind": "target", "to": "esbirro-0", "step": 7 },
@@ -3523,16 +3510,13 @@
           { "who": "h-cuatro-1", "kind": "target", "to": "jefe", "step": 214 },
           { "who": "h-cuatro-2", "kind": "target", "to": "jefe", "step": 237 },
           { "who": "h-cuatro-1", "kind": "respond", "step": 244 },
-          { "who": "h-cuatro-2", "kind": "respond", "step": 246 },
-          { "who": "h-cuatro-2", "kind": "skill", "step": 249 },
           { "who": "h-cuatro-3", "kind": "target", "to": "jefe", "step": 260 },
           { "who": "h-cuatro-0", "kind": "target", "to": "jefe", "step": 283 },
-          { "who": "h-cuatro-3", "kind": "respond", "step": 305 },
+          { "who": "h-cuatro-2", "kind": "respond", "step": 305 },
           { "who": "h-cuatro-1", "kind": "target", "to": "jefe", "step": 306 },
+          { "who": "h-cuatro-2", "kind": "skill", "step": 306 },
           { "who": "h-cuatro-3", "kind": "skill", "step": 324 },
-          { "who": "h-cuatro-2", "kind": "target", "to": "jefe", "step": 329 },
-          { "who": "h-cuatro-3", "kind": "target", "to": "jefe", "step": 352 },
-          { "who": "h-cuatro-0", "kind": "respond", "step": 366 }
+          { "who": "h-cuatro-2", "kind": "target", "to": "jefe", "step": 329 }
         ]
       }
     },
@@ -3544,14 +3528,14 @@
       "expect": {
         "result": {
           "won": true,
-          "downed": ["h-cuatro-0", "h-cuatro-2"],
-          "steps": 456,
-          "over": { "h-cuatro-0": 0, "h-cuatro-2": 0.091 },
-          "mata": { "h-cuatro-3": { "jefe": 1 } },
+          "downed": [],
+          "steps": 410,
+          "over": {},
+          "mata": { "h-cuatro-1": { "jefe": 1 } },
           "contra": ["muerto", "reina"]
         },
-        "hp": [0, 93, 0, 76, 0, 0, 0, 0],
-        "events": { "n": 175, "hash": "740f3127" },
+        "hp": [22, 38, 42, 88, 0, 0, 0, 0],
+        "events": { "n": 183, "hash": "b97cfdc9" },
         "orders": [
           { "who": "h-cuatro-0", "kind": "target", "to": "esbirro-0", "step": 7 },
           { "who": "h-cuatro-1", "kind": "target", "to": "esbirro-1", "step": 30 },
@@ -3563,16 +3547,14 @@
           { "who": "h-cuatro-3", "kind": "target", "to": "esbirro-2", "step": 168 },
           { "who": "h-cuatro-0", "kind": "target", "to": "jefe", "step": 191 },
           { "who": "h-cuatro-1", "kind": "target", "to": "esbirro-1", "step": 214 },
-          { "who": "h-cuatro-2", "kind": "target", "to": "esbirro-2", "step": 237 },
+          { "who": "h-cuatro-2", "kind": "target", "to": "jefe", "step": 237 },
           { "who": "h-cuatro-3", "kind": "target", "to": "jefe", "step": 260 },
           { "who": "h-cuatro-0", "kind": "target", "to": "jefe", "step": 283 },
           { "who": "h-cuatro-1", "kind": "target", "to": "jefe", "step": 306 },
-          { "who": "h-cuatro-3", "kind": "target", "to": "jefe", "step": 329 },
-          { "who": "h-cuatro-0", "kind": "target", "to": "jefe", "step": 352 },
-          { "who": "h-cuatro-1", "kind": "target", "to": "jefe", "step": 375 },
-          { "who": "h-cuatro-3", "kind": "target", "to": "jefe", "step": 398 },
-          { "who": "h-cuatro-0", "kind": "target", "to": "jefe", "step": 421 },
-          { "who": "h-cuatro-3", "kind": "target", "to": "jefe", "step": 444 }
+          { "who": "h-cuatro-2", "kind": "target", "to": "jefe", "step": 329 },
+          { "who": "h-cuatro-3", "kind": "target", "to": "jefe", "step": 352 },
+          { "who": "h-cuatro-0", "kind": "target", "to": "jefe", "step": 375 },
+          { "who": "h-cuatro-1", "kind": "target", "to": "jefe", "step": 398 }
         ]
       }
     },
@@ -3584,20 +3566,21 @@
       "expect": {
         "result": {
           "won": true,
-          "downed": ["h-cuatro-2"],
-          "steps": 373,
-          "over": { "h-cuatro-2": 0.03 },
-          "mata": { "h-cuatro-0": { "jefe": 1 } },
+          "downed": [],
+          "steps": 371,
+          "over": {},
+          "mata": { "h-cuatro-3": { "jefe": 1 } },
           "contra": ["muerto", "reina"]
         },
-        "hp": [61, 104, 0, 88, 0, 0, 0, 0],
-        "events": { "n": 175, "hash": "34d8373f" },
+        "hp": [38, 84, 57, 55, 0, 0, 0, 0],
+        "events": { "n": 192, "hash": "7f1234bb" },
         "orders": [
           { "who": "h-cuatro-1", "kind": "skill", "step": 96 },
           { "who": "h-cuatro-2", "kind": "skill", "step": 123 },
           { "who": "h-cuatro-3", "kind": "skill", "step": 123 },
           { "who": "h-cuatro-0", "kind": "skill", "step": 147 },
-          { "who": "h-cuatro-3", "kind": "skill", "step": 324 }
+          { "who": "h-cuatro-3", "kind": "skill", "step": 324 },
+          { "who": "h-cuatro-2", "kind": "skill", "step": 327 }
         ]
       }
     },
@@ -3609,14 +3592,14 @@
       "expect": {
         "result": {
           "won": true,
-          "downed": ["h-cuatro-2"],
-          "steps": 456,
-          "over": { "h-cuatro-2": 0.045 },
+          "downed": [],
+          "steps": 414,
+          "over": {},
           "mata": { "h-cuatro-3": { "jefe": 1 } },
           "contra": ["muerto", "reina"]
         },
-        "hp": [20, 115, 0, 100, 0, 0, 0, 0],
-        "events": { "n": 193, "hash": "c1fe6501" },
+        "hp": [47, 46, 23, 100, 0, 0, 0, 0],
+        "events": { "n": 203, "hash": "e2401cad" },
         "orders": [
           { "who": "h-cuatro-0", "kind": "respond", "step": 0 },
           { "who": "h-cuatro-1", "kind": "respond", "step": 61 },
@@ -3624,10 +3607,8 @@
           { "who": "h-cuatro-3", "kind": "respond", "step": 122 },
           { "who": "h-cuatro-0", "kind": "respond", "step": 183 },
           { "who": "h-cuatro-1", "kind": "respond", "step": 244 },
-          { "who": "h-cuatro-2", "kind": "respond", "step": 246 },
-          { "who": "h-cuatro-3", "kind": "respond", "step": 305 },
-          { "who": "h-cuatro-0", "kind": "respond", "step": 366 },
-          { "who": "h-cuatro-1", "kind": "respond", "step": 427 }
+          { "who": "h-cuatro-2", "kind": "respond", "step": 305 },
+          { "who": "h-cuatro-0", "kind": "respond", "step": 366 }
         ]
       }
     },
@@ -3644,8 +3625,8 @@
           "mata": { "h-cuatro-1": { "jefe": 1 } },
           "contra": ["alimana"]
         },
-        "hp": [99, 126, 119, 112, 0],
-        "events": { "n": 70, "hash": "46b7fba0" },
+        "hp": [93, 126, 119, 112, 0],
+        "events": { "n": 77, "hash": "41e688d8" },
         "orders": []
       }
     },
@@ -3662,8 +3643,8 @@
           "mata": { "h-cuatro-1": { "jefe": 1 } },
           "contra": ["alimana"]
         },
-        "hp": [99, 126, 119, 112, 0],
-        "events": { "n": 70, "hash": "46b7fba0" },
+        "hp": [93, 126, 119, 112, 0],
+        "events": { "n": 77, "hash": "41e688d8" },
         "orders": []
       }
     },
@@ -3676,13 +3657,13 @@
         "result": {
           "won": true,
           "downed": [],
-          "steps": 236,
+          "steps": 223,
           "over": {},
-          "mata": { "h-cuatro-1": { "jefe": 1 } },
+          "mata": { "h-cuatro-2": { "jefe": 1 } },
           "contra": ["alimana"]
         },
-        "hp": [127, 126, 119, 112, 0],
-        "events": { "n": 85, "hash": "6a87bcc9" },
+        "hp": [137, 113, 119, 112, 0],
+        "events": { "n": 84, "hash": "d77d79b6" },
         "orders": [
           { "who": "h-cuatro-0", "kind": "respond", "step": 0 },
           { "who": "h-cuatro-0", "kind": "target", "to": "jefe", "step": 7 },
@@ -3715,13 +3696,13 @@
         "result": {
           "won": true,
           "downed": [],
-          "steps": 234,
+          "steps": 250,
           "over": {},
-          "mata": { "h-cuatro-2": { "jefe": 1 } },
-          "contra": ["alimana", "fuego"]
+          "mata": { "h-cuatro-0": { "jefe": 1 } },
+          "contra": ["alimana"]
         },
-        "hp": [88, 115, 108, 101, 0],
-        "events": { "n": 82, "hash": "b69683a" },
+        "hp": [104, 119, 119, 112, 0],
+        "events": { "n": 70, "hash": "22352ef9" },
         "orders": [
           { "who": "h-cuatro-0", "kind": "target", "to": "jefe", "step": 7 },
           { "who": "h-cuatro-1", "kind": "target", "to": "jefe", "step": 30 },
@@ -3732,7 +3713,8 @@
           { "who": "h-cuatro-2", "kind": "target", "to": "jefe", "step": 145 },
           { "who": "h-cuatro-3", "kind": "target", "to": "jefe", "step": 168 },
           { "who": "h-cuatro-0", "kind": "target", "to": "jefe", "step": 191 },
-          { "who": "h-cuatro-1", "kind": "target", "to": "jefe", "step": 214 }
+          { "who": "h-cuatro-1", "kind": "target", "to": "jefe", "step": 214 },
+          { "who": "h-cuatro-2", "kind": "target", "to": "jefe", "step": 237 }
         ]
       }
     },
@@ -3745,16 +3727,15 @@
         "result": {
           "won": true,
           "downed": [],
-          "steps": 223,
+          "steps": 232,
           "over": {},
-          "mata": { "h-cuatro-3": { "jefe": 1 } },
-          "contra": ["alimana", "fuego"]
+          "mata": { "h-cuatro-0": { "jefe": 1 } },
+          "contra": ["alimana"]
         },
-        "hp": [114, 115, 108, 101, 0],
-        "events": { "n": 93, "hash": "12e50b45" },
+        "hp": [123, 126, 119, 112, 0],
+        "events": { "n": 79, "hash": "f1ebb22" },
         "orders": [
           { "who": "h-cuatro-1", "kind": "skill", "step": 96 },
-          { "who": "h-cuatro-2", "kind": "skill", "step": 123 },
           { "who": "h-cuatro-3", "kind": "skill", "step": 123 },
           { "who": "h-cuatro-0", "kind": "skill", "step": 147 }
         ]
@@ -3769,13 +3750,13 @@
         "result": {
           "won": true,
           "downed": [],
-          "steps": 245,
+          "steps": 250,
           "over": {},
-          "mata": { "h-cuatro-3": { "jefe": 1 } },
+          "mata": { "h-cuatro-0": { "jefe": 1 } },
           "contra": ["alimana"]
         },
-        "hp": [93, 126, 119, 112, 0],
-        "events": { "n": 73, "hash": "80d5c716" },
+        "hp": [103, 126, 119, 112, 0],
+        "events": { "n": 82, "hash": "fc8d3113" },
         "orders": [
           { "who": "h-cuatro-0", "kind": "respond", "step": 0 },
           { "who": "h-cuatro-1", "kind": "respond", "step": 61 },
@@ -3794,13 +3775,13 @@
         "result": {
           "won": true,
           "downed": ["h-cinco-1"],
-          "steps": 497,
-          "over": { "h-cinco-1": 0.14 },
-          "mata": { "h-cinco-0": { "jefe": 1 } },
+          "steps": 450,
+          "over": { "h-cinco-1": 0.02 },
+          "mata": { "h-cinco-4": { "jefe": 1 } },
           "contra": ["dragon"]
         },
-        "hp": [98, 0, 87, 92, 98, 0],
-        "events": { "n": 190, "hash": "f446bdb0" },
+        "hp": [92, 0, 87, 92, 98, 0],
+        "events": { "n": 187, "hash": "cae725ec" },
         "orders": []
       }
     },
@@ -3812,13 +3793,13 @@
         "result": {
           "won": true,
           "downed": ["h-cinco-1"],
-          "steps": 497,
-          "over": { "h-cinco-1": 0.14 },
-          "mata": { "h-cinco-0": { "jefe": 1 } },
+          "steps": 450,
+          "over": { "h-cinco-1": 0.02 },
+          "mata": { "h-cinco-4": { "jefe": 1 } },
           "contra": ["dragon"]
         },
-        "hp": [98, 0, 87, 92, 98, 0],
-        "events": { "n": 190, "hash": "f446bdb0" },
+        "hp": [92, 0, 87, 92, 98, 0],
+        "events": { "n": 187, "hash": "cae725ec" },
         "orders": []
       }
     },
@@ -3830,14 +3811,14 @@
       "expect": {
         "result": {
           "won": true,
-          "downed": ["h-cinco-1"],
-          "steps": 487,
-          "over": { "h-cinco-1": 0.28 },
-          "mata": { "h-cinco-4": { "jefe": 1 } },
+          "downed": [],
+          "steps": 480,
+          "over": {},
+          "mata": { "h-cinco-2": { "jefe": 1 } },
           "contra": ["dragon"]
         },
-        "hp": [111, 0, 87, 92, 98, 0],
-        "events": { "n": 197, "hash": "b298110d" },
+        "hp": [79, 54, 87, 75, 98, 0],
+        "events": { "n": 210, "hash": "299d2270" },
         "orders": [
           { "who": "h-cinco-1", "kind": "skill", "step": 0 },
           { "who": "h-cinco-0", "kind": "respond", "step": 0 },
@@ -3864,22 +3845,23 @@
           { "who": "h-cinco-1", "kind": "respond", "step": 244 },
           { "who": "h-cinco-1", "kind": "target", "to": "jefe", "step": 260 },
           { "who": "h-cinco-3", "kind": "skill", "step": 267 },
-          { "who": "h-cinco-0", "kind": "target", "to": "jefe", "step": 283 },
+          { "who": "h-cinco-2", "kind": "target", "to": "jefe", "step": 283 },
           { "who": "h-cinco-4", "kind": "skill", "step": 294 },
-          { "who": "h-cinco-2", "kind": "skill", "step": 302 },
+          { "who": "h-cinco-2", "kind": "skill", "step": 303 },
           { "who": "h-cinco-2", "kind": "respond", "step": 305 },
-          { "who": "h-cinco-2", "kind": "target", "to": "jefe", "step": 306 },
-          { "who": "h-cinco-3", "kind": "target", "to": "jefe", "step": 329 },
-          { "who": "h-cinco-4", "kind": "target", "to": "jefe", "step": 352 },
+          { "who": "h-cinco-3", "kind": "target", "to": "jefe", "step": 306 },
+          { "who": "h-cinco-4", "kind": "target", "to": "jefe", "step": 329 },
+          { "who": "h-cinco-0", "kind": "target", "to": "jefe", "step": 352 },
           { "who": "h-cinco-0", "kind": "respond", "step": 366 },
-          { "who": "h-cinco-0", "kind": "target", "to": "jefe", "step": 375 },
+          { "who": "h-cinco-1", "kind": "target", "to": "jefe", "step": 375 },
           { "who": "h-cinco-2", "kind": "target", "to": "jefe", "step": 398 },
           { "who": "h-cinco-0", "kind": "skill", "step": 408 },
           { "who": "h-cinco-3", "kind": "target", "to": "jefe", "step": 421 },
           { "who": "h-cinco-3", "kind": "skill", "step": 423 },
-          { "who": "h-cinco-3", "kind": "respond", "step": 427 },
+          { "who": "h-cinco-1", "kind": "respond", "step": 427 },
           { "who": "h-cinco-4", "kind": "target", "to": "jefe", "step": 444 },
           { "who": "h-cinco-2", "kind": "respond", "step": 448 },
+          { "who": "h-cinco-2", "kind": "skill", "step": 450 },
           { "who": "h-cinco-4", "kind": "skill", "step": 465 },
           { "who": "h-cinco-0", "kind": "target", "to": "jefe", "step": 467 }
         ]
@@ -3893,14 +3875,14 @@
       "expect": {
         "result": {
           "won": true,
-          "downed": ["h-cinco-0", "h-cinco-1", "h-cinco-3"],
-          "steps": 607,
-          "over": { "h-cinco-0": 0.025, "h-cinco-1": 0.18, "h-cinco-3": 0.117 },
-          "mata": { "h-cinco-2": { "jefe": 1 } },
+          "downed": ["h-cinco-1", "h-cinco-3"],
+          "steps": 552,
+          "over": { "h-cinco-1": 0.56, "h-cinco-3": 0.133 },
+          "mata": { "h-cinco-4": { "jefe": 1 } },
           "contra": ["dragon"]
         },
-        "hp": [0, 0, 36, 0, 47, 0],
-        "events": { "n": 178, "hash": "5f68758b" },
+        "hp": [1, 0, 53, 0, 64, 0],
+        "events": { "n": 164, "hash": "58fb95cf" },
         "orders": [
           { "who": "h-cinco-0", "kind": "target", "to": "jefe", "step": 7 },
           { "who": "h-cinco-1", "kind": "target", "to": "jefe", "step": 30 },
@@ -3910,7 +3892,7 @@
           { "who": "h-cinco-0", "kind": "target", "to": "jefe", "step": 122 },
           { "who": "h-cinco-1", "kind": "target", "to": "jefe", "step": 145 },
           { "who": "h-cinco-2", "kind": "target", "to": "jefe", "step": 168 },
-          { "who": "h-cinco-0", "kind": "target", "to": "jefe", "step": 191 },
+          { "who": "h-cinco-3", "kind": "target", "to": "jefe", "step": 191 },
           { "who": "h-cinco-2", "kind": "target", "to": "jefe", "step": 214 },
           { "who": "h-cinco-3", "kind": "target", "to": "jefe", "step": 237 },
           { "who": "h-cinco-4", "kind": "target", "to": "jefe", "step": 260 },
@@ -3919,16 +3901,13 @@
           { "who": "h-cinco-3", "kind": "target", "to": "jefe", "step": 329 },
           { "who": "h-cinco-4", "kind": "target", "to": "jefe", "step": 352 },
           { "who": "h-cinco-0", "kind": "target", "to": "jefe", "step": 375 },
-          { "who": "h-cinco-2", "kind": "target", "to": "jefe", "step": 398 },
-          { "who": "h-cinco-3", "kind": "target", "to": "jefe", "step": 421 },
-          { "who": "h-cinco-4", "kind": "target", "to": "jefe", "step": 444 },
+          { "who": "h-cinco-4", "kind": "target", "to": "jefe", "step": 398 },
+          { "who": "h-cinco-0", "kind": "target", "to": "jefe", "step": 421 },
+          { "who": "h-cinco-2", "kind": "target", "to": "jefe", "step": 444 },
           { "who": "h-cinco-4", "kind": "target", "to": "jefe", "step": 467 },
-          { "who": "h-cinco-2", "kind": "target", "to": "jefe", "step": 490 },
-          { "who": "h-cinco-3", "kind": "target", "to": "jefe", "step": 513 },
-          { "who": "h-cinco-4", "kind": "target", "to": "jefe", "step": 536 },
-          { "who": "h-cinco-2", "kind": "target", "to": "jefe", "step": 559 },
-          { "who": "h-cinco-3", "kind": "target", "to": "jefe", "step": 582 },
-          { "who": "h-cinco-2", "kind": "target", "to": "jefe", "step": 605 }
+          { "who": "h-cinco-0", "kind": "target", "to": "jefe", "step": 490 },
+          { "who": "h-cinco-2", "kind": "target", "to": "jefe", "step": 513 },
+          { "who": "h-cinco-4", "kind": "target", "to": "jefe", "step": 536 }
         ]
       }
     },
@@ -3941,13 +3920,13 @@
         "result": {
           "won": true,
           "downed": ["h-cinco-1"],
-          "steps": 490,
-          "over": { "h-cinco-1": 0.62 },
+          "steps": 487,
+          "over": { "h-cinco-1": 0.14 },
           "mata": { "h-cinco-4": { "jefe": 1 } },
           "contra": ["dragon"]
         },
-        "hp": [59, 0, 53, 41, 64, 0],
-        "events": { "n": 201, "hash": "93ced9a1" },
+        "hp": [75, 0, 53, 42, 64, 0],
+        "events": { "n": 196, "hash": "43325347" },
         "orders": [
           { "who": "h-cinco-1", "kind": "skill", "step": 0 },
           { "who": "h-cinco-3", "kind": "skill", "step": 111 },
@@ -3956,7 +3935,7 @@
           { "who": "h-cinco-0", "kind": "skill", "step": 153 },
           { "who": "h-cinco-3", "kind": "skill", "step": 267 },
           { "who": "h-cinco-4", "kind": "skill", "step": 294 },
-          { "who": "h-cinco-2", "kind": "skill", "step": 320 },
+          { "who": "h-cinco-2", "kind": "skill", "step": 321 },
           { "who": "h-cinco-0", "kind": "skill", "step": 408 },
           { "who": "h-cinco-3", "kind": "skill", "step": 423 },
           { "who": "h-cinco-4", "kind": "skill", "step": 465 }
@@ -3972,13 +3951,13 @@
         "result": {
           "won": true,
           "downed": ["h-cinco-1"],
-          "steps": 531,
-          "over": { "h-cinco-1": 0.18 },
-          "mata": { "h-cinco-4": { "jefe": 1 } },
+          "steps": 505,
+          "over": { "h-cinco-1": 0.14 },
+          "mata": { "h-cinco-2": { "jefe": 1 } },
           "contra": ["dragon"]
         },
-        "hp": [41, 0, 70, 76, 81, 0],
-        "events": { "n": 176, "hash": "7f996778" },
+        "hp": [69, 0, 87, 92, 98, 0],
+        "events": { "n": 178, "hash": "b8e1d610" },
         "orders": [
           { "who": "h-cinco-0", "kind": "respond", "step": 0 },
           { "who": "h-cinco-1", "kind": "respond", "step": 61 },
@@ -3986,9 +3965,11 @@
           { "who": "h-cinco-3", "kind": "respond", "step": 122 },
           { "who": "h-cinco-0", "kind": "respond", "step": 168 },
           { "who": "h-cinco-4", "kind": "respond", "step": 183 },
-          { "who": "h-cinco-2", "kind": "respond", "step": 244 },
+          { "who": "h-cinco-1", "kind": "respond", "step": 244 },
+          { "who": "h-cinco-2", "kind": "respond", "step": 305 },
           { "who": "h-cinco-0", "kind": "respond", "step": 366 },
-          { "who": "h-cinco-2", "kind": "respond", "step": 427 },
+          { "who": "h-cinco-1", "kind": "respond", "step": 427 },
+          { "who": "h-cinco-2", "kind": "respond", "step": 451 },
           { "who": "h-cinco-3", "kind": "respond", "step": 488 }
         ]
       }
@@ -4001,13 +3982,13 @@
         "result": {
           "won": true,
           "downed": [],
-          "steps": 311,
+          "steps": 283,
           "over": {},
-          "mata": { "h-cinco-1": { "bestia": 1, "jefe": 1 } },
+          "mata": { "h-cinco-4": { "bestia": 1, "jefe": 1 } },
           "contra": ["bestia"]
         },
-        "hp": [144, 28, 104, 108, 115, 0],
-        "events": { "n": 125, "hash": "5615be2f" },
+        "hp": [128, 45, 104, 108, 115, 0],
+        "events": { "n": 116, "hash": "17e9b0d7" },
         "orders": []
       }
     },
@@ -4019,13 +4000,13 @@
         "result": {
           "won": true,
           "downed": [],
-          "steps": 311,
+          "steps": 283,
           "over": {},
-          "mata": { "h-cinco-1": { "bestia": 1, "jefe": 1 } },
+          "mata": { "h-cinco-4": { "bestia": 1, "jefe": 1 } },
           "contra": ["bestia"]
         },
-        "hp": [144, 28, 104, 108, 115, 0],
-        "events": { "n": 125, "hash": "5615be2f" },
+        "hp": [128, 45, 104, 108, 115, 0],
+        "events": { "n": 116, "hash": "17e9b0d7" },
         "orders": []
       }
     },
@@ -4038,13 +4019,13 @@
         "result": {
           "won": true,
           "downed": [],
-          "steps": 316,
+          "steps": 306,
           "over": {},
-          "mata": { "h-cinco-4": { "bestia": 1, "jefe": 1 } },
+          "mata": { "h-cinco-2": { "bestia": 1, "jefe": 1 } },
           "contra": ["bestia"]
         },
-        "hp": [144, 39, 104, 108, 115, 0],
-        "events": { "n": 136, "hash": "8cf87897" },
+        "hp": [118, 62, 104, 108, 115, 0],
+        "events": { "n": 132, "hash": "c9494405" },
         "orders": [
           { "who": "h-cinco-1", "kind": "skill", "step": 0 },
           { "who": "h-cinco-0", "kind": "respond", "step": 0 },
@@ -4074,8 +4055,7 @@
           { "who": "h-cinco-2", "kind": "skill", "step": 276 },
           { "who": "h-cinco-2", "kind": "target", "to": "jefe", "step": 283 },
           { "who": "h-cinco-4", "kind": "skill", "step": 294 },
-          { "who": "h-cinco-4", "kind": "respond", "step": 305 },
-          { "who": "h-cinco-3", "kind": "target", "to": "jefe", "step": 306 }
+          { "who": "h-cinco-4", "kind": "respond", "step": 305 }
         ]
       }
     },
@@ -4087,14 +4067,14 @@
       "expect": {
         "result": {
           "won": true,
-          "downed": ["h-cinco-1"],
-          "steps": 333,
-          "over": { "h-cinco-1": 0.14 },
-          "mata": { "h-cinco-3": { "bestia": 1, "jefe": 1 } },
+          "downed": [],
+          "steps": 330,
+          "over": {},
+          "mata": { "h-cinco-1": { "bestia": 1, "jefe": 1 } },
           "contra": ["bestia"]
         },
-        "hp": [112, 0, 81, 85, 92, 0],
-        "events": { "n": 117, "hash": "aeb63f8f" },
+        "hp": [99, 3, 79, 75, 90, 0],
+        "events": { "n": 124, "hash": "fb325f3b" },
         "orders": [
           { "who": "h-cinco-0", "kind": "target", "to": "jefe", "step": 7 },
           { "who": "h-cinco-1", "kind": "target", "to": "jefe", "step": 30 },
@@ -4108,9 +4088,9 @@
           { "who": "h-cinco-4", "kind": "target", "to": "jefe", "step": 214 },
           { "who": "h-cinco-0", "kind": "target", "to": "jefe", "step": 237 },
           { "who": "h-cinco-1", "kind": "target", "to": "jefe", "step": 260 },
-          { "who": "h-cinco-0", "kind": "target", "to": "jefe", "step": 283 },
-          { "who": "h-cinco-2", "kind": "target", "to": "jefe", "step": 306 },
-          { "who": "h-cinco-3", "kind": "target", "to": "jefe", "step": 329 }
+          { "who": "h-cinco-2", "kind": "target", "to": "jefe", "step": 283 },
+          { "who": "h-cinco-3", "kind": "target", "to": "jefe", "step": 306 },
+          { "who": "h-cinco-4", "kind": "target", "to": "jefe", "step": 329 }
         ]
       }
     },
@@ -4122,14 +4102,14 @@
       "expect": {
         "result": {
           "won": true,
-          "downed": ["h-cinco-1"],
-          "steps": 316,
-          "over": { "h-cinco-1": 0.08 },
-          "mata": { "h-cinco-4": { "bestia": 1, "jefe": 1 } },
+          "downed": [],
+          "steps": 309,
+          "over": {},
+          "mata": { "h-cinco-2": { "bestia": 1, "jefe": 1 } },
           "contra": ["bestia"]
         },
-        "hp": [114, 0, 91, 85, 92, 0],
-        "events": { "n": 131, "hash": "ea2c8aa4" },
+        "hp": [109, 47, 79, 85, 90, 0],
+        "events": { "n": 129, "hash": "1d68299e" },
         "orders": [
           { "who": "h-cinco-1", "kind": "skill", "step": 0 },
           { "who": "h-cinco-3", "kind": "skill", "step": 111 },
@@ -4155,17 +4135,17 @@
           "mata": { "h-cinco-4": { "bestia": 1, "jefe": 1 } },
           "contra": ["bestia"]
         },
-        "hp": [144, 10, 104, 108, 115, 0],
-        "events": { "n": 116, "hash": "e52a3e77" },
+        "hp": [91, 69, 104, 108, 115, 0],
+        "events": { "n": 125, "hash": "1fff68e" },
         "orders": [
           { "who": "h-cinco-0", "kind": "respond", "step": 0 },
           { "who": "h-cinco-1", "kind": "respond", "step": 61 },
           { "who": "h-cinco-2", "kind": "respond", "step": 100 },
           { "who": "h-cinco-3", "kind": "respond", "step": 122 },
-          { "who": "h-cinco-0", "kind": "respond", "step": 183 },
+          { "who": "h-cinco-0", "kind": "respond", "step": 168 },
+          { "who": "h-cinco-4", "kind": "respond", "step": 183 },
           { "who": "h-cinco-1", "kind": "respond", "step": 244 },
-          { "who": "h-cinco-2", "kind": "respond", "step": 278 },
-          { "who": "h-cinco-4", "kind": "respond", "step": 305 }
+          { "who": "h-cinco-2", "kind": "respond", "step": 291 }
         ]
       }
     },
@@ -4177,12 +4157,12 @@
         "result": {
           "won": false,
           "downed": ["h-solo-0"],
-          "steps": 289,
-          "over": { "h-solo-0": 0.111 },
+          "steps": 256,
+          "over": { "h-solo-0": 0 },
           "contra": ["alimana", "fuego"]
         },
-        "hp": [0, 377],
-        "events": { "n": 60, "hash": "a07b8bbd" },
+        "hp": [0, 394],
+        "events": { "n": 49, "hash": "ce96101a" },
         "orders": []
       }
     },
@@ -4194,12 +4174,12 @@
         "result": {
           "won": false,
           "downed": ["h-solo-0"],
-          "steps": 289,
-          "over": { "h-solo-0": 0.111 },
+          "steps": 256,
+          "over": { "h-solo-0": 0 },
           "contra": ["alimana", "fuego"]
         },
-        "hp": [0, 377],
-        "events": { "n": 60, "hash": "a07b8bbd" },
+        "hp": [0, 394],
+        "events": { "n": 49, "hash": "ce96101a" },
         "orders": []
       }
     },
@@ -4213,11 +4193,11 @@
           "won": false,
           "downed": ["h-solo-0"],
           "steps": 289,
-          "over": { "h-solo-0": 0.037 },
+          "over": { "h-solo-0": 0.13 },
           "contra": ["alimana", "fuego"]
         },
         "hp": [0, 379],
-        "events": { "n": 64, "hash": "63db53c6" },
+        "events": { "n": 64, "hash": "68507702" },
         "orders": [
           { "who": "h-solo-0", "kind": "respond", "step": 0 },
           { "who": "h-solo-0", "kind": "target", "to": "jefe", "step": 7 },
@@ -4248,12 +4228,12 @@
         "result": {
           "won": false,
           "downed": ["h-solo-0"],
-          "steps": 304,
-          "over": { "h-solo-0": 0.13 },
+          "steps": 289,
+          "over": { "h-solo-0": 0.037 },
           "contra": ["alimana", "fuego"]
         },
         "hp": [0, 402],
-        "events": { "n": 61, "hash": "1d68734e" },
+        "events": { "n": 56, "hash": "f3a530f6" },
         "orders": [
           { "who": "h-solo-0", "kind": "target", "to": "jefe", "step": 7 },
           { "who": "h-solo-0", "kind": "target", "to": "jefe", "step": 30 },
@@ -4281,11 +4261,11 @@
           "won": false,
           "downed": ["h-solo-0"],
           "steps": 289,
-          "over": { "h-solo-0": 0.056 },
+          "over": { "h-solo-0": 0.148 },
           "contra": ["alimana", "fuego"]
         },
         "hp": [0, 377],
-        "events": { "n": 60, "hash": "949852eb" },
+        "events": { "n": 60, "hash": "2305bc95" },
         "orders": [
           { "who": "h-solo-0", "kind": "skill", "step": 101 },
           { "who": "h-solo-0", "kind": "skill", "step": 268 }
@@ -4301,12 +4281,12 @@
         "result": {
           "won": false,
           "downed": ["h-solo-0"],
-          "steps": 304,
-          "over": { "h-solo-0": 0.13 },
+          "steps": 289,
+          "over": { "h-solo-0": 0.037 },
           "contra": ["alimana", "fuego"]
         },
         "hp": [0, 402],
-        "events": { "n": 65, "hash": "74bd5162" },
+        "events": { "n": 60, "hash": "d906c6b6" },
         "orders": [
           { "who": "h-solo-0", "kind": "respond", "step": 0 },
           { "who": "h-solo-0", "kind": "respond", "step": 183 }
@@ -4322,11 +4302,11 @@
           "won": false,
           "downed": ["h-solo-0"],
           "steps": 136,
-          "over": { "h-solo-0": 0.056 },
+          "over": { "h-solo-0": 0.074 },
           "contra": ["muerto"]
         },
         "hp": [0, 452, 64, 113],
-        "events": { "n": 33, "hash": "cd4f43fb" },
+        "events": { "n": 33, "hash": "3d2506c2" },
         "orders": []
       }
     },
@@ -4339,11 +4319,11 @@
           "won": false,
           "downed": ["h-solo-0"],
           "steps": 136,
-          "over": { "h-solo-0": 0.056 },
+          "over": { "h-solo-0": 0.074 },
           "contra": ["muerto"]
         },
         "hp": [0, 452, 64, 113],
-        "events": { "n": 33, "hash": "cd4f43fb" },
+        "events": { "n": 33, "hash": "3d2506c2" },
         "orders": []
       }
     },
@@ -4357,11 +4337,11 @@
           "won": false,
           "downed": ["h-solo-0"],
           "steps": 128,
-          "over": { "h-solo-0": 0.019 },
+          "over": { "h-solo-0": 0.037 },
           "contra": ["muerto"]
         },
         "hp": [0, 447, 95, 92],
-        "events": { "n": 32, "hash": "95fe2b47" },
+        "events": { "n": 32, "hash": "ea4d029a" },
         "orders": [
           { "who": "h-solo-0", "kind": "respond", "step": 0 },
           { "who": "h-solo-0", "kind": "target", "to": "esbirro-0", "step": 7 },
@@ -4384,11 +4364,11 @@
           "won": false,
           "downed": ["h-solo-0"],
           "steps": 128,
-          "over": { "h-solo-0": 0.019 },
+          "over": { "h-solo-0": 0.037 },
           "contra": ["muerto"]
         },
         "hp": [0, 447, 95, 104],
-        "events": { "n": 28, "hash": "2b615715" },
+        "events": { "n": 28, "hash": "28861610" },
         "orders": [
           { "who": "h-solo-0", "kind": "target", "to": "esbirro-0", "step": 7 },
           { "who": "h-solo-0", "kind": "target", "to": "esbirro-1", "step": 30 },
@@ -4409,11 +4389,11 @@
           "won": false,
           "downed": ["h-solo-0"],
           "steps": 136,
-          "over": { "h-solo-0": 0.056 },
+          "over": { "h-solo-0": 0.074 },
           "contra": ["muerto"]
         },
         "hp": [0, 452, 64, 113],
-        "events": { "n": 33, "hash": "dc6a1ca" },
+        "events": { "n": 33, "hash": "f860e83b" },
         "orders": [{ "who": "h-solo-0", "kind": "skill", "step": 101 }]
       }
     },
@@ -4427,11 +4407,11 @@
           "won": false,
           "downed": ["h-solo-0"],
           "steps": 128,
-          "over": { "h-solo-0": 0.019 },
+          "over": { "h-solo-0": 0.037 },
           "contra": ["muerto"]
         },
         "hp": [0, 452, 81, 113],
-        "events": { "n": 30, "hash": "38dd9321" },
+        "events": { "n": 30, "hash": "35972942" },
         "orders": [{ "who": "h-solo-0", "kind": "respond", "step": 0 }]
       }
     }

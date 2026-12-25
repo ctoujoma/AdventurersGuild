@@ -43,7 +43,7 @@ habilidades:
     texto: "Flechas sobre todos los enemigos."
   trampa:
     nombre: "Trampa"
-    texto: "Una trampa que deja al enemigo aturdido un buen rato."
+    texto: "Deja una trampa entre las dos líneas: el primero que salte o cargue cae en ella y se queda clavado. No se recarga hasta entonces."
   golpe_brutal:
     nombre: "Golpe brutal"
     texto: "Carga despacio un golpe enorme contra su blanco."
@@ -106,6 +106,9 @@ movimientos:
   carga:
     nombre: "Carga"
     texto: "Se lanza contra uno de los de atrás y le pega fuerte."
+  salto:
+    nombre: "Salto"
+    texto: "Salta por encima de los de delante y se queda pegando a uno de los de atrás. Una Trampa puesta lo caza."
   barrido:
     nombre: "Barrido"
     texto: "Un golpe a todos a la vez. Azul: lo para una reacción azul."
@@ -240,7 +243,7 @@ ataques:
   bendicion: "Cura un poco a todos los suyos a la vez y les da algo de defensa unos segundos."
   castigo: "El doble de daño y lo deja aturdido un momento; a los no muertos, más."
   lluvia: "Algo menos que su golpe a todos los enemigos que tiene delante."
-  trampa: "Poco daño, pero lo deja aturdido más rato que nadie."
+  trampa: "Poco daño, pero caza al que salta o carga antes de que llegue a los de atrás."
   golpe_brutal: "Más del triple de daño a uno, con un aviso lento."
   desgarro: "Daño normal y sangra el doble de su golpe; fuera de su línea, más deprisa."
   cuchillo: "Más de una vez y media de daño al de más atrás."
@@ -338,6 +341,7 @@ respuesta:
   contraataque: "Contraataque"
   no_puede:
     recarga: "Recargando"
+    puesta: "Trampa puesta"
     agarrado: "Agarrado"
     huye: "Huyendo"
     nadie: "Nadie delante"

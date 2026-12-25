@@ -183,9 +183,10 @@ function soundOf(e: CombatEvent, isHero: (id: string) => boolean): [Sfx, number]
             ? ['shimmer', 0.7]
             : e.move === 'barrera'
               ? ['glint', 0.7]
-              : e.move === 'carga'
+              : e.move === 'carga' || e.move === 'salto'
                 ? ['whoosh', 0.7]
                 : null;
+    case 'cepo':
     case 'answer':
       return ['parry', 0.9];
     case 'fallo':
