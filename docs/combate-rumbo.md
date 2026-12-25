@@ -950,6 +950,17 @@ En la página «Acechadores y lo que falta» (https://claude.ai/artifact/TMX5jXX
 - **Los ocho golpes a todos, distintos** (antes): hoy `case 'barrido'` es igual para todos; solo queman los
   de fuego. Las brasas en el suelo, tampoco.
 - **Jefes que reaccionan** a los especiales del grupo (antes).
+- **A quién pegan los enemigos** (visto por un tester, 25 dic; propuesta sin aprobar): el cuerpo a cuerpo
+  elige blanco una vez y no lo suelta hasta que cae (`targetOf` en `core/fight.ts`), y solo llega a la primera
+  línea. Medido (Auto, grupos de 4 sin equipo ni rasgos, días 3, 6 y 10, 40 peleas por caso, hasta que cae el
+  primero): con un solo héroe delante, del 96 al 100 % de los golpes van a él; con dos, los lobos siguen al 100 %
+  al mismo (todos eligen al más débil) y los demás reparten del 50/50 al 70/30. No es Interponerse (no atrae
+  golpes; Provocar sí, 6 s). Propuesta: que cambien de blanco de vez en cuando entre los de delante y que una
+  manada no vaya entera a por uno; a los de atrás, los acechadores.
+- **Pocos golpes a todos** (del mismo tester; propuesta sin aprobar): en las expediciones solo los tienen los
+  cinco grandes (trol, los dos; gigante, ahogado gigante, gólem) y el cabecilla de los contrabandistas; el oso,
+  solo el abrazo. Y de 3 a 8 avisos por pelea salen de 0,1 a 2: el resto los para el grupo (con mago o
+  clérigo). Propuesta: el oso, Zarpazo a la primera línea, además del desgarro ya decidido.
 - **Movimientos** (antes): pisotón (su efecto ya está en el Campo), maldición, desgarro y la carga que
   atraviesa.
 - **Especiales de dos colores** (luego).
