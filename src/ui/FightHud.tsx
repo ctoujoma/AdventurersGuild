@@ -8,7 +8,7 @@
 import { useEffect, useRef } from 'preact/hooks';
 import { FAMILY_HEX } from '../art/intenciones';
 import type { TipoArma } from '../core/armas';
-import { MOVES } from '../core/movimientos';
+import { MOVES, type ColorR3 } from '../core/movimientos';
 import { TipoIcon } from './armaVista';
 import { Icon } from './icons';
 import { PixIcon } from './PixIcon';
@@ -30,6 +30,8 @@ export interface FoeChip {
   tipo?: TipoArma | undefined;
   /** Acechador: lleva la marca del salto (va a por los de la segunda línea). */
   acecha?: boolean | undefined;
+  /** Los jefes: los colores de especial que para y si ahora puede. */
+  replica?: { colores: readonly ColorR3[]; lista: boolean } | undefined;
   /** El grande (el jefe): ficha ancha, con las cifras y el hueco de la intención. */
   big?: boolean;
   phase?: { marks: number[]; badge?: string };
@@ -100,6 +102,13 @@ export function FoeBar({ foes, thumb, eyebrow, title, banner, children }: BarPro
             {f.acecha && (
               <span class="fchip-acecha" aria-hidden="true">
                 <PixIcon id="salto" color={FAMILY_HEX[MOVES.salto.family]} size={14} />
+              </span>
+            )}
+            {f.replica && (
+              <span class={`fchip-replica ${f.replica.lista ? '' : 'is-off'}`} aria-hidden="true">
+                {f.replica.colores.map((c) => (
+                  <i key={c} style={{ background: FAMILY_HEX[c] }} />
+                ))}
               </span>
             )}
             <span class="fchip-body" aria-hidden="true">

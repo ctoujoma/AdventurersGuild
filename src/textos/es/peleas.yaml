@@ -16,7 +16,7 @@ habilidades:
     texto: "Dos flechas seguidas al mismo blanco."
   escudazo:
     nombre: "Embestida"
-    texto: "Carga con el hombro y aturde 1 s; con escudo, 1,5 s."
+    texto: "Carga con el hombro y aturde un momento; con escudo, más."
   tajo:
     nombre: "Tajo amplio"
     texto: "Un tajo a todos los que tiene delante."
@@ -117,7 +117,7 @@ movimientos:
     texto: "Apunta al que esté más tocado y le dispara."
   carga:
     nombre: "Carga"
-    texto: "Se lanza contra uno de los de atrás y le pega fuerte."
+    texto: "Se lanza contra uno de los de delante y le pega fuerte."
   salto:
     nombre: "Salto"
     texto: "Salta por encima de los de delante y se queda pegando a uno de los de atrás. Una Trampa puesta lo caza."
@@ -148,6 +148,15 @@ movimientos:
   furia:
     nombre: "Furia"
     texto: "Malherido, se enfurece: pega más fuerte y más deprisa."
+  pisoton:
+    nombre: "Pisotón"
+    texto: "Pisa el suelo: aturde a los de delante. Morado."
+  maldicion:
+    nombre: "Maldición"
+    texto: "Maldice a uno: pierde el especial que cargaba y no puede usar otro durante un rato. Morado."
+  desgarro:
+    nombre: "Desgarro"
+    texto: "Un zarpazo a uno que lo deja sangrando. Verde."
 
 # El nombre propio de un movimiento en la ficha de un enemigo (el aliento de la dragona es un
 # barrido): sale en el icono de intención en vez del nombre del movimiento.
@@ -158,6 +167,7 @@ movimientos_propios:
   granizo: "Granizo"
   lamento: "Lamento"
   embestida: "Embestida"
+  embestida_larga: "Arrollar"
   zarpazo: "Zarpazo"
   abrazo: "Abrazo de oso"
   dentellada: "Dentellada"
@@ -234,22 +244,22 @@ maestrias:
     texto: "Con espada, devuelve cada tercer golpe cuerpo a cuerpo que recibe, un 30 % más fuerte que uno suyo."
   aturde:
     nombre: "Golpe que aturde"
-    texto: "Con maza, cada cuarto golpe aturde al enemigo un segundo."
+    texto: "Con maza, cada cuarto golpe aturde al enemigo {s} s."
   rompe:
     nombre: "Rompeguardias"
-    texto: "Con espada, cada tercer golpe deja al enemigo sin defensa 5,5 segundos."
+    texto: "Con espada, cada tercer golpe deja al enemigo sin defensa {s} s."
   sangra:
     nombre: "Herida abierta"
-    texto: "Con hacha, cada tercer golpe deja sangrando al enemigo. La armadura no lo frena."
+    texto: "Con hacha, cada tercer golpe deja sangrando al enemigo {s} s. La armadura no lo frena."
   doble:
     nombre: "Segundo puñal"
     texto: "Lleva un puñal en cada mano: cada tercer golpe, el otro da uno más, algo más flojo."
   veneno:
     nombre: "Puñal envenenado"
-    texto: "Lleva un puñal en cada mano: cada tercer golpe, el otro deja veneno."
+    texto: "Lleva un puñal en cada mano: cada tercer golpe, el otro deja veneno {s} s."
   brasa:
     nombre: "Brasas"
-    texto: "Con báculo, cada tercer golpe deja al enemigo ardiendo."
+    texto: "Con báculo, cada tercer golpe deja al enemigo ardiendo {s} s."
   rebote:
     nombre: "Rebote"
     texto: "Con varita, cada tercer disparo salta a otro enemigo. Si solo hay uno, le da otra vez con la mitad."
@@ -258,13 +268,13 @@ maestrias:
     texto: "Con báculo, cada cuarto golpe cura un poco al compañero más herido."
   deslumbra:
     nombre: "Destello"
-    texto: "Con báculo, cada cuarto golpe deslumbra al enemigo 5,5 segundos: falla más."
+    texto: "Con báculo, cada cuarto golpe deslumbra al enemigo {s} s: falla más."
   medido:
     nombre: "Tiro medido"
     texto: "Con arco, el primer tiro es crítico y, después, uno de cada cuatro."
   marca:
     nombre: "Presa marcada"
-    texto: "Con arco, cada cuarto tiro marca al enemigo 5,5 segundos: recibe más daño de todos."
+    texto: "Con arco, cada cuarto tiro marca al enemigo {s} s: recibe más daño de todos."
 pasivas:
   aguanta:
     nombre: "Aguanta"
@@ -282,32 +292,32 @@ pasivas:
     nombre: "De lejos"
     texto: "Pega desde atrás: le buscan menos y su golpe no falla."
 ataques:
-  provocar: "Atrae los golpes hacia sí unos segundos y aguanta más."
+  provocar: "Atrae los golpes hacia sí durante {s} s y aguanta más."
   punalada: "Un golpe por la espalda: el triple de daño, y crítico seguro si el blanco está pegando a otro. Remata al que está tocado y para lo amarillo."
-  bola: "Da a todos los enemigos a la vez, los deja ardiendo 4 s y rompe la barrera."
+  bola: "Da a todos los enemigos a la vez, los deja ardiendo {s} s y rompe la barrera."
   curar: "Cura al que esté peor del grupo."
   andanada: "Dos flechas seguidas al mismo blanco."
-  escudazo: "Golpe y medio a su blanco, que queda aturdido 1 s (1,5 s si lleva escudo)."
+  escudazo: "Golpe y medio a su blanco, que queda aturdido {s} s ({escudo} s si lleva escudo)."
   tajo: "Algo menos que su golpe a todos los de la primera línea enemiga."
-  hoja_veneno: "Su golpe y, además, veneno: golpe y medio poco a poco, sin defensa."
-  golpe_bajo: "El doble de daño y lo marca: el marcado recibe más un rato."
+  hoja_veneno: "Su golpe y, además, veneno: golpe y medio en {s} s, sin defensa."
+  golpe_bajo: "El doble de daño y lo marca: el marcado recibe más durante {s} s."
   rayo: "Casi el triple de daño contra uno; si lo tumba, salta a otro con la mitad."
-  barrera: "Al más tocado de los suyos, una barrera que se come una cuarta parte de su vida en daño (6 s)."
-  bendicion: "Cura un poco a todos los suyos a la vez y les da algo de defensa unos segundos."
-  castigo: "El doble de daño y lo deja aturdido un momento; a los no muertos, más."
+  barrera: "Al más tocado de los suyos, una barrera que se come una cuarta parte de su vida en daño ({s} s)."
+  bendicion: "Cura un poco a todos los suyos a la vez y les da algo de defensa durante {s} s."
+  castigo: "El doble de daño y lo deja aturdido {s} s; a los no muertos les pega más."
   lluvia: "Algo menos que su golpe a todos los enemigos que tiene delante."
-  trampa: "Poco daño, pero caza al que salta o carga antes de que llegue a los de atrás."
+  trampa: "Poco daño, pero caza al que salta o carga antes de que llegue a los de atrás y lo deja clavado {s} s."
   golpe_brutal: "Más del triple de daño a uno, con un aviso lento."
-  desgarro: "Daño normal y sangra el doble de su golpe; fuera de su línea, más deprisa."
+  desgarro: "Daño normal y sangra el doble de su golpe en {s} s; fuera de su línea, más deprisa."
   cuchillo: "Más de una vez y media de daño al de más atrás."
-  plaga: "Envenena a todos los enemigos, sin golpe."
-  escarcha: "Poco daño y lo congela 3 s, hasta que le dan un crítico o un especial."
-  lanza_luz: "El doble de daño a uno; a los no muertos, además, los ciega."
-  luz_sagrada: "Medio golpe a todos y fallan más durante 5 s."
-  atadura: "Sin daño: inmóvil 5 s, también los jefes."
+  plaga: "Envenena a todos los enemigos: un golpe suyo a cada uno en {s} s."
+  escarcha: "Poco daño y lo congela {s} s, hasta que le dan un crítico o un especial."
+  lanza_luz: "El doble de daño a uno; a los no muertos, además, los ciega {s} s."
+  luz_sagrada: "Medio golpe a todos y fallan más durante {s} s."
+  atadura: "Sin daño: inmóvil {s} s, también los jefes."
   disparo_apuntado: "Más del doble de daño a uno, a cualquier línea, sin fallo."
-  flecha_fuego: "Daño normal y quema una vez y media su golpe."
-  grito: "Sin daño: lo marca y todos le pegan más un rato."
+  flecha_fuego: "Daño normal y quema una vez y media su golpe en {s} s."
+  grito: "Sin daño: lo marca y todos le pegan más durante {s} s."
   danza: "Casi un golpe a cada uno de la segunda línea (o a todos, si no la hay)."
   levantar: "Levanta al primer compañero caído con un cuarto de su vida. Aviso lento."
 respuestas:
@@ -322,10 +332,10 @@ respuestas:
     texto: "Rojo, por cualquiera del grupo: un escudo de luz para el golpe, que además cura un poco al protegido."
   paso_atras:
     nombre: "Paso atrás"
-    texto: "Rojo, solo si va contra él: retrocede a tiempo y su siguiente disparo es crítico."
+    texto: "Rojo, solo si va contra él: retrocede a tiempo y su siguiente disparo, si sale en {s} s, es crítico."
   desviar:
     nombre: "Desviar"
-    texto: "Naranja, por cualquiera del grupo: para el proyectil con el escudo, y también el siguiente tiro de ese enemigo."
+    texto: "Naranja, por cualquiera del grupo: para el proyectil con el escudo, y también el siguiente tiro de ese enemigo si llega en {s} s."
   rodar:
     nombre: "Rodar"
     texto: "Naranja, solo si va contra él: rueda fuera del tiro y recarga de golpe la mitad de su especial."
@@ -337,7 +347,7 @@ respuestas:
     texto: "Naranja, solo si va contra él: coge el cuchillo o la flecha en el aire y se lo devuelve al que lo lanzó."
   muro:
     nombre: "Muro de escudos"
-    texto: "Azul: planta el escudo delante del grupo y provoca: los golpes de ese enemigo van a él un rato."
+    texto: "Azul: planta el escudo delante del grupo y provoca: los golpes de ese enemigo van a él durante {s} s."
   escudo_arcano:
     nombre: "Escudo arcano"
     texto: "Azul: una cúpula sobre el grupo; lo que para recarga su especial."
@@ -346,49 +356,49 @@ respuestas:
     texto: "Azul: una luz que cubre a todos y les cura un poco."
   cuerpo_tierra:
     nombre: "¡Cuerpo a tierra!"
-    texto: "Azul: avisa a tiempo y el grupo esquiva más un rato."
+    texto: "Azul: avisa a tiempo y el grupo esquiva más durante {s} s."
   purificar:
     nombre: "Purificar"
     texto: "Verde, por cualquiera del grupo: lo para, quita lo verde (veneno, sangre, fuego) y cura lo que había hecho. Sin aviso, quita al grupo el veneno, la sangre y el fuego."
   antidoto:
     nombre: "Antídoto"
-    texto: "Verde, por cualquiera del grupo: un frasco que lo deja inmune a lo verde un rato. Sin aviso, quita al grupo el veneno, la sangre y el fuego."
+    texto: "Verde, por cualquiera del grupo: un frasco que lo deja inmune a lo verde {s} s. Sin aviso, quita al grupo el veneno, la sangre y el fuego."
   hierbas:
     nombre: "Hierbas"
-    texto: "Verde, por cualquiera del grupo: un emplasto que regenera vida unos segundos. Sin aviso, quita al grupo el veneno, la sangre y el fuego."
+    texto: "Verde, por cualquiera del grupo: un emplasto que regenera vida durante {s} s. Sin aviso, quita al grupo el veneno, la sangre y el fuego."
   sudor_frio:
     nombre: "Aguantar"
-    texto: "Verde, solo si va contra él: se lo sacude y se enfurece (pega más un rato). Sin aviso, quita al grupo el veneno, la sangre y el fuego."
+    texto: "Verde, solo si va contra él: se lo sacude y se enfurece (pega más durante {s} s). Sin aviso, quita al grupo el veneno, la sangre y el fuego."
   romper:
     nombre: "Romper ataduras"
-    texto: "Morado, solo si va contra él: se suelta a la fuerza y aturde al que lo agarraba."
+    texto: "Morado, solo si va contra él: se suelta a la fuerza y aturde {s} s al que lo agarraba."
   contrahechizo:
     nombre: "Contrahechizo"
-    texto: "Morado, por cualquiera del grupo: deshace el hechizo o el agarre y se lo devuelve (lo deja inmovilizado)."
+    texto: "Morado, por cualquiera del grupo: deshace el hechizo o el agarre y se lo devuelve (lo deja inmovilizado hasta {s} s)."
   escapista:
     nombre: "Escapista"
-    texto: "Morado, solo si va contra él: se escurre y queda oculto un momento (nadie le apunta)."
+    texto: "Morado, solo si va contra él: se escurre y queda oculto {s} s (nadie le apunta)."
   liberar:
     nombre: "Liberar"
-    texto: "Morado, por cualquiera del grupo: lo suelta y lo protege de lo morado un rato."
+    texto: "Morado, por cualquiera del grupo: lo suelta y lo protege de lo morado {s} s."
   arremeter:
     nombre: "Arremeter"
-    texto: "Amarillo, contra el que se prepara (si lo alcanza): carga contra él y lo deja aturdido."
+    texto: "Amarillo, contra el que se prepara (si lo alcanza): carga contra él y lo deja aturdido {s} s."
   tiro_certero:
     nombre: "Tiro certero"
-    texto: "Amarillo, contra el que se prepara: lo interrumpe de un tiro y lo marca (recibe más). También para al que huye con el botín."
+    texto: "Amarillo, contra el que se prepara: lo interrumpe de un tiro y lo marca (recibe más durante {s} s). También para al que huye con el botín."
   disipar:
     nombre: "Disipar"
     texto: "Amarillo, contra el que se prepara: deshace la cura o la mejora y le quita también la barrera que tenía."
   silencio:
     nombre: "Silencio"
-    texto: "Amarillo, contra el que se prepara: corta su plegaria y no puede usar nada amarillo un rato."
+    texto: "Amarillo, contra el que se prepara: corta su plegaria y no puede usar nada amarillo en {s} s."
   zancadilla:
     nombre: "Zancadilla"
     texto: "Amarillo, contra el que se prepara: salta hasta él, lo hace tropezar y le roba vida."
   muro_llamas:
     nombre: "Muro de llamas"
-    texto: "Rojo, por el grupo: para la carga y el que cargaba se quema un golpe suyo en 4 s."
+    texto: "Rojo, por el grupo: para la carga y el que cargaba se quema un golpe suyo en {s} s."
 # Lo que dice la pelea de las respuestas (para la interfaz de T3.3).
 respuesta:
   contraataque: "Contraataque"
@@ -396,6 +406,8 @@ respuesta:
     recarga: "Recargando"
     puesta: "Trampa puesta"
     agarrado: "Agarrado"
+    aturdido: "Aturdido"
+    maldito: "Maldito"
     huye: "Huyendo"
     nadie: "Nadie delante"
     nada: "Nada que parar"

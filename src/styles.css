@@ -13553,6 +13553,28 @@ div.item-count {
   right: 8px;
   line-height: 0;
 }
+/* Los colores de especial que para un jefe, en la esquina de abajo de su cara; apagados, no puede. */
+.fchip-replica {
+  position: absolute;
+  top: 38px;
+  right: 8px;
+  display: flex;
+  gap: 2px;
+}
+.fchip-replica i {
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--ink);
+}
+.fchip.is-big .fchip-replica {
+  top: auto;
+  right: auto;
+  bottom: 8px;
+  left: 8px;
+}
+.fchip-replica.is-off {
+  opacity: 0.3;
+}
 /* El hueco de la intención (las peleas sin fichas de enemigo). */
 .fchip-intent {
   flex: none;
@@ -16768,6 +16790,11 @@ div.item-count {
 .bestiary-moves small {
   width: 100%;
   font-size: var(--t-s);
+}
+.bestiary-color {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--ink);
 }
 .bestiary-move {
   display: inline-flex;

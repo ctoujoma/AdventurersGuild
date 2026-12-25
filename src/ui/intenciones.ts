@@ -20,6 +20,7 @@ import {
 import type { MoveFamily } from '../core/movimientos';
 import { phaseMarks } from '../data/enemigos';
 import { t } from '../textos';
+import { textoAtaque, textoRespuesta } from './textosHab';
 
 /** Lo que dura la marca «Auto» en el botón de la respuesta que lanzó la IA (s de pelea). */
 export const AUTO_FOR = 2;
@@ -111,7 +112,7 @@ export function actsOf(
       kind: r === 1 ? 'ataque' : 'ataque2',
       id,
       name: ABILITIES[ab].name,
-      text: t(`peleas.ataques.${id}`),
+      text: textoAtaque(id),
       icon: counter ? 'golpe' : ATK_ICON[id],
       ...(fam ? { fam, color: FAMILY_HEX[fam] } : {}),
       charge: a.charge,
@@ -133,7 +134,7 @@ export function actsOf(
       kind: 'respuesta',
       id: rs.id,
       name: t(`peleas.respuestas.${rs.id}.nombre`),
-      text: t(`peleas.respuestas.${rs.id}.texto`),
+      text: textoRespuesta(rs.id),
       icon: RESP_ICON[rs.id],
       quien: RESPUESTAS[rs.id].quien,
       fam,

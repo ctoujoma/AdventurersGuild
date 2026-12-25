@@ -124,6 +124,9 @@ export const ICONS = {
   a_grito: ['..##.....', '.###..#..', '####...#.', '####.#.#.', '####...#.', '.###..#..', '..##.....'],
   a_danza: ['...##....', '....##.#.', '...#####.', '##.##.##.', '.###w###.', '.##.##.##', '.#####...', '.#.##....', '....##...'],
   a_levantar: ['....w....', '...www...', '..wwwww..', '....w....', '....w....', '.........', '.##......', '####.###.', '.##.#####'],
+  // Los movimientos nuevos de los enemigos (por decidir).
+  pisoton: ['..####...', '..####...', '..####...', '..#####..', '..######.', '.........', '#.#.#.#.#', '.#.....#.'],
+  maldicion: ['..#####..', '.#######.', '.#ww#ww#.', '.#ww#ww#.', '.###w###.', '..#####..', '..#.#.#..', '.........', '#..###..#'],
   a_andanada: ['.....#...', '######...', '.....#.#.', '..#######', '.....#.#.', '######...', '.....#...'],
 } as const satisfies Record<string, readonly string[]>;
 
@@ -144,6 +147,9 @@ const MOVE_ICON: Readonly<Record<MoveId, IconId>> = {
   agarre: 'agarre',
   huir: 'botin',
   furia: 'furia',
+  pisoton: 'pisoton',
+  maldicion: 'maldicion',
+  desgarro: 'a_desgarro',
 };
 const NAME_ICON: Readonly<Record<string, IconId>> = {
   aliento: 'aliento',
