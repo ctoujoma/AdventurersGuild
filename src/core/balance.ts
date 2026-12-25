@@ -1349,6 +1349,8 @@ export const ROBLE_AYUDA = 0.05;
 /** Recordatorio de una historia parada: tras cuántos días en el tablón y cada cuántos después. */
 export const RECUERDA_TRAS = 4;
 export const RECUERDA_CADA = 5;
+/** Historias de cliente en marcha a la vez: con una parada, llega otra (usuario, 25 dic). */
+export const HISTORIAS_A_LA_VEZ = 2;
 /** Maña del cronista (6: un 20 % más de ritmo) y días que tarda en volver su historia si sale mal. */
 export const CRONISTA_MANA = 6;
 export const CRONISTA_VUELVE = 2;

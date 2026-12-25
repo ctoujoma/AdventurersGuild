@@ -1,6 +1,6 @@
 /**
- * Recordatorios de las historias a medias: su encargo no caduca, pero en el tablón se olvida (y la
- * siguiente historia no llega hasta acabarla). Tras unos días sin mandar a nadie, el cliente vuelve
+ * Recordatorios de las historias a medias: su encargo no caduca, pero en el tablón se olvida (y ocupa
+ * el sitio de otra: `HISTORIAS_A_LA_VEZ`). Tras unos días sin mandar a nadie, el cliente vuelve
  * a escribir; la carta se abre sola como las demás (`core/cartas.ts`).
  *
  * Para no agobiar: una al día como mucho y ninguna con otra carta por leer, sin nadie libre en casa

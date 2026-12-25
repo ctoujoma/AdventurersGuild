@@ -220,7 +220,7 @@ map:
   amenaza_en_la_comarca: "County threat: {threat} of 100. What happens if it rises"
   esta_noche: "Tonight it {sube, select, si {rises {n}} other {drops 1}}: {por}."
   baja_sola_cuando_no: "It drops by itself when no story is waiting and there are parties out."
-  sube_si_un_paso: "It rises if a story step waits on the board or if days go by without sending anyone."
+  sube_si_un_paso: "It rises if your stories wait on the board with no one on the way, or if days go by without sending anyone."
   leyenda_del_mapa: "Map legend"
   encargo: "Quest"
   grupo_fuera_2: "Party out"

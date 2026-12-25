@@ -3,7 +3,7 @@ import { CHAINS } from '../data/chains';
 import { PLACE_INFO, TAVERN } from '../data/places';
 import { BOSSES } from '../data/bosses';
 import { GEAR } from '../data/items';
-import { activeChain, advanceChain, chainQuest, offerChain } from './chains';
+import { activeChain, advanceChain, chainQuest, historiaParada, offerChain } from './chains';
 import { endDay, newGame } from './game';
 import type { GameState, Report } from './model';
 import { Rng } from './rng';
@@ -153,5 +153,20 @@ describe('historias de oro y leyenda', () => {
         const p = PLACE_INFO[st.place]!;
         expect(p.x, st.place).toBeGreaterThan(coastAt(p.y) + 8);
       }
+  });
+
+  it('con una historia parada llega otra; con dos, ninguna más', () => {
+    const s = newGame('dos');
+    s.rep = 4000;
+    for (let i = 0; i < 4; i++) offerChain(s, new Rng(`o${i}`), []);
+    expect(s.chains!.map((c) => c.id)).toEqual(CHAINS.slice(0, 2).map((c) => c.id));
+    // Las dos esperan: la comarca se revuelve. Con un grupo en una, no.
+    expect(historiaParada(s)?.id).toBe(CHAINS[0]!.id);
+    s.quests = s.quests.filter((q) => q.chain?.id !== CHAINS[1]!.id);
+    expect(historiaParada(s)).toBeNull();
+    // Al acabar una, entra la siguiente.
+    s.chains![1]!.status = 'hecha';
+    offerChain(s, new Rng('z'), []);
+    expect(s.chains!.at(-1)!.id).toBe(CHAINS[2]!.id);
   });
 });
