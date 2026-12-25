@@ -1028,7 +1028,7 @@ la tabla):
 - **Ramas** a ~4 habilidades y 4 reacciones, y el nivel 15 (9 de 10 sin nada). Pedido: poner ya los
   «Próximamente» que falten, para reservar el sitio.
 - **Pergaminos y habilidades secretas.**
-- **Maestrías de arma:** hechas en `claude/maestrias` (sin PR). Efectos, ficha
+- **Maestrías de arma:** hechas (PR de `claude/maestrias`). Efectos, ficha
   y árbol, aprobados (usuario, 25 dic; https://claude.ai/artifact/NUgp8nmFKRHaxe17fx9a4n). **Decidido** (usuario, 25 dic; https://claude.ai/artifact/UnwkTaC9j351YtReG34CAM y
   https://claude.ai/artifact/8a11Hrrkky9r2VsuWyfiNt): dos nodos por arma y rama. **Manejo**, al 8: +10 % de golpe
   normal y un 10 % más seguido; el de un arma repetida se investiga una vez (`gemelo`). **Efecto propio**, al 15,
@@ -1040,9 +1040,9 @@ la tabla):
   - **Se pone sola** con el arma que lleva. Si no es de su rama, sin maestría: la ranura, vacía y marcada, y aviso al
     equipar. En el Campo de pruebas y los duelos (`LIBRE`) no hay.
   - Efectos en la pelea: `world/visor/vfx-maestrias.ts`; para verlos, `tools/maestrias.ts`.
-  - **Medido a nivel 15** (Auto, cuatro con arma rara, árbol investigado, 600 peleas; sin → manejo → los dos): jabalí 71 → 80
-    → 89 %, Rey Ahogado 75 → 85 → 91, bestia 77 → 84 → 94, Sierpe 80 → 90 → 95, Dragona 92 → 94 → 97, Reina 93 → 97 → 99,
-    Archivero 95 → 97 → 99. Los enemigos no se han tocado: **los jefes los ajusta el
+  - **Medido a nivel 15** (con los ataques de área de #439; Auto, cuatro con arma rara, árbol investigado, 600 peleas; sin →
+    manejo → los dos): jabalí 73 → 82 → 90 %, Rey Ahogado 75 → 84 → 91, bestia 76 → 85 → 94, Sierpe 80 → 89 → 94, Dragona
+    93 → 96 → 99, Reina 93 → 98 → 100, Archivero 95 → 97 → 99. Los enemigos no se han tocado: **los jefes los ajusta el
     orquestador** (usuario, 25 dic), contando con que un jugador puede tener mucho equipo y muchas habilidades y otro
     no. Hoy `jefeMedida` mira nivel, equipo y cuántos van (`homeFight`), pero no el árbol: ni habilidades ni maestrías.
 - **Más categorías de gremio** (idea del usuario, 25 dic; por diseñar): hoy hay cinco (`RANKS`: cobre 0, hierro 40,
