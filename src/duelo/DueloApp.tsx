@@ -1,0 +1,408 @@
+import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
+import type { ArbolState } from '../core/arboles';
+import {
+  NIVEL_DUELO,
+  POR_BANDO,
+  batibles,
+  deHeroe,
+  equipoDe,
+  equipoValido,
+  type Elegido,
+  type Equipo,
+} from '../core/duelo';
+import { conFichas, nivelMedio, type Casa } from '../core/duelo-ficha';
+import type { Hero } from '../core/model';
+import { deCodigo } from '../platform/online-codigo';
+import { acepta, hayOnline, invita, type Enlace, type InvitacionAbierta } from '../platform/online';
+import { t } from '../textos';
+import { VERSION } from '../version';
+import { Codigo, PegaCodigo } from './Codigo';
+import { EligeEquipo } from './EligeEquipo';
+import { Partida, practica } from './partida';
+import { Pelea } from './Pelea';
+import './duelo.css';
+
+const GUARDA = 'duelo';
+
+interface Guardado {
+  nombre: string;
+  semilla: string;
+  heroes: Elegido[];
+  /** El equipo ya se ha montado con los de su partida a la vista. */
+  mios?: boolean;
+}
+
+const alAzar = () => Math.random().toString(36).slice(2, 8);
+
+/** Lo de la última vez (el nombre y el equipo), con los héroes de la partida como están ahora. */
+function leer(nombre: string, suyos: readonly Hero[], arbol?: ArbolState): Guardado {
+  const mios = suyos.length > 0;
+  const nuevo = { nombre, semilla: alAzar(), heroes: equipoDe(suyos, arbol), mios };
+  try {
+    const g = JSON.parse(localStorage.getItem(GUARDA) ?? 'null') as Partial<Guardado> | null;
+    const eq = equipoValido(g);
+    if (g && eq) {
+      const de = { nombre: String(g.nombre ?? '').slice(0, 20), semilla: eq.semilla };
+      if (mios && !g.mios) return { ...nuevo, ...de };
+      const heroes = eq.heroes.map(({ quien, ...e }) => {
+        const h = suyos.find((x) => x.id === quien?.id && x.seed === quien.seed);
+        // El que ya no está (o es de otra partida) deja su sitio a uno de prueba.
+        return h ? { ...e, quien: deHeroe(h, arbol).quien! } : e;
+      });
+      return { ...de, heroes, mios };
+    }
+  } catch {
+    // Sin guardado o roto: lo de serie.
+  }
+  return nuevo;
+}
+
+/** El código que venga en el enlace (…/duelo/#JARRO1…). */
+const delEnlace = () => {
+  const c = decodeURIComponent(location.hash.slice(1));
+  return deCodigo(c)?.tipo === 'offer' ? c : null;
+};
+
+type Donde =
+  | { en: 'menu' }
+  | { en: 'invita'; inv?: InvitacionAbierta }
+  | { en: 'entra'; codigo?: string }
+  | { en: 'partida' };
+
+/** Lo que se espera conectando antes de decir que quizá no se pueda (ms). */
+const PACIENCIA = 30000;
+
+interface Props {
+  /** El nombre que se propone (el de la taberna, dentro del juego). */
+  nombre?: string;
+  /** Su partida: los héroes, la armería y el árbol (solo se lee). */
+  casa?: Casa;
+  /** Volver al menú del juego; sin él (la página suelta), no hay a dónde. */
+  onSalir?: () => void;
+}
+
+export function DueloApp({ nombre: propuesto = '', casa, onSalir }: Props) {
+  const [g, setG] = useState(() => leer(propuesto.slice(0, 20), casa?.heroes ?? [], casa?.arbol));
+  /** Cambia al volver: lo que se estaba preparando ya no cuenta. */
+  const intento = useRef(0);
+  const [donde, setDonde] = useState<Donde>({ en: 'menu' });
+  const [partida, setPartida] = useState<Partida | null>(null);
+  const [error, setError] = useState('');
+  const [conectando, setConectando] = useState(false);
+  const [tarda, setTarda] = useState(false);
+  const [, pinta] = useReducer((n: number) => n + 1, 0);
+  const invitado = useMemo(delEnlace, []);
+
+  const guarda = (patch: Partial<Guardado>) => {
+    const next = { ...g, ...patch };
+    setG(next);
+    try {
+      localStorage.setItem(GUARDA, JSON.stringify(next));
+    } catch {
+      // Sin sitio donde guardar: nada.
+    }
+  };
+  const nombre = g.nombre.trim() || t('duelo.sala.tu_equipo');
+
+  useEffect(() => {
+    if (!conectando) return setTarda(false);
+    const id = setTimeout(() => setTarda(true), PACIENCIA);
+    return () => clearTimeout(id);
+  }, [conectando]);
+
+  // Al irse o cerrar la página, se le dice al otro (si no, tarda medio minuto en notarlo).
+  useEffect(() => {
+    if (!partida) return;
+    const adios = () => partida.sal();
+    addEventListener('pagehide', adios);
+    return () => {
+      removeEventListener('pagehide', adios);
+      partida.onCambio = () => {};
+      adios();
+    };
+  }, [partida]);
+  useEffect(() => () => void intento.current++, []);
+
+  const engancha = (p: Partida) => {
+    p.onCambio = () => {
+      if (p.fase !== 'saluda') setDonde({ en: 'partida' });
+      pinta(0);
+    };
+    setPartida(p);
+  };
+  const conEnlace = (e: Enlace, yo: 'a' | 'b') => engancha(new Partida(e, yo, nombre, VERSION));
+
+  const alMenu = () => {
+    intento.current++;
+    setPartida(null);
+    setConectando(false);
+    setError('');
+    setDonde({ en: 'menu' });
+    if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+  };
+
+  const crea = async () => {
+    const este = intento.current;
+    setDonde({ en: 'invita' });
+    try {
+      const inv = await invita();
+      if (este !== intento.current) return inv.enlace.cierra();
+      conEnlace(inv.enlace, 'a');
+      setDonde({ en: 'invita', inv });
+    } catch {
+      if (este !== intento.current) return;
+      setError(t('duelo.conecta.fallo'));
+    }
+  };
+  const responde = async (inv: InvitacionAbierta, codigo: string) => {
+    if (deCodigo(codigo)?.tipo === 'offer') return setError(t('duelo.conecta.otro_codigo'));
+    const ok = await inv.responde(codigo);
+    setError(ok ? '' : t('duelo.conecta.malo'));
+    if (ok) setConectando(true);
+  };
+  const entra = async (codigo: string) => {
+    if (deCodigo(codigo)?.tipo !== 'offer') return setError(t('duelo.conecta.malo'));
+    setError('');
+    const este = intento.current;
+    setDonde({ en: 'entra', codigo: '' });
+    try {
+      const inv = await acepta(codigo);
+      if (!inv) throw new Error();
+      if (este !== intento.current) return inv.enlace.cierra();
+      conEnlace(inv.enlace, 'b');
+      setDonde({ en: 'entra', codigo: inv.codigo });
+    } catch {
+      if (este !== intento.current) return;
+      setDonde({ en: 'entra' });
+      setError(t('duelo.conecta.fallo'));
+    }
+  };
+  const solo = () => {
+    const p = practica(nombre, t('duelo.maquina'), VERSION);
+    engancha(p);
+    setDonde({ en: 'partida' });
+  };
+
+  if (donde.en === 'partida' && partida?.fase === 'pelea')
+    return <Pelea key={partida.ronda} partida={partida} />;
+
+  const equipo: Equipo = { semilla: g.semilla, heroes: g.heroes };
+  return (
+    <main class="duelo">
+      <header class="duelo-cab">
+        <h1>{t('duelo.titulo')}</h1>
+        <span class="duelo-chapa">{t('duelo.prototipo')}</span>
+        {(donde.en !== 'menu' || onSalir) && (
+          <button class="btn btn-wood" onClick={donde.en === 'menu' ? onSalir : alMenu}>
+            {t('duelo.menu.volver')}
+          </button>
+        )}
+      </header>
+      {donde.en === 'menu' && (
+        <>
+          <p class="duelo-lema">{t('duelo.lema')}</p>
+          <label class="duelo-campo">
+            <span>{t('duelo.nombre')}</span>
+            <input
+              value={g.nombre}
+              maxLength={20}
+              autocomplete="off"
+              onInput={(e) => guarda({ nombre: e.currentTarget.value })}
+            />
+          </label>
+          {!hayOnline() && <p class="duelo-mal">{t('duelo.menu.sin_red')}</p>}
+          <ul class="duelo-menu">
+            {(
+              [
+                ['crea', crea, hayOnline()],
+                [
+                  'entra',
+                  () => (invitado ? entra(invitado) : setDonde({ en: 'entra' })),
+                  hayOnline(),
+                ],
+                ['practica', solo, true],
+              ] as const
+            ).map(([id, f, si]) => (
+              <li key={id}>
+                <button
+                  class={`btn ${(invitado ? id === 'entra' : id === 'crea') ? 'btn-gold' : 'btn-wood'}`}
+                  disabled={!si}
+                  onClick={() => void f()}
+                >
+                  {t(`duelo.menu.${id}`)}
+                </button>
+                <small>{t(`duelo.menu.${id}_que`)}</small>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {donde.en === 'invita' &&
+        (donde.inv ? (
+          <>
+            <Codigo codigo={donde.inv.codigo} invita />
+            <PegaCodigo
+              titulo={t('duelo.conecta.paso2')}
+              ocupado={conectando}
+              onPega={(c) => void responde(donde.inv!, c)}
+            />
+          </>
+        ) : (
+          !error && <p>{t('duelo.conecta.buscando')}</p>
+        ))}
+      {donde.en === 'entra' &&
+        (donde.codigo ? (
+          <>
+            <Codigo codigo={donde.codigo} />
+            <p class="duelo-lema">{t('duelo.conecta.devuelve_que')}</p>
+          </>
+        ) : donde.codigo === '' ? (
+          <p>{t('duelo.conecta.buscando')}</p>
+        ) : (
+          <PegaCodigo titulo={t('duelo.conecta.pega')} onPega={(c) => void entra(c)} />
+        ))}
+      {donde.en === 'partida' && partida && (
+        <Sala
+          partida={partida}
+          equipo={equipo}
+          casa={casa ?? null}
+          onEquipo={(heroes) => guarda({ heroes })}
+        />
+      )}
+      {error && (
+        <p class="duelo-mal" role="alert">
+          {error}
+        </p>
+      )}
+      {tarda && donde.en === 'invita' && <p class="duelo-mal">{t('duelo.conecta.tarda')}</p>}
+    </main>
+  );
+}
+
+/** Ya conectados: el marcador, cómo ha ido la última y el equipo para la siguiente. */
+function Sala({
+  partida: p,
+  equipo,
+  casa,
+  onEquipo,
+}: {
+  partida: Partida;
+  equipo: Equipo;
+  casa: Casa | null;
+  onEquipo: (h: Elegido[]) => void;
+}) {
+  const [, pinta] = useReducer((n: number) => n + 1, 0);
+  // Cada uno con su ficha; los de prueba, al nivel de los suyos.
+  const heroes = useMemo(() => {
+    const ids = equipo.heroes.map((e) => e.quien?.id);
+    const van = casa?.heroes.filter((h) => ids.includes(h.id)) ?? [];
+    const niveles = van.length ? van : batibles(casa?.heroes ?? []).slice(0, POR_BANDO);
+    return conFichas(
+      equipo.heroes,
+      casa,
+      nivelMedio(
+        niveles.map((h) => h.lvl),
+        NIVEL_DUELO,
+      ),
+    );
+  }, [equipo.heroes, casa]);
+  // Aquí también se sondea la red (los ms).
+  useEffect(() => {
+    const id = setInterval(() => {
+      p.mueve(performance.now());
+      pinta(0);
+    }, 500);
+    return () => clearInterval(id);
+  }, [p]);
+  if (p.fase === 'roto')
+    return (
+      <section class="duelo-fin">
+        <h2>{t('duelo.roto.titulo')}</h2>
+        <p>{t('duelo.roto.texto')}</p>
+      </section>
+    );
+  const fin = p.fase === 'fin' ? p.duelo?.fin : null;
+  const gano = fin?.gana === p.yo;
+  const listo = p.estaListo(p.yo);
+  const nombre = p.otro;
+  return (
+    <>
+      <div class="duelo-marcador">
+        <span>{p.nombre}</span>
+        <b>{t('duelo.sala.marcador', { yo: p.marcador[p.yo], el: p.marcador[p.rival] })}</b>
+        <span>{nombre}</span>
+        {p.ms !== null && <small>{t('duelo.sala.ping', { ms: p.ms })}</small>}
+      </div>
+      {fin && (
+        <section class={`duelo-fin ${gano ? 'is-bien' : ''}`} role="status">
+          <h2>
+            {!fin.gana
+              ? t('duelo.fin.empate')
+              : p.campeon
+                ? gano
+                  ? t('duelo.fin.campeon')
+                  : t('duelo.fin.derrota', { nombre })
+                : gano
+                  ? t('duelo.fin.ganas')
+                  : t('duelo.fin.pierdes', { nombre })}
+          </h2>
+          {fin.por === 'tiempo' && <p>{t('duelo.fin.tiempo')}</p>}
+          {fin.por === 'rendido' && (
+            <p>{gano ? t('duelo.fin.rendido_el', { nombre }) : t('duelo.fin.rendido_tu')}</p>
+          )}
+        </section>
+      )}
+      {p.otraVersion && <p class="duelo-mal">{t('duelo.sala.otra_version')}</p>}
+      <div class="duelo-modo">
+        {p.yo === 'a' ? (
+          <div class="duelo-botones" role="radiogroup" aria-label={t('duelo.sala.modo')}>
+            {([true, false] as const).map((r) => (
+              <button
+                key={String(r)}
+                class="btn btn-wood"
+                role="radio"
+                aria-checked={p.real === r}
+                disabled={listo}
+                onClick={() => p.ponModo(r)}
+              >
+                {t(r ? 'duelo.sala.real' : 'duelo.sala.igualado')}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <b>{t(p.real ? 'duelo.sala.real' : 'duelo.sala.igualado')}</b>
+        )}
+        <p class="duelo-lema">
+          {t(p.real ? 'duelo.sala.real_que' : 'duelo.sala.igualado_que')}
+          {p.yo === 'b' && ` ${t('duelo.sala.modo_suyo', { nombre })}`}
+        </p>
+      </div>
+      <EligeEquipo
+        heroes={heroes}
+        casa={casa}
+        real={p.real}
+        onCambia={(hs) => onEquipo(hs.map((e) => ({ ...e, ficha: undefined })))}
+        quieto={listo}
+      />
+      <p class="duelo-lema">{t('duelo.sala.consejo')}</p>
+      <div class="duelo-listo">
+        <button
+          class="btn btn-gold"
+          disabled={listo || !heroes.length}
+          onClick={() => p.listo({ ...equipo, heroes })}
+        >
+          {!fin ? t('duelo.sala.listo') : p.campeon ? t('duelo.fin.revancha') : t('duelo.fin.otra')}
+        </button>
+        <span role="status">
+          {!heroes.length
+            ? t('duelo.sala.nadie')
+            : listo
+              ? t('duelo.sala.esperando', { nombre })
+              : p.estaListo(p.rival)
+                ? t('duelo.sala.el_listo', { nombre })
+                : t('duelo.sala.el_no', { nombre })}
+        </span>
+      </div>
+    </>
+  );
+}

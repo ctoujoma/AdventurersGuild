@@ -54,7 +54,7 @@ function precache(): Plugin {
 }
 
 /** Versión que se enseña en el juego: fecha y commit del build (o «dev» sin git). */
-function version(): string {
+export function version(): string {
   try {
     const [date, hash] = execSync('git log -1 --format=%cs/%h', {
       stdio: ['ignore', 'pipe', 'ignore'],
