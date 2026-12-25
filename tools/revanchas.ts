@@ -76,9 +76,12 @@ interface Golpe {
   a: number;
   n: number | string;
   color?: string;
+  /** La cifra, a un lado. */
+  dx?: number;
 }
 /** Lo que le pasa a un héroe en este instante. */
 interface Hero {
+  oculto?: boolean;
   x?: number;
   sube?: number;
   left?: boolean;
@@ -91,6 +94,8 @@ interface Jefe {
   sube?: number;
   left?: boolean;
   pose?: [FoePose, number];
+  /** Cuánto tiembla la pantalla (px). */
+  tiembla?: number;
   /** Lo que asoma del suelo (1, entero). */
   asoma?: number;
 }
@@ -99,6 +104,8 @@ interface Escena {
   hour: number;
   quien: BossKind;
   color: ColorR3;
+  /** Lo que dura (s). */
+  dur?: number;
   a: number[];
   golpes: Golpe[];
   x?: number;
@@ -108,8 +115,19 @@ interface Escena {
   fx?: (s: number, floor: number, de: (i: number) => Spr) => Fx[];
   otros?: (s: number, floor: number) => { img: PixelBuffer; x: number; feet: number; fx: number }[];
   suelo?: (b: PixelBuffer, s: number, floor: number) => void;
-  encima?: (b: PixelBuffer, s: number, floor: number, de: (i: number) => Spr) => void;
+  encima?: (
+    b: PixelBuffer,
+    s: number,
+    floor: number,
+    de: (i: number) => Spr,
+    tragado?: Spr,
+  ) => void;
 }
+/** El bloque de hielo: cuándo lo marcas, cuándo se rompe y el daño que lleva. */
+const MARCA = 3.9;
+const ROTO = 6.1;
+const dano = (s: number) =>
+  [4.5, 4.8, 5.1, 5.7, 6].reduce((a, t) => a + tramo(s, t, t + 0.1) * 0.2, 0);
 const suave = (k: number) => k * k * (3 - 2 * k);
 const azar = (n: number) => {
   const r = Math.sin(n * 91.7) * 43758.5;
@@ -159,15 +177,70 @@ const ESCENAS: Record<string, Escena> = {
     a: [0, 1, 2, 3],
     golpes: [0, 1, 2, 3].map((a) => ({ t: PEGA + 0.4 + a * 0.06, a, n: 6 })),
     x: 240,
+    jefe: (s) => ({ tiembla: s > PEGA + 0.12 ? 3 * (1 - tramo(s, PEGA + 0.12, PEGA + 0.65)) : 0 }),
+    fx: (s, floor) => [
+      { k: 'dust', x: 222, y: floor, a: at(s, PEGA + 0.12, 0.8), w: 34 },
+      { k: 'dust', x: 196, y: floor, a: at(s, PEGA + 0.22, 0.8), w: 26 },
+    ],
     hero: (_, s) => (s > PEGA + 0.4 ? { tono: [[150, 130, 170], 0.25] } : {}),
     encima: (b, s, floor, de) => {
-      // La onda que lo tapa todo de gris y, sobre cada uno, su especial tachado.
-      const k = tramo(s, PEGA + 0.05, PEGA + 0.7);
-      if (k > 0 && k < 1)
-        for (let y = floor - 70; y <= floor; y++) {
-          const x = Math.round(226 - k * 210 + Math.sin(y * 0.2) * 3);
-          for (let d = 0; d < 5; d++) dot(b, x + d, y, col(d < 2 ? '#ead4aa' : '#0099db'));
+      const u0 = s - PEGA - 0.12;
+      const [mx, my] = [222, floor + 1];
+      if (u0 > 0) {
+        // Las grietas del mazazo: se abren de golpe y se quedan.
+        const largo = tramo(u0, 0, 0.18);
+        const luz = u0 < 0.9 && Math.floor(u0 * 12) % 3 !== 2;
+        for (const [dx, dy, n] of [
+          [-1, 0.1, 44],
+          [-1, 0.35, 26],
+          [1, 0.2, 18],
+          [-0.8, -0.12, 30],
+          [0.5, 0.5, 14],
+        ] as const) {
+          let y = my;
+          for (let k = 0; k < n * largo; k++) {
+            y += dy + (azar(k + n) - 0.5) * 0.9;
+            const X = Math.round(mx + dx * k);
+            dot(b, X, Math.round(y), col('#181425'));
+            dot(b, X, Math.round(y) + 1, col(luz ? '#2ce8f5' : '#3a4466'));
+          }
         }
+        // El fogonazo del golpe.
+        if (u0 < 0.14)
+          for (let k = 0; k < 14; k++) {
+            const g = -Math.PI * (k / 13);
+            for (let d = 4; d < 22 + (k % 3) * 8; d++)
+              dot(
+                b,
+                Math.round(mx + Math.cos(g) * d),
+                Math.round(my + Math.sin(g) * d),
+                col(d < 12 ? '#ffffff' : '#ead4aa'),
+              );
+          }
+        // Las losas saltan, en fila, hacia los tuyos: la onda va por el suelo.
+        for (let k = 0; k < 24; k++) {
+          const v0 = tramo(u0, k * 0.022, k * 0.022 + 0.42);
+          if (v0 <= 0 || v0 >= 1) continue;
+          const alto = Math.sin(Math.PI * v0) * (16 - k * 0.35);
+          const x = Math.round(mx - 8 - k * 8.6);
+          const w = 6 + Math.round(azar(k) * 3);
+          const y = Math.round(my + 1 - alto);
+          b.rect(x, y, w, 5, col('#181425'));
+          b.rect(x + 1, y, w - 2, 2, col('#c0cbdc'));
+          b.rect(x + 1, y + 2, w - 2, 2, col('#8b9bb4'));
+          b.rect(x + 1, my + 1, w - 2, 1, col('#2ce8f5'));
+        }
+        // Cascotes.
+        for (let k = 0; k < 22; k++) {
+          const t = u0 / (0.7 + azar(k) * 0.5);
+          if (t >= 1) continue;
+          const x = mx + (azar(k + 3) - 0.62) * 90 * t;
+          const y = my - Math.sin(Math.PI * t) * (14 + azar(k + 7) * 34);
+          const w = 1 + Math.round(azar(k + 11) * 2);
+          b.rect(Math.round(x), Math.round(y), w + 1, w + 1, col('#3a4466'));
+          b.rect(Math.round(x), Math.round(y), w, w, col('#c0cbdc'));
+        }
+      }
       // Hojas de libro que vuelan.
       for (let i = 0; i < 16; i++) {
         const u = (s - PEGA - i * 0.03) / 1.6;
@@ -299,6 +372,69 @@ const ESCENAS: Record<string, Escena> = {
       }
     },
   },
+  // Otro golpe para la sierpe: se traga a uno y lo escupe cuando le hacen bastante daño.
+  engullir: {
+    heading: 'sierra',
+    hour: 14,
+    quien: 'sierpe',
+    color: 'rojo',
+    a: [2],
+    dur: 7,
+    golpes: [
+      { t: 3.6, a: -1, n: 8, color: '#63c74d', dx: -34 },
+      { t: 4.4, a: -1, n: 8, color: '#63c74d', dx: -34 },
+      { t: 3.9, a: -1, n: 21, color: '#ffffff' },
+      { t: 4.5, a: -1, n: 17, color: '#ffffff' },
+      { t: 5, a: -1, n: 30, color: '#ffffff' },
+    ],
+    jefe: (s) => {
+      const k = suave(tramo(s, PEGA, PEGA + 0.35)) - suave(tramo(s, 2.9, 3.4));
+      const escupe = entre(s, 5.2, 5.7);
+      return {
+        x: X0 - k * 80,
+        ...(escupe ? { pose: ['strike', tramo(s, 5.2, 5.7) * 0.99] as [FoePose, number] } : {}),
+        ...(s > 3.1 && s < 5.2 ? { pose: ['idle', 0] as [FoePose, number] } : {}),
+      };
+    },
+    hero: (i, s) => {
+      if (i !== 2) return {};
+      if (entre(s, PEGA + 0.4, 5.35)) return { oculto: true };
+      const k = tramo(s, 5.35, 5.95);
+      return {
+        quieto: s > PEGA && s < 6.3,
+        ...(k > 0 && k < 1
+          ? { x: 196 - k * 50, sube: 24 * (1 - k) + Math.sin(Math.PI * k) * 14 }
+          : {}),
+        tono: [[90, 190, 90], s > 5.35 ? 0.4 : 0],
+      };
+    },
+    fx: (s, floor) => [
+      { k: 'mordisco', x: 146, y: floor - 16, dir: -1, a: at(s, PEGA + 0.3, 0.4) },
+      { k: 'dust', x: 150, y: floor, a: at(s, PEGA + 0.35, 0.6), w: 22 },
+      { k: 'dust', x: 146, y: floor, a: at(s, 5.95, 0.6), w: 18 },
+    ],
+    encima: (b, s, floor, _de, tragado) => {
+      if (entre(s, 3, 5.3) && tragado) {
+        // Se le nota dentro: la silueta que patalea en la barriga.
+        const img = tragado.img;
+        const [x0, y0] = [X0 - 4, floor - 36 + Math.round(Math.sin(s * 9))];
+        for (let y = 4; y < img.h; y++)
+          for (let x = 0; x < img.w; x++)
+            if (img.data[y * img.w + x]! >>> 24) dot(b, x0 + x, y0 + y, col('#3e1a2e'));
+        // Lo que falta para que lo escupa.
+        const k = 1 - tramo(s, 3.9, 4) * 0.3 - tramo(s, 4.5, 4.6) * 0.25 - tramo(s, 5, 5.1) * 0.45;
+        b.rect(X0 - 21, floor - 78, 42, 5, col('#181425'));
+        b.rect(X0 - 20, floor - 77, Math.round(40 * k), 3, col('#63c74d'));
+      }
+      const u = tramo(s, 5.35, 6);
+      if (u > 0 && u < 1)
+        for (let i = 0; i < 24; i++) {
+          const x = 200 - u * (20 + azar(i) * 50);
+          const y = floor - 40 + azar(i + 5) * 12 + u * u * 34 - Math.sin(Math.PI * u) * 8;
+          b.rect(Math.round(x), Math.round(y), 2, 2, col(i % 3 ? '#63c74d' : '#a7f070'));
+        }
+    },
+  },
   // Tres jabatos en llamas cruzan el campo: primero a los de delante, después a los de atrás.
   jabali: {
     heading: 'ruinas',
@@ -394,17 +530,36 @@ const ESCENAS: Record<string, Escena> = {
     quien: 'dragona',
     color: 'morado',
     a: [3],
-    golpes: [{ t: PEGA + 0.35, a: 3, n: 14 }],
+    dur: 8,
+    golpes: [
+      { t: PEGA + 0.35, a: 3, n: 14 },
+      ...[4.5, 4.8, 5.1, 5.7, 6].map((t, i) => ({
+        t,
+        a: 3,
+        n: [18, 12, 15, 18, 22][i]!,
+        color: '#ffffff',
+        dx: 22,
+      })),
+    ],
     x: 262,
-    hero: (i, s) =>
-      i === 3 && entre(s, PEGA + 0.3, 4.8) ? { quieto: true, tono: [[150, 210, 245], 0.5] } : {},
+    hero: (i, s) => {
+      if (i === 3)
+        return entre(s, PEGA + 0.3, ROTO) ? { quieto: true, tono: [[150, 210, 245], 0.5] } : {};
+      // Con el bloque marcado, el pícaro se da la vuelta y los de lejos le tiran.
+      return i === 2 && entre(s, MARCA + 0.2, ROTO + 0.2) ? { left: true, x: 142 } : {};
+    },
+    fx: (s, floor) =>
+      [4.2, 5.4].flatMap((t): Fx[] => [
+        { k: 'bolt', what: 'flecha', x0: 42, x1: 112, y: floor - 14, a: at(s, t, 0.3) },
+        { k: 'bolt', what: 'orbe', x0: 72, x1: 112, y: floor - 16, a: at(s, t + 0.6, 0.3) },
+      ]),
     encima: (b, s, floor, de) => {
       const h = de(3);
       const x0 = Math.round(h.x) - 12;
       const k = tramo(s, PEGA + 0.2, PEGA + 0.6);
-      if (k > 0 && s < 4.8) {
+      if (k > 0 && s < ROTO) {
         const alto = Math.round(38 * k);
-        const roto = Math.floor(tramo(s, 3, 4.8) * 4);
+        const roto = Math.floor(dano(s) * 4);
         for (let y = 0; y < alto; y++)
           for (let x = 0; x < 25; x++) {
             const cima = 38 - Math.abs(x - 12) * 0.6 - (x % 7 === 0 ? 3 : 0);
@@ -426,9 +581,29 @@ const ESCENAS: Record<string, Escena> = {
         }
         // Lo que le queda al hielo.
         b.rect(x0 + 1, floor - 45, 24, 4, col('#181425'));
-        b.rect(x0 + 2, floor - 44, Math.round(22 * (1 - tramo(s, 3, 4.8))), 2, col('#8be9ff'));
+        b.rect(x0 + 2, floor - 44, Math.round(22 * (1 - dano(s))), 2, col('#8be9ff'));
       }
-      const u = tramo(s, 4.8, 5.5);
+      // Lo marcas con un toque: la flecha blanca de siempre, sobre el bloque.
+      const toque = tramo(s, MARCA - 0.35, MARCA + 0.25);
+      if (toque > 0 && toque < 1)
+        for (let i = 0; i < 40; i++) {
+          const g = (i / 40) * Math.PI * 2;
+          const R = 5 + toque * 12;
+          dot(
+            b,
+            Math.round(h.x + Math.cos(g) * R),
+            Math.round(floor - 14 + Math.sin(g) * R),
+            col('#ffffff'),
+          );
+        }
+      if (entre(s, MARCA, ROTO)) {
+        const y = floor - 57 + (Math.floor(s * 4) % 2);
+        for (let i = 0; i < 6; i++) {
+          b.rect(x0 + 12 - (6 - i), y + i, 13 - i * 2, 1, col('#181425'));
+          if (i < 5) b.rect(x0 + 13 - (5 - i), y + i, 9 - i * 2, 1, col('#ffffff'));
+        }
+      }
+      const u = tramo(s, ROTO, ROTO + 0.7);
       if (u > 0 && u < 1)
         for (let i = 0; i < 26; i++) {
           const g = azar(i) * Math.PI * 2;
@@ -505,9 +680,10 @@ function cuadro(v: Visor, e: Escena, s: number): PixelBuffer {
       fy: FEET_Y,
       left: hh.left ?? false,
     };
-    return { h, po, spr };
+    return { h, po, spr, oculto: !!hh.oculto };
   });
-  const de = (i: number) => heroes[i]!.spr;
+  // (-1, el jefe.)
+  const de = (i: number) => (i < 0 ? q : heroes[i]!.spr);
   const fx: Fx[] = [
     {
       k: 'icono',
@@ -550,38 +726,63 @@ function cuadro(v: Visor, e: Escena, s: number): PixelBuffer {
         },
       ];
     }),
-    ...heroes.map((h): [number, () => void] => [
-      floor + h.h.z,
-      () => {
-        pon(h.spr);
-        const wp = WEAPONS[h.h.arma];
-        const hd = HAND[h.po];
-        const left = !!h.spr.left;
-        putRot(
-          b,
-          wp.img,
-          h.spr.x + (hd.x - 9) * (left ? -1 : 1),
-          h.spr.feet - FEET_Y + hd.y,
-          wp.px,
-          wp.py,
-          giroDe(h.h.arma, h.po, SWING),
-          left,
-          (c) => tintColor(c, l),
-        );
-      },
-    ]),
+    ...heroes
+      .filter((h) => !h.oculto)
+      .map((h): [number, () => void] => [
+        floor + h.h.z,
+        () => {
+          pon(h.spr);
+          const wp = WEAPONS[h.h.arma];
+          const hd = HAND[h.po];
+          const left = !!h.spr.left;
+          putRot(
+            b,
+            wp.img,
+            h.spr.x + (hd.x - 9) * (left ? -1 : 1),
+            h.spr.feet - FEET_Y + hd.y,
+            wp.px,
+            wp.py,
+            giroDe(h.h.arma, h.po, SWING),
+            left,
+            (c) => tintColor(c, l),
+          );
+        },
+      ]),
   ];
   for (const [, f] of cola.sort((a, c) => a[0] - c[0])) f();
   drawFxScene(b, fx, l);
-  iluminar(b, [...heroes.map((h) => h.spr), q], lucesDe(fx), floor, l.night);
-  e.encima?.(b, s, floor, de);
+  iluminar(
+    b,
+    [...heroes.filter((h) => !h.oculto).map((h) => h.spr), q],
+    lucesDe(fx),
+    floor,
+    l.night,
+  );
+  e.encima?.(b, s, floor, de, heroes.find((h) => h.oculto)?.spr);
   drawFxGlow(b, fx, l);
   for (const g of e.golpes) {
     const k = tramo(s, g.t, g.t + 0.8);
     if (k > 0 && k < 1)
-      cifra(b, String(g.n), de(g.a).x, Math.round(floor - 40 - k * 9), g.color ?? '#ff5c5c');
+      cifra(
+        b,
+        String(g.n),
+        de(g.a).x + (g.dx ?? 0) + (g.a < 0 ? 12 : 0),
+        Math.round(floor - (g.a < 0 ? 60 : 40) - k * 9),
+        g.color ?? '#ff5c5c',
+      );
   }
-  return b;
+  const tb = Math.round(j.tiembla ?? 0);
+  return tb ? mueve(b, Math.floor(s * FPS) % 2 ? tb : -tb) : b;
+}
+
+/** La pantalla que tiembla: el cuadro, `d` píxeles más abajo. */
+function mueve(b: PixelBuffer, d: number): PixelBuffer {
+  const o = new PixelBuffer(b.w, b.h);
+  for (let y = 0; y < b.h; y++) {
+    const y0 = Math.max(0, Math.min(b.h - 1, y - d));
+    o.data.set(b.data.subarray(y0 * b.w, (y0 + 1) * b.w), y * b.w);
+  }
+  return o;
 }
 
 /** Solo la franja de la pelea (el cielo de arriba sobra). */
@@ -599,7 +800,7 @@ for (const [id, e] of Object.entries(ESCENAS)) {
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
   const v = new Visor(ESCRITORIO);
-  for (let i = 0; i < DUR * FPS; i++)
+  for (let i = 0; i < (e.dur ?? DUR) * FPS; i++)
     writeFileSync(
       `${dir}/${String(i).padStart(4, '0')}.png`,
       png(recorta(cuadro(v, e, i / FPS), v.e.feet - 96, 116), 3),
