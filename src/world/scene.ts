@@ -1,4 +1,6 @@
+import type { Dibujo } from '../art/items';
 import type { HiloId } from '../data/hilos';
+import type { PiezaId } from '../data/piezas';
 import type { RobleScene } from '../core/roble';
 import type { ArmaId } from '../core/armas';
 import type { Material } from '../core/materials';
@@ -198,9 +200,11 @@ export interface SceneCraft {
   room: string;
   /** Lo que sale (o lo que se desmonta). */
   icon: ItemIcon;
-  /** El modelo, si es un arma con el suyo. */
-  hilo?: HiloId;
-  /** Si es un arma legendaria (se templa), su nombre. */
+  /** El modelo, si tiene el suyo. */
+  hilo?: HiloId | PiezaId;
+  /** El dibujo de su modelo en la interfaz (también el del resto del equipo). */
+  modelo?: Dibujo;
+  /** Si es una legendaria (se templa), su nombre. */
   unique?: string;
   rarity: Rarity;
   /** Lo que lleva, de 0 a 1. */
@@ -244,7 +248,7 @@ export interface GearView {
   /** Mejoras del taller (+1 a +3): sus galones en el icono. */
   plus?: number;
   /** El arma, si tiene dibujo propio (con Beta): su modelo o el nombre de la legendaria. */
-  hilo?: HiloId;
+  hilo?: HiloId | PiezaId;
   unique?: string;
 }
 

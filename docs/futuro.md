@@ -333,3 +333,8 @@ recibidor, un ídolo en la capilla…), elegir dónde va cada uno y que cada sal
 (Atractivo en las que ve la clientela, moral en los dormitorios, algo propio en la capilla o la
 torre). A pensar: cuántos caben por sala (¿por hueco y nivel, como el arcón?), si se ven dibujados
 en la escena y cómo se cambian de sitio.
+
+## Más equipo y más modelos (usuario, 25 de diciembre)
+
+El equipo que no es arma sale con dos modelos por pieza (`data/piezas.ts`). Más adelante, hacer más: un tercer
+modelo por pieza, como las armas, y piezas nuevas. El sistema los admite sin rehacer nada.

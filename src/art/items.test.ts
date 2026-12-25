@@ -1,16 +1,18 @@
+import { PIEZA_IDS, PIEZAS, RELIQUIAS, RELIQUIA_IDS } from '../data/piezas';
+import { deLeyenda } from '../core/hilos';
+import { HILOS, HILO_IDS, LEYENDAS, LEYENDA_IDS } from '../data/hilos';
+import { idText, t, tx } from '../textos';
+import { DE_PIE } from './armasDePie';
+import { HILO_PAL, HILO_GRIDS } from './hiloGrids';
+import { LEGENDS, FRAMES } from './legendaries';
+import { armaDePie, armaRetrato, itemFrames, itemIcon, rackIcon } from './items';
 import { describe, expect, it } from 'vitest';
 import { GEAR } from '../data/items';
 import type { ItemIcon } from '../core/model';
-import { itemFrames, itemIcon, rackIcon } from './items';
-import { LEGENDS } from './legendaries';
 import { GRIDS } from './itemGrids';
-import { FRAMES } from './legendaries';
 import { renderPortrait } from './portraits/portrait';
 import { renderHero } from './heroes/hero';
 import { generateLook } from './heroes/look';
-import { HILO_IDS, LEYENDA_IDS } from '../data/hilos';
-import { HILO_GRIDS } from './hiloGrids';
-import { idText, t, tx } from '../textos';
 
 const ICONS = Object.keys(GRIDS) as ItemIcon[];
 const sig = (b: { data: Uint32Array }) => b.data.join();
@@ -55,9 +57,15 @@ describe('iconos del equipo', () => {
     const b = [
       ...HILO_IDS.map((id) => rackIcon('espada', 1, 0, id)),
       ...suyas.map((n) => rackIcon('espada', 4, 0, undefined, n)),
+      // Las comunes de siempre, antes: no comparten dibujo con las de modelo.
+      ...PIEZA_IDS.filter((id) => id === PIEZAS[id].icon).map((id) => rackIcon(PIEZAS[id].icon, 0)),
+      ...PIEZA_IDS.map((id) => rackIcon(PIEZAS[id].icon, 0, 0, id)),
+      ...RELIQUIA_IDS.map((id) =>
+        rackIcon(RELIQUIAS[id].icon, 4, 0, undefined, idText(t(`objetos.equipo.${id}.nombre`))),
+      ),
     ];
     for (const x of b) expect([x.w, x.h]).toEqual([14, 14]);
-    expect(new Set(b.map(sig)).size).toBe(HILO_IDS.length + suyas.length);
+    expect(new Set(b.map(sig)).size).toBe(b.length);
     expect(b.map(sig)).not.toContain(sig(rackIcon('espada', 4)));
   });
 
@@ -102,5 +110,31 @@ describe('el equipo puesto', () => {
 
   it('las peleas guardadas (una sola pieza) se siguen dibujando', () => {
     expect(renderPortrait(look, { gear: { icon: 'hacha', rarity: 0 } }).w).toBe(40);
+  });
+});
+
+describe('armas del retrato', () => {
+  it('todas tienen la suya: las espadas, a la espalda; las demás, de pie', () => {
+    for (const id of HILO_IDS) expect(!!armaDePie(id, 0), id).toBe(HILOS[id].arma !== 'espada');
+    for (const id of LEYENDA_IDS) {
+      const l = deLeyenda(id);
+      expect(!!armaDePie(l.icon!, 4, idText(l.name)), id).toBe(LEYENDAS[id].arma !== 'espada');
+    }
+    expect(armaRetrato('espada_guardia', 0).countFilled()).toBeGreaterThan(60);
+  });
+
+  it('cada letra de sus dibujos tiene color', () => {
+    // Una letra sin color dejaría un agujero en la cabeza.
+    for (const [id, d] of Object.entries(DE_PIE)) {
+      const pal =
+        LEGENDS[id]?.pal ??
+        ({
+          ...HILO_PAL,
+          ...Object.fromEntries([...'0123tTaAobcCklLrwxgGfF'].map((k) => [k, '#fff'])),
+        } as Record<string, string>);
+      for (const ch of d.cabeza.join('') + d.asta + d.anilla)
+        if (ch !== '.') expect(pal[ch], `${id}: ${ch}`).toBeTruthy();
+      for (const f of d.cabeza) expect(f, id).toHaveLength(9);
+    }
   });
 });

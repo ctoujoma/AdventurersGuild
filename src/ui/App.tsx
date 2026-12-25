@@ -2226,7 +2226,7 @@ export function App() {
                 }}
               >
                 <BufferImage
-                  buf={c.potion ? potionIcon() : itemIcon(c.hilo ?? c.icon, c.rarity)}
+                  buf={c.potion ? potionIcon() : itemIcon(c.modelo ?? c.icon, c.rarity)}
                   scale={2}
                 />
               </CollectMark>

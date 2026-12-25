@@ -90,7 +90,7 @@ export function TemplarArma({
   onHecho: () => void;
 }) {
   const plus = it.plus ?? 0;
-  const tope = it.leyenda && plus >= topeDe(it) ? TOPE_LEYENDA : topeDe(it);
+  const tope = it.rarity === 4 && plus >= topeDe(it) ? TOPE_LEYENDA : topeDe(it);
   const mejora = temperCost(it);
   const sube = subidaDe(it);
   const otra = repetidasDe(it, game.inventory)[0];

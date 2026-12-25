@@ -21,6 +21,7 @@ import {
 } from '../../art/heroes/hero';
 import { PixelBuffer, alpha, rgba } from '../../art/pixel';
 import { cart, loot } from '../../art/tripProps';
+import { slotOf } from '../../core/gear';
 import { Rng } from '../../core/rng';
 import { giroDe, pegaMano, posturaDe, tiroDe } from '../enMano';
 import { WEAPONS, type WeaponId } from '../weapons';
@@ -76,22 +77,29 @@ export interface Hero {
   crew: Crew;
   look: HeroLook;
   marks: HeroMarks;
+  /** Lo mismo sin el arma, que va en la mano (peleando). */
+  enMano: HeroMarks;
   hurt: boolean;
 }
 
 const heroCache = new Map<string, Hero>();
 export function heroOf(c: Crew, dress?: Dress): Hero {
   const hurt = c.fate === 'herido';
-  const key = `${c.id}:${c.seed}:${c.cls}:${c.arma ?? ''}:${c.leyenda ?? c.hilo ?? ''}:${c.rareza ?? ''}:${hurt}:${c.gear?.icon ?? ''}:${dress?.dye ?? ''}:${dress?.garment ?? ''}`;
+  const lleva = [c.gear ?? []].flat();
+  const puesto = lleva.map((g) => `${g.modelo ?? g.unique ?? g.icon}${g.rarity}`).join();
+  const key = `${c.id}:${c.seed}:${c.cls}:${c.arma ?? ''}:${c.leyenda ?? c.hilo ?? ''}:${c.rareza ?? ''}:${hurt}:${puesto}:${dress?.dye ?? ''}:${dress?.garment ?? ''}`;
   let h = heroCache.get(key);
   if (!h) {
     const base = generateLook(c.seed, c.cls, c.sex);
     // Lo de la sastrería, encima (como `lookOf` en la taberna).
     const look = dress?.dye || dress?.garment ? { ...base, ...dress } : base;
+    const marks = { eyepatch: c.eyepatch, scar: c.scar, gear: c.gear, injured: hurt };
+    const sinArma = lleva.filter((g) => slotOf(g) !== 'arma');
     h = {
       crew: c,
       look,
-      marks: { eyepatch: c.eyepatch, scar: c.scar, gear: c.gear, injured: hurt },
+      marks,
+      enMano: c.arma && lleva.length > sinArma.length ? { ...marks, gear: sinArma } : marks,
       hurt,
     };
     heroCache.set(key, h);
@@ -569,7 +577,7 @@ export class Gente {
   /** Un gesto con el arma, plantado (trabajando): la carga o el golpe. */
   private gesture(c: Ctx, h: Hero, x: number, pose: FightPose, dir: number): void {
     const { b, e, l, lk } = c;
-    const img = fightSprites(h.look, h.marks, true)[pose];
+    const img = fightSprites(h.look, h.enMano, true)[pose];
     put(b, tinted(img, l, lk), x, e.feet, 9, FEET_Y, dir < 0);
     const wid = manoDe(h.crew);
     if (!wid) return;
@@ -828,7 +836,7 @@ export class Gente {
       const ha = G.act.heroe ?? {};
       const h = crew[i]!;
       const heroe = (real && heroSprs[i]) || {
-        img: fightSprites(h.look, h.marks)[ha.pose ?? 'ready'],
+        img: fightSprites(h.look, h.enMano)[ha.pose ?? 'ready'],
         x: Math.round(heroX(i) + dir * (ha.dx ?? 0)),
         feet: Math.round(e.feet + heroY(i) + (ha.dy ?? 0)),
         fx: 9,
@@ -848,7 +856,7 @@ export class Gente {
       };
       const a2 = crew[G.ally]!;
       const segundo = (real && heroSprs[G.ally]) || {
-        img: fightSprites(a2.look, a2.marks).ready,
+        img: fightSprites(a2.look, a2.enMano).ready,
         x: heroX(G.ally),
         feet: e.feet + heroY(G.ally),
         fx: 9,
@@ -1205,7 +1213,7 @@ export class Gente {
       }
       // Caído en la pelea: tumbado en el suelo, de espaldas a los enemigos.
       if (tr && heroDown(i)) {
-        const img = tinted(fightSprites(h.look, h.marks).ready, l, lk);
+        const img = tinted(fightSprites(h.look, h.enMano).ready, l, lk);
         putRot(b, img, x0, hf - 4, 9, FEET_Y - 9, dir > 0 ? -90 : 90, dir < 0);
         return;
       }
@@ -1261,7 +1269,7 @@ export class Gente {
         dir * Math.round(ga?.dx ?? 0) +
         (miedo && !huye ? Math.floor(t * 18) % 2 : 0);
       shadow(b, x, suelo, mvH.alto > 2 ? 4 : 5);
-      const poses = fightSprites(h.look, h.marks);
+      const poses = fightSprites(h.look, h.enMano);
       const himg0 = tinted(
         anda
           ? aPie
