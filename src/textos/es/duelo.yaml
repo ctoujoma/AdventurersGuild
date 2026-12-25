@@ -17,6 +17,30 @@ menu:
   practica_que: "Contra la máquina, para probar tu equipo."
   volver: "Volver"
   sin_red: "Este navegador no deja conectar con otros jugadores. Prueba con Chrome, Edge, Firefox o Safari al día."
+# Con el puente (Cloudflare): un código de cinco letras para los dos.
+puente:
+  entra_en: "Entrar en la sala {codigo}"
+  largos: "¿No conecta? Usar códigos largos"
+  cortos: "Volver a los códigos cortos"
+  escribe: "Escribe el código de tu amigo"
+  entra: "Entrar"
+  malo: "Ese código no es. Son cinco letras."
+  di: "Dile este código a tu amigo"
+  enlace: "Copiar enlace"
+  # Lo que pasa mientras no se han juntado.
+  llamando: "Llamando al puente…"
+  espera_a: "Esperando a que entre. Puedes cambiar de app: al volver, la sala sigue aquí (10 minutos)."
+  espera_b: "Tu amigo no tiene ahora el juego delante. Empezáis en cuanto vuelva."
+  juntando: "¡Ya estáis los dos! Conectando…"
+  # Por qué no se puede.
+  vacia: "Esa sala no existe o ya ha caducado. Pídele a tu amigo un código nuevo."
+  llena: "En esa sala ya hay dos."
+  caduca: "La sala ha caducado."
+  abuso: "El puente ha cerrado la sala."
+  red: "No se llega al puente. Mira si tienes internet; si no es eso, prueba con los códigos largos."
+  se_fue: "Tu amigo ha salido de la sala."
+  otra: "Otra sala"
+  otro: "Escribir otro código"
 conecta:
   buscando: "Preparando el código…"
   # Quien invita.

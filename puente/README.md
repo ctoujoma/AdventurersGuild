@@ -1,0 +1,42 @@
+# El puente
+
+Un programa pequeño en Cloudflare que junta a dos jugadores con un código de cinco letras. Si pueden
+hablarse directamente, lo hacen; si no, les pasa los mensajes. No calcula peleas ni guarda nada de las
+partidas: solo el código de la sala y la llave de cada uno, y lo borra al acabar (o a los 10 minutos si
+no se juntan).
+
+- `codigo.ts`: el código (también lo usa el juego). `sala.ts`: la sala, sin nada de Cloudflare (tests en
+  `src/platform/puente.test.ts`). `worker.ts`: lo que la une a Cloudflare.
+- El lado del juego: `src/platform/puente.ts`.
+
+## Dónde está
+
+Publicado en <https://jarro-puente.placeholderapps.workers.dev>, en la cuenta de Cloudflare del usuario. Se
+vuelve a publicar solo cuando llega un cambio a `main`. Si cambia de dirección, hay que ponerla en
+`PUENTE` (`src/platform/puente.ts`).
+
+## Cómo se publicó
+
+1. Crea una cuenta gratuita en <https://dash.cloudflare.com/sign-up>.
+2. En **Workers & Pages**, crea una aplicación importando un repositorio de GitHub y elige
+   `AdventurersGuild`.
+3. Nombre del proyecto: `jarro-puente`. Directorio (_Path_, en _Advanced settings_): `puente`. Orden de compilación: vacía. Orden de
+   despliegue: `npx wrangler deploy`. Rama: `main` (la carpeta `puente/` tiene que estar ya fusionada).
+   Si deja elegir qué cambios lo publican (_build watch paths_): `puente/*`.
+4. Apaga _Enable Preview builds_ (si no, publica una prueba por cada rama) y publica. En _Domains_, el
+   interruptor de _Production_ tiene que estar encendido. Al abrir la dirección que da (`https://jarro-puente.….workers.dev`) tiene que decir «El
+   puente del Jarro, en pie».
+5. Esa dirección, con `wss://` en vez de `https://`, va en `PUENTE` (`src/platform/puente.ts`). Sin
+   ella, el juego sigue con los códigos largos.
+
+Desde un ordenador, en vez de los pasos 2 y 3: `cd puente && npx wrangler deploy`.
+
+`ORIGENES` (`wrangler.jsonc`) dice desde qué páginas se puede usar: al empaquetar para Steam y Android
+hay que añadir los suyos.
+
+## Probarlo en local
+
+```sh
+cd puente && npx wrangler dev --port 8787 --var ORIGENES:http://localhost:5173
+VITE_PUENTE=ws://localhost:8787 npm run dev   # en otra terminal, desde la raíz
+```

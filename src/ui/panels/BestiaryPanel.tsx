@@ -13,6 +13,7 @@ import { expFoes, guardiansOf } from '../../data/rivales';
 import { placeMsg } from '../../data/places';
 import { isBeta } from '../../core/motor/beta';
 import { MOVES, intentName, type MoveId } from '../../core/movimientos';
+import { paraDe } from '../../core/replicas';
 import { movesByPhase } from '../../data/enemigos';
 import { FAMILY_HEX, intentIcon } from '../../art/intenciones';
 import { BufferImage } from '../BufferImage';
@@ -216,6 +217,7 @@ function Card({
   const b = artOf(entry);
   const now = useBreath(entry, !!seen && !calm) ?? b;
   const presa = presaDe(entry.key);
+  const para = fichasDe(entry.key).flatMap(paraDe);
   const moves = beta ? movesOfEntry(entry.key) : [];
   return (
     <article class={`bestiary-card ${seen ? '' : 'is-unknown'}`}>
@@ -258,6 +260,17 @@ function Card({
                 </span>
               );
             })}
+          </span>
+        )}
+        {beta && seen && para.length > 0 && (
+          <span class="bestiary-moves">
+            <small>{t('bestiario.para')}</small>
+            {para.map((c) => (
+              <span key={c} class="bestiary-move">
+                <i class="bestiary-color" style={{ background: FAMILY_HEX[c] }} />
+                {t(`bestiario.color.${c}`)}
+              </span>
+            ))}
           </span>
         )}
       </div>

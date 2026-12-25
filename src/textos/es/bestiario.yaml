@@ -18,6 +18,15 @@ pista:
   banda: "Asaltan la taberna de noche, cuando el gremio da que hablar."
 # Con Beta: lo que sabe hacer en la pelea (sus intenciones; las que aún no ha visto, en sombra).
 sabe: "Lo que hace en la pelea:"
+# Con Beta: los colores de especial que un jefe puede parar.
+para: "Puede parar tus especiales de estos colores (no mientras carga lo suyo):"
+color:
+  rojo: "rojo"
+  naranja: "naranja"
+  azul: "azul"
+  verde: "verde"
+  morado: "morado"
+  amarillo: "amarillo"
 # Con Beta: los que han ganado al gremio también se conocen.
 sin_vencer: "Sin vencer"
 te_gano: "{n, plural, one {Os ha ganado una vez} other {Os ha ganado # veces}}"

@@ -143,7 +143,7 @@ describe('el guion en directo (T3.4)', () => {
     for (const seed of ['g1', 'g2', 'g3', 'g4']) {
       const s = newGame(seed);
       const heroes = s.heroes.slice(0, 3).map((h) => heroUnit(h));
-      const setup = setupCombat(seed, 'ahogado', heroes, foeUnits('ahogado', 4, 3));
+      const setup = setupCombat(seed, 'ahogado', heroes, foeUnits('ahogado', 2, 3));
       const c = new Combat(setup, [], true);
       const foes = c.foes();
       const g = new Guion(

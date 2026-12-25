@@ -26,7 +26,10 @@ export type MoveId =
   | 'veneno'
   | 'agarre'
   | 'huir'
-  | 'furia';
+  | 'furia'
+  | 'pisoton'
+  | 'maldicion'
+  | 'desgarro';
 
 /**
  * A quién apunta: su blanco de siempre, el más tocado (menos vida en proporción), el de más atrás
@@ -77,7 +80,7 @@ export interface MoveDef {
   tope?: number;
 }
 
-/** El repertorio (13). Las cifras de serie están medidas con `npm run combate -- --modo fichas`. */
+/** El repertorio (16). Las cifras de serie están medidas con `npm run combate -- --modo fichas`. */
 export const MOVES: Readonly<Record<MoveId, MoveDef>> = {
   // El de siempre: a su ritmo y sin aviso. Su ritmo y fuerza salen de la ficha.
   golpe: {
@@ -97,7 +100,7 @@ export const MOVES: Readonly<Record<MoveId, MoveDef>> = {
     every: 8,
     warn: 1.6,
   },
-  // Se lanza contra uno (el de más atrás) y le pega fuerte.
+  // Se lanza contra uno de la primera línea y le pega fuerte.
   carga: {
     family: 'rojo',
     aim: 'lejos',
@@ -202,8 +205,41 @@ export const MOVES: Readonly<Record<MoveId, MoveDef>> = {
     every: 0,
     warn: 1,
   },
+  // Aprobados en 2b (usuario, 20 de diciembre).
+  // Pisa el suelo: golpe flojo a los de delante, que quedan aturdidos un momento.
+  pisoton: {
+    family: 'morado',
+    aim: 'delante',
+    shape: 'zona',
+    power: 0.6,
+    every: 13,
+    warn: 2.2,
+    lasts: 1.2,
+  },
+  // Maldice a uno (de lejos, si hay): pierde el especial que cargaba y no puede usar otro un rato.
+  maldicion: {
+    family: 'morado',
+    aim: 'lejos',
+    shape: 'circulo',
+    power: 0.6,
+    every: 12,
+    warn: 2.5,
+    lasts: 5,
+  },
+  // Un zarpazo a uno que lo deja sangrando: `QUE_SANGRA` veces su golpe en `lasts` s.
+  desgarro: {
+    family: 'verde',
+    aim: 'blanco',
+    shape: 'nada',
+    power: 1,
+    every: 11,
+    warn: 2,
+    lasts: 5,
+  },
 };
 
+/** Lo que sangra el Desgarro en total (veces su golpe). */
+export const QUE_SANGRA = 1.4;
 /** La furia: cuánto más pega y cuánto más deprisa (lo que multiplica su ritmo). */
 export const FURY_ATK = 1.3;
 export const FURY_EVERY = 0.8;
@@ -247,6 +283,8 @@ export interface MoveUse {
   deja?: 'aterido' | 'flojo' | 'arrastre';
   /** No da a todos: tantas piedras sueltas, cada una a quien toque (`power`, el de cada una). */
   piedras?: number;
+  /** `carga`: cruza la primera línea y va a por uno de los de detrás (los jabalíes grandes). */
+  atraviesa?: true;
   /** No golpea: quema mientras cae (`power`, lo que quita en total a cada uno). */
   llueve?: true;
 }

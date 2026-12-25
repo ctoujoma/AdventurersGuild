@@ -1,6 +1,6 @@
 # Online con amigos y tablón de renombre
 
-Estado: **decidido el 6 de diciembre; plan listo, sin empezar**. El usuario contesta en la página **«El Jarro en línea»**
+Estado: **en marcha**. Decidido el 6 de diciembre; el 25 se cambió Epic por **Cloudflare**. El usuario contesta en la página **«El Jarro en línea»**
 (https://claude.ai/artifact/GBjEdEQKSU9AU5veZUpwoa; respuestas en su base de datos, colección
 `respuestas`, un documento por decisión; copia de la página en `tools/decisiones-online.html`).
 Lo contestado está abajo.
@@ -24,14 +24,18 @@ Lo contestado está abajo.
 
 ## Lo decidido (6 de diciembre)
 
-- **N1 · Servicio:** Epic para cuentas, amigos y tablón; servidor propio solo si un modo lo pide.
+- **N1 · Servicio (cambiada el 25 de diciembre):** **Cloudflare para todo** (emparejar, amigos y
+  tablón); Steam y Google, solo para vincular la cuenta y los logros. Antes era Epic: el juego es web
+  por dentro y saldrá empaquetado, así que Epic pedía dos integraciones nativas y no valía en la web.
+  El servidor de casa del usuario se descartó para el juego público (tendría que estar siempre
+  encendido, protegido y con internet).
   Los **logros** van aparte en cada tienda (Steamworks en Steam, Google Play Juegos en Android),
   definidos una vez en el juego a partir de las proezas (`core/feats.ts`).
 - **N2 · Probar:** en la web de hoy, **sin servidor**. El duelo en directo se prueba con
-  conexión directa entre los dos navegadores (WebRTC), pegando códigos. El tablón **espera a
-  Epic**.
+  conexión directa entre los dos navegadores (WebRTC), pegando códigos. (Desde el 25 de
+  diciembre, con el puente de Cloudflare; los códigos largos quedan de reserva.)
 - **N3 · Identidad:** anónima al empezar; luego se ofrece vincularla a Steam o Google.
-- **N4 · Amigos:** código de gremio de 5 letras (con Epic).
+- **N4 · Amigos:** código de 5 letras la primera vez; después, de la lista.
 - **N5 · Encender el online (con cambios):** con una **sala**. Son dos: el **Palomar** (amigos,
   tablón y gaceta; construirlo enciende el online y pide aceptar la privacidad) y la **Arena**
   (duelos y torneos). Dónde va la Arena está por decidir, con bocetos y un prototipo: ¿una sala
@@ -54,39 +58,22 @@ Lo contestado está abajo.
   con propina, torneo mensual y caravanas de materiales. El gremio rival no se eligió.
 - **El duelo espera al rework del combate.**
 
-## Plan por pasos
+## Plan por fases
 
-**Dependen de otros:** el rework del combate (antes del duelo), el motor nuevo (antes de Epic) y
-el rework de los adornos (antes del trofeo colocable).
+1. **Emparejar** (hecho y publicado el 25 de diciembre): código de 5 letras y el puente (`puente/`, con su
+   `README.md`), que pasa los mensajes si no se puede conectar directamente.
+2. **Amigos:** identidad anónima (N3), emparejarse una vez, lista con quién está conectado, «Retar» con
+   aviso, volver a juntarse si se corta a media pelea, quitar y bloquear.
+3. **Tablón de renombre:** Amigos y Comarca, temporadas por meses con trofeo, topes contra trampas (R5),
+   nombres por piezas (R4) y gaceta. Antes de abrirlo a todos: privacidad y borrar los datos.
+4. **Steam y Play Store:** vincular la cuenta para no perder amigos ni puesto al cambiar de aparato,
+   logros de cada tienda y `ORIGENES` del puente.
 
-0. **Lo que no necesita combate ni servidor** (se puede hacer ya, cuando el usuario diga):
-   - (Hecha para el duelo.) Capa `src/platform/online.ts`: el juego le pide cosas (abrir duelo, mandar toques, subir
-     tarjeta, leer tablón) y por dentro hoy hay WebRTC; con Epic cambia lo de dentro.
-   - Contadores del tablón en `core/feats.ts` (renombre de la temporada, jefes, asaltos
-     aguantados…) y **topes por día** contra trampas (R5).
-   - Nombre del gremio por piezas (R4), con sus textos en `src/textos`.
-   - Registro de «lo más épico» de la partida, para la gaceta.
-1. **Dónde va la Arena** (decisión con bocetos y un prototipo): sala normal, jardín con escena
-   propia o tejado. Encargo para el agente de arte o de interfaz. El Palomar es una sala normal.
-2. **Duelo en directo** (prototipo hecho, abajo; en el menú con Beta; falta la Arena):
-   - WebRTC con códigos: uno crea la invitación y se la pasa al otro por mensaje; el otro
-     contesta con otro código. Servidores STUN públicos y sin TURN: en algunas redes no
-     conectará, y hay que decirlo con un aviso claro.
-   - Misma semilla, y solo viajan los toques (críticos, órdenes) en turnos marcados: los dos
-     ven lo mismo. Comprobar al final que el resultado coincide.
-   - 1 a 3 héroes por bando y armas romas. Apuesta opcional de oro o materiales, que tienen que
-     aceptar los dos antes de empezar.
-   - Se juega en la Arena (paso 1).
-3. **Asalto a la taberna de un amigo** (por turnos, sin servidor): su código lleva una copia de
-   la taberna y la guardia; tú atacas y le mandas la repetición en otro código.
-4. **Epic, con el motor nuevo:**
-   - Identidad (N3) y código de 5 letras (N4).
-   - Palomar completo: tablón Amigos y Comarca con pestañas de cifras, temporadas por meses
-     con trofeo, nombres (R4) y gaceta de amigos.
-   - Duelo y asalto pasan a Epic (salas en vez de códigos).
-   - Logros de Steam y de Google Play.
-5. **Más tarde:** jefe de la comarca, expedición conjunta (hasta 6 héroes, partes iguales),
-   regalos, visitas en directo con propina, torneo mensual y caravanas.
+**El juego que va encima**, sin orden cerrado: dónde va la Arena (sala normal, jardín o tejado: bocetos),
+el Palomar, asaltar la taberna de un amigo (por turnos), apuestas y heridas en los duelos; y más
+adelante, jefe de la comarca, expedición conjunta (hasta 6 héroes), regalos, visitas con propina, torneo
+mensual y caravanas. Los contadores del tablón y el registro de lo épico (`core/feats.ts`) se pueden
+hacer ya, sin servidor.
 
 ## El prototipo del duelo (25 de diciembre)
 
@@ -114,7 +101,7 @@ Hecho para saber qué es posible: **un duelo de verdad entre dos ordenadores**, 
   - `core/duelo-sincro.ts`: los dos al mismo paso. Lo que pulsas vale 0,3 s después en los dos
     (`RETARDO`); cada segundo se comparan huellas de la pelea.
   - `platform/online.ts` (la capa del paso 0) y `online-codigo.ts`: WebRTC con códigos de unas 100
-    a 200 letras. Con Epic solo cambia esto.
+    a 200 letras.
   - `duelo/`: la partida (`partida.ts`), la escena (`escena.ts`, con los gestos del visor) y la
     pantalla.
 - **Medido** (dos máquinas, 4 contra 4): un duelo dura de 40 a 85 s; con el mismo equipo, el anfitrión
@@ -126,6 +113,11 @@ Hecho para saber qué es posible: **un duelo de verdad entre dos ordenadores**, 
   (`aLaVista`); basta con uno de los dos. Reproducido y arreglado entre dos Chromium; falta confirmarlo
   en esa red. Una wifi de invitados que aísle los aparatos no tiene arreglo sin un servidor en medio.
   Si no conecta, el aviso de los 30 s enseña cuántas direcciones conoce cada uno.
+- **Con el puente** (`platform/puente.ts`): un código de 5 letras y nada que devolver. Al juntarse prueban
+  a ir directos hasta 7 s; si no pueden, siguen por el puente. Mientras no han empezado, a quien se le
+  corta vuelve solo a su sitio, así que se puede cambiar de app. Probado con el puente de verdad en local
+  (`wrangler dev`) y dos Chromium: directo, 0,3–0,8 s; con la conexión directa cerrada, 7 s y la pelea va
+  igual. Repetido con el puente publicado: 0,8 s directo, y 8 s y unos 50 ms por el puente. Los códigos largos quedan de reserva («¿No conecta?») si no se llega al puente. Si a uno se le corta a media pelea, se acaba (fase 2).
 - **De móvil a móvil, con datos** (medido con dos navegadores, cada uno tras un NAT de operadora
   simulado: una puerta por aparato, que se cierra a los 30 s sin tráfico y reabre en otro puerto):
   - Pasados 15 s el navegador deja de llamar y no hace caso a una dirección repetida: `busca` la da como
@@ -138,7 +130,7 @@ Hecho para saber qué es posible: **un duelo de verdad entre dos ordenadores**, 
   - La respuesta también es un enlace: al tocarlo, otra pestaña se la da a la que espera
     (`platform/entrega.ts`). Si quien invita lleva el juego instalado como app, se le manda el código.
   - Un código para dictar no cabe: solo la huella que asegura la conexión son 32 octetos (unas 77
-    cifras), en cada sentido. Para uno corto hace falta un sitio donde encontrarse (puente o Epic).
+    cifras), en cada sentido. Para uno corto hace falta un sitio donde encontrarse (el puente).
 - **Sin probar:** dos casas de verdad, Firefox y Safari. Sin TURN, en algunas redes no conectará
   (lo avisa a los 30 s).
 - **Lo que no hace:** apuestas ni heridas. La Trampa no espera (nadie salta ni carga): actúa al momento. Desviar no para el segundo
