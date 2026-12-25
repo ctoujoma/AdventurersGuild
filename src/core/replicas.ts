@@ -34,7 +34,7 @@ const DE_KIN: Readonly<Record<Kin, Color>> = {
 
 const TODOS: readonly Color[] = ['rojo', 'naranja', 'azul', 'verde', 'morado', 'amarillo'];
 
-export const REPLICA: Omit<Replica, 'colores'> = { p: 0.5, every: 12, stun: 0.8 };
+export const REPLICA: Omit<Replica, 'colores'> = { p: 1, every: 5, stun: 0.8 };
 
 /** Los mismos enemigos, con su reacción los que toque. */
 export function conReplica<T extends Unit>(

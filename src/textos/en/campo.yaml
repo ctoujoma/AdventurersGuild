@@ -67,7 +67,7 @@ pelea:
   replica_nadie: "Nobody"
   replica_jefe: "The boss"
   replica_todos: "Everyone"
-  replica_ayuda: "Testing: they sometimes stop a special of their colour (the little squares on their card; when dim, they can't). While charging their own move, they don't react."
+  replica_ayuda: "Testing: they stop a special of their colour (the little squares on their card; when dim, they can't). While charging their own move, they don't react."
   auto: "Auto: it plays itself"
   pelear: "Fight!"
 proximamente: "Coming soon: under construction."

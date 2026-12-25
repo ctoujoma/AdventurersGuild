@@ -68,7 +68,7 @@ pelea:
   replica_nadie: "Nadie"
   replica_jefe: "El jefe"
   replica_todos: "Todos"
-  replica_ayuda: "En prueba: a veces paran un especial de su color (los cuadritos de su ficha; apagados, no pueden). Mientras cargan lo suyo, no responden."
+  replica_ayuda: "En prueba: paran un especial de su color (los cuadritos de su ficha; apagados, no pueden). Mientras cargan lo suyo, no responden."
   auto: "Auto: se juega sola"
   pelear: "¡A pelear!"
 proximamente: "Próximamente: se está construyendo."
