@@ -317,8 +317,8 @@ export interface FightUnit {
   // Las revanchas de los jefes (`core/revanchas.ts`).
   /** El golpe de más que trae el jefe, en todas sus fases. */
   mas?: MoveUse;
-  /** Tragado o encerrado en hielo: ni hace nada ni le alcanza nadie. */
-  dentro?: 'tragado' | 'hielo';
+  /** Tragado, encerrado en hielo o bajo tierra: ni hace nada ni le alcanza nadie. */
+  dentro?: 'tragado' | 'hielo' | 'tierra';
   /** El jefe que se ha tragado a uno: a quién, y lo que hay que quitarle para que lo escupa. */
   traga?: { id: string; falta: number; total: number };
   /** Un bloque de hielo: quién está dentro. No pelea ni cuenta para acabar. */
@@ -604,6 +604,8 @@ export type FightEvent =
       /** El salto del acechador (por encima de la primera línea); `cepo`: cae antes, en la Trampa. */
       salto?: boolean;
       cepo?: boolean;
+      /** Va por debajo de la tierra (`TUNEL`). */
+      tunel?: boolean;
       /** Un héroe que se gira a por uno que se ha colado detrás. */
       dentro?: boolean;
     }
@@ -1317,7 +1319,12 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
         return to ? [to] : [];
       }
       case 'atras': {
-        const foes = this.presas(u);
+        let foes = this.presas(u);
+        // (Por debajo llega a cualquiera: si no hay nadie detrás, a los de delante.)
+        if (m.id === 'tunel') {
+          if (!foes.length) foes = this.visibles(u, this.foesOf(u));
+          foes = this.libres(u, foes);
+        }
         return foes.length ? [this.rng.pick(foes)] : [];
       }
       case 'lejos': {
@@ -1451,6 +1458,9 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
       case 'salto':
         for (const h of to) this.cuela(u, h, atk, i);
         break;
+      case 'tunel':
+        for (const h of to) this.vaPorAbajo(u, h, atk, i);
+        break;
       case 'conjuro':
         for (const h of to) this.hit(u, h, atk * (1 - (h.brace ?? 0)), false);
         break;
@@ -1574,6 +1584,11 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
 
   /** El salto del acechador: aquí, el golpe y nada más; con las dos líneas, se cuela (`Combat`). */
   protected cuela(u: U, to: U, raw: number, i: Intent): void {
+    this.pega(u, to, raw, i);
+  }
+
+  /** Bajo tierra: aquí, el golpe y nada más; con las dos líneas, va y vuelve (`Combat`). */
+  protected vaPorAbajo(u: U, to: U, raw: number, i: Intent): void {
     this.pega(u, to, raw, i);
   }
 

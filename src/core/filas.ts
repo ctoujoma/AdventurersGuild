@@ -102,6 +102,8 @@ const acecha = (u: { foe?: string }): boolean => !!foeDef(u.foe)?.acecha;
 
 /** El salto del acechador: lo que está en el aire (s de verdad). */
 export const SALTO = 0.6;
+/** Bajo tierra (s de verdad): se hunde, corre hasta su blanco y asoma; `fuera`, lo que se queda allí. */
+export const TUNEL = { hunde: 0.35, asoma: 0.25, va: 1.4, fuera: 0.9 } as const;
 /** Lo que tarda en girarse uno de los nuestros a por el que se ha colado (s de verdad). */
 export const GIRA = 2;
 /** Cada cuánto cambia de blanco un enemigo, si puede elegir (s de verdad, entre estos dos). */

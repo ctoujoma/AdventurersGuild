@@ -198,6 +198,7 @@ const MOVE_SON: Partial<Record<MoveId, [Sfx, number]>> = {
   barrera: ['glint', 0.7],
   carga: ['whoosh', 0.7],
   salto: ['whoosh', 0.7],
+  tunel: ['boom', 0.45],
   // Los de las revanchas.
   espalda: ['whoosh', 0.8],
   calla: ['boom', 0.8],

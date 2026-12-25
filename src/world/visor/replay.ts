@@ -154,6 +154,8 @@ export interface Trip {
   /** El salto del acechador; `cepo`: cae entre las dos líneas, en la Trampa. */
   salto?: boolean;
   cepo?: boolean;
+  /** Va por debajo de la tierra. */
+  tunel?: boolean;
   /** Un héroe que va a por uno que se ha colado detrás. */
   dentro?: boolean;
   /** El cobarde que huye: a la segunda línea; allí, `back` s. */
@@ -483,6 +485,7 @@ export class Guion {
           ...(e.frente ? { frente: true } : {}),
           ...(e.salto ? { salto: true } : {}),
           ...(e.cepo ? { cepo: true } : {}),
+          ...(e.tunel ? { tunel: true } : {}),
           ...(e.dentro ? { dentro: true } : {}),
         });
       if (this.isHero(e.from) && this.isFoe(e.to) && this.oneToOne)

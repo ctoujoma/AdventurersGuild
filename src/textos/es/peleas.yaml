@@ -122,6 +122,9 @@ movimientos:
   salto:
     nombre: "Salto"
     texto: "Salta por encima de los de delante y se queda pegando a uno de los de atrás. Una Trampa puesta lo caza."
+  tunel:
+    nombre: "Bajo tierra"
+    texto: "Se mete bajo tierra y sale debajo de uno, de los de atrás si los hay. Mientras, no le alcanza nadie. Rojo."
   barrido:
     nombre: "Barrido"
     texto: "Un golpe a todos a la vez. Azul: lo para una reacción azul."

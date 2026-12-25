@@ -127,6 +127,7 @@ export const ICONS = {
   // Los movimientos nuevos de los enemigos (por decidir).
   pisoton: ['..####...', '..####...', '..####...', '..#####..', '..######.', '.........', '#.#.#.#.#', '.#.....#.'],
   maldicion: ['..#####..', '.#######.', '.#ww#ww#.', '.#ww#ww#.', '.###w###.', '..#####..', '..#.#.#..', '.........', '#..###..#'],
+  tunel: ['....w....', '...www...', '..w.w.w..', '....w....', '....w....', '.........', '##.....##', '.###.###.', '..#####..'],
   // Los golpes de las revanchas (`core/revanchas.ts`).
   espalda: ['..#####..', '.#.....#.', '#.......#', '#...w..w#', '#...w.w.#', '....ww..#', '....wwww.', '.........', '##...##..'],
   calla: ['.#######.', '#.......#', '#w.....w#', '#.w...w.#', '#..www..#', '#.w...w.#', '#w.....w#', '.#######.', '...##....'],
@@ -158,6 +159,7 @@ const MOVE_ICON: Readonly<Record<MoveId, IconId>> = {
   pisoton: 'pisoton',
   maldicion: 'maldicion',
   desgarro: 'a_desgarro',
+  tunel: 'tunel',
   espalda: 'espalda',
   calla: 'calla',
   remolino: 'remolino',
