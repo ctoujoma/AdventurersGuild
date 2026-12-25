@@ -49,6 +49,7 @@ import type { Point } from '../world/scene';
 import { cheat, testFight } from '../core/cheats';
 import { BossCall, BossFight, BossWait } from './BossFight';
 import { bossOf, fightRoster } from '../core/chains';
+import { visitaDe } from '../core/guaridas';
 import { missionCombat } from '../core/combat';
 import { Dawn } from './Dawn';
 import { DayBar } from './DayBar';
@@ -2782,6 +2783,12 @@ export function App() {
               onQuest={(id) => {
                 audio.play('open');
                 setQuestId(id);
+              }}
+              onVisita={(id) => {
+                const q = visitaDe(dispatch({ type: 'visitar', id }), id);
+                if (!q) return;
+                audio.play('open');
+                setQuestId(q.id);
               }}
             />
           </Panel>

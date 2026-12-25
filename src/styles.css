@@ -4407,6 +4407,49 @@ button.trait[aria-pressed='true'] {
   background: var(--rust);
   box-shadow: 0 0 0 1px var(--sand);
 }
+/* Las guaridas de los jefes vencidos: la cueva en vez del punto (ui/Guarida.tsx). */
+.map-place.is-guarida {
+  z-index: 1;
+  width: 40px;
+  height: 36px;
+}
+.map-place.is-guarida small {
+  top: calc(50% + 11px);
+}
+.cueva .c-k {
+  fill: var(--ink);
+}
+.cueva .c-g {
+  fill: var(--red);
+}
+.cueva .c-d {
+  fill: var(--wine);
+}
+.cueva .c-o {
+  fill: var(--gold);
+}
+.cueva.duerme .c-g {
+  fill: var(--fog);
+}
+.cueva.duerme .c-d {
+  fill: var(--steel);
+}
+.cueva.duerme .c-o {
+  fill: var(--ink);
+}
+.mc-guarida {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 8px;
+  align-items: center;
+}
+.mc-guarida b,
+.mc-guarida .row-sub {
+  display: block;
+}
+.mc-guarida .btn {
+  grid-column: 1 / 3;
+}
 /* Nombres de región, rotulados a mano y desvaídos; no crecen con el zoom. */
 .map-region {
   position: absolute;

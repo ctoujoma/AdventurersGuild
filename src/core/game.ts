@@ -10,6 +10,7 @@ import { dormIssue, sleepPlan, isVet } from './beds';
 import { guardIssue, guardsAt, postFull, postIssue, postOf, type Post } from './guards';
 import { FLAVOR } from '../data/stories';
 import { keepsake } from '../data/items';
+import { botinGuarida, descansa, preparaVisita, vuelvenJefes } from './guaridas';
 import { checkRank, elegirPremio, fadeFame } from './ranks';
 import {
   actOnIncident,
@@ -402,6 +403,8 @@ export type Action =
    */
   | { type: 'collect'; what: 'caja' | 'sala' | 'taller'; id?: string }
   | { type: 'choose'; index: number }
+  /** Poner en el tablón la visita a un jefe vencido (`id`, su historia; `core/guaridas.ts`). */
+  | { type: 'visitar'; id: string }
   /** La pieza que se queda del premio de un rango nuevo (`core/ranks.ts`). */
   | { type: 'premioRango'; index: number }
   | { type: 'custom'; patch: Partial<Pick<Custom, 'name' | 'color' | 'symbol'>> }
@@ -1184,6 +1187,10 @@ function reduceAction(state: GameState, action: Action): GameState {
       if (!isFeastDay(state.day) || c.feast === state.day || state.gold < FEAST_PRICE) return state;
       return { ...state, gold: state.gold - FEAST_PRICE, custom: { ...c, feast: state.day } };
     }
+    case 'visitar': {
+      const s = structuredClone(state);
+      return preparaVisita(s, action.id) ? s : state;
+    }
     case 'premioRango': {
       if (!state.premios?.[0]?.piezas[action.index]) return state;
       const s = structuredClone(state);
@@ -1738,6 +1745,8 @@ function settleMission(
     if (r.fight.won) {
       bump(s, 'bosses');
       defeated(s, `jefe:${boss}`);
+      descansa(s, m.quest);
+      if (m.quest.guarida) botinGuarida(s, rng, m.quest, r);
     } else beatenBy(s, `jefe:${boss}`);
   }
   // La pelea de un encargo sin jefe (jugada al empezar): también se puede ver desde el informe.
@@ -2409,13 +2418,15 @@ export function endDay(state: GameState, away = false): GameState {
     q.expires--;
     q.fresh = false;
   }
-  const gone = s.quests.filter((q) => q.expires <= 0);
+  const gone = s.quests.filter((q) => q.expires <= 0 && !q.guarida);
   if (gone.length)
     events.push({ t: msg('partida.noche.caduca', { titulos: gone.map((q) => q.title) }) });
   s.quests = s.quests.filter((q) => q.expires > 0);
   let fresh = 0;
   while (
-    s.quests.filter((q) => !q.chain && !q.rescue && !q.rumor && !q.urgent && !q.caravan).length <
+    s.quests.filter(
+      (q) => !q.chain && !q.rescue && !q.rumor && !q.urgent && !q.caravan && !q.guarida,
+    ).length <
     BOARD_SIZE(s.fac.tab, s.fac.mapas) + (s.fac.torre >= 2 ? 1 : 0) - scaredClients(s)
   ) {
     s.quests.push(quest(s, rng));
@@ -2442,6 +2453,7 @@ export function endDay(state: GameState, away = false): GameState {
   // Con Beta y El Roble arreglado, la historia del cronista.
   offerCronista(s, rng, events);
   recuerdaHistorias(s, events);
+  vuelvenJefes(s, events);
 
   // Día de pago (si la deuda se pagó antes, ya no hay cuotas).
   const pay = s.mode !== 'libre' ? SCHEDULE.find((p) => p.day === s.day) : undefined;

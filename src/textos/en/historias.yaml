@@ -234,3 +234,6 @@ recordatorio:
     sanvela: "The footsteps in the catacombs can now be heard from the refectory. The brothers eat quickly. Prior Anselmo."
     corona: "The three villages still agree, and you've no idea how hard that is. Come before it wears off."
     cronista: "“To whoever is still reading my post: the mule has gone for help twice and come back alone both times. I've made a note of it. The big fellow in this tower won't let me down, the cheese has run out, and books can't be eaten; I've looked it up. Brother Ovidio.”"
+guarida:
+  texto: "{jefe, mayus} is back in its lair: {lugar}. There is pay for whoever goes."
+  vuelve: "{jefe, mayus} is back in its lair: {lugar}. You can visit it from the map."

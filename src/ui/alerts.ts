@@ -105,7 +105,7 @@ export function gatherAlerts(game: GameState, done: string[] = []): Notice[] {
   }
 
   // Encargos del tablón que se van esta noche (las historias no caducan).
-  const going = game.quests.filter((q) => q.expires <= 1 && !q.chain);
+  const going = game.quests.filter((q) => q.expires <= 1 && !q.chain && !q.guarida);
   if (going.length === 1)
     out.push({
       id: `caduca:${going[0]!.id}`,
