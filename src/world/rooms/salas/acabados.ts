@@ -368,7 +368,7 @@ function pilaster(b: PixelBuffer, x: number, y0: number, y1: number) {
 }
 
 /** Los paneles del zócalo, con un filete dorado dentro. */
-function goldPanels(b: PixelBuffer, y0: number, w: number, h: number) {
+export function goldPanels(b: PixelBuffer, y0: number, w: number, h: number) {
   panels(b, y0, w, h);
   for (let x = 2; x + 14 <= w; x += 18) {
     b.hline(x + 2, y0 + 2, 10, P.gold);
@@ -392,7 +392,7 @@ function marble(b: PixelBuffer, x0: number, y0: number, w: number, h: number) {
 }
 
 /** Cornisa dorada bajo la viga de arriba. */
-function goldCornice(b: PixelBuffer, y: number, w: number) {
+export function goldCornice(b: PixelBuffer, y: number, w: number) {
   b.rect(0, y, w, 4, P.amber);
   b.hline(0, y, w, P.lemon);
   b.hline(0, y + 1, w, P.gold);
@@ -532,7 +532,7 @@ function floor4(b: PixelBuffer, kind: 'tablas' | 'barro' | 'piedra' | 'roca' | '
 }
 
 /** Marco de dos filas (oscura por fuera y un filete claro) alrededor de un suelo. */
-function frame(b: PixelBuffer, w: number, h: number, dark: string, light: string) {
+export function frame(b: PixelBuffer, w: number, h: number, dark: string, light: string) {
   for (const y of [0, 1, h - 2, h - 1]) b.hline(0, y, w, dark);
   for (const x of [0, 1, 2, w - 3, w - 2, w - 1]) b.vline(x, 0, h, dark);
   b.hline(3, 2, w - 6, light);

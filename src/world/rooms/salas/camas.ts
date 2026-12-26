@@ -36,6 +36,9 @@ import {
   type Thing,
   type WallCtx,
 } from './kit';
+import { grandLamp } from './lamparas';
+import { tone } from './maestras';
+import * as Grand from './maestras-muebles';
 import { candleOn, web } from './piezas';
 import { cloth } from './tintes';
 
@@ -490,9 +493,9 @@ function diceTable(): PixelBuffer {
 
 // ---------- Pared, suelo y sala ----------
 
-/** Nivel de la manta (el de `bedsOf`). */
+/** Nivel de la manta (el de `bedsOf`); en la obra maestra, la azul, a juego con su cielo. */
 const quiltOf = (room: Room) =>
-  room.type === 'veteranos' ? 3 : room.type === 'servicio' ? 1 : room.level;
+  room.type === 'veteranos' || room.level >= 5 ? 3 : room.type === 'servicio' ? 1 : room.level;
 /** Los colores de esa manta: los de su nivel o los del tema de la sala. */
 export const quiltRamp = (room: Room): Ramp => cloth(room, Prop.bunkQuilt(quiltOf(room)));
 
@@ -511,7 +514,8 @@ function wall(b: PixelBuffer, room: Room, look: SalonLook, { cells, ruin }: Wall
       if (style === 'veterano' && (lvl >= 2 || k === 0)) {
         const t = trophy(k, look.crest);
         b.blit(t, bx(x) - Math.floor(t.w / 2), 30 - t.h);
-      } else if (style !== 'veterano') b.blit(bunkShelf(k, style), bx(x) - 7, 22);
+        // (Las literas de la obra maestra llevan dosel de corona: taparían la repisa.)
+      } else if (style !== 'veterano' && lvl < 5) b.blit(bunkShelf(k, style), bx(x) - 7, 22);
     });
   // Las perchas, en el tramo de la derecha.
   const last = cells.at(-1)!;
@@ -530,8 +534,12 @@ function wall(b: PixelBuffer, room: Room, look: SalonLook, { cells, ruin }: Wall
     }
 }
 
-/** Alfombra delante de cada grupo de camas desde el nivel 2 (los veteranos, piel de oso). */
+/**
+ * Alfombra delante de cada grupo de camas desde el nivel 2 (los veteranos, piel de oso). En la
+ * obra maestra no: el suelo es la tarima de estrellas.
+ */
 function floor(b: PixelBuffer, room: Room): void {
+  if (room.level >= 5) return;
   if (room.level < 2 || room.type === 'servicio') return;
   const vet = room.type === 'veteranos';
   // La de la casa, del color de las mantas del nivel (granate, azul, morada); o la del tema.
@@ -566,13 +574,19 @@ function floor(b: PixelBuffer, room: Room): void {
 function feature(
   style: Style,
   k: number,
-  lvl: number,
+  room: Room,
 ): { img: PixelBuffer; light?: Glow; box?: boolean } {
+  const lvl = room.level;
   // La chimenea, con volumen (ver `solid`).
-  const hearth = { img: smallHearth(style), light: fire(6, 60, FIRE, false), box: true };
+  const grand = lvl >= 5 && style === 'tropa';
+  const hearth = {
+    img: grand ? Grand.marbleHearth(tone(room)) : smallHearth(style),
+    light: fire(6, 60, FIRE, false),
+    box: true,
+  };
   if (style === 'veterano') return k === 1 ? { img: weaponStand() } : hearth;
   if (style === 'servicio') return k === 1 ? { img: wardrobe(lvl, style) } : { img: washstand() };
-  return k === 1 ? { img: wardrobe(lvl, style) } : hearth;
+  return k === 1 ? { img: grand ? Grand.mirrorWardrobe() : wardrobe(lvl, style) } : hearth;
 }
 
 /** Lo de debajo de cada ventana (bajo), según cuál sea. */
@@ -586,6 +600,7 @@ function underWindow(style: Style, j: number, room: Room): PixelBuffer {
     if (j === 0) return lvl < 2 ? bucket() : chest(1);
     return j === 1 ? laundry() : chest(1);
   }
+  if (lvl >= 5) return j === 1 ? Grand.silverBasin() : Grand.starChest(quiltRamp(room));
   return j === 1 ? basinTable() : chest(lvl, quiltRamp(room));
 }
 
@@ -595,17 +610,23 @@ function things(room: Room, w: number): Thing[] {
   const { tiers } = perCell(room);
   const cells = cellsOf(room, w);
   const { bunks, features } = plan(room, w);
-  const t: Thing[] = [lampOver(cells, w, lvl)];
+  // El dormitorio de los héroes, en su nivel de obra maestra.
+  const grand = lvl >= 5 && style === 'tropa';
+  const t: Thing[] = [lampOver(cells, w, lvl, grandLamp(room.type, lvl))];
   for (const x of bunks)
     t.push(
       at(
-        tiers === 1 ? mat() : bunk(quiltOf(room), tiers === 3 ? 3 : 2, style, quiltRamp(room)),
+        tiers === 1
+          ? mat()
+          : grand
+            ? Grand.canopyBunk(quiltRamp(room))
+            : bunk(quiltOf(room), tiers === 3 ? 3 : 2, style, quiltRamp(room)),
         x,
         BED_Z,
       ),
     );
   for (const f of features) {
-    const { img, light, box } = feature(style, f.k, lvl);
+    const { img, light, box } = feature(style, f.k, room);
     t.push(box ? solid(img, f.x, 0, light) : at(img, f.x, WALL, 0, light));
   }
   cells.forEach((c, j) => t.push(at(underWindow(style, j, room), c.win, WALL)));
@@ -618,7 +639,7 @@ function things(room: Room, w: number): Thing[] {
     if (tiers === 2 && bunks.length) t.push(wallLight(room, bx(bunks[0]!) + 3, 24, 0.4, 34));
   } else if (lvl >= 2)
     t.push(
-      at(nightstand(lvl), rx, WALL - 2, 0, {
+      at(grand ? Grand.moonTable(quiltRamp(room)) : nightstand(lvl), rx, WALL - 2, 0, {
         ...candle(14, lvl >= 4 ? 40 : 30, lvl >= 4 ? 0.6 : 0.4),
         color: CANDLE,
       }),

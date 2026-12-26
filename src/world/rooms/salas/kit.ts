@@ -353,12 +353,12 @@ export function chandelier(chain: number, brass = false): PixelBuffer {
  * el 4, más todavía).
  */
 export function ceilingGlow(w: number, level: number, dy: number): Glow {
-  const k = level >= 4 ? 1.35 : level >= 3 ? 1.2 : 1;
+  const k = level >= 5 ? 1.5 : level >= 4 ? 1.35 : level >= 3 ? 1.2 : 1;
   return {
     dy,
     r: Math.round(Math.max(80, w * 0.7) * k),
     color: level >= 3 ? CANDLE : LANTERN,
-    power: level >= 4 ? 1.45 : level >= 3 ? 1.25 : 1,
+    power: level >= 5 ? 1.6 : level >= 4 ? 1.45 : level >= 3 ? 1.25 : 1,
     flicker: level >= 3 ? 0.1 : 0.08,
   };
 }
@@ -366,11 +366,11 @@ export function ceilingGlow(w: number, level: number, dy: number): Glow {
 /**
  * El farol de la sala (la araña en el nivel 3), colgado delante de la ventana del hueco de en
  * medio (allí no tapa nada: con su cadena corta queda por encima del cristal), para las salas
- * con muebles altos a los lados de las ventanas.
+ * con muebles altos a los lados de las ventanas. `grand`: la suya, si la sala es obra maestra.
  */
-export function lampOver(cells: Cell[], w: number, level = 1): Thing {
+export function lampOver(cells: Cell[], w: number, level = 1, grand?: PixelBuffer): Thing {
   const c = cells[Math.floor((cells.length - 1) / 2)]!;
-  const img = level >= 3 ? chandelier(2, level >= 4) : lantern();
+  const img = grand ?? (level >= 3 ? chandelier(2, level >= 4) : lantern());
   return hung(img, c.win, MID, 0, ceilingGlow(w, level, 3));
 }
 

@@ -16,6 +16,7 @@ import { bedsOf } from './salas/camas';
 import { cotsOf } from './salas/enfermeria';
 import { cloth } from './salas/tintes';
 import { salonTint } from './salas/acabados';
+import { grandLamp } from './salas/lamparas';
 import { galleryOf, galleryThings } from './galeria';
 
 /** Los manteles del salón, granates (o del tema de la sala). */
@@ -192,7 +193,7 @@ export function furnish(room: Room, w: number, look: SalonLook = NO_LOOK): Thing
   // (El salón pone las suyas: farol, araña de hierro, dos de latón o la de cristal.)
   if (!art?.ownLamp && room.type !== 'salon')
     t.push({
-      img: art && lvl >= 3 ? chandelier(9, lvl >= 4) : lamp(),
+      img: grandLamp(room.type, lvl) ?? (art && lvl >= 3 ? chandelier(9, lvl >= 4) : lamp()),
       x: w / 2,
       z: MID,
       y: 0,

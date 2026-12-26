@@ -49,15 +49,15 @@ export const ART: Partial<Record<RoomType, RoomArt>> = {
 /**
  * Hasta qué nivel tiene arte cada sala, aunque el juego aún no llegue (solo para verlo en la
  * galería y comprobarlo en las pruebas): las que hoy acaban en el 2 tienen pintado el 3, y
- * estas, también el 4.
+ * estas, también el 4 y el 5 (la «obra maestra», ver `maestras.ts`).
  */
 export const ART_MAX: Partial<Record<RoomType, number>> = {
-  tesoro: 4,
-  dormitorio: 4,
-  cocina: 4,
-  bodega: 4,
-  armas: 4,
-  tiro: 4,
-  biblioteca: 4,
+  tesoro: 5,
+  dormitorio: 5,
+  cocina: 5,
+  bodega: 5,
+  armas: 5,
+  tiro: 5,
+  biblioteca: 5,
 };
 export const artMax = (t: RoomType) => ART_MAX[t] ?? 3;

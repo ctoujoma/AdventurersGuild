@@ -46,6 +46,7 @@ import {
   salonSideFinish,
   salonTint,
 } from './salas/acabados';
+import { masterSide, masterWindow, masterwork } from './salas/maestras';
 import { BLIND, cellsOf, sconceOn, takeWallActs, windowX } from './salas/kit';
 import { RISE, goesRight, stepAt } from './stairs';
 import { streetDoor } from './salas/recibidor';
@@ -139,7 +140,9 @@ export function backWall(room: Room, w: number, h: number, look: SalonLook = NO_
   } else if (theme === 'piedra')
     stoneWall(b, 0, 0, bw, bh, seed, { ramp: CELLAR, bw: 12, bh: 7, moss: ruin ? 10 : 0 });
   else stoneWall(b, 0, 0, bw, bh, seed, { ramp: ROCK, bw: 14, bh: 8 });
-  if (fine) wallFinish(b, room, theme, wain, seed);
+  const master = fine ? masterwork(room) : undefined;
+  if (master) master.wall(b, room, wain, seed);
+  else if (fine) wallFinish(b, room, theme, wain, seed);
   // El salón cambia de pared en cada nivel (ver `salonFinish`).
   if (room.type === 'salon' && !bare(room) && !ruin) salonFinish(b, room, wain, seed);
   // Vigas a la altura de cada planta en las salas de más de una (en el salón, solo un listón:
@@ -151,7 +154,8 @@ export function backWall(room: Room, w: number, h: number, look: SalonLook = NO_
   // de lo suyo, más abajo: si no, la tapan las guirnaldas).
   // Con tema de color, lo pintado de su color (ver `tintBand`): en el salón, al final, encima de
   // lo suyo (si no, lo tapan sus cosas).
-  const paint = !bare(room) && !ruin ? bandRamp(room, theme, fine) : null;
+  // (Las obras maestras llevan el color en su propia arquitectura.)
+  const paint = !bare(room) && !ruin && !master ? bandRamp(room, theme, fine) : null;
   const painted = () => {
     if (!paint) return;
     const step = Math.round(PITCH * BACK);
@@ -249,6 +253,7 @@ function windowAt(b: PixelBuffer, cx: number, y: number, room: Room, ruin: boole
     b.set(x + 3, y + h - 1, P.leaf);
     b.set(x + 5, y + h - 2, P.lime);
     b.set(x + 6, y + h - 1, P.leaf);
+    masterWindow(b, x, y, room);
   }
 }
 
@@ -262,7 +267,9 @@ export function floorTex(room: Room | null, theme: Theme, w: number, seed: strin
   else planksV(b, 0, 0, w, DEEP, seed, room && ruined(room) ? WOOD_DARK : WOOD, 8);
   if (room && ruined(room) && room.type !== 'torre') ruinFloor(b, seed);
   if (room && !bare(room) && !ruined(room)) {
-    if (ART[room.type])
+    const master = masterwork(room);
+    if (master) master.floor(b, room);
+    else if (ART[room.type])
       floorFinish(
         b,
         room,
@@ -367,11 +374,14 @@ export function sideTex(
   else if (theme === 'piedra') stoneWall(b, 0, 0, W, h, seed, { ramp: CELLAR, bw: 12, bh: 7 });
   else stoneWall(b, 0, 0, W, h, seed, { ramp: ROCK, bw: 14, bh: 8 });
   // Los acabados de la sala, como en su pared del fondo.
-  if (room && !bare(room) && !ruined(room) && ART[room.type]) sideFinish(b, room, theme, seed);
+  if (room && !bare(room) && !ruined(room) && ART[room.type]) {
+    if (masterwork(room)) masterSide(b, room, seed);
+    else sideFinish(b, room, theme, seed);
+  }
   if (room?.type === 'salon' && !bare(room) && !ruined(room)) salonSideFinish(b, room, seed);
   // Lo pintado del color de la sala, como en la del fondo (las puertas lo cortan).
   const paint =
-    room && !bare(room) && !ruined(room)
+    room && !bare(room) && !ruined(room) && !masterwork(room)
       ? bandRamp(room, theme, !!ART[room.type] && room.level >= 2)
       : null;
   if (paint) {

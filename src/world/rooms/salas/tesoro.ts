@@ -31,6 +31,8 @@ import {
   type Thing,
   type WallCtx,
 } from './kit';
+import { tone } from './maestras';
+import * as Grand from './maestras-muebles';
 import { candleOn, sack, web } from './piezas';
 
 const SHINE = (r: number, power = 0.5): Glow => ({
@@ -379,13 +381,16 @@ function wall(b: PixelBuffer, room: Room, _look: SalonLook, { cells, ruin }: Wal
     const x = bx(c.win);
     if (j === 0) {
       // La caja fuerte (por reparar, la de tablas, rota) y, encima de los arcones, las copas.
-      const d = vaultDoor(ruin ? 1 : lvl);
+      const d = !ruin && lvl >= 5 ? Grand.runeDoor(tone(room)) : vaultDoor(ruin ? 1 : lvl);
       if (ruin) web(d, 2, 2, 1);
       b.blit(d, x - 13, 12);
-      if (!ruin && lvl >= 2) b.blit(goblets(lvl), bx(c.x0 + 26) - 11, 22);
+      if (!ruin && lvl >= 5) b.blit(Grand.crownShelf(), bx(c.x0 + 26) - 16, 20);
+      else if (!ruin && lvl >= 2) b.blit(goblets(lvl), bx(c.x0 + 26) - 11, 22);
     } else if (!ruin && lvl >= 2) {
       // Copas en el segundo sitio; en el tercero, un escudo de oro colgado.
-      if (j === 1) b.blit(goblets(lvl), x - 11, 18);
+      if (j === 1)
+        b.blit(lvl >= 5 ? Grand.crownShelf() : goblets(lvl), x - (lvl >= 5 ? 15 : 11), 18);
+      else if (lvl >= 5) Grand.sunDisc(b, x, 24);
       else {
         b.ellipse(x, 22, 8, 8, P.orange);
         b.ellipse(x - 0.5, 21.5, 7, 7, P.gold);
@@ -433,6 +438,8 @@ function things(room: Room, w: number, look: SalonLook): Thing[] {
     fill[sp.key] = Math.max(0, Math.min(1, left / sp.weight));
     left -= sp.weight;
   }
+  const grand = lvl >= 5;
+  const chest = (a: number) => (grand ? Grand.lacquerChest(a, tone(room)) : goldChest(a, lvl >= 3));
   const glow = (a: number, r: number) => (a > 0 ? SHINE(r, 0.2 + a * 0.5) : undefined);
   const t: Thing[] = [];
   for (const s of stretches) {
@@ -442,8 +449,8 @@ function things(room: Room, w: number, look: SalonLook): Thing[] {
       else
         t.push(
           ...row(s, [
-            [goldChest(fill.c0!, lvl >= 3), FREE, glow(fill.c0!, 30)],
-            [goldChest(fill.c1!, lvl >= 3), FREE],
+            [chest(fill.c0!), FREE, glow(fill.c0!, 30)],
+            [chest(fill.c1!), FREE],
           ]).map((x, k) => chestBody(x, k === 0 ? fill.c0! : fill.c1!)),
         );
     } else if (s.kind === 'right') {
@@ -453,7 +460,9 @@ function things(room: Room, w: number, look: SalonLook): Thing[] {
       if (s.i === 1)
         t.push(
           ...row(s, [
-            ...(lvl >= 3 ? ([[idol(), FREE]] as [PixelBuffer, number][]) : []),
+            ...(lvl >= 3
+              ? ([[grand ? Grand.goldDragon() : idol(), FREE]] as [PixelBuffer, number][])
+              : []),
             [a > 0 ? goldPile(a, 1.5, s.i) : strongbox(), FREE, glow(a, 60)],
           ]).map((x, k, all) =>
             k === all.length - 1 && a > 0
@@ -471,8 +480,10 @@ function things(room: Room, w: number, look: SalonLook): Thing[] {
       else
         t.push(
           ...row(s, [
-            lvl >= 4 ? [jewelCase(), FREE, SHINE(36, 0.45)] : [strongbox(), FREE],
-            [coinStacks(a), FREE - 2, glow(a, 40)],
+            lvl >= 4
+              ? [grand ? Grand.dragonEgg(tone(room)) : jewelCase(), FREE, SHINE(36, 0.45)]
+              : [strongbox(), FREE],
+            [grand ? Grand.countingDesk(a, tone(room)) : coinStacks(a), FREE - 2, glow(a, 40)],
           ]).map((x, k) =>
             k === 0
               ? thick(x, 9, 'metal')

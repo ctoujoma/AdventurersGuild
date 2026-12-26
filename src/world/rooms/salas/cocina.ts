@@ -29,6 +29,8 @@ import {
   type WallCtx,
   task,
 } from './kit';
+import { tone } from './maestras';
+import * as Grand from './maestras-muebles';
 import { herbs, jar, loaf, sack, shelf, web } from './piezas';
 
 const STONE = [P.black, P.navy, P.slate, P.steel, P.fog] as const;
@@ -425,7 +427,8 @@ function wall(b: PixelBuffer, room: Room, _look: SalonLook, { cells, ruin }: Wal
   const lvl = room.level;
   const w = cells.at(-1)!.x1;
   for (const s of stretchesOf(room, w)) {
-    if (s.kind === 'left')
+    if (s.kind === 'left' && lvl >= 5) Grand.copperColumn(b, bx(s.x1) - 11, 20);
+    else if (s.kind === 'left')
       b.blit(lvl >= 4 ? copperRack() : utensils(lvl), bx(s.x1) - (lvl >= 4 ? 15 : 13), 20);
     else if (s.kind === 'mid' && s.i === 1 && lvl < 2) {
       // Sin alacena todavía, un estante con tazones encima de los sacos.
@@ -455,11 +458,17 @@ function wall(b: PixelBuffer, room: Room, _look: SalonLook, { cells, ruin }: Wal
  */
 function things(room: Room, w: number): Thing[] {
   const lvl = room.level;
+  const grand = lvl >= 5;
   const t: Thing[] = [
-    solid(hearth(lvl, true), HEARTH_X, 0, fire(7, 80 + lvl * 10, FIRE, false)),
+    solid(
+      grand ? Grand.royalHearth(tone(room)) : hearth(lvl, true),
+      HEARTH_X,
+      0,
+      fire(7, 80 + lvl * 10, FIRE, false),
+    ),
     // La olla del guiso, suelta al lado del hogar: ahí se remueve y se prueba.
     task(
-      emits(thick(at(stewPot(lvl), HEARTH_X + 30, FREE), 8, 'metal'), {
+      emits(thick(at(grand ? Grand.copperPot() : stewPot(lvl), HEARTH_X + 30, FREE), 8, 'metal'), {
         kind: 'steam',
         rate: 2.5,
         at: [5, 2, 17, 4],
@@ -471,26 +480,36 @@ function things(room: Room, w: number): Thing[] {
     if (s.kind === 'mid' && s.i === 1)
       t.push(
         ...row(s, [
-          ...(lvl >= 2 ? ([[dresser(lvl), WALL]] as [PixelBuffer, number][]) : []),
+          ...(lvl >= 2
+            ? ([[grand ? Grand.royalDresser(tone(room)) : dresser(lvl), WALL]] as [
+                PixelBuffer,
+                number,
+              ][])
+            : []),
           [flourSacks(), WALL - 2],
         ]),
       );
     if (s.kind === 'mid' && s.i === 2) {
       const [oven, block] = row(s, [
-        [breadOven(lvl >= 2), WALL + 2, lvl >= 2 ? fire(4, 50, FIRE, false) : undefined],
+        [
+          grand ? Grand.royalOven(tone(room)) : breadOven(lvl >= 2),
+          WALL + 2,
+          lvl >= 2 ? fire(4, 50, FIRE, false) : undefined,
+        ],
         [butcherBlock(lvl), WALL],
       ]);
       t.push(task(oven!, 'horno'), task(block!, 'mesa'));
     }
     if (s.kind === 'right') t.push(at(Prop.barrel(), Math.min(s.x0 + 7, w - 9), WALL));
   }
+  // Bajo cada ventana: la mesa de trabajo (o la del banquete), la pila y la de amasar.
+  const under = (j: number) => {
+    if (j === 0) return grand ? Grand.feastTable(tone(room)) : workTable(lvl);
+    if (j === 1) return grand ? Grand.marbleSink(tone(room)) : sink(lvl);
+    return doughTable(lvl);
+  };
   cellsOf(room, w).forEach((c, j) =>
-    t.push(
-      task(
-        at(j === 0 ? workTable(lvl) : j === 1 ? sink(lvl) : doughTable(lvl), c.win, WALL),
-        j === 1 ? 'fregar' : 'mesa',
-      ),
-    ),
+    t.push(task(at(under(j), c.win, WALL), j === 1 ? 'fregar' : 'mesa')),
   );
   return t;
 }

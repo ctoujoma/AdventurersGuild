@@ -31,6 +31,8 @@ import {
   type Thing,
   type WallCtx,
 } from './kit';
+import { tone } from './maestras';
+import * as Grand from './maestras-muebles';
 import { candleOn, earthOn, web } from './piezas';
 import { cloth, tintOf, type Cloth } from './tintes';
 
@@ -188,9 +190,10 @@ function armasWall(b: PixelBuffer, room: Room, _look: SalonLook, { cells, ruin }
     if (room.level < 2) rope(b, winR + 1, 16);
     else sconceOn(b, winR + 5, 16);
   }
-  // Sin ventana: la pizarra con las marcas de cada uno.
+  // Sin ventana: la pizarra con las marcas de cada uno (en la obra maestra, el trofeo).
   for (const c of cells)
-    if (!c.glass) {
+    if (!c.glass && room.level >= 5) b.blit(Grand.crossedArms(tone(room)), bx(c.win) - 12, 17);
+    else if (!c.glass) {
       const x = bx(c.win) - 8;
       b.rect(x, 14, 16, 12, W[3]!);
       b.rect(x + 1, 15, 14, 10, P.black);
@@ -202,7 +205,8 @@ function armasWall(b: PixelBuffer, room: Room, _look: SalonLook, { cells, ruin }
 }
 
 function armasFloor(b: PixelBuffer, room: Room): void {
-  if (room.level < 2) return;
+  // (En la obra maestra, el ruedo de arena ya está en el suelo.)
+  if (room.level < 2 || room.level >= 5) return;
   // Estera de lucha delante de cada tramo: de esparto y luego granate (o del tema).
   const c = cloth(room, [P.plum, P.wine, P.red, P.coral]);
   const base = room.level >= 3 || tintOf(room) ? c[1] : P.tan;
@@ -318,28 +322,29 @@ function logLift(): PixelBuffer {
  */
 function armasThings(room: Room, w: number): Thing[] {
   const lvl = room.level;
+  const grand = lvl >= 5;
   const t: Thing[] = [];
   for (const s of stretchesOf(room, w)) {
     if (s.kind === 'left')
       t.push(
         ...row(s, [
-          [dummy(lvl), WALL],
-          [stickRack(lvl), WALL],
-        ]).map((x, i) => (i === 0 ? swings(x, { kind: 'golpe', foot: true }) : x)),
+          [grand ? Grand.championArmor(tone(room)) : dummy(lvl), WALL],
+          [grand ? Grand.legendRack(tone(room)) : stickRack(lvl), WALL],
+        ]).map((x, i) => (i === 0 && !grand ? swings(x, { kind: 'golpe', foot: true }) : x)),
       );
     else if (s.kind === 'mid' && s.i === 1)
       t.push(
         ...row(s, [
           [barbellRack(lvl), WALL],
-          [atlasStones(), WALL - 2],
+          [grand ? Grand.championStatue() : atlasStones(), WALL - 2],
         ]),
       );
     else if (s.kind === 'mid')
       t.push(
         ...row(s, [
-          [armPost(), WALL],
+          [grand ? Grand.quintain(tone(room)) : armPost(), WALL],
           [logLift(), WALL - 2],
-        ]),
+        ]).map((x, i) => (i === 0 && grand ? swings(x, { kind: 'golpe', foot: true }) : x)),
       );
     else if (lvl >= 2) {
       const x = Math.min(s.x0 + 8, w - 8);
@@ -348,7 +353,9 @@ function armasThings(room: Room, w: number): Thing[] {
     }
   }
   const cells = cellsOf(room, w);
-  cells.forEach((c, j) => t.push(at(j === 1 ? pressBench() : weights(lvl), c.win, WALL)));
+  cells.forEach((c, j) =>
+    t.push(at(j === 1 ? pressBench() : grand ? Grand.bronzeWeights() : weights(lvl), c.win, WALL)),
+  );
   // La luz del aplique (ver armasWall).
   const winR = bx(cells.at(-1)!.win + WIN_HALF);
   if (lvl >= 2 && bx(cells.at(-1)!.x1) - winR >= 9) t.push(wallLight(room, winR + 5, 16));
@@ -604,30 +611,38 @@ function bowRack(): PixelBuffer {
  */
 function tiroThings(room: Room, w: number): Thing[] {
   const lvl = room.level;
+  const grand = lvl >= 5;
   const t: Thing[] = [];
   for (const s of stretchesOf(room, w)) {
     if (s.kind === 'left') {
-      const items: [PixelBuffer, number][] = [[target(1 + lvl, 0, lvl >= 4), WALL]];
-      if (lvl >= 3) items.push([knifeBoard(), WALL]);
+      const items: [PixelBuffer, number][] = [
+        [grand ? Grand.masterTarget(4) : target(1 + lvl, 0, lvl >= 4), WALL],
+      ];
+      if (grand) items.push([Grand.runningStag(), WALL]);
+      else if (lvl >= 3) items.push([knifeBoard(), WALL]);
       else if (lvl >= 2) items.push([target(lvl, 2), WALL]);
       t.push(...row(s, items));
     } else if (s.kind === 'mid' && s.i === 1)
       t.push(
         ...row(s, [
-          [crossbowRack(), WALL],
+          [grand ? Grand.arbalest() : crossbowRack(), WALL],
           [boarTarget(1 + lvl), WALL],
         ]),
       );
     else if (s.kind === 'mid')
       t.push(
         ...row(s, [
-          [bowRack(), WALL],
-          [target(lvl + 1, 3, lvl >= 4), WALL],
+          [grand ? Grand.threeBows() : bowRack(), WALL],
+          [grand ? Grand.masterTarget(2) : target(lvl + 1, 3, lvl >= 4), WALL],
         ]),
       );
   }
   const cells = cellsOf(room, w);
-  cells.forEach((c, j) => t.push(at(j === 1 ? fletchBench() : arrowBarrel(lvl), c.win, WALL)));
+  cells.forEach((c, j) =>
+    t.push(
+      at(j === 1 ? fletchBench() : grand ? Grand.elvenStand() : arrowBarrel(lvl), c.win, WALL),
+    ),
+  );
   // La luz del aplique (ver tiroWall).
   if (lvl >= 2) t.push(wallLight(room, bx(cells[0]!.win - WIN_HALF) - 8, 18));
   return t;
@@ -783,6 +798,14 @@ function starChart(): PixelBuffer {
 
 function bibliotecaWall(b: PixelBuffer, room: Room, _look: SalonLook, ctx: WallCtx): void {
   if (ctx.ruin) return;
+  // En la obra maestra, los libros que vuelan entre los arcos, por los tramos de en medio.
+  if (room.level >= 5)
+    for (const s of stretchesOf(room, ctx.cells.at(-1)!.x1))
+      if (s.kind === 'mid') {
+        const x = bx((s.x0 + s.x1) / 2);
+        b.blit(Grand.flyingBook(s.i), x - 20, 13);
+        b.blit(Grand.flyingBook(s.i + 1), x + 8, 9);
+      }
   const last = ctx.cells.at(-1)!;
   const winR = bx(last.win + WIN_HALF);
   if (room.level >= 2 && bx(last.x1) - winR >= 11) b.blit(starChart(), winR + 1, 14);
@@ -799,7 +822,8 @@ function bibliotecaWall(b: PixelBuffer, room: Room, _look: SalonLook, ctx: WallC
 }
 
 function bibliotecaFloor(b: PixelBuffer, room: Room, cells: Cell[]): void {
-  if (room.level < 2) return;
+  // (En la obra maestra no hay alfombra: taparía el círculo del suelo.)
+  if (room.level < 2 || room.level >= 5) return;
   // Verde y luego morada (o del tema).
   const t = cloth(room, [P.deep, room.level >= 3 ? P.grape : P.forest, P.leaf, P.lime]);
   for (const c of cells) {
@@ -913,30 +937,33 @@ function alchemyTable(): PixelBuffer {
  */
 function bibliotecaThings(room: Room, w: number): Thing[] {
   const lvl = room.level;
+  const grand = lvl >= 5;
+  const shelves = (k: number) => (grand ? Grand.arcaneCase(k) : bookcase(lvl, k));
   const t: Thing[] = [];
   for (const s of stretchesOf(room, w)) {
     if (s.kind === 'left') {
-      if (lvl >= 2)
-        t.push(at(bookcase(lvl, 0), s.x0 + 16.5, WALL), at(bookcase(lvl, 1), s.x0 + 48.5, WALL));
+      if (lvl >= 2) t.push(at(shelves(0), s.x0 + 16.5, WALL), at(shelves(1), s.x0 + 48.5, WALL));
+      if (grand) t.push(at(Grand.railLadder(), s.x0 + 33, WALL - 3));
       else t.push(at(bookcase(lvl, 0), s.x0 + 30, WALL));
     } else if (s.kind === 'mid' && s.i === 1)
       t.push(
         ...row(s, [
           [scrollCabinet(lvl), WALL],
-          [bigLectern(), WALL - 2],
+          [grand ? Grand.eagleLectern(tone(room)) : bigLectern(), WALL - 2],
         ]),
       );
     else if (s.kind === 'mid')
       t.push(
         ...row(s, [
-          [bookcase(lvl, 5), WALL],
+          [shelves(5), WALL],
           [armchair(cloth(room, [P.plum, P.wine, P.red, P.coral])), WALL - 3],
           [sideTable(), WALL - 3, candle(16)],
         ]),
       );
     else {
-      const x = Math.min(s.x0 + 8, w - 7.5);
-      if (lvl >= 3) t.push(spins(at(globe(), x, WALL - 2), globe, 13));
+      const x = Math.min(s.x0 + 8, w - (grand ? 7.8 : 7.5));
+      if (grand) t.push(spins(at(Grand.orrery(), x, WALL - 2), Grand.orrery, 13));
+      else if (lvl >= 3) t.push(spins(at(globe(), x, WALL - 2), globe, 13));
       else t.push(at(bookPile(), x, WALL - 2));
     }
   }
@@ -944,7 +971,13 @@ function bibliotecaThings(room: Room, w: number): Thing[] {
     t.push(
       j === 1
         ? at(alchemyTable(), c.win, WALL)
-        : at(readingDesk(lvl), c.win - 0.5, WALL, 0, lvl >= 2 ? candle(18) : undefined),
+        : at(
+            grand ? Grand.archmageDesk(tone(room)) : readingDesk(lvl),
+            c.win - 0.5,
+            WALL,
+            0,
+            lvl >= 2 ? candle(18) : undefined,
+          ),
     ),
   );
   return t;

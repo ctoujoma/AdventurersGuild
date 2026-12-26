@@ -33,6 +33,8 @@ import {
   round,
   type Round,
 } from './kit';
+import { tone } from './maestras';
+import * as Grand from './maestras-muebles';
 import { candleOn, sack, shelf, web } from './piezas';
 import { cornerPile } from './almacen';
 
@@ -258,6 +260,8 @@ const CASK: Round = {
   dark: W[3]!,
   hoop: P.slate,
 };
+/** El gran tonel de la obra maestra, con sus aros de latón. */
+const GREAT_TUN: Round = { ...CASK, ...Grand.TUN, len: 18, hoop: P.amber };
 const BARREL: Round = {
   axis: 'pie',
   cx: 6,
@@ -286,6 +290,7 @@ function barrels(): PixelBuffer {
  */
 function things(room: Room, w: number, look: SalonLook): Thing[] {
   const lvl = room.level;
+  const grand = lvl >= 5;
   const t: Thing[] = [];
   // Sin almacén, los materiales en el rincón de la derecha (crecen hasta su tope).
   const heap = cornerPile(look);
@@ -299,7 +304,13 @@ function things(room: Room, w: number, look: SalonLook): Thing[] {
           task(
             thick(
               emits(
-                at(kettle(lvl), s.x0 + 22, FREE, 0, fire(4, 70, FIRE, false)),
+                at(
+                  grand ? Grand.royalStill() : kettle(lvl),
+                  s.x0 + 22,
+                  FREE,
+                  0,
+                  fire(4, 70, FIRE, false),
+                ),
                 // Vapor de la cúpula y alguna ascua que salta de la boca del hornillo.
                 { kind: 'steam', rate: 3, at: [8, 29, 24, 33] },
                 { kind: 'ember', rate: 1.2, at: [11, 56, 21, 61] },
@@ -311,7 +322,19 @@ function things(room: Room, w: number, look: SalonLook): Thing[] {
           ),
         );
       if (lvl >= 4)
-        t.push(thick(at(tastingTable(), s.x0 + 52, FREE, 0, candle(12, 36, 0.5)), 5, 'madera'));
+        t.push(
+          thick(
+            at(
+              grand ? Grand.sommelierTable(tone(room)) : tastingTable(),
+              s.x0 + 52,
+              FREE,
+              0,
+              candle(12, 36, 0.5),
+            ),
+            5,
+            'madera',
+          ),
+        );
       else
         t.push(
           task(
@@ -324,7 +347,7 @@ function things(room: Room, w: number, look: SalonLook): Thing[] {
     } else if (s.kind === 'mid' && s.i === 1)
       t.push(
         ...row(s, [
-          [fermentTub(lvl), FREE],
+          [grand ? Grand.copperVat() : fermentTub(lvl), FREE],
           [barley(lvl), FREE - 2],
         ]).map((x, k) =>
           k === 0
@@ -338,7 +361,10 @@ function things(room: Room, w: number, look: SalonLook): Thing[] {
     else if (s.kind === 'mid')
       t.push(
         ...row(s, [
-          [lvl >= 3 ? Prop.wineRack() : barrels(), lvl >= 3 ? WALL : FREE],
+          [
+            grand ? Grand.archRack(tone(room)) : lvl >= 3 ? Prop.wineRack() : barrels(),
+            lvl >= 3 ? WALL : FREE,
+          ],
           [bottling(lvl), FREE - 2],
         ]).map((x, k) =>
           k === 1
@@ -354,7 +380,11 @@ function things(room: Room, w: number, look: SalonLook): Thing[] {
       task(
         j === 1
           ? leaky(thick(at(barrels(), c.win, FREE), 10, 'madera'))
-          : leaky(round(at(vat(lvl, j), c.win, FREE), CASK)),
+          : leaky(
+              grand
+                ? round(at(Grand.greatTun(tone(room)), c.win, FREE), GREAT_TUN)
+                : round(at(vat(lvl, j), c.win, FREE), CASK),
+            ),
         j === 1 ? 'barril' : 'cuba',
       ),
     ),
