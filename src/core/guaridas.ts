@@ -1,8 +1,8 @@
 /**
  * Las guaridas (usuario, 25 dic): vencido el jefe de una historia, se sabe dónde vive. Descansa
- * `GUARIDA_DIAS` días y vuelve; se le visita desde su sitio en el mapa. El encargo va al tablón,
- * sin contar para él. Al repetir: la paga, materiales de más, muy poca fama y, de vez en cuando, una
- * legendaria. Desde Platino vuelve más fuerte y con un golpe nuevo: «(II)» y, con cada rango, una más
+ * `GUARIDA_DIAS` días y vuelve; se le visita desde su sitio en el mapa. El encargo solo existe
+ * con su hoja abierta (no se queda en el tablón). Al repetir: la paga, materiales de más, muy poca
+ * fama y, de vez en cuando, una legendaria. Desde Platino vuelve más fuerte y con un golpe nuevo: «(II)» y, con cada rango, una más
  * (`vezDe`, `core/revanchas.ts`).
  */
 import type { BossKind } from '../data/bosses';
@@ -94,7 +94,7 @@ export function preparaVisita(s: GameState, id: string): boolean {
       lugar: placeMsg(g.lugar),
     }),
     ...(g.vez ? { revancha: g.vez } : {}),
-    // (Si al final no va nadie, se quita sola, sin avisos: se prepara otra vez cuando se quiera.)
+    // (Si al final no va nadie, se quita al cerrar su hoja: `ui/App.tsx`.)
     expires: 3,
     guarida: id,
   });

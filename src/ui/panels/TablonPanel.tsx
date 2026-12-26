@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'preact/hooks';
 import { chainDef } from '../../core/chains';
-import type { GameState, Quest } from '../../core/model';
+import type { GameState, Quest, QuestType } from '../../core/model';
 import { RISK_LABELS, moraleBand } from '../../core/party';
 import { outlook, type Outlook } from '../../core/suggest';
 import { dangerClass, dangerLabel, questTypeName, skillName } from '../../data/labels';
@@ -117,8 +117,24 @@ function Outlook({ q, o, game }: { q: Quest; o: Outlook | undefined; game: GameS
  * la historia y el detalle de las pruebas están en su ficha.
  */
 /** El montón de cada nota en el corcho: historias, rumores, urgentes, robos y el resto. */
-const group = (q: Quest) =>
-  q.chain ? 0 : q.rumor ? 1 : q.urgent ? 2 : q.caravan || q.guarida ? 3 : 4;
+const group = (q: Quest) => (q.chain ? 0 : q.rumor ? 1 : q.urgent ? 2 : q.caravan ? 3 : 4);
+
+/** El filtro de arriba: las historias, lo que no espera (rumores, urgentes y robos) o un tipo. */
+type Filtro = 'historias' | 'especiales' | QuestType;
+const montonDe = (q: Quest): Filtro =>
+  q.chain ? 'historias' : q.rumor || q.urgent || q.caravan ? 'especiales' : q.type;
+const FILTROS: readonly Filtro[] = [
+  'historias',
+  'especiales',
+  'Cazar',
+  'Escoltar',
+  'Explorar',
+  'Recuperar',
+  'Investigar',
+  'Limpiar',
+];
+const filtroNombre = (f: Filtro) =>
+  f === 'historias' || f === 'especiales' ? t(`paneles.tablon.filtro.${f}`) : questTypeName(f);
 
 export function TablonPanel({ game, quests, seeAll, onOpen, onSend, onHero }: Props) {
   // El grupo sugerido prueba todos los grupos posibles (unos ms por nota): una vez por cambio
@@ -144,10 +160,18 @@ export function TablonPanel({ game, quests, seeAll, onOpen, onSend, onHero }: Pr
     ...quests.filter((q) => q.chain),
     ...quests.filter((q) => q.rumor),
     ...quests.filter((q) => q.urgent),
-    ...quests.filter((q) => q.caravan || q.guarida),
-    ...quests.filter((q) => !q.chain && !q.rumor && !q.urgent && !q.caravan && !q.guarida),
+    ...quests.filter((q) => q.caravan),
+    ...quests.filter((q) => !q.chain && !q.rumor && !q.urgent && !q.caravan),
   ].sort((a, b) => group(a) - group(b) || +(a.expires > 1) - +(b.expires > 1));
-  const focus = quests.find((q) => q.id === focusId) ?? ordered[0] ?? null;
+  // El filtro (usuario, 26 dic), como el de los héroes; si su montón se vacía, vuelven todos.
+  const [pide, setPide] = useState<Filtro | null>(null);
+  const montones = FILTROS.map((f) => ({
+    f,
+    n: quests.filter((q) => montonDe(q) === f).length,
+  })).filter((x) => x.n > 0);
+  const filtro = montones.some((x) => x.f === pide) ? pide : null;
+  const vistos = filtro ? ordered.filter((q) => montonDe(q) === filtro) : ordered;
+  const focus = vistos.find((q) => q.id === focusId) ?? vistos[0] ?? null;
   const used = new Set(Object.values(drafts).flat());
   const nameOf = (id: string) => game.heroes.find((h) => h.id === id)?.name.split(' ')[0] ?? '';
   const put = (hero: string, qid: string) => {
@@ -190,8 +214,29 @@ export function TablonPanel({ game, quests, seeAll, onOpen, onSend, onHero }: Pr
   if (!quests.length) return <EmptyNote text={t('paneles.tablon.el_tablon_esta_vacio')} />;
   return (
     <>
+      {montones.length > 1 && (
+        <div
+          class="cls-filter notes-filter"
+          role="group"
+          aria-label={t('paneles.tablon.filtro.titulo')}
+        >
+          <button class="cls-chip" aria-pressed={!filtro} onClick={() => setPide(null)}>
+            {t('paneles.heroes.filtro_todos', { n: quests.length })}
+          </button>
+          {montones.map(({ f, n }) => (
+            <button
+              key={f}
+              class="cls-chip"
+              aria-pressed={filtro === f}
+              onClick={() => setPide(filtro === f ? null : f)}
+            >
+              {filtroNombre(f)} <small>{n}</small>
+            </button>
+          ))}
+        </div>
+      )}
       <div class="notes">
-        {ordered.map((q, i) => {
+        {vistos.map((q, i) => {
           const hidden = q.dangerHidden && !seeAll;
           const chain = q.chain ? chainDef(q.chain.id) : null;
           const draft = drafts[q.id];
@@ -228,7 +273,6 @@ export function TablonPanel({ game, quests, seeAll, onOpen, onSend, onHero }: Pr
                 q.rumor ? t('paneles.tablon.de_un_rumor_con') : '',
                 q.urgent ? t('paneles.tablon.urgente_lo_trajo_un') : '',
                 q.caravan ? t('paneles.tablon.de_la_caravana') : '',
-                q.guarida ? t('paneles.tablon.guarida') : '',
                 t('paneles.tablon.pide', { que: q.challenges.map((c) => skillName(c.skill)) }),
                 o && 'est' in o
                   ? t('paneles.tablon.con_tu_mejor_grupo', {
@@ -268,8 +312,6 @@ export function TablonPanel({ game, quests, seeAll, onOpen, onSend, onHero }: Pr
                   <span class="note-new note-urgent-tag">{t('paneles.tablon.urgente')}</span>
                 ) : q.caravan ? (
                   <span class="note-new note-urgent-tag">{t('paneles.tablon.robado')}</span>
-                ) : q.guarida ? (
-                  <span class="note-new note-urgent-tag">{t('paneles.tablon.guarida')}</span>
                 ) : (
                   q.fresh && <span class="note-new">{t('paneles.tablon.nuevo')}</span>
                 )}

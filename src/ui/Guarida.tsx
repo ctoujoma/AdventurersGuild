@@ -1,40 +1,20 @@
 import type { GameState } from '../core/model';
 import { jefeMsg, visitable, type Guarida } from '../core/guaridas';
+import { bossCara } from '../art/bossCalco';
 import { t, tx } from '../textos';
+import { BufferImage } from './BufferImage';
 
-/** La boca de la cueva: k contorno, g piedra, d piedra en sombra, o los ojos. */
-const DIBUJO = [
-  '....kkkkk....',
-  '..kkgggggkk..',
-  '.kgggggggggk.',
-  '.kggkkkkkggk.',
-  'kggkkkkkkkggk',
-  'kggkkokokkggk',
-  'kggkkkkkkkggk',
-  'kgdkkkkkkkdgk',
-  'kddkkkkkkkddk',
-  'kkkkkkkkkkkkk',
-];
-
-/** La marca de una guarida: roja con ojos si el jefe está; gris si descansa. */
-export function Cueva({ despierta, size = 26 }: { despierta: boolean; size?: number }) {
+/**
+ * El emblema de una guarida: la cara de su jefe. Si está, en oro y latiendo, con un «!»; si descansa,
+ * en gris y con los días que le faltan; si ya va alguien, sin aviso.
+ */
+export function Emblema({ game, g, scale = 1 }: { game: GameState; g: Guarida; scale?: number }) {
+  const lista = visitable(game, g.id);
   return (
-    <svg
-      class={`cueva ${despierta ? '' : 'duerme'}`}
-      viewBox="0 0 13 10"
-      width={size}
-      height={(size * 10) / 13}
-      shape-rendering="crispEdges"
-      aria-hidden="true"
-    >
-      {DIBUJO.flatMap((fila, y) =>
-        [...fila].map((c, x) =>
-          c === '.' ? null : (
-            <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" class={`c-${c}`} />
-          ),
-        ),
-      )}
-    </svg>
+    <span class={`emblema ${lista ? 'is-lista' : g.faltan ? 'is-duerme' : ''}`} aria-hidden="true">
+      <BufferImage buf={bossCara(g.boss)} scale={scale} />
+      {lista ? <b>!</b> : g.faltan ? <b>{g.faltan}</b> : null}
+    </span>
   );
 }
 
@@ -61,7 +41,7 @@ export function GuaridaFicha({
   const lista = visitable(game, g.id);
   return (
     <div class="mc-guarida">
-      <Cueva despierta={lista} size={39} />
+      <Emblema game={game} g={g} scale={2} />
       <span>
         <b>{guaridaNombre(g)}</b>
         <span class="row-sub">{guaridaEstado(game, g)}</span>

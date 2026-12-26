@@ -9,7 +9,7 @@ import type { BossKind } from '../data/bosses';
 import { bossArt, type BossArt, type BossPose } from './bosses';
 import { cenizaArt, dragonaArt, expFoeArt, reinaArt, reyArt, sierpeArt } from './expFoes';
 import type { FoeArt } from './foes';
-import type { PixelBuffer } from './pixel';
+import { PixelBuffer } from './pixel';
 
 /** Los jefes que ya salen de un calco (y de cuál). */
 const BOSS_CALCO: Partial<Record<BossKind, () => FoeArt>> = {
@@ -103,4 +103,28 @@ export function bossArtFor(kind: BossKind): BossArt {
 export function bossStill(kind: BossKind): PixelBuffer {
   const a = bossArtFor(kind);
   return a.seq?.ready?.[0] ?? a.poses.ready;
+}
+
+/** Dónde tiene la cabeza cada uno en su dibujo quieto (el medio). */
+const CABEZA: Record<BossKind, readonly [number, number]> = {
+  bestia: [48, 15],
+  ahogado: [48, 13],
+  sierpe: [63, 29],
+  jabali: [70, 33],
+  reina: [49, 15],
+  dragona: [78, 16],
+  archivero: [33, 15],
+};
+const caras = new Map<BossKind, PixelBuffer>();
+
+/** La cara de un jefe, a su tamaño (28 × 26): su emblema en el mapa y en la hoja de su visita. */
+export function bossCara(kind: BossKind): PixelBuffer {
+  let b = caras.get(kind);
+  if (!b) {
+    const [x, y] = CABEZA[kind];
+    b = new PixelBuffer(28, 26);
+    b.blit(bossStill(kind), 14 - x, 13 - y);
+    caras.set(kind, b);
+  }
+  return b;
 }

@@ -413,8 +413,10 @@ export type Action =
    */
   | { type: 'collect'; what: 'caja' | 'sala' | 'taller'; id?: string }
   | { type: 'choose'; index: number }
-  /** Poner en el tablón la visita a un jefe vencido (`id`, su historia; `core/guaridas.ts`). */
+  /** Preparar la visita a un jefe vencido (`id`, su historia; `core/guaridas.ts`). */
   | { type: 'visitar'; id: string }
+  /** Quitar un encargo del tablón (las historias y los rescates, no). */
+  | { type: 'descartar'; id: string }
   /** La pieza que se queda del premio de un rango nuevo (`core/ranks.ts`). */
   | { type: 'premioRango'; index: number }
   | { type: 'custom'; patch: Partial<Pick<Custom, 'name' | 'color' | 'symbol'>> }
@@ -731,6 +733,9 @@ function quest(s: GameState, rng: Rng): Quest {
 }
 
 // ---------- Acciones ----------
+
+/** Si se puede quitar del tablón: las historias y los rescates, no (se perderían). */
+export const descartable = (q: Quest): boolean => !q.chain && !q.rescue;
 
 export function reduce(state: GameState, action: Action): GameState {
   const hecho = reduceAction(state, action);
@@ -1203,6 +1208,11 @@ function reduceAction(state: GameState, action: Action): GameState {
     case 'visitar': {
       const s = structuredClone(state);
       return preparaVisita(s, action.id) ? s : state;
+    }
+    case 'descartar': {
+      const q = state.quests.find((x) => x.id === action.id);
+      if (!q || !descartable(q)) return state;
+      return { ...state, quests: state.quests.filter((x) => x !== q) };
     }
     case 'premioRango': {
       if (!state.premios?.[0]?.piezas[action.index]) return state;

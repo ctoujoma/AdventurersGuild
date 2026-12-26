@@ -1,5 +1,5 @@
 /**
- * Echar a quien espera en la barra (héroe o trabajador): una X junto a «Contratar» que pregunta
+ * Quitar algo preguntando antes. Con `name`, echar a quien espera en la barra (héroe o trabajador): una X junto a «Contratar» que pregunta
  * antes. El diálogo va al cuerpo de la página (una ficha con `transform` lo recortaría).
  */
 import { useState } from 'preact/hooks';
@@ -8,22 +8,32 @@ import { help } from './HoldHelp';
 import { Icon } from './icons';
 import { t } from '../textos';
 
-export function RejectAsk({ name, onReject }: { name: string; onReject: () => void }) {
+type Props = { onReject: () => void } & (
+  | { name: string }
+  /** Con sus propias palabras (un encargo del tablón): un botón con texto en vez de la X. */
+  | { pregunta: string; boton: string; si: string }
+);
+
+export function RejectAsk(p: Props) {
+  const { onReject } = p;
   const [ask, setAsk] = useState(false);
-  const q = t('paneles.crewlist.descartar_pregunta', { nombre: name });
+  const q = 'name' in p ? t('paneles.crewlist.descartar_pregunta', { nombre: p.name }) : p.pregunta;
+  const label = 'name' in p ? t('paneles.crewlist.descartar_a', { nombre: p.name }) : p.boton;
+  const open = (e: MouseEvent) => {
+    e.stopPropagation();
+    setAsk(true);
+  };
   return (
     <>
-      <button
-        class="btn-icon reject-x"
-        aria-label={t('paneles.crewlist.descartar_a', { nombre: name })}
-        {...help(t('paneles.crewlist.descartar_a', { nombre: name }))}
-        onClick={(e) => {
-          e.stopPropagation();
-          setAsk(true);
-        }}
-      >
-        <Icon name="close" size={14} />
-      </button>
+      {'name' in p ? (
+        <button class="btn-icon reject-x" aria-label={label} {...help(label)} onClick={open}>
+          <Icon name="close" size={14} />
+        </button>
+      ) : (
+        <button class="linklike qs-quitar" onClick={open}>
+          {label}
+        </button>
+      )}
       {ask &&
         createPortal(
           <div class="card-backdrop confirm-backdrop" onClick={() => setAsk(false)}>
@@ -42,7 +52,7 @@ export function RejectAsk({ name, onReject }: { name: string; onReject: () => vo
                     onReject();
                   }}
                 >
-                  {t('ficha.herocard.rechazar')}
+                  {'name' in p ? t('ficha.herocard.rechazar') : p.si}
                 </button>
                 <button class="btn btn-wood" onClick={() => setAsk(false)}>
                   {t('ficha.herocard.no')}

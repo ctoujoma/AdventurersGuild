@@ -5,6 +5,10 @@ import { canSend } from '../core/game';
 import { restHours } from '../core/infirmary';
 import type { GameState, Quest } from '../core/model';
 import { chainDef } from '../core/chains';
+import { guaridas, jefeMsg } from '../core/guaridas';
+import { placeName } from '../data/places';
+import { Emblema } from './Guarida';
+import { RejectAsk } from './RejectAsk';
 import { PERKS, partyClasses, tripDays } from '../core/classes';
 import { RISK_LABELS, skill } from '../core/party';
 import { questEstimate } from '../core/resolve';
@@ -35,14 +39,18 @@ interface Props {
   onCloseAll?: () => void;
   /** `unguard`: alguno del grupo está de guardia y la deja para ir. */
   onSend: (ids: string[], unguard: boolean) => void;
+  /** Quitarlo del tablón (las historias, los rescates y las guaridas, no). */
+  onQuitar?: () => void;
 }
 
 /**
  * Ficha de un encargo, como hoja desde abajo: cifras en chapas, la historia plegada, el riesgo con
  * sus barras y quién va en una rejilla de retratos.
  */
-export function QuestSheet({ game, quest: q, onClose, from, onCloseAll, onSend }: Props) {
+export function QuestSheet({ game, quest: q, onClose, from, onCloseAll, onSend, onQuitar }: Props) {
   const [sel, setSel] = useState<string[]>([]);
+  /** El jefe al que se visita, si es en su guarida. */
+  const cueva = q.guarida ? guaridas(game).find((g) => g.id === q.guarida) : undefined;
   /** La formación de esta salida (T4.4, con Beta; sin ella, la de serie). */
   const [warn, setWarn] = useState<string | null>(null);
   /** La historia del encargo, plegada a dos líneas hasta que se toca. */
@@ -158,6 +166,15 @@ export function QuestSheet({ game, quest: q, onClose, from, onCloseAll, onSend }
                     })}
             </span>
           </header>
+          {cueva && (
+            <div class="qs-jefe">
+              <Emblema game={game} g={cueva} scale={2} />
+              <span>
+                <b>{tx(jefeMsg(cueva, 'nombre'))}</b>
+                <span class="row-sub">{placeName(cueva.lugar)}</span>
+              </span>
+            </div>
+          )}
           <div class="chips qs-facts">
             <span class="fact" {...help(t('paneles.questsheet.paga_si_sale_bien'))}>
               <Icon name="coin" size={12} />
@@ -194,6 +211,14 @@ export function QuestSheet({ game, quest: q, onClose, from, onCloseAll, onSend }
           >
             {tx(q.text)}
           </button>
+          {onQuitar && (
+            <RejectAsk
+              pregunta={t('paneles.questsheet.quitar_pregunta', { titulo: tx(q.title) })}
+              boton={t('paneles.questsheet.quitar')}
+              si={t('paneles.questsheet.quitar_si')}
+              onReject={onQuitar}
+            />
+          )}
 
           <div class={`estimate est-${party.length ? est.level : 'none'}`}>
             <div class="est-head">

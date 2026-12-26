@@ -169,6 +169,19 @@ describe('guaridas de los jefes', () => {
     ]);
   });
 
+  it('se quita del tablón al dejarla, y se puede preparar otra vez; una historia no se quita', () => {
+    const s = reduce(conBestia(), { type: 'visitar', id: 'hondogris' });
+    const q = visitaDe(s, 'hondogris')!;
+    const fuera = reduce(s, { type: 'descartar', id: q.id });
+    expect(fuera.quests).toEqual([]);
+    expect(visitaDe(reduce(fuera, { type: 'visitar', id: 'hondogris' }), 'hondogris')).toBeTruthy();
+    const historia = {
+      ...s,
+      quests: [{ ...q, guarida: undefined, chain: { id: 'sierpe', step: 1 } }],
+    };
+    expect(reduce(historia, { type: 'descartar', id: q.id })).toBe(historia);
+  });
+
   it('descansa diez días y, al volver, se avisa una vez', () => {
     const s = conBestia(36);
     expect(guaridas(s)[0]).toMatchObject({ hace: 4, faltan: GUARIDA_DIAS - 4 });

@@ -3,8 +3,8 @@ import { bandKey } from '../../core/bestiary';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { fogBuffer, mapBuffer, mapStyleFor } from '../../art/map';
 import { chainDef } from '../../core/chains';
-import { guaridas, visitable } from '../../core/guaridas';
-import { Cueva, GuaridaFicha, guaridaEstado, guaridaNombre } from '../Guarida';
+import { guaridas } from '../../core/guaridas';
+import { Emblema, GuaridaFicha, guaridaEstado, guaridaNombre } from '../Guarida';
 import { customOf } from '../../core/game';
 import type { GameState, Heading, Hero, Quest } from '../../core/model';
 import { dangerClass } from '../../data/labels';
@@ -39,7 +39,7 @@ import { OX, OY, expPoint } from '../../art/expGeo';
 interface Props {
   game: GameState;
   onQuest: (id: string) => void;
-  /** Preparar la visita a un jefe en su guarida (su historia): al tablón y su hoja, abierta. */
+  /** Preparar la visita a un jefe en su guarida (su historia): su hoja, abierta. */
   onVisita: (id: string) => void;
   onHero: (id: string) => void;
   /** Abre la ficha «Encargo en curso» de un grupo fuera. */
@@ -193,6 +193,8 @@ export function MapPanel({
   // El recorrido de las historias se enseña solo mientras están a medias (usuario, 25 dic).
   const enMarcha = (game.chains ?? []).filter((c) => c.status === 'activa');
   const cuevas = guaridas(game);
+  // La visita a una guarida no es un encargo aparte: la cuenta su emblema.
+  const encargos = game.quests.filter((q) => !q.guarida);
   const missing = game.heroes.filter((h) => h.status === 'desaparecido');
   const exps = game.expeditions ?? [];
   const pinsAt: Record<string, number> = {};
@@ -435,7 +437,7 @@ export function MapPanel({
     placed.push({ x: t.x - labelW(tn) / 2, y: t.y - 12, w: labelW(tn), h: 30 });
     // Los avisos de encargo, encima del punto de su sitio: también se reservan.
     const pins: Record<string, number> = {};
-    for (const q of game.quests) {
+    for (const q of encargos) {
       const n = (pins[q.place] = (pins[q.place] ?? 0) + 1) - 1;
       const at = screen(placeAt(q.place).x, placeAt(q.place).y);
       placed.push({ x: at.x + n * 18 - 9, y: at.y - 22, w: 18, h: 18 });
@@ -449,7 +451,7 @@ export function MapPanel({
       if (wide) placed.push({ x: at.x - 50, y: at.y + r, w: 100, h: 16 });
     }
     const busy = (n: string) =>
-      game.quests.some((q) => q.place === n) ||
+      encargos.some((q) => q.place === n) ||
       game.missions.some((m) => m.quest.place === n) ||
       missing.some((h) => h.lostAt === n);
     const order = Object.keys(PLACE_INFO)
@@ -476,7 +478,7 @@ export function MapPanel({
   }
 
   // ---------- Ficha flotante ----------
-  const questsAt = (name: string) => game.quests.filter((q) => q.place === name);
+  const questsAt = (name: string) => encargos.filter((q) => q.place === name);
   const missionsTo = (name: string) => game.missions.filter((m) => m.quest.place === name);
   const days = (n: number) => (
     <Stat icon="reloj" label={span(n)}>
@@ -595,7 +597,7 @@ export function MapPanel({
       const def = chainDef(cs.id);
       const at = cs.step;
       const p = placeAt(def.steps[at]!.place);
-      const q = game.quests.find((x) => x.chain?.id === cs.id);
+      const q = encargos.find((x) => x.chain?.id === cs.id);
       const left = def.steps.length - cs.step - 1;
       card = {
         ...screen(p.x, p.y),
@@ -965,7 +967,7 @@ export function MapPanel({
                         tap(() => setInfo({ kind: 'place', name: n }))();
                       }}
                     >
-                      {g ? <Cueva despierta={visitable(game, g.id)} /> : <i />}
+                      {g ? <Emblema game={game} g={g} /> : <i />}
                       {shown.has(n) && <small aria-hidden="true">{placeName(n)}</small>}
                     </button>
                   );
@@ -1015,7 +1017,7 @@ export function MapPanel({
                   );
                 });
               })}
-              {game.quests.map((q) => {
+              {encargos.map((q) => {
                 const p = placeAt(q.place);
                 const n = (pinsAt[q.place] = (pinsAt[q.place] ?? 0) + 1) - 1;
                 const hidden = q.dangerHidden && level < 2;
