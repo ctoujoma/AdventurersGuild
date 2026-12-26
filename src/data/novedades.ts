@@ -12,6 +12,9 @@ import filtro from '../assets/novedades/heroes-filtro.jpg';
 import vender from '../assets/novedades/almacen-vender.jpg';
 import subir from '../assets/novedades/recibidor-subir.jpg';
 import pasarela from '../assets/novedades/recibidor-pasarela.jpg';
+import sotanoLados from '../assets/novedades/sotano-lados.jpg';
+import sotanoJardin from '../assets/novedades/sotano-jardin.jpg';
+import sotanoCasas from '../assets/novedades/sotano-casas.jpg';
 import menus from '../assets/novedades/fluidez-menus.jpg';
 import carga from '../assets/novedades/fluidez-carga.jpg';
 import lista from '../assets/novedades/fluidez-heroes.jpg';
@@ -275,5 +278,8 @@ export const NEWS_DECKS: Record<string, NewsDeck> = {
       own(bandasSalto, 'salto'),
       own(bandasFicha, 'ficha'),
     ],
+  },
+  sotano: {
+    slides: [own(sotanoLados, 'lados'), own(sotanoJardin, 'jardin'), own(sotanoCasas, 'casas')],
   },
 };
