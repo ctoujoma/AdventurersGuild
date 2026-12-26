@@ -1293,13 +1293,16 @@ export function runCombat(setup: CombatSetup, orders?: readonly Order[]): Combat
  */
 export function jefeFuerza(boss: BossKind, niveles: readonly number[]): number | undefined {
   if (engineNuevo() < 2 || !niveles.length) return undefined;
-  const altos = [...niveles].sort((a, b) => b - a).slice(0, 3);
-  const media = altos.reduce((a, b) => a + b, 0) / altos.length;
   return (
-    fuerzaNivel(Math.max(media, JEFE_NIVEL_MIN[boss] ?? 1)) *
+    fuerzaNivel(Math.max(nivelGrupo(niveles), JEFE_NIVEL_MIN[boss] ?? 1)) *
     (JEFE_PESO[boss] ?? 1) *
     JEFE_CUANTOS[niveles.length >= 4 ? 4 : 3]
   );
+}
+/** El nivel de un grupo contra un jefe: la media de los tres más altos. */
+export function nivelGrupo(niveles: readonly number[]): number {
+  const altos = [...niveles].sort((a, b) => b - a).slice(0, 3);
+  return altos.reduce((a, b) => a + b, 0) / altos.length;
 }
 /** La fuerza común a ese nivel (`JEFE_NIVEL`, en línea recta entre sus puntos). */
 function fuerzaNivel(nv: number): number {
