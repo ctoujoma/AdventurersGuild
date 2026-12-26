@@ -17,6 +17,10 @@ def img(m):
     ext = m.group(1).rsplit('.', 1)[1]
     return 'data:image/' + ext + ';base64,' + base64.b64encode(open(path, 'rb').read()).decode()
 js = re.sub(r'new URL\("([\w.-]+\.(?:webp|gif|png))",import\.meta\.url\)\.href', lambda m: '"' + img(m) + '"', js)
+# Los .jpg son las diapositivas de novedades: juntos pasan del tamaño máximo de un artefacto, así que van
+# en blanco (solo en la versión de pruebas).
+BLANK = '"data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"'
+js = re.sub(r'new URL\("[\w.-]+\.jpg",import\.meta\.url\)\.href', lambda m: BLANK, js)
 assert 'import.meta.url' not in js
 js = js.replace('</script', '<\\/script')
 html = ('<title>El Jarro Partido</title>\n<meta name="theme-color" content="#181425">\n'
