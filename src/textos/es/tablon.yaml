@@ -73,7 +73,7 @@ privado:
   sal: "Que me vean mis amigos"
   borra: "Borrar mis datos"
   seguro: "¿Seguro?"
-  borrado: "Borrado. No mandamos nada más."
+  borrado: "Borrado. El tablón ya no manda nada más."
 # Los nombres por piezas: «El Jarro Errante de la Colina». Las listas, igual de largas en todos los idiomas
 # (el puente guarda la posición) y solo se añade al final. En español, «como» no cambia con el género.
 nombre: "{que} {como}{hay, select, si { {lugar}} other {}}"
