@@ -5,7 +5,7 @@ import { jefeFuerza, missionCombat } from './combat';
 import { newGame } from './game';
 import { generateHero } from './generate';
 import { setBeta } from './motor/beta';
-import { bossChance } from './poder';
+import { bossChance, poderPara } from './poder';
 import { partyScorer, questEstimate } from './resolve';
 import { Rng } from './rng';
 import type { Hero, Mission } from './model';
@@ -64,6 +64,11 @@ describe('el riesgo de un jefe de historia (Beta)', () => {
     expect(bossChance('bestia', { ...g, poder: 1.4 })).toBeGreaterThan(p);
     expect(bossChance('bestia', { ...g, arma: -1 })).toBeLessThan(p);
     expect(bossChance('bestia', { ...g, arma: 1 })).toBeGreaterThan(p);
+  });
+
+  it('la raya de la hoja es el poder con que ese grupo lo tendría hecho', () => {
+    const g = { cuantos: 4, vida: 0.8, arma: 0.5 };
+    expect(bossChance('sierpe', { ...g, poder: poderPara('sierpe', g, 0.75) })).toBeCloseTo(0.75);
   });
 
   it('la hoja y el grupo sugerido hacen la misma cuenta', () => {

@@ -598,6 +598,9 @@ questsheet:
   jefe_desconocido: "Unknown boss"
   jefe_aqui: "Waiting for you in this quest."
   jefe_al_final: "Waiting for you at the end of this story."
+  contra_el_jefe: "Against the boss"
+  raya_jefe: "The mark shows what it takes to make it easy."
+  jefe_sin_grupo: "It all comes down to the fight. Pick a party to see how it would go."
   quitar_pregunta: 'Take "{titulo}" off the board? It won''t come back.'
   quitar_si: "Take it off"
   habilidad: "{habilidad} {n}"

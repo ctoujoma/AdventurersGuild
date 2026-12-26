@@ -6632,6 +6632,10 @@ button.crew-alert {
 .qs-jefe .row-sub {
   display: block;
 }
+.est-jefe {
+  margin: 6px 0 0;
+  font-size: var(--t-s);
+}
 .qs-quitar {
   align-self: flex-start;
   min-height: 32px;

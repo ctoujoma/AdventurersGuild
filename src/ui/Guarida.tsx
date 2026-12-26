@@ -19,11 +19,24 @@ export function Emblema({ game, g, scale = 1 }: { game: GameState; g: Guarida; s
   );
 }
 
-/** El jefe que espera al final de una historia: su cara, o un «?» si aún no os habéis enfrentado. */
-export function RetratoJefe({ boss, visto }: { boss: BossKind; visto: boolean }) {
+/**
+ * El jefe del final de una historia: su cara, o un «?» si aún no os habéis enfrentado, y por qué
+ * paso se va («2/3»), para que nadie crea que ya toca pelear con él.
+ */
+export function RetratoJefe({
+  boss,
+  visto,
+  paso,
+}: {
+  boss: BossKind;
+  visto: boolean;
+  /** «2/3»: este encargo y el del jefe. */
+  paso: string;
+}) {
   return (
     <span class={`emblema ${visto ? 'is-lista' : 'is-oculto'}`} aria-hidden="true">
       {visto ? <BufferImage buf={bossCara(boss)} scale={2} /> : '?'}
+      <b>{paso}</b>
     </span>
   );
 }
