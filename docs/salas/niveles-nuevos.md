@@ -55,6 +55,7 @@ que acababan en el 4 y el **4** en las demás y en la torre. **Pintados, pero si
 aún no deja construirlos. Se ven en Ajustes › modo prueba › «Ver las salas en su último nivel
 pintado», que cambia lo que se ve y no toca la partida. Código: `salas/maestras*.ts`,
 `salas/cuatro-muebles.ts` y `salas/lamparas.ts`; capturas en `capturas/niveles/maestras/`.
+Página para verlas y comparar: https://claude.ai/artifact/X6ixTDFUWMKwVmL4VkGLWP.
 
 Lo común: cada una con **paredes, suelo, costados, marcos de ventana y lámpara propios** (no el
 acabado de lujo repetido del nivel 4) y uno o dos muebles que no hay en ninguna otra.

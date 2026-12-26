@@ -3,6 +3,7 @@
 26 de diciembre. Pedido del usuario: «una propuesta de plan para diseñar un sistema de decoración que
 nos deje añadir ítems decorativos en las salas y moverlos de sitio», y si el pintor se junta con
 esto o va aparte. **No hay código**: se decide por partes (**DE1–DE8**, al final).
+Resumen en página: https://claude.ai/artifact/X6ixTDFUWMKwVmL4VkGLWP.
 
 ## 1. En corto
 
