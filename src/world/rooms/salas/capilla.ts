@@ -28,6 +28,9 @@ import {
   type Thing,
   type WallCtx,
 } from './kit';
+import { tone } from './maestras-kit';
+import { grandLamp } from './lamparas';
+import * as Grand from './cuatro-muebles';
 import { candleOn, web } from './piezas';
 import { cloth, tintOf, type Cloth } from './tintes';
 
@@ -282,19 +285,20 @@ function things(room: Room, w: number): Thing[] {
   const lvl = room.level;
   const cells = cellsOf(room, w);
   const m = mid(cells);
-  const t: Thing[] = [lampOver(cells, w, lvl)];
+  const grand = lvl >= 4;
+  const t: Thing[] = [lampOver(cells, w, lvl, grandLamp(room.type, lvl))];
   for (const s of stretchesOf(room, w)) {
     if (s.kind === 'left')
       t.push(
         ...row(s, [
-          [saint(), WALL],
+          [grand ? Grand.angel() : saint(), WALL],
           [votive(lvl), WALL, VOTIVE(lvl)],
         ]),
       );
     else if (s.kind === 'mid' && s.i === 1)
       t.push(
         ...row(s, [
-          [pulpit(lvl, cloth(room, HOUSE)), WALL],
+          [grand ? Grand.pipeOrgan(tone(room)) : pulpit(lvl, cloth(room, HOUSE)), WALL],
           [votive(lvl), WALL, VOTIVE(lvl)],
         ]),
       );
@@ -305,14 +309,20 @@ function things(room: Room, w: number): Thing[] {
   cells.forEach((c, j) => {
     if (c === m)
       t.push({
-        ...at(altar(lvl, cloth(room, HOUSE)), c.win, WALL, 0, {
-          dy: 14,
-          r: 60,
-          color: CANDLE,
-          power: 0.7,
-          flicker: 0.15,
-          flames: [-12, 12].map((dx) => ({ dx, dy: 1, size: 0.3 })),
-        }),
+        ...at(
+          grand ? Grand.goldAltar(tone(room)) : altar(lvl, cloth(room, HOUSE)),
+          c.win,
+          WALL,
+          0,
+          {
+            dy: 14,
+            r: 60,
+            color: CANDLE,
+            power: 0.7,
+            flicker: 0.15,
+            flames: [-12, 12].map((dx) => ({ dx, dy: 1, size: 0.3 })),
+          },
+        ),
         poi: 'pray',
       });
     else if (j === 0) t.push(at(kneeler(cloth(room, HOUSE)), c.win, WALL));

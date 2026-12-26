@@ -27,6 +27,8 @@ import {
   type Thing,
   type WallCtx,
 } from './kit';
+import * as Grand from './cuatro-muebles';
+import { tone } from './maestras-kit';
 
 const CLOAKS: Ramp[] = [
   [P.plum, P.wine, P.red, P.coral],
@@ -230,6 +232,28 @@ export function streetDoor(b: PixelBuffer, x: number, y: number, level: number, 
     b.hline(x - 1, y + 53, 19, P.steel);
     return;
   }
+  if (level >= 4) {
+    // La de gala: cuarterones con el escudo, marco dorado y clavos de oro.
+    b.rect(x, y, 17, 2, P.gold);
+    b.vline(x, y, 54, P.amber);
+    b.vline(x + 16, y, 54, P.amber);
+    for (const [py, ph] of [
+      [y + 5, 13],
+      [y + 22, 11],
+      [y + 39, 12],
+    ] as const) {
+      b.rect(x + 3, py, 11, ph, P.wine);
+      b.hline(x + 3, py, 11, P.gold);
+      b.hline(x + 3, py + ph - 1, 11, P.amber);
+      b.vline(x + 3, py, ph, P.gold);
+      b.vline(x + 13, py, ph, P.amber);
+      b.rect(x + 7, py + 3, 3, ph - 7, P.lemon);
+      b.hline(x + 6, py + 4, 5, P.lemon);
+    }
+    b.rect(x + 11, y + 34, 3, 3, P.lemon);
+    b.set(x + 12, y + 37, P.gold);
+    return;
+  }
   const bands = level >= 2 ? [y + 8, y + 26, y + 44] : [y + 10, y + 38];
   for (const by of bands) {
     b.hline(x + 2, by, 13, P.steel);
@@ -368,11 +392,19 @@ function floor(b: PixelBuffer, room: Room) {
 /** Todo pegado a la pared: el suelo de delante es el paso de la puerta y el de los de guardia. */
 function things(room: Room, w: number): Thing[] {
   const lvl = room.level;
-  const t: Thing[] = [at(bench(lvl, cloth(room, cushion(lvl))), SPOT.bench, WALL - 4)];
-  if (lvl >= 2) t.push(at(lectern(lvl), SPOT.lectern, WALL));
-  t.push(
-    at(lvl >= 3 ? Prop.armorStand() : lvl >= 2 ? Prop.trunk() : Prop.crate(), SPOT.corner, WALL),
-  );
+  const grand = lvl >= 4;
+  const seat = grand ? Grand.velvetBench(tone(room)) : bench(lvl, cloth(room, cushion(lvl)));
+  const t: Thing[] = [at(seat, SPOT.bench, WALL - 4)];
+  if (lvl >= 2)
+    t.push(at(grand ? Grand.honorLectern(tone(room)) : lectern(lvl), SPOT.lectern, WALL));
+  const corner = grand
+    ? Grand.paradeArmor(tone(room))
+    : lvl >= 3
+      ? Prop.armorStand()
+      : lvl >= 2
+        ? Prop.trunk()
+        : Prop.crate();
+  t.push(at(corner, SPOT.corner, WALL));
   if (lvl >= 2) t.push(swings(hung(alarmBell(), SPOT.bell, MID), { kind: 'campana' }));
   // El puesto de los de guardia: dos taburetes y el barril de jugar entre ellos.
   for (const x of SPOT.guards) t.push(at(Prop.stool(), x, SPOT.guardZ));

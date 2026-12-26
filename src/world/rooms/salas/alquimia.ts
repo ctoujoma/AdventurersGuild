@@ -27,6 +27,8 @@ import {
   type Thing,
   type WallCtx,
 } from './kit';
+import { tone } from './maestras-kit';
+import * as Grand from './cuatro-muebles';
 import { candleOn, herbs, jar, shelf, web } from './piezas';
 
 /** Los líquidos: verde del alambique, azul de la retorta y morado del caldero. */
@@ -275,20 +277,39 @@ function wall(b: PixelBuffer, room: Room, _look: SalonLook, { cells, ruin }: Wal
  */
 function things(room: Room, w: number): Thing[] {
   const lvl = room.level;
+  const grand = lvl >= 4;
+  const c = tone(room);
   const t: Thing[] = [];
   const stillAt = (x: number, color: RGB) =>
     task(
-      emits(thick(at(still(lvl), x, FREE, 0, brew(14, color, lvl)), 9, 'madera'), {
-        kind: 'bubble',
-        rate: 1.2 + lvl * 0.4,
-        at: [6, 10, 12, 15],
-      }),
+      emits(
+        thick(
+          at(grand ? Grand.grandStill(c) : still(lvl), x, FREE, 0, brew(14, color, lvl)),
+          9,
+          'madera',
+        ),
+        {
+          kind: 'bubble',
+          rate: 1.2 + lvl * 0.4,
+          at: [6, 10, 12, 15],
+        },
+      ),
       'alambique',
     );
   const potAt = (x: number) =>
     task(
       emits(
-        thick(at(cauldron(lvl), x, FREE + 2, 0, brew(8, GLOW_GREEN, lvl - 1)), 8, 'metal'),
+        thick(
+          at(
+            grand ? Grand.runeCauldron(c) : cauldron(lvl),
+            x,
+            FREE + 2,
+            0,
+            brew(8, GLOW_GREEN, lvl - 1),
+          ),
+          8,
+          'metal',
+        ),
         { kind: 'bubble', rate: 2 + lvl * 0.5, at: [6, 2, 18, 4] },
         { kind: 'steam', rate: 1.5, at: [6, 0, 18, 3] },
       ),
@@ -302,9 +323,11 @@ function things(room: Room, w: number): Thing[] {
     else t.push(thick(at(flaskStool(lvl), Math.min(s.x0 + 8, w - 9), FREE + 4), 5, 'madera'));
   }
   // Bajo las ventanas, el atril y, en la de en medio, otro caldero.
-  cellsOf(room, w).forEach((c, j) =>
+  cellsOf(room, w).forEach(({ win }, j) =>
     t.push(
-      j % 2 === 0 ? task(thick(at(lectern(lvl), c.win, FREE), 5, 'madera'), 'atril') : potAt(c.win),
+      j % 2 === 0
+        ? task(thick(at(grand ? Grand.grimoire(c) : lectern(lvl), win, FREE), 5, 'madera'), 'atril')
+        : potAt(win),
     ),
   );
   return t;

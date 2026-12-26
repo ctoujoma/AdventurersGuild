@@ -33,7 +33,7 @@ import {
   round,
   type Round,
 } from './kit';
-import { tone } from './maestras';
+import { tone } from './maestras-kit';
 import * as Grand from './maestras-muebles';
 import { candleOn, sack, shelf, web } from './piezas';
 import { cornerPile } from './almacen';

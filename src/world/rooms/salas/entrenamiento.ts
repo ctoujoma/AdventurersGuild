@@ -31,7 +31,7 @@ import {
   type Thing,
   type WallCtx,
 } from './kit';
-import { tone } from './maestras';
+import { tone } from './maestras-kit';
 import * as Grand from './maestras-muebles';
 import { candleOn, earthOn, web } from './piezas';
 import { cloth, tintOf, type Cloth } from './tintes';

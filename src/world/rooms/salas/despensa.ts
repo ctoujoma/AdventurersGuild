@@ -24,6 +24,8 @@ import {
   type Thing,
   type WallCtx,
 } from './kit';
+import { tone } from './maestras-kit';
+import * as Grand from './cuatro-muebles';
 import { cheese, jar, loaf, sack, shelf, web } from './piezas';
 
 // ---------- Piezas ----------
@@ -253,12 +255,13 @@ function sconceSpot(cells: Cell[]): [number, number] | null {
  */
 function things(room: Room, w: number): Thing[] {
   const lvl = room.level;
+  const grand = lvl >= 4;
   const t: Thing[] = [];
   for (const s of stretchesOf(room, w)) {
     if (s.kind === 'left')
       t.push(
         ...row(s, [
-          [pantryShelf(lvl, 0), WALL],
+          [grand ? Grand.marketShelf(tone(room)) : pantryShelf(lvl, 0), WALL],
           [grain(lvl), WALL - 2],
         ]),
       );
@@ -279,7 +282,9 @@ function things(room: Room, w: number): Thing[] {
     else t.push(at(Prop.barrel(), Math.min(s.x0 + 8, w - 9), WALL));
   }
   const cells = cellsOf(room, w);
-  cells.forEach((c, j) => t.push(at(j === 1 ? basket() : crates(lvl, j), c.win, WALL)));
+  cells.forEach((c, j) =>
+    t.push(at(j === 1 ? basket() : grand ? Grand.plenty() : crates(lvl, j), c.win, WALL)),
+  );
   const sc = sconceSpot(cells);
   if (lvl >= 2 && sc) t.push(wallLight(room, sc[0], sc[1]));
   return t;

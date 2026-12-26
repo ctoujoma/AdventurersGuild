@@ -30,6 +30,7 @@ import {
   type Thing,
   type WallCtx,
 } from './kit';
+import * as Grand from './cuatro-muebles';
 import { shelf, web } from './piezas';
 import { cloth, type Cloth } from './tintes';
 
@@ -337,6 +338,10 @@ function wall(b: PixelBuffer, room: Room, _look: SalonLook, { cells, ruin }: Wal
 function things(room: Room, w: number): Thing[] {
   const lvl = room.level;
   const c = cloth(room, HOUSE);
+  const grand = lvl >= 4;
+  const table = (q: Cloth) => (grand ? Grand.silkTable(q) : cuttingTable(lvl, q));
+  const glass = () => (grand ? Grand.giltMirror(c) : mirror());
+  const tub = (q: Cloth) => (grand ? Grand.copperDye(q) : dyeTub(q));
   const t: Thing[] = [];
   const cells = cellsOf(room, w);
   let fit = DUMMY_X + 12;
@@ -344,30 +349,33 @@ function things(room: Room, w: number): Thing[] {
     if (s.kind === 'left') {
       t.push(
         task(
-          swings(thick(at(dummy(lvl, c), DUMMY_X, FREE + 2), 4, 'madera'), {
-            kind: 'golpe',
-            foot: true,
-          }),
+          swings(
+            thick(at(grand ? Grand.ballGown(c) : dummy(lvl, c), DUMMY_X, FREE + 2), 4, 'madera'),
+            {
+              kind: 'golpe',
+              foot: true,
+            },
+          ),
           'maniqui',
         ),
       );
-      t.push(task(thick(at(cuttingTable(lvl, c), TABLE_X, FREE), 9, 'madera'), 'corte'));
+      t.push(task(thick(at(table(c), TABLE_X, FREE), 9, 'madera'), 'corte'));
       // Las telas tendidas, de pared a pared del tramo, por encima de las cabezas.
       t.push(swings(hung(line(Math.min(3, lvl + 1), 34, 0), DUMMY_X + 16, MID + 6, 2), LINEN));
     } else if (s.kind === 'mid') {
       const mx = (s.x0 + s.x1) / 2;
       if (s.i === 1 && lvl >= 2) {
         // El espejo de cuerpo entero: el héroe se viste delante de él.
-        t.push(thick(at(mirror(), mx + 14, WALL - 4), 3, 'madera'));
+        t.push(thick(at(glass(), mx + 14, WALL - 4), 3, 'madera'));
         fit = mx + 2;
-        t.push(task(thick(at(cuttingTable(lvl, RAMPS[2]!), mx - 18, FREE), 9, 'madera'), 'corte'));
+        t.push(task(thick(at(table(RAMPS[2]!), mx - 18, FREE), 9, 'madera'), 'corte'));
       } else {
-        t.push(task(thick(at(cuttingTable(lvl, RAMPS[s.i + 2]!), mx, FREE), 9, 'madera'), 'corte'));
+        t.push(task(thick(at(table(RAMPS[s.i + 2]!), mx, FREE), 9, 'madera'), 'corte'));
         t.push(swings(hung(line(3, 40, s.i), mx, MID + 6, 2), LINEN));
       }
     } else if (lvl >= 3 && cells.length === 1) {
       // En la pequeña, el espejo va en el rincón de la derecha.
-      t.push(thick(at(mirror(), w - 9, WALL - 7), 3, 'madera'));
+      t.push(thick(at(glass(), w - 9, WALL - 7), 3, 'madera'));
       fit = w - 18;
     } else t.push(thick(at(basket(), Math.min(s.x0 + 8, w - 9), FREE + 4), 5, 'madera'));
   }
@@ -375,14 +383,11 @@ function things(room: Room, w: number): Thing[] {
   cells.forEach((cell, j) =>
     t.push(
       task(
-        emits(
-          thick(at(dyeTub(j ? RAMPS[j % 2 ? 0 : 2]! : RAMPS[1]!), cell.win, FREE), 8, 'madera'),
-          {
-            kind: 'steam',
-            rate: 1.6,
-            at: [4, 2, 20, 5],
-          },
-        ),
+        emits(thick(at(tub(j ? RAMPS[j % 2 ? 0 : 2]! : RAMPS[1]!), cell.win, FREE), 8, 'madera'), {
+          kind: 'steam',
+          rate: 1.6,
+          at: [4, 2, 20, 5],
+        }),
         'tinte',
       ),
     ),

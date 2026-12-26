@@ -29,6 +29,9 @@ import {
   type Thing,
   type WallCtx,
 } from './kit';
+import { tone } from './maestras-kit';
+import { grandLamp } from './lamparas';
+import * as Grand from './cuatro-muebles';
 import { candleOn, herbs, jar, shelf, web } from './piezas';
 import { cloth } from './tintes';
 
@@ -317,19 +320,23 @@ function things(room: Room, w: number): Thing[] {
   const cells = cellsOf(room, w);
   const cotBeds = cotsOf(room, w);
   const cots = cotBeds.map((b) => b.x);
-  const table = healerTable(lvl);
+  const grand = lvl >= 4;
+  const c = tone(room);
+  const quilt = cloth(room, [P.navy, P.ocean, P.sky, P.mist]);
+  const basin = grand ? Grand.shellBasin(c) : Prop.washbasin();
+  const table = grand ? Grand.healerMarble(c) : healerTable(lvl);
   const tableLight = lvl >= 2 ? candle(16) : undefined;
-  const cab = Prop.cabinet(lvl >= 3);
+  const cab = grand ? Grand.apothecaryCase(c) : Prop.cabinet(lvl >= 3);
   const cabLight: Glow | undefined =
     lvl >= 3 ? { dy: 20, r: 36, color: [140, 255, 200], power: 0.35, flicker: 0.04 } : undefined;
   const t: Thing[] = [
-    lampOver(cells, w, lvl),
-    ...cots.map((x) => at(Prop.cot(cloth(room, [P.navy, P.ocean, P.sky, P.mist])), x, COT_Z)),
+    lampOver(cells, w, lvl, grandLamp(room.type, lvl)),
+    ...cots.map((x) => at(grand ? Grand.carvedCot(quilt, c) : Prop.cot(quilt), x, COT_Z)),
   ];
   if (room.w === 1) {
     const items: { img: PixelBuffer; light?: Glow }[] = [{ img: table, light: tableLight }];
     if (lvl >= 2) items.push({ img: cab, light: cabLight });
-    items.push({ img: Prop.washbasin() });
+    items.push({ img: basin });
     if (lvl >= 3) items.push({ img: screen() });
     return [...t, ...fit(w, cots, items)];
   }
@@ -340,10 +347,10 @@ function things(room: Room, w: number): Thing[] {
     let items: [PixelBuffer, number, Glow?][] = [];
     if (s.kind === 'left')
       items = extra
-        ? [[Prop.washbasin(), WALL]]
+        ? [[basin, WALL]]
         : [
             [table, WALL, tableLight],
-            [Prop.washbasin(), WALL],
+            [basin, WALL],
           ];
     else if (s.kind === 'mid' && s.i === 1)
       items = extra

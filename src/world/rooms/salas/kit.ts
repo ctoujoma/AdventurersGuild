@@ -358,7 +358,7 @@ export function ceilingGlow(w: number, level: number, dy: number): Glow {
     dy,
     r: Math.round(Math.max(80, w * 0.7) * k),
     color: level >= 3 ? CANDLE : LANTERN,
-    power: level >= 5 ? 1.6 : level >= 4 ? 1.45 : level >= 3 ? 1.25 : 1,
+    power: level >= 5 ? 1.5 : level >= 4 ? 1.45 : level >= 3 ? 1.25 : 1,
     flicker: level >= 3 ? 0.1 : 0.08,
   };
 }

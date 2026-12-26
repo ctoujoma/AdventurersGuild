@@ -28,6 +28,8 @@ import {
   type Thing,
   type WallCtx,
 } from './kit';
+import { tone } from './maestras-kit';
+import * as Grand from './cuatro-muebles';
 import { jar, shelf, web } from './piezas';
 import type { Cloth } from './tintes';
 
@@ -365,12 +367,27 @@ function floor(b: PixelBuffer, room: Room, cells: Cell[]): void {
  */
 function things(room: Room, w: number): Thing[] {
   const lvl = room.level;
+  const grand = lvl >= 4;
   const t: Thing[] = [];
   const cells = cellsOf(room, w);
   for (const s of stretchesOf(room, w)) {
     if (s.kind === 'left') {
-      t.push(task(thick(at(easel(lvl), EASEL_X, FREE + 2), 4, 'madera'), 'caballete'));
-      t.push(task(thick(at(pots(lvl), POTS_X, FREE + 4), 6, 'metal'), 'botes'));
+      t.push(
+        task(
+          thick(
+            at(grand ? Grand.masterEasel(tone(room)) : easel(lvl), EASEL_X, FREE + 2),
+            4,
+            'madera',
+          ),
+          'caballete',
+        ),
+      );
+      t.push(
+        task(
+          thick(at(grand ? Grand.colorOrgan() : pots(lvl), POTS_X, FREE + 4), 6, 'metal'),
+          'botes',
+        ),
+      );
     } else if (s.kind === 'mid') {
       const mx = (s.x0 + s.x1) / 2;
       if (lvl >= 2) t.push(task(thick(at(mixTable(), mx, FREE), 9, 'madera'), 'botes'));

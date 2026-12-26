@@ -29,6 +29,9 @@ import {
   type Thing,
   type WallCtx,
 } from './kit';
+import { tone } from './maestras-kit';
+import { grandLamp } from './lamparas';
+import * as Grand from './cuatro-muebles';
 import { candleOn, earthOn, web } from './piezas';
 
 // ---------- Piezas ----------
@@ -271,12 +274,14 @@ function chartDesk(): PixelBuffer {
 function things(room: Room, w: number): Thing[] {
   const lvl = room.level;
   const cells = cellsOf(room, w);
-  const t: Thing[] = [lampOver(cells, w, lvl)];
-  const under = cells.map((_, j) =>
-    j === 0 ? mapTable(lvl) : j === 1 ? chartDesk() : scrollChest(),
-  );
+  const t: Thing[] = [lampOver(cells, w, lvl, grandLamp(room.type, lvl))];
+  const grand = lvl >= 4;
+  const c = tone(room);
+  const chest = () => (grand ? Grand.captainChest(c) : scrollChest());
+  const table = () => (grand ? Grand.admiralTable(c) : mapTable(lvl));
+  const under = cells.map((_, j) => (j === 0 ? table() : j === 1 ? chartDesk() : chest()));
   for (const s of stretchesOf(room, w)) {
-    if (s.kind === 'left') t.push(at(scrollChest(), s.x0 + 33, WALL));
+    if (s.kind === 'left') t.push(at(chest(), s.x0 + 33, WALL));
     else if (s.kind === 'mid' && s.i === 1)
       t.push(
         ...row(s, [
@@ -285,12 +290,16 @@ function things(room: Room, w: number): Thing[] {
         ]).map((x, i) => (i === 1 ? spins(x, floorGlobe, 20) : x)),
       );
     else if (s.kind === 'mid')
-      t.push(...row(s, [[sandTable(lvl), WALL - 2]]).map((x) => ({ ...x, act: 'mapa' as const })));
+      t.push(
+        ...row(s, [[grand ? Grand.shipModel(c) : sandTable(lvl), WALL - 2]]).map((x) => ({
+          ...x,
+          act: 'mapa' as const,
+        })),
+      );
     else if (lvl >= 2) {
       // Al lado de lo de la última ventana, sin pisarlo.
-      const img = lvl >= 3 ? telescope() : smallGlobe();
-      const c = cells.at(-1)!;
-      const edge = c.win + worldW(under[cells.length - 1]!, WALL) / 2;
+      const img = grand ? Grand.brassScope(c) : lvl >= 3 ? telescope() : smallGlobe();
+      const edge = cells.at(-1)!.win + worldW(under[cells.length - 1]!, WALL) / 2;
       const rx = Math.min(Math.max(s.x0 + 8, edge + worldW(img, WALL) / 2 + 1), w - 8.5);
       const thing = at(img, rx, WALL);
       t.push(lvl >= 3 ? thing : spins(thing, smallGlobe, 11));

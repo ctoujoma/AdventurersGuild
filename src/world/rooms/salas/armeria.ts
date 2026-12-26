@@ -27,6 +27,9 @@ import {
   type Thing,
   type WallCtx,
 } from './kit';
+import { tone } from './maestras-kit';
+import { grandLamp } from './lamparas';
+import * as Grand from './cuatro-muebles';
 import { candleOn, web } from './piezas';
 
 // ---------- Piezas ----------
@@ -165,15 +168,18 @@ const LUZ_TABLERO = 2.2;
 function things(room: Room, w: number, look: SalonLook): Thing[] {
   const lvl = room.level;
   const cells = cellsOf(room, w);
+  const grand = lvl >= 4;
+  const armor = () => (grand ? Grand.paradeArmor(tone(room)) : Prop.armorStand());
   const gear = look.gearRoom === room.id ? look.gear : [];
   const per = RACK_SLOTS[Math.min(lvl, 3)]!;
-  const t: Thing[] = [lampOver(cells, w, lvl)];
+  const t: Thing[] = [lampOver(cells, w, lvl, grandLamp(room.type, lvl))];
   const lampX = cells[Math.floor((cells.length - 1) / 2)]!.win;
   let extra = Math.max(0, gear.length - per * cells.length);
   const chestW = worldW(Prop.chest(), WALL) + 1;
   let k = 0;
   const rackAt = (x: number) => {
-    const rack = gearRack(gear.slice(k * per, (k + 1) * per), per, x > lampX ? -1 : 1);
+    const board = gearRack(gear.slice(k * per, (k + 1) * per), per, x > lampX ? -1 : 1);
+    const rack = grand ? Grand.gild(board, tone(room)) : board;
     k++;
     // Con Beta, algo más de luz de fondo: queda lejos de la lámpara y no se leían las armas.
     t.push({
@@ -192,7 +198,7 @@ function things(room: Room, w: number, look: SalonLook): Thing[] {
   for (const s of stretchesOf(room, w)) {
     if (s.kind === 'left') rackAt(s.x0 + 33);
     else if (s.kind === 'mid') {
-      const side = s.i === 1 ? Prop.armorStand() : weaponBarrel();
+      const side = s.i === 1 ? armor() : weaponBarrel();
       const sw = worldW(side, WALL);
       const gap = (s.x1 - s.x0 - rackW - sw) / 3;
       if (s.i === 1) {
@@ -209,7 +215,7 @@ function things(room: Room, w: number, look: SalonLook): Thing[] {
       t.push(at(Prop.chest(), c.win, WALL), at(Prop.chest(), c.win, WALL, 11));
       extra -= 6;
     } else if (j === 1) t.push(at(shieldStand(look.crest.field, look.crest.dark), c.win, WALL));
-    else t.push(at(lvl >= 2 && j === 0 ? Prop.armorStand() : weaponBarrel(), c.win, WALL));
+    else t.push(at(lvl >= 2 && j === 0 ? armor() : weaponBarrel(), c.win, WALL));
   });
   return t;
 }

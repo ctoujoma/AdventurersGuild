@@ -29,6 +29,8 @@ import {
   type Thing,
   type WallCtx,
 } from './kit';
+import { tone } from './maestras-kit';
+import * as Grand from './cuatro-muebles';
 import { web } from './piezas';
 
 const BRICK = [P.plum, P.rust, P.brick, P.amber] as const;
@@ -379,11 +381,15 @@ function wall(b: PixelBuffer, room: Room, _look: SalonLook, { cells, ruin }: Wal
  */
 function things(room: Room, w: number): Thing[] {
   const lvl = room.level;
+  const grand = lvl >= 4;
+  const c = tone(room);
   const t: Thing[] = [];
   for (const s of stretchesOf(room, w)) {
     if (s.kind === 'left') {
-      t.push(task(solid(forge(lvl, true), s.x0 + FORGE_X, 0, forgeFire(lvl)), 'fuelle'));
-      t.push(task(thick(at(anvil(lvl), s.x0 + ANVIL_X, FREE), 7, 'metal'), 'yunque'));
+      const fireplace = grand ? Grand.dwarfForge(c) : forge(lvl, true);
+      const block = grand ? Grand.runeAnvil(c) : anvil(lvl);
+      t.push(task(solid(fireplace, s.x0 + FORGE_X, 0, forgeFire(lvl)), 'fuelle'));
+      t.push(task(thick(at(block, s.x0 + ANVIL_X, FREE), 7, 'metal'), 'yunque'));
     } else if (s.kind === 'mid' && s.i === 1)
       t.push(
         ...row(s, [
@@ -401,11 +407,18 @@ function things(room: Room, w: number): Thing[] {
       );
     else t.push(at(coal(), Math.min(s.x0 + 7, w - 9), WALL - 2));
   }
-  cellsOf(room, w).forEach((c, j) =>
+  cellsOf(room, w).forEach((cell, j) =>
     t.push(
       j === 1
-        ? thick(at(waterBucket(), c.win - 1, FREE), 5, 'madera')
-        : task(thick(at(trough(lvl), c.win - 1, FREE), 8, 'madera'), 'artesa'),
+        ? thick(at(waterBucket(), cell.win - 1, FREE), 5, 'madera')
+        : task(
+            thick(
+              at(grand ? Grand.runeTrough(c) : trough(lvl), cell.win - 1, FREE),
+              8,
+              grand ? 'metal' : 'madera',
+            ),
+            'artesa',
+          ),
     ),
   );
   return t;

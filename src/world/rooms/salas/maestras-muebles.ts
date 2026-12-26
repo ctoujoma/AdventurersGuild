@@ -9,7 +9,7 @@ import type { PixelBuffer } from '../../../art/pixel';
 import { stoneWall } from '../../paint';
 import * as Prop from '../../props';
 import { TURNS, W } from './kit';
-import { gem, stamp } from './maestras';
+import { gem, stamp } from './maestras-kit';
 import { candleOn, copperPan } from './piezas';
 import type { Cloth } from './tintes';
 

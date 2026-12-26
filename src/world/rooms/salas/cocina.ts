@@ -29,7 +29,7 @@ import {
   type WallCtx,
   task,
 } from './kit';
-import { tone } from './maestras';
+import { tone } from './maestras-kit';
 import * as Grand from './maestras-muebles';
 import { herbs, jar, loaf, sack, shelf, web } from './piezas';
 

@@ -37,8 +37,9 @@ import {
   type WallCtx,
 } from './kit';
 import { grandLamp } from './lamparas';
-import { tone } from './maestras';
+import { tone } from './maestras-kit';
 import * as Grand from './maestras-muebles';
+import * as Last from './cuatro-muebles';
 import { candleOn, web } from './piezas';
 import { cloth } from './tintes';
 
@@ -593,12 +594,18 @@ function feature(
 function underWindow(style: Style, j: number, room: Room): PixelBuffer {
   const lvl = room.level;
   if (style === 'veterano') {
-    if (j === 0) return lvl >= 3 ? Prop.armorStand() : chest(3, quiltRamp(room));
+    if (j === 0)
+      return lvl >= 4
+        ? Last.paradeArmor(tone(room))
+        : lvl >= 3
+          ? Prop.armorStand()
+          : chest(3, quiltRamp(room));
     return j === 1 ? diceTable() : chest(3, quiltRamp(room));
   }
   if (style === 'servicio') {
-    if (j === 0) return lvl < 2 ? bucket() : chest(1);
-    return j === 1 ? laundry() : chest(1);
+    if (j === 1) return laundry();
+    if (lvl >= 4) return Last.folkChest(tone(room));
+    return j === 0 && lvl < 2 ? bucket() : chest(1);
   }
   if (lvl >= 5) return j === 1 ? Grand.silverBasin() : Grand.starChest(quiltRamp(room));
   return j === 1 ? basinTable() : chest(lvl, quiltRamp(room));
@@ -620,7 +627,11 @@ function things(room: Room, w: number): Thing[] {
           ? mat()
           : grand
             ? Grand.canopyBunk(quiltRamp(room))
-            : bunk(quiltOf(room), tiers === 3 ? 3 : 2, style, quiltRamp(room)),
+            : lvl >= 4 && style === 'veterano'
+              ? Last.oakBunk(quiltRamp(room))
+              : lvl >= 4 && style === 'servicio' && tiers === 3
+                ? Last.folkBunk(tone(room))
+                : bunk(quiltOf(room), tiers === 3 ? 3 : 2, style, quiltRamp(room)),
         x,
         BED_Z,
       ),
