@@ -3,7 +3,8 @@ import { BOSSES, type BossKind } from '../data/bosses';
 import { FOES, foeDef, movesByPhase, phaseMarks, type FoeDef } from '../data/enemigos';
 import { allRivals } from '../data/rivales';
 import { t } from '../textos';
-import { assaultSetup, banditType, isLeader } from './assault';
+import { banditType } from './bandas';
+import { assaultSetup, isLeader } from './assault';
 import { Fight, alive, type FightEvent, type FightUnit } from './fight';
 import {
   Combat,
@@ -218,7 +219,7 @@ describe('las peleas con fichas (solo con Beta)', () => {
   });
 
   it('los bandidos van por tipos: el cabecilla primero y luego matón, arquero y ganzúa', () => {
-    expect([0, 1, 2, 3, 4].map(banditType)).toEqual([
+    expect([0, 1, 2, 3, 4].map((i) => banditType(i))).toEqual([
       'cabecilla',
       'maton',
       'arquero',

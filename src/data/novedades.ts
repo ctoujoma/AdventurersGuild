@@ -81,6 +81,10 @@ import guaridasMapa from '../assets/novedades/guaridas-mapa.jpg';
 import guaridasGolpes from '../assets/novedades/guaridas-golpes.jpg';
 import guaridasCarta from '../assets/novedades/guaridas-carta.jpg';
 import guaridasPremio from '../assets/novedades/guaridas-premio.jpg';
+import bandasSeis from '../assets/novedades/bandas-seis.jpg';
+import bandasAmenaza from '../assets/novedades/bandas-amenaza.jpg';
+import bandasSalto from '../assets/novedades/bandas-salto.jpg';
+import bandasFicha from '../assets/novedades/bandas-ficha.jpg';
 
 export interface NewsSlide {
   card: GuideCard;
@@ -262,6 +266,14 @@ export const NEWS_DECKS: Record<string, NewsDeck> = {
       own(guaridasGolpes, 'golpes'),
       own(guaridasCarta, 'carta'),
       own(guaridasPremio, 'premio'),
+    ],
+  },
+  bandas: {
+    slides: [
+      own(bandasSeis, 'seis'),
+      own(bandasAmenaza, 'amenaza'),
+      own(bandasSalto, 'salto'),
+      own(bandasFicha, 'ficha'),
     ],
   },
 };

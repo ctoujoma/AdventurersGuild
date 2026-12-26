@@ -38,3 +38,11 @@ presa:
   lejos: "Busca a quien pelea de lejos."
   debil: "Va a por quien esté más herido."
   azar: "Ataca a cualquiera."
+# De una banda de los asaltos: quién viene.
+viene: "Quién viene:"
+gente:
+  cabecilla: "{n, plural, one {El cabecilla} other {# cabecillas}}"
+  maton: "{n, plural, one {Un matón} other {# matones}}"
+  arquero: "{n, plural, one {Un arquero} other {# arqueros}}"
+  ganzua: "{n, plural, one {Una ganzúa} other {# ganzúas}}"
+  degollador: "{n, plural, one {Un degollador} other {# degolladores}}"

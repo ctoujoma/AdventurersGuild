@@ -782,6 +782,8 @@ interface Actor {
   blow?: Blow;
   /** En guardia (peleando): hasta cuándo (reloj de la escena). */
   guard?: number;
+  /** En el aire (el degollador): lo que lleva, lo que dura, de dónde a dónde y hasta qué alto. */
+  salto?: { t: number; dur: number; x0: number; x1: number; alto: number };
   /** Encajando un golpe: lo que le queda (s) y hacia dónde le echa. */
   hurt?: { t: number; push: 1 | -1 };
   /** Cayendo por un golpe: cuánto lleva (s) y hacia dónde le echa. */
@@ -1966,6 +1968,12 @@ export class Crowd {
         if (a.hurt.t <= 0) a.hurt = undefined;
       }
       // El golpe que está dando (el grito y la cura se sostienen más).
+      if (a.salto) {
+        const s = a.salto;
+        s.t = Math.min(s.dur, s.t + dt);
+        a.x = s.x0 + (s.x1 - s.x0) * (s.t / s.dur);
+        if (s.t >= s.dur || a.pose === 'down') a.salto = undefined;
+      }
       if (a.swing) a.swing = Math.max(0, a.swing - dt * (a.blow === 'grito' ? 1.4 : 3));
       if (this.scripted) {
         if (a.path.length) this.walk(a, dt);
@@ -2296,9 +2304,23 @@ export class Crowd {
   }
 
   /** Un bandido que aparece en un sitio. */
-  addBandit(id: string, look: SceneHero['look'], marks: SceneHero['marks'], p: Place): void {
+  addBandit(
+    id: string,
+    look: SceneHero['look'],
+    marks: SceneHero['marks'],
+    p: Place,
+    arma?: ArmaId,
+  ): void {
     if (this.actors.has(id)) return;
-    this.add({ id, name: t('escena.crowd.bandido'), status: 'ok', look, marks, bandit: true });
+    this.add({
+      id,
+      name: t('escena.crowd.bandido'),
+      status: 'ok',
+      look,
+      marks,
+      arma,
+      bandit: true,
+    });
     const a = this.actors.get(id)!;
     this.put(a, p);
     a.pose = 'stand';
@@ -2401,6 +2423,18 @@ export class Crowd {
     a.blow = blow ?? golpeDe(a.hero);
   }
 
+  /** Salta hasta `x` por encima de los demás, en `dur` segundos. */
+  saltaA(id: string, x: number, dur: number): void {
+    const a = this.actors.get(id);
+    if (!a || a.pose === 'down') return;
+    a.path = [];
+    a.goal = null;
+    a.pose = 'stand';
+    a.swing = 0;
+    a.dir = x >= a.x ? 1 : -1;
+    a.salto = { t: 0, dur, x0: a.x, x1: x, alto: 20 };
+  }
+
   /** En guardia, de perfil hacia `dir` con el arma lista, durante `dur` segundos. */
   guardUp(id: string, dir: 1 | -1, dur = 0.3): void {
     const a = this.actors.get(id);
@@ -2477,7 +2511,7 @@ export class Crowd {
       x: a.x,
       floor: a.floor,
       y: a.y - (this.enBalcon(a) ? BALCON_ALTO : 0),
-      moving: a.path.length > 0,
+      moving: a.path.length > 0 || !!a.salto,
       down: a.pose === 'down',
       bed: a.pose === 'bed',
     };
@@ -3637,6 +3671,16 @@ export class Crowd {
         frame: p < 0.9 ? F.blink : p < 2 ? F.talk : F.talk + 1,
         left: a.x - CELL / 2 / k + tiembla / k,
         bottom: top + TALL / k,
+        z,
+      };
+    }
+    if (a.salto) {
+      // En el aire, el arma en alto y encogido hacia donde cae.
+      const u = a.salto.t / a.salto.dur;
+      return {
+        frame: (a.dir > 0 ? F.drill : F.drillL) + 1,
+        left: a.x - CELL / 2 / k,
+        bottom: top + (TALL - 4 * a.salto.alto * u * (1 - u)) / k,
         z,
       };
     }

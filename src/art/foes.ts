@@ -36,7 +36,10 @@ import {
 import { P } from './palette';
 import { PixelBuffer, alpha } from './pixel';
 import { FEET_Y, fightSprites, heroSprites } from './heroes/hero';
+import { ARMA_MANO } from '../world/armaMano';
+import type { HeroLook, HeroMarks } from './heroes/look';
 import { BANDIT_TYPES, banditLook } from '../world/battle';
+import { bandido } from './bandas';
 import type { WeaponId } from '../world/weapons';
 
 export type { FoeKind };
@@ -206,6 +209,16 @@ const BANDIT_WEAPON: Record<string, WeaponId> = {
 export function bandit(rng: Rng): FoeArt {
   const style = pick(rng, BANDIT_TYPES);
   const { look, marks } = banditLook(style, rng.int(0, 99));
+  return figura(look, marks, style, BANDIT_WEAPON[style] ?? 'daga');
+}
+
+/** El cabecilla de una banda de los asaltos (`art/bandas.ts`): el que sale en el bestiario. */
+export function cabecilla(banda: number): FoeArt {
+  const { look, marks, arma } = bandido(banda, 'cabecilla', 0);
+  return figura(look, marks, 'cabecilla', ARMA_MANO[arma] ?? 'daga');
+}
+
+function figura(look: HeroLook, marks: HeroMarks, what: string, weapon: WeaponId): FoeArt {
   const f = fightSprites(look, marks);
   const walk = heroSprites(look, marks).walk;
   const poses: Record<FoePose, PixelBuffer> = {
@@ -220,13 +233,13 @@ export function bandit(rng: Rng): FoeArt {
   };
   return {
     kind: 'bandido',
-    what: style,
+    what,
     poses,
     foot: 9,
     chest: FEET_Y - 14,
     span: 12,
     big: false,
-    hand: { weapon: BANDIT_WEAPON[style] ?? 'daga' },
+    hand: { weapon },
   };
 }
 

@@ -11,11 +11,17 @@
  */
 import { RASGO_HEX, dichoRasgo } from '../rasgos';
 import { P } from '../../art/palette';
+import { bufferCanvas } from '../../art/canvas';
 import { tinyDigits } from '../../art/digits';
 import { isLeader, raidLog, type AssaultRun } from '../../core/assault';
+import { RITMO } from '../../core/combat';
 import type { AbilityId } from '../../core/fight';
 import type { RaidEntry, RaidPlan } from '../../core/model';
+import { bandido, type Bandido } from '../../art/bandas';
+import type { ArmaId } from '../../core/armas';
+import { foeDef } from '../../data/enemigos';
 import { BANDIT_TYPES, banditLook } from '../battle';
+import { cepoSuelto } from '../visor/vfx-r3';
 import { CRIT_SOUND, NUMBER_COLOR, drawWord, missWord, numberOf } from '../fightLook';
 import type { PKind } from '../particles';
 import type { SoundName } from '../scene';
@@ -95,6 +101,17 @@ interface Area {
   x0: number;
   x1: number;
   floor: number;
+}
+
+/** El aspecto de un bandido: el de su banda y su oficio (los asaltos de antes, por turno). */
+export function aspectoDe(
+  plan: Pick<RaidPlan, 'banda' | 'tipos'>,
+  id: string,
+  i: number,
+): Omit<Bandido, 'arma'> & { arma?: ArmaId } {
+  const foe = plan.tipos?.[id];
+  if (foe && plan.banda !== undefined) return bandido(plan.banda, foe, i);
+  return banditLook(BANDIT_TYPES[i % BANDIT_TYPES.length]!, i);
 }
 
 export const isBandit = (id: string) => /^b\d+$/.test(id);
@@ -208,6 +225,20 @@ export class RaidShow {
   /** El orden en que llegó cada uno a su sala. */
   private orden = new Map<string, number>();
   private llegadas = 0;
+  /** Los que se han colado de un salto: al lado de quién están. */
+  private colados = new Map<string, string>();
+  /** Los que acechan detrás hasta saltar (dejan de acechar al pegar sin saltar o en la Trampa). */
+  private acechan = new Set<string>();
+  /** Las Trampas puestas: dónde, de quién y, si se ha cerrado, cuándo. */
+  private cepos: {
+    de: string;
+    x: number;
+    y: number;
+    cierra?: number;
+    /** A quién ha cazado y hasta cuándo le tiene clavado. */
+    preso?: string;
+    hasta?: number;
+  }[] = [];
   /** El cabecilla de la banda (el que avisa de su golpe fuerte), si lo hay. */
   private leader: string | null;
   /** Está avisando de su golpe fuerte, y si los nuestros ya se han cubierto. */
@@ -267,9 +298,10 @@ export class RaidShow {
     for (const [id, node] of Object.entries(plan.start)) this.at.set(id, node);
     const bandits = Object.keys(plan.start).filter(isBandit);
     bandits.forEach((id, i) => {
-      const { look, marks } = banditLook(BANDIT_TYPES[i % BANDIT_TYPES.length]!, i);
+      const { look, marks, arma } = aspectoDe(plan, id, i);
       this.slot.set(id, i);
-      this.crowd.addBandit(id, look, marks, this.placeOf('fuera', id));
+      this.crowd.addBandit(id, look, marks, this.placeOf('fuera', id), arma);
+      if (foeDef(plan.tipos?.[id])?.acecha) this.acechan.add(id);
       // Uno de cada tres lleva antorcha: es la luz de la pelea en las salas a oscuras.
       if (i % TORCH_EVERY === 0) this.torches.push(id);
     });
@@ -507,6 +539,7 @@ export class RaidShow {
       sack(ctx, Math.round(w.x - px) + 3, Math.round(w.y - py) - 24, false);
     }
     this.drawDrops(ctx, px, py);
+    this.drawCepos(ctx, px, py);
     this.drawTorches(ctx, px, py, view);
     this.drawDazed(ctx, px, py);
     if (view) this.drawMiedo(ctx, view);
@@ -699,6 +732,10 @@ export class RaidShow {
         if (this.leader && s.ids.includes(this.leader)) this.warned = false;
         for (const id of s.ids) {
           const from = this.at.get(id);
+          // En otra sala, ni colado ni con la Trampa puesta.
+          this.colados.delete(id);
+          this.cepos = this.cepos.filter((c) => c.de !== id || c.cierra !== undefined);
+          if (foeDef(this.plan.tipos?.[id])?.acecha) this.acechan.add(id);
           if (this.enLineas) {
             this.at.set(id, s.to);
             this.orden.set(id, ++this.llegadas);
@@ -763,10 +800,13 @@ export class RaidShow {
         break;
       case 'hit':
         this.lastFrom.set(s.to, s.from);
+        if (!this.colados.has(s.from)) this.acechan.delete(s.from);
         this.hp.set(s.to, Math.max(0, (this.hp.get(s.to) ?? 0) - s.dealt));
         if (skip) break;
         this.chances.delete(s.from);
-        this.blow(s);
+        // (El bocado de la Trampa no es un tiro suyo.)
+        if (this.cepos.some((c) => c.de === s.from && c.cierra === s.t)) this.land(s);
+        else this.blow(s);
         break;
       case 'heal': {
         this.hp.set(
@@ -843,6 +883,37 @@ export class RaidShow {
         this.hooks.sound(s.covered ? 'thud' : 'boom', 0.9);
         break;
       }
+      case 'trip': {
+        if (!s.salto) break;
+        this.acechan.delete(s.from);
+        if (!s.cepo) this.colados.set(s.from, s.to);
+        const node = this.at.get(s.from) ?? '';
+        const a = this.areas.get(node);
+        if (skip || !a) break;
+        const x = s.cepo ? (a.x0 + a.x1) / 2 : this.puestos(node).get(s.from)?.x;
+        if (x === undefined) break;
+        this.crowd.saltaA(s.from, x, s.go / RAID_SPEED);
+        const w = this.crowd.where(s.from);
+        if (w) this.hooks.burst('dust', w.x, w.y - 2, 5);
+        this.hooks.sound('whoosh', 0.7);
+        break;
+      }
+      case 'trampa': {
+        const a = this.areas.get(this.at.get(s.from) ?? '');
+        if (!a) break;
+        this.cepos.push({ de: s.from, x: (a.x0 + a.x1) / 2, y: floorY(a.floor) });
+        if (!skip) this.hooks.sound('creak', 0.4);
+        break;
+      }
+      case 'cepo': {
+        const c = this.cepos.find((x) => x.de === s.from && x.cierra === undefined);
+        // (El aturdido va por el reloj de la pelea, `RITMO` veces más lento.)
+        if (c) Object.assign(c, { cierra: s.t, preso: s.to, hasta: s.t + s.s * RITMO });
+        if (skip || !c) break;
+        this.hooks.burst('spark', c.x, c.y - 5, 8);
+        this.hooks.sound('thud', 1);
+        break;
+      }
       case 'miss': {
         // Un golpe que no entra (v2, con Beta): «¡Falla!» o «¡Esquiva!» donde iría el número.
         if (skip) break;
@@ -874,6 +945,22 @@ export class RaidShow {
         } else this.hooks.sound('swing', 0.9);
         break;
       }
+    }
+  }
+
+  /** Las Trampas: abiertas en el suelo entre las dos líneas; al cerrarse, un momento más. */
+  private drawCepos(ctx: CanvasRenderingContext2D, px: number, py: number): void {
+    this.cepos = this.cepos.filter((c) => c.hasta === undefined || this.t < c.hasta);
+    for (const c of this.cepos) {
+      const img = cepoSuelto(
+        c.cierra === undefined ? -1 : (this.t - c.cierra) / RAID_SPEED,
+        this.t / RAID_SPEED,
+      );
+      ctx.drawImage(
+        bufferCanvas(img),
+        Math.round(c.x - px - img.w / 2),
+        Math.round(c.y - py - img.h + 2),
+      );
     }
   }
 
@@ -1272,8 +1359,10 @@ export class RaidShow {
         return b === 'tiro' || b === 'conjuro';
       };
       const dentro = suyos.filter((id) => !this.esperan.has(id));
-      const delante = dentro.filter((id) => !lejos(id));
-      const detras = dentro.filter(lejos);
+      const atras = (id: string) => lejos(id) || this.acechan.has(id);
+      const enFila = dentro.filter((id) => !this.colados.has(id));
+      const delante = enFila.filter((id) => !atras(id));
+      const detras = enFila.filter(atras);
       const cols = Math.max(1, Math.ceil(delante.length / COLUMNA));
       const colsB = Math.ceil(detras.length / COLUMNA);
       const fin = 2 * SESGO + (cols - 1) * PASO_DELANTE;
@@ -1292,6 +1381,17 @@ export class RaidShow {
         });
       pon(delante, 0, PASO_DELANTE);
       pon(detras, fin + HUECO_ATRAS, PASO_ATRAS);
+    }
+    // El que ha caído en la Trampa, clavado en ella.
+    for (const c of this.cepos) {
+      const p = c.preso && out.get(c.preso);
+      if (p) out.set(c.preso!, { ...p, x: c.x, z: 14 });
+    }
+    // Los colados, pegados al suyo, por el lado de las dos líneas.
+    for (const id of todos) {
+      const p = out.get(this.colados.get(id) ?? '');
+      if (p) out.set(id, { x: p.x + bandidos * 9, z: p.z - 3, dir: bandidos < 0 ? 1 : -1 });
+      else if (this.colados.has(id)) out.set(id, { x: cx, z: 22, dir: bandidos < 0 ? 1 : -1 });
     }
     return out;
   }

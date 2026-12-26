@@ -778,6 +778,16 @@ export const BANDIT_EVERY = 1.4;
 export const BANDIT_PER = 6;
 export const BANDIT_MAX = 9;
 /**
+ * Con Beta (usuario, 25 de diciembre: «más fuertes, no más enemigos»), como mucho estos: si por su
+ * fuerza vendrían más, los que vienen se reparten la vida, el golpe y los sacos de los que faltan.
+ */
+export const BANDIT_TOPE = 6;
+/** Hasta esta amenaza vienen las bandas flojas; desde la segunda, las duras (en medio, cualquiera). */
+export const BANDA_CALMA = 40;
+export const BANDA_REVUELTA = 80;
+/** El rango (Oro) desde el que las bandas traen degolladores. */
+export const RANGO_DEGOLLADOR = 3;
+/**
  * El temple de cada banda (T1.1, el escalón de los bandidos): su vida y su golpe, entre
  * 1 − `BANDIT_SPREAD` y 1 + `BANDIT_SPREAD` de lo que da su fuerza, al azar en cada asalto. Antes
  * todas las bandas de una fuerza eran iguales y el aguante caía de golpe (sin guardias, fuerza 36:

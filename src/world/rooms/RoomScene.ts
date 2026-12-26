@@ -276,6 +276,11 @@ const FADE_S = 0.6;
 const DICE_ROLL = 0.5;
 /** Hasta dónde llega la luz de cada antorcha del asalto. */
 const RAID_TORCH_R = 95;
+/**
+ * Su fuerza: dentro y fuera. En el patio, menos: van dos juntas y, sumadas, dejaban a todos a plena
+ * luz, como si no fuera de noche.
+ */
+const RAID_TORCH = { dentro: 1.25, fuera: 0.62 };
 /** Los faroles de la noche: el del mensajero (abierto) y el del ladrón (tapado, apenas alumbra). */
 const MESSENGER_LAMP = { r: 70, power: 0.95, halo: 9 };
 const THIEF_LAMP = { r: 52, power: 0.85, halo: 6 };
@@ -1641,7 +1646,7 @@ export class RoomScene {
         glow: new Vector3(l.x, GROUND - l.y, -z),
         r: RAID_TORCH_R,
         color: [255, 168, 92],
-        power: 1.25 * l.power,
+        power: (room ? RAID_TORCH.dentro : RAID_TORCH.fuera) * l.power,
         flicker: 0.35,
         zone,
         seed: l.seed,

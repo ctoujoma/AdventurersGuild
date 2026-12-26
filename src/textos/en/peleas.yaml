@@ -217,6 +217,7 @@ bandidos:
   maton: "Thug"
   arquero: "Archer"
   ganzua: "Lockpick"
+  degollador: "Cutthroat"
   cabecilla: "Ringleader"
 
 # Las ramas de cada árbol (4d, `core/arboles.ts`): las subclases.

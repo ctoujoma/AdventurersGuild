@@ -62,6 +62,8 @@ export const AVISOS: readonly Aviso[] = [
   { id: 'rangos' },
   // Las guaridas de los jefes y sus revanchas desde Platino (solo con Beta).
   { id: 'guaridas', when: () => isBeta() },
+  // Las seis bandas de los asaltos, el degollador y el chivatazo con ficha (solo con Beta).
+  { id: 'bandas', when: () => isBeta() },
 ];
 
 /** Si la partida ya ha ido (o está) de expedición. */

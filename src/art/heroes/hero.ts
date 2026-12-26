@@ -801,6 +801,18 @@ export const HAND: Record<FightPose, { x: number; y: number }> = {
   thrust: { x: 15, y: HEADROOM + 13 },
 };
 
+/** La ropa a media luz (`look.sombra`); la piel y el oro, como estaban. */
+export function aOscuras(b: PixelBuffer, k: number): PixelBuffer {
+  const out = b.clone();
+  for (let n = 0; n < out.data.length; n++) {
+    const c = out.data[n]!;
+    const [r, g, a] = [c & 255, (c >> 8) & 255, (c >> 16) & 255];
+    if (!(c >>> 24) || a < r * 0.62) continue;
+    out.data[n] = ((255 << 24) | ((a * k) << 16) | ((g * k) << 8) | (r * k)) >>> 0;
+  }
+  return out;
+}
+
 const fightCache = new Map<string, Record<FightPose, PixelBuffer>>();
 
 /**
@@ -815,8 +827,10 @@ export function fightSprites(
   const key = JSON.stringify([look, marks, planted]);
   const hit = fightCache.get(key);
   if (hit) return hit;
-  const pose = (p: FightPose, lunge: boolean) =>
-    selOut(composeSide(look, marks, lunge && !planted ? 0 : 'stand', false, p));
+  const pose = (p: FightPose, lunge: boolean) => {
+    const b = selOut(composeSide(look, marks, lunge && !planted ? 0 : 'stand', false, p));
+    return look.sombra ? aOscuras(b, look.sombra) : b;
+  };
   const out = {
     ready: pose('ready', false),
     windup: pose('windup', false),
@@ -866,6 +880,12 @@ export function heroSprites(look: HeroLook, marks: HeroMarks = {}): HeroSprites 
       selOut(composeDrink(look, marks, k as Sip)),
     ) as HeroSprites['drink'],
   };
+  const k = look.sombra;
+  if (k)
+    for (const [id, v] of Object.entries(sprites))
+      Object.assign(sprites, {
+        [id]: Array.isArray(v) ? v.map((b) => aOscuras(b, k)) : aOscuras(v as PixelBuffer, k),
+      });
   cache.set(key, sprites);
   return sprites;
 }

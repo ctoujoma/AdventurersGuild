@@ -5,6 +5,8 @@
  * botín), se llevaron algo o saqueo; solo se llevan lo que sacan de la cámara los que llegan a
  * ella. Todo se aplica sobre el estado ya copiado al terminar el día.
  */
+import { bandaDe, bandasCon, eligeBanda } from './bandas';
+import { isBeta } from './motor/beta';
 import { chapas, duelos, trasPelea } from './gestas';
 import { bandKey, beatenBy, defeated } from './bestiary';
 import { healthOf, hpOf, setHp, woundChip } from './health';
@@ -61,9 +63,31 @@ import { priceOf } from './gear';
 export function notoriety(s: GameState): number {
   const treasure = s.inventory.reduce((a, i) => a + priceOf(i), 0);
   const trophies = s.trophies.reduce((a, t) => a + t.value, 0);
-  const unrest = threatOf(s) >= THREAT_RAIDS ? 40 : 0;
+  const unrest = threatOf(s) >= THREAT_RAIDS ? REVUELO : 0;
   return Math.round(s.rep + s.gold / 40 + (treasure + trophies) / 12 + unrest);
 }
+/** Lo que suma la comarca revuelta a lo que se habla del gremio. */
+const REVUELO = 40;
+
+/**
+ * Lo que cuenta para la fuerza de la banda. Con Beta, sin la amenaza: ya decide qué banda viene
+ * (`eligeBanda`), y las dos cosas juntas se pasaban.
+ */
+const tienta = (s: GameState) =>
+  notoriety(s) - (isBeta() && threatOf(s) >= THREAT_RAIDS ? REVUELO : 0);
+
+/** La fuerza del asalto que podría venir esta noche (el anunciado, si lo hay). */
+export const fuerzaPosible = (s: GameState) => likelyStrength(s, tienta(s));
+
+/** Las bandas que podrían venir esta noche (la anunciada, si la hay). */
+export const bandasPosibles = (s: GameState): number[] =>
+  s.raid ? [bandaDe(s.raid.band)] : bandasCon(threatOf(s), ultimaBanda(s));
+
+const ultimaBanda = (s: GameState) => (s.lastRaid ? bandaDe(s.lastRaid.band) : undefined);
+
+/** La banda del asalto que se prepara. */
+export const nuevaBanda = (s: GameState, rng: Rng): Txt =>
+  isBeta() ? eligeBanda(rng, threatOf(s), ultimaBanda(s)) : rng.pick(BANDS);
 
 /** Probabilidad de que una banda se fije en el gremio esta noche. */
 export function raidChance(s: GameState): number {
@@ -80,10 +104,10 @@ export function raidChance(s: GameState): number {
 const defendersOf = (s: GameState) => s.heroes.filter((h) => h.status === 'ok');
 
 /** De cada diez asaltos como el que vendría esta noche, cuántos se pararían en seco. */
-export const defense = (s: GameState) => holdOdds(s, likelyStrength(s, notoriety(s)));
+export const defense = (s: GameState) => holdOdds(s, fuerzaPosible(s), 10, bandasPosibles(s));
 
 /** Lo mismo que `defense`, de asalto en asalto (para la interfaz: `ui/useDefense.ts`). */
-export const defenseRun = (s: GameState) => holdRun(s, likelyStrength(s, notoriety(s)));
+export const defenseRun = (s: GameState) => holdRun(s, fuerzaPosible(s), 10, bandasPosibles(s));
 
 /** Chivatazo: más fácil con un explorador en casa o con la sala de mapas. */
 function tipoff(s: GameState, rng: Rng, events: DawnEvent[], firstTry: boolean): void {
@@ -114,8 +138,8 @@ function tipoff(s: GameState, rng: Rng, events: DawnEvent[], firstTry: boolean):
 export function stepRaids(s: GameState, rng: Rng, events: DawnEvent[], odds = 1): Report | null {
   if (!s.raid) {
     if (!rng.chance(raidChance(s) * odds)) return null;
-    const strength = 8 + rangoTope(s.rep) * 5 + Math.floor(notoriety(s) / 15) + rng.int(-2, 3);
-    s.raid = { day: s.day + rng.int(2, 4), band: rng.pick(BANDS), strength, warned: false };
+    const strength = 8 + rangoTope(s.rep) * 5 + Math.floor(tienta(s) / 15) + rng.int(-2, 3);
+    s.raid = { day: s.day + rng.int(2, 4), band: nuevaBanda(s, rng), strength, warned: false };
     tipoff(s, rng, events, true);
     return null;
   }
@@ -134,7 +158,8 @@ function resolveRaid(s: GameState, rng: Rng, events: DawnEvent[]): Report {
   const live = s.raidLive?.result ?? null;
   delete s.raidLive;
   const seed = new Rng(raidSeed(s));
-  const fight = live ?? simulate(assaultSetup(s, raid.strength, seed), seed);
+  const fight =
+    live ?? simulate(assaultSetup(s, raid.strength, seed, undefined, bandaDe(raid.band)), seed);
   const ds = s.heroes.filter((h) => fight.fought.includes(h.id));
   const fallen = new Set(fight.fell);
   const names: Txt = ds.length

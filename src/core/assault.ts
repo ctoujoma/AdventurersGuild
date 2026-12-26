@@ -14,7 +14,7 @@
 import type { ClassId } from './party';
 import { hpOf } from './health';
 import { guardSlots, guardsAt, pegaDeLejos } from './guards';
-import { cuerpoACuerpo } from './filas';
+import { GIRA, SALTO, cuerpoACuerpo } from './filas';
 import {
   BANDIT_CARRY,
   BANDIT_EVERY,
@@ -22,6 +22,7 @@ import {
   BANDIT_MAX,
   BANDIT_PER,
   BANDIT_SPREAD,
+  BANDIT_TOPE,
   BANDIT_V2,
   GUARD_BONUS,
   GUARD_HP,
@@ -31,6 +32,7 @@ import {
   MAX_GUARDS,
   PALISADE_FIGHT,
   RAID_ALARM,
+  RANGO_DEGOLLADOR,
   RAID_ARRIVE,
   RAID_CELL,
   RAID_EXIT,
@@ -61,7 +63,9 @@ import {
 import { heroUnit } from './ficha';
 import { PAUSA_GOLPE, RITMO, VIDA } from './combat';
 import { foeDef, type FoeId } from '../data/enemigos';
-import type { MoveId } from './movimientos';
+import { BANDAS, bandaDe, banditType } from './bandas';
+import { ATAQUES } from './clases';
+import type { Intent, MoveId } from './movimientos';
 import type {
   AssaultOutcome,
   Building,
@@ -304,6 +308,8 @@ export interface AssaultSetup {
    * copia congelada `motor/v1/assault.ts`). Sin ella, la 1.
    */
   engine?: number;
+  /** Qué banda es (desde la v2; `core/bandas.ts`). */
+  banda?: number;
 }
 
 /** En una sala pequeña, cuántos de cada bando pelean en cada línea; el resto espera en la puerta. */
@@ -332,15 +338,6 @@ export const gradeOf = (r: { grade?: RaidGrade; won?: boolean; escaped?: number 
  */
 export const banditCount = (strength: number, roll = 0.5) =>
   Math.max(2, Math.min(BANDIT_MAX, Math.floor(strength / BANDIT_PER + roll)));
-
-/**
- * El tipo del bandido `i` de la banda (desde la v2, T3.1): el primero es el cabecilla; los demás,
- * por turno (`BANDIT_KINDS`), sin tirar dados (la misma banda, los mismos tipos).
- */
-export const banditType = (i: number): FoeId =>
-  i ? BANDIT_KINDS[(i - 1) % BANDIT_KINDS.length]! : 'cabecilla';
-/** Los tipos de los que no mandan, por turno. */
-export const BANDIT_KINDS: readonly FoeId[] = ['maton', 'arquero', 'ganzua'];
 
 /** El cabecilla de la banda (el de antes, por su golpe fuerte; desde T3.1, por su ficha). */
 export const isLeader = (u: FightUnit) => u.special !== undefined || u.foe === 'cabecilla';
@@ -390,6 +387,8 @@ export function assaultSetup(
   strength: number,
   rng: Rng,
   graph = raidGraph(s.building),
+  /** Qué banda es (desde la v2): la anunciada, si no se dice otra. */
+  banda = bandaDe(s.raid?.band),
 ): AssaultSetup {
   const route = raidRoute(s.building, graph);
   const rooms = s.building.rooms;
@@ -468,18 +467,30 @@ export function assaultSetup(
   // iguales (y sin tirar dados de más).
   const engine = engineNuevo();
   const v2 = engine >= 2;
-  const n = v2 ? banditCount(strength, rng.next()) : banditCount(strength);
+  const vendrian = v2 ? banditCount(strength, rng.next()) : banditCount(strength);
+  // Desde la v2, no más de `BANDIT_TOPE`: cada uno vale por los que faltan (`reparto`).
+  const n = v2 ? Math.min(BANDIT_TOPE, vendrian) : vendrian;
+  const reparto = vendrian / n;
   const temple = v2 ? 1 + BANDIT_SPREAD * (2 * rng.next() - 1) : 1;
   const k = v2 ? BANDIT_V2 : { hp: 1, hit: 1 };
+  const dureza = v2 ? (BANDAS[banda]?.dureza ?? 1) : 1;
+  const oro = rangoTope(s.rep) >= RANGO_DEGOLLADOR;
   const bandits = Array.from({ length: n }, (_, i): Bandit => {
-    // Desde la v2, cada uno con su tipo (T3.1): el primero, el cabecilla.
-    const foe = v2 ? banditType(i) : undefined;
+    // Desde la v2, cada uno con su tipo, según la banda: el primero, el cabecilla.
+    const foe = v2 ? banditType(i, banda, oro) : undefined;
     const fd = foeDef(foe);
     return {
       id: `b${i}`,
-      power: banditHit(strength) * temple * k.hit * (fd?.golpe ?? 1),
+      power: banditHit(strength) * temple * dureza * k.hit * reparto * (fd?.golpe ?? 1),
       hp: Math.round(
-        BANDIT_HP * banditHpK(strength) * temple * k.hp * (i ? 1 : LEADER_HP) * (fd?.vida ?? 1),
+        BANDIT_HP *
+          banditHpK(strength) *
+          temple *
+          dureza *
+          k.hp *
+          reparto *
+          (i ? 1 : LEADER_HP) *
+          (fd?.vida ?? 1),
       ),
       ...(i ? {} : { leader: true }),
       ...(foe ? { foe } : {}),
@@ -490,7 +501,7 @@ export function assaultSetup(
     route,
     defenders,
     bandits,
-    carry: BANDIT_CARRY + strength,
+    carry: Math.round((BANDIT_CARRY + strength) * reparto),
     gold: s.gold,
     door: doorTime(s),
     lock: lockTime(s),
@@ -498,7 +509,11 @@ export function assaultSetup(
     yard: PALISADE_FIGHT * s.fac.empal,
     // Solo desde la v2: los montajes de la v1 quedan como antes.
     ...(v2
-      ? { engine, peques: rooms.filter((r) => r.w === 1 && r.type !== 'torre').map((r) => r.id) }
+      ? {
+          engine,
+          banda,
+          peques: rooms.filter((r) => r.w === 1 && r.type !== 'torre').map((r) => r.id),
+        }
       : {}),
   };
 }
@@ -635,6 +650,15 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
   /** Las salas donde no caben todos, y el turno de llegada. */
   private peques: Set<string>;
   private llegadas = 0;
+  /** Los degolladores en el aire: cuándo caen, sobre quién y con cuánto (o en la Trampa). */
+  private saltos = new Map<
+    string,
+    { cae: number; to: string; raw: number; i: Intent; cepo: boolean }
+  >();
+  /** Los que han caído en la Trampa: se quedan en el frente. */
+  private cazados = new Set<string>();
+  /** Los colados: desde cuándo y quién de los nuestros se ha girado a por él. */
+  private colados = new Map<string, { t: number; quien?: string }>();
 
   constructor(
     private setup: AssaultSetup,
@@ -711,6 +735,8 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
       hp,
       ...(this.balcon ? { balcon: this.balcon } : {}),
       engine: ENGINE,
+      ...(this.setup.banda !== undefined ? { banda: this.setup.banda } : {}),
+      tipos: Object.fromEntries(this.bands().flatMap((b) => (b.foe ? [[b.id, b.foe]] : []))),
     };
   }
 
@@ -736,6 +762,7 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
       if (t >= d.wake || bands.some((b) => this.here(b, d.node))) this.rouse(d);
     }
     this.turnos();
+    this.seGiran();
     this.brawl();
     this.vuelven();
     if (!bands.some(alive)) return this.finish();
@@ -789,7 +816,9 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
 
   /** Los de casa pegan al que tenga menos vida de los que tienen delante. */
   protected heroPick(_u: Fighter, foes: Fighter[]): Fighter {
-    return foes.reduce((a, b) => (b.hp < a.hp ? b : a));
+    // (Al que se ha colado, el que se gira: `seGiran`.)
+    const resto = foes.filter((f) => !f.colado);
+    return (resto.length ? resto : foes).reduce((a, b) => (b.hp < a.hp ? b : a));
   }
 
   /** La empalizada ayuda a los de casa que pelean en el patio. */
@@ -845,9 +874,117 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
       for (const u of [...ds, ...bs]) {
         if (!alive(u) || u.espera) continue;
         if (u.side === 'h') u.fought = true;
+        if (u.side === 'e' && this.enElAire(u)) continue;
+        // Mientras acecha, ni se acerca ni pega.
+        if (this.acechando(u)) u.cool = Math.max(u.cool, 0.5);
         this.act(u);
       }
     }
+  }
+
+  // ---------- El degollador y la Trampa (26 dic; como en `Combat`, por salas) ----------
+
+  /** Los de la segunda línea de su sala (provocado, ninguno: va a por el que le provoca). */
+  protected override presas(u: Fighter): Fighter[] {
+    const foes = this.foesOf(u);
+    if (u.colado || foes.some((f) => f.taunt)) return [];
+    return this.visibles(u, foes).filter((f) => !cuerpoACuerpo(f));
+  }
+
+  /** Espera detrás a saltar (mientras tenga a quién y no le haya cazado la Trampa). */
+  private acechando(u: Fighter): boolean {
+    return !!foeDef(u.foe)?.acecha && !this.cazados.has(u.id) && this.presas(u).length > 0;
+  }
+
+  /** Salta: en el aire `SALTO` s y luego cae sobre él; con una Trampa puesta, en ella. */
+  protected override cuela(u: Fighter, to: Fighter, raw: number, i: Intent): void {
+    const cepo = this.tramperos(u).length > 0;
+    this.saltos.set(u.id, { cae: this.t + SALTO, to: to.id, raw, i, cepo });
+    this.emit({
+      kind: 'trip',
+      from: u.id,
+      to: to.id,
+      go: SALTO,
+      back: 0,
+      stay: true,
+      salto: true,
+      ...(cepo ? { cepo } : {}),
+    });
+  }
+
+  /** En el aire no hace nada; al caer, pega y se queda detrás (o le muerde la Trampa). */
+  private enElAire(u: Fighter): boolean {
+    const s = this.saltos.get(u.id);
+    if (!s) return false;
+    if (this.t < s.cae - 1e-6) return true;
+    this.saltos.delete(u.id);
+    u.cool = Math.max(u.cool, u.every);
+    if (s.cepo && this.pisa(u)) {
+      this.cazados.add(u.id);
+      u.target = undefined;
+      return true;
+    }
+    u.colado = true;
+    this.colados.set(u.id, { t: this.t });
+    u.target = s.to;
+    const to = this.unit(s.to);
+    if (to && this.here(to, u.node)) this.pega(u, to, s.raw, s.i);
+    return true;
+  }
+
+  /** Al rato (`GIRA`), con «Auto», uno de los nuestros se gira a por cada colado. */
+  private seGiran(): void {
+    for (const [id, c] of this.colados) {
+      const foe = this.unit(id);
+      if (!foe?.colado || !alive(foe)) {
+        this.colados.delete(id);
+        continue;
+      }
+      if (this.t < c.t + GIRA) continue;
+      const ya = c.quien ? this.unit(c.quien) : undefined;
+      if (ya && this.here(ya, foe.node) && ya.target === id) continue;
+      const ocupados = new Set([...this.colados.values()].map((x) => x.quien));
+      const peso = (h: Fighter) =>
+        (ocupados.has(h.id) ? 8 : 0) +
+        (h.ability === 'provocar' || h.ability2 === 'provocar' ? 0 : 1) +
+        (cuerpoACuerpo(h) ? 0 : 2);
+      const quien = this.foesOf(foe)
+        .filter((h) => h.awake && !this.mano(h) && !this.huyendo(h))
+        .sort((a, b) => peso(a) - peso(b))[0];
+      if (!quien) continue;
+      c.quien = quien.id;
+      quien.target = id;
+    }
+  }
+
+  /** «Auto» no gasta la Trampa si no queda ninguno que salte. */
+  protected override cazaria(id: AbilityId): boolean {
+    if (!ATAQUES[id].espera) return true;
+    return this.bands().some(
+      (b) =>
+        alive(b) && !b.colado && b.slots?.some((s) => s.use.id === 'salto' || s.use.id === 'carga'),
+    );
+  }
+
+  /** La Trampa se queda puesta en su sala hasta que uno salte. */
+  protected override ponTrampa(u: Fighter, id: AbilityId): boolean {
+    u.trampa = u.ability2 === id ? 2 : 1;
+    this.emit({ kind: 'trampa', from: u.id });
+    return true;
+  }
+
+  protected override tramperos(u: Fighter): Fighter[] {
+    return super.tramperos(u).filter((h) => h.node === u.node && !h.to);
+  }
+
+  /** Cambia de sala: ni colado ni en el aire; si tenía la Trampa puesta, se la lleva lista. */
+  private recoge(u: Fighter): void {
+    this.saltos.delete(u.id);
+    this.cazados.delete(u.id);
+    u.colado = undefined;
+    if (u.trampa === 2) u.charge2 = 0;
+    else if (u.trampa) u.charge = 0;
+    u.trampa = undefined;
   }
 
   // ---------- Por la casa ----------
@@ -872,6 +1009,7 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
       u.until = t + dur;
       u.target = undefined;
       u.balcon = undefined;
+      this.recoge(u);
       // El cabecilla que se va sin descargar su golpe avisa otra vez en la próxima pelea.
       this.postpone(u);
     }
@@ -1021,9 +1159,12 @@ export class Assault extends Fight<Fighter, RaidOrder, AssaultResult> {
    * detrás. Los tiros y las áreas, a todos.
    */
   protected override reach(u: Fighter, foes: Fighter[], move: MoveId): Fighter[] {
-    if (!cuerpoACuerpo(u)) return foes;
+    if (!cuerpoACuerpo(u) || u.colado) return foes;
     if (!['golpe', 'carga', 'agarre', 'desgarro'].includes(move)) return foes;
-    const near = foes.filter((f) => cuerpoACuerpo(f) && !this.huyendo(f));
+    // (El que acecha está detrás; al que se ha colado llega cualquiera.)
+    const near = foes.filter(
+      (f) => !!f.colado || (cuerpoACuerpo(f) && !this.huyendo(f) && !this.acechando(f)),
+    );
     if (near.length) return near;
     const quedan = foes.filter((f) => !this.huyendo(f));
     return quedan.length ? quedan : foes;
@@ -1191,17 +1332,25 @@ export interface OddsRun {
   next(): number | null;
 }
 
-export function holdRun(s: GameState, strength: number, tries = 10): OddsRun {
+export function holdRun(
+  s: GameState,
+  strength: number,
+  tries = 10,
+  /** Las bandas que podrían venir, por turno. */
+  bandas: readonly number[] = [bandaDe(s.raid?.band)],
+): OddsRun {
+  const banda = (i: number) => bandas[i % bandas.length];
   const graph = raidGraph(s.building);
   const seed = (i: number) => new Rng(`aguante-${s.day}-${i}`);
   // El primer montaje lleva todo lo de casa (los demás solo cambian por los dados). Del oro solo
   // importa cuántos bandidos podrían cargar: si no, cada moneda de la caja obligaba a repetirlo.
-  const first = assaultSetup(s, strength, seed(0), graph);
+  const first = assaultSetup(s, strength, seed(0), graph, banda(0));
   const loads = Math.min(first.bandits.length + 1, Math.ceil(first.gold / first.carry));
   const key = JSON.stringify([
     s.day,
     strength,
     tries,
+    ...(first.banda === undefined ? [] : [bandas]),
     { ...first, graph: [...graph], gold: loads },
   ]);
   let i = 0;
@@ -1210,15 +1359,20 @@ export function holdRun(s: GameState, strength: number, tries = 10): OddsRun {
     key,
     next() {
       const rng = seed(i);
-      const r = simulate(assaultSetup(s, strength, rng, graph), rng);
+      const r = simulate(assaultSetup(s, strength, rng, graph, banda(i)), rng);
       if (gradeOf(r) === 'repelido') held++;
       return ++i >= tries ? held / tries : null;
     },
   };
 }
 
-export function holdOdds(s: GameState, strength: number, tries = 10): number {
-  const run = holdRun(s, strength, tries);
+export function holdOdds(
+  s: GameState,
+  strength: number,
+  tries = 10,
+  bandas?: readonly number[],
+): number {
+  const run = holdRun(s, strength, tries, bandas);
   let out = run.next();
   while (out === null) out = run.next();
   return out;

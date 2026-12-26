@@ -223,6 +223,7 @@ bandidos:
   maton: "Matón"
   arquero: "Arquero"
   ganzua: "Ganzúa"
+  degollador: "Degollador"
   cabecilla: "Cabecilla"
 
 # Las clases en tres capas (T3.2, `core/clases.ts`; con Beta): la pasiva, el ataque (las

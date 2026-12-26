@@ -23,9 +23,8 @@
  * Como `vfx.ts`: todo sale del tiempo (`a`, 0–1, o `t` en s) y de una semilla, sin estado; al
  * píxel y sin transparencias (tramado Bayer).
  */
-import { bayer, type PixelBuffer } from '../../art/pixel';
-import type { Luz } from './luz';
-import { tintColor } from './luz';
+import { PixelBuffer, bayer } from '../../art/pixel';
+import { luzAt, tintColor, type Luz } from './luz';
 import { digits, palabra } from './pintar';
 import { hash } from './tonos';
 import { blend, clamp01, col, dith, dot, puff, type Spr } from './vfx-util';
@@ -802,6 +801,17 @@ function cepo(b: PixelBuffer, f: Extract<FxR3, { k: 'cepo' }>, l: Luz): void {
       if (h % 2 === 1) dot(b, X - s, Y, steel);
     }
   }
+}
+
+const SECO = { cloud: 0, rain: 0 } as Luz['clima'];
+
+/** El cepo suelto, para la escena de la taberna (los asaltos): `cierra`, en s (antes de 0, abierto). */
+export function cepoSuelto(cierra: number, t: number): PixelBuffer {
+  const b = new PixelBuffer(21, 13);
+  // Los asaltos son de noche; al cerrarse, su chispazo, a plena luz.
+  const luz = luzAt(cierra >= 0 && cierra < 0.3 ? 12 : 20.4, SECO);
+  cepo(b, { k: 'cepo', x: 10, floor: 11, cierra, t }, luz);
+  return b;
 }
 
 /**

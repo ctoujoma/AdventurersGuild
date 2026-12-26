@@ -15,7 +15,7 @@ import { bufferCanvas } from '../art/canvas';
 import { renderPortrait } from '../art/portraits/portrait';
 import { isLeader } from '../core/assault';
 import type { GameState } from '../core/model';
-import { BANDIT_TYPES, banditLook } from '../world/battle';
+import { aspectoDe } from '../world/rooms/raid';
 import { FightCrew, crewCard, type CrewCard } from './FightCrew';
 import { foeDef, tipoDe } from '../data/enemigos';
 import { FightControls, FoeBar, type FoeChip } from './FightHud';
@@ -148,7 +148,7 @@ function banditThumb(scene: SceneRef) {
     const live = scene.current?.liveRaid?.live;
     const i = live ? live.bands().findIndex((b) => b.id === id) : -1;
     if (i < 0) return;
-    const { look, marks } = banditLook(BANDIT_TYPES[i % BANDIT_TYPES.length]!, i);
+    const { look, marks } = aspectoDe(live!.plan(), id, i);
     const img = bufferCanvas(renderPortrait(look, marks));
     if (cv.width !== img.width) cv.width = img.width;
     if (cv.height !== img.height) cv.height = img.height;

@@ -1087,6 +1087,9 @@ export interface RaidPlan {
   end: number;
   /** Vida de cada uno al empezar (los informes viejos no la traen). */
   hp?: Record<string, number>;
+  /** Qué banda es y el tipo de cada bandido (`core/bandas.ts`): su aspecto en la escena. */
+  banda?: number;
+  tipos?: Record<string, string>;
   /** Quien empieza en el balcón del recibidor (tira al patio desde arriba), si lo hay. */
   balcon?: string;
   /**

@@ -32,9 +32,10 @@ import { MessengerCard, MessengerMark } from './MessengerCard';
 import { canClose, canHire, customOf, newGame, reduce, tryWorks, type Action } from '../core/game';
 import { hasUnlock } from '../core/goals';
 import type { UnlockId } from '../data/unlocks';
-import { assaultSetup, likelyStrength, newAssault, raidRoute, raidSeed } from '../core/assault';
+import { bandaDe } from '../core/bandas';
+import { assaultSetup, newAssault, raidRoute, raidSeed } from '../core/assault';
 import { peleaMontada, type Montaje } from '../core/campo';
-import { notoriety } from '../core/raids';
+import { fuerzaPosible, nuevaBanda } from '../core/raids';
 import { Rng } from '../core/rng';
 import { canHireWorker } from '../core/workers';
 import { DAY_SECONDS, DELIVERIES, DUSK, NIGHT_RUSH, WORK_END } from '../core/balance';
@@ -345,6 +346,7 @@ export function App() {
   const stashDrop = useRef<{ x: number; y: number } | null>(null);
   const [focusFac, setFocusFac] = useState<keyof Facilities | null>(null);
   /** U1: el gremio abierto en sus salas (la hoja de dentro, con «← El gremio»). */
+  const [ficha, setFicha] = useState<string | undefined>();
   const [gremioSalas, setGremioSalas] = useState(false);
   const [heroFilter, setHeroFilter] = useState<HeroFilter>('todos');
   /** Trabajador tocado en la escena: Tareas lo abre elegido. */
@@ -913,6 +915,11 @@ export function App() {
   /** Las obras se eligen en la escena (si el navegador la ha podido pintar). */
   const roomsLive = !!scene.current;
 
+  /** El bestiario, por una ficha (la banda del chivatazo) o por el principio. */
+  const abreFicha = (key?: string) => {
+    setFicha(key);
+    openPanel('bestiario');
+  };
   const openPanel = (p: PanelId | null) => {
     if (p === panel) return;
     audio.play(p ? 'open' : 'close');
@@ -1219,7 +1226,13 @@ export function App() {
     }
     const rng = new Rng(`prueba-asalto-${Date.now()}`);
     const fight = newAssault(
-      assaultSetup(copia, likelyStrength(copia, notoriety(copia)), rng),
+      assaultSetup(
+        copia,
+        fuerzaPosible(copia),
+        rng,
+        undefined,
+        bandaDe(copia.raid?.band ?? nuevaBanda(copia, rng)),
+      ),
       rng,
     );
     clearScreen();
@@ -2697,7 +2710,7 @@ export function App() {
                 ) : undefined
               }
               onLibro={() => openPanel('libro')}
-              onBestiario={() => openPanel('bestiario')}
+              onBestiario={abreFicha}
               onTaberna={() => openPanel('casa')}
               onPayDebt={() => {
                 // Merlo cobra (con su sello) y, al cerrar, la carta de «El gremio es tuyo».
@@ -2774,7 +2787,7 @@ export function App() {
             back={{ label: t('pantallas.app.el_gremio'), onBack: () => openPanel('gremio') }}
             onClose={() => openPanel(null)}
           >
-            <BestiaryPanel game={game} calm={settings.calm} />
+            <BestiaryPanel game={game} calm={settings.calm} abre={ficha} />
           </Panel>
         )}
         {panel === 'historial' && (
@@ -2820,6 +2833,7 @@ export function App() {
                 setQuestId(id);
               }}
               onVisita={visita}
+              onBanda={abreFicha}
             />
           </Panel>
         )}

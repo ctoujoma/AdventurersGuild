@@ -51,6 +51,8 @@ export interface HeroLook {
   /** De la sastrería: tinte de la ropa y prenda encima del traje. */
   dye?: TintId;
   garment?: GarmentId;
+  /** La ropa, más oscura (las bandas de los asaltos): lo que queda de su luz (0–1). */
+  sombra?: number;
 }
 
 /** Marcas que dependen del estado, no del aspecto. */
