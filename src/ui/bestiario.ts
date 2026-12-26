@@ -1,13 +1,14 @@
 /** De cada entrada del bestiario (`core/bestiary.ts`), con quién se pelea: sus fichas y sus tipos. */
 import { ganaA, type TipoArma } from '../core/armas';
+import { BANDAS } from '../core/bandas';
 import type { Heading } from '../core/model';
-import { foeDef, FOES, tipoDe } from '../data/enemigos';
+import { foeDef, FOES, tipoDe, type FoeId } from '../data/enemigos';
 import { allRivals, expRival, type Guardian } from '../data/rivales';
 
 /** Las fichas de pelea de una entrada (`data/enemigos.ts`): una o, en las bandas, sus tipos. */
 export function fichasDe(key: string): string[] {
   const [kind, a, b] = key.split(':');
-  if (kind === 'banda') return ['maton', 'arquero', 'ganzua', 'cabecilla'];
+  if (kind === 'banda') return [...new Set(BANDAS[Number(a)]?.gente ?? [])];
   let foe: string | undefined;
   if (kind === 'jefe') foe = a && a in FOES ? a : undefined;
   if (kind === 'exp') foe = expRival(a as Heading, Number(b)).foe;
@@ -25,9 +26,23 @@ export function acechaDe(key: string): string[] {
   return x ? [x] : [];
 }
 
+/** De una banda, quién viene y cuántos de cada (con la banda entera); de los demás, nada. */
+export function genteDe(key: string): { foe: FoeId; n: number }[] {
+  const [kind, a] = key.split(':');
+  const gente = kind === 'banda' ? (BANDAS[Number(a)]?.gente ?? []) : [];
+  return [...new Set(gente)].map((foe) => ({ foe, n: gente.filter((x) => x === foe).length }));
+}
+
 /** Sus tipos en el triángulo, sin repetir, y el que gana a cada uno. */
 export function tiposDe(key: string): { tipo: TipoArma; gana: TipoArma }[] {
-  const tipos = new Set(fichasDe(key).flatMap((f) => tipoDe(f) ?? []));
+  const gente = genteDe(key);
+  let tipos = new Set(fichasDe(key).flatMap((f) => tipoDe(f) ?? []));
+  if (gente.length) {
+    // De una banda, el de la mayoría (los dos, si van a la par): qué arma conviene llevar.
+    const de = (x: TipoArma) => gente.reduce((n, g) => n + (tipoDe(g.foe) === x ? g.n : 0), 0);
+    const mas = Math.max(...[...tipos].map(de));
+    tipos = new Set([...tipos].filter((x) => de(x) === mas));
+  }
   return [...tipos].map((tipo) => ({ tipo, gana: ganaA(tipo) }));
 }
 

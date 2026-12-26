@@ -2314,6 +2314,15 @@ button:focus-visible {
   background: var(--mal);
   color: var(--white);
 }
+/* La banda del chivatazo: se toca y abre su ficha del bestiario. */
+button.fact.fact-alert.is-link {
+  min-height: 32px;
+  border: 0;
+  background: var(--mal);
+  color: var(--white);
+  font-family: inherit;
+  cursor: pointer;
+}
 
 /* Botones grandes del gremio: icono y una palabra. */
 .tiles {
@@ -4677,6 +4686,16 @@ button.trait[aria-pressed='true'] {
   line-height: 0;
   filter: drop-shadow(0 0 1px var(--sand));
   animation: glow 1s steps(2) infinite;
+}
+.map-raid.is-link {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
 }
 @keyframes party-bob {
   50% {

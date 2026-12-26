@@ -1,3 +1,5 @@
+import { isBeta } from '../../core/motor/beta';
+import { bandKey } from '../../core/bestiary';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { fogBuffer, mapBuffer, mapStyleFor } from '../../art/map';
 import { chainDef } from '../../core/chains';
@@ -46,6 +48,8 @@ interface Props {
   onExpedition: (id: string | null, heading?: Heading) => void;
   /** Avisa al cambiar entre la comarca y «Más allá» (el título del panel cambia con él). */
   onWorld?: (world: boolean) => void;
+  /** Abre la ficha de una banda en el bestiario (al tocar su marca). */
+  onBanda?: (key: string) => void;
 }
 
 const pct = (x: number, y: number) => ({
@@ -159,7 +163,11 @@ export function MapPanel({
   onTrip,
   onExpedition,
   onWorld,
+  onBanda,
 }: Props) {
+  // Con Beta, la banda del chivatazo se toca y abre su ficha del bestiario.
+  const banda = isBeta() && game.raid ? bandKey(game.raid.band) : null;
+  const Banda = banda ? 'button' : 'span';
   const wide = useWide();
   const level = game.fac.mapas;
   const explored = game.explored ?? [];
@@ -1107,8 +1115,9 @@ export function MapPanel({
                 </button>
               ))}
               {game.raid?.warned && (
-                <span
-                  class="map-raid"
+                <Banda
+                  class={`map-raid ${banda ? 'is-link' : ''}`}
+                  onClick={banda ? () => onBanda?.(banda) : undefined}
                   data-help={t(
                     'asaltos.aviso_mapa',
                     bandParams(game.raid.band, { cuando: nightIn(game.raid.day - game.day) }),
@@ -1120,7 +1129,7 @@ export function MapPanel({
                   title={`${capBand(game.raid.band)}: ${nightIn(game.raid.day - game.day)}`}
                 >
                   <Icon name="espadas" size={15} />
-                </span>
+                </Banda>
               )}
             </div>
             {cardEl}

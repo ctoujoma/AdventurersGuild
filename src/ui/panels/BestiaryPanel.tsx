@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { bossArtFor, bossStill } from '../../art/bossCalco';
-import { bandit, type FoeArt } from '../../art/foes';
+import { bandit, cabecilla, type FoeArt } from '../../art/foes';
 import { expFoeArt, expGuardianArt } from '../../art/expFoes';
 import { breathe } from '../../art/heroes/hero';
 import type { PixelBuffer } from '../../art/pixel';
@@ -14,10 +14,10 @@ import { placeMsg } from '../../data/places';
 import { isBeta } from '../../core/motor/beta';
 import { MOVES, intentName, type MoveId } from '../../core/movimientos';
 import { paraDe } from '../../core/replicas';
-import { movesByPhase } from '../../data/enemigos';
+import { movesByPhase, tipoDe } from '../../data/enemigos';
 import { FAMILY_HEX, intentIcon } from '../../art/intenciones';
 import { BufferImage } from '../BufferImage';
-import { acechaDe, fichasDe, presaDe, tiposDe } from '../bestiario';
+import { acechaDe, fichasDe, genteDe, presaDe, tiposDe } from '../bestiario';
 import { TipoIcon, tipoNombre } from '../armaVista';
 import { PixIcon } from '../PixIcon';
 import { msg, t, tl, tx, type Txt } from '../../textos';
@@ -39,6 +39,9 @@ const still = (a: FoeArt) => a.seq?.idle?.[0] ?? a.poses.idle;
 
 /** En guardia, su bucle; sin él (las bandas, con cuerpo de héroe), respira como los héroes. */
 const breath = (a: FoeArt) => a.seq?.idle ?? [a.poses.idle, breathe(a.poses.idle)];
+
+/** La banda: con Beta, su cabecilla; sin ella, un bandido cualquiera, como siempre. */
+const bandaArt = (i: number) => (isBeta() ? cabecilla(i) : bandit(new Rng(`bestiario-banda-${i}`)));
 
 /** Todo lo que se puede vencer, por secciones (los jefes, cada rumbo y las bandas). */
 function sections(): Section[] {
@@ -82,8 +85,8 @@ function sections(): Section[] {
     key: `banda:${i}`,
     name: msg(`asaltos.bandas.${i}.nombre`),
     hint: msg('bestiario.pista.banda'),
-    art: () => still(bandit(new Rng(`bestiario-banda-${i}`))),
-    idle: () => breath(bandit(new Rng(`bestiario-banda-${i}`))),
+    art: () => still(bandaArt(i)),
+    idle: () => breath(bandaArt(i)),
   }));
   return [{ id: 'jefes', entries: bosses }, ...byHeading, { id: 'bandas', entries: bands }];
 }
@@ -123,7 +126,16 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
  * El bestiario (usuario, 27 de noviembre), como un cuaderno de cazador: cada enemigo vencido con su
  * dibujo y las veces; lo que aún no, en sombra con una pista. Al tocar uno, su ficha arriba.
  */
-export function BestiaryPanel({ game, calm }: { game: GameState; calm: boolean }) {
+export function BestiaryPanel({
+  game,
+  calm,
+  abre,
+}: {
+  game: GameState;
+  calm: boolean;
+  /** La ficha que se abre al entrar (la banda del chivatazo). */
+  abre?: string;
+}) {
   const beta = isBeta();
   // Los conocidos: los vencidos y, con Beta, los que han ganado al gremio.
   const seen: Record<string, Visto> = Object.fromEntries(
@@ -136,7 +148,7 @@ export function BestiaryPanel({ game, calm }: { game: GameState; calm: boolean }
   }));
   const total = all.reduce((a, s) => a + s.entries.length, 0);
   const got = all.reduce((a, s) => a + s.entries.filter((e) => seen[e.key]?.n).length, 0);
-  const [pick, setPick] = useState<string | null>(null);
+  const [pick, setPick] = useState<string | null>(abre ?? null);
   const chosen = all.flatMap((s) => s.entries).find((e) => e.key === pick);
   return (
     <div class="bestiary">
@@ -217,6 +229,7 @@ function Card({
   const b = artOf(entry);
   const now = useBreath(entry, !!seen && !calm) ?? b;
   const presa = presaDe(entry.key);
+  const gente = genteDe(entry.key);
   const para = fichasDe(entry.key).flatMap(paraDe);
   const moves = beta ? movesOfEntry(entry.key) : [];
   return (
@@ -242,6 +255,17 @@ function Card({
               <TipoIcon tipo={x.gana} size={16} /> <b>{tipoNombre(x.gana)}</b>
             </span>
           ))}
+        {beta && seen && gente.length > 0 && (
+          <span class="bestiary-moves">
+            <small>{t('bestiario.viene')}</small>
+            {gente.map((g) => (
+              <span key={g.foe} class="bestiary-move">
+                <TipoIcon tipo={tipoDe(g.foe)!} size={14} />
+                {t(`bestiario.gente.${g.foe}`, { n: g.n })}
+              </span>
+            ))}
+          </span>
+        )}
         {beta && seen && presa && <span class="row-sub">{t(`bestiario.presa.${presa}`)}</span>}
         {moves.length > 0 && (
           // T3.3: lo que sabe hacer, con el color del botón que lo para; en sombra hasta conocerle.

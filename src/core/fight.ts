@@ -1604,9 +1604,14 @@ export abstract class Fight<U extends FightUnit, O extends FightOrder, R> {
     return false;
   }
 
+  /** Quienes tienen una Trampa puesta contra `u` (en el asalto, los de su sala). */
+  protected tramperos(u: U): U[] {
+    return this.units.filter((h) => h.side !== u.side && h.trampa);
+  }
+
   /** Si hay una Trampa puesta contra `u`, cae: el golpe, clavado, y a recargar. */
   protected pisa(u: U): boolean {
-    const de = this.units.find((h) => h.side !== u.side && h.trampa);
+    const de = this.tramperos(u)[0];
     if (!de) return false;
     de.trampa = undefined;
     this.emit({ kind: 'cepo', from: de.id, to: u.id, s: ATAQUES.trampa.stun ?? 0 });

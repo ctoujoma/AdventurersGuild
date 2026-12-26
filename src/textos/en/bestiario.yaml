@@ -37,3 +37,11 @@ presa:
   lejos: "Seeks out those who fight from afar."
   debil: "Goes for whoever is hurt the most."
   azar: "Attacks anyone."
+# De una banda de los asaltos: quién viene.
+viene: "Who comes:"
+gente:
+  cabecilla: "{n, plural, one {The ringleader} other {# ringleaders}}"
+  maton: "{n, plural, one {One thug} other {# thugs}}"
+  arquero: "{n, plural, one {One archer} other {# archers}}"
+  ganzua: "{n, plural, one {One lockpick} other {# lockpicks}}"
+  degollador: "{n, plural, one {One cutthroat} other {# cutthroats}}"

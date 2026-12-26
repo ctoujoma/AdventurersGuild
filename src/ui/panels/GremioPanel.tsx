@@ -20,6 +20,8 @@ import { GoalRow } from './LibroPanel';
 import { apagado, Why } from '../Why';
 import { Icon, type IconName } from '../icons';
 import { capBand } from '../../data/raids';
+import { isBeta } from '../../core/motor/beta';
+import { bandKey } from '../../core/bestiary';
 import { t } from '../../textos';
 
 interface Props {
@@ -27,7 +29,8 @@ interface Props {
   focus: keyof Facilities | null;
   onUpgrade: (k: keyof Facilities) => void;
   onLibro: () => void;
-  onBestiario: () => void;
+  /** Abre el bestiario (por la ficha `key`, si se da). */
+  onBestiario: (key?: string) => void;
   onTaberna: () => void;
   /** Pagar a Merlo lo que queda de una vez (abre el modo libre). */
   onPayDebt?: () => void;
@@ -71,6 +74,8 @@ export function GremioPanel({
   const keys = Object.keys(FACILITY_INFO) as (keyof Facilities)[];
   const affordable = keys.filter((k) => upgradeCost(game, k) !== null && !canUpgrade(game, k));
   const next = nextPayment(game);
+  // Con Beta, la banda del chivatazo se toca y abre su ficha del bestiario.
+  const banda = isBeta() && game.raid ? bandKey(game.raid.band) : null;
   const home = game.heroes.filter((h) => h.status === 'ok').length;
   const guards = game.heroes.filter((h) => h.guard).length;
   const odds = useDefense(game);
@@ -234,11 +239,16 @@ export function GremioPanel({
       )}
 
       <div class="chips gremio-safe">
-        {game.raid?.warned && (
-          <span class="fact fact-alert" role="status">
-            <Icon name="flag" size={12} /> {capBand(game.raid.band)}: {nightIn(nights)}
-          </span>
-        )}
+        {game.raid?.warned &&
+          (banda ? (
+            <button class="fact fact-alert is-link" onClick={() => onBestiario(banda)}>
+              <Icon name="flag" size={12} /> {capBand(game.raid.band)}: {nightIn(nights)}
+            </button>
+          ) : (
+            <span class="fact fact-alert" role="status">
+              <Icon name="flag" size={12} /> {capBand(game.raid.band)}: {nightIn(nights)}
+            </span>
+          ))}
         {!game.raid?.warned && (game.truce ?? 0) > game.day && (
           <span class="fact">{t('paneles.gremio.tregua_hasta_el_dia', { truce: game.truce })}</span>
         )}
