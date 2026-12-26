@@ -44,11 +44,8 @@ Una página con bocetos y opciones, como las otras del proyecto (con respuestas 
 recomendación en cada punto. Que se vea en el móvil. **No escribas código del juego hasta tener las
 respuestas.** Puntos:
 
-1. **Nombre, en español y en inglés.** El usuario duda de «Palomar» y le gustaría algo más descriptivo. El
-   literal, _Dovecote_, casi no se conoce. Propuesta de partida: **«El Palomar» / _Pigeon Post_** (_pigeon post_
-   es el correo por palomas: se entiende para qué sirve). Otras: «Correo de la comarca» / _Post Room_;
-   «Casa de correos» / _Post House_; «La Cuervera» / _The Rookery_ (por Carbón). Ojo: que nombre, aves y
-   cuervo cuadren entre sí.
+1. **Nombre: decidido** (26 de diciembre), **«El Palomar» / _Pigeon Post_**. Queda por ver cómo cuadran las
+   palomas con Carbón, el cuervo que trae la gaceta (punto 8).
 2. **Dónde va.** (a) Encima del tejado, como la Torre del vigía (hoy solo la torre puede ir ahí:
    `place: 'tejado'`, con reglas propias en `core/rooms.ts`): ¿conviven?; (b) sala normal en cualquier planta
    alta, con ventana; (c) caseta aparte, en el patio o el jardín. Que no quite sitio a lo que da de comer.

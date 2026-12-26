@@ -69,7 +69,7 @@ Lo contestado está abajo.
 4. **Steam y Play Store:** vincular la cuenta para no perder amigos ni puesto al cambiar de aparato,
    logros de cada tienda y `ORIGENES` del puente.
 
-**Asaltar la taberna de un amigo** (el usuario lo ve muy avanzado: no se empieza). Si se prueba antes de tener
+**Asaltar la taberna de un amigo** (en espera: el agente de combate puede retocar antes los asaltos). Si se prueba antes de tener
 el asedio, cabe en «Pruebas multijugador» como los duelos: una copia de su taberna, tus héroes en el papel de
 los bandidos y a mirar, sin perder nada. El motor de hoy (`core/assault.ts`) solo da órdenes y especiales a
 quien defiende: mandar a los que atacan pide el asedio en los dos sentidos (F5 del combate).
