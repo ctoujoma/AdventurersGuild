@@ -1,5 +1,5 @@
 import type { ComponentChild } from 'preact';
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useMemo, useState } from 'preact/hooks';
 import { customOf } from '../../core/game';
 import { unlockSource } from '../../core/goals';
 import { appeal } from '../../core/salon';
@@ -19,8 +19,6 @@ import {
   type CrestColor,
   type FacadeId,
   type FacadeLook,
-  type GardenEdgeId,
-  type GardenGroundId,
   type GardenLook,
   type RoofId,
   type SignId,
@@ -31,7 +29,7 @@ import type { UnlockId } from '../../data/unlocks';
 import { crestBoard } from '../../world/props';
 import { BufferImage } from '../BufferImage';
 import { help } from '../HoldHelp';
-import { Icon, type IconName } from '../icons';
+import { Icon } from '../icons';
 import { roofTile, wallTile } from '../lookTiles';
 import { Tabs } from '../Tabs';
 import { t } from '../../textos';
@@ -43,12 +41,8 @@ interface Props {
   onFacade: (id: FacadeId) => void;
   /** El aspecto de la fachada por partes (tejado, paredes, rótulo, jardineras). */
   onLook: (patch: FacadeLook) => void;
-  /** El aspecto del jardín (solo con el patio trasero). */
-  onGarden: (patch: GardenLook) => void;
-  /** Abre el modo obras en la pestaña del jardín (piezas y claustro). */
+  /** Abre el modo obras en la pestaña del jardín (todo lo suyo se arregla allí). */
   onGardenWorks: () => void;
-  /** Con la pestaña del jardín abierta, la cámara lo enseña sobre el panel (vista previa). */
-  onGardenView: (on: boolean) => void;
   onRaven: () => void;
   /** Si se tiene una pieza (las demás salen con candado y de dónde se ganan). */
   has: (id: UnlockId) => boolean;
@@ -164,98 +158,26 @@ function FacadeParts({
   );
 }
 
-/** Sin nada elegido (pieza o borde). */
-const NADA = 'nada';
-
-/** El dibujo de cada suelo y borde (sin dibujo, «ninguno»: rayado). */
-const SWATCH: Record<string, IconName> = {
-  hierba: 'hierba',
-  grava: 'grava',
-  losas: 'losas',
-  seto: 'seto',
-  flores: 'macizo',
-  verja: 'verja',
-};
-
-/** Una fila de muestras con su dibujo, una sola elegida. */
-function Swatches<K extends string>({
-  title,
-  names,
-  value,
-  onPick,
-}: {
-  title: string;
-  names: Record<K, string>;
-  value: K;
-  onPick: (k: K) => void;
-}) {
-  return (
-    <div class="look-row">
-      <span class="row-sub">{title}</span>
-      <div class="swatches" role="radiogroup" aria-label={title}>
-        {(Object.keys(names) as K[]).map((k) => (
-          <button
-            key={k}
-            role="radio"
-            aria-checked={value === k}
-            aria-label={names[k]}
-            data-help={names[k]}
-            class={`swatch ${value === k ? 'is-on' : ''} ${SWATCH[k] ? '' : 'is-none'}`}
-            onClick={() => onPick(k)}
-          >
-            {SWATCH[k] && <Icon name={SWATCH[k]} size={34} />}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 /**
- * El jardín del patio trasero, solo el aspecto: suelo, borde y faroles. Las piezas y el claustro
- * se construyen en el modo obras (el enlace de abajo lo abre en su pestaña).
+ * El jardín se arregla entero en Obras (suelo, borde, faroles, piezas y claustro): aquí, solo qué
+ * hay y la puerta que lleva allí, por si se busca entre los adornos.
  */
-function GardenParts({
-  look,
-  onLook,
-  onWorks,
-}: {
-  look: GardenLook;
-  onLook: (p: GardenLook) => void;
-  onWorks: () => void;
-}) {
-  const edges = { [NADA]: t('paneles.taberna.ninguno'), ...GARDEN_EDGES } as Record<
-    GardenEdgeId | 'nada',
-    string
-  >;
+function GardenDoor({ look, onWorks }: { look: GardenLook; onWorks: () => void }) {
+  const n = look.slots?.filter(Boolean).length ?? 0;
   return (
     <div class="look-parts">
-      <div class="swatch-pair">
-        <Swatches<GardenGroundId>
-          title={t('paneles.taberna.suelo')}
-          names={GARDEN_GROUNDS}
-          value={look.ground ?? 'hierba'}
-          onPick={(ground) => onLook({ ground })}
-        />
-        <Swatches<GardenEdgeId | 'nada'>
-          title={t('paneles.taberna.borde')}
-          names={edges}
-          value={look.edge ?? NADA}
-          onPick={(k) => onLook({ edge: k === NADA ? undefined : k })}
-        />
-      </div>
-      <button
-        class={`btn btn-wood look-toggle`}
-        aria-pressed={!!look.lamps}
-        onClick={() => onLook({ lamps: !look.lamps })}
-      >
-        <Icon name="farol" size={16} /> {t('paneles.taberna.faroles')}
-      </button>
+      <span class="row-sub">
+        {t('paneles.taberna.jardin_ahora', {
+          suelo: GARDEN_GROUNDS[look.ground ?? 'hierba'].toLowerCase(),
+          borde: look.edge ? GARDEN_EDGES[look.edge].toLowerCase() : 'no',
+          n,
+        })}
+      </span>
       <button class="garden-works" onClick={onWorks}>
         <Icon name="martillo" size={20} />
         <span>
-          <b>{t('paneles.taberna.piezas_y_claustro_en')}</b>
-          <small>{t('paneles.taberna.fuente_arboles_banco_y')}</small>
+          <b>{t('paneles.taberna.jardin_en_obras')}</b>
+          <small>{t('paneles.taberna.jardin_en_obras_ayuda')}</small>
         </span>
       </button>
     </div>
@@ -302,8 +224,6 @@ export function TabernaPanel({
   onDog,
   onFacade,
   onLook,
-  onGarden,
-  onGardenView,
   onGardenWorks,
   onRaven,
   has,
@@ -312,7 +232,6 @@ export function TabernaPanel({
   const facade = c.facade ?? [];
   const [tab, setTab] = useState<AdornoTab>('letrero');
   const [name, setName] = useState(c.name);
-  useEffect(() => onGardenView(tab === 'jardin'), [tab]);
   const col = CREST_COLORS[c.color];
   const board = useMemo(() => crestBoard(col.field, col.dark, c.symbol), [c.color, c.symbol]);
   const commit = () => {
@@ -404,9 +323,7 @@ export function TabernaPanel({
         </>
       )}
 
-      {tab === 'jardin' && (
-        <GardenParts look={c.garden ?? {}} onLook={onGarden} onWorks={onGardenWorks} />
-      )}
+      {tab === 'jardin' && <GardenDoor look={c.garden ?? {}} onWorks={onGardenWorks} />}
       {tab === 'fachada' && <FacadeParts look={c.look ?? {}} onLook={onLook} has={has} />}
       {tab === 'fachada' && (
         <div class="adornos">

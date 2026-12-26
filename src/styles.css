@@ -6866,6 +6866,20 @@ select.crew-free {
   text-decoration: underline 2px;
   text-underline-offset: 4px;
 }
+.works-parts {
+  flex-wrap: wrap;
+}
+.works-parts .works-filter {
+  min-height: 28px;
+}
+.works-elsewhere {
+  flex: none;
+  align-self: center;
+  margin-left: 6px;
+  font-size: var(--t-s);
+  color: var(--text-tan);
+  white-space: nowrap;
+}
 .works-list {
   display: grid;
   gap: 4px;
@@ -9813,47 +9827,7 @@ p.notebook-close {
   opacity: 0.75;
 }
 
-/* Panel bajo: deja ver la escena encima (la vista previa del jardín). */
-@media (orientation: portrait) {
-  .panel.panel-low {
-    max-height: 48%;
-  }
-}
-
-/* Adornos › Jardín: muestras de color, faroles y el enlace a obras. */
-.swatch-pair {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 18px;
-}
-.swatches {
-  display: flex;
-  gap: 6px;
-}
-.swatch {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  border: 3px solid var(--tan);
-  background: var(--tan);
-  cursor: pointer;
-}
-.swatch.is-none {
-  /* pintura: sin color, a rayas */
-  background: repeating-linear-gradient(45deg, #f6ead0 0 6px, #e2cfa8 6px 12px);
-}
-.swatch.is-on {
-  border-color: var(--gold);
-  box-shadow: 0 0 0 2px var(--ink);
-}
-.look-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
+/* Adornos › Jardín: el enlace a obras. */
 .garden-works {
   display: flex;
   align-items: center;

@@ -1,7 +1,9 @@
 import { P } from '../art/palette';
 import { PixelBuffer } from '../art/pixel';
-import type { GardenPieceId } from '../data/custom';
-import { cloisterEnd, pieceArt } from '../world/rooms/jardin';
+import type { GardenEdgeId, GardenGroundId, GardenPieceId } from '../data/custom';
+import { lampPost, roadLantern } from '../world/props';
+import { lawnTex } from '../art/grass';
+import { cloisterEnd, edgeArt, paintGround, pieceArt } from '../world/rooms/jardin';
 
 /** Lo que mide una miniatura (como las de las salas, `miniaturas.ts`). */
 const W = 110;
@@ -59,6 +61,11 @@ export function gardenThumb(p: GardenPieceId | 'claustro'): string | undefined {
     const y = FLOOR - img.h + 2 - Math.round((dz * k) / 3);
     b.blit(img, Math.round((W - img.w) / 2), y);
   }
+  return keep(p, b);
+}
+
+/** Guarda una miniatura ya pintada como imagen. */
+function keep(key: string, b: PixelBuffer): string | undefined {
   const c = document.createElement('canvas');
   c.width = W;
   c.height = H;
@@ -68,6 +75,41 @@ export function gardenThumb(p: GardenPieceId | 'claustro'): string | undefined {
   img.data.set(new Uint8Array(b.data.buffer, b.data.byteOffset, b.data.byteLength));
   ctx.putImageData(img, 0, 0);
   const url = c.toDataURL();
-  cache.set(p, url);
+  cache.set(key, url);
   return url;
+}
+
+/** La miniatura de un suelo: un trozo del jardín visto de arriba, sin nada encima. */
+export function groundThumb(g: GardenGroundId): string | undefined {
+  const key = `suelo:${g}`;
+  if (cache.has(key)) return cache.get(key);
+  if (typeof document === 'undefined') return undefined;
+  // Se pinta más ancho y hondo y se coge el centro (sin el canto), con las filas al doble, como
+  // se ve en la escena (el suelo va a media resolución en el fondo).
+  const big = lawnTex(W + 40, 80, 'mini', 0, 0, 200);
+  paintGround(big, g, [], [W / 2 + 20], 0, 200);
+  const b = new PixelBuffer(W, H);
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) b.data[y * W + x] = big.get(x + 20, 34 + (y >> 1));
+  return keep(key, b);
+}
+
+/** La miniatura de un borde (o de nada, o de los faroles): su dibujo, al doble, sobre el césped. */
+export function edgeThumb(e: GardenEdgeId | 'nada' | 'faroles'): string | undefined {
+  const key = `borde:${e}`;
+  if (cache.has(key)) return cache.get(key);
+  if (typeof document === 'undefined') return undefined;
+  const b = new PixelBuffer(W, H);
+  b.rect(0, 0, W, H, P.forest);
+  b.rect(0, FLOOR, W, H - FLOOR, P.deep);
+  b.hline(0, FLOOR, W, P.leaf);
+  const put = (src: PixelBuffer, k = 1) => {
+    const img = k > 1 ? twice(src) : src;
+    b.blit(img, Math.round((W - img.w) / 2), FLOOR - img.h + 4);
+  };
+  if (e === 'faroles') {
+    put(lampPost());
+    put(roadLantern());
+  } else if (e !== 'nada') put(edgeArt(e, 70), 2);
+  return keep(key, b);
 }

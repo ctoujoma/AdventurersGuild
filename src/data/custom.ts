@@ -56,7 +56,22 @@ export const CREST_COLORS: Record<CrestColor, { name: string; field: string; dar
  * enteladas): cuatro tonos de la paleta, de la sombra a la luz. Sin tema, cada sala lleva los
  * suyos de siempre («de la casa»). Solo se ven: no dan ninguna ventaja.
  */
-export type TintId = 'vino' | 'mar' | 'bosque' | 'ocre' | 'morado' | 'ceniza' | 'lino';
+export type TintId =
+  | 'vino'
+  | 'mar'
+  | 'bosque'
+  | 'ocre'
+  | 'morado'
+  | 'ceniza'
+  | 'lino'
+  | 'rosa'
+  | 'hielo'
+  | 'oro'
+  | 'nieve'
+  | 'brasa'
+  | 'primavera'
+  | 'cacao'
+  | 'crepusculo';
 
 export const TINTS: Record<
   TintId,
@@ -75,6 +90,20 @@ export const TINTS: Record<
   },
   ceniza: { name: t('personalizar.tintes.ceniza.nombre'), ramp: [P.navy, P.slate, P.steel, P.fog] },
   lino: { name: t('personalizar.tintes.lino.nombre'), ramp: [P.rust, P.clay, P.tan, P.sand] },
+  rosa: { name: t('personalizar.tintes.rosa.nombre'), ramp: [P.grape, P.rose, P.coral, P.skin] },
+  hielo: { name: t('personalizar.tintes.hielo.nombre'), ramp: [P.ocean, P.sky, P.cyan, P.white] },
+  oro: { name: t('personalizar.tintes.oro.nombre'), ramp: [P.brick, P.orange, P.gold, P.lemon] },
+  nieve: { name: t('personalizar.tintes.nieve.nombre'), ramp: [P.steel, P.fog, P.mist, P.white] },
+  brasa: { name: t('personalizar.tintes.brasa.nombre'), ramp: [P.wine, P.brick, P.orange, P.gold] },
+  primavera: {
+    name: t('personalizar.tintes.primavera.nombre'),
+    ramp: [P.forest, P.leaf, P.lime, P.lemon],
+  },
+  cacao: { name: t('personalizar.tintes.cacao.nombre'), ramp: [P.ebony, P.umber, P.cocoa, P.tan] },
+  crepusculo: {
+    name: t('personalizar.tintes.crepusculo.nombre'),
+    ramp: [P.navy, P.grape, P.rose, P.gold],
+  },
 };
 export const TINT_IDS = Object.keys(TINTS) as TintId[];
 
@@ -89,6 +118,12 @@ export const TINT_FROM: Partial<Record<RoomType, number>> = {
   capilla: 1,
   biblioteca: 2,
   armas: 2,
+  mapas: 3,
+  // Las que solo llevan telas en su último nivel (aún por activar, ver `niveles-nuevos.md`).
+  armeria: 4,
+  sastreria: 4,
+  cocina: 5,
+  tesoro: 5,
 };
 
 export const CREST_SYMBOLS: Record<CrestSymbol, string> = {
@@ -183,7 +218,7 @@ export const FACADE: Record<
  * El aspecto de la fachada por partes (solo se ve; los adornos que atraen gente son `FACADE`).
  * Sin elegir, lo de siempre: teja roja, tablas y el tablero colgado.
  */
-export type RoofId = 'teja' | 'pizarra' | 'paja' | 'verde' | 'tablilla';
+export type RoofId = 'teja' | 'pizarra' | 'paja' | 'verde' | 'tablilla' | 'vidriada' | 'cobre';
 export type WallId =
   'tablas' | 'entramado' | 'piedra' | 'troncos' | 'ladrillo' | 'tapial' | 'pizarra' | 'encalado';
 export type SignId = 'tablero' | 'hierro' | 'pintado';
@@ -202,6 +237,8 @@ export const ROOFS: Record<RoofId, string> = {
   paja: t('personalizar.tejados.paja'),
   verde: t('personalizar.tejados.verde'),
   tablilla: t('personalizar.tejados.tablilla'),
+  vidriada: t('personalizar.tejados.vidriada'),
+  cobre: t('personalizar.tejados.cobre'),
 };
 export const WALLS: Record<WallId, string> = {
   tablas: t('personalizar.paredes.tablas'),
@@ -225,9 +262,24 @@ export const SIGNS: Record<SignId, string> = {
  * el borde de delante, faroles y, con `cloister`, soportales con arcos pegados a las dos
  * fachadas que dan al jardín (el claustro). Sin elegir, hierba y nada más.
  */
-export type GardenGroundId = 'hierba' | 'grava' | 'losas';
-export type GardenPieceId = 'fuente' | 'pozo' | 'arbol' | 'estatua' | 'banco' | 'huerto' | 'flores';
-export type GardenEdgeId = 'seto' | 'flores' | 'verja';
+export type GardenGroundId = 'hierba' | 'grava' | 'losas' | 'ladrillo' | 'arena' | 'damero';
+export type GardenPieceId =
+  | 'fuente'
+  | 'pozo'
+  | 'arbol'
+  | 'estatua'
+  | 'banco'
+  | 'huerto'
+  | 'flores'
+  | 'cenador'
+  | 'estanque'
+  | 'invernadero'
+  | 'rosaleda'
+  | 'colmenas'
+  | 'cerezo'
+  | 'topiario'
+  | 'relojsol';
+export type GardenEdgeId = 'seto' | 'flores' | 'verja' | 'cerca' | 'murete' | 'lavanda';
 
 export interface GardenLook {
   ground?: GardenGroundId;
@@ -251,6 +303,9 @@ export const GARDEN_GROUNDS: Record<GardenGroundId, string> = {
   hierba: t('personalizar.jardin_suelos.hierba'),
   grava: t('personalizar.jardin_suelos.grava'),
   losas: t('personalizar.jardin_suelos.losas'),
+  ladrillo: t('personalizar.jardin_suelos.ladrillo'),
+  arena: t('personalizar.jardin_suelos.arena'),
+  damero: t('personalizar.jardin_suelos.damero'),
 };
 export const GARDEN_PIECES: Record<GardenPieceId, string> = {
   fuente: t('personalizar.jardin_piezas.fuente'),
@@ -260,11 +315,22 @@ export const GARDEN_PIECES: Record<GardenPieceId, string> = {
   banco: t('personalizar.jardin_piezas.banco'),
   huerto: t('personalizar.jardin_piezas.huerto'),
   flores: t('personalizar.jardin_piezas.flores'),
+  cenador: t('personalizar.jardin_piezas.cenador'),
+  estanque: t('personalizar.jardin_piezas.estanque'),
+  invernadero: t('personalizar.jardin_piezas.invernadero'),
+  rosaleda: t('personalizar.jardin_piezas.rosaleda'),
+  colmenas: t('personalizar.jardin_piezas.colmenas'),
+  cerezo: t('personalizar.jardin_piezas.cerezo'),
+  topiario: t('personalizar.jardin_piezas.topiario'),
+  relojsol: t('personalizar.jardin_piezas.relojsol'),
 };
 export const GARDEN_EDGES: Record<GardenEdgeId, string> = {
   seto: t('personalizar.jardin_bordes.seto'),
   flores: t('personalizar.jardin_bordes.flores'),
   verja: t('personalizar.jardin_bordes.verja'),
+  cerca: t('personalizar.jardin_bordes.cerca'),
+  murete: t('personalizar.jardin_bordes.murete'),
+  lavanda: t('personalizar.jardin_bordes.lavanda'),
 };
 
 /**

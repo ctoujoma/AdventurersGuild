@@ -128,16 +128,17 @@ import {
   cloisterEnd,
   cloisterSide,
   eaveFront,
-  flowerFace,
+  edgeFace,
+  edgeHeight,
+  edgeLid,
   hedgeFace,
-  leafTex,
+  openEdge,
   edgeArt,
   galleryFloor,
   paintGround,
   pieceArt,
   BUCKET,
   PLANT,
-  railFace,
   verge,
 } from './jardin';
 import { RobleArt } from './roble';
@@ -4455,9 +4456,8 @@ export class RoomScene {
         EDGE_Z,
         OUTDOOR,
         1,
-        // El seto y las flores, con cuerpo: de arriba se les ve el lomo (la verja, no: se ve a
-        // través).
-        look.edge === 'verja' ? {} : { box: true, thick: 6 },
+        // Con cuerpo, de arriba se les ve el lomo (la verja y la cerca, no: se ve a través).
+        openEdge(look.edge) ? {} : { box: true, thick: 6 },
       );
     if (parts.edificio || parts.anexo) this.cloister(L, model, parts);
     if (look.edge) this.backEdge(garden, look.edge);
@@ -4808,25 +4808,17 @@ export class RoomScene {
    */
   private backEdge(garden: Rect, edge: GardenEdgeId): void {
     const g = this.world;
-    const H = edge === 'flores' ? 9 : 14;
-    // Lo que entra cada lado; la verja, sin grueso.
-    const T = edge === 'verja' ? 0 : 8;
+    const H = edgeHeight(edge);
+    // Lo que entra cada lado; la verja y la cerca, sin grueso.
+    const T = openEdge(edge) ? 0 : 8;
     const zb = LAWN_D - 18;
     const o = { ambient: OUTDOOR, sun: 1, dither: 0 };
     const top = GROUND - H;
     const xl = garden.x + 2;
     const xr = garden.x + garden.w - 2;
     // La cara, de `w` (`side`: a lo hondo, a media resolución) y el lomo, de `w` × `d`.
-    const face = (w: number, seed: string, side: boolean) =>
-      edge === 'seto'
-        ? hedgeFace(w, H, seed, side ? 23 : 46)
-        : edge === 'flores'
-          ? flowerFace(w, H, seed)
-          : side
-            ? railFace(w, H, 2, 31)
-            : railFace(w, H, 4, 62);
-    const lid = (w: number, d: number, seed: string) =>
-      edge === 'seto' ? leafTex(w, d, seed, true) : flowerFace(w, d, seed, true);
+    const face = (w: number, seed: string, side: boolean) => edgeFace(edge, w, H, seed, side);
+    const lid = (w: number, d: number, seed: string) => edgeLid(edge, w, d, seed);
     // Al fondo: la cara que mira al jardín y el lomo.
     this.plane(
       g,
@@ -4869,7 +4861,7 @@ export class RoomScene {
         g,
         edge === 'seto'
           ? hedgeFace(Math.round(c - a), H, `testero${xo}`, 99)
-          : flowerFace(Math.round(c - a), H, `testero${xo}`),
+          : face(Math.round(c - a), `testero${xo}`, false),
         [at(a, GROUND, z0), at(c, GROUND, z0), at(c, top, z0), at(a, top, z0)],
         o,
       );

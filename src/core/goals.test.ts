@@ -233,6 +233,20 @@ describe('cosas que se ven', () => {
     expect(hasUnlock(s, 'roof:pizarra')).toBe(true);
   });
 
+  it('lo ganado antes de que tuviera premio también se tiene', () => {
+    // Una hazaña ya cobrada a la que luego se le añadió una pieza…
+    const s = { ...newGame('viejo'), unlocks: [], feats: { historias: 2 } };
+    expect(hasUnlock(s, 'tint:crepusculo')).toBe(true);
+    expect(hasUnlock({ ...s, feats: { historias: 1 } }, 'tint:crepusculo')).toBe(false);
+    // …y una sala mejorada sin que saliera su objetivo.
+    const up = structuredClone(s);
+    const bed = up.building.rooms.find((r) => r.type === 'dormitorio')!;
+    bed.level = 1;
+    expect(hasUnlock(up, 'tint:mar')).toBe(false);
+    bed.level = 2;
+    expect(hasUnlock(up, 'tint:mar')).toBe(true);
+  });
+
   it('cada pieza que no es de serie sale de algún sitio', () => {
     const all = [
       ...FEATS.flatMap((f) => f.rewards.map((r) => r.unlock)),

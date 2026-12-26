@@ -10,8 +10,6 @@ interface Props {
   variant?: 'paper' | 'cork';
   /** Toda la escena, de arriba abajo (el mapa). */
   full?: boolean;
-  /** Más bajo, para ver la escena encima (vista previa del jardín). */
-  low?: boolean;
   /**
    * U2: a media altura, con la sala encuadrada en la franja de arriba (las fichas de sala). Las
    * pestañas (tablón, héroes, gremio…) suben siempre hasta debajo de la barra.
@@ -23,20 +21,11 @@ interface Props {
 }
 
 /** Panel que sube sobre la escena: marco de madera y fondo de pergamino o corcho. */
-export function Panel({
-  title,
-  onClose,
-  variant = 'paper',
-  full,
-  low,
-  half,
-  back,
-  children,
-}: Props) {
+export function Panel({ title, onClose, variant = 'paper', full, half, back, children }: Props) {
   // Al cerrar, baja antes de desaparecer.
   const [leaving, setLeaving] = useState(false);
   // I3: en el móvil, arrastrada hacia arriba se abre entera (dos topes: media y entera).
-  const [tall, setTall] = useState(!half && !low && !full);
+  const [tall, setTall] = useState(!half && !full);
   const close = () => {
     if (leaving) return;
     setLeaving(true);
@@ -44,7 +33,7 @@ export function Panel({
   };
   return (
     <section
-      class={`panel panel-${variant} ${full ? 'panel-full' : ''} ${low ? 'panel-low' : ''} ${leaving ? 'panel-leave' : ''} ${tall ? 'is-tall' : ''}`}
+      class={`panel panel-${variant} ${full ? 'panel-full' : ''} ${leaving ? 'panel-leave' : ''} ${tall ? 'is-tall' : ''}`}
       aria-label={title}
     >
       <SheetGrip

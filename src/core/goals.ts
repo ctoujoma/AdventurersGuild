@@ -146,23 +146,37 @@ export function tickGoals(s: GameState): { next: GameState; news: { t: Txt; k?: 
 
 // ---------- Lo que se ve y se gana ----------
 
-/** Si la partida tiene una pieza (las de serie, siempre). */
-export const hasUnlock = (s: GameState, id: UnlockId) =>
-  FREE.includes(id) || (s.unlocks ?? []).includes(id);
+/** De qué hazaña (y en qué nivel) o de qué objetivo sale cada pieza. */
+const SOURCES = new Map<UnlockId, { feat: (typeof FEATS)[number]; tier: number } | GoalDef>();
+for (const d of GOALS) if (d.reward.unlock) SOURCES.set(d.reward.unlock, d);
+for (const feat of FEATS)
+  feat.rewards.forEach((r, tier) => r.unlock && SOURCES.set(r.unlock, { feat, tier }));
+
+/**
+ * Si la partida tiene una pieza: las de serie, las cobradas y las que ya están ganadas aunque no
+ * se cobraran (el premio es posterior a la hazaña, o la sala se mejoró sin que saliera el
+ * objetivo: si no, no habría forma de conseguirlas).
+ */
+export function hasUnlock(s: GameState, id: UnlockId): boolean {
+  if (FREE.includes(id) || (s.unlocks ?? []).includes(id)) return true;
+  const from = SOURCES.get(id);
+  if (!from) return false;
+  if ('feat' in from) return (s.feats?.[from.feat.id] ?? 0) > from.tier;
+  if (s.goals?.done[from.id]) return true;
+  if ('stat' in from) return false;
+  return measure(s, from) >= ('room' in from ? from.level : from.n);
+}
 
 /** De dónde sale una pieza, para decirlo junto al candado. */
 export function unlockSource(id: UnlockId): string | null {
-  for (const f of FEATS) {
-    const i = f.rewards.findIndex((r) => r.unlock === id);
-    if (i >= 0)
-      return t('objetivos.fuente_hazana', {
-        nombre: f.name,
-        nivel: ['I', 'II', 'III', 'IV', 'V'][i],
-      });
-  }
-  const g = GOALS.find((x) => x.reward.unlock === id);
-  if (g) return t('objetivos.fuente', { objetivo: goalMsg(g) });
-  return null;
+  const from = SOURCES.get(id);
+  if (!from) return null;
+  if ('feat' in from)
+    return t('objetivos.fuente_hazana', {
+      nombre: from.feat.name,
+      nivel: ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'][from.tier],
+    });
+  return t('objetivos.fuente', { objetivo: goalMsg(from) });
 }
 
 /** El texto de un objetivo tal como sale la primera vez (con su cifra o su sala). */

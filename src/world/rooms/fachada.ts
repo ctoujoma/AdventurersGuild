@@ -18,7 +18,8 @@ const noise = (x: number, y: number) => {
 
 /**
  * Color del tejado en un píxel de una vertiente o del alero (`row`: alto de cada hilada). Teja
- * roja o verde con sus juntas, pizarra en escamas, paja en mechones y tablillas de madera.
+ * roja, verde o azul vidriada con sus juntas, pizarra en escamas, paja en mechones, tablillas de
+ * madera y planchas de cobre con verdín.
  */
 /**
  * Relieve de las tejas (0–255, ver `PixelBuffer.relief`): cada hilera sale más por abajo, donde
@@ -27,6 +28,7 @@ const noise = (x: number, y: number) => {
 export function roofRelief(roof: RoofId = 'teja', x: number, y: number, row: number): number {
   const k = y % row;
   if (roof === 'paja') return 3 + Math.round(Math.sin(x * 0.7 + Math.floor(y / row)) + 1);
+  if (roof === 'cobre') return x % 8 === 0 ? 5 : 2;
   if (k === row - 1) return 1;
   return 2 + k;
 }
@@ -57,6 +59,23 @@ export function roofAt(roof: RoofId = 'teja', x: number, y: number, row: number)
       if (shadow) return P.plum;
       if ((x + off * 2) % 6 === 0) return P.bark;
       return noise(Math.floor((x + off * 2) / 6), r) < 0.4 ? P.rust : P.oak;
+    }
+    case 'vidriada': {
+      // Teja azul esmaltada: cada una con su destello, y alguna turquesa.
+      if (shadow) return P.black;
+      if ((x + off) % 5 === 0) return P.navy;
+      const n = noise(Math.floor((x + off) / 5), r);
+      if ((x + off) % 5 === 1 && y % row === 0) return n < 0.5 ? P.mist : P.sky;
+      return n < 0.14 ? P.cyan : n < 0.45 ? P.sky : P.ocean;
+    }
+    case 'cobre': {
+      // Planchas de cobre engatilladas: el verdín baja en churretes desde cada junta.
+      const col = Math.floor(x / 8);
+      if (x % 8 === 0) return P.rust;
+      const drip = noise(x, 7) * row * 4;
+      const green = (y + Math.floor(noise(col, 3) * row * 3)) % (row * 5) < drip;
+      if (green) return x % 8 === 1 ? P.lime : noise(x, y) < 0.3 ? P.forest : P.leaf;
+      return x % 8 === 1 ? P.tan : noise(x, y) < 0.15 ? P.amber : P.clay;
     }
     default: {
       if (shadow) return P.plum;

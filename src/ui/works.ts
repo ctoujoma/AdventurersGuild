@@ -5,6 +5,7 @@ import { laxly } from '../core/rooms';
 import { obrasOn, tutorialStep } from '../core/tutorial';
 import { obrasVeto } from '../core/tutorialObras';
 import type { GameState, Room } from '../core/model';
+import type { GardenLook } from '../data/custom';
 import { ROOMS } from '../data/rooms';
 import { targetsFor, type Pick, type Target } from '../world/rooms/works';
 import { t, tr } from '../textos';
@@ -39,6 +40,8 @@ export interface Works {
   targets: Target[];
   /** Apunta una obra en el borrador. Devuelve si se ha podido. */
   work: (a: Action) => boolean;
+  /** Cambia el suelo, el borde o los faroles del jardín (gratis, al momento). */
+  garden: (patch: GardenLook) => void;
   startPick: (p: Pick) => void;
   /** Toca una casilla marcada en la escena. */
   choose: (id: string) => void;
@@ -234,6 +237,10 @@ export function useWorks({
     active,
     targets,
     work,
+    garden: (patch) => {
+      dispatch({ type: 'gardenLook', patch });
+      audio.play('build', 0.7);
+    },
     startPick: (p) => {
       setPick(p);
       setSelected(null);

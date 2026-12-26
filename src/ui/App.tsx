@@ -159,7 +159,7 @@ import { BossFightViejo } from './BossFightViejo';
 import { ExpFightReplayViejo } from './ExpFightReplayViejo';
 import { RoomPanel, type RoomLink } from './panels/RoomPanel';
 import { ObrasPanel } from './panels/ObrasPanel';
-import { WorksBar, WorksDrawer } from './WorksBar';
+import { WorksBar, WorksDrawer, openAtGarden } from './WorksBar';
 import { MINI } from './miniaturas';
 import { RoomMenu } from './RoomMenu';
 import { RobleVentana } from './RobleVentana';
@@ -249,7 +249,6 @@ export function App() {
   const [bell, setBell] = useState<BellView | null>(null);
   const [histFrom, setHistFrom] = useState<'tablon' | 'libro'>('tablon');
   /** La pestaña del jardín abierta en Adornos: panel bajo y la cámara en el jardín. */
-  const [gardenView, setGardenView] = useState(false);
   /** Grupo fuera cuya ficha «Encargo en curso» está abierta. */
   const [tripId, setTripId] = useState<string | null>(null);
   /** Expediciones: la hoja de preparar una (`'nueva'`) o el visor de una fuera (su id). */
@@ -595,11 +594,6 @@ export function App() {
       scene.current?.cheer('barra', ids);
     }, 300 + BYE_MS);
   };
-
-  // Fuera de Adornos se acaba la vista previa del jardín.
-  useEffect(() => {
-    if (panel !== 'casa') setGardenView(false);
-  }, [panel]);
 
   // Lo que tapan los paneles y las fichas, para que la cámara encuadre lo que enfoca en lo que
   // queda libre (por encima de la hoja en vertical; a su lado en horizontal). Se mide al abrir,
@@ -2746,7 +2740,6 @@ export function App() {
         {panel === 'casa' && (
           <Panel
             title={t('pantallas.app.adornos')}
-            low={gardenView}
             back={{ label: t('pantallas.app.el_gremio'), onBack: () => openPanel('gremio') }}
             onClose={() => openPanel(null)}
           >
@@ -2763,16 +2756,11 @@ export function App() {
                 toast(t('pantallas.app.tizon_ya_duerme_junto'));
               }}
               onLook={(patch) => dispatch({ type: 'facadeLook', patch })}
-              onGarden={(patch) => dispatch({ type: 'gardenLook', patch })}
               onGardenWorks={() => {
                 openPanel(null);
+                openAtGarden();
                 works.startPlan();
-                works.startPick({ kind: 'garden', piece: 'fuente' });
-              }}
-              onGardenView={(on) => {
-                setGardenView(on);
-                // El panel baja: el jardín, en lo que queda libre por encima (ver `setCover`).
-                if (on) scene.current?.focus('jardin');
+                scene.current?.focus('jardin');
               }}
               onFacade={(id) => {
                 dispatch({ type: 'facade', id });

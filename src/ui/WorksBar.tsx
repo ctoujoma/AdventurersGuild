@@ -4,7 +4,15 @@ import { beds, laxly, stairCost } from '../core/rooms';
 import { vetsWithoutWing } from '../core/beds';
 import { roster } from '../core/game';
 import type { GameState } from '../core/model';
-import { GARDEN_PIECES, type GardenPieceId } from '../data/custom';
+import {
+  GARDEN_EDGES,
+  GARDEN_GROUNDS,
+  GARDEN_PIECES,
+  type GardenEdgeId,
+  type GardenGroundId,
+  type GardenLook,
+  type GardenPieceId,
+} from '../data/custom';
 import { ROOMS, type RoomType } from '../data/rooms';
 import { buildChoice, pickTitle, targetsFor, whyNoSpot } from '../world/rooms/works';
 import { audio } from '../audio/audio';
@@ -13,7 +21,7 @@ import { apagado } from './Why';
 import { Icon, type IconName } from './icons';
 import { NO_GOLD, type Works } from './works';
 import { MINI } from './miniaturas';
-import { gardenThumb } from './miniJardin';
+import { edgeThumb, gardenThumb, groundThumb } from './miniJardin';
 import { customOf } from '../core/custom';
 import { cloisterParts } from '../world/rooms/jardin';
 import { t } from '../textos';
@@ -86,6 +94,107 @@ const GARDEN_TILES: [GardenPieceId | 'claustro', string, IconName][] = [
   ['claustro', t('barra.worksbar.claustro'), 'claustro'],
 ];
 
+/** Todo el jardín se arregla aquí, en tres apartados. */
+const GARDEN_PARTS = [
+  { id: 'piezas', name: t('barra.worksbar.jardin_piezas'), icon: 'arbol' },
+  { id: 'suelo', name: t('barra.worksbar.jardin_suelo'), icon: 'losas' },
+  { id: 'borde', name: t('barra.worksbar.jardin_borde'), icon: 'seto' },
+] as const satisfies readonly { id: string; name: string; icon: IconName }[];
+type GardenPart = (typeof GARDEN_PARTS)[number]['id'];
+let lastPart: GardenPart = 'piezas';
+
+/** La próxima vez que se abra la hoja, por el jardín (desde Adornos). */
+export function openAtGarden() {
+  lastTab = TABS.length;
+  lastPart = 'piezas';
+}
+
+/** El suelo, o el borde con sus faroles: tarjetas que se ponen al tocarlas. */
+function GardenCards({
+  works: w,
+  part,
+  onTip,
+}: {
+  works: Works;
+  part: 'suelo' | 'borde';
+  onTip: (tip: Tip | null) => void;
+}) {
+  const look = customOf(w.view).garden ?? {};
+  const free = t('barra.worksbar.gratis_2');
+  const card = (
+    key: string,
+    icon: IconName,
+    name: string,
+    on: boolean,
+    patch: GardenLook,
+    about: string,
+    thumb?: string,
+  ) => (
+    <Card
+      key={key}
+      icon={icon}
+      thumb={thumb}
+      name={name}
+      on={on}
+      tag={on ? t('barra.worksbar.puesto') : undefined}
+      cost={free}
+      label={t('barra.worksbar.gratis', { nombre: name })}
+      about={about}
+      onTip={onTip}
+      onClick={() => w.garden(patch)}
+    />
+  );
+  if (part === 'suelo')
+    return (
+      <>
+        {(Object.keys(GARDEN_GROUNDS) as GardenGroundId[]).map((k) =>
+          card(
+            k,
+            k,
+            GARDEN_GROUNDS[k],
+            (look.ground ?? 'hierba') === k,
+            { ground: k },
+            t('barra.worksbar.suelo_ayuda'),
+            groundThumb(k),
+          ),
+        )}
+      </>
+    );
+  return (
+    <>
+      {card(
+        'nada',
+        'close',
+        t('barra.worksbar.sin_borde'),
+        !look.edge,
+        { edge: undefined },
+        t('barra.worksbar.borde_ayuda'),
+        edgeThumb('nada'),
+      )}
+      {(Object.keys(GARDEN_EDGES) as GardenEdgeId[]).map((k) =>
+        card(
+          k,
+          k === 'flores' ? 'macizo' : k,
+          GARDEN_EDGES[k],
+          look.edge === k,
+          { edge: k },
+          t('barra.worksbar.borde_ayuda'),
+          edgeThumb(k),
+        ),
+      )}
+      {card(
+        'faroles',
+        'farol',
+        t('barra.worksbar.faroles'),
+        !!look.lamps,
+        { lamps: !look.lamps },
+        t('barra.worksbar.faroles_ayuda'),
+        edgeThumb('faroles'),
+      )}
+    </>
+  );
+}
+
 /** U15: lo que pide la partida ahora (faltan camas, hay heridos sin enfermería…). */
 function needed(s: GameState): Set<RoomType> {
   const out = new Set<RoomType>();
@@ -117,6 +226,15 @@ function BuildSheet({ works: w }: { works: Works }) {
     pickTab(i);
   };
   const garden = w.gardenOpen && tab === TABS.length;
+  const [part, pickPart] = useState<GardenPart>(w.pick?.kind === 'garden' ? 'piezas' : lastPart);
+  const pieces = garden && part === 'piezas';
+  // Al abrirse por un filtro que no cabe (el jardín, el último), que se vea cuál es.
+  const filterRow = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const row = filterRow.current;
+    const on = row?.querySelector<HTMLElement>('.is-on');
+    if (row && on) row.scrollLeft = on.offsetLeft - row.offsetLeft - row.clientWidth / 3;
+  }, []);
   // Si hay algo puesto en el jardín (para ofrecer quitarlo).
   const look = customOf(w.view).garden;
   const cl = cloisterParts(look?.cloister);
@@ -162,7 +280,12 @@ function BuildSheet({ works: w }: { works: Works }) {
   ];
   return (
     <div class="works-sheet">
-      <div class="works-filters" role="tablist" aria-label={t('barra.worksbar.construir')}>
+      <div
+        ref={filterRow}
+        class="works-filters"
+        role="tablist"
+        aria-label={t('barra.worksbar.construir')}
+      >
         {filters.map((x, i) => (
           <button
             key={x.name}
@@ -176,6 +299,32 @@ function BuildSheet({ works: w }: { works: Works }) {
           </button>
         ))}
       </div>
+      {/* El jardín, en sus apartados; y dónde está lo demás de fuera, para no buscarlo aquí. */}
+      {garden && (
+        <div
+          class="works-filters works-parts"
+          role="tablist"
+          aria-label={t('barra.worksbar.jardin')}
+        >
+          {GARDEN_PARTS.map((x) => (
+            <button
+              key={x.id}
+              role="tab"
+              aria-selected={x.id === part}
+              class={`works-filter ${x.id === part ? 'is-on' : ''}`}
+              onClick={() => {
+                lastPart = x.id;
+                pickPart(x.id);
+                setTip(null);
+              }}
+            >
+              <Icon name={x.icon} size={12} />
+              {x.name}
+            </button>
+          ))}
+          <span class="works-elsewhere">{t('barra.worksbar.fachada_en_adornos')}</span>
+        </div>
+      )}
       {/* La tira: una tarjeta por obra, con la sala en pequeño (sacada de la escena), su nombre
           y su precio; lo que hace, al mantenerla pulsada. */}
       {/* Fuera de la cinta (en el cuerpo de la página): dentro, «fixed» iría con ella. */}
@@ -194,8 +343,15 @@ function BuildSheet({ works: w }: { works: Works }) {
           </div>,
           document.body,
         )}
-      <div class="works-list works-strip" onWheel={sideways} onScroll={() => setTip(null)}>
-        {garden &&
+      {/* Con otra clave en cada apartado, la tira empieza siempre por el principio. */}
+      <div
+        key={garden ? part : tab}
+        class="works-list works-strip"
+        onWheel={sideways}
+        onScroll={() => setTip(null)}
+      >
+        {garden && part !== 'piezas' && <GardenCards works={w} part={part} onTip={setTip} />}
+        {pieces &&
           GARDEN_TILES.map(([k, name, icon]) => (
             <Card
               key={k}
@@ -218,7 +374,7 @@ function BuildSheet({ works: w }: { works: Works }) {
             />
           ))}
         {/* Quitar lo puesto: marca solo lo que hay (piezas y la planta de arriba del claustro). */}
-        {garden && placed && (
+        {pieces && placed && (
           <Card
             icon="papelera"
             name={t('barra.worksbar.quitar_del_jardin')}

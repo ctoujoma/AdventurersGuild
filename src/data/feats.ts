@@ -84,7 +84,7 @@ export const FEATS: readonly FeatDef[] = [
       { rep: 3 },
       { gold: 100, unlock: 'tint:ocre' },
       { gold: 200, item: 2 },
-      { gold: 400, item: 3 },
+      { gold: 400, item: 3, unlock: 'tint:oro' },
       { gold: 1000, item: 4 },
       { gold: 2500, rep: 15, item: 4 },
     ],
@@ -111,7 +111,7 @@ export const FEATS: readonly FeatDef[] = [
     tiers: [10, 20, 40, 60, 100],
     rewards: [
       { gold: 40, unlock: 'boxes' },
-      { gold: 100, rep: 5 },
+      { gold: 100, rep: 5, unlock: 'tint:nieve' },
       { item: 4 },
       { gold: 400, rep: 8 },
       { gold: 1000, item: 4 },
@@ -126,7 +126,7 @@ export const FEATS: readonly FeatDef[] = [
         [1, 3, 6, 10],
         [
           { gold: 100, rep: 3 },
-          { gold: 300, item: 3 },
+          { gold: 300, item: 3, unlock: 'tint:crepusculo' },
           { gold: 700, rep: 10, item: 4 },
           { gold: 1500, rep: 20, item: 4 },
         ],
@@ -137,7 +137,7 @@ export const FEATS: readonly FeatDef[] = [
         [1, 5, 15, 40],
         [
           { gold: 80 },
-          { gold: 250, rep: 5 },
+          { gold: 250, rep: 5, unlock: 'roof:vidriada' },
           { gold: 700, item: 4 },
           { gold: 1800, rep: 15, item: 4 },
         ],
@@ -148,7 +148,7 @@ export const FEATS: readonly FeatDef[] = [
         [1, 5, 15, 40],
         [
           { gold: 60 },
-          { gold: 200, rep: 4 },
+          { gold: 200, rep: 4, unlock: 'tint:hielo' },
           { gold: 600, item: 3 },
           { gold: 1500, rep: 12, item: 4 },
         ],
@@ -157,7 +157,12 @@ export const FEATS: readonly FeatDef[] = [
         'talleres',
         'crafted',
         [5, 20, 60, 150],
-        [{ gold: 60 }, { gold: 200 }, { gold: 500, item: 3 }, { gold: 1200, item: 4 }],
+        [
+          { gold: 60 },
+          { gold: 200, unlock: 'tint:brasa' },
+          { gold: 500, item: 3 },
+          { gold: 1200, item: 4 },
+        ],
       ],
       [
         'incidentes',
@@ -169,7 +174,12 @@ export const FEATS: readonly FeatDef[] = [
         'curados',
         'healed',
         [3, 15, 50, 120],
-        [{ gold: 50 }, { gold: 150 }, { gold: 400, rep: 5 }, { gold: 900, item: 4 }],
+        [
+          { gold: 50 },
+          { gold: 150, unlock: 'tint:rosa' },
+          { gold: 400, rep: 5 },
+          { gold: 900, item: 4 },
+        ],
       ],
       [
         'jarras',

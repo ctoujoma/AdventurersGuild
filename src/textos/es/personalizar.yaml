@@ -37,6 +37,22 @@ tintes:
     nombre: "Ceniza"
   lino:
     nombre: "Lino"
+  rosa:
+    nombre: "Rosa"
+  hielo:
+    nombre: "Hielo"
+  oro:
+    nombre: "Oro"
+  nieve:
+    nombre: "Nieve"
+  brasa:
+    nombre: "Brasa"
+  primavera:
+    nombre: "Primavera"
+  cacao:
+    nombre: "Cacao"
+  crepusculo:
+    nombre: "Crepúsculo"
 escudo_simbolos:
   jarra: "Jarra partida"
   espada: "Espada"
@@ -82,6 +98,8 @@ tejados:
   paja: "Paja"
   verde: "Teja verde"
   tablilla: "Tablillas"
+  vidriada: "Teja azul vidriada"
+  cobre: "Cobre viejo"
 paredes:
   tablas: "Tablas"
   entramado: "Entramado"
@@ -99,6 +117,9 @@ jardin_suelos:
   hierba: "Hierba"
   grava: "Grava"
   losas: "Losas"
+  ladrillo: "Ladrillo en espiga"
+  arena: "Arena rastrillada"
+  damero: "Damero de mármol"
 jardin_piezas:
   fuente: "Fuente"
   pozo: "Pozo"
@@ -107,10 +128,21 @@ jardin_piezas:
   banco: "Banco"
   huerto: "Huerto"
   flores: "Macizo de flores"
+  cenador: "Cenador"
+  estanque: "Estanque"
+  invernadero: "Invernadero"
+  rosaleda: "Arco de rosas"
+  colmenas: "Colmenas"
+  cerezo: "Cerezo en flor"
+  topiario: "Dragón de boj"
+  relojsol: "Reloj de sol"
 jardin_bordes:
   seto: "Seto"
   flores: "Flores"
   verja: "Verja"
+  cerca: "Cerca blanca"
+  murete: "Murete de piedra"
+  lavanda: "Lavanda"
 prendas:
   capa:
     nombre: "Capa"

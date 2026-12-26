@@ -35,6 +35,22 @@ tintes:
     nombre: "Ash"
   lino:
     nombre: "Linen"
+  rosa:
+    nombre: "Rose"
+  hielo:
+    nombre: "Ice"
+  oro:
+    nombre: "Gold"
+  nieve:
+    nombre: "Snow"
+  brasa:
+    nombre: "Ember"
+  primavera:
+    nombre: "Spring"
+  cacao:
+    nombre: "Cocoa"
+  crepusculo:
+    nombre: "Twilight"
 escudo_simbolos:
   jarra: "Broken jug"
   espada: "Sword"
@@ -80,6 +96,8 @@ tejados:
   paja: "Thatch"
   verde: "Green tile"
   tablilla: "Shingles"
+  vidriada: "Glazed blue tile"
+  cobre: "Aged copper"
 paredes:
   tablas: "Planks"
   entramado: "Timber frame"
@@ -97,6 +115,9 @@ jardin_suelos:
   hierba: "Grass"
   grava: "Gravel"
   losas: "Paving"
+  ladrillo: "Herringbone brick"
+  arena: "Raked sand"
+  damero: "Marble checkerboard"
 jardin_piezas:
   fuente: "Fountain"
   pozo: "Well"
@@ -105,10 +126,21 @@ jardin_piezas:
   banco: "Bench"
   huerto: "Vegetable patch"
   flores: "Flowerbed"
+  cenador: "Gazebo"
+  estanque: "Pond"
+  invernadero: "Greenhouse"
+  rosaleda: "Rose arch"
+  colmenas: "Beehives"
+  cerezo: "Cherry tree in bloom"
+  topiario: "Boxwood dragon"
+  relojsol: "Sundial"
 jardin_bordes:
   seto: "Hedge"
   flores: "Flowers"
   verja: "Railing"
+  cerca: "White picket fence"
+  murete: "Low stone wall"
+  lavanda: "Lavender"
 prendas:
   capa:
     nombre: "Cloak"

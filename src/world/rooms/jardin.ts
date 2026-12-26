@@ -13,6 +13,23 @@ import { roofAt } from './fachada';
 import { WELL_RIM, oakTree, piece, well, wellBucket } from '../props';
 import type { SwingSpec } from './balanceo';
 import { t } from '../../textos';
+import {
+  brickAt,
+  checkAt,
+  cherryTree,
+  gazebo,
+  greenhouse,
+  hives,
+  lavender,
+  lowWall,
+  lowWallTop,
+  picket,
+  pond,
+  roseArch,
+  sandAt,
+  sundial,
+  topiary,
+} from './jardin-piezas';
 
 /** Profundidad del pie de las piezas de los trozos (detrás de la gente que cruza). */
 export const PIECE_Z = 62;
@@ -61,7 +78,7 @@ export function paintGround(
       for (let x = 0; x < w; x++) {
         if (!paved(x, y)) continue;
         const edge = !paved(x - 1, y) || !paved(x + 1, y) || !paved(x, y - 1);
-        b.set(x, y, edge ? STONE[2]! : ground === 'grava' ? gravel(y, rng) : flag(x, y, rng));
+        b.set(x, y, edge ? STONE[2]! : paving(ground, x, y, rng, slots, rowOf(PIECE_Z)));
       }
   }
   // Bajo los soportales del claustro (`cloister`: su fondo), losas a cada lado.
@@ -138,8 +155,58 @@ export function paintGround(
         // La hierba pisada delante del banco.
         if (ground === 'hierba') ellipse(22, PIECE_Z - 12, PIECE_Z + 2, soil);
         break;
+      case 'cenador':
+        ellipse(42, PIECE_Z - 12, PIECE_Z + 24, stone);
+        break;
+      case 'invernadero':
+        ellipse(44, PIECE_Z - 10, PIECE_Z + 26, stone);
+        break;
+      case 'rosaleda':
+        // El caminito que cruza el arco.
+        ellipse(14, PIECE_Z - 18, PIECE_Z + 26, stone);
+        break;
+      case 'estanque':
+        ellipse(46, PIECE_Z - 10, PIECE_Z + 14, grass);
+        break;
+      case 'cerezo':
+        if (ground !== 'hierba') ellipse(28, PIECE_Z - 12, PIECE_Z + 22, grass);
+        // Los pétalos caídos.
+        ellipse(20, PIECE_Z - 8, PIECE_Z + 12, (x, y) =>
+          (x * 7 + y * 5) % 6 === 0 ? P.coral : (x * 3 + y * 11) % 7 === 0 ? P.rose : grass(x, y),
+        );
+        break;
+      case 'colmenas':
+      case 'topiario':
+        ellipse(38, PIECE_Z - 10, PIECE_Z + 16, ground === 'hierba' ? soil : grass);
+        break;
+      case 'relojsol':
+        ellipse(32, PIECE_Z - 12, PIECE_Z + 14, stone);
+        break;
     }
   });
+}
+
+/** Un punto de lo pavimentado, según el suelo elegido (`row`: la fila del pie de las piezas). */
+function paving(
+  ground: GardenGroundId,
+  x: number,
+  y: number,
+  rng: Rng,
+  slots: readonly number[],
+  row: number,
+): string {
+  switch (ground) {
+    case 'grava':
+      return gravel(y, rng);
+    case 'ladrillo':
+      return brickAt(x, y);
+    case 'arena':
+      return sandAt(x, y, slots, row);
+    case 'damero':
+      return checkAt(x, y);
+    default:
+      return flag(x, y, rng);
+  }
 }
 
 /** Grava rastrillada: guijarros grises con las pasadas del rastrillo a lo ancho. */
@@ -213,6 +280,22 @@ export function pieceArt(p: GardenPieceId, seed: string): GardenFigure[] {
         dz,
         swing: PLANT,
       }));
+    case 'cenador':
+      return [{ img: gazebo(), dz: 4 }];
+    case 'estanque':
+      return [{ img: pond(), dz: 0 }];
+    case 'invernadero':
+      return [{ img: greenhouse(), dz: 6 }];
+    case 'rosaleda':
+      return [{ img: roseArch(), dz: 2 }];
+    case 'colmenas':
+      return [{ img: hives(), dz: 0 }];
+    case 'cerezo':
+      return [{ img: cherryTree(`jardin-${seed}`), dz: 2, swing: PLANT }];
+    case 'topiario':
+      return [{ img: topiary(), dz: 0 }];
+    case 'relojsol':
+      return [{ img: sundial(), dz: 0 }];
   }
 }
 
@@ -441,6 +524,12 @@ export function edgeArt(e: GardenEdgeId, w: number): PixelBuffer {
       });
     case 'flores':
       return flowerRow(w, 'borde', 8);
+    case 'lavanda':
+      return piece(w, 9, (b) => b.blit(lavender(w, 9, 'borde'), 0, 0));
+    case 'murete':
+      return piece(w, 8, (b) => b.blit(lowWall(w, 8, 'borde'), 0, 0));
+    case 'cerca':
+      return piece(w, 12, (b) => b.blit(picket(w, 12), 0, 0), 'none');
     case 'verja':
       return piece(
         w,
@@ -762,4 +851,34 @@ export function railFace(w: number, h: number, bar: number, post: number): Pixel
     b.rect(px, 2, pw, 2, STONE[4]!);
   }
   return b;
+}
+
+/** Los bordes que dejan ver a través (sin cuerpo): la verja y la cerca. */
+export const openEdge = (e: GardenEdgeId) => e === 'verja' || e === 'cerca';
+/** Lo que levanta el borde del fondo. */
+export const edgeHeight = (e: GardenEdgeId) => (e === 'flores' ? 9 : e === 'lavanda' ? 11 : 14);
+
+/** La cara del borde del fondo, de `w` × `h` (`side`: a lo hondo, a media resolución). */
+export function edgeFace(e: GardenEdgeId, w: number, h: number, seed: string, side: boolean) {
+  switch (e) {
+    case 'seto':
+      return hedgeFace(w, h, seed, side ? 23 : 46);
+    case 'flores':
+      return flowerFace(w, h, seed);
+    case 'lavanda':
+      return lavender(w, h, seed);
+    case 'murete':
+      return lowWall(w, h, seed);
+    case 'cerca':
+      return picket(w, h, side ? 3 : 5);
+    case 'verja':
+      return side ? railFace(w, h, 2, 31) : railFace(w, h, 4, 62);
+  }
+}
+
+/** El lomo del borde del fondo, de `w` × `d` (los que tienen cuerpo). */
+export function edgeLid(e: GardenEdgeId, w: number, d: number, seed: string): PixelBuffer {
+  if (e === 'seto') return leafTex(w, d, seed, true);
+  if (e === 'murete') return lowWallTop(w, d, seed);
+  return e === 'lavanda' ? lavender(w, d, seed, true) : flowerFace(w, d, seed, true);
 }
