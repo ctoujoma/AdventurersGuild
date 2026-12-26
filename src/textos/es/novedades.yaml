@@ -313,3 +313,17 @@ guaridas:
   premio:
     titulo: "Trofeo grande y legendaria"
     texto: "La primera revancha ganada a cada jefe da su trofeo grande y un arma legendaria, a elegir entre dos. Con la (III) y la (IV), el marco cambia de metal."
+bandas:
+  nombre: "Bandas de los asaltos (Beta)"
+  seis:
+    titulo: "Seis bandas distintas"
+    texto: "Cada banda que asalta la taberna tiene ahora su aspecto, su gente y su manera de pelear. Como mucho vienen seis, pero cada uno es más fuerte."
+  amenaza:
+    titulo: "La amenaza trae a las duras"
+    texto: "Con la comarca en calma vienen las más flojas. Si dejas subir la amenaza a 80, vendrán los Lobos, Mano Negra o la Compañía."
+  salto:
+    titulo: "Ojo con los de atrás"
+    texto: "Desde el rango Oro, las bandas duras traen degolladores: saltan por encima de los de delante. La Trampa los caza en cuanto saltan."
+  ficha:
+    titulo: "Mira quién viene"
+    texto: "Cuando te avisen de un asalto, toca el aviso en el Gremio o en el mapa. Si ya conoces a la banda, verás quién viene y qué arma llevar."

@@ -103,3 +103,6 @@ tutorial). Al cerrarlo (×, fuera o «¡Entendido!») queda en `GameState.seenNe
 - `guaridas` (25 dic, solo con Beta: `when: () => isBeta()`): la guarida de cada jefe en el mapa, sus versiones más
   fuertes desde Platino, la carta que avisa y el trofeo grande con la legendaria. Imágenes propias
   `src/assets/novedades/guaridas-*.jpg` (capturas del juego).
+- `bandas` (26 dic, solo con Beta: `when: () => isBeta()`): las seis bandas de los asaltos, la amenaza que decide cuál viene, el
+  degollador y la Trampa, y la ficha del chivatazo. Imágenes propias `src/assets/novedades/bandas-*.jpg` (de `tools/fotos-bandas.ts`
+  y capturas del juego).

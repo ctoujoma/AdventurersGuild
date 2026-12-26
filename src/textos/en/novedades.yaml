@@ -313,3 +313,17 @@ guaridas:
   premio:
     titulo: "Big trophy and a legendary"
     texto: "The first rematch won against each boss gives its big trophy and a legendary weapon, your pick of two. With (III) and (IV), the frame changes metal."
+bandas:
+  nombre: "Raiding bands (Beta)"
+  seis:
+    titulo: "Six different bands"
+    texto: "Every band that raids the tavern now has its own look, its own people and its own way of fighting. Six come at most, but each one is stronger."
+  amenaza:
+    titulo: "Threat brings the tough ones"
+    texto: "While the region is calm, the weaker bands come. Let the threat reach 80 and it will be one of the three toughest."
+  salto:
+    titulo: "Mind your back line"
+    texto: "From Gold rank, the tough bands bring cutthroats, who leap over your front line. The Trap catches them as they jump."
+  ficha:
+    titulo: "See who is coming"
+    texto: "When you get word of a raid, tap the notice in the Guild or on the map. If you already know the band, you'll see who is coming and what weapon to bring."

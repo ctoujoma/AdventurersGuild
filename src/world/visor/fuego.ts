@@ -237,7 +237,7 @@ function sleeper(
 }
 
 /** Piedras, troncos cruzados, llamas, brasas, chispas y (si arde poco) humo. */
-function hearth(
+export function hearth(
   b: PixelBuffer,
   x: number,
   y: number,

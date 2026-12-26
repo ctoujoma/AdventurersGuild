@@ -12,6 +12,7 @@ import { HISTORIAS } from '../../data/chains';
 import { expFoes, guardiansOf } from '../../data/rivales';
 import { placeMsg } from '../../data/places';
 import { isBeta } from '../../core/motor/beta';
+import { fotoBanda, sombraBanda } from '../../world/visor/fotoBanda';
 import { MOVES, intentName, type MoveId } from '../../core/movimientos';
 import { paraDe } from '../../core/replicas';
 import { movesByPhase, tipoDe } from '../../data/enemigos';
@@ -30,6 +31,8 @@ interface Entry {
   art: () => PixelBuffer;
   /** En guardia, respirando (para la ficha). */
   idle: () => readonly PixelBuffer[];
+  /** Una banda (Beta): la foto de los seis, y su sombra si aún no se conoce. */
+  foto?: { vista: () => readonly PixelBuffer[]; sombra: () => PixelBuffer };
 }
 
 type Section = { id: string; entries: Entry[] };
@@ -87,6 +90,7 @@ function sections(): Section[] {
     hint: msg('bestiario.pista.banda'),
     art: () => still(bandaArt(i)),
     idle: () => breath(bandaArt(i)),
+    ...(isBeta() ? { foto: { vista: () => fotoBanda(i), sombra: () => sombraBanda(i) } } : {}),
   }));
   return [{ id: 'jefes', entries: bosses }, ...byHeading, { id: 'bandas', entries: bands }];
 }
@@ -202,7 +206,7 @@ export function BestiaryPanel({
 
 /** El fotograma de ahora de uno en guardia (con solo dos, más pausado); en sombra o en calma, ninguno. */
 function useBreath(entry: Entry, on: boolean): PixelBuffer | undefined {
-  const [frames] = useState(() => (on ? entry.idle() : []));
+  const [frames] = useState(() => (on ? (entry.foto?.vista ?? entry.idle)() : []));
   const [i, setI] = useState(0);
   useEffect(() => {
     if (!on || frames.length < 2) return;
@@ -226,16 +230,17 @@ function Card({
   /** «Menos movimiento»: quieto. */
   calm: boolean;
 }) {
-  const b = artOf(entry);
+  const foto = entry.foto;
+  const b = foto ? (seen ? foto.vista()[0]! : foto.sombra()) : artOf(entry);
   const now = useBreath(entry, !!seen && !calm) ?? b;
   const presa = presaDe(entry.key);
   const gente = genteDe(entry.key);
   const para = fichasDe(entry.key).flatMap(paraDe);
   const moves = beta ? movesOfEntry(entry.key) : [];
   return (
-    <article class={`bestiary-card ${seen ? '' : 'is-unknown'}`}>
-      <span class="bestiary-art is-big">
-        <BufferImage buf={now} scale={Math.min(3, 150 / b.w, 110 / b.h)} />
+    <article class={`bestiary-card ${seen ? '' : 'is-unknown'} ${foto ? 'is-foto' : ''}`}>
+      <span class={`bestiary-art ${foto ? 'is-foto' : 'is-big'}`}>
+        <BufferImage buf={now} scale={foto ? 2 : Math.min(3, 150 / b.w, 110 / b.h)} />
       </span>
       <div>
         <b>{seen ? cap(tx(entry.name)) : t('bestiario.desconocido')}</b>

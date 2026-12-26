@@ -12224,6 +12224,25 @@ div.item-count {
   height: 110px;
   flex: none;
 }
+/* La foto de una banda: los seis juntos, a ×2; el texto, al lado o debajo si no cabe. */
+.bestiary-card.is-foto {
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+.bestiary-card.is-foto > div {
+  flex: 1 1 220px;
+}
+.bestiary-art.is-foto {
+  width: 320px;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  justify-content: center;
+  overflow: hidden;
+}
+.bestiary-card:not(.is-unknown) .bestiary-art.is-foto {
+  outline: 2px solid var(--ink);
+}
 .is-unknown .bestiary-art canvas {
   filter: brightness(0) opacity(0.45);
 }
