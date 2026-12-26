@@ -102,15 +102,27 @@ export function bossChance(
   boss: BossKind,
   g: { cuantos: number; vida: number; poder: number; arma: number },
 ): number {
-  const k = JEFE_RIESGO;
-  const x =
-    (k.jefe[boss] ?? 0) +
-    (k.cuantos[Math.min(4, g.cuantos)] ?? 0) +
-    k.poder * Math.log(Math.max(0.05, g.poder)) +
-    k.vida * Math.log(Math.max(0.05, g.vida)) +
-    k.arma * g.arma;
+  const x = sinPoder(boss, g) + JEFE_RIESGO.poder * Math.log(Math.max(0.05, g.poder));
   return Math.max(0.03, Math.min(0.95, 1 / (1 + Math.exp(-x))));
 }
+
+/** Lo que cuenta en `bossChance` aparte del poder. */
+function sinPoder(boss: BossKind, g: { cuantos: number; vida: number; arma: number }): number {
+  const k = JEFE_RIESGO;
+  return (
+    (k.jefe[boss] ?? 0) +
+    (k.cuantos[Math.min(4, g.cuantos)] ?? 0) +
+    k.vida * Math.log(Math.max(0.05, g.vida)) +
+    k.arma * g.arma
+  );
+}
+
+/** El poder (sobre la fuerza del jefe) con que ese grupo ganaría con probabilidad `p`. */
+export const poderPara = (
+  boss: BossKind,
+  g: { cuantos: number; vida: number; arma: number },
+  p: number,
+): number => Math.exp((Math.log(p / (1 - p)) - sinPoder(boss, g)) / JEFE_RIESGO.poder);
 
 /** La suerte del enemigo: lo que multiplica lo que pide la pelea (`roll`, 0–1). */
 export const foeLuck = (roll: number) => 1 - EXP_FOE_SPREAD + 2 * EXP_FOE_SPREAD * roll;

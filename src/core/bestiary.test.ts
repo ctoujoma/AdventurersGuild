@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { bandKey, beatenBy, defeated } from './bestiary';
+import { bandKey, beatenBy, conocido, defeated } from './bestiary';
 import { newGame } from './game';
 import { setBeta } from './motor/beta';
 import { msg } from '../textos';
@@ -32,6 +32,16 @@ describe('el bestiario', () => {
     const s = newGame('bestiario');
     beatenBy(s, 'jefe:bestia');
     expect(s.bestiary?.['jefe:bestia']).toBeUndefined();
+  });
+
+  it('se conoce a quien se ha vencido o ha ganado al gremio', () => {
+    setBeta(true);
+    const s = newGame('bestiario');
+    expect(conocido(s, 'jefe:bestia')).toBe(false);
+    beatenBy(s, 'jefe:bestia');
+    defeated(s, 'jefe:sierpe');
+    expect(conocido(s, 'jefe:bestia')).toBe(true);
+    expect(conocido(s, 'jefe:sierpe')).toBe(true);
   });
 
   it('la banda de un asalto, por su texto; las de partidas viejas (frase escrita), no', () => {
