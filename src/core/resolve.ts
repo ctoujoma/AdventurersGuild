@@ -99,7 +99,7 @@ import { bossOf } from './chains';
 import { questPlan } from './pruebas';
 import { bossChance, fightChance, lifeOf, poderFicha, poderGrupo, poderPara } from './poder';
 import { ARMAS, armaDe, ventaja } from './armas';
-import { fuerzaRevancha, jefeFuerza } from './combat';
+import { fuerzaRevancha, jefeFuerza, nivelGrupo } from './combat';
 import { tipoDe } from '../data/enemigos';
 import type { BossKind } from '../data/bosses';
 
@@ -214,7 +214,13 @@ function riesgoJefe(boss: BossKind, grupo: readonly ContraJefe[], vez?: number) 
       boss,
       grupo.map((x) => x.lvl),
     ) ?? 1) * fuerzaRevancha(vez);
-  const g = { cuantos: n, vida: media((x) => x.vida), arma: media((x) => x.arma) };
+  const g = {
+    cuantos: n,
+    vida: media((x) => x.vida),
+    arma: media((x) => x.arma),
+    nivel: nivelGrupo(grupo.map((x) => x.lvl)),
+    revancha: !!vez,
+  };
   const sano = media((x) => x.sano) * n;
   return {
     poder: media((x) => x.poder) * n,

@@ -560,8 +560,11 @@ export const JEFE_NIVEL_MIN: Readonly<Record<string, number>> = {
   reina: 11,
   dragona: 12,
 };
-/** Y por cuántos van: con menos de tres, como si fueran tres (mandar a uno solo no lo abarata). */
-export const JEFE_CUANTOS = { 3: 0.66, 4: 1 } as const;
+/**
+ * Y por cuántos van: con menos de tres, como si fueran tres (mandar a uno solo no lo abarata). Con
+ * cuatro, 0,85 (usuario, 26 dic): con 1, el cuarto héroe bajaba la victoria entre 10 y 19 puntos.
+ */
+export const JEFE_CUANTOS = { 3: 0.66, 4: 0.85 } as const;
 /** Con Beta, las plazas del encargo de un jefe de historia (antes, al azar: a veces una sola). */
 export const JEFE_PLAZAS = 4;
 /**
