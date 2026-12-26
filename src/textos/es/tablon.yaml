@@ -48,6 +48,25 @@ comarca:
   fuera: "Tus cifras de este mes no son posibles jugando, así que no sales en la Comarca."
   # El podio del mes anterior.
   pasado: "Podio de {mes}"
+# La copa de los tres primeros en fama de la Comarca: va con los demás trofeos (arcón y pared del salón).
+copa:
+  nombre: "Copa de {puesto, select, 1 {oro} 2 {plata} other {bronce}} de {mes}"
+  que: "{puesto, select, 1 {Primer} 2 {Segundo} other {Tercer}} gremio de la Comarca en fama, en la temporada de {mes} de {ano}."
+  aviso: "¡Podio de la Comarca! {copa}: está con tus trofeos, en el arcón."
+  promesa: "Los tres primeros en fama al acabar el mes se llevan una copa para la pared del salón."
+meses:
+  m1: "enero"
+  m2: "febrero"
+  m3: "marzo"
+  m4: "abril"
+  m5: "mayo"
+  m6: "junio"
+  m7: "julio"
+  m8: "agosto"
+  m9: "septiembre"
+  m10: "octubre"
+  m11: "noviembre"
+  m12: "diciembre"
 privado:
   no_te_ven: "Tus amigos aún no ven cómo vas."
   que: "Si sales en el tablón, en el puente se guardan tu escudo, tu rango, tus cifras de este mes y del pasado y unas marcas para saber con quién te tienes. Tus amigos te ven solo si os tenéis los dos. Lo puedes borrar cuando quieras."

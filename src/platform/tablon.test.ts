@@ -169,6 +169,7 @@ describe('lo que manda el juego', () => {
       nombre: [1, 1, 1] as [number, number, number],
       sale: true,
       mandado: false,
+      premio: '',
     };
     guardaPreferencias(p);
     await mandaTablon(s, true);
@@ -181,5 +182,21 @@ describe('lo que manda el juego', () => {
     expect(mandado.at(-1)).toMatchObject({ borra: true });
     await mandaTablon(s, true);
     expect(mandado).toHaveLength(3);
+  });
+
+  it('el podio del mes pasado se mira una vez, y solo si se sale en la Comarca', async () => {
+    const { miraPremio, guardaPreferencias, preferencias } = await import('./tablon');
+    expect(await miraPremio()).toBeNull();
+    expect(mandado).toEqual([]);
+    vi.stubGlobal('fetch', (_: string, x: { body: string }) => {
+      mandado.push(JSON.parse(x.body) as Peticion);
+      return Promise.resolve(Response.json({ mes: '2026-11', yo: { puesto: 3, valor: 9 } }));
+    });
+    guardaPreferencias({ ...preferencias(), comarca: true, sale: true });
+    expect(await miraPremio()).toEqual({ mes: '2026-11', puesto: 3 });
+    expect(mandado[0]).toMatchObject({ pasado: true, mira: { cual: 'fama' } });
+    expect(preferencias().premio).toBe('2026-11');
+    expect(await miraPremio()).toBeNull();
+    expect(mandado).toHaveLength(1);
   });
 });

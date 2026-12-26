@@ -654,6 +654,42 @@ export function trophyIcon(icon: TrophyIcon): PixelBuffer {
         b.set(8, 1, P.gold);
         break;
       }
+      case 'copa_oro':
+      case 'copa_plata':
+      case 'copa_bronce': {
+        // La copa de la temporada, en su peana de madera: brillo a la izquierda y sombra a la derecha.
+        const [brillo, claro, medio, sombra] = {
+          copa_oro: [P.white, P.lemon, P.gold, P.orange],
+          copa_plata: [P.white, P.white, P.mist, P.fog],
+          copa_bronce: [P.sand, P.tan, P.clay, P.rust],
+        }[icon];
+        plaque(b, 3, 11, 10, 13);
+        // Las asas.
+        b.level = 3;
+        b.hline(1, 2, 12, medio!);
+        b.vline(1, 2, 3, medio!);
+        b.vline(12, 2, 3, sombra!);
+        b.set(2, 5, medio!);
+        b.set(11, 5, sombra!);
+        // El vaso, el pie y la base.
+        b.level = 5;
+        b.rect(3, 0, 8, 5, medio!);
+        b.rect(4, 5, 6, 1, medio!);
+        b.rect(5, 6, 4, 1, medio!);
+        b.rect(6, 7, 2, 3, medio!);
+        b.rect(4, 10, 6, 1, medio!);
+        b.hline(3, 0, 8, claro!);
+        b.vline(4, 1, 4, claro!);
+        b.set(4, 1, brillo!);
+        b.set(4, 2, brillo!);
+        b.vline(10, 1, 4, sombra!);
+        b.vline(9, 3, 3, sombra!);
+        b.set(8, 6, sombra!);
+        b.vline(7, 7, 3, sombra!);
+        b.set(4, 10, claro!);
+        b.set(9, 10, sombra!);
+        break;
+      }
     }
     b.level = 0;
   });

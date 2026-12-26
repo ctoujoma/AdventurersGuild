@@ -235,6 +235,9 @@ export function Tablon({ juego, nombre }: { juego: GameState | null; nombre: str
       {pestana === 'comarca' && res && res.total > 0 && (
         <p class="duelo-lema">{t('tablon.comarca.total', { n: res.total })}</p>
       )}
+      {pestana === 'comarca' && cual === 'fama' && (
+        <p class="duelo-lema">{t('tablon.copa.promesa')}</p>
+      )}
       {pestana === 'comarca' && juego && (
         <Comarca
           pref={pref}

@@ -3,11 +3,11 @@
  * en el mes y pide cómo van los demás. No se manda nada hasta que se acepta (para los amigos o para la
  * Comarca), y se puede borrar y dejar de mandar.
  */
-import { lazo, type Peticion, type Respuesta, type Tarjeta } from '../../puente/tablon';
+import { empieza, lazo, type Peticion, type Respuesta, type Tarjeta } from '../../puente/tablon';
 import { gradoDe } from '../core/balance';
 import { customOf } from '../core/custom';
 import type { GameState } from '../core/model';
-import { mesDe, temporadaDe, type Cual } from '../core/temporada';
+import { mesDe, temporadaDe, type Cual, type Premio } from '../core/temporada';
 import { amigos } from './amigos';
 import { PUENTE } from './puente';
 
@@ -23,10 +23,18 @@ export interface Preferencias {
   sale: boolean;
   /** Hay algo suyo en el puente (si ya no hay a quién enseñarlo, se borra). */
   mandado: boolean;
+  /** El último mes acabado del que ya se ha mirado el podio. */
+  premio: string;
 }
 
 export function preferencias(): Preferencias {
-  const nada: Preferencias = { comarca: false, nombre: null, sale: false, mandado: false };
+  const nada: Preferencias = {
+    comarca: false,
+    nombre: null,
+    sale: false,
+    mandado: false,
+    premio: '',
+  };
   try {
     const p = JSON.parse(localStorage.getItem(GUARDA) ?? 'null') as Partial<Preferencias> | null;
     const n = p?.nombre;
@@ -35,6 +43,7 @@ export function preferencias(): Preferencias {
       nombre: Array.isArray(n) && n.length === 3 && n.every((x) => Number.isInteger(x)) ? n : null,
       sale: p?.sale === true,
       mandado: p?.mandado === true,
+      premio: typeof p?.premio === 'string' ? p.premio : '',
     };
   } catch {
     return nada;
@@ -124,6 +133,23 @@ export async function miraTablon(s: GameState | null, cual: Cual): Promise<Respu
 /** Cómo quedó el mes pasado. */
 export const miraPasado = (cual: Cual): Promise<Respuesta> =>
   pide({ pasado: true, mira: { cual, amigos: [] } });
+
+let probado = 0;
+/** Al empezar un mes, si se ha quedado en el podio de fama del que acaba (se mira una vez). */
+export async function miraPremio(): Promise<Premio | null> {
+  const p = preferencias();
+  const mes = mesDe(empieza(mesDe(Date.now())) - 1);
+  if (!p.comarca || p.premio === mes || Date.now() - probado < CADA) return null;
+  probado = Date.now();
+  try {
+    const r = await miraPasado('fama');
+    guardaPreferencias({ ...preferencias(), premio: r.mes });
+    return r.yo && r.yo.valor > 0 && r.yo.puesto <= 3 ? { mes: r.mes, puesto: r.yo.puesto } : null;
+  } catch {
+    // Sin red: más tarde.
+    return null;
+  }
+}
 
 /** Borra del puente lo de este juego y deja de mandarlo. */
 export async function borraTablon(): Promise<void> {

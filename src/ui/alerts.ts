@@ -36,7 +36,7 @@ export type Go =
   /** La oferta del forastero de la tormenta. */
   | { stranger: true }
   /** El arcón, en una de sus pestañas. */
-  | { arcon: 'equipo' | 'tesoros' };
+  | { arcon: 'equipo' | 'tesoros' | 'trofeos' };
 
 export interface Notice {
   /** Fijo mientras dure lo mismo: así se sabe qué aviso es nuevo. */
