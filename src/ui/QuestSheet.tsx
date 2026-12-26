@@ -4,10 +4,11 @@ import { audio } from '../audio/audio';
 import { canSend } from '../core/game';
 import { restHours } from '../core/infirmary';
 import type { GameState, Quest } from '../core/model';
-import { chainDef } from '../core/chains';
+import { bossOf, chainDef, jefeDe } from '../core/chains';
 import { guaridas, jefeMsg } from '../core/guaridas';
 import { placeName } from '../data/places';
-import { Emblema } from './Guarida';
+import { conocido } from '../core/bestiary';
+import { Emblema, RetratoJefe } from './Guarida';
 import { RejectAsk } from './RejectAsk';
 import { PERKS, partyClasses, tripDays } from '../core/classes';
 import { RISK_LABELS, skill } from '../core/party';
@@ -51,6 +52,9 @@ export function QuestSheet({ game, quest: q, onClose, from, onCloseAll, onSend, 
   const [sel, setSel] = useState<string[]>([]);
   /** El jefe al que se visita, si es en su guarida. */
   const cueva = q.guarida ? guaridas(game).find((g) => g.id === q.guarida) : undefined;
+  /** El jefe del final de su historia, en todos sus pasos; hasta enfrentarse a él, un «?». */
+  const alFinal = q.chain && jefeDe(q.chain.id);
+  const visto = !!alFinal && conocido(game, `jefe:${alFinal.boss}`);
   /** La formación de esta salida (T4.4, con Beta; sin ella, la de serie). */
   const [warn, setWarn] = useState<string | null>(null);
   /** La historia del encargo, plegada a dos líneas hasta que se toca. */
@@ -172,6 +176,23 @@ export function QuestSheet({ game, quest: q, onClose, from, onCloseAll, onSend, 
               <span>
                 <b>{tx(jefeMsg(cueva, 'nombre'))}</b>
                 <span class="row-sub">{placeName(cueva.lugar)}</span>
+              </span>
+            </div>
+          )}
+          {alFinal && (
+            <div class="qs-jefe">
+              <RetratoJefe boss={alFinal.boss} visto={visto} />
+              <span>
+                <b>
+                  {visto
+                    ? t(`jefes.jefes.${alFinal.boss}.nombre`)
+                    : t('paneles.questsheet.jefe_desconocido')}
+                </b>
+                <span class="row-sub">
+                  {bossOf(q)
+                    ? t('paneles.questsheet.jefe_aqui')
+                    : t('paneles.questsheet.jefe_al_final')}
+                </span>
               </span>
             </div>
           )}

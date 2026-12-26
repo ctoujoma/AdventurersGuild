@@ -4460,6 +4460,15 @@ button.trait[aria-pressed='true'] {
     transform: scale(1.18);
   }
 }
+/* Un jefe al que aún no se conoce (hoja de los encargos de su historia). */
+.emblema.is-oculto {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 52px;
+  font: 32px / 1 var(--pixel);
+  color: var(--fog);
+}
 .emblema.is-duerme canvas {
   filter: grayscale(1) brightness(0.75);
 }

@@ -595,6 +595,9 @@ questsheet:
   tipo_y_cliente: "{tipo} · {cliente}"
   guarida_y_cliente: "Lair · {cliente}"
   quitar: "Take off the board"
+  jefe_desconocido: "Unknown boss"
+  jefe_aqui: "Waiting for you in this quest."
+  jefe_al_final: "Waiting for you at the end of this story."
   quitar_pregunta: 'Take "{titulo}" off the board? It won''t come back.'
   quitar_si: "Take it off"
   habilidad: "{habilidad} {n}"
