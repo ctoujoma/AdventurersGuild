@@ -177,7 +177,7 @@ export function FightCrew({
     <div class={`tc ${column ? 'is-column' : ''}`}>
       {tag && <p class="tc-tag">{tag}</p>}
       <ul
-        class={`tc-list ${wide ? 'is-wide' : ''}`}
+        class={`tc-list ${wide ? 'is-wide' : ''} ${crew.length > 3 ? 'is-many' : ''}`}
         aria-label={label}
         style={{ '--cols': Math.min(crew.length, 6), '--colsw': Math.min(crew.length, 6) + 1 }}
       >

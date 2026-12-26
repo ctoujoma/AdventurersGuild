@@ -482,7 +482,10 @@ tablon:
   rumor: "Rumour"
   urgente: "Urgent"
   robado: "Stolen"
-  guarida: "Lair"
+  filtro:
+    titulo: "Filter quests"
+    historias: "Stories"
+    especiales: "Special"
   nuevo: "New"
   dias_de_viaje: "Days of travel"
   heroes_que_caben: "Heroes that fit"
@@ -590,6 +593,9 @@ questsheet:
   objeto: "+ item"
   tipo_y_cliente: "{tipo} · {cliente}"
   guarida_y_cliente: "Lair · {cliente}"
+  quitar: "Take off the board"
+  quitar_pregunta: 'Take "{titulo}" off the board? It won''t come back.'
+  quitar_si: "Take it off"
   habilidad: "{habilidad} {n}"
   animo: "{animo, select, si {cheerful} other {down}}"
   encargo: "Quest: {titulo}"

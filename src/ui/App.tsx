@@ -29,7 +29,16 @@ import { RumorMark } from './RumorMark';
 import { rumorRoom } from '../core/rumors';
 import { messengerRoom } from '../core/messenger';
 import { MessengerCard, MessengerMark } from './MessengerCard';
-import { canClose, canHire, customOf, newGame, reduce, tryWorks, type Action } from '../core/game';
+import {
+  canClose,
+  canHire,
+  customOf,
+  descartable,
+  newGame,
+  reduce,
+  tryWorks,
+  type Action,
+} from '../core/game';
 import { hasUnlock } from '../core/goals';
 import type { UnlockId } from '../data/unlocks';
 import { bandaDe } from '../core/bandas';
@@ -1550,6 +1559,12 @@ export function App() {
   }, [card]);
   const cardIsCandidate = !!cardHero && game.candidates.includes(cardHero);
   const openQuest = game.quests.find((q) => q.id === questId) ?? null;
+  // La visita a una guarida solo existe con su hoja abierta: si se cierra sin mandar a nadie, se
+  // quita (si no, quedaba en el tablón y en el mapa, repetida con la propia guarida).
+  const visitaSuelta = game.quests.find((q) => q.guarida && q.id !== questId)?.id;
+  useEffect(() => {
+    if (visitaSuelta) dispatch({ type: 'descartar', id: visitaSuelta });
+  }, [visitaSuelta]);
   const openTrip = game.missions.find((m) => m.id === tripId) ?? null;
   const openExp = game.expeditions?.find((x) => x.id === expId) ?? null;
   // M9: la expedición que espera respuesta, con su globo sobre la puerta (el recibidor).
@@ -1947,7 +1962,7 @@ export function App() {
     setHushed((h) => ({ ...h, ...Object.fromEntries(ids.map((id) => [id, shown.day])) }));
   /** Tocar un aviso (o un consejo) lleva a donde se arregla. */
   const goAlert = (n: Notice) => goTo(n.go);
-  /** Pone en el tablón la visita a un jefe en su guarida (si no está ya) y abre su hoja. */
+  /** Prepara la visita a un jefe en su guarida y abre su hoja. */
   const visita = (id: string) => {
     const q = visitaDe(dispatch({ type: 'visitar', id }), id);
     if (!q) return;
@@ -2542,7 +2557,7 @@ export function App() {
             <HistoryButton game={game} onClick={() => openHistory('tablon')} />
             <TablonPanel
               game={game}
-              quests={game.quests}
+              quests={game.quests.filter((q) => !q.guarida)}
               seeAll={game.fac.mapas >= 2}
               onOpen={(id) => {
                 audio.play('open');
@@ -2845,6 +2860,15 @@ export function App() {
             onClose={() => setQuestId(null)}
             from={underTitle}
             onCloseAll={underTitle ? () => openPanel(null) : undefined}
+            onQuitar={
+              descartable(openQuest) && !openQuest.guarida
+                ? () => {
+                    audio.play('close');
+                    setQuestId(null);
+                    dispatch({ type: 'descartar', id: openQuest.id });
+                  }
+                : undefined
+            }
             onSend={(ids, unguard) => send(openQuest.id, ids, unguard, false)}
           />
         )}
