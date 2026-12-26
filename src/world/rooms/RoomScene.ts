@@ -280,7 +280,7 @@ const RAID_TORCH_R = 95;
  * Su fuerza: dentro y fuera. En el patio, menos: van dos juntas y, sumadas, dejaban a todos a plena
  * luz, como si no fuera de noche.
  */
-const RAID_TORCH = { dentro: 0.95, fuera: 0.62 };
+const RAID_TORCH = { dentro: 1.25, fuera: 0.62 };
 /** Los faroles de la noche: el del mensajero (abierto) y el del ladrón (tapado, apenas alumbra). */
 const MESSENGER_LAMP = { r: 70, power: 0.95, halo: 9 };
 const THIEF_LAMP = { r: 52, power: 0.85, halo: 6 };
