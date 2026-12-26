@@ -69,7 +69,7 @@ privado:
   sal: "Let my friends see me"
   borra: "Delete my data"
   seguro: "Are you sure?"
-  borrado: "Deleted. We won't send anything else."
+  borrado: "Deleted. The board won't send anything else."
 nombre: "The {como} {que}{hay, select, si { {lugar}} other {}}"
 piezas_que:
   - "Tankard"

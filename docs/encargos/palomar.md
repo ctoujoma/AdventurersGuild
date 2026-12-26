@@ -22,6 +22,38 @@ La sala desde la que el gremio trata con otros gremios: los **amigos**, el **tab
 - La **Arena** (duelos y torneos) es **otra sala**: fuera de este encargo.
 - Las copas de temporada van con los demás trofeos (arcón y pared del salón): aquí no hacen falta.
 
+## Qué se hace en ella
+
+**En este encargo:**
+
+- **Amigos:** verlos, saber quién está jugando, retar, contestar a un reto, añadir (jugando un duelo con código)
+  y quitar.
+- **Tablón:** entre amigos y en la Comarca, por temporadas de un mes, con cuatro cifras.
+- **Gaceta:** lo más épico de cada amigo.
+- **Privacidad:** aceptar, entrar y salir de la Comarca, cambiar el nombre y borrar los datos.
+
+**La Comarca, que no esté vacía** (aprobado por el usuario, 26 de diciembre). Nadie sale sin decir que sí:
+
+1. **Preguntarlo una vez y bien:** al construir la sala, con el nombre por piezas ya puesto: «¿Salir en la
+   Comarca como _El Oso Tenaz del Norte_?». Dos botones iguales, «Salir» y «Ahora no», ninguno marcado. Es una
+   pregunta aparte de la de los amigos y se puede cambiar luego en la ficha.
+2. **Dar motivos:** la lista la ve todo el mundo, también quien no ha entrado, con el puesto en que iría («irías
+   el 12.º», calculado en su aparato, sin mandar sus cifras) y la copa del mes.
+3. **Gremios del propio juego** para rellenar, marcados como tales, sin quitar puestos ni copas a nadie.
+
+**Más adelante** (no se hacen aquí, pero la ficha tiene que poder crecer; decididas en
+[`../online.md`](../online.md), J1–J6). Dónde iría cada una es una propuesta, para confirmar en la página:
+
+| Función | Dónde |
+| --- | --- |
+| Regalos (una ronda a un amigo) | Palomar |
+| Visitar la taberna de un amigo, con propina | Palomar |
+| Caravanas de materiales | Palomar |
+| Héroe prestado y expedición conjunta (hasta 6 héroes) | Se invita desde el Palomar; se juega en el mapa |
+| Jefe de la comarca | Lo anuncia la gaceta; se juega en el mapa |
+| Asaltar la taberna de un amigo | Por decidir; en espera del combate |
+| Duelos con apuestas, torneo mensual | Arena |
+
 ## Lo que ya existe y se aprovecha
 
 | Qué | Dónde |
@@ -63,10 +95,13 @@ respuestas.** Puntos:
 8. **El cuervo.** La gaceta la trae Carbón, pero hoy se compra: ¿viene con la sala, se compra igual o hay otro
    para quien no lo tenga? ¿Cada cuánto llega y dónde se lee (carta del amanecer, ficha)?
 9. **Encender y apagar.** La pantalla de aceptar al construirla (qué se manda, en llano), qué se ve si se dice
-   que no, sin internet, y si se destruye la sala. Aceptar aquí no mete a nadie en la Comarca: eso sigue
-   pidiéndose aparte.
+   que no, sin internet, y si se destruye la sala. Aceptar lo de los amigos no mete a nadie en la Comarca:
+   son dos preguntas, seguidas.
 10. **La entrada del menú.** Qué queda en el menú principal, y qué pasa con quien ya tiene amigos guardados y
     aún no tiene la sala (que no los pierda ni deje de verlos).
+11. **Lo que vendrá.** Confirmar qué funciones de «Más adelante» viven aquí y enseñar en un boceto cómo cabrían
+    en la ficha y en la escena, sin enseñar en el juego nada que aún no se pueda usar.
+12. **Los gremios de relleno de la Comarca.** Cuántos, con qué nombres y cifras, y cómo se distinguen.
 
 ## Paso 2: hacerlo (tras las respuestas)
 
@@ -77,7 +112,7 @@ En PR separados, cada uno jugable:
 2. **Ficha:** los componentes de hoy dentro de la sala, con el encendido y la privacidad.
 3. **Arte:** la sala en `world/rooms/salas/`, rota y por niveles, de día y de noche, y las aves. A la escena le
    llegan los datos por `SceneModel` (amigos con escudo y si están; **la escena no toca el online**).
-4. **Gaceta:** con quien lleva el online.
+4. **Gaceta y Comarca** (la pregunta, «irías el…» y los gremios del juego): con quien lleva el online.
 
 ## Reglas
 

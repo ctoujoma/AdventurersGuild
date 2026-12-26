@@ -66,7 +66,10 @@ Lo contestado está abajo.
    multijugador»; pasará al Palomar cuando exista.
 3. **Tablón de renombre** (hecho; falta probarlo en móviles): abajo, «El tablón (fase 3)». Quedan la
    **gaceta** y llevarlo al Palomar (encargo: [`encargos/palomar.md`](encargos/palomar.md)).
-4. **Steam y Play Store:** vincular la cuenta para no perder amigos ni puesto al cambiar de aparato,
+4. **Steam y Play Store:** antes de publicar, resolver el **envío a Supabase**
+   ([`telemetria.md`](telemetria.md)): hoy manda el nombre del gremio y la partida entera sin preguntar (se apaga
+   en Ajustes). Pedir permiso o recortarlo, y contarlo en la página de privacidad y en la ficha de cada tienda.
+   También, vincular la cuenta para no perder amigos ni puesto al cambiar de aparato,
    logros de cada tienda y `ORIGENES` del puente.
 
 **Asaltar la taberna de un amigo** (en espera: el agente de combate puede retocar antes los asaltos). Si se prueba antes de tener
