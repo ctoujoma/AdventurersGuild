@@ -40,6 +40,7 @@ import {
 } from './fight';
 import { CLASSES, generateHero } from './generate';
 import type { Hero } from './model';
+import { aspectoDe, aspectoValido, type Aspecto } from './duelo-aspecto';
 import { fichaValida, type FichaDuelo } from './duelo-ficha';
 import type { ColorR3, MoveId } from './movimientos';
 import type { ClassId } from './party';
@@ -67,6 +68,8 @@ export interface Quien {
   /** De aquí sale su cara. */
   seed: string;
   dress?: Dress;
+  /** Lo que se le ve puesto (`core/duelo-aspecto.ts`). */
+  aspecto?: Aspecto;
 }
 
 /** Un héroe del equipo: lo que se elige y, para el modo «con todo», su ficha de verdad. */
@@ -101,15 +104,23 @@ export function deClase(cls: ClassId): Elegido {
 }
 
 /**
- * Un héroe de la partida, para el duelo: él, con sus habilidades y el tipo de arma que lleva. El
- * nivel, los atributos y el equipo se quedan en casa (modo justo).
+ * Un héroe de la partida, para el duelo: él, con lo que se le ve puesto, sus habilidades y el tipo de
+ * arma que lleva. El nivel, los atributos y lo que da el equipo se quedan en casa (modo justo).
  */
 export function deHeroe(h: Hero, arbol?: ArbolState): Elegido {
   const { ataque, respuesta } = kitDe(h.cls, h.lvl, h.kit, arbol);
   const { arma } = armaDe(h, h.worn?.arma);
   const { id, name, sex, seed, dress } = h;
+  const aspecto = aspectoDe(h);
   return {
-    quien: { id, name, sex, seed, ...(dress ? { dress } : {}) },
+    quien: {
+      id,
+      name,
+      sex,
+      seed,
+      ...(dress ? { dress } : {}),
+      ...(aspecto ? { aspecto } : {}),
+    },
     cls: h.cls,
     ataque,
     respuesta,
@@ -142,12 +153,14 @@ function quienValido(x: unknown): Quien | null {
     ...(dye && Object.hasOwn(TINTS, dye) ? { dye } : {}),
     ...(garment && Object.hasOwn(GARMENTS, garment) ? { garment } : {}),
   };
+  const aspecto = aspectoValido(q.aspecto);
   return {
     id: q.id,
     name: q.name,
     sex: q.sex,
     seed: q.seed,
     ...(Object.keys(dress).length ? { dress } : {}),
+    ...(aspecto ? { aspecto } : {}),
   };
 }
 
@@ -181,7 +194,7 @@ export function equipoValido(x: unknown): Equipo | null {
 }
 
 /** Un héroe de los del duelo, con el arma elegida. */
-export type HeroeDuelo = Hero & { serie: ArmaId };
+export type HeroeDuelo = Hero & { serie: ArmaId; aspecto?: Aspecto };
 
 /**
  * Los héroes de un equipo. Las fichas son iguales para los dos (la de su clase, sin rasgos). El

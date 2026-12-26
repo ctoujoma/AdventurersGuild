@@ -484,6 +484,8 @@
     margin: 0 0 0 auto;
   }
   .duelo-ficha {
+    /* Con sitio para «a todos»: si creciera al avisar, la escena daría un salto. */
+    min-height: 96px;
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
   }

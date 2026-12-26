@@ -182,6 +182,25 @@ Hecho para saber qué es posible: **un duelo de verdad entre dos ordenadores**, 
 - **Lo que no hace:** apuestas ni heridas. La Trampa no espera (nadie salta ni carga): actúa al momento. Desviar no para el segundo
   tiro y las inmunidades (Antídoto, Liberar) aún no valen contra especiales de héroe.
 
+## Una sola escena de pelea (aprobado por el usuario, 25 dic)
+
+Para que lo que se mejore en las peleas salga también en el duelo sin copiarlo. Solo cambia lo que se ve y se
+oye: ni reglas ni motor. Los asaltos a la taberna (otra escena, en 3D) quedan fuera.
+
+| Parte | Qué | Estado |
+| --- | --- | --- |
+| 0 | Fotogramas de referencia: `npm run escena -- grabar <fichero>` antes de tocar la escena y `comparar` después (un minuto; con un filtro, menos). | hecho |
+| A | La escena del visor (`Gente`, `Guion`) admite héroes en los dos bandos: cada uno se cuenta y se pinta desde su lado (`Gente.lado`), el otro en espejo. `Vivo.contra` lleva al otro bando y `enPareja` junta los dos guiones. Las peleas de hoy, idénticas (`npm run escena`). | hecho |
+| B | Lo que suena y lo que pesa cada golpe, fuera de `ui/BossFight.tsx`: `sonidoPelea` (`ui/sonPelea.ts`). Las peleas de hoy, iguales (comprobado con 360). | hecho |
+| D | El equipo de cada héroe (armadura, modelo y calidad del arma, legendaria, parche y cicatriz) viaja al otro jugador, solo para dibujarlo (`core/duelo-aspecto.ts`; `peleadorDe` lo da como las demás peleas). Lo que no se conozca de lo que llega se quita, sin rechazar el equipo. | hecho |
+| C | El duelo usa todo eso (`duelo/enVisor.ts`) y se ha borrado `duelo/escena.ts`: lo que se mejore en las peleas sale también aquí. | hecho; falta probarlo entre dos móviles |
+
+**Decidido:** en el duelo los golpes se ven 0,25 s después de ocurrir, pero los avisos y la reacción salen al
+momento; en «Igualados» se ve la armadura de cada uno y el arma elegida (con su aspecto, si es la que lleva
+puesta); y el final va con cámara lenta y cartel, como en los jefes. El instante quieto y la cámara lenta son
+solo del dibujo: `Partida.mueve` y `core/duelo-sincro.ts` no se tocan. Sin cámara lenta al
+avisar de algo que puedes parar ni maestrías de arma: cambiarían el ritmo de los dos.
+
 **Quién:** el paso 0 lo puede hacer un agente sin chocar con el rework de la interfaz (núcleo y
 plataforma). El paso 1 es de arte o interfaz. El paso 2, el agente principal, tras el combate.
 

@@ -7,6 +7,7 @@ import {
   deHeroe,
   equipoDe,
   equipoValido,
+  type Duelo,
   type Elegido,
   type Equipo,
 } from '../core/duelo';
@@ -36,7 +37,7 @@ import { entrega, recibe } from '../platform/entrega';
 import { Codigo, PegaCodigo, admiteEnlace } from './Codigo';
 import { EligeEquipo } from './EligeEquipo';
 import { Partida, practica } from './partida';
-import { Pelea, queda } from './Pelea';
+import { finalDe, Pelea, queda } from './Pelea';
 import './duelo.css';
 
 const GUARDA = 'duelo';
@@ -121,6 +122,8 @@ export function DueloApp({ nombre: propuesto = '', casa, juego = null, onSalir, 
   /** Con códigos largos, sin el puente (o porque no está). */
   const [largo, setLargo] = useState(!PUENTE);
   const [vista, setVista] = useState<'duelo' | 'tablon'>('duelo');
+  /** El último duelo cuyo final ya se ha visto. */
+  const [visto, setVisto] = useState<Duelo | null>(null);
   const [sinPermiso, setSinPermiso] = useState(false);
   const [, pinta] = useReducer((n: number) => n + 1, 0);
   const enlace = useMemo(delEnlace, []);
@@ -325,8 +328,13 @@ export function DueloApp({ nombre: propuesto = '', casa, juego = null, onSalir, 
     setDonde({ en: 'partida' });
   };
 
-  if (donde.en === 'partida' && partida?.fase === 'pelea')
-    return <Pelea key={partida.ronda} partida={partida} />;
+  // (Acabada, sigue en pantalla hasta que se ha visto el final.)
+  if (
+    donde.en === 'partida' &&
+    partida &&
+    (partida.fase === 'pelea' || (partida.fase === 'fin' && visto !== partida.duelo))
+  )
+    return <Pelea key={partida.ronda} partida={partida} onAcaba={() => setVisto(partida.duelo)} />;
 
   const equipo: Equipo = { semilla: g.semilla, heroes: g.heroes };
   // Con amigos, lo primero; si no, solo se cuenta que se puede.
@@ -565,7 +573,8 @@ function Sala({
       </section>
     );
   const fin = p.fase === 'fin' ? p.duelo?.fin : null;
-  const gano = fin?.gana === p.yo;
+  const final = fin ? finalDe(p) : null;
+  const gano = !!final?.gano;
   const listo = p.estaListo(p.yo);
   const nombre = p.otro;
   return (
@@ -578,17 +587,7 @@ function Sala({
       </div>
       {fin && (
         <section class={`duelo-fin ${gano ? 'is-bien' : ''}`} role="status">
-          <h2>
-            {!fin.gana
-              ? t('duelo.fin.empate')
-              : p.campeon
-                ? gano
-                  ? t('duelo.fin.campeon')
-                  : t('duelo.fin.derrota', { nombre })
-                : gano
-                  ? t('duelo.fin.ganas')
-                  : t('duelo.fin.pierdes', { nombre })}
-          </h2>
+          <h2>{final!.texto}</h2>
           {fin.por === 'tiempo' && <p>{t('duelo.fin.tiempo')}</p>}
           {fin.por === 'rendido' && (
             <p>{gano ? t('duelo.fin.rendido_el', { nombre }) : t('duelo.fin.rendido_tu')}</p>

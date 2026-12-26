@@ -45,8 +45,8 @@ import {
   type Sitio,
 } from './gestos';
 import { REACCIONES } from './reacciones';
-import type { Actores, Puesto } from './galeria';
-import type { MarchNow } from './marcha';
+import type { Actor, Actores, Puesto } from './galeria';
+import type { Encima, MarchNow } from './marcha';
 import type { Encuadre } from './encuadre';
 import { RASGO_HEX, dichoRasgo } from '../rasgos';
 import { digits, palabra, put, putRot, tinted } from './pintar';
@@ -320,6 +320,86 @@ export function shadow(b: PixelBuffer, x: number, y: number, w: number): void {
     }
   }
 }
+
+/** Un bando de héroes en la pelea y lo que el otro, si también son héroes, necesita saber de él. */
+interface Lado {
+  crew: Hero[];
+  /** Hacia dónde mira: 1, a la derecha. */
+  dir: number;
+  contra?: Lado;
+  /** Lo que pinta, con su fondo (`y`; a igual fondo, `k`). */
+  capas: { y: number; k: number; pinta: () => void }[];
+  /** Lo que va sabiendo (`Gente.lado`, en su orden): su sitio y dónde está en un momento; dónde, ahora. */
+  base?: (i: number) => number;
+  en?: (i: number, s: number) => ReturnType<typeof sitioDe>;
+  x?: (i: number) => number;
+  quieto?: (i: number) => Spr;
+  /** El gesto de los suyos que le cae a uno del otro bando. */
+  gestoEn?: (j: number) => EnGesto | undefined;
+  sprs?: (Spr | null)[];
+  cajas?: { heroes: (Caja | null)[]; foes: (Caja | null)[] };
+}
+
+const deHeroes = new WeakMap<Hero, FoeArt>();
+/** Un héroe visto por los del otro bando (lo que ocupa y dónde se le da): no se pinta con esto. */
+function comoEnemigo(h: Hero): FoeArt {
+  let f = deHeroes.get(h);
+  if (!f) {
+    const p = fightSprites(h.look, h.enMano);
+    f = {
+      kind: 'bandido',
+      what: 'heroe',
+      poses: {
+        idle: p.ready,
+        idle2: p.ready,
+        walk1: p.ready,
+        walk2: p.ready,
+        windup: p.windup,
+        strike: p.strike,
+        hurt: p.ready,
+        down: p.ready,
+      },
+      foot: 9,
+      chest: 14,
+      span: 2 * HH + 2,
+      big: false,
+    };
+    deHeroes.set(h, f);
+  }
+  return f;
+}
+
+/**
+ * Los gestos hablan de un enemigo dibujado; si le cae a un héroe, su postura más parecida y sus pasos
+ * (`lado`: 1, si mira hacia donde mira quien se lo hace).
+ */
+function comoHeroe(a: Actor, wid: WeaponId | null, lado: number): Actor {
+  const { foe, dx = 0, dy = 0 } = a;
+  const pose: FightPose | undefined =
+    foe === 'strike' ? (wid === 'arco' ? 'thrust' : 'strike') : foe === 'windup' ? foe : undefined;
+  return {
+    ...(foe ? { pose: pose ?? 'ready' } : {}),
+    dx: lado * dx,
+    dy: dy + (foe === 'hurt' ? 1 : 0),
+  };
+}
+
+/** Lo que se le ve encima mientras le dura (en un duelo). */
+const encimaFx = (es: readonly Encima[], spr: Spr, t: number, dir: number, seed: number): Fx[] =>
+  es.map((que): Fx =>
+    que === 'barrera'
+      ? {
+          k: 'escudo',
+          x: spr.x + dir * 9,
+          y: spr.feet - 13,
+          dir,
+          color: 'amarillo',
+          a: 0.4,
+        }
+      : que === 'provoca'
+        ? { k: 'firma', x: spr.x, floor: spr.feet, rx: 10, color: 'amarillo', a: 0.8 }
+        : { k: 'estado', estado: que, spr, t, seed },
+  );
 
 export class Gente {
   /** Cómo se reparte la pelea de ahora en la tira. */
@@ -646,13 +726,58 @@ export class Gente {
    * lo celebra.
    */
   private fight(c: Ctx, t: number, end?: number): void {
+    const { b, e, m, l } = c;
+    const contra = m.vivo?.contra;
+    // Cada bando de héroes se cuenta desde su lado (en un duelo, dos: el otro, en espejo).
+    const lados: Lado[] = [
+      { crew: m.crew.map((x) => heroOf(x, m.dress?.[x.id])), dir: m.home ? -1 : 1, capas: [] },
+    ];
+    if (contra) {
+      const otro = contra.crew.map((x) => heroOf(x, contra.dress?.[x.id]));
+      lados.push({ crew: otro, dir: -lados[0]!.dir, capas: [], contra: lados[0]! });
+      lados[0]!.contra = lados[1]!;
+    }
+    const van = lados.map((yo) => this.lado(c, t, end, yo));
+    const juntos = () => van.forEach((g) => g.next());
+    juntos(); // Dónde tiene cada uno su sitio.
+    juntos(); // Dónde está ahora.
+    juntos(); // Qué hace.
+    juntos(); // Lo que va en el suelo.
+    // Todos juntos, de atrás adelante. (Orden estable: a igual fondo, los enemigos antes.)
+    lados
+      .flatMap((x) => x.capas)
+      .map((x, o) => ({ ...x, o }))
+      .sort((a, z) => a.y - z.y || a.k - z.k || a.o - z.o)
+      .forEach((x) => x.pinta());
+    // Y los efectos, con los dibujos ya pegados.
+    juntos();
+    const [uno, dos] = lados;
+    this.cajas = dos ? { heroes: uno!.cajas!.heroes, foes: dos.cajas!.heroes } : uno!.cajas!;
+    drawFxScene(b, this.fx, l);
+    // Con Beta, lo que brilla alumbra: el perfil de los que lo miran, su relieve y el suelo.
+    if (isBeta()) iluminar(b, this.sprs, lucesDe(this.fx), e.feet, l.night);
+  }
+
+  /**
+   * La pelea desde un bando de héroes, por partes: en cada `yield` espera a que el otro (si también
+   * son héroes) llegue al mismo punto, porque cada uno necesita saber dónde está y qué hace el otro.
+   */
+  private *lado(
+    c: Ctx,
+    t: number,
+    end: number | undefined,
+    yo: Lado,
+  ): Generator<undefined, void, void> {
     const { b, e, m, l, lk } = c;
-    const crew = m.crew.map((c) => heroOf(c, m.dress?.[c.id]));
-    const foes = this.foes(m);
+    const { crew, dir } = yo;
+    /** El otro bando, si son héroes (un duelo): se pintan ellos, desde su lado. */
+    const rv = yo.contra;
+    const primero = dir === (m.home ? -1 : 1);
+    const encima = m.vivo?.contra?.encima?.[primero ? 'heroes' : 'foes'];
+    const foes = rv ? rv.crew.map(comoEnemigo) : this.foes(m);
     const n = crew.length;
-    const dir = m.home ? -1 : 1;
     const vivo = m.vivo;
-    const sc = vivo?.script ?? this.scriptOf(m, n, foes.length);
+    const sc = (primero ? vivo : vivo?.contra)?.script ?? this.scriptOf(m, n, foes.length);
     // En directo, la pelea cabe en su hora del camino (más deprisa si hace falta); al repetirla,
     // a su paso (`pace` 1; el botón de acelerar adelanta el reloj).
     let tira: { ct: number; pace: number } | undefined;
@@ -672,10 +797,11 @@ export class Gente {
           ? (t * pace) % (sc.T + 2 * TURN)
           : (tira?.ct ?? t * pace);
     // En directo, ganada: cuando acaban de caer, lo celebran; perdida, se retiran.
-    if (vivo?.fin?.won && ct > vivo.fin.at + 0.9)
+    const gana = primero ? vivo?.fin?.won : vivo?.contra?.won;
+    if (vivo?.fin && gana && ct > vivo.fin.at + 0.9)
       end = Math.min(0.99, (ct - vivo.fin.at - 0.9) / AFTER);
     if (end === undefined) this.fase = { at: sc.foes[0]?.phases?.[0], ct };
-    const retreat = vivo?.fin && !vivo.fin.won ? Math.max(0, ct - vivo.fin.at - 1.2) : 0;
+    const retreat = vivo?.fin && !gana ? Math.max(0, ct - vivo.fin.at - 1.2) : 0;
     // La entrada: el grupo llega andando y los enemigos se acercan con el suelo.
     const entra = vivo && ct < 0 ? Math.round(-ct * PASO) : 0;
     // Lo que dura cada gesto en segundos de la pelea; la fase del gesto que empezó en `at` (el
@@ -721,21 +847,23 @@ export class Gente {
     const white = rgba('#ffffff');
     // Posiciones: el grupo a un lado, los enemigos al otro, de cara (`coloca`).
     // (`nueva`: con el motor nuevo, en directo o en la tira: cada gesto, cuando lo hace.)
-    const pos = coloca(e, m, foes, n, sc);
+    const pos = rv && vivo?.filas ? enDuelo(e, sc, vivo.filas, dir) : coloca(e, m, foes, n, sc);
     const nueva = !!vivo || !!pos.filas;
     const lead = pos.lead;
     // Con las dos líneas (T4.4): cada uno en su sitio, lo que haya avanzado y sus viajes (sale,
     // pega y vuelve). Los caídos se quedan donde cayeron.
     const fil = pos.filas;
     const cuando = (tr: Track | undefined) => Math.min(ct, tr ? fallOf(tr) : ct);
-    const heroBase = (i: number) =>
+    const heroBase = (i: number): number =>
       fil
         ? avance(sc.heroes[i], cuando(sc.heroes[i]), fil.hx[i]!, fil.hAdv[i]!, dir, fil.paso)
         : lead - dir * i * (GAP + 2);
-    const foeBase = (j: number) =>
-      fil
-        ? avance(sc.foes[j], cuando(sc.foes[j]), fil.xs[j]!, fil.fAdv[j]!, -dir, fil.paso)
-        : pos.xs[j]!;
+    const foeBase = (j: number): number =>
+      rv
+        ? rv.base!(j)
+        : fil
+          ? avance(sc.foes[j], cuando(sc.foes[j]), fil.xs[j]!, fil.fAdv[j]!, -dir, fil.paso)
+          : pos.xs[j]!;
     // R1: los de cuerpo a cuerpo avanzan en bloque hasta el frente (el centro del hueco), cada uno
     // con su escalonado: el que va más adelante de cada bando queda cara a cara con el otro.
     const delante = (xs: number[]) => (dir > 0 ? Math.max(...xs) : Math.min(...xs));
@@ -756,18 +884,20 @@ export class Gente {
       ? fil.centro - dir * Math.round((HUECO_PASOS / 4 + ENTRE / 2) * fil.paso + HH)
       : 0;
     /** El sitio de un enemigo en `s` (con las dos líneas). */
-    const foeEn = (j: number, s: number) =>
-      sitioDe(sc.foes[j], Math.min(s, cuando(sc.foes[j])), foeBase(j), (i, frente, v) =>
-        frente
-          ? foeBase(j) + frenteF
-          : v.cepo
-            ? medio
-            : v.dentro && i < n
-              ? heroEn(i, s).x
-              : i < n
-                ? heroBase(i) + dir * (HH + bulto(foes[j]!).cara + 1)
-                : foeBase(j),
-      );
+    const foeEn = (j: number, s: number): ReturnType<typeof sitioDe> =>
+      rv
+        ? rv.en!(j, s)
+        : sitioDe(sc.foes[j], Math.min(s, cuando(sc.foes[j])), foeBase(j), (i, frente, v) =>
+            frente
+              ? foeBase(j) + frenteF
+              : v.cepo
+                ? medio
+                : v.dentro && i < n
+                  ? heroEn(i, s).x
+                  : i < n
+                    ? heroBase(i) + dir * (HH + bulto(foes[j]!).cara + 1)
+                    : foeBase(j),
+          );
     /** Junto a uno que se ha colado (donde estaba en `s`), por el lado de donde viene el héroe. */
     const junto = (i: number, j: number, s: number) => {
       const fx = foeEn(j, s).x;
@@ -795,6 +925,8 @@ export class Gente {
             heroBase(i) - dir * Math.round(sc.heroes[i]?.row === 1 ? 5 : ENTRE * fil.paso),
           )
         : { x: heroBase(i), d: 0, alto: 0 };
+    Object.assign(yo, { base: heroBase, en: heroEn });
+    yield;
     const heroMv = crew.map((_, i) => heroEn(i, ct));
     const foeMv: ReturnType<typeof sitioDe>[] = foes.map((_, j) =>
       fil ? foeEn(j, ct) : { x: foeBase(j), d: 0, alto: 0 },
@@ -808,7 +940,9 @@ export class Gente {
     });
     /** El hechizado por los hilos, que va a pegar a uno de los suyos. */
     const titeres = crew.map((_, i) => titere(sc.heroes[i], ct));
-    const enSitio = (i: number) => (heroMv[i]?.x ?? heroBase(i)) - dir * olas[i]!.dx;
+    // (En la entrada, el suelo corre hacia los del otro lado: si son héroes, llegan con él.)
+    const llega = primero ? 0 : dir * entra;
+    const enSitio = (i: number) => (heroMv[i]?.x ?? heroBase(i)) - dir * olas[i]!.dx - llega;
     const heroX = (i: number) => {
       const x = enSitio(i);
       const z = titeres[i];
@@ -817,7 +951,9 @@ export class Gente {
       return x + Math.round(z.k * (va - Math.sign(va) * 13));
     };
     const heroY = (i: number) => (fil ? (fil.hy[i] ?? 0) : 0);
-    const foeXs = foeMv.map((mv) => (entra ? mv.x + dir * entra : mv.x));
+    yo.x = heroX;
+    yield;
+    const foeXs = foeMv.map((mv, j) => (rv ? rv.x!(j) : entra ? mv.x + dir * entra : mv.x));
     /**
      * Hacia dónde mira cada héroe: a los enemigos o, si el último al que fue o pegó se ha colado
      * detrás de él, hacia atrás (hasta que cae o se va).
@@ -920,6 +1056,15 @@ export class Gente {
     /** El gesto que le cae a un enemigo (el último que le apunta). */
     const gestoEn = (j: number) =>
       gestos.filter((x): x is EnGesto => !!x && x.j === j && !!x.act.enemigo).at(-1);
+    /** Uno de los suyos, de pie en su sitio. */
+    const quieto = (o: number, d = dir): Spr => ({
+      img: fightSprites(crew[o]!.look, crew[o]!.enMano).ready,
+      x: heroX(o),
+      feet: e.feet + heroY(o),
+      fx: 9,
+      fy: FEET_Y,
+      left: d < 0,
+    });
     /** Dónde están (con el enemigo a la derecha, como se escriben los gestos). */
     const puesto = (i: number, G: EnGesto, real: boolean): Puesto => {
       const c0 = G.d.x0;
@@ -938,22 +1083,16 @@ export class Gente {
       const f = foes[G.j]!;
       const ea = G.act.enemigo ?? {};
       const fimg = foeFrame(f, ea.foe ?? 'idle', ea.u ?? 0, t);
-      const enemigo = (real && sprs[G.j]) || {
-        img: fimg,
-        x: Math.round(foeXs[G.j]! + dir * (ea.dx ?? 0)),
-        feet: Math.round(e.feet + yOf(G.j) + (ea.dy ?? 0)),
-        fx: f.foot,
-        fy: fimg.h - 1,
-        left: dir > 0,
-      };
-      const deReady = (o: number): Spr => ({
-        img: fightSprites(crew[o]!.look, crew[o]!.enMano).ready,
-        x: heroX(o),
-        feet: e.feet + heroY(o),
-        fx: 9,
-        fy: FEET_Y,
-        left: dir < 0,
-      });
+      const enemigo = (real && sprs[G.j]) ||
+        (rv && rv.quieto!(G.j)) || {
+          img: fimg,
+          x: Math.round(foeXs[G.j]! + dir * (ea.dx ?? 0)),
+          feet: Math.round(e.feet + yOf(G.j) + (ea.dy ?? 0)),
+          fx: f.foot,
+          fy: fimg.h - 1,
+          left: dir > 0,
+        };
+      const deReady = (o: number) => quieto(o, dir);
       // (En una reacción, el protegido, donde estaba: si es él mismo, su sitio.)
       const segundo = (real && G.ally !== i && heroSprs[G.ally]) || deReady(G.ally);
       const vivos = crew.map((_, o) => o).filter((o) => !heroDown(o));
@@ -986,8 +1125,10 @@ export class Gente {
         : conRemate(i, G, puesto(i, G, real))
       ).map((f) => (G.dir < 0 ? espejo(f, G.d.x0) : f));
     const heroSprs: (Spr | null)[] = crew.map(() => null);
+    Object.assign(yo, { quieto, gestoEn, sprs: heroSprs });
+    yield;
     // Lo que va en el suelo, bajo la gente (la telegrafía de T3.3 y lo de los gestos).
-    c.m.suelo?.(b);
+    if (primero) c.m.suelo?.(b);
     const sueloGestos = gestos.flatMap((G, i) => (G ? gestoFx(i, G, false) : []));
     // La Trampa puesta, entre las dos líneas, hasta que se cierra.
     if (fil && end === undefined)
@@ -1019,7 +1160,7 @@ export class Gente {
       foes: foes.map(() => null),
     };
     /** El dibujo de cada enemigo tal como se pegó (para sus efectos, tras pintar al grupo). */
-    const sprs: (Spr | null)[] = foes.map(() => null);
+    const sprs: (Spr | null)[] = rv?.sprs ?? foes.map(() => null);
     const water = m.terrain === 'pantano';
     const lunge = (p: number) => (p > 0.3 && p < 0.58 ? 3 : 0);
     const heroActs = sc.heroes.map(actOf);
@@ -1414,7 +1555,13 @@ export class Gente {
       const suelo = e.feet + heroY(i);
       // Con su gesto (R3), la postura, el paso, el salto y el arma son los del gesto.
       const G = gestos[i];
-      const ga = G ? G.act.heroe : gestos.find((x) => x?.act.grupo)?.act.grupo;
+      const wid = manoDe(h.crew);
+      const cae = !G && rv ? rv.gestoEn!(i) : undefined;
+      const ga = G
+        ? G.act.heroe
+        : cae
+          ? comoHeroe(cae.act.enemigo!, wid, cae.dir * dir)
+          : gestos.find((x) => x?.act.grupo)?.act.grupo;
       // En el aire, si salta (T4.4): los pies, sobre su sombra.
       const hf = suelo - (tr && heroDown(i) ? 0 : mvH.alto) + Math.round(ga?.dy ?? 0);
       // En directo: llegan andando (la entrada) o, perdida, se retiran los que siguen en pie.
@@ -1443,7 +1590,6 @@ export class Gente {
       const act = end === undefined && !G ? heroActs[i] : null;
       const p = act?.p ?? 0;
       const heal = act?.a.kind === 'cura';
-      const wid = manoDe(h.crew);
       // Con el arco (Beta): tensa antes de soltar, con el brazo al frente.
       const tiro =
         wid === 'arco' && !G && end === undefined && tr ? this.tiro(tr, phase, span) : null;
@@ -1544,6 +1690,8 @@ export class Gente {
       if (isBeta() && end === undefined)
         this.arde(b, heroSprs[i]!, c.time, ardiendo(tr, ct), i * 13 + 2);
       if (end === undefined) this.fx.push(...areaFx(tr, ct, heroSprs[i]!, i * 13));
+      if (end === undefined && encima?.[i])
+        this.fx.push(...encimaFx(encima[i], heroSprs[i]!, ct, dir, i));
       if (miedo) sudor(b, x, hf - FEET_Y + 4, ct - miedo.at, i);
       // Lo que lleva su golpe hasta el enemigo: la flecha y el orbe vuelan; el resto, un tajo.
       // La cura: una luz que va al herido.
@@ -1625,7 +1773,7 @@ export class Gente {
           h.crew,
           x + dir * (hd.x - 9),
           hf - FEET_Y + hd.y,
-          this.gira(i, ga?.giro ?? giroDe(wid, pose, SWING), c.time),
+          this.gira(primero ? i : i + 100, ga?.giro ?? giroDe(wid, pose, SWING), c.time),
           dir < 0,
           (col) => tintColor(col, l),
           tiroDe(himg, ga?.tensa ?? tiro?.tensa),
@@ -1636,16 +1784,22 @@ export class Gente {
         const by = foes[hitNow!.x.from];
         const ram = !!by && RAMS.has(by.what);
         const big = ram || !!hitNow!.x.big;
+        // En un duelo, como al dar a un enemigo: el destello de una legendaria lo pone quien pega.
+        const de = rv?.crew[hitNow!.x.from]?.crew;
+        const ley =
+          !!de?.leyenda &&
+          !!sc.foes[hitNow!.x.from]?.acts.some((a) => a.at === hitNow!.x.at && a.kind === 'golpe');
         if (big && q < 0.4) this.shake = Math.floor(t * 40) % 2 ? 1 : -1;
         if (by && !big && (by.kind === 'bestia' || by.kind === 'alimana') && !by.big)
           this.fx.push({ k: 'claw', x: x + dir * 2, y: hf - 14, dir, a: (q - 0.32) / 0.4 });
-        else
+        else if (!ley)
           this.fx.push({
             k: 'impact',
             x: x + dir * 4,
             y: hf - 14,
             a: (q - 0.32) / (big ? 0.18 : 0.14),
-            big,
+            big: big || (!!de && hitNow!.x.crit),
+            ...(de ? { magia: esMagia(manoDe(de)) } : {}),
           });
         this.fx.push({
           k: 'dust',
@@ -1668,9 +1822,13 @@ export class Gente {
             ? '#63c74d'
             : hit.quema
               ? QUEMA_HEX
-              : hit.vent === -1
-                ? VENT_HEX[-1]
-                : '#f6757a',
+              : !primero && hit.crit
+                ? '#fee761'
+                : hit.vent === -1
+                  ? VENT_HEX[-1]
+                  : primero
+                    ? '#f6757a'
+                    : '#ffffff',
         });
       });
       // Para un especial (4c): el «¡Parado!» del color de lo parado, entre él y el enemigo.
@@ -1727,14 +1885,19 @@ export class Gente {
     };
     // El grupo y los enemigos, juntos de atrás adelante: el de más al fondo, antes (así un
     // enemigo grande que avanza queda entre el héroe del fondo y el de delante). Los caídos, debajo.
-    const capas = [
+    const capas: { y: number; k: number; pinta: () => void }[] = [
       // (El que salta, por delante de todos mientras está en el aire.)
-      ...order.map((j) => ({
+      // (Si son héroes, los pone su bando.)
+      ...(rv ? [] : order).map((j) => ({
         y: isDown(j) ? -1e3 : foeMv[j]!.fase === 'salto' ? 1e3 : yOf(j),
         k: 0,
-        n: j,
+        pinta: () => pintaEnemigo(j),
       })),
-      ...horder.map((i) => ({ y: heroDown(i) ? -1e3 + 0.5 : heroY(i), k: 1, n: i })),
+      ...horder.map((i) => ({
+        y: heroDown(i) ? -1e3 + 0.5 : heroY(i),
+        k: primero ? 1 : 0,
+        pinta: () => pintaHeroe(i),
+      })),
     ];
     // La piara, entre la gente: cada jabato a su fondo.
     const piara: { x: number; y: number; s: number }[] = [];
@@ -1753,7 +1916,6 @@ export class Gente {
         if (x > -30 && x < e.w + 30) piara.push({ x, y: [4, -2, 2][k]!, s: s + k });
       });
     });
-    piara.forEach((p, n) => capas.push({ y: p.y, k: 2, n }));
     const pintaJabato = (n: number): void => {
       const { x, y, s } = piara[n]!;
       const art = minionArt('jabato');
@@ -1763,11 +1925,9 @@ export class Gente {
       put(b, img, x, spr.feet, spr.fx, spr.fy, spr.left);
       this.arde(b, spr, s, 1, n, true);
     };
-    // (Orden estable: a igual fondo, los enemigos antes, como hasta ahora.)
-    capas
-      .map((c, o) => ({ ...c, o }))
-      .sort((a, z) => a.y - z.y || a.k - z.k || a.o - z.o)
-      .forEach((c) => (c.k === 2 ? pintaJabato(c.n) : c.k ? pintaHeroe(c.n) : pintaEnemigo(c.n)));
+    piara.forEach((p, n) => capas.push({ y: p.y, k: 2, pinta: () => pintaJabato(n) }));
+    Object.assign(yo, { capas, cajas });
+    yield;
     // Los efectos de los gestos (R3), con los dibujos ya pegados.
     gestos.forEach((G, i) => {
       if (G) this.fx.push(...gestoFx(i, G, true));
@@ -1897,10 +2057,6 @@ export class Gente {
         if (rh !== undefined)
           this.fx.push({ k: 'rv', que: 'esquirlas', x: heroX(i), floor: e.feet, u: rh / 0.7 });
       });
-    this.cajas = cajas;
-    drawFxScene(b, this.fx, l);
-    // Con Beta, lo que brilla alumbra: el perfil de los que lo miran, su relieve y el suelo.
-    if (isBeta()) iluminar(b, this.sprs, lucesDe(this.fx), e.feet, l.night);
   }
 
   /** Lo que va por encima de todo (y de la luz): destellos y cifras. */
@@ -1991,6 +2147,8 @@ export function coloca(
 ): { lead: number; xs: number[]; ys: number[]; cabe: boolean; filas?: EnFilas } {
   const dir = m.home ? -1 : 1;
   const vivo = m.vivo;
+  // Dos bandos de héroes.
+  if (vivo?.contra && vivo.filas) return enDuelo(e, vivo.script, vivo.filas, dir);
   // Con las dos líneas del motor (T4.4): cada uno en la suya, con el hueco en medio.
   if (vivo?.filas && conFilas(vivo.script)) {
     const f = enFilas(e, vivo.script, foes, n, vivo.atras, vivo.filas, dir);
@@ -2126,6 +2284,60 @@ function escalon(n: number): [number, number][] {
   });
 }
 
+/** Los héroes de un bando en sus dos líneas: px desde el centro del hueco (en negativo). */
+function enSuLinea(
+  rows: readonly Linea[],
+  op: { paso: number; movil: boolean; huecos?: boolean },
+): { hx: number[]; hy: number[]; hAdv: number[] } {
+  const P = op.paso;
+  const hx: number[] = [];
+  const hy: number[] = [];
+  const hAdv: number[] = [];
+  for (const L of [0, 1] as const) {
+    const ids = rows.map((_, i) => i).filter((i) => rows[i] === L);
+    // En la pausa del principio, cada uno en su hueco (los de la línea llena).
+    const lay = escalon(op.huecos ? Math.max(POR_LINEA, ids.length) : ids.length);
+    ids.forEach((i, k) => {
+      const [dx, dy] = lay[k]!;
+      hx[i] = -((HUECO_PASOS * P) / 2 + HH) - L * ENTRE * P + Math.round(dx * (op.movil ? 0.8 : 1));
+      hy[i] = dy;
+      hAdv[i] = L * ENTRE * P;
+    });
+  }
+  return { hx, hy, hAdv };
+}
+
+/** Dos bandos de héroes (un duelo): los de `sc.heroes` miran a `dir` y los otros, en espejo. */
+function enDuelo(
+  e: Encuadre,
+  sc: Script,
+  op: { paso: number; movil: boolean },
+  dir: number,
+): ReturnType<typeof coloca> & { filas: EnFilas } {
+  const de = (ts: readonly Track[]) =>
+    enSuLinea(
+      ts.map((x) => x.row ?? 0),
+      op,
+    );
+  const [yo, otro] = [de(sc.heroes), de(sc.foes)];
+  const izq = Math.min(0, ...yo.hx) - HH - 2;
+  const der = -Math.min(0, ...otro.hx) + HH + 2;
+  const at = (x: number) => Math.round(e.w / 2 + dir * (x - (izq + der) / 2));
+  const f: EnFilas = {
+    hx: yo.hx.map(at),
+    hy: yo.hy,
+    hAdv: yo.hAdv,
+    xs: otro.hx.map((x) => at(-x)),
+    ys: otro.hy,
+    fAdv: otro.hAdv,
+    cabe: der - izq + 2 * MARGEN <= e.w,
+    paso: op.paso,
+    centro: at(0),
+    huecos: [],
+  };
+  return { lead: f.hx[0] ?? f.centro, xs: f.xs, ys: f.ys, cabe: f.cabe, filas: f };
+}
+
 /**
  * Las dos líneas de cada bando en directo (T4.4; maquetas aprobadas de la distribución): el hueco
  * de `HUECO` pasos entre los cuerpos de las dos primeras líneas; la segunda de los héroes, `ENTRE`
@@ -2146,20 +2358,10 @@ export function enFilas(
   const rowH = (i: number): Linea => sc.heroes[i]?.row ?? 0;
   const rowF = (j: number): Linea => sc.foes[j]?.row ?? (atras[j] ? 1 : 0);
   // En px desde el centro del hueco (los héroes, en negativo); luego, al encuadre.
-  const hx: number[] = [];
-  const hy: number[] = [];
-  const hAdv: number[] = [];
-  for (const L of [0, 1] as const) {
-    const ids = Array.from({ length: n }, (_, i) => i).filter((i) => rowH(i) === L);
-    // En la pausa del principio, cada uno en su hueco (los de la línea llena).
-    const lay = escalon(op.huecos ? Math.max(POR_LINEA, ids.length) : ids.length);
-    ids.forEach((i, k) => {
-      const [dx, dy] = lay[k]!;
-      hx[i] = -(G / 2 + HH) - L * ENTRE * P + Math.round(dx * (op.movil ? 0.8 : 1));
-      hy[i] = dy;
-      hAdv[i] = L * ENTRE * P;
-    });
-  }
+  const { hx, hy, hAdv } = enSuLinea(
+    Array.from({ length: n }, (_, i) => rowH(i)),
+    op,
+  );
   // Los huecos de cada línea (como si estuviera llena).
   const huecos = ([0, 1] as const).map((L) =>
     escalon(POR_LINEA).map(([dx, dy]) => ({
