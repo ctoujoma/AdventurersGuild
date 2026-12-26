@@ -65,7 +65,8 @@ Lo contestado está abajo.
 2. **Amigos** (hecho y probado en móviles): abajo, «Los amigos». De momento, en «Pruebas
    multijugador»; pasará al Palomar cuando exista.
 3. **Tablón de renombre** (hecho; falta probarlo en móviles): abajo, «El tablón (fase 3)». Quedan la
-   **gaceta** y llevarlo al Palomar (encargo: [`encargos/palomar.md`](encargos/palomar.md)).
+   **gaceta** y llevarlo al Palomar (encargo: [`encargos/palomar.md`](encargos/palomar.md);
+   estado: [`palomar.md`](palomar.md)).
 4. **Steam y Play Store:** antes de publicar, resolver el **envío a Supabase**
    ([`telemetria.md`](telemetria.md)): hoy manda el nombre del gremio y la partida entera sin preguntar (se apaga
    en Ajustes). Pedir permiso o recortarlo, y contarlo en la página de privacidad y en la ficha de cada tienda.
