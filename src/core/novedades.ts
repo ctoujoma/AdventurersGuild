@@ -64,6 +64,8 @@ export const AVISOS: readonly Aviso[] = [
   { id: 'guaridas', when: () => isBeta() },
   // Las seis bandas de los asaltos, el degollador y el chivatazo con ficha (solo con Beta).
   { id: 'bandas', when: () => isBeta() },
+  // El sótano sale de la casa: un hueco a cada lado y bajo el jardín y el anexo.
+  { id: 'sotano', when: worksOpen },
 ];
 
 /** Si la partida ya ha ido (o está) de expedición. */
