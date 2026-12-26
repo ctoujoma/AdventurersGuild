@@ -1,0 +1,453 @@
+/* La maqueta «Los ojos en la pelea». */
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+body {
+  background: #181425;
+  color: #f4ecd8;
+  color-scheme: dark;
+}
+.mq {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  font:
+    17px/1.5 'Alegreya Sans',
+    system-ui,
+    sans-serif;
+}
+.mq button {
+  font: inherit;
+  cursor: pointer;
+}
+.mq :focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+.mq-tabs {
+  display: flex;
+  flex: none;
+  padding-top: env(safe-area-inset-top);
+  background: #0e0c14;
+}
+.mq-tabs button {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: #c0b8d0;
+  font-size: 15px;
+}
+.mq-tabs button[aria-pressed='true'] {
+  border-color: #feae34;
+  color: #fff;
+}
+.mq-pelea {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.mq-antes,
+.mq-hoja {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 640px;
+  height: 100%;
+  margin: 0 auto;
+  padding: 24px 18px 40px;
+  overflow-y: auto;
+}
+.mq h1 {
+  margin: 0 0 12px;
+  font:
+    400 clamp(26px, 6vw, 36px) / 1.1 'Pixelify Sans',
+    monospace;
+  color: #feae34;
+}
+.mq-antes ul {
+  margin: 0;
+  padding-left: 20px;
+  list-style: disc;
+}
+.mq-antes li {
+  margin: 8px 0;
+}
+.mq fieldset {
+  min-width: 0;
+  margin: 22px 0 0;
+  padding: 0;
+  border: 0;
+}
+.mq legend {
+  padding: 0 0 8px;
+  font-weight: 700;
+}
+.mq-antes fieldset button {
+  min-height: 44px;
+  margin: 0 8px 8px 0;
+  padding: 0 14px;
+  border: 2px solid #3a4466;
+  background: #262b44;
+  color: #f4ecd8;
+}
+.mq-antes fieldset button[aria-pressed='true'] {
+  border-color: #feae34;
+}
+.mq .mq-ya {
+  min-height: 52px;
+  margin-top: 22px;
+  padding: 0 28px;
+  border: 0;
+  background: #feae34;
+  color: #181425;
+  font-weight: 700;
+}
+.mq-hoja label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  margin-bottom: 6px;
+  padding: 6px 12px;
+  border: 2px solid #3a4466;
+  background: #262b44;
+  cursor: pointer;
+}
+.mq-hoja label:has(input:checked) {
+  border-color: #feae34;
+}
+.mq-hoja input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: #feae34;
+}
+.mq-hoja small {
+  color: #c0b8d0;
+  font-size: 15px;
+}
+.mq-hoja textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #3a4466;
+  background: #0e0c14;
+  color: #f4ecd8;
+  font:
+    16px/1.4 'Alegreya Sans',
+    system-ui,
+    sans-serif;
+}
+.mq-hoja pre {
+  padding: 12px;
+  background: #0e0c14;
+  font:
+    15px/1.5 'Alegreya Sans',
+    system-ui,
+    sans-serif;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* La pelea de verdad, sin sus tarjetas en las propuestas. */
+.mq-pelea:not(.es-hoy) .tc {
+  display: none;
+}
+.mq-pelea:not(.es-hoy) .fight-slow-tag,
+.mq-pelea:not(.es-hoy) .fpausa-cartel {
+  display: none;
+}
+.es-pulgares .bossfight {
+  bottom: 104px;
+}
+.vidas-tira:not(.es-hoy):not(.es-pulgares) .bossfight {
+  bottom: 60px;
+}
+.cp {
+  position: absolute;
+  inset: 0;
+  z-index: 13;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.cp button {
+  pointer-events: auto;
+  touch-action: none;
+}
+.cp-hilos {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke-width: 3;
+}
+.cp-hilos line {
+  stroke-dasharray: 3 7;
+  opacity: 0.75;
+}
+.cp-aviso {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  padding: 0;
+  border: 3px solid var(--c);
+  border-radius: 50%;
+  background: rgb(24 20 37 / 0.88);
+  color: #fff;
+}
+.cp-aviso:not(.is-para) {
+  opacity: 0.7;
+  transform: scale(0.72);
+}
+.cp-aviso i {
+  position: absolute;
+  inset: -3px;
+  border: 4px solid var(--c);
+  border-radius: 50%;
+  transform: scale(calc(1 + var(--q) * 1.1));
+}
+.cp-aviso span {
+  position: absolute;
+  top: calc(100% + 5px);
+  padding: 1px 7px;
+  background: rgb(24 20 37 / 0.88);
+  font:
+    700 14px/1.3 'Alegreya Sans',
+    system-ui,
+    sans-serif;
+  white-space: nowrap;
+}
+.cp-aviso.is-gordo {
+  width: 62px;
+  height: 62px;
+  margin: -31px 0 0 -31px;
+}
+.cp-heroe {
+  position: absolute;
+  width: 46px;
+  margin-left: -23px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.cp-burbuja {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin: -19px 0 0 -19px;
+  padding: 0;
+  border: 3px solid #181425;
+  border-radius: 50%;
+  background: var(--c);
+  color: #fff;
+}
+.cp-burbuja::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+.cp-burbuja.is-para {
+  z-index: 2;
+  width: 48px;
+  height: 48px;
+  margin: -24px 0 0 -24px;
+  border-color: #fff;
+  animation: cp-late 0.45s ease-in-out infinite alternate;
+}
+.cp-burbuja span {
+  position: absolute;
+  bottom: calc(100% + 5px);
+  padding: 2px 8px;
+  background: rgb(24 20 37 / 0.92);
+  font:
+    15px/1.3 'Alegreya Sans',
+    system-ui,
+    sans-serif;
+  text-align: center;
+  white-space: nowrap;
+}
+@keyframes cp-late {
+  to {
+    transform: scale(1.14);
+  }
+}
+.cp-vida {
+  position: absolute;
+  width: 40px;
+  height: 9px;
+  margin-left: -20px;
+  border: 2px solid #181425;
+  background: #181425;
+}
+.cp-vida i,
+.cp-vida s {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 5px;
+  background: #63c74d;
+}
+.cp-vida s {
+  top: 6px;
+  height: 3px;
+  background: #feae34;
+}
+.cp-vida.is-low i {
+  background: #e43b44;
+}
+.cp-eco {
+  position: absolute;
+  width: 60px;
+  height: 22px;
+  margin: -11px 0 0 -30px;
+  border: 4px solid var(--c);
+  border-radius: 50%;
+  animation: cp-eco 0.45s ease-out forwards;
+}
+@keyframes cp-eco {
+  to {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+.cp-velo {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgb(24 20 37 / 0.55), transparent 32% 74%, rgb(24 20 37 / 0.6));
+}
+.cp-pie {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px max(6px, env(safe-area-inset-bottom));
+}
+.vidas-tira.es-tocar .cp-pie,
+.vidas-tira.es-momentos .cp-pie {
+  height: 48px;
+}
+.cp-pie ul {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cp-pie li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #f4ecd8;
+}
+.cp-pie li > :first-child {
+  flex: none;
+}
+.cp-pie li > span:last-child {
+  flex: 1;
+  min-width: 0;
+}
+.cp-pie li small {
+  display: block;
+  font-size: 13px;
+  line-height: 1.2;
+}
+.cp-pie li.is-down {
+  opacity: 0.4;
+}
+.cp-pulgar {
+  position: relative;
+  display: grid;
+  flex: none;
+  align-content: center;
+  justify-items: center;
+  width: clamp(116px, 32vw, 190px);
+  height: 90px;
+  padding: 4px;
+  border: 4px solid #3a4466;
+  border-radius: 14px;
+  background: #262b44;
+  color: #c0b8d0;
+  line-height: 1.15;
+}
+.cp-pulgar small {
+  font-size: 14px;
+}
+.cp-pulgar.is-listo {
+  border-color: #fff;
+  background: var(--c);
+  color: #181425;
+}
+.cp-pulgar.is-urge {
+  animation: cp-late 0.45s ease-in-out infinite alternate;
+  animation-name: cp-late-poco;
+}
+@keyframes cp-late-poco {
+  to {
+    transform: scale(1.04);
+  }
+}
+.cp-pulgar em {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 26px;
+  border-radius: 13px;
+  background: #181425;
+  color: #feae34;
+  font:
+    700 15px/26px 'Alegreya Sans',
+    system-ui,
+    sans-serif;
+}
+.cp-pulgar kbd {
+  position: absolute;
+  top: 4px;
+  left: 8px;
+  font:
+    700 14px 'Alegreya Sans',
+    system-ui,
+    sans-serif;
+}
+@media (pointer: coarse) {
+  .cp-pulgar kbd {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cp * {
+    animation: none !important;
+  }
+}
+
+.cp-burbuja q {
+  quotes: none;
+}
+@media (max-width: 699px) {
+  .cp-burbuja q {
+    display: none;
+  }
+}
+
+/* El retrato de la tira, solo la cara. */
+.cp-pie li > :first-child {
+  height: 38px;
+  overflow: hidden;
+}
