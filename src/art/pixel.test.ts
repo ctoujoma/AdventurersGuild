@@ -72,4 +72,23 @@ describe('bevelRelief', () => {
     expect(r[3 * 7 + 3]).toBe(3);
     expect(r[2 * 7 + 3]).toBe(2);
   });
+
+  it('recorta por filas, también si se sale del dibujo', () => {
+    const b = new PixelBuffer(5, 4);
+    b.level = 2;
+    for (let y = 0; y < 4; y++) for (let x = 0; x < 5; x++) b.set(x, y, `#0000${10 + y * 5 + x}`);
+    for (const [x, y, w, h] of [
+      [1, 1, 3, 2],
+      [-2, -1, 5, 4],
+      [3, 2, 6, 6],
+      [9, 9, 2, 2],
+    ] as const) {
+      const c = b.crop(x, y, w, h);
+      for (let j = 0; j < h; j++)
+        for (let i = 0; i < w; i++) {
+          expect(c.get(i, j)).toBe(b.get(x + i, y + j));
+          expect(c.reliefAt(i, j)).toBe(b.reliefAt(x + i, y + j));
+        }
+    }
+  });
 });

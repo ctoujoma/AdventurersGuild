@@ -28,11 +28,11 @@ export function flyToStash(
   const end = to
     ? { x: to.left + to.width / 2 - W / 4, y: to.top + to.height / 2 - H / 4, w: W / 2, h: H / 2 }
     : { x: innerWidth / 2 - W / 2, y: innerHeight - 60, w: W, h: H };
+  // Todo con `transform` y `opacity`: así la mueve la gráfica y no se para aunque el juego esté
+  // rehaciendo la escena (con `left` o `width` no se veía volar en el móvil).
+  Object.assign(card.style, { left: '0', top: '0', width: `${W}px`, height: `${H}px` });
   const box = (r: { x: number; y: number; w: number; h: number }) => ({
-    left: `${r.x}px`,
-    top: `${r.y}px`,
-    width: `${r.w}px`,
-    height: `${r.h}px`,
+    transform: `translate(${r.x}px, ${r.y}px) scale(${r.w / W}, ${r.h / H})`,
   });
   // Primero se encoge en su sitio y luego vuela, con un poco de arco, y se mete en la pestaña.
   const mid = { x: from.x + from.w / 2 - W / 2, y: from.y + from.h / 2 - H / 2, w: W, h: H };

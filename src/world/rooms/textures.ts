@@ -8,6 +8,7 @@
  * media resolución en profundidad, que es lo poco que se ven de canto.
  */
 import { P, R, type Ramp } from '../../art/palette';
+import { allAtOnce } from '../../art/paced';
 import { PixelBuffer } from '../../art/pixel';
 import { Rng } from '../../core/rng';
 import type { Room } from '../../core/model';
@@ -1076,12 +1077,16 @@ export function doorPanel(): PixelBuffer {
  * estrecha; el recibidor, la puerta de la calle); por debajo, la tierra. El cristal se deja
  * transparente: a través se ve la sala de verdad (y de noche, su luz).
  */
-export function outsideFace(
+export const outsideFace = (L: RoomsLayout, look: FacadeLook, F: Facade, seed?: string) =>
+  allAtOnce(outsideSteps(L, look, F, seed));
+
+/** La tapa, a ratos (ver `art/paced.ts`): entera, para el móvil más de un segundo. */
+export function* outsideSteps(
   L: RoomsLayout,
   look: FacadeLook,
   F: Facade,
   seed = 'fuera',
-): { buf: PixelBuffer; glass: PixelBuffer } {
+): Generator<void, { buf: PixelBuffer; glass: PixelBuffer }> {
   const b = F.buf.clone();
   /** Centros de las ventanas y la puerta (en el búfer), para no tapar ninguna. */
   const openings: { x: number; y: number }[] = [];
@@ -1094,8 +1099,10 @@ export function outsideFace(
   const g = GROUND - oy;
   const wall = new PixelBuffer(b.w, b.h);
   wallFill(wall, 0, 0, b.w, g + SLAB, 'fuera', look.walls);
+  yield;
   const dirt = new PixelBuffer(b.w, b.h);
   earth(dirt, 0, g, b.w, b.h - g);
+  yield;
   // El zócalo de piedra de la planta baja: tres hiladas con musgo abajo y una albardilla encima
   // que sale un poco (la madera no toca la tierra).
   const plinth = new PixelBuffer(b.w, b.h);
@@ -1267,11 +1274,13 @@ export function outsideFace(
       .map((c) => c.rect),
   ];
   const runs = roofRuns(L);
+  yield;
   const underRoof = (r: Rect) =>
     runs.some((u) => u.base === r.y - SLAB && u.x0 < r.x + r.w && u.x1 > r.x);
   const stone = look.walls === 'piedra' || look.walls === 'pizarra' || look.walls === 'ladrillo';
   const bands: { x0: number; x1: number; y: number }[] = [];
   for (const r of above) {
+    yield;
     const x0 = Math.round(r.x - WALL - ox);
     const x1 = Math.round(r.x + r.w + WALL - ox);
     const y0 = Math.round(r.y - SLAB - oy) + (underRoof(r) ? 3 : 0);
@@ -1284,6 +1293,7 @@ export function outsideFace(
     bands.push({ x0, x1, y: y0 + (underRoof(r) ? 0 : 4) });
   }
   b.level = 0;
+  yield;
   // En cada forjado, una viga corrida maciza (madera) o una cornisa de piedra, con su sombra.
   const BAND = 8;
   for (const { x0, x1, y } of bands) {
@@ -1333,6 +1343,7 @@ export function outsideFace(
       b.level = 0;
     }
   }
+  yield;
   for (const { room, rect } of rooms) {
     if (room.floor < 0) continue;
     for (let f = 0; f < room.h; f++)
@@ -1373,6 +1384,7 @@ export function outsideFace(
   const beams = new Rng(`vigas-${seed}`);
   if (!stone)
     for (const { x0, x1, y } of bands) beamEnds(b, x0 + 6, x1 - 6, y, BAND, beams, () => false);
+  yield;
   // Y todo, envejecido: la humedad del pie, los churretes bajo alféizares y aleros, paños y el
   // sol en lo alto (ver `envejecer.ts`).
   let top = 0;
@@ -1384,6 +1396,7 @@ export function outsideFace(
     sills,
     eaves: roofRuns(L).map((r) => ({ x0: r.x0 - ox, x1: r.x1 - ox, y: r.base - oy + 1 })),
   });
+  yield;
   // Los detalles sueltos, fijos por partida: los huecos de la planta baja libres de ventanas y
   // de la puerta (separados entre sí), y la hiedra en una esquina.
   const left = L.left - ox;

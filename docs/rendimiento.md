@@ -35,6 +35,16 @@ Los probadores con 20 héroes o más esperaban más de 10 segundos en el móvil 
   mientras no cambien los héroes ni el arcón (`ui/gearHint.ts`): 0,5 s. Y el reloj ya no copia la
   partida entera en cada paso si hay heridos (`healFor`). La de `taberna-grande.ts` no lo enseñaba:
   su arcón va casi vacío.
+- **Las obras** (usuario, 26 dic: construir o mover una sala congelaba el móvil unos segundos). Con la
+  partida de un tester (30 salas) y ×6, cada obra paraba la pantalla de 4,5 a 5 s; ahora, cerca de 1 s:
+  - La caché de dibujos (`world/rooms/memo.ts`) tiene un tope y esa taberna no cabía: se echaba y se
+    repintaba **todo** en cada obra (615 dibujos). Ahora lo que usan los dos últimos montajes no se
+    echa nunca (`memoRound`): rehacer la escena, de 3,9 a 0,8 s; deshacer, de 4,2 a 0,45.
+  - La tierra bajo el edificio, si no cambia, no se vuelve a subir a la gráfica (`cutOf`).
+  - La vista desde fuera (1,5 s de golpe tras cada obra) espera a salir de las obras y se hace a
+    ratos (`outsideSteps`, `coverIdle`).
+  - La tarjeta que vuela al cajón va con `transform` y sale antes de rehacer la escena (`flyCard.ts`,
+    `works.ts`): se mueve aunque el juego esté ocupado.
 
 **Si se toca `estimate` o `canSend`, hay que tocar también `partyScorer`** (el test avisa).
 

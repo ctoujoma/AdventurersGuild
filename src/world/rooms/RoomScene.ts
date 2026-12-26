@@ -62,7 +62,8 @@ import { paintOver, stripeOf } from './pintura';
 import { Camera, MAX_ZOOM, ZOOM_TIME, crispBelow, crispNear, stepZoom } from '../camera';
 import { frameGate } from '../../platform/frames';
 import { dropFondo } from './fondo';
-import { memo, memoOf } from './memo';
+import { Paced } from '../../art/paced';
+import { memo, memoOf, memoRound } from './memo';
 import { GROUND } from '../geometry';
 import { Particles, WEARY_OUT, type Particle, type PKind } from '../particles';
 import * as Prop from '../props';
@@ -243,7 +244,7 @@ import {
   SIDE_WIN,
   stable,
   stairBack,
-  outsideFace,
+  outsideSteps,
   STREET_LEAF,
   streetLeaf,
   stairCells,
@@ -324,8 +325,25 @@ const bushArt = (seed: string) => memo(`mata:${seed}`, () => [Prop.bush(seed), b
 /** El corte de la fachada en dos (lo de encima del suelo y la tierra), uno por corte. */
 const cutOf = (F: { buf: PixelBuffer }, cut: number) => ({
   top: memoOf(F.buf, 'arriba', () => F.buf.crop(0, 0, F.buf.w, cut)),
-  bottom: memoOf(F.buf, 'abajo', () => F.buf.crop(0, cut, F.buf.w, F.buf.h - cut)),
+  bottom: memoOf(F.buf, 'abajo', () => {
+    // Una obra de encima del suelo deja la tierra igual: el mismo búfer de antes, y así su
+    // textura (más de un millón de píxeles) no se vuelve a subir.
+    const b = F.buf.crop(0, cut, F.buf.w, F.buf.h - cut);
+    if (lastEarth && samePixels(lastEarth, b)) return lastEarth;
+    return (lastEarth = b);
+  }),
 });
+let lastEarth: PixelBuffer | null = null;
+const sameData = (a: Uint32Array | Uint8Array, b: Uint32Array | Uint8Array) => {
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+};
+const samePixels = (a: PixelBuffer, b: PixelBuffer) =>
+  a.w === b.w &&
+  a.h === b.h &&
+  !a.relief === !b.relief &&
+  sameData(a.data, b.data) &&
+  (!a.relief || sameData(a.relief, b.relief!));
 /** El suelo de un trozo de terreno (`groundTex`), hecho una vez por medida y semilla. */
 const soil = (w: number, d: number, patio: boolean, seed: string, road = patio) =>
   memo(`suelo:${w}:${d}:${patio}:${seed}:${road}`, () => groundTex(w, d, patio, seed, road));
@@ -799,6 +817,7 @@ export class RoomScene {
   private cover: Mesh | null = null;
   /** Hace la tapa (ver `rebuild`): se llama la primera vez que hace falta. */
   private coverMake: (() => void) | null = null;
+  private coverArt: Paced<{ buf: PixelBuffer; glass: PixelBuffer }> | null = null;
   private coverGlass: Mesh | null = null;
   private coverIdleId: number | null = null;
   private coverAt = 0;
@@ -2118,13 +2137,17 @@ export class RoomScene {
    * La tapa, en un rato libre y con su textura ya en la GPU: hacerla al alejar del todo congelaba
    * el móvil un segundo. Sin la luz con ambiente no se ve nunca: se deja para cuando se pida.
    */
-  private coverIdle(): void {
+  private coverIdle(warm = true): void {
     if (this.coverIdleId !== null || typeof requestIdleCallback !== 'function') return;
+    if (this.inWorks) return;
     this.coverIdleId = requestIdleCallback(
       () => {
         this.coverIdleId = null;
-        this.warmPrograms();
+        if (this.inWorks) return;
+        if (warm) this.warmPrograms();
         if (!this.moodLight || !this.coverMake) return;
+        // Un trozo cada vez, y a esperar otro rato libre.
+        if (!this.coverArt!.step(6)) return this.coverIdle(false);
         this.coverMake();
         this.coverMake = null;
         for (const m of [this.cover, this.coverGlass])
@@ -2133,8 +2156,19 @@ export class RoomScene {
           ))
             if (u.value instanceof Texture) this.renderer.initTexture(u.value);
       },
-      { timeout: 4000 },
+      { timeout: warm ? 4000 : 500 },
     );
+  }
+
+  private inWorks = false;
+  /**
+   * En obras, cada paso cambia el edificio: la tapa espera a acabarlas (solo se ve al alejar del
+   * todo, y entonces se hace en el momento).
+   */
+  set working(on: boolean) {
+    if (this.inWorks === on) return;
+    this.inWorks = on;
+    if (!on && this.coverMake) this.coverIdle();
   }
 
   /**
@@ -2941,6 +2975,7 @@ export class RoomScene {
   // ---------- Montaje del edificio ----------
 
   private rebuild(L: RoomsLayout, model: SceneModel): void {
+    memoRound();
     // Lo de antes fuera (las láminas de cielo y partículas se quedan).
     this.world.clear();
     // La de antes se suelta tras el primer dibujo con la nueva (`lookFresh`): así three.js no
@@ -3017,10 +3052,13 @@ export class RoomScene {
     // cara y, sin la luz con ambiente o sin alejar del todo, no se ve nunca).
     this.cover = null;
     this.coverGlass = null;
+    this.coverArt = memoOf(
+      F,
+      `fuera:${model.seed}`,
+      () => new Paced(outsideSteps(L, look, F, model.seed)),
+    );
     this.coverMake = () => {
-      const { buf: img, glass } = memoOf(F, `fuera:${model.seed}`, () =>
-        outsideFace(L, look, F, model.seed),
-      );
+      const { buf: img, glass } = this.coverArt!.get();
       const corners: Corners = [
         at(F.x, fy1, -0.6),
         at(fx1, fy1, -0.6),

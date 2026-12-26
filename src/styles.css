@@ -7222,6 +7222,8 @@ select.crew-free {
 /* La sala que vuela al cajón, encogida en una tarjetita. */
 .fly-card {
   position: fixed;
+  transform-origin: 0 0;
+  will-change: transform, opacity;
   z-index: 150;
   display: grid;
   place-items: center;
