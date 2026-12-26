@@ -166,50 +166,45 @@ export const PUNTOS: Punto[] = [
     n: 2,
     titulo: 'Dónde va',
     intro:
-      'Lo que me has pedido: una torre que asoma por detrás de la taberna. No quita sitio, no tapa la puerta y se ve desde lejos. Esta es la tuya. Aléjate y acércate:',
+      'Una torre que asoma por detrás de la taberna. No ocupa salas y no tapa la puerta. Esta es la tuya; debajo, los casos difíciles.',
     boceto: 'asoma',
     decisiones: [
       {
-        id: 'asoma',
-        pregunta: '¿Por dónde asoma?',
-        rec: 'hueco',
+        id: 'crece',
+        pregunta: '¿A qué altura se pone?',
+        rec: 'encima',
         opciones: [
           {
-            id: 'hueco',
-            t: 'Por el tejado más bajo, y la puedes correr',
-            d: 'Sale sola donde menos tape. En la tuya cae justo entre los dos bloques. Con «Mover» la pasas a otro tejado, gratis.',
+            id: 'encima',
+            t: 'Siempre por encima de toda la taberna',
+            d: 'Sus plantas empiezan más arriba que el tejado más alto. Si construyes más, el fuste de piedra se estira solo y gratis.',
           },
           {
-            id: 'centro',
-            t: 'Siempre por el centro',
-            d: 'Igual para todos. Si el centro es lo más alto de tu taberna, la torre sube mucho.',
-          },
-          {
-            id: 'punta',
-            t: 'Siempre por un extremo',
-            d: 'Deja libre el centro. Se ve más suelta, como otro edificio.',
+            id: 'delante',
+            t: 'Apoyada en el tejado que tiene delante',
+            d: 'Más recogida. Pero entre dos bloques altos se queda en un pozo, y al construir habría que recolocarla.',
           },
         ],
         porque:
-          'Cada taberna tiene su forma: la torre se acomoda a la que haya, y manda el jugador.',
+          'Ninguna sala la puede tapar, se construya lo que se construya, y no hay que recolocarla nunca. Es una sola cuenta: el tejado más alto.',
       },
       {
-        id: 'crece',
-        pregunta: '¿Y cuando la taberna crece por debajo?',
-        rec: 'sube',
+        id: 'asoma',
+        pregunta: '¿Y a lo ancho?',
+        rec: 'mover',
         opciones: [
           {
-            id: 'sube',
-            t: 'La torre sube con ella',
-            d: 'Sus plantas quedan siempre por encima del tejado que tiene delante. Sola y sin coste.',
+            id: 'mover',
+            t: 'Sale sola, y la puedes correr',
+            d: 'Cerca del centro, sin ponerse detrás de la torre del vigía. Con «Mover» se corre a un lado o a otro, gratis. No es obligatorio nunca: vale en cualquier sitio.',
           },
           {
             id: 'fija',
-            t: 'Altura fija, muy alta desde el principio',
-            d: 'No se mueve nunca, pero al empezar queda enorme al lado de una taberna pequeña.',
+            t: 'Siempre en el centro',
+            d: 'Nada que elegir y lo más fácil de hacer. Si el vigía está en el centro, se ve delante de ella.',
           },
         ],
-        porque: 'Nunca se tapa nada que haya que tocar, y no hay que pensar en ella al construir.',
+        porque: 'Moverla es solo por gusto, para que quede como más te guste.',
       },
     ],
   },
@@ -321,28 +316,57 @@ export const PUNTOS: Punto[] = [
   },
   {
     n: 5,
-    titulo: 'Quién trabaja',
-    intro: 'Lo de los amigos no puede pararse porque falte personal.',
+    titulo: 'Quién sube y por dónde',
+    intro:
+      'La gente puede andar por la torre. Lo de los amigos no depende de nadie: funciona aunque no suba ni un alma.',
+    boceto: 'gente',
     decisiones: [
       {
+        id: 'subida',
+        pregunta: '¿Por dónde se sube?',
+        rec: 'escalera',
+        opciones: [
+          {
+            id: 'escalera',
+            t: 'La escalera de la última planta sube un tramo más',
+            d: 'La que ya tienes, sin construir nada. Entran por el techo y salen dentro de la torre; entre sus plantas, escaleras de mano. Da igual dónde esté la torre.',
+          },
+          {
+            id: 'puerta',
+            t: 'Una puerta al fondo del último rellano',
+            d: 'Más sencillo de hacer: entran por la puerta y aparecen arriba. Se entiende un poco peor.',
+          },
+          {
+            id: 'obra',
+            t: 'Que el jugador construya su escalera',
+            d: 'Muy de obras, pero cada cambio en la taberna la podría cortar: justo el lío que no queremos.',
+          },
+        ],
+        porque:
+          'Se entiende sin explicarlo, y no se rompe al cambiar la taberna ni al mover la torre.',
+      },
+      {
         id: 'gente',
-        pregunta: '¿Hace falta alguien?',
+        pregunta: '¿Quién sube?',
         rec: 'visitas',
         opciones: [
           {
             id: 'visitas',
-            t: 'Nadie, pero la gente sube',
-            d: 'Los héroes libres se pasan: echan grano, miran el mapa o leen el tablón. Solo se ve.',
+            t: 'Los héroes libres, de visita',
+            d: 'Echan grano, miran el mapa o leen el tablón un rato, y bajan. Solo se ve.',
           },
-          { id: 'nadie', t: 'Nadie, y vacío', d: 'Solo palomas. Más barato de hacer, menos vida.' },
+          {
+            id: 'nadie',
+            t: 'Nadie',
+            d: 'Solo palomas. Más barato de hacer (no hace falta la escalera), menos vida.',
+          },
           {
             id: 'palomero',
             t: 'Un palomero opcional',
             d: 'Un trabajador con su sueldo. Habría que darle algo que hacer sin que sea ventaja.',
           },
         ],
-        porque:
-          'El juego ya sabe mandar a los héroes libres a leer o a calentarse: son dos sitios más.',
+        porque: 'Los héroes libres ya se pasean por las salas: son tres sitios más a los que ir.',
       },
     ],
   },
@@ -818,6 +842,49 @@ export const PUNTOS: Punto[] = [
         porque: 'Es lo más barato de hacer, da un motivo para entrar cada día y estrena la polea.',
       },
     ],
+  },
+];
+
+/** Tabernas difíciles y cómo queda la torre (las imágenes, de `casos.mjs`). */
+export const CASOS: { id: string; t: string; d: string; delante?: string; antes?: boolean }[] = [
+  {
+    id: 'tuya',
+    t: 'La tuya',
+    d: 'Pasa por encima de tus dos bloques.',
+    delante: 'Sale del hueco del medio, con los bloques de los lados subiéndole por la piedra.',
+  },
+  {
+    id: 'escalon',
+    t: 'De un tester: en escalera',
+    d: 'El bloque del medio es el más alto y ella sale por encima. Con las dos reglas queda igual.',
+  },
+  {
+    id: 'siete',
+    t: 'De un tester: al tope',
+    d: 'Las siete plantas llenas y el vigía encima. Cabe, pero es la más alta que puede haber: hay que dejar alejar más la vista.',
+  },
+  {
+    id: 'pozo',
+    t: 'Inventada: el pozo',
+    d: 'Dos bloques de seis plantas y un hueco en medio, con la torre a nivel 1. El fuste la saca de ahí.',
+    delante: 'Hundida entre los dos bloques: se ve a medias y no destaca nada.',
+  },
+  {
+    id: 'aguja',
+    t: 'Inventada: la aguja',
+    d: 'Una columna de siete plantas al lado de casas bajas. La torre la mira de tú a tú.',
+    delante: 'A la sombra de la aguja: parece un anexo.',
+  },
+  {
+    id: 'medias',
+    t: 'Inventada: media sala delante',
+    d: 'Un bloque alto le pilla solo la mitad del ancho. Tapa piedra del fuste, nunca una planta.',
+  },
+  {
+    id: 'cambia',
+    t: 'Si luego construyes',
+    d: 'Dos plantas más: la torre ha subido sola con ellas. Tú no tocas nada.',
+    antes: true,
   },
 ];
 

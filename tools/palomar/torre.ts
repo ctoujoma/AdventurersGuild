@@ -639,7 +639,7 @@ export const salaRetos: RoomArt = {
     at(astillero(), 28, WALL - 2),
     at(gong(), w - 24, WALL - 4),
     thick(at(mesa(), w / 2, MID - 6, 0, candle(30, 70, 0.5)), 10, 'madera'),
-    at(Prop.stool(), w - 16, MID - 16),
+    at(escala(), w - 8, FRONT + 8),
   ],
   ruin: (_r, w) => [
     at(Prop.brokenChair(), 60, WALL - 6),

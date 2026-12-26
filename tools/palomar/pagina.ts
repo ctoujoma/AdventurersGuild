@@ -6,6 +6,7 @@ import { sprite } from '../../src/art/pets';
 import { NIDO, nidoTira } from './aves';
 import { AMIGOS, Diorama, imagen, type Amigo, type Opciones, type Vista } from './diorama';
 import {
+  CASOS,
   COMARCA,
   CUANDO,
   ESTANCIAS,
@@ -210,6 +211,90 @@ const gaceta = (n = 5) =>
     ),
   );
 
+/** Los casos difíciles: cada taberna, con la regla de la torre que se elija. */
+function casos(): HTMLElement {
+  let caso = CASOS[0]!;
+  let regla: 'encima' | 'delante' = 'encima';
+  let despues = true;
+  const img = h('img', { width: 1060, height: 1420, loading: 'lazy' }) as HTMLImageElement;
+  const pie = h('p.sub-b', { 'aria-live': 'polite' });
+  const otra = h('div.tira');
+  const bs: [HTMLElement, () => boolean][] = [];
+  const boton = (t: string, f: () => void, on: () => boolean) =>
+    h(
+      'button.tecla',
+      {
+        'aria-pressed': on(),
+        onclick: () => {
+          f();
+          pinta();
+        },
+      },
+      t,
+    );
+  const lista = h('div.tira');
+  for (const c of CASOS) {
+    const b = boton(
+      c.t,
+      () => (caso = c),
+      () => caso === c,
+    );
+    bs.push([b, () => caso === c]);
+    lista.append(b);
+  }
+  function pinta() {
+    for (const [b, on] of bs) b.setAttribute('aria-pressed', String(on()));
+    const r = caso.delante ? regla : 'encima';
+    const f = caso.antes ? (despues ? 'despues' : 'antes') : caso.id;
+    img.src = `img/c-${f}-${r}.webp`;
+    const d =
+      caso.antes && !despues
+        ? 'Tres plantas, y la torre encima.'
+        : r === 'delante'
+          ? caso.delante!
+          : caso.d;
+    img.alt = `${caso.t}. ${d}`;
+    pie.textContent = d;
+    otra.replaceChildren(
+      ...(caso.antes
+        ? [
+            boton(
+              'Antes',
+              () => (despues = false),
+              () => !despues,
+            ),
+            boton(
+              'Después',
+              () => (despues = true),
+              () => despues,
+            ),
+          ]
+        : caso.delante
+          ? [
+              boton(
+                'Por encima de todo',
+                () => (regla = 'encima'),
+                () => regla === 'encima',
+              ),
+              boton(
+                'Apoyada delante',
+                () => (regla = 'delante'),
+                () => regla === 'delante',
+              ),
+            ]
+          : []),
+    );
+  }
+  pinta();
+  return h(
+    'div.casos',
+    {},
+    h('h3', {}, 'Los casos difíciles'),
+    lista,
+    h('div.caso', {}, img, h('div', {}, pie, otra)),
+  );
+}
+
 const BOCETOS: Record<string, () => HTMLElement> = {
   estancias: () =>
     h(
@@ -245,6 +330,40 @@ const BOCETOS: Record<string, () => HTMLElement> = {
         ),
       ),
     ),
+  gente: () =>
+    h(
+      'div.sube',
+      {},
+      ...[
+        [
+          'gente',
+          380,
+          520,
+          'Dentro de la torre',
+          'Uno sube a echar grano, otra lee el tablón, dos miran la mesa.',
+        ],
+        [
+          'subida',
+          380,
+          295,
+          'El último rellano',
+          'El mismo tramo de escalera de siempre, uno más: se pierde por el techo y sale en la torre.',
+        ],
+      ].map(([f, w, a, t, d]) =>
+        h(
+          'figure',
+          {},
+          h('img', {
+            src: `img/${f}.webp`,
+            width: w,
+            height: a,
+            alt: `${t}. ${d}`,
+            loading: 'lazy',
+          }),
+          h('figcaption', {}, h('b', {}, t as string), h('small', {}, d as string)),
+        ),
+      ),
+    ),
   asoma: () => {
     const c = vivo(
       { vista: 'lejos', casa: 'tuya', nivel: 3, amigos: 9 },
@@ -258,8 +377,8 @@ const BOCETOS: Record<string, () => HTMLElement> = {
       const d = c.d!;
       pie.textContent =
         d.casa === 'tuya'
-          ? 'Tu taberna: sale entre los dos bloques, con tu teja y tus colores.'
-          : 'La taberna del primer día: sale por detrás del tejado bajo.';
+          ? 'Tu taberna: sale por encima de los dos bloques, con tu teja y tus colores.'
+          : 'La taberna del primer día: ya destaca, y crecerá con ella.';
     };
     const b = (t: string, f: () => void, on: () => boolean) => {
       const e = h(
@@ -313,7 +432,7 @@ const BOCETOS: Record<string, () => HTMLElement> = {
       pie,
     );
     queueMicrotask(mira);
-    return caja;
+    return h('div', {}, caja, casos());
   },
   calendario: () => {
     const dia = (d: number) => `${((d - 1) / 34) * 100}%`;

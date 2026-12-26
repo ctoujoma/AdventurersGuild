@@ -123,9 +123,12 @@ const TOMAS = {
             const salas = s.building.rooms.length;
             for (let i = 0; i < 40 && sc.layout.b.rooms.length !== salas; i++)
               await new Promise((r) => setTimeout(r, 100));
-            const u = window.__roofRuns(sc.layout)[TEJADO];
+            const F = window.__roofRuns(sc.layout).filter((o) => o.x0 < 1082);
+            const u = F[TEJADO];
             t.x = Math.round((u.x0 + u.x1) / 2);
-            t.y = u.base - u.h + PIE;
+            // Por encima de toda la casa principal; el fuste baja hasta el tejado que tenga delante.
+            t.y = Math.min(...F.map((o) => o.base - o.h)) + PIE;
+            t.fuste = Math.max(120, u.base - t.y + 70);
             t.cx = t.x;
             // El ojo, a media torre (`OJO` en `diorama.ts`).
             t.cy = t.y + [-150, -150, -190, -245][t.nivel] + 30;
@@ -136,7 +139,7 @@ const TOMAS = {
           await new Promise((r) => setTimeout(r, 900));
           document.querySelector('button[aria-label="Abrir la taberna"]')?.click();
           await new Promise((r) => setTimeout(r, 500));
-          sc.camera.world.y0 = -900;
+          sc.camera.world.y0 = -1600;
           sc.camera.world.x0 = -900;
           sc.camera.world.x1 = 9000;
           sc.resize(sc.cssW, sc.cssH, Z);

@@ -480,6 +480,43 @@
       .asoma .tira {
         align-items: center;
       }
+      .casos {
+        margin-top: 28px;
+      }
+      .casos h3 {
+        font-size: 1.25rem;
+        margin: 0 0 10px;
+      }
+      .caso {
+        display: grid;
+        gap: 6px 24px;
+        margin-top: 12px;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+        max-width: 860px;
+      }
+      .caso img,
+      .sube img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: 4px;
+        background: #28508a;
+      }
+      .caso .tira {
+        margin-top: 12px;
+      }
+      .sube {
+        display: grid;
+        gap: 18px;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 380px));
+        align-items: start;
+      }
+      .sube figure {
+        margin: 0;
+      }
+      .sube img {
+        image-rendering: pixelated;
+      }
       .hueco {
         width: 10px;
       }

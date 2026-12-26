@@ -46,6 +46,8 @@ export interface Cara {
   escudo: PixelBuffer;
   /** Cerrada: como se ve de lejos. */
   cerrada?: boolean;
+  /** Lo que baja el fuste (si la torre se levanta por encima de toda la taberna, mucho más). */
+  fuste?: number;
 }
 
 const PIEDRA = [P.navy, P.slate, P.steel, P.fog, P.mist];
@@ -236,7 +238,8 @@ function ventana(b: PixelBuffer, luz: PixelBuffer, cx: number, y: number, w: num
 /** La cara de la torre: el búfer, sus ventanas encendidas y dónde cae su esquina (desde el pie). */
 export function cara(c: Cara) {
   const n = alturas(c.nivel);
-  const H = CIELO + alto(c.nivel) + FUSTE;
+  const fuste = c.fuste ?? FUSTE;
+  const H = CIELO + alto(c.nivel) + fuste;
   const b = new Lienzo(W, H);
   const luz = new PixelBuffer(W, H);
   const ruina = c.nivel < 1;
@@ -246,10 +249,20 @@ export function cara(c: Cara) {
   const mb = ABAJO.w / 2;
   // El fuste, que se pierde por detrás de la taberna.
   const mf = mb - 2;
-  piedra(b, CX - mf, pie, mf * 2, FUSTE, 'fuste');
-  b.rect(CX - 3, pie + 34, 7, 22, P.black);
-  b.rect(CX - 5, pie + 56, 11, 2, P.fog);
-  luz.rect(CX - 3, pie + 34, 7, 22, P.orange);
+  piedra(b, CX - mf, pie, mf * 2, fuste, 'fuste');
+  // Una saetera por planta, alternando el lado como la escalera de dentro, y una imposta entre ellas.
+  for (let y = 34, i = 0; y + 24 < fuste; y += PISO, i++) {
+    const x = CX + (fuste > FUSTE ? (i % 2 ? 34 : -34) : 0);
+    b.rect(x - 5, pie + y - 2, 11, 26, P.fog);
+    b.rect(x - 3, pie + y, 7, 22, P.black);
+    b.rect(x - 6, pie + y + 22, 13, 2, P.mist);
+    luz.rect(x - 3, pie + y, 7, 22, P.orange);
+    if (i) {
+      b.rect(CX - mf - 2, pie + y - 32, mf * 2 + 4, 4, P.steel);
+      b.hline(CX - mf - 2, pie + y - 32, mf * 2 + 4, P.mist);
+      b.hline(CX - mf - 2, pie + y - 28, mf * 2 + 4, P.navy);
+    }
+  }
   const es = estancias(c.nivel);
   // De abajo arriba: paredes y forjado de cada planta.
   [...es].reverse().forEach((e, k) => {

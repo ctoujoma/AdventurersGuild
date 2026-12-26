@@ -9,11 +9,15 @@ import { ROOMS } from '../../src/data/rooms';
 import { parseSave } from '../../src/platform/storage';
 import type { PixelBuffer } from '../../src/art/pixel';
 import { P } from '../../src/art/palette';
+import { heroSprites } from '../../src/art/heroes/hero';
+import { generateLook } from '../../src/art/heroes/look';
+import { CLIMB_Z, FLIGHT_Z, flightArt, stepAt } from '../../src/world/rooms/stairs';
 import { GROUND } from '../../src/world/geometry';
 import { shield } from '../../src/world/props';
 import {
   CELL_W,
   DEPTH,
+  STAIR_W,
   colX,
   floorY,
   roofLift,
@@ -71,6 +75,9 @@ interface Que {
   x?: number;
   y?: number;
   lejos?: boolean;
+  fuste?: number;
+  /** Gente por la torre, y la escalera que sube a ella desde el último rellano de la columna `at`. */
+  gente?: { at: number; floor: number };
   noche?: boolean;
 }
 declare global {
@@ -168,6 +175,7 @@ proto.rebuild = function (L: RoomsLayout, model: SceneModel) {
     oscuro: dark,
     escudo: shield(field, dark, symbol),
     cerrada: q.lejos,
+    fuste: q.fuste,
   });
   if (!q.lejos || !q.nivel)
     estancias(q.nivel).forEach((e, i) => {
@@ -190,11 +198,39 @@ proto.rebuild = function (L: RoomsLayout, model: SceneModel) {
     if (m.uniforms.uFade) m.uniforms.uFade.value = 1;
     this.world.add(new Mesh(quad(esquinas(0.3), this.look), m));
   }
+  if (q.gente && !q.lejos) {
+    const es = estancias(q.nivel);
+    const pon = (i: number, pose: 'idle' | 'back' | 'walk', x: number, sube = 0, z = 14) => {
+      const e = es[i];
+      if (!e) return;
+      const spr = heroSprites(
+        generateLook(`palomar${i}${x}`, TRAJES[(i * 2 + (x > 0 ? 1 : 0)) % 4]!, x % 2 ? 'm' : 'f'),
+      );
+      this.figure(this.world, spr[pose][0]!, cx + x, pie + e.y + e.h - sube, z, DENTRO, 0.1);
+    };
+    pon(0, 'back', 30);
+    pon(0, 'back', -76, 40, 8);
+    pon(1, 'back', -28);
+    pon(1, 'idle', 41);
+    pon(2, 'back', 12);
+    pon(2, 'walk', -45);
+  }
   const g = new Group();
   for (const o of [...this.world.children]) if (!antes.has(o)) g.add(o);
   this.world.add(g);
   this.palomar = g;
+  if (q.gente && !q.lejos) {
+    // El tramo de siempre, uno más: sube del último rellano y se pierde en el techo.
+    const s = L.stairs.find((o) => o.at === q.gente!.at)!;
+    const f = q.gente.floor;
+    this.figure(this.world, flightArt(f), s.x + STAIR_W / 2, floorY(f), FLIGHT_Z, DENTRO, 0.1);
+    const p = stepAt(s.x, f, 5);
+    const h = heroSprites(generateLook('sube', 'mago', 'f'));
+    this.figure(this.world, h.walk[2]!, p.x, p.y, CLIMB_Z, DENTRO, 0.1);
+  }
 };
+const TRAJES = ['guerrero', 'mago', 'explorador', 'clerigo'] as const;
+const DENTRO = [1.25, 1.1, 0.95];
 const FUERA_DIA = [0.3, 0.28, 0.42];
 /** El grupo, alejado desde donde está el ojo ahora. */
 const draw = proto.draw;
