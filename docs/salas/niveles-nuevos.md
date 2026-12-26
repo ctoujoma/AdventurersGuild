@@ -46,5 +46,53 @@ ladrillo) y una araña de latón con seis velas que alumbra más.
 | Galería de tiro | Dianas de concurso, tablón de honor con medallas, raya dorada. | Igual que la sala de armas. |
 | Biblioteca | Estanterías con copete dorado, esfera armilar, alfombras con cenefa. | Igual que la sala de armas. |
 
-El salón ya tiene nivel 4 en el juego. El resto (recibidor, despensa, servicio, enfermería) no
-tiene nivel 4 pintado: hoy no tienen nada que crezca de forma natural con él.
+El salón ya llega al 5 en el juego. El nivel 4 de las demás, abajo («Obras maestras»).
+
+## Obras maestras (26 de diciembre, solo arte: propuesta)
+
+Un nivel más en todas las salas (menos el salón, que ya llega al 5, y El Roble): el **5** en las siete
+que acababan en el 4 y el **4** en las demás y en la torre. **Pintados, pero sin activar**: el juego
+aún no deja construirlos. Se ven en Ajustes › modo prueba › «Ver las salas en su último nivel
+pintado», que cambia lo que se ve y no toca la partida. Código: `salas/maestras*.ts`,
+`salas/cuatro-muebles.ts` y `salas/lamparas.ts`; capturas en `capturas/niveles/maestras/`.
+
+Lo común: cada una con **paredes, suelo, costados, marcos de ventana y lámpara propios** (no el
+acabado de lujo repetido del nivel 4) y uno o dos muebles que no hay en ninguna otra.
+
+Las cifras son una propuesta para decidir: siguen la tabla de cada sala. Las salas que ya piden
+rango suben uno; precio, algo más del doble del nivel de antes.
+
+### Nivel 5
+
+| Sala | Precio | Rango | Efecto propuesto |
+| --- | --- | --- | --- |
+| Cámara del tesoro | 2800 | Mitril | `VAULT_STORE` 80000 y `LOCK_TIME` 26 s. |
+| Dormitorio | 2300 | Platino | `DORM_REST` 4 (+4 de moral por noche en casa). Camas, las mismas. |
+| Cocina | 2300 | Platino | `KITCHEN_STORE` 160 y `COOK_QUEUE` 36. |
+| Bodega | 2300 | Platino | `CELLAR_STORE` 240 y `BREW_QUEUE` 18. |
+| Sala de armas | 2700 | Mitril | `TRAIN_CAP` 13. |
+| Galería de tiro | 2700 | Mitril | Igual que la sala de armas. |
+| Biblioteca | 2700 | Mitril | Igual que la sala de armas. |
+
+### Nivel 4
+
+| Sala | Precio | Rango | Efecto propuesto |
+| --- | --- | --- | --- |
+| Recibidor | 800 | Oro | `DOOR_TIME` 16 s (los puestos de guardia ya tienen cifra para el 4). |
+| Enfermería | 1000 | Oro | Un escalón más en lo que cura por noche. |
+| Capilla | 1300 | Oro | 8 de moral por noche. `RETURN_CHANCE` se queda en 0,95. |
+| Sala de mapas | 1350 | Oro | Un contrato más en el tablón. El tope de expedición sigue en 4. |
+| Armería | 1400 | Oro | `ARCON_STORE` 25 piezas y 18 tesoros por hueco (ya en la tabla). |
+| Forja | 1400 | Oro | Un sitio más (`CRAFT_PLACES` ya lo tiene) y mejor calidad. |
+| Cuartos de veteranos | 1500 | Platino | `VET_REST` 16 y `VET_CAP` 25. |
+| Torre del vigía | 1300 | Platino | Avisa del asalto un día antes. |
+| Cuarto de servicio | 850 | Oro | Un escalón más de camas, si caben en el dibujo. |
+| Despensa | 850 | Oro | Un escalón más de lo que guarda (`PANTRY_STORE`). |
+| Sastrería | 1350 | Oro | Igual que la forja. |
+| Alquimia | 1500 | Platino | Igual que la forja, y `POTION_CAP` 10 (ya en la tabla). |
+| Taller del pintor | 1150 | Oro | `PAINT_SLOTS` 3 (y lo que se decida en la propuesta de decoración). |
+| Almacén | 900 | Oro | `STORE_CAP` 80. |
+
+Para activar una: su precio en `ROOM_COST` (o `UPGRADE_COST`), su rango en `LEVEL_RANK`, un valor más
+en su tabla y su texto en `data/roomInfo.ts`. Antes de fijar los precios, pasar `npm run auditoria`:
+no están medidos.

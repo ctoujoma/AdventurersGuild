@@ -6,7 +6,7 @@
  *   node tools/shots/galeria.mjs <carpeta> [puerto=4173] [tipos=todos]
  *
  * Con `LADO=<px>`, la cámara se corre a un lado para ver los costados de lo que tiene cuerpo.
- * Saca `<tipo>-a<ancho>-n<nivel>-<dia|noche>.png` (hasta el nivel 4 en las de `LEVEL4`) a zoom 4 (cada píxel del mundo, 4×4); la
+ * Saca `<tipo>-a<ancho>-n<nivel>-<dia|noche>.png` (hasta el último nivel pintado, `artMax`) a zoom 4 (cada píxel del mundo, 4×4); la
  * cámara del tesoro, con tres cantidades de oro (`tesoro_o10`, `_o50` y `_o100`: lo lleno que
  * está, en %), porque sus montones crecen con él;
  * `tools/shots/galeria.py` los reduce a 1:1 y los junta en láminas para el visor. Se puede
@@ -49,14 +49,15 @@ const SLOTS = {
 };
 const types = process.argv[4] ? process.argv[4].split(',') : Object.keys(SLOTS);
 /**
- * Las salas con el nivel 4 pintado (ART_MAX en src/world/rooms/salas/index.ts): el juego aún no
- * llega, pero se saca para verlo. Con `SIN_N4=1`, hasta el 3 (para la versión de antes).
+ * Las salas con el nivel 5 pintado (ART_MAX en src/world/rooms/salas/index.ts); las demás, hasta el
+ * 4. El juego aún no llega, pero se saca para verlo. Con `SIN_N4=1`, hasta el 3 (la versión de antes).
  */
 /** Con `NIVELES=4` (o `2,3`…), solo esos niveles: para rehacer una parte sin sacarlo todo. */
 const ONLY = process.env.NIVELES?.split(',').map(Number);
-const LEVEL4 = process.env.SIN_N4
-  ? []
-  : ['tesoro', 'dormitorio', 'cocina', 'bodega', 'armas', 'tiro', 'biblioteca'];
+const LEVEL5 = ['tesoro', 'dormitorio', 'cocina', 'bodega', 'armas', 'tiro', 'biblioteca'];
+/** El último nivel pintado de cada sala. */
+const artMax = (type) =>
+  process.env.SIN_N4 || type === 'salon' ? 3 : LEVEL5.includes(type) ? 5 : 4;
 const vp = { width: 1920, height: 1080 };
 const ZOOM = 4;
 mkdirSync(out, { recursive: true });
@@ -232,9 +233,10 @@ for (const night of [false, true]) {
     const fills = type === 'tesoro' ? GOLD : [undefined];
     for (const fill of fills)
       for (const w of [...new Set([1, max])])
-        for (const level of (LEVEL4.includes(type) ? [4, 3, 2, 1, 0] : [3, 2, 1, 0]).filter(
-          (l) => !ONLY || ONLY.includes(l),
-        )) {
+        for (const level of Array.from(
+          { length: artMax(type) + 1 },
+          (_, i) => artMax(type) - i,
+        ).filter((l) => !ONLY || ONLY.includes(l))) {
           const clip = await shoot(type, w, level, fill);
           const name = fill === undefined ? type : `${type}_o${Math.round(fill * 100)}`;
           const file = `${name}-a${w}-n${level}-${t}.png`;

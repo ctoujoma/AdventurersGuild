@@ -46,8 +46,9 @@ describe('colores por sala', () => {
   });
 
   // (Un tema puede coincidir con los colores de la casa: el granate del salón, por ejemplo.)
-  it('en cada sala con telas, los temas se notan desde el nivel en que se pueden elegir', () => {
-    for (const type of Object.keys(TINT_FROM) as RoomType[]) {
+  it.each(Object.keys(TINT_FROM) as RoomType[])(
+    'en %s, los temas se notan desde el nivel en que se pueden elegir',
+    (type) => {
       for (let level = TINT_FROM[type]!; level <= roomMax(type); level++)
         for (const w of [1, ROOMS[type].maxW]) {
           const r = room(type, { level, w, floor: 1 });
@@ -55,8 +56,8 @@ describe('colores por sala', () => {
           const same = TINT_IDS.filter((tint) => paint(dress(r, { x: tint })) === plain);
           expect(same.length, `${type} nivel ${level} ancho ${w}: ${same}`).toBeLessThanOrEqual(1);
         }
-    }
-  });
+    },
+  );
 });
 
 describe('la manta de quien duerme', () => {

@@ -421,6 +421,14 @@ export function SettingsMenu({
               <label class="set-check">
                 <input
                   type="checkbox"
+                  checked={s.masters}
+                  onChange={(e) => set({ masters: e.currentTarget.checked })}
+                />
+                <span>{t('pantallas.settingsmenu.ver_maestras')}</span>
+              </label>
+              <label class="set-check">
+                <input
+                  type="checkbox"
                   checked={s.tester}
                   onChange={(e) => set({ tester: e.currentTarget.checked })}
                 />

@@ -354,11 +354,13 @@ export function chandelier(chain: number, brass = false): PixelBuffer {
  */
 export function ceilingGlow(w: number, level: number, dy: number): Glow {
   const k = level >= 5 ? 1.5 : level >= 4 ? 1.35 : level >= 3 ? 1.2 : 1;
+  // En una sala estrecha la araña queda pegada al costado: algo menos, que no lo queme.
+  const near = level >= 4 && w < 130 ? 0.78 : 1;
   return {
     dy,
     r: Math.round(Math.max(80, w * 0.7) * k),
     color: level >= 3 ? CANDLE : LANTERN,
-    power: level >= 5 ? 1.5 : level >= 4 ? 1.45 : level >= 3 ? 1.25 : 1,
+    power: near * (level >= 5 ? 1.5 : level >= 4 ? 1.45 : level >= 3 ? 1.25 : 1),
     flicker: level >= 3 ? 0.1 : 0.08,
   };
 }

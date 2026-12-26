@@ -159,7 +159,8 @@ La lista completa de pendientes e ideas (bucle, monetización, amigos, torneos, 
   `RoomScene.ts`, con `Prop.pine` y `Prop.oakTree`).
 - **Colores por sala:** el jugador elige en la ficha de sala (`RoomTint` en
   `panels/RoomPanel.tsx`) un tema para las telas (`TINTS` en `data/custom.ts`: vino, mar,
-  bosque, ocre, morado, ceniza y lino, cuatro tonos de la paleta) o deja los de la casa. Se
+  bosque, ocre, morado, ceniza, lino, rosa, hielo, oro, nieve, brasa, primavera, cacao y
+  crepúsculo, cuatro tonos de la paleta) o deja los de la casa. Se
   guarda en `custom.colors` por id de sala (acción `tint`; sin tocar `SAVE_VERSION`). La escena
   recibe `SceneModel.tints`, viste cada sala con su tema (`dress` en `salas/tintes.ts`) y cada
   tela pide sus tonos con `cloth(room, tonos_de_la_casa)`: sin tema, todo sale como antes.

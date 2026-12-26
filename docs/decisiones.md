@@ -744,3 +744,12 @@ Mover o ampliar la armería no le quita sitio. Contadores «Equipo 14/40 · Teso
 ficha de la armería y en el arcón. Ojo: una partida vieja con más de lo que cabe vende lo que sobra
 la primera noche. La opción (a) (cuántos equipa) queda en espera: toca el motor de combate, que
 se está rehaciendo.
+
+## 11 · Decoración y obras maestras (26 de diciembre)
+
+- **Jardín (hecho):** todo en Obras › Jardín (piezas, suelo, borde y faroles). En Gremio › Adornos ›
+  Jardín queda un resumen y el botón que lleva allí; en Obras se dice que la fachada está en Adornos.
+- **Obras maestras — Pendiente:** activar el último nivel de cada sala, con qué precio, rango y efecto
+  ([`salas/niveles-nuevos.md`](salas/niveles-nuevos.md)).
+- **DE1–DE8 — Pendiente:** objetos que se ponen y se mueven, y el pintor
+  ([`propuesta-decoracion.md`](propuesta-decoracion.md)).

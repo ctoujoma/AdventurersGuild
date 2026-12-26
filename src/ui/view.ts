@@ -25,6 +25,7 @@ import { CREST_COLORS } from '../data/custom';
 import { CLASS_NAMES, restText } from '../data/labels';
 import { gearOf } from '../core/resolve';
 import type { Member } from '../core/party';
+import { artMax } from '../world/rooms/salas';
 import type { SceneAway, SceneHero, SceneModel } from '../world/scene';
 import { taskLabel } from './crew';
 import { gearList, marcasDe, type Gear } from '../core/gear';
@@ -399,3 +400,17 @@ export function sceneModel(s: GameState, spot: boolean | string = false): SceneM
     }),
   };
 }
+
+/**
+ * Solo para verlo (modo prueba): la misma taberna con cada sala en el último nivel pintado, aunque
+ * el juego aún no lo deje construir. No toca la partida.
+ */
+export const asMasters = (m: SceneModel): SceneModel => ({
+  ...m,
+  building: {
+    ...m.building,
+    rooms: m.building.rooms.map((r) =>
+      r.level > 0 && r.type !== 'roble' ? { ...r, level: Math.max(r.level, artMax(r.type)) } : r,
+    ),
+  },
+});

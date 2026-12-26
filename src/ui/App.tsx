@@ -178,7 +178,7 @@ import { useWide } from './useWide';
 import { TabBar, type TabId } from './TabBar';
 import type { BellView } from './AlertBell';
 import { listNames } from './text';
-import { sceneModel } from './view';
+import { asMasters, sceneModel } from './view';
 import { placeMsg } from '../data/places';
 import { list, t, tx } from '../textos';
 import { itemName } from '../data/items';
@@ -872,10 +872,10 @@ export function App() {
   // Sin amanecer ni pagos en curso, la escena va con la partida ya (no un render después, que al
   // pagar obras rehacía el edificio dos veces: primero con el de antes).
   const shownGame = !dawnOpen && !paying && !passing ? game : sceneGame;
-  const model = useMemo(
-    () => sceneModel(draft ?? shownGame, spotHeroes),
-    [shownGame, draft, spotHeroes],
-  );
+  const model = useMemo(() => {
+    const m = sceneModel(draft ?? shownGame, spotHeroes);
+    return settings.tester && settings.masters ? asMasters(m) : m;
+  }, [shownGame, draft, spotHeroes, settings.tester && settings.masters]);
   useEffect(() => {
     const s = scene.current;
     if (!s) return;

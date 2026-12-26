@@ -14,6 +14,8 @@
 - Rework de la interfaz (auditoría, lo hecho y lo pendiente, tanda en curso): [`docs/rework-ui.md`](docs/rework-ui.md).
 - Combate (auditoría con cifras, rediseño, asedio en los dos sentidos y multijugador; decisiones CB1–CB15):
   [`docs/propuesta-combate.md`](docs/propuesta-combate.md); encargo del orquestador: [`docs/encargos/combate.md`](docs/encargos/combate.md).
+- Decorar las salas (objetos que se ponen y se mueven, y qué hacer con el pintor; decisiones DE1–DE8):
+  [`docs/propuesta-decoracion.md`](docs/propuesta-decoracion.md).
 - Economía del oro (auditoría, lo hecho y lo pendiente; `npm run auditoria`): [`docs/economia.md`](docs/economia.md).
 - Online con amigos y tablón de renombre (con Cloudflare; plan por fases): [`docs/online.md`](docs/online.md);
   el puente que junta a los jugadores: [`puente/README.md`](puente/README.md).

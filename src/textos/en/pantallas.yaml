@@ -294,6 +294,7 @@ settingsmenu:
   ganan: "They win"
   pierden: "They lose"
   dias_a_la_antigua: "Old-style days: the day only runs with the game open and ends with “Nightfall”"
+  ver_maestras: "See the rooms at their last painted level (looks only)"
   medidor_rendimiento: "Performance meter (frames and what is drawn)"
   modo_prueba_activado: "Test mode on"
   que_es_cada_cosa: "What everything means"

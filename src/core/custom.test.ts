@@ -42,7 +42,7 @@ describe('tu taberna', () => {
     expect(customOf(s).colors).toEqual({ [b!.id]: 'ocre' });
     // Una sala que no existe o un tema que no existe no cambian nada.
     expect(reduce(s, { type: 'tint', id: 'nada', tint: 'mar' })).toBe(s);
-    expect(reduce(s, { type: 'tint', id: b!.id, tint: 'rosa' as never })).toBe(s);
+    expect(reduce(s, { type: 'tint', id: b!.id, tint: 'arcoiris' as never })).toBe(s);
     // Solo se ve: el oro no cambia.
     expect(s.gold).toBe(newGame('tintes').gold);
   });
@@ -63,7 +63,7 @@ describe('tu taberna', () => {
     const h = s.heroes[0]!;
     s = reduce(s, { type: 'dress', heroId: h.id, dress: { dye: 'mar', garment: 'capa' } });
     expect(s.heroes[0]!.dress).toEqual({ dye: 'mar', garment: 'capa' });
-    expect(reduce(s, { type: 'dress', heroId: h.id, dress: { dye: 'oro' as never } })).toBe(s);
+    expect(reduce(s, { type: 'dress', heroId: h.id, dress: { dye: 'arcoiris' as never } })).toBe(s);
     expect(reduce(s, { type: 'dress', heroId: 'nadie', dress: { dye: 'mar' } })).toBe(s);
     s = reduce(s, { type: 'dress', heroId: h.id, dress: {} });
     expect(s.heroes[0]!.dress).toEqual({});

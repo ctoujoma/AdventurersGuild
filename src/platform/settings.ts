@@ -78,6 +78,8 @@ export interface Settings {
   share: boolean;
   /** Modo prueba: atajos en Ajustes (se abre tocando cinco veces el título). */
   tester: boolean;
+  /** Modo prueba: las salas, pintadas con su último nivel aunque aún no se pueda construir. */
+  masters: boolean;
   /** Modo prueba: el medidor de rendimiento (fotogramas, milisegundos y lo dibujado). */
   perf: boolean;
   /** Beta: el combate nuevo, en pruebas (botón de la esquina del título; ver `core/motor/beta.ts`). */
@@ -131,6 +133,7 @@ export const DEFAULT_SETTINGS: Settings = {
   classicTime: false,
   share: true,
   tester: false,
+  masters: false,
   perf: false,
   beta: false,
   auto: true,
@@ -164,6 +167,7 @@ export function parseSettings(raw: unknown): Settings {
     classicTime: r.classicTime === true,
     share: r.share !== false,
     tester: r.tester === true,
+    masters: r.masters === true,
     perf: r.perf === true,
     beta: r.beta === true,
     auto: r.auto !== false || r.autoV !== AUTO_V,

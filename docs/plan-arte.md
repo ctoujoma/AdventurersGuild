@@ -47,6 +47,14 @@ npm run build`.
 
 ## En curso
 
+- [x] **Obras maestras** (26 de diciembre): el nivel 5 de las siete salas que acababan en el 4 y el 4
+      de las demás y la torre. Pintadas y sin activar: tabla con precio, rango y efecto propuestos en
+      [`salas/niveles-nuevos.md`](salas/niveles-nuevos.md); hojas en `capturas/niveles/maestras/`. Se ven en el
+      modo prueba. Falta que el usuario las apruebe.
+- [x] **Más jardín, fachada y colores** (26 de diciembre): ocho piezas (cenador, estanque, invernadero,
+      arco de rosas, colmenas, cerezo, dragón de boj y reloj de sol), tres suelos (ladrillo, arena,
+      damero), tres bordes (cerca, murete, lavanda), dos tejados (azul vidriado, cobre viejo) y ocho
+      colores del pintor. `world/rooms/jardin-piezas.ts`. Todo el jardín se arregla en Obras › Jardín.
 - [x] **El Roble, la sala del árbol** (con Beta; encargo en [`encargos/arte-roble.md`](encargos/arte-roble.md),
       hojas en `capturas/roble/`). Todo en `src/world/rooms/roble/`, aparte del resto de la escena: solo
       se rehace si cambia él, y no se monta ni se pinta hasta que la cámara se acerca.
