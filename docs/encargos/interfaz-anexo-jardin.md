@@ -9,7 +9,7 @@ núcleo ya está hecho; el arte va aparte ([`arte-anexo-jardin.md`](arte-anexo-j
 Con el edificio a todo lo ancho (7 huecos) y el rango de plata se compra **el patio trasero**
 (acción `buyWing`, `planWing` en `core/rooms.ts`, 1.200 monedas): un **anexo** a la derecha
 con 3 huecos y **un jardín de 3 huecos en medio** donde no se construye. En el anexo se
-construye como en el edificio (no se excava) y crece con solares (`buyPlot`, hasta 5 huecos).
+construye como en el edificio (no se excavaba; ya sí) y crece con solares (`buyPlot`, hasta 5 huecos).
 Al anexo se llega por la planta baja, cruzando el jardín. El jardín se adorna (solo aspecto).
 
 ## Lo que ya funciona

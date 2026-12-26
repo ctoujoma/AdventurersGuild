@@ -32,7 +32,8 @@ export const PATIO_W = 200;
  * empiezan las capas lejanas del cielo (que tienen que moverse más despacio que este borde).
  */
 export const YARD_D = 220;
-const RIGHT = 120;
+/** (Cabe el hueco que se excava bajo el solar de al lado, con su roca.) */
+const RIGHT = 170;
 /** Lo que se ve de terreno pasado El Roble. */
 const ROBLE_RIGHT = 150;
 /** Cielo que se deja por encima del tejado o de la torre. */

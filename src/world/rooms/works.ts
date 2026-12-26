@@ -31,6 +31,7 @@ import {
   isShaft,
   onLot,
   roomAt,
+  colsAt,
   spanOf,
   spotIssue,
   trying,
@@ -186,7 +187,7 @@ export function whyNoSpot(s: GameState, type: RoomType): string {
   else {
     const hi = type === 'torre' ? MAX_UP + 1 : MAX_UP;
     for (let f = -MAX_DOWN; f <= hi; f++)
-      for (let c = 0; c < spanOf(b); c++) {
+      for (const c of colsAt(b, f)) {
         if (roomAt(b, c, f)) continue;
         const quick = spotIssue(b, type, c, f);
         note(quick ? { error: quick } : planBuild(s, type, c, f));
@@ -212,7 +213,7 @@ export function buildChoice(s: GameState, type: RoomType): { ok: boolean; cost: 
   }
   const hi = type === 'torre' ? MAX_UP + 1 : MAX_UP;
   for (let f = -MAX_DOWN; f <= hi; f++)
-    for (let c = 0; c < spanOf(b); c++) {
+    for (const c of colsAt(b, f)) {
       if (spotIssue(b, type, c, f)) continue;
       if (!('error' in planBuild(s, type, c, f))) return { ok: true, cost: ROOM_COST[type][1]! };
     }
@@ -388,7 +389,7 @@ export function targetsFor(s: GameState, pick: Pick): Target[] {
       }
       const hi = pick.type === 'torre' ? MAX_UP + 1 : MAX_UP;
       for (const f of floors(-MAX_DOWN, hi))
-        for (let c = 0; c < spanOf(b); c++) {
+        for (const c of colsAt(b, f)) {
           if (roomAt(b, c, f)) continue;
           const plan = planBuild(s, pick.type, c, f);
           // Junto a una igual y del mismo nivel no sale otra sala: se amplía la de al lado.
@@ -415,7 +416,8 @@ export function targetsFor(s: GameState, pick: Pick): Target[] {
       const name = ROOMS[r.type].name;
       const hi = r.type === 'torre' ? MAX_UP + 1 : MAX_UP;
       for (const f of floors(-MAX_DOWN, hi))
-        for (let c = 0; c + r.w <= spanOf(b); c++) {
+        for (const c of colsAt(b, f)) {
+          if (c + r.w - 1 > colsAt(b, f).at(-1)!) break;
           if (!stashed && c === r.col && f === r.floor) continue;
           // Encima de otra sala se puede soltar (se cambian o va al cajón), salvo el recibidor.
           const under = occupants(b, r, c, f);
@@ -451,11 +453,15 @@ export function targetsFor(s: GameState, pick: Pick): Target[] {
       const def = ROOMS[r.type];
       const name = def.name.toLowerCase();
       const sides: [ExtendDir, Rect, boolean][] = [
-        ['left', roomRect(b, { ...r, col: r.col - 1, w: 1 }), r.col > 0 && r.w < def.maxW],
+        [
+          'left',
+          roomRect(b, { ...r, col: r.col - 1, w: 1 }),
+          r.col > colsAt(b, r.floor)[0]! && r.w < def.maxW,
+        ],
         [
           'right',
           roomRect(b, { ...r, col: r.col + r.w, w: 1 }),
-          r.col + r.w < spanOf(b) && r.w < def.maxW,
+          r.col + r.w <= colsAt(b, r.floor).at(-1)! && r.w < def.maxW,
         ],
         [
           'up',
@@ -580,7 +586,7 @@ export function targetsFor(s: GameState, pick: Pick): Target[] {
       break;
     case 'dig':
       for (const f of floors(-MAX_DOWN, -1))
-        for (let c = 0; c < b.cols; c++)
+        for (const c of colsAt(b, f))
           add(planDig(s, c, f), cell(s, c, f), t('escena.works.excavar'), {
             type: 'dig',
             col: c,

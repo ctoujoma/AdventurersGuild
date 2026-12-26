@@ -2245,7 +2245,7 @@ export class RoomScene {
 
   /** Luz de fondo donde está alguien: fuera, en una sala o bajo tierra. */
   private tintAt(x: number, floor: number): { ambient: Tint; sun: number } {
-    if (x < 0) return { ambient: OUTDOOR, sun: 1 };
+    if (x < 0 && floor >= 0) return { ambient: OUTDOOR, sun: 1 };
     // El terreno y el patio de El Roble también son la calle.
     const out = this.layout?.pasos.some(
       ({ tipo, rect }) => tipo !== 'jardin' && x >= rect.x && x < rect.x + rect.w,
