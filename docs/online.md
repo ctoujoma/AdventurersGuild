@@ -64,10 +64,15 @@ Lo contestado está abajo.
    `README.md`), que pasa los mensajes si no se puede conectar directamente.
 2. **Amigos** (hecho y probado en móviles): abajo, «Los amigos». De momento, en «Pruebas
    multijugador»; pasará al Palomar cuando exista.
-3. **Tablón de renombre** (hecho; falta probarlo en móviles): abajo, «El tablón (fase 3)». Quedan el
-   **trofeo** para colocar en la sala (pide rehacer los adornos), la **gaceta** y llevarlo al Palomar.
+3. **Tablón de renombre** (hecho; falta probarlo en móviles): abajo, «El tablón (fase 3)». Quedan la
+   **gaceta** y llevarlo al Palomar (encargo: [`encargos/palomar.md`](encargos/palomar.md)).
 4. **Steam y Play Store:** vincular la cuenta para no perder amigos ni puesto al cambiar de aparato,
    logros de cada tienda y `ORIGENES` del puente.
+
+**Asaltar la taberna de un amigo** (en espera: el agente de combate puede retocar antes los asaltos). Si se prueba antes de tener
+el asedio, cabe en «Pruebas multijugador» como los duelos: una copia de su taberna, tus héroes en el papel de
+los bandidos y a mirar, sin perder nada. El motor de hoy (`core/assault.ts`) solo da órdenes y especiales a
+quien defiende: mandar a los que atacan pide el asedio en los dos sentidos (F5 del combate).
 
 **El juego que va encima**, sin orden cerrado: dónde va la Arena (sala normal, jardín o tejado: bocetos),
 el Palomar, asaltar la taberna de un amigo (por turnos), apuestas y heridas en los duelos; y más
@@ -95,6 +100,10 @@ hacer ya, sin servidor.
 
 - **Dónde:** pestaña «Tablón» de «Pruebas multijugador». Amigos y Comarca, y cuatro cifras: fama, jefes,
   asaltos y encargos. Al lado, el rango de siempre; en la Comarca, el podio del mes pasado.
+- **Copa de temporada** (26 de diciembre): los tres primeros en fama de la Comarca se llevan una de oro, plata
+  o bronce. Es un trofeo como los demás: arcón, pared del salón, se vende y lo pueden robar. Se mira una vez al
+  empezar el mes, con el juego abierto y nada delante (`miraPremio`, acción `copa`). Colocar trofeos donde uno
+  quiera sigue pendiente de rehacer los adornos.
 - **Qué cuenta** (`core/temporada.ts`, `temporada` en la partida): lo ganado en el mes, en hora universal.
   Perder fama no resta. Lo ganado antes de estrenarlo no se sabe, así que el primer mes empieza ese día. Lo
   sacado con el modo prueba no suma, y usarlo deja fuera de la Comarca ese mes. Al empezar otra partida se
@@ -172,6 +181,25 @@ Hecho para saber qué es posible: **un duelo de verdad entre dos ordenadores**, 
   (lo avisa a los 30 s).
 - **Lo que no hace:** apuestas ni heridas. La Trampa no espera (nadie salta ni carga): actúa al momento. Desviar no para el segundo
   tiro y las inmunidades (Antídoto, Liberar) aún no valen contra especiales de héroe.
+
+## Una sola escena de pelea (aprobado por el usuario, 25 dic)
+
+Para que lo que se mejore en las peleas salga también en el duelo sin copiarlo. Solo cambia lo que se ve y se
+oye: ni reglas ni motor. Los asaltos a la taberna (otra escena, en 3D) quedan fuera.
+
+| Parte | Qué | Estado |
+| --- | --- | --- |
+| 0 | Fotogramas de referencia: `npm run escena -- grabar <fichero>` antes de tocar la escena y `comparar` después (un minuto; con un filtro, menos). | hecho |
+| A | La escena del visor (`Gente`, `Guion`) admite héroes en los dos bandos: cada uno se cuenta y se pinta desde su lado (`Gente.lado`), el otro en espejo. `Vivo.contra` lleva al otro bando y `enPareja` junta los dos guiones. Las peleas de hoy, idénticas (`npm run escena`). | hecho |
+| B | Lo que suena y lo que pesa cada golpe, fuera de `ui/BossFight.tsx`: `sonidoPelea` (`ui/sonPelea.ts`). Las peleas de hoy, iguales (comprobado con 360). | hecho |
+| D | El equipo de cada héroe (armadura, modelo y calidad del arma, legendaria, parche y cicatriz) viaja al otro jugador, solo para dibujarlo (`core/duelo-aspecto.ts`; `peleadorDe` lo da como las demás peleas). Lo que no se conozca de lo que llega se quita, sin rechazar el equipo. | hecho |
+| C | El duelo usa todo eso (`duelo/enVisor.ts`) y se ha borrado `duelo/escena.ts`: lo que se mejore en las peleas sale también aquí. | hecho; falta probarlo entre dos móviles |
+
+**Decidido:** en el duelo los golpes se ven 0,25 s después de ocurrir, pero los avisos y la reacción salen al
+momento; en «Igualados» se ve la armadura de cada uno y el arma elegida (con su aspecto, si es la que lleva
+puesta); y el final va con cámara lenta y cartel, como en los jefes. El instante quieto y la cámara lenta son
+solo del dibujo: `Partida.mueve` y `core/duelo-sincro.ts` no se tocan. Sin cámara lenta al
+avisar de algo que puedes parar ni maestrías de arma: cambiarían el ritmo de los dos.
 
 **Quién:** el paso 0 lo puede hacer un agente sin chocar con el rework de la interfaz (núcleo y
 plataforma). El paso 1 es de arte o interfaz. El paso 2, el agente principal, tras el combate.

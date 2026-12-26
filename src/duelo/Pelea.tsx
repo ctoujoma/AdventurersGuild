@@ -5,6 +5,7 @@
  */
 import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
 import { ATK_ICON, FAMILY_HEX } from '../art/intenciones';
+import { aspectoCon, type Aspecto } from '../core/duelo-aspecto';
 import { RETARDO } from '../core/duelo-sincro';
 import { ABILITIES, STEP, alive, type Unit } from '../core/fight';
 import type { AtaqueId } from '../core/clases';
@@ -16,10 +17,11 @@ import { Life } from '../ui/FightHud';
 import { PixIcon } from '../ui/PixIcon';
 import { Portrait } from '../ui/Portrait';
 import { aCola, actsOf, type ActView } from '../ui/intenciones';
-import { PARA_SON } from '../ui/sonParada';
+import { bandas } from '../ui/impact';
 import { aumentoQueCabe, sigueHueco } from '../ui/lienzo';
-import { ESCRITORIO } from '../world/visor/encuadre';
-import { EscenaDuelo } from './escena';
+import { pintaCapa } from '../world/intenciones';
+import { AUMENTO, ESCRITORIO } from '../world/visor/encuadre';
+import { DueloEnVisor } from './enVisor';
 import type { Partida } from './partida';
 
 /** Cuadros por segundo de la escena y cada cuánto se repintan las tarjetas (ms). */
@@ -38,9 +40,28 @@ const TECLAS: readonly [ActView['kind'], readonly string[]][] = [
 export const queda = (desde: number) =>
   Math.max(0, Math.ceil((desde + GRACIA - Date.now()) / 1000));
 
+/** Lo que dice el final de una ronda (en la escena y luego en la sala). */
+export function finalDe(p: Partida): { gano: boolean; texto: string } | null {
+  const fin = p.duelo?.fin;
+  if (!fin) return null;
+  const gano = fin.gana === p.yo;
+  const nombre = p.otro;
+  const texto = !fin.gana
+    ? t('duelo.fin.empate')
+    : p.campeon
+      ? gano
+        ? t('duelo.fin.campeon')
+        : t('duelo.fin.derrota', { nombre })
+      : gano
+        ? t('duelo.fin.ganas')
+        : t('duelo.fin.pierdes', { nombre });
+  return { gano, texto };
+}
+
 const corto = (u: Unit) => u.name.split(' ')[0]!;
 
-export function Pelea({ partida: p }: { partida: Partida }) {
+/** `onAcaba`: ya se ha visto cómo acaba (la cámara lenta y el cartel). */
+export function Pelea({ partida: p, onAcaba }: { partida: Partida; onAcaba: () => void }) {
   const d = p.duelo!;
   const [, pinta] = useReducer((n: number) => n + 1, 0);
   const [elegido, setElegido] = useState<string | null>(null);
@@ -53,7 +74,10 @@ export function Pelea({ partida: p }: { partida: Partida }) {
   });
   const enPausa = d.step <= RETARDO;
   const lienzo = useRef<HTMLCanvasElement>(null);
-  const escena = useMemo(() => new EscenaDuelo(ESCRITORIO, d, p.yo), [d, p]);
+  const capa = useRef<HTMLCanvasElement>(null);
+  const franjas = useRef<HTMLDivElement>(null);
+  const [cartel, setCartel] = useState(false);
+  const escena = useMemo(() => new DueloEnVisor(ESCRITORIO, d, p.yo), [d, p]);
   escena.elegido = elegido;
   const mios = d.bando(p.yo);
   const suyos = d.bando(p.rival);
@@ -76,28 +100,30 @@ export function Pelea({ partida: p }: { partida: Partida }) {
     };
   }, [p]);
 
+  const acaba = useRef(onAcaba);
+  acaba.current = onAcaba;
   useEffect(() => {
     const c = lienzo.current!;
     const ctx = c.getContext('2d')!;
     let img: ImageData | null = null;
+    const ancho = () => c.parentElement!.clientWidth > c.parentElement!.clientHeight;
     const hueco = sigueHueco(
       c,
       (W, H) =>
         aumentoQueCabe(
-          [5, 4, 3, 2, 1],
+          [...(W > H ? AUMENTO.jefe : AUMENTO.movil), 2, 1],
           W,
           H,
           W > H,
-          (e) => e.w >= (W > H ? 230 : 180) && e.h >= 96,
+          (e) => e.h >= 96 && escena.cabe(e, W > H),
         ),
-      () => c.parentElement!.clientWidth > c.parentElement!.clientHeight,
+      ancho,
       (e) => {
-        escena.encuadra(e);
+        escena.encuadra(e, ancho());
         img = null;
       },
     );
-    // Parar suena por el color de lo parado, como en las demás peleas.
-    escena.onParada = (color, limpia) => audio.play(PARA_SON[color] ?? 'parry', limpia ? 0.7 : 0.9);
+    let visto = 'pelea';
     let raf = 0;
     let ultimo = 0;
     let movido = '';
@@ -109,10 +135,22 @@ export function Pelea({ partida: p }: { partida: Partida }) {
       if (!img || img.width !== b.w || img.height !== b.h)
         img = new ImageData(new Uint8ClampedArray(b.data.buffer as ArrayBuffer), b.w, b.h);
       ctx.putImageData(img, 0, 0);
-      // El temblor al parar: mueve el lienzo, no la pelea.
+      // El temblor y la cámara lenta del final: mueven el lienzo, no la pelea.
       const { x, y } = escena.golpe.shake;
-      const css = x || y ? `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)` : '';
+      const z = escena.golpe.zoom;
+      const css =
+        z > 1.001 || x || y
+          ? `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${z.toFixed(3)})`
+          : '';
       if (css !== movido) c.style.transform = movido = css;
+      bandas(franjas.current, escena.golpe);
+      const { flechas, aros } = escena.marcas();
+      if (capa.current) pintaCapa(c, capa.current, c.width, flechas, aros);
+      if (escena.fase === visto) return;
+      visto = escena.fase;
+      setCartel(true);
+      if (visto === 'fin') acaba.current();
+      else if (d.fin?.gana === p.rival) audio.sting('derrota');
     };
     raf = requestAnimationFrame(cuadro);
     return () => {
@@ -155,6 +193,13 @@ export function Pelea({ partida: p }: { partida: Partida }) {
       );
   };
 
+  const marcas = useMemo(
+    () =>
+      new Map(
+        [...d.heroesDe.a, ...d.heroesDe.b].map((h) => [h.id, aspectoCon(h.aspecto, h.serie)]),
+      ),
+    [d],
+  );
   const crew = mios.map((u) => {
     const va = (enPausa && antes.to[u.id]) || u.target;
     const to = va ? d.unit(va) : undefined;
@@ -162,6 +207,7 @@ export function Pelea({ partida: p }: { partida: Partida }) {
     return crewCard(u, {
       name: corto(u),
       look: escena.lookDe(u.id),
+      marks: marcas.get(u.id),
       acts: enPausa
         ? acts.map((a) => (antes.cola.includes(`${u.id}:${a.kind}`) ? { ...a, queued: true } : a))
         : acts,
@@ -197,12 +243,20 @@ export function Pelea({ partida: p }: { partida: Partida }) {
     else setElegido(null);
   };
 
+  const final = finalDe(p);
   return (
     <div class="duelo-pelea">
       <header class="duelo-rival">
         <ul aria-label={t('duelo.pelea.suyos', { nombre: p.otro })}>
           {suyos.map((u) => (
-            <Rival key={u.id} u={u} escena={escena} mios={mios} onToca={() => toca(u.id)} />
+            <Rival
+              key={u.id}
+              u={u}
+              escena={escena}
+              marcas={marcas.get(u.id)}
+              mios={mios}
+              onToca={() => toca(u.id)}
+            />
           ))}
         </ul>
         <div class="duelo-datos">
@@ -215,6 +269,7 @@ export function Pelea({ partida: p }: { partida: Partida }) {
           {p.ms !== null && <span>{t('duelo.sala.ping', { ms: p.ms })}</span>}
           <button
             class="btn btn-wood"
+            disabled={!!d.fin}
             onClick={() => {
               if (rendirse) p.pide({ kind: 'rendir', who: '' });
               setRendirse(!rendirse);
@@ -225,7 +280,14 @@ export function Pelea({ partida: p }: { partida: Partida }) {
         </div>
       </header>
       <div class="fight-stage duelo-escena">
-        <canvas ref={lienzo} class="fight-canvas" onPointerDown={alTocar} />
+        <canvas ref={lienzo} class="fight-canvas pixel" onPointerDown={alTocar} />
+        <canvas ref={capa} class="fight-flechas" aria-hidden="true" />
+        {cartel && final && (
+          <p class={`fight-banner ${final.gano ? 'is-won' : 'is-lost'}`} role="status">
+            {final.texto}
+          </p>
+        )}
+        <div class="fight-bandas" ref={franjas} aria-hidden="true" />
         {p.previa > 0 && (
           <div class="duelo-aviso" role="status">
             <b>{Math.ceil(p.previa)}</b>
@@ -273,11 +335,13 @@ export function Pelea({ partida: p }: { partida: Partida }) {
 function Rival({
   u,
   escena,
+  marcas,
   mios,
   onToca,
 }: {
   u: Unit;
-  escena: EscenaDuelo;
+  escena: DueloEnVisor;
+  marcas?: Aspecto;
   mios: Unit[];
   onToca: () => void;
 }) {
@@ -293,7 +357,7 @@ function Rival({
         disabled={!alive(u)}
         onClick={onToca}
       >
-        <Portrait look={escena.lookDe(u.id)} scale={1} alive={alive(u)} />
+        <Portrait look={escena.lookDe(u.id)} marks={marcas} scale={1} alive={alive(u)} />
         <span class="duelo-ficha-info">
           <span class="duelo-ficha-nombre">{corto(u)}</span>
           <Life hp={u.hp / u.max} foe />

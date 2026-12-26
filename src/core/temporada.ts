@@ -3,7 +3,8 @@
  * (`docs/online.md`, fase 3). Se cuenta comparando la partida antes y después de cada cambio: solo
  * suma lo que se gana, así que perder fama no baja del tablón.
  */
-import type { GameState } from './model';
+import { msg } from '../textos';
+import type { GameState, TrophyIcon } from './model';
 
 export interface Cifras {
   fama: number;
@@ -52,3 +53,38 @@ export const conTrucos = (s: GameState, mes: string): GameState => ({
   ...s,
   temporada: { ...temporadaDe(s, mes), trucos: true },
 });
+
+/** Lo que se lleva cada puesto del podio de la Comarca. */
+const COPAS: readonly { icon: TrophyIcon; value: number }[] = [
+  { icon: 'copa_oro', value: 150 },
+  { icon: 'copa_plata', value: 110 },
+  { icon: 'copa_bronce', value: 80 },
+];
+export interface Premio {
+  mes: string;
+  puesto: number;
+}
+
+/** La copa de una temporada acabada: un trofeo más del arcón (una por mes). */
+export function daCopa(s: GameState, { mes, puesto }: Premio): GameState {
+  const copa = COPAS[puesto - 1];
+  const id = `temporada-${mes}`;
+  if (!copa || s.trophies.some((x) => x.id === id)) return s;
+  const p = { puesto, mes: msg(`tablon.meses.m${Number(mes.slice(5))}`), ano: mes.slice(0, 4) };
+  return {
+    ...s,
+    trophies: [
+      ...s.trophies,
+      {
+        id,
+        name: msg('tablon.copa.nombre', p),
+        desc: msg('tablon.copa.que', p),
+        ...copa,
+        who: '',
+        place: '',
+        day: s.day,
+        temporada: mes,
+      },
+    ],
+  };
+}

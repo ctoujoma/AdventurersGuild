@@ -1,14 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import type { MoveId } from '../core/movimientos';
-import type { EfectoId } from '../core/maestrias';
 import type { TraitId } from '../core/party';
 import { bossStill } from '../art/bossCalco';
 import { bufferCanvas } from '../art/canvas';
 import { trim } from '../art/foes';
 import type { FoeArt } from '../art/foes';
-import { audio, type Sfx } from '../audio/audio';
+import { audio } from '../audio/audio';
 import { haptic } from '../platform/haptics';
-import { RITMO, STEP, type CombatEvent, type Order } from '../core/combat';
+import { RITMO, STEP, type Order } from '../core/combat';
 import { engineFor, type CombatRun } from '../core/motor';
 import { isBeta } from '../core/motor/beta';
 import { alive } from '../core/fight';
@@ -28,7 +26,7 @@ import {
   type Body,
   type FoeIntent,
 } from '../world/intenciones';
-import { CRIT_SOUND, drawWord } from '../world/fightLook';
+import { drawWord } from '../world/fightLook';
 import { AUMENTO, type Encuadre } from '../world/visor/encuadre';
 import { Visor } from '../world/visor/escena';
 import { coloca, conFilas, foeFrame, type Caja } from '../world/visor/gente';
@@ -43,7 +41,7 @@ import { Icon } from './icons';
 import { FightResult, reportOf, resultOf } from './FightResult';
 import { actsOf, autoNow, byStep, phaseView } from './intenciones';
 import { aCola, type ActView } from './intenciones';
-import { Impact, bandas, type BlowKind } from './impact';
+import { Impact, bandas } from './impact';
 import { FIGHT_WIDE, useMedia } from './useWide';
 import { ORDEN_DURA, ordenPrimerGolpe, ordenTexto } from './fichaCombate';
 import {
@@ -57,7 +55,7 @@ import {
   recorteCara,
 } from './jefeVisor';
 import type { MinionKind } from '../data/rivales';
-import { PARA_SON } from './sonParada';
+import { sonidoPelea } from './sonPelea';
 import { aumentoQueCabe, pxCtx, sigueHueco } from './lienzo';
 import { list, t, tx } from '../textos';
 import { BufferImage } from './BufferImage';
@@ -179,79 +177,6 @@ function foesOf(c: CombatRun, name: string, minion?: MinionKind): FoeChip[] {
     },
     phase: phaseView(u),
   }));
-}
-
-/** El de una maestría que salta (las demás ya suenan con su golpe o su cura). */
-const MAESTRIA_SON: Partial<Record<EfectoId, [Sfx, number]>> = {
-  contraataque: ['parry', 0.5],
-  aturde: ['thud', 0.5],
-  rompe: ['parry', 0.6],
-  rebote: ['zap', 0.35],
-  deslumbra: ['glint', 0.5],
-};
-
-/** Cómo suena cada movimiento de un enemigo al soltarlo. */
-const MOVE_SON: Partial<Record<MoveId, [Sfx, number]>> = {
-  barrido: ['boom', 0.6],
-  conjuro: ['zap', 0.6],
-  invocar: ['shimmer', 0.7],
-  barrera: ['glint', 0.7],
-  carga: ['whoosh', 0.7],
-  salto: ['whoosh', 0.7],
-  tunel: ['boom', 0.45],
-  // Los de las revanchas.
-  espalda: ['whoosh', 0.8],
-  calla: ['boom', 0.8],
-  remolino: ['whoosh', 0.8],
-  engulle: ['roar', 0.7],
-  piara: ['boom', 0.6],
-  hilos: ['zap', 0.6],
-  hielo: ['shimmer', 0.8],
-};
-
-/** El sonido de un suceso, cuando la escena lo enseña (J7: desde los sucesos del motor). */
-function soundOf(e: CombatEvent, isHero: (id: string) => boolean): [Sfx, number] | null {
-  switch (e.kind) {
-    case 'hit':
-      if (isHero(e.from))
-        return e.crit || e.counter ? [CRIT_SOUND.name, CRIT_SOUND.volume] : ['hit', 0.45];
-      return ['hit', 0.6];
-    case 'miss':
-      return ['whoosh', 0.3];
-    case 'intent':
-      return isHero(e.from) ? null : ['swing', 0.4];
-    case 'unleash':
-      return MOVE_SON[e.move] ?? null;
-    case 'libra':
-      return e.que === 'hielo' ? ['para_azul', 0.6] : ['whoosh', 0.7];
-    case 'cepo':
-      return ['parry', 0.9];
-    case 'answer':
-      return [(isBeta() && e.color && PARA_SON[e.color]) || 'parry', 0.9];
-    case 'replica':
-      return e.listo ? null : [PARA_SON[e.color] ?? 'parry', 0.9];
-    case 'purge':
-      // La verde que limpia sin parar nada.
-      return isBeta() ? ['para_verde', 0.7] : null;
-    case 'fallo':
-      return ['deselect', 0.5];
-    case 'down':
-      return ['thud', 0.7];
-    case 'heal':
-    case 'raise':
-      return ['holy', 0.5];
-    case 'maestria':
-      return MAESTRIA_SON[e.efecto] ?? null;
-    case 'rasgo':
-      // (El velo ya suena al levantarse.)
-      return e.oro ? ['coin', 0.6] : e.rasgo === 'velo' ? null : ['glint', 0.5];
-    case 'phase':
-      return ['roar', 0.9];
-    case 'summon':
-      return ['shimmer', 0.6];
-    default:
-      return null;
-  }
 }
 
 /**
@@ -478,9 +403,6 @@ export function BossFight({
     listoRef.current = listo;
     /** Cuándo acaba la pelea (s de pelea) y cuándo sale el cartel. */
     let T = stub ? stub.T : Infinity;
-    /** El paso del golpe fuerte del jefe (los golpes de ese paso, suyos, tiemblan). */
-    let bigStep = -1;
-    const isHero = (id: string) => heroIds.includes(id);
     /** La simulación, hasta `upTo` (s de pelea): sus sucesos van al guion. */
     const advance = (upTo: number) => {
       if (!combat || !guion) return;
@@ -514,8 +436,7 @@ export function BossFight({
         }
       }
     };
-    /** Cuándo sonó la última reacción verde. */
-    let verdeStep = -1;
+    const suena = sonidoPelea(impact, (id) => heroIds.includes(id));
     /** Lo que la escena enseña ya (s de pelea): sonidos, rótulos y el peso de cada golpe. */
     const show = (at: number) => {
       if (!combat) return;
@@ -523,14 +444,8 @@ export function BossFight({
         const e = combat.events[seenScene]!;
         if (e.step * step > at) break;
         if (muted) continue;
-        const snd = soundOf(e, isHero);
-        // (La que limpia a varios a la vez suena una vez.)
-        if (snd && !(snd[0] === 'para_verde' && verdeStep === e.step)) audio.play(snd[0], snd[1]);
-        if (snd?.[0] === 'para_verde') verdeStep = e.step;
-        if (e.kind === 'special') bigStep = e.step;
-        // El «¡Parado!» (4c): la escena se para un instante y tiembla.
-        else if (e.kind === 'answer' || (e.kind === 'replica' && !e.listo)) impact.blow('parado');
-        else if (e.kind === 'phase') {
+        suena(e);
+        if (e.kind === 'phase') {
           // El rótulo de la fase nueva (T3.3), un par de segundos.
           const name = phaseMarks(combat.unit(e.from)?.foe)[e.phase - 1]?.name;
           if (name) {
@@ -538,13 +453,6 @@ export function BossFight({
             clearTimeout(rotuloOff);
             rotuloOff = window.setTimeout(() => setRotulo(null), 2200);
           }
-        } else if (e.kind === 'hit') {
-          const kind: BlowKind = e.crit
-            ? 'critico'
-            : e.step === bigStep && !isHero(e.from)
-              ? 'fuerte'
-              : 'golpe';
-          impact.blow(kind);
         }
       }
     };

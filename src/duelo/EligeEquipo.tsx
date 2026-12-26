@@ -3,6 +3,7 @@ import { generateLook } from '../art/heroes/hero';
 import { ARMAS_DE, type ArmaId } from '../core/armas';
 import { RESPUESTAS, delArbol, type AtaqueId, type RespuestaId } from '../core/clases';
 import { COLOR_ESPECIAL, POR_BANDO, batibles, deClase, deHeroe, type Elegido } from '../core/duelo';
+import { aspectoCon } from '../core/duelo-aspecto';
 import type { Casa, FichaDuelo } from '../core/duelo-ficha';
 import { ABILITIES } from '../core/fight';
 import { gearList } from '../core/gear';
@@ -20,6 +21,11 @@ const caraDe = (h: Elegido) =>
   h.quien
     ? { ...generateLook(h.quien.seed, h.cls, h.quien.sex), ...h.quien.dress }
     : generateLook(`galeria-${h.cls}`, h.cls, 'f');
+/** Su retrato, con lo que lleva puesto (el arma, si pelea con ella). */
+const retrato = (h: Elegido) => ({
+  look: caraDe(h),
+  marks: aspectoCon(h.quien?.aspecto, h.arma),
+});
 const colorAtaque = (a: AtaqueId) => FAMILY_HEX[COLOR_ESPECIAL[a] ?? 'golpe'];
 const colorReaccion = (r: RespuestaId) => FAMILY_HEX[RESPUESTAS[r].color];
 
@@ -55,7 +61,7 @@ export function EligeEquipo({
         disabled={quieto || (i < 0 && lleno)}
         onClick={() => alterna(i, nuevo)}
       >
-        <Portrait look={caraDe(i >= 0 ? heroes[i]! : nuevo())} scale={1} />
+        <Portrait {...retrato(i >= 0 ? heroes[i]! : nuevo())} scale={1} />
         <span>
           <b>{nombre}</b>
           {nota && <small>{nota}</small>}
@@ -102,7 +108,7 @@ export function EligeEquipo({
           return (
             <fieldset key={h.quien?.id ?? h.cls} class="duelo-heroe" disabled={quieto}>
               <div class="duelo-quien">
-                <Portrait look={caraDe(h)} scale={1} />
+                <Portrait {...retrato(h)} scale={1} />
                 <b>{h.quien?.name ?? CLASS_NAMES[h.cls].f}</b>
                 <small>
                   {real && h.ficha

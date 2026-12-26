@@ -6,6 +6,7 @@ import { ARBOLES, LIBRE } from './arboles';
 import { ARMAS_DE, leVale } from './armas';
 import { delArbol } from './clases';
 import { Duelo, Maquina, deHeroe, equipoValido, type Equipo } from './duelo';
+import { peleadorDe } from './duelo-aspecto';
 import { conFichas, type Casa } from './duelo-ficha';
 import { heroUnit } from './ficha';
 import { slotOf, type Gear } from './gear';
@@ -161,6 +162,51 @@ describe('el duelo con todo', () => {
     }
     expect(ok).toBe(true);
     if (u.aviso) expect(d.avisoVisible(u)!.id).toBe(u.ability2);
+  });
+
+  it('lo que se le ve puesto llega al otro lado, y no cambia la pelea', () => {
+    for (let i = 0; i < 20; i++) {
+      const e = casa(`p${i}`, () => 9);
+      const desnudo = {
+        ...e,
+        heroes: e.heroes.map((h) => ({ ...h, quien: { ...h.quien!, aspecto: undefined } })),
+      };
+      const [x, y] = [juega('ropa', viaja(e)!, e), juega('ropa', desnudo, desnudo)];
+      expect(x.huella()).toBe(y.huella());
+      for (const [j, h] of x.heroesDe.a.entries()) {
+        const p = peleadorDe(h);
+        const suyo = e.heroes[j]!;
+        expect(p.arma).toBe(suyo.ficha!.arma);
+        // El arma con su dibujo (de estas, todas lo tienen) y, con ella, el cuerpo y el complemento.
+        expect(p.leyenda ?? p.hilo).toBeDefined();
+        expect(p.gear).toHaveLength(3);
+        // Igualados y con otra arma en la mano, la de casa no se le ve; lo demás, sí.
+        const otra = ARMAS_DE[h.cls].find((a) => a !== p.arma);
+        if (!otra) continue;
+        const q = peleadorDe({ ...h, serie: otra });
+        expect(q).toMatchObject({ arma: otra });
+        expect(q.leyenda ?? q.hilo).toBeUndefined();
+        expect(q.gear).toHaveLength(2);
+      }
+    }
+  });
+
+  it('de lo que se le ve, quita lo que no conoce y sigue', () => {
+    const [h] = casa('rara', () => 9).heroes;
+    const con = (aspecto: unknown) =>
+      equipoValido({
+        semilla: 'x',
+        heroes: [{ ...h, quien: { ...h!.quien, aspecto } }],
+      })!.heroes[0]!.quien!.aspecto;
+    expect(con('nada')).toBeUndefined();
+    expect(con({ leyenda: 'toString', hilo: 'constructor', gear: 'x' })).toBeUndefined();
+    expect(con({ scar: true, gear: [null, { icon: 'toString', rarity: 1 }] })).toEqual({
+      scar: true,
+    });
+    expect(con({ gear: [{ icon: 'capa', rarity: 9 }] })).toBeUndefined();
+    expect(
+      con({ gear: [{ icon: 'capa', rarity: 4, unique: 'toString', modelo: 'del_futuro' }] }),
+    ).toEqual({ gear: [{ icon: 'capa', rarity: 4 }] });
   });
 
   it('no traga fichas rotas', () => {

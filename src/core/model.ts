@@ -231,7 +231,16 @@ export interface Marca {
   modelo?: PiezaId | HiloId | LeyendaId;
 }
 
-export type TrophyIcon = 'cabeza' | 'colmillos' | 'estandarte' | 'calavera' | 'idolo' | 'mascara';
+export type TrophyIcon =
+  | 'cabeza'
+  | 'colmillos'
+  | 'estandarte'
+  | 'calavera'
+  | 'idolo'
+  | 'mascara'
+  | 'copa_oro'
+  | 'copa_plata'
+  | 'copa_bronce';
 
 /** Recuerdo de una gran hazaña: se exhibe en la sala y atrae clientela. */
 export interface Trophy {
@@ -246,6 +255,8 @@ export interface Trophy {
   value: number;
   /** El trofeo grande de un jefe (`core/revanchas.ts`) y la mejor versión vencida: el metal del marco. */
   jefe?: { boss: BossKind; vez: number };
+  /** La copa del tablón de renombre (`core/temporada.ts`): de qué mes. */
+  temporada?: string;
 }
 
 export interface Quest {

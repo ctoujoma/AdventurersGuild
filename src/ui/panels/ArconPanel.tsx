@@ -440,12 +440,14 @@ export function ArconPanel({
                 <span
                   class="row-info"
                   {...help(
-                    t('paneles.arcon.lo_trajeron_de_el', {
-                      desc: tx(trophy.desc),
-                      quien: tx(trophy.who),
-                      lugar: placeName(trophy.place),
-                      dia: trophy.day,
-                    }),
+                    trophy.temporada
+                      ? tx(trophy.desc)
+                      : t('paneles.arcon.lo_trajeron_de_el', {
+                          desc: tx(trophy.desc),
+                          quien: tx(trophy.who),
+                          lugar: placeName(trophy.place),
+                          dia: trophy.day,
+                        }),
                   )}
                 >
                   <b>{tx(trophy.name)}</b>

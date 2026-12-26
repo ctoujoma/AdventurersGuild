@@ -172,6 +172,9 @@ export interface Script {
   cepos?: { at: number; cierra?: number; foe?: number; s?: number }[];
 }
 
+/** Los especiales naranjas que son magia: lo que se para es un orbe, no una flecha. */
+const CONJUROS: ReadonlySet<AbilityId> = new Set<AbilityId>(['rayo', 'lanza_luz']);
+
 const cache = new Map<string, Script>();
 
 const conVent = (vent: 1 | -1 | undefined) => (vent ? { vent } : {});
@@ -264,6 +267,8 @@ export class Guion {
 
   /** A quién va lo que avisa cada enemigo (el primero de los héroes a los que apunta). */
   private avisa = new Map<string, number>();
+  /** Si lo que carga es un conjuro (los especiales de otro héroe; los enemigos lo dicen al pararlos). */
+  private conjura = new Map<string, boolean>();
   /** Apunta una reacción (la parada llega tras el gasto: se queda con la buena). */
   private reacciona(id: string, r: Reaccion): void {
     const tr = this.script.heroes[this.heroIx.get(id)!]!;
@@ -273,6 +278,13 @@ export class Guion {
   }
   private isHero = (id: string) => this.heroIx.has(id);
   private isFoe = (id: string) => this.foeIx.has(id);
+
+  /** A quién de los héroes va lo que avisa el enemigo `id` (nadie en concreto: a todos o a los suyos). */
+  apunta(id: string, to: string | undefined): void {
+    const i = to === undefined ? undefined : this.heroIx.get(to);
+    if (i === undefined) this.avisa.delete(id);
+    else this.avisa.set(id, i);
+  }
 
   /** Un suceso más de la pelea (en su orden). */
   feed(e: CombatEvent): void {
@@ -297,13 +309,18 @@ export class Guion {
       if (e.to !== undefined && this.isHero(e.to)) c.ally = heroIx.get(e.to)!;
       else if (e.to !== undefined && this.isFoe(e.to)) c.foe = this.foeTo(e.to, at);
       (t.cargas ??= []).push(c);
+    } else if (e.kind === 'carga' && this.isFoe(e.from)) {
+      // En un duelo, lo que avisa el otro es el especial que carga.
+      this.apunta(e.from, e.to);
+      this.conjura.set(e.from, CONJUROS.has(e.skill));
     } else if (e.kind === 'lost' && this.isHero(e.from)) {
       const c = heroes[heroIx.get(e.from)!]!.cargas?.at(-1);
       if (c && c.lost === undefined) c.lost = at;
     } else if (e.kind === 'intent' && this.isFoe(e.from)) {
-      const a = e.to.find((id) => this.isHero(id));
-      if (a !== undefined) this.avisa.set(e.from, heroIx.get(a)!);
-      else this.avisa.delete(e.from);
+      this.apunta(
+        e.from,
+        e.to.find((id) => this.isHero(id)),
+      );
     } else if (e.kind === 'respond' && this.isHero(e.from)) {
       this.actAt(heroes[heroIx.get(e.from)!]!, at, 'habilidad');
       // Una verde sin nada que parar: limpia lo que ya tenían (si es en falso, `fallo` la quita).
@@ -417,7 +434,7 @@ export class Guion {
           id: e.by as RespuestaId,
           foe: this.foeTo(e.to, at),
           al: this.avisa.get(e.to) ?? heroIx.get(e.from)!,
-          ...(e.move === 'conjuro' ? { magia: true as const } : {}),
+          ...((this.conjura.get(e.to) ?? e.move === 'conjuro') ? { magia: true as const } : {}),
         });
       if (e.move === 'barrera') {
         // La barrera, rota (la Bola de fuego).
@@ -585,6 +602,18 @@ export class Guion {
       for (const f of s.foes) if (f.downAt === Infinity) f.downAt = this.lastDown;
     return s;
   }
+}
+
+/**
+ * Un duelo: dos guiones de la misma pelea, cada uno con los suyos de héroes, hechos uno (lo que hace
+ * cada cual, contado por su bando) y visto desde los dos lados. Crecen con ellos.
+ */
+export function enPareja(a: Guion, b: Guion): [Script, Script] {
+  const [x, y] = [a.script, b.script];
+  return [
+    { T: 0, won: false, heroes: x.heroes, foes: y.heroes },
+    { T: 0, won: false, heroes: y.heroes, foes: x.heroes },
+  ];
 }
 
 /**
