@@ -97,9 +97,9 @@ import { QUEST_MATERIAL, gainMats, matMsg } from './materials';
 import { applyFight, duelo, type Fallen } from './applyFight';
 import { bossOf } from './chains';
 import { questPlan } from './pruebas';
-import { bossChance, fightChance, lifeOf, poderFicha, poderGrupo } from './poder';
+import { bossChance, fightChance, lifeOf, poderFicha, poderGrupo, poderPara } from './poder';
 import { ARMAS, armaDe, ventaja } from './armas';
-import { fuerzaRevancha, jefeFuerza } from './combat';
+import { fuerzaRevancha, jefeFuerza, nivelGrupo } from './combat';
 import { tipoDe } from '../data/enemigos';
 import type { BossKind } from '../data/bosses';
 
@@ -151,7 +151,7 @@ export function questEstimate(
   q: Quest,
   members: readonly (Member & { worn?: Gear })[],
   fac?: Facilities,
-): Estimate & { reveal: boolean } {
+): Estimate & { reveal: boolean; jefe?: { poder: number; pide: number } } {
   const party = equip(members, fac);
   const reveal = !!q.twist && partyMods(party).seer;
   const challenges = q.challenges.map((c, i) =>
@@ -172,7 +172,7 @@ export function questEstimate(
     const rows = est.rows.map((x) =>
       x.skill === 'Combate' ? { ...x, power: r.poder, diff: r.pide, p: r.p } : { ...x, p: r.p },
     );
-    return { rows, total: r.p, level: nivelRiesgo(r.p), reveal };
+    return { rows, total: r.p, level: nivelRiesgo(r.p), reveal, jefe: r.barra };
   }
   const poder = poderGrupo(party, fac);
   const rows = est.rows.map((r) =>
@@ -182,8 +182,10 @@ export function questEstimate(
   return { rows, total, level: nivelRiesgo(total), reveal };
 }
 
+/** Desde aquí, «Pan comido». */
+const FACIL = 0.75;
 const nivelRiesgo = (p: number): Estimate['level'] =>
-  p >= 0.75 ? 0 : p >= 0.5 ? 1 : p >= 0.25 ? 2 : 3;
+  p >= FACIL ? 0 : p >= 0.5 ? 1 : p >= 0.25 ? 2 : 3;
 
 /** Lo de un héroe que cuenta contra un jefe: su poder (ahora y sano), su nivel, su vida y su arma. */
 interface ContraJefe {
@@ -212,15 +214,21 @@ function riesgoJefe(boss: BossKind, grupo: readonly ContraJefe[], vez?: number) 
       boss,
       grupo.map((x) => x.lvl),
     ) ?? 1) * fuerzaRevancha(vez);
+  const g = {
+    cuantos: n,
+    vida: media((x) => x.vida),
+    arma: media((x) => x.arma),
+    nivel: nivelGrupo(grupo.map((x) => x.lvl)),
+    revancha: !!vez,
+  };
+  const sano = media((x) => x.sano) * n;
   return {
     poder: media((x) => x.poder) * n,
     pide,
-    p: bossChance(boss, {
-      cuantos: n,
-      vida: media((x) => x.vida),
-      poder: (media((x) => x.sano) * n) / pide,
-      arma: media((x) => x.arma),
-    }),
+    p: bossChance(boss, { ...g, poder: sano / pide }),
+    // Para la hoja: lo que puede el grupo y lo que haría falta para que fuera «Pan comido» (la
+    // fuerza del jefe a secas engañaba: igualarla no es ganar).
+    barra: { poder: sano, pide: pide * poderPara(boss, g, FACIL) },
   };
 }
 

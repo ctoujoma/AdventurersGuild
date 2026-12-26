@@ -45,16 +45,18 @@ const ARBOL = [0, 1, 2].map((q): ArbolState => ({
   ),
 }));
 
+/** La mitad de los grupos, mejor preparados: son los que llegan a «Pan comido». */
+let bien = 0;
 function heroe(i: string, nv: number, st: ArbolState): Hero {
   const cls = rng.pick(CLASES);
   const h = generateHero(new Rng(`h-${i}`), i, { rank: 1, tab: 1, cls });
   const m = MAIN_ATTR[cls];
   h.attrs[m] = Math.min(ATTR_MAX, h.attrs[m] + Math.max(0, nv - h.lvl));
   h.lvl = nv;
-  h.hp = rng.chance(VEZ ? 0.8 : 0.4) ? 1 : rng.range(0.35, 1);
+  h.hp = rng.chance(VEZ || bien ? 0.8 : 0.4) ? 1 : rng.range(0.35, 1);
   const arma = rng.pick(ARMAS_DE[cls]);
   // Equipo, de nada a lo mejor de su nivel.
-  const tope = VEZ ? rng.int(1, 4) : rng.int(-1, nv >= 10 ? 2 : nv >= 5 ? 1 : 0);
+  const tope = VEZ ? rng.int(1, 4) : rng.int(-1, (nv >= 10 ? 2 : nv >= 5 ? 1 : 0) + bien);
   const worn: Gear = {};
   CAT.forEach((g, k) => {
     const it: Item = { id: `k-${i}-${k}`, ...g };
@@ -78,6 +80,7 @@ function heroe(i: string, nv: number, st: ArbolState): Hero {
 }
 
 for (let k = 0; k < N; k++) {
+  bien = k % 2;
   const def = rng.pick([...CHAINS, CRONISTA].filter((c) => c.steps.some((x) => x.boss)));
   const step = def.steps.findIndex((x) => x.boss);
   const boss = def.steps[step]!.boss!;
@@ -111,7 +114,8 @@ for (let k = 0; k < N; k++) {
       boss,
       n,
       slots: quest.slots,
-      nv,
+      lvl: armed.map((h) => h.lvl),
+      vez: VEZ,
       pods,
       v,
       fuerza: jefeFuerza(

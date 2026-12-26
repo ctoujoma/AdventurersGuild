@@ -75,42 +75,65 @@ export const CUENTA: Readonly<Record<number, number>> = { 1: 1.04, 2: 0.95, 3: 1
 /**
  * Lo que da de ganar un jefe de historia (con la fuerza de `jefeFuerza`, por nivel): lo que puede el grupo
  * (la suma de sus poderes, sanos) sobre esa fuerza, cuántos van, la vida con que llegan y sus armas
- * (la media de a favor y en contra). Ajustado a peleas al azar (`tools/jefe-riesgo.ts`): lo que
+ * (la media de a favor y en contra), su nivel y si es una revancha. Ajustado a peleas al azar (`tools/jefe-riesgo.ts`): lo que
  * promete y lo que pasa coinciden por tramos.
  */
 export const JEFE_RIESGO = {
   jefe: {
-    bestia: -1.29,
-    archivero: -0.7,
-    ahogado: -1.68,
-    sierpe: -0.78,
-    jabali: -1.1,
-    reina: -2.26,
-    dragona: -0.19,
+    bestia: -2.18,
+    archivero: -1.82,
+    ahogado: -2.78,
+    sierpe: -2.11,
+    jabali: -2.34,
+    reina: -3.63,
+    dragona: -1.83,
   } as Readonly<Partial<Record<BossKind, number>>>,
-  cuantos: { 1: -5.98, 2: -1.12, 3: -0.54, 4: 0 } as Readonly<Record<number, number>>,
-  poder: 6.64,
-  vida: 3.48,
-  arma: 0.7,
+  cuantos: { 1: -2.89, 2: -0.99, 3: -0.42, 4: 0 } as Readonly<Record<number, number>>,
+  poder: 6.56,
+  vida: 3.7,
+  arma: 0.83,
+  /** Por nivel (la media de los tres más altos): con más, más habilidades y mejor llevadas. */
+  nivel: 0.125,
+  /** Quien vuelve a por él ya sabe a lo que va, y va mejor preparado. */
+  revancha: 0.41,
 };
+
+/** Lo que cuenta de un grupo contra un jefe, aparte de su poder. */
+interface SinPoder {
+  cuantos: number;
+  /** La vida con que llegan (0–1). */
+  vida: number;
+  /** Sus armas, de -1 (en contra) a 1 (a favor). */
+  arma: number;
+  nivel: number;
+  revancha?: boolean;
+}
 
 /**
  * La probabilidad de ganar a un jefe de historia (entre el 3 y el 95 %, como las pruebas). `poder`:
  * la suma de los del grupo, sanos, sobre la fuerza del jefe; `vida`: la media (0–1); `arma`: de -1 a 1.
  */
-export function bossChance(
-  boss: BossKind,
-  g: { cuantos: number; vida: number; poder: number; arma: number },
-): number {
-  const k = JEFE_RIESGO;
-  const x =
-    (k.jefe[boss] ?? 0) +
-    (k.cuantos[Math.min(4, g.cuantos)] ?? 0) +
-    k.poder * Math.log(Math.max(0.05, g.poder)) +
-    k.vida * Math.log(Math.max(0.05, g.vida)) +
-    k.arma * g.arma;
+export function bossChance(boss: BossKind, g: SinPoder & { poder: number }): number {
+  const x = sinPoder(boss, g) + JEFE_RIESGO.poder * Math.log(Math.max(0.05, g.poder));
   return Math.max(0.03, Math.min(0.95, 1 / (1 + Math.exp(-x))));
 }
+
+/** Lo que cuenta en `bossChance` aparte del poder. */
+function sinPoder(boss: BossKind, g: SinPoder): number {
+  const k = JEFE_RIESGO;
+  return (
+    (k.jefe[boss] ?? 0) +
+    (k.cuantos[Math.min(4, g.cuantos)] ?? 0) +
+    k.vida * Math.log(Math.max(0.05, g.vida)) +
+    k.arma * g.arma +
+    k.nivel * g.nivel +
+    (g.revancha ? k.revancha : 0)
+  );
+}
+
+/** El poder (sobre la fuerza del jefe) con que ese grupo ganaría con probabilidad `p`. */
+export const poderPara = (boss: BossKind, g: SinPoder, p: number): number =>
+  Math.exp((Math.log(p / (1 - p)) - sinPoder(boss, g)) / JEFE_RIESGO.poder);
 
 /** La suerte del enemigo: lo que multiplica lo que pide la pelea (`roll`, 0–1). */
 export const foeLuck = (roll: number) => 1 - EXP_FOE_SPREAD + 2 * EXP_FOE_SPREAD * roll;

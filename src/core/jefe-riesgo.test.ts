@@ -5,9 +5,10 @@ import { jefeFuerza, missionCombat } from './combat';
 import { newGame } from './game';
 import { generateHero } from './generate';
 import { setBeta } from './motor/beta';
-import { bossChance } from './poder';
+import { bossChance, poderPara } from './poder';
 import { partyScorer, questEstimate } from './resolve';
 import { Rng } from './rng';
+import { suggestParty } from './suggest';
 import type { Hero, Mission } from './model';
 import { CHAINS } from '../data/chains';
 
@@ -57,13 +58,29 @@ describe('el riesgo de un jefe de historia (Beta)', () => {
   });
 
   it('más fuertes, mejor; heridos o con el arma en contra, peor', () => {
-    const g = { cuantos: 3, vida: 1, poder: 1, arma: 0 };
+    const g = { cuantos: 3, vida: 1, poder: 1, arma: 0, nivel: 8 };
     const p = bossChance('bestia', g);
     expect(bossChance('bestia', { ...g, vida: 0.6 })).toBeLessThan(p / 1.5);
     expect(bossChance('bestia', { ...g, poder: 0.7 })).toBeLessThan(p / 1.5);
     expect(bossChance('bestia', { ...g, poder: 1.4 })).toBeGreaterThan(p);
     expect(bossChance('bestia', { ...g, arma: -1 })).toBeLessThan(p);
     expect(bossChance('bestia', { ...g, arma: 1 })).toBeGreaterThan(p);
+  });
+
+  it('la raya de la hoja es el poder con que ese grupo lo tendría hecho', () => {
+    const g = { cuantos: 4, vida: 0.8, arma: 0.5, nivel: 10 };
+    expect(bossChance('sierpe', { ...g, poder: poderPara('sierpe', g, 0.75) })).toBeCloseTo(0.75);
+  });
+
+  it('contra un jefe se sugiere el grupo lleno, también cuando con menos ya es pan comido', () => {
+    const { s, q } = encargo('lleno');
+    s.heroes = s.heroes.map((h) => ({ ...h, lvl: 15, attrs: { F: 10, D: 10, M: 10 }, morale: 80 }));
+    s.quests = [q];
+    const r = suggestParty(s, q.id);
+    expect('ids' in r && r.ids).toHaveLength(JEFE_PLAZAS);
+    // Y el cuarto no perjudica.
+    const p = (n: number) => questEstimate(q, s.heroes.slice(0, n), s.fac).total;
+    expect(p(4)).toBeGreaterThanOrEqual(p(3));
   });
 
   it('la hoja y el grupo sugerido hacen la misma cuenta', () => {

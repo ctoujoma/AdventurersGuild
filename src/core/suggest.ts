@@ -2,11 +2,13 @@
  * El grupo sugerido para un encargo: prueba todos los grupos posibles entre quienes pueden ir
  * (con 13 héroes y 4 plazas son 1.092; con 34, más de 50.000) y se queda con el mejor. Uno más
  * solo va si mejora de verdad la estimación: a igualdad, cuantos menos, mejor (quedan libres para
- * otra cosa).
+ * otra cosa). Contra un jefe es al revés (usuario, 26 dic): se llena el grupo mientras no lo empeore.
  */
 import type { GameState, Hero, Quest } from './model';
 import { MORALE_LOW, skill, type Estimate, type Member } from './party';
 import { partyScorer, questEstimate } from './resolve';
+import { bossOf } from './chains';
+import { engineNuevo } from './motor/beta';
 import { t } from '../textos';
 
 /** Lo que tiene que mejorar la estimación para que merezca la pena llevar a uno más. */
@@ -61,10 +63,11 @@ export function suggestParty(s: GameState, questId: string): Suggestion {
   };
   walk(0, 0, 0, Infinity);
   // De menos a más gente: cada uno de más tiene que ganar lo suyo.
+  const gana = engineNuevo() >= 2 && bossOf(q) ? 0 : GAIN;
   let chosen: { party: Hero[]; v: number } | undefined;
   for (const b of bestOf) {
     if (!b) continue;
-    if (!chosen || b.v >= chosen.v + GAIN * (b.party.length - chosen.party.length)) chosen = b;
+    if (!chosen || b.v >= chosen.v + gana * (b.party.length - chosen.party.length)) chosen = b;
   }
   // Primero, el que más ayuda por sí solo.
   const solo = new Map(chosen?.party.map((h) => [h, score([h])]));
