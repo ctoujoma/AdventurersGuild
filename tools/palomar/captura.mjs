@@ -2,29 +2,32 @@
  * Fondos de la página, sacados de la escena de verdad (con `npx vite --port 4174` en marcha):
  * `node tools/palomar/captura.mjs <carpeta> [tomas]`. Cada toma sale a un píxel por píxel del juego.
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 // Playwright está instalado fuera del proyecto: solo lo encuentra `require`.
 const { chromium } = createRequire(import.meta.url)('playwright');
 
-// `ALTO=1`: para la casa de postas entera (más alta).
-const Z = process.env.ALTO ? 3 : 4;
-const [W, H] = process.env.ALTO ? [560, 500] : [480, 300];
+// Un píxel del lienzo es uno del juego; en pantalla, `Z`. `ALTO=1`: la torre entera, con su taberna.
+const Z = process.env.ALTO ? 1 : 4;
+const [W, H] = process.env.ALTO ? [300, 1170] : [480, 300];
+/** `PARTIDA=<json>`: con esa partida en vez de la del primer día. */
+const PARTIDA = process.env.PARTIDA ? readFileSync(process.env.PARTIDA, 'utf8') : '';
 const [out, solo] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
 
+/** La torre asoma por detrás del tejado `i` (de izquierda a derecha); `lejos`, cerrada. */
+const asoma = (nivel, lejos = false) => ({ sitio: 'asoma', nivel, lejos, col: 0 });
 /** `cx`, `cy`: el centro de la vista en el mundo. */
 const TOMAS = {
-  t0: { sitio: 'torre', nivel: 0, col: 0, cx: 215, cy: 92 },
-  t1: { sitio: 'torre', nivel: 1, col: 0, cx: 215, cy: 92 },
-  t2: { sitio: 'torre', nivel: 2, col: 0, cx: 215, cy: 92 },
-  t3: { sitio: 'torre', nivel: 3, col: 0, cx: 215, cy: 92 },
-  // De cerca, planta a planta (sin `ALTO`).
-  nidos: { sitio: 'torre', nivel: 1, col: 0, cx: 140, cy: 45 },
-  posta: { sitio: 'torre', nivel: 1, col: 0, cx: 140, cy: 151 },
-  retos: { sitio: 'torre', nivel: 1, col: 0, cx: 140, cy: 257 },
-  muelle: { sitio: 'torre', nivel: 1, col: 0, cx: 330, cy: 257 },
+  t0: asoma(0),
+  t1: asoma(1),
+  t2: asoma(2),
+  t3: asoma(3),
+  l0: asoma(0, true),
+  l1: asoma(1, true),
+  l2: asoma(2, true),
+  l3: asoma(3, true),
   base: { sitio: '', nivel: 2, col: 1, cx: 262, cy: 40 },
   n0: { sitio: 'tejado', nivel: 0, col: 1, cx: 262, cy: 40 },
   n1: { sitio: 'tejado', nivel: 1, col: 1, cx: 262, cy: 40 },
@@ -61,7 +64,26 @@ const TOMAS = {
         .catch(() => {});
     await p.waitForTimeout(300);
   }
-  await p.evaluate(() => (window.__inicio = structuredClone(window.__game.get())));
+  await p.evaluate((raw) => {
+    window.__inicio = structuredClone(raw ? window.__parseSave(raw) : window.__game.get());
+  }, PARTIDA);
+  // Que la partida entre del todo antes de la primera toma.
+  await p.evaluate(async () => {
+    const s = structuredClone(window.__inicio);
+    Object.assign(s, { tips: ['*'], event: null, mode: 'libre' });
+    delete s.tutorial;
+    window.__scene.key = '';
+    window.__game.set(s);
+    // (Con otro día sale la tarjeta del amanecer, que para la escena.)
+    for (let i = 0; i < 12; i++) {
+      await new Promise((r) => setTimeout(r, 250));
+      const b = [...document.querySelectorAll('button')].find((x) =>
+        /^(Saltar|Abrir la taberna)$/.test(x.getAttribute('aria-label') ?? x.textContent.trim()),
+      );
+      b?.click();
+    }
+  });
+  await p.waitForTimeout(1500);
   const lista = Object.entries(TOMAS).filter(([n]) => !solo || solo.split(',').includes(n));
   for (const noche of [false, true]) {
     if (noche) {
@@ -70,8 +92,9 @@ const TOMAS = {
     }
     for (const [n, t] of lista) {
       const en = await p.evaluate(
-        async ([t, Z, ESPERA]) => {
+        async ([t, Z, ESPERA, TEJADO, PIE, noche]) => {
           const g = window.__game;
+          const sc = window.__scene;
           const s = structuredClone(window.__inicio);
           Object.assign(s, { tips: ['*'], event: null, mode: 'libre', gold: 9999 });
           delete s.tutorial;
@@ -91,21 +114,21 @@ const TOMAS = {
               spent: 0,
             });
           }
-          if (t.sitio === 'torre') {
-            // El edificio propio, a la izquierda: la taberna se corre tres huecos.
-            const b = s.building;
-            for (const r of b.rooms) if (r.type !== 'roble') r.col += 3;
-            for (const e of b.stairs) e.at += 3;
-            b.dug = b.dug.map((k) =>
-              k
-                .split(',')
-                .map((v, i) => (i ? v : +v + 3))
-                .join(','),
-            );
-            b.cols = 7;
-            ['palRetos', 'palPosta', 'palNidos'].forEach((type, floor) =>
-              b.rooms.push({ id: type, type, col: 0, floor, w: 2, h: 1, level: t.nivel, spent: 0 }),
-            );
+          t.noche = noche;
+          if (t.sitio === 'asoma') {
+            // Primero la taberna sola: hay que saber por dónde van sus tejados.
+            window.__palomar = { ...t, sitio: '' };
+            sc.key = '';
+            g.set(structuredClone(s));
+            const salas = s.building.rooms.length;
+            for (let i = 0; i < 40 && sc.layout.b.rooms.length !== salas; i++)
+              await new Promise((r) => setTimeout(r, 100));
+            const u = window.__roofRuns(sc.layout)[TEJADO];
+            t.x = Math.round((u.x0 + u.x1) / 2);
+            t.y = u.base - u.h + PIE;
+            t.cx = t.x;
+            // El ojo, a media torre (`OJO` en `diorama.ts`).
+            t.cy = t.y + [-150, -150, -190, -245][t.nivel] + 30;
           }
           window.__palomar = t;
           window.__scene.key = '';
@@ -113,9 +136,15 @@ const TOMAS = {
           await new Promise((r) => setTimeout(r, 900));
           document.querySelector('button[aria-label="Abrir la taberna"]')?.click();
           await new Promise((r) => setTimeout(r, 500));
-          const sc = window.__scene;
+          sc.camera.world.y0 = -900;
+          sc.camera.world.x0 = -900;
+          sc.camera.world.x1 = 9000;
           sc.resize(sc.cssW, sc.cssH, Z);
           sc.camera.centerOn(t.cx, t.cy, false);
+          sc.weatherMode = 'clear';
+          sc.outside = !!t.lejos;
+          if (t.lejos) sc.minZoom = () => Z;
+          else delete sc.minZoom;
           // (Que se apaguen las chispas y el polvo de la obra.)
           await new Promise((r) => setTimeout(r, ESPERA));
           const c = document.querySelector('.scene-canvas');
@@ -125,6 +154,7 @@ const TOMAS = {
             r: c.getBoundingClientRect().toJSON(),
             cam: { px: sc.camera.px, py: sc.camera.py, vw: sc.camera.vw, vh: sc.camera.vh },
             en: window.__palomarEn,
+            torre: [t.x, t.y],
             niveles: g
               .get()
               .building.rooms.map((r) => r.type + r.level)
@@ -133,7 +163,7 @@ const TOMAS = {
             title: !!document.querySelector('.title'),
           };
         },
-        [t, Z, W, H, noche ? 1500 : 5000],
+        [t, Z, noche ? 1500 : 2500, +(process.env.TEJADO ?? 1), +(process.env.PIE ?? -34), noche],
       );
       // El lienzo, tal cual: un píxel suyo es uno del juego.
       const url = await p.evaluate(

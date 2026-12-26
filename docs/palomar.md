@@ -3,7 +3,7 @@
 Encargo: [`encargos/palomar.md`](encargos/palomar.md). Plan del online: [`online.md`](online.md).
 
 - **Paso 1 (bocetos y opciones):** hecho, **esperando respuestas** (26 de diciembre). Página «El Palomar:
-  decisiones»: https://claude.ai/artifact/EGzzfv6zFjxTcesSgBLuhC (13 puntos, 30 decisiones).
+  decisiones»: https://claude.ai/artifact/EGzzfv6zFjxTcesSgBLuhC (13 puntos, 31 decisiones).
 - **Paso 2 (código del juego):** sin empezar. No se toca `src/` hasta que el usuario haya contestado.
 
 ## Las respuestas
@@ -14,33 +14,51 @@ documento por decisión (`{ opcion, estado: aprobada | cambiar, cuando }`) y las
 
 ## El rumbo
 
-La primera idea (una pared de nidos en el tejado) no convenció: el usuario lo quiere como **centro de todo
-el multijugador**. Ahora es un edificio propio en corte, de dos huecos por tres plantas, a la izquierda de la
-taberna, con una estancia por familia de opciones, que también es una pestaña de la ventana:
+Tres vueltas con el usuario (26 de diciembre):
 
-| Estancia              | Pestaña  | Qué                                                                |
-| --------------------- | -------- | ------------------------------------------------------------------ |
-| Los nidos (arriba)    | Amigos   | Un nido por amigo (40), encendido si juega; añadir, retar, quitar  |
-| La posta (en medio)   | Noticias | Tablón de amigos y de la Comarca, gaceta                           |
-| La mesa de la comarca | Retos    | Duelos y práctica; más adelante, expedición conjunta y torneo      |
-| El muelle (fuera)     | Envíos   | Más adelante: regalos, visitas y caravanas. No sale hasta que haya |
+1. Una pared de nidos en el tejado: no; lo quiere como **centro de todo el multijugador**.
+2. Un edificio propio a la izquierda: bien por dentro, pero pegado a la puerta y **tapando el paso**.
+3. **Una torre de tres alturas que asoma por detrás de la taberna**, por encima del tejado. Es lo que hay en la
+   página, dibujado dentro del motor del juego y probado con su partida.
 
-Lo propuesto en cada punto está en la página y en `puntos.ts`. El punto 13 son mejoras nuestras sobre el
-plan, para debatir: guardarse sin duelo, brindar por una noticia, una meta del mes entre amigos, dejar un
-reto a quien no está y qué va primero de lo de más adelante.
+De cerca se ve en corte, como las salas; al alejar del todo, cerrada, con sus ventanas encendidas de noche. Cada
+sitio es también una pestaña de la ventana:
+
+| Sitio                 | Pestaña  | Qué                                                               |
+| --------------------- | -------- | ----------------------------------------------------------------- |
+| Los nidos (arriba)    | Amigos   | Un nido por amigo (40), encendido si juega; añadir, retar, quitar |
+| La posta              | Noticias | Tablón de amigos y de la Comarca, gaceta                          |
+| La mesa de la comarca | Retos    | Duelos y práctica; más adelante, expedición conjunta y torneo     |
+| La polea (por fuera)  | Envíos   | Más adelante: regalos, visitas y caravanas. No sale hasta que haya |
+
+**Niveles (propuesta):** cada uno sube la torre una altura; los nidos quedan siempre arriba. Con el 1 (60 de oro)
+funciona todo lo online. El 2 (400, la posta) guarda la gaceta, deja elegir qué hazaña sale y qué paloma llevas; el
+3 (900, la mesa) trae el cara a cara con cada amigo, la revancha y el grupo de duelo guardado. Nunca ventaja ni más
+amigos. La lista está en `NIVELES` (`puntos.ts`).
+
+El punto 13 son mejoras nuestras sobre el plan, para debatir: guardarse sin duelo, brindar por una noticia, una
+meta del mes entre amigos, dejar un reto a quien no está y qué va primero de lo de más adelante.
 
 ## Lo que pide si sale así
 
-- Ensanchar el mundo unos tres huecos por la izquierda y correr el pozo.
-- El arte ya está dibujado con la paleta y las piezas del juego (`tools/palomar/torre.ts`, `aves.ts`): se
-  puede pasar a `src/` casi tal cual.
+- **La torre, por detrás:** se pinta como si estuviera en el corte y se aleja desde el ojo (`juego.ts`,
+  `FONDO_Z`): sale con sus píxeles justos y la taberna la tapa. En los bocetos el alejamiento sigue a la cámara; en
+  el juego, el punto fijo tiene que ser el pie de la torre (para que se corra menos que la taberna al mover la
+  vista), con los halos de sus faroles en el mismo grupo.
+- **Dónde:** detrás del tejado más bajo de más de 230 de ancho (`roofRuns`), con el pie 34 por encima del
+  caballete; se levanta sola al crecer la taberna. Hay que contarla en el alto del mundo (`y0`) y en `minZoom`.
+- **La cara cerrada** (`asoma.ts`, `cara({ cerrada })`) va con la tapa de la vista de lejos (`coverFade`).
+- El arte está hecho con la paleta y las piezas del juego (`torre.ts`, `asoma.ts`, `aves.ts`): se puede pasar a
+  `src/` casi tal cual. Toma el tejado y los colores de cada taberna.
 - Del puente: los hechos de la gaceta (clave y hueco, nunca texto; lista en `HECHOS`) y, si se aprueban, el
   brindis y la invitación sin duelo.
 
 ## Rehacer la página
 
-1. `npx vite --port 4174` y, en otra terminal, `ALTO=1 node tools/palomar/captura.mjs <capturas>`: saca la
-   escena de verdad con el edificio puesto en memoria (`juego.ts`).
-2. Recortar cada `t<nivel>-<dia|noche>.png` a 660 × 480 desde (100, 20) y guardarlo como `webp` en
-   `<carpeta>/img/`. Para las opciones de sitio hacen falta además `camino`, `sala` y `tejado` (300 × 170).
+1. `npx vite --port 4174` y, en otra terminal, `ALTO=1 node tools/palomar/captura.mjs <capturas> t0,t1,t2,t3,l0,l1,l2,l3`
+   (`t`, en corte; `l`, de lejos): saca la escena de verdad con la torre puesta en memoria (`juego.ts`). Con
+   `PARTIDA=<json> TEJADO=<n>`, la de una partida guardada y detrás de su tejado `n`. Las partidas no se suben.
+2. Recortar cada toma alrededor del pie de la torre (`torre` y `cam`, en su `.json`): 548 hacia arriba y, a los lados
+   y abajo, lo que diga `CASAS` (`diorama.ts`). Guardarlas como `webp` en `<carpeta>/img/`; las de la partida, con
+   `tu-` delante.
 3. `node tools/palomar/monta.mjs <carpeta>` y subir la carpeta al mismo artefacto.

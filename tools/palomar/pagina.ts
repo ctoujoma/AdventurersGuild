@@ -5,7 +5,17 @@ import { bufferCanvas } from '../../src/art/canvas';
 import { sprite } from '../../src/art/pets';
 import { NIDO, nidoTira } from './aves';
 import { AMIGOS, Diorama, imagen, type Amigo, type Opciones, type Vista } from './diorama';
-import { COMARCA, CUANDO, ESTANCIAS, HECHOS, PUNTOS, type Decision, type Punto } from './puntos';
+import {
+  COMARCA,
+  CUANDO,
+  ESTANCIAS,
+  HECHOS,
+  NIVELES,
+  PUNTOS,
+  type Decision,
+  type Punto,
+} from './puntos';
+import { alto } from './asoma';
 import { escudito, nido, ocupa } from './torre';
 
 type Hijo = Node | string | null | undefined | false;
@@ -217,7 +227,7 @@ const BOCETOS: Record<string, () => HTMLElement> = {
           h(
             'div.estancia',
             {},
-            vivo({ ancho: () => 240, vista: e.id === 'muelle' ? 'muelle' : e.id, noche: true }),
+            vivo({ ancho: () => 236, vista: e.id, nivel: 3, noche: true, amigos: 9 }),
             h(
               'div',
               {},
@@ -235,23 +245,76 @@ const BOCETOS: Record<string, () => HTMLElement> = {
         ),
       ),
     ),
-  plano: () =>
-    h(
-      'div.desliza',
-      { tabindex: 0, role: 'group', 'aria-label': 'Plano del terreno, de izquierda a derecha' },
+  asoma: () => {
+    const c = vivo(
+      { vista: 'lejos', casa: 'tuya', nivel: 3, amigos: 9 },
+      'marco',
+      'La torre, detrás de tu taberna',
+    );
+    const pie = h('p.sub-b', { 'aria-live': 'polite' });
+    const bs: [HTMLElement, () => boolean][] = [];
+    const mira = () => {
+      for (const [b, on] of bs) b.setAttribute('aria-pressed', String(on()));
+      const d = c.d!;
+      pie.textContent =
+        d.casa === 'tuya'
+          ? 'Tu taberna: sale entre los dos bloques, con tu teja y tus colores.'
+          : 'La taberna del primer día: sale por detrás del tejado bajo.';
+    };
+    const b = (t: string, f: () => void, on: () => boolean) => {
+      const e = h(
+        'button.tecla',
+        {
+          onclick: () => {
+            f();
+            mira();
+          },
+        },
+        t,
+      );
+      bs.push([e, on]);
+      return e;
+    };
+    const caja = h(
+      'div.asoma',
+      {},
+      c,
       h(
-        'div.plano',
+        'div.tira',
         {},
-        h('div.pal', { style: 'height:132px' }, 'El Palomar'),
-        h('div', {}, 'camino'),
-        h('div.casa', { style: 'height:120px' }, 'La taberna'),
-        h('div', {}, 'solares'),
-        h('div', {}, 'jardín'),
-        h('div.casa', { style: 'height:76px' }, 'Anexo'),
-        h('div.hueco', { style: 'height:132px;font-size:.9rem' }, 'o al fondo'),
-        h('div.casa', { style: 'height:132px' }, 'El Roble'),
+        b(
+          'De lejos',
+          () => c.d!.mira('lejos'),
+          () => c.d!.vista === 'lejos',
+        ),
+        b(
+          'De cerca',
+          () => c.d!.mira('entera'),
+          () => c.d!.vista === 'entera',
+        ),
+        h('span.hueco'),
+        b(
+          'Tu taberna',
+          () => c.d!.pon({ casa: 'tuya' }),
+          () => c.d!.casa === 'tuya',
+        ),
+        b(
+          'El primer día',
+          () => c.d!.pon({ casa: 'dia1' }),
+          () => c.d!.casa === 'dia1',
+        ),
+        h('span.hueco'),
+        b(
+          'Noche',
+          () => c.d!.pon({ noche: !c.d!.noche }),
+          () => c.d!.noche,
+        ),
       ),
-    ),
+      pie,
+    );
+    queueMicrotask(mira);
+    return caja;
+  },
   calendario: () => {
     const dia = (d: number) => `${((d - 1) / 34) * 100}%`;
     const marca = (d: number, t: string, s: string) =>
@@ -282,40 +345,86 @@ const BOCETOS: Record<string, () => HTMLElement> = {
       ),
     );
   },
-  niveles: () =>
-    h(
-      'div.desliza',
-      { tabindex: 0, role: 'group', 'aria-label': 'Los cuatro estados del edificio' },
+  niveles: () => {
+    const cs = NIVELES.map((n, i) =>
+      vivo(
+        { ancho: () => 300, vista: { cx: 0, cy: -205 }, casa: 'tuya', nivel: i, amigos: i ? 9 : 0 },
+        'marco',
+        n.t,
+      ),
+    );
+    let casa: 'tuya' | 'dia1' = 'tuya';
+    let noche = false;
+    const bs: [HTMLElement, () => boolean][] = [];
+    const b = (t: string, f: () => void, on: () => boolean) => {
+      const e = h(
+        'button.tecla',
+        {
+          'aria-pressed': on(),
+          onclick: () => {
+            f();
+            for (const c of cs) c.d!.pon({ casa, noche });
+            for (const [x, y] of bs) x.setAttribute('aria-pressed', String(y()));
+          },
+        },
+        t,
+      );
+      bs.push([e, on]);
+      return e;
+    };
+    return h(
+      'div',
+      {},
       h(
-        'div.niveles',
-        {},
-        ...(
-          [
-            ['En ruinas', 'Como lo dejó el tío. Solo queda Migas.'],
-            ['Nivel 1', 'Arreglado: ya funciona todo.'],
-            ['Nivel 2', 'Paredes encaladas y zócalos; eliges tu paloma.'],
-            ['Nivel 3', 'Alfombras, banderines, azulejo y oro en la linterna.'],
-          ] as const
-        ).map(([t, d], i) =>
-          h(
-            'figure',
-            {},
-            vivo(
-              { ancho: () => 270, vista: { cx: 270, cy: 240 }, nivel: i, amigos: i ? 9 : 0 },
-              'marco',
-              t,
+        'div.tira',
+        { style: 'margin-bottom:12px' },
+        b(
+          'Tu taberna',
+          () => (casa = 'tuya'),
+          () => casa === 'tuya',
+        ),
+        b(
+          'El primer día',
+          () => (casa = 'dia1'),
+          () => casa === 'dia1',
+        ),
+        h('span.hueco'),
+        b(
+          'Noche',
+          () => (noche = !noche),
+          () => noche,
+        ),
+      ),
+      h(
+        'div.desliza',
+        { tabindex: 0, role: 'group', 'aria-label': 'Los cuatro estados de la torre' },
+        h(
+          'div.niveles',
+          {},
+          ...NIVELES.map((n, i) =>
+            h(
+              'figure',
+              {},
+              cs[i]!,
+              h(
+                'figcaption',
+                {},
+                h('b', {}, n.t),
+                h('small', {}, n.precio),
+                h('ul', {}, ...n.cosas.map((x) => h('li', {}, x))),
+              ),
             ),
-            h('figcaption', {}, h('b', {}, t), h('small', {}, d)),
           ),
         ),
       ),
-    ),
+    );
+  },
   gestos: () => {
     const g = (t: string, d: string, o: Partial<Opciones>) =>
       h(
         'figure',
         {},
-        vivo({ ancho: () => 132, vista: { cx: 270, cy: 210 }, ...o }, 'marco', t),
+        vivo({ ancho: () => 132, vista: { cx: 0, cy: -84 }, ...o }, 'marco', t),
         h('figcaption', {}, h('b', {}, t), h('small', {}, d)),
       );
     return h(
@@ -324,7 +433,7 @@ const BOCETOS: Record<string, () => HTMLElement> = {
       g('Está jugando · No está', 'Encendido y despierta, o a oscuras y dormida.', {
         noche: true,
         amigos: 8,
-        vista: { cx: 232, cy: 205 },
+        vista: { cx: -36, cy: -88 },
         ancho: () => 90,
       }),
       g('Le retas', 'Su paloma sale por el arco con tu carta y vuelve con la respuesta.', {
@@ -338,20 +447,20 @@ const BOCETOS: Record<string, () => HTMLElement> = {
         },
         cada: 7,
       }),
-      g('Llega la gaceta', 'El cuervo se posa en la linterna del tejado con el periódico.', {
+      g('Llega la gaceta', 'El cuervo se posa en la buhardilla con el periódico.', {
         bucle: (d) => d.gaceta(),
         cada: 8,
-        vista: { cx: 274, cy: 100 },
-        ancho: () => 160,
+        vista: { cx: 0, cy: -180 },
+        ancho: () => 170,
       }),
       g('Con 0 amigos', 'Migas, los nidos vacíos y el comedero lleno.', {
         amigos: 0,
-        ancho: () => 200,
+        ancho: () => 190,
       }),
       g('Con 40 amigos', 'El máximo: los nidos justos. Solo se mueven las despiertas.', {
         amigos: 40,
         noche: true,
-        ancho: () => 200,
+        ancho: () => 190,
       }),
     );
   },
@@ -419,7 +528,7 @@ const BOCETOS: Record<string, () => HTMLElement> = {
       h(
         'figure',
         {},
-        vivo({ ancho: () => 240, vista: { cx: 270, cy: 170 }, ...o }),
+        vivo({ ancho: () => 270, vista: { cx: 0, cy: -130 }, ...o }),
         h('div.j.j-carta', {}, ...dentro),
         h('figcaption', {}, h('b', {}, t), h('small', {}, d)),
       );
@@ -447,7 +556,7 @@ const BOCETOS: Record<string, () => HTMLElement> = {
       paso(
         '2. La Comarca, aparte',
         'Dos botones iguales. Se cambia luego en la ventana.',
-        { nivel: 0, amigos: 0, vista: { cx: 270, cy: 330 } },
+        { nivel: 0, amigos: 0, noche: true },
         h('div.j-t', {}, '¿Salir en la Comarca como El Oso Tenaz del Norte?'),
         h(
           'p.j-s',
@@ -581,15 +690,15 @@ const BOCETOS: Record<string, () => HTMLElement> = {
         'figure',
         {},
         vivo(
-          { ancho: () => 200, vista: { cx: 270, cy: 130 }, nivel: 0, amigos: 7 },
+          { ancho: () => 190, vista: { cx: 0, cy: -150 }, nivel: 0, amigos: 9 },
           'marco',
-          'La ruina con palomas esperando en el tejado',
+          'La ruina con palomas esperando en el alero',
         ),
         h(
           'figcaption',
           {},
           h('b', {}, 'Quien ya tenía amigos'),
-          h('small', {}, 'Sus palomas, cada una con su escudo, esperan en el tejado de la ruina.'),
+          h('small', {}, 'Sus palomas, cada una con su escudo, esperan en el alero de la ruina.'),
         ),
       ),
     );
@@ -666,7 +775,10 @@ function comarca(): HTMLElement {
 const GENTE = AMIGOS.slice(0, 6);
 const ESTAN = GENTE.filter((a) => a.esta).length;
 function ventana(movil: boolean): HTMLElement {
-  const esc = vivo({ ancho: () => (movil ? 250 : 300), vista: 'nidos', amigos: 6 }, 'vista');
+  const esc = vivo(
+    { ancho: () => (movil ? 236 : 290), vista: 'nidos', nivel: 3, amigos: 6 },
+    'vista',
+  );
   const dentro = h('div.dentro', { role: 'tabpanel', tabindex: 0 });
   const estado = h('div.j-s');
   const aviso = h('div.aviso.j.j-carta', { role: 'status', hidden: true });
@@ -1031,20 +1143,26 @@ function arriba() {
     aviso.hidden = false;
     if (ms) reloj = window.setTimeout(calla, ms);
   };
-  let cerca = false;
   const d = new Diorama($<HTMLCanvasElement>('#escena canvas'), {
-    ancho: (css) => (css < 620 ? (cerca ? 230 : 285) : cerca ? 250 : 370),
-    vista: 'todo',
+    vista: 'lejos',
+    casa: 'tuya',
+    nivel: 3,
     noche:
       matchMedia('(prefers-color-scheme: dark)').matches ||
       document.documentElement.dataset.theme === 'dark',
-    amigos: 5,
-    toca: (i, _x, y) => {
+    amigos: 9,
+    toca: (i, x, y) => {
+      // De lejos, tocar la torre acerca la vista (como en el juego).
+      if (d.lejos) {
+        if (Math.abs(x) < 130 && y < 0) ve('entera');
+        return;
+      }
       if (i !== null && d.nivel) return ficha(i);
-      const v: Vista =
-        _x > 412 ? 'muelle' : y < 150 ? 'tejado' : y < 255 ? 'nidos' : y < 360 ? 'posta' : 'mesa';
-      const e = ESTANCIAS.find((q) => q.id === v);
-      if (e) di(6000, h('div.j-t', {}, e.nombre), h('p.j-s', {}, e.que));
+      if (Math.abs(x) > 140 || y > 0 || !d.nivel) return;
+      const desde = -alto(d.nivel);
+      const k = x < -100 ? 3 : y < desde + 124 ? 0 : y < desde + 230 ? 1 : 2;
+      const e = ESTANCIAS[k]!;
+      if (y > desde) di(6000, h('div.j-t', {}, e.nombre), h('p.j-s', {}, e.que));
     },
   });
   const reta = (i: number) => {
@@ -1103,35 +1221,55 @@ function arriba() {
   };
   const mandos: (() => void)[] = [];
   const mira = () => mandos.forEach((m) => m());
-  let vista: Vista = 'todo';
   const ve = (v: Vista) => {
-    vista = v;
-    cerca = v !== 'todo';
-    d.mide();
     d.mira(v);
+    mira();
   };
   const vistas: [string, Vista][] = [
-    ['Entero', 'todo'],
-    ...ESTANCIAS.map((e): [string, Vista] => [e.nombre, e.id]),
+    ['De lejos', 'lejos'],
+    ['Entera', 'entera'],
+    ...ESTANCIAS.slice(0, 3).map((e): [string, Vista] => [e.nombre, e.id as Vista]),
   ];
   const accion = (t: string, f: () => void) => h('button.tecla', { onclick: f }, t);
   const listo = () => {
     if (!d.nivel || d.cerrado) d.pon({ nivel: d.nivel || 1, cerrado: false });
-    if (d.amigos < 3) d.pon({ amigos: 5 });
+    if (d.amigos < 3) d.pon({ amigos: 9 });
+    if (d.lejos) d.mira('nidos');
     mira();
   };
   $('#mandos').append(
     grupo(
       'Mirar',
-      vistas.map(([n, v]) => [n, () => ve(v), () => vista === v]),
-    ),
-    grupo(
-      'Amigos',
-      [0, 5, 40].map((n) => [String(n), () => d.pon({ amigos: n }), () => d.amigos === n]),
+      vistas.map(([n, v]) => [
+        n,
+        () => {
+          // Una planta que aún no está: con el nivel que la trae.
+          const pide = v === 'mesa' ? 3 : v === 'posta' ? 2 : 0;
+          if (d.nivel < pide) d.pon({ nivel: pide });
+          ve(v);
+        },
+        () => d.vista === v,
+      ]),
     ),
     grupo(
       'Nivel',
-      ['Ruina', '1', '2', '3'].map((n, i) => [n, () => d.pon({ nivel: i }), () => d.nivel === i]),
+      ['Ruina', '1', '2', '3'].map((n, i) => [
+        n,
+        () => {
+          const falta = (d.vista === 'mesa' && i < 3) || (d.vista === 'posta' && i < 2);
+          d.pon({ nivel: i });
+          if (falta) d.mira('entera');
+        },
+        () => d.nivel === i,
+      ]),
+    ),
+    grupo('Taberna', [
+      ['La tuya', () => d.pon({ casa: 'tuya' }), () => d.casa === 'tuya'],
+      ['La del primer día', () => d.pon({ casa: 'dia1' }), () => d.casa === 'dia1'],
+    ]),
+    grupo(
+      'Amigos',
+      [0, 9, 40].map((n) => [String(n), () => d.pon({ amigos: n }), () => d.amigos === n]),
     ),
     grupo('Hora', [
       ['Día', () => d.pon({ noche: false }), () => !d.noche],

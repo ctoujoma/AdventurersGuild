@@ -103,7 +103,7 @@
         padding: 0 16px;
       }
 
-      /* ---------- Arriba: el edificio vivo ---------- */
+      /* ---------- Arriba: la torre viva ---------- */
       .arriba {
         display: grid;
         gap: 18px;
@@ -471,42 +471,21 @@
         margin: 0 -16px;
         padding: 0 16px 6px;
       }
-      .plano {
-        display: grid;
-        grid-template-columns: 2fr 1fr 4fr 3fr 2fr 3fr 1.4fr 3fr;
-        min-width: 720px;
-        align-items: end;
-        height: 178px;
-        border-bottom: 10px solid #3e8948;
-        text-align: center;
-        font-size: 0.95rem;
-        line-height: 1.2;
+      .asoma .marco {
+        max-width: 760px;
+        height: min(118vw, 680px);
+        margin-bottom: 12px;
+        border-radius: 4px;
       }
-      .plano > div {
-        padding: 6px 4px;
-        display: flex;
+      .asoma .tira {
         align-items: center;
-        justify-content: center;
+      }
+      .hueco {
+        width: 10px;
+      }
+      .sub-b {
         color: var(--suave);
-        height: 34px;
-      }
-      .plano .casa {
-        background: var(--hoja-2);
-        border: 2px solid var(--linea);
-        border-bottom: 0;
-        color: var(--tinta);
-      }
-      .plano .pal {
-        background: var(--candil);
-        border: 2px solid #be4a2f;
-        border-bottom: 0;
-        color: #181425;
-        font-weight: 700;
-      }
-      .plano .hueco {
-        border: 2px dashed var(--marca);
-        border-bottom: 0;
-        color: var(--tinta);
+        margin: 10px 0 0;
       }
       .linea {
         min-width: 680px;
@@ -565,7 +544,15 @@
         scroll-snap-align: start;
       }
       .niveles .marco {
-        height: 450px;
+        height: 600px;
+      }
+      .niveles ul {
+        margin: 6px 0 0;
+        padding-left: 18px;
+        line-height: 1.35;
+      }
+      .niveles li {
+        margin-bottom: 4px;
       }
       figcaption {
         padding-top: 8px;
@@ -1025,15 +1012,14 @@
         <div class="cabeza">
           <h1>El Palomar</h1>
           <p class="lema">
-            El centro de todo lo online: un edificio propio junto a la taberna, con un sitio para
-            cada cosa del plan. Tócalo: los nidos, las plantas, los botones. Es la escena del juego
-            con las palomas dibujadas encima.
+            El centro de todo lo online: una torre que asoma por detrás de la taberna. Esta es la
+            tuya. Toca la torre para acercarte; dentro, toca los nidos y las plantas.
           </p>
         </div>
         <div class="escena" id="escena">
           <canvas
             role="img"
-            aria-label="El Palomar en corte: arriba los nidos con las palomas de los amigos, en medio la posta con el tablón y la imprenta, abajo la mesa de la comarca y, fuera, el carro del muelle"
+            aria-label="La torre del Palomar asomando por detrás de la taberna: arriba los nidos con las palomas de los amigos, en medio la posta con el tablón y la imprenta, y abajo la mesa de la comarca"
           ></canvas>
           <div class="aviso j j-carta" id="aviso" role="status" hidden></div>
         </div>

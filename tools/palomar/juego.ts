@@ -3,13 +3,14 @@
  * decisiones: con `npx vite`, `/tools/palomar/juego.html#debug`. No cambia nada de `src/`: al
  * arrancar añade el dibujo a la escena en memoria. `window.__palomar` dice qué enseñar.
  */
-import { Vector3 } from 'three';
+import { Group, Mesh, Vector3 } from 'three';
 import { ROOM_COST } from '../../src/core/balance';
 import { ROOMS } from '../../src/data/rooms';
+import { parseSave } from '../../src/platform/storage';
 import type { PixelBuffer } from '../../src/art/pixel';
 import { P } from '../../src/art/palette';
 import { GROUND } from '../../src/world/geometry';
-import { bunting, flowerPot, shield } from '../../src/world/props';
+import { shield } from '../../src/world/props';
 import {
   CELL_W,
   DEPTH,
@@ -19,6 +20,7 @@ import {
   roofRuns,
   type RoomsLayout,
 } from '../../src/world/rooms/layout';
+import { quad, type Corners } from '../../src/world/rooms/gl';
 import { RoomScene } from '../../src/world/rooms/RoomScene';
 import { ART } from '../../src/world/rooms/salas';
 import {
@@ -32,7 +34,7 @@ import {
   lantern,
   thick,
 } from '../../src/world/rooms/salas/kit';
-import { scaleAt } from '../../src/world/rooms/view3d';
+import { eyeOf, scaleAt } from '../../src/world/rooms/view3d';
 import type { SceneModel } from '../../src/world/scene';
 import { NIDO, RAZA_IDS, nidoTira } from './aves';
 import {
@@ -47,7 +49,8 @@ import {
   torreon,
   type Hueco,
 } from './dibujo';
-import { buzon, carro, linterna, muestra, salaNidos, salaPosta, salaRetos } from './torre';
+import { cara, estancias } from './asoma';
+import { salaNidos, salaPosta, salaRetos } from './torre';
 
 /** En la sala y el torreón, unos cuantos amigos ya pintados (en el tejado los pone la página). */
 const COLORES = [P.red, P.sky, P.leaf, P.gold, P.rose];
@@ -61,16 +64,25 @@ function puebla(b: PixelBuffer, hs: Hueco[]) {
 }
 
 interface Que {
-  sitio: 'torre' | 'tejado' | 'sala' | 'torreon' | '';
+  sitio: 'asoma' | 'tejado' | 'sala' | 'torreon' | '';
   nivel: number;
   col: number;
+  /** `asoma`: el eje de la torre y su pie (en el mundo), y si se ve cerrada, de lejos. */
+  x?: number;
+  y?: number;
+  lejos?: boolean;
+  noche?: boolean;
 }
 declare global {
   interface Window {
+    __roofRuns: typeof roofRuns;
+    __parseSave: typeof parseSave;
     __palomar: Que;
     __palomarEn?: { x: number; base: number; z: number; w: number; h: number };
   }
 }
+window.__parseSave = parseSave;
+window.__roofRuns = roofRuns;
 window.__palomar ??= { sitio: '', nivel: 2, col: 1 };
 
 /** (La de `RoomScene.ts`, que no se exporta.) */
@@ -101,25 +113,7 @@ proto.yard = function (L: RoomsLayout, model: SceneModel) {
       outdoor: true,
       night: true,
     });
-  if (q.sitio === 'torre') {
-    // La casa de postas: el corte lo pinta el juego; aquí, el remate y lo de fuera.
-    const ruina = q.nivel < 1;
-    const cx = colX(L.b, 0) + CELL_W;
-    const base = floorY(3) - 34;
-    pon(linterna(model.look?.roof, ruina, q.nivel > 2), cx, base, DEPTH / 2);
-    const lado = colX(L.b, 2) + 8;
-    if (!ruina) {
-      luz(cx, base - 36, DEPTH / 2, 60, 1.1);
-      pon(carro(), lado + 58, GROUND, 14);
-      pon(muestra(), lado + 14, GROUND - 58, 4);
-      pon(buzon(), lado + 14, GROUND, 6);
-      if (q.nivel > 2) {
-        pon(bunting(100, '#a22633', '#feae34'), lado + 54, GROUND - 66, 20);
-        pon(flowerPot('p1'), lado + 104, GROUND, 6);
-      }
-      luz(lado + 14, GROUND - 60, 4, 80, 1.1);
-    }
-  } else if (q.sitio === 'tejado') {
+  if (q.sitio === 'tejado') {
     const img = palomarTejado({
       nivel: q.nivel,
       escudo: shield(field, dark, symbol),
@@ -150,6 +144,69 @@ proto.yard = function (L: RoomsLayout, model: SceneModel) {
     puebla(img, huecosTorreon());
     pon(img, L.right + 78, GROUND, 40);
   }
+};
+
+/**
+ * La torre que asoma: se pinta como si estuviera en el corte y luego se aleja **desde el ojo**
+ * (`FONDO_Z` por detrás, y tanto más grande): sale con sus píxeles justos, pero la taberna la tapa y,
+ * al mover la cámara, se corre menos que ella. La luz se calcula donde se pintó.
+ */
+const FONDO_Z = DEPTH + 10;
+const rebuild = proto.rebuild;
+proto.rebuild = function (L: RoomsLayout, model: SceneModel) {
+  rebuild.call(this, L, model);
+  const q = window.__palomar;
+  this.palomar = null;
+  if (q.sitio !== 'asoma') return;
+  const [cx, pie] = [q.x!, q.y!];
+  const antes = new Set(this.world.children);
+  const { field, dark, symbol } = model.crest;
+  const c = cara({
+    nivel: q.nivel,
+    tejado: model.look?.roof,
+    color: field,
+    oscuro: dark,
+    escudo: shield(field, dark, symbol),
+    cerrada: q.lejos,
+  });
+  if (!q.lejos || !q.nivel)
+    estancias(q.nivel).forEach((e, i) => {
+      const room = { id: `pal${i}`, type: e.type, col: 60 + i * 2, floor: 9, w: 1, h: 1 };
+      const rect = { x: cx + e.x - 8, y: pie + e.y, w: e.w + 16, h: e.h };
+      this.roomBox({ ...room, level: q.nivel, spent: 0 }, rect, L.b);
+    });
+  const [x0, y0] = [cx + c.x, pie + c.y];
+  const [x1, y1] = [x0 + c.buf.w, y0 + c.buf.h];
+  const en = (x: number, y: number, z: number) => new Vector3(x, GROUND - y, z);
+  const esquinas = (z: number): Corners => [
+    en(x0, y1, z),
+    en(x1, y1, z),
+    en(x1, y0, z),
+    en(x0, y0, z),
+  ];
+  this.plane(this.world, c.buf, esquinas(0), { ambient: FUERA_DIA, sun: 1, dither: 0 });
+  if (q.lejos && q.noche && q.nivel) {
+    const m = this.look.glow(c.luz, 1);
+    if (m.uniforms.uFade) m.uniforms.uFade.value = 1;
+    this.world.add(new Mesh(quad(esquinas(0.3), this.look), m));
+  }
+  const g = new Group();
+  for (const o of [...this.world.children]) if (!antes.has(o)) g.add(o);
+  this.world.add(g);
+  this.palomar = g;
+};
+const FUERA_DIA = [0.3, 0.28, 0.42];
+/** El grupo, alejado desde donde está el ojo ahora. */
+const draw = proto.draw;
+proto.draw = function () {
+  const g = this.palomar as Group | null;
+  if (g) {
+    const e = eyeOf(this.camera);
+    const s = 1 / scaleAt(FONDO_Z);
+    g.scale.setScalar(s);
+    g.position.set(e.x * (1 - s), (GROUND - e.y) * (1 - s), -FONDO_Z);
+  }
+  draw.call(this);
 };
 
 const PALOMAR = 'palomar' as keyof typeof ROOMS;

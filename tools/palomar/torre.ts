@@ -1,14 +1,12 @@
 /**
- * Boceto de El Palomar como **casa de postas** (no es código del juego): un edificio propio, en
- * corte, con una estancia para cada familia de cosas del online. De arriba abajo: los nidos (los
- * amigos), la posta (el tablón y la gaceta) y la mesa de la comarca (retos y lo que se hace
- * juntos); fuera, el muelle (regalos, visitas y caravanas).
+ * Boceto de El Palomar por dentro (no es código del juego): una estancia para cada familia de cosas
+ * del online. De arriba abajo: los nidos (los amigos), la posta (el tablón y la gaceta) y la mesa de
+ * la comarca (retos y lo que se hace juntos). La torre que las envuelve está en `asoma.ts`.
  */
 import { P } from '../../src/art/palette';
 import { PixelBuffer } from '../../src/art/pixel';
 import { cobweb } from '../../src/world/paint';
 import * as Prop from '../../src/world/props';
-import { roofAt } from '../../src/world/rooms/fachada';
 import {
   FREE,
   FRONT,
@@ -26,11 +24,12 @@ import {
   type Thing,
 } from '../../src/world/rooms/salas/kit';
 import { candleOn, jar, sack, shelf } from '../../src/world/rooms/salas/piezas';
-import type { RoofId } from '../../src/data/custom';
-import { CANDIL, veleta, type Hueco } from './dibujo';
+import { CANDIL, type Hueco } from './dibujo';
 
-/** El interior de cada planta: dos huecos. En la pared del fondo, 189 × 72. */
-export const ANCHO = 236;
+/** El interior de cada planta: la de los nidos, volada y más alta (pared de 152 × 86) y las de abajo
+ * (138 × 72). */
+export const ARRIBA = { w: 190, h: 108 };
+export const ABAJO = { w: 172, h: 90 };
 
 /** Escudos de los amigos de ejemplo: campo, símbolo. */
 export const ESCUDOS: [string, string][] = [
@@ -64,14 +63,14 @@ export function escudito(b: PixelBuffer, x: number, y: number, i: number) {
 // ---------- Arriba: los nidos ----------
 
 const PASO = { x: 13, y: 16 };
-/** Los 40 nidos: dos paredes de 5 × 4 a los lados del gran arco, los primeros junto a él. */
+/** Los 40 nidos: dos paredes de 4 × 5 a los lados del gran arco, los primeros junto a él. */
 export function nidos(): Hueco[] {
   const out: (Hueco & { d: number })[] = [];
   for (const lado of [0, 1])
-    for (let j = 0; j < 4; j++)
-      for (let i = 0; i < 5; i++) {
-        const x = lado ? 119 + i * PASO.x : 57 - i * PASO.x;
-        out.push({ x, y: 6 + j * PASO.y, d: i * 1.2 + Math.abs(j - 1.6) + lado * 0.1 });
+    for (let j = 0; j < 5; j++)
+      for (let i = 0; i < 4; i++) {
+        const x = lado ? 100 + i * PASO.x : 41 - i * PASO.x;
+        out.push({ x, y: 5 + j * PASO.y, d: i * 1.2 + Math.abs(j - 2.2) + lado * 0.1 });
       }
   return out.sort((a, c) => a.d - c.d).map(({ x, y }) => ({ x, y }));
 }
@@ -111,7 +110,7 @@ export function ocupa(
 }
 
 /** El gran arco por el que salen y entran: se ve el cielo. */
-export const ARCO = { cx: 94, x0: 73, x1: 116, y0: 6, y1: 60 };
+export const ARCO = { cx: 76, x0: 58, x1: 94, y0: 12, y1: 68 };
 function arco(b: PixelBuffer) {
   const { cx, x0, x1, y0, y1 } = ARCO;
   const r = (x1 - x0) / 2;
@@ -187,52 +186,47 @@ export const salaNidos = (pinta?: (b: PixelBuffer) => void): RoomArt => ({
     const ruina = room.level < 1;
     // Un zócalo de tabla encalada y los dos muebles de nidos.
     nidos().forEach((h, i) => nido(b, h, ruina && i ? (i * 5) % 4 : 0));
-    for (const x of [3, 117]) {
-      b.rect(x, 3, 68, 2, P.clay);
-      b.hline(x, 3, 68, P.tan);
-      b.hline(x, 5, 68, P.plum);
+    for (const x of [0, 98]) {
+      b.rect(x, 2, 54, 2, P.clay);
+      b.hline(x, 2, 54, P.tan);
     }
     arco(b);
     if (ruina) {
-      cobweb(b, 74, 8, 9, 1);
-      cobweb(b, 114, 10, 8, -1);
+      cobweb(b, 60, 16, 9, 1);
+      cobweb(b, 92, 18, 8, -1);
     } else {
       // Un banderín sobre el arco.
-      b.rect(88, 0, 13, 9, P.wine);
-      b.hline(88, 0, 13, P.gold);
-      b.hline(90, 9, 9, P.wine);
-      b.hline(92, 10, 5, P.wine);
-      b.hline(91, 4, 6, P.sand);
-      b.set(97, 3, P.sand);
-      b.line(92, 3, 94, 1, P.white);
+      b.rect(70, 1, 13, 9, P.wine);
+      b.hline(70, 1, 13, P.gold);
+      b.hline(72, 10, 9, P.wine);
+      b.hline(74, 11, 5, P.wine);
+      b.hline(73, 5, 6, P.sand);
+      b.set(79, 4, P.sand);
+      b.line(74, 4, 76, 2, P.white);
     }
     if (room.level > 2) {
       // Los marcos de los nidos y el arco, con filo de oro.
-      for (const x of [3, 117]) for (let j = 0; j < 5; j++) b.hline(x, 4 + j * 16, 66, P.gold);
-      b.hline(ARCO.x0 - 6, ARCO.y1 + 1, 56, P.gold);
+      for (const x of [1, 99]) for (let j = 0; j < 5; j++) b.hline(x, 4 + j * 16, 52, P.gold);
+      b.hline(ARCO.x0 - 6, ARCO.y1 + 1, 49, P.gold);
     }
     pinta?.(b);
   },
   things(room, w) {
     const t: Thing[] = [
-      hung(lantern(), 52, MID, 0, { ...ceilingGlow(w, 1, 3), power: 1.25, r: 120 }),
-      hung(lantern(), w - 52, MID, 0, { ...ceilingGlow(w, 1, 3), power: 1.25, r: 120 }),
+      hung(lantern(), 46, MID, 0, { ...ceilingGlow(w, 1, 3), power: 1.25, r: 120 }),
+      hung(lantern(), w - 46, MID, 0, { ...ceilingGlow(w, 1, 3), power: 1.25, r: 120 }),
       thick(at(comedero(), w / 2, MID), 6, 'madera'),
-      thick(at(grano(), w - 30, FREE), 8),
-      at(escala(), 14, FRONT + 8),
+      thick(at(grano(), w - 28, FREE), 8),
+      ...(room.level > 1 ? [at(escala(94), 9, FRONT + 8)] : []),
     ];
     if (room.level > 1)
       t.push(
-        at(Prop.flowerPot('palomar'), w - 12, FRONT),
-        at(Prop.flowerPot('posta'), 38, WALL - 8),
+        at(Prop.flowerPot('palomar'), w - 9, FRONT),
+        at(Prop.flowerPot('posta'), 32, WALL - 8),
       );
     return t;
   },
-  ruin: (_r, w) => [
-    at(Prop.brokenChair(), w - 40, WALL - 6),
-    at(escala(), 14, FRONT + 8),
-    thick(at(grano(), 60, FREE), 8),
-  ],
+  ruin: (_r, w) => [at(Prop.brokenChair(), w - 40, WALL - 6), thick(at(grano(), 60, FREE), 8)],
   ownLamp: true,
 });
 
@@ -372,7 +366,7 @@ const mostrador = () =>
 /** Con lujo (el último nivel): alfombra de la casa con cenefa de oro. */
 const alfombra: NonNullable<RoomArt['floor']> = (b, room) => {
   if (room.level < 3) return;
-  const [x0, y0, w, h] = [58, 6, b.w - 100, b.h - 11];
+  const [x0, y0, w, h] = [36, 6, b.w - 72, b.h - 11];
   b.rect(x0, y0, w, h, P.wine);
   b.rect(x0 + 2, y0 + 1, w - 4, h - 2, P.gold);
   b.rect(x0 + 3, y0 + 2, w - 6, h - 4, P.wine);
@@ -399,38 +393,36 @@ export const salaPosta: RoomArt = {
   floor: alfombra,
   wall(b, room) {
     if (room.level < 1) {
-      casillas(b, 118, 14, 7, 5, 3);
+      casillas(b, 96, 14, 4, 5, 3);
       b.rect(20, 10, 60, 44, P.bark);
       b.rect(22, 12, 56, 40, P.rust);
       b.line(22, 12, 77, 51, P.bark);
       cobweb(b, 22, 12, 12, 1);
       return;
     }
-    tablon(b, 9, 14);
+    tablon(b, 7, 14);
     // Tres copas en la repisa del rincón, y el ojo de buey.
-    const r = 11;
+    const r = 9;
     for (let y = -r - 3; y <= r + 3; y++)
       for (let x = -r - 3; x <= r + 3; x++) {
         const d = Math.hypot(x, y);
-        if (d <= r && x && y) b.clear(97 + x, 24 + y);
-        else if (d <= r) b.set(97 + x, 24 + y, P.rust);
-        else if (d <= r + 3) b.set(97 + x, 24 + y, d > r + 2 ? P.plum : x + y < 0 ? P.tan : P.oak);
+        if (d <= r && x && y) b.clear(92 + x, 24 + y);
+        else if (d <= r) b.set(92 + x, 24 + y, P.rust);
+        else if (d <= r + 3) b.set(92 + x, 24 + y, d > r + 2 ? P.plum : x + y < 0 ? P.tan : P.oak);
       }
-    casillas(b, 119, 8, 7, 4);
-    shelf(b, 117, 46, 66);
-    [0, 1, 2, 3].forEach((k) => jar(b, 121 + k * 6, 46, k + 1, k % 2 === 0));
-    b.rect(150, 41, 14, 5, P.wine);
-    b.rect(152, 37, 12, 4, P.ocean);
-    b.hline(150, 41, 14, P.red);
-    b.rect(168, 40, 11, 6, P.tan);
-    b.vline(173, 40, 6, P.red);
+    casillas(b, 107, 8, 3, 4);
+    shelf(b, 105, 46, 30);
+    [0, 1].forEach((k) => jar(b, 108 + k * 6, 46, k + 1, k % 2 === 0));
+    b.rect(121, 41, 12, 5, P.wine);
+    b.rect(122, 37, 10, 4, P.ocean);
+    b.hline(121, 41, 12, P.red);
   },
   things: (_r, w) => [
-    hung(chandelier(2), 121, MID, 0, { ...ceilingGlow(w, 1, 3), power: 1.15, r: 150 }),
-    hung(tendedero(), 186, MID + 14, 2),
-    thick(at(imprenta(), 206, FREE), 12, 'madera'),
-    thick(at(mostrador(), 146, MID - 4, 0, candle(24, 60, 0.6)), 9, 'madera'),
-    at(escala(), 14, FRONT + 8),
+    hung(chandelier(2), 96, MID, 0, { ...ceilingGlow(w, 1, 3), power: 1.15, r: 150 }),
+    hung(tendedero(), 136, MID + 14, 2),
+    thick(at(imprenta(), 146, FREE), 12, 'madera'),
+    thick(at(mostrador(), 92, MID - 4, 0, candle(24, 60, 0.6)), 9, 'madera'),
+    at(escala(), 9, FRONT + 8),
   ],
   ruin: (_r, w) => [
     at(Prop.brokenChair(), 70, WALL - 6),
@@ -638,19 +630,16 @@ export const salaRetos: RoomArt = {
       return;
     }
     if (room.level > 2) guirnalda(b, 4, b.w - 6, 5);
-    mapaTapiz(b, 55, 17);
-    pendon(b, 17, 13, 0, 30);
-    pendon(b, 35, 13, 1, 30);
-    pendon(b, 142, 13, 2, 30);
-    pendon(b, 160, 13, 4, 30);
+    mapaTapiz(b, 29, 17);
+    pendon(b, 8, 13, 0, 30);
+    pendon(b, 117, 13, 1, 30);
   },
   things: (_r, w) => [
     hung(chandelier(2), w / 2, MID, 0, { ...ceilingGlow(w, 1, 3), color: LANTERN, r: 160 }),
-    at(astillero(), 38, WALL - 2),
-    at(gong(), w - 28, WALL - 4),
+    at(astillero(), 28, WALL - 2),
+    at(gong(), w - 24, WALL - 4),
     thick(at(mesa(), w / 2, MID - 6, 0, candle(30, 70, 0.5)), 10, 'madera'),
-    at(bancoLargo(), w / 2 - 66, MID - 8),
-    at(Prop.stool(), w / 2 + 62, MID - 10),
+    at(Prop.stool(), w - 16, MID - 16),
   ],
   ruin: (_r, w) => [
     at(Prop.brokenChair(), 60, WALL - 6),
@@ -662,113 +651,6 @@ export const salaRetos: RoomArt = {
 
 // ---------- Fuera ----------
 
-/** El remate del tejado: una linterna con arcos por la que asoman, su cono y la veleta. */
-export function linterna(tejado: RoofId = 'teja', ruina = false, oro = false): PixelBuffer {
-  const [w, h, cx] = [58, 96, 29];
-  const b = Prop.piece(
-    w,
-    h,
-    (p) => {
-      // El cuerpo, de tabla, con tres arcos.
-      p.rect(cx - 17, 46, 34, 50, P.oak);
-      for (let x = cx - 17; x < cx + 17; x += 5) p.vline(x, 46, 50, P.rust);
-      p.vline(cx - 17, 46, 50, P.tan);
-      for (const x of [cx - 13, cx - 4, cx + 5]) {
-        p.rect(x, 52, 8, 13, P.black);
-        p.set(x, 52, P.oak);
-        p.set(x + 7, 52, P.oak);
-        if (!ruina) {
-          p.rect(x + 1, 58, 6, 7, P.orange);
-          p.rect(x + 1, 60, 6, 5, P.gold);
-        }
-      }
-      p.rect(cx - 21, 65, 42, 3, P.clay);
-      p.hline(cx - 21, 65, 42, P.tan);
-      p.hline(cx - 21, 68, 42, P.plum);
-      // El cono de teja.
-      for (let y = 16; y < 48; y++) {
-        const m = 2 + (y - 16) * 0.68;
-        for (let x = Math.round(cx - m); x < cx + m; x++) {
-          const u = (x - cx) / m;
-          if (ruina && u > 0.1 && y > 30 && y < 40) continue;
-          let c = roofAt(ruina ? 'tablilla' : tejado, x, y, 5);
-          if (u > 0.4) c = P.brick;
-          if (ruina) c = u > 0.3 ? P.plum : P.rust;
-          p.set(x, y, y % 5 === 4 ? P.wine : c);
-        }
-      }
-      p.hline(cx - 24, 48, 48, oro ? P.gold : P.plum);
-      if (oro) {
-        p.hline(cx - 21, 65, 42, P.gold);
-        for (let y = 20; y < 48; y += 1)
-          for (const s of [-1, 1]) p.set(Math.round(cx + s * (1 + (y - 16) * 0.68)), y, P.gold);
-      }
-    },
-    'black',
-  );
-  if (!ruina) b.blit(veleta(true), cx - 10, -1);
-  return b;
-}
-
-/** El carro de la posta, cargado: paquetes con lazo, un barril y la jaula. */
-export const carro = () =>
-  Prop.piece(74, 46, (p) => {
-    // La carga.
-    p.rect(8, 10, 16, 14, P.tan);
-    p.hline(8, 10, 16, P.sand);
-    p.vline(15, 10, 14, P.red);
-    p.vline(16, 10, 14, P.wine);
-    p.hline(8, 16, 16, P.red);
-    p.ellipse(13, 8, 3, 2, P.red);
-    p.ellipse(19, 8, 3, 2, P.red);
-    p.rect(26, 14, 13, 10, P.ocean);
-    p.hline(26, 14, 13, P.sky);
-    p.vline(32, 14, 10, P.gold);
-    p.hline(26, 18, 13, P.gold);
-    p.rect(28, 5, 10, 9, P.leaf);
-    p.hline(28, 5, 10, P.lime);
-    p.vline(33, 5, 9, P.white);
-    p.ellipse(46, 17, 5.5, 7, P.oak);
-    p.hline(41, 13, 11, P.steel);
-    p.hline(41, 20, 11, P.steel);
-    // La jaula de las palomas.
-    p.rect(53, 8, 12, 16, P.black);
-    for (let x = 53; x < 66; x += 3) p.vline(x, 8, 16, P.gold);
-    p.hline(53, 8, 12, P.gold);
-    p.rect(57, 16, 5, 5, P.white);
-    p.set(61, 17, P.orange);
-    // La caja del carro y las ruedas.
-    p.rect(3, 24, 66, 9, P.oak);
-    p.hline(3, 24, 66, P.tan);
-    p.hline(3, 28, 66, P.rust);
-    p.hline(3, 32, 66, P.bark);
-    p.rect(27, 25, 14, 7, P.wine);
-    p.hline(27, 25, 14, P.gold);
-    p.rect(31, 27, 6, 4, P.sand);
-    p.line(68, 28, 73, 38, P.rust);
-    for (const x of [16, 55]) {
-      p.ellipse(x, 36, 9, 9, P.rust);
-      p.ellipse(x, 36, 7, 7, P.bark);
-      p.line(x - 6, 36, x + 6, 36, P.clay);
-      p.line(x, 30, x, 42, P.clay);
-      p.line(x - 4, 32, x + 4, 40, P.oak);
-      p.line(x + 4, 32, x - 4, 40, P.oak);
-      p.ellipse(x, 36, 2, 2, P.gold);
-    }
-  });
-/** El buzón de la posta, con su paloma y la banderita levantada. */
-export const buzon = () =>
-  Prop.piece(20, 40, (p) => {
-    p.rect(8, 18, 4, 22, P.rust);
-    p.vline(8, 18, 22, P.clay);
-    p.rect(2, 6, 16, 13, P.wine);
-    p.ellipse(9.5, 7, 8, 5, P.red);
-    p.rect(2, 8, 16, 1, P.gold);
-    p.rect(5, 11, 10, 2, P.black);
-    p.rect(6, 13, 6, 3, P.sand);
-    p.vline(18, 1, 10, P.gold);
-    p.rect(14, 1, 5, 4, P.lemon);
-  });
 /** La muestra de hierro de la posta: la paloma con su carta. */
 export const muestra = () =>
   Prop.piece(30, 30, (p) => {

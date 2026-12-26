@@ -29,7 +29,7 @@ export const CUANDO: Record<Cuando, string> = {
   luego: 'Más adelante',
 };
 export interface Estancia {
-  id: 'nidos' | 'posta' | 'mesa' | 'muelle';
+  id: 'nidos' | 'posta' | 'mesa' | 'polea';
   nombre: string;
   pestana: string;
   que: string;
@@ -76,10 +76,10 @@ export const ESTANCIAS: Estancia[] = [
     ],
   },
   {
-    id: 'muelle',
-    nombre: 'El muelle',
+    id: 'polea',
+    nombre: 'La polea',
     pestana: 'Envíos',
-    que: 'Fuera, junto al camino: el carro de la posta y el buzón. Lo que va y viene entre tabernas.',
+    que: 'Por fuera, colgada del piso de los nidos: una cesta que sube y baja. Lo que va y viene entre tabernas.',
     cosas: [
       ['Regalos', 'Una ronda para la taberna de un amigo.', 'luego'],
       ['Visitar su taberna', 'En directo, y dejar propina.', 'luego'],
@@ -93,7 +93,7 @@ export const PUNTOS: Punto[] = [
     n: 1,
     titulo: 'Lo que se hace en él',
     intro:
-      'Todo el plan online, repartido por sitios. Cada estancia es también una pestaña de la ventana, así que solo hay que aprenderse cuatro.',
+      'Todo el plan online, repartido por sitios. Cada sitio de la torre es también una pestaña de la ventana, así que solo hay que aprenderse cuatro.',
     boceto: 'estancias',
     decisiones: [
       {
@@ -103,18 +103,18 @@ export const PUNTOS: Punto[] = [
         opciones: [
           {
             id: 'cuatro',
-            t: 'Cuatro: nidos, posta, mesa y muelle',
+            t: 'Cuatro: nidos, posta, mesa y polea',
             d: 'Amigos, noticias, retos y envíos. Lo que venga después cae en una de ellas.',
           },
           {
             id: 'tres',
-            t: 'Tres, sin muelle',
-            d: 'Regalar, visitar y mandar materiales, solo desde la ficha del amigo. El edificio queda más recogido.',
+            t: 'Tres, sin polea',
+            d: 'Regalar, visitar y mandar materiales, solo desde la ficha del amigo. La torre queda más recogida.',
           },
           {
             id: 'arena',
-            t: 'Cinco: con la Arena en el sótano',
-            d: 'Todo lo online en un solo edificio. Reabre lo que ya decidiste (la Arena, sala aparte).',
+            t: 'Cinco: con la Arena al pie',
+            d: 'Todo lo online en la torre. Reabre lo que ya decidiste (la Arena, sala aparte).',
           },
         ],
         porque:
@@ -149,7 +149,7 @@ export const PUNTOS: Punto[] = [
           {
             id: 'crece',
             t: 'Aparece cuando llega',
-            d: 'Al principio, el edificio con sus tres plantas. El carro y el buzón llegan con los regalos, y con ellos la pestaña «Envíos».',
+            d: 'La polea se cuelga el día que haya regalos, y con ella sale la pestaña «Envíos». (En los dibujos ya está, para que la veas.)',
           },
           {
             id: 'lona',
@@ -166,40 +166,50 @@ export const PUNTOS: Punto[] = [
     n: 2,
     titulo: 'Dónde va',
     intro:
-      'Es el centro de lo online, así que le doy edificio propio. A la izquierda de la taberna no se construye nada y es por donde pasa el camino.',
-    boceto: 'plano',
+      'Lo que me has pedido: una torre que asoma por detrás de la taberna. No quita sitio, no tapa la puerta y se ve desde lejos. Esta es la tuya. Aléjate y acércate:',
+    boceto: 'asoma',
     decisiones: [
       {
-        id: 'sitio',
-        pregunta: '¿En qué sitio?',
-        rec: 'camino',
+        id: 'asoma',
+        pregunta: '¿Por dónde asoma?',
+        rec: 'hueco',
         opciones: [
           {
-            id: 'camino',
-            t: 'Edificio propio, junto al camino',
-            d: 'Dos huecos por tres plantas, a la izquierda. No quita sitio a nada, no se mueve con las obras y queda al lado de la puerta.',
-            img: 'camino',
+            id: 'hueco',
+            t: 'Por el tejado más bajo, y la puedes correr',
+            d: 'Sale sola donde menos tape. En la tuya cae justo entre los dos bloques. Con «Mover» la pasas a otro tejado, gratis.',
           },
           {
-            id: 'fondo',
-            t: 'Edificio propio, al fondo',
-            d: 'A la derecha del todo, como El Roble. Mismo dibujo, pero hay que ir a buscarlo.',
+            id: 'centro',
+            t: 'Siempre por el centro',
+            d: 'Igual para todos. Si el centro es lo más alto de tu taberna, la torre sube mucho.',
           },
           {
-            id: 'dentro',
-            t: 'Una sala de la taberna',
-            d: 'Un hueco o dos, donde quieras. Quita sitio a lo que da de comer y no cabe todo el plan.',
-            img: 'sala',
-          },
-          {
-            id: 'tejado',
-            t: 'Encima del tejado',
-            d: 'Mi primera idea, la que has visto a medias: una pared de nidos. Bonita de lejos, pequeña para ser el centro.',
-            img: 'tejado',
+            id: 'punta',
+            t: 'Siempre por un extremo',
+            d: 'Deja libre el centro. Se ve más suelta, como otro edificio.',
           },
         ],
         porque:
-          'Se ve al abrir el juego, tiene sitio para lo que venga y convive con la torre. Pide ensanchar el mundo unos tres huecos por la izquierda y correr el pozo.',
+          'Cada taberna tiene su forma: la torre se acomoda a la que haya, y manda el jugador.',
+      },
+      {
+        id: 'crece',
+        pregunta: '¿Y cuando la taberna crece por debajo?',
+        rec: 'sube',
+        opciones: [
+          {
+            id: 'sube',
+            t: 'La torre sube con ella',
+            d: 'Sus plantas quedan siempre por encima del tejado que tiene delante. Sola y sin coste.',
+          },
+          {
+            id: 'fija',
+            t: 'Altura fija, muy alta desde el principio',
+            d: 'No se mueve nunca, pero al empezar queda enorme al lado de una taberna pequeña.',
+          },
+        ],
+        porque: 'Nunca se tapa nada que haya que tocar, y no hay que pensar en ella al construir.',
       },
     ],
   },
@@ -218,7 +228,7 @@ export const PUNTOS: Punto[] = [
           {
             id: 'ruina',
             t: 'Está en ruinas desde el día 1 y se arregla',
-            d: 'Disponible al acabar el cuaderno. Arreglar sí se puede antes de pagar la deuda. En las partidas ya empezadas aparece solo.',
+            d: 'Asoma rota por detrás desde el principio. Disponible al acabar el cuaderno. Arreglar sí se puede antes de pagar la deuda. En las partidas ya empezadas aparece solo.',
           },
           {
             id: 'deuda',
@@ -258,44 +268,54 @@ export const PUNTOS: Punto[] = [
   },
   {
     n: 4,
-    titulo: 'Tamaño y niveles',
+    titulo: 'Qué da cada nivel',
     intro:
-      'Arreglarlo lo abre todo. Subirlo solo lo pone más bonito: nunca da ventaja ni más amigos. De ruina a lujo, así:',
+      'Con el nivel 1 funciona todo lo online. Cada nivel de más sube la torre una altura y trae comodidades: nunca ventaja, ni más amigos, ni nada que se cierre a quien no lo tenga.',
     boceto: 'niveles',
     decisiones: [
       {
         id: 'niveles',
-        pregunta: '¿Cuántos niveles?',
-        rec: 'tres',
+        pregunta: '¿Cómo crece?',
+        rec: 'alturas',
         opciones: [
           {
-            id: 'tres',
-            t: 'Tres: arreglado, encalado y de lujo',
-            d: 'Orientativo: 60, 400 y 900 de oro. El último es un capricho para cuando el oro sobra.',
+            id: 'alturas',
+            t: 'Una altura por nivel: 60, 400 y 900 de oro',
+            d: 'La planta nueva se mete por debajo y los nidos suben siempre arriba. Se nota desde lejos.',
           },
-          { id: 'dos', t: 'Dos', d: 'Arreglado y de lujo. Menos escalones y menos dibujo.' },
           {
-            id: 'plantas',
-            t: 'Planta a planta, como El Roble',
-            d: 'Cada nivel arregla una estancia. Más progreso, pero hay que pagar para poder retar.',
+            id: 'entera',
+            t: 'Las tres alturas desde el nivel 1',
+            d: 'Los niveles solo la adornan. Al empezar pesa mucho al lado de una taberna pequeña.',
+          },
+          {
+            id: 'uno',
+            t: 'Un solo nivel',
+            d: 'Se arregla y ya está. Menos trabajo, y nada que mejorar.',
           },
         ],
         porque:
-          'En el modo libre sobra oro y faltan cosas en que gastarlo. Un edificio que todos tus amigos conocen es buen sitio para presumir.',
+          'El mejor premio por subirla es verla crecer. Y la torre va a la medida de la taberna: baja al principio, imponente al final.',
       },
       {
         id: 'mejoras',
-        pregunta: '¿Qué traen los niveles, además del aspecto?',
-        rec: 'paloma',
+        pregunta: '¿Te valen las comodidades de cada nivel?',
+        rec: 'si',
         opciones: [
           {
-            id: 'paloma',
-            t: 'Elegir tu paloma',
-            d: 'Plumaje y lazo. Es la que ven tus amigos en su palomar y la que les lleva tus retos.',
+            id: 'si',
+            t: 'Sí, las de la lista',
+            d: 'Son para quien juega mucho con amigos. Ninguna hace falta para jugar.',
           },
-          { id: 'aspecto', t: 'Solo el aspecto', d: 'El edificio más bonito y ya está.' },
+          {
+            id: 'aspecto',
+            t: 'No, que solo cambie el aspecto',
+            d: 'Más sencillo de hacer. La pregunta «¿para qué la subo?» se queda en «porque es bonita».',
+          },
+          { id: 'otras', t: 'Cambiaría alguna', d: 'Dime cuál en la nota.' },
         ],
-        porque: 'Es personal, se ve en casa de los demás y no da ninguna ventaja.',
+        porque:
+          'Todas se guardan en tu aparato, sin pedir nada nuevo al puente, y cada una pega con la planta que llega.',
       },
     ],
   },
@@ -398,7 +418,7 @@ export const PUNTOS: Punto[] = [
     n: 7,
     titulo: 'La ventana',
     intro:
-      'Tocar el edificio abre esto. Arriba se ve la estancia de verdad; debajo, lo que se hace en ella. Pruébala: las pestañas, un amigo, «Retar».',
+      'Tocar la torre abre esto. Arriba se ve la estancia de verdad; debajo, lo que se hace en ella. Pruébala: las pestañas, un amigo, «Retar».',
     boceto: 'ventana',
     decisiones: [
       {
@@ -414,7 +434,7 @@ export const PUNTOS: Punto[] = [
           {
             id: 'casa',
             t: 'La casa es el menú',
-            d: 'Pantalla entera con el edificio y un cartel en cada objeto. Muy vistoso, pero cada cosa queda a un toque más.',
+            d: 'Pantalla entera con la torre y un cartel en cada objeto. Muy vistoso, pero cada cosa queda a un toque más.',
           },
           {
             id: 'botones',
@@ -423,7 +443,7 @@ export const PUNTOS: Punto[] = [
           },
         ],
         porque:
-          'Es como funciona ya El Roble, vale igual en móvil y escritorio y no esconde a los amigos.',
+          'Se tienen todas desde el nivel 1, aunque su planta aún no esté. Vale igual en móvil y escritorio y no esconde a los amigos.',
       },
       {
         id: 'poramigo',
@@ -459,7 +479,7 @@ export const PUNTOS: Punto[] = [
           {
             id: 'paso',
             t: 'Un cuervo de paso',
-            d: 'La suelta y se va. Con Carbón, la trae él y se queda en la linterna del tejado. Sigue dando +1 de fama cada 15 días.',
+            d: 'La suelta y se va. Con Carbón, la trae él y se queda en la buhardilla. Sigue dando +1 de fama cada 15 días.',
           },
           {
             id: 'compra',
@@ -535,7 +555,7 @@ export const PUNTOS: Punto[] = [
           {
             id: 'despues',
             t: 'Al abrirlo por primera vez',
-            d: 'Se arregla sin preguntas. Quien diga que no, ya ha pagado por un edificio apagado.',
+            d: 'Se arregla sin preguntas. Quien diga que no, ya ha pagado por una torre apagada.',
           },
         ],
         porque: 'Nadie paga por algo que luego no quiere encender.',
@@ -693,7 +713,7 @@ export const PUNTOS: Punto[] = [
           {
             id: 'esperan',
             t: 'Sus palomas esperan en la ruina',
-            d: 'No pierde a nadie y sigue viéndolos y retándolos desde el menú. Las palomas, posadas en el tejado roto, piden obra. Le cuesta lo mismo que a todos.',
+            d: 'No pierde a nadie y sigue viéndolos y retándolos desde el menú. Las palomas, posadas en el alero roto, piden obra. Le cuesta lo mismo que a todos.',
           },
           {
             id: 'gratis',
@@ -795,8 +815,46 @@ export const PUNTOS: Punto[] = [
           { id: 'visita', t: 'Visitar su taberna', d: 'Lo más vistoso, y bastante más trabajo.' },
           { id: 'asalto', t: 'Asaltar su taberna', d: 'Lo que decía el plan. Espera al combate.' },
         ],
-        porque: 'Es lo más barato de hacer, da un motivo para entrar cada día y estrena el muelle.',
+        porque: 'Es lo más barato de hacer, da un motivo para entrar cada día y estrena la polea.',
       },
+    ],
+  },
+];
+
+/** Qué trae cada nivel (el 0 es la ruina). */
+export const NIVELES: { t: string; precio: string; cosas: string[] }[] = [
+  {
+    t: 'En ruinas',
+    precio: 'Del tío Fausto',
+    cosas: ['Asoma rota por detrás.', 'Solo queda Migas.'],
+  },
+  {
+    t: '1 · Los nidos',
+    precio: '60 de oro',
+    cosas: [
+      'Amigos: verlos, retarlos y añadirlos.',
+      'Tablón de amigos y de la Comarca.',
+      'La gaceta del día.',
+    ],
+  },
+  {
+    t: '2 · La posta',
+    precio: '400 de oro',
+    cosas: [
+      'La gaceta se guarda: los 30 últimos números.',
+      'Eliges qué hazaña tuya sale en la de tus amigos.',
+      'El podio de los meses pasados.',
+      'Eliges tu paloma: plumaje y lazo.',
+    ],
+  },
+  {
+    t: '3 · La mesa',
+    precio: '900 de oro',
+    cosas: [
+      'Tu cara a cara con cada amigo: ganados y perdidos.',
+      'La revancha, con un toque.',
+      'Tu grupo de duelo, guardado y listo.',
+      'Oro, alfombras y gallardetes con tus colores.',
     ],
   },
 ];

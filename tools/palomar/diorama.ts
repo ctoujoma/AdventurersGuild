@@ -1,6 +1,6 @@
 /**
  * El Palomar vivo de la página de decisiones: el fondo es una captura de la escena del juego
- * (`captura.cjs`) y encima, a un píxel por píxel, las palomas. No es código del juego.
+ * (`captura.mjs`) y encima, a un píxel por píxel, las palomas. No es código del juego.
  */
 import { P } from '../../src/art/palette';
 import { PixelBuffer } from '../../src/art/pixel';
@@ -8,6 +8,7 @@ import { bufferCanvas } from '../../src/art/canvas';
 import { RAVEN_F, ravenStrip, type Strip } from '../../src/art/pets';
 import { NIDO, RAZA_IDS, VUELO, cosas, nidoTira, palomaTira, type Raza } from './aves';
 import { CANDIL } from './dibujo';
+import { alto, estancias } from './asoma';
 import { ARCO, escudito, nidos } from './torre';
 
 export interface Amigo {
@@ -28,24 +29,43 @@ export const AMIGOS: Amigo[] = NOMBRES.map((nombre, i) => ({
   esta: i === 0 || i === 2 || (i > 4 && (i * 7) % 11 < 3),
 }));
 
-/** Lo que se ha recortado de las capturas (su esquina) y dónde cae la pared de los nidos. */
-export const FONDO = { x: 100, y: 20, w: 660, h: 480 };
-const OX = 288 - FONDO.x;
-const OY = 192 - FONDO.y;
-export const NIDOS = nidos().map((h) => ({ x: h.x + OX, y: h.y + OY }));
-const A = { x0: ARCO.x0 + OX, x1: ARCO.x1 + OX, y0: ARCO.y0 + OY, y1: ARCO.y1 + OY };
-const BARRA = A.y1 - 8;
-const SUELO = 267 - FONDO.y;
-
-/** Dónde mirar: entero o cada estancia (centro en el fondo). */
-export const VISTAS = {
-  todo: { cx: 300, cy: 240 },
-  nidos: { cx: 270, cy: 205 },
-  posta: { cx: 270, cy: 312 },
-  mesa: { cx: 270, cy: 416 },
-  muelle: { cx: 440, cy: 410 },
-  tejado: { cx: 274, cy: 95 },
+/**
+ * Los fondos: la taberna del primer día y la del usuario. Todo se mide desde el pie de la torre: `x`
+ * desde su eje e `y` hacia abajo (así vale lo mismo en las dos).
+ */
+export const CASAS = {
+  dia1: { pre: '', w: 800, h: 858, eje: 400 },
+  tuya: { pre: 'tu-', w: 1036, h: 966, eje: 518 },
 };
+export type Casa = keyof typeof CASAS;
+const PIE = 548;
+/** El ojo de cada toma (ver `captura.mjs`): con él, dónde cae la pared del fondo. */
+const OJO = [-150, -150, -190, -245];
+const HUECOS = nidos();
+/** Dónde queda cada cosa del piso de los nidos, según el nivel. */
+export function sitios(nivel: number) {
+  const e = estancias(nivel)[0]!;
+  const ox = -76;
+  const oy = Math.round(OJO[nivel]! + 0.8 * (e.y - OJO[nivel]!));
+  return {
+    nidos: HUECOS.map((h) => ({ x: h.x + ox, y: h.y + oy })),
+    arco: { x0: ARCO.x0 + ox, x1: ARCO.x1 + ox, y0: ARCO.y0 + oy, y1: ARCO.y1 + oy },
+    barra: ARCO.y1 + oy - 8,
+    suelo: e.y + e.h - (nivel < 2 ? 8 : 2),
+    alero: -alto(nivel),
+  };
+}
+
+/** Dónde mirar: el centro (según el nivel) y cuántos píxeles del juego a lo ancho (móvil, escritorio). */
+export const VISTAS = {
+  lejos: { ancho: [560, 740], cy: () => -110 },
+  entera: { ancho: [390, 500], cy: (n: number) => 40 - (alto(n) + 150) / 2 },
+  nidos: { ancho: [230, 250], cy: (n: number) => -alto(n) + 62 },
+  posta: { ancho: [230, 250], cy: (n: number) => (n > 2 ? -167 : -61) },
+  mesa: { ancho: [230, 250], cy: () => -61 },
+  polea: { ancho: [230, 250], cy: (n: number) => (n > 2 ? -190 : -84), cx: -96 },
+  tejado: { ancho: [230, 250], cy: (n: number) => -alto(n) - 50 },
+} satisfies Record<string, { ancho: [number, number]; cy: (n: number) => number; cx?: number }>;
 export type Vista = keyof typeof VISTAS;
 
 // ---------- Dibujos ----------
@@ -151,11 +171,12 @@ interface Pasea {
   hasta: number;
   zona: [number, number];
 }
+type Tramo = [number, number, number, number, number, number];
 interface Vuela {
   quien: Raza | 'cuervo';
   /** Tramos: de dónde a dónde, cuánto dura y si va por detrás (se ve solo por el arco). */
   tramos: {
-    p: [number, number, number, number, number, number];
+    p: Tramo;
     t: number;
     arco?: boolean;
     fin?: () => void;
@@ -163,13 +184,13 @@ interface Vuela {
   n: number;
   t: number;
   carga?: 'carta' | 'gaceta';
-  escala?: number;
 }
 
 export interface Opciones {
-  /** Cuántos píxeles del juego se quieren ver a lo ancho, como poco. */
-  ancho: (css: number) => number;
+  /** Cuántos píxeles del juego se quieren ver a lo ancho, como poco (si no, los de la vista). */
+  ancho?: (css: number) => number;
   vista: Vista | { cx: number; cy: number };
+  casa?: Casa;
   nivel?: number;
   noche?: boolean;
   amigos?: number;
@@ -218,9 +239,14 @@ export class Diorama {
   amigos: number;
   cerrado: boolean;
   gente: Amigo[];
-  cx: number;
-  cy: number;
-  private meta: { cx: number; cy: number };
+  casa: Casa;
+  vista: Vista | null;
+  cx = 0;
+  cy = 0;
+  private meta = { cx: 0, cy: 0 };
+  /** Lo cerrada que está la torre (0, en corte; 1, como se ve de lejos). */
+  private tapa = 0;
+  private t = 0;
   private ctx: CanvasRenderingContext2D;
   private s = 1;
   private vw = 1;
@@ -246,10 +272,13 @@ export class Diorama {
     this.amigos = o.amigos ?? 5;
     this.cerrado = !!o.cerrado;
     this.gente = o.gente ?? AMIGOS;
-    const v = typeof o.vista === 'string' ? VISTAS[o.vista] : o.vista;
-    this.cx = v.cx;
-    this.cy = v.cy;
-    this.meta = { ...v };
+    this.casa = o.casa ?? 'dia1';
+    this.vista = typeof o.vista === 'string' ? o.vista : null;
+    if (typeof o.vista !== 'string') this.meta = { ...o.vista };
+    this.apunta();
+    this.cx = this.meta.cx;
+    this.cy = this.meta.cy;
+    this.tapa = this.lejos ? 1 : 0;
     this.puebla();
     vivos.add(this);
     mirador.observe(canvas);
@@ -262,10 +291,12 @@ export class Diorama {
         const y = ((e.clientY - r.top) / r.height) * this.vh + this.py;
         let mejor = -1;
         let d = 13;
-        NIDOS.slice(0, this.amigos).forEach((h, i) => {
-          const k = Math.hypot(h.x + 5 - x, h.y + 7 - y);
-          if (k < d) [mejor, d] = [i, k];
-        });
+        sitios(this.nivel)
+          .nidos.slice(0, this.lejos ? 0 : this.amigos)
+          .forEach((h, i) => {
+            const k = Math.hypot(h.x + 5 - x, h.y + 7 - y);
+            if (k < d) [mejor, d] = [i, k];
+          });
         o.toca!(mejor < 0 ? null : mejor, x, y);
       });
     }
@@ -277,20 +308,51 @@ export class Diorama {
     return { x: ((x - this.px) * this.s) / dpr, y: ((y - this.py) * this.s) / dpr };
   }
 
-  pon(c: Partial<Pick<Diorama, 'nivel' | 'noche' | 'amigos' | 'cerrado' | 'gente'>>) {
+  get lejos() {
+    return this.vista === 'lejos';
+  }
+  private get fondo() {
+    return CASAS[this.casa];
+  }
+  /** Adónde mirar, según la vista y el nivel. */
+  private apunta() {
+    if (!this.vista) return;
+    const v: { cy: (n: number) => number; cx?: number } = VISTAS[this.vista];
+    this.meta = { cx: v.cx ?? 0, cy: v.cy(this.nivel) };
+  }
+  pon(c: Partial<Pick<Diorama, 'nivel' | 'noche' | 'amigos' | 'cerrado' | 'gente' | 'casa'>>) {
     Object.assign(this, c);
     this.fuera.clear();
     this.vuelan = [];
+    this.cuervo = null;
+    this.apunta();
+    if (quieto()) this.salta();
     this.puebla();
-    this.pinta();
+    this.mide();
   }
-  mira(v: Vista, yaMismo = false) {
-    this.meta = { ...VISTAS[v] };
-    if (yaMismo || quieto()) {
-      this.cx = this.meta.cx;
-      this.cy = this.meta.cy;
-      this.pinta();
+  private salta() {
+    this.cx = this.meta.cx;
+    this.cy = this.meta.cy;
+    this.tapa = this.lejos ? 1 : 0;
+  }
+  mira(v: Vista) {
+    const s0 = this.s;
+    this.vista = v;
+    this.apunta();
+    if (quieto()) this.salta();
+    this.mide();
+    // Acercarse o alejarse, como en el juego: el lienzo nuevo entra al tamaño que tenía el de antes.
+    if (s0 !== this.s && !quieto()) {
+      const k = Math.max(1, s0 / this.s);
+      const [cx, cy] = [this.cx, this.cy];
+      this.canvas.animate([{ transform: `scale(${k === 1 ? 1 : k})` }, { transform: 'scale(1)' }], {
+        duration: 380,
+        easing: 'cubic-bezier(.2,.7,.2,1)',
+      });
+      this.cx = cx;
+      this.cy = cy;
     }
+    arranca();
   }
 
   mide() {
@@ -298,14 +360,17 @@ export class Diorama {
     const dpr = devicePixelRatio || 1;
     const [w, h] = [caja.clientWidth * dpr, caja.clientHeight * dpr];
     if (!w || !h) return;
-    this.s = Math.max(1, Math.floor(w / this.o.ancho(caja.clientWidth)));
-    this.vw = Math.min(FONDO.w, Math.ceil(w / this.s));
-    this.vh = Math.min(FONDO.h, Math.ceil(h / this.s));
+    const css = caja.clientWidth;
+    const F = this.fondo;
+    const quiere = this.o.ancho?.(css) ?? VISTAS[this.vista ?? 'nidos'].ancho[css < 620 ? 0 : 1]!;
+    this.s = Math.max(1, Math.round(w / quiere));
+    this.vw = Math.min(F.w, Math.ceil(w / this.s));
+    this.vh = Math.min(F.h, Math.ceil(h / this.s));
     // Que tape la caja entera aunque el fondo se quede corto.
     while (this.vw * this.s < w - 1 || this.vh * this.s < h - 1) {
       this.s++;
-      this.vw = Math.min(FONDO.w, Math.ceil(w / this.s));
-      this.vh = Math.min(FONDO.h, Math.ceil(h / this.s));
+      this.vw = Math.min(F.w, Math.ceil(w / this.s));
+      this.vh = Math.min(F.h, Math.ceil(h / this.s));
     }
     this.canvas.width = this.vw;
     this.canvas.height = this.vh;
@@ -323,25 +388,26 @@ export class Diorama {
         amigo,
         x,
         y,
-        izq: x > 280,
+        izq: x > 0,
         f: VUELO.posa,
         hasta: 0.5 + p.length * 0.7,
         zona,
       });
-    uno('migas', -1, 226, SUELO + 1, [190, 330]);
+    const S = sitios(this.nivel);
+    uno('migas', -1, -46, S.suelo, [-74, 60]);
     if (!this.nivel)
-      // En la ruina, los amigos de antes esperan en el tejado.
+      // En la ruina, los amigos de antes esperan en el alero roto.
       this.gente.slice(0, Math.min(this.amigos, 14)).forEach((a, i) => {
-        const x = 266 + (i % 2 ? -1 : 1) * (22 + (i >> 1) * 15);
-        uno(a.raza, i, x, 95 + Math.round((Math.abs(x - 266) * 50) / 139), [x, x]);
+        const x = (i % 2 ? -1 : 1) * (8 + (i >> 1) * 15);
+        uno(a.raza, i, x, S.alero - 1, [x, x]);
       });
     else if (!this.cerrado) {
       const on = this.gente.slice(0, this.amigos).filter((a) => a.esta);
-      if (on.length) uno(on[0]!.raza, -1, A.x0 + 12, BARRA, [A.x0 + 6, A.x1 - 8]);
-      if (on.length > 1) uno(on[1]!.raza, -1, 270, 235, [262, 288]);
+      if (on.length) uno(on[0]!.raza, -1, -8, S.barra, [-13, 10]);
+      if (on.length > 1) uno(on[1]!.raza, -1, 26, S.suelo, [20, 70]);
       if (on.length > 4) {
-        uno(on[2]!.raza, -1, 312, SUELO, [290, 372]);
-        uno(on[3]!.raza, -1, A.x1 - 10, BARRA, [A.x0 + 20, A.x1 - 8]);
+        uno(on[2]!.raza, -1, -24, S.suelo, [-40, -10]);
+        uno(on[3]!.raza, -1, 9, S.barra, [-6, 12]);
       }
     }
     this.pasean = p;
@@ -351,40 +417,54 @@ export class Diorama {
 
   /** Un vuelo que sale por el arco y se ve luego lejos, por fuera. */
   private sale(quien: Raza, de: { x: number; y: number }, carga: 'carta', fin?: () => void) {
+    const b = sitios(this.nivel).barra;
     this.vuelan.push({
       quien,
       n: 0,
       t: 0,
       carga,
       tramos: [
-        { p: [de.x + 5, de.y + 6, 268, 175, 276, BARRA - 5], t: 0.75 },
-        { p: [276, BARRA - 5, 262, 196, 236, 178], t: 0.7, arco: true },
-        { p: [120, 150, 60, 60, -60, 20], t: 1.7, fin },
+        ...(this.lejos
+          ? []
+          : [
+              { p: [de.x + 5, de.y + 6, -8, b - 40, 0, b - 5] as Tramo, t: 0.75 },
+              { p: [0, b - 5, -14, b - 24, -40, b - 36] as Tramo, t: 0.7, arco: true },
+            ]),
+        { p: [-120, b - 30, -190, b - 120, -340, b - 170], t: 1.7, fin },
       ],
     });
   }
   private entra(quien: Raza, a: { x: number; y: number }, carga: 'carta', fin?: () => void) {
+    const b = sitios(this.nivel).barra;
     this.vuelan.push({
       quien,
       n: 0,
       t: 0,
       carga,
       tramos: [
-        { p: [-40, 30, 40, 70, 128, 160], t: 1.5 },
-        { p: [232, 176, 250, 190, 270, BARRA - 4], t: 0.7, arco: true },
-        { p: [270, BARRA - 4, 272, 176, a.x, a.y], t: 0.8, fin },
+        {
+          p: [-330, b - 160, -220, b - 110, -118, b - 34],
+          t: 1.5,
+          fin: this.lejos ? fin : undefined,
+        },
+        ...(this.lejos
+          ? []
+          : [
+              { p: [-44, b - 38, -26, b - 24, -6, b - 4] as Tramo, t: 0.7, arco: true },
+              { p: [-6, b - 4, -4, b - 40, a.x, a.y] as Tramo, t: 0.8, fin },
+            ]),
       ],
     });
   }
   /** Retas a un amigo: su paloma sale con tu carta y, al rato, vuelve. */
   reta(i: number, alSalir?: () => void, alVolver?: () => void) {
-    if (this.fuera.has(i) || !NIDOS[i]) return;
+    const h = sitios(this.nivel).nidos[i];
+    if (this.fuera.has(i) || !h) return;
     if (quieto()) {
       alSalir?.();
       setTimeout(() => alVolver?.(), 900);
       return;
     }
-    const h = NIDOS[i]!;
     this.fuera.add(i);
     this.pluma(h.x + 5, h.y + 4);
     const raza = this.gente[i]!.raza;
@@ -403,17 +483,18 @@ export class Diorama {
     if (quieto()) return void llega?.();
     this.fuera.add(i);
     const raza = this.gente[i]!.raza;
-    this.entra(raza, { x: 262, y: 228 }, 'carta', () => {
-      this.pluma(262, 226);
+    const y = sitios(this.nivel).suelo;
+    this.entra(raza, { x: 0, y: y - 9 }, 'carta', () => {
+      if (!this.lejos) this.pluma(0, y - 12);
       this.pasean.push({
         quien: raza,
         amigo: 100 + i,
-        x: 262,
-        y: 235,
+        x: 0,
+        y,
         izq: false,
         f: VUELO.hincha,
         hasta: 1.2,
-        zona: [262, 262],
+        zona: [0, 0],
       });
       llega?.();
     });
@@ -425,9 +506,9 @@ export class Diorama {
     this.fuera.delete(i);
     this.pinta();
   }
-  /** El cuervo llega con la gaceta y se posa en la linterna del tejado. */
+  /** El cuervo llega con la gaceta y se posa en la viga de la buhardilla. */
   gaceta(llega?: () => void) {
-    const en = { x: 297, y: 91 };
+    const en = { x: 14, y: -alto(this.nivel) - 21 };
     if (quieto()) {
       this.cuervo = { ...en, f: RAVEN_F.perch, hasta: 9 };
       this.pinta();
@@ -441,7 +522,7 @@ export class Diorama {
       carga: 'gaceta',
       tramos: [
         {
-          p: [-30, 60, 160, 10, en.x, en.y - 6],
+          p: [-330, en.y - 40, -150, en.y - 90, en.x, en.y - 6],
           t: 2.6,
           fin: () => {
             this.cuervo = { ...en, f: RAVEN_F.caw, hasta: 1 };
@@ -471,6 +552,8 @@ export class Diorama {
     const k = 1 - Math.exp(-dt * 7);
     this.cx += (this.meta.cx - this.cx) * k;
     this.cy += (this.meta.cy - this.cy) * k;
+    const quiere = this.lejos ? 1 : 0;
+    this.tapa += Math.sign(quiere - this.tapa) * Math.min(Math.abs(quiere - this.tapa), dt * 3);
     for (const p of this.pasean) {
       p.hasta -= dt;
       if (p.hasta > 0) continue;
@@ -514,29 +597,38 @@ export class Diorama {
     }
     this.pinta();
   }
-  private t = 0;
-
   pinta() {
     const { ctx, vw, vh } = this;
-    const img = imagen(`t${this.nivel}-${this.noche ? 'noche' : 'dia'}`, () => this.pinta());
-    this.px = Math.round(Math.min(FONDO.w - vw, Math.max(0, this.cx - vw / 2)));
-    this.py = Math.round(Math.min(FONDO.h - vh, Math.max(0, this.cy - vh / 2)));
+    const F = this.fondo;
+    const de = (que: 't' | 'l') =>
+      imagen(`${F.pre}${que}${this.nivel}-${this.noche ? 'noche' : 'dia'}`, () => this.pinta());
+    const lista = (i: HTMLImageElement) => i.complete && i.naturalWidth > 0;
+    this.px = Math.round(Math.min(F.w - F.eje - vw, Math.max(-F.eje, this.cx - vw / 2)));
+    // De lejos, que nunca se corte la veleta.
+    const arriba = this.cy - vh / 2;
+    const y0 = this.lejos ? Math.min(arriba, -alto(this.nivel) - 170) : arriba;
+    this.py = Math.round(Math.min(F.h - PIE - vh, Math.max(-PIE, y0)));
     ctx.setTransform(1, 0, 0, 1, -this.px, -this.py);
     ctx.imageSmoothingEnabled = false;
-    if (img.complete && img.naturalWidth) ctx.drawImage(img, 0, 0);
-    else {
+    const abierta = this.tapa < 1 ? de('t') : null;
+    const cerrada = this.tapa > 0 ? de('l') : null;
+    const una = [abierta, cerrada].filter((i) => i && lista(i));
+    if (!una.length) {
       ctx.fillStyle = this.noche ? '#0b0a18' : '#28508a';
       ctx.fillRect(this.px, this.py, vw, vh);
       return;
     }
-    if (this.nivel) this.pintaNidos();
-    for (const p of this.pasean) {
-      const c = perfil(p.quien, p.f, p.izq, this.noche && !this.nivel);
-      ctx.drawImage(c, Math.round(p.x - c.width / 2), Math.round(p.y - c.height + 1));
-      if (p.amigo >= 0) {
-        if (p.amigo >= 100) ctx.drawImage(cosa('carta'), Math.round(p.x + 5), p.y - 3);
-        else if (!this.nivel) ctx.drawImage(chapa(this.gente[p.amigo]!.escudo), p.x - 3, p.y + 1);
-      }
+    if (abierta && lista(abierta)) {
+      ctx.drawImage(abierta, -F.eje, -PIE);
+      if (this.nivel) this.pintaNidos();
+      this.pintaGente();
+    }
+    if (cerrada && lista(cerrada)) {
+      ctx.globalAlpha = una.length > 1 ? this.tapa : 1;
+      ctx.drawImage(cerrada, -F.eje, -PIE);
+      ctx.globalAlpha = 1;
+      if (!this.nivel) this.pintaGente();
+      else if (this.tapa > 0.6 && !this.cerrado) this.pintaBando();
     }
     for (const v of this.vuelan) this.pintaVuelo(v);
     if (this.cuervo) {
@@ -556,8 +648,36 @@ export class Diorama {
       }
   }
 
+  private pintaGente() {
+    const { ctx } = this;
+    for (const p of this.pasean) {
+      const c = perfil(p.quien, p.f, p.izq, this.noche && !this.nivel);
+      ctx.drawImage(c, Math.round(p.x - c.width / 2), Math.round(p.y - c.height + 1));
+      if (p.amigo >= 100) ctx.drawImage(cosa('carta'), Math.round(p.x + 5), p.y - 3);
+      else if (p.amigo >= 0)
+        ctx.drawImage(chapa(this.gente[p.amigo]!.escudo), Math.round(p.x) - 3, p.y + 1);
+    }
+  }
+  /** De lejos, las que están despiertas dan vueltas a la torre. */
+  private pintaBando() {
+    const on = this.gente.slice(0, this.amigos).filter((a) => a.esta);
+    const y0 = sitios(this.nivel).alero - 46;
+    ['migas' as Raza, ...on.map((a) => a.raza)].slice(0, 7).forEach((r, i) => {
+      const a = this.t * 0.55 + i * 0.42 + (i % 2) * 0.13;
+      const x = Math.cos(a) * (168 + (i % 3) * 14);
+      const y = y0 + Math.sin(a) * 26 + Math.sin(this.t * 2 + i) * 3 + (i % 3) * 9;
+      // Por detrás del cucurucho no se ven.
+      if (Math.sin(a) < 0 && Math.abs(x) < 72) return;
+      const ala = Math.floor(this.t * 8 + i * 1.7);
+      const f = [VUELO.sube, VUELO.plana, VUELO.baja, VUELO.plana][ala % 4]!;
+      const c = perfil(r, f, Math.sin(a) > 0, this.noche);
+      this.ctx.drawImage(c, Math.round(x - c.width / 2), Math.round(y - c.height / 2));
+    });
+  }
+
   private pintaNidos() {
     const { ctx } = this;
+    const NIDOS = sitios(this.nivel).nidos;
     if (this.cerrado) {
       for (const h of NIDOS) ctx.drawImage(postigo(), h.x, h.y);
       this.gente.slice(0, this.amigos).forEach((a, i) => {
@@ -617,7 +737,8 @@ export class Diorama {
     const f = cuervo
       ? RAVEN_F.fly + (ala % 2)
       : [VUELO.sube, VUELO.plana, VUELO.baja, VUELO.plana][ala % 4]!;
-    const c = perfil(v.quien, f, izq, this.noche && !tr.arco && tr.p[1] < 170 && v.n !== 1);
+    const A = sitios(this.nivel).arco;
+    const c = perfil(v.quien, f, izq, this.noche && Math.abs(x) > 100);
     ctx.save();
     if (tr.arco) {
       const r = (A.x1 - A.x0) / 2;
