@@ -4371,6 +4371,10 @@ button.trait[aria-pressed='true'] {
   width: 100% !important;
   height: 100% !important;
 }
+/* El terreno, algo más apagado: que resalten las marcas y las caras. */
+.map.is-color .map-layer {
+  filter: saturate(0.72) brightness(0.82);
+}
 .map-routes {
   position: absolute;
   inset: 0;
@@ -4406,24 +4410,20 @@ button.trait[aria-pressed='true'] {
   font: inherit;
   cursor: pointer;
 }
-.map-place.on i {
-  background: var(--gold);
+/* Donde no pasa nada, el sitio solo está dibujado: se toca igual, y al señalarlo se marca. */
+.map-place.is-quieto:hover::after,
+.map-place.on:not(.is-guarida)::after {
+  content: '';
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--gold);
   box-shadow: 0 0 0 2px var(--ink);
-}
-.map-place i {
-  width: 5px;
-  height: 5px;
-  background: var(--rust);
-  box-shadow: 0 0 0 1px var(--sand);
 }
 /* Las guaridas de los jefes vencidos: la cara del jefe en vez del punto (ui/Guarida.tsx). */
 .map-place.is-guarida {
   z-index: 2;
   width: 44px;
   height: 42px;
-}
-.map-place.is-guarida small {
-  top: calc(50% + 19px);
 }
 .emblema {
   position: relative;
@@ -4508,29 +4508,25 @@ button.trait[aria-pressed='true'] {
   white-space: nowrap;
   pointer-events: none;
 }
-.map-place small,
-.map-tavern small {
-  margin-top: 1px;
-  font-size: var(--t-s);
-  line-height: 1;
-  color: var(--bark);
-  white-space: nowrap;
-  text-shadow:
-    0 0 2px var(--sand),
-    0 0 2px var(--sand);
-}
-/* El nombre de un sitio, en una etiqueta de pergamino: se lee sobre el bosque o el agua. */
+/* El nombre de un sitio, en letra clara con contorno y sin caja: tapa menos el dibujo. */
 .map-place small {
   position: absolute;
-  top: calc(50% + 5px);
+  top: calc(50% + var(--bajo, 9px));
   left: 50%;
   transform: translateX(-50%);
-  margin: 0;
-  padding: 1px 3px;
-  color: var(--plum);
-  text-shadow: none;
-  background: rgba(234, 212, 170, 0.88);
-  box-shadow: 0 0 0 1px rgba(79, 47, 45, 0.55);
+  font: var(--t-s) / 1 var(--pixel);
+  color: var(--white);
+  white-space: nowrap;
+  text-shadow:
+    1px 0 var(--ink),
+    -1px 0 var(--ink),
+    0 1px var(--ink),
+    0 -1px var(--ink),
+    1px 1px var(--ink),
+    -1px -1px var(--ink),
+    1px -1px var(--ink),
+    -1px 1px var(--ink),
+    0 2px var(--ink);
 }
 .map-tavern {
   display: flex;
@@ -4547,14 +4543,14 @@ button.trait[aria-pressed='true'] {
   filter: drop-shadow(0 1px 0 var(--sand));
 }
 .map-tavern small {
-  padding: 1px 3px;
-  font-family: var(--pixel);
-  color: var(--text-bad);
-  text-shadow: none;
-  background: rgba(234, 212, 170, 0.92);
+  margin-top: 1px;
+  padding: 2px 4px;
+  font: var(--t-s) / 1 var(--pixel);
+  color: var(--gold);
+  white-space: nowrap;
+  background: var(--ink);
   box-shadow: 0 0 0 1px var(--wine);
 }
-.map-pin,
 .map-party,
 .map-missing {
   display: grid;
@@ -4570,17 +4566,24 @@ button.trait[aria-pressed='true'] {
   cursor: pointer;
   box-shadow: 0 0 0 2px var(--ink);
 }
+/* Los encargos de un sitio: una placa con «!» o cuántos hay, y el borde del peligro más alto. */
 .map-pin {
-  /* Encima de los pasos de la historia (si comparten sitio, el toque es para el encargo). */
   z-index: 2;
-  /* Encima del punto de su sitio (y al lado si hay más de uno), en píxeles de pantalla. */
-  transform: translate(
-      calc(-50% + var(--dx, 0px) * var(--inv, 1)),
-      calc(-50% - 14px * var(--inv, 1))
-    )
-    scale(var(--inv, 1));
-  background: var(--bien);
-  border-radius: 50% 50% 50% 0;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  font: var(--t-m) / 1 var(--pixel);
+  color: var(--ink);
+  cursor: pointer;
+  background: var(--papel);
+  /* --dx: a un lado si comparte sitio con otra marca (en píxeles de pantalla). */
+  transform: translate(calc(-50% + var(--dx, 0px) * var(--inv, 1)), -50%) scale(var(--inv, 1));
+  box-shadow:
+    0 0 0 2px var(--c, var(--bien)),
+    0 0 0 4px var(--ink);
 }
 /* Lo que se ve pequeño se toca grande: 32 px alrededor (U14). */
 .map-pin::after,
@@ -4596,18 +4599,16 @@ button.trait[aria-pressed='true'] {
   transform: translate(-50%, -50%);
 }
 .map-pin.danger-medio {
-  background: var(--gold);
-  color: var(--ink);
+  --c: var(--gold);
 }
 .map-pin.danger-alto {
-  background: var(--aviso);
-  color: var(--ink);
+  --c: var(--aviso);
 }
 .map-pin.danger-letal {
-  background: var(--mal);
+  --c: var(--mal);
 }
 .map-pin.danger-x {
-  background: var(--grape);
+  --c: var(--grape);
 }
 .map-party {
   /* --dx: a un lado si hay otro grupo en el mismo sitio (en píxeles de pantalla). */
@@ -4741,31 +4742,11 @@ button.trait[aria-pressed='true'] {
   }
 }
 
-.map-threat-line {
-  margin: 0;
-  min-height: 28px;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-family: var(--pixel);
-  font-size: var(--t-s);
-  color: var(--text-bad);
-  cursor: pointer;
-}
 .map-threat-trend.up {
-  color: var(--text-bad);
+  color: var(--coral, var(--mal));
 }
 .map-threat-trend.down {
-  color: var(--text-good);
-}
-.map-threat-more {
-  display: inline-grid;
-  place-items: center;
-  width: 14px;
-  height: 14px;
-  margin-left: 2px;
-  color: var(--text-light);
-  background: var(--wine);
+  color: var(--bien);
 }
 /* Qué es la amenaza: la barra con sus tramos, lo que pasa en cada uno y hacia dónde va. */
 .map-threat-info {
@@ -4852,20 +4833,7 @@ button.trait[aria-pressed='true'] {
   font-size: var(--t-s);
   color: var(--text-light);
 }
-.map-key .lg-step {
-  border-radius: 50%;
-}
-.map-key .lg-zone {
-  display: inline-block;
-  width: 13px;
-  height: 13px;
-  box-sizing: border-box;
-  border: 2px dashed rgba(166, 38, 52, 0.85);
-  border-radius: 50%;
-  background: repeating-linear-gradient(-45deg, rgba(190, 38, 51, 0.35) 0 2px, transparent 2px 5px);
-}
-
-/* Encima del mapa, arriba a la izquierda: la amenaza. */
+/* Encima del mapa: qué es la amenaza, al tocar su chapa en la barra de arriba. */
 .map-over {
   position: absolute;
   left: 6px;
@@ -4878,16 +4846,62 @@ button.trait[aria-pressed='true'] {
   gap: 6px;
   pointer-events: none;
 }
-.map-over > * {
+.map-over.con-modos {
+  top: 46px;
+}
+.map-barra {
+  flex: none;
+  padding: 2px 2px 4px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.map-chapa {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 9px;
+  border: 0;
+  font: var(--t-s) / 1 var(--pixel);
+  color: var(--white);
+  background: var(--velo-fuerte);
+  box-shadow: 0 0 0 2px var(--fondo-oscuro-2);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.map-chapa:hover,
+.map-chapa.is-on {
+  box-shadow: 0 0 0 2px var(--gold);
+}
+.map-chapa > i {
+  width: 9px;
+  height: 9px;
+  background: var(--papel);
+}
+.map-chapa.es-fuera > i {
+  background: var(--sky);
+}
+.map-chapa.es-historias > i {
+  background: var(--wine);
+  box-shadow: 0 0 0 1px var(--gold);
+}
+.map-chapa.es-guaridas > i {
+  background: var(--gold);
+}
+.map-chapa.es-perdidos > i {
+  background: var(--grape);
+}
+.map-chapa.es-amenaza > i {
+  background: var(--mal);
+}
+.map-over > .map-threat-info {
   pointer-events: auto;
   padding: 4px 8px;
   background: var(--sand);
   box-shadow:
     0 0 0 2px var(--bark),
     0 0 0 4px var(--ink);
-}
-.map-over > :empty {
-  display: none;
 }
 .map-level {
   align-self: center;
@@ -5220,18 +5234,8 @@ button.trait[aria-pressed='true'] {
   flex-wrap: wrap;
   gap: 4px;
 }
-.lg-pin {
-  background: var(--leaf);
-}
 .lg-party {
   background: var(--sky);
-}
-.lg-missing {
-  background: var(--plum);
-}
-.lg-step.now {
-  background: var(--red);
-  color: var(--white);
 }
 
 /* ---------- Cadenas de misiones ---------- */
@@ -5267,7 +5271,7 @@ button.trait[aria-pressed='true'] {
    siguiente, a trazos que avanzan hacia él. Una historia terminada queda apagada. */
 .map-routes .thread line {
   stroke: var(--red);
-  stroke-width: calc(1.4px * var(--u, 1));
+  stroke-width: calc(2px * var(--u, 1));
 }
 .map-routes .thread path {
   fill: var(--red);
@@ -5283,14 +5287,12 @@ button.trait[aria-pressed='true'] {
 }
 .map-step {
   position: absolute;
-  /* A la izquierda del punto del sitio, sin pisar el nombre. */
-  transform: translate(calc(-50% - 14px * var(--inv, 1)), calc(-50% - 3px * var(--inv, 1)))
-    scale(var(--inv, 1));
+  z-index: 2;
+  transform: translate(calc(-50% + var(--dx, 0px) * var(--inv, 1)), -50%) scale(var(--inv, 1));
   display: grid;
   place-items: center;
   padding: 0;
   border: 0;
-  border-radius: 50%;
   font-family: var(--pixel);
   cursor: pointer;
 }
@@ -5302,23 +5304,28 @@ button.trait[aria-pressed='true'] {
     0 0 0 1px var(--wine),
     0 0 0 2px var(--sand);
 }
+/* El paso de ahora, en la placa roja de su historia; con el encargo esperando, en oro y latiendo. */
 .map-step.now {
-  z-index: 1;
-  width: 15px;
-  height: 15px;
-  font-size: var(--t-s);
+  width: 20px;
+  height: 20px;
+  font-size: var(--t-m);
   color: var(--white);
-  background: var(--red);
+  background: var(--wine);
   box-shadow:
-    0 0 0 1px var(--ink),
-    0 0 0 2px var(--sand);
-  animation: step-pulse 1.4s ease-in-out infinite;
+    0 0 0 2px var(--fog),
+    0 0 0 4px var(--ink);
+}
+.map-step.now.is-espera {
+  box-shadow:
+    0 0 0 2px var(--gold),
+    0 0 0 4px var(--ink);
+  animation: step-pulse 1.4s steps(4) infinite;
 }
 @keyframes step-pulse {
   50% {
     box-shadow:
-      0 0 0 1px var(--ink),
-      0 0 0 4px rgba(228, 59, 68, 0.35);
+      0 0 0 2px var(--white),
+      0 0 0 4px var(--ink);
   }
 }
 /* Pasos de la historia dentro de la ficha. */
@@ -5373,12 +5380,6 @@ button.trait[aria-pressed='true'] {
   color: var(--text-soft);
   box-shadow: inset 0 0 0 1px var(--text-soft);
 }
-.map-pin.chain {
-  box-shadow:
-    0 0 0 2px var(--gold),
-    0 0 0 4px var(--ink);
-}
-
 /* ---------- Sucesos y amenaza ---------- */
 .eventcard {
   max-width: 420px;
