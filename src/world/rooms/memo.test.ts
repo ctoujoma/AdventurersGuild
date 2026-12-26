@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PixelBuffer } from '../../art/pixel';
-import { forget, memo, memoOf } from './memo';
+import { forget, memo, memoOf, memoRound } from './memo';
 
 describe('caché de dibujos', () => {
   it('con la misma clave da el mismo dibujo sin volver a hacerlo', () => {
@@ -27,6 +27,26 @@ describe('caché de dibujos', () => {
     let again = false;
     memo('2', () => ((again = true), big()));
     expect(again).toBe(true);
+  });
+
+  it('lo que usan los dos últimos montajes se queda, aunque pase del tope', () => {
+    forget();
+    let made = 0;
+    const big = () => (made++, new PixelBuffer(2000, 2000));
+    const montaje = (keys: string) => {
+      memoRound();
+      for (const k of keys) memo(k, big);
+    };
+    // Una taberna grande: cuatro dibujos no caben en el tope, pero no se repintan en cada obra.
+    montaje('abcd');
+    montaje('abce');
+    expect(made).toBe(5);
+    montaje('abcd'); // deshacer: el de antes sigue ahí
+    expect(made).toBe(5);
+    montaje('abcd');
+    montaje('abcdf'); // «e» ya no la usa nadie: se va
+    montaje('abcde');
+    expect(made).toBe(7);
   });
 
   it('lo hecho a partir de otro dibujo se guarda con él', () => {
