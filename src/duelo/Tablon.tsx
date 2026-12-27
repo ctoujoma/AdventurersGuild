@@ -165,7 +165,7 @@ export function Tablon({ juego, nombre }: { juego: GameState | null; nombre: str
             {
               clave: 'yo',
               puesto: null,
-              nombre: t('tablon.tu', { nombre }),
+              nombre: t('tablon.tu', { nombre: amigos.apodo || nombre }),
               escudo: [c.color, c.symbol],
               debajo: rango(gradoDe(juego.rep)),
               valor: mia[cual],

@@ -27,6 +27,7 @@ puente:
   escribe: "Escribe el código de tu amigo"
   entra: "Entrar"
   malo: "Ese código no es. Son cinco letras."
+  de_amigo: "Ese es el código de un jugador, para pedirle amistad en El Palomar. El de un duelo tiene cinco letras."
   di: "Dile este código a tu amigo"
   enlace: "Copiar enlace"
   # Lo que pasa mientras no se han juntado.
@@ -46,7 +47,7 @@ puente:
 # Los amigos: la lista vive en cada juego; se guardan si quieren los dos.
 amigos:
   titulo: "Tus amigos"
-  ninguno: "Todavía ninguno. Juega con alguien usando un código y podréis guardaros."
+  ninguno: "Todavía ninguno. En El Palomar puedes pedir amistad con un código."
   mirando: "Mirando quién está…"
   esta: "Está en el juego"
   no_esta: "No está"

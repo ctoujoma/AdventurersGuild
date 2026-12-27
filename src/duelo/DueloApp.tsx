@@ -16,7 +16,7 @@ import { list, t } from '../textos';
 import { VERSION } from '../version';
 import { mantenDespierta, vigilaSueno } from '../platform/despierta';
 import { PUENTE, PorPuente } from '../platform/puente';
-import { leeCodigo } from '../../puente/codigo';
+import { leeCodigo, leeFijo } from '../../puente/codigo';
 import type { PorNo } from '../../puente/buzon';
 import { amigos, type Amigo, type Reto } from '../platform/amigos';
 import { ListaAmigos, OfreceAmistad, RetoLlega, useAmigos } from './Amigos';
@@ -109,7 +109,11 @@ export function DueloApp({
     setG(next);
     guardaGrupo(next);
   };
+  // El apodo, si tiene; si no, el de la taberna o el que haya escrito aquí.
+  useAmigos();
+  const casaDe = propuesto.slice(0, 20).trim() || g.nombre.trim();
   const nombre =
+    amigos.apodo ||
     (directo.current && propuesto.slice(0, 20).trim()) ||
     g.nombre.trim() ||
     t('duelo.sala.tu_equipo');
@@ -261,7 +265,7 @@ export function DueloApp({
     if (c) return porPuente('b', c);
     // También vale pegar aquí uno de los largos.
     if (deCodigo(texto)) return void entra(texto);
-    setError(t('duelo.puente.malo'));
+    setError(t(leeFijo(texto) ? 'duelo.puente.de_amigo' : 'duelo.puente.malo'));
   };
   const acciones = largo
     ? {
@@ -274,8 +278,7 @@ export function DueloApp({
       };
 
   // Los amigos: quién está y los retos.
-  useAmigos();
-  useEffect(() => amigos.enciende(nombre), [nombre]);
+  useEffect(() => amigos.enciende(casaDe), [casaDe]);
   const aceptaReto = (r: Reto | null) => r && porPuente('b', r.codigo);
   useEffect(() => void aceptaReto(reto ?? null), [reto]);
   const jugando = donde.en === 'partida' && partida?.fase !== 'roto';
@@ -368,15 +371,18 @@ export function DueloApp({
       {donde.en === 'menu' && vista === 'duelo' && (
         <>
           <p class="duelo-lema">{t('duelo.lema')}</p>
-          <label class="duelo-campo">
-            <span>{t('duelo.nombre')}</span>
-            <input
-              value={g.nombre}
-              maxLength={20}
-              autocomplete="off"
-              onInput={(e) => guarda({ nombre: e.currentTarget.value })}
-            />
-          </label>
+          {/* (El apodo se cambia en El Palomar.) */}
+          {!amigos.apodo && (
+            <label class="duelo-campo">
+              <span>{t('duelo.nombre')}</span>
+              <input
+                value={g.nombre}
+                maxLength={20}
+                autocomplete="off"
+                onInput={(e) => guarda({ nombre: e.currentTarget.value })}
+              />
+            </label>
+          )}
           {largo && !hayOnline() && <p class="duelo-mal">{t('duelo.menu.sin_red')}</p>}
           {largo && hayOnline() && (
             <label class="duelo-cerca">

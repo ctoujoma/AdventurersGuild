@@ -847,3 +847,53 @@
 .palomar-torre {
   padding-top: 6px;
 }
+/* Hacerse amigos (ui/AmistadPalomar.tsx). */
+.palomar input {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  /* (Con menos de 16 px, el iPhone amplía la página al escribir.) */
+  font: 16px var(--body);
+  color: var(--letra-clara);
+  background: #262b44;
+  border: 1px solid var(--filo);
+}
+.palomar-campo {
+  display: grid;
+  gap: 4px;
+}
+.palomar-caja {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  box-shadow: 0 0 0 1px var(--gold);
+}
+.palomar-pide {
+  display: flex;
+  gap: 8px;
+}
+.palomar-pide input {
+  flex: 1;
+}
+.palomar-pide input:not(:placeholder-shown) {
+  text-transform: uppercase;
+}
+.palomar-pide .btn {
+  flex: none;
+}
+.palomar .palomar-bien {
+  color: #63c74d;
+}
+.palomar-codigo {
+  padding: 8px 0;
+  /* (Con la letra de píxeles, la Z parece un 2 y la B, una G.) */
+  font: 700 clamp(26px, 9vw, 36px) / 1.1 var(--body);
+  letter-spacing: 0.12em;
+  text-align: center;
+  color: var(--gold);
+  background: #262b44;
+  user-select: all;
+}

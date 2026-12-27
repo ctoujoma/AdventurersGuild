@@ -6,6 +6,7 @@
  */
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
+import { DURA_PETICION } from '../../puente/buzon';
 import { LEVEL_MAX, PALOMAR_HEROES } from '../core/balance';
 import type { Action } from '../core/game';
 import type { GameState } from '../core/model';
@@ -31,6 +32,7 @@ import { amigos, type Amigo } from '../platform/amigos';
 import { t } from '../textos';
 import type { Estancia } from '../world/rooms/palomar/estancias';
 import { nidoDe, nidoVacio } from '../world/rooms/palomar/nidos';
+import { CampoApodo, Peticiones, PideAmistad, PonApodo, TuCodigo } from './AmistadPalomar';
 import { BufferImage } from './BufferImage';
 import { Icon, type IconName } from './icons';
 import { guardados } from './nidos';
@@ -66,6 +68,7 @@ export function PalomarPanel(props: Props) {
 
 function Ruina({ game, onAct }: Props) {
   const [pregunta, setPregunta] = useState(false);
+  const [apodo, setApodo] = useState('');
   const llevas = Math.min(PALOMAR_HEROES, heroesPalomar(game));
   const abierto = palomarAbierto(game);
   const esperan = useMemo(() => guardados().length, []);
@@ -74,15 +77,23 @@ function Ruina({ game, onAct }: Props) {
       <section class="palomar-pregunta">
         <h3>{t('palomar.privacidad.titulo')}</h3>
         <ul>
-          {(['conecta', 'ven', 'guarda', 'mundo', 'cierra'] as const).map((k) => (
-            <li key={k}>{t(`palomar.privacidad.${k}`)}</li>
+          {(['conecta', 'ven', 'guarda', 'codigo', 'mundo', 'cierra'] as const).map((k) => (
+            <li key={k}>{t(`palomar.privacidad.${k}`, { dias: DURA_PETICION / 86_400_000 })}</li>
           ))}
         </ul>
+        <CampoApodo valor={apodo} onCambia={setApodo} />
+        <small>{t('palomar.amistad.apodo_luego')}</small>
         <div class="palomar-botones">
           <button class="btn btn-wood" onClick={() => setPregunta(false)}>
             {t('palomar.privacidad.no')}
           </button>
-          <button class="btn btn-gold" onClick={() => onAct({ type: 'palomarMejora' })}>
+          <button
+            class="btn btn-gold"
+            onClick={() => {
+              amigos.ponApodo(apodo);
+              onAct({ type: 'palomarMejora' });
+            }}
+          >
             {t('palomar.privacidad.acepta')} <Coste game={game} />
           </button>
         </div>
@@ -176,7 +187,12 @@ function Abierto(props: Props) {
         />
       )}
       {vista === 'nidos' && (
-        <Nidos amigo={props.amigo ?? ''} conRapido={nivel < 3} onDuelo={onDuelo} />
+        <Nidos
+          amigo={props.amigo ?? ''}
+          conRapido={nivel < 3}
+          casa={customOf(game).name}
+          onDuelo={onDuelo}
+        />
       )}
       {vista === 'posta' && <Tablon juego={game} nombre={customOf(game).name} />}
       {vista === 'mesa' && <Mesa game={game} onDuelo={onDuelo} />}
@@ -200,8 +216,9 @@ function Rapido({ onDuelo }: Pick<Props, 'onDuelo'>) {
 function Nidos({
   amigo,
   conRapido,
+  casa,
   onDuelo,
-}: { amigo: string; conRapido: boolean } & Pick<Props, 'onDuelo'>) {
+}: { amigo: string; conRapido: boolean; casa: string } & Pick<Props, 'onDuelo'>) {
   const [mira, setMira] = useState(amigo);
   const [quita, setQuita] = useState(false);
   const esta = (a: Amigo) => amigos.aqui.has(a.id);
@@ -212,6 +229,8 @@ function Nidos({
   const huecos = Math.max(0, 8 - lista.length);
   return (
     <>
+      {!amigos.apodo && <PonApodo />}
+      <Peticiones />
       <ul class="palomar-nidos">
         {lista.map((a) => (
           <li key={a.id}>
@@ -239,6 +258,7 @@ function Nidos({
         <section class="palomar-amigo">
           <div>
             <b>{sel.nombre}</b>
+            {sel.casa && <small>{sel.casa}</small>}
             <small class={esta(sel) ? 'is-aqui' : ''}>
               {!amigos.dentro
                 ? t('duelo.amigos.mirando')
@@ -264,21 +284,24 @@ function Nidos({
         </section>
       )}
       {!lista.length && <p>{t('palomar.nidos.vacio')}</p>}
+      <PideAmistad />
+      <TuCodigo casa={casa} />
       {conRapido && lista.length > 0 && <Rapido onDuelo={onDuelo} />}
-      <div class="palomar-botones">
-        <button
-          class={`btn ${lista.length ? 'btn-wood' : 'btn-gold'}`}
-          onClick={() => onDuelo({ que: 'crea' })}
-        >
-          {t('palomar.nidos.invita')}
-        </button>
-        <button class="btn btn-wood" onClick={() => onDuelo({ que: 'entra' })}>
-          {t('palomar.nidos.codigo')}
-        </button>
-        <button class="btn btn-wood" onClick={() => onDuelo({ que: 'practica' })}>
-          {t('palomar.nidos.practica')}
-        </button>
-      </div>
+      <section>
+        <h3>{t('palomar.nidos.sueltos')}</h3>
+        <p>{t('palomar.nidos.sueltos_que')}</p>
+        <div class="palomar-botones">
+          <button class="btn btn-wood" onClick={() => onDuelo({ que: 'crea' })}>
+            {t('palomar.nidos.invita')}
+          </button>
+          <button class="btn btn-wood" onClick={() => onDuelo({ que: 'entra' })}>
+            {t('palomar.nidos.codigo')}
+          </button>
+          <button class="btn btn-wood" onClick={() => onDuelo({ que: 'practica' })}>
+            {t('palomar.nidos.practica')}
+          </button>
+        </div>
+      </section>
     </>
   );
 }

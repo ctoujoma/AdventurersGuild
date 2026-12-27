@@ -163,6 +163,7 @@ import { WorksBar, WorksDrawer } from './WorksBar';
 import { MINI } from './miniaturas';
 import { RoomMenu } from './RoomMenu';
 import { PalomarPanel } from './PalomarPanel';
+import { AvisoAmistad, invitacion } from './AmistadPalomar';
 import { conAmigos, useNidos } from './nidos';
 import { RobleVentana } from './RobleVentana';
 import { CRONISTA_ID } from './crew';
@@ -439,6 +440,16 @@ export function App() {
     () => (online ? amigos.enciende(deLaCasa.slice(0, 20)) : undefined),
     [online, deLaCasa],
   );
+  // Abierto con el enlace de alguien: su código se guarda hasta que se pueda usar.
+  useEffect(() => {
+    const mira = () => {
+      const c = invitacion();
+      if (c) amigos.ponInvita(c);
+    };
+    mira();
+    addEventListener('hashchange', mira);
+    return () => removeEventListener('hashchange', mira);
+  }, []);
   /** Modo prueba: el tiempo forzado (solo en esta sesión). */
   const [forcedWeather, setForcedWeather] = useState<WeatherKind | null>(null);
   const [records, setRecords] = useState(loadRecords);
@@ -3607,6 +3618,14 @@ export function App() {
           }}
         />
       )}
+      {screen === 'game' &&
+        panel !== 'palomar' &&
+        !works.planning &&
+        !dueloOpen &&
+        !raidLive &&
+        !watching && (
+          <AvisoAmistad online={online} beta={settings.beta} onVer={() => openPalomar()} />
+        )}
       {dueloOpen && settings.beta && (
         <div class="duelo-pantalla">
           <DueloApp

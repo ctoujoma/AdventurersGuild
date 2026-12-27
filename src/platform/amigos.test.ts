@@ -1,30 +1,51 @@
 import { describe, expect, it } from 'vitest';
 import {
   Buzon,
+  DURA_PETICION,
   MAX_AMIGOS,
+  MAX_PIDEN,
   type ABuzon,
   type CableBuzon,
   type DeBuzon,
   type Ficha,
 } from '../../puente/buzon';
-import { esId, idDe } from '../../puente/codigo';
+import { LARGO_FIJO, escribeFijo, esId, idDe, leeCodigo, leeFijo } from '../../puente/codigo';
+import type { Almacen } from '../../puente/sala';
 
 /** Los buzones de todos, en memoria. */
 function pueblo() {
   interface Casa {
     b: Buzon;
     cables: Falso[];
+    datos: Map<string, unknown>;
   }
+  let ahora = 1e12;
+  const codigos = new Map<string, string>();
+  const caidos = new Set<string>();
   const buzones = new Map<string, Casa>();
   const de = (id: string): Casa => {
     let x = buzones.get(id);
     if (!x) {
       const cables: Falso[] = [];
+      const datos = new Map<string, unknown>();
+      const almacen: Almacen = {
+        get: <T>(k: string) => Promise.resolve(structuredClone(datos.get(k)) as T | undefined),
+        put: (k, v) => Promise.resolve(void datos.set(k, structuredClone(v))),
+        deleteAll: () => Promise.resolve(datos.clear()),
+        setAlarm: () => Promise.resolve(),
+      };
       const b = new Buzon(
         () => cables,
-        (a, m) => Promise.resolve(de(a).b.deOtro(m)),
+        (a, m) => (caidos.has(a) ? Promise.reject(new Error('caído')) : de(a).b.deOtro(m)),
+        almacen,
+        {
+          toma: (c, a) => Promise.resolve(!codigos.has(c) && !!codigos.set(c, a)),
+          suelta: (c) => Promise.resolve(void codigos.delete(c)),
+          de: (c) => Promise.resolve(codigos.get(c) ?? null),
+        },
+        () => ahora,
       );
-      buzones.set(id, (x = { b, cables }));
+      buzones.set(id, (x = { b, cables, datos }));
     }
     return x;
   };
@@ -51,6 +72,25 @@ function pueblo() {
     soy(nombre: string, amigos: string[], aqui = true, llave = `llave-${nombre}`) {
       return this.di({ k: 'soy', llave, nombre, aqui, amigos });
     }
+    /** Con apodo: quiere código. */
+    con(nombre: string, amigos: string[] = []) {
+      return this.di({
+        k: 'soy',
+        llave: `llave-${nombre}`,
+        nombre,
+        casa: `Casa de ${nombre}`,
+        aqui: true,
+        amigos,
+        fijo: true,
+      });
+    }
+    get carta() {
+      const cartas = this.oye.filter((x) => x.k === 'carta');
+      return cartas.at(-1)!;
+    }
+    get pedida() {
+      return this.oye.filter((x) => x.k === 'pedida').at(-1)?.que;
+    }
     async sale() {
       const { b, cables } = de(this.id);
       await b.corta(this);
@@ -60,7 +100,15 @@ function pueblo() {
       return this.oye.at(-1);
     }
   }
-  return (id: string) => new Falso(id);
+  return Object.assign((id: string) => new Falso(id), {
+    codigos,
+    caidos,
+    datos: (id: string) => de(id).datos,
+    pasa: async (ms: number) => {
+      ahora += ms;
+      for (const x of buzones.values()) await x.b.repasa();
+    },
+  });
 }
 const [ANA, LEO, EVA] = await Promise.all(['Ana', 'Leo', 'Eva'].map((x) => idDe(`llave-${x}`)));
 
@@ -81,8 +129,8 @@ describe('el buzón de amigos', () => {
     expect(eva.ultimo).toEqual({ k: 'amigos', aqui: [] });
     expect(ana.oye).toHaveLength(1);
     await leo.soy('Leo', [ANA!, EVA!]);
-    expect(leo.ultimo).toEqual({ k: 'amigos', aqui: [{ id: ANA, nombre: 'Ana' }] });
-    expect(ana.ultimo).toEqual({ k: 'amigo', id: LEO, nombre: 'Leo', aqui: true });
+    expect(leo.ultimo).toEqual({ k: 'amigos', aqui: [{ id: ANA, nombre: 'Ana', casa: '' }] });
+    expect(ana.ultimo).toEqual({ k: 'amigo', id: LEO, nombre: 'Leo', casa: '', aqui: true });
     // Con el juego detrás no está; y al irse, tampoco.
     await leo.soy('Leo', [ANA!], false);
     expect(ana.ultimo).toMatchObject({ id: LEO, aqui: false });
@@ -147,5 +195,178 @@ describe('el buzón de amigos', () => {
     expect(JSON.stringify(ana.ficha).length).toBeLessThan(2000);
     for (let i = 0; i < 30; i++) await ana.di({ k: 'retira', a: muchos[0]! });
     expect(ana.cerrado).toBe(true);
+  });
+});
+
+describe('el código de siempre y las peticiones', () => {
+  const quien = (id: string | undefined, nombre: string) => ({
+    id,
+    nombre,
+    casa: `Casa de ${nombre}`,
+  });
+
+  it('son ocho letras, y se entiende como lo escriban', () => {
+    expect(leeFijo('bcdf-ghjk')).toBe('BCDFGHJK');
+    expect(leeFijo('https://x.es/juego/#amigo=BCDFGHJK')).toBe('BCDFGHJK');
+    expect(leeFijo(escribeFijo('BCDFGHJK'))).toBe('BCDFGHJK');
+    expect(leeFijo('BCDFG')).toBeNull();
+    expect(leeCodigo('BCDFGHJK')).toBeNull();
+  });
+
+  it('el código es siempre el mismo; sin pedirlo, ni hay código ni se guarda nada', async () => {
+    const entra = pueblo();
+    const eva = entra(EVA!);
+    await eva.soy('Eva', [ANA!]);
+    expect(entra.datos(EVA!).size).toBe(0);
+    expect(eva.oye.some((x) => x.k === 'carta')).toBe(false);
+    const ana = entra(ANA!);
+    await ana.con('Ana');
+    const { codigo } = ana.carta;
+    expect(codigo).toHaveLength(LARGO_FIJO);
+    await ana.sale();
+    const otra = entra(ANA!);
+    await otra.con('Ana');
+    expect(otra.carta.codigo).toBe(codigo);
+    expect(entra.codigos.size).toBe(1);
+  });
+
+  it('se pide a quien no está, contesta otro día y el que pidió se entera al volver', async () => {
+    const entra = pueblo();
+    const ana = entra(ANA!);
+    await ana.con('Ana');
+    const { codigo } = ana.carta;
+    await ana.sale();
+    const leo = entra(LEO!);
+    await leo.con('Leo');
+    await leo.di({ k: 'pide', codigo: escribeFijo(codigo) });
+    expect(leo.pedida).toBe('bien');
+    expect(leo.carta.esperan).toEqual([codigo]);
+    await leo.sale();
+    await entra.pasa(DURA_PETICION / 2);
+
+    const ana2 = entra(ANA!);
+    await ana2.con('Ana');
+    expect(ana2.carta.piden).toEqual([quien(LEO, 'Leo')]);
+    await ana2.di({ k: 'acepta', a: LEO! });
+    expect(ana2.carta.piden).toEqual([]);
+    await ana2.con('Ana', [LEO!]);
+
+    const leo2 = entra(LEO!);
+    await leo2.con('Leo');
+    expect(leo2.carta).toMatchObject({ esperan: [], aceptan: [quien(ANA, 'Ana')] });
+    await leo2.con('Leo', [ANA!]);
+    await leo2.di({ k: 'visto', ids: [ANA!] });
+    expect(leo2.carta.aceptan).toEqual([]);
+    // Y ya se ven.
+    expect(ana2.oye).toContainEqual({
+      k: 'amigo',
+      id: LEO,
+      nombre: 'Leo',
+      casa: 'Casa de Leo',
+      aqui: true,
+    });
+  });
+
+  it('si los dos se la piden, ya son amigos', async () => {
+    const entra = pueblo();
+    const [ana, leo] = [entra(ANA!), entra(LEO!)];
+    await ana.con('Ana');
+    await leo.con('Leo');
+    await leo.di({ k: 'pide', codigo: ana.carta.codigo });
+    await ana.di({ k: 'pide', codigo: leo.carta.codigo });
+    expect(ana.pedida).toBe('juntos');
+    expect(ana.carta).toMatchObject({ piden: [], esperan: [], aceptan: [{ id: LEO }] });
+    expect(leo.carta).toMatchObject({ piden: [], esperan: [], aceptan: [{ id: ANA }] });
+  });
+
+  it('al rechazado no se le dice, y no vuelve a salir aunque insista', async () => {
+    const entra = pueblo();
+    const [ana, leo] = [entra(ANA!), entra(LEO!)];
+    await ana.con('Ana');
+    await leo.con('Leo');
+    await leo.di({ k: 'pide', codigo: ana.carta.codigo });
+    await ana.di({ k: 'rechaza', a: LEO! });
+    await leo.di({ k: 'pide', codigo: ana.carta.codigo });
+    expect(leo.pedida).toBe('bien');
+    expect(ana.carta.piden).toEqual([]);
+  });
+
+  it('nadie se mete en la lista de otro sin que se lo pida', async () => {
+    const entra = pueblo();
+    const [ana, leo] = [entra(ANA!), entra(LEO!)];
+    await ana.con('Ana');
+    await leo.con('Leo');
+    await leo.di({ k: 'acepta', a: ANA! });
+    expect(ana.carta.aceptan).toEqual([]);
+    expect(ana.carta.piden).toEqual([]);
+  });
+
+  it('caduca a los 30 días y no queda rastro', async () => {
+    const entra = pueblo();
+    const [ana, leo] = [entra(ANA!), entra(LEO!)];
+    await ana.con('Ana');
+    await leo.con('Leo');
+    await leo.di({ k: 'pide', codigo: ana.carta.codigo });
+    await entra.pasa(DURA_PETICION);
+    expect(entra.datos(ANA!).get('carta')).toMatchObject({ piden: [] });
+    expect(leo.carta.esperan).toEqual([]);
+  });
+
+  it('con otro código, el de antes no vale; y al borrarlo no queda nada', async () => {
+    const entra = pueblo();
+    const [ana, leo] = [entra(ANA!), entra(LEO!)];
+    await ana.con('Ana');
+    await leo.con('Leo');
+    const antes = ana.carta.codigo;
+    await ana.di({ k: 'otro' });
+    const { codigo } = ana.carta;
+    expect(codigo).not.toBe(antes);
+    await leo.di({ k: 'pide', codigo: antes });
+    expect(leo.pedida).toBe('nadie');
+    await leo.di({ k: 'pide', codigo });
+    expect(leo.pedida).toBe('bien');
+    await ana.di({ k: 'borra' });
+    expect(entra.datos(ANA!).size).toBe(0);
+    expect([...entra.codigos.values()]).toEqual([LEO]);
+  });
+
+  it('con tope, y dice por qué no', async () => {
+    const entra = pueblo();
+    const ana = entra(ANA!);
+    await ana.con('Ana');
+    const { codigo } = ana.carta;
+    await ana.di({ k: 'pide', codigo });
+    expect(ana.pedida).toBe('tuyo');
+    await ana.di({ k: 'pide', codigo: 'nada' });
+    expect(ana.pedida).toBe('nadie');
+    for (let i = 0; i <= MAX_PIDEN; i++) {
+      const x = entra(await idDe(`llave-n${i}`));
+      await x.con(`n${i}`);
+      await x.di({ k: 'pide', codigo });
+      expect(x.pedida).toBe(i < MAX_PIDEN ? 'bien' : 'llena');
+      if (i === MAX_PIDEN) expect(x.carta.esperan).toEqual([]);
+    }
+    expect(ana.carta.piden).toHaveLength(MAX_PIDEN);
+    const leo = entra(LEO!);
+    await leo.con('Leo', [ANA!]);
+    await leo.di({ k: 'pide', codigo });
+    expect(leo.pedida).toBe('ya');
+  });
+
+  it('si no se llega al otro, ni se pierde la petición ni se da por hecha', async () => {
+    const entra = pueblo();
+    const [ana, leo] = [entra(ANA!), entra(LEO!)];
+    await ana.con('Ana');
+    await leo.con('Leo');
+    entra.caidos.add(ANA!);
+    await leo.di({ k: 'pide', codigo: ana.carta.codigo });
+    expect(leo.pedida).toBe('fallo');
+    expect(leo.carta.esperan).toEqual([]);
+    entra.caidos.clear();
+    await leo.di({ k: 'pide', codigo: ana.carta.codigo });
+    entra.caidos.add(LEO!);
+    await ana.di({ k: 'acepta', a: LEO! });
+    await ana.con('Ana');
+    expect(ana.carta.piden).toHaveLength(1);
   });
 });

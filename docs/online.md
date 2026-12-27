@@ -85,14 +85,26 @@ hacer ya, sin servidor.
 
 ## Los amigos (fase 2)
 
-- **Guardarse:** ya juntos, uno lo pide y el otro acepta. Cada juego lleva su lista (`platform/amigos.ts`,
+- **Código fijo y peticiones** (27 de diciembre): al ponerse apodo, cada jugador tiene un código de 8 letras
+  (`BCDF-GHJK`), siempre el mismo, con su enlace (`#amigo=…`). Con él se le pide amistad aunque no esté: la petición
+  espera en su buzón y contesta cuando entre; el que pidió se entera al volver. Se puede sacar otro o borrarlo.
+  Pantallas: `ui/AmistadPalomar.tsx`. El código de 5 letras queda para los duelos sueltos.
+- **Apodo:** libre, 20 letras; se pide al reparar El Palomar y se cambia en la pestaña Amigos. Los amigos lo ven con la
+  taberna debajo. Puede repetirse (quien distingue es el código). En la Comarca no sale. Es del navegador, no de la
+  partida. Con Steam o Google (fase 4), se propondrá el de esa cuenta.
+- **Contra pesados:** 20 peticiones pendientes como mucho, de cada lado. Al rechazado no se le dice y su petición no
+  vuelve a salir en 30 días; las de quien se ha quitado se rechazan solas (`quitados`). Nadie entra en la lista de otro
+  sin que se lo pida: el «sí» solo vale si había petición.
+- **Guardarse tras un duelo** (también vale): ya juntos, uno lo pide y el otro acepta. Cada juego lleva su lista (`platform/amigos.ts`,
   en `localStorage`, hasta 40) y una llave al azar; quién eres sale de ella (su huella). Sin cuentas. Si se
   borran los datos del navegador, se pierde (fase 4).
 - **Quién está y retar:** con Beta y algún amigo, el juego se conecta a su **buzón** en el puente
   (`puente/buzon.ts`), también desde la taberna. «Está» es tener el juego delante. El reto lleva el código de
   una sala; sale un aviso encima de la taberna (no a medio asalto) y dura 2 minutos. Con el duelo
   abierto, el reloj de la taberna se para.
-- **Privacidad:** el puente no guarda listas ni nombres: los ve mientras se está conectado. Solo se ven los
+- **Privacidad:** el puente no guarda las listas de amigos: las ve mientras se está conectado. De quien tiene apodo
+  guarda su código y las peticiones (apodo y taberna de quien las manda) hasta que se contestan o pasan 30 días. Sin
+  apodo no guarda nada. Solo se ven los
   que se tienen los dos.
 - **Quitar** hace también de bloquear: el otro deja de verte y no puede retarte.
 - **Volver si se corta** (`platform/puente.ts`, `hilo.ts`): la sala sigue abierta toda la partida. A los 6 s

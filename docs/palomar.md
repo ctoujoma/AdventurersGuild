@@ -90,6 +90,7 @@ conjunta, héroe prestado, asaltos y torneos). Esto cambia lo dicho en el encarg
 | Los nidos con los amigos, las que vuelan, Migas y Carbón                   | `palomar/vida.ts`; quién hay, `ui/nidos.ts` (`SceneModel.palomar`)           |
 | Los héroes libres que suben un rato                                        | `Crowd.subeTorre` hasta el último tramo; de ahí, `palomar/visitas.ts`        |
 | La ventana, con una pestaña por planta                                     | `ui/PalomarPanel.tsx`; los duelos, a pantalla completa (`duelo/DueloApp.tsx`) |
+| Apodo, código fijo y peticiones de amistad (con o sin la otra persona)     | `ui/AmistadPalomar.tsx`, `platform/amigos.ts`; [`online.md`](online.md)       |
 | Cara a cara y grupo preparado (en el navegador, no en la partida)          | `duelo/caraACara.ts`, `duelo/grupo.ts`                                       |
 | Quien abre un enlace sin tener la torre                                    | `duelo/Invitado.tsx`                                                         |
 
@@ -112,7 +113,7 @@ Lo que hay que saber para tocar la torre:
 - **La gaceta** (con Carbón, cada día de verdad, los nueve hechos) y los **BOT** de la Comarca.
 - **Pintar la paloma** por zonas.
 - **Retar a quien no está**, contra su grupo: tras el combate nuevo.
-- **Del puente** (de quien lleva el online): el escudo y la paloma de cada amigo (hoy salen de su id), el brindis,
-  hacerse amigos por código sin duelo, y que una invitación diga quién invita y espere a que se tenga la torre.
+- **Del puente** (de quien lleva el online): el escudo y la paloma de cada amigo (hoy salen de su id), el brindis, y que
+  la invitación a un duelo diga quién invita.
 - Para más adelante: la polea con las visitas, la expedición conjunta, el reto que espera, la paloma píxel a píxel y el
   duelo rápido con desconocidos.

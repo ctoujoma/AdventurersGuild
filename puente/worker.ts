@@ -1,9 +1,17 @@
 /**
  * El puente en Cloudflare: un Worker que reparte códigos, un Durable Object por sala (`sala.ts`), otro
- * por jugador con amigos (`buzon.ts`) y otro por mes con el tablón de renombre (`tablon.ts`).
+ * por jugador con amigos (`buzon.ts`), otro por código de jugador (de quién es) y otro por mes con el
+ * tablón de renombre (`tablon.ts`).
  * Cómo se publica y se prueba: `README.md`.
  */
-import { Buzon, type CableBuzon, type Ficha, type Recado } from './buzon';
+import {
+  Buzon,
+  type CableBuzon,
+  type Codigos,
+  type Ficha,
+  type Recado,
+  type Vuelta,
+} from './buzon';
 import { esId, idDe, leeCodigo, nuevoCodigo } from './codigo';
 import { Sala, diSala, type Almacen, type Cable, type Papel, type Pega } from './sala';
 import { Tablon, empieza, mesDe, type Peticion, type Respuesta, type Sql } from './tablon';
@@ -27,6 +35,7 @@ interface Clase {
 interface Entorno {
   SALAS: Clase;
   BUZONES: Clase;
+  CODIGOS: Clase;
   TABLONES: Clase;
   /** Freno por dirección (para que nadie vaya probando códigos). */
   FRENO?: { limit(x: { key: string }): Promise<{ success: boolean }> };
@@ -102,7 +111,7 @@ export class SalaDelPuente {
   }
 }
 
-/** El de un jugador: quién de sus amigos está, y los retos que le llegan. No guarda nada. */
+/** El de un jugador: quién de sus amigos está, los retos que le llegan y las peticiones de amistad. */
 export class BuzonDelPuente {
   private readonly buzon: Buzon;
 
@@ -114,8 +123,11 @@ export class BuzonDelPuente {
       () => ctx.getWebSockets().flatMap((x) => (x.readyState === ABIERTO ? cableDe(x) : [])),
       async (id, m) => {
         const r = new Request('https://buzon/entre', { method: 'POST', body: JSON.stringify(m) });
-        return (await env.BUZONES.get(env.BUZONES.idFromName(id)).fetch(r)).json();
+        const res = await env.BUZONES.get(env.BUZONES.idFromName(id)).fetch(r);
+        return (await res.json()) as Vuelta;
       },
+      ctx.storage,
+      losCodigos(env),
     );
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
   }
@@ -124,7 +136,7 @@ export class BuzonDelPuente {
     const u = new URL(r.url);
     // Solo entre buzones: de fuera nada llega aquí con esta ruta.
     if (u.pathname === '/entre')
-      return Response.json(this.buzon.deOtro((await r.json()) as Recado));
+      return Response.json(await this.buzon.deOtro((await r.json()) as Recado));
     const par = new WebSocketPair();
     this.ctx.acceptWebSocket(par[1], []);
     par[1].serializeAttachment({ id: u.pathname.slice('/casa/'.length), ficha: null });
@@ -143,6 +155,34 @@ export class BuzonDelPuente {
   webSocketError(ws: Enchufe): Promise<void> {
     return this.webSocketClose(ws);
   }
+
+  alarm(): Promise<void> {
+    return this.buzon.repasa();
+  }
+}
+
+/** Un código de jugador: solo guarda de quién es. */
+export class CodigoDelPuente {
+  constructor(private readonly ctx: Contexto) {}
+
+  async fetch(r: Request): Promise<Response> {
+    const { k, id } = (await r.json()) as { k: keyof Codigos; id?: string };
+    const de = (await this.ctx.storage.get<string>('id')) ?? null;
+    if (k === 'toma' && !de) await this.ctx.storage.put('id', id);
+    else if (k === 'suelta') await this.ctx.storage.deleteAll();
+    return Response.json(k === 'toma' ? !de : de);
+  }
+}
+function losCodigos(env: Entorno): Codigos {
+  const a = async (codigo: string, x: { k: keyof Codigos; id?: string }): Promise<unknown> => {
+    const r = new Request('https://codigo/', { method: 'POST', body: JSON.stringify(x) });
+    return (await env.CODIGOS.get(env.CODIGOS.idFromName(codigo)).fetch(r)).json();
+  };
+  return {
+    toma: async (codigo, id) => (await a(codigo, { k: 'toma', id })) === true,
+    suelta: async (codigo) => void (await a(codigo, { k: 'suelta' })),
+    de: async (codigo) => (await a(codigo, { k: 'de' })) as string | null,
+  };
 }
 
 /** El tablón de un mes. */
