@@ -23,7 +23,7 @@ export const BARRIGA = 12;
 const GROSOR = BARRIGA + 7;
 /** El eje de la torre, por detrás del corte, y lo honda que es respecto a lo ancha. */
 export const EJE_Z = 20;
-export const HONDA = 0.33;
+export const HONDA = 0.2;
 /** Lo que vuela el alero desde el eje, y el piso de cada estancia. */
 export const ALERO = 130;
 export const vuelo = (i: number) => (i ? ABAJO.w / 2 + GROSOR + 3 : ARRIBA.w / 2 + GROSOR + 6);
@@ -35,12 +35,6 @@ export const alturas = (nivel: number) => Math.max(1, nivel);
 /** Del alero al pie de la última planta (donde empieza el fuste). */
 export const alto = (nivel: number) => 8 + ARRIBA.h + FORJADO + (alturas(nivel) - 1) * PISO;
 
-/**
- * De lado gira como cualquier otra sala. De arriba abajo es tan alta que, mirada tal cual, parecería
- * caerse: del subir y bajar del ojo le llega solo esta parte, contada desde su centro.
- */
-export const LEJOS = 0.4;
-export const centro = (nivel: number) => -alto(nivel) / 2 - 60;
 /** Dónde cae cada estancia respecto al pie (`y` hacia arriba, negativa) y al eje. */
 export function estancias(nivel: number) {
   const n = alturas(nivel);
@@ -60,6 +54,8 @@ export interface Cara {
   escudo: PixelBuffer;
   /** Cerrada: como se ve de lejos. */
   cerrada?: boolean;
+  /** Cortada en recto, por la mitad, como las demás salas (si no, asoma el borde redondo). */
+  recto?: boolean;
   /** Lo que baja el fuste (si la torre se levanta por encima de toda la taberna, mucho más). */
   fuste?: number;
 }
@@ -164,6 +160,19 @@ const lamina = (tex: PixelBuffer, x: number, y: number, z: number): Pieza => ({
   en: (s, t) => [x + (s - 0.5) * tex.w, y - (1 - t) * tex.h, z],
 });
 
+/** Lo que da la vuelta por detrás de un corte recto: media torre. */
+const HONDO = 62;
+const espalda = (tex: PixelBuffer, y: number, radio: (t: number) => number, M: number): Pieza => ({
+  tex: sombrea(tex),
+  cols: 32,
+  filas: tex.h > 40 ? 24 : 1,
+  en: (s, t) => {
+    const a = s * Math.PI;
+    const r = radio(t);
+    return [-r * Math.cos(a), y + t * tex.h, (r / M) * HONDO * Math.sin(a) + 0.5];
+  },
+});
+
 /** El cucurucho: un cono de teja, con el alero volado, buhardilla y veleta. */
 function cucurucho(y: number, c: Cara): Pieza[] {
   const ruina = c.nivel < 1;
@@ -173,6 +182,9 @@ function cucurucho(y: number, c: Cara): Pieza[] {
   const v0 = ruina ? 62 : 0;
   const alto = TEJADO - v0;
   const radio = (t: number) => medio((v0 + t * alto) / TEJADO);
+  const recto = c.recto && !(c.cerrada && !ruina);
+  // Cortada, el alero sale por delante desde el mismo corte, como los pisos.
+  const eje = c.cerrada && !ruina ? EJE_Z : 0;
   const b = plano(M, alto);
   for (let j = 0; j < alto; j++) {
     const m = radio((j + 0.5) / alto);
@@ -194,7 +206,10 @@ function cucurucho(y: number, c: Cara): Pieza[] {
       );
     }
   }
-  const out = [cilindro(b, y - alto, radio, { filas: 24 })];
+  const out = [
+    recto ? espalda(b, y - alto, radio, M) : cilindro(b, y - alto, radio, { filas: 24, z: eje }),
+  ];
+  if (recto) out.push(hastial(y, alto, radio, ruina, oro));
   // El alero, con los canecillos, y su panza: los cabios, que solo se ven desde abajo.
   const canto = plano(M, 8);
   canto.rect(0, 0, canto.w, 8, P.bark);
@@ -202,7 +217,23 @@ function cucurucho(y: number, c: Cara): Pieza[] {
   canto.rect(0, 0, canto.w, 3, oro ? P.gold : P.rust);
   canto.hline(0, 0, canto.w, oro ? P.lemon : P.clay);
   canto.hline(0, 3, canto.w, P.black);
-  out.push(cilindro(canto, y, () => M));
+  if (recto) {
+    out.push(
+      lamina(canto.crop((canto.w >> 1) - Math.round(M), 0, Math.round(M) * 2, 8), 0, y + 8, 0),
+    );
+    out.push(espalda(canto, y, () => M, M));
+    const panza = new PixelBuffer(Math.round(M) * 2, HONDO);
+    tablas(P.bark, P.plum, P.rust)(panza);
+    out.push({
+      tex: panza,
+      cols: 32,
+      filas: 1,
+      en: (s, t) => {
+        const x = (s - 0.5) * 2;
+        return [M * x, y + 7.6, HONDO * Math.sqrt(Math.max(0, 1 - x * x)) * t];
+      },
+    });
+  } else out.push(cilindro(canto, y, () => M, { z: eje }));
   // (En corte la pone la estancia: es su mismo techo.)
   if (c.cerrada && !ruina)
     out.push(
@@ -233,7 +264,7 @@ function cucurucho(y: number, c: Cara): Pieza[] {
     d.set(X + w, by - 35 + k, P.plum);
   }
   d.hline(X - 20, by - 22, 41, P.black);
-  const hondo = (sube: number) => EJE_Z - medio(1 - sube / TEJADO) * HONDA - 1;
+  const hondo = (sube: number) => (recto ? -0.5 : eje - medio(1 - sube / TEJADO) * HONDA - 1);
   out.push(lamina(d, 0, y - 24, hondo(24)));
   // El remate.
   const punta = y - TEJADO;
@@ -241,7 +272,7 @@ function cucurucho(y: number, c: Cara): Pieza[] {
   v.rect(9, 19, 7, 5, oro ? P.gold : P.steel);
   v.hline(9, 19, 7, oro ? P.lemon : P.fog);
   v.blit(veleta(true), 3, 0);
-  out.push(lamina(v.crop(0, 0, 24, 24), 0, punta + 3, EJE_Z));
+  out.push(lamina(v.crop(0, 0, 24, 24), 0, punta + 3, eje));
   if (oro)
     for (const s of [-1, 1]) {
       // Gallardetes en las puntas del alero.
@@ -257,9 +288,40 @@ function cucurucho(y: number, c: Cara): Pieza[] {
         );
       const p = new PixelBuffer(17, 36);
       p.blit(g, 0, 0, s < 0);
-      out.push(lamina(p, s * (M - 4 + 7), y, EJE_Z));
+      out.push(lamina(p, s * (M - 4 + 7), y, eje));
     }
   return out;
+}
+/** El corte recto del tejado: un hastial de entramado, como los de la taberna, con el canto de teja. */
+function hastial(
+  y: number,
+  alto: number,
+  radio: (t: number) => number,
+  ruina: boolean,
+  oro: boolean,
+): Pieza {
+  const M = Math.ceil(radio(1));
+  const b = new PixelBuffer(M * 2, alto);
+  const pared = new PixelBuffer(M * 2, alto);
+  wallFill(pared, 0, 0, pared.w, alto, 'hastial', 'entramado');
+  for (let j = 0; j < alto; j++) {
+    const m = radio((j + 0.5) / alto);
+    for (let x = 0; x < b.w; x++) {
+      const d = m - Math.abs(x + 0.5 - M);
+      if (d < 0) continue;
+      const roto = ruina && x > M - 14 + Math.sin(j * 0.6) * 5;
+      // El grueso, medido en horizontal: más ancho cuanto más tendido.
+      const g = 5 + (j / alto) * 7;
+      if (d < 1.6) b.set(x, j, oro ? P.gold : roto ? P.oak : P.amber);
+      else if (d < g) b.set(x, j, roto ? P.rust : (x + j) % 9 < 7 ? P.brick : P.wine);
+      else if (d < g + 1.5) b.set(x, j, P.black);
+      else if (!roto) b.data[j * b.w + x] = pared.data[j * b.w + x]!;
+    }
+  }
+  // La sombra del alero, y el tirante de abajo.
+  if (!ruina) b.hline(12, alto - 5, b.w - 24, P.oak);
+  b.hline(6, alto - 1, b.w - 12, P.black);
+  return lamina(b, 0, y, 0);
 }
 const SOMBRA = new Map<string, string>([
   [P.white, P.mist],
@@ -357,7 +419,9 @@ export function piezas(c: Cara): Pieza[] {
     f.rect(x + 2, 7, 5, 2, P.navy);
   }
   if (ruina) hiedra(f);
-  out.push(cilindro(f, 0, () => mf, { luz: fl }));
+  // (Con el corte recto, justo por detrás de él.)
+  const recto = c.recto && !(c.cerrada && !ruina);
+  out.push(cilindro(f, 0, () => mf, { luz: fl, z: recto ? mf * HONDA + 1 : EJE_Z }));
   estancias(c.nivel).forEach((e, i) => {
     const arriba = !i;
     const m = e.w / 2;
@@ -409,21 +473,42 @@ export function piezas(c: Cara): Pieza[] {
         // (Y su panza, que se ve desde abajo.)
         const panza = new PixelBuffer(70, 24);
         panza.rect(0, 0, 70, 24, P.plum);
-        out.push({
-          tex: panza,
-          cols: 14,
-          filas: 1,
-          en: (u, t) => [s * (m + 7 + sale - 24 * t + barriga(u * 0.97)), suelo + FORJADO, u * 62],
-        });
+        if (i < n - 1)
+          out.push({
+            tex: panza,
+            cols: 14,
+            filas: 1,
+            en: (u, t) => [
+              s * (m + 7 + sale - 24 * t + barriga(u * 0.97)),
+              suelo + FORJADO,
+              u * 62,
+            ],
+          });
       }
     }
     const rv = vuelo(i);
     const v = plano(rv, FORJADO);
     viga(v, 0, 0, v.w, oro);
-    out.push(cilindro(v, suelo, () => rv, { z }));
+    if (recto) out.push(lamina(v.crop((v.w >> 1) - rv, 0, rv * 2, FORJADO), 0, suelo + FORJADO, 0));
+    else out.push(cilindro(v, suelo, () => rv, { z }));
+    if (!cerrada && i === n - 1) {
+      // La panza de la última planta, por detrás del corte.
+      const tex = new PixelBuffer(rv * 2, HONDO);
+      tablas(P.bark, P.plum, P.rust)(tex);
+      out.push({
+        tex,
+        cols: 1,
+        filas: 14,
+        en: (s, t) => [
+          (s - 0.5) * 2 * (rv - BARRIGA + barriga(t * 0.97)),
+          suelo + FORJADO,
+          t * HONDO,
+        ],
+      });
+    }
     // En corte, el suelo y la panza son los de las estancias (`redondea`): aquí, lo demás.
     if (cerrada) out.push(disco(suelo + 0.2, rv, z, tablas(P.rust, P.bark)));
-    if (cerrada || i === n - 1)
+    if (cerrada || (i === n - 1 && !recto))
       out.push(disco(suelo + FORJADO, rv, z, tablas(P.bark, P.plum, P.rust)));
     if (arriba)
       out.push(...tornapuntas(suelo + FORJADO, n > 1 ? mb + GROSOR : mf, r, n > 1 && !cerrada));

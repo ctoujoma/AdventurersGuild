@@ -40,7 +40,7 @@ import {
   lantern,
   thick,
 } from '../../src/world/rooms/salas/kit';
-import { EYE, eyeOf, scaleAt } from '../../src/world/rooms/view3d';
+import { eyeOf, scaleAt } from '../../src/world/rooms/view3d';
 import type { SceneModel } from '../../src/world/scene';
 import { NIDO, RAZA_IDS, nidoTira } from './aves';
 import {
@@ -60,9 +60,7 @@ import {
   BARRIGA,
   EJE_Z,
   HONDA,
-  LEJOS,
   barriga,
-  centro,
   vuelo,
   estancias,
   piezas,
@@ -89,6 +87,8 @@ interface Que {
   x?: number;
   y?: number;
   lejos?: boolean;
+  /** Cortada en recto, por la mitad. */
+  recto?: boolean;
   fuste?: number;
   /** Gente por la torre, y la escalera que sube a ella desde el último rellano de la columna `at`. */
   gente?: { at: number; floor: number };
@@ -192,6 +192,7 @@ proto.rebuild = function (L: RoomsLayout, model: SceneModel) {
     escudo: shield(field, dark, symbol),
     cerrada: q.lejos,
     fuste: q.fuste,
+    recto: q.recto,
   });
   const gente = (i: number) => {
     if (!q.gente || q.lejos || !q.nivel) return;
@@ -275,7 +276,7 @@ proto.rebuild = function (L: RoomsLayout, model: SceneModel) {
       yy: number,
       falta = false,
     ) => {
-      const sale = Math.ceil(radio * HONDA) - eje;
+      const sale = q.recto ? 0 : Math.ceil(radio * HONDA) - eje;
       const esSuelo = yy > y + 1;
       let b = new PixelBuffer(radio * 2, DEPTH + sale);
       const espejo = (k: number, n: number) => (k < 0 ? -1 - k : k >= n ? 2 * n - 1 - k : k);
@@ -283,7 +284,8 @@ proto.rebuild = function (L: RoomsLayout, model: SceneModel) {
         for (let u = 0; u < b.w; u++) {
           const [x, z] = [u + 0.5 - radio, v + 0.5 - sale];
           const fuera = Math.abs(x) > m + 3 + (z > 0 ? barriga(z / DEPTH) : BARRIGA);
-          const borde = z < eje && Math.hypot(x / radio, (z - eje) / (radio * HONDA)) < 1;
+          const borde =
+            !q.recto && z < eje && Math.hypot(x / radio, (z - eje) / (radio * HONDA)) < 1;
           if (z > 0 ? fuera && !borde : !borde || (falta && x > -8)) continue;
           const src = z > 0 && Math.abs(x) < m ? sala : liso;
           const k = Math.min(src.h - 1, Math.floor(Math.abs(z) / 2));
@@ -311,7 +313,7 @@ proto.rebuild = function (L: RoomsLayout, model: SceneModel) {
     entero(suelo(room), suelo({ ...room, level: Math.min(room.level, 2) }), vuelo(i), 0, y + h);
     const techo = ceilingTex(theme, w, seed);
     if (i) entero(techo, techo, vuelo(i - 1), 0, y);
-    else entero(techo, techo, ALERO, EJE_Z, y, !q.nivel);
+    else entero(techo, techo, ALERO, 0, y, !q.nivel);
   };
   if (!q.nivel || !q.lejos)
     estancias(q.nivel).forEach((e, i) => {
@@ -356,10 +358,9 @@ proto.rebuild = function (L: RoomsLayout, model: SceneModel) {
   }
   const g = new Group();
   for (const o of [...this.world.children]) if (!antes.has(o)) g.add(o);
-  g.matrixAutoUpdate = false;
   const fuera = new Group().add(g);
   this.world.add(fuera);
-  this.palomar = { g, fuera, x: cx, y: pie + centro(q.nivel) };
+  this.palomar = { g, fuera, x: cx, y: pie };
   if (q.gente && !q.lejos) {
     // El tramo de siempre, uno más: sube del último rellano y se pierde en el techo.
     const s = L.stairs.find((o) => o.at === q.gente!.at)!;
@@ -402,8 +403,6 @@ proto.draw = function () {
   if (t) {
     const e = eyeOf(this.camera);
     const s = 1 / scaleAt(FONDO_Z);
-    const m = t.g.matrix.identity().elements;
-    m[9] = ((t.y - e.y) * (1 - LEJOS)) / EYE;
     t.fuera.scale.setScalar(s);
     // De lado se corre lo que le toca a algo que está pegado por detrás a la taberna: así sigue al
     // fondo de su escalera, y no a su frente.

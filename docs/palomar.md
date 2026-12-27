@@ -2,8 +2,8 @@
 
 Encargo: [`encargos/palomar.md`](encargos/palomar.md). Plan del online: [`online.md`](online.md).
 
-- **Paso 1 (bocetos y opciones):** contestado (27 de diciembre), 32 de 32. De sus notas salen **tres preguntas
-  nuevas** (`acceso`, `pintar`, `rapido`), por contestar. Página «El Palomar: decisiones»:
+- **Paso 1 (bocetos y opciones):** contestado (27 de diciembre), 32 de 32. De sus notas salen **cuatro
+  preguntas nuevas** (`corte`, `acceso`, `pintar`, `rapido`), por contestar. Página «El Palomar: decisiones»:
   https://claude.ai/artifact/EGzzfv6zFjxTcesSgBLuhC
 - **Paso 2 (código del juego):** sin empezar. No se toca `src/` hasta que dé el visto bueno a la torre redonda y a
   esas tres.
@@ -84,11 +84,13 @@ conjunta, héroe prestado, asaltos y torneos). Esto cambia lo dicho en el encarg
 
 - **La forma:** cada pieza es un dibujo plano y la forma en que se dobla: cilindro, cono o disco (`piezas` en
   `asoma.ts`; `dobla` en `juego.ts` hace la malla). La curva la pone la cámara. La sombra de la vuelta va en el dibujo.
-- **La perspectiva:** de lado, la de verdad, como en cualquier sala: la pared del lado de la cámara tapa su costado y se
-  ve por fuera el muro, que da la vuelta. De arriba abajo es tan alta que parecería caerse: del subir y bajar del ojo
-  le llega solo una parte (`LEJOS`), con una cizalla en la matriz del grupo.
+- **La perspectiva:** la de verdad, con el punto de fuga del edificio, de lado y de arriba abajo. Suavizarla (se probó en
+  los dos sentidos) se nota: los suelos y paredes de la torre no casan con los de la taberna. Para que no se tuerza,
+  la torre es menos honda que ancha (`HONDA`).
+- **El corte** (pregunta `corte`): recto por la mitad, como las demás salas y con un hastial de entramado por tejado
+  (`hastial`, `espalda`), o con el borde redondo de los pisos por delante (`REDONDO=1` en `casos.mjs`).
 - **Las estancias:** la sala de siempre (`roomBox`) con las dos paredes de lado cambiadas por dos curvas pintadas
-  (`redondea` en `juego.ts`, `paredCurva` en `torre.ts`). El suelo y el techo, de una pieza hasta el borde redondo.
+  (`redondea` en `juego.ts`, `paredCurva` en `torre.ts`). El suelo y el techo, de una pieza hasta el borde.
 - **Por detrás de la taberna:** se pinta en el corte y se aleja desde el ojo, siguiendo a la cámara (`FONDO_Z`): la
   taberna la tapa por delante. De lado se corre lo que le toca a algo pegado por detrás a la pared
   del fondo (`DETRAS`, el sitio de su corte): así el fondo de su escalera da siempre a su centro. Ni al frente de la escalera ni

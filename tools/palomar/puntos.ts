@@ -354,7 +354,7 @@ export const PUNTOS: Punto[] = [
     respuesta: [
       'La captura no me llegó (esta página solo guarda texto), pero lo he mirado en tu partida y tenías razón: con la torre en cualquier sitio, la escalera no cuadraba.',
       'Con tu idea se arregla: **la torre va siempre detrás de una escalera**. La escalera sube un tramo más y entra en ella. Aquí está en las dos tuyas.',
-      'Y al mover la vista de lado, la torre se corre con ella: pruébalo con la barra de abajo.',
+      'La torre ya tiene **el mismo punto de fuga que el edificio**, de lado y de arriba abajo. Con eso, abajo tienes los dos cortes para elegir. Las demás imágenes de la página van con el recto.',
     ],
     intro:
       'La gente puede andar por la torre. Lo de los amigos no depende de nadie: funciona aunque no suba ni un alma.',
@@ -383,6 +383,26 @@ export const PUNTOS: Punto[] = [
         ],
         porque:
           'Se entiende sin explicarlo, y no se rompe al cambiar la taberna ni al mover la torre.',
+      },
+      {
+        id: 'corte',
+        nueva: true,
+        pregunta: 'Por dentro, ¿cómo se corta la torre?',
+        rec: 'recto',
+        opciones: [
+          {
+            id: 'recto',
+            t: 'En recto, por la mitad',
+            d: 'Como si partieras el círculo. Los suelos acaban en línea recta, igual que en las demás salas, y las paredes de dentro siguen curvas.',
+          },
+          {
+            id: 'redondo',
+            t: 'Con el borde redondo',
+            d: 'Se nota más que es una torre. A cambio, desde abajo la panza de cada piso tapa parte de la estancia de debajo.',
+          },
+        ],
+        porque:
+          'Encaja con el resto del edificio desde cualquier ángulo y se ve mejor lo de dentro. De lejos, cerrada, la torre es redonda en los dos casos.',
       },
       {
         id: 'acceso',

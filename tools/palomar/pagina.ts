@@ -411,23 +411,21 @@ function pintapalomas(): HTMLElement {
   return h('div.pinta', {}, h('div', {}, cara, azar), h('div', {}, ...zonas));
 }
 
-/** La vista corrida de lado a lado: la torre sigue al centro de su escalera. */
-function paseo(): HTMLElement {
-  const fotos = [0, 1, 2, 3, 4].map((i) =>
-    h('img', {
-      src: `img/paseo${i}.webp`,
-      width: 540,
-      height: 780,
-      hidden: i !== 2,
-      alt: [
-        'Vista muy desde la izquierda',
-        'Vista desde la izquierda',
-        'De frente',
-        'Vista desde la derecha',
-        'Vista muy desde la derecha',
-      ][i],
-    }),
-  );
+/** Los dos cortes de la torre, uno al lado del otro, con la vista donde se quiera. */
+function cortes(): HTMLElement {
+  let alta = false;
+  const lados = [
+    ['redondo', 'Redondo', 'Asoma el borde de los pisos y el tejado entero.'],
+    ['recto', 'Recto, por la mitad', 'Como las demás salas. El tejado, con su hastial.'],
+  ] as const;
+  const fotos = lados.map(([c, t]) => {
+    const img = h<HTMLImageElement>('img', {
+      width: 400,
+      height: 640,
+      alt: `Corte: ${t.toLowerCase()}`,
+    });
+    return { c, img };
+  });
   const barra = h<HTMLInputElement>('input', {
     type: 'range',
     min: 0,
@@ -435,17 +433,41 @@ function paseo(): HTMLElement {
     step: 1,
     value: 2,
     'aria-label': 'Correr la vista de lado',
-    oninput: () => fotos.forEach((x, i) => (x.hidden = i !== Number(barra.value))),
+    oninput: () => pinta(),
   });
+  const teclas = (['Desde abajo', 'A su altura'] as const).map((t, i) =>
+    h(
+      'button.tecla',
+      {
+        onclick: () => {
+          alta = i === 1;
+          pinta();
+        },
+      },
+      t,
+    ),
+  );
+  const pinta = () => {
+    for (const f of fotos) f.img.src = `img/${f.c}-${alta ? 'alta' : 'baja'}-${barra.value}.webp`;
+    teclas.forEach((b, i) => b.setAttribute('aria-pressed', String(alta === (i === 1))));
+  };
+  pinta();
   return h(
-    'div.paseo',
+    'div.cortes',
     {},
-    ...fotos,
+    h(
+      'div.dos',
+      {},
+      ...lados.map(([, t, d], i) =>
+        h('figure', {}, fotos[i]!.img, h('figcaption', {}, h('b', {}, t), h('small', {}, d))),
+      ),
+    ),
     barra,
+    h('div.teclas', {}, ...teclas),
     h(
       'p.sub-b',
       {},
-      'Corre la vista: la torre está pegada por detrás, y el fondo de la escalera da siempre a su centro.',
+      'Corre la vista de lado y elige desde dónde se mira. Las dos cambian a la vez.',
     ),
   );
 }
@@ -528,7 +550,7 @@ const BOCETOS: Record<string, () => HTMLElement> = {
         ),
       ),
     );
-    return h('div', {}, f, h('h3.sub-h', {}, 'Al mover la vista de lado'), paseo());
+    return h('div', {}, f, h('h3.sub-h', {}, 'Los dos cortes'), cortes());
   },
   asoma: () => {
     const c = vivo(

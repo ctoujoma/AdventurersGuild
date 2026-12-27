@@ -10,7 +10,7 @@ import { NIDO, RAZA_IDS, VUELO, cosas, nidoGrande, nidoTira, palomaTira, type Ra
 import { CREST_COLORS } from '../../src/data/custom';
 import { shield } from '../../src/world/props';
 import { CANDIL } from './dibujo';
-import { LEJOS, alto, centro, estancias } from './asoma';
+import { alto, estancias } from './asoma';
 import { ARCO, DENTRO, escudito, mueble, nidosDe, tramo } from './torre';
 
 export interface Amigo {
@@ -47,8 +47,7 @@ const OJO = [-150, -150, -190, -245];
 export function sitios(nivel: number, amigos = 40) {
   const e = estancias(nivel)[0]!;
   const ox = -76;
-  const c = centro(nivel);
-  const ojo = c + LEJOS * (OJO[nivel]! - c);
+  const ojo = OJO[nivel]!;
   const oy = Math.round(ojo + 0.8 * (e.y - ojo));
   return {
     ox,
