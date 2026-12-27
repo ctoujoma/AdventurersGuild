@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { Icon } from './icons';
+import { Luego } from './Luego';
 import { SheetGrip } from './SheetGrip';
 import { t } from '../textos';
 
@@ -19,6 +20,11 @@ interface Props {
   half?: boolean;
   /** U1: una hoja dentro de otra: «←» a la izquierda del título vuelve a la de antes. */
   back?: { label: string; onBack: () => void };
+  /**
+   * Lo de dentro pesa: el marco se pinta ya y lo demás, un fotograma después. (Con pestañas, mejor que
+   * el panel use `Luego` debajo de ellas; no en los que toman el alto de lo de dentro, que saltarían.)
+   */
+  luego?: boolean;
   children: ComponentChildren;
 }
 
@@ -31,6 +37,7 @@ export function Panel({
   low,
   half,
   back,
+  luego,
   children,
 }: Props) {
   // Al cerrar, baja antes de desaparecer.
@@ -72,7 +79,7 @@ export function Panel({
           <Icon name="close" size={14} />
         </button>
       </header>
-      <div class="panel-body">{children}</div>
+      <div class="panel-body">{luego ? <Luego>{() => children}</Luego> : children}</div>
     </section>
   );
 }

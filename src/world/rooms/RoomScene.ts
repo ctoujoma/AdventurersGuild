@@ -420,6 +420,9 @@ interface Pin {
   axis?: { x: number; y: number; kp: number };
 }
 
+/** Cada cuánto se pinta la escena con algo delante que la tapa entera (ms). */
+const TAPADA_MS = 500;
+
 /** Lo que tapan los paneles y fichas abiertos, en píxeles CSS desde cada borde de la escena. */
 export interface Cover {
   right: number;
@@ -429,6 +432,8 @@ export interface Cover {
    * que se miraba queda en lo libre, no detrás).
    */
   works?: boolean;
+  /** La tapa entera (en el móvil, un panel subido del todo): no hace falta pintarla a menudo. */
+  todo?: boolean;
 }
 
 export interface Spot {
@@ -2073,6 +2078,7 @@ export class RoomScene {
    */
   setCover(c: Cover): void {
     const was = this.covered;
+    this.tapada = !!c.todo;
     if (c.right === was.right && c.bottom === was.bottom) return;
     this.covered = c;
     this.camera.coverCss = { ...c };
@@ -2192,6 +2198,13 @@ export class RoomScene {
     this.camera.centerOn(p.x, p.y, true, true);
   }
 
+  /** Hay algo opaco delante de toda la escena: lo que miden los paneles (`setCover`)… */
+  private tapada = false;
+  /** …y lo que dice la interfaz (una pelea, un duelo). */
+  oculta = false;
+  /** Cuándo se pintó la última vez. */
+  private pintada = 0;
+
   /** Cada fotograma pintado (para saber si va lento, `platform/vigia.ts`). */
   onTick: ((now: number) => void) | null = null;
 
@@ -2207,9 +2220,14 @@ export class RoomScene {
       this.last = now;
       this.stepZoomAnim(now);
       this.update(dt * this.speed);
-      this.placeCanvas();
-      this.draw();
-      this.onTick?.(now);
+      // Tapada, la vida sigue pero casi no se pinta: lo de delante responde antes.
+      const descansa = (this.tapada || this.oculta) && !this.afterDraw;
+      if (!descansa || now - this.pintada >= TAPADA_MS) {
+        this.pintada = now;
+        this.placeCanvas();
+        this.draw();
+        this.onTick?.(now);
+      }
       this.raf = requestAnimationFrame(loop);
     };
     this.raf = requestAnimationFrame(loop);
