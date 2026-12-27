@@ -22,6 +22,12 @@ describe('ajustes', () => {
     expect(bad).toEqual({ ...DEFAULT_SETTINGS, music: 1, sfx: 0 });
   });
 
+  it('quien tenía «Pocas luces» sigue con el modo rendimiento', () => {
+    expect(parseSettings({ fewLights: true }).ligero).toBe(true);
+    expect(parseSettings({ fewLights: true, ligero: false }).ligero).toBe(false);
+    expect(parseSettings({}).ligero).toBe(false);
+  });
+
   it('el estilo es cristal salvo que se elija madera', () => {
     expect(parseSettings({}).style).toBe('cristal');
     expect(parseSettings({ style: 'madera' }).style).toBe('madera');

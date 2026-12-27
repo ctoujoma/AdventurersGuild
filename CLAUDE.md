@@ -19,6 +19,8 @@
   el puente que junta a los jugadores: [`puente/README.md`](puente/README.md).
 - El Palomar, la torre de lo que se juega con amigos (decidido, mapa del código y lo que falta): [`docs/palomar.md`](docs/palomar.md).
 - Rendimiento con la taberna grande (qué pesaba, cómo medirlo, lo que queda): [`docs/rendimiento.md`](docs/rendimiento.md).
+- Enseñar ya lo importante y cargar luego el detalle (paneles, listas, cámara, obras; plan por fases):
+  [`docs/carga-progresiva.md`](docs/carga-progresiva.md).
 - Plan del juego completo (lo decidido, por fases y quién hace qué): [`docs/plan.md`](docs/plan.md).
   Ideas y detalle: [`docs/futuro.md`](docs/futuro.md).
 - **Textos:** todo texto del juego va en `src/textos/<idioma>/*.yaml` y se usa con `t('zona.clave', { huecos })`;
