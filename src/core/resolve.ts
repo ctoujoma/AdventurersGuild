@@ -54,6 +54,7 @@ import {
   CACHE,
   CARAVAN_REP,
   GUARIDA_FAMA,
+  JEFE_PLAZAS,
   LEVEL_MAX,
   PAGA_ALTA,
   levelRaise,
@@ -222,13 +223,15 @@ function riesgoJefe(boss: BossKind, grupo: readonly ContraJefe[], vez?: number) 
     revancha: !!vez,
   };
   const sano = media((x) => x.sano) * n;
+  const entero = poderPara(boss, { ...g, cuantos: JEFE_PLAZAS, vida: 1, arma: 0 }, FACIL);
   return {
     poder: media((x) => x.poder) * n,
     pide,
     p: bossChance(boss, { ...g, poder: sano / pide }),
-    // Para la hoja: lo que puede el grupo y lo que haría falta para que fuera «Pan comido» (la
-    // fuerza del jefe a secas engañaba: igualarla no es ganar).
-    barra: { poder: sano, pide: pide * poderPara(boss, g, FACIL) },
+    // Para la hoja: lo que haría falta para que fuera «Pan comido» (la fuerza del jefe a secas
+    // engañaba: igualarla no es ganar) y lo que puede el grupo. Lo que pide es siempre lo de un
+    // grupo entero y sano: ir menos, heridos o con el arma en contra resta de lo vuestro.
+    barra: { poder: (sano * entero) / poderPara(boss, g, FACIL), pide: pide * entero },
   };
 }
 

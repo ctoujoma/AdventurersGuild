@@ -52,7 +52,7 @@ import type { Intent, MoveId } from './movimientos';
 import { FUERZA_REVANCHA, GOLPE_REVANCHA, REVANCHA, versionDe } from './revanchas';
 import { engineNuevo } from './motor/beta';
 import { equip } from './resolve';
-import { JEFE_CUANTOS, JEFE_NIVEL, JEFE_NIVEL_MIN, JEFE_PESO } from './balance';
+import { JEFE_GRUPO, JEFE_NIVEL, JEFE_NIVEL_MIN, JEFE_PESO } from './balance';
 import type { GameState, Mission } from './model';
 import { Rng } from './rng';
 import { t } from '../textos';
@@ -1289,14 +1289,14 @@ export function runCombat(setup: CombatSetup, orders?: readonly Order[]): Combat
 
 /**
  * Con Beta (sin ella, nada), la fuerza de un jefe de historia para un grupo de estos niveles. Cuenta
- * la media de los tres más altos: llevar a un novato de relleno no lo hace más flojo.
+ * la media de los tres más altos (llevar a un novato de relleno no lo hace más flojo), y no cuántos van.
  */
 export function jefeFuerza(boss: BossKind, niveles: readonly number[]): number | undefined {
   if (engineNuevo() < 2 || !niveles.length) return undefined;
   return (
     fuerzaNivel(Math.max(nivelGrupo(niveles), JEFE_NIVEL_MIN[boss] ?? 1)) *
     (JEFE_PESO[boss] ?? 1) *
-    JEFE_CUANTOS[niveles.length >= 4 ? 4 : 3]
+    JEFE_GRUPO
   );
 }
 /** El nivel de un grupo contra un jefe: la media de los tres más altos. */
