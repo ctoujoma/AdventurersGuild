@@ -64,6 +64,8 @@ export const AVISOS: readonly Aviso[] = [
   { id: 'guaridas', when: () => isBeta() },
   // Las seis bandas de los asaltos, el degollador y el chivatazo con ficha (solo con Beta).
   { id: 'bandas', when: () => isBeta() },
+  // La pelea se juega en la escena: los botones bajo los héroes y los avisos (solo con Beta).
+  { id: 'escena', when: () => isBeta() },
   // El sótano sale de la casa: un hueco a cada lado y bajo el jardín y el anexo.
   { id: 'sotano', when: worksOpen },
 ];

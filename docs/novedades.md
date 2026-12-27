@@ -106,5 +106,7 @@ tutorial). Al cerrarlo (×, fuera o «¡Entendido!») queda en `GameState.seenNe
 - `bandas` (26 dic, solo con Beta: `when: () => isBeta()`): las seis bandas de los asaltos, la amenaza que decide cuál viene, el
   degollador y la Trampa, y la ficha del chivatazo. Imágenes propias `src/assets/novedades/bandas-*.jpg` (de `tools/fotos-bandas.ts`
   y capturas del juego).
+- `escena` (27 dic, solo con Beta: `when: () => isBeta()`): la pelea se juega en la escena: el botón de cada héroe bajo los pies, el
+  escudo que para el golpe y la ficha al mantener pulsado. Imágenes propias `src/assets/novedades/escena-*.jpg` (capturas del juego).
 - `sotano` (26 dic, con las obras abiertas): se excava un hueco más a cada lado y también bajo el anexo y, desde la segunda planta, bajo el jardín.
   Imágenes propias `src/assets/novedades/sotano-*.jpg` (capturas del juego).
