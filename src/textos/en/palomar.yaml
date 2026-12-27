@@ -35,7 +35,7 @@ trae:
 pestana:
   nidos: "Friends"
   posta: "News"
-  mesa: "Challenges"
+  mesa: "Duels"
 estado:
   nivel: "Level {n} of {max}"
   sin_amigos: "The nests are waiting for your first friend."

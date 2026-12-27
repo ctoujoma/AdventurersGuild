@@ -229,6 +229,11 @@ export class Pets {
     } else this.remove('perro');
   }
 
+  /** Carbón se ha ido volando de su cartel (da una vuelta por El Palomar). */
+  get carbonFuera(): boolean {
+    return this.pets.get('cuervo')?.state === 'away';
+  }
+
   /** Carbón, posado en el rótulo (o fuera, si no hay cuervo o no hay dónde posarse). */
   setRaven(perch: Perch | null): void {
     this.perch = perch;

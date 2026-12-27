@@ -1424,6 +1424,7 @@ export class RoomScene {
         simbolo: m.crest.symbol,
       },
     );
+    this.crowd.setTorre(this.palomar.subida);
     return this.palomar.techo !== antes;
   }
 
@@ -6142,6 +6143,7 @@ export class RoomScene {
     for (let i = 1; i <= parts; i++) this.crowd.update(w / parts, this.wt - w + (w * i) / parts);
     this.pets.update(w, this.wt);
     this.roble.update(dt);
+    this.palomar.update(dt, this.crowd.arriba(), this.wt, this.pets.carbonFuera);
     // La siesta y las cabezadas de noche de los de guardia (la misma cuenta que el núcleo, por
     // puesto): cabecean en su taburete o, en la cámara, quietos de pie.
     // (Los de la cámara no llevan `guard`, que es el de la puerta: se miran por `sentry`.)
@@ -7065,7 +7067,12 @@ export class RoomScene {
 
   /** La parte de El Palomar que se ve en ese punto (se corre un poco al mover la cámara). */
   private palomarAt(wx: number, wy: number): Spot | null {
-    const { px, vw } = this.camera;
+    const { px, py, vw, vh } = this.camera;
+    const n = this.palomar.nido(wx, wy, { x: px + vw / 2, y: py + vh / 2 });
+    if (n) {
+      const nombre = this.model?.palomar?.amigos?.find((a) => a.id === n.id)?.nombre;
+      return { id: `palomar:amigo:${n.id}`, label: nombre ?? t('palomar.nombre'), rect: n };
+    }
     const z = this.palomar
       .zonas(px + vw / 2)
       .find((r) => wx >= r.x && wx < r.x + r.w && wy >= r.y && wy < r.y + r.h);
@@ -7230,7 +7237,9 @@ export class RoomScene {
     if (this.targets && !this.soft) return null;
     const { camera } = this;
     const v: View = { px: camera.px, py: camera.py, vw: camera.vw, vh: camera.vh };
-    return this.crowd.hit(v, cssX / camera.zoom, cssY / camera.zoom);
+    const [x, y] = [cssX / camera.zoom, cssY / camera.zoom];
+    const ojo = { x: v.px + v.vw / 2, y: v.py + v.vh / 2 };
+    return this.crowd.hit(v, x, y) ?? this.palomar.visita(v.px + x, v.py + y, ojo);
   }
 
   /** El animal que hay bajo un punto de la pantalla (no mientras se elige sitio para una obra). */

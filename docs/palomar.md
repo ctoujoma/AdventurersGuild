@@ -2,13 +2,11 @@
 
 Encargo: [`encargos/palomar.md`](encargos/palomar.md). Plan del online: [`online.md`](online.md).
 
-- **Paso 1 (bocetos y opciones):** contestado entero (27 de diciembre), 36 de 36. Página «El Palomar: decisiones»:
+- **Paso 1 (bocetos y opciones):** hecho, 36 de 36 contestadas. Página «El Palomar: decisiones» (privada):
   https://claude.ai/artifact/EGzzfv6zFjxTcesSgBLuhC
-- **Paso 2 (código del juego):** sin empezar. No se toca `src/` hasta que dé el visto bueno a la torre redonda.
+- **Paso 2 (en el juego, con Beta):** hecho lo de «En el juego». Falta lo de «Lo que falta», en PR aparte.
 
-**Cómo se trabaja en cada vuelta:** leer las respuestas y las notas → apuntarlas aquí → bocetos → contestar cada nota
-en su punto (`respuesta`, en `puntos.ts`) → comprobar, subir y actualizar la página. Los ids de las decisiones no se
-cambian nunca: con ellos se guardan las respuestas.
+Los ids de las decisiones no se cambian nunca: con ellos se guardan las respuestas.
 
 ## Lo decidido
 
@@ -41,6 +39,10 @@ De sus notas:
   taberna de cada uno. Los de dentro van solo en la pared del fondo: en las de lado
   engañan, porque no se llenan. Pintar la paloma, por zonas; píxel a píxel, en un futuro.
 - **Carbón:** sigue en su cartel y a ratos vuela alrededor de la torre. Si no se tiene, la gaceta ofrece contratarlo.
+- **Las que vuelan** alrededor de la torre no son adorno: son las palomas de los amigos que están jugando, más Migas.
+  Sin conexión no vuela ninguna y se cierran los postigos.
+- **La polea** no debe complicar: sale con lo que llegue.
+- **De lejos**, con la torre cerrada, las ventanas son huecos de verdad: se ve lo de dentro.
 - **Gaceta:** cada 24 horas de reloj como mucho; sin noticias, no viene.
 - **Nombres:** al preguntar, explicar que hay un nombre público (por piezas) y el de siempre, que solo ven los amigos.
 - **Palabras:** «Mostrarme al mundo» y «Dejar de mostrarme» (nunca «salir en la Comarca»); «BOT», no «del juego».
@@ -79,50 +81,38 @@ sitio es también una pestaña de la ventana:
 2, la posta (tablón, Comarca y gaceta); 3, la mesa (cara a cara, revancha y grupo guardado; más adelante, expedición
 conjunta, héroe prestado, asaltos y torneos). Esto cambia lo dicho en el encargo de que los niveles no cierren nada.
 
-## Lo que pide si sale así
+## En el juego
 
-- **La forma:** cada pieza es un dibujo plano y la forma en que se dobla: cilindro, cono o disco (`piezas` en
-  `asoma.ts`; `dobla` en `juego.ts` hace la malla). La curva la pone la cámara. La sombra de la vuelta va en el dibujo.
-- **La perspectiva:** la de verdad, con el punto de fuga del edificio, de lado y de arriba abajo. Suavizarla (se probó en
-  los dos sentidos) se nota: los suelos y paredes de la torre no casan con los de la taberna. El ojo está muy cerca
-  (`EYE`, 240) y a algo tan alto lo deforma mucho: por eso la torre entera va aplastada hacia el corte (`APLASTA`).
-- **Un solo sólido:** muros, pisos, alero, tejado y fuste salen de la misma planta (`planta` en `asoma.ts`): poco
-  redonda por delante (`HONDA`) y, por detrás, lo bastante honda para que quepan las esquinas de las estancias (`ATRAS`).
-  Con una hondura por pieza, la pared se salía por detrás del alero. El corte es redondo: asoma el borde de los pisos.
-- **Sus píxeles:** al ir aplastada, el fondo y los muebles se agrandarían; `redondea` rehace la pared del fondo a su
-  hondura y `figure` encoge cada figura lo justo (sin `pins`, que cuentan con la hondura de las salas).
-- **Las estancias:** la sala de siempre (`roomBox`) con las dos paredes de lado cambiadas por dos curvas pintadas
-  (`redondea` en `juego.ts`, `paredCurva` en `torre.ts`). El suelo y el techo, de una pieza hasta el borde.
-- **Por detrás de la taberna:** se pinta en el corte y se aleja desde el ojo, siguiendo a la cámara (`FONDO_Z`): la
-  taberna la tapa por delante. De lado se corre lo que le toca a algo pegado por detrás a la pared
-  del fondo (`DETRAS`, el sitio de su corte): así el fondo de su escalera da siempre a su centro. Ni al frente de la escalera ni
-  a media hondura: las dos se veían descentradas. Los halos de sus faroles, en el mismo grupo.
-- **Sitio:** el eje, el de una escalera (`x + 20`); por defecto, la más alta que no tenga al vigía al lado. El pie,
-  media sala por encima del tejado que tiene delante (`LEVANTA`), y como mucho 19 por debajo de la cumbre más alta. El fuste baja hasta el
-  suelo. Es una cuenta del trazado; lo único guardado es en qué escalera está. Probado con tabernas inventadas
-  (`casos.mjs`) y con partidas de verdad, hasta las siete plantas llenas.
-- **Entrada:** la escalera sube un tramo más, se sigue por dentro del fuste y se sale por la trampilla del piso de más
-  abajo (`trampilla` en `torre.ts`, `entrada` en `juego.ts`); al crecer la torre, baja con él.
-- **Cámara:** contarla en el alto del mundo (`y0`) y en `minZoom`; con siete plantas y nivel 3 son unos 1050 píxeles
-  sobre el suelo.
-- **Por dónde se sube:** un tramo más (`flightArt`) desde el último rellano de una escalera; quien sube
-  se pierde por el techo y sale en la torre. Entre sus plantas, escaleras de mano. En `people.ts`, sus plantas son
-  tramos aparte unidos a ese rellano, y quedan justo encima. Ojo: ese tramo no puede contar como
-  rellano nuevo en `layout.ts` (levantaría el tejado), y sin escaleras hace falta otra entrada.
-- **La torre cerrada** (`piezas({ cerrada })`) va con la tapa de la vista de lejos (`coverFade`).
-- El arte está hecho con la paleta y las piezas del juego (`torre.ts`, `asoma.ts`, `aves.ts`): se puede pasar a
-  `src/` casi tal cual. Toma el tejado y los colores de cada taberna.
-- Del puente: los hechos de la gaceta (clave y hueco, nunca texto; lista en `HECHOS`) y, si se aprueban, el
-  brindis y la invitación sin duelo.
+| Qué                                                                        | Dónde                                                                        |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Reparar, mejorar, mover, postigos y cuándo empieza lo online               | `core/palomar.ts`, `PALOMAR_COSTE` en `core/balance.ts`                      |
+| La torre: `sitio` (dónde), `forma` (3D), `estancias` y `aves` (dibujos)    | `world/rooms/palomar/`; lo monta `index.ts` (`PalomarArt`)                   |
+| Los nidos con los amigos, las que vuelan, Migas y Carbón                   | `palomar/vida.ts`; quién hay, `ui/nidos.ts` (`SceneModel.palomar`)           |
+| Los héroes libres que suben un rato                                        | `Crowd.subeTorre` hasta el último tramo; de ahí, `palomar/visitas.ts`        |
+| La ventana, con una pestaña por planta                                     | `ui/PalomarPanel.tsx`; los duelos, a pantalla completa (`duelo/DueloApp.tsx`) |
+| Cara a cara y grupo preparado (en el navegador, no en la partida)          | `duelo/caraACara.ts`, `duelo/grupo.ts`                                       |
+| Quien abre un enlace sin tener la torre                                    | `duelo/Invitado.tsx`                                                         |
 
-## Rehacer la página
+Lo que hay que saber para tocar la torre:
 
-1. `npx vite --port 4174` y, en otra terminal, `ALTO=1 node tools/palomar/captura.mjs <capturas> t0,t1,t2,t3,l0,l1,l2,l3`
-   (`t`, en corte; `l`, de lejos): saca la escena de verdad con la torre puesta en memoria (`juego.ts`). Con
-   `PARTIDA=<json> ESC=<n>`, la de una partida guardada y detrás de su escalera `n`. Las partidas no se suben.
-   Los casos difíciles y la gente: `node tools/palomar/casos.mjs <carpeta> [casos]` (inventados, o con
-   `PARTIDA=<json> NOMBRE=<n> ESC=<n>`; con `CORTE=1`, en corte y centrada en la torre).
-2. Recortar cada toma alrededor del pie de la torre (`torre` y `cam`, en su `.json`): 548 hacia arriba y, a los lados
-   y abajo, lo que diga `CASAS` (`diorama.ts`). Guardarlas como `webp` en `<carpeta>/img/`; las de la partida, con
-   `tu-` delante.
-3. `node tools/palomar/monta.mjs <carpeta>` y subir la carpeta al mismo artefacto.
+- **La forma:** cada pieza es un dibujo plano y la forma en que se dobla: cilindro, cono o disco (`piezas`). Muros,
+  pisos, alero, tejado y fuste salen de la misma planta (`planta`). El corte es redondo.
+- **La perspectiva:** la de verdad, con el punto de fuga del edificio. El ojo está muy cerca y a algo tan alto lo
+  deforma: por eso la torre entera va aplastada hacia el corte (`APLASTA`). Suavizarla de otra forma se nota.
+- **Por detrás de la taberna:** se pinta en el corte y en cada fotograma se aleja desde el ojo (`draw`, `FONDO`). De lado
+  se corre lo que le toca a algo pegado por detrás a la pared del fondo (`DETRAS`): así casa con su escalera.
+- **Sitio:** el eje de una escalera; lo único guardado es cuál. El pie, media sala por encima del tejado que tiene
+  delante (`LEVANTA`). El fuste baja hasta el suelo y se estira solo.
+- **Cerrada:** las piezas con `tapa` aparecen de lejos (`coverFade`) y sus ventanas son huecos (`vano`).
+- **La gente:** el último tramo no cuenta como rellano en `layout.ts` (levantaría el tejado). Mientras alguien está
+  arriba, para la casa no está; si anochece, hay asalto, obras o una tarea, aparece en el último rellano.
+
+## Lo que falta
+
+- **La gaceta** (con Carbón, cada día de verdad, los nueve hechos) y los **BOT** de la Comarca.
+- **Pintar la paloma** por zonas.
+- **Retar a quien no está**, contra su grupo: tras el combate nuevo.
+- **Del puente** (de quien lleva el online): el escudo y la paloma de cada amigo (hoy salen de su id), el brindis,
+  hacerse amigos por código sin duelo, y que una invitación diga quién invita y espere a que se tenga la torre.
+- Para más adelante: la polea con las visitas, la expedición conjunta, el reto que espera, la paloma píxel a píxel y el
+  duelo rápido con desconocidos.

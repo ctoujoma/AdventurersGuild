@@ -1,0 +1,170 @@
+/** La vida de El Palomar: los nidos de los amigos, las que vuelan y los héroes que suben de visita. */
+import { Vector3 } from 'three';
+import { describe, expect, it } from 'vitest';
+import { generateLook } from '../../../art/heroes/hero';
+import { uncleBuilding } from '../../../core/rooms';
+import type { SceneHero } from '../../scene';
+import { Crowd, SUBE } from '../crowd';
+import type { Shared } from '../gl';
+import { roomsLayout } from '../layout';
+import { estancias } from './forma';
+import { sitioPalomar } from './sitio';
+import { PalomarVida, type Pared } from './vida';
+import { camino, donde } from './visitas';
+
+const NADA = {} as Shared;
+const pared: Pared = { w: 180, h: 100, dx: 10, dy: 10, k: 0.86, suelo: 0, techo: -110 };
+const en = (x: number, y: number, d: number) => new Vector3(x, -y, -d);
+const amigo = (i: number, aqui = true) => ({ id: `amigo${i}`, nombre: `A${i}`, aqui });
+/** Las que vuelan, tras un buen rato. */
+function vuelan(v: PalomarVida): string[] {
+  const out = new Set<string>();
+  const aves = (v as unknown as { aves: { id: string; modo: string }[] }).aves;
+  for (let i = 0; i < 1200; i++) {
+    v.update(0.05);
+    for (const a of aves) if (a.modo !== 'posada') out.add(a.id);
+  }
+  return [...out].sort();
+}
+
+describe('las palomas de los amigos', () => {
+  it('vuelan las de quienes están jugando, y Migas', () => {
+    const v = new PalomarVida(NADA);
+    v.set([amigo(1), amigo(2, false), amigo(3)], true, 1, pared, en);
+    expect(vuelan(v)).toEqual(['amigo1', 'amigo3', 'migas']);
+  });
+
+  it('sin conexión, o en ruinas, no vuela ninguna', () => {
+    const v = new PalomarVida(NADA);
+    v.set([amigo(1), amigo(2)], false, 2, pared, en);
+    expect(vuelan(v)).toEqual([]);
+    v.set([amigo(1), amigo(2)], true, 0, pared, en);
+    expect(vuelan(v)).toEqual([]);
+  });
+
+  it('Carbón da una vuelta cuando deja su cartel, también en ruinas, y luego se va', () => {
+    const v = new PalomarVida(NADA);
+    v.set([], false, 0, pared, en);
+    const c = (v as unknown as { aves: { id: string; modo: string }[] }).aves[0]!;
+    v.update(1, false);
+    expect(c.modo).toBe('posada');
+    for (let i = 0; i < 100; i++) v.update(0.1, true);
+    expect(c.modo).toBe('gira');
+    for (let i = 0; i < 30; i++) v.update(0.1, false);
+    expect(c.modo).toBe('posada');
+  });
+
+  it('cada amigo tiene su nido, y al tocarlo se sabe de quién es', () => {
+    for (const n of [3, 12, 40]) {
+      const v = new PalomarVida(NADA);
+      const lista = Array.from({ length: n }, (_, i) => amigo(i, false));
+      v.set(lista, true, 3, pared, en);
+      const vistos = new Set<string>();
+      for (let x = -110; x < 110; x += 2)
+        for (let y = -120; y < 0; y += 2) {
+          const q = v.quien(x, y);
+          if (q) vistos.add(q.id);
+        }
+      expect(vistos.size).toBe(n);
+    }
+  });
+});
+
+describe('de visita en la torre', () => {
+  it('sale por la trampilla, llega a su estancia y vuelve antes de la hora', () => {
+    for (const nivel of [1, 2, 3])
+      for (const id of ['a', 'b', 'c', 'd', 'e']) {
+        const v = { id, desde: 10, hasta: 70 };
+        expect(donde(v, nivel, 10 + SUBE / 2)).toBeNull();
+        const suelos = estancias(nivel).map((e) => e.y + e.h);
+        const quieto = donde(v, nivel, 40)!;
+        expect(quieto.hace).toBe('mira');
+        expect(suelos).toContain(quieto.y);
+        expect(donde(v, nivel, 70 - SUBE / 2)).toBeNull();
+        // Sin saltos por el camino.
+        let antes = donde(v, nivel, 10 + SUBE + 0.01)!;
+        for (let t = 10 + SUBE + 0.05; t < 70 - SUBE - 0.05; t += 0.05) {
+          const q = donde(v, nivel, t)!;
+          expect(Math.hypot(q.x - antes.x, q.y - antes.y)).toBeLessThan(3);
+          antes = q;
+        }
+      }
+  });
+
+  it('a la planta de arriba se sube por las escaleras de mano', () => {
+    expect(camino(3, 2, 20).filter((c) => c.hace === 'trepa')).toHaveLength(3);
+  });
+
+  const heroe = (id: string, extra: Partial<SceneHero> = {}) =>
+    ({
+      id,
+      name: id,
+      title: '',
+      status: 'ok',
+      look: generateLook(id, 'guerrero', 'f'),
+      marks: {},
+      guard: false,
+      ...extra,
+    }) as SceneHero;
+  /** Una casa con dos héroes libres y la torre en su sitio. */
+  function casa() {
+    const L = roomsLayout(uncleBuilding());
+    const s = sitioPalomar(L, L.stairs[0]!.at)!;
+    const c = new Crowd(NADA, () => ({ ambient: [1, 1, 1], sun: 1 }));
+    c.setLayout(L);
+    c.setTorre({ x: s.x, rellano: s.rellano });
+    c.setPeople([heroe('uno'), heroe('dos')]);
+    let t = 0;
+    const pasa = (n: number, hasta: () => boolean = () => false) => {
+      for (const fin = t + n; t < fin && !hasta(); t += 0.05) c.update(0.05, t);
+    };
+    return { c, s, pasa };
+  }
+
+  it('los libres suben un rato y vuelven a la casa', () => {
+    const { c, pasa } = casa();
+    pasa(1500, () => c.arriba().length > 0);
+    const [v] = c.arriba();
+    expect(v).toBeDefined();
+    expect(c.present(v!.id)).toBe(false);
+    pasa(200, () => c.present(v!.id));
+    expect(c.present(v!.id)).toBe(true);
+    pasa(8);
+    expect(c.where(v!.id)!.floor).toBeLessThanOrEqual(2);
+  });
+
+  it('si anochece, le llega una tarea o cambia la casa, baja', () => {
+    for (const corta of [
+      (c: Crowd) => c.setNight('dusk'),
+      (c: Crowd) => c.setPeople([heroe('uno', { work: 'x' }), heroe('dos', { work: 'x' })]),
+      (c: Crowd) => c.setLayout(roomsLayout(uncleBuilding())),
+      (c: Crowd) => c.setScripted(true),
+      (c: Crowd) => c.setTorre(null),
+    ]) {
+      const { c, s, pasa } = casa();
+      pasa(1500, () => c.arriba().length > 0);
+      const id = c.arriba()[0]!.id;
+      corta(c);
+      expect(c.arriba()).toEqual([]);
+      expect(c.where(id)!.floor).toBeLessThanOrEqual(s.rellano);
+    }
+  });
+
+  it('a medio tramo, una tarea nueva le hace volver sin saltos', () => {
+    const { c, s, pasa } = casa();
+    const alto = () =>
+      ['uno', 'dos'].find(
+        (id) =>
+          (c.pathOf(id) ?? []).length === 2 &&
+          c.where(id)!.floor === s.rellano &&
+          c.where(id)!.x !== s.x &&
+          c.pathOf(id)![1]!.x === s.x,
+      );
+    pasa(1500, () => !!alto());
+    const id = alto()!;
+    expect(id).toBeDefined();
+    c.runTo(id, { x: 60, floor: 0 }, 5);
+    pasa(30);
+    expect(c.where(id)!.floor).toBeLessThanOrEqual(s.rellano);
+  });
+});

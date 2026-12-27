@@ -91,6 +91,12 @@ export const puedeMoverPalomar = (s: GameState, at: number): boolean =>
   shafts(s.building).includes(at) &&
   escaleraPalomar(s.building, palomarDe(s).at) !== at;
 
+/** Un amigo en su nido: quién es y si está jugando ahora. */
+export interface AmigoPalomar {
+  id: string;
+  nombre: string;
+  aqui: boolean;
+}
 /** Lo que la escena sabe de la torre. */
 export interface PalomarScene {
   /** 0, en ruinas; de 1 a 3, sus alturas. */
@@ -99,6 +105,9 @@ export interface PalomarScene {
   at: number | null;
   /** Con los postigos echados (desconectada). */
   cerrado: boolean;
+  /** Los amigos (los pone la interfaz: el núcleo no sabe de lo online) y si hay conexión. */
+  amigos?: readonly AmigoPalomar[];
+  conectado?: boolean;
 }
 export function palomarScene(s: GameState): PalomarScene {
   const p = palomarDe(s);

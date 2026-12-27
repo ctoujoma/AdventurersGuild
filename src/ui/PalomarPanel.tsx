@@ -33,6 +33,7 @@ import type { Estancia } from '../world/rooms/palomar/estancias';
 import { nidoDe, nidoVacio } from '../world/rooms/palomar/nidos';
 import { BufferImage } from './BufferImage';
 import { Icon, type IconName } from './icons';
+import { guardados } from './nidos';
 import { Tabs } from './Tabs';
 import { apagado, Why } from './Why';
 
@@ -40,19 +41,11 @@ import { apagado, Why } from './Why';
 const PLANTAS: readonly Estancia[] = ['nidos', 'posta', 'mesa'];
 const ICONO: Record<Estancia, IconName> = { nidos: 'pata', posta: 'pergamino', mesa: 'espadas' };
 
-/** Los amigos guardados en este aparato (sin conectarse a nada). */
-function guardados(): number {
-  try {
-    const g = JSON.parse(localStorage.getItem('jarro:amigos') ?? 'null') as { lista?: unknown };
-    return Array.isArray(g?.lista) ? g.lista.length : 0;
-  } catch {
-    return 0;
-  }
-}
-
 interface Props {
   game: GameState;
   planta: Estancia;
+  /** El amigo cuyo nido se ha tocado en la escena: se abre ya elegido. */
+  amigo?: string;
   onPlanta: (p: Estancia) => void;
   onAct: (a: Action) => void;
   /** A «Obras», a elegir detrás de qué escalera. */
@@ -75,7 +68,7 @@ function Ruina({ game, onAct }: Props) {
   const [pregunta, setPregunta] = useState(false);
   const llevas = Math.min(PALOMAR_HEROES, heroesPalomar(game));
   const abierto = palomarAbierto(game);
-  const esperan = useMemo(guardados, []);
+  const esperan = useMemo(() => guardados().length, []);
   if (pregunta)
     return (
       <section class="palomar-pregunta">
@@ -182,7 +175,9 @@ function Abierto(props: Props) {
           label={t('palomar.nombre')}
         />
       )}
-      {vista === 'nidos' && <Nidos conRapido={nivel < 3} onDuelo={onDuelo} />}
+      {vista === 'nidos' && (
+        <Nidos amigo={props.amigo ?? ''} conRapido={nivel < 3} onDuelo={onDuelo} />
+      )}
       {vista === 'posta' && <Tablon juego={game} nombre={customOf(game).name} />}
       {vista === 'mesa' && <Mesa game={game} onDuelo={onDuelo} />}
       <Torre {...props} />
@@ -202,8 +197,12 @@ function Rapido({ onDuelo }: Pick<Props, 'onDuelo'>) {
 }
 
 /** Un nido por amigo, encendido si está jugando; al tocarlo, lo que se puede hacer con él. */
-function Nidos({ conRapido, onDuelo }: { conRapido: boolean } & Pick<Props, 'onDuelo'>) {
-  const [mira, setMira] = useState('');
+function Nidos({
+  amigo,
+  conRapido,
+  onDuelo,
+}: { amigo: string; conRapido: boolean } & Pick<Props, 'onDuelo'>) {
+  const [mira, setMira] = useState(amigo);
   const [quita, setQuita] = useState(false);
   const esta = (a: Amigo) => amigos.aqui.has(a.id);
   const lista = [...amigos.lista].sort(

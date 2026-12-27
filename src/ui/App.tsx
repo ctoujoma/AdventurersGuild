@@ -163,6 +163,7 @@ import { WorksBar, WorksDrawer } from './WorksBar';
 import { MINI } from './miniaturas';
 import { RoomMenu } from './RoomMenu';
 import { PalomarPanel } from './PalomarPanel';
+import { conAmigos, useNidos } from './nidos';
 import { RobleVentana } from './RobleVentana';
 import { CRONISTA_ID } from './crew';
 import { entradaDeSala, type RobleEntrada } from './robleVista';
@@ -422,6 +423,8 @@ export function App() {
   const [dueloOpen, setDueloOpen] = useState(false);
   /** Lo que se le pide al duelo desde El Palomar (retar a alguien, un código, uno rápido). */
   const [pide, setPide] = useState<Pide | null>(null);
+  /** El amigo cuyo nido se ha tocado en la escena. */
+  const [nido, setNido] = useState('');
   /** La pestaña de El Palomar: la planta que se mira. */
   const [planta, setPlanta] = useState<Estancia>('nidos');
   /** El reto de un amigo que se ha aceptado desde la taberna. */
@@ -430,6 +433,7 @@ export function App() {
   const deLaCasa = conPartida ? customOf(game).name : '';
   // Lo de jugar con otros empieza con El Palomar reparado (y los postigos abiertos).
   const online = settings.beta && conPartida && palomarOnline(game);
+  const nidos = useNidos(online);
   const conTablon = online && nivelPalomar(game) > 1;
   useEffect(
     () => (online ? amigos.enciende(deLaCasa.slice(0, 20)) : undefined),
@@ -899,8 +903,8 @@ export function App() {
   // pagar obras rehacía el edificio dos veces: primero con el de antes).
   const shownGame = !dawnOpen && !paying && !passing ? game : sceneGame;
   const model = useMemo(
-    () => sceneModel(draft ?? shownGame, spotHeroes),
-    [shownGame, draft, spotHeroes],
+    () => conAmigos(sceneModel(draft ?? shownGame, spotHeroes), nidos),
+    [shownGame, draft, spotHeroes, nidos],
   );
   useEffect(() => {
     const s = scene.current;
@@ -1064,8 +1068,9 @@ export function App() {
       // En obras, a moverla; si no, su panel, por la planta que se ha tocado.
       if (works.planning) return works.startPick({ kind: 'palomar' });
       if (tutorialOn(gameRef.current)) return;
-      const p = id.slice(8);
-      return openPalomar(p === 'tejado' ? 'nidos' : (p as Estancia));
+      const [, p, amigo] = id.split(':');
+      setNido(amigo ?? '');
+      return openPalomar(p === 'tejado' || amigo ? 'nidos' : (p as Estancia));
     }
     if (id.startsWith('sala:')) {
       // En el modo obras, tocar una sala la elige (menú de obras junto a ella).
@@ -2717,8 +2722,10 @@ export function App() {
         {panel === 'palomar' && settings.beta && (
           <Panel title={t('palomar.nombre')} variant="cork" half onClose={() => openPanel(null)}>
             <PalomarPanel
+              key={nido}
               game={game}
               planta={planta}
+              amigo={nido}
               onPlanta={(p) => {
                 audio.play('select', 0.5);
                 setPlanta(p);

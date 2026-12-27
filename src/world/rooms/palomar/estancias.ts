@@ -289,11 +289,7 @@ export const salaNidos = (pinta?: (b: PixelBuffer) => void): RoomArt => ({
       thick(at(grano(), w - 28, FREE), 8),
       ...(room.level > 1 ? [at(escala(94), 9, FRONT + 8)] : []),
     ];
-    if (room.level > 1)
-      t.push(
-        at(Prop.flowerPot('palomar'), w - 9, FRONT),
-        at(Prop.flowerPot('posta'), 32, WALL - 8),
-      );
+    if (room.level > 1) t.push(at(Prop.flowerPot('palomar'), w - 9, FRONT));
     return t;
   },
   ruin: (_r, w) => [at(Prop.brokenChair(), w - 40, WALL - 6), thick(at(grano(), 60, FREE), 8)],

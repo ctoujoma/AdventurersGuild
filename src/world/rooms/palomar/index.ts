@@ -34,7 +34,7 @@ import { NO_LOOK } from '../salon';
 import type { RoomArt, Thing } from '../salas/kit';
 import { backWall, ceilingTex, floorTex } from '../textures';
 import { FLIGHT_Z, flightArt } from '../stairs';
-import { scaleAt } from '../view3d';
+import { BACK, scaleAt } from '../view3d';
 import {
   TRAMPILLA,
   paredCurva,
@@ -59,6 +59,8 @@ import {
   type Punto3,
 } from './forma';
 import type { SitioPalomar } from './sitio';
+import { PalomarVisitas, type Visita } from './visitas';
+import { PalomarVida, type Pared } from './vida';
 
 /** Los colores de la casa. */
 export interface CasaPalomar {
@@ -113,9 +115,14 @@ export class PalomarArt {
   private tapaG = new Group();
   private luces: ShaderMaterial[] = [];
 
+  private vida: PalomarVida;
+  private visitas: PalomarVisitas;
+
   constructor(private shared: Shared) {
     this.look = new Look(shared);
-    this.group.add(this.torre, this.tapaG);
+    this.vida = new PalomarVida(shared);
+    this.visitas = new PalomarVisitas(shared);
+    this.group.add(this.torre, this.tapaG, this.vida.group, this.visitas.group);
     this.group.visible = false;
   }
 
@@ -129,8 +136,81 @@ export class PalomarArt {
     this.data = data ?? null;
     this.casa = casa;
     this.group.visible = this.tramo.visible = !!this.sitio;
-    if (!this.sitio) this.lamps = [];
-    else this.build();
+    if (!this.sitio) {
+      this.lamps = [];
+      return this.vida.limpia();
+    }
+    this.build();
+    const { nivel, amigos = [] } = this.data!;
+    this.vida.set(amigos, this.abierta, nivel, this.pared(), (x, y, d) => this.en(x, y, d));
+  }
+
+  /** Con los postigos abiertos: ni los ha echado ni está sin conexión. */
+  private get abierta(): boolean {
+    return !this.data!.cerrado && this.data!.conectado !== false;
+  }
+
+  /** La pared del fondo de los nidos (ver `estancia`). */
+  private pared(): Pared {
+    const { y } = this.sitio!;
+    const e = estancias(this.data!.nivel)[0]!;
+    const [w, h] = [Math.round(e.w * K), Math.round(e.h * K)];
+    return {
+      w,
+      h,
+      dx: (w - Math.round(e.w * BACK)) >> 1,
+      dy: h - Math.round(e.h * BACK),
+      k: K,
+      suelo: y + e.y + e.h,
+      techo: y + e.y,
+    };
+  }
+
+  /** `gente`: los que han subido de visita (`Crowd.arriba`), a la hora `t` de la escena. `carbon`: fuera de su cartel. */
+  update(dt: number, gente: readonly Visita[], t: number, carbon: boolean): void {
+    if (!this.sitio) return;
+    this.vida.update(dt, carbon);
+    const en = (x: number, y: number, d: number) => this.en(x, y, d);
+    this.visitas.update(gente, this.data!.nivel, this.sitio.y, en, t);
+  }
+
+  /** Por dónde sube la gente: su escalera y el último rellano (en ruinas, nadie). */
+  get subida(): { x: number; rellano: number } | null {
+    const s = this.sitio;
+    return s && this.data!.nivel ? { x: s.x, rellano: s.rellano } : null;
+  }
+
+  /** Lo que hay a `hondo` del corte en un punto de la vista: respecto al eje y al mundo. */
+  private encoge(wx: number, wy: number, ojo: { x: number; y: number }, hondo: number) {
+    const k = scaleAt(hondo);
+    return {
+      x: ojo.x + (wx - this.corre(ojo.x) - ojo.x) / k - this.sitio!.x,
+      y: ojo.y + (wy - ojo.y) / k,
+    };
+  }
+
+  /** El héroe de visita que se ve en ese punto (id). */
+  visita(wx: number, wy: number, ojo: { x: number; y: number }): string | null {
+    if (!this.sitio) return null;
+    return this.visitas.quien((d) => this.encoge(wx, wy, ojo, d));
+  }
+
+  /** El amigo cuyo nido se ve en ese punto, con la cámara en `ojo`. */
+  nido(wx: number, wy: number, ojo: { x: number; y: number }) {
+    const s = this.sitio;
+    if (!s) return null;
+    const corre = this.corre(ojo.x);
+    // (La pared está al fondo: se ve encogida hacia el ojo.)
+    const p = this.encoge(wx, wy, ojo, D);
+    const n = this.vida.quien(p.x, p.y);
+    if (!n) return null;
+    return {
+      id: n.id,
+      x: ojo.x + (n.x + s.x - ojo.x) * K + corre,
+      y: ojo.y + (n.y - ojo.y) * K,
+      w: n.w * K,
+      h: n.h * K,
+    };
   }
 
   /** Su eje en el mundo (de frente); nulo si no está. */
@@ -184,7 +264,8 @@ export class PalomarArt {
   // ---------- Montaje ----------
 
   private build(): void {
-    const { nivel, cerrado } = this.data!;
+    const { nivel } = this.data!;
+    const cerrado = nivel > 0 && !this.abierta;
     const s = this.sitio!;
     const c = this.casa!;
     const key = JSON.stringify([nivel, cerrado, s, c]);
