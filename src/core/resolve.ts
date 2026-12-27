@@ -214,6 +214,7 @@ function riesgoJefe(boss: BossKind, grupo: readonly ContraJefe[], vez?: number) 
     (jefeFuerza(
       boss,
       grupo.map((x) => x.lvl),
+      vez,
     ) ?? 1) * fuerzaRevancha(vez);
   const g = {
     cuantos: n,

@@ -53,6 +53,8 @@ describe('el riesgo de un jefe de historia (Beta)', () => {
     expect(vida([0], 9)).toBe(vida(cuatro, 9));
     expect(vida([0, 1, 2], 9)).toBe(vida(cuatro, 9));
     expect(vida(cuatro, 1)).toBe(vida(cuatro, JEFE_NIVEL_MIN[boss]!));
+    // La de su historia, pensada para tres; la revancha, para cuatro.
+    expect(jefeFuerza(boss, [9, 9, 9], 1)).toBeGreaterThan(jefeFuerza(boss, [9, 9, 9])!);
     // Un novato de relleno no lo hace más flojo.
     expect(jefeFuerza(boss, [15, 15, 15, 1])).toBe(jefeFuerza(boss, [15, 15, 15, 15]));
   });

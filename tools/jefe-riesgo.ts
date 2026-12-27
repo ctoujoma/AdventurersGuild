@@ -121,6 +121,7 @@ for (let k = 0; k < N; k++) {
       fuerza: jefeFuerza(
         boss,
         armed.map((h) => h.lvl),
+        VEZ,
       ),
       won: r.won,
       p: questEstimate(quest, heroes, s.fac).total,

@@ -1291,12 +1291,16 @@ export function runCombat(setup: CombatSetup, orders?: readonly Order[]): Combat
  * Con Beta (sin ella, nada), la fuerza de un jefe de historia para un grupo de estos niveles. Cuenta
  * la media de los tres más altos (llevar a un novato de relleno no lo hace más flojo), y no cuántos van.
  */
-export function jefeFuerza(boss: BossKind, niveles: readonly number[]): number | undefined {
+export function jefeFuerza(
+  boss: BossKind,
+  niveles: readonly number[],
+  vez?: number,
+): number | undefined {
   if (engineNuevo() < 2 || !niveles.length) return undefined;
   return (
     fuerzaNivel(Math.max(nivelGrupo(niveles), JEFE_NIVEL_MIN[boss] ?? 1)) *
     (JEFE_PESO[boss] ?? 1) *
-    JEFE_GRUPO
+    JEFE_GRUPO[vez ? 'revancha' : 'historia']
   );
 }
 /** El nivel de un grupo contra un jefe: la media de los tres más altos. */
@@ -1341,6 +1345,7 @@ export function missionCombat(s: GameState, m: Mission, boss: BossKind): CombatS
   const fuerza = jefeFuerza(
     boss,
     armed.map((h) => h.lvl),
+    vez,
   );
   const foes = questFoes(boss, m.quest.challenges, seed, fuerza && fuerza * fuerzaRevancha(vez));
   const setup = setupCombat(seed, boss, heroes, vez ? conGolpe(boss, foes, vez) : foes);

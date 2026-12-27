@@ -562,10 +562,10 @@ export const JEFE_NIVEL_MIN: Readonly<Record<string, number>> = {
   dragona: 12,
 };
 /**
- * Y lo que se ajusta esa fuerza, igual vayan cuantos vayan (usuario, 27 dic): está medida para un
- * grupo de cuatro, así que ir con menos cuesta más. (Antes, con tres salía un jefe más flojo.)
+ * Y para cuántos está pensada la pelea, vayan los que vayan (usuario, 27 dic): la de su historia,
+ * para tres (el cuarto la hace más fácil); las revanchas, para cuatro (ir con menos cuesta más).
  */
-export const JEFE_GRUPO = 0.85;
+export const JEFE_GRUPO = { historia: 0.66, revancha: 0.85 } as const;
 /** Con Beta, las plazas del encargo de un jefe de historia (antes, al azar: a veces una sola). */
 export const JEFE_PLAZAS = 4;
 /**
