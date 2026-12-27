@@ -1,23 +1,23 @@
 /**
- * El Palomar como **torre que asoma por detrás de la taberna** (boceto, no es código del juego), en
- * 3D de verdad: cada pieza es un dibujo plano (`tex`) y la forma en la que se dobla (`en`), un
- * cilindro, un cono o un disco. La perspectiva la pone la cámara: desde abajo se ve la panza de los
- * pisos y del alero; desde arriba, los suelos. En corte, por los huecos se ven las estancias de
- * `torre.ts`; cerrada es como se ve al alejar del todo. Cada nivel la levanta una altura.
+ * La forma de El Palomar, la **torre que asoma por detrás de la taberna**, en 3D de verdad: cada pieza es
+ * un dibujo plano (`tex`) y la forma en la que se dobla (`en`): un cilindro, un cono o un disco. La
+ * perspectiva la pone la cámara: desde abajo se ve la panza de los pisos y del alero; desde arriba, los
+ * suelos. En corte, por los huecos se ven las estancias de `estancias.ts`; de lejos la cierran las piezas
+ * con `tapa`, con las ventanas huecas. Cada nivel la levanta una altura. (Monta todo `index.ts`.)
  */
-import { P } from '../../src/art/palette';
-import { PixelBuffer } from '../../src/art/pixel';
-import type { RoofId } from '../../src/data/custom';
-import { stoneWall } from '../../src/world/paint';
-import { roofAt, wallFill } from '../../src/world/rooms/fachada';
-import { veleta } from './dibujo';
-import { ABAJO, ARRIBA, muestra } from './torre';
+import { P } from '../../../art/palette';
+import { PixelBuffer } from '../../../art/pixel';
+import type { RoofId } from '../../../data/custom';
+import { stoneWall } from '../../paint';
+import { roofAt, wallFill } from '../fachada';
+import * as Prop from '../../props';
+import { ABAJO, ARRIBA, muestra, type Estancia } from './estancias';
 
 export const FORJADO = 16;
 export const PISO = ABAJO.h + FORJADO;
 /** Lo que se levanta el pie por encima del tejado de su escalera: media sala y un poco. */
 export const LEVANTA = 8 + PISO / 2;
-const TEJADO = 132;
+export const TEJADO = 132;
 /** Lo que baja el fuste por detrás del tejado de la taberna. */
 export const FUSTE = 120;
 /** Lo que se abomba la pared por dentro, y lo que hay de ahí al muro de fuera. */
@@ -68,11 +68,13 @@ export const alto = (nivel: number) => 8 + ARRIBA.h + FORJADO + (alturas(nivel) 
 /** Dónde cae cada estancia respecto al pie (`y` hacia arriba, negativa) y al eje. */
 export function estancias(nivel: number) {
   const n = alturas(nivel);
-  return (['palNidos', 'palPosta', 'palRetos'] as const).slice(0, n).map((type, i) => {
-    const { w, h } = i ? ABAJO : ARRIBA;
-    const suelo = -FORJADO - (n - 1 - i) * PISO;
-    return { type, x: -w / 2, y: suelo - h, w, h };
-  });
+  return (['nidos', 'posta', 'mesa'] as const satisfies readonly Estancia[])
+    .slice(0, n)
+    .map((type, i) => {
+      const { w, h } = i ? ABAJO : ARRIBA;
+      const suelo = -FORJADO - (n - 1 - i) * PISO;
+      return { type, x: -w / 2, y: suelo - h, w, h };
+    });
 }
 
 export interface Cara {
@@ -82,8 +84,8 @@ export interface Cara {
   color: string;
   oscuro: string;
   escudo: PixelBuffer;
-  /** Cerrada: como se ve de lejos. */
-  cerrada?: boolean;
+  /** Con los postigos echados (de lejos, las ventanas ya no enseñan lo de dentro). */
+  postigos?: boolean;
   /** Lo que baja el fuste (si la torre se levanta por encima de toda la taberna, mucho más). */
   fuste?: number;
 }
@@ -113,6 +115,8 @@ export interface Pieza {
   /** Lo que se enciende de noche. */
   luz?: PixelBuffer;
   en: (s: number, t: number) => Punto3;
+  /** Solo de lejos: cierra el corte por delante. */
+  tapa?: true;
   /** En cuántos trozos se dobla. */
   cols: number;
   filas: number;
@@ -250,7 +254,7 @@ function cucurucho(y: number, c: Cara): Pieza[] {
       for (let x = 0; x < p.w; x++) {
         const centro = Math.abs(x - p.w / 2) < M * 0.6;
         for (let j = 0; j < p.h; j++)
-          if ((!c.cerrada && centro && j > p.h * 0.7) || (ruina && x > M - 8)) p.clear(x, j);
+          if ((centro && j > p.h * 0.7) || (ruina && x > M - 8)) p.clear(x, j);
       }
     }),
   );
@@ -342,13 +346,12 @@ function tornapuntas(y: number, dentro: number, fuera: number, corte: boolean): 
   tex.rect(0, 0, 5, 28, P.oak);
   tex.vline(0, 0, 28, P.clay);
   tex.vline(4, 0, 28, P.plum);
-  // En corte, solo las de los lados: las de delante taparían la estancia de abajo.
-  return (
-    corte ? [-1.95, -1.5, 1.5, 1.95] : [-1.95, -1.45, -0.95, -0.45, 0.45, 0.95, 1.45, 1.95]
-  ).map((a) => ({
+  // En corte, las de delante taparían la estancia de abajo: solo salen de lejos.
+  return [-1.95, -1.45, -0.95, -0.45, 0.45, 0.95, 1.45, 1.95].map((a) => ({
     tex,
     cols: 1,
     filas: 1,
+    ...(corte && Math.abs(a) < 1.4 ? { tapa: true as const } : {}),
     en: (s, t) => {
       const [x, z] = planta(fuera - 4 - (fuera - dentro - 4) * t, a);
       return [x + (s - 0.5) * 5, y + t * 26, z - 0.5];
@@ -356,17 +359,31 @@ function tornapuntas(y: number, dentro: number, fuera: number, corte: boolean): 
   }));
 }
 
-/** Una ventana de arco con parteluz; en `luz`, encendida. */
-function ventana(b: PixelBuffer, luz: PixelBuffer, cx: number, y: number, w: number, h: number) {
+/**
+ * Un vano en arco, hueco: por él se ve la estancia de detrás. Con parteluz y travesaños (`plomo`, cada
+ * cuántas filas) y su marco de piedra; con los postigos echados, dos hojas de tabla.
+ */
+function vano(
+  b: PixelBuffer,
+  cx: number,
+  y: number,
+  w: number,
+  h: number,
+  { plomo = 9, postigos = false }: { plomo?: number; postigos?: boolean } = {},
+) {
   const r = w / 2;
   const en = (x: number, yy: number, m: number) =>
     yy >= y + r ? Math.abs(x) <= r + m && yy < y + h + m : Math.hypot(x, yy - y - r) <= r + m;
   for (let yy = y - 4; yy < y + h + 4; yy++)
     for (let x = -Math.ceil(r) - 4; x <= r + 4; x++)
       if (en(x, yy, 0)) {
-        const barra = x === 0 || (yy - y) % 9 === 8;
-        b.set(cx + x, yy, barra ? P.rust : (x + yy) % 7 === 0 ? P.slate : P.navy);
-        luz.set(cx + x, yy, barra ? P.rust : yy > y + h * 0.55 ? P.gold : P.orange);
+        if (postigos) {
+          const k = Math.abs(x) % 5;
+          b.set(cx + x, yy, !x ? P.black : k === 4 || (yy - y) % 14 === 6 ? P.bark : P.oak);
+        } else if (plomo && (x === 0 || (yy - y) % plomo === plomo - 1)) b.set(cx + x, yy, P.rust);
+        // (El grueso del muro: se ve por arriba y por la izquierda, de donde viene la luz.)
+        else if (!en(x - 2, yy, 0) || !en(x, yy - 2, 0)) b.set(cx + x, yy, P.navy);
+        else b.clear(cx + x, yy);
       } else if (en(x, yy, 3))
         b.set(cx + x, yy, en(x, yy, 1) ? P.slate : (yy + x) % 6 ? P.fog : P.steel);
   b.rect(cx - Math.ceil(r) - 4, y + h + 1, w + 9, 3, P.steel);
@@ -411,27 +428,28 @@ export function piezas(c: Cara): Pieza[] {
     const m = e.w / 2;
     const r = m + GROSOR;
     const suelo = e.y + e.h;
-    const cerrada = c.cerrada && !ruina;
-    if (cerrada) {
-      const [tex, luz] = cierra(e, r, c);
-      out.push(cilindro(tex, e.y - 8, () => r, { luz }));
-    } else {
-      // Las jambas del corte, y el muro de fuera, que da la vuelta hacia atrás.
-      const h = e.h + 8;
-      const w = GROSOR - BARRIGA;
-      const largo = Math.ceil(r * LARGO);
-      for (const s of [-1, 1]) {
-        const muro = arriba
-          ? new PixelBuffer(largo, h)
-          : sillares(r, h, e.type + s).crop(0, 0, largo, h);
-        if (arriba) wallFill(muro, 0, 0, largo, h, 'nidos', 'tablas');
-        const jamba = muro.crop(8, 0, w, h);
-        jamba.vline(s > 0 ? 0 : w - 1, 0, h, P.black);
-        out.push(lamina(jamba, s * (r - w / 2), suelo, 0));
-        const tramo = s > 0 ? ([Math.PI / 2, VUELTA] as const) : ([-VUELTA, -Math.PI / 2] as const);
-        out.push(cilindro(muro, e.y - 8, () => r, { tramo }));
-      }
+    // El muro de fuera, de una pieza: los costados se ven siempre; el frente, solo de lejos.
+    const muro = muroDe(e, r, c);
+    const lado = Math.round(r * LARGO);
+    const h = muro.h;
+    const w = GROSOR - BARRIGA;
+    for (const s of [-1, 1]) {
+      const jamba = sillares(r, h, e.type + s).crop(8, 0, w, h);
+      if (arriba) wallFill(jamba, 0, 0, w, h, 'nidos', 'tablas');
+      jamba.vline(s > 0 ? 0 : w - 1, 0, h, P.black);
+      out.push(lamina(jamba, s * (r - w / 2), suelo, 0));
+      const tramo = s > 0 ? ([Math.PI / 2, VUELTA] as const) : ([-VUELTA, -Math.PI / 2] as const);
+      out.push(
+        cilindro(muro.crop(s > 0 ? muro.w - lado : 0, 0, lado, h), e.y - 8, () => r, { tramo }),
+      );
     }
+    if (!ruina)
+      out.push({
+        ...cilindro(muro.crop(lado, 0, muro.w - 2 * lado, h), e.y - 8, () => r + 0.4, {
+          tramo: [-Math.PI / 2, Math.PI / 2],
+        }),
+        tapa: true,
+      });
     const rv = vuelo(i);
     const v = plano(rv, FORJADO);
     viga(v, 0, 0, v.w, oro);
@@ -439,104 +457,49 @@ export function piezas(c: Cara): Pieza[] {
     // En corte, el suelo y el techo que se ven son los de las estancias (`redondea`); estos, por detrás.
     out.push(plancha(suelo + 0.3, rv, tablas(P.rust, P.bark)));
     out.push(
-      plancha(
-        suelo + FORJADO - (cerrada || i === n - 1 ? 0 : 0.4),
-        rv,
-        tablas(P.bark, P.plum, P.rust),
-      ),
+      plancha(suelo + FORJADO - (i === n - 1 ? 0 : 0.4), rv, tablas(P.bark, P.plum, P.rust)),
     );
-    if (arriba)
-      out.push(...tornapuntas(suelo + FORJADO, n > 1 ? mb + GROSOR : mf, r, n > 1 && !cerrada));
+    if (arriba) out.push(...tornapuntas(suelo + FORJADO, n > 1 ? mb + GROSOR : mf, r, n > 1));
   });
   out.push(...cucurucho(-alto(c.nivel), c));
-  // En la segunda altura, la muestra; y la polea de los envíos, colgada del piso de los nidos.
+  // En la segunda altura, la muestra de hierro. (La polea de los envíos sale el día que los haya.)
   if (n > 1) {
-    const y = estancias(c.nivel)[1]!.y;
     const g = muestra();
-    out.push(lamina(g, mb + GROSOR + g.w / 2 - 2, y + 22 + g.h, 0));
-    const b = new PixelBuffer(42, 82);
-    const x = 8;
-    const Y = 15;
-    b.rect(x, Y - 14, 34, 4, P.oak);
-    b.hline(x, Y - 14, 34, P.tan);
-    b.ellipse(x + 5, Y - 7, 4, 4, P.slate);
-    b.ellipse(x + 5, Y - 7, 2, 2, P.gold);
-    b.vline(x + 2, Y - 6, 58, P.tan);
-    b.rect(x - 7, Y + 54, 19, 11, P.clay);
-    for (let k = 0; k < 19; k += 3) b.vline(x - 7 + k, Y + 55, 10, P.oak);
-    b.hline(x - 7, Y + 54, 19, P.sand);
-    b.line(x + 2, Y + 47, x - 6, Y + 54, P.tan);
-    b.line(x + 2, Y + 47, x + 11, Y + 54, P.tan);
-    b.rect(x - 4, Y + 48, 6, 6, P.red);
-    b.vline(x - 1, Y + 48, 6, P.gold);
-    b.rect(x + 4, Y + 50, 6, 4, P.leaf);
-    b.vline(x + 7, Y + 50, 4, P.white);
-    out.push(lamina(b, -mb - GROSOR - 10, y - Y + b.h, 1));
+    out.push(lamina(g, mb + GROSOR + g.w / 2 - 2, estancias(c.nivel)[1]!.y + 22 + g.h, 0));
   }
   return out;
 }
 /** Cuánto se abomba la pared de un piso a cada hondura (`k`, de 0 en el corte a 1 en el fondo). */
 export const barriga = (k: number) => BARRIGA * Math.sqrt(1 - k * k);
 
-/** Lo de fuera de cada planta, plano (y lo que se enciende), cuando la vista está lejos. */
-function cierra(e: ReturnType<typeof estancias>[number], r: number, c: Cara) {
-  const luz = plano(r, e.h + 12);
-  const CX = luz.w >> 1;
+/** El muro de fuera de cada estancia, desplegado: por sus vanos, que están huecos, se ve lo de dentro. */
+function muroDe(e: ReturnType<typeof estancias>[number], r: number, c: Cara): PixelBuffer {
+  const h = e.h + 8;
   const y = 8;
-  if (e.type === 'palNidos') {
-    const b = plano(r, e.h + 12);
-    wallFill(b, 0, 0, b.w, b.h, 'palomar', 'entramado');
-    // Los nidos de fuera, en cuatro repisas que dan la vuelta a la torre.
-    for (const lado of [0, 1])
-      for (let j = 0; j < 4; j++) {
-        const yy = y + 12 + j * 23;
-        const x0 = lado ? CX + 32 : 0;
-        const w = CX - 32;
-        b.rect(x0, yy + 11, w, 3, P.oak);
-        b.hline(x0, yy + 11, w, P.tan);
-        b.hline(x0, yy + 14, w, P.plum);
-        for (let i = 0; i < 9; i++) {
-          const xx = lado ? CX + 34 + i * 14 : CX - 43 - i * 14;
-          b.ellipse(xx + 4, yy + 4, 4, 4, P.rust);
-          b.rect(xx, yy + 4, 9, 7, P.rust);
-          b.ellipse(xx + 4, yy + 5, 3, 3, P.black);
-          b.rect(xx + 1, yy + 5, 7, 6, P.black);
-          const k = (i * 5 + j * 3 + lado) % 7;
-          if (k < 2) luz.rect(xx + 1, yy + 4, 7, 7, P.orange);
-          if (k % 3 === 0) {
-            b.rect(xx + 2, yy + 7, 4, 4, k ? P.fog : P.white);
-            b.rect(xx + 4, yy + 5, 3, 3, k ? P.mist : P.white);
-            b.set(xx + 7, yy + 6, P.orange);
-          }
+  const postigos = !!c.postigos;
+  if (e.type === 'nidos') {
+    const b = plano(r, h);
+    const CX = b.w >> 1;
+    if (c.nivel < 1) {
+      wallFill(b, 0, 0, b.w, h, 'nidos', 'tablas');
+      return b;
+    }
+    wallFill(b, 0, 0, b.w, h, 'palomar', 'entramado');
+    // El gran arco, con su balcón, y un ventanal a cada lado: detrás, los nidos de verdad.
+    const y0 = y + e.h - 80;
+    vano(b, CX, y0, 40, 72, { plomo: 0, postigos });
+    for (const s of [-1, 1]) {
+      const x = CX + s * 62;
+      vano(b, x, y + 18, 34, 60, { plomo: 20, postigos });
+      if (!postigos)
+        for (const k of [-1, 1]) {
+          // Las hojas, abiertas a los lados.
+          b.rect(x + k * 27 - 6, y + 30, 12, 48, P.oak);
+          for (let i = 0; i < 12; i += 4) b.vline(x + k * 27 - 6 + i, y + 30, 48, P.rust);
+          b.hline(x + k * 27 - 6, y + 29, 12, P.tan);
+          for (const j of [36, 68]) b.hline(x + k * 27 - 6, y + j, 12, P.slate);
         }
-      }
-    // El gran arco, con su balcón.
-    const h = 72;
-    const y0 = y + e.h - h - 8;
-    for (let yy = y0 - 5; yy < y0 + h; yy++)
-      for (let k = -25; k <= 25; k++) {
-        const d = yy < y0 + 20 ? Math.hypot(k, yy - y0 - 20) : Math.abs(k);
-        if (d <= 20) {
-          // Dentro: la pared de nidos del fondo y el farol, que alumbra desde arriba.
-          const j = yy - y0;
-          const f = Math.hypot(k, (j - 16) * 0.8);
-          const hueco = j > 22 && Math.abs(((k + 40) % 10) - 5) < 4 && (j - 22) % 12 < 8 && j < 58;
-          b.set(CX + k, yy, hueco ? P.black : j > 58 ? P.rust : P.bark);
-          luz.set(
-            CX + k,
-            yy,
-            f < 5
-              ? P.lemon
-              : hueco
-                ? P.brick
-                : f < 15
-                  ? P.gold
-                  : f + ((k + yy) % 2) * 4 < 30
-                    ? P.orange
-                    : P.amber,
-          );
-        } else if (d <= 25) b.set(CX + k, yy, d > 24 ? P.slate : (yy + k) % 7 ? P.fog : P.steel);
-      }
+    }
     b.rect(CX - 31, y + e.h - 9, 63, 5, P.oak);
     b.hline(CX - 31, y + e.h - 9, 63, P.tan);
     b.hline(CX - 31, y + e.h - 4, 63, P.black);
@@ -552,38 +515,39 @@ function cierra(e: ReturnType<typeof estancias>[number], r: number, c: Cara) {
     b.rect(CX + 2, y0 - 8, 3, 4, P.white);
     b.set(CX + 5, y0 - 7, P.orange);
     b.line(CX - 2, y0 - 5, CX - 5, y0 - 9, P.white);
-    return [b, luz] as const;
+    return b;
   }
-  const b = sillares(r, e.h + 12, e.type);
-  {
-    if (e.type === 'palPosta') {
-      // El ojo de buey y dos ventanas.
-      const r = 17;
-      const cy = y + 42;
-      for (let j = -r - 4; j <= r + 4; j++)
-        for (let k = -r - 4; k <= r + 4; k++) {
-          const d = Math.hypot(k, j);
+  const b = sillares(r, h, e.type);
+  const CX = b.w >> 1;
+  if (e.type === 'posta') {
+    // El ojo de buey y cuatro ventanas.
+    const r = 17;
+    const cy = y + 42;
+    for (let j = -r - 4; j <= r + 4; j++)
+      for (let k = -r - 4; k <= r + 4; k++) {
+        const d = Math.hypot(k, j);
+        if (d <= r) {
           const radio = !k || !j || Math.abs(k) === Math.abs(j);
-          if (d <= r) {
-            b.set(CX + k, cy + j, radio ? P.rust : (k + j) % 9 ? P.navy : P.slate);
-            luz.set(CX + k, cy + j, radio ? P.rust : d < 9 ? P.lemon : P.gold);
-          } else if (d <= r + 4)
-            b.set(CX + k, cy + j, d > r + 3 ? P.navy : k + j < 0 ? P.fog : P.steel);
-        }
-      for (const x of [-112, -56, 56, 112]) ventana(b, luz, CX + x, y + 26, 18, 38);
-    } else {
-      for (const x of [-116, -56, 56, 116]) ventana(b, luz, CX + x, y + 20, 24, 48);
-      // El pendón de la casa.
-      b.rect(CX - 16, y + 8, 33, 3, P.gold);
-      b.rect(CX - 14, y + 11, 29, 50, c.color);
-      b.vline(CX - 14, y + 11, 50, c.oscuro);
-      b.vline(CX + 14, y + 11, 50, c.oscuro);
-      for (let k = 0; k < 14; k++)
-        b.rect(CX - 14 + k, y + 61 + Math.floor(k / 2), 29 - 2 * k, 1, c.color);
-      b.blit(c.escudo, CX - (c.escudo.w >> 1), y + 22);
-    }
+          if (postigos) b.set(CX + k, cy + j, !k ? P.black : k % 5 ? P.oak : P.bark);
+          else if (radio) b.set(CX + k, cy + j, P.rust);
+          else if (Math.hypot(k - 1.5, j - 1.5) > r) b.set(CX + k, cy + j, P.navy);
+          else b.clear(CX + k, cy + j);
+        } else if (d <= r + 4)
+          b.set(CX + k, cy + j, d > r + 3 ? P.navy : k + j < 0 ? P.fog : P.steel);
+      }
+    for (const x of [-112, -56, 56, 112]) vano(b, CX + x, y + 26, 22, 42, { plomo: 14, postigos });
+    return b;
   }
-  return [b, luz] as const;
+  for (const x of [-112, -56, 56, 112]) vano(b, CX + x, y + 20, 26, 50, { plomo: 17, postigos });
+  // El pendón de la casa.
+  b.rect(CX - 16, y + 8, 33, 3, P.gold);
+  b.rect(CX - 14, y + 11, 29, 50, c.color);
+  b.vline(CX - 14, y + 11, 50, c.oscuro);
+  b.vline(CX + 14, y + 11, 50, c.oscuro);
+  for (let k = 0; k < 14; k++)
+    b.rect(CX - 14 + k, y + 61 + Math.floor(k / 2), 29 - 2 * k, 1, c.color);
+  b.blit(c.escudo, CX - (c.escudo.w >> 1), y + 22);
+  return b;
 }
 
 /** En ruinas, la hiedra sube por la piedra. */
@@ -608,3 +572,37 @@ const rgb = (c: string) => {
 };
 /** La misma escalera de sombra, por el número de cada color (el de los búferes). */
 const OSCURO = new Map([...SOMBRA].map(([a, z]) => [rgb(a), rgb(z)]));
+
+/** La paloma de la veleta. */
+function veleta(oro: boolean): PixelBuffer {
+  const [a, c, d] = oro ? [P.lemon, P.gold, P.orange] : [P.steel, P.slate, P.navy];
+  return Prop.piece(
+    19,
+    20,
+    (p) => {
+      p.vline(9, 6, 14, d!);
+      p.hline(3, 11, 13, c!);
+      p.set(3, 10, c!);
+      p.set(3, 12, c!);
+      p.poly(
+        [
+          [16, 9],
+          [18, 11],
+          [16, 13],
+        ],
+        c!,
+      );
+      // La paloma, con las alas en alto.
+      p.hline(4, 6, 9, c!);
+      p.hline(6, 7, 6, d!);
+      p.rect(11, 3, 3, 3, c!);
+      p.set(14, 4, P.orange);
+      p.hline(2, 5, 3, c!);
+      p.line(8, 5, 6, 1, a!);
+      p.line(9, 5, 7, 0, a!);
+      p.line(10, 5, 8, 1, c!);
+      p.hline(6, 5, 6, a!);
+    },
+    'black',
+  );
+}

@@ -1,12 +1,12 @@
 /**
- * Boceto de El Palomar por dentro (no es código del juego): una estancia para cada familia de cosas
- * del online. De arriba abajo: los nidos (los amigos), la posta (el tablón y la gaceta) y la mesa de
- * la comarca (retos y lo que se hace juntos). La torre que las envuelve está en `asoma.ts`.
+ * El Palomar por dentro: una estancia para cada familia de cosas del online. De arriba abajo, los nidos
+ * (los amigos), la posta (el tablón y la gaceta) y la mesa (los retos y lo que se hace juntos). La torre
+ * que las envuelve está en `forma.ts`.
  */
-import { P } from '../../src/art/palette';
-import { PixelBuffer } from '../../src/art/pixel';
-import { cobweb } from '../../src/world/paint';
-import * as Prop from '../../src/world/props';
+import { P } from '../../../art/palette';
+import { PixelBuffer } from '../../../art/pixel';
+import { cobweb } from '../../paint';
+import * as Prop from '../../props';
 import {
   FREE,
   FRONT,
@@ -22,9 +22,18 @@ import {
   thick,
   type RoomArt,
   type Thing,
-} from '../../src/world/rooms/salas/kit';
-import { candleOn, jar, sack, shelf } from '../../src/world/rooms/salas/piezas';
-import { CANDIL, type Hueco } from './dibujo';
+} from '../salas/kit';
+import { candleOn, jar, sack, shelf } from '../salas/piezas';
+
+export interface Hueco {
+  x: number;
+  y: number;
+}
+/** El fondo de un nido con su paloma despierta: el candil encendido, de arriba abajo. */
+export const CANDIL = [P.orange, P.gold, P.gold, P.lemon, P.gold, P.gold, P.orange, P.rust];
+
+/** Las tres estancias, de arriba abajo. */
+export type Estancia = 'nidos' | 'posta' | 'mesa';
 
 /** El interior de cada planta: la de los nidos, volada y más alta (pared de 152 × 86) y las de abajo
  * (138 × 72). */
@@ -681,7 +690,7 @@ const bancoLargo = () =>
     p.rect(20, 3, 3, 7, P.rust);
   });
 
-export const salaRetos: RoomArt = {
+export const salaMesa: RoomArt = {
   floor: alfombra,
   wall(b, room) {
     if (room.level < 1) {
@@ -792,7 +801,7 @@ export const muestra = () =>
  * Lo pintado en la pared curva de cada estancia, de la esquina del fondo hacia fuera (`w` a lo largo;
  * `h`, lo mismo que la pared del fondo: sus filas casan con ella).
  */
-export function paredCurva(type: string, nivel: number, w: number, h: number): PixelBuffer {
+export function paredCurva(type: Estancia, nivel: number, w: number, h: number): PixelBuffer {
   const b = new PixelBuffer(w, h);
   const ruina = nivel < 1;
   const oro = nivel > 2;
@@ -806,7 +815,7 @@ export function paredCurva(type: string, nivel: number, w: number, h: number): P
     b.hline(0, y, w, oro ? P.gold : P.clay);
     b.hline(0, y + 3, w, P.plum);
   }
-  if (type === 'palNidos') {
+  if (type === 'nidos') {
     // Sin nidos: los de los amigos van todos en la pared del fondo. Aquí, lo de cuidarlos.
     b.rect(2, 13, w - 4, 3, P.oak);
     b.hline(2, 13, w - 4, P.tan);
@@ -848,7 +857,7 @@ export function paredCurva(type: string, nivel: number, w: number, h: number): P
       b.rect(x, 77, 15, 1, P.bark);
     }
     if (oro) b.hline(2, 13, w - 4, P.gold);
-  } else if (type === 'palPosta') {
+  } else if (type === 'posta') {
     casillas(b, 4, 10, Math.floor((w - 8) / 9), 4, 2);
     shelf(b, 2, 50, w - 4);
     for (let x = 6, i = 0; x < w - 10; x += 11, i++) {

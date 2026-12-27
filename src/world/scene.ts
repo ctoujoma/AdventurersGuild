@@ -1,6 +1,7 @@
 import type { Dibujo } from '../art/items';
 import type { HiloId } from '../data/hilos';
 import type { PiezaId } from '../data/piezas';
+import type { PalomarScene } from '../core/palomar';
 import type { RobleScene } from '../core/roble';
 import type { ArmaId } from '../core/armas';
 import type { Material } from '../core/materials';
@@ -121,6 +122,8 @@ export interface SceneModel {
    * ruinas), los orbes por clase, el último investigado y quién trabaja. Sin él, no se pinta.
    */
   roble?: RobleScene;
+  /** El Palomar, la torre de detrás de una escalera (solo con Beta). Sin él, no se pinta. */
+  palomar?: PalomarScene;
   /** Tema de color de las telas de cada sala (por id). */
   tints?: Record<string, TintId>;
   visitors?: SceneVisitors;

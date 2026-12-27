@@ -31,7 +31,8 @@ export const palomarDe = (s: GameState): PalomarState => s.palomar ?? RUINAS;
 export const nivelPalomar = (s: GameState): number => (isBeta() ? palomarDe(s).nivel : 0);
 
 /** ¿Está encendido lo online? Con la torre reparada y los postigos abiertos. */
-export const palomarOnline = (s: GameState): boolean => nivelPalomar(s) > 0 && !palomarDe(s).cerrado;
+export const palomarOnline = (s: GameState): boolean =>
+  nivelPalomar(s) > 0 && !palomarDe(s).cerrado;
 
 /** Los héroes que ya valen para repararla. */
 export const heroesPalomar = (s: GameState): number =>
@@ -89,3 +90,17 @@ export const puedeMoverPalomar = (s: GameState, at: number): boolean =>
   isBeta() &&
   shafts(s.building).includes(at) &&
   escaleraPalomar(s.building, palomarDe(s).at) !== at;
+
+/** Lo que la escena sabe de la torre. */
+export interface PalomarScene {
+  /** 0, en ruinas; de 1 a 3, sus alturas. */
+  nivel: number;
+  /** La escalera a cuya espalda va (null: no hay ninguna y no se ve). */
+  at: number | null;
+  /** Con los postigos echados (desconectada). */
+  cerrado: boolean;
+}
+export function palomarScene(s: GameState): PalomarScene {
+  const p = palomarDe(s);
+  return { nivel: p.nivel, at: escaleraPalomar(s.building, p.at), cerrado: !!p.cerrado };
+}

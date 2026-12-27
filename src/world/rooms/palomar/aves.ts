@@ -1,11 +1,11 @@
 /**
- * Boceto de El Palomar (no es código del juego): las palomas, con el pincel de `src/art/pets.ts`.
+ * Las palomas de El Palomar, con el pincel de `src/art/pets.ts`.
  * Las del nido miran de frente (7 × 7); las que vuelan o se posan, a la derecha, como los demás
  * animales.
  */
-import { P } from '../../src/art/palette';
-import type { PixelBuffer } from '../../src/art/pixel';
-import { sprite, strip, type Strip } from '../../src/art/pets';
+import { P } from '../../../art/palette';
+import type { PixelBuffer } from '../../../art/pixel';
+import { sprite, strip, type Strip } from '../../../art/pets';
 
 /** Plumajes: cuerpo, sombra, cuello (el brillo de las palomas) y ala. */
 export const RAZAS = {
