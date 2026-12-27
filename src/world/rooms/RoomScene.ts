@@ -2014,11 +2014,22 @@ export class RoomScene {
     if (soft && list.some((id) => this.inView(id))) return;
     const L = this.layout;
     const id = list[0]!;
+    if (id.startsWith('palomar')) return this.focusPalomar(id);
     const p = L ? focusPoint(L, id) : null;
     if (!L || !p) return;
     this.aim = { room: id };
     const hit = L.todas.find((x) => x.room.id === id) ?? L.todas.find((x) => x.room.type === id);
     this.aimAt(p, hit?.rect ?? null);
+  }
+
+  /** A una estancia de El Palomar (`palomar:posta`) o, si no la tiene, a la de arriba. */
+  private focusPalomar(id: string): void {
+    const eje = this.palomar.eje;
+    if (eje === null) return;
+    const zonas = this.palomar.zonas(eje);
+    const z = zonas.find((x) => id === `palomar:${x.id}`) ?? zonas[0]!;
+    this.aim = { room: id };
+    this.aimAt({ x: z.x + z.w / 2, y: z.y + z.h / 2 }, z);
   }
 
   /**

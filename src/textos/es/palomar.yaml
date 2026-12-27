@@ -1,4 +1,4 @@
-# El Palomar, la torre de lo que se juega con otros (core/palomar.ts, ui/PalomarVentana.tsx).
+# El Palomar, la torre de lo que se juega con otros (core/palomar.ts, ui/PalomarPanel.tsx).
 
 nombre: "El Palomar"
 # Por qué no se puede reparar, mejorar o mover.
@@ -6,3 +6,83 @@ veto:
   al_maximo: "El Palomar ya está entero."
   heroes: "Hacen falta {n} héroes de nivel {nivel}: llevas {llevas}."
   ahi: "Ahí no hay escalera por la que subir a la torre."
+# En el menú principal, cuando está reparado.
+menu:
+  amigos: "Amigos y tablón"
+  rapido: "Duelo rápido"
+# En obras.
+mueve:
+  elige: "Elige detrás de qué escalera va El Palomar"
+  aqui: "Mover aquí El Palomar"
+  una: "Solo hay una escalera: construye otra para poder moverlo."
+ruina:
+  que: "Una torre vieja asoma por detrás de la taberna, con los nidos vacíos y medio tejado en el suelo. Reparada, sus palomas llevan recados a las tabernas de tus amigos."
+  trae: "Al repararla"
+  # Los héroes de nivel 15 que lleva.
+  heroes: "Héroes de nivel {nivel}: {llevas} de {n}"
+  lista: "Ya tienes a quien hace falta para subir ahí arriba."
+  # Con amigos guardados de antes.
+  esperan: "{n, plural, one {La paloma de tu amigo te espera} other {Las palomas de tus # amigos te esperan}} entre los escombros."
+  repara: "Reparar la torre"
+# Lo que se acepta antes de pagar.
+privacidad:
+  titulo: "Antes de abrir los nidos"
+  conecta: "Tu juego se conectará con el de tus amigos mientras juegas."
+  ven: "Ellos ven el nombre de tu taberna y si estás jugando. Nadie más."
+  guarda: "La lista de amigos se queda en este aparato."
+  mundo: "Mostrarte al mundo es aparte: te lo preguntaremos cuando tengas la posta."
+  cierra: "Puedes echar los postigos cuando quieras y quedarte sin conexión."
+  acepta: "Aceptar y reparar"
+  "no": "Ahora no"
+# Lo que da cada planta.
+trae:
+  n1: "Los nidos: tus amigos, quién está jugando y los duelos."
+  n2: "La posta: el tablón de fama, entre amigos y en la Comarca."
+  n3: "La mesa: el cara a cara con cada amigo y tu grupo de duelo preparado."
+pestana:
+  nidos: "Amigos"
+  posta: "Noticias"
+  mesa: "Retos"
+# Cómo está la torre.
+estado:
+  nivel: "Nivel {n} de {max}"
+  sin_amigos: "Los nidos esperan a tu primer amigo."
+  cerca: "{n, plural, =0 {Ningún amigo jugando ahora} one {# amigo jugando ahora} other {# amigos jugando ahora}}"
+  buscando: "Buscando a tus amigos…"
+  cerrado: "Con los postigos echados: sin conexión, y tus amigos no te ven."
+torre:
+  titulo: "La torre"
+  sube: "Levantar otra planta"
+  mueve: "Mover"
+  mueve_que: "Ponerla detrás de otra escalera. Es gratis."
+  cierra: "Cerrar el Palomar"
+  cierra_que: "Echa los postigos: te desconecta y conserva tus amigos. Se vuelve a abrir gratis."
+  abre: "Abrir los postigos"
+nidos:
+  vacio: "Migas, la paloma del tío, guarda los nidos. Invita a alguien con un código: cuando juguéis, podréis guardaros como amigos."
+  invita: "Invitar con un código"
+  codigo: "Tengo un código"
+  practica: "Practicar con el muñeco de paja"
+  # Al tocar a un amigo.
+  mira: "Ver a {nombre}"
+mesa:
+  rapido_que: "Reta a los amigos que estén y juega con el primero que acepte. Si no hay nadie, el muñeco de paja."
+  caras: "Cara a cara"
+  caras_nada: "Aún no has acabado ningún duelo con un amigo."
+  cara: "{g} a {p}"
+  va: "{va, select, gana {Le vas ganando} pierde {Te va ganando} other {Vais empatados}}"
+  revancha: "Revancha"
+  revancha_de: "Revancha con {nombre}"
+  grupo: "Tu grupo de duelo"
+  grupo_que: "Déjalo preparado: con él entras en el próximo duelo."
+hecho:
+  n1: "¡El Palomar vuelve a tener palomas!"
+  n2: "La posta está en marcha."
+  n3: "La torre está entera."
+# Quien abre el enlace de un duelo sin tener la torre.
+invitado:
+  titulo: "Te invitan a un duelo"
+  que: "Para jugar con otros hace falta El Palomar, la torre que asoma por detrás de tu taberna. Cuando la repares, pide a tu amigo un código nuevo."
+  cerrado: "Tienes los postigos de El Palomar echados. Ábrelos en el juego y vuelve a este enlace."
+  sin_partida: "Aún no tienes taberna en este navegador."
+  va: "Al juego"

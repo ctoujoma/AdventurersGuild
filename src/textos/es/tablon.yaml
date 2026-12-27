@@ -1,5 +1,5 @@
-# El tablón de renombre (Beta, en «Pruebas multijugador»): lo ganado cada mes, entre amigos y en la Comarca.
-titulo: "Tablón de renombre"
+# El tablón (Beta, en El Palomar): lo ganado cada mes, entre amigos y en la Comarca.
+titulo: "Tablón de fama"
 vista:
   duelo: "Duelo"
   tablon: "Tablón"
@@ -30,22 +30,24 @@ amigos:
 comarca:
   nadie: "Aún no ha salido nadie este mes. ¡Puedes ser el primer gremio!"
   total: "{n, plural, one {# gremio} other {# gremios}} en la Comarca"
-  entra_titulo: "Sal en la Comarca"
-  entra_que: "Te verán todos los que miren el tablón, con un nombre hecho por piezas (así nadie pone barbaridades), tu escudo, tu rango y tus cifras del mes. Nada más."
-  tu_nombre: "Saldrás como"
+  entra_titulo: "Mostrarte al mundo"
+  # Su propia fila, a trazos, mientras no se muestra.
+  irias: "Aquí irías tú"
+  entra_que: "Todos los que miren el tablón verán un nombre público hecho por piezas, tu escudo, tu rango y tus cifras del mes. El nombre de tu taberna no: ese solo lo ven tus amigos."
+  tu_nombre: "Tu nombre público:"
   al_azar: "Al azar"
   pieza_1: "Qué"
   pieza_2: "Cómo"
   pieza_3: "De dónde"
   # La tercera pieza, si no se quiere ninguna.
   sin_lugar: "(sin lugar)"
-  entra: "Entrar en la Comarca"
+  entra: "Mostrarme al mundo"
   guarda: "Guardar el nombre"
-  sales: "Sales como {nombre}."
+  sales: "El mundo te ve como {nombre}."
   cambia: "Cambiar el nombre"
-  sal: "Salir de la Comarca"
-  trucos: "Este mes has usado trucos del modo prueba, así que no sales en la Comarca. El que viene, sí."
-  fuera: "Tus cifras de este mes no son posibles jugando, así que no sales en la Comarca."
+  sal: "Dejar de mostrarme"
+  trucos: "Este mes has usado trucos del modo prueba, así que no te mostramos en la Comarca. El que viene, sí."
+  fuera: "Tus cifras de este mes no son posibles jugando, así que no te mostramos en la Comarca."
   # El podio del mes anterior.
   pasado: "Podio de {mes}"
 # La copa de los tres primeros en fama de la Comarca: va con los demás trofeos (arcón y pared del salón).
@@ -69,7 +71,7 @@ meses:
   m12: "diciembre"
 privado:
   no_te_ven: "Tus amigos aún no ven cómo vas."
-  que: "Si sales en el tablón, en el puente se guardan tu escudo, tu rango, tus cifras de este mes y del pasado y unas marcas para saber con quién te tienes. Tus amigos te ven solo si os tenéis los dos. Lo puedes borrar cuando quieras."
+  que: "Si te muestras, en el puente se guardan tu escudo, tu rango, tus cifras de este mes y del pasado y unas marcas para saber con quién te tienes. Tus amigos te ven solo si os tenéis los dos. Lo puedes borrar cuando quieras."
   sal: "Que me vean mis amigos"
   borra: "Borrar mis datos"
   seguro: "¿Seguro?"

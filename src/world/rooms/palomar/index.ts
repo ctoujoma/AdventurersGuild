@@ -133,6 +133,11 @@ export class PalomarArt {
     else this.build();
   }
 
+  /** Su eje en el mundo (de frente); nulo si no está. */
+  get eje(): number | null {
+    return this.sitio?.x ?? null;
+  }
+
   /** Lo más alto que se ve de ella (la veleta), en el mundo; nulo si no está. */
   get techo(): number | null {
     return this.sitio && this.data ? this.sitio.y - alto(this.data.nivel) - TEJADO - 24 : null;
