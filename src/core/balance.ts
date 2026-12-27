@@ -143,7 +143,8 @@ export const PLOT_COST = [150, 250, 400] as const;
 /**
  * El anexo («patio trasero»): un segundo edificio a la derecha, con un jardín en medio en el
  * que no se construye. Se compra con el edificio ya a todo lo ancho, empieza en el hueco
- * `WING_COL` (así el jardín mide `GARDEN_W` huecos) y no se excava bajo él.
+ * `WING_COL` (así el jardín mide `GARDEN_W` huecos) y se excava bajo él
+ * y bajo el jardín (ver `bajoSuelo`).
  */
 export const GARDEN_W = 3;
 export const WING_COL = MAX_COLS + GARDEN_W;

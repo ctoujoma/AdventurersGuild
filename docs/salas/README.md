@@ -68,7 +68,8 @@ usuario, en GitHub Pages) lo apuntado en «Balance».
 - Ancho de 4 a 7 huecos comprando solares; hasta 4 plantas arriba y 6 abajo (excavando).
 - Patio trasero (con los 7 huecos y el rango de plata): un anexo desde el hueco 10, con un
   jardín de 3 huecos en medio que no se construye y por el que se cruza en la planta baja.
-  Bajo el anexo no se excava. Ver «Patio trasero» en [`../plan.md`](../plan.md).
+  Bajo tierra se excava seguido, de un hueco a la izquierda de la casa a uno a la derecha del
+  último solar, también bajo el jardín y el anexo (`bajoSuelo`). Ver «Patio trasero» en [`../plan.md`](../plan.md).
 - Al empezar: la taberna del tío con todas las salas en su sitio y muchas rotas. Hasta pagar la
   deuda solo se arregla y se mejora; con el último pago (día 28) el gremio es tuyo y se abren
   las obras de verdad.

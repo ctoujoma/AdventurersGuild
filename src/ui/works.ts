@@ -172,17 +172,25 @@ export function useWorks({
     // Lo que va al cajón (guardarla, o empujada al ampliar o mover) vuela hacia él.
     const had = new Set((view.building.stash ?? []).map((r) => r.id));
     const went = (next.building.stash ?? []).filter((r) => !had.has(r.id));
-    if (went.length) fly?.(went);
-    setSteps(list);
     audio.play(SOUND[a.type] ?? 'build');
     const id = roomOf(view, next, a);
-    if (id) focus(id);
     const cost = view.gold - next.gold;
-    if (cost)
-      price(
-        a.type === 'demolish' || a.type === 'removeStair' || a.type === 'shrink' ? null : id,
-        cost,
-      );
+    const commit = () => {
+      // (Si entre medias se ha deshecho algo o se ha salido, manda eso.)
+      setSteps((now) => (now === steps ? list : now));
+      if (id) focus(id);
+      if (cost)
+        price(
+          a.type === 'demolish' || a.type === 'removeStair' || a.type === 'shrink' ? null : id,
+          cost,
+        );
+    };
+    if (went.length && fly) {
+      // Primero echa a volar (dos fotogramas) y luego se rehace la escena, que ocupa al móvil un
+      // momento: la tarjeta ya va sola (`flyCard.ts`).
+      fly(went);
+      requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(commit)));
+    } else commit();
     if (a.type === 'demolish' || a.type === 'stash') setSelected(null);
     return true;
   };

@@ -327,3 +327,14 @@ bandas:
   ficha:
     titulo: "See who is coming"
     texto: "When you get word of a raid, tap the notice in the Guild or on the map. If you already know the band, you'll see who is coming and what weapon to bring."
+sotano:
+  nombre: "The basement reaches further"
+  lados:
+    titulo: "One more slot on each side"
+    texto: "Underground you can now dig one slot to the left of the house and one to the right of your last plot, on every floor."
+  jardin:
+    titulo: "Rooms under the garden"
+    texto: "Once you own the back yard, you can dig under the garden too. Three slots fit in a row: just right for a big room."
+  casas:
+    titulo: "Two houses, joined up"
+    texto: "The annex can have a basement now. Dig all the way across and people will walk from one house to the other underground."

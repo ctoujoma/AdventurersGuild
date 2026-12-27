@@ -327,3 +327,14 @@ bandas:
   ficha:
     titulo: "Mira quién viene"
     texto: "Cuando te avisen de un asalto, toca el aviso en el Gremio o en el mapa. Si ya conoces a la banda, verás quién viene y qué arma llevar."
+sotano:
+  nombre: "El sótano sale de la casa"
+  lados:
+    titulo: "Un hueco más a cada lado"
+    texto: "Bajo tierra ya puedes excavar un hueco a la izquierda de la casa y otro a la derecha del último solar, en todas las plantas."
+  jardin:
+    titulo: "Salas bajo el jardín"
+    texto: "Con el patio trasero comprado, también se excava bajo el jardín. Caben tres huecos seguidos: justo para una sala grande."
+  casas:
+    titulo: "Las dos casas, unidas"
+    texto: "El anexo ya tiene sótano. Excava seguido y se pasará de una casa a la otra por debajo, sin salir al jardín."

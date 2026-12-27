@@ -106,3 +106,5 @@ tutorial). Al cerrarlo (×, fuera o «¡Entendido!») queda en `GameState.seenNe
 - `bandas` (26 dic, solo con Beta: `when: () => isBeta()`): las seis bandas de los asaltos, la amenaza que decide cuál viene, el
   degollador y la Trampa, y la ficha del chivatazo. Imágenes propias `src/assets/novedades/bandas-*.jpg` (de `tools/fotos-bandas.ts`
   y capturas del juego).
+- `sotano` (26 dic, con las obras abiertas): se excava un hueco más a cada lado y también bajo el jardín y el anexo.
+  Imágenes propias `src/assets/novedades/sotano-*.jpg` (capturas del juego).

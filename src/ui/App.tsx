@@ -885,6 +885,7 @@ export function App() {
   useEffect(() => {
     const s = scene.current;
     if (!s) return;
+    s.working = works.planning;
     s.setTargets(
       works.active
         ? works.targets.map((t) => ({
