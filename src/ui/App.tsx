@@ -102,8 +102,11 @@ import { CampoPruebas } from './CampoPruebas';
 import { DueloApp, type Pide } from '../duelo/DueloApp';
 import { RetoLlega } from '../duelo/Amigos';
 import { amigos, type Reto } from '../platform/amigos';
-import { mandaTablon, miraPremio } from '../platform/tablon';
+import { entregaGaceta, pideGaceta, porLeer } from '../platform/gaceta';
+import { mandaTablon, miraGaceta, miraPremio } from '../platform/tablon';
+import { apuntaHechos } from '../core/gaceta';
 import { apuntaTemporada, conTrucos, mesDe } from '../core/temporada';
+import { useGaceta } from '../duelo/Gaceta';
 import { PerfMeter } from './PerfMeter';
 import type { WeatherKind } from '../world/weather';
 import {
@@ -255,6 +258,9 @@ const NAME_BREATH = 18;
 const BYE_MS = 4200;
 
 const NADIE: readonly string[] = [];
+/** La partida de después, con lo ganado en la temporada y lo sonado (para la gaceta) apuntados. */
+const apunta = (antes: GameState, despues: GameState): GameState =>
+  apuntaHechos(antes, apuntaTemporada(antes, despues, mesDe(Date.now())), Date.now());
 
 export function App() {
   const [saved] = useState(loadGame);
@@ -445,6 +451,12 @@ export function App() {
   const [recado, setRecado] = useState<string[] | null>(null);
   const nidos = useNidos(online, recado ?? NADIE);
   const conTablon = online && nivelPalomar(game) > 1;
+  useGaceta();
+  /** Hay gaceta sin leer (la tiene Carbón, en la posta). */
+  const gaceta = conTablon && !!customOf(game).raven && porLeer();
+  useEffect(() => {
+    if (conTablon) entregaGaceta();
+  }, [game.day]);
   useEffect(
     () => (online ? amigos.enciende(deLaCasa.slice(0, 20)) : undefined),
     [online, deLaCasa],
@@ -558,7 +570,7 @@ export function App() {
 
   const dispatch = (a: Action): GameState => {
     const before = gameRef.current;
-    const next = apuntaTemporada(before, reduce(before, a), mesDe(Date.now()));
+    const next = apunta(before, reduce(before, a));
     if (next !== before) {
       commit(next);
       // Lo que pasa de noche suena al amanecer (ver `dawnAfter`); de día, al momento.
@@ -774,7 +786,7 @@ export function App() {
     if (raidLiveRef.current) return;
     const away = catchUp(gameRef.current, seconds);
     if (!away.seconds) return;
-    commit(apuntaTemporada(gameRef.current, away.state, mesDe(Date.now())));
+    commit(apunta(gameRef.current, away.state));
     clockRef.current = away.state.clock ?? 0;
     setClock(clockRef.current);
     scene.current?.setTime(clockRef.current / DAY_SECONDS);
@@ -825,11 +837,21 @@ export function App() {
         if (copa?.temporada === p.mes)
           toast(t('tablon.copa.aviso', { copa: tx(copa.name) }), { arcon: 'trofeos' });
       });
-    const id = setInterval(() => void mandaTablon(gameRef.current), 60_000);
+    // La gaceta se pide con tiempo, si toca; la deja Carbón al amanecer.
+    const trae = () => {
+      const s = gameRef.current;
+      if (customOf(s).raven) void pideGaceta(() => miraGaceta(s));
+    };
+    const pronto = setTimeout(trae, 5000);
+    const id = setInterval(() => {
+      void mandaTablon(gameRef.current);
+      trae();
+    }, 60_000);
     const mira = setInterval(premio, 5000);
     const alSalir = () => document.hidden && void mandaTablon(gameRef.current, true);
     document.addEventListener('visibilitychange', alSalir);
     return () => {
+      clearTimeout(pronto);
       clearInterval(id);
       clearInterval(mira);
       document.removeEventListener('visibilitychange', alSalir);
@@ -929,8 +951,8 @@ export function App() {
   // pagar obras rehacía el edificio dos veces: primero con el de antes).
   const shownGame = !dawnOpen && !paying && !passing ? game : sceneGame;
   const model = useMemo(
-    () => conAmigos(sceneModel(draft ?? shownGame, spotHeroes), nidos),
-    [shownGame, draft, spotHeroes, nidos],
+    () => conAmigos(sceneModel(draft ?? shownGame, spotHeroes), { ...nidos, gaceta }),
+    [shownGame, draft, spotHeroes, nidos, gaceta],
   );
   useEffect(() => {
     const s = scene.current;
@@ -3331,6 +3353,14 @@ export function App() {
               closeDawn();
               setBell('informes');
             }}
+            {...(gaceta
+              ? {
+                  onGaceta: () => {
+                    closeDawn();
+                    openPalomar('posta');
+                  },
+                }
+              : {})}
           />
         )}
         {/* Con algo abierto, el botón del parte espera (no tapa el panel). */}

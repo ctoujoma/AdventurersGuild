@@ -69,6 +69,24 @@ describe('las palomas de los amigos', () => {
     expect(migas().modo).toBe('posada');
   });
 
+  it('Carbón espera en la posta con la gaceta hasta que se lee', () => {
+    const v = new PalomarVida(NADA);
+    const el = () =>
+      (v as unknown as { aves: { id: string; modo: string; carta: boolean }[] }).aves.find(
+        (a) => a.id === 'gaceta',
+      );
+    // Sin posta (nivel 1), no hay dónde.
+    v.set([], true, 1, pared, en, undefined, true);
+    expect(el()).toBeUndefined();
+    const conPosta = { ...pared, posta: { suelo: 70, w: 190 } };
+    v.set([], true, 2, conPosta, en, undefined, true);
+    for (let i = 0; i < 100; i++) v.update(0.05);
+    expect(el()).toMatchObject({ modo: 'posada', carta: true });
+    v.set([], true, 2, conPosta, en);
+    for (let i = 0; i < 100; i++) v.update(0.05);
+    expect(el()?.modo).toBe('fuera');
+  });
+
   it('Carbón da una vuelta cuando deja su cartel, también en ruinas, y luego se va', () => {
     const v = new PalomarVida(NADA);
     v.set([], false, 0, pared, en);

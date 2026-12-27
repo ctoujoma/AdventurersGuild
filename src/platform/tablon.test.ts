@@ -80,6 +80,49 @@ describe('el tablón del puente', () => {
     expect((await mira(eva!, [leo!])).amigos).toEqual([]);
   });
 
+  it('las noticias y los brindis, solo a quien toca; nada escrito, viejo ni de más', async () => {
+    const n = (k: string, q = '', t = ahora) => ({ k, q, t });
+    const con = await lazo(leo!, ana!);
+    const conEva = await lazo(leo!, eva!);
+    pon(
+      leo!,
+      {},
+      {
+        comarca: true,
+        lazos: [con, conEva],
+        hechos: [
+          n('jefe', 'Hola, Ana'),
+          n('jefe', 'bestia'),
+          n('caido', 'mago', ahora - 8 * 24 * HORA),
+          n('rango', '7'),
+          n('asalto', '2'),
+          n('historia', 'ahogado'),
+        ],
+        brindis: [
+          { ...n('copa', 'oro-2026-11'), a: con },
+          { ...n('jefe', 'sierpe'), a: conEva },
+          { ...n('jefe', 'reina'), a: 'x'.repeat(10) },
+        ],
+      },
+    );
+    const [suyo] = (await mira(ana!, [leo!])).amigos;
+    expect(suyo?.hechos).toEqual([n('jefe', 'bestia'), n('rango', '7'), n('asalto', '2')]);
+    expect(suyo?.brindis).toEqual([n('copa', 'oro-2026-11')]);
+    // En la Comarca no se ve nada de esto, y a los siete días ya no sale.
+    expect(JSON.stringify((await mira(ana!)).arriba)).not.toContain('bestia');
+    ahora += 8 * 24 * HORA;
+    expect((await mira(ana!, [leo!])).amigos[0]?.hechos).toEqual([]);
+    // Quien deja de contarlo sigue en el tablón, sin noticias.
+    pon(leo!, {}, { lazos: [con], hechos: [n('jefe', 'reina', ahora)] });
+    expect((await mira(ana!, [leo!])).amigos[0]?.hechos).toHaveLength(1);
+    tablon.calla(leo!);
+    expect((await mira(ana!, [leo!])).amigos[0]).not.toHaveProperty('hechos');
+    // Un juego de antes no las manda: también se borran.
+    pon(leo!, {}, { lazos: [con], hechos: [n('jefe', 'reina', ahora)] });
+    pon(leo!, {}, { lazos: [con] });
+    expect((await mira(ana!, [leo!])).amigos[0]).not.toHaveProperty('hechos');
+  });
+
   it('recorta lo que sube demasiado deprisa y echa lo imposible', async () => {
     pon(ana!, { fama: 100 });
     ahora += 60_000;
@@ -168,12 +211,21 @@ describe('lo que manda el juego', () => {
       comarca: true,
       nombre: [1, 1, 1] as [number, number, number],
       sale: true,
+      cuenta: false,
       mandado: false,
       premio: '',
     };
     guardaPreferencias(p);
     await mandaTablon(s, true);
     expect(mandado.at(-1)?.apunta).toMatchObject({ comarca: true, lazos: [expect.any(String)] });
+    // Lo de la gaceta se acepta aparte.
+    s.hechos = [{ k: 'jefe', q: 'bestia', t: Date.now() }];
+    await mandaTablon(s, true);
+    expect(mandado.at(-1)?.apunta).not.toHaveProperty('hechos');
+    guardaPreferencias({ ...p, cuenta: true });
+    await mandaTablon(s, true);
+    expect(mandado.at(-1)?.apunta).toMatchObject({ hechos: s.hechos, brindis: [] });
+    mandado.length = 1;
     await mandaTablon(conTrucos(s, mesDe(Date.now())), true);
     expect(mandado.at(-1)?.apunta?.comarca).toBe(false);
 

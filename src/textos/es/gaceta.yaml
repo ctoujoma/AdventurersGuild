@@ -1,0 +1,70 @@
+# La gaceta de El Palomar (Beta; core/gaceta.ts, platform/gaceta.ts, duelo/Gaceta.tsx): lo sonado de cada
+# amigo. {casa}: el apodo del amigo (no se sabe si es él o ella). De cada hecho, varias formas de contarlo; se
+# pueden añadir más.
+titulo: "La Gaceta de la Comarca"
+# {fecha}: «27 de diciembre».
+numero: "Número {n} · {fecha}"
+antes: "Número anterior"
+luego: "Número siguiente"
+vacia: "Aún no hay noticias. Carbón trae la gaceta al amanecer, una vez al día como mucho."
+sin_amigos: "La gaceta cuenta lo que pasa en las tabernas de tus amigos. Añade a alguien en la planta de los nidos."
+amanecer: "Carbón ha dejado la gaceta en El Palomar."
+lee: "Leer la gaceta"
+# Sin el cuervo no hay quien la traiga.
+falta:
+  que: "Lo más sonado de tus amigos, una vez al día. Pero alguien tiene que traerla, y las palomas no leen."
+  trae: "Traer a Carbón"
+  por: "Traer a Carbón, el cuervo, por {coste} monedas"
+  pobre: "Te faltan {n, plural, one {# moneda} other {# monedas}}."
+# Lo que se acepta para salir en la de los demás.
+tuyo:
+  titulo: "¿Y lo tuyo?"
+  que: "Si quieres, tus amigos leerán lo más sonado de tu taberna: jefes, asaltos, rangos, piezas legendarias, expediciones, historias, duelos, copas y héroes caídos (solo su clase, nunca el nombre). Y podréis brindar por las noticias de los demás. Con eso te ven también en el tablón de amigos."
+  si: "Contar lo mío"
+  deja: "Dejar de contar lo mío"
+  cuentas: "Tus amigos leen lo más sonado de tu taberna."
+salud: "¡Salud!"
+brinda: "Brindar por la noticia de {casa}"
+brindado: "Has brindado"
+# {quienes}: «Nerea y Tomás». {por}: una de las de abajo.
+brindis: "{n, plural, one {{quienes} ha brindado} other {{quienes} han brindado}} por {por}. ¡Salud!"
+por:
+  copa: "tu copa de {mes}"
+  historia: "el final de «{historia}»"
+  jefe: "lo de {jefe}"
+  rango: "tu gremio, que ya es de {rango}"
+  legendario: "tu pieza legendaria"
+  caido: "quien no volvió"
+  duelos: "tus {n} duelos sin perder"
+  asalto: "haber echado a {banda}"
+  expedicion: "los que volvieron tras {n} días fuera"
+una_banda: "una banda de bandidos"
+hechos:
+  copa:
+    - "La copa de {copa, select, oro {oro} plata {plata} other {bronce}} de {mes} se queda en casa de {casa}. Ya han pedido clavo y martillo."
+    - "En casa de {casa} hay copa nueva: la de {copa, select, oro {oro} plata {plata} other {bronce}} de {mes}. Preguntan si se puede beber de ella."
+  historia:
+    - "En casa de {casa} han llegado al final de «{historia}». En la barra ya la cuentan con el doble de enemigos."
+    - "Se acabó «{historia}»: la cerró el gremio de {casa}. Los juglares piden permiso para exagerar."
+  jefe:
+    - "En casa de {casa} han tumbado a {jefe}, que no ha querido hacer declaraciones."
+    - "El gremio de {casa} ha podido con {jefe}. Buscan pared para el recuerdo."
+    - "Malas noticias para {jefe}: se cruzó con los de {casa}."
+  rango:
+    - "El gremio de {casa} ya es de {rango}. En la barra dicen que el brillo es de frotar."
+    - "Ascenso en casa de {casa}: gremio de {rango}. El letrero, de momento, sigue igual de torcido."
+  legendario:
+    - "En casa de {casa} hay {pieza, select, arma {un arma legendaria} armadura {una armadura legendaria} amuleto {un amuleto legendario} other {una herramienta legendaria}}. La enseñan a todo el que entra, lo pida o no."
+    - "Ha aparecido {pieza, select, arma {un arma legendaria} armadura {una armadura legendaria} amuleto {un amuleto legendario} other {una herramienta legendaria}} en casa de {casa}. Ya han puesto otro candado."
+  caido:
+    - "En casa de {casa} se brinda por {clase, select, guerrero {un guerrero} picaro {un pícaro} mago {un mago} clerigo {un clérigo} other {un explorador}} que no volvió. Paga la casa, por una vez."
+    - "Hay una silla vacía en casa de {casa}: la de {clase, select, guerrero {un guerrero} picaro {un pícaro} mago {un mago} clerigo {un clérigo} other {un explorador}}. Nadie se sienta en ella."
+  duelos:
+    - "En casa de {casa} llevan {n} duelos seguidos sin perder. Sus rivales piden que se revise el suelo."
+    - "Van {n} duelos sin que nadie pueda con el gremio de {casa}. Se aceptan voluntarios."
+  asalto:
+    - "En casa de {casa} han echado a {banda}: por la puerta entraron y por la ventana salieron."
+    - "Asalto en la taberna de {casa}: a {banda} no {varios, select, si {les} other {le}} quedan ganas de repetir."
+  expedicion:
+    - "Los de {casa} han vuelto tras {n} días fuera. Nadie les había regado las plantas."
+    - "Regreso en casa de {casa}: {n} días por esos caminos y una sola queja, las botas."

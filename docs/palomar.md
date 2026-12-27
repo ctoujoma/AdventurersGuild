@@ -142,22 +142,18 @@ cada opción está en `tools/palomar/puntos.ts`; los bocetos que se movían, en 
 - **Puntos de arte del usuario** (27 de diciembre), hechos: la franja de rejilla vieja a los lados de la pared de los
   nidos (era el dibujo repetido en espejo; ahora, tablas), y la torre que iba a otra velocidad que el edificio (de arriba
   abajo se movía como la fachada, no como algo de detrás). Pueden venir más.
-- **La gaceta, en la torre:** Carbón se posa con el periódico (ya dibujado en `aves.ts`). Va con la gaceta.
 - **Pintar la paloma** por zonas (cuerpo, cuello, alas y lazo), gratis y desde el nivel 2. Tus amigos la ven así.
 - **El escudo de cada nido, el de la taberna de ese amigo**: hoy es de muestra (pide el puente).
 
 **De juego**
 
-- **La gaceta**, en la posta: los nueve hechos (`HECHOS`), los tres más sonados de cada amigo en siete días; una al
-  día de reloj como mucho, en el primer amanecer con noticias, y los últimos 30 números guardados. De un caído, solo la
-  clase. Con Carbón; sin él, ofrece contratarlo. Con ella, el **brindis**: «¡Salud!», de un toque.
 - **La invitación a un duelo, sin tener la torre:** se dijo que diría quién invita y que esperaría a repararla. Hoy dice
   lo que falta y que se pida un código nuevo. La de amistad sí espera.
 - **La hoja del amigo** crece con cada cosa nueva: visitar, regalar, prestar, asaltar y más estadísticas.
 
 **Del puente** (de quien lleva el online; no tocarlo desde aquí)
 
-- El escudo y la paloma de cada amigo (hoy salen de su id), los hechos de la gaceta y el brindis.
+- El escudo y la paloma de cada amigo (hoy salen de su id).
 - Que la invitación a un duelo diga quién invita y espere.
 
 **Más adelante, por este orden**
@@ -187,6 +183,22 @@ cifras son a ojo: cuando haya un mes entero de gente de verdad, compararlas y aj
 
 **El panel de Noticias, pulido** (27 de diciembre): la temporada en una línea, «Amigos | Comarca» subrayadas (que no
 parezcan las pestañas del panel), filas más bajas, tu fila siempre a la vista al pie, las notas juntas debajo y lo que
-se guarda de ti, plegado una vez aceptado. Cuando llegue la gaceta irá encima del tablón.
+se guarda de ti, plegado una vez aceptado.
+
+**La gaceta y el brindis, hechos** (27 de diciembre), en la posta, encima del tablón:
+
+- **Qué sale:** los tres hechos más sonados de cada amigo en siete días, de clases distintas (`core/gaceta.ts`: copa,
+  historia, jefe, rango, legendario, caído, duelos, asalto y expedición de cuatro días o más, por ese orden). Salen de
+  comparar la partida antes y después de cada cambio (`GameState.hechos`); los duelos seguidos, desde tres sin perder,
+  viven en el aparato. Del caído, solo la clase.
+- **Cuándo:** una cada 24 h de reloj como mucho (`platform/gaceta.ts`). Se pide con tiempo y se entrega al amanecer, con
+  una línea en la carta del amanecer. Se guardan 30 números, solo en el aparato.
+- **Carbón** la trae y espera posado en la balanza del mostrador, con el periódico, hasta que se lee; mientras, no está
+  en su cartel. Sin él, la gaceta ofrece contratarlo.
+- **Permiso aparte:** salir en el tablón no era aceptar contar lo que pasa en casa, así que se pregunta en la propia
+  gaceta. Leer no lo exige; brindar, sí. Al dejarlo se borra del puente en el acto.
+- **El brindis** lo lee su dueño en su siguiente número; un brindis ya es noticia y basta para que haya gaceta.
+- **Las frases**, en `textos/<idioma>/gaceta.yaml`: varias por hecho, siempre la misma para cada noticia. Si llega un
+  hecho de una versión más nueva que no se sabe contar, no se enseña.
 
 **Hecho que estaba prometido:** hacerse amigos sin jugar antes un duelo, con apodo, código fijo y peticiones (PR 468).

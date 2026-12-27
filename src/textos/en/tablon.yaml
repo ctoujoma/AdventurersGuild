@@ -109,7 +109,7 @@ bots:
 privado:
   resumen: "What is kept about you"
   no_te_ven: "Your friends can't see how you're doing yet."
-  que: "If you show yourself, the bridge keeps your crest, your rank, your figures for this month and the last, and some marks to know who you have as a friend. Your friends see you only if you both have each other. You can delete it whenever you like."
+  que: "If you show yourself, the bridge keeps your crest, your rank, your figures for this month and the last, and some marks to know who you have as a friend. If you share your news in the gazette, also your news and toasts from the last seven days. Your friends see you only if you both have each other. You can delete it whenever you like."
   sal: "Let my friends see me"
   borra: "Delete my data"
   seguro: "Are you sure?"
