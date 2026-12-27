@@ -1,6 +1,6 @@
 /**
  * Lo que se pinta encima de la pelea en las tres propuestas: los avisos sobre los enemigos, las
- * burbujas sobre los héroes, los dos botones de los pulgares y los momentos clave. Lee la pelea en
+ * burbujas sobre los héroes, la ficha al dejar el dedo y los momentos clave. Lee la pelea en
  * marcha (`__combat`, `__escena`, `__impact`) y le da órdenes de verdad.
  */
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -21,7 +21,7 @@ import type { Caja } from '../../src/world/visor/gente';
 import type { Guion } from '../../src/world/visor/replay';
 import type { Visor } from '../../src/world/visor/escena';
 
-export type Modo = 'hoy' | 'tocar' | 'pulgares' | 'momentos';
+export type Modo = 'hoy' | 'tocar' | 'momentos';
 export type Vidas = 'escena' | 'tira';
 
 const mundo = window as unknown as {
@@ -46,6 +46,8 @@ interface HeroeV {
   /** Su especial listo. */
   especial?: ActView | undefined;
   carga: number;
+  /** Los especiales listos (a nivel 15 lleva dos). */
+  listos: ActView[];
 }
 interface AvisoV {
   id: string;
@@ -70,6 +72,12 @@ const MOMENTO = 3;
 const ENTRE = 5;
 /** La cámara en un momento: a qué ritmo va la pelea y cuánto se acerca. */
 const FRENO = 0.05;
+/** El freno de la 1 ante el aviso de un jefe (solo sin conexión): a qué ritmo, cuánto (s) y la cámara. */
+const SUAVE = { ritmo: 0.12, dura: 2, cerca: 1.1 };
+/** Lo que frena ya el juego al empezar un aviso (`SLOW` de `BossFight`): aquí, lo pone la maqueta. */
+const LENTO = 0.3;
+/** Dejar el dedo este rato (ms) sobre un héroe abre su ficha. */
+const DEJAR = 350;
 const CERCA = 1.22;
 /** Lo que hay que mover el dedo para que sea arrastrar (marcar un blanco) y no tocar. */
 const ARRASTRE = 9;
@@ -77,11 +85,17 @@ const ARRASTRE = 9;
 export function Capa({
   modo,
   vidas,
+  directo,
+  una,
   fight,
   game,
 }: {
   modo: Modo;
   vidas: Vidas;
+  /** Como en línea: la pelea no se puede frenar ni parar. */
+  directo: boolean;
+  /** Con dos especiales listos, una sola burbuja con un «2» (o una por especial). */
+  una: boolean;
   fight: BossFight;
   game: GameState;
 }) {
@@ -90,6 +104,11 @@ export function Capa({
   const [momento, setMomento] = useState<{ foe: string; queda: number } | null>(null);
   const [eco, setEco] = useState<{ id: number; x: number; y: number; color: string } | null>(null);
   const mom = useRef<{ foe: string; intent: Intent; left: number } | null>(null);
+  /** Lo que queda del freno de la 1 (s de verdad), y el héroe con la ficha abierta. */
+  const suave = useRef(0);
+  const [ficha, setFicha] = useState<string | null>(null);
+  const abierta = useRef<string | null>(null);
+  abierta.current = ficha;
   const ahora = useRef<Foto | null>(null);
   ahora.current = foto;
 
@@ -130,7 +149,16 @@ export function Capa({
       if (imp && imp !== frenado) {
         frenado = imp;
         const paso = imp.step.bind(imp);
-        imp.step = (d: number) => paso(d * (mom.current ? FRENO : 1));
+        imp.step = (d: number) => {
+          const a = mom.current
+            ? FRENO
+            : abierta.current && !directo
+              ? 0
+              : suave.current > 0
+                ? SUAVE.ritmo
+                : 1;
+          return paso((d * a) / (imp.speed < 0.99 ? LENTO : 1));
+        };
       }
       if (c.result) {
         cv.style.scale = '';
@@ -162,7 +190,8 @@ export function Capa({
           acts,
           para: acts.find((a) => a.now),
           especial: at.find((a) => a.ready),
-          carga: at[0]?.charge ?? 0,
+          carga: Math.max(0, ...at.map((a) => (a.ready ? 1 : a.charge))),
+          listos: at.filter((a) => a.ready),
         };
       });
       const avisos: AvisoV[] = [];
@@ -190,7 +219,14 @@ export function Capa({
           oidos.add(a.intent);
           audio.play('select', 0.9);
           haptic('select');
+          const jefe = foes.find((f) => f.id === a.id)?.kind === 'jefe';
+          if (modo === 'tocar' && !directo && jefe) suave.current = SUAVE.dura;
         }
+      if (modo === 'tocar') {
+        suave.current = avisos.some((a) => a.paran.length) ? Math.max(0, suave.current - dt) : 0;
+        cv.style.transition = 'scale 260ms ease-out';
+        cv.style.scale = suave.current > 0 ? String(SUAVE.cerca) : '';
+      }
       if (modo === 'momentos') {
         entre -= dt;
         const m = mom.current;
@@ -250,55 +286,54 @@ export function Capa({
     if (a.now) audio.play('coin', 0.6);
     if (h.en) setEco({ id: Math.random(), x: h.en.x, y: h.en.feet, color: a.color ?? '#feae34' });
     if (mom.current) suelta();
+    suave.current = 0;
   };
   const toca = (h: HeroeV) => {
     if (h.para) juega(h, h.para);
     else if (h.especial && modo === 'tocar') juega(h, h.especial);
   };
-  const reacciona = () => {
-    const f = ahora.current;
-    // Lo que va a caer antes, y el primero que lo pueda parar.
-    const a = f?.avisos
-      .filter((x) => x.paran.length)
-      .sort((x, y) => x.intent.left - y.intent.left)[0];
-    const h = a && f?.heroes.find((x) => x.id === a.paran[0]);
-    if (h) toca(h);
-  };
-  const lanza = () => {
-    const h = ahora.current?.heroes.find((x) => x.especial);
-    if (h?.especial) juega(h, h.especial);
-  };
-
-  // El teclado (escritorio): Q W E R, un héroe cada una; F y J, los dos botones.
-  const teclas = useRef({ toca, reacciona, lanza });
-  teclas.current = { toca, reacciona, lanza };
+  // El teclado (escritorio): Q W E R, un héroe cada una.
+  const teclas = useRef(toca);
+  teclas.current = toca;
   useEffect(() => {
     const baja = (e: KeyboardEvent) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-      const t = teclas.current;
-      const i = 'qwer'.indexOf(e.key.toLowerCase());
-      if (modo === 'pulgares') {
-        if (e.key === 'f') t.lanza();
-        if (e.key === 'j') t.reacciona();
-      } else if (i >= 0) {
-        const h = ahora.current?.heroes[i];
-        if (h) t.toca(h);
-      }
+      const h = ahora.current?.heroes['qwer'.indexOf(e.key.toLowerCase())];
+      if (h) teclas.current(h);
     };
     addEventListener('keydown', baja);
     return () => removeEventListener('keydown', baja);
   }, []);
 
-  /** El dedo sobre un héroe: tocarlo es actuar; arrastrarlo, marcar su blanco (como hoy). */
-  const dedo = useRef<{ h: string; x: number; y: number } | null>(null);
-  const enHeroe = (h: HeroeV) => ({
+  /** El dedo sobre un héroe: tocarlo es actuar; dejarlo, su ficha; arrastrarlo, su blanco. */
+  const dedo = useRef<{ h: string; x: number; y: number; t: number } | null>(null);
+  const levanta = () => {
+    if (dedo.current) clearTimeout(dedo.current.t);
+    dedo.current = null;
+    setFicha(null);
+  };
+  useEffect(() => {
+    addEventListener('pointerup', levanta);
+    addEventListener('pointercancel', levanta);
+    return () => {
+      removeEventListener('pointerup', levanta);
+      removeEventListener('pointercancel', levanta);
+    };
+  }, []);
+  const enHeroe = (h: HeroeV, a?: ActView) => ({
     onPointerDown: (e: PointerEvent) => {
-      dedo.current = { h: h.id, x: e.clientX, y: e.clientY };
+      const t = window.setTimeout(() => {
+        haptic('select');
+        setFicha(h.id);
+      }, DEJAR);
+      dedo.current = { h: h.id, x: e.clientX, y: e.clientY, t };
     },
     onPointerMove: (e: PointerEvent) => {
       const d = dedo.current;
       if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) < ARRASTRE) return;
+      clearTimeout(d.t);
       dedo.current = null;
+      if (abierta.current) return;
       const cv = document.querySelector('.fight-canvas');
       const hx = h.en;
       const yo = caja.current?.getBoundingClientRect();
@@ -314,8 +349,9 @@ export function Capa({
       );
     },
     onPointerUp: () => {
-      if (dedo.current?.h === h.id) toca(h);
-      dedo.current = null;
+      if (dedo.current?.h !== h.id || abierta.current) return;
+      if (a) juega(h, a);
+      else toca(h);
     },
   });
 
@@ -324,10 +360,18 @@ export function Capa({
   const enMomento = momento && avisos.find((a) => a.id === momento.foe);
   const verBurbujas = modo === 'tocar' || !!enMomento;
   const paraAlguien = avisos.filter((a) => a.paran.length);
-  const dobla = separa(heroes.filter((h) => h.para ?? (modo === 'tocar' && h.especial)));
-  const sig = heroes.find((h) => h.especial);
-  const listos = heroes.filter((h) => h.especial).length;
-  const urge = [...paraAlguien].sort((x, y) => x.intent.left - y.intent.left)[0];
+  // Cada héroe, sus burbujas: la reacción que toca o, si no, sus especiales listos.
+  const burbujas = heroes.flatMap((h) =>
+    !h.en
+      ? []
+      : (h.para ? [h.para] : modo === 'tocar' ? h.listos.slice(0, una ? 1 : 2) : []).map((a) => ({
+          h,
+          a,
+          en: h.en!,
+        })),
+  );
+  const alto = separa(burbujas);
+  const f = ficha && heroes.find((h) => h.id === ficha);
   return (
     <div class={`cp ${enMomento ? 'is-momento' : ''}`} ref={caja}>
       {enMomento && <div class="cp-velo" />}
@@ -340,7 +384,7 @@ export function Capa({
                 <line
                   key={a.id + h.id}
                   x1={h.en!.x}
-                  y1={h.en!.top - 24 - dobla(h.id)}
+                  y1={h.en!.top - 24}
                   x2={a.en.x}
                   y2={yAviso(a)}
                   stroke={a.color}
@@ -351,7 +395,7 @@ export function Capa({
           (h) =>
             h.en &&
             h.para &&
-            modo !== 'momentos' && (
+            modo === 'tocar' && (
               <ellipse key={h.id} cx={h.en.x} cy={h.en.feet} rx="24" ry="8" stroke={h.para.color} />
             ),
         )}
@@ -379,36 +423,15 @@ export function Capa({
       })}
       {heroes.map((h) => {
         if (!h.en) return null;
-        const act = h.para ?? (modo === 'tocar' ? h.especial : undefined);
-        const ver = act && verBurbujas && (!enMomento || h.para);
         return (
           <div key={h.id}>
             {verBurbujas && (
               <button
                 class="cp-heroe"
                 style={{ left: h.en.x, top: h.en.top - 8, height: h.en.feet - h.en.top + 16 }}
-                aria-label={act ? `${h.nombre}: ${act.name}` : h.nombre}
+                aria-label={h.nombre}
                 {...enHeroe(h)}
               />
-            )}
-            {ver && (
-              <button
-                class={`cp-burbuja ${h.para ? 'is-para' : ''}`}
-                style={{
-                  left: h.en.x,
-                  top: h.en.top - 24 - dobla(h.id),
-                  '--c': act.color && h.para ? act.color : '#feae34',
-                }}
-                aria-label={`${h.nombre}: ${act.name}`}
-                onClick={() => juega(h, act)}
-              >
-                <PixIcon id={act.icon} color={INK} size={h.para ? 26 : 20} />
-                {enMomento && (
-                  <span>
-                    <b>{h.nombre}</b> <q>{act.name}</q>
-                  </span>
-                )}
-              </button>
             )}
             {vidas === 'escena' && (
               <span
@@ -424,54 +447,65 @@ export function Capa({
           </div>
         );
       })}
+      {verBurbujas &&
+        burbujas.map(
+          ({ h, a, en }, i) =>
+            (!enMomento || h.para) && (
+              <button
+                key={h.id + a.kind}
+                class={`cp-burbuja ${h.para ? 'is-para' : ''}`}
+                style={{
+                  left: en.x,
+                  top: alto[i],
+                  '--c': h.para ? (a.color ?? '#feae34') : '#feae34',
+                }}
+                aria-label={`${h.nombre}: ${a.name}`}
+                {...enHeroe(h, a)}
+              >
+                <PixIcon id={a.icon} color={INK} size={h.para ? 26 : 20} />
+                {una && !h.para && h.listos.length > 1 && <em>2</em>}
+                {enMomento && (
+                  <span>
+                    <b>{h.nombre}</b> <q>{a.name}</q>
+                  </span>
+                )}
+              </button>
+            ),
+        )}
+      {f && (
+        <section class="cp-ficha" aria-label={f.nombre}>
+          <h2>{f.nombre}</h2>
+          {f.acts.map((a) => (
+            <p key={a.kind}>
+              <PixIcon id={a.icon} color={a.color ?? '#feae34'} size={22} />
+              <span>
+                <b>{a.name}</b>
+                {a.secs !== undefined && !a.ready ? ` · ${a.secs} s` : ' · lista'}
+                <small>{a.text}</small>
+              </span>
+            </p>
+          ))}
+        </section>
+      )}
       {eco && (
         <span key={eco.id} class="cp-eco" style={{ left: eco.x, top: eco.y, '--c': eco.color }} />
       )}
-      {(vidas === 'tira' || modo === 'pulgares') && (
+      {vidas === 'tira' && (
         <footer class="cp-pie">
-          {modo === 'pulgares' && (
-            <button
-              class={`cp-pulgar ${sig ? 'is-listo' : ''}`}
-              style={{ '--c': '#feae34' }}
-              disabled={!sig}
-              onPointerDown={lanza}
-            >
-              {sig?.especial && <PixIcon id={sig.especial.icon} color={INK} size={30} />}
-              <b>Especial</b>
-              <small>{sig ? sig.especial!.name : 'Cargando'}</small>
-              {listos > 1 && <em>{listos}</em>}
-              <kbd>F</kbd>
-            </button>
-          )}
-          {vidas === 'tira' && (
-            <ul>
-              {heroes.map((h) => {
-                const f = fight.heroes.find((x) => x.id === h.id);
-                return (
-                  <li key={h.id} class={h.hp <= 0 ? 'is-down' : ''}>
-                    {f && <Portrait look={fighterLook(game, f)} scale={1} alive={h.hp > 0} />}
-                    <span>
-                      <small>{h.nombre}</small>
-                      <Life hp={h.hp} low={h.hp < 0.35} />
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          {modo === 'pulgares' && (
-            <button
-              class={`cp-pulgar ${urge ? 'is-listo is-urge' : ''}`}
-              style={{ '--c': urge?.color ?? '#8b9bb4' }}
-              disabled={!urge}
-              onPointerDown={reacciona}
-            >
-              {urge && <PixIcon id={urge.icono} color={INK} size={30} />}
-              <b>Reaccionar</b>
-              <small>{urge ? 'Ahora' : 'Nada que parar'}</small>
-              <kbd>J</kbd>
-            </button>
-          )}
+          <ul>
+            {heroes.map((h) => {
+              const f = fight.heroes.find((x) => x.id === h.id);
+              return (
+                <li key={h.id} class={h.hp <= 0 ? 'is-down' : ''}>
+                  {f && <Portrait look={fighterLook(game, f)} scale={1} alive={h.hp > 0} />}
+                  <span>
+                    <small>{h.nombre}</small>
+                    <Life hp={h.hp} low={h.hp < 0.35} />
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
         </footer>
       )}
     </div>
@@ -481,17 +515,13 @@ export function Capa({
 /** El aviso, sobre la cabeza del enemigo (los grandes, dentro del cuadro). */
 const yAviso = (a: AvisoV) => Math.max(112, a.en.top - 26);
 
-/** Las burbujas de dos héroes muy juntos, a distinta altura (cuánto sube cada una). */
-function separa(heroes: HeroeV[]): (id: string) => number {
-  const sube = new Map<string, number>();
+/** La altura de cada burbuja: las que caerían juntas, una encima de otra. */
+function separa(bs: readonly { en: Sitio }[]): number[] {
   const puestas: { x: number; y: number }[] = [];
-  for (const h of heroes) {
-    if (!h.en) continue;
-    let s = 0;
-    const y = () => h.en!.top - 24 - s;
-    while (puestas.some((p) => Math.hypot(p.x - h.en!.x, p.y - y()) < 48) && s < 200) s += 12;
-    puestas.push({ x: h.en.x, y: y() });
-    sube.set(h.id, s);
+  for (const { en } of bs) {
+    let y = en.top - 24;
+    while (puestas.some((p) => Math.hypot(p.x - en.x, p.y - y) < 46) && y > 130) y -= 10;
+    puestas.push({ x: en.x, y });
   }
-  return (id) => sube.get(id) ?? 0;
+  return puestas.map((p) => p.y);
 }

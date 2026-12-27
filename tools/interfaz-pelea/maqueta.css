@@ -165,10 +165,7 @@ body {
 .mq-pelea:not(.es-hoy) .fpausa-cartel {
   display: none;
 }
-.es-pulgares .bossfight {
-  bottom: 104px;
-}
-.vidas-tira:not(.es-hoy):not(.es-pulgares) .bossfight {
+.vidas-tira:not(.es-hoy) .bossfight {
   bottom: 60px;
 }
 .cp {
@@ -372,65 +369,6 @@ body {
 .cp-pie li.is-down {
   opacity: 0.4;
 }
-.cp-pulgar {
-  position: relative;
-  display: grid;
-  flex: none;
-  align-content: center;
-  justify-items: center;
-  width: clamp(116px, 32vw, 190px);
-  height: 90px;
-  padding: 4px;
-  border: 4px solid #3a4466;
-  border-radius: 14px;
-  background: #262b44;
-  color: #c0b8d0;
-  line-height: 1.15;
-}
-.cp-pulgar small {
-  font-size: 14px;
-}
-.cp-pulgar.is-listo {
-  border-color: #fff;
-  background: var(--c);
-  color: #181425;
-}
-.cp-pulgar.is-urge {
-  animation: cp-late 0.45s ease-in-out infinite alternate;
-  animation-name: cp-late-poco;
-}
-@keyframes cp-late-poco {
-  to {
-    transform: scale(1.04);
-  }
-}
-.cp-pulgar em {
-  position: absolute;
-  top: -8px;
-  right: -8px;
-  width: 26px;
-  border-radius: 13px;
-  background: #181425;
-  color: #feae34;
-  font:
-    700 15px/26px 'Alegreya Sans',
-    system-ui,
-    sans-serif;
-}
-.cp-pulgar kbd {
-  position: absolute;
-  top: 4px;
-  left: 8px;
-  font:
-    700 14px 'Alegreya Sans',
-    system-ui,
-    sans-serif;
-}
-@media (pointer: coarse) {
-  .cp-pulgar kbd {
-    display: none;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .cp * {
     animation: none !important;
@@ -450,4 +388,51 @@ body {
 .cp-pie li > :first-child {
   height: 38px;
   overflow: hidden;
+}
+
+.cp-ficha {
+  position: absolute;
+  z-index: 3;
+  top: 104px;
+  left: 12px;
+  right: 12px;
+  max-width: 440px;
+  padding: 12px 14px;
+  border: 3px solid #feae34;
+  background: #181425;
+  color: #f4ecd8;
+}
+.cp-ficha h2 {
+  margin: 0;
+  font:
+    400 22px/1.1 'Pixelify Sans',
+    monospace;
+  color: #feae34;
+}
+.cp-ficha p {
+  display: flex;
+  gap: 10px;
+  margin: 8px 0 0;
+  line-height: 1.3;
+}
+.cp-ficha svg {
+  flex: none;
+}
+.cp-ficha small {
+  display: block;
+  font-size: 15px;
+  color: #c0b8d0;
+}
+
+.cp-burbuja em {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 18px;
+  padding: 1px 3px;
+  background: #181425;
+  color: #feae34;
+  font:
+    700 13px/1.1 'Alegreya Sans',
+    sans-serif;
 }
