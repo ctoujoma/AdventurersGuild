@@ -143,7 +143,8 @@ export const PLOT_COST = [150, 250, 400] as const;
 /**
  * El anexo («patio trasero»): un segundo edificio a la derecha, con un jardín en medio en el
  * que no se construye. Se compra con el edificio ya a todo lo ancho, empieza en el hueco
- * `WING_COL` (así el jardín mide `GARDEN_W` huecos) y no se excava bajo él.
+ * `WING_COL` (así el jardín mide `GARDEN_W` huecos) y se excava bajo él
+ * y, desde la segunda planta, bajo el jardín (ver `bajoSuelo`).
  */
 export const GARDEN_W = 3;
 export const WING_COL = MAX_COLS + GARDEN_W;
@@ -560,8 +561,14 @@ export const JEFE_NIVEL_MIN: Readonly<Record<string, number>> = {
   reina: 11,
   dragona: 12,
 };
-/** Y por cuántos van: con menos de tres, como si fueran tres (mandar a uno solo no lo abarata). */
-export const JEFE_CUANTOS = { 3: 0.66, 4: 1 } as const;
+/**
+ * Y para cuántos está pensada la pelea, vayan los que vayan (usuario, 27 dic): los tres primeros
+ * jefes, en su historia, para tres (el cuarto la hace más fácil); los últimos (`JEFES_DE_CUATRO`)
+ * y todas las revanchas, para cuatro (ir con menos cuesta más). Un encargo sin sitio para cuatro
+ * (los de antes) es siempre de tres.
+ */
+export const JEFE_GRUPO = { 3: 0.66, 4: 0.85 } as const;
+export const JEFES_DE_CUATRO: readonly string[] = ['sierpe', 'jabali', 'reina', 'dragona'];
 /** Con Beta, las plazas del encargo de un jefe de historia (antes, al azar: a veces una sola). */
 export const JEFE_PLAZAS = 4;
 /**

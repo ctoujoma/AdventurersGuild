@@ -217,7 +217,7 @@ export function peleaPrueba(
     const diff = Math.round(2 * (homePower(heroes) ?? 5));
     // En su revancha, como en el juego: la fuerza sale del nivel del grupo.
     const nv = heroes.map((h) => h.lvl);
-    const fuerza = p.vez && jefeFuerza(p.boss, nv);
+    const fuerza = p.vez && jefeFuerza(p.boss, nv, 4);
     const foes = fuerza
       ? conGolpe(p.boss, questFoes(p.boss, [], seed, fuerza * fuerzaRevancha(p.vez)), p.vez)
       : foeUnits(p.boss, diff, n);

@@ -1,6 +1,7 @@
 import type { GameState } from '../core/model';
 import { jefeMsg, visitable, type Guarida } from '../core/guaridas';
 import { bossCara } from '../art/bossCalco';
+import type { BossKind } from '../data/bosses';
 import { t, tx } from '../textos';
 import { BufferImage } from './BufferImage';
 
@@ -14,6 +15,28 @@ export function Emblema({ game, g, scale = 1 }: { game: GameState; g: Guarida; s
     <span class={`emblema ${lista ? 'is-lista' : g.faltan ? 'is-duerme' : ''}`} aria-hidden="true">
       <BufferImage buf={bossCara(g.boss)} scale={scale} />
       {lista ? <b>!</b> : g.faltan ? <b>{g.faltan}</b> : null}
+    </span>
+  );
+}
+
+/**
+ * El jefe del final de una historia: su cara, o un «?» si aún no os habéis enfrentado, y por qué
+ * paso se va («2/3»), para que nadie crea que ya toca pelear con él.
+ */
+export function RetratoJefe({
+  boss,
+  visto,
+  paso,
+}: {
+  boss: BossKind;
+  visto: boolean;
+  /** «2/3»: este encargo y el del jefe. */
+  paso: string;
+}) {
+  return (
+    <span class={`emblema ${visto ? 'is-lista' : 'is-oculto'}`} aria-hidden="true">
+      {visto ? <BufferImage buf={bossCara(boss)} scale={2} /> : '?'}
+      <b>{paso}</b>
     </span>
   );
 }

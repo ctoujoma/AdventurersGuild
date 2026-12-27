@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { GUARIDA_DIAS, GUARIDA_FAMA } from './balance';
+import { JEFE_GRUPO, GUARIDA_DIAS, GUARIDA_FAMA } from './balance';
 import { bossOf } from './chains';
 import { endDay, newGame, reduce } from './game';
 import { appeal } from './salon';
@@ -70,7 +70,9 @@ describe('las versiones de los jefes, por rango', () => {
     expect(b!.jefe.name).toBe('La bestia de Hondogrís (II)');
     expect(b!.jefe.mas).toEqual({ id: 'espalda' });
     expect(b!.jefe.max).toBeGreaterThan(a!.jefe.max);
-    expect(b!.pide).toBeCloseTo(a!.pide * 1.3);
+    // Más fuerte, y pensada para cuatro (la de su historia, para tres).
+    const cuatro = JEFE_GRUPO[4] / JEFE_GRUPO[3];
+    expect(b!.pide).toBeCloseTo(a!.pide * 1.3 * cuatro);
   });
 
   it('al acabar su historia, el informe cuenta que ya se sabe dónde vive', () => {

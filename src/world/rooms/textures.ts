@@ -8,6 +8,7 @@
  * media resolución en profundidad, que es lo poco que se ven de canto.
  */
 import { P, R, type Ramp } from '../../art/palette';
+import { allAtOnce } from '../../art/paced';
 import { PixelBuffer } from '../../art/pixel';
 import { Rng } from '../../core/rng';
 import type { Room } from '../../core/model';
@@ -654,16 +655,22 @@ function cutFace(L: RoomsLayout, look: FacadeLook, crest?: Crest): Facade {
   const left = L.left - ox;
   const right = L.right - ox;
   // Con patio trasero, el edificio acaba donde empieza el jardín: bajo el jardín, tierra como
-  // la de fuera, y bajo el anexo, sus cimientos (no se excava).
+  // la de fuera, y bajo el anexo, sus cimientos (con roca alrededor de lo que se excave).
   const garden = L.garden;
   const main = garden ? garden.x - ox : right;
+  // Lo excavado más allá del edificio (bajo el patio, el solar de al lado, el jardín o el anexo).
+  const beyond = L.b.dug.flatMap((k) => {
+    const [c, f] = k.split(',').map(Number) as [number, number];
+    const x = colX(L.b, c) - ox;
+    return x >= left && x + CELL_W <= main ? [] : [{ x, y: floorTop(f) - oy }];
+  });
   // La tierra y la roca de debajo (lo más caro), guardadas por medida: se copian.
-  const buf = memo(`corte-tierra:${W}:${H}:${g}:${left}:${main}`, () => {
+  const buf = memo(`corte-tierra:${W}:${H}:${g}:${left}:${main}:${JSON.stringify(beyond)}`, () => {
     const b = new PixelBuffer(W, H);
     earth(b, 0, g, W, H - g);
     // Roca bajo el edificio: asoma por los lados en escalones, cada hilada algo más ancha que
     // la de encima, como una zarpa que lo asienta.
-    const inRock = rockBase(b, left, main, g + SLAB);
+    const inRock = rockBase(b, left, main, g + SLAB, beyond);
     for (let y = g + 4 * PITCH; y < H; y++)
       for (let x = 0; x < W; x++) if ((x + y) % 3 === 0 && inRock(x, y)) b.set(x, y, P.black);
     return b;
@@ -673,15 +680,16 @@ function cutFace(L: RoomsLayout, look: FacadeLook, crest?: Crest): Facade {
   const built = garden ? groundSpans(L, garden.x + garden.w) : [];
   for (const [a, c] of built) footing(buf, a - ox, c - ox, g + SLAB);
   // Borde de hierba y del camino a ras de suelo (también en el jardín y los solares del anexo).
-  for (let x = 0; x < W; x++) {
+  const turf = (x: number) => {
     const wx = x + ox;
     const yard = x >= main && !built.some(([a, c]) => wx >= a && wx < c);
-    if (x >= left && x < right && !yard) continue;
+    if (x >= left && x < right && !yard) return;
     const road = wx < L.patio.x + 26;
     const patio = wx < 0;
     buf.vline(x, g, 3, road ? P.umber : patio ? P.bark : P.forest);
     buf.set(x, g, road ? P.cocoa : patio ? P.rust : P.leaf);
-  }
+  };
+  for (let x = 0; x < W; x++) turf(x);
 
   // Muros y forjados: cada hueco ocupado, con su media pared y sus forjados, de madera arriba
   // y de piedra abajo; luego se vacía el interior.
@@ -750,6 +758,13 @@ function cutFace(L: RoomsLayout, look: FacadeLook, crest?: Crest): Facade {
     for (let j = 0; j < r.h; j++)
       for (let i = 0; i < r.w; i++) buf.clear(r.x - ox + i, r.y - oy + j);
   }
+  // Lo excavado bajo el patio, el jardín o los solares no se come el borde del suelo de encima.
+  const above = cells.filter((c) => c.floor === 0).map((c) => c.rect);
+  for (const { rect, floor } of cells) {
+    if (floor !== -1) continue;
+    for (let x = rect.x - WALL; x < rect.x + rect.w + WALL; x++)
+      if (!above.some((r) => x >= r.x - WALL && x < r.x + r.w + WALL)) turf(Math.round(x - ox));
+  }
   // El escudo pintado, en el hastial más ancho.
   const big =
     look.sign === 'pintado' && crest
@@ -770,9 +785,16 @@ function cutFace(L: RoomsLayout, look: FacadeLook, crest?: Crest): Facade {
 
 /**
  * La roca de debajo del edificio, de `x0` a `x1` y desde `y` hacia abajo, que asoma por los lados
- * en escalones (uno por hilada, hasta `REACH`). Devuelve si un punto cae en ella.
+ * en escalones (uno por hilada, hasta `REACH`). Lo excavado más allá (`beyond`, la esquina de cada
+ * hueco) lleva la suya alrededor, con el mismo borde a escalones. Devuelve si un punto cae en ella.
  */
-function rockBase(b: PixelBuffer, x0: number, x1: number, y: number) {
+function rockBase(
+  b: PixelBuffer,
+  x0: number,
+  x1: number,
+  y: number,
+  beyond: readonly { x: number; y: number }[] = [],
+) {
   const BH = 12;
   const REACH = 22;
   const rng = new Rng('zarpa-roca');
@@ -782,19 +804,29 @@ function rockBase(b: PixelBuffer, x0: number, x1: number, y: number) {
     [0, 1].map(() => Math.min(REACH, 4 + i * 6 + rng.int(-1, 2))),
   ) as [number, number][];
   const row = (yy: number) => out[Math.min(rows - 1, Math.floor((yy - y) / BH))]!;
+  const around = (x: number, yy: number, l: number, r: number) =>
+    beyond.some(
+      (c) =>
+        x >= c.x - WALL - l / 2 - 4 &&
+        x < c.x + CELL_W + WALL + r / 2 + 4 &&
+        yy >= c.y - SLAB - 4 &&
+        yy < c.y + ROOM_H + SLAB + 2 * BH,
+    );
   const inside = (x: number, yy: number) => {
     if (yy < y || yy >= b.h) return false;
     const [l, r] = row(yy);
-    return x >= x0 - l && x < x1 + r;
+    return (x >= x0 - l && x < x1 + r) || around(x, yy, l, r);
   };
   const rock = new PixelBuffer(b.w, b.h);
-  stoneWall(rock, x0 - REACH - 4, y, x1 - x0 + 2 * REACH + 8, b.h - y, 'roca', {
+  const lo = Math.min(x0, ...beyond.map((c) => c.x - WALL));
+  const hi = Math.max(x1, ...beyond.map((c) => c.x + CELL_W + WALL));
+  stoneWall(rock, lo - REACH - 4, y, hi - lo + 2 * REACH + 8, b.h - y, 'roca', {
     ramp: [P.black, P.navy, P.slate, P.steel],
     bw: 20,
     bh: BH,
   });
   for (let yy = y; yy < b.h; yy++)
-    for (let x = Math.max(0, x0 - REACH); x < Math.min(b.w, x1 + REACH); x++)
+    for (let x = Math.max(0, lo - REACH); x < Math.min(b.w, hi + REACH); x++)
       if (inside(x, yy)) b.set(x, yy, rock.get(x, yy));
   // Cada escalón: el canto de arriba, a la luz, y el lado de fuera, en sombra.
   for (let i = 0; i < rows; i++) {
@@ -807,6 +839,15 @@ function rockBase(b: PixelBuffer, x0: number, x1: number, y: number) {
     b.vline(x0 - l, top + 1, h - 1, P.black);
     b.vline(x1 + r - 1, top + 1, h - 1, P.black);
   }
+  // Y el borde de la de alrededor de lo excavado más allá: arriba, a la luz; el resto, en sombra.
+  if (beyond.length)
+    for (let yy = y; yy < b.h; yy++)
+      for (let x = Math.max(0, lo - REACH); x < Math.min(b.w, hi + REACH); x++) {
+        if ((x >= x0 - REACH && x < x1 + REACH) || !inside(x, yy)) continue;
+        if (!inside(x, yy - 1)) b.set(x, yy, P.steel);
+        else if (!inside(x - 1, yy) || !inside(x + 1, yy) || !inside(x, yy + 1))
+          b.set(x, yy, P.black);
+      }
   return inside;
 }
 
@@ -1076,12 +1117,16 @@ export function doorPanel(): PixelBuffer {
  * estrecha; el recibidor, la puerta de la calle); por debajo, la tierra. El cristal se deja
  * transparente: a través se ve la sala de verdad (y de noche, su luz).
  */
-export function outsideFace(
+export const outsideFace = (L: RoomsLayout, look: FacadeLook, F: Facade, seed?: string) =>
+  allAtOnce(outsideSteps(L, look, F, seed));
+
+/** La tapa, a ratos (ver `art/paced.ts`): entera, para el móvil más de un segundo. */
+export function* outsideSteps(
   L: RoomsLayout,
   look: FacadeLook,
   F: Facade,
   seed = 'fuera',
-): { buf: PixelBuffer; glass: PixelBuffer } {
+): Generator<void, { buf: PixelBuffer; glass: PixelBuffer }> {
   const b = F.buf.clone();
   /** Centros de las ventanas y la puerta (en el búfer), para no tapar ninguna. */
   const openings: { x: number; y: number }[] = [];
@@ -1094,8 +1139,10 @@ export function outsideFace(
   const g = GROUND - oy;
   const wall = new PixelBuffer(b.w, b.h);
   wallFill(wall, 0, 0, b.w, g + SLAB, 'fuera', look.walls);
+  yield;
   const dirt = new PixelBuffer(b.w, b.h);
   earth(dirt, 0, g, b.w, b.h - g);
+  yield;
   // El zócalo de piedra de la planta baja: tres hiladas con musgo abajo y una albardilla encima
   // que sale un poco (la madera no toca la tierra).
   const plinth = new PixelBuffer(b.w, b.h);
@@ -1267,11 +1314,13 @@ export function outsideFace(
       .map((c) => c.rect),
   ];
   const runs = roofRuns(L);
+  yield;
   const underRoof = (r: Rect) =>
     runs.some((u) => u.base === r.y - SLAB && u.x0 < r.x + r.w && u.x1 > r.x);
   const stone = look.walls === 'piedra' || look.walls === 'pizarra' || look.walls === 'ladrillo';
   const bands: { x0: number; x1: number; y: number }[] = [];
   for (const r of above) {
+    yield;
     const x0 = Math.round(r.x - WALL - ox);
     const x1 = Math.round(r.x + r.w + WALL - ox);
     const y0 = Math.round(r.y - SLAB - oy) + (underRoof(r) ? 3 : 0);
@@ -1284,6 +1333,7 @@ export function outsideFace(
     bands.push({ x0, x1, y: y0 + (underRoof(r) ? 0 : 4) });
   }
   b.level = 0;
+  yield;
   // En cada forjado, una viga corrida maciza (madera) o una cornisa de piedra, con su sombra.
   const BAND = 8;
   for (const { x0, x1, y } of bands) {
@@ -1333,6 +1383,7 @@ export function outsideFace(
       b.level = 0;
     }
   }
+  yield;
   for (const { room, rect } of rooms) {
     if (room.floor < 0) continue;
     for (let f = 0; f < room.h; f++)
@@ -1373,6 +1424,7 @@ export function outsideFace(
   const beams = new Rng(`vigas-${seed}`);
   if (!stone)
     for (const { x0, x1, y } of bands) beamEnds(b, x0 + 6, x1 - 6, y, BAND, beams, () => false);
+  yield;
   // Y todo, envejecido: la humedad del pie, los churretes bajo alféizares y aleros, paños y el
   // sol en lo alto (ver `envejecer.ts`).
   let top = 0;
@@ -1384,6 +1436,7 @@ export function outsideFace(
     sills,
     eaves: roofRuns(L).map((r) => ({ x0: r.x0 - ox, x1: r.x1 - ox, y: r.base - oy + 1 })),
   });
+  yield;
   // Los detalles sueltos, fijos por partida: los huecos de la planta baja libres de ventanas y
   // de la puerta (separados entre sí), y la hiedra en una esquina.
   const left = L.left - ox;

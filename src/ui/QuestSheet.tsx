@@ -4,10 +4,12 @@ import { audio } from '../audio/audio';
 import { canSend } from '../core/game';
 import { restHours } from '../core/infirmary';
 import type { GameState, Quest } from '../core/model';
-import { chainDef } from '../core/chains';
+import { bossOf, chainDef, jefeDe } from '../core/chains';
 import { guaridas, jefeMsg } from '../core/guaridas';
 import { placeName } from '../data/places';
-import { Emblema } from './Guarida';
+import { isBeta } from '../core/motor/beta';
+import { conocido } from '../core/bestiary';
+import { Emblema, RetratoJefe } from './Guarida';
 import { RejectAsk } from './RejectAsk';
 import { PERKS, partyClasses, tripDays } from '../core/classes';
 import { RISK_LABELS, skill } from '../core/party';
@@ -51,6 +53,11 @@ export function QuestSheet({ game, quest: q, onClose, from, onCloseAll, onSend, 
   const [sel, setSel] = useState<string[]>([]);
   /** El jefe al que se visita, si es en su guarida. */
   const cueva = q.guarida ? guaridas(game).find((g) => g.id === q.guarida) : undefined;
+  /** El jefe del final de su historia, en todos sus pasos; hasta enfrentarse a él, un «?». */
+  const alFinal = q.chain && jefeDe(q.chain.id);
+  const visto = !!alFinal && conocido(game, `jefe:${alFinal.boss}`);
+  /** El paso de la historia en que se pelea con él. */
+  const pasoJefe = q.chain ? chainDef(q.chain.id).steps.findIndex((x) => x.boss) + 1 : 0;
   /** La formación de esta salida (T4.4, con Beta; sin ella, la de serie). */
   const [warn, setWarn] = useState<string | null>(null);
   /** La historia del encargo, plegada a dos líneas hasta que se toca. */
@@ -78,7 +85,19 @@ export function QuestSheet({ game, quest: q, onClose, from, onCloseAll, onSend, 
   const firstBack = back.filter((b) => b.d === soon).map((b) => b.h.name.split(' ')[0]!);
   const members = party.map((h) => memberOf(h, game.fac));
   const est = questEstimate(q, members, game.fac);
-  const scale = Math.max(1, ...est.rows.map((r) => Math.max(r.diff, r.power))) * 1.15;
+  // Con jefe (y Beta), el encargo se decide solo en su pelea: una barra, y no las pruebas.
+  const jefeSolo = isBeta() && !!bossOf(q);
+  const barras = !jefeSolo
+    ? est.rows.map((r) => ({ id: r.skill, nombre: skillName(r.skill), ...r }))
+    : [
+        {
+          id: 'jefe',
+          nombre: t('paneles.questsheet.contra_el_jefe'),
+          power: est.jefe?.poder ?? 0,
+          diff: est.jefe?.pide ?? 0,
+        },
+      ];
+  const scale = Math.max(1, ...barras.map((r) => Math.max(r.diff, r.power))) * 1.15;
   // Los de guardia que van: dejan su puesto (y lo retoman al volver).
   const guards = party.filter((h) => h.guard);
   const unguard = guards.length > 0;
@@ -175,6 +194,27 @@ export function QuestSheet({ game, quest: q, onClose, from, onCloseAll, onSend, 
               </span>
             </div>
           )}
+          {alFinal && (
+            <div class="qs-jefe">
+              <RetratoJefe
+                boss={alFinal.boss}
+                visto={visto}
+                paso={`${q.chain!.step + 1}/${pasoJefe}`}
+              />
+              <span>
+                <b>
+                  {visto
+                    ? t(`jefes.jefes.${alFinal.boss}.nombre`)
+                    : t('paneles.questsheet.jefe_desconocido')}
+                </b>
+                <span class="row-sub">
+                  {bossOf(q)
+                    ? t('paneles.questsheet.jefe_aqui')
+                    : t('paneles.questsheet.jefe_al_final')}
+                </span>
+              </span>
+            </div>
+          )}
           <div class="chips qs-facts">
             <span class="fact" {...help(t('paneles.questsheet.paga_si_sale_bien'))}>
               <Icon name="coin" size={12} />
@@ -230,27 +270,50 @@ export function QuestSheet({ game, quest: q, onClose, from, onCloseAll, onSend, 
               ))}
             </div>
             <div class="cbars">
-              {est.rows.map((r) => {
-                const k = r.power >= r.diff ? 'ok' : r.power >= r.diff - 3 ? 'close' : 'low';
+              {barras.map((r) => {
+                const k = jefeSolo
+                  ? est.level === 0
+                    ? 'ok'
+                    : est.level === 1
+                      ? 'close'
+                      : 'low'
+                  : r.power >= r.diff
+                    ? 'ok'
+                    : r.power >= r.diff - 3
+                      ? 'close'
+                      : 'low';
                 return (
-                  <div key={r.skill} class="cbar">
-                    <span>{skillName(r.skill)}</span>
+                  <div key={r.id} class="cbar">
+                    <span>{r.nombre}</span>
                     <span
                       class="track"
-                      title={t('paneles.questsheet.dificultad', { diff: r.diff })}
+                      title={
+                        jefeSolo
+                          ? t('paneles.questsheet.raya_jefe')
+                          : t('paneles.questsheet.dificultad', { diff: r.diff })
+                      }
                     >
                       <i class={k} style={{ width: `${(r.power / scale) * 100}%` }} />
-                      <b style={{ left: `${(r.diff / scale) * 100}%` }} />
+                      {r.diff > 0 && <b style={{ left: `${(r.diff / scale) * 100}%` }} />}
                     </span>
                     <span class="v">
                       {/* Con Beta, el poder lleva decimales: hacia abajo, para que solo iguale lo
                           que pide si de verdad llega. */}
-                      {Math.floor(r.power)}/{Math.ceil(r.diff)}
+                      {r.diff > 0 ? `${Math.floor(r.power)}/${Math.ceil(r.diff)}` : '?'}
                     </span>
                   </div>
                 );
               })}
             </div>
+            {jefeSolo && (
+              <p class="est-jefe">
+                {t(
+                  party.length
+                    ? 'paneles.questsheet.raya_jefe'
+                    : 'paneles.questsheet.jefe_sin_grupo',
+                )}
+              </p>
+            )}
           </div>
           {est.reveal && mage && (
             <div class="twist" role="status">

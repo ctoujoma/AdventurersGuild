@@ -27,6 +27,12 @@ export function beatenBy(s: GameState, key: string): void {
   };
 }
 
+/** Si ya se conoce a un enemigo: se le ha vencido o ha ganado al gremio. */
+export const conocido = (s: Pick<GameState, 'bestiary'>, key: string): boolean => {
+  const x = s.bestiary?.[key];
+  return !!x && (x.n > 0 || !!x.lost);
+};
+
 /** La banda de un asalto (`asaltos.bandas.<n>.nombre`) como clave; null si no se sabe. */
 export function bandKey(band: Txt): string | null {
   const k = typeof band === 'object' && band && 'k' in band ? String(band.k) : '';
