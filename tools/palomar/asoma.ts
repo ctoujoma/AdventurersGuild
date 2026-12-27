@@ -20,12 +20,15 @@ const CIELO = 176;
 const TEJADO = 132;
 /** Lo que baja el fuste por detrás del tejado de la taberna. */
 export const FUSTE = 120;
+/** Lo que asoma la ruina de muro: un trozo de la pared de los nidos. */
+export const RUINA = 62;
 const GROSOR = 13;
 
 /** Alturas que tiene: en ruinas, una (rota). */
 export const alturas = (nivel: number) => Math.max(1, nivel);
 /** Del alero al pie de la última planta (donde empieza el fuste). */
-export const alto = (nivel: number) => 8 + ARRIBA.h + FORJADO + (alturas(nivel) - 1) * PISO;
+export const alto = (nivel: number, muro = false) =>
+  nivel < 1 && muro ? RUINA : 8 + ARRIBA.h + FORJADO + (alturas(nivel) - 1) * PISO;
 
 /** Dónde cae cada estancia respecto al pie (`y` hacia arriba, negativa) y al eje. */
 export function estancias(nivel: number) {
@@ -46,6 +49,8 @@ export interface Cara {
   escudo: PixelBuffer;
   /** Cerrada: como se ve de lejos. */
   cerrada?: boolean;
+  /** La ruina, solo un trozo de muro (si no, la sala rota con medio tejado). */
+  muro?: boolean;
   /** Lo que baja el fuste (si la torre se levanta por encima de toda la taberna, mucho más). */
   fuste?: number;
 }
@@ -237,6 +242,7 @@ function ventana(b: PixelBuffer, luz: PixelBuffer, cx: number, y: number, w: num
 
 /** La cara de la torre: el búfer, sus ventanas encendidas y dónde cae su esquina (desde el pie). */
 export function cara(c: Cara) {
+  if (c.nivel < 1 && c.muro) return ruinas(c.fuste ?? FUSTE);
   const n = alturas(c.nivel);
   const fuste = c.fuste ?? FUSTE;
   const H = CIELO + alto(c.nivel) + fuste;
@@ -431,6 +437,69 @@ function cierra(
       b.blit(c.escudo, CX - (c.escudo.w >> 1), y + 22);
     }
   }
+}
+
+/** Dónde queda el borde de la ruina en una `x` (desde el eje), en píxeles bajo su punto más alto. */
+export function borde(x: number) {
+  const m = ABAJO.w / 2 - 2;
+  const h = RUINA - FORJADO;
+  const k = Math.floor((x + CX) / 7);
+  const cae =
+    Math.abs(x + 2) < 15
+      ? h - 5 + ((x + CX) % 3)
+      : ((x + m) / (m * 2)) * 26 + ((k * 7919) % 11) + ((x + CX) % 7 > 4 ? 2 : 0);
+  return Math.round(Math.min(h, cae));
+}
+
+/** En ruinas: lo que queda de la pared de los nidos, sin tejado, con dos cabios y la hiedra. */
+function ruinas(fuste: number) {
+  const pie = CIELO + RUINA;
+  const b = new Lienzo(W, pie + fuste);
+  const m = ABAJO.w / 2 - 2;
+  piedra(b, CX - m, pie, m * 2, fuste, 'fuste');
+  b.rect(CX - 5, pie + 32, 11, 26, P.fog);
+  b.rect(CX - 3, pie + 34, 7, 22, P.black);
+  b.rect(CX - 6, pie + 56, 13, 2, P.mist);
+  viga(b, CX - m - 8, pie - FORJADO, m * 2 + 16, false);
+  const y0 = pie - RUINA;
+  const h = RUINA - FORJADO;
+  wallFill(b, CX - m, y0, m * 2, h, 'palomar', 'entramado');
+  for (const [x0, j] of [
+    [CX - 74, 0],
+    [CX - 74, 1],
+    [CX + 20, 1],
+  ] as const) {
+    const yy = y0 + 6 + j * 21;
+    b.rect(x0 - 2, yy + 11, 59, 3, P.oak);
+    b.hline(x0 - 2, yy + 11, 59, P.clay);
+    b.hline(x0 - 2, yy + 14, 59, P.plum);
+    for (let i = 0; i < 4; i++) {
+      const xx = x0 + 2 + i * 14;
+      b.ellipse(xx + 4, yy + 4, 4, 4, P.rust);
+      b.rect(xx, yy + 4, 9, 7, P.rust);
+      b.ellipse(xx + 4, yy + 5, 3, 3, P.black);
+      b.rect(xx + 1, yy + 5, 7, 6, P.black);
+    }
+  }
+  // Lo caído: el perfil baja a saltos hacia la derecha, con el hueco del arco en medio.
+  for (let x = CX - m; x < CX + m; x++) {
+    const cae = borde(x - CX);
+    for (let y = y0; y < y0 + cae; y++) b.clear(x, y);
+    if (cae < h) {
+      b.set(x, y0 + cae, P.mist);
+      b.set(x, y0 + cae + 1, P.fog);
+    }
+  }
+  // Un poste de esquina entero y dos cabios que aguantan.
+  b.rect(CX - m - 6, y0 - 4, 7, h + 4, P.rust);
+  b.vline(CX - m - 6, y0 - 4, h + 4, P.clay);
+  b.vline(CX - m, y0 - 4, h + 4, P.plum);
+  for (const d of [0, 1, 2])
+    b.line(CX - m - 3, y0 - 3 + d, CX - m + 34, y0 - 25 + d, [P.clay, P.oak, P.bark][d]!);
+  b.vline(CX - m + 26, y0 - 18, 26, P.rust);
+  b.vline(CX - m + 27, y0 - 18, 26, P.bark);
+  hiedra(b, pie - 30, m);
+  return { buf: b as PixelBuffer, luz: new PixelBuffer(W, pie + fuste), x: -CX, y: -pie };
 }
 
 /** En ruinas, la hiedra sube por la piedra. */

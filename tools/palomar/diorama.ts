@@ -8,7 +8,7 @@ import { bufferCanvas } from '../../src/art/canvas';
 import { RAVEN_F, ravenStrip, type Strip } from '../../src/art/pets';
 import { NIDO, RAZA_IDS, VUELO, cosas, nidoTira, palomaTira, type Raza } from './aves';
 import { CANDIL } from './dibujo';
-import { alto, estancias } from './asoma';
+import { RUINA, alto, borde, estancias } from './asoma';
 import { ARCO, escudito, nidos } from './torre';
 
 export interface Amigo {
@@ -43,7 +43,7 @@ const PIE = 548;
 const OJO = [-150, -150, -190, -245];
 const HUECOS = nidos();
 /** Dónde queda cada cosa del piso de los nidos, según el nivel. */
-export function sitios(nivel: number) {
+export function sitios(nivel: number, muro = false) {
   const e = estancias(nivel)[0]!;
   const ox = -76;
   const oy = Math.round(OJO[nivel]! + 0.8 * (e.y - OJO[nivel]!));
@@ -52,7 +52,7 @@ export function sitios(nivel: number) {
     arco: { x0: ARCO.x0 + ox, x1: ARCO.x1 + ox, y0: ARCO.y0 + oy, y1: ARCO.y1 + oy },
     barra: ARCO.y1 + oy - 8,
     suelo: e.y + e.h - (nivel < 2 ? 8 : 2),
-    alero: -alto(nivel),
+    alero: -alto(nivel, muro),
   };
 }
 
@@ -192,6 +192,8 @@ export interface Opciones {
   vista: Vista | { cx: number; cy: number };
   casa?: Casa;
   nivel?: number;
+  /** La ruina, solo un trozo de muro. */
+  muro?: boolean;
   noche?: boolean;
   amigos?: number;
   cerrado?: boolean;
@@ -235,6 +237,7 @@ const mirador = new IntersectionObserver((es) => {
 export class Diorama {
   visible = false;
   nivel: number;
+  muro: boolean;
   noche: boolean;
   amigos: number;
   cerrado: boolean;
@@ -268,6 +271,7 @@ export class Diorama {
   ) {
     this.ctx = canvas.getContext('2d')!;
     this.nivel = o.nivel ?? 1;
+    this.muro = !!o.muro;
     this.noche = !!o.noche;
     this.amigos = o.amigos ?? 5;
     this.cerrado = !!o.cerrado;
@@ -394,12 +398,17 @@ export class Diorama {
         zona,
       });
     const S = sitios(this.nivel);
-    uno('migas', -1, -46, S.suelo, [-74, 60]);
+    if (this.nivel || !this.muro) uno('migas', -1, -46, S.suelo, [-74, 60]);
+    else uno('migas', -1, -32, borde(-32) - RUINA, [-32, -32]);
     if (!this.nivel)
-      // En la ruina, los amigos de antes esperan en el alero roto.
+      // En la ruina, los amigos de antes esperan en el alero roto o en lo alto del muro.
       this.gente.slice(0, Math.min(this.amigos, 14)).forEach((a, i) => {
-        const x = (i % 2 ? -1 : 1) * (8 + (i >> 1) * 15);
-        uno(a.raza, i, x, S.alero - 1, [x, x]);
+        if (!this.muro) {
+          const x = (i % 2 ? -1 : 1) * (8 + (i >> 1) * 15);
+          return uno(a.raza, i, x, S.alero - 1, [x, x]);
+        }
+        const x = i < 4 ? -78 + i * 14 : 22 + (i - 4) * 13;
+        if (x < 78) uno(a.raza, i, x, borde(x) - RUINA, [x, x]);
       });
     else if (!this.cerrado) {
       const on = this.gente.slice(0, this.amigos).filter((a) => a.esta);
@@ -601,7 +610,10 @@ export class Diorama {
     const { ctx, vw, vh } = this;
     const F = this.fondo;
     const de = (que: 't' | 'l') =>
-      imagen(`${F.pre}${que}${this.nivel}-${this.noche ? 'noche' : 'dia'}`, () => this.pinta());
+      imagen(
+        `${F.pre}${!this.nivel && this.muro ? 'm' : ''}${que}${this.nivel}-${this.noche ? 'noche' : 'dia'}`,
+        () => this.pinta(),
+      );
     const lista = (i: HTMLImageElement) => i.complete && i.naturalWidth > 0;
     this.px = Math.round(Math.min(F.w - F.eje - vw, Math.max(-F.eje, this.cx - vw / 2)));
     // De lejos, que nunca se corte la veleta.

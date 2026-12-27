@@ -31,10 +31,22 @@ sitio es también una pestaña de la ventana:
 | La mesa de la comarca | Retos    | Duelos y práctica; más adelante, expedición conjunta y torneo     |
 | La polea (por fuera)  | Envíos   | Más adelante: regalos, visitas y caravanas. No sale hasta que haya |
 
-**Niveles (propuesta):** cada uno sube la torre una altura; los nidos quedan siempre arriba. Con el 1 (60 de oro)
-funciona todo lo online. El 2 (400, la posta) guarda la gaceta, deja elegir qué hazaña sale y qué paloma llevas; el
-3 (900, la mesa) trae el cara a cara con cada amigo, la revancha y el grupo de duelo guardado. Nunca ventaja ni más
-amigos. La lista está en `NIVELES` (`puntos.ts`).
+**Decidido por el usuario en el chat** (26 y 27 de diciembre):
+
+- En **ruinas desde el día 1**, más baja que la torre reparada. Está **por elegir** entre dos (punto 3): la sala rota,
+  un piso menos de fuste, que es la que le gustaba (`cara`), o el muro caído, un piso por encima del tejado (`ruinas`).
+- Se repara con **cuatro héroes de nivel 15**. En el simulador (12 partidas, sin Beta), hacia el día 68 (58–101).
+- **2500 de oro** repararla y **1000** cada mejora.
+- **Lo online empieza al repararla**, no antes; en el menú sale entonces.
+- **Retar a duelo, con el nivel 1**; las **funciones avanzadas, con el 3**.
+- En la página, además, tres respuestas del punto 1: cuatro sitios, el reparto y que la torre crezca con lo que llegue.
+
+**Reparto propuesto** (`NIVELES` en `puntos.ts`; cada nivel sube la torre una altura): 1, los nidos (amigos y duelos);
+2, la posta (tablón, Comarca y gaceta); 3, la mesa (cara a cara, revancha y grupo guardado; más adelante, expedición
+conjunta, héroe prestado, asaltos y torneos). Esto cambia lo dicho en el encargo de que los niveles no cierren nada.
+
+Preguntas nuevas que abre: si un invitado sin torre puede jugar un duelo con código, y qué da el nivel 3 mientras lo
+avanzado no exista.
 
 El punto 13 son mejoras nuestras sobre el plan, para debatir: guardarse sin duelo, brindar por una noticia, una
 meta del mes entre amigos, dejar un reto a quien no está y qué va primero de lo de más adelante.
@@ -62,7 +74,7 @@ meta del mes entre amigos, dejar un reto a quien no está y qué va primero de l
 
 ## Rehacer la página
 
-1. `npx vite --port 4174` y, en otra terminal, `ALTO=1 node tools/palomar/captura.mjs <capturas> t0,t1,t2,t3,l0,l1,l2,l3`
+1. `npx vite --port 4174` y, en otra terminal, `ALTO=1 node tools/palomar/captura.mjs <capturas> t0,t1,t2,t3,l0,l1,l2,l3,mt0,ml0`
    (`t`, en corte; `l`, de lejos): saca la escena de verdad con la torre puesta en memoria (`juego.ts`). Con
    `PARTIDA=<json> TEJADO=<n>`, la de una partida guardada y detrás de su tejado `n`. Las partidas no se suben.
    Los casos difíciles y la gente: `node tools/palomar/casos.mjs <carpeta> [casos]` (inventados, o con

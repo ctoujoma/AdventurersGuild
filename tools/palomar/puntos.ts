@@ -19,6 +19,8 @@ export interface Punto {
   intro: string;
   /** Qué boceto lleva (lo monta `pagina.ts`). */
   boceto?: string;
+  /** Lo que el usuario ya ha decidido en el chat. */
+  decidido?: string[];
   decisiones: Decision[];
 }
 
@@ -44,6 +46,8 @@ export const ESTANCIAS: Estancia[] = [
     cosas: [
       ['Quién está', 'De un vistazo, sin abrir nada.', 'ya'],
       ['Invitar y entrar con código', 'Las cinco letras de siempre.', 'ya'],
+      ['Retar a un duelo', 'A un amigo que esté, o con un código.', 'ya'],
+      ['Practicar solo', 'Contra el muñeco de paja.', 'ya'],
       ['Guardar y quitar amigos', 'Quitar hace también de bloquear.', 'ya'],
       ['La ficha de un amigo', 'Todo lo que puedes hacer con esa persona, junto.', 'con'],
       ['Vincular Steam o Google', 'Para no perder a nadie al cambiar de aparato.', 'luego'],
@@ -65,10 +69,9 @@ export const ESTANCIAS: Estancia[] = [
     id: 'mesa',
     nombre: 'La mesa de la comarca',
     pestana: 'Retos',
-    que: 'El mapa en relieve, las armas romas y el gong. Desde aquí se queda con la gente; se juega en la Arena o en el mapa.',
+    que: 'El mapa en relieve, las armas romas y el gong. Para lo grande: aquí se queda, y se juega en el mapa o en la Arena.',
     cosas: [
-      ['Retar a un duelo', 'A un amigo que esté, o con un código.', 'ya'],
-      ['Practicar solo', 'Contra el muñeco de paja.', 'ya'],
+      ['Cara a cara y revancha', 'Tus duelos con cada amigo, y tu grupo guardado.', 'con'],
       ['Expedición conjunta', 'Se invita aquí. Hasta 6 héroes, en el mapa.', 'luego'],
       ['Héroe prestado', 'Se pide o se ofrece aquí. Sale en el mapa.', 'luego'],
       ['Asaltar la taberna de un amigo', 'En espera del combate.', 'luego'],
@@ -211,53 +214,70 @@ export const PUNTOS: Punto[] = [
   {
     n: 3,
     titulo: 'Cuándo y cuánto cuesta',
-    intro:
-      'Es la puerta para jugar con amigos: cuanto antes, mejor, pero sin meterse en medio del cuaderno de Fausto.',
+    intro: 'Lo que ya has decidido:',
+    decidido: [
+      'Está en ruinas desde el día 1, y más baja que la torre reparada.',
+      'Se puede reparar al tener cuatro héroes de nivel 15. Al tocarla dice cuántos llevas.',
+      'Repararla cuesta 2500 de oro. Cada mejora, 1000.',
+      'Lo online empieza al repararla.',
+    ],
     boceto: 'calendario',
     decisiones: [
       {
-        id: 'cuando',
-        pregunta: '¿Cuándo se puede tener?',
-        rec: 'ruina',
+        id: 'ruina',
+        pregunta: '¿Qué ruina te gusta más?',
+        rec: 'sala',
         opciones: [
           {
-            id: 'ruina',
-            t: 'Está en ruinas desde el día 1 y se arregla',
-            d: 'Asoma rota por detrás desde el principio. Disponible al acabar el cuaderno. Arreglar sí se puede antes de pagar la deuda. En las partidas ya empezadas aparece solo.',
+            id: 'sala',
+            t: 'A · La sala rota, un piso más baja',
+            d: 'La que te gustaba, sin el piso que sobraba: la sala de los nidos a oscuras y medio tejado en los cabios.',
           },
           {
-            id: 'deuda',
-            t: 'Tras la deuda (día 28)',
-            d: 'Como las demás salas nuevas. Son varias horas sin poder jugar con nadie desde la taberna.',
-          },
-          {
-            id: 'rango',
-            t: 'Con el rango de hierro',
-            d: 'Un premio por crecer. Quien viene por un amigo se queda en la puerta.',
+            id: 'muro',
+            t: 'B · El muro caído, un piso más alto',
+            d: 'Sin tejado ni sala: piedra con hiedra y un trozo de la pared de los nidos. Más discreta.',
           },
         ],
         porque:
-          'Igual que El Roble: ya estaba ahí, era del tío. Se ve desde el primer día y da ganas de arreglarlo.',
+          'La A se reconoce al repararla: es la misma sala, con luz y con tejado. La B parece otra cosa hasta que se construye.',
       },
       {
-        id: 'precio',
-        pregunta: '¿Cuánto cuesta arreglarlo?',
-        rec: '60',
+        id: 'cuenta',
+        pregunta: '¿Y si luego pierdes a uno de los cuatro?',
+        rec: 'queda',
         opciones: [
           {
-            id: '60',
-            t: '60 de oro',
-            d: 'Lo más barato del juego (un dormitorio son 80). Un par de encargos.',
+            id: 'queda',
+            t: 'Una vez llegas, queda abierta para siempre',
+            d: 'Da igual que después se vaya o caiga alguno.',
           },
           {
-            id: '150',
-            t: '150 de oro',
-            d: 'Se nota en la caja: compite con el primer pago a Merlo.',
+            id: 'ahora',
+            t: 'Hay que tenerlos en el momento de pagar',
+            d: 'Más estricto. Una mala expedición la vuelve a cerrar.',
           },
-          { id: '0', t: 'Gratis', d: 'Solo hay que tocarlo. Se pierde la gracia de levantarlo.' },
+        ],
+        porque: 'Lo que se ha ganado no se quita, y menos por mala suerte.',
+      },
+      {
+        id: 'invitado',
+        pregunta: '¿Y si un amigo te manda un código y tú aún no tienes la torre?',
+        rec: 'invitado',
+        opciones: [
+          {
+            id: 'invitado',
+            t: 'Puedes jugar ese duelo, de invitado',
+            d: 'Solo con el código que te mandan. No se guarda el amigo ni sales en ningún tablón: para eso, la torre. Se avisa de la privacidad antes de entrar.',
+          },
+          {
+            id: 'no',
+            t: 'No: hacen falta dos torres',
+            d: 'Más impacto al repararla. Pero quien la repare primero no tendrá con quién jugar hasta que sus amigos lleguen, y son muchos días.',
+          },
         ],
         porque:
-          'Que cueste algo, para que sea tuyo, y que nadie tenga que ahorrar para jugar con un amigo.',
+          'Repararla sigue siendo lo que te abre lo online, y a quien ya la tiene le sirve desde el primer día.',
       },
     ],
   },
@@ -265,52 +285,49 @@ export const PUNTOS: Punto[] = [
     n: 4,
     titulo: 'Qué da cada nivel',
     intro:
-      'Con el nivel 1 funciona todo lo online. Cada nivel de más sube la torre una altura y trae comodidades: nunca ventaja, ni más amigos, ni nada que se cierre a quien no lo tenga.',
+      'Con tu idea, cada planta trae lo suyo: los nidos, amigos y duelos; la posta, las noticias; la mesa, lo avanzado.',
+    decidido: [
+      'Retar a duelo, desde el nivel 1.',
+      'Las funciones avanzadas, con el nivel 3.',
+      'Cada nivel sube la torre una altura.',
+    ],
     boceto: 'niveles',
     decisiones: [
       {
-        id: 'niveles',
-        pregunta: '¿Cómo crece?',
-        rec: 'alturas',
+        id: 'reparto',
+        pregunta: '¿Qué trae el nivel 2?',
+        rec: 'noticias',
         opciones: [
           {
-            id: 'alturas',
-            t: 'Una altura por nivel: 60, 400 y 900 de oro',
-            d: 'La planta nueva se mete por debajo y los nidos suben siempre arriba. Se nota desde lejos.',
+            id: 'noticias',
+            t: 'El tablón, la Comarca y la gaceta',
+            d: 'Es justo lo que hay en esa planta. La pregunta de salir en la Comarca se hace ahí, no antes.',
           },
           {
-            id: 'entera',
-            t: 'Las tres alturas desde el nivel 1',
-            d: 'Los niveles solo la adornan. Al empezar pesa mucho al lado de una taberna pequeña.',
-          },
-          {
-            id: 'uno',
-            t: 'Un solo nivel',
-            d: 'Se arregla y ya está. Menos trabajo, y nada que mejorar.',
+            id: 'gaceta',
+            t: 'Solo la gaceta; el tablón, desde el nivel 1',
+            d: 'Al repararla hay más que hacer. El nivel 2 se queda con menos.',
           },
         ],
-        porque:
-          'El mejor premio por subirla es verla crecer. Y la torre va a la medida de la taberna: baja al principio, imponente al final.',
+        porque: 'Se entiende sin explicarlo: planta nueva, cosas nuevas.',
       },
       {
-        id: 'mejoras',
-        pregunta: '¿Te valen las comodidades de cada nivel?',
-        rec: 'si',
+        id: 'nivel3',
+        pregunta: 'Lo avanzado aún no existe. ¿Qué pasa con el nivel 3 mientras tanto?',
+        rec: 'comodidades',
         opciones: [
           {
-            id: 'si',
-            t: 'Sí, las de la lista',
-            d: 'Son para quien juega mucho con amigos. Ninguna hace falta para jugar.',
+            id: 'comodidades',
+            t: 'Se puede comprar, y trae ya algo',
+            d: 'Tu cara a cara con cada amigo, la revancha de un toque, tu grupo de duelo guardado y la torre entera. Lo avanzado se suma solo cuando llegue.',
           },
           {
-            id: 'aspecto',
-            t: 'No, que solo cambie el aspecto',
-            d: 'Más sencillo de hacer. La pregunta «¿para qué la subo?» se queda en «porque es bonita».',
+            id: 'espera',
+            t: 'No se puede comprar hasta que haya algo avanzado',
+            d: 'Nadie paga por una planta con poco dentro. La torre se queda en dos alturas una temporada.',
           },
-          { id: 'otras', t: 'Cambiaría alguna', d: 'Dime cuál en la nota.' },
         ],
-        porque:
-          'Todas se guardan en tu aparato, sin pedir nada nuevo al puente, y cada una pega con la planta que llega.',
+        porque: 'La torre se puede terminar desde el principio, y nadie paga por una promesa.',
       },
     ],
   },
@@ -442,7 +459,7 @@ export const PUNTOS: Punto[] = [
     n: 7,
     titulo: 'La ventana',
     intro:
-      'Tocar la torre abre esto. Arriba se ve la estancia de verdad; debajo, lo que se hace en ella. Pruébala: las pestañas, un amigo, «Retar».',
+      'Tocar la torre abre esto (aquí, con el nivel 3). Arriba se ve la estancia de verdad; debajo, lo que se hace en ella. Pruébala: las pestañas, un amigo, «Retar».',
     boceto: 'ventana',
     decisiones: [
       {
@@ -467,7 +484,7 @@ export const PUNTOS: Punto[] = [
           },
         ],
         porque:
-          'Se tienen todas desde el nivel 1, aunque su planta aún no esté. Vale igual en móvil y escritorio y no esconde a los amigos.',
+          'Cada planta nueva trae su pestaña. Vale igual en móvil y escritorio y no esconde a los amigos.',
       },
       {
         id: 'poramigo',
@@ -513,7 +530,7 @@ export const PUNTOS: Punto[] = [
           {
             id: 'regalo',
             t: 'Carbón viene con el Palomar',
-            d: 'Se regala al arreglarlo. A quien ya lo compró, sus 80 de vuelta.',
+            d: 'Se regala al repararla. A quien ya lo compró, sus 80 de vuelta.',
           },
         ],
         porque:
@@ -563,23 +580,23 @@ export const PUNTOS: Punto[] = [
     n: 9,
     titulo: 'Encender y apagar',
     intro:
-      'Arreglarlo enciende el online. Son dos preguntas seguidas: primero, lo de los amigos; después, si quieres salir en la Comarca. Decir que no a la segunda no quita nada de la primera.',
+      'Repararla enciende lo online. Son dos preguntas, cada una en su momento: lo de los amigos, al repararla; salir en la Comarca, al estrenar el tablón. Decir que no a la segunda no quita nada de la primera.',
     boceto: 'encender',
     decisiones: [
       {
         id: 'privacidad',
-        pregunta: '¿Cuándo se hacen las dos preguntas?',
+        pregunta: '¿Cuándo se hace la primera pregunta?',
         rec: 'antes',
         opciones: [
           {
             id: 'antes',
-            t: 'Al tocar «Arreglar», antes de pagar',
+            t: 'Al tocar «Reparar», antes de pagar',
             d: 'Si dices que no a la primera, no se gasta nada y se queda en ruinas. Se puede volver cuando quieras.',
           },
           {
             id: 'despues',
             t: 'Al abrirlo por primera vez',
-            d: 'Se arregla sin preguntas. Quien diga que no, ya ha pagado por una torre apagada.',
+            d: 'Se repara sin preguntas. Quien diga que no, ya ha pagado 2500 por una torre apagada.',
           },
         ],
         porque: 'Nadie paga por algo que luego no quiere encender.',
@@ -708,44 +725,28 @@ export const PUNTOS: Punto[] = [
   {
     n: 12,
     titulo: 'El menú principal',
-    intro: 'El Palomar es la cara dentro de la taberna; el menú sigue siendo el atajo.',
+    intro: 'La torre es la cara dentro de la taberna; el menú, el atajo.',
+    decidido: ['«Amigos y tablón» sale en el menú cuando ya tienes la torre reparada.'],
     boceto: 'menu',
     decisiones: [
       {
-        id: 'menu',
-        pregunta: '¿Qué queda en el menú?',
-        rec: 'siempre',
-        opciones: [
-          {
-            id: 'siempre',
-            t: '«Amigos y tablón», siempre',
-            d: 'Sustituye a «Pruebas multijugador». Abre la misma ventana, tengas o no el Palomar.',
-          },
-          {
-            id: 'arreglado',
-            t: 'Solo con el Palomar arreglado',
-            d: 'Todo pasa por la sala. Quien solo quiera un duelo rápido tiene que empezar partida.',
-          },
-        ],
-        porque: 'Un amigo que recibe un código tiene que poder entrar en dos toques.',
-      },
-      {
         id: 'antiguos',
-        pregunta: '¿Y quien ya tiene amigos guardados y aún no tiene el Palomar?',
+        pregunta: '¿Y quien ya guardó amigos en las pruebas y aún no tiene la torre?',
         rec: 'esperan',
         opciones: [
           {
             id: 'esperan',
             t: 'Sus palomas esperan en la ruina',
-            d: 'No pierde a nadie y sigue viéndolos y retándolos desde el menú. Las palomas, posadas en el alero roto, piden obra. Le cuesta lo mismo que a todos.',
+            d: 'No pierde a nadie: su lista se guarda y vuelve al repararla. Mientras, cada amigo es una paloma posada en lo alto. «Pruebas multijugador» se quita al salir la torre.',
           },
           {
             id: 'gratis',
-            t: 'Se lo encuentra arreglado',
-            d: 'Un regalo por haberlo probado. Se pierde el momento de levantarlo.',
+            t: 'Se la encuentra reparada',
+            d: 'Un regalo por haberlo probado. Se pierde el momento de levantarla.',
           },
         ],
-        porque: 'Es la mejor invitación a arreglarlo, y nadie pierde nada mientras tanto.',
+        porque:
+          'Es la mejor invitación a repararla. Y las tres partidas que me has pasado ya cumplen: tienen de sobra cuatro héroes de nivel 15.',
       },
     ],
   },
@@ -892,36 +893,38 @@ export const CASOS: { id: string; t: string; d: string; delante?: string; antes?
 export const NIVELES: { t: string; precio: string; cosas: string[] }[] = [
   {
     t: 'En ruinas',
-    precio: 'Del tío Fausto',
-    cosas: ['Asoma rota por detrás.', 'Solo queda Migas.'],
+    precio: 'Desde el día 1',
+    cosas: [
+      'La sala de los nidos, rota y a oscuras. Solo queda Migas.',
+      'Al tocarla: «Cuatro héroes de nivel 15: llevas 2».',
+    ],
   },
   {
     t: '1 · Los nidos',
-    precio: '60 de oro',
+    precio: 'Repararla: 2500 de oro',
     cosas: [
-      'Amigos: verlos, retarlos y añadirlos.',
-      'Tablón de amigos y de la Comarca.',
-      'La gaceta del día.',
+      'Enciende lo online.',
+      'Amigos: verlos, añadirlos y quitarlos.',
+      'Retar a duelo, y practicar solo.',
     ],
   },
   {
     t: '2 · La posta',
-    precio: '400 de oro',
+    precio: '1000 de oro',
     cosas: [
-      'La gaceta se guarda: los 30 últimos números.',
-      'Eliges qué hazaña tuya sale en la de tus amigos.',
-      'El podio de los meses pasados.',
+      'El tablón de amigos y el de la Comarca, con sus podios.',
+      'La gaceta, y los últimos 30 números.',
       'Eliges tu paloma: plumaje y lazo.',
+      'Más adelante, por la polea: regalos, visitas y caravanas.',
     ],
   },
   {
     t: '3 · La mesa',
-    precio: '900 de oro',
+    precio: '1000 de oro',
     cosas: [
-      'Tu cara a cara con cada amigo: ganados y perdidos.',
-      'La revancha, con un toque.',
-      'Tu grupo de duelo, guardado y listo.',
+      'Cara a cara con cada amigo, revancha y grupo de duelo guardado.',
       'Oro, alfombras y gallardetes con tus colores.',
+      'Más adelante: expedición conjunta, héroe prestado, asaltos y torneos.',
     ],
   },
 ];

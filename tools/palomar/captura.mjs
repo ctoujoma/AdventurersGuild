@@ -26,6 +26,8 @@ const TOMAS = {
   t3: asoma(3),
   l0: asoma(0, true),
   l1: asoma(1, true),
+  mt0: { ...asoma(0), muro: true },
+  ml0: { ...asoma(0, true), muro: true },
   l2: asoma(2, true),
   l3: asoma(3, true),
   base: { sitio: '', nivel: 2, col: 1, cx: 262, cy: 40 },
@@ -128,6 +130,9 @@ const TOMAS = {
             t.x = Math.round((u.x0 + u.x1) / 2);
             // Por encima de toda la casa principal; el fuste baja hasta el tejado que tenga delante.
             t.y = Math.min(...F.map((o) => o.base - o.h)) + PIE;
+            // (La ruina, más baja: la sala rota, un piso menos; el muro, un piso sobre el tejado.)
+            const suyo = u.base - u.h;
+            if (!t.nivel) t.y = t.muro ? suyo - 8 - 106 : Math.min(suyo + PIE, t.y + 106);
             t.fuste = Math.max(120, u.base - t.y + 70);
             t.cx = t.x;
             // El ojo, a media torre (`OJO` en `diorama.ts`).

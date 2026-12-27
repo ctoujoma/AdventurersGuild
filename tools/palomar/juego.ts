@@ -76,6 +76,7 @@ interface Que {
   y?: number;
   lejos?: boolean;
   fuste?: number;
+  muro?: boolean;
   /** Gente por la torre, y la escalera que sube a ella desde el último rellano de la columna `at`. */
   gente?: { at: number; floor: number };
   noche?: boolean;
@@ -176,8 +177,9 @@ proto.rebuild = function (L: RoomsLayout, model: SceneModel) {
     escudo: shield(field, dark, symbol),
     cerrada: q.lejos,
     fuste: q.fuste,
+    muro: q.muro,
   });
-  if (!q.lejos || !q.nivel)
+  if (q.nivel ? !q.lejos : !q.muro)
     estancias(q.nivel).forEach((e, i) => {
       const room = { id: `pal${i}`, type: e.type, col: 60 + i * 2, floor: 9, w: 1, h: 1 };
       const rect = { x: cx + e.x - 8, y: pie + e.y, w: e.w + 16, h: e.h };
