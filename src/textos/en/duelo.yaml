@@ -26,6 +26,7 @@ puente:
   escribe: "Type your friend's code"
   entra: "Join"
   malo: "That's not the code. It's five letters."
+  de_amigo: "That's a player's code, for sending a friend request in the Pigeon Post. A duel code has five letters."
   di: "Tell your friend this code"
   enlace: "Copy link"
   llamando: "Calling the bridge…"
@@ -43,7 +44,7 @@ puente:
 # Los amigos: la lista vive en cada juego; se guardan si quieren los dos.
 amigos:
   titulo: "Your friends"
-  ninguno: "None yet. Play someone using a code and you can add each other."
+  ninguno: "None yet. You can send a friend request with a code in the Pigeon Post."
   mirando: "Checking who's around…"
   esta: "In the game"
   no_esta: "Not around"

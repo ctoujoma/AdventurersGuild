@@ -8,6 +8,7 @@
     "bindings": [
       { "name": "SALAS", "class_name": "SalaDelPuente" },
       { "name": "BUZONES", "class_name": "BuzonDelPuente" },
+      { "name": "CODIGOS", "class_name": "CodigoDelPuente" },
       { "name": "TABLONES", "class_name": "TablonDelPuente" },
     ],
   },
@@ -15,6 +16,7 @@
     { "tag": "v1", "new_sqlite_classes": ["SalaDelPuente"] },
     { "tag": "v2", "new_sqlite_classes": ["BuzonDelPuente"] },
     { "tag": "v3", "new_sqlite_classes": ["TablonDelPuente"] },
+    { "tag": "v4", "new_sqlite_classes": ["CodigoDelPuente"] },
   ],
   // 60 conexiones por minuto y dirección.
   "ratelimits": [

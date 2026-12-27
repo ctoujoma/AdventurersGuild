@@ -29,6 +29,7 @@ export function ListaAmigos({ onReta }: { onReta: (a: Amigo) => void }) {
           <li key={a.id} class={esta(a) ? 'is-aqui' : ''}>
             <span>
               <b>{a.nombre}</b>
+              {a.casa && <small>{a.casa}</small>}
               <small>
                 {!amigos.dentro
                   ? t('duelo.amigos.mirando')

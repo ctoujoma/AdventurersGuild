@@ -28,8 +28,10 @@ ruina:
 privacidad:
   titulo: "Antes de abrir los nidos"
   conecta: "Tu juego se conectará con el de tus amigos mientras juegas."
-  ven: "Ellos ven el nombre de tu taberna y si estás jugando. Nadie más."
+  ven: "Ellos ven tu apodo, el nombre de tu taberna y si estás jugando. Tus rivales de duelo, tu apodo."
   guarda: "La lista de amigos se queda en este aparato."
+  # Al ponerse apodo también sale, sola. {dias}: lo que esperan las peticiones.
+  codigo: "Con apodo tendrás un código para que te pidan amistad. El puente que une los juegos guarda tu código y las peticiones, con el apodo y la taberna de quien las manda, hasta que se contestan o pasan {dias} días. Puedes borrarlo cuando quieras."
   mundo: "Mostrarte al mundo es aparte: te lo preguntaremos cuando tengas la posta."
   cierra: "Puedes echar los postigos cuando quieras y quedarte sin conexión."
   acepta: "Aceptar y reparar"
@@ -59,9 +61,12 @@ torre:
   cierra_que: "Echa los postigos: te desconecta y conserva tus amigos. Se vuelve a abrir gratis."
   abre: "Abrir los postigos"
 nidos:
-  vacio: "Migas, la paloma del tío, guarda los nidos. Invita a alguien con un código: cuando juguéis, podréis guardaros como amigos."
-  invita: "Invitar con un código"
-  codigo: "Tengo un código"
+  vacio: "Migas, la paloma del tío, guarda los nidos. Dale tu código a alguien o pídele el suyo: no hace falta que estéis a la vez."
+  # Duelos con quien aún no es amigo (el código de cinco letras de una sala).
+  sueltos: "Duelos sueltos"
+  sueltos_que: "Para jugar ahora mismo con quien aún no es tu amigo. El código, de cinco letras, vale para ese duelo."
+  invita: "Invitar a un duelo"
+  codigo: "Entrar en un duelo"
   practica: "Practicar con el muñeco de paja"
   # Al tocar a un amigo.
   mira: "Ver a {nombre}"
@@ -75,6 +80,59 @@ mesa:
   revancha_de: "Revancha con {nombre}"
   grupo: "Tu grupo de duelo"
   grupo_que: "Déjalo preparado: con él entras en el próximo duelo."
+# Hacerse amigos con el código de siempre, sin tener que coincidir (ui/AmistadPalomar.tsx).
+amistad:
+  apodo: "Tu apodo"
+  apodo_ejemplo: "Como te llaman tus amigos"
+  apodo_titulo: "¿Cómo te llaman?"
+  apodo_que: "Tus amigos te verán con este apodo, con el nombre de tu taberna debajo. Con él tendrás también tu código."
+  apodo_pon: "Ponerme el apodo"
+  # Al reparar la torre.
+  apodo_luego: "También puedes ponértelo más tarde. Hasta entonces, te verán con el nombre de tu taberna y no tendrás código."
+  guarda: "Guardar"
+  deja: "Dejarlo"
+  # Alguien, con su taberna si se sabe: «Leo, de El Ganso Tuerto».
+  de: "{hay, select, si {{nombre}, de {casa}} other {{nombre}}}"
+  # {quien}: el de arriba.
+  quiere: "Petición de amistad de {quien}"
+  piden: "Quieren ser tus amigos"
+  acepta: "Aceptar"
+  acepta_a: "Aceptar a {nombre}"
+  rechaza: "Rechazar"
+  rechaza_a: "Rechazar a {nombre}"
+  anade: "Añadir a un amigo"
+  su_codigo: "Su código"
+  pide: "Pedir amistad"
+  de_duelo: "Ese es el código de un duelo, de cinco letras. Va en «Entrar en un duelo»."
+  # Cómo ha ido la petición.
+  pedida:
+    bien: "Petición enviada. La verá cuando entre en el juego, aunque ahora no esté."
+    juntos: "También te lo había pedido: ¡ya sois amigos!"
+    nadie: "Ese código no es de nadie. Son ocho letras; puede que lo haya cambiado."
+    tuyo: "Ese código es el tuyo."
+    ya: "Ya está en tu lista de amigos."
+    llena: "Tiene demasiadas peticiones sin contestar. Prueba más adelante."
+    muchas: "Tienes demasiadas peticiones sin respuesta. Espera a que te contesten: caducan a los {dias} días."
+    fallo: "No se ha podido mandar. Prueba otra vez en un momento."
+  esperan: "{n, plural, one {Esperando respuesta} other {Esperando # respuestas}}: {codigos}"
+  tuyo: "Tu código"
+  tuyo_que: "Dáselo a tus amigos: siempre es el mismo. Te verán como {quien}."
+  sacando: "Buscando tu código…"
+  # El mensaje que se manda al compartir.
+  comparte: "Soy {apodo}. Pídeme amistad en El Jarro Partido con mi código: {codigo}{hay, select, si { {enlace}} other {}}"
+  cambia: "Cambiar el apodo"
+  otro: "Otro código"
+  otro_que: "El código de ahora dejará de valer. Tus amigos se quedan."
+  borra: "Borrar el código"
+  borra_que: "Se borran tu apodo, tu código y las peticiones. Tus amigos se quedan."
+  seguro: "¿Seguro?"
+  # Al abrir el juego con el enlace de alguien.
+  te_invitan: "Te han invitado con este código."
+  invitado: "Te invitan a ser amigos"
+  invitado_ya: "Con el código {codigo}. Pídele amistad en El Palomar."
+  invitado_luego: "Guardamos su código. Podrás pedirle amistad en El Palomar, la torre de detrás de la taberna, cuando la repares{beta, select, si {.} other { (con Beta encendida en Ajustes).}}"
+  ver: "Ir a El Palomar"
+  vale: "Vale"
 hecho:
   n1: "¡El Palomar vuelve a tener palomas!"
   n2: "La posta está en marcha."
