@@ -493,9 +493,6 @@ body {
   width: 44px;
   height: 44px;
 }
-.bt-oro {
-  --pix: circle(50%);
-}
 .bt i {
   position: absolute;
   inset: 0;
@@ -503,7 +500,7 @@ body {
 }
 /* El borde: con la recarga dando la vuelta; entero al estar listo. */
 .bt-aro {
-  background: conic-gradient(#8b9bb4 var(--q), #181425 0);
+  background: conic-gradient(var(--c) var(--q), #181425 0);
 }
 .bt i.bt-fondo {
   inset: 4px;
@@ -512,6 +509,10 @@ body {
 .bt-icono {
   position: relative;
   display: grid;
+}
+/* Recargando: su color, apagado. */
+.bt-color.is-gris > .bt-fondo {
+  background: color-mix(in srgb, var(--c) 24%, #262b44);
 }
 .bt.is-listo > .bt-aro {
   background: #181425;
@@ -527,7 +528,7 @@ body {
 }
 .bt-oscuro.is-listo > .bt-aro,
 .bt-cara.is-listo > .bt-aro {
-  background: #fff;
+  background: var(--c);
 }
 .bt-oscuro.is-listo > .bt-fondo {
   background: #181425;
@@ -551,14 +552,14 @@ body {
   padding: 2px;
   background: #181425;
 }
-.bt-suelto > .bt-fondo,
-.bt-suelto:not(.is-gris) > .bt-aro {
+.bt-suelto:not(.is-para) > .bt-fondo,
+.bt-suelto.is-listo > .bt-aro {
   display: none;
 }
 .bt-suelto.is-gris > .bt-aro {
   inset: auto 6px -2px;
   height: 5px;
-  background: linear-gradient(90deg, #8b9bb4 var(--p), #181425 0);
+  background: linear-gradient(90deg, var(--c) var(--p), #181425 0);
   clip-path: none;
 }
 .bt-suelto.is-gris .bt-icono {

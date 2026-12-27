@@ -1,41 +1,27 @@
 /** El botón de cada héroe en la pelea, en los estilos que se comparan (27 dic). */
-import { INK, type IconId } from '../../src/art/intenciones';
+import { COLOR_ESPECIAL, type AtaqueId } from '../../src/core/clases';
+import { FAMILY_HEX, type IconId } from '../../src/art/intenciones';
 import type { HeroLook } from '../../src/art/heroes/look';
 import { PixIcon } from '../../src/ui/PixIcon';
 import { Portrait } from '../../src/ui/Portrait';
 
-export type Estilo = 'plata' | 'oscuro' | 'cara' | 'suelto' | 'oro';
+export type Estilo = 'color' | 'oscuro' | 'cara' | 'suelto';
 export type Estado = 'is-gris' | 'is-listo' | 'is-para';
 
 export const ESTILOS: { id: Estilo; nombre: string; que: string }[] = [
-  { id: 'plata', nombre: 'Plata', que: 'Como el dorado, pero en blanco plata' },
-  {
-    id: 'oscuro',
-    nombre: 'Oscuro',
-    que: 'Siempre oscuro: al estar listo se encienden icono y borde',
-  },
-  { id: 'cara', nombre: 'Cara', que: 'La cara del héroe; el icono, en la esquina' },
-  { id: 'suelto', nombre: 'Suelto', que: 'Solo el icono, sin botón detrás' },
-  { id: 'oro', nombre: 'Dorado', que: 'El de antes' },
+  { id: 'color', nombre: 'Relleno', que: 'Listo, se llena de su color' },
+  { id: 'oscuro', nombre: 'Oscuro', que: 'Listo, se encienden icono y borde de su color' },
+  { id: 'cara', nombre: 'Cara', que: 'La cara del héroe, con el borde del color del especial' },
+  { id: 'suelto', nombre: 'Suelto', que: 'Solo el icono, de su color' },
 ];
-/** El color de «listo» en cada estilo. */
-export const LISTO: Record<Estilo, string> = {
-  plata: '#c0cbdc',
-  oscuro: '#ffffff',
-  cara: '#ffffff',
-  suelto: '#ffffff',
-  oro: '#feae34',
+/** Un color, apagado: el del especial que aún recarga. */
+const apagado = (c: string) => `color-mix(in srgb, ${c} 42%, #4b5570)`;
+
+/** El color de un especial: el de siempre, con el que los jefes deciden si lo paran; sin él, gris. */
+export const colorDe = (id: string): string => {
+  const c = COLOR_ESPECIAL[id as AtaqueId];
+  return c ? FAMILY_HEX[c] : '#c0cbdc';
 };
-const icono = (e: Estilo, st: Estado, color: string): string =>
-  st === 'is-gris'
-    ? '#8b9bb4'
-    : e === 'suelto'
-      ? st === 'is-para'
-        ? color
-        : '#ffffff'
-      : e === 'oscuro'
-        ? '#ffffff'
-        : INK;
 
 export function Boton({
   estilo,
@@ -50,7 +36,7 @@ export function Boton({
   estilo: Estilo;
   estado: Estado;
   icon: IconId;
-  /** El del ataque que para (con `is-para`). */
+  /** El de su especial; con `is-para`, el del ataque que para. */
   color: string;
   carga: number;
   dos?: boolean;
@@ -62,7 +48,7 @@ export function Boton({
     <span
       class={`bt bt-${estilo} ${estado}`}
       style={{
-        '--c': estado === 'is-para' ? color : LISTO[estilo],
+        '--c': color,
         '--q': `${carga * 360}deg`,
         '--p': `${carga * 100}%`,
       }}
@@ -72,8 +58,14 @@ export function Boton({
       <span class="bt-icono">
         <PixIcon
           id={icon}
-          color={cara && estado === 'is-listo' ? '#ffffff' : icono(estilo, estado, color)}
-          size={cara ? 16 : estilo === 'suelto' ? 30 : 22}
+          color={
+            estado === 'is-gris'
+              ? apagado(color)
+              : estado === 'is-para' || estilo === 'color'
+                ? '#ffffff'
+                : color
+          }
+          size={cara ? 16 : estilo === 'suelto' && estado !== 'is-para' ? 30 : 22}
         />
       </span>
       {dos && estado === 'is-listo' && <em>2</em>}

@@ -17,7 +17,7 @@ import { actsOf, type ActView } from '../../src/ui/intenciones';
 import { PixIcon } from '../../src/ui/PixIcon';
 import { Portrait } from '../../src/ui/Portrait';
 import { fighterLook } from '../../src/ui/view';
-import { Boton, LISTO, type Estilo } from './Boton';
+import { Boton, colorDe, type Estilo } from './Boton';
 import type { Caja } from '../../src/world/visor/gente';
 import type { Guion } from '../../src/world/visor/replay';
 import type { Visor } from '../../src/world/visor/escena';
@@ -446,7 +446,7 @@ export function Capa({
                   key={`t-${h.id}`}
                   class="cp-tallo"
                   d={`M${boton(h).x} ${boton(h).y + 20}L${h.en.x} ${h.en.top + 2}`}
-                  stroke={h.para?.color ?? (h.listos.length ? LISTO[estilo] : '#5a6988')}
+                  stroke={h.para?.color ?? (h.especial ? colorDe(h.especial.id) : '#5a6988')}
                 />
               ),
           )}
@@ -526,7 +526,7 @@ export function Capa({
                   estilo={estilo}
                   estado={estado}
                   icon={a.icon}
-                  color={h.para?.color ?? LISTO[estilo]}
+                  color={h.para?.color ?? colorDe(a.id)}
                   carga={h.carga}
                   dos={h.listos.length > 1}
                   look={caras.get(h.id)}

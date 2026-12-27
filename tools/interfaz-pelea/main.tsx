@@ -18,7 +18,7 @@ import { NOTA_CAMARA } from '../../src/ui/FightHelp';
 import { verLeccion } from '../../src/ui/leyenda';
 import { installPixelUi } from '../../src/ui/pixelui';
 import { Capa, type Modo, type Vidas } from './Capa';
-import { Boton, ESTILOS, type Estilo } from './Boton';
+import { Boton, colorDe, ESTILOS, type Estilo } from './Boton';
 import { Decidir } from './Decidir';
 import { fighterLook } from '../../src/ui/view';
 
@@ -110,13 +110,19 @@ const MODOS: { id: Modo; corto: string; titulo: string; como: string[] }[] = [
 
 /** Los cuatro momentos de un botón, para verlos juntos. */
 const MUESTRA = [
-  { estado: 'is-gris', icon: ATK_ICON.tajo, color: '', carga: 0.6 },
-  { estado: 'is-listo', icon: ATK_ICON.bola, color: '', carga: 1, dos: true },
+  { estado: 'is-gris', icon: ATK_ICON.escudazo, color: colorDe('escudazo'), carga: 0.6 },
+  {
+    estado: 'is-listo',
+    icon: ATK_ICON.escarcha,
+    color: colorDe('escarcha'),
+    carga: 1,
+    dos: true,
+  },
   { estado: 'is-para', icon: RESP_ICON.escudo_fe, color: FAMILY_HEX.azul, carga: 1 },
   {
     estado: 'is-listo',
-    icon: ATK_ICON.lluvia,
-    color: '',
+    icon: ATK_ICON.flecha_fuego,
+    color: colorDe('flecha_fuego'),
     carga: 1,
     tarde: { icon: RESP_ICON.cuerpo_tierra, color: FAMILY_HEX.azul, carga: 0.4 },
   },
@@ -129,7 +135,7 @@ function App() {
   const [empezada, setEmpezada] = useState(false);
   const [directo, setDirecto] = useState(false);
   const [fila, setFila] = useState(true);
-  const [estilo, setEstilo] = useState<Estilo>('oscuro');
+  const [estilo, setEstilo] = useState<Estilo>('color');
   const [vidas, setVidas] = useState<Vidas>('escena');
   const { fight, game } = useMemo(() => {
     const heroes = grupoMano(PELEAS[cual]!.grupo);

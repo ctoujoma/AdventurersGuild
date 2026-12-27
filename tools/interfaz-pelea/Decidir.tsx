@@ -28,11 +28,10 @@ const PREGUNTAS: { id: string; p: string; mia: string; ops: [string, string][] }
     p: 'Cómo son los botones',
     mia: 'oscuro',
     ops: [
-      ['plata', 'Plata'],
-      ['oscuro', 'Oscuro'],
+      ['color', 'Relleno de su color'],
+      ['oscuro', 'Oscuro, con icono y borde de su color'],
       ['cara', 'La cara del héroe'],
       ['suelto', 'Solo el icono'],
-      ['oro', 'Dorado, como antes'],
       ['otro', 'Ninguno: lo explico en la nota'],
     ],
   },
