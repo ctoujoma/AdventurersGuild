@@ -33,6 +33,8 @@ De sus notas:
 
 - **Altura:** una planta menos; justo encima del tejado de su escalera. Se mueve desde Obras, de escalera en escalera.
 - **Escalera:** nada de escaleras por fuera. La torre se alinea con una escalera de la taberna, que entra en ella.
+- **Entrada:** por una trampilla en el suelo de la planta más baja. La torre, media sala por encima del tejado de su
+  escalera, para no chocar con él.
 - **Forma:** redonda, en 3D de verdad, y por dentro con las paredes curvas y con cosas pintadas. El dibujo de las
   estancias le gusta: no cambiarlo.
 - **Nidos:** 8, 16 y 40; se amplían solos y gratis, con palomas grandes en los dos primeros. El escudo es el de la
@@ -47,6 +49,7 @@ De sus notas:
 - **Nombres:** al preguntar, explicar que hay un nombre público (por piezas) y el de siempre, que solo ven los amigos.
 - **Palabras:** «Mostrarme al mundo» y «Dejar de mostrarme» (nunca «salir en la Comarca»); «BOT», no «del juego».
 - **Menú:** «Duelo rápido», con el primer amigo que acepte. En un futuro, con desconocidos que también busquen.
+- **Calidad:** si algo sale rico, puede ser el nuevo listón del proyecto. Y no se enseña nada que no se pueda usar.
 - **Retar a quien no está**, de dos formas: contra su grupo, llevado por el juego (tras el combate nuevo), o un reto que
   ve al conectarse y se juega en directo.
 
@@ -123,10 +126,47 @@ Lo que hay que saber para tocar la torre:
 
 ## Lo que falta
 
-- **La gaceta** (con Carbón, cada día de verdad, los nueve hechos) y los **BOT** de la Comarca.
-- **Pintar la paloma** por zonas.
-- **Retar a quien no está**, contra su grupo: tras el combate nuevo.
-- **Del puente** (de quien lleva el online): el escudo y la paloma de cada amigo (hoy salen de su id), el brindis, y que
-  la invitación a un duelo diga quién invita.
-- Para más adelante: la polea con las visitas, la expedición conjunta, el reto que espera, la paloma píxel a píxel y el
-  duelo rápido con desconocidos.
+Repasado el 27 de diciembre: el chat entero, las 36 respuestas, sus notas y lo que prometía la página (lo contado en
+cada opción está en `tools/palomar/puntos.ts`; los bocetos que se movían, en `tools/palomar/` del commit `823fe7f`).
+
+**Primero**
+
+- **Puntos de arte del usuario** (27 de diciembre): ha visto cosas de la torre y las va a contar. Lo siguiente.
+- **Probarlo con dos jugadores de verdad**: nidos que se encienden, petición de amistad, duelo y hoja del amigo. Desde
+  el contenedor no se llega al puente; en las capturas, los amigos son inventados.
+
+**De arte y escena**
+
+- **Los recados se ven** (prometido en el punto 6, sin hacer): al retar, su paloma sale por el arco con la carta y
+  vuelve con la respuesta; al llegar un reto, entra una con el sobre lacrado y sale el aviso; con la gaceta, Carbón se
+  posa en la torre con el periódico. En `aves.ts` ya están dibujadas la carta y la gaceta.
+- **Pintar la paloma** por zonas (cuerpo, cuello, alas y lazo), gratis y desde el nivel 2. Tus amigos la ven así.
+- **El escudo de cada nido, el de la taberna de ese amigo**: hoy es de muestra (pide el puente).
+
+**De juego**
+
+- **La gaceta**, en la posta: los nueve hechos (`HECHOS`), los tres más sonados de cada amigo en siete días; una al
+  día de reloj como mucho, en el primer amanecer con noticias, y los últimos 30 números guardados. De un caído, solo la
+  clase. Con Carbón; sin él, ofrece contratarlo. Con ella, el **brindis**: «¡Salud!», de un toque.
+- **Los BOT** de la Comarca: los que falten para doce filas, gremios de los pueblos con cifras en escalera (iguales para
+  todos, sin servidor), sin número, con escudo gris y dos líneas de historia al tocarlos.
+- **Migas enseña el primer reto** (contra el muñeco de paja). Hoy solo guarda los nidos.
+- **La invitación a un duelo, sin tener la torre:** se dijo que diría quién invita y que esperaría a repararla. Hoy dice
+  lo que falta y que se pida un código nuevo. La de amistad sí espera.
+- **La hoja del amigo** crece con cada cosa nueva: visitar, regalar, prestar, asaltar y más estadísticas.
+
+**Del puente** (de quien lleva el online; no tocarlo desde aquí)
+
+- El escudo y la paloma de cada amigo (hoy salen de su id), los hechos de la gaceta y el brindis.
+- Que la invitación a un duelo diga quién invita y espere.
+
+**Más adelante, por este orden**
+
+1. **Visitar la taberna de un amigo**: elegido como lo primero después de El Palomar. Estrena la polea y su pestaña «Envíos».
+2. **Retar a quien no está**, tras el combate nuevo: contra su grupo, llevado por el juego, o un reto en directo que ve
+   al conectarse.
+3. **Meta del mes entre todos los amigos**, con el jefe de la comarca.
+4. Sin orden: regalos, caravanas, expedición conjunta, héroe prestado, asaltar su taberna, duelo rápido con
+   desconocidos y la paloma píxel a píxel. Torneos y apuestas, en la Arena (otra sala).
+
+**Hecho que estaba prometido:** hacerse amigos sin jugar antes un duelo, con apodo, código fijo y peticiones (PR 468).
