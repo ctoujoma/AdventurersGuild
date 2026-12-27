@@ -68,6 +68,8 @@ export const AVISOS: readonly Aviso[] = [
   { id: 'escena', when: () => isBeta() },
   // El sótano sale de la casa: un hueco a cada lado y bajo el jardín y el anexo.
   { id: 'sotano', when: worksOpen },
+  // El Palomar, la torre de lo que se juega con amigos (solo con Beta).
+  { id: 'palomar', when: () => isBeta() },
 ];
 
 /** Si la partida ya ha ido (o está) de expedición. */

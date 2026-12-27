@@ -18,6 +18,11 @@ import escenaFicha from '../assets/novedades/escena-ficha.jpg';
 import sotanoLados from '../assets/novedades/sotano-lados.jpg';
 import sotanoJardin from '../assets/novedades/sotano-jardin.jpg';
 import sotanoCasas from '../assets/novedades/sotano-casas.jpg';
+import palomarRuina from '../assets/novedades/palomar-ruina.jpg';
+import palomarRepara from '../assets/novedades/palomar-repara.jpg';
+import palomarNidos from '../assets/novedades/palomar-nidos.jpg';
+import palomarPlantas from '../assets/novedades/palomar-plantas.jpg';
+import palomarPostigos from '../assets/novedades/palomar-postigos.jpg';
 import menus from '../assets/novedades/fluidez-menus.jpg';
 import carga from '../assets/novedades/fluidez-carga.jpg';
 import lista from '../assets/novedades/fluidez-heroes.jpg';
@@ -287,5 +292,14 @@ export const NEWS_DECKS: Record<string, NewsDeck> = {
   },
   sotano: {
     slides: [own(sotanoLados, 'lados'), own(sotanoJardin, 'jardin'), own(sotanoCasas, 'casas')],
+  },
+  palomar: {
+    slides: [
+      own(palomarRuina, 'ruina'),
+      own(palomarRepara, 'repara'),
+      own(palomarNidos, 'nidos'),
+      own(palomarPlantas, 'plantas'),
+      own(palomarPostigos, 'postigos'),
+    ],
   },
 };

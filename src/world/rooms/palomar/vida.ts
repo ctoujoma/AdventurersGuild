@@ -1,0 +1,382 @@
+/**
+ * La vida de El Palomar: el nido de cada amigo (encendido y con la paloma despierta si está jugando; a
+ * oscuras y dormida si no) y las palomas que vuelan alrededor de la torre. No son adorno: son las de los
+ * amigos que están jugando, más Migas, la del tío. Sin conexión no vuela ninguna. En ruinas, las de los
+ * amigos de antes esperan dormidas entre los escombros. Carbón, cuando se va de su cartel, da una vuelta por
+ * la torre (también en ruinas).
+ *
+ * Los nidos se amplían solos: 8, 16 o 40, según los amigos. Va en el grupo de la torre (`index.ts`), que
+ * dice dónde cae cada punto con `en`; se rehace aparte de ella, solo si cambian los amigos.
+ */
+import { Group, Mesh, Vector3, type ShaderMaterial } from 'three';
+import { PixelBuffer } from '../../../art/pixel';
+import { RAVEN_F, ravenStrip, strip, type Strip } from '../../../art/pets';
+import type { AmigoPalomar } from '../../../core/palomar';
+import { Look, mesh, quad, type Corners, type Shared } from '../gl';
+import { DEPTH } from '../layout';
+import { memo } from '../memo';
+import { NIDO, VUELO, nidoGrande, nidoTira, palomaTira, type Raza } from './aves';
+import { ARCO, CANDIL, DENTRO, escudito, mueble, nidosDe, tramo, type Hueco } from './estancias';
+import { huella, razaDe } from './nidos';
+
+/** Dónde va la pared de los nidos: su dibujo, dónde empieza en él la de la sala, y su escala. */
+export interface Pared {
+  w: number;
+  h: number;
+  dx: number;
+  dy: number;
+  k: number;
+  /** El suelo de la estancia y lo alto de la torre, en el mundo. */
+  suelo: number;
+  techo: number;
+}
+type En = (x: number, y: number, d: number) => Vector3;
+
+/** Lejos de todos los faroles: las que vuelan solo llevan la luz del día. */
+const LEJOS = new Vector3(-4000, 0, 0);
+const FUERA = [0.3, 0.28, 0.42] as const;
+const SALA = [0.44, 0.38, 0.46] as const;
+const ROTA = [0.44, 0.45, 0.6] as const;
+/** Las que dan vueltas a la vez, como mucho (con Migas). */
+const VUELAN = 13;
+
+interface Ave {
+  id: string;
+  /** La que vuela, de perfil. */
+  mesh: Mesh;
+  mat: ShaderMaterial;
+  n: number;
+  /** La del nido (o, Migas, en la barandilla), si se anima. */
+  posada: { mesh: Mesh; mat: ShaderMaterial; n: number; lado: boolean } | null;
+  modo: 'posada' | 'sale' | 'gira' | 'entra';
+  /** Lo que le queda en lo que hace (s) y lo que lleva. */
+  queda: number;
+  t: number;
+  gesto: number;
+  /** La vuelta: el ángulo (0, por delante), el sentido, el radio, la altura y lo deprisa que va. */
+  a: number;
+  fin: number;
+  sentido: number;
+  radio: number;
+  alto: number;
+  vel: number;
+  fase: number;
+}
+
+const entre = (a: number, b: number) => a + Math.random() * (b - a);
+const suave = (t: number) => t * t * (3 - 2 * t);
+/** Los nidos enteros de la ruina. */
+const enteros = () => nidosDe(40).filter((_, i) => !i || (i * 5) % 4 === 0);
+const tiraNido = (r: Raza, grande: boolean): Strip =>
+  memo(`palomar:tira:${r}:${grande}`, () => strip(grande ? nidoGrande(r) : nidoTira(r)));
+const tiraVuelo = (r: Raza | 'carbon'): Strip =>
+  memo(`palomar:vuela:${r}`, () => (r === 'carbon' ? ravenStrip() : palomaTira(r)));
+
+export class PalomarVida {
+  readonly group = new Group();
+  private look: Look;
+  private aves: Ave[] = [];
+  private hecha = '';
+  private pared: Pared | null = null;
+  private en: En = () => new Vector3();
+  /** Los nidos con dueño, en el dibujo de la pared (para tocarlos). */
+  private sitios: { id: string; x: number; y: number; w: number; h: number }[] = [];
+
+  constructor(private shared: Shared) {
+    this.look = new Look(shared);
+  }
+
+  set(
+    amigos: readonly AmigoPalomar[],
+    conectado: boolean,
+    nivel: number,
+    pared: Pared,
+    en: En,
+  ): void {
+    const key = JSON.stringify([amigos, conectado, nivel, pared, en(0, 0, 0).x]);
+    if (key === this.hecha) return;
+    this.hecha = key;
+    this.pared = pared;
+    this.en = en;
+    this.group.clear();
+    const old = this.look;
+    this.look = new Look(this.shared, old);
+    // Quien ya estaba volando, sigue por donde iba.
+    const antes = new Map(this.aves.map((a) => [a.id, a]));
+    this.aves = [];
+    this.nidos(amigos, conectado, nivel);
+    if (nivel) this.migas(conectado);
+    this.aves.push(this.ave('carbon', 'carbon', null));
+    this.aves.at(-1)!.queda = Infinity;
+    for (const a of this.aves) {
+      const b = antes.get(a.id);
+      if (!b || !(conectado || a.id === 'carbon')) continue;
+      const { modo, queda, t, a: ang, fin, sentido, radio, alto, vel, fase } = b;
+      Object.assign(a, { modo, queda, t, a: ang, fin, sentido, radio, alto, vel, fase });
+    }
+    old.dispose();
+    this.update(0);
+  }
+
+  limpia(): void {
+    if (!this.hecha) return;
+    this.hecha = '';
+    this.group.clear();
+    this.aves = [];
+    this.sitios = [];
+  }
+
+  // ---------- Montaje ----------
+
+  /** Un trozo de la pared de los nidos (en píxeles de su dibujo), a `d` de hondo. */
+  private trozo(x: number, y: number, w: number, h: number, d: number): Corners {
+    const p = this.pared!;
+    const X = (u: number) => (u - p.w / 2) / p.k;
+    const Y = (v: number) => p.suelo - (p.h - v) / p.k;
+    return [
+      this.en(X(x), Y(y + h), d),
+      this.en(X(x + w), Y(y + h), d),
+      this.en(X(x + w), Y(y), d),
+      this.en(X(x), Y(y), d),
+    ];
+  }
+
+  private nidos(amigos: readonly AmigoPalomar[], conectado: boolean, nivel: number): void {
+    const p = this.pared!;
+    this.sitios = [];
+    const n = nivel ? tramo(amigos.length) : 40;
+    const huecos: Hueco[] = nivel ? nidosDe(n) : enteros();
+    const b = new PixelBuffer(p.w, p.h);
+    const luz = new PixelBuffer(p.w, p.h);
+    const grande = n <= 16;
+    if (grande)
+      b.blit(
+        memo(`palomar:mueble:${n}:${nivel > 2}`, () => mueble(n as 8 | 16, nivel > 2)),
+        p.dx,
+        p.dy,
+      );
+    amigos.slice(0, huecos.length).forEach((a, i) => {
+      const h = huecos[i]!;
+      const [x, y] = [h.x + p.dx, h.y + p.dy];
+      const raza = razaDe(a.id);
+      const aqui = a.aqui && conectado && nivel > 0;
+      const { ave, escudo } = grande ? DENTRO[n as 8 | 16] : { ave: [2, 2], escudo: [2, 9] };
+      escudito(b, x + escudo[0]!, y + escudo[1]!, huella(a.id));
+      const [cw, ch, cx] = n > 16 ? [11, 9, 0] : n > 8 ? [16, 14, 1] : [21, 18, 3];
+      this.sitios.push({
+        id: a.id,
+        x: x + (grande ? 0 : -1),
+        y: y - 1,
+        w: grande ? 27 : 13,
+        h: grande ? 320 / n : 16,
+      });
+      const tira = tiraNido(raza, grande);
+      if (!aqui) {
+        b.blit(tira.img.crop(NIDO.duerme * tira.w, 0, tira.w, tira.h), x + ave[0]!, y + ave[1]!);
+        return;
+      }
+      for (let j = 0; j < ch - 1; j++) {
+        const borde = j ? 0 : grande ? 2 : 1;
+        const c = CANDIL[Math.floor((j / ch) * CANDIL.length)]!;
+        luz.hline(x + cx + borde, y + (grande ? 1 : 0) + j, cw - 2 * borde, c);
+      }
+      const corners = this.trozo(x + ave[0]!, y + ave[1]!, tira.w, tira.h, DEPTH - 3);
+      const mat = this.look.glow(tira.img, tira.n * 2);
+      const m = mesh(quad(corners, this.look), mat);
+      this.group.add(m);
+      if (this.aves.length < VUELAN - 1)
+        this.aves.push(this.ave(a.id, raza, { mesh: m, mat, n: tira.n, lado: false }));
+    });
+    const todo = this.trozo(0, 0, p.w, p.h, DEPTH - 1.2);
+    this.group.add(
+      mesh(
+        quad(todo, this.look),
+        this.look.surface(b, todo, { ambient: nivel ? SALA : ROTA, sun: nivel ? 0.55 : 0.25 }),
+      ),
+    );
+    const claro = this.trozo(0, 0, p.w, p.h, DEPTH - 2);
+    this.group.add(mesh(quad(claro, this.look), this.look.glow(luz, 1)));
+  }
+
+  /** Migas, en la barandilla del arco. */
+  private migas(conectado: boolean): void {
+    const p = this.pared!;
+    const tira = tiraVuelo('migas');
+    const y = p.dy + ARCO.y1 - 8 - tira.h;
+    const corners = this.trozo(p.dx + ARCO.cx + 4, y, tira.w, tira.h, DEPTH - 3);
+    const mat = this.look.surface(tira.img, corners, {
+      ambient: [0.7, 0.64, 0.7],
+      sun: 0.5,
+      frames: tira.n * 2,
+      noWeather: true,
+    });
+    const m = mesh(quad(corners, this.look), mat);
+    this.group.add(m);
+    const a = this.ave('migas', 'migas', { mesh: m, mat, n: tira.n, lado: true });
+    if (!conectado) a.queda = Infinity;
+    this.aves.push(a);
+  }
+
+  private ave(id: string, raza: Raza | 'carbon', posada: Ave['posada']): Ave {
+    const tira = tiraVuelo(raza);
+    const [w, h] = [tira.w / 2, tira.h / 2];
+    const v = (x: number, y: number) => new Vector3(x, y, 0).add(LEJOS);
+    const corners: Corners = [v(-w, -h), v(w, -h), v(w, h), v(-w, h)];
+    const mat = this.look.surface(tira.img, corners, {
+      ambient: FUERA,
+      sun: 1,
+      halo: 0,
+      frames: tira.n * 2,
+      noWeather: true,
+    });
+    const m = mesh(quad(corners, this.look), mat);
+    m.visible = false;
+    m.frustumCulled = false;
+    this.group.add(m);
+    return {
+      id,
+      mesh: m,
+      mat,
+      n: tira.n,
+      posada,
+      modo: 'posada',
+      queda: entre(2, 14),
+      t: 0,
+      gesto: 0,
+      a: 0,
+      fin: 0,
+      sentido: 1,
+      radio: 0,
+      alto: 0,
+      vel: 0,
+      fase: 0,
+    };
+  }
+
+  // ---------- Movimiento ----------
+
+  /** `carbon`: el cuervo se ha ido de su cartel. */
+  update(dt: number, carbon = false): void {
+    const p = this.pared;
+    if (!p) return;
+    const c = this.aves.find((a) => a.id === 'carbon');
+    if (c?.modo === 'posada' && carbon) {
+      this.echa(c);
+      c.fin = Infinity;
+    } else if (c?.modo === 'gira' && !carbon) c.fin = 0;
+    for (const a of this.aves) {
+      a.t += dt;
+      a.queda -= dt;
+      if (a.modo === 'posada' && a.queda <= 0) this.echa(a);
+      const vuela = a.modo !== 'posada';
+      a.mesh.visible = vuela;
+      if (a.posada) a.posada.mesh.visible = !vuela;
+      if (vuela) this.vuela(a, dt, p);
+      else if (a.posada && (a.gesto -= dt) <= 0) this.gesto(a);
+    }
+  }
+
+  /** Echa a volar por el arco. */
+  private echa(a: Ave): void {
+    a.modo = 'sale';
+    a.t = 0;
+    a.sentido = Math.random() < 0.5 ? 1 : -1;
+    a.a = Math.PI;
+    a.fin = 2 * Math.PI * (1 + Math.floor(Math.random() * 3));
+    a.radio = entre(142, 190);
+    a.alto = entre(-10, 120);
+    a.vel = entre(0.42, 0.62);
+    a.fase = entre(0, 6);
+  }
+
+  /** Otra postura en el nido (o en la barandilla). */
+  private gesto(a: Ave): void {
+    const s = a.posada!;
+    const r = Math.random();
+    a.gesto = entre(0.8, 3.5);
+    let f: number;
+    if (s.lado) {
+      f = r < 0.4 ? VUELO.posa : r < 0.65 ? VUELO.mira : r < 0.85 ? VUELO.pica : VUELO.hincha;
+      if (Math.random() < 0.25) f += s.n;
+    } else {
+      f = r < 0.45 ? NIDO.frente : r < 0.6 ? NIDO.izq : r < 0.75 ? NIDO.der : NIDO.arrulla;
+      if (r > 0.92) {
+        f = NIDO.parpadea;
+        a.gesto = 0.18;
+      }
+    }
+    s.mat.uniforms.uUvOffset!.value.x = f / (s.n * 2);
+  }
+
+  /** Dónde está en la vuelta: por detrás pasa bien hondo; por delante, cerca del corte. */
+  private vuelta(a: Ave, p: Pared): [number, number, number] {
+    const c = Math.cos(a.a);
+    return [
+      Math.sin(a.a) * a.radio,
+      p.techo + a.alto + Math.sin(a.a * 1.3 + a.fase) * 16,
+      c > 0 ? -c * a.radio * 0.35 : -c * a.radio * 0.9,
+    ];
+  }
+
+  private vuela(a: Ave, dt: number, p: Pared): void {
+    // De dónde sale: del arco; Carbón, de lejos, por el lado de su cartel.
+    const cuervo = a.id === 'carbon';
+    const arco: [number, number, number] = [
+      cuervo ? -420 : 0,
+      p.suelo - (p.h - p.dy - (ARCO.y0 + ARCO.y1) / 2) / p.k,
+      DEPTH + 10,
+    ];
+    const x0 = a.mesh.position.x;
+    let q = this.vuelta(a, p);
+    if (a.modo === 'gira') {
+      const paso = a.vel * dt;
+      a.a += paso * a.sentido;
+      a.fin -= paso;
+      if (a.fin <= 0) {
+        a.modo = 'entra';
+        a.t = 0;
+      }
+      q = this.vuelta(a, p);
+    } else {
+      const k = suave(Math.min(1, a.t / 1.6));
+      const lejos = a.modo === 'sale' ? k : 1 - k;
+      q = [0, 1, 2].map((i) => arco[i]! + (q[i]! - arco[i]!) * lejos) as typeof q;
+      if (a.t >= 1.6) {
+        if (a.modo === 'entra') {
+          a.modo = 'posada';
+          a.queda = a.id === 'carbon' ? Infinity : entre(8, 30);
+        } else a.modo = 'gira';
+        a.t = 0;
+      }
+    }
+    a.mesh.position.copy(this.en(...q)).sub(LEJOS);
+    const izq = a.mesh.position.x < x0;
+    // Aletea y, a ratos, planea.
+    const planea = Math.sin(a.t * 0.9 + a.fase) > 0.55;
+    const aleteo = Math.floor(a.t * 10) % 4;
+    const f = cuervo
+      ? RAVEN_F.fly + (planea ? 0 : aleteo >> 1)
+      : planea
+        ? VUELO.plana
+        : [VUELO.sube, VUELO.plana, VUELO.baja, VUELO.plana][aleteo]!;
+    a.mat.uniforms.uUvOffset!.value.x = (f + (izq ? a.n : 0)) / (a.n * 2);
+  }
+
+  /** El amigo cuyo nido cae en ese punto de la pared (en el mundo, respecto al eje de la torre). */
+  quien(x: number, y: number): { id: string; x: number; y: number; w: number; h: number } | null {
+    const p = this.pared;
+    if (!p) return null;
+    const u = x * p.k + p.w / 2;
+    const v = p.h - (p.suelo - y) * p.k;
+    const s = this.sitios.find((r) => u >= r.x && u < r.x + r.w && v >= r.y && v < r.y + r.h);
+    return s
+      ? {
+          id: s.id,
+          x: (s.x - p.w / 2) / p.k,
+          y: p.suelo - (p.h - s.y) / p.k,
+          w: s.w / p.k,
+          h: s.h / p.k,
+        }
+      : null;
+  }
+}

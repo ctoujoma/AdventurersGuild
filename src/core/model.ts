@@ -7,6 +7,7 @@ import type { PiezaId, ReliquiaId } from '../data/piezas';
 import type { Tumbados } from './gestas';
 import type { ArmaId } from './armas';
 import type { ArbolState } from './arboles';
+import type { PalomarState } from './palomar';
 import type { RobleState } from './roble';
 import type { IncidentKind } from '../data/incidents';
 import type { Temporada } from './temporada';
@@ -1213,6 +1214,8 @@ export interface GameState {
   arbol?: ArbolState;
   /** El Roble, la sala que investiga el árbol (`core/roble.ts`); sin él, en ruinas y sin cola. */
   roble?: RobleState;
+  /** El Palomar, la torre de lo online (`core/palomar.ts`); sin él, en ruinas y en su sitio. */
+  palomar?: PalomarState;
   day: number;
   gold: number;
   rep: number;

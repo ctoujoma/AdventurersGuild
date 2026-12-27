@@ -146,7 +146,10 @@ import { TerrenoArt } from './roble/terreno';
 import { Pets, kindOf, type Perch, type PetId } from './pets';
 import { IncidentArt } from './incidents';
 import { FLAME_FRAMES, FLAME_H, FLAME_W, flameStrip } from './flame';
-import { faces, sideTexel, type Mat } from './volume';
+import type { Mat } from './volume';
+import { PalomarArt } from './palomar';
+import { sitioPalomar } from './palomar/sitio';
+import { costados } from './cuerpo';
 import { RaidShow, isBandit } from './raid';
 import { pintaCapa } from '../intenciones';
 import { DAY_SECONDS, WORK_END } from '../../core/balance';
@@ -736,6 +739,8 @@ export class RoomScene {
   private roble = new RobleArt(this.shared);
   /** El terreno sin comprar de entre la casa y él. */
   private terreno = new TerrenoArt(this.shared);
+  /** El Palomar, la torre de detrás de una escalera (con Beta). */
+  private palomar = new PalomarArt(this.shared);
   private incidentLamps: Lamp[] = [];
   /** Donde se posa el cuervo: encima del rótulo (o del farol, si el rótulo va pintado). */
   /**
@@ -1110,6 +1115,7 @@ export class RoomScene {
     this.scene.add(this.pets.group);
     this.scene.add(this.incidents.group);
     this.scene.add(this.roble.group, this.terreno.group);
+    this.scene.add(this.palomar.group, this.palomar.tramo);
     this.incidents.sound = (name, v) => this.cb.onSound?.(name, v);
     this.incidents.emit = (kind, x, y, z, o = {}) => {
       // (Las partículas se pintan sin perspectiva: se pasa el punto del mundo a la vista.)
@@ -1331,6 +1337,7 @@ export class RoomScene {
     this.shiners = model.heroes.filter((h) => hasLegend(h.marks.gear)).map((h) => h.id);
     if (key === this.key) {
       this.showRoble();
+      if (this.layout && this.showPalomar(this.layout)) this.abarca(this.layout);
       this.crowd.setPeople(model.heroes);
       this.showAway();
       this.showIncidents();
@@ -1364,22 +1371,8 @@ export class RoomScene {
     const now = seen && L.todas.find((r) => r.room.id === seen.id);
     if (seen && now && now.room.col === seen.col && now.room.floor === seen.floor)
       this.camera.shiftBy(now.rect.x - seen.rect.x, now.rect.y - seen.rect.y);
-    this.camera.world = { x0: L.x0, x1: L.far, y0: L.y0, y1: L.y1 };
-    // Cualquier sala puede quedar en el centro (y verse de frente), aunque esté en una esquina.
-    this.baseReach = {
-      x0: L.left,
-      x1: L.roble ? L.roble.x + L.roble.w : L.right,
-      y0: Math.min(floorTop(L.top), L.roble?.y ?? 0),
-      y1: floorY(L.deepest),
-    };
-    this.fitReach();
-    // La torre se toca donde se ve, encima del tejado.
-    this.spots = L.todas.map(({ room, rect }) => ({
-      id: `sala:${room.id}`,
-      label: roomLabel(b, room.id),
-      rect: room.type === 'torre' ? (this.towerRect ?? rect) : rect,
-    }));
-    if (this.cssW) this.resize(this.cssW, this.cssH);
+    this.showPalomar(L);
+    this.abarca(L);
     if (!this.framed && this.cssW) this.frame();
     // Polvo y monedas donde algo ha mejorado o se ha construido.
     if (prev)
@@ -1387,6 +1380,52 @@ export class RoomScene {
         const before = prev.rooms.find((x) => x.id === r.id);
         if (!before || r.level > before.level || (before.works && !r.works)) this.celebrate(r.id);
       }
+  }
+
+  /** Hasta dónde llega la vista, y lo que se puede tocar en ella. */
+  private abarca(L: RoomsLayout): void {
+    const { techo } = this.palomar;
+    // (Con El Palomar, sitio de sobra por encima de su veleta.)
+    this.camera.world = { x0: L.x0, x1: L.far, y0: this.cielo(L), y1: L.y1 };
+    // Cualquier sala puede quedar en el centro (y verse de frente), aunque esté en una esquina.
+    this.baseReach = {
+      x0: L.left,
+      x1: L.roble ? L.roble.x + L.roble.w : L.right,
+      y0: Math.min(floorTop(L.top), L.roble?.y ?? 0, techo === null ? 0 : techo + 100),
+      y1: floorY(L.deepest),
+    };
+    this.fitReach();
+    // La torre del vigía se toca donde se ve, encima del tejado.
+    this.spots = L.todas.map(({ room, rect }) => ({
+      id: `sala:${room.id}`,
+      label: roomLabel(L.b, room.id),
+      rect: room.type === 'torre' ? (this.towerRect ?? rect) : rect,
+    }));
+    if (this.cssW) this.resize(this.cssW, this.cssH);
+  }
+
+  private cielo(L: RoomsLayout): number {
+    const { techo } = this.palomar;
+    return techo === null ? L.y0 : Math.min(L.y0, techo - 70);
+  }
+
+  /** El Palomar, en su sitio y como esté hoy. Dice si ha cambiado lo que se ve de él. */
+  private showPalomar(L: RoomsLayout): boolean {
+    const m = this.model;
+    const p = m?.palomar;
+    const antes = this.palomar.techo;
+    this.palomar.set(
+      p ? sitioPalomar(L, p.at) : null,
+      p,
+      m && {
+        tejado: m.look?.roof,
+        color: m.crest.field,
+        oscuro: m.crest.dark,
+        simbolo: m.crest.symbol,
+      },
+    );
+    this.crowd.setTorre(this.palomar.subida);
+    return this.palomar.techo !== antes;
   }
 
   /** El Roble, con lo de hoy, y el terreno de camino a él. */
@@ -1798,9 +1837,10 @@ export class RoomScene {
   private minZoom(cssW: number, cssH: number): number {
     const L = this.layout;
     if (!L) return 1;
-    const cover = Math.max(cssW / (L.far - L.x0), cssH / (L.y1 - L.y0));
+    const cover = Math.max(cssW / (L.far - L.x0), cssH / (L.y1 - this.cielo(L)));
     const w = (L.roble ? L.roble.x + L.roble.w : L.right) - L.left + 60;
-    const h = floorY(L.deepest) + SLAB - (floorTop(L.top) - SLAB - ROOF_H) + 140;
+    const alto = Math.min(floorTop(L.top) - SLAB - ROOF_H, this.palomar.techo ?? 0);
+    const h = floorY(L.deepest) + SLAB - alto + 140;
     const fit = Math.min(cssW / w, cssH / h);
     const px = Math.max(0.5, 1 / (window.devicePixelRatio || 1));
     return Math.max(px, Math.ceil(Math.min(cover, fit) * 100) / 100);
@@ -1975,11 +2015,22 @@ export class RoomScene {
     if (soft && list.some((id) => this.inView(id))) return;
     const L = this.layout;
     const id = list[0]!;
+    if (id.startsWith('palomar')) return this.focusPalomar(id);
     const p = L ? focusPoint(L, id) : null;
     if (!L || !p) return;
     this.aim = { room: id };
     const hit = L.todas.find((x) => x.room.id === id) ?? L.todas.find((x) => x.room.type === id);
     this.aimAt(p, hit?.rect ?? null);
+  }
+
+  /** A una estancia de El Palomar (`palomar:posta`) o, si no la tiene, a la de arriba. */
+  private focusPalomar(id: string): void {
+    const eje = this.palomar.eje;
+    if (eje === null) return;
+    const zonas = this.palomar.zonas(eje);
+    const z = zonas.find((x) => id === `palomar:${x.id}`) ?? zonas[0]!;
+    this.aim = { room: id };
+    this.aimAt({ x: z.x + z.w / 2, y: z.y + z.h / 2 }, z);
   }
 
   /**
@@ -5650,47 +5701,11 @@ export class RoomScene {
     thick?: number,
     mat?: Mat,
   ): void {
-    const k = scaleAt(depth);
     // Hasta la pared (lo empotrado) o, con `thick`, solo ese grosor (lo suelto por la sala).
     const back = thick ? Math.min(DEPTH - 0.5, depth + thick) : DEPTH - 0.5;
-    // A lo hondo, un téxel cada dos de mundo (se ve muy de lado: no hace falta más).
-    const n = Math.max(2, Math.round((back - depth) / 2));
-    const X = (px: number) => left + px / k;
-    const Y = (py: number) => top + py / k;
     const opts = { ambient, sun, wrap: 0.6, dither: 0.03 };
-    for (const f of faces(img)) {
-      const len = f.to - f.from;
-      if (f.side === 'top') {
-        const tex = new PixelBuffer(len, n);
-        for (let i = 0; i < len; i++)
-          for (let j = 0; j < n; j++) tex.set(i, j, sideTexel(f.colors[i]!, i, j, n, mat));
-        const y = Y(f.at);
-        const [x0, x1] = [X(f.from), X(f.to)];
-        this.plane(
-          g,
-          tex,
-          [at(x0, y, depth), at(x1, y, depth), at(x1, y, back), at(x0, y, back)],
-          opts,
-        );
-        continue;
-      }
-      const tex = new PixelBuffer(n, len);
-      // A lo hondo, de delante (0) al fondo (n): en la izquierda, la textura va al revés.
-      for (let j = 0; j < len; j++)
-        for (let i = 0; i < n; i++) {
-          const d = f.side === 'left' ? n - 1 - i : i;
-          tex.set(i, j, sideTexel(f.colors[j]!, j, d, n, mat));
-        }
-      const x = X(f.at);
-      const [y0, y1] = [Y(f.from), Y(f.to)];
-      // Cada cara mira hacia fuera (las de detrás no se pintan): la izquierda, del fondo hacia
-      // delante; la derecha, de delante hacia el fondo.
-      const corners: Corners =
-        f.side === 'left'
-          ? [at(x, y1, back), at(x, y1, depth), at(x, y0, depth), at(x, y0, back)]
-          : [at(x, y1, depth), at(x, y1, back), at(x, y0, back), at(x, y0, depth)];
+    for (const { tex, corners } of costados(img, left, top, depth, back, mat))
       this.plane(g, tex, corners, opts);
-    }
   }
 
   /**
@@ -6128,6 +6143,7 @@ export class RoomScene {
     for (let i = 1; i <= parts; i++) this.crowd.update(w / parts, this.wt - w + (w * i) / parts);
     this.pets.update(w, this.wt);
     this.roble.update(dt);
+    this.palomar.update(dt, this.crowd.arriba(), this.wt, this.pets.carbonFuera);
     // La siesta y las cabezadas de noche de los de guardia (la misma cuenta que el núcleo, por
     // puesto): cabecean en su taburete o, en la cámara, quietos de pie.
     // (Los de la cámara no llevan `guard`, que es el de la puerta: se miran por `sentry`.)
@@ -6544,8 +6560,10 @@ export class RoomScene {
     const y1 = GROUND - (view.py - 40);
     this.roble.draw({ x0, x1 }, { lamp: lampK, night: nightK }, 1 - dl.day, this.moodLight);
     this.terreno.draw({ x0, x1 }, this.moodLight, t, (x) => this.gust(x, t));
+    this.palomar.draw(e, this.coverFade, nightK);
     const near = [
       ...this.lamps,
+      ...this.palomar.lamps,
       ...this.roble.lamps,
       ...this.incidentLamps,
       ...this.raidLamps(),
@@ -7041,10 +7059,24 @@ export class RoomScene {
   private hit(wx: number, wy: number): Spot | null {
     const inside = (s: Spot) =>
       wx >= s.rect.x && wx < s.rect.x + s.rect.w && wy >= s.rect.y && wy < s.rect.y + s.rect.h;
-    const room = this.spots.find(inside) ?? null;
+    const room = this.spots.find(inside) ?? this.palomarAt(wx, wy);
     const target = this.targets?.find((t) => inside(t) && !(t.blocked && room));
     if (target || (this.targets && !this.soft)) return target ?? null;
     return room;
+  }
+
+  /** La parte de El Palomar que se ve en ese punto (se corre un poco al mover la cámara). */
+  private palomarAt(wx: number, wy: number): Spot | null {
+    const { px, py, vw, vh } = this.camera;
+    const n = this.palomar.nido(wx, wy, { x: px + vw / 2, y: py + vh / 2 });
+    if (n) {
+      const nombre = this.model?.palomar?.amigos?.find((a) => a.id === n.id)?.nombre;
+      return { id: `palomar:amigo:${n.id}`, label: nombre ?? t('palomar.nombre'), rect: n };
+    }
+    const z = this.palomar
+      .zonas(px + vw / 2)
+      .find((r) => wx >= r.x && wx < r.x + r.w && wy >= r.y && wy < r.y + r.h);
+    return z ? { id: `palomar:${z.id}`, label: t('palomar.nombre'), rect: z } : null;
   }
 
   /**
@@ -7205,7 +7237,9 @@ export class RoomScene {
     if (this.targets && !this.soft) return null;
     const { camera } = this;
     const v: View = { px: camera.px, py: camera.py, vw: camera.vw, vh: camera.vh };
-    return this.crowd.hit(v, cssX / camera.zoom, cssY / camera.zoom);
+    const [x, y] = [cssX / camera.zoom, cssY / camera.zoom];
+    const ojo = { x: v.px + v.vw / 2, y: v.py + v.vh / 2 };
+    return this.crowd.hit(v, x, y) ?? this.palomar.visita(v.px + x, v.py + y, ojo);
   }
 
   /** El animal que hay bajo un punto de la pantalla (no mientras se elige sitio para una obra). */

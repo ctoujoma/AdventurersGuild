@@ -47,7 +47,7 @@ import {
   salonSideFinish,
   salonTint,
 } from './salas/acabados';
-import { BLIND, cellsOf, sconceOn, takeWallActs, windowX } from './salas/kit';
+import { BLIND, cellsOf, sconceOn, takeWallActs, windowX, type RoomArt } from './salas/kit';
 import { RISE, goesRight, stepAt } from './stairs';
 import { streetDoor } from './salas/recibidor';
 import { cloth } from './salas/tintes';
@@ -115,7 +115,14 @@ const CORE = 8;
 // ---------- Caras de una sala ----------
 
 /** Pared del fondo de una sala de `w`×`h` (interior), ya a la escala del fondo. */
-export function backWall(room: Room, w: number, h: number, look: SalonLook = NO_LOOK): PixelBuffer {
+export function backWall(
+  room: Room,
+  w: number,
+  h: number,
+  look: SalonLook = NO_LOOK,
+  /** El arte de la sala (El Palomar pone el suyo: sus estancias no son salas del edificio). */
+  art: RoomArt | undefined = ART[room.type],
+): PixelBuffer {
   takeWallActs();
   const bw = Math.round(w * BACK);
   const bh = Math.round(h * BACK);
@@ -125,7 +132,7 @@ export function backWall(room: Room, w: number, h: number, look: SalonLook = NO_
   const ruin = ruined(room);
   const wain = 14;
   // Las salas con su arte ganan acabados desde el nivel 2 (el salón tiene los suyos).
-  const fine = !bare(room) && !ruin && !!ART[room.type] && room.level >= 2;
+  const fine = !bare(room) && !ruin && !!art && room.level >= 2;
   if (bare(room)) {
     plaster(b, 0, 0, bw, bh, seed, RAW);
     for (let x = 0; x < bw; x += 30) post(b, x, 0, 3, bh, WOOD_DARK);
@@ -174,7 +181,6 @@ export function backWall(room: Room, w: number, h: number, look: SalonLook = NO_
       row.forEach((x) => windowAt(b, x, Math.round((j * PITCH + 18) * BACK), room, ruin)),
     );
   // Lo propio de cada sala (las que ya tienen su arte, también por reparar).
-  const art = ART[room.type];
   let over: (() => void) | undefined;
   if (!bare(room)) {
     if (art?.wall)
@@ -254,7 +260,13 @@ function windowAt(b: PixelBuffer, cx: number, y: number, room: Room, ruin: boole
 }
 
 /** Suelo de la sala (ancho × fondo, a media resolución): tablas hacia el fondo, losas o roca. */
-export function floorTex(room: Room | null, theme: Theme, w: number, seed: string): PixelBuffer {
+export function floorTex(
+  room: Room | null,
+  theme: Theme,
+  w: number,
+  seed: string,
+  art: RoomArt | undefined = room ? ART[room.type] : undefined,
+): PixelBuffer {
   const b = new PixelBuffer(w, DEEP);
   if (room?.type === 'cocina' || room?.type === 'forja')
     stoneWall(b, 0, 0, w, DEEP, seed, { ramp: TILE, bw: 8, bh: 4 });
@@ -263,7 +275,7 @@ export function floorTex(room: Room | null, theme: Theme, w: number, seed: strin
   else planksV(b, 0, 0, w, DEEP, seed, room && ruined(room) ? WOOD_DARK : WOOD, 8);
   if (room && ruined(room) && room.type !== 'torre') ruinFloor(b, seed);
   if (room && !bare(room) && !ruined(room)) {
-    if (ART[room.type])
+    if (art)
       floorFinish(
         b,
         room,
@@ -281,7 +293,6 @@ export function floorTex(room: Room | null, theme: Theme, w: number, seed: strin
       b.rect(x + 2, 7, rw - 4, DEEP - 14, ramp[1]);
       for (let i = x + 4; i < x + rw - 4; i += 6) b.set(i, DEEP / 2, ramp[2]);
     };
-    const art = ART[room.type];
     if (art?.floor) art.floor(b, room, cellsOf(room, w));
     else if (room.type === 'salon') {
       salonFloor(b, room);

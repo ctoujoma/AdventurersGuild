@@ -349,3 +349,20 @@ sotano:
   casas:
     titulo: "Las dos casas, unidas"
     texto: "El anexo ya tiene sótano. Excava seguido y se pasará de una casa a la otra por debajo, sin salir al jardín."
+palomar:
+  nombre: "El Palomar (Beta)"
+  ruina:
+    titulo: "Una torre detrás de la taberna"
+    texto: "Asoma por encima del tejado, medio en ruinas. Es El Palomar: desde ahí jugarás con tus amigos. Tócala para ver qué le falta."
+  repara:
+    titulo: "Se repara y crece"
+    texto: "Hacen falta cuatro héroes de nivel 15 y 2500 de oro. Lo que se juega con otros empieza al repararla, y cada mejora le suma una planta."
+  nidos:
+    titulo: "Un nido por amigo"
+    texto: "Si el nido está encendido, tu amigo está jugando. Tócalo para retarle a un duelo. Los amigos que ya tenías te esperan ahí."
+  plantas:
+    titulo: "Noticias y retos"
+    texto: "La primera mejora trae el tablón de fama. La segunda, el cara a cara con cada amigo, la revancha y tu grupo de duelo preparado."
+  postigos:
+    titulo: "Tú decides cuándo"
+    texto: "Echa los postigos y te quedas sin conexión, sin perder a tus amigos. Si te tapa algo, muévela gratis desde Obras a otra escalera."

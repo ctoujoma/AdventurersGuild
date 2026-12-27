@@ -15,6 +15,7 @@ import {
 } from '../../core/balance';
 import { customOf, type Action } from '../../core/game';
 import type { GameState, Room } from '../../core/model';
+import { puedeMoverPalomar } from '../../core/palomar';
 import {
   planBuild,
   planDig,
@@ -31,6 +32,7 @@ import {
   isShaft,
   onLot,
   roomAt,
+  shafts,
   colsAt,
   spanOf,
   spotIssue,
@@ -64,6 +66,8 @@ export type Pick =
   | { kind: 'move'; id: string }
   | { kind: 'dig' }
   | { kind: 'stair' }
+  /** El Palomar: detrás de qué otra escalera va. */
+  | { kind: 'palomar' }
   /** Ganar sitio tocando la escena: los huecos que se pueden excavar y el solar de al lado. */
   | { kind: 'expand' }
   /** Poner una pieza en un trozo del jardín, o el claustro planta a planta. */
@@ -157,6 +161,8 @@ export function pickTitle(s: GameState, pick: Pick): string {
       return t('escena.works.elige_que_hueco_excavar');
     case 'stair':
       return t('escena.works.toca_para_poner_o');
+    case 'palomar':
+      return t('palomar.mueve.elige');
     case 'expand':
       return t('escena.works.toca_un_hueco_para');
     case 'grow':
@@ -593,6 +599,21 @@ export function targetsFor(s: GameState, pick: Pick): Target[] {
             floor: f,
           });
       break;
+    case 'palomar': {
+      // Cada otra escalera, por su último rellano.
+      for (const at of shafts(b))
+        if (puedeMoverPalomar(s, at)) {
+          const alto = Math.max(...b.stairs.filter((x) => x.at === at).map((x) => x.floor + 1));
+          out.push({
+            id: `obra:${out.length}`,
+            rect: { x: stairX(b, at), y: floorTop(alto), w: STAIR_W, h: ROOM_H },
+            label: t('palomar.mueve.aqui'),
+            cost: 0,
+            action: { type: 'palomarMueve', at },
+          });
+        }
+      break;
+    }
     case 'stair': {
       // Cada tramo, de la mitad de su rellano de abajo a la del de arriba (no se pisan).
       for (let at = 1; at <= spanOf(b); at++) {

@@ -12,13 +12,16 @@ import '@fontsource/silkscreen/latin-400.css';
 import '../styles.css';
 import { audio } from '../audio/audio';
 import { customOf } from '../core/game';
+import { palomarOnline } from '../core/palomar';
 import { setBeta } from '../core/motor/beta';
 import { setHaptics } from '../platform/haptics';
 import { loadSettings } from '../platform/settings';
 import { loadGame } from '../platform/storage';
 import { currentLang, t } from '../textos';
 import { installPixelUi } from '../ui/pixelui';
+import { deCodigo } from '../platform/online-codigo';
 import { DueloApp } from './DueloApp';
+import { Invitado } from './Invitado';
 
 document.documentElement.lang = currentLang();
 document.title = t('duelo.titulo');
@@ -39,11 +42,19 @@ const partida = (() => {
     return null;
   }
 })();
+// Para jugar con otros hacen falta dos torres: sin El Palomar, se le cuenta. (El enlace de vuelta solo
+// lleva su código a la pestaña que espera; y en el modo prueba se entra siempre.)
+const deVuelta = deCodigo(decodeURIComponent(location.hash.slice(1)))?.tipo === 'answer';
+const entra = deVuelta || ajustes.tester || (!!partida && palomarOnline(partida));
 render(
-  <DueloApp
-    nombre={partida ? customOf(partida).name : ''}
-    casa={partida ?? undefined}
-    juego={partida}
-  />,
+  entra ? (
+    <DueloApp
+      nombre={partida ? customOf(partida).name : ''}
+      casa={partida ?? undefined}
+      juego={partida}
+    />
+  ) : (
+    <Invitado partida={partida} />
+  ),
   document.getElementById('app')!,
 );

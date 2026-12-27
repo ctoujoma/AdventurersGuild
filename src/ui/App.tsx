@@ -98,7 +98,7 @@ import { SaveMenu } from './SaveMenu';
 import { UpdateBar } from './UpdateBar';
 import { SettingsMenu } from './SettingsMenu';
 import { CampoPruebas } from './CampoPruebas';
-import { DueloApp } from '../duelo/DueloApp';
+import { DueloApp, type Pide } from '../duelo/DueloApp';
 import { RetoLlega } from '../duelo/Amigos';
 import { amigos, type Reto } from '../platform/amigos';
 import { mandaTablon, miraPremio } from '../platform/tablon';
@@ -162,6 +162,8 @@ import { ObrasPanel } from './panels/ObrasPanel';
 import { WorksBar, WorksDrawer } from './WorksBar';
 import { MINI } from './miniaturas';
 import { RoomMenu } from './RoomMenu';
+import { PalomarPanel } from './PalomarPanel';
+import { conAmigos, useNidos } from './nidos';
 import { RobleVentana } from './RobleVentana';
 import { CRONISTA_ID } from './crew';
 import { entradaDeSala, type RobleEntrada } from './robleVista';
@@ -169,7 +171,9 @@ import type { Ranura } from './HeroHabilidades';
 import { flyToStash } from './flyCard';
 import { roomRect } from '../world/rooms/layout';
 import { useWorks } from './works';
+import { nivelPalomar, palomarDe, palomarOnline } from '../core/palomar';
 import { nivelRoble, robleDe, salaRoble } from '../core/roble';
+import type { Estancia } from '../world/rooms/palomar/estancias';
 import { LOCKED, hasRoble, worksOpen } from '../core/rooms';
 import { ROOMS } from '../data/rooms';
 import { AwayList } from './AwayList';
@@ -186,7 +190,16 @@ import { applyUiStyle } from './pixelui';
 
 /** El mapa es la pestaña «Mapa»; el arcón, Héroes › Equipo; el correo, la campana. */
 type PanelId =
-  'tablon' | 'heroes' | 'gremio' | 'fuera' | 'libro' | 'bestiario' | 'casa' | 'sala' | 'historial';
+  | 'tablon'
+  | 'heroes'
+  | 'gremio'
+  | 'fuera'
+  | 'libro'
+  | 'bestiario'
+  | 'casa'
+  | 'sala'
+  | 'historial'
+  | 'palomar';
 
 interface Bubble {
   text: string;
@@ -408,12 +421,23 @@ export function App() {
   const [campoOpen, setCampoOpen] = useState(false);
   /** Las pruebas del multijugador (con Beta): el duelo en directo, desde el menú principal. */
   const [dueloOpen, setDueloOpen] = useState(false);
+  /** Lo que se le pide al duelo desde El Palomar (retar a alguien, un código, uno rápido). */
+  const [pide, setPide] = useState<Pide | null>(null);
+  /** El amigo cuyo nido se ha tocado en la escena. */
+  const [nido, setNido] = useState('');
+  /** La pestaña de El Palomar: la planta que se mira. */
+  const [planta, setPlanta] = useState<Estancia>('nidos');
   /** El reto de un amigo que se ha aceptado desde la taberna. */
   const [reto, setReto] = useState<Reto | null>(null);
-  const deLaCasa = hasGame ? customOf(game).name : '';
+  const conPartida = hasGame || screen === 'game';
+  const deLaCasa = conPartida ? customOf(game).name : '';
+  // Lo de jugar con otros empieza con El Palomar reparado (y los postigos abiertos).
+  const online = settings.beta && conPartida && palomarOnline(game);
+  const nidos = useNidos(online);
+  const conTablon = online && nivelPalomar(game) > 1;
   useEffect(
-    () => (settings.beta ? amigos.enciende(deLaCasa.slice(0, 20)) : undefined),
-    [settings.beta, deLaCasa],
+    () => (online ? amigos.enciende(deLaCasa.slice(0, 20)) : undefined),
+    [online, deLaCasa],
   );
   /** Modo prueba: el tiempo forzado (solo en esta sesión). */
   const [forcedWeather, setForcedWeather] = useState<WeatherKind | null>(null);
@@ -766,9 +790,9 @@ export function App() {
     }, 60_000);
     return () => clearInterval(id);
   }, [screen]);
-  // El tablón de renombre: cada rato, y al dejar el juego (solo si juega con amigos o en la Comarca).
+  // El tablón (con la posta de El Palomar): cada rato, y al dejar el juego.
   useEffect(() => {
-    if (screen !== 'game' || !settings.beta) return;
+    if (screen !== 'game' || !conTablon) return;
     // (La copa del mes pasado, con la pantalla libre: su aviso sale una vez.)
     const premio = () =>
       libreRef.current &&
@@ -787,7 +811,7 @@ export function App() {
       clearInterval(mira);
       document.removeEventListener('visibilitychange', alSalir);
     };
-  }, [screen, settings.beta]);
+  }, [screen, conTablon]);
   // Con la pestaña oculta o el juego cerrado, se guarda la hora; al volver, se pone al día.
   const hiddenAt = useRef<number | null>(null);
   useEffect(() => {
@@ -879,8 +903,8 @@ export function App() {
   // pagar obras rehacía el edificio dos veces: primero con el de antes).
   const shownGame = !dawnOpen && !paying && !passing ? game : sceneGame;
   const model = useMemo(
-    () => sceneModel(draft ?? shownGame, spotHeroes),
-    [shownGame, draft, spotHeroes],
+    () => conAmigos(sceneModel(draft ?? shownGame, spotHeroes), nidos),
+    [shownGame, draft, spotHeroes, nidos],
   );
   useEffect(() => {
     const s = scene.current;
@@ -912,6 +936,18 @@ export function App() {
         : [];
     s.setGrabbable(works.planning && !works.pick ? works.selected : null, movable);
   }, [works.active?.kind, works.targets, works.pick, works.selected, works.planning]);
+  // Mover El Palomar: a la vista, la primera escalera que vale y, al elegirla, la torre en su sitio.
+  const torreEn = works.planning ? palomarDe(works.view).at : undefined;
+  useEffect(() => {
+    if (works.pick?.kind !== 'palomar') return;
+    const id = setTimeout(() => scene.current?.showTarget('obra:0'), 60);
+    return () => clearTimeout(id);
+  }, [works.pick]);
+  useEffect(() => {
+    if (!works.planning || !works.steps.some((x) => x.type === 'palomarMueve')) return;
+    const id = setTimeout(() => scene.current?.focus('palomar'), 60);
+    return () => clearTimeout(id);
+  }, [torreEn]);
   // El camino de los bandidos, a la vista al mirar la cámara o la puerta (en obras, al elegirlas:
   // siempre a la vista se recalculaba con cada obra y se pintaba animado todo el rato).
   const routeId = works.planning ? works.selected : panel === 'sala' ? roomId : null;
@@ -942,6 +978,30 @@ export function App() {
     setQuestId(null);
     setReportId(null);
     setBubble(null);
+  };
+
+  /** Abre el panel de El Palomar por una planta, con la vista en ella. */
+  const openPalomar = (p: Estancia = 'nidos') => {
+    setCardRoom(null);
+    setPlanta(p);
+    openPanel('palomar');
+    scene.current?.focus(`palomar:${p}`);
+  };
+  const actPalomar = (a: Action) => {
+    const antes = nivelPalomar(gameRef.current);
+    const n = nivelPalomar(dispatch(a));
+    if (a.type === 'palomarPostigos') audio.play(a.cerrados ? 'close' : 'open');
+    if (n <= antes) return;
+    audio.play('build');
+    toast(t(`palomar.hecho.n${n as 1 | 2 | 3}`));
+    const nueva = (['nidos', 'posta', 'mesa'] as const)[n - 1]!;
+    setPlanta(nueva);
+    // (La torre ya está más alta: con ella puesta.)
+    setTimeout(() => scene.current?.focus(`palomar:${nueva}`), 60);
+  };
+  const duelo = (p: Pide | null) => {
+    setPide(p);
+    setDueloOpen(true);
   };
 
   /** Abre El Roble (tapa lo demás; la ficha de la que se viene se cierra y se vuelve a ella). */
@@ -1003,6 +1063,14 @@ export function App() {
     if (id.startsWith('obra:')) {
       works.choose(id);
       return;
+    }
+    if (id.startsWith('palomar:')) {
+      // En obras, a moverla; si no, su panel, por la planta que se ha tocado.
+      if (works.planning) return works.startPick({ kind: 'palomar' });
+      if (tutorialOn(gameRef.current)) return;
+      const [, p, amigo] = id.split(':');
+      setNido(amigo ?? '');
+      return openPalomar(p === 'tejado' || amigo ? 'nidos' : (p as Estancia));
     }
     if (id.startsWith('sala:')) {
       // En el modo obras, tocar una sala la elige (menú de obras junto a ella).
@@ -1531,6 +1599,14 @@ export function App() {
     setScreen('game');
     audio.play('open');
     toast(t('pantallas.app.partida_cargada_dia_monedas', { dia: s.day, oro: s.gold }));
+  };
+
+  /** De la pantalla de título a la partida. */
+  const sigue = () => {
+    audio.play('open');
+    setScreen('game');
+    const seen = gameRef.current.lastSeen;
+    if (seen) comeBack((Date.now() - seen) / 1000);
   };
 
   const toTitle = () => {
@@ -2643,6 +2719,28 @@ export function App() {
             />
           </Panel>
         )}
+        {panel === 'palomar' && settings.beta && (
+          <Panel title={t('palomar.nombre')} variant="cork" half onClose={() => openPanel(null)}>
+            <PalomarPanel
+              key={nido}
+              game={game}
+              planta={planta}
+              amigo={nido}
+              onPlanta={(p) => {
+                audio.play('select', 0.5);
+                setPlanta(p);
+                scene.current?.focus(`palomar:${p}`);
+              }}
+              onAct={actPalomar}
+              onMover={() => {
+                openPanel(null);
+                works.startPlan();
+                works.startPick({ kind: 'palomar' });
+              }}
+              onDuelo={duelo}
+            />
+          </Panel>
+        )}
         {panel === 'sala' && roomId && (
           <Panel
             title={
@@ -3505,38 +3603,44 @@ export function App() {
           flota
           onAcepta={(r) => {
             setReto(r);
-            setDueloOpen(true);
+            duelo(null);
           }}
         />
       )}
       {dueloOpen && settings.beta && (
         <div class="duelo-pantalla">
           <DueloApp
-            nombre={hasGame ? customOf(game).name : ''}
-            casa={hasGame ? game : undefined}
-            juego={hasGame ? game : null}
+            nombre={deLaCasa}
+            casa={conPartida ? game : undefined}
+            juego={conPartida ? game : null}
             onSalir={() => {
               setDueloOpen(false);
               setReto(null);
+              setPide(null);
             }}
             reto={reto}
+            pide={pide}
           />
         </div>
       )}
       {screen === 'title' && !watching?.prueba && !campoOpen && !dueloOpen && (
         <Title
           saved={hasGame ? game : null}
-          onContinue={() => {
-            audio.play('open');
-            setScreen('game');
-            const seen = gameRef.current.lastSeen;
-            if (seen) comeBack((Date.now() - seen) / 1000);
-          }}
+          onContinue={sigue}
           onNew={restart}
           onSaves={() => setSaveMenu(true)}
           onSettings={() => setSettingsOpen(true)}
           onCampo={() => setCampoOpen(true)}
-          onDuelo={() => setDueloOpen(true)}
+          onDuelo={settings.tester ? () => duelo(null) : undefined}
+          onAmigos={
+            online
+              ? () => {
+                  sigue();
+                  openPalomar();
+                }
+              : undefined
+          }
+          onRapido={online ? () => duelo({ que: 'rapido' }) : undefined}
           beta={settings.beta}
           onBeta={() => setSettings({ ...settings, beta: !settings.beta })}
         />

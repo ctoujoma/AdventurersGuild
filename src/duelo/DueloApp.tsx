@@ -1,18 +1,7 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
-import type { ArbolState } from '../core/arboles';
-import {
-  NIVEL_DUELO,
-  POR_BANDO,
-  batibles,
-  deHeroe,
-  equipoDe,
-  equipoValido,
-  type Duelo,
-  type Elegido,
-  type Equipo,
-} from '../core/duelo';
-import { conFichas, nivelMedio, type Casa } from '../core/duelo-ficha';
-import type { GameState, Hero } from '../core/model';
+import type { Duelo, Elegido, Equipo } from '../core/duelo';
+import type { Casa } from '../core/duelo-ficha';
+import type { GameState } from '../core/model';
 import { deCodigo } from '../platform/online-codigo';
 import {
   aLaVista,
@@ -23,7 +12,7 @@ import {
   type Enlace,
   type InvitacionAbierta,
 } from '../platform/online';
-import { t } from '../textos';
+import { list, t } from '../textos';
 import { VERSION } from '../version';
 import { mantenDespierta, vigilaSueno } from '../platform/despierta';
 import { PUENTE, PorPuente } from '../platform/puente';
@@ -32,6 +21,8 @@ import type { PorNo } from '../../puente/buzon';
 import { amigos, type Amigo, type Reto } from '../platform/amigos';
 import { ListaAmigos, OfreceAmistad, RetoLlega, useAmigos } from './Amigos';
 import { EntraSala, EsperaSala } from './Puente';
+import { apuntaCara } from './caraACara';
+import { fichados, guardaGrupo, leeGrupo, type Grupo } from './grupo';
 import { Tablon } from './Tablon';
 import { entrega, recibe } from '../platform/entrega';
 import { Codigo, PegaCodigo, admiteEnlace } from './Codigo';
@@ -39,41 +30,6 @@ import { EligeEquipo } from './EligeEquipo';
 import { Partida, practica } from './partida';
 import { finalDe, Pelea, queda } from './Pelea';
 import './duelo.css';
-
-const GUARDA = 'duelo';
-
-interface Guardado {
-  nombre: string;
-  semilla: string;
-  heroes: Elegido[];
-  /** El equipo ya se ha montado con los de su partida a la vista. */
-  mios?: boolean;
-}
-
-const alAzar = () => Math.random().toString(36).slice(2, 8);
-
-/** Lo de la última vez (el nombre y el equipo), con los héroes de la partida como están ahora. */
-function leer(nombre: string, suyos: readonly Hero[], arbol?: ArbolState): Guardado {
-  const mios = suyos.length > 0;
-  const nuevo = { nombre, semilla: alAzar(), heroes: equipoDe(suyos, arbol), mios };
-  try {
-    const g = JSON.parse(localStorage.getItem(GUARDA) ?? 'null') as Partial<Guardado> | null;
-    const eq = equipoValido(g);
-    if (g && eq) {
-      const de = { nombre: String(g.nombre ?? '').slice(0, 20), semilla: eq.semilla };
-      if (mios && !g.mios) return { ...nuevo, ...de };
-      const heroes = eq.heroes.map(({ quien, ...e }) => {
-        const h = suyos.find((x) => x.id === quien?.id && x.seed === quien.seed);
-        // El que ya no está (o es de otra partida) deja su sitio a uno de prueba.
-        return h ? { ...e, quien: deHeroe(h, arbol).quien! } : e;
-      });
-      return { ...de, heroes, mios };
-    }
-  } catch {
-    // Sin guardado o roto: lo de serie.
-  }
-  return nuevo;
-}
 
 /** El código que venga en el enlace (…/duelo/#JARRO1…). */
 const delEnlace = () => {
@@ -89,11 +45,15 @@ type Donde =
   | { en: 'entrega'; codigo: string; hecho?: boolean }
   /** Por el puente: escribir el código de la sala, o ya en ella. */
   | { en: 'letras' }
-  | { en: 'sala'; e: PorPuente; yo: 'a' | 'b'; reta?: Amigo; no?: PorNo }
+  | { en: 'sala'; e: PorPuente; yo: 'a' | 'b'; reta?: Amigo[]; no?: PorNo }
   | { en: 'partida' };
 
 /** Lo que se espera conectando antes de decir que quizá no se pueda (ms). */
 const PACIENCIA = 30000;
+
+/** Lo que se le pide al abrir desde El Palomar: va derecho a ello y, al volver, se cierra. */
+export type Pide =
+  { que: 'crea' | 'entra' | 'practica' | 'rapido' } | { que: 'reta'; amigo: Amigo };
 
 interface Props {
   /** El nombre que se propone (el de la taberna, dentro del juego). */
@@ -106,10 +66,20 @@ interface Props {
   onSalir?: () => void;
   /** El reto que ha aceptado antes de abrir esta pantalla. */
   reto?: Reto | null;
+  pide?: Pide | null;
 }
 
-export function DueloApp({ nombre: propuesto = '', casa, juego = null, onSalir, reto }: Props) {
-  const [g, setG] = useState(() => leer(propuesto.slice(0, 20), casa?.heroes ?? [], casa?.arbol));
+export function DueloApp({
+  nombre: propuesto = '',
+  casa,
+  juego = null,
+  onSalir,
+  reto,
+  pide,
+}: Props) {
+  const [g, setG] = useState(() =>
+    leeGrupo(propuesto.slice(0, 20), casa?.heroes ?? [], casa?.arbol),
+  );
   /** Cambia al volver: lo que se estaba preparando ya no cuenta. */
   const intento = useRef(0);
   const [donde, setDonde] = useState<Donde>({ en: 'menu' });
@@ -121,6 +91,8 @@ export function DueloApp({ nombre: propuesto = '', casa, juego = null, onSalir, 
   const [cerca, setCerca] = useState(false);
   /** Con códigos largos, sin el puente (o porque no está). */
   const [largo, setLargo] = useState(!PUENTE);
+  /** Ha venido a una sola cosa (El Palomar, un reto): al volver, fuera. */
+  const directo = useRef(!!onSalir && !!(pide || reto));
   const [vista, setVista] = useState<'duelo' | 'tablon'>('duelo');
   /** El último duelo cuyo final ya se ha visto. */
   const [visto, setVisto] = useState<Duelo | null>(null);
@@ -132,16 +104,15 @@ export function DueloApp({ nombre: propuesto = '', casa, juego = null, onSalir, 
   /** Los segundos que el móvil ha tenido dormida la página con un código a medias. */
   const [dormida, setDormida] = useState(0);
 
-  const guarda = (patch: Partial<Guardado>) => {
+  const guarda = (patch: Partial<Grupo>) => {
     const next = { ...g, ...patch };
     setG(next);
-    try {
-      localStorage.setItem(GUARDA, JSON.stringify(next));
-    } catch {
-      // Sin sitio donde guardar: nada.
-    }
+    guardaGrupo(next);
   };
-  const nombre = g.nombre.trim() || t('duelo.sala.tu_equipo');
+  const nombre =
+    (directo.current && propuesto.slice(0, 20).trim()) ||
+    g.nombre.trim() ||
+    t('duelo.sala.tu_equipo');
 
   useEffect(() => {
     if (!conectando) return setTarda(false);
@@ -183,6 +154,8 @@ export function DueloApp({ nombre: propuesto = '', casa, juego = null, onSalir, 
     setDonde({ en: 'menu' });
     if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   };
+
+  const vuelve = () => (directo.current && onSalir ? onSalir() : alMenu());
 
   const prepara = async <T,>(f: () => Promise<T>): Promise<T> => {
     if (!cerca) return f();
@@ -267,7 +240,7 @@ export function DueloApp({ nombre: propuesto = '', casa, juego = null, onSalir, 
     void entrega(vuelta).then((hecho) => setDonde({ en: 'entrega', codigo: vuelta, hecho }));
   }, [vuelta]);
 
-  const porPuente = (yo: 'a' | 'b', codigo?: string, reta?: Amigo) => {
+  const porPuente = (yo: 'a' | 'b', codigo?: string, reta?: Amigo[]) => {
     alMenu();
     const e = new PorPuente(PUENTE, yo, codigo);
     let dicho = '';
@@ -275,7 +248,7 @@ export function DueloApp({ nombre: propuesto = '', casa, juego = null, onSalir, 
       // En cuanto hay sala, se le manda el reto.
       if (reta && e.codigo && e.codigo !== dicho) {
         dicho = e.codigo;
-        amigos.reta(reta.id, e.codigo);
+        for (const a of reta) amigos.reta(a.id, e.codigo);
       }
       pinta(0);
     };
@@ -313,12 +286,16 @@ export function DueloApp({ nombre: propuesto = '', casa, juego = null, onSalir, 
   const retado = donde.en === 'sala' ? donde.reta : undefined;
   useEffect(() => {
     if (!retado) return;
+    const faltan = new Set(retado.map((a) => a.id));
     amigos.onNo = (de, por) => {
-      if (de === retado.id) setDonde((d) => (d.en === 'sala' ? { ...d, no: por } : d));
+      if (!faltan.delete(de) || faltan.size) return;
+      // Un duelo rápido sin nadie que pueda: contra el muñeco.
+      if (pide?.que === 'rapido') return solo();
+      setDonde((d) => (d.en === 'sala' ? { ...d, no: por } : d));
     };
     return () => {
       amigos.onNo = () => {};
-      amigos.retira(retado.id);
+      for (const a of retado) amigos.retira(a.id);
     };
   }, [retado]);
 
@@ -327,6 +304,27 @@ export function DueloApp({ nombre: propuesto = '', casa, juego = null, onSalir, 
     engancha(p);
     setDonde({ en: 'partida' });
   };
+
+  /** El primer amigo que acepte de los que están; si no hay nadie, el muñeco. */
+  const rapido = () => {
+    const estan = amigos.lista.filter((a) => amigos.aqui.has(a.id));
+    if (estan.length) porPuente('a', undefined, estan);
+    else solo();
+  };
+  useEffect(() => {
+    if (!pide) return;
+    if (pide.que === 'reta') porPuente('a', undefined, [pide.amigo]);
+    else if (pide.que === 'rapido') rapido();
+    else if (pide.que === 'practica') solo();
+    else acciones[pide.que]();
+  }, [pide]);
+  const acabado = partida?.fase === 'fin' ? partida.duelo : null;
+  useEffect(() => {
+    const id = partida?.otroId;
+    if (!acabado?.fin || !id) return;
+    const { gana } = acabado.fin;
+    apuntaCara(id, !gana ? 'empate' : gana === partida.yo ? 'gano' : 'pierdo');
+  }, [acabado]);
 
   // (Acabada, sigue en pantalla hasta que se ha visto el final.)
   if (
@@ -338,14 +336,14 @@ export function DueloApp({ nombre: propuesto = '', casa, juego = null, onSalir, 
 
   const equipo: Equipo = { semilla: g.semilla, heroes: g.heroes };
   // Con amigos, lo primero; si no, solo se cuenta que se puede.
-  const lista = !largo && <ListaAmigos onReta={(a) => porPuente('a', undefined, a)} />;
+  const lista = !largo && <ListaAmigos onReta={(a) => porPuente('a', undefined, [a])} />;
   return (
     <main class="duelo">
       <header class="duelo-cab">
         <h1>{t(donde.en === 'menu' && vista === 'tablon' ? 'tablon.titulo' : 'duelo.titulo')}</h1>
         <span class="duelo-chapa">{t('duelo.prototipo')}</span>
         {(donde.en !== 'menu' || onSalir) && (
-          <button class="btn btn-wood" onClick={donde.en === 'menu' ? onSalir : alMenu}>
+          <button class="btn btn-wood" onClick={donde.en === 'menu' ? onSalir : vuelve}>
             {t('duelo.menu.volver')}
           </button>
         )}
@@ -429,12 +427,21 @@ export function DueloApp({ nombre: propuesto = '', casa, juego = null, onSalir, 
         <EsperaSala
           e={donde.e}
           yo={donde.yo}
-          reta={donde.reta}
+          reta={
+            donde.reta && {
+              id: '',
+              nombre: list(
+                donde.reta.map((a) => a.nombre),
+                'o',
+              ),
+            }
+          }
           no={donde.no}
           onOtra={() =>
             donde.yo === 'a' ? porPuente('a', undefined, donde.reta) : setDonde({ en: 'letras' })
           }
           onLargos={() => {
+            directo.current = false;
             alMenu();
             setLargo(true);
           }}
@@ -544,19 +551,7 @@ function Sala({
 }) {
   const [, pinta] = useReducer((n: number) => n + 1, 0);
   // Cada uno con su ficha; los de prueba, al nivel de los suyos.
-  const heroes = useMemo(() => {
-    const ids = equipo.heroes.map((e) => e.quien?.id);
-    const van = casa?.heroes.filter((h) => ids.includes(h.id)) ?? [];
-    const niveles = van.length ? van : batibles(casa?.heroes ?? []).slice(0, POR_BANDO);
-    return conFichas(
-      equipo.heroes,
-      casa,
-      nivelMedio(
-        niveles.map((h) => h.lvl),
-        NIVEL_DUELO,
-      ),
-    );
-  }, [equipo.heroes, casa]);
+  const heroes = useMemo(() => fichados(equipo.heroes, casa), [equipo.heroes, casa]);
   // Aquí también se sondea la red (los ms).
   useEffect(() => {
     const id = setInterval(() => {

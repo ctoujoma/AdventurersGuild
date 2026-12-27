@@ -2,6 +2,7 @@ import { messengerSex } from '../core/messenger';
 import { isBeta } from '../core/motor/beta';
 import { armaDe } from '../core/armas';
 import { rangoEscudo } from './rango';
+import { palomarScene } from '../core/palomar';
 import { robleScene } from '../core/roble';
 import { infirmaryPlan, restHours } from '../core/infirmary';
 import { nightCatNow } from '../core/nightCat';
@@ -318,6 +319,7 @@ export function sceneModel(s: GameState, spot: boolean | string = false): SceneM
     look: customOf(s).look,
     garden: customOf(s).garden,
     roble: isBeta() ? robleScene(s) : undefined,
+    palomar: isBeta() ? palomarScene(s) : undefined,
     visitors: { day: s.day, kinds: visitorOrder(s) },
     stranger: !!s.stranger,
     messenger:

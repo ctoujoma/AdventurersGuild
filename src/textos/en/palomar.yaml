@@ -1,0 +1,78 @@
+# The Pigeon Post, the tower for everything played with others (core/palomar.ts, ui/PalomarPanel.tsx).
+
+nombre: "Pigeon Post"
+veto:
+  al_maximo: "The Pigeon Post is already whole."
+  heroes: "It takes {n} level {nivel} heroes: you have {llevas}."
+  ahi: "There's no staircase there to climb up to the tower."
+menu:
+  amigos: "Friends and board"
+  rapido: "Quick duel"
+mueve:
+  elige: "Choose which staircase the Pigeon Post stands behind"
+  aqui: "Move the Pigeon Post here"
+  una: "There's only one staircase: build another to move it."
+ruina:
+  que: "An old tower rises behind the tavern, its nests empty and half its roof on the floor. Once repaired, its pigeons carry messages to your friends' taverns."
+  trae: "When you repair it"
+  heroes: "Level {nivel} heroes: {llevas} of {n}"
+  lista: "You have everyone you need to climb up there."
+  esperan: "{n, plural, one {Your friend's pigeon is waiting} other {Your # friends' pigeons are waiting}} among the rubble."
+  repara: "Repair the tower"
+privacidad:
+  titulo: "Before you open the nests"
+  conecta: "Your game will connect to your friends' games while you play."
+  ven: "They see your tavern's name and whether you're playing. Nobody else does."
+  guarda: "Your friends list stays on this device."
+  mundo: "Showing yourself to the world is separate: we'll ask once you have the post room."
+  cierra: "You can close the shutters and go offline whenever you like."
+  acepta: "Accept and repair"
+  "no": "Not now"
+trae:
+  n1: "The nests: your friends, who's playing, and duels."
+  n2: "The post room: the fame board, among friends and in the region."
+  n3: "The table: your head-to-head with each friend and your duel party at the ready."
+pestana:
+  nidos: "Friends"
+  posta: "News"
+  mesa: "Duels"
+estado:
+  nivel: "Level {n} of {max}"
+  sin_amigos: "The nests are waiting for your first friend."
+  cerca: "{n, plural, =0 {No friends playing now} one {# friend playing now} other {# friends playing now}}"
+  buscando: "Looking for your friends…"
+  cerrado: "Shutters closed: you're offline and your friends can't see you."
+torre:
+  titulo: "The tower"
+  sube: "Raise another floor"
+  mueve: "Move"
+  mueve_que: "Put it behind another staircase. It's free."
+  cierra: "Close the Pigeon Post"
+  cierra_que: "Closes the shutters: takes you offline and keeps your friends. Opening it again is free."
+  abre: "Open the shutters"
+nidos:
+  vacio: "Crumbs, your uncle's pigeon, minds the nests. Invite someone with a code: once you've played, you can add each other as friends."
+  invita: "Invite with a code"
+  codigo: "I have a code"
+  practica: "Practise with the straw dummy"
+  mira: "See {nombre}"
+mesa:
+  rapido_que: "Challenge the friends who are around and play the first to accept. If nobody is, the straw dummy."
+  caras: "Head to head"
+  caras_nada: "You haven't finished a duel with a friend yet."
+  cara: "{g} to {p}"
+  va: "{va, select, gana {You're ahead} pierde {They're ahead} other {You're even}}"
+  revancha: "Rematch"
+  revancha_de: "Rematch with {nombre}"
+  grupo: "Your duel party"
+  grupo_que: "Leave it ready: it's the one you take into your next duel."
+hecho:
+  n1: "The Pigeon Post has pigeons again!"
+  n2: "The post room is up and running."
+  n3: "The tower is whole."
+invitado:
+  titulo: "You're invited to a duel"
+  que: "To play with others you need the Pigeon Post, the tower that rises behind your tavern. Once you've repaired it, ask your friend for a new code."
+  cerrado: "Your Pigeon Post has its shutters closed. Open them in the game and come back to this link."
+  sin_partida: "You don't have a tavern in this browser yet."
+  va: "To the game"

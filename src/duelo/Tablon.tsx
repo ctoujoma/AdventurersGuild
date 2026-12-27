@@ -1,5 +1,5 @@
 /** El tablón de renombre: lo ganado este mes, entre amigos y en la Comarca. */
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { empieza, type Puesto, type Respuesta, type Tarjeta } from '../../puente/tablon';
 import { gradoDe, gradoMsg } from '../core/balance';
 import { customOf } from '../core/custom';
@@ -70,22 +70,29 @@ interface Linea {
   debajo: string;
   valor: number | null;
   yo?: boolean;
+  /** Aún no se muestra: el puesto que le tocaría, a trazos. */
+  seria?: boolean;
 }
 
-function Lista({ lineas }: { lineas: Linea[] }) {
+function Lista({ lineas, onEntra }: { lineas: Linea[]; onEntra?: () => void }) {
   const n = new Intl.NumberFormat(currentLang());
   return (
     <ol class="tablon-lista">
       {lineas.map((x) => (
         <li
           key={x.clave}
-          class={`${x.yo ? 'is-yo' : ''} ${x.puesto && x.puesto < 4 ? 'is-podio' : ''}`}
+          class={`${x.yo ? 'is-yo' : ''} ${x.seria ? 'is-seria' : ''} ${x.puesto && x.puesto < 4 ? 'is-podio' : ''}`}
         >
           <b class="tablon-puesto">{x.puesto ?? '–'}</b>
           <Escudo escudo={x.escudo} />
           <span>
             <b>{x.nombre}</b>
             <small>{x.debajo}</small>
+            {x.seria && onEntra && (
+              <button class="btn btn-gold" onClick={onEntra}>
+                {t('tablon.comarca.entra')}
+              </button>
+            )}
           </span>
           <b class="tablon-valor">{x.valor === null ? '–' : n.format(x.valor)}</b>
         </li>
@@ -117,6 +124,8 @@ export function Tablon({ juego, nombre }: { juego: GameState | null; nombre: str
   const [pasado, setPasado] = useState<Puesto[]>([]);
   const [fallo, setFallo] = useState(false);
   const [vez, setVez] = useState(0);
+  /** Ha tocado «Mostrarme al mundo»: se le pide con qué nombre. */
+  const [entra, setEntra] = useState(false);
   const [borrado, setBorrado] = useState<'si' | 'mal' | null>(null);
   const mes = mesDe(Date.now());
   const mia = juego ? temporadaDe(juego, mes) : null;
@@ -188,6 +197,24 @@ export function Tablon({ juego, nombre }: { juego: GameState | null; nombre: str
   // Fuera de los primeros, su puesto al final.
   if (pestana === 'comarca' && res?.yo && !lineas.some((x) => x.yo) && res.yo.valor > 0)
     lineas.push(dePuesto(res.yo));
+  // Quien no se muestra ve su fila donde le tocaría, a trazos, con el botón.
+  if (pestana === 'comarca' && res && juego && mia && !pref.comarca && !mia.trucos) {
+    const c = customOf(juego);
+    const valor = mia[cual];
+    const i = lineas.filter((x) => (x.valor ?? 0) >= valor).length;
+    // (Fuera de los que se ven, no se sabe cuál sería.)
+    const visto = i < lineas.length || lineas.length >= res.total;
+    lineas.splice(i, 0, {
+      clave: 'yo',
+      puesto: visto ? i + 1 : null,
+      nombre: t('tablon.comarca.irias'),
+      escudo: [c.color, c.symbol],
+      debajo: rango(gradoDe(juego.rep)),
+      valor,
+      yo: true,
+      seria: true,
+    });
+  }
   const dias = Math.floor((empieza(mes, 1) - Date.now()) / 86_400_000);
 
   return (
@@ -231,14 +258,14 @@ export function Tablon({ juego, nombre }: { juego: GameState | null; nombre: str
       {pestana === 'comarca' && res && !lineas.length && (
         <p class="duelo-lema">{t('tablon.comarca.nadie')}</p>
       )}
-      {lineas.length > 0 && <Lista lineas={lineas} />}
+      {lineas.length > 0 && <Lista lineas={lineas} onEntra={() => setEntra(true)} />}
       {pestana === 'comarca' && res && res.total > 0 && (
         <p class="duelo-lema">{t('tablon.comarca.total', { n: res.total })}</p>
       )}
       {pestana === 'comarca' && cual === 'fama' && (
         <p class="duelo-lema">{t('tablon.copa.promesa')}</p>
       )}
-      {pestana === 'comarca' && juego && (
+      {pestana === 'comarca' && juego && (pref.comarca || entra || !!mia?.trucos) && (
         <Comarca
           pref={pref}
           onCambia={cambia}
@@ -275,7 +302,7 @@ export function Tablon({ juego, nombre }: { juego: GameState | null; nombre: str
   );
 }
 
-/** Salir en la Comarca (o dejar de salir), y con qué nombre. */
+/** Mostrarse al mundo en la Comarca (o dejar de mostrarse), y con qué nombre. */
 function Comarca({
   pref,
   onCambia,
@@ -286,6 +313,9 @@ function Comarca({
   aviso: 'trucos' | 'fuera' | null;
 }) {
   const [edita, setEdita] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+  // (Se abre desde la fila, más arriba: que se vea.)
+  useEffect(() => form.current?.scrollIntoView({ block: 'nearest' }), []);
   const [n, setN] = useState<Nombre>(() => pref.nombre ?? alAzar());
   if (pref.comarca && !edita)
     return (
@@ -313,6 +343,7 @@ function Comarca({
   ];
   return (
     <form
+      ref={form}
       class="duelo-codigo tablon-entra"
       onSubmit={(e) => {
         e.preventDefault();

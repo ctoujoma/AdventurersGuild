@@ -110,3 +110,5 @@ tutorial). Al cerrarlo (×, fuera o «¡Entendido!») queda en `GameState.seenNe
   escudo que para el golpe y la ficha al mantener pulsado. Imágenes propias `src/assets/novedades/escena-*.jpg` (capturas del juego).
 - `sotano` (26 dic, con las obras abiertas): se excava un hueco más a cada lado y también bajo el anexo y, desde la segunda planta, bajo el jardín.
   Imágenes propias `src/assets/novedades/sotano-*.jpg` (capturas del juego).
+- `palomar` (27 dic, solo con Beta: `when: () => isBeta()`): la torre en ruinas, repararla, los nidos, las plantas y
+  los postigos. Imágenes propias `src/assets/novedades/palomar-*.jpg`, de `tools/shots/palomar-novedades.mjs`.

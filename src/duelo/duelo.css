@@ -563,7 +563,7 @@
 }
 
 /* El tablón de renombre. */
-.duelo [role='tab'][aria-selected='true'] {
+.duelo-botones [role='tab'][aria-selected='true'] {
   color: var(--gold);
   box-shadow: inset 0 -4px 0 var(--gold);
 }
@@ -657,4 +657,193 @@
   gap: 8px;
   padding-top: 12px;
   border-top: 1px solid var(--filo);
+}
+
+/* Su fila en la Comarca mientras no se muestra: a trazos, donde le tocaría. */
+.tablon-lista li.is-seria {
+  background: none;
+  outline: 2px dashed var(--gold);
+  outline-offset: -2px;
+}
+.is-seria .btn {
+  margin-top: 6px;
+}
+
+/* El panel de El Palomar (`ui/PalomarPanel.tsx`). */
+.palomar {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.palomar p,
+.palomar h3 {
+  margin: 0;
+}
+.palomar h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font: 700 var(--t-l) / 1.2 var(--pixel);
+}
+.palomar h3 small {
+  font: var(--t-s) var(--body);
+  color: var(--letra-suave);
+}
+.palomar small,
+.palomar-estado {
+  color: var(--letra-suave);
+}
+.palomar section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.palomar select {
+  width: 100%;
+  min-height: 36px;
+  font: 16px var(--body);
+  color: var(--letra-clara);
+  background: #262b44;
+  border: 1px solid var(--filo);
+}
+.palomar-aviso {
+  padding: 8px 10px;
+  box-shadow: 0 0 0 1px var(--gold);
+}
+.palomar-heroes {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.palomar-heroes span {
+  display: flex;
+  gap: 4px;
+}
+.palomar-heroes i {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  opacity: 0.45;
+  box-shadow: 0 0 0 1px var(--filo);
+}
+.palomar-heroes .is-si {
+  opacity: 1;
+  background: #262b44;
+  box-shadow: 0 0 0 2px var(--gold);
+}
+.palomar-pregunta ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 18px;
+}
+.palomar-coste {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 4px;
+}
+.palomar-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.palomar-botones .btn {
+  flex: 1 1 auto;
+}
+.palomar-nidos {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.palomar-nidos li,
+.palomar-nidos button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+}
+.palomar-nidos button {
+  padding: 4px 2px;
+  font: var(--t-s) var(--body);
+  color: var(--letra-suave);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.palomar-nidos button[aria-pressed='true'] {
+  color: var(--letra-clara);
+  box-shadow: 0 0 0 2px var(--gold);
+}
+.palomar-nidos .is-aqui {
+  color: var(--letra-clara);
+}
+.palomar-nidos span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.palomar-nidos .is-vacio {
+  padding-top: 4px;
+  opacity: 0.6;
+}
+.palomar .palomar-amigo {
+  flex-direction: row;
+  align-items: center;
+  padding: 8px 10px;
+  background: #262b44;
+}
+.palomar-amigo div {
+  flex: 1;
+  min-width: 0;
+}
+.palomar-amigo b,
+.palomar-amigo small,
+.palomar-caras small,
+.palomar-caras span b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.palomar small.is-aqui {
+  color: #63c74d;
+}
+.palomar-rapido {
+  display: grid;
+  gap: 6px;
+}
+.palomar-caras {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.palomar-caras li,
+.palomar-fila {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--filo);
+}
+.palomar-caras span,
+.palomar-fila > span {
+  flex: 1;
+  min-width: 0;
+}
+.palomar-cara {
+  font: 700 18px var(--pixel);
+  color: var(--gold);
+}
+.palomar-fila .btn {
+  flex: none;
+}
+.palomar-torre {
+  padding-top: 6px;
 }

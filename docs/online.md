@@ -62,10 +62,10 @@ Lo contestado está abajo.
 
 1. **Emparejar** (hecho y publicado el 25 de diciembre): código de 5 letras y el puente (`puente/`, con su
    `README.md`), que pasa los mensajes si no se puede conectar directamente.
-2. **Amigos** (hecho y probado en móviles): abajo, «Los amigos». De momento, en «Pruebas
-   multijugador»; pasará al Palomar cuando exista.
-3. **Tablón de renombre** (hecho; falta probarlo en móviles): abajo, «El tablón (fase 3)». Quedan la
-   **gaceta** y llevarlo al Palomar (encargo: [`encargos/palomar.md`](encargos/palomar.md)).
+2. **Amigos** (hecho y probado en móviles): abajo, «Los amigos». Con Beta, en El Palomar
+   ([`palomar.md`](palomar.md)).
+3. **Tablón de renombre** (hecho; falta probarlo en móviles): abajo, «El tablón (fase 3)». Ya está en El Palomar; queda la
+   **gaceta** ([`palomar.md`](palomar.md)).
 4. **Steam y Play Store:** antes de publicar, resolver el **envío a Supabase**
    ([`telemetria.md`](telemetria.md)): hoy manda el nombre del gremio y la partida entera sin preguntar (se apaga
    en Ajustes). Pedir permiso o recortarlo, y contarlo en la página de privacidad y en la ficha de cada tienda.
@@ -101,7 +101,7 @@ hacer ya, sin servidor.
 
 ## El tablón (fase 3)
 
-- **Dónde:** pestaña «Tablón» de «Pruebas multijugador». Amigos y Comarca, y cuatro cifras: fama, jefes,
+- **Dónde:** en El Palomar ([`palomar.md`](palomar.md)), planta de la posta (nivel 2). Amigos y Comarca, y cuatro cifras: fama, jefes,
   asaltos y encargos. Al lado, el rango de siempre; en la Comarca, el podio del mes pasado.
 - **Copa de temporada** (26 de diciembre): los tres primeros en fama de la Comarca se llevan una de oro, plata
   o bronce. Es un trofeo como los demás: arcón, pared del salón, se vende y lo pueden robar. Se mira una vez al
@@ -127,7 +127,7 @@ hacer ya, sin servidor.
 
 Hecho para saber qué es posible: **un duelo de verdad entre dos ordenadores**, sin tocar la partida.
 
-- **Probarlo:** con Beta, «Pruebas multijugador» en el menú principal (`duelo/DueloApp.tsx`), los dos
+- **Probarlo:** con Beta, en El Palomar reparado o, en modo prueba, «Pruebas multijugador» en el menú principal (`duelo/DueloApp.tsx`), los dos
   desde su juego. El enlace de la invitación abre la página suelta (`/duelo/`), que es la misma
   pantalla: si el amigo ya juega en ese navegador, sale con su taberna y sus héroes; si no, con
   héroes de prueba. `npm run duelo` la deja también en un fichero para mandar

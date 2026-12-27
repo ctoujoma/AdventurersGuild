@@ -1,7 +1,7 @@
 # El duelo en directo contra un amigo (prototipo del multijugador): una página aparte, /duelo/.
-# El botón del menú principal (solo con Beta).
+# El botón del menú principal (solo en el modo prueba; con El Palomar, en su panel).
 abrir: "Pruebas multijugador"
-abrir_ayuda: "Solo con Beta: duelos en directo contra un amigo. No toca la partida."
+abrir_ayuda: "Modo prueba: duelos en directo contra un amigo. No toca la partida."
 titulo: "Duelo en directo"
 lema: "Hasta cuatro contra cuatro, con armas romas. Al mejor de tres."
 prototipo: "Prototipo"
