@@ -38,8 +38,16 @@ export interface MandoAviso {
   /** Los héroes que pueden pararlo ahora. */
   paran: string[];
 }
+/** Un enemigo en pie, con su vida (0–1). */
+export interface MandoEnemigo {
+  id: string;
+  nombre: string;
+  hp: number;
+  jefe: boolean;
+}
 export interface Mandos {
   heroes: MandoHeroe[];
+  enemigos: MandoEnemigo[];
   avisos: MandoAviso[];
 }
 /** Dónde está uno en la pantalla (px del escenario). */
@@ -96,6 +104,18 @@ export function mandosHeroe(
   };
 }
 
+/** Los enemigos en pie, para su barra de vida. */
+export const enemigosDe = (
+  foes: readonly FightUnit[],
+  ficha: (u: FightUnit) => { name: string; big?: boolean },
+): MandoEnemigo[] =>
+  foes.filter(alive).map((u) => ({
+    id: u.id,
+    nombre: ficha(u).name,
+    hp: Math.max(0, u.hp) / u.max,
+    jefe: !!ficha(u).big,
+  }));
+
 /** Los avisos de los enemigos (jefes, manadas…). */
 export const avisosDe = (foes: readonly FightUnit[], heroes: readonly MandoHeroe[]): MandoAviso[] =>
   foes.flatMap((f) => {
@@ -146,6 +166,7 @@ const TECHO = 50;
 
 export function MandosEscena({
   heroes,
+  enemigos,
   avisos,
   label,
   playing,
@@ -160,15 +181,15 @@ export function MandosEscena({
   const piezas = useRef(new Map<string, HTMLElement | SVGLineElement>());
   const orden = useRef<string[]>([]);
   const fila = useRef<{ x: number; y: number } | null>(null);
-  const ahora = useRef({ heroes, avisos });
-  ahora.current = { heroes, avisos };
+  const ahora = useRef({ heroes, enemigos, avisos });
+  ahora.current = { heroes, enemigos, avisos };
   const ref = (k: string) => (el: HTMLElement | SVGLineElement | null) => {
     if (el) piezas.current.set(k, el);
     else piezas.current.delete(k);
   };
 
   pon.current = (s, dt) => {
-    const { heroes, avisos } = ahora.current;
+    const { heroes, enemigos, avisos } = ahora.current;
     const en = new Map(heroes.map((h) => [h.id, h.down ? null : s.de(h.id)]));
     const mueve = (k: string, x: number, y: number, ve = true) => {
       const el = piezas.current.get(k);
@@ -228,7 +249,11 @@ export function MandosEscena({
         (p?.feet ?? 0) + 4,
       );
     }
-    // Los avisos, sobre cada enemigo (los grandes, a un lado: encima suben las cifras del daño);
+    for (const f of enemigos) {
+      const p = s.de(f.id);
+      mueve(`v-${f.id}`, p?.x ?? 0, p?.top ?? 0, !!p);
+    }
+    // Los avisos, por encima de la vida de cada enemigo (los grandes, a un lado: encima suben las cifras del daño);
     // sin taparse entre ellos.
     const puestos: { x: number; y: number }[] = [];
     for (const a of avisos) {
@@ -236,7 +261,7 @@ export function MandosEscena({
       let x = p?.x ?? 0;
       if (p && p.feet - p.top > 90) x += 58;
       x = Math.max(50, Math.min(s.w - 50, x));
-      const y = Math.max(TECHO, (p?.top ?? 0) - 26);
+      const y = Math.max(TECHO, (p?.top ?? 0) - (s.w < ANCHO ? 66 : 78));
       while (puestos.some((q) => Math.hypot(q.x - x, q.y - y) < 92) && x > 110) x -= 30;
       puestos.push({ x, y });
       mueve(`a-${a.id}`, x, y, !!p);
@@ -295,17 +320,14 @@ export function MandosEscena({
           </span>
         );
       })}
-      {heroes.map((h) => (
-        <span key={`v-${h.id}`} ref={ref(`v-${h.id}`)} class="me-sitio">
+      {[...enemigos, ...heroes].map((u) => (
+        <span key={`v-${u.id}`} ref={ref(`v-${u.id}`)} class="me-sitio">
           <span
-            class={`me-vida ${h.hp < 0.35 ? 'is-low' : ''}`}
+            class={`me-vida ${'acts' in u ? (u.hp < 0.35 ? 'is-low' : '') : `is-foe ${u.jefe ? 'is-jefe' : ''}`}`}
             role="img"
-            aria-label={t('peleas.mandos.vida', {
-              nombre: h.nombre,
-              n: Math.round(h.hp * 100),
-            })}
+            aria-label={t('peleas.mandos.vida', { nombre: u.nombre, n: Math.round(u.hp * 100) })}
           >
-            <i style={{ width: `${h.hp * 100}%` }} />
+            <i style={{ width: `${u.hp * 100}%` }} />
           </span>
         </span>
       ))}

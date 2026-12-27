@@ -18161,8 +18161,13 @@ div.item-count {
   height: 100%;
   background: var(--lime);
 }
-.me-vida.is-low i {
+.me-vida.is-low i,
+.me-vida.is-foe i {
   background: var(--red);
+}
+.me-vida.is-jefe {
+  left: -40px;
+  width: 80px;
 }
 .me-aro,
 .me-eco {
@@ -18302,6 +18307,10 @@ div.item-count {
     left: -33px;
     width: 66px;
     height: 12px;
+  }
+  .me-vida.is-jefe {
+    left: -65px;
+    width: 130px;
   }
 }
 

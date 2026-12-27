@@ -18,6 +18,7 @@ import { FightCrew, crewCard } from '../ui/FightCrew';
 import { Life } from '../ui/FightHud';
 import { colorEspecial } from '../ui/BotonHeroe';
 import {
+  enemigosDe,
   mandoDe,
   mandosHeroe,
   MandosEscena,
@@ -410,6 +411,7 @@ export function Pelea({ partida: p, onAcaba }: { partida: Partida; onAcaba: () =
         {enEscena && (
           <MandosEscena
             heroes={heroes}
+            enemigos={enemigosDe(suyos, (u) => ({ name: corto(d.unit(u.id)!) }))}
             avisos={avisos}
             label={t('duelo.pelea.tuyos')}
             playing

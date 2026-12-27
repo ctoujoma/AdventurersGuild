@@ -62,6 +62,7 @@ import { BufferImage } from './BufferImage';
 import { fighterLook } from './view';
 import {
   avisosDe,
+  enemigosDe,
   mandoDe,
   mandosHeroe,
   MandosEscena,
@@ -716,7 +717,10 @@ export function BossFight({
               const it = rs?.ready && rs.para[0] ? combat.unit(rs.para[0])?.intent : undefined;
               if (it && !avisados.has(it)) {
                 avisados.add(it);
-                const jefe = combat.unit(rs!.para[0]!)?.kind === 'jefe';
+                // (En una manada, el motor llama «jefe» a cada uno: aquí, solo el que está solo.)
+                const jefe =
+                  combat.unit(rs!.para[0]!)?.kind === 'jefe' &&
+                  combat.foes().filter((u) => u.kind === 'jefe').length === 1;
                 if (ctl.current.auto) lentoHasta = wall + PARA_LENTO;
                 else {
                   audio.play('select', 0.9);
@@ -735,12 +739,19 @@ export function BossFight({
           }
           if (combat.choices) {
             const enemigos = combat.foes();
+            const fichas = new Map(
+              foesOf(combat, foeName, fight.foe ? undefined : boss.minion).map((f) => [f.id, f]),
+            );
             const heroes = combat
               .heroes()
               .map((u) => mandosHeroe(u, combat.choices!(u.id), enemigos, prepara));
             setMandos(
               pausa.current.done && at >= 0 && !combat.result
-                ? { heroes, avisos: avisosDe(enemigos, heroes) }
+                ? {
+                    heroes,
+                    enemigos: enemigosDe(enemigos, (u) => fichas.get(u.id)!),
+                    avisos: avisosDe(enemigos, heroes),
+                  }
                 : null,
             );
           }
