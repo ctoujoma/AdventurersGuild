@@ -15,12 +15,31 @@ const PREGUNTAS: { id: string; p: string; mia: string; ops: [string, string][] }
     ],
   },
   {
+    id: 'fila',
+    p: 'Los botones',
+    mia: 'fila',
+    ops: [
+      ['fila', 'En fila, a la misma altura y siempre a la vista'],
+      ['sobre', 'Sobre cada héroe, solo cuando toca'],
+    ],
+  },
+  {
+    id: 'tarde',
+    p: 'Si la reacción que lo pararía aún recarga',
+    mia: 'marca',
+    ops: [
+      ['marca', 'Una marca pequeña en su botón, con su arco'],
+      ['grande', 'Que se vea más: el botón entero en ese color, apagado'],
+      ['nada', 'Nada: solo se encienden los que pueden'],
+    ],
+  },
+  {
     id: 'dos',
-    p: 'Con dos especiales (nivel 15)',
+    p: 'Con dos especiales listos (nivel 15)',
     mia: 'una',
     ops: [
-      ['una', 'Una burbuja con un «2»: lanzas uno y aparece el otro'],
-      ['dos', 'Dos burbujas: eliges cuál, pero en el móvil se amontonan'],
+      ['una', 'Un botón con un «2»: lanzas uno y aparece el otro'],
+      ['elige', 'Quiero poder elegir cuál sale'],
     ],
   },
   {

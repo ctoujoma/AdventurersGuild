@@ -88,7 +88,8 @@ const MODOS: { id: Modo; corto: string; titulo: string; como: string[] }[] = [
     como: [
       'El enemigo prepara un ataque: un anillo se cierra sobre él.',
       'El héroe que puede pararlo se enciende del mismo color. Tócalo a él, o toca el aviso.',
-      'Una burbuja dorada sobre un héroe es un especial listo. Tócala.',
+      'Cada héroe tiene su botón. En gris, el arco dice cuánto le falta a su especial; en dorado, está listo.',
+      'Una marca pequeña del color del ataque: ese héroe podría pararlo, pero su reacción aún recarga.',
       'Deja el dedo sobre un héroe para ver lo que lleva. Arrástralo hasta un enemigo para que vaya a por él.',
     ],
   },
@@ -110,7 +111,7 @@ function App() {
   const [vez, setVez] = useState(0);
   const [empezada, setEmpezada] = useState(false);
   const [directo, setDirecto] = useState(false);
-  const [una, setUna] = useState(true);
+  const [fila, setFila] = useState(true);
   const [vidas, setVidas] = useState<Vidas>('escena');
   const { fight, game } = useMemo(() => {
     const heroes = grupoMano(PELEAS[cual]!.grupo);
@@ -151,7 +152,7 @@ function App() {
                   modo={m.id}
                   vidas={vidas}
                   directo={directo}
-                  una={una}
+                  fila={fila}
                   fight={fight}
                   game={game}
                 />
@@ -184,14 +185,14 @@ function App() {
                   </button>
                 </fieldset>
               )}
-              {m.id === 'tocar' && PELEAS[cual]!.id === 'dragona' && (
+              {m.id === 'tocar' && (
                 <fieldset>
-                  <legend>Con dos especiales listos</legend>
-                  <button aria-pressed={una} onClick={() => setUna(true)}>
-                    Una burbuja con un «2»
+                  <legend>Los botones</legend>
+                  <button aria-pressed={fila} onClick={() => setFila(true)}>
+                    En fila, siempre a la vista
                   </button>
-                  <button aria-pressed={!una} onClick={() => setUna(false)}>
-                    Dos burbujas
+                  <button aria-pressed={!fila} onClick={() => setFila(false)}>
+                    Sobre cada héroe, solo cuando toca
                   </button>
                 </fieldset>
               )}

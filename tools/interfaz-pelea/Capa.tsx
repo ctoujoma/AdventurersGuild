@@ -48,6 +48,8 @@ interface HeroeV {
   carga: number;
   /** Los especiales listos (a nivel 15 lleva dos). */
   listos: ActView[];
+  /** Su reacción pararía algo de lo que avisan, pero aún recarga: su icono, su color y cuánto lleva. */
+  tarde?: ActView | undefined;
 }
 interface AvisoV {
   id: string;
@@ -65,6 +67,8 @@ interface Foto {
   h: number;
   heroes: HeroeV[];
   avisos: AvisoV[];
+  /** La fila de botones: la x del primero, lo que hay entre dos y la altura. */
+  fila: { x: number; paso: number; y: number };
 }
 
 /** Un momento clave (propuesta 3): lo que dura de verdad y lo que se espera entre dos (s). */
@@ -86,7 +90,7 @@ export function Capa({
   modo,
   vidas,
   directo,
-  una,
+  fila,
   fight,
   game,
 }: {
@@ -94,8 +98,8 @@ export function Capa({
   vidas: Vidas;
   /** Como en línea: la pelea no se puede frenar ni parar. */
   directo: boolean;
-  /** Con dos especiales listos, una sola burbuja con un «2» (o una por especial). */
-  una: boolean;
+  /** Los botones, en fila a la misma altura (o cada uno sobre su héroe y solo cuando toca). */
+  fila: boolean;
   fight: BossFight;
   game: GameState;
 }) {
@@ -109,6 +113,9 @@ export function Capa({
   const [ficha, setFicha] = useState<string | null>(null);
   const abierta = useRef<string | null>(null);
   abierta.current = ficha;
+  /** El sitio de cada héroe en la fila (no cambia en toda la pelea) y dónde está la fila. */
+  const orden = useRef<string[]>([]);
+  const donde = useRef<{ x: number; y: number } | null>(null);
   const ahora = useRef<Foto | null>(null);
   ahora.current = foto;
 
@@ -182,6 +189,7 @@ export function Capa({
       const heroes: HeroeV[] = c.heroes().map((u, i) => {
         const acts = alive(u) ? actsOf(u, c.choices!(u.id), foes) : [];
         const at = acts.filter((a) => a.kind !== 'respuesta');
+        const sin = acts.length ? c.choices!(u.id).respuesta : undefined;
         return {
           id: u.id,
           nombre: u.name.split(' ')[0]!,
@@ -192,6 +200,7 @@ export function Capa({
           especial: at.find((a) => a.ready),
           carga: Math.max(0, ...at.map((a) => (a.ready ? 1 : a.charge))),
           listos: at.filter((a) => a.ready),
+          tarde: acts.find((a) => a.kind === 'respuesta' && !a.ready && !!sin?.para.length),
         };
       });
       const avisos: AvisoV[] = [];
@@ -264,7 +273,32 @@ export function Capa({
         cv.style.transition = 'scale 260ms ease-out';
         cv.style.scale = mom.current ? String(CERCA) : '';
       }
-      setFoto({ w: yo.width, h: yo.height, heroes, avisos });
+      // La fila: centrada sobre el grupo, sin bailar con cada paso (solo si se aleja, y despacio).
+      const vivos = heroes.flatMap((h) => (h.en ? [h.en] : []));
+      const paso = yo.width < 700 ? 54 : 76;
+      if (vivos.length) {
+        const mitad = (paso * (heroes.length - 1)) / 2;
+        const media = vivos.reduce((s, e) => s + e.x, 0) / vivos.length;
+        const meta = {
+          x: Math.max(30, Math.min(yo.width - 30 - 2 * mitad, media - mitad)),
+          y: Math.max(130, Math.min(...vivos.map((e) => e.top)) - 40),
+        };
+        const d = (donde.current ??= meta);
+        for (const e of ['x', 'y'] as const)
+          if (Math.abs(meta[e] - d[e]) > 22) d[e] += (meta[e] - d[e]) * Math.min(1, dt * 2.5);
+        if (orden.current.length < vivos.length)
+          orden.current = heroes
+            .filter((h) => h.en)
+            .sort((p, q) => p.en!.x - q.en!.x)
+            .map((h) => h.id);
+      }
+      setFoto({
+        w: yo.width,
+        h: yo.height,
+        heroes,
+        avisos,
+        fila: { x: donde.current?.x ?? 0, paso, y: donde.current?.y ?? 0 },
+      });
     };
     raf = requestAnimationFrame(cuadro);
     return () => cancelAnimationFrame(raf);
@@ -359,12 +393,18 @@ export function Capa({
   const { heroes, avisos } = foto;
   const enMomento = momento && avisos.find((a) => a.id === momento.foe);
   const verBurbujas = modo === 'tocar' || !!enMomento;
+  const enFila = modo === 'tocar' && fila;
+  /** Dónde está el botón de un héroe. */
+  const boton = (h: HeroeV) =>
+    enFila
+      ? { x: foto.fila.x + foto.fila.paso * orden.current.indexOf(h.id), y: foto.fila.y }
+      : { x: h.en!.x, y: h.en!.top - 24 };
   const paraAlguien = avisos.filter((a) => a.paran.length);
   // Cada héroe, sus burbujas: la reacción que toca o, si no, sus especiales listos.
   const burbujas = heroes.flatMap((h) =>
     !h.en
       ? []
-      : (h.para ? [h.para] : modo === 'tocar' ? h.listos.slice(0, una ? 1 : 2) : []).map((a) => ({
+      : (h.para ? [h.para] : modo === 'tocar' ? h.listos.slice(0, 1) : []).map((a) => ({
           h,
           a,
           en: h.en!,
@@ -383,13 +423,25 @@ export function Capa({
               .map((h) => (
                 <line
                   key={a.id + h.id}
-                  x1={h.en!.x}
-                  y1={h.en!.top - 24}
+                  x1={boton(h).x}
+                  y1={boton(h).y}
                   x2={a.en.x}
                   y2={yAviso(a)}
                   stroke={a.color}
                 />
               )),
+          )}
+        {enFila &&
+          heroes.map(
+            (h) =>
+              h.en && (
+                <path
+                  key={`t-${h.id}`}
+                  class="cp-tallo"
+                  d={`M${boton(h).x} ${boton(h).y + 20}L${h.en.x} ${h.en.top + 2}`}
+                  stroke={h.para?.color ?? (h.listos.length ? '#feae34' : '#5a6988')}
+                />
+              ),
           )}
         {heroes.map(
           (h) =>
@@ -441,13 +493,43 @@ export function Capa({
                 aria-label={`${h.nombre}, vida ${Math.round(h.hp * 100)} %`}
               >
                 <i style={{ width: `${h.hp * 100}%` }} />
-                {modo !== 'momentos' && <s style={{ width: `${h.carga * 100}%` }} />}
+                {modo !== 'momentos' && !enFila && <s style={{ width: `${h.carga * 100}%` }} />}
               </span>
             )}
           </div>
         );
       })}
+      {enFila &&
+        heroes.map((h) => {
+          if (!orden.current.includes(h.id)) return null;
+          const a = h.para ?? h.especial ?? h.acts.find((x) => x.kind !== 'respuesta');
+          const b = boton(h);
+          const estado = h.para ? 'is-para' : h.especial ? 'is-listo' : 'is-gris';
+          return (
+            <button
+              key={`f-${h.id}`}
+              class={`cp-burbuja en-fila ${estado} ${a ? '' : 'is-caido'}`}
+              style={{ left: b.x, top: b.y, '--c': h.para?.color ?? '#feae34' }}
+              disabled={!a}
+              aria-label={`${h.nombre}: ${a?.name ?? ''}`}
+              {...enHeroe(h)}
+            >
+              {estado === 'is-gris' && a && <Arco q={h.carga} color="#8b9bb4" />}
+              {a && (
+                <PixIcon id={a.icon} color={estado === 'is-gris' ? '#8b9bb4' : INK} size={22} />
+              )}
+              {estado === 'is-listo' && h.listos.length > 1 && <em>2</em>}
+              {h.tarde && (
+                <small aria-label={`${h.tarde.name}: aún recarga`}>
+                  <Arco q={h.tarde.charge} color={h.tarde.color!} />
+                  <PixIcon id={h.tarde.icon} color={h.tarde.color!} size={12} />
+                </small>
+              )}
+            </button>
+          );
+        })}
       {verBurbujas &&
+        !enFila &&
         burbujas.map(
           ({ h, a, en }, i) =>
             (!enMomento || h.para) && (
@@ -463,7 +545,7 @@ export function Capa({
                 {...enHeroe(h, a)}
               >
                 <PixIcon id={a.icon} color={INK} size={h.para ? 26 : 20} />
-                {una && !h.para && h.listos.length > 1 && <em>2</em>}
+                {!h.para && h.listos.length > 1 && <em>2</em>}
                 {enMomento && (
                   <span>
                     <b>{h.nombre}</b> <q>{a.name}</q>
@@ -509,6 +591,15 @@ export function Capa({
         </footer>
       )}
     </div>
+  );
+}
+
+/** El arco de una recarga: se cierra al estar lista (`q`, de 0 a 1). */
+function Arco({ q, color }: { q: number; color: string }) {
+  return (
+    <svg class="cp-arco" viewBox="0 0 40 40" aria-hidden="true">
+      <circle cx="20" cy="20" r="17" pathLength="1" stroke={color} stroke-dasharray={`${q} 1`} />
+    </svg>
   );
 }
 
