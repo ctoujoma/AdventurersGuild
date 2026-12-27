@@ -1,12 +1,13 @@
 /** Los amigos, para los nidos de El Palomar en la escena (que no sabe nada de lo online). */
 import { useEffect, useMemo, useReducer, useState } from 'preact/hooks';
-import type { AmigoPalomar } from '../core/palomar';
+import type { AmigoPalomar, Recados } from '../core/palomar';
 import { amigos } from '../platform/amigos';
 import type { SceneModel } from '../world/scene';
 
 export interface Nidos {
   amigos: readonly AmigoPalomar[];
   conectado: boolean;
+  recados: Recados;
 }
 
 /** Los amigos guardados en este aparato, sin conectarse a nada. */
@@ -21,8 +22,11 @@ export function guardados(): { id: string; nombre: string }[] {
   }
 }
 
-/** Quién hay y quién está jugando. `online`: con la torre reparada y los postigos abiertos. */
-export function useNidos(online: boolean): Nidos {
+/**
+ * Quién hay, quién está jugando y los recados. `online`: con la torre reparada y los postigos abiertos.
+ * `van`: a quién se ha retado y no ha contestado.
+ */
+export function useNidos(online: boolean, van: readonly string[]): Nidos {
   const [, pinta] = useReducer((n: number) => n + 1, 0);
   const [red, setRed] = useState(() => navigator.onLine);
   useEffect(() => amigos.oye(() => pinta(0)), []);
@@ -41,10 +45,11 @@ export function useNidos(online: boolean): Nidos {
   const clave = JSON.stringify([
     conectado,
     lista.map((a) => ({ id: a.id, nombre: a.nombre, aqui: conectado && amigos.aqui.has(a.id) })),
+    { van, llega: online ? (amigos.reto?.de ?? null) : null },
   ]);
   return useMemo(() => {
-    const [con, quienes] = JSON.parse(clave) as [boolean, AmigoPalomar[]];
-    return { conectado: con, amigos: quienes };
+    const [con, quienes, recados] = JSON.parse(clave) as [boolean, AmigoPalomar[], Recados];
+    return { conectado: con, amigos: quienes, recados };
   }, [clave]);
 }
 

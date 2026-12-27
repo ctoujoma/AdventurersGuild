@@ -45,15 +45,35 @@ type Donde =
   | { en: 'entrega'; codigo: string; hecho?: boolean }
   /** Por el puente: escribir el código de la sala, o ya en ella. */
   | { en: 'letras' }
-  | { en: 'sala'; e: PorPuente; yo: 'a' | 'b'; reta?: Amigo[]; no?: PorNo }
+  /** `noes`: los retados que han dicho que no; `si`: uno ha aceptado (su paloma está volviendo). */
+  | {
+      en: 'sala';
+      e: PorPuente;
+      yo: 'a' | 'b';
+      reta?: Amigo[];
+      no?: PorNo;
+      noes?: string[];
+      si?: boolean;
+    }
   | { en: 'partida' };
 
 /** Lo que se espera conectando antes de decir que quizá no se pueda (ms). */
 const PACIENCIA = 30000;
+/** Lo que se espera a que se vea volver la paloma con el sí (ms). */
+const VUELVE = 2000;
 
 /** Lo que se le pide al abrir desde El Palomar: va derecho a ello y, al volver, se cierra. */
 export type Pide =
   { que: 'crea' | 'entra' | 'practica' | 'rapido' } | { que: 'reta'; amigo: Amigo };
+
+/** Los que se esperan viendo la torre. */
+const ALLI = { reta: 1, rapido: 1 };
+const nombres = (xs: Amigo[]) =>
+  list(
+    xs.map((a) => a.nombre),
+    'o',
+  );
+const enCalma = () => document.documentElement.classList.contains('calma');
 
 interface Props {
   /** El nombre que se propone (el de la taberna, dentro del juego). */
@@ -67,6 +87,11 @@ interface Props {
   /** El reto que ha aceptado antes de abrir esta pantalla. */
   reto?: Reto | null;
   pide?: Pide | null;
+  /**
+   * Con El Palomar detrás, un reto se espera viendo la torre: a quién se ha retado y no ha contestado
+   * (null: ya no se espera).
+   */
+  onRecado?: (van: string[] | null) => void;
 }
 
 export function DueloApp({
@@ -76,6 +101,7 @@ export function DueloApp({
   onSalir,
   reto,
   pide,
+  onRecado,
 }: Props) {
   const [g, setG] = useState(() =>
     leeGrupo(propuesto.slice(0, 20), casa?.heroes ?? [], casa?.arbol),
@@ -140,7 +166,11 @@ export function DueloApp({
   const engancha = (p: Partida) => {
     p.onCambio = () => {
       // (Si se rompe antes de empezar por el puente, lo cuenta la pantalla de la sala.)
-      if (p.fase !== 'saluda' && !(p.fase === 'roto' && !p.otro)) setDonde({ en: 'partida' });
+      if (p.fase !== 'saluda' && !(p.fase === 'roto' && !p.otro))
+        setDonde((d) => {
+          if (d.en !== 'sala' || !d.reta || !onRecado || enCalma()) return { en: 'partida' };
+          return d.si ? d : { ...d, si: true };
+        });
       pinta(0);
     };
     setPartida(p);
@@ -281,17 +311,35 @@ export function DueloApp({
   useEffect(() => amigos.enciende(casaDe), [casaDe]);
   const aceptaReto = (r: Reto | null) => r && porPuente('b', r.codigo);
   useEffect(() => void aceptaReto(reto ?? null), [reto]);
-  const jugando = donde.en === 'partida' && partida?.fase !== 'roto';
+  const dichoSi = donde.en === 'sala' && !!donde.si;
+  const jugando = dichoSi || (donde.en === 'partida' && partida?.fase !== 'roto');
   useEffect(() => {
     amigos.ocupado = jugando;
     return () => void (amigos.ocupado = false);
   }, [jugando]);
-  const retado = donde.en === 'sala' ? donde.reta : undefined;
+  useEffect(() => {
+    if (!dichoSi) return;
+    const id = setTimeout(() => setDonde({ en: 'partida' }), VUELVE);
+    return () => clearTimeout(id);
+  }, [dichoSi]);
+  const retado = donde.en === 'sala' && !donde.si ? donde.reta : undefined;
+  /** La torre a la vista, con la espera en una tarjeta. */
+  const enTorre = !!onRecado && donde.en === 'sala' && !!donde.reta;
+  const van = !enTorre
+    ? null
+    : retado && donde.e.estado !== 'roto'
+      ? retado.filter((a) => !donde.noes?.includes(a.id)).map((a) => a.id)
+      : [];
+  const vuelan = van && van.join();
+  useEffect(() => onRecado?.(van), [vuelan]);
+  useEffect(() => () => onRecado?.(null), []);
   useEffect(() => {
     if (!retado) return;
     const faltan = new Set(retado.map((a) => a.id));
     amigos.onNo = (de, por) => {
-      if (!faltan.delete(de) || faltan.size) return;
+      if (!faltan.delete(de)) return;
+      setDonde((d) => (d.en === 'sala' ? { ...d, noes: [...(d.noes ?? []), de] } : d));
+      if (faltan.size) return;
       // Un duelo rápido sin nadie que pueda: contra el muñeco.
       if (pide?.que === 'rapido') return solo();
       setDonde((d) => (d.en === 'sala' ? { ...d, no: por } : d));
@@ -302,6 +350,11 @@ export function DueloApp({
     };
   }, [retado]);
 
+  const conLargos = () => {
+    directo.current = false;
+    alMenu();
+    setLargo(true);
+  };
   const solo = () => {
     const p = practica(nombre, t('duelo.maquina'), VERSION);
     engancha(p);
@@ -339,6 +392,25 @@ export function DueloApp({
     (partida.fase === 'pelea' || (partida.fase === 'fin' && visto !== partida.duelo))
   )
     return <Pelea key={partida.ronda} partida={partida} onAcaba={() => setVisto(partida.duelo)} />;
+
+  if (onRecado && directo.current && donde.en === 'menu' && pide && pide.que in ALLI) return null;
+  if (enTorre)
+    return (
+      <div class="duelo-recado">
+        <RetoLlega onAcepta={aceptaReto} />
+        <EsperaSala
+          e={donde.e}
+          yo="a"
+          reta={{ id: '', nombre: nombres(donde.reta!) }}
+          vuelan={donde.reta!.length}
+          acepta={donde.si ? partida?.otro : undefined}
+          no={donde.no}
+          onOtra={() => porPuente('a', undefined, donde.reta)}
+          onLargos={conLargos}
+          onRetira={vuelve}
+        />
+      </div>
+    );
 
   const equipo: Equipo = { semilla: g.semilla, heroes: g.heroes };
   // Con amigos, lo primero; si no, solo se cuenta que se puede.
@@ -436,24 +508,12 @@ export function DueloApp({
         <EsperaSala
           e={donde.e}
           yo={donde.yo}
-          reta={
-            donde.reta && {
-              id: '',
-              nombre: list(
-                donde.reta.map((a) => a.nombre),
-                'o',
-              ),
-            }
-          }
+          reta={donde.reta && { id: '', nombre: nombres(donde.reta) }}
           no={donde.no}
           onOtra={() =>
             donde.yo === 'a' ? porPuente('a', undefined, donde.reta) : setDonde({ en: 'letras' })
           }
-          onLargos={() => {
-            directo.current = false;
-            alMenu();
-            setLargo(true);
-          }}
+          onLargos={conLargos}
         />
       )}
       {donde.en === 'invita' &&

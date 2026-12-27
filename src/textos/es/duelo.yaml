@@ -59,6 +59,10 @@ amigos:
   # Al retar.
   reto_a: "Reto a {nombre}"
   retado: "Se lo hemos dicho. Esperando a {nombre}…"
+  # Lo mismo, viendo la torre: las palomas de los retados se han llevado la carta.
+  vuela: "{n, plural, one {Su paloma ya lleva el reto} other {Sus palomas ya llevan el reto}}. Esperando a {nombre}…"
+  acepto: "¡{nombre} acepta!"
+  retira: "Retirar el reto"
   ausente: "{nombre} no tiene ahora el juego delante."
   ocupado: "{nombre} está en otro duelo."
   "no": "{nombre} no puede ahora."

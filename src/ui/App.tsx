@@ -254,6 +254,8 @@ const NAME_BREATH = 18;
 /** Lo que dura la despedida de una expedición en la escena (ms). */
 const BYE_MS = 4200;
 
+const NADIE: readonly string[] = [];
+
 export function App() {
   const [saved] = useState(loadGame);
   const [game, setGame] = useState<GameState>(() => saved ?? freshGame());
@@ -439,7 +441,9 @@ export function App() {
   const deLaCasa = conPartida ? customOf(game).name : '';
   // Lo de jugar con otros empieza con El Palomar reparado (y los postigos abiertos).
   const online = settings.beta && conPartida && palomarOnline(game);
-  const nidos = useNidos(online);
+  /** Se espera a quien se ha retado, con la torre a la vista: los que no han contestado. */
+  const [recado, setRecado] = useState<string[] | null>(null);
+  const nidos = useNidos(online, recado ?? NADIE);
   const conTablon = online && nivelPalomar(game) > 1;
   useEffect(
     () => (online ? amigos.enciende(deLaCasa.slice(0, 20)) : undefined),
@@ -1007,6 +1011,18 @@ export function App() {
     openPanel('palomar');
     scene.current?.focus(`palomar:${p}`);
   };
+  // Un reto en camino: se aparta el panel y se mira a los nidos; luego, a donde se estaba.
+  const enEspera = !!recado;
+  useEffect(() => {
+    if (!enEspera) return;
+    const mira = (p: Pestana) =>
+      setTimeout(() => scene.current?.focus(p === 'sala' ? 'palomar' : `palomar:${p}`), 60);
+    const id = mira('nidos');
+    return () => {
+      clearTimeout(id);
+      mira(planta);
+    };
+  }, [enEspera]);
   const actPalomar = (a: Action) => {
     const antes = nivelPalomar(gameRef.current);
     const n = nivelPalomar(dispatch(a));
@@ -2745,7 +2761,7 @@ export function App() {
             />
           </Panel>
         )}
-        {panel === 'palomar' && settings.beta && (
+        {panel === 'palomar' && settings.beta && !recado && (
           <PalomarPanel
             game={game}
             pestana={planta}
@@ -3655,6 +3671,7 @@ export function App() {
             }}
             reto={reto}
             pide={pide}
+            onRecado={online && screen === 'game' ? setRecado : undefined}
           />
         </div>
       )}

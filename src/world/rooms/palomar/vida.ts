@@ -6,17 +6,21 @@
  * amigos de antes esperan dormidas entre los escombros. Carbón, cuando se va de su cartel, da una vuelta por
  * la torre (también en ruinas).
  *
+ * Los recados: al retar a un amigo, su paloma sale con la carta, pasa por delante y se pierde a lo lejos;
+ * con la respuesta (o si se retira), vuelve. Si le retan a él, llega una mensajera con el plumaje de quien
+ * reta y espera en la barandilla, con su sobre, hasta que contesta.
+ *
  * Los nidos se amplían solos: 8, 16 o 40, según los amigos. Va en el grupo de la torre (`index.ts`), que
- * dice dónde cae cada punto con `en`; se rehace aparte de ella, solo si cambian los amigos.
+ * dice dónde cae cada punto con `en`; se rehace aparte de ella, solo si cambian los amigos o los recados.
  */
 import { Group, Mesh, Vector3, type ShaderMaterial } from 'three';
 import { PixelBuffer } from '../../../art/pixel';
 import { RAVEN_F, ravenStrip, strip, type Strip } from '../../../art/pets';
-import type { AmigoPalomar } from '../../../core/palomar';
+import type { AmigoPalomar, Recados } from '../../../core/palomar';
 import { Look, mesh, quad, type Corners, type Shared } from '../gl';
 import { DEPTH } from '../layout';
 import { memo } from '../memo';
-import { NIDO, VUELO, nidoGrande, nidoTira, palomaTira, type Raza } from './aves';
+import { NIDO, VUELO, cosas, nidoGrande, nidoTira, palomaTira, type Raza } from './aves';
 import { ARCO, CANDIL, DENTRO, escudito, mueble, nidosDe, tramo, type Hueco } from './estancias';
 import { huella, razaDe } from './nidos';
 
@@ -45,16 +49,26 @@ const BRAVIAS = 5;
 /** Lo que tardan en ir del nido a la vuelta (s); las bravías, que vienen de lejos, más. */
 const LLEGA = 1.6;
 const LLEGA_LEJOS = 4;
+/** Con un recado: lo que tarda en perderse de vista o en volver (s), dónde, y lo deprisa que da la vuelta. */
+const RECADO = 1.8;
+const LARGO = 430;
+const PRISA = 1.3;
+const SIN_RECADOS: Recados = { van: [], llega: null };
+const MENSAJERA = 'mensajera';
+
+type Punto = [number, number, number];
 
 interface Ave {
   id: string;
+  raza: Raza | 'carbon';
   /** La que vuela, de perfil. */
   mesh: Mesh;
   mat: ShaderMaterial;
   n: number;
   /** La del nido (o, Migas, en la barandilla), si se anima. */
   posada: { mesh: Mesh; mat: ShaderMaterial; n: number; lado: boolean } | null;
-  modo: 'posada' | 'sale' | 'gira' | 'entra';
+  /** Con un recado, además: `va` (se aleja), `fuera` (no se ve) y `vuelve`. */
+  modo: 'posada' | 'sale' | 'gira' | 'entra' | 'va' | 'fuera' | 'vuelve';
   /** Lo que le queda en lo que hace (s) y lo que lleva. */
   queda: number;
   t: number;
@@ -69,7 +83,24 @@ interface Ave {
   alto: number;
   vel: number;
   fase: number;
+  /** Tiene que llevar (o está llevando) un recado; `carta`: la lleva en la pata. */
+  recado: boolean;
+  carta: boolean;
+  sobre: Mesh | null;
+  /** Dónde está, de dónde salió al irse y, si no es el arco, dónde se posa. */
+  q: Punto;
+  de: Punto;
+  casa: Punto | null;
 }
+
+/** Lo que sigue igual al rehacerse: por dónde iba. */
+const sigue = (b: Ave) => {
+  const { modo, queda, t, a, fin, sentido, radio, alto, vel, fase, carta, q, de, recado } = b;
+  return { modo, queda, t, a, fin, sentido, radio, alto, vel, fase, carta, q, de, recado };
+};
+const VUELTA = 2 * Math.PI;
+/** Lo que le falta en la vuelta para llegar a ese ángulo. */
+const hasta = (a: Ave, ang: number) => ((((ang - a.a) * a.sentido) % VUELTA) + VUELTA) % VUELTA;
 
 const entre = (a: number, b: number) => a + Math.random() * (b - a);
 const suave = (t: number) => t * t * (3 - 2 * t);
@@ -100,8 +131,9 @@ export class PalomarVida {
     nivel: number,
     pared: Pared,
     en: En,
+    recados: Recados = SIN_RECADOS,
   ): void {
-    const key = JSON.stringify([amigos, conectado, nivel, pared, en(0, 0, 0).x]);
+    const key = JSON.stringify([amigos, conectado, nivel, pared, en(0, 0, 0).x, recados]);
     if (key === this.hecha) return;
     this.hecha = key;
     this.pared = pared;
@@ -112,7 +144,7 @@ export class PalomarVida {
     // Quien ya estaba volando, sigue por donde iba.
     const antes = new Map(this.aves.map((a) => [a.id, a]));
     this.aves = [];
-    this.nidos(amigos, conectado, nivel);
+    this.nidos(amigos, conectado, nivel, recados.van);
     if (nivel) this.migas(conectado);
     this.aves.push(this.ave('carbon', 'carbon', null));
     this.aves.at(-1)!.queda = Infinity;
@@ -121,10 +153,13 @@ export class PalomarVida {
     for (const a of this.aves) {
       const b = antes.get(a.id);
       if (!b || !(conectado || a.id === 'carbon')) continue;
-      const { modo, queda, t, a: ang, fin, sentido, radio, alto, vel, fase } = b;
-      Object.assign(a, { modo, queda, t, a: ang, fin, sentido, radio, alto, vel, fase });
+      Object.assign(a, sigue(b));
     }
-    if (nivel) this.bravias(conectado, antes);
+    for (const a of this.aves) this.manda(a, recados.van.includes(a.id));
+    if (nivel) {
+      this.bravias(conectado, antes);
+      this.mensajera(conectado ? recados.llega : null, antes.get(MENSAJERA));
+    }
     old.dispose();
     this.update(0);
   }
@@ -152,7 +187,12 @@ export class PalomarVida {
     ];
   }
 
-  private nidos(amigos: readonly AmigoPalomar[], conectado: boolean, nivel: number): void {
+  private nidos(
+    amigos: readonly AmigoPalomar[],
+    conectado: boolean,
+    nivel: number,
+    van: readonly string[],
+  ): void {
     const p = this.pared!;
     this.sitios = [];
     const n = nivel ? tramo(amigos.length) : 40;
@@ -195,7 +235,7 @@ export class PalomarVida {
       const mat = this.look.glow(tira.img, tira.n * 2);
       const m = mesh(quad(corners, this.look), mat);
       this.group.add(m);
-      if (this.aves.length < VUELAN - 1)
+      if (this.aves.length < VUELAN - 1 || van.includes(a.id))
         this.aves.push(this.ave(a.id, raza, { mesh: m, mat, n: tira.n, lado: false }));
     });
     const todo = this.trozo(0, 0, p.w, p.h, DEPTH - 1.2);
@@ -209,23 +249,102 @@ export class PalomarVida {
     this.group.add(mesh(quad(claro, this.look), this.look.glow(luz, 1)));
   }
 
-  /** Migas, en la barandilla del arco. */
-  private migas(conectado: boolean): void {
+  /** Una posada en la barandilla del arco, a `dx` de su eje. */
+  private barandilla(id: string, raza: Raza, dx: number, luz = 0.7): Ave {
     const p = this.pared!;
-    const tira = tiraVuelo('migas');
+    const tira = tiraVuelo(raza);
     const y = p.dy + ARCO.y1 - 8 - tira.h;
-    const corners = this.trozo(p.dx + ARCO.cx + 4, y, tira.w, tira.h, DEPTH - 3);
+    const corners = this.trozo(p.dx + ARCO.cx + dx, y, tira.w, tira.h, DEPTH - 3);
     const mat = this.look.surface(tira.img, corners, {
-      ambient: [0.7, 0.64, 0.7],
+      ambient: [luz, luz * 0.92, luz],
       sun: 0.5,
       frames: tira.n * 2,
       noWeather: true,
     });
     const m = mesh(quad(corners, this.look), mat);
     this.group.add(m);
-    const a = this.ave('migas', 'migas', { mesh: m, mat, n: tira.n, lado: true });
-    if (!conectado) a.queda = Infinity;
+    const a = this.ave(id, raza, { mesh: m, mat, n: tira.n, lado: true });
     this.aves.push(a);
+    return a;
+  }
+
+  /** Migas, a la derecha del arco. */
+  private migas(conectado: boolean): void {
+    const a = this.barandilla('migas', 'migas', 4);
+    if (!conectado) a.queda = Infinity;
+  }
+
+  /** La que trae un reto: llega de lejos, espera en la barandilla y se va cuando se contesta. */
+  private mensajera(de: string | null, antes: Ave | undefined): void {
+    if (de === null && (!antes || antes.modo === 'fuera')) return;
+    const p = this.pared!;
+    const raza = de === null ? (antes!.raza as Raza) : razaDe(de);
+    const tira = tiraVuelo(raza);
+    const a = this.barandilla(MENSAJERA, raza, -2 - tira.w, 1.05);
+    a.casa = [
+      (p.dx + ARCO.cx - 2 - tira.w / 2 - p.w / 2) / p.k,
+      p.suelo - (p.h - p.dy - ARCO.y1 + 8 + tira.h / 2) / p.k,
+      DEPTH - 3,
+    ];
+    if (antes) Object.assign(a, sigue(antes));
+    a.queda = Infinity;
+    if (de !== null && (!antes || antes.modo === 'va' || antes.modo === 'fuera')) {
+      a.modo = 'vuelve';
+      a.t = 0;
+      a.sentido = Math.random() < 0.5 ? 1 : -1;
+      a.de = this.lejos(a.sentido);
+    } else if (de === null && a.modo !== 'va') {
+      a.modo = 'va';
+      a.t = 0;
+      a.de = antes!.modo === 'posada' ? a.casa : a.q;
+    }
+    a.recado = de === null;
+    this.lleva(a, true);
+  }
+
+  /** Donde se pierden de vista, por detrás de la torre. */
+  private lejos = (lado: number): Punto => [lado * LARGO, this.pared!.techo - 10, DEPTH + 14];
+
+  /** Le da un recado a la paloma de un amigo, o se lo recoge (vuelve con la carta igualmente). */
+  private manda(a: Ave, va: boolean): void {
+    const antes = a.recado;
+    a.recado = va;
+    if (va && !antes) {
+      if (a.modo === 'posada') this.echa(a);
+      else if (a.modo === 'sale' || a.modo === 'gira') this.parte(a);
+    } else if (!va && antes) {
+      if (a.modo === 'sale') a.fin = 0;
+      else if (a.modo === 'gira') a.fin = hasta(a, Math.PI);
+    }
+    if (a.carta) this.lleva(a, true);
+  }
+
+  /** Con la carta: media vuelta larga, por delante (que se vea), y hacia el lado al que va. */
+  private parte(a: Ave): void {
+    a.fin = hasta(a, a.sentido * 0.2 * Math.PI);
+    a.vel = PRISA;
+    if (a.modo === 'sale') Object.assign(a, { radio: 145, alto: entre(28, 48) });
+    this.lleva(a, true);
+  }
+
+  /** La carta en la pata (o fuera). */
+  private lleva(a: Ave, si: boolean): void {
+    a.carta = si;
+    if (!si) {
+      if (a.sobre) a.sobre.visible = false;
+      return;
+    }
+    if (a.sobre) return;
+    const img = memo('palomar:carta', () => cosas().carta);
+    const v = (x: number, y: number) => new Vector3(x, y, 0).add(LEJOS);
+    const [w, h] = [img.w / 2, img.h / 2];
+    const corners: Corners = [v(-w, -h), v(w, -h), v(w, h), v(-w, h)];
+    // (Con luz propia: que se lea también de noche.)
+    const m = mesh(quad(corners, this.look), this.look.glow(img, 1));
+    m.frustumCulled = false;
+    m.visible = false;
+    this.group.add(m);
+    a.sobre = m;
   }
 
   /** Las bravías: llegan de lejos al haber conexión, dan vueltas mientras dure y se van al perderla. */
@@ -238,8 +357,8 @@ export class PalomarVida {
       a.lejos = i % 2 ? 460 : -460;
       a.queda = Infinity;
       if (estaba) {
-        const { modo, t, a: ang, fin, sentido, radio, alto, vel, fase } = b;
-        Object.assign(a, { modo, t, a: ang, fin, sentido, radio, alto, vel, fase });
+        const { modo, t } = b;
+        Object.assign(a, sigue(b), { queda: Infinity });
         // (Si se corta mientras llegaba, da la vuelta desde donde iba.)
         if (!conectado && modo === 'sale') Object.assign(a, { modo: 'entra', t: LLEGA_LEJOS - t });
         else if (conectado && modo === 'entra')
@@ -277,6 +396,7 @@ export class PalomarVida {
     this.group.add(m);
     return {
       id,
+      raza,
       mesh: m,
       mat,
       n: tira.n,
@@ -293,6 +413,12 @@ export class PalomarVida {
       alto: 0,
       vel: 0,
       fase: 0,
+      recado: false,
+      carta: false,
+      sobre: null,
+      q: [0, 0, 0],
+      de: [0, 0, 0],
+      casa: null,
     };
   }
 
@@ -311,12 +437,27 @@ export class PalomarVida {
       a.t += dt;
       a.queda -= dt;
       if (a.modo === 'posada' && a.queda <= 0) this.echa(a);
-      const vuela = a.modo !== 'posada';
+      // (Ya le han contestado: de vuelta.)
+      if (a.modo === 'fuera' && !a.recado) {
+        a.modo = 'vuelve';
+        a.t = 0;
+        a.de = this.lejos(a.sentido);
+      }
+      const vuela = a.modo !== 'posada' && a.modo !== 'fuera';
       a.mesh.visible = vuela;
-      if (a.posada) a.posada.mesh.visible = !vuela;
+      if (a.posada) a.posada.mesh.visible = a.modo === 'posada';
       if (vuela) this.vuela(a, dt, p);
       else if (a.posada && (a.gesto -= dt) <= 0) this.gesto(a);
+      if (a.sobre) this.conCarta(a);
     }
+  }
+
+  /** La carta, colgando de la que vuela o al lado de la que espera. */
+  private conCarta(a: Ave): void {
+    const posada = a.modo === 'posada';
+    a.sobre!.visible = a.carta && a.modo !== 'fuera' && (!posada || !!a.casa);
+    const [x, y, d] = posada && a.casa ? a.casa : a.q;
+    a.sobre!.position.copy(this.en(x, y + (posada ? 9 : 8), d - 0.6)).sub(LEJOS);
   }
 
   /** Echa a volar por el arco. */
@@ -330,6 +471,7 @@ export class PalomarVida {
     a.alto = entre(-10, 120);
     a.vel = entre(0.42, 0.62);
     a.fase = entre(0, 6);
+    if (a.recado) this.parte(a);
   }
 
   /** Otra postura en el nido (o en la barandilla). */
@@ -357,14 +499,15 @@ export class PalomarVida {
     return [
       Math.sin(a.a) * a.radio,
       p.techo + a.alto + Math.sin(a.a * 1.3 + a.fase) * 16,
-      c > 0 ? -c * a.radio * 0.35 : -c * a.radio * 0.9,
+      // (Con la carta, más cerca: que se vea pasar.)
+      c > 0 ? -c * a.radio * (a.carta ? 0.6 : 0.35) : -c * a.radio * 0.9,
     ];
   }
 
   private vuela(a: Ave, dt: number, p: Pared): void {
     // De dónde sale: del arco o de lejos.
     const cuervo = a.id === 'carbon';
-    const arco: [number, number, number] = [
+    const arco: Punto = a.casa ?? [
       a.lejos,
       p.suelo - (p.h - p.dy - (ARCO.y0 + ARCO.y1) / 2) / p.k,
       DEPTH + 10,
@@ -375,11 +518,29 @@ export class PalomarVida {
       const paso = a.vel * dt;
       a.a += paso * a.sentido;
       a.fin -= paso;
-      if (a.fin <= 0) {
-        a.modo = 'entra';
-        a.t = 0;
-      }
       q = this.vuelta(a, p);
+      if (a.fin <= 0) {
+        a.modo = a.recado ? 'va' : 'entra';
+        a.t = 0;
+        a.de = q;
+      }
+    } else if (a.modo === 'va' || a.modo === 'vuelve') {
+      const k = Math.min(1, a.t / RECADO);
+      const [de, al] = [a.de, a.modo === 'va' ? this.lejos(a.sentido) : arco];
+      // (Se va cada vez más deprisa; al volver, frena para posarse.)
+      const s = a.modo === 'va' ? k * k : 1 - (1 - k) * (1 - k);
+      q = [0, 1, 2].map((i) => de[i]! + (al[i]! - de[i]!) * s) as Punto;
+      // (Por detrás de la torre hasta el hueco del arco.)
+      if (a.casa) q[2] = DEPTH + (Math.abs(q[0] - a.casa[0]) > 8 ? 8 : -3);
+      if (k === 1) {
+        const llega = a.modo === 'vuelve';
+        a.modo = llega ? 'posada' : 'fuera';
+        a.t = 0;
+        if (llega && !a.casa) {
+          a.carta = false;
+          a.queda = a.recado ? 0 : entre(8, 30);
+        }
+      }
     } else {
       const dura = a.lejos && !cuervo ? LLEGA_LEJOS : LLEGA;
       const k = suave(Math.min(1, a.t / dura));
@@ -388,11 +549,13 @@ export class PalomarVida {
       if (a.t >= dura) {
         if (a.modo === 'entra') {
           a.modo = 'posada';
-          a.queda = a.lejos ? Infinity : entre(8, 30);
+          a.carta = false;
+          a.queda = a.recado ? 0 : a.lejos ? Infinity : entre(8, 30);
         } else a.modo = 'gira';
         a.t = 0;
       }
     }
+    a.q = q;
     a.mesh.position.copy(this.en(...q)).sub(LEJOS);
     const izq = a.mesh.position.x < x0;
     // Aletea y, a ratos, planea.

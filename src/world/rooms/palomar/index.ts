@@ -157,8 +157,9 @@ export class PalomarArt {
       return this.vida.limpia();
     }
     this.build();
-    const { nivel, amigos = [] } = this.data!;
-    this.vida.set(amigos, this.abierta, nivel, this.pared(), (x, y, d) => this.en(x, y, d));
+    const { nivel, amigos = [], recados } = this.data!;
+    const en = (x: number, y: number, d: number) => this.en(x, y, d);
+    this.vida.set(amigos, this.abierta, nivel, this.pared(), en, recados);
   }
 
   /** Con los postigos abiertos: ni los ha echado ni está sin conexión. */

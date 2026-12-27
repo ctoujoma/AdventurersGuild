@@ -6,6 +6,31 @@
   z-index: 45;
   background: var(--ink);
 }
+/* Esperando a quien se ha retado, con la torre a la vista: solo una tarjeta abajo. */
+.duelo-pantalla:empty,
+.duelo-pantalla:has(> .duelo-recado) {
+  background: none;
+}
+.duelo-recado {
+  position: absolute;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  left: 50%;
+  display: grid;
+  gap: 10px;
+  width: min(440px, calc(100% - 24px));
+  transform: translateX(-50%);
+}
+.duelo-recado .duelo-codigo {
+  padding: 12px 14px;
+  background: var(--ink);
+  box-shadow: 0 0 0 2px var(--gold);
+}
+.duelo-recado p {
+  margin: 0;
+}
+.duelo-recado .btn {
+  flex: 1 1 auto;
+}
 .duelo {
   display: flex;
   flex-direction: column;

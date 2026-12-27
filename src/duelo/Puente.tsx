@@ -42,27 +42,37 @@ export function EsperaSala({
   yo,
   reta,
   no,
+  vuelan,
+  acepta,
   onOtra,
   onLargos,
+  onRetira,
 }: {
   e: PorPuente;
   yo: 'a' | 'b';
   /** El amigo al que se ha retado (sin código que dictar), y por qué no viene. */
   reta?: Amigo | undefined;
   no?: PorNo | undefined;
+  /** Viendo El Palomar: cuántas palomas han salido, quién ha aceptado y cómo dejarlo. */
+  vuelan?: number;
+  acepta?: string | undefined;
   onOtra: () => void;
   onLargos: () => void;
+  onRetira?: () => void;
 }) {
   const [copiado, setCopiado] = useState(false);
   const enlace = e.codigo ? enlaceDe(e.codigo) : null;
   const roto = e.estado === 'roto';
   const a = e.aviso;
   const nombre = reta?.nombre ?? '';
-  const dice =
-    reta && no && !roto && a !== 'juntando'
+  const dice = acepta
+    ? t('duelo.amigos.acepto', { nombre: acepta })
+    : reta && no && !roto && a !== 'juntando'
       ? t(`duelo.amigos.${no}`, { nombre })
       : reta && a === 'espera' && !roto
-        ? t('duelo.amigos.retado', { nombre })
+        ? vuelan
+          ? t('duelo.amigos.vuela', { nombre, n: vuelan })
+          : t('duelo.amigos.retado', { nombre })
         : a === 'espera' && !roto
           ? t(yo === 'a' ? 'duelo.puente.espera_a' : 'duelo.puente.espera_b')
           : roto && (a === 'espera' || a === 'juntando' || a === 'llamando')
@@ -106,17 +116,24 @@ export function EsperaSala({
       <p class={roto ? 'duelo-mal' : 'duelo-lema'} role={roto ? 'alert' : 'status'}>
         {dice}
       </p>
-      {(roto || no) && (
+      {(roto || no || onRetira) && !acepta && (
         <div class="duelo-botones">
-          <button class="btn btn-gold" onClick={onOtra}>
-            {t(
-              reta
-                ? 'duelo.amigos.otra_vez'
-                : yo === 'a'
-                  ? 'duelo.puente.otra'
-                  : 'duelo.puente.otro',
-            )}
-          </button>
+          {onRetira && (
+            <button class="btn btn-wood" onClick={onRetira}>
+              {t(roto || no ? 'duelo.menu.volver' : 'duelo.amigos.retira')}
+            </button>
+          )}
+          {(roto || no) && (
+            <button class="btn btn-gold" onClick={onOtra}>
+              {t(
+                reta
+                  ? 'duelo.amigos.otra_vez'
+                  : yo === 'a'
+                    ? 'duelo.puente.otra'
+                    : 'duelo.puente.otro',
+              )}
+            </button>
+          )}
           {a === 'red' && (
             <button class="btn btn-wood" onClick={onLargos}>
               {t('duelo.puente.largos')}
