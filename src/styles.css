@@ -18101,3 +18101,429 @@ div.item-count {
   background: var(--gold);
   border: 2px solid var(--ink);
 }
+
+/* ---------- Los mandos de la pelea, en la escena (`MandosEscena`, 27 dic) ---------- */
+.me {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.me button {
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+.me button:disabled {
+  pointer-events: none;
+}
+.me-hilos {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.me-hilo {
+  stroke-width: 3;
+  stroke-dasharray: 3 7;
+  opacity: 0.75;
+}
+.me-tallo {
+  stroke-width: 2;
+  opacity: 0.7;
+}
+/* Cada pieza cuelga de su punto, que se mueve en cada cuadro. */
+.me-sitio {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  visibility: hidden;
+}
+.me-sitio.is-para {
+  z-index: 1;
+}
+.me-vida {
+  position: absolute;
+  top: -20px;
+  left: -20px;
+  width: 40px;
+  height: 9px;
+  border: 2px solid var(--ink);
+  background: var(--ink);
+}
+.me-vida i {
+  display: block;
+  height: 100%;
+  background: var(--lime);
+}
+.me-vida.is-low i {
+  background: var(--red);
+}
+.me-aro,
+.me-eco {
+  position: absolute;
+  top: -8px;
+  left: -24px;
+  width: 48px;
+  height: 16px;
+  border: 3px solid var(--c);
+  border-radius: 50%;
+}
+.me-eco {
+  animation: me-eco 0.45s ease-out forwards;
+}
+@keyframes me-eco {
+  to {
+    transform: scale(2.8);
+    opacity: 0;
+  }
+}
+.me-aviso {
+  position: absolute;
+  top: -23px;
+  left: -23px;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 3px solid var(--c);
+  border-radius: 50%;
+  background: var(--velo-fuerte);
+  color: var(--white);
+}
+/* El que ahora no para nadie: más pequeño y apagado. */
+.me-aviso:not(.is-para) {
+  opacity: 0.7;
+  transform: scale(0.72);
+}
+.me-aviso > i {
+  position: absolute;
+  inset: -3px;
+  border: 4px solid var(--c);
+  border-radius: 50%;
+  transform: scale(calc(1 + var(--q) * 1.1));
+  transition: transform 0.1s linear;
+}
+.me-aviso > span {
+  position: absolute;
+  top: calc(100% + 5px);
+  padding: 1px 7px;
+  background: var(--velo-fuerte);
+  font: 700 14px/1.3 var(--body);
+  white-space: nowrap;
+}
+.me-boton {
+  position: absolute;
+  top: -22px;
+  left: -22px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--white);
+}
+.me-boton::before {
+  content: '';
+  position: absolute;
+  inset: -5px;
+}
+.me-boton.is-caido {
+  opacity: 0.3;
+}
+.me-boton.is-para {
+  animation: me-late 0.45s ease-in-out infinite alternate;
+}
+.me-boton.is-para .bt {
+  scale: 1.18;
+}
+@keyframes me-late {
+  to {
+    transform: scale(1.14);
+  }
+}
+.me-no {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 50%;
+  padding: 0 5px;
+  background: var(--velo-fuerte);
+  font: 700 13px/1.3 var(--body);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.me-ficha {
+  position: absolute;
+  z-index: 3;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  max-width: 440px;
+  padding: 12px 14px;
+  border: 3px solid var(--gold);
+  background: var(--ink);
+  color: var(--letra-clara);
+}
+.me-ficha h2 {
+  margin: 0;
+  font: 400 22px/1.1 var(--pixel);
+  color: var(--gold);
+}
+.me-ficha h2 small {
+  font-size: 15px;
+  color: var(--letra-suave);
+}
+.me-ficha p {
+  display: flex;
+  gap: 10px;
+  margin: 8px 0 0;
+  line-height: 1.3;
+}
+.me-ficha svg {
+  flex: none;
+}
+.me-ficha p small {
+  display: block;
+  font-size: 15px;
+  color: var(--letra-suave);
+}
+@media (min-width: 700px) {
+  .me-boton {
+    scale: 1.25;
+  }
+  .me-vida {
+    top: -28px;
+    left: -33px;
+    width: 66px;
+    height: 12px;
+  }
+}
+
+/* El botón de un héroe (`BotonHeroe`). */
+.bt {
+  --apagado: color-mix(in srgb, var(--c) 42%, #4b5570);
+  --pix: polygon(
+    0 25%,
+    8% 25%,
+    8% 8%,
+    25% 8%,
+    25% 0,
+    75% 0,
+    75% 8%,
+    92% 8%,
+    92% 25%,
+    100% 25%,
+    100% 75%,
+    92% 75%,
+    92% 92%,
+    75% 92%,
+    75% 100%,
+    25% 100%,
+    25% 92%,
+    8% 92%,
+    8% 75%,
+    0 75%
+  );
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.bt i {
+  position: absolute;
+  inset: 0;
+  clip-path: var(--pix);
+}
+/* El borde: con la recarga dando la vuelta; entero al estar listo. */
+.bt-aro {
+  background: conic-gradient(var(--c) var(--q), var(--ink) 0);
+}
+.bt i.bt-fondo {
+  inset: 4px;
+  background: var(--navy);
+}
+.bt-icono {
+  position: relative;
+  display: grid;
+}
+/* Recargando: su color, oscurecido. */
+.bt.is-gris > .bt-fondo {
+  background: color-mix(in srgb, var(--c) 24%, var(--navy));
+}
+/* Listo: sin contorno oscuro; brilla y parpadea. */
+.bt.is-listo > .bt-aro {
+  background: color-mix(in srgb, var(--c) 45%, var(--white));
+}
+.bt.is-listo::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  background: var(--c);
+  clip-path: var(--pix);
+  opacity: 0.5;
+  animation: bt-halo 1.1s steps(4) infinite alternate;
+}
+.bt.is-listo > .bt-fondo {
+  animation: bt-brilla 1.1s steps(4) infinite alternate;
+}
+@keyframes bt-halo {
+  from {
+    opacity: 0.1;
+    scale: 0.88;
+  }
+  to {
+    opacity: 0.65;
+  }
+}
+@keyframes bt-brilla {
+  to {
+    background: color-mix(in srgb, var(--c) 62%, var(--white));
+  }
+}
+/* Elegido y preparándose: el arco se deshace al revés, tiembla y la fuerza se junta en el botón. */
+.bt.is-lanza > .bt-aro {
+  background: conic-gradient(var(--white) var(--q), color-mix(in srgb, var(--c) 40%, var(--ink)) 0);
+}
+.bt.is-lanza > .bt-fondo {
+  background: var(--c);
+}
+.bt.is-lanza::before,
+.bt.is-lanza::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(var(--c) 0 0) 50% 0,
+    linear-gradient(var(--c) 0 0) 50% 100%,
+    linear-gradient(var(--c) 0 0) 0 50%,
+    linear-gradient(var(--c) 0 0) 100% 50%;
+  background-size: 6px 6px;
+  background-repeat: no-repeat;
+  animation: bt-junta 0.5s steps(6) infinite;
+}
+.bt.is-lanza::after {
+  rotate: 45deg;
+  animation-delay: -0.25s;
+}
+.bt.is-lanza .bt-icono {
+  animation: bt-tiembla 0.16s steps(2) infinite;
+}
+@keyframes bt-junta {
+  from {
+    opacity: 0;
+    scale: 1.9;
+  }
+  40% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    scale: 0.95;
+  }
+}
+@keyframes bt-tiembla {
+  from {
+    translate: -1px 0;
+  }
+  to {
+    translate: 1px 0;
+  }
+}
+/* La reacción, con forma de escudo (también la pequeña, la que aún recarga). */
+.bt.is-para,
+.bt small {
+  --pix: polygon(
+    0 0,
+    42% 0,
+    42% 5%,
+    58% 5%,
+    58% 0,
+    100% 0,
+    100% 56%,
+    92% 56%,
+    92% 70%,
+    83% 70%,
+    83% 80%,
+    72% 80%,
+    72% 89%,
+    60% 89%,
+    60% 100%,
+    40% 100%,
+    40% 89%,
+    28% 89%,
+    28% 80%,
+    17% 80%,
+    17% 70%,
+    8% 70%,
+    8% 56%,
+    0 56%
+  );
+}
+.bt.is-para {
+  height: 50px;
+}
+.bt.is-para .bt-icono {
+  top: -4px;
+}
+.bt.is-listo > .bt-fondo,
+.bt.is-para > .bt-fondo {
+  background: var(--c);
+}
+.bt.is-para > .bt-aro {
+  background: var(--white);
+}
+.bt em {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 16px;
+  padding: 1px 3px;
+  background: var(--ink);
+  color: var(--white);
+  font: 700 13px/1.1 var(--body);
+  text-align: center;
+}
+.bt small {
+  position: absolute;
+  right: -8px;
+  bottom: -8px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 29px;
+}
+.bt small .bt-aro {
+  background: conic-gradient(var(--c) var(--q), var(--slate) 0);
+}
+.bt small i.bt-fondo {
+  inset: 3px;
+  background: var(--ink);
+}
+.bt small svg {
+  position: relative;
+  top: -2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .me * {
+    animation: none !important;
+  }
+}
+.fight-bottom:empty {
+  display: none;
+}
+/* Con los mandos en la escena, las tarjetas de la pausa del principio van encima, sin moverla. */
+.fight-bottom.is-encima {
+  position: absolute;
+  z-index: 4;
+  right: 0;
+  bottom: 0;
+  left: 0;
+}

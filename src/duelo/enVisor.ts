@@ -297,23 +297,18 @@ export class DueloEnVisor {
     };
   }
 
-  /** La vida de cada uno, sobre la cabeza. */
+  /** La vida de cada rival, sobre la cabeza (la de los tuyos la pinta `MandosEscena`). */
   private vidas(b: PixelBuffer): void {
     const { de } = this.fotos[0]!;
     // (En el móvil van más juntos.)
     const w = this.movil ? 12 : 18;
-    for (const [cajas, bando] of [
-      [this.visor.cajas.heroes, this.yo],
-      [this.visor.cajas.foes, this.el],
-    ] as const)
-      cajas.forEach((c, i) => {
-        if (!c) return;
-        const { vida } = de[bando][i]!;
-        const x = c.x - w / 2;
-        const y = c.top - 7;
-        b.rect(x - 1, y - 1, w + 2, 4, rgba('#181425'));
-        const color = vida < 0.35 ? '#e43b44' : bando === this.yo ? '#63c74d' : '#f77622';
-        b.rect(x, y, Math.max(1, Math.round(w * vida)), 2, rgba(color));
-      });
+    this.visor.cajas.foes.forEach((c, i) => {
+      if (!c) return;
+      const { vida } = de[this.el][i]!;
+      const x = c.x - w / 2;
+      const y = c.top - 7;
+      b.rect(x - 1, y - 1, w + 2, 4, rgba('#181425'));
+      b.rect(x, y, Math.max(1, Math.round(w * vida)), 2, rgba(vida < 0.35 ? '#e43b44' : '#f77622'));
+    });
   }
 }

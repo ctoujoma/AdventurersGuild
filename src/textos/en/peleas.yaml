@@ -483,6 +483,10 @@ camara:
   pista_titulo: "The camera"
   pista_raton: "Use the *mouse wheel* to zoom in and out. When zoomed, *drag the ground* to move; “Auto camera” frames everyone again."
   pista_dedos: "Use *two fingers* to zoom in and out. When zoomed, *drag the ground* to move; “Auto camera” frames everyone again."
+mandos:
+  vida: "{nombre}, health {n}%"
+  parar: "{nombre}: stop it"
+  lista: "ready"
 # En cola (T4.5): la habilidad tocada mientras recarga sale sola en cuanto esté lista.
 cola:
   marca: "Queued"

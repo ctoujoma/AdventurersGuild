@@ -11,8 +11,12 @@
 export const PAUSE = 0.07;
 /** El temblor: cuántos píxeles de pantalla y cuánto dura (s, a ×1). */
 export const SHAKE = { px: 3, dur: 0.15 };
-/** La cámara lenta del final: a qué ritmo, cuánto dura (s de reloj, a ×1) y cuánto se acerca. */
-export const SLOW = { k: 0.3, dur: 0.8, zoom: 1.15 };
+/**
+ * La cámara lenta del final: a qué ritmo, cuánto dura (s de reloj, a ×1) y cuánto se acerca. Llega
+ * hasta que el último ha caído del todo: sus cuadros de muerte van de 0,2 a 0,6 s de escena después
+ * del golpe (usuario, 27 dic: «que dé tiempo a verlos bien morir»).
+ */
+export const SLOW = { k: 0.27, dur: 2.5, zoom: 1.15 };
 
 /** Lo que se para la escena al parar un especial (el «¡Parado!» de R3, 4c; s, a ×1). */
 export const PAUSE_PARADO = 0.12;
