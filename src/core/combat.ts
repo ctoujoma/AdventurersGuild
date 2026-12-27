@@ -52,7 +52,14 @@ import type { Intent, MoveId } from './movimientos';
 import { FUERZA_REVANCHA, GOLPE_REVANCHA, REVANCHA, versionDe } from './revanchas';
 import { engineNuevo } from './motor/beta';
 import { equip } from './resolve';
-import { JEFE_GRUPO, JEFE_NIVEL, JEFE_NIVEL_MIN, JEFE_PESO } from './balance';
+import {
+  JEFE_GRUPO,
+  JEFE_PLAZAS,
+  JEFES_DE_CUATRO,
+  JEFE_NIVEL,
+  JEFE_NIVEL_MIN,
+  JEFE_PESO,
+} from './balance';
 import type { GameState, Mission } from './model';
 import { Rng } from './rng';
 import { t } from '../textos';
@@ -1289,20 +1296,24 @@ export function runCombat(setup: CombatSetup, orders?: readonly Order[]): Combat
 
 /**
  * Con Beta (sin ella, nada), la fuerza de un jefe de historia para un grupo de estos niveles. Cuenta
- * la media de los tres más altos (llevar a un novato de relleno no lo hace más flojo), y no cuántos van.
+ * la media de los tres más altos (llevar a un novato de relleno no lo hace más flojo), y no cuántos van:
+ * `para`, cuántos pide el encargo (`jefePara`).
  */
 export function jefeFuerza(
   boss: BossKind,
   niveles: readonly number[],
-  vez?: number,
+  para: 3 | 4,
 ): number | undefined {
   if (engineNuevo() < 2 || !niveles.length) return undefined;
   return (
     fuerzaNivel(Math.max(nivelGrupo(niveles), JEFE_NIVEL_MIN[boss] ?? 1)) *
     (JEFE_PESO[boss] ?? 1) *
-    JEFE_GRUPO[vez ? 'revancha' : 'historia']
+    JEFE_GRUPO[para]
   );
 }
+/** Para cuántos está pensado el encargo de un jefe (`JEFE_GRUPO`). */
+export const jefePara = (boss: BossKind, q: { slots: number; revancha?: number }): 3 | 4 =>
+  q.slots >= JEFE_PLAZAS && (q.revancha || JEFES_DE_CUATRO.includes(boss)) ? 4 : 3;
 /** El nivel de un grupo contra un jefe: la media de los tres más altos. */
 export function nivelGrupo(niveles: readonly number[]): number {
   const altos = [...niveles].sort((a, b) => b - a).slice(0, 3);
@@ -1345,7 +1356,7 @@ export function missionCombat(s: GameState, m: Mission, boss: BossKind): CombatS
   const fuerza = jefeFuerza(
     boss,
     armed.map((h) => h.lvl),
-    vez,
+    jefePara(boss, m.quest),
   );
   const foes = questFoes(boss, m.quest.challenges, seed, fuerza && fuerza * fuerzaRevancha(vez));
   const setup = setupCombat(seed, boss, heroes, vez ? conGolpe(boss, foes, vez) : foes);

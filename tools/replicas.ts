@@ -9,7 +9,7 @@
  */
 import { JEFE_PESO } from '../src/core/balance';
 import { COLOR_ESPECIAL, type AtaqueId } from '../src/core/clases';
-import { heroUnit, jefeFuerza, questFoes, setupCombat } from '../src/core/combat';
+import { heroUnit, jefeFuerza, jefePara, questFoes, setupCombat } from '../src/core/combat';
 import { engineFor, type CombatRun } from '../src/core/motor';
 import { MOVES } from '../src/core/movimientos';
 import { conReplica, type QuienReplica } from '../src/core/replicas';
@@ -40,7 +40,12 @@ function pelea(b: BossKind, lvl: number, k: number, quien: QuienReplica) {
   const hs = grupo(k, lvl, st, true, 4);
   const us = hs.map((h) => heroUnit(h, { fac: BASE.fac, party: hs, arbol: st }));
   const seed = `m-${b}-${k}`;
-  const foes = questFoes(b, [{ diff: 0 }], seed, jefeFuerza(b, Array(4).fill(lvl)));
+  const foes = questFoes(
+    b,
+    [{ diff: 0 }],
+    seed,
+    jefeFuerza(b, Array(4).fill(lvl), jefePara(b, { slots: 4 })),
+  );
   return setupCombat(seed, b, us, conReplica(foes, quien, CIFRAS, COLORES));
 }
 

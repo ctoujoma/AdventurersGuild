@@ -71,7 +71,7 @@ describe('las versiones de los jefes, por rango', () => {
     expect(b!.jefe.mas).toEqual({ id: 'espalda' });
     expect(b!.jefe.max).toBeGreaterThan(a!.jefe.max);
     // Más fuerte, y pensada para cuatro (la de su historia, para tres).
-    const cuatro = JEFE_GRUPO.revancha / JEFE_GRUPO.historia;
+    const cuatro = JEFE_GRUPO[4] / JEFE_GRUPO[3];
     expect(b!.pide).toBeCloseTo(a!.pide * 1.3 * cuatro);
   });
 

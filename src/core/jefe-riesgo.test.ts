@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { JEFE_NIVEL_MIN, JEFE_PLAZAS } from './balance';
 import { bossOf, chainQuest } from './chains';
-import { jefeFuerza, missionCombat } from './combat';
+import { jefeFuerza, jefePara, missionCombat } from './combat';
 import { newGame } from './game';
 import { generateHero } from './generate';
 import { setBeta } from './motor/beta';
@@ -53,10 +53,19 @@ describe('el riesgo de un jefe de historia (Beta)', () => {
     expect(vida([0], 9)).toBe(vida(cuatro, 9));
     expect(vida([0, 1, 2], 9)).toBe(vida(cuatro, 9));
     expect(vida(cuatro, 1)).toBe(vida(cuatro, JEFE_NIVEL_MIN[boss]!));
-    // La de su historia, pensada para tres; la revancha, para cuatro.
-    expect(jefeFuerza(boss, [9, 9, 9], 1)).toBeGreaterThan(jefeFuerza(boss, [9, 9, 9])!);
     // Un novato de relleno no lo hace más flojo.
-    expect(jefeFuerza(boss, [15, 15, 15, 1])).toBe(jefeFuerza(boss, [15, 15, 15, 15]));
+    expect(jefeFuerza(boss, [15, 15, 15, 1], 4)).toBe(jefeFuerza(boss, [15, 15, 15, 15], 4));
+  });
+
+  it('los primeros jefes se piensan para tres; los últimos y las revanchas, para cuatro', () => {
+    expect(jefePara('bestia', { slots: 4 })).toBe(3);
+    expect(jefePara('bestia', { slots: 4, revancha: 1 })).toBe(4);
+    expect(jefePara('dragona', { slots: 4 })).toBe(4);
+    // Uno de antes, sin sitio para el cuarto, conserva su dificultad.
+    expect(jefePara('dragona', { slots: 3 })).toBe(3);
+    expect(jefeFuerza('dragona', [12, 12, 12], 3)).toBeLessThan(
+      jefeFuerza('dragona', [12, 12, 12], 4)!,
+    );
   });
 
   it('más fuertes, mejor; heridos o con el arma en contra, peor', () => {

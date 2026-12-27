@@ -14,7 +14,7 @@ import { ARMAS, ARMAS_DE, armaDe, armaDeObjeto, leVale, ventaja } from '../src/c
 import { ATTR_MAX } from '../src/core/balance';
 import { gearValueFor, slotOf, type Gear } from '../src/core/gear';
 import { catalogo } from '../src/core/hilos';
-import { jefeFuerza, missionCombat } from '../src/core/combat';
+import { jefeFuerza, jefePara, missionCombat } from '../src/core/combat';
 import { chainQuest } from '../src/core/chains';
 import { poderFicha } from '../src/core/poder';
 import { replayCombat } from '../src/core/motor';
@@ -121,7 +121,7 @@ for (let k = 0; k < N; k++) {
       fuerza: jefeFuerza(
         boss,
         armed.map((h) => h.lvl),
-        VEZ,
+        jefePara(boss, quest),
       ),
       won: r.won,
       p: questEstimate(quest, heroes, s.fac).total,
