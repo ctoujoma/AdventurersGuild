@@ -69,6 +69,49 @@ meses:
   m10: "octubre"
   m11: "noviembre"
   m12: "diciembre"
+# Los BOT: gremios del juego que acompañan en la Comarca mientras hay poca gente (core/bots.ts). Se puede
+# cambiar el nombre y la historia, no la clave.
+bot:
+  marca: "BOT"
+  que: "Los BOT los pone el juego para hacer compañía: no ocupan puesto ni se llevan copa. Tócalos para saber de ellos."
+  mira: "{nombre}, BOT. Su historia"
+bots:
+  sierra:
+    nombre: "La Hermandad de Sierra Parda"
+    historia: "Eran pastores hasta que ardieron los pastos. Ahora cobran por adelantado y no se fían ni de las ovejas."
+  valdeloro:
+    nombre: "Los Arrieros de Valdeloro"
+    historia: "Lo mismo llevan una carta que un piano. El piano, si no preguntas cómo ha llegado."
+  penalta:
+    nombre: "Los Novicios de Peñalta"
+    historia: "El abad Lope los manda a comprobar lo que pone en su bestiario. Vuelven casi todos, y con correcciones."
+  faroleros:
+    nombre: "Los Faroleros de Hondovado"
+    historia: "Encendían las farolas del pueblo. Una noche siguieron calle arriba, y hasta hoy."
+  salineros:
+    nombre: "La Casa Ferrán"
+    historia: "Salineros de tres generaciones. Dicen que en su gremio nadie llora, que es desperdiciar género."
+  carbonera:
+    nombre: "El Concejo de Carbonera"
+    historia: "Votan cada encargo a mano alzada. Han dejado escapar a dos jefes por falta de quórum."
+  juncal:
+    nombre: "La Cofradía de Juncal"
+    historia: "Pescadores que se apuntaron a esto por el mal tiempo. El pulpo de la bandera es un retrato."
+  barqueras:
+    nombre: "Las Barqueras del Vado"
+    historia: "Cruzan a cualquiera por dos monedas. A los bandidos también, pero solo hasta la mitad."
+  sanvela:
+    nombre: "Los Sepultureros de Sanvela"
+    historia: "Trabajo no les falta. Lo que les fastidia es repetirlo."
+  hondogris:
+    nombre: "Los Cabreros de Hondogrís"
+    historia: "Fundaron el gremio para buscar una cabra. Ya han encontrado once, ninguna la suya."
+  nevaza:
+    nombre: "El Refugio de Nevaza"
+    historia: "Pasan medio año sepultados por la nieve. El otro medio lo pasan contándolo."
+  ranas:
+    nombre: "Los Amigos de las Ranas"
+    historia: "Entraron en el pantano a cazarlas y salieron con los papeles del gremio firmados. Nadie sabe por quién."
 privado:
   no_te_ven: "Tus amigos aún no ven cómo vas."
   que: "Si te muestras, en el puente se guardan tu escudo, tu rango, tus cifras de este mes y del pasado y unas marcas para saber con quién te tienes. Tus amigos te ven solo si os tenéis los dos. Lo puedes borrar cuando quieras."

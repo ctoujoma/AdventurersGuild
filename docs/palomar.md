@@ -152,8 +152,6 @@ cada opción está en `tools/palomar/puntos.ts`; los bocetos que se movían, en 
 - **La gaceta**, en la posta: los nueve hechos (`HECHOS`), los tres más sonados de cada amigo en siete días; una al
   día de reloj como mucho, en el primer amanecer con noticias, y los últimos 30 números guardados. De un caído, solo la
   clase. Con Carbón; sin él, ofrece contratarlo. Con ella, el **brindis**: «¡Salud!», de un toque.
-- **Los BOT** de la Comarca: los que falten para doce filas, gremios de los pueblos con cifras en escalera (iguales para
-  todos, sin servidor), sin número, con escudo gris y dos líneas de historia al tocarlos.
 - **Migas enseña el primer reto** (contra el muñeco de paja). Hoy solo guarda los nidos.
 - **La invitación a un duelo, sin tener la torre:** se dijo que diría quién invita y que esperaría a repararla. Hoy dice
   lo que falta y que se pida un código nuevo. La de amistad sí espera.
@@ -172,5 +170,9 @@ cada opción está en `tools/palomar/puntos.ts`; los bocetos que se movían, en 
 3. **Meta del mes entre todos los amigos**, con el jefe de la comarca.
 4. Sin orden: regalos, caravanas, expedición conjunta, héroe prestado, asaltar su taberna, duelo rápido con
    desconocidos y la paloma píxel a píxel. Torneos y apuestas, en la Arena (otra sala).
+
+**Los BOT, hechos** (27 de diciembre): `src/core/bots.ts` (cifras del mes en `BOTS`, iguales para todos y sin servidor)
+y sus nombres e historias en `tablon.bots`. Llenan hasta doce filas y se van según entra gente; sin puesto ni copa. Las
+cifras son a ojo: cuando haya un mes entero de gente de verdad, compararlas y ajustarlas.
 
 **Hecho que estaba prometido:** hacerse amigos sin jugar antes un duelo, con apodo, código fijo y peticiones (PR 468).

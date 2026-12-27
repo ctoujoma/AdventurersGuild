@@ -64,6 +64,48 @@ meses:
   m10: "October"
   m11: "November"
   m12: "December"
+# The BOTs: guilds the game adds to keep the Region company while there are few players (core/bots.ts).
+bot:
+  marca: "BOT"
+  que: "The game adds BOTs for company: they take no rank and win no cup. Tap one to find out about it."
+  mira: "{nombre}, BOT. Their story"
+bots:
+  sierra:
+    nombre: "The Sierra Parda Brotherhood"
+    historia: "They were shepherds until the pastures burned. Now they charge up front and don't trust anyone, sheep included."
+  valdeloro:
+    nombre: "The Valdeloro Carters"
+    historia: "They'll carry a letter or a piano. The piano, as long as you don't ask how it got there."
+  penalta:
+    nombre: "The Peñalta Novices"
+    historia: "Abbot Lope sends them to check what his bestiary says. Most of them come back, with corrections."
+  faroleros:
+    nombre: "The Hondovado Lamplighters"
+    historia: "They used to light the town lamps. One night they just kept walking up the street."
+  salineros:
+    nombre: "House Ferrán"
+    historia: "Salters for three generations. They say nobody cries in their guild: it's a waste of stock."
+  carbonera:
+    nombre: "The Carbonera Council"
+    historia: "They vote on every quest by show of hands. Two bosses have got away for lack of a quorum."
+  juncal:
+    nombre: "The Juncal Fellowship"
+    historia: "Fishermen who signed up because of the bad weather. The octopus on their flag is a portrait."
+  barqueras:
+    nombre: "The Ferrywomen of the Ford"
+    historia: "They'll take anyone across for two coins. Bandits too, but only halfway."
+  sanvela:
+    nombre: "The Sanvela Gravediggers"
+    historia: "They're never short of work. What annoys them is having to do it twice."
+  hondogris:
+    nombre: "The Greyhollow Goatherds"
+    historia: "They founded the guild to look for a goat. They've found eleven so far, none of them theirs."
+  nevaza:
+    nombre: "The Nevaza Refuge"
+    historia: "They spend half the year buried in snow, and the other half talking about it."
+  ranas:
+    nombre: "The Friends of the Frogs"
+    historia: "They went into the marsh to hunt them and came out with the guild papers signed. Nobody knows who by."
 privado:
   no_te_ven: "Your friends can't see how you're doing yet."
   que: "If you show yourself, the bridge keeps your crest, your rank, your figures for this month and the last, and some marks to know who you have as a friend. Your friends see you only if you both have each other. You can delete it whenever you like."

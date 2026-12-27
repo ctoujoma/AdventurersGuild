@@ -1,7 +1,9 @@
 /** El tablón de renombre: lo ganado este mes, entre amigos y en la Comarca. */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { empieza, type Puesto, type Respuesta, type Tarjeta } from '../../puente/tablon';
+import { P } from '../art/palette';
 import { gradoDe, gradoMsg } from '../core/balance';
+import { BOTS, botsPara, type BotId } from '../core/bots';
 import { customOf } from '../core/custom';
 import type { GameState } from '../core/model';
 import { CUALES, mesDe, temporadaDe, type Cual } from '../core/temporada';
@@ -53,9 +55,12 @@ function hace(ms: number): string {
     : new Intl.RelativeTimeFormat(currentLang(), { numeric: 'auto' }).format(-dias, 'day');
 }
 
+/** El escudo de los BOT, sin color. */
+const GRIS = { field: P.steel, dark: P.slate };
+
 function Escudo({ escudo: [color, simbolo] }: { escudo: readonly [string, string] }) {
   const buf = useMemo(() => {
-    const c = CREST_COLORS[color as CrestColor] ?? CREST_COLORS.vino;
+    const c = color === 'bot' ? GRIS : (CREST_COLORS[color as CrestColor] ?? CREST_COLORS.vino);
     return crestBoard(c.field, c.dark, simbolo || 'jarra');
   }, [color, simbolo]);
   return <BufferImage buf={buf} scale={1} class="tablon-escudo" />;
@@ -72,22 +77,38 @@ interface Linea {
   yo?: boolean;
   /** Aún no se muestra: el puesto que le tocaría, a trazos. */
   seria?: boolean;
+  /** Lo pone el juego: sin puesto, y al tocarlo cuenta quién es. */
+  bot?: BotId;
 }
 
 function Lista({ lineas, onEntra }: { lineas: Linea[]; onEntra?: () => void }) {
   const n = new Intl.NumberFormat(currentLang());
+  /** El BOT del que se lee la historia. */
+  const [lee, setLee] = useState<string | null>(null);
   return (
     <ol class="tablon-lista">
       {lineas.map((x) => (
         <li
           key={x.clave}
-          class={`${x.yo ? 'is-yo' : ''} ${x.seria ? 'is-seria' : ''} ${x.puesto && x.puesto < 4 ? 'is-podio' : ''}`}
+          class={`${x.yo ? 'is-yo' : ''} ${x.seria ? 'is-seria' : ''} ${x.bot ? 'is-bot' : ''} ${x.puesto && x.puesto < 4 ? 'is-podio' : ''}`}
         >
-          <b class="tablon-puesto">{x.puesto ?? '–'}</b>
+          <b class="tablon-puesto">{x.bot ? '' : (x.puesto ?? '–')}</b>
           <Escudo escudo={x.escudo} />
           <span>
-            <b>{x.nombre}</b>
-            <small>{x.debajo}</small>
+            {x.bot ? (
+              <button
+                class="tablon-bot"
+                aria-expanded={lee === x.clave}
+                aria-label={t('tablon.bot.mira', { nombre: x.nombre })}
+                onClick={() => setLee(lee === x.clave ? null : x.clave)}
+              >
+                <b>{x.nombre}</b>
+                <i>{t('tablon.bot.marca')}</i>
+              </button>
+            ) : (
+              <b>{x.nombre}</b>
+            )}
+            {(!x.bot || lee === x.clave) && <small>{x.debajo}</small>}
             {x.seria && onEntra && (
               <button class="btn btn-gold" onClick={onEntra}>
                 {t('tablon.comarca.entra')}
@@ -215,6 +236,21 @@ export function Tablon({ juego, nombre }: { juego: GameState | null; nombre: str
       seria: true,
     });
   }
+  // Con poca gente, los BOT hacen compañía: entre los demás por sus cifras, sin quitar puesto.
+  const nadie = !lineas.length;
+  const bots = pestana === 'comarca' && res ? botsPara(cual, lineas.length, Date.now()) : [];
+  for (const { id, valor } of bots) {
+    const i = lineas.findIndex((x) => (x.valor ?? 0) < valor);
+    lineas.splice(i < 0 ? lineas.length : i, 0, {
+      clave: `bot-${id}`,
+      puesto: null,
+      nombre: t(`tablon.bots.${id}.nombre`),
+      escudo: ['bot', BOTS[id].simbolo],
+      debajo: t(`tablon.bots.${id}.historia`),
+      valor,
+      bot: id,
+    });
+  }
   const dias = Math.floor((empieza(mes, 1) - Date.now()) / 86_400_000);
 
   return (
@@ -255,10 +291,11 @@ export function Tablon({ juego, nombre }: { juego: GameState | null; nombre: str
       {pestana === 'amigos' && !amigos.lista.length && (
         <p class="duelo-lema">{t('tablon.amigos.ninguno')}</p>
       )}
-      {pestana === 'comarca' && res && !lineas.length && (
+      {pestana === 'comarca' && res && nadie && (
         <p class="duelo-lema">{t('tablon.comarca.nadie')}</p>
       )}
       {lineas.length > 0 && <Lista lineas={lineas} onEntra={() => setEntra(true)} />}
+      {bots.length > 0 && <p class="duelo-lema">{t('tablon.bot.que')}</p>}
       {pestana === 'comarca' && res && res.total > 0 && (
         <p class="duelo-lema">{t('tablon.comarca.total', { n: res.total })}</p>
       )}

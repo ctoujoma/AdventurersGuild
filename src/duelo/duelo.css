@@ -659,6 +659,37 @@
   border-top: 1px solid var(--filo);
 }
 
+/* Los BOT: apagados, sin puesto y con su marca; al tocarlos, su historia. */
+.tablon-lista .is-bot .tablon-escudo {
+  opacity: 0.8;
+}
+.tablon-lista .is-bot .tablon-valor {
+  color: var(--letra-suave);
+}
+.tablon-bot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  color: var(--letra-suave);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.tablon-bot i {
+  flex: none;
+  padding: 1px 5px;
+  font: 700 12px var(--pixel);
+  border: 1px solid currentColor;
+}
+.tablon-bot + small {
+  padding-bottom: 6px;
+}
+
 /* Su fila en la Comarca mientras no se muestra: a trazos, donde le tocaría. */
 .tablon-lista li.is-seria {
   background: none;
