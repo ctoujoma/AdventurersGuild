@@ -25,6 +25,8 @@ import {
   type RoomsLayout,
 } from '../../src/world/rooms/layout';
 import { type Corners } from '../../src/world/rooms/gl';
+import { ceilingTex, floorTex, themeOf } from '../../src/world/rooms/textures';
+import type { Room } from '../../src/core/model';
 import { RoomScene } from '../../src/world/rooms/RoomScene';
 import { ART } from '../../src/world/rooms/salas';
 import {
@@ -53,7 +55,19 @@ import {
   torreon,
   type Hueco,
 } from './dibujo';
-import { BARRIGA, LEJOS, barriga, centro, estancias, piezas, type Pieza } from './asoma';
+import {
+  ALERO,
+  BARRIGA,
+  EJE_Z,
+  HONDA,
+  LEJOS,
+  barriga,
+  centro,
+  vuelo,
+  estancias,
+  piezas,
+  type Pieza,
+} from './asoma';
 import { paredCurva, salaNidos, salaPosta, salaRetos } from './torre';
 
 /** En la sala y el torreón, unos cuantos amigos ya pintados (en el tejado los pone la página). */
@@ -198,15 +212,19 @@ proto.rebuild = function (L: RoomsLayout, model: SceneModel) {
     }
   };
   /** Cambia las dos paredes de lado, rectas, por dos curvas que abrazan la del fondo. */
-  const redondea = (cx: number, y: number, w: number, h: number, type: string) => {
+  const redondea = (cx: number, y: number, w: number, h: number, i: number, room: Room) => {
     const m = w / 2;
+    const type = room.type;
     for (const o of [...this.world.children]) {
       const g = (o as Mesh).geometry;
       if (!g || g.attributes.position?.count !== 4) continue;
       g.computeBoundingBox();
       const { min, max } = g.boundingBox!;
       const alla = GROUND - y - h - 2 < min.y && max.y < GROUND - y + 2;
-      if (alla && max.x - min.x < 1 && max.z - min.z > 20) this.world.remove(o);
+      // (Los lados, y el suelo y el techo, que se rehacen hasta el borde redondo.)
+      const lado = max.x - min.x < 1;
+      const raso = max.y - min.y < 1 && max.x - min.x > w - 2;
+      if (alla && (lado || raso) && max.z - min.z > 20) this.world.remove(o);
     }
     const N = 14;
     const largo = 70;
@@ -241,36 +259,72 @@ proto.rebuild = function (L: RoomsLayout, model: SceneModel) {
           luz,
         );
       }
-    // El suelo y el techo, hasta la curva.
-    const tabla = new PixelBuffer(Math.ceil((m + BARRIGA) * 2), DEPTH);
-    for (let x = 0; x < tabla.w; x++) tabla.vline(x, 0, DEPTH, x % 11 ? P.rust : P.bark);
-    const M = m + BARRIGA;
-    this.plane(
-      this.world,
-      tabla,
-      [
-        V(-M, y + h + 0.4, 0),
-        V(M, y + h + 0.4, 0),
-        V(M, y + h + 0.4, DEPTH),
-        V(-M, y + h + 0.4, DEPTH),
-      ],
-      luz,
-    );
-    const techo = tabla.clone();
-    for (let x = 0; x < tabla.w; x++) techo.vline(x, 0, DEPTH, x % 11 ? P.bark : P.plum);
-    this.plane(
-      this.world,
-      techo,
-      [V(-M, y - 0.4, DEPTH), V(M, y - 0.4, DEPTH), V(M, y - 0.4, 0), V(-M, y - 0.4, 0)],
-      luz,
-    );
+    // El suelo y el techo, los mismos de la sala, de una pieza hasta la curva y hasta el borde de
+    // delante: lo que sobresale repite sus tablas en espejo.
+    const seed = `${room.id}${type}`;
+    const theme = themeOf(room.floor);
+    const de = { ambient: q.nivel ? SALA : SALA_ROTA, sun: q.nivel ? 0.55 : 0.25, dither: 0 };
+    const entero = (
+      sala: PixelBuffer,
+      liso: PixelBuffer,
+      radio: number,
+      eje: number,
+      yy: number,
+      falta = false,
+    ) => {
+      const sale = Math.ceil(radio * HONDA) - eje;
+      const esSuelo = yy > y + 1;
+      let b = new PixelBuffer(radio * 2, DEPTH + sale);
+      const espejo = (k: number, n: number) => (k < 0 ? -1 - k : k >= n ? 2 * n - 1 - k : k);
+      for (let v = 0; v < b.h; v++)
+        for (let u = 0; u < b.w; u++) {
+          const [x, z] = [u + 0.5 - radio, v + 0.5 - sale];
+          const fuera = Math.abs(x) > m + 3 + (z > 0 ? barriga(z / DEPTH) : BARRIGA);
+          const borde = z < eje && Math.hypot(x / radio, (z - eje) / (radio * HONDA)) < 1;
+          if (z > 0 ? fuera && !borde : !borde || (falta && x > -8)) continue;
+          const src = z > 0 && Math.abs(x) < m ? sala : liso;
+          const k = Math.min(src.h - 1, Math.floor(Math.abs(z) / 2));
+          const fila = esSuelo ? src.h - 1 - k : k;
+          b.data[v * b.w + u] = src.get(espejo(Math.floor(x + m), src.w), fila);
+        }
+      // (El suelo mira hacia arriba y el techo, hacia abajo: el orden de las esquinas. La primera
+      // fila del dibujo es la del fondo en el suelo y la de delante en el techo.)
+      const [z0, z1] = [-sale, DEPTH];
+      if (esSuelo) {
+        const t = b.clone();
+        for (let v = 0; v < b.h; v++)
+          t.data.set(b.data.subarray(v * b.w, (v + 1) * b.w), (b.h - 1 - v) * b.w);
+        b = t;
+      }
+      const [a, z] = esSuelo ? [z0, z1] : [z1, z0];
+      this.plane(
+        this.world,
+        b,
+        [V(-radio, yy, a), V(radio, yy, a), V(radio, yy, z), V(-radio, yy, z)],
+        de,
+      );
+    };
+    const suelo = (r: Room) => floorTex(r, theme, w, seed);
+    entero(suelo(room), suelo({ ...room, level: Math.min(room.level, 2) }), vuelo(i), 0, y + h);
+    const techo = ceilingTex(theme, w, seed);
+    if (i) entero(techo, techo, vuelo(i - 1), 0, y);
+    else entero(techo, techo, ALERO, EJE_Z, y, !q.nivel);
   };
   if (!q.nivel || !q.lejos)
     estancias(q.nivel).forEach((e, i) => {
-      const room = { id: `pal${i}`, type: e.type, col: 60 + i * 2, floor: 9, w: 1, h: 1 };
+      const room = {
+        id: `pal${i}`,
+        type: e.type as string as Room['type'],
+        col: 60 + i * 2,
+        floor: 9,
+        w: 1,
+        h: 1,
+        level: q.nivel,
+        spent: 0,
+      } as Room;
       const rect = { x: cx + e.x - 8, y: pie + e.y, w: e.w + 16, h: e.h };
-      this.roomBox({ ...room, level: q.nivel, spent: 0 }, rect, L.b);
-      redondea(cx, pie + e.y, e.w, e.h, e.type);
+      this.roomBox(room, rect, L.b);
+      redondea(cx, pie + e.y, e.w, e.h, i, room);
       gente(i);
     });
   const V = ([x, y, z]: readonly [number, number, number]) =>
@@ -332,6 +386,9 @@ function dobla(p: Pieza, V: (q: [number, number, number]) => Vector3) {
   g.setIndex(idx!);
   return g;
 }
+/** (Las de `RoomScene.ts`: la luz de una sala abierta y la de una en ruinas.) */
+const SALA = [0.44, 0.38, 0.46];
+const SALA_ROTA = [0.28, 0.31, 0.46];
 const TRAJES = ['guerrero', 'mago', 'explorador', 'clerigo'] as const;
 const DENTRO = [1.25, 1.1, 0.95];
 const FUERA_DIA = [0.3, 0.28, 0.42];

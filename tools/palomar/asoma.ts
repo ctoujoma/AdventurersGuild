@@ -22,8 +22,11 @@ export const FUSTE = 120;
 export const BARRIGA = 12;
 const GROSOR = BARRIGA + 7;
 /** El eje de la torre, por detrás del corte, y lo honda que es respecto a lo ancha. */
-const EJE_Z = 20;
-const HONDA = 0.33;
+export const EJE_Z = 20;
+export const HONDA = 0.33;
+/** Lo que vuela el alero desde el eje, y el piso de cada estancia. */
+export const ALERO = 130;
+export const vuelo = (i: number) => (i ? ABAJO.w / 2 + GROSOR + 3 : ARRIBA.w / 2 + GROSOR + 6);
 /** Media vuelta y algo más: de lado se ve un poco de la espalda. */
 const VUELTA = Math.PI * 0.62;
 
@@ -200,13 +203,13 @@ function cucurucho(y: number, c: Cara): Pieza[] {
   canto.hline(0, 0, canto.w, oro ? P.lemon : P.clay);
   canto.hline(0, 3, canto.w, P.black);
   out.push(cilindro(canto, y, () => M));
-  out.push(
-    disco(y + 8, Math.round(M), EJE_Z, (p) => {
-      tablas(P.bark, P.plum, P.rust)(p);
-      if (ruina)
-        for (let x = (p.w >> 1) - 8; x < p.w; x++) for (let j = 0; j < p.h; j++) p.clear(x, j);
-    }),
-  );
+  // (En corte la pone la estancia: es su mismo techo.)
+  if (c.cerrada && !ruina)
+    out.push(
+      disco(y + 8, Math.round(M), EJE_Z, (p) => {
+        tablas(P.bark, P.plum, P.rust)(p);
+      }),
+    );
   if (ruina) return out;
   // La buhardilla: por ella se ve luz, y en su viga se posa el cuervo.
   const d = new PixelBuffer(44, 42);
@@ -390,12 +393,14 @@ export function piezas(c: Cara): Pieza[] {
         });
       }
     }
-    const rv = r + (arriba ? 6 : 3);
+    const rv = vuelo(i);
     const v = plano(rv, FORJADO);
     viga(v, 0, 0, v.w, oro);
     out.push(cilindro(v, suelo, () => rv, { z }));
-    out.push(disco(suelo + 0.2, rv, z, tablas(ruina ? P.bark : P.rust, ruina ? P.plum : P.bark)));
-    out.push(disco(suelo + FORJADO, rv, z, tablas(P.bark, P.plum, P.rust)));
+    // En corte, el suelo y la panza son los de las estancias (`redondea`): aquí, lo demás.
+    if (cerrada) out.push(disco(suelo + 0.2, rv, z, tablas(P.rust, P.bark)));
+    if (cerrada || i === n - 1)
+      out.push(disco(suelo + FORJADO, rv, z, tablas(P.bark, P.plum, P.rust)));
     if (arriba)
       out.push(...tornapuntas(suelo + FORJADO, n > 1 ? mb + GROSOR : mf, r, n > 1 && !cerrada));
   });

@@ -88,7 +88,7 @@ conjunta, héroe prestado, asaltos y torneos). Esto cambia lo dicho en el encarg
   llega solo una parte de lo que se mueve el ojo (`LEJOS`), con una cizalla en la matriz del grupo; el plano del
   corte no se mueve.
 - **Las estancias:** la sala de siempre (`roomBox`) con las dos paredes de lado cambiadas por dos curvas pintadas
-  (`redondea` en `juego.ts`, `paredCurva` en `torre.ts`).
+  (`redondea` en `juego.ts`, `paredCurva` en `torre.ts`). El suelo y el techo, de una pieza hasta el borde redondo.
 - **Por detrás de la taberna:** se pinta en el corte y se aleja desde el ojo, siguiendo a la cámara (`FONDO_Z`): la
   taberna la tapa por delante y no se corre respecto a ella. Los halos de sus faroles, en el mismo grupo.
 - **Sitio:** el eje, el de una escalera (`x + 20`); por defecto, la más alta que no tenga al vigía al lado. El pie,
