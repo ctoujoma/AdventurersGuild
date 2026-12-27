@@ -338,3 +338,20 @@ sotano:
   casas:
     titulo: "Two houses, joined up"
     texto: "The annex can have a basement now. Dig all the way across and people will walk from one house to the other underground."
+palomar:
+  nombre: "Pigeon Post (Beta)"
+  ruina:
+    titulo: "A tower behind the tavern"
+    texto: "It rises above the roof, half in ruins. It is the Pigeon Post, where you will play with your friends. Tap it to see what it needs."
+  repara:
+    titulo: "Repair it and watch it grow"
+    texto: "You need four level 15 heroes and 2500 gold. Playing with others starts once it is repaired, and each upgrade adds a floor."
+  nidos:
+    titulo: "A nest for each friend"
+    texto: "A lit nest means your friend is playing. Tap it to challenge them to a duel. The friends you already had are waiting there."
+  plantas:
+    titulo: "News and duels"
+    texto: "The first upgrade brings the fame board. The second, your head to head with each friend, rematches and your duel party, ready to go."
+  postigos:
+    titulo: "You choose when"
+    texto: "Close the shutters to go offline without losing your friends. If it is in the way, move it to another staircase for free in building mode."
