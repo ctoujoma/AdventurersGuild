@@ -3,7 +3,7 @@
  * burbujas sobre los héroes, la ficha al dejar el dedo y los momentos clave. Lee la pelea en
  * marcha (`__combat`, `__escena`, `__impact`) y le da órdenes de verdad.
  */
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { FAMILY_HEX, INK, intentIcon, type IconId } from '../../src/art/intenciones';
 import { audio } from '../../src/audio/audio';
 import type { CombatRun } from '../../src/core/motor';
@@ -17,7 +17,7 @@ import { actsOf, type ActView } from '../../src/ui/intenciones';
 import { PixIcon } from '../../src/ui/PixIcon';
 import { Portrait } from '../../src/ui/Portrait';
 import { fighterLook } from '../../src/ui/view';
-import { Boton, colorDe, type Estilo } from './Boton';
+import { Boton, colorDe } from './Boton';
 import type { Caja } from '../../src/world/visor/gente';
 import type { Guion } from '../../src/world/visor/replay';
 import type { Visor } from '../../src/world/visor/escena';
@@ -46,6 +46,8 @@ interface HeroeV {
   para?: ActView | undefined;
   /** Su especial listo. */
   especial?: ActView | undefined;
+  /** El especial que está preparando (ya elegido) y lo que le falta (de 1 a 0). */
+  lanza?: { act: ActView; queda: number } | undefined;
   carga: number;
   /** Los especiales listos (a nivel 15 lleva dos). */
   listos: ActView[];
@@ -92,7 +94,6 @@ export function Capa({
   vidas,
   directo,
   fila,
-  estilo,
   fight,
   game,
 }: {
@@ -102,15 +103,10 @@ export function Capa({
   directo: boolean;
   /** Los botones, en fila a la misma altura (o cada uno sobre su héroe y solo cuando toca). */
   fila: boolean;
-  estilo: Estilo;
   fight: BossFight;
   game: GameState;
 }) {
   const caja = useRef<HTMLDivElement>(null);
-  const caras = useMemo(
-    () => new Map(fight.heroes.map((f) => [f.id, fighterLook(game, f)])),
-    [fight],
-  );
   const [foto, setFoto] = useState<Foto | null>(null);
   const [momento, setMomento] = useState<{ foe: string; queda: number } | null>(null);
   const [eco, setEco] = useState<{ id: number; x: number; y: number; color: string } | null>(null);
@@ -141,6 +137,22 @@ export function Capa({
     const oidos = new WeakSet<Intent>();
     const vistos = new WeakSet<Intent>();
     const espera = new Map<string, number>();
+    /** Cuánto dura lo que prepara cada héroe (s). */
+    const prepara = new Map<string, number>();
+    const preparando = (
+      id: string,
+      aviso: { left: number; r?: 1 | 2 } | undefined,
+      at: ActView[],
+    ): HeroeV['lanza'] => {
+      const act = at.find((a) => (a.kind === 'ataque2') === (aviso?.r === 2));
+      if (!aviso || !act) {
+        prepara.delete(id);
+        return undefined;
+      }
+      const todo = Math.max(prepara.get(id) ?? 0, aviso.left);
+      prepara.set(id, todo);
+      return { act, queda: aviso.left / todo };
+    };
     const cuadro = (now: number) => {
       raf = requestAnimationFrame(cuadro);
       const dt = Math.min(0.1, (now - last) / 1000);
@@ -205,6 +217,7 @@ export function Capa({
           acts,
           para: acts.find((a) => a.now),
           especial: at.find((a) => a.ready),
+          lanza: alive(u) ? preparando(u.id, u.aviso, at) : undefined,
           carga: Math.max(0, ...at.map((a) => (a.ready ? 1 : a.charge))),
           listos: at.filter((a) => a.ready),
           tarde: acts.find((a) => a.kind === 'respuesta' && !a.ready && !!sin?.para.length),
@@ -446,7 +459,12 @@ export function Capa({
                   key={`t-${h.id}`}
                   class="cp-tallo"
                   d={`M${boton(h).x} ${boton(h).y + 20}L${h.en.x} ${h.en.top + 2}`}
-                  stroke={h.para?.color ?? (h.especial ? colorDe(h.especial.id) : '#5a6988')}
+                  stroke={
+                    h.para?.color ??
+                    ((h.lanza ?? h.especial)
+                      ? colorDe((h.lanza?.act ?? h.especial)!.id)
+                      : '#5a6988')
+                  }
                 />
               ),
           )}
@@ -509,9 +527,16 @@ export function Capa({
       {enFila &&
         heroes.map((h) => {
           if (!orden.current.includes(h.id)) return null;
-          const a = h.para ?? h.especial ?? h.acts.find((x) => x.kind !== 'respuesta');
+          const a =
+            h.para ?? h.lanza?.act ?? h.especial ?? h.acts.find((x) => x.kind !== 'respuesta');
           const b = boton(h);
-          const estado = h.para ? 'is-para' : h.especial ? 'is-listo' : 'is-gris';
+          const estado = h.para
+            ? 'is-para'
+            : h.lanza
+              ? 'is-lanza'
+              : h.especial
+                ? 'is-listo'
+                : 'is-gris';
           return (
             <button
               key={`f-${h.id}`}
@@ -523,13 +548,11 @@ export function Capa({
             >
               {a && (
                 <Boton
-                  estilo={estilo}
                   estado={estado}
                   icon={a.icon}
                   color={h.para?.color ?? colorDe(a.id)}
-                  carga={h.carga}
+                  carga={h.lanza?.queda ?? h.carga}
                   dos={h.listos.length > 1}
-                  look={caras.get(h.id)}
                   tarde={
                     h.tarde && { icon: h.tarde.icon, color: h.tarde.color!, carga: h.tarde.charge }
                   }

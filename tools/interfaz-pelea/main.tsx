@@ -18,9 +18,8 @@ import { NOTA_CAMARA } from '../../src/ui/FightHelp';
 import { verLeccion } from '../../src/ui/leyenda';
 import { installPixelUi } from '../../src/ui/pixelui';
 import { Capa, type Modo, type Vidas } from './Capa';
-import { Boton, colorDe, ESTILOS, type Estilo } from './Boton';
+import { Boton, colorDe } from './Boton';
 import { Decidir } from './Decidir';
-import { fighterLook } from '../../src/ui/view';
 
 installPixelUi('cristal');
 setBeta(true);
@@ -91,9 +90,8 @@ const MODOS: { id: Modo; corto: string; titulo: string; como: string[] }[] = [
     como: [
       'El enemigo prepara un ataque: un anillo se cierra sobre él.',
       'El héroe que puede pararlo se enciende del mismo color. Tócalo a él, o toca el aviso.',
-      'Cada héroe tiene su botón. En gris, el arco dice cuánto le falta a su especial; encendido, está listo.',
-      'Una marca pequeña del color del ataque: ese héroe podría pararlo, pero su reacción aún recarga.',
-      'Deja el dedo sobre un héroe para ver lo que lleva. Arrástralo hasta un enemigo para que vaya a por él.',
+      'Cada héroe tiene su botón, del color de su especial. Oscuro, el arco dice cuánto le falta; si brilla, está listo. Al tocarlo, el arco se deshace al revés hasta que sale.',
+      'Si el botón se vuelve un escudo, ese héroe puede parar el ataque. Un escudo pequeño: podría, pero su reacción aún recarga.',
     ],
   },
   {
@@ -110,17 +108,38 @@ const MODOS: { id: Modo; corto: string; titulo: string; como: string[] }[] = [
 
 /** Los cuatro momentos de un botón, para verlos juntos. */
 const MUESTRA = [
-  { estado: 'is-gris', icon: ATK_ICON.escudazo, color: colorDe('escudazo'), carga: 0.6 },
+  {
+    estado: 'is-gris',
+    que: 'Recargando',
+    icon: ATK_ICON.escudazo,
+    color: colorDe('escudazo'),
+    carga: 0.6,
+  },
   {
     estado: 'is-listo',
+    que: 'Listo',
     icon: ATK_ICON.escarcha,
     color: colorDe('escarcha'),
     carga: 1,
     dos: true,
   },
-  { estado: 'is-para', icon: RESP_ICON.escudo_fe, color: FAMILY_HEX.azul, carga: 1 },
+  {
+    estado: 'is-lanza',
+    que: 'Elegido: a punto de salir',
+    icon: ATK_ICON.rayo,
+    color: colorDe('rayo'),
+    carga: 0.6,
+  },
+  {
+    estado: 'is-para',
+    que: 'Puede parar el ataque',
+    icon: RESP_ICON.escudo_fe,
+    color: FAMILY_HEX.azul,
+    carga: 1,
+  },
   {
     estado: 'is-listo',
+    que: 'Listo, pero su reacción aún no',
     icon: ATK_ICON.flecha_fuego,
     color: colorDe('flecha_fuego'),
     carga: 1,
@@ -135,7 +154,6 @@ function App() {
   const [empezada, setEmpezada] = useState(false);
   const [directo, setDirecto] = useState(false);
   const [fila, setFila] = useState(true);
-  const [estilo, setEstilo] = useState<Estilo>('color');
   const [vidas, setVidas] = useState<Vidas>('escena');
   const { fight, game } = useMemo(() => {
     const heroes = grupoMano(PELEAS[cual]!.grupo);
@@ -177,7 +195,7 @@ function App() {
                   vidas={vidas}
                   directo={directo}
                   fila={fila}
-                  estilo={estilo}
+
                   fight={fight}
                   game={game}
                 />
@@ -192,32 +210,14 @@ function App() {
                 ))}
               </ul>
               {m.id === 'tocar' && fila && (
-                <fieldset class="mq-estilos">
-                  <legend>Cómo son los botones</legend>
-                  <p>Recargando, listo, para un ataque y sin la reacción lista.</p>
-                  {ESTILOS.map((e) => (
-                    <button
-                      key={e.id}
-                      aria-pressed={estilo === e.id}
-                      onClick={() => setEstilo(e.id)}
-                    >
-                      <span class="mq-muestra">
-                        {MUESTRA.map((x, i) => (
-                          <Boton
-                            key={i}
-                            {...x}
-                            estilo={e.id}
-                            look={fighterLook(game, fight.heroes[i]!)}
-                          />
-                        ))}
-                      </span>
-                      <span>
-                        <b>{e.nombre}</b>
-                        <small>{e.que}</small>
-                      </span>
-                    </button>
+                <ul class="mq-muestra">
+                  {MUESTRA.map(({ que, ...x }) => (
+                    <li key={que}>
+                      <Boton {...x} />
+                      {que}
+                    </li>
                   ))}
-                </fieldset>
+                </ul>
               )}
               <fieldset>
                 <legend>Contra quién</legend>

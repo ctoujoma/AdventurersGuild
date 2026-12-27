@@ -24,18 +24,6 @@ const PREGUNTAS: { id: string; p: string; mia: string; ops: [string, string][] }
     ],
   },
   {
-    id: 'estilo',
-    p: 'Cómo son los botones',
-    mia: 'oscuro',
-    ops: [
-      ['color', 'Relleno de su color'],
-      ['oscuro', 'Oscuro, con icono y borde de su color'],
-      ['cara', 'La cara del héroe'],
-      ['suelto', 'Solo el icono'],
-      ['otro', 'Ninguno: lo explico en la nota'],
-    ],
-  },
-  {
     id: 'tarde',
     p: 'Si la reacción que lo pararía aún recarga',
     mia: 'marca',
