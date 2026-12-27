@@ -116,8 +116,10 @@ Lo que hay que saber para tocar la torre:
   pisos, alero, tejado y fuste salen de la misma planta (`planta`). El corte es redondo.
 - **La perspectiva:** la de verdad, con el punto de fuga del edificio. El ojo está muy cerca y a algo tan alto lo
   deforma: por eso la torre entera va aplastada hacia el corte (`APLASTA`). Suavizarla de otra forma se nota.
-- **Por detrás de la taberna:** se pinta en el corte y en cada fotograma se aleja desde el ojo (`draw`, `FONDO`). De lado
-  se corre lo que le toca a algo pegado por detrás a la pared del fondo (`DETRAS`): así casa con su escalera.
+- **Por detrás de la taberna:** está en un punto fijo del mundo, a `DETRAS` de hondo (entre su escalera y el canto de
+  atrás del tejado), y ampliada lo que ahí encoge la perspectiva, para salir con sus píxeles justos. `corre` dice lo que
+  se mueve con la cámara, **igual de lado que de arriba abajo**: cualquier cuenta de dónde se ve algo suyo pasa por ahí.
+  Además, `draw` la aleja desde el ojo (`FONDO`): no cambia lo que se ve, solo hace que la taberna la tape.
 - **Sitio:** el eje de una escalera; lo único guardado es cuál. El pie, media sala por encima del tejado que tiene
   delante (`LEVANTA`). El fuste baja hasta el suelo y se estira solo.
 - **Cerrada:** las piezas con `tapa` aparecen de lejos (`coverFade`) y sus ventanas son huecos (`vano`).
@@ -131,12 +133,14 @@ cada opción está en `tools/palomar/puntos.ts`; los bocetos que se movían, en 
 
 **Primero**
 
-- **Puntos de arte del usuario** (27 de diciembre): ha visto cosas de la torre y las va a contar. Lo siguiente.
 - **Probarlo con dos jugadores de verdad**: nidos que se encienden, petición de amistad, duelo y hoja del amigo. Desde
   el contenedor no se llega al puente; en las capturas, los amigos son inventados.
 
 **De arte y escena**
 
+- **Puntos de arte del usuario** (27 de diciembre), hechos: la franja de rejilla vieja a los lados de la pared de los
+  nidos (era el dibujo repetido en espejo; ahora, tablas), y la torre que iba a otra velocidad que el edificio (de arriba
+  abajo se movía como la fachada, no como algo de detrás). Pueden venir más.
 - **Los recados se ven** (prometido en el punto 6, sin hacer): al retar, su paloma sale por el arco con la carta y
   vuelve con la respuesta; al llegar un reto, entra una con el sobre lacrado y sale el aviso; con la gaceta, Carbón se
   posa en la torre con el periódico. En `aves.ts` ya están dibujadas la carta y la gaceta.
