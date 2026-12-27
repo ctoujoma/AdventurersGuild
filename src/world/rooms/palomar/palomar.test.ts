@@ -29,11 +29,22 @@ function vuelan(v: PalomarVida): string[] {
   return [...out].sort();
 }
 
+const BRAVIAS = [0, 1, 2, 3, 4].map((i) => `bravia${i}`);
+
 describe('las palomas de los amigos', () => {
-  it('vuelan las de quienes están jugando, y Migas', () => {
+  it('vuelan las de quienes están jugando, Migas y las bravías', () => {
     const v = new PalomarVida(NADA);
     v.set([amigo(1), amigo(2, false), amigo(3)], true, 1, pared, en);
-    expect(vuelan(v)).toEqual(['amigo1', 'amigo3', 'migas']);
+    expect(vuelan(v)).toEqual(['amigo1', 'amigo3', ...BRAVIAS, 'migas']);
+  });
+
+  it('sin nadie jugando, las bravías siguen; al cortarse la conexión, se van', () => {
+    const v = new PalomarVida(NADA);
+    v.set([], true, 1, pared, en);
+    expect(vuelan(v)).toEqual([...BRAVIAS, 'migas']);
+    v.set([], false, 1, pared, en);
+    for (let i = 0; i < 100; i++) v.update(0.05);
+    expect(vuelan(v)).toEqual([]);
   });
 
   it('sin conexión, o en ruinas, no vuela ninguna', () => {

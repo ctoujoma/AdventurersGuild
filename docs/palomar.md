@@ -41,8 +41,8 @@ De sus notas:
   taberna de cada uno. Los de dentro van solo en la pared del fondo: en las de lado
   engañan, porque no se llenan. Pintar la paloma, por zonas; píxel a píxel, en un futuro.
 - **Carbón:** sigue en su cartel y a ratos vuela alrededor de la torre. Si no se tiene, la gaceta ofrece contratarlo.
-- **Las que vuelan** alrededor de la torre no son adorno: son las palomas de los amigos que están jugando, más Migas.
-  Sin conexión no vuela ninguna y se cierran los postigos.
+- **Las que vuelan** alrededor de la torre: las de los amigos que están jugando, con sus colores, Migas y cinco grises sin
+  dueño, que están siempre que haya conexión (usuario, 27 de diciembre). Sin conexión se van todas y se cierran los postigos.
 - **La polea** no debe complicar: sale con lo que llegue.
 - **De lejos**, con la torre cerrada, las ventanas son huecos de verdad: se ve lo de dentro.
 - **Gaceta:** cada 24 horas de reloj como mucho; sin noticias, no viene.
